@@ -60,6 +60,7 @@ async function measure(KINDS_WANT) {
       if (S.stick) { W.stick(sx, sz); if (i % 8 === 0 && !rec.hit && !rec.brk) { g.alpha = 1; g.render(); } }   // (the pad lets go of a held stick when the HUD is not drawn for a while)
       h.hp = h.hpMax; await pace(); g.tick(1 / 60);
       const moved = sim().time !== simT; simT = sim().time;
+      if (rec.hit && rec.hit.pin === undefined) { const pn = sc.whip.pin, hx = hero(); rec.hit.pin = pn && pn.e0 < 1 ? +pn.ang.toFixed(3) : 0; rec.hit.geo = [hx.x, hx.z, hx.dirX, hx.dirZ, sc.whip.root.x, sc.whip.root.z, rec.hit.e.y - (rec.hit.e.gy ?? rec.hit.e.y)].map((q) => +(+q).toFixed(1)); }   // MAGICFIX: is this a hit to the side of the strike (the whip's own pin)? + where everything stood
       for (const al of rate === 120 ? [0.25, 0.75] : [0.5]) {
         rec.frame++; if ((rec.hit || rec.brk) && drawn < 4) { g.alpha = al; g.render(); drawn++; }   // only the frames of the hit tick and the next are really drawn (software WebGL is slow); every value below is state the draw reads
         const hh = hero(), a = sc._hitSnap ? 1 : al, tp = tipDrawn(a), C = rec.hit ?? rec.brk, tg = rec.hit ? rec.hit.e : null, CB = C ?? B0;
@@ -87,7 +88,7 @@ async function measure(KINDS_WANT) {
       const tipMin = Math.min(...fr.filter((x) => x.f >= f0 && x.bodyD >= 0).map((x) => x.bodyD)), tipAt = fr.find((x) => x.f === f0)?.tipD ?? -1;
       out = { move, target, rate, strength: rec.hit ? rec.hit.str : null, contact: f0, reach, freeze, spark: sp.length ? first((x) => x.f >= f0 && x.fxT > sp[0].t + 1e-7) : null, sparkAsked: sp.length ? sp[0].frame + 1 : null, sparkN: sp.length ? sp[0].n : 0, sparkOn: on, fxNames: [...new Set(rec.fxAt.filter((q) => q.frame >= C.frame && q.frame <= C.frame + 1).map((q) => q.name))].join('+'),
         flash: first((x) => x.flash), pose: first((x) => x.pose), number: first((x) => x.num), sound: snd.length ? snd[0].frame + 1 : null, soundStarted: snd.length ? snd[0].started : null, soundMs: snd.length ? 4 + Math.round(snd[0].delay * 1000) : null, buzz: bz.length ? bz[0].frame + 1 : null, buzzName: bz.length ? bz[0].name : null,
-        frozenTicks, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
+        frozenTicks, pin: rec.hit ? rec.hit.pin ?? 0 : 0, geo: rec.hit ? rec.hit.geo ?? null : null, hitAt: rec.hit ? [rec.hit.x, rec.hit.y, rec.hit.z].map((q) => +q.toFixed(1)) : null, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
     }
     if (e) { e._used = false; e.x = e.homeX = -99999; e.z = e.homeZ = -99999; e._px = e.x; e._pz = e.z; e.active = false; e.state = 'idle'; e.atk = null; e.wakeBy = 'trigger'; e.stun = 0; e.kx = e.kz = 0; }
     F.stop = 0; F.slowT = 0; for (let i = 0; i < 50; i++) { hero().hp = hero().hpMax; g.tick(1 / 60); } g.alpha = 1; g.render();

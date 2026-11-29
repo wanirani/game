@@ -14,14 +14,22 @@
 //   air and slides down), or when it stands further than the reach.
 //   WEDGED counts too (11-29): a landing beside the side of the floor he left, where the place that would take him clear of that side is inside another solid
 //   (the third Valkrein stone stood 20 px before the terrace wall: a body held by the stone's side in the air dropped into that slot).
-//   Not counted (said in ENV_KIT 25): a deliberate jump off the edge (it clears anything lower than the floor + 130, like a hop from the ground onto any low prop).
 //   Breakables (jars, crates: the game's own dynamic solids, AREA_FORMAT 15) are listed apart - they are not stage parts.
+//
+// HOPFIX (2026-11-29) - the rules changed and this file flies the new ones (src/v2/play/collide.js: moveXZ, groundAt and carryS - A BODY NEVER RESTS INSIDE A SOLID):
+//   - a body that comes down inside a solid is carried out of it (carryS, 6 px a tick), in the air and after the landing. A DROP-IN is now a body still inside a solid
+//     - any solid, a floor's side too: that was WEDGED - when the rule has had its say (120 ticks after the landing). A thing no longer needs a top or a column to be cured.
+//   - JUMPS ARE FLOWN TOO (they were left out by design): from every edge spot a jump (TUNE.jumpV 822) in the same 9 directions at 0..410 px/s. A jump clears
+//     anything lower than the floor + 130 - and comes down in it.
+//   - breakables stand as the solids they are while whole; a body in one is a drop-in like any other (the `breakables` list stays in the result, empty when all is well).
+//   - `put` = flights the rule ended with its fallback (no place straight out: the hero is put at his last safe place - the edge he left). Printed.
 //
 //   node tools/v2/world_dropin.mjs [--areas a,b] [--reach 160] [--json out.json]      exit 1 when the list is not empty
 //   node tools/v2/world_dropin.mjs --knock [--seed 7]                                 the seeded test: the real Sim, 40 places along the ossuary terrace of
 //                                                                                     graveyard_now / _past, a blow that knocks the hero off; he must stand free
 import fs from 'node:fs';
 import { loadPropsNode } from './world_node.mjs';
+import { carryS, fitsS, moveXZ as ruleMove, groundAt as ruleGround } from '../../src/v2/play/collide.js';   // HOPFIX: the rules' own (the prototype's moveXZ still snaps a body out of a box)
 
 const STEP_UP = 18, STEP_DOWN = 20, GRAV = 3000, PIT = -170, HR = 14, HH = 92, EPS = 0.1;
 export const DROP_REACH = 160;
@@ -36,13 +44,16 @@ const nameOf = (b) => { const P = b.part; if (b.brk) return `breakable ${b.brk.k
  * mods = { groundAt, moveXZ } of src/v2/b/world.js, reachGrid of src/v2/world/reach.js
  */
 export function dropIn(area, W, mods, opt = {}) {
-  const { groundAt, moveXZ, reachGrid } = mods, REACH = opt.reach ?? DROP_REACH, C = 10;
+  const { reachGrid } = mods, groundAt = ruleGround, moveXZ = ruleMove, REACH = opt.reach ?? DROP_REACH, C = 10, JUMP_V = 822, RUN = 410;
   const bells = (area.interact ?? []).filter((it) => it.kind === 'bell' && it.event === 'bell.ring');
   const seeds = [...Object.values(area.spawns).map((p) => [p.x, p.z]), ...(area.stage.hookPoints ?? []).filter((h) => h.to).map((h) => h.to), ...bells.map((b) => [b.x, b.z])];
   const G = reachGrid(W, 0, 0, 14, { noStart: true, seeds, hooks: area.stage.hookPoints ?? [] });
   const brk = (area.breakables ?? []).map((q) => { const [r, h] = BRK[q.kind] ?? [16, 40], g = groundAt(W, q.x, q.z, q.y != null ? q.y + STEP_UP : Infinity), y = Number.isFinite(g) ? g : 0; return { x0: q.x - r, x1: q.x + r, z0: q.z - r, z1: q.z + r, y0: y, y1: y + h, solid: true, walk: false, brk: q }; });
   let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9; for (const b of W.boxes) if (b.walk) { bx0 = Math.min(bx0, b.x0); bx1 = Math.max(bx1, b.x1); bz0 = Math.min(bz0, b.z0); bz1 = Math.max(bz1, b.z1); }
-  const hits = new Map(), bhits = new Map(); let edges = 0, flights = 0;
+  const hits = new Map(), bhits = new Map(); let edges = 0, flights = 0, jumps = 0, puts = 0;
+  const WB = { ...W, boxes: [...W.boxes, ...brk] };   // HOPFIX: the world the flights are flown in - breakables stand as solids (the Sim sizes their boxes the same way: y0 = ground - 20 is of no matter here)
+  const CS = { qx: 0.5, qz: 0.5, qy: 0.5, g: 0.5, cg: 0.5, cax: 0.5, caz: 0.5, cmx: 0.5, cmz: 0.5, cstep: 6, cdrop: 1, cpit: PIT, cx: 0.5, cz: 0.5 };   // the rule's numbers (collide.js carryS)
+  const inAny = (boxes, x, z, y, r = HR - EPS) => { for (const b of boxes) if (b.solid && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && b.y1 > y + STEP_UP && b.y0 < y + HH) return b; return null; };
   const note = (M, b, from, at) => { let h = M.get(b); if (!h) M.set(b, h = { what: nameOf(b), box: [b.x0, b.x1, b.z0, b.z1].map((v) => Math.round(v)), top: Math.round(b.y1), n: 0, from: from.map((v) => Math.round(v)), lands: at.map((v) => Math.round(v)) }); h.n++; };
   const D8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7071, 0.7071], [-0.7071, 0.7071], [0.7071, -0.7071], [-0.7071, -0.7071]];
   for (let x = bx0 + C / 2; x < bx1; x += C) for (let z = bz0 + C / 2; z < bz1; z += C) {
@@ -55,30 +66,32 @@ export function dropIn(area, W, mods, opt = {}) {
       if (Math.abs(e.x - qx) > 0.5 || Math.abs(e.z - qz) > 0.5) continue;                           // something holds him on the floor here (a rail, a wall)
       edges++;
       const H = g - g2, tf = Math.sqrt(2 * H / GRAV), a0 = Math.atan2(dz, dx);
-      for (let k = -4; k <= 4; k++) for (let L = 0; L <= REACH; L += 8) {
-        const a = a0 + k * Math.PI / 8, v = L / tf, b = { x: qx, z: qz, y: g, r: HR, h: HH }; let vy = 0, landed = false; flights++;
-        for (let t = 0; t < 240; t++) {
-          moveXZ(W, b, Math.cos(a) * v / 60, 0); moveXZ(W, b, 0, Math.sin(a) * v / 60);
-          const gg = groundAt(W, b.x, b.z, b.y + STEP_UP); vy -= GRAV / 60; if (vy < -1500) vy = -1500; b.y += vy / 60;
-          if (b.y <= gg) { b.y = gg; landed = true; break; }
-          if (b.y < PIT) break;
+      CS.cax = x; CS.caz = z;   // where he came from (his safe place: the edge he leaves)
+      // walked, rolled or knocked off: from the spot 15 px out, speeds that carry him 0..REACH; then JUMPED off (HOPFIX): from the edge spot itself, 0..RUN px/s
+      for (let jump = 0; jump < 2; jump++) for (let k = -4; k <= 4; k++) for (let L = 0; L <= (jump ? RUN : REACH); L += jump ? 41 : 8) {
+        const a = a0 + k * Math.PI / 8, v = jump ? L : L / tf, b = { x: jump ? x : qx, z: jump ? z : qz, y: g, r: HR, h: HH }; let vy = jump ? JUMP_V : 0, landed = false, put = false; flights++; if (jump) jumps++;
+        for (let t = 0; t < 300; t++) {
+          const bx = b.x, bz = b.z;
+          moveXZ(WB, b, Math.cos(a) * v / 60, 0); moveXZ(WB, b, 0, Math.sin(a) * v / 60);
+          const gg = groundAt(WB, b.x, b.z, b.y + STEP_UP); vy -= GRAV / 60; if (vy < -1500) vy = -1500; b.y += vy / 60;
+          if (vy <= 0 && b.y <= gg) { b.y = gg; landed = true; }
+          CS.cmx = b.x - bx; CS.cmz = b.z - bz; if (carryS(WB, b, CS) === 2) { put = true; break; }   // the rule, in the air as on the ground
+          if (landed || b.y < PIT) break;
         }
+        // after the landing the rule goes on until he stands free (the Sim does this tick by tick; 120 ticks are far more than it takes)
+        for (let t = 0; landed && !put && t < 120; t++) {
+          CS.cmx = 0; CS.cmz = 0; const c = carryS(WB, b, CS); if (c === 0) break; if (c === 2) { put = true; break; }
+          const gg = groundAt(WB, b.x, b.z, b.y + STEP_UP); if (!Number.isFinite(gg)) { landed = false; break; } b.y = gg;   // (carried over a step or a drop: he comes down there)
+        }
+        if (put) { puts++; continue; }
         if (!landed) continue;
-        let s = insideOf(W.boxes, b.x, b.z, b.y);
-        // WEDGED (11-29): a body that fell straight down stands with its square over the side of the floor it left - that is every fall off a ledge, and he walks away.
-        // But when the place he would stand free of that floor's side is taken by another solid (a thing 12..44 px before the wall), he is held between the two
-        if (!s) for (const f of W.boxes) {
-          if (!f.solid || !f.walk || f.y1 <= b.y + STEP_UP || f.y0 >= b.y + 60 || b.x + HR - EPS <= f.x0 || b.x - HR + EPS >= f.x1 || b.z + HR - EPS <= f.z0 || b.z - HR + EPS >= f.z1) continue;
-          const outs = [[f.x0 - HR - b.x, 0], [f.x1 + HR - b.x, 0], [0, f.z0 - HR - b.z], [0, f.z1 + HR - b.z]].sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]))[0];
-          const t = insideOf(W.boxes, b.x + outs[0], b.z + outs[1], b.y); if (t) { s = t; break; }
-        }
-        if (s) note(hits, s, [x, z, g], [b.x, b.z, b.y]);
-        const s2 = insideOf(brk, b.x, b.z, b.y); if (s2) note(bhits, s2, [x, z, g], [b.x, b.z, b.y]);
+        CS.qx = b.x; CS.qz = b.z; if (fitsS(WB, b, CS)) continue;
+        const s = inAny(WB.boxes, b.x, b.z, b.y); if (s) note(s.brk ? bhits : hits, s, [x, z, g], [b.x, b.z, b.y]);
       }
     }
   }
   const list = (M) => [...M.values()].sort((p, q) => q.n - p.n);
-  return { edges, flights, places: list(hits), breakables: list(bhits) };
+  return { edges, flights, jumps, puts, places: list(hits), breakables: list(bhits) };
 }
 
 /** the seeded test: a blow knocks the hero off the ossuary terrace at n places along its edge (the real Sim); he must come to rest on ground, clear of every solid */
@@ -124,8 +137,8 @@ if (process.argv[1] && process.argv[1].endsWith('world_dropin.mjs')) {
       const st = stateName(flags), a = await AREAS[id](flags), W = compileEnv(a.stage);
       const geo = W.boxes.map((b) => [b.x0, b.x1, b.z0, b.z1, b.y0, b.y1, +b.solid, +b.walk].join(',')).join('|') + '#' + JSON.stringify(a.breakables ?? []) + JSON.stringify(a.stage.hookPoints ?? []);
       if (seen.has(geo)) continue; seen.add(geo);
-      const r = dropIn(a, W, { groundAt, moveXZ, reachGrid }, { reach: +(args.reach ?? DROP_REACH) }); out[`${id}@${st}`] = r; if (id !== 'slice0') bad += r.places.length; nb += r.breakables.length;   // (slice0, the test strip, is printed only - as in world_verify_node)
-      console.log(`[${id}@${st}] edges ${r.edges} · flights ${r.flights} · drop-in places ${r.places.length}${r.breakables.length ? ` · breakables a body can come down into: ${r.breakables.length}` : ''}`);
+      const r = dropIn(a, W, { groundAt, moveXZ, reachGrid }, { reach: +(args.reach ?? DROP_REACH) }); out[`${id}@${st}`] = r; if (id !== 'slice0') bad += r.places.length + r.breakables.length; nb += r.breakables.length;   // (slice0, the test strip, is printed only - as in world_verify_node) · HOPFIX: a body left inside a breakable is a drop-in too
+      console.log(`[${id}@${st}] edges ${r.edges} · flights ${r.flights} (${r.jumps} of them jumps) · drop-in places ${r.places.length}${r.breakables.length ? ` · breakables a body is left inside: ${r.breakables.length}` : ''} · put at his safe place by the rule's fallback: ${r.puts}`);
       for (const p of r.places) console.log(`   ${id === 'slice0' ? '(test strip, printed only) ' : ''}DROP-IN ${p.what} box x ${p.box[0]}..${p.box[1]} z ${p.box[2]}..${p.box[3]} top ${p.top}: ${p.n} landings, e.g. off (${p.from}) down to (${p.lands})`);
       for (const p of r.breakables) console.log(`   (breakable) ${p.what} top ${p.top}: ${p.n} landings, e.g. off (${p.from})`);
     }
