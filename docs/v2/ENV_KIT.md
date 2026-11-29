@@ -745,3 +745,77 @@ The front face of a ground floor at z 0 (y 0, at least 200 wide; `kit.skirt: tru
 - **Nothing new on the floor where the hero walks.** A thing he can walk through reads as the "담장을 뚫는" bug. Floor clutter goes (a) inside the collision skin of a low wall with piers (8 deep between the piers: `keptplace`), (b) onto wall tops and wall faces (hangings), (c) into ground nobody can reach. That is why the keeper's tools hang on the hut and no wood pile or ladder was placed.
 - No collision box was added, moved or resized in any area (the screen's boxes are byte-equal to the wooden fence's). `world_fence_node`: 125 pieces, 0 over 0.5.
 - Triangles are the budget in Eshville (43,000): the wear pass costs about 2,000 there; the floors' light grid went from 44 / 44 / 50 to 56 / 56 / 62 (-860) to pay for part of it.
+
+## 25. THINGS (2026-11-19 16:23–16:53 and 2026-11-29 11:12–13:40 UTC) — no body in a solid, things with footprints, coursed masonry, a meadow one can see
+
+Owner: "배경도 좀 더 디테일하게 표현해줘. 사물이나 벽면 등도". What §24 left open: a body standing half buried in the fallen stair of the graveyard, no clutter on the ground, one big stone pattern on the boundary walls, a dim meadow and west gate, single empty pixels in three story shots. Paid generation was run by the main session from this lane's requests (ten models, two wall pictures: `tools/higgsfield/manifest_things.json`); this lane spent 0 credits.
+
+### 25.1 DROP-IN — the rule and its tool (`tools/v2/world_dropin.mjs`, check 5 of `world_verify_node.mjs`)
+
+The rules (`src/v2/play/collide.js`): a floor is a box with `walk`; a solid without `walk` holds a body that comes at its side, but a body above it (feet + 18 over its top) passes over and, when it comes down there, lands on the floor underneath - INSIDE the box (`groundAt` does not see it). He may walk out in any direction, so the game goes on; it looks broken. **Rule: within 160 px below an edge a body can leave without a jump (walked, rolled or knocked off), every solid is one of: (a) a top with `walk` he lands ON, (b) as tall to the rules as the floor above + a step (`solidH`), so that he meets its side in the air and comes down BESIDE it, (c) further than 160 px. A thing 12..44 px before the wall he came off is closed to the wall by a `blocker` (else he is held between the two: WEDGED).**
+
+- The tool floods the lane's reach grid, finds every edge spot with a drop of more than 20 that nothing holds him on, flies 9 directions x landing distances 0..160 with the rules' own `moveXZ` / `groundAt` and gravity, and lists every solid a landing overlaps (and wedged landings). `node tools/v2/world_dropin.mjs` (list; exit 1 when not empty; `slice0`, the test strip, is printed only) · `--knock [--seed n]` (the real `Sim`: 40 blows along the ossuary terrace of each graveyard state, the body must stand free). Breakables a body can come down into are listed apart (14: they are the story's and are not moved). A deliberate jump off an edge is not counted - it clears anything lower than the floor + 130, like a hop from the ground onto any low prop.
+- Before: 18 places (graveyard 5 + 4 + 5, bell tower 3, slice0 1); the knock test failed on 4 of 6 seeds. After: 0 in every area and state; 40 of 40 on seeds 7, 1, 2, 3, 11, 99.
+- **The fallen stair** (`props6.js stairstump`, both graveyards while the stair is broken): the heap with a 70-high box is now the HEAD of the stair still standing - a landing 6 under the terrace (a solid WITH `walk`, 134 high: over the jump's 130, so it is no way up - the whip ring is), from which he steps off its broken end onto open ground; the fallen treads lie flat before it (drawn only, 5 high). PLAY's rules know boxes, not slopes: a second, lower tread would be a way up.
+- Stones, the coffin and the cross within 175 px of the terrace are `TY + 20` tall to the rules (`under()` in `graveyard.js`); the three low props below the bell tower's floors `2 LV + 28` / `LV + 28`. Nothing of it changes what is drawn.
+- **No stone was moved** (the first hour of this lane had moved the third Valkrein stone and removed a row stone; both are back): the stone stands 20 px before the terrace wall, the slot behind it is closed by a blocker (x 426..478, z 1830..1850, to `TY + 20`), so that stretch of the edge holds a body like a rail.
+
+### 25.2 Ten generated things in the prop pack (`tools/v2/world_src/props/<name>.glb` + `meta.json`; 40 props, 13,347 triangles)
+
+Judged from four sides and the game camera (`python3 tools/v2/world_glb_shot.py`): all ten are whole - thick, simple forms were asked for; none melted.
+
+| prop | what | triangles | height used | verdict |
+|---|---|---|---|---|
+| `woodpile` | split logs between two posts | 150 | 54-60 | kept (takes the place of the code-built `woodpile` of §24.4, which was never placed) |
+| `wheelbarrow` | a barrow with a spade in its earth | 220 | 50 | kept |
+| `hayrick` | a rick round its pole, rope and weights | 120 | 100-114 | kept; `sat` 0.62 (the yellow was loud at night) |
+| `trough` | a stone water trough, a bucket at its end | 130 | 44 | kept |
+| `anvil` | an anvil on a banded stump, the hammer on it | 170 | 66 | kept |
+| `shrine` | a wayside shrine, a candle in its niche (`emis`, light, pool) | 150 | 150 | kept |
+| `bench` | a log bench with a back | 110 | 70 | kept |
+| `grindstone` | a wheel in its frame with a crank (`rotY` 0: the wheel's face to the camera) | 200 | 64 | kept |
+| `fingerpost` | a post with two boards on a heap of stones, no writing | 110 | 176 | kept (the boards are thin but whole) |
+| `scarecrow` | on its pole, hat and coat | 160 | 170 | kept; only on ground nobody reaches (thin arms) |
+
+**The atlas did not grow and no older cell shrank.** The page (2048 x 2048) was full for the old laying order: tallest first needed 1,983 rows for the 30 older props and 2,267 with the ten new ones. `world_props_bake.mjs` now tries five orders (tallest, widest, area, longest side, perimeter) and keeps the one with the fewest rows: by perimeter the same 40 cells need 2,038. `meta.texels` went from 3.3e6 to 3.75e6 (exactly the sum of the new cells, so the fit factor of the old ones is unchanged - checked cell by cell). A second atlas was the other way: +1 texture (2.8-5.6 MB on the GPU) and a draw call more in every chunk that shows a new thing; not needed. Files: `props.bin` 386,880 -> 438,300 bytes, `props_atlas.webp` 501,240 -> 556,462 bytes; GPU memory and draw calls unchanged. The default bake reproduces both files byte for byte.
+
+### 25.3 The same thing in two nights (`props6.js`, `baked.js`)
+
+A part with `old: true` is the thing a hundred years on: a tint (darker, greener), `tip` (radians about its depth axis: it leans or lies on its side), `tipX` (about its width axis: on its back), `sink` (px it stands in the ground) and weeds grown through it (`weeds: false` = none). `bakedProp` sets a tipped thing down on its lowest point. The table `OLD` in `props6.js` holds the defaults per name; the part may give its own. In 1697 the part is the thing in use; the areas stand it under a wall lantern or beside a lit window.
+
+### 25.4 Where they stand (every box touches its wall: gap under 12; 44 or more to the next solid, breakables included; 20 or more from every enemy start, spot, trigger, door, exit and spawn)
+
+| place | thing | box (x, z) | 1697 / tonight |
+|---|---|---|---|
+| smithy front, between the brazier and the next house (both Eshvilles) | `grindstone`, `anvil` | 2746..2792 x 225..299 · 2795..2851 x 259..299 | before the lit shop window / darker, a little out of true |
+| the square's west wall | `trough` (turned) | 3300..3354 x 533..667 | water in it, a bucket / dry and green, weeds |
+| the square's east wall, under the wall lantern | `bench` (turned) | 4662..4700 x 541..639 | whole / one end sunk, weeds |
+| the stone house of the outskirts, 1697 only (tonight the wreck burns there) | `woodpile` | 1190..1274 x 255..299 | under the house's lantern |
+| graveyard: the corner between the keeper's hut, the gate wall and the east wall | `wheelbarrow` (box fills the niche) | 1030..1100 x 962..1070 | upright with its spade / on its side, weeds |
+| graveyard: end-on against the west wall | `woodpile` | 100..194 x 1160..1210 | stacked / a rotten heap |
+| beyond the west gate (`deco`, chunk `out`) | `shrine` (its candle burns in both nights), `fingerpost` | - | upright / leaning, mossed |
+| the meadow below the square (`deco`, chunk `east`) | three `hayrick`, a `scarecrow`, a `lanternpost` with its pool | - | yellow ricks, a warm lantern / low dark heaps, a pale lantern |
+
+The meadow (`beyond.js`): ground 0.86 -> 1.9, a pale path, a stubble field in five rows with the dark earth between them as furrows; the west road 0.95 -> 1.6. The decos are drawn in chunks that use the pack's atlas anyway: no draw call more (`world_folds --check`: draws per chunk as before).
+
+### 25.5 The last empty pixels - three causes (`look_edge.mjs --shots-only 1 --pin 1` names the place in the world behind each empty pixel)
+
+| cause | where it showed | cure |
+|---|---|---|
+| a fine apron and a coarse one meet edge to edge (cells of 330 against 3,600: no shared vertices) | single pixels along z 2896 in `years` and the opening shot | the coarse far aprons lie 3 / 5 lower and run 36 px under their neighbours (`beyond.js`, both Eshville and the graveyard) |
+| the three far banks ended exactly at the corners and lean away from the land: a V of nothing between their ends | 81 pixels under the horizon at the right edge of `two_keepers` | the banks cross at the corners |
+| a floor's top face (cut by its light grid) and front face (cells of 64) share no vertices along the front edge | six pixels on the street's kerb in the opening shot | one quad 0.7 behind the edge inside the slab (`kit.js dressFloor`, only with `stage.wear`; 2 triangles per floor) |
+
+Story shots: 0.001 / 0.001 / 0.007 % -> 0 / 0 / 0; `look_edge` over all areas: the graveyards stay at 0 flagged views.
+
+### 25.6 Masonry that reads as built (`k_rubble`, material `fieldstone`)
+
+Of two generated squares (coursed rubble in pale lime mortar) the first was kept - the second is so even that it reads as pillows in rows. `world_tex.py` made it tile (seam ratio 1.30 / 1.41 -> 0.99 / 0.71) and graded it to the mean of the texture it replaces (112, 108, 101), so every wall keeps its brightness. **Same file name and size: 0 MB more, no draw call more** (94,684 -> 60,646 bytes on disk). `fieldstone.tile` 280 -> 200: about 10 stones by 13 courses per repeat, a stone 19 x 15 px = the hero's head (the old pattern's stones were as large as his chest). The new square has no stone that stands out, so a 1,500 px wall shows no grid of marks; relief and wear of §24.2 lie over it as before.
+
+### 25.7 Rules learned
+
+- A thing on the ground needs a footprint, a wall behind it and no slot beside it: place it by its BOX, then look. Doors are placed by a seeded rule - list them (`kit.doors`) before a thing is put against a house front (a wood pile stood before a door for five minutes).
+- Behind a low wall or a house the field camera sees nothing lower than about 60 px for 100-200 px of ground: a thing there is paid for and not seen (the first place of the graveyard's wood pile).
+- Low things under a ledge must be tall to the RULES, not to the eye (25.1).
+- `look_read`'s edge number moves by about 0.05 with the hero's idle pose between two loads of different trees; a still that sits at 1.15-1.17 can fall under the aim without any change of light. The character light of 1697 Eshville (rimK 1.6 -> 2.5, dark-side share 1.5 -> 2.0) and of tonight's graveyard (rimK 2.0 -> 2.4) was raised for it.
+- When a line is added before an `else`, read the `if` it belonged to (a floor without a skirt lost its front face for 25 minutes of working tree; the bell tower's triangle count told it).
