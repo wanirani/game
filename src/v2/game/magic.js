@@ -74,13 +74,14 @@ export function shotImpact(fx, el, x, y, z, gy) {
 // This class is what only the scene knows: which ghosts an echo has found and when its ring reaches each of them, the mark a revealed or held ghost wears
 // for as long as the rules keep it so, where Sera's lantern is, which lamps a toll flares, the standing lights of hung knells. Nothing is allocated per tick.
 const RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], MARK_S = [1.3, 1.6, 2.2, 0.85], MARK_A = [2.3, 1.35, 0.4, 0.9], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
-/** what a ghost that was ever marked carries (enemy._mk): rim = the colour and strength the scene draws its outline with · k = how marked (0 none) · f = the flash of being found · q = the ring at its feet */
-const newMark = () => ({ rim: new Float32Array(4), k: 0.5 * 0, f: 0.5 * 0, q: -1, amber: false, end: false, wait: false });
+/** what a ghost that was ever marked carries (enemy._mk): rim = [r, g, b, strength] the scene draws its outline with, then [4] how marked it is (0 = not) and [5] the flash of being found
+ *  (every number that changes per tick lives in the typed array: a number stored in a plain field can be a new boxed number each time) · q = the ring at its feet */
+const newMark = () => ({ rim: new Float32Array(6), q: -1, amber: false, end: false, wait: false });
 export class Magic {
   constructor(sc) {
     this.sc = sc; this.era = '';
-    this.pend = []; for (let i = 0; i < 8; i++) this.pend.push({ on: false, e: null, at: 0.5, n: 0 });
-    this.driftT = 0.5; this.driftT = 0;
+    this.pend = []; for (let i = 0; i < 8; i++) this.pend.push({ on: false, e: null, n: 0 }); this.pendAt = new Float64Array(8);
+    this.driftT = 0.5; this.driftT = 0; this.auraT = 0.5;
     this.lant = { on: false, L: null, loop: 0, ended: false };
     this.kn = { on: false, t: 0.5, x: 0.5, z: 0.5 }; this.lampSeen = new Uint8Array(0);
     this.posts = new Int32Array([-1, -1, -1, -1]); this.postArea = ''; this.postBits = 0; this.postSeen = false;
@@ -118,7 +119,7 @@ export class Magic {
       const e = E[i]; if (e.dead || e.state === 'dead' || e.def.fade == null) continue;
       const d = hyp2(e.x - x, e.z - z); if (d >= r) continue;
       n++; if (n > 3) continue;
-      for (let j = 0; j < this.pend.length; j++) { const p = this.pend[j]; if (p.on) continue; p.on = true; p.e = e; p.n = n; p.at = fx.time + 0.35 * (1 - Math.sqrt(1 - d / r)); (e._mk ?? (e._mk = newMark())).wait = true; break; }
+      for (let j = 0; j < this.pend.length; j++) { const p = this.pend[j]; if (p.on) continue; p.on = true; p.e = e; p.n = n; this.pendAt[j] = fx.fr[0] + 0.35 * (1 - Math.sqrt(1 - d / r)); (e._mk ?? (e._mk = newMark())).wait = true; break; }
     }
     this.stats.echoes++; this.stats.found += n;
     this.play('bell.echo', x, y, z, dx, dz, (n ? 1 : -1) * r / 260);
@@ -141,21 +142,22 @@ export class Magic {
   tick(fdt) {
     const sc = this.sc, sim = sc.sim, fx = sc.fx; if (!fx || !sim || !sc.area) return;
     if (sc.area.era !== this.era) { this.era = sc.area.era; sc.bridge.bellPitch = this.era === 'past' ? 0.84 : 1; }
-    const now = fx.time, P = this.pend, E = sim.enemies, Ls = sim.lights;
-    for (let j = 0; j < P.length; j++) { const p = P[j]; if (!p.on || now < p.at) continue; p.on = false; const e = p.e; p.e = null; e._mk.wait = false; if (e.dead || e.state === 'dead') continue; e._mk.f = 1; this.play('bell.found', e.x, e.gy ?? e.y, e.z, 1, 0, p.n); }
+    const now = fx.fr[0], P = this.pend, E = sim.enemies, Ls = sim.lights;   // (the effect clock, read from the engine's frame values: a getter's result would be a boxed number)
+    for (let j = 0; j < P.length; j++) { const p = P[j]; if (!p.on || now < this.pendAt[j]) continue; p.on = false; const e = p.e; p.e = null; e._mk.wait = false; if (e.dead || e.state === 'dead') continue; e._mk.rim[5] = 1; this.play('bell.found', e.x, e.gy ?? e.y, e.z, 1, 0, p.n); }
     // the mark of a revealed (silver) or held (amber) ghost: as long as the rules keep it so, fading in the last half second
     const drift = fx.tier !== 'low' && (this.driftT -= fdt) <= 0; if (drift) this.driftT = 0.26;
     for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (e.def.fade == null) continue;
       const m = e._mk;
-      if (e.dead || e.state === 'dead') { if (m !== undefined) { m.k = 0; if (m.q >= 0) { fx.quads.kill(m.q); m.q = -1; } } continue; }
+      if (e.dead || e.state === 'dead') { if (m !== undefined) { m.rim[4] = 0; if (m.q >= 0) { fx.quads.kill(m.q); m.q = -1; } } continue; }
       let k = 0, amber = false;
       for (let j = 0; j < Ls.length; j++) { const L = Ls[j], ddx = e.x - L.x, ddz = e.z - L.z; if (ddx * ddx + ddz * ddz < L.r * L.r) { amber = true; k = Math.max(k, L.t < 0.5 ? L.t * 2 : 1); } }
       if (!amber && e.revealT > 0 && !(m !== undefined && m.wait)) k = e.revealT < 0.5 ? e.revealT * 2 : 1;   // (wait: the echo's ring has not reached it yet)
       if (m === undefined) { if (k > 0) e._mk = newMark(); continue; }   // (one small object per ghost that is ever marked; it wears the mark from the next tick)
-      if (k <= 0 && m.k <= 0 && m.f <= 0 && m.q < 0) continue;
-      const f = m.f > 0 ? (m.f = Math.max(0, m.f - fdt * 4.5)) : 0, C = amber ? RIM_AMBER : RIM_SILVER, M = m.rim;
-      M[0] = C[0]; M[1] = C[1]; M[2] = C[2]; M[3] = k * (1.7 + 0.25 * Math.sin(now * 5 + i)) + f * 2.6; m.k = k + f;
+      const M = m.rim;
+      if (k <= 0 && M[4] <= 0 && M[5] <= 0 && m.q < 0) continue;
+      const f = M[5] > 0 ? (M[5] = Math.max(0, M[5] - fdt * 4.5)) : 0, C = amber ? RIM_AMBER : RIM_SILVER;
+      M[0] = C[0]; M[1] = C[1]; M[2] = C[2]; M[3] = k * (1.7 + 0.25 * Math.sin(now * 5 + i)) + f * 2.6; M[4] = k + f;
       if (drift && k > 0.2) this.play('bell.mark', e.x, e.gy ?? e.y, e.z, 1, 0, amber ? 0.5 : 1);
       // the mark on the floor at its feet: a thin ring that stands while the rules keep it so and closes in the last half second (the player sees the time run out)
       const Qd = fx.quads, alive = m.q >= 0 && Qd._ok(m.q) >= 0, gy = (e.gy ?? e.y) + 1.5;
@@ -163,6 +165,8 @@ export class Magic {
       else if (k > 0) { if (!m.end) { if (alive) Qd.kill(m.q); m.q = Qd.ground(Q.RING, e.x, gy, e.z, 32, 32, 0, 0.5, amber ? MARK_A : MARK_S, 1, 0.3, 0, 0, 1, 0, 0, 0); m.end = true; m.amber = amber; } else if (alive) Qd.move(m.q, e.x, gy, e.z); }
       else { if (alive) Qd.kill(m.q); m.q = -1; }
     }
+    // the queen's presence: a faint cold mist and a slow drift of feathers while she stands (off at the low tier)
+    if (fx.tier !== 'low' && (this.auraT -= fdt) <= 0) { this.auraT = 0.5; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kind !== 'banshee_queen' || !e.active || e.dead || e.state === 'dead' || e.kneel > 0 || e.fled || e.fleeHold || (e.alpha !== undefined && e.alpha < 0.5)) continue; this.play('queen.aura', e.x, e.gy ?? e.y, e.z, 1, 0, 1); } }
     const T = this.lant;
     if (T.on) {
       const L = T.L;

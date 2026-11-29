@@ -736,6 +736,8 @@ const MG = {
   shriek: E({ sprite: SPR.STREAK, stretch: 3.4, n: 22, shape: 1, speed: [560, 980], drag: 3.2, life: [0.2, 0.36], size: [8, 13], grow: 0.5, c0: [1.8, 2.5, 3.3, 0.95], c1: [0.5, 1.0, 2.5, 0] }),
   chill: E({ sprite: SPR.SMOKE, add: 0.3, n: 5, shape: 2, rad: 30, speed: [60, 160], drag: 2.2, life: [0.5, 0.9], size: [44, 70], grow: 1.7, c0: [0.6, 0.85, 1.15, 0.3], c1: [0.45, 0.7, 1.0, 0], fadeIn: 0.1 }),
   glass: E({ sprite: SPR.SHARD, add: 0.75, n: 26, shape: 2, rad: 190, speed: [10, 70], vy: [60, 220], grav: 900, drag: 0.5, life: [0.45, 0.85], size: [5, 10], spin: [-12, 12], c0: [1.5, 2.2, 3.0, 1], c1: [0.5, 1.0, 2.2, 0], floor: 2 }),
+  aura: E({ sprite: SPR.SMOKE, add: 0.25, n: 2, shape: 2, rad: 34, speed: [8, 30], vy: [2, 14], drag: 1.2, life: [1.4, 2.2], size: [40, 64], grow: 1.5, c0: [0.5, 0.72, 1.0, 0.15], c1: [0.4, 0.6, 0.9, 0], fadeIn: 0.4 }),
+  auraFeather: E({ sprite: SPR.FLAKE, add: 0.3, n: 1, shape: 3, rad: 46, h: [60, 170], speed: [4, 18], vy: [-26, -8], drag: 0.4, life: [1.6, 2.4], size: [6, 10], spin: [-3, 3], c0: [0.85, 0.92, 1.1, 0.8], c1: [0.7, 0.8, 1.0, 0], fadeIn: 0.2, min: 1 }),
   tearMote: E({ sprite: SPR.CORE, n: 18, shape: 3, rad: 14, h: [0, 230], speed: [10, 60], vy: [20, 120], drag: 1.0, life: [0.4, 0.9], size: [3, 7], c0: [2.0, 2.6, 3.3, 0.95], c1: [0.5, 1.1, 2.5, 0] }),
 };
 const KM = { KNELL: 16, LANT: 17, VOICE: 18 };
@@ -868,6 +870,8 @@ function queenTear(fx, x, y, z, dx, dz, pow) {
   fx.particles.emit(MG.tearMote, x, y, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(MG.feather, x, y + 40, z, 0, 1, 0, 0.8, y);
   fx.light(x, y + 120, z, 700, MG.coldL, 1.5, 0.6, 0, 0);
 }
+/** her presence while she stands: a faint cold mist at her feet and a feather drifting down (the scene asks twice a second; off at the low tier). No sound. */
+function queenAura(fx, x, y, z) { fx.particles.emit(MG.aura, x, y + 8, z, 0, 1, 0, 1, y); fx.particles.emit(MG.auraFeather, x, y, z, 0, 1, 0, 1, y); }
 /** THE ENDING'S RING OVER THE ROOFS: ONE thin gold ring from the big bell out to pow x 1,600 px in 3 s, fading as it goes. No veil, no slow motion, no sound of its own. */
 function bellWiden(fx, x, y, z, dx, dz, pow) { fx.rings.play(MG.widen, x, y, z, pow, 1); fx.light(x, y, z, 900, MG.goldL, 1.2, 0.9, 0, 0); }
 for (const [name, ko, fn, args, sfx, fl] of [
@@ -883,6 +887,7 @@ for (const [name, ko, fn, args, sfx, fl] of [
   ['queen.scream', '여왕 · 비명', queenScream, 'self', ['magic.queen.scream'], '— (the rules shake 12 px)'],
   ['queen.shatter', '여왕 · 노래가 깨진다', queenShatter, 'self', ['magic.queen.shatter'], '—'],
   ['queen.tear', '여왕 · 빛의 틈', queenTear, 'self', [], '— (chapter.js drives slow motion and the toll)'],
+  ['queen.aura', '여왕 · 서늘한 안개와 깃털', queenAura, 'self', [], '—'],
   ['bell.widen', '맺음 · 지붕을 넘는 고리', bellWiden, 'self', [], '—']]) {
   const p = { id: PRESET_LIST.length, name, group: 'holy', ko, fn, args, sfx, feel: fl }; PRESET_LIST.push(p); PRESET_IDS[p.name] = p.id; PRESETS[p.name] = p;
 }
