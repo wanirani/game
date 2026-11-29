@@ -35,7 +35,7 @@ function install() {
   M.enemy = (kind, x, z, o = {}) => { const e = W.enemy(kind, x, z, o); if (o.hidden) { e.revealT = 0; e.solidT = 0; e.alpha = e.def.fade ?? 1; e.solid = false; } return e; };
   M.press = (id, until) => { W.down(id); M._up = { id, at: until }; };
   // sound starts and fx events, by name, per tick
-  M.rec = { tick: 0, snd: [], ev: [], play: [] };
+  M.rec = { tick: 0, snd: [], ev: [], play: [], bn: [] };
   M.hook = async () => {
     const sc = v.scene, fx = sc.fx, { feel } = await import('/src/v2/feel/index.js'), { PRESET_LIST } = await import('/src/v2/fx/presets.js');
     if (feel.__mv) return; feel.__mv = true;
@@ -69,7 +69,8 @@ function install() {
   /** PACED: the ticks run at 60 a second of REAL time without drawing, so that the audio engine hears the game as a player would; the sum that enters the
    *  master chain (after the master gain, before the compressor and the limiter) is watched: its peak per quarter second, and the engine's voices */
   M.paced = async (P) => {
-    const eng = M.feel.sound.eng, ctx = eng.ctx; if (!M._an) { M._an = ctx.createAnalyser(); M._an.fftSize = 2048; eng.master.connect(M._an); M._buf = new Float32Array(2048); }
+    if (!M.feel.sound.eng) { try { M.feel.sound.host.unlock(); } catch { /* no audio */ } await new Promise((r) => setTimeout(r, 400)); }
+    const eng = M.feel.sound.eng; if (!eng) return { ctx: 'no engine', rows: [], snd: [], late: 0, music: null, starts: 0, miss: 0 }; const ctx = eng.ctx; if (!M._an) { M._an = ctx.createAnalyser(); M._an.fftSize = 2048; eng.master.connect(M._an); M._buf = new Float32Array(2048); }
     try { if (ctx.state !== 'running') await ctx.resume(); } catch { /* stays suspended */ }
     const an = M._an, buf = M._buf, steps = P.steps || {}, rows = [], st0 = M.feel.sound.stats(); let win = 0, late = 0; M.rec.snd.length = 0;
     const t0 = performance.now();
@@ -108,7 +109,7 @@ function install() {
   M.run = (P) => {
     const sc0 = v.scene, hc = g.canvas, COLS = P.cols || 4, CW = 480, CH = Math.round((CW * g.viewH) / g.viewW);
     const want = P.shots, cv = document.createElement('canvas'); cv.width = CW * COLS; cv.height = CH * Math.ceil(want.length / COLS); const cx = cv.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, cv.width, cv.height);
-    const rows = [], probes = {}, Q = {}; let cell = 0; const steps = P.steps || {}; M.rec.snd.length = 0; M.rec.ev.length = 0; M.rec.play.length = 0; M.hookFx();
+    const rows = [], probes = {}, Q = {}; let cell = 0; const steps = P.steps || {}; M.rec.snd.length = 0; M.rec.ev.length = 0; M.rec.play.length = 0; M.rec.bn.length = 0; M.hookFx();
     for (let i = 0; i < P.n; i++) {
       M.rec.tick = i;
       if (steps[i]) { try { (0, eval)(steps[i]); } catch (e) { rows.push({ tick: i, err: String(e) }); } }
@@ -117,6 +118,7 @@ function install() {
       if (sc.hud?.modal === 'dialog' && P.turn && i % 8 === 7) sc.hud.advanceDialog();
       M.hookFx();
       g.tick(1 / 60);
+      { let b = ''; try { const H = v.scene.hud, q = H.info ? H.info() : null; b = q && q.banner ? q.banner + ':' + q.bannerTitle + (q.bannerShown ? '' : '(veiled)') : ''; } catch { b = '?'; } const md = v.scene.hud?.modal ?? '', key = b + '|' + md, L = M.rec.bn; if (!L.length || L[L.length - 1][2] !== key) L.push([i, i, key]); else L[L.length - 1][1] = i; }
       const skip = P.sparse && !want.includes(i) && !(P.probes && P.probes[i]); if (skip) continue;
       const f = v.scene.fx, d0 = v.scene.glr.stats ? v.scene.glr.stats.draws : 0;
       g.alpha = 1; g.render();
@@ -137,7 +139,7 @@ function install() {
       const ms = Math.round(((i - (P.t0 ?? 0)) * 1000) / 60);
       cx.fillStyle = 'rgba(0,0,0,0.65)'; cx.fillRect(X0, Y0, 132, 16); cx.fillStyle = '#fff'; cx.font = '12px monospace'; cx.fillText(`t${i} ${ms >= 0 ? '+' : ''}${ms}ms`, X0 + 3, Y0 + 12);
     }
-    return { png: cv.toDataURL('image/png'), rows, probes, snd: M.rec.snd.slice(), play: M.rec.play.slice(), area: v.area, fired: M.fired, started: M.startedN };
+    return { png: cv.toDataURL('image/png'), rows, probes, snd: M.rec.snd.slice(), play: M.rec.play.slice(), bn: M.rec.bn.slice(), area: v.area, fired: M.fired, started: M.startedN };
   };
 }
 
@@ -162,6 +164,21 @@ const SETS = {
       pre: `const M = window.__MV, sc = M.sc(), h = sc.sim.hero; M.clear([]); for (let i = 0; i < 300; i++) window.__game.tick(1 / 60); const g1 = M.enemy('grave_ghost', h.x + 150, h.z + 40, { hidden: true, fresh: true }), g2 = M.enemy('grave_ghost', h.x - 120, h.z + 90, { hidden: true, fresh: true }); return 'ten echoes in ten seconds (the rest of 2.2 s of the rules lifted by the tool), two ghosts in reach'` },
     echo_cost: { long: true, n: 3600, every: 6, steps: { '%72:10': `{ const h = window.__MV.sc().sim.hero; h.bellCd = 0; window.__MV.press('bell', window.__MV.rec.tick + 4); }`, '%72:40': `window.__W.down('attack')`, '%72:42': `window.__W.up('attack')`, '%72:56': `window.__W.down('attack')`, '%72:58': `window.__W.up('attack')`, '%240:0': `{ for (const e of window.__g) { if (e.dead || e.state === 'dead') continue; e.hp = e.hpMax = 99999; } }` },
       pre: `const M = window.__MV, sc = M.sc(), sim = sc.sim, h = sim.hero; M.clear([]); for (let i = 0; i < 300; i++) window.__game.tick(1 / 60); const K = ['skeleton_soldier', 'skeleton_soldier', 'plague_corpse', 'grave_ghost', 'grave_ghost', 'bat']; window.__g = K.map((k, i) => { const a = i * 1.047; return M.enemy(k, h.x + Math.cos(a) * (95 + (i % 2) * 60), h.z + Math.sin(a) * (80 + (i % 2) * 50), { fresh: true, awake: true, cd: 0.3 + i * 0.12, hidden: k === 'grave_ghost' }); }); M.face(window.__g[0].x, window.__g[0].z); return 'a fight of six for a minute, an echo every 1.2 s and two attacks between'` },
+    echo_ctl: { long: true, n: 3600, every: 6, steps: { '%72:40': `window.__W.down('attack')`, '%72:42': `window.__W.up('attack')`, '%72:56': `window.__W.down('attack')`, '%72:58': `window.__W.up('attack')`, '%240:0': `{ for (const e of window.__g) { if (e.dead || e.state === 'dead') continue; e.hp = e.hpMax = 99999; } }` },
+      pre: `const M = window.__MV, sc = M.sc(), sim = sc.sim, h = sim.hero; M.clear([]); for (let i = 0; i < 300; i++) window.__game.tick(1 / 60); const K = ['skeleton_soldier', 'skeleton_soldier', 'plague_corpse', 'grave_ghost', 'grave_ghost', 'bat']; window.__g = K.map((k, i) => { const a = i * 1.047; return M.enemy(k, h.x + Math.cos(a) * (95 + (i % 2) * 60), h.z + Math.sin(a) * (80 + (i % 2) * 50), { fresh: true, awake: true, cd: 0.3 + i * 0.12, hidden: k === 'grave_ghost' }); }); M.face(window.__g[0].x, window.__g[0].z); return 'CONTROL: the same fight of six for a minute with no echo'` },
+    aa: { custom: `const M = window.__MV, sc = M.sc(), g = window.__game, R = sc.fx.rings, { RG } = await import('/src/v2/fx/worldrings.js'); const h = sc.sim.hero; M.clear([]); for (let i = 0; i < 200; i++) g.tick(1 / 60);
+      const hd = R.play(RG({ r1: 5, dur: 100, hold: 1, str: 0 }), h.x, h.y + 60, h.z, 1, 0); g.tick(1 / 60);
+      g.alpha = 1; g.render(); const A = M.grab(); const live = R.live, pr = R.pr; R.pr = null; g.render(); const B = M.grab(); R.pr = pr; R.stop(hd, 0.01); g.tick(1 / 60); g.tick(1 / 60);
+      let n = 0, sum = 0, c12 = 0, c36 = 0, mx = 0; const a = A.data, b = B.data; for (let o = 0; o < a.length; o += 4) { const d = Math.max(Math.abs(a[o] - b[o]), Math.abs(a[o + 1] - b[o + 1]), Math.abs(a[o + 2] - b[o + 2])); n++; sum += d; if (d > 12) c12++; if (d > 36) c36++; if (d > mx) mx = d; }
+      const Q = {}; sc.project(h.x, h.y + 60, h.z, Q); const W2 = 260, H2 = 190, x0 = Math.max(0, Math.min(A.width - W2, Math.round((Q.x / g.viewW) * A.width - W2 / 2))), y0 = Math.max(0, Math.min(A.height - H2, Math.round((Q.y / g.viewH) * A.height - H2 / 2)));
+      const cv = document.createElement('canvas'); cv.width = W2 * 6 + 12; cv.height = H2 * 3; const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false; const t = document.createElement('canvas'); t.width = A.width; t.height = A.height; const tx = t.getContext('2d');
+      tx.putImageData(B, 0, 0); cx.drawImage(t, x0, y0, W2, H2, 0, 0, W2 * 3, H2 * 3); tx.putImageData(A, 0, 0); cx.drawImage(t, x0, y0, W2, H2, W2 * 3 + 12, 0, W2 * 3, H2 * 3);
+      cx.fillStyle = '#fff'; cx.font = '14px monospace'; cx.fillText('no ring alive (the game as it is between echoes)', 8, 16); cx.fillText('a ring alive (the frame through the ring copy)', W2 * 3 + 20, 16);
+      return { ringsLive: live, samplesDefault: sc.glr.gl.getParameter(sc.glr.gl.SAMPLES), meanMaxChannelDiff: +(sum / n).toFixed(3), shareOver12: +(c12 / n).toFixed(4), shareOver36: +(c36 / n).toFixed(4), maxDiff: mx, png: cv.toDataURL('image/png') };` },
+  } },
+  ending: { save: 'ev_keepers', moments: {
+    ending: { n: 760, t0: 0, shots: [...seq(0, 280, 20), 320], sparse: true, turn: true,
+      pre: `const M = window.__MV, sc = M.sc(), d = sc.area.interact.find((q) => q.id === 'big_bell'); if (!d) throw new Error('no big bell in ' + sc.area.id); M.putY(d.x - 70, d.z - 6, d.y ?? 0); for (let i = 0; i < 20; i++) window.__game.tick(1 / 60); sc.emit('interact', { id: d.id, kind: d.kind, event: d.event ?? null, data: d.data ?? null, locked: d.locked ?? null, spot: d, ring: true }); const SH = (await import('/src/v2/game/storyhost.js')).SHOTS; let ok = false; for (let i = 0; i < 9000 && !ok; i++) { const s = M.sc(); if (s.host?.shot === SH.ring_widen) { ok = true; break; } if (s.hud?.modal === 'dialog' && i % 6 === 5) s.hud.advanceDialog(); window.__game.tick(1 / 60); if (i % 400 === 399) await new Promise((r) => setTimeout(r, 30)); } if (!ok) throw new Error('camera ring_widen not reached'); return 'at ring_widen in ' + window.__v2.area` },
   } },
   queen: { save: 'ev_boss_intro', moments: {
     queen_sweep: { n: 110, t0: 58, shots: [...seq(40, 56, 8), ...seq(58, 82, 2)], protect: true, pre: `return await window.__MV.queenAtk('Q_SWEEP', 150)`, steps: { 4: `window.__MV.startAtk()` },
@@ -229,7 +246,12 @@ try {
   for (const [id, Mo] of Object.entries(S.moments)) {
     if (ONLY && !ONLY.includes(id)) continue;
     let note = '';
-    try { note = await page.evaluate(`(async () => { ${Mo.pre} })()`); } catch (e) { log(`${id}: setup failed - ${String(e.message).slice(0, 300)}`); all[id] = { skip: String(e.message).slice(0, 300) }; continue; }
+    try { note = Mo.pre ? await page.evaluate(`(async () => { ${Mo.pre} })()`) : ''; } catch (e) { log(`${id}: setup failed - ${String(e.message).slice(0, 300)}`); all[id] = { skip: String(e.message).slice(0, 300) }; continue; }
+    if (Mo.custom) {
+      let r = null; try { r = await page.evaluate(`(async () => { ${Mo.custom} })()`); } catch (e) { log(`${id}: failed - ${String(e.message).slice(0, 300)}`); continue; }
+      if (r.png) { fs.writeFileSync(`${OUT}/${DEV}_${TIER || 'def'}_${id}.png`, Buffer.from(r.png.split(',')[1], 'base64')); delete r.png; }
+      all[id] = r; fs.writeFileSync(jf, JSON.stringify(all)); log(`${id.padEnd(12)} ${JSON.stringify(r)}`); continue;
+    }
     if (Mo.paced || Mo.long) {
       const r = await page.evaluate(Mo.paced ? (P) => window.__MV.paced(P) : (P) => window.__MV.long(P), { n: Mo.n, steps: Mo.steps ?? {}, every: Mo.every ?? 6 });
       all[id] = { note, ...r }; fs.writeFileSync(jf, JSON.stringify(all));
@@ -243,7 +265,7 @@ try {
     const w = (k) => Math.max(...r.rows.map((q) => q[k] ?? 0)), sn = {}; for (const s of r.snd) sn[s[1]] = (sn[s[1]] || 0) + 1;
     const pl = {}; for (const s of r.play) pl[s[1]] = (pl[s[1]] || 0) + 1;
     all[id] = { note, ...r };
-    log(`${id.padEnd(12)} ${note}\n      worst: particles ${w('p')} quads ${w('q')} meshes ${w('me')} lights ${w('li')} rings ${w('rg')} overdraw ${w('od')} draws ${Math.min(...r.rows.map((q) => q.dr))}..${w('dr')} flash ${w('fl')} slowmo-min ${Math.min(...r.rows.map((q) => q.slow))}\n      sounds ${JSON.stringify(sn)}\n      presets ${JSON.stringify(pl)}\n      probes ${JSON.stringify(r.probes)}${r.after ? '\n      after ' + JSON.stringify(r.after) : ''}`);
+    log(`${id.padEnd(12)} ${note}\n      worst: particles ${w('p')} quads ${w('q')} meshes ${w('me')} lights ${w('li')} rings ${w('rg')} overdraw ${w('od')} draws ${Math.min(...r.rows.map((q) => q.dr))}..${w('dr')} flash ${w('fl')} slowmo-min ${Math.min(...r.rows.map((q) => q.slow))}\n      sounds ${JSON.stringify(sn)}\n      presets ${JSON.stringify(pl)}\n      banner|modal by tick ${r.bn.map((q) => `[${q[0]}..${q[1]}] ${q[2]}`).join('  ')}\n      probes ${JSON.stringify(r.probes)}${r.after ? '\n      after ' + JSON.stringify(r.after) : ''}`);
     fs.writeFileSync(jf, JSON.stringify(all));
   }
 } catch (e) { errs.push('[tool] ' + (e?.stack ?? e)); }
