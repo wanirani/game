@@ -69,7 +69,7 @@ void main() {
     float x2 = x + uP[i].z;
     float second = uP[i].z > 0.0 && R > uP[i].z ? exp(-x2 * x2 / (wl * wl)) * uS[i].w : 0.0;
     float m = 1.0;
-    if (uS[i].z > -1.5) { vec2 dir = q.xz / max(length(q.xz), 0.001); m = smoothstep(uS[i].z - 0.05, uS[i].z + 0.05, dot(dir, uS[i].xy)); }
+    if (uS[i].z > -1.5) { vec2 dir = q.xz / max(length(q.xz), 0.001); m = smoothstep(uS[i].z - 0.02, uS[i].z + 0.02, dot(dir, uS[i].xy)); }   // (FX3: the fan's edge within about a degree of the rules' angle - it was three)
     float s = uP[i].x * m;
     add += uK[i].rgb * ((rim * (1.0 + tw * 0.8) + halo + tail + second) * s);
     fill += uK[i].rgb * (smoothstep(wd * 5.0, -wd * 5.0, x) * uP[i].w * min(1.0, s));

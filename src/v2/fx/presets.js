@@ -717,6 +717,10 @@ const MG = {
   screamBurst: RG({ r0: 235, r1: 235, dur: 0.02, hold: 0.2, col: [0.62, 0.9, 1.45], str: 1.15, width: 3.6, ky: 0.7, fill: 0.8, ease: 0 }),
   screamBurstRed: RG({ r0: 229, r1: 229, dur: 0.02, hold: 0.16, col: [2.0, 0.3, 0.14], str: 0.8, width: 2.2, ky: 0.7, ease: 0 }),
   tear: RG({ r0: 10, r1: 520, dur: 0.6, hold: 0.15, col: [0.6, 0.88, 1.4], str: 1.0, width: 3, ky: 0.5, gap: 40, gapStr: 0.4, dim: 0.5 }),
+  // FX3: THE SWEEP'S BURST - the rules test the WHOLE fan on every strike tick (sim._atkHits), so a hero anywhere in it is hurt on the first one while the first crescent was
+  // 37 px out (its light reached a hero at 150 px 0.17 s late). On the strike tick the whole fan lights at once: a shell that stands at the reach (r0 = r1), cut to the rules'
+  // 210 degrees (fx.rings.sector), pale cold light on floor and bodies inside it (fill), gone with the strike window. The travelling crescents above are its afterglow.
+  sweepBurst: RG({ r0: 205, r1: 205, dur: 0.02, hold: 0.2, col: [0.58, 0.87, 1.42], str: 1.25, width: 3, ky: 0.3, fill: 0.9, ease: 0 }),
   // quads
   silverGlow: [0.5, 0.62, 0.85, 0.5], goldGlow: [1.4, 1.0, 0.35, 0.55], goldRing: [2.2, 1.6, 0.5, 0.9], white: [1.5, 1.4, 1.2, 0.6], postGlow: [1.5, 1.05, 0.34, 0.62], postCore: [1.9, 1.6, 0.9, 0.85],
   amberGlow: [1.5, 0.85, 0.28, 0.6], coldGlow: [0.5, 0.8, 1.4, 0.55], coldRing: [0.7, 1.3, 2.3, 0.9], tearA: [2.2, 2.8, 3.4, 1], tearB: [0.4, 0.8, 1.8, 1], bellA: [3.4, 2.7, 1.2, 0.95], bellB: [1.7, 0.95, 0.2, 0.9],
@@ -832,9 +836,10 @@ STEP[KM.LANT] = (fx, s) => {
 };
 /** the lantern's light ends: the rim breaks (the scene plays it half a second before the rules let the ghosts go) */
 function seraLanternEnd(fx, x, y, z, dx, dz, pow) { fx.particles.emit(MG.crack, x, y + 4, z, 0, 1, 0, 1, y); fx.sfx('magic.lantern.crack', x, y, z, 1); }
-/** THE QUEEN'S VOICE. (x, y, z) = her feet, (dx, dz) = where she faces · 울음 물결: pow = the reach of the rules / 205, a fan of 210 degrees */
+/** THE QUEEN'S VOICE. (x, y, z) = her feet, (dx, dz) = where she faces · 울음 물결: pow = the reach of the rules / 205, a fan of 210 degrees - the whole fan lights on the tick it hurts (the burst), three crescents sweep out after it */
 function queenSweep(fx, x, y, z, dx, dz, pow) {
   const s = fx.seqs.get(KM.VOICE, x, y, z, dx, dz, pow, x, y, z), r = 205 * pow, k = Math.sqrt(r * r + 144) / 205;
+  const hb = fx.rings.play(MG.sweepBurst, x, y + 40, z, k, 1); fx.rings.sector(hb, dx, dz, 1.8326);   // FX3: the burst first (when the pool is short it is the last crescent that goes without)
   const h = fx.rings.play(MG.sweep, x, y + 40, z, k, 1); fx.rings.sector(h, dx, dz, 1.8326);
   if (s) { s.a = 0; s.b = k; }
   sparkDir(fx, MG.voice, x + dx * 20, y + 96, z + dz * 20, dx, dz, 0.05, 1);

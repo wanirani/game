@@ -123,7 +123,7 @@ function install() {
     const m = (k) => { const s = rays.map((q) => q[k]).sort((x, y) => x - y); return s.length ? s[s.length >> 1] : -1; };
     return { rays: rays.length, peak: m(0), edge: m(1), light: Math.round(m(2)) };
   };
-  V.lightAt = (A, B, x, y, z) => { const fl = []; for (let j = 0; j < 8; j++) { const a = ((j + 0.5) * Math.PI) / 4, o = V.at(A, x + Math.cos(a) * 24, y, z + Math.sin(a) * 24); if (o >= 0) fl.push(V.lum(A, B, o)); } fl.sort((p, q) => p - q); const ob = V.at(A, x, y + 60, z); return [fl.length ? Math.round(fl[fl.length >> 1]) : null, fl.length ? Math.round(fl[fl.length - 1]) : null, ob >= 0 ? Math.round(V.lum(A, B, ob)) : null]; };
+  V.lightAt = (A, B, x, y, z) => { const fl = []; for (let j = 0; j < 8; j++) { const a = ((j + 0.5) * Math.PI) / 4, o = V.at(A, x + Math.cos(a) * 24, y, z + Math.sin(a) * 24); if (o >= 0) fl.push(V.lum(A, B, o)); } fl.sort((p, q) => p - q); const ob = V.at(A, x, y + 60, z), oc = V.at(A, x, y + 1, z); return [fl.length ? Math.round(fl[fl.length >> 1]) : null, fl.length ? Math.round(fl[fl.length - 1]) : null, ob >= 0 ? Math.round(V.lum(A, B, ob)) : null, oc >= 0 ? Math.round(V.lum(A, B, oc)) : null]; };   // [median and max of eight floor points 24 px round him, his body 60 px up, FX3: the floor at the very point the rules test]
   /** THE ECHO: its reach, tick by tick */
   V.echo = async () => {
     const sc = v.scene, sim = sc.sim, h = sim.hero, R = sc.fx.rings, T = (await import('/src/v2/play/index.js')).TUNE; V.hookFx(); V.clear();
@@ -162,12 +162,14 @@ function install() {
     for (let i = 0; i < 24; i++) { e.cd = 99; h.hp = h.hpMax; g.tick(1 / 60); }
     let guard = 0; while (R.active && guard++ < 500) { e.cd = 99; h.hp = h.hpMax; g.tick(1 / 60); }
     V.hookFx(); V.rec.play.length = 0; V.rec.snd.length = 0;
-    const dx = h.x - e.x, dz = h.z - e.z, l = Math.hypot(dx, dz) || 1; e.dirX = dx / l; e.dirZ = dz / l; e.cd = 0; e.lastAtk = A.id; sim.startAttack(e, A);
-    const W0 = Math.round(A.windup * 60), rows = [], cells = []; let strike = -1, hurtAt = -1, hurt0 = 0;
+    // FX3: opt.ang = the hero stands that many degrees off her facing (she is held to that facing through the wind-up: the rules turn her toward him for its first four fifths)
+    const ang = ((opt.ang || 0) * Math.PI) / 180, aim = () => { const dx = h.x - e.x, dz = h.z - e.z, l = Math.hypot(dx, dz) || 1, c = Math.cos(-ang), s2 = Math.sin(-ang); e.dirX = (dx * c - dz * s2) / l; e.dirZ = (dx * s2 + dz * c) / l; };
+    aim(); e.cd = 0; e.lastAtk = A.id; sim.startAttack(e, A);
+    const W0 = Math.round(A.windup * 60), rows = [], cells = [], h0x = h.x, h0z = h.z; let strike = -1, hurtAt = -1, hurt0 = 0;
     const fwd = A.radius ? A.radius.fwd ?? 0 : 0, an = Math.atan2(e.dirZ, e.dirX), half = A.arc ? ((A.arc.deg ?? A.arc.a ?? 210) * Math.PI) / 360 : Math.PI;
     const rule = [e.x + e.dirX * fwd, e.gy, e.z + e.dirZ * fwd, A.radius ? A.radius.r : A.arc ? A.arc.r : A.range, A.radius ? 0 : an - half, A.radius ? Math.PI * 2 : an + half];
     for (let i = 0; i < opt.n; i++) {
-      V.rec.tick = i; h.hp = h.hpMax; const hx = h.x, hy = h.y, hz = h.z; g.tick(1 / 60);
+      V.rec.tick = i; h.hp = h.hpMax; const hx = h.x, hy = h.y, hz = h.z; if (ang && e.state === 'attack' && e.phase === 'windup') aim(); g.tick(1 / 60);
       const hurt = Math.round(h.hpMax - h.hp); if (strike < 0 && e.phase === 'strike') strike = i; if (hurtAt < 0 && hurt > 0) { hurtAt = i; hurt0 = hurt; }
       const row = { t: i, ph: e.state === 'attack' && e.phase ? e.phase.slice(0, 2) : '--', tele: +(+e.tele || 0).toFixed(2), hurt, rg: R.live, d: Math.round(Math.hypot(hx - e.x, hz - e.z)), play: V.rec.play.filter((q) => q[0] === i).map((q) => q[1]).join('+') };
       const lab = `t${i} ${i - W0 >= 0 ? '+' : ''}${Math.round(((i - W0) * 1000) / 60)}ms`;
@@ -176,7 +178,8 @@ function install() {
       rows.push(row);
     }
     const near = rows.filter((q) => q.reach && q.reach[2] >= 8);
-    return { name, asked: dist, stood: rows[0].d, windupTicks: W0, strikeTicks: Math.round(A.strike * 60), arc: A.arc ?? null, radius: A.radius ?? null, ruleR: rule[3], firstStrikeTick: strike, hurtTick: hurtAt, hurt: hurt0, maxEdge: near.length ? Math.max(...near.map((q) => q.reach[1])) : -1, maxPeak: near.length ? Math.max(...near.map((q) => q.reach[0])) : -1,
+    const sr = rows.find((q) => q.t === strike), offAxis = sr ? Math.round((Math.acos(Math.max(-1, Math.min(1, ((h0x - e.x) * e.dirX + (h0z - e.z) * e.dirZ) / (Math.hypot(h0x - e.x, h0z - e.z) || 1)))) * 180) / Math.PI) : null;
+    return { name, asked: dist, askedAngle: opt.ang || 0, degreesOffHerFacing: offAxis, lightOnStrikeTick: sr ? sr.light ?? null : null, lightOnTheFourTicksBefore: rows.filter((q) => q.t >= strike - 4 && q.t < strike).map((q) => (q.light ? q.light[3] : null)).join('/'), stood: rows[0].d, windupTicks: W0, strikeTicks: Math.round(A.strike * 60), arc: A.arc ?? null, radius: A.radius ?? null, ruleR: rule[3], firstStrikeTick: strike, hurtTick: hurtAt, hurt: hurt0, maxEdge: near.length ? Math.max(...near.map((q) => q.reach[1])) : -1, maxPeak: near.length ? Math.max(...near.map((q) => q.reach[0])) : -1,
       plays: V.rec.play.map((q) => q[0] + ':' + q[1]).join(' '), sounds: V.rec.snd.map((q) => q[0] + ':' + q[1]).join(' '), rows, png: opt.cells ? V.sheet(cells, 5, 420) : null };
   };
   /** SERA'S LANTERN: the dome against the rules' light */
@@ -242,7 +245,11 @@ for (const id of WANT) {
     all[id] = {};
     for (const part of J.run) {
       const list = part === 'scream' ? [60, 120, 170, 230].map((d) => ['scream' + d, `window.__FV.atk('Q_SCREAM', ${d}, { n: 100, cells: ${d === 170 ? '[-40, -10, -3, -1, 0, 1, 2, 4, 8, 14]' : 'null'} })`])
-        : part === 'sweep' ? [['sweep150', `window.__FV.atk('Q_SWEEP', 150, { n: 84, cells: [-20, -2, 0, 2, 4, 6, 8, 10, 12, 16] })`]] : [[part, `window.__FV.${part}()`]];
+        : part === 'sweep' ? [['sweep150', `window.__FV.atk('Q_SWEEP', 150, { n: 84, cells: [-20, -2, 0, 1, 2, 4, 6, 8, 12, 16] })`],
+          // FX3: the frame table inside the fan, and a hero just outside each edge of the fan (the rules: 105 degrees either side) and just beyond its reach (205 + his radius)
+          ...[60, 110, 200].map((d) => ['sweep' + d, `window.__FV.atk('Q_SWEEP', ${d}, { n: 80, cells: null })`]),
+          ...[[150, 100, 'in100L'], [150, -100, 'in100R'], [150, 108, 'edge108L'], [150, -108, 'edge108R'], [150, 117, 'out117L'], [150, -117, 'out117R'], [228, 0, 'beyond228'], [250, 0, 'beyond250']].map(([d, a, n]) => ['sweep_' + n, `window.__FV.atk('Q_SWEEP', ${d}, { n: 80, cells: null, ang: ${a} })`])]
+        : [[part, `window.__FV.${part}()`]];
       for (const [key, code] of list) {
         let r = null; try { r = await page.evaluate(`(async () => await ${code})()`); } catch (e) { log(`${id}.${key}: failed - ${String(e.message).slice(0, 400)}`); errs.push(`[tool, ${id}.${key}] ${String(e.message).slice(0, 300)}`); continue; }
         strip(id, r, key + '_'); all[id][key] = r; fs.writeFileSync(`${OUT}/fixverify_${id}.json`, JSON.stringify(all[id]));
