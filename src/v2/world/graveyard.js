@@ -53,6 +53,11 @@ export function graveyard(era = 'now', flags = {}) {
   // the keeper's hut behind the inner gate wall (same footprint both nights: lit and thatched in 1697, a roofless ruin tonight)
   add('field', house({ hang: [{ type: 'tools', u: 128, y: 28, old: now }], x: 770, z: 1000, w: 260, h: now ? 120 : 132, d: 70, style: 'rubble', seed: 91, burnt: now, lit: 1, door: 200, roofMat: 'thatch', roofH: 30, roofKit: { chimneys: [] }, kit: { lower: 'fieldstone', plinth: 20 } }));   // kept low (ridge 162, no chimney): at 170 + 50 the hut hid the hero in a 375-deep patch of the field behind it
   if (now) add('field', { t: 'deco', mesh: 'rafters', x: 900, y: 120, z: 1000, w: 250, d: 70, rh: 30, n: 4 });   // DETAIL: what the fire left of the hut's roof (thin charred rafters on the wall top); the keeper's tools hang on its front in both nights
+  // THINGS (11-29, ENV_KIT 25): the keeper's things, each with its footprint. His barrow stands stowed in the corner between the hut's east gable, the gate wall and the
+  // east wall (the box fills the niche: x 1030..1100, z 962..1070 - no slot is left beside it); his winter wood is stacked against the gate wall's inner face west of
+  // the gate (box x 253..347, z 960..1010). Tonight (`old`): the barrow lies on its side, the wood is a rotten heap, weeds through both.
+  add('field', { t: 'prop', mesh: 'wheelbarrow', x: 1065, z: 1016, h: 50, rot: Math.PI / 2, solid: 35, solidZ: 54, solidH: 44, old: now },
+    { t: 'prop', mesh: 'woodpile', x: 300, z: 985, h: 60, solid: 47, solidZ: 25, solidH: 50, old: now });
   // the grave field: rows of solid stones with clear lanes (the middle path x 500..700 and the cross path z 1460..1580 stay empty)
   // THINGS (ENV_KIT 25 drop-in): a low thing within the reach (160) below the terrace edge is, to the rules, as tall as the terrace + a step - a body that comes off the
   // edge above it meets its side in the air and comes down BESIDE it, not inside it (a top with `walk` there would be a way up to the terrace past the whip ring)

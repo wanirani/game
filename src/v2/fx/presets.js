@@ -707,7 +707,7 @@ const MG = {
   long: RG({ r1: 420, dur: 0.6, hold: 0.25, col: [1.5, 1.08, 0.36], str: 0.9, width: 2.6, ky: 0.45, gap: 46, gapStr: 0.3, dim: 0.35 }),
   toll: RG({ r0: 30, r1: 1500, dur: 1.5, hold: 0.1, col: [1.55, 1.1, 0.36], str: 1.15, width: 3.4, ky: 0.8, gap: 90, gapStr: 0.4, ease: 0, dim: 0.55 }),
   tollSmall: RG({ r1: 300, dur: 0.5, hold: 0.25, col: [1.5, 1.08, 0.36], str: 0.9, width: 2.6, ky: 0.5, gap: 40, gapStr: 0.3 }),
-  dome: RG({ r1: 190, dur: 0.5, hold: 4.5, fade: 0.5, col: [1.4, 0.8, 0.26], str: 0.75, width: 3.2, ky: 1, fill: 0.5 }),
+  dome: RG({ r1: 190, dur: 0.5, hold: 4.5, fade: 0.5, col: [1.4, 0.8, 0.26], str: 0.8, width: 3.2, ky: 1, fill: 0.5, rest: 0.5 }),
   widen: RG({ r0: 40, r1: 1600, dur: 3.0, hold: 0.2, col: [1.55, 1.1, 0.36], str: 1.05, width: 3.0, ky: 0.85, ease: 0, dim: 0.72 }),
   sweep: RG({ r0: 24, r1: 205, dur: 0.2, hold: 0.14, col: [0.55, 0.85, 1.4], str: 1.1, width: 3, ky: 0.3, gap: 26, gapStr: 0.6, ease: 0 }),
   scream: RG({ r0: 12, r1: 235, dur: 0.25, hold: 0.14, col: [0.6, 0.88, 1.4], str: 1.2, width: 3.4, ky: 0.7, gap: 34, gapStr: 0.7, ease: 0 }),

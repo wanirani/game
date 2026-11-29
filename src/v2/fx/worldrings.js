@@ -20,8 +20,9 @@ export const MAX_RINGS = 8;
  *   r0 -> r1 in `dur` (ease 1 = it slows into r1, 0 = even speed), then it stands at r1 for `hold`; the light fades over the last `fade` seconds (-1 = over all of hold)
  *   col [r, g, b] · str strength · width half-width of the line · ky how much height counts (1 = a sphere, 0.35 = a tall shell: its foot on the floor is r)
  *   gap > 0 = a second, fainter ring `gap` px behind (gapStr) · fill > 0 = light inside the ring (a dome) · dim = how much it fades on its way out (0..1)
- *   soft = 1: in the hold the line widens and sinks back a little (a ring that found nothing lets go) */
-export function RG(o) { return { r0: 0, r1: 300, dur: 0.4, hold: 0.2, fade: -1, col: [1, 1, 1], str: 1, width: 2.4, ky: 0.35, gap: 0, gapStr: 0.4, fill: 0, ease: 1, dim: 0, soft: 0, ...o }; }
+ *   soft = 1: in the hold the line widens and sinks back a little (a ring that found nothing lets go) · rest = how strong the LINE stays once it stands (0.3 s after it
+ *   has arrived; the fill keeps its strength): a dome that holds for seconds is a soft edge, not a drawn circle */
+export function RG(o) { return { r0: 0, r1: 300, dur: 0.4, hold: 0.2, fade: -1, col: [1, 1, 1], str: 1, width: 2.4, ky: 0.35, gap: 0, gapStr: 0.4, fill: 0, ease: 1, dim: 0, soft: 0, rest: 1, ...o }; }
 
 const VS = `#version 300 es
 out vec2 vUV;
@@ -118,10 +119,11 @@ export class WorldRings {
       let R = (sp.r0 + (sp.r1 - sp.r0) * e) * r.k, wd = sp.width, st = sp.str * r.s * Math.min(1, t / 0.03) * (1 - sp.dim * k) * cutK;
       if (fade > 0 && t > end - fade) st *= (end - t) / fade;
       if (sp.soft && hk > 0) { R -= 14 * hk * hk; wd *= 1 + 2.2 * hk; st *= 0.7; }
+      let fl = sp.fill; if (sp.rest < 1 && t > sp.dur) { const q = Math.min(1, (t - sp.dur) / 0.3), m = 1 - (1 - sp.rest) * q; if (fl > 0) fl /= m; st *= m; }   // (the shader multiplies the fill by min(1, strength): keep the dome's light, soften its line)
       r.R = R;
       const o = n * 4; n++;
       C[o] = r.x; C[o + 1] = r.y; C[o + 2] = r.z; C[o + 3] = R;
-      P[o] = st; P[o + 1] = sp.ky; P[o + 2] = sp.gap; P[o + 3] = sp.fill;
+      P[o] = st; P[o + 1] = sp.ky; P[o + 2] = sp.gap; P[o + 3] = fl;
       K[o] = sp.col[0]; K[o + 1] = sp.col[1]; K[o + 2] = sp.col[2]; K[o + 3] = wd;
       S[o] = r.sx; S[o + 1] = r.sz; S[o + 2] = r.sc; S[o + 3] = sp.gapStr;
     }

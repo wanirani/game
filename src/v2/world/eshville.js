@@ -109,6 +109,15 @@ export function eshville(era, flags = {}) {
     ...(gateOpen ? [] : [{ t: 'blocker', x: 4508, z: 1000, w: 164, d: 20 }]),   // the shut leaves (story state): nothing walks through them
     { t: 'prop', mesh: 'lanternpost', x: 4510, z: 1180, h: 180, solid: 9, solidZ: 9, light: { r: 280, i: 1.3, y: 120, c: [0.75, 0.85, 1] }, c: [0.75, 0.85, 1], flip: true, code: true });   // thin code-built post: the lane runs on behind it
 
+  // ───────────── THINGS (2026-11-29, ENV_KIT 25): things people put down, each with its footprint ─────────────
+  // Generated models of the prop pack, against walls and in corners, never in a lane of a fight. Every box touches its wall (gap under 12) and keeps 44 or more from the
+  // next solid (breakables too) and 20 or more from every enemy start, spot, trigger, door and spawn. `old` = tonight's state (darker, leaning, weeds); in 1697 in use.
+  add('street', { t: 'prop', mesh: 'grindstone', x: 2769, z: 262, h: 64, solid: 23, solidZ: 37, solidH: 56, old: now, weeds: false },   // the smith's corner: between his brazier (its box ends at x 2742)
+    { t: 'prop', mesh: 'anvil', x: 2823, z: 279, h: 66, solid: 28, solidZ: 20, solidH: 52, old: now, weeds: false });                    // and the next house; the anvil stands before the lit shop window (x 2840)
+  add('east', { t: 'prop', mesh: 'trough', x: 3327, z: 600, h: 44, rot: -Math.PI / 2, solid: 27, solidZ: 67, solidH: 36, old: now },   // the horse trough of the square, along its west wall
+    { t: 'prop', mesh: 'bench', x: 4681, z: 590, h: 70, rot: Math.PI / 2, solid: 19, solidZ: 49, solidH: 40, old: now });               // a bench against the east wall, its north end under the wall lantern (z 640)
+  if (past) add('out', { t: 'prop', mesh: 'woodpile', x: 1232, z: 277, h: 54, solid: 42, solidZ: 22, solidH: 46 });                   // 1697: the stone house's winter wood under its wall lantern, between the door (x 1152) and the plague post; tonight the wreck burns there
+
   // ───────────── era dressing ─────────────
   if (now) {
     add('out', { t: 'prop', mesh: 'wreck', x: 440, z: 256, w: 150, solid: 68, solidZ: 26, solidH: 60, ...(out ? { fire: false } : { light: FIRE(460, 2.1) }) },
