@@ -176,7 +176,7 @@ export class Magic {
       if (K.t > KNELL_LEN) K.on = false;
     }
     // knells hung on the bell posts of the queen's hall: a standing light each (placed again after the effects were cleared); a post hung just now tolls
-    const KP = sc.area.knells ?? sc.W.knells ?? null;
+    const KP = sc.area.def ? sc.area.def.knells ?? null : null;
     if (KP) {
       const same = this.postArea === sc.area.id; let bits = 0;
       for (let i = 0; i < KP.length && i < 4; i++) {

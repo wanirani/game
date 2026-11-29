@@ -17,7 +17,7 @@ export function beyondEshville(now, cold = false) {
   // DETAIL: everything out here is about half as bright again as it was (it melted into one dark band on the Fold), and the pieces have their parts - ENV_KIT 24
   const tree = now ? C(0.2, 0.15, 0.14) : C(0.19, 0.22, 0.16), fir = now ? C(0.15, 0.165, 0.16) : C(0.12, 0.19, 0.18), wall = now ? C(0.3, 0.25, 0.25) : C(0.33, 0.33, 0.38), roof = now ? C(0.17, 0.14, 0.15) : C(0.25, 0.2, 0.15), hedge = now ? C(0.14, 0.16, 0.12) : C(0.12, 0.2, 0.14), LOW = -LOW_GROUND;
   const kind = now ? 'bare' : 'round', lit = now ? 0.3 : 0.75, glow = warm ? [1, 0.42, 0.16] : [1, 0.62, 0.3];
-  const MEADOW_K = 1.3;   // THINGS: brightness of the low meadow's ground (it was 0.86: dark shapes on dark)
+  const MEADOW_K = 1.9;   // THINGS: brightness of the low meadow's ground (it was 0.86: dark shapes on dark)
   const H = (x, z, w, h, rh, seed, o = {}) => ({ mesh: 'farhouse', x, y: Y, z, w, d: 130, h, rh, tint: wall, roofTint: roof, lit, glow, emis: 5, seed, ...o });
   const out = far([
     // ground: behind the houses (it lies 4 under the floors, so it passes below everything built there), west of the gate wall, east of the east wall, and far out
@@ -64,9 +64,8 @@ export function beyondEshville(now, cold = false) {
     // near-black front face of the stage; now it is a retaining wall with a foot, and below it a meadow with a path and bushes, 124 under the street
     // THINGS (11-29, ENV_KIT 25.4): the meadow reads through the fog - lighter ground, a pale path along the wall's foot, a stubble field with its ricks (below), furrows
     { mesh: 'apron', x: -2600, y: LOW, z: -1300, w: 10200, d: 1301, cell: 430, tile: 520, k: MEADOW_K, tint: now ? [1.06, 0.96, 0.9] : [0.9, 1.02, 0.98], strips: [
-      { x0: 2000, x1: 8000, z0: 1080, z1: 1180, tint: now ? [1.5, 1.34, 1.16] : [1.3, 1.34, 1.3], k: MEADOW_K * 1.5, cell: 500 },                                    // the path (world z -220..-120)
-      { x0: 5900, x1: 7350, z0: 950, z1: 1064, tint: now ? [1.3, 1.16, 0.9] : [1.34, 1.3, 0.98], k: MEADOW_K * 1.22, cell: 500 },                                    // the stubble field below the square (world x 3300..4750, z -350..-236)
-      ...[1206, 1228, 1250, 1272].map((z0, i) => ({ x0: 5900 + 30 * i, x1: 7350 - 40 * i, z0, z1: z0 + 7, tint: [0.8, 0.8, 0.78], k: MEADOW_K * 0.62, cell: 800 })) ] },   // furrows between the path and the wall's foot
+      { x0: 2000, x1: 8000, z0: 1030, z1: 1124, tint: now ? [1.5, 1.34, 1.16] : [1.3, 1.34, 1.3], k: MEADOW_K * 1.45, cell: 500 },                                   // the path (world z -270..-176)
+      ...[0, 1, 2, 3, 4].map((i) => ({ x0: 5900 + 26 * i, x1: 7350 - 34 * i, z0: 1150 + 25 * i, z1: 1168 + 25 * i, tint: now ? [1.34, 1.16, 0.86] : [1.38, 1.32, 0.94], k: MEADOW_K * 1.24, cell: 800 })) ] },   // the stubble field below the square in five rows, the dark earth between them its furrows (world x 3300..4750, z -150..-32); the ricks stand on it
     { mesh: 'bushes', x: -100, y: LOW, z: -420, w: 5000, d: 300, n: 11, h: 62, tint: hedge, seed: 5 }, { mesh: 'hedge', x: 300, y: LOW, z: -330, x1: 2300, z1: -390, h: 44, seg: 80, depth: 24, tint: hedge, seed: 15 }, { mesh: 'hedge', x: 3000, y: LOW, z: -400, x1: 4600, z1: -340, h: 44, seg: 80, depth: 24, tint: hedge, seed: 17 },
   ]);
   // the churchyard wall behind the church and the lane's low walls: real masonry (the second and last texture of the far chunk)
@@ -83,10 +82,10 @@ export function beyondEshville(now, cold = false) {
     { t: 'deco', chunk: 'out', mesh: 'shrine', x: -236, y: Y, z: 60, h: 150, old: now, weeds: false, light: { y: 100, r: 250, i: now ? 0.9 : 1.2, c: [1, 0.7, 0.36] } },
     { t: 'deco', chunk: 'out', mesh: 'fingerpost', x: -330, y: Y, z: 236, h: 176, old: now, weeds: false },
     { t: 'deco', chunk: 'out', mesh: 'hayrick', x: -470, y: Y, z: 380, h: 140, old: now, weeds: false },
-    { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 3560, y: LOW, z: -292, h: 120, old: now, weeds: false }, { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 4020, y: LOW, z: -262, h: 132, old: now, weeds: false, flip: true },
-    { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 4450, y: LOW, z: -300, h: 114, old: now, weeds: false },
-    { t: 'deco', chunk: 'east', mesh: 'scarecrow', x: 4240, y: LOW, z: -70, h: 170, old: now, weeds: false },
-    { t: 'deco', chunk: 'east', mesh: 'lanternpost', x: 3790, y: LOW, z: -100, h: 170, c: lamp, flicker: !now, light: { y: 112, r: 320, i: now ? 0.9 : 1.4, c: lamp } },
+    { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 3610, y: LOW, z: -84, h: 104, old: now, weeds: false }, { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 4010, y: LOW, z: -108, h: 114, old: now, weeds: false, flip: true },
+    { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 4400, y: LOW, z: -90, h: 100, old: now, weeds: false },
+    { t: 'deco', chunk: 'east', mesh: 'scarecrow', x: 4190, y: LOW, z: -200, h: 170, old: now, weeds: false },
+    { t: 'deco', chunk: 'east', mesh: 'lanternpost', x: 3800, y: LOW, z: -168, h: 170, c: lamp, flicker: !now, light: { y: 112, r: 340, i: now ? 1.0 : 1.5, c: lamp } },
   ];
   return [...out, ...east, ...things];   // (wooden fences along the west road were tried in the outskirts chunk: its 'wood' then no longer folded into the oak texture - one more texture loaded, +1.4 MB; the road runs between two hedges instead)
 }
