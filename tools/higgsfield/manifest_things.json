@@ -27,7 +27,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/woodpile.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_wheelbarrow",
@@ -39,7 +40,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/wheelbarrow.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_hayrick",
@@ -51,7 +53,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/hayrick.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_trough",
@@ -63,7 +66,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/trough.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_anvil",
@@ -75,7 +79,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/anvil.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_shrine",
@@ -87,7 +92,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/shrine.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_bench",
@@ -99,7 +105,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/bench.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_grindstone",
@@ -111,7 +118,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/grindstone.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_fingerpost",
@@ -123,7 +131,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/fingerpost.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_scarecrow",
@@ -135,7 +144,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/scarecrow.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "design picture of a kept model"
   },
   {
    "id": "img_wall_fieldstone_a",
@@ -147,7 +157,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/wall_fieldstone_a.png",
    "credits": 0.5,
-   "kept": null
+   "kept": true,
+   "why": "THINGS lane 2026-11-29: made tiling and night-graded into assets/v2/env/k_rubble.webp"
   },
   {
    "id": "img_wall_fieldstone_b",
@@ -159,7 +170,8 @@
    "status": "completed",
    "file": "/tmp/claude-0/v2/things/raw/wall_fieldstone_b.png",
    "credits": 0.5,
-   "kept": null
+   "kept": false,
+   "why": "THINGS lane 2026-11-29: candidate B too even; A used"
   },
   {
    "id": "3d_woodpile",
@@ -171,7 +183,8 @@
    "file": "/tmp/claude-0/v2/things/raw/woodpile.glb",
    "bytes": 778340,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_wheelbarrow",
@@ -183,7 +196,8 @@
    "file": "/tmp/claude-0/v2/things/raw/wheelbarrow.glb",
    "bytes": 751596,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_hayrick",
@@ -195,7 +209,8 @@
    "file": "/tmp/claude-0/v2/things/raw/hayrick.glb",
    "bytes": 828276,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_trough",
@@ -207,7 +222,8 @@
    "file": "/tmp/claude-0/v2/things/raw/trough.glb",
    "bytes": 698804,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_anvil",
@@ -219,7 +235,8 @@
    "file": "/tmp/claude-0/v2/things/raw/anvil.glb",
    "bytes": 724448,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_shrine",
@@ -231,7 +248,8 @@
    "file": "/tmp/claude-0/v2/things/raw/shrine.glb",
    "bytes": 893588,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_bench",
@@ -243,7 +261,8 @@
    "file": "/tmp/claude-0/v2/things/raw/bench.glb",
    "bytes": 1213360,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_grindstone",
@@ -255,7 +274,8 @@
    "file": "/tmp/claude-0/v2/things/raw/grindstone.glb",
    "bytes": 798900,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_fingerpost",
@@ -267,7 +287,8 @@
    "file": "/tmp/claude-0/v2/things/raw/fingerpost.glb",
    "bytes": 1225344,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   },
   {
    "id": "3d_scarecrow",
@@ -279,7 +300,8 @@
    "file": "/tmp/claude-0/v2/things/raw/scarecrow.glb",
    "bytes": 1106948,
    "credits": 9,
-   "kept": null
+   "kept": true,
+   "why": "judged by the THINGS lane from four sides on 2026-11-29: kept, baked into assets/v2/props and placed"
   }
  ]
 }
