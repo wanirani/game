@@ -6,7 +6,7 @@
 // wall or backdrop should be.
 //   measure per spot = magenta pixels below the horizon line / all pixels of the picture   (flagged from --min, default 0.3 %)
 //   node tools/v2/look_edge.mjs [--areas a,b] [--out /tmp/claude-0/v2/look/edge] [--tag before] [--step 150] [--keep 8] [--min 0.3]
-//        [--device fold_open] [--flags gate_open] [--stills 0] [--png 1]
+//        [--device fold_open] [--flags gate_open] [--stills 0] [--png 1] [--shots-only 1] [--pin 1]
 // Two pages per area, one after the other in one browser: the scan (tier low: smaller picture, no MSAA, no post - the world geometry
 // and the camera are the same in every tier) and the stills of the worst spots as the player sees them (tier mid).
 // Prints a table, writes <out>/look_edge_<tag>.json. Exit 1 only on page errors (the numbers are the report, not a gate).
@@ -27,6 +27,9 @@ const ALL = ['eshville_now', 'eshville_past', 'graveyard_now', 'graveyard_past',
 const AREAS = args.areas && args.areas !== true ? String(args.areas).split(',').filter(Boolean) : ALL;
 const STEP = Math.max(60, Number(args.step ?? 150)), KEEP = Math.max(0, Number(args.keep ?? 8)), MIN = Number(args.min ?? 0.3), STILLS = String(args.stills ?? '1') !== '0', PNG = !!args.png;
 const FLAGS = args.flags && args.flags !== true ? String(args.flags).split(',').filter(Boolean) : [];
+// THINGS (11-29): --shots-only 1 = no lattice scan, only the story's camera shots; --pin 1 = for every shot with empty pixels, where they are: their box in the picture and
+// the ground points (y -4 and the low meadow) that fall on them - the place in the world where the land is missing
+const SHOTS_ONLY = !!args['shots-only'] && String(args['shots-only']) !== '0', PIN = !!args.pin && String(args.pin) !== '0';
 // the story's camera shots and where the hero stands when they run (src/v2/data/events.js): [shot, x, z, dx, dz, what]
 const SHOT_AT = {
   eshville_now: [['moon_bell', 160, 150, 1, 0, 'opening'], ['years', 4200, 1390, 0, 1, 'big bell']],
@@ -85,6 +88,26 @@ function install(scan) {
     const T = w * h;
     return { below: +(below / T * 100).toFixed(3), above: +(above / T * 100).toFixed(2), horizon: +hy.toFixed(3), cx: below ? +(sx / below / w).toFixed(2) : null, cy: below ? +(sy / below / h).toFixed(2) : null, lost: gl.isContextLost() };
   };
+  /** after L.cover: where are the empty pixels below the horizon, and which ground points lie on them */
+  L.pin = (hy) => {
+    const w = cv.width, h = cv.height, px = L.px, hr = Math.max(0, Math.min(h, Math.round(hy * h))), E = [];
+    for (let y = hr; y < h; y++) { const row = (h - 1 - y) * w * 4; for (let x = 0; x < w; x++) { const i = row + x * 4; if (px[i] === 255 && px[i + 1] === 0 && px[i + 2] === 255) E.push([x, y]); } }
+    if (!E.length) return null;
+    let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; for (const [x, y] of E) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const hit = [], q = {};
+    for (const gy of [-4, -124]) for (let gx = -14000; gx <= 19000; gx += 100) for (let gz = -4000; gz <= 19000; gz += 100) {
+      const r = sc.project(gx, gy, gz, q); if (!(r.w > 1)) continue; const sx = r.x / g.viewW * w, sy = r.y / g.viewH * h;
+      if (sx < x0 - 2 || sx > x1 + 2 || sy < y0 - 2 || sy > y1 + 2) continue;
+      for (const [ex, ey] of E) if (Math.abs(ex - sx) <= 1.5 && Math.abs(ey - sy) <= 1.5) { hit.push([gx, gy, gz]); break; }
+    }
+    // where the ray through an empty pixel meets the ground plane y = gy: Newton on the scene's own projection
+    const solve = (ex, ey, gy) => { let gx = sc.eye[0] + sc.cam.fx * 3000, gz = sc.eye[2] + sc.cam.fz * 3000; const P = (a, b) => { const r = sc.project(a, gy, b, q); return [r.x / g.viewW * w, r.y / g.viewH * h, r.w]; };
+      for (let k = 0; k < 40; k++) { const p0 = P(gx, gz), d = 20, px1 = P(gx + d, gz), pz1 = P(gx, gz + d), a11 = (px1[0] - p0[0]) / d, a12 = (pz1[0] - p0[0]) / d, a21 = (px1[1] - p0[1]) / d, a22 = (pz1[1] - p0[1]) / d, det = a11 * a22 - a12 * a21; if (!det || !(p0[2] > 1)) return null;
+        const rx = ex + 0.5 - p0[0], ry = ey + 0.5 - p0[1]; let sx = (rx * a22 - ry * a12) / det, sz = (ry * a11 - rx * a21) / det; const m = Math.hypot(sx, sz); if (m > 4000) { sx *= 4000 / m; sz *= 4000 / m; } gx += sx; gz += sz; if (m < 0.5) return [Math.round(gx), Math.round(gz)]; }
+      return null; };
+    const rays = E.filter((_, i) => i % Math.max(1, Math.floor(E.length / 10)) === 0).slice(0, 12).map(([ex, ey]) => ({ px: [ex, ey], ground: solve(ex, ey, -4), low: solve(ex, ey, -124) }));
+    return { rays, n: E.length, box: [x0, y0, x1, y1], size: [w, h], eye: [Math.round(sc.eye[0]), Math.round(sc.eye[1]), Math.round(sc.eye[2])], ground: hit.slice(0, 60), groundN: hit.length };
+  };
   L.info = () => { const st = v.stats || {}; return { draws: st.gl?.draws ?? null, tris: st.gl?.tris ?? null, worldTris: st.world?.tris ?? null, worldDraws: st.world?.draws ?? null, lost: gl.isContextLost() }; };
   return { ready: v.ready, area: v.area };
 }
@@ -115,7 +138,7 @@ try {
       // 1) the scan
       let { ctx, page } = await open(browser, area, 'low', errs);
       await page.evaluate(install, true);
-      const P = await page.evaluate((step) => { window.__L.coverOn(); return window.__L.lattice(step); }, STEP);
+      const P = await page.evaluate(([step, none]) => { window.__L.coverOn(); return none ? [] : window.__L.lattice(step); }, [STEP, SHOTS_ONLY]);
       R.spots = P.length;
       const all = [];
       for (let i = 0; i < P.length; i += 12) {
@@ -125,8 +148,10 @@ try {
       if (all.some((a) => a.lost)) { errs.push(`[tool] ${area}: context lost during the scan`); code = 1; }
       R.views = all.length;
       for (const [shot, x, z, dx, dz, what] of SHOT_AT[area] ?? []) {
-        const c = await page.evaluate(([x, z, dx, dz, S]) => { const L = window.__L, sc = window.__v2.scene; let gy = -Infinity; for (const b of sc.W.boxes) { if (!b.walk || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; if (b.y1 > gy && b.y1 < 2000) gy = b.y1; } if (!Number.isFinite(gy)) return null; return { y: gy, ...L.cover({ x, y: gy, z }, dx, dz, S) }; }, [x, z, dx, dz, SHOTS[shot]]);
+        const c = await page.evaluate(([x, z, dx, dz, S, pin]) => { const L = window.__L, sc = window.__v2.scene; let gy = -Infinity; for (const b of sc.W.boxes) { if (!b.walk || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; if (b.y1 > gy && b.y1 < 2000) gy = b.y1; } if (!Number.isFinite(gy)) return null; const c = L.cover({ x, y: gy, z }, dx, dz, S); return { y: gy, ...c, pin: pin && c.below > 0 ? L.pin(c.horizon) : undefined }; }, [x, z, dx, dz, SHOTS[shot], PIN]);
         if (c) R.shots.push({ shot, what, x, z, dx, dz, ...c });
+        if (c?.pin) await page.screenshot({ path: `${OUT}/${TAG}_${area}_pin_${shot}.png` });   // the coverage frame itself (magenta = nothing drawn)
+        if (c?.pin) console.log(`    PIN ${shot}: ${c.pin.n} empty pixels in box ${c.pin.box} of ${c.pin.size}, eye ${c.pin.eye}; rays through them meet the ground (y -4 / the low meadow -124) at: ${c.pin.rays.map((r) => `px ${r.px} -> ${r.ground ?? '-'} / ${r.low ?? '-'}`).join(' | ')}`);
       }
       await ctx.close();
       all.sort((a, b) => b.below - a.below);
