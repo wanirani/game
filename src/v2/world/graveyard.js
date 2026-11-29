@@ -61,7 +61,6 @@ export function graveyard(era = 'now', flags = {}) {
   for (let row = 0; row < 7; row++) for (let col = 0; col < 8; col++) {
     const x = 170 + col * 110 + (row % 2) * 40 + r() * 24, z = 1090 + row * 130 + r() * 30;
     if ((x > 470 && x < 730) || (z > 1430 && z < 1610) || z > 1900 || r() < 0.22 || (x > 730 && z < 1130)) continue;
-    if (x > 395 && x < 500 && z > 1735) { r(); continue; }   // THINGS: the row stone at (435, 1752) is gone - it stood in the 46 px lane between the second and the third Valkrein stone (the r() keeps every other stone where it was)
     stones.push([Math.round(x), Math.round(z)]);
     add('field', { t: 'prop', mesh: 'grave', kind: KINDS[(row * 3 + col) % KINDS.length], x: Math.round(x), z: Math.round(z), h: Math.round(72 + r() * 44), solid: 22, solidZ: 9, solidH: under(z, 60) });
   }
@@ -75,7 +74,11 @@ export function graveyard(era = 'now', flags = {}) {
     { t: 'prop', mesh: 'chapel', x: 172, z: 2012, h: 220, solid: 60, solidZ: 72, solidH: 210 },   // a small tomb chapel in the back corner (generated model; against the back and side walls: nothing walkable behind it). It took the place of a dead tree
     LP(470, 1010), LP(730, 1010, { flip: true }), LP(470, 1520), LP(730, 1880, { flip: true }), LP(250, 1530), LP(950, 1530, { flip: true }),
     // the four Valkrein stones beside the middle path
-    ...[[452, 1640, 'point', 120], [452, 1730, 'round', 110], [452, 1796, 'round', 110] /* THINGS: was z 1820, 20 px from the terrace wall - a body that came off the edge above it stood wedged in that slot; now 44 clear of the wall and 46 of the second stone */, ...(now ? [[748, 1640, 'broken', 100]] : [])].map(([x, z, kind, h]) => ({ t: 'prop', mesh: 'grave', kind, x, z, h, solid: 26, solidZ: 10, solidH: under(z, 70) })),
+    ...[[452, 1640, 'point', 120], [452, 1730, 'round', 110], [452, 1820, 'round', 110], ...(now ? [[748, 1640, 'broken', 100]] : [])].map(([x, z, kind, h]) => ({ t: 'prop', mesh: 'grave', kind, x, z, h, solid: 26, solidZ: 10, solidH: under(z, 70) })),
+    // THINGS (11-29): the third Valkrein stone stands 20 px before the terrace wall (z 1830..1850) - a slot no body fits in (28), but one that came off the edge above the stone
+    // was held by the stone's side in the air and dropped INTO the slot, wedged between stone and wall. The story's stone stays where it is: an unseen blocker closes the slot up
+    // to the terrace + a step, so that stretch of the edge (x 426..478) holds a body like a rail and he goes off beside it (gap rule: 0 = closed)
+    { t: 'blocker', x: 426, z: 1830, w: 52, d: 20, y: 0, h: TY + 20 },
     { t: 'deco', mesh: 'candles', x: 520, z: 1000, light: { r: 180, i: 1.0, y: 20 } },
     // WORLD-2: the road-bell post in front of the ossuary (empty until the bell is hung in 1697; a rusted bell tonight once it was) and the whip ring on the terrace edge
     { t: 'prop', mesh: 'roadbell', x: 500, z: 1940, h: 176, solid: 16, solidZ: 14, solidH: 150, state: hung ? (now ? 'rusty' : 'hung') : 'empty', old: now, light: hung ? { r: 170, i: 0.7, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } : null },
