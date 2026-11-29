@@ -932,7 +932,7 @@ export default class V2Game extends Scene {
       if (this.area.test && this.doneT > 1.2 && (inp.attack || input.pressed('confirm') || input.pointer.tapped)) { sim.reset(); this.cam.snap = true; fx?.clear(); this._makeFxHandles(); for (const n of this.numbers) n.on = false; inp.attack = false; g.flash?.('#000', 0.6, 3); this.emit('hero.respawn', {}); return; }
     }
     this._savePrev(); this._hitSnap = false;
-    const pdt = fx ? fx.update(dt) : dt;
+    const pdt = fx ? fx.begin(dt) : dt;   // MAGIC 1b: the tick in two halves - the screen feel now, the effect pools after the rules (fx.advance below; docs/v2/FX.md 16.1)
     if (fx) { const F = fx.feel, ts = F.stop <= 0 && F.slowT > 0 ? F.slowScale : 1; if (ts !== this._ts) { this._ts = ts; try { feel.setTimeScale(ts); } catch { /* no audio */ } } }
     if (pdt > 0) {
       this._fallV = sim.hero.vy ?? 0;
@@ -941,6 +941,7 @@ export default class V2Game extends Scene {
       inp.attack = false; inp.dash = false; inp.lockNext = false; inp.skill = false; inp.bell = false; inp.jump = false;
       if (sim.stop > 0) sim.stop = 0;   // hit-stop is owned by the feel table (ENGINE_API 1)
     }
+    if (fx) fx.advance();   // MAGIC 1b: what the rules asked for in this tick (hit sparks, magic, lights) is one tick old in the frame of this tick - it used to be drawn at age 0 = invisible, first seen a tick later
     this.brk.tick(pdt);   // BREAK: pieces fly, pickups are followed, the coin count goes to the HUD state
     this._sync(pdt, dt);
     this._camera(dt);
