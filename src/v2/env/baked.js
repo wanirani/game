@@ -1,7 +1,7 @@
 // 환경 키트 — 구운 소품 (docs/v2/ENV_KIT.md §11). tools/v2/world_props_bake.mjs 가 만든 묶음(assets/v2/props/props.bin)과 아틀라스 한 장을 읽어
 // 소품을 **덩어리 메시 안에** 써 넣는다 → 소품 하나는 그리기 호출이 아니라 삼각형 값만 든다 (같은 덩어리의 구운 소품은 모두 그리기 1회).
 //   await ensureProps(url)          브라우저: 묶음을 한 번 받는다 (compileEnv 전에)      setPropPack(arrayBuffer)   node 도구: 읽은 파일을 넣는다
-//   bakedDef(name)                  { h, foot:[rx,rz], footH, light, tris } | null        bakedProp(G, name, x, y, z, o)   o = { h, flip, rot, tint, k, lit, c, flicker }
+//   bakedDef(name)                  { h, foot:[rx,rz], footH, light, tris } | null        bakedProp(G, name, x, y, z, o)   o = { h, flip, rot, tint, k, lit, c, flicker, tip, tipX, sink }
 // 묶음이 없으면(받기 전·실패) bakedDef 가 null 이라 build.js 가 손으로 짠 저폴리 소품으로 대신한다.
 let PACK = null, LOADING = null;
 /** 아틀라스의 텍스처 이름. 키트 텍스처는 assets/v2/env/<이름>.webp 로 받으므로 이 이름은 assets/v2/props/props_atlas.webp 를 가리킨다 */
@@ -48,10 +48,16 @@ const CANDLE_PROPS = new Set(['candelabrum', 'chandelier']);
 export function bakedProp(G, name, x, y, z, o = {}) {
   if (!PACK || !PACK.head.props[name]) return false;
   const { d, V, I, E } = decode(name), s = (o.h ?? d.h) / d.h, fl = o.flip ? -1 : 1, c = Math.cos(o.rot ?? 0), sn = Math.sin(o.rot ?? 0), n = V.length / 8, W = new Float32Array(V.length);
+  // THINGS (11-29, ENV_KIT 25.3): o.tip = the thing leans or lies - radians about its own depth axis (it falls to its side; with o.rot any way), o.tipX = about its
+  // width axis (it falls on its back / face); it is then set down again on its lowest point. o.sink = how far it stands in the ground (px).
+  const tz = o.tip ?? 0, tx = o.tipX ?? 0, tipped = tz !== 0 || tx !== 0, cz = Math.cos(tz), sz = Math.sin(tz), cx = Math.cos(tx), sx = Math.sin(tx); let low = 0;
+  if (tipped) { low = 1e9; for (let i = 0; i < n; i++) { const q = i * 8, ax = V[q] * fl * s, ay = V[q + 1] * s, az = V[q + 2] * s, y1 = ax * sz + ay * cz, y2 = y1 * cx - az * sx; if (y2 < low) low = y2; } }
+  const y0 = y - low - (o.sink ?? 0);
   for (let i = 0; i < n; i++) {
-    const q = i * 8, px = V[q] * fl * s, pz = V[q + 2] * s, nx = V[q + 3] * fl, nz = V[q + 5];
-    W[q] = x + c * px + sn * pz; W[q + 1] = y + V[q + 1] * s; W[q + 2] = z - sn * px + c * pz;
-    W[q + 3] = c * nx + sn * nz; W[q + 4] = V[q + 4]; W[q + 5] = -sn * nx + c * nz; W[q + 6] = V[q + 6]; W[q + 7] = V[q + 7];
+    const q = i * 8; let px = V[q] * fl * s, py = V[q + 1] * s, pz = V[q + 2] * s, nx = V[q + 3] * fl, ny = V[q + 4], nz = V[q + 5];
+    if (tipped) { let t = px * cz - py * sz; py = px * sz + py * cz; px = t; t = py * cx - pz * sx; pz = py * sx + pz * cx; py = t; t = nx * cz - ny * sz; ny = nx * sz + ny * cz; nx = t; t = ny * cx - nz * sx; nz = ny * sx + nz * cx; ny = t; }
+    W[q] = x + c * px + sn * pz; W[q + 1] = y0 + py; W[q + 2] = z - sn * px + c * pz;
+    W[q + 3] = c * nx + sn * nz; W[q + 4] = ny; W[q + 5] = -sn * nx + c * nz; W[q + 6] = V[q + 6]; W[q + 7] = V[q + 7];
   }
   let J = I;
   if (o.drop) {   // o.drop(x, y, z) in the model's own units: triangles whose middle it accepts are left out (the cart's melted shafts - props3.js builds real ones)

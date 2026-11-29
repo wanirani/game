@@ -73,7 +73,7 @@ export function shotImpact(fx, el, x, y, z, gy) {
 // The rules ask for an effect by name (hooks.fx); the pictures are presets of the effect engine (src/v2/fx/presets.js 'bell.*', 'sera.*', 'queen.*').
 // This class is what only the scene knows: which ghosts an echo has found and when its ring reaches each of them, the mark a revealed or held ghost wears
 // for as long as the rules keep it so, where Sera's lantern is, which lamps a toll flares, the standing lights of hung knells. Nothing is allocated per tick.
-const RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
+const RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], MARK_S = [1.3, 1.6, 2.2, 0.85], MARK_A = [2.3, 1.35, 0.4, 0.9], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
 export class Magic {
   constructor(sc) {
     this.sc = sc; this.era = '';
@@ -145,14 +145,19 @@ export class Magic {
     const drift = fx.tier !== 'low' && (this.driftT -= fdt) <= 0; if (drift) this.driftT = 0.26;
     for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (e.def.fade == null) continue;
-      if (e.dead || e.state === 'dead') { e._mkK = 0; continue; }
+      if (e.dead || e.state === 'dead') { e._mkK = 0; if (e._mkQ >= 0) { fx.quads.kill(e._mkQ); e._mkQ = -1; } continue; }
       let k = 0, amber = false;
       for (let j = 0; j < Ls.length; j++) { const L = Ls[j], ddx = e.x - L.x, ddz = e.z - L.z; if (ddx * ddx + ddz * ddz < L.r * L.r) { amber = true; k = Math.max(k, L.t < 0.5 ? L.t * 2 : 1); } }
       if (!amber && e.revealT > 0) k = e.revealT < 0.5 ? e.revealT * 2 : 1;
       if (e._mk === undefined) { if (k <= 0) continue; e._mk = new Float32Array(4); e._mkF = e._mkF ?? 0; }   // (four floats once per ghost that is ever marked)
       const f = e._mkF > 0 ? (e._mkF = Math.max(0, e._mkF - fdt * 4.5)) : 0, C = amber ? RIM_AMBER : RIM_SILVER, M = e._mk;
-      M[0] = C[0]; M[1] = C[1]; M[2] = C[2]; M[3] = k * (1.25 + 0.2 * Math.sin(now * 5 + i)) + f * 2.4; e._mkK = k + f;
+      M[0] = C[0]; M[1] = C[1]; M[2] = C[2]; M[3] = k * (1.7 + 0.25 * Math.sin(now * 5 + i)) + f * 2.6; e._mkK = k + f;
       if (drift && k > 0.2) this.play('bell.mark', e.x, e.gy ?? e.y, e.z, 1, 0, amber ? 0.5 : 1);
+      // the mark on the floor at its feet: a thin ring that stands while the rules keep it so and closes in the last half second (the player sees the time run out)
+      const Qd = fx.quads, alive = e._mkQ >= 0 && Qd._ok(e._mkQ) >= 0, gy = (e.gy ?? e.y) + 1.5;
+      if (k >= 1) { if (!alive || e._mkEnd || e._mkA !== amber) { if (alive) Qd.kill(e._mkQ); e._mkQ = Qd.ground(Q.RING, e.x, gy, e.z, 32, 32, 0, 90, amber ? MARK_A : MARK_S, 1, 1, 0, 0, 1, 0, 0, 0.12); e._mkEnd = false; e._mkA = amber; } else Qd.move(e._mkQ, e.x, gy, e.z); }
+      else if (k > 0) { if (!e._mkEnd) { if (alive) Qd.kill(e._mkQ); e._mkQ = Qd.ground(Q.RING, e.x, gy, e.z, 32, 32, 0, 0.5, amber ? MARK_A : MARK_S, 1, 0.3, 0, 0, 1, 0, 0, 0); e._mkEnd = true; e._mkA = amber; } else if (alive) Qd.move(e._mkQ, e.x, gy, e.z); }
+      else if (alive) { Qd.kill(e._mkQ); e._mkQ = -1; }
     }
     const T = this.lant;
     if (T.on) {

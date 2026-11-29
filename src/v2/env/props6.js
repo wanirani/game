@@ -5,6 +5,7 @@
 //   and for ground nobody reaches: hayrick, scarecrow.  o.old = the same thing a hundred years on (fallen, rotten, half in weeds).
 import { hash } from './geo.js';
 import { PROPS } from './props.js';
+import { BAKED_ARGS, BAKED_EXTRA } from './props2.js';
 
 const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
 const shadow = (G, x, y, z, rx, rz = rx * 0.62, a = 0.5) => fx(G).shadows.push({ x, y, z, rx, rz, a });
@@ -55,3 +56,17 @@ Object.assign(PROPS, {
     shadow(G, x, y, z0 - 6, w * 0.6, 24, 0.5);
   },
 });
+
+// ───────── things with a footprint (generated models in the prop pack: ENV_KIT 25.2) ─────────
+// The same model stands in both nights. A part with `old: true` is the thing a hundred years on: darker and greener, leaning or lying (`tip`, `tipX`, `sink` of
+// bakedProp - the part may give its own), weeds grown through it. In 1697 it is the part itself (upright, in use); the area sets a lantern beside it.
+const OLD = {   // name: [tint, tip, tipX, sink, weeds round it (radius, blades)]
+  anvil: [[0.86, 0.74, 0.7], 0, 0, 0, [30, 4]], grindstone: [[0.7, 0.72, 0.66], 1.32, 0, 3, [40, 8]], trough: [[0.66, 0.74, 0.64], 0.05, 0, 3, [56, 9]], bench: [[0.62, 0.64, 0.6], 0.2, 0, 2, [44, 7]],
+  woodpile: [[0.56, 0.58, 0.56], 0.07, 0, 20, [46, 9]], wheelbarrow: [[0.62, 0.64, 0.58], 0, 1.18, 2, [44, 8]], fingerpost: [[0.7, 0.74, 0.72], 0.2, 0, 4, [26, 5]], shrine: [[0.74, 0.84, 0.76], -0.07, 0, 5, [30, 6]],
+  hayrick: [[0.5, 0.5, 0.46], 0.1, 0, 46, [50, 7]], scarecrow: [[0.6, 0.62, 0.62], -0.36, 0, 6, [22, 4]],
+};
+for (const [name, [tint, tip, tipX, sink, wd]] of Object.entries(OLD)) {
+  BAKED_ARGS[name] = (o) => (o.old ? { ...o, tint: o.tint ?? tint, tip: o.tip ?? tip, tipX: o.tipX ?? tipX, sink: o.sink ?? sink, k: o.k ?? 0.92 } : o);
+  BAKED_EXTRA[name] = (G, x, y, z, o) => { if (o.old && o.weeds !== false) weeds(G, x, y, z - 4, wd[0], wd[1], Math.round(x * 1.7 + z), 15); };
+}
+
