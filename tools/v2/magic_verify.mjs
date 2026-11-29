@@ -66,6 +66,44 @@ function install() {
     sc.project(cx, cy, cz, Q); const c0x = Q.x, c0y = Q.y; sc.project(cx + rr, cy, cz, Q); const pxPerWorld = Math.hypot(Q.x - c0x, Q.y - c0y) / rr * (w / g.viewW);
     return { rule: rr, rays: good.length, peakMed: med('peak'), edgeMed: med('edge'), peakMin: good.length ? Math.min(...good.map((q) => q.peak)) : -1, peakMax: good.length ? Math.max(...good.map((q) => q.peak)) : -1, frameMeanDiff: +(sum / n / 3).toFixed(2), frameChanged: +(big / n).toFixed(4), ringsLive: R.live, pxPerWorldX: +pxPerWorld.toFixed(3), samples: GC.width + 'x' + GC.height };
   };
+  /** PACED: the ticks run at 60 a second of REAL time without drawing, so that the audio engine hears the game as a player would; the sum that enters the
+   *  master chain (after the master gain, before the compressor and the limiter) is watched: its peak per quarter second, and the engine's voices */
+  M.paced = async (P) => {
+    const eng = M.feel.sound.eng, ctx = eng.ctx; if (!M._an) { M._an = ctx.createAnalyser(); M._an.fftSize = 2048; eng.master.connect(M._an); M._buf = new Float32Array(2048); }
+    try { if (ctx.state !== 'running') await ctx.resume(); } catch { /* stays suspended */ }
+    const an = M._an, buf = M._buf, steps = P.steps || {}, rows = [], st0 = M.feel.sound.stats(); let win = 0, late = 0; M.rec.snd.length = 0;
+    const t0 = performance.now();
+    for (let i = 0; i < P.n; i++) {
+      M.rec.tick = i; if (steps[i]) { try { (0, eval)(steps[i]); } catch (e) { rows.push({ t: i, err: String(e) }); } }
+      if (M._up && i >= M._up.at) { W.up(M._up.id); M._up = null; }
+      const h = v.scene.sim?.hero; if (h) h.hp = h.hpMax ?? h.hp;
+      g.tick(1 / 60);
+      if (performance.now() - t0 > (i + 3) * 1000 / 60) late++;
+      while (performance.now() - t0 < (i + 1) * 1000 / 60) await new Promise((r) => setTimeout(r, 1));
+      an.getFloatTimeDomainData(buf); for (let k = 0; k < buf.length; k++) { const a = buf[k] < 0 ? -buf[k] : buf[k]; if (a > win) win = a; }
+      if (i % 15 === 14) { rows.push({ t: i, pre: win > 0 ? +(20 * Math.log10(win)).toFixed(1) : -99, voices: eng.voices, live: eng.live.length }); win = 0; }
+    }
+    const st1 = M.feel.sound.stats();
+    return { ctx: ctx.state, rate: ctx.sampleRate, late, music: { players: eng.players ? eng.players.length : null, gain: eng.musicG ? +eng.musicG.gain.value.toFixed(2) : null }, starts: st1.starts - st0.starts, miss: st1.miss - st0.miss, rows, snd: M.rec.snd.slice() };
+  };
+  /** LONG: n ticks, drawn every `every`; the pools are read after every tick. -> the worst and the last values, and the first / last third's means (does anything grow?) */
+  M.long = (P) => {
+    const steps = P.steps || {}, f0 = v.scene.fx, K = ['particles', 'quads', 'meshes', 'lights', 'rings'], worst = { overdraw: 0, seqs: 0, draws: 0 }, sum = [{}, {}, {}], cnt = [0, 0, 0]; for (const k of K) worst[k] = 0;
+    const st0 = M.feel.sound.stats(), spawn0 = f0.particles.spawned, drop0 = f0.particles.dropped; let ringPasses0 = f0.rings.passes, drawn = 0;
+    for (let i = 0; i < P.n; i++) {
+      M.rec.tick = i; for (const key of Object.keys(steps)) { if (key.startsWith('%')) { const [m, r] = key.slice(1).split(':').map(Number); if (i % m === r) (0, eval)(steps[key]); } else if (+key === i) (0, eval)(steps[key]); }
+      if (M._up && i >= M._up.at) { W.up(M._up.id); M._up = null; }
+      const h = v.scene.sim?.hero; if (h) h.hp = h.hpMax ?? h.hp;
+      g.tick(1 / 60);
+      const f = v.scene.fx, m = f.measure(), third = Math.min(2, Math.floor((i * 3) / P.n)); cnt[third]++;
+      for (const k of K) { if (m[k] > worst[k]) worst[k] = m[k]; sum[third][k] = (sum[third][k] || 0) + m[k]; }
+      if (m.overdraw > worst.overdraw) worst.overdraw = +m.overdraw.toFixed(2); if (f.seqs.live > worst.seqs) worst.seqs = f.seqs.live; sum[third].overdraw = (sum[third].overdraw || 0) + m.overdraw; sum[third].seqs = (sum[third].seqs || 0) + f.seqs.live;
+      if (i % P.every === 0) { g.alpha = 1; g.render(); drawn++; const st = v.scene.glr.stats; if (st && st.draws > worst.draws) worst.draws = st.draws; }
+    }
+    const f = v.scene.fx, last = f.measure(), st1 = M.feel.sound.stats(), eng = M.feel.sound.eng;
+    const mean = sum.map((o, j) => Object.fromEntries(Object.entries(o).map(([k, x]) => [k, +(x / cnt[j]).toFixed(2)])));
+    return { ticks: P.n, drawn, worst, meanFirstThird: mean[0], meanLastThird: mean[2], last: { ...last, overdraw: +last.overdraw.toFixed(2), seqs: f.seqs.live }, spawned: f.particles.spawned - spawn0, dropped: f.particles.dropped - drop0, ringPasses: f.rings.passes - ringPasses0, particleCap: f.T.particles, ringBytes: f.rings.bytes, soundStarts: st1.starts - st0.starts, soundMiss: st1.miss - st0.miss, voices: eng ? eng.voices : null, live: eng ? eng.live.length : null, echoes: v.scene.mg.stats.echoes, found: v.scene.mg.stats.found, heap: performance.memory ? performance.memory.usedJSHeapSize : null };
+  };
   /** one moment. P = { n, shots: [ticks], probes: { tick: 'code -> spec' }, rule: 'code -> spec' | null, steps: { tick: code }, turn } */
   M.run = (P) => {
     const sc0 = v.scene, hc = g.canvas, COLS = P.cols || 4, CW = 480, CH = Math.round((CW * g.viewH) / g.viewW);
@@ -120,6 +158,10 @@ const SETS = {
     echo_fight: { n: 150, t0: 40, shots: [...seq(36, 66, 2)], rule: ECHO_RULE, protect: true,
       pre: `const M = window.__MV, sc = M.sc(), sim = sc.sim, h = sim.hero; M.clear([]); for (let i = 0; i < 260; i++) window.__game.tick(1 / 60); const K = ['skeleton_soldier', 'skeleton_soldier', 'plague_corpse', 'grave_ghost', 'grave_ghost', 'bat']; window.__g = K.map((k, i) => { const a = i * 1.047, e = M.enemy(k, h.x + Math.cos(a) * (95 + (i % 2) * 60), h.z + Math.sin(a) * (80 + (i % 2) * 50), { fresh: true, awake: true, cd: 0.3 + i * 0.12, hidden: k === 'grave_ghost', hp: 400 }); return e; }); M.face(window.__g[0].x, window.__g[0].z); h.bellCd = 0; return 'six awake around the hero'`,
       steps: { 4: `window.__W.down('attack')`, 6: `window.__W.up('attack')`, 18: `window.__W.down('attack')`, 20: `window.__W.up('attack')`, 34: `{ const h = window.__MV.sc().sim.hero; window.__mk = [h.x, h.z, h.y]; }`, 36: `{ const h = window.__MV.sc().sim.hero; h.bellCd = 0; window.__mk = [h.x, h.z, h.y]; window.__MV.press('bell', 40); }`, 60: `window.__W.down('attack')`, 62: `window.__W.up('attack')` } },
+    echo_ten: { paced: true, n: 660, steps: Object.fromEntries(Array.from({ length: 10 }, (_, k) => [10 + k * 60, `{ const h = window.__MV.sc().sim.hero; h.bellCd = 0; h.act = null; window.__MV.press('bell', ${10 + k * 60 + 4}); }`])),
+      pre: `const M = window.__MV, sc = M.sc(), h = sc.sim.hero; M.clear([]); for (let i = 0; i < 300; i++) window.__game.tick(1 / 60); const g1 = M.enemy('grave_ghost', h.x + 150, h.z + 40, { hidden: true, fresh: true }), g2 = M.enemy('grave_ghost', h.x - 120, h.z + 90, { hidden: true, fresh: true }); return 'ten echoes in ten seconds (the rest of 2.2 s of the rules lifted by the tool), two ghosts in reach'` },
+    echo_cost: { long: true, n: 3600, every: 6, steps: { '%72:10': `{ const h = window.__MV.sc().sim.hero; h.bellCd = 0; window.__MV.press('bell', window.__MV.rec.tick + 4); }`, '%72:40': `window.__W.down('attack')`, '%72:42': `window.__W.up('attack')`, '%72:56': `window.__W.down('attack')`, '%72:58': `window.__W.up('attack')`, '%240:0': `{ for (const e of window.__g) { if (e.dead || e.state === 'dead') continue; e.hp = e.hpMax = 99999; } }` },
+      pre: `const M = window.__MV, sc = M.sc(), sim = sc.sim, h = sim.hero; M.clear([]); for (let i = 0; i < 300; i++) window.__game.tick(1 / 60); const K = ['skeleton_soldier', 'skeleton_soldier', 'plague_corpse', 'grave_ghost', 'grave_ghost', 'bat']; window.__g = K.map((k, i) => { const a = i * 1.047; return M.enemy(k, h.x + Math.cos(a) * (95 + (i % 2) * 60), h.z + Math.sin(a) * (80 + (i % 2) * 50), { fresh: true, awake: true, cd: 0.3 + i * 0.12, hidden: k === 'grave_ghost' }); }); M.face(window.__g[0].x, window.__g[0].z); return 'a fight of six for a minute, an echo every 1.2 s and two attacks between'` },
   } },
   queen: { save: 'ev_boss_intro', moments: {
     queen_sweep: { n: 110, t0: 58, shots: [...seq(40, 56, 8), ...seq(58, 82, 2)], protect: true, pre: `return await window.__MV.queenAtk('Q_SWEEP', 150)`, steps: { 4: `window.__MV.startAtk()` },
@@ -135,6 +177,10 @@ const SETS = {
     knell_queen: { n: 420, t0: 68, shots: [...seq(64, 100, 4), ...seq(110, 290, 12), 320, 380], turn: false,
       pre: `const M = window.__MV, sc = M.sc(), sim = sc.sim, h = sim.hero, e = M.queen(); if (!e) throw new Error('no queen'); if (!e.active) sim.wake(e); e.fled = false; e.fleeHold = false; e.alpha = 1; e.hp = 1; for (let i = 0; i < 30; i++) window.__game.tick(1 / 60); M.settle(600); const p = M.near(e.x, e.z, h.y, 130); if (p) M.putY(p[0], p[1], h.y); M.face(e.x, e.z); h.bellCd = 0; for (let i = 0; i < 20; i++) window.__game.tick(1 / 60); window.__q = e; return 'kneel ' + e.kneel + ' dist ' + Math.round(Math.hypot(e.x - h.x, e.z - h.z)) + ' area ' + sc.area.id`,
       steps: { 2: `window.__MV.press('bell', 75)` } },
+  } },
+  knellsound: { save: 'ev_boss_kneel', moments: {
+    knell_sound: { paced: true, n: 400, steps: { 2: `window.__MV.press('bell', 75)` },
+      pre: `const M = window.__MV, sc = M.sc(), sim = sc.sim, h = sim.hero, e = M.queen(); if (!e) throw new Error('no queen'); if (!e.active) sim.wake(e); e.fled = false; e.fleeHold = false; e.alpha = 1; e.hp = 1; for (let i = 0; i < 30; i++) window.__game.tick(1 / 60); M.settle(600); const p = M.near(e.x, e.z, h.y, 130); if (p) M.putY(p[0], p[1], h.y); M.face(e.x, e.z); h.bellCd = 0; for (let i = 0; i < 20; i++) window.__game.tick(1 / 60); return 'the knell with the music of the hall, real time; music id ' + (sc.host ? sc.host.musicId : null)` },
   } },
   lantern: { save: 'ev_oss_sera', moments: {
     lantern: { n: 360, t0: 21, shots: [...seq(18, 48, 2), 60, 120, 200, 280, 300, 310, 320, 330], probes: { 60: `(() => { const L = window.__L; return L ? [L.x, L.z, L.r, L.y] : null; })()`, 200: `(() => { const L = window.__L; return L ? [L.x, L.z, L.r, L.y] : null; })()` },
@@ -184,6 +230,13 @@ try {
     if (ONLY && !ONLY.includes(id)) continue;
     let note = '';
     try { note = await page.evaluate(`(async () => { ${Mo.pre} })()`); } catch (e) { log(`${id}: setup failed - ${String(e.message).slice(0, 300)}`); all[id] = { skip: String(e.message).slice(0, 300) }; continue; }
+    if (Mo.paced || Mo.long) {
+      const r = await page.evaluate(Mo.paced ? (P) => window.__MV.paced(P) : (P) => window.__MV.long(P), { n: Mo.n, steps: Mo.steps ?? {}, every: Mo.every ?? 6 });
+      all[id] = { note, ...r }; fs.writeFileSync(jf, JSON.stringify(all));
+      if (Mo.paced) { const sn = {}; for (const q of r.snd) sn[q[1]] = (sn[q[1]] || 0) + 1; log(`${id.padEnd(12)} ${note}\n      audio ${r.ctx} ${r.rate} Hz, late ticks ${r.late}, music ${JSON.stringify(r.music)}, engine starts ${r.starts} miss ${r.miss}\n      sounds ${JSON.stringify(sn)}\n      peak before the master chain per quarter second (dBFS) and voices: ${r.rows.map((q) => `t${q.t}:${q.pre}/${q.voices}/${q.live}`).join(' ')}`); }
+      else log(`${id.padEnd(12)} ${note}\n      ${JSON.stringify(r)}`);
+      continue;
+    }
     const r = await page.evaluate((P) => window.__MV.run(P), { n: Mo.n, shots: Mo.shots, t0: Mo.t0, steps: Mo.steps ?? {}, rule: Mo.rule ?? null, probes: Mo.probes ?? null, turn: !!Mo.turn, cols: Mo.cols ?? 4, sparse: !!Mo.sparse });
     fs.writeFileSync(`${OUT}/${DEV}_${TIER || 'def'}_${id}.png`, Buffer.from(r.png.split(',')[1], 'base64')); delete r.png;
     if (Mo.after) { try { r.after = await page.evaluate(Mo.after); } catch (e) { r.after = String(e); } }
