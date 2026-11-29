@@ -382,6 +382,9 @@ export class Sim {
     if (hk && free) {
       const tx = hk.to ? hk.to[0] : hk.x, tz = hk.to ? hk.to[1] : hk.z, g = this.w.ground(tx, tz, (hk.y ?? 0) + 400), d = Math.sqrt((tx - h.x) * (tx - h.x) + (tz - h.z) * (tz - h.z));
       h.hookFX = h.x; h.hookFY = h.y; h.hookFZ = h.z; h.hookTX = tx; h.hookTZ = tz; h.hookTY = Number.isFinite(g) ? g : hk.y ?? h.y; h.hookDur = clamp(d / T.hookSpeed, 0.22, 0.55); h.actP = hk;
+      // WHIP3 (11-29): THE THROWN HOOK IS NOT CUT - he is untouchable from the throw's first tick (it used to begin at the latch, 0.16 s later: a blow in between took the
+      // hook out of his hand - 46 of 1,000 presses beside a striking grave-keeper). The latch then only repeats the time of the flight. A press made BEFORE a blow is still dropped
+      h.ifr = Math.max(h.ifr, T.hookThrow + h.hookDur);
       this._face(h, hk.x - h.x, hk.z - h.z); this._startAct(h, 'hook'); this.emit('hook', h, hk, 'throw'); this.hooks.sfx?.('slash'); return true;
     }
     if (!hk && free && h.reso >= 1 && h.callCd <= 0 && this.caller) { h.reso -= 1; h.callCd = h.callCdMax = T.callCd; this._startAct(h, 'call'); this.emit('call', h, this.caller, 'start'); return true; }
