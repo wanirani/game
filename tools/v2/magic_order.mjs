@@ -31,8 +31,9 @@ try {
     fx.playAt = (id, ...r) => { ev.play.push([ev.tick, names[id]]); return pa(id, ...r); };
     const hero = () => sc.sim.hero, ST = W.straight(hero().x, hero().z);
     const reset = () => { fx.clear(); sc._makeFxHandles(); W.clear(); W.put(ST.x, ST.z, ST.dx, ST.dz); for (const e of sim.enemies) if (e._used) { e._used = false; e.x = e.homeX = -99999; e.z = e.homeZ = -99999; } W.tick(40); ev.hit.length = 0; ev.brk.length = 0; ev.shot.length = 0; ev.play.length = 0; };
-    const run = (n, steps) => { const rows = []; for (let i = 0; i < n; i++) { ev.tick = i; if (steps[i]) steps[i](); const hh = hero(); hh.hp = hh.hpMax ?? hh.hp; g.tick(1 / 60);
-      for (const al of [0.5, 1]) rows.push({ t: i, al, part: partSum(al), pn: P.count, rb: fx.ribbons.live, q: fx.quads.live ?? (fx.measure().quads), li: fx.lights.count, stop: +fx.feel.stop.toFixed(3) }); }
+    const run = (n, steps, noPic = false) => { const rows = []; for (let i = 0; i < n; i++) { ev.tick = i; if (steps[i]) steps[i](); const hh = hero(); hh.hp = hh.hpMax ?? hh.hp; g.tick(1 / 60);
+      const lastEv = Math.max(ev.hit.length ? ev.hit[ev.hit.length - 1][0] : -99, ev.brk.length ? ev.brk[ev.brk.length - 1][0] : -99), near = !noPic && i - lastEv <= 3;   // (the picture is only drawn and compared on the contact tick and the three after it: the headless page is slow)
+      for (const al of [0.5, 1]) rows.push({ t: i, al, part: near ? partSum(al) : -1, pn: P.count, rb: fx.ribbons.live, q: fx.quads.live ?? 0, li: fx.lights.count, stop: +fx.feel.stop.toFixed(3) }); }
       return rows; };
     const first = (rows, t0, f) => { const i0 = rows.findIndex((r) => r.t >= t0), k = rows.findIndex((r, i) => i >= i0 && f(r)); return k < 0 ? null : k - i0; };
     const res = {};
@@ -50,13 +51,13 @@ try {
       // a jar
       { reset(); const B = sim.breakables ?? sim.breaks ?? []; let jar = null, bd = 1e9; for (const b of B) { if (b.broken || b.dead || b.gone) continue; const d = Math.hypot(b.x - ST.x, b.z - ST.z); if (d < bd) { bd = d; jar = b; } }
         if (jar) { const gy = W.ground(jar.x - 62, jar.z); W.put(jar.x - 62, jar.z, 1, 0); W.tick(20); const base = partSum(1), n0 = B.filter((b) => b.broken || b.dead || b.gone).length; let bt = -1;
-          const rows = []; for (let i = 0; i < 50; i++) { ev.tick = i; if (i === 4) W.down('attack'); if (i === 6) W.up('attack'); g.tick(1 / 60); if (bt < 0 && B.filter((b) => b.broken || b.dead || b.gone).length > n0) bt = i; for (const al of [0.5, 1]) rows.push({ t: i, al, part: partSum(al), pn: P.count, rb: fx.ribbons.live, li: fx.lights.count }); }
+          const rows = []; for (let i = 0; i < 50; i++) { ev.tick = i; if (i === 4) W.down('attack'); if (i === 6) W.up('attack'); g.tick(1 / 60); if (bt < 0 && B.filter((b) => b.broken || b.dead || b.gone).length > n0) bt = i; const near = bt >= 0 && i - bt <= 3; for (const al of [0.5, 1]) rows.push({ t: i, al, part: near ? partSum(al) : -1, pn: P.count, rb: fx.ribbons.live, li: fx.lights.count }); }
           R.jar = bt >= 0 ? { breakTick: bt, kind: jar.kind ?? jar.kid ?? '?', dist: Math.round(bd), base, sparkDrawnAfterSamples: first(rows, bt, (r) => r.part > base + 600), presets: ev.play.filter((q) => q[0] === bt).map((q) => q[1]).join('+'), presetsNext: ev.play.filter((q) => q[0] === bt + 1).map((q) => q[1]).join('+'), row: rows.filter((r) => r.t >= bt - 1 && r.t <= bt + 2).map((r) => `t${r.t}@${r.al}: part ${r.part} n ${r.pn} li ${r.li}`) } : { err: 'the jar did not break', dist: Math.round(bd), y: gy };
         } else R.jar = { err: 'no breakable in ' + v.area + ' (fields: ' + Object.keys(sim).filter((k) => /break/i.test(k)).join(',') + ')' }; }
       // a mage's shot: the tick the rules raise 'shot' -> the first sample with its ribbon (tail), its light
       { reset(); const e = W.enemy('skeleton_mage', ST.x + ST.dx * 300, ST.z + ST.dz * 300, { fresh: true, awake: true, cd: 0.05 }); e._used = true; const rb0 = fx.ribbons.live, li0 = fx.lights.count;
-        const rows = run(150, {}), s = ev.shot[0];
-        R.shot = s ? { shotTick: s[0], tailFirstSample: first(rows, s[0], (r) => r.rb > rb0), lightFirstSample: first(rows, s[0], (r) => r.li > li0), row: rows.filter((r) => r.t >= s[0] - 1 && r.t <= s[0] + 2).map((r) => `t${r.t}@${r.al}: part ${r.part} rb ${r.rb} li ${r.li}`) } : { err: 'no shot in 150 ticks' }; }
+        const rows = run(120, {}, true), s = ev.shot[0];
+        R.shot = s ? { shotTick: s[0], tailFirstSample: first(rows, s[0], (r) => r.rb > rb0), lightFirstSample: first(rows, s[0], (r) => r.li > li0), row: rows.filter((r) => r.t >= s[0] - 1 && r.t <= s[0] + 2).map((r) => `t${r.t}@${r.al}: part ${r.part} rb ${r.rb} li ${r.li}`) } : { err: 'no shot in 120 ticks' }; }
     }
     setOrder('new');
     return res;
