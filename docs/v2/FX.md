@@ -603,11 +603,14 @@ The rules' own golden toll of a long ring is kept back while the crossing waits 
 | moment | particles | quads | meshes | lights | overdraw (screens, with the place's own fires) | flash |
 |---|---|---|---|---|---|---|
 | echo, nothing found | 43 -> 37 | 8 -> 3 | 1 -> 0 | 2 -> 2 | 3.09 -> 1.68 | 0.06 -> 0 |
-| echo, two ghosts | 53 -> 53 | 8 -> 5 | 1 -> 0 | 2 -> 2 | the graveyard's own lanterns lead (3.9 / 3.1) | 0.06 -> 0 |
-| knell on the queen | 83 -> 106 | 14 -> 22 | 3 -> 2 | 5 -> 4 | 2.95 -> 3.61 (the third toll; no fight is on) | 0.12 -> 0.20 |
-| the queen's sweep | 56 -> 53 | 5 -> 3 | 2 -> 0 | 4 -> 3 | 1.35 -> 1.55 | 0 |
-| the queen's scream | 109 -> 72 | 16 -> 4 | 5 -> 0 | 5 -> 3 | 2.55 -> 1.29 | 0.12 -> 0 |
-| the ending's ring | 93 -> 90 | 11 -> 12 | 1 -> 1 | 5 -> 5 | 2.54 -> 2.96 | 0.06 -> 0 |
+| echo, two ghosts | 53 -> 47 | 8 -> 5 | 1 -> 0 | 2 -> 2 | 3.99 -> 2.71 (the graveyard's own lanterns lead both) | 0.06 -> 0 |
+| Sera's lantern | 72 -> 100 | 5 -> 4 | 2 -> 0 | 4 -> 3 | 1.71 -> 1.80 | 0 -> 0 |
+| knell on the queen | 83 -> 125 | 14 -> 22 | 3 -> 2 | 5 -> 4 | 2.95 -> 3.61 (the third toll; no fight is on) | 0.12 -> 0.20 |
+| the queen's sweep | 56 -> 48 | 5 -> 11 | 2 -> 0 | 4 -> 3 | 1.35 -> 0.96 | 0 -> 0 |
+| the queen's scream | 109 -> 72 | 16 -> 12 | 5 -> 0 | 5 -> 3 | 2.55 -> 1.32 | 0.12 -> 0 |
+| the ending's ring | 93 -> 87 | 11 -> 12 | 1 -> 1 | 5 -> 5 | 2.54 -> 3.24 (the old three ground rings of the quiet toll are still in it) | 0.06 -> 0 |
+
+The ring copy: 4.8 MB of texture at the tool's 891 x 673 picture (`game_story --plan cross30`: texture bytes 75.6 -> 80.4 MB that night, 85.5 -> 90.3 MB tonight - the copy made at warm-up and kept); it grows with the 3D picture's pixel size (w x h x 8).
 
 `magic_cost.mjs` (ossuary arena, six enemies awake, the echo every 1.2 s for a minute, then echoes and a lantern with frames drawn): particle ring at the worst tick 23 % of 2,048 (fold_open mid), 36 % of 1,024 (fold_open low), 23 % (phone2 mid), 29 % (phone2 low) — the limit asked was 85 %; world rings alive at most 4; after the minute no ring and no sequence is left and quads / particles are where the fight alone keeps them; draw calls +1 in a frame that goes through the ring pass (40 against 39), +0 otherwise — every particle, glow and mark rides in the existing batches; flash 0 from the echo and the lantern; six hit voices and an echo asked in ONE tick: all started (the echo is on the bell bus, which the flurry rule does not count). Overdraw with the fight going on (all effects of the fight + echoes + a lantern, worst of 216 drawn frames): 3.3 screens fold_open mid, 2.1 fold_open low, 2.2 phone2 mid, 2.3 phone2 low, against 0.8–1.3 for two seconds of the fight alone — NOT under the 1.8 asked: the echo itself adds no quad and the lantern at most 0.15 screens (one glow for 0.45 s); the rest is the fight's own telegraphs, shots and hits over a longer stretch (a control stretch of the same length without magic was not measured). Garbage: no object, array or closure is made per tick by the magic code (one small object once per ghost that is ever marked); the sampling profiler (128 bytes, 600 ticks) attributes 290–660 bytes per tick to `magic.js` / `worldrings.js` / the magic presets — boxed numbers of code the JIT had not optimised in the run, 1–2 % of what it samples for all code in the same ticks (20–70 KB; the crossing's check reads the same way) — 0 could not be shown in this container.
 
