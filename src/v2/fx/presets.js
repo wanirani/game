@@ -945,10 +945,10 @@ const F3 = {
   // a ghost arriving: a pale column that draws together into the body; motes pulled into the outline; the wisp of thinning
   riseCol: E({ sprite: SPR.WISP_PALE, aspect: 3.0, n: 2, shape: 3, rad: 8, h: [0, 10], speed: [20, 40], drag: 0.8, life: [0.6, 0.8], size: [44, 58], c0: [0.75, 0.92, 1.25, 0.85], c1: [0.45, 0.65, 1.1, 0], pri: 1, min: 1 }),
   riseIn: E({ sprite: SPR.CORE, n: 18, shape: 4, rad: 84, life: [0.4, 0.62], size: [3, 6.5], c0: [1.4, 1.8, 2.6, 0.95], c1: [0.7, 1.0, 2.0, 0.2], fadeIn: 0.12 }),
-  gatherIn: E({ sprite: SPR.CORE, n: 12, shape: 4, rad: 58, life: [0.22, 0.34], size: [2.5, 5], c0: [1.3, 1.7, 2.5, 0.9], c1: [0.7, 1.0, 2.0, 0.2], fadeIn: 0.1 }),
+  gatherIn: E({ sprite: SPR.CORE, n: 16, shape: 4, rad: 60, life: [0.24, 0.36], size: [4, 8], c0: [1.3, 1.7, 2.5, 0.9], c1: [0.7, 1.0, 2.0, 0.2], fadeIn: 0.1 }),
   eye: E({ sprite: SPR.STAR, size: 17, grow: 1.5, life: 0.2, spin: [-2, 2], c0: [1.6, 2.0, 2.6, 0.95], c1: [0.7, 1.1, 2.0, 0], pri: 1, min: 1 }),
-  thinWisp: E({ sprite: SPR.WISP_PALE, aspect: 2.2, n: 1, shape: 3, rad: 8, h: [50, 90], speed: [50, 80], vy: [20, 40], drag: 0.7, life: [0.5, 0.65], size: [24, 32], c0: [0.6, 0.78, 1.05, 0.6], c1: [0.4, 0.6, 1.0, 0], min: 1 }),
-  thinMote: E({ sprite: SPR.CORE, n: 5, shape: 3, rad: 18, h: [30, 110], speed: [10, 30], vy: [40, 90], grav: -40, drag: 0.6, life: [0.4, 0.7], size: [2.5, 4.5], c0: [1.2, 1.6, 2.3, 0.8], c1: [0.6, 0.9, 1.8, 0] }),
+  thinWisp: E({ sprite: SPR.WISP_PALE, aspect: 2.2, n: 1, shape: 3, rad: 6, h: [84, 104], speed: [70, 110], vy: [20, 40], drag: 0.7, life: [0.55, 0.7], size: [30, 40], c0: [0.75, 0.92, 1.2, 0.85], c1: [0.45, 0.65, 1.1, 0], pri: 1, min: 1 }),
+  thinMote: E({ sprite: SPR.CORE, n: 6, shape: 3, rad: 18, h: [40, 120], speed: [10, 30], vy: [40, 90], grav: -40, drag: 0.6, life: [0.4, 0.7], size: [2.5, 4.5], c0: [1.2, 1.6, 2.3, 0.8], c1: [0.6, 0.9, 1.8, 0] }),
   // the bell posts: a thin beam of the echo's silver that stands over a hung knell, the beat that runs along the four
   beam: E({ sprite: SPR.STREAK, stretch: 230, n: 1, spread: 0, speed: [42, 58], drag: 0, life: [1.5, 1.9], size: [4.5, 6.5], grow: 1, c0: [1.1, 1.5, 2.3, 0.55], c1: [0.5, 0.8, 1.7, 0], fadeIn: 0.3, amb: 1, pri: 1, min: 1 }),
   postMote: E({ sprite: SPR.CORE, n: 4, shape: 3, rad: 10, h: [0, 30], speed: [20, 50], vy: [40, 100], grav: -30, drag: 0.8, life: [0.6, 1.0], size: [3, 5.5], c0: [1.6, 2.0, 2.8, 0.95], c1: [0.6, 0.9, 1.9, 0], min: 2 }),
@@ -996,16 +996,16 @@ function deathGhost(fx, x, y, z, dx, dz, pow) {
   fx.quads.ground(Q.RING, x, y, z, 58, 58, 0, 0.6, F3.coldRing, 1, 0.1, 0, 0, 1, 0, 0, 0.02);
   fx.light(x, y + 70, z, 280, MG.coldL, 0.8, 0.5, 0, 0);
 }
-/** THE GRAVE-KEEPER'S ARMOUR, the beat of the killing blow: a blue flame leaves the helmet upward. (x, y, z) = its feet · pow = its height / 235. Silent. */
+/** THE GRAVE-KEEPER'S ARMOUR, the beat of the killing blow: a blue flame leaves the helmet upward. (x, y, z) = its feet (it stands 132 px tall). Silent. */
 function deathArmorFlame(fx, x, y, z, dx, dz, pow) {
-  const hy = y + 205 * pow;
+  const hy = y + 120 * pow;
   fx.particles.emit(F3.helmFlame, x, hy, z, 0, 1, 0, 1, y); fx.particles.emit(MG.glint, x, hy + 6, z, 0, 1, 0, 1, y);
   fx.light(x, hy, z, 300, F3.steelL, 1.0, 0.7, 0, 0);
 }
 /** ... and when the body gives way: the plates fall apart and bounce, sparks and a clatter where they land. (x, y, z) = its feet. Sound magic.death.armor */
 function deathArmor(fx, x, y, z, dx, dz, pow) {
   const s = fx.seqs.get(KF.ARMOR, x, y, z, dx, dz, pow, x, y, z), l = 1 / Math.hypot(dx, 0.7, dz);
-  fx.particles.emit(F3.plate, x, y + 70, z, dx * l, 0.7 * l, dz * l, 1, y);
+  fx.particles.emit(F3.plate, x, y + 60, z, dx * l, 0.7 * l, dz * l, 1, y);
   if (!s) { fx.particles.emit(F3.clatter, x, y + 4, z, 0, 1, 0, 1, y); fx.sfx('magic.death.armor', x, y + 20, z, 1); }
 }
 STEP[KF.ARMOR] = (fx, s) => {   // the plates are down 0.3 s later: sparks where they land, dust, the clatter
@@ -1025,15 +1025,16 @@ function ghostRise(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, s = fx.seqs.get(KF.RISE, x, y, z, dx, dz, pow, x, y, z);
   fx.quads.ground(Q.RING, x, y, z, 50, 50, 0, 0.75, F3.coldRing, 1, 0.32, 0, 0, 1, 0, 0, 0.03);   // its circle on the floor closes as the body takes shape
   P.emit(F3.riseCol, x, y, z, 0, 1, 0, 1, y);
-  if (!s) P.emit(F3.riseIn, x, y + 84, z, 0, 1, 0, 1, y);
+  if (!s) P.emit(F3.riseIn, x, y + 70, z, 0, 1, 0, 1, y);
   fx.light(x, y + 80, z, 300, MG.coldL, 0.9, 0.8, 0, 0);
   fx.sfx('magic.ghost.rise', x, y + 60, z, 1);
 }
-STEP[KF.RISE] = (fx, s) => { if (s.t < 0.16) return false; fx.particles.emit(F3.riseIn, s.x, s.y + 84, s.z, 0, 1, 0, 1, s.y); return true; };   // the column first, then it draws together
+STEP[KF.RISE] = (fx, s) => { if (s.t < 0.16) return false; fx.particles.emit(F3.riseIn, s.x, s.y + 70, s.z, 0, 1, 0, 1, s.y); return true; };   // the column first, then it draws together
 /** A HIDDEN GHOST TURNS SOLID for its swoop: motes are pulled into its outline, its eyes glint once. (x, y, z) = the floor under it · (dx, dz) = where it faces. Silent (its swoop has a voice). */
 function ghostGather(fx, x, y, z, dx, dz, pow) {
-  fx.particles.emit(F3.gatherIn, x, y + 84, z, 0, 1, 0, 1, y);
-  fx.particles.emit(F3.eye, x + dx * 9, y + 158, z + dz * 9, 0, 1, 0, 1, y);
+  fx.particles.emit(F3.gatherIn, x, y + 70, z, 0, 1, 0, 1, y);   // (a ghost is 110 px tall and hovers 14: its middle, its eyes)
+  fx.particles.emit(F3.eye, x + dx * 8, y + 108, z + dz * 8, 0, 1, 0, 1, y);
+  fx.quads.billboard(Q.GLOW, x, y + 70, z, 58, 0.3, F3.silverGlow, 1.25, 0.6, 0.05);
 }
 /** ... and thins again after it: a short wisp trails off upward. (x, y, z) = the floor under it. Silent. */
 function ghostThin(fx, x, y, z, dx, dz, pow) { fx.particles.emit(F3.thinWisp, x, y, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(F3.thinMote, x, y, z, 0, 1, 0, 1, y); }

@@ -617,6 +617,41 @@ try {
   ok('WHIP3 strikePreview changes nothing: the Sim, the hero and the enemies are the same before and after every call', same && lastPast >= 8);
 }
 
+// ── WHIP3 H2 (2026-11-29): the carry makes no garbage for a body that stands free - and nothing it answers has changed (collide.js insideS, moveXZs) ──
+{
+  const C = await import(process.env.PLAY_ENTRY ? process.env.PLAY_ENTRY.replace(/index\.js$/, 'collide.js') : '../../src/v2/play/collide.js');
+  if (typeof C.insideS !== 'function') ok('WHIP3 H2 collide.js has insideS (the cheap first question of the carry)', false, 'not in this tree');
+  else {
+    let sd = 4242; const R = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    // the move loop as APK 15 shipped it (c7f8a8d collide.js moveXZs), kept here as the reference: sums inside the loop, height asked before the side
+    const EPS = 0.05, moveOld = (W, e, dx, dz) => { const B = W.boxes, r = +e.r, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + C.STEP_UP;
+      if (dx !== 0) { const x0 = +e.x, z = +e.z; let nx = x0 + dx; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.solid || b.y1 <= feet || b.y0 >= top || z + r <= b.z0 || z - r >= b.z1) continue;
+        if (nx + r > b.x0 && nx - r < b.x1) { if (dx > 0 && x0 <= b.x0 - r + EPS) { const lim = b.x0 - r; if (lim < nx) nx = lim; } else if (dx < 0 && x0 >= b.x1 + r - EPS) { const lim = b.x1 + r; if (lim > nx) nx = lim; } } } e.x = nx; }
+      if (dz !== 0) { const z0 = +e.z, x = +e.x; let nz = z0 + dz; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.solid || b.y1 <= feet || b.y0 >= top || x + r <= b.x0 || x - r >= b.x1) continue;
+        if (nz + r > b.z0 && nz - r < b.z1) { if (dz > 0 && z0 <= b.z0 - r + EPS) { const lim = b.z0 - r; if (lim < nz) nz = lim; } else if (dz < 0 && z0 >= b.z1 + r - EPS) { const lim = b.z1 + r; if (lim > nz) nz = lim; } } } e.z = nz; } };
+    const bitsEq = (a, b) => Object.is(a, b);   // the same double, sign of zero and all
+    let nIn = 0, wasIn = 0, badIn = 0, nMv = 0, hitWall = 0, badMv = 0; const eg = [];
+    for (let w = 0; w < 60; w++) {
+      const frac = () => (R() < 0.35 ? Math.round(R() * 800) : R() * 800), B = [{ x0: -50, x1: 850, z0: -50, z1: 850, y0: -40, y1: 0, solid: false, walk: true }];
+      for (let k = 0; k < 28; k++) { const x0 = frac(), z0 = frac(), y0 = R() < 0.5 ? 0 : Math.round(R() * 120); B.push({ x0, x1: x0 + 6 + R() * 140, z0, z1: z0 + 6 + R() * 140, y0, y1: y0 + (R() < 0.3 ? 20 + R() * 20 : 30 + R() * 200), solid: R() < 0.85, walk: R() < 0.3 }); }
+      const W = { boxes: B }, S = { qx: 0.5, qz: 0.5, qy: 0.5, g: 0.5, cg: 0.5, cax: 400, caz: 400, cmx: 0.5, cmz: 0.5, cstep: 6, cdrop: 1, cpit: -170, cx: 0.5, cz: 0.5 };
+      for (let k = 0; k < 400; k++) {
+        const b = B[1 + Math.floor(R() * 28)], r = R() < 0.5 ? 14 : 8 + R() * 20, h = R() < 0.2 ? undefined : 40 + R() * 80, y = R() < 0.5 ? 0 : R() * 150 - 20;
+        // a body near a face of a box (within a few px either side, sometimes exactly on it), or anywhere
+        const near = R(), ox = near < 0.25 ? b.x0 - r + (R() - 0.5) * (R() < 0.3 ? 0.2 : 12) : near < 0.5 ? b.x1 + r + (R() - 0.5) * (R() < 0.3 ? 0.2 : 12) : near < 0.6 ? b.x0 - r : R() * 800;
+        const oz = near < 0.5 ? b.z0 + R() * (b.z1 - b.z0) : near < 0.6 ? b.z1 + r : near < 0.8 ? b.z0 - r + (R() - 0.5) * 8 : R() * 800;
+        const e1 = { x: ox, z: oz, y, r, h }, e2 = { ...e1 }, a = C.insideS(W, e1);
+        S.cmx = 0; S.cmz = 0; const c = C.carryS(W, e2, S); nIn++; if (c !== 0) wasIn++; if ((a === 1) !== (c !== 0)) { badIn++; if (eg.length < 3) eg.push(`inside: body (${ox}, ${oz}, y ${y}, r ${r}): insideS ${a}, carryS ${c}`); }
+        const dx = R() < 0.2 ? 0 : (R() - 0.5) * 16, dz = R() < 0.2 ? 0 : (R() - 0.5) * 16, m1 = { x: ox, z: oz, y, r, h }, m2 = { ...m1 };
+        C.moveXZ(W, m1, dx, dz); moveOld(W, m2, dx, dz); nMv++; if (!bitsEq(m1.x, ox + dx) || !bitsEq(m1.z, oz + dz)) hitWall++;
+        if (!bitsEq(m1.x, m2.x) || !bitsEq(m1.z, m2.z)) { badMv++; if (eg.length < 3) eg.push(`move: body (${ox}, ${oz}) by (${dx}, ${dz}): now (${m1.x}, ${m1.z}), APK 15's loop (${m2.x}, ${m2.z})`); }
+      }
+    }
+    ok(`WHIP3 H2 insideS says "inside" exactly when carryS acts (${nIn} bodies on and around the faces of random solids)`, badIn === 0 && wasIn > 2000 && nIn - wasIn > 2000, eg.join(' | ') || `${wasIn} inside, ${nIn - wasIn} free, 0 answered differently`);
+    ok(`WHIP3 H2 moveXZ moves a body bit for bit as the loop APK 15 shipped (${nMv} moves; the sums taken out of its loops are the same doubles)`, badMv === 0 && hitWall > 2000, eg.join(' | ') || `${hitWall} of them were held by a wall, 0 ended elsewhere`);
+  }
+}
+
 Math.random = realRandom;
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }
