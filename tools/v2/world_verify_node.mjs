@@ -162,7 +162,7 @@ async function hallTest(id) {
 }
 
 for (const id of LIST) {
-  const a = await AREAS[id](), W = compileEnv(a.stage), d = a.spawns.default, r = out[id] = {}, hopSeen = new Set();
+  const a = await AREAS[id](), W = compileEnv(a.stage), d = a.spawns.default, r = out[id] = {}, hopSeen = new Set(), dropSeen = new Map();
   const F = flood(W, d.x, d.z);
   r.cells = F.cells.length;
   // 1a. outside every section
@@ -193,7 +193,8 @@ for (const id of LIST) {
     if (seenGeo.has(geo)) continue; seenGeo.add(geo);
     { const hc = hopCheck(a2, W2, { Sim, reachGrid, groundAt: RULES.groundAt, moveXZ: RULES.moveXZ }, { quick: true, seen: hopSeen }); (r.hops ??= {})[st] = hc;   // 6. hops (short mode; things already tried in another state of this area are not tried again)
       if (id !== 'slice0' && (hc.inside || hc.wedged)) over(`${id}@${st}: HOPS - ${hc.inside} bodies at rest inside a solid, ${hc.wedged} wedged (${hc.fails.slice(0, 3).map((f) => `${f.what}: ${f.how}, ${f.n}x, e.g. ${f.eg}`).join(' | ')})`); }
-    { const dr = dropIn(a2, W2, { groundAt, moveXZ, reachGrid }); (r.dropIn ??= {})[st] = dr;   // 5. drop-in
+    { const ck = W2.boxes.map((b) => [b.x0, b.x1, b.z0, b.z1, b.y0, b.y1, +b.solid, +b.walk].join(',')).join('|') + '#' + JSON.stringify(a2.breakables ?? []) + JSON.stringify(a2.stage.hookPoints ?? []);   // (HOPFIX: the flights depend on the collision only - a state that differs in what is drawn alone is not flown again)
+      let dr = dropSeen.get(ck); if (!dr) { dr = dropIn(a2, W2, { groundAt, moveXZ, reachGrid }); dropSeen.set(ck, dr); } (r.dropIn ??= {})[st] = dr;   // 5. drop-in
       if (id !== 'slice0') for (const p of dr.breakables) over(`${id}@${st}: DROP-IN - a body that comes off (${p.from}) is left inside ${p.what} (top ${p.top}; ${p.n} landings)`);   // (HOPFIX: breakables stand as solids in the flights - a body left in one is a drop-in too)
       if (id !== 'slice0') for (const p of dr.places) over(`${id}@${st}: DROP-IN - a body that comes off (${p.from}) can come down inside ${p.what} (box x ${p.box[0]}..${p.box[1]} z ${p.box[2]}..${p.box[3]}, top ${p.top}; ${p.n} landings)`); }
     const bells = a2.interact.filter((it) => it.kind === 'bell' && it.event === 'bell.ring');
