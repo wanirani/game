@@ -118,7 +118,7 @@ function install() {
       if (sc.hud?.modal === 'dialog' && P.turn && i % 8 === 7) sc.hud.advanceDialog();
       M.hookFx();
       g.tick(1 / 60);
-      { let b = ''; try { const H = v.scene.hud, q = H.info ? H.info() : null; b = q && q.banner ? q.banner + ':' + q.bannerTitle + (q.bannerShown ? '' : '(veiled)') : ''; } catch { b = '?'; } const md = v.scene.hud?.modal ?? '', key = b + '|' + md, L = M.rec.bn; if (!L.length || L[L.length - 1][2] !== key) L.push([i, i, key]); else L[L.length - 1][1] = i; }
+      { let b = ''; try { const H = v.scene.hud, q = H.stats ? H.stats() : H.info ? H.info() : null; b = q && q.banner ? q.banner + ':' + q.bannerTitle + (q.bannerShown ? '' : '(veiled)') : ''; } catch { b = '?'; } const md = v.scene.hud?.modal ?? '', key = b + '|' + md, L = M.rec.bn; if (!L.length || L[L.length - 1][2] !== key) L.push([i, i, key]); else L[L.length - 1][1] = i; }
       const skip = P.sparse && !want.includes(i) && !(P.probes && P.probes[i]); if (skip) continue;
       const f = v.scene.fx, d0 = v.scene.glr.stats ? v.scene.glr.stats.draws : 0;
       g.alpha = 1; g.render();
@@ -177,7 +177,7 @@ const SETS = {
       return { ringsLive: live, samplesDefault: sc.glr.gl.getParameter(sc.glr.gl.SAMPLES), meanMaxChannelDiff: +(sum / n).toFixed(3), shareOver12: +(c12 / n).toFixed(4), shareOver36: +(c36 / n).toFixed(4), maxDiff: mx, png: cv.toDataURL('image/png') };` },
   } },
   ending: { save: 'ev_keepers', moments: {
-    ending: { n: 760, t0: 0, shots: [...seq(0, 280, 20), 320], sparse: true, turn: true,
+    ending: { n: 700, t0: 0, shots: [...seq(0, 280, 40), 520, 560, 600, 606, 610, 612, 616, 660], sparse: true, turn: true,
       pre: `const M = window.__MV, sc = M.sc(), d = sc.area.interact.find((q) => q.id === 'big_bell'); if (!d) throw new Error('no big bell in ' + sc.area.id); M.putY(d.x - 70, d.z - 6, d.y ?? 0); for (let i = 0; i < 20; i++) window.__game.tick(1 / 60); sc.emit('interact', { id: d.id, kind: d.kind, event: d.event ?? null, data: d.data ?? null, locked: d.locked ?? null, spot: d, ring: true }); const SH = (await import('/src/v2/game/storyhost.js')).SHOTS; let ok = false; for (let i = 0; i < 9000 && !ok; i++) { const s = M.sc(); if (s.host?.shot === SH.ring_widen) { ok = true; break; } if (s.hud?.modal === 'dialog' && i % 6 === 5) s.hud.advanceDialog(); window.__game.tick(1 / 60); if (i % 400 === 399) await new Promise((r) => setTimeout(r, 30)); } if (!ok) throw new Error('camera ring_widen not reached'); return 'at ring_widen in ' + window.__v2.area` },
   } },
   queen: { save: 'ev_boss_intro', moments: {
