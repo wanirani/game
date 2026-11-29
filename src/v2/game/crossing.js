@@ -566,5 +566,7 @@ export class Crossing {
     try { this._ch.port1.onmessage = null; this._ch.port1.close(); this._ch.port2.close(); } catch { /* no channel */ }
     for (const r of this._yq.splice(0)) r();
   }
+  /** MAGIC (2026-11-29): ONE ring of light from a point, run over ground, walls and roofs from the frame's depth, out to r1 px in 3 s - no veil, no slow motion, no sound of its own. It is the effect engine's world ring (src/v2/fx/worldrings.js, preset 'bell.widen'); a crossing that is running keeps the picture to itself. -> false when it was not played */
+  ringAt(x, y, z, r1 = 1600) { const fx = this.sc.fx, id = PRESET_IDS['bell.widen']; if (!fx || id === undefined || this.on) return false; try { fx.playAt(id, x, y, z, 1, 0, r1 / 1600, x, y, z); } catch { return false; } return true; }
   info() { const L = this.log; return { on: this.on, phase: this.phase, t: +this.t.toFixed(3), bytes: this.bytes, frozen: this.frozen, size: [this.w, this.h], programs: !!this.pPass, log: { ...L } }; }
 }

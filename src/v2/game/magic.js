@@ -3,6 +3,9 @@
 // Handles live on the shot object as numbers (_rb, _bb, _lt, _lp) so nothing is allocated per frame.
 import { E, RB, Q } from '../fx/engine.js';
 import { SPR } from '../fx/sprites.js';
+import { PRESET_IDS, KNELL_T, KNELL_LEN } from '../fx/presets.js';
+import { feel } from '../feel/index.js';
+import { TUNE } from '../play/index.js';
 
 const EL = {
   shadow: {
@@ -64,4 +67,123 @@ export function shotImpact(fx, el, x, y, z, gy) {
   fx.quads.billboard(Q.GLOW, x, y, z, 120, 0.2, el.glow, 1, 1.5, 0);
   fx.quads.ground(Q.RING, x, gy, z, 110, 110, 0, 0.4, el.ring, 0.2, 1, 0, 0, 1, 0, 0, 0);
   fx.light(x, y, z, 330, el.light, 1.4, 0.35, 0, 0);
+}
+
+// ───────────────────────── MAGIC (2026-11-29): the scene's side of the chapter's magic — docs/v2/FX.md 16 ─────────────────────────
+// The rules ask for an effect by name (hooks.fx); the pictures are presets of the effect engine (src/v2/fx/presets.js 'bell.*', 'sera.*', 'queen.*').
+// This class is what only the scene knows: which ghosts an echo has found and when its ring reaches each of them, the mark a revealed or held ghost wears
+// for as long as the rules keep it so, where Sera's lantern is, which lamps a toll flares, the standing lights of hung knells. Nothing is allocated per tick.
+const RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
+export class Magic {
+  constructor(sc) {
+    this.sc = sc; this.era = '';
+    this.pend = []; for (let i = 0; i < 8; i++) this.pend.push({ on: false, e: null, at: 0.5, n: 0 });
+    this.driftT = 0.5; this.driftT = 0;
+    this.lant = { on: false, L: null, loop: 0, ended: false };
+    this.kn = { on: false, t: 0.5, x: 0.5, z: 0.5 }; this.lampSeen = new Uint8Array(0);
+    this.posts = new Int32Array([-1, -1, -1, -1]); this.postArea = ''; this.postBits = 0; this.postSeen = false;
+    this.stats = { echoes: 0, found: 0, flares: 0 };
+  }
+  play(name, x, y, z, dx, dz, pow, tx, ty, tz) { const fx = this.sc.fx, id = PRESET_IDS[name]; if (fx && id !== undefined) { try { fx.playAt(id, x, y, z, dx, dz, pow, tx ?? x, ty ?? y, tz ?? z); } catch { /* effect */ } } }
+  /** the rules' own toll of a long ring is kept back when another toll is the answer of this very tick: the crossing's (it tolls when the other night has answered - or stays dull) or the knell's first */
+  tollHeld() { const sc = this.sc, h = sc.sim?.hero; return (sc.cx.on && sc.cx.phase === 'gather') || (!!h && h.knellId != null); }
+  /** an effect the rules ask for by name. -> true when it was played here (the scene plays every other name as it is) */
+  fx(name, x, y, z, dx, dz, pow, tx, ty, tz) {
+    const sc = this.sc, sim = sc.sim;
+    if (name === 'bell.echo') { this.echo(x, y, z, dx, dz); return true; }
+    if (name === 'bell.long') { if (!sc.cx.on && !sc.cx.shutNow() && sim.hero.knellId == null) this.play(name, x, y, z, dx, dz, 1); return true; }   // (a crossing draws its own ring, a refusal has none, a knell is the answer itself)
+    if (name === 'bell.knell') {
+      let boss = false; const E = sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.knelled && Math.abs(e.x - tx) < 2 && Math.abs(e.z - tz) < 2) boss = !!e.def.boss; }
+      this.play(name, x, y, z, dx, dz, boss ? 1 : 0.5, tx, ty, tz);
+      if (boss) { const K = this.kn, G = sc.W.env?.fx?.glows ?? null; K.on = true; K.t = 0; K.x = tx; K.z = tz; if (G && this.lampSeen.length !== G.length) this.lampSeen = new Uint8Array(G.length); else this.lampSeen.fill(0); }   // (the array is made when an area has another number of lamps: once per area, never per tick)
+      return true;
+    }
+    if (name === 'sera.lantern') { this.lantern(x, y, z, dx, dz); return true; }
+    if (name === 'holy.wave' || name === 'ice.nova') {   // the queen's attacks ask for these by the rules' data: her voice is drawn as her own
+      const E = sim.enemies;
+      for (let i = 0; i < E.length; i++) {
+        const e = E[i], A = e.atk; if (!e.def.boss || e.dead || !A || A.fx !== name || Math.abs(e.x - x) > 2 || Math.abs(e.z - z) > 2) continue;
+        if (A.arc) { this.play('queen.sweep', x, y, z, dx, dz, A.arc.r / 205); return true; }
+        if (A.radius) { this.play('queen.scream', x, y, z, dx, dz, A.radius.r / 235); return true; }
+      }
+    }
+    return false;
+  }
+  /** THE ECHO: the ring, and every hidden thing it will reach - each is struck visible on the tick the ring is there (the first three ping) */
+  echo(x, y, z, dx, dz) {
+    const sc = this.sc, fx = sc.fx, E = sc.sim.enemies, r = TUNE.echoR; let n = 0;
+    if (fx) for (let i = 0; i < E.length; i++) {
+      const e = E[i]; if (e.dead || e.state === 'dead' || e.def.fade == null) continue;
+      const d = hyp2(e.x - x, e.z - z); if (d >= r) continue;
+      n++; if (n > 3) continue;
+      for (let j = 0; j < this.pend.length; j++) { const p = this.pend[j]; if (p.on) continue; p.on = true; p.e = e; p.n = n; p.at = fx.time + 0.35 * (1 - Math.sqrt(1 - d / r)); break; }
+    }
+    this.stats.echoes++; this.stats.found += n;
+    this.play('bell.echo', x, y, z, dx, dz, (n ? 1 : -1) * r / 260);
+  }
+  /** SERA'S LANTERN: the light the rules have just put down (sim.lights) swells from her lantern - or, when she is not in this hall, from above the spot */
+  lantern(x, y, z, dx, dz) {
+    const sc = this.sc, sim = sc.sim, Ls = sim.lights, L = Ls.length ? Ls[Ls.length - 1] : null, p = sc.people.byId ? sc.people.byId('sera') : null, T = this.lant;
+    let sx = x, sy = y + 250, sz = z;
+    if (p && p.on && hyp2(p.x - x, p.z - z) < 1200) { sx = p.x; sy = (p.y ?? y) + 96; sz = p.z; }
+    this.play('sera.lantern', x, y, z, dx, dz, (L ? L.r : TUNE.callR) / 190, sx, sy, sz);
+    if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; }
+    T.on = !!L; T.L = L; T.ended = false;
+    if (L) { try { T.loop = feel.has('loop.lantern') ? feel.loopStart('loop.lantern', L, 1) : 0; } catch { T.loop = 0; } }
+  }
+  /** events of the rules the pictures answer */
+  event(name, a, b) {
+    if ((name === 'kneel' && b === 'down') || name === 'silence') { if (a && a.def && a.def.boss) this.play('queen.shatter', a.x, a.gy ?? a.y, a.z, a.dirX ?? 1, a.dirZ ?? 0, 1); }   // her song is broken: the rings she has in the air shatter
+  }
+  /** every tick of the scene, after the rules and the scene's own sync. fdt = the effect clock's step */
+  tick(fdt) {
+    const sc = this.sc, sim = sc.sim, fx = sc.fx; if (!fx || !sim || !sc.area) return;
+    if (sc.area.era !== this.era) { this.era = sc.area.era; sc.bridge.bellPitch = this.era === 'past' ? 0.84 : 1; }
+    const now = fx.time, P = this.pend, E = sim.enemies, Ls = sim.lights;
+    for (let j = 0; j < P.length; j++) { const p = P[j]; if (!p.on || now < p.at) continue; p.on = false; const e = p.e; p.e = null; if (e.dead || e.state === 'dead') continue; e._mkF = 1; this.play('bell.found', e.x, e.gy ?? e.y, e.z, 1, 0, p.n); }
+    // the mark of a revealed (silver) or held (amber) ghost: as long as the rules keep it so, fading in the last half second
+    const drift = fx.tier !== 'low' && (this.driftT -= fdt) <= 0; if (drift) this.driftT = 0.26;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i]; if (e.def.fade == null) continue;
+      if (e.dead || e.state === 'dead') { e._mkK = 0; continue; }
+      let k = 0, amber = false;
+      for (let j = 0; j < Ls.length; j++) { const L = Ls[j], ddx = e.x - L.x, ddz = e.z - L.z; if (ddx * ddx + ddz * ddz < L.r * L.r) { amber = true; k = Math.max(k, L.t < 0.5 ? L.t * 2 : 1); } }
+      if (!amber && e.revealT > 0) k = e.revealT < 0.5 ? e.revealT * 2 : 1;
+      if (e._mk === undefined) { if (k <= 0) continue; e._mk = new Float32Array(4); e._mkF = e._mkF ?? 0; }   // (four floats once per ghost that is ever marked)
+      const f = e._mkF > 0 ? (e._mkF = Math.max(0, e._mkF - fdt * 4.5)) : 0, C = amber ? RIM_AMBER : RIM_SILVER, M = e._mk;
+      M[0] = C[0]; M[1] = C[1]; M[2] = C[2]; M[3] = k * (1.25 + 0.2 * Math.sin(now * 5 + i)) + f * 2.4; e._mkK = k + f;
+      if (drift && k > 0.2) this.play('bell.mark', e.x, e.gy ?? e.y, e.z, 1, 0, amber ? 0.5 : 1);
+    }
+    const T = this.lant;
+    if (T.on) {
+      const L = T.L;
+      if (!T.ended && L.t <= 0.5) { T.ended = true; this.play('sera.lantern.end', L.x, L.y, L.z, 1, 0, L.r / 190); }
+      if (L.t <= 0) { T.on = false; T.L = null; if (T.loop) { try { feel.loopStop(T.loop, 0.3); } catch { /* no audio */ } T.loop = 0; } }
+    }
+    // the knell's tolls make the lamps and candles of the hall flare as each ring reaches them
+    const K = this.kn;
+    if (K.on) {
+      K.t += fdt; const G = sc.W.env?.fx?.glows ?? null, S = this.lampSeen, cam = sc.cam;
+      if (G && S.length === G.length) for (let i = 0; i < 3; i++) {
+        const t = K.t - KNELL_T[i]; if (t < 0 || t > 1.55) continue; const R = 30 + t * 980;
+        for (let n = 0; n < G.length; n++) { if (S[n] > i) continue; const s = G[n], d = hyp2(s.x - K.x, s.z - K.z); if (d > R) continue; S[n] = i + 1; if (Math.abs(s.x - cam.tx) > 1500 || Math.abs(s.z - cam.tz) > 1900) continue; fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, s.r * 2.6, 0.6, FLARE, 0.7, 1.5, 0.03); this.stats.flares++; }
+      }
+      if (K.t > KNELL_LEN) K.on = false;
+    }
+    // knells hung on the bell posts of the queen's hall: a standing light each (placed again after the effects were cleared); a post hung just now tolls
+    const KP = sc.area.knells ?? sc.W.knells ?? null;
+    if (KP) {
+      const same = this.postArea === sc.area.id; let bits = 0;
+      for (let i = 0; i < KP.length && i < 4; i++) {
+        const q = KP[i]; if (!q.hung) { this.posts[i] = -1; continue; } bits |= 1 << i;
+        if (this.posts[i] >= 0 && fx.quads._ok(this.posts[i]) >= 0) continue;
+        const fresh = same && this.postSeen && !(this.postBits & (1 << i));
+        if (fresh && sc.fadeA > 0.25) { bits &= ~(1 << i); continue; }   // (the area was built again with the knell on its post: the toll waits until the picture is back)
+        this.play('bell.post', q.x, (q.y ?? 0) + (q.h ?? 120) + 8, q.z - 10, 1, 0, fresh ? 1 : 0.5); this.posts[i] = fx.last;
+      }
+      this.postArea = sc.area.id; this.postBits = bits; this.postSeen = true;
+    } else if (this.postArea) { this.postArea = ''; this.postBits = 0; this.postSeen = false; }
+  }
+  /** the effects were cleared (a fall, a new area): nothing of the old pictures is left to follow */
+  cleared() { for (const p of this.pend) { p.on = false; p.e = null; } this.kn.on = false; this.posts.fill(-1); const T = this.lant; if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; } T.on = false; T.L = null; }
 }

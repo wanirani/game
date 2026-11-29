@@ -283,5 +283,5 @@ for (const it of list) {
 const js = Buffer.from(JSON.stringify(head), 'utf8'), jpad = (4 - (js.length % 4)) % 4, hd = Buffer.alloc(8); hd.write('BNP1', 0, 'latin1'); hd.writeUInt32LE(js.length + jpad, 4);
 const bin = Buffer.concat([hd, js, Buffer.alloc(jpad, 0x20), ...chunks]);
 fs.writeFileSync(path.join(OUT, 'props.bin'), bin);
-console.log(`pack ${path.join(OUT, 'props.bin')}: ${bin.length} bytes, ${list.length} props, ${list.reduce((a, it) => a + it.T.length / 3, 0)} tris | atlas ${AW}x${AH} ${fs.statSync(atlasFile).size} bytes`);
+console.log(`pack ${path.join(OUT, 'props.bin')}: ${bin.length} bytes, ${list.length} props, ${list.reduce((a, it) => a + it.T.length / 3, 0)} tris | atlas ${AW}x${AH} ${fs.statSync(atlasFile).size} bytes (rows used ${need}, cells with their padding ${list.reduce((a, it) => a + (it.tw + 8) * (it.th + 8), 0)} texels)`);
 for (const it of list) console.log(`  ${it.name.padEnd(12)} ${String(it.T.length / 3).padStart(5)} tris  ${it.src}  cell ${it.tw}x${it.th}`);

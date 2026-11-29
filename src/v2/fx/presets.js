@@ -710,8 +710,8 @@ const MG = {
   dome: RG({ r1: 190, dur: 0.5, hold: 4.5, fade: 0.5, col: [1.4, 0.8, 0.26], str: 0.75, width: 3.2, ky: 1, fill: 0.5 }),
   widen: RG({ r0: 40, r1: 1600, dur: 3.0, hold: 0.2, col: [1.55, 1.1, 0.36], str: 1.05, width: 3.0, ky: 0.85, ease: 0, dim: 0.72 }),
   sweep: RG({ r0: 24, r1: 205, dur: 0.2, hold: 0.14, col: [0.55, 0.85, 1.4], str: 1.1, width: 3, ky: 0.3, gap: 26, gapStr: 0.6, ease: 0 }),
-  scream: RG({ r0: 12, r1: 240, dur: 0.25, hold: 0.14, col: [0.6, 0.88, 1.4], str: 1.2, width: 3.4, ky: 0.7, gap: 34, gapStr: 0.7, ease: 0 }),
-  screamRed: RG({ r0: 4, r1: 240, dur: 0.27, hold: 0.1, col: [2.0, 0.3, 0.14], str: 0.85, width: 2.2, ky: 0.7, ease: 0 }),
+  scream: RG({ r0: 12, r1: 235, dur: 0.25, hold: 0.14, col: [0.6, 0.88, 1.4], str: 1.2, width: 3.4, ky: 0.7, gap: 34, gapStr: 0.7, ease: 0 }),
+  screamRed: RG({ r0: 4, r1: 235, dur: 0.27, hold: 0.1, col: [2.0, 0.3, 0.14], str: 0.85, width: 2.2, ky: 0.7, ease: 0 }),
   tear: RG({ r0: 10, r1: 520, dur: 0.6, hold: 0.15, col: [0.6, 0.88, 1.4], str: 1.0, width: 3, ky: 0.5, gap: 40, gapStr: 0.4, dim: 0.5 }),
   // quads
   silverGlow: [0.5, 0.62, 0.85, 0.5], goldGlow: [1.4, 1.0, 0.35, 0.55], goldRing: [2.2, 1.6, 0.5, 0.9], white: [1.5, 1.4, 1.2, 0.6], postGlow: [1.5, 1.05, 0.34, 0.62], postCore: [1.9, 1.6, 0.9, 0.85],
@@ -835,9 +835,9 @@ function queenSweep(fx, x, y, z, dx, dz, pow) {
   fx.light(x + dx * 60, y + 80, z + dz * 60, 520, MG.coldL, 1.3, 0.4, 0, 0);
   feel(fx, 0, 0, 0.14, dx, dz); fx.sfx('magic.queen.sweep', x, y + 90, z, 1);
 }
-/** 비명: rings burst from her mouth - cold, with the danger colour inside every one (it cannot be guarded). pow = the reach of the rules / 240 */
+/** 비명: rings burst from her mouth - cold, with the danger colour inside every one (it cannot be guarded). pow = the reach of the rules / 235 */
 function queenScream(fx, x, y, z, dx, dz, pow) {
-  const s = fx.seqs.get(KM.VOICE, x, y, z, dx, dz, pow, x, y, z), r = 240 * pow, k = Math.sqrt(r * r + 6823) / 240;   // (the mouth is 118 px up, ky 0.7)
+  const s = fx.seqs.get(KM.VOICE, x, y, z, dx, dz, pow, x, y, z), r = 235 * pow, k = Math.sqrt(r * r + 6823) / 235;   // (the mouth is 118 px up, ky 0.7)
   fx.rings.play(MG.scream, x, y + 118, z, k, 1); fx.rings.play(MG.screamRed, x, y + 118, z, k, 1);
   if (s) { s.a = 1; s.b = k; }
   fx.particles.emit(MG.shriek, x, y + 118, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(MG.chill, x, y + 10, z, 0, 1, 0, 1, y);

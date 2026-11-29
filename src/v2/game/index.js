@@ -34,7 +34,7 @@ import { createBuiltinHud } from './hud.js';
 import { readPerf } from './perf.js';
 import { UI_LOADER, UI_DEFAULT, STORY_LOADER } from './seams.js';
 import { StoryHost, readSave, clearSave } from './storyhost.js';   // STORY HOOK: the story plug-in, the save, the crossing (docs/v2/ENGINE_API.md 8-10)
-import { elementOf, shotAttach, shotMove, shotDetach, shotImpact } from './magic.js';
+import { elementOf, shotAttach, shotMove, shotDetach, shotImpact, Magic } from './magic.js';
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
 import { Crossing } from './crossing.js';   // CROSSING: the bell crossing as a staged moment — ring, passage, reveal (docs/v2/ENGINE_API.md 12.3)
 import { Chapter } from './chapter.js';   // CHAPTER: the last rest spot, the queen's flight · chase · return, the ending card (docs/v2/ENGINE_API.md 12.4)
@@ -85,6 +85,7 @@ export default class V2Game extends Scene {
     this.host = null; this.nights = new Map(); this.xing = null; this.veil = '#000'; this._veilUnder = false; this._carry = null; this._armT = 0; this._holdT = 0; this._quiet = false; this._lastArea = ''; this._refused = false; this._reraise = false; this._hostErr = false;
     this.cx = new Crossing(this);   // CROSSING: the staged bell crossing (crossing.js); state.cross is what the HUD reads while it runs
     this.ch = new Chapter(this);    // CHAPTER: what the scene remembers and stages for chapter 1 (chapter.js)
+    this.mg = new Magic(this);      // MAGIC: the scene's side of the chapter's magic - the echo's finds, the marks of revealed and held ghosts, Sera's lantern, the knell's flares and lights (magic.js)
     this.bridge = bindFxSound(feel); this.feelN = 0; this.lastFeel = null; this._actE = null; this._simSteps = false;
     this.shotL = new Array(32).fill(null); this.shotN = 0;
     // the whip Vigilia (src/v2/whip, docs/v2/WHIP.md 7): simulated from the hero's hand every tick, drawn right after the characters
@@ -867,18 +868,19 @@ export default class V2Game extends Scene {
       enemySwing(e) { sc._actE = e; },
       cast(e, phase) { if (phase === 'charge') { try { feel.magic(elementOf(sc.pos, KINDS[e.kind]?.element).sound, 'charge', e); } catch { /* no audio */ } } },
       // a full effect preset by name (magic, shield, pickup ...): the preset brings its own sound events and screen feel
-      fx(name, x, y, z, dx = 1, dz = 0, pow = 1, tx = x + dx * 320, ty = y, tz = z + dz * 320) { if (name === 'holy.bell' && sc.cx.shutNow()) return; const id = PRESET_IDS[name]; if (sc.fx && id !== undefined) sc.fx.playAt(id, x, y, z, dx, dz, pow, tx, ty, tz); },   // (WHIP2: no golden light from a bell that has just stayed shut)
+      fx(name, x, y, z, dx = 1, dz = 0, pow = 1, tx = x + dx * 320, ty = y, tz = z + dz * 320) { if (name === 'holy.bell' && sc.cx.shutNow()) return; if (sc.mg.fx(name, x, y, z, dx, dz, pow, tx, ty, tz)) return; const id = PRESET_IDS[name]; if (sc.fx && id !== undefined) sc.fx.playAt(id, x, y, z, dx, dz, pow, tx, ty, tz); },   // (WHIP2: no golden light from a bell that has just stayed shut)
       event(name, a, b, c, d) {
         if (name === 'bell') sc.emit('bell.echo', { r: c });                       // short ring (echo)
         else if (name === 'ringLong') sc._ringLong(b ?? null);                     // long ring: b = the kneeling boss to be sent off, or null = the scene decides (crossing)
         else if (name === 'deny') sc._deny(b, c);                                  // a tool could not be used: say why
         else if (name === 'act') { if (b === 'ring' && a === sc.sim?.hero) sc.cx.prebuild(); }   // CROSSING: the long ring is being wound up in front of a bell - the other night is built now, so its answer is there when the bell sounds
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
+        if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
         if (sc.story) { sc.emit('play.' + name, [a, b, c, d]);
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
           if (ph) sc.emit('boss.phase', { boss: a?.kind ?? null, phase: ph }); if (name === 'bossDown') sc.emit('boss.down', { boss: a, knelled: !!b }); }
       },
-      sound(name, pos) { if (name === 'bell.toll' && sc.cx.shutNow()) return; snd(name, pos ?? null); },   // (WHIP2: the long ring's toll is kept back when the bell has just stayed shut - the dull toll is the whole answer, with no tail)
+      sound(name, pos) { if (name === 'bell.toll' && (sc.cx.shutNow() || sc.mg.tollHeld())) return; snd(name, pos ?? null); },   // (WHIP2: the long ring's toll is kept back when the bell has just stayed shut - the dull toll is the whole answer, with no tail)
     };
   }
   // ───────────────────────── tick ─────────────────────────
@@ -944,6 +946,7 @@ export default class V2Game extends Scene {
     if (fx) fx.advance();   // MAGIC 1b: what the rules asked for in this tick (hit sparks, magic, lights) is one tick old in the frame of this tick - it used to be drawn at age 0 = invisible, first seen a tick later
     this.brk.tick(pdt);   // BREAK: pieces fly, pickups are followed, the coin count goes to the HUD state
     this._sync(pdt, dt);
+    this.mg.tick(fx ? fx.fr[3] : dt);   // MAGIC: finds of the echo, marks, the lantern's end, flares, the knells' lights
     this._camera(dt);
     for (let i = 0; i < this.numbers.length; i++) { const n = this.numbers[i]; if (n.on && (n.t += dt) >= 0.8) n.on = false; }
     this._state(); try { this.hud.update(dt, this.state); } catch (e) { this._hudFail(e); }
@@ -951,7 +954,7 @@ export default class V2Game extends Scene {
     try { feel.setListener(c.px, c.py, c.pz, c.fx, c.fy, c.fz, c.dist, (g.viewW / 2) / this.focal); feel.update(); } catch { /* no audio */ }
     this.updMs += performance.now() - t0;
   }
-  _makeFxHandles() { this._dashRb = -1; this.shotN = 0; this._whipReset = true; }
+  _makeFxHandles() { this._dashRb = -1; this.shotN = 0; this._whipReset = true; this.mg?.cleared(); }
   /** WHIP: forget every press still waiting - the scene's latches and the rules' input buffer (docs/v2/PLAY_API.md 1.1) */
   _dropPresses() { const i = this.inp, s = this.sim; i.attack = false; i.dash = false; i.lockNext = false; i.skill = false; i.bell = false; i.jump = false; if (s && s.dropPresses) s.dropPresses(); }
   _savePrev() {
@@ -1341,7 +1344,7 @@ export default class V2Game extends Scene {
         if (!ac.vis) { culled++; continue; }
         const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed;
         o.alpha = thin ? clamp(e.alpha, 0.12, 1) : 1;   // ghosts fade in and out by the rules
-        o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? RIM_WARN : RIM_ENEMY;
+        o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? RIM_WARN : e._mkK > 0 ? e._mk : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
         ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z)); drawn++;
       }
       if (pass === 0) { this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }

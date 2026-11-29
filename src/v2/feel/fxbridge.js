@@ -25,6 +25,7 @@ import { PRESET_IDS } from '../fx/presets.js';
 const H = (weapon, strength, flags = 0) => Object.freeze({ k: 'hit', weapon, strength, flags });
 const E = (name, vol = 1, pitch = 1, approx = false) => Object.freeze({ k: 'ev', name, vol, pitch, approx });
 const V1 = (name, vol = 0.7) => Object.freeze({ k: 'v1', name, opt: Object.freeze({ vol }), approx: false });
+const EB = (name, vol = 1, pitch = 1) => Object.freeze({ k: 'ev', name, vol, pitch, approx: false, bell: true });   // MAGIC: a bell voice - its pitch follows the night (bridge.bellPitch: 1697 lower, as the tolls are)
 const MUTE = Object.freeze({ k: 'mute' });   // 일부러 소리를 내지 않는 사건 (까닭은 표의 주석)
 
 /** fx 사건 이름 → 소리. approx = 전용 소리가 없어 가까운 것을 빌려 쓴 것 (들어 보고 따로 만들 후보) */
@@ -71,6 +72,13 @@ export const FX_SOUND = Object.freeze({
   'magic.shadow.cast': E('magic.blood.charge', 0.9, 0.8, true), 'magic.shadow.claw': E('magic.blood.impact', 0.8, 1.3, true),
   // 궁극기 「붉은 달의 종」
   'ult.cast': E('bell.bloodmoon'), 'ult.lance': E('magic.blood.release', 0.8, 1.15, true), 'ult.final': E('bell.toll', 1, 0.84, true),
+  // MAGIC (2026-11-29, docs/v2/SOUND_FEEL.md 18): the echo, the knell (three tolls a fourth apart), Sera's lantern, the queen's voice
+  'magic.echo': EB('echo.ring'), 'magic.echo.none': EB('echo.none'),
+  'magic.echo.ping1': EB('echo.ping', 1, 1), 'magic.echo.ping2': EB('echo.ping', 0.95, 1.122), 'magic.echo.ping3': EB('echo.ping', 0.9, 1.26),
+  'magic.knell.toll1': E('knell.toll', 1, 1.19), 'magic.knell.toll2': E('knell.toll', 1, 0.891), 'magic.knell.toll3': E('knell.toll', 1, 0.667),
+  'magic.knell.breath': E('knell.breath'), 'magic.knell.shimmer': E('knell.shimmer'), 'magic.knell.small': EB('knell.small'), 'magic.knell.post': EB('knell.post'),
+  'magic.lantern.strike': E('lantern.strike'), 'magic.lantern.crack': E('lantern.crack'),
+  'magic.queen.sweep': E('queen.sweep'), 'magic.queen.scream': E('queen.scream'), 'magic.queen.shatter': E('queen.shatter'),
 });
 
 /** (무기, 세기, flags) → 효과 프리셋 이름. 재질별 그림은 아직 없다 (docs/v2/FX.md §9-13) */
@@ -91,6 +99,7 @@ export function bindFxSound(feel) {
     speed: 200,                                             // 발소리의 빠르기 (장면이 영웅 속도를 넣어 둔다: 150 미만 걷기 · 300 이상 질주)
     last: null,                                             // 마지막 타격의 레시피 (참고값: r.spark 재질 불티 종류 · r.haptic …)
     unknown: 0, timeScale: 1,
+    bellPitch: 1,                                           // MAGIC: the night's pitch for bell voices (the scene sets 0.84 in 1697, 1 tonight)
     /** createFx(gl, { onEvent: bridge.onEvent }) */
     onEvent(name, x, y, z, vol) {
       const m = FX_SOUND[name]; if (!m) { B.unknown++; return; }
@@ -99,7 +108,7 @@ export function bindFxSound(feel) {
       if (k === 'hit') {
         const w = B.weapon ?? m.weapon, st = B.strength ?? m.strength, fl = B.flags >= 0 ? B.flags | (m.flags & (FLAG.guard | FLAG.parry)) : m.flags;
         B.last = feel.hit(w, B.material, st, fl, pos);
-      } else if (k === 'ev') feel.play(m.name, pos, m.vol * (vol > 0 ? vol : 1), m.pitch);
+      } else if (k === 'ev') feel.play(m.name, pos, m.vol * (vol > 0 ? vol : 1), m.bell ? m.pitch * B.bellPitch : m.pitch);
       else if (k === 'swing') feel.swing(B.weapon ?? 'sword', m.strength, pos);
       else if (k === 'step') feel.step(B.speed, pos);
       else if (k === 'v1') { try { feel.sound.host.sfx(m.name, m.opt); } catch { /* 소리 없음 */ } }

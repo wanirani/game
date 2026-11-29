@@ -392,7 +392,7 @@ export class Sim {
       h.bellCharge = Math.min(1, t / T.ringT);
       if (!h.actDone && h.bellCharge >= 1) {   // 다 찼다: 무릎 꿇은 보스가 앞에 있으면 조종, 없으면 장면이 건넘을 정한다 (hooks.ringLong)
         h.actDone = true; h.bellCd = h.bellCdMax = T.bellCd; h.actT = 0;
-        this.emit('ringLong', h, kn); this.hooks.sound?.('bell.toll', h); this.hooks.fx?.('holy.bell', h.x, h.y, h.z, h.dirX, h.dirZ, 1.4);
+        this.emit('ringLong', h, kn); this.hooks.sound?.('bell.toll', h); this.hooks.fx?.('bell.long', h.x, h.y, h.z, h.dirX, h.dirZ, 1.4);
         if (kn) this.knell(kn);
       } else if (!h.actDone && !inp.bellHeld) this._startAct(h, 'echo');   // 다 차기 전에 놓으면 메아리
       else if (h.actDone && h.actT >= 0.5) { h.act = null; h.bellCharge = 0; }
@@ -417,7 +417,7 @@ export class Sim {
       if (e.def.onBell) e.def.onBell(this, e, 'echo');
       else if (e.state === 'attack' && e.atk && e.atk.kind === 'cast' && e.phase === 'windup') { this._cancelAttack(e, 1.2); e.stun = Math.max(e.stun, 0.45); this.emit('silence', e); }
     }
-    this.emit('bell', h, 'echo', r); this.hooks.fx?.('holy.bell', h.x, h.y, h.z, h.dirX, h.dirZ, 1); this.emit('shake', 3);
+    this.emit('bell', h, 'echo', r); this.hooks.fx?.('bell.echo', h.x, h.y, h.z, h.dirX, h.dirZ, 1); this.emit('shake', 3);
   }
   /** 부름(세라의 등불): 빛의 동그라미를 놓는다 — 안의 유령은 드러나 굳고, 다른 적은 비틀거린다. 보스는 종류표의 onCall 이 답한다 */
   _call(h) {
@@ -431,7 +431,7 @@ export class Sim {
       else if (e.def.fade != null) { e.revealT = Math.max(e.revealT, L.dur); e.stun = Math.max(e.stun, 0.3); if (e.state === 'attack') this._cancelAttack(e, 1); }
       else if (!e.def.poise) this.staggerEnemy(e, 0.9); else e.stun = Math.max(e.stun, 0.35);
     }
-    this.emit('call', h, L.who, 'cast', L); this.hooks.fx?.('holy.wave', L.x, L.y, L.z, h.dirX, h.dirZ, 1.2);
+    this.emit('call', h, L.who, 'cast', L); this.hooks.fx?.('sera.lantern', L.x, L.y, L.z, h.dirX, h.dirZ, 1.2);
   }
   _lights(dt) {
     const Ls = this.lights, E = this.enemies; let n = 0;
@@ -445,7 +445,7 @@ export class Sim {
   /** 조종: 무릎 꿇은 보스를 보낸다 (길게 친 종이 다 찼을 때 규칙이 스스로 부른다 — 장면이 직접 불러도 된다) */
   knell(e) {
     if (!e || e.dead || e.state === 'dead' || !(e.kneel > 0)) return false;
-    e.hp = 0; e.knelled = true; this.emit('knell', e, this.hero); this.hooks.fx?.('holy.pillar', this.hero.x, this.hero.y, this.hero.z, 1, 0, 1.3, e.x, e.gy, e.z);
+    e.hp = 0; e.knelled = true; this.emit('knell', e, this.hero); this.hooks.fx?.('bell.knell', this.hero.x, this.hero.y, this.hero.z, 1, 0, 1.3, e.x, e.gy, e.z);
     this._kill(e); return true;
   }
   /** BREAK: seed of the drop generator (the scene seeds it per visit; tests fix it) · break everything whole in a circle (a skill that hurts in an area) */
