@@ -76,8 +76,8 @@ export function moveXZs(W, e, S) {
 // In: S.cmx, S.cmz (what the body moved this tick), S.cstep, S.cdrop, S.cpit, S.cax, S.caz.  Out: S.cx, S.cz (the carry of this tick, px; S.cg is used) and the return value
 //   0 = it stands free (nothing was done) · 1 = carried · 2 = inside and no place found (the Sim's fallback: the hero's safe place, freeSpotS).
 // Numbers go through fields of S (see groundAtS); nothing is allocated; no randomness.
-export const CARRY = Object.freeze({ v: 360, max: 8, eps: 0.05, lead: 3, slot: 60, cell: 10, rim: 10, look: 400 });
-const C_TINY = 1e-6, C_LEAD = 3, C_SLOT = 60, C_CELL = 10, C_RIM = 10, C_LOOK = 400;
+export const CARRY = Object.freeze({ v: 360, max: 8, eps: 0.05, lead: 3, slot: 120, cell: 10, rim: 10, look: 400 });
+const C_TINY = 1e-6, C_LEAD = 3, C_SLOT = 120, C_CELL = 10, C_RIM = 10, C_LOOK = 400;   // (slot 120: at 60 a hop over a market stall was carried into the strip behind it in 52 of 5,148 hops; a stair 8 px away must still win over open ground 160 px away)
 const PQ = new Int8Array(2 * 441), PV = new Uint8Array(441), PG = new Float64Array(441);   // the pocket test's queue, marks and ground heights (a lattice of 21 x 21 cells; made once)
 /** does body e fit at (S.qx, S.qz), at its own height: free of every solid it overlaps in height? */
 export function fitsS(W, e, S) {
