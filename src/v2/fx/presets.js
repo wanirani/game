@@ -874,12 +874,18 @@ function queenTear(fx, x, y, z, dx, dz, pow) {
 function queenAura(fx, x, y, z) { fx.particles.emit(MG.aura, x, y + 8, z, 0, 1, 0, 1, y); fx.particles.emit(MG.auraFeather, x, y, z, 0, 1, 0, 1, y); }
 /** THE ENDING'S RING OVER THE ROOFS: ONE thin gold ring from the big bell out to pow x 1,600 px in 3 s, fading as it goes. No veil, no slow motion, no sound of its own. */
 function bellWiden(fx, x, y, z, dx, dz, pow) { fx.rings.play(MG.widen, x, y, z, pow, 1); fx.light(x, y, z, 900, MG.goldL, 1.2, 0.9, 0, 0); }
+// (bell.echo.none, bell.found.2 / .3 and bell.knell.small are the pictures the scene asks for by strength - bell.echo with a negative strength, bell.found 2 / 3,
+// bell.knell below 1 - as presets of their own, so that every sound is declared by a preset that asks for it when it is played once: tools/v2/fx_check.mjs)
 for (const [name, ko, fn, args, sfx, fl] of [
-  ['bell.echo', '메아리 · 은빛 고리', bellEcho, 'self', ['magic.echo', 'magic.echo.none'], '— (the rules add a 3 px shake)'],
-  ['bell.found', '메아리 · 드러난 유령', bellFound, 'self', ['magic.echo.ping1', 'magic.echo.ping2', 'magic.echo.ping3'], '—'],
+  ['bell.echo', '메아리 · 은빛 고리', bellEcho, 'self', ['magic.echo'], '— (the rules add a 3 px shake)'],
+  ['bell.echo.none', '메아리 · 아무것도 없다', (fx, x, y, z, dx, dz, pow) => bellEcho(fx, x, y, z, dx, dz, -Math.abs(pow)), 'self', ['magic.echo.none'], '—'],
+  ['bell.found', '메아리 · 드러난 유령', bellFound, 'self', ['magic.echo.ping1'], '—'],
+  ['bell.found.2', '메아리 · 드러난 둘째', (fx, x, y, z, dx, dz) => bellFound(fx, x, y, z, dx, dz, 2), 'self', ['magic.echo.ping2'], '—'],
+  ['bell.found.3', '메아리 · 드러난 셋째', (fx, x, y, z, dx, dz) => bellFound(fx, x, y, z, dx, dz, 3), 'self', ['magic.echo.ping3'], '—'],
   ['bell.mark', '드러난 · 붙들린 것의 티끌', markDrift, 'self', [], '—'],
   ['bell.long', '긴 종 · 금빛 고리', bellLong, 'self', [], '— (the rules toll)'],
-  ['bell.knell', '조종 · 여왕을 보낸다', bellKnell, 'aim', ['magic.knell.toll1', 'magic.knell.toll2', 'magic.knell.toll3', 'magic.knell.breath', 'magic.knell.shimmer', 'magic.knell.small'], 'toll 1: slowMo 0.45x0.5s · zoomPunch 0.04 · trauma 0.16 / 0.16 / 0.22 · toll 3: flash 0.20'],
+  ['bell.knell', '조종 · 여왕을 보낸다', bellKnell, 'aim', ['magic.knell.toll1', 'magic.knell.toll2', 'magic.knell.toll3', 'magic.knell.breath', 'magic.knell.shimmer'], 'toll 1: slowMo 0.45x0.5s · zoomPunch 0.04 · trauma 0.16 / 0.16 / 0.22 · toll 3: flash 0.20'],
+  ['bell.knell.small', '조종 · 작은 것을 보낸다', (fx, x, y, z, dx, dz, pow, tx, ty, tz) => bellKnell(fx, x, y, z, dx, dz, 0.5, tx, ty, tz), 'aim', ['magic.knell.small'], 'trauma 0.10'],
   ['bell.post', '조종 · 종대에 건 빛', bellPost, 'self', ['magic.knell.post'], '—'],
   ['sera.lantern', '세라의 등불 · 빛의 지붕', seraLantern, 'aim', ['magic.lantern.strike'], '—'],
   ['sera.lantern.end', '세라의 등불 · 꺼진다', seraLanternEnd, 'self', ['magic.lantern.crack'], '—'],
