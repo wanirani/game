@@ -5,6 +5,7 @@
 // 명세(E·RB)는 모듈을 읽을 때 한 번 만들고, 실행 중에는 숫자만 넘긴다 → 프레임당 할당 0.
 import { E, RB, Q, MESH, MODE } from './engine.js';
 import { SPR, DECAL } from './sprites.js';
+import { RG } from './worldrings.js';
 
 const rnd = Math.random, PI = Math.PI;
 
@@ -481,8 +482,8 @@ STEP[K.BELL] = (fx, s) => { const dt = fx.seqs.dt;
     gRing(fx, x, y, z, R, 0.8, C.ringGold); if (i !== 1 || fx.tier !== 'low') bRing(fx, x, y + 190, z, 120 + i * 30, 0.5, C.ringGold);
     P.emit(S.holyStar, x, y + 100, z, 0, 1, 0, 6, y); P.emit(S.mote, x, y, z, 0, 1, 0, 10, y);
     fx.light(x, y + 180, z, 520 + i * 60, C.holyL, 1.2, 0.45, 0, 0);
-    if (fx.feelOn) { fx.trauma(0.12, 0, 1, 0); fx.feel.zoomPunch(0.02); fx.feel.flash(1, 0.9, 0.6, 0.06, 8); if (i === 2) fx.feel.slowMo(0.6, 0.12); }
-    fx.sfx('magic.bell.toll', x, y + 190, z, 1 - i * 0.15);
+    if (fx.feelOn) { if (s.pow >= 1) { fx.trauma(0.12, 0, 1, 0); fx.feel.zoomPunch(0.02); fx.feel.flash(1, 0.9, 0.6, 0.06, 8); if (i === 2) fx.feel.slowMo(0.6, 0.12); } else fx.trauma(0.12 * s.pow * s.pow, 0, 1, 0); }   // MAGIC: pow < 1 = a toll inside a quiet cut (no zoom, no flash, no slow motion; the shake scaled down)
+    fx.sfx('magic.bell.toll', x, y + 190, z, (1 - i * 0.15) * Math.min(1, s.pow));
   }
   return s.t > 1.35;
 };
@@ -688,4 +689,200 @@ function crossGlow(fx, x, y, z, dx) {   // ... and on the hero
 for (const [name, ko, fn] of [['cross.gather', '건넘 · 종빛이 모인다', crossGather], ['cross.ring', '건넘 · 종빛 고리', crossRing], ['cross.lift', '건넘 · 떠오르는 티끌', crossLift], ['cross.dull', '건넘 · 둔한 종', crossDull],
   ['cross.open', '건넘 · 그 밤이 열린다', crossOpen], ['cross.spark', '건넘 · 고리 불티', crossSpark], ['cross.arrive', '건넘 · 둘째 종', crossArrive], ['cross.glow', '건넘 · 남은 빛', crossGlow]]) {
   const p = { id: PRESET_LIST.length, name, group: 'holy', ko, fn, args: 'self', sfx: [], feel: '— (the crossing drives sound and feel: src/v2/game/crossing.js)' }; PRESET_LIST.push(p); PRESET_IDS[p.name] = p.id; PRESETS[p.name] = p;
+}
+
+// ═════════════ MAGIC of chapter 1 — SOUND MADE VISIBLE (MAGIC lane, 2026-11-29; docs/v2/FX.md 16) ═════════════
+// The ring of every preset below is a WORLD RING (fx.rings, worldrings.js): it runs over floor, walls, pillars and people, composed from the frame's
+// depth - never a flat decal. One family: silver-white = the echo that searches · gold = the bell that answers · cold blue-white = the dead and the
+// queen's voice · amber = Sera's lantern. Things that are sent off leave UPWARD (motes, veils, feathers); nothing explodes.
+// Screen feel: only what is written here (small); sounds: fx.sfx names 'magic.echo*' / 'magic.knell.*' / 'magic.lantern.*' / 'magic.queen.*' (fxbridge.js).
+export const KNELL_T = [0.05, 1.0, 1.95];   // the three tolls of the knell that sends the queen off (seconds of the effect clock after the knell)
+export const KNELL_LEN = 3.4;
+const MG = {
+  silverL: [0.75, 0.88, 1], goldL: [1, 0.8, 0.42], coldL: [0.55, 0.8, 1], amberL: [1, 0.66, 0.3],
+  // world rings
+  echo: RG({ r1: 260, dur: 0.35, hold: 0.2, col: [0.78, 0.9, 1.15], str: 0.95, width: 2.2, ky: 0.35, gap: 30, gapStr: 0.3 }),
+  echoNone: RG({ r1: 260, dur: 0.35, hold: 0.3, col: [0.6, 0.7, 0.92], str: 0.8, width: 2.2, ky: 0.35, gap: 30, gapStr: 0.22, soft: 1 }),
+  ping: RG({ r0: 8, r1: 52, dur: 0.24, hold: 0.1, col: [0.9, 1.0, 1.25], str: 0.9, width: 2, ky: 0.6 }),
+  long: RG({ r1: 420, dur: 0.6, hold: 0.25, col: [1.5, 1.08, 0.36], str: 0.9, width: 2.6, ky: 0.45, gap: 46, gapStr: 0.3, dim: 0.35 }),
+  toll: RG({ r0: 30, r1: 1500, dur: 1.5, hold: 0.1, col: [1.55, 1.1, 0.36], str: 1.15, width: 3.4, ky: 0.8, gap: 90, gapStr: 0.4, ease: 0, dim: 0.55 }),
+  tollSmall: RG({ r1: 300, dur: 0.5, hold: 0.25, col: [1.5, 1.08, 0.36], str: 0.9, width: 2.6, ky: 0.5, gap: 40, gapStr: 0.3 }),
+  dome: RG({ r1: 190, dur: 0.5, hold: 4.5, fade: 0.5, col: [1.4, 0.8, 0.26], str: 0.75, width: 3.2, ky: 1, fill: 0.5 }),
+  widen: RG({ r0: 40, r1: 1600, dur: 3.0, hold: 0.2, col: [1.55, 1.1, 0.36], str: 1.05, width: 3.0, ky: 0.85, ease: 0, dim: 0.72 }),
+  sweep: RG({ r0: 24, r1: 205, dur: 0.2, hold: 0.14, col: [0.55, 0.85, 1.4], str: 1.1, width: 3, ky: 0.3, gap: 26, gapStr: 0.6, ease: 0 }),
+  scream: RG({ r0: 12, r1: 240, dur: 0.25, hold: 0.14, col: [0.6, 0.88, 1.4], str: 1.2, width: 3.4, ky: 0.7, gap: 34, gapStr: 0.7, ease: 0 }),
+  screamRed: RG({ r0: 4, r1: 240, dur: 0.27, hold: 0.1, col: [2.0, 0.3, 0.14], str: 0.85, width: 2.2, ky: 0.7, ease: 0 }),
+  tear: RG({ r0: 10, r1: 520, dur: 0.6, hold: 0.15, col: [0.6, 0.88, 1.4], str: 1.0, width: 3, ky: 0.5, gap: 40, gapStr: 0.4, dim: 0.5 }),
+  // quads
+  silverGlow: [0.5, 0.62, 0.85, 0.5], goldGlow: [1.4, 1.0, 0.35, 0.55], goldRing: [2.2, 1.6, 0.5, 0.9], white: [1.5, 1.4, 1.2, 0.6], postGlow: [1.5, 1.05, 0.34, 0.62], postCore: [1.9, 1.6, 0.9, 0.85],
+  amberGlow: [1.5, 0.85, 0.28, 0.6], coldGlow: [0.5, 0.8, 1.4, 0.55], coldRing: [0.7, 1.3, 2.3, 0.9], tearA: [2.2, 2.8, 3.4, 1], tearB: [0.4, 0.8, 1.8, 1], bellA: [3.4, 2.7, 1.2, 0.95], bellB: [1.7, 0.95, 0.2, 0.9],
+  // particles
+  glint: E({ sprite: SPR.STAR, size: 30, grow: 1.7, life: 0.18, spin: [-2, 2], c0: [1.5, 1.8, 2.3, 0.9], c1: [0.7, 1, 1.7, 0], pri: 1, min: 1 }),
+  glintG: E({ sprite: SPR.STAR, size: 34, grow: 1.7, life: 0.22, spin: [-2, 2], c0: [2.4, 1.9, 0.9, 0.9], c1: [1.8, 1.0, 0.3, 0], pri: 1, min: 1 }),
+  glintA: E({ sprite: SPR.STAR, size: 44, grow: 1.8, life: 0.26, spin: [-2, 2], c0: [2.6, 1.6, 0.6, 0.95], c1: [1.8, 0.8, 0.2, 0], pri: 1, min: 1 }),
+  shake: E({ sprite: SPR.CORE, n: 7, shape: 3, rad: 16, h: [10, 84], speed: [20, 70], vy: [24, 96], grav: -40, drag: 1.6, life: [0.35, 0.75], size: [3, 6], c0: [1.6, 1.9, 2.6, 0.95], c1: [0.6, 0.9, 1.8, 0], min: 2 }),
+  drift: E({ sprite: SPR.CORE, n: 1, shape: 3, rad: 20, h: [8, 90], speed: [4, 16], vy: [12, 36], drag: 0.6, life: [0.6, 1.0], size: [2.5, 4.5], c0: [1.5, 1.8, 2.5, 0.8], c1: [0.6, 0.9, 1.8, 0], fadeIn: 0.15, min: 1 }),
+  driftA: E({ sprite: SPR.CORE, n: 1, shape: 3, rad: 22, h: [8, 90], speed: [4, 14], vy: [8, 26], drag: 0.6, life: [0.7, 1.1], size: [2.5, 4.5], c0: [2.4, 1.4, 0.5, 0.85], c1: [1.6, 0.7, 0.15, 0], fadeIn: 0.15, min: 1 }),
+  dust: E({ sprite: SPR.CORE, n: 24, shape: 3, rad: 168, h: [8, 150], speed: [3, 14], vy: [3, 14], drag: 0.2, life: [1.5, 2.3], size: [2.2, 4.6], c0: [2.0, 1.3, 0.5, 0.8], c1: [1.3, 0.7, 0.2, 0], fadeIn: 0.3, cv: 0.2 }),
+  trail: E({ sprite: SPR.CORE, n: 3, shape: 1, speed: [6, 30], life: [0.25, 0.5], size: [4, 8], c0: [2.6, 1.6, 0.6, 0.95], c1: [1.8, 0.8, 0.2, 0] }),
+  crack: E({ sprite: SPR.SHARD, add: 0.7, n: 16, shape: 2, rad: 186, speed: [10, 60], vy: [40, 150], grav: 620, drag: 0.6, life: [0.35, 0.7], size: [4, 8], spin: [-10, 10], c0: [2.2, 1.3, 0.45, 1], c1: [1.2, 0.5, 0.1, 0], floor: 2 }),
+  veil: E({ sprite: SPR.SMOKE, add: 0.55, n: 7, shape: 3, rad: 26, h: [10, 110], speed: [4, 20], vy: [90, 190], grav: -60, drag: 0.5, life: [0.8, 1.3], size: [26, 44], grow: 0.55, stretch: 2.2, c0: [0.85, 0.95, 1.2, 0.42], c1: [1.3, 1.1, 0.7, 0], fadeIn: 0.12 }),
+  soul: E({ sprite: SPR.CORE, n: 22, shape: 3, rad: 34, h: [0, 120], speed: [6, 34], vy: [110, 250], grav: -90, drag: 0.5, life: [0.7, 1.25], size: [3.5, 7.5], c0: [1.9, 2.1, 2.6, 0.95], c1: [2.4, 1.7, 0.6, 0], fadeIn: 0.08 }),
+  feather: E({ sprite: SPR.FLAKE, add: 0.35, n: 5, shape: 3, rad: 30, h: [40, 120], speed: [10, 40], vy: [70, 150], grav: -30, drag: 0.8, life: [1.0, 1.6], size: [7, 12], spin: [-5, 5], c0: [0.92, 0.96, 1.1, 0.95], c1: [1.2, 1.05, 0.8, 0], min: 2 }),
+  gatherBell: E({ sprite: SPR.CORE, n: 12, shape: 4, rad: 150, life: [0.4, 0.7], size: [4, 8], c0: [2.2, 2.0, 1.6, 0], c1: [3.4, 2.7, 1.2, 1] }),
+  leave: E({ sprite: SPR.CORE, n: 16, shape: 3, rad: 26, h: [0, 100], speed: [6, 30], vy: [110, 240], grav: -80, drag: 0.5, life: [0.6, 1.1], size: [3.5, 7], c0: [2.6, 2.1, 1.0, 0.95], c1: [2.2, 1.2, 0.3, 0], fadeIn: 0.06 }),
+  postSpark: E({ sprite: SPR.CORE, n: 10, shape: 1, speed: [30, 120], vy: [30, 120], grav: -50, drag: 1.2, life: [0.5, 0.9], size: [3, 6], c0: [3.2, 2.4, 0.9, 0.95], c1: [2.2, 1.1, 0.3, 0] }),
+  voice: E({ sprite: SPR.STREAK, stretch: 3.2, n: 14, spread: 1.7, speed: [520, 900], drag: 3.4, life: [0.18, 0.32], size: [7, 12], grow: 0.5, c0: [1.6, 2.4, 3.2, 0.95], c1: [0.4, 0.9, 2.4, 0] }),
+  shriek: E({ sprite: SPR.STREAK, stretch: 3.4, n: 22, shape: 1, speed: [560, 980], drag: 3.2, life: [0.2, 0.36], size: [8, 13], grow: 0.5, c0: [1.8, 2.5, 3.3, 0.95], c1: [0.5, 1.0, 2.5, 0] }),
+  chill: E({ sprite: SPR.SMOKE, add: 0.3, n: 5, shape: 2, rad: 30, speed: [60, 160], drag: 2.2, life: [0.5, 0.9], size: [44, 70], grow: 1.7, c0: [0.6, 0.85, 1.15, 0.3], c1: [0.45, 0.7, 1.0, 0], fadeIn: 0.1 }),
+  glass: E({ sprite: SPR.SHARD, add: 0.75, n: 26, shape: 2, rad: 190, speed: [10, 70], vy: [60, 220], grav: 900, drag: 0.5, life: [0.45, 0.85], size: [5, 10], spin: [-12, 12], c0: [1.5, 2.2, 3.0, 1], c1: [0.5, 1.0, 2.2, 0], floor: 2 }),
+  tearMote: E({ sprite: SPR.CORE, n: 18, shape: 3, rad: 14, h: [0, 230], speed: [10, 60], vy: [20, 120], drag: 1.0, life: [0.4, 0.9], size: [3, 7], c0: [2.0, 2.6, 3.3, 0.95], c1: [0.5, 1.1, 2.5, 0] }),
+};
+const KM = { KNELL: 16, LANT: 17, VOICE: 18 };
+/** THE ECHO. (x, y, z) = the hero's feet · pow = the radius the rules search / 260; negative = it found nothing (the ring lets go softly). */
+function bellEcho(fx, x, y, z, dx, dz, pow) {
+  const none = pow < 0, r = 260 * Math.abs(pow);
+  fx.rings.play(none ? MG.echoNone : MG.echo, x, y + 60, z, Math.sqrt(r * r + 441) / 260, 1);   // (the shell stands 60 px up with ky 0.35: its foot on the floor is exactly r)
+  fx.particles.emit(MG.glint, x + dx * 16, y + 66, z + dz * 16, 0, 1, 0, 1, y);
+  fx.light(x, y + 70, z, 320, MG.silverL, none ? 0.45 : 0.8, 0.3, 0, 0);
+  fx.sfx(none ? 'magic.echo.none' : 'magic.echo', x, y + 60, z, 1);
+}
+/** a hidden thing the echo has found: struck visible. (x, y, z) = its feet · pow = 1, 2, 3: the first, second, third found (the ping climbs) */
+function bellFound(fx, x, y, z, dx, dz, pow) {
+  fx.rings.play(MG.ping, x, y + 50, z, 1, 1);
+  fx.particles.emit(MG.shake, x, y, z, 0, 1, 0, 1, y); fx.particles.emit(MG.glint, x, y + 64, z, 0, 1, 0, 1, y);
+  fx.sfx(pow >= 3 ? 'magic.echo.ping3' : pow >= 2 ? 'magic.echo.ping2' : 'magic.echo.ping1', x, y + 50, z, 1);
+}
+/** a mote off a marked ghost (pow >= 1 silver: revealed by the echo · < 1 amber: held by the lantern). No sound. */
+function markDrift(fx, x, y, z, dx, dz, pow) { fx.particles.emit(pow >= 1 ? MG.drift : MG.driftA, x, y, z, 0, 1, 0, 1, y); }
+/** THE LONG RING of the hand bell, away from any crossing: one gold ring from the shard. No sound of its own (the rules toll). */
+function bellLong(fx, x, y, z, dx, dz, pow) {
+  fx.rings.play(MG.long, x, y + 60, z, 1, Math.min(1.2, pow));
+  fx.particles.emit(MG.glintG, x + dx * 16, y + 66, z + dz * 16, 0, 1, 0, 1, y);
+  fx.light(x, y + 80, z, 460, MG.goldL, 1.0, 0.5, 0, 0);
+}
+/** THE KNELL. (x, y, z) = the hero · (tx, ty, tz) = the kneeling enemy's feet · pow >= 1 = the queen (three tolls, KNELL_T), < 1 = a lesser one (one toll, it leaves upward) */
+function bellKnell(fx, x, y, z, dx, dz, pow, tx, ty, tz) {
+  const P = fx.particles;
+  if (pow < 1) {
+    fx.rings.play(MG.tollSmall, tx, ty + 60, tz, 1, 1);
+    fx.meshes.spawn(MESH.BELL, MODE.BELL, tx, ty + 170, tz, 1, 0, 0, 0, 1, 0, 52, 66, 52, 1.2, MG.bellA, MG.bellB, 1, 9);
+    P.emit(MG.leave, tx, ty + 8, tz, 0, 1, 0, 1, ty); if (fx.tier !== 'low') P.emit(MG.feather, tx, ty + 30, tz, 0, 1, 0, 0.6, ty);
+    fx.light(tx, ty + 120, tz, 520, MG.goldL, 1.3, 0.7, 0, 0);
+    if (fx.feelOn) fx.trauma(0.1, 0, 1, 0);
+    fx.sfx('magic.knell.small', tx, ty + 120, tz, 1); return;
+  }
+  const s = fx.seqs.get(KM.KNELL, tx, ty, tz, dx, dz, pow, x, y, z); if (!s) return;
+  fx.meshes.spawn(MESH.BELL, MODE.BELL, tx, ty + 236, tz, 1, 0, 0, 0, 1, 0, 104, 132, 104, KNELL_LEN, MG.bellA, MG.bellB, 1, 5);   // a great bell of light takes shape over her
+  fx.quads.billboard(Q.GLOW, tx, ty + 236, tz, 150, KNELL_LEN, MG.goldGlow, 0.5, 1.2, 0.5);
+  P.emit(MG.gatherBell, tx, ty + 236, tz, 0, 1, 0, 1.6, ty);
+}
+STEP[KM.KNELL] = (fx, s) => {
+  const x = s.x, y = s.y, z = s.z, P = fx.particles, by = y + 236;
+  if (s.ph < 3 && s.t >= KNELL_T[s.ph]) {
+    const i = s.ph++;
+    fx.rings.play(MG.toll, x, y + 150, z, 1, 1 - i * 0.04);                                  // the toll runs through the whole hall over floor, walls and pillars
+    fx.light(x, by, z, 1300, MG.goldL, 1.5 + i * 0.3, 0.9, 0, 0);
+    bRing(fx, x, by - 50, z, 140 + i * 34, 0.5, MG.goldRing);
+    P.emit(MG.veil, x, y + 16, z, 0, 1, 0, 1 + i * 0.5, y); P.emit(MG.soul, x, y + 8, z, 0, 1, 0, 1 + i * 0.6, y);   // more of her leaves upward with every toll, drawn into the bell
+    if (fx.tier !== 'low') P.emit(MG.feather, x, y + 30, z, 0, 1, 0, 1 + i * 0.5, y);
+    P.emit(MG.gatherBell, x, by, z, 0, 1, 0, 1 + i * 0.5, y);
+    if (fx.feelOn) { const F = fx.feel; fx.trauma(i === 2 ? 0.22 : 0.16, 0, 1, 0); if (i === 0) { F.slowMo(0.45, 0.5); F.zoomPunch(0.04, 0.5); } if (i === 2) F.flash(1, 0.9, 0.62, 0.2, 3); }
+    fx.sfx(i === 0 ? 'magic.knell.toll1' : i === 1 ? 'magic.knell.toll2' : 'magic.knell.toll3', x, by, z, 1);
+    if (i === 0) fx.sfx('magic.knell.breath', x, y + 80, z, 1);
+    if (i === 2) {                                                                          // the bell and she are light; the hall's cold tone warms for a few seconds
+      fx.quads.billboard(Q.GLOW, x, by, z, 250, 1.3, MG.white, 0.6, 1.5, 0.05); fx.quads.billboard(Q.GLOW, x, y + 70, z, 150, 1.0, MG.white, 0.8, 1.4, 0.05);
+      fx.meshes.spawn(MESH.TUBE, MODE.BEAM, x, y, z, 1, 0, 0, 0, 1, 0, 44, 250, 44, 1.2, MG.bellA, MG.bellB, 1, 0.8);
+      fx.rings.grade(1.2, 1.03, 0.78, 0.55, 4.5);
+      fx.sfx('magic.knell.shimmer', x, by, z, 1);
+    }
+  }
+  return s.t > KNELL_LEN;
+};
+/** A KNELL HUNG ON A BELL POST. (x, y, z) = the bell on the post · pow >= 1 = it is hung now (a toll) · < 1 = only the standing light (the scene places it again after a clear). fx.last = its handle */
+function bellPost(fx, x, y, z, dx, dz, pow) {
+  fx.last = fx.quads.billboard(Q.GLOW, x, y, z, 62, 3600, MG.postGlow, 1, 1, 0.5); fx.quads.billboard(Q.GLOW, x, y, z, 17, 3600, MG.postCore, 1, 1, 0.5);
+  if (pow < 1) return;
+  fx.rings.play(MG.tollSmall, x, y, z, 1, 1); fx.light(x, y, z, 520, MG.goldL, 1.3, 0.8, 0, 0); fx.particles.emit(MG.postSpark, x, y, z, 0, 1, 0, 1, y - 120);
+  fx.sfx('magic.knell.post', x, y, z, 1);
+}
+/** SERA'S LANTERN. (x, y, z) = the middle of the light on the floor · pow = the radius the rules hold ghosts in / 190 · (tx, ty, tz) = the lantern it comes from */
+function seraLantern(fx, x, y, z, dx, dz, pow, tx, ty, tz) {
+  const P = fx.particles, r = 190 * pow, s = fx.seqs.get(KM.LANT, x, y, z, dx, dz, pow, tx, ty, tz);
+  fx.quads.billboard(Q.GLOW, tx, ty, tz, 74, 0.45, MG.amberGlow, 0.5, 1.7, 0.02); P.emit(MG.glintA, tx, ty, tz, 0, 1, 0, 1, y);   // the lantern is struck
+  for (let i = 1; i <= 5; i++) { const k = i / 6; P.emit(MG.trail, tx + (x - tx) * k, ty + (y + 60 - ty) * k, tz + (z - tz) * k, 0, 1, 0, 1, y); }   // its light crosses to the spot
+  fx.rings.play(MG.dome, x, y, z, pow, 1);                                                                                     // the dome: its edge on the floor is r
+  const h = fx.light(tx, ty, tz, r * 2.5, MG.amberL, 1.25, 5.0, 0.1, 1); if (s) s.h2 = h;
+  P.emit(MG.dust, x, y + 4, z, 0, 1, 0, pow, y);
+  fx.sfx('magic.lantern.strike', tx, ty, tz, 1);
+}
+STEP[KM.LANT] = (fx, s) => {
+  if (s.t < 0.45) { const k = s.t / 0.45, e = k * k * (3 - 2 * k); fx.lights.move(s.h2, s.tx + (s.x - s.tx) * e, s.ty + (s.y + 86 - s.ty) * e, s.tz + (s.z - s.tz) * e); }   // the light swings from the lantern to the spot: what it lights swings once
+  else if (s.ph === 0) { s.ph = 1; fx.lights.move(s.h2, s.x, s.y + 86, s.z); }
+  if (s.ph === 1 && s.t >= 1.5) { s.ph = 2; fx.particles.emit(MG.dust, s.x, s.y + 4, s.z, 0, 1, 0, s.pow, s.y); }
+  if (s.ph === 2 && s.t >= 3.0) { s.ph = 3; fx.particles.emit(MG.dust, s.x, s.y + 4, s.z, 0, 1, 0, s.pow * 0.7, s.y); }
+  return s.t > 3.1;
+};
+/** the lantern's light ends: the rim breaks (the scene plays it half a second before the rules let the ghosts go) */
+function seraLanternEnd(fx, x, y, z, dx, dz, pow) { fx.particles.emit(MG.crack, x, y + 4, z, 0, 1, 0, 1, y); fx.sfx('magic.lantern.crack', x, y, z, 1); }
+/** THE QUEEN'S VOICE. (x, y, z) = her feet, (dx, dz) = where she faces · 울음 물결: pow = the reach of the rules / 205, a fan of 210 degrees */
+function queenSweep(fx, x, y, z, dx, dz, pow) {
+  const s = fx.seqs.get(KM.VOICE, x, y, z, dx, dz, pow, x, y, z), r = 205 * pow, k = Math.sqrt(r * r + 144) / 205;
+  const h = fx.rings.play(MG.sweep, x, y + 40, z, k, 1); fx.rings.sector(h, dx, dz, 1.8326);
+  if (s) { s.a = 0; s.b = k; }
+  sparkDir(fx, MG.voice, x + dx * 20, y + 96, z + dz * 20, dx, dz, 0.05, 1);
+  fx.quads.billboard(Q.GLOW, x + dx * 14, y + 104, z + dz * 14, 60, 0.3, MG.coldGlow, 0.6, 1.6, 0.02);
+  fx.light(x + dx * 60, y + 80, z + dz * 60, 520, MG.coldL, 1.3, 0.4, 0, 0);
+  feel(fx, 0, 0, 0.14, dx, dz); fx.sfx('magic.queen.sweep', x, y + 90, z, 1);
+}
+/** 비명: rings burst from her mouth - cold, with the danger colour inside every one (it cannot be guarded). pow = the reach of the rules / 240 */
+function queenScream(fx, x, y, z, dx, dz, pow) {
+  const s = fx.seqs.get(KM.VOICE, x, y, z, dx, dz, pow, x, y, z), r = 240 * pow, k = Math.sqrt(r * r + 6823) / 240;   // (the mouth is 118 px up, ky 0.7)
+  fx.rings.play(MG.scream, x, y + 118, z, k, 1); fx.rings.play(MG.screamRed, x, y + 118, z, k, 1);
+  if (s) { s.a = 1; s.b = k; }
+  fx.particles.emit(MG.shriek, x, y + 118, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(MG.chill, x, y + 10, z, 0, 1, 0, 1, y);
+  bRing(fx, x, y + 118, z, 90, 0.3, MG.coldRing);
+  fx.light(x, y + 120, z, 640, MG.coldL, 1.6, 0.45, 0, 0);
+  fx.sfx('magic.queen.scream', x, y + 118, z, 1);
+}
+STEP[KM.VOICE] = (fx, s) => {   // the second and third ring of a voice, 0.07 s apart
+  if (s.ph < 2 && s.t >= 0.07 * (s.ph + 1)) {
+    s.ph++;
+    if (s.a < 0.5) { const h = fx.rings.play(MG.sweep, s.x, s.y + 40, s.z, s.b, 0.85 - s.ph * 0.12); fx.rings.sector(h, s.dx, s.dz, 1.8326); }
+    else fx.rings.play(MG.scream, s.x, s.y + 118, s.z, s.b, 0.9 - s.ph * 0.12);
+  }
+  return s.ph >= 2;
+};
+/** her song is broken (the kneel): the rings she has in the air shatter. (x, y, z) = her feet */
+function queenShatter(fx, x, y, z, dx, dz, pow) {
+  fx.particles.emit(MG.glass, x, y + 78, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(MG.chill, x, y + 10, z, 0, 1, 0, 1, y);
+  fx.rings.play(MG.echoNone, x, y + 78, z, 0.78, 0.9);
+  fx.light(x, y + 90, z, 420, MG.coldL, 0.9, 0.35, 0, 0);
+  fx.sfx('magic.queen.shatter', x, y + 78, z, 1);
+}
+/** her flight into 1697 and her return: a tear of light she passes through. (x, y, z) = the foot of the tear · dx > 0 = she comes back (cold), < 0 = she flees (the same cold: it is her voice) */
+function queenTear(fx, x, y, z, dx, dz, pow) {
+  fx.meshes.spawn(MESH.TUBE, MODE.BEAM, x, y, z, 1, 0, 0, 0, 1, 0, 11, 250, 34, 0.75, MG.tearA, MG.tearB, 1, 0.5);
+  fx.quads.billboard(Q.GLOW, x, y + 120, z, 130, 0.6, MG.coldGlow, 0.5, 1.5, 0.03);
+  fx.rings.play(MG.tear, x, y + 110, z, 1, 1);
+  fx.particles.emit(MG.tearMote, x, y, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(MG.feather, x, y + 40, z, 0, 1, 0, 0.8, y);
+  fx.light(x, y + 120, z, 700, MG.coldL, 1.5, 0.6, 0, 0);
+}
+/** THE ENDING'S RING OVER THE ROOFS: ONE thin gold ring from the big bell out to pow x 1,600 px in 3 s, fading as it goes. No veil, no slow motion, no sound of its own. */
+function bellWiden(fx, x, y, z, dx, dz, pow) { fx.rings.play(MG.widen, x, y, z, pow, 1); fx.light(x, y, z, 900, MG.goldL, 1.2, 0.9, 0, 0); }
+for (const [name, ko, fn, args, sfx, fl] of [
+  ['bell.echo', '메아리 · 은빛 고리', bellEcho, 'self', ['magic.echo', 'magic.echo.none'], '— (the rules add a 3 px shake)'],
+  ['bell.found', '메아리 · 드러난 유령', bellFound, 'self', ['magic.echo.ping1', 'magic.echo.ping2', 'magic.echo.ping3'], '—'],
+  ['bell.mark', '드러난 · 붙들린 것의 티끌', markDrift, 'self', [], '—'],
+  ['bell.long', '긴 종 · 금빛 고리', bellLong, 'self', [], '— (the rules toll)'],
+  ['bell.knell', '조종 · 여왕을 보낸다', bellKnell, 'aim', ['magic.knell.toll1', 'magic.knell.toll2', 'magic.knell.toll3', 'magic.knell.breath', 'magic.knell.shimmer', 'magic.knell.small'], 'toll 1: slowMo 0.45x0.5s · zoomPunch 0.04 · trauma 0.16 / 0.16 / 0.22 · toll 3: flash 0.20'],
+  ['bell.post', '조종 · 종대에 건 빛', bellPost, 'self', ['magic.knell.post'], '—'],
+  ['sera.lantern', '세라의 등불 · 빛의 지붕', seraLantern, 'aim', ['magic.lantern.strike'], '—'],
+  ['sera.lantern.end', '세라의 등불 · 꺼진다', seraLanternEnd, 'self', ['magic.lantern.crack'], '—'],
+  ['queen.sweep', '여왕 · 울음 물결', queenSweep, 'self', ['magic.queen.sweep'], 'trauma 0.14'],
+  ['queen.scream', '여왕 · 비명', queenScream, 'self', ['magic.queen.scream'], '— (the rules shake 12 px)'],
+  ['queen.shatter', '여왕 · 노래가 깨진다', queenShatter, 'self', ['magic.queen.shatter'], '—'],
+  ['queen.tear', '여왕 · 빛의 틈', queenTear, 'self', [], '— (chapter.js drives slow motion and the toll)'],
+  ['bell.widen', '맺음 · 지붕을 넘는 고리', bellWiden, 'self', [], '—']]) {
+  const p = { id: PRESET_LIST.length, name, group: 'holy', ko, fn, args, sfx, feel: fl }; PRESET_LIST.push(p); PRESET_IDS[p.name] = p.id; PRESETS[p.name] = p;
 }
