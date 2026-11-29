@@ -28,6 +28,9 @@ const JOBS = {
   queen: { save: 'ev_boss_intro', dev: 'fold_open', tier: 'mid', run: ['edges', 'scream', 'sweep'] },
   lantern: { save: 'ev_oss_sera', dev: 'fold_open', tier: 'mid', run: ['lantern'] },
   posts: { save: 'ev_knells_done', dev: 'fold_open', tier: 'mid', run: ['posts'] },
+  posts_now: { save: 'ev_boss_intro', dev: 'fold_open', tier: 'mid', run: ['posts'] },   // FX3: the same four posts tonight (the hall's own lamps burn cold there), and on the small phone
+  posts_p: { save: 'ev_knells_done', dev: 'phone2', tier: 'mid', run: ['posts'] },
+  posts_now_p: { save: 'ev_boss_intro', dev: 'phone2', tier: 'mid', run: ['posts'] },
   knell: { save: 'ev_boss_kneel', dev: 'fold_open', tier: 'mid', run: ['knell'] },
   e_fh: { save: 'ev_boss_intro', dev: 'fold_open', tier: 'high', run: ['edges'] },
   e_fl: { save: 'ev_boss_intro', dev: 'fold_open', tier: 'low', run: ['edges'] },
@@ -35,7 +38,7 @@ const JOBS = {
   e_ph: { save: 'ev_boss_intro', dev: 'phone2', tier: 'high', run: ['edges'] },
   e_pl: { save: 'ev_boss_intro', dev: 'phone2', tier: 'low', run: ['edges'] },
 };
-const WANT = String(args.jobs || Object.keys(JOBS).join(',')).split(',');
+const WANT = String(args.jobs || Object.keys(JOBS).filter((k) => !/^posts_/.test(k)).join(',')).split(',');
 const T0 = Date.now(), log = (m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(0)}s] ${m}`);
 const saveOf = (id) => { for (const d of [SAVES, FIX]) { if (!fs.existsSync(d)) continue; const f = fs.readdirSync(d).filter((x) => x.replace(/^\d+_/, '').replace(/\.json$/, '') === id).pop(); if (f) { const o = JSON.parse(fs.readFileSync(`${d}/${f}`, 'utf8')); return JSON.stringify(o.save ?? o); } } throw new Error('no save for ' + id); };
 

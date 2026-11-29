@@ -77,7 +77,7 @@ export class Sim {
       hp: T.heroHp, hpMax: T.heroHp, ifr: 0, hurtT: 0, dead: false, deadT: 0, flash: 0,
       dashT: 0, rollCd: 0, dashCd: 0, dvx: 0, dvz: 0, roll: { t: 0, dur: T.rollT, dx: 1, dz: 0, v0: 0 }, sweepWin: 0, sweepQ: false, dodged: false, heavyHurt: false,
       guard: false, guardT: 0, guardTap: 0, parryT: 0, parryCd: 0, parryOk: 0, blockT: 0,
-      move: null, moveT: 0, combo: 0, hitIds: new Set(), assist: null, queued: 0, bufD: 0, bufJ: 0, bufS: 0, bufSH: 0, swung: false, stepDist: 0, airAtk: false, plungeLand: null, plungeEta: 1,
+      move: null, moveT: 0, combo: 0, hitIds: new Set(), assist: null, queued: 0, bufD: 0, bufDX: 0, bufDZ: 0, bufJ: 0, bufS: 0, bufSH: 0, swung: false, stepDist: 0, airAtk: false, plungeLand: null, plungeEta: 1,
       lock: null, lockT: 0, lockHold: 0, lockX: 0, lockY: 0, lockZ: 0, cutOn: 0,
       act: null, actT: 0, actDone: false, actP: null, charging: false, charge: 0, chargeFullT: 0, atkHold: 0, whipLv: 1, pullT: 0, pullX: 0, pullZ: 0, whipOn: 0, whipX: 0, whipY: 0, whipZ: 0,
       coins: 0, draughts: 0, reso: 0, resoMax: T.resoCells, callCd: 0, callCdMax: T.callCd, bellCd: 0, bellCdMax: T.bellCd, bellCharge: 0, bellDown: false, bellWait: false, bellHoldT: 0, bellOk: true, knellId: null, hookId: null, skillMode: 'call', hookFX: 0, hookFY: 0, hookFZ: 0, hookTX: 0, hookTY: 0, hookTZ: 0, hookDur: 0.3,
@@ -191,7 +191,7 @@ export class Sim {
     B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = false;
     // 입력 기억 (input buffer — PLAY_API §1.1): 공격 · 구르기 · 점프 · 솜씨의 눌림은 T.bufT 초 동안 들고 있다가 영웅이 그 일을 할 수 있는 첫 틱에 쓴다.
     // 가장 새 눌림이 이긴다(새로 누르면 다른 단추의 묵은 눌림은 잊는다; 같은 틱의 눌림은 솜씨 > 구르기 > 공격 > 점프 순서로 본다) · 쓴 눌림은 그 자리에서 지운다(두 번 나가지 않는다). 종은 예전 그대로다
-    if (h.queued > 0) h.queued -= dt; if (h.bufD > 0) h.bufD -= dt; if (h.bufJ > 0) h.bufJ -= dt;
+    if (h.queued > 0) h.queued -= dt; if (h.bufD > 0) { h.bufD -= dt; if (h.bufD <= 0) { h.bufDX = 0; h.bufDZ = 0; } } if (h.bufJ > 0) h.bufJ -= dt;
     // WHIP2 (PLAY_API 1.1): a carried skill press does not age while the hero cannot act for a reason that ends by itself - a roll, a stun, the air, a hit window still
     // open, a plunge - for T.bufHold (0.35 s = one roll) at most; after that, and in every other case, it ages as before. A hook pressed early in a roll used to run out.
     if (h.bufS > 0) { if (h.bufSH > 0 && (h.dashT > 0 || h.hurtT > 0 || !h.onGround || (h.move !== null && (h.move.kind === 'plunge' || h.moveT < h.move.hit[1] || (h.queued > 0 && h.move.kind === 'combo' && h.move.n < 2))))) h.bufSH -= dt; else h.bufS -= dt; }
@@ -202,6 +202,8 @@ export class Sim {
       const keepQ = !pAttack && !pDash && !pJump && h.queued > 0 && h.move !== null && h.move.kind === 'combo' && h.move.n < 2 && h.dashT <= 0;
       if (!keepQ) h.queued = pAttack ? (h.move !== null && h.move.kind === 'combo' && h.move.n < 2 ? T.queueT : T.bufT) : 0;   // 연타를 잇는 눌림은 예전 그대로 queueT
       h.bufD = pDash ? T.bufT : 0; h.bufJ = pJump ? T.bufT : 0; h.bufS = pSkill ? T.bufT : 0; h.bufSH = pSkill ? T.bufHold : 0;
+      if (!pDash) { h.bufDX = 0; h.bufDZ = 0; }   // WHIP3 W4: the remembered direction of a roll press goes with the press
+      if (pAttack && pJump) h.bufJ = 0;   // WHIP3 W5 (PLAY_API 1.1): ATTACK AND JUMP ON ONE TICK = THE HIT. The jump press of that tick is spent - it is not carried behind the hit (it never fired: a press lives 11 ticks, hit 1 may be cut from its 13th - an accident of two numbers that this line makes a rule)
       if (pSkill && !pAttack && h.dashT > 0) h.sweepQ = false;   // (the newest press wins inside a roll too: a skill pressed after an attack takes the sweep's place)
     }
     h.callCd = Math.max(0, h.callCd - dt); h.bellCd = Math.max(0, h.bellCd - dt); h.whipOn = 0; h.cutOn = 0;
@@ -219,6 +221,7 @@ export class Sim {
     const m = Math.min(1, m0), moving = m > 0.15;
     if (!moving) mx = mz = 0;
     const ux = moving ? mx / m : 0, uz = moving ? mz / m : 0;
+    if (pDash) { h.bufDX = ux; h.bufDZ = uz; }   // WHIP3 W4: a roll press remembers where the stick pointed when it was made (0, 0 = pressed with the stick at rest: the guard)
     h.mx = mx; h.mz = mz; h.m = m; h.ux = ux; h.uz = uz;   // 이 틱의 스틱 (아래 함수들은 숫자를 인자로 받지 않고 여기서 읽는다 — 실수 인자는 상자를 만든다)
     this._lock(h, pLock, dt);
     let loco = false;
@@ -230,8 +233,17 @@ export class Sim {
       const mv0 = h.move, pastHit = !mv0 || (mv0.kind === 'plunge' ? h.plungeLand != null : h.moveT >= mv0.hit[1]);
       // 구르기: 스틱을 민 채 dash, 또는 막는 중에 스틱을 민다. 공격은 판정이 끝난 뒤부터 구르기로 끊을 수 있다
       const wDash = h.bufD > 0, wantRoll = (wDash && moving) || (h.guard && moving && !!inp.guard);   // 막는 중에 구르려면 단추를 누르고 있어야 한다 (톡 눌러 뗀 뒤 스틱을 밀면 구르지 않고 걷는다). wDash = 들고 있는 구르기 눌림 (판정이 끝나기 전 · 쉼 중에 눌러도 bufT 안에 풀리면 구른다)
-      if (wantRoll && h.rollCd <= 0 && h.dashT <= 0 && pastHit) this._startRoll(h, ux, uz);
-      else if (wDash && !moving && h.onGround) { h.guardTap = T.guardTap; h.bufD = 0; }   // 제자리에서 누름 = 막기 (짧게 누르면 튕겨내기 시도) — 그 눌림은 여기서 쓴 것이다
+      // WHIP3 W4 (PLAY_API 1.1): A ROLL PRESSED WITH THE STICK PUSHED IS A ROLL. A carried roll press whose stick has gone back to rest used to become a guard tap on that
+      // tick - a flick of the stick and a tap inside a hit window or in the rest after a roll raised the guard. Now such a press (it remembers its direction: bufDX, bufDZ)
+      // waits for the first tick the roll may start and is judged there: the button still DOWN = the guard, as before (a held button is a guard; while it is held the
+      // guard comes up by itself as soon as it may) · the button let go by then (a tap) = the roll, toward the remembered direction. A press made with the stick at rest
+      // is the guard at once, as before.
+      const mayRoll = h.rollCd <= 0 && h.dashT <= 0 && pastHit;
+      if (wantRoll && mayRoll) this._startRoll(h, ux, uz);
+      else if (wDash && !moving) {
+        if (h.bufDX === 0 && h.bufDZ === 0) { if (h.onGround) { h.guardTap = T.guardTap; h.bufD = 0; } }   // 제자리에서 누름 = 막기 (짧게 누르면 튕겨내기 시도) — 그 눌림은 여기서 쓴 것이다
+        else if (mayRoll) { if (!inp.guard) this._startRoll(h, h.bufDX, h.bufDZ); else if (h.onGround) { h.guardTap = T.guardTap; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; } }
+      }
       // 막기
       const gHeld = !!inp.guard || h.guardTap > 0;
       const canGuard = gHeld && !moving && h.onGround && h.dashT <= 0 && (!h.move || (h.move.kind !== 'plunge' && h.moveT >= h.move.hit[1]));
@@ -573,9 +585,9 @@ export class Sim {
     else if (mv.kind === 'combo' && h.moveT >= mv.cancel && h.onGround && mv.n < 2) this._startMove(h, COMBO[mv.n + 1], ux, uz, moving);
   }
   /** 들고 있는 눌림을 모두 버린다. 장면이 영웅을 붙드는 동안(대화 · 건넘 · 일시정지 · 쓰러짐) 틱마다 부른다 — 그 전에 누른 것이 뒤늦게 나가면 안 된다 (ENGINE_API §12.3) */
-  dropPresses() { const B = this._buf, h = this.hero; B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = false; h.queued = 0; h.bufD = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.guardTap = 0; }
+  dropPresses() { const B = this._buf, h = this.hero; B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = false; h.queued = 0; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.guardTap = 0; }
   _startRoll(h, ux, uz) {
-    const T = TUNE; h.bufD = 0;
+    const T = TUNE; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0;
     { const R = h.roll; R.t = 0; R.dur = T.rollT; R.dx = ux; R.dz = uz; R.v0 = T.rollDist / (T.rollT * 0.675); }   // (한 객체를 다시 쓴다)
     h.dashT = T.rollT; h.rollCd = T.rollCd; h.dvx = ux * h.roll.v0; h.dvz = uz * h.roll.v0 * 0.82; h.ifr = Math.max(h.ifr, T.rollIfr);
     h.move = null; h.combo = 0; h.queued = 0; h.guard = false; h.guardTap = 0; h.parryOk = 0; h.blockT = 0; h.sweepQ = false; h.plungeLand = null;
