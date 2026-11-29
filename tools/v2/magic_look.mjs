@@ -61,8 +61,8 @@ function install() {
       if (!want.includes(i)) continue;
       const X0 = (cell % COLS) * CW, Y0 = Math.floor(cell / COLS) * CH; cell++;
       // --zoom k: the cell shows 1/k of the picture around P.zoomAt (page code -> [x, y, z]) or the hero, at the 3D picture's own pixels (marks follow; the HUD is left out)
-      const Z = P.zoom > 1 ? P.zoom : 1, GC = v.scene.glr.canvas ?? glc; let sw = GC.width, sh = GC.height, sx0 = 0, sy0 = 0;
-      if (Z > 1) { const c = P.zoomAt ? (0, eval)(P.zoomAt) : [h.x, h.y + 60, h.z]; v.scene.project(c[0], c[1], c[2], Q); sw = GC.width / Z; sh = GC.height / Z; sx0 = Math.max(0, Math.min(GC.width - sw, (Q.x / g.viewW) * GC.width - sw / 2)); sy0 = Math.max(0, Math.min(GC.height - sh, (Q.y / g.viewH) * GC.height - sh / 2)); }
+      const hz = v.scene.sim?.hero ?? null, Z = P.zoom > 1 && (P.zoomAt || hz) ? P.zoom : 1, GC = v.scene.glr.canvas ?? glc; let sw = GC.width, sh = GC.height, sx0 = 0, sy0 = 0;
+      if (Z > 1) { const c = P.zoomAt ? (0, eval)(P.zoomAt) : [hz.x, hz.y + 60, hz.z]; v.scene.project(c[0], c[1], c[2], Q); sw = GC.width / Z; sh = GC.height / Z; sx0 = Math.max(0, Math.min(GC.width - sw, (Q.x / g.viewW) * GC.width - sw / 2)); sy0 = Math.max(0, Math.min(GC.height - sh, (Q.y / g.viewH) * GC.height - sh / 2)); }
       const mapX = (x) => X0 + ((x / g.viewW) * GC.width - sx0) * (CW / sw), mapY = (y) => Y0 + ((y / g.viewH) * GC.height - sy0) * (CH / sh);
       cx.save(); cx.beginPath(); cx.rect(X0, Y0, CW, CH); cx.clip();
       cx.drawImage(GC, sx0, sy0, sw, sh, X0, Y0, CW, CH);
