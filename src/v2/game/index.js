@@ -835,6 +835,7 @@ export default class V2Game extends Scene {
         if (a && a.dieAge < 0) sc._dying(a, e);
         const bone = (K?.death ?? (K?.material === 'bone' ? 'bone' : 'ash')) === 'bone';
         if (bone) sc._fxp('enemy.death.bone', e.x, e.y, e.z, dx, dz, 1, true);   // the kill layer of the hit sound already carries the collapse
+        sc.mg.death(e, 0, dx, dz);   // FX3: each kind dies its own death - the beat of the killing blow (magic.js death: the mage's crystal bursts, a blue flame leaves the keeper's helmet)
         sc.emit('enemy.kill', { enemy: e });
         if (e.group && sc.groupLeft(e.group) === 0) sc.emit('group.clear', { group: e.group });
       },
@@ -878,6 +879,7 @@ export default class V2Game extends Scene {
         else if (name === 'act') { if (b === 'ring' && a === sc.sim?.hero) sc.cx.prebuild(); }   // CROSSING: the long ring is being wound up in front of a bell - the other night is built now, so its answer is there when the bell sounds
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
+        if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
         if (sc.story) { sc.emit('play.' + name, [a, b, c, d]);
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
           if (ph) sc.emit('boss.phase', { boss: a?.kind ?? null, phase: ph }); if (name === 'bossDown') sc.emit('boss.down', { boss: a, knelled: !!b }); }
@@ -1062,7 +1064,7 @@ export default class V2Game extends Scene {
       if (a.dieAge < 0 && (e.state === 'dead' || e.dead)) { this._dying(a, e); if (e.dead) a.dieAge = a.dieHold + DIE_T; }
       if (a.dieAge >= 0) {
         const before = a.dieAge; a.dieAge += fdt;
-        if (before <= a.dieHold && a.dieAge > a.dieHold && a.vis) this._fxp('enemy.death.ash', e.x, e.y, e.z, a.dx, a.dz, 1, true);   // the body starts to fall to ash
+        if (before <= a.dieHold && a.dieAge > a.dieHold && a.vis && !this.mg.death(e, 1, a.dx, a.dz)) this._fxp('enemy.death.ash', e.x, e.y, e.z, a.dx, a.dz, 1, true);   // the body starts to fall to ash (FX3: or dies its kind's own death - magic.js death)
         if (a.dieAge >= a.dieHold + DIE_T) { this._free(a); L[i] = L[L.length - 1]; L.length--; continue; }
       }
       if (pdt <= 0 || (!a.vis && a.dieAge < 0)) { a.accDt = 0; continue; }   // off-screen: no animation work

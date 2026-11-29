@@ -245,7 +245,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 
 ## 8. The story beats
 
-### 8.1 The sequences (73; ids `ev4_*`; guard for every listener that could match before chapter 1 is over: `done:ev_ending_home`)
+### 8.1 The sequences (74; ids `ev4_*`; guard for every listener that could match before chapter 1 is over: `done:ev_ending_home`)
 
 `on` uses the names of DATA_FORMAT; `play.<x>` are the rules' events (PLAY_API §15 here). A sequence ends at an area change. Every deed of 1697 sets `pending_change`, so chapter 1's `ev_bell_cross` plays the hundred years on the way back. `save` at least every three game minutes.
 
@@ -253,9 +253,9 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 |---|---|---|---|---|---|---|---|
 | 1 | `ev4_open` | 120–122 | `area.enter eshville_now` · `done:ev_ending_home`, `!p2_open` | the big bell, tonight | Elise, Sera | strip 「4장 — 장미 수녀원」; the bell letter; Sera leaves by the fog path (hidden in Eshville from now); the side gate is unlocked in both nights; objective `to_forge_past`; save | `p2_open` |
 | 2 | `ev4_open_card` | 120 | `card.closed` `{ id: 'r1' }` · `!p2_open` | — | — | runs `ev4_open` (a save loaded on chapter 1's card: shape (a), §11) | — |
-| 3 | `ev4_talk_elise` | any | `talk elise.promise` · `p2_open`, `!sera_joined` · not once | Eshville tonight | Elise | the letter again, shorter | — |
+| 3 | `ev4_talk_elise` | any | `talk elise.promise` · `p2_open`, `!sera_joined` · **once** (a listener on a talk wins over the plain set: left on, it would shadow her other lines and the bell letters of chapter 1's screens for the whole chapter) | Eshville tonight | Elise | the letter again, shorter | — |
 | 4 | `ev4_talk_hadwin` | any | `interact shop.smithy` · `era:now`, `p2_open`, `!whip_left` · not once | the forge tonight | Hadwin | good iron must rest, and he has no years to give it (chapter 1's `ev_smithy_now` hears the same press: its old line 「다음에 맡기시오」 plays first and still fits) | — |
-| 5 | `ev4_talk_alberto` | any | `talk alberto.church` · `p2_open`, `!sera_joined` · not once | the church | Alberto | the hill nobody has climbed for a hundred years | — |
+| 5 | `ev4_talk_alberto` | any | `talk alberto.church` · `p2_open`, `!sera_joined` · once | the church | Alberto | the hill nobody has climbed for a hundred years | — |
 | 6 | `ev4_deep_street` | 122–127 | `area.enter eshville_past` · `p2_open`, `!whip_left` | the big bell, 1697 | Lotte | the night has deepened; the dead are on the main street again; wakes `st_deep` | — |
 | 7 | `ev4_order` | 122–127 | `talk hadwin1.smithy` · `p2_open`, `!whip_left` (wins over the plain set, as chapter 1's `ev_smithy_past` does) | the forge, 1697 | Hadwin I, the hunter | the order; his name on the slip; 「맡겼다 — 채찍 자루의 쇠」; objective `ring_big_bell` (exists) | `whip_left`, `pending_change` |
 | 8 | `ev4_temper_home` | 122–127 | `area.enter eshville_now` · `whip_left`, `!whip_tempered` | the big bell, tonight | Hadwin | Hadwin stands at the bell with the chest; the grip is fitted; 「벼렸다 — 채찍 비질리아」; chronicle `smith_chest`; tip `temper`; objective `to_convent`; save | `whip_tempered` |
@@ -289,7 +289,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 | 36 | `ev4_chapel_wind` | 169 | `trigger chapel.enter` · `era:now`, `!shutter_n` or `!shutter_s` | the chapel, tonight | Sera, the hunter (inner) | seven candles; tip `candle_light`; a light catches one, a gust takes it; the empty glass case; objective `close_shutters` | — |
 | 37 | `ev4_blown` | 170.5 | `play.blown` · first time | the chapel | — | 「바람이 세다 — 초가 버티지 못한다」 | — |
 | 38 | `ev4_chapel_bats` | 172.5 | `trigger chapel.bats` · `era:past`, `!shutter_n` or `!shutter_s` | the chapel, 1697 | Agnes | bats at the candles; wakes `chapel_bats_n`, `chapel_bats_s` | — |
-| 39 | `ev4_shutter_n` | 173 | `interact chapel.shutter` `{ id: 'shutter_n' }` · `era:past` | the north window | — | 「닫았다 — 예배당 덧문」; runs `ev4_shutters_done` when both are shut | `shutter_n`, `pending_change` |
+| 39 | `ev4_shutter_n` | 173 | `interact` `{ event: 'chapel.shutter', id: 'shutter_n' }` (the runner matches any key of the event's data) · `era:past` | the north window | — | 「닫았다 — 예배당 덧문」; runs `ev4_shutters_done` when both are shut | `shutter_n`, `pending_change` |
 | 40 | `ev4_shutter_s` | 174 | `interact chapel.shutter` `{ id: 'shutter_s' }` · `era:past` | the south window | — | the same | `shutter_s`, `pending_change` |
 | 41 | `ev4_shutters_done` | 175 | run by 39 / 40 | the chapel, 1697 | Agnes, the hunter | thanks; iron shutters; her lantern for the sister who comes after; gives `agnes_lantern`; chronicle `seven_candles`; objective `leave_lantern` | — |
 | 42 | `ev4_case_past` | 176 | `interact chapel.case` · `era:past`, `has:agnes_lantern` | the side altar | Agnes | shot `glass_case`; takes `agnes_lantern`; 「넣었다 — 아그네스의 등불」; she asks for the mirror shutters; chronicle `for_the_next`; objective `prop_shutters`; save | `lantern_left`, `pending_change` |
@@ -324,8 +324,9 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 | 71 | `ev4_inn_night_1` | 208–210 | `area.enter inn_now` · `sera_joined`, `!inn_night_1` | the inn table | Marta, Sera, the hunter, Elise | shot `table`; the talk of §8.3; `callLevel 3`; 「세라의 등불이 한 단계 자랐다」; tip `inn_night`; strip 「달이 두 칸 기울었다」; objective `r2_end`; `end r2`; save | `inn_night_1` |
 | 72 | `ev4_inn_again` | any | `interact inn.table` · `inn_night_1` · not once | the inn table | — | the list of talks seen (U9); until then one line of Marta's | — |
 | 73 | `ev4_no_bell` | any | `play.noBell` · first time | anywhere as Sera | — | notice 「세라에게는 종 조각이 없다」 | — |
+| 74 | `ev4_talk_edmund` | any | `talk edmund.tavern` · `p2_open`, `!anchor_past` · once | the tavern door, 1697 | Edmund | the night has deepened (GDD line 150): Agnes has gone up to her house to fetch her sisters | — |
 
-(73 sequences: 63 are named in the minute table; the other 10 are any-time listeners and the branch without the stone.) Dialogue set keys of this piece start with `p2.` (about 55 sets, 200 pages; U1 writes them all). People of chapter 1 get their new lines through `talk` listeners — no existing set is touched, no variant is inserted before a once-variant.
+(74 sequences: 63 are named in the minute table; the other 11 are any-time listeners and the branch without the stone.) Dialogue set keys of this piece start with `p2.` (about 55 sets, 200 pages; U1 writes them all). People of chapter 1 get their new lines through `talk` listeners — no existing set is touched, no variant is inserted before a once-variant.
 
 ### 8.2 The key lines (Korean; one page a line, ｜ = the line break inside a page; at most 2 lines × 30)
 
@@ -345,6 +346,9 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 
 [ev4_deep_street]
 로테: 아저씨, 밤이 깊어졌어요.｜큰길에 또 일어났어요. 조심해요!
+
+[ev4_talk_edmund]
+에드문트 발크레인: 아그네스 수녀는 제 집에 올라갔다.｜자매들을 데리러. 달이 지기 전에 떠난다.
 
 [ev4_order]
 하드윈 1세: 허, 길손 아니시오.｜이번엔 무얼 벼리오?
@@ -744,7 +748,7 @@ Start: the plan's default ids. Changed, each with its reason: section `cells` �
   ],
   "stilled": { "group": "hall", "ids": ["s1", "s2", "s3", "s4", "s5", "s6", "s7"] },
   "flags": {
-    "p2_open": { "means": "조각 2가 열렸다 (묘지 옆문이 열려 있고, 그 밤의 큰길이 깊어졌다)", "world": true, "quiet": false, "set": ["ev4_open"], "read": ["area:graveyard_now/rose_gate", "area:graveyard_past/rose_gate", "area:eshville_past/st_deep", "ev4_deep_street", "ev4_side_gate"] },
+    "p2_open": { "means": "조각 2가 열렸다 (묘지 옆문이 열려 있고, 그 밤의 큰길이 깊어졌다)", "world": true, "quiet": false, "set": ["ev4_open"], "read": ["area:graveyard_now/rose_gate", "area:graveyard_past/rose_gate", "area:eshville_past/st_deep", "ev4_deep_street", "ev4_side_gate", "ev4_talk_elise", "ev4_talk_hadwin", "ev4_talk_alberto", "ev4_talk_edmund", "ev4_order"] },
     "whip_left": { "means": "그 밤의 대장간에 채찍 자루의 쇠를 맡겼다", "world": false, "quiet": false, "set": ["ev4_order"], "read": ["ev4_temper_home", "ev4_deep_street", "ev4_talk_hadwin", "chronicle:smith_chest"] },
     "whip_tempered": { "means": "첫 백 년 벼림을 받았다 (채찍 피해 1.15배)", "world": false, "quiet": false, "set": ["ev4_temper_home"], "read": ["rules:GROWTH.temper", "chronicle:smith_chest"] },
     "bridge_bell": { "means": "다리 건너 종대에 길종을 걸었다", "world": true, "quiet": false, "set": ["ev4_hang"], "read": ["area:rosehill_now/bridge_bell", "area:rosehill_past/bridge_bell", "rules:GROWTH.roadBells", "ev4_wall_now", "chronicle:bridge_bell"] },
@@ -787,7 +791,7 @@ Start: the plan's default ids. Changed, each with its reason: section `cells` �
     "mirror_shutters": { "order": 13, "kind": "blank", "title": "거울 방의 덧문", "text": "거울 방의 덧문은 닫힌 채 녹슬었다.", "past": "그 밤 — 거울 방 덧문을 받침돌로 받쳤다.", "now": "오늘 밤 — 덧문이 백 년째 열려 있다. 등불이 거울에 닿았다." },
     "unfading_rose": { "order": 14, "kind": "line", "title": "시들지 않는 장미", "text": "백작의 첫 신부 엘제베트는 거울의 닻을 붙들고 열여섯의 얼굴로 지냈다. 1797년, 등불이 거울에 닿자 제 나이가 돌아왔다. 조종이 그녀를 보냈다." },
     "mirror_anchor": { "order": 15, "kind": "blank", "title": "거울의 닻", "text": "수녀원의 닻종은 백 년째 울리지 않는다.", "past": "그 밤 — 아그네스 수녀가 닻종을 한 번 쳤다.", "now": "오늘 밤 — 세라가 답했다. 장미 수녀원이 굳었다." },
-    "smith_chest": { "order": 16, "kind": "blank", "title": "대장간의 궤짝", "text": "하드윈의 궤짝에는 대대로 기름을 갈아 온 쇠가 없다.", "past": "그 밤 — 하드윈 1세에게 채찍 자루에 감을 쇠를 맡겼다.", "now": "오늘 밤 — 백 년 묵힌 쇠로 채찍을 벼렸다." },
+    "smith_chest": { "order": 16, "kind": "blank", "title": "대장간의 궤짝", "text": "채찍 비질리아의 손잡이가 닳았다. 좋은 쇠는 묵혀야 하는데, 대장간에는 묵힐 세월이 없다.", "past": "그 밤 — 하드윈 1세에게 채찍 자루에 감을 쇠를 맡겼다.", "now": "오늘 밤 — 백 년 묵힌 쇠로 채찍을 벼렸다." },
     "first_stilled": { "order": 17, "kind": "line", "title": "멈춘 자리", "text": "장미 수녀원의 긴 식탁에 그 밤의 저녁이 붉게 멈춰 있었다. 종소리에 다시 흘렀다. 누가 붙들어 두었는지는 적혀 있지 않다." },
     "broken_prayer": { "order": 25, "kind": "blank", "title": "끊긴 기도", "text": "아그네스 수녀의 기도는 앞 절만 전한다. 뒷줄은 적혀 있지 않다.", "open": "never" }
   },
@@ -921,7 +925,7 @@ Start: the plan's default ids. Changed, each with its reason: section `cells` �
     "ev4_chapel_changed", "ev4_case_now", "ev4_candles_4", "ev4_candles_lit", "ev4_chapel_door_clear", "ev4_stilled_enter", "ev4_stilled_hit", "ev4_stilled_free",
     "ev4_door_guard", "ev4_door_rest", "ev4_door_wood", "ev4_prop_again", "ev4_bride_intro", "ev4_bride_refusal", "ev4_bride_face", "ev4_bride_bind", "ev4_bride_unbind",
     "ev4_bride_kneel", "ev4_bride_sent", "ev4_retry_bride", "ev4_anchor_cross", "ev4_anchor_past", "ev4_anchor_back", "ev4_anchor_home", "ev4_home", "ev4_inn_night_1",
-    "ev4_inn_again", "ev4_no_bell"
+    "ev4_inn_again", "ev4_no_bell", "ev4_talk_edmund"
   ]
 }
 ```
@@ -975,7 +979,7 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 - **Lights layer** (`lights.js`): flames on lit candles, the glow of a lit mirror, hedges that shrink, stopped figures as actors in the standing red; it listens to the rules' events and remembers `nights[area].lit = [ids]` and `.freed = [ids]`. A candle inside a live wind zone is never written. A group whose flag is set is shown complete whatever the lists say.
 - **Growth.** After every new Sim: `sim.setGrowth(...)` from `STORY.GROWTH` and the flags, `sim.setCaller(state.caller, state.callLv)`.
 - **Bosses.** `chapter.js` `_queen()` asks for `kind === 'banshee_queen'` (it returned any boss and hid her once `queen_sent` was set). A second, small memory `ch.boss = { id, hp, cur, lit }` for a boss without a flight.
-- **Endings.** `end(id)` takes its card from `TEXT.endings[id]` and its strip from the sequence; `restore()` raises the card of the **last** finished `end`, not the first in table order. With piece 2 the card of `r1` closes into play: the book, then the hunter free at the bell, `inputLock` cleared, and the host raises **`card.closed { id: 'r1' }`** once. `ch.cards = { r1, r2 }` is written **beside** `ch.card: true` (the chain pins the old key). The card of `r2` also closes into play.
+- **Endings.** `end(id)` takes its card from `TEXT.endings[id]` and its strip from the sequence; `restore()` raises the card of the **last** finished `end`, not the first in table order. With piece 2 the card of `r1` closes into play: the book, then the hunter free at the bell, `inputLock` cleared, and the host raises **`card.closed { id: 'r1' }`** once. `ch.cards = { r1, r2 }` is written **beside** `ch.card: true` (the chain pins the old key). The card of `r2` also closes into play. **While a card is up the story is held:** no event reaches the runner (the load's own `area.enter` included), and `card.closed` is the first one after it — so a save loaded on the card (shape (a) of the sheet's §11.1) starts chapter 4 through `ev4_open_card`, never under the card.
 - **Save** (additive, `v` stays 1): `nights[area].lit`, `.freed`; `ch.boss`, `ch.cards`; story state `caller`, `callLv`, `hero`. Absent = `[]`, `null`, `{}`, `'sera'`, 1, `'kael'`.
 - **`playAs(id)`**: outside a boss fight a new Sim with that kit on the same spot behind a 0.4 s veil; inside one `sim.swapHero(id)`. The whip is made and drawn for the hunter only.
 - **Mirrors** (`mirrors.js`): the fallback picture painted from the twin's data is built first and is enough for the corridor's puzzle; the real picture is one frame of the twin's static meshes per mirror, at most four a section, made at area build, never per frame.
@@ -1029,7 +1033,7 @@ Owner builds are releases to the one device that matters. From build ① on, the
 
 ## 12. The order of work
 
-The second reader's order (review §6), with his sizes (23 lanes), corrected for the owner's answers: Sera's stretch is the chapel and the boss's end, built last; the inn is a room; the mirrors are still pictures with a plain picture underneath. Two lanes a round, each in its own zone. "Needs" names sections of this sheet.
+The second reader's order (review §6), with his sizes (23 lanes), corrected for the owner's answers: Sera's stretch is the chapel and the boss's end, built last; the inn is a room; the mirrors are still pictures with a plain picture underneath. Two lanes a round, each in its own zone. "Needs" names sections of this sheet. One change against his order: the STORY slot he asks for (U1b: the pages, the `waiting` marks) runs beside U7A, and CAST2 moves one round on, beside the first half of the effects — so owner build ① comes after round 6 with its pages, its models and its first lantern effects in.
 
 | round | lane 1 | lane 2 | after it |
 |---|---|---|---|
@@ -1119,5 +1123,5 @@ The second reader's order (review §6), with his sizes (23 lanes), corrected for
 | 15 | Camilla with one white hair | none | item 23 |
 | 16 | the tip 「「솜씨」 — 세라가 어디서나 달려온다」 | dropped; joining is told by the two toasts | it told what was already true (item 19; the owner keeps the call anywhere) |
 | 17 | the way to the inn after the anchor on foot | `gotoArea` to the inn door | three fightless minutes of walking otherwise; the ending would break the 5-minute rule |
-| 18 | U4 as a lane in round 1; U9 in round 4; U11a in round 10; the inn in U2 | the review's order (§12) | items 24, 25, 15 |
+| 18 | U4 as a lane in round 1; U9 in round 4; U11a in round 10; the inn in U2 | the review's order (§12), with one more round before owner build ① (U7A ‖ U1b, then CAST2 ‖ U8a) | items 24, 25, 15, 26, 28 |
 | 19 | nine new shots, not seven; two more chronicle entries (`smith_chest`, `first_stilled`) | listed in §9 | each cut and each deed has its picture and its line |

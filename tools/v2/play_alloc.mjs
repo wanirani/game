@@ -8,6 +8,8 @@
 //   against it all the time) · hop (he jumps onto the low solid again and again and is carried off it). Compare two trees with --entry=<tree>/src/v2/play/index.js.
 //   area <id>: the same three questions in a REAL area's world (the kit's 90-odd boxes of several shapes, its breakables, its own enemies woken + ten soldiers): stand ·
 //   walk into a wall · fight. A flat yard has five boxes of one shape - what the engine does with the boxes of a real area (fields that hold fractions) does not show there.
+//   --unopt: the engine is kept from optimising (node --no-opt --no-maglev): every number that is not a small integer is a 16-byte box in such code, so this counts the
+//   arithmetic a tick does - the state of a page in its first seconds and right after a full collection (the frame-garbage gate of game_check measures right after one).
 //   --cold: the same stretches measured from the first tick (no warm-up) for --ticks ticks - what a page sees in its first minute, before the engine has optimised the rules.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,7 +17,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = fileURLToPath(import.meta.url), root = path.resolve(path.dirname(here), '../..');
 if (typeof globalThis.gc !== 'function') {   // parent: run the measuring child with a huge young generation and GC tracing, then count the collections inside each stretch
-  const r = spawnSync(process.execPath, ['--expose-gc', '--trace-gc', '--min-semi-space-size=1024', '--max-semi-space-size=1024', '--max-old-space-size=4096', here, ...process.argv.slice(2)], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  const noopt = process.argv.includes('--unopt') ? ['--no-opt', '--no-maglev'] : [];   // --unopt: the engine never optimises (interpreter and baseline code only) - what the rules allocate in the state a page is in right after a full collection has thrown its optimised code away, and in its first seconds
+  const r = spawnSync(process.execPath, ['--expose-gc', '--trace-gc', '--min-semi-space-size=1024', '--max-semi-space-size=1024', '--max-old-space-size=4096', ...noopt, here, ...process.argv.slice(2)], { encoding: 'utf8', maxBuffer: 1 << 26 });
   let cur = null, gcs = 0; const out = [];
   for (const line of (r.stdout || '').split('\n')) {
     if (line.startsWith('@@S ')) { cur = line.slice(4); gcs = 0; }
