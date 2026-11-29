@@ -38,7 +38,7 @@ async function open(preset, query = '') {
 // SILENT BY DESIGN (MAGICFIX 2026-11-29): presets that must NOT send a sound event - their sound comes from somewhere else, on the same tick. Every one is listed with its
 // reason, so that the line "소리 사건 없음" can fail only for a preset that forgot its sound. A preset listed here that DOES send one fails too (the list is then wrong).
 const SILENT = {
-  // the break's sound is the feel table's hit on the thing's material (src/v2/game/breakables.js -> bridge.strike): the puff is only its dust
+  // the break's sound is the feel table's own entry for the thing's material (src/v2/game/breakables.js: feel.play of the clay entry / break.barrel / break.crate, the line before the puff): the puff is only its dust
   'break.puff': 1,
   // the crossing plays its own score by its phases (src/v2/game/crossing.js: hum, toll, the other night's answer): its eight pictures carry no sound of their own
   'cross.gather': 1, 'cross.ring': 1, 'cross.lift': 1, 'cross.dull': 1, 'cross.open': 1, 'cross.spark': 1, 'cross.arrive': 1, 'cross.glow': 1,

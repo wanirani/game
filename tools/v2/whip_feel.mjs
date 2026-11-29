@@ -165,6 +165,10 @@ ok('the drawn lash touches the target in every measured hit', noReach === 0, `${
 { const mv = rows.filter((r) => !r.miss && r.movedPx > 1), sd = rows.filter((r) => !r.miss && r.pin);
   ok('every target stood where it was put until it was struck (no row measured a target on the move)', mv.length === 0, mv.length ? mv.map((r) => `${r.move} ${r.target} ${r.rate}: ${r.movedPx} px`).join(' · ') : 'the area\'s wake triggers were set off before the first row');
   if (sd.length) console.log('NOTE hits to the side of the strike (the whip turns its drawn lash over to them in 0.07 s of real time, docs/v2/WHIP.md 3): ' + sd.map((r) => `${r.move} ${r.target} ${r.rate} (${Math.round(r.pin * 57.3)} deg)`).join(' · ')); }
+// ROWS THAT MEASURED NOTHING (MAGICFIX-VERIFY 2026-11-29): a row whose move never struck its target is skipped above (r.miss) and judged by no line. Two are so by nature - the jar
+// is broken by the first hit, c2 and c3 find nothing left - but "plunge on a bat" was measured in APK 14's chain and measures nothing since 2026-11-29 (the cause is not looked into).
+// They are named here so that a row cannot drop out of the table unseen. A NOTE, not a limit.
+{ const ms = rows.filter((r) => r.miss); if (ms.length) console.log('NOTE rows that measured nothing (not judged): ' + [...new Set(ms.map((r) => `${r.move} ${r.target}`))].join(' · ')); }
 // the strength table, from the measured rows at 60 Hz against the first kind that has all moves
 const st = {}; for (const r of rows) if (!r.miss && r.rate === 60 && r.feel && !st[r.move]) st[r.move] = r;
 console.log('\nstrength per move (60 Hz, first measured target): move · feel strength · frozen ticks · hit-stop s · shake added · kick · zoom · vibration · sound layers');
