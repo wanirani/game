@@ -102,7 +102,7 @@ Coordinates and budgets are U2's and U3's to fix inside these sizes; one screen 
 | section | size | what stands there | what the player does | memory |
 |---|---|---|---|---|
 | `lane` 묘지 뒷길 | 1.5 screens deep | the road from the graveyard's side gate, graves thinning out, the first wild roses; a rest candle before the gorge. Tonight: 3 ghost nuns, at the bend 2 soldiers + 1 mage. 1697: harvest light, sheaves, nobody | fights up the road (tonight); walks it freely (1697) | `nights` (the dead) |
-| `gorge` 골짜기 다리 | 1 screen | the gorge (a pit at least 240 deep in z: it cannot be jumped), the bridge whole (1697, a part with `state`) or its stumps (tonight); on the near side the road bell `hill_bell` (both nights); beyond, the bell post `bridge_bell`; a whip ring on the near edge (tonight's way back, far → near, one way). Tonight 4 bats; 1697 the sister on watch, 3 plague dead on the bridge | rings the bell (crossing 1); crosses the bridge; hangs the bell; later arrives beyond the gorge (crossing 2) | **flag** `bridge_bell` (plain world flag, not quiet: the post gets its bell in a rebuild, as `bell_hung` did). The far spawn `far` is listed in `area.entry` so that the validator floods the far side in the base state |
+| `gorge` 골짜기 다리 | 1 screen | the gorge (a pit at least 240 deep in z: it cannot be jumped), the bridge whole (1697, a part with `state`) or its stumps (tonight); on the near side the road bell `hill_bell` (both nights); beyond, the bell post `bridge_bell`; a whip ring on the near edge (tonight's way back, far → near, one way; within 300 of the far edge — the validator's reach, the rules allow 330). Tonight 4 bats; 1697 the sister on watch, 3 plague dead on the bridge | rings the bell (crossing 1); crosses the bridge; hangs the bell; later arrives beyond the gorge (crossing 2) | **flag** `bridge_bell` (plain world flag, not quiet: the post gets its bell in a rebuild, as `bell_hung` did). The far spawn `far` is listed in `area.entry` so that the validator floods the far side in the base state |
 | `wall` 장미 담장 | 1.5 screens | the convent's wall and gate. 1697: lanterns on the wall, the gate shut on 5 plague dead. Tonight: thorn roses over everything, 3 skeleton soldiers where the dead fell; the fog below the wall Sera comes out of | holds the gate (1697); meets Sera (tonight) | **flags** `gate_held` (1697: the gate is open), `sera_convent` (tonight: the gate is open, Sera stands inside) — both quiet |
 
 ### 4.2 장미 수녀원 `convent_now / _past` = dungeon ② (room `hall`; one layout, two nights; the camera looks north: mirrors hang on far walls only)
@@ -111,13 +111,13 @@ The path: court → cloister → corridor → chapel → long-table hall → bef
 
 | # | section · label | size | what stands in it | what the player does there | memory |
 |---|---|---|---|---|---|
-| 1 | `court` 앞뜰 | 1.5 screens | 1697: a cart being loaded, a well, a saint's statue, Agnes. Tonight: a **blood-thorn hedge** across it (`hedge_court`), `stand_court`, the well (5 bats, 1 mage), rest candle `court_rest` | 1697: speaks with Agnes. Tonight: N2 — calls at the stand, the hedge parts | **flag** `thorn_court` (quiet); the hedge's box is off while he stands there by the dynamic layer |
+| 1 | `court` 앞뜰 | 1.5 screens | 1697: harvest light as in the village (the owner's answer), sheaves by the wall, a cart being loaded, a well, a saint's statue, Agnes. Tonight: a **blood-thorn hedge** across it (`hedge_court`), `stand_court`, the well (5 bats, 1 mage), rest candle `court_rest` | 1697: speaks with Agnes. Tonight: N2 — calls at the stand, the hedge parts | **flag** `thorn_court` (quiet); the hedge's box is off while he stands there by the dynamic layer |
 | 2 | `cloister` 회랑 | 1.5 screens | a square walk round a garth; room bell `bell_cloister` by the corridor door; `stand_cloister`. Tonight 3 ghost nuns + 2 soldiers (a yard group). 1697: two sisters, bundles | the front half's fight; crossing 3 | `nights` (the dead, the yard done) |
 | 3 | `mirrors` 거울 복도 | 3 screens long, seen from the side | four mirrors on the far wall (`m1`–`m4`), each a still picture of the same stretch in the other night; room bell `bell_mirrors` in the middle; `stand_mirrors` in the east half. **West half:** the floor has fallen in tonight (a pit), whole in 1697. **East half:** shut by the night grille in 1697 (`night_grille`), open tonight. Tonight 2 mirror maids in the east half | N3 — reads `m1`, crosses, walks the west half in 1697, reads `m2` at the grille, crosses back (crossing 4); N4 — the maids and the lit mirror | the pit and the grille are fixed parts with `state` per night (no flag); mirrors `m3`, `m4` lit: `nights.lit` only (they go dark again on a rebuild: nothing depends on them) |
 | 4 | `ward` 병자의 방 | 1 screen, off the corridor's middle | 1697: cots, a sister at the door, 4 plague dead who break out into the corridor. Tonight: empty cots, 1 ghost nun, things to break (an optional room) | the fight of crossing 3's walk | `nights` |
-| 5 | `chapel` 예배당 | 2 screens | seven prayer candles along the far wall (`c1`–`c7`), two iron shutters with bell marks beside the far windows (`shutter_n`, `shutter_s`), the glass case on the side altar (`reliquary`), room bell `bell_chapel` at the west door, `stand_chapel_w`, `stand_chapel_e` (used by the cut version), the inner door east. 1697: Agnes, two sisters, 8 bats in two streams. Tonight: two waves of 3 ghost nuns, then 2 + 1 at the west door | N5 the first look; crossings 5 and 6; the three deeds' first two (1697); N6 **Sera's stretch** | **flags** `shutter_n`, `shutter_s`, `lantern_left` (1697's deeds — quiet; tonight's wind zones and the full glass case are built from them), `lantern_found` (the case stands open and empty), `candles_lit` (all seven burn, the inner door is open) — quiet; single candles: `nights.lit`, and a candle in a live wind lane is never written as lit |
+| 5 | `chapel` 예배당 | 2 screens | seven prayer candles along the far wall (`c1`–`c7`), two iron shutters with bell marks beside the far windows (`shutter_n`, `shutter_s`), the glass case on the side altar (`reliquary`), room bell `bell_chapel` and rest candle `chapel_rest` at the west door (a fall in the chapel must not cost two crossings), `stand_chapel_w`, `stand_chapel_e` (used by the cut version), the inner door east. 1697: Agnes, two sisters, 8 bats in two streams. Tonight: two waves of 3 ghost nuns, then 2 + 1 at the west door | N5 the first look; crossings 5 and 6; the three deeds' first two (1697); N6 **Sera's stretch** | **flags** `shutter_n`, `shutter_s`, `lantern_left` (1697's deeds — quiet; tonight's wind zones and the full glass case are built from them), `lantern_found` (the case stands open and empty), `candles_lit` (all seven burn, the inner door is open) — quiet; single candles: `nights.lit`, and a candle in a live wind lane is never written as lit |
 | 6 | `stilled` 긴 식탁의 방 | 1.5 screens | 1697: the six at a long table, bread, bundles. Tonight: the same table stopped in red — seven figures (`s1`–`s7`, group `hall`) in the way | 1697: walks through (two lines). Tonight: N7 | **flag** `stilled_freed` (quiet; the hall is empty); single figures: `nights.freed` |
-| 7 | `rest` 문 앞 | half a screen | the last door (`mirror_door`), rest candle `door_rest`, one gravekeeper armour before it | the duel; rests; with 받침목 the door says why it is shut | **flags** `prop_stone` / `prop_wood` (the door) |
+| 7 | `rest` 문 앞 | half a screen | the last door (`mirror_door`), rest candle `door_rest`, one gravekeeper armour before it | the duel; rests; without the stone (받침목, or nothing set yet) the door says why it is shut | **flags** `prop_stone` / `prop_wood` (the door) |
 | 8 | `boss` 거울 방 | 1 screen, flat, 1,000 × 700, piers 14 deep, nothing to stand behind | four tall mirrors behind iron shutters on the far wall and the two far piers (`b1`–`b4`); the anchor bell behind a low rail in the apse (`anchor_bell`); a high window (Camilla). 1697: Agnes, the stone block and the wooden one beside the shutters (`mirror_prop`) | 1697: the prop, one maid; the anchor's first ring. Tonight: Elsebeth; the knell; the anchor's answer | **flags** `prop_stone` (shutters open on the stone), `elsebeth_sent`, `anchor_past`, `anchor_now` (all quiet); the four mirrors lit: the boss memory `ch.boss` (they stay lit through a fall) |
 
 **Bell marks** (things with a bell mark = deeds of 1697 with a consequence tonight; GDD: at most 8 a dungeon): in the convent **5** — `shutter_n`, `shutter_s`, `reliquary`, `mirror_prop`, `anchor_bell` (1697's ring); in the whole chapter **7** with the hill's post `bridge_bell` and the forge's order in Eshville.
@@ -192,7 +192,7 @@ Health 1,000. She floats (`floats: true`: the gown binds the legs). Stagger gaug
 - **Where the player plays Sera.** At 15 % health: `bind` (event `bossBind`). The picture dims 0.4 s; the player is Sera **in the same fight** (the rules swap the hero's kit in place — no new Sim: the boss is not re-placed), at the room's south door. Elsebeth turns on her with `lash` and `bloom` only, at 0.85 pace. Sera's lantern at her own feet must **stand on Elsebeth twice** (she is inside the dome when it opens, or enters it while it stands): each time 1.6 s stagger and the thorns round the hunter burn back by half. After the second: `bossUnbind`, the player is the hunter, free; Elsebeth's health is whatever it was (15 % or less). A fall as Sera: back to the start of the bind.
 - **The end.** Blows do not end it. At 4 % she kneels (`kneel`); a long ring of the bell within 200 px sends her (`knell` → `bossDown(e, true)`), tonight, as always. Left alone 12 s she rises at 15 % (no second `bind`). Kneel, rise and knell are the shared rule of the queen, lifted into a helper both bosses call (the queen's numbers unchanged).
 - **A fall.** Lit mirrors stay lit (nothing can be spoiled); her health starts again at the act's top (100 % in act 1, 50 % in act 2). The scene keeps this in `ch.boss = { id, hp, cur, lit: [ids] }`.
-- **The wood state.** With `prop_wood` and no `prop_stone` there is no fight: the last door is shut and says why (§8, `ev4_door_wood`).
+- **Without the stone** (받침목, or nothing set yet) there is no fight: the last door is shut and says why (§8, `ev4_door_wood`); he crosses at the chapel bell and sets the stone.
 - **The cut version without direct play** (owner build ②, and the release if U10 is cut): no `bind`. From 15 % she uses `lastwaltz` twice as often; a called light on Elsebeth herself fills her gauge by 40 as on the queen. Everything else is the same; `brideBot` is written for this version and a second line proves the bind.
 - **HUD.** `sim.bossState()` gains `mirrors: [lit, total]`, `look: 1 | 2`, `bound: bool`. Sub-lines under the bar: 「가시 채찍」 「핏빛 장미」 「피의 왈츠」 「거울 걸음」 「세월 흡수」 「마지막 왈츠」 「가시 굴레」.
 - **Bots** (`tools/v2/play_bot.mjs`): `brideBot` (reads marks, lights mirrors) wins 5 of 5 seeds in 60–95 s; `naiveBot` (never lights a mirror) cannot bring her under 50 % in 120 s; with `bind` on, a scripted Sera frees the hunter in under 25 s.
@@ -245,7 +245,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 
 ## 8. The story beats
 
-### 8.1 The sequences (66; ids `ev4_*`; guard for every listener that could match before chapter 1 is over: `done:ev_ending_home`)
+### 8.1 The sequences (73; ids `ev4_*`; guard for every listener that could match before chapter 1 is over: `done:ev_ending_home`)
 
 `on` uses the names of DATA_FORMAT; `play.<x>` are the rules' events (PLAY_API §15 here). A sequence ends at an area change. Every deed of 1697 sets `pending_change`, so chapter 1's `ev_bell_cross` plays the hundred years on the way back. `save` at least every three game minutes.
 
@@ -254,10 +254,10 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 | 1 | `ev4_open` | 120–122 | `area.enter eshville_now` · `done:ev_ending_home`, `!p2_open` | the big bell, tonight | Elise, Sera | strip 「4장 — 장미 수녀원」; the bell letter; Sera leaves by the fog path (hidden in Eshville from now); the side gate is unlocked in both nights; objective `to_forge_past`; save | `p2_open` |
 | 2 | `ev4_open_card` | 120 | `card.closed` `{ id: 'r1' }` · `!p2_open` | — | — | runs `ev4_open` (a save loaded on chapter 1's card: shape (a), §11) | — |
 | 3 | `ev4_talk_elise` | any | `talk elise.promise` · `p2_open`, `!sera_joined` · not once | Eshville tonight | Elise | the letter again, shorter | — |
-| 4 | `ev4_talk_hadwin` | any | `interact shop.smithy` · `p2_open`, `!whip_left` · not once | the forge tonight | Hadwin | good iron must rest, and he has no years to give it | — |
+| 4 | `ev4_talk_hadwin` | any | `interact shop.smithy` · `era:now`, `p2_open`, `!whip_left` · not once | the forge tonight | Hadwin | good iron must rest, and he has no years to give it (chapter 1's `ev_smithy_now` hears the same press: its old line 「다음에 맡기시오」 plays first and still fits) | — |
 | 5 | `ev4_talk_alberto` | any | `talk alberto.church` · `p2_open`, `!sera_joined` · not once | the church | Alberto | the hill nobody has climbed for a hundred years | — |
 | 6 | `ev4_deep_street` | 122–127 | `area.enter eshville_past` · `p2_open`, `!whip_left` | the big bell, 1697 | Lotte | the night has deepened; the dead are on the main street again; wakes `st_deep` | — |
-| 7 | `ev4_order` | 122–127 | `interact shop.smithy1` · `era:past`, `p2_open`, `!whip_left` | the forge, 1697 | Hadwin I, the hunter | the order; his name on the slip; 「맡겼다 — 채찍 자루의 쇠」; objective `ring_big_bell` (exists) | `whip_left`, `pending_change` |
+| 7 | `ev4_order` | 122–127 | `talk hadwin1.smithy` · `p2_open`, `!whip_left` (wins over the plain set, as chapter 1's `ev_smithy_past` does) | the forge, 1697 | Hadwin I, the hunter | the order; his name on the slip; 「맡겼다 — 채찍 자루의 쇠」; objective `ring_big_bell` (exists) | `whip_left`, `pending_change` |
 | 8 | `ev4_temper_home` | 122–127 | `area.enter eshville_now` · `whip_left`, `!whip_tempered` | the big bell, tonight | Hadwin | Hadwin stands at the bell with the chest; the grip is fitted; 「벼렸다 — 채찍 비질리아」; chronicle `smith_chest`; tip `temper`; objective `to_convent`; save | `whip_tempered` |
 | 9 | `ev4_side_gate` | 127 | `area.enter graveyard_now` · `p2_open`, `!done:ev4_hill_enter` | the grave field | narrator | one look at the open side gate in the east wall | — |
 | 10 | `ev4_hill_enter` | 127–135 | `area.enter rosehill_now` · first time | the back road | the hunter (inner) | area banner; objective `to_convent` if the errand was skipped | — |
@@ -306,7 +306,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 | 53 | `ev4_stilled_free` | 191 | `play.stilledClear` `{ group: 'hall' }` | the hall | Sera, the hunter (inner) | 「다시 흐른다 — 멈춘 그 밤」; chronicle `first_stilled`; objective `to_door`; save | `stilled_freed` |
 | 54 | `ev4_door_guard` | 191.5 | `trigger door.guard` | before the door | — | wakes `door_guard` | — |
 | 55 | `ev4_door_rest` | 193 | `group.clear door_guard` | the rest candle | Sera | bread; objective `face_bride`; save | — |
-| 56 | `ev4_door_wood` | — | `interact door.mirror` · `prop_wood`, `!prop_stone` · not once | the last door | the hunter (inner) | 「덧문이 닫혀 있다 — 빛이 거울에 닿지 않는다」; objective `prop_again` | — |
+| 56 | `ev4_door_wood` | — | `interact door.mirror` · `!prop_stone` · not once | the last door | the hunter (inner) | 「덧문이 닫혀 있다 — 빛이 거울에 닿지 않는다」; after 받침목: wood does not last, objective `prop_again`; with nothing set yet: objective `prop_shutters` | — |
 | 57 | `ev4_prop_again` | — | `interact mirror.prop` · `era:past`, `prop_wood`, `!prop_stone` | the mirror room, 1697 | Agnes | the stone this time | `prop_stone`, `pending_change` |
 | 58 | `ev4_bride_intro` | 194.5 | `trigger bride.enter` · `prop_stone`, `!elsebeth_sent` | the mirror room, tonight | Elsebeth, Sera | shot `bride_mirror`; the boss plate; music `boss_bride`; objective `light_mirrors` | — |
 | 59 | `ev4_bride_refusal` | — | `play.bossClamp` · first time | the mirror room | — | notice 「거울이 어두운 동안 그녀는 시들지 않는다」 | — |
@@ -325,7 +325,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 | 72 | `ev4_inn_again` | any | `interact inn.table` · `inn_night_1` · not once | the inn table | — | the list of talks seen (U9); until then one line of Marta's | — |
 | 73 | `ev4_no_bell` | any | `play.noBell` · first time | anywhere as Sera | — | notice 「세라에게는 종 조각이 없다」 | — |
 
-(73 rows: 66 with a place in the minute table and 7 any-time listeners.) Dialogue set keys of this piece start with `p2.` (about 55 sets, 200 pages; U1 writes them all). People of chapter 1 get their new lines through `talk` listeners — no existing set is touched, no variant is inserted before a once-variant.
+(73 sequences: 63 are named in the minute table; the other 10 are any-time listeners and the branch without the stone.) Dialogue set keys of this piece start with `p2.` (about 55 sets, 200 pages; U1 writes them all). People of chapter 1 get their new lines through `talk` listeners — no existing set is touched, no variant is inserted before a once-variant.
 
 ### 8.2 The key lines (Korean; one page a line, ｜ = the line break inside a page; at most 2 lines × 30)
 
@@ -618,6 +618,7 @@ Start: the plan's default ids. Changed, each with its reason: section `cells` �
     { "area": "convent_now", "id": "bell_cloister", "kind": "bell", "event": "bell.ring", "label": "종 치기" },
     { "area": "convent_now", "id": "bell_mirrors", "kind": "bell", "event": "bell.ring", "label": "종 치기" },
     { "area": "convent_now", "id": "bell_chapel", "kind": "bell", "event": "bell.ring", "label": "종 치기" },
+    { "area": "convent_now", "id": "chapel_rest", "kind": "rest", "event": "rest", "label": "촛불" },
     { "area": "convent_now", "id": "reliquary", "kind": "chest", "event": "chapel.case", "label": "유리함" },
     { "area": "convent_now", "id": "mirror_door", "kind": "door", "event": "door.mirror", "label": "거울 방" },
     { "area": "convent_now", "id": "door_rest", "kind": "rest", "event": "rest", "label": "촛불" },
@@ -629,6 +630,7 @@ Start: the plan's default ids. Changed, each with its reason: section `cells` �
     { "area": "convent_past", "id": "night_grille", "kind": "door", "event": "door.grille", "label": "안쪽 문" },
     { "area": "convent_past", "id": "shutter_n", "kind": "lever", "event": "chapel.shutter", "label": "덧문 닫기" },
     { "area": "convent_past", "id": "shutter_s", "kind": "lever", "event": "chapel.shutter", "label": "덧문 닫기" },
+    { "area": "convent_past", "id": "chapel_rest", "kind": "rest", "event": "rest", "label": "촛불" },
     { "area": "convent_past", "id": "reliquary", "kind": "chest", "event": "chapel.case", "label": "유리함" },
     { "area": "convent_past", "id": "mirror_prop", "kind": "lever", "event": "mirror.prop", "label": "덧문 받치기" },
     { "area": "convent_past", "id": "anchor_bell", "kind": "bell", "event": "anchor.ring", "label": "닻종" },
@@ -944,7 +946,7 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 ```
 
 - **Validator.** Every lightable, stand and stopped figure stands on ground the reach flood finds; a stand has a lightable within 260 (except in the cut chapel, where two stands serve seven candles: every candle within 260 of one of them); mirrors hang only on walls that face the camera; a wind box lies inside one section; at most four `shows: 'twin'` mirrors a section. `reach.js`: a `thorn` or `fog` box and a `stilled` group shut the way until their flag (`thorn_court`, `stilled_freed`).
-- **States.** `AREA_FLAGS` as in the sheet's `ids.areaFlags`. `convent_now`'s all-flags state is built with `prop_stone` and without `prop_wood` (stone wins; the validator's `areaStates` leaves `prop_wood` out of the sum, as it does `wedge_wood`). With `prop_wood` and no `prop_stone` the part `mirror_door` is solid and the hot spot says why.
+- **States.** `AREA_FLAGS` as in the sheet's `ids.areaFlags`. `convent_now`'s all-flags state is built with `prop_stone` and without `prop_wood` (stone wins; the validator's `areaStates` leaves `prop_wood` out of the sum, as it does `wedge_wood`). Without `prop_stone` (the wood, or nothing yet) the part `mirror_door` is solid and the hot spot says why.
 - **The static build reads flags only**; `nights[area].lit / .freed` belong to the dynamic layer (ENGINE_API §14). Which flag builds what: the sheet's §4.
 
 ### 10.2 → `docs/v2/DATA_FORMAT.md` §14 — "PIECE 2: the switch, three steps, hooks, growth" (STORY; U1)
@@ -1093,6 +1095,8 @@ The second reader's order (review §6), with his sizes (23 lanes), corrected for
 7. **Sera's pad keeps five places**, the bell greyed. *Default: yes.*
 8. **The tempering can be skipped and done later**; the way home after the anchor is carried by the story (no walk back). *Default: yes to both.*
 9. **Elsebeth's last line names no number of years**, and her reason to be in the house is the count's errand, not blood. *Default: as written in §5.3.*
+
+`PIECE2_OWNER.md` asks 1–6, 8 and 9 (its 1–8); 7 stands there as a plain fact of what is new.
 
 ### 13.3 Where this sheet departs from the plan or its corrections, and why
 

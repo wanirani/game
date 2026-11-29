@@ -79,6 +79,8 @@ export const FX_SOUND = Object.freeze({
   'magic.knell.breath': E('knell.breath'), 'magic.knell.shimmer': E('knell.shimmer'), 'magic.knell.small': EB('knell.small'), 'magic.knell.post': EB('knell.post'),
   'magic.lantern.strike': E('lantern.strike'), 'magic.lantern.crack': E('lantern.crack'),
   'magic.queen.sweep': E('queen.sweep'), 'magic.queen.scream': E('queen.scream'), 'magic.queen.shatter': E('queen.shatter'),
+  // FX3 (2026-11-29, docs/v2/SOUND_FEEL.md 19): a broken cast, the keeper's plates coming down, a called ghost rising
+  'magic.cast.break': E('cast.break'), 'magic.death.armor': E('death.armor'), 'magic.ghost.rise': E('ghost.rise'),
 });
 
 /** (무기, 세기, flags) → 효과 프리셋 이름. 재질별 그림은 아직 없다 (docs/v2/FX.md §9-13) */

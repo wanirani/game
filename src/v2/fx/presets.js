@@ -722,7 +722,8 @@ const MG = {
   // 210 degrees (fx.rings.sector), pale cold light on floor and bodies inside it (fill), gone with the strike window. The travelling crescents above are its afterglow.
   sweepBurst: RG({ r0: 205, r1: 205, dur: 0.02, hold: 0.2, col: [0.58, 0.87, 1.42], str: 1.25, width: 3, ky: 0.3, fill: 0.9, ease: 0 }),
   // quads
-  silverGlow: [0.5, 0.62, 0.85, 0.5], goldGlow: [1.4, 1.0, 0.35, 0.55], goldRing: [2.2, 1.6, 0.5, 0.9], white: [1.5, 1.4, 1.2, 0.6], postGlow: [1.5, 1.05, 0.34, 0.62], postCore: [1.9, 1.6, 0.9, 0.85],
+  silverGlow: [0.5, 0.62, 0.85, 0.5], goldGlow: [1.4, 1.0, 0.35, 0.55], goldRing: [2.2, 1.6, 0.5, 0.9], white: [1.5, 1.4, 1.2, 0.6], postGlow: [0.5, 0.78, 1.5, 0.66], postCore: [1.3, 1.65, 2.3, 0.9],   // (FX3: the echo's silver-blue - they were the warm gold of the hall's own lamps and could not be told from them)
+ 
   amberGlow: [1.5, 0.85, 0.28, 0.6], coldGlow: [0.5, 0.8, 1.4, 0.55], coldRing: [0.7, 1.3, 2.3, 0.9], tearA: [2.2, 2.8, 3.4, 1], tearB: [0.4, 0.8, 1.8, 1], bellA: [3.4, 2.7, 1.2, 0.95], bellB: [1.7, 0.95, 0.2, 0.9],
   // particles
   glint: E({ sprite: SPR.STAR, size: 30, grow: 1.7, life: 0.18, spin: [-2, 2], c0: [1.5, 1.8, 2.3, 0.9], c1: [0.7, 1, 1.7, 0], pri: 1, min: 1 }),
@@ -810,9 +811,12 @@ STEP[KM.KNELL] = (fx, s) => {
   }
   return s.t > KNELL_LEN;
 };
-/** A KNELL HUNG ON A BELL POST. (x, y, z) = the bell on the post · pow >= 1 = it is hung now (a toll) · < 1 = only the standing light (the scene places it again after a clear). fx.last = its handle */
-function bellPost(fx, x, y, z, dx, dz, pow) {
-  fx.last = fx.quads.billboard(Q.GLOW, x, y, z, 62, 3600, MG.postGlow, 1, 1, 0.5); fx.quads.billboard(Q.GLOW, x, y, z, 17, 3600, MG.postCore, 1, 1, 0.5);
+/** A KNELL HUNG ON A BELL POST. (x, y, z) = the bell on the post · pow >= 1 = it is hung now (a toll) · < 1 = only the standing light (the scene places it again after a clear). fx.last = its handle
+ *  FX3: the standing light is the bell's own - silver-blue (the echo's colour, not the lamps' gold), with a thin ring on the floor in front of the post when the scene names that
+ *  spot ((tx, ty, tz), ty below the bell); the thin beam over it and the beat along the four are 'bell.post.beat' (the scene's clock). The toll of a knell hung now stays gold. */
+function bellPost(fx, x, y, z, dx, dz, pow, tx, ty, tz) {
+  if (ty < y - 1) fx.quads.ground(Q.RING, tx, ty, tz, 30, 30, 0, 3600, F3.postRing, 1, 1, 0, 0, 1, 0, 0, 0.5);
+  fx.quads.billboard(Q.GLOW, x, y, z, 17, 3600, MG.postCore, 1, 1, 0.5); fx.last = fx.quads.billboard(Q.GLOW, x, y, z, 62, 3600, MG.postGlow, 1, 1, 0.5);
   if (pow < 1) return;
   fx.rings.play(MG.tollSmall, x, y, z, 1, 1); fx.light(x, y, z, 520, MG.goldL, 1.3, 0.8, 0, 0); fx.particles.emit(MG.postSpark, x, y, z, 0, 1, 0, 1, y - 120);
   fx.sfx('magic.knell.post', x, y, z, 1);
@@ -907,4 +911,150 @@ for (const [name, ko, fn, args, sfx, fl] of [
   ['queen.aura', '여왕 · 서늘한 안개와 깃털', queenAura, 'self', [], '—'],
   ['bell.widen', '맺음 · 지붕을 넘는 고리', bellWiden, 'self', [], '—']]) {
   const p = { id: PRESET_LIST.length, name, group: 'holy', ko, fn, args, sfx, feel: fl }; PRESET_LIST.push(p); PRESET_IDS[p.name] = p.id; PRESETS[p.name] = p;
+}
+
+// ───────────────────────── FX3 (2026-11-29): the cast at the mage's staff · each kind's own death · a ghost seen arriving — docs/v2/FX.md 17 ─────────────────────────
+// The same language as the MAGIC block above: what arrives gathers inward and downward, what leaves goes up; nothing explodes. Pieces are particles that fall and bounce
+// (floor: 2), marks lie on the floor (ground quads), light is cast on the world (fx.light) - no mesh (every piece rides in the particle and quad batches: no draw call is added).
+// Counts: a spec's n is scaled by the tier (pri: x 0.6 at low, x 0.7 at mid, x 1 at high; the rest x 0.42 / 0.7 / 1 and by the fill governor) - the low tier gets about half.
+const F3 = {
+  bloodL: [1.4, 0.15, 0.15], steelL: [0.5, 0.75, 1.1], sporeL: [0.5, 0.8, 0.3],
+  castRing: [2.4, 0.3, 0.24, 0.95], castGlow: [1.7, 0.16, 0.2, 0.8], coldRing: [0.7, 1.25, 2.2, 0.9], dustPile: [0.52, 0.5, 0.5, 0.3], stain: [0.03, 0.045, 0.02, 0.82], silverGlow: [0.55, 0.75, 1.3, 0.5],
+  // the mage's cast: the snap into the bolt, the shatter of a broken cast
+  castSnap: E({ sprite: SPR.STREAK, stretch: 2.4, n: 7, spread: 0.5, speed: [220, 420], drag: 3, life: [0.1, 0.2], size: [5, 8], c0: [3.0, 0.5, 0.4, 1], c1: [1.4, 0.05, 0.1, 0], pri: 1 }),
+  castShard: E({ sprite: SPR.SHARD, add: 0.6, n: 10, shape: 1, speed: [70, 210], vy: [60, 200], grav: 1100, drag: 0.6, life: [0.45, 0.8], size: [6, 11], spin: [-14, 14], c0: [2.6, 0.5, 0.5, 1], c1: [0.9, 0.05, 0.12, 0], floor: 2, pri: 1 }),
+  castPuff: E({ sprite: SPR.SMOKE, add: 0, n: 2, shape: 1, speed: [10, 40], vy: [10, 40], drag: 2.4, life: [0.35, 0.6], size: [26, 40], grow: 1.6, c0: [0.2, 0.03, 0.06, 0.4], c1: [0.2, 0.03, 0.06, 0], fadeIn: 0.08 }),
+  // skeletons: the rest of the bones drop where the body lies and bounce low; dust
+  boneDrop: E({ sprite: SPR.BONE, add: 0, n: 8, shape: 1, speed: [30, 130], vy: [40, 190], grav: 1500, drag: 0.4, life: [1.0, 1.4], size: [12, 20], spin: [-10, 10], c0: [0.93, 0.89, 0.8, 1], c1: [0.7, 0.66, 0.58, 1], cv: 0.25, floor: 2, pri: 1 }),
+  pileDust: E({ sprite: SPR.SMOKE, add: 0, n: 4, shape: 2, rad: 12, speed: [30, 90], vy: [6, 30], drag: 2.6, life: [0.7, 1.2], size: [40, 62], grow: 1.7, c0: [0.74, 0.72, 0.78, 0.36], c1: [0.6, 0.6, 0.68, 0], fadeIn: 0.1 }),
+  crystal: E({ sprite: SPR.SHARD, add: 0.7, n: 8, shape: 1, speed: [90, 260], vy: [80, 240], grav: 1200, drag: 0.5, life: [0.5, 0.9], size: [10, 16], spin: [-14, 14], c0: [2.8, 0.45, 0.5, 1], c1: [1.0, 0.04, 0.12, 0], floor: 2, pri: 1 }),
+  // the plague corpse: it sags into a sinking grey-green cloud, spores drift up (no red)
+  sag: E({ sprite: SPR.SMOKE, add: 0, n: 7, shape: 3, rad: 26, h: [10, 80], speed: [4, 16], vy: [-46, -14], drag: 1.2, life: [0.9, 1.5], size: [46, 72], grow: 1.5, c0: [0.3, 0.36, 0.2, 0.5], c1: [0.2, 0.25, 0.14, 0], fadeIn: 0.15, floor: 1 }),
+  spore: E({ sprite: SPR.CORE, n: 12, shape: 3, rad: 30, h: [4, 60], speed: [10, 26], vy: [14, 46], grav: -14, drag: 0.5, life: [1.1, 1.9], size: [2.5, 5], c0: [1.0, 1.5, 0.45, 0.8], c1: [0.4, 0.8, 0.2, 0], fadeIn: 0.2 }),
+  // the grave ghost: the body draws up into a pale wisp, motes go with it
+  wispUp: E({ sprite: SPR.WISP_PALE, aspect: 2.4, n: 2, shape: 3, rad: 10, h: [20, 60], speed: [60, 110], vy: [40, 80], drag: 0.6, life: [0.7, 0.9], size: [34, 48], c0: [0.8, 0.95, 1.2, 0.8], c1: [0.5, 0.7, 1.1, 0], pri: 1, min: 1 }),
+  ghostMote: E({ sprite: SPR.CORE, n: 14, shape: 3, rad: 22, h: [10, 110], speed: [20, 60], vy: [60, 150], grav: -60, drag: 0.6, life: [0.5, 0.95], size: [3, 6], c0: [1.5, 1.9, 2.6, 0.95], c1: [0.6, 0.9, 1.9, 0], fadeIn: 0.05 }),
+  // the grave-keeper's armour: plates fall apart and bounce, sparks where they land, a blue flame leaves the helmet
+  plate: E({ sprite: SPR.SHARD, add: 0, n: 8, shape: 1, speed: [60, 190], vy: [90, 280], grav: 1700, drag: 0.3, life: [0.9, 1.25], size: [14, 24], spin: [-9, 9], c0: [0.42, 0.47, 0.56, 1], c1: [0.26, 0.29, 0.36, 1], cv: 0.3, floor: 2, pri: 1 }),
+  clatter: E({ sprite: SPR.STREAK, stretch: 2, n: 11, shape: 2, rad: 34, speed: [60, 200], vy: [60, 190], grav: 900, drag: 2, life: [0.14, 0.3], size: [5, 9], c0: [3, 2.4, 1.4, 1], c1: [1.8, 0.6, 0.15, 0] }),
+  helmFlame: E({ sprite: SPR.WISP_PALE, aspect: 2.2, n: 1, shape: 3, rad: 4, h: [0, 8], speed: [70, 100], vy: [30, 50], drag: 0.5, life: [0.8, 1.0], size: [40, 52], c0: [0.7, 0.9, 1.3, 0.9], c1: [0.4, 0.6, 1.2, 0], pri: 1, min: 1 }),
+  // the bat: a puff of dark tufts, a thump of dust where it drops
+  tuft: E({ sprite: SPR.FLAKE, add: 0, n: 9, shape: 1, speed: [50, 170], vy: [20, 120], grav: 520, drag: 1.6, life: [0.45, 0.8], size: [6, 11], spin: [-12, 12], c0: [0.12, 0.1, 0.13, 1], c1: [0.08, 0.07, 0.09, 0], pri: 1 }),
+  batPuff: E({ sprite: SPR.SMOKE, add: 0, n: 2, shape: 1, speed: [10, 40], drag: 2.4, life: [0.3, 0.5], size: [26, 38], grow: 1.6, c0: [0.14, 0.12, 0.16, 0.5], c1: [0.14, 0.12, 0.16, 0] }),
+  thump: E({ sprite: SPR.SMOKE, add: 0, n: 3, shape: 2, rad: 6, speed: [30, 80], vy: [4, 20], drag: 2.6, life: [0.35, 0.6], size: [22, 34], grow: 1.6, c0: [0.6, 0.58, 0.62, 0.34], c1: [0.5, 0.5, 0.56, 0] }),
+  // a ghost arriving: a pale column that draws together into the body; motes pulled into the outline; the wisp of thinning
+  riseCol: E({ sprite: SPR.WISP_PALE, aspect: 3.0, n: 2, shape: 3, rad: 8, h: [0, 10], speed: [20, 40], drag: 0.8, life: [0.6, 0.8], size: [44, 58], c0: [0.75, 0.92, 1.25, 0.85], c1: [0.45, 0.65, 1.1, 0], pri: 1, min: 1 }),
+  riseIn: E({ sprite: SPR.CORE, n: 18, shape: 4, rad: 84, life: [0.4, 0.62], size: [3, 6.5], c0: [1.4, 1.8, 2.6, 0.95], c1: [0.7, 1.0, 2.0, 0.2], fadeIn: 0.12 }),
+  gatherIn: E({ sprite: SPR.CORE, n: 12, shape: 4, rad: 58, life: [0.22, 0.34], size: [2.5, 5], c0: [1.3, 1.7, 2.5, 0.9], c1: [0.7, 1.0, 2.0, 0.2], fadeIn: 0.1 }),
+  eye: E({ sprite: SPR.STAR, size: 17, grow: 1.5, life: 0.2, spin: [-2, 2], c0: [1.6, 2.0, 2.6, 0.95], c1: [0.7, 1.1, 2.0, 0], pri: 1, min: 1 }),
+  thinWisp: E({ sprite: SPR.WISP_PALE, aspect: 2.2, n: 1, shape: 3, rad: 8, h: [50, 90], speed: [50, 80], vy: [20, 40], drag: 0.7, life: [0.5, 0.65], size: [24, 32], c0: [0.6, 0.78, 1.05, 0.6], c1: [0.4, 0.6, 1.0, 0], min: 1 }),
+  thinMote: E({ sprite: SPR.CORE, n: 5, shape: 3, rad: 18, h: [30, 110], speed: [10, 30], vy: [40, 90], grav: -40, drag: 0.6, life: [0.4, 0.7], size: [2.5, 4.5], c0: [1.2, 1.6, 2.3, 0.8], c1: [0.6, 0.9, 1.8, 0] }),
+  // the bell posts: a thin beam of the echo's silver that stands over a hung knell, the beat that runs along the four
+  beam: E({ sprite: SPR.STREAK, stretch: 230, n: 1, spread: 0, speed: [42, 58], drag: 0, life: [1.5, 1.9], size: [4.5, 6.5], grow: 1, c0: [1.1, 1.5, 2.3, 0.55], c1: [0.5, 0.8, 1.7, 0], fadeIn: 0.3, amb: 1, pri: 1, min: 1 }),
+  postMote: E({ sprite: SPR.CORE, n: 4, shape: 3, rad: 10, h: [0, 30], speed: [20, 50], vy: [40, 100], grav: -30, drag: 0.8, life: [0.6, 1.0], size: [3, 5.5], c0: [1.6, 2.0, 2.8, 0.95], c1: [0.6, 0.9, 1.9, 0], min: 2 }),
+  postRing: [0.9, 1.3, 2.2, 0.75], postBeat: [0.8, 1.15, 2.0, 0.7],
+};
+const KF = { ARMOR: 19, BAT: 20, RISE: 21 };
+/** THE MAGE'S CAST snaps shut into the bolt. (x, y, z) = the staff's crystal · (dx, dz) = where the bolt goes · pow = the ring's radius now / 32. No sound: the shot brings its own. */
+function mageCast(fx, x, y, z, dx, dz, pow) {
+  fx.quads.ground(Q.RUNE, x, y, z, 32 * pow, 32 * pow, 0, 0.14, F3.castRing, 1, 0.1, 0, DECAL.BLOOD, 1, 16, 0, 0);   // the ring of script closes on the crystal
+  fx.quads.billboard(Q.GLOW, x, y, z, 34, 0.16, F3.castGlow, 0.5, 1.5, 0);
+  sparkDir(fx, F3.castSnap, x, y, z, dx, dz, 0.05, 1);
+}
+/** a cast is broken (the bell's echo silenced him, a blow staggered him): the ring shatters and lets go. (x, y, z) = the crystal · ty = the floor under him · pow = radius / 32 */
+function mageCastBreak(fx, x, y, z, dx, dz, pow, tx, ty, tz) {
+  const P = fx.particles;
+  P.emit(F3.castShard, x, y, z, 0, 1, 0, 1, ty < y ? ty : y - 110);
+  fx.quads.ground(Q.RUNE, x, y, z, 32 * pow, 32 * pow, 0, 0.3, F3.castRing, 1, 1.9, 0, DECAL.BLOOD, 1, -7, 0, 0);
+  if (fx.tier !== 'low') P.emit(F3.castPuff, x, y, z, 0, 1, 0, 1, y - 200);
+  fx.light(x, y, z, 200, F3.bloodL, 0.9, 0.25, 0, 0);
+  fx.sfx('magic.cast.break', x, y, z, 1);
+}
+/** A SKELETON falls apart for good (the beat when the body starts to dissolve): the rest of the bones drop where it lies and bounce low, a pile of dust stays six seconds. (x, y, z) = its feet. Silent (the blow's kill layer carries the collapse). */
+function deathSkeleton(fx, x, y, z, dx, dz, pow) {
+  const P = fx.particles, l = 1 / Math.hypot(dx, 0.5, dz);
+  P.emit(F3.boneDrop, x, y + 34, z, dx * l, 0.5 * l, dz * l, pow, y); P.emit(F3.pileDust, x, y + 6, z, 0, 1, 0, 1, y);
+  scorch(fx, x, y, z, 48, 6, F3.dustPile, 0);
+}
+/** the mage's crystal bursts in the shot's colour (the beat of the killing blow). (x, y, z) = the crystal · ty = the floor. Silent. */
+function deathMageCrystal(fx, x, y, z, dx, dz, pow, tx, ty, tz) {
+  fx.particles.emit(F3.crystal, x, y, z, 0, 1, 0, 1, ty < y ? ty : y - 110);
+  fx.quads.billboard(Q.GLOW, x, y, z, 52, 0.22, F3.castGlow, 0.5, 1.6, 0);
+  fx.light(x, y, z, 260, F3.bloodL, 1.2, 0.35, 0, 0);
+}
+/** THE PLAGUE CORPSE sags into a sinking grey-green cloud, spores drift up, a dark stain stays (no red). (x, y, z) = its feet. Silent. */
+function deathCorpse(fx, x, y, z, dx, dz, pow) {
+  const P = fx.particles;
+  P.emit(F3.sag, x, y, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') P.emit(F3.spore, x, y, z, 0, 1, 0, 1, y);
+  scorch(fx, x, y, z, 58, 8, F3.stain, 0);
+  fx.light(x, y + 40, z, 220, F3.sporeL, 0.45, 1.0, 0, 0);
+}
+/** THE GRAVE GHOST: no ash - the body draws up into a pale wisp and a cold ring on the floor closes inward. (x, y, z) = the floor under it. Silent. */
+function deathGhost(fx, x, y, z, dx, dz, pow) {
+  const P = fx.particles;
+  P.emit(F3.wispUp, x, y + 20, z, 0, 1, 0, 1, y); P.emit(F3.ghostMote, x, y + 10, z, 0, 1, 0, 1, y);
+  fx.quads.ground(Q.RING, x, y, z, 58, 58, 0, 0.6, F3.coldRing, 1, 0.1, 0, 0, 1, 0, 0, 0.02);
+  fx.light(x, y + 70, z, 280, MG.coldL, 0.8, 0.5, 0, 0);
+}
+/** THE GRAVE-KEEPER'S ARMOUR, the beat of the killing blow: a blue flame leaves the helmet upward. (x, y, z) = its feet · pow = its height / 235. Silent. */
+function deathArmorFlame(fx, x, y, z, dx, dz, pow) {
+  const hy = y + 205 * pow;
+  fx.particles.emit(F3.helmFlame, x, hy, z, 0, 1, 0, 1, y); fx.particles.emit(MG.glint, x, hy + 6, z, 0, 1, 0, 1, y);
+  fx.light(x, hy, z, 300, F3.steelL, 1.0, 0.7, 0, 0);
+}
+/** ... and when the body gives way: the plates fall apart and bounce, sparks and a clatter where they land. (x, y, z) = its feet. Sound magic.death.armor */
+function deathArmor(fx, x, y, z, dx, dz, pow) {
+  const s = fx.seqs.get(KF.ARMOR, x, y, z, dx, dz, pow, x, y, z), l = 1 / Math.hypot(dx, 0.7, dz);
+  fx.particles.emit(F3.plate, x, y + 70, z, dx * l, 0.7 * l, dz * l, 1, y);
+  if (!s) { fx.particles.emit(F3.clatter, x, y + 4, z, 0, 1, 0, 1, y); fx.sfx('magic.death.armor', x, y + 20, z, 1); }
+}
+STEP[KF.ARMOR] = (fx, s) => {   // the plates are down 0.3 s later: sparks where they land, dust, the clatter
+  if (s.ph === 0 && s.t >= 0.3) { s.ph = 1; fx.particles.emit(F3.clatter, s.x, s.y + 4, s.z, 0, 1, 0, 1, s.y); fx.particles.emit(F3.pileDust, s.x, s.y + 6, s.z, 0, 1, 0, 0.6, s.y); gRing(fx, s.x, s.y, s.z, 62, 0.3, C.ringDust); fx.light(s.x, s.y + 20, s.z, 200, C.fireL, 0.6, 0.25, 0, 0); fx.sfx('magic.death.armor', s.x, s.y + 20, s.z, 1); }
+  if (s.ph === 1 && s.t >= 0.52) { s.ph = 2; fx.particles.emit(F3.clatter, s.x, s.y + 4, s.z, 0, 1, 0, 0.45, s.y); }
+  return s.ph >= 2;
+};
+/** THE BAT: a puff of dark tufts where it was struck, a small thump of dust where it drops. (x, y, z) = the bat · ty = the floor under it. Silent. */
+function deathBat(fx, x, y, z, dx, dz, pow, tx, ty, tz) {
+  const P = fx.particles, gy = ty < y ? ty : y - 96, s = fx.seqs.get(KF.BAT, x, gy, z, dx, dz, pow, x, y, z);
+  P.emit(F3.tuft, x, y, z, 0, 1, 0, 1, gy); P.emit(F3.batPuff, x, y, z, 0, 1, 0, 1, gy);
+  if (!s) P.emit(F3.thump, x, gy + 4, z, 0, 1, 0, 1, gy);
+}
+STEP[KF.BAT] = (fx, s) => { if (s.t < 0.34) return false; fx.particles.emit(F3.thump, s.x, s.y + 4, s.z, 0, 1, 0, 1, s.y); return true; };
+/** A GHOST THE QUEEN CALLS rises out of its floor circle: a pale column that draws together into the body. (x, y, z) = the floor where it rises. Sound magic.ghost.rise */
+function ghostRise(fx, x, y, z, dx, dz, pow) {
+  const P = fx.particles, s = fx.seqs.get(KF.RISE, x, y, z, dx, dz, pow, x, y, z);
+  fx.quads.ground(Q.RING, x, y, z, 50, 50, 0, 0.75, F3.coldRing, 1, 0.32, 0, 0, 1, 0, 0, 0.03);   // its circle on the floor closes as the body takes shape
+  P.emit(F3.riseCol, x, y, z, 0, 1, 0, 1, y);
+  if (!s) P.emit(F3.riseIn, x, y + 84, z, 0, 1, 0, 1, y);
+  fx.light(x, y + 80, z, 300, MG.coldL, 0.9, 0.8, 0, 0);
+  fx.sfx('magic.ghost.rise', x, y + 60, z, 1);
+}
+STEP[KF.RISE] = (fx, s) => { if (s.t < 0.16) return false; fx.particles.emit(F3.riseIn, s.x, s.y + 84, s.z, 0, 1, 0, 1, s.y); return true; };   // the column first, then it draws together
+/** A HIDDEN GHOST TURNS SOLID for its swoop: motes are pulled into its outline, its eyes glint once. (x, y, z) = the floor under it · (dx, dz) = where it faces. Silent (its swoop has a voice). */
+function ghostGather(fx, x, y, z, dx, dz, pow) {
+  fx.particles.emit(F3.gatherIn, x, y + 84, z, 0, 1, 0, 1, y);
+  fx.particles.emit(F3.eye, x + dx * 9, y + 158, z + dz * 9, 0, 1, 0, 1, y);
+}
+/** ... and thins again after it: a short wisp trails off upward. (x, y, z) = the floor under it. Silent. */
+function ghostThin(fx, x, y, z, dx, dz, pow) { fx.particles.emit(F3.thinWisp, x, y, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(F3.thinMote, x, y, z, 0, 1, 0, 1, y); }
+/** THE BELL POSTS, the standing picture's moving parts (the scene asks): pow < 1 = one streak of the thin silver beam over a hung knell · pow >= 1 = the beat that runs along the four posts. (x, y, z) = the bell on the post. Silent. */
+function bellPostBeat(fx, x, y, z, dx, dz, pow) {
+  if (pow < 1) { fx.particles.emit(F3.beam, x, y + 62, z, 0, 1, 0, 1, y - 200); return; }
+  fx.quads.billboard(Q.GLOW, x, y, z, 50, 0.55, F3.postBeat, 0.5, 1.5, 0.04); fx.particles.emit(F3.postMote, x, y, z, 0, 1, 0, 1, y - 200);
+}
+for (const [name, ko, fn, args, sfx, fl] of [
+  ['mage.cast', '해골 술사 · 주문이 탄으로 닫힌다', mageCast, 'self', [], '—'],
+  ['mage.cast.break', '해골 술사 · 주문이 깨진다', mageCastBreak, 'self', ['magic.cast.break'], '—'],
+  ['death.skeleton', '해골 · 뼈 무더기와 먼지', deathSkeleton, 'self', [], '—'],
+  ['death.mage.crystal', '해골 술사 · 수정이 터진다', deathMageCrystal, 'self', [], '—'],
+  ['death.corpse', '역병 주검 · 가라앉는 안개', deathCorpse, 'self', [], '—'],
+  ['death.ghost', '무덤 유령 · 위로 풀려 간다', deathGhost, 'self', [], '—'],
+  ['death.armor.flame', '무덤지기 갑주 · 투구의 푸른 불', deathArmorFlame, 'self', [], '—'],
+  ['death.armor', '무덤지기 갑주 · 판금이 흩어진다', deathArmor, 'self', ['magic.death.armor'], '—'],
+  ['death.bat', '박쥐 · 털 뭉치와 먼지', deathBat, 'self', [], '—'],
+  ['ghost.rise', '유령 · 바닥 원에서 솟는다', ghostRise, 'self', ['magic.ghost.rise'], '—'],
+  ['ghost.gather', '유령 · 모여 굳는다', ghostGather, 'self', [], '—'],
+  ['ghost.thin', '유령 · 다시 옅어진다', ghostThin, 'self', [], '—'],
+  ['bell.post.beat', '조종 · 종대의 빛줄기와 박자', bellPostBeat, 'self', [], '—']]) {
+  const p = { id: PRESET_LIST.length, name, group: 'enemy', ko, fn, args, sfx, feel: fl }; PRESET_LIST.push(p); PRESET_IDS[p.name] = p.id; PRESETS[p.name] = p;
 }

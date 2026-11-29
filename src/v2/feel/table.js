@@ -286,7 +286,17 @@ const MGX = {
   'queen.scream': ev('f3_big', [o('screech', 0, 1.38, 0.62), o('screech', 0.03, 0.89, 0.93, 1), s('zap', 0, 0.45, 0.6), s('air', 0, 1.11, 1.3), s('sub', 0.01, 0.89, 1.2)], { gain: 1.0, haptic: 'hitH' }),
   'queen.shatter': ev('f3_enemy', [n('clay_tinkle', 0, 0.65, 1.7, 0, { sv: 0.06 }), n('ring', 0, 0.39, 1.9), s('snap', 0, 0.39, 1.5, 1)], { gain: 1.0 }),
 };
-export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX });
+// FX3 (2026-11-29, docs/v2/SOUND_FEEL.md 19): three sounds for three new pictures, layered from the packs and the synth (nothing recorded, nothing generated). All on the magic
+// bus (five voices, not counted by the flurry rule of the enemy bus: a kill's own voices stay as they are). The other new pictures are silent on purpose - a death's sound is
+// the kill layer of the blow that dealt it.
+//   cast.break = the mage's ring of script shatters (the queen's broken song a fifth higher and thinner) · death.armor = the keeper's plates come down (clang, a hoop's ring,
+//   debris) 0.3 s after the armour gives way · ghost.rise = a called ghost rises out of its circle (a low wisp and breath, a far high bell from high quality)
+const FX3X = {
+  'cast.break': ev('f3_magic', [n('clay_tinkle', 0, 0.5, 2.2, 0, { sv: 0.06 }), n('ring', 0, 0.3, 2.5), s('snap', 0, 0.3, 1.9, 1)], { gain: 0.9 }),
+  'death.armor': ev('f3_magic', [o('clang', 0, 0.55, 0.72), n('hoop_ring', 0.04, 0.4, 0.8, 1), n('debris', 0.06, 0.5, 0.85, 1)], { gain: 0.9 }),
+  'ghost.rise': ev('f3_magic', [s('wisp', 0, 0.6, 0.62), s('air', 0.02, 0.5, 0.5, 1), n('bell_high', 0.12, 0.1, 0.5, 2, { pv: 0 })], { gain: 0.85 }),
+};
+export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX, ...FX3X });
 /** 사건 이름 찾기 표 (문자열을 잇지 않게): MAGIC_EVENT[원소][단계] · BELL_EVENT[가락|'toll'] · MAGIC_LOOP[원소] */
 export const MAGIC_EVENT = Object.freeze(Object.fromEntries(ELEMENTS.map((el) => [el, Object.freeze({ charge: `magic.${el}.charge`, release: `magic.${el}.release`, impact: `magic.${el}.impact` })])));
 export const MAGIC_LOOP = Object.freeze(Object.fromEntries(ELEMENTS.map((el) => [el, `loop.magic.${el}`])));

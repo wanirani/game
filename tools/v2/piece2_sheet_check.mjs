@@ -5,6 +5,7 @@
 //
 //   node tools/v2/piece2_sheet_check.mjs            # exit 0 = every line holds, exit 1 = a line failed
 //   node tools/v2/piece2_sheet_check.mjs --verbose  # also what was read and what was skipped
+//   node tools/v2/piece2_sheet_check.mjs --sheet /tmp/x.md   # check a copy of the sheet (to see that a broken sheet fails)
 //
 // The font line knows the shipped syllables the way `python3 tools/fonts/build_fonts.py --check` does: assets/fonts/fonts.json names the files,
 // and the character map of each .woff2 is read with fontTools (python3 -c, read only). Without fontTools it falls back to "syllables already under src/".
@@ -16,7 +17,8 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VERBOSE = process.argv.includes('--verbose');
-const SHEET = path.join(ROOT, 'docs/v2/PIECE2.md');
+const sheetArg = process.argv.indexOf('--sheet');
+const SHEET = sheetArg > 0 && process.argv[sheetArg + 1] ? path.resolve(process.argv[sheetArg + 1]) : path.join(ROOT, 'docs/v2/PIECE2.md');   // --sheet <copy>: try the check on a changed copy
 const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
 const lines = [], notes = [];
 let failed = 0;
@@ -28,7 +30,7 @@ const ticks = (s) => [...s.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 const BUTTONS = ['공격', '점프', '구르기', '솜씨', '종', '다음 적'];
 
 // ───────────────────────── the sheet ─────────────────────────
-if (!fs.existsSync(SHEET)) { console.log('FAIL: docs/v2/PIECE2.md does not exist'); process.exit(1); }
+if (!fs.existsSync(SHEET)) { console.log('FAIL: ' + SHEET + ' does not exist'); process.exit(1); }
 const md = fs.readFileSync(SHEET, 'utf8');
 const idsM = md.match(/```json ids\n([\s\S]*?)\n```/);
 if (!idsM) { console.log('FAIL: no fenced block "json ids" in docs/v2/PIECE2.md'); process.exit(1); }
@@ -273,7 +275,7 @@ const koBlocks = [...md.matchAll(/```ko\n([\s\S]*?)\n```/g)].map((m) => m[1]);
   note('fonts: ' + how);
 }
 
-console.log('piece 2 sheet check — docs/v2/PIECE2.md');
+console.log('piece 2 sheet check — ' + path.relative(ROOT, SHEET));
 for (const l of lines) console.log(l);
 if (VERBOSE) for (const n of notes) console.log('  note ' + n);
 console.log(failed ? `FAIL: ${failed} line(s)` : 'OK: every line holds');

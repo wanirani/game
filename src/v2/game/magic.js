@@ -2,7 +2,7 @@
 // Per shot: a camera-facing ribbon tail, a glow core, a moving point light and drip particles; a burst on impact.
 // Handles live on the shot object as numbers (_rb, _bb, _lt, _lp) so nothing is allocated per frame.
 import { E, RB, Q } from '../fx/engine.js';
-import { SPR } from '../fx/sprites.js';
+import { SPR, DECAL } from '../fx/sprites.js';
 import { PRESET_IDS, KNELL_T, KNELL_LEN } from '../fx/presets.js';
 import { feel } from '../feel/index.js';
 import { TUNE } from '../play/index.js';
@@ -74,6 +74,9 @@ export function shotImpact(fx, el, x, y, z, gy) {
 // This class is what only the scene knows: which ghosts an echo has found and when its ring reaches each of them, the mark a revealed or held ghost wears
 // for as long as the rules keep it so, where Sera's lantern is, which lamps a toll flares, the standing lights of hung knells. Nothing is allocated per tick.
 const RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], MARK_S = [1.3, 1.6, 2.2, 0.85], MARK_A = [2.3, 1.35, 0.4, 0.9], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
+// FX3 (2026-11-29, docs/v2/FX.md 17): the cast seen at the mage's staff - the crystal is this far along the staff (cast.js GRIPS.w_crystal_staff: its tip is at 100), the motes that are
+// drawn into the ring; each kind's own death; a ghost seen arriving; the bell posts' beam and beat. Handles and states live on the enemy as small numbers (_cs, _c0, _c1, _cl, _g3).
+const STAFF_CM = 93, CAST_MOTE = E({ sprite: SPR.CORE, n: 2, shape: 4, rad: 44, life: [0.22, 0.36], size: [3, 5.5], c0: [2.8, 0.5, 0.45, 0.95], c1: [1.6, 0.1, 0.15, 0.2], fadeIn: 0.1, min: 1 });
 /** what a ghost that was ever marked carries (enemy._mk): rim = [r, g, b, strength] the scene draws its outline with, then [4] how marked it is (0 = not) and [5] the flash of being found
  *  (every number that changes per tick lives in the typed array: a number stored in a plain field can be a new boxed number each time) · q = the ring at its feet */
 const newMark = () => ({ rim: new Float32Array(6), q: -1, amber: false, end: false, wait: false });
@@ -85,7 +88,9 @@ export class Magic {
     this.lant = { on: false, L: null, loop: 0, ended: false };
     this.kn = { on: false, t: 0.5, x: 0.5, z: 0.5 }; this.lampSeen = new Uint8Array(0);
     this.posts = new Int32Array([-1, -1, -1, -1]); this.postArea = ''; this.postBits = 0; this.postSeen = false;
-    this.stats = { echoes: 0, found: 0, flares: 0 };
+    this.stats = { echoes: 0, found: 0, flares: 0, casts: 0, deaths: 0, arrivals: 0 };
+    // FX3: the staff point of a casting mage · the clock of its motes · where the lights of the hung bell posts stand (x, y, z each) · the clocks of their beam and of the beat along them
+    this._p3 = new Float32Array(3); this.castT = 0.5; this.castT = 0; this.postAt = new Float32Array(12); this.beamT = 0.5; this.beamT = 0; this.beatT = 0.5; this.beatT = 0; this.beatN = -1;
   }
   play(name, x, y, z, dx, dz, pow, tx, ty, tz) { const fx = this.sc.fx, id = PRESET_IDS[name]; if (fx && id !== undefined) { try { fx.playAt(id, x, y, z, dx, dz, pow, tx ?? x, ty ?? y, tz ?? z); } catch { /* effect */ } } }
   /** the rules' own toll of a long ring is kept back when another toll is the answer of this very tick: the crossing's (it tolls when the other night has answered - or stays dull) or the knell's first */
@@ -138,9 +143,60 @@ export class Magic {
   event(name, a, b) {
     if ((name === 'kneel' && b === 'down') || name === 'silence') { if (a && a.def && a.def.boss) this.play('queen.shatter', a.x, a.gy ?? a.y, a.z, a.dirX ?? 1, a.dirZ ?? 0, 1); }   // her song is broken: the rings she has in the air shatter
   }
+  /** FX3 - where a caster's staff crystal is in THIS tick -> this._p3. (Enemies are placed only when they are drawn - index.js _chars - so the effect places the actor itself, as _sync
+   *  does for the hero's whip hand: place() and weaponMatrix() only write the actor's own matrices, which the draw writes again.) Off screen or without a staff: where the rules let the shot go. */
+  _staff(e) {
+    const a = e._a3, P = this._p3;
+    if (a && a.weapon && a.vis && a.weaponMatrix(a.place(e.x, e.y, e.z))) return a.weaponPoint(STAFF_CM, P);
+    P[0] = e.x + (e.dirX ?? 0) * 22; P[1] = e.y + (e.h ?? 110) * 0.66; P[2] = e.z + (e.dirZ ?? 0) * 22; return P;
+  }
+  /** FX3 - THE MAGE'S CAST IS SEEN AT HIS STAFF: for the whole wind-up of a shot a ring of script turns at the crystal and grows with it (world radius 10 -> 32), motes are drawn in, the
+   *  crystal glows and a light of the shot's colour lies on his ribs and skull; at the release it snaps shut into the bolt ('mage.cast'); when the bell's echo silences him or a blow
+   *  breaks the cast it shatters ('mage.cast.break'); when he dies in the middle of it nothing is left behind. The queen's shots are not his (she has no staff). */
+  _casts(fdt) {
+    const sc = this.sc, fx = sc.fx, E = sc.sim.enemies, Qd = fx.quads, mote = fx.tier !== 'low' && (this.castT -= fdt) <= 0; if (mote) this.castT = 0.09;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i], A = e.atk, casting = A != null && A.shot != null && A.kind === 'cast' && e.state === 'attack' && e.phase === 'windup' && !e.dead && !e.def.boss;
+      if (e._cs !== 1) {
+        if (!casting) continue;
+        const P = this._staff(e), el = elementOf(A.shot, e.def.element), T = Math.max(0.15, A.windup * (1 - Math.min(1, Math.max(0, e.tele)))), L = T / 0.7;   // (a quad fades over the last 28 % of its life: the release comes before that)
+        e._c0 = Qd.ground(Q.RUNE, P[0], P[1], P[2], 32, 32, 0, L, el.ring, 0.3, 1.08, 0, el === EL.blood || el === EL.shadow ? DECAL.BLOOD : DECAL.HOLY, 1, 3.4, 0, 0.1);
+        e._c1 = Qd.billboard(Q.GLOW, P[0], P[1], P[2], 24, L, el.glow, 0.35, 1.2, 0.1);
+        e._cl = fx.light(P[0], P[1], P[2], 180, el.light, 1.15, T + 0.5, 0.25, 1);
+        e._cs = 1; this.stats.casts++; continue;
+      }
+      const P = this._staff(e);
+      if (casting) { Qd.move(e._c0, P[0], P[1], P[2]); Qd.move(e._c1, P[0], P[1], P[2]); fx.lights.move(e._cl, P[0], P[1], P[2]); if (mote) fx.particles.emit(CAST_MOTE, P[0], P[1], P[2], 0, 1, 0, 1, e.y); continue; }
+      Qd.kill(e._c0); Qd.kill(e._c1); fx.lights.kill(e._cl); e._cs = 0; e._c0 = -1; e._c1 = -1; e._cl = -1;
+      if (e.dead || e.state === 'dead') continue;   // he died in the middle of it: nothing is left behind (his crystal bursts with the death)
+      if (e.state === 'attack' && e.phase === 'strike') this.play('mage.cast', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 1);
+      else this.play('mage.cast.break', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 0.8, e.x, e.gy ?? e.y, e.z);
+    }
+  }
+  /** FX3 - EACH KIND DIES ITS OWN DEATH. beat 0 = the killing blow · 1 = the body starts to dissolve (the scene's die-hold after the blow; at once for ghost and bat).
+   *  -> true when the kind has a picture of its own for that beat (the scene then leaves the ash out; kinds that are not listed keep it). */
+  death(e, beat, dx, dz) {
+    if (!this.sc.fx) return false;
+    const k = e.kind, gy = e.gy ?? e.y;
+    if (beat === 0) {
+      if (k === 'skeleton_mage') { const P = this._staff(e); this.play('death.mage.crystal', P[0], P[1], P[2], dx, dz, 1, e.x, gy, e.z); }
+      else if (k === 'gravekeeper_armor') this.play('death.armor.flame', e.x, gy, e.z, dx, dz, 1);
+      return false;   // (the bone burst of the blow itself stays the scene's)
+    }
+    if (k === 'skeleton_soldier' || k === 'skeleton_mage') this.play('death.skeleton', e.x, gy, e.z, dx, dz, 1);
+    else if (k === 'plague_corpse') this.play('death.corpse', e.x, gy, e.z, dx, dz, 1);
+    else if (k === 'grave_ghost') this.play('death.ghost', e.x, gy, e.z, dx, dz, 1);
+    else if (k === 'gravekeeper_armor') this.play('death.armor', e.x, gy, e.z, dx, dz, 1);
+    else if (k === 'bat') this.play('death.bat', e.x, e.y, e.z, dx, dz, 1, e.x, gy, e.z);
+    else return false;
+    this.stats.deaths++; return true;
+  }
+  /** FX3 - a ghost the queen has called (the rules' event `summon`: q = she, g = the ghost) is seen rising out of its circle on the floor */
+  summon(q, g) { if (g) { this.stats.arrivals++; this.play('ghost.rise', g.x, g.gy ?? g.y - (g.hover ?? 0), g.z, g.dirX ?? 1, g.dirZ ?? 0, 1); } }
   /** every tick of the scene, after the rules and the scene's own sync. fdt = the effect clock's step */
   tick(fdt) {
     const sc = this.sc, sim = sc.sim, fx = sc.fx; if (!fx || !sim || !sc.area) return;
+    this._casts(fdt);
     if (sc.area.era !== this.era) { this.era = sc.area.era; sc.bridge.bellPitch = this.era === 'past' ? 0.84 : 1; }
     const now = fx.fr[0], P = this.pend, E = sim.enemies, Ls = sim.lights;   // (the effect clock, read from the engine's frame values: a getter's result would be a boxed number)
     for (let j = 0; j < P.length; j++) { const p = P[j]; if (!p.on || now < this.pendAt[j]) continue; p.on = false; const e = p.e; p.e = null; e._mk.wait = false; if (e.dead || e.state === 'dead') continue; e._mk.rim[5] = 1; this.play('bell.found', e.x, e.gy ?? e.y, e.z, 1, 0, p.n); }
@@ -150,6 +206,12 @@ export class Magic {
       const e = E[i]; if (e.def.fade == null) continue;
       const m = e._mk;
       if (e.dead || e.state === 'dead') { if (m !== undefined) { m.rim[4] = 0; if (m.q >= 0) { fx.quads.kill(m.q); m.q = -1; } } continue; }
+      // FX3 - A GHOST IS SEEN ARRIVING: a hidden one that turns solid for its swoop pulls motes into its outline and its eyes glint (bit 1: the wind-up has been seen);
+      // when it thins again after having been solid a short wisp trails off (bit 2: it was solid)
+      { const g3 = e._g3 | 0, atk = e.state === 'attack' && e.atk != null, al = e.alpha ?? 1; let n3 = g3;
+        if (atk && !(g3 & 1)) { n3 |= 1; if (!e.solid && al < 0.6) { this.stats.arrivals++; this.play('ghost.gather', e.x, e.gy ?? e.y, e.z, e.dirX ?? 1, e.dirZ ?? 0, 1); } } else if (!atk && (g3 & 1)) n3 &= ~1;
+        if (e.solid || atk) n3 |= 2; else if ((g3 & 2) && al < 0.75) { n3 &= ~2; this.play('ghost.thin', e.x, e.gy ?? e.y, e.z, 1, 0, 1); }
+        if (n3 !== g3) e._g3 = n3; }
       let k = 0, amber = false;
       for (let j = 0; j < Ls.length; j++) { const L = Ls[j], ddx = e.x - L.x, ddz = e.z - L.z; if (ddx * ddx + ddz * ddz < L.r * L.r) { amber = true; k = Math.max(k, L.t < 0.5 ? L.t * 2 : 1); } }
       if (!amber && e.revealT > 0 && !(m !== undefined && m.wait)) k = e.revealT < 0.5 ? e.revealT * 2 : 1;   // (wait: the echo's ring has not reached it yet)
@@ -192,13 +254,27 @@ export class Magic {
         if (this.posts[i] >= 0 && fx.quads._ok(this.posts[i]) >= 0) continue;
         const fresh = same && this.postSeen && !(this.postBits & (1 << i));
         if (fresh && sc.fadeA > 0.25) { bits &= ~(1 << i); continue; }   // (the area was built again with the knell on its post: the toll waits until the picture is back)
-        this.play('bell.post', q.x, this._floor(q.x, q.z - 70) + (q.h ?? 120) + 8, q.z - 10, 1, 0, fresh ? 1 : 0.5); this.posts[i] = fx.last;
+        const fy = this._floor(q.x, q.z - 70), by = fy + (q.h ?? 120) + 8, PA = this.postAt;   // FX3: the bell's own light - silver, a ring on the floor in front of the post (presets.js bellPost)
+        this.play('bell.post', q.x, by, q.z - 10, 1, 0, fresh ? 1 : 0.5, q.x, fy, q.z - 40); this.posts[i] = fx.last; PA[i * 3] = q.x; PA[i * 3 + 1] = by; PA[i * 3 + 2] = q.z - 10;
       }
       this.postArea = sc.area.id; this.postBits = bits; this.postSeen = true;
+      // FX3 - THE BELL POSTS READ: over every hung knell a thin beam of the echo's silver stands (a streak every quarter second; not at the low tier), and a beat runs along the four
+      // posts one after the other, then rests (a round of 2.9 s): four lights that are counted, not four more lamps. Pictures only - the rules count the knells as before.
+      if (bits) {
+        const PA = this.postAt, cam = sc.cam, beam = fx.tier !== 'low' && (this.beamT -= fdt) <= 0; if (beam) this.beamT = 0.24;
+        const n = Math.floor((this.beatT += fdt) / 0.32) % 9, beat = n !== this.beatN; this.beatN = n;
+        for (let i = 0; i < 4; i++) {
+          if (!(bits & (1 << i)) || this.posts[i] < 0 || Math.abs(PA[i * 3] - cam.tx) > 1500 || Math.abs(PA[i * 3 + 2] - cam.tz) > 1900) continue;
+          if (beam) this.play('bell.post.beat', PA[i * 3], PA[i * 3 + 1], PA[i * 3 + 2], 1, 0, 0.5);
+          if (beat && n === i) this.play('bell.post.beat', PA[i * 3], PA[i * 3 + 1], PA[i * 3 + 2], 1, 0, 1);
+        }
+      }
     } else if (this.postArea) { this.postArea = ''; this.postBits = 0; this.postSeen = false; }
   }
   /** the floor in front of a thing at (x, z): the top of the walkable boxes there (asked when a standing light is placed, not per tick) */
   _floor(x, z) { const B = this.sc.W.boxes; let gy = -1e9; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.walk || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; if (b.y1 > gy && b.y1 < 2000) gy = b.y1; } return gy > -1e8 ? gy : 0; }
   /** the effects were cleared (a fall, a new area): nothing of the old pictures is left to follow */
-  cleared() { for (const p of this.pend) { if (p.e && p.e._mk) p.e._mk.wait = false; p.on = false; p.e = null; } this.kn.on = false; this.posts.fill(-1); const T = this.lant; if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; } T.on = false; T.L = null; }
+  cleared() { for (const p of this.pend) { if (p.e && p.e._mk) p.e._mk.wait = false; p.on = false; p.e = null; } this.kn.on = false; this.posts.fill(-1);
+    { const E = this.sc.sim ? this.sc.sim.enemies : null; if (E) for (let i = 0; i < E.length; i++) if (E[i]._cs === 1) { E[i]._cs = 0; E[i]._c0 = -1; E[i]._c1 = -1; E[i]._cl = -1; } }   // FX3: a cast's ring went with the pools - it is laid again on the next tick if he still winds up
+    const T = this.lant; if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; } T.on = false; T.L = null; }
 }
