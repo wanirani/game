@@ -12,6 +12,8 @@
 //   whose body square (r 14) overlaps a solid without `walk` that stands higher than a step over his feet is a DROP-IN.
 //   A thing is cured when a body lands ON it (a top with `walk`), or BESIDE it (it is as tall as the floor above + a step: the body meets its side in the
 //   air and slides down), or when it stands further than the reach.
+//   WEDGED counts too (11-29): a landing beside the side of the floor he left, where the place that would take him clear of that side is inside another solid
+//   (the third Valkrein stone stood 20 px before the terrace wall: a body held by the stone's side in the air dropped into that slot).
 //   Not counted (said in ENV_KIT 25): a deliberate jump off the edge (it clears anything lower than the floor + 130, like a hop from the ground onto any low prop).
 //   Breakables (jars, crates: the game's own dynamic solids, AREA_FORMAT 15) are listed apart - they are not stage parts.
 //
@@ -62,7 +64,15 @@ export function dropIn(area, W, mods, opt = {}) {
           if (b.y < PIT) break;
         }
         if (!landed) continue;
-        const s = insideOf(W.boxes, b.x, b.z, b.y); if (s) note(hits, s, [x, z, g], [b.x, b.z, b.y]);
+        let s = insideOf(W.boxes, b.x, b.z, b.y);
+        // WEDGED (11-29): a body that fell straight down stands with its square over the side of the floor it left - that is every fall off a ledge, and he walks away.
+        // But when the place he would stand free of that floor's side is taken by another solid (a thing 12..44 px before the wall), he is held between the two
+        if (!s) for (const f of W.boxes) {
+          if (!f.solid || !f.walk || f.y1 <= b.y + STEP_UP || f.y0 >= b.y + 60 || b.x + HR - EPS <= f.x0 || b.x - HR + EPS >= f.x1 || b.z + HR - EPS <= f.z0 || b.z - HR + EPS >= f.z1) continue;
+          const outs = [[f.x0 - HR - b.x, 0], [f.x1 + HR - b.x, 0], [0, f.z0 - HR - b.z], [0, f.z1 + HR - b.z]].sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]))[0];
+          const t = insideOf(W.boxes, b.x + outs[0], b.z + outs[1], b.y); if (t) { s = t; break; }
+        }
+        if (s) note(hits, s, [x, z, g], [b.x, b.z, b.y]);
         const s2 = insideOf(brk, b.x, b.z, b.y); if (s2) note(bhits, s2, [x, z, g], [b.x, b.z, b.y]);
       }
     }
@@ -114,9 +124,9 @@ if (process.argv[1] && process.argv[1].endsWith('world_dropin.mjs')) {
       const st = stateName(flags), a = await AREAS[id](flags), W = compileEnv(a.stage);
       const geo = W.boxes.map((b) => [b.x0, b.x1, b.z0, b.z1, b.y0, b.y1, +b.solid, +b.walk].join(',')).join('|') + '#' + JSON.stringify(a.breakables ?? []) + JSON.stringify(a.stage.hookPoints ?? []);
       if (seen.has(geo)) continue; seen.add(geo);
-      const r = dropIn(a, W, { groundAt, moveXZ, reachGrid }, { reach: +(args.reach ?? DROP_REACH) }); out[`${id}@${st}`] = r; bad += r.places.length; nb += r.breakables.length;
+      const r = dropIn(a, W, { groundAt, moveXZ, reachGrid }, { reach: +(args.reach ?? DROP_REACH) }); out[`${id}@${st}`] = r; if (id !== 'slice0') bad += r.places.length; nb += r.breakables.length;   // (slice0, the test strip, is printed only - as in world_verify_node)
       console.log(`[${id}@${st}] edges ${r.edges} · flights ${r.flights} · drop-in places ${r.places.length}${r.breakables.length ? ` · breakables a body can come down into: ${r.breakables.length}` : ''}`);
-      for (const p of r.places) console.log(`   DROP-IN ${p.what} box x ${p.box[0]}..${p.box[1]} z ${p.box[2]}..${p.box[3]} top ${p.top}: ${p.n} landings, e.g. off (${p.from}) down to (${p.lands})`);
+      for (const p of r.places) console.log(`   ${id === 'slice0' ? '(test strip, printed only) ' : ''}DROP-IN ${p.what} box x ${p.box[0]}..${p.box[1]} z ${p.box[2]}..${p.box[3]} top ${p.top}: ${p.n} landings, e.g. off (${p.from}) down to (${p.lands})`);
       for (const p of r.breakables) console.log(`   (breakable) ${p.what} top ${p.top}: ${p.n} landings, e.g. off (${p.from})`);
     }
   }

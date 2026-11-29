@@ -1,7 +1,7 @@
 // Main-session look check: stills of chosen spots in the real scene (v2g, ?area=<id>, no story).
 // The hero is put at each spot facing a direction, the scene runs a moment so the camera settles, and a still is saved.
 //   node tools/v2/spot_shot.mjs --area graveyard_now --spots "gate_s:600,860,0,1;gate_n:600,1010,0,-1" [--device fold_open] [--out /tmp/claude-0/v2/main/spots]
-//        [--flags gate_open,promise] [--tier mid] [--frames 3 = stills 0.2 s apart per spot]   (the hero's health is kept full while it runs)
+//        [--flags gate_open,promise] [--tier mid] [--knock 0,-1,320] [--frames 3 = stills 0.2 s apart per spot]   (the hero's health is kept full while it runs)
 // One browser, one page. Every picture is checked for a lost WebGL context before it is written. Prints one JSON line per picture.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -12,6 +12,9 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
 const DEV = String(args.device || 'fold_open'), OUT = String(args.out || '/tmp/claude-0/v2/main/spots'), AREA = String(args.area || 'eshville_now');
 const TIER = String(args.tier || 'mid'), FRAMES = Math.max(1, Number(args.frames ?? 1));
 const FLAGS = args.flags && args.flags !== true ? String(args.flags).split(',').filter(Boolean) : [];
+// THINGS (11-29): --knock "dx,dz,power[,ticks]" - after the hero stands at a spot a blow knocks him that way (the rules' own hurtHero), the still is taken `ticks` (150) later:
+// where does a body knocked off an edge come to rest?
+const KNOCK = args.knock && args.knock !== true ? ((k) => [k[0], k[1], k[2] || 300, k[3] || 150])(String(args.knock).split(',').map(Number)) : null;
 const SPOTS = String(args.spots || '').split(';').filter(Boolean).map((s, i) => {
   const [name, rest] = s.includes(':') ? s.split(':') : ['s' + i, s]; const [x, z, dx = 1, dz = 0] = rest.split(',').map(Number);
   return { name, x, z, dx, dz };
@@ -60,6 +63,7 @@ try {
   }
   for (const s of SPOTS) {
     await page.evaluate(([x, z, dx, dz]) => { const F = window.__F; F.put(x, z, dx, dz); F.tick(50); }, [s.x, s.z, s.dx, s.dz]);
+    if (KNOCK) await page.evaluate(([kx, kz, pw, wait]) => { const sc = window.__v2.scene, h = sc.sim.hero; h.ifr = 0; sc.sim.hurtHero(1, kx, kz, { atk: { knock: pw, str: pw >= 300 ? 'H' : 'M' } }); window.__F.tick(wait); }, KNOCK);
     for (let k = 0; k < FRAMES; k++) {
       if (k) await page.evaluate(() => window.__F.tick(12));
       const info = await page.evaluate(() => window.__F.info());
