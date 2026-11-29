@@ -118,7 +118,7 @@ export class Magic {
     if (fx) for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (e.dead || e.state === 'dead' || e.def.fade == null) continue;
       const d = hyp2(e.x - x, e.z - z); if (d >= r) continue;
-      n++; if (n > 3) continue;
+      n++;   // (MAGICFIX: every ghost in reach gets its beat on the tick the ring is there - eight at most at once, the pool below; only the ping SOUND stays capped at three, in the preset)
       for (let j = 0; j < this.pend.length; j++) { const p = this.pend[j]; if (p.on) continue; p.on = true; p.e = e; p.n = n; this.pendAt[j] = fx.fr[0] + 0.35 * (1 - Math.sqrt(1 - d / r)); (e._mk ?? (e._mk = newMark())).wait = true; break; }
     }
     this.stats.echoes++; this.stats.found += n;

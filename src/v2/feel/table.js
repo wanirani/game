@@ -265,21 +265,24 @@ for (const b of BELLS) {
 //   knell.breath = her last breath under the first toll · knell.shimmer = the soft high end · knell.small / knell.post = one toll for a lesser one / a knell hung
 //   on a post · lantern.strike = a struck glass · loop.lantern = the low warm drone while the light holds · lantern.crack = the rim breaks ·
 //   queen.sweep / queen.scream / queen.shatter = her voice as a weapon, and her song breaking like glass.
+// LEVELS (MAGICFIX 2026-11-29, from the verifier's offline figures through the game's mix; every level here is linear, the event gain stays at 1 and the rest is in the
+// layers): echo.ring +6.0 dB (-26.0 -> about -20 LUFS-M) · echo.ping +5.5 (-25.5 -> -20) · echo.none +6.5 (-31.5 -> -25: 5 dB under the ring) · queen.scream +7.4
+// (-23.1 -> -15.7, peak -10.7 -> -3.3 dBFS before the master) · queen.sweep +6.9 (-26.9 -> -20) · queen.shatter +5.6 (-27.6 -> -22) · knell.breath +11.7 (-38.7 -> -27).
 const MGX = {
-  'echo.ring': ev('f3_bell', [n('bell_high', 0, 0.3, 1.0, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.5, 1.4), s('shimmer', 0.05, 0.22, 1.5, 1)], { gain: 0.62 }),
-  'echo.none': ev('f3_bell', [n('bell_high', 0, 0.18, 0.749, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.3, 0.8), s('air', 0.03, 0.14, 0.6, 1)], { gain: 0.55 }),
-  'echo.ping': ev('f3_magic', [n('bell_high', 0, 0.34, 1.498, 0, { pv: 0, gv: 0.02 }), n('ring', 0.008, 0.14, 1.7, 1)], { gain: 0.62 }),
+  'echo.ring': ev('f3_bell', [n('bell_high', 0, 0.37, 1.0, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.62, 1.4), s('shimmer', 0.05, 0.27, 1.5, 1)], { gain: 1.0 }),
+  'echo.none': ev('f3_bell', [n('bell_high', 0, 0.21, 0.749, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.35, 0.8), s('air', 0.03, 0.16, 0.6, 1)], { gain: 1.0 }),
+  'echo.ping': ev('f3_magic', [n('bell_high', 0, 0.4, 1.498, 0, { pv: 0, gv: 0.02 }), n('ring', 0.008, 0.16, 1.7, 1)], { gain: 1.0 }),
   'knell.toll': ev('f3_bell', [n('bell_toll', 0, 0.78, 0.84, 0, { pv: 0 }), s('drop', 0, 0.55, 0.8), s('sub', 0.004, 0.45, 0.8), o('bell', 0.004, 0.3, 0.42, 1), n('cross_tail_past', 0.06, 0.3, 0.84, 1, { pv: 0 })], { duck: [0.5, 2.6], haptic: 'toll' }),
-  'knell.breath': ev('f3_enemy', [o('screech', 0, 0.16, 0.42), s('air', 0, 0.55, 0.45), s('wisp', 0.06, 0.3, 0.55, 1)], { gain: 0.6 }),
+  'knell.breath': ev('f3_enemy', [o('screech', 0, 0.37, 0.42), s('air', 0, 1.27, 0.45), s('wisp', 0.06, 0.69, 0.55, 1)], { gain: 1.0 }),
   'knell.shimmer': ev('f3_magic', [s('shimmer', 0, 0.5, 1.5), n('bell_high', 0.12, 0.2, 2, 1, { pv: 0 }), n('cross_tail_now', 0.05, 0.22, 1.19, 2, { pv: 0 })], { gain: 0.6 }),
   'knell.small': ev('f3_bell', [n('bell_mid', 0, 0.6, 0.749, 0, { pv: 0, gv: 0.03 }), s('drop', 0, 0.3, 1.1), s('shimmer', 0.1, 0.2, 1.2, 1)], { gain: 0.8, haptic: 'chime' }),
   'knell.post': ev('f3_bell', [n('bell_mid', 0, 0.55, 1, 0, { pv: 0, gv: 0.03 }), n('bell_high', 0.01, 0.2, 1, 1, { pv: 0 }), s('shimmer', 0.06, 0.25, 1.2, 1)], { gain: 0.75, haptic: 'chime' }),
   'lantern.strike': ev('f3_magic', [n('ring', 0, 0.5, 1.45, 0, { pv: 0.02 }), n('bell_high', 0.004, 0.22, 1.19, 0, { pv: 0 }), s('snap', 0, 0.1, 1.7, 1), s('wisp', 0.02, 0.3, 0.9, 1)], { gain: 0.7, haptic: 'cast' }),
   'loop.lantern': ev('f3_loop', [], { loop: 'holy', gain: 0.13, life: 6 }),
   'lantern.crack': ev('f3_magic', [n('clay_tinkle', 0, 0.3, 1.5, 0, { sv: 0.05 }), s('snap', 0, 0.3, 1.3), n('ring', 0.012, 0.16, 0.9, 1)], { gain: 0.6 }),
-  'queen.sweep': ev('f3_enemy', [o('screech', 0, 0.3, 0.8), s('air', 0, 0.6, 0.7), s('wisp', 0, 0.5, 0.7), n('cloth', 0.01, 0.3, 0.8, 1)], { gain: 0.9 }),
-  'queen.scream': ev('f3_big', [o('screech', 0, 0.62, 0.62), o('screech', 0.03, 0.4, 0.93, 1), s('zap', 0, 0.2, 0.6), s('air', 0, 0.5, 1.3), s('sub', 0.01, 0.4, 1.2)], { gain: 0.95, haptic: 'hitH' }),
-  'queen.shatter': ev('f3_enemy', [n('clay_tinkle', 0, 0.5, 1.7, 0, { sv: 0.06 }), n('ring', 0, 0.3, 1.9), s('snap', 0, 0.3, 1.5, 1)], { gain: 0.75 }),
+  'queen.sweep': ev('f3_enemy', [o('screech', 0, 0.6, 0.8), s('air', 0, 1.2, 0.7), s('wisp', 0, 1.0, 0.7), n('cloth', 0.01, 0.6, 0.8, 1)], { gain: 1.0 }),
+  'queen.scream': ev('f3_big', [o('screech', 0, 1.38, 0.62), o('screech', 0.03, 0.89, 0.93, 1), s('zap', 0, 0.45, 0.6), s('air', 0, 1.11, 1.3), s('sub', 0.01, 0.89, 1.2)], { gain: 1.0, haptic: 'hitH' }),
+  'queen.shatter': ev('f3_enemy', [n('clay_tinkle', 0, 0.71, 1.7, 0, { sv: 0.06 }), n('ring', 0, 0.43, 1.9), s('snap', 0, 0.43, 1.5, 1)], { gain: 1.0 }),
 };
 export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX });
 /** 사건 이름 찾기 표 (문자열을 잇지 않게): MAGIC_EVENT[원소][단계] · BELL_EVENT[가락|'toll'] · MAGIC_LOOP[원소] */

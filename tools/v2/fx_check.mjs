@@ -35,19 +35,38 @@ async function open(preset, query = '') {
   return { ctx, page, errs };
 }
 
+// SILENT BY DESIGN (MAGICFIX 2026-11-29): presets that must NOT send a sound event - their sound comes from somewhere else, on the same tick. Every one is listed with its
+// reason, so that the line "소리 사건 없음" can fail only for a preset that forgot its sound. A preset listed here that DOES send one fails too (the list is then wrong).
+const SILENT = {
+  // the break's sound is the feel table's hit on the thing's material (src/v2/game/breakables.js -> bridge.strike): the puff is only its dust
+  'break.puff': 1,
+  // the crossing plays its own score by its phases (src/v2/game/crossing.js: hum, toll, the other night's answer): its eight pictures carry no sound of their own
+  'cross.gather': 1, 'cross.ring': 1, 'cross.lift': 1, 'cross.dull': 1, 'cross.open': 1, 'cross.spark': 1, 'cross.arrive': 1, 'cross.glow': 1,
+  // a mote off a marked ghost, four times a second per ghost: a sound there would be a rattle
+  'bell.mark': 1,
+  // the long ring's toll is rung by the rules (hooks.sfx -> bell.toll): the gold ring is its picture
+  'bell.long': 1,
+  // the queen's tear of light: src/v2/game/chapter.js drives its slow motion and its toll
+  'queen.tear': 1,
+  // her standing mist and feathers, twice a second while she stands
+  'queen.aura': 1,
+  // the ending's ring over the roofs: the ending's own bell is played by the chapter (src/v2/game/chapter.js)
+  'bell.widen': 1,
+};
 // ── 1. 부팅 + 모든 프리셋 (두 화면) ──
 for (const vp of ['fold_open', 'phone2']) {
   console.log(`\n[${vp}]`);
   const { ctx, page, errs } = await open(vp, '&tier=mid');
-  const r = await page.evaluate(() => {
-    const a = window.__fx, out = { n: 0, bad: [], view: a.view, canvas: [0, 0], glErr: 0, sfxMissing: [] };
+  const r = await page.evaluate((SILENT) => {
+    const a = window.__fx, out = { n: 0, bad: [], view: a.view, canvas: [0, 0], glErr: 0, sfxMissing: [], silent: 0 };
     for (const p of a.presets) {
       a.reset('mid'); a.steps(2, 1 / 60); const s0 = a.fx.particles.spawned, e0 = a.fx.stats.sfx;
       a.fire(p.name); let peak = 0, any = 0;
       for (let i = 0; i < 100; i++) { a.steps(1, 1 / 30, i % 12 === 3); const m = a.fx.measure(); peak = Math.max(peak, m.particles); any = Math.max(any, m.particles + m.quads + m.meshes + m.ribbons); }
       out.n++;
       if (any === 0) out.bad.push(p.name + ': 아무것도 그리지 않음');
-      if (a.fx.stats.sfx === e0) out.bad.push(p.name + ': 소리 사건 없음');
+      if (SILENT[p.name]) { out.silent++; if (a.fx.stats.sfx !== e0 || p.sfx.length) out.bad.push(p.name + ': 소리 없는 프리셋 목록(SILENT)에 있는데 소리 사건을 냄 / 선언함'); }
+      else if (a.fx.stats.sfx === e0) out.bad.push(p.name + ': 소리 사건 없음');
       for (const s of p.sfx) if (!a.sfxSeen.has(s) && !['hit.parry', 'pickup.heal', 'pickup.mana', 'hit.guard'].includes(s)) out.sfxMissing.push(p.name + ' → ' + s);
     }
     // 단계 바꾸기 · 후처리 끄기 · 시범 두 개가 끝까지 도는지
@@ -59,10 +78,10 @@ for (const vp of ['fold_open', 'phone2']) {
     const c = document.getElementById('c'); out.canvas = [c.width, c.height]; out.glErr = a.fx.gl.getError(); out.gpuBytes = a.fx.gpuBytes; out.texBytes = a.fx.tex.bytes; out.postBytes = a.fx.post.bytes;
     a.fx.dispose(); out.glErr = out.glErr || a.fx.gl.getError();   // 자원 정리
     return out;
-  });
+  }, SILENT);
   report.views[vp] = r;
   if (errs.length) fail(`${vp}: 페이지 오류 ${errs.length}건 — ${errs.slice(0, 3).join(' | ')}`); else ok('페이지 오류 0');
-  if (r.bad.length) fail(`${vp}: ${r.bad.join(' · ')}`); else ok(`프리셋 ${r.n}개 모두 그려지고 소리 사건을 냄`);
+  if (r.bad.length) fail(`${vp}: ${r.bad.join(' · ')}`); else ok(`프리셋 ${r.n}개 모두 그려지고 소리 사건을 냄 (그중 ${r.silent}개는 소리가 없어야 하는 것 - 이 도구의 SILENT 목록, 이유는 그 줄 위에)`);
   if (r.sfxMissing.length) fail(`${vp}: 선언했지만 나오지 않은 소리 사건 — ${r.sfxMissing.join(', ')}`);
   if (r.glErr) fail(`${vp}: gl.getError() = ${r.glErr}`); else ok('GL 오류 0');
   console.log(`  캔버스 ${r.canvas.join('×')} · 논리 ${r.view.W}×${r.view.H} · GPU 메모리(효과) ${(r.gpuBytes / 1048576).toFixed(2)} MB (텍스처 ${(r.texBytes / 1048576).toFixed(2)} · 후처리 버퍼 ${(r.postBytes / 1048576).toFixed(2)})`);

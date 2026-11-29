@@ -712,6 +712,10 @@ const MG = {
   sweep: RG({ r0: 24, r1: 205, dur: 0.2, hold: 0.14, col: [0.55, 0.85, 1.4], str: 1.1, width: 3, ky: 0.3, gap: 26, gapStr: 0.6, ease: 0 }),
   scream: RG({ r0: 12, r1: 235, dur: 0.25, hold: 0.14, col: [0.6, 0.88, 1.4], str: 1.2, width: 3.4, ky: 0.7, gap: 34, gapStr: 0.7, ease: 0 }),
   screamRed: RG({ r0: 4, r1: 235, dur: 0.27, hold: 0.1, col: [2.0, 0.3, 0.14], str: 0.85, width: 2.2, ky: 0.7, ease: 0 }),
+  // MAGICFIX: THE BURST - on the tick the scream hurts, her voice STANDS from her mouth to the reach: a shell that is at the reach at once (r0 = r1), cold light on everything
+  // inside it (fill) and the danger colour in its edge, gone in a fifth of a second. The rings above run after it as its echo (they took 0.22 s to reach a hero at 170 px).
+  screamBurst: RG({ r0: 235, r1: 235, dur: 0.02, hold: 0.2, col: [0.62, 0.9, 1.45], str: 1.15, width: 3.6, ky: 0.7, fill: 0.95, ease: 0 }),
+  screamBurstRed: RG({ r0: 229, r1: 229, dur: 0.02, hold: 0.16, col: [2.0, 0.3, 0.14], str: 0.8, width: 2.2, ky: 0.7, ease: 0 }),
   tear: RG({ r0: 10, r1: 520, dur: 0.6, hold: 0.15, col: [0.6, 0.88, 1.4], str: 1.0, width: 3, ky: 0.5, gap: 40, gapStr: 0.4, dim: 0.5 }),
   // quads
   silverGlow: [0.5, 0.62, 0.85, 0.5], goldGlow: [1.4, 1.0, 0.35, 0.55], goldRing: [2.2, 1.6, 0.5, 0.9], white: [1.5, 1.4, 1.2, 0.6], postGlow: [1.5, 1.05, 0.34, 0.62], postCore: [1.9, 1.6, 0.9, 0.85],
@@ -753,7 +757,7 @@ function bellEcho(fx, x, y, z, dx, dz, pow) {
 function bellFound(fx, x, y, z, dx, dz, pow) {
   fx.rings.play(MG.ping, x, y + 50, z, 1, 1);
   fx.particles.emit(MG.shake, x, y, z, 0, 1, 0, 1, y); fx.particles.emit(MG.glint, x, y + 64, z, 0, 1, 0, 1, y);
-  fx.sfx(pow >= 3 ? 'magic.echo.ping3' : pow >= 2 ? 'magic.echo.ping2' : 'magic.echo.ping1', x, y + 50, z, 1);
+  if (pow < 3.5) fx.sfx(pow >= 3 ? 'magic.echo.ping3' : pow >= 2 ? 'magic.echo.ping2' : 'magic.echo.ping1', x, y + 50, z, 1);   // (a fourth and later ghost gets the picture, not a fourth ping: three notes are the phrase)
 }
 /** a mote off a marked ghost (pow >= 1 silver: revealed by the echo · < 1 amber: held by the lantern). No sound. */
 function markDrift(fx, x, y, z, dx, dz, pow) { fx.particles.emit(pow >= 1 ? MG.drift : MG.driftA, x, y, z, 0, 1, 0, 1, y); }
@@ -795,7 +799,8 @@ STEP[KM.KNELL] = (fx, s) => {
     if (i === 2) {                                                                          // the bell and she are light; the hall's cold tone warms for a few seconds
       fx.quads.billboard(Q.GLOW, x, by, z, 200, 1.3, MG.white, 0.6, 1.4, 0.05); fx.quads.billboard(Q.GLOW, x, y + 70, z, 120, 1.0, MG.white, 0.8, 1.3, 0.05);
       fx.meshes.spawn(MESH.TUBE, MODE.BEAM, x, y, z, 1, 0, 0, 0, 1, 0, 44, 250, 44, 1.2, MG.bellA, MG.bellB, 1, 0.8);
-      fx.rings.grade(1.2, 1.03, 0.78, 0.55, 4.5);
+      // (MAGICFIX: the warm grade of the whole picture is gone - fx.rings.grade(1.2, 1.03, 0.78, 0.55, 4.5). Nobody could see it, and it kept the frame going through the ring
+      // pass for 4.5 s after the last toll's ring had left; the pass now ends with the last ring, 3.55 s after the knell begins instead of about 6.5 s)
       fx.sfx('magic.knell.shimmer', x, by, z, 1);
     }
   }
@@ -837,10 +842,11 @@ function queenSweep(fx, x, y, z, dx, dz, pow) {
   fx.light(x + dx * 60, y + 80, z + dz * 60, 520, MG.coldL, 1.3, 0.4, 0, 0);
   feel(fx, 0, 0, 0.14, dx, dz); fx.sfx('magic.queen.sweep', x, y + 90, z, 1);
 }
-/** 비명: rings burst from her mouth - cold, with the danger colour inside every one (it cannot be guarded). pow = the reach of the rules / 235 */
+/** 비명: her voice stands from her mouth to the reach on the tick it hurts (the burst), then rings run out after it - cold, with the danger colour inside every one (it cannot be guarded). pow = the reach of the rules / 235 */
 function queenScream(fx, x, y, z, dx, dz, pow) {
   const s = fx.seqs.get(KM.VOICE, x, y, z, dx, dz, pow, x, y, z), r = 235 * pow, k = Math.sqrt(r * r + 6823) / 235;   // (the mouth is 118 px up, ky 0.7)
-  fx.rings.play(MG.scream, x, y + 118, z, k, 1); fx.rings.play(MG.screamRed, x, y + 118, z, k, 1);
+  fx.rings.play(MG.screamBurst, x, y + 118, z, k, 1);   // the burst first: when the pool is short (low tier: four rings) it is the echo's last ring that goes without
+  fx.rings.play(MG.scream, x, y + 118, z, k, 1); fx.rings.play(MG.screamRed, x, y + 118, z, k, 1); if (fx.tier !== 'low') fx.rings.play(MG.screamBurstRed, x, y + 118, z, k, 1);
   if (s) { s.a = 1; s.b = k; }
   fx.particles.emit(MG.shriek, x, y + 118, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(MG.chill, x, y + 10, z, 0, 1, 0, 1, y);
   bRing(fx, x, y + 118, z, 90, 0.3, MG.coldRing);
