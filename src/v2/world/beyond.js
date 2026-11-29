@@ -27,12 +27,16 @@ export function beyondEshville(now, cold = false) {
     { mesh: 'apron', x: 4800, y: Y, z: 0, w: 5600, d: 296, cell: 300, tile: 520, k: 0.82, skirt: 520, skirtK: 0.5 },
     { mesh: 'apron', x: -160, y: Y, z: -60, w: 100, d: 60, k: 0.5, skirt: 520 }, { mesh: 'apron', x: 4700, y: Y, z: -60, w: 100, d: 60, k: 0.5, skirt: 520 },   // under the fronts of the two end walls
     { mesh: 'apron', x: -60, y: Y, z: 0.6, w: 4760, d: 3, k: 0.5, skirt: 520 },   // the front of the ground under the floors' own 220-deep fronts: the square's camera looked under them (kept in this chunk: a deeper floor makes its chunk's box taller and the street, the outskirts and the square were then all drawn together)
-    { mesh: 'apron', x: -12000, y: Y, z: 2896, w: 29000, d: 14000, cell: 3600, tile: 700, k: 0.66 },
-    { mesh: 'apron', x: 6800, y: Y, z: 296, w: 10200, d: 2600, cell: 1300, tile: 700, k: 0.68 }, { mesh: 'apron', x: -12000, y: Y, z: 296, w: 10000, d: 2600, cell: 1300, tile: 700, k: 0.68 },
+    // THINGS (11-29, ENV_KIT 25.5): a coarse far apron does not END at the edge of a finer one (cells of 3600 against cells of 330: the edges share no vertices and single
+    // pixels of nothing showed along z 2896 in the story's 'years' and opening shots) - it lies 3 / 5 lower and runs 36 px UNDER its neighbour
+    { mesh: 'apron', x: -12000, y: Y - 5, z: 2860, w: 29000, d: 14036, cell: 3600, tile: 700, k: 0.66 },
+    { mesh: 'apron', x: 6764, y: Y - 3, z: 260, w: 10236, d: 2636, cell: 1300, tile: 700, k: 0.68 }, { mesh: 'apron', x: -12000, y: Y - 3, z: 260, w: 10036, d: 2636, cell: 1300, tile: 700, k: 0.68 },
     // far out, a bank of land that rises just over the horizon: where the ground ends the picture goes on into the sky's own haze, not into a bare strip of its foot
-    { mesh: 'ridge', x: -12000, y: Y, z: 16000, x1: 17000, z1: 16000, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 3 },
-    { mesh: 'ridge', x: -11800, y: Y, z: 300, x1: -11800, z1: 16000, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 5, to: [2000, 8000] },
-    { mesh: 'ridge', x: 16800, y: Y, z: 300, x1: 16800, z1: 16000, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 7, to: [2000, 8000] },
+    // (THINGS 11-29: the three banks CROSS at the far corners - each ran exactly to the corner and, leaning away from the land, left a V of nothing between their ends
+    // that dipped under the horizon: 81 pixels at the right edge of the 'two_keepers' shot)
+    { mesh: 'ridge', x: -13400, y: Y, z: 16000, x1: 18400, z1: 16000, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 3 },
+    { mesh: 'ridge', x: -11800, y: Y, z: 300, x1: -11800, z1: 17500, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 5, to: [2000, 8000] },
+    { mesh: 'ridge', x: 16800, y: Y, z: 300, x1: 16800, z1: 17500, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 7, to: [2000, 8000] },
     // the road west: a row of trees on either side, a hedge, a farm
     { mesh: 'treeline', x: -230, y: Y, z: 44, x1: -2300, z1: 20, n: 8, h: 330, hv: 0.3, wob: 26, kind, tint: tree, seed: 4, detail: true },
     { mesh: 'treeline', x: -210, y: Y, z: 262, x1: -2300, z1: 300, n: 7, h: 350, hv: 0.3, wob: 26, kind, tint: tree, seed: 9, detail: true },
@@ -77,7 +81,7 @@ export function beyondGraveyard(now) {
     { mesh: 'apron', x: -2600, y: LOW, z: -1300, w: 6400, d: 1241, cell: 430, tile: 520, k: 0.84 }, { mesh: 'bushes', x: -300, y: LOW, z: -420, w: 1800, d: 300, n: 7, h: 60, tint: bush, seed: 7 }, { mesh: 'gravefield', x: 100, y: LOW, z: -300, w: 1000, d: 200, n: 9, h: 70, tint: stone, seed: 31 },   // DETAIL: the ground at the foot of the front wall: the oldest graves lie down there
     { mesh: 'apron', x: 0, y: Y, z: 2180, w: 1200, d: 940, cell: 300, tile: 520, k: 0.7 },
     { mesh: 'apron', x: 10, y: Y, z: 0.6, w: 1180, d: 3, k: 0.5, skirt: 520 },   // the front of the ground under the road's and the gardens' own fronts
-    { mesh: 'apron', x: -12000, y: Y, z: 3100, w: 25200, d: 14000, cell: 3600, tile: 700, k: 0.64 }, { mesh: 'apron', x: -12000, y: Y, z: -60, w: 9400, d: 3180, cell: 1600, tile: 700, k: 0.66, skirt: 420 }, { mesh: 'apron', x: 3800, y: Y, z: -60, w: 9400, d: 3180, cell: 1600, tile: 700, k: 0.66, skirt: 420 },
+    { mesh: 'apron', x: -12000, y: Y - 5, z: 3070, w: 25200, d: 14030, cell: 3600, tile: 700, k: 0.64 }, { mesh: 'apron', x: -12000, y: Y - 3, z: -60, w: 9436, d: 3180, cell: 1600, tile: 700, k: 0.66, skirt: 420 }, { mesh: 'apron', x: 3764, y: Y - 3, z: -60, w: 9436, d: 3180, cell: 1600, tile: 700, k: 0.66, skirt: 420 },   // (THINGS 11-29: the coarse far aprons lie lower and run under the finer ones - see beyondEshville)
     // graves outside the walls, thinning out with the distance
     { mesh: 'gravefield', x: -520, y: Y, z: 120, w: 480, d: 760, n: 22, h: 80, tint: stone, seed: 2 }, { mesh: 'gravefield', x: 1240, y: Y, z: 120, w: 480, d: 760, n: 22, h: 80, tint: stone, seed: 5 },
     { mesh: 'gravefield', x: -620, y: Y, z: 960, w: 580, d: 1200, n: 30, h: 84, tint: stone, seed: 7 }, { mesh: 'gravefield', x: 1240, y: Y, z: 960, w: 580, d: 1200, n: 30, h: 84, tint: stone, seed: 11 },
@@ -90,9 +94,9 @@ export function beyondGraveyard(now) {
     { mesh: 'farhouse', x: -900, y: Y, z: 1500, w: 190, d: 150, h: 170, rh: 150, tint: stone, roofTint: hill, lit, glow: [0.7, 0.9, 1], emis: 5, seed: 4 },
     { mesh: 'farhouse', x: 2100, y: Y, z: 1100, w: 170, d: 140, h: 150, rh: 140, tint: stone, roofTint: hill, lit: 0, seed: 6 },
     // low hills behind everything: dark shapes in the mist; far out a bank that rises just over the horizon
-    { mesh: 'ridge', x: -12000, y: Y, z: 16500, x1: 13200, z1: 16500, h: 900, amp: 0.12, seg: 2400, depth: 700, tint: hill, seed: 21 },
-    { mesh: 'ridge', x: -11800, y: Y, z: -60, x1: -11800, z1: 16500, h: 900, amp: 0.12, seg: 2400, depth: 700, tint: hill, seed: 23, to: [600, 8000] },
-    { mesh: 'ridge', x: 13000, y: Y, z: -60, x1: 13000, z1: 16500, h: 900, amp: 0.12, seg: 2400, depth: 700, tint: hill, seed: 27, to: [600, 8000] },
+    { mesh: 'ridge', x: -13400, y: Y, z: 16500, x1: 14600, z1: 16500, h: 900, amp: 0.12, seg: 2400, depth: 700, tint: hill, seed: 21 },   // (THINGS 11-29: the banks cross at the far corners)
+    { mesh: 'ridge', x: -11800, y: Y, z: -60, x1: -11800, z1: 18000, h: 900, amp: 0.12, seg: 2400, depth: 700, tint: hill, seed: 23, to: [600, 8000] },
+    { mesh: 'ridge', x: 13000, y: Y, z: -60, x1: 13000, z1: 18000, h: 900, amp: 0.12, seg: 2400, depth: 700, tint: hill, seed: 27, to: [600, 8000] },
     { mesh: 'ridge', x: -3200, y: Y, z: 2900, x1: 4400, z1: 3000, h: 300, amp: 0.4, seg: 260, depth: 420, tint: hill, seed: 5 },
     { mesh: 'ridge', x: -2700, y: Y, z: 200, x1: -2500, z1: 3000, h: 260, amp: 0.4, seg: 260, depth: 380, tint: hill, seed: 9, to: [600, 1500] },
     { mesh: 'ridge', x: 3700, y: Y, z: 200, x1: 3900, z1: 3000, h: 260, amp: 0.4, seg: 260, depth: 380, tint: hill, seed: 12, to: [600, 1500] },

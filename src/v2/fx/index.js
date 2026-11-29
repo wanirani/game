@@ -17,14 +17,15 @@ import { makeTextures, Particles, Quads, Ribbons, Meshes, Lights, Q, MAX_LIGHTS,
 import { Feel, hurtFlash, hurtShake, dissolveK, FX_DISSOLVE_GLSL } from './feel.js';
 import { Post } from './post.js';
 import { PRESETS, PRESET_IDS, PRESET_LIST, Seqs } from './presets.js';
+import { WorldRings, RG, MAX_RINGS } from './worldrings.js';
 
-export { FX_LIGHT_GLSL, FX_DISSOLVE_GLSL, hurtFlash, hurtShake, dissolveK, PRESETS, PRESET_LIST, PRESET_IDS, MAX_LIGHTS };
+export { FX_LIGHT_GLSL, FX_DISSOLVE_GLSL, hurtFlash, hurtShake, dissolveK, PRESETS, PRESET_LIST, PRESET_IDS, MAX_LIGHTS, RG, MAX_RINGS };
 
 /** 품질 단계별 고정 상한. 버퍼는 high 크기로 한 번만 잡고, 단계는 쓰는 양만 줄인다 (단계를 바꿔도 다시 할당하지 않는다). */
 export const TIERS = {
-  low:  { particles: 1024, quads: 48,  ribbons: 8,  meshes: 10, lights: 3, seqs: 24, pScale: 0.42, bloom: 0, coverSoft: 0.35, coverHard: 0.9 },
-  mid:  { particles: 2048, quads: 96,  ribbons: 14, meshes: 18, lights: 5, seqs: 36, pScale: 0.7,  bloom: 2, coverSoft: 0.5,  coverHard: 1.3 },
-  high: { particles: 4096, quads: 128, ribbons: 20, meshes: 28, lights: 8, seqs: 48, pScale: 1.0,  bloom: 3, coverSoft: 0.7,  coverHard: 1.8 },
+  low:  { particles: 1024, quads: 48,  ribbons: 8,  meshes: 10, lights: 3, seqs: 24, rings: 4, pScale: 0.42, bloom: 0, coverSoft: 0.35, coverHard: 0.9 },
+  mid:  { particles: 2048, quads: 96,  ribbons: 14, meshes: 18, lights: 5, seqs: 36, rings: 6, pScale: 0.7,  bloom: 2, coverSoft: 0.5,  coverHard: 1.3 },
+  high: { particles: 4096, quads: 128, ribbons: 20, meshes: 28, lights: 8, seqs: 48, rings: 8, pScale: 1.0,  bloom: 3, coverSoft: 0.7,  coverHard: 1.8 },
 };
 const REF_AREA = 960 * 726;   // 폴드를 편 논리 화면 넓이 (덧칠 넓이의 기준)
 
@@ -41,8 +42,9 @@ class Fx {
     this.feel = new Feel();
     this.post = new Post(gl, 0);
     this.seqs = new Seqs(H.seqs);
+    this.rings = new WorldRings(gl);                                // MAGIC: rings of light that run over the world, composed from the frame's depth (worldrings.js; the scene gives them the frame)
     this.fr = new Float64Array([0, 1, 0.4, 0]);                    // 프레임 값 [효과 시간, 밝기 조절, 가림 최소 알파, 효과 dt] — 모든 묶음이 이 배열을 같이 본다
-    for (const m of [this.particles, this.quads, this.ribbons, this.meshes, this.lights, this.seqs, this.post]) m.fr = this.fr;
+    for (const m of [this.particles, this.quads, this.ribbons, this.meshes, this.lights, this.seqs, this.post, this.rings]) m.fr = this.fr;
     this.groundY = opts.groundY ?? 0; this.onEvent = opts.onEvent ?? null; this.lightPools = !!opts.lightPools;
     this.postOn = opts.post !== false;
     this.feelOn = opts.feel !== false;                            // false 면 프리셋이 손맛(멈춤·흔들림·번쩍임)을 내지 않는다
@@ -64,7 +66,7 @@ class Fx {
   /** 품질 단계 바꾸기 ('low' | 'mid' | 'high'). 살아 있는 효과는 지운다. */
   setTier(name) {
     const T = TIERS[name] ?? TIERS.mid; this.tier = TIERS[name] ? name : 'mid'; this.T = T;
-    this.particles.reset(T.particles); this.particles.scale = T.pScale; this.quads.reset(T.quads); this.ribbons.reset(T.ribbons); this.meshes.reset(T.meshes); this.lights.reset(T.lights); this.seqs.reset(T.seqs);
+    this.particles.reset(T.particles); this.particles.scale = T.pScale; this.quads.reset(T.quads); this.ribbons.reset(T.ribbons); this.meshes.reset(T.meshes); this.lights.reset(T.lights); this.seqs.reset(T.seqs); this.rings.reset(T.rings);
     this.post.setLevels(this.postOn ? T.bloom : 0);
     this.feel.darken(0);   // 검수: 시퀀스(궁극기)가 걸어 둔 '장면 어둡게'는 시퀀스와 함께 지운다 — 안 그러면 도중에 단계를 바꿨을 때 화면이 영영 어둡다
   }
@@ -83,7 +85,7 @@ class Fx {
     const fdt = realDt * F.fxScale; fr[0] += fdt; fr[3] = fdt;
     P.update(); Qd.update(); R.update(); M.update();
     this.seqs.update(this);
-    L.update();
+    L.update(); this.rings.update();
     // 밝기·개수 조절기: 살아 있는 입자의 덧칠 넓이가 화면의 soft 배를 넘으면 장식 입자를 줄이고 더하기 색을 낮춘다
     const cov = this.particles.liveArea / REF_AREA, T = this.T;
     const over = Math.min(1, Math.max(0, (cov - T.coverSoft) / (T.coverHard - T.coverSoft)));
@@ -105,7 +107,7 @@ class Fx {
     const fdt = realDt * this._fs; fr[0] += fdt; fr[3] = fdt;
     this.particles.update(); this.quads.update(); this.ribbons.update(); this.meshes.update();
     this.seqs.update(this);
-    this.lights.update();
+    this.lights.update(); this.rings.update();
     const cov = this.particles.liveArea / REF_AREA, T = this.T;
     const over = Math.min(1, Math.max(0, (cov - T.coverSoft) / (T.coverHard - T.coverSoft)));
     this.particles.gov = 1 - over * 0.75; fr[1] += ((1 - over * 0.45) - fr[1]) * Math.min(1, realDt * 8);
@@ -150,9 +152,9 @@ class Fx {
   /** 모든 효과 지우기 (방을 옮길 때) */
   clear() { this.setTier(this.tier); this.feel.reset(); }
   /** 디버그용: 지금 화면 덧칠 넓이(화면 대비 배수)와 개수 */
-  measure() { const p = this.particles.measure(), q = this.quads.measure(), m = this.meshes.measure(); return { particles: p.n, quads: q.n, meshes: m.n, ribbons: this.ribbons.live, lights: this.lights.count, overdraw: (p.area + q.area + m.area) / REF_AREA }; }
-  get gpuBytes() { return this.tex.bytes + this.particles.data.byteLength + this.quads.data.byteLength + this.ribbons.verts.byteLength + this.meshes.bytes + this.post.bytes; }
-  dispose() { const gl = this.gl; this.particles.dispose(); this.quads.dispose(); this.ribbons.dispose(); this.meshes.dispose(); this.post.dispose(); gl.deleteTexture(this.tex.atlas); gl.deleteTexture(this.tex.decal); gl.deleteTexture(this.tex.noise); this.ok = false; }
+  measure() { const p = this.particles.measure(), q = this.quads.measure(), m = this.meshes.measure(); return { particles: p.n, quads: q.n, meshes: m.n, ribbons: this.ribbons.live, lights: this.lights.count, rings: this.rings.live, overdraw: (p.area + q.area + m.area) / REF_AREA }; }
+  get gpuBytes() { return this.tex.bytes + this.particles.data.byteLength + this.quads.data.byteLength + this.ribbons.verts.byteLength + this.meshes.bytes + this.post.bytes + this.rings.bytes; }
+  dispose() { const gl = this.gl; this.particles.dispose(); this.quads.dispose(); this.ribbons.dispose(); this.meshes.dispose(); this.post.dispose(); this.rings.dispose(); gl.deleteTexture(this.tex.atlas); gl.deleteTexture(this.tex.decal); gl.deleteTexture(this.tex.noise); this.ok = false; }
 }
 const _lc = [0, 0, 0, 0];
 

@@ -690,7 +690,7 @@ export default class V2Game extends Scene {
     if (fx) {
       const P = PRESET_IDS, x = h.x + 60, y = h.y, z = h.z, ev = fx.onEvent;
       fx.onEvent = null; fx.feelOn = false;   // warm-up is silent and must not leave a hit-stop or a flash behind
-      for (const n of ['hit.slash.light', 'hit.slash.heavy', 'hit.crit', 'hit.finisher', 'hit.guard', 'move.dash', 'move.land', 'move.step', 'move.jump', 'enemy.hurt', 'enemy.death.bone', 'enemy.death.ash']) if (P[n] !== undefined) fx.playAt(P[n], x, y + 50, z, 1, 0, 1, x + 200, y, z);
+      for (const n of ['hit.slash.light', 'hit.slash.heavy', 'hit.crit', 'hit.finisher', 'hit.guard', 'move.dash', 'move.land', 'move.step', 'move.jump', 'enemy.hurt', 'enemy.death.bone', 'enemy.death.ash', 'bell.echo']) if (P[n] !== undefined) fx.playAt(P[n], x, y + 50, z, 1, 0, 1, x + 200, y, z);
       const el = elementOf(this.pos, null); shotImpact(fx, el, x, y + 50, z, y);
       const rb = fx.ribbons.start(DASH_TRAIL); fx.ribbons.push(rb, x, y + 50, z, 0, 0, 0); fx.update(0.02); fx.ribbons.push(rb, x + 30, y + 50, z, 0, 0, 0); fx.ribbons.end(rb);
       fx.feel.flash(1, 1, 1, 0.2); fx.update(0.03);
@@ -1248,7 +1248,8 @@ export default class V2Game extends Scene {
     this._decals(b, a); const nDecal = b.n - nSky;
     this._glows(b); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal;
     const cxT = this.cx.on ? this.cx.target(w, hgt) : null;   // CROSSING: while the ring runs over the old night / the new night opens, the frame goes into a copy (colour + depth) first
-    if (fx) fx.post.begin(w, hgt, cxT); else if (cxT) gl.bindFramebuffer(gl.FRAMEBUFFER, cxT);
+    const rgT = !cxT && fx && fx.rings.active ? fx.rings.target(w, hgt) : null;   // MAGIC: while a ring of light runs over the world (echo, knell, lantern, the queen's voice) the frame goes into the effect engine's copy (src/v2/fx/worldrings.js)
+    if (fx) fx.post.begin(w, hgt, cxT ?? rgT); else if (cxT) gl.bindFramebuffer(gl.FRAMEBUFFER, cxT);
     glr.begin(vp, W.fog, W.sky.top, this.A);
     glr.uploadDyn(b.n);
     glr.drawDyn(this.skyTex, 0, nSky, false);
@@ -1275,6 +1276,7 @@ export default class V2Game extends Scene {
     glr.stats.draws += cr.stats.draws; glr.stats.tris += cr.stats.tris;
     if (fx) { fx.draw(this.fxCam); fx.post.end(fx.feel.screen); }
     if (cxT) this.cx.compose(w, hgt);   // CROSSING: one pass composes the screen from the copy (crossing.js)
+    else if (rgT) fx.rings.compose(w, hgt, fx.post, this.eye, this.camR, this.camU, this.camF, this.focal / (g.viewW / 2), this.focal / (g.viewH / 2), this.A, this.vp[14] - this.A * this.vp[15]);   // MAGIC: one pass adds the rings
   }
   /** visible chunks only (bounding box against the view frustum) */
   _cull(m) {
