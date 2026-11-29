@@ -567,6 +567,26 @@ try {
   const a = drop(true), b = drop(false);
   ok('a roll begun at the top of a jump still floats: in its first ten ticks he sinks less than half as far as without it', a.air && a.rolling && b.d > 30 && a.d > 0 && a.d < 0.45 * b.d, `sinks ${a.d.toFixed(1)} px with the roll, ${b.d.toFixed(1)} px without`); }
 
+// ── WHIP3 (2026-11-29): the thrown hook is not cut (W1a) ──
+{
+  const ring = (s) => s.hookPoints.push({ id: 'r1', x: 250, y: 0, z: 40, to: [300, 50] });
+  { // a blow at the end of each tick of the throw - the tick the hook is thrown and the nine before the latch (0.16 s): none lands, every hook latches and lands
+    let good = 0, left = 0; const out = [];
+    for (let k = 0; k < 10; k++) {
+      const s = mk(); ring(s); s.update(DT, {}); s.update(DT, { skill: true }); const thrown = s.hero.act === 'hook'; for (let i = 0; i < k; i++) s.update(DT, {});
+      const early = s.log.some((l) => l[0] === 'hook' && l[3] === 'latch'), hp0 = s.hero.hp, r = s.hurtHero(10, -1, 0, { atk: { str: 'H' } }); s.stop = 0;
+      let ifrLand = -1; for (let i = 0; i < 60; i++) { const was = s.hero.act; s.update(DT, {}); if (was === 'hook' && s.hero.act === null && ifrLand < 0) ifrLand = s.hero.ifr; }
+      const cnt = (p) => s.log.filter((l) => l[0] === 'hook' && l[3] === p).length; if (ifrLand > left) left = ifrLand;
+      if (thrown && !early && r === false && s.hero.hp === hp0 && cnt('throw') === 1 && cnt('latch') === 1 && cnt('land') === 1 && s.hero.onGround && Math.abs(s.hero.x - 300) < 2 && Math.abs(s.hero.z - 50) < 2 && ifrLand >= 0 && ifrLand <= DT + 1e-9) good++;
+      else out.push(`blow after throw tick ${k}: thrown ${thrown}, latched before the blow ${early}, the blow ${r}, health ${hp0} -> ${s.hero.hp}, throw/latch/land ${cnt('throw')}/${cnt('latch')}/${cnt('land')}, untouchable time left at the landing ${ifrLand.toFixed(3)}`);
+    }
+    ok('WHIP3 the thrown hook is not cut: a blow at the end of each of the throw\'s ten ticks (the throw\'s own tick and the nine before the latch) does not land - every hook latches and lands, and no untouchable time is left over once he has landed', good === 10, out.slice(0, 3).join(' | ') || `10 of 10 latch and land · untouchable time left at the landing ${left.toFixed(4)} s at most`); }
+  { // what stays: a press made BEFORE a blow is dropped by it - nothing fires across a hit (PLAY_API 1.1)
+    const s = mk(); ring(s); s.update(DT, {}); s.update(DT, { attack: true }); s.update(DT, {}); s.update(DT, { skill: true }); const carried = s.hero.bufS > 0 && s.hero.act === null; s.update(DT, {});
+    const r = s.hurtHero(5, -1, 0, {}); s.stop = 0; const after = s.hero.bufS; run(s, 1.2, {});
+    ok('WHIP3 what stays: a skill pressed inside the first hit and a blow one tick later - the press is dropped, no hook after the stun', carried && r === 'hurt' && after === 0 && !s.log.some((l) => l[0] === 'hook'), `carried before the blow ${carried} · the blow ${r} · carried after it ${after} · hook events ${s.log.filter((l) => l[0] === 'hook').length}`); }
+}
+
 Math.random = realRandom;
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }
