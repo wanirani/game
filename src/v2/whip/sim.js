@@ -313,7 +313,14 @@ export class Whip {
         // ... and when that lies to the side of the authored strike (a wide third hit that only reaches someone beside or behind), the DRAWN lash does not
         // jump there in one tick: it starts on the authored bearing and swings over during the first frames of the hit-stop (drawn(); 20 degrees and up)
         const ax = W[0] - r.x, az = W[2] - r.z, bx = sw.hx - r.x, bz = sw.hz - r.z, pn = this.pin;
-        const an = ax * ax + az * az > 400 && bx * bx + bz * bz > 400 ? Math.atan2(bx * az - bz * ax, bx * ax + bz * az) : 0;
+        let an = ax * ax + az * az > 400 && bx * bx + bz * bz > 400 ? Math.atan2(bx * az - bz * ax, bx * ax + bz * az) : 0;
+        // WHIP3: "to the side" is judged about the HERO as well as about the hand. Seen from the hand alone, an enemy close in front (the third hit at 59 px, the first at
+        // 36) counted as a side hit - the hand is 30 px out, so its bearing to a near hit point is anything - and the lash swung over and lost its streak on a hit
+        // straight ahead. And a plunge never swings over: it comes down from over the head in one tick as it is, onto whoever it strikes.
+        if (an !== 0) {
+          const cx = W[0] - this.bx, cz = W[2] - this.bz, dx = sw.hx - this.bx, dz = sw.hz - this.bz, ac = cx * cx + cz * cz > 400 && dx * dx + dz * dz > 400 ? Math.atan2(dx * cz - dz * cx, dx * cx + dz * cz) : 0;
+          if (sh.hold != null || (ac <= 0.35 && ac >= -0.35)) an = 0;
+        }
         if (an > 0.35 || an < -0.35) { pn.ang = an; pn.e = pn.e0 = 0; this.hist[3] = 0; }   // (WHIP3: the streak of the strike that went elsewhere is no longer put out in one frame - it fades while the lash swings over (update). Its newest point goes dark at once: from there a straight band would run toward the hit)
         else pn.e = pn.e0 = 1;
       }

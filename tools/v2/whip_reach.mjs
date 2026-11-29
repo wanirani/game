@@ -103,21 +103,23 @@ function play(o) {
   const lash = (dt, rdt) => { for (const q of L) { if (dt > 0) { if (q.aim) aimOf(sim, q.w); q.M.driveWhip(q.w, h, TUNE, null); } q.w.update(dt, hand, rdt); } };
   /** the nearest node of the DRAWN lash (from the third on) to a body cylinder */
   const bodyD = (B) => { let m = 1e9; whip.drawn(1, N); for (let i = 2; i < whip.n; i++) { const q = i * 3, dh = Math.max(0, Math.hypot(N[q] - B.ex, N[q + 2] - B.ez) - B.er), y = N[q + 1], dv = y < B.ey ? B.ey - y : y > B.ey + B.eh ? y - B.ey - B.eh : 0, d = Math.hypot(dh, dv); if (d < m) m = d; } return m; };
-  const same = () => { if (L.length < 2) return true; const a = new Uint32Array(L[0].w.nodes.buffer), b = new Uint32Array(L[1].w.nodes.buffer), c = new Uint32Array(L[0].w.hist.buffer), d = new Uint32Array(L[1].w.hist.buffer); if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; if (o.nodesOnly) return true; if (c.length !== d.length) return false; for (let i = 0; i < c.length; i++) if (c[i] !== d[i]) return false; return true; };
+  const bits = (x, y) => { const a = new Uint32Array(x.buffer, x.byteOffset, x.length), b = new Uint32Array(y.buffer, y.byteOffset, y.length); if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+  let diff = -1, diffH = -1, oldSwung = false;   // the first tick on which the two lashes' nodes / streaks are not bit for bit the same · the lash of --same swung over where today's did not
+  const same = (i) => { if (L.length < 2) return; if (diff < 0 && !bits(L[0].w.nodes, L[1].w.nodes)) diff = i; if (diffH < 0 && !bits(L[0].w.hist, L[1].w.hist)) { diffH = i; oldSwung = L[1].w.pin.e0 < 1 && !(L[0].w.pin.e0 < 1); } };
   for (let i = 0; i < 20; i++) { tick++; sim.update(DT, {}); sim.stop = 0; h.x = X0; h.z = Z0; h.dirX = ca; h.dirZ = sa; pose(DT); lash(DT, DT); }
   if (o.start) { const mv = MOVES[o.start]; if (o.air) { h.onGround = false; h.y = 200; h.vy = 0; } if (mv.kind === 'whip') h.whipLv = 1; sim._startMove(h, mv, ca, sa, true); }
-  const rows = []; let diff = -1, lastTip = null; tick = 0;
+  const rows = []; let lastTip = null; tick = 0;
   for (let i = 0; i < (o.n ?? 70); i++, tick++) {
-    if (frozen > 0) { frozen--; lash(0, DT); const H0 = hits[0], e = H0.e; rows.push({ i, ice: true, d: bodyD({ ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h }), pe: whip.pin.e, live: whip.trailLive }); if (diff < 0 && !same()) diff = i; continue; }
+    if (frozen > 0) { frozen--; lash(0, DT); const H0 = hits[0], e = H0.e; rows.push({ i, ice: true, d: bodyD({ ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h }), pe: whip.pin.e, live: whip.trailLive }); same(i); continue; }
     sim.update(DT, o.seq ? o.seq(i) : { mx: o.start && h.move ? ca : 0, mz: o.start && h.move ? sa : 0 }); sim.stop = 0; for (const e of sim.enemies) e.hp = e.hpMax;
     pose(DT); lash(DT, DT);
-    if (diff < 0 && !same()) diff = i;
+    same(i);
     whip.drawn(1, N); const o3 = (whip.n - 1) * 3, tip = [N[o3], N[o3 + 1], N[o3 + 2]], step = lastTip ? Math.hypot(tip[0] - lastTip[0], tip[1] - lastTip[1], tip[2] - lastTip[2]) : 0; lastTip = tip;
     const hitNow = hits.filter((q) => q.k === tick), H0 = hitNow[0] ?? hits[0], e = H0 ? H0.e : sim.enemies[0];
     rows.push({ i, mv: h.move ? h.move.id : '-', mt: h.moveT, s: whip.sw.s, mode: whip.mode, land: h.plungeLand, hy: h.y, pe: whip.pin.e, yaw: whip.yaw ?? 0, live: whip.trailLive, step, hit: hitNow.length ? hitNow : null,
       d: e ? bodyD({ ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h }) : -1, tipHit: H0 ? Math.hypot(whip.tip.x - H0.x, whip.tip.y - H0.y, whip.tip.z - H0.z) : -1 });
   }
-  return { rows, hits, cracks, diff, h, sim };
+  return { rows, hits, cracks, diff, diffH, oldSwung, h, sim };
 }
 
 const ids = Object.keys(MOVES), noShape = ids.filter((id) => !WHIP_SHAPES[id] && !WHIP_SHAPES[WHIP_ALIAS[id]]);
@@ -218,26 +220,28 @@ if (part(4)) {
 
 if (part(5) && OLD) {
   console.log(`\n5  the lash of ${SAME} beside today's, the same rules driving both: nodes and streak bit for bit on every tick`);
-  let cases = 0, diffs = 0; const out = [];
-  const one = (label, o, must) => { const R = play({ ...o, both: true }); cases++; if (R.diff >= 0) { diffs++; if (must) { out.push(`${label}: differs from tick ${R.diff}`); } } return R; };
-  for (const id of ids) for (let k = 0; k < 8; k++) one(`${id} in the air, facing ${k * 45}`, { a: (k * Math.PI) / 4, foes: [], start: id, air: MOVES[id].kind === 'plunge', n: 70 }, true);
-  const c0 = cases, d0 = diffs; console.log(`   air swings (6 moves x 8 facings): ${c0 - d0} of ${c0} identical`);
-  for (const id of ids) { const mv = MOVES[id], reach = mv.box ? mv.box.f1 : mv.arc.r; for (const q of mv.kind === 'plunge' ? [{ f: 40, r: 0 }, { f: 70, r: 0 }, { f: 40, r: 30 }] : [{ f: Math.max(34, reach * 0.3), r: 0 }, { f: reach * 0.62, r: 0 }, { f: reach * 0.95, r: 0 }, { f: reach * 0.6, r: 30 }, { f: reach * 0.6, r: -30 }]) for (let k = 0; k < 8; k++) one(`${id} with an enemy at (${q.f.toFixed(0)}, ${q.r})`, { a: (k * Math.PI) / 4, foes: [q], start: id, air: mv.kind === 'plunge', freeze: 8, n: 70 }, true); }
-  const c1 = cases, d1 = diffs; console.log(`   an enemy in front or inside the aim cone - the hero turns to him as he strikes (6 moves x 3-5 places x 8 facings): ${c1 - c0 - (d1 - d0)} of ${c1 - c0} identical`);
-  for (const id of ['c1', 'c2', 'c3', 'sweep']) { const reach = MOVES[id].box ? MOVES[id].box.f1 : MOVES[id].arc.r; for (let k = 0; k < 8; k++) one(`${id} with one enemy in front and one beside`, { a: (k * Math.PI) / 4, foes: [{ f: reach * 0.6, r: 0 }, { f: 0, r: 44 }], start: id, freeze: 8, n: 70 }, true); }
-  const c2 = cases, d2 = diffs; console.log(`   one enemy in front and a second one beside (the lash stays on the one in front; 4 moves x 8 facings): ${c2 - c1 - (d2 - d1)} of ${c2 - c1} identical`);
+  const out = []; let G = null;
+  const open = () => { G = { n: 0, nodes: 0, streak: 0, swung: 0 }; };
+  const one = (label, o) => { const R = play({ ...o, both: true }); G.n++; if (R.diff < 0) G.nodes++; else out.push(`${label}: the NODES differ from tick ${R.diff}`); if (R.diffH < 0) G.streak++; else if (R.diff < 0 && R.oldSwung) G.swung++; else if (R.diff < 0) out.push(`${label}: the streak differs from tick ${R.diffH} and the old lash did not swing over there`); return R; };
+  const line = (what) => console.log(`   ${what}: nodes identical in ${G.nodes} of ${G.n} · streak identical in ${G.streak} of ${G.n}${G.swung ? ` · in the other ${G.swung} the old lash swung over a hit that today's lands on at once (its streak was put out on the hit tick; today's keeps it)` : ''}`);
+  open(); for (const id of ids) for (let k = 0; k < 8; k++) one(`${id} in the air, facing ${k * 45}`, { a: (k * Math.PI) / 4, foes: [], start: id, air: MOVES[id].kind === 'plunge', n: 70 });
+  line('air swings (6 moves x 8 facings)');
+  open(); for (const id of ids) { const mv = MOVES[id], reach = mv.box ? mv.box.f1 : mv.arc.r; for (const q of mv.kind === 'plunge' ? [{ f: 40, r: 0 }, { f: 70, r: 0 }, { f: 40, r: 30 }] : [{ f: Math.max(34, reach * 0.3), r: 0 }, { f: reach * 0.62, r: 0 }, { f: reach * 0.95, r: 0 }, { f: reach * 0.6, r: 30 }, { f: reach * 0.6, r: -30 }]) for (let k = 0; k < 8; k++) one(`${id} with an enemy at (${q.f.toFixed(0)}, ${q.r}), facing ${k * 45}`, { a: (k * Math.PI) / 4, foes: [q], start: id, air: mv.kind === 'plunge', freeze: 8, n: 70 }); }
+  line('an enemy in front or inside the aim cone - the hero turns to him as he strikes (6 moves x 3-5 places x 8 facings)');
+  open(); for (const id of ['c1', 'c2', 'c3', 'sweep']) { const reach = MOVES[id].box ? MOVES[id].box.f1 : MOVES[id].arc.r; for (let k = 0; k < 8; k++) one(`${id} with one enemy in front and one beside, facing ${k * 45}`, { a: (k * Math.PI) / 4, foes: [{ f: reach * 0.6, r: 0 }, { f: 0, r: 44 }], start: id, freeze: 8, n: 70 }); }
+  line('one enemy in front and a second one beside (the lash stays on the one in front; 4 moves x 8 facings)');
   for (const [name, f, r] of [['in front', 46, 0], ['beside', 0, -52], ['behind', -46, 0]]) {
-    let n = 0, same = 0, b1 = 0, b2 = 0, other = 0;
+    let n = 0, same = 0, b1 = 0, b2 = 0, other = 0, ground = 0;
     for (const J of [3, 6, 30]) for (let A = 6; A <= 26; A++) {
-      const R = play({ a: 0, foes: [{ f, r }], seq: (i) => ({ jump: i === 2, jumpHeld: i >= 2 && i < 2 + J, attack: i === 2 + A }), freeze: 6, n: 80, both: true, nodesOnly: true }), H = R.hits.find((q) => q.id === 'plunge'); n++;
+      const R = play({ a: 0, foes: [{ f, r }], seq: (i) => ({ jump: i === 2, jumpHeld: i >= 2 && i < 2 + J, attack: i === 2 + A }), freeze: 6, n: 80, both: true }), H = R.hits.find((q) => q.id === 'plunge'); n++;
       if (R.diff < 0) { same++; continue; }
+      if (!H && R.hits.length && R.rows.some((q) => q.hit && Math.abs(q.yaw) > 0.3)) { ground++; continue; }   // the attack came after the landing: a first hit on the ground with the enemy at his flank - W2's own case (part 3)
       const i0 = H ? R.rows.findIndex((q) => q.i === H.k) : -1, q0 = R.rows[i0], prev = R.rows[i0 - 1];
-      if (H && R.diff === H.k && prev && prev.mode !== 'swing') b2++; else if (H && R.diff === H.k && prev && q0.s - prev.s > 0.3) b1++; else { other++; out.push(`plunge timing J${J} A${A}, enemy ${name}: differs from tick ${R.diff} (hit on tick ${H ? H.k : '-'}) and is neither of the two cases W3 changes`); }
+      if (H && R.diff === H.k && prev && prev.mode !== 'swing') b2++; else if (H && R.diff === H.k && prev && q0.s - prev.s > 0.3) b1++; else { other++; out.push(`plunge timing J${J} A${A}, enemy ${name}: the nodes differ from tick ${R.diff} (the plunge's hit on tick ${H ? H.k : '-'}, lash phase ${prev ? prev.s.toFixed(2) : '?'} -> ${q0 ? q0.s.toFixed(2) : '?'}) - neither of the two cases W3 changes`); }
     }
-    console.log(`   the plunge, 63 timings, enemy ${name} (nodes only): ${same} identical · ${b1} differ from the hit tick on because he landed on the tick the window opened (W3-1) · ${b2} because the plunge landed on its first tick (W3-2) · other ${other}`);
-    cases += n; diffs += n - same;
+    console.log(`   the plunge, 63 timings, enemy ${name} (nodes): ${same} identical · ${b1} differ from the hit tick on because he landed on the tick the window opened (W3-1) · ${b2} because the plunge landed on its first tick (W3-2)${ground ? ` · ${ground} were no plunge (the attack came after the landing: a first hit with the enemy at his flank, where W2 turns the lash)` : ''} · other ${other}`);
   }
-  for (const l of out.slice(0, 12)) console.log('     ' + l);
+  for (const l of out.slice(0, VERB ? 999 : 12)) console.log('     ' + l);
   if (out.length) flag(`part 5 · ${out.length} case(s) where the lash without a side target is not bit for bit the lash of ${SAME}`);
 } else if (part(5) && ONLY) console.log('\n5  needs --same <tree>');
 
