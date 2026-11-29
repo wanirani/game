@@ -543,6 +543,16 @@ try {
     ok(`every press made while he is being carried fires (${pressed} presses: attack, jump, roll, guard on each of the first 6 ticks of a carry)`, fired === pressed, out.slice(0, 4).join(' | ') || `${fired} of ${pressed}`);
     const s = mkIn(), h = s.hero; let z0 = h.z; for (let t = 0; t < 6; t++) s.update(DT, { mx: 0, mz: 1 });
     ok('his own move adds to the carry: walking sideways while he is carried out, he moves both ways at once', h.z > z0 + 5 && h.x < 100 - 5 * STEP + 1e-6, `after 6 ticks: x ${h.x.toFixed(1)} (carried from 100), z ${h.z.toFixed(1)} (walked from 0)`); }
+  { // 9. HOPFIX-VERIFY: a body that goes off the edge of a bottomless pit is falling, not resting in a solid - the pit rule takes it, with its price, however slowly it went
+    //    (its square is still in the side of the floor it left when it has sunk a step: the rule found no place there and its fallback put it back at once, for nothing)
+    const pit = (mx, mz, x0, z0, jump = false) => { const s = world([]), h = s.hero; s.W.boxes.length = 0; s.W.boxes.push({ x0: -200, x1: 100, z0: -400, z1: 400, y0: -400, y1: 0, solid: true, walk: true });
+      h.x = x0; h.z = z0; h.y = 0; h.onGround = true; h.safe.x = x0; h.safe.z = z0; h.safe.y = 0; const hp0 = h.hp; let low = 0, t = 0;
+      for (; t < 300 && !(h.y < -1); t++) s.update(DT, { mx, mz, jump: jump && t === 0 }); const off = [h.x, h.z];
+      for (let k = 0; k < 120; k++) { s.update(DT, {}); if (h.y < low) low = h.y; } return { s, h, lost: hp0 - h.hp, low, t, off }; };
+    for (const [name, r] of [['a slow walk (stick 0.3)', pit(0.3, 0, 80, 0)], ['a creep along the edge (stick 0.2 at it, 1 along it)', pit(0.2, 1, 80, -300)], ['a short hop at stick 0.3', pit(0.3, 0, 80, 0, true)], ['a walk at full stick', pit(1, 0, 60, 0)]])
+      ok(`${name} off the edge of a bottomless pit pays the pit's price as in every published build: he falls, loses TUNE.pitDmg once and stands at his safe place - the rule's fallback does not put him back first`,
+        r.lost === TUNE.pitDmg && r.s.unstuck === 0 && r.t < 300 && r.low < TUNE.pitY + 60 && r.h.onGround && r.h.x <= 100 && depth(r.s.W, r.h) <= 0.05,
+        `off the floor after ${r.t} ticks at (${r.off[0].toFixed(1)}, ${r.off[1].toFixed(1)}) · lowest y ${r.low.toFixed(0)} · health lost ${r.lost} · unstuck events ${r.s.unstuck} · rest (${r.h.x.toFixed(1)}, ${r.h.z.toFixed(1)}, y ${r.h.y})`); }
 }
 
 Math.random = realRandom;

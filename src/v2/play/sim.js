@@ -541,6 +541,9 @@ export class Sim {
       return 1;
     }
     if (hero === 1) {
+      // HOPFIX-VERIFY (11-29): a hero in the air with no ground above the pit line under him is FALLING INTO A PIT, not resting in a solid - the pit rule takes him, with its
+      // price (TUNE.pitDmg, back at the safe place). Without this line the fallback put a body that went off a pit's edge slowly back at once, for nothing, again and again
+      if (!o.onGround) { this.qx = o.x; this.qz = o.z; this.qy = o.y + STEP_UP; this._gq(); if (!(this.g >= TUNE.pitY)) return 3; }
       const p = this._probe, s = o.safe; p.x = s.x; p.z = s.z; p.y = s.y; p.r = o.r; p.h = o.h; this.qx = s.x; this.qz = s.z;
       if (fitsS(W, p, this)) { o.x = s.x; o.z = s.z; o.y = s.y; o.vx = 0; o.vz = 0; o.vy = 0; o.onGround = true; this.emit('unstuck', o, 'safe'); return 2; }
     }
