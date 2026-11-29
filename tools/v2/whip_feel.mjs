@@ -38,7 +38,7 @@ async function measure({ kinds: KINDS_WANT, targets: ONLY_T, moves: ONLY_M }) {
   const fire0 = feel.sound.fire.bind(feel.sound); feel.sound.fire = (r, bus, pos, vol, pitch, delay) => { const st = fire0(r, bus, pos, vol, pitch, delay); rec.snd.push({ bus, delay: delay || 0, vol: +(+vol).toFixed(2), started: st, frame: rec.frame }); return st; };
   const hap0 = feel.haptics.play.bind(feel.haptics); feel.haptics.play = (n) => { rec.buzz.push({ name: n, frame: rec.frame }); return hap0(n); };
   const hookHit = (want) => { const H = sim().hooks, h0 = H.hit, b0 = H.break; H.hit = function (e, dmg, mv, x, y, z, info) { if (!rec.any) rec.any = { e, x: e.x, z: e.z }; if (!rec.hit && mv.id === want) rec.hit = { e, x, y, z, frame: rec.frame, str: mv.strength, stop0: F.stop, tr0: F.trauma, ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h }; const r = h0.call(this, e, dmg, mv, x, y, z, info); if (rec.hit && rec.hit.e === e && rec.hit.stop == null) { rec.hit.stop = F.stop; rec.hit.shake = +(F.trauma - rec.hit.tr0).toFixed(3); rec.hit.feel = r ? { stop: r.stop, shake: r.shake, kick: r.kick, zoom: r.zoom, haptic: r.haptic, layers: r.layers ? r.layers.length : null } : null; } return r; };
-    H.break = function (b, by, dx, dz) { if (!rec.brk && by === want) rec.brk = { b, frame: rec.frame, x: b.x, y: b.y + b.h * 0.55, z: b.z, ex: b.x, ey: b.y, ez: b.z, er: b.r, eh: b.h }; return b0 ? b0.call(this, b, by, dx, dz) : undefined; }; return () => { H.hit = h0; H.break = b0; }; };
+    H.break = function (b, by, dx, dz) { if (!rec.brk && by === want && b === rec.jar) rec.brk = { b, frame: rec.frame, x: b.x, y: b.y + b.h * 0.55, z: b.z, ex: b.x, ey: b.y, ez: b.z, er: b.r, eh: b.h }; return b0 ? b0.call(this, b, by, dx, dz) : undefined; }; return () => { H.hit = h0; H.break = b0; }; };
   const SCRIPT = {   // finger scripts [tick, 'down'|'up', button] + where the target stands (px in front of the hero's start, he faces +x)
     c1: { ev: [[2, 'down', 'attack'], [5, 'up', 'attack']], d: 70, n: 60 },
     c2: { ev: [[2, 'down', 'attack'], [5, 'up', 'attack'], [13, 'down', 'attack'], [16, 'up', 'attack']], d: 74, n: 70 },
@@ -75,7 +75,7 @@ async function measure({ kinds: KINDS_WANT, targets: ONLY_T, moves: ONLY_M }) {
     }
     else e = W.enemy(target, X0 + S.d * DX, Z0 + S.d * DZ, {});
     const B0 = e ? { ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h } : b ? { ex: b.x, ey: b.y, ez: b.z, er: b.r, eh: b.h } : null;   // the target's body before it is struck: the lash is watched against it from the first frame (it used to be watched from the hit tick on - a lash that was through the enemy a tick early went unseen)
-    rec.frame = 0; rec.hit = null; rec.brk = null; rec.any = null; rec.fxAt.length = 0; rec.snd.length = 0; rec.buzz.length = 0;
+    rec.frame = 0; rec.hit = null; rec.brk = null; rec.any = null; rec.jar = b;   /* (only the row's own breakable counts: the wide third hit also breaks a jar that stands beside or behind - a hit to the side, not this row) */ rec.fxAt.length = 0; rec.snd.length = 0; rec.buzz.length = 0;
     const un = hookHit(move), fr = [], held = new Set(); let simT = sim().time, drawn = 0; const PUT = e ? [e.x, e.z] : null;
     for (let i = 0; i < S.n; i++) {
       for (const q of S.ev) if (q[0] === i) { if (q[1] === 'down') { W.down(q[2]); held.add(q[2]); } else { W.up(q[2]); held.delete(q[2]); } }
