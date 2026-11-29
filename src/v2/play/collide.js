@@ -55,6 +55,135 @@ export function moveXZs(W, e, S) {
     e.z = nz;
   }
 }
+// ── HOPFIX (2026-11-29): A BODY NEVER RESTS INSIDE A SOLID  (docs/v2/PLAY_API.md 14) ──────────────────────────────────────────────
+// moveXZs holds a body that comes at a solid from the side while its feet + the step are under the solid's top. A body that came down from a hop or
+// off a ledge onto something LOWER than its feet were (or that a gate closed round) used to stand inside it until the player walked out.
+// carryS takes such a body out: toward the nearest place where it fits, a few pixels a tick - a slide off the thing as off a rounded top.
+//   inside       = its square (the square moveXZs moves, half-width e.r) is deeper than CARRY.eps in a solid it overlaps in height (the height test of
+//                  moveXZs: top over feet + STEP_UP, underside under the head). A body leaning on a face is not inside.
+//   where it fits = one of the four places straight out of everything it is in (-x, +x, -z, +z: its square just clear of those solids) where it is free
+//                  of every solid at its height, where there is ground it can stand on - ground at its own level first; a drop only when S.cdrop is set and
+//                  only down to S.cpit; never a place without ground (outside the walkable world) - and OPEN GROUND before a slot or a nook (opensS: can it
+//                  walk on from there? - the strip between a market stall and the wall behind it is a nook the reach grid does not know); a pocket (shut
+//                  in, no way to where the body came from: S.cax, S.caz - the hero's safe place, an enemy's home) and a slot it would be wedged in are
+//                  no places at all. It never goes on through a second solid: every place it is carried to is one it could have walked to under the old
+//                  rules (a body inside a solid walks out any free side) - nothing is added to the reach.
+//   which place  = at its own level before a drop, open ground before a slot, then the nearest; a place lying the way the body moved this tick counts as
+//                  nearer by CARRY.lead ticks of that move (he slides on the way he was going when both sides are as good).
+//                  What the body moved AGAINST the way out this tick is taken back (the thing is solid: his own
+//                  move adds sideways and outwards, not deeper), then it is carried S.cstep px (the Sim gives min(CARRY.v x dt, CARRY.max)).
+// In: S.cmx, S.cmz (what the body moved this tick), S.cstep, S.cdrop, S.cpit, S.cax, S.caz.  Out: S.cx, S.cz (the carry of this tick, px; S.cg is used) and the return value
+//   0 = it stands free (nothing was done) · 1 = carried · 2 = inside and no place found (the Sim's fallback: the hero's safe place, freeSpotS).
+// Numbers go through fields of S (see groundAtS); nothing is allocated; no randomness.
+export const CARRY = Object.freeze({ v: 360, max: 8, eps: 0.05, lead: 3, cell: 10, rim: 10, look: 400 });
+const C_TINY = 1e-6, C_LEAD = 3, C_CELL = 10, C_RIM = 10, C_LOOK = 400;
+const PQ = new Int8Array(2 * 441), PV = new Uint8Array(441);   // the pocket test's queue and marks (a lattice of 21 x 21 cells; made once)
+/** does body e fit at (S.qx, S.qz), at its own height: free of every solid it overlaps in height? */
+export function fitsS(W, e, S) {
+  const x = S.qx, z = S.qz, B = W.boxes, r = +e.r - C_TINY, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + STEP_UP;
+  for (let i = 0; i < B.length; i++) {
+    const b = B[i];
+    if (!b.solid || b.y1 <= feet || b.y0 >= top || x + r <= b.x0 || x - r >= b.x1 || z + r <= b.z0 || z - r >= b.z1) continue;
+    return false;
+  }
+  return true;
+}
+/**
+ * how open is the place (S.qx, S.qz)?  2 = open ground: straight walks from it (steps of CARRY.cell px where the body fits and the ground is at its level, S.cg; four
+ * ways, CARRY.rim steps each) add up to half of all they could be · 1 = a slot or a nook with a way on: a flood of the lattice gets CARRY.rim cells away or to the
+ * cell of (S.cax, S.caz) · 0 = a pocket (shut in: no place). S.qx, S.qz are kept.
+ */
+export function opensS(W, e, S) {
+  const x = S.qx, z = S.qz, feet = +e.y + STEP_UP, lo = S.cg - STEP_DOWN, ai = Math.round((S.cax - x) / C_CELL), aj = Math.round((S.caz - z) / C_CELL);
+  let sum = 0;
+  for (let k = 0; k < 4; k++) {
+    const dx = k === 0 ? C_CELL : k === 1 ? -C_CELL : 0, dz = k === 2 ? C_CELL : k === 3 ? -C_CELL : 0;
+    for (let n = 1; n <= C_RIM; n++) { S.qx = x + dx * n; S.qz = z + dz * n; if (!fitsS(W, e, S)) break; S.qy = feet; groundAtS(W, S); if (!(S.g >= lo)) break; sum++; }
+  }
+  S.qx = x; S.qz = z;
+  if (sum >= 2 * C_RIM) return 2;
+  if (ai >= -1 && ai <= 1 && aj >= -1 && aj <= 1) return 1;
+  PV.fill(0); PV[220] = 1; PQ[0] = 0; PQ[1] = 0; let head = 0, tail = 1, open = 0;
+  while (head < tail && open === 0) {
+    const i = PQ[head * 2], j = PQ[head * 2 + 1]; head++;
+    for (let k = 0; k < 4; k++) {
+      const a = i + (k === 0 ? 1 : k === 1 ? -1 : 0), b = j + (k === 2 ? 1 : k === 3 ? -1 : 0), m = (b + C_RIM) * 21 + a + C_RIM;
+      if (PV[m] === 1) continue;
+      PV[m] = 1; S.qx = x + a * C_CELL; S.qz = z + b * C_CELL; if (!fitsS(W, e, S)) continue;
+      S.qy = feet; groundAtS(W, S); if (!(S.g >= lo)) continue;
+      if (a === C_RIM || a === -C_RIM || b === C_RIM || b === -C_RIM || (a - ai >= -1 && a - ai <= 1 && b - aj >= -1 && b - aj <= 1)) { open = 1; break; }
+      PQ[tail * 2] = a; PQ[tail * 2 + 1] = b; tail++;
+    }
+  }
+  S.qx = x; S.qz = z; return open;
+}
+export function carryS(W, e, S) {
+  const B = W.boxes, r = +e.r, x = +e.x, z = +e.z, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + STEP_UP;
+  let deep = 0, x0 = 1e30, x1 = -1e30, z0 = 1e30, z1 = -1e30;
+  for (let i = 0; i < B.length; i++) {
+    const b = B[i];
+    if (!b.solid || b.y1 <= feet || b.y0 >= top || x + r <= b.x0 || x - r >= b.x1 || z + r <= b.z0 || z - r >= b.z1) continue;
+    let p = x + r - b.x0; const q = b.x1 - x + r, s = z + r - b.z0, t = b.z1 - z + r;
+    if (q < p) p = q; if (s < p) p = s; if (t < p) p = t;
+    if (p <= C_TINY) continue;
+    if (p > deep) deep = p;
+    if (b.x0 < x0) x0 = b.x0; if (b.x1 > x1) x1 = b.x1; if (b.z0 < z0) z0 = b.z0; if (b.z1 > z1) z1 = b.z1;
+  }
+  S.cx = 0; S.cz = 0;
+  if (deep <= C_EPS) return 0;
+  S.qx = x; S.qz = z; S.qy = feet; groundAtS(W, S);
+  const gRef = S.g > -1e9 ? S.g : y, mx = S.cmx, mz = S.cmz, drop = S.cdrop, pit = S.cpit;
+  if (gRef < y) {   // in the air: the way out must be clear of what it will stand in once it is down, too (a thing beside the one it is in, lower than its feet are now)
+    const f2 = gRef + STEP_UP;
+    for (let i = 0; i < B.length; i++) {
+      const b = B[i];
+      if (!b.solid || b.y1 <= f2 || b.y0 >= top || x + r - C_TINY <= b.x0 || x - r + C_TINY >= b.x1 || z + r - C_TINY <= b.z0 || z - r + C_TINY >= b.z1) continue;
+      if (b.x0 < x0) x0 = b.x0; if (b.x1 > x1) x1 = b.x1; if (b.z0 < z0) z0 = b.z0; if (b.z1 > z1) z1 = b.z1;
+    }
+  }
+  let best = -1, bc = 1e30, bd = 0, bl = -1;
+  for (let k = 0; k < 4; k++) {
+    const tx = k === 0 ? x0 - r : k === 1 ? x1 + r : x, tz = k === 2 ? z0 - r : k === 3 ? z1 + r : z;
+    const d = k === 0 ? x - tx : k === 1 ? tx - x : k === 2 ? z - tz : tz - z;
+    if (d > C_LOOK) continue;
+    S.qx = tx; S.qz = tz; if (!fitsS(W, e, S)) continue;
+    S.qy = feet; groundAtS(W, S); const g = S.g;
+    if (!(g > -1e9)) continue;
+    const level = g >= gRef - STEP_DOWN;
+    if (!level && (!drop || g < pit)) continue;
+    e.y = g; S.cg = g; S.qx = tx; S.qz = tz; const op = fitsS(W, e, S) ? opensS(W, e, S) : 0; e.y = y;   // judged where it will STAND (a body in the air is over things that will shut it in once it is down): it must fit there too
+    if (op === 0) continue;   // a pocket is no place
+    const own = k === 0 ? -mx : k === 1 ? mx : k === 2 ? -mz : mz, c = own > 0 ? d - own * C_LEAD : d, rank = (level ? 2 : 0) + op;   // its own level before a drop, open ground before a slot
+    if (rank > bl || (rank === bl && c < bc)) { best = k; bc = c; bd = d; bl = rank; }
+  }
+  if (best < 0) return 2;
+  const own = best === 0 ? -mx : best === 1 ? mx : best === 2 ? -mz : mz, back = own < 0 ? -own : 0;
+  let tot = back + S.cstep; if (tot > bd) tot = bd;
+  const fwd = tot > back ? tot - back : 0;
+  if (best === 0) { e.x = tot >= bd ? x0 - r : x - tot; S.cx = -fwd; } else if (best === 1) { e.x = tot >= bd ? x1 + r : x + tot; S.cx = fwd; }
+  else if (best === 2) { e.z = tot >= bd ? z0 - r : z - tot; S.cz = -fwd; } else { e.z = tot >= bd ? z1 + r : z + tot; S.cz = fwd; }
+  return 1;
+}
+/**
+ * The fallback: the nearest place round body e (rings of 10 px out to CARRY.look, towards the camera first) where it fits, with ground at its level,
+ * inside the box sec ({x0, x1, z0, z1} - its section; null = anywhere). -> true and S.qx, S.qz = the place | false
+ */
+export function freeSpotS(W, e, S, sec) {
+  const x = +e.x, z = +e.z, y = +e.y, r = +e.r, feet = y + STEP_UP;
+  S.qx = x; S.qz = z; S.qy = feet; groundAtS(W, S); const gRef = S.g > -1e9 ? S.g : y;
+  for (let d = 10; d <= C_LOOK; d += 10) {
+    const n = d < 12 ? 8 : Math.round(d * 0.7);
+    for (let k = 0; k < n; k++) {
+      const t = (k / n) * 6.283185307179586, px = x + Math.sin(t) * d, pz = z - Math.cos(t) * d;
+      if (sec !== null && (px - r < sec.x0 || px + r > sec.x1 || pz - r < sec.z0 || pz + r > sec.z1)) continue;
+      S.qx = px; S.qz = pz; if (!fitsS(W, e, S)) continue;
+      S.qy = feet; groundAtS(W, S); const g = S.g; if (!(g >= gRef - STEP_DOWN)) continue;
+      e.y = g; S.cg = g; S.qx = px; S.qz = pz; const op = fitsS(W, e, S) ? opensS(W, e, S) : 0; e.y = y; if (op === 0) continue;
+      S.qx = px; S.qz = pz; return true;
+    }
+  }
+  return false;
+}
 export function sectionAt(W, x, z) {
   const S = W.sections; if (!S) return null;
   for (const s of S) if (x >= s.x0 && x < s.x1 && z >= s.z0 && z < s.z1) return s;

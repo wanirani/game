@@ -3,7 +3,7 @@
 //   영웅 = 연타 3 (셋째는 넓게) · 점프 중 내려베기 · 구르기(짧은 무적) · 구른 직후 훑기 · 막기 / 튕겨내기 · 부드러운 락온
 //   적   = 종류표(enemies.js)의 자료와 행동. 공격은 예고(windup) → 판정(strike) → 틈(recover), 판정은 보는 방향 기준 상자
 //   사건 = hooks 로 내보낸다 (발소리 · 휘두름 · 닿음 · 튕겨냄 · 착지 · 구르기 …). 모든 사건은 hooks.event(name, …) 로도 한 번씩 간다
-import { bindWorld, groundAtS, moveXZs, sectionOf, STEP_UP, STEP_DOWN } from './collide.js';
+import { bindWorld, groundAtS, moveXZs, sectionOf, carryS, fitsS, freeSpotS, CARRY, STEP_UP, STEP_DOWN } from './collide.js';
 import { TUNE } from './tune.js';
 import { MOVES, COMBO } from './moves.js';
 import { AI, kindOf, kindId, rnd } from './enemies.js';
@@ -39,6 +39,7 @@ export class Sim {
     this.W = W; this.hooks = hooks; this.w = bindWorld(W); this.deaths = 0;
     this.qx = 0.5; this.qz = 0.5; this.qy = 0.5; this.g = 0.5; this.ex = 0.5; this.ez = 0.5; this._sx = 0.5; this._sz = 0.5; this._sv = 0.5; this._tx = 0.5; this._tz = 0.5; this._tr = 0.5; this._hx = 0.5; this._hz = 0.5; this._sc = 0.5;   // 숫자를 주고받는 칸 (인자 · 반환값으로 실수를 넘기면 상자가 생긴다 — collide.js groundAtS)
     this._cg = typeof W.groundAt === 'function'; this._cm = typeof W.moveXZ === 'function'; this._cs = typeof W.sectionAt === 'function'; this._ra = 0.5;
+    this.cmx = 0.5; this.cmz = 0.5; this.cstep = 0.5; this.cpit = 0.5; this.cx = 0.5; this.cz = 0.5; this.cax = 0.5; this.caz = 0.5; this.cg = 0.5; this.cdrop = 0; this._bx = 0.5; this._bz = 0.5; this.carryN = 0; this.carryMax = 0.5; this.carryMax = 0;   // HOPFIX: the numbers of the carry (collide.js carryS) go through fields too · carryN = ticks a body was carried, carryMax = the largest carry of one tick (px) - for the tools
     this.freezeSection = true; this.rest = null; this.here = null;
     this.hold = false;   // CHAPTER: set by the scene while the story holds the hero (a dialogue, a camera shot, a crossing) - enemies wait (_wait)
     this.caps = { charge: true, skill: true, bell: true, boss: true, heal: true, rest: true };   // 장면이 무엇을 쓸 수 있는지 묻는 자리
@@ -169,7 +170,8 @@ export class Sim {
     this.time += dt; this._tick = (this._tick + 1) | 0;
     this._hero(dt, inp);
     if (this.lights.length) this._lights(dt);
-    { const E = this.enemies; for (let i = 0; i < E.length; i++) if (!E[i].dead) this._enemy(E[i], dt); }
+    // HOPFIX: every enemy that walks or floats is taken out of a solid it is in after its turn (_carry) - not one that flies, one that is not in this night (the fled queen) or one still asleep
+    { const E = this.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead) continue; this._bx = e.x; this._bz = e.z; this._enemy(e, dt); if (!e.dead && !e.def.fly && !e.fled && (e.active || e.state === 'dead')) this._carry(e, dt, 0); } }
     this._separate(dt);
     this._shots(dt);
     if (this.pickN > 0) tickPickups(this, dt);   // BREAK
@@ -207,7 +209,7 @@ export class Sim {
     h.sweepWin = Math.max(0, h.sweepWin - dt); h.guardTap = Math.max(0, h.guardTap - dt);
     if (h.dead) {
       h.deadT += dt; h.vx *= 0.9; h.vz *= 0.9;
-      this._fall(h, dt);
+      this._fall(h, dt); this._bx = h.x; this._bz = h.z; this._carry(h, dt, 1);   // HOPFIX: a body that fell where a thing stands does not lie inside it
       if (h.deadT > T.deadT) { this.deaths++; if (this.rest) this._revive(); else this.reset(); return; }
       this._anim(h, 'death', dt); return;
     }
@@ -282,7 +284,7 @@ export class Sim {
     }
     if (!loco && h.pivot) h.pivot = 0;
     if (this.brkLive > 0 && (h.dashT > 0 || h.sweepWin === T.rollSweep)) rollBreaks(this, h, dt);   // BREAK: clay in the roll's path breaks before the move (no speed is lost)
-    this.qx = h.vx * dt; this.qz = h.vz * dt; this._mq(h);
+    this._bx = h.x; this._bz = h.z; this.qx = h.vx * dt; this.qz = h.vz * dt; this._mq(h);
     const wasAir = !h.onGround, vy0 = h.vy;
     this._fall(h, dt, h.act === 'hook' ? 0 : h.dashT > 0 ? 0.25 : h.move && h.move.kind === 'plunge' ? h.move.fallG : 1);
     if (wasAir && h.onGround) {
@@ -292,6 +294,9 @@ export class Sim {
       this.hooks.spark?.(h.x, h.y + 3, h.z, 'dust'); this.emit('land', -vy0, heavy, h); this.hooks.sfx?.('land');
     }
     if (h.move && h.move.kind === 'plunge' && !h.onGround) { const g = w.ground(h.x, h.z, h.y + STEP_UP); h.plungeEta = Number.isFinite(g) ? Math.max(0, (h.y - g) / Math.max(200, -h.vy)) : 1; }   // 땅에 닿기까지 남은 초 (칼이 닿는 순간에 맞춰 내려오게)
+    // HOPFIX: a body never rests inside a solid - after his move and his fall of this tick he is carried towards the nearest place where he fits (_carry). Not while he
+    // rides the hook (the pull puts him where it goes, its landing is a free place) and not while the story holds or walks him (sim.hold: the story's marks are the story's)
+    const inS = h.act === 'hook' || this.hold ? 0 : this._carry(h, dt, 1);
     // 구덩이
     if (h.y < T.pitY) {
       h.hp -= T.pitDmg; h.x = h.safe.x; h.z = h.safe.z; h.y = h.safe.y; h.vx = h.vz = h.vy = 0; h.onGround = true; h.move = null; h.dashT = 0; h.ifr = 1.2; h.flash = 1; this.dropPresses();   // (a press carried into the pit must not fire at the safe spot)
@@ -300,7 +305,7 @@ export class Sim {
     } else if (h.onGround && h.dashT <= 0) {
       let ok = true;   // 안전한 자리 기억 (가장자리에서 조금 안쪽)
       for (let i = 0; i < 8; i += 2) { this.qx = h.x + SAFE_OFF[i]; this.qz = h.z + SAFE_OFF[i + 1]; this.qy = h.y + STEP_UP; this._gq(); if (!(this.g >= h.y - STEP_DOWN)) { ok = false; break; } }
-      if (ok) { h.safe.x = h.x; h.safe.z = h.z; h.safe.y = h.y; }
+      if (ok && inS === 0) { h.safe.x = h.x; h.safe.z = h.z; h.safe.y = h.y; }   // (HOPFIX: a place inside a solid is no safe place)
     }
     // 걸음 주기: 발소리와 달리기 클립이 같이 쓴다
     // 걷기 / 달리기는 스틱을 민 정도로 정한다(속도가 0 을 지나는 반전 · 출발에서 걸음이 걷기 · 서기로 깜박이지 않게). 스틱을 놓으면 멈출 때까지 그 걸음 그대로
@@ -515,6 +520,32 @@ export class Sim {
       o.y += o.vy * dt;
       if (o.vy <= 0 && o.y <= g) { o.y = g; o.vy = 0; o.onGround = true; }
     }
+  }
+  /**
+   * HOPFIX: A BODY NEVER RESTS INSIDE A SOLID (collide.js carryS, PLAY_API 14). Once a tick for the hero (after his move and his fall) and for every enemy that walks or
+   * floats (after its turn): a body inside a solid is carried towards the nearest place where it fits, CARRY.v px a second and never more than CARRY.max px in one tick;
+   * what it moved against the way out this tick is taken back (this._bx, this._bz = where it stood before its own move). hero 1 = it may be carried to a place with a
+   * drop below (an enemy never leaves its floor). When no place lies straight out: the hero goes to his last safe place, anything else (and a hero whose safe place is
+   * taken) to the nearest free place of the section it stands in - event unstuck(body, 'safe' | 'near').
+   * -> 0 = it stands free · 1 = carried · 2 = put at a free place · 3 = inside and nowhere to go (left where it is)
+   */
+  _carry(o, dt, hero) {
+    const W = this.W; if (W.boxes === undefined) return 0;
+    this.cmx = o.x - this._bx; this.cmz = o.z - this._bz; this.cstep = CARRY.v * dt < CARRY.max ? CARRY.v * dt : CARRY.max; this.cdrop = hero; this.cpit = TUNE.pitY;
+    if (hero === 1) { this.cax = o.safe.x; this.caz = o.safe.z; } else { this.cax = o.homeX; this.caz = o.homeZ; }   // where it came from (the pocket test: a nook it is carried into must lead back there, or be no nook)
+    const c = carryS(W, o, this); if (c === 0) return 0;
+    this.carryN++;
+    if (c === 1) {
+      const d = Math.abs(this.cx) + Math.abs(this.cz); if (d > this.carryMax) this.carryMax = d;
+      if (hero === 0 && !o.def.floats) { this.qx = o.x; this.qz = o.z; this.qy = o.y + STEP_UP; this._gq(); if (this.g > -1e9) o.y = this.g; }   // (an enemy that walks stays on its floor, as after every move of its own - _emq)
+      return 1;
+    }
+    if (hero === 1) {
+      const p = this._probe, s = o.safe; p.x = s.x; p.z = s.z; p.y = s.y; p.r = o.r; p.h = o.h; this.qx = s.x; this.qz = s.z;
+      if (fitsS(W, p, this)) { o.x = s.x; o.z = s.z; o.y = s.y; o.vx = 0; o.vz = 0; o.vy = 0; o.onGround = true; this.emit('unstuck', o, 'safe'); return 2; }
+    }
+    if (freeSpotS(W, o, this, sectionOf(W, o))) { o.x = this.qx; o.z = this.qz; this.emit('unstuck', o, 'near'); return 2; }
+    return 3;
   }
   /** 보는 방향(360°)을 정한다. 좌우 값 facing 은 옛 코드용으로 함께 맞춘다 */
   _face(h, dx, dz) {
