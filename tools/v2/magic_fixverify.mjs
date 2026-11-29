@@ -88,6 +88,18 @@ function install() {
     g.tick(1 / 60);
     const live = R.live, active = R.active;
     const N0 = V.frame(false), A = V.frame(true), A2 = V.frame(true), B = V.frame(false), B2 = V.frame(false), glErr = gl.getError();   // (FX3: N0 = the plain frame BEFORE any frame of this tick went through the pass)
+    // FX3 - THE RING'S OWN LIGHT THROUGH BOTH COPIES: a standing ring with a dome (strength 1) drawn through the multisampled copy (F1) and through the plain copy (F0, the owner's
+    // switch set in the page), then the same two with only the zero-strength ring (Z1, Z0). Where Z1 and Z0 agree to the bit (= not on a silhouette) F1 and F0 must agree too.
+    let lightSame = null;
+    if (R.ms > 0 && sc.perf.ringaa !== false) {
+      const hd2 = R.play(RG({ r0: 150, r1: 150, dur: 1000, hold: 1, str: 1, fill: 0.5, gap: 30, col: [0.6, 0.9, 1.4] }), h.x, h.y + 60, h.z, 1, 1); for (let i = 0; i < 4; i++) R.update();
+      const F1 = V.frame(true); sc.perf.ringaa = false; const F0 = V.frame(true); sc.perf.ringaa = true;
+      R.stop(hd2, 0.0001); R.update(); R.update();
+      const Z1 = V.frame(true); sc.perf.ringaa = false; const Z0 = V.frame(true); sc.perf.ringaa = true;
+      let n = 0, lit = 0, mx = 0, bad = 0; const a = F1.a, b = F0.a, z1 = Z1.a, z0 = Z0.a;
+      for (let o = 0; o < a.length; o += 4) { if (z1[o] !== z0[o] || z1[o + 1] !== z0[o + 1] || z1[o + 2] !== z0[o + 2]) continue; n++; const d = Math.max(Math.abs(a[o] - b[o]), Math.abs(a[o + 1] - b[o + 1]), Math.abs(a[o + 2] - b[o + 2])); if (d > mx) mx = d; if (d > 2) bad++; if (Math.max(a[o] - z1[o], a[o + 1] - z1[o + 1], a[o + 2] - z1[o + 2]) > 6) lit++; }
+      lightSame = { pixelsOffSilhouettes: n, ofAll: +((100 * n) / (a.length / 4)).toFixed(2), litByTheRing: lit, maxDifference: mx, over2: bad, zeroRingTwoCopies: V.diff(Z1, Z0).over12 };
+    }
     R.stop(hd, 0.01); g.tick(1 / 60); g.tick(1 / 60);
     const ab = V.diff(A, B), aa = V.diff(A, A2), bb = V.diff(B, B2), nb = V.diff(N0, B);
     // where to look: the hero, and the 24 px block with most strong changes on a bright ground
@@ -98,7 +110,7 @@ function install() {
     const wx = (best % bw) * bs + bs / 2, wyUp = Math.floor(best / bw) * bs + bs / 2;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     return { area: v.area, tier: sc.fx.tier, post: !!(sc.fx.post && sc.fx.post.active), antialias: gl.getContextAttributes().antialias, samples: gl.getParameter(gl.SAMPLES), size: [A.w, A.h], ms: R.ms, msOn: R.msOn, msWhy: R.msWhy, copyBytes: R.w * R.h * 8, msBytes: R.msBytes, ringaa: sc.perf.ringaa, glError: glErr, ringsLive: live, passOn: active,
-      ringVsNone: ab, control_ringTwice: aa.n12 + '/' + aa.max, control_noneTwice: bb.n12 + '/' + bb.max, control_plainBeforeVsAfterThePass: nb.n12 + '/' + nb.max, identical: ab.max === 0, worstBlock: { x: wx, yFromTop: A.h - 1 - wyUp, n36: cnt[best], luma: Math.round(lm[best] / (bs * bs)) },
+      ringVsNone: ab, control_ringTwice: aa.n12 + '/' + aa.max, control_noneTwice: bb.n12 + '/' + bb.max, control_plainBeforeVsAfterThePass: nb.n12 + '/' + nb.max, lightSame, identical: ab.max === 0, worstBlock: { x: wx, yFromTop: A.h - 1 - wyUp, n36: cnt[best], luma: Math.round(lm[best] / (bs * bs)) },
       heroPng: V.cropPng(A, B, hx, hyUp, 150, 110, 4), worstPng: V.cropPng(A, B, wx, wyUp, 150, 110, 4) };
   };
   /** REACH: rule = [cx, cy, cz, r, a0, a1] */
