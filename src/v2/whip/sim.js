@@ -40,6 +40,7 @@ export class Whip {
     this.pb = new Float32Array(3);            // the hero's feet on the previous tick: the character is drawn in THIS tick's pose at an interpolated place, and the hand end of the lash goes with it (drawn())
     this.pin = { e: 1, e0: 1, ang: 0 };       // a hit beside or behind: the drawn lash swings over to it during the first frames of the hit-stop (drawn() - the simulation itself lands at once and freezes)
     this._hc = new Float32Array(12); this._hn = 0;   // the hit points reported in this tick (up to 4): the lash lands on the one nearest to where it is going
+    this._hk = 0;                              // WHIP3: 1 = the hit points above were reported BEFORE this tick's swing began (a plunge that lands on its first tick) - the fresh swing keeps them
     this._dtTick = 1 / 60;
     this.glowCol = new Float32Array([1.0, 0.84, 0.48]);
     this.ev = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0, strength: 'M', move: '', kind: '' };
@@ -69,9 +70,13 @@ export class Whip {
   set(mode, p) {
     if (mode === 'crack') {
       this.flash = 1; this.kick = 1; this.sw.hitCrack = true;   // a hit voices the crack: the same swing does not crack in the air as well
-      if (this.mode === 'swing' && p && p.x != null) {   // and the lash lands ON what it hit (see _aimSwing)
+      // WHIP3: a hit reported while the lash is not swinging yet belongs to the swing that begins in this same tick (the rules start a move and land its hit inside one
+      // update when a plunge is pressed on the last tick in the air; the scene tells the lash of the move afterwards). It used to be thrown away: the enemy flashed and the
+      // lash went through its whole strike in front of the hero. Now it is kept until the end of this tick's update (_hk): _swing takes it over, _aimSwing lands on it
+      if (this.mode !== 'swing' && p && p.x != null && this._hk === 0) { this._hk = 1; this._hn = 0; }
+      if ((this.mode === 'swing' || this._hk === 1) && p && p.x != null) {   // and the lash lands ON what it hit (see _aimSwing)
         const sw = this.sw, C = this._hc;
-        if (this._hn === 0) { sw.hasHit = true; sw.hx = p.x; sw.hy = p.y; sw.hz = p.z; sw.hs = sw.s; }
+        if (this._hn === 0 && this._hk === 0) { sw.hasHit = true; sw.hx = p.x; sw.hy = p.y; sw.hz = p.z; sw.hs = sw.s; }
         if (this._hn < 4) { const o = this._hn * 3; C[o] = p.x; C[o + 1] = p.y; C[o + 2] = p.z; this._hn++; }   // several struck in one tick: _aimSwing picks the one the lash is laid toward (it used to be whichever came last - a jump to the side)
         this.kick = 0;
       }
@@ -113,7 +118,9 @@ export class Whip {
     if (this.mode !== 'swing' || id !== sw.id || t < sw.t - 1e-4) {
       if (this.mode === 'wrap' || this.mode === 'hook') this._leaveLine();
       const sh = shapeOf(id), mv = MOVES[id], nm = sh.nominal;
-      sw.id = id; sw.shape = sh; sw.ps = -1.001; sw.t0 = -1; sw.started = false; sw.hitCrack = false; sw.hasHit = false; this._hn = 0; this.mode = 'swing';
+      const keep = this._hk === 1 && this._hn > 0;   // WHIP3: this move's own hit came before the lash knew of the move (set('crack')): it stays, and so does "the hit voiced the crack" - or the same plunge cracks once more in the air at its peak
+      sw.id = id; sw.shape = sh; sw.ps = -1.001; sw.t0 = -1; sw.started = false; sw.hitCrack = keep; sw.hasHit = keep; if (!keep) this._hn = 0; this.mode = 'swing';
+      if (keep) { const C = this._hc; sw.hx = C[0]; sw.hy = C[1]; sw.hz = C[2]; sw.hs = -1; }   // (hs: _aimSwing stamps it with the phase this swing starts at)
       const hit = (p && p.hit) || (mv && mv.hit) || (nm && nm.hit);
       sw.hit0 = hit ? hit[0] : 0.13; sw.hit1 = hit ? hit[1] : 0.25;
       sw.dur = (p && p.dur) || (mv && mv.dur) || (nm && nm.dur) || 0.44;
@@ -272,6 +279,10 @@ export class Whip {
         const C = this._hc; let bd = 1e30;
         for (let i = 0; i < this._hn; i++) { const o = i * 3, d = (C[o] - W[0]) * (C[o] - W[0]) + (C[o + 1] - W[1]) * (C[o + 1] - W[1]) + (C[o + 2] - W[2]) * (C[o + 2] - W[2]); if (d < bd) { bd = d; sw.hx = C[o]; sw.hy = C[o + 1]; sw.hz = C[o + 2]; } }
         this._hn = 0;
+        // WHIP3: the tick that shows the hit always holds the tip on it (q = 1 below), whatever the phase did inside this tick. A plunge that lands on the tick its window
+        // opens goes from the wind-up (-0.25) to the landing (0.3) in one tick: measured from the phase of the tick before, q came out 0.17 and the lash stayed on its
+        // authored pose in front while an enemy beside or behind was struck. (Every strike advances less than 0.3 a tick at 60 Hz: for them nothing changes.)
+        if (this._hk === 1) sw.hs = s; else if (sw.hs < s - 0.3) sw.hs = s - 0.3;
         // ... and when that lies to the side of the authored strike (a wide third hit that only reaches someone beside or behind), the DRAWN lash does not
         // jump there in one tick: it starts on the authored bearing and swings over during the first frames of the hit-stop (drawn(); 20 degrees and up)
         const ax = W[0] - r.x, az = W[2] - r.z, bx = sw.hx - r.x, bz = sw.hz - r.z, pn = this.pin;
@@ -410,7 +421,7 @@ export class Whip {
     for (let i = 0; i < n; i++) { const o = i * 3; P[o] = r.x + this.fx * i * 0.4; P[o + 1] = Math.max(gy, r.y - i * seg); P[o + 2] = r.z + this.fz * i * 0.4; }
     this.prev.set(P); this.vel.fill(0); this.len = this.L0; this.mode = 'rest'; this.restT = 9; this.ready = true;
     this._lx = hand.x; this._ly = hand.y; this._lz = hand.z; this.flash = 0; this.kick = 0; this.taut = 0; this.trail = 0;
-    this._tipState(); this._keepGrip(); this.pin.e = this.pin.e0 = 1; this._hn = 0; this._arc = 0; this._bow = 0;
+    this._tipState(); this._keepGrip(); this.pin.e = this.pin.e0 = 1; this._hn = 0; this._hk = 0; this._arc = 0; this._bow = 0;
     const H = this.hist; for (let i = 0; i < TRAIL_N * 4; i += 4) { H[i] = this.tip.x; H[i + 1] = this.tip.y; H[i + 2] = this.tip.z; H[i + 3] = 0; }
     this.trailLive = 0;
   }
@@ -482,6 +493,7 @@ export class Whip {
     this.spin += dt * (2 + this.tip.speed * 0.012);
     const line = (this.mode === 'hook' || this.mode === 'wrap') && this.tg.caught;
     this.taut += ((line ? 1 : 0) - this.taut) * (1 - Math.pow(0.6, d60));
+    if (this._hk === 1) { this._hk = 0; if (this.mode !== 'swing') this._hn = 0; }   // WHIP3: a hit reported outside a swing that no swing took over in this tick is forgotten
     if (this.dragT > 0) this.dragT -= dt;
     else if (this.tip.y <= this._gy + 2 && Math.sqrt(this.tip.vx * this.tip.vx + this.tip.vz * this.tip.vz) > 220) { this.dragT = 0.12; this._emit('drag', this.tip.x, this.tip.y, this.tip.z, 0, 1, 0, ''); }
   }
