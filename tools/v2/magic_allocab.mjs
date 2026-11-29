@@ -33,11 +33,11 @@ try {
       oldOrder: () => { fx.begin = oldBegin; fx.advance = nop; mg.tick = nop; },
     };
     // every mode is run long enough before anything is measured: the code of each path is optimised
-    for (const k of ['asIs', 'noMagic', 'oldOrder', 'asIs']) { MODES[k](); run(900); }
+    for (const k of ['asIs', 'noMagic', 'oldOrder', 'asIs']) { MODES[k](); run(320); }
     const R = { asIs: [], noMagic: [], oldOrder: [], shell: [] };
-    for (let r = 0; r < REP; r++) for (const k of ['asIs', 'noMagic', 'oldOrder']) { MODES[k](); run(60); R[k].push(measure(240)); }
+    for (let r = 0; r < REP; r++) for (const k of ['asIs', 'noMagic', 'oldOrder']) { MODES[k](); run(24); R[k].push(measure(180)); }
     MODES.asIs();
-    sc.update = function () {}; sc.render = function () {}; for (let i = 0; i < 3; i++) R.shell.push(measure(240)); delete sc.update; delete sc.render;
+    sc.update = function () {}; sc.render = function () {}; for (let i = 0; i < 3; i++) R.shell.push(measure(180)); delete sc.update; delete sc.render;
     const med = (a) => { const q = [...a].sort((x, y) => x - y); return q[q.length >> 1]; };
     return { repeats: R, median: Object.fromEntries(Object.entries(R).map(([k, a]) => [k, med(a)])), enemies: sc.sim.enemies.length, area: v.area, tier: fx.tier, gc: !!window.gc };
   }, REP);
