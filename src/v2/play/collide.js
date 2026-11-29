@@ -68,15 +68,16 @@ export function moveXZs(W, e, S) {
 //                  in, no way to where the body came from: S.cax, S.caz - the hero's safe place, an enemy's home) and a slot it would be wedged in are
 //                  no places at all. It never goes on through a second solid: every place it is carried to is one it could have walked to under the old
 //                  rules (a body inside a solid walks out any free side) - nothing is added to the reach.
-//   which place  = at its own level before a drop, open ground before a slot, then the nearest; a place lying the way the body moved this tick counts as
+//   which place  = at its own level before a drop, then the nearest - a slot or a nook counts as CARRY.slot px further than open ground (a stair between its
+//                  cheeks is a slot too, and the right place when it is close); a place lying the way the body moved this tick counts as
 //                  nearer by CARRY.lead ticks of that move (he slides on the way he was going when both sides are as good).
 //                  What the body moved AGAINST the way out this tick is taken back (the thing is solid: his own
 //                  move adds sideways and outwards, not deeper), then it is carried S.cstep px (the Sim gives min(CARRY.v x dt, CARRY.max)).
 // In: S.cmx, S.cmz (what the body moved this tick), S.cstep, S.cdrop, S.cpit, S.cax, S.caz.  Out: S.cx, S.cz (the carry of this tick, px; S.cg is used) and the return value
 //   0 = it stands free (nothing was done) · 1 = carried · 2 = inside and no place found (the Sim's fallback: the hero's safe place, freeSpotS).
 // Numbers go through fields of S (see groundAtS); nothing is allocated; no randomness.
-export const CARRY = Object.freeze({ v: 360, max: 8, eps: 0.05, lead: 3, cell: 10, rim: 10, look: 400 });
-const C_TINY = 1e-6, C_LEAD = 3, C_CELL = 10, C_RIM = 10, C_LOOK = 400;
+export const CARRY = Object.freeze({ v: 360, max: 8, eps: 0.05, lead: 3, slot: 60, cell: 10, rim: 10, look: 400 });
+const C_TINY = 1e-6, C_LEAD = 3, C_SLOT = 60, C_CELL = 10, C_RIM = 10, C_LOOK = 400;
 const PQ = new Int8Array(2 * 441), PV = new Uint8Array(441), PG = new Float64Array(441);   // the pocket test's queue, marks and ground heights (a lattice of 21 x 21 cells; made once)
 /** does body e fit at (S.qx, S.qz), at its own height: free of every solid it overlaps in height? */
 export function fitsS(W, e, S) {
@@ -153,7 +154,7 @@ export function carryS(W, e, S) {
     if (!level && (!drop || g < pit)) continue;
     e.y = g; S.cg = g; S.qx = tx; S.qz = tz; const op = fitsS(W, e, S) ? opensS(W, e, S) : 0; e.y = y;   // judged where it will STAND (a body in the air is over things that will shut it in once it is down): it must fit there too
     if (op === 0) continue;   // a pocket is no place
-    const own = k === 0 ? -mx : k === 1 ? mx : k === 2 ? -mz : mz, c = own > 0 ? d - own * C_LEAD : d, rank = (level ? 2 : 0) + op;   // its own level before a drop, open ground before a slot
+    const own = k === 0 ? -mx : k === 1 ? mx : k === 2 ? -mz : mz, c = (own > 0 ? d - own * C_LEAD : d) + (op === 1 ? C_SLOT : 0), rank = level ? 1 : 0;   // its own level before a drop; a slot counts as CARRY.slot px further than open ground
     if (rank > bl || (rank === bl && c < bc)) { best = k; bc = c; bd = d; bl = rank; }
   }
   if (best < 0) return 2;

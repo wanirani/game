@@ -11,6 +11,12 @@
 //   number  the damage number is on        sound  the audio engine was asked to start (+ its own 4 ms and the spread delay)   buzz  the vibration was asked for
 // all as frames relative to `reach`. Pass = every one within one display frame of reach at both rates.
 // Also: the strength table (frozen ticks, shake, sound, vibration per move) and what several things struck in one tick start in the audio engine.
+// THE TARGET STANDS (MAGICFIX 2026-11-29): a row measures a hit on a target that stands asleep where it was put. The scene wakes a sleeping enemy the hero is within
+// 200 px of by setting off its group's wake trigger, once (src/v2/game/index.js WAKE_NEAR - the owner's fix of 2026-11-18), on a tick that depends on how long the page ran
+// before this tool took it. The first row against a kind whose trigger had not gone off was then a swing at a target flying away - a bat does 200 px/s: sometimes the hit
+// landed to the side of the strike, which the whip answers with its drawn swing-over (docs/v2/WHIP.md 3) and this tool read as "reach two frames late" (c1 on a bat at
+// 60 Hz, red or green by the load of the machine). So the area's wake triggers go off BEFORE anything is measured (the hero has walked through), and every row
+// reports how far its target moved between being put and being struck: more than 1 px fails the line "every target stood" (a wrong stage is never a pass).
 // Writes <out>/feel.json. Exit 1 on a failed line or a page error.
 import fs from 'node:fs';
 import { launch, argsOf } from './whip_lib.mjs';
@@ -23,6 +29,7 @@ async function measure(KINDS_WANT) {
   const NAME = {}; for (const k in PRESET_IDS) NAME[PRESET_IDS[k]] = k;
   const sim = () => sc.sim, hero = () => sc.sim.hero, fx = sc.fx, F = fx.feel;
   W.clear(); W.drawEvery = 0;
+  { const TR = sc.area && sc.area.triggers ? sc.area.triggers : []; for (const t of TR) if (t.wake && !sc.fired.has(t.id)) sc.fired.add(t.id); }   // the wake triggers have gone off (see THE TARGET STANDS above): nothing wakes by nearness in the middle of a row
   // spot: a free straight near where the hero stands (whip_lib W.straight - the sweep's roll needs 175 px of room and then a target that can stand there;
   // from the start spot along +x the roll ended in a wall and the sweep was never measured against an enemy)
   const ST = W.straight(hero().x, hero().z), X0 = ST.x, Z0 = ST.z, DX = ST.dx, DZ = ST.dz;
@@ -54,7 +61,7 @@ async function measure(KINDS_WANT) {
     else e = W.enemy(target, X0 + S.d * DX, Z0 + S.d * DZ, {});
     const B0 = e ? { ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h } : b ? { ex: b.x, ey: b.y, ez: b.z, er: b.r, eh: b.h } : null;   // the target's body before it is struck: the lash is watched against it from the first frame (it used to be watched from the hit tick on - a lash that was through the enemy a tick early went unseen)
     rec.frame = 0; rec.hit = null; rec.brk = null; rec.fxAt.length = 0; rec.snd.length = 0; rec.buzz.length = 0;
-    const un = hookHit(move), fr = [], held = new Set(); let simT = sim().time, drawn = 0;
+    const un = hookHit(move), fr = [], held = new Set(); let simT = sim().time, drawn = 0; const PUT = e ? [e.x, e.z] : null;
     for (let i = 0; i < S.n; i++) {
       for (const q of S.ev) if (q[0] === i) { if (q[1] === 'down') { W.down(q[2]); held.add(q[2]); } else { W.up(q[2]); held.delete(q[2]); } }
       if (S.stick) { W.stick(sx, sz); if (i % 8 === 0 && !rec.hit && !rec.brk) { g.alpha = 1; g.render(); } }   // (the pad lets go of a held stick when the HUD is not drawn for a while)
@@ -88,7 +95,7 @@ async function measure(KINDS_WANT) {
       const tipMin = Math.min(...fr.filter((x) => x.f >= f0 && x.bodyD >= 0).map((x) => x.bodyD)), tipAt = fr.find((x) => x.f === f0)?.tipD ?? -1;
       out = { move, target, rate, strength: rec.hit ? rec.hit.str : null, contact: f0, reach, freeze, spark: sp.length ? first((x) => x.f >= f0 && x.fxT > sp[0].t + 1e-7) : null, sparkAsked: sp.length ? sp[0].frame + 1 : null, sparkN: sp.length ? sp[0].n : 0, sparkOn: on, fxNames: [...new Set(rec.fxAt.filter((q) => q.frame >= C.frame && q.frame <= C.frame + 1).map((q) => q.name))].join('+'),
         flash: first((x) => x.flash), pose: first((x) => x.pose), number: first((x) => x.num), sound: snd.length ? snd[0].frame + 1 : null, soundStarted: snd.length ? snd[0].started : null, soundMs: snd.length ? 4 + Math.round(snd[0].delay * 1000) : null, buzz: bz.length ? bz[0].frame + 1 : null, buzzName: bz.length ? bz[0].name : null,
-        frozenTicks, pin: rec.hit ? rec.hit.pin ?? 0 : 0, geo: rec.hit ? rec.hit.geo ?? null : null, hitAt: rec.hit ? [rec.hit.x, rec.hit.y, rec.hit.z].map((q) => +q.toFixed(1)) : null, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
+        frozenTicks, movedPx: rec.hit && PUT && rec.hit.e === e ? +Math.hypot(rec.hit.ex - PUT[0], rec.hit.ez - PUT[1]).toFixed(1) : 0, pin: rec.hit ? rec.hit.pin ?? 0 : 0, geo: rec.hit ? rec.hit.geo ?? null : null, hitAt: rec.hit ? [rec.hit.x, rec.hit.y, rec.hit.z].map((q) => +q.toFixed(1)) : null, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
     }
     if (e) { e._used = false; e.x = e.homeX = -99999; e.z = e.homeZ = -99999; e._px = e.x; e._pz = e.z; e.active = false; e.state = 'idle'; e.atk = null; e.wakeBy = 'trigger'; e.stun = 0; e.kx = e.kz = 0; }
     F.stop = 0; F.slowT = 0; for (let i = 0; i < 50; i++) { hero().hp = hero().hpMax; g.tick(1 / 60); } g.alpha = 1; g.render();
@@ -140,6 +147,9 @@ for (const r of rows) {
 }
 ok(`every hit: freeze, spark, flash, number, sound and vibration within one display frame of the lash reaching the target (${n} measured hits at 60 and 120 Hz)`, n > 0 && bad === 0, `${bad} hits with something more than one frame away or a spark off the body`);
 ok('the drawn lash touches the target in every measured hit', noReach === 0, `${noReach} without`);
+{ const mv = rows.filter((r) => !r.miss && r.movedPx > 1), sd = rows.filter((r) => !r.miss && r.pin);
+  ok('every target stood where it was put until it was struck (no row measured a target on the move)', mv.length === 0, mv.length ? mv.map((r) => `${r.move} ${r.target} ${r.rate}: ${r.movedPx} px`).join(' · ') : 'the area\'s wake triggers were set off before the first row');
+  if (sd.length) console.log('NOTE hits to the side of the strike (the whip turns its drawn lash over to them in 0.07 s of real time, docs/v2/WHIP.md 3): ' + sd.map((r) => `${r.move} ${r.target} ${r.rate} (${Math.round(r.pin * 57.3)} deg)`).join(' · ')); }
 // the strength table, from the measured rows at 60 Hz against the first kind that has all moves
 const st = {}; for (const r of rows) if (!r.miss && r.rate === 60 && r.feel && !st[r.move]) st[r.move] = r;
 console.log('\nstrength per move (60 Hz, first measured target): move · feel strength · frozen ticks · hit-stop s · shake added · kick · zoom · vibration · sound layers');

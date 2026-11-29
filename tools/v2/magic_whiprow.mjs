@@ -15,7 +15,7 @@ async function probe([KIND, MOVE, REPS]) {
   W.clear(); W.drawEvery = 0;
   const ST = W.straight(hero().x, hero().z), X0 = ST.x, Z0 = ST.z, DX = ST.dx, DZ = ST.dz;
   const SCRIPT = { c1: { ev: [[2, 'down', 'attack'], [5, 'up', 'attack']], d: 70, n: 60 }, c2: { ev: [[2, 'down', 'attack'], [5, 'up', 'attack'], [13, 'down', 'attack'], [16, 'up', 'attack']], d: 74, n: 70 } };
-  const DR = new Float32Array(sc.whip.n * 3), rows = [];
+  const DR = new Float32Array(sc.whip.n * 3), rows = [], trace = [];
   const one = async (wait, d) => {
     const S = SCRIPT[MOVE], h = hero();
     W.put(X0, Z0, DX, DZ); h.reso = 0; for (let i = 0; i < 20 + wait; i++) g.tick(1 / 60);
@@ -25,7 +25,7 @@ async function probe([KIND, MOVE, REPS]) {
     const fr = [];
     for (let i = 0; i < S.n; i++) {
       for (const q of S.ev) if (q[0] === i) { if (q[1] === 'down') W.down(q[2]); else W.up(q[2]); }
-      h.hp = h.hpMax; g.tick(1 / 60);
+      h.hp = h.hpMax; g.tick(1 / 60); if (!hit && trace.length < 40) trace.push([wait, i, e.active ? 1 : 0, e.state, +e.x.toFixed(1), +e.z.toFixed(1), +(e.hover ?? 0).toFixed(1), h.move ? h.move.id : '-', +h.x.toFixed(1), +h.z.toFixed(1)]);
       if (hit && hit.tick < 0) { hit.tick = i; const w = sc.whip, r = w.root; hit.pinAng = w.pin.ang; hit.pinE = w.pin.e; hit.pinE0 = w.pin.e0; hit.root = [r.x, r.y, r.z]; hit.hero = [hero().x, hero().y, hero().z, hero().dirX, hero().dirZ]; }
       if (hit && fr.length < 5) { const a = sc._hitSnap ? 1 : 0.5, N = sc.whip.drawn(a, DR), o = (sc.whip.n - 1) * 3; fr.push(+Math.hypot(N[o] - hit.x, N[o + 1] - hit.y, N[o + 2] - hit.z).toFixed(1)); }
       if (hit && i - hit.tick > 12) break;
@@ -39,7 +39,7 @@ async function probe([KIND, MOVE, REPS]) {
       eSide: +((hit.ex - hit.hero[0]) * -hit.hero[4] + (hit.ez - hit.hero[2]) * hit.hero[3]).toFixed(1), fromHand: +Math.hypot(bx, bz).toFixed(1), pinned: hit.pinE0 < 1 || hit.pinE < 1, pinAng: +(+hit.pinAng).toFixed(3), tipOff: fr };
   };
   for (let k = 0; k < REPS; k++) rows.push(await one(k * 3));
-  return { area: v.area, spot: [X0, Z0, DX, DZ], rows };
+  return { area: v.area, spot: [X0, Z0, DX, DZ], rows, trace };
 }
 
 const L = await launch(OUT); let res = null;
@@ -54,6 +54,7 @@ if (res) {
   console.log(`${AREA}: ${MOVE} on ${KIND}, 60 Hz, ${res.rows.length} repetitions with 0, 3, 6 ... ticks of waiting before the row`);
   console.log('wait  hit tick  body above floor  hit point above floor  hit point: ahead / to the side of the hero  from the hand  pinned (angle)  drawn tip from the hit point, frames 0..4');
   for (const r of res.rows) console.log(r.miss ? `${String(r.wait).padStart(4)}  no hit` : `${String(r.wait).padStart(4)}  ${String(r.tick).padStart(4)}      ${String(r.hover).padStart(6)}            ${String(r.hitY).padStart(6)}                 ${String(r.fwd).padStart(6)} / ${String(r.side).padStart(6)} (body ${r.eSide})        ${String(r.fromHand).padStart(6)}   ${r.pinned ? 'PINNED' : 'no    '} ${String(r.pinAng).padStart(7)}   ${r.tipOff.join(' · ')}`);
+  if (args.trace) for (const t of res.trace) console.log('  trace wait ' + t[0] + ' tick ' + t[1] + ': active ' + t[2] + ' ' + t[3] + ' at ' + t[4] + ', ' + t[5] + ' hover ' + t[6] + ' · hero move ' + t[7] + ' at ' + t[8] + ', ' + t[9]);
   fs.writeFileSync(`${OUT}/whiprow_${AREA}_${KIND}_${MOVE}.json`, JSON.stringify(res, null, 1));
 }
 for (const e of L.errs) console.log('ERR ' + e);
