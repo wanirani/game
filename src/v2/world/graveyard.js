@@ -56,12 +56,13 @@ export function graveyard(era = 'now', flags = {}) {
   // THINGS (11-29, ENV_KIT 25): the keeper's things, each with its footprint. His barrow stands stowed in the corner between the hut's east gable, the gate wall and the
   // east wall (the niche is x 1030..1100; the box is x 1023..1093, z 962..1070 - 7 px into the hut's gable and 7 px short of the east wall, both under 12: no slot is left beside it. THINGS-VERIFY 11-29: the numbers here said 1030..1100); his winter wood is stacked end-on against the west wall of the field
   // (box x 100..194, z 1160..1210: 50 and more from the stones, the urn and the coffin; behind the gate wall or behind the hut the field camera did not see it).
-  // Tonight (`old`): the barrow lies on its side, the wood is a rotten heap, weeds through both.
-  // HOPFIX (11-29): the barrow is OUT of that niche (there it was a brown shape the field camera did not read, and it shut the east end of the narrow way behind the
-  // hut into a dead end 253 px long - the way is what it was again). It stands against the east wall of the field, 166 px north of the hut: box x 1030..1100 (on the
-  // wall), z 1236..1344 - 44 and more from the hut, the crate and the stones, clear of the echo_hint trigger (tools: /tmp/claude-0/v2/hopfix/tools/barrow.mjs)
-  add('field', { t: 'prop', mesh: 'wheelbarrow', x: 135, z: 1655, h: 50, rot: Math.PI / 2, solid: 35, solidZ: 54, solidH: 44, old: now, ...(now ? { tipX: 0, tip: 1.2 } : null) },
-    { t: 'prop', mesh: 'woodpile', x: 147, z: 1185, h: 60, solid: 47, solidZ: 25, solidH: 50, old: now });
+  // Tonight (`old`): the wood is a rotten heap, weeds through it.
+  // HOPFIX (11-29): THE BARROW IS OUT OF THE GRAVEYARD. In its niche it was a brown shape the field camera did not read (the hero beside it was drawn as the hidden-hero
+  // outline) and it shut the east end of the narrow way behind the hut into a dead end 253 px long - that way is what it was again. By the gap rules of ENV_KIT 25 (44
+  // from every solid and breakable, 20 from starts, spots, triggers; searched along both side walls of the field, z 1130..1790) two places are free and neither reads:
+  // the east wall at z 1236..1344 (tonight it reads, in 1697 the hut's thatch hides its lower half and the legs of a hero beside it), the west wall at z 1601..1709 (the
+  // angel stands before it: nothing of it is seen). Stills: /tmp/claude-0/v2/hopfix/shots/. The model stays in the prop pack (`wheelbarrow`, props6.js) for another area.
+  add('field', { t: 'prop', mesh: 'woodpile', x: 147, z: 1185, h: 60, solid: 47, solidZ: 25, solidH: 50, old: now });
   // the grave field: rows of solid stones with clear lanes (the middle path x 500..700 and the cross path z 1460..1580 stay empty)
   // HOPFIX (11-29): the stones, the coffin and the Valkrein stones near the terrace have their REAL heights again (60 / 50 / 70). THINGS had made the thirteen of them
   // columns (`under()`: as tall to the rules as the terrace + a step, 160 - the five row stones on the terrace 300) so that no body came down inside one; the rules cure
