@@ -16,15 +16,20 @@
 //   5. DROP-IN (THINGS, 2026-11-19; tools/v2/world_dropin.mjs, docs/v2/ENV_KIT.md 25): every place where a body that leaves a floor over an edge without a jump (walked,
 //      rolled or knocked off) can come down, within 160 px, INSIDE a solid that has no top to stand on - every area, every state whose collision differs. The list must
 //      be empty (slice0, the test strip, is printed only). Breakables a body can come down into are printed apart (the game's own dynamic solids).
+//   6. HOPS (HOPFIX, 2026-11-29; tools/v2/hop_check.mjs in its short mode, docs/v2/PLAY_API.md 14): the real Sim hops at every solid lower than a jump from each free side
+//      and leaves every raised edge near one (walked, knocked, rolled, steered back, jumped) - no body may be at rest inside a solid or wedged. The drop-in flights of 5
+//      fly the rules' own carry too and count jumps. The full run: node tools/v2/hop_check.mjs (about a minute).
 //   node tools/v2/world_verify_node.mjs [--areas a,b] [--json out.json]   exit 1 over a limit
 import fs from 'node:fs';
 import { loadPropsNode } from './world_node.mjs';
 import { dropIn } from './world_dropin.mjs';
+import { hopCheck } from './hop_check.mjs';
 loadPropsNode();
 const { AREAS, areaStates, stateName } = await import('../../src/v2/world/index.js');
 const { reachGrid } = await import('../../src/v2/world/reach.js');
 const { compileEnv } = await import('../../src/v2/env/build.js');
 const { groundAt, moveXZ, sectionAt, STEP_UP, JUMP_UP } = await import('../../src/v2/b/world.js');
+const { Sim } = await import('../../src/v2/play/sim.js'), RULES = await import('../../src/v2/play/collide.js');   // HOPFIX: the hop check plays the real rules
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const LIST = String(args.areas || Object.keys(AREAS).join(',')).split(',');
@@ -157,7 +162,7 @@ async function hallTest(id) {
 }
 
 for (const id of LIST) {
-  const a = await AREAS[id](), W = compileEnv(a.stage), d = a.spawns.default, r = out[id] = {};
+  const a = await AREAS[id](), W = compileEnv(a.stage), d = a.spawns.default, r = out[id] = {}, hopSeen = new Set();
   const F = flood(W, d.x, d.z);
   r.cells = F.cells.length;
   // 1a. outside every section
@@ -186,7 +191,10 @@ for (const id of LIST) {
     const st = stateName(flags), a2 = st === 'base' ? a : await AREAS[id](flags), W2 = st === 'base' ? W : compileEnv(a2.stage);
     const geo = W2.env.meshes.map((m) => m.count + ':' + m.tex).join('|') + '#' + W2.boxes.map((b) => [b.x0, b.x1, b.z0, b.z1, b.y0, b.y1, +b.solid, +b.walk].join(',')).join('|');
     if (seenGeo.has(geo)) continue; seenGeo.add(geo);
+    { const hc = hopCheck(a2, W2, { Sim, reachGrid, groundAt: RULES.groundAt, moveXZ: RULES.moveXZ }, { quick: true, seen: hopSeen }); (r.hops ??= {})[st] = hc;   // 6. hops (short mode; things already tried in another state of this area are not tried again)
+      if (id !== 'slice0' && (hc.inside || hc.wedged)) over(`${id}@${st}: HOPS - ${hc.inside} bodies at rest inside a solid, ${hc.wedged} wedged (${hc.fails.slice(0, 3).map((f) => `${f.what}: ${f.how}, ${f.n}x, e.g. ${f.eg}`).join(' | ')})`); }
     { const dr = dropIn(a2, W2, { groundAt, moveXZ, reachGrid }); (r.dropIn ??= {})[st] = dr;   // 5. drop-in
+      if (id !== 'slice0') for (const p of dr.breakables) over(`${id}@${st}: DROP-IN - a body that comes off (${p.from}) is left inside ${p.what} (top ${p.top}; ${p.n} landings)`);   // (HOPFIX: breakables stand as solids in the flights - a body left in one is a drop-in too)
       if (id !== 'slice0') for (const p of dr.places) over(`${id}@${st}: DROP-IN - a body that comes off (${p.from}) can come down inside ${p.what} (box x ${p.box[0]}..${p.box[1]} z ${p.box[2]}..${p.box[3]}, top ${p.top}; ${p.n} landings)`); }
     const bells = a2.interact.filter((it) => it.kind === 'bell' && it.event === 'bell.ring');
     const seeds = [...Object.values(a2.spawns).map((p) => [p.x, p.z]), ...(a2.stage.hookPoints ?? []).filter((h) => h.to).map((h) => h.to), ...bells.map((b) => [b.x, b.z])];
@@ -223,8 +231,9 @@ for (const id of LIST) {
   console.log(`  lights under the floor: ${r.lightsUnder.join('; ') || 'none'}`);
   for (const [st, R] of Object.entries(r.occ)) for (const dev of Object.keys(R)) { const o = R[dev]; console.log(`  hero fully hidden @${st} ${dev}: ${o.hidden} of ${o.tested} cells (${(o.hidden / Math.max(1, o.tested) * 100).toFixed(1)} %; 2 of 3 rays: ${o.twoOfThree}; within 60 of a crossing bell: ${o.nearBell}) — ${Object.entries(o.bySec).map(([k, v]) => `${k} ${v.hidden}/${v.tested}`).join(' · ')}${o.clusters.length ? '\n      ' + o.clusters.map(fmt).join(' | ') : ''}`); }
   if (r.hall) for (const h of r.hall) console.log(`  last hall @${h.state}: ${h.line}`);
-  for (const [st, dr] of Object.entries(r.dropIn ?? {})) console.log(`  drop-in @${st}: ${dr.edges} edge spots, ${dr.flights} flights - ${dr.places.length ? dr.places.map((p) => `${p.what} top ${p.top} (${p.n})`).join('; ') + (id === 'slice0' ? '  [test strip: printed only]' : '') : 'none'}${dr.breakables.length ? ` · breakables a body can come down into (listed apart): ${dr.breakables.map((p) => p.what.replace('breakable ', '')).join(', ')}` : ''}`);
+  for (const [st, hc] of Object.entries(r.hops ?? {})) console.log(`  hops @${st}: things tried ${hc.things} · hops ${hc.hops} · edges ${hc.edges}, drops ${hc.drops} · at rest inside: ${hc.inside} · wedged: ${hc.wedged} · put at a free place: ${hc.put} · in a nook he hops out of: ${hc.nook} · largest carry in one tick: ${hc.carryMax.toFixed(1)} px · longest time inside: ${hc.longest} ticks${id === 'slice0' ? '  [test strip: printed only]' : ''}`);
+  for (const [st, dr] of Object.entries(r.dropIn ?? {})) console.log(`  drop-in @${st}: ${dr.edges} edge spots, ${dr.flights} flights (${dr.jumps} jumps; the rule's fallback ended ${dr.puts}) - ${dr.places.length ? dr.places.map((p) => `${p.what} top ${p.top} (${p.n})`).join('; ') + (id === 'slice0' ? '  [test strip: printed only]' : '') : 'none'}${dr.breakables.length ? ` · breakables a body can come down into (listed apart): ${dr.breakables.map((p) => p.what.replace('breakable ', '')).join(', ')}` : ''}`);
 }
 if (args.json) fs.writeFileSync(String(args.json), JSON.stringify(out, null, 1));
-console.log(overs.length ? `\nFAIL (${overs.length} over the limits)\n` + overs.map((m) => ' - ' + m).join('\n') : '\nALL OK (hidden-hero limits, the last hall, drop-in)');
+console.log(overs.length ? `\nFAIL (${overs.length} over the limits)\n` + overs.map((m) => ' - ' + m).join('\n') : '\nALL OK (hidden-hero limits, the last hall, drop-in, hops)');
 process.exit(overs.length ? 1 : 0);

@@ -456,6 +456,95 @@ try {
     ok('attack, attack, roll: the roll wins (no second hit)', ids.join(' ') === 'c1' && rolls === 1, `moves ${ids.join(' ')} · rolls ${rolls}`); }
 }
 
+// ── HOPFIX (2026-11-29): A BODY NEVER RESTS INSIDE A SOLID (collide.js carryS · sim.js _carry — docs/v2/PLAY_API.md 14) ──
+{
+  const CJ = await import(process.env.PLAY_ENTRY ? process.env.PLAY_ENTRY.replace(/index\.js$/, 'collide.js') : '../../src/v2/play/collide.js'), { CARRY, moveXZ: mvNew } = CJ;
+  /** how deep the body's square is in a solid it overlaps in height (the height test of moveXZs) */
+  const depth = (W, o) => { let d = 0; for (const b of W.boxes) { if (!b.solid || b.y1 <= o.y + 18 || b.y0 >= o.y + (o.h ?? 80)) continue; const p = Math.min(o.x + o.r - b.x0, b.x1 - o.x + o.r, o.z + o.r - b.z0, b.z1 - o.z + o.r); if (p > d) d = p; } return d; };
+  const LOW = (x0, x1, z0, z1, top = 36) => ({ x0, x1, z0, z1, y0: 0, y1: top, solid: true, walk: false }), TALL = (x0, x1, z0, z1) => ({ x0, x1, z0, z1, y0: 0, y1: 300, solid: true, walk: false });
+  const world = (boxes, spawns = [], hooks = {}) => { const s = mk(spawns, hooks); for (const b of boxes) s.W.boxes.push(b); s.unstuck = 0; s.hooks.unstuck = () => { s.unstuck++; }; return s; };
+  /** run a script of inputs and watch body o: -> { longest (ticks in a row inside), first, last (ticks it was inside), land (the first tick on the ground after tick `air`) } */
+  const play = (s, o, script, air = 1e9) => { const r = { longest: 0, first: -1, last: -1, land: -1, n: 0 }; let run = 0; for (const inp of script) { s.update(DT, inp); r.n++; if (depth(s.W, o) > 0.05) { run++; if (run > r.longest) r.longest = run; if (r.first < 0) r.first = r.n; r.last = r.n; } else run = 0; if (r.land < 0 && r.n > air && o.onGround) r.land = r.n; } return r; };
+  const rep = (n, inp) => Array.from({ length: n }, () => ({ ...inp })), STEP = Math.min(CARRY.max, CARRY.v * DT);
+  let worst = 0;   // the largest carry of one tick over every case below
+  { // 1. a hop at a low thing with a wall behind it (the trough of the square): he comes down in it and is out at its front within a few ticks of landing, the stick still on it
+    const s = world([LOW(60, 114, -70, 70), TALL(114, 160, -200, 200)]), h = s.hero; h.x = -10; h.z = 0;
+    const r = play(s, h, [...rep(8, { mx: 1, mz: 0 }), { mx: 1, mz: 0, jump: true, jumpHeld: true }, ...rep(50, { mx: 1, mz: 0, jumpHeld: true }), ...rep(60, {})], 9); worst = Math.max(worst, s.carryMax);
+    ok('hop at a low solid with a wall behind it: he comes down inside it and is carried out to its front - out within 10 ticks of landing (stick still held on it), at rest leaning on its face', r.first > 0 && r.land > 0 && r.last - r.land < 10 && r.longest <= 12 && depth(s.W, h) <= 0.05 && Math.abs(h.x - 46) < 1e-6 && h.onGround && s.carryN > 0 && s.unstuck === 0,
+      `inside from tick ${r.first} to ${r.last} (${r.longest} in a row), landed on tick ${r.land} -> out ${r.last - r.land + 1} tick(s) after landing; rest x ${h.x.toFixed(2)} (face 60 - r 14 = 46); ticks carried ${s.carryN}, largest carry ${s.carryMax.toFixed(2)} px`);
+    // a hop OVER a thin low thing in the open (a gravestone: 18 deep, 60 high) still clears it - nothing is carried while he is above it
+    const s2 = world([LOW(60, 78, -22, 22, 60)]), h2 = s2.hero; h2.x = -40; h2.z = 0;
+    const r2 = play(s2, h2, [...rep(10, { mx: 1, mz: 0 }), { mx: 1, mz: 0, jump: true, jumpHeld: true }, ...rep(45, { mx: 1, mz: 0, jumpHeld: true }), ...rep(40, {})], 11);
+    ok('a jump over a gravestone (18 deep, 60 high) clears it as in every published build: never inside, never carried, he lands beyond it', r2.first < 0 && s2.carryN === 0 && h2.x > 78 + 14 && h2.onGround, `rest x ${h2.x.toFixed(0)} · ticks carried ${s2.carryN}`); }
+  { // 2. a body dropped into a low solid from above (walked or knocked off a ledge over it): out within a few ticks of landing; in the open the nearest side wins
+    const s = world([LOW(60, 114, -70, 70), TALL(114, 160, -200, 200)]), h = s.hero; h.x = 96; h.z = 10; h.y = 150; h.onGround = false; h.vy = 0;
+    const r = play(s, h, rep(120, {}), 0); worst = Math.max(worst, s.carryMax);
+    ok('a body dropped into a low solid from above: carried out in the air and after the landing, at rest outside within 10 ticks of landing', r.first > 0 && r.last - r.land < 10 && depth(s.W, h) <= 0.05 && Math.abs(h.x - 46) < 1e-6 && Math.abs(h.z - 10) < 1e-6 && h.onGround && s.unstuck === 0, `inside ticks ${r.first}..${r.last}, landed on tick ${r.land}; rest (${h.x.toFixed(1)}, ${h.z.toFixed(1)}); largest carry ${s.carryMax.toFixed(2)} px`);
+    const s2 = world([LOW(-30, 30, -9, 9, 60)]), h2 = s2.hero; h2.x = 5; h2.z = 3; h2.y = 120; h2.onGround = false; h2.vy = 0;
+    const r2 = play(s2, h2, rep(100, {}), 0); worst = Math.max(worst, s2.carryMax);
+    ok('dropped onto a stone in the open: he slides off the nearer side (a rounded top), x untouched', r2.first > 0 && depth(s2.W, h2) <= 0.05 && Math.abs(h2.z - 23) < 1e-6 && Math.abs(h2.x - 5) < 1e-6 && r2.longest <= 6, `rest (${h2.x.toFixed(1)}, ${h2.z.toFixed(1)}) · ${r2.longest} ticks inside`); }
+  { // 3. a slot too narrow for the body, and a nook it fits in but could not leave, are never the place it is carried to
+    const s = world([LOW(60, 114, -30, 30, 40), TALL(134, 180, -200, 200)]), h = s.hero; h.x = 106; h.z = 0; h.y = 120; h.onGround = false; h.vy = 0;   // 20 px between the thing and the wall behind it; +x would be the nearest way out (22 px)
+    let slot = 0; const r = play(s, h, rep(120, {}).map((q) => q), 0); for (let i = 0; i < 1; i++) if (h.x > 100 + 14) slot++; worst = Math.max(worst, s.carryMax);
+    ok('a 20 px slot between the thing and a wall is never where he is carried: he comes out at a side where he fits', depth(s.W, h) <= 0.05 && slot === 0 && h.x + 14 <= 134 && !(h.x - 14 >= 114 - 1e-6) && h.onGround && s.unstuck === 0, `rest (${h.x.toFixed(1)}, ${h.z.toFixed(1)}) · ${r.longest} ticks inside`);
+    // a nook 30 x 30 behind the thing, shut by walls on three sides: he fits there, it is nearer - and it is a pocket
+    const s2 = world([LOW(60, 114, -30, 30, 40), TALL(144, 190, -60, 60), TALL(114, 190, -60, -15), TALL(114, 190, 15, 60)]), h2 = s2.hero; h2.x = 106; h2.z = 0; h2.y = 120; h2.onGround = false; h2.vy = 0;
+    const r2 = play(s2, h2, rep(140, {}), 0); worst = Math.max(worst, s2.carryMax);
+    ok('a nook he fits in but could not walk out of (30 x 30 between the thing and three walls, 22 px away) is no place either: he is carried the longer way, to open ground', depth(s2.W, h2) <= 0.05 && !(h2.x - 14 >= 114 - 1e-6) && Math.hypot(h2.x - 106, h2.z) > 40 && h2.onGround && s2.unstuck === 0, `rest (${h2.x.toFixed(1)}, ${h2.z.toFixed(1)}) · ${r2.longest} ticks inside`); }
+  { // 4. an enemy knocked into a low solid: off a step 20 high (its feet + the step clear the thing's top up there) down into a thing that stands at the foot
+    const mkE = () => { const s = world([{ x0: 100, x1: 300, z0: -100, z1: 100, y0: -40, y1: 20, solid: true, walk: true }, LOW(300, 354, -30, 30, 36)], [{ kind: 'plague_corpse', x: 284, z: 0, active: true }]), e = s.enemies[0]; s.hero.x = -400; s.hero.hp = s.hero.hpMax = 1e6; e.cd = 99; e.stun = 1.2; e.y = e.gy = 20; return [s, e]; };   // (the step was laid after the Sim was built: stand it on the step)
+    const [s, e] = mkE(); ok('(setup) the enemy stands on the step, free', e.y === 20 && depth(s.W, e) === 0, `y ${e.y}`);
+    e.kx = 420; e.kz = 0; const r = play(s, e, rep(60, {})); worst = Math.max(worst, s.carryMax);
+    ok('an enemy knocked off a step into a low solid at its foot is carried out to the nearest free place on its own floor, within 14 ticks', r.first > 0 && r.longest <= 14 && depth(s.W, e) <= 0.05 && e.y === 0 && s.carryN > 0 && s.unstuck === 0, `inside ticks ${r.first}..${r.last} (${r.longest} in a row); rest (${e.x.toFixed(1)}, ${e.z.toFixed(1)}, y ${e.y}); largest carry ${s.carryMax.toFixed(2)} px`);
+    // on flat ground a knock never puts it inside (the side holds it, as always) and the rule does nothing
+    const s2 = world([LOW(120, 174, -40, 40, 36)], [{ kind: 'skeleton_soldier', x: 80, z: 0, active: true }]), e2 = s2.enemies[0]; s2.hero.x = -400; s2.hero.hp = s2.hero.hpMax = 1e6; e2.cd = 99; e2.stun = 1; e2.kx = 500;
+    const r2 = play(s2, e2, rep(40, {})); ok('an enemy knocked against a low solid on flat ground is held by its side as before: never inside, nothing carried', r2.first < 0 && s2.carryN === 0 && Math.abs(e2.x - (120 - e2.r)) < 1e-6, `x ${e2.x.toFixed(2)}`); }
+  { // 5. nothing is carried while it flies, rides the hook, or is held by the story
+    const s = world([TALL(100, 220, -60, 60)], [{ kind: 'bat', x: 160, z: 0, active: true }]), b = s.enemies[0]; s.hero.x = -300; s.hero.hp = s.hero.hpMax = 1e6; b.cd = 99; run(s, 0.5, {});
+    ok('a bat inside a wall box is not carried (it flies: it finds its own way out)', s.carryN === 0 && s.unstuck === 0 && finite(s), `ticks carried ${s.carryN}`);
+    const s2 = world([TALL(120, 180, -40, 120)]), h2 = s2.hero; s2.hookPoints.push({ id: 'r1', x: 250, y: 0, z: 40, to: [300, 50] }); h2.x = 0; h2.z = 40; let inside = 0, hooked = 0; run(s2, 0.02, {});
+    for (let t = 0; t < 70; t++) { s2.update(DT, { skill: t === 0 }); if (h2.act === 'hook') { hooked++; if (depth(s2.W, h2) > 0.05) inside++; } }
+    ok('the hook pulls him through a wall box to its landing: he is inside it for some ticks of the ride and never carried', hooked > 5 && inside > 0 && s2.carryN === 0 && s2.unstuck === 0 && Math.abs(h2.x - 300) < 1e-6 && Math.abs(h2.z - 50) < 1e-6 && h2.onGround, `ride ${hooked} ticks, ${inside} of them inside the wall; ticks carried ${s2.carryN}; lands at (${h2.x.toFixed(0)}, ${h2.z.toFixed(0)})`);
+    const s3 = world([LOW(60, 114, -70, 70), TALL(114, 160, -200, 200)]), h3 = s3.hero; h3.x = 96; h3.z = 0; s3.hold = true; run(s3, 0.5, {}); const held = s3.carryN === 0 && h3.x === 96 && h3.z === 0;
+    s3.hold = false; const r3 = play(s3, h3, rep(30, {})); worst = Math.max(worst, s3.carryMax);
+    ok('while the story holds him (sim.hold) he is left where the story put him, inside a thing or not; let go, he is carried out', held && r3.longest <= 10 && depth(s3.W, h3) <= 0.05 && Math.abs(h3.x - 46) < 1e-6, `held: carried ${held ? 0 : s3.carryN} · after: out in ${r3.longest} ticks at x ${h3.x.toFixed(1)}`); }
+  { // 6. the largest carry of one tick: CARRY.v px a second, never more than CARRY.max px in one tick whatever dt is; the fallback (no place straight out) is the only jump, and it is said
+    const s = world([LOW(60, 114, -70, 70), TALL(114, 160, -200, 200)]), h = s.hero; h.x = 96; h.z = 0; let big = 0, px = h.x; for (let t = 0; t < 30; t++) { s.update(1 / 30, {}); big = Math.max(big, Math.abs(h.x - px)); px = h.x; }
+    ok(`the largest carry in one tick is ${STEP} px at 60 Hz (CARRY.v ${CARRY.v} px/s) and never over CARRY.max ${CARRY.max} px, at 30 Hz too`, worst > 0 && Math.abs(worst - STEP) < 1e-9 && big <= CARRY.max + 1e-9 && s.carryMax <= CARRY.max + 1e-9 && depth(s.W, h) <= 0.05, `60 Hz: ${worst.toFixed(2)} px over the cases above · 30 Hz: ${big.toFixed(2)} px`);
+    // shut in on all four sides (a thing in a walled cell 30 x 30 that he was put into): no place straight out -> he goes to his last safe place, once, with the event
+    const s2 = world([LOW(200, 230, -15, 15, 40), TALL(170, 200, -45, 45), TALL(230, 260, -45, 45), TALL(200, 230, -45, -15), TALL(200, 230, 15, 45)]), h2 = s2.hero; run(s2, 0.1, {}); const sx = h2.safe.x, sz = h2.safe.z; h2.x = 215; h2.z = 0; run(s2, 0.1, {});
+    ok('shut in on every side: the hero is put at his last safe place (event unstuck, once)', s2.unstuck === 1 && h2.x === sx && h2.z === sz && depth(s2.W, h2) === 0 && names(s2).filter((n) => n === 'unstuck').length === 1, `at (${h2.x}, ${h2.z}), events ${s2.unstuck}`);
+    const s3 = world([LOW(200, 230, -15, 15, 40), TALL(170, 200, -45, 45), TALL(230, 260, -45, 45), TALL(200, 230, -45, -15), TALL(200, 230, 15, 45)], [{ kind: 'skeleton_soldier', x: 300, z: 100, active: true }]), e3 = s3.enemies[0]; s3.hero.x = -400; s3.hero.hp = s3.hero.hpMax = 1e6; e3.cd = 99; e3.stun = 1; e3.x = 215; e3.z = 0; run(s3, 0.1, {});
+    ok('an enemy shut in on every side goes to the nearest free place of its section', s3.unstuck === 1 && depth(s3.W, e3) <= 0.05 && Math.hypot(e3.x - 215, e3.z) < 120 && Math.hypot(e3.x - 215, e3.z) > 40, `at (${e3.x.toFixed(0)}, ${e3.z.toFixed(0)})`); }
+  { // 7. a walk along a wall and into a corner is exactly what it was: the rule never acts, and moveXZ moves a body that starts outside a solid exactly as the old one did
+    const oldMove = (W, e, dx, dz) => {   // the moveXZs of every published build, word for word (collide.js before 2026-11-29)
+      const B = W.boxes, r = +e.r, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + 18;
+      if (dx !== 0) { const x0 = +e.x, z = +e.z; let nx = x0 + dx; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.solid || b.y1 <= feet || b.y0 >= top || z + r <= b.z0 || z - r >= b.z1) continue; if (nx + r > b.x0 && nx - r < b.x1) { if (dx > 0 && x0 <= b.x0 + r) { const lim = b.x0 - r; if (lim < nx) nx = lim; } else if (dx < 0 && x0 >= b.x1 - r) { const lim = b.x1 + r; if (lim > nx) nx = lim; } } } e.x = nx; }
+      if (dz !== 0) { const z0 = +e.z, x = +e.x; let nz = z0 + dz; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.solid || b.y1 <= feet || b.y0 >= top || x + r <= b.x0 || x - r >= b.x1) continue; if (nz + r > b.z0 && nz - r < b.z1) { if (dz > 0 && z0 <= b.z0 + r) { const lim = b.z0 - r; if (lim < nz) nz = lim; } else if (dz < 0 && z0 >= b.z1 - r) { const lim = b.z1 + r; if (lim > nz) nz = lim; } } } e.z = nz; } };
+    const W = flatArena(520, 360, []); W.boxes.push(LOW(60, 114, -70, 70), TALL(-200, -150, -100, 100), LOW(200, 260, 100, 118, 60), TALL(-60, 0, 150, 220));
+    let sd = 4242, bad = 0, n = 0; const R = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+    for (let i = 0; i < 400; i++) { const a = { x: -500 + R() * 1000, z: -340 + R() * 680, y: 0, r: 14, h: 92 }; if (depth(W, a) > 0) continue; const b = { ...a };
+      for (let t = 0; t < 60; t++) { const dx = (R() - 0.5) * 16, dz = (R() - 0.5) * 16; mvNew(W, a, dx, dz); oldMove(W, b, dx, dz); n++; if (a.x !== b.x || a.z !== b.z) bad++; } }
+    ok('moveXZ moves a body that starts outside every solid exactly as the old moveXZ did (seeded: random walks among low and tall boxes)', n > 20000 && bad === 0, `${n} moves, ${bad} different`);
+    const s = world([LOW(60, 114, -70, 70), TALL(114, 160, -200, 200)]), h = s.hero; h.x = 0; h.z = 150; const tr = [];
+    const script = [...rep(40, { mx: 1, mz: 0 }), ...rep(50, { mx: 0.7, mz: -0.7 }), ...rep(40, { mx: 0, mz: -1 }), ...rep(40, { mx: 1, mz: -0.2 }), ...rep(30, { mx: -1, mz: 0 }), ...rep(40, { mx: 1, mz: 1 }), ...rep(20, {})];
+    for (const inp of script) { s.update(DT, inp); tr.push(h.x, h.z); }
+    ok('a walk along a wall, along a low thing and into the corner between them: the rule never acts (no carry, no body ever inside)', s.carryN === 0 && s.unstuck === 0 && depth(s.W, h) <= 1e-9, `ticks carried ${s.carryN} · ends at (${h.x.toFixed(1)}, ${h.z.toFixed(1)})`);
+    // the same walk on the rules of the old tree, tick by tick (only where a copy of the old tree is at hand: PLAY_OLD=<old src/v2/play/index.js>, default the lane's scratch copy)
+    const OLD = process.env.PLAY_OLD || '/dev/shm/hopfix_old/src/v2/play/index.js'; let cmp = 'no old tree at hand (PLAY_OLD): not compared';
+    try { const fsx = await import('node:fs'); if (fsx.existsSync(OLD)) { const O = await import(OLD), so = new O.Sim(O.flatArena(520, 360, []), {}), ho = so.hero; so.W.boxes.push(LOW(60, 114, -70, 70), TALL(114, 160, -200, 200)); ho.x = 0; ho.z = 150; let diff = 0; script.forEach((inp, i) => { so.update(DT, inp); if (ho.x !== tr[i * 2] || ho.z !== tr[i * 2 + 1]) diff++; }); cmp = `against the old rules (${OLD}): ${script.length} ticks, ${diff} with a different position`; if (diff) ok('the wall-and-corner walk gives the same positions tick by tick on the old rules', false, cmp); } } catch (err) { cmp = 'old tree not loaded: ' + String(err?.message ?? err).split('\n')[0]; }
+    console.log('INFO ' + cmp); }
+  { // 8. the hero's presses during a carry all fire (his control is his: the carry only adds)
+    const mkIn = () => { const s = world([LOW(60, 114, -70, 70), TALL(114, 160, -200, 200)]), h = s.hero; h.x = 100; h.z = 0; s.update(DT, {}); return s; };   // he stands in the thing and is being carried out (9 ticks)
+    let fired = 0, pressed = 0; const out = [];
+    for (let at = 0; at < 6; at++) for (const [key, ev, extra] of [['attack', 'attack', {}], ['jump', 'jump', { jumpHeld: true }], ['dash', 'roll', { mx: 0, mz: 1 }], ['dash', 'guardUp', {}]]) {
+      const s = mkIn(), c0 = s.carryN; for (let t = 0; t < at; t++) s.update(DT, {}); const carried = s.carryN > c0 || at === 0; const i0 = s.log.length; s.update(DT, { ...extra, [key]: true }); const mid = s.cx !== 0 || s.cz !== 0 || depth(s.W, s.hero) > 0.05;
+      for (let t = 0; t < 14; t++) s.update(DT, { ...extra }); pressed++; const got = s.log.slice(i0).some((l) => l[0] === ev); if (got && carried && mid) fired++; else out.push(`${key}->${ev} on carry tick ${at}: fired ${got}, carried ${carried}, still inside on the press ${mid}`); }
+    ok(`every press made while he is being carried fires (${pressed} presses: attack, jump, roll, guard on each of the first 6 ticks of a carry)`, fired === pressed, out.slice(0, 4).join(' | ') || `${fired} of ${pressed}`);
+    const s = mkIn(), h = s.hero; let z0 = h.z; for (let t = 0; t < 6; t++) s.update(DT, { mx: 0, mz: 1 });
+    ok('his own move adds to the carry: walking sideways while he is carried out, he moves both ways at once', h.z > z0 + 5 && h.x < 100 - 5 * STEP + 1e-6, `after 6 ticks: x ${h.x.toFixed(1)} (carried from 100), z ${h.z.toFixed(1)} (walked from 0)`); }
+}
+
 Math.random = realRandom;
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }

@@ -24,7 +24,7 @@ import { launch, argsOf } from './whip_lib.mjs';
 const args = argsOf(process.argv), DEV = String(args.device || 'fold_open'), OUT = String(args.out || '/tmp/claude-0/v2/whip'), AREAS = String(args.areas || 'graveyard_now,eshville_now,eshville_past').split(',');
 let fails = 0; const ok = (name, cond, note = '') => { console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}${note ? '  (' + note + ')' : ''}`); if (!cond) fails++; };
 
-async function measure(KINDS_WANT) {
+async function measure({ kinds: KINDS_WANT, targets: ONLY_T, moves: ONLY_M }) {
   const v = window.__v2, sc = v.scene, W = window.__W, g = window.__game, { feel } = await import('/src/v2/feel/index.js'), { PRESET_IDS } = await import('/src/v2/fx/index.js'), { MOVES } = await import('/src/v2/play/index.js');
   const NAME = {}; for (const k in PRESET_IDS) NAME[PRESET_IDS[k]] = k;
   const sim = () => sc.sim, hero = () => sc.sim.hero, fx = sc.fx, F = fx.feel;
@@ -66,8 +66,10 @@ async function measure(KINDS_WANT) {
       pick: for (const q of sim().breakables) { if (q.broken) continue; const y0 = W.ground(q.x, q.z);
         for (const sd of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
           const x = q.x + sd[0] * S.d, z = q.z + sd[1] * S.d; let free = Number.isFinite(y0); for (let r = 0; free && r <= S.d; r += 30) free = lvl(x - sd[0] * r, z - sd[1] * r, y0);
+          const cl = sim().clearLine ? Math.max(0, S.d - (q.r ?? 14) - 16) : 0;   // nothing solid between him and the jar (three lines 18 px apart, as W.straight asks): a roll that is turned aside by a stone is not the row either
+          for (const o of [-18, 0, 18]) if (free && cl > 0 && !sim().clearLine(x - sd[1] * o, z + sd[0] * o, x - sd[0] * cl - sd[1] * o, z - sd[1] * cl + sd[0] * o, y0 + 40)) free = false;
           if (!free) continue; W.put(x, z, -sd[0], -sd[1]); for (let i = 0; i < 20; i++) g.tick(1 / 60);
-          if (!q.broken && Math.hypot(h.x - x, h.z - z) <= 1 && Math.abs(h.y - y0) < 3) { b = q; sx = -sd[0]; sz = -sd[1]; break pick; }
+          if (!q.broken && Math.hypot(h.x - x, h.z - z) <= 1 && Math.abs(h.y - y0) < 3) { b = q; sx = -sd[0]; sz = -sd[1]; rec.jarAt = [Math.round(q.x), Math.round(q.z), sd[0], sd[1]]; break pick; }
         } }
       if (!b) return null;
     }
@@ -108,7 +110,7 @@ async function measure(KINDS_WANT) {
       const tipMin = Math.min(...fr.filter((x) => x.f >= f0 && x.bodyD >= 0).map((x) => x.bodyD)), tipAt = fr.find((x) => x.f === f0)?.tipD ?? -1;
       out = { move, target, rate, strength: rec.hit ? rec.hit.str : null, contact: f0, reach, freeze, spark: sp.length ? first((x) => x.f >= f0 && x.fxT > sp[0].t + 1e-7) : null, sparkAsked: sp.length ? sp[0].frame + 1 : null, sparkN: sp.length ? sp[0].n : 0, sparkOn: on, fxNames: [...new Set(rec.fxAt.filter((q) => q.frame >= C.frame && q.frame <= C.frame + 1).map((q) => q.name))].join('+'),
         flash: first((x) => x.flash), pose: first((x) => x.pose), number: first((x) => x.num), sound: snd.length ? snd[0].frame + 1 : null, soundStarted: snd.length ? snd[0].started : null, soundMs: snd.length ? 4 + Math.round(snd[0].delay * 1000) : null, buzz: bz.length ? bz[0].frame + 1 : null, buzzName: bz.length ? bz[0].name : null,
-        frozenTicks, movedPx: rec.any && PUT && rec.any.e === e ? +Math.hypot(rec.any.x - PUT[0], rec.any.z - PUT[1]).toFixed(1) : 0, pin: rec.hit ? rec.hit.pin ?? 0 : 0, geo: rec.hit ? rec.hit.geo ?? null : null, hitAt: rec.hit ? [rec.hit.x, rec.hit.y, rec.hit.z].map((q) => +q.toFixed(1)) : null, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
+        frozenTicks, jarAt: rec.brk && !rec.hit ? rec.jarAt ?? null : null, movedPx: rec.any && PUT && rec.any.e === e ? +Math.hypot(rec.any.x - PUT[0], rec.any.z - PUT[1]).toFixed(1) : 0, pin: rec.hit ? rec.hit.pin ?? 0 : 0, geo: rec.hit ? rec.hit.geo ?? null : null, hitAt: rec.hit ? [rec.hit.x, rec.hit.y, rec.hit.z].map((q) => +q.toFixed(1)) : null, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
     }
     if (e) { e._used = false; e.x = e.homeX = -99999; e.z = e.homeZ = -99999; e._px = e.x; e._pz = e.z; e.active = false; e.state = 'idle'; e.atk = null; e.wakeBy = 'trigger'; e.stun = 0; e.kx = e.kz = 0; }
     F.stop = 0; F.slowT = 0; for (let i = 0; i < 50; i++) { hero().hp = hero().hpMax; g.tick(1 / 60); } g.alpha = 1; g.render();
@@ -116,7 +118,7 @@ async function measure(KINDS_WANT) {
   };
   const have = KINDS_WANT.filter((k) => sim().enemies.some((q) => q.kid === k && !q.dead)), rows = [];
   const targets = [...have]; if (sim().breakables && sim().breakables.some((q) => !q.broken)) targets.push('jar');
-  for (const target of targets) for (const move of Object.keys(SCRIPT)) for (const rate of [60, 120]) { const r = await run(move, target, rate); if (r) rows.push(r); else rows.push({ move, target, rate, miss: true }); }
+  for (const target of targets) for (const move of Object.keys(SCRIPT)) for (const rate of [60, 120]) { if ((ONLY_T && !ONLY_T.includes(target)) || (ONLY_M && !ONLY_M.includes(move))) continue; const r = await run(move, target, rate); if (r) rows.push(r); else rows.push({ move, target, rate, miss: true }); }
   // several things struck in one tick: four soldiers (or whatever the area has most of) around the hero in the third hit; every whole breakable within 400 px broken at once
   const multi = {}; { const SND = await import('/src/v2/feel/sound.js'), qi = feel.sound.q; multi.cap = { hit: SND.FLURRY.hit[qi], enemy: SND.FLURRY.enemy[qi] }; }
   { const kind = have[0]; if (kind) { W.put(X0, Z0, 1, 0); for (let i = 0; i < 10; i++) g.tick(1 / 60); const es = []; for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 2 + 0.4; es.push(W.enemy(kind, X0 + Math.cos(a) * 78, Z0 + Math.sin(a) * 60, { fresh: k > 0 && !sim().enemies.some((q) => q.kid === kind && !q.dead && !q._used) })); }
@@ -138,7 +140,7 @@ try {
   const page = await L.page(DEV);
   for (const area of AREAS) {
     await L.open(page, area, '&v2res=0.5');
-    const r = await page.evaluate(measure, ['skeleton_soldier', 'skeleton_mage', 'plague_corpse', 'grave_ghost', 'gravekeeper_armor', 'bat']);
+    const r = await page.evaluate(measure, { kinds: ['skeleton_soldier', 'skeleton_mage', 'plague_corpse', 'grave_ghost', 'gravekeeper_armor', 'bat'], targets: args.targets ? String(args.targets).split(',') : null, moves: args.moves ? String(args.moves).split(',') : null });   // --targets bat,jar --moves c1,sweep: only those rows (for looking at one row; the release chain runs all)
     all.push(r);
     if (args.shots) await page.screenshot({ path: `${OUT}/feel_${area}.png` });
   }
