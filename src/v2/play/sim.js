@@ -3,7 +3,7 @@
 //   영웅 = 연타 3 (셋째는 넓게) · 점프 중 내려베기 · 구르기(짧은 무적) · 구른 직후 훑기 · 막기 / 튕겨내기 · 부드러운 락온
 //   적   = 종류표(enemies.js)의 자료와 행동. 공격은 예고(windup) → 판정(strike) → 틈(recover), 판정은 보는 방향 기준 상자
 //   사건 = hooks 로 내보낸다 (발소리 · 휘두름 · 닿음 · 튕겨냄 · 착지 · 구르기 …). 모든 사건은 hooks.event(name, …) 로도 한 번씩 간다
-import { bindWorld, groundAtS, moveXZs, sectionOf, carryS, fitsS, freeSpotS, CARRY, STEP_UP, STEP_DOWN } from './collide.js';
+import { bindWorld, groundAtS, moveXZs, sectionOf, carryS, insideS, fitsS, freeSpotS, CARRY, STEP_UP, STEP_DOWN } from './collide.js';
 import { TUNE } from './tune.js';
 import { MOVES, COMBO } from './moves.js';
 import { AI, kindOf, kindId, rnd } from './enemies.js';
@@ -535,6 +535,7 @@ export class Sim {
    */
   _carry(o, dt, hero) {
     const W = this.W; if (W.boxes === undefined) return 0;
+    if (insideS(W, o) === 0) { this.cx = 0; this.cz = 0; return 0; }   // H2 (WHIP3): it stands free - nearly every body on nearly every tick. The carry's numbers below are laid out only for a body that is inside something
     this.cmx = o.x - this._bx; this.cmz = o.z - this._bz; this.cstep = CARRY.v * dt < CARRY.max ? CARRY.v * dt : CARRY.max; this.cdrop = hero; this.cpit = TUNE.pitY;
     if (hero === 1) { this.cax = o.safe.x; this.caz = o.safe.z; } else { this.cax = o.homeX; this.caz = o.homeZ; }   // where it came from (the pocket test: a nook it is carried into must lead back there, or be no nook)
     const c = carryS(W, o, this); if (c === 0) return 0;

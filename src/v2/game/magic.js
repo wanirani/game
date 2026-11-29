@@ -45,7 +45,7 @@ export function shotAttach(fx, s, el) {
   s._rb = fx.ribbons.start(el.trail);
   s._bb = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 44, 30, el.glow, 1, 1, 0.05);
   s._bc = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 15, 30, el.core, 1, 1, 0.05);
-  s._lt = fx.light(s.x, s.y, s.z, 230, el.light, 1.1, 30, 0.2, 1);
+  s._lt = fx.lights.add(s.x, s.y, s.z, 230, el.light, 1.1, 30, 0.2, 1);   // (FX3: straight into the light list - fx.light also laid a pool of light on the floor where the shot was BORN, which stayed there for the light's 30 s: every bolt left a red glow at the mage's feet)
 }
 /** every tick while the shot lives (x, y, z = its position this tick; gy = ground height below it; dt = effect dt) */
 export function shotMove(fx, s, el, gy, dt) {
@@ -75,8 +75,8 @@ export function shotImpact(fx, el, x, y, z, gy) {
 // for as long as the rules keep it so, where Sera's lantern is, which lamps a toll flares, the standing lights of hung knells. Nothing is allocated per tick.
 const RIM_SILVER = [0.85, 1.0, 1.4], RIM_AMBER = [1.5, 0.85, 0.3], MARK_S = [1.3, 1.6, 2.2, 0.85], MARK_A = [2.3, 1.35, 0.4, 0.9], FLARE = [1.6, 1.15, 0.45, 0.7], hyp2 = (a, b) => Math.sqrt(a * a + b * b);
 // FX3 (2026-11-29, docs/v2/FX.md 17): the cast seen at the mage's staff - the crystal is this far along the staff (cast.js GRIPS.w_crystal_staff: its tip is at 100), the motes that are
-// drawn into the ring; each kind's own death; a ghost seen arriving; the bell posts' beam and beat. Handles and states live on the enemy as small numbers (_cs, _c0, _c1, _cl, _g3).
-const STAFF_CM = 93, CAST_MOTE = E({ sprite: SPR.CORE, n: 2, shape: 4, rad: 44, life: [0.22, 0.36], size: [3, 5.5], c0: [2.8, 0.5, 0.45, 0.95], c1: [1.6, 0.1, 0.15, 0.2], fadeIn: 0.1, min: 1 });
+// drawn into the ring; each kind's own death; a ghost seen arriving; the bell posts' beam and beat. Handles and states live on the enemy as small numbers (_cs, _c0, _c1, _c2, _cl, _g3).
+const STAFF_CM = 93, POOL = [1, 1, 1, 0.34], CAST_MOTE = E({ sprite: SPR.CORE, n: 2, shape: 4, rad: 44, life: [0.22, 0.36], size: [3, 5.5], c0: [2.8, 0.5, 0.45, 0.95], c1: [1.6, 0.1, 0.15, 0.2], fadeIn: 0.1, min: 1 });
 /** what a ghost that was ever marked carries (enemy._mk): rim = [r, g, b, strength] the scene draws its outline with, then [4] how marked it is (0 = not) and [5] the flash of being found
  *  (every number that changes per tick lives in the typed array: a number stored in a plain field can be a new boxed number each time) · q = the ring at its feet */
 const newMark = () => ({ rim: new Float32Array(6), q: -1, amber: false, end: false, wait: false });
@@ -162,12 +162,13 @@ export class Magic {
         const P = this._staff(e), el = elementOf(A.shot, e.def.element), T = Math.max(0.15, A.windup * (1 - Math.min(1, Math.max(0, e.tele)))), L = T / 0.7;   // (a quad fades over the last 28 % of its life: the release comes before that)
         e._c0 = Qd.ground(Q.RUNE, P[0], P[1], P[2], 32, 32, 0, L, el.ring, 0.3, 1.08, 0, el === EL.blood || el === EL.shadow ? DECAL.BLOOD : DECAL.HOLY, 1, 3.4, 0, 0.1);
         e._c1 = Qd.billboard(Q.GLOW, P[0], P[1], P[2], 24, L, el.glow, 0.35, 1.2, 0.1);
-        e._cl = fx.light(P[0], P[1], P[2], 180, el.light, 1.15, T + 0.5, 0.25, 1);
+        e._cl = fx.lights.add(P[0], P[1], P[2], 180, el.light, 1.15, T + 0.5, 0.25, 1);
+        POOL[0] = el.light[0]; POOL[1] = el.light[1]; POOL[2] = el.light[2]; e._c2 = Qd.ground(Q.GLOW, e.x, e.gy ?? e.y, e.z, 96, 96, 0, L, POOL, 0.5, 1.05, 0, 0, 1, 0, 0, 0.12);   // the light's pool on the floor under him (the world's stone does not read the light list)
         e._cs = 1; this.stats.casts++; continue;
       }
       const P = this._staff(e);
-      if (casting) { Qd.move(e._c0, P[0], P[1], P[2]); Qd.move(e._c1, P[0], P[1], P[2]); fx.lights.move(e._cl, P[0], P[1], P[2]); if (mote) fx.particles.emit(CAST_MOTE, P[0], P[1], P[2], 0, 1, 0, 1, e.y); continue; }
-      Qd.kill(e._c0); Qd.kill(e._c1); fx.lights.kill(e._cl); e._cs = 0; e._c0 = -1; e._c1 = -1; e._cl = -1;
+      if (casting) { Qd.move(e._c0, P[0], P[1], P[2]); Qd.move(e._c1, P[0], P[1], P[2]); Qd.move(e._c2, e.x, (e.gy ?? e.y) + 0.8, e.z); fx.lights.move(e._cl, P[0], P[1], P[2]); if (mote) fx.particles.emit(CAST_MOTE, P[0], P[1], P[2], 0, 1, 0, 1, e.y); continue; }
+      Qd.kill(e._c0); Qd.kill(e._c1); Qd.kill(e._c2); fx.lights.kill(e._cl); e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
       if (e.dead || e.state === 'dead') continue;   // he died in the middle of it: nothing is left behind (his crystal bursts with the death)
       if (e.state === 'attack' && e.phase === 'strike') this.play('mage.cast', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 1);
       else this.play('mage.cast.break', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 0.8, e.x, e.gy ?? e.y, e.z);
@@ -275,6 +276,6 @@ export class Magic {
   _floor(x, z) { const B = this.sc.W.boxes; let gy = -1e9; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.walk || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; if (b.y1 > gy && b.y1 < 2000) gy = b.y1; } return gy > -1e8 ? gy : 0; }
   /** the effects were cleared (a fall, a new area): nothing of the old pictures is left to follow */
   cleared() { for (const p of this.pend) { if (p.e && p.e._mk) p.e._mk.wait = false; p.on = false; p.e = null; } this.kn.on = false; this.posts.fill(-1);
-    { const E = this.sc.sim ? this.sc.sim.enemies : null; if (E) for (let i = 0; i < E.length; i++) if (E[i]._cs === 1) { E[i]._cs = 0; E[i]._c0 = -1; E[i]._c1 = -1; E[i]._cl = -1; } }   // FX3: a cast's ring went with the pools - it is laid again on the next tick if he still winds up
+    { const E = this.sc.sim ? this.sc.sim.enemies : null; if (E) for (let i = 0; i < E.length; i++) if (E[i]._cs === 1) { E[i]._cs = 0; E[i]._c0 = -1; E[i]._c1 = -1; E[i]._c2 = -1; E[i]._cl = -1; } }   // FX3: a cast's ring went with the pools - it is laid again on the next tick if he still winds up
     const T = this.lant; if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; } T.on = false; T.L = null; }
 }

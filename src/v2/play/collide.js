@@ -31,25 +31,28 @@ export function groundAtS(W, S) {
 const MV = { qx: 0.5, qz: 0.5 };
 export function moveXZ(W, e, dx, dz) { MV.qx = dx; MV.qz = dz; moveXZs(W, e, MV); }
 export function moveXZs(W, e, S) {
+  // H2 (WHIP3, 2026-11-29): the sums that do not change inside a loop are taken once (z + r, z - r, nx + r, nx - r - the same doubles, so the same answers bit for bit)
+  // and a box is first asked the question that sends most boxes away (is it beside the body at all?). In code the engine has not optimised yet every sum and every read
+  // of a field that holds a fraction is a 16-byte number box: a pass over the 90 boxes of an area made some 400 of them a body, now about 150.
   const dx = S.qx, dz = S.qz, B = W.boxes, r = +e.r, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + STEP_UP;
   if (dx !== 0) {
-    const x0 = +e.x, z = +e.z; let nx = x0 + dx;
+    const x0 = +e.x, z = +e.z, za = z + r, zb = z - r; let nx = x0 + dx, na = nx + r, nb = nx - r;
     for (let i = 0; i < B.length; i++) {
       const b = B[i];
-      if (!b.solid || b.y1 <= feet || b.y0 >= top || z + r <= b.z0 || z - r >= b.z1) continue;
-      if (nx + r > b.x0 && nx - r < b.x1) {
-        if (dx > 0 && x0 <= b.x0 - r + C_EPS) { const lim = b.x0 - r; if (lim < nx) nx = lim; } else if (dx < 0 && x0 >= b.x1 + r - C_EPS) { const lim = b.x1 + r; if (lim > nx) nx = lim; }
+      if (!b.solid || za <= b.z0 || zb >= b.z1 || b.y1 <= feet || b.y0 >= top) continue;
+      if (na > b.x0 && nb < b.x1) {
+        if (dx > 0 && x0 <= b.x0 - r + C_EPS) { const lim = b.x0 - r; if (lim < nx) { nx = lim; na = nx + r; nb = nx - r; } } else if (dx < 0 && x0 >= b.x1 + r - C_EPS) { const lim = b.x1 + r; if (lim > nx) { nx = lim; na = nx + r; nb = nx - r; } }
       }
     }
     e.x = nx;
   }
   if (dz !== 0) {
-    const z0 = +e.z, x = +e.x; let nz = z0 + dz;
+    const z0 = +e.z, x = +e.x, xa = x + r, xb = x - r; let nz = z0 + dz, na = nz + r, nb = nz - r;
     for (let i = 0; i < B.length; i++) {
       const b = B[i];
-      if (!b.solid || b.y1 <= feet || b.y0 >= top || x + r <= b.x0 || x - r >= b.x1) continue;
-      if (nz + r > b.z0 && nz - r < b.z1) {
-        if (dz > 0 && z0 <= b.z0 - r + C_EPS) { const lim = b.z0 - r; if (lim < nz) nz = lim; } else if (dz < 0 && z0 >= b.z1 + r - C_EPS) { const lim = b.z1 + r; if (lim > nz) nz = lim; }
+      if (!b.solid || xa <= b.x0 || xb >= b.x1 || b.y1 <= feet || b.y0 >= top) continue;
+      if (na > b.z0 && nb < b.z1) {
+        if (dz > 0 && z0 <= b.z0 - r + C_EPS) { const lim = b.z0 - r; if (lim < nz) { nz = lim; na = nz + r; nb = nz - r; } } else if (dz < 0 && z0 >= b.z1 + r - C_EPS) { const lim = b.z1 + r; if (lim > nz) { nz = lim; na = nz + r; nb = nz - r; } }
       }
     }
     e.z = nz;
@@ -117,6 +120,24 @@ export function opensS(W, e, S) {
     }
   }
   e.y = y0; S.qx = x; S.qz = z; return open;
+}
+/**
+ * H2 (WHIP3, 2026-11-29): IS BODY e INSIDE A SOLID? - the first question of carryS, asked alone and cheaply: 1 = its square is deeper than CARRY.eps in a solid it
+ * overlaps in height (carryS would act), 0 = it stands free (carryS would return 0). The Sim asks this once a tick for every body that walks; only for a body that IS
+ * inside does it lay out the carry's numbers and call carryS. Before, every body paid for those numbers and for a pass that added and subtracted its radius at every
+ * box, every tick - nothing in optimised code, but 7 KB of number boxes a body a tick in an area of 90 boxes while the engine has not optimised the rules (the first
+ * seconds of a page, and after a full collection). The same doubles are compared as in carryS (x + r, x - r, z + r, z - r are taken once), so the answer is the same.
+ */
+export function insideS(W, e) {
+  const B = W.boxes, r = +e.r, x = +e.x, z = +e.z, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + STEP_UP, xa = x + r, xb = x - r, za = z + r, zb = z - r;
+  for (let i = 0; i < B.length; i++) {
+    const b = B[i];
+    if (!b.solid || za <= b.z0 || zb >= b.z1 || xa <= b.x0 || xb >= b.x1 || b.y1 <= feet || b.y0 >= top) continue;
+    let p = xa - b.x0; const q = b.x1 - x + r, s = za - b.z0, t = b.z1 - z + r;
+    if (q < p) p = q; if (s < p) p = s; if (t < p) p = t;
+    if (p > C_EPS) return 1;
+  }
+  return 0;
 }
 export function carryS(W, e, S) {
   const B = W.boxes, r = +e.r, x = +e.x, z = +e.z, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + STEP_UP;
