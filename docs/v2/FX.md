@@ -597,6 +597,8 @@ The crossing's depth ring made into a pool of eight (low 4 · mid 6 · high 8) t
 | **the ending's ring** `bell.widen` | `ev_ending_home` (one edit in `events.js`) | ONE thin gold ring from the big bell to 1,600 px in 3 s, fading as it goes; what it has passed stays lit while it runs; no veil, no slow motion, no sound. `holy.bell` with a strength below 1 is the quiet toll (no zoom, no flash, no slow motion; shake x strength squared) | the bell is heard as far as the roofs |
 | the hand bell's long ring `bell.long` | `sim._act` (was `holy.bell` 1.4) | one gold ring from the shard to 420 px — not drawn when a crossing answers (its own ring), a refusal (none) or a knell (the knell is the answer) | — |
 
+`bell.echo.none`, `bell.found.2` / `.3` and `bell.knell.small` are the same pictures as presets of their own (the scene asks for them by strength: a negative strength, 2 / 3, below 1), so that every sound a preset can ask for is declared by one that asks for it when played once (`fx_check.mjs --quick`: page errors 0; its line "no sound event" still lists the presets that are silent by design - `break.puff` and the eight `cross.*` of earlier lanes, and `bell.mark`, `bell.long`, `queen.tear`, `queen.aura`, `bell.widen`).
+
 The rules' own golden toll of a long ring is kept back while the crossing waits for the other night's answer and when a knell follows in the same tick (`Magic.tollHeld`): the crossing tolls itself when the answer is yes, the knell has its own first toll — and a crossing refused LATE has one dull toll and no golden one (`whip_bell.mjs` case `nofloor_late`).
 
 ### 16.4 Numbers (this container, 2026-11-29; `magic_look.mjs` fold_open mid at the worst sample; before = APK 14's picture of the same moment)
@@ -617,6 +619,8 @@ The ring copy: 4.8 MB of texture at the tool's 891 x 673 picture (`game_story --
 
 ### 16.5 Weak (honest)
 
+- **The picture hashes of the hit presets were not taken after the change**: `fire2verify.mjs --mode presets` did not finish in 18 minutes on the loaded machine (two lanes' browsers) and was stopped. Shown instead: `presets.js` above the MAGIC block is byte for byte the start commit's but for one import line and the two lines of `holy.bell`'s toll (the quiet strength); `engine.js`, `sprites.js`, `feel.js`, `flamebook.js`, `post.js` are byte for byte equal; the before hashes of run 1 are in `/tmp/claude-0/v2/magic/hash_before/preset_hash.json` for whoever runs the tool on a quiet machine.
+- **With the post pass on** (bloom) the ring pass copies the depth from the post buffer as the crossing does - that path was not exercised by a tool (the game's default has the post pass off).
 - **Nobody has heard any of it.** Every sound is layered from the packs and the synth by reading the table; levels are first guesses.
 - **The knell's lower third is under the story's dialogue box**, which opens 67 ms after the knell: the bell, the tolls and the hall's rings are above it, her feet are not. The effect needs 3.4 s before the next line (after `boss.down` with `knelled`); the story was not moved.
 - **Long shadows that swing** under Sera's lantern are not there: the scene has no shadow casting; what swings is the light itself as it crosses from the lantern to the spot.
