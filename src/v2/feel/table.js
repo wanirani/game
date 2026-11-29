@@ -267,7 +267,9 @@ for (const b of BELLS) {
 //   queen.sweep / queen.scream / queen.shatter = her voice as a weapon, and her song breaking like glass.
 // LEVELS (MAGICFIX 2026-11-29, from the verifier's offline figures through the game's mix; every level here is linear, the event gain stays at 1 and the rest is in the
 // layers): echo.ring +6.0 dB (-26.0 -> about -20 LUFS-M) · echo.ping +5.5 (-25.5 -> -20) · echo.none +6.5 (-31.5 -> -25: 5 dB under the ring) · queen.scream +7.4
-// (-23.1 -> -15.7, peak -10.7 -> -3.3 dBFS before the master) · queen.sweep +6.9 (-26.9 -> -20) · queen.shatter +5.6 (-27.6 -> -22) · knell.breath +11.7 (-38.7 -> -27).
+// (-23.1 -> -15.7) · queen.sweep +6.9 (-26.9 -> -20) · queen.shatter +4.8 (-27.6 -> about -22: its glass has variants 1.6 dB apart) · knell.breath +11.7 (-38.7 -> -27).
+// Measured after (tools/v2/sound_check.mjs --quick --no-demos, LUFS-M / peak before the master): echo.ring -19.8 / -13.2 · echo.ping -19.8 / -14.0 · echo.none -24.8 / -18.7 ·
+// queen.scream -15.7 / -7.2 · queen.sweep -19.8 / -12.5 · queen.shatter -20.4 / -9.1 (before its last 0.8 dB down) · knell.breath -26.8 / -21.3 · knell.toll unchanged -13.1 / -3.2.
 const MGX = {
   'echo.ring': ev('f3_bell', [n('bell_high', 0, 0.37, 1.0, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.62, 1.4), s('shimmer', 0.05, 0.27, 1.5, 1)], { gain: 1.0 }),
   'echo.none': ev('f3_bell', [n('bell_high', 0, 0.21, 0.749, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.35, 0.8), s('air', 0.03, 0.16, 0.6, 1)], { gain: 1.0 }),
@@ -282,7 +284,7 @@ const MGX = {
   'lantern.crack': ev('f3_magic', [n('clay_tinkle', 0, 0.3, 1.5, 0, { sv: 0.05 }), s('snap', 0, 0.3, 1.3), n('ring', 0.012, 0.16, 0.9, 1)], { gain: 0.6 }),
   'queen.sweep': ev('f3_enemy', [o('screech', 0, 0.6, 0.8), s('air', 0, 1.2, 0.7), s('wisp', 0, 1.0, 0.7), n('cloth', 0.01, 0.6, 0.8, 1)], { gain: 1.0 }),
   'queen.scream': ev('f3_big', [o('screech', 0, 1.38, 0.62), o('screech', 0.03, 0.89, 0.93, 1), s('zap', 0, 0.45, 0.6), s('air', 0, 1.11, 1.3), s('sub', 0.01, 0.89, 1.2)], { gain: 1.0, haptic: 'hitH' }),
-  'queen.shatter': ev('f3_enemy', [n('clay_tinkle', 0, 0.71, 1.7, 0, { sv: 0.06 }), n('ring', 0, 0.43, 1.9), s('snap', 0, 0.43, 1.5, 1)], { gain: 1.0 }),
+  'queen.shatter': ev('f3_enemy', [n('clay_tinkle', 0, 0.65, 1.7, 0, { sv: 0.06 }), n('ring', 0, 0.39, 1.9), s('snap', 0, 0.39, 1.5, 1)], { gain: 1.0 }),
 };
 export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX });
 /** 사건 이름 찾기 표 (문자열을 잇지 않게): MAGIC_EVENT[원소][단계] · BELL_EVENT[가락|'toll'] · MAGIC_LOOP[원소] */
