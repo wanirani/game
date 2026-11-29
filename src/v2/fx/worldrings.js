@@ -13,6 +13,8 @@
 //                                         fx.post.end(...);  if (t) fx.rings.compose(w, h, fx.post, eye, right, up, fwd, sx, sy, A, B);
 // Cost while a ring is alive: the frame goes through one copy (w x h x 8 bytes, kept once made) and one more draw (a full-screen triangle, 8 rings at
 // most in its loop). No ring alive = nothing: no copy, no pass, no draw. Rings run on the effect clock (they slow with a hit-stop and with slow motion).
+// EDGES (MAGICFIX): the copy is not multisampled; where the screen is (mid / high tier), the pass smooths the copy's edges itself (rings.smooth, 5 to 9 fetches per
+// pixel) so that a frame with a ring looks like the frame without it but for the ring's light. A multisampled copy with a depth resolve is NOT used (only a phone can prove it).
 import { program } from './engine.js';
 
 export const MAX_RINGS = 8;
@@ -38,9 +40,28 @@ uniform vec4 uP[${MAX_RINGS}];   // strength · ky · gap of the second ring · 
 uniform vec4 uK[${MAX_RINGS}];   // colour · half-width
 uniform vec4 uS[${MAX_RINGS}];   // sector: dir x, dir z, cos(half angle) (-2 = all round) · strength of the second ring
 uniform vec4 uGrade;             // the whole picture warms / cools: rgb multiplier · amount
+uniform vec2 uPx; uniform float uAA;   // one pixel of the copy · 1 = smooth its edges (MAGICFIX)
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
+  if (uAA > 0.5) {
+    // EDGES (MAGICFIX 2026-11-29): the copy has no multisampling, the screen it stands in for has four samples - every silhouette turned jagged for as long as a ring
+    // lived. The copy's edges are smoothed here, in this pass, by texture fetches only: where the brightness of the four diagonal neighbours differs enough, the pixel
+    // becomes the mean of four taps ALONG the edge (the small FXAA: 5 fetches on a flat pixel, 9 on an edge).
+    const vec3 LUM = vec3(0.299, 0.587, 0.114);
+    float lNW = dot(texture(uScene, vUV + vec2(-1.0, -1.0) * uPx).rgb, LUM), lNE = dot(texture(uScene, vUV + vec2(1.0, -1.0) * uPx).rgb, LUM);
+    float lSW = dot(texture(uScene, vUV + vec2(-1.0, 1.0) * uPx).rgb, LUM), lSE = dot(texture(uScene, vUV + vec2(1.0, 1.0) * uPx).rgb, LUM), lM = dot(c, LUM);
+    float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+    if (lMax - lMin > max(0.0312, lMax * 0.125)) {
+      vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+      float red = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125), rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
+      dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * uPx;
+      vec3 ca = 0.5 * (texture(uScene, vUV + dir * (1.0 / 3.0 - 0.5)).rgb + texture(uScene, vUV + dir * (2.0 / 3.0 - 0.5)).rgb);
+      vec3 cb = ca * 0.5 + 0.25 * (texture(uScene, vUV - dir * 0.5).rgb + texture(uScene, vUV + dir * 0.5).rgb);
+      float lB = dot(cb, LUM);
+      c = (lB < lMin || lB > lMax) ? ca : cb;
+    }
+  }
   float z = texture(uDepth, vUV).r;
   vec2 n = vUV * 2.0 - 1.0;
   float w = uAB.y / (z * 2.0 - 1.0 - uAB.x);
@@ -82,6 +103,7 @@ export class WorldRings {
     this.g = new Float32Array([1, 1, 1, 0]); this.gA = 0.5; this.gT = 0.5; this.gDur = 0;      // the grade: colour · amount now | its strength, clock and length
     this.gA = 0; this.gT = 0;
     this._v3 = new Float32Array(3); this._v2 = new Float32Array(2);
+    this.smooth = true; this.aa = -1;   // smooth = the switch of the edge smoothing · aa = does the screen itself have multisampling? (asked once, at the first compose: 1 / 0)
     this.pr = null; this.vao = null; this.tex = null; this.depth = null; this.fbo = null; this.w = 0; this.h = 0; this.bytes = 0; this.draws = 0; this.passes = 0;
     try { this.pr = program(gl, VS, FS, 'fx.worldrings'); this.vao = gl.createVertexArray(); gl.useProgram(this.pr.p); gl.uniform1i(this.pr.u.uScene, 0); gl.uniform1i(this.pr.u.uDepth, 1); }
     catch (e) { this.pr = null; console.warn('[fx] world rings are left out:', String(e?.message ?? e)); }
@@ -161,6 +183,10 @@ export class WorldRings {
     gl.uniform3fv(u.uEye, eye); V3[0] = R[0] / sx; V3[1] = R[1] / sx; V3[2] = R[2] / sx; gl.uniform3fv(u.uR, V3);
     V3[0] = U[0] / sy; V3[1] = U[1] / sy; V3[2] = U[2] / sy; gl.uniform3fv(u.uU, V3); gl.uniform3fv(u.uF, F);
     V2[0] = A; V2[1] = B; gl.uniform2fv(u.uAB, V2); gl.uniform1f(u.uT, this.fr[0] % 1000);
+    if (this.aa < 0) { const ca = gl.getContextAttributes(); this.aa = ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1 ? 1 : 0; }   // (the screen is bound here: its own sample count; once per engine)
+    // the copy's edges are smoothed only where the picture it stands in for is antialiased: a screen with multisampling, and the scene drawn straight into the copy
+    // (with the post pass on, the frame never was multisampled - smoothing it only while a ring lives would be a pop the other way). Low tier: no antialiasing, nothing changes.
+    V2[0] = 1 / w; V2[1] = 1 / h; gl.uniform2fv(u.uPx, V2); gl.uniform1f(u.uAA, this.smooth && this.aa === 1 && !(post && post.active) ? 1 : 0);
     gl.uniform1i(u.uN, this.live);
     if (this.live > 0) { gl.uniform4fv(u.uC, this.uC); gl.uniform4fv(u.uP, this.uP); gl.uniform4fv(u.uK, this.uK); gl.uniform4fv(u.uS, this.uS); }
     gl.uniform4fv(u.uGrade, this.g);
