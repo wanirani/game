@@ -791,7 +791,7 @@ STEP[KM.KNELL] = (fx, s) => {
     fx.sfx(i === 0 ? 'magic.knell.toll1' : i === 1 ? 'magic.knell.toll2' : 'magic.knell.toll3', x, by, z, 1);
     if (i === 0) fx.sfx('magic.knell.breath', x, y + 80, z, 1);
     if (i === 2) {                                                                          // the bell and she are light; the hall's cold tone warms for a few seconds
-      fx.quads.billboard(Q.GLOW, x, by, z, 250, 1.3, MG.white, 0.6, 1.5, 0.05); fx.quads.billboard(Q.GLOW, x, y + 70, z, 150, 1.0, MG.white, 0.8, 1.4, 0.05);
+      fx.quads.billboard(Q.GLOW, x, by, z, 200, 1.3, MG.white, 0.6, 1.4, 0.05); fx.quads.billboard(Q.GLOW, x, y + 70, z, 120, 1.0, MG.white, 0.8, 1.3, 0.05);
       fx.meshes.spawn(MESH.TUBE, MODE.BEAM, x, y, z, 1, 0, 0, 0, 1, 0, 44, 250, 44, 1.2, MG.bellA, MG.bellB, 1, 0.8);
       fx.rings.grade(1.2, 1.03, 0.78, 0.55, 4.5);
       fx.sfx('magic.knell.shimmer', x, by, z, 1);

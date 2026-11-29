@@ -268,10 +268,10 @@ for (const b of BELLS) {
 const MGX = {
   'echo.ring': ev('f3_bell', [n('bell_high', 0, 0.3, 1.0, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.5, 1.4), s('shimmer', 0.05, 0.22, 1.5, 1)], { gain: 0.62 }),
   'echo.none': ev('f3_bell', [n('bell_high', 0, 0.18, 0.749, 0, { pv: 0, gv: 0.03 }), s('wisp', 0.01, 0.3, 0.8), s('air', 0.03, 0.14, 0.6, 1)], { gain: 0.55 }),
-  'echo.ping': ev('f3_bell', [n('bell_high', 0, 0.34, 1.498, 0, { pv: 0, gv: 0.02 }), n('ring', 0.008, 0.14, 1.7, 1)], { gain: 0.62 }),
+  'echo.ping': ev('f3_magic', [n('bell_high', 0, 0.34, 1.498, 0, { pv: 0, gv: 0.02 }), n('ring', 0.008, 0.14, 1.7, 1)], { gain: 0.62 }),
   'knell.toll': ev('f3_bell', [n('bell_toll', 0, 0.78, 0.84, 0, { pv: 0 }), s('drop', 0, 0.55, 0.8), s('sub', 0.004, 0.45, 0.8), o('bell', 0.004, 0.3, 0.42, 1), n('cross_tail_past', 0.06, 0.3, 0.84, 1, { pv: 0 })], { duck: [0.5, 2.6], haptic: 'toll' }),
   'knell.breath': ev('f3_enemy', [o('screech', 0, 0.16, 0.42), s('air', 0, 0.55, 0.45), s('wisp', 0.06, 0.3, 0.55, 1)], { gain: 0.6 }),
-  'knell.shimmer': ev('f3_bell', [s('shimmer', 0, 0.5, 1.5), n('bell_high', 0.12, 0.2, 2, 1, { pv: 0 }), n('cross_tail_now', 0.05, 0.22, 1.19, 2, { pv: 0 })], { gain: 0.6 }),
+  'knell.shimmer': ev('f3_magic', [s('shimmer', 0, 0.5, 1.5), n('bell_high', 0.12, 0.2, 2, 1, { pv: 0 }), n('cross_tail_now', 0.05, 0.22, 1.19, 2, { pv: 0 })], { gain: 0.6 }),
   'knell.small': ev('f3_bell', [n('bell_mid', 0, 0.6, 0.749, 0, { pv: 0, gv: 0.03 }), s('drop', 0, 0.3, 1.1), s('shimmer', 0.1, 0.2, 1.2, 1)], { gain: 0.8, haptic: 'chime' }),
   'knell.post': ev('f3_bell', [n('bell_mid', 0, 0.55, 1, 0, { pv: 0, gv: 0.03 }), n('bell_high', 0.01, 0.2, 1, 1, { pv: 0 }), s('shimmer', 0.06, 0.25, 1.2, 1)], { gain: 0.75, haptic: 'chime' }),
   'lantern.strike': ev('f3_magic', [n('ring', 0, 0.5, 1.45, 0, { pv: 0.02 }), n('bell_high', 0.004, 0.22, 1.19, 0, { pv: 0 }), s('snap', 0, 0.1, 1.7, 1), s('wisp', 0.02, 0.3, 0.9, 1)], { gain: 0.7, haptic: 'cast' }),

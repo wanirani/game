@@ -1345,7 +1345,7 @@ export default class V2Game extends Scene {
         if (!ac.vis) { culled++; continue; }
         const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed;
         o.alpha = thin ? clamp(e.alpha, 0.12, 1) : 1;   // ghosts fade in and out by the rules
-        o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? RIM_WARN : e._mkK > 0 ? e._mk : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
+        o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? RIM_WARN : e._mk !== undefined && e._mk.k > 0 ? e._mk.rim : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
         ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z)); drawn++;
       }
       if (pass === 0) { this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }

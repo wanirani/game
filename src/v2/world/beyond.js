@@ -75,13 +75,12 @@ export function beyondEshville(now, cold = false) {
     { t: 'deco', chunk: 'far', mesh: 'farwall', x: 4702, y: Y, z: 1500, x1: 4702, z1: 2500, h: 60, mat: 'fieldstone', piers: 250, k: 0.8, to: [4590, 2000] },
   ];
   // THINGS (11-29, ENV_KIT 25.4): things with a silhouette on the land nobody reaches (generated models of the prop pack; drawn in a chunk that uses the pack's atlas
-  // anyway - no draw call more). Beyond the west gate: a wayside shrine whose candle burns in both nights, a fingerpost where the road forks, a rick in the field.
+  // anyway - no draw call more). Beyond the west gate: a wayside shrine whose candle burns in both nights and a fingerpost where the road forks.
   // On the meadow below the square: three ricks on the stubble, a scarecrow, a lantern on its post by the path. `old`: tonight they lean, lie low and are dark.
   const lamp = now ? [0.86, 0.8, 0.9] : [1, 0.72, 0.36];
   const things = [
     { t: 'deco', chunk: 'out', mesh: 'shrine', x: -236, y: Y, z: 60, h: 150, old: now, weeds: false, light: { y: 100, r: 250, i: now ? 0.9 : 1.2, c: [1, 0.7, 0.36] } },
     { t: 'deco', chunk: 'out', mesh: 'fingerpost', x: -330, y: Y, z: 236, h: 176, old: now, weeds: false },
-    { t: 'deco', chunk: 'out', mesh: 'hayrick', x: -470, y: Y, z: 380, h: 140, old: now, weeds: false },
     { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 3610, y: LOW, z: -84, h: 104, old: now, weeds: false }, { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 4010, y: LOW, z: -108, h: 114, old: now, weeds: false, flip: true },
     { t: 'deco', chunk: 'east', mesh: 'hayrick', x: 4400, y: LOW, z: -90, h: 100, old: now, weeds: false },
     { t: 'deco', chunk: 'east', mesh: 'scarecrow', x: 4190, y: LOW, z: -200, h: 170, old: now, weeds: false },

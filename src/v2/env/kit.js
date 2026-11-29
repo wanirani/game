@@ -437,11 +437,11 @@ export function dressFloor(G, P, W) {
   const sd = { cell: 64, k: 0.55, vary: 0.1 }, t = P.thick ?? 220;
   const sk = WEAR.age ? K.skirt ?? (Math.abs(z0) < 1 && y === 0 && P.w >= 200) : false;   // DETAIL: the stage's front edge is a retaining wall with a foot (kit.skirt: true | 'plain' | false; by itself for ground floors at z 0)
   if (sk) skirt(G, x0, x1, y, t, z0, Math.round(x0 * 0.13 + 7), sk === 'plain');
+  else G.quad('stone', [x0, y - t, z0], [P.w, 0, 0], [0, t, 0], [0, 0, -1], sd);
   // THINGS (11-29, ENV_KIT 25.5): the top face (cut by its light grid) and the front face (cells of 64) share no vertices along the front edge: single pixels of nothing
   // showed on that line (the kerb of the street in the opening shot, six of them). One quad just behind the edge, inside the slab, closes what a ray through such a
   // pinhole would see (only with stage.wear: a stage without it builds as before)
   if (WEAR.age) G.quad('stone', [x0, y - 16, z0 + 0.7], [P.w, 0, 0], [0, 16, 0], [0, 0, -1], { cell: 1e6, k: 0.5, vary: 0 });
-  else G.quad('stone', [x0, y - t, z0], [P.w, 0, 0], [0, t, 0], [0, 0, -1], sd);
   G.quad('stone', [x0, y - t, z1], [0, 0, -P.d], [0, t, 0], [-1, 0, 0], sd);
   G.quad('stone', [x1, y - t, z0], [0, 0, P.d], [0, t, 0], [1, 0, 0], sd);
 }
