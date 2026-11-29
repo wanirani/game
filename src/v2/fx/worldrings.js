@@ -13,8 +13,9 @@
 //                                         fx.post.end(...);  if (t) fx.rings.compose(w, h, fx.post, eye, right, up, fwd, sx, sy, A, B);
 // Cost while a ring is alive: the frame goes through one copy (w x h x 8 bytes, kept once made) and one more draw (a full-screen triangle, 8 rings at
 // most in its loop). No ring alive = nothing: no copy, no pass, no draw. Rings run on the effect clock (they slow with a hit-stop and with slow motion).
-// EDGES (MAGICFIX): the copy is not multisampled; where the screen is (mid / high tier), the pass smooths the copy's edges itself (rings.smooth, 5 to 9 fetches per
-// pixel) so that a frame with a ring looks like the frame without it but for the ring's light. A multisampled copy with a depth resolve is NOT used (only a phone can prove it).
+// EDGES (MAGICFIX 2026-11-29): the copy is not multisampled, the screen at mid / high is (4 samples): while a ring lives, 1.76 % of the pixels differ by more than 12/255 and
+// silhouettes are jagged. An edge-smoothing step inside this pass was built and measured (rings.smooth, below) and is OFF: it does not bring the picture back. Still open: the rings
+// blended over the antialiased picture from a depth-only copy, or a multisampled copy with a depth resolve (only a phone can prove that path). Until then a ring's life is kept short.
 import { program } from './engine.js';
 
 export const MAX_RINGS = 8;
@@ -44,10 +45,16 @@ uniform vec2 uPx; uniform float uAA;   // one pixel of the copy · 1 = smooth it
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
-  if (uAA > 0.5) {
+  float zc = texture(uDepth, vUV).r, wc = uAB.y / (zc * 2.0 - 1.0 - uAB.x), geo = 0.0;
+  if (uAA > 0.5) {   // is this pixel on a SILHOUETTE? (the depth bends here: multisampling smooths exactly these, and leaves the texture inside a surface alone - so does this)
+    float wl = uAB.y / (texture(uDepth, vUV - vec2(uPx.x, 0.0)).r * 2.0 - 1.0 - uAB.x), wr = uAB.y / (texture(uDepth, vUV + vec2(uPx.x, 0.0)).r * 2.0 - 1.0 - uAB.x);
+    float wd = uAB.y / (texture(uDepth, vUV - vec2(0.0, uPx.y)).r * 2.0 - 1.0 - uAB.x), wu = uAB.y / (texture(uDepth, vUV + vec2(0.0, uPx.y)).r * 2.0 - 1.0 - uAB.x);
+    geo = max(abs(wl + wr - 2.0 * wc), abs(wd + wu - 2.0 * wc)) > 0.012 * wc ? 1.0 : 0.0;
+  }
+  if (geo > 0.5) {
     // EDGES (MAGICFIX 2026-11-29): the copy has no multisampling, the screen it stands in for has four samples - every silhouette turned jagged for as long as a ring
     // lived. The copy's edges are smoothed here, in this pass, by texture fetches only: where the brightness of the four diagonal neighbours differs enough, the pixel
-    // becomes the mean of four taps ALONG the edge (the small FXAA: 5 fetches on a flat pixel, 9 on an edge).
+    // becomes the mean of four taps ALONG the edge (the small FXAA) - only on silhouettes (geo, from the depth copy: 4 depth fetches per pixel, 8 colour fetches on an edge).
     const vec3 LUM = vec3(0.299, 0.587, 0.114);
     float lNW = dot(texture(uScene, vUV + vec2(-1.0, -1.0) * uPx).rgb, LUM), lNE = dot(texture(uScene, vUV + vec2(1.0, -1.0) * uPx).rgb, LUM);
     float lSW = dot(texture(uScene, vUV + vec2(-1.0, 1.0) * uPx).rgb, LUM), lSE = dot(texture(uScene, vUV + vec2(1.0, 1.0) * uPx).rgb, LUM), lM = dot(c, LUM);
@@ -62,9 +69,9 @@ void main() {
       c = (lB < lMin || lB > lMax) ? ca : cb;
     }
   }
-  float z = texture(uDepth, vUV).r;
+  float z = zc;
   vec2 n = vUV * 2.0 - 1.0;
-  float w = uAB.y / (z * 2.0 - 1.0 - uAB.x);
+  float w = wc;
   vec3 P = uEye + uF * w + uR * (n.x * w) + uU * (n.y * w);
   vec3 Px = dFdx(P), Py = dFdy(P);
   float land = z > 0.99999 ? 0.0 : 1.0;                       // the sky has no place in the world
@@ -103,7 +110,10 @@ export class WorldRings {
     this.g = new Float32Array([1, 1, 1, 0]); this.gA = 0.5; this.gT = 0.5; this.gDur = 0;      // the grade: colour · amount now | its strength, clock and length
     this.gA = 0; this.gT = 0;
     this._v3 = new Float32Array(3); this._v2 = new Float32Array(2);
-    this.smooth = true; this.aa = -1;   // smooth = the switch of the edge smoothing · aa = does the screen itself have multisampling? (asked once, at the first compose: 1 / 0)
+    // smooth = the switch of the edge smoothing, OFF: measured with the verifier's probe (a ring of zero strength, mid tier, 891 x 673) it does not earn its fetches - pixels changed by
+    // more than 12/255: 1.76 % without it, 2.27 % with a plain FXAA (it also blurs the texture inside surfaces), 1.67 % when only silhouettes are smoothed; by more than 36: 0.21 / 0.18 /
+    // 0.18 %. What multisampling adds is coverage of thin things (the rim on people, the lash, leaves), and a filter after the fact cannot bring that back. · aa = does the screen have multisampling? (asked once)
+    this.smooth = false; this.aa = -1;
     this.pr = null; this.vao = null; this.tex = null; this.depth = null; this.fbo = null; this.w = 0; this.h = 0; this.bytes = 0; this.draws = 0; this.passes = 0;
     try { this.pr = program(gl, VS, FS, 'fx.worldrings'); this.vao = gl.createVertexArray(); gl.useProgram(this.pr.p); gl.uniform1i(this.pr.u.uScene, 0); gl.uniform1i(this.pr.u.uDepth, 1); }
     catch (e) { this.pr = null; console.warn('[fx] world rings are left out:', String(e?.message ?? e)); }
