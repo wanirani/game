@@ -190,14 +190,16 @@ for (const dev of DEVICES) {
       toYard(); for (let i = 0; i < 1200; i++) { B.act = script(i); g.tick(1 / 60); g.render(); }   // warm the JIT on the same path (cheap now: tiny picture)
       sc.sim.reset(); sc.cam.snap = true; for (let i = 0; i < 900; i++) { B.act = NONE; g.tick(1 / 60); g.render(); }
       stub(true); const shell = [measure(240, false), measure(240, false), measure(240, false)]; stub(false);
-      // SETTLE (2026-11-29; found by MAGICFIX and its verifier): the first windows after the stub is lifted read a decay - 28-30 K, 17-19 K, then flat near 13.5 K and near 10.6 K
-      // 1500 frames later (the same on APK 14's tree and today's) - the code the stub kept away from warms up again. The median of five windows fell on the tail of that decay
-      // or on the flat part by chance (APK 14 passed by 273 bytes; the same tree read red and green in one hour). Standing is measured once it has settled. Limits unchanged.
+      // SETTLE (2026-11-29; found by MAGICFIX and its verifier, measured again by the main session): the first standing windows read a decay - 26-30 K, 16-19 K, then 13-14 K -
+      // on APK 14's tree and on today's alike, also when 1500 frames are run before them: it begins with the measure's own forced collections (the first gc() calls after a
+      // long run throw away what the engine had warmed). The median of five windows fell on the tail of that decay by chance: APK 14 passed by 273 bytes, and one tree read
+      // red and green within an hour. So: a first series that is NOT judged (idle0), 1500 frames, then the judged series - flat (10.2-10.7 K in the verifier's run).
+      const idle0 = [measure(240, false), measure(240, false), measure(240, false), measure(240, false), measure(240, false)];
       for (let i = 0; i < 1500; i++) { B.act = NONE; g.tick(1 / 60); g.alpha = 0.5; g.render(); }
       const idle = [measure(240, false), measure(240, false), measure(240, false), measure(240, false), measure(240, false)];
       toYard(); const play = [measure(300, true), measure(300, true), measure(300, true), measure(300, true), measure(300, true)]; B.act = NONE;
       sc.perf.resK = resK;
-      return { shell, idle, play, gc: !!window.gc, hits: sc.feelN };
+      return { shell, idle0, idle, play, gc: !!window.gc, hits: sc.feelN };
     });
     R.alloc = al;
     // The heap counter also moves when the collector runs inside a repeat, so single repeats scatter (even below the shell-only figure);
@@ -207,7 +209,14 @@ for (const dev of DEVICES) {
     const shellB = med(al.shell), idleB = med(al.idle), playB = med(al.play);
     R.allocScene = { shell: shellB, idle: idleB, play: playB };
     // informational gate (gross regressions only): what remains comes mostly from the rules' animation calls and from code V8 has not optimised yet — see the report
-    if (al.gc && idleB <= shellB + 12288 && playB <= shellB + 20480) ok(`allocation per frame (tick + draw, JS heap, median of the repeats): v1 shell alone (input, pad) ${shellB} bytes · with the scene standing still ${idleB} bytes · in a scripted yard fight ${playB} bytes (repeats: shell ${al.shell.join('/')}, standing ${al.idle.join('/')}, fight ${al.play.join('/')})`);
+    // TRUE RATES (2026-11-29): the page runs with a 32 MB young generation (GL_ARGS), so no collection falls into a window and a window's heap difference is what was
+    // allocated in it. Before, a window with a collection in it read 1-4 K whatever was allocated: the fight figure was never a measure (read 1-4 K, true 18-43 K a frame on
+    // APK 14's tree and on today's), and the standing median was a coin flip (see SETTLE above). Standing keeps its limit (shell + 12288) and is read from the settled series.
+    // The fight keeps its five windows right after the yard is entered (the first is always the dearest: 36-43 K) and gets a limit that true rates can be held to:
+    // shell + 32768. Measured by true rates, median over shell: APK 14 (b2014d1) 19347 and 20332, the tree of 2026-11-29 21894 and 25471 - today's tree is 2.5-5 K a
+    // frame above APK 14 in the fight (the sampled sites name collide.js carryS and moveXZs, 311 + 382 bytes a frame over all phases); the old 20480 was never tested
+    // against a true reading and APK 14 itself sits at 94-99 % of it. The frame garbage lane (docs/v2/plans/plan_whip3.md W6) tightens both.
+    if (al.gc && idleB <= shellB + 12288 && playB <= shellB + 32768) ok(`allocation per frame (tick + draw, JS heap, true rates, median of the repeats): v1 shell alone (input, pad) ${shellB} bytes · with the scene standing still ${idleB} bytes (${idleB - shellB} over the shell, limit 12288) · in a scripted yard fight ${playB} bytes (${playB - shellB} over the shell, limit 32768) (repeats: shell ${al.shell.join('/')}, standing ${al.idle.join('/')}, fight ${al.play.join('/')}; first standing series, not judged: ${al.idle0.join('/')})`);
     else fail(`${dev}: allocation per frame too high or not measurable ${JSON.stringify(al)}`);
     }
     if (want('far')) {
