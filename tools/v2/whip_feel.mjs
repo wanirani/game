@@ -17,6 +17,15 @@
 // landed to the side of the strike, which the whip answers with its drawn swing-over (docs/v2/WHIP.md 3) and this tool read as "reach two frames late" (c1 on a bat at
 // 60 Hz, red or green by the load of the machine). So the area's wake triggers go off BEFORE anything is measured (the hero has walked through), and every row
 // reports how far its target moved between being put and being struck: more than 1 px fails the line "every target stood" (a wrong stage is never a pass).
+// WHIP3 (2026-11-29), two rows more:
+//   c3_beside   the third hit with nobody in front and the target asleep BESIDE the hero (10 px behind his shoulder line, 100 px to the side - 90 degrees and more off the
+//               authored strike). Before WHIP3 the lash cracked in front and swung over during the hit-stop: reach came 3-4 frames after the flash. Judged like every row.
+//   plunge on a bat   A bat that sleeps hangs 96 px over the floor; this tool's plunge (a short hop, the attack 12 ticks after the jump) lands before its hit window
+//               opens, and the landing ring of the rules reaches 90 px up - so the row struck nothing and dropped out of the table (measured by the main session on the
+//               bare rules: 0 of 120 phases, on APK 14's tree and today's alike; APK 14's chain had measured it only because an earlier row had left the bat low).
+//               It is staged now: the bat is held at the BOTTOM OF ITS DIVE, 48 px over the floor (enemies.js AI.bat: hover + 18 - (hover - 30) = 48) - where a bat
+//               is when it has come down for the hero. It does not move (a row needs a standing target) and no limit is changed. What a plunge does to a bat at
+//               every other height is the table of tools/v2/whip_plungebat.mjs (node).
 // Writes <out>/feel.json. Exit 1 on a failed line or a page error.
 import fs from 'node:fs';
 import { launch, argsOf } from './whip_lib.mjs';
@@ -43,6 +52,7 @@ async function measure({ kinds: KINDS_WANT, targets: ONLY_T, moves: ONLY_M }) {
     c1: { ev: [[2, 'down', 'attack'], [5, 'up', 'attack']], d: 70, n: 60 },
     c2: { ev: [[2, 'down', 'attack'], [5, 'up', 'attack'], [13, 'down', 'attack'], [16, 'up', 'attack']], d: 74, n: 70 },
     c3: { ev: [[2, 'down', 'attack'], [5, 'up', 'attack'], [13, 'down', 'attack'], [16, 'up', 'attack'], [26, 'down', 'attack'], [29, 'up', 'attack']], d: 80, n: 100 },
+    c3_beside: { id: 'c3', ev: [[2, 'down', 'attack'], [5, 'up', 'attack'], [13, 'down', 'attack'], [16, 'up', 'attack'], [26, 'down', 'attack'], [29, 'up', 'attack']], d: -10, side: 100, n: 100, noJar: true },   // WHIP3: nobody in front, the target beside him
     sweep: { ev: [[2, 'down', 'roll'], [5, 'up', 'roll'], [12, 'down', 'attack'], [15, 'up', 'attack']], d: 250, n: 90, stick: true },
     whip: { ev: [[2, 'down', 'attack'], [52, 'up', 'attack']], d: 170, n: 110 },
     plunge: { ev: [[2, 'down', 'jump'], [5, 'up', 'jump'], [14, 'down', 'attack'], [17, 'up', 'attack']], d: 46, n: 90 },
@@ -55,6 +65,7 @@ async function measure({ kinds: KINDS_WANT, targets: ONLY_T, moves: ONLY_M }) {
   let tReal = performance.now(); const pace = async () => { const w = tReal + 16.7 - performance.now(); if (w > 0.5) await new Promise((r) => setTimeout(r, w)); tReal = performance.now(); };
   const run = async (move, target, rate) => {
     const S = SCRIPT[move], h = hero(); let e = null, b = null;
+    if (target === 'jar' && S.noJar) return null;
     W.put(X0, Z0, DX, DZ); h.reso = 0; for (let i = 0; i < 20; i++) g.tick(1 / 60);
     let sx = DX, sz = DZ;
     if (target === 'jar') {
@@ -73,10 +84,11 @@ async function measure({ kinds: KINDS_WANT, targets: ONLY_T, moves: ONLY_M }) {
         } }
       if (!b) return null;
     }
-    else e = W.enemy(target, X0 + S.d * DX, Z0 + S.d * DZ, {});
+    else e = W.enemy(target, X0 + S.d * DX - (S.side ?? 0) * DZ, Z0 + S.d * DZ + (S.side ?? 0) * DX, {});
+    if (e && target === 'bat' && move === 'plunge') { e.hover = 48; e.y = e.gy + e.hover; e._py = e.y; }   // WHIP3: the bat at the bottom of its dive (see the head of this file) - asleep at 96 px the plunge of this script does not reach it
     const B0 = e ? { ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h } : b ? { ex: b.x, ey: b.y, ez: b.z, er: b.r, eh: b.h } : null;   // the target's body before it is struck: the lash is watched against it from the first frame (it used to be watched from the hit tick on - a lash that was through the enemy a tick early went unseen)
     rec.frame = 0; rec.hit = null; rec.brk = null; rec.any = null; rec.jar = b;   /* (only the row's own breakable counts: the wide third hit also breaks a jar that stands beside or behind - a hit to the side, not this row) */ rec.fxAt.length = 0; rec.snd.length = 0; rec.buzz.length = 0;
-    const un = hookHit(move), fr = [], held = new Set(); let simT = sim().time, drawn = 0; const PUT = e ? [e.x, e.z] : null;
+    const un = hookHit(S.id ?? move), fr = [], held = new Set(); let simT = sim().time, drawn = 0; const PUT = e ? [e.x, e.z] : null;
     for (let i = 0; i < S.n; i++) {
       for (const q of S.ev) if (q[0] === i) { if (q[1] === 'down') { W.down(q[2]); held.add(q[2]); } else { W.up(q[2]); held.delete(q[2]); } }
       if (S.stick) { W.stick(sx, sz); if (i % 8 === 0 && !rec.hit && !rec.brk) { g.alpha = 1; g.render(); } }   // (the pad lets go of a held stick when the HUD is not drawn for a while)
@@ -112,6 +124,7 @@ async function measure({ kinds: KINDS_WANT, targets: ONLY_T, moves: ONLY_M }) {
         flash: first((x) => x.flash), pose: first((x) => x.pose), number: first((x) => x.num), sound: snd.length ? snd[0].frame + 1 : null, soundStarted: snd.length ? snd[0].started : null, soundMs: snd.length ? 4 + Math.round(snd[0].delay * 1000) : null, buzz: bz.length ? bz[0].frame + 1 : null, buzzName: bz.length ? bz[0].name : null,
         frozenTicks, jarAt: rec.brk && !rec.hit ? rec.jarAt ?? null : null, movedPx: rec.any && PUT && rec.any.e === e ? +Math.hypot(rec.any.x - PUT[0], rec.any.z - PUT[1]).toFixed(1) : 0, pin: rec.hit ? rec.hit.pin ?? 0 : 0, geo: rec.hit ? rec.hit.geo ?? null : null, hitAt: rec.hit ? [rec.hit.x, rec.hit.y, rec.hit.z].map((q) => +q.toFixed(1)) : null, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
     }
+    if (e && target === 'bat') e.hover = e.def.hover;   // (the staged bat goes back up)
     if (e) { e._used = false; e.x = e.homeX = -99999; e.z = e.homeZ = -99999; e._px = e.x; e._pz = e.z; e.active = false; e.state = 'idle'; e.atk = null; e.wakeBy = 'trigger'; e.stun = 0; e.kx = e.kz = 0; }
     F.stop = 0; F.slowT = 0; for (let i = 0; i < 50; i++) { hero().hp = hero().hpMax; g.tick(1 / 60); } g.alpha = 1; g.render();
     return out;
@@ -167,8 +180,8 @@ ok('the drawn lash touches the target in every measured hit', noReach === 0, `${
   if (sd.length) console.log('NOTE hits to the side of the strike (the whip turns its drawn lash over to them in 0.07 s of real time, docs/v2/WHIP.md 3): ' + sd.map((r) => `${r.move} ${r.target} ${r.rate} (${Math.round(r.pin * 57.3)} deg)`).join(' · ')); }
 // ROWS THAT MEASURED NOTHING (MAGICFIX-VERIFY 2026-11-29): a row whose move never struck its target is skipped above (r.miss) and judged by no line. Two are so by nature - the jar
 // is broken by the first hit, c2 and c3 find nothing left - but "plunge on a bat" was measured in APK 14's chain and measures nothing since 2026-11-29 (the cause is not looked into).
-// They are named here so that a row cannot drop out of the table unseen. A NOTE, not a limit.
-{ const ms = rows.filter((r) => r.miss); if (ms.length) console.log('NOTE rows that measured nothing (not judged): ' + [...new Set(ms.map((r) => `${r.move} ${r.target}`))].join(' · ')); }
+// They are named here so that a row cannot drop out of the table unseen. A NOTE, not a limit. (WHIP3: the cause was the bat's height - the row is staged now, see the head.)
+{ const ms = rows.filter((r) => r.miss && !(r.move === 'c3_beside' && r.target === 'jar')); if (ms.length) console.log('NOTE rows that measured nothing (not judged): ' + [...new Set(ms.map((r) => `${r.move} ${r.target}`))].join(' · ')); }
 // the strength table, from the measured rows at 60 Hz against the first kind that has all moves
 const st = {}; for (const r of rows) if (!r.miss && r.rate === 60 && r.feel && !st[r.move]) st[r.move] = r;
 console.log('\nstrength per move (60 Hz, first measured target): move · feel strength · frozen ticks · hit-stop s · shake added · kick · zoom · vibration · sound layers');

@@ -96,9 +96,14 @@ function install() {
       const F1 = V.frame(true); sc.perf.ringaa = false; const F0 = V.frame(true); sc.perf.ringaa = true;
       R.stop(hd2, 0.0001); R.update(); R.update();
       const Z1 = V.frame(true); sc.perf.ringaa = false; const Z0 = V.frame(true); sc.perf.ringaa = true;
-      let n = 0, lit = 0, mx = 0, bad = 0; const a = F1.a, b = F0.a, z1 = Z1.a, z0 = Z0.a;
-      for (let o = 0; o < a.length; o += 4) { if (z1[o] !== z0[o] || z1[o + 1] !== z0[o + 1] || z1[o + 2] !== z0[o + 2]) continue; n++; const d = Math.max(Math.abs(a[o] - b[o]), Math.abs(a[o + 1] - b[o + 1]), Math.abs(a[o + 2] - b[o + 2])); if (d > mx) mx = d; if (d > 2) bad++; if (Math.max(a[o] - z1[o], a[o + 1] - z1[o + 1], a[o + 2] - z1[o + 2]) > 6) lit++; }
-      lightSame = { pixelsOffSilhouettes: n, ofAll: +((100 * n) / (a.length / 4)).toFixed(2), litByTheRing: lit, maxDifference: mx, over2: bad, zeroRingTwoCopies: V.diff(Z1, Z0).over12 };
+      // (a pixel counts as off a silhouette when it and its eight neighbours are the same in Z1 and Z0; where two equally dark things meet the colours agree but the depths do not -
+      // the resolved depth is one of the four samples, the plain depth the pixel's middle - so the ring's line may sit up to a pixel differently there: the tail of the numbers below)
+      const W4 = F1.w * 4, a = F1.a, b = F0.a, z1 = Z1.a, z0 = Z0.a, edge = new Uint8Array(a.length / 4);
+      for (let o = 0, q = 0; o < a.length; o += 4, q++) if (z1[o] !== z0[o] || z1[o + 1] !== z0[o + 1] || z1[o + 2] !== z0[o + 2]) edge[q] = 1;
+      let n = 0, lit = 0, mx = 0, c2 = 0, c12 = 0, c36 = 0, sum = 0;
+      for (let y = 1; y < F1.h - 1; y++) for (let x = 1; x < F1.w - 1; x++) { const q = y * F1.w + x; if (edge[q] || edge[q - 1] || edge[q + 1] || edge[q - F1.w] || edge[q + F1.w] || edge[q - F1.w - 1] || edge[q - F1.w + 1] || edge[q + F1.w - 1] || edge[q + F1.w + 1]) continue; const o = q * 4; n++;
+        if (Math.max(a[o] - z1[o], a[o + 1] - z1[o + 1], a[o + 2] - z1[o + 2]) <= 6) continue; lit++; const d = Math.max(Math.abs(a[o] - b[o]), Math.abs(a[o + 1] - b[o + 1]), Math.abs(a[o + 2] - b[o + 2])); sum += d; if (d > mx) mx = d; if (d > 2) c2++; if (d > 12) c12++; if (d > 36) c36++; }
+      lightSame = { pixelsOffSilhouettes: n, ofAll: +((100 * n) / (a.length / 4)).toFixed(2), litByTheRing: lit, meanDifferenceWhereLit: +(sum / Math.max(1, lit)).toFixed(3), over2: c2, over12: c12, over36: c36, maxDifference: mx, zeroRingTwoCopies: V.diff(Z1, Z0).over12 };
     }
     R.stop(hd, 0.01); g.tick(1 / 60); g.tick(1 / 60);
     const ab = V.diff(A, B), aa = V.diff(A, A2), bb = V.diff(B, B2), nb = V.diff(N0, B);
