@@ -308,10 +308,10 @@ export function createCanvasHud(game, opts = {}) {
   };
 
   // ───── events ─────
-  function setBanner(kind, title, sub) {
-    banner.on = true; banner.kind = kind; banner.t = 0; banner.sub = sub ?? '';
+  function setBanner(kind, title, sub, auto) {   // auto = the test area's own 'done' banner (update below); a 'clear' banner asked through the API is the story's closing banner (MAGIC 6b, UI_API 10.10)
+    banner.on = true; banner.kind = kind; banner.t = 0; banner.sub = sub ?? ''; banner.auto = auto === true;
     banner.title = title ?? (kind === 'night' ? (opts.labels?.nightChanged ?? '오늘 밤이 달라졌다') : '');
-    banner.dur = kind === 'night' ? 3.6 : kind === 'area' ? 3.2 : kind === 'dead' ? 1e9 : kind === 'clear' ? 1e9 : 2.6;
+    banner.dur = kind === 'night' ? 3.6 : kind === 'area' ? 3.2 : kind === 'dead' ? 1e9 : kind === 'clear' ? (auto === true ? 1e9 : 1.6) : 2.6;   // the story's closing banner stands for the 1.6 s before the ending card (src/v2/game/chapter.js END_CARD) and is gone when the card opens
     banner.dirty = true;
   }
   function addToast(text, o = {}) {
@@ -368,8 +368,8 @@ export function createCanvasHud(game, opts = {}) {
       }
       else if (sid !== T.secId) { T.secId = sid; if (s.section?.label && !keep && !(banner.on && banner.kind === 'area' && banner.t < 1.5)) setBanner('section', s.section.label); }
     }
-    if (s.done && !(banner.on && banner.kind === 'clear')) setBanner('clear', s.doneTitle ?? opts.labels?.clear ?? '시범 구간 끝', s.doneSub ?? opts.labels?.clearSub ?? '공격 단추를 누르면 처음부터 다시 시작합니다');
-    else if (!s.done && banner.on && banner.kind === 'clear') banner.on = false;
+    if (s.done && !(banner.on && banner.kind === 'clear')) setBanner('clear', s.doneTitle ?? opts.labels?.clear ?? '시범 구간 끝', s.doneSub ?? opts.labels?.clearSub ?? '공격 단추를 누르면 처음부터 다시 시작합니다', true);
+    else if (!s.done && banner.on && banner.kind === 'clear' && banner.auto) banner.on = false;
     if (hero.dead && !(banner.on && banner.kind === 'dead')) setBanner('dead', opts.labels?.dead ?? '촛불이 꺼졌다');
     else if (!hero.dead && banner.on && banner.kind === 'dead') banner.on = false;
     // POLISH (11-19): while the pause panel or one of its screens is up (T.veil, set by the glue) no banner is drawn and its clock stands - it does not run out unseen
@@ -440,7 +440,7 @@ export function createCanvasHud(game, opts = {}) {
     // the banner goes under the status block and the toasts (its soft dark band spans the screen)
     if (banner.on && !T.veil) {
       if (banner.dirty || bannerP.key2 !== L.epoch) { bakeBanner(); banner.dirty = false; bannerP.key2 = L.epoch; }
-      const hold = banner.dur > 1e8, a = clamp(hold ? banner.t / 0.5 : Math.min(banner.t / 0.4, (banner.dur - banner.t) / 0.8), 0, 1) * T.bv;
+      const hold = banner.dur > 1e8 || (banner.kind === 'clear' && !banner.auto), a = clamp(hold ? banner.t / 0.5 : Math.min(banner.t / 0.4, (banner.dur - banner.t) / 0.8), 0, 1) * T.bv;
       const big = banner.kind !== 'section', cy = banner.kind === 'section' ? sf.t + vh * 0.2 : vh * (banner.kind === 'night' ? 0.36 : 0.33);
       ctx.globalAlpha = a;
       if (big && bandP.c) ctx.drawImage(bandP.c, 0, cy - bannerP.h * 0.85, vw, bannerP.h * 1.7);

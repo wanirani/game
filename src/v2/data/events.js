@@ -557,9 +557,9 @@ export const EVENTS = [
     // rings of light (the hunter's own long ring: fx holy.bell, at the big bell), and the town comes: the old priest to the place where Lotte stood, Marta up the stairs
     ['moveActor', 'alberto', [4104, 1436], { face: [4296, 1436], wait: false }],
     ['moveActor', 'marta', [4046, 1396], { face: [4296, 1436], wait: false }],
-    ['fx', 'holy.bell', { x: 4200, y: 84, z: 1450, dx: 0, dz: -1 }],
+    ['fx', 'holy.bell', { x: 4200, y: 84, z: 1450, dx: 0, dz: -1, pow: 0.5 }],   // MAGIC (2026-11-29): one quiet toll (pow < 1: no zoom, no flash, no slow motion) ...
+    ['fx', 'bell.widen', { x: 4200, y: 84, z: 1450 }],                            // ... and ONE thin gold ring that leaves the bell and runs out over floor, walls and roofs (1,600 px in 3 s; it was holy.bell twice)
     ['camera', 'ring_widen', 2],
-    ['fx', 'holy.bell', { x: 4200, y: 84, z: 1450, dx: 0, dz: -1 }],
     ['camera', 'ring_widen', 2],
     ['ring', 1],
     ['toast', '종소리가 장미 수녀원과 잠긴 수문까지 닿는다', 'info'],

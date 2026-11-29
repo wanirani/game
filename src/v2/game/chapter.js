@@ -155,7 +155,7 @@ export class Chapter {
       const k = Math.min(1, T.t / TEAR_T), s = k * k * (3 - 2 * k), dir = T.back ? 1 : -1;
       e.x = T.x0 + (T.x1 - T.x0) * s; e.z = T.z0 + (T.z1 - T.z0) * s; e.alpha = 1 - 0.8 * k;
       if (!T.rang && k >= 0.6) {
-        T.rang = true; this._fx('cross.ring', T.x1, e.gy, T.z1, dir);
+        T.rang = true; this._fx('cross.ring', T.x1, e.gy, T.z1, dir); this._fx('queen.tear', T.x1, e.gy, T.z1, dir);   // MAGIC: the tear of light she passes through (a slit over the bell, a cold ring that runs over the hall)
         try { feel.play('bell.toll', e, 0.8, T.back ? 1.19 : 0.84); } catch { /* no audio */ }
         if (sc.fx) sc.fx.feel.addTrauma(0.12);
       }

@@ -763,6 +763,7 @@ export default class V2Game extends Scene {
       if (M.ring) { const k = A.summon ? A.summon.n : 2, t1 = (e.t ?? 0) + T; for (let i = 0; i < k && n < 7; i++) { const an = t1 * 1.7 + i * 6.2832 / k; H[n++] = Qd.ground(Q.CIRCLE, e.x + Math.cos(an) * M.ring, gy, e.z + Math.sin(an) * M.ring * 0.8, M.radius.r, M.radius.r, 0, life, col, 1, 1, T, 0, 1, 0, 0, 0.08); } }
       else H[n++] = Qd.ground(Q.CIRCLE, e.x + dx * (M.radius.fwd ?? 0), gy, e.z + dz * (M.radius.fwd ?? 0), M.radius.r, M.radius.r, 0, life, col, 1, 1, T, 0, 1, 0, 0, 0.08);
     }
+    if (A.radius && !(M && M.radius) && n < 7) H[n++] = Qd.ground(Q.CIRCLE, e.x + dx * (A.radius.fwd ?? 0), gy, e.z + dz * (A.radius.fwd ?? 0), A.radius.r, A.radius.r, 0, life, WARN_COL, 1, 1, T, 0, 1, 0, 0, 0.08);   // MAGIC: an attack that strikes in a circle and had no mark of its own (the queen's scream) shows its reach on the floor in the danger colour (FX.md 7 rule 4); the violet ring in the air still says: cannot be guarded
     if (A.air && n < 8) { const r = A.radius?.r ?? M?.radius?.r ?? 200; H[n++] = Qd.ground(Q.RING, e.x, gy + 78, e.z, r, r, 0, life, WARN_AIR, 0.12, 1, 0, 0, 1, 0, 0, 0.06); }
     a.warnN = n;
   }
