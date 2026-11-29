@@ -3,6 +3,7 @@
 // 장면이 다른 충돌을 쓰면 W.groundAt · W.moveXZ · W.sectionAt 을 달아 주면 된다 (bindWorld 가 그것을 먼저 쓴다).
 export const STEP_UP = 18;     // 걸어서 오르는 턱
 export const STEP_DOWN = 20;   // 걸어서 내려가는 턱 (넘으면 떨어진다)
+const C_EPS = 0.05;            // HOPFIX: a body deeper than this in a solid is INSIDE it (carryS below); up to this it leans on the face
 
 export function groundAt(W, x, z, yMax = Infinity) {
   let g = -Infinity;
@@ -37,7 +38,7 @@ export function moveXZs(W, e, S) {
       const b = B[i];
       if (!b.solid || b.y1 <= feet || b.y0 >= top || z + r <= b.z0 || z - r >= b.z1) continue;
       if (nx + r > b.x0 && nx - r < b.x1) {
-        if (dx > 0 && x0 <= b.x0 + r) { const lim = b.x0 - r; if (lim < nx) nx = lim; } else if (dx < 0 && x0 >= b.x1 - r) { const lim = b.x1 + r; if (lim > nx) nx = lim; }
+        if (dx > 0 && x0 <= b.x0 - r + C_EPS) { const lim = b.x0 - r; if (lim < nx) nx = lim; } else if (dx < 0 && x0 >= b.x1 + r - C_EPS) { const lim = b.x1 + r; if (lim > nx) nx = lim; }
       }
     }
     e.x = nx;
@@ -48,7 +49,7 @@ export function moveXZs(W, e, S) {
       const b = B[i];
       if (!b.solid || b.y1 <= feet || b.y0 >= top || x + r <= b.x0 || x - r >= b.x1) continue;
       if (nz + r > b.z0 && nz - r < b.z1) {
-        if (dz > 0 && z0 <= b.z0 + r) { const lim = b.z0 - r; if (lim < nz) nz = lim; } else if (dz < 0 && z0 >= b.z1 - r) { const lim = b.z1 + r; if (lim > nz) nz = lim; }
+        if (dz > 0 && z0 <= b.z0 - r + C_EPS) { const lim = b.z0 - r; if (lim < nz) nz = lim; } else if (dz < 0 && z0 >= b.z1 + r - C_EPS) { const lim = b.z1 + r; if (lim > nz) nz = lim; }
       }
     }
     e.z = nz;
