@@ -37,7 +37,7 @@ async function measure(KINDS_WANT) {
   const playAt0 = fx.playAt.bind(fx); fx.playAt = (id, x, y, z, ...r) => { const t = fx.time, s0 = fx.particles.spawned, ret = playAt0(id, x, y, z, ...r); rec.fxAt.push({ name: NAME[id] ?? String(id), x, y, z, frame: rec.frame, t, n: fx.particles.spawned - s0 }); return ret; };   // t = the effect clock the particles are born at, n = how many
   const fire0 = feel.sound.fire.bind(feel.sound); feel.sound.fire = (r, bus, pos, vol, pitch, delay) => { const st = fire0(r, bus, pos, vol, pitch, delay); rec.snd.push({ bus, delay: delay || 0, vol: +(+vol).toFixed(2), started: st, frame: rec.frame }); return st; };
   const hap0 = feel.haptics.play.bind(feel.haptics); feel.haptics.play = (n) => { rec.buzz.push({ name: n, frame: rec.frame }); return hap0(n); };
-  const hookHit = (want) => { const H = sim().hooks, h0 = H.hit, b0 = H.break; H.hit = function (e, dmg, mv, x, y, z, info) { if (!rec.hit && mv.id === want) rec.hit = { e, x, y, z, frame: rec.frame, str: mv.strength, stop0: F.stop, tr0: F.trauma, ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h }; const r = h0.call(this, e, dmg, mv, x, y, z, info); if (rec.hit && rec.hit.e === e && rec.hit.stop == null) { rec.hit.stop = F.stop; rec.hit.shake = +(F.trauma - rec.hit.tr0).toFixed(3); rec.hit.feel = r ? { stop: r.stop, shake: r.shake, kick: r.kick, zoom: r.zoom, haptic: r.haptic, layers: r.layers ? r.layers.length : null } : null; } return r; };
+  const hookHit = (want) => { const H = sim().hooks, h0 = H.hit, b0 = H.break; H.hit = function (e, dmg, mv, x, y, z, info) { if (!rec.any) rec.any = { e, x: e.x, z: e.z }; if (!rec.hit && mv.id === want) rec.hit = { e, x, y, z, frame: rec.frame, str: mv.strength, stop0: F.stop, tr0: F.trauma, ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h }; const r = h0.call(this, e, dmg, mv, x, y, z, info); if (rec.hit && rec.hit.e === e && rec.hit.stop == null) { rec.hit.stop = F.stop; rec.hit.shake = +(F.trauma - rec.hit.tr0).toFixed(3); rec.hit.feel = r ? { stop: r.stop, shake: r.shake, kick: r.kick, zoom: r.zoom, haptic: r.haptic, layers: r.layers ? r.layers.length : null } : null; } return r; };
     H.break = function (b, by, dx, dz) { if (!rec.brk && by === want) rec.brk = { b, frame: rec.frame, x: b.x, y: b.y + b.h * 0.55, z: b.z, ex: b.x, ey: b.y, ez: b.z, er: b.r, eh: b.h }; return b0 ? b0.call(this, b, by, dx, dz) : undefined; }; return () => { H.hit = h0; H.break = b0; }; };
   const SCRIPT = {   // finger scripts [tick, 'down'|'up', button] + where the target stands (px in front of the hero's start, he faces +x)
     c1: { ev: [[2, 'down', 'attack'], [5, 'up', 'attack']], d: 70, n: 60 },
@@ -57,10 +57,23 @@ async function measure(KINDS_WANT) {
     const S = SCRIPT[move], h = hero(); let e = null, b = null;
     W.put(X0, Z0, DX, DZ); h.reso = 0; for (let i = 0; i < 20; i++) g.tick(1 / 60);
     let sx = DX, sz = DZ;
-    if (target === 'jar') { b = sim().breakables.find((q) => !q.broken); if (!b) return null; W.put(b.x - S.d - (move === 'sweep' ? 0 : 0), b.z, 1, 0); sx = 1; sz = 0; for (let i = 0; i < 20; i++) g.tick(1 / 60); }
+    if (target === 'jar') {
+      // THE HERO STANDS TOO (MAGICFIX 2026-11-29): he used to be put d px to the LEFT of the first whole breakable, whatever is there. In the graveyard that spot has no floor
+      // (inside the wall beside the first urn), in the village a crate stands on it; since HOPFIX the rules do not let a body rest inside a solid and move him off -
+      // the rules' hit shape still broke the jar, the drawn lash struck where he no longer faced it ("reach 11 frames late"). Now: the first side of the first
+      // whole breakable where there is floor on the jar's level all the way and where he is still on his spot after 20 ticks.
+      const lvl = (x, z, y0) => { const gy = W.ground(x, z); return Number.isFinite(gy) && Math.abs(gy - y0) < 3; };
+      pick: for (const q of sim().breakables) { if (q.broken) continue; const y0 = W.ground(q.x, q.z);
+        for (const sd of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const x = q.x + sd[0] * S.d, z = q.z + sd[1] * S.d; let free = Number.isFinite(y0); for (let r = 0; free && r <= S.d; r += 30) free = lvl(x - sd[0] * r, z - sd[1] * r, y0);
+          if (!free) continue; W.put(x, z, -sd[0], -sd[1]); for (let i = 0; i < 20; i++) g.tick(1 / 60);
+          if (!q.broken && Math.hypot(h.x - x, h.z - z) <= 1 && Math.abs(h.y - y0) < 3) { b = q; sx = -sd[0]; sz = -sd[1]; break pick; }
+        } }
+      if (!b) return null;
+    }
     else e = W.enemy(target, X0 + S.d * DX, Z0 + S.d * DZ, {});
     const B0 = e ? { ex: e.x, ey: e.y, ez: e.z, er: e.r, eh: e.h } : b ? { ex: b.x, ey: b.y, ez: b.z, er: b.r, eh: b.h } : null;   // the target's body before it is struck: the lash is watched against it from the first frame (it used to be watched from the hit tick on - a lash that was through the enemy a tick early went unseen)
-    rec.frame = 0; rec.hit = null; rec.brk = null; rec.fxAt.length = 0; rec.snd.length = 0; rec.buzz.length = 0;
+    rec.frame = 0; rec.hit = null; rec.brk = null; rec.any = null; rec.fxAt.length = 0; rec.snd.length = 0; rec.buzz.length = 0;
     const un = hookHit(move), fr = [], held = new Set(); let simT = sim().time, drawn = 0; const PUT = e ? [e.x, e.z] : null;
     for (let i = 0; i < S.n; i++) {
       for (const q of S.ev) if (q[0] === i) { if (q[1] === 'down') { W.down(q[2]); held.add(q[2]); } else { W.up(q[2]); held.delete(q[2]); } }
@@ -95,7 +108,7 @@ async function measure(KINDS_WANT) {
       const tipMin = Math.min(...fr.filter((x) => x.f >= f0 && x.bodyD >= 0).map((x) => x.bodyD)), tipAt = fr.find((x) => x.f === f0)?.tipD ?? -1;
       out = { move, target, rate, strength: rec.hit ? rec.hit.str : null, contact: f0, reach, freeze, spark: sp.length ? first((x) => x.f >= f0 && x.fxT > sp[0].t + 1e-7) : null, sparkAsked: sp.length ? sp[0].frame + 1 : null, sparkN: sp.length ? sp[0].n : 0, sparkOn: on, fxNames: [...new Set(rec.fxAt.filter((q) => q.frame >= C.frame && q.frame <= C.frame + 1).map((q) => q.name))].join('+'),
         flash: first((x) => x.flash), pose: first((x) => x.pose), number: first((x) => x.num), sound: snd.length ? snd[0].frame + 1 : null, soundStarted: snd.length ? snd[0].started : null, soundMs: snd.length ? 4 + Math.round(snd[0].delay * 1000) : null, buzz: bz.length ? bz[0].frame + 1 : null, buzzName: bz.length ? bz[0].name : null,
-        frozenTicks, movedPx: rec.hit && PUT && rec.hit.e === e ? +Math.hypot(rec.hit.ex - PUT[0], rec.hit.ez - PUT[1]).toFixed(1) : 0, pin: rec.hit ? rec.hit.pin ?? 0 : 0, geo: rec.hit ? rec.hit.geo ?? null : null, hitAt: rec.hit ? [rec.hit.x, rec.hit.y, rec.hit.z].map((q) => +q.toFixed(1)) : null, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
+        frozenTicks, movedPx: rec.any && PUT && rec.any.e === e ? +Math.hypot(rec.any.x - PUT[0], rec.any.z - PUT[1]).toFixed(1) : 0, pin: rec.hit ? rec.hit.pin ?? 0 : 0, geo: rec.hit ? rec.hit.geo ?? null : null, hitAt: rec.hit ? [rec.hit.x, rec.hit.y, rec.hit.z].map((q) => +q.toFixed(1)) : null, stop: rec.hit ? +(rec.hit.stop ?? 0).toFixed(3) : null, shake: rec.hit ? rec.hit.shake : null, feel: rec.hit ? rec.hit.feel : null, tipMin: +tipMin.toFixed(1), tipAt: +tipAt.toFixed(1) };
     }
     if (e) { e._used = false; e.x = e.homeX = -99999; e.z = e.homeZ = -99999; e._px = e.x; e._pz = e.z; e.active = false; e.state = 'idle'; e.atk = null; e.wakeBy = 'trigger'; e.stun = 0; e.kx = e.kz = 0; }
     F.stop = 0; F.slowT = 0; for (let i = 0; i < 50; i++) { hero().hp = hero().hpMax; g.tick(1 / 60); } g.alpha = 1; g.render();

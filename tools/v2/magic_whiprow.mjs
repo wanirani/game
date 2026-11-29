@@ -42,11 +42,22 @@ async function probe([KIND, MOVE, REPS]) {
   return { area: v.area, spot: [X0, Z0, DX, DZ], rows, trace };
 }
 
+// --jars: where does the hero end up when whip_feel puts him d px beside each breakable (20 ticks later)? A body the rules move off its spot is not the stage a row claims.
+async function jars(D) {
+  const sc = window.__v2.scene, W = window.__W, g = window.__game, h = () => sc.sim.hero, out = [];
+  W.clear(); W.drawEvery = 0;
+  for (const b of sc.sim.breakables.filter((q) => !q.broken).slice(0, 8)) for (const d of D) for (const s of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+    const x = b.x + s[0] * d, z = b.z + s[1] * d; W.put(x, z, -s[0], -s[1]); for (let i = 0; i < 20; i++) g.tick(1 / 60);
+    out.push({ jar: [Math.round(b.x), Math.round(b.z)], kind: b.kind ?? b.kid ?? '', d, side: s.join(','), ground: Math.round(W.ground(x, z)), off: +Math.hypot(h().x - x, h().z - z).toFixed(1), dy: +(h().y - W.ground(x, z)).toFixed(1) });
+  }
+  return out;
+}
 const L = await launch(OUT); let res = null;
 try {
   const page = await L.page('fold_open');
   await L.open(page, AREA, '&v2res=0.5');
-  res = await page.evaluate(probe, [KIND, MOVE, REPS]);
+  if (args.jars) { const J = await page.evaluate(jars, [70, 80, 170, 46]); for (const q of J) console.log(`jar ${q.jar.join(',')} ${q.kind} · hero put ${q.d} px on side ${q.side}: ground ${q.ground}, moved ${q.off} px, height ${q.dy}`); }
+  else res = await page.evaluate(probe, [KIND, MOVE, REPS]);
   await page.context().close();
 } catch (e) { L.errs.push('[tool] ' + (e?.stack ?? e)); }
 await L.close();
