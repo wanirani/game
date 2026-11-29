@@ -286,7 +286,7 @@ export class Sim {
     if (this.brkLive > 0 && (h.dashT > 0 || h.sweepWin === T.rollSweep)) rollBreaks(this, h, dt);   // BREAK: clay in the roll's path breaks before the move (no speed is lost)
     this._bx = h.x; this._bz = h.z; this.qx = h.vx * dt; this.qz = h.vz * dt; this._mq(h);
     const wasAir = !h.onGround, vy0 = h.vy;
-    this._fall(h, dt, h.act === 'hook' ? 0 : h.dashT > 0 ? 0.25 : h.move && h.move.kind === 'plunge' ? h.move.fallG : 1);
+    this._fall(h, dt, h.act === 'hook' ? 0 : h.dashT > 0 ? (h.vy > 0 ? 1 : 0.25) : h.move && h.move.kind === 'plunge' ? h.move.fallG : 1);   // AIRROLL (11-29): a roll floats only on the way down - while he still rises it weighs what a jump weighs (a roll pressed right after a jump used to carry him 274 px up, 2.6 jumps)
     if (wasAir && h.onGround) {
       const heavy = vy0 < -900 || (h.move && h.move.kind === 'plunge');
       h.landT = T.landT; h.landV = -vy0; h.airAtk = false;

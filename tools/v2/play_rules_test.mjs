@@ -555,6 +555,18 @@ try {
         `off the floor after ${r.t} ticks at (${r.off[0].toFixed(1)}, ${r.off[1].toFixed(1)}) · lowest y ${r.low.toFixed(0)} · health lost ${r.lost} · unstuck events ${r.s.unstuck} · rest (${r.h.x.toFixed(1)}, ${r.h.z.toFixed(1)}, y ${r.h.y})`); }
 }
 
+// ── AIRROLL (2026-11-29; HOPFIX-VERIFY's finding "a roll pressed right after a jump lifts the hero 274 px"): a roll never lifts, and still floats on the way down ──
+{ const fly = (script, n = 100) => { const s = new Sim(flatArena(1400, 600, []), {}), h = s.hero; for (let t = 0; t < 3; t++) s.update(DT, {}); let top = 0; for (let t = 0; t < n; t++) { s.update(DT, script(t, h)); if (h.y > top) top = h.y; } return { top, h, s }; };
+  const jumpAt9 = (t) => (t < 9 ? { mx: 1, mz: 0 } : t === 9 ? { mx: 1, mz: 0, jump: true, jumpHeld: true } : { mx: 1, mz: 0, jumpHeld: true });
+  const plain = fly(jumpAt9).top; let worst = 0, at = -1, rolled = 0;
+  for (let k = 0; k <= 26; k++) { let saw = false; const r = fly((t, h) => { saw ||= h.dashT > 0 && !h.onGround; return { ...jumpAt9(t), dash: t === 10 + k }; }); if (saw) rolled++; if (r.top > worst) { worst = r.top; at = k; } }
+  ok('a roll pressed in the air never lifts him above a plain jump (a roll on each of the 27 ticks after the jump; it used to reach 274 px)', worst <= plain + 0.5 && rolled >= 20, `plain jump ${plain.toFixed(1)} px · highest with a roll ${worst.toFixed(1)} px (pressed ${at} ticks after the jump) · rolls that began in the air ${rolled} of 27`);
+  // what stays: on the way down a roll still floats (a quarter of the weight while it lasts) - measured over the ten ticks after the top of a jump, with and without the roll
+  const drop = (roll) => { const s = new Sim(flatArena(1400, 600, []), {}), h = s.hero; for (let t = 0; t < 3; t++) s.update(DT, {}); let t = 0; for (; t < 60; t++) { s.update(DT, jumpAt9(t)); if (t > 9 && !h.onGround && h.vy <= 0) break; }
+    const y0 = h.y; for (let k = 0; k < 10; k++) s.update(DT, { mx: 1, mz: 0, jumpHeld: true, dash: roll && k === 0 }); return { d: y0 - h.y, air: !h.onGround, rolling: h.dashT > 0 }; };
+  const a = drop(true), b = drop(false);
+  ok('a roll begun at the top of a jump still floats: in its first ten ticks he sinks less than half as far as without it', a.air && a.rolling && b.d > 30 && a.d > 0 && a.d < 0.45 * b.d, `sinks ${a.d.toFixed(1)} px with the roll, ${b.d.toFixed(1)} px without`); }
+
 Math.random = realRandom;
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }
