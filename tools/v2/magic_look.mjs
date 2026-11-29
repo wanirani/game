@@ -54,7 +54,8 @@ function install() {
       if (M._up && i >= M._up.at) { W.up(M._up.id); M._up = null; }
       const h = sc.sim?.hero; if (h && W.keepHp) h.hp = h.hpMax ?? h.hp;
       if (sc.hud?.modal === 'dialog' && P.turn && i % 8 === 7) sc.hud.advanceDialog();
-      g.tick(1 / 60); g.alpha = 1; g.render();
+      g.tick(1 / 60); if (P.sparse && !want.includes(i)) continue;   // (sparse: a long stretch - only the planned samples are drawn)
+      g.alpha = 1; g.render();
       const f = v.scene.fx; let m = null; try { m = f ? f.measure() : null; } catch { m = null; }
       const fl = f ? f.feel.screen.flash[3] : 0;
       if (m) { if (m.overdraw > worst.overdraw) { worst.overdraw = +m.overdraw.toFixed(3); worst.tick = i; } worst.particles = Math.max(worst.particles, m.particles); worst.quads = Math.max(worst.quads, m.quads); worst.meshes = Math.max(worst.meshes, m.meshes); worst.lights = Math.max(worst.lights, m.lights); worst.flash = Math.max(worst.flash, +fl.toFixed(3)); }
@@ -75,7 +76,7 @@ function install() {
       cx.restore();
       const ms = Math.round(((i - (P.t0 ?? 0)) * 1000) / 60);
       cx.fillStyle = 'rgba(0,0,0,0.6)'; cx.fillRect(X0, Y0, 118, 15); cx.fillStyle = '#fff'; cx.font = '11px monospace'; cx.fillText(`t${i} ${ms >= 0 ? '+' : ''}${ms}ms`, X0 + 3, Y0 + 11);
-      rows.push({ tick: i, ms, lum: +(s / (64 * 48)).toFixed(1), p: m ? m.particles : 0, od: m ? +m.overdraw.toFixed(2) : 0, flash: +fl.toFixed(2) });
+      rows.push({ tick: i, ms, lum: +(s / (64 * 48)).toFixed(1), p: m ? m.particles : 0, od: m ? +m.overdraw.toFixed(2) : 0, flash: +fl.toFixed(2), banner: (() => { try { const H = v.scene.hud, q = H.stats ? H.stats() : H.info ? H.info() : null; return q && q.banner ? q.banner + ':' + q.bannerTitle + '@' + (+q.bannerT).toFixed(2) : ''; } catch { return ''; } })(), modal: v.scene.hud?.modal ?? '' });
     }
     return { png: cv.toDataURL('image/png'), cells: cell, rows, worst, area: v.area };
   };
@@ -126,6 +127,8 @@ const MOMENTS = {
   ending: { what: "THE ENDING'S RING over the roofs (ev_ending_home, camera ring_widen)", save: 'ev_keepers', n: 300, t0: 0, plan: [[0, 290, 10]], nohud: false, turn: true,
     pre: `const M = window.__M, sc = M.sc(), d = sc.area.interact.find((q) => q.id === 'big_bell'); if (!d) throw new Error('no big bell in ' + sc.area.id); M.putY(d.x - 70, d.z - 6, d.y ?? 0); for (let i = 0; i < 20; i++) window.__game.tick(1 / 60); sc.emit('interact', { id: d.id, kind: d.kind, event: d.event ?? null, data: d.data ?? null, locked: d.locked ?? null, spot: d, ring: true }); const SH = (await import('/src/v2/game/storyhost.js')).SHOTS; let ok = false; for (let i = 0; i < 9000 && !ok; i++) { const s = M.sc(); if (s.host?.shot === SH.ring_widen) { ok = true; break; } if (s.hud?.modal === 'dialog' && i % 6 === 5) s.hud.advanceDialog(); window.__game.tick(1 / 60); if (i % 400 === 399) await new Promise((r) => setTimeout(r, 30)); } if (!ok) throw new Error('camera ring_widen not reached'); 'at ring_widen in ' + window.__v2.area` },
 };
+// the ending's closing banner (MAGIC 6b): the same way in as `ending`, played on to the ending card - the rows carry the banner and the modal of every sample
+MOMENTS.banner = { ...MOMENTS.ending, what: "THE ENDING'S CLOSING BANNER, from the ring cut to the ending card", n: 720, plan: [[360, 700, 6]], sparse: true };
 
 fs.mkdirSync(OUT, { recursive: true });
 const port = 8950 + Math.floor(Math.random() * 600), srv = await start(port);
@@ -154,7 +157,7 @@ try {
     const ok = await page.evaluate(() => window.__M.settle(1500));
     let note = '';
     try { note = await page.evaluate(`(async () => { ${S.pre.replace(/;\s*('[^']*'|[^;]+)$/, '; return $1')} })()`); } catch (e) { log(`${id}: setup failed - ${String(e.message).slice(0, 200)}`); all[id] = { skip: String(e.message).slice(0, 200) }; continue; }
-    const r = await page.evaluate((P) => window.__M.run(P), { n: S.n, plan: args.plan ? JSON.parse(String(args.plan)) : S.plan, t0: S.t0, steps: S.steps ?? {}, ring: S.ring ?? null, protect: !!S.protect, nohud: !!S.nohud, turn: !!S.turn, zoom: ZOOM, zoomAt: S.zoomAt ?? null });
+    const r = await page.evaluate((P) => window.__M.run(P), { n: S.n, plan: args.plan ? JSON.parse(String(args.plan)) : S.plan, t0: S.t0, steps: S.steps ?? {}, ring: S.ring ?? null, protect: !!S.protect, nohud: !!S.nohud, turn: !!S.turn, zoom: ZOOM, zoomAt: S.zoomAt ?? null, sparse: !!S.sparse });
     fs.writeFileSync(`${OUT}/${TAG}_${id}.png`, Buffer.from(r.png.split(',')[1], 'base64')); delete r.png;
     const lum = r.rows.filter((q) => q.lum != null).map((q) => q.lum);
     all[id] = { what: S.what, save: S.save, settled: ok, note, device: DEV, tier: TIER || 'default', ...r, lumMin: Math.min(...lum), lumMax: Math.max(...lum) };

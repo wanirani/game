@@ -445,3 +445,29 @@ feel.release();                       // 고리 정지 + 엔진의 방 울림을
   No quality starts fewer voices than before in any case measured.
 - **The bell that stays shut** (`cross.dull`, `src/v2/game/crossing.js` phase dull and `refuse()`): on the big bus, flat, no room send (a refusal has no tail): `bell_dull` at pitch 0.8 + thud + sub + knock; haptic `dull` = the low motor alone 0.8 for 120 ms, one 36 ms pulse on a phone (it was a light double tick that read as a notification). With it: a thick grey ring from the foot of the bell that gutters at two metres (116 px), the colour drained inside it, the hero thrown back (`hero.recoil`, picture only), one thump of the camera straight down, the night badge beating twice; free again after 0.52 s. `feel.tap('cross.dull', fn)` lets the scene stage all of it whoever plays the sound (the story's own refusal at the hall's bell). At a sealed bell and in the queen's first act the long ring's golden toll and light are kept back (`cx.shutNow()`). `whip_bell`: 12-20 of 255 over 30-40 % of the picture (it was under 2), on fold_open and phone2, at a bell with nowhere to stand, the sealed bell of 1697 and the hall's bell.
 - Honest: levels and counts only - nobody has heard a flurry of six or the dull toll on a phone speaker. `under: 0.6` and the two level factors are first guesses by measurement.
+
+## 18. The chapter's magic (MAGIC, 2026-11-29) — `node tools/v2/magic_cost.mjs` (the flurry line) · `node tools/v2/fx_sound_link.mjs`
+
+New entries at the END of the table (`table.js` `MGX`, spread into `EVENTS` after everything else; no entry before them was changed). Nothing was recorded or generated: every sound is layered from the packs (`bell_high`, `bell_mid`, `bell_toll`, `ring`, `cross_tail_*`, `clay_tinkle`, `cloth`, the v1 `screech` and `bell`) and the synth (`wisp`, `shimmer`, `drop`, `sub`, `air`, `snap`, `zap`). The effect presets ask for them by their own names (`fx.sfx('magic.echo')` ...) and the bridge (`fxbridge.js`) maps them.
+
+| entry | bus | layers | when (preset event) |
+|---|---|---|---|
+| `echo.ring` | bell | `bell_high` 0.30 · `wisp` x1.4 (the rising, searching tail) · `shimmer` x1.5 (from medium quality) | the echo that found something (`magic.echo`) |
+| `echo.none` | bell | `bell_high` 0.18 a fourth lower · `wisp` x0.8 · `air` | the echo that found nothing (`magic.echo.none`) |
+| `echo.ping` | magic | `bell_high` x1.498 · `ring` x1.7 | one per ghost found, at most three: the bridge plays it at x1 / x1.122 / x1.26 and 1 / 0.95 / 0.9 (`magic.echo.ping1..3`), on the tick the ring reaches the ghost |
+| `knell.toll` | bell | `bell_toll` x0.84 · `drop` · `sub` · v1 `bell` x0.42 · `cross_tail_past` | three times, a fourth apart: the bridge plays x1.19 / x0.891 / x0.667 (`magic.knell.toll1..3`), 0.05 / 1.0 / 1.95 s after the knell; haptic `toll` each (the long one); ducks the music 0.5 for 2.6 s |
+| `knell.breath` | enemy | v1 `screech` x0.42 at 0.16 · `air` x0.45 · `wisp` x0.55 | her last breath, under the first toll |
+| `knell.shimmer` | magic | `shimmer` x1.5 · `bell_high` x2 · `cross_tail_now` | the soft high end, with the third toll |
+| `knell.small` | bell | `bell_mid` x0.749 · `drop` · `shimmer` | the knell on a lesser kneeling enemy; haptic `chime` |
+| `knell.post` | bell | `bell_mid` · `bell_high` · `shimmer` | a knell hung on a bell post; haptic `chime` |
+| `lantern.strike` | magic | `ring` x1.45 · `bell_high` x1.19 · `snap` · `wisp` | Sera's lantern is struck (a struck glass); haptic `cast` |
+| `loop.lantern` | loop | the `holy` loop at 0.13 | the low warm drone while the light holds (the scene starts it at the cast and stops it when the rules' light ends) |
+| `lantern.crack` | magic | `clay_tinkle` x1.5 · `snap` · `ring` x0.9 | the rim breaks, half a second before the light ends |
+| `queen.sweep` | enemy | v1 `screech` x0.8 · `air` · `wisp` · `cloth` | 울음 물결, at the strike |
+| `queen.scream` | big | v1 `screech` x0.62 and x0.93 · `zap` · `air` · `sub` | 비명, at the strike; haptic `hitH` |
+| `queen.shatter` | enemy | `clay_tinkle` x1.7 · `ring` x1.9 · `snap` | her song is broken |
+
+- **The night's pitch**: bell voices of the bridge (`EB`: the echo, its pings, `knell.small`, `knell.post`) are multiplied by `bridge.bellPitch` — 0.84 in 1697, 1 tonight, as the tolls of the crossing are (`Magic.tick` sets it when the area's era changes).
+- **Living with the flurry rule (§17)**: the bell bus is `prio` (not counted by the engine's starts per 100 ms) and holds three voices — the echo's ring is on it; the pings and the knell's shimmer are on the magic bus (five voices, not budgeted) so that a ring, three pings and a toll never crowd one bus. `magic_cost.mjs`: six hit voices and an echo asked in ONE tick -> 6 asked, 6 started, on fold_open and phone2 at both tiers (after 2.5 s of real time: the tool's ticks run faster than the audio clock, so voices of earlier stretches must be let end first — measured without that pause the bell bus was full and the echo was refused, which is the bus doing its work, not the flurry).
+- **The rules' own golden toll** (`bell.toll` asked by the rules on a full long ring) is kept back when another toll answers in the same moment: while a crossing waits for the other night (it tolls itself when the answer is yes; a refusal has the dull toll alone — the late case of §17) and when a knell follows (its first toll is the answer). A crossing that succeeds therefore has ONE toll as its ring leaves the bell (it had two, 0.1 s apart) and the second toll on the far side.
+- Honest: nobody has heard any of these. `fx_sound_link.mjs` passes (every sound name of every preset is mapped).
