@@ -25,7 +25,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
 const DEVICES = String(args.devices || 'fold_open,phone2').split(',');
 const SHOTS = String(args.shots || '/tmp/claude-0/v2/engine');
 const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const GL_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc'];
+const GL_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc --min-semi-space-size=32 --max-semi-space-size=32'];   // (a 32 MB young generation: no collection falls into a window of the allocation measure - see 7)
 const FULL = !!args.fullres;
 const ONLY = args.only ? String(args.only).split(',') : null, want = (k) => !ONLY || ONLY.includes(k);   // --only touch,troute,route,turn,interp,alloc,far,shots,ctx,cycle,v1,nogl
 const fails = [], report = { devices: {}, noWebgl: null };
