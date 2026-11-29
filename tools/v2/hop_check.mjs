@@ -37,15 +37,16 @@ export function hopCheck(area, W0, mods, opt = {}) {
   const G = reachGrid(W, 0, 0, 14, { noStart: true, seeds, hooks });
   const R = { things: 0, hops: 0, drops: 0, edges: 0, inside: 0, wedged: 0, put: 0, carryMax: 0, longest: 0, fails: [] }, FM = new Map();
   const fail = (what, how, eg) => { const k = what + '|' + how; let f = FM.get(k); if (!f) { FM.set(k, f = { what, how, n: 0, eg }); R.fails.push(f); } f.n++; };
-  /** can a body resting at (x, z, y) walk to a cell of the reach grid? (the rules' own moveXZ on a 10 px lattice, 300 cells at most) */
+  /** can a body resting at (x, z, y) walk to a cell of the reach grid? Pushes of 10 px in eight directions with the rules' own moveXZ (it slides along faces as the
+   *  hero does, so a gap only just as wide as he is counts as a way), places 4 px apart, 900 at most */
   const canLeave = (x, z, y) => {
-    const q = [[x, z]], S = new Set(['0,0']);
-    for (let h = 0; h < q.length && h < 300; h++) {
+    const q = [[x, z]], S = new Set([Math.round(x / 4) + ',' + Math.round(z / 4)]);
+    for (let h = 0; h < q.length && h < 900; h++) {
       const [cx, cz] = q[h]; if (G.reachable(cx, cz)) return true;
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const e = { x: cx, z: cz, y, r: HR, h: HH }; moveXZ(W, e, dx * 10, dz * 10); if (Math.abs(e.x - cx - dx * 10) > 0.5 || Math.abs(e.z - cz - dz * 10) > 0.5) continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        const e = { x: cx, z: cz, y, r: HR, h: HH }; moveXZ(W, e, dx * 10, dz * 10); if (Math.abs(e.x - cx) + Math.abs(e.z - cz) < 2) continue;
         const g = groundAt(W, e.x, e.z, y + STEP_UP); if (!(g >= y - STEP_DOWN)) continue;
-        const k = Math.round((e.x - x) / 10) + ',' + Math.round((e.z - z) / 10); if (S.has(k)) continue; S.add(k); q.push([e.x, e.z]);
+        const k = Math.round(e.x / 4) + ',' + Math.round(e.z / 4); if (S.has(k)) continue; S.add(k); q.push([e.x, e.z]);
       }
     }
     return false;
