@@ -617,6 +617,52 @@ try {
   ok('WHIP3 strikePreview changes nothing: the Sim, the hero and the enemies are the same before and after every call', same && lastPast >= 8);
 }
 
+// ── WHIP3 W5 (2026-11-29): attack and jump on one tick = the hit; the jump press of that tick is spent (PLAY_API 1.1) ──
+{
+  const T1 = (s, inp) => s.update(DT, inp), CH = { attack: true, jump: true, jumpHeld: true };
+  const bad = []; let n = 0;
+  // the chord on this tick, then 60 quiet ticks: the jump press is gone at once, a hit begins (on this tick or on the tick it may: the next hit of the combo), nobody jumps
+  const chord = (label, s, wantMove, extra = {}) => { const j0 = names(s).filter((x) => x === 'jump').length, a0 = s.log.filter((l) => l[0] === 'attack').length;
+    T1(s, { ...CH, ...extra }); const spent = s.hero.bufJ === 0; for (let i = 0; i < 60; i++) T1(s, {});
+    const moves = s.log.filter((l) => l[0] === 'attack').slice(a0).map((l) => l[2].id), jumps = names(s).filter((x) => x === 'jump').length - j0; n++;
+    if (!(spent && jumps === 0 && moves.length >= 1 && wantMove.includes(moves[0]))) bad.push(`${label}: jump press spent ${spent} · jumps after the chord ${jumps} · moves after it ${moves.join(' ') || '-'} (wanted ${wantMove.join(' or ')})`); };
+  { const s = mk(); T1(s, {}); chord('standing', s, ['c1']); }
+  { const s = mk(); for (let i = 0; i < 12; i++) T1(s, { mx: 1 }); chord('running', s, ['c1'], { mx: 1 }); }
+  for (let k = 1; k <= 22; k++) { const s = mk(); T1(s, {}); T1(s, { attack: true }); for (let i = 1; i < k; i++) T1(s, {}); chord(`tick ${k} of the first hit`, s, ['c2', 'c1']); }
+  { const s = mk(); T1(s, {}); T1(s, { jump: true, jumpHeld: true }); for (let i = 0; i < 8; i++) T1(s, { jumpHeld: true }); chord('in the air', s, ['plunge']); }
+  { const s = mk(); T1(s, {}); T1(s, { mx: 1, dash: true }); for (let i = 0; i < 5; i++) T1(s, { mx: 1 }); chord('in a roll', s, ['sweep'], { mx: 1 }); }
+  ok(`WHIP3 W5 attack + jump on one tick: the hit, the jump press spent on that tick (hero.bufJ 0) and no jump in the 60 ticks after it - standing, running, on each of the 22 ticks of the first hit, in the air (the plunge), in a roll (the sweep): ${n} cases`, bad.length === 0 && n === 26, bad.slice(0, 3).join(' | '));
+}
+// ── WHIP3 W4 (2026-11-29): a roll pressed with the stick pushed is a roll - a tap that is let go rolls where the stick pointed, a button still held is the guard (PLAY_API 1.1) ──
+{
+  const T1 = (s, inp) => s.update(DT, inp);
+  // the scripts: (a) inside the rest after a roll, (b) inside the window of the first hit. The roll button is pressed with the stick pushed to (0, -1), the stick is let go
+  // two ticks later; the button is let go with it (a tap) or kept down (a block). -> the tick the roll could first start, what came out, on which tick
+  const play = (where, heldTicks) => {
+    const s = mk(), h = s.hero, rolls = [], gup = []; s.hooks.roll = (ux, uz) => rolls.push({ t: s._tick, ux, uz }); s.hooks.guardUp = () => gup.push(s._tick);
+    T1(s, {});
+    if (where === 'rest') { T1(s, { mx: 1, dash: true, guard: true }); let i = 0; while (h.dashT > 0 && i++ < 40) T1(s, { mx: 1 }); T1(s, {}); }   // a first roll, then one tick into its rest
+    else { T1(s, { attack: true }); while (h.moveT < MOVES.c1.hit[0] + DT && s._tick < 40) T1(s, {}); }   // inside the window of the first hit
+    const pressT = s._tick + 1, n0 = rolls.length; let may = -1, parry = 0;
+    for (let k = 0; k < 40; k++) {
+      const cd0 = h.rollCd, past0 = !h.move || h.moveT >= h.move.hit[1];
+      T1(s, { mx: 0, mz: k < 2 ? -1 : 0, dash: k === 0, guard: k < heldTicks });
+      if (may < 0 && k > 0 && cd0 - DT <= 0 && past0) may = s._tick;   // the first tick on which a roll could have started
+      if (gup.length && !parry) parry = h.parryT;
+    }
+    return { pressT, may, roll: rolls[n0] ?? null, rolls: rolls.length - n0, gup: gup.filter((t) => t >= pressT), guard: h.guard, parry };
+  };
+  for (const where of ['rest', 'hit']) {
+    const name = where === 'rest' ? 'in the rest after a roll' : 'inside the window of the first hit';
+    const tap = play(where, 2), blk = play(where, 40);
+    ok(`WHIP3 W4 a roll tapped ${name} with the stick pushed, stick and button let go two ticks later: he rolls on the first tick he may, the way the stick pointed - no guard`,
+      tap.rolls === 1 && tap.roll.t === tap.may && tap.may > tap.pressT + 2 && Math.abs(tap.roll.ux) < 1e-9 && Math.abs(tap.roll.uz + 1) < 1e-9 && tap.gup.length === 0,
+      `pressed on tick ${tap.pressT} · a roll could start on tick ${tap.may} · rolled on tick ${tap.roll ? tap.roll.t : '-'} toward (${tap.roll ? tap.roll.ux.toFixed(2) + ', ' + tap.roll.uz.toFixed(2) : '-'}) · guard raised ${tap.gup.length} times`);
+    ok(`WHIP3 W4 what stays: the same press ${name} with the BUTTON KEPT DOWN is the guard - no roll, the guard up as soon as it may, with its parry window`,
+      blk.rolls === 0 && blk.gup.length === 1 && blk.gup[0] <= blk.may && blk.guard && blk.parry > 0,
+      `rolls ${blk.rolls} · guard raised on tick ${blk.gup[0] ?? '-'} (a roll could have started on tick ${blk.may}) · still guarding ${blk.guard} · parry window ${blk.parry.toFixed(2)} s`);
+  }
+}
 // ── WHIP3 H2 (2026-11-29): the carry makes no garbage for a body that stands free - and nothing it answers has changed (collide.js insideS, moveXZs) ──
 {
   const C = await import(process.env.PLAY_ENTRY ? process.env.PLAY_ENTRY.replace(/index\.js$/, 'collide.js') : '../../src/v2/play/collide.js');

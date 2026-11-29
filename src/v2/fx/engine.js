@@ -132,6 +132,7 @@ export class Particles {
     this.head = 0; this.tail = 0; this.count = 0; this.dirtyA = 0; this.dirtyN = 0;
     this.liveArea = 0; this.scale = 1; this.gov = 1; this.angle = 0; this.fr = new Float64Array([0, 1, 0.4, 0]); this._u = new Float32Array(4);   // fr = 프레임 값 [시간, 밝기, 가림 최소 알파, 효과 dt] — 엔진이 같은 배열을 나눠 쓴다 (객체 필드에 실수를 쓰지 않으려고)
     this.spawned = 0; this.dropped = 0; this.drawn = 0; this.draws = 0;
+    this.src = new Uint8Array(maxCap); this.tag = 0;   // FX3: who asked for each particle (SRC below; the engine's door sets `tag` around a preset) - read only by measureView()
     this.pr = program(gl, P_VS, P_FS, 'particles');
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
     this.corner = cornerBuffer(gl); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 2, gl.FLOAT, false, 0, 0);
@@ -168,7 +169,7 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       const idx = this.head;
       if (this.count === cap) { this.liveArea -= this.area[this.tail]; this.tail = (this.tail + 1) % cap; this.count--; }
-      this.head = (idx + 1) % cap; this.count++;
+      this.head = (idx + 1) % cap; this.count++; this.src[idx] = s.amb ? 1 : this.tag;
       const o = idx * PF, life = s.life[0] + (s.life[1] - s.life[0]) * rnd();
       const sp = s.speed[0] + (s.speed[1] - s.speed[0]) * rnd();
       let px = x, py = y, pz = z, vx = 0, vy = 0, vz = 0;
@@ -248,8 +249,31 @@ export class Particles {
     }
     return { n, area, ambN, ambArea };
   }
+  /** FX3 (tools, outside the frame) - AN OVERDRAW NUMBER THAT CAN BE TRUSTED: every live particle where the vertex shader puts it now, projected with the frame's own matrix
+   *  (vp, column-major), its quad's screen rectangle clipped to the w x h view: out[source] += px2 (SRC). measure() above sums world sizes wherever the particle is - behind
+   *  the camera, off screen, far away. A streak counts as a square of its own area; the atlas cell is drawn whole, so the quad IS what the fragment shader runs on. -> count on screen */
+  measureView(vp, w, h, out) {
+    const D = this.data, t = this.time, S = this.src, sx = Math.hypot(vp[0], vp[4], vp[8]) * 0.5 * w, sy = Math.hypot(vp[1], vp[5], vp[9]) * 0.5 * h; let n = 0;
+    for (let j = 0; j < this.count; j++) {
+      const i = (this.tail + j) % this.cap, o = i * PF, age = t - D[o + 3], k = age / D[o + 7]; if (k < 0 || k >= 1) continue;
+      const d = D[o + 13], ex = Math.exp(-d * age), e = d > 0.001 ? (1 - ex) / d : age, gq = d > 0.001 ? (age - e) / d : 0.5 * age * age;
+      const px = D[o] + D[o + 4] * e, pz = D[o + 2] + D[o + 6] * e; let py = D[o + 1] + D[o + 5] * e - D[o + 12] * gq;
+      if (D[o + 19] > 0.5 && py < D[o + 17]) py = D[o + 17] - (py - D[o + 17]) * (D[o + 19] > 1.5 ? 0.32 : 0);
+      const cw = vp[3] * px + vp[7] * py + vp[11] * pz + vp[15]; if (cw < 1) continue;
+      const size = D[o + 8] + (D[o + 9] - D[o + 8]) * (1 - (1 - k) * (1 - k)); let hw = size * 0.5, hh = size * 0.5, cy = 0;
+      if (D[o + 15] > 15.5) { hh = size * D[o + 14] * 0.5; cy = hh; }   // a flame of the flipbook: an upright quad standing on the particle
+      else if (D[o + 14] > 0) { const vx = D[o + 4] * ex, vy = D[o + 5] * ex - D[o + 12] * e, vz = D[o + 6] * ex; hw = hh = size * 0.5 * Math.sqrt(1 + D[o + 14] * Math.hypot(vx, vy, vz) * 0.002); }
+      const X = ((vp[0] * px + vp[4] * py + vp[8] * pz + vp[12]) / cw * 0.5 + 0.5) * w, Y = ((vp[1] * px + vp[5] * (py + cy) + vp[9] * pz + vp[13]) / cw * 0.5 + 0.5) * h, rx = hw * sx / cw, ry = hh * sy / cw;
+      const x0 = Math.max(0, X - rx), x1 = Math.min(w, X + rx), y0 = Math.max(0, Y - ry), y1 = Math.min(h, Y + ry);
+      if (x1 > x0 && y1 > y0) { out[S[i]] += (x1 - x0) * (y1 - y0); n++; }
+    }
+    return n;
+  }
   dispose() { const gl = this.gl; gl.deleteBuffer(this.buf); gl.deleteBuffer(this.corner); gl.deleteVertexArray(this.vao); gl.deleteProgram(this.pr.p); }
 }
+/** FX3 - the sources measureView() sums by (Fx.measureView names them): 0 other · 1 ambient (anchor fires, candles, mist: spec.amb or the anchors' tick) · 2 hits, moves and deaths ·
+ *  3 warnings (ground circles, fans and lanes of an attack to come) · 4 magic · 5 shots */
+export const SRC = { other: 0, ambient: 1, hit: 2, warn: 3, magic: 4, shot: 5 };
 
 // ═════════════════════════ 바닥 문양 · 고리 · 빛 웅덩이 ═════════════════════════
 export const Q = { CIRCLE: 0, SECTOR: 1, LINE: 2, SCORCH: 3, RUNE: 4, RING: 5, GLOW: 6, CRACK: 7, FROST: 8, SHADOW: 9, BB: 32 };
@@ -320,6 +344,7 @@ export class Quads {
     this.gl = gl; this.max = maxCap; this.cap = maxCap; this.tex = tex;
     this.data = new Float32Array(maxCap * QF); this.death = new Float32Array(maxCap); this.gen = new Uint16Array(maxCap);
     this.hi = 0; this.cur = 0; this.fr = new Float64Array([0, 1, 0.4, 0]); this._u = new Float32Array(4); this._g = new Float32Array(1); this.dirtyLo = maxCap; this.dirtyHi = -1; this.live = 0; this.draws = 0; this.areaNow = 0;
+    this.src = new Uint8Array(maxCap); this.tag = 0;   // FX3: the source of each quad (SRC) - a circle, fan or lane on the ground is a warning whoever lays it
     this.pr = program(gl, Q_VS, Q_FS, 'quads');
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
     this.corner = cornerBuffer(gl); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 2, gl.FLOAT, false, 0, 0);
@@ -350,7 +375,7 @@ export class Quads {
     D[o + 12] = col[0]; D[o + 13] = col[1]; D[o + 14] = col[2]; D[o + 15] = col[3];
     D[o + 16] = g0; D[o + 17] = g1; D[o + 18] = fill; D[o + 19] = par;
     D[o + 20] = add; D[o + 21] = spin; D[o + 22] = arc; D[o + 23] = fadeIn;
-    this.death[i] = this.time + life; this._dirty(i);
+    this.death[i] = this.time + life; this._dirty(i); this.src[i] = type <= 2 ? 3 : this.tag;
     return i | (this.gen[i] << 8);
   }
   /** 카메라를 보는 고리·빛 (type 은 Q.RING / Q.GLOW …) */
@@ -362,7 +387,7 @@ export class Quads {
     D[o + 12] = col[0]; D[o + 13] = col[1]; D[o + 14] = col[2]; D[o + 15] = col[3];
     D[o + 16] = g0; D[o + 17] = g1; D[o + 18] = 0; D[o + 19] = 0;
     D[o + 20] = 1; D[o + 21] = 0; D[o + 22] = 0; D[o + 23] = fadeIn;
-    this.death[i] = this.time + life; this._dirty(i);
+    this.death[i] = this.time + life; this._dirty(i); this.src[i] = this.tag;
     return i | (this.gen[i] << 8);
   }
   _ok(h) { const i = h & 0xff; return h >= 0 && this.gen[i] === (h >> 8) && this.death[i] > this.time ? i : -1; }
@@ -394,6 +419,25 @@ export class Quads {
       area += Math.min(696960, 4 * ru * rv * (bb ? 1 : 0.4));   // 한 장이 화면보다 클 수는 없다
     }
     return { n: this.live, area };
+  }
+  /** FX3 (tools): the screen area of every live quad, clipped to the view, by source (see Particles.measureView). A quad lying in the world counts with the area of its projected
+   *  parallelogram (its two half-axes projected at its middle) x the share of its screen box that is inside the view. -> count on screen */
+  measureView(vp, w, h, out) {
+    const D = this.data, t = this.time, sx = Math.hypot(vp[0], vp[4], vp[8]) * 0.5 * w, sy = Math.hypot(vp[1], vp[5], vp[9]) * 0.5 * h; let n = 0;
+    for (let i = 0; i < this.hi; i++) {
+      if (this.death[i] <= t) continue; const o = i * QF, k = (t - D[o + 3]) / D[o + 7], g = D[o + 16] + (D[o + 17] - D[o + 16]) * (1 - (1 - k) * (1 - k));
+      const x = D[o], y = D[o + 1], z = D[o + 2], cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (cw < 1) continue;
+      const X = ((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / cw * 0.5 + 0.5) * w, Y = ((vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / cw * 0.5 + 0.5) * h; let rx, ry, area;
+      if (D[o + 11] >= 31.5) { rx = D[o + 4] * g * sx / cw; ry = D[o + 4] * g * sy / cw; area = 4 * rx * ry; }
+      else {
+        const ux = D[o + 4] * g, uz = D[o + 6] * g, vx = D[o + 8] * g, vz = D[o + 10] * g, q = 0.5 / cw;
+        const ax = (vp[0] * ux + vp[8] * uz) * q * w, ay = (vp[1] * ux + vp[9] * uz) * q * h, bx = (vp[0] * vx + vp[8] * vz) * q * w, by = (vp[1] * vx + vp[9] * vz) * q * h;
+        rx = Math.abs(ax) + Math.abs(bx); ry = Math.abs(ay) + Math.abs(by); area = 4 * Math.abs(ax * by - ay * bx);
+      }
+      const x0 = Math.max(0, X - rx), x1 = Math.min(w, X + rx), y0 = Math.max(0, Y - ry), y1 = Math.min(h, Y + ry); if (x1 <= x0 || y1 <= y0) continue;
+      out[this.src[i]] += area * ((x1 - x0) * (y1 - y0)) / Math.max(1e-6, 4 * rx * ry); n++;
+    }
+    return n;
   }
   dispose() { const gl = this.gl; gl.deleteBuffer(this.buf); gl.deleteBuffer(this.corner); gl.deleteVertexArray(this.vao); gl.deleteProgram(this.pr.p); }
 }
@@ -627,6 +671,7 @@ export class Meshes {
     this.gl = gl; this.max = maxCap; this.cap = maxCap; this.tex = tex;
     this.d = new Float32Array(maxCap * MF); this.death = new Float32Array(maxCap); this.gen = new Uint16Array(maxCap); this.mat = new Float32Array(16);
     this.fr = new Float64Array([0, 1, 0.4, 0]); this._p = new Float32Array(4); this._t = new Float32Array(3); this.live = 0; this.draws = 0; this.tris = 0; this.hi = 0;
+    this.src = new Uint8Array(maxCap); this.tag = 0;   // FX3: the source of each mesh (SRC)
     const g = buildMeshes(); this.ranges = g.ranges; this.triTotal = g.data.length / 24;
     this.pr = program(gl, M_VS, M_FS, 'meshes');
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
@@ -656,7 +701,7 @@ export class Meshes {
     D[o + 20] = colB[0]; D[o + 21] = colB[1]; D[o + 22] = colB[2]; D[o + 23] = colB[3];
     D[o + 24] = t; D[o + 25] = life; D[o + 26] = rnd(); D[o + 27] = p1;
     D[o + 28] = mesh; D[o + 29] = mode; D[o + 30] = add; D[o + 31] = 0;
-    this.death[i] = t + life;
+    this.death[i] = t + life; this.src[i] = this.tag;
     return i | (this.gen[i] << 8);
   }
   _ok(h) { const i = h & 0xff; return h >= 0 && this.gen[i] === (h >> 8) && this.death[i] > this.time ? i : -1; }
@@ -686,6 +731,23 @@ export class Meshes {
     for (let i = 0; i < this.hi; i++) { if (this.death[i] <= t) continue; const o = i * MF, sx = Math.hypot(D[o], D[o + 1], D[o + 2]), sy = Math.hypot(D[o + 4], D[o + 5], D[o + 6]), sz = Math.hypot(D[o + 8], D[o + 9], D[o + 10]);
       const m = D[o + 28]; area += Math.min(696960, m === MESH.CRESCENT ? sx * sz * 0.9 : m === MESH.TUBE ? 2 * sx * sy : m === MESH.CONE ? sx * sz : 3.2 * sx * Math.max(sy, sz) * (m === MESH.SHARDS ? 0.5 : 1)); }
     return { n: this.live, area };
+  }
+  /** FX3 (tools): the screen box of every live mesh (the eight corners of its unit box through its matrix and the frame's), clipped to the view, x 0.55 (a tube, a bell, a crescent
+   *  fill about half of their box), by source. Rough on purpose: meshes are few. -> count on screen */
+  measureView(vp, w, h, out) {
+    const D = this.d, t = this.time; let n = 0;
+    for (let i = 0; i < this.hi; i++) {
+      if (this.death[i] <= t) continue; const o = i * MF, m = D[o + 28], yLo = m === MESH.SPHERE ? -1 : 0; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, ok = true;
+      for (let c = 0; c < 8; c++) {
+        const a = c & 1 ? 1 : -1, b = c & 2 ? 1 : yLo, e = c & 4 ? 1 : -1, x = D[o + 12] + D[o] * a + D[o + 4] * b + D[o + 8] * e, y = D[o + 13] + D[o + 1] * a + D[o + 5] * b + D[o + 9] * e, z = D[o + 14] + D[o + 2] * a + D[o + 6] * b + D[o + 10] * e;
+        const cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15]; if (cw < 1) { ok = false; break; }
+        const X = ((vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / cw * 0.5 + 0.5) * w, Y = ((vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / cw * 0.5 + 0.5) * h;
+        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+      }
+      if (!ok) continue; x0 = Math.max(0, x0); x1 = Math.min(w, x1); y0 = Math.max(0, y0); y1 = Math.min(h, y1);
+      if (x1 > x0 && y1 > y0) { out[this.src[i]] += (x1 - x0) * (y1 - y0) * 0.55; n++; }
+    }
+    return n;
   }
   dispose() { const gl = this.gl; gl.deleteBuffer(this.buf); gl.deleteVertexArray(this.vao); gl.deleteProgram(this.pr.p); }
 }

@@ -138,7 +138,10 @@ class Fx {
     this.playAt(id, x, y, z, dx, dz, o.pow ?? 1, o.tx ?? x + dx * 320, o.ty ?? y, o.tz ?? z + dz * 320);
   }
   /** 번호로 효과를 낸다 (할당 없음). id = PRESET_IDS[이름] */
-  playAt(id, x, y, z, dx, dz, pow, tx, ty, tz) { PRESET_LIST[id].fn(this, x, y, z, dx, dz, pow, tx, ty, tz); }
+  playAt(id, x, y, z, dx, dz, pow, tx, ty, tz) { const p = PRESET_LIST[id]; this.source(p.src); p.fn(this, x, y, z, dx, dz, pow, tx, ty, tz); this.source(0); }
+  /** FX3: who asks for what is made from now on (engine.js SRC: 0 other · 1 ambient · 2 hits · 3 warnings · 4 magic · 5 shots) - a tag on every particle, quad and mesh, read only by measureView().
+   *  playAt() sets it from the preset and back to 0; a sequence keeps the tag of the preset that started it; scene code that makes effects by hand brackets them itself. */
+  source(n) { this.particles.tag = n; this.quads.tag = n; this.meshes.tag = n; this.seqs.src = n; }
   /** 소리 사건을 내보낸다 (소리 담당이 onEvent 로 받는다) */
   sfx(name, x, y, z, vol) { this.stats.sfx++; this.sfxLog[this.sfxN++ & 7] = name; if (this.onEvent) this.onEvent(name, x, y, z, vol); }
   /** 잠깐 사는 빛. lightPools 가 켜져 있으면 바닥에 빛 웅덩이도 깐다 (장면 셰이더가 빛 목록을 읽지 못할 때) */
@@ -154,6 +157,17 @@ class Fx {
   clear() { this.setTier(this.tier); this.feel.reset(); }
   /** 디버그용: 지금 화면 덧칠 넓이(화면 대비 배수)와 개수 */
   measure() { const p = this.particles.measure(), q = this.quads.measure(), m = this.meshes.measure(); return { particles: p.n, quads: q.n, meshes: m.n, ribbons: this.ribbons.live, lights: this.lights.count, rings: this.rings.live, overdraw: (p.area + q.area + m.area) / REF_AREA }; }
+  /**
+   * FX3 (tools, outside the frame) - AN OVERDRAW NUMBER THAT CAN BE TRUSTED: every live particle, quad and mesh projected with the frame's own matrix (vp, column-major), its screen
+   * rectangle clipped to the w x h view (any unit: the result is in screens), summed by source. -> { screens, other, ambient, hit, warn, magic, shot, ringPass, onScreen } - ringPass = 1 while
+   * the world-ring pass runs (one more full screen of fragments); ribbons and the scene's own blended quads (ground decals, lamp halos, the lash) are not in it (tools/v2/fx_overdraw.mjs
+   * counts the scene's the same way). measure() stays what the fill governor's tools read: world sizes, wherever the things are.
+   */
+  measureView(vp, w, h) {
+    const A = this._mv ?? (this._mv = new Float64Array(8)); A.fill(0);
+    const n = this.particles.measureView(vp, w, h, A) + this.quads.measureView(vp, w, h, A) + this.meshes.measureView(vp, w, h, A), k = 1 / (w * h);
+    return { screens: (A[0] + A[1] + A[2] + A[3] + A[4] + A[5]) * k, other: A[0] * k, ambient: A[1] * k, hit: A[2] * k, warn: A[3] * k, magic: A[4] * k, shot: A[5] * k, ringPass: this.rings.active ? 1 : 0, onScreen: n };
+  }
   get gpuBytes() { return this.tex.bytes + this.particles.data.byteLength + this.quads.data.byteLength + this.ribbons.verts.byteLength + this.meshes.bytes + this.post.bytes + this.rings.bytes; }
   dispose() { const gl = this.gl; this.particles.dispose(); this.quads.dispose(); this.ribbons.dispose(); this.meshes.dispose(); this.post.dispose(); this.rings.dispose(); gl.deleteTexture(this.tex.atlas); gl.deleteTexture(this.tex.decal); gl.deleteTexture(this.tex.noise); this.ok = false; }
 }

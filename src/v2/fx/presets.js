@@ -158,18 +158,18 @@ function fly(fx, s, dt, speed) {
 function flyEnd(fx, s) { if (s.h0 >= 0) fx.ribbons.end(s.h0); if (s.h1 >= 0) fx.quads.kill(s.h1); if (s.h2 >= 0) fx.lights.kill(s.h2); if (s.h3 >= 0) fx.meshes.kill(s.h3); s.h0 = s.h1 = s.h2 = s.h3 = -1; }
 
 // ───────────── 시퀀스 풀 (시전 → 날아감 → 터짐 같은 여러 박자 효과) ─────────────
-class Seq { constructor() { this.on = false; this.kind = 0; this.ph = 0; this.n = 0; this.t = 0.5; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.tx = 0.5; this.ty = 0.5; this.tz = 0.5; this.dx = 0.5; this.dz = 0.5; this.pow = 0.5; this.a = 0.5; this.b = 0.5; this.gy = 0.5; this.h0 = -1; this.h1 = -1; this.h2 = -1; this.h3 = -1; this.i = 0; } }
+class Seq { constructor() { this.on = false; this.kind = 0; this.src = 0; this.ph = 0; this.n = 0; this.t = 0.5; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.tx = 0.5; this.ty = 0.5; this.tz = 0.5; this.dx = 0.5; this.dz = 0.5; this.pow = 0.5; this.a = 0.5; this.b = 0.5; this.gy = 0.5; this.h0 = -1; this.h1 = -1; this.h2 = -1; this.h3 = -1; this.i = 0; } }
 const STEP = [];
 export class Seqs {
-  constructor(max) { this.max = max; this.cap = max; this.list = []; for (let i = 0; i < max; i++) this.list.push(new Seq()); this.live = 0; this.fr = new Float64Array(4); this.chain = new Float32Array(max * 12); }
+  constructor(max) { this.max = max; this.cap = max; this.list = []; for (let i = 0; i < max; i++) this.list.push(new Seq()); this.live = 0; this.fr = new Float64Array(4); this.chain = new Float32Array(max * 12); this.src = 0; }   // src (FX3): the source tag of the preset that asks now - a sequence keeps it for its later beats (fx.source)
   get dt() { return this.fr[3]; }
   reset(cap) { this.cap = Math.min(this.max, cap); for (let i = 0; i < this.max; i++) this.list[i].on = false; this.live = 0; }
   get(kind, x, y, z, dx, dz, pow, tx, ty, tz) {
     for (let i = 0; i < this.cap; i++) { const s = this.list[i]; if (s.on) continue;
-      s.on = true; s.kind = kind; s.ph = 0; s.n = 0; s.t = 0; s.x = x; s.y = y; s.z = z; s.gy = y; s.dx = dx; s.dz = dz; s.pow = pow; s.tx = tx; s.ty = ty; s.tz = tz; s.a = 0; s.b = 0; s.h0 = s.h1 = s.h2 = s.h3 = -1; s.i = i; return s; }
+      s.on = true; s.kind = kind; s.src = this.src; s.ph = 0; s.n = 0; s.t = 0; s.x = x; s.y = y; s.z = z; s.gy = y; s.dx = dx; s.dz = dz; s.pow = pow; s.tx = tx; s.ty = ty; s.tz = tz; s.a = 0; s.b = 0; s.h0 = s.h1 = s.h2 = s.h3 = -1; s.i = i; return s; }
     return null;
   }
-  update(fx) { let n = 0; const dt = this.dt; for (let i = 0; i < this.cap; i++) { const s = this.list[i]; if (!s.on) continue; s.t += dt; if (STEP[s.kind](fx, s)) s.on = false; else n++; } this.live = n; }
+  update(fx) { let n = 0, cur = 0; const dt = this.dt; for (let i = 0; i < this.cap; i++) { const s = this.list[i]; if (!s.on) continue; if (s.src !== cur) { cur = s.src; fx.source(cur); } s.t += dt; if (STEP[s.kind](fx, s)) s.on = false; else n++; } if (cur !== 0) fx.source(0); this.live = n; }
 }
 const K = { BREATH: 15, FIREBOLT: 0, FIREPILLAR: 1, METEOR: 2, ICELANCE: 3, ICENOVA: 4, CHAIN: 5, STRIKE: 6, HOLYPILLAR: 7, HOLYWAVE: 8, BELL: 9, BLOODORB: 10, CLAWS: 11, ULT: 12, ASH: 13, COMBO: 14 };
 
@@ -950,7 +950,7 @@ const F3 = {
   thinWisp: E({ sprite: SPR.WISP_PALE, aspect: 2.2, n: 1, shape: 3, rad: 6, h: [84, 104], speed: [70, 110], vy: [20, 40], drag: 0.7, life: [0.55, 0.7], size: [30, 40], c0: [0.75, 0.92, 1.2, 0.85], c1: [0.45, 0.65, 1.1, 0], pri: 1, min: 1 }),
   thinMote: E({ sprite: SPR.CORE, n: 6, shape: 3, rad: 18, h: [40, 120], speed: [10, 30], vy: [40, 90], grav: -40, drag: 0.6, life: [0.4, 0.7], size: [2.5, 4.5], c0: [1.2, 1.6, 2.3, 0.8], c1: [0.6, 0.9, 1.8, 0] }),
   // the bell posts: a thin beam of the echo's silver that stands over a hung knell, the beat that runs along the four
-  beam: E({ sprite: SPR.STREAK, stretch: 230, n: 1, spread: 0, speed: [42, 58], drag: 0, life: [1.5, 1.9], size: [4.5, 6.5], grow: 1, c0: [1.1, 1.5, 2.3, 0.55], c1: [0.5, 0.8, 1.7, 0], fadeIn: 0.3, amb: 1, pri: 1, min: 1 }),
+  beam: E({ sprite: SPR.STREAK, stretch: 230, n: 1, spread: 0, speed: [42, 58], drag: 0, life: [1.5, 1.9], size: [5.5, 8], grow: 1, c0: [1.2, 1.6, 2.4, 0.8], c1: [0.5, 0.8, 1.7, 0], fadeIn: 0.3, amb: 1, pri: 1, min: 1 }),
   postMote: E({ sprite: SPR.CORE, n: 4, shape: 3, rad: 10, h: [0, 30], speed: [20, 50], vy: [40, 100], grav: -30, drag: 0.8, life: [0.6, 1.0], size: [3, 5.5], c0: [1.6, 2.0, 2.8, 0.95], c1: [0.6, 0.9, 1.9, 0], min: 2 }),
   postRing: [0.9, 1.3, 2.2, 0.75], postBeat: [0.8, 1.15, 2.0, 0.7],
 };
@@ -1059,3 +1059,5 @@ for (const [name, ko, fn, args, sfx, fl] of [
   ['bell.post.beat', '조종 · 종대의 빛줄기와 박자', bellPostBeat, 'self', [], '—']]) {
   const p = { id: PRESET_LIST.length, name, group: 'enemy', ko, fn, args, sfx, feel: fl }; PRESET_LIST.push(p); PRESET_IDS[p.name] = p.id; PRESETS[p.name] = p;
 }
+// FX3: the source every preset counts under in fx.measureView (engine.js SRC): hits, moves and deaths 2 · magic 4 (the families, the bell, Sera, the queen, a ghost's coming, a cast) · the rest 0
+for (const p of PRESET_LIST) p.src = /^(ghost|mage|bell|sera|queen|cross)\./.test(p.name) ? 4 : p.group === 'hit' || p.group === 'move' || /^(enemy\.(hurt|death)|death\.)/.test(p.name) ? 2 : p.group === 'enemy' ? 0 : 4;

@@ -52,6 +52,13 @@ const SILENT = {
   'queen.aura': 1,
   // the ending's ring over the roofs: the ending's own bell is played by the chapter (src/v2/game/chapter.js)
   'bell.widen': 1,
+  // FX3 (2026-11-29): the cast's snap into the bolt - the shot brings its own release sound on the same tick (src/v2/game/index.js _sync: feel.magic(..., 'release'))
+  'mage.cast': 1,
+  // FX3: a kind's own death - its sound is the kill layer of the blow that dealt it (src/v2/feel/table.js MATERIAL[..].die, played by the hit of the same tick or the die-hold before);
+  // the scene played the old ash silently for the same reason. Only the keeper's plates coming down 0.3 s later have a sound of their own (death.armor)
+  'death.skeleton': 1, 'death.mage.crystal': 1, 'death.corpse': 1, 'death.ghost': 1, 'death.armor.flame': 1, 'death.bat': 1,
+  // FX3: a hidden ghost turning solid for its swoop (the swoop's own voice follows) and thinning again; the standing beam and the beat of the bell posts (four times in three seconds, for ever)
+  'ghost.gather': 1, 'ghost.thin': 1, 'bell.post.beat': 1,
 };
 // ── 1. 부팅 + 모든 프리셋 (두 화면) ──
 for (const vp of ['fold_open', 'phone2']) {

@@ -92,6 +92,7 @@ export class Anchors {
   tick(sc, fx, dt, m, cx, cz) {
     const L = this.list, P = fx.particles; let live = 0;
     if (!L.length) { this.live = 0; this.lit = 0; return; }
+    P.tag = 1;   // FX3: everything the anchors emit counts as ambient in fx.measureView (set back below, after the loop)
     for (let i = 0; i < L.length; i++) {
       const a = L[i], dx = a.x - cx, dz = a.z - cz; a.d2 = dx * dx + dz * dz;
       a.vis = a.d2 < RANGE2 && sc._seen(m, a.x, a.y, a.z, a.rad);
@@ -124,6 +125,7 @@ export class Anchors {
       else if (a.kind === 'glow_red') P.emit(MOTE, a.x, a.y, a.z, 0, 1, 0, 5 * s * k, a.y);
       else if (a.kind === 'leaves') P.emit(LEAF, a.x, a.y, a.z, 0, 1, 0, 1.6 * s * k, a.y);
     }
+    P.tag = 0;
     // lights: the nearest visible fires keep one flickering light each
     let lit = 0;
     for (let n = 0; n < this.lightMax; n++) {

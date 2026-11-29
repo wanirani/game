@@ -42,16 +42,18 @@ export const elementOf = (s, kindEl) => EL[s.element ?? kindEl ?? 'shadow'] ?? E
 
 /** start following a new shot */
 export function shotAttach(fx, s, el) {
+  fx.source(5);   // FX3: a shot's pictures count as "shots" in fx.measureView (set back at the end of each of these functions)
   s._rb = fx.ribbons.start(el.trail);
   s._bb = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 44, 30, el.glow, 1, 1, 0.05);
   s._bc = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 15, 30, el.core, 1, 1, 0.05);
+  fx.source(0);
   s._lt = fx.lights.add(s.x, s.y, s.z, 230, el.light, 1.1, 30, 0.2, 1);   // (FX3: straight into the light list - fx.light also laid a pool of light on the floor where the shot was BORN, which stayed there for the light's 30 s: every bolt left a red glow at the mage's feet)
 }
 /** every tick while the shot lives (x, y, z = its position this tick; gy = ground height below it; dt = effect dt) */
 export function shotMove(fx, s, el, gy, dt) {
   if (s._rb >= 0) fx.ribbons.push(s._rb, s.x, s.y, s.z, 0, 0, 0);
   fx.quads.move(s._bb, s.x, s.y, s.z); fx.quads.move(s._bc, s.x, s.y, s.z); fx.lights.move(s._lt, s.x, s.y, s.z);
-  fx.particles.emit(el.drip, s.x, s.y, s.z, 0, 1, 0, 40 * dt, gy);
+  fx.particles.tag = 5; fx.particles.emit(el.drip, s.x, s.y, s.z, 0, 1, 0, 40 * dt, gy); fx.particles.tag = 0;
 }
 /** stop following (the shot is gone) */
 export function shotDetach(fx, s) {
@@ -61,12 +63,12 @@ export function shotDetach(fx, s) {
 }
 /** burst where a shot hit something (or was cut) */
 export function shotImpact(fx, el, x, y, z, gy) {
-  const P = fx.particles;
+  const P = fx.particles; fx.source(5);
   P.emit(el.burst, x, y, z, 0, 1, 0, 1, gy); P.emit(el.mist, x, y, z, 0, 1, 0, 1, gy);
   fx.quads.billboard(Q.RING, x, y, z, 84, 0.26, el.ring, 0.2, 1, 0);
   fx.quads.billboard(Q.GLOW, x, y, z, 120, 0.2, el.glow, 1, 1.5, 0);
   fx.quads.ground(Q.RING, x, gy, z, 110, 110, 0, 0.4, el.ring, 0.2, 1, 0, 0, 1, 0, 0, 0);
-  fx.light(x, y, z, 330, el.light, 1.4, 0.35, 0, 0);
+  fx.light(x, y, z, 330, el.light, 1.4, 0.35, 0, 0); fx.source(0);
 }
 
 // ───────────────────────── MAGIC (2026-11-29): the scene's side of the chapter's magic — docs/v2/FX.md 16 ─────────────────────────
@@ -155,6 +157,7 @@ export class Magic {
    *  breaks the cast it shatters ('mage.cast.break'); when he dies in the middle of it nothing is left behind. The queen's shots are not his (she has no staff). */
   _casts(fdt) {
     const sc = this.sc, fx = sc.fx, E = sc.sim.enemies, Qd = fx.quads, mote = fx.tier !== 'low' && (this.castT -= fdt) <= 0; if (mote) this.castT = 0.09;
+    fx.source(4);   // (what this loop lays by hand counts as magic in fx.measureView; play() below sets the preset's own and leaves 0, so it is set again after each)
     for (let i = 0; i < E.length; i++) {
       const e = E[i], A = e.atk, casting = A != null && A.shot != null && A.kind === 'cast' && e.state === 'attack' && e.phase === 'windup' && !e.dead && !e.def.boss;
       if (e._cs !== 1) {
@@ -172,7 +175,9 @@ export class Magic {
       if (e.dead || e.state === 'dead') continue;   // he died in the middle of it: nothing is left behind (his crystal bursts with the death)
       if (e.state === 'attack' && e.phase === 'strike') this.play('mage.cast', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 1);
       else this.play('mage.cast.break', P[0], P[1], P[2], e.dirX ?? 1, e.dirZ ?? 0, 0.8, e.x, e.gy ?? e.y, e.z);
+      fx.source(4);
     }
+    fx.source(0);
   }
   /** FX3 - EACH KIND DIES ITS OWN DEATH. beat 0 = the killing blow · 1 = the body starts to dissolve (the scene's die-hold after the blow; at once for ghost and bat).
    *  -> true when the kind has a picture of its own for that beat (the scene then leaves the ash out; kinds that are not listed keep it). */
