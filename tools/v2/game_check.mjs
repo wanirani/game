@@ -190,6 +190,10 @@ for (const dev of DEVICES) {
       toYard(); for (let i = 0; i < 1200; i++) { B.act = script(i); g.tick(1 / 60); g.render(); }   // warm the JIT on the same path (cheap now: tiny picture)
       sc.sim.reset(); sc.cam.snap = true; for (let i = 0; i < 900; i++) { B.act = NONE; g.tick(1 / 60); g.render(); }
       stub(true); const shell = [measure(240, false), measure(240, false), measure(240, false)]; stub(false);
+      // SETTLE (2026-11-29; found by MAGICFIX and its verifier): the first windows after the stub is lifted read a decay - 28-30 K, 17-19 K, then flat near 13.5 K and near 10.6 K
+      // 1500 frames later (the same on APK 14's tree and today's) - the code the stub kept away from warms up again. The median of five windows fell on the tail of that decay
+      // or on the flat part by chance (APK 14 passed by 273 bytes; the same tree read red and green in one hour). Standing is measured once it has settled. Limits unchanged.
+      for (let i = 0; i < 1500; i++) { B.act = NONE; g.tick(1 / 60); g.alpha = 0.5; g.render(); }
       const idle = [measure(240, false), measure(240, false), measure(240, false), measure(240, false), measure(240, false)];
       toYard(); const play = [measure(300, true), measure(300, true), measure(300, true), measure(300, true), measure(300, true)]; B.act = NONE;
       sc.perf.resK = resK;
