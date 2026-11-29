@@ -90,7 +90,7 @@ function install() {
     const hd = R.play(RG({ r0: 5, r1: 5, dur: 1000, hold: 1, str: 0 }), h.x, h.y + 60, h.z, 1, 0);
     g.tick(1 / 60);
     const live = R.live, active = R.active;
-    const N0 = V.frame(false), A = V.frame(true), A2 = V.frame(true), B = V.frame(false), B2 = V.frame(false), glErr = gl.getError();   // (FX3: N0 = the plain frame BEFORE any frame of this tick went through the pass)
+    const N0 = V.frame(false), A = V.frame(true), msOnA = R.msOn, A2 = V.frame(true), B = V.frame(false), B2 = V.frame(false), glErr = gl.getError();   // (FX3: N0 = the plain frame BEFORE any frame of this tick went through the pass)
     // FX3 - THE RING'S OWN LIGHT THROUGH BOTH COPIES: a standing ring with a dome (strength 1) drawn through the multisampled copy (F1) and through the plain copy (F0, the owner's
     // switch set in the page), then the same two with only the zero-strength ring (Z1, Z0). Where Z1 and Z0 agree to the bit (= not on a silhouette) F1 and F0 must agree too.
     let lightSame = null;
@@ -117,7 +117,7 @@ function install() {
     let best = 0, bv = -1; for (let k = 0; k < cnt.length; k++) { const s = cnt[k] * (0.25 + lm[k] / (bs * bs * 255)); if (s > bv) { bv = s; best = k; } }
     const wx = (best % bw) * bs + bs / 2, wyUp = Math.floor(best / bw) * bs + bs / 2;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { area: v.area, tier: sc.fx.tier, post: !!(sc.fx.post && sc.fx.post.active), antialias: gl.getContextAttributes().antialias, samples: gl.getParameter(gl.SAMPLES), size: [A.w, A.h], ms: R.ms, msOn: R.msOn, msWhy: R.msWhy, copyBytes: R.w * R.h * 8, msBytes: R.msBytes, ringaa: sc.perf.ringaa, glError: glErr, ringsLive: live, passOn: active,
+    return { area: v.area, tier: sc.fx.tier, post: !!(sc.fx.post && sc.fx.post.active), antialias: gl.getContextAttributes().antialias, samples: gl.getParameter(gl.SAMPLES), size: [A.w, A.h], ms: R.ms, msOn: msOnA, msWhy: R.msWhy, copyBytes: R.w * R.h * 8, msBytes: R.msBytes, ringaa: sc.perf.ringaa, glError: glErr, ringsLive: live, passOn: active,
       ringVsNone: ab, control_ringTwice: aa.n12 + '/' + aa.max, control_noneTwice: bb.n12 + '/' + bb.max, control_plainBeforeVsAfterThePass: nb.n12 + '/' + nb.max, lightSame, identical: ab.max === 0, worstBlock: { x: wx, yFromTop: A.h - 1 - wyUp, n36: cnt[best], luma: Math.round(lm[best] / (bs * bs)) },
       heroPng: V.cropPng(A, B, hx, hyUp, 150, 110, 4), worstPng: V.cropPng(A, B, wx, wyUp, 150, 110, 4) };
   };
