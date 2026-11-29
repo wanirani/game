@@ -59,7 +59,11 @@ try { liveKinds = new Set(Object.keys((await imp('src/v2/play/enemies.js')).KIND
 }
 for (const k of world?.ENEMY_KINDS ?? []) liveKinds.add(k);
 const host = fs.existsSync(path.join(ROOT, 'src/v2/game/storyhost.js')) ? fs.readFileSync(path.join(ROOT, 'src/v2/game/storyhost.js'), 'utf8') : '';
-const keysOf = (src, name) => { const m = src.match(new RegExp('(?:export )?const ' + name + ' = \\{([\\s\\S]*?)\\n\\};|(?:export )?const ' + name + ' = \\{([^\\n]*)\\};')); const body = m ? (m[1] ?? m[2]) : ''; return new Set([...body.matchAll(/(?:^|[,{\s])(\w+):\s*(?:\{|')/g)].map((x) => x[1])); };
+const keysOf = (src, name) => {   // the keys of `const NAME = { … };` written on one line or on several
+  const one = src.match(new RegExp('(?:export )?const ' + name + ' = \\{([^\\n]*)\\};')), many = one ? null : src.match(new RegExp('(?:export )?const ' + name + ' = \\{([\\s\\S]*?)\\n\\};'));
+  const body = one ? one[1] : many ? many[1] : '';
+  return new Set([...body.matchAll(/(?:^|[,{\s])(\w+):\s*(?:\{|')/g)].map((x) => x[1]));
+};
 const liveShots = new Set([...Object.keys(S.TEXT.shots ?? {}), ...keysOf(host, 'SHOTS')]);
 const liveMusic = new Set([...Object.keys(S.TEXT.music ?? {}), ...keysOf(host, 'MUSIC')]);
 const modelFiles = new Set(fs.existsSync(path.join(ROOT, 'assets/v2/char3d')) ? fs.readdirSync(path.join(ROOT, 'assets/v2/char3d')).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4)) : []);

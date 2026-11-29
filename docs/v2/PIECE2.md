@@ -57,7 +57,7 @@ Rules the table must pass (GDD line 343; the check enforces them): **no stretch 
 | 160–165 | 거울 복도 · 1697 | **crossing 3** at the cloister bell: he walks the whole floor of that night. The sick room's door gives way: those who died tonight have risen. Further on the night grille is locked — the mirror beside it shows it lying rusted tonight. **Crossing 4** at the corridor bell | — | @161.5–163.5 `ward_dead` 4 plague dead | `ev4_cloister_past` `ev4_ward_burst` `ev4_ward_clear` `ev4_grille` | — |
 | 165–172 | 거울 복도 동쪽 · 예배당 · tonight | two mirror maids step out of the glass; a mirror Sera's light has touched refuses them. The chapel: seven prayer candles. A called light catches one — a gust takes it. The iron shutters have stood open for a hundred years; the glass case on the side altar is empty | N4: 거울에 등불을 비춘다 (@166) · N5: 초와 바람 (@170.5) | @165.5–168 `corridor_maids` 2 mirror maids | `ev4_corridor_east` `ev4_maid_refused` `ev4_maids_clear` `ev4_chapel_wind` `ev4_blown` | — |
 | 172–179 | 예배당 · 긴 식탁의 방 · 거울 방 · 1697 | **crossing 5** at the chapel bell: the red moon's bats pour in through the open shutters; he **closes** both. Agnes leaves her lantern: he sets it into the glass case. The six at the long table. In the mirror room he **props** the heavy shutters open for the anchor rite — 받침돌 or 받침목 — and a maid steps out of the opened glass | — | @172.5–175 `chapel_bats_n` + `chapel_bats_s` 8 bats · @178–179 `mirror_maid_past` 1 mirror maid | `ev4_chapel_bats` `ev4_shutter_n` `ev4_shutter_s` `ev4_shutters_done` `ev4_case_past` `ev4_table_past` `ev4_prop` `ev4_maid_past_clear` | `shutter_n` `shutter_s` `lantern_left` `prop_stone` or `prop_wood` |
-| 179–188 | 예배당 · tonight — **Sera** | **crossing 6**: the shutters have rusted shut, the wind is a draught, the lantern waits in the glass. Sera takes it and **the player is Sera**: she lights the seven candles while the old dead come in two waves and a draught crosses three candles. The seventh opens the inner door; the player is the hunter again, at the west door, with three left | N6: 세라를 직접 움직인다 (@180.5) | @181–183 `chapel_weep_1` 3 ghost nuns · @184.5–186.5 `chapel_weep_2` 3 ghost nuns · @187.5–188.5 `chapel_door` 2 ghost nuns + 1 soldier | `ev4_chapel_changed` `ev4_case_now` `ev4_candles_4` `ev4_candles_lit` `ev4_chapel_door_clear` | `lantern_found` `candles_lit` `sera_walked` |
+| 179–188 | 예배당 · tonight — **Sera** | **crossing 6**: the shutters have rusted shut, the wind is a draught, the lantern waits in the glass. Sera takes it and **the player is Sera**: she lights the seven candles while the old dead come in two waves and a draught crosses three candles. The seventh opens the inner door; the player is the hunter again, at the west door, with three left | N6: 세라를 직접 움직인다 (@180.5) | @181–183 `chapel_weep_1` 3 ghost nuns · @184.5–186.5 `chapel_weep_2` 3 ghost nuns · @187–188 `chapel_door` 2 ghost nuns + 1 soldier | `ev4_chapel_changed` `ev4_case_now` `ev4_candles_4` `ev4_candles_lit` `ev4_chapel_door_clear` | `lantern_found` `candles_lit` `sera_walked` |
 | 188–194.5 | 긴 식탁의 방 (멈춘 자리) · 문 앞 · tonight | the long table of that night stands in the air, red and still: seven figures. Blows pass through; a short ring of the bell lets them move on, one by one. Before the last door an empty armour keeps watch; then the rest candle and Sera's bread | N7: 멈춘 자리 — 종을 짧게 (@189.5) | @191.5–193 `door_guard` 1 gravekeeper armour | `ev4_stilled_enter` `ev4_stilled_hit` `ev4_stilled_free` `ev4_door_guard` `ev4_door_rest` | `stilled_freed` |
 | 194.5–205 | 거울 방 · tonight | **Elsebeth** (§6). The shutters stand open on the stone he set: Sera's light reaches the four mirrors, her true age shows; the last waltz; at the end thorns bind the hunter and **the player is Sera** until her light has stood on Elsebeth twice; the knell. Camilla at the window | — (the exam of N4 and N6) | @194.5–205 `bride` Elsebeth | `ev4_bride_intro` `ev4_bride_refusal` `ev4_bride_face` `ev4_bride_bind` `ev4_bride_unbind` `ev4_bride_kneel` `ev4_bride_sent` | `mirrors_lit` `elsebeth_knelt` `elsebeth_sent` |
 | 205–208 | 거울 방 · 1697 → tonight | tonight's anchor bell is mute. **Crossing 7** at the anchor bell: Agnes and her six, packs on their backs; his warning is covered by the bell she rings. **Crossing 8**: tonight Sera says the first verse and answers. She joins: moon 2, a candle, the third rim | N8: 닻종을 두 밤에서 울린다 (@205.5) | — | `ev4_anchor_cross` `ev4_anchor_past` `ev4_anchor_back` `ev4_anchor_home` | `anchor_past` `anchor_now` `sera_joined` |
@@ -172,7 +172,7 @@ A 3D figure at the mirror room's high window, once, after the knell. Dark red; t
 
 ## 6. The boss sheet — 엘제베트 (`KINDS.elsebeth`, `AI.elsebeth`; the shape of PLAY_API §7)
 
-GDD §4 ②: 「그 밤에 거울 방 덧문을 돌 쐐기로 괴어 두면 오늘 밤 덧문이 열려 있어 등불이 거울에 닿고, 제 나이의 얼굴이 드러난다.」 (on screen the words are 받침돌 · 받친다: 쐐 and 괸 are not in the first-screen fonts.) The rules own the fight; the swap of the played hunter, the cuts and the memory through a fall are the scene's (ENGINE). Numbers are first guesses for the Fold.
+GDD §4 ②, line 164: that night the mirror room's shutters are propped with a stone; tonight they stand open, the lantern reaches the mirrors and her true age shows. (On screen the words are 「받침돌」 · 「받친다」: two syllables of the GDD's own words for the prop are not in the first-screen fonts.) The rules own the fight; the swap of the played hunter, the cuts and the memory through a fall are the scene's (ENGINE). Numbers are first guesses for the Fold.
 
 Health 1,000. She floats (`floats: true`: the gown binds the legs). Stagger gauge as the queen's (`poiseMax` 100 · a blow = damage × 0.45 · parry +40 · a called light on her +40 · a plain echo +12 → 2.6 s stagger, × 1.3 damage).
 
@@ -300,7 +300,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 | 47 | `ev4_case_now` | 180.5 | `interact chapel.case` · `era:now`, `lantern_left`, `!lantern_found` | the side altar | Sera, the hunter | she opens the case; `agnes_lantern`, `prayer_first`; **`playAs sera`** (banner 「세라 — 예배당」); tip `play_sera`; objective `sera_candles` (without the swap: `kael_candles`); wakes `chapel_weep_1`; save | `lantern_found` |
 | 48 | `ev4_candles_4` | 184.5 | `play.lightCount` `{ group: 'chapel', n: 4 }` | the chapel | Sera (inner) | wakes `chapel_weep_2` | — |
 | 49 | `ev4_candles_lit` | 187 | `play.lightClear` `{ group: 'chapel' }` | the chapel | Sera | 「켰다 — 기도초 일곱 자루」; chronicle `seven_candles`; the inner door opens; **`playAs kael`** (banner 「카엘 — 예배당 문」); wakes `chapel_door`; save | `candles_lit`, `sera_walked` |
-| 50 | `ev4_chapel_door_clear` | 188.5 | `group.clear chapel_door` | the west door | Sera | objective `to_door` | — |
+| 50 | `ev4_chapel_door_clear` | 188 | `group.clear chapel_door` | the west door | Sera | objective `to_door` | — |
 | 51 | `ev4_stilled_enter` | 189 | `trigger stilled.enter` · `era:now`, `!stilled_freed` | the long-table hall | Sera, the hunter | shot `stilled_table`; banner 「멈춘 자리」; tip `stilled`; objective `wake_stilled` | — |
 | 52 | `ev4_stilled_hit` | 189.5 | `play.stilledHit` · first time | the hall | — | notice 「멈춘 그 밤은 베이지 않는다」 | — |
 | 53 | `ev4_stilled_free` | 191 | `play.stilledClear` `{ group: 'hall' }` | the hall | Sera, the hunter (inner) | 「다시 흐른다 — 멈춘 그 밤」; chronicle `first_stilled`; objective `to_door`; save | `stilled_freed` |
@@ -426,7 +426,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 아그네스 수녀: 카엘 씨! 덧문을 닫아 주십시오!｜박쥐가 초를 노립니다!
 
 [ev4_shutters_done]
-아그네스 수녀: 고맙습니다. 쇠 덧문이라｜저희 힘으로는 더뎠습니다.
+아그네스 수녀: 고맙습니다. 쇠 덧문이라｜저희 힘으로는 무거웠습니다.
 아그네스 수녀: 이 등불은 유리함에 두겠습니다.｜뒤에 올 수녀에게 남깁니다.
 카엘: 성에는 들고 가지 않으십니까.
 아그네스 수녀: 자매들의 등불이 여섯입니다.｜이 집에도 하나는 남아야지요.
@@ -435,7 +435,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 [ev4_case_past]
 아그네스 수녀: 유리 속의 것은 변하지 않습니다.｜백 년이 지나도 그대로일 겁니다.
 아그네스 수녀: 하나만 더 청하겠습니다.｜거울 방 덧문을 받쳐 주십시오.
-아그네스 수녀: 닻종은 거울이 열려 있어야 웁니다.｜덧문이 무거워 저절로 닫힙니다.
+아그네스 수녀: 닻종은 거울이 열려 있어야 웁니다.｜덧문이 무거워 저절로 닫히고 맙니다.
 
 [ev4_table_past]
 어린 수녀: 길손, 수프 드시겠습니까?｜식기 전에 드십시오.
@@ -454,7 +454,7 @@ Who builds it (the second reader's item 30): PLAY gives `sim.setGrowth({ temper,
 [ev4_case_now]
 세라: 「뒤에 올 수녀에게.」｜…제 이름은 없는데.
 세라: 저한테 남기신 등불이네요.
-세라: 초는 제가 켤게요.｜사냥꾼님은 문을 맡아 주세요.
+세라: 초는 제가 켜겠어요.｜사냥꾼님은 문을 맡아 주세요.
 카엘: 맡겠습니다.
 세라: (선배님, 빌려 쓸게요.｜빛이 함께하기를.)
 

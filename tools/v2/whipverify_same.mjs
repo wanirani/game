@@ -40,10 +40,10 @@ function run(P, seed, n, { oldJump = false, tune = null, audit = false } = {}) {
   s.hookPoints?.push({ id: 'r1', x: 250, y: 0, z: 40, to: [300, 50] });
   const spawn = (k) => { const a = ER() * 6.2832, d = 150 + ER() * 200; s.addEnemy({ kind: k, x: Math.max(-400, Math.min(400, Math.cos(a) * d)), z: Math.max(-270, Math.min(270, Math.sin(a) * d * 0.7)), active: true }); };
   for (const k of KINDS) spawn(k);
-  const M = { dmgTaken: 0, hurts: 0, dmgDealt: 0, hits: 0, kills: 0, rolls: 0, rollsHurt: 0, moves: {}, acts: {}, jumps: 0, denies: 0, dist: 0, press: { attack: 0, dash: 0, jump: 0, skill: 0 }, moveTicks: 0, hurtTicks: 0, guardTicks: 0, freeTicks: 0 };
-  const EV = []; let tick = 0, rollAt = -99;
+  const M = { dmgTaken: 0, hurts: 0, dmgDealt: 0, hits: 0, kills: 0, rolls: 0, rollsHurt: 0, moves: {}, acts: {}, hookAt: { throw: 0, latch: 0, land: 0 }, guardUps: 0, jumps: 0, denies: 0, dist: 0, press: { attack: 0, dash: 0, jump: 0, skill: 0 }, moveTicks: 0, hurtTicks: 0, guardTicks: 0, freeTicks: 0 };
+  const EV = []; let tick = 0, rollAt = -99, throwAt = -1, cutWhy = ''; M.cut = [];
   s.hooks.event = (name, a, b, c) => {
-    if (name === 'heroHurt') { M.dmgTaken += a; M.hurts++; if (tick - rollAt <= Math.round(TUNE.rollT * 60)) M.rollsHurt++; EV.push([tick, 'hurt']); }
+    if (name === 'heroHurt') { if (throwAt >= 0) cutWhy = `a blow ${tick - throwAt} ticks into the throw`; M.dmgTaken += a; M.hurts++; if (tick - rollAt <= Math.round(TUNE.rollT * 60)) M.rollsHurt++; EV.push([tick, 'hurt']); }
     else if (name === 'hit') { M.dmgDealt += b; M.hits++; }
     else if (name === 'kill' || name === 'enemyDie' || name === 'die') M.kills++;
     else if (name === 'roll') { M.rolls++; rollAt = tick; EV.push([tick, 'roll']); }
@@ -51,6 +51,8 @@ function run(P, seed, n, { oldJump = false, tune = null, audit = false } = {}) {
     else if (name === 'act') { M.acts[b] = (M.acts[b] ?? 0) + 1; EV.push([tick, 'act', b]); }
     else if (name === 'jump') { M.jumps++; EV.push([tick, 'jump']); }
     else if (name === 'deny') M.denies++;
+    else if (name === 'hook' && M.hookAt[c] !== undefined) { M.hookAt[c]++; if (c === 'throw') { if (throwAt >= 0) M.cut.push(`seed ${seed} tick ${throwAt}: ${cutWhy || 'thrown again before it latched'}`); throwAt = tick; cutWhy = ''; } else if (c === 'latch') throwAt = -1; }   // WHIP3: the three steps of a hook apart (a throw that is knocked out never latches)
+    else if (name === 'guardUp') M.guardUps++;
   };
   const S = script(seed, n), trace = new Float64Array(n * 4), tags = new Array(n), fz = new Uint8Array(n); let jb = 0, jUsed = false;
   const presses = [];
@@ -71,6 +73,7 @@ function run(P, seed, n, { oldJump = false, tune = null, audit = false } = {}) {
     if (h.dead) { h.dead = false; h.hp = h.hpMax; }
     while (s.enemies.filter((e) => !e.dead && e.state !== 'dead').length < 6) spawn(KINDS[Math.floor(ER() * KINDS.length)]);
   }
+  if (throwAt >= 0) M.cut.push(`seed ${seed} tick ${throwAt}: ${cutWhy || 'the run ended ' + (n - throwAt) + ' ticks into the throw'}`);
   Math.random = mr;
   if (tune) for (const k in keep) TUNE[k] = keep[k];
   return { M, trace, tags, EV, presses, S, fz };
@@ -110,6 +113,11 @@ T.rolls = line('rolls started', (m) => m.rolls);
 T.rollsHurt = line('hurt within a roll', (m) => m.rollsHurt);
 T.jumps = line('jumps', (m) => m.jumps);
 T.hook = line('hooks thrown', (m) => m.acts.hook ?? 0);
+T.hookLatch = line('  hooks caught (latched)', (m) => m.hookAt.latch);
+T.hookLand = line('  hooks landed', (m) => m.hookAt.land);
+T.hookCut = line('  thrown, never caught', (m) => (m.acts.hook ?? 0) - m.hookAt.latch);
+{ const c = RA.flatMap((r) => r.M.cut); console.log(`     today's throws that never latched: ${c.length ? c.join(' · ') : 'none'}`); }
+T.guardUp = line('guard raised', (m) => m.guardUps);
 T.call = line('calls', (m) => m.acts.call ?? 0);
 T.denies = line('skill denied', (m) => m.denies);
 T.hits = line('hits on enemies', (m) => m.hits);
