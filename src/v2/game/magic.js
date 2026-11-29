@@ -188,11 +188,13 @@ export class Magic {
         if (this.posts[i] >= 0 && fx.quads._ok(this.posts[i]) >= 0) continue;
         const fresh = same && this.postSeen && !(this.postBits & (1 << i));
         if (fresh && sc.fadeA > 0.25) { bits &= ~(1 << i); continue; }   // (the area was built again with the knell on its post: the toll waits until the picture is back)
-        this.play('bell.post', q.x, (q.y ?? 0) + (q.h ?? 120) + 8, q.z - 10, 1, 0, fresh ? 1 : 0.5); this.posts[i] = fx.last;
+        this.play('bell.post', q.x, this._floor(q.x, q.z - 70) + (q.h ?? 120) + 8, q.z - 10, 1, 0, fresh ? 1 : 0.5); this.posts[i] = fx.last;
       }
       this.postArea = sc.area.id; this.postBits = bits; this.postSeen = true;
     } else if (this.postArea) { this.postArea = ''; this.postBits = 0; this.postSeen = false; }
   }
+  /** the floor in front of a thing at (x, z): the top of the walkable boxes there (asked when a standing light is placed, not per tick) */
+  _floor(x, z) { const B = this.sc.W.boxes; let gy = -1e9; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.walk || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; if (b.y1 > gy && b.y1 < 2000) gy = b.y1; } return gy > -1e8 ? gy : 0; }
   /** the effects were cleared (a fall, a new area): nothing of the old pictures is left to follow */
   cleared() { for (const p of this.pend) { if (p.e && p.e._mk) p.e._mk.wait = false; p.on = false; p.e = null; } this.kn.on = false; this.posts.fill(-1); const T = this.lant; if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; } T.on = false; T.L = null; }
 }
