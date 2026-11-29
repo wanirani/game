@@ -41,7 +41,6 @@ function prep() {
 function round(long) {
   const M = window.__MS, g = window.__game, sc = window.__v2.scene, B = window.__bot, out = {};
   M.stub(true); out.shell = [M.measure(240, false), M.measure(240, false), M.measure(240, false)]; M.stub(false);
-  sc.sim.reset(); sc.cam.snap = true;
   out.standing = [M.measure(240, false), M.measure(240, false), M.measure(240, false), M.measure(240, false), M.measure(240, false)];
   if (long) { for (let i = 0; i < 3000; i++) { B.act = M.NONE; g.tick(1 / 60); g.alpha = 0.5; g.render(); } out.settled = [M.measure(240, false), M.measure(240, false), M.measure(240, false), M.measure(240, false), M.measure(240, false)]; }
   M.toYard(); out.fight = [M.measure(300, true), M.measure(300, true), M.measure(300, true), M.measure(300, true), M.measure(300, true)]; B.act = M.NONE;
@@ -57,7 +56,15 @@ try {
     await page.goto(`http://localhost:${base + i}/index.html?scene=v2g&area=slice0&v2auto=0&v2aa=0&v2res=0.5612`);
     await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 400000 });
     await page.evaluate(installBot, null);
-    T.info = await page.evaluate(prep); const R = await page.evaluate(round, LONG); R.loadS = Math.round((Date.now() - t0) / 1000); T.rounds.push(R);
+    T.info = await page.evaluate(prep);
+    let cdp = null; if (args.profile) { cdp = await ctx.newCDPSession(page); await cdp.send('HeapProfiler.enable'); await page.evaluate(() => { window.gc(); window.gc(); }); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 128, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); }
+    const R = await page.evaluate(round, LONG); R.loadS = Math.round((Date.now() - t0) / 1000); T.rounds.push(R);
+    if (cdp) {   // WHO allocated during the round (shell 720 frames + standing 1200 + fight 1500 = 3420 frames): sampled allocation sites, collected objects included
+      const { profile } = await cdp.send('HeapProfiler.stopSampling'), sites = new Map();
+      const walk = (n) => { const f = n.callFrame, k = `${(f.url || '').replace(/^.*\/\/[^/]+\//, '')}:${f.lineNumber + 1} ${f.functionName || '(anonymous)'}`; if (n.selfSize) sites.set(k, (sites.get(k) || 0) + n.selfSize); for (const c of n.children || []) walk(c); };
+      walk(profile.head); const frames = 240 * 3 + 240 * 5 + (LONG ? 3000 + 240 * 5 : 0) + 300 * 5;
+      T.sites = [...sites.entries()].sort((a, b) => b[1] - a[1]).slice(0, Number(args.top || 28)).map(([k, v]) => `${String(Math.round(v / frames)).padStart(6)} B/frame  ${k}`); T.total = Math.round([...sites.values()].reduce((a, b) => a + b, 0) / frames);
+    }
     await ctx.close();
   }
 } catch (e) { errs.push('[tool] ' + (e?.stack ?? e)); }
@@ -67,6 +74,7 @@ for (const T of TREES) {
   console.log(`${DEV} · ${T.name} · ${T.info.area} · ${T.info.enemies} enemies · tier ${T.info.tier}`);
   T.rounds.forEach((R, i) => console.log(`  round ${i + 1}: shell ${med(R.shell)} (${R.shell.join('/')}) · standing ${med(R.standing)} (${R.standing.join('/')})${R.settled ? ' · settled ' + med(R.settled) + ' (' + R.settled.join('/') + ')' : ''} · fight ${med(R.fight)} (${R.fight.join('/')}) · gate standing <= ${med(R.shell) + 12288}: ${med(R.standing) <= med(R.shell) + 12288 ? 'ok' : 'FAIL'}`));
 }
+for (const T of TREES) if (T.sites) { console.log(`\nallocation sites, ${T.name} (sampled, all frames of the last round, bytes per frame; total ${T.total}):`); for (const l of T.sites) console.log('  ' + l); }
 for (const e of errs) console.log('ERR ' + e);
 console.log(errs.length ? `FAILED: ${errs.length} errors` : 'DONE');
 process.exit(errs.length ? 1 : 0);
