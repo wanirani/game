@@ -19,7 +19,7 @@ const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.ktx2': 'image/ktx2', '.wasm': 'application/wasm' };
 const serve = (root, port) => new Promise((res) => { const s = http.createServer((req, rs) => { let u = decodeURIComponent(req.url.split('?')[0]); if (u === '/') u = '/index.html'; const f = path.join(root, u); if (!f.startsWith(root)) { rs.writeHead(403); rs.end(); return; } fs.readFile(f, (e, d) => { if (e) { rs.writeHead(404); rs.end('not found'); return; } rs.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); rs.end(d); }); }); s.listen(port, () => res(s)); });
 
-const TREES = [{ name: 'this tree', root: HERE }]; if (OLD) TREES.push({ name: 'old tree ' + OLD, root: OLD });
+const TREES = args['only-old'] ? [] : [{ name: 'this tree', root: HERE }]; if (OLD) TREES.push({ name: 'old tree ' + OLD, root: OLD });
 const base = 9400 + Math.floor(Math.random() * 300), servers = [];
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 const errs = [];
@@ -49,20 +49,21 @@ function round(long) {
 }
 const med = (a) => { const q = [...a].sort((x, y) => x - y); return q.length % 2 ? q[(q.length - 1) / 2] : Math.round((q[q.length / 2 - 1] + q[q.length / 2]) / 2); };
 try {
-  for (let i = 0; i < TREES.length; i++) {
-    const T = TREES[i]; servers.push(await serve(T.root, base + i));
-    const ctx = await browser.newContext(contextOptions(DEV)); T.page = await ctx.newPage();
-    T.page.on('pageerror', (e) => errs.push(`[${T.name}] ` + String(e).slice(0, 300)));
-    await T.page.goto(`http://localhost:${base + i}/index.html?scene=v2g&area=slice0&v2auto=0&v2aa=0&v2res=0.5612`);
-    await T.page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
-    await T.page.evaluate(installBot, null);
-    T.info = await T.page.evaluate(prep); T.rounds = [];
+  for (let i = 0; i < TREES.length; i++) { servers.push(await serve(TREES[i].root, base + i)); TREES[i].rounds = []; }
+  // one page at a time (two scenes alive in one software renderer starve each other): every round opens each tree afresh, warms it as game_check does, measures, closes
+  for (let r = 0; r < ROUNDS; r++) for (let i = 0; i < TREES.length; i++) {
+    const T = TREES[i], ctx = await browser.newContext(contextOptions(DEV)), page = await ctx.newPage(), t0 = Date.now();
+    page.on('pageerror', (e) => errs.push(`[${T.name}] ` + String(e).slice(0, 300)));
+    await page.goto(`http://localhost:${base + i}/index.html?scene=v2g&area=slice0&v2auto=0&v2aa=0&v2res=0.5612`);
+    await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 400000 });
+    await page.evaluate(installBot, null);
+    T.info = await page.evaluate(prep); const R = await page.evaluate(round, LONG); R.loadS = Math.round((Date.now() - t0) / 1000); T.rounds.push(R);
+    await ctx.close();
   }
-  for (let r = 0; r < ROUNDS; r++) for (const T of TREES) T.rounds.push(await T.page.evaluate(round, LONG));
 } catch (e) { errs.push('[tool] ' + (e?.stack ?? e)); }
 await browser.close(); for (const s of servers) s.close();
 for (const T of TREES) {
-  if (!T.rounds) continue;
+  if (!T.rounds || !T.info) continue;
   console.log(`${DEV} · ${T.name} · ${T.info.area} · ${T.info.enemies} enemies · tier ${T.info.tier}`);
   T.rounds.forEach((R, i) => console.log(`  round ${i + 1}: shell ${med(R.shell)} (${R.shell.join('/')}) · standing ${med(R.standing)} (${R.standing.join('/')})${R.settled ? ' · settled ' + med(R.settled) + ' (' + R.settled.join('/') + ')' : ''} · fight ${med(R.fight)} (${R.fight.join('/')}) · gate standing <= ${med(R.shell) + 12288}: ${med(R.standing) <= med(R.shell) + 12288 ? 'ok' : 'FAIL'}`));
 }
