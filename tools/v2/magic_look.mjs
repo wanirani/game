@@ -1,5 +1,6 @@
 // MAGIC lane — the LOOK of every magic moment of chapter 1, from the game camera, one contact sheet per moment.
 //   node tools/v2/magic_look.mjs --tag before [--moments echo,lantern,...] [--device fold_open] [--res 0.5] [--tier mid] [--saves <dir of bot saves>] [--out /tmp/claude-0/v2/magic/look]
+//                                [--zoom 2: every cell shows half the picture's width around the hero (or the moment's zoomAt), to judge marks and rims] [--plan '[[from,to,every],...]']
 // A moment = a bot save (tools/v2/chapter_audit.mjs writes one after every story event) loaded by the game's own load, a setup that puts the hero and
 // the enemy where the moment happens (NOT honest play: the hero is put, an enemy is set on a spot, the queen's attack is started by name, her health is
 // set - the effect itself is the game's own: the rules ask for it through their hooks), then the game is advanced by rule ticks (g.tick(1/60)) and every
@@ -16,7 +17,7 @@ import { Touch, ensureTouchMode } from '../qa/lib/touch.mjs';
 import { install as installW, argsOf } from './whip_lib.mjs';
 
 const args = argsOf(process.argv), TAG = String(args.tag || 'now'), DEV = String(args.device || 'fold_open'), OUT = String(args.out || '/tmp/claude-0/v2/magic/look'), RES = String(args.res || '0.5');
-const TIER = args.tier ? String(args.tier) : '', SAVES = String(args.saves || '/tmp/claude-0/v2/pre14/chapter/saves'), FIX = new URL('./fixtures/saves_apk14/', import.meta.url).pathname;
+const ZOOM = args.zoom ? Number(args.zoom) : 1, TIER = args.tier ? String(args.tier) : '', SAVES = String(args.saves || '/tmp/claude-0/v2/pre14/chapter/saves'), FIX = new URL('./fixtures/saves_apk14/', import.meta.url).pathname;
 const T0 = Date.now(), log = (m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(0)}s] ${m}`);
 const saveOf = (id) => { for (const d of [SAVES, FIX]) { if (!fs.existsSync(d)) continue; const f = fs.readdirSync(d).filter((x) => x.replace(/^\d+_/, '').replace(/\.json$/, '') === id).pop(); if (f) { const o = JSON.parse(fs.readFileSync(`${d}/${f}`, 'utf8')); return JSON.stringify(o.save ?? o); } } throw new Error('no save for ' + id); };
 
@@ -59,13 +60,19 @@ function install() {
       if (m) { if (m.overdraw > worst.overdraw) { worst.overdraw = +m.overdraw.toFixed(3); worst.tick = i; } worst.particles = Math.max(worst.particles, m.particles); worst.quads = Math.max(worst.quads, m.quads); worst.meshes = Math.max(worst.meshes, m.meshes); worst.lights = Math.max(worst.lights, m.lights); worst.flash = Math.max(worst.flash, +fl.toFixed(3)); }
       if (!want.includes(i)) continue;
       const X0 = (cell % COLS) * CW, Y0 = Math.floor(cell / COLS) * CH; cell++;
-      cx.drawImage(v.scene.glr.canvas ?? glc, 0, 0, glc.width, glc.height, X0, Y0, CW, CH);
-      if (!P.nohud) cx.drawImage(hc, 0, 0, hc.width, hc.height, X0, Y0, CW, CH);
+      // --zoom k: the cell shows 1/k of the picture around P.zoomAt (page code -> [x, y, z]) or the hero, at the 3D picture's own pixels (marks follow; the HUD is left out)
+      const Z = P.zoom > 1 ? P.zoom : 1, GC = v.scene.glr.canvas ?? glc; let sw = GC.width, sh = GC.height, sx0 = 0, sy0 = 0;
+      if (Z > 1) { const c = P.zoomAt ? (0, eval)(P.zoomAt) : [h.x, h.y + 60, h.z]; v.scene.project(c[0], c[1], c[2], Q); sw = GC.width / Z; sh = GC.height / Z; sx0 = Math.max(0, Math.min(GC.width - sw, (Q.x / g.viewW) * GC.width - sw / 2)); sy0 = Math.max(0, Math.min(GC.height - sh, (Q.y / g.viewH) * GC.height - sh / 2)); }
+      const mapX = (x) => X0 + ((x / g.viewW) * GC.width - sx0) * (CW / sw), mapY = (y) => Y0 + ((y / g.viewH) * GC.height - sy0) * (CH / sh);
+      cx.save(); cx.beginPath(); cx.rect(X0, Y0, CW, CH); cx.clip();
+      cx.drawImage(GC, sx0, sy0, sw, sh, X0, Y0, CW, CH);
+      if (!P.nohud && Z === 1) cx.drawImage(hc, 0, 0, hc.width, hc.height, X0, Y0, CW, CH);
       sx.drawImage(v.scene.glr.canvas ?? glc, 0, 0, 64, 48); const d = sx.getImageData(0, 0, 64, 48).data; let s = 0; for (let q = 0; q < d.length; q += 4) s += d[q] * 0.3 + d[q + 1] * 0.59 + d[q + 2] * 0.11;
-      const k = CW / g.viewW, mark = P.ring ? (typeof P.ring === 'string' ? (0, eval)(P.ring) : P.ring) : null;
+      const k = (CW / g.viewW) * Z, mark = P.ring ? (typeof P.ring === 'string' ? (0, eval)(P.ring) : P.ring) : null;
       if (mark) { cx.strokeStyle = 'rgba(80,255,120,0.9)'; cx.lineWidth = 1; cx.beginPath(); const [mx, mz, mr, my, a0, a1] = mark; const A0 = a0 ?? 0, A1 = a1 ?? Math.PI * 2;
-        for (let j = 0; j <= 48; j++) { const a = A0 + ((A1 - A0) * j) / 48; v.scene.project(mx + Math.cos(a) * mr, my ?? (h ? h.y : 0), mz + Math.sin(a) * mr, Q); if (j === 0) cx.moveTo(X0 + Q.x * k, Y0 + Q.y * k); else cx.lineTo(X0 + Q.x * k, Y0 + Q.y * k); } cx.stroke(); }
-      if (P.protect && f) { cx.strokeStyle = 'rgba(255,60,60,0.9)'; for (let j = 0; j < 4; j++) { const r = f.protect[j * 4 + 3]; if (!(r > 0)) continue; v.scene.project(f.protect[j * 4], f.protect[j * 4 + 1], f.protect[j * 4 + 2], Q); const rp = (r * v.scene.focal) / Math.max(1, Q.w) * k; cx.strokeRect(X0 + Q.x * k - rp, Y0 + Q.y * k - rp, rp * 2, rp * 2); } }
+        for (let j = 0; j <= 48; j++) { const a = A0 + ((A1 - A0) * j) / 48; v.scene.project(mx + Math.cos(a) * mr, my ?? (h ? h.y : 0), mz + Math.sin(a) * mr, Q); if (j === 0) cx.moveTo(mapX(Q.x), mapY(Q.y)); else cx.lineTo(mapX(Q.x), mapY(Q.y)); } cx.stroke(); }
+      if (P.protect && f) { cx.strokeStyle = 'rgba(255,60,60,0.9)'; for (let j = 0; j < 4; j++) { const r = f.protect[j * 4 + 3]; if (!(r > 0)) continue; v.scene.project(f.protect[j * 4], f.protect[j * 4 + 1], f.protect[j * 4 + 2], Q); const rp = (r * v.scene.focal) / Math.max(1, Q.w) * k; cx.strokeRect(mapX(Q.x) - rp, mapY(Q.y) - rp, rp * 2, rp * 2); } }
+      cx.restore();
       const ms = Math.round(((i - (P.t0 ?? 0)) * 1000) / 60);
       cx.fillStyle = 'rgba(0,0,0,0.6)'; cx.fillRect(X0, Y0, 118, 15); cx.fillStyle = '#fff'; cx.font = '11px monospace'; cx.fillText(`t${i} ${ms >= 0 ? '+' : ''}${ms}ms`, X0 + 3, Y0 + 11);
       rows.push({ tick: i, ms, lum: +(s / (64 * 48)).toFixed(1), p: m ? m.particles : 0, od: m ? +m.overdraw.toFixed(2) : 0, flash: +fl.toFixed(2) });
@@ -145,7 +152,7 @@ try {
     const ok = await page.evaluate(() => window.__M.settle(1500));
     let note = '';
     try { note = await page.evaluate(`(async () => { ${S.pre.replace(/;\s*('[^']*'|[^;]+)$/, '; return $1')} })()`); } catch (e) { log(`${id}: setup failed - ${String(e.message).slice(0, 200)}`); all[id] = { skip: String(e.message).slice(0, 200) }; continue; }
-    const r = await page.evaluate((P) => window.__M.run(P), { n: S.n, plan: S.plan, t0: S.t0, steps: S.steps ?? {}, ring: S.ring ?? null, protect: !!S.protect, nohud: !!S.nohud, turn: !!S.turn });
+    const r = await page.evaluate((P) => window.__M.run(P), { n: S.n, plan: args.plan ? JSON.parse(String(args.plan)) : S.plan, t0: S.t0, steps: S.steps ?? {}, ring: S.ring ?? null, protect: !!S.protect, nohud: !!S.nohud, turn: !!S.turn, zoom: ZOOM, zoomAt: S.zoomAt ?? null });
     fs.writeFileSync(`${OUT}/${TAG}_${id}.png`, Buffer.from(r.png.split(',')[1], 'base64')); delete r.png;
     const lum = r.rows.filter((q) => q.lum != null).map((q) => q.lum);
     all[id] = { what: S.what, save: S.save, settled: ok, note, device: DEV, tier: TIER || 'default', ...r, lumMin: Math.min(...lum), lumMax: Math.max(...lum) };

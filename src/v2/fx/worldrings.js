@@ -55,7 +55,7 @@ void main() {
     float d = length(qs), R = uC[i].w, x = d - R;
     vec3 g = vec3(qs.x, qs.y * ky, qs.z) / max(d, 0.001);
     float fw = min(abs(dot(g, Px)) + abs(dot(g, Py)), 30.0);   // how far the distance moves from one pixel to the next: the line stays a few pixels wide on any surface
-    float wd = uK[i].w, wl = clamp(fw * 2.6, wd, wd * 3.0);
+    float wd = uK[i].w, wl = clamp(fw * 1.7, wd, wd * 2.6);
     float rim = exp(-x * x / (wl * wl));
     float halo = exp(-abs(x) / (wd * 5.0)) * 0.16;
     float tail = x < 0.0 ? exp(x / (26.0 + R * 0.05)) * 0.1 : 0.0;

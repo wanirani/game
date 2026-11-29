@@ -240,14 +240,26 @@ const glbItems = fs.existsSync(path.join(SRC, 'meta.json')) ? bakeGlbs(SRC, only
 for (const [name, S] of Object.entries(SCULPTS)) if ((!only || only.has(name)) && !replaced.has(name) && !opt.nosculpt) items.set(name, bakeSculpt(name, S));   // a generated model of the same name replaces the sculpt
 for (const g of glbItems) items.set(g.name, g);
 // atlas: skyline packing, tallest first (the page is AW wide; its height is the next power of two)
-const list = [...items.values()].sort((a, b) => b.th - a.th || b.tw - a.tw || (a.name < b.name ? -1 : 1)), PAD = 4, AW = Number(opt.atlas ?? 2048), sky = new Int32Array(AW).fill(PAD);
-for (const it of list) {
-  const w = it.tw + PAD; let bx = -1, by = 1e9;
-  for (let x = PAD; x + w <= AW; x += 2) { let top = 0; for (let i = x; i < x + w; i++) if (sky[i] > top) top = sky[i]; if (top < by) { by = top; bx = x; } }
-  if (bx < 0) throw new Error(it.name + ': cell wider than the atlas');
-  it.ax = bx; it.ay = by; for (let i = bx; i < bx + w; i++) sky[i] = by + it.th + PAD;
+// THINGS (2026-11-29, ENV_KIT 25.2): the order in which the cells are laid decides how many rows the page needs. Tallest first (the only order until now) needed 1983 of
+// 2048 rows for the 30 older props and 2267 with the ten new things; by perimeter the same cells, at the same size, need 2038. Every order below is tried and the one
+// with the fewest rows is kept (ties: the earlier in this list) - no older cell shrinks, no second atlas.
+const PAD = 4, AW = Number(opt.atlas ?? 2048), byName = (a, b) => (a.name < b.name ? -1 : 1);
+const ORDERS = { tallest: (a, b) => b.th - a.th || b.tw - a.tw || byName(a, b), widest: (a, b) => b.tw - a.tw || b.th - a.th || byName(a, b), area: (a, b) => b.tw * b.th - a.tw * a.th || byName(a, b),
+  longest: (a, b) => Math.max(b.tw, b.th) - Math.max(a.tw, a.th) || Math.min(b.tw, b.th) - Math.min(a.tw, a.th) || byName(a, b), perimeter: (a, b) => b.tw + b.th - a.tw - a.th || byName(a, b) };
+function lay(order) {
+  const L = [...items.values()].sort(ORDERS[order]), sky = new Int32Array(AW).fill(PAD), at = new Map();
+  for (const it of L) {
+    const w = it.tw + PAD; let bx = -1, by = 1e9;
+    for (let x = PAD; x + w <= AW; x += 2) { let top = 0; for (let i = x; i < x + w; i++) if (sky[i] > top) top = sky[i]; if (top < by) { by = top; bx = x; } }
+    if (bx < 0) throw new Error(it.name + ': cell wider than the atlas');
+    at.set(it.name, [bx, by]); for (let i = bx; i < bx + w; i++) sky[i] = by + it.th + PAD;
+  }
+  return { order, L, at, need: Math.max(...sky) };
 }
-let AH = 64; const need = Math.max(...sky); while (AH < need) AH *= 2;
+const tried = Object.keys(ORDERS).map(lay), bestLay = tried.reduce((p, q) => (q.need < p.need ? q : p)), list = bestLay.L, need = bestLay.need;
+for (const it of list) [it.ax, it.ay] = bestLay.at.get(it.name);
+console.log(`atlas rows by laying order: ${tried.map((t) => `${t.order} ${t.need}`).join(' · ')} -> ${bestLay.order}`);
+let AH = 64; while (AH < need) AH *= 2;
 if (AH > Number(opt.maxh ?? 2048)) throw new Error(`atlas would be ${AW}x${AH} (needs ${need} rows) - lower meta.texels`);
 const jobs = list.map((it) => { let raw = null; if (it.rgb) { raw = path.join(TMP, it.name + '.rgb'); fs.writeFileSync(raw, it.rgb); } return { x: it.ax, y: it.ay, w: it.tw, h: it.th, raw, img: it.imgFile ?? null }; });
 const py = `
