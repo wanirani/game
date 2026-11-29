@@ -66,6 +66,17 @@ function install() {
     sc.project(cx, cy, cz, Q); const c0x = Q.x, c0y = Q.y; sc.project(cx + rr, cy, cz, Q); const pxPerWorld = Math.hypot(Q.x - c0x, Q.y - c0y) / rr * (w / g.viewW);
     return { rule: rr, rays: good.length, peakMed: med('peak'), edgeMed: med('edge'), peakMin: good.length ? Math.min(...good.map((q) => q.peak)) : -1, peakMax: good.length ? Math.max(...good.map((q) => q.peak)) : -1, frameMeanDiff: +(sum / n / 3).toFixed(2), frameChanged: +(big / n).toFixed(4), ringsLive: R.live, pxPerWorldX: +pxPerWorld.toFixed(3), samples: GC.width + 'x' + GC.height };
   };
+  /** MAGICFIX: how much light does the ring pass put ON A PLACE in this frame? spec = [cx, cz, r, cy] · at every distance of `dists` (world px from the centre) eight places
+   *  round the centre, each at the floor and 60 px above it (a body standing there): the frame with the ring pass minus the frame without it, luma 0..255. -> per distance
+   *  the median over the places that are on the screen */
+  M.lightAt = (spec, dists) => {
+    const sc = v.scene, R = sc.fx.rings, Q = {}, [cx, cz, , cy] = spec;
+    g.alpha = 1; g.render(); const A = M.grab(); const pr = R.pr; R.pr = null; g.render(); const B = M.grab(); R.pr = pr; g.render();
+    const w = A.width, h = A.height, dA = A.data, dB = B.data, out = {};
+    const dif = (X, Y) => { const xi = Math.round(X), yi = Math.round(Y); if (xi < 0 || yi < 0 || xi >= w || yi >= h) return null; const o = (yi * w + xi) * 4; return (dA[o] - dB[o]) * 0.3 + (dA[o + 1] - dB[o + 1]) * 0.59 + (dA[o + 2] - dB[o + 2]) * 0.11; };
+    for (const d of dists) { const vals = []; for (let j = 0; j < 8; j++) { const a = (j + 0.5) * Math.PI / 4; for (const up of [0, 60]) { sc.project(cx + Math.cos(a) * d, cy + up, cz + Math.sin(a) * d, Q); const q = dif((Q.x / g.viewW) * w, (Q.y / g.viewH) * h); if (q !== null) vals.push(q); } } vals.sort((x, y) => x - y); out[d] = vals.length ? +vals[vals.length >> 1].toFixed(1) : null; }
+    out.rings = R.live; return out;
+  };
   /** PACED: the ticks run at 60 a second of REAL time without drawing, so that the audio engine hears the game as a player would; the sum that enters the
    *  master chain (after the master gain, before the compressor and the limiter) is watched: its peak per quarter second, and the engine's voices */
   M.paced = async (P) => {
@@ -126,6 +137,7 @@ function install() {
       const F = f ? f.feel : null, st = v.scene.glr.stats;
       rows.push({ t: i, p: m ? m.particles : 0, q: m ? m.quads : 0, me: m ? m.meshes : 0, li: m ? m.lights : 0, rg: m ? m.rings : 0, od: m ? +m.overdraw.toFixed(2) : 0, dr: st ? st.draws : 0, fl: F ? +F.screen.flash[3].toFixed(2) : 0, slow: F && F.slowT > 0 ? +F.slowScale.toFixed(2) : 1, stop: F ? +F.stop.toFixed(3) : 0, seq: f ? f.seqs.live : 0, modal: v.scene.hud?.modal ?? '' });
       if (P.probes && P.probes[i]) { try { const sp = (0, eval)(P.probes[i]); probes[i] = sp ? M.probe(sp) : null; } catch (e) { probes[i] = { err: String(e) }; } }
+      if (P.lights && P.lights.ticks.includes(i)) { try { const sp = (0, eval)(P.lights.spec); probes['light@' + i] = sp ? M.lightAt(sp, P.lights.dists) : null; if (probes['light@' + i]) probes["light@" + i].heroHp = v.scene.sim.hero.hp; } catch (e) { probes['light@' + i] = { err: String(e) }; } }
       if (!want.includes(i)) continue;
       const GC = v.scene.glr.canvas, X0 = (cell % COLS) * CW, Y0 = Math.floor(cell / COLS) * CH; cell++;
       cx.save(); cx.beginPath(); cx.rect(X0, Y0, CW, CH); cx.clip();
@@ -186,6 +198,7 @@ const SETS = {
       rule: `(() => { const e = window.__MV.queen(); if (!e) return null; const A = window.__atk, a = Math.atan2(e.dirZ, e.dirX), d = (A.arc.deg ?? A.arc.a ?? 210) * Math.PI / 360; return [e.x, e.z, A.arc.r, e.gy, a - d, a + d]; })()` },
     queen_scream: { n: 130, t0: 73, shots: [...seq(40, 70, 10), ...seq(72, 94, 2)], protect: true, pre: `return await window.__MV.queenAtk('Q_SCREAM', 170)`, steps: { 4: `window.__MV.startAtk()` },
       probes: { 90: `(() => { const e = window.__MV.queen(), A = window.__atk; return [e.x, e.z, A.radius.r, e.gy]; })()` },
+      lights: { ticks: [69, 70, 71, 72, 73, 74, 76, 80, 84, 88], dists: [60, 120, 170, 230], spec: `(() => { const e = window.__MV.queen(); return [e.x, e.z, 235, e.gy]; })()` },   // MAGICFIX: the voice's light where a hero would stand, on the ticks round the strike
       rule: `(() => { const e = window.__MV.queen(); if (!e) return null; const A = window.__atk; return [e.x + e.dirX * (A.radius.fwd ?? 0), e.z + e.dirZ * (A.radius.fwd ?? 0), A.radius.r, e.gy]; })()` },
     queen_wail: { n: 150, t0: 49, shots: [...seq(30, 46, 8), ...seq(48, 100, 4)], protect: true, pre: `return await window.__MV.queenAtk('Q_WAIL', 330)`, steps: { 4: `window.__MV.startAtk()` } },
     queen_flee: { n: 200, t0: 6, shots: seq(6, 190, 12), pre: `return await window.__MV.queenAtk('Q_SWEEP', 200)`, steps: { 4: `{ const e = window.__MV.queen(); e.cd = 9; e.hp = Math.floor(e.def.hp * e.def.phaseAt) - 1; }` } },
@@ -259,7 +272,7 @@ try {
       else log(`${id.padEnd(12)} ${note}\n      ${JSON.stringify(r)}`);
       continue;
     }
-    const r = await page.evaluate((P) => window.__MV.run(P), { n: Mo.n, shots: Mo.shots, t0: Mo.t0, steps: Mo.steps ?? {}, rule: Mo.rule ?? null, probes: Mo.probes ?? null, turn: !!Mo.turn, cols: Mo.cols ?? 4, sparse: !!Mo.sparse });
+    const r = await page.evaluate((P) => window.__MV.run(P), { n: Mo.n, shots: Mo.shots, t0: Mo.t0, steps: Mo.steps ?? {}, rule: Mo.rule ?? null, probes: Mo.probes ?? null, lights: Mo.lights ?? null, turn: !!Mo.turn, cols: Mo.cols ?? 4, sparse: !!Mo.sparse });
     fs.writeFileSync(`${OUT}/${DEV}_${TIER || 'def'}_${id}.png`, Buffer.from(r.png.split(',')[1], 'base64')); delete r.png;
     if (Mo.after) { try { r.after = await page.evaluate(Mo.after); } catch (e) { r.after = String(e); } }
     const w = (k) => Math.max(...r.rows.map((q) => q[k] ?? 0)), sn = {}; for (const s of r.snd) sn[s[1]] = (sn[s[1]] || 0) + 1;

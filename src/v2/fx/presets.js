@@ -714,7 +714,7 @@ const MG = {
   screamRed: RG({ r0: 4, r1: 235, dur: 0.27, hold: 0.1, col: [2.0, 0.3, 0.14], str: 0.85, width: 2.2, ky: 0.7, ease: 0 }),
   // MAGICFIX: THE BURST - on the tick the scream hurts, her voice STANDS from her mouth to the reach: a shell that is at the reach at once (r0 = r1), cold light on everything
   // inside it (fill) and the danger colour in its edge, gone in a fifth of a second. The rings above run after it as its echo (they took 0.22 s to reach a hero at 170 px).
-  screamBurst: RG({ r0: 235, r1: 235, dur: 0.02, hold: 0.2, col: [0.62, 0.9, 1.45], str: 1.15, width: 3.6, ky: 0.7, fill: 0.95, ease: 0 }),
+  screamBurst: RG({ r0: 235, r1: 235, dur: 0.02, hold: 0.2, col: [0.62, 0.9, 1.45], str: 1.15, width: 3.6, ky: 0.7, fill: 0.8, ease: 0 }),
   screamBurstRed: RG({ r0: 229, r1: 229, dur: 0.02, hold: 0.16, col: [2.0, 0.3, 0.14], str: 0.8, width: 2.2, ky: 0.7, ease: 0 }),
   tear: RG({ r0: 10, r1: 520, dur: 0.6, hold: 0.15, col: [0.6, 0.88, 1.4], str: 1.0, width: 3, ky: 0.5, gap: 40, gapStr: 0.4, dim: 0.5 }),
   // quads
