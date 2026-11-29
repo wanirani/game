@@ -587,6 +587,36 @@ try {
     ok('WHIP3 what stays: a skill pressed inside the first hit and a blow one tick later - the press is dropped, no hook after the stun', carried && r === 'hurt' && after === 0 && !s.log.some((l) => l[0] === 'hook'), `carried before the blow ${carried} · the blow ${r} · carried after it ${after} · hook events ${s.log.filter((l) => l[0] === 'hook').length}`); }
 }
 
+// ── WHIP3: strikePreview - who the running move would strike, asked by the scene for the lash (W2; PLAY_API 11) ──
+{
+  // everything a rule reads, as one string (numbers, strings, flags of the Sim, the hero, the enemies; not the scratch arrays)
+  const snap = (s) => { const pick = (o) => { const r = {}; for (const k in o) { const v = o[k]; if (typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean' || v === null) r[k] = v; else if (v instanceof Set) r[k] = [...v]; } return r; };
+    return JSON.stringify([pick(s), pick(s.hero), pick(s.hero.roll), pick(s.hero.safe), s.enemies.map(pick), s.shots.length]); };
+  const out = new Float32Array(12), bad = [], early = {}; let cases = 0, named = 0, same = true, lastPast = 0;
+  for (const id of Object.keys(MOVES)) for (let k = 0; k < 8; k++) {
+    const mv = MOVES[id], a = (k * Math.PI) / 4, ca = Math.cos(a), sa = Math.sin(a), reach = mv.box ? mv.box.f1 : mv.arc.r, side = mv.box ? mv.box.side * 0.8 : reach * 0.7;
+    const at = (f, r) => ({ x: 700 + ca * f + sa * r, z: 500 + sa * f - ca * r });
+    // three asleep: one ahead, one at the edge of the shape beside him, one behind (outside every shape but the third hit's arc edge) - and a faint ghost ahead, which is never struck
+    const s = new Sim(flatArena(1400, 1000, [{ kind: 'melee', ...at(reach * 0.6, 0), active: false, wake: 'trigger' }, { kind: 'melee', ...at(mv.box ? reach * 0.5 : 0, side), active: false, wake: 'trigger' }, { kind: 'melee', ...at(-70, -20), active: false, wake: 'trigger' }, { kind: 'ghost', ...at(reach * 0.4, -20), active: false, wake: 'trigger' }]), {});
+    const h = s.hero, hits = []; s.hooks.hit = (e) => { hits.push(e.id); };
+    h.x = 700; h.z = 500; h.dirX = ca; h.dirZ = sa; for (const e of s.enemies) { e.hp = e.hpMax = 99999; }
+    const before0 = s.strikePreview(out); if (mv.kind === 'plunge') { h.onGround = false; h.y = 120; h.vy = 0; } if (mv.kind === 'whip') h.whipLv = 1;
+    s._startMove(h, mv, ca, sa, true);
+    let prev = null, prevPast = false, after = -1, ticks = 0;
+    for (let t = 0; t < 30 && !hits.length; t++) {
+      s.update(DT, { mx: ca, mz: sa }); s.stop = 0; ticks++;
+      if (hits.length) { after = s.strikePreview(out); break; }
+      const s0 = snap(s), n = s.strikePreview(out); if (snap(s) !== s0) same = false;
+      const ids = []; for (let i = 0; i < n; i++) { let best = null, bd = 1e9; for (const e of s.enemies) { const d = Math.hypot(e.x - out[i * 3], e.z - out[i * 3 + 2]); if (d < bd) { bd = d; best = e; } } if (best && bd < 9) ids.push(best.id); else ids.push(-1); }
+      prev = ids; prevPast = h.moveT >= mv.hit[0];
+    }
+    cases++; const A = hits.slice().sort().join(','), B = prev ? prev.slice().sort().join(',') : 'none'; if (prevPast) { lastPast++; early[id] = 1; }
+    if (hits.length && A === B && after === 0 && before0 === 0) named++; else bad.push(`${id} facing ${k * 45}: struck [${A}] after ${ticks} ticks, the preview of the tick before named [${B}], on the hit tick it says ${after}, before the move ${before0}`);
+  }
+  ok(`WHIP3 strikePreview names exactly the enemies the window's first tick then strikes, and nobody once the window has opened (six moves x eight facings, three asleep around him and a faint ghost ahead)`, named === cases && cases === 48, bad.slice(0, 3).join(' | ') || `${named} of ${cases} · in ${lastPast} of them the move time was already past hit[0] on that last wind-up tick (${Object.keys(early).join(' ')}) - the rules test the window with the time before the tick's step, and so does the preview`);
+  ok('WHIP3 strikePreview changes nothing: the Sim, the hero and the enemies are the same before and after every call', same && lastPast >= 8);
+}
+
 Math.random = realRandom;
 console.log(`\n${pass} passed, ${fail} failed`);
 if (fail) { console.log('FAILED:\n  ' + fails.join('\n  ')); process.exit(1); }

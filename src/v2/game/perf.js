@@ -1,8 +1,9 @@
 // v2g perf settings — reads localStorage['bn.v2.perf'] written by the bench scene (docs/v2/PERF_NOTES.md) + address options.
 // The render size itself is chosen in res.js (device pixel ratio, tier caps, automatic step-down); resK here is the saved factor on top.
 export function readPerf() {
-  const o = { resK: 1, everyFrame: true, post: false, tier: 'mid', debug: false, texCap: 1024, saved: false, hz: 0, ui: null, auto: true, aa: true, area: null, spawn: null, story: null };
+  const o = { resK: 1, everyFrame: true, post: false, tier: 'mid', debug: false, texCap: 1024, saved: false, hz: 0, ui: null, auto: true, aa: true, area: null, spawn: null, story: null, ringaa: true };
   try { const u = globalThis.localStorage?.getItem('bn.v2.ui'); if (u === '1') o.ui = true; else if (u === '0') o.ui = false; } catch { /* private mode */ }
+  try { if (globalThis.localStorage?.getItem('bn.v2.ringaa') === '0') o.ringaa = false; } catch { /* private mode */ }   // FX3: the multisampled copy of the ring pass (src/v2/fx/worldrings.js) - on unless switched off
   let P = null; try { P = JSON.parse(globalThis.localStorage?.getItem('bn.v2.perf') ?? 'null'); } catch { P = null; }
   if (P && P.v === 1) {
     o.saved = true;
@@ -23,6 +24,8 @@ export function readPerf() {
     const u = Q.get('v2ui'); if (u === '1') o.ui = true; else if (u === '0') o.ui = false;
     if (Q.get('v2auto') === '0') o.auto = false;   // keep the render size fixed (captures, measurements)
     if (Q.get('v2aa') === '0') o.aa = false;       // no antialiasing (to compare)
+    const ra = Q.get('v2ringaa');   // FX3: v2ringaa=0 = rings of light go through the plain copy as before (jagged outlines while a ring lives), =1 = the multisampled copy again. Remembered
+    if (ra === '0' || ra === '1') { o.ringaa = ra === '1'; try { globalThis.localStorage?.setItem('bn.v2.ringaa', ra); } catch { /* private mode */ } }   // ('bn.v2.ringaa'), so one visit with the option switches a phone for good
     const a = Q.get('area'); if (a && /^[a-z0-9_]+$/.test(a)) o.area = a;
     const sy = Q.get('v2story'); if (sy === '1') o.story = true; else if (sy === '0') o.story = false;   // the story plug-in (seams.js STORY_LOADER)
     const sp = Q.get('spawn'); if (sp && /^[a-z0-9_]+$/.test(sp)) o.spawn = sp;

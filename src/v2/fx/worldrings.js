@@ -9,13 +9,15 @@
 //   const h = fx.rings.play(ECHO, x, y, z, 1, 1);                                                        // no allocation; -1 = the pool is full
 //   fx.rings.sector(h, dx, dz, halfAngle);  fx.rings.radius(h);  fx.rings.stop(h, 0.12);
 //
-// The scene (src/v2/game/index.js _gl):   const t = fx.rings.active ? fx.rings.target(w, h) : null;  fx.post.begin(w, h, t);  ... the frame ...
+// The scene (src/v2/game/index.js _gl):   const t = fx.rings.active ? fx.rings.target(w, h, multi) : null;  fx.post.begin(w, h, t);  ... the frame ...
 //                                         fx.post.end(...);  if (t) fx.rings.compose(w, h, fx.post, eye, right, up, fwd, sx, sy, A, B);
-// Cost while a ring is alive: the frame goes through one copy (w x h x 8 bytes, kept once made) and one more draw (a full-screen triangle, 8 rings at
-// most in its loop). No ring alive = nothing: no copy, no pass, no draw. Rings run on the effect clock (they slow with a hit-stop and with slow motion).
-// EDGES (MAGICFIX 2026-11-29): the copy is not multisampled, the screen at mid / high is (4 samples): while a ring lives, 1.76 % of the pixels differ by more than 12/255 and
-// silhouettes are jagged. An edge-smoothing step inside this pass was built and measured (rings.smooth, below) and is OFF: it does not bring the picture back. Still open: the rings
-// blended over the antialiased picture from a depth-only copy, or a multisampled copy with a depth resolve (only a phone can prove that path). Until then a ring's life is kept short.
+// Cost while a ring is alive: the frame goes through one copy (w x h x 8 bytes, kept once made; + w x h x 8 x samples where the copy is multisampled) and one
+// more draw (a full-screen triangle, 8 rings at most in its loop). No ring alive = nothing: no copy, no pass, no draw. Rings run on the effect clock (they slow with a hit-stop and with slow motion).
+// EDGES (FX3 2026-11-29): where the screen is antialiased (mid / high: the context's multisampling) and the post pass is off, the frame is drawn into MULTISAMPLED render
+// buffers (colour + depth, the screen's own sample count) and resolved by blitFramebuffer into the two textures the pass reads - silhouettes stay as smooth as in the frames
+// without a ring (before: 0.7-2.1 % of the pixels changed by more than 12/255 for as long as a ring lived). Made once (w x h x 8 bytes x samples), made again only when the size
+// changes; today's plain copy stays the path at the low tier (no antialiasing), with the post pass on, when the buffers are refused or the first resolve raises a GL error, and when
+// the owner's switch says so (target(w, h, false): the address option v2ringaa=0, src/v2/game/perf.js). Only a phone can prove what the samples cost. docs/v2/FX.md 17.1
 import { program } from './engine.js';
 
 export const MAX_RINGS = 8;
@@ -41,34 +43,10 @@ uniform vec4 uP[${MAX_RINGS}];   // strength · ky · gap of the second ring · 
 uniform vec4 uK[${MAX_RINGS}];   // colour · half-width
 uniform vec4 uS[${MAX_RINGS}];   // sector: dir x, dir z, cos(half angle) (-2 = all round) · strength of the second ring
 uniform vec4 uGrade;             // the whole picture warms / cools: rgb multiplier · amount
-uniform vec2 uPx; uniform float uAA;   // one pixel of the copy · 1 = smooth its edges (MAGICFIX)
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
   vec3 c = texture(uScene, vUV).rgb;
-  float zc = texture(uDepth, vUV).r, wc = uAB.y / (zc * 2.0 - 1.0 - uAB.x), geo = 0.0;
-  if (uAA > 0.5) {   // is this pixel on a SILHOUETTE? (the depth bends here: multisampling smooths exactly these, and leaves the texture inside a surface alone - so does this)
-    float wl = uAB.y / (texture(uDepth, vUV - vec2(uPx.x, 0.0)).r * 2.0 - 1.0 - uAB.x), wr = uAB.y / (texture(uDepth, vUV + vec2(uPx.x, 0.0)).r * 2.0 - 1.0 - uAB.x);
-    float wd = uAB.y / (texture(uDepth, vUV - vec2(0.0, uPx.y)).r * 2.0 - 1.0 - uAB.x), wu = uAB.y / (texture(uDepth, vUV + vec2(0.0, uPx.y)).r * 2.0 - 1.0 - uAB.x);
-    geo = max(abs(wl + wr - 2.0 * wc), abs(wd + wu - 2.0 * wc)) > 0.012 * wc ? 1.0 : 0.0;
-  }
-  if (geo > 0.5) {
-    // EDGES (MAGICFIX 2026-11-29): the copy has no multisampling, the screen it stands in for has four samples - every silhouette turned jagged for as long as a ring
-    // lived. The copy's edges are smoothed here, in this pass, by texture fetches only: where the brightness of the four diagonal neighbours differs enough, the pixel
-    // becomes the mean of four taps ALONG the edge (the small FXAA) - only on silhouettes (geo, from the depth copy: 4 depth fetches per pixel, 8 colour fetches on an edge).
-    const vec3 LUM = vec3(0.299, 0.587, 0.114);
-    float lNW = dot(texture(uScene, vUV + vec2(-1.0, -1.0) * uPx).rgb, LUM), lNE = dot(texture(uScene, vUV + vec2(1.0, -1.0) * uPx).rgb, LUM);
-    float lSW = dot(texture(uScene, vUV + vec2(-1.0, 1.0) * uPx).rgb, LUM), lSE = dot(texture(uScene, vUV + vec2(1.0, 1.0) * uPx).rgb, LUM), lM = dot(c, LUM);
-    float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
-    if (lMax - lMin > max(0.0312, lMax * 0.125)) {
-      vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
-      float red = max((lNW + lNE + lSW + lSE) * 0.03125, 0.0078125), rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);
-      dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * uPx;
-      vec3 ca = 0.5 * (texture(uScene, vUV + dir * (1.0 / 3.0 - 0.5)).rgb + texture(uScene, vUV + dir * (2.0 / 3.0 - 0.5)).rgb);
-      vec3 cb = ca * 0.5 + 0.25 * (texture(uScene, vUV - dir * 0.5).rgb + texture(uScene, vUV + dir * 0.5).rgb);
-      float lB = dot(cb, LUM);
-      c = (lB < lMin || lB > lMax) ? ca : cb;
-    }
-  }
+  float zc = texture(uDepth, vUV).r, wc = uAB.y / (zc * 2.0 - 1.0 - uAB.x);
   float z = zc;
   vec2 n = vUV * 2.0 - 1.0;
   float w = wc;
@@ -110,10 +88,9 @@ export class WorldRings {
     this.g = new Float32Array([1, 1, 1, 0]); this.gA = 0.5; this.gT = 0.5; this.gDur = 0;      // the grade: colour · amount now | its strength, clock and length
     this.gA = 0; this.gT = 0;
     this._v3 = new Float32Array(3); this._v2 = new Float32Array(2);
-    // smooth = the switch of the edge smoothing, OFF: measured with the verifier's probe (a ring of zero strength, mid tier, 891 x 673) it does not earn its fetches - pixels changed by
-    // more than 12/255: 1.76 % without it, 2.27 % with a plain FXAA (it also blurs the texture inside surfaces), 1.67 % when only silhouettes are smoothed; by more than 36: 0.21 / 0.18 /
-    // 0.18 %. What multisampling adds is coverage of thin things (the rim on people, the lash, leaves), and a filter after the fact cannot bring that back. · aa = does the screen have multisampling? (asked once)
-    this.smooth = false; this.aa = -1;
+    // the multisampled copy (EDGES above). ms: -1 = not asked yet · 0 = not on this machine (no antialiased screen, the buffers were refused, the first resolve raised an error) ·
+    // n = the samples · msOn = did THIS frame go through it (target() says, compose() resolves) · post = the engine's post pass (fx/index.js sets it)
+    this.ms = -1; this.msFbo = null; this.msCol = null; this.msDep = null; this.msW = 0; this.msH = 0; this.msOn = false; this.msBytes = 0; this.msWhy = ''; this.post = null; this._inv = null;
     this.pr = null; this.vao = null; this.tex = null; this.depth = null; this.fbo = null; this.w = 0; this.h = 0; this.bytes = 0; this.draws = 0; this.passes = 0;
     try { this.pr = program(gl, VS, FS, 'fx.worldrings'); this.vao = gl.createVertexArray(); gl.useProgram(this.pr.p); gl.uniform1i(this.pr.u.uScene, 0); gl.uniform1i(this.pr.u.uDepth, 1); }
     catch (e) { this.pr = null; console.warn('[fx] world rings are left out:', String(e?.message ?? e)); }
@@ -163,19 +140,60 @@ export class WorldRings {
     const g = this.g;
     if (this.gDur > 0) { const t = (this.gT += dt), D = this.gDur; if (t >= D) { this.gDur = 0; g[3] = 0; } else { const a = Math.min(1, t / 0.5), b = Math.min(1, (D - t) / 1.2); g[3] = this.gA * a * a * (3 - 2 * a) * b; } }
   }
-  /** the frame buffer this frame is drawn into (colour + depth of w x h; made once, made again when the size changes) */
-  target(w, h) {
+  /** the frame buffer this frame is drawn into (colour + depth of w x h; made once, made again when the size changes).
+   *  multi = false: the owner's switch - never the multisampled copy (today's plain copy at every tier). The answer may differ from frame to frame (the post pass switched on). */
+  target(w, h, multi) {
+    if (!(this.fbo && this.w === w && this.h === h)) this._copy(w, h);
+    this.msOn = false;
+    if (multi === false || this.ms === 0 || (this.post !== null && this.post.enabled)) return this.fbo;   // (with the post pass on the frame never was multisampled: its case stays as it is)
+    if (this.msW !== w || this.msH !== h) this._multi(w, h);
+    if (this.msFbo === null) return this.fbo;
+    this.msOn = true; return this.msFbo;
+  }
+  _copy(w, h) {
     const gl = this.gl;
-    if (this.fbo && this.w === w && this.h === h) return this.fbo;
     if (this.fbo) { gl.deleteFramebuffer(this.fbo); gl.deleteTexture(this.tex); gl.deleteTexture(this.depth); }
     gl.activeTexture(gl.TEXTURE0);
     const mk = (depth) => { const t = gl.createTexture(), f = depth ? gl.NEAREST : gl.LINEAR; gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, depth ? gl.DEPTH_COMPONENT24 : gl.RGBA8, w, h);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
-    this.tex = mk(false); this.depth = mk(true); this.w = w; this.h = h; this.bytes = w * h * 8;
+    this.tex = mk(false); this.depth = mk(true); this.w = w; this.h = h; this.bytes = w * h * 8 + this.msBytes;
     this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.depth, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null);
-    return this.fbo;
+  }
+  _freeMs() { const gl = this.gl; if (this.msFbo) gl.deleteFramebuffer(this.msFbo); if (this.msCol) gl.deleteRenderbuffer(this.msCol); if (this.msDep) gl.deleteRenderbuffer(this.msDep); this.msFbo = this.msCol = this.msDep = null; this.msBytes = 0; this.bytes = this.w * this.h * 8; }
+  /** the multisampled buffers of w x h (after _copy of the same size). Called when the size changes, never per frame. Leaves ms = 0 and no buffers when this machine cannot. */
+  _multi(w, h) {
+    const gl = this.gl; this._freeMs(); this.msW = w; this.msH = h;
+    if (this.ms < 0) {   // asked once per engine: is the SCREEN multisampled, and with how many samples? (bound here: the screen. An antialiased context that does not say: four)
+      let n = 0;
+      try { const ca = gl.getContextAttributes(); gl.bindFramebuffer(gl.FRAMEBUFFER, null); if (ca && ca.antialias) { n = gl.getParameter(gl.SAMPLES) | 0; if (n < 2) n = 4; n = Math.min(n, gl.getParameter(gl.MAX_SAMPLES) | 0); } } catch { n = 0; }
+      this.ms = n > 1 ? n : 0; this._inv = [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT];
+      if (!this.ms) { this.msWhy = 'the screen is not antialiased'; return; }
+    }
+    const n = this.ms; let ok = false, why = '';
+    try {
+      const rb = (fmt) => { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, fmt, w, h); return r; };
+      this.msCol = rb(gl.RGBA8); this.msDep = rb(gl.DEPTH_COMPONENT24); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+      this.msFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.msFbo);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.msCol); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.msDep);
+      ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; if (!ok) why = 'the multisampled frame buffer is not complete';
+      if (ok) {   // THE FIRST RESOLVE of these buffers, here and not inside a frame: gl.getError is asked once after it (old errors are let out first) - never per frame
+        for (let i = 0; i < 8 && gl.getError() !== gl.NO_ERROR; i++) { /* someone else's */ }
+        this._resolve(w, h);
+        const er = gl.getError(); if (er !== gl.NO_ERROR) { ok = false; why = 'the resolve raised GL error 0x' + er.toString(16); }
+      }
+    } catch (e) { ok = false; why = String(e && e.message ? e.message : e); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) { this._freeMs(); this.ms = 0; this.msWhy = why; console.warn('[fx] world rings: no multisampled copy (' + why + ') - the plain copy is used'); return; }
+    this.msBytes = w * h * 8 * n; this.bytes = this.w * this.h * 8 + this.msBytes;
+  }
+  /** the multisampled frame -> the two textures the pass reads (same size, same formats; depth: NEAREST). The samples are let go afterwards (a tiled GPU need not store them). */
+  _resolve(w, h) {
+    const gl = this.gl;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.msFbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fbo);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, this._inv);
   }
   /**
    * after the frame (and the post pass) has been drawn into target(): the screen = the frame + the rings.
@@ -184,7 +202,8 @@ export class WorldRings {
    */
   compose(w, h, post, eye, R, U, F, sx, sy, A, B) {
     const gl = this.gl, p = this.pr, u = p.u, V3 = this._v3, V2 = this._v2;
-    if (post && post.active && post.scene) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, post.scene); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fbo); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST); }
+    if (this.msOn) this._resolve(w, h);   // EDGES: the frame was drawn with the screen's own samples - resolved here into the textures below
+    else if (post && post.active && post.scene) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, post.scene); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fbo); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
     gl.bindVertexArray(this.vao); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
     gl.useProgram(p.p);
@@ -193,10 +212,6 @@ export class WorldRings {
     gl.uniform3fv(u.uEye, eye); V3[0] = R[0] / sx; V3[1] = R[1] / sx; V3[2] = R[2] / sx; gl.uniform3fv(u.uR, V3);
     V3[0] = U[0] / sy; V3[1] = U[1] / sy; V3[2] = U[2] / sy; gl.uniform3fv(u.uU, V3); gl.uniform3fv(u.uF, F);
     V2[0] = A; V2[1] = B; gl.uniform2fv(u.uAB, V2); gl.uniform1f(u.uT, this.fr[0] % 1000);
-    if (this.aa < 0) { const ca = gl.getContextAttributes(); this.aa = ca && ca.antialias && gl.getParameter(gl.SAMPLES) > 1 ? 1 : 0; }   // (the screen is bound here: its own sample count; once per engine)
-    // the copy's edges are smoothed only where the picture it stands in for is antialiased: a screen with multisampling, and the scene drawn straight into the copy
-    // (with the post pass on, the frame never was multisampled - smoothing it only while a ring lives would be a pop the other way). Low tier: no antialiasing, nothing changes.
-    V2[0] = 1 / w; V2[1] = 1 / h; gl.uniform2fv(u.uPx, V2); gl.uniform1f(u.uAA, this.smooth && this.aa === 1 && !(post && post.active) ? 1 : 0);
     gl.uniform1i(u.uN, this.live);
     if (this.live > 0) { gl.uniform4fv(u.uC, this.uC); gl.uniform4fv(u.uP, this.uP); gl.uniform4fv(u.uK, this.uK); gl.uniform4fv(u.uS, this.uS); }
     gl.uniform4fv(u.uGrade, this.g);
@@ -204,5 +219,5 @@ export class WorldRings {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(null);
   }
-  dispose() { const gl = this.gl; try { if (this.fbo) { gl.deleteFramebuffer(this.fbo); gl.deleteTexture(this.tex); gl.deleteTexture(this.depth); } if (this.pr) gl.deleteProgram(this.pr.p); if (this.vao) gl.deleteVertexArray(this.vao); } catch { /* context gone */ } this.fbo = this.tex = this.depth = this.pr = this.vao = null; this.bytes = 0; }
+  dispose() { const gl = this.gl; try { this._freeMs(); if (this.fbo) { gl.deleteFramebuffer(this.fbo); gl.deleteTexture(this.tex); gl.deleteTexture(this.depth); } if (this.pr) gl.deleteProgram(this.pr.p); if (this.vao) gl.deleteVertexArray(this.vao); } catch { /* context gone */ } this.fbo = this.tex = this.depth = this.pr = this.vao = this.msFbo = this.msCol = this.msDep = null; this.bytes = 0; this.msBytes = 0; this.msW = this.msH = 0; }
 }

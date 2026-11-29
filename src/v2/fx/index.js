@@ -45,6 +45,7 @@ class Fx {
     this.rings = new WorldRings(gl);                                // MAGIC: rings of light that run over the world, composed from the frame's depth (worldrings.js; the scene gives them the frame)
     this.fr = new Float64Array([0, 1, 0.4, 0]);                    // 프레임 값 [효과 시간, 밝기 조절, 가림 최소 알파, 효과 dt] — 모든 묶음이 이 배열을 같이 본다
     for (const m of [this.particles, this.quads, this.ribbons, this.meshes, this.lights, this.seqs, this.post, this.rings]) m.fr = this.fr;
+    this.rings.post = this.post;                                    // FX3: while the post pass is on, the ring copy is not multisampled (the frame never was) - worldrings.js target()
     this.groundY = opts.groundY ?? 0; this.onEvent = opts.onEvent ?? null; this.lightPools = !!opts.lightPools;
     this.postOn = opts.post !== false;
     this.feelOn = opts.feel !== false;                            // false 면 프리셋이 손맛(멈춤·흔들림·번쩍임)을 내지 않는다

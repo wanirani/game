@@ -87,9 +87,9 @@ function install() {
     const hd = R.play(RG({ r0: 5, r1: 5, dur: 1000, hold: 1, str: 0 }), h.x, h.y + 60, h.z, 1, 0);
     g.tick(1 / 60);
     const live = R.live, active = R.active;
-    const A = V.frame(true), A2 = V.frame(true), B = V.frame(false), B2 = V.frame(false);
+    const N0 = V.frame(false), A = V.frame(true), A2 = V.frame(true), B = V.frame(false), B2 = V.frame(false), glErr = gl.getError();   // (FX3: N0 = the plain frame BEFORE any frame of this tick went through the pass)
     R.stop(hd, 0.01); g.tick(1 / 60); g.tick(1 / 60);
-    const ab = V.diff(A, B), aa = V.diff(A, A2), bb = V.diff(B, B2);
+    const ab = V.diff(A, B), aa = V.diff(A, A2), bb = V.diff(B, B2), nb = V.diff(N0, B);
     // where to look: the hero, and the 24 px block with most strong changes on a bright ground
     const Q = {}; sc.project(h.x, h.y + 60, h.z, Q); const hx = (Q.x / g.viewW) * A.w, hyUp = A.h - 1 - (Q.y / g.viewH) * A.h;
     const bs = 24, bw = Math.floor(A.w / bs), bh = Math.floor(A.h / bs), cnt = new Float32Array(bw * bh), lm = new Float32Array(bw * bh);
@@ -97,8 +97,8 @@ function install() {
     let best = 0, bv = -1; for (let k = 0; k < cnt.length; k++) { const s = cnt[k] * (0.25 + lm[k] / (bs * bs * 255)); if (s > bv) { bv = s; best = k; } }
     const wx = (best % bw) * bs + bs / 2, wyUp = Math.floor(best / bw) * bs + bs / 2;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { area: v.area, tier: sc.fx.tier, post: !!(sc.fx.post && sc.fx.post.active), antialias: gl.getContextAttributes().antialias, samples: gl.getParameter(gl.SAMPLES), size: [A.w, A.h], smooth: R.smooth, ringsLive: live, passOn: active,
-      ringVsNone: ab, control_ringTwice: aa.n12 + '/' + aa.max, control_noneTwice: bb.n12 + '/' + bb.max, identical: ab.max === 0, worstBlock: { x: wx, yFromTop: A.h - 1 - wyUp, n36: cnt[best], luma: Math.round(lm[best] / (bs * bs)) },
+    return { area: v.area, tier: sc.fx.tier, post: !!(sc.fx.post && sc.fx.post.active), antialias: gl.getContextAttributes().antialias, samples: gl.getParameter(gl.SAMPLES), size: [A.w, A.h], ms: R.ms, msOn: R.msOn, msWhy: R.msWhy, copyBytes: R.w * R.h * 8, msBytes: R.msBytes, ringaa: sc.perf.ringaa, glError: glErr, ringsLive: live, passOn: active,
+      ringVsNone: ab, control_ringTwice: aa.n12 + '/' + aa.max, control_noneTwice: bb.n12 + '/' + bb.max, control_plainBeforeVsAfterThePass: nb.n12 + '/' + nb.max, identical: ab.max === 0, worstBlock: { x: wx, yFromTop: A.h - 1 - wyUp, n36: cnt[best], luma: Math.round(lm[best] / (bs * bs)) },
       heroPng: V.cropPng(A, B, hx, hyUp, 150, 110, 4), worstPng: V.cropPng(A, B, wx, wyUp, 150, 110, 4) };
   };
   /** REACH: rule = [cx, cy, cz, r, a0, a1] */

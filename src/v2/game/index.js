@@ -1254,7 +1254,7 @@ export default class V2Game extends Scene {
     this._decals(b, a); const nDecal = b.n - nSky;
     this._glows(b); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal;
     const cxT = this.cx.on ? this.cx.target(w, hgt) : null;   // CROSSING: while the ring runs over the old night / the new night opens, the frame goes into a copy (colour + depth) first
-    const rgT = !cxT && fx && fx.rings.active ? fx.rings.target(w, hgt) : null;   // MAGIC: while a ring of light runs over the world (echo, knell, lantern, the queen's voice) the frame goes into the effect engine's copy (src/v2/fx/worldrings.js)
+    const rgT = !cxT && fx && fx.rings.active ? fx.rings.target(w, hgt, this.perf.ringaa) : null;   // MAGIC: while a ring of light runs over the world (echo, knell, lantern, the queen's voice) the frame goes into the effect engine's copy (src/v2/fx/worldrings.js; FX3: multisampled where the screen is - switch v2ringaa)
     if (fx) fx.post.begin(w, hgt, cxT ?? rgT); else if (cxT) gl.bindFramebuffer(gl.FRAMEBUFFER, cxT);
     glr.begin(vp, W.fog, W.sky.top, this.A);
     glr.uploadDyn(b.n);
