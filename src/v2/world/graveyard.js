@@ -60,15 +60,15 @@ export function graveyard(era = 'now', flags = {}) {
   add('field', { t: 'prop', mesh: 'wheelbarrow', x: 1058, z: 1016, h: 50, rot: Math.PI / 2, solid: 35, solidZ: 54, solidH: 44, old: now, ...(now ? { tipX: 0, tip: 1.2 } : null) },
     { t: 'prop', mesh: 'woodpile', x: 147, z: 1185, h: 60, solid: 47, solidZ: 25, solidH: 50, old: now });
   // the grave field: rows of solid stones with clear lanes (the middle path x 500..700 and the cross path z 1460..1580 stay empty)
-  // THINGS (ENV_KIT 25 drop-in): a low thing within the reach (160) below the terrace edge is, to the rules, as tall as the terrace + a step - a body that comes off the
-  // edge above it meets its side in the air and comes down BESIDE it, not inside it (a top with `walk` there would be a way up to the terrace past the whip ring)
-  const under = (z, hh) => (z > 1850 - 175 ? Math.max(hh, TY + 20) : hh);
+  // HOPFIX (11-29): the stones, the coffin and the Valkrein stones near the terrace have their REAL heights again (60 / 50 / 70). THINGS had made the thirteen of them
+  // columns (`under()`: as tall to the rules as the terrace + a step, 160 - the five row stones on the terrace 300) so that no body came down inside one; the rules cure
+  // that themselves now (a body never rests inside a solid: src/v2/play/collide.js carryS, PLAY_API 14) - he jumps over a stone again and the coffin cuts no sight line
   const stones = [];
   for (let row = 0; row < 7; row++) for (let col = 0; col < 8; col++) {
     const x = 170 + col * 110 + (row % 2) * 40 + r() * 24, z = 1090 + row * 130 + r() * 30;
     if ((x > 470 && x < 730) || (z > 1430 && z < 1610) || z > 1900 || r() < 0.22 || (x > 730 && z < 1130)) continue;
     stones.push([Math.round(x), Math.round(z)]);
-    add('field', { t: 'prop', mesh: 'grave', kind: KINDS[(row * 3 + col) % KINDS.length], x: Math.round(x), z: Math.round(z), h: Math.round(72 + r() * 44), solid: 22, solidZ: 9, solidH: under(z, 60) });
+    add('field', { t: 'prop', mesh: 'grave', kind: KINDS[(row * 3 + col) % KINDS.length], x: Math.round(x), z: Math.round(z), h: Math.round(72 + r() * 44), solid: 22, solidZ: 9, solidH: 60 });
   }
   add('field', { t: 'prop', mesh: 'mausoleum', x: 600, z: 2040, w: 200, h: 150, d: 110, solid: 104, solidZ: 60, solidH: 200 },
     { t: 'prop', mesh: 'niche', x: 330, z: 2078, w: 170, h: 160, solid: 86, solidZ: 20 }, { t: 'prop', mesh: 'niche', x: 870, z: 2078, w: 170, h: 160, solid: 86, solidZ: 20 },
@@ -76,11 +76,11 @@ export function graveyard(era = 'now', flags = {}) {
     { t: 'prop', mesh: 'angel', x: 190, z: 1520, h: 196 }, { t: 'prop', mesh: 'angel', x: 1010, z: 1520, h: 196, flip: true },
     { t: 'deco', mesh: 'deadtree', x: -46, y: 0, z: 1090, h: 420 }, { t: 'deco', mesh: 'deadtree', x: 1250, y: 0, z: 1820, h: 400, flip: true }, { t: 'deco', mesh: 'deadtree', x: 1246, y: 0, z: 1130, h: 380 },   // the field's dead trees now stand OUTSIDE the side walls (crowns over the battlements): the generated tree has a wide root flare and hid the hero behind it
     { t: 'prop', mesh: 'cross', x: 400, z: 1700, h: 180, solid: 26, solidZ: 18 }, { t: 'prop', mesh: 'cross', x: 800, z: 1250, h: 170, solid: 26, solidZ: 18 },
-    { t: 'prop', mesh: 'coffin', x: 800, z: 1716, solid: 60, solidZ: 22, h: 62, solidH: under(1716, 50) },   /* (770, 1730 left 26 px between its end and the fallen stair: a slot that looks open to a body of 28 - the story bot pushed into it for 3000 ticks, 11-19; now 56) */ { t: 'prop', mesh: 'coffin', x: 300, z: 1300, solid: 56, solidZ: 20, h: 58, solidH: 46, flip: true },
+    { t: 'prop', mesh: 'coffin', x: 800, z: 1716, solid: 60, solidZ: 22, h: 62, solidH: 50 },   /* (770, 1730 left 26 px between its end and the fallen stair: a slot that looks open to a body of 28 - the story bot pushed into it for 3000 ticks, 11-19; now 56) */ { t: 'prop', mesh: 'coffin', x: 300, z: 1300, solid: 56, solidZ: 20, h: 58, solidH: 46, flip: true },
     { t: 'prop', mesh: 'chapel', x: 172, z: 2012, h: 220, solid: 60, solidZ: 72, solidH: 210 },   // a small tomb chapel in the back corner (generated model; against the back and side walls: nothing walkable behind it). It took the place of a dead tree
     LP(470, 1010), LP(730, 1010, { flip: true }), LP(470, 1520), LP(730, 1880, { flip: true }), LP(250, 1530), LP(950, 1530, { flip: true }),
     // the four Valkrein stones beside the middle path
-    ...[[452, 1640, 'point', 120], [452, 1730, 'round', 110], [452, 1820, 'round', 110], ...(now ? [[748, 1640, 'broken', 100]] : [])].map(([x, z, kind, h]) => ({ t: 'prop', mesh: 'grave', kind, x, z, h, solid: 26, solidZ: 10, solidH: under(z, 70) })),
+    ...[[452, 1640, 'point', 120], [452, 1730, 'round', 110], [452, 1820, 'round', 110], ...(now ? [[748, 1640, 'broken', 100]] : [])].map(([x, z, kind, h]) => ({ t: 'prop', mesh: 'grave', kind, x, z, h, solid: 26, solidZ: 10, solidH: 70 })),
     // THINGS (11-29): the third Valkrein stone stands 20 px before the terrace wall (z 1830..1850) - a slot no body fits in (28), but one that came off the edge above the stone
     // was held by the stone's side in the air and dropped INTO the slot, wedged between stone and wall. The story's stone stays where it is: an unseen blocker closes the slot up
     // to the terrace + a step, so that stretch of the edge (x 426..478) holds a body like a rail and he goes off beside it (gap rule: 0 = closed)

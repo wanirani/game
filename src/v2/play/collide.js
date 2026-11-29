@@ -77,7 +77,7 @@ export function moveXZs(W, e, S) {
 // Numbers go through fields of S (see groundAtS); nothing is allocated; no randomness.
 export const CARRY = Object.freeze({ v: 360, max: 8, eps: 0.05, lead: 3, cell: 10, rim: 10, look: 400 });
 const C_TINY = 1e-6, C_LEAD = 3, C_CELL = 10, C_RIM = 10, C_LOOK = 400;
-const PQ = new Int8Array(2 * 441), PV = new Uint8Array(441);   // the pocket test's queue and marks (a lattice of 21 x 21 cells; made once)
+const PQ = new Int8Array(2 * 441), PV = new Uint8Array(441), PG = new Float64Array(441);   // the pocket test's queue, marks and ground heights (a lattice of 21 x 21 cells; made once)
 /** does body e fit at (S.qx, S.qz), at its own height: free of every solid it overlaps in height? */
 export function fitsS(W, e, S) {
   const x = S.qx, z = S.qz, B = W.boxes, r = +e.r - C_TINY, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + STEP_UP;
@@ -94,28 +94,28 @@ export function fitsS(W, e, S) {
  * cell of (S.cax, S.caz) · 0 = a pocket (shut in: no place). S.qx, S.qz are kept.
  */
 export function opensS(W, e, S) {
-  const x = S.qx, z = S.qz, feet = +e.y + STEP_UP, lo = S.cg - STEP_DOWN, ai = Math.round((S.cax - x) / C_CELL), aj = Math.round((S.caz - z) / C_CELL);
+  const x = S.qx, z = S.qz, y0 = +e.y, g0 = S.cg, ai = Math.round((S.cax - x) / C_CELL), aj = Math.round((S.caz - z) / C_CELL);
   let sum = 0;
-  for (let k = 0; k < 4; k++) {
-    const dx = k === 0 ? C_CELL : k === 1 ? -C_CELL : 0, dz = k === 2 ? C_CELL : k === 3 ? -C_CELL : 0;
-    for (let n = 1; n <= C_RIM; n++) { S.qx = x + dx * n; S.qz = z + dz * n; if (!fitsS(W, e, S)) break; S.qy = feet; groundAtS(W, S); if (!(S.g >= lo)) break; sum++; }
+  for (let k = 0; k < 4; k++) {   // (a walk follows the ground: a step up to STEP_UP, down to STEP_DOWN at a time - stairs are a way)
+    const dx = k === 0 ? C_CELL : k === 1 ? -C_CELL : 0, dz = k === 2 ? C_CELL : k === 3 ? -C_CELL : 0; let gy = g0;
+    for (let n = 1; n <= C_RIM; n++) { S.qx = x + dx * n; S.qz = z + dz * n; S.qy = gy + STEP_UP; groundAtS(W, S); const gn = S.g; if (!(gn >= gy - STEP_DOWN)) break; e.y = gn; if (!fitsS(W, e, S)) break; gy = gn; sum++; }
   }
-  S.qx = x; S.qz = z;
+  e.y = y0; S.qx = x; S.qz = z;
   if (sum >= 2 * C_RIM) return 2;
   if (ai >= -1 && ai <= 1 && aj >= -1 && aj <= 1) return 1;
-  PV.fill(0); PV[220] = 1; PQ[0] = 0; PQ[1] = 0; let head = 0, tail = 1, open = 0;
+  PV.fill(0); PV[220] = 1; PG[220] = g0; PQ[0] = 0; PQ[1] = 0; let head = 0, tail = 1, open = 0;
   while (head < tail && open === 0) {
-    const i = PQ[head * 2], j = PQ[head * 2 + 1]; head++;
+    const i = PQ[head * 2], j = PQ[head * 2 + 1], gy = PG[(j + C_RIM) * 21 + i + C_RIM]; head++;
     for (let k = 0; k < 4; k++) {
       const a = i + (k === 0 ? 1 : k === 1 ? -1 : 0), b = j + (k === 2 ? 1 : k === 3 ? -1 : 0), m = (b + C_RIM) * 21 + a + C_RIM;
       if (PV[m] === 1) continue;
-      PV[m] = 1; S.qx = x + a * C_CELL; S.qz = z + b * C_CELL; if (!fitsS(W, e, S)) continue;
-      S.qy = feet; groundAtS(W, S); if (!(S.g >= lo)) continue;
+      S.qx = x + a * C_CELL; S.qz = z + b * C_CELL; S.qy = gy + STEP_UP; groundAtS(W, S); const gn = S.g; if (!(gn >= gy - STEP_DOWN)) continue;
+      e.y = gn; if (!fitsS(W, e, S)) continue;
       if (a === C_RIM || a === -C_RIM || b === C_RIM || b === -C_RIM || (a - ai >= -1 && a - ai <= 1 && b - aj >= -1 && b - aj <= 1)) { open = 1; break; }
-      PQ[tail * 2] = a; PQ[tail * 2 + 1] = b; tail++;
+      PV[m] = 1; PG[m] = gn; PQ[tail * 2] = a; PQ[tail * 2 + 1] = b; tail++;
     }
   }
-  S.qx = x; S.qz = z; return open;
+  e.y = y0; S.qx = x; S.qz = z; return open;
 }
 export function carryS(W, e, S) {
   const B = W.boxes, r = +e.r, x = +e.x, z = +e.z, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), feet = y + STEP_UP;
