@@ -1,16 +1,16 @@
 {
  "versionName": "1.0.0",
- "versionCode": 464585,
- "sha256": "ae9436b1ca3c06f61b443c9140769bff796669edd1f2b33dce9184f4975a3737",
- "bytes": 26217028,
- "url": "downloads/BloodNocturne3D-1.0.0-464585.apk",
- "built": "2026-11-19T16:18:00Z",
+ "versionCode": 479147,
+ "sha256": "3f0ba56d736dd93b608e312525b2f77a566bb44461cffbb094bad6aef3810bf3",
+ "bytes": 26282564,
+ "url": "downloads/BloodNocturne3D-1.0.0-479147.apk",
+ "built": "2026-11-29T19:16:00Z",
  "signingCertSha256": "efaee88b9ff54bf116c2aae40e358ec073d4a7729261b1b6ac2da5e7a24ed60f",
  "appId": "com.bloodnocturne.game3d",
  "label": "블러드 녹턴 3D",
- "note": "3D app update. New screens in the kit's style: the chronicle is an open book of two pages - that night 1697 on the left, tonight 1797 on the right - where a deed and what became of it stand on one row, joined across the fold; the bag shows what the hero carries (things of the story, things that are used up, the silver); what he takes and what the chronicle writes come up as cards beside the game, and a book chip stays until the book is opened; a choice (the silver or the iron key, stone or wood) is two large cards confirmed by a second tap; Rook sells for the silver from jars: a draught that is used by itself when the hero would fall (two at most), bell oil and a guide candle. After the ending card the chronicle opens once. The whip: the lash now touches the enemy on the very tick the hit lands, together with the freeze, the flash and the sound; the streak no longer kinks, the lash leaves the hand without a gap, and a hit on an enemy beside the hero swings over instead of jumping there. A bell that will not answer is felt without reading: a grey ring, the hero thrown back, one dull toll and one heavy vibration, free again after half a second. A skill or hook pressed during a roll, a stun or in the air fires the moment the hero is free, and a queued combo hit is no longer wiped by a stray skill press (a jump or a roll still takes its place). Many enemies or jars struck in one tick sound like many, and the finishing blow sounds on its tick at full level. Fixed: the back key during a bell crossing no longer leaves the game; the place name no longer shows through the pause panel; the pause button is taken off during a crossing. Saves written by the previous three builds load and continue. Known: jars stand again when an area is entered again, so silver can be gathered without end (what can be bought is capped); the spark of a hit is drawn one frame after the contact; the hook under the graveyard ring during a fight answers about 84 presses of 100; the ending's closing banner is not seen for its time. The 2D app is unchanged (462996).",
+ "note": "3D app update. The game's magic has its own look now - sound made visible as rings of light that run over the floor, the gravestones and the walls: the bell's echo is a silver ring that reaches exactly as far as it searches and marks every hidden ghost it finds at its feet; the knell that sends the queen off hangs a bell of light over her and tolls three times, each toll a golden ring through the whole hall; Sera's lantern raises an amber dome that holds the ghosts inside it; the queen's sweep and scream are cold rings; at the ending one golden ring leaves the great bell and runs over the roofs, and the closing words are seen before the card. The queen's scream is seen on the very tick it hurts, the echo and the queen's voices are louder, and every hidden ghost shows on its own beat. The spark of a hit is drawn on the very frame of the contact. The world: ten new things made as 3D models stand in the village, the graveyard and the meadow (a grindstone and an anvil at the smithy, a trough and a bench on the square, wood piles, hayricks, a scarecrow, a wayside shrine with a burning candle, a fingerpost); the walls of the village and the graveyard are laid stone in courses; the meadow below the square and the land beyond the west gate can be seen; the fallen stair of the graveyard no longer swallows a hero pushed off the terrace; a body no longer comes to rest inside a thing after a jump - it slides off to the nearest free side; a roll pressed right after a jump no longer carries the hero far above the jump (the top of a jump is the top, with or without a roll). Saves of earlier builds continue.",
  "web": {
-  "buildHash": "b9219fbb8455",
-  "version": "1.0.0+20261119T1616.b2014d17"
+  "buildHash": "3ade9447f8fc",
+  "version": "1.0.0+20261129T1913.c7f8a8d2"
  }
 }
