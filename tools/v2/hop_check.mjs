@@ -10,7 +10,8 @@
 //           (2 strengths x 3 ways), rolled off, walked off and steered back, and JUMPED off (3 ways x 2 run-ups x long / short) - the drop-in tool's own flights
 //           fly the rules too since this round (tools/v2/world_dropin.mjs).
 //   Counted per body: AT REST INSIDE (its square deeper than 0.1 px in a solid it overlaps in height - any solid, a floor's side too), WEDGED (it rests free but
-//           cannot walk to any cell of the lane's reach grid: a pocket or a slot), PUT AT A FREE PLACE (the rule's fallback moved it in one tick: event unstuck),
+//           can neither walk to a cell of the lane's reach grid nor hop out: a trap), PUT AT A FREE PLACE (the rule's fallback moved it in one tick: event unstuck), IN A NOOK (it rests free behind a thing where the reach grid
+//           knows no ground, and hops out again - printed, not a failure: a jump over a jar lands there under any rules),
 //           the LARGEST CARRY in one tick (sim.carryMax, px) and the LONGEST TIME INSIDE (ticks in a row with its square in a solid).
 //
 //   node tools/v2/hop_check.mjs [--areas a,b] [--quick] [--v] [--json out.json]      exit 1 unless "at rest inside" and "wedged" are 0 in every area
@@ -35,7 +36,7 @@ export function hopCheck(area, W0, mods, opt = {}) {
   const B = W.boxes, hooks = area.stage.hookPoints ?? [], bells = (area.interact ?? []).filter((it) => it.kind === 'bell' && it.event === 'bell.ring');
   const seeds = [...Object.values(area.spawns).map((p) => [p.x, p.z]), ...hooks.filter((h) => h.to).map((h) => h.to), ...bells.map((b) => [b.x, b.z])];
   const G = reachGrid(W, 0, 0, 14, { noStart: true, seeds, hooks });
-  const R = { things: 0, hops: 0, drops: 0, edges: 0, inside: 0, wedged: 0, put: 0, carryMax: 0, longest: 0, fails: [], puts: [] }, FM = new Map(), PM = new Map();
+  const R = { things: 0, hops: 0, drops: 0, edges: 0, inside: 0, wedged: 0, put: 0, nook: 0, nookCarried: 0, carryMax: 0, longest: 0, fails: [], puts: [] }, FM = new Map(), PM = new Map();
   const fail = (what, how, eg) => { const k = what + '|' + how; let f = FM.get(k); if (!f) { FM.set(k, f = { what, how, n: 0, eg }); R.fails.push(f); } f.n++; };
   /** can a body resting at (x, z, y) walk to a cell of the reach grid? Pushes of 10 px in eight directions with the rules' own moveXZ (it slides along faces as the
    *  hero does, so a gap only just as wide as he is counts as a way), places 4 px apart, 900 at most */
@@ -60,7 +61,15 @@ export function hopCheck(area, W0, mods, opt = {}) {
     const eg = `${how} from (${from.map((v) => Math.round(v))}) -> rest (${h.x.toFixed(1)}, ${h.z.toFixed(1)}, y ${h.y.toFixed(1)})`;
     if (sim._put) { const k = what + '|put'; let f = PM.get(k); if (!f) { PM.set(k, f = { what, how: 'PUT at a free place (the fallback)', n: 0, eg }); R.puts.push(f); } f.n++; }
     if (b || !h.onGround) { R.inside++; fail(what, b ? `at rest INSIDE ${nameOf(b, area)}` : 'not on the ground', eg); }
-    else if (!canLeave(h.x, h.z, h.y)) { R.wedged++; fail(what, 'WEDGED (rests free, cannot walk to the reach)', eg); }
+    else if (!canLeave(h.x, h.z, h.y)) {   // a nook the reach grid does not know: can he hop out of it (eight ways)? Then it is a nook, not a trap
+      let out = false;
+      for (const [dx, dz] of [[0, -1], [1, 0], [-1, 0], [0, 1], [0.7, -0.7], [-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7]]) {
+        const s2 = place(h.x, h.z, h.y), h2 = s2.hero; s2.update(DT, { mx: dx, mz: dz, jump: true, jumpHeld: true }); for (let t = 0; t < 45; t++) s2.update(DT, { mx: dx, mz: dz, jumpHeld: true }); for (let t = 0; t < 60; t++) s2.update(DT);
+        if (h2.onGround && !inSolid(B, h2.x, h2.z, h2.y) && canLeave(h2.x, h2.z, h2.y)) { out = true; break; }
+      }
+      if (out) { R.nook++; if (sim.carryN > 0) R.nookCarried++; const k = what + '|nook'; let f = PM.get(k); if (!f) { PM.set(k, f = { what, how: `rests in a nook behind it (hops out)`, n: 0, eg }); R.puts.push(f); } f.n++; }
+      else { R.wedged++; fail(what, 'WEDGED (rests free, cannot walk to the reach, cannot hop out)', eg); }
+    }
   };
   // ---- things: solids without a top to stand on, lower than a jump over the reachable ground beside them
   const things = [];
@@ -137,16 +146,16 @@ if (process.argv[1] && process.argv[1].endsWith('hop_check.mjs')) {
   const LIST = String(args.areas || Object.keys(AREAS).join(',')).split(','), out = {}, t0 = Date.now(); let bad = 0;
   console.log(`hop check${args.quick ? ' (quick)' : ''} on ${ROOT}`);
   for (const id of LIST) {
-    const seen = new Set(), geos = new Set(), A = { states: 0, things: 0, hops: 0, drops: 0, edges: 0, inside: 0, wedged: 0, put: 0, carryMax: 0, longest: 0, fails: [], puts: [] };
+    const seen = new Set(), geos = new Set(), A = { states: 0, things: 0, hops: 0, drops: 0, edges: 0, inside: 0, wedged: 0, put: 0, nook: 0, nookCarried: 0, carryMax: 0, longest: 0, fails: [], puts: [] };
     for (const flags of areaStates(id)) {
       const a = await AREAS[id](flags), W = compileEnv(a.stage);
       const geo = W.boxes.map((b) => [b.x0, b.x1, b.z0, b.z1, b.y0, b.y1, +b.solid, +b.walk].join(',')).join('|') + '#' + JSON.stringify(a.breakables ?? []); if (geos.has(geo)) continue; geos.add(geo);
       const r = hopCheck(a, W, { Sim, reachGrid, groundAt, moveXZ }, { quick: !!args.quick, seen }); A.states++;
-      for (const k of ['things', 'hops', 'drops', 'edges', 'inside', 'wedged', 'put']) A[k] += r[k];
+      for (const k of ['things', 'hops', 'drops', 'edges', 'inside', 'wedged', 'put', 'nook', 'nookCarried']) A[k] += r[k];
       A.carryMax = Math.max(A.carryMax, r.carryMax); A.longest = Math.max(A.longest, r.longest); for (const f of r.fails) A.fails.push({ ...f, state: stateName(flags) }); for (const f of r.puts) A.puts.push({ ...f, state: stateName(flags) });
     }
     out[id] = A; if (id !== 'slice0') bad += A.inside + A.wedged;
-    console.log(`[${id}] states ${A.states} · things tried ${A.things} · hops ${A.hops} · edges ${A.edges}, drops ${A.drops} · at rest inside: ${A.inside} · wedged: ${A.wedged} · put at a free place: ${A.put} · largest carry in one tick: ${A.carryMax.toFixed(1)} px · longest time inside: ${A.longest} ticks${id === 'slice0' ? '   (test strip: printed only)' : ''}`);
+    console.log(`[${id}] states ${A.states} · things tried ${A.things} · hops ${A.hops} · edges ${A.edges}, drops ${A.drops} · at rest inside: ${A.inside} · wedged: ${A.wedged} · put at a free place: ${A.put} · in a nook he hops out of: ${A.nook} (the rule had carried him in ${A.nookCarried} of them) · largest carry in one tick: ${A.carryMax.toFixed(1)} px · longest time inside: ${A.longest} ticks${id === 'slice0' ? '   (test strip: printed only)' : ''}`);
     const byWhat = new Map(); for (const f of A.fails) { const e = byWhat.get(f.what + ' - ' + f.how) ?? { n: 0, eg: f.eg, st: f.state }; e.n += f.n; byWhat.set(f.what + ' - ' + f.how, e); }
     const rows = [...byWhat].sort((p, q) => q[1].n - p[1].n); for (const [k, e] of rows.slice(0, args.v ? 1e9 : 12)) console.log(`   ${k}: ${e.n} time(s), e.g. @${e.st} ${e.eg}`); if (rows.length > 12 && !args.v) console.log(`   ... ${rows.length - 12} more kinds (--v)`);
     for (const f of A.puts.sort((p, q) => q.n - p.n).slice(0, args.v ? 1e9 : 3)) console.log(`   (put) ${f.what}: ${f.n} time(s), e.g. @${f.state} ${f.eg}`);
