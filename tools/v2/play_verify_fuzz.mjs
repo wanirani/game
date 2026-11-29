@@ -1,6 +1,8 @@
 // PLAY2-VERIFY (node, no screen): tries to break the rules.   node tools/v2/play_verify_fuzz.mjs [--only pairs,late,edge,boss,bots,fuzz]
 //   pairs  every pair of buttons pressed on the same tick, from ten hero states (idle, run, air, hurt, dead, mid-attack, roll, guard, charging, tool act)
 //   late   a released button must do nothing afterwards (no action start later than 0.5 s after everything is released)
+//          (a carried skill press may wait the rule's own longest: bufHold through a roll / the air, then bufT - PLAY_API 1.1; AIRROLL 11-29: a roll pressed in the
+//           rising half of a jump no longer floats him up for longer than that, so the skill pressed with it now goes as he lands, on the buffer's last tick)
 //   edge   moves at the edge of a platform, against a wall, in the air
 //   boss   wind-up ticks at 60 Hz, hits only inside the declared shape, every attack has an answer, stagger / phases reachable
 //   bots   20 seeded fights for each test pilot
@@ -37,6 +39,7 @@ const STATES = {
 };
 
 if (want('pairs') || want('late')) {
+  const LATE_SKILL = (Math.ceil(TUNE.bufHold / DT) + Math.ceil(TUNE.bufT / DT) + 1) * DT;   // the longest a skill press may be carried by the rules (PLAY_API 1.1), one tick to spare
   const names = Object.keys(BTN); let n = 0, late = [], stuck = [], nan = [], threw = [];
   for (const st of Object.keys(STATES)) for (let a = 0; a < names.length; a++) for (let b = a; b < names.length; b++) for (const stick of [0, 1]) for (const holdTicks of [1, 3, 30]) {
     n++; seed = 7 + n;
@@ -53,7 +56,7 @@ if (want('pairs') || want('late')) {
       let lateEv = null, restT = -1;
       for (let k = 0; k < 360; k++) {
         const l0 = s.log.length; step(s, z);
-        for (let q = l0; q < s.log.length; q++) { const [t, name, ar] = s.log[q]; if (STARTS.includes(name) && !(name === 'charge' && ar[1] !== 'start') && (t - rel) * DT > 0.5 && st !== 'dead' && !lateEv) lateEv = `${name}${name === 'act' ? ':' + ar[1] : ''} ${((t - rel) * DT).toFixed(2)} s after release`; }
+        for (let q = l0; q < s.log.length; q++) { const [t, name, ar] = s.log[q]; if (STARTS.includes(name) && !(name === 'charge' && ar[1] !== 'start') && (t - rel) * DT > (name === 'act' ? LATE_SKILL : 0.5) && st !== 'dead' && !lateEv) lateEv = `${name}${name === 'act' ? ':' + ar[1] : ''} ${((t - rel) * DT).toFixed(2)} s after release`; }
         const e = bad(s); if (e) { nan.push(tag + ' → ' + e); break; }
         if (restT < 0 && !s.hero.dead && restful(s.hero)) restT = k;
       }
@@ -64,7 +67,7 @@ if (want('pairs') || want('late')) {
   ok(`pairs: ${n} cases (10 states × 21 button pairs × stick × hold 1/3/30 ticks): no exception`, threw.length === 0, threw.slice(0, 4).join(' ‖ '));
   ok('pairs: no NaN, direction stays a unit vector', nan.length === 0, nan.slice(0, 4).join(' ‖ '));
   ok('pairs: the hero is back at rest (or respawned) 6 s after everything is released', stuck.length === 0, `${stuck.length} stuck · ` + stuck.slice(0, 4).join(' ‖ '));
-  ok('late: no action starts later than 0.5 s after every button is released', late.length === 0, `${late.length} cases · ` + late.slice(0, 6).join(' ‖ '));
+  ok(`late: no action starts later than 0.5 s after every button is released (a carried skill press: ${LATE_SKILL.toFixed(2)} s, the rules' own longest wait)`, late.length === 0, `${late.length} cases · ` + late.slice(0, 6).join(' ‖ '));
   // update() without an input object while a jump is buffered (hit-stop) must not throw
   { const s = mk(); let err = null; try { s.stop = 0.05; s.update(DT, { jump: true }); s.stop = 0; s.update(DT); } catch (e) { err = String(e); } ok('update(dt) with no input after a buffered jump does not throw', !err, err ?? ''); }
 }
