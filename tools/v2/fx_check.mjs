@@ -62,7 +62,7 @@ for (const vp of ['fold_open', 'phone2']) {
     for (const p of a.presets) {
       a.reset('mid'); a.steps(2, 1 / 60); const s0 = a.fx.particles.spawned, e0 = a.fx.stats.sfx;
       a.fire(p.name); let peak = 0, any = 0;
-      for (let i = 0; i < 100; i++) { a.steps(1, 1 / 30, i % 12 === 3); const m = a.fx.measure(); peak = Math.max(peak, m.particles); any = Math.max(any, m.particles + m.quads + m.meshes + m.ribbons); }
+      for (let i = 0; i < 100; i++) { a.steps(1, 1 / 30, i % 12 === 3); const m = a.fx.measure(); peak = Math.max(peak, m.particles); any = Math.max(any, m.particles + m.quads + m.meshes + m.ribbons + (m.rings || 0)); }   // (a world ring is a picture too: bell.widen is nothing but one - MAGICFIX)
       out.n++;
       if (any === 0) out.bad.push(p.name + ': 아무것도 그리지 않음');
       if (SILENT[p.name]) { out.silent++; if (a.fx.stats.sfx !== e0 || p.sfx.length) out.bad.push(p.name + ': 소리 없는 프리셋 목록(SILENT)에 있는데 소리 사건을 냄 / 선언함'); }
