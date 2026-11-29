@@ -54,11 +54,11 @@ export function graveyard(era = 'now', flags = {}) {
   add('field', house({ hang: [{ type: 'tools', u: 128, y: 28, old: now }], x: 770, z: 1000, w: 260, h: now ? 120 : 132, d: 70, style: 'rubble', seed: 91, burnt: now, lit: 1, door: 200, roofMat: 'thatch', roofH: 30, roofKit: { chimneys: [] }, kit: { lower: 'fieldstone', plinth: 20 } }));   // kept low (ridge 162, no chimney): at 170 + 50 the hut hid the hero in a 375-deep patch of the field behind it
   if (now) add('field', { t: 'deco', mesh: 'rafters', x: 900, y: 120, z: 1000, w: 250, d: 70, rh: 30, n: 4 });   // DETAIL: what the fire left of the hut's roof (thin charred rafters on the wall top); the keeper's tools hang on its front in both nights
   // THINGS (11-29, ENV_KIT 25): the keeper's things, each with its footprint. His barrow stands stowed in the corner between the hut's east gable, the gate wall and the
-  // east wall (the box fills the niche: x 1030..1100, z 962..1070 - no slot is left beside it); his winter wood is stacked end-on against the east wall behind the hut
-  // (box x 1006..1100, z 1174..1224: 45 clear of the crate at the hut's back; against the gate wall's inner face the low wall hid it from the field camera).
+  // east wall (the box fills the niche: x 1030..1100, z 962..1070 - no slot is left beside it); his winter wood is stacked end-on against the west wall of the field
+  // (box x 100..194, z 1160..1210: 50 and more from the stones, the urn and the coffin; behind the gate wall or behind the hut the field camera did not see it).
   // Tonight (`old`): the barrow lies on its side, the wood is a rotten heap, weeds through both.
   add('field', { t: 'prop', mesh: 'wheelbarrow', x: 1058, z: 1016, h: 50, rot: Math.PI / 2, solid: 35, solidZ: 54, solidH: 44, old: now, ...(now ? { tipX: 0, tip: 1.2 } : null) },
-    { t: 'prop', mesh: 'woodpile', x: 1053, z: 1199, h: 60, solid: 47, solidZ: 25, solidH: 50, old: now });
+    { t: 'prop', mesh: 'woodpile', x: 147, z: 1185, h: 60, solid: 47, solidZ: 25, solidH: 50, old: now });
   // the grave field: rows of solid stones with clear lanes (the middle path x 500..700 and the cross path z 1460..1580 stay empty)
   // THINGS (ENV_KIT 25 drop-in): a low thing within the reach (160) below the terrace edge is, to the rules, as tall as the terrace + a step - a body that comes off the
   // edge above it meets its side in the air and comes down BESIDE it, not inside it (a top with `walk` there would be a way up to the terrace past the whip ring)
