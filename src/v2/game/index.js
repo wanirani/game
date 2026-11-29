@@ -92,6 +92,7 @@ export default class V2Game extends Scene {
     this.whip = null; this.wr = null; this.whipLink = null; this._whipTier = ''; this._whipReset = true; this._whipVp = [0, 0]; this._hitSnap = false;
     this.whipHand = { x: 0, y: 0, z: 0, dx: 0, dy: 1, dz: 0, bx: 0, by: 0, bz: 0, br: 12, bh: 104, fx: 1, fz: 0, ground: 0 };
     this.whipPullE = null; this.whipPull = { x: 0, y: 0, z: 0, r: 12 }; this.whipCrack = { x: 0, y: 0, z: 0, strength: 1 };
+    this._aimPts = new Float32Array(12);   // WHIP3: who the rules expect the running strike to reach (sim.strikePreview -> whip.aim, once a tick in _sync)
     this._whipEv = (n, e) => { const L = this.whipLink; if (!L) return; if (n === 'ring') { const s = L.sound; L.sound = false; L.onEvent(n, e); L.sound = s; } else L.onEvent(n, e); };   // the bell's sound comes from the rules (holy.bell / bell.toll): only the picture of the whip's ring here
     this.cam = { yaw: 0, pitch: 0.35, dist: 800, lookY: 60, leadX: 0, leadZ: 0, face: 1, tx: 0, ty: 0, tz: 0, px: 0, py: 300, pz: -700, snap: true, fx: 0, fy: -0.3, fz: 0.95, zf: null, ck: 0, tallK: 0.4, minX: -1e5, maxX: 1e5, lastCenter: null };
     this.camP = { px: 0, py: 300, pz: -700, fx: 0, fy: -0.3, fz: 0.95 };
@@ -1031,6 +1032,7 @@ export default class V2Game extends Scene {
       if (pe) { if (pe.pullT > 0 || h.pullT > 0) { P.x = pe.x; P.y = (pe.y ?? pe.gy) + (pe.h ?? 80) * 0.55; P.z = pe.z;   /* WHIP: the body's own foot height (ground + hover): winding at the ground height put the coil 96 px under a caught bat */ P.r = Math.max(8, (pe.r ?? 15) * 0.55); pull = P; } else this.whipPullE = null; }
       wp.resonance = h.resoMax ? h.reso / h.resoMax : 0;
       if (this._whipReset) { this._whipReset = false; this.whipPullE = null; pull = null; wp.reset(H); }   // new area / respawn / new chain: hang from the hand, no speed
+      wp.aim(this._aimPts, sim.strikePreview(this._aimPts));   // WHIP3: the lash turns toward an enemy beside the hero while the strike winds up - it is on him on the tick he is struck (docs/v2/WHIP.md)
       driveWhip(wp, h, TUNE, pull); wp.update(pdt, H, dt);   // (dt = the real tick: it only runs the drawn swing-over of a side hit while the hit-stop holds the world - WHIP.md 3. WHIP 2026-11-19: the whip module no longer calls Math.hypot; tools/v2/whip_bits.mjs)
     }
     if (fx) {

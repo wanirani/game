@@ -1,5 +1,5 @@
 // MAGICFIX-VERIFY lane — its own probes of what the MAGICFIX lane changed (not that lane's tools, not its measuring code).
-//   node tools/v2/magic_fixverify.mjs [--jobs echo,queen,lantern,posts,knell,e_fh,e_fl,e_pm,e_ph,e_pl] [--res 0.5] [--out /tmp/claude-0/v2/magicfixverify]
+//   node tools/v2/magic_fixverify.mjs [--jobs echo,queen,lantern,posts,knell,e_fh,e_fl,e_pm,e_ph,e_pl] [--res 0.5] [--out /tmp/claude-0/v2/magicfixverify] [--saves <dir of bot saves>] [--ringaa 0|1]
 // One browser, one page after the other (a bot save of APK 14's chain per job). The game is advanced by rule ticks; frames are read straight from the screen's
 // frame buffer (gl.readPixels), never through a 2D canvas.
 //   edges    ONE tick drawn with a ring of zero strength alive (the frame goes through the ring copy) and drawn again with the pass kept out (the pool's count set
@@ -21,7 +21,8 @@ import { Touch, ensureTouchMode } from '../qa/lib/touch.mjs';
 import { install as installW } from './whip_lib.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
-const OUT = String(args.out || '/tmp/claude-0/v2/magicfixverify'), RES = String(args.res || '0.5'), SAVES = '/tmp/claude-0/v2/pre14/chapter/saves', FIX = new URL('./fixtures/saves_apk14/', import.meta.url).pathname;
+const OUT = String(args.out || '/tmp/claude-0/v2/magicfixverify'), RES = String(args.res || '0.5'), SAVES = String(args.saves || '/tmp/claude-0/v2/pre15/chapter/saves'), FIX = new URL('./fixtures/saves_apk15/', import.meta.url).pathname;
+const RINGAA = args.ringaa === undefined ? '' : `&v2ringaa=${args.ringaa}`;   // FX3: the owner's switch of the multisampled ring copy (src/v2/game/perf.js), to probe both paths
 const JOBS = {
   echo: { save: 'ev_echo_first', dev: 'fold_open', tier: 'mid', run: ['edges', 'echo', 'ghosts'] },
   queen: { save: 'ev_boss_intro', dev: 'fold_open', tier: 'mid', run: ['edges', 'scream', 'sweep'] },
@@ -219,7 +220,7 @@ for (const id of WANT) {
     page.on('pageerror', (e) => errs.push(`[page, ${id}] ${String(e).slice(0, 300)}`));
     page.on('console', (m) => { if (m.type() === 'error') errs.push(`[console, ${id}] ` + m.text().slice(0, 200)); });
     await page.addInitScript((s) => { try { if (window.top !== window) return; if (sessionStorage.getItem('__fv_seeded')) return; sessionStorage.setItem('__fv_seeded', '1'); localStorage.setItem('bn.v2.save', s); } catch { /* storage */ } }, saveOf(J.save));
-    await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=${RES}&v2tier=${J.tier}`);
+    await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=${RES}&v2tier=${J.tier}${RINGAA}`);
     await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 240000 });
     await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
     try { const cdp = await ctx.newCDPSession(page), T = new Touch(cdp, page); await ensureTouchMode(T, page); await page.waitForTimeout(300); } catch (e) { log('touch mode: ' + String(e).slice(0, 100)); }

@@ -40,6 +40,7 @@ export class Sim {
     this.qx = 0.5; this.qz = 0.5; this.qy = 0.5; this.g = 0.5; this.ex = 0.5; this.ez = 0.5; this._sx = 0.5; this._sz = 0.5; this._sv = 0.5; this._tx = 0.5; this._tz = 0.5; this._tr = 0.5; this._hx = 0.5; this._hz = 0.5; this._sc = 0.5;   // 숫자를 주고받는 칸 (인자 · 반환값으로 실수를 넘기면 상자가 생긴다 — collide.js groundAtS)
     this._cg = typeof W.groundAt === 'function'; this._cm = typeof W.moveXZ === 'function'; this._cs = typeof W.sectionAt === 'function'; this._ra = 0.5;
     this.cmx = 0.5; this.cmz = 0.5; this.cstep = 0.5; this.cpit = 0.5; this.cx = 0.5; this.cz = 0.5; this.cax = 0.5; this.caz = 0.5; this.cg = 0.5; this.cdrop = 0; this._bx = 0.5; this._bz = 0.5; this.carryN = 0; this.carryMax = 0.5; this.carryMax = 0;   // HOPFIX: the numbers of the carry (collide.js carryS) go through fields too · carryN = ticks a body was carried, carryMax = the largest carry of one tick (px) - for the tools
+    this.ldt = 1 / 60; this._pvb = new Float32Array(4);   // WHIP3: the dt of the last tick that ran (strikePreview asks "has the window been tested yet") · scratch of strikePreview
     this.freezeSection = true; this.rest = null; this.here = null;
     this.hold = false;   // CHAPTER: set by the scene while the story holds the hero (a dialogue, a camera shot, a crossing) - enemies wait (_wait)
     this.caps = { charge: true, skill: true, bell: true, boss: true, heal: true, rest: true };   // 장면이 무엇을 쓸 수 있는지 묻는 자리
@@ -167,7 +168,7 @@ export class Sim {
       if (inp.attack) B.attack = true; if (inp.dash) B.dash = true; if (inp.jump) B.jump = true; if (inp.lockNext) B.lockNext = true; if (inp.skill) B.skill = true; if (inp.bell) B.bell = true;
       return;
     }
-    this.time += dt; this._tick = (this._tick + 1) | 0;
+    this.time += dt; this._tick = (this._tick + 1) | 0; this.ldt = dt;
     this._hero(dt, inp);
     if (this.lights.length) this._lights(dt);
     // HOPFIX: every enemy that walks or floats is taken out of a solid it is in after its turn (_carry) - not one that flies, one that is not in this night (the fled queen) or one still asleep
@@ -670,6 +671,31 @@ export class Sim {
     }
     if (this.brkLive > 0) breakCircle(this, cx, cz, L.r, h.y + L.y0, h.y + L.y1, mv.id);   // BREAK: the landing ring
     this.emit('shake', 6);
+  }
+  /**
+   * WHIP3: WHO WOULD THE RUNNING MOVE STRIKE IF ITS HIT WINDOW OPENED NOW - asked by the scene once a tick for the lash, which turns its path toward a target beside the
+   * hero while the move still winds up (src/v2/whip/sim.js aim; docs/v2/PLAY_API.md 11). Only while the window has not been tested: the rules test it with the move time
+   * BEFORE a tick's step (_hero: t = moveT; moveT += dt; t >= hit[0]), so "not yet" is moveT - (the dt of the tick that just ran) < hit[0] - true on the last wind-up
+   * tick too, when moveT itself is already past hit[0]. On the tick the window opens and after it the answer is 0 (the lash has the real hits by then - hooks.hit).
+   * The test is _heroHit's own: not dead, not dying, not buried, solid (a faint ghost is not struck), inside the move's shape. A plunge: its box in the air, not its landing ring.
+   * out: Float32Array(12) - up to four hit points (x, y, z - the point _hitEnemy reports), the one nearest to the facing first. -> how many. Changes nothing, allocates nothing.
+   */
+  strikePreview(out) {
+    const h = this.hero, mv = h.move;
+    if (mv === null || h.dead || h.plungeLand !== null || !(h.moveT - this.ldt < mv.hit[0])) return 0;
+    const E = this.enemies, B = this._pvb; let n = 0;
+    for (let i = 0; i < E.length; i++) {
+      const e = E[i];
+      if (e.dead || e.state === 'dead' || e.buried || !e.solid || !this._inShapeO(h, mv, e)) continue;
+      let ax = e.x - h.x, az = e.z - h.z; const ad = Math.sqrt(ax * ax + az * az);
+      if (ad > 1) { ax /= ad; az /= ad; } else { ax = h.dirX; az = h.dirZ; }
+      const c = ax * h.dirX + az * h.dirZ; let k = n;   // c = the cosine of its bearing (1 = straight ahead) · k = its place among the four kept, nearest to the facing first
+      if (n === 4) { if (!(c > B[3])) continue; k = 3; }
+      while (k > 0 && c > B[k - 1]) { const o = k * 3; B[k] = B[k - 1]; out[o] = out[o - 3]; out[o + 1] = out[o - 2]; out[o + 2] = out[o - 1]; k--; }
+      B[k] = c; out[k * 3] = e.x - ax * 8; out[k * 3 + 1] = e.y + Math.min(e.h * 0.62, 70); out[k * 3 + 2] = e.z - az * 8;
+      if (n < 4) n++;
+    }
+    return n;
   }
   /** 적이 맞는다. src = 때린 쪽(영웅 또는 되돌아간 탄 — x,z 를 가진 것) */
   _hitEnemy(e, mv, src) {

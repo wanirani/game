@@ -9,6 +9,8 @@
 //   w        how hard the lash is held to the authored curve this tick (0 = free physics, 1 = exactly the curve)
 //   b*       where the slack of the lash bulges to (hero frame direction; length does not matter)
 // peak = the phase where the lash is fully extended and cracks. len = lash length limits as a factor of the base length.
+// yaw  = WHIP3: how far (degrees, each way) the path may turn about the hero toward a target the rules expect the move to strike (sim.js aim / _aimSwing) - what the
+//        move's hit shape can reach: the boxes of c1 and c2 hold an enemy hugging the flank, the third hit's arc is 300 degrees wide, the sweep's 180. No yaw = never turns.
 // nominal = timing and hit shape used only when the rules table (src/v2/play/moves.js) has no move of that id.
 
 const K = (rows) => { const a = new Float32Array(rows.length * 8); rows.forEach((r, i) => a.set(r, i * 8)); return a; };
@@ -25,7 +27,7 @@ const S = (pk, rows) => K(rows.map((r) => {
 
 export const WHIP_SHAPES = {
   // combo 1: flat cut from the right, across the front, to the left (clip atk1)
-  c1: { peak: PEAK, ev: 'crack', len: [0.55, 1.5], keys: S(0.6, [   // (len: on the tick of the hit the hand is already well forward - a lash that could not be shorter than 0.7 of its base length overshot the hit box by 4 px)
+  c1: { peak: PEAK, ev: 'crack', yaw: 80, len: [0.55, 1.5], keys: S(0.6, [   // (len: on the tick of the hit the hand is already well forward - a lash that could not be shorter than 0.7 of its base length overshot the hit box by 4 px)
     [-1.0, -34, 30, 36, 0.35, -1, 0, -1],
     [-0.55, -66, 48, 74, 0.6, -1, 0.3, 0.6],
     [-0.12, -44, 86, 66, 0.75, -1, 0.4, 0.5],
@@ -38,7 +40,7 @@ export const WHIP_SHAPES = {
     [2.0, -4, -34, 5, 0.0, 0, 0, -1],
   ]) },
   // combo 2: backhand from high left, down across the front, to the low right (clip atk2)
-  c2: { peak: PEAK, ev: 'crack', keys: S(0.5, [
+  c2: { peak: PEAK, ev: 'crack', yaw: 80, keys: S(0.5, [
     [-1.0, 22, -50, 48, 0.35, -1, 0, -1],
     [-0.55, -30, -70, 96, 0.6, -1, -0.3, 0.8],
     [-0.12, -20, -86, 122, 0.75, -1, -0.4, 0.8],
@@ -50,7 +52,7 @@ export const WHIP_SHAPES = {
     [2.0, -14, 34, 4, 0.0, 0, 0, -1],
   ]) },
   // combo 3: the wide one. Up and over the head, then a full low circle from the left, through the front, to the right (clip atk3)
-  c3: { peak: PEAK, ev: 'crack', keys: S(0.5, [
+  c3: { peak: PEAK, ev: 'crack', yaw: 150, keys: S(0.5, [
     [-1.0, -10, 40, 22, 0.35, -1, 0, -1],
     [-0.6, -50, 12, 122, 0.6, -1, 0, 0.5],
     [-0.25, -22, -60, 166, 0.75, -0.5, 1, 0.5],
@@ -63,7 +65,7 @@ export const WHIP_SHAPES = {
     [2.0, -30, -18, 5, 0.0, 0, 0, -1],
   ]) },
   // sweep after a roll: scrape the ground from the low right and rip upward through the front (clip launcher)
-  sweep: { peak: PEAK, ev: 'crack', keys: S(0.6, [
+  sweep: { peak: PEAK, ev: 'crack', yaw: 90, keys: S(0.6, [
     [-1.0, -30, 30, 30, 0.35, -1, 0, -1],
     [-0.4, -62, 52, 16, 0.6, -1, 0.3, 0.2],
     [0.0, 10, 86, 12, 0.9, -1, 0.5, 0.2],

@@ -40,6 +40,8 @@ export class Whip {
     this.pb = new Float32Array(3);            // the hero's feet on the previous tick: the character is drawn in THIS tick's pose at an interpolated place, and the hand end of the lash goes with it (drawn())
     this.pin = { e: 1, e0: 1, ang: 0 };       // a hit beside or behind: the drawn lash swings over to it during the first frames of the hit-stop (drawn() - the simulation itself lands at once and freezes)
     this._hc = new Float32Array(12); this._hn = 0;   // the hit points reported in this tick (up to 4): the lash lands on the one nearest to where it is going
+    this._ap = new Float32Array(12); this._an = 0;   // WHIP3: the targets the rules expect this strike to reach (aim) - up to 4 points
+    this.yaw = 0; this._tfx = 1; this._tfz = 0;      // WHIP3: how far the authored path of the running strike is turned toward a target beside the hero (radians, + = to his right) and the turned frame
     this._hk = 0;                              // WHIP3: 1 = the hit points above were reported BEFORE this tick's swing began (a plunge that lands on its first tick) - the fresh swing keeps them
     this._dtTick = 1 / 60;
     this.glowCol = new Float32Array([1.0, 0.84, 0.48]);
@@ -113,6 +115,14 @@ export class Whip {
     this.mode = 'rest'; this.style = mode === 'stow' ? 'stow' : (p && p.style) || 'coil';
   }
 
+  /**
+   * WHIP3: once a tick BEFORE update - who the rules expect the running move to strike when its window opens (Sim.strikePreview: pts = Float32Array of x y z, n = how many,
+   * 0 = nobody). It only stores them: while a strike winds up, _aimSwing turns the authored path toward the one nearest to the facing when it stands more than 20 degrees
+   * to the side, so that the lash is ON that enemy on the tick the rules strike him (it used to crack in front and swing over during the hit-stop). Without this call,
+   * or with n = 0, or with the target in front, a strike is float for float what it was.
+   */
+  aim(pts, n) { const A = this._ap, m = n > 4 ? 4 : n > 0 ? n : 0; for (let i = 0; i < m * 3; i++) A[i] = pts[i]; this._an = m; }
+
   _swing(id, p) {
     const sw = this.sw, t = (p && p.t) || 0;
     if (this.mode !== 'swing' || id !== sw.id || t < sw.t - 1e-4) {
@@ -120,6 +130,7 @@ export class Whip {
       const sh = shapeOf(id), mv = MOVES[id], nm = sh.nominal;
       const keep = this._hk === 1 && this._hn > 0;   // WHIP3: this move's own hit came before the lash knew of the move (set('crack')): it stays, and so does "the hit voiced the crack" - or the same plunge cracks once more in the air at its peak
       sw.id = id; sw.shape = sh; sw.ps = -1.001; sw.t0 = -1; sw.started = false; sw.hitCrack = keep; sw.hasHit = keep; if (!keep) this._hn = 0; this.mode = 'swing';
+      this.yaw = 0;   // WHIP3: a fresh swing starts on the authored bearing
       if (keep) { const C = this._hc; sw.hx = C[0]; sw.hy = C[1]; sw.hz = C[2]; sw.hs = -1; }   // (hs: _aimSwing stamps it with the phase this swing starts at)
       const hit = (p && p.hit) || (mv && mv.hit) || (nm && nm.hit);
       sw.hit0 = hit ? hit[0] : 0.13; sw.hit1 = hit ? hit[1] : 0.25;
@@ -192,7 +203,7 @@ export class Whip {
     } else if (sh.frame === 'hand') {   // offsets from the lash root, hero axes (poses that must follow whatever the arm does)
       const R = this.root; W[o] = R.x + this.fx * f + this.fz * r; W[o + 1] = R.y + y; W[o + 2] = R.z + this.fz * f - this.fx * r;
     } else {
-      W[o] = this.bx + this.fx * f + this.fz * r; W[o + 1] = this.by + y; W[o + 2] = this.bz + this.fz * f - this.fx * r;
+      W[o] = this.bx + this._tfx * f + this._tfz * r; W[o + 1] = this.by + y; W[o + 2] = this.bz + this._tfz * f - this._tfx * r;   // (WHIP3: the hero frame as _aimSwing has turned it - the facing itself when there is no turn)
     }
   }
 
@@ -242,9 +253,25 @@ export class Whip {
   }
 
   // -- per mode targets (fills tgt + wn, sets lenWant) --
-  _aimSwing() {
+  _aimSwing(h) {
     const sw = this.sw, sh = sw.shape, W = this._w, r = this.root, n = this.n, wn = this.wn;
     const s = this._phase(); sw.s = s;
+    // WHIP3: A STRIKE LANDS ON THE ENEMY IT HITS, WHEREVER HE STANDS. While the strike winds up (phase below 0) the authored path - the frame its keys are written in -
+    // turns about the hero toward the target the rules expect (aim): the one nearest to the facing, when it is more than 20 degrees off; at most 0.45 rad a tick and never
+    // beyond what the move's shape can strike (shapes.js yaw). Nobody expected: it eases back. From phase 0 on the turn is frozen for the rest of the move. With no turn the
+    // frame is the facing itself (the same floats as before).
+    const ym = sh.yaw === undefined ? 0 : sh.yaw * 0.017453292519943295;
+    if (ym > 0 && s < 0) {
+      let want = 0;
+      if (this._an > 0) {
+        const A = this._ap, fx = this.fx, fz = this.fz, bx = this.bx, bz = this.bz; let best = 9, bb = 0;
+        for (let i = 0; i < this._an; i++) { const o = i * 3, dx = A[o] - bx, dz = A[o + 2] - bz, b = Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz), ab = b < 0 ? -b : b; if (ab < best) { best = ab; bb = b; } }
+        if (best > 0.35) want = bb > ym ? ym : bb < -ym ? -ym : bb;
+      }
+      const dy = want - this.yaw, lim = 0.45 * h * 60;
+      this.yaw += dy > lim ? lim : dy < -lim ? -lim : dy;
+    }
+    if (this.yaw !== 0) { const c = Math.cos(this.yaw), sn = Math.sin(this.yaw); this._tfx = this.fx * c + this.fz * sn; this._tfz = this.fz * c - this.fx * sn; } else { this._tfx = this.fx; this._tfz = this.fz; }
     // the authored tip at the start of this tick, at 1/3, at 2/3 and at its end: update() bends the streak's in-between points (and drawn() the tip) along this arc
     this._bow = 0;
     if (sw.ps >= -1 && s > sw.ps && s - sw.ps < 0.6) {
@@ -287,7 +314,7 @@ export class Whip {
         // jump there in one tick: it starts on the authored bearing and swings over during the first frames of the hit-stop (drawn(); 20 degrees and up)
         const ax = W[0] - r.x, az = W[2] - r.z, bx = sw.hx - r.x, bz = sw.hz - r.z, pn = this.pin;
         const an = ax * ax + az * az > 400 && bx * bx + bz * bz > 400 ? Math.atan2(bx * az - bz * ax, bx * ax + bz * az) : 0;
-        if (an > 0.35 || an < -0.35) { pn.ang = an; pn.e = pn.e0 = 0; const H = this.hist; for (let i = 3; i < TRAIL_N * 4; i += 4) H[i] = 0; }   // (the streak of the strike that went elsewhere is put out: it would be drawn as one straight band from there to the moving tip)
+        if (an > 0.35 || an < -0.35) { pn.ang = an; pn.e = pn.e0 = 0; this.hist[3] = 0; }   // (WHIP3: the streak of the strike that went elsewhere is no longer put out in one frame - it fades while the lash swings over (update). Its newest point goes dark at once: from there a straight band would run toward the hit)
         else pn.e = pn.e0 = 1;
       }
       const q = clamp(1 - (s - sw.hs - 0.3) / 0.3, 0, 1);
@@ -305,7 +332,7 @@ export class Whip {
     }
     // slack direction: hero frame -> world
     const bf = K[4], br = K[5], by = K[6];
-    this._curve(W[0], W[1], W[2], this.fx * bf + this.fz * br, by + 1.1 * e, this.fz * bf - this.fx * br, e);   // in the strike the hook rises (a bow in the ground plane is invisible from the game camera)
+    this._curve(W[0], W[1], W[2], this._tfx * bf + this._tfz * br, by + 1.1 * e, this._tfz * bf - this._tfx * br, e);   // in the strike the hook rises (a bow in the ground plane is invisible from the game camera)
     const kick = this.kick;
     const pin = this._pin; this._pin = 0;
     for (let i = 0; i < n; i++) { const q = i / (n - 1); wn[i] = pin > 0.5 ? 1 : w * (1 - kick * q * q * 0.85); }
@@ -453,7 +480,12 @@ export class Whip {
    */
   update(dt, hand, rdt) {
     if (!this.ready) { this.reset(hand); if (!(dt > 0)) return; }
-    { const pn = this.pin; pn.e0 = pn.e; if (pn.e < 1) { pn.e += (rdt > 0 ? rdt : dt > 0 ? dt : 1 / 60) / 0.07; if (pn.e > 1) pn.e = 1; } }
+    { const pn = this.pin; pn.e0 = pn.e;
+      if (pn.e < 1) {
+        pn.e += (rdt > 0 ? rdt : dt > 0 ? dt : 1 / 60) / 0.07; if (pn.e > 1) pn.e = 1;
+        const k = (1 - pn.e) / (1 - pn.e0), H = this.hist; let m = 0; for (let i = 3; i < TRAIL_N * 4; i += 4) { H[i] *= k; if (H[i] > m) m = H[i]; }   // WHIP3: the streak fades over the swing-over's 0.07 s
+        this.trailLive = m;
+      } }
     if (this.dull > 0) this.dull -= rdt > 0 ? rdt : dt > 0 ? dt : 1 / 60;
     if (!(dt > 0)) { this.prev.set(this.nodes); this._keepGrip(); this._arc = 0; return; }
     this._dtTick = dt;
@@ -502,7 +534,7 @@ export class Whip {
     const n = this.n, P = this.nodes, V = this.vel, T = this.tgt, wn = this.wn, S = this._s, r = this.root;
     this.time += h;
     const wasCaught = this.tg.caught;   // the tick the throw arrives is still a throw: it keeps its constraints (length, ground, body) and the taut line starts on the next
-    if (this.mode === 'swing') this._aimSwing(); else if (this.mode === 'rest') this._aimRest(h); else if (this.mode === 'spin') this._aimSpin(h); else this._aimLine(h);
+    if (this.mode === 'swing') this._aimSwing(h); else if (this.mode === 'rest') this._aimRest(h); else if (this.mode === 'spin') this._aimSpin(h); else this._aimLine(h);
     // pays out at once; reels in smoothly at rest, tightly while a move drives the lash (so it is straight at the peak)
     if (this.lenWant > this.len) this.len = this.lenWant; else this.len += (this.lenWant - this.len) * (1 - Math.exp(-h * (this.mode === 'swing' && this.sw.s > -0.45 && this.sw.s < 1.05 ? 150 : 30)));
     const seg = this.len / (n - 1), h60 = h * 60, resting = this.mode === 'rest';
