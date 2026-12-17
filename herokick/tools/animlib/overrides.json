@@ -1,0 +1,68 @@
+{
+  "_doc": "손으로 적는 덮어쓰기. clip_plan.json(애니메이션 담당의 배정표)과 합쳐진다 — 같은 이름이면 칸마다 여기 값이 이긴다. 칸의 뜻은 spec.mjs 머리말과 README.md. sources = 원본 클립 이름 → Meshy 라이브러리 번호 (extract.mjs 가 rigged.glb 의 클립 번호를 모를 때 본다). clips 의 값이 null 이면 배정표의 그 줄을 뺀다. 아래의 cut · tContact · ev 는 원본을 사서 전체 연속 사진(rawsheet.mjs)과 숫자(probe.mjs)로 다시 잰 값이다 — cut 은 원본의 초, tContact · ev · from 은 자른 뒤의 초.",
+  "sources": {
+    "Kick_a_Soccer_Ball": 410,
+    "Left_Jab_from_Guard": 191,
+    "Left_Hook_from_Guard": 193
+  },
+  "clips": {
+    "shot": {
+      "g": "soccer", "id": 410, "src": "Kick_a_Soccer_Ball", "kind": "kick",
+      "cut": [0.1, 1.1], "xz": "keep",
+      "use": "슛 (기본) — 왼발을 딛고 오른발 인스텝으로 찬다. 접촉점에 공을 둔다"
+    },
+
+    "punch1": { "id": 191, "src": "Left_Jab_from_Guard", "bad": false, "cut": [0.2, 1.1], "limb": "handL", "tContact": 0.185, "speed": 1.1, "use": "1타 — 가드에서 왼손 잽 (검수에서 191 Left_Jab_from_Guard 를 사서 바꿨다. Punch_Combo 에는 잽이 없었다)" },
+    "punch2": { "id": 193, "src": "Left_Hook_from_Guard", "bad": false, "cut": [0.133, 0.93], "limb": "handL", "tContact": 0.15, "speed": 1.0, "use": "2타 — 왼손 훅, 몸이 따라 돈다 (검수에서 193 Left_Hook_from_Guard 를 사서 바꿨다)" },
+    "punch3": { "cut": [1.03, 1.85], "limb": "handR", "tContact": 0.22, "speed": 1.3, "use": "3타 — 오른손 어퍼컷 (띄우기). 접촉 = 주먹이 가장 빠르게 올라가는 순간(턱 높이 1.2 m)" },
+    "kick_high": { "cut": [0.05, 1.27], "limb": "footL", "use": "막타 — 한 걸음 들어가며 왼발 하이킥" },
+    "shoulder": { "cut": [0.45, 1.8], "limb": "handL", "at": "speed", "use": "어깨 · 팔로 밀쳐내기 (왼쪽) — 웅크렸다가 왼팔로 밀어 올린다" },
+
+    "volley": { "cut": [0.05, 1.27], "mir": true, "limb": "footR", "use": "발리 (오른발) — 허리 높이의 공을 찬다. Step_in_High_Kick 을 좌우로 뒤집어 구웠다 (원본은 왼발)" },
+    "slide_tackle": { "cut": [0.03, 1.67], "tContact": 0.3, "limb": "footR", "noAuto": ["land", "air"], "speed": 1.5, "meta": { "active": [0.14, 0.9] }, "use": "슬라이딩 태클 — 발부터 미끄러져 들어간다. 이동 4.3 m 는 뺐다 (게임이 옮긴다). contact = 뻗은 발이 낮게 깔린 순간, active = 발이 앞에 나가 있는 구간(클립 초)" },
+    "spin_move": { "cut": [0.07, 1.1], "turn": 49, "use": "마르세유 턴 — 왼쪽으로 한 바퀴 돌며 빠져나간다 (원본 311° 를 360° 로 맞췄다)" },
+    "overhead_kick": { "cut": [0.3, 1.7], "tContact": 0.7, "limb": "footR", "speed": 1.1, "aim": { "in": [0, 0.3], "out": [1.0, 1.37] }, "use": "오버헤드 킥 (일반) — 돌아서며 제자리 뒤공중제비. 머리 위(1.9 m)에서 발이 골 쪽(+Z)으로 지나가며 찬다. 착지 뒤 다시 돌아선다 (aim 으로 180° 를 구웠다)" },
+    "header": { "id": 156, "src": "Stand_Dodge", "bad": false, "cut": [0.2, 1.3], "limb": "head", "bend": [[0.05, 0], [0.33, -14], [0.5, 42], [0.75, 10], [1.05, 0]], "tContact": 0.45, "speed": 1.2, "aim": { "in": [0, 0.3], "out": [0.6, 1.0] }, "use": "헤더 (서서 · 뛰어서 공용) — 윗몸을 옆 뒤로 젖혔다가 이마를 앞으로 찍는다. Stand_Dodge 의 젖힘에 윗몸 숙임(bend)을 구워 만들었다. 뜨는 높이는 게임이 준다" },
+    "tackle_stand": { "cut": [0.4, 1.45], "limb": "footR", "tContact": 0.43, "use": "서서 태클 — 낮게 돌려 쓸어 찬다" },
+    "chip": { "cut": [0.25, 1.3], "limb": "footR", "tContact": 0.3, "use": "칩 · 로빙 — 오른발 앞차기. 발이 낮을 때(0.3 m) 공 밑을 떠 올린다" },
+    "strafe_l": { "use": "옆걸음 (왼쪽, +X) — 낮은 자세" },
+
+    "gk_dive_r": { "id": 465, "src": "Leap_Right_and_Catch", "cut": [0.3, 1.2], "speed": 1.2, "tContact": 0.5, "limb": "hands", "roll": [[0.08, 0], [0.5, 82], [0.9, 100]], "dy": [[0.05, 0], [0.24, 0.07], [0.5, -0.45], [0.9, -0.68]], "noAuto": ["land"], "ev": [[0.3, "takeoff"]], "meta": { "dive": { "dir": [-1, 0], "dist": 1.6, "t": [0.3, 0.83], "reach": 0.5 } }, "use": "골키퍼 다이빙 (오른쪽, -X) — 두 팔을 머리 위로 뻗고 몸을 옆으로 눕혀 날아가 옆으로 떨어진다. Leap_Right_and_Catch(위로 뛰어 잡기)를 옆으로 눕혀(roll) 만들었다. 옆으로 가는 거리는 게임이 준다 (dive.dist)" },
+    "gk_catch_high": { "cut": [0.1, 1.6], "tContact": 0.73, "limb": "hands", "speed": 1.2, "use": "높은 공 잡기 — 뛰어올라 두 손으로 잡고 내려와 품는다" },
+    "gk_punch": { "cut": [0.95, 2.6], "limb": "hands", "tContact": 0.5, "use": "펀칭 — 두 주먹을 가슴에서 앞으로 내지른다" },
+    "gk_scoop": { "cut": [0.4, 1.6], "tContact": 0.6, "limb": "hands", "use": "굴러온 공 줍기 — 허리를 숙여 두 손으로 (손 높이 0.44 m)" },
+    "gk_throw": { "cut": [1.6, 3.5], "limb": "handR", "speed": 1.3, "use": "던지기 — 오른손 오버핸드" },
+    "gk_ready": { "id": 250, "src": "Idle_10", "fps": 15, "use": "골키퍼 대기 — 무릎을 깊게 굽히고 두 손을 앞에 둔 자세 (Idle_10. 배정표는 Idle_5 였는데 사서 보니 이쪽이 골키퍼답다)" },
+
+    "sp_overhead": { "cut": [0.2, 2.67], "tContact": 0.77, "limb": "footR", "speed": 1.1, "air": 1, "ev": [[1.0, "body"], [1.7, "rise"]], "events": ["takeoff", "swing", "contact", "body"], "aim": { "in": [0, 0.33], "out": [1.65, 2.4] }, "use": "필살 오버헤드 — 돌아서며 뒤공중제비, 엎드려 떨어진 뒤 일어나며 다시 돌아선다. 발이 골 쪽(+Z)으로 지나가며 찬다 (aim 으로 180° 를 구웠다)" },
+    "sp_volley": { "cut": [0.7, 2.0], "limb": "footR", "tContact": 0.735, "speed": 1.1, "aim": true, "use": "필살 발리 — 돌며 뛰어올라 오른발 돌려차기 (1.6 m). 발이 +Z 로 쓸고 지나가는 순간이 접촉" },
+    "sp_flying": { "cut": [0, 1.2], "limb": "footL", "tContact": 0.45, "speed": 1.0, "use": "필살 날아차기 — 달리던 그대로 뛰어 왼발을 앞으로 뻗는다 (1.5 m)" },
+    "sp_header": { "cut": [0.3, 2.3], "tContact": 0.5, "speed": 1.0, "ev": [[0.9, "body"]], "use": "필살 다이빙 헤더 — 몸을 던져 날아가 이마로, 앞구르기로 일어난다" },
+    "sp_skyfall": { "cut": [0.42, 2.5], "limb": "handL", "tContact": 0.85, "speed": 1.1, "air": 1, "use": "필살 낙하 강타 — 높이 뛰어 왼 주먹으로 내리찍고 네 발로 내려앉는다 (발이 아니라 주먹)" },
+    "sp_spin": { "cut": [0.45, 1.63], "limb": "footL", "tContact": 0.8, "speed": 1.2, "aim": true, "use": "필살 회전 킥 — 낮게 감았다가 돌며 왼발 하이킥 (1.6 m)" },
+    "sp_stomp": { "cut": [0.3, 1.5], "speed": 1.0, "ev": [[0.4, "land", "footR"]], "events": ["land"], "noAuto": ["land"], "use": "발 구르기 — 오른발로 땅을 내리찍는다 (뛰지 않는다). land = 발이 땅을 치는 순간" },
+    "sp_axe": { "cut": [0.45, 1.7], "limb": "footR", "tContact": 0.75, "speed": 1.2, "use": "필살 내려찍기 — 오른발을 머리 위(1.8 m)까지 차올렸다 내려찍는다. 접촉은 내려오는 발" },
+    "sp_charge": { "cut": [0.1, 1.3], "limb": "footR", "tContact": 0.4, "speed": 1.0, "use": "필살 밀어차기 — 무릎을 접었다 오른발바닥으로 민다. 접촉 = 발이 앞 위로 가장 빠르게 나가는 순간 (1.0 m)" },
+    "sp_heel": { "cut": [0.8, 2.0], "limb": "footR", "tContact": 0.735, "speed": 1.2, "aim": true, "use": "필살 뒤돌려차기 — 돌아서며 오른발 뒤꿈치로 (1.4 m)" },
+    "sp_rapid": { "cut": [0.6, 3.4], "limb": "footR", "tContact": 1.4, "speed": 1.6, "ev": [[0.17, "hit", "handR"], [0.97, "hit", "handL"]], "events": ["hit", "swing", "contact"], "aim": { "in": [1.0, 1.24] }, "use": "필살 연타 — 오른손 내려치기 · 왼손 휘두르기 뒤 뛰어 돌려차기 (손 타격은 둘)" },
+    "sp_scissor": { "cut": [0.3, 3.3], "limb": "footL", "tContact": 0.6, "speed": 1.0, "ev": [[1.66, "body"]], "use": "필살 가위차기 (발리의 변주) — 달려가 높이 뛰어 두 다리를 앞으로, 물구나무로 내려와 일어난다" },
+    "sp_twister": { "cut": [0.8, 2.4], "limb": "footL", "tContact": 0.77, "speed": 1.1, "use": "회오리 — 몸을 눕혀 공중에서 한 바퀴 (버터플라이 트위스트)" },
+    "power_up": { "cut": [0, 1.07], "limb": "hands", "use": "기 모으기 — 두 팔을 휘둘러 내리며 낮게 앉는다. 끝 자세 유지" },
+    "roar": { "cut": [2.0, 3.9], "limb": "hands", "tContact": 0.8, "speed": 1.1, "use": "포효 — 웅크렸다 두 팔을 벌려 내지른다" },
+    "dash_strike": { "cut": [0.3, 1.62], "limb": "handR", "tContact": 0.85, "speed": 1.2, "use": "돌진 베기 — 낮게 감았다 오른팔을 크게 휘두른다" },
+    "whirl": { "dy": 1.22, "use": "회전 돌파 — 한 손 물구나무로 도는 브레이크댄스(1990). 원본은 골반이 바닥 높이에 있어 몸이 땅속에 잠긴다 → 짚은 손이 바닥에 닿게 1.22 m 올렸다" },
+
+    "ready": { "id": 245, "src": "Idle_5", "fps": 20, "use": "대기 (필드) — 한 발을 살짝 뺀 선 자세 (Idle_5. 배정표의 Idle_10 은 gk_ready 로 보냈다)" },
+    "celebrate_backflip": { "cut": [0.1, 2.1] },
+    "celebrate_slide": { "cut": [0.1, 1.1], "use": "세리머니 — 엉덩이로 미끄러졌다 일어난다 (무릎 슬라이딩은 아니다)" },
+    "blown_away": { "cut": [0.7, 2.4] },
+    "victory": { "cut": { "loop": [2.6, 3.2], "from": 1.9, "to": 5.4 }, "fps": 20, "use": "승리 포즈 (순환) — 두 팔을 들고 좌우로 돌아보며 환호한다" },
+    "taunt": { "cut": [1.4, 3.45], "fps": 20 },
+    "stumble": { "cut": [0.1, 1.85], "noAuto": ["land", "air"] }
+  },
+  "mirrors": {
+    "shot_l": { "mirror": "shot", "use": "슛 (왼발) — shot 의 좌우 거울상" }
+  },
+  "aliases": {},
+  "drop": []
+}

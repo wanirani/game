@@ -1,0 +1,31 @@
+{
+ "_doc": "애니메이션 검수(2차)에서 새로 산 대체 클립의 기록. 절차는 docs/PIPELINE.md ⑤와 같다: tools/pipeline/.work/_clips/_src0/oriented.glb 를 다시 올리고(media_upload → PUT → media_confirm) generate_3d {model:'meshy_rigging', model_url, height_meters:1.8, enable_animation:true, animation_action_id:N} 로 클립 하나씩(8 크레딧) 리깅했다. 받은 GLB 는 tools/pipeline/.work/_clips/<actionId>/rigged.glb (git 밖), 자른 곳 · 이벤트는 tools/animlib/overrides.json, 판정은 clip_quality.json, 까닭과 결과는 docs/ANIM.md §12.",
+ "reviewedOn": "2026-12-17",
+ "limit": { "maxPurchases": 6, "creditsPerRig": 8 },
+ "purchases": [
+  {
+   "actionId": 191, "src": "Left_Jab_from_Guard", "priority": 1, "replaces": "punch1",
+   "reason": "산 198 Punch_Combo 에 잽이 없어 punch1 이 bad 였고 옛 클립 atk1(한 손 사선 베기)로 대신하고 있었다 — 주먹 연타의 1타가 칼 휘두르기였고, 필살 세이브 slash 의 주 동작(atk1)과 같은 클립이라 coverage 검사가 실패했다",
+   "job_id": "65f7df75-13d7-4278-9fcd-f205dbb8065e", "credits": 8,
+   "file": "tools/pipeline/.work/_clips/191/rigged.glb", "bytes": 1638232,
+   "clipName": "Armature|Left_Jab_from_Guard|baselayer", "duration": 1.767, "ok": true, "joints": 24, "animations": 1, "attempts": 1,
+   "builtAs": { "clip": "punch1", "group": "fight", "cut": [0.2, 1.1], "hit": 0.185, "speed": 1.1, "verdict": "good" }
+  },
+  {
+   "actionId": 193, "src": "Left_Hook_from_Guard", "priority": 1, "replaces": "punch2",
+   "reason": "Punch_Combo 의 둘째 타는 뻗지 않는 준비 동작이라 punch2 가 bad 였고 옛 클립 atk2(백핸드 긋기)로 대신하고 있었다",
+   "job_id": "acd9ade4-119e-4775-9144-5cf94681e8ef", "credits": 8,
+   "file": "tools/pipeline/.work/_clips/193/rigged.glb", "bytes": 1619384,
+   "clipName": "Armature|Left_Hook_from_Guard|baselayer", "duration": 1.033, "ok": true, "joints": 24, "animations": 1, "attempts": 1,
+   "builtAs": { "clip": "punch2", "group": "fight", "cut": [0.133, 0.93], "hit": 0.15, "speed": 1.0, "verdict": "good" }
+  }
+ ],
+ "source": { "model": "tools/pipeline/.work/_clips/_src0/oriented.glb", "uploadName": "hk_review_src_oriented.glb", "media_id": "3e9f39f5-8c56-4fab-abf9-09b0075556a1" },
+ "creditsSpent": 16,
+ "purchasesUsed": 2,
+ "notBought": [
+  { "for": "header", "priority": 2, "why": "우선순위 2 라 구매 대상이 아니다. 이미 산 156 Stand_Dodge 에 윗몸 숙임(bend)을 구워 진짜 클립으로 만들었다. 더 나은 헤더를 원하면 466 Regular_Jump(제자리 점프)를 사서 같은 방법으로 만들 수 있다 (8 크레딧)" },
+  { "for": "gk_dive_r", "priority": 1, "why": "Meshy 목록(678개)에 골키퍼 옆 다이빙이 없다 (419 Jump_to_Catch_and_Fall 은 위로 뛰어 잡고 뒤로 넘어진다). 이미 산 465 Leap_Right_and_Catch 를 옆으로 눕혀(roll) 다시 만들었다 — 구매 없음" },
+  { "for": "pass", "priority": 1, "why": "pass 는 shot 을 1.6배속으로 다시 쓰는 줄이다. 인사이드 패스 전용 액션은 목록에서 찾지 못했다" }
+ ]
+}

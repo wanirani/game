@@ -1,0 +1,383 @@
+{
+ "set": "themes1",
+ "props": [
+  {
+   "id": "grass_tree_a",
+   "file": "grass_tree_a.glb",
+   "tris": 250,
+   "size": [
+    6.42,
+    6.8,
+    4.84
+   ],
+   "theme": "grass",
+   "desc": "넓게 퍼진 활엽수, 종이접기 같은 잎 덩어리 (높이 약 6.8 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "grass_tree_b",
+   "file": "grass_tree_b.glb",
+   "tris": 156,
+   "size": [
+    4.04,
+    6.85,
+    4.22
+   ],
+   "theme": "grass",
+   "desc": "층층이 쌓인 침엽수 (높이 약 7 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "grass_bush",
+   "file": "grass_bush.glb",
+   "tris": 165,
+   "size": [
+    3.31,
+    1.81,
+    2.12
+   ],
+   "theme": "grass",
+   "desc": "분홍·노랑 꽃이 핀 덤불 (폭 약 2.6 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "grass_hill",
+   "file": "grass_hill.glb",
+   "tris": 500,
+   "size": [
+    43.02,
+    11.91,
+    14.6
+   ],
+   "theme": "grass",
+   "desc": "멀리 놓는 부드러운 언덕 배경, 능선에 작은 나무 (폭 약 40 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "grass_flagpole_row",
+   "file": "grass_flagpole_row.glb",
+   "tris": 370,
+   "size": [
+    11.36,
+    7.89,
+    0.56
+   ],
+   "theme": "grass",
+   "desc": "깃대 5개 한 줄, 축제 깃발 다섯 색(빨강·노랑·흰 바탕 파랑 띠·청록·파랑)을 구웠다 (폭 약 11 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "grass_gate",
+   "file": "grass_gate.glb",
+   "tris": 741,
+   "size": [
+    10.2,
+    8.6,
+    4.88
+   ],
+   "theme": "grass",
+   "desc": "경기장 입구 아치문: 붉은 지붕 탑 2개, 빨강(왼쪽)·파랑(오른쪽) 맞수 깃발, 금빛 현판, 꼭대기 축구공, 발치 꽃 울타리, 등불은 발광 (폭 약 10 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "dirt_choga",
+   "file": "dirt_choga.glb",
+   "tris": 464,
+   "size": [
+    8.81,
+    4.45,
+    6.53
+   ],
+   "theme": "dirt",
+   "desc": "초가집: 돌 기단, 흙벽과 띠살문, 툇마루, 둥근 볏짚 지붕 위에 박 (폭 약 8.8 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "dirt_giwa_gate",
+   "file": "dirt_giwa_gate.glb",
+   "tris": 936,
+   "size": [
+    9.15,
+    5.36,
+    3.94
+   ],
+   "theme": "dirt",
+   "desc": "기와지붕 솟을대문: 붉은 문짝과 금빛 못, 단청 띠, 양옆은 깊이 2 m 의 행랑채 (폭 약 9 m, 깊이 약 3.6 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "dirt_jangseung",
+   "file": "dirt_jangseung.glb",
+   "tris": 385,
+   "size": [
+    2.32,
+    2.94,
+    0.79
+   ],
+   "theme": "dirt",
+   "desc": "나무 장승 한 쌍(관모 쓴 대장군·비녀 꽂은 여장군), 발치에 돌무더기 (높이 약 2.9 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "dirt_wall",
+   "file": "dirt_wall.glb",
+   "tris": 196,
+   "size": [
+    6,
+    1.94,
+    1.2
+   ],
+   "theme": "dirt",
+   "desc": "토석담 6 m 한 토막: 막돌 받침, 흙돌벽, 기와 지붕. X 방향으로 이어 붙인다",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "dirt_tree_autumn",
+   "file": "dirt_tree_autumn.glb",
+   "tris": 254,
+   "size": [
+    6.69,
+    6.13,
+    4.61
+   ],
+   "theme": "dirt",
+   "desc": "붉고 주황빛 단풍나무, 바닥에 떨어진 잎 (높이 약 6.3 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "dirt_lantern_post",
+   "file": "dirt_lantern_post.glb",
+   "tris": 276,
+   "size": [
+    2.06,
+    3.55,
+    0.6
+   ],
+   "theme": "dirt",
+   "desc": "나무 기둥에 청사초롱 두 개, 초롱 몸통이 발광 (높이 약 3.6 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "dirt_onggi",
+   "file": "dirt_onggi.glb",
+   "tris": 387,
+   "size": [
+    3.3,
+    1.41,
+    2.3
+   ],
+   "theme": "dirt",
+   "desc": "장독대: 크고 작은 옹기 항아리 여섯과 낮은 돌 단 (폭 약 3.3 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "beach_palm_a",
+   "file": "beach_palm_a.glb",
+   "tris": 324,
+   "size": [
+    5.74,
+    7.0,
+    6.1
+   ],
+   "theme": "beach",
+   "desc": "키 큰 야자수, 오른쪽으로 휜 줄기와 코코넛 (높이 약 7.8 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "beach_palm_b",
+   "file": "beach_palm_b.glb",
+   "tris": 288,
+   "size": [
+    4.59,
+    4.94,
+    4.6
+   ],
+   "theme": "beach",
+   "desc": "작고 통통한 야자수, 왼쪽으로 휜 줄기 (높이 약 5.5 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "beach_parasol",
+   "file": "beach_parasol.glb",
+   "tris": 198,
+   "size": [
+    3.45,
+    2.58,
+    3.57
+   ],
+   "theme": "beach",
+   "desc": "빨강·하양 줄무늬 파라솔, 줄무늬 수건, 비치볼 (폭 약 3.5 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "beach_boat",
+   "file": "beach_boat.glb",
+   "tris": 285,
+   "size": [
+    4.95,
+    3.15,
+    2.23
+   ],
+   "theme": "beach",
+   "desc": "모래 위에 올려 둔 작은 나무 고깃배: 돛대와 말아 둔 돛, 그물·부표, 노 (길이 약 5.3 m, 뱃머리 +X)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "beach_lighthouse",
+   "file": "beach_lighthouse.glb",
+   "tris": 416,
+   "size": [
+    8.39,
+    15.07,
+    7.65
+   ],
+   "theme": "beach",
+   "desc": "빨강·하양 줄무늬 등대와 갯바위 받침, 등불·창문 발광 (높이 약 15 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "beach_rock",
+   "file": "beach_rock.glb",
+   "tris": 137,
+   "size": [
+    4.8,
+    2.32,
+    4.23
+   ],
+   "theme": "beach",
+   "desc": "갯바위 무더기, 젖은 밑동과 불가사리 (폭 약 4.8 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "beach_hut",
+   "file": "beach_hut.glb",
+   "tris": 390,
+   "size": [
+    4.16,
+    5.9,
+    6.95
+   ],
+   "theme": "beach",
+   "desc": "기둥 위 안전요원 오두막: 줄무늬 차양 지붕, 구명튜브, 깃발, 경사로 (높이 약 5.8 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "moon_lander",
+   "file": "moon_lander.glb",
+   "tris": 742,
+   "size": [
+    8.37,
+    6.59,
+    8.31
+   ],
+   "theme": "moon",
+   "desc": "복고풍 뭉툭한 달 착륙선(일반적인 디자인): 금박 하강단과 다리, 흰 선실, 창·표지등 발광 (폭 약 8.4 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "moon_rock_a",
+   "file": "moon_rock_a.glb",
+   "tris": 135,
+   "size": [
+    4.7,
+    2.63,
+    3.82
+   ],
+   "theme": "moon",
+   "desc": "분화구 가장자리의 큰 둥근 바위 무더기 (폭 약 4.6 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "moon_rock_b",
+   "file": "moon_rock_b.glb",
+   "tris": 108,
+   "size": [
+    3.88,
+    3.6,
+    2.66
+   ],
+   "theme": "moon",
+   "desc": "뾰족하게 솟은 바위 조각들 (높이 약 3.6 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "moon_crater",
+   "file": "moon_crater.glb",
+   "tris": 246,
+   "size": [
+    8.53,
+    0.79,
+    8.5
+   ],
+   "theme": "moon",
+   "desc": "얕은 분화구 고리, 땅 위에 그대로 얹는다 (지름 약 8.6 m, 테두리 높이 약 0.7 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "moon_antenna",
+   "file": "moon_antenna.glb",
+   "tris": 336,
+   "size": [
+    4.37,
+    5.02,
+    3.59
+   ],
+   "theme": "moon",
+   "desc": "접시 안테나 기지: 삼각 받침, 장비함, 태양 전지판, 끝의 붉은 표지등 발광 (높이 약 5 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "moon_earth",
+   "file": "moon_earth.glb",
+   "tris": 500,
+   "size": [
+    11.91,
+    12.0,
+    11.89
+   ],
+   "theme": "moon",
+   "desc": "하늘에 거는 각진 지구, 반지름 6 m, 원점이 중심. 앞(+Z)에 동아시아·태평양",
+   "anchor": "centre",
+   "emissive": false
+  },
+  {
+   "id": "moon_dome",
+   "file": "moon_dome.glb",
+   "tris": 450,
+   "size": [
+    10.0,
+    4.25,
+    8.93
+   ],
+   "theme": "moon",
+   "desc": "작은 유리 거주 돔: 흰 받침 고리의 빛나는 창, 앞쪽 에어록, 연료통, 태양 전지판 (폭 약 9.5 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  }
+ ]
+}

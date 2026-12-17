@@ -1,0 +1,383 @@
+{
+ "set": "themes2",
+ "props": [
+  {
+   "id": "ice_pine_a",
+   "file": "ice_pine_a.glb",
+   "tris": 320,
+   "size": [
+    3.95,
+    7.76,
+    3.98
+   ],
+   "theme": "ice",
+   "desc": "키 크고 홀쭉한 눈 덮인 전나무, 층마다 눈이 쌓였다 (높이 약 7.8 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "ice_pine_b",
+   "file": "ice_pine_b.glb",
+   "tris": 397,
+   "size": [
+    5.44,
+    5.68,
+    4.92
+   ],
+   "theme": "ice",
+   "desc": "낮고 풍성한 눈 덮인 소나무와 눈에 반쯤 묻힌 어린 나무 (높이 약 5.6 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "ice_igloo",
+   "file": "ice_igloo.glb",
+   "tris": 330,
+   "size": [
+    5.9,
+    2.59,
+    6.58
+   ],
+   "theme": "ice",
+   "desc": "얼음 벽돌 이글루: 앞(+Z)으로 난 아치 굴 안쪽에서 따뜻한 불빛이 새어 나온다(발광), 둘레에 눈 더미 (지름 약 6 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "ice_spikes",
+   "file": "ice_spikes.glb",
+   "tris": 236,
+   "size": [
+    4.32,
+    4.51,
+    3.65
+   ],
+   "theme": "ice",
+   "desc": "푸른 얼음 가시 무더기: 깎인 모서리가 밝아 속이 비쳐 보이는 느낌 (높이 약 4.6 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "ice_snowman",
+   "file": "ice_snowman.glb",
+   "tris": 366,
+   "size": [
+    2.74,
+    2.99,
+    2.4
+   ],
+   "theme": "ice",
+   "desc": "웃는 눈사람: 당근 코, 번쩍 든 나뭇가지 팔, 실크해트, 발치에 눈 축구공. 목도리는 밝은 중간색(#f3efe6)이라 팀 색으로 물들일 수 있다 (높이 약 2.9 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "ice_mountain",
+   "file": "ice_mountain.glb",
+   "tris": 348,
+   "size": [
+    53.1,
+    22,
+    15.23
+   ],
+   "theme": "ice",
+   "desc": "멀리 놓는 뾰족한 설산 배경: 오른쪽 면은 노을빛, 왼쪽은 푸른 그늘, 발치는 안개빛 (폭 약 53 m, 높이 22 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "ice_lamp",
+   "file": "ice_lamp.glb",
+   "tris": 314,
+   "size": [
+    1.36,
+    4.44,
+    1.4
+   ],
+   "theme": "ice",
+   "desc": "오래된 무쇠 가스등: 눈 쌓인 지붕, 유리 등이 따뜻하게 발광 (높이 약 4.4 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "volcano_cone",
+   "file": "volcano_cone.glb",
+   "tris": 558,
+   "size": [
+    58.93,
+    44.04,
+    26.46
+   ],
+   "theme": "volcano",
+   "desc": "멀리 놓는 활화산 배경: 분화구와 용암 분수·불덩이, 비탈을 타고 흐르는 용암 줄기가 발광, 피어오르는 연기 기둥 (폭 약 59 m, 연기까지 높이 약 44 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "volcano_spire_a",
+   "file": "volcano_spire_a.glb",
+   "tris": 391,
+   "size": [
+    6.33,
+    7.56,
+    4.18
+   ],
+   "theme": "volcano",
+   "desc": "현무암 주상절리 기둥 무더기: 기둥 틈의 심지와 앞면 금이 발광 (높이 약 7.5 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "volcano_spire_b",
+   "file": "volcano_spire_b.glb",
+   "tris": 233,
+   "size": [
+    7.15,
+    6.4,
+    4.5
+   ],
+   "theme": "volcano",
+   "desc": "휘어진 흑요석 송곳니 바위 셋: 모서리를 따라 빛나는 용암 금 (높이 약 6.4 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "volcano_vent",
+   "file": "volcano_vent.glb",
+   "tris": 121,
+   "size": [
+    3.08,
+    0.06,
+    3.06
+   ],
+   "theme": "volcano",
+   "desc": "경기장 바닥에 놓는 분출구(위험 표시): 반지름 약 1.55 m(1.6 m 이내), 높이 5.6 cm 의 갈라진 현무암 테, 속과 금이 발광",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "volcano_deadtree",
+   "file": "volcano_deadtree.glb",
+   "tris": 323,
+   "size": [
+    5.35,
+    5.96,
+    2.65
+   ],
+   "theme": "volcano",
+   "desc": "숯이 된 죽은 나무: 뒤틀린 줄기와 앙상한 가지, 줄기 틈과 발치의 불씨가 발광 (높이 약 5.6 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "volcano_lava_pool",
+   "file": "volcano_lava_pool.glb",
+   "tris": 171,
+   "size": [
+    7.64,
+    0.82,
+    5.97
+   ],
+   "theme": "volcano",
+   "desc": "납작한 용암 웅덩이: 검게 굳은 테두리와 바위, 가운데로 갈수록 흰빛인 발광 용암, 떠다니는 굳은 껍질 (폭 약 7.6 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "palace_hall",
+   "file": "palace_hall.glb",
+   "tris": 2730,
+   "size": [
+    26.56,
+    15.42,
+    18.61
+   ],
+   "theme": "palace",
+   "desc": "이층 팔작지붕 정전(중심 건물): 두 단 월대와 돌계단·돌난간, 붉은 기둥과 살문, 단청 띠, 흰 마루와 잡상, 금빛 현판, 청동 향로 (폭 약 27 m, 높이 약 16 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "palace_corridor",
+   "file": "palace_corridor.glb",
+   "tris": 714,
+   "size": [
+    8,
+    5.91,
+    6.1
+   ],
+   "theme": "palace",
+   "desc": "기와지붕 행각 한 토막: 길이 정확히 8 m(x = ±4), X 방향으로 이어 붙인다. 앞(+Z)은 열린 붉은 기둥 줄, 뒤는 사고석·회벽·살창, 양 끝은 회벽 합각과 붉은 박공",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "palace_stone_lantern",
+   "file": "palace_stone_lantern.glb",
+   "tris": 258,
+   "size": [
+    1.37,
+    2.88,
+    1.37
+   ],
+   "theme": "palace",
+   "desc": "팔각 석등: 연꽃 받침과 기둥, 화사석의 창 넷이 발광, 지붕돌과 보주 (높이 약 2.9 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "palace_haetae",
+   "file": "palace_haetae.glb",
+   "tris": 381,
+   "size": [
+    1.9,
+    3.47,
+    2.89
+   ],
+   "theme": "palace",
+   "desc": "돌 받침 위에 앉은 해태 석상: 큰 머리와 갈기, 외뿔, 드러낸 이, 금빛 방울 (높이 약 3.5 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "palace_pine",
+   "file": "palace_pine.glb",
+   "tris": 280,
+   "size": [
+    7.82,
+    7.27,
+    4.55
+   ],
+   "theme": "palace",
+   "desc": "휘어 오른 붉은 소나무(금강송): 붉은 줄기, 층층이 납작한 솔잎 구름 (높이 약 7.3 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "palace_drum",
+   "file": "palace_drum.glb",
+   "tris": 392,
+   "size": [
+    3.86,
+    3.68,
+    1.9
+   ],
+   "theme": "palace",
+   "desc": "붉은 틀에 건 큰 북: 북면(앞뒤)에 삼태극, 금빛 못 띠, 단청 윗보 (높이 약 3.7 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "palace_banner",
+   "file": "palace_banner.glb",
+   "tris": 274,
+   "size": [
+    2.47,
+    8.36,
+    1.1
+   ],
+   "theme": "palace",
+   "desc": "돌 지주 사이에 세운 붉은 깃대와 길게 드리운 깃발. 깃발은 밝은 중간색(#f3efe6 / 가장자리 #d8d2c4)이라 팀 색으로 물들일 수 있다 (높이 약 8.4 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "desert_pyramid",
+   "file": "desert_pyramid.glb",
+   "tris": 635,
+   "size": [
+    63.8,
+    31,
+    56.71
+   ],
+   "theme": "desert",
+   "desc": "대피라미드(배경): 아래는 층층이 드러난 단, 위는 매끈한 겉돌, 꼭대기에 금빛 관석. 앞에 돌 문, 모서리에 모래 더미 (몸체 50 × 50 m, 모래 더미까지 약 64 m, 높이 31 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "desert_pyramid_small",
+   "file": "desert_pyramid_small.glb",
+   "tris": 343,
+   "size": [
+    35.87,
+    15.22,
+    30.34
+   ],
+   "theme": "desert",
+   "desc": "무너져 가는 계단식 피라미드(배경): 비스듬한 다섯 단과 꼭대기 사당, 앞 계단, 한쪽 모서리의 돌무더기 (몸체 24 × 20 m, 모래·돌무더기까지 약 36 m, 높이 약 15 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "desert_obelisk",
+   "file": "desert_obelisk.glb",
+   "tris": 294,
+   "size": [
+    5.66,
+    11.95,
+    4.17
+   ],
+   "theme": "desert",
+   "desc": "오벨리스크: 채색 새김 띠로 나뉜 기둥과 상형문자 자국, 금빛 꼭지가 발광, 두 단 받침 (높이 약 12 m)",
+   "anchor": "ground-centre",
+   "emissive": true
+  },
+  {
+   "id": "desert_statue",
+   "file": "desert_statue.glb",
+   "tris": 530,
+   "size": [
+    13.97,
+    11.42,
+    12.95
+   ],
+   "theme": "desert",
+   "desc": "옥좌에 앉은 파라오 거상: 줄무늬 두건과 턱수염, 무릎에 올린 손, 바랜 채색과 금, 발치의 모래 (높이 약 11.5 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "desert_palm",
+   "file": "desert_palm.glb",
+   "tris": 388,
+   "size": [
+    6.58,
+    7.86,
+    6.79
+   ],
+   "theme": "desert",
+   "desc": "대추야자: 잎자루 자국이 층진 줄기, 깃꼴 잎 열 장, 주황 대추 송이, 발치의 어린 포기 (높이 약 8 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "desert_ruin_columns",
+   "file": "desert_ruin_columns.glb",
+   "tris": 684,
+   "size": [
+    20.57,
+    9.28,
+    8.8
+   ],
+   "theme": "desert",
+   "desc": "무너진 신전 기둥 줄: 온전한 기둥 둘과 채색 들보, 부러진 기둥과 밑동, 쓰러진 토막, 모래 더미 (기단 15 m, 모래 더미까지 약 21 m, 높이 약 9 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  },
+  {
+   "id": "desert_dune",
+   "file": "desert_dune.glb",
+   "tris": 507,
+   "size": [
+    65.26,
+    8.39,
+    31.67
+   ],
+   "theme": "desert",
+   "desc": "모래 언덕 무리(배경): 구장 쪽으로 뻗어 내려오는 날카로운 큰 마루 셋과 작은 마루 둘, 오른쪽은 밝은 바람받이·왼쪽은 붉은 바람 그늘 (폭 약 65 m, 깊이 약 32 m, 높이 약 8 m)",
+   "anchor": "ground-centre",
+   "emissive": false
+  }
+ ]
+}

@@ -1,0 +1,308 @@
+{
+ "v": 1,
+ "_doc": [
+  "풍운축구 애니메이션 배정표. 설명은 docs/ANIM.md, 검사는 node tools/pipeline/validate_clip_plan.mjs.",
+  "buy = 새로 살 Meshy 액션 (영웅 한 명을 리깅할 때 하나씩, PIPELINE.md ⑤의 animation_action_id). slot 순서 = 사는 순서 = 우선순위 순서. priority 1 꼭 · 2 되도록 · 3 있으면 좋음.",
+  "clips[] 한 줄 = 게임 클립 하나. name(= n) 이름 · group 묶음 · kind 이벤트 찾는 규칙(tools/animlib/spec.mjs 의 KINDS) · cut 자를 구간[시작초, 끝초] 또는 {loop:[최소, 최대], from, to} · cutHint 그 구간의 설명 · events 나와야 할 이벤트 이름 · fallback 아직 사지 못했을 때 대신 틀 클립.",
+  "cut 과 cutHint 의 시각은 미리보기 GIF 에서 눈으로 잰 어림값(±0.15초)이다. 사고 나서 raw.json 의 hint 로 다시 재어 tools/animlib/overrides.json 에서 고친다. from 은 타격을 찾기 시작할 시각(자른 뒤의 초).",
+  "events 의 이름: swing(휘두르기 시작 = 바람 소리) · contact(공에 닿음) · hit(상대를 침) · takeoff · land · body(몸이 바닥에 닿음) · footL · footR · release(손에서 떠남 · 기 방출).",
+  "reuse = 이미 assets/clips/index.json 에 있는 클립. name 과 from 이 다르면 다른 이름으로 다시 쓰는 것(alias). mirrors = 좌우 거울상(사지 않는다).",
+  "states = 게임 상태 → 클립 이름. launches · guards · dribbleSpecials · defenseSpecials = BRIEF 5.1 의 발동 동작 → 클립 (pre 앞 동작 · post 뒤 동작 · alt 변주).",
+  "launches 의 popUp = {how 공을 띄우는 방법, lead 접촉 몇 초 전에 띄우기 시작하는가(1배속), height 접촉 높이 m (키 1.8 m 기준, 계획값 — 만든 뒤에는 index.json 의 pts 가 정답)}.",
+  "이 파일은 tools/animlib/spec.mjs 가 읽어 클립을 만든다. n 은 name 과 같은 값(그 도구가 읽는 이름 칸)이고, kind · cut · loop · limb · from · speed · fps · meta 는 그 도구의 칸 그대로다. launches 등의 {clip:…} 은 정의가 아니라 이름을 가리키는 것이다.",
+  "buy 를 파일 맨 끝에 둔 것은 안전장치다: 읽는 도구가 같은 이름을 두 번 만나면 뒤의 줄을 쓰므로, 가리키는 줄보다 진짜 줄이 뒤에 오게 했다."
+ ],
+ "budget": { "creditsPerRig": 8, "newActions": 46, "credits": 368, "byPriority": { "1": 22, "2": 16, "3": 8 } },
+ "owned": [
+  { "actionId": 410, "src": "Kick_a_Soccer_Ball", "hero": "yi_sunsin", "file": "tools/pipeline/.work/yi_sunsin/rigged.glb", "have": [ "shot", "shot_l" ], "memo": "이미 샀다 — 다시 사지 않는다. shot 은 tools/animlib/overrides.json 이 만든다" }
+ ],
+ "states": {
+  "idle": "idle", "ready": "ready", "walk": "walk", "jog": "run", "run": "run", "sprint": "sprint", "dribble": "dribble",
+  "dribble_sprint": "sprint", "turn_stop": "run_stop", "backpedal": "backpedal", "backstep": "backstep", "strafe_l": "strafe_l",
+  "strafe_r": "strafe_r", "jump": "jump", "air": "air", "land": "land", "pass_short": "pass", "pass_short_l": "pass_l",
+  "pass_long": "shot", "cross": "shot", "shot": "shot", "shot_l": "shot_l", "chip": "chip", "volley": "volley", "volley_l": "volley_l",
+  "header_stand": "header", "header_jump": "header", "overhead_kick": "overhead_kick", "chest_trap": "block_hit", "punch1": "punch1",
+  "punch2": "punch2", "punch3": "punch3", "kick_finisher": "kick_high", "counter": "punch3", "air_spike": "heavy",
+  "shoulder_charge": "shoulder", "shoulder_charge_r": "shoulder_r", "slide_tackle": "slide_tackle", "slide_tackle_l": "slide_tackle_l",
+  "stand_tackle": "tackle_stand", "dodge_roll": "roll", "tech_roll": "roll", "spin_move": "spin_move", "spin_move_l": "spin_move_l",
+  "guard": "block", "guard_hit": "block_hit", "gk_ready": "gk_ready", "gk_shuffle_l": "strafe_l", "gk_shuffle_r": "strafe_r",
+  "gk_dive_l": "gk_dive_l", "gk_dive_r": "gk_dive_r", "gk_catch": "block_hit", "gk_catch_high": "gk_catch_high", "gk_scoop": "gk_scoop",
+  "gk_punch": "gk_punch", "gk_hold": "carry", "gk_kick_out": "shot", "gk_throw_out": "gk_throw", "gk_down": "rise",
+  "gk_getup": "rise", "hit_light": "hit_light", "hit_heavy": "hit_heavy", "stagger": "stagger", "stagger_r": "stagger_r",
+  "stumble": "stumble", "launched": "launched", "knockdown": "knockdown", "blown_away": "blown_away", "down": "getup",
+  "getup": "getup", "shocked": "shocked", "frozen": "block", "dizzy": "stun", "burned": "burn_hop", "celebrate_1": "celebrate_backflip",
+  "celebrate_2": "flex", "celebrate_3": "cheer", "celebrate_4": "celebrate_slide", "defeat_1": "kneel_down", "defeat_2": "stun",
+  "defeat_3": "defeat_tantrum", "taunt": "taunt", "command": "point", "kneel": "kneel_down", "kneel_up": "kneel_up",
+  "victory": "victory", "greet": "wave", "bow": "bow", "power_up": "power_up", "ult_windup": "cast_big"
+ },
+ "stateNotes": {
+  "jog": "run 을 0.7–0.8배속으로",
+  "dribble_sprint": "스프린트 드리블은 sprint 그대로 (공 터치 13틱 주기에 발 디딤을 맞춘다)",
+  "pass_long": "shot 을 그대로 — 세기는 공 속도와 재생 배속(1.0–1.15)으로",
+  "cross": "pass_long 과 같다",
+  "header_stand": "검수에서 header 를 진짜 클립으로 만들었다 — 156 Stand_Dodge 의 젖힘에 윗몸 숙임(bend)을 구워 넣은 것. contact = 이마가 앞으로 찍히는 순간. 서서 하는 헤더는 그대로 튼다",
+  "header_jump": "header 그대로 — 뜨는 높이는 게임이 루트에 더한다 (jump 의 takeoff 뒤에 이어 틀거나 header 만 틀고 높이를 준다)",
+  "punch1": "검수에서 191 Left_Jab_from_Guard 를 사서 진짜 잽으로 바꿨다 (원본 번호 · 자른 곳은 tools/animlib/overrides.json, 구매 기록은 manifest/clips_review.json). 산 Punch_Combo(198)에는 잽이 없었다",
+  "punch2": "검수에서 193 Left_Hook_from_Guard 를 사서 진짜 훅으로 바꿨다. 산 Punch_Combo(198)의 둘째 타는 뻗지 않는 준비 동작이었다",
+  "chest_trap": "block_hit 의 앞 0.35초만 (공을 받아 살짝 밀림)",
+  "air_spike": "공중 3타 내려찍기 — heavy(두 손 내려치기)를 빈손으로",
+  "tech_roll": "낙법 — roll 을 1.5 m 로 줄여서",
+  "guard": "GDD 에는 가드 조작이 없다 — 필살 슛을 몸으로 막는 수비수의 버티기 자세로만 쓴다",
+  "gk_catch": "정면으로 온 공 — block_hit (가슴으로 받아 밀림)",
+  "gk_hold": "carry 는 걷는 순환 — 서 있을 때는 0.3배속 이하",
+  "gk_kick_out": "shot 그대로 (손에서 떨어뜨리는 것은 공 연출로)",
+  "gk_down": "rise 의 첫 프레임에서 멈춤 (엎드려 누운 자세, 다이빙 뒤 20틱)",
+  "down": "getup 의 첫 프레임에서 멈춤 (등으로 누운 자세)",
+  "frozen": "block 자세에서 애니메이션을 멈추고 얼음 셰이더 (속박 90틱)",
+  "dizzy": "stun — 머리 위 별과 함께",
+  "burned": "burn_hop 을 1.4배속 순환 + 불꽃 입자",
+  "defeat_1": "kneel_down 의 끝 자세에서 멈춤",
+  "kneel": "kneel_down 의 끝 자세에서 멈춤",
+  "ult_windup": "cast_big — charge(0.57초)에 기가 모이고 release(1.7초)에 소환물 등장. 준비 동작 ×1.5 에 맞춰 늘려 튼다",
+  "power_up": "컷인 정지 직전 0.3초 + 정지 동안의 자세 (끝 자세 유지)"
+ },
+ "launches": {
+  "overhead": { "clip": "sp_overhead", "popUp": { "how": "뒤꿈치로 공을 머리 위로 차올리고 그 밑에서 공중제비", "lead": 0.7, "height": 1.4 }, "contactEvent": "contact", "alt": "overhead_kick" },
+  "volley": { "clip": "sp_volley", "popUp": { "how": "발등으로 가슴 높이까지 살짝 띄운다", "lead": 0.67, "height": 1.6 }, "contactEvent": "contact", "alt": "sp_scissor" },
+  "spin": { "clip": "sp_spin", "popUp": { "how": "회전하는 몸을 따라 공이 나선으로 떠오른다", "lead": 0.67, "height": 1.6 }, "contactEvent": "contact" },
+  "stomp": { "pre": "sp_stomp", "preEvent": "land", "clip": "sp_axe", "popUp": { "how": "두 발로 땅을 내리찍은 충격(pre 의 land)으로 공이 솟았다 떨어진다", "lead": 0.63, "height": 1.1 }, "contactEvent": "contact" },
+  "charge": { "pre": "power_up", "clip": "sp_charge", "popUp": { "how": "기를 모으는 동안 공이 발 앞 허공에 떠서 맴돈다", "lead": 0.4, "height": 1 }, "contactEvent": "contact" },
+  "heel": { "clip": "sp_heel", "popUp": { "how": "뒤꿈치로 등 뒤 위로 차올린 공이 돌아서는 사이 떨어진다", "lead": 0.61, "height": 1.4 }, "contactEvent": "contact" },
+  "flying": { "pre": "sprint", "clip": "sp_flying", "popUp": { "how": "달리며 발끝으로 앞쪽 위로 띄워 놓고 쫓아 뛴다", "lead": 0.45, "height": 1.5 }, "contactEvent": "contact" },
+  "header": { "clip": "sp_header", "popUp": { "how": "발로 앞쪽 허리 높이에 띄워 놓고 몸을 던진다", "lead": 0.5, "height": 1.6 }, "contactEvent": "contact" },
+  "skyfall": { "clip": "sp_skyfall", "popUp": { "how": "공을 하늘 높이 차올리고 뒤따라 뛰어오른다 (몸 높이는 rootLift 만큼 게임이 더한다)", "lead": 0.77, "height": 3.2 }, "contactEvent": "contact", "rootLift": 1.2 },
+  "rapid": { "clip": "sp_rapid", "popUp": { "how": "가슴 높이에 띄운 공을 손 타격 두 번(hit — 오른손 내려치기 · 왼손 휘두르기)으로 허공에 붙잡아 둔다", "lead": 0.87, "height": 1.1 }, "contactEvent": "contact", "hitEvent": "hit" },
+  "summon": { "pre": "cast_raise", "clip": "point", "popUp": { "how": "공을 소환물(대포 · 함선) 앞 허공으로 높이 띄워 보낸다 — 몸은 닿지 않고, 가리키는 순간 소환물이 쏜다", "lead": 0.61, "height": 2 }, "contactEvent": "release" }
+ },
+ "guards": {
+  "palm": { "clip": "cast_channel", "post": "cast_channel_end", "event": "release", "hold": true, "alt": "gk_punch", "fx": "내민 두 손 앞에 기로 만든 거대한 손바닥" },
+  "rampart": { "clip": "ground_slam", "startAt": 0.9, "event": "hit", "fx": "바닥을 치는 순간 성벽 · 방패가 솟는다" },
+  "slash": { "clip": "atk1", "event": "hit", "alt": "launcher", "fx": "빈손의 궤적을 따라 기의 무기가 그려진다" },
+  "vortex": { "clip": "sp_twister", "event": "contact", "fx": "몸의 회전에서 회오리가 일어 공을 감는다" },
+  "roar": { "clip": "roar", "event": "release", "fx": "팔을 벌려 내지르는 순간 충격파" },
+  "timestop": { "pre": "walk", "clip": "open_door", "event": "grab", "fx": "색이 빠진 세상을 걸어가 손을 뻗어 공을 집는다" }
+ },
+ "dribbleSpecials": {
+  "dash": { "clip": "charge_run", "mode": "loop", "fx": "머리를 숙인 돌진 + 잔상" },
+  "whirl": { "clip": "whirl", "mode": "loop", "fx": "물구나무 회전 + 회오리 기둥" },
+  "blink": { "clip": "run_stop", "mode": "once", "fx": "사라졌다 도착점에서 미끄러지며 선다 (출발점에는 잔상)" },
+  "ride": { "pre": "jump", "clip": "ride", "post": "land", "mode": "loop", "alt": "sit_idle", "fx": "소환한 탈것 위에 서서 균형" },
+  "clone": { "clip": "cast_quick", "event": "release", "mode": "once", "then": "dribble", "fx": "두 손을 튕기는 순간 분신 둘이 갈라진다" }
+ },
+ "defenseSpecials": {
+  "shock": { "pre": "jump", "clip": "plunge", "event": "hit", "fx": "뛰어올라 내리꽂는 순간 원형 충격파 (검수: sp_stomp 는 뛰지 않는 작은 발 구르기라 launches.stomp 의 준비 동작으로만 쓰고, 여기는 옛 클립 plunge 로 바꿨다)" },
+  "rush": { "clip": "dash_strike", "event": "hit", "fx": "몸을 감았다 직선으로 튀어나감" },
+  "pull": { "clip": "pull_rope", "event": "pull", "mode": "loop", "fx": "두 손으로 보이지 않는 줄을 당김" },
+  "wall": { "clip": "cast_raise", "event": "release", "fx": "한 손을 치켜드는 순간 방벽이 솟는다" },
+  "freeze": { "clip": "cast_sweep", "event": "release", "fx": "팔을 휘젓는 순간 예고 원이 발동" }
+ },
+ "reuse": [
+  { "name": "idle", "from": "idle", "use": "서 있기" },
+  { "name": "idle_combat", "from": "idle_combat", "use": "준비 자세의 대체 (ready · gk_ready 를 사기 전)" },
+  { "name": "walk", "from": "walk", "use": "걷기 — 스틱을 조금만 · timestop 세이브에서 걸어가기" },
+  { "name": "run", "from": "run", "use": "달리기 · 조깅(0.75배속)" },
+  { "name": "sprint", "from": "sprint", "use": "전력 질주 · 스프린트 드리블 · flying 발동의 도움닫기" },
+  { "name": "guard_walk", "from": "guard_walk", "use": "옆걸음 · 뒷걸음의 대체 (거꾸로 재생)" },
+  { "name": "run_stop", "from": "run_stop", "use": "급정지 턴 · 필살 돌파 blink 의 도착" },
+  { "name": "backstep", "from": "backstep", "use": "뒷걸음 한 발" },
+  { "name": "jump", "from": "jump", "use": "점프 시작 · 헤더의 대체 · ride 에 올라타기" },
+  { "name": "air", "from": "air", "use": "공중 (떠 있는 동안)" },
+  { "name": "land", "from": "land", "use": "착지" },
+  { "name": "roll", "from": "roll", "use": "구르기 회피 (C) · 낙법" },
+  { "name": "backhop", "from": "backhop", "use": "뒤로 폴짝 — burn_hop 의 대체" },
+  { "name": "block", "from": "block", "use": "버티기 자세 · 얼음 속박(멈춘 채)" },
+  { "name": "block_hit", "from": "block_hit", "use": "가슴 트래핑 · 골키퍼 정면 캐치 (공을 받아 뒤로 밀림)" },
+  { "name": "atk1", "from": "atk1", "use": "필살 세이브 slash — 빈손 사선 베기 · punch1 의 대체" },
+  { "name": "atk2", "from": "atk2", "use": "punch2 의 대체" },
+  { "name": "atk3", "from": "atk3", "use": "한 바퀴 도는 동작의 대체 (spin_move · whirl · sp_twister · kick_high)" },
+  { "name": "launcher", "from": "launcher", "use": "slash 세이브의 변주 · punch3 의 대체" },
+  { "name": "heavy", "from": "heavy", "use": "공중 3타 내려찍기 · sp_axe 의 대체" },
+  { "name": "thrust", "from": "thrust", "use": "어깨치기 · rush 의 대체 (한 발 내딛으며 내지름)" },
+  { "name": "plunge", "from": "plunge", "use": "sp_skyfall 의 대체 (뛰어올라 내리꽂음)" },
+  { "name": "hit_light", "from": "hit_light", "use": "약한 피격 (잽)" },
+  { "name": "hit_heavy", "from": "hit_heavy", "use": "강한 피격 (훅 · 태클)" },
+  { "name": "stagger", "from": "stagger", "use": "휘청 (옆으로)" },
+  { "name": "stagger_r", "from": "stagger_r", "use": "휘청 (반대쪽)" },
+  { "name": "stun", "from": "stun", "use": "어지럼 · 패배 2 (머리를 감싸 쥠) · 감전의 대체" },
+  { "name": "launched", "from": "launched", "use": "띄워짐 (돌려차기에 맞음)" },
+  { "name": "knockdown", "from": "knockdown", "use": "넉다운" },
+  { "name": "getup", "from": "getup", "use": "일어나기 (등으로 누운 데서) — 첫 프레임 = 누운 자세" },
+  { "name": "rise", "from": "rise", "use": "골키퍼 일어나기 (엎드린 데서) — 첫 프레임 = 다이빙 뒤 누운 자세" },
+  { "name": "cast_quick", "from": "cast_quick", "use": "필살 돌파 clone — 두 손을 튕겨 분신을 가름 · gk_throw 의 대체" },
+  { "name": "cast_channel", "from": "cast_channel", "use": "필살 세이브 palm — 두 손을 내밀어 버팀" },
+  { "name": "cast_channel_end", "from": "cast_channel_end", "use": "palm 세이브 끝 — 손을 거둠" },
+  { "name": "cast_big", "from": "cast_big", "use": "궁극기 준비 — 웅크려 모았다가 두 손을 하늘로" },
+  { "name": "cast_raise", "from": "cast_raise", "use": "필살 수비 wall · summon 발동의 부름 — 한 손을 높이 듦" },
+  { "name": "point", "from": "point", "use": "주장 지시 · summon 발동 — 팔을 뻗어 지목" },
+  { "name": "cast_sweep", "from": "cast_sweep", "use": "필살 수비 freeze — 팔을 크게 휘저어 뿌림" },
+  { "name": "kneel_down", "from": "kneel_down", "use": "무릎 꿇기 · 패배 1" },
+  { "name": "kneel_up", "from": "kneel_up", "use": "무릎 꿇은 데서 일어서기" },
+  { "name": "pickup", "from": "pickup", "use": "gk_scoop 의 대체 (허리 숙여 줍기)" },
+  { "name": "pull_rope", "from": "pull_rope", "use": "필살 수비 pull — 두 손으로 끌어당김 (순환)" },
+  { "name": "open_door", "from": "open_door", "use": "필살 세이브 timestop — 손을 뻗어 공을 집음" },
+  { "name": "cheer", "from": "cheer", "use": "골 세리머니 3 — 두 팔 환호 · 승리의 대체" },
+  { "name": "wave", "from": "wave", "use": "입장 인사 — 손 흔들기" },
+  { "name": "bow", "from": "bow", "use": "경기 뒤 인사 — 허리 숙임" },
+  { "name": "carry", "from": "carry", "use": "골키퍼가 공을 안고 있기" },
+  { "name": "sit_idle", "from": "sit_idle", "use": "ride 의 변주 — 안장 있는 탈것에 앉은 자세" },
+  { "name": "scream", "from": "scream", "use": "roar 의 대체 (웅크리며 내지름)" },
+  { "name": "ground_slam", "from": "ground_slam", "use": "필살 세이브 rampart — 두 손으로 바닥을 침 · sp_stomp 의 대체" },
+  { "name": "shot", "from": "shot", "use": "슛 · 긴 패스 · 크로스 · 골키퍼 길게 차기 (410, 이미 만들어 둠)" },
+  { "name": "pass", "n": "pass", "from": "shot", "use": "짧은 패스 — 같은 킥을 1.6배속으로 (접촉 0.23초)", "group": "soccer", "speed": 1.6 }
+ ],
+ "mirrors": [
+  { "name": "shot_l", "n": "shot_l", "of": "shot", "use": "슛 (왼발)" },
+  { "name": "pass_l", "n": "pass_l", "of": "pass", "use": "짧은 패스 (왼발)" },
+  { "name": "volley_l", "n": "volley_l", "of": "volley", "use": "발리 (반대 발)" },
+  { "name": "strafe_r", "n": "strafe_r", "of": "strafe_l", "use": "옆걸음 (오른쪽)" },
+  { "name": "gk_dive_l", "n": "gk_dive_l", "of": "gk_dive_r", "use": "골키퍼 다이빙 (왼쪽)" },
+  { "name": "slide_tackle_l", "n": "slide_tackle_l", "of": "slide_tackle", "use": "슬라이딩 태클 (반대쪽)" },
+  { "name": "spin_move_l", "n": "spin_move_l", "of": "spin_move", "use": "스핀 무브 (반대로 돎)" },
+  { "name": "shoulder_r", "n": "shoulder_r", "of": "shoulder", "use": "어깨치기 (오른어깨)" }
+ ],
+ "buy": [
+  { "slot": 1, "actionId": 198, "src": "Punch_Combo", "priority": 1, "dur": 2.44, "why": "잽 · 훅 · 어퍼컷이 한 번의 모션 캡처라 타와 타 사이가 끊기지 않는다", "clips": [
+    { "name": "punch1", "n": "punch1", "group": "fight", "kind": "punch", "loop": false, "cut": [ 0.2, 0.68 ], "cutHint": "첫 타(잽) — 미리보기 0.36–0.56초에 뻗는다", "events": [ "swing", "hit" ], "use": "연타 1 잽 (A)", "fallback": "atk1" },
+    { "name": "punch2", "n": "punch2", "group": "fight", "kind": "punch", "loop": false, "cut": [ 0.58, 1.04 ], "cutHint": "둘째 타(훅 · 크로스) — 0.72–0.92초", "events": [ "swing", "hit" ], "use": "연타 2 훅 (A 두 번째)", "fallback": "atk2" },
+    { "name": "punch3", "n": "punch3", "group": "fight", "kind": "punch", "loop": false, "cut": [ 0.98, 1.8 ], "cutHint": "셋째 타(어퍼컷) — 1.12–1.28초, 뒤의 회복 자세까지", "events": [ "swing", "hit" ], "use": "어퍼컷 — 절묘한 회피 뒤 반격 · 공중 추가타", "fallback": "launcher" }
+  ] },
+  { "slot": 2, "actionId": 218, "src": "Step_in_High_Kick", "priority": 1, "dur": 1.32, "why": "한 발 딛고 차는 높은 옆차기 — 1.3초로 짧고 다리 궤적이 위에서도 크게 보인다", "clips": [
+    { "name": "kick_high", "n": "kick_high", "group": "fight", "kind": "strike", "loop": false, "cut": [ 0.08, 1.25 ], "cutHint": "한 발 딛고 높이차기 — 0.40–0.68초에 다리가 뻗는다", "events": [ "swing", "hit" ], "use": "연타 3 돌려차기 (띄우기)", "fallback": "atk3" },
+    { "name": "volley", "n": "volley", "group": "soccer", "kind": "kick", "loop": false, "cut": [ 0.08, 1.25 ], "cutHint": "kick_high 와 같은 구간 (접촉 이벤트 이름만 contact)", "events": [ "swing", "contact" ], "use": "기본 발리 슛 · 패스 (공 높이 0.4–1.2 m)", "fallback": "shot" }
+  ] },
+  { "slot": 3, "actionId": 517, "src": "slide_right", "priority": 1, "dur": 1.52, "why": "다리를 뻗고 옆으로 누워 미끄러지는 진짜 슬라이딩. 끝에 무릎으로 일어난다", "clips": [
+    { "name": "slide_tackle", "n": "slide_tackle", "group": "soccer", "kind": "tackle", "loop": false, "cut": [ 0.08, 1.46 ], "cutHint": "0.28–0.72초 다리를 뻗고 미끄러짐, 0.84–0.92초 무릎으로 일어남", "events": [ "swing", "contact", "body" ], "use": "슬라이딩 태클 (B)", "fallback": "roll" }
+  ] },
+  { "slot": 4, "actionId": 384, "src": "Quick_Step_and_Spin_Dodge", "priority": 1, "dur": 1.2, "why": "한 걸음 딛고 한 바퀴 도는 1.2초 — 스핀 무브(22틱)에 맞춰 줄여 틀기 좋다", "clips": [
+    { "name": "spin_move", "n": "spin_move", "group": "soccer", "kind": "loco", "loop": false, "cut": [ 0.12, 1.05 ], "cutHint": "0.36–0.64초에 한 바퀴(360°) 돈다", "events": [ "footL", "footR" ], "use": "스핀 무브 (공 갖고 C) — 드리블 360° 회전", "fallback": "atk3" }
+  ] },
+  { "slot": 5, "actionId": 220, "src": "Shield_Push_Left", "priority": 1, "dur": 2.36, "why": "낮게 웅크렸다가 왼어깨 · 팔로 밀쳐 내는 동작 — 방패 없이 보면 어깨치기다", "clips": [
+    { "name": "shoulder", "n": "shoulder", "group": "fight", "kind": "punch", "loop": false, "cut": [ 0.5, 1.65 ], "cutHint": "0.76초 낮게 웅크림, 1.04–1.28초 왼어깨 · 팔로 밀쳐 냄", "events": [ "swing", "hit" ], "use": "어깨치기 (스프린트 중 A)", "fallback": "thrust", "limb": "handL" }
+  ] },
+  { "slot": 6, "actionId": 413, "src": "Backflip_and_Rise", "priority": 1, "dur": 2.64, "why": "거꾸로 선 채 다리를 가위처럼 차는 구간이 있는 공중제비 — 소유자가 예로 든 오버헤드킥 그대로", "ifFails": "452 Backflip 의 overhead_kick 을 대신 쓴다", "clips": [
+    { "name": "sp_overhead", "n": "sp_overhead", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.1, 2.62 ], "cutHint": "0.2–0.44초 웅크림, 0.56초 도약, 0.76–1.0초 거꾸로 선 채 가위차기(접촉 ≈0.85초), 1.08–1.44초 등으로 떨어짐, 2.0초부터 일어남", "events": [ "takeoff", "swing", "contact", "body" ], "use": "필살 발동 overhead — 공중제비 오버헤드킥", "fallback": "shot", "speed": 1, "meta": { "launch": "overhead" } }
+  ] },
+  { "slot": 7, "actionId": 429, "src": "Parkour_Vault", "priority": 1, "dur": 2.6, "why": "몸이 옆으로 수평이 되어 날아가는 구간(0.4초)이 있다 — 골키퍼 다이빙 전용 클립은 라이브러리에 없다", "ifFails": "419 Jump_to_Catch_and_Fall (뛰어 잡고 뒤로 넘어짐) — 옆 다이빙은 아니다", "clips": [
+    { "name": "gk_dive_r", "n": "gk_dive_r", "group": "keeper", "kind": "save", "loop": false, "cut": [ 0.25, 0.98 ], "cutHint": "0.48–0.88초 몸이 수평으로 뜬 구간까지 (머리가 캐릭터의 오른쪽). 1.08초부터는 발로 서므로 자른다", "events": [ "takeoff", "contact" ], "use": "골키퍼 다이빙 (오른쪽) — 끝은 공중 수평 자세, 이어서 누운 자세(gk_down) → gk_getup", "fallback": "roll" }
+  ] },
+  { "slot": 8, "actionId": 465, "src": "Leap_Right_and_Catch", "priority": 1, "dur": 2.64, "why": "웅크렸다 뛰어 두 팔을 머리 위로 뻗어 잡고 착지 — 높은 공 캐치 그대로", "clips": [
+    { "name": "gk_catch_high", "n": "gk_catch_high", "group": "keeper", "kind": "save", "loop": false, "cut": [ 0.1, 1.5 ], "cutHint": "0.24초 웅크림, 0.52–0.80초 두 팔을 머리 위로 뻗어 잡음, 1.04–1.28초 착지", "events": [ "takeoff", "contact", "land" ], "use": "골키퍼 높은 공 점프 캐치", "fallback": "jump" }
+  ] },
+  { "slot": 9, "actionId": 207, "src": "Roundhouse_Kick", "priority": 1, "dur": 2.64, "why": "몸을 틀어 모았다가 뛰어 돌려차는 큰 동작 — 기본 높이차기(218)와 실루엣이 다르다", "clips": [
+    { "name": "sp_volley", "n": "sp_volley", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.55, 2 ], "cutHint": "0.64–0.96초 몸을 틀어 모음, 1.08–1.4초 뛰어 돌려차기, 1.52초 착지", "events": [ "takeoff", "swing", "contact", "land" ], "use": "필살 발동 volley — 몸을 틀며 뛰어 돌려차는 발리", "fallback": "volley", "speed": 1, "meta": { "launch": "volley" } }
+  ] },
+  { "slot": 10, "actionId": 422, "src": "Rising_Flying_Kick", "priority": 1, "dur": 1.48, "why": "시작하자마자 몸이 떠서 앞으로 차는 날아차기 — 도움닫기는 sprint 로 붙인다", "clips": [
+    { "name": "sp_flying", "n": "sp_flying", "group": "special", "kind": "kick", "loop": false, "cut": [ 0, 1.2 ], "cutHint": "0.12–0.44초 날아차기, 0.68초 착지", "events": [ "takeoff", "swing", "contact", "land" ], "use": "필살 발동 flying — 도움닫기 날아차기", "fallback": "volley", "speed": 1, "meta": { "launch": "flying" } }
+  ] },
+  { "slot": 11, "actionId": 463, "src": "Run_and_Jump", "priority": 1, "dur": 2.28, "why": "달려와 몸을 수평으로 던지고(슈퍼맨 자세) 굴러 일어나는 다이빙 — 다이빙 헤더로 읽힌다", "clips": [
+    { "name": "sp_header", "n": "sp_header", "group": "special", "kind": "header", "loop": false, "cut": [ 0.35, 2.25 ], "cutHint": "0.6–0.8초 도약, ≈1.0초 몸이 수평(= 접촉), 1.2–1.6초 구르며 착지, 1.8초부터 일어남", "events": [ "takeoff", "contact", "body" ], "use": "필살 발동 header — 솟구쳐 다이빙 헤더", "fallback": "roll", "speed": 1, "meta": { "launch": "header" } }
+  ] },
+  { "slot": 12, "actionId": 457, "src": "Jumping_Punch", "priority": 1, "dur": 2.64, "why": "뛰어올라 공중에서 한 팔을 치켜들었다 내리꽂고 웅크려 착지 — Leap_and_Punch(464)는 서비스에서 두 번 실패한 기록이 있어 피했다", "clips": [
+    { "name": "sp_skyfall", "n": "sp_skyfall", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.3, 2.4 ], "cutHint": "0.56–0.68초 도약, 0.84–1.12초 공중에서 주먹을 치켜듦, 1.24–1.4초 내리꽂음(= 접촉), 1.52초 착지 뒤 웅크림", "events": [ "takeoff", "swing", "contact", "land" ], "use": "필살 발동 skyfall — 하늘 높이 뛰어올라 내리꽂기 (높이는 게임이 더한다)", "fallback": "plunge", "speed": 1, "limb": "handR,handL", "from": 0.7, "meta": { "launch": "skyfall" } }
+  ] },
+  { "slot": 13, "actionId": 216, "src": "Lunge_Spin_Kick", "priority": 1, "dur": 1.64, "why": "낮게 내딛고 한 바퀴 돈 뒤 높이 차는 1.6초 — \"회전으로 기를 감아\" 그대로", "clips": [
+    { "name": "sp_spin", "n": "sp_spin", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.2, 1.62 ], "cutHint": "0.36–0.72초 낮게 내딛음, 0.88–1.0초 회전, 1.12–1.24초 높이 돌려참(= 접촉)", "events": [ "swing", "contact" ], "use": "필살 발동 spin — 제자리 회전으로 기를 감아 돌려차기", "fallback": "atk3", "speed": 1, "from": 0.6, "meta": { "launch": "spin" } }
+  ] },
+  { "slot": 14, "actionId": 257, "src": "Angry_Ground_Stomp_2", "priority": 1, "dur": 1.8, "why": "뛰어올라 두 발로 한 번 크게 내리찍는다 (255 · 256 은 한 발로 잘게 여러 번)", "clips": [
+    { "name": "sp_stomp", "n": "sp_stomp", "group": "special", "kind": "jump", "loop": false, "cut": [ 0.3, 1.5 ], "cutHint": "0.56–0.68초 뛰어올라 ≈0.8초에 두 발로 내리찍음", "events": [ "takeoff", "land" ], "use": "땅 내리찍기 — stomp 발동의 앞 동작(land 에 공이 튀어 오름) · 필살 수비 shock", "fallback": "ground_slam", "speed": 1, "meta": { "launch": "stomp", "defense": "shock" } }
+  ] },
+  { "slot": 15, "actionId": 215, "src": "High_Kick", "priority": 1, "dur": 2.04, "why": "다리를 머리 위까지 올렸다 뒤꿈치로 내리찍는 도끼차기", "clips": [
+    { "name": "sp_axe", "n": "sp_axe", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.35, 1.7 ], "cutHint": "0.6–0.76초 다리를 머리 위로 올림, 0.92–1.24초 뒤꿈치로 내리찍음 (접촉은 내려오는 쪽)", "events": [ "swing", "contact" ], "use": "필살 발동 stomp 의 마무리 — 튀어 오른 공을 내려차기", "fallback": "heavy", "speed": 1, "from": 0.45, "meta": { "launch": "stomp" } }
+  ] },
+  { "slot": 16, "actionId": 206, "src": "Spartan_Kick", "priority": 1, "dur": 1.44, "why": "무릎을 접었다 정면으로 밀어 차는 강한 앞차기 — 인스텝 슛(410)과 다르게 몸이 뒤로 젖혀진다", "clips": [
+    { "name": "sp_charge", "n": "sp_charge", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.1, 1.3 ], "cutHint": "0.32초 무릎을 접음, 0.44–0.76초 정면으로 밀어 참", "events": [ "swing", "contact" ], "use": "필살 발동 charge — 기를 모은 뒤 정면 강타 (앞에 power_up)", "fallback": "shot", "speed": 1, "meta": { "launch": "charge" } }
+  ] },
+  { "slot": 17, "actionId": 399, "src": "Step_Step_Turn_Kick", "priority": 1, "dur": 1.96, "why": "뒤로 돌아서며 뒤꿈치로 차는 뒤차기가 끝에 있다", "clips": [
+    { "name": "sp_heel", "n": "sp_heel", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.7, 1.95 ], "cutHint": "1.04–1.32초 뒤로 돌아섬, 1.48–1.64초 뒤차기(= 접촉)", "events": [ "swing", "contact" ], "use": "필살 발동 heel — 뒤꿈치로 차올리고 뒤돌려차기", "fallback": "shot", "speed": 1, "from": 0.5, "meta": { "launch": "heel" } }
+  ] },
+  { "slot": 18, "actionId": 202, "src": "Weapon_Combo_1", "priority": 1, "dur": 3.44, "why": "이름과 달리 주먹 세 번 뒤 높은 옆차기로 끝나는 맨손 연타", "clips": [
+    { "name": "sp_rapid", "n": "sp_rapid", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.55, 2.5 ], "cutHint": "0.8 · 1.04–1.32 · 1.56초 주먹 세 번(= hit), 1.84초 옆차기(= contact). 주먹 시각은 산 뒤 raw.json 의 hint.strikes 로 재어 ev 로 적는다", "events": [ "hit", "hit", "hit", "swing", "contact" ], "use": "필살 발동 rapid — 연속 난타 뒤 마무리 킥", "fallback": "kick_high", "speed": 1, "limb": "footR,footL", "from": 1, "meta": { "launch": "rapid" } }
+  ] },
+  { "slot": 19, "actionId": 17, "src": "Skill_01", "priority": 1, "dur": 1.1, "why": "팔로 원을 그리고 낮은 기마 자세로 버티는 1.1초 — 기 모으기 자세", "clips": [
+    { "name": "power_up", "n": "power_up", "group": "special", "kind": "cast", "loop": false, "cut": [ 0, 1.07 ], "cutHint": "0–0.4초 팔로 원을 그림, 0.5초부터 낮은 기마 자세로 두 팔을 벌림 — 끝 자세에서 멈춰 유지", "events": [ "release" ], "use": "기 모으기 — 컷인 자세 · charge 발동의 앞 동작", "fallback": "cast_big", "speed": 1 }
+  ] },
+  { "slot": 20, "actionId": 214, "src": "Punch_Forward_with_Both_Fists", "priority": 1, "dur": 3.4, "why": "두 주먹을 당겼다 앞으로 내지르고 버틴다 — 골키퍼 펀칭", "clips": [
+    { "name": "gk_punch", "n": "gk_punch", "group": "keeper", "kind": "save", "loop": false, "cut": [ 0.45, 2 ], "cutHint": "0.52–0.76초 두 주먹을 당김, 1.28초에 앞으로 내지름(= 접촉), 뒤의 버티는 구간은 조금만", "events": [ "swing", "contact" ], "use": "골키퍼 펀칭 — 두 주먹으로 쳐냄 (palm 세이브의 변주로도)", "fallback": "cast_channel" }
+  ] },
+  { "slot": 21, "actionId": 280, "src": "Female_Crouch_Pick_Throw_Forward", "priority": 1, "dur": 4.76, "why": "쪼그려 줍기와 앞으로 던지기가 한 클립에 — 골키퍼 동작 둘을 한 번에 산다", "clips": [
+    { "name": "gk_scoop", "n": "gk_scoop", "group": "keeper", "kind": "save", "loop": false, "cut": [ 0.4, 1.6 ], "cutHint": "0.72–1.08초 쪼그려 두 손으로 집음, 1.44초 일어섬", "events": [ "contact" ], "use": "골키퍼 낮은 공 줍기 · 덮치기", "fallback": "pickup" },
+    { "name": "gk_throw", "n": "gk_throw", "group": "keeper", "kind": "cast", "loop": false, "cut": [ 1.6, 3.5 ], "cutHint": "1.8–2.16초 팔을 뒤로 뺌, 2.56–2.92초 앞으로 던짐(= release)", "events": [ "release" ], "use": "골키퍼 던져 주기", "fallback": "cast_quick" }
+  ] },
+  { "slot": 22, "actionId": 525, "src": "Cautious_Crouch_Walk_Left", "priority": 1, "dur": 1.16, "why": "무릎을 굽힌 옆걸음 순환 — 옛 묶음에는 옆걸음이 없다", "clips": [
+    { "name": "strafe_l", "n": "strafe_l", "group": "soccer", "kind": "loco", "loop": true, "cutHint": "통째로 순환 (1.16초). 캐릭터의 왼쪽으로 가는지 산 뒤 travel 부호로 확인 — 반대면 strafe_r 과 이름을 맞바꾼다", "events": [ "footL", "footR" ], "use": "옆걸음 (왼쪽) — 골키퍼 자리 잡기 · 수비 견제", "fallback": "guard_walk" }
+  ] },
+  { "slot": 23, "actionId": 536, "src": "run_fast_8", "priority": 2, "dur": 0.8, "why": "윗몸을 세운 잔걸음 달리기 — 공 가진 선수가 run 과 구별된다", "clips": [
+    { "name": "dribble", "n": "dribble", "group": "soccer", "kind": "loco", "loop": true, "cutHint": "통째로 순환 (0.8초)", "events": [ "footL", "footR" ], "use": "드리블 달리기 (공을 가진 선수)", "fallback": "run" }
+  ] },
+  { "slot": 24, "actionId": 245, "src": "Idle_5", "priority": 2, "dur": 1.84, "why": "무릎을 굽히고 두 팔을 벌린 채 들썩이는 자세", "clips": [
+    { "name": "gk_ready", "n": "gk_ready", "group": "keeper", "kind": "story", "loop": true, "cutHint": "통째로 순환 (1.84초)", "events": [], "use": "골키퍼 준비 자세", "fallback": "idle_combat" }
+  ] },
+  { "slot": 25, "actionId": 452, "src": "Backflip", "priority": 2, "dur": 2.12, "why": "두 발로 깨끗이 서는 뒤공중제비 — 기본 오버헤드킥과 세리머니 두 곳에 쓴다", "clips": [
+    { "name": "overhead_kick", "n": "overhead_kick", "group": "soccer", "kind": "kick", "loop": false, "cut": [ 0.3, 1.7 ], "cutHint": "0.24–0.48초 웅크림, 0.68초 도약, 0.92초 거꾸로(발이 가장 높음 = 접촉), 1.4초 두 발로 착지", "events": [ "takeoff", "swing", "contact", "land" ], "use": "기본 오버헤드킥 (골문을 등지고 뜬 공, GDD 6.7)", "fallback": "sp_overhead" },
+    { "name": "celebrate_backflip", "n": "celebrate_backflip", "group": "emote", "kind": "jump", "loop": false, "cut": [ 0.1, 2.1 ], "cutHint": "웅크림부터 착지 뒤 일어서기까지 통째", "events": [ "takeoff", "land" ], "use": "골 세리머니 1 — 뒤공중제비", "fallback": "cheer" }
+  ] },
+  { "slot": 26, "actionId": 156, "src": "Stand_Dodge", "priority": 2, "dur": 1.44, "why": "헤더 전용 클립이 없다. 윗몸을 젖혔다 되돌아오는 동작이 가장 가깝다 (맞춤은 약함)", "clips": [
+    { "name": "header", "n": "header", "group": "soccer", "kind": "header", "loop": false, "cut": [ 0.12, 1.25 ], "cutHint": "0.32–0.64초 윗몸을 뒤로 젖힘, 0.76–0.96초 되돌아옴(= 이마로 받는 순간). 뜨는 높이는 게임이 준다", "events": [ "contact" ], "use": "기본 헤더 (서서 · 뛰어서 공용)", "fallback": "jump" }
+  ] },
+  { "slot": 27, "actionId": 182, "src": "Shot_and_Blown_Back", "priority": 2, "dur": 2.6, "why": "맞고 몸이 떠서 뒤로 날아가 등으로 떨어진다 — launched(위로 뜸)와 방향이 다르다", "clips": [
+    { "name": "blown_away", "n": "blown_away", "group": "react", "kind": "react", "loop": false, "cut": [ 0.65, 2.4 ], "cutHint": "0.8초 맞음, 1.0초 몸이 뜸, 1.2–1.56초 등으로 떨어짐", "events": [ "body" ], "use": "날아감 — 필살 슛 · 궁극기에 튕겨 나감", "fallback": "launched" }
+  ] },
+  { "slot": 28, "actionId": 250, "src": "Idle_10", "priority": 2, "dur": 3.56, "why": "두 주먹을 올린 맨손 격투 자세 (옛 idle_combat 은 무기를 든 손이 앞)", "clips": [
+    { "name": "ready", "n": "ready", "group": "fight", "kind": "story", "loop": true, "cutHint": "통째로 순환 (3.56초)", "events": [], "use": "준비 자세 — 상대가 가까울 때 · 킥오프 대기", "fallback": "idle_combat", "fps": 15 }
+  ] },
+  { "slot": 29, "actionId": 51, "src": "Shouting_Angrily", "priority": 2, "dur": 7.2, "why": "웅크려 모았다가 두 팔을 벌려 내지르는 기합", "clips": [
+    { "name": "roar", "n": "roar", "group": "special", "kind": "cast", "loop": false, "cut": [ 1.1, 3.9 ], "cutHint": "1.3–1.97초 웅크려 모음, 2.6초 두 팔을 치켜듦, 3.27초 팔을 벌려 내지름(= release)", "events": [ "release" ], "use": "필살 세이브 roar — 기합 충격파 (도발의 대체로도)", "fallback": "scream", "speed": 1, "meta": { "guard": "roar" } }
+  ] },
+  { "slot": 30, "actionId": 397, "src": "360_Power_Spin_Jump", "priority": 2, "dur": 3, "why": "공중에서 몸이 수평으로 한 바퀴 도는 버터플라이 — 회오리로 읽힌다", "clips": [
+    { "name": "sp_twister", "n": "sp_twister", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.2, 2.2 ], "cutHint": "0.24–0.68초 몸을 틀어 모음, 1.12–1.6초 공중에서 수평으로 한 바퀴, 1.84초 착지", "events": [ "takeoff", "contact", "land" ], "use": "필살 세이브 vortex — 회오리로 감아 잡음 (spin 발동의 변주로도)", "fallback": "atk3", "speed": 1, "meta": { "guard": "vortex" } }
+  ] },
+  { "slot": 31, "actionId": 395, "src": "Breakdance_1990", "priority": 2, "dur": 0.52, "why": "물구나무로 도는 0.5초 순환 — 48틱 동안 도는 회오리", "clips": [
+    { "name": "whirl", "n": "whirl", "group": "special", "kind": "story", "loop": true, "cutHint": "통째로 순환 (0.52초)", "events": [], "use": "필살 돌파 whirl — 회오리 회전", "fallback": "atk3", "meta": { "dribble": "whirl" } }
+  ] },
+  { "slot": 32, "actionId": 512, "src": "Male_Head_Down_Charge", "priority": 2, "dur": 0.56, "why": "머리를 숙이고 들이받는 달리기 순환 — sprint 와 실루엣이 다르다", "clips": [
+    { "name": "charge_run", "n": "charge_run", "group": "special", "kind": "loco", "loop": true, "cutHint": "통째로 순환 (0.56초)", "events": [ "footL", "footR" ], "use": "필살 돌파 dash — 무적 돌진", "fallback": "sprint", "meta": { "dribble": "dash" } }
+  ] },
+  { "slot": 33, "actionId": 19, "src": "Skill_03", "priority": 2, "dur": 1.66, "why": "몸을 감았다 튀어나가 낮게 뻗은 자세로 버틴다 — 직선 돌진 태클", "clips": [
+    { "name": "dash_strike", "n": "dash_strike", "group": "special", "kind": "attack", "loop": false, "cut": [ 0, 1.62 ], "cutHint": "0–0.37초 몸을 감아 모음, 곧바로 튀어나가 1.13–1.63초 낮게 뻗은 자세로 버팀", "events": [ "swing", "hit" ], "use": "필살 수비 rush — 직선 돌진 태클", "fallback": "thrust", "speed": 1, "meta": { "defense": "rush" } }
+  ] },
+  { "slot": 34, "actionId": 172, "src": "Electrocution_Reaction", "priority": 2, "dur": 4.52, "why": "온몸이 굳어 떠는 감전 — 번개 원소 피격", "clips": [
+    { "name": "shocked", "n": "shocked", "group": "react", "kind": "story", "loop": true, "cut": { "loop": [ 0.5, 1.2 ], "from": 0.6, "to": 3.8 }, "cutHint": "0.6–3.8초 사이에서 가장 잘 이어지는 0.5–1.2초 순환 구간", "events": [], "use": "감전 (thunder 원소 피격)", "fallback": "stun" }
+  ] },
+  { "slot": 35, "actionId": 388, "src": "Show_Both_Arm_Muscles", "priority": 2, "dur": 1.88, "why": "두 팔 알통을 내보이는 1.9초", "clips": [
+    { "name": "flex", "n": "flex", "group": "emote", "kind": "emote", "loop": false, "cut": [ 0.1, 1.8 ], "cutHint": "0.56–1.28초 두 팔 알통을 내보임", "events": [], "use": "골 세리머니 2 — 알통 자랑", "fallback": "cheer" }
+  ] },
+  { "slot": 36, "actionId": 390, "src": "Stand_on_Pole_and_Balance", "priority": 2, "dur": 1.84, "why": "두 팔을 벌려 균형을 잡는 순환 — 달리는 탈것 위에 선 자세", "clips": [
+    { "name": "ride", "n": "ride", "group": "special", "kind": "story", "loop": true, "cutHint": "통째로 순환 (1.84초)", "events": [], "use": "필살 돌파 ride — 탈것 위에 올라탄 자세", "fallback": "idle_combat", "meta": { "dribble": "ride" } }
+  ] },
+  { "slot": 37, "actionId": 416, "src": "Hit_in_Back_While_Running", "priority": 2, "dur": 2.44, "why": "달리다 뒤에서 맞고 팔을 허우적거리며 앞으로 비틀거린다 (옛 stagger 는 옆으로)", "clips": [
+    { "name": "stumble", "n": "stumble", "group": "react", "kind": "react", "loop": false, "cut": [ 0.1, 1.75 ], "cutHint": "0.24–0.48초 팔을 허우적, 0.72–1.2초 앞으로 비틀거림, 1.44–1.68초 추스름", "events": [ "footL", "footR" ], "use": "앞으로 휘청 — 달리다 맞음 · 몸싸움에 밀림", "fallback": "stagger" }
+  ] },
+  { "slot": 38, "actionId": 213, "src": "Leg_Sweep", "priority": 2, "dur": 2.44, "why": "몸을 돌리며 낮게 쓸어 차는 동작 — 서서 공만 걷어 내는 태클", "clips": [
+    { "name": "tackle_stand", "n": "tackle_stand", "group": "soccer", "kind": "tackle", "loop": false, "cut": [ 0.4, 1.45 ], "cutHint": "0.52초 팔을 벌려 모음, 0.8–1.08초 몸을 돌리며 낮게 쓸어 참", "events": [ "swing", "contact" ], "use": "서서 발 뻗기 — 공만 쓸어 내는 태클 (탈취 연출)", "fallback": "pass" }
+  ] },
+  { "slot": 39, "actionId": 516, "src": "slide_light", "priority": 3, "dur": 1.52, "why": "무릎으로 미끄러지며 한 팔을 뻗는다 — 축구다운 세리머니", "clips": [
+    { "name": "celebrate_slide", "n": "celebrate_slide", "group": "emote", "kind": "emote", "loop": false, "cut": [ 0.1, 1.46 ], "cutHint": "0.28초 무릎을 꿇으며 0.44–0.88초 미끄러짐(한 팔을 뻗음), 1.04–1.2초 일어남", "events": [], "use": "골 세리머니 4 — 무릎 슬라이딩", "fallback": "kneel_down" }
+  ] },
+  { "slot": 40, "actionId": 412, "src": "victory", "priority": 3, "dur": 8.28, "why": "두 주먹을 치켜들고 흔드는 승리 자세", "clips": [
+    { "name": "victory", "n": "victory", "group": "emote", "kind": "emote", "loop": true, "cut": { "loop": [ 1, 2.4 ], "from": 1.5, "to": 5.2 }, "cutHint": "1.48–5.24초 두 주먹을 치켜들고 흔드는 구간에서 1.0–2.4초 순환", "events": [], "use": "승리 — 두 주먹을 치켜듦 (경기 끝 · 시상)", "fallback": "cheer", "fps": 20 }
+  ] },
+  { "slot": 41, "actionId": 88, "src": "Chest_Pound_Taunt", "priority": 3, "dur": 4.9, "why": "한 주먹을 하늘로 치켜드는 도발 (미리보기는 칼 · 방패를 들고 있지만 산 클립에는 소품이 없다)", "clips": [
+    { "name": "taunt", "n": "taunt", "group": "emote", "kind": "emote", "loop": false, "cut": [ 1.2, 3.9 ], "cutHint": "2.2–3.1초 오른 주먹을 치켜듦", "events": [], "use": "도발", "fallback": "roar", "fps": 20 }
+  ] },
+  { "slot": 42, "actionId": 209, "src": "Boxing_Guard_Right_Straight_Kick", "priority": 3, "dur": 1.4, "why": "앞으로 짧게 뻗어 차는 앞차기 — 발끝으로 떠올리는 칩", "clips": [
+    { "name": "chip", "n": "chip", "group": "soccer", "kind": "kick", "loop": false, "cut": [ 0.3, 1.3 ], "cutHint": "0.64–0.84초 앞으로 짧게 뻗어 참", "events": [ "swing", "contact" ], "use": "칩 · 로빙 (발끝으로 떠올림)", "fallback": "pass" }
+  ] },
+  { "slot": 43, "actionId": 544, "src": "Walk_Backward", "priority": 3, "dur": 0.92, "why": "뒤로 걷는 순환", "clips": [
+    { "name": "backpedal", "n": "backpedal", "group": "soccer", "kind": "loco", "loop": true, "cutHint": "통째로 순환 (0.92초)", "events": [ "footL", "footR" ], "use": "뒷걸음 (공을 보며 물러남)", "fallback": "guard_walk" }
+  ] },
+  { "slot": 44, "actionId": 368, "src": "Angry_To_Tantrum_Sit", "priority": 3, "dur": 8.2, "why": "주저앉아 발버둥 치는 익살스러운 패배", "clips": [
+    { "name": "defeat_tantrum", "n": "defeat_tantrum", "group": "emote", "kind": "emote", "loop": false, "cut": [ 1.2, 6 ], "cutHint": "1.48초 팔을 휘두름, 2.2초 주저앉아 5.9초까지 발버둥 (일어서기 전에 자른다)", "events": [], "use": "패배 3 — 주저앉아 발버둥", "fallback": "kneel_down", "fps": 20 }
+  ] },
+  { "slot": 45, "actionId": 326, "src": "jumping_jacks", "priority": 3, "dur": 1.12, "why": "팔다리를 벌렸다 모으며 뛰는 순환 — 불붙어 폴짝거리는 익살", "clips": [
+    { "name": "burn_hop", "n": "burn_hop", "group": "react", "kind": "story", "loop": true, "cutHint": "통째로 순환 (1.12초)", "events": [], "use": "불붙어 폴짝 (fire 원소 피격)", "fallback": "backhop", "speed": 1.4 }
+  ] },
+  { "slot": 46, "actionId": 456, "src": "Jumping_Head_Scissor_Takedown", "priority": 3, "dur": 3.56, "why": "뛰어올라 몸을 수평으로 눕히고 다리를 가위처럼 쓰는 공중 동작", "clips": [
+    { "name": "sp_scissor", "n": "sp_scissor", "group": "special", "kind": "kick", "loop": false, "cut": [ 0.6, 3.2 ], "cutHint": "0.8초 도약, 1.08–1.64초 공중에서 몸이 수평(가위 다리), 1.88초 떨어져 3.2초까지 구름", "events": [ "takeoff", "contact", "body" ], "use": "volley 발동의 변주 — 공중 가위차기", "fallback": "sp_volley", "speed": 1, "meta": { "launch": "volley" } }
+  ] }
+ ]
+}

@@ -1,0 +1,719 @@
+# 풍운축구 — 애니메이션 계획 (ANIM)
+
+> 배정표 `tools/pipeline/clip_plan.json` · 검사 `node tools/pipeline/validate_clip_plan.mjs` · 클립을 만드는 도구 `tools/animlib/` · 게임에서 읽는 쪽 `src/gfx/animlib.js`
+> 이 문서의 표는 배정표에서 뽑았다. 둘이 다르면 배정표가 맞다.
+> **검수(2차)를 마쳤다 — §12.** 검수에서 `punch1` · `punch2` · `header` · `gk_dive_r` 을 다시 만들고 접촉 시각 · 방향 · 배속을 고쳤다. §11 의 표와 숫자는 검수 뒤의 값으로 갈았고, §1–§9 와 다르면 §11 · §12 가 맞다.
+> **46개를 모두 샀다.** §1–§9 는 사기 전의 계획(자르는 시각은 미리보기에서 잰 어림값)이고, 사서 만든 결과 — 최종 클립 표 · 품질 판정 · 계획과 달라진 곳 — 는 **§11** 에 있다. 둘이 다르면 §11 과 `assets/clips/index.json` 이 맞다.
+
+## 1. 한눈에
+
+- 게임 상태 **90개**와 필살기 발동 동작 **11 + 6 + 5 + 5개**를 모두 클립에 이었다.
+- 이미 있는 것: 옛 공용 묶음 71개 가운데 **50개**를 그대로 쓴다. 여기에 시범 영웅(이순신)을 리깅하며 산 410 Kick_a_Soccer_Ball 로 만든 `shot` 과 그 다른 이름 `pass`.
+- 새로 살 것: Meshy 액션 **46개** → 게임 클립 **51개**. 좌우 거울상 8개는 사지 않는다.
+
+| 우선순위 | 뜻 | 액션 수 | 크레딧 (8 × 수) | 슬롯 |
+|---|---|---|---|---|
+| 1 | 꼭 — 기본 조작(3연타 · 어깨치기 · 슬라이딩 · 스핀 무브), 골키퍼 기본, 발동 11종의 전용 동작 | 22 | 176 | 1–22 |
+| 2 | 되도록 — 대체 클립이 있지만 사야 제대로 읽히는 것 (드리블 달리기 · 준비 자세 · 헤더 · 세이브 2종 · 돌파 3종 · 수비 1종 · 피격 3종 · 세리머니 2종) | 16 | 128 | 23–38 |
+| 3 | 있으면 좋음 — 세리머니 · 승리 · 도발 · 칩 · 뒷걸음 · 변주 | 8 | 64 | 39–46 |
+| 합계 | | 46 | 368 | |
+
+- (계획 당시) 아직 한 개도 사지 않았다 — 지금은 46개를 모두 샀다 (§11). 이 문서의 §1–§9 는 계획이고, 사는 일은 영웅을 리깅하는 쪽이 한다 (PIPELINE.md ⑤: 영웅 한 명에 클립 하나, `animation_action_id` = 그 영웅이 받은 슬롯의 `actionId`).
+- 영웅은 40명이고 한 명(이순신)은 이미 리깅했다. 남은 39명으로 **슬롯 1–39** (우선순위 1 · 2 전부와 3의 첫 개)를 산다. 슬롯 40–46 은 리깅을 따로 더 해야 살 수 있고(한 번에 8 크레딧), 사지 않아도 대체 클립으로 게임은 돈다.
+- 슬롯 순서가 곧 사는 순서다. 중간에 멈춰도 앞 슬롯만으로 조작이 성립하게 순서를 잡았다 (1–5 격투 · 태클, 6–18 발동 동작과 골키퍼 다이빙 · 캐치, 19–22 기 모으기 · 골키퍼 나머지 · 옆걸음).
+
+## 2. 고른 방법과 기준
+
+1. BRIEF 4 · 5 · 5.1 장과 GDD 6–10 장에서 필요한 상태를 뽑았다 (GDD 의 프레임 표 · 공중 동작 표 · 필살 돌파/수비 표 · 골키퍼 장).
+2. 옛 묶음 71개에서 먼저 찾았다. 칼을 쥔 손 모양이 드러나는 것은 빼고, 이동 · 피격 · 마법 · 이야기 동작을 우선 썼다.
+3. Meshy 라이브러리 **678개 전부**를 번호순으로 넘겨 받아 `tools/pipeline/meshy_actions.json` 에 적어 두었다. 이름으로 고른 후보 **257개**의 미리보기 GIF 를 받아 판(contact sheet)으로 만들어 눈으로 보고 골랐다 (`tools/pipeline/.work/_previews/` — 깃에는 넣지 않는다. 다시 만드는 법은 10장).
+
+고르는 기준:
+
+- **멀리서 읽히는가.** 카메라는 멀리서 비스듬히 내려다본다. 팔다리가 몸통 밖으로 크게 나가거나 몸 높이가 크게 바뀌는 동작을 골랐다. 제자리에서 윗몸만 움직이는 것은 뺐다.
+- **짧고 타격 순간이 뚜렷한가.** 게임은 클립을 틱 수에 맞춰 늘이고 줄인다 (`timeForImpact`). 그래서 길이보다 "어느 순간이 접촉인가"가 또렷해야 한다. 2.5초를 넘는 것은 쓸 구간만 자른다.
+- **빈손으로 말이 되는가.** 미리보기에 칼 · 방패가 보여도 산 클립에는 소품이 없다. 다만 손이 무기를 쥔 채 굳어 있는 동작은 피했다.
+- **기본 동작과 필살 동작이 겹치지 않는가** (BRIEF 5.1). 기본 슛은 디딤발 인스텝(410), 기본 발리는 한 발 딛고 높이차기(218), 기본 오버헤드는 두 발로 서는 뒤공중제비(452)다. 필살 발동 11종은 전부 다른 원본이고 실루엣이 다르다 (4.1절의 표).
+- **한 번 사서 여러 번 쓰는가.** 198 → 잽 · 훅 · 어퍼컷, 280 → 줍기 · 던지기, 218 → 돌려차기 · 발리, 452 → 오버헤드킥 · 세리머니.
+- **독창성 · 건전함** (BRIEF 2장). 실제 안무를 가리키는 춤(74 Gangnam_Groove, 596 ymca_dance 등)과 목을 긋는 몸짓(411 Neck_Slashing_Gesture)은 쓰지 않는다.
+
+시각에 대해: 미리보기 GIF 와 산 클립의 시간축은 같다 (410 으로 확인: GIF 1.64초 = 클립 1.633초). 다만 판에서 눈으로 잰 값이라 **±0.15초**의 오차가 있다. 배정표의 `cut` 은 그래서 앞뒤로 여유를 두었고, 사고 나서 다시 잰다 (9장).
+
+## 3. 상태 표
+
+"못 샀을 때"는 그 클립이 아직 `index.json` 에 없을 때 대신 틀 클립이다 (배정표의 `fallback` 을 끝까지 따라간 것). 대신 트는 일은 `build.mjs` 가 한다: 그런 이름은 `index.json` 에 `{n, alias:<대신 틀 클립>, fallback:true}` 줄로 들어가므로 게임은 처음부터 마지막 이름으로 부르면 된다. 대신 트는 중인지는 `lib.has(이름)` 이 아니라 **`lib.meta(이름).fallback`** 으로 안다 (`has` 는 참이다). 못 쓸 동작이라 대신하는 줄에는 `bad:true` 도 붙는다 (§11.3).
+
+### 이동
+
+| 상태 | 클립 | 어디서 오나 | 못 샀을 때 | 메모 |
+|---|---|---|---|---|
+| `idle` | `idle` | 옛 클립 | — | 서 있기 |
+| `ready` | `ready` | 새로 삼 #28 (250 Idle_10) · P2 | `idle_combat` | 준비 자세 — 상대가 가까울 때 · 킥오프 대기 |
+| `walk` | `walk` | 옛 클립 | — | 걷기 — 스틱을 조금만 · timestop 세이브에서 걸어가기 |
+| `jog` | `run` | 옛 클립 | — | run 을 0.7–0.8배속으로 |
+| `run` | `run` | 옛 클립 | — | 달리기 · 조깅(0.75배속) |
+| `sprint` | `sprint` | 옛 클립 | — | 전력 질주 · 스프린트 드리블 · flying 발동의 도움닫기 |
+| `dribble` | `dribble` | 새로 삼 #23 (536 run_fast_8) · P2 | `run` | 드리블 달리기 (공을 가진 선수) |
+| `dribble_sprint` | `sprint` | 옛 클립 | — | 스프린트 드리블은 sprint 그대로 (공 터치 13틱 주기에 발 디딤을 맞춘다) |
+| `turn_stop` | `run_stop` | 옛 클립 | — | 급정지 턴 · 필살 돌파 blink 의 도착 |
+| `backpedal` | `backpedal` | 새로 삼 #43 (544 Walk_Backward) · P3 | `guard_walk` | 뒷걸음 (공을 보며 물러남) |
+| `backstep` | `backstep` | 옛 클립 | — | 뒷걸음 한 발 |
+| `strafe_l` | `strafe_l` | 새로 삼 #22 (525 Cautious_Crouch_Walk_Left) · P1 | `guard_walk` | 옆걸음 (왼쪽) — 골키퍼 자리 잡기 · 수비 견제 |
+| `strafe_r` | `strafe_r` | `strafe_l` 의 거울상 | `guard_walk` | 옆걸음 (오른쪽) |
+| `jump` | `jump` | 옛 클립 | — | 점프 시작 · 헤더의 대체 · ride 에 올라타기 |
+| `air` | `air` | 옛 클립 | — | 공중 (떠 있는 동안) |
+| `land` | `land` | 옛 클립 | — | 착지 |
+
+### 공 다루기
+
+| 상태 | 클립 | 어디서 오나 | 못 샀을 때 | 메모 |
+|---|---|---|---|---|
+| `pass_short` | `pass` | 옛 클립 `shot` 을 다른 이름으로 (×1.6) | — | 짧은 패스 — 같은 킥을 1.6배속으로 (접촉 0.23초) |
+| `pass_short_l` | `pass_l` | `pass` 의 거울상 | — | 짧은 패스 (왼발) |
+| `pass_long` | `shot` | 옛 클립 | — | shot 을 그대로 — 세기는 공 속도와 재생 배속(1.0–1.15)으로 |
+| `cross` | `shot` | 옛 클립 | — | pass_long 과 같다 |
+| `shot` | `shot` | 옛 클립 | — | 슛 · 긴 패스 · 크로스 · 골키퍼 길게 차기 (410, 이미 만들어 둠) |
+| `shot_l` | `shot_l` | `shot` 의 거울상 | — | 슛 (왼발) |
+| `chip` | `chip` | 새로 삼 #42 (209 Boxing_Guard_Right_Straight_Kick) · P3 | `pass` | 칩 · 로빙 (발끝으로 떠올림) |
+| `volley` | `volley` | 새로 삼 #2 (218 Step_in_High_Kick) · P1 | `shot` | 기본 발리 슛 · 패스 (공 높이 0.4–1.2 m) |
+| `volley_l` | `volley_l` | `volley` 의 거울상 | `shot` | 발리 (반대 발) |
+| `header_stand` | `header` | 새로 삼 #26 (156 Stand_Dodge) · P2 | `jump` | 기본 헤더 (서서 · 뛰어서 공용) |
+| `header_jump` | `header` | 새로 삼 #26 (156 Stand_Dodge) · P2 | `jump` | 뜨는 높이는 게임이 루트에 더한다. header 를 못 샀으면 jump + 접촉 틱에 윗몸을 앞으로 숙이는 절차 동작 |
+| `overhead_kick` | `overhead_kick` | 새로 삼 #25 (452 Backflip) · P2 | `sp_overhead` → `shot` | 기본 오버헤드킥 (골문을 등지고 뜬 공, GDD 6.7) |
+| `chest_trap` | `block_hit` | 옛 클립 | — | block_hit 의 앞 0.35초만 (공을 받아 살짝 밀림) |
+
+### 격투
+
+| 상태 | 클립 | 어디서 오나 | 못 샀을 때 | 메모 |
+|---|---|---|---|---|
+| `punch1` | `punch1` | 새로 삼 #1 (198 Punch_Combo) · P1 | `atk1` | 연타 1 잽 (A) |
+| `punch2` | `punch2` | 새로 삼 #1 (198 Punch_Combo) · P1 | `atk2` | 연타 2 훅 (A 두 번째) |
+| `punch3` | `punch3` | 새로 삼 #1 (198 Punch_Combo) · P1 | `launcher` | 어퍼컷 — 절묘한 회피 뒤 반격 · 공중 추가타 |
+| `kick_finisher` | `kick_high` | 새로 삼 #2 (218 Step_in_High_Kick) · P1 | `atk3` | 연타 3 돌려차기 (띄우기) |
+| `counter` | `punch3` | 새로 삼 #1 (198 Punch_Combo) · P1 | `launcher` | 어퍼컷 — 절묘한 회피 뒤 반격 · 공중 추가타 |
+| `air_spike` | `heavy` | 옛 클립 | — | 공중 3타 내려찍기 — heavy(두 손 내려치기)를 빈손으로 |
+| `shoulder_charge` | `shoulder` | 새로 삼 #5 (220 Shield_Push_Left) · P1 | `thrust` | 어깨치기 (스프린트 중 A) |
+| `shoulder_charge_r` | `shoulder_r` | `shoulder` 의 거울상 | `thrust` | 어깨치기 (오른어깨) |
+| `slide_tackle` | `slide_tackle` | 새로 삼 #3 (517 slide_right) · P1 | `roll` | 슬라이딩 태클 (B) |
+| `slide_tackle_l` | `slide_tackle_l` | `slide_tackle` 의 거울상 | `roll` | 슬라이딩 태클 (반대쪽) |
+| `stand_tackle` | `tackle_stand` | 새로 삼 #38 (213 Leg_Sweep) · P2 | `pass` | 서서 발 뻗기 — 공만 쓸어 내는 태클 (탈취 연출) |
+| `dodge_roll` | `roll` | 옛 클립 | — | 구르기 회피 (C) · 낙법 |
+| `tech_roll` | `roll` | 옛 클립 | — | 낙법 — roll 을 1.5 m 로 줄여서 |
+| `spin_move` | `spin_move` | 새로 삼 #4 (384 Quick_Step_and_Spin_Dodge) · P1 | `atk3` | 스핀 무브 (공 갖고 C) — 드리블 360° 회전 |
+| `spin_move_l` | `spin_move_l` | `spin_move` 의 거울상 | `atk3` | 스핀 무브 (반대로 돎) |
+| `guard` | `block` | 옛 클립 | — | GDD 에는 가드 조작이 없다 — 필살 슛을 몸으로 막는 수비수의 버티기 자세로만 쓴다 |
+| `guard_hit` | `block_hit` | 옛 클립 | — | 가슴 트래핑 · 골키퍼 정면 캐치 (공을 받아 뒤로 밀림) |
+
+### 골키퍼
+
+| 상태 | 클립 | 어디서 오나 | 못 샀을 때 | 메모 |
+|---|---|---|---|---|
+| `gk_ready` | `gk_ready` | 새로 삼 #24 (245 Idle_5) · P2 | `idle_combat` | 골키퍼 준비 자세 |
+| `gk_shuffle_l` | `strafe_l` | 새로 삼 #22 (525 Cautious_Crouch_Walk_Left) · P1 | `guard_walk` | 옆걸음 (왼쪽) — 골키퍼 자리 잡기 · 수비 견제 |
+| `gk_shuffle_r` | `strafe_r` | `strafe_l` 의 거울상 | `guard_walk` | 옆걸음 (오른쪽) |
+| `gk_dive_l` | `gk_dive_l` | `gk_dive_r` 의 거울상 | `roll` | 골키퍼 다이빙 (왼쪽) |
+| `gk_dive_r` | `gk_dive_r` | 새로 삼 #7 (429 Parkour_Vault) · P1 | `roll` | 골키퍼 다이빙 (오른쪽) — 끝은 공중 수평 자세, 이어서 누운 자세(gk_down) → gk_getup |
+| `gk_catch` | `block_hit` | 옛 클립 | — | 정면으로 온 공 — block_hit (가슴으로 받아 밀림) |
+| `gk_catch_high` | `gk_catch_high` | 새로 삼 #8 (465 Leap_Right_and_Catch) · P1 | `jump` | 골키퍼 높은 공 점프 캐치 |
+| `gk_scoop` | `gk_scoop` | 새로 삼 #21 (280 Female_Crouch_Pick_Throw_Forward) · P1 | `pickup` | 골키퍼 낮은 공 줍기 · 덮치기 |
+| `gk_punch` | `gk_punch` | 새로 삼 #20 (214 Punch_Forward_with_Both_Fists) · P1 | `cast_channel` | 골키퍼 펀칭 — 두 주먹으로 쳐냄 (palm 세이브의 변주로도) |
+| `gk_hold` | `carry` | 옛 클립 | — | carry 는 걷는 순환 — 서 있을 때는 0.3배속 이하 |
+| `gk_kick_out` | `shot` | 옛 클립 | — | shot 그대로 (손에서 떨어뜨리는 것은 공 연출로) |
+| `gk_throw_out` | `gk_throw` | 새로 삼 #21 (280 Female_Crouch_Pick_Throw_Forward) · P1 | `cast_quick` | 골키퍼 던져 주기 |
+| `gk_down` | `rise` | 옛 클립 | — | rise 의 첫 프레임에서 멈춤 (엎드려 누운 자세, 다이빙 뒤 20틱) |
+| `gk_getup` | `rise` | 옛 클립 | — | 골키퍼 일어나기 (엎드린 데서) — 첫 프레임 = 다이빙 뒤 누운 자세 |
+
+### 피격 · 쓰러짐
+
+| 상태 | 클립 | 어디서 오나 | 못 샀을 때 | 메모 |
+|---|---|---|---|---|
+| `hit_light` | `hit_light` | 옛 클립 | — | 약한 피격 (잽) |
+| `hit_heavy` | `hit_heavy` | 옛 클립 | — | 강한 피격 (훅 · 태클) |
+| `stagger` | `stagger` | 옛 클립 | — | 휘청 (옆으로) |
+| `stagger_r` | `stagger_r` | 옛 클립 | — | 휘청 (반대쪽) |
+| `stumble` | `stumble` | 새로 삼 #37 (416 Hit_in_Back_While_Running) · P2 | `stagger` | 앞으로 휘청 — 달리다 맞음 · 몸싸움에 밀림 |
+| `launched` | `launched` | 옛 클립 | — | 띄워짐 (돌려차기에 맞음) |
+| `knockdown` | `knockdown` | 옛 클립 | — | 넉다운 |
+| `blown_away` | `blown_away` | 새로 삼 #27 (182 Shot_and_Blown_Back) · P2 | `launched` | 날아감 — 필살 슛 · 궁극기에 튕겨 나감 |
+| `down` | `getup` | 옛 클립 | — | getup 의 첫 프레임에서 멈춤 (등으로 누운 자세) |
+| `getup` | `getup` | 옛 클립 | — | 일어나기 (등으로 누운 데서) — 첫 프레임 = 누운 자세 |
+| `shocked` | `shocked` | 새로 삼 #34 (172 Electrocution_Reaction) · P2 | `stun` | 감전 (thunder 원소 피격) |
+| `frozen` | `block` | 옛 클립 | — | block 자세에서 애니메이션을 멈추고 얼음 셰이더 (속박 90틱) |
+| `dizzy` | `stun` | 옛 클립 | — | stun — 머리 위 별과 함께 |
+| `burned` | `burn_hop` | 새로 삼 #45 (326 jumping_jacks) · P3 | `backhop` | burn_hop 을 1.4배속 순환 + 불꽃 입자 |
+
+### 세리머니 · 감정
+
+| 상태 | 클립 | 어디서 오나 | 못 샀을 때 | 메모 |
+|---|---|---|---|---|
+| `celebrate_1` | `celebrate_backflip` | 새로 삼 #25 (452 Backflip) · P2 | `cheer` | 골 세리머니 1 — 뒤공중제비 |
+| `celebrate_2` | `flex` | 새로 삼 #35 (388 Show_Both_Arm_Muscles) · P2 | `cheer` | 골 세리머니 2 — 알통 자랑 |
+| `celebrate_3` | `cheer` | 옛 클립 | — | 골 세리머니 3 — 두 팔 환호 · 승리의 대체 |
+| `celebrate_4` | `celebrate_slide` | 새로 삼 #39 (516 slide_light) · P3 | `kneel_down` | 골 세리머니 4 — 무릎 슬라이딩 |
+| `defeat_1` | `kneel_down` | 옛 클립 | — | kneel_down 의 끝 자세에서 멈춤 |
+| `defeat_2` | `stun` | 옛 클립 | — | 어지럼 · 패배 2 (머리를 감싸 쥠) · 감전의 대체 |
+| `defeat_3` | `defeat_tantrum` | 새로 삼 #44 (368 Angry_To_Tantrum_Sit) · P3 | `kneel_down` | 패배 3 — 주저앉아 발버둥 |
+| `taunt` | `taunt` | 새로 삼 #41 (88 Chest_Pound_Taunt) · P3 | `roar` → `scream` | 도발 |
+| `command` | `point` | 옛 클립 | — | 주장 지시 · summon 발동 — 팔을 뻗어 지목 |
+| `kneel` | `kneel_down` | 옛 클립 | — | kneel_down 의 끝 자세에서 멈춤 |
+| `kneel_up` | `kneel_up` | 옛 클립 | — | 무릎 꿇은 데서 일어서기 |
+| `victory` | `victory` | 새로 삼 #40 (412 victory) · P3 | `cheer` | 승리 — 두 주먹을 치켜듦 (경기 끝 · 시상) |
+| `greet` | `wave` | 옛 클립 | — | 입장 인사 — 손 흔들기 |
+| `bow` | `bow` | 옛 클립 | — | 경기 뒤 인사 — 허리 숙임 |
+
+### 필살기 공통
+
+| 상태 | 클립 | 어디서 오나 | 못 샀을 때 | 메모 |
+|---|---|---|---|---|
+| `power_up` | `power_up` | 새로 삼 #19 (17 Skill_01) · P1 | `cast_big` | 컷인 정지 직전 0.3초 + 정지 동안의 자세 (끝 자세 유지) |
+| `ult_windup` | `cast_big` | 옛 클립 | — | cast_big — charge(0.57초)에 기가 모이고 release(1.7초)에 소환물 등장. 준비 동작 ×1.5 에 맞춰 늘려 튼다 |
+
+### 거울상
+
+| 거울상 | 원본 | 쓰임 |
+|---|---|---|
+| `shot_l` | `shot` | 슛 (왼발) |
+| `pass_l` | `pass` | 짧은 패스 (왼발) |
+| `volley_l` | `volley` | 발리 (반대 발) |
+| `strafe_r` | `strafe_l` | 옆걸음 (오른쪽) |
+| `gk_dive_l` | `gk_dive_r` | 골키퍼 다이빙 (왼쪽) |
+| `slide_tackle_l` | `slide_tackle` | 슬라이딩 태클 (반대쪽) |
+| `spin_move_l` | `spin_move` | 스핀 무브 (반대로 돎) |
+| `shoulder_r` | `shoulder` | 어깨치기 (오른어깨) |
+
+거울상은 자료를 따로 굽지 않는다. `index.json` 에 `{n, mirror}` 한 줄로 들어가고 읽는 쪽이 뒤집는다. `strafe_l` 과 `gk_dive_r` 은 원본이 실제로 어느 쪽으로 가는지 산 뒤에 확인해야 한다 (9장).
+
+## 4. 필살기 발동 동작 (BRIEF 5.1)
+
+### 4.1 슛 · 궁극기 — launch 11종
+
+| launch | 몸 동작 (클립) | Meshy 원본 | 공을 띄우는 방법 | 띄우기 시작 | 접촉 높이 | 접촉 이벤트 | 변주 |
+|---|---|---|---|---|---|---|---|
+| `overhead` | `sp_overhead` | #6 413 Backflip_and_Rise | 뒤꿈치로 공을 머리 위로 차올리고 그 밑에서 공중제비 | 접촉 0.6초 전 | 2 m | `contact` | `overhead_kick` |
+| `volley` | `sp_volley` | #9 207 Roundhouse_Kick | 발등으로 가슴 높이까지 살짝 띄운다 | 접촉 0.5초 전 | 1.3 m | `contact` | `sp_scissor` |
+| `spin` | `sp_spin` | #13 216 Lunge_Spin_Kick | 회전하는 몸을 따라 공이 나선으로 떠오른다 | 접촉 0.7초 전 | 1.4 m | `contact` | `sp_twister` |
+| `stomp` | 앞 `sp_stomp` → `sp_axe` | #15 215 High_Kick | 두 발로 땅을 내리찍은 충격(pre 의 land)으로 공이 솟았다 떨어진다 | 접촉 0.7초 전 | 1.1 m | `contact` | — |
+| `charge` | 앞 `power_up` → `sp_charge` | #16 206 Spartan_Kick | 기를 모으는 동안 공이 발 앞 허공에 떠서 맴돈다 | 접촉 0.8초 전 | 0.9 m | `contact` | — |
+| `heel` | `sp_heel` | #17 399 Step_Step_Turn_Kick | 뒤꿈치로 등 뒤 위로 차올린 공이 돌아서는 사이 떨어진다 | 접촉 0.6초 전 | 1 m | `contact` | — |
+| `flying` | 앞 `sprint` → `sp_flying` | #10 422 Rising_Flying_Kick | 달리며 발끝으로 앞쪽 위로 띄워 놓고 쫓아 뛴다 | 접촉 0.45초 전 | 1.4 m | `contact` | — |
+| `header` | `sp_header` | #11 463 Run_and_Jump | 발로 앞쪽 허리 높이에 띄워 놓고 몸을 던진다 | 접촉 0.55초 전 | 1.1 m | `contact` | — |
+| `skyfall` | `sp_skyfall` | #12 457 Jumping_Punch | 공을 하늘 높이 차올리고 뒤따라 뛰어오른다 (몸 높이는 rootLift 만큼 게임이 더한다) | 접촉 0.9초 전 | 3.2 m | `contact` | — |
+| `rapid` | `sp_rapid` | #18 202 Weapon_Combo_1 | 가슴 높이에 띄운 공을 주먹 연타(hit 세 번)로 허공에 붙잡아 둔다 | 접촉 1.2초 전 | 1.3 m | `contact` (앞의 `hit` 세 번은 난타) | — |
+| `summon` | 앞 `cast_raise` → `point` | 옛 클립 (mage_soell_cast_7) | 공을 소환물(대포 · 함선) 앞 허공으로 높이 띄워 보낸다 — 몸은 닿지 않고, 가리키는 순간 소환물이 쏜다 | 접촉 0.67초 전 | 2 m | `release` | — |
+
+- "띄우기 시작"과 "접촉 높이"는 공 궤적을 짤 때의 **계획값**이다 (1배속, 키 1.8 m). 클립을 만든 뒤에는 `lib.point(클립, 'contact')` 가 주는 접촉 시각 · 자리 · 방향이 정답이다. 공은 그 시각에 그 자리에 오도록 거꾸로 계산해 띄운다.
+- 실루엣이 서로 어떻게 다른가: overhead 는 **거꾸로 선 몸**, volley 는 **뛰어 도는 옆차기**, spin 은 **땅에서 한 바퀴**, stomp 는 **두 발 내리찍기 → 다리를 머리 위로 올렸다 내려찍기**, charge 는 **낮은 기마 자세 → 밀어차기**, heel 은 **등을 보이는 뒤차기**, flying 은 **앞으로 나는 몸**, header 는 **수평으로 던진 몸**, skyfall 은 **높이 솟아 내리꽂기**, rapid 는 **주먹 연타 → 옆차기**, summon 은 **차지 않고 가리키기**.
+- summon 은 몸이 공에 닿지 않으므로 접촉 이벤트가 `release` 다 (옛 클립 `point` 의 0.67초).
+- rapid 는 주먹 세 번(`hit`)에 작은 타격 연출, 마지막 발차기(`contact`)에 임팩트 연출을 건다.
+- skyfall 은 클립 안의 도약에 게임이 몸 높이를 2.2 m 더 얹는다 (`rootLift`).
+- 궁극기는 `ult_windup`(옛 `cast_big`)으로 소환물을 부른 뒤 그 영웅의 launch 동작으로 넘어간다.
+
+### 4.2 골키퍼 세이브 — guard 6종
+
+| guard | 몸 동작 (클립) | 어디서 오나 | 못 샀을 때 | 판정 이벤트 | 보이는 것 |
+|---|---|---|---|---|---|
+| `palm` | `cast_channel` → 뒤 `cast_channel_end` | 옛 클립 | — | `release` | 내민 두 손 앞에 기로 만든 거대한 손바닥 · 변주 `gk_punch` |
+| `rampart` | `ground_slam` (0.9초부터) | 옛 클립 | — | `hit` | 바닥을 치는 순간 성벽 · 방패가 솟는다 |
+| `slash` | `atk1` | 옛 클립 | — | `hit` | 빈손의 궤적을 따라 기의 무기가 그려진다 · 변주 `launcher` |
+| `vortex` | `sp_twister` | 새로 삼 #30 (397 360_Power_Spin_Jump) · P2 | `atk3` | `contact` | 몸의 회전에서 회오리가 일어 공을 감는다 |
+| `roar` | `roar` | 새로 삼 #29 (51 Shouting_Angrily) · P2 | `scream` | `release` | 팔을 벌려 내지르는 순간 충격파 |
+| `timestop` | 앞 `walk` → `open_door` | 옛 클립 | — | `grab` | 색이 빠진 세상을 걸어가 손을 뻗어 공을 집는다 |
+
+- GDD 9.8 의 세이브 원형(wall · catch · punch · time)과는 따로다. 원형은 규칙, guard 는 몸 동작이다. punch 원형에 몸 동작을 하나 더 주고 싶으면 `gk_punch` 를 쓴다.
+- rampart 는 옛 `ground_slam` 을 0.9초부터 튼다 (앞의 모으는 구간이 1.4초라 세이브에는 길다).
+
+### 4.3 필살 돌파 5종
+
+| 원형 | 몸 동작 (클립) | 어디서 오나 | 못 샀을 때 | 판정 이벤트 | 보이는 것 |
+|---|---|---|---|---|---|
+| `dash` | `charge_run` (순환) | 새로 삼 #32 (512 Male_Head_Down_Charge) · P2 | `sprint` | — | 머리를 숙인 돌진 + 잔상 |
+| `whirl` | `whirl` (순환) | 새로 삼 #31 (395 Breakdance_1990) · P2 | `atk3` | — | 물구나무 회전 + 회오리 기둥 |
+| `blink` | `run_stop` | 옛 클립 | — | — | 사라졌다 도착점에서 미끄러지며 선다 (출발점에는 잔상) |
+| `ride` | 앞 `jump` → `ride` → 뒤 `land` (순환) | 새로 삼 #36 (390 Stand_on_Pole_and_Balance) · P2 | `idle_combat` | — | 소환한 탈것 위에 서서 균형 · 변주 `sit_idle` |
+| `clone` | `cast_quick` → 그다음 `dribble` | 옛 클립 | — | `release` | 두 손을 튕기는 순간 분신 둘이 갈라진다 |
+
+### 4.4 필살 수비 5종
+
+| 원형 | 몸 동작 (클립) | 어디서 오나 | 못 샀을 때 | 판정 이벤트 | 보이는 것 |
+|---|---|---|---|---|---|
+| `shock` | `sp_stomp` | 새로 삼 #14 (257 Angry_Ground_Stomp_2) · P1 | `ground_slam` | `land` | 뛰어올라 내리찍는 순간 원형 충격파 |
+| `rush` | `dash_strike` | 새로 삼 #33 (19 Skill_03) · P2 | `thrust` | `hit` | 몸을 감았다 직선으로 튀어나감 |
+| `pull` | `pull_rope` (순환) | 옛 클립 | — | `pull` | 두 손으로 보이지 않는 줄을 당김 |
+| `wall` | `cast_raise` | 옛 클립 | — | `release` | 한 손을 치켜드는 순간 방벽이 솟는다 |
+| `freeze` | `cast_sweep` | 옛 클립 | — | `release` | 팔을 휘젓는 순간 예고 원이 발동 |
+
+- shock 은 stomp 발동의 앞 동작과 같은 클립(`sp_stomp`)이다. GDD 9.5 가 shock 의 준비를 "뛰어올라 내리찍기"로 적어 둔 그대로다. 슛에서는 바로 내려차기가 이어지므로 겹쳐 보이지 않는다.
+
+## 5. 살 것 (46개)
+
+자를 곳의 시각은 원본 클립의 초다 (어림값 — 2장). 고른 근거가 된 판: `tools/pipeline/.work/_previews/sheets/plan_p1_core.png` · `plan_p1_special.png` · `plan_p2.png` · `plan_p3.png`.
+
+| # | 우선 | 번호 | Meshy 이름 | 길이 | 게임 클립 — 자를 곳 | 고른 까닭 |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 198 | Punch_Combo | 2.44초 | `punch1` 0.2–0.68초<br>`punch2` 0.58–1.04초<br>`punch3` 0.98–1.8초 | 잽 · 훅 · 어퍼컷이 한 번의 모션 캡처라 타와 타 사이가 끊기지 않는다 |
+| 2 | 1 | 218 | Step_in_High_Kick | 1.32초 | `kick_high` 0.08–1.25초<br>`volley` 0.08–1.25초 | 한 발 딛고 차는 높은 옆차기 — 1.3초로 짧고 다리 궤적이 위에서도 크게 보인다 |
+| 3 | 1 | 517 | slide_right | 1.52초 | `slide_tackle` 0.08–1.46초 | 다리를 뻗고 옆으로 누워 미끄러지는 진짜 슬라이딩. 끝에 무릎으로 일어난다 |
+| 4 | 1 | 384 | Quick_Step_and_Spin_Dodge | 1.2초 | `spin_move` 0.12–1.05초 | 한 걸음 딛고 한 바퀴 도는 1.2초 — 스핀 무브(22틱)에 맞춰 줄여 틀기 좋다 |
+| 5 | 1 | 220 | Shield_Push_Left | 2.36초 | `shoulder` 0.5–1.65초 | 낮게 웅크렸다가 왼어깨 · 팔로 밀쳐 내는 동작 — 방패 없이 보면 어깨치기다 |
+| 6 | 1 | 413 | Backflip_and_Rise | 2.64초 | `sp_overhead` 0.1–2.62초 | 거꾸로 선 채 다리를 가위처럼 차는 구간이 있는 공중제비 — 소유자가 예로 든 오버헤드킥 그대로 · 리깅이 실패하면: 452 Backflip 의 overhead_kick 을 대신 쓴다 |
+| 7 | 1 | 429 | Parkour_Vault | 2.6초 | `gk_dive_r` 0.25–0.98초 | 몸이 옆으로 수평이 되어 날아가는 구간(0.4초)이 있다 — 골키퍼 다이빙 전용 클립은 라이브러리에 없다 · 리깅이 실패하면: 419 Jump_to_Catch_and_Fall (뛰어 잡고 뒤로 넘어짐) — 옆 다이빙은 아니다 |
+| 8 | 1 | 465 | Leap_Right_and_Catch | 2.64초 | `gk_catch_high` 0.1–1.5초 | 웅크렸다 뛰어 두 팔을 머리 위로 뻗어 잡고 착지 — 높은 공 캐치 그대로 |
+| 9 | 1 | 207 | Roundhouse_Kick | 2.64초 | `sp_volley` 0.55–2초 | 몸을 틀어 모았다가 뛰어 돌려차는 큰 동작 — 기본 높이차기(218)와 실루엣이 다르다 |
+| 10 | 1 | 422 | Rising_Flying_Kick | 1.48초 | `sp_flying` 0–1.2초 | 시작하자마자 몸이 떠서 앞으로 차는 날아차기 — 도움닫기는 sprint 로 붙인다 |
+| 11 | 1 | 463 | Run_and_Jump | 2.28초 | `sp_header` 0.35–2.25초 | 달려와 몸을 수평으로 던지고(슈퍼맨 자세) 굴러 일어나는 다이빙 — 다이빙 헤더로 읽힌다 |
+| 12 | 1 | 457 | Jumping_Punch | 2.64초 | `sp_skyfall` 0.3–2.4초 | 뛰어올라 공중에서 한 팔을 치켜들었다 내리꽂고 웅크려 착지 — Leap_and_Punch(464)는 서비스에서 두 번 실패한 기록이 있어 피했다 |
+| 13 | 1 | 216 | Lunge_Spin_Kick | 1.64초 | `sp_spin` 0.2–1.62초 | 낮게 내딛고 한 바퀴 돈 뒤 높이 차는 1.6초 — "회전으로 기를 감아" 그대로 |
+| 14 | 1 | 257 | Angry_Ground_Stomp_2 | 1.8초 | `sp_stomp` 0.3–1.5초 | 뛰어올라 두 발로 한 번 크게 내리찍는다 (255 · 256 은 한 발로 잘게 여러 번) |
+| 15 | 1 | 215 | High_Kick | 2.04초 | `sp_axe` 0.35–1.7초 | 다리를 머리 위까지 올렸다 뒤꿈치로 내리찍는 도끼차기 |
+| 16 | 1 | 206 | Spartan_Kick | 1.44초 | `sp_charge` 0.1–1.3초 | 무릎을 접었다 정면으로 밀어 차는 강한 앞차기 — 인스텝 슛(410)과 다르게 몸이 뒤로 젖혀진다 |
+| 17 | 1 | 399 | Step_Step_Turn_Kick | 1.96초 | `sp_heel` 0.7–1.95초 | 뒤로 돌아서며 뒤꿈치로 차는 뒤차기가 끝에 있다 |
+| 18 | 1 | 202 | Weapon_Combo_1 | 3.44초 | `sp_rapid` 0.55–2.5초 | 이름과 달리 주먹 세 번 뒤 높은 옆차기로 끝나는 맨손 연타 |
+| 19 | 1 | 17 | Skill_01 | 1.1초 | `power_up` 0–1.07초 | 팔로 원을 그리고 낮은 기마 자세로 버티는 1.1초 — 기 모으기 자세 |
+| 20 | 1 | 214 | Punch_Forward_with_Both_Fists | 3.4초 | `gk_punch` 0.45–2초 | 두 주먹을 당겼다 앞으로 내지르고 버틴다 — 골키퍼 펀칭 |
+| 21 | 1 | 280 | Female_Crouch_Pick_Throw_Forward | 4.76초 | `gk_scoop` 0.4–1.6초<br>`gk_throw` 1.6–3.5초 | 쪼그려 줍기와 앞으로 던지기가 한 클립에 — 골키퍼 동작 둘을 한 번에 산다 |
+| 22 | 1 | 525 | Cautious_Crouch_Walk_Left | 1.16초 | `strafe_l` 통째 (순환) | 무릎을 굽힌 옆걸음 순환 — 옛 묶음에는 옆걸음이 없다 |
+| 23 | 2 | 536 | run_fast_8 | 0.8초 | `dribble` 통째 (순환) | 윗몸을 세운 잔걸음 달리기 — 공 가진 선수가 run 과 구별된다 |
+| 24 | 2 | 245 | Idle_5 | 1.84초 | `gk_ready` 통째 (순환) | 무릎을 굽히고 두 팔을 벌린 채 들썩이는 자세 |
+| 25 | 2 | 452 | Backflip | 2.12초 | `overhead_kick` 0.3–1.7초<br>`celebrate_backflip` 0.1–2.1초 | 두 발로 깨끗이 서는 뒤공중제비 — 기본 오버헤드킥과 세리머니 두 곳에 쓴다 |
+| 26 | 2 | 156 | Stand_Dodge | 1.44초 | `header` 0.12–1.25초 | 헤더 전용 클립이 없다. 윗몸을 젖혔다 되돌아오는 동작이 가장 가깝다 (맞춤은 약함) |
+| 27 | 2 | 182 | Shot_and_Blown_Back | 2.6초 | `blown_away` 0.65–2.4초 | 맞고 몸이 떠서 뒤로 날아가 등으로 떨어진다 — launched(위로 뜸)와 방향이 다르다 |
+| 28 | 2 | 250 | Idle_10 | 3.56초 | `ready` 통째 (순환) | 두 주먹을 올린 맨손 격투 자세 (옛 idle_combat 은 무기를 든 손이 앞) |
+| 29 | 2 | 51 | Shouting_Angrily | 7.2초 | `roar` 1.1–3.9초 | 웅크려 모았다가 두 팔을 벌려 내지르는 기합 |
+| 30 | 2 | 397 | 360_Power_Spin_Jump | 3초 | `sp_twister` 0.2–2.2초 | 공중에서 몸이 수평으로 한 바퀴 도는 버터플라이 — 회오리로 읽힌다 |
+| 31 | 2 | 395 | Breakdance_1990 | 0.52초 | `whirl` 통째 (순환) | 물구나무로 도는 0.5초 순환 — 48틱 동안 도는 회오리 |
+| 32 | 2 | 512 | Male_Head_Down_Charge | 0.56초 | `charge_run` 통째 (순환) | 머리를 숙이고 들이받는 달리기 순환 — sprint 와 실루엣이 다르다 |
+| 33 | 2 | 19 | Skill_03 | 1.66초 | `dash_strike` 0–1.62초 | 몸을 감았다 튀어나가 낮게 뻗은 자세로 버틴다 — 직선 돌진 태클 |
+| 34 | 2 | 172 | Electrocution_Reaction | 4.52초 | `shocked` 순환 찾기 0.5–1.2초 (0.6–3.8초 안에서) | 온몸이 굳어 떠는 감전 — 번개 원소 피격 |
+| 35 | 2 | 388 | Show_Both_Arm_Muscles | 1.88초 | `flex` 0.1–1.8초 | 두 팔 알통을 내보이는 1.9초 |
+| 36 | 2 | 390 | Stand_on_Pole_and_Balance | 1.84초 | `ride` 통째 (순환) | 두 팔을 벌려 균형을 잡는 순환 — 달리는 탈것 위에 선 자세 |
+| 37 | 2 | 416 | Hit_in_Back_While_Running | 2.44초 | `stumble` 0.1–1.75초 | 달리다 뒤에서 맞고 팔을 허우적거리며 앞으로 비틀거린다 (옛 stagger 는 옆으로) |
+| 38 | 2 | 213 | Leg_Sweep | 2.44초 | `tackle_stand` 0.4–1.45초 | 몸을 돌리며 낮게 쓸어 차는 동작 — 서서 공만 걷어 내는 태클 |
+| 39 | 3 | 516 | slide_light | 1.52초 | `celebrate_slide` 0.1–1.46초 | 무릎으로 미끄러지며 한 팔을 뻗는다 — 축구다운 세리머니 |
+| 40 | 3 | 412 | victory | 8.28초 | `victory` 순환 찾기 1–2.4초 (1.5–5.2초 안에서) | 두 주먹을 치켜들고 흔드는 승리 자세 |
+| 41 | 3 | 88 | Chest_Pound_Taunt | 4.9초 | `taunt` 1.2–3.9초 | 한 주먹을 하늘로 치켜드는 도발 (미리보기는 칼 · 방패를 들고 있지만 산 클립에는 소품이 없다) |
+| 42 | 3 | 209 | Boxing_Guard_Right_Straight_Kick | 1.4초 | `chip` 0.3–1.3초 | 앞으로 짧게 뻗어 차는 앞차기 — 발끝으로 떠올리는 칩 |
+| 43 | 3 | 544 | Walk_Backward | 0.92초 | `backpedal` 통째 (순환) | 뒤로 걷는 순환 |
+| 44 | 3 | 368 | Angry_To_Tantrum_Sit | 8.2초 | `defeat_tantrum` 1.2–6초 | 주저앉아 발버둥 치는 익살스러운 패배 |
+| 45 | 3 | 326 | jumping_jacks | 1.12초 | `burn_hop` 통째 (순환) | 팔다리를 벌렸다 모으며 뛰는 순환 — 불붙어 폴짝거리는 익살 |
+| 46 | 3 | 456 | Jumping_Head_Scissor_Takedown | 3.56초 | `sp_scissor` 0.6–3.2초 | 뛰어올라 몸을 수평으로 눕히고 다리를 가위처럼 쓰는 공중 동작 |
+
+## 6. 다시 쓰는 옛 클립 (52개 이름)
+
+| 클립 | 옛 묶음 | 풍운축구에서의 쓰임 |
+|---|---|---|
+| `idle` | locomotion | 서 있기 |
+| `idle_combat` | locomotion | 준비 자세의 대체 (ready · gk_ready 를 사기 전) |
+| `walk` | locomotion | 걷기 — 스틱을 조금만 · timestop 세이브에서 걸어가기 |
+| `run` | locomotion | 달리기 · 조깅(0.75배속) |
+| `sprint` | locomotion | 전력 질주 · 스프린트 드리블 · flying 발동의 도움닫기 |
+| `guard_walk` | locomotion | 옆걸음 · 뒷걸음의 대체 (거꾸로 재생) |
+| `run_stop` | locomotion | 급정지 턴 · 필살 돌파 blink 의 도착 |
+| `backstep` | locomotion | 뒷걸음 한 발 |
+| `jump` | locomotion | 점프 시작 · 헤더의 대체 · ride 에 올라타기 |
+| `air` | locomotion | 공중 (떠 있는 동안) |
+| `land` | locomotion | 착지 |
+| `roll` | locomotion | 구르기 회피 (C) · 낙법 |
+| `backhop` | locomotion | 뒤로 폴짝 — burn_hop 의 대체 |
+| `block` | combat | 버티기 자세 · 얼음 속박(멈춘 채) |
+| `block_hit` | combat | 가슴 트래핑 · 골키퍼 정면 캐치 (공을 받아 뒤로 밀림) |
+| `atk1` | combat | 필살 세이브 slash — 빈손 사선 베기 · punch1 의 대체 |
+| `atk2` | combat | punch2 의 대체 |
+| `atk3` | combat | 한 바퀴 도는 동작의 대체 (spin_move · whirl · sp_twister · kick_high) |
+| `launcher` | combat | slash 세이브의 변주 · punch3 의 대체 |
+| `heavy` | combat | 공중 3타 내려찍기 · sp_axe 의 대체 |
+| `thrust` | combat | 어깨치기 · rush 의 대체 (한 발 내딛으며 내지름) |
+| `plunge` | combat | sp_skyfall 의 대체 (뛰어올라 내리꽂음) |
+| `hit_light` | reactions | 약한 피격 (잽) |
+| `hit_heavy` | reactions | 강한 피격 (훅 · 태클) |
+| `stagger` | reactions | 휘청 (옆으로) |
+| `stagger_r` | reactions | 휘청 (반대쪽) |
+| `stun` | reactions | 어지럼 · 패배 2 (머리를 감싸 쥠) · 감전의 대체 |
+| `launched` | reactions | 띄워짐 (돌려차기에 맞음) |
+| `knockdown` | reactions | 넉다운 |
+| `getup` | reactions | 일어나기 (등으로 누운 데서) — 첫 프레임 = 누운 자세 |
+| `rise` | enemy | 골키퍼 일어나기 (엎드린 데서) — 첫 프레임 = 다이빙 뒤 누운 자세 |
+| `cast_quick` | magic | 필살 돌파 clone — 두 손을 튕겨 분신을 가름 · gk_throw 의 대체 |
+| `cast_channel` | magic | 필살 세이브 palm — 두 손을 내밀어 버팀 |
+| `cast_channel_end` | magic | palm 세이브 끝 — 손을 거둠 |
+| `cast_big` | magic | 궁극기 준비 — 웅크려 모았다가 두 손을 하늘로 |
+| `cast_raise` | magic | 필살 수비 wall · summon 발동의 부름 — 한 손을 높이 듦 |
+| `point` | magic | 주장 지시 · summon 발동 — 팔을 뻗어 지목 |
+| `cast_sweep` | magic | 필살 수비 freeze — 팔을 크게 휘저어 뿌림 |
+| `kneel_down` | story | 무릎 꿇기 · 패배 1 |
+| `kneel_up` | story | 무릎 꿇은 데서 일어서기 |
+| `pickup` | story | gk_scoop 의 대체 (허리 숙여 줍기) |
+| `pull_rope` | story | 필살 수비 pull — 두 손으로 끌어당김 (순환) |
+| `open_door` | story | 필살 세이브 timestop — 손을 뻗어 공을 집음 |
+| `cheer` | story | 골 세리머니 3 — 두 팔 환호 · 승리의 대체 |
+| `wave` | story | 입장 인사 — 손 흔들기 |
+| `bow` | story | 경기 뒤 인사 — 허리 숙임 |
+| `carry` | story | 골키퍼가 공을 안고 있기 |
+| `sit_idle` | story | ride 의 변주 — 안장 있는 탈것에 앉은 자세 |
+| `scream` | enemy | roar 의 대체 (웅크리며 내지름) |
+| `ground_slam` | enemy | 필살 세이브 rampart — 두 손으로 바닥을 침 · sp_stomp 의 대체 |
+| `shot` | soccer | 슛 · 긴 패스 · 크로스 · 골키퍼 길게 차기 (410, 이미 만들어 둠) |
+| `pass` (= `shot` ×1.6) | soccer | 짧은 패스 — 같은 킥을 1.6배속으로 (접촉 0.23초) |
+
+쓰지 않는 옛 클립 (21개): `atk2_fore` `combo_a1` `combo_a2` `combo_a3` `stab` `charged` `whip_lash` `parry` `death_front` `death_back` `talk1` `talk2` `nod` `push` `sit_down` `look_around` `talk3` `lantern_look` `shamble` `limp` `brute_walk`. 칼 연타 · 죽음 · 대화 · 적 걸음이라 축구에는 자리가 없다. 묶음째 받으므로 용량을 줄이려면 `story` · `enemy` 묶음에서 쓰는 것만 골라 새 묶음으로 옮기는 일이 남는다 (지금은 그대로 둔다).
+
+## 7. 버린 후보
+
+미리보기를 보고 뺀 것들이다. 번호는 Meshy 라이브러리 번호.
+
+| 무엇을 찾다가 | 버린 것 | 까닭 |
+|---|---|---|
+| 슛 · 패스 | 103 Simple_Kick | 2.4초로 길고 칼 · 방패 자세에서 찬다 |
+| | 414 Double_kick_forward | 쓸 수는 있지만 410 을 빠르게 튼 `pass` 로 충분하다 |
+| 3연타 | 191–197 (Left_Jab_from_Guard … Left_Short_Hook_from_Guard) | 한 타씩 따로 사야 한다. 198 은 세 타가 한 번의 모션 캡처라 이어 치기가 끊기지 않는다 |
+| | 200 · 201 · 203 · 204 · 205 Punch_Combo_1–5 | 동작이 작거나 길다 |
+| | 199 Weapon_Combo · 241 Weapon_Combo_2 | 길다 |
+| | 96 Kung_Fu_Punch | 7.4초짜리 품새 |
+| | 87 Boxing_Practice · 90 Counterstrike · 93 Dodge_and_Counter | 6.5–9.4초 |
+| | 210 Boxing_Guard_Prep_Straight_Punch · 211 Boxing_Guard_Step_Knee_Strike · 212 Elbow_Strike | 198 · 218 을 골랐다 |
+| 발차기 | 94 Flying_Fist_Kick | 4.7초 |
+| | 208 Lunge_Roundhouse_Kick | 2.9초 — 207 을 골랐다 |
+| | 217 Sweeping_Kick · 455 Sweep_Kick | 바닥에 내려앉아 쓸어 찬다, 2.3–4초 |
+| | 453 · 604 Backflip_Sweep_Kick | 4.7초에 동작 둘이 붙어 있다 |
+| | 378 Large_step_then_high_kick | 같은 종류의 218 을 골랐다 |
+| 내리꽂기 | 464 Leap_and_Punch | 이름으로는 가장 잘 맞지만 옛 프로젝트에서 리깅 서비스가 두 번 실패했다 (ANIM_LIBRARY 기록) — 457 로 바꿈 |
+| | 382 Jump_and_Slam_Back_Down | 등으로 떨어진다 |
+| | 506 · 507 · 508 Dive_Down_and_Land | 머리부터 떨어지는 낙하 |
+| 회전 | 100 Rightward_Spin · 91 Double_Blade_Spin | 무기 동작이고 길다 |
+| 회피 · 구르기 | 157 · 162 · 164 Stand_Dodge_1–3, 158 · 160 · 161 · 163 Roll_Dodge 들 | 구르기는 옛 `roll` (159) 이 가장 짧다. 제자리 젖히기는 위에서 잘 안 보인다 |
+| 공중제비 | 462 Backflip_Jump | 4초 |
+| | 450 Wall_Flip · 407 Wall_Push_Jump_and_Flip | 벽을 짚는 동작 |
+| | 375 Handstand_Flip · 392 Ground_Flip_and_Sweep_Up · 394 Backflip_and_Hooks · 401 Sprint_Roll_and_Flip | 413 · 452 를 골랐다 |
+| | 406 Thomas_Flair_to_Jump_Up | 멋진 일어나기지만 옛 `getup` 이 있다 (슬롯이 남으면 살 만한 것) |
+| 골키퍼 | 419 Jump_to_Catch_and_Fall | 4초. 위로 뛰어 잡고 **뒤로** 넘어져 구른다 — 옆 다이빙이 아니다 |
+| | 427 Vault_and_Land · 428 Unarmed_Vault · 430 Parkour_Vault_with_Roll · 471 Jump_Over_Obstacle | 429 를 골랐다 (몸이 수평으로 뜨는 구간이 또렷하다) |
+| | 393 baseball_pitching · 398 Crouch_Charge_and_Throw · 239 Crouch_Pull_and_Throw · 389 Grip_and_Throw_Down | 280 하나로 줍기와 던지기를 함께 얻는다 |
+| | 273 Male_Run_Forward_Pick_Up_Left | 280 을 골랐다 |
+| 점프 · 헤더 | 460 Jump_with_Arms_Open · 461 Jump_with_Arms_and_Legs_Open · 417 Hop_with_Arms_Raised | 팔을 벌리거나 든 점프 — 헤더로 읽히지 않는다 |
+| | 402 Run_and_Leap · 459 Run_Jump_and_Roll · 501 Leap_of_Faith | 463 을 골랐다 (몸을 수평으로 던지는 구간이 있다) |
+| | 518 sliding_rool · 519 sliding_stumble | 518 은 엎드려 미끄러지다 뒤집혀 일어난다 — 다이빙 헤더 후보였지만 463 을 골랐다 |
+| 내리찍기 | 255 Angry_Ground_Stomp · 256 Angry_Ground_Stomp_1 · 26 Angry_Stomp | 한 발로 잘게 여러 번 — 257 은 뛰어올라 두 발로 한 번 |
+| 기 모으기 | 376 Punch_Pose · 377 Relax_arms_then_strike_battle_pose · 12 Idle_03 · 18 Skill_02 | 17 Skill_01 을 골랐다 (1.1초, 끝 자세가 낮고 넓다) |
+| 돌진 | 509 Lean_Forward_Sprint · 510 Standard_Forward_Charge | 옛 `sprint` 와 겹친다 — 512 를 골랐다 |
+| | 511 Rifle_Charge · 513 Female_Head_Down_Charge | 미리보기를 받지 않고 이름만으로 뺐다 (총 자세 · 512 의 다른 판) |
+| 달리기 | 530 · 532–535 · 537–539 run_fast 들 | 팔이 과하거나 길다 — 536 을 골랐다 |
+| | 5 BackLeft_run · 6 BackRight_Run · 9 · 10 Forward…_Run_Fight · 20 Walk_Fight_Back | 대각선 · 뒤 달리기는 게임이 몸 방향을 돌려서 한다 |
+| | 571 Run_Turn_Left · 581 Run_Sharp_Turn_Right · 575 Combat_Idle_Turn_Left · 589 Alert_Quick_Turn_Right | 몸이 실제로 도는 클립 — 게임이 방향을 돌리는 것과 두 번 돈다 |
+| | 526 Cautious_Crouch_Walk_Right | 525 의 거울상으로 얻는다 |
+| 피격 | 190 Knock_Down_1 | 3.2초 — 182 가 더 짧고 뒤로 난다 |
+| | 316 Headache_Relief | 옛 `stun` 과 겹친다 |
+| 세리머니 | 59 Victory_Cheer · 403 Victory_Fist_Pump · 298 Cheer_with_Both_Hands_Up · 301 Cheer_with_Both_Hands_1 · 306 Cheer_with_One_Hand_Up · 49 Motivational_Cheer · 35 Clapping_Run | 옛 `cheer` 가 있다 — 승리 자세로는 412 를 골랐다 |
+| | 춤 갈래 33개 (74 Gangnam_Groove · 596 ymca_dance 등) | 실제 안무를 가리키는 것은 독창성 규칙에 걸린다. 나머지도 쓰지 않았다 (596 은 미리보기를 받지 않고 이름만으로 뺌) |
+| | 46 Jump_Rope | 8.6초 |
+| 몸짓 | 411 Neck_Slashing_Gesture | 수위 (BRIEF 2장 건전함) |
+| | 409 Finger_Wag_No · 29 Call_Gesture · 317 Shrug · 31 Catching_Breath · 408 Jazz_Hands · 101 Sword_Shout | 쓰지 않았다 — 도발 · 지시는 88 과 옛 `point` · `scream` 으로 한다 |
+| 주문 | 126 Charged_Spell_Cast_1 · 131 · 133 · 134 · 135 mage_soell_cast_2/4/5/6 | 옛 마법 묶음 7개로 충분하다 (133 은 slash 세이브 후보였지만 옛 `atk1` 을 쓴다) |
+| 걸음 | 114 Proud_Strut · 107 Confident_Strut · 563 Stylish_Walk · 106 Confident_Walk · 39 · 40 Excited_Walk | 옛 `walk` 로 한다 |
+| 그 밖에 보고 쓰지 않은 것 | 4 Attack · 36 Confused_Scratch · 54 Squat_Stance · 86 Basic_Jump · 110 Hello_Run · 116 Run_to_Walk_Transition · 120 Touch_and_Run · 123 Unsteady_Walk · 235 Forward_Roll_and_Fire · 262 Crouch_and_Push_Forward · 283 Pull_Radish · 323 golf_drive · 327 kettlebell_swing · 333 Look_Around_Dumbfounded · 361 Sit_Dodge · 379 Side_jumps_in_horse_stance · 381 Step_Right_for_Exercise · 387 Half_Squat_with_Thumb_Up · 396 Burpee_Exercise · 404 Crouch_and_Step_Back · 421 Over_Shoulder_Throw · 426 Roll_Behind_Cover · 445 diagonal_wall_run · 448 Jump_and_Grab_Wall · 451 One_Arm_Handstand · 458 Unicycle_Jump_Dismount · 470 Jumping_Down · 485 Jump_and_Hang_on_Bar · 492 Wall_Support_Jump_to_Ground · 494 Swing_on_Rope_to_Ground · 496 Rope_Hang_Backflip_to_Crouch · 502 Fall1 · 504 Fall3 · 505 Fall4 · 559 Sneaky_Walk · 564 Tightrope_Walk | 맞는 상태가 없거나 고른 것보다 못했다 (379 는 7초) |
+
+## 8. 못 찾은 것과 대체
+
+| 필요한 것 | 라이브러리에 | 지금의 답 | 더 나아지려면 |
+|---|---|---|---|
+| 골키퍼 옆 다이빙 | 없음 | 429 Parkour_Vault 의 몸이 수평으로 뜬 0.4초 (`gk_dive_r`) + 거울상. 끝은 공중 자세라 누운 자세(`rise` 첫 프레임)로 잇는다 | 손이 공 쪽으로 뻗도록 팔만 절차 동작으로 덧입힌다 |
+| 헤더 (서서 · 뛰어서) | 없음 | 156 Stand_Dodge 의 젖혔다 되돌아오는 윗몸 (`header`, 맞춤이 약함) | 사지 않고 `jump` + 접촉 틱에 윗몸 숙이기로 해도 비슷하다. 판단은 실제로 틀어 보고 |
+| 공을 몰고 달리기 | 없음 (공 있는 달리기가 없다) | 536 run_fast_8 (`dribble`) — 공은 GDD 6.1 의 기준점 물리로 붙는다 | 터치 틱에 발 디딤(`footL/R`)을 맞춘다 |
+| 패스 전용 킥 | 없음 (축구공을 차는 클립은 410 하나뿐) | `shot` 을 1.6배속으로 튼 `pass` | 410 을 뒤쪽만 짧게 다시 잘라 `pass` 를 따로 굽는다 (overrides.json) |
+| 가슴 트래핑 | 없음 | 옛 `block_hit` 의 앞 0.35초 | — |
+| 옆걸음 | 웅크린 옆걸음뿐 | 525 Cautious_Crouch_Walk_Left (`strafe_l`) | — |
+| 골키퍼가 공을 들고 서 있기 | 없음 | 옛 `carry` 를 느리게 | — |
+| 얼음 속박 자세 | 없음 | 옛 `block` 에서 멈춤 + 얼음 셰이더 | — |
+| 불붙어 뛰기 | 없음 | 326 jumping_jacks 를 빠르게 (`burn_hop`, 우선순위 3) | — |
+| 탈것에 앉은 자세 | 없음 | 390 의 균형 자세로 탈것 위에 **선다** (`ride`). 안장 있는 탈것은 옛 `sit_idle` | — |
+| 서서 하는 태클 | 없음 | 213 Leg_Sweep (`tackle_stand`) | — |
+| 스로인 · 코너킥 | — | 필요 없다 (아웃이 없다) | — |
+
+## 9. 산 뒤에 할 일과 알려진 위험
+
+1. 영웅을 리깅하면 `node tools/animlib/build.mjs` 가 `rigged.glb` 에서 클립을 꺼내(`.work/_clips/<번호>/raw.json`) 배정표의 `cut` 대로 자른다.
+2. **자를 곳을 다시 잰다.** `raw.json` 의 `hint` (strikes · air · plants) 를 보고 배정표의 `cut` · `from` 과 맞는지 확인한다. 어긋나면 `tools/animlib/overrides.json` 에 그 클립의 `cut` 을 적는다 (배정표를 고쳐도 된다).
+3. 방향 확인 두 곳: `strafe_l` 의 `travel` 이 +x(왼쪽)인지, `gk_dive_r` 의 `travel` 이 −x(오른쪽)인지. 반대면 원본과 거울상의 이름을 맞바꾼다.
+4. `sp_rapid` 는 주먹 세 번의 시각을 `hint.strikes` 의 손에서 읽어 `ev: [[초, "hit"], …]` 로 적는다 (자동으로는 발차기의 `contact` 하나만 찾는다).
+5. `sp_axe` · `sp_spin` · `sp_heel` · `sp_skyfall` 은 앞쪽의 예비 동작에서 발 · 손이 더 빠를 수 있어 `from` 으로 찾는 구간을 좁혔다. `cut` 을 바꾸면 `from` 도 같이 옮긴다.
+6. 거꾸로 서는 클립(`sp_overhead` · `overhead_kick` · `whirl` · `sp_twister`)은 팔다리가 짧고 몸통이 큰 영웅에게 틀었을 때 손발이 몸을 뚫는지 본다.
+7. `sp_skyfall` 은 주먹으로 내리친다. 발로 치는 그림을 원하면 `sp_axe` 를 공중에서 트는 것으로 바꿀 수 있다 (배정표의 `launches.skyfall.clip` 한 줄).
+8. 리깅이 실패하는 액션이 있으면(옛 프로젝트의 464 처럼 환불됨) 배정표의 `ifFails` 를 따르고, 없으면 대체 클립으로 둔 채 다음 슬롯을 산다.
+
+`tools/animlib/` 와의 약속: 배정표는 `tools/animlib/spec.mjs` 가 읽는다. 클립 줄의 `n`(= `name`) · `group` · `kind` · `cut` · `loop` · `limb` · `from` · `speed` · `fps` · `meta` · `fallback` · `events` 는 그 도구가 그대로 읽는 칸이고, `launches` 등의 `{clip: …}` 은 정의가 아니라 가리킴으로 읽힌다. 2026-12-17 에 그 도구의 `loadSpec()` 으로 읽어 확인했다: 클립 52(새 51 + `shot`) · alias 1 · mirror 8 · 경고 0. `extract.mjs` 의 번호 찾기(`sourceTable`)도 46개 액션 이름을 모두 번호로 푼다.
+
+## 10. 도구
+
+```
+node tools/pipeline/validate_clip_plan.mjs          # 배정표 검사 (종료 코드 0 = 문제 없음)
+python3 -I tools/pipeline/preview_sheets.py <out.png> [--n=8] [--cell=150] [--t0=0 --t1=1] <a.gif> …   # 미리보기 GIF → 판
+```
+
+- 검사가 보는 것: 상태 · 발동 동작이 가리키는 이름이 모두 `buy[].clips` · `reuse` · `mirrors` 에 있는가, 이름이 겹치지 않는가, `actionId` 가 겹치지 않는가(이미 산 410 포함). 그리고 46개 이하 · 슬롯 순서 · 발동 11/세이브 6/돌파 5/수비 5 가 다 있는가 · `reuse.from` 이 `index.json` 에 있는가 · `fallback` 이 이미 있는 클립에 닿는가 · `src` 가 Meshy 목록의 이름과 같은가 · 판정 이벤트가 그 클립에 있는가.
+- 미리보기 GIF 주소: `https://cdn.meshy.ai/webapp-assets/feature-demo/animation/preview/biped/<이름>.gif` (`_inplace` 로 끝나는 번호는 원본 이름의 GIF). 받은 것은 `tools/pipeline/.work/_previews/gif/<번호>_<이름>.gif` 에 둔다. GIF 는 남이 만든 자료이므로 판을 만들 때 반드시 `python3 -I` 로 돌린다.
+- 판의 프레임 아래 숫자가 그 프레임의 시각(초)이다. `--t0/--t1` 로 구간을 좁혀 자세히 본다.
+
+## 11. 산 뒤의 결과 — 최종 클립 표
+
+> 만든 것: `node tools/animlib/build.mjs` → `assets/clips/{soccer,fight,keeper,special,emote,react}.glb` + `index.json`. 검사: `node tools/animlib/check.mjs` (이순신 모델) 통과.
+> 자른 구간 · 이벤트 · 배속은 `tools/animlib/overrides.json` 에 있다 (배정표의 `cut` 은 어림값 그대로 두었다 — 같은 이름이면 overrides 가 이긴다).
+> 클립마다의 연속 사진: `tools/pipeline/.work/_sheets/<이름>.png`, 묶음 사진: `docs/img/anim_<묶음>.webp`, 판정: `tools/pipeline/manifest/clip_quality.json`.
+
+### 11.1 한눈에
+
+- 산 액션 46개(+ 이미 있던 410)를 모두 꺼내 원본 전체를 연속 사진으로 본 뒤(`rawsheet.mjs`) 자를 곳을 다시 쟀다. 계획한 클립 51개 가운데 처음에는 48개를 만들고 3개(`punch1` · `punch2` · `header`)는 못 쓸 동작이라 다른 클립으로 대신했다.
+- **검수(§12) 뒤: 51개 모두 진짜 클립이다** (`shot` 까지 52개). `punch1` · `punch2` 는 새로 산 191 · 193 으로, `header` 는 산 156 을 가공해서, `gk_dive_r` 은 465 를 옆으로 눕혀 다시 만들었다.
+- 판정 (`shot` 포함 52개 이름): **good 34 · usable 18 · bad 0**. 거울상 8 · 다른 이름 1(`pass`)은 원본 클립의 판정을 따른다.
+- 새 묶음 6개의 크기: soccer 121,204 + fight 66,568 + keeper 81,296 + special 251,376 + emote 92,528 + react 51,528 = **664,500 B (0.63 MB)** — 한도 2.0 MB. 30 fps(긴 감정 클립은 15–20 fps) · 회전 int16.
+- 옛 묶음 6개(71클립)는 바이트까지 그대로다. `index.json` 은 132줄 = 옛 71 + 새 52 + alias 1 + mirror 8 (대신 트는 줄 0).
+- 필살 발동 동작(§4.1)의 "시작 → 접촉" 은 권장 배속에서 모두 0.40–0.87초다 (기준 0.35–0.9초 — §12.4 의 표, `node tools/animlib/timing.mjs`).
+
+### 11.2 계획과 달라진 곳
+
+| 무엇 | 계획 | 실제 | 까닭 |
+|---|---|---|---|
+| `punch1` · `punch2` | 198 Punch_Combo 의 첫째 · 둘째 타 | 처음엔 **bad** → `atk1` · `atk2`. **검수에서 191 Left_Jab_from_Guard · 193 Left_Hook_from_Guard 를 사서 진짜 잽 · 훅으로 바꿨다** | Punch_Combo 는 주먹 셋이 아니다. 왼손이 잠깐 내려가고(2.3 m/s) 몸을 감은 뒤 오른손 어퍼컷 하나가 나온다. `punch3`(어퍼컷)만 거기서 나왔다 |
+| `header` | 156 Stand_Dodge | 처음엔 **bad** → `jump`. **검수에서 진짜 클립으로**: 젖힘 + 구워 넣은 윗몸 숙임(`bend`) + 방향 맞춤(`aim` −51°) | 원본은 윗몸을 옆 뒤로 젖혔다 돌아올 뿐이다 (머리 최대 1.4 m/s). 숙임을 더하니 이마를 앞으로 찍는 헤더로 읽힌다 (usable) |
+| `gk_ready` ↔ `ready` | 245 Idle_5 ↔ 250 Idle_10 | 서로 맞바꿈 | 사서 보니 Idle_10 이 무릎을 깊게 굽히고 손을 앞에 둔 골키퍼 자세, Idle_5 가 선 자세였다 |
+| `volley` | 218 을 그대로 (왼발) | 좌우로 뒤집어 구움 → 오른발 | `shot`(오른발) · `shot_l`(왼발)과 이름 규칙을 맞췄다. `volley_l` 이 원본의 왼발이다 |
+| `sp_flying` 의 발 | 오른발 | 왼발 | 원본이 왼발을 뻗는다 |
+| `sp_overhead` · `overhead_kick` | 발이 앞으로 | 원본은 발이 뒤(−Z)로 지나간다 → **검수에서 몸을 180° 돌려 구웠다(`aim`)**: 돌아서며 뒤공중제비, 발이 +Z 로 지나가고, 끝에 다시 앞을 본다 | 뒤공중제비라서 그렇다. 이제 골을 등지고 세울 필요가 없다 (`pts.dir` 의 수평 성분이 +Z) |
+| `sp_stomp` | 뛰어올라 두 발로 찍기 | 뛰지 않는 한 발 구르기 | 원본이 그렇다. `land` 는 발이 땅을 치는 순간(0.4초)에 손으로 적었다. 큰 그림이 필요하면 옛 `ground_slam` |
+| `sp_rapid` | 주먹 세 번 + 발차기 | 손 휘두르기 둘(`hit` 0.17 · 0.97초) + 뛰어 돌려차기 | 원본이 무기 콤보다. 같은 이름의 점이 둘이라 `lib.point(이름, 'hit', 0 또는 1)` 로 읽는다 |
+| `whirl` | 바닥 회전 | 한 손 물구나무 회전 | 원본의 골반이 바닥 높이라 몸이 땅속에 잠겼다 → 1.22 m 올려 짚은 손이 바닥에 닿게 했다 (`dy`) |
+| `spin_move` | 311° 회전 | 360° | 끝에서 방향이 튀지 않게 49° 를 고르게 더했다 (`turn`) |
+| `gk_dive_r` | 옆으로 몸을 던짐 (429 Parkour_Vault) | **검수에서 465 Leap_Right_and_Catch 를 옆으로 눕혀(`roll` + `dy`) 다시 만들었다** — 두 팔을 머리 위로 뻗고 수평으로 날아가 옆으로 떨어진다 | 파쿠르 볼트는 손이 가슴에 있고 발로 내려서서 다이빙으로 읽히지 않았다. 429 는 이제 쓰지 않는다 (usable) |
+| `victory` | 1.0–2.4초 순환 | 2.6초 순환 | 좌우로 돌아보는 한 주기를 통째로 써야 한쪽만 보지 않는다 |
+
+확인한 방향: `strafe_l` 은 +X(왼쪽)로 간다 · `gk_dive_r` 은 −X(오른쪽)로 몸을 던진다 — 이름을 바꿀 필요가 없었다.
+
+### 11.3 게임 쪽이 알아야 할 약속
+
+- **수평 이동은 클립에서 뺐다.** 표의 "이동 (x, z) m @구간" 이 원본이 그 구간에 간 거리다 — 게임이 캐릭터를 옮긴다. 순환 클립은 m/s.
+- **뜨는 높이는 클립에 들어 있다** (`root` 가 `…/keep`). `air` = `{t:[도약, 착지], apex 골반 최고 높이 m, rise 서 있을 때보다 얼마나, tApex}`. 더 높이 띄우려면 게임이 루트에 더한다 (skyfall 의 `rootLift`).
+- **골키퍼 다이빙**: `dive` = `{dir:[x, z] 몸을 던지는 쪽, dist 옆으로 가는 거리 m(권장값 1.6 — 손으로 적었다), t 뜬 구간, reach 손을 가장 뻗은 시각}`. `contact` 이벤트 = `reach`. 거울상(`gk_dive_l`)은 `dir` 의 x 가 뒤집혀 있다. 클립은 옆으로 누운 자세로 끝난다(`body` 이벤트) → `gk_down`(= `rise` 의 첫 프레임)으로 0.15초쯤 섞는다.
+- **접촉 방향**: `pts[].dir` 은 그 순간 부위가 움직이는 방향이고, 클립에서 뺀 이동의 속도(`pts[].rv`)를 더한 **세계 기준**이다. 공을 차는 발동 클립은 수평 방향이 +Z(캐릭터의 앞)가 되게 구워 두었다(`aim` — §12.3 의 표) → 게임은 "접촉 순간 공이 모델의 앞으로 나간다"고 보면 되고, 공을 둘 자리만 `lib.pointOn()` 으로 받는다. `aim` 이 없는 클립 가운데 정면에서 15° 넘게 벗어나는 것: `sp_scissor` −24° · `volley` 23° · `chip` 20° (공의 방향은 게임이 정한다). 내려찍는 `sp_axe` · `sp_skyfall` 은 `dir` 이 아래를 향한다.
+- **대신 트는 줄**: `lib.meta(이름).fallback` 이 참이면 다른 클립으로 대신하는 중이다 (`bad:true` 가 함께 있으면 못 쓸 동작이라는 뜻). **검수 뒤에는 그런 줄이 없다** — 배정표의 `states` 도 `punch1` · `punch2` · `header` 를 직접 가리킨다.
+- 끝 자세: `power_up`(낮게 앉아 팔 벌림) · `defeat_tantrum`(주저앉음) · `blown_away`(누움) · `dash_strike`(낮은 런지)는 서 있는 자세로 돌아오지 않는다 — 다음 클립으로 0.15–0.25초 섞는다. `celebrate_slide` 는 달리는 자세로 끝난다.
+
+### 11.4 최종 클립 표 (`node tools/animlib/table.mjs --fallback` 의 출력)
+
+판정: good = 뜻한 동작으로 읽힌다 · usable = 쓸 수 있으나 흠이 있다 (`clip_quality.json` 의 note) · bad = 못 써서 다른 클립으로 대신한다. 시각은 1배속의 초, 자리는 기준 몸(키 1.8 m).
+
+클립 132줄 · 묶음 locomotion 13개 124 KB · combat 17개 184 KB · reactions 10개 145 KB · magic 7개 96 KB · story 18개 264 KB · enemy 6개 89 KB · soccer 11개 118 KB · fight 6개 65 KB · keeper 6개 79 KB · special 19개 245 KB · emote 6개 90 KB · react 4개 50 KB · 기준 몸: 키 1.8 m · 골반 1.05 m
+
+### soccer — 축구 (슛 · 패스 · 드리블 · 헤더 · 태클)
+
+| 클립 | 판정 | 원본 [자른 구간] | 길이 × 배속 | 이벤트 (초) | 접촉점 (기준 몸, x 왼쪽+ · y 위 · z 앞+) | 이동 · 뜀 | 쓰임 |
+|---|---|---|---|---|---|---|---|
+| `volley` | good | 218 Step_in_High_Kick [0.07–1.27] | 1.2초 × 1.15 | swing@0.17 contact@0.325 footL@0.8 footR@1.1 | contact footR @0.325초 (-0.473, 1.105, 0.942) m |  | 발리 (오른발) — 허리 높이의 공을 찬다. Step_in_High_Kick 을 좌우로 뒤집어 구웠다 (원본은 왼발) |
+| `slide_tackle` | good | 517 slide_right [0.03–1.67] | 1.633초 × 1.5 | swing@0.19 contact@0.3 body@0.433 | contact footR @0.3초 (0.013, 0.26, 1.482) m | 이동 (-0.01, 4.27) m @0.1–1.33초 | 슬라이딩 태클 — 발부터 미끄러져 들어간다. 이동 4.3 m 는 뺐다 (게임이 옮긴다). contact = 뻗은 발이 낮게 깔린 순간, active = 발이 앞에 나가 있는 구간(클립 초) |
+| `spin_move` | good | 384 Quick_Step_and_Spin_Dodge [0.07–1.1] | 1.033초 × 1 | footR@0.6 footL@0.87 |  | 이동 (1.37, 1.35) m @0.17–0.93초 | 마르세유 턴 — 왼쪽으로 한 바퀴 돌며 빠져나간다 (원본 311° 를 360° 로 맞췄다) |
+| `strafe_l` | usable | 525 Cautious_Crouch_Walk_Left [0–1.17] | 1.167초 순환 × 1 | footL@0.5 footR@0.73 |  | 1.37 m/s (1.6, 0) | 옆걸음 (왼쪽, +X) — 낮은 자세 |
+| `dribble` | good | 536 run_fast_8 [0–0.7] | 0.7초 순환 × 1 | footL@0.1 footR@0.5 |  | 3.04 m/s (0, 2.13) | 드리블 달리기 (공을 가진 선수) |
+| `overhead_kick` | usable | 452 Backflip [0.3–1.7] | 1.4초 × 1.1 | takeoff@0.37 swing@0.59 contact@0.7 land@1 footL@1.07 footR@1.07 | contact footR @0.7초 (0.085, 1.925, -0.418) m | 이동 (-0.1, -0.05) m @0.1–0.63초<br>뜸 0.37–1초 · 골반 1.49 m (+0.44) @0.83초 | 오버헤드 킥 (일반) — 돌아서며 제자리 뒤공중제비. 머리 위(1.9 m)에서 발이 골 쪽(+Z)으로 지나가며 찬다. 착지 뒤 다시 돌아선다 (aim 으로 180° 를 구웠다) |
+| `header` | usable | 156 Stand_Dodge [0.2–1.3] | 1.1초 × 1.2 | footR@0.17 swing@0.34 contact@0.45 footR@0.8 | contact head @0.45초 (-0.29, 1.224, 0.026) m |  | 헤더 (서서 · 뛰어서 공용) — 윗몸을 옆 뒤로 젖혔다가 이마를 앞으로 찍는다. Stand_Dodge 의 젖힘에 윗몸 숙임(bend)을 구워 만들었다. 뜨는 높이는 게임이 준다 |
+| `tackle_stand` | usable | 213 Leg_Sweep [0.4–1.47] | 1.067초 × 1.5 | swing@0.32 contact@0.43 | contact footR @0.43초 (-0.255, 0.236, 0.563) m | 이동 (0.25, 0.01) m @0.4–0.87초 | 서서 태클 — 낮게 돌려 쓸어 찬다 |
+| `chip` | good | 209 Boxing_Guard_Right_Straight_Kick [0.27–1.3] | 1.033초 × 1.05 | swing@0.19 contact@0.3 footR@0.8 | contact footR @0.3초 (-0.275, 0.391, 0.562) m |  | 칩 · 로빙 — 오른발 앞차기. 발이 낮을 때(0.3 m) 공 밑을 떠 올린다 |
+| `backpedal` | good | 544 Walk_Backward [0–0.87] | 0.867초 순환 × 1 | footL@0.13 footR@0.43 |  | 1.39 m/s (0, -1.2) | 뒷걸음 (공을 보며 물러남) |
+| `shot` | good | 410 Kick_a_Soccer_Ball [0.1–1.1] | 1초 × 1.3 | swing@0.24 contact@0.363 footR@0.87 | contact footR @0.363초 (-0.004, 0.209, 0.4) m |  | 슛 (기본) — 왼발을 딛고 오른발 인스텝으로 찬다. 접촉점에 공을 둔다 |
+| `pass` | good | = shot | 1초 × 1.6 | swing@0.24 contact@0.363 footR@0.87 | contact footR @0.363초 (-0.004, 0.209, 0.4) m |  | 짧은 패스 — 같은 킥을 1.6배속으로 (접촉 0.23초) |
+| `pass_l` | good | ⇋ pass (좌우 거울상) | 1초 × 1.6 | swing@0.24 contact@0.363 footL@0.87 | contact footL @0.363초 (0.004, 0.209, 0.4) m |  | 짧은 패스 (왼발) |
+| `shot_l` | good | ⇋ shot (좌우 거울상) | 1초 × 1.3 | swing@0.24 contact@0.363 footL@0.87 | contact footL @0.363초 (0.004, 0.209, 0.4) m |  | 슛 (왼발) — shot 의 좌우 거울상 |
+| `slide_tackle_l` | good | ⇋ slide_tackle (좌우 거울상) | 1.633초 × 1.5 | swing@0.19 contact@0.3 body@0.433 | contact footL @0.3초 (-0.013, 0.26, 1.482) m | 이동 (0.01, 4.27) m @0.1–1.33초 | 슬라이딩 태클 (반대쪽) |
+| `spin_move_l` | good | ⇋ spin_move (좌우 거울상) | 1.033초 × 1 | footL@0.6 footR@0.87 |  | 이동 (-1.37, 1.35) m @0.17–0.93초 | 스핀 무브 (반대로 돎) |
+| `strafe_r` | usable | ⇋ strafe_l (좌우 거울상) | 1.167초 순환 × 1 | footR@0.5 footL@0.73 |  | 1.37 m/s (-1.6, 0) | 옆걸음 (오른쪽) |
+| `volley_l` | good | ⇋ volley (좌우 거울상) | 1.2초 × 1.15 | swing@0.17 contact@0.325 footR@0.8 footL@1.1 | contact footL @0.325초 (0.473, 1.105, 0.942) m |  | 발리 (반대 발) |
+
+### fight — 격투 (잽 · 훅 · 발차기)
+
+| 클립 | 판정 | 원본 [자른 구간] | 길이 × 배속 | 이벤트 (초) | 접촉점 (기준 몸, x 왼쪽+ · y 위 · z 앞+) | 이동 · 뜀 | 쓰임 |
+|---|---|---|---|---|---|---|---|
+| `punch1` | good | 191 Left_Jab_from_Guard [0.2–1.1] | 0.9초 × 1.1 | swing@0.08 hit@0.185 footL@0.2 footR@0.7 footL@0.9 | hit handL @0.185초 (-0.212, 1.271, 0.824) m |  | 1타 — 가드에서 왼손 잽 (검수에서 191 Left_Jab_from_Guard 를 사서 바꿨다. Punch_Combo 에는 잽이 없었다) |
+| `punch2` | good | 193 Left_Hook_from_Guard [0.13–0.93] | 0.8초 × 1 | swing@0.04 footL@0.13 hit@0.15 | hit handL @0.15초 (-0.078, 1.357, 0.626) m |  | 2타 — 왼손 훅, 몸이 따라 돈다 (검수에서 193 Left_Hook_from_Guard 를 사서 바꿨다) |
+| `punch3` | good | 198 Punch_Combo [1.03–1.87] | 0.833초 × 1.3 | swing@0.11 hit@0.22 | hit handR @0.22초 (-0.128, 1.289, 0.401) m | 이동 (-0.1, -0.06) m @0.1–0.73초 | 3타 — 오른손 어퍼컷 (띄우기). 접촉 = 주먹이 가장 빠르게 올라가는 순간(턱 높이 1.2 m) |
+| `kick_high` | good | 218 Step_in_High_Kick [0.07–1.27] | 1.2초 × 1.1 | swing@0.17 hit@0.326 footR@0.8 footL@1.1 | hit footL @0.326초 (0.471, 1.109, 0.946) m |  | 막타 — 한 걸음 들어가며 왼발 하이킥 |
+| `shoulder` | usable | 220 Shield_Push_Left [0.47–1.8] | 1.333초 × 1.6 | swing@0.54 hit@0.629 footR@1.27 | hit handL @0.629초 (-0.245, 1.342, 0.712) m |  | 어깨 · 팔로 밀쳐내기 (왼쪽) — 웅크렸다가 왼팔로 밀어 올린다 |
+| `ready` | usable | 245 Idle_5 [0–1.83] | 1.833초 순환 × 1 |  |  |  | 대기 (필드) — 한 발을 살짝 뺀 선 자세 (Idle_5. 배정표의 Idle_10 은 gk_ready 로 보냈다) |
+| `shoulder_r` | usable | ⇋ shoulder (좌우 거울상) | 1.333초 × 1.6 | swing@0.54 hit@0.629 footL@1.27 | hit handR @0.629초 (0.245, 1.342, 0.712) m |  | 어깨치기 (오른어깨) |
+
+### keeper — 골키퍼
+
+| 클립 | 판정 | 원본 [자른 구간] | 길이 × 배속 | 이벤트 (초) | 접촉점 (기준 몸, x 왼쪽+ · y 위 · z 앞+) | 이동 · 뜀 | 쓰임 |
+|---|---|---|---|---|---|---|---|
+| `gk_dive_r` | usable | 465 Leap_Right_and_Catch [0.3–1.2] | 0.9초 × 1.2 | takeoff@0.3 swing@0.39 contact@0.5 body@0.9 | contact hands @0.5초 (-0.827, 0.886, 0.368) m | 이동 (-0.51, 0.43) m @0.1–0.8초<br>뜸 0.23–0.87초 · 골반 1.25 m (+0.2) @0.3초<br>다이빙 (-1, 0) 1.6 m · 손 뻗음 @0.5초 | 골키퍼 다이빙 (오른쪽, -X) — 두 팔을 머리 위로 뻗고 몸을 옆으로 눕혀 날아가 옆으로 떨어진다. Leap_Right_and_Catch(위로 뛰어 잡기)를 옆으로 눕혀(roll) 만들었다. 옆으로 가는 거리는 게임이 준다 (dive.dist) |
+| `gk_catch_high` | good | 465 Leap_Right_and_Catch [0.1–1.6] | 1.5초 × 1.2 | takeoff@0.43 swing@0.62 contact@0.73 land@1.067 | contact hands @0.73초 (-0.315, 2.361, 0.335) m | 이동 (-0.58, 0.37) m @0.2–1.23초<br>뜸 0.43–1.07초 · 골반 1.53 m (+0.48) @0.73초 | 높은 공 잡기 — 뛰어올라 두 손으로 잡고 내려와 품는다 |
+| `gk_punch` | good | 214 Punch_Forward_with_Both_Fists [0.97–2.6] | 1.633초 × 1.4 | swing@0.39 contact@0.5 | contact hands @0.5초 (-0.064, 1.344, 0.729) m |  | 펀칭 — 두 주먹을 가슴에서 앞으로 내지른다 |
+| `gk_scoop` | usable | 280 Female_Crouch_Pick_Throw_Forward [0.4–1.6] | 1.2초 × 1.4 | swing@0.49 contact@0.6 | contact hands @0.6초 (0.14, 0.443, 0.408) m |  | 굴러온 공 줍기 — 허리를 숙여 두 손으로 (손 높이 0.44 m) |
+| `gk_throw` | good | 280 Female_Crouch_Pick_Throw_Forward [1.6–3.5] | 1.9초 × 1.3 | footL@0.57 release@0.797 | release handR @0.797초 (-0.311, 1.828, 0.402) m | 이동 (0.01, 0.4) m @0.13–0.8초 | 던지기 — 오른손 오버핸드 |
+| `gk_ready` | good | 250 Idle_10 [0–3.67] | 3.667초 순환 × 1 |  |  |  | 골키퍼 대기 — 무릎을 깊게 굽히고 두 손을 앞에 둔 자세 (Idle_10. 배정표는 Idle_5 였는데 사서 보니 이쪽이 골키퍼답다) |
+| `gk_dive_l` | usable | ⇋ gk_dive_r (좌우 거울상) | 0.9초 × 1.2 | takeoff@0.3 swing@0.39 contact@0.5 body@0.9 | contact hands @0.5초 (0.827, 0.886, 0.368) m | 이동 (0.51, 0.43) m @0.1–0.8초<br>뜸 0.23–0.87초 · 골반 1.25 m (+0.2) @0.3초<br>다이빙 (1, 0) 1.6 m · 손 뻗음 @0.5초 | 골키퍼 다이빙 (왼쪽) |
+
+### special — 필살기 발동 동작
+
+| 클립 | 판정 | 원본 [자른 구간] | 길이 × 배속 | 이벤트 (초) | 접촉점 (기준 몸, x 왼쪽+ · y 위 · z 앞+) | 이동 · 뜀 | 쓰임 |
+|---|---|---|---|---|---|---|---|
+| `sp_overhead` | usable | 413 Backflip_and_Rise [0.2–2.67] | 2.467초 × 1.1 | takeoff@0.3 swing@0.66 contact@0.77 body@1 footL@1.13 footR@1.33 rise@1.7 | contact footR @0.77초 (0.316, 1.42, -0.248) m | 이동 (0.13, 1.37) m @0.3–1.6초<br>뜸 0.3–1.1초 · 골반 1.29 m (+0.24) @0.57초 | 필살 오버헤드 — 돌아서며 뒤공중제비, 엎드려 떨어진 뒤 일어나며 다시 돌아선다. 발이 골 쪽(+Z)으로 지나가며 찬다 (aim 으로 180° 를 구웠다) |
+| `sp_volley` | good | 207 Roundhouse_Kick [0.7–2] | 1.3초 × 1.1 | takeoff@0.43 swing@0.63 contact@0.735 land@0.8 footL@0.83 footR@1.13 | contact footR @0.735초 (0.818, 1.607, -0.16) m | 이동 (0.06, 1.75) m @0.13–1.1초<br>뜸 0.43–0.8초 · 골반 1.38 m (+0.34) @0.6초 | 필살 발리 — 돌며 뛰어올라 오른발 돌려차기 (1.6 m). 발이 +Z 로 쓸고 지나가는 순간이 접촉 |
+| `sp_flying` | good | 422 Rising_Flying_Kick [0–1.2] | 1.2초 × 1 | takeoff@0.07 swing@0.34 contact@0.45 land@0.633 footR@0.67 footL@0.9 | contact footL @0.45초 (-0.088, 1.546, 1.216) m | 이동 (-0.06, 2.11) m @0.13–1초<br>뜸 0.07–0.63초 · 골반 1.53 m (+0.48) @0.37초 | 필살 날아차기 — 달리던 그대로 뛰어 왼발을 앞으로 뻗는다 (1.5 m) |
+| `sp_header` | good | 463 Run_and_Jump [0.3–2.3] | 2초 × 1 | takeoff@0.23 swing@0.39 contact@0.5 body@0.9 footL@1.33 footR@1.33 | contact head @0.5초 (-0.205, 1.629, 0.785) m | 이동 (-0.08, 4.82) m @0.17–1.73초<br>뜸 0.23–1.3초 · 골반 1.68 m (+0.63) @0.57초 | 필살 다이빙 헤더 — 몸을 던져 날아가 이마로, 앞구르기로 일어난다 |
+| `sp_skyfall` | usable | 457 Jumping_Punch [0.43–2.5] | 2.067초 × 1.1 | takeoff@0.17 swing@0.74 contact@0.85 land@1.1 footL@1.1 footR@1.2 | contact handL @0.85초 (0.298, 2.015, 0.788) m | 이동 (-0.11, 2.21) m @0.13–1.43초<br>뜸 0.17–1.1초 · 골반 2.1 m (+1.05) @0.57초 | 필살 낙하 강타 — 높이 뛰어 왼 주먹으로 내리찍고 네 발로 내려앉는다 (발이 아니라 주먹) |
+| `sp_spin` | good | 216 Lunge_Spin_Kick [0.47–1.63] | 1.167초 × 1.2 | footR@0.53 swing@0.69 contact@0.8 footL@1.03 | contact footL @0.8초 (-0.764, 1.589, 0.261) m | 이동 (0.05, 1.24) m @0.1–0.9초 | 필살 회전 킥 — 낮게 감았다가 돌며 왼발 하이킥 (1.6 m) |
+| `sp_stomp` | usable | 257 Angry_Ground_Stomp_2 [0.3–1.5] | 1.2초 × 1 | footL@0.27 footR@0.37 land@0.4 | land footR @0.4초 (-0.057, 0.092, 0.467) m |  | 발 구르기 — 오른발로 땅을 내리찍는다 (뛰지 않는다). land = 발이 땅을 치는 순간 |
+| `sp_axe` | good | 215 High_Kick [0.47–1.7] | 1.233초 × 1.2 | footL@0.13 swing@0.64 contact@0.75 footR@1.07 | contact footR @0.75초 (0.098, 1.066, 0.722) m | 이동 (0.67, 0.92) m @0.13–1.1초 | 필살 내려찍기 — 오른발을 머리 위(1.8 m)까지 차올렸다 내려찍는다. 접촉은 내려오는 발 |
+| `sp_charge` | good | 206 Spartan_Kick [0.1–1.3] | 1.2초 × 1 | swing@0.29 contact@0.4 footR@1.03 footL@1.2 | contact footR @0.4초 (-0.195, 1.021, 0.878) m |  | 필살 밀어차기 — 무릎을 접었다 오른발바닥으로 민다. 접촉 = 발이 앞 위로 가장 빠르게 나가는 순간 (1.0 m) |
+| `sp_heel` | good | 399 Step_Step_Turn_Kick [0.8–2] | 1.2초 × 1.2 | footL@0.6 swing@0.63 contact@0.735 footR@1.1 | contact footR @0.735초 (1.004, 1.425, 0.001) m | 이동 (0.28, 0.58) m @0.17–0.87초 | 필살 뒤돌려차기 — 돌아서며 오른발 뒤꿈치로 (1.4 m) |
+| `sp_rapid` | usable | 202 Weapon_Combo_1 [0.6–3.4] | 2.8초 × 1.6 | hit@0.17 hit@0.97 swing@1.29 takeoff@1.3 contact@1.4 land@1.767 footR@1.8 footL@2.77 | hit handR @0.17초 (0.402, 0.82, 0.649) m<br>hit handL @0.97초 (0.304, 1.254, 0.567) m<br>contact footR @1.4초 (0.97, 1.116, 0.19) m | 이동 (0.16, 1.89) m @0.2–2.2초<br>뜸 1.3–1.77초 · 골반 1.39 m (+0.34) @1.5초 | 필살 연타 — 오른손 내려치기 · 왼손 휘두르기 뒤 뛰어 돌려차기 (손 타격은 둘) |
+| `power_up` | good | 17 Skill_01 [0–1.07] | 1.067초 × 1 | release@0.415 | release hands @0.415초 (0.038, 1.235, 0.109) m | 이동 (0.05, 0.2) m @0.1–0.83초 | 기 모으기 — 두 팔을 휘둘러 내리며 낮게 앉는다. 끝 자세 유지 |
+| `roar` | good | 51 Shouting_Angrily [2–3.9] | 1.9초 × 1.1 | footR@0.73 release@0.8 | release hands @0.8초 (0.043, 1.384, 0.262) m | 이동 (0.05, -0.1) m @0.1–0.8초 | 포효 — 웅크렸다 두 팔을 벌려 내지른다 |
+| `sp_twister` | good | 397 360_Power_Spin_Jump [0.8–2.4] | 1.6초 × 1.1 | takeoff@0.53 swing@0.66 contact@0.77 land@0.933 footR@0.97 footL@1.27 | contact footL @0.77초 (0.831, 1.595, 0.239) m | 이동 (-0.28, 2.22) m @0.17–1.33초<br>뜸 0.53–0.93초 · 골반 1.19 m (+0.14) @0.73초 | 회오리 — 몸을 눕혀 공중에서 한 바퀴 (버터플라이 트위스트) |
+| `whirl` | good | 395 Breakdance_1990 [0–0.5] | 0.5초 순환 × 1 |  |  |  | 회전 돌파 — 한 손 물구나무로 도는 브레이크댄스(1990). 원본은 골반이 바닥 높이에 있어 몸이 땅속에 잠긴다 → 짚은 손이 바닥에 닿게 1.22 m 올렸다 |
+| `charge_run` | good | 512 Male_Head_Down_Charge [0–0.5] | 0.5초 순환 × 1 | footL@0.17 footR@0.43 |  | 5.99 m/s (0.01, 2.99) | 필살 돌파 dash — 무적 돌진 |
+| `dash_strike` | usable | 19 Skill_03 [0.3–1.63] | 1.333초 × 1.2 | footR@0.27 footR@0.73 swing@0.74 hit@0.85 footL@0.9 | hit handR @0.85초 (-0.873, 0.949, 0.234) m | 이동 (-0.2, -0.02) m @0.73–1.17초 | 돌진 베기 — 낮게 감았다 오른팔을 크게 휘두른다 |
+| `ride` | usable | 390 Stand_on_Pole_and_Balance [0–1.83] | 1.833초 순환 × 1 |  |  |  | 필살 돌파 ride — 탈것 위에 올라탄 자세 |
+| `sp_scissor` | usable | 456 Jumping_Head_Scissor_Takedown [0.3–3.3] | 3초 × 1 | takeoff@0.3 swing@0.49 contact@0.6 body@1.66 footR@1.93 land@1.933 footL@2.2 | contact footL @0.6초 (0.279, 2.094, 1.409) m | 이동 (0.7, 4.08) m @0.13–2.57초<br>뜸 0.3–1.93초 · 골반 1.95 m (+0.9) @0.7초 | 필살 가위차기 (발리의 변주) — 달려가 높이 뛰어 두 다리를 앞으로, 물구나무로 내려와 일어난다 |
+
+### emote — 세리머니 · 감정
+
+| 클립 | 판정 | 원본 [자른 구간] | 길이 × 배속 | 이벤트 (초) | 접촉점 (기준 몸, x 왼쪽+ · y 위 · z 앞+) | 이동 · 뜀 | 쓰임 |
+|---|---|---|---|---|---|---|---|
+| `celebrate_backflip` | good | 452 Backflip [0.1–2.1] | 2초 × 1 | takeoff@0.57 land@1.2 footL@1.27 footR@1.27 |  | 뜸 0.57–1.2초 · 골반 1.49 m (+0.44) @1.03초 | 골 세리머니 1 — 뒤공중제비 |
+| `flex` | good | 388 Show_Both_Arm_Muscles [0.1–1.8] | 1.7초 × 1 |  |  |  | 골 세리머니 2 — 알통 자랑 |
+| `celebrate_slide` | usable | 516 slide_light [0.1–1.1] | 1초 × 1 |  |  | 이동 (-0.02, 4.44) m @0.1–0.87초 | 세리머니 — 엉덩이로 미끄러졌다 일어난다 (무릎 슬라이딩은 아니다) |
+| `victory` | good | 412 victory [2.17–4.77] | 2.6초 순환 × 1 |  |  |  | 승리 포즈 (순환) — 두 팔을 들고 좌우로 돌아보며 환호한다 |
+| `taunt` | usable | 88 Chest_Pound_Taunt [1.4–3.47] | 2.067초 × 1 |  |  | 이동 (-0.09, 0.05) m @0.03–0.37초 | 도발 |
+| `defeat_tantrum` | good | 368 Angry_To_Tantrum_Sit [1.2–6] | 4.8초 × 1 |  |  | 이동 (-0.17, -0.2) m @0.1–1.13초 | 패배 3 — 주저앉아 발버둥 |
+
+### react — 피격 · 넉다운
+
+| 클립 | 판정 | 원본 [자른 구간] | 길이 × 배속 | 이벤트 (초) | 접촉점 (기준 몸, x 왼쪽+ · y 위 · z 앞+) | 이동 · 뜀 | 쓰임 |
+|---|---|---|---|---|---|---|---|
+| `blown_away` | good | 182 Shot_and_Blown_Back [0.7–2.4] | 1.7초 × 1.2 | takeoff@0.2 body@0.467 footR@1.1 footL@1.13 |  | 이동 (0.02, -5.73) m @0.1–0.83초<br>뜸 0.2–1.03초 · 골반 0.91 m (+-0.14) @0.2초 | 날아감 — 필살 슛 · 궁극기에 튕겨 나감 |
+| `shocked` | good | 172 Electrocution_Reaction [2.43–3] | 0.567초 순환 × 1 |  |  | 0.15 m/s (-0.04, -0.07) | 감전 (thunder 원소 피격) |
+| `stumble` | good | 416 Hit_in_Back_While_Running [0.1–1.87] | 1.767초 × 1.2 | footR@1.43 footL@1.63 |  | 이동 (-0.23, 3.72) m @0.17–1.57초 | 앞으로 휘청 — 달리다 맞음 · 몸싸움에 밀림 |
+| `burn_hop` | usable | 326 jumping_jacks [0–1.1] | 1.1초 순환 × 1.4 |  |  |  | 불붙어 폴짝 (fire 원소 피격) |
+
+---
+
+## 12. 검수 기록 (2차 — 애니메이션 검수)
+
+> 검수한 날 2026-12-17 · 영웅 `assets/heroes/yi_sunsin.glb` · 구매 기록 `tools/pipeline/manifest/clips_review.json` · 판정 `tools/pipeline/manifest/clip_quality.json` (`reviewed:true` 가 손댄 줄)
+> 다시 돌리는 법: `node tools/animlib/build.mjs && node tools/animlib/check.mjs && node tools/animlib/coverage.mjs && node tools/animlib/loadtest.mjs && node tools/animlib/timing.mjs && node tools/pipeline/validate_clip_plan.mjs`
+
+### 12.1 무엇을 봤나
+
+| # | 검사 | 도구 | 처음 결과 | 고친 뒤 |
+|---|---|---|---|---|
+| 1 | 배정표의 이름이 모두 `index.json` 으로 풀리는가, 발동 11 · 세이브 6 이 서로 다른 클립인가 | `tools/animlib/coverage.mjs` (새로 씀) | **실패 1건** — 세이브 `slash` 의 클립 `atk1` 이 기본 동작 `punch1`(대신 트는 줄)과 같은 클립 | 통과 (상태 90 → 진짜 클립 71 · 주 동작 27개가 서로 · 기본 동작과 다름 · 알림 1건) |
+| 2 | 진짜 브라우저에서 모든 묶음을 싣고 132클립을 끝까지 틀기 | `tools/animlib/loadtest.mjs` (새로 씀, Playwright) | 통과 (콘솔 오류 0 · NaN 0) | 통과 — 표본 8,178개 · 상자 높이 최대 2.16 m(`cast_raise`) · 관절 최저 −3.9 cm(옛 `rise` 의 손) |
+| 3 | 연속 사진을 새로 찍어 눈으로 | `shot.mjs clip …` → `.work/_review/` | 아래 12.2 의 흠들 | 고친 클립은 다시 찍어 다시 봤다 |
+| 4 | 권장 배속에서의 접촉 시각 | `tools/animlib/timing.mjs` (새로 씀) | 슬라이딩 태클 0.38초 · `punch3` 0.23초 · `punch1/2`(= `atk1/2`) 0.30초가 기준 밖 | 기준이 있는 20줄 모두 통과 (12.4) |
+| 5 | 꼭 필요한데 없거나 못 쓸 동작 | Meshy 목록 678개를 다시 훑음 | `punch1` · `punch2` 가 bad | 191 · 193 을 삼 (16 크레딧, 6개 한도 중 2개) |
+
+눈으로 연 판 (모두 이번에 새로 찍은 것): 발동 `sp_overhead` `sp_volley` `sp_spin` `sp_stomp` `sp_axe` `power_up` `sp_charge` `sp_heel` `sp_flying` `sp_header` `sp_skyfall` `sp_rapid` `cast_raise` `point` + 변주 `overhead_kick` `sp_scissor` ·
+세이브 `cast_channel` `ground_slam` `atk1` `sp_twister` `roar` `open_door` + 변주 `launcher` `gk_punch` · 기본 `shot` `shot_l` `pass` `pass_l` `slide_tackle` `slide_tackle_l` `header` `punch1` `punch2` `punch3` `kick_high` ·
+골키퍼 `gk_dive_r` `gk_dive_l` `gk_catch_high` `gk_punch` · 세리머니 `celebrate_backflip` `flex` `cheer` `celebrate_slide` · 쓰러짐 `knockdown` `getup` · 수비 필살 `plunge` · 문서용 묶음 판 `anim_fight.webp`.
+모두 +Z 를 보고 시작하고, 접촉 표시가 치는 부위 위에 놓이며, 거울상(`shot_l` `pass_l` `slide_tackle_l` `gk_dive_l`)은 좌우가 정확히 뒤집힌다. 순환 33개는 이음매에서 뼈가 튀는 거리가 클립 안의 한 프레임 이동보다 작다 (loadtest 가 잰다 — 가장 큰 것 `sprint` 22.5 cm / 클립 안 35.9 cm).
+
+### 12.2 찾은 것과 고친 것
+
+| 찾은 것 | 고친 것 |
+|---|---|
+| **주먹 연타의 1 · 2타가 칼 휘두르기였다.** `punch1 → atk1`(한 손 사선 베기, hit 0.30초) · `punch2 → atk2`(백핸드 긋기). 세이브 `slash` 와 같은 클립이라 "필살기는 기본 동작과 달라 보여야 한다"도 어겼다 | **191 Left_Jab_from_Guard · 193 Left_Hook_from_Guard 를 사서** `punch1`(가드에서 왼손 잽, hit 0.185초 ×1.1 = 0.17초) · `punch2`(왼손 훅, 0.15초 ×1.0)를 만들었다. `states.punch1/2` 를 되돌렸다 |
+| `punch3`(어퍼컷)의 hit 가 0.23초 — 기준 0.12–0.20초 밖. 접촉이 주먹이 다 올라간 꼭대기에 찍혀 있었다 | 시작을 1.03초로 늦추고 접촉을 주먹이 가장 빠른 순간(턱 높이 1.29 m)으로 → ×1.3 에서 0.17초 |
+| **헤더가 없었다.** `header → jump`(0.37초짜리 도약 시작 클립). 머리가 움직이지 않는다 | 산 156 Stand_Dodge 의 젖힘에 윗몸 숙임(`bend` −14° → +42°)을 구워 넣고 `aim` 으로 방향을 맞췄다. 젖혔다가 이마를 앞 아래로 찍는다 (usable). `states.header_stand/jump → header` |
+| **골키퍼 다이빙이 다이빙으로 안 보였다.** 파쿠르 볼트를 −50° 돌린 것 — 손이 가슴에 있고 발로 내려선다 | 465 Leap_Right_and_Catch(두 팔을 머리 위로 뻗고 뛰어 잡기)를 옆으로 눕혀(`roll` 0 → 82 → 100°) 바닥까지 내렸다(`dy`). 두 팔을 뻗고 수평으로 날아가 옆으로 떨어진다 (usable). `dive.dist` 는 1.6 m 로 손으로 적었다 |
+| **슬라이딩 태클이 느렸다.** contact 0.57초 ÷ 1.5 = 0.38초 (기준 0.20초). 발은 0.14초부터 이미 앞에 나가 있는데 접촉을 "가장 멀리 뻗은 순간"에 찍었다 | contact 를 뻗은 발이 낮게 깔린 순간(0.30초 · 0.26 m)으로 → 0.20초. `active: [0.14, 0.9]`(판정 구간 권장값)을 실었다 |
+| **이동하며 치는 클립의 접촉 방향이 틀렸다.** `pts.dir` 을 이동을 뺀 몸 기준으로 재서 `sp_flying` 이 (0.83, 0.54, −0.12) · 0.9 m/s(옆으로!), `sp_header` 가 아래-뒤로 나왔다 | 뺀 이동의 속도 `rv` 를 도로 더해 세계 기준으로 적는다 (`build.mjs`). `sp_flying` (0.24, 0.18, 0.95) · `sp_header` (0.03, −0.34, 0.94) · `slide_tackle` (0.08, −0.23, 0.97). `lib.pointOn()` 도 같이 고쳤다 |
+| **돌려차기류의 접촉이 늦었다.** `sp_spin` 0.878초는 발이 내려오는 중, `sp_volley` 0.787초 · `sp_heel` 0.764초는 발이 정면을 지난 뒤, `sp_charge` 0.53초는 다 뻗고 발이 내려가는 중(공이 발 밑에 그려졌다) | 원본을 프레임별로 재어(`probe.mjs`) 옮겼다: `sp_spin` 0.80 · `sp_volley` 0.735 · `sp_heel` 0.735 · `sp_charge` 0.40초 (발이 가장 높이 · 빠르게 지나가는 순간) |
+| **발동 클립마다 공이 나가는 쪽이 제각각이었다.** 오버헤드 둘은 −Z(뒤), 돌려차기 셋은 옆(±X), `sp_rapid` 는 41° 비스듬히 | `aim` 을 새로 만들어 구웠다 — 12.3 |
+| 수비 필살 `shock` 이 작은 발 구르기(`sp_stomp`)였고 발동 `stomp` 의 준비 동작과 같은 클립이었다 | `shock = {pre: jump, clip: plunge, event: hit}` — 옛 클립 `plunge`(공중에서 떨어져 한 무릎으로 내려앉음). `sp_stomp` 는 발동 `stomp` 의 준비 동작으로만 쓴다 |
+| 발동 `spin` 의 변주(`alt`)가 세이브 `vortex` 의 주 동작 `sp_twister` 였다 | `alt` 를 뺐다 |
+| 배정표의 `popUp.lead` · `height` 가 어림값 그대로였다 (overhead 2.0 → 실제 1.42 m 등), `rapid` 의 설명이 "hit 세 번" | `index.json` 의 접촉 시각 ÷ 배속 · 접촉 높이로 갈았다. skyfall 은 `rootLift` 를 1.2 로 내려 합이 3.2 m. 설명은 "손 타격 두 번" |
+| `probe.mjs` 의 `--step` 은 프레임 수다 (초로 주면 죽는다) | 고치지 않음 — 쓰는 법만 적어 둔다 |
+
+### 12.3 접촉 방향 약속 — `aim`
+
+`aim` 을 준 클립은 **타격 순간 부위가 움직이는 수평 방향이 정확히 +Z** 다. 몸과 골반이 간 길을 함께 Y 축으로 돌려 구웠고, 클립의 처음과 끝은 앞(0°)을 본다 — 게임은 모델을 목표 쪽으로 세우고 그대로 틀면 된다.
+`index.json` 의 `aim` = 접촉 때 몸이 돌아가 있는 각(도, + = 캐릭터의 왼쪽으로).
+
+| 클립 | aim | 도는 구간 → 되도는 구간 (클립 초) | 접촉점 (x 왼쪽+, y, z 앞+) m | 보이는 모습 |
+|---|---|---|---|---|
+| `sp_overhead` | 176° | 0–0.33 → 1.65–2.4 (한 바퀴를 마저 돈다) | (0.32, 1.42, −0.25) | 돌아서며 뒤공중제비, 엎드려 떨어진 뒤 일어나며 다시 앞을 봄. 이동 +1.37 m(골 쪽) |
+| `overhead_kick` | −167° | 0–0.3 → 1.0–1.37 | (0.09, 1.93, −0.42) | 돌아서며 제자리 뒤공중제비, 착지 뒤 돌아섬 |
+| `sp_volley` | 105° | 0–0.58 → 1.04–1.27 | (0.82, 1.61, −0.16) | 옆으로 선 채 발이 +Z 로 쓸고 지나감 — 공은 몸의 왼쪽 0.8 m |
+| `sp_spin` | −80° | 0–0.64 → 0.92–1.14 | (−0.76, 1.59, 0.26) | 공은 몸의 오른쪽 0.8 m |
+| `sp_heel` | 105° | 0–0.58 → 0.95–1.17 | (1.00, 1.43, 0.00) | 공은 몸의 왼쪽 1.0 m |
+| `sp_rapid` | 41° | 1.0–1.24 → 1.7–2.77 | (0.97, 1.12, 0.19) | 손 타격 둘은 그대로, 마지막 돌려차기만 맞춤 |
+| `header` | −51° | 0–0.3 → 0.6–1.0 | (−0.29, 1.22, 0.03) | 젖히며 오른쪽으로 돌았다가 이마를 +Z 로 찍음 |
+
+`aim` 을 주지 않은 발동 클립: `sp_charge`(0°) · `sp_header`(2°) · `sp_flying`(14°) 은 이미 앞을 향한다. `sp_scissor`(−24°)는 몸이 4 m 를 날아가는 동작이라 돌리면 가는 길이 틀어져서 두었다. `sp_axe` · `sp_skyfall` · `sp_stomp` 는 내려찍는 동작이다.
+흠: 땅에 선 채 도는 구간(`sp_overhead` 의 앞 0.33초 · `header`)에서는 디딘 발이 제자리에서 돈다. 접촉점이 몸의 옆에 있는 클립은 공을 `popUp` 으로 그 자리에 띄워야 한다 (`lib.pointOn(hero, 이름)` 의 `p`).
+
+### 12.4 타이밍 표 (`node tools/animlib/timing.mjs --md`)
+
+실제 시각 = 클립 안의 시각 ÷ 권장 배속. 기준이 "—" 인 줄은 참고다 (세이브 · 수비 필살은 게임이 `timeForImpact()` 로 공이 오는 때에 맞춘다).
+
+| 쓰임 | 클립 | 이벤트 | 클립 안의 시각 | 권장 배속 | 실제 시각(초) | 기준(초) | 판정 |
+|---|---|---|---|---|---|---|---|
+| 짧은 패스 | `pass` | contact | 0.363 | ×1.6 | **0.23** | 0–0.25 | 통과 |
+| 짧은 패스 (왼발) | `pass_l` | contact | 0.363 | ×1.6 | **0.23** | 0–0.25 | 통과 |
+| 슛 | `shot` | contact | 0.363 | ×1.3 | **0.28** | 0.25–0.45 | 통과 |
+| 슛 (왼발) | `shot_l` | contact | 0.363 | ×1.3 | **0.28** | 0.25–0.45 | 통과 |
+| 슬라이딩 태클 | `slide_tackle` | contact | 0.3 | ×1.5 | **0.2** | 0–0.2 | 통과 |
+| 슬라이딩 태클 (반대) | `slide_tackle_l` | contact | 0.3 | ×1.5 | **0.2** | 0–0.2 | 통과 |
+| 1타 잽 | `punch1` | hit | 0.185 | ×1.1 | **0.17** | 0.12–0.2 | 통과 |
+| 2타 훅 | `punch2` | hit | 0.15 | ×1 | **0.15** | 0.12–0.2 | 통과 |
+| 3타 어퍼컷 | `punch3` | hit | 0.22 | ×1.3 | **0.17** | 0.12–0.2 | 통과 |
+| launch overhead | `sp_overhead` | contact | 0.77 | ×1.1 | **0.7** | 0.35–0.9 | 통과 |
+| launch volley | `sp_volley` | contact | 0.735 | ×1.1 | **0.67** | 0.35–0.9 | 통과 |
+| launch spin | `sp_spin` | contact | 0.8 | ×1.2 | **0.67** | 0.35–0.9 | 통과 |
+| launch stomp | `sp_axe` | contact | 0.75 | ×1.2 | **0.63** | 0.35–0.9 | 통과 |
+| launch charge | `sp_charge` | contact | 0.4 | ×1 | **0.4** | 0.35–0.9 | 통과 |
+| launch heel | `sp_heel` | contact | 0.735 | ×1.2 | **0.61** | 0.35–0.9 | 통과 |
+| launch flying | `sp_flying` | contact | 0.45 | ×1 | **0.45** | 0.35–0.9 | 통과 |
+| launch header | `sp_header` | contact | 0.5 | ×1 | **0.5** | 0.35–0.9 | 통과 |
+| launch skyfall | `sp_skyfall` | contact | 0.85 | ×1.1 | **0.77** | 0.35–0.9 | 통과 |
+| launch rapid | `sp_rapid` | contact | 1.4 | ×1.6 | **0.87** | 0.35–0.9 | 통과 |
+| launch summon | `point` | release | 0.67 | ×1.1 | **0.61** | 0.35–0.9 | 통과 |
+| 막타 하이킥 | `kick_high` | hit | 0.326 | ×1.1 | **0.3** | — | 참고 |
+| 헤더 | `header` | contact | 0.45 | ×1.2 | **0.38** | — | 참고 |
+| 발리 | `volley` | contact | 0.325 | ×1.15 | **0.28** | — | 참고 |
+| 칩 | `chip` | contact | 0.3 | ×1.05 | **0.29** | — | 참고 |
+| 서서 태클 | `tackle_stand` | contact | 0.43 | ×1.5 | **0.29** | — | 참고 |
+| 어깨치기 | `shoulder` | hit | 0.629 | ×1.6 | **0.39** | — | 참고 |
+| 다이빙 | `gk_dive_r` | contact | 0.5 | ×1.2 | **0.42** | — | 참고 |
+| 높은 공 잡기 | `gk_catch_high` | contact | 0.73 | ×1.2 | **0.61** | — | 참고 |
+| 펀칭 | `gk_punch` | contact | 0.5 | ×1.4 | **0.36** | — | 참고 |
+| guard palm | `cast_channel` | release | 0.17 | ×1.2 | **0.14** | — | 참고 |
+| guard rampart | `ground_slam` | hit | 1.57 (0.9초부터 틂) | ×1.1 | **0.61** | — | 참고 |
+| guard slash | `atk1` | hit | 0.33 | ×1.1 | **0.3** | — | 참고 |
+| guard vortex | `sp_twister` | contact | 0.77 | ×1.1 | **0.7** | — | 참고 |
+| guard roar | `roar` | release | 0.8 | ×1.1 | **0.73** | — | 참고 |
+| guard timestop | `open_door` | grab | 0.7 | ×1.2 | **0.58** | — | 참고 |
+| defense shock | `plunge` | hit | 0.27 | ×1.2 | **0.23** | — | 참고 |
+| defense rush | `dash_strike` | hit | 0.85 | ×1.2 | **0.71** | — | 참고 |
+| defense pull | `pull_rope` | pull | 0.83 | ×1 | **0.83** | — | 참고 |
+| defense wall | `cast_raise` | release | 0.5 | ×1.15 | **0.43** | — | 참고 |
+| defense freeze | `cast_sweep` | release | 1.2 | ×1.15 | **1.04** | — | 참고 |
+
+배속을 바꾼 것: `punch1` 1.1(새 클립) · `punch2` 1.0(새 클립) · `punch3` 1.6 → 1.3(자른 곳을 늦춤) · `sp_charge` 1.1 → 1.0 · `slide_tackle` 은 1.5 그대로(접촉 시각을 옮김). 나머지 배속은 그대로다.
+
+### 12.5 loadtest 의 기준과 예외
+
+- 기준: 표본(1/30초)마다 스킨 메시 상자의 높이 0.5–3.2 m · 너비 ≤ 3.2 m, 골반 · 발 · 발끝 · 손 뼈의 높이 ≥ −0.08 m, 뼈 행렬에 NaN 없음, 한 번 트는 클립이 끝에 닿음, 순환 이음매가 클립 안 최대 걸음의 2.5배(최소 5 cm)를 넘지 않음, 콘솔 · 페이지 오류와 404 없음.
+- **예외 하나**: 누운 자세(골반이 쉬는 높이의 45% 아래)에서는 상자 높이가 0.5 m 아래로 내려가는 것이 맞다(`knockdown` · `getup` 0.42–0.49 m) → 그때는 높이 대신 수평 길이 ≥ 0.5 m 를 본다.
+- 접촉 방향: 로더가 영웅의 몸으로 다시 잰 `lib.pointOn().dir` 이 `index.json` 의 `dir` 과 35° 안에서 맞아야 한다 (1.5 m/s 이상인 점 — 35클립, 가장 큰 차이 `punch2` 12.4°). `rv` 를 더하는 로더 수정이 브라우저에서 맞게 도는지 이것으로 본다.
+- 메시 자체의 가장 낮은 점은 참고로만 적는다: `gk_dive_r/l` −11 ~ −12 cm(옆으로 눕는 구간) · 옛 `rise` −9 cm · 옛 `launched` −8 cm.
+
+### 12.6 남은 것
+
+- **`pass` 는 여전히 `shot` 을 1.6배속으로 튼 것이다.** 인사이드 패스 전용 액션을 목록에서 찾지 못했다. 다리를 크게 휘두르는 모양이 슛과 같다.
+- **`header`** 는 가공해서 만든 동작이다 (usable). 팔 · 다리의 준비가 작고 땅에서는 발이 돈다. 더 낫게 하려면 466 Regular_Jump(8 크레딧 — 우선순위 2 라 이번에는 사지 않았다)에 같은 `bend` 를 구우면 된다.
+- **`gk_dive_r/l`** 도 가공한 동작이다 (usable). 떨어진 뒤 위쪽 다리가 들려 있고 메시가 최대 12 cm 잠긴다. 일어나는 동작은 옛 `rise`(엎드린 데서) — 옆으로 누운 끝 자세와 0.15초쯤 섞어야 한다.
+- 세이브 `timestop` 의 `open_door` 는 손을 허리 높이로 조금 내미는 작은 동작이다. 연출(색이 빠진 화면 · 느린 걸음)이 받쳐 줘야 한다.
+- 발동 `summon` 의 준비 동작과 수비 필살 `wall` 의 주 동작이 같은 클립(`cast_raise`)이다 (coverage 의 알림 1건). 주 동작끼리는 다르다.
+- `sp_rapid` 는 손 타격이 둘이고 ×1.6 에서 접촉 0.87초 — 기준(0.9초)에 바짝 붙어 있다. `sp_skyfall` 은 주먹으로 친다. `sp_scissor` 는 접촉 높이 2.1 m · 회복 3초.
+- `sp_stomp` 는 발동 `stomp` 의 준비 동작으로만 남았다 (작은 발 구르기).
+- 영웅이 이순신 하나뿐이라 몸 비율이 다른 영웅에서의 물구나무 · 다이빙(`whirl` `sp_overhead` `overhead_kick` `sp_twister` `sp_header` `gk_dive_r`)은 보지 못했다. 영웅이 늘면 `node tools/animlib/loadtest.mjs assets/heroes/*.glb` 를 돌린다.
+- 서 있는 자세로 끝나지 않는 클립은 그대로다: `power_up` · `defeat_tantrum` · `blown_away` · `dash_strike` · `celebrate_slide` · `sp_skyfall`(구부정) · `gk_dive_r`(누움).
+- 배정표의 `buy[]` 는 고치지 않았다 (검사기가 46줄을 요구한다). `punch1` · `punch2` 의 실제 원본(191 · 193)과 `gk_dive_r` 의 원본(465), 다시 잰 `cut` 은 `tools/animlib/overrides.json` 에만 있다. 429 Parkour_Vault 는 이제 어느 클립도 쓰지 않는다.
+- §1–§9 의 글은 여전히 사기 전의 계획이다. §4 의 표에 적힌 접촉 높이 · 시각은 12.3 · 12.4 가 맞다.

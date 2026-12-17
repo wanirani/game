@@ -1,0 +1,13 @@
+/* 한글 글꼴 (모두 SIL OFL 1.1, 출처 @fontsource). 제목 = Black Han Sans, 화면 글자 = Do Hyeon, 본문 = Gowun Dodum.
+   없는 글자는 시스템 글꼴로 넘어간다. */
+@font-face { font-family: 'HK Title'; src: url('../assets/fonts/black-han-sans-latin-400-normal.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: 'HK Title'; src: url('../assets/fonts/black-han-sans-korean-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'HK UI'; src: url('../assets/fonts/do-hyeon-latin-400-normal.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: 'HK UI'; src: url('../assets/fonts/do-hyeon-korean-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'HK Body'; src: url('../assets/fonts/gowun-dodum-latin-400-normal.woff2') format('woff2'); font-display: swap; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212; }
+@font-face { font-family: 'HK Body'; src: url('../assets/fonts/gowun-dodum-korean-400-normal.woff2') format('woff2'); font-display: swap; }
+:root {
+  --font-title: 'HK Title', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --font-ui: 'HK UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --font-body: 'HK Body', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+}

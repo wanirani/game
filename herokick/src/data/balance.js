@@ -1,0 +1,825 @@
+// 풍운축구: 영웅 격투 리그 — 밸런스·타격감·물리 상수 (데이터만, 로직 없음)
+// 근거 문서: docs/GDD.md. 이 파일의 숫자가 기준이다(문서와 다르면 이 파일이 맞다).
+//
+// 단위: 길이 m, 시간은 따로 적지 않으면 "틱"(1틱 = 1/60 초), 속도 m/s, 가속도 m/s², 각도 rad.
+// [a, b] 꼴의 "스탯 범위"는 능력치 1 → 10 에 선형 대응한다:
+//     값 = a + (b - a) * (스탯 - 1) / 9          (스탯 5 는 약 44% 지점)
+// "팀 프레임"은 자기 팀 공격 방향을 +x' 로 본 좌표다: x' = x * dir (팀 0: dir = +1, 팀 1: dir = -1).
+// 확률은 0–1. 색은 '#RRGGBB'.
+
+export const BALANCE = {
+  version: 1,
+  tick: 1 / 60, // 초
+  tickRate: 60,
+
+  // ───────────────────────────────────────────────────────── 경기장 치수 (BRIEF 3)
+  field: {
+    halfLength: 22, // 골라인 x = ±22
+    halfWidth: 14, // 터치라인 z = ±14
+    goal: { halfWidth: 2.75, height: 2.4, depth: 2.0, postRadius: 0.06 },
+    fenceHeight: 1.0,
+    centerCircleRadius: 5.0,
+    goalArea: { depth: 7.0, halfWidth: 6.0 }, // 골키퍼 활동 구역(골라인에서 7 m, z ±6)
+    spawn: {
+      // 킥오프 대형 (팀 프레임). 킥오프 팀의 MF 가 센터 스폿에 선다.
+      GK: { x: -20.5, z: 0 },
+      DF: { x: -11, z: 0 },
+      MF: { x: -3.5, z: 0 },
+      FW1: { x: -1.2, z: -6.5 },
+      FW2: { x: -1.2, z: 6.5 },
+      kickoffTaker: { x: -0.6, z: 0 },
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 경기 진행
+  match: {
+    halfSeconds: 120, // 기본 전·후반 길이(초)
+    halfOptions: [60, 120, 180],
+    intro: { ticks: 240, skipAfter: 30 }, // 입장 + VS
+    kickoff: {
+      setupTicks: 90, // 대형 정렬 시간(시계 멈춤)
+      whistleTicks: 30, // 휘슬 후 조작 가능까지
+      protectTicks: 90, // 이 시간 또는 첫 터치 전까지 상대는 센터 서클 밖
+      protectRadius: 5.0,
+    },
+    goal: {
+      netHitStop: 10,
+      slowmoScale: 0.25,
+      slowmoTicks: 30, // 실제 틱(느려진 화면 기준)
+      netCamTicks: 40,
+      celebrateTicks: 180,
+      skipAfter: 60,
+      bannerTicks: 120,
+    },
+    halftime: { cardTicks: 300, skipAfter: 60 },
+    fulltime: { whistleTicks: 120 },
+    buzzer: { maxExtendTicks: 180 }, // 0:00 에 슛·필살기가 날아가는 중이면 끝날 때까지 연장
+    golden: {
+      fillKiAtTicks: 2700, // 연장 45초: 전원 기력 3칸
+      weakenGkAtTicks: 5400, // 연장 90초: 골키퍼 필살 세이브 봉인 + 반응 지연
+      weakenGkReactionAdd: 6,
+      noGkAtTicks: 9000, // 연장 150초: 골키퍼 탈진(빈 골문)
+    },
+    stall: {
+      noTouchTicks: 480, // 8초 동안 아무도 공을 못 건드리면 센터에 드롭볼
+      gkHoldMaxTicks: 180,
+      dropBallHeight: 3.0,
+    },
+    assistWindowTicks: 300, // 이 안에 받은 패스의 주인이 도움
+    mvp: { goal: 3, assist: 2, steal: 1, knockdown: 0.5, save: 1.5, perfectDodge: 1, clashWin: 2 },
+    // 튜닝 목표(시뮬 테스트가 확인하는 범위, 2분×2 기준)
+    targets: {
+      goalsPerMatch: [4, 7],
+      specialsPerTeam: [10, 14],
+      possessionChangesPerMin: [8, 12],
+      knockdownsPerMin: [4, 6],
+      passCompletion: [0.62, 0.8],
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 입력 해석
+  input: {
+    bufferTicks: 10, // 선입력 유지
+    stickDeadzone: 0.18,
+    walkThreshold: 0.55, // 스틱 크기가 이보다 작으면 걷기
+    autoSprintThreshold: 0.92, // 터치: 스틱을 끝까지 밀면 자동 스프린트
+    passHoldTicks: 12, // 이 이상 누르면 긴 패스(로빙·스루)
+    ultimateChordTicks: 4, // S 와 A 를 이 간격 안에 누르면 궁극기
+    aimNeutral: 0.3, // 조준 스틱이 이보다 작으면 자동 조준
+    switchCooldownTicks: 12,
+    autoSwitchCooldownTicks: 45,
+    autoSwitchAdvantage: 8.0, // 동료가 공 낙하지점에 이만큼(m) 더 가까우면 자동 전환
+    mashPerPressTicks: 2, // 넉다운 연타 1회당 줄어드는 틱
+  },
+
+  // ───────────────────────────────────────────────────────── 선수 이동
+  player: {
+    radius: 0.4,
+    height: 1.8,
+    headY: 1.65,
+    massBase: 60, // 밀어내기 질량 = massBase + massPerPower * 힘
+    massPerPower: 6,
+    separationStiffness: 0.5, // 겹친 깊이의 이 비율을 매 틱 밀어냄
+    speed: {
+      walk: 2.4,
+      run: [4.6, 6.0], // 속도 스탯 범위
+      sprint: [6.2, 8.2], // 속도 스탯 범위
+      ballRunScale: 0.94,
+      ballSprintScale: 0.9,
+      chargeMoveScale: 0.55, // 슛 충전 중
+      exhaustedScale: 0.9, // 지친 상태의 달리기
+    },
+    accel: {
+      ground: 34, // 목표 속도로 끌어가는 가속
+      sprint: 22, // 달리기 → 스프린트 구간
+      decel: 42, // 입력 없음
+      brake: 50, // 반대 방향 입력
+      knockbackFriction: 12, // 넉백 미끄러짐 감속(× max(traction, knockbackTractionMin))
+      knockbackTractionMin: 0.35,
+      // 모든 값에 경기장 traction 을 곱한다. 공중에서는 조작 불가.
+    },
+    turn: {
+      idle: 20, // rad/s
+      run: 13,
+      sprint: 6.5,
+      ballRun: [8.0, 11.5], // 기술 스탯 범위
+      ballSprint: [3.8, 6.2], // 기술 스탯 범위
+      chargeScale: 0.6,
+      cutbackAngle: 2.0944, // 120°: 스프린트 드리블 중 이보다 크게 꺾으면 급정지 턴
+      cutbackTicks: 10,
+      cutbackSpeedScale: 0.3,
+    },
+    stamina: {
+      max: 100,
+      sprintDrainPerSec: 20,
+      ballSprintDrainPerSec: 24,
+      regenRunPerSec: 18,
+      regenIdlePerSec: 30,
+      regenDelayTicks: 24,
+      exhaustedRecover: 25, // 0 이 되면 이 값까지 찰 때까지 스프린트 불가
+      costDodge: 12,
+      costSpin: 14,
+      costSlide: 8,
+      costBarge: 6,
+    },
+    jump: { vel: 5.2 }, // 헤딩 점프 초속도(× jumpScale)
+  },
+
+  // ───────────────────────────────────────────────────────── 공 물리
+  ball: {
+    radius: 0.11,
+    gravityStd: 20, // 기준 중력(잔디). 실제 값은 경기장 physics.gravity
+    airDragStd: 0.012, // a = -k·|v|·v  (k 단위 1/m). 실제 값은 경기장 physics.airDrag
+    magnus: 0.012, // a = magnus · (airDrag / airDragStd) · (ω × v)  — 공기가 옅으면 덜 휜다
+    spinMax: 80, // rad/s
+    spinDecayAir: 0.6, // 1/s (ω *= exp(-k·dt))
+    spinDecayGround: 4.0, // 1/s (구르는 동안 옆 스핀)
+    maxSpeed: 60,
+    substepDistance: 0.15, // 한 스텝 이동량이 이보다 크면 서브스텝으로 쪼갠다
+    bounce: {
+      // vy' = ballBounce · |vy|.  수평: v' = max(vGrip, v - μb · (1 + ballBounce) · |vy|)
+      minVy: 0.9, // 튄 뒤 수직 속도가 이보다 작으면 구르기로 전환
+      frictionBase: 0.15, // μb = frictionBase + frictionPerRoll · ballFriction
+      frictionPerRoll: 0.04,
+      gripKeep: 0.6, // vGrip = gripKeep · v - gripSpin · r · ω백스핀   (속 빈 공의 구름 조건)
+      gripSpin: 0.4,
+      spinKeepSide: 0.6, // 바운스 뒤 남는 옆 스핀
+      spinKeepTop: 0.3, // 바운스 뒤 남는 톱·백스핀
+    },
+    roll: { stopSpeed: 0.15 },
+    wall: { fenceRestitution: 0.55, upperRestitution: 0.4, tangentKeep: 0.9 },
+    post: { restitution: 0.7 },
+    net: { restitution: 0.1, damp: 0.15 },
+    body: {
+      restitution: 0.35, // 선수 몸에 맞고 튈 때
+      blockStaggerSpeed: 24, // 이보다 빠른 공을 몸으로 막으면 휘청
+      blockPoise: 10,
+      blockHitstun: 12,
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 드리블·소유
+  dribble: {
+    offsetRun: 0.55, // 발 앞 기준 거리
+    offsetSprint: 0.8,
+    offsetCharge: 0.45,
+    touchPeriodRun: 18, // 터치 주기(틱)
+    touchPeriodSprint: 13,
+    touchPushRun: 0.22, // 터치 때 공이 앞으로 더 나가는 거리
+    touchPushSprint: 0.48,
+    followGain: 16, // 공 속도 = 선수 속도 + (기준점 - 공) · gain  (1/s)
+    controlRadius: 1.35, // 이보다 멀어진 채
+    lostTicks: 6, //   이 틱이 지나면 소유 상실
+    exposed: {
+      // "노출" 상태: 상대가 닿기만 해도 뺏긴다
+      sprintTouchTicks: 5, // 스프린트 터치 직후
+      trapTicks: 6, // 받는 순간
+      spinRecoveryTicks: 8, // 스핀 무브 끝
+      cutbackTicks: 10, // 급정지 턴
+    },
+    shieldArc: 2.0944, // 120°: 수비가 등 뒤 이 범위에 있으면 발 뻗기 불가
+    reacquire: { kickerTicks: 14, victimTicks: 30, attackerTicks: 8 }, // 다시 잡을 수 있기까지
+  },
+
+  trap: {
+    radius: 0.9, // 발밑 수평 반경
+    radiusTarget: 1.25, // 패스 받는 대상
+    footMaxY: 1.0,
+    chestMaxY: 1.5,
+    speedMax: [15, 24], // 기술 스탯 범위: 이보다 빠른 공은 못 잡고 몸에 맞고 튄다
+    settleTicks: 6,
+    assistTicks: 20, // 받는 선수가 공 경로로 자동 접근
+    assistMaxStep: 1.2, // 자동 접근 최대 거리(m)
+  },
+
+  // ───────────────────────────────────────────────────────── 패스
+  pass: {
+    startupTicks: 3,
+    recoveryTicks: 8,
+    target: { cone: 0.6109, minDist: 2, maxDist: 30, angleWeight: 1.0, distWeight: 0.02 }, // 35°
+    ground: {
+      arriveSpeed: 7.5, // 받는 발밑 도착 속도
+      firmArriveSpeed: 9.5, // 길게 눌렀는데 로빙·스루 조건이 아니면 "강한 패스"
+      spaceSpeed: 12, // 받을 동료가 없을 때 스틱 방향 빈 곳으로
+      dragDecel: 1.3, // 공기저항 보정(등가 감속, × airDrag / airDragStd)
+      speedMin: 8,
+      speedMax: [15.5, 21], // 패스 스탯 범위
+      leadFactor: 0.6, // 받는 선수 이동 예측 비율
+      // v0 = clamp( sqrt(arrive² + 2·(ballFriction + dragDecel·airDrag/airDragStd)·d), min, max )
+    },
+    lob: {
+      angle: 0.6632, // 38°
+      angleMin: 0.5236, // 30°
+      angleMax: 0.8378, // 48°
+      blockerDist: 3.0, // 차는 선 위 이 거리 안에 상대가 있으면 angleMax 로 넘긴다
+      flatFromDist: 22, // 이 거리 이상이고 길이 비었으면 angleMin (낮고 빠른 롱패스)
+      dragCompPerDist: 0.3,
+      backspin: 12, // rad/s
+      minDist: 8,
+      speedMax: 26,
+      leadFactor: 0.9,
+      // 띄우는 킥 공통식: v0 = (1 + dragCompPerDist·airDrag·d) · sqrt(g·d / sin 2θ)
+    },
+    through: {
+      arriveSpeed: 5.5,
+      lead: [3.5, 8.0], // 패스 스탯 범위: 받는 선수 앞 공간(m)
+      leadFactor: 1.0,
+    },
+    auto: { laneHalfWidth: 1.6, lobDistance: 16, throughSpace: 6 }, // 길게 누름의 자동 판단
+    oneTouch: { bufferTicks: 12, speedScale: 1.1, errorAdd: 0.0349 }, // +2°
+    error: {
+      perStat: 0.01047, // (10 - 패스) × 0.6°
+      pressure: 0.0349, // 상대가 1.5 m 안: +2°
+      pressureRadius: 1.5,
+      turned: 0.0524, // 90° 넘게 돌아서 찰 때: +3°
+      lobScale: 1.3,
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 슛
+  shot: {
+    chargeMaxTicks: 48, // 충전 1.0
+    tapTicks: 6, // 최소 충전
+    perfectFrom: 40, // 완벽한 슛 구간(틱)
+    perfectTo: 46,
+    overchargeTicks: 54, // 이 뒤로는 힘이 들어간 슛
+    autoReleaseTicks: 66,
+    startupTicks: 5,
+    recoveryTicks: 14,
+    speedMin: 15,
+    speedMax: [25, 34], // 슛 스탯 범위
+    curveExp: 0.75, // v = min + (max - min) · c^exp
+    perfectSpeedScale: 1.08,
+    perfectErrorScale: 0.5,
+    overErrorScale: 1.6,
+    overHeightAdd: 0.6,
+    height: { min: 0.3, range: 1.75, exp: 1.5 }, // 골문 도달 목표 높이 h = min + range · c^exp
+    // 발사각: T = (exp(k·d) - 1) / (k·v)  (k = airDrag; k·d < 0.0001 이면 T = d / v)
+    //         θ = clamp( atan((h - y0)/d + gravityComp·g·T² / (2d)), min, maxBase + maxPerCharge·c )
+    elevation: { min: 0.0, maxBase: 0.1745, maxPerCharge: 0.3142, gravityComp: 1.07 }, // 10° + 18°·c
+    aim: {
+      goalHalf: 2.3, // 조준 가능한 z 범위(골대 안쪽 0.45 m)
+      autoSide: 1.9, // 스틱 중립이면 골키퍼 반대쪽 이 지점
+      facingLimit: 1.7453, // 100°: 골문을 등지고 차면 보는 방향으로 나간다
+      maxAssistDist: 30,
+    },
+    error: {
+      perStat: 0.00803, // (10 - 슛) × 0.46°
+      sprint: 0.0262, // +1.5°
+      pressure: 0.0262, // +1.5°
+      pressureRadius: 1.5,
+      offBalance: 0.0349, // 60° 넘게 돌아서 찰 때 +2°
+      verticalScale: 0.5,
+    },
+    aftertouch: {
+      ticks: 30, // 슛 뒤 이 틱 동안 스틱이 스핀을 준다
+      sidePerTick: 3.0, // rad/s per tick
+      sideMax: [33, 60], // 기술 스탯 범위
+      topPerTick: 1.5,
+      topMax: 20,
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 발리·헤딩 (자동 문맥)
+  aerial: {
+    reach: 1.8, // 수평 접근 한계
+    windowTicks: 20, // 이 시간 안에 닿을 공만
+    minBallY: 0.4,
+    volley: { yMin: 0.4, yMax: 1.2, speedScale: 1.08, errorScale: 1.4 },
+    header: { yMin: 1.2, yMax: 2.5, speedScale: 0.72, errorScale: 1.2 },
+    overhead: { yMin: 0.9, yMax: 2.0, facingAway: 1.7453, speedScale: 1.12, errorScale: 1.8 },
+    timing: { perfectTicks: 4, perfectSpeedScale: 1.1, sloppySpeedScale: 0.8, sloppyErrorScale: 2.0 },
+    clearance: { distance: 18, angle: 0.6109 }, // 띄우는 킥 공통식으로 속도 계산
+    headerPassMaxSpeed: 16,
+    recoveryTicks: 16,
+  },
+
+  // ───────────────────────────────────────────────────────── 격투
+  combat: {
+    // 3연타. startup/active/recovery 는 틱. range 는 공격자 중심에서, arc 는 정면 기준 반각.
+    strikes: [
+      {
+        id: 'jab', name: '잽', startup: 4, active: 3, recovery: 9, cancelFrom: 7,
+        range: 1.25, arc: 0.8727, lunge: 0.5,
+        poise: 18, knockback: 2.2, hitstun: 16, hitStop: 3, feel: 'light',
+        pop: { speed: 4.5, up: 2.5 }, // 공 가진 선수를 맞혔을 때 공이 튀는 속도
+      },
+      {
+        id: 'hook', name: '훅', startup: 5, active: 3, recovery: 11, cancelFrom: 8,
+        range: 1.35, arc: 1.0472, lunge: 0.6,
+        poise: 24, knockback: 3.2, hitstun: 20, hitStop: 4, feel: 'medium',
+        pop: { speed: 6.0, up: 3.0 },
+      },
+      {
+        id: 'roundhouse', name: '돌려차기', startup: 7, active: 4, recovery: 16, cancelFrom: 99,
+        range: 1.6, arc: 1.309, lunge: 0.9,
+        poise: 40, launch: { speed: 5.0, up: 6.5 }, hitStop: 8, feel: 'heavy', downTicks: 100,
+        pop: { speed: 7.5, up: 5.5 },
+      },
+    ],
+    chain: {
+      bufferTicks: 10,
+      resetTicks: 30, // 마지막 타격 뒤 이 시간 안에 안 누르면 1타로 돌아감
+      lockOnRange: 2.4,
+      lockOnArc: 1.2217, // 70°
+      lockOnTurn: 0.6981, // 타격 시작 때 최대 40° 자동 조준
+      comboGapTicks: 45, // 같은 상대를 이 간격 안에 다시 맞히면 연타 수가 이어진다
+    },
+    powerScalePerPoint: 0.04, // 균형 피해 × (1 + 0.04 · (힘 - 5))
+    barge: {
+      // 어깨치기: 공 없이 스프린트 중 A
+      minSpeed: 6.0, startup: 3, active: 10, recovery: 14, dash: 2.2, radius: 1.1, arc: 0.6981,
+      poise: 30, poisePerPower: 2, knockback: 6.5, knockbackPerPower: 0.3,
+      hitstun: 22, hitStop: 5, feel: 'heavy', pop: { speed: 7.0, up: 3.0 },
+    },
+    slide: {
+      // 슬라이딩 태클: 공 없이 B
+      startup: 5, active: 24, recovery: 18, whiffRecovery: 24,
+      speedStart: 11, speedEnd: 5, // 선형 감속 → 약 3.2 m
+      length: 1.1, halfWidth: 0.55, maxHitY: 0.9,
+      poise: 45, knockback: 4.5, hitstun: 26, hitStop: 6, feel: 'heavy',
+      backArc: 2.0944, backScale: 1.3, // 뒤에서 걸면 피해 ×1.3
+      ballReach: 0.7, ballKick: 9.0, ballKickInherit: 0.3, ballUp: 1.5,
+      cleanSteal: [0.3, 0.75], // 수비 스탯 범위: 공을 차 내지 않고 바로 소유할 확률
+    },
+    dodge: {
+      // 구르기 회피: 공 없이 C
+      total: 28, iStart: 2, iEnd: 14, moveTicks: 20, distance: 3.4, cancelFrom: 22, cooldown: 12,
+    },
+    spin: {
+      // 스핀 무브: 공 가지고 C
+      total: 22, iStart: 2, iEnd: 12, moveTicks: 20, distance: 2.4, cooldown: 40,
+    },
+    perfectDodge: {
+      // 절묘한 회피
+      windowStart: 2, windowEnd: 9, // 회피 시작 뒤 이 틱 사이에 맞았어야 할 공격을 피하면 성립
+      slowScale: 0.3, slowTicks: 36, // 회피자를 뺀 전부(공·시계 포함)가 느려진다
+      ki: 0.4,
+      counterTicks: 90, // 반격 유효 시간
+      counterStartupCut: 2,
+      counterPoiseScale: 2.0,
+      counterHitStop: 10,
+      spinBurstScale: 1.25, spinBurstTicks: 60, // 스핀 무브로 성공했을 때 가속
+    },
+    poise: {
+      max: [80, 125], // 힘 스탯 범위
+      regenPerSec: 25,
+      regenDelayTicks: 90,
+      gkAreaScale: 0.5, // 골키퍼가 자기 구역 안에서 받는 균형 피해
+    },
+    knockdown: {
+      minTicks: 90, // 1.5초
+      maxTicks: 150, // 2.5초
+      perOverkill: 1.0, // 초과 피해 1당 +1틱
+      launcherTicks: 100,
+      specialTicks: 120,
+      hazardTicks: 110,
+      getupTicks: 24, // 넉다운 시간의 마지막 구간(일어나는 동작)
+      wakeInvulnTicks: 30, // 조작 회복 뒤 무적
+      techWindowTicks: 8, // 착지 직전 C: 낙법
+      techRoll: 1.5,
+    },
+    juggle: { maxAirHits: 3, airHitUp: 2.5, spikeVy: -8.0 }, // 공중 3번째 타격(또는 공중 돌려차기)은 내려찍기
+    steal: {
+      pokeRange: 0.55, // 발 뻗기: 공과 이 거리 안
+      contestIntervalTicks: 10,
+      contestBase: 0.1, // P = clamp(base + perStat · (수비 - 기술), min, max)
+      contestPerStat: 0.04,
+      contestMin: 0.02,
+      contestMax: 0.4,
+    },
+    popLoose: { inheritCarrier: 0.5, yawJitter: 0.4363, specialDefault: { speed: 6.0, up: 4.0 } }, // ±25°
+    bodyContest: {
+      // 드리블 스프린트 몸싸움(힘 스탯 차)
+      powerDiff: 2, loserStaggerTicks: 10, loserPoise: 12, carrierSlowScale: 0.6, carrierSlowTicks: 12,
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 기력 게이지
+  ki: {
+    max: 3,
+    start: 0.5,
+    startCaptain: 1.0,
+    halftimeBonus: 0.4,
+    passivePerSec: 0.006,
+    gain: {
+      jabHit: 0.05, hookHit: 0.07, launcherHit: 0.12, bargeHit: 0.1, counterHit: 0.2, airHit: 0.05, combo5: 0.1,
+      slideBall: 0.15, slidePlayer: 0.08, poke: 0.1, shotBlock: 0.1, aerialWin: 0.08,
+      passDone: 0.08, passReceive: 0.04, longPassDone: 0.12, oneTouch: 0.04,
+      shotOnTarget: 0.1, goal: 0.3, assist: 0.2,
+      gotHit: 0.04, knockedDown: 0.1, perfectDodge: 0.4,
+      gkCatch: 0.2, gkParry: 0.12,
+    },
+    concede: 0.4, // 실점한 팀 전원
+    comeback: {
+      scaleByDeficit: [1.0, 1.25, 1.5, 1.75], // 0, 1, 2, 3점 이상 뒤질 때 획득 배율
+      tricklePerSecAt3: 0.02, // 3점 이상 뒤지면 추가 자연 회복
+    },
+    cost: { special: 1, ultimate: 3, saveSpecial: 1 },
+    refund: { savedSpecialShot: 0.25, gkClashWin: 0.2 },
+  },
+
+  // ───────────────────────────────────────────────────────── 필살기
+  special: {
+    // 컷인 정지(틱). first = 그 경기에서 처음, repeat = 두 번째부터. 설정 '짧게' = short, '끔' = off.
+    cutin: {
+      shot: { first: 54, repeat: 30 },
+      dribble: { first: 36, repeat: 20 },
+      defense: { first: 36, repeat: 20 },
+      save: { first: 42, repeat: 24 },
+      ultimate: { first: 132, repeat: 72 },
+      short: 20,
+      off: 6,
+    },
+    shotZoneMinX: 0, // 팀 프레임 x' > 0 (상대 진영)에서 S = 필살 슛
+    ultimateMinX: -15, // 궁극기는 자기 골 구역 밖에서만
+    powerGuide: { shot: [60, 85], save: [65, 90], dribble: [50, 80], defense: [50, 80], ultimate: [95, 105] },
+    aim: { goalHalf: 2.2, autoSide: 1.8, defaultY: 1.2, startY: 0.6 },
+    queuePriority: ['save', 'defense', 'shot', 'dribble'], // 같은 틱에 겹치면 이 순서로 컷인
+    hitCancel: true, // 타격이 맞았을 때 그 동작을 끊고 필살기로 이어 갈 수 있다
+    duel: { random: 5, loserStaggerTicks: 30, dashCutTicks: 10 }, // 필살 돌파 대 필살 수비: power 비교(동점은 수비 승)
+    // 슛 위력 S = power · f(d) + perShotStat · (슛 - 5) + bonus - 손실 ± random
+    power: {
+      distRef: 10, distSlope: 0.012, distMin: 0.8, distMax: 1.1, // f = clamp(max - slope·(d - ref), min, max)
+      perShotStat: 1.5,
+      random: 6,
+      stopBelow: 25, // 손실로 S 가 이 밑으로 떨어지면 슛이 죽고 공이 흘러나온다
+      stopSpeedKeep: 0.3, // 죽은 슛이 물리로 돌아올 때 남는 속도 비율
+      chargeMaxTicks: 30, // S 를 누르고 있으면 "기 모으기": 떼는 순간(또는 30틱) 컷인 시작
+      chargeBonus: 5, // 끝까지 모으면 S +5 (모으는 동안은 무방비)
+      bodyBlockLoss: 10, // 기본: 몸으로 막을 때
+    },
+    shot: {
+      blast: {
+        windup: 20, speedBase: 34, speedPerPower: 0.1, startY: 0.6, aimY: 1.2,
+        hitRadius: 0.9, poise: 70, knockback: 7.5, knockUp: 4.0, powerLossPerHit: 5,
+        telegraphHalfWidth: 0.9,
+      },
+      curve: {
+        windup: 22, speedBase: 27, speedPerPower: 0.08,
+        ampFactor: 0.22, ampMin: 2.5, ampMax: 6.0, ampDecay: 0.35, arcHeight: 1.6,
+        hitRadius: 0.45, poise: 40, powerLossPerHit: 10, readFactor: 1.0,
+      },
+      drop: {
+        windup: 24, riseTicks: 30, hangTicks: 8,
+        apexBase: 9, apexPerPower: 0.03, apexAt: 0.45,
+        diveSpeedBase: 40, diveSpeedPerPower: 0.12, targetY: 0.5,
+        powerBonus: 6, impactRadius: 2.5, impactPoise: 50, wallBlockDist: 2.5,
+      },
+      split: {
+        windup: 20, count: 3, countHigh: 5, highPower: 85,
+        speedBase: 30, speedPerPower: 0.08, spreadZ: 2.2, bulge: 1.2, tellFrom: 0.7,
+        hitRadius: 0.4, powerLossPerHit: 10, readFactor: 0.6,
+      },
+      ground: {
+        windup: 24, speedBase: 30, speedPerPower: 0.08, aimY: 0.3,
+        halfWidth: 1.6, maxHitY: 1.0, poise: 60, launchUp: 6.5, launchSide: 3.0, powerLossPerHit: 4,
+        parryPopUp: 8.0, clashRingRadius: 3.0, clashRingPoise: 25, fissureTicks: 90,
+      },
+      zigzag: {
+        windup: 18, segments: 4, speedBase: 44, speedPerPower: 0.1,
+        ampFactor: 0.16, ampMin: 2.0, ampMax: 4.5, pauseTicks: 4, y: 1.0,
+        hitRadius: 0.7, stunTicks: 40, poise: 30, powerLossPerHit: 3, interceptLoss: 15, readFactor: 0.9,
+      },
+      giant: {
+        windup: 28, growTicks: 12, radius: 1.1, speedBase: 19, speedPerPower: 0.05,
+        hitRadius: 1.4, poise: 80, knockback: 8.0, powerBonus: 12, powerLossPerHit: 3,
+        strikeLoss: { jab: 4, hook: 5, roundhouse: 8, slide: 8, barge: 6 }, specialLossFactor: 0.4,
+      },
+      vanish: {
+        windup: 20, visibleFrac: 0.3, visibleMin: 4.0, speedA: 30, fadeTicks: 10, hiddenTicks: 24,
+        minAimZ: 1.2, fakeZ: 2.0, reappearDist: 5.5, reappearZFactor: 0.5, speedBBase: 38, speedBPerPower: 0.1,
+        hitRadius: 0.4, powerLossPerHit: 10, readFactor: 0.7,
+      },
+    },
+    dribble: {
+      dash: {
+        windup: 8, active: 30, recovery: 10, speed: 16, steer: 1.2, // steer rad/s
+        hitRadius: 1.0, poise: 45, knockback: 6.0, knockUp: 3.0, wallStagger: 30,
+      },
+      whirl: {
+        windup: 10, active: 48, recovery: 14, moveSpeed: 6,
+        pullRadius: 2.6, pullSpeed: 3.0, launchRadius: 1.6, launchUp: 8.0, launchOut: 3.0, poise: 60,
+      },
+      blink: {
+        windup: 6, travelTicks: 4, distance: 7.5, landClear: 0.8, invulnAfter: 10, recovery: 6,
+        decoyTicks: 30, decoyFoolTicks: 20,
+      },
+      ride: {
+        windup: 16, active: 75, recovery: 12, speed: 12, turn: 1.6, hitRadius: 1.3,
+        poise: 70, knockback: 7.0, knockUp: 4.0, shotSpeedScale: 1.15, autoDismountDist: 6, dismountStagger: 40,
+      },
+      clone: {
+        windup: 8, count: 2, spread: 0.6109, ticks: 90, speedScale: 1.15, recovery: 4, whiffPenaltyTicks: 20,
+      },
+    },
+    defense: {
+      shock: {
+        windup: 14, active: 6, recovery: 18, radius: 4.5, expandPerTick: 0.75,
+        poise: 100, launchUp: 5.5, launchOut: 4.0, airborneImmuneY: 0.6, ballHomeSpeed: 14,
+      },
+      rush: {
+        windup: 8, active: 24, recovery: 16, hitRecovery: 6, speed: 20, hitRadius: 1.1, aimArc: 0.5236,
+        poiseCarrier: 100, poiseOther: 60, knockback: 6.0,
+      },
+      pull: {
+        windup: 12, active: 36, recovery: 14, range: 12, halfAngle: 0.4363,
+        carrierHoldTicks: 12, powerMargin: 3, carrierSlowScale: 0.5,
+        ballAccel: 30, ballMaxSpeed: 18, playerDragSpeed: 5, endStaggerRadius: 2.0, endStaggerTicks: 30,
+        shotSlowScale: 0.7, specialShotLoss: 8,
+      },
+      wall: {
+        windup: 10, recovery: 12, distance: 3.0, width: 7.0, height: 3.2, thickness: 0.6, ticks: 150,
+        ballRestitution: 0.5, shotLossFactor: 0.5,
+      },
+      freeze: {
+        windup: 12, recovery: 14, radius: 3.5, ahead: 5.0, autoAimRange: 9, autoAimArc: 0.6981,
+        bindTicks: 90, bindMinTicks: 45, mashCutTicks: 4, fieldTicks: 60, fieldMoveScale: 0.5,
+      },
+    },
+    save: {
+      // 격돌에서 골키퍼 방어력 G 에 더해지는 상성(슛 원형별)
+      wall: { matchup: { blast: 8, giant: 8, ground: 8, drop: -8, vanish: -8, curve: -8 }, reboundSpeed: 12, deadDropDist: 2.0, deadDropSpeed: 3 },
+      catch: { matchup: { split: 0, giant: -6 }, ignorePosition: true, parryToCatch: 0.5 },
+      punch: { powerBonus: 5, reflectSpeed: 26, reflectAngle: 0.4363, reflectHitDist: 10, reflectPoise: 50, perfectDelta: -20, perfectShotPower: 40 },
+      time: { stopTicks: 45, goalSpan: 20 }, // Δ > 0 일 때 골 확률 = clamp(Δ / goalSpan, 0, 1)
+    },
+    ultimate: {
+      windupScale: 1.5, powerBonus: 20, hitRadiusScale: 1.5, blockerLossScale: 0.5, wallLossScale: 0.5,
+      readFactorScale: 0.5, summonSweepHalfWidth: 2.5, summonPoise: 100, summonKnockback: 9.0,
+    },
+    // 격돌: Δ = S - G
+    clash: {
+      goalFrom: -8, goalSpan: 28, // pGoal  = clamp((Δ - goalFrom) / goalSpan, 0, 1)
+      catchFrom: -2, catchSpan: 18, // pCatch = clamp((catchFrom - Δ) / catchSpan, 0, 1);  pParry = 나머지
+      struggleTicks: 60, // 필살 슛 대 필살 세이브: 연타 격돌 시간
+      quickTicks: 20, // 골키퍼가 필살기 없이 버틸 때의 짧은 정지
+      trickArchetypes: ['curve', 'split', 'zigzag', 'vanish'], // 골키퍼가 "읽어야" 하는 속임 슛
+      mashPerPress: 1, mashMax: 8,
+      readFailPenalty: 8, // 속임 슛(curve·split·zigzag·vanish)을 못 읽었을 때 G 감소
+      goalCarryGkSpeed: 6.0, goalBallKeep: 0.6, // 골키퍼째 골문으로
+      judgeDist: 1.2, // 골라인 앞 이 거리의 면에서 판정
+    },
+    gkPrompt: {
+      // 사람 팀 골키퍼의 필살 세이브: 타이밍 버튼
+      minWindowTicks: 36, slowScale: 0.5, slowLastTicks: 30,
+      perfectTicks: 3, goodTicks: 8, okTicks: 14,
+      bonus: { perfect: 12, good: 5, ok: 0, miss: -10 },
+      splitRead: { perfect: 1.0, good: 0.6 }, // split 에서 진짜를 고를 확률
+      dangerIconSpeed: 20, dangerIconTicks: 30, // 일반 슛에도 필살 세이브를 쓸 수 있는 경고 표시
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 골키퍼
+  gk: {
+    arc: { rMin: 1.0, rPerDist: 0.06, rMax: 3.0, zMax: 2.4 }, // 골 중심에서 공 쪽으로 r = clamp(rMin + rPerDist·d, rMin, rMax)
+    shuffleSpeed: 4.5,
+    reactionTicks: [18, 9], // 수비 스탯 범위
+    diveSpeed: [5.6, 8.6], // 수비 스탯 범위
+    diveMaxTicks: 24,
+    armReach: 0.9,
+    reachY: 2.6,
+    catchSpeed: [18, 27], // 수비 스탯 범위: 이 속도 이하면 캐치
+    catchStretch: 0.7, // 다이빙 거리가 최대의 이 비율 이하일 때만 캐치
+    fingertip: { stretch: 0.9, extraSpeed: 6, speedKeep: 0.7, deflect: 0.2094 }, // 손끝 스침
+    parry: { speedMin: 8, speedMax: 14, upMin: 4, upMax: 7, sideJitter: 0.5236 },
+    diveRecoverTicks: 20, // 다이빙 뒤 일어나는 시간(리바운드 기회)
+    rush: { carrierDist: 9, gkBallDist: 7, maxOut: 5.5, smotherRange: 1.0 },
+    hold: { minTicks: 30, maxTicks: 90, hardMaxTicks: 180, backPassMaxTicks: 60 },
+    throwBall: { maxDist: 14, speed: 13 },
+    punt: { angle: 0.6981, minDist: 18, maxDist: 30, speedMax: 24 }, // 띄우는 킥 공통식으로 속도 계산
+    openRadius: 4.0, // 이 안에 상대가 없으면 "비어 있음"
+    normalSave: { base: 38, perDef: 4 }, // 필살 슛을 필살기 없이 막을 때 G = base + perDef·수비
+    saveSpecialPerDef: 2, // 필살 세이브 G = power + perDef·(수비 - 5)
+    position: { near: 0.9, far: 2.2, nearBonus: 6, farPenalty: 10 },
+  },
+
+  // ───────────────────────────────────────────────────────── 팀 AI
+  ai: {
+    formation: {
+      // 팀 프레임. t = (공 x' + 22) / 44. x = lerp(xMin, xMax, t), z = clamp(zBase + zFollow·공 z, zClamp)
+      roles: {
+        DF: { xMin: -18, xMax: -2, zBase: 0, zFollow: 0.5, zClamp: [-6, 6] },
+        MF: { xMin: -12, xMax: 8, zBase: 0, zFollow: 0.6, zClamp: [-9, 9] },
+        FW1: { xMin: -4, xMax: 16, zBase: -6.5, zFollow: 0.35, zClamp: [-12, -1] },
+        FW2: { xMin: -2, xMax: 17, zBase: 6.5, zFollow: 0.35, zClamp: [1, 12] },
+      },
+      attackShift: { DF: 2, MF: 3, FW1: 3, FW2: 3 }, // 우리 공일 때 +x'
+      defendShift: -2,
+      arriveRadius: 1.0,
+      sprintIfFar: 6.0,
+    },
+    support: { shortDist: 7, angle: 0.7854, runTargetX: 17, runTriggerDist: 14, offerEveryTicks: 45 },
+    utility: {
+      shoot: { nearDist: 6, falloff: 22, perShotStat: 0.05, threshold: 0.42, maxDist: 28, blockerWidth: 0.8 },
+      specialShot: { base: 0.55, perExtraKi: 0.125, trailing: 0.2, gkHasKi: -0.25, maxDist: 26, ultimate: 0.95, chargeFreeRadius: 3.0 },
+      pass: { base: 0.35, progress: 0.3, progressRef: 20, open: 0.25, openRef: 6, laneBlocked: -0.4, lobPenalty: -0.1, pressure: 0.15 },
+      dribble: { base: 0.4, space: 0.25, spaceRef: 8, pressure: -0.3, pressureRadius: 2.5 },
+      dribbleSpecial: { base: 0.6, minOpponentsAhead: 2, radius: 6 },
+      clear: { ownZoneX: -15, value: 0.7, passBelow: 0.5 },
+    },
+    defend: {
+      slideRange: 3.2, slideArc: 0.6, strikeRange: 1.4, bargeRange: 2.5, coverDist: 5.0, markBallShift: 0.3, dfMaxX: 2,
+      special: { shockRadius: 3.5, rushRange: 7, rushArc: 0.4363, pullRange: 10, wallRange: 8, freezeRange: 8 },
+    },
+    fight: { brawlRadius: 6.0 },
+    ally: { defSpecialUse: 0.35 }, // 사람 팀의 AI 동료(나머지는 normal 값)
+    difficulty: {
+      easy: {
+        name: '쉬움', reactionTicks: 24, decisionTicks: 30, aimError: 1.6, passError: 1.5, noise: 0.25,
+        chargeSkill: 0.1, tackleChance: 0.25, comboMax: 1, aggressionPerSec: 0.05,
+        dodgeChance: 0.05, perfectDodgeShare: 0.1, specialUse: 0.4, defSpecialUse: 0.3,
+        gkReactionAdd: 5, gkRead: 0.2, gkSpecialUse: 0.35, gkTiming: [0.0, 0.2, 0.8], mash: 0.25,
+        fooled: 0.9, speedScale: 0.95, kiGainScale: 0.85, humanKiGainScale: 1.2, leadMercyTicks: 8,
+        markDist: 2.0, pressers: 1,
+      },
+      normal: {
+        name: '보통', reactionTicks: 15, decisionTicks: 18, aimError: 1.0, passError: 1.0, noise: 0.15,
+        chargeSkill: 0.3, tackleChance: 0.45, comboMax: 2, aggressionPerSec: 0.15,
+        dodgeChance: 0.2, perfectDodgeShare: 0.25, specialUse: 0.7, defSpecialUse: 0.6,
+        gkReactionAdd: 0, gkRead: 0.4, gkSpecialUse: 0.6, gkTiming: [0.1, 0.4, 0.5], mash: 0.5,
+        fooled: 0.7, speedScale: 1.0, kiGainScale: 1.0, humanKiGainScale: 1.0, leadMercyTicks: 4,
+        markDist: 1.5, pressers: 1,
+      },
+      hard: {
+        name: '어려움', reactionTicks: 9, decisionTicks: 10, aimError: 0.7, passError: 0.7, noise: 0.08,
+        chargeSkill: 0.55, tackleChance: 0.65, comboMax: 3, aggressionPerSec: 0.3,
+        dodgeChance: 0.45, perfectDodgeShare: 0.5, specialUse: 0.9, defSpecialUse: 0.85,
+        gkReactionAdd: -2, gkRead: 0.65, gkSpecialUse: 0.85, gkTiming: [0.3, 0.5, 0.2], mash: 0.75,
+        fooled: 0.45, speedScale: 1.0, kiGainScale: 1.1, humanKiGainScale: 1.0, leadMercyTicks: 0,
+        markDist: 1.1, pressers: 2,
+      },
+      legend: {
+        name: '전설', reactionTicks: 5, decisionTicks: 6, aimError: 0.45, passError: 0.5, noise: 0.04,
+        chargeSkill: 0.8, tackleChance: 0.8, comboMax: 3, aggressionPerSec: 0.4,
+        dodgeChance: 0.7, perfectDodgeShare: 0.75, specialUse: 1.0, defSpecialUse: 1.0,
+        gkReactionAdd: -3, gkRead: 0.85, gkSpecialUse: 1.0, gkTiming: [0.5, 0.45, 0.05], mash: 0.9,
+        fooled: 0.25, speedScale: 1.03, kiGainScale: 1.2, humanKiGainScale: 0.9, leadMercyTicks: 0,
+        markDist: 0.9, pressers: 2,
+      },
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 카메라
+  camera: {
+    fovDeg: 38,
+    pitchDeg: 52, // 내려다보는 각
+    distance: 26, distanceNear: 21, distanceFar: 31,
+    presets: { near: -4, normal: 0, far: 4 }, // 설정의 카메라 거리 보정
+    target: { ballWeight: 0.65, playerWeight: 0.35, leadSec: 0.25, leadMax: 4.0, clampX: 15, clampZ: 7 },
+    smoothing: { posHalfLifeSec: 0.18, zoomHalfLifeSec: 0.35 },
+    zoom: { nearWhenDist: 6, farWhenBallSpeed: 18, heightStart: 4, perBallHeight: 0.8 },
+    special: {
+      dollyTicks: 12, windupBehind: 4.0, windupHeight: 1.2,
+      chaseMinFlightTicks: 20, chaseBehind: 5.0, chaseHeight: 2.0, chaseFovDeg: 55, returnTicks: 20,
+      dropLookUpDeg: 35,
+      casterDistance: 21, casterWeight: 0.7, // 필살 돌파·수비: 중계 시점에서 당기고 시전자를 목표점에 반영
+    },
+    perfectDodge: { fovDeg: 34, inTicks: 6 },
+    clash: { sideDist: 5.0, height: 1.4, dutchDeg: 20 },
+    goal: { orbitTicks: 150, orbitTurns: 0.3, orbitDist: 5.5, orbitHeight: 1.6 },
+    shake: { maxOffset: 0.6, rollDegPerMeter: 2.4, freqHz: 28, falloffDist: 30 }, // 진폭은 거리로 감쇠
+  },
+
+  // ───────────────────────────────────────────────────────── 타격감 표
+  // hitStop: 틱. scope 'local' = 때린 쪽·맞은 쪽(·공)만 멈춤, 'global' = 시뮬 전체 멈춤.
+  // shake: 카메라 흔들림 진폭(m), shakeSec: 감쇠 시간. flash.alpha 0–1, flash.frames = 60fps 프레임.
+  // slowmo: { scale, ticks } 또는 null. haptic: 진동 ms(배열은 켬·끔 패턴).
+  feel: {
+    globalHitStopMax: 15,
+    localHitStopOffscreenScale: 0.5,
+    slowmoCooldownTicks: 120, // 선택적 슬로모션(heavy)끼리의 최소 간격. 격돌·골·절묘한 회피는 항상 나온다
+    victimJitter: { amp: 0.04, hz: 30 }, // 히트스톱 동안 맞은 쪽이 떠는 폭(m)
+    ballSquash: { kick: 0.75, bounce: 0.8, frames: 2, stretchMax: 1.35, stretchSpeedRef: 34 },
+    spark: { light: 0.6, medium: 0.9, heavy: 1.4, special: 2.2 }, // 타격 불꽃 크기(m)
+    popupFrom: 'heavy', // 이 등급부터 붓글씨 의성어("퍽!", "쾅!")가 뜬다
+    sound: { pitchJitter: 0.06, musicDuckDb: -6, musicDuckSec: 0.4, crowdReactFrom: 'heavy' },
+    gamepadRumble: { weakScale: 0.6, strongScale: 1.0 },
+    classes: {
+      light: { hitStop: 3, scope: 'local', shake: 0.06, shakeSec: 0.12, flash: { target: 'victim', alpha: 0.9, frames: 2 }, slowmo: null, sound: 'hit_light', haptic: 15 },
+      medium: { hitStop: 4, scope: 'local', shake: 0.12, shakeSec: 0.18, flash: { target: 'victim', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'hit_mid', haptic: 25 },
+      heavy: { hitStop: 8, scope: 'global', shake: 0.25, shakeSec: 0.28, flash: { target: 'screen', alpha: 0.08, frames: 3 }, slowmo: { scale: 0.4, ticks: 10, onlyIfCarrier: true }, sound: 'hit_heavy', haptic: 45 },
+      counter: { hitStop: 10, scope: 'global', shake: 0.3, shakeSec: 0.32, flash: { target: 'screen', alpha: 0.2, frames: 4 }, slowmo: { scale: 0.3, ticks: 18 }, sound: 'hit_counter', haptic: [30, 40, 60] },
+      kick_pass: { hitStop: 1, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: null, slowmo: null, sound: 'kick_soft', haptic: 8 },
+      kick_shot: { hitStop: [2, 5], scope: 'local', shake: [0.05, 0.2], shakeSec: 0.2, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_hard', haptic: [20, 40] }, // 충전 0→1 에 선형
+      kick_perfect: { hitStop: 6, scope: 'global', shake: 0.24, shakeSec: 0.25, flash: { target: 'screen', alpha: 0.12, frames: 3 }, slowmo: null, sound: 'kick_perfect', haptic: 50 },
+      volley: { hitStop: 5, scope: 'global', shake: 0.18, shakeSec: 0.22, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_volley', haptic: 40 },
+      header: { hitStop: 4, scope: 'local', shake: 0.12, shakeSec: 0.18, flash: { target: 'ball', alpha: 1.0, frames: 2 }, slowmo: null, sound: 'head', haptic: 30 },
+      trap: { hitStop: 0, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: null, slowmo: null, sound: 'trap', haptic: 6 },
+      steal: { hitStop: 4, scope: 'global', shake: 0.1, shakeSec: 0.15, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'steal', haptic: 30 },
+      body_block: { hitStop: 4, scope: 'local', shake: 0.14, shakeSec: 0.18, flash: { target: 'victim', alpha: 0.8, frames: 2 }, slowmo: null, sound: 'block_thud', haptic: 30 },
+      post: { hitStop: 4, scope: 'global', shake: 0.2, shakeSec: 0.3, flash: { target: 'screen', alpha: 0.06, frames: 2 }, slowmo: null, sound: 'post_clang', haptic: 35 },
+      fence: { hitStop: 0, scope: 'local', shake: 0.03, shakeSec: 0.1, flash: null, slowmo: null, sound: 'fence', haptic: 0 },
+      bounce: { hitStop: 0, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: null, slowmo: null, sound: 'bounce', haptic: 0 },
+      gk_catch: { hitStop: 4, scope: 'global', shake: 0.1, shakeSec: 0.15, flash: null, slowmo: null, sound: 'catch_thump', haptic: 20 },
+      gk_parry: { hitStop: 5, scope: 'global', shake: 0.18, shakeSec: 0.22, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'parry_slap', haptic: 35 },
+      knockdown: { hitStop: 2, scope: 'local', shake: 0.08, shakeSec: 0.15, flash: null, slowmo: null, sound: 'body_fall', haptic: 15 },
+      perfect_dodge: { hitStop: 0, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: { target: 'screen', alpha: 0.15, frames: 4, color: '#6FD6FF' }, slowmo: { scale: 0.3, ticks: 36 }, sound: 'whoosh_time', haptic: 30 },
+      special_release: { hitStop: 12, scope: 'global', shake: 0.4, shakeSec: 0.5, flash: { target: 'screen', alpha: 0.7, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_launch', haptic: 80 },
+      special_hit: { hitStop: 8, scope: 'global', shake: 0.3, shakeSec: 0.3, flash: { target: 'victim', alpha: 1.0, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_hit', haptic: 50 },
+      clash: { hitStop: 15, scope: 'global', shake: 0.5, shakeSec: 0.6, flash: { target: 'screen', alpha: 1.0, frames: 6 }, slowmo: { scale: 0.2, ticks: 24 }, sound: 'clash', haptic: [100, 50, 150] },
+      goal: { hitStop: 10, scope: 'global', shake: 0.35, shakeSec: 0.5, flash: { target: 'screen', alpha: 0.3, frames: 6, color: 'team' }, slowmo: { scale: 0.25, ticks: 30 }, sound: 'goal_net', haptic: 200 },
+      hazard: { hitStop: 4, scope: 'local', shake: 0.3, shakeSec: 0.4, flash: { target: 'victim', alpha: 0.8, frames: 3 }, slowmo: null, sound: 'hazard', haptic: 40 },
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── 원소별 이펙트 언어
+  fx: {
+    elements: {
+      fire: { name: '불', primary: '#FF5A1F', secondary: '#FFD23C', glow: '#FF2A00', motif: ['불씨', '불꽃 혀', '아지랑이', '그을음 자국'], sound: '낮은 포효 + 타닥거림' },
+      water: { name: '물', primary: '#1E9BFF', secondary: '#B8F1FF', glow: '#0066FF', motif: ['물방울', '물결 띠', '왕관 물보라', '동심원 파문'], sound: '밀려오는 파도 + 첨벙' },
+      wind: { name: '바람', primary: '#3DE8A0', secondary: '#E8FFF4', glow: '#00C27A', motif: ['나선 줄기', '꽃잎·나뭇잎', '먼지 소용돌이'], sound: '울부짖는 바람 + 피리 휘파람' },
+      earth: { name: '땅', primary: '#B5722A', secondary: '#F2D08A', glow: '#8A4B12', motif: ['바위 조각', '흙먼지 기둥', '갈라진 금'], sound: '우르릉 + 돌 부서짐' },
+      thunder: { name: '번개', primary: '#FFE600', secondary: '#8A5BFF', glow: '#FFFFFF', motif: ['꺾인 번개 줄기', '불티', '깜빡이는 잔상'], sound: '찢어지는 뇌성 + 지지직' },
+      light: { name: '빛', primary: '#FFF4C2', secondary: '#FFB300', glow: '#FFFFFF', motif: ['빛살', '렌즈 플레어', '깃털', '고리 후광'], sound: '합창 패드 + 종 반짝임' },
+      dark: { name: '어둠', primary: '#7A1FE0', secondary: '#14041F', glow: '#C04DFF', motif: ['연기 줄기', '색 반전 고리', '그림자 파편'], sound: '거꾸로 부푸는 소리 + 저음 드론' },
+      ice: { name: '얼음', primary: '#7FE7FF', secondary: '#FFFFFF', glow: '#3BB8FF', motif: ['얼음 결정', '서리 자국', '눈가루', '찬 안개'], sound: '유리 차임 + 쩍 갈라짐' },
+      steel: { name: '강철', primary: '#C9D3E0', secondary: '#FF8A3C', glow: '#FFFFFF', motif: ['불꽃 스파크', '쇳조각', '칼날 궤적', '톱니'], sound: '쨍 하는 쇳소리 + 모루' },
+      spirit: { name: '혼', primary: '#4FFFD2', secondary: '#C59BFF', glow: '#00FFC8', motif: ['도깨비불', '먹 붓자국', '짐승 기운 실루엣'], sound: '북 한 방 + 기합 + 징' },
+    },
+    // 품질 단계별 입자 수 배율
+    particleScale: { low: 0.35, mid: 0.7, high: 1.0 },
+    trailLength: { normalShot: 0.35, specialShot: 1.2 }, // 초
+    trailSpeed: { streak: 20, flame: 28 },
+    decalSeconds: 6, // 필살기가 땅에 남기는 자국 // 공 속도가 이 이상이면 흰 줄기 / 팀 색 불꽃 줄기
+    readability: { ringAlphaMin: 0.85, fxAlphaOverPlayers: 0.6, ballOutlinePx: 2 },
+  },
+
+  // ───────────────────────────────────────────────────────── 모드·옵션
+  modes: {
+    quick: { defaultHalfSeconds: 120, defaultDifficulty: 'normal', defaultPitch: 'grass', allowDraw: false },
+    cup: {
+      teams: 8,
+      rounds: ['8강', '4강', '결승'],
+      difficultyStep: [0, 0, 1], // 고른 난이도에서 라운드별로 올리는 단계(최대 '전설')
+      pitchPool: ['grass', 'dirt', 'beach', 'palace', 'ice', 'desert', 'volcano', 'moon'],
+      finalPitch: 'moon',
+      simHalfSeconds: 60, // 다른 팀끼리의 경기는 화면 없이 시뮬로 결과를 낸다
+      simTicksPerFrame: 600,
+    },
+    practice: { infiniteKiDefault: true, dummyModes: ['정지', '수비', '공격'], resetBallTicks: 30, lessons: 10 },
+    dream: { slots: 3, size: 5, positions: ['GK', 'DF', 'MF', 'FW', 'FW'], maxCaptains: 1 },
+    options: {
+      kiSpeed: { normal: 1.0, fast: 1.5 },
+      kiStartFull: false,
+      hazards: true,
+      cutin: 'full', // 'full' | 'short' | 'off'
+      shakeScale: 1.0, // 0–1.5
+      haptics: true,
+      quality: 'auto', // 'low' | 'mid' | 'high' | 'auto'
+      volume: { music: 0.7, sfx: 0.9, crowd: 0.6, voice: 0.8 },
+      autoSwitch: 'assist', // 'on' | 'assist' | 'off'
+      radar: true,
+      camera: 'normal',
+    },
+  },
+
+  // ───────────────────────────────────────────────────────── HUD·터치 (가로 화면 전용, 단위 CSS px)
+  hud: {
+    refHeight: 720, // 이 높이를 기준으로 비례 확대
+    scoreboard: { width: 360, height: 56, top: 10 },
+    teamPanel: { portrait: 40, gap: 6, top: 12, side: 12 },
+    heroCard: { portrait: 96, left: 14, bottom: 14, kiSegWidth: 54, kiSegHeight: 14, staminaHeight: 6 },
+    radar: { width: 160, height: 100, bottom: 10 },
+    chargeBar: { width: 64, height: 8, offsetY: 2.3 }, // offsetY: 머리 위 높이(m)
+    ballMarker: { heightLineFromY: 1.5, offscreenArrow: 28 },
+    banner: { ticks: 70, comboHoldTicks: 60 },
+    controlRing: { radius: 0.62, width: 0.09, arrowY: 2.25 }, // m
+    passTargetChevronY: 2.15, // m
+  },
+  touch: {
+    stick: { zoneWidthFrac: 0.45, radius: 60, deadzoneFrac: 0.12, floating: true },
+    buttons: {
+      A: { size: 84, right: 108, bottom: 22 },
+      B: { size: 84, right: 20, bottom: 86 },
+      C: { size: 72, right: 196, bottom: 78 },
+      S: { size: 76, right: 96, bottom: 152 },
+      ultimate: { size: 64, right: 20, bottom: 196 },
+      switchPlayer: { size: 52, right: 204, bottom: 172 },
+      pause: { size: 44, right: 12, top: 12 },
+    },
+    opacity: 0.7,
+    sizeScale: [0.8, 1.3],
+    pressScale: 1.12,
+  },
+};

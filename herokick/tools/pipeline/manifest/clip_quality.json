@@ -1,0 +1,345 @@
+{
+ "_doc": "클립 품질 판정. 클립마다 연속 사진(tools/pipeline/.work/_sheets/<이름>.png — 윗줄 비스듬한 앞, 아랫줄 옆, 접촉 순간 표시)을 열어 보고 적었다. good = 뜻한 동작으로 읽힌다, usable = 쓸 수 있으나 note 의 흠이 있다, bad = 못 쓴다 (fallback 클립으로 대신 — index.json 에 {alias, fallback:true, bad:true} 줄, clip_plan.json 의 states 도 그 클립을 가리키게 고쳤다).",
+ "checkedOn": "assets/heroes/yi_sunsin.glb",
+ "counts": {
+  "good": 34,
+  "usable": 18,
+  "bad": 0
+ },
+ "clips": [
+  {
+   "name": "shot",
+   "verdict": "good",
+   "note": "왼발을 딛고 오른발 인스텝. 접촉 순간 표시가 오른발등 · 공에 정확히 놓인다"
+  },
+  {
+   "name": "volley",
+   "verdict": "good",
+   "note": "한 걸음 들어가며 오른발 하이킥 (원본 왼발을 뒤집어 구움). 접촉 높이 1.1 m — 허리~가슴 높이의 공"
+  },
+  {
+   "name": "slide_tackle",
+   "verdict": "good",
+   "note": "달리다 발부터 미끄러져 들어가고 일어난다. 검수에서 contact 를 뻗은 발이 낮게 깔린 순간(0.30초 · 0.26 m)으로 당겼다 — 1.5배속에서 0.20초. active [0.14, 0.9] = 발이 앞에 나가 있는 구간. 이동 4.3 m 는 뺐다",
+   "reviewed": true
+  },
+  {
+   "name": "spin_move",
+   "verdict": "good",
+   "note": "왼쪽으로 한 바퀴 도는 회피. 원본 311° 를 360° 로 맞춰 처음과 끝이 같은 방향을 본다"
+  },
+  {
+   "name": "overhead_kick",
+   "verdict": "usable",
+   "note": "제자리 뒤공중제비(다리를 모은 텀블링)라 가위차기 모양은 아니다. 거꾸로 선 꼭대기(발 1.9 m)에서 발이 뒤(-Z)로 지나가며 닿는다 → 골을 등지고 써야 한다. 발로 착지 · 검수: 몸을 180° 돌려 구웠다(aim) — 돌아서며 뒤공중제비를 하고 발이 골 쪽(+Z)으로 지나간다. 착지 뒤 다시 앞을 본다. 골을 등지고 세울 필요가 없다",
+   "reviewed": true
+  },
+  {
+   "name": "header",
+   "verdict": "usable",
+   "note": "검수에서 진짜 클립으로 만들었다. 156 Stand_Dodge 의 옆 뒤 젖힘에 윗몸 숙임(bend)을 구워 넣고, 머리가 나가는 쪽이 정면(+Z)이 되게 몸을 51° 돌려 구웠다(aim) — 윗몸을 뒤로 젖혔다가 이마를 앞 아래로 찍는 헤더로 읽힌다. 흠: 젖히는 동안 몸이 오른쪽으로 51° 돌았다 돌아오므로 땅에 서서 틀면 디딘 발이 제자리에서 돈다 · 팔과 다리의 준비 동작이 작다 · 뜨는 높이는 게임이 준다",
+   "source": "156 Stand_Dodge",
+   "reviewed": true
+  },
+  {
+   "name": "tackle_stand",
+   "verdict": "usable",
+   "note": "낮게 도는 다리 쓸기. 접촉 순간 등이 공 쪽을 향한다 — 발을 내미는 태클이 아니라 회전 쓸어차기로 읽힌다. 접촉 높이 0.24 m"
+  },
+  {
+   "name": "chip",
+   "verdict": "good",
+   "note": "오른발 앞차기. 발이 낮을 때(0.39 m) 공에 닿고 높이 따라 올라간다 — 떠 올리는 칩으로 읽힌다"
+  },
+  {
+   "name": "strafe_l",
+   "verdict": "usable",
+   "note": "왼쪽(+X) 옆걸음 순환. 방향은 맞다. 윗몸을 많이 숙인 살금살금 걸음이라 수비 옆걸음치고는 낮다"
+  },
+  {
+   "name": "dribble",
+   "verdict": "good",
+   "note": "빠른 달리기 순환 (3.0 m/s). 머리를 조금 숙인 자세"
+  },
+  {
+   "name": "backpedal",
+   "verdict": "good",
+   "note": "뒷걸음 순환 (1.4 m/s)"
+  },
+  {
+   "name": "punch1",
+   "verdict": "good",
+   "note": "검수에서 191 Left_Jab_from_Guard 를 사서 바꿨다. 가드 자세에서 왼손 잽이 앞(+Z)으로 곧게 나가고 가드로 돌아온다. hit 표시가 뻗는 왼주먹에 놓인다 (0.185초 · 높이 1.27 m)",
+   "source": "191 Left_Jab_from_Guard",
+   "reviewed": true
+  },
+  {
+   "name": "punch2",
+   "verdict": "good",
+   "note": "검수에서 193 Left_Hook_from_Guard 를 사서 바꿨다. 왼손 훅 — 팔이 옆에서 정면을 쓸고 지나가며 몸이 따라 돈다. hit = 주먹이 정면을 지나는 순간 (0.15초 · 1.36 m). 팔을 내린 선 자세에서 시작하므로 punch1 의 가드에서 0.1초쯤 섞는다",
+   "source": "193 Left_Hook_from_Guard",
+   "reviewed": true
+  },
+  {
+   "name": "punch3",
+   "verdict": "good",
+   "note": "오른손 어퍼컷. 검수에서 시작을 1.03초로 늦추고 접촉을 주먹이 가장 빠르게 올라가는 순간(0.22초 · 1.29 m)으로 옮겼다 — 1.3배속에서 0.17초에 맞는다",
+   "reviewed": true
+  },
+  {
+   "name": "kick_high",
+   "verdict": "good",
+   "note": "한 걸음 들어가며 왼발 하이킥. 타격점은 발이 가장 빠른 1.1 m, 0.2초 뒤 머리 높이까지 올라간다"
+  },
+  {
+   "name": "shoulder",
+   "verdict": "usable",
+   "note": "웅크렸다가 왼팔로 밀어 올린다. 어깨로 들이받는 모양은 아니고 팔로 밀쳐내는 동작으로 읽힌다. 서 있는 방향이 오른쪽으로 50° 돌아가 있다 (방패 자세)"
+  },
+  {
+   "name": "gk_dive_r",
+   "verdict": "usable",
+   "note": "검수에서 다시 만들었다. 465 Leap_Right_and_Catch(위로 뛰어 잡기)를 옆으로 눕혀(roll) 두 팔을 머리 위로 뻗고 수평으로 날아가 옆으로 떨어지는 다이빙으로 읽힌다 (전에는 파쿠르 볼트 — 손이 가슴에 있고 발로 내려섰다). 흠: 손으로 만든 동작이라 떨어진 뒤 위쪽 다리가 들려 있고(0.75 m) 누운 자세에서 메시가 최대 11 cm 땅에 잠긴다 · 옆으로 가는 거리는 게임이 준다",
+   "reviewed": true,
+   "source": "465 Leap_Right_and_Catch"
+  },
+  {
+   "name": "gk_catch_high",
+   "verdict": "good",
+   "note": "뛰어올라 두 손으로 머리 위(2.36 m)에서 잡고 내려와 품는다"
+  },
+  {
+   "name": "gk_punch",
+   "verdict": "good",
+   "note": "두 주먹을 가슴에서 앞으로 내지른다 (접촉 1.34 m). 뻗은 채 0.7초 머문다"
+  },
+  {
+   "name": "gk_scoop",
+   "verdict": "usable",
+   "note": "허리를 숙여 두 손을 내리지만 손이 0.44 m 까지만 내려간다 — 바닥의 공(0.11 m)에는 닿지 않는다. 공을 손 높이로 끌어올리는 연출이 필요"
+  },
+  {
+   "name": "gk_throw",
+   "verdict": "good",
+   "note": "오른손 오버핸드 던지기. 손이 가장 빠른 순간(1.83 m, 10.6 m/s)이 release"
+  },
+  {
+   "name": "gk_ready",
+   "verdict": "good",
+   "note": "무릎을 깊게 굽히고 두 손을 앞에 둔 자세 (Idle_10). 배정표의 Idle_5 와 맞바꿨다"
+  },
+  {
+   "name": "ready",
+   "verdict": "usable",
+   "note": "한 발을 뺀 선 자세, 팔을 내리고 조금 앞으로 기울었다 (Idle_5). 격투 준비 자세치고는 얌전하다"
+  },
+  {
+   "name": "sp_overhead",
+   "verdict": "usable",
+   "note": "뒤공중제비 — 거꾸로 선 순간(발 1.42 m) 발이 뒤(-Z)로 지나가며 닿는다 → 골을 등지고 써야 한다. 엎드려 떨어져(body 1.0초) 0.7초 누웠다 일어난다. 가위차기 모양은 아니다 · 검수: 몸을 180° 돌려 구웠다(aim) — 돌아서며 뒤공중제비, 발이 +Z 로 지나가고, 엎드려 떨어진 뒤 일어나며 다시 앞을 본다",
+   "reviewed": true
+  },
+  {
+   "name": "sp_volley",
+   "verdict": "good",
+   "note": "돌며 뛰어올라 오른발 돌려차기. 접촉 1.5 m, 착지 직전 · 검수: 접촉을 발이 +Z 로 쓸고 지나가는 순간(0.735초 · 1.61 m)으로 옮기고 몸을 그만큼 돌려 구웠다(aim)",
+   "reviewed": true
+  },
+  {
+   "name": "sp_flying",
+   "verdict": "good",
+   "note": "달리던 그대로 뛰어 왼발을 앞으로 뻗는다. 몸이 수평, 접촉 1.55 m (뻗는 발은 배정표의 예상과 달리 왼발)"
+  },
+  {
+   "name": "sp_header",
+   "verdict": "good",
+   "note": "몸을 던져 수평으로 날며 이마(1.63 m)로, 물구나무 앞구르기로 일어난다. 이동 4.8 m 는 뺐다"
+  },
+  {
+   "name": "sp_skyfall",
+   "verdict": "usable",
+   "note": "높이 뛰어(골반 2.1 m) 왼 주먹으로 내리찍고 네 발로 내려앉는다. 발이 아니라 주먹이고 접촉이 2.0 m 로 높다"
+  },
+  {
+   "name": "sp_spin",
+   "verdict": "good",
+   "note": "낮게 감았다 돌며 왼발 하이킥. 접촉은 발이 가장 빠른 0.95 m (내려오는 중) · 검수: 접촉을 내려오는 발(0.878초)에서 발이 가장 높이 쓸고 지나가는 순간(0.80초 · 1.59 m)으로 옮기고 aim 을 구웠다",
+   "reviewed": true
+  },
+  {
+   "name": "sp_stomp",
+   "verdict": "usable",
+   "note": "뛰지 않고 오른발을 한 번 구르는 작은 동작이다 (화난 발 구르기). land 이벤트는 발이 땅을 치는 순간에 손으로 적었다. 충격파가 큰 연출에는 동작이 작다 — 더 큰 그림은 옛 클립 ground_slam"
+  },
+  {
+   "name": "sp_axe",
+   "verdict": "good",
+   "note": "오른발을 머리 위(1.8 m)까지 차올렸다 내려찍는다. 접촉은 내려오는 발(1.07 m)"
+  },
+  {
+   "name": "sp_charge",
+   "verdict": "good",
+   "note": "무릎을 접었다 오른발바닥으로 민다. 접촉 1.37 m 로 가슴 높이 · 검수: 접촉을 다 뻗은 뒤(0.53초 · 발이 내려가는 중)에서 발이 앞 위로 가장 빠르게 나가는 순간(0.40초 · 1.02 m)으로 옮겼다",
+   "reviewed": true
+  },
+  {
+   "name": "sp_heel",
+   "verdict": "good",
+   "note": "돌아서며 오른발 뒤돌려차기. 접촉 1.46 m · 검수: 접촉을 0.735초(1.43 m)로 옮기고 aim 을 구웠다",
+   "reviewed": true
+  },
+  {
+   "name": "sp_rapid",
+   "verdict": "usable",
+   "note": "오른손 내려치기 · 왼손 휘두르기 뒤 뛰어 돌려차기 — 주먹 연타가 아니라 무기 휘두르기 둘 + 발차기다 (hit 은 둘). 1.6배속으로 접촉까지 0.87초 · 검수: 마지막 돌려차기의 접촉 방향이 +Z 가 되게 aim 을 구웠다 (1.0–1.24초 사이에 41° 돈다)",
+   "reviewed": true
+  },
+  {
+   "name": "sp_scissor",
+   "verdict": "usable",
+   "note": "달려가 높이 뛰어 두 다리를 앞으로 내민다. 접촉이 2.1 m 로 매우 높고, 물구나무로 내려와 일어나기까지 3초로 길다"
+  },
+  {
+   "name": "sp_twister",
+   "verdict": "good",
+   "note": "몸을 눕혀 공중에서 한 바퀴 (버터플라이 트위스트). 접촉 1.6 m. 회오리 세이브에 어울린다"
+  },
+  {
+   "name": "power_up",
+   "verdict": "good",
+   "note": "두 팔을 휘둘러 내리며 낮게 벌려 앉고 고개를 젖힌다. 끝 자세 유지"
+  },
+  {
+   "name": "roar",
+   "verdict": "good",
+   "note": "웅크렸다 두 팔을 치켜들어 벌린다. release 는 팔을 벌려 내리는 순간"
+  },
+  {
+   "name": "dash_strike",
+   "verdict": "usable",
+   "note": "몸을 틀었다가 낮게 파고들며 오른팔을 크게 휘두른다 — 칼 없는 베기 동작으로 읽힌다. 직선 돌진은 게임이 옮겨 준다"
+  },
+  {
+   "name": "whirl",
+   "verdict": "good",
+   "note": "한 손 물구나무 회전(1990) 순환 0.5초. 원본이 땅속에 잠겨 있어 1.22 m 올렸다 — 짚은 손이 바닥에 닿는다"
+  },
+  {
+   "name": "charge_run",
+   "verdict": "good",
+   "note": "머리를 숙인 돌진 달리기 순환 (6.0 m/s)"
+  },
+  {
+   "name": "ride",
+   "verdict": "usable",
+   "note": "발끝으로 서서 팔을 벌리고 균형을 잡는 순환. 발이 바닥에서 조금 떠 있어(발끝 서기) 탈것 위에 올려야 자연스럽다"
+  },
+  {
+   "name": "celebrate_backflip",
+   "verdict": "good",
+   "note": "웅크렸다 제자리 뒤공중제비, 서서 끝난다"
+  },
+  {
+   "name": "celebrate_slide",
+   "verdict": "usable",
+   "note": "무릎 슬라이딩이 아니라 엉덩이로 미끄러지는 동작이다 (slide_tackle 과 비슷). 달리는 자세로 끝난다"
+  },
+  {
+   "name": "flex",
+   "verdict": "good",
+   "note": "두 팔 알통 자랑"
+  },
+  {
+   "name": "victory",
+   "verdict": "good",
+   "note": "두 팔을 들고 좌우로 돌아보는 순환 2.6초"
+  },
+  {
+   "name": "taunt",
+   "verdict": "usable",
+   "note": "한 손으로 가슴을 두드린다. 동작이 작아 멀리서는 약하다"
+  },
+  {
+   "name": "defeat_tantrum",
+   "verdict": "good",
+   "note": "주저앉아 팔다리를 버둥거리고 웅크린 채 끝난다 (4.8초)"
+  },
+  {
+   "name": "blown_away",
+   "verdict": "good",
+   "note": "맞고 뒤로 날아가 한 바퀴 돌아 등으로 떨어진다. 이동 -5.7 m 는 뺐다"
+  },
+  {
+   "name": "shocked",
+   "verdict": "good",
+   "note": "팔을 벌리고 굳어 떠는 순환 0.57초"
+  },
+  {
+   "name": "stumble",
+   "verdict": "good",
+   "note": "뒤에서 맞아 앞으로 비틀거리다 선다"
+  },
+  {
+   "name": "burn_hop",
+   "verdict": "usable",
+   "note": "팔 벌려 뛰기 순환. 불에 데어 뛰는 모양은 아니지만 1.4배속 + 불꽃 입자로 쓸 만하다"
+  }
+ ],
+ "derived": [
+  {
+   "name": "shot_l",
+   "verdict": "good",
+   "note": "shot 의 mirror — 판정은 shot 와 같다",
+   "of": "shot"
+  },
+  {
+   "name": "pass",
+   "verdict": "good",
+   "note": "shot 의 alias ×1.6 — 판정은 shot 와 같다",
+   "of": "shot"
+  },
+  {
+   "name": "pass_l",
+   "verdict": "good",
+   "note": "shot 의 mirror of pass — 판정은 shot 와 같다",
+   "of": "shot"
+  },
+  {
+   "name": "volley_l",
+   "verdict": "good",
+   "note": "volley 의 mirror — 판정은 volley 와 같다",
+   "of": "volley"
+  },
+  {
+   "name": "strafe_r",
+   "verdict": "usable",
+   "note": "strafe_l 의 mirror — 판정은 strafe_l 와 같다",
+   "of": "strafe_l"
+  },
+  {
+   "name": "gk_dive_l",
+   "verdict": "usable",
+   "note": "gk_dive_r 의 mirror — 판정은 gk_dive_r 와 같다",
+   "of": "gk_dive_r"
+  },
+  {
+   "name": "slide_tackle_l",
+   "verdict": "good",
+   "note": "slide_tackle 의 mirror — 판정은 slide_tackle 와 같다",
+   "of": "slide_tackle"
+  },
+  {
+   "name": "spin_move_l",
+   "verdict": "good",
+   "note": "spin_move 의 mirror — 판정은 spin_move 와 같다",
+   "of": "spin_move"
+  },
+  {
+   "name": "shoulder_r",
+   "verdict": "usable",
+   "note": "shoulder 의 mirror — 판정은 shoulder 와 같다",
+   "of": "shoulder"
+  }
+ ],
+ "review": "검수(2차): 연속 사진을 새로 찍어 다시 보고 punch1 · punch2(새로 삼) · header · gk_dive_r 을 다시 만들었다. reviewed:true 가 검수에서 손댄 줄. 자세한 것은 docs/ANIM.md §12, 구매 기록은 manifest/clips_review.json"
+}

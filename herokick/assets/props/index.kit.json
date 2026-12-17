@@ -1,0 +1,603 @@
+{
+ "set": "kit",
+ "props": [
+  {
+   "id": "goal",
+   "file": "assets/props/goal.glb",
+   "tris": 502,
+   "size": [
+    5.81,
+    2.54,
+    2.23
+   ],
+   "theme": "any",
+   "desc": "Goal frame for a 5.5 x 2.4 x 2.0 m mouth (no net - simulated in game). White posts/crossbar 0.12 m with red bands, steel box back frame. Origin = centre of goal line on the ground, opening faces +Z.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 600,
+   "bbox": {
+    "min": [
+     -2.905,
+     0,
+     -2.135
+    ],
+    "max": [
+     2.905,
+     2.54,
+     0.095
+    ]
+   },
+   "meta": {
+    "mouth": {
+     "width": 5.5,
+     "height": 2.4,
+     "depth": 2.0
+    },
+    "postCentreX": 2.81,
+    "crossbarCentreY": 2.46,
+    "rearFrameZ": -2.045,
+    "note": "box frame: net volume x[-2.75,2.75] y[0,2.4] z[-2,0] is free"
+   }
+  },
+  {
+   "id": "fence",
+   "file": "assets/props/fence.glb",
+   "tris": 100,
+   "size": [
+    4,
+    1,
+    0.62
+   ],
+   "theme": "any",
+   "desc": "Pitch-side advertising-board barrier, 4 m long x 1.0 m high, tileable along X (x -2..2), striped boards face +Z (pitch side), red top rail, two back supports.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 120,
+   "bbox": {
+    "min": [
+     -2,
+     0,
+     -0.44
+    ],
+    "max": [
+     2,
+     1,
+     0.18
+    ]
+   },
+   "meta": {
+    "length": 4.0,
+    "height": 1.0,
+    "tileAxis": "x",
+    "pitchSide": "+z"
+   }
+  },
+  {
+   "id": "stand",
+   "file": "assets/props/stand.glb",
+   "tris": 932,
+   "size": [
+    12,
+    7.2,
+    4.46
+   ],
+   "theme": "any",
+   "desc": "Spectator stand module 12 m wide (x -6..6, tileable along X), facing +Z: parapet with tunnel mouth and banners, 4 tiers of mosaic seat strips, 2 amber aisles with steps, navy back wall with windows, striped cantilever roof on 3 supports, 2 pennants.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 1500,
+   "bbox": {
+    "min": [
+     -6,
+     0,
+     -2.22
+    ],
+    "max": [
+     6,
+     7.2,
+     2.24
+    ]
+   },
+   "meta": {
+    "width": 12.0,
+    "tileAxis": "x",
+    "facing": "+z",
+    "seatRows": [
+     {
+      "y": 1.2,
+      "z": 1.48
+     },
+     {
+      "y": 1.7,
+      "z": 0.58
+     },
+     {
+      "y": 2.2,
+      "z": -0.32
+     },
+     {
+      "y": 2.7,
+      "z": -1.22
+     }
+    ],
+    "seatBlocksX": [
+     [
+      -6.0,
+      -3.5
+     ],
+     [
+      -2.5,
+      2.5
+     ],
+     [
+      3.5,
+      6.0
+     ]
+    ],
+    "aislesX": [
+     [
+      -3.5,
+      -2.5
+     ],
+     [
+      2.5,
+      3.5
+     ]
+    ],
+    "roofSupportsX": [
+     -4.0,
+     0.0,
+     4.0
+    ]
+   }
+  },
+  {
+   "id": "floodlight",
+   "file": "assets/props/floodlight.glb",
+   "tris": 422,
+   "size": [
+    3.62,
+    14,
+    2.2907
+   ],
+   "theme": "any",
+   "desc": "14 m floodlight tower: concrete base, tapered lattice mast with red/white collars, tilted 4x3 lamp bank facing +Z (lamp faces in hk_emit).",
+   "anchor": "ground-centre",
+   "emissive": true,
+   "budget": 500,
+   "bbox": {
+    "min": [
+     -1.81,
+     0,
+     -0.95
+    ],
+    "max": [
+     1.81,
+     14,
+     1.3407
+    ]
+   },
+   "meta": {
+    "height": 14.0,
+    "lampBankCentre": [
+     0,
+     12.73669029337344,
+     0.34
+    ],
+    "lampBankSize": [
+     3.5,
+     2.5
+    ],
+    "lampTiltDeg": 22.0,
+    "lampFacing": "+z, tilted down"
+   }
+  },
+  {
+   "id": "cornerflag",
+   "file": "assets/props/cornerflag.glb",
+   "tris": 34,
+   "size": [
+    0.665,
+    1.6,
+    0.17
+   ],
+   "theme": "any",
+   "desc": "Corner flag: 1.6 m red/white pole on a rubber base, bent red/orange pennant pointing +X.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 40,
+   "bbox": {
+    "min": [
+     -0.085,
+     0,
+     -0.085
+    ],
+    "max": [
+     0.58,
+     1.6,
+     0.085
+    ]
+   },
+   "meta": {
+    "height": 1.6,
+    "flagSide": "+x"
+   }
+  },
+  {
+   "id": "scoreboard",
+   "file": "assets/props/scoreboard.glb",
+   "tris": 366,
+   "size": [
+    9.52,
+    10.15,
+    2
+   ],
+   "theme": "any",
+   "desc": "Retro stadium scoreboard on two legs: blank dark 8 x 4.5 m screen facing +Z (the game draws on it), glowing amber rim and marquee bulbs + star crest in hk_emit, horn speakers.",
+   "anchor": "ground-centre",
+   "emissive": true,
+   "budget": 400,
+   "bbox": {
+    "min": [
+     -4.76,
+     0,
+     -1
+    ],
+    "max": [
+     4.76,
+     10.15,
+     1
+    ]
+   },
+   "meta": {
+    "screen": {
+     "centre": [
+      0,
+      6.35,
+      0.3
+     ],
+     "size": [
+      8.0,
+      4.5
+     ],
+     "normal": [
+      0,
+      0,
+      1
+     ],
+     "recessFromBezel": 0.1
+    }
+   }
+  },
+  {
+   "id": "ball_classic",
+   "file": "assets/props/ball_classic.glb",
+   "tris": 396,
+   "size": [
+    0.216,
+    0.216,
+    0.216
+   ],
+   "theme": "any",
+   "desc": "Soccer ball, truncated-icosahedron panels, radius 0.11 m, origin at centre: classic white ball with dark pentagons.",
+   "anchor": "centre",
+   "emissive": false,
+   "budget": 400,
+   "bbox": {
+    "min": [
+     -0.108,
+     -0.108,
+     -0.108
+    ],
+    "max": [
+     0.108,
+     0.108,
+     0.108
+    ]
+   },
+   "meta": {
+    "radius": 0.11,
+    "panels": {
+     "pentagons": 12,
+     "hexagons": 20
+    },
+    "seams": "hk_vc"
+   }
+  },
+  {
+   "id": "ball_fire",
+   "file": "assets/props/ball_fire.glb",
+   "tris": 396,
+   "size": [
+    0.2163,
+    0.2163,
+    0.2163
+   ],
+   "theme": "any",
+   "desc": "Soccer ball, truncated-icosahedron panels, radius 0.11 m, origin at centre: fire ball: orange/red panels, glowing molten seams.",
+   "anchor": "centre",
+   "emissive": true,
+   "budget": 400,
+   "bbox": {
+    "min": [
+     -0.1082,
+     -0.1082,
+     -0.1082
+    ],
+    "max": [
+     0.1082,
+     0.1082,
+     0.1082
+    ]
+   },
+   "meta": {
+    "radius": 0.11,
+    "panels": {
+     "pentagons": 12,
+     "hexagons": 20
+    },
+    "seams": "hk_emit"
+   }
+  },
+  {
+   "id": "ball_ice",
+   "file": "assets/props/ball_ice.glb",
+   "tris": 396,
+   "size": [
+    0.2163,
+    0.2163,
+    0.2163
+   ],
+   "theme": "any",
+   "desc": "Soccer ball, truncated-icosahedron panels, radius 0.11 m, origin at centre: ice ball: pale blue crystal panels, glowing cyan seams.",
+   "anchor": "centre",
+   "emissive": true,
+   "budget": 400,
+   "bbox": {
+    "min": [
+     -0.1082,
+     -0.1082,
+     -0.1082
+    ],
+    "max": [
+     0.1082,
+     0.1082,
+     0.1082
+    ]
+   },
+   "meta": {
+    "radius": 0.11,
+    "panels": {
+     "pentagons": 12,
+     "hexagons": 20
+    },
+    "seams": "hk_emit"
+   }
+  },
+  {
+   "id": "ball_thunder",
+   "file": "assets/props/ball_thunder.glb",
+   "tris": 396,
+   "size": [
+    0.2163,
+    0.2163,
+    0.2163
+   ],
+   "theme": "any",
+   "desc": "Soccer ball, truncated-icosahedron panels, radius 0.11 m, origin at centre: thunder ball: yellow panels, violet pentagons, glowing violet seams.",
+   "anchor": "centre",
+   "emissive": true,
+   "budget": 400,
+   "bbox": {
+    "min": [
+     -0.1082,
+     -0.1082,
+     -0.1082
+    ],
+    "max": [
+     0.1082,
+     0.1082,
+     0.1082
+    ]
+   },
+   "meta": {
+    "radius": 0.11,
+    "panels": {
+     "pentagons": 12,
+     "hexagons": 20
+    },
+    "seams": "hk_emit"
+   }
+  },
+  {
+   "id": "ball_spirit",
+   "file": "assets/props/ball_spirit.glb",
+   "tris": 396,
+   "size": [
+    0.2163,
+    0.2163,
+    0.2163
+   ],
+   "theme": "any",
+   "desc": "Soccer ball, truncated-icosahedron panels, radius 0.11 m, origin at centre: spirit ball: white/jade panels, glowing jade seams.",
+   "anchor": "centre",
+   "emissive": true,
+   "budget": 400,
+   "bbox": {
+    "min": [
+     -0.1082,
+     -0.1082,
+     -0.1082
+    ],
+    "max": [
+     0.1082,
+     0.1082,
+     0.1082
+    ]
+   },
+   "meta": {
+    "radius": 0.11,
+    "panels": {
+     "pentagons": 12,
+     "hexagons": 20
+    },
+    "seams": "hk_emit"
+   }
+  },
+  {
+   "id": "trophy",
+   "file": "assets/props/trophy.glb",
+   "tris": 572,
+   "size": [
+    0.6382,
+    0.9243,
+    0.3528
+   ],
+   "theme": "any",
+   "desc": "Heroic golden cup, 0.9 m tall: lidded faceted bowl with a red band, two handles, faceted star finial, dark octagonal base with a plaque. Front faces +Z.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 800,
+   "bbox": {
+    "min": [
+     -0.3191,
+     0,
+     -0.1764
+    ],
+    "max": [
+     0.3191,
+     0.9243,
+     0.1764
+    ]
+   },
+   "meta": {
+    "height": 0.9
+   }
+  },
+  {
+   "id": "dugout",
+   "file": "assets/props/dugout.glb",
+   "tris": 386,
+   "size": [
+    5.17,
+    2.2286,
+    1.78
+   ],
+   "theme": "any",
+   "desc": "Team shelter 5 m wide: curved glass roof on three red ribs, glass sides, cream bench with five seat pads, opening faces +Z.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 400,
+   "bbox": {
+    "min": [
+     -2.585,
+     0,
+     -0.9
+    ],
+    "max": [
+     2.585,
+     2.2286,
+     0.88
+    ]
+   },
+   "meta": {
+    "width": 5.0,
+    "opening": "+z",
+    "benchSeatY": 0.6900000000000001
+   }
+  },
+  {
+   "id": "crowd_a",
+   "file": "assets/props/crowd_a.glb",
+   "tris": 60,
+   "size": [
+    0.8828,
+    1.187,
+    0.445
+   ],
+   "theme": "any",
+   "desc": "Seated fan, both arms up. Neutral white/grey clothing for per-team tint, skin tone head. Faces +Z, origin at seat level.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 60,
+   "bbox": {
+    "min": [
+     -0.4414,
+     0,
+     -0.145
+    ],
+    "max": [
+     0.4414,
+     1.187,
+     0.3
+    ]
+   },
+   "meta": {
+    "pose": "arms up",
+    "seatedOn": "origin = seat / ground level, faces +z"
+   }
+  },
+  {
+   "id": "crowd_b",
+   "file": "assets/props/crowd_b.glb",
+   "tris": 60,
+   "size": [
+    0.8582,
+    1.5001,
+    0.43
+   ],
+   "theme": "any",
+   "desc": "Seated fan waving a white (tintable) flag, cap. Neutral clothing, skin tone head. Faces +Z, origin at seat level.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 60,
+   "bbox": {
+    "min": [
+     -0.3744,
+     0,
+     -0.13
+    ],
+    "max": [
+     0.4838,
+     1.5001,
+     0.3
+    ]
+   },
+   "meta": {
+    "pose": "flag",
+    "seatedOn": "origin = seat / ground level, faces +z"
+   }
+  },
+  {
+   "id": "crowd_c",
+   "file": "assets/props/crowd_c.glb",
+   "tris": 60,
+   "size": [
+    1.0,
+    1.275,
+    0.43
+   ],
+   "theme": "any",
+   "desc": "Seated fan holding a striped scarf overhead. Neutral clothing, skin tone head. Faces +Z, origin at seat level.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 60,
+   "bbox": {
+    "min": [
+     -0.5,
+     0,
+     -0.13
+    ],
+    "max": [
+     0.5,
+     1.275,
+     0.3
+    ]
+   },
+   "meta": {
+    "pose": "scarf",
+    "seatedOn": "origin = seat / ground level, faces +z"
+   }
+  }
+ ]
+}
