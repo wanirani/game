@@ -1,0 +1,100 @@
+// src/gfx/stage/weather.js — 날씨 입자 (pitch.look.weather · 17.1절 weatherScale). 담당 gfx-stage.
+// 입자 하나 = 점 하나. 자리는 셰이더가 시간으로 계산해 상자 안을 감아 돈다 — 프레임마다 CPU 일이 없다.
+// 세계 시간(frame.worldDt)으로 흐르므로 시간 정지 · 히트스톱에 함께 멈춘다. 모래바람(gust)이 불면 빨라지고 짙어진다.
+
+import * as THREE from '../three.js';
+import { col, hdr, seeded } from './util.js';
+
+/** 종류별 모양. count 는 weatherScale 1 일 때, vel 은 m/s, size 는 m */
+export const WEATHER = Object.freeze({
+  clear: null,
+  vacuum: null,
+  dusty: { count: 380, color: '#D9B985', alpha: 0.35, size: 0.09, vel: [0.6, 0.05, 0.2], sway: 0.25, box: [56, 6, 36] },
+  sea_breeze: { count: 220, color: '#FFFFFF', alpha: 0.4, size: 0.06, vel: [1.2, 0.1, 0.4], sway: 0.3, box: [56, 7, 36] },
+  snow: { count: 1500, color: '#FFFFFF', alpha: 0.85, size: 0.1, vel: [0.25, -1.1, 0.1], sway: 0.5, box: [60, 16, 40] },
+  embers: { count: 420, color: '#FF7A2A', alpha: 0.9, size: 0.08, vel: [0.1, 1.2, 0.05], sway: 0.6, box: [60, 12, 40], glow: 3.0 },
+  petals: { count: 360, color: '#FFB7C9', alpha: 0.9, size: 0.12, vel: [0.5, -0.55, 0.15], sway: 0.9, box: [56, 12, 36] },
+  heat_haze: { count: 260, color: '#F4DDA4', alpha: 0.3, size: 0.07, vel: [0.4, 0.15, 0.1], sway: 0.35, box: [56, 5, 36] },
+});
+
+const VERT = /* glsl */ `
+attribute vec4 aSeed;
+uniform float uTime, uSize, uScale, uSway;
+uniform vec3 uVel, uBox, uCenter, uGust;
+varying float vAlpha;
+#include <fog_pars_vertex>
+void main() {
+  vec3 v = uVel + uGust;
+  vec3 p = fract(aSeed.xyz + (v * uTime) / uBox) - 0.5;
+  p *= uBox;
+  float ph = aSeed.w * 6.2831;
+  p.x += sin(uTime * 1.3 + ph) * uSway;
+  p.z += cos(uTime * 1.1 + ph * 1.7) * uSway;
+  vec3 world = uCenter + p;
+  world.y = p.y + uBox.y * 0.5 + 0.05;
+  vec4 mvPosition = viewMatrix * vec4(world, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  gl_PointSize = uSize * uScale / max(0.5, -mvPosition.z) * (0.6 + aSeed.w * 0.8);
+  vec3 q = abs(p / uBox) * 2.0;
+  vAlpha = 1.0 - smoothstep(0.75, 1.0, max(q.x, max(q.y, q.z)));
+  #include <fog_vertex>
+}`;
+
+const FRAG = /* glsl */ `
+uniform vec3 uColor;
+uniform float uAlpha;
+varying float vAlpha;
+#include <fog_pars_fragment>
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float d = dot(c, c);
+  if (d > 0.25) discard;
+  gl_FragColor = vec4(uColor, uAlpha * vAlpha * smoothstep(0.25, 0.05, d));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+/** buildWeather(look, quality) → { points|null, update(worldDt, center, gust), setViewport(h, fovDeg), setScale(k) } */
+export function buildWeather(look, quality) {
+  const def = WEATHER[look.weather];
+  if (!def) return { points: null, update() {}, setViewport() {}, setScale() {} };
+  const max = def.count;
+  const rnd = seeded('weather:' + look.weather);
+  const seeds = new Float32Array(max * 4);
+  for (let i = 0; i < seeds.length; i++) seeds[i] = rnd();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(max * 3), 3));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seeds, 4));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+    uTime: { value: 0 }, uSize: { value: def.size }, uScale: { value: 600 }, uSway: { value: def.sway },
+    uVel: { value: new THREE.Vector3().fromArray(def.vel) }, uBox: { value: new THREE.Vector3().fromArray(def.box) },
+    uCenter: { value: new THREE.Vector3() }, uGust: { value: new THREE.Vector3() },
+    uColor: { value: def.glow ? hdr(def.color, def.glow) : col(def.color) }, uAlpha: { value: def.alpha },
+  }]);
+  const mat = new THREE.ShaderMaterial({
+    uniforms, vertexShader: VERT, fragmentShader: FRAG, fog: true, transparent: true, depthWrite: false,
+    blending: def.glow ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !def.glow,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.name = 'weather';
+  points.frustumCulled = false;
+  points.renderOrder = 5;
+  let scale = quality.weatherScale ?? 1;
+  geo.setDrawRange(0, Math.round(max * scale));
+  return {
+    points,
+    /** center: 카메라가 보는 점. gust = { k: 0…1, dx, dz } | null */
+    update(worldDt, center, gust) {
+      uniforms.uTime.value += worldDt || 0;
+      uniforms.uCenter.value.set(center.x, 0, center.z);
+      const k = gust ? gust.k : 0;
+      uniforms.uGust.value.set((gust ? gust.dx : 0) * 14 * k, 0, (gust ? gust.dz : 0) * 14 * k);
+      uniforms.uAlpha.value = def.alpha * (1 + k * 1.2);
+      geo.setDrawRange(0, Math.round(max * Math.min(1, scale * (1 + k))));
+    },
+    setViewport(heightPx, fovDeg) { uniforms.uScale.value = heightPx / (2 * Math.tan((fovDeg * Math.PI) / 360)); },
+    setScale(k) { scale = k; geo.setDrawRange(0, Math.round(max * scale)); },
+  };
+}

@@ -1,0 +1,417 @@
+// src/gfx/stage.js — 렌더러 · 장면 · 카메라 · 경기장 · 후처리 · 품질 (ARCHITECTURE 12.2 · 17.1 · 17.2절). 담당 gfx-stage.
+// 경기장은 stage/arena.js 가 조립하고, 여기서는 캐시 · 켜고 끄기 · 사건 배달 · 품질 · 그리기를 맡는다.
+
+import * as THREE from './three.js';
+import { BALANCE, PITCH_DEFAULT } from '../data/index.js';
+import { resolveQuality, createAutoQuality, readEnv, gpuHash, TIERS } from './quality.js';
+import { createPost } from './post.js';
+import { disposeObject } from './gltf.js';
+import { createLightRig } from './stage/lights.js';
+import { buildArena } from './stage/arena.js';
+import { loadCatalog, LAYOUTS_PATH } from './stage/props.js';
+import { buildProxies } from './stage/proxies.js';
+import { textureBytes } from './stage/util.js';
+
+const EXPOSURE = 1.0;
+const MAX_CACHED = 3;                       // 켜져 있지 않은 경기장을 몇 곳까지 들고 있나
+const AUTO_WARMUP_SEC = 2;
+const OTHER_MODULES = ['chars', 'fx', 'camera', 'hud', 'audio'];
+
+function warn(ctx, msg) {
+  if (ctx.debug && typeof ctx.debug.warn === 'function') ctx.debug.warn('stage', msg);
+}
+
+function errText(err) { return err && err.message ? err.message : String(err); }
+
+/** 카메라의 첫 자리: 중계 시점(GDD 12.1)의 정지 모습 */
+function placeDefaultCamera(cam) {
+  const c = BALANCE.camera;
+  const pitch = (c.pitchDeg * Math.PI) / 180;
+  cam.position.set(0, Math.sin(pitch) * c.distance, Math.cos(pitch) * c.distance);
+  cam.lookAt(0, 0, 0);
+}
+
+export class Stage {
+  constructor(ctx) {
+    this.ctx = ctx;
+    const canvas = ctx.dom && ctx.dom.canvas ? ctx.dom.canvas : undefined;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+    const r = this.renderer;
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = EXPOSURE;
+    r.info.autoReset = false;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    r.setClearColor(0x000000, 1);
+
+    this.scene = new THREE.Scene();
+    this.scene.name = 'hk-scene';
+    this.camera = new THREE.PerspectiveCamera(BALANCE.camera.fovDeg, 16 / 9, 0.3, 400);
+    placeDefaultCamera(this.camera);
+    this.groups = { world: new THREE.Group(), chars: new THREE.Group(), fx: new THREE.Group(), markers: new THREE.Group() };
+    for (const [name, g] of Object.entries(this.groups)) { g.name = name; this.scene.add(g); }
+    this.rig = createLightRig(this.scene);
+    this.lighting = this.rig.lighting;
+
+    this.env = readEnv(r, ctx.save);
+    this._qualityName = (ctx.settings && ctx.settings.quality) || 'auto';
+    ctx.quality = resolveQuality(this._qualityName, r, this.env);
+    this.auto = null;
+    this._initAuto();
+    this.size = { w: 1280, h: 720, dpr: 1, pr: 1 };
+    this.post = createPost({ renderer: r, scene: this.scene, camera: this.camera, quality: ctx.quality, fx2d: ctx.dom ? ctx.dom.fx2d : null });
+    this._applyRendererQuality(ctx.quality);
+    if (typeof window !== 'undefined') this.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+
+    this._arenas = new Map();               // key → Promise<Arena>
+    this._assets = null;
+    this.active = null;
+    this._loaded = null;
+    this.match = null;
+    this.night = false;
+    this._info = { drawCalls: 0, triangles: 0, textures: 0, geometries: 0, programs: 0 };
+    this._lost = false;
+    this._matchTime = 0;
+    this._fps30 = false;
+    this._phaseQuiet = false;
+    this._proxies = null;
+    this._center = new THREE.Vector3();
+    this._v = new THREE.Vector3();
+    this._offs = [];
+    this._wireBus();
+    this._wireContext(canvas);
+  }
+
+  // ── 품질 ──────────────────────────────────────────────────────────────────
+
+  _initAuto() {
+    const q = this.ctx.quality;
+    this.auto = q.auto ? createAutoQuality({
+      initial: q.name, touch: !!this.env.touch,
+      apply: (tier, renderScale, reason) => this._applyQuality('auto', { tier, renderScale, reason }),
+    }) : null;
+  }
+
+  _applyRendererQuality(q) {
+    const r = this.renderer;
+    r.shadowMap.enabled = !!q.shadows;
+    this.rig.setShadows(q);
+    this.post.rebuild(q);
+    this.resize(this.size.w, this.size.h, this.size.dpr);
+  }
+
+  /** 단계를 바꾼다 (17.1절): ctx.quality 를 새 객체로 → bus 'quality' → 여섯 모듈의 setQuality */
+  _applyQuality(name, autoState = null) {
+    const env = { ...this.env };
+    if (autoState) { env.tier = autoState.tier; env.renderScale = autoState.renderScale; }
+    const q = resolveQuality(name, this.renderer, env);
+    this.ctx.quality = q;
+    this._applyRendererQuality(q);
+    this._rebuildForQuality();
+    if (this.ctx.bus) this.ctx.bus.emit('quality', q);
+    for (const key of OTHER_MODULES) {
+      const m = key === 'hud' ? this.ctx.ui && this.ctx.ui.hud : this.ctx[key];
+      if (m && typeof m.setQuality === 'function') {
+        try { m.setQuality(q); } catch (err) { warn(this.ctx, key + '.setQuality failed: ' + errText(err)); }
+      }
+    }
+    return q;
+  }
+
+  /** 설정 · __hk.setQuality 로 이름이 바뀌었다 */
+  setQualityName(name) {
+    if (name !== 'auto' && !TIERS.includes(name)) return this.ctx.quality;
+    this._qualityName = name;
+    const q = this._applyQuality(name);
+    this._initAuto();
+    return q;
+  }
+
+  setQuality() { /* Stage 는 _applyQuality 에서 스스로 맞춘다 (12.1절의 빈 메서드) */ }
+
+  _rebuildForQuality() {
+    const keep = this.active;
+    for (const [key, p] of this._arenas) {
+      if (keep && key === keep.key) continue;
+      p.then((a) => { if (a && a !== this.active) a.dispose(); }, () => {});
+    }
+    this._arenas.clear();
+    if (keep) {
+      const pitch = keep.pitch, night = keep.night;
+      this._arenaFor(pitch, night).then((a) => {
+        if (this.active !== keep) return;
+        this._activate(a);
+        keep.dispose();
+        if (this.match) a.sync(this.match);
+      }, (err) => warn(this.ctx, 'arena rebuild failed: ' + errText(err)));
+    }
+  }
+
+  // ── 경기장 캐시 ──────────────────────────────────────────────────────────
+
+  _assetsReady() {
+    if (!this._assets) {
+      const a = this.ctx.assets;
+      this._assets = Promise.all([
+        a ? loadCatalog(a) : new Map(),
+        a ? a.json(LAYOUTS_PATH) : null,
+      ]).then(([catalog, layouts]) => ({ catalog, layouts }), () => ({ catalog: new Map(), layouts: null }));
+    }
+    return this._assets;
+  }
+
+  _arenaFor(pitch, night = false) {
+    const key = pitch.id + (night ? ':night' : '');
+    if (!this._arenas.has(key)) {
+      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night }));
+      this._arenas.set(key, p);
+      p.catch(() => this._arenas.delete(key));
+      this._trimCache(key);
+    }
+    return this._arenas.get(key);
+  }
+
+  _trimCache(fresh) {
+    const keys = Array.from(this._arenas.keys()).filter((k) => k !== fresh && (!this.active || k !== this.active.key));
+    while (keys.length > MAX_CACHED - 1) {
+      const k = keys.shift();
+      const p = this._arenas.get(k);
+      this._arenas.delete(k);
+      p.then((a) => { if (a && a !== this.active) a.dispose(); }, () => {});
+    }
+  }
+
+  _activate(arena) {
+    if (this.active === arena) return;
+    if (this.active) this.groups.world.remove(this.active.root);
+    this.active = arena;
+    if (!arena) return;
+    this.groups.world.add(arena.root);
+    this.rig.apply(arena.pitch.look, arena.night);
+    this.renderer.setClearColor(this.lighting.fogColor, 1);
+    arena.setViewport(this.size.h * this.size.pr, this.camera.fov);
+  }
+
+  _pitchOf(info) {
+    if (info && info.pitch && info.pitch.look) return info.pitch;
+    const d = this.ctx.data;
+    try { return d.getPitch(info && typeof info.pitch === 'string' ? info.pitch : PITCH_DEFAULT); } catch { return d.getPitch(PITCH_DEFAULT); }
+  }
+
+  // ── 생명 주기 (12.1절) ───────────────────────────────────────────────────
+
+  async load(info) {
+    try {
+      const pitch = this._pitchOf(info);
+      this._loaded = await this._arenaFor(pitch, this.night);
+    } catch (err) {
+      warn(this.ctx, 'load failed: ' + errText(err));
+      this._loaded = null;
+    }
+  }
+
+  begin(match) {
+    this.match = match;
+    this._matchTime = 0;
+    if (this._loaded) this._activate(this._loaded);
+    if (this.active) {
+      this.active.reset();
+      const t = match && match.teams;
+      this.active.setTeams(t && t[0] && t[0].colors ? t[0].colors.primary : null, t && t[1] && t[1].colors ? t[1].colors.primary : null);
+      this.active.sync(match);
+    }
+    this._ensureProxies();
+    if (this.auto) this.auto.reset();
+  }
+
+  resync(match) {
+    this.match = match;
+    if (this.active) this.active.sync(match);
+  }
+
+  onEvent(ev, match) {
+    if (this.active) this.active.onEvent(ev, match);
+    if (ev.type === 'phase') this._phaseQuiet = true;
+  }
+
+  sync(match, alpha) {
+    this.match = match;
+    if (this.active) this.active.sync(match);
+    if (this._proxies) this._proxies.sync(match, alpha);
+  }
+
+  update(dt, frame) {
+    const f = frame || { dt, worldDt: dt, rawDt: dt, paused: false };
+    const cam = this.ctx.camera;
+    const target = cam && cam.target && cam.target.isVector3 ? cam.target : this._center;
+    if (this.active) {
+      this.active.update(dt, f.worldDt ?? dt, this.camera, target);
+      this.rig.follow(target.x, target.z);
+      this.rig.setFogScale(1 - (this.active.pitch.hazards.find((h) => h.type === 'gust') || { fogBoost: 0 }).fogBoost * this.active.gust.k);
+    }
+    this.post.update(dt);
+    this._autoStep(f);
+  }
+
+  _autoStep(f) {
+    const a = this.auto;
+    const m = this.match;
+    if (!a || !m || f.paused || !(f.rawDt > 0)) return;
+    this._matchTime += f.rawDt;
+    if (this._matchTime >= AUTO_WARMUP_SEC) a.sample(f.rawDt * 1000);
+    if (a.pending) {
+      const quiet = !m.cine && !(m.ball && m.ball.sp);
+      a.flush(quiet, this._phaseQuiet);
+    }
+    this._phaseQuiet = false;
+    if (a.wants30 && !this._fps30 && this.ctx.loop && typeof this.ctx.loop.setFps === 'function') {
+      this._fps30 = true;
+      this.ctx.loop.setFps(30);
+    }
+  }
+
+  end() {
+    if (this.auto && this.ctx.save) this.ctx.save.set('autoTier', { v: 1, tier: this.ctx.quality.name, gpu: gpuHash(this.env.gpu) });
+    if (this.active) this.active.reset();
+    this.match = null;
+    if (this._proxies) this._proxies.sync(null);
+  }
+
+  dispose() {
+    for (const off of this._offs) off();
+    this._offs = [];
+    for (const p of this._arenas.values()) p.then((a) => a && a.dispose(), () => {});
+    this._arenas.clear();
+    if (this.active) { this.active.dispose(); this.active = null; }
+    if (this._proxies) { disposeObject(this._proxies.group); this._proxies = null; }
+    this.post.dispose();
+    this.renderer.dispose();
+  }
+
+  resize(w, h, dpr) {
+    const q = this.ctx.quality;
+    const pr = Math.min(dpr || 1, q.pixelRatio || 1) * (q.renderScale || 1);
+    this.size = { w: Math.max(1, w | 0), h: Math.max(1, h | 0), dpr: dpr || 1, pr };
+    this.renderer.setPixelRatio(pr);
+    this.renderer.setSize(this.size.w, this.size.h, false);
+    this.camera.aspect = this.size.w / this.size.h;
+    this.camera.updateProjectionMatrix();
+    this.post.setSize(this.size.w, this.size.h, pr);
+    if (this.active) this.active.setViewport(this.size.h * pr, this.camera.fov);
+  }
+
+  // ── 그리기 ────────────────────────────────────────────────────────────────
+
+  render() {
+    if (this._lost) return;
+    const r = this.renderer;
+    r.info.reset();
+    this.post.render();
+    this._info.drawCalls = r.info.render.calls;
+    this._info.triangles = r.info.render.triangles;
+    this._info.textures = r.info.memory.textures;
+    this._info.geometries = r.info.memory.geometries;
+    this._info.programs = r.info.programs ? r.info.programs.length : 0;
+  }
+
+  /** v{x,y,z} → out{x,y} (CSS px, #hk-root 기준). 카메라 앞이고 화면 안이면 true */
+  worldToScreen(v, out) {
+    const p = this._v.set(v.x, v.y, v.z);
+    this.camera.updateMatrixWorld();
+    p.applyMatrix4(this.camera.matrixWorldInverse);
+    const front = p.z < 0;
+    p.applyMatrix4(this.camera.projectionMatrix);
+    const canvas = this.renderer.domElement;
+    const w = canvas.clientWidth || this.size.w, h = canvas.clientHeight || this.size.h;
+    out.x = (p.x * 0.5 + 0.5) * w;
+    out.y = (-p.y * 0.5 + 0.5) * h;
+    return front && p.x >= -1 && p.x <= 1 && p.y >= -1 && p.y <= 1;
+  }
+
+  setGrade(grade, seconds = 0) { this.post.setGrade(grade, seconds); }
+
+  /** (덤) 블룸 세기 배율을 seconds 에 걸쳐 바꾼다 — 필살기 연출용 */
+  setBloom(scale, seconds = 0) { this.post.setBloom(scale, seconds); }
+
+  /** 경기 없이 경기장만 세운다 (메뉴 · 실험실의 배경). null 이면 치운다. → Promise<Arena|null> */
+  async setBackdrop(pitchId) {
+    if (pitchId === null || pitchId === undefined) { this._activate(null); return null; }
+    try {
+      const arena = await this._arenaFor(this._pitchOf({ pitch: pitchId }), this.night);
+      this._activate(arena);
+      arena.reset();
+      arena.setTeams(null, null);
+      arena.sync(this.match);
+      return arena;
+    } catch (err) {
+      warn(this.ctx, 'setBackdrop failed: ' + errText(err));
+      return null;
+    }
+  }
+
+  /** (덤) 밤 조명 — stagelab 의 item 'night'. 다음 load · setBackdrop 부터 */
+  setNight(on) { this.night = !!on; }
+
+  info() {
+    const mem = this._memory();
+    return { ...this._info, textureMB: mem.textureMB, geometryMB: mem.geometryMB };
+  }
+
+  /** 질감 · 기하 메모리 추정 (17.2절): 질감 w × h × 4 × (밉맵 4/3), 기하 = BufferAttribute 바이트 */
+  _memory() {
+    const tex = new Set(), geo = new Set();
+    this.scene.traverse((o) => {
+      if (o.geometry) geo.add(o.geometry);
+      const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const m of mats) {
+        for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) tex.add(m[k]);
+        if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value && u.value.isTexture) tex.add(u.value);
+      }
+    });
+    let tb = 0, gb = 0;
+    for (const t of tex) tb += textureBytes(t);
+    for (const g of geo) {
+      for (const a of Object.values(g.attributes)) gb += a.array ? a.array.byteLength : 0;
+      if (g.index && g.index.array) gb += g.index.array.byteLength;
+    }
+    const q = this.ctx.quality;
+    if (q.shadows) tb += (q.shadowMapSize || 0) ** 2 * 4;
+    const rt = this.size.w * this.size.h * this.size.pr * this.size.pr;
+    if (this.post.composer) tb += rt * 8 * 2 * (q.post.msaa ? 2 : 1) + (q.post.bloom > 0 ? rt * 8 * 0.7 : 0);
+    return { textureMB: Math.round((tb / 1048576) * 10) / 10, geometryMB: Math.round((gb / 1048576) * 100) / 100 };
+  }
+
+  // ── 붙이는 일 ─────────────────────────────────────────────────────────────
+
+  _wireBus() {
+    const bus = this.ctx.bus;
+    if (!bus) return;
+    this._offs.push(bus.on('settings', (ev) => {
+      if (ev && ev.key === 'quality' && ev.value !== this._qualityName) this.setQualityName(ev.value);
+    }));
+  }
+
+  /** 컨텍스트를 되찾으면 렌더 타깃 · 후처리를 다시 만든다 (17.5절).
+   *  계약과 다름: 12.2절은 Stage 가 bus 'context' 를 내라 하지만 core 의 main.js 가 이미 {lost:true/false} 를 내고 모듈을 resync 하므로 겹쳐 내지 않는다. */
+  _wireContext(canvas) {
+    if (!canvas || !canvas.addEventListener) return;
+    const lost = () => { this._lost = true; };
+    const restored = () => {
+      this._lost = false;
+      this.post.rebuild(this.ctx.quality);
+      this.resize(this.size.w, this.size.h, this.size.dpr);
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', restored);
+    this._offs.push(() => { canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', restored); });
+  }
+
+  /** ?dev=1 에서 Chars 가 빈 구현이면 캡슐 대역을 세운다 (검수용) */
+  _ensureProxies() {
+    if (this._proxies || !this.ctx.params || !this.ctx.params.dev) return;
+    const hk = typeof window !== 'undefined' ? window.__hk : null;
+    if (!hk || !Array.isArray(hk.stubs) || !hk.stubs.includes('chars')) return;
+    this._proxies = buildProxies();
+    this.groups.chars.add(this._proxies.group);
+  }
+}

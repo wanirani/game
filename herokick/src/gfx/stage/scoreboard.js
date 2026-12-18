@@ -1,0 +1,86 @@
+// src/gfx/stage/scoreboard.js — 전광판 화면 (ARCHITECTURE 12.2 · 13.5절). 담당 gfx-stage.
+// scoreboard 항목의 자리에 8 × 4.5 m 캔버스 판을 붙인다 (scoreboard.glb meta: 화면 가운데 [0, 6.35, 0.3], 법선 +Z).
+// 점수 · 시계 · 단계가 바뀔 때만 다시 그린다. 글자는 숫자와 팀 약칭(라틴)만 — 한글 부분 글꼴에 없는 기호를 쓰지 않는다.
+
+import * as THREE from '../three.js';
+import { canvasTexture } from '../gltf.js';
+
+const W = 512, H = 288;
+const SCREEN = { centre: [0, 6.35, 0.31], size: [8, 4.5] };
+const FONT = '"HK Title", "HK UI", sans-serif';
+
+/** 경기 상태 → 전광판 글자. 순수 함수 */
+export function boardText(match) {
+  if (!match) return { home: 'HOME', away: 'AWAY', score: '0 - 0', clock: '00:00', c0: '#3A6FD8', c1: '#D84A3A', key: 'idle' };
+  const t = match.teams || [];
+  const clock = match.clock || { ticks: 0, limit: 0 };
+  const secs = clock.limit > 0 ? Math.max(0, Math.ceil((clock.limit - clock.ticks) / 60)) : Math.floor((clock.ticks || 0) / 60);
+  const mm = String(Math.floor(secs / 60)).padStart(2, '0'), ss = String(secs % 60).padStart(2, '0');
+  const s = match.score || [0, 0];
+  const out = {
+    home: (t[0] && t[0].short) || 'HOME',
+    away: (t[1] && t[1].short) || 'AWAY',
+    score: s[0] + ' - ' + s[1],
+    clock: (match.period === 3 ? '+' : '') + mm + ':' + ss,
+    c0: (t[0] && t[0].colors && t[0].colors.primary) || '#3A6FD8',
+    c1: (t[1] && t[1].colors && t[1].colors.primary) || '#D84A3A',
+    goal: match.phase === 'goal',
+  };
+  out.key = [out.home, out.away, out.score, out.clock, out.c0, out.c1, out.goal].join('|');
+  return out;
+}
+
+function draw(g, b, flash) {
+  g.fillStyle = '#0B1426';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#16233D';
+  g.fillRect(10, 10, W - 20, H - 20);
+  g.fillStyle = b.c0; g.fillRect(24, 26, 140, 14);
+  g.fillStyle = b.c1; g.fillRect(W - 164, 26, 140, 14);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#FFFFFF';
+  g.font = '44px ' + FONT;
+  g.fillText(b.home, 94, 78);
+  g.fillText(b.away, W - 94, 78);
+  g.fillStyle = flash ? '#FFE066' : '#FFFFFF';
+  g.font = '112px ' + FONT;
+  g.fillText(b.score, W / 2, 150);
+  g.fillStyle = '#FFC94A';
+  g.font = '56px ' + FONT;
+  g.fillText(b.clock, W / 2, 238);
+}
+
+/** buildScoreboard(anchors: Matrix4[]) → { group, sync(match), dispose } — 화면 판은 자리마다 하나 */
+export function buildScoreboard(anchors) {
+  const group = new THREE.Group();
+  group.name = 'scoreboardScreens';
+  let last = '';
+  let ctx2d = null;
+  const tex = canvasTexture(W, H, (g) => { ctx2d = g; draw(g, boardText(null), false); }, { srgb: true, flipY: true, mips: false, aniso: 2 });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: new THREE.Color(1.15, 1.15, 1.15), fog: false });
+  const geo = new THREE.PlaneGeometry(SCREEN.size[0], SCREEN.size[1]);
+  for (const m of anchors) {
+    const plane = new THREE.Mesh(geo, mat);
+    plane.position.fromArray(SCREEN.centre);
+    const holder = new THREE.Group();
+    holder.matrixAutoUpdate = false;
+    holder.matrix.copy(m);
+    holder.add(plane);
+    group.add(holder);
+  }
+  const redraw = (b) => { if (ctx2d) { draw(ctx2d, b, b.goal); tex.needsUpdate = true; } };
+  if (anchors.length && typeof document !== 'undefined' && document.fonts && document.fonts.load) {
+    document.fonts.load('56px "HK Title"').then(() => { last = ''; }, () => {});
+  }
+  return {
+    group,
+    sync(match) {
+      if (!anchors.length) return;
+      const b = boardText(match);
+      if (b.key === last) return;
+      last = b.key;
+      redraw(b);
+    },
+  };
+}

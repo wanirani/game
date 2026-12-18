@@ -1,0 +1,361 @@
+// src/scenes/match.js — 경기 장면의 배선 (ARCHITECTURE 12.8 · 18.3 · 16.3절).
+// 시뮬레이션(또는 ?mock=1 의 회전목마)이 상태와 사건을 만들고, 렌더 모듈 여섯이 12.1절의 차례로 받는다.
+// 경기 장면은 match 를 고치지 않는다 — 고치는 것은 sim.step · sim.debugScenario (또는 회전목마) 뿐이다.
+
+import { createLoop } from '../core/loop.js';
+import { matchIntentFromParams, parseDoItem } from '../core/params.js';
+
+const EVENT_RING = 600;
+const perfNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+let session = null;
+
+// ── 시뮬레이션 받기 ──────────────────────────────────────────────────────────
+
+// 계약과 다름: 12.8절은 `import * as sim from '../sim/index.js'` 를 맨 위에 둔다. 그러면 ?mock=1 (시뮬레이션 없이 도는 받침)도
+// sim 파일이 다 있어야 뜬다. 그래서 진짜 경기를 열 때만 같은 파일을 글자 그대로의 import() 로 받는다 (내보내는 이름 · 쓰는 법은 같다).
+async function loadSim(ctx) {
+  const p = ctx.params;
+  if (p.stub && !p.dev) console.warn('[hk:core] stub 은 dev=1 일 때만 듣는다 — 진짜 시뮬레이션을 씀');
+  if (p.stub && p.dev) {
+    const parts = String(p.stub).split(',');
+    const [core, fb] = await Promise.all([import('../sim/core.js'), import('../sim/fallback.js')]);
+    const ai = parts.includes('ai') ? fb.FallbackAI : await import('../sim/ai/index.js');
+    const specials = parts.includes('specials') ? fb.FallbackSpecials : await import('../sim/specials/index.js');
+    return core.makeSim({ ai, specials });
+  }
+  return import('../sim/index.js');
+}
+
+function infoOf(match, data) {
+  const specials = match.players.flatMap((p) => Object.values(p.d.sp).filter(Boolean).map((id) => data.getSpecial(id)));
+  const unique = [...new Map(specials.map((s) => [s.id, s])).values()];
+  return {
+    home: match.cfg.home, away: match.cfg.away, pitch: data.getPitch(match.cfg.pitch),
+    heroIds: match.players.map((p) => p.heroId), specials: unique,
+    summons: [...new Set(unique.map((s) => s.summon).filter(Boolean))],
+  };
+}
+
+/** 진짜 시뮬레이션을 감싼 몰이꾼: 회전목마와 같은 모양으로 장면이 다룬다. */
+function simDriver(ctx, sim, intent) {
+  let config = intent.config;
+  let match = sim.createMatch(config);
+  return {
+    kind: 'sim',
+    intent,
+    get match() { return match; },
+    info() { return infoOf(match, ctx.data); },
+    step(inputs) { sim.step(match, inputs); return false; },
+    skip(n) { for (let i = 0; i < n; i++) sim.step(match, [], { skipCine: true }); return false; },
+    scenario(sc) { return !!sim.debugScenario(match, sc); },
+    hash() { return sim.hashMatch(match); },
+    summary() { return sim.summarize(match); },
+    ended() { return match.phase === 'ended'; },
+    reset(seed) {
+      if (seed !== undefined) config = { ...config, seed };
+      match = sim.createMatch(config);
+    },
+    nextArg(seed) { return { ...intent, config: seed === undefined ? config : { ...config, seed } }; },
+  };
+}
+
+/** ?mock=1 — src/dev/mockmatch.js 의 회전목마 (18.3절). 끝나지 않고 돈다. */
+function mockDriver(ctx, mock, seed) {
+  const p = ctx.params;
+  const known = (list, id) => (id && list.some((x) => x.id === id) ? id : undefined);
+  const opts = () => ({
+    seed, special: p.special ?? null,
+    home: known(ctx.data.listTeams(), p.home), away: known(ctx.data.listTeams(), p.away), pitch: known(ctx.data.listPitches(), p.pitch),
+  });
+  let car = mock.createCarousel(opts());
+  return {
+    kind: 'mock',
+    intent: null,
+    get match() { return car.match; },
+    get carousel() { return car; },
+    info() { return mock.mockInfo(car.match); },
+    step() { car.next(); return car.changed; },
+    skip(n) {
+      let changed = false;
+      for (let i = 0; i < n; i++) { car.next(); changed = changed || car.changed; }
+      return changed;
+    },
+    scenario() { return false; },
+    hash() { return mock.mockHash(car.match); },
+    summary() { return mock.mockSummary(car.match); },
+    ended() { return false; },
+    reset(s) { if (s !== undefined) seed = s; car = mock.createCarousel(opts()); },
+    nextArg(s) { return { mock: true, seed: s === undefined ? seed : s }; },
+  };
+}
+
+async function makeDriver(ctx, arg) {
+  const p = ctx.params;
+  if (p.mock) {
+    const mock = await import('../dev/mockmatch.js');
+    return mockDriver(ctx, mock, arg && arg.mock ? arg.seed : (p.seed ?? 1));
+  }
+  const intent = arg && arg.config ? arg : matchIntentFromParams(p, ctx.settings, ctx.save);
+  const sim = await loadSim(ctx);
+  return simDriver(ctx, sim, intent);
+}
+
+/** 짧은 문법 문자열(';' 로 이은 여럿도) 또는 8.7절의 객체 → Scenario[] */
+function scenariosOf(s) {
+  if (s && typeof s === 'object') return [s];
+  if (typeof s !== 'string') return [];
+  return s.split(';').map((item) => parseDoItem(item)).filter(Boolean);
+}
+
+// ── 한 경기의 세션 ───────────────────────────────────────────────────────────
+
+function createSession(ctx, driver) {
+  const p = ctx.params;
+  const frameOrder = [ctx.stage, ctx.chars, ctx.fx, ctx.camera, ctx.ui.hud, ctx.audio];
+  const eventOrder = [ctx.camera, ctx.stage, ctx.chars, ctx.fx, ctx.ui.hud, ctx.audio];
+  const ring = [];
+  const s = {
+    loop: null, begun: false, done: false, firstFrame: false, pausing: false,
+    reloading: null, reloadAgain: false, pending: [], offs: [], resolve: null,
+  };
+
+  const promise = new Promise((resolve) => { s.resolve = resolve; });
+
+  function remember(evs) {
+    for (let i = 0; i < evs.length; i++) ring.push(evs[i]);
+    if (ring.length > EVENT_RING) ring.splice(0, ring.length - EVENT_RING);
+  }
+
+  function deliver(evs, match) {
+    remember(evs);
+    for (let i = 0; i < evs.length; i++) for (const m of eventOrder) m.onEvent(evs[i], match);
+  }
+
+  async function loadAll() {
+    const info = driver.info();
+    ctx.ui.loading(0, ctx.ui.t('loading.match'));
+    await Promise.all(frameOrder.map((m) => m.load(info)));
+    ctx.ui.loading(null);
+  }
+
+  function beginAll(match) {
+    ctx.match = match;
+    for (const m of frameOrder) m.begin(match);
+    s.begun = true;
+  }
+
+  function endAll() {
+    if (!s.begun) return;
+    s.begun = false;
+    for (const m of frameOrder) m.end();
+  }
+
+  function resyncAll() { for (const m of frameOrder) m.resync(driver.match); }
+
+  /** 회전목마가 경기를 바꿨다 (18.3절): end → load(mockInfo) → begin. 그동안 쌓인 사건은 새 경기의 것만 넘긴다. */
+  function reload() {
+    if (s.reloading) { s.reloadAgain = true; return s.reloading; }
+    s.reloading = (async () => {
+      do {
+        s.reloadAgain = false;
+        endAll();
+        ctx.match = driver.match;
+        await loadAll();
+        if (s.done) return;
+        beginAll(driver.match);
+      } while (s.reloadAgain);
+      const evs = s.pending.filter((e) => e.match === driver.match);
+      s.pending = [];
+      for (const e of evs) deliver(e.evs, e.match);
+    })().finally(() => { s.reloading = null; });
+    return s.reloading;
+  }
+
+  function sampleInputs(match) {
+    const humans = match.cfg.humans || [];
+    return humans.map((h) => ctx.input.sample(h.device));
+  }
+
+  function tick() {
+    if (s.done) return;
+    const t0 = perfNow();
+    const before = driver.match;
+    const changed = driver.step(driver.kind === 'sim' ? sampleInputs(before) : []);
+    const match = driver.match;
+    if (changed || s.reloading) {
+      s.pending.push({ match, evs: match.events.slice() });
+      if (s.pending.length > EVENT_RING) s.pending.shift();
+      if (changed) reload();
+    } else {
+      deliver(match.events, match);
+    }
+    ctx.debug.sampleTick((perfNow() - t0) * 1000, 1);
+    if (driver.ended()) finish(driver.summary());
+  }
+
+  function frame(f) {
+    if (s.done || s.reloading) return;
+    const match = driver.match;
+    f.worldDt = f.dt * match.time.vis;
+    for (const m of frameOrder) m.sync(match, f.alpha, f);
+    for (const m of frameOrder) m.update(f.dt, f);
+    ctx.stage.render(f);
+    if (f.rawDt > 0 && !f.paused) ctx.debug.sampleFrame(f.rawDt * 1000);
+    if (!s.firstFrame) {
+      s.firstFrame = true;
+      ctx.debug.markReady('match');
+      // ?perf=1 — 성능 판을 펴고 첫 프레임부터 잰다 (16.1절 (바)). 결과는 __hk.perf.stop() · __hk.perf.last
+      const hk = typeof window !== 'undefined' ? window.__hk : null;
+      if (p.perf && hk && hk.perf && !ctx.debug.perfOn) hk.perf.start();
+      if (p.freeze) s.loop.setPaused(true);
+    }
+  }
+
+  function finish(summary) {
+    if (s.done) return;
+    close(summary);
+  }
+
+  /** 세션을 닫는다. result 는 장면의 결과(Summary · null · 다시 연 장면의 Promise) */
+  function close(result) {
+    if (s.done) return;
+    s.done = true;
+    if (s.loop) { s.loop.dispose(); if (ctx.loop === s.loop) ctx.loop = null; }
+    for (const off of s.offs) off();
+    s.offs = [];
+    const match = driver.match;
+    endAll();
+    ctx.match = null;
+    const summary = result && typeof result === 'object' && typeof result.then !== 'function' ? result : null;
+    ctx.bus.emit('match', { phase: 'end', match, summary });
+    s.resolve(result);
+  }
+
+  async function settle() { while (s.reloading) await s.reloading; }
+
+  // ── 일시정지 (12.8절) ──
+  async function pauseFlow() {
+    if (s.pausing || s.done || !s.loop) return;
+    s.pausing = true;
+    s.loop.setPaused(true);
+    ctx.bus.emit('pause', { paused: true, reason: 'menu' });
+    let choice = 'resume';
+    try { choice = await ctx.ui.pauseMenu(); } catch (err) { ctx.debug.error('core', err); }
+    s.pausing = false;
+    if (s.done) return;
+    if (choice === 'quit') { close(null); return; }
+    if (choice === 'restart') await restartInPlace();
+    s.loop.setPaused(false);
+    ctx.bus.emit('pause', { paused: false, reason: 'menu' });
+  }
+
+  /** 일시정지 메뉴의 "다시 하기": 정지 중이어도 createMatch 부터 새로 (20.8절) */
+  async function restartInPlace() {
+    endAll();
+    driver.reset();
+    ring.length = 0;
+    s.pending = [];
+    ctx.bus.emit('match', { phase: 'load', match: driver.match });
+    await loadAll();
+    if (s.done) return;
+    beginAll(driver.match);
+    resyncAll();
+    ctx.bus.emit('match', { phase: 'begin', match: driver.match });
+  }
+
+  // ── __hk 의 경기 API (16.3절). register 는 함수 값을 getter 로 걸므로 함수는 () => fn 으로 넘긴다 ──
+  function registerApi() {
+    const api = {
+      async step(n = 1) {
+        s.loop.setPaused(true);
+        s.loop.stepOnce(n);
+        await settle();
+        const m = driver.match;
+        return { tick: m.tick, simTick: m.simTick, phase: m.phase };
+      },
+      async stepUntil(pred, maxTicks = 1800) {
+        s.loop.setPaused(true);
+        let used = -1;
+        for (let i = 1; i <= maxTicks; i++) {
+          tick();
+          if (s.reloading) await settle();
+          if (s.done) break;
+          const m = driver.match;
+          if (pred(m, m.events)) { used = i; break; }
+        }
+        if (!s.done) s.loop.stepOnce(0);
+        return used;
+      },
+      async ffwd(seconds) {
+        s.loop.setPaused(true);
+        const changed = driver.skip(Math.round(Number(seconds) * 60));
+        if (changed) await reload();
+        resyncAll();
+        s.loop.stepOnce(0);
+        return driver.hash();
+      },
+      scenario(sc) {
+        const list = scenariosOf(sc);
+        let ok = list.length > 0;
+        for (const one of list) ok = driver.scenario(one) && ok;
+        resyncAll();
+        if (s.loop.paused) s.loop.stepOnce(0);
+        return ok;
+      },
+      resume() { s.loop.setPaused(false); },
+      hash() { return driver.hash(); },
+      summary() { return driver.summary(); },
+      restart(seed) {
+        const next = window.__hk.nextReady();
+        close(ctx.scenes.go('match', driver.nextArg(seed)));
+        return next;
+      },
+    };
+    for (const [name, fn] of Object.entries(api)) ctx.debug.register(name, () => fn);
+    ctx.debug.register('events', ring);
+  }
+
+  async function run() {
+    ctx.bus.emit('match', { phase: 'load', match: driver.match });
+    ctx.match = driver.match;
+    await loadAll();
+    if (s.done) return promise;
+    beginAll(driver.match);
+
+    const n = Math.round((p.ffwd ?? 0) * 60);
+    if (n > 0 && driver.skip(n)) await reload();
+    if (driver.kind === 'sim') for (const d of p.do ?? []) driver.scenario(d);
+    else if (p.do && p.do.some((d) => d.type !== 'special')) console.warn('[hk:core] 회전목마(mock)는 do 를 듣지 않는다');
+    resyncAll();
+
+    s.offs.push(ctx.bus.on('menu:nav', (ev) => { if (ev && ev.dir === 'pause') pauseFlow(); }));
+    s.loop = createLoop({
+      tick, frame, fps: p.fps ?? 60,
+      onError(err) { ctx.debug.fatal('core', err); },
+    });
+    ctx.loop = s.loop;
+    s.loop.setSpeed(p.speed ?? 1);
+    registerApi();
+    // 루프를 만든 뒤에 알린다 — 탭 가림 · 세로 덮개가 이미 떠 있으면 main 이 이 루프를 멈춘 채로 둔다 (17.5절)
+    ctx.bus.emit('match', { phase: 'begin', match: driver.match });
+    s.loop.start();
+    return promise;
+  }
+
+  return { run, close, get done() { return s.done; } };
+}
+
+export default {
+  id: 'match',
+  async enter(ctx, arg) {
+    const driver = await makeDriver(ctx, arg);
+    const mine = createSession(ctx, driver);
+    session = mine;
+    return mine.run();
+  },
+  async exit() {
+    if (session) session.close(null);
+    session = null;
+  },
+};

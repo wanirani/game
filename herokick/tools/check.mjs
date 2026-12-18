@@ -1,0 +1,905 @@
+#!/usr/bin/env node
+// tools/check.mjs — 정적 검사 (ARCHITECTURE 16.7절 · 18.4절 · 20.13절 · 20.14절).
+//   node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>]
+// 파일을 읽기만 하고 고치지 않는다. 바깥 패키지 없이 돈다: 주석 · 문자열 · 템플릿 글자를 걷어 낸 사본에서 토큰을 찾고,
+// import … from '…' · export … from '…' · import('…') 를 뽑아 상대 경로를 푼다.
+// 보는 곳은 index.html · css/** · src/** 이고 vendor/** · assets/** 는 json · size · choreo 규칙에서만 본다.
+// 출력은 한 줄에 하나: "FAIL layer  src/gfx/fx/feel.js:3  '../../ui/text.js' 를 들여옴 — gfx 는 ui 를 들여오지 않는다 (2.2절)".
+// 등급: FAIL(종료 코드 1) · WARN · INFO · MISS(아직 없는 파일 — --require 를 주면 FAIL 로 센다).
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+
+const RULES = ['layer', 'dynamic-import', 'sim-pure', 'sim-order', 'ext-url', 'csp', 'html', 'console', 'exports',
+  'node-load', 'names', 'text', 'size', 'render-ro', 'json', 'choreo', 'resolve', 'check'];
+const LEVELS = ['FAIL', 'WARN', 'MISS', 'INFO'];
+const MILESTONES = ['M0', 'M1', 'M2', 'M3', 'M4', 'M5'];
+
+// ── 작은 도구 ─────────────────────────────────────────────────────────────────
+
+const rel = (abs) => path.relative(ROOT, abs).split(path.sep).join('/');
+const abs = (r) => path.join(ROOT, ...r.split('/'));
+const exists = (r) => { try { return fs.statSync(abs(r)).isFile(); } catch { return false; } };
+const readText = (r) => fs.readFileSync(abs(r), 'utf8');
+
+function walkFiles(dirRel, out = []) {
+  let ents;
+  try { ents = fs.readdirSync(abs(dirRel), { withFileTypes: true }); } catch { return out; }
+  ents.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const e of ents) {
+    if (e.name.startsWith('.')) continue;
+    const r = dirRel ? `${dirRel}/${e.name}` : e.name;
+    if (e.isDirectory()) walkFiles(r, out);
+    else if (e.isFile()) out.push(r);
+  }
+  return out;
+}
+
+function lineStarts(text) {
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) starts.push(i + 1);
+  return starts;
+}
+function lineOf(starts, offset) {
+  let lo = 0, hi = starts.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (starts[mid] <= offset) lo = mid; else hi = mid - 1; }
+  return lo + 1;
+}
+
+// ── 결과 ──────────────────────────────────────────────────────────────────────
+
+const results = [];
+function report(rule, level, file, line, msg) { results.push({ rule, level, file: file || '', line: line || 0, msg }); }
+
+// ── JS 걷어 내기: 주석 · 문자열 · 템플릿 · 정규식 ───────────────────────────────
+
+const REGEX_AFTER_WORD = new Set(['return', 'typeof', 'case', 'do', 'else', 'in', 'of', 'new', 'delete', 'void', 'throw', 'instanceof', 'yield', 'await']);
+const isIdentChar = (c) => /[\w$]/.test(c);
+
+/**
+ * src → { code, nc, strings }
+ *   code    주석 · 문자열 내용 · 템플릿 글자 · 정규식 몸을 빈칸으로 (따옴표와 줄바꿈은 남긴다)
+ *   nc      주석만 빈칸으로 (import 경로 · console.warn 의 첫 인자를 읽을 때)
+ *   strings [{ start, end, value, kind: 'str'|'tpl'|'regex' }]  — start · end 는 내용의 위치
+ */
+export function scanJs(src) {
+  const n = src.length;
+  const code = src.split('');
+  const nc = src.split('');
+  const strings = [];
+  const blank = (arr, a, b) => { for (let k = a; k < b; k++) if (arr[k] !== '\n') arr[k] = ' '; };
+  const modes = [{ kind: 'code', depth: 0 }];
+  let prevSig = '';      // 마지막 의미 있는 글자 (정규식/나눗셈 가리기)
+  let prevWord = '';
+  let tplStart = -1;
+  let i = 0;
+  while (i < n) {
+    const top = modes[modes.length - 1];
+    const c = src[i];
+    if (top.kind === 'tpl') {
+      if (c === '\\') { i += 2; continue; }
+      if (c === '`') {
+        if (i > tplStart) { strings.push({ start: tplStart, end: i, value: src.slice(tplStart, i), kind: 'tpl' }); blank(code, tplStart, i); }
+        modes.pop(); i += 1; prevSig = '`'; prevWord = ''; continue;
+      }
+      if (c === '$' && src[i + 1] === '{') {
+        if (i > tplStart) { strings.push({ start: tplStart, end: i, value: src.slice(tplStart, i), kind: 'tpl' }); blank(code, tplStart, i); }
+        modes.push({ kind: 'code', depth: 0 }); i += 2; prevSig = '{'; prevWord = ''; continue;
+      }
+      i += 1; continue;
+    }
+    // 코드
+    if (c === '/' && src[i + 1] === '/') {
+      let j = i; while (j < n && src[j] !== '\n') j++;
+      blank(code, i, j); blank(nc, i, j); i = j; continue;
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      let j = src.indexOf('*/', i + 2); j = j < 0 ? n : j + 2;
+      blank(code, i, j); blank(nc, i, j); i = j; continue;
+    }
+    if (c === '\'' || c === '"') {
+      let j = i + 1;
+      while (j < n && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1;
+      const end = Math.min(j, n);
+      strings.push({ start: i + 1, end, value: src.slice(i + 1, end), kind: 'str' });
+      blank(code, i + 1, end);
+      i = end + 1; prevSig = c; prevWord = ''; continue;
+    }
+    if (c === '`') { modes.push({ kind: 'tpl' }); i += 1; tplStart = i; continue; }
+    if (c === '/') {
+      const regexOk = prevSig === '' || '(,=:[!&|?{};+-*%<>~^}'.includes(prevSig) || REGEX_AFTER_WORD.has(prevWord);
+      if (regexOk) {
+        let j = i + 1, inClass = false;
+        while (j < n && src[j] !== '\n') {
+          const d = src[j];
+          if (d === '\\') { j += 2; continue; }
+          if (d === '[') inClass = true; else if (d === ']') inClass = false;
+          else if (d === '/' && !inClass) break;
+          j += 1;
+        }
+        strings.push({ start: i + 1, end: j, value: src.slice(i + 1, j), kind: 'regex' });
+        blank(code, i + 1, j);
+        j += 1;
+        while (j < n && /[a-z]/i.test(src[j])) j++;
+        i = j; prevSig = ')'; prevWord = ''; continue;
+      }
+    }
+    if (c === '{') top.depth += 1;
+    if (c === '}') {
+      if (modes.length > 1 && top.depth === 0) { modes.pop(); tplStart = i + 1; i += 1; continue; }
+      top.depth -= 1;
+    }
+    if (!/\s/.test(c)) {
+      if (isIdentChar(c)) {
+        let j = i; while (j < n && isIdentChar(src[j])) j++;
+        prevWord = src.slice(i, j); prevSig = 'a'; i = j; continue;
+      }
+      prevSig = c; prevWord = '';
+    }
+    i += 1;
+  }
+  return { code: code.join(''), nc: nc.join(''), strings };
+}
+
+// ── import · export 뽑기 ──────────────────────────────────────────────────────
+
+const RE_IMPORT_FROM = /import\s+(?:type\s+)?[\w$*{}\s,]*?\s*from\s*(['"])([^'"\n]*)\1/y;
+const RE_IMPORT_BARE = /import\s*(['"])([^'"\n]*)\1/y;
+const RE_IMPORT_DYN = /import\s*\(/y;
+const RE_IMPORT_DYN_LIT = /import\s*\(\s*(?:(['"])([^'"\n]*)\1|`([^`$\n]*)`)\s*[,)]/y;
+const RE_EXPORT_FROM = /export\s+(?:\*\s*(?:as\s+[\w$]+\s*)?|\{[^}]*\}\s*)from\s*(['"])([^'"\n]*)\1/y;
+
+/** → [{ spec, kind: 'static'|'export'|'dynamic', literal: bool, offset }] */
+function findImports(scan) {
+  const out = [];
+  const re = /\b(import|export)\b/g;
+  let m;
+  while ((m = re.exec(scan.code)) !== null) {
+    const at = m.index;
+    if (at > 0 && (scan.code[at - 1] === '.' || isIdentChar(scan.code[at - 1]))) continue;
+    const tryRe = (r) => { r.lastIndex = at; return r.exec(scan.nc); };
+    if (m[1] === 'import') {
+      let x;
+      if ((x = tryRe(RE_IMPORT_FROM))) out.push({ spec: x[2], kind: 'static', literal: true, offset: at });
+      else if ((x = tryRe(RE_IMPORT_BARE))) out.push({ spec: x[2], kind: 'static', literal: true, offset: at });
+      else if (tryRe(RE_IMPORT_DYN)) {
+        const lit = tryRe(RE_IMPORT_DYN_LIT);
+        if (lit) out.push({ spec: lit[2] !== undefined ? lit[2] : lit[3], kind: 'dynamic', literal: true, offset: at });
+        else out.push({ spec: null, kind: 'dynamic', literal: false, offset: at });
+      }
+    } else {
+      const x = tryRe(RE_EXPORT_FROM);
+      if (x) out.push({ spec: x[2], kind: 'export', literal: true, offset: at });
+    }
+  }
+  return out;
+}
+
+function splitNames(list) {
+  return list.split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
+    const asM = /\bas\s+([\w$]+)\s*$/.exec(s);
+    if (asM) return asM[1];
+    const colon = s.split(':');
+    return colon[colon.length - 1].replace(/=.*$/, '').replace(/^\.\.\./, '').trim();
+  }).filter((s) => /^[\w$]+$/.test(s));
+}
+
+/** 파일이 내보내는 이름 (export * from 은 상대 경로면 따라간다). */
+function exportedNames(fileRel, cache = new Map(), depth = 0) {
+  if (cache.has(fileRel)) return cache.get(fileRel);
+  const names = new Set();
+  cache.set(fileRel, names);
+  if (!exists(fileRel) || depth > 8) return names;
+  const scan = scanJs(readText(fileRel));
+  const code = scan.code;
+  let m;
+  const reDecl = /\bexport\s+(?:async\s+)?(?:function\s*\*?|class|const|let|var)\s*([\w$]+)/g;
+  while ((m = reDecl.exec(code)) !== null) names.add(m[1]);
+  const reDestr = /\bexport\s+(?:const|let|var)\s*([{[])([\s\S]*?)[}\]]\s*=/g;
+  while ((m = reDestr.exec(code)) !== null) for (const nm of splitNames(m[2])) names.add(nm);
+  const reList = /\bexport\s*\{([^}]*)\}/g;
+  while ((m = reList.exec(code)) !== null) for (const nm of splitNames(m[1])) names.add(nm);
+  if (/\bexport\s+default\b/.test(code)) names.add('default');
+  const reStarAs = /\bexport\s*\*\s*as\s+([\w$]+)/g;
+  while ((m = reStarAs.exec(code)) !== null) names.add(m[1]);
+  for (const imp of findImports(scan)) {
+    if (imp.kind !== 'export' || !imp.spec || !imp.spec.startsWith('.')) continue;
+    const head = scan.code.slice(imp.offset, imp.offset + 40);
+    if (!/^export\s*\*\s*from/.test(head)) continue;
+    const target = resolveSpec(fileRel, imp.spec);
+    for (const nm of exportedNames(target, cache, depth + 1)) if (nm !== 'default') names.add(nm);
+  }
+  return names;
+}
+
+function resolveSpec(fromRel, spec) {
+  const clean = spec.replace(/[?#].*$/, '');
+  return path.posix.normalize(path.posix.join(path.posix.dirname(fromRel), clean));
+}
+
+// ── 층 (2.2절 · 18.2절 · 18.3절) ──────────────────────────────────────────────
+
+function layerOf(r) {
+  if (r === 'src/main.js') return 'main';
+  const m = /^src\/([^/]+)\//.exec(r);
+  if (m) return m[1];
+  return r.startsWith('src/') ? 'src' : 'outside';
+}
+
+const LAYER_ALLOW = {
+  data: ['data'],
+  sim: ['sim', 'data'],
+  core: ['core', 'data'],
+  gfx: ['gfx', 'core', 'data'],
+  ui: ['ui', 'core', 'data'],
+  audio: ['audio', 'core', 'data'],
+};
+const KNOWN_LAYERS = new Set(['data', 'sim', 'core', 'gfx', 'ui', 'audio', 'scenes', 'main', 'dev']);
+const LAYER_NAME = { data: 'data', sim: 'sim', core: 'core', gfx: 'gfx', ui: 'ui', audio: 'audio', scenes: '장면', main: 'main', dev: 'dev', outside: 'src 밖', src: 'src 바로 아래' };
+
+function layerVerdict(from, to) {
+  const lf = layerOf(from);
+  const lt = layerOf(to);
+  const isSimCore = lf === 'sim' && !from.startsWith('src/sim/ai/') && !from.startsWith('src/sim/specials/');
+  if (isSimCore && from !== 'src/sim/index.js' && (to.startsWith('src/sim/ai/') || to.startsWith('src/sim/specials/'))) {
+    return 'sim-core 의 파일은 ./ai/ · ./specials/ 를 직접 들여오지 않는다 — 주입받는다 (18.2절)';
+  }
+  if ((from.startsWith('src/sim/ai/') || from.startsWith('src/sim/specials/')) && (to === 'src/sim/index.js' || to === 'src/sim/core.js')) {
+    return 'sim-ai · sim-specials 는 sim 의 index.js · core.js 를 들여오지 않는다 (18.2절)';
+  }
+  if (lf === 'dev') return lt === 'sim' ? 'src/dev/** 는 src/sim/** 을 들여오지 않는다 (18.3절)' : null;
+  if (lf === 'scenes' || lf === 'main') return null;
+  if (!KNOWN_LAYERS.has(lf)) return `${from} 는 2.2절의 표에 없는 자리다`;
+  if (lf === 'sim' && (to === 'src/core/rng.js' || to === 'src/core/math.js')) return null;
+  if (lf === 'ui' && (from === 'src/ui/tournament.js' || from === 'src/ui/practice.js') && to === 'src/sim/index.js') return null;
+  if (LAYER_ALLOW[lf].includes(lt)) return null;
+  const extra = lf === 'sim' ? ' (core 는 rng.js · math.js 만)' : '';
+  return `${LAYER_NAME[lf]} 는 ${LAYER_NAME[lt] || lt} 를 들여오지 않는다${extra} (2.2절)`;
+}
+
+// ── 대상 파일 ─────────────────────────────────────────────────────────────────
+
+const DATA_FILES = new Set(['src/data/roster.json', 'src/data/balance.js', 'src/data/pitches.js']);
+const LAB_SCENES = new Set(['viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview'].map((s) => `src/scenes/${s}.js`));
+const DYNAMIC_OK = new Set(['src/core/scenes.js', 'src/scenes/boot.js', 'src/data/index.js']);
+const XML_NS = ['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/1999/xlink'];
+
+function isSimPure(r) { return r.startsWith('src/sim/') || r === 'src/core/rng.js' || r === 'src/core/math.js'; }
+function isRender(r) { return r.startsWith('src/gfx/') || r.startsWith('src/ui/') || r.startsWith('src/audio/'); }
+function textChecked(r) {
+  return !(r === 'src/ui/text.js' || r.startsWith('src/data/') || r.startsWith('src/dev/') || LAB_SCENES.has(r));
+}
+
+// ── 규칙: JS 파일 하나 ─────────────────────────────────────────────────────────
+
+function checkJsFile(r, text) {
+  const scan = scanJs(text);
+  const starts = lineStarts(text);
+  const at = (off) => lineOf(starts, off);
+  const { code, nc } = scan;
+  const imports = findImports(scan);
+
+  // layer · dynamic-import · resolve
+  for (const imp of imports) {
+    const line = at(imp.offset);
+    if (imp.kind === 'dynamic' && !imp.literal) {
+      if (!DYNAMIC_OK.has(r)) report('dynamic-import', 'FAIL', r, line, '글자 그대로가 아닌 import(…) — 허용은 src/core/scenes.js · src/scenes/boot.js · src/data/index.js 뿐 (16.7절)');
+      continue;
+    }
+    const spec = imp.spec;
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(spec) || spec.startsWith('//')) { report('layer', 'FAIL', r, line, `'${spec}' 를 들여옴 — 바깥 주소에서 들여오지 않는다 (2.1절)`); continue; }
+    if (spec === 'three' || spec.startsWith('three/')) {
+      if (r !== 'src/gfx/three.js') report('layer', 'FAIL', r, line, `'${spec}' 를 들여옴 — three 는 src/gfx/three.js 에서만 들여온다 (2.2절)`);
+      continue;
+    }
+    if (spec === 'node:fs/promises') {
+      if (r !== 'src/data/index.js' || imp.kind !== 'dynamic') report('layer', 'FAIL', r, line, `'${spec}' 를 들여옴 — src/data/index.js 의 동적 import 만 된다 (2.2절)`);
+      continue;
+    }
+    if (!spec.startsWith('.') && !spec.startsWith('/')) { report('layer', 'FAIL', r, line, `'${spec}' 를 들여옴 — 맨 이름은 three 만 (빌드 없음, 2.1절)`); continue; }
+    const target = spec.startsWith('/') ? spec.slice(1) : resolveSpec(r, spec);
+    const why = layerVerdict(r, target);
+    if (why) report('layer', 'FAIL', r, line, `'${spec}' 를 들여옴 — ${why}`);
+    if (!exists(target)) report('resolve', 'WARN', r, line, `'${spec}' → ${target} 이 아직 없음`);
+  }
+
+  // sim-pure · sim-order
+  if (isSimPure(r)) {
+    const banned = /(?<![.\w$])(Math\s*\.\s*random|Date|performance|window|document|globalThis|self|navigator|localStorage|setTimeout|setInterval|requestAnimationFrame|fetch|async|await)(?![\w$])|(?<![.\w$])import\s*\(/g;
+    let m;
+    while ((m = banned.exec(code)) !== null) {
+      const objKey = /[{,]\s*$/.test(code.slice(Math.max(0, m.index - 40), m.index)) && /^\s*:/.test(code.slice(m.index + m[0].length));
+      if (objKey) continue;   // { window: 1 } 같은 객체 열쇠는 전역을 읽지 않는다
+      report('sim-pure', 'FAIL', r, at(m.index), `'${m[0].replace(/\s+/g, '')}' — 시뮬레이션은 순수하고 동기다 (8.3절 · 3.1절)`);
+    }
+  }
+  if (r.startsWith('src/sim/')) {
+    let m;
+    const sortNoArg = /\.sort\s*\(\s*\)/g;
+    while ((m = sortNoArg.exec(code)) !== null) report('sim-order', 'FAIL', r, at(m.index), '인자 없는 .sort() — 비교 함수와 같을 때의 id 가르기를 준다 (8.3절 2번)');
+    const forIn = /\bfor\s*\(\s*(?:const|let|var)?\s*[\w$]+\s+in\b/g;
+    while ((m = forIn.exec(code)) !== null) report('sim-order', 'WARN', r, at(m.index), 'for … in — 열쇠 순서에 기대지 않는지 본다 (8.3절 2번)');
+    const objIter = /\bObject\s*\.\s*(keys|values|entries)\s*\(/g;
+    while ((m = objIter.exec(code)) !== null) report('sim-order', 'WARN', r, at(m.index), `Object.${m[1]} — 상태에 쓰면 열쇠 순서에 기대지 않는지 본다 (8.3절 2번)`);
+  }
+
+  // ext-url (문자열 · 템플릿)
+  for (const s of scan.strings) {
+    if (s.kind === 'regex') continue;
+    const urls = s.value.match(/https?:\/\/[^\s'"`)]*/gi) || [];
+    for (const u of urls) if (!XML_NS.some((ns) => u === ns || u.startsWith(ns + '"'))) report('ext-url', 'FAIL', r, at(s.start), `'${u.slice(0, 60)}' — 바깥 주소를 쓰지 않는다 (2.1절)`);
+    if (/^\/\/[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$)/i.test(s.value)) report('ext-url', 'FAIL', r, at(s.start), `'${s.value.slice(0, 60)}' — 프로토콜 없는 바깥 주소 (2.1절)`);
+  }
+
+  // csp
+  {
+    let m;
+    const fails = [
+      [/(?<![.\w$])eval\s*\(/g, 'eval('],
+      [/\bnew\s+Function\b/g, 'new Function'],
+      [/(?<![.\w$])Function\s*\(/g, 'Function('],
+      [/\bdocument\s*\.\s*write(ln)?\s*\(/g, 'document.write'],
+    ];
+    for (const [re, what] of fails) while ((m = re.exec(code)) !== null) report('csp', 'FAIL', r, at(m.index), `${what} — CSP script-src 'self' 에서 막힌다 (2.1절)`);
+    const strTimer = /\bset(Timeout|Interval)\s*\(\s*['"`]/g;
+    while ((m = strTimer.exec(nc)) !== null) report('csp', 'FAIL', r, at(m.index), `문자열을 받은 set${m[1]} — 함수를 넘긴다 (2.1절)`);
+    const setStyle = /\bsetAttribute\s*\(\s*['"`]style['"`]/g;
+    while ((m = setStyle.exec(nc)) !== null) report('csp', 'FAIL', r, at(m.index), "setAttribute('style', …) — style-src 'self' 에서 막힌다. el.style.x = … 를 쓴다 (2.1절)");
+    for (const s of scan.strings) {
+      if (s.kind === 'regex') continue;
+      const v = s.value;
+      const hit = /javascript:/i.test(v) ? 'javascript:'
+        : /<script/i.test(v) ? '<script' : /<style/i.test(v) ? '<style'
+          : /\bstyle\s*=\s*["'\\]/i.test(v) ? 'style="' : /(^|[\s"'])on[a-z]+\s*=/i.test(v) && /</.test(v) ? 'on…= 속성' : null;
+      if (hit) report('csp', 'FAIL', r, at(s.start), `글자 속의 ${hit} — CSP 에서 막힌다 (2.1절)`);
+    }
+    const inner = /\.\s*(innerHTML|outerHTML)\s*(\+?=)(?!=)/g;
+    while ((m = inner.exec(code)) !== null) report('csp', 'WARN', r, at(m.index), `${m[1]} ${m[2]} — 바뀌지 않는 틀에만 쓰고 주소의 값을 넣지 않는다 (16.7절)`);
+  }
+
+  // console
+  {
+    let m;
+    const bad = /\bconsole\s*\.\s*(log|debug|info)\b|(?<![.\w$])debugger(?![\w$])/g;
+    while ((m = bad.exec(code)) !== null) report('console', 'FAIL', r, at(m.index), `${m[0].replace(/\s+/g, '')} 를 남기지 않는다 — 알림은 console.warn('[hk:<담당>] …') (2.5절)`);
+    const warn = /\bconsole\s*\.\s*warn\s*\(/g;
+    while ((m = warn.exec(code)) !== null) {
+      const rest = nc.slice(m.index + m[0].length, m.index + m[0].length + 40);
+      if (!/^\s*(['"`])\[hk:/.test(rest)) report('console', 'WARN', r, at(m.index), "console.warn 의 첫 인자가 '[hk:<담당>] …' 글자가 아님 (2.5절)");
+    }
+  }
+
+  // text: 문자열 속 한글 (console.warn 의 인자는 괜찮다)
+  if (textChecked(r)) {
+    const warnRanges = [];
+    const warnRe = /\bconsole\s*\.\s*warn\s*\(/g;
+    let m;
+    while ((m = warnRe.exec(code)) !== null) {
+      let depth = 1, j = m.index + m[0].length;
+      while (j < code.length && depth > 0) { if (code[j] === '(') depth++; else if (code[j] === ')') depth--; j++; }
+      warnRanges.push([m.index, j]);
+    }
+    for (const s of scan.strings) {
+      if (s.kind === 'regex' || !/[가-힣]/.test(s.value)) continue;
+      if (warnRanges.some(([a, b]) => s.start >= a && s.start < b)) continue;
+      report('text', 'WARN', r, at(s.start), `글자 속 한글 '${s.value.slice(0, 24)}' — 화면 글자는 src/ui/text.js 에 둔다 (2.4절)`);
+    }
+  }
+
+  // render-ro
+  if (isRender(r)) {
+    let m;
+    const assign = /(?<![.\w$])match\s*((?:\.\s*[\w$]+|\[[^\]\n]*\])+)\s*(\+\+|--|(?:[+\-*/%]|\*\*|<<|>>>?|&&?|\|\|?|\^|\?\?)?=(?!=))/g;
+    while ((m = assign.exec(code)) !== null) report('render-ro', 'FAIL', r, at(m.index), `match${m[1].replace(/\s+/g, '')} ${m[2]} — 렌더 · UI · 소리는 match 에 쓰지 않는다 (20.13절)`);
+    const pre = /(\+\+|--)\s*match\s*[.[]/g;
+    while ((m = pre.exec(code)) !== null) report('render-ro', 'FAIL', r, at(m.index), `${m[1]}match… — 렌더 · UI · 소리는 match 에 쓰지 않는다 (20.13절)`);
+  }
+}
+
+// ── 규칙: CSS 파일 하나 ────────────────────────────────────────────────────────
+
+const CSS_PREFIX = { 'css/base.css': 'hk-', 'css/ui.css': 'ui-', 'css/hud.css': 'hud-', 'css/touch.css': 'tp-', 'css/cutin.css': 'ci-', 'css/fx2d.css': 'fx2d-' };
+
+function stripCss(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+}
+
+function checkCssFile(r, text) {
+  const clean = stripCss(text);
+  const starts = lineStarts(text);
+  let m;
+  const urlRe = /https?:\/\/[^\s'")]*/gi;
+  while ((m = urlRe.exec(clean)) !== null) if (!XML_NS.some((ns) => m[0].startsWith(ns))) report('ext-url', 'FAIL', r, lineOf(starts, m.index), `'${m[0].slice(0, 60)}' — 바깥 주소를 쓰지 않는다 (2.1절)`);
+  const protoRel = /(url\(\s*['"]?|@import\s+['"])\/\//gi;
+  while ((m = protoRel.exec(clean)) !== null) report('ext-url', 'FAIL', r, lineOf(starts, m.index), '프로토콜 없는 바깥 주소 (2.1절)');
+  const prefix = CSS_PREFIX[r];
+  if (!prefix) return;
+  // 선택자 부분만: 문자열 · url() 을 지우고 { 앞의 글을 본다
+  const sel = clean.replace(/(['"])(?:\\.|(?!\1)[^\\\n])*\1/g, (s) => s.replace(/[^\n]/g, ' ')).replace(/url\([^)]*\)/gi, (s) => s.replace(/[^\n]/g, ' '));
+  let last = 0;
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i];
+    if (c === '{') {
+      const prelude = sel.slice(last, i);
+      if (!/^\s*@/.test(prelude)) {
+        const cls = /\.(-?[a-zA-Z_][\w-]*)/g;
+        let k;
+        while ((k = cls.exec(prelude)) !== null) {
+          if (!k[1].startsWith(prefix)) report('names', 'WARN', r, lineOf(starts, last + k.index), `클래스 .${k[1]} — ${r} 의 클래스 머리말은 '${prefix}' (2.4절)`);
+        }
+      }
+      last = i + 1;
+    } else if (c === '}' || c === ';') last = i + 1;
+  }
+}
+
+// ── 규칙: index.html ──────────────────────────────────────────────────────────
+
+const HTML_IMPORT_MAP = { imports: { three: './vendor/three/three.module.js', 'three/addons/': './vendor/three/addons/' } };
+const HTML_IDS = ['hk-root', 'hk-canvas', 'hk-fx2d', 'hk-hud', 'hk-cutin', 'hk-touch', 'hk-screens', 'hk-system'];
+const HTML_CSS = ['fonts', 'base', 'fx2d', 'ui', 'hud', 'touch', 'cutin'].map((n) => `css/${n}.css`);
+
+function deepEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+function checkHtml(r, text) {
+  const starts = lineStarts(text);
+  const at = (off) => lineOf(starts, off);
+  const clean = text.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
+  const fail = (line, msg) => report('html', 'FAIL', r, line, `${msg} (2.6절)`);
+  if (!/<html\b(?=[^>]*\blang\s*=\s*["']ko["'])(?=[^>]*\bdata-hk\s*=\s*["']loading["'])[^>]*>/i.test(clean)) fail(1, '<html lang="ko" data-hk="loading"> 가 아님');
+  const scripts = [];
+  const sre = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  let m;
+  while ((m = sre.exec(clean)) !== null) scripts.push({ attrs: m[1], body: m[2], off: m.index });
+  const maps = scripts.filter((s) => /\btype\s*=\s*["']?importmap/i.test(s.attrs));
+  if (maps.length !== 1) fail(maps[0] ? at(maps[0].off) : 1, `import map 이 ${maps.length}개 — 1개여야 한다`);
+  else {
+    let json = null;
+    try { json = JSON.parse(maps[0].body); } catch { /* 아래에서 알린다 */ }
+    if (!json) fail(at(maps[0].off), 'import map 이 JSON 이 아님');
+    else if (!deepEqual(json, HTML_IMPORT_MAP)) fail(at(maps[0].off), `import map 이 2.6절과 다름: ${JSON.stringify(json).slice(0, 120)}`);
+  }
+  const mains = scripts.filter((s) => /\btype\s*=\s*["']module["']/i.test(s.attrs) && /\bsrc\s*=\s*["'](\.\/)?src\/main\.js["']/i.test(s.attrs));
+  if (mains.length !== 1) fail(1, `<script type="module" src="src/main.js"> 가 ${mains.length}개 — 1개여야 한다`);
+  for (const s of scripts) {
+    if (maps.includes(s) || mains.includes(s)) continue;
+    fail(at(s.off), `다른 <script> 가 있음: <script${s.attrs.slice(0, 60)}>`);
+  }
+  for (const id of HTML_IDS) if (!new RegExp(`\\bid\\s*=\\s*["']${id}["']`).test(clean)) fail(1, `id="${id}" 가 없음`);
+  const links = [];
+  const lre = /<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*>/gi;
+  while ((m = lre.exec(clean)) !== null) { const h = /\bhref\s*=\s*["']([^"']+)["']/i.exec(m[0]); links.push(h ? h[1].replace(/^\.\//, '') : '?'); }
+  if (!deepEqual(links, HTML_CSS)) fail(1, `CSS 링크가 2.6절의 일곱과 순서가 아님: ${links.join(' ')}`);
+  // ext-url · csp
+  const urlRe = /https?:\/\/[^\s'"<>)]*/gi;
+  while ((m = urlRe.exec(clean)) !== null) if (!XML_NS.some((ns) => m[0].startsWith(ns))) report('ext-url', 'FAIL', r, at(m.index), `'${m[0].slice(0, 60)}' — 바깥 주소를 쓰지 않는다 (2.1절)`);
+  const protoRel = /\b(src|href)\s*=\s*["']\/\//gi;
+  while ((m = protoRel.exec(clean)) !== null) report('ext-url', 'FAIL', r, at(m.index), '프로토콜 없는 바깥 주소 (2.1절)');
+  const tags = /<[a-z][^>]*>/gi;
+  while ((m = tags.exec(clean)) !== null) {
+    const tag = m[0];
+    if (/\son[a-z]+\s*=/i.test(tag)) report('csp', 'FAIL', r, at(m.index), `인라인 이벤트 속성: ${tag.slice(0, 60)} (2.1절)`);
+    if (/\sstyle\s*=/i.test(tag)) report('csp', 'FAIL', r, at(m.index), `style="…" 속성: ${tag.slice(0, 60)} (2.1절)`);
+    if (/javascript:/i.test(tag)) report('csp', 'FAIL', r, at(m.index), `javascript: 주소: ${tag.slice(0, 60)} (2.1절)`);
+    if (/^<style\b/i.test(tag)) report('csp', 'FAIL', r, at(m.index), '<style> 요소 (2.1절)');
+  }
+}
+
+// ── 18.4절: 이정표의 파일과 이름 ────────────────────────────────────────────────
+
+const N = (s) => s.trim().split(/\s+/);
+const MILESTONE_FILES = {
+  M0: [
+    ['index.html'], ['css/base.css'], ['css/fx2d.css'], ['css/ui.css'], ['css/hud.css'], ['css/touch.css'], ['css/cutin.css'],
+    ['src/data/index.js', N('BALANCE PITCHES PITCH_DEFAULT loadData dataReady listTeams getTeam listHeroes getHero getSpecial heroSpecials getSummon listPitches getPitch getDifficulty elementInfo statLerp resolveTeam resolveKits validateData')],
+    ['src/data/enums.js', N('SLOTS ROLES PHASES STATES KINDS ARCHETYPES ELEMENTS LAUNCHES GUARDS IMPACTS CAMERAS ATK_STYLES DIFFICULTIES QUALITIES DEVICES EVENTS')],
+    ['src/data/validate.js', ['validateData']],
+    ['src/core/params.js', N('PARAM_SPEC parseParams matchIntentFromParams withOverrides paramsToSearch')],
+    ['src/core/loop.js', ['createLoop']], ['src/core/input.js', ['createInput']], ['src/core/bus.js', ['createBus']], ['src/core/save.js', ['createSave']],
+    ['src/core/rng.js', N('hashSeed makeRng rand randRange randInt randSign randPick chance')],
+    ['src/core/math.js', N('clamp clamp01 lerp invLerp remap smoothstep wrapAngle angleDiff approach approachAngle damp hypot2 dist2 crossed')],
+    ['src/core/assets.js', ['createAssets']], ['src/core/scenes.js', ['createScenes']], ['src/core/debug.js', ['installDebug']],
+    ['src/main.js'], ['src/scenes/boot.js', ['default']], ['src/scenes/menu.js', ['default']], ['src/scenes/match.js', ['default']],
+    ['src/dev/mockmatch.js', N('createMockMatch mockSummary mockInfo CAROUSEL_SCENES createCarousel checkMock')],
+    ['src/dev/nullmods.js', N('NullModule NullStage NullChars NullFx NullCamera NullUI NullAudio NULLS isStub')],
+    ['src/gfx/three.js', [], 'three'],
+    ['src/sim/index.js', N('SIM_VERSION createMatch step neutralInput serialize deserialize hashMatch summarize createRunner debugScenario')],
+    ['src/sim/core.js', ['makeSim']], ['src/sim/fallback.js', N('FallbackAI FallbackSpecials')],
+    ['src/sim/ai/index.js', N('initAI thinkAI aiClashMash aiGkSpecial')],
+    // 계약과 다름: 18.4절은 "8.6절의 열" 이라 적었지만 8.6절의 목록은 열하나다. 열하나를 다 본다.
+    ['src/sim/specials/index.js', N('initSpecials specialKindFor canUseSpecial requestSpecial commitSpecialRequests interruptSpecial updateSpecials onCineStart onCineTick onCineEnd promptPress')],
+    ['tools/serve.mjs', ['startServer']], ['tools/check.mjs'], ['tools/schema.mjs', N('EVENT_FIELDS checkMatch checkEvent diffMatch')], ['tools/manifest.mjs', ['buildManifest']],
+  ],
+  M1: [
+    ...N('match step input actions rules hazards').map((f) => [`src/sim/${f}.js`]),
+    ['src/sim/events.js', ['emit']],
+    ['src/sim/time.js', N('requestHitStop requestSlow clearSlow applyFeel startCine')],
+    ['src/sim/players.js', N('setState canAct isHittable teamX addKi spendKi stagger launch knockdown stun playersInRadius')],
+    ['src/sim/physics.js', N('ballGive ballKick ballFree ballSpecial predictBall ballLanding')],
+    ['src/sim/combat.js', ['applyHit']], ['src/sim/keeper.js', N('gkCatch gkParry')],
+    ['src/sim/debug.js', ['worldHash']],
+    ['src/sim/ai/index.js', N('initAI thinkAI aiClashMash aiGkSpecial'), 'real'],
+    ...N('team field gk util').map((f) => [`src/sim/ai/${f}.js`]),
+    ['tools/simtest.mjs'], ['tools/simtest/gdd18.json'], ['src/scenes/simview.js', ['default']],
+  ],
+  M2: [
+    ['src/gfx/gltf.js', N('initGltf loadGLB loadTexture canvasTexture disposeObject')],
+    ['src/gfx/quality.js', N('TIERS QUALITY detectTier resolveQuality createAutoQuality')],
+    ['src/gfx/stage.js', ['Stage']], ['src/gfx/post.js'],
+    ...N('pitch sky lights goals props crowd weather hazards').map((f) => [`src/gfx/stage/${f}.js`]),
+    ['src/gfx/chars.js', ['Chars']],
+    ...N('actor animator procanim placeholder outline markers ball').map((f) => [`src/gfx/chars/${f}.js`]),
+    ['src/gfx/chars/animmap.js', N('LAUNCH_ANIM GUARD_ANIM DRIBBLE_ANIM DEFENSE_ANIM')],
+    ['src/gfx/camera.js', ['CameraDirector']], ['src/gfx/camera/follow.js'], ['src/gfx/camera/shake.js'],
+    ['src/gfx/fx/index.js', ['Fx']], ['src/gfx/fx/feel.js'], ['src/gfx/fx/particles.js'],
+    ['src/ui/index.js', ['UI']], ['src/ui/hud.js'], ['src/ui/text.js'],
+    ['src/audio/index.js', ['AudioSys']], ['src/audio/synth.js'], ['src/audio/sfx.js'],
+    ['src/scenes/viewer.js', ['default']], ['src/scenes/stagelab.js', ['default']], ['tools/shot.mjs'],
+  ],
+  M3: [
+    ['src/sim/specials/index.js', N('initSpecials specialKindFor canUseSpecial requestSpecial commitSpecialRequests interruptSpecial updateSpecials onCineStart onCineTick onCineEnd promptPress'), 'real'],
+    ['src/sim/specials/choreo.js', ['CHOREO']],
+    ...N('shot dribble defense save clash prompt ultimate').map((f) => [`src/sim/specials/${f}.js`]),
+    ...N('elements archetypes impacts summons ents ballfx hazardfx screen trails shock decals').map((f) => [`src/gfx/fx/${f}.js`]),
+    ['src/gfx/camera/director.js'], ['src/gfx/camera/shots.js'],
+    ['src/ui/cutin.js'], ['src/ui/portrait.js'],
+    ['src/scenes/fxlab.js', ['default']], ['src/scenes/camlab.js', ['default']],
+  ],
+  M4: [
+    ['src/ui/flow.js'],
+    ...N('title menu teamselect pitchselect matchoptions vs loading pause halftime result cup dream practice settings help').map((f) => [`src/ui/screens/${f}.js`]),
+    ...N('tournament dreamteam practice touch').map((f) => [`src/ui/${f}.js`]),
+    ...N('music crowd voice mixer').map((f) => [`src/audio/${f}.js`]),
+    ['src/scenes/uilab.js', ['default']], ['src/scenes/audiolab.js', ['default']],
+  ],
+  M5: [],
+};
+
+const THREE_LINES = [
+  "export * from 'three';",
+  "export { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';",
+  "export * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';",
+  "export * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';",
+  "export { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';",
+  "export { RenderPass } from 'three/addons/postprocessing/RenderPass.js';",
+  "export { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';",
+  "export { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';",
+  "export { OutputPass } from 'three/addons/postprocessing/OutputPass.js';",
+  "export { FXAAShader } from 'three/addons/shaders/FXAAShader.js';",
+  "export { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';",
+];
+
+/** 파일의 주인 (1장의 표) — 없는 파일을 누구에게 물을지 보이려고. */
+function ownerOf(r) {
+  const rules = [
+    [/^(index\.html|css\/base\.css|src\/main\.js|src\/core\/|src\/dev\/|src\/scenes\/(boot|menu|match)\.js)/, 'core'],
+    [/^src\/data\//, 'data'], [/^src\/sim\/ai\//, 'sim-ai'], [/^src\/sim\/specials\//, 'sim-specials'], [/^src\/sim\//, 'sim-core'],
+    [/^(src\/gfx\/(three|gltf|quality|stage|post)|src\/gfx\/stage\/|src\/scenes\/stagelab)/, 'gfx-stage'],
+    [/^(src\/gfx\/chars|src\/scenes\/viewer)/, 'gfx-chars'], [/^(src\/gfx\/fx\/|css\/fx2d|src\/scenes\/fxlab)/, 'gfx-fx'],
+    [/^(src\/gfx\/camera|src\/scenes\/camlab)/, 'gfx-camera'], [/^(src\/ui\/|css\/(ui|hud|touch|cutin)\.css|src\/scenes\/uilab)/, 'ui'],
+    [/^(src\/audio\/|src\/scenes\/audiolab)/, 'audio'], [/^(tools\/|src\/scenes\/simview)/, 'tools'],
+  ];
+  for (const [re, who] of rules) if (re.test(r)) return who;
+  return '?';
+}
+
+function checkThreeContent() {
+  const text = scanJs(readText('src/gfx/three.js')).nc;
+  const stmts = text.split(';').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean).map((s) => `${s};`);
+  const want = THREE_LINES.map((s) => s.replace(/\s+/g, ' '));
+  const missing = want.filter((w) => !stmts.includes(w));
+  const extra = stmts.filter((s) => !want.includes(s));
+  return [...missing.map((s) => `빠진 줄: ${s}`), ...extra.map((s) => `더한 줄: ${s.slice(0, 80)}`)];
+}
+
+function checkExports(required) {
+  const reqIdx = required ? MILESTONES.indexOf(required) : -1;
+  const cache = new Map();
+  for (let mi = 0; mi < MILESTONES.length; mi++) {
+    const ms = MILESTONES[mi];
+    const isReq = mi <= reqIdx;
+    const lvl = isReq ? 'FAIL' : 'MISS';
+    const list = MILESTONE_FILES[ms];
+    let have = 0;
+    const seen = new Set();
+    for (const [file, names = [], special] of list) {
+      const key = `${file}|${special || ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (!exists(file)) { report('exports', lvl, file, 0, `${ms} 파일 없음 (담당 ${ownerOf(file)})`); continue; }
+      have += 1;
+      if (special === 'three') {
+        for (const d of checkThreeContent()) report('exports', isReq || mi === 0 ? 'FAIL' : 'WARN', file, 0, `2.2절의 내용과 다름 — ${d}`);
+        continue;
+      }
+      if (/\.(js|mjs)$/.test(file) && names.length) {
+        const got = exportedNames(file, cache);
+        const lack = names.filter((nm) => !got.has(nm));
+        if (lack.length) report('exports', lvl, file, 0, `${ms} 이름이 없음: ${lack.join(' ')} (담당 ${ownerOf(file)})`);
+      }
+      if (special === 'real') {
+        const imps = findImports(scanJs(readText(file)));
+        if (imps.some((x) => x.spec && /(^|\/)fallback\.js$/.test(x.spec))) report('exports', lvl, file, 0, `${ms} 은 진짜 구현이어야 함 — 아직 첫날 자리 표시(../fallback.js) 그대로 (18.2절, 담당 ${ownerOf(file)})`);
+      }
+    }
+    const total = seen.size;
+    if (total) report('exports', 'INFO', ms, 0, `파일 ${have}/${total}${isReq ? ' (요구됨)' : ''}`);
+  }
+}
+
+// ── node-load ─────────────────────────────────────────────────────────────────
+
+const NODE_LOAD = ['src/data/index.js', 'src/sim/index.js', 'src/core/rng.js', 'src/core/math.js'];
+
+function checkNodeLoad(required) {
+  const lvl = required ? 'FAIL' : 'MISS';
+  for (const file of NODE_LOAD) {
+    if (!exists(file)) { report('node-load', lvl, file, 0, `파일 없음 — 불러 볼 수 없음 (담당 ${ownerOf(file)})`); continue; }
+    const url = pathToFileURL(abs(file)).href;
+    const extra = file === 'src/data/index.js'
+      ? 'await m.loadData(); const v = m.validateData(); if (!v.ok) process.stdout.write("VALIDATE " + v.errors.length + " " + (v.errors[0] || "") + "\\n");'
+      : '';
+    const script = `const m = await import(${JSON.stringify(url)}); ${extra}`;
+    const res = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 15000, cwd: ROOT });
+    if (res.error) { report('node-load', 'FAIL', file, 0, `node 에서 불러오지 못함: ${res.error.message}`); continue; }
+    if (res.status !== 0) {
+      const msg = (res.stderr || '').split('\n').find((l) => /Error|error/.test(l)) || (res.stderr || '').trim().split('\n')[0] || `종료 코드 ${res.status}`;
+      report('node-load', 'FAIL', file, 0, `node 에서 던짐 — 시뮬레이션 쪽은 DOM 없이 떠야 한다 (BRIEF 3장): ${msg.trim().slice(0, 160)}`);
+      continue;
+    }
+    const v = /VALIDATE (\d+) (.*)/.exec(res.stdout || '');
+    if (v) report('node-load', 'WARN', file, 0, `불러왔지만 validateData() 오류 ${v[1]}건: ${v[2].slice(0, 120)}`);
+  }
+}
+
+// ── names · size · json ───────────────────────────────────────────────────────
+
+const KB = 1024;
+const BUDGET_CODE = 1.2 * 1024 * 1024;   // 17.4절: src/** + css/**
+const BUDGET_DATA = 0.35 * 1024 * 1024;  // 17.4절: 데이터 세 파일
+
+/** 보통 실행(메뉴 · 경기)에서는 받지 않는 파일: dev=1 · mock=1 의 받침과 주소로만 여는 실험실 장면 */
+function isDevOnly(r) { return r.startsWith('src/dev/') || LAB_SCENES.has(r); }
+
+function checkNamesAndSize(files) {
+  let codeTotal = 0;
+  let dataTotal = 0;
+  let devTotal = 0;
+  for (const r of files) {
+    if (r === 'index.html') continue;
+    const base = r.split('/').pop();
+    // 계약과 다름: roster.json 은 3장이 정한 데이터 파일이라 이름 규칙([a-z0-9_]+.(js|css))에서 뺀다.
+    if (!DATA_FILES.has(r) && !/^[a-z0-9_]+\.(js|css)$/.test(base)) report('names', 'FAIL', r, 0, `파일 이름이 [a-z0-9_]+.(js|css) 가 아님 (2.4절)`);
+    const size = fs.statSync(abs(r)).size;
+    if (DATA_FILES.has(r)) { dataTotal += size; continue; }
+    if (size > 150 * KB) report('size', 'WARN', r, 0, `${(size / KB).toFixed(0)} KB — 파일 하나가 150 KB 를 넘음`);
+    // 계약과 다름: 17.4절의 1.2 MB 는 "타이틀까지의 합" 의 한 줄이다. 받침(src/dev/**)과 실험실 장면은 ?dev=1 · ?mock=1 · ?scene=<실험실>
+    // 로만 받고 보통 실행은 받지 않으므로 그 예산에서 빼고 따로 INFO 로 적는다.
+    if (isDevOnly(r)) { devTotal += size; continue; }
+    codeTotal += size;
+  }
+  // 계약과 다름: 데이터 세 파일은 17.4절에서 따로 0.35 MB 예산을 가지므로 src+css 1.2 MB 와 파일당 150 KB 에서 빼고 따로 잰다.
+  if (codeTotal > BUDGET_CODE) report('size', 'FAIL', 'src+css', 0, `${(codeTotal / 1048576).toFixed(2)} MB — 17.4절의 예산 1.2 MB 를 넘음`);
+  else report('size', 'INFO', 'src+css', 0, `${(codeTotal / 1048576).toFixed(3)} MB / 1.2 MB (데이터 세 파일 ${(dataTotal / 1048576).toFixed(3)} MB / 0.35 MB, 받침 · 실험실 ${(devTotal / 1048576).toFixed(3)} MB 는 따로)`);
+  if (dataTotal > BUDGET_DATA) report('size', 'FAIL', 'src/data', 0, `데이터 세 파일 ${(dataTotal / 1048576).toFixed(2)} MB — 17.4절의 예산 0.35 MB 를 넘음`);
+  for (const r of walkFiles('assets/heroes')) {
+    if (!r.endsWith('.glb')) continue;
+    const size = fs.statSync(abs(r)).size;
+    if (size > 600 * KB) report('size', 'WARN', r, 0, `${(size / KB).toFixed(0)} KB — 영웅 GLB 가 600 KB 를 넘음 (17.4절)`);
+  }
+}
+
+function checkJson() {
+  const targets = ['src/data/roster.json', ...walkFiles('assets').filter((r) => /\/index[^/]*\.json$/.test(r)), 'assets/props/layouts.json'];
+  for (const r of [...new Set(targets)]) {
+    if (!exists(r)) { report('json', 'MISS', r, 0, '파일 없음'); continue; }
+    try { JSON.parse(readText(r)); } catch (e) { report('json', 'FAIL', r, 0, `JSON.parse 실패: ${e.message.slice(0, 120)}`); }
+  }
+}
+
+// ── choreo (20.14절) ──────────────────────────────────────────────────────────
+
+const DOC = 'docs/ARCHITECTURE.md';
+
+/** 문서의 마크다운 표 → [{ h3, sub, header, rows, line, rowLines }] */
+function parseDocTables(md) {
+  const lines = md.split('\n');
+  const tables = [];
+  let h3 = '';
+  let sub = '';
+  const cells = (line) => line.replace(/\\\|/g, '\u0000').trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.replace(/\u0000/g, '|').trim());
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const h = /^###\s+(\d+(?:\.\d+)*)\b/.exec(line);
+    if (h) { h3 = h[1]; sub = ''; continue; }
+    if (/^##\s/.test(line)) { h3 = ''; sub = ''; continue; }
+    const s = /^\*\*\(([가-힣])\)/.exec(line);
+    if (s) { sub = s[1]; continue; }
+    if (line.startsWith('|') && i + 1 < lines.length && /^\|\s*:?-{3,}/.test(lines[i + 1])) {
+      const t = { h3, sub, header: cells(line), rows: [], rowLines: [], line: i + 1 };
+      let j = i + 2;
+      while (j < lines.length && lines[j].startsWith('|')) { t.rows.push(cells(lines[j])); t.rowLines.push(j + 1); j++; }
+      tables.push(t);
+      i = j - 1;
+    }
+  }
+  return tables;
+}
+
+const ticks = (cell) => [...String(cell || '').matchAll(/`([^`]+)`/g)].map((m) => m[1].trim());
+const firstColTokens = (t) => new Set(t.rows.flatMap((r) => ticks(r[0])));
+
+const CLIP_STOP = new Set(N('act loop state hold sync seg stride free contact hit release grab body move sub at rate windup active recovery takeoff swing'));
+
+function checkChoreo(BALANCE, ENUMS) {
+  const need = [DOC, 'src/data/roster.json', 'assets/clips/index.json'];
+  for (const f of need) if (!exists(f)) { report('choreo', 'FAIL', f, 0, '파일 없음 — choreo 검사를 할 수 없음'); return; }
+  const md = readText(DOC);
+  const rosterText = readText('src/data/roster.json');
+  let roster, clipIndex;
+  try { roster = JSON.parse(rosterText); clipIndex = JSON.parse(readText('assets/clips/index.json')); } catch (e) { report('choreo', 'FAIL', 'src/data/roster.json', 0, `JSON 을 읽지 못함: ${e.message}`); return; }
+  const clips = new Set((clipIndex.clips || []).map((c) => c.n));
+  const tables = parseDocTables(md);
+  const find = (h3, sub, pred = () => true) => tables.filter((t) => t.h3 === h3 && (sub === null || t.sub === sub) && pred(t));
+  const one = (label, list) => { if (!list.length) report('choreo', 'FAIL', DOC, 0, `명세 표를 찾지 못함: ${label}`); return list[0] || null; };
+
+  // (가)–(마), 20.6 · 20.9 · 20.10 · 13.5 의 줄
+  const tLaunch = one('14.5 (나) LAUNCH_ANIM', find('14.5', '나'));
+  const tGuard = one('14.5 (라) GUARD_ANIM', find('14.5', '라'));
+  const tArch = one('14.5 (마) DRIBBLE_ANIM · DEFENSE_ANIM', find('14.5', '마'));
+  const tImpact = one('20.9 임팩트', find('20.9', null));
+  const tCamera = one('20.10 카메라', find('20.10', null));
+  const tSummon = one('13.5 소환물', find('13.5', null, (t) => /summonId/.test(t.header[0])));
+  const t206 = one('20.6 소환물의 등장 · 행동 · 퇴장', find('20.6', null));
+  if (!tLaunch || !tGuard || !tArch || !tImpact || !tCamera || !tSummon || !t206) return;
+  const launchRows = firstColTokens(tLaunch);
+  const guardRows = firstColTokens(tGuard);
+  const archRows = firstColTokens(tArch);
+  const impactRows = firstColTokens(tImpact);
+  const cameraRows = firstColTokens(tCamera);
+  const summonRows = firstColTokens(tSummon);
+  const kindWord = { shot: '필살 슛', dribble: '돌파', defense: '수비', save: '세이브' };
+  const rows206 = t206.rows.map((r) => ({ text: r[0], toks: new Set(ticks(r[0])) }));
+
+  const sp = BALANCE.special || {};
+  const lineOfId = (id) => { const k = rosterText.indexOf(`"id": "${id}"`); return k < 0 ? 0 : rosterText.slice(0, k).split('\n').length; };
+  const bad = (s, msg) => report('choreo', 'FAIL', 'src/data/roster.json', lineOfId(s.id), `${s.id}: ${msg}`);
+  for (const s of roster.specials || []) {
+    const c = s.choreo || {};
+    const tableKind = s.kind === 'ultimate' ? 'shot' : s.kind;
+    if (!sp[tableKind] || !sp[tableKind][s.archetype]) bad(s, `${s.kind}/${s.archetype} 의 줄이 BALANCE.special.${tableKind} 에 없음`);
+    if (!BALANCE.fx || !BALANCE.fx.elements || !BALANCE.fx.elements[s.element]) bad(s, `원소 ${s.element} 의 줄이 BALANCE.fx.elements 에 없음`);
+    if (c.launch !== undefined) {
+      if (!sp.choreo || !sp.choreo.launch || !sp.choreo.launch[c.launch]) bad(s, `launch ${c.launch} 의 줄이 BALANCE.special.choreo.launch 에 없음 (14.5절 (가))`);
+      if (!launchRows.has(c.launch)) bad(s, `launch ${c.launch} 의 줄이 14.5절 (나) 표에 없음`);
+    }
+    if (c.guard !== undefined && !guardRows.has(c.guard)) bad(s, `guard ${c.guard} 의 줄이 14.5절 (라) 표에 없음`);
+    if ((s.kind === 'dribble' || s.kind === 'defense') && !archRows.has(s.archetype)) bad(s, `${s.kind} 원형 ${s.archetype} 의 줄이 14.5절 (마) 표에 없음`);
+    if (c.impact !== undefined && !impactRows.has(c.impact)) bad(s, `impact ${c.impact} 의 줄이 20.9절 표에 없음`);
+    if (c.camera !== undefined && !cameraRows.has(c.camera)) bad(s, `camera ${c.camera} 의 줄이 20.10절 표에 없음`);
+    if (s.summon) {
+      if (!summonRows.has(s.summon)) bad(s, `소환물 ${s.summon} 의 줄이 13.5절 소환물 표에 없음`);
+      const ok = s.kind === 'ultimate'
+        ? rows206.some((r) => r.text.startsWith('궁극기'))
+        : rows206.some((r) => r.text.includes(kindWord[s.kind]) && (r.toks.has(s.archetype) || r.toks.has(s.id)));
+      if (!ok) bad(s, `소환물이 붙은 ${s.kind}/${s.archetype} 의 등장 · 행동 · 퇴장 줄이 20.6절 표에 없음`);
+    }
+  }
+  for (const sm of roster.summons || []) if (!summonRows.has(sm.id)) report('choreo', 'FAIL', 'src/data/roster.json', lineOfId(sm.id), `소환물 ${sm.id} 의 줄이 13.5절 소환물 표에 없음`);
+
+  // 14장 표의 클립 칸 ↔ index.json
+  const overlays = new Set([...md.matchAll(/덧입힘\s*`([a-z_][a-z0-9_]*)`/g)].map((m) => m[1]));
+  const summonIds = new Set((roster.summons || []).map((x) => x.id));
+  const enumNames = new Set([...ENUMS.LAUNCHES, ...ENUMS.GUARDS, ...ENUMS.IMPACTS, ...ENUMS.CAMERAS, ...ENUMS.STATES, ...ENUMS.KINDS, ...Object.values(ENUMS.ARCHETYPES).flat(), ...ENUMS.ELEMENTS]);
+  const wanted = find('14.6', null, (t) => t.header.some((h) => h.includes('바라는 클립 이름')));
+  const later = new Set(wanted.flatMap((t) => t.rows.flatMap((r) => ticks(r[1]))));
+  const clipCols = [];
+  for (const t of tables) {
+    let cols = null;
+    if (t.h3 === '14.3') cols = t.header.map((h, k) => (h.includes('클립') ? k : -1)).filter((k) => k >= 0);
+    else if (t.h3 === '14.4') cols = [1, 2, 3, 4, 5, 6, 7];
+    else if (t.h3 === '14.5' && t.sub === '나') cols = [1, 2, 6];
+    else if (t.h3 === '14.5' && t.sub === '라') cols = [1, 3];
+    else if (t.h3 === '14.5' && t.sub === '마') cols = [1, 2, 3];
+    else if (t.h3 === '14.6' && t.header[0].includes('묶음')) cols = [1];
+    // CLIP_FALLBACK: "없는 이름" 칸은 빠져도 되는 이름이라 보지 않고, 떨어질 곳("대신" 칸)만 index.json 에 있어야 한다.
+    else if (t.h3 === '14.6' && t.header.some((h) => h.includes('없는 이름'))) cols = t.header.map((h, k) => (h.includes('대신') ? k : -1)).filter((k) => k >= 0);
+    if (cols && cols.length) clipCols.push({ t, cols });
+  }
+  if (!clipCols.length) { report('choreo', 'FAIL', DOC, 0, '14장의 클립 표를 찾지 못함'); return; }
+  const reported = new Set();
+  for (const { t, cols } of clipCols) {
+    t.rows.forEach((row, ri) => {
+      for (const k of cols) {
+        for (const tok of ticks(row[k])) {
+          if (!/^[a-z][a-z0-9_]*$/.test(tok) || CLIP_STOP.has(tok) || overlays.has(tok) || summonIds.has(tok) || later.has(tok)) continue;
+          if (clips.has(tok) || enumNames.has(tok)) continue;
+          const key = `${t.h3}${t.sub}:${tok}`;
+          if (reported.has(key)) continue;
+          reported.add(key);
+          report('choreo', 'FAIL', DOC, t.rowLines[ri], `${t.h3}${t.sub ? ` (${t.sub})` : ''} 표의 클립 '${tok}' 이 assets/clips/index.json 에 없음`);
+        }
+      }
+    });
+  }
+}
+
+// ── 실행 ──────────────────────────────────────────────────────────────────────
+
+function parseArgs(argv) {
+  const opts = { require: null, json: null };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--require') opts.require = argv[++i];
+    else if (a === '--json') opts.json = argv[++i];
+    else if (a === '-h' || a === '--help') opts.help = true;
+    else throw new Error(`모르는 인자: ${a}`);
+  }
+  if (opts.require !== null && !MILESTONES.includes(opts.require)) throw new Error(`--require 는 ${MILESTONES.join('|')} 중 하나: ${opts.require}`);
+  return opts;
+}
+
+function safely(rule, file, fn) {
+  try { fn(); } catch (e) { report('check', 'FAIL', file, 0, `${rule} 검사 중 예외: ${e && e.stack ? e.stack.split('\n').slice(0, 2).join(' / ') : e}`); }
+}
+
+export async function runCheck({ require: required = null } = {}) {
+  results.length = 0;
+  const files = [...(exists('index.html') ? ['index.html'] : []), ...walkFiles('css'), ...walkFiles('src')];
+  let BALANCE = {}, ENUMS = null;
+  try { ({ BALANCE } = await import(pathToFileURL(abs('src/data/balance.js')).href)); } catch (e) { report('check', 'FAIL', 'src/data/balance.js', 0, `읽지 못함: ${e.message}`); }
+  try { ENUMS = await import(pathToFileURL(abs('src/data/enums.js')).href); } catch (e) { report('check', 'FAIL', 'src/data/enums.js', 0, `읽지 못함: ${e.message}`); }
+
+  for (const r of files) {
+    if (r === 'index.html') { safely('html', r, () => checkHtml(r, readText(r))); continue; }
+    if (r.endsWith('.js') && r.startsWith('src/')) safely('js', r, () => checkJsFile(r, readText(r)));
+    else if (r.endsWith('.css')) safely('css', r, () => checkCssFile(r, readText(r)));
+  }
+  if (!exists('index.html')) report('html', required ? 'FAIL' : 'MISS', 'index.html', 0, `파일 없음 (담당 ${ownerOf('index.html')})`);
+  safely('exports', '', () => checkExports(required));
+  safely('node-load', '', () => checkNodeLoad(required));
+  safely('size', '', () => checkNamesAndSize(files));
+  safely('json', '', () => checkJson());
+  if (ENUMS) safely('choreo', '', () => checkChoreo(BALANCE, ENUMS));
+
+  // M5: sim-order · console · text 의 WARN 도 0 이어야 한다 (18.4절)
+  if (required === 'M5') for (const x of results) if (x.level === 'WARN' && ['sim-order', 'console', 'text'].includes(x.rule)) { x.level = 'FAIL'; x.msg += ' (M5 는 WARN 0)'; }
+  results.sort((a, b) => RULES.indexOf(a.rule) - RULES.indexOf(b.rule) || LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) || (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
+  return { files, results: results.slice() };
+}
+
+function printReport(files, res, required) {
+  const out = [];
+  out.push(`check: 파일 ${files.length}개 (index.html ${files.includes('index.html') ? 1 : 0} · css ${files.filter((f) => f.startsWith('css/')).length} · src ${files.filter((f) => f.startsWith('src/')).length})${required ? ` · --require ${required}` : ''}`);
+  for (const x of res) out.push(`${x.level} ${x.rule}  ${x.file}${x.line ? `:${x.line}` : ''}  ${x.msg}`);
+  out.push('');
+  out.push('규칙별 개수 (FAIL · WARN · MISS · INFO):');
+  for (const rule of RULES) {
+    const c = LEVELS.map((lv) => res.filter((x) => x.rule === rule && x.level === lv).length);
+    out.push(`  ${rule.padEnd(15)} ${c.join(' · ')}`);
+  }
+  const fails = res.filter((x) => x.level === 'FAIL').length;
+  const warns = res.filter((x) => x.level === 'WARN').length;
+  const miss = res.filter((x) => x.level === 'MISS').length;
+  out.push(`합계: FAIL ${fails} · WARN ${warns} · MISS ${miss}${miss && !required ? '  (MISS = 아직 없는 파일. --require Mx 를 주면 그 이정표까지는 FAIL 로 센다)' : ''}`);
+  process.stdout.write(out.join('\n') + '\n');
+  return fails;
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  if (opts.help) { process.stdout.write('node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>]\n'); return 0; }
+  const { files, results: res } = await runCheck({ require: opts.require });
+  const fails = printReport(files, res, opts.require);
+  if (opts.json) fs.writeFileSync(path.resolve(opts.json), JSON.stringify({ v: 1, files, results: res }, null, 1) + '\n');
+  return fails ? 1 : 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().then((code) => { process.exitCode = code; }, (e) => { process.stderr.write(`check: ${e.message}\n`); process.exitCode = 2; });
+}

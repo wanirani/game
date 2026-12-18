@@ -1,0 +1,519 @@
+// src/sim/rules.js — 경기 규칙 (GDD 2장, ARCHITECTURE 4.1 · 20.2 · 20.7 · 20.8절, 7장 4 · 11단계).
+//
+//   rulesPre(match)       7장 4단계: 단계 타이머와 전이, 킥오프 정렬, 시계 · 버저비터, 골든골 단계, 교착(드롭볼), 보호 구역.
+//                         돌려준 값이 참이면 이 틱은 play 다 (5 · 6단계를 돈다).
+//   rulesPost(match)      7장 11단계: 골 판정, 점유율, 기력의 자연 회복 · 역전 장치, 자동 전환, 버튼 안내.
+//   updateHints(match)    4.2절의 Hint (정지로 끝나는 틱에도 부른다 — 20.8절)
+//   phaseLength(match, phase)  화면 없는 실행이면 연출 단계 1틱
+//   forcePhase(match, which)   debugScenario({type:'phase'})
+//   finishMatch(match)    result 를 채운다
+
+import { BALANCE } from '../data/index.js';
+import { clamp } from '../core/math.js';
+import { rand } from '../core/rng.js';
+import { emit, modsOf } from './events.js';
+import { applyFeel, resetTime, clearSlow } from './time.js';
+import { setState, addKi, addKiRaw, kickoffSpot, kickoffTaker, makePlayerCore, seatOut } from './players.js';
+import { ballGive, ballFree, placeBall, inGoalMouth, goalOf } from './physics.js';
+import { quietHazards } from './hazards.js';
+import { dropHeldBall } from './keeper.js';
+import { switchControl, clearAllInputs } from './input.js';
+
+const M = BALANCE.match;
+const KI = BALANCE.ki;
+const IN = BALANCE.input;
+
+// ── 단계 ───────────────────────────────────────────────────────────────────────
+
+export function phaseLength(match, phase) {
+  const h = match.cfg.headless;
+  switch (phase) {
+    case 'intro': return M.intro.ticks;
+    case 'kickoff': return (h ? 1 : M.kickoff.setupTicks) + M.kickoff.whistleTicks;
+    case 'goal': return h ? 1 : M.goal.netCamTicks + M.goal.celebrateTicks;
+    case 'halftime': return h ? 1 : M.halftime.cardTicks;
+    case 'fulltime': return h ? 1 : M.fulltime.whistleTicks;
+    default: return -1;
+  }
+}
+
+function setupLength(match) {
+  return match.cfg.headless ? 1 : M.kickoff.setupTicks;
+}
+
+function enterPhase(match, phase) {
+  const prev = match.phase;
+  match.phase = phase;
+  match.phaseTick = 0;
+  match.phaseLen = phaseLength(match, phase);
+  emit(match, 'phase', { phase, prev, period: match.period });
+}
+
+function endAllEnts(match, doneSpecial) {
+  for (const e of match.ents) {
+    const reason = doneSpecial && e.specialId === doneSpecial ? 'done' : 'cancel';
+    emit(match, 'entEnd', { ent: e.id, type: e.type, reason, x: e.x, y: e.y, z: e.z });
+  }
+  match.ents = [];
+}
+
+/** play 를 떠나는 틱: 공을 조용히 놓고, 필살기를 끊고, 선수들을 emote 로 (5.3절 · 20.3 ③ · 20.7 · 20.8절). */
+function leavePlay(match, scorerTeam, doneSpecial) {
+  const b = match.ball;
+  const sp = modsOf(match).specials;
+  for (const p of match.players) {
+    if (p.state === 'special' || (p.state === 'charge' && p.sub === 'special')) sp.interruptSpecial(match, p, 'phase');
+  }
+  for (const p of match.players) if (p.state === 'gkHold') dropHeldBall(match, p);
+  if (b.mode === 'owned' || b.mode === 'held') ballFree(match, { x: b.x, y: b.y, z: b.z, vx: b.vx * 0.3, vy: 0, vz: b.vz * 0.3 }, -1);
+  clearSlow(match, 'launch'); clearSlow(match, 'prompt'); clearSlow(match, 'dodge');
+  endAllEnts(match, doneSpecial);
+  match.protect = null;
+  const cos = match.rng.cos;
+  const cheer = scorerTeam === 0 || scorerTeam === 1 ? 1 + Math.floor(rand(cos) * 4) : 0;
+  const sad = cheer ? 1 + Math.floor(rand(cos) * 3) : 0;
+  for (const p of match.players) {
+    if (p.state === 'out') continue;
+    let sub = 'wait';
+    if (cheer) sub = p.team === scorerTeam ? `celebrate${cheer}` : `defeat${sad}`;
+    const lead = match.goal ? match.goal.scorer === p.id : p.isCaptain;
+    setState(match, p, 'emote', { sub, act: { lead } });
+    p.scripted = false;
+  }
+  clearAllInputs(match);
+}
+
+/** 풀타임: 이긴 팀 victory · 진 팀 lose · 비기면 wait. */
+function enterFulltime(match) {
+  enterPhase(match, 'fulltime');
+  const s = match.score;
+  const winner = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
+  for (const p of match.players) {
+    if (p.state === 'out') continue;
+    const sub = winner < 0 ? 'wait' : p.team === winner ? 'victory' : 'lose';
+    setState(match, p, 'emote', { sub, act: { lead: p.isCaptain } });
+  }
+}
+
+function enterKickoff(match) {
+  enterPhase(match, 'kickoff');
+  match.core.setupDone = false;
+  for (const p of match.players) {
+    if (p.state === 'out') continue;
+    setState(match, p, 'idle');
+    p.scripted = true;
+  }
+}
+
+/** 정렬이 끝나는 틱 (4.1절): 선수 · 공 · 시간 · 개체를 맞춰 놓는다. */
+function alignKickoff(match) {
+  const core = match.core;
+  for (const p of match.players) {
+    const pl = core.pl[p.id];
+    const outZ = pl.outZ;
+    Object.assign(pl, makePlayerCore());
+    if (p.state === 'out') { pl.outZ = outZ; continue; }
+    const s = kickoffSpot(match, p);
+    setState(match, p, 'idle');
+    p.x = s.x; p.z = s.z; p.y = 0; p.yaw = s.yaw;
+    p.vx = 0; p.vy = 0; p.vz = 0; p.speed = 0; p.grounded = true;
+    p.px = p.x; p.py = 0; p.pz = p.z; p.pyaw = p.yaw; p.tp = true;
+    pl.tyaw = p.yaw;
+    p.stamina = BALANCE.player.stamina.max; p.staminaDelay = 0; p.exhausted = false;
+    p.poise = p.d.poiseMax; p.poiseDelay = 0;
+    p.hitStop = 0; p.invuln = 0; p.inv = false;
+    p.chain = 0; p.chainExpire = 0; p.combo = 0; p.comboTarget = -1; p.comboExpire = 0; p.juggle = 0;
+    p.counter = 0; p.burst = 0; p.cdDodge = 0; p.cdSpin = 0; p.reacq = 0; p.cutback = 0;
+    p.moveX = 0; p.moveZ = 0; p.sprinting = false; p.stride = 0;
+    p.lastHitBy = -1; p.lastHitTick = -1;
+    p.scripted = true;
+  }
+  clearAllInputs(match);
+  placeBall(match);
+  resetTime(match);
+  endAllEnts(match, null);
+  quietHazards(match);
+  core.assist = { from: -1, team: -1, at: -1 };
+  core.jostleCd = 0;
+  core.ventHit = { mask: 0, ball: false };
+  core.gkReq = [null, null];
+  core.dbgHits = [];
+  core.setupDone = true;
+  match.goal = null;
+  emit(match, 'whistle', { kind: 'kickoff' });
+}
+
+function startPlay(match) {
+  enterPhase(match, 'play');
+  for (const p of match.players) p.scripted = false;
+  const taker = match.players[kickoffTaker(match)];
+  ballGive(match, taker, 'kickoff');
+  match.protect = { team: 1 - match.kickoffTeam, t: M.kickoff.protectTicks, taker: taker.id };
+  match.clock.running = !(match.cfg.practice && match.cfg.practice.noClock);
+  match.core.lastSec = -1;
+  emit(match, 'kickoff', { team: match.kickoffTeam, period: match.period });
+}
+
+/** 정렬 동안 scripted 선수를 제자리로 뛰게 한다 (7단계가 움직인다). */
+function steerScripted(match) {
+  for (const p of match.players) {
+    if (!p.scripted || p.state === 'out') continue;
+    const pl = match.core.pl[p.id];
+    const s = kickoffSpot(match, p);
+    const dx = s.x - p.x; const dz = s.z - p.z;
+    const d = Math.hypot(dx, dz);
+    const sp = Math.min(p.d.runSpeed, d * 4);
+    pl.tvx = d > 1e-3 ? (dx / d) * sp : 0; pl.tvz = d > 1e-3 ? (dz / d) * sp : 0;
+    pl.tyaw = d > 0.3 ? Math.atan2(dx, dz) : s.yaw;
+    pl.turn = BALANCE.player.turn.run; pl.alongYaw = false;
+    if (p.state === 'idle' && d > 0.3) setState(match, p, 'move');
+    else if (p.state === 'move' && d <= 0.3) setState(match, p, 'idle');
+  }
+}
+
+function periodEnd(match) {
+  const opt = match.cfg.options;
+  match.clock.running = false;
+  if (match.period === 1) {
+    emit(match, 'whistle', { kind: 'half' });
+    leavePlay(match, -1, null);
+    enterPhase(match, 'halftime');
+    for (const p of match.players) addKiRaw(match, p, KI.halftimeBonus, 'halftime');
+    return;
+  }
+  if (match.period === 2 && match.score[0] === match.score[1] && opt.golden) {
+    emit(match, 'whistle', { kind: 'full' });
+    leavePlay(match, -1, null);
+    match.period = 3;
+    match.clock.ticks = 0; match.clock.limit = 0; match.clock.buzzer = 0;
+    match.kickoffTeam = 0;
+    match.golden.ticks = 0; match.golden.stage = 0;
+    emit(match, 'golden', { stage: 0 });
+    enterKickoff(match);
+    return;
+  }
+  emit(match, 'whistle', { kind: 'full' });
+  leavePlay(match, -1, null);
+  enterFulltime(match);
+}
+
+/** BALANCE.match.mvp 의 가중합. */
+export function mvpScore(rec) {
+  const W = M.mvp;
+  return rec.goals * W.goal + rec.assists * W.assist + rec.steals * W.steal + rec.knockdowns * W.knockdown
+    + rec.saves * W.save + rec.perfectDodges * W.perfectDodge + rec.clashWins * W.clashWin;
+}
+
+export function pickMvp(match, winner) {
+  let best = -1; let bestScore = -Infinity;
+  for (const p of match.players) {
+    const s = mvpScore(p.rec) + (p.team === winner ? 0.001 : 0);
+    if (s > bestScore + 1e-9) { best = p.id; bestScore = s; }
+  }
+  return best;
+}
+
+export function finishMatch(match) {
+  const s = match.score;
+  const winner = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
+  const mvp = pickMvp(match, winner);
+  match.result = { winner, score: [s[0], s[1]], golden: match.period === 3, mvp, ticks: match.tick };
+  enterPhase(match, 'ended');
+  emit(match, 'matchEnd', { winner, score: [s[0], s[1]], golden: match.period === 3, mvp });
+}
+
+function afterPhase(match) {
+  switch (match.phase) {
+    case 'intro': enterKickoff(match); break;
+    case 'goal':
+      if (match.period === 3) enterFulltime(match);
+      else enterKickoff(match);
+      break;
+    case 'halftime':
+      match.period = 2;
+      match.clock.ticks = 0; match.clock.buzzer = 0;
+      match.kickoffTeam = 1;
+      enterKickoff(match);
+      break;
+    case 'fulltime': finishMatch(match); break;
+    default: break;
+  }
+}
+
+// ── 시계 · 골든골 · 교착 · 보호 구역 ────────────────────────────────────────────
+
+function liveBall(match) {
+  return !!(match.ball.shot || match.ball.sp);
+}
+
+function tickClock(match) {
+  const c = match.clock;
+  const core = match.core;
+  if (!c.running) return false;
+  c.ticks += match.time.scale;
+  if (match.period === 3) return false;
+  const left = c.limit - c.ticks;
+  const sec = Math.max(0, Math.ceil(left / 60));
+  if (sec !== core.lastSec) {
+    if (sec > 0 && sec <= 10) emit(match, 'clock', { kind: 'count', secondsLeft: sec });
+    if (sec === 0 && core.lastSec !== 0) emit(match, 'clock', { kind: 'zero', secondsLeft: 0 });
+    core.lastSec = sec;
+  }
+  if (left > 0) return false;
+  if (liveBall(match) && c.buzzer < M.buzzer.maxExtendTicks) {
+    if (c.buzzer === 0) emit(match, 'clock', { kind: 'buzzer', secondsLeft: 0 });
+    c.buzzer += 1;
+    return false;
+  }
+  return true;
+}
+
+function tickGolden(match) {
+  if (match.period !== 3) return;
+  const g = match.golden;
+  g.ticks += 1;
+  const G = M.golden;
+  if (g.stage < 1 && g.ticks >= G.fillKiAtTicks) {
+    g.stage = 1;
+    emit(match, 'golden', { stage: 1 });
+    for (const p of match.players) if (p.ki < KI.max) addKiRaw(match, p, KI.max - p.ki, 'golden');
+  }
+  if (g.stage < 2 && g.ticks >= G.weakenGkAtTicks) { g.stage = 2; emit(match, 'golden', { stage: 2 }); }
+  if (g.stage < 3 && g.ticks >= G.noGkAtTicks) {
+    g.stage = 3;
+    emit(match, 'golden', { stage: 3 });
+    for (const p of match.players) {
+      if (!p.isGK) continue;
+      if (p.state === 'special' || (p.state === 'charge' && p.sub === 'special')) modsOf(match).specials.interruptSpecial(match, p, 'golden');
+      dropHeldBall(match, p);
+      setState(match, p, 'out');
+      seatOut(match, p);
+    }
+  }
+}
+
+function tickStall(match) {
+  const b = match.ball;
+  if (b.mode === 'owned' || b.mode === 'held' || b.mode === 'special') { b.noTouch = 0; return; }
+  b.noTouch += match.time.scale;
+  if (b.noTouch < M.stall.noTouchTicks) return;
+  const y = M.stall.dropBallHeight;
+  ballFree(match, { x: 0, y, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 }, -1);
+  b.px = 0; b.py = y; b.pz = 0; b.tp = true;
+  b.noTouch = 0; b.shot = null; b.pass = null;
+  emit(match, 'whistle', { kind: 'drop' });
+  emit(match, 'dropBall', { x: 0, y, z: 0 });
+}
+
+function tickProtect(match) {
+  const pr = match.protect;
+  if (!pr) return;
+  pr.t = Math.max(0, pr.t - match.time.scale);
+  const b = match.ball;
+  const taker = match.players[pr.taker];
+  if (pr.t <= 0 || b.mode !== 'owned' || b.owner !== pr.taker || Math.hypot(taker.x, taker.z) > M.kickoff.protectRadius) match.protect = null;
+}
+
+/** 7장 4단계. 참이면 이 틱은 play. */
+export function rulesPre(match) {
+  if (match.phase === 'kickoff' && !match.core.setupDone) {
+    if (match.phaseTick >= setupLength(match)) alignKickoff(match);
+    else steerScripted(match);
+  }
+  if (match.phase !== 'play' && match.phaseLen >= 0 && match.phaseTick >= match.phaseLen) {
+    if (match.phase === 'kickoff') startPlay(match);
+    else afterPhase(match);
+  }
+  if (match.phase !== 'play') return false;
+  match.core.playTick += 1;
+  tickProtect(match);
+  tickGolden(match);
+  if (match.phase !== 'play') return false;
+  tickStall(match);
+  if (tickClock(match)) { periodEnd(match); return false; }
+  return true;
+}
+
+// ── 11단계 ─────────────────────────────────────────────────────────────────────
+
+function scoreGoal(match) {
+  const b = match.ball;
+  const defending = goalOf(b.x);
+  const team = 1 - defending;
+  const own = b.lastTouchTeam === defending;
+  const scorer = b.lastTouch;
+  const core = match.core;
+  const special = b.mode === 'special' && b.sp ? b.sp.id : null;
+  let assist = -1;
+  const A = core.assist;
+  if (!own && A.team === team && A.from >= 0 && A.from !== scorer && core.playTick - A.at <= M.assistWindowTicks) assist = A.from;
+  match.score[team] += 1;
+  const T = match.teams[team];
+  T.stats.goals += 1;
+  // 골이 된 슛은 찰 때의 예측과 상관없이 유효 슛이다 (감아차기 · 굴절로 들어간 슛)
+  if (!own && b.shot && b.shot.team === team && !b.shot.onTarget) { b.shot.onTarget = true; T.stats.onTarget += 1; }
+  if (!own && scorer >= 0) { const sp = match.players[scorer]; sp.rec.goals += 1; addKi(match, sp, KI.gain.goal, 'goal'); }
+  if (assist >= 0) { const ap = match.players[assist]; ap.rec.assists += 1; addKi(match, ap, KI.gain.assist, 'assist'); }
+  for (const p of match.players) if (p.team === defending) addKi(match, p, KI.concede, 'concede');
+  applyFeel(match, 'goal', { ball: true });
+  const speed = Math.hypot(b.vx, b.vy, b.vz);
+  match.goal = { team, scorer, assist, own, special, tick: match.simTick, x: b.x, y: b.y, z: b.z };
+  emit(match, 'goal', {
+    team, scorer, assist, own, special, score: [match.score[0], match.score[1]], golden: match.period === 3, period: match.period,
+    x: b.x, y: b.y, z: b.z, speed, cls: 'goal',
+  });
+  emit(match, 'whistle', { kind: 'goal' });
+  match.kickoffTeam = defending;
+  match.clock.running = false;
+  leavePlay(match, team, special);
+  enterPhase(match, 'goal');
+}
+
+function switchCooldowns(match) {
+  for (const T of match.teams) {
+    if (T.switchCd > 0) T.switchCd = Math.max(0, T.switchCd - 1);
+    if (T.autoSwitchCd > 0) T.autoSwitchCd = Math.max(0, T.autoSwitchCd - 1);
+  }
+}
+
+function autoSwitch(match) {
+  const mode = match.cfg.options.autoSwitch;
+  if (mode === 'off') return;
+  const b = match.ball;
+  for (let team = 0; team < 2; team++) {
+    const T = match.teams[team];
+    if (T.human < 0) continue;
+    if ((b.mode === 'owned') && b.owner !== T.ctrl) {
+      const o = match.players[b.owner];
+      if (o.team === team && !o.isGK) { switchControl(match, team, o.id, true); continue; }
+    }
+    if (mode !== 'always' || T.autoSwitchCd > 0 || T.ctrl < 0) continue;
+    if (b.mode === 'owned' && match.players[b.owner].team === team) continue;
+    const cur = match.players[T.ctrl];
+    if (cur.state !== 'idle' && cur.state !== 'move') continue;
+    let best = null; let bestD = Infinity;
+    for (const q of match.players) {
+      if (q.team !== team || q.isGK || q.state === 'out') continue;
+      const d = Math.hypot(q.x - b.x, q.z - b.z);
+      if (d < bestD) { best = q; bestD = d; }
+    }
+    const curD = Math.hypot(cur.x - b.x, cur.z - b.z);
+    if (best && best.id !== cur.id && curD - bestD > IN.autoSwitchAdvantage) switchControl(match, team, best.id, true);
+  }
+}
+
+function passiveKi(match) {
+  const dt = match.time.scale / 60;
+  if (dt <= 0) return;
+  for (const p of match.players) {
+    if (p.state === 'out') continue;
+    addKi(match, p, KI.passivePerSec * dt, 'passive');
+    if (match.score[1 - p.team] - match.score[p.team] >= 3) addKi(match, p, KI.comeback.tricklePerSecAt3 * dt, 'comeback');
+  }
+}
+
+/**
+ * 7장 11단계.
+ * 계약과 다름: 7장 11단계는 여기서 "타이밍 버튼의 생성"도 한다고 적지만, 8.6절은 match.prompt 와 gkPrompt 사건의 주인을
+ * sim-specials 로 둔다. 그래서 일반 슛 "!"(GDD 9.9)도 sim-specials 가 updateSpecials 에서 keeper.shotOnGoal 로 읽어 만들고,
+ * 여기서는 만들지 않는다 (버튼 안내 hint.s = 'gkSave' 만 updateHints 가 낸다).
+ */
+export function rulesPost(match) {
+  if (match.phase === 'play') {
+    const b = match.ball;
+    if ((b.mode === 'free' || b.mode === 'special') && inGoalMouth(b)) scoreGoal(match);
+  }
+  if (match.phase === 'play') {
+    for (const T of match.teams) if (T.lastHadBall) T.stats.possessionTicks += 1;
+    passiveKi(match);
+    switchCooldowns(match);
+    autoSwitch(match);
+  }
+  updateHints(match);
+}
+
+// ── 버튼 안내 ───────────────────────────────────────────────────────────────────
+
+const S_OF_KIND = { shot: 'spShot', dribble: 'spDribble', defense: 'spDefense', ultimate: 'spShot', save: 'gkSave' };
+
+function hintFor(match, team, T, hint) {
+  hint.a = 'none'; hint.b = 'none'; hint.c = 'none'; hint.s = 'none'; hint.ult = false; hint.sw = false; hint.sId = null;
+  const c = match.cine;
+  if (c) {
+    const cl = match.clash;
+    if (cl && cl.stage === 'struggle') {
+      if (match.players[cl.shooter].team === team) hint.a = 'mash';
+      if (match.players[cl.gk].team === team) hint.s = 'mash';
+    }
+    return;
+  }
+  if (match.phase !== 'play' || T.ctrl < 0) return;
+  const p = match.players[T.ctrl];
+  const gk = match.players[team * 5];
+  hint.sw = T.switchCd <= 0;
+  if (match.prompt && match.prompt.team === team && match.prompt.pressed === -1) hint.s = 'gkSave';
+  if (gk.state === 'gkHold') { hint.a = 'gkThrow'; hint.b = 'gkPunt'; return; }
+  if (p.state === 'down' || (p.state === 'stun' && p.sub === 'freeze')) { hint.a = 'mash'; hint.s = 'mash'; return; }
+  if (p.state === 'launched') { hint.c = 'tech'; return; }
+  const sp = modsOf(match).specials;
+  if (p.hasBall) { hint.a = 'pass'; hint.b = 'shoot'; hint.c = 'spin'; }
+  else {
+    const b = match.ball;
+    const near = b.mode === 'free' && !b.grounded && b.y > BALANCE.aerial.minBallY && Math.hypot(b.x - p.x, b.z - p.z) < BALANCE.aerial.reach * 2;
+    if (near) { hint.a = 'headerPass'; hint.b = b.y > BALANCE.aerial.header.yMin ? 'header' : 'volley'; }
+    else { hint.a = p.sprinting && p.speed >= BALANCE.combat.barge.minSpeed ? 'barge' : 'strike'; hint.b = 'tackle'; }
+    hint.c = 'dodge';
+  }
+  if (hint.s === 'none') {
+    const kind = sp.specialKindFor(match, p, false);
+    if (kind) {
+      const can = sp.canUseSpecial(match, p, kind);
+      if (can.ok) { hint.s = S_OF_KIND[kind] || 'none'; hint.sId = can.id; }
+    }
+  }
+  const uk = sp.specialKindFor(match, p, true);
+  if (uk === 'ultimate') hint.ult = !!sp.canUseSpecial(match, p, 'ultimate').ok;
+}
+
+export function updateHints(match) {
+  for (let team = 0; team < 2; team++) {
+    const T = match.teams[team];
+    if (T.human < 0) { T.hint = null; continue; }
+    if (!T.hint) T.hint = { a: 'none', b: 'none', c: 'none', s: 'none', ult: false, sw: false, sId: null };
+    hintFor(match, team, T, T.hint);
+  }
+}
+
+// ── 디버그 ─────────────────────────────────────────────────────────────────────
+
+/** debugScenario({type:'phase', phase}) : 'halftime' | 'fulltime' | 'golden'. */
+export function forcePhase(match, which) {
+  if (match.phase === 'ended') return false;
+  if (match.phase === 'play') { emit(match, 'whistle', { kind: which === 'halftime' ? 'half' : 'full' }); leavePlay(match, -1, null); }
+  if (which === 'halftime') {
+    match.period = 1;
+    enterPhase(match, 'halftime');
+    for (const p of match.players) addKiRaw(match, p, KI.halftimeBonus, 'halftime');
+    return true;
+  }
+  if (which === 'fulltime') { enterFulltime(match); return true; }
+  if (which === 'golden') {
+    match.period = 3;
+    match.clock.ticks = 0; match.clock.limit = 0; match.clock.buzzer = 0;
+    match.kickoffTeam = 0;
+    match.golden.ticks = 0; match.golden.stage = 0;
+    emit(match, 'golden', { stage: 0 });
+    enterKickoff(match);
+    return true;
+  }
+  return false;
+}
+
+/** debugScenario({type:'clock'}) */
+export function setSecondsLeft(match, secondsLeft) {
+  if (match.period === 3) return false;
+  match.clock.ticks = clamp(match.clock.limit - secondsLeft * 60, 0, match.clock.limit);
+  match.core.lastSec = -1;
+  return true;
+}
+

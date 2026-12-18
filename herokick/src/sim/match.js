@@ -1,0 +1,317 @@
+// src/sim/match.js — 경기 만들기 · 직렬화 · 요약 (ARCHITECTURE 4장 · 8.1 · 8.3 · 8.7절).
+//
+//   buildMatch(config, mods)   8.1절의 createMatch. 설정을 정규화하고 4장의 상태를 모두 채운다
+//   normalizeConfig(config)    MatchConfig (모르는 칸 · 잘못된 값은 Error)
+//   serialize / deserialize    JSON 그대로 (v 가 다르면 Error)
+//   hashMatch(match)           8.3절 6번
+//   summarize(match)           8.7절의 Summary
+//
+// sim-core 만 쓰는 값은 match.core 에 둔다(직렬화되는 평범한 객체). 렌더 · AI · 필살기는 읽지 않는다.
+
+import {
+  BALANCE, PITCH_DEFAULT, dataReady, getPitch, resolveTeam, resolveKits,
+} from '../data/index.js';
+import { DIFFICULTIES, DEVICES } from '../data/enums.js';
+import { hashSeed, makeRng } from '../core/rng.js';
+import { wire } from './events.js';
+import { emptyTimeRequests } from './time.js';
+import { setState, makePlayer, makePlayerCore, kickoffSpot } from './players.js';
+import { makeBall } from './physics.js';
+import { initHazards } from './hazards.js';
+import { phaseLength, pickMvp, mvpScore, updateHints } from './rules.js';
+import { stateHash } from './debug.js';
+
+export const STATE_VERSION = 1;
+
+const OPT = BALANCE.modes.options;
+const KI = BALANCE.ki;
+const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug'];
+const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro'];
+const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
+const MODES = ['quick', 'cup', 'practice', 'demo'];
+const CUTINS = ['full', 'short', 'off'];
+const AUTO_SWITCH = ['always', 'assist', 'off'];
+const DUMMIES = ['still', 'defend', 'attack'];
+
+// ── 설정 (8.1절) ───────────────────────────────────────────────────────────────
+
+function fail(msg) {
+  throw new Error(`sim: ${msg}`);
+}
+
+/** 모르는 칸이 있으면 던진다. 설정 검사일 뿐 상태 로직이 아니라 열쇠 순서는 결과에 영향이 없다. */
+function onlyKeys(obj, allowed, where) {
+  for (const k of Object.getOwnPropertyNames(obj)) if (!allowed.includes(k)) fail(`unknown ${where} key '${k}'`);
+}
+
+function isPlain(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+function normSeed(seed) {
+  if (seed === undefined) return 1;
+  if (typeof seed === 'string') return hashSeed(seed);
+  if (Number.isInteger(seed)) return seed >>> 0;
+  return fail(`seed must be an integer or a string (${seed})`);
+}
+
+function normDifficulty(d) {
+  if (d === undefined) return ['normal', 'normal'];
+  const pair = Array.isArray(d) ? d : [d, d];
+  if (pair.length !== 2 || !DIFFICULTIES.includes(pair[0]) || !DIFFICULTIES.includes(pair[1])) fail(`bad difficulty ${JSON.stringify(d)}`);
+  return [pair[0], pair[1]];
+}
+
+function normHumans(humans) {
+  if (humans === undefined) return [];
+  if (!Array.isArray(humans) || humans.length > 2) fail('humans must be an array of at most 2');
+  const out = [];
+  for (const h of humans) {
+    if (!isPlain(h)) fail('each human must be { team, device }');
+    onlyKeys(h, ['team', 'device'], 'humans[]');
+    if (h.team !== 0 && h.team !== 1) fail(`human team must be 0 or 1 (${h.team})`);
+    if (out.some((o) => o.team === h.team)) fail(`two humans on team ${h.team}`);
+    const device = h.device === undefined ? 'kb' : h.device;
+    if (!DEVICES.includes(device)) fail(`unknown device '${device}'`);
+    out.push({ team: h.team, device });
+  }
+  return out;
+}
+
+function pick(v, list, def, what) {
+  if (v === undefined) return def;
+  if (!list.includes(v)) fail(`bad ${what} '${v}'`);
+  return v;
+}
+
+function bool(v, def, what) {
+  if (v === undefined) return def;
+  if (typeof v !== 'boolean') fail(`${what} must be a boolean`);
+  return v;
+}
+
+function normOptions(o) {
+  const src = o === undefined ? {} : o;
+  if (!isPlain(src)) fail('options must be an object');
+  onlyKeys(src, OPT_KEYS, 'options');
+  let kiSpeed = src.kiSpeed === undefined ? 'normal' : src.kiSpeed;
+  if (typeof kiSpeed === 'string') {
+    if (kiSpeed !== 'normal' && kiSpeed !== 'fast') fail(`bad options.kiSpeed '${kiSpeed}'`);
+    kiSpeed = OPT.kiSpeed[kiSpeed];
+  } else if (!Number.isFinite(kiSpeed) || kiSpeed <= 0) fail('options.kiSpeed must be normal|fast');
+  const auto = src.autoSwitch === 'on' ? 'always' : src.autoSwitch;
+  return {
+    hazards: bool(src.hazards, OPT.hazards, 'options.hazards'),
+    kiSpeed,
+    kiStartFull: bool(src.kiStartFull, OPT.kiStartFull, 'options.kiStartFull'),
+    cutin: pick(src.cutin, CUTINS, OPT.cutin, 'options.cutin'),
+    autoSwitch: pick(auto, AUTO_SWITCH, OPT.autoSwitch === 'on' ? 'always' : OPT.autoSwitch, 'options.autoSwitch'),
+    golden: bool(src.golden, true, 'options.golden'),
+    intro: bool(src.intro, true, 'options.intro'),
+  };
+}
+
+function normPractice(p) {
+  if (p === undefined || p === null) return null;
+  if (!isPlain(p)) fail('practice must be an object or null');
+  onlyKeys(p, PRACTICE_KEYS, 'practice');
+  return {
+    infiniteKi: bool(p.infiniteKi, BALANCE.modes.practice.infiniteKiDefault, 'practice.infiniteKi'),
+    dummy: p.dummy === undefined || p.dummy === null ? null : pick(p.dummy, DUMMIES, null, 'practice.dummy'),
+    noClock: bool(p.noClock, false, 'practice.noClock'),
+  };
+}
+
+/** 8.1절의 정규화. home · away 는 ResolvedTeam(얼린 데이터), halfTicks, difficulty 길이 2, seed 32비트, kiSpeed 숫자. */
+export function normalizeConfig(config) {
+  if (!isPlain(config)) fail('createMatch(config) needs an object');
+  onlyKeys(config, TOP_KEYS, 'config');
+  if (config.home === undefined || config.away === undefined) fail('config.home and config.away are required');
+  const home = resolveTeam(config.home);
+  const away = resolveTeam(config.away);
+  const pitch = config.pitch === undefined ? PITCH_DEFAULT : config.pitch;
+  if (typeof pitch !== 'string') fail('pitch must be a pitch id');
+  getPitch(pitch);
+  const halfSeconds = config.halfSeconds === undefined ? BALANCE.match.halfSeconds : config.halfSeconds;
+  if (!Number.isFinite(halfSeconds) || halfSeconds < 10 || halfSeconds > 600) fail(`halfSeconds must be 10..600 (${halfSeconds})`);
+  return {
+    home, away, pitch,
+    halfSeconds,
+    halfTicks: Math.round(halfSeconds * 60),
+    difficulty: normDifficulty(config.difficulty),
+    seed: normSeed(config.seed),
+    humans: normHumans(config.humans),
+    mode: pick(config.mode, MODES, 'quick', 'mode'),
+    options: normOptions(config.options),
+    practice: normPractice(config.practice),
+    headless: bool(config.headless, false, 'headless'),
+    debug: bool(config.debug, false, 'debug'),
+  };
+}
+
+// ── 상태 만들기 (4장) ──────────────────────────────────────────────────────────
+
+function emptyStats() {
+  return { goals: 0, shots: 0, onTarget: 0, passes: 0, passesDone: 0, steals: 0, hits: 0, knockdowns: 0, specials: 0, saves: 0, perfectDodges: 0, clashWins: 0, possessionTicks: 0 };
+}
+
+/** sim-core 만 쓰는 칸 (매 경기 새로). */
+function makeCore() {
+  const pl = [];
+  for (let i = 0; i < 10; i++) pl.push(makePlayerCore());
+  return {
+    pl,
+    req: emptyTimeRequests(),
+    setupDone: false,
+    playTick: 0,
+    lastSec: -1,
+    assist: { from: -1, team: -1, at: -1 },
+    lastOwner: -1,
+    touch: 0, touchPush: 0, lost: 0,
+    jostleCd: 0,
+    ventHit: { mask: 0, ball: false },
+    gust: null, tide: null,
+    gkReq: [null, null],
+    chord: [null, null],
+    hprev: [0, 0],
+    skipCine: false,
+    dbg: [],
+    dbgHits: [],
+    dbgSpecial: null,
+    dbgSave: -1,
+  };
+}
+
+function captainIndex(resolved) {
+  for (let i = 0; i < 5; i++) if (resolved.slots[i].heroId === resolved.captain) return i;
+  return -1;
+}
+
+function makeTeam(cfg, t, resolved, colors) {
+  const ci = captainIndex(resolved);
+  const humanIdx = cfg.humans.findIndex((h) => h.team === t);
+  return {
+    id: resolved.id, name: resolved.name, short: resolved.short,
+    colors: { primary: colors.primary, secondary: colors.secondary, accent: colors.accent },
+    dir: t === 0 ? 1 : -1,
+    captain: ci >= 0 ? t * 5 + ci : -1,
+    ultimate: ci >= 0 ? resolved.ultimate || null : null,
+    human: humanIdx,
+    ctrl: humanIdx >= 0 ? t * 5 + 2 : -1,
+    switchCd: 0, autoSwitchCd: 0,
+    hint: null,
+    hasBall: false, lastHadBall: false,
+    stats: emptyStats(),
+    ai: {},
+  };
+}
+
+function startKi(cfg, p) {
+  if (cfg.options.kiStartFull || (cfg.practice && cfg.practice.infiniteKi)) return KI.max;
+  return p.isCaptain ? KI.startCaptain : KI.start;
+}
+
+function placeAtKickoff(match, p) {
+  const s = kickoffSpot(match, p);
+  p.x = s.x; p.z = s.z; p.y = 0; p.yaw = s.yaw;
+  p.px = p.x; p.py = 0; p.pz = p.z; p.pyaw = p.yaw;
+}
+
+/** 8.1절. mods = { ai, specials } (18.2절의 주입). */
+export function buildMatch(config, mods) {
+  if (!dataReady()) fail('loadData() first');
+  const cfg = normalizeConfig(config);
+  const kits = resolveKits(cfg.home, cfg.away);
+  const intro = !cfg.headless && cfg.options.intro;
+  const match = {
+    v: STATE_VERSION,
+    cfg,
+    tick: 0, simTick: 0,
+    phase: intro ? 'intro' : 'kickoff', phaseTick: 0, phaseLen: -1,
+    period: 1,
+    clock: { ticks: 0, limit: cfg.halfTicks, running: false, buzzer: 0 },
+    score: [0, 0],
+    kickoffTeam: 0,
+    teams: [makeTeam(cfg, 0, cfg.home, kits[0]), makeTeam(cfg, 1, cfg.away, kits[1])],
+    players: [],
+    ball: makeBall(),
+    ents: [], entSeq: 1,
+    hazards: [],
+    time: { hitStop: 0, scale: 1, vis: 1, slows: [], heavySlowCd: 0 },
+    cine: null, cineQ: [], cutinSeen: [],
+    prompt: null, clash: null,
+    golden: { ticks: 0, stage: 0 },
+    goal: null, protect: null, result: null,
+    rng: { sim: makeRng(cfg.seed, 'sim'), ai: makeRng(cfg.seed, 'ai'), cos: makeRng(cfg.seed, 'cos') },
+    events: [],
+    core: makeCore(),
+  };
+  match.phaseLen = phaseLength(match, match.phase);
+  for (let t = 0; t < 2; t++) {
+    const resolved = t === 0 ? cfg.home : cfg.away;
+    const T = match.teams[t];
+    for (let i = 0; i < 5; i++) {
+      const slot = resolved.slots[i];
+      const id = t * 5 + i;
+      const p = makePlayer(match, t, i, slot, slot.heroId, T.captain === id, T.ultimate);
+      p.ki = startKi(cfg, p);
+      if (T.ctrl === id) p.ctrl = T.human;
+      match.players.push(p);
+    }
+  }
+  for (const p of match.players) {
+    placeAtKickoff(match, p);
+    match.core.pl[p.id].tyaw = p.yaw;
+    if (intro) setState(match, p, 'emote', { sub: 'intro', act: { lead: p.isCaptain } });
+    else p.scripted = true;
+  }
+  match.hazards = initHazards(match);
+  wire(match, mods);
+  mods.ai.initAI(match);
+  mods.specials.initSpecials(match);
+  updateHints(match);
+  match.events = [];
+  return match;
+}
+
+// ── 직렬화 · 해시 · 요약 ────────────────────────────────────────────────────────
+
+export function serialize(match) {
+  return JSON.stringify(match);
+}
+
+export function deserialize(json) {
+  const m = typeof json === 'string' ? JSON.parse(json) : JSON.parse(JSON.stringify(json));
+  if (!isPlain(m) || m.v !== STATE_VERSION) fail(`state version ${m && m.v} is not ${STATE_VERSION}`);
+  return m;
+}
+
+export function hashMatch(match) {
+  return stateHash(match);
+}
+
+function teamSummary(T, total) {
+  const s = { ...T.stats };
+  s.possession = total > 0 ? T.stats.possessionTicks / total : 0.5;
+  return s;
+}
+
+/** 8.7절의 Summary. 경기 중에도 부를 수 있다(그때의 값). */
+export function summarize(match) {
+  const r = match.result;
+  const s = match.score;
+  const winner = r ? r.winner : s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
+  const total = match.teams[0].stats.possessionTicks + match.teams[1].stats.possessionTicks;
+  const side = (T) => ({ id: T.id, name: T.name, short: T.short });
+  return {
+    home: side(match.teams[0]), away: side(match.teams[1]),
+    pitch: match.cfg.pitch, seed: match.cfg.seed,
+    score: [s[0], s[1]], winner, golden: r ? r.golden : match.period === 3, ticks: r ? r.ticks : match.tick,
+    teams: [teamSummary(match.teams[0], total), teamSummary(match.teams[1], total)],
+    players: match.players.map((p) => ({
+      id: p.id, heroId: p.heroId, team: p.team, rec: { ...p.rec },
+      mvp: mvpScore(p.rec),
+    })),
+    mvp: r ? r.mvp : pickMvp(match, winner),
+  };
+}

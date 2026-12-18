@@ -1,0 +1,199 @@
+// src/sim/time.js — 시간 제어 (ARCHITECTURE 10장, 7장 2 · 3 · 12단계).
+//
+// 8.4절의 창구:
+//   requestHitStop(match, ticks, scope, ids)   scope 'global' | 'local'. local 이면 ids 에 선수 id, 공은 −1
+//   requestSlow(match, scale, ticks, tag, except = -1)
+//   clearSlow(match, tag)
+//   applyFeel(match, cls, ctx)                 BALANCE.feel.classes[cls] 의 히트스톱 · 슬로모션
+//   startCine(match, cine)
+// step 이 쓰는 안쪽 함수: stepCine (2단계), stepTime (3단계), finalizeTime (12단계), resetTime (정렬 끝).
+//
+// 요청은 match.core.req 에 모았다가 12단계에서 match.time · p.hitStop 에 넣는다 — "요청한 틱의 다음 틱부터" 선다.
+
+import { BALANCE } from '../data/index.js';
+import { clamp, lerp, clamp01 } from '../core/math.js';
+import { modsOf } from './events.js';
+
+const FEEL = BALANCE.feel;
+const SLOW_TAGS = { heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'goal' };
+
+/** match.core.req 의 빈 모양 (createMatch · resetTime 이 쓴다). */
+export function emptyTimeRequests() {
+  return { hs: 0, local: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ball: 0, slows: [] };
+}
+
+export function requestHitStop(match, ticks, scope, ids) {
+  const n = Math.max(0, Math.round(ticks));
+  if (n <= 0) return;
+  const req = match.core.req;
+  if (scope === 'global') { req.hs = Math.max(req.hs, n); return; }
+  if (!Array.isArray(ids)) return;
+  for (const id of ids) {
+    if (id === -1) req.ball = Math.max(req.ball, n);
+    else if (id >= 0 && id < 10) req.local[id] = Math.max(req.local[id], n);
+  }
+}
+
+export function requestSlow(match, scale, ticks, tag, except = -1) {
+  const req = match.core.req;
+  const slow = { scale: clamp(scale, 0, 1), ticks: Math.max(0, Math.round(ticks)), tag, except };
+  const i = req.slows.findIndex((s) => s.tag === tag);
+  if (i >= 0) req.slows[i] = slow; else req.slows.push(slow);
+}
+
+export function clearSlow(match, tag) {
+  match.time.slows = match.time.slows.filter((s) => s.tag !== tag);
+  if (match.core && match.core.req) match.core.req.slows = match.core.req.slows.filter((s) => s.tag !== tag);
+}
+
+/** 명목 카메라 목표점(GDD 12.1)에서 멀면 화면 밖 — 국소 히트스톱을 줄인다 (10.2절). */
+function offscreen(match, id) {
+  const T = BALANCE.camera.target;
+  const b = match.ball;
+  const t0 = match.teams[0];
+  const lead = t0.ctrl >= 0 ? match.players[t0.ctrl] : b;
+  const cx = clamp(b.x * T.ballWeight + lead.x * T.playerWeight, -T.clampX, T.clampX);
+  const cz = clamp(b.z * T.ballWeight + lead.z * T.playerWeight, -T.clampZ, T.clampZ);
+  const o = id === -1 ? b : match.players[id];
+  return Math.abs(o.x - cx) > 17 || Math.abs(o.z - cz) > 11;
+}
+
+function feelHitStop(def, mag) {
+  if (Array.isArray(def.hitStop)) return Math.round(lerp(def.hitStop[0], def.hitStop[1], clamp01(mag == null ? 1 : mag)));
+  return def.hitStop || 0;
+}
+
+/**
+ * 타격감 표의 시간 부분 (10.2절). ctx = { attacker, victim, ball: bool, hadBall: bool, mag }.
+ * 연출 단계(play 밖)의 공 사건은 꾸밈이라 시간을 건드리지 않는다.
+ */
+export function applyFeel(match, cls, ctx = {}) {
+  if (!cls || match.phase !== 'play') return;
+  const def = FEEL.classes[cls];
+  if (!def) return;
+  const hs = feelHitStop(def, ctx.mag);
+  if (hs > 0) {
+    if (def.scope === 'global') requestHitStop(match, hs, 'global');
+    else {
+      const ids = [];
+      if (ctx.attacker != null && ctx.attacker >= 0) ids.push(ctx.attacker);
+      if (ctx.victim != null && ctx.victim >= 0) ids.push(ctx.victim);
+      if (ctx.ball) ids.push(-1);
+      for (const id of ids) {
+        const n = offscreen(match, id) ? Math.max(1, Math.round(hs * FEEL.localHitStopOffscreenScale)) : hs;
+        requestHitStop(match, n, 'local', [id]);
+      }
+    }
+  }
+  const tag = SLOW_TAGS[cls];
+  const sm = def.slowmo;
+  if (!tag || !sm) return;
+  if (tag === 'heavy') {
+    if (sm.onlyIfCarrier && !ctx.hadBall) return;
+    if (match.time.heavySlowCd > 0) return;
+    match.time.heavySlowCd = FEEL.slowmoCooldownTicks;
+  }
+  requestSlow(match, sm.scale, sm.ticks, tag, -1);
+}
+
+/** 연출 정지를 건다 (10.3절). 화면 없는 실행 · skipCine 이면 길이 0. */
+export function startCine(match, cine) {
+  const c = {
+    kind: cine.kind, t: 0, len: Math.max(0, Math.round(cine.len || 0)), by: cine.by == null ? -1 : cine.by,
+    team: cine.team === 1 ? 1 : 0, specialId: cine.specialId == null ? null : cine.specialId,
+    order: cine.order | 0, chainLen: cine.chainLen | 0,
+    aimX: Number.isFinite(cine.aimX) ? cine.aimX : 0, aimZ: Number.isFinite(cine.aimZ) ? cine.aimZ : 0,
+    data: cine.data && typeof cine.data === 'object' ? cine.data : {},
+  };
+  if (match.cfg.headless || (match.core && match.core.skipCine)) c.len = 0;
+  if (match.cine) { match.cineQ.push(c); return c; }
+  match.cine = c;
+  modsOf(match).specials.onCineStart(match, c);
+  return c;
+}
+
+function freezeWorld(match) {
+  match.time.vis = 0;
+  for (const p of match.players) p.ts = 0;
+  match.ball.ts = 0;
+}
+
+/** 7장 2단계. 참이면 이 틱은 여기서 끝난다(세계가 서 있다). */
+export function stepCine(match, specials) {
+  for (let guard = 0; guard < 64; guard++) {
+    const c = match.cine;
+    if (!c) return false;
+    c.t += 1;
+    if (c.t <= c.len) {
+      specials.onCineTick(match, c);
+      freezeWorld(match);
+      return true;
+    }
+    match.cine = null;
+    specials.onCineEnd(match, c);
+    if (match.cineQ.length === 0) return false;
+    const next = match.cineQ.shift();
+    next.t = 0;
+    match.cine = next;
+    specials.onCineStart(match, next);
+  }
+  return false;
+}
+
+/** 7장 3단계. 참이면 전체 히트스톱으로 이 틱이 끝난다. */
+export function stepTime(match) {
+  const time = match.time;
+  if (time.hitStop > 0) {
+    time.hitStop -= 1;
+    freezeWorld(match);
+    match.phaseTick += 1;
+    return true;
+  }
+  // 슬로모션: 남은 것 가운데 가장 느린 값. 요청한 길이만큼 정확히 걸리도록 고른 뒤에 줄인다.
+  let scale = 1;
+  for (const s of time.slows) if (s.ticks > 0 && s.scale < scale) scale = s.scale;
+  time.scale = scale;
+  for (const p of match.players) {
+    if (p.hitStop > 0) { p.hitStop -= 1; p.ts = 0; continue; }
+    let ts = 1;
+    for (const s of time.slows) if (s.ticks > 0 && s.except !== p.id && s.scale < ts) ts = s.scale;
+    p.ts = ts;
+  }
+  const b = match.ball;
+  if (b.hitStop > 0) { b.hitStop -= 1; b.ts = 0; } else b.ts = scale;
+  let n = 0;
+  for (const s of time.slows) { s.ticks -= 1; if (s.ticks > 0) time.slows[n++] = s; }
+  time.slows.length = n;
+  if (time.heavySlowCd > 0) time.heavySlowCd -= 1;
+  match.simTick += 1;
+  match.phaseTick += 1;
+  time.vis = scale;
+  return false;
+}
+
+/** 7장 12단계: 이번 틱의 요청을 합친다. 화면 없는 실행의 연출 단계에서는 전체 히트스톱을 걸지 않는다(그 단계는 1틱이다). */
+export function finalizeTime(match) {
+  const req = match.core.req;
+  const time = match.time;
+  if (req.hs > 0 && !(match.cfg.headless && match.phase !== 'play')) {
+    time.hitStop = Math.min(FEEL.globalHitStopMax, Math.max(time.hitStop, req.hs));
+  }
+  for (let i = 0; i < 10; i++) {
+    if (req.local[i] > 0) { const p = match.players[i]; p.hitStop = Math.max(p.hitStop, req.local[i]); req.local[i] = 0; }
+  }
+  if (req.ball > 0) match.ball.hitStop = Math.max(match.ball.hitStop, req.ball);
+  for (const s of req.slows) {
+    const i = time.slows.findIndex((o) => o.tag === s.tag);
+    if (i >= 0) time.slows[i] = s; else time.slows.push(s);
+  }
+  req.hs = 0; req.ball = 0; req.slows = [];
+}
+
+/** 킥오프 정렬이 끝나는 틱 (4.1절): 시간을 맞춰 놓는다. */
+export function resetTime(match) {
+  const t = match.time;
+  t.hitStop = 0; t.slows = []; t.heavySlowCd = 0; t.scale = 1; t.vis = 1;
+  match.core.req = emptyTimeRequests();
+  for (const p of match.players) { p.hitStop = 0; p.ts = 1; }
+  match.ball.hitStop = 0; match.ball.ts = 1;
+}

@@ -1,0 +1,320 @@
+/* css/hud.css — 주인: ui (ARCHITECTURE 2.6 · 12.6절, BALANCE.hud). 경기 중 화면 표시와 기본판 컷인 이름 띠.
+   클래스 머리말은 hud-. 크기는 720px 기준값 × var(--hk-scale) — --u 가 1 기준 px 이다. 글꼴은 fonts.css 의 변수만. */
+
+#hk-hud, #hk-cutin { --u: calc(1px * var(--hk-scale, 1)); }
+
+.hud-root {
+  position: absolute;
+  inset: 0;
+  font-family: var(--font-ui);
+  color: #fff;
+  pointer-events: none;
+  line-height: 1.15;
+}
+.hud-hidden { display: none !important; }
+
+/* ── 점수판 (360 × 56, 위 10) ── */
+.hud-score {
+  position: absolute;
+  top: calc(10 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(360 * var(--u));
+  height: calc(56 * var(--u));
+  display: flex;
+  align-items: stretch;
+  background: rgba(10, 12, 18, 0.8);
+  border-radius: calc(8 * var(--u));
+  overflow: hidden;
+  box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(0, 0, 0, 0.35);
+}
+.hud-side {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(7 * var(--u));
+  font-size: calc(22 * var(--u));
+  letter-spacing: 0.05em;
+  border-bottom: calc(3 * var(--u)) solid transparent;
+}
+.hud-chip { flex: 0 0 auto; width: calc(9 * var(--u)); height: calc(26 * var(--u)); border-radius: calc(3 * var(--u)); box-shadow: 0 0 0 calc(1 * var(--u)) rgba(255, 255, 255, 0.5); }
+.hud-short { white-space: nowrap; overflow: hidden; }
+.hud-goals {
+  width: calc(46 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-title);
+  font-size: calc(34 * var(--u));
+}
+.hud-mid {
+  width: calc(88 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.07);
+}
+.hud-clock { font-size: calc(25 * var(--u)); font-variant-numeric: tabular-nums; line-height: 1; }
+.hud-clock.hud-hot { color: #ff6a4a; animation: hud-pulse 0.5s ease-in-out infinite alternate; }
+.hud-period { font-size: max(9px, calc(13 * var(--u))); opacity: 0.75; margin-top: calc(4 * var(--u)); white-space: nowrap; }
+
+/* ── 팀 초상 줄 (40, 사이 6, 위 12, 옆 12) ── */
+.hud-panel { position: absolute; top: calc(12 * var(--u)); display: flex; gap: calc(6 * var(--u)); }
+.hud-panel-l { left: calc(12 * var(--u)); }
+.hud-panel-r { right: calc(12 * var(--u)); flex-direction: row-reverse; }
+.hud-mini { position: relative; width: calc(40 * var(--u)); }
+.hud-mini canvas { display: block; width: calc(40 * var(--u)); height: calc(40 * var(--u)); border-radius: calc(5 * var(--u)); }
+.hud-mini.hud-ctrl canvas { box-shadow: 0 0 0 calc(2 * var(--u)) #fff, 0 0 calc(8 * var(--u)) rgba(255, 255, 255, 0.7); }
+.hud-mini.hud-down canvas { filter: grayscale(1) brightness(0.55); }
+.hud-mini-ki { display: flex; gap: calc(2 * var(--u)); margin-top: calc(3 * var(--u)); }
+.hud-dot { flex: 1 1 0; height: calc(5 * var(--u)); border-radius: calc(2 * var(--u)); background: rgba(255, 255, 255, 0.22); }
+.hud-dot.hud-on { background: #ffd23c; box-shadow: 0 0 calc(4 * var(--u)) #ffb300; }
+.hud-mini-cap {
+  position: absolute;
+  top: calc(-7 * var(--u));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: max(7px, calc(10 * var(--u)));
+  line-height: 1.3;
+  background: #e8b84a;
+  color: #1a1206;
+  padding: 0 calc(3 * var(--u));
+  border-radius: calc(3 * var(--u));
+  white-space: nowrap;
+}
+
+/* ── 일시정지 단추 (HUD 에서 포인터를 받는 유일한 것) ── */
+.hud-pausebtn {
+  position: absolute;
+  right: calc(12 * var(--u));
+  top: calc(76 * var(--u));
+  width: max(32px, calc(36 * var(--u)));    /* 폰에서도 손가락으로 누를 수 있는 크기 */
+  height: max(32px, calc(36 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: calc(8 * var(--u));
+  background: rgba(10, 12, 18, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(5 * var(--u));
+  pointer-events: auto;
+  cursor: pointer;
+}
+.hud-pausebar { width: calc(5 * var(--u)); height: calc(16 * var(--u)); background: #fff; border-radius: calc(1 * var(--u)); }
+
+/* ── 조종 선수 카드 (초상 96, 왼쪽 14, 아래 14, 기력 칸 54 × 14, 스태미나 6) ── */
+.hud-card {
+  position: absolute;
+  left: calc(14 * var(--u));
+  bottom: calc(14 * var(--u));
+  display: flex;
+  align-items: flex-end;
+  gap: calc(10 * var(--u));
+  padding: calc(6 * var(--u));
+  background: rgba(10, 12, 18, 0.72);
+  border-radius: calc(10 * var(--u));
+  border-left: calc(4 * var(--u)) solid #fff;
+}
+.hud-card-face canvas { display: block; width: calc(96 * var(--u)); height: calc(96 * var(--u)); border-radius: calc(8 * var(--u)); }
+.hud-card-info { display: flex; flex-direction: column; gap: calc(7 * var(--u)); padding: 0 calc(6 * var(--u)) calc(4 * var(--u)) 0; }
+.hud-card-row { display: flex; align-items: baseline; gap: calc(8 * var(--u)); max-width: calc(200 * var(--u)); }
+.hud-card-name { font-family: var(--font-title); font-size: calc(24 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.hud-card-role { font-size: max(9px, calc(14 * var(--u))); opacity: 0.7; }
+.hud-card-cap { font-size: max(8px, calc(12 * var(--u))); background: #e8b84a; color: #1a1206; padding: 0 calc(4 * var(--u)); border-radius: calc(3 * var(--u)); white-space: nowrap; }
+.hud-card-ki { display: flex; gap: calc(4 * var(--u)); }
+.hud-seg { width: calc(54 * var(--u)); height: calc(14 * var(--u)); background: rgba(255, 255, 255, 0.14); border-radius: calc(3 * var(--u)); overflow: hidden; }
+.hud-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff9d00, #ffe27a); transform-origin: 0 50%; transform: scaleX(0); }
+.hud-fill.hud-full { background: linear-gradient(90deg, #ffd23c, #fff4c2); box-shadow: inset 0 0 0 calc(1 * var(--u)) #fff; }
+.hud-card-sta { width: calc(170 * var(--u)); height: calc(6 * var(--u)); background: rgba(255, 255, 255, 0.14); border-radius: calc(3 * var(--u)); overflow: hidden; }
+.hud-card-sta-fill { height: 100%; background: #58c0ff; transform-origin: 0 50%; }
+.hud-card-sta-fill.hud-tired { background: #ff6a4a; }
+
+/* ── 버튼 안내 ── */
+.hud-hints {
+  position: absolute;
+  right: calc(16 * var(--u));
+  bottom: calc(14 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(5 * var(--u));
+}
+.hud-hint {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  min-height: calc(30 * var(--u));
+  padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(2 * var(--u)) calc(12 * var(--u));
+  background: rgba(10, 12, 18, 0.6);
+  border-radius: calc(16 * var(--u));
+  font-size: max(11px, calc(17 * var(--u)));
+  white-space: nowrap;
+}
+.hud-key {
+  min-width: max(16px, calc(26 * var(--u)));
+  height: max(16px, calc(26 * var(--u)));
+  padding: 0 calc(5 * var(--u));
+  border-radius: calc(13 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4efe2;
+  color: #14100a;
+  font-size: max(10px, calc(15 * var(--u)));
+}
+.hud-hint-s .hud-key { background: #ffd23c; }
+.hud-hint.hud-off { opacity: 0.35; }
+.hud-hint.hud-mash { animation: hud-pulse 0.22s ease-in-out infinite alternate; }
+.hud-hint-extra { display: flex; gap: calc(6 * var(--u)); }
+.hud-hint-small { min-height: calc(24 * var(--u)); font-size: max(9px, calc(13 * var(--u))); }
+.hud-hint-small .hud-key { min-width: max(14px, calc(22 * var(--u))); height: max(14px, calc(22 * var(--u))); font-size: max(9px, calc(12 * var(--u))); }
+.hud-hint-ult.hud-ready .hud-key { background: #ff5a1f; color: #fff; }
+
+/* ── 레이더 (160 × 100, 아래 10) ── */
+.hud-radar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(10 * var(--u));
+  transform: translateX(-50%);
+  width: calc(160 * var(--u));
+  height: calc(100 * var(--u));
+  border-radius: calc(6 * var(--u));
+}
+
+/* ── 알림 띠 · 연타 ── */
+.hud-banner { position: absolute; left: 0; right: 0; top: 23%; text-align: center; opacity: 0; }
+.hud-banner.hud-on { opacity: 1; animation: hud-banner-in 0.28s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.hud-banner-text {
+  font-family: var(--font-title);
+  font-size: calc(58 * var(--u));
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  white-space: nowrap;
+  -webkit-text-stroke: calc(2 * var(--u)) rgba(10, 10, 20, 0.85);
+  paint-order: stroke fill;
+  text-shadow: 0 calc(4 * var(--u)) 0 rgba(0, 0, 0, 0.4);
+}
+.hud-banner-big .hud-banner-text { font-size: calc(72 * var(--u)); }
+.hud-banner-goal .hud-banner-text { font-size: calc(116 * var(--u)); }
+.hud-banner-small { top: auto; bottom: calc(150 * var(--u)); }
+.hud-banner-small .hud-banner-text { font-size: calc(30 * var(--u)); }
+.hud-banner-sub { margin-top: calc(6 * var(--u)); font-size: max(13px, calc(26 * var(--u))); color: #fff; white-space: nowrap; -webkit-text-stroke: max(2px, calc(3 * var(--u))) rgba(0, 0, 0, 0.85); paint-order: stroke fill; text-shadow: 0 calc(2 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.8); }
+.hud-combo {
+  position: absolute;
+  right: 4%;
+  top: 44%;
+  font-family: var(--font-title);
+  font-size: calc(44 * var(--u));
+  color: #ffd23c;
+  white-space: nowrap;
+  -webkit-text-stroke: calc(1.5 * var(--u)) rgba(10, 10, 20, 0.85);
+  paint-order: stroke fill;
+  opacity: 0;
+}
+.hud-combo.hud-on { opacity: 1; animation: hud-banner-in 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+
+/* ── 타이밍 고리 ── */
+.hud-prompt { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.hud-prompt-target, .hud-prompt-ring { position: absolute; left: 0; top: 0; width: calc(64 * var(--u)); height: calc(64 * var(--u)); border-radius: 50%; transform: translate(-50%, -50%); }
+.hud-prompt-target { border: calc(4 * var(--u)) solid rgba(255, 226, 122, 0.9); }
+.hud-prompt-ring { border: calc(3 * var(--u)) solid #fff; }
+.hud-prompt.hud-now .hud-prompt-target { border-color: #7cff7a; box-shadow: 0 0 calc(14 * var(--u)) #7cff7a; }
+.hud-prompt-key { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); font-family: var(--font-title); font-size: calc(30 * var(--u)); color: #ffe27a; -webkit-text-stroke: calc(1.5 * var(--u)) #000; paint-order: stroke fill; }
+
+/* ── 격돌 막대 ── */
+.hud-clash {
+  position: absolute;
+  left: 50%;
+  bottom: 24%;
+  width: calc(420 * var(--u));
+  height: calc(18 * var(--u));
+  margin-left: calc(-210 * var(--u));
+  border-radius: calc(9 * var(--u));
+  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(10, 12, 18, 0.85);
+}
+.hud-clash-fill { position: absolute; inset: 0; border-radius: inherit; transform-origin: 0 50%; }
+.hud-clash-mid { position: absolute; left: 50%; top: calc(-6 * var(--u)); bottom: calc(-6 * var(--u)); width: calc(3 * var(--u)); background: #fff; }
+.hud-clash-label { position: absolute; left: 0; right: 0; bottom: calc(26 * var(--u)); text-align: center; font-family: var(--font-title); font-size: calc(32 * var(--u)); color: #ffe27a; animation: hud-pulse 0.2s infinite alternate; -webkit-text-stroke: calc(1.5 * var(--u)) #000; paint-order: stroke fill; }
+
+/* ── 화면 밖 공 화살표 (28) ── */
+.hud-arrow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  margin: calc(-14 * var(--u)) 0 0 calc(-14 * var(--u));
+  background: #fff;
+  clip-path: polygon(100% 50%, 0 0, 22% 50%, 0 100%);
+  filter: drop-shadow(0 0 calc(3 * var(--u)) #000);
+}
+
+/* ── 충전 막대 (64 × 8) ── */
+.hud-charge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(64 * var(--u));
+  height: calc(8 * var(--u));
+  margin: calc(-4 * var(--u)) 0 0 calc(-32 * var(--u));
+  background: rgba(10, 12, 18, 0.8);
+  border-radius: calc(4 * var(--u));
+  overflow: hidden;
+}
+.hud-charge-zone { position: absolute; top: 0; bottom: 0; background: rgba(255, 226, 122, 0.45); }
+.hud-charge-fill { position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; }
+.hud-charge-fill.hud-perfect { background: #ffd23c; }
+
+/* ── 큰 판 (소개 · 하프타임) ── */
+.hud-board {
+  position: absolute;
+  left: 50%;
+  top: 36%;
+  transform: translateX(-50%);
+  padding: calc(14 * var(--u)) calc(34 * var(--u));
+  background: rgba(10, 12, 18, 0.78);
+  border-radius: calc(12 * var(--u));
+  text-align: center;
+  white-space: nowrap;
+}
+.hud-board-title { font-family: var(--font-title); font-size: calc(40 * var(--u)); letter-spacing: 0.04em; }
+.hud-board-line { font-size: calc(26 * var(--u)); margin-top: calc(6 * var(--u)); }
+.hud-board-line:empty { display: none; }
+
+/* ── 기본판 컷인: 이름 띠 (#hk-cutin) ── */
+.hud-cutin { position: absolute; inset: 0; display: flex; align-items: center; pointer-events: none; }
+.hud-cutin-ult { background: rgba(0, 0, 0, 0.55); }
+.hud-cutin-band {
+  --hud-cut: #fff;
+  --hud-team: #333;
+  position: relative;
+  width: 100%;
+  height: calc(170 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(26 * var(--u));
+  padding: 0 8%;
+  background: linear-gradient(90deg, rgba(8, 8, 14, 0.94) 0%, rgba(8, 8, 14, 0.9) 45%, var(--hud-team) 100%);
+  box-shadow: 0 calc(-3 * var(--u)) 0 var(--hud-cut), 0 calc(3 * var(--u)) 0 var(--hud-cut);
+  overflow: hidden;
+}
+.hud-cutin-ult .hud-cutin-band { height: calc(260 * var(--u)); }
+.hud-cutin-r .hud-cutin-band { flex-direction: row-reverse; text-align: right; background: linear-gradient(270deg, rgba(8, 8, 14, 0.94) 0%, rgba(8, 8, 14, 0.9) 45%, var(--hud-team) 100%); }
+.hud-cutin-alt { align-items: flex-end; padding-bottom: 6%; }
+.hud-cutin-face canvas { display: block; width: calc(140 * var(--u)); height: calc(140 * var(--u)); border-radius: calc(10 * var(--u)); box-shadow: 0 0 0 calc(3 * var(--u)) var(--hud-cut); }
+.hud-cutin-ult .hud-cutin-face canvas { width: calc(220 * var(--u)); height: calc(220 * var(--u)); }
+.hud-cutin-text { display: flex; flex-direction: column; gap: calc(4 * var(--u)); min-width: 0; }
+.hud-cutin-kind { font-size: max(10px, calc(18 * var(--u))); color: var(--hud-cut); letter-spacing: 0.1em; }
+.hud-cutin-name { font-family: var(--font-title); font-size: calc(52 * var(--u)); line-height: 1.1; white-space: nowrap; color: #fff; text-shadow: 0 0 calc(12 * var(--u)) var(--hud-cut); }
+.hud-cutin-ult .hud-cutin-name { font-size: calc(70 * var(--u)); }
+.hud-cutin-hero { font-size: max(11px, calc(22 * var(--u))); opacity: 0.85; }
+.hud-cutin-quote { font-family: var(--font-body); font-size: max(11px, calc(20 * var(--u))); opacity: 0.9; white-space: nowrap; }
+.hud-cutin-quote:empty, .hud-cutin-hero:empty { display: none; }
+
+@keyframes hud-pulse { from { opacity: 1; } to { opacity: 0.45; } }
+@keyframes hud-banner-in { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }

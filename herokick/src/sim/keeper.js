@@ -1,0 +1,336 @@
+// src/sim/keeper.js — 골키퍼의 실행 (GDD 10장, ARCHITECTURE 6.4 · 8.4 · 20.7절).
+//
+// 판단(언제 다이빙하고 어디로 던지는가)은 sim-ai 의 몫이고, 여기는 받은 명령을 실행한다:
+//   gkCatch(match, gk, from)          공을 손에. catch · save 사건, 타격감 gk_catch           (8.4절)
+//   gkParry(match, gk, vel, kind)     공을 쳐낸다. parry · save 사건, 타격감 gk_parry          (8.4절)
+//   keeperStep(match, p)              7장 6단계: cmd.gk(dive · smother · throw · punt), gkDive · gkHold 의 진행
+//   keeperCapture(match)              7장 10단계: 날아오는 공에 손이 닿는가 (자기 구역 안에서만)
+//   releaseKeeperKick(match, p)       kick:'gkThrow' | 'gkPunt' 의 접촉 틱
+//   gkArcPoint(match, gk, out)        GDD 10.1 의 자리 (sim-ai 가 쓰는 도우미)
+//   gkInOwnArea(p)
+//   shotOnGoal(match, team, out)      그 팀 골문으로 날아오는 상대의 일반 슛 (도착 틱 · 자리 · 빠르기) — sim-ai 의 다이빙 ·
+//                                     sim-specials 의 일반 슛 "!" 타이밍 버튼(GDD 9.9, 8.6절: match.prompt 의 주인은 sim-specials)이 쓴다
+
+import { BALANCE } from '../data/index.js';
+import { clamp, wrapAngle } from '../core/math.js';
+import { rand, randRange } from '../core/rng.js';
+import { emit } from './events.js';
+import { applyFeel } from './time.js';
+import { setState, addKi } from './players.js';
+import { ballGive, ballKick, ballFree, ballRadius } from './physics.js';
+import { pitchOf } from './hazards.js';
+
+const GK = BALANCE.gk;
+const F = BALANCE.field;
+const PL = BALANCE.player;
+const KI = BALANCE.ki.gain;
+const L = F.halfLength;
+
+const dirOf = (team) => (team === 0 ? 1 : -1);
+
+/** 골라인에서 7 m, z ±6 m (GDD 7.8). */
+export function gkInOwnArea(p) {
+  const xr = p.x * dirOf(p.team);
+  return xr < -L + F.goalArea.depth && Math.abs(p.z) <= F.goalArea.halfWidth;
+}
+
+/** GDD 10.1: 골문 중심에서 공 쪽으로 r = clamp(1 + 0.06·거리, 1, 3) 인 호 위의 점. */
+export function gkArcPoint(match, gk, out) {
+  const d = dirOf(gk.team);
+  const gx = -L * d;
+  const b = match.ball;
+  const dx = b.x - gx; const dz = b.z;
+  const dist = Math.hypot(dx, dz) || 1e-6;
+  const r = clamp(GK.arc.rMin + GK.arc.rPerDist * dist, GK.arc.rMin, GK.arc.rMax);
+  out.x = gx + (dx / dist) * r;
+  out.z = clamp((dz / dist) * r, -GK.arc.zMax, GK.arc.zMax);
+  if (out.x * d < -L + PL.radius) out.x = (-L + PL.radius) * d;
+  return out;
+}
+
+function maxReach(gk) {
+  return GK.armReach + gk.d.diveSpeed * GK.diveMaxTicks / 60;
+}
+
+function shotAgainst(match, gk) {
+  const s = match.ball.shot;
+  return s && s.team !== gk.team ? s : null;
+}
+
+/** shot = 막은 상대 슛(match.ball.shot 을 비우기 전에 잡아 둔 것) 또는 null. by = 슛이 없을 때의 상대(덮치기) */
+function saveEvent(match, gk, kind, shot, speed, by = -1) {
+  const b = match.ball;
+  emit(match, 'save', { gk: gk.id, kind, by: shot ? shot.by : by, special: null, x: b.x, y: b.y, z: b.z, speed });
+  match.teams[gk.team].stats.saves += 1;
+  gk.rec.saves += 1;
+  // 슛을 찰 때의 예측(onTarget)이 빗나감이었어도 골키퍼가 막아야 했던 슛은 유효 슛으로 센다 — 결과 화면의 "선방 ≤ 상대 유효 슛 (+ 덮치기)"
+  if (shot && shot.team !== gk.team && !shot.onTarget) { shot.onTarget = true; match.teams[shot.team].stats.onTarget += 1; }
+}
+
+/** 8.4절. from: 'shot'|'pass'|'loose'|'special'. 공 주인 · 상태(gkHold)까지 바꾼다. */
+export function gkCatch(match, gk, from) {
+  const b = match.ball;
+  const speed = Math.hypot(b.vx, b.vy, b.vz);
+  const shot = shotAgainst(match, gk);
+  const backPass = !!(b.pass && b.pass.from >= 0 && match.players[b.pass.from].team === gk.team && b.pass.from !== gk.id);
+  ballGive(match, gk, 'gk');
+  setState(match, gk, 'gkHold', { act: { max: backPass ? GK.hold.backPassMaxTicks : GK.hold.hardMaxTicks, backPass } });
+  gk.vx = 0; gk.vz = 0;
+  emit(match, 'catch', { gk: gk.id, from, x: b.x, y: b.y, z: b.z, speed, cls: 'gk_catch' });
+  applyFeel(match, 'gk_catch', { victim: gk.id, ball: true });
+  addKi(match, gk, KI.gkCatch, 'gkCatch');
+  if (shot || from === 'shot') saveEvent(match, gk, 'catch', shot, speed);
+}
+
+/** 8.4절. vel = {x,y,z}. kind: 'parry' | 'fingertip' (save 사건의 kind). */
+export function gkParry(match, gk, vel, kind = 'parry') {
+  const b = match.ball;
+  const speedIn = Math.hypot(b.vx, b.vy, b.vz);
+  const shot = shotAgainst(match, gk);
+  ballFree(match, { x: b.x, y: b.y, z: b.z, vx: vel.x, vy: vel.y, vz: vel.z, wx: 0, wy: 0, wz: 0 }, gk.id);
+  b.shot = null; b.pass = null;
+  gk.reacq = Math.max(gk.reacq, 12);
+  const speed = Math.hypot(b.vx, b.vy, b.vz);
+  emit(match, 'parry', { gk: gk.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed, cls: 'gk_parry' });
+  applyFeel(match, 'gk_parry', { victim: gk.id, ball: true });
+  addKi(match, gk, KI.gkParry, 'gkParry');
+  if (shot) saveEvent(match, gk, kind, shot, speedIn);
+}
+
+function parryVelocity(match, gk) {
+  const rng = match.rng.sim;
+  const b = match.ball;
+  const d = dirOf(gk.team);
+  const side = b.z >= gk.z ? 1 : -1;
+  const ang = Math.atan2(side * 0.866, d * 0.5) + (rand(rng) * 2 - 1) * GK.parry.sideJitter;
+  const sp = randRange(rng, GK.parry.speedMin, GK.parry.speedMax);
+  return { x: Math.sin(ang) * sp, y: randRange(rng, GK.parry.upMin, GK.parry.upMax), z: Math.cos(ang) * sp };
+}
+
+function fingertipVelocity(gk, b) {
+  const away = b.z >= 0 ? 1 : -1;
+  const a = GK.fingertip.deflect * away * dirOf(gk.team);
+  const c = Math.cos(a); const s = Math.sin(a);
+  const k = GK.fingertip.speedKeep;
+  return { x: (b.vx * c + b.vz * s) * k, y: b.vy * k, z: (-b.vx * s + b.vz * c) * k };
+}
+
+/** 7장 10단계의 훅: 자기 구역 안의 골키퍼 손. 잡았거나 쳐냈으면 true. */
+export function keeperCapture(match) {
+  const b = match.ball;
+  if (b.mode !== 'free') return false;
+  const r = ballRadius(b);
+  if (b.y > GK.reachY + r) return false;
+  const speed = Math.hypot(b.vx, b.vy, b.vz);
+  for (const gk of match.players) {
+    if (!gk.isGK || gk.reacq > 0 || gk.ts <= 0) continue;
+    if (gk.state !== 'idle' && gk.state !== 'move' && gk.state !== 'gkDive') continue;
+    if (!gkInOwnArea(gk)) continue;
+    const dx = b.x - gk.x; const dz = b.z - gk.z;
+    const dist = Math.hypot(dx, dz);
+    const diving = gk.state === 'gkDive';
+    const reach = GK.armReach + (diving ? PL.radius : 0) + r;
+    if (dist > reach) continue;
+    if (speed > 3 && dx * b.vx + dz * b.vz > 0 && dist > PL.radius) continue;    // 멀어지는 빠른 공
+    const from = shotAgainst(match, gk) ? 'shot' : b.pass ? 'pass' : 'loose';
+    let frac = 0;
+    if (diving && gk.act) frac = Math.hypot(gk.x - gk.act.sx, gk.z - gk.act.sz) / maxReach(gk);
+    if (speed <= gk.d.catchSpeed && frac <= GK.catchStretch) {
+      if (gk.act && diving) gk.act.result = 'catch';
+      gkCatch(match, gk, from);
+      return true;
+    }
+    if (diving && frac > GK.fingertip.stretch && speed >= gk.d.catchSpeed + GK.fingertip.extraSpeed) {
+      gk.act.result = 'fingertip';
+      gkParry(match, gk, fingertipVelocity(gk, b), 'fingertip');
+      return true;
+    }
+    if (diving && gk.act) { gk.act.result = 'parry'; gk.act.punch = speed > gk.d.catchSpeed + GK.fingertip.extraSpeed; }
+    gkParry(match, gk, parryVelocity(match, gk), 'parry');
+    return true;
+  }
+  return false;
+}
+
+// ── 6단계 ──────────────────────────────────────────────────────────────────────
+
+function startDive(match, p, cmd) {
+  const d = dirOf(p.team);
+  const ty = clamp(Number.isFinite(cmd.y) ? cmd.y : 0.5, 0, GK.reachY);
+  const tz = clamp(Number.isFinite(cmd.z) ? cmd.z : p.z, -F.goal.halfWidth - 0.5, F.goal.halfWidth + 0.5);
+  // 골키퍼는 +x′ 를 본다. 왼쪽 = 팀 좌표 +z′ … 월드에서는 −z·d 쪽이 아니라 (z − p.z)·(−d) > 0 이 왼쪽
+  const left = (tz - p.z) * -d;
+  const side = left > 0.3 ? 'L' : left < -0.3 ? 'R' : 'C';
+  const h = ty < 0.6 ? 'low' : ty < 1.5 ? 'mid' : 'high';
+  setState(match, p, 'gkDive', {
+    sub: side, len: GK.diveMaxTicks + GK.diveRecoverTicks,
+    act: { h, ty, tz, result: 'pending', punch: false, sx: p.x, sz: p.z },
+  });
+  emit(match, 'gkDive', { gk: p.id, side, h, ty, tz });
+}
+
+function smother(match, p) {
+  const b = match.ball;
+  const reach = GK.rush.smotherRange + PL.radius;
+  if (Math.hypot(b.x - p.x, b.z - p.z) > reach) return;
+  if (b.mode === 'owned') {
+    const c = match.players[b.owner];
+    if (c.team === p.team || c.state === 'charge' || c.state === 'kick' || c.state === 'spin') return;
+    c.reacq = Math.max(c.reacq, BALANCE.dribble.reacquire.victimTicks);
+    ballGive(match, p, 'gk', 'gk');
+    setState(match, p, 'gkHold', { act: { max: GK.hold.hardMaxTicks, backPass: false } });
+    saveEvent(match, p, 'smother', null, 0, c.id);
+  } else if (b.mode === 'free' && b.y < 1.0) {
+    gkCatch(match, p, 'loose');
+  }
+}
+
+function tickDive(match, p) {
+  const a = p.act;
+  if (p.stateTick <= GK.diveMaxTicks) {
+    const dx = 0; const dz = a.tz - p.z;
+    const dist = Math.hypot(dx, dz);
+    const sp = p.d.diveSpeed;
+    if (dist > 0.05) { p.vx = 0; p.vz = (dz / dist) * Math.min(sp, dist * 60); } else { p.vx = 0; p.vz = 0; }
+  } else { p.vx *= 0.7; p.vz *= 0.7; }
+  if (p.stateTick >= p.stateLen) {
+    if (a.result === 'pending') a.result = 'miss';
+    setState(match, p, 'idle');
+  }
+}
+
+function openMate(match, gk, maxDist) {
+  let best = null; let bestD = Infinity;
+  for (const q of match.players) {
+    if (q.team !== gk.team || q.id === gk.id || q.state === 'out') continue;
+    const d = Math.hypot(q.x - gk.x, q.z - gk.z);
+    if (d > maxDist) continue;
+    let open = true;
+    for (const o of match.players) if (o.team !== gk.team && Math.hypot(o.x - q.x, o.z - q.z) < GK.openRadius) { open = false; break; }
+    if (open && d < bestD) { best = q; bestD = d; }
+  }
+  return best;
+}
+
+function forwardMate(match, gk) {
+  const d = dirOf(gk.team);
+  let best = null; let bestX = -Infinity;
+  for (const q of match.players) {
+    if (q.team !== gk.team || q.id === gk.id || q.state === 'out') continue;
+    const x = q.x * d;
+    if (x > bestX) { best = q; bestX = x; }
+  }
+  return best;
+}
+
+function startDistribution(match, p, kind, target) {
+  const act = { foot: kind === 'gkThrow' ? 'hand' : 'R', contact: 3, done: false, charge: 0, perfect: false, to: -1, tx: 0, ty: 0, tz: 0 };
+  if (target && typeof target.id === 'number') { act.to = target.id; act.tx = target.x; act.tz = target.z; }
+  else if (target) { act.tx = target.x; act.tz = target.z; }
+  else { act.tx = p.x + 20 * dirOf(p.team); act.tz = p.z; }
+  setState(match, p, 'kick', { sub: kind, len: 3 + 8, act });
+}
+
+function tickHold(match, p) {
+  const core = match.core;
+  const cmd = p.cmd.gk;
+  const human = match.teams[p.team].human >= 0;
+  const req = core.gkReq[p.team];
+  core.gkReq[p.team] = null;
+  if (human && req === 'throw') {
+    const t = match.teams[p.team].ctrl >= 0 ? match.players[match.teams[p.team].ctrl] : openMate(match, p, GK.throwBall.maxDist);
+    return startDistribution(match, p, 'gkThrow', t);
+  }
+  if (human && req === 'punt') return startDistribution(match, p, 'gkPunt', forwardMate(match, p));
+  // GDD 10.5: AI 는 30–90틱 사이에 내준다. 사람 팀의 골키퍼는 사람이 A · B 로 고를 틈을 90틱까지 남긴다.
+  const aiMayAct = p.stateTick >= (human ? GK.hold.maxTicks : GK.hold.minTicks);
+  if (cmd && aiMayAct && cmd.act === 'throw' && match.players[cmd.to] && match.players[cmd.to].team === p.team) {
+    return startDistribution(match, p, 'gkThrow', match.players[cmd.to]);
+  }
+  if (cmd && aiMayAct && cmd.act === 'punt') return startDistribution(match, p, 'gkPunt', { x: cmd.x, z: cmd.z });
+  if (p.stateTick >= p.act.max) startDistribution(match, p, 'gkPunt', forwardMate(match, p));
+}
+
+/** 7장 6단계의 골키퍼 몫. 상태를 처리했으면 true (actions 의 일반 처리를 건너뛴다). */
+export function keeperStep(match, p) {
+  if (p.state === 'gkDive') { tickDive(match, p); return true; }
+  if (p.state === 'gkHold') { tickHold(match, p); return true; }
+  const cmd = p.cmd.gk;
+  if (!cmd || (p.state !== 'idle' && p.state !== 'move') || p.scripted) return false;
+  if (cmd.act === 'dive') { startDive(match, p, cmd); return true; }
+  if (cmd.act === 'smother') { smother(match, p); return p.state !== 'idle' && p.state !== 'move'; }
+  return false;
+}
+
+// ── 배급 (kick 의 접촉 틱) ──────────────────────────────────────────────────────
+
+function lobSpeed(match, d, theta, vmax) {
+  const pitch = pitchOf(match);
+  const v = (1 + BALANCE.pass.lob.dragCompPerDist * pitch.airDrag * d) * Math.sqrt((pitch.gravity * d) / Math.sin(2 * theta));
+  return Math.min(v, vmax);
+}
+
+/** kick:'gkThrow' | 'gkPunt' 의 접촉 틱에 actions 가 부른다. */
+export function releaseKeeperKick(match, p) {
+  const a = p.act;
+  const b = match.ball;
+  let tx = a.tx; let tz = a.tz;
+  if (a.to >= 0) { const q = match.players[a.to]; tx = q.x + q.vx * 0.4; tz = q.z + q.vz * 0.4; }
+  const dx = tx - b.x; const dz = tz - b.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  const ux = dx / dist; const uz = dz / dist;
+  if (p.sub === 'gkThrow') {
+    const v = GK.throwBall.speed;
+    b.y = ballRadius(b);
+    ballKick(match, p, { x: ux * v, y: 0, z: uz * v }, null, { kind: 'gkThrow', foot: 'hand', cls: 'kick_pass', mag: null });
+    b.pass = { from: p.id, to: a.to, kind: 'gkThrow', tick: match.simTick };
+    emit(match, 'pass', { by: p.id, to: a.to, kind: 'gkThrow', x: b.x, y: b.y, z: b.z, tx, tz, speed: v, oneTouch: false });
+    match.teams[p.team].stats.passes += 1;
+    p.rec.passes += 1;
+    return;
+  }
+  const d = clamp(dist, GK.punt.minDist, GK.punt.maxDist);
+  const th = GK.punt.angle;
+  const v = lobSpeed(match, d, th, GK.punt.speedMax);
+  const h = v * Math.cos(th);
+  ballKick(match, p, { x: ux * h, y: v * Math.sin(th), z: uz * h }, { x: -uz * 6, y: 0, z: ux * 6 }, { kind: 'gkPunt', foot: 'R', cls: 'kick_shot', mag: 0.6 });
+}
+
+/** 골든골 3단계 · 단계 전환에서 들고 있던 공을 손 자리에 놓는다 (20.7절). 사건은 내지 않는다. */
+export function dropHeldBall(match, p) {
+  const b = match.ball;
+  if (b.owner !== p.id) return;
+  ballFree(match, { x: b.x, y: b.y, z: b.z, vx: 0, vy: 0, vz: 0 }, -1);
+}
+
+/** 공이 골문 면(x = 골라인)을 지나는 자리 — sim-ai 의 다이빙 판단용 도우미 (지금 속도의 직선). */
+export function goalLineCrossing(match, team, out) {
+  const b = match.ball;
+  const gx = -L * dirOf(team);
+  if (Math.abs(b.vx) < 1e-6 || (gx - b.x) * b.vx <= 0) return false;
+  const t = (gx - b.x) / b.vx;
+  out.t = t * 60;
+  out.z = b.z + b.vz * t;
+  out.y = Math.max(ballRadius(b), b.y + b.vy * t - 0.5 * pitchOf(match).gravity * t * t);
+  return true;
+}
+
+const CROSS = { t: 0, z: 0, y: 0 };
+
+/**
+ * 상대의 일반 슛(ball.shot)이 team 의 골문 입구로 오는가. 그렇다면 out = { by, t(틱), z, y, speed } 를 채우고 true.
+ * 지금 속도의 직선(중력만)으로 본다 — 찬 순간의 궤적을 보는 골키퍼와 같은 정보 (GDD 10.2).
+ */
+export function shotOnGoal(match, team, out) {
+  const b = match.ball;
+  const s = b.shot;
+  if (b.mode !== 'free' || !s || s.team === team) return false;
+  if (!goalLineCrossing(match, team, CROSS)) return false;
+  if (Math.abs(CROSS.z) > F.goal.halfWidth || CROSS.y > F.goal.height) return false;
+  out.by = s.by; out.t = CROSS.t; out.z = CROSS.z; out.y = CROSS.y; out.speed = Math.hypot(b.vx, b.vy, b.vz);
+  return true;
+}
+
+export function keeperYawToBall(match, p) {
+  return wrapAngle(Math.atan2(match.ball.x - p.x, match.ball.z - p.z));
+}

@@ -1,0 +1,578 @@
+// src/gfx/chars.js — 배우 열 명과 공 (ARCHITECTURE 12.3 · 13.3 · 14 · 15절). 담당 gfx-chars.
+// load: 클립 묶음(animlib) · 영웅 GLB(없으면 대역 인형) · 공 모델. 배우는 (영웅 · 유니폼 색 · 칸) 열쇠로 모아 두었다가
+// 다음 경기에 다시 쓴다 (캐러셀이 경기를 자주 바꿔도 load 가 가볍다).
+// sync: 상태만 읽어 자리 · 방향 · 자세(14장) · 공 · 표시를 맞춘다. 발동 동작의 높이 띄우기와 공에 발을 맞추는 미세 이동은 그림에서만.
+
+import * as THREE from './three.js';
+import { createAnimLib } from './animlib.js';
+import { BALANCE } from '../data/index.js';
+import { createProcAnim } from './chars/procanim.js';
+import { createClipSource } from './chars/animator.js';
+import { Actor, buildModel, triangleCount } from './chars/actor.js';
+import { buildPlaceholder, plateLetter, preloadPlateFont } from './chars/placeholder.js';
+import { liftOf, GUARD_ANIM } from './chars/animmap.js';
+import { Markers } from './chars/markers.js';
+import { BallView } from './chars/ball.js';
+
+const HERO_H = 1.8;
+const ALIGN_MAX = 0.6;                 // 14.5절: 공에 발을 맞추는 이동의 한도 (m)
+const ALIGN_BACK_TICKS = 10;           // release 뒤 되돌리는 틱
+const POOL_KEEP_LOADS = 3;             // 이만큼의 load 동안 쓰이지 않은 배우는 치운다
+const WALK_SPEED = 1.5;                // 시간 정지의 걷기 (m/s, 그림 전용)
+const DEFAULT_KITS = [
+  { primary: '#2F6FD6', secondary: '#F2F2F2', accent: '#FFD23F' },
+  { primary: '#D63A2F', secondary: '#20242C', accent: '#F2F2F2' },
+];
+/** 경기 전에 미리 구워 둘 클립 (처음 트는 순간의 멈칫을 줄인다) */
+const PREBAKE = ['idle', 'ready', 'gk_ready', 'run', 'sprint', 'walk', 'dribble', 'backpedal', 'strafe_l', 'strafe_r', 'run_stop',
+  'pass', 'pass_l', 'shot', 'shot_l', 'chip', 'jump', 'land', 'header', 'volley', 'punch1', 'punch2', 'punch3', 'kick_high',
+  'slide_tackle', 'roll', 'spin_move', 'stagger', 'hit_light', 'launched', 'knockdown', 'getup', 'stun', 'gk_dive_r', 'gk_dive_l',
+  'gk_catch_high', 'carry', 'cheer', 'power_up', 'block_hit'];
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / ((b - a) || 1e-6), 0, 1); return t * t * (3 - 2 * t); };
+function lerpAngle(a, b, t) {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+const colorsKey = (c) => (c ? [c.primary, c.secondary, c.accent].join('/') : '-');
+
+/** ctx.assets 위에 animlib 이 쓰는 fetch 모양을 씌운다 ({ ok, status, json(), arrayBuffer() }) */
+function assetsFetch(assets) {
+  return async (url) => {
+    const isJson = /\.json$/i.test(url);
+    const data = assets ? await (isJson ? assets.json(url) : assets.buffer(url)) : null;
+    return { ok: data != null, status: data != null ? 200 : 404, json: async () => data, arrayBuffer: async () => data };
+  };
+}
+
+export class Chars {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.actors = [];
+    this.ballView = new BallView(ctx);
+    this.ball = this.ballView.object;
+    this.markers = new Markers(ctx);
+    this.proc = createProcAnim(THREE);
+    this.lib = null;
+    this.libPromise = null;
+    this.src = createClipSource(null, this.proc);
+    this.pool = [];                    // { key, actor, used: load 번호, busy }
+    this.prepared = [];                // load 가 이 경기에 마련한 배우 (선수 번호 순)
+    this.loads = 0;
+    this.free = new Set();             // createActor 로 만든 경기 밖 배우
+    this.match = null;
+    this.info = null;
+    this.time = 0;
+    this.resyncNext = false;
+    this.cines = new Map();            // id → { kind: 'api'|'cutin'|'clash'|'timestop', sim, moveTo, x, z, dist }
+    this.ballPos = new THREE.Vector3();
+    this.gravity = BALANCE.ball.gravityStd || 20;
+    this._v = new THREE.Vector3();
+    this._v2 = new THREE.Vector3();
+    this._v3 = new THREE.Vector3();
+    this._local = new THREE.Vector3();
+    this._m = new THREE.Matrix4();
+    this._q = new THREE.Quaternion();
+    this._e = new THREE.Euler();
+    this._pos = (id) => { const a = this.actors[id]; return a ? a.root.position : this._v3.set(0, 0, 0); };
+    this._top = (id) => { const a = this.actors[id]; return a ? a.topY : HERO_H + 0.25; };
+    this._special = (id) => { try { return id ? this.ctx.data.getSpecial(id) : null; } catch { return null; } };
+  }
+
+  // ───────────────────────── 받기 ─────────────────────────
+
+  warn(msg) {
+    const d = this.ctx.debug;
+    if (d && d.warn) d.warn('chars', msg);
+    else console.warn('[hk:chars] ' + msg);
+  }
+
+  /** 클립 묶음은 앱에 한 번만 받는다. 실패하면 절차 자세만 쓴다 (경고 한 번) */
+  ensureLib() {
+    if (!this.libPromise) {
+      this.libPromise = (async () => {
+        try {
+          const lib = createAnimLib(THREE, { base: 'assets/clips/', fetch: assetsFetch(this.ctx.assets) });
+          await lib.init();
+          await lib.load();
+          return lib;
+        } catch (e) {
+          this.warn('clip library unavailable - procedural poses only (' + (e && e.message ? e.message : e) + ')');
+          return null;
+        }
+      })().then((lib) => {
+        this.lib = lib;
+        if (lib) this.src = createClipSource(lib, this.proc);
+        return lib;
+      });
+    }
+    return this.libPromise;
+  }
+
+  hero(id) { try { return this.ctx.data.getHero(id); } catch { return null; } }
+
+  forcePlaceholder() { const p = this.ctx.params; return !!(p && (p.ph === true || p.ph === 1 || p.ph === '1')); }
+
+  _kits(info) {
+    try { if (info && info.home && info.away) return this.ctx.data.resolveKits(info.home, info.away); } catch { /* 기본 색 */ }
+    return DEFAULT_KITS;
+  }
+
+  async load(info) {
+    try {
+      this.info = info || null;
+      this.loads += 1;
+      if (info && info.pitch && info.pitch.gravity) this.gravity = info.pitch.gravity;
+      await this.ensureLib();
+      const ids = (info && info.heroIds) || [];
+      const kits = this._kits(info);
+      const heroes = ids.map((id) => this.hero(id));
+      await preloadPlateFont(heroes.map(plateLetter).join(''));
+      const elements = new Set();
+      for (const s of (info && info.specials) || []) if (s && s.element && (s.kind === 'shot' || s.kind === 'ultimate' || !s.kind)) elements.add(s.element);
+      const ballP = this.ballView.load([...elements]);
+      for (const e of this.pool) e.busy = false;
+      this.prepared = await Promise.all(ids.map((id, i) => this._acquire(heroes[i] || { id }, kits[i < 5 ? 0 : 1], i % 5 === 0 ? 'GK' : 'FIELD', i)));
+      await ballP;
+      this._prebake(this.prepared);
+      this._evict();
+    } catch (e) {
+      this.warn('load failed: ' + (e && e.message ? e.message : e));
+    }
+  }
+
+  _poolKey(hero, colors, role, ph) { return (hero && hero.id) + '|' + (ph ? 'ph|' + colorsKey(colors) + '|' + role : 'glb'); }
+
+  /** 열쇠가 맞는 쉬는 배우를 꺼내거나 새로 만든다 */
+  async _acquire(hero, colors, role, id) {
+    const ph = this.forcePlaceholder();
+    const keyPh = this._poolKey(hero, colors, role, true), keyGlb = this._poolKey(hero, colors, role, false);
+    const take = (k) => this.pool.find((e) => !e.busy && e.key === k && e.actor.animator.src === this.src);
+    let e = (!ph && take(keyGlb)) || take(keyPh);
+    if (!e) {
+      const built = await buildModel(hero, { placeholder: ph, colors, slotRole: role, warn: (m) => this.warn(m) });
+      const actor = this._makeActor(built, hero, colors, id);
+      e = { key: built.placeholder ? keyPh : keyGlb, actor, used: this.loads, busy: false };
+      this.pool.push(e);
+    }
+    e.busy = true;
+    e.used = this.loads;
+    return e.actor;
+  }
+
+  _makeActor(built, hero, colors, id) {
+    return new Actor(built, this.src, {
+      id, hero, quality: this.ctx.quality || {}, lighting: this.ctx.stage && this.ctx.stage.lighting,
+      warn: (m) => this.warn(m), special: this._special, colorsKey: colorsKey(colors),
+    });
+  }
+
+  /** begin 이 load 없이 불렸을 때: 대역 인형을 바로 (기다리지 않는다) */
+  _placeholderNow(hero, colors, role, id) {
+    const ph = buildPlaceholder(hero, colors, role);
+    const built = { model: ph.scene, skinned: ph.skinned, placeholder: true, bones: ph.bones, tris: triangleCount(ph.scene), reason: 'late' };
+    const actor = this._makeActor(built, hero, colors, id);
+    this.pool.push({ key: this._poolKey(hero, colors, role, true), actor, used: this.loads, busy: true });
+    return actor;
+  }
+
+  _prebake(actors) {
+    if (!this.lib) return;
+    for (const a of actors) if (a) for (const n of PREBAKE) a.animator._action(this.src.pick(n), 0);
+  }
+
+  _evict() {
+    const keep = [];
+    for (const e of this.pool) {
+      if (!e.busy && this.loads - e.used >= POOL_KEEP_LOADS) e.actor.dispose();
+      else keep.push(e);
+    }
+    this.pool = keep;
+  }
+
+  // ───────────────────────── 경기 ─────────────────────────
+
+  begin(match) {
+    this.end();
+    this.match = match;
+    const stage = this.ctx.stage;
+    const parent = stage && stage.groups ? stage.groups.chars : null;
+    const q = this.ctx.quality || {};
+    const names = [];
+    this.actors = match.players.map((p) => {
+      let a = this.prepared[p.id];
+      const hero = this.hero(p.heroId) || { id: p.heroId };
+      if (!a || a.heroId !== p.heroId) {
+        const t = match.teams[p.team];
+        a = this._placeholderNow(hero, (t && t.colors) || DEFAULT_KITS[p.team], p.isGK ? 'GK' : 'FIELD', p.id);
+      }
+      a.id = p.id;
+      a.height = (p.d && p.d.height) || (hero && hero.height) || a.height;
+      a.root.scale.setScalar(a.height / HERO_H);
+      a.animator.reset();
+      a.animator.align.x = a.animator.align.y = a.animator.align.z = 0;
+      a.setTint(null);
+      if (a.ghost !== 1) a.setGhost(1);
+      a.setQuality(q);
+      if (stage && stage.lighting) a.setLighting(stage.lighting);
+      a.root.visible = true;
+      a.topY = a.height + 0.25;
+      if (parent) parent.add(a.root);
+      names[p.id] = hero && hero.name ? hero.name : p.heroId;
+      return a;
+    });
+    this.prepared = [];
+    this.markers.begin(match, names);
+    this.ballView.attach(parent, stage && stage.groups ? stage.groups.markers : null);
+    this.ballView.setQuality(q);
+    this.ball.visible = true;
+    this.resyncNext = true;
+  }
+
+  resync(match) {
+    this.match = match;
+    this.cines.clear();
+    for (const a of this.actors) { a.animator.reset(); a.animator.align.x = a.animator.align.y = a.animator.align.z = 0; }
+    this.resyncNext = true;
+  }
+
+  onEvent(ev, match) {
+    if (!ev || !this.actors.length) return;
+    switch (ev.type) {
+      case 'kick': this.ballView.hitSquash('kick', ev); break;
+      case 'ballBounce': this.ballView.hitSquash('bounce', ev); break;
+      case 'trap': if (ev.kind === 'chest' && this.actors[ev.by]) this.actors[ev.by].animator.chestTrap(); break;
+      case 'switchPlayer': if (ev.to != null && ev.to >= 0) this.markers.showName(ev.to, match); break;
+      case 'gauge': if (ev.bar && !ev.spent && ev.player != null) this.markers.gaugeFlash(ev.player); break;
+      case 'special': this._onSpecial(ev, match); break;
+      case 'clash': this._onClash(ev, match); break;
+      default: break;
+    }
+  }
+
+  /** 14.5절 (다): 컷인 정지 동안 시전자가 기를 모은다. windup · end 에 풀린다 */
+  _onSpecial(ev, match) {
+    const a = this.actors[ev.by];
+    if (!a) return;
+    if (ev.phase === 'cutin') {
+      a.animator.setCine(ev.ultimate || ev.kind === 'ultimate' ? 'roar' : 'power_up', { loop: false, speed: 1, fade: 0.1 });
+      this.cines.set(ev.by, { kind: 'cutin', sim: match.simTick });
+    } else if (ev.phase === 'windup' || ev.phase === 'end') this._release(ev.by);
+  }
+
+  /** 격돌: 연타 격돌이면 골키퍼가 방어 동작의 이벤트 자세로 버틴다 */
+  _onClash(ev, match) {
+    const gk = ev.gk;
+    const a = this.actors[gk];
+    if (!a) return;
+    if (ev.stage === 'start' && ev.struggle) {
+      const p = match.players[gk];
+      const G = p && p.act && GUARD_ANIM[p.act.guard];
+      const clip = G ? G.clip : 'block';
+      const ev2 = G ? G.ev : 'hit';
+      const at = ev2 === 'grab' ? (this.src.tOf(clip, 'grab') || 0.6 * this.src.dur(clip)) : this.src.tOf(clip, ev2);
+      a.animator.setCine(clip, { hold: at, fade: 0.1, overlay: 'strain', ovW: 0.5 });
+      this.cines.set(gk, { kind: 'clash', sim: match.simTick });
+    } else if (ev.stage === 'result') this._release(gk);
+  }
+
+  _release(id) {
+    const a = this.actors[id];
+    if (a) a.animator.clearCine();
+    this.cines.delete(id);
+  }
+
+  /** 정지가 끝났는데 남은 연기를 푼다 · 격돌의 떨림 세기 · 시간 정지의 걷기 */
+  _cineFrame(match) {
+    const cine = match.cine;
+    for (const [id, c] of this.cines) {
+      const keep =
+        c.kind === 'cutin' ? !!cine && cine.kind === 'cutin' && cine.by === id :
+        c.kind === 'clash' ? !!cine && cine.kind === 'clash' :
+        c.kind === 'timestop' ? !!cine && cine.kind === 'timestop' :
+        match.simTick === c.sim;
+      if (!keep) { this._release(id); continue; }
+      if (c.kind === 'clash' && match.clash) {
+        const push = clamp(0.35 + 0.65 * Math.max(0, match.clash.bar ?? 0), 0, 1);
+        const a = this.actors[id];
+        if (a && a.animator.cine) a.animator.cine.ovW = push;
+      }
+    }
+    if (cine && cine.kind === 'timestop' && cine.by >= 0 && this.actors[cine.by]) this._timestopWalk(cine, match);
+  }
+
+  /** 14.5절 (다): 골키퍼가 그림에서만 from → to 로 걸어가 공을 집는다 */
+  _timestopWalk(cine, match) {
+    const id = cine.by, a = this.actors[id], d = cine.data || {};
+    const from = d.from || { x: d.fromX, z: d.fromZ };
+    const to = d.to || { x: d.toX, z: d.toZ };
+    if (!Number.isFinite(from.x) || !Number.isFinite(to.x)) return;
+    let c = this.cines.get(id);
+    if (!c || c.kind !== 'timestop') { c = { kind: 'timestop', sim: match.simTick, x: from.x, z: from.z, yaw: 0, dist: 0 }; this.cines.set(id, c); }
+    const k = clamp(cine.t / Math.max(1, cine.len), 0, 1);
+    const dx = to.x - from.x, dz = to.z - from.z, L = Math.hypot(dx, dz);
+    const reach = Math.min(0.45, L);
+    const walkL = Math.max(0, L - reach);
+    const w = smoothstep(0, 0.7, k);
+    const ux = L > 1e-4 ? dx / L : 0, uz = L > 1e-4 ? dz / L : 1;
+    c.x = from.x + ux * walkL * w;
+    c.z = from.z + uz * walkL * w;
+    c.yaw = Math.atan2(ux, uz);
+    if (k < 0.7) {
+      const D = this.src.dur('walk');
+      const m = this.src.meta(this.src.pick('walk'));
+      const cycleM = (m && m.travel ? Math.abs(m.travel) : WALK_SPEED * D) || 1;
+      const t = ((walkL * w) / cycleM) * D;
+      a.animator.setCineHold('walk', ((t % D) + D) % D);
+    } else {
+      const grab = this.src.tOf('open_door', 'grab') || 0.6 * this.src.dur('open_door');
+      a.animator.setCineHold('open_door', grab * smoothstep(0.7, 1, k));
+    }
+  }
+
+  sync(match, alpha, frame) {
+    if (!match || !this.actors.length) return;
+    this.match = match;
+    const resync = this.resyncNext;
+    this.resyncNext = false;
+    const f = frame || { dt: 0, worldDt: 0 };
+    const b = match.ball;
+    const B = this.ballPos.set(lerp(b.px ?? b.x, b.x, alpha), lerp(b.py ?? b.y, b.y, alpha), lerp(b.pz ?? b.z, b.z, alpha));
+    this._cineFrame(match);
+    for (const p of match.players) {
+      const a = this.actors[p.id];
+      if (a) this._syncActor(a, p, match, f, alpha, B, resync);
+    }
+    this._syncBall(match, f, B);
+    this.markers.sync(match, f, this._pos, this._top);
+  }
+
+  _syncActor(a, p, match, frame, alpha, B, resync) {
+    const anim = a.animator, root = a.root;
+    const c = this.cines.get(p.id);
+    const tp = p.tp || resync;
+    let x = tp ? p.x : lerp(p.px, p.x, alpha);
+    let z = tp ? p.z : lerp(p.pz, p.z, alpha);
+    const y = tp ? p.y : lerp(p.py, p.y, alpha);
+    let yaw = tp ? p.yaw : lerpAngle(p.pyaw, p.yaw, alpha);
+    if (c && c.kind === 'timestop') { x = c.x; z = c.z; yaw = c.yaw; }
+    else if (c && c.kind === 'api' && c.moveTo) {
+      const step = WALK_SPEED * (frame.dt || 0);
+      const dx = c.moveTo.x - c.x, dz = c.moveTo.z - c.z, L = Math.hypot(dx, dz);
+      if (L > 1e-3) { const s = Math.min(1, step / L); c.x += dx * s; c.z += dz * s; c.yaw = Math.atan2(dx, dz); }
+      x = c.x; z = c.z; yaw = c.yaw ?? yaw;
+    }
+    // 1) 지난 프레임의 높이 · 방향으로 뿌리를 놓고 (덧입힘이 세계 자리를 쓴다)
+    root.position.set(x, y + anim.lift, z);
+    root.rotation.set(0, yaw + anim.yawOffset, 0);
+    root.updateMatrixWorld(true);
+    this._local.copy(B);
+    root.worldToLocal(this._local);
+    // 2) 자세
+    const spec = anim.sync(p, match, frame, alpha, this._local, B, resync);
+    // 3) 이번 프레임의 높이 · 방향 · 공에 발 맞추기
+    root.rotation.set(0, yaw + anim.yawOffset, 0);
+    root.position.set(x, y + anim.lift, z);
+    this._align(a, p, spec, B, x, y, z, yaw);
+    root.position.x += anim.align.x;
+    root.position.y += anim.align.y;
+    root.position.z += anim.align.z;
+    root.visible = !anim.hidden;
+    a.setInvBlink(!!p.inv, this.time);
+    root.updateMatrixWorld(true);
+    a.topY = this._headTop(a);
+  }
+
+  /** 14.5절: 발동 동작의 접촉 순간 그 부위가 공에 닿도록 그림 자리를 옮긴다 */
+  _align(a, p, spec, B, x, y, z, yaw) {
+    const al = a.animator.align;
+    const actual = a.animator.cur.name;
+    if (spec.align === 'pre' && spec.ev && this.lib && actual && !actual.startsWith('proc:')) {
+      if (al.clip !== actual || al.ev !== spec.ev) {
+        al.clip = actual; al.ev = spec.ev;
+        try { al.pt = this.lib.pointOn(a.model, actual, spec.ev); } catch { al.pt = null; }
+      }
+      if (!al.pt || !al.pt.p) { al.x = al.y = al.z = 0; return; }
+      const m = this.src.meta(actual);
+      const tEv = this.src.tOfActual(actual, spec.ev);
+      const lift = liftOf(spec, tEv, m, tEv);
+      const s = a.height / HERO_H, ang = yaw + spec.yawOffset;
+      const px = al.pt.p.x * s, py = al.pt.p.y * s, pz = al.pt.p.z * s;
+      const cos = Math.cos(ang), sin = Math.sin(ang);
+      const cx = x + px * cos + pz * sin, cy = y + lift + py, cz = z - px * sin + pz * cos;
+      const w = smoothstep(0.5, 1, spec.liftV);
+      let ox = (B.x - cx) * w, oy = (B.y - cy) * w, oz = (B.z - cz) * w;
+      const L = Math.hypot(ox, oy, oz);
+      if (L > ALIGN_MAX) {
+        const k = ALIGN_MAX / L; ox *= k; oy *= k; oz *= k;
+        if (!al.warned) { al.warned = true; this.warn('align: ' + actual + ' contact is ' + L.toFixed(2) + ' m from the ball (clipped to 0.6)'); }
+      }
+      al.x = ox; al.y = oy; al.z = oz;
+      al.rx = ox; al.ry = oy; al.rz = oz;
+      return;
+    }
+    if (spec.align === 'post' && al.rx !== undefined) {
+      const k = clamp(1 - (spec.s || 0) / ALIGN_BACK_TICKS, 0, 1);
+      al.x = al.rx * k; al.y = al.ry * k; al.z = al.rz * k;
+      return;
+    }
+    al.x = al.y = al.z = 0;
+    al.rx = undefined;
+  }
+
+  _headTop(a) {
+    const head = a.rig && a.rig.bones.head;
+    if (!head) return a.root.position.y + a.height + 0.1;
+    head.bone.getWorldPosition(this._v);
+    return this._v.y + 0.25 * (a.height / HERO_H);
+  }
+
+  _syncBall(match, frame, B) {
+    const b = match.ball;
+    const pos = this._v2.copy(B);
+    if (b.mode === 'held' && b.owner >= 0 && this.actors[b.owner]) {
+      const hp = match.players[b.owner];
+      if (hp && hp.state === 'kick' && hp.sub === 'gkThrow') this.getAnchor(b.owner, 'handR', pos);
+      else {
+        this.getAnchor(b.owner, 'handL', pos);
+        this.getAnchor(b.owner, 'handR', this._v);
+        pos.add(this._v).multiplyScalar(0.5);
+      }
+    }
+    const element = b.mode === 'special' && b.sp ? b.sp.element : null;
+    let elementColor = null;
+    if (element) { const info = BALANCE.fx.elements[element]; elementColor = info ? info.glow || info.primary : null; }
+    this.ballView.sync(pos, b, element, frame, { elementColor, gravity: this.gravity, visible: match.phase !== 'ended' });
+    this.ball.updateMatrixWorld(true);
+  }
+
+  update(dt) {
+    const d = dt || 0;
+    this.time += d;
+    for (const a of this.actors) a.stepFlash();
+    this.markers.update(d);
+    this.ballView.update(d);
+    for (const a of this.free) if (!a.manual) a.update(d);
+  }
+
+  end() {
+    this.markers.end();
+    for (const a of this.actors) {
+      a.animator.clearCine();
+      if (a.root.parent) a.root.parent.remove(a.root);
+      const e = this.pool.find((x) => x.actor === a);
+      if (e) e.busy = false;
+    }
+    this.actors = [];
+    this.cines.clear();
+    if (this.ball.parent) this.ball.parent.remove(this.ball);
+    if (this.ballView.markers.parent) this.ballView.markers.parent.remove(this.ballView.markers);
+    this.match = null;
+  }
+
+  dispose() {
+    this.end();
+    for (const e of this.pool) e.actor.dispose();
+    this.pool = [];
+    this.prepared = [];
+    for (const a of [...this.free]) a.dispose();
+    this.free.clear();
+    this.markers.dispose();
+    this.ballView.dispose();
+  }
+
+  setQuality(q) {
+    for (const e of this.pool) e.actor.setQuality(q);
+    for (const a of this.free) a.setQuality(q);
+    this.ballView.setQuality(q);
+  }
+
+  resize() {}
+
+  // ───────────────────────── 다른 모듈이 부르는 것 ─────────────────────────
+
+  _actorOf(id) { return typeof id === 'number' ? this.actors[id] || null : null; }
+
+  getAnchor(id, name, out) {
+    const o = out || new THREE.Vector3();
+    if (id === 'ball') return this.ball.getWorldPosition(o);
+    const a = this._actorOf(id);
+    if (!a) return o.set(0, 0, 0);
+    return anchorOf(a, name, o, this._v3);
+  }
+
+  getBone(id, key) {
+    const a = this._actorOf(id);
+    const b = a && a.rig && a.rig.bones[key];
+    return b ? b.bone : null;
+  }
+
+  flash(id, color, alpha, frames) {
+    if (id === 'ball') { this.ballView.flash(color, alpha, frames); return; }
+    const a = this._actorOf(id);
+    if (a) a.flash(color, alpha, frames);
+  }
+
+  setTint(id, color, amount) { const a = this._actorOf(id); if (a) a.setTint(color, amount); }
+
+  setGhost(id, alpha) { const a = this._actorOf(id); if (a) a.setGhost(alpha); }
+
+  ghostOf(id) {
+    const a = this._actorOf(id);
+    return a ? a.ghostClone() : new THREE.Group();
+  }
+
+  /** 연출 정지 중의 연기 (실험실 · 경기 밖 연출용). 세계가 다시 움직이면 (simTick 이 오르면) 저절로 풀린다 */
+  playCine(id, clip, opts = {}) {
+    const a = this._actorOf(id);
+    if (!a) return;
+    a.animator.setCine(clip, { loop: !!opts.loop, speed: opts.speed ?? 1, fade: opts.fade ?? 0.1 });
+    const m = this.match || this.ctx.match;
+    a.root.getWorldPosition(this._v);
+    this.cines.set(id, { kind: 'api', sim: m ? m.simTick : 0, moveTo: opts.moveTo || null, x: this._v.x, z: this._v.z, yaw: a.root.rotation.y });
+  }
+
+  stopCine(id) { this._release(id); }
+
+  /** 경기 밖의 배우 한 명 (보기 장면 · VS · 결과). Chars.update 가 흘린다 (actor.manual = true 면 부르는 쪽이 actor.update(dt)) */
+  async createActor(heroId, opts = {}) {
+    await this.ensureLib();
+    const hero = this.hero(heroId) || { id: heroId };
+    let colors = opts.colors || null;
+    if (!colors) { try { colors = this.ctx.data.getTeam(hero.team).colors; } catch { colors = DEFAULT_KITS[0]; } }
+    const built = await buildModel(hero, { placeholder: !!opts.placeholder, colors, slotRole: opts.slotRole || (hero.role === 'GK' ? 'GK' : 'FIELD'), warn: (m) => this.warn(m) });
+    const actor = this._makeActor(built, hero, colors, -1);
+    const dispose = actor.dispose.bind(actor);
+    actor.dispose = () => { this.free.delete(actor); dispose(); };
+    this.free.add(actor);
+    actor.play('idle', { loop: true });
+    actor.update(0);
+    return actor;
+  }
+}
+
+/** 배우의 이름 붙은 점 (세계). foot = 발과 발끝의 가운데, top = 머리 + 0.25 × 키 비율 */
+export function anchorOf(a, name, out, tmp) {
+  const bones = a.rig ? a.rig.bones : {};
+  const at = (k) => { const b = bones[k]; if (!b) return false; b.bone.getWorldPosition(out); return true; };
+  switch (name) {
+    case 'hips': if (at('hips')) return out; break;
+    case 'chest': if (at('spine2') || at('spine1') || at('spine')) return out; break;
+    case 'head': if (at('head')) return out; break;
+    case 'top': if (at('head')) { out.y += 0.25 * (a.height / HERO_H); return out; } break;
+    case 'handL': if (at('handL') || at('forearmL')) return out; break;
+    case 'handR': if (at('handR') || at('forearmR')) return out; break;
+    case 'footL': case 'footR': {
+      const s = name.slice(-1);
+      if (!at('foot' + s)) break;
+      const toe = bones['toe' + s];
+      if (toe) { toe.bone.getWorldPosition(tmp); out.add(tmp).multiplyScalar(0.5); }
+      return out;
+    }
+    default: break;
+  }
+  return a.root.getWorldPosition(out);
+}

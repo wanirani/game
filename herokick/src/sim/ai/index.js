@@ -1,0 +1,64 @@
+// src/sim/ai/index.js — sim-ai 의 창구 (ARCHITECTURE 8.5절, GDD 11장 · 9.7 · 9.9절).
+//
+//   initAI(match)                  createMatch 의 끝에 한 번. teams[t].ai · players[i].ai 를 채운다
+//   thinkAI(match)                 세계 틱마다 한 번 (7장 5단계, play 에서만). ctrl === −1 인 모든 선수의 cmd 를 매 틱 완전히 채운다
+//   aiClashMash(match, team)       격돌이 시작될 때 AI 팀의 연타 수 = round(mashMax × 난이도 연타값)
+//   aiGkSpecial(match, gkId, ctx)  골키퍼 필살 세이브를 쓸지와 타이밍 등급 (GDD 9.9)
+//
+// 결정론: 난수는 match.rng.ai 만, 기억은 teams[t].ai · players[i].ai 만 (JSON 그대로). 틱 세기는 match.tick 이 아니라
+// teams[0].ai.n (thinkAI 가 불린 수) — headless 와 화면 있는 실행이 같은 세계 틱에서 같은 값을 가진다 (8.3절).
+
+import { BALANCE } from '../../data/index.js';
+import { neutral, driveButtons, predictCheap, diffOf, dummyOf } from './util.js';
+import { analyzeTeam, computeEtas, initTeamMemory } from './team.js';
+import { thinkField } from './field.js';
+import { thinkGK, gkSpecialDecision } from './gk.js';
+
+/** players[i].ai 의 모양 (모두 수 · 문자열 — 직렬화에 그대로). */
+function playerMemory() {
+  return {
+    btn: '', hold: 0,                // 버튼 예약 (util.press)
+    plan: 0, tgt: -1, aimZ: 0, curve: 0, spT: 0, foolEnt: -1, foolUntil: 0, foolDecoy: -1, foolClone: -1, dec: 0, had: 0, clearT: 0,
+    spPoss: -1, dsPoss: -1, dfPoss: -1, dDec: 0,
+    thr: -1, thrAt: 0, thrDo: 0,     // 반사: 지금 보고 있는 공격자 · 처음 본 틱 · 굴린 결과
+    lastChain: 0, tech: 0, aerDo: 0, otDo: 0, mk: -1,
+    seen: -1, sz: 0, sy: 0, st: 0, rel: -1,   // 골키퍼
+  };
+}
+
+export function initAI(match) {
+  for (const T of match.teams) initTeamMemory(T);
+  for (const p of match.players) p.ai = playerMemory();
+}
+
+export function thinkAI(match) {
+  const mem = match.teams[0].ai;
+  mem.n += 1;
+  const n = mem.n;
+  const b = match.ball;
+  predictCheap(match);
+  if (b.mode !== 'owned' && b.mode !== 'held') computeEtas(match);
+  const C0 = analyzeTeam(match, 0);
+  const C1 = analyzeTeam(match, 1);
+  for (const p of match.players) {
+    if (p.ctrl !== -1) continue;
+    neutral(p.cmd);
+    if (p.state === 'out') { p.ai.hold = 0; continue; }
+    const dummy = dummyOf(match, p.team);
+    if (dummy === 'still') { p.ai.hold = 0; continue; }
+    const C = p.team === 0 ? C0 : C1;
+    const D = diffOf(match, p.team);
+    if (p.isGK) thinkGK(match, p, C, D, n);
+    else thinkField(match, p, C, D, n, dummy);
+    driveButtons(p);
+  }
+}
+
+export function aiClashMash(match, team) {
+  const max = BALANCE.special.clash.mashMax;
+  return Math.max(0, Math.min(max, Math.round(max * diffOf(match, team).mash)));
+}
+
+export function aiGkSpecial(match, gkId, ctx) {
+  return gkSpecialDecision(match, gkId, ctx);
+}

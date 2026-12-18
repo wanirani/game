@@ -1,0 +1,419 @@
+// src/gfx/fx/particles.js — 이펙트의 풀 셋 (ARCHITECTURE 12.4 · 17.2 · 17.3절).
+//   ParticlePool — 점 입자 (THREE.Points 하나 = 그리기 하나). 불꽃 · 먼지 · 불티 · 빛 덩이
+//   StreakPool   — 카메라를 보는 띠 (InstancedMesh 하나). 속도선 · 차기 줄기 · 공 꼬리
+//   RingPool     — 퍼지는 고리 (InstancedMesh 하나). 먼지 고리 · 충격파 · 예고 원
+// 모두 미리 잡은 배열을 고리처럼 돌려 쓴다 — 매 프레임 객체를 만들지 않는다(2.5절). 넘치면 가장 오래된 것부터 덮는다.
+// 한 입자는 'real'(frame.dt — 히트스톱 동안에도 터짐) 또는 'world'(frame.worldDt — 슬로 · 정지를 따름) 시간으로 흐른다 (10.4절).
+
+import * as THREE from '../three.js';
+
+export const SHAPE = Object.freeze({ dot: 0, star: 1, ring: 2, shard: 3 });
+
+const VERT = `
+attribute float aSize;
+attribute float aAlpha;
+attribute vec3 aColor;
+attribute float aShape;
+uniform float uScale;
+varying vec4 vColor;
+varying float vShape;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = aAlpha > 0.002 ? min(aSize * uScale / max(0.2, -mv.z), 320.0) : 0.0;
+  vColor = vec4(aColor, aAlpha);
+  vShape = aShape;
+}`;
+
+const FRAG = `
+varying vec4 vColor;
+varying float vShape;
+void main() {
+  vec2 p = gl_PointCoord * 2.0 - 1.0;
+  float r = length(p);
+  float a;
+  if (vShape < 0.5) a = pow(clamp(1.0 - r, 0.0, 1.0), 1.5);
+  else if (vShape < 1.5) {
+    float c = min(abs(p.x), abs(p.y));
+    a = clamp(1.0 - c * 6.0 - r * 0.6, 0.0, 1.0) + pow(clamp(1.0 - r * 1.7, 0.0, 1.0), 2.0);
+  }
+  else if (vShape < 2.5) a = clamp(1.0 - abs(r - 0.75) * 6.0, 0.0, 1.0);
+  else a = step(abs(p.x) * 0.55 + abs(p.y), 0.7) * (0.75 + 0.25 * p.y);
+  a = min(a * vColor.a, 1.0);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(vColor.rgb, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+/** 붓: 한 번의 터뜨림에 같은 설정을 쓰는 입자들의 공통 값. emit 마다 객체를 만들지 않으려고 풀에 하나만 둔다 */
+function makeBrush() {
+  return {
+    life: 0.5, lifeJitter: 0.3, s0: 0.3, s1: 0.05, r: 1, g: 1, b: 1, a: 1,
+    drag: 1.5, grav: 0, shape: SHAPE.dot, world: false, floor: true,
+    color(c, k = 1) { this.r = c.r * k; this.g = c.g * k; this.b = c.b * k; return this; },
+  };
+}
+
+export class ParticlePool {
+  /** capacity: 잡아 두는 최대 수. additive: 더하기 섞기(빛) / 아니면 보통 섞기(먼지 · 파편) */
+  constructor(capacity, { additive = true } = {}) {
+    const n = capacity;
+    this.cap = n;
+    this.limit = n;
+    this.head = 0;
+    this.alive = 0;
+    this.brush = makeBrush();
+    this.pos = new Float32Array(n * 3);
+    this.col = new Float32Array(n * 3);
+    this.size = new Float32Array(n);
+    this.alpha = new Float32Array(n);
+    this.shape = new Float32Array(n);
+    this.vel = new Float32Array(n * 3);
+    this.age = new Float32Array(n);
+    this.life = new Float32Array(n);      // 0 이면 죽은 칸
+    this.s0 = new Float32Array(n);
+    this.s1 = new Float32Array(n);
+    this.a0 = new Float32Array(n);
+    this.drag = new Float32Array(n);
+    this.grav = new Float32Array(n);
+    this.flags = new Uint8Array(n);       // 1 = 세계 시간, 2 = 바닥에서 멈춤
+    this.dirty = false;
+
+    const geo = new THREE.BufferGeometry();
+    const attr = (arr, k) => new THREE.BufferAttribute(arr, k).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('position', attr(this.pos, 3));
+    geo.setAttribute('aColor', attr(this.col, 3));
+    geo.setAttribute('aSize', attr(this.size, 1));
+    geo.setAttribute('aAlpha', attr(this.alpha, 1));
+    geo.setAttribute('aShape', attr(this.shape, 1));
+    this.material = new THREE.ShaderMaterial({
+      uniforms: { uScale: { value: 600 } },
+      vertexShader: VERT,
+      fragmentShader: FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      toneMapped: !additive,
+    });
+    this.points = new THREE.Points(geo, this.material);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = additive ? 12 : 10;
+    geo.setDrawRange(0, 0);               // 늘 보이게 두고(셰이더를 미리 만들게) 빈 동안은 그리는 수를 0 으로
+  }
+
+  /** 품질의 입자 상한 (17.1절). 줄이면 넘친 칸을 지운다 */
+  setLimit(n) {
+    const lim = clamp(Math.floor(n), 16, this.cap);
+    for (let i = lim; i < this.limit; i++) this._kill(i);
+    this.limit = lim;
+    if (this.head >= lim) this.head = 0;
+    this.dirty = true;
+  }
+
+  /** 점 하나. 나머지 값은 this.brush 에서 */
+  emit(x, y, z, vx, vy, vz) {
+    const i = this.head;
+    this.head = i + 1 >= this.limit ? 0 : i + 1;
+    if (this.life[i] <= 0) this.alive++;
+    const b = this.brush;
+    const i3 = i * 3;
+    this.pos[i3] = x; this.pos[i3 + 1] = y; this.pos[i3 + 2] = z;
+    this.vel[i3] = vx; this.vel[i3 + 1] = vy; this.vel[i3 + 2] = vz;
+    this.col[i3] = b.r; this.col[i3 + 1] = b.g; this.col[i3 + 2] = b.b;
+    this.life[i] = Math.max(0.02, b.life * (1 + (Math.random() * 2 - 1) * b.lifeJitter));
+    this.age[i] = 0;
+    this.s0[i] = b.s0;
+    this.s1[i] = b.s1;
+    this.a0[i] = b.a;
+    this.size[i] = b.s0;
+    this.alpha[i] = b.a;
+    this.shape[i] = b.shape;
+    this.drag[i] = b.drag;
+    this.grav[i] = b.grav;
+    this.flags[i] = (b.world ? 1 : 0) | (b.floor ? 2 : 0);
+    this.dirty = true;
+  }
+
+  _kill(i) {
+    if (this.life[i] > 0) this.alive--;
+    this.life[i] = 0;
+    this.alpha[i] = 0;
+    this.size[i] = 0;
+  }
+
+  /** rdt: 연출 시간, wdt: 세계 시간 (초) */
+  update(rdt, wdt) {
+    if (this.alive === 0) {
+      if (this.dirty) this._upload();
+      this.points.geometry.setDrawRange(0, 0);
+      return;
+    }
+    const { pos, vel, age, life, s0, s1, a0, size, alpha, drag, grav, flags } = this;
+    for (let i = 0; i < this.limit; i++) {
+      const L = life[i];
+      if (L <= 0) continue;
+      const f = flags[i];
+      const dt = f & 1 ? wdt : rdt;
+      if (dt <= 0) continue;
+      const t = age[i] + dt;
+      if (t >= L) { this._kill(i); continue; }
+      age[i] = t;
+      const i3 = i * 3;
+      const k = Math.max(0, 1 - drag[i] * dt);
+      vel[i3] *= k; vel[i3 + 1] = vel[i3 + 1] * k + grav[i] * dt; vel[i3 + 2] *= k;
+      pos[i3] += vel[i3] * dt; pos[i3 + 1] += vel[i3 + 1] * dt; pos[i3 + 2] += vel[i3 + 2] * dt;
+      if (f & 2 && pos[i3 + 1] < 0.03) { pos[i3 + 1] = 0.03; vel[i3 + 1] = 0; vel[i3] *= 0.7; vel[i3 + 2] *= 0.7; }
+      const u = t / L;
+      size[i] = s0[i] + (s1[i] - s0[i]) * u;
+      alpha[i] = a0[i] * (u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.4));
+    }
+    this._upload();
+    this.points.geometry.setDrawRange(0, this.alive > 0 ? this.limit : 0);
+  }
+
+  _upload() {
+    const a = this.points.geometry.attributes;
+    a.position.needsUpdate = true;
+    a.aColor.needsUpdate = true;
+    a.aSize.needsUpdate = true;
+    a.aAlpha.needsUpdate = true;
+    a.aShape.needsUpdate = true;
+    this.dirty = false;
+  }
+
+  clear() { for (let i = 0; i < this.cap; i++) this._kill(i); this.alive = 0; this.dirty = true; }
+
+  /** uScale = 그리기 버퍼 높이(px) × P[1][1] / 2 — 크기(m)를 화면 픽셀로 */
+  setScale(bufferHeight, camera) {
+    const p11 = camera ? camera.projectionMatrix.elements[5] : 2.9;
+    this.material.uniforms.uScale.value = bufferHeight * p11 * 0.5;
+  }
+
+  dispose() { this.points.geometry.dispose(); this.material.dispose(); }
+}
+
+// ── 카메라를 보는 띠 ─────────────────────────────────────────────────────────
+
+const _m = new THREE.Matrix4();
+const _x = new THREE.Vector3();
+const _y = new THREE.Vector3();
+const _zv = new THREE.Vector3();
+const _mid = new THREE.Vector3();
+const _view = new THREE.Vector3();
+const _c = new THREE.Color();
+
+/** 꼬리(0) → 머리(1)로 밝아지는 1 × 1 판. x ∈ [0, 1], y ∈ [−½, ½] */
+function streakGeometry() {
+  const g = new THREE.PlaneGeometry(1, 1, 1, 1);
+  g.translate(0.5, 0, 0);
+  const n = g.attributes.position.count;
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const k = g.attributes.position.getX(i) > 0.5 ? 1 : 0.0;
+    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = k;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
+function additiveBasic(vertexColors) {
+  return new THREE.MeshBasicMaterial({
+    color: 0xffffff, vertexColors, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false,
+  });
+}
+
+/** 띠 하나의 행렬: 꼬리 a → 머리 b, 폭 w, 카메라 cam 을 본다 */
+function segmentMatrix(ax, ay, az, bx, by, bz, w, cam, out) {
+  _x.set(bx - ax, by - ay, bz - az);
+  const len = _x.length();
+  if (len < 1e-5) return false;
+  _mid.set((ax + bx) * 0.5, (ay + by) * 0.5, (az + bz) * 0.5);
+  _view.copy(cam).sub(_mid);
+  _y.crossVectors(_x, _view);
+  if (_y.lengthSq() < 1e-8) _y.set(0, 1, 0).cross(_x);
+  if (_y.lengthSq() < 1e-8) _y.set(1, 0, 0);
+  _y.normalize().multiplyScalar(w);
+  _zv.crossVectors(_x, _y).normalize();
+  out.set(
+    _x.x, _y.x, _zv.x, ax,
+    _x.y, _y.y, _zv.y, ay,
+    _x.z, _y.z, _zv.z, az,
+    0, 0, 0, 1,
+  );
+  return true;
+}
+
+export class StreakPool {
+  constructor(capacity) {
+    this.cap = capacity;
+    this.limit = capacity;
+    this.head = 0;
+    this.alive = 0;
+    const n = capacity;
+    this.p = new Float32Array(n * 3);     // 출발점
+    this.d = new Float32Array(n * 3);     // 단위 방향
+    this.len = new Float32Array(n);
+    this.w = new Float32Array(n);
+    this.speed = new Float32Array(n);
+    this.age = new Float32Array(n);
+    this.life = new Float32Array(n);
+    this.rgb = new Float32Array(n * 3);
+    this.world = new Uint8Array(n);
+    this.mesh = new THREE.InstancedMesh(streakGeometry(), additiveBasic(true), n);
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 13;
+    this.mesh.count = 0;
+    this.used = 0;                        // 이번 프레임에 채운 칸 수 (움직이는 띠 + 바로 그리는 마디)
+  }
+
+  setLimit(n) { this.limit = clamp(Math.floor(n), 4, this.cap); if (this.head >= this.limit) this.head = 0; }
+
+  /** 움직이는 띠: (x,y,z) 에서 d 쪽으로 speed m/s 로 나아가는 길이 len · 폭 w 의 띠 */
+  emit(x, y, z, dx, dy, dz, len, w, speed, life, color, k = 1, world = false) {
+    const i = this.head;
+    this.head = i + 1 >= this.limit ? 0 : i + 1;
+    if (this.life[i] <= 0) this.alive++;
+    const dl = Math.hypot(dx, dy, dz) || 1;
+    const i3 = i * 3;
+    this.p[i3] = x; this.p[i3 + 1] = y; this.p[i3 + 2] = z;
+    this.d[i3] = dx / dl; this.d[i3 + 1] = dy / dl; this.d[i3 + 2] = dz / dl;
+    this.len[i] = len; this.w[i] = w; this.speed[i] = speed;
+    this.age[i] = 0; this.life[i] = life;
+    this.rgb[i3] = color.r * k; this.rgb[i3 + 1] = color.g * k; this.rgb[i3 + 2] = color.b * k;
+    this.world[i] = world ? 1 : 0;
+  }
+
+  /** 움직이는 띠를 흘리고 이번 프레임의 칸을 처음부터 채운다. 그 뒤 segment() 로 덧붙일 수 있다 */
+  update(rdt, wdt, cam) {
+    this.used = 0;
+    if (this.alive === 0) return;
+    for (let i = 0; i < this.limit; i++) {
+      if (this.life[i] <= 0) continue;
+      const t = this.age[i] + (this.world[i] ? wdt : rdt);
+      if (t >= this.life[i]) { this.life[i] = 0; this.alive--; continue; }
+      this.age[i] = t;
+      const u = t / this.life[i];
+      const i3 = i * 3;
+      const travel = this.speed[i] * t;
+      const L = this.len[i] * (u < 0.25 ? 0.4 + u * 2.4 : 1);
+      const hx = this.p[i3] + this.d[i3] * travel, hy = this.p[i3 + 1] + this.d[i3 + 1] * travel, hz = this.p[i3 + 2] + this.d[i3 + 2] * travel;
+      const fade = 1 - u * u;
+      this.segment(hx - this.d[i3] * L, hy - this.d[i3 + 1] * L, hz - this.d[i3 + 2] * L, hx, hy, hz,
+        this.w[i] * (1 - u * 0.5), this.rgb[i3] * fade, this.rgb[i3 + 1] * fade, this.rgb[i3 + 2] * fade, cam);
+    }
+  }
+
+  /** 이번 프레임에 마디 하나를 바로 그린다 (공 꼬리처럼 상태에서 오는 것) */
+  segment(ax, ay, az, bx, by, bz, w, r, g, b, cam) {
+    if (this.used >= this.cap) return;
+    if (!segmentMatrix(ax, ay, az, bx, by, bz, w, cam, _m)) return;
+    this.mesh.setMatrixAt(this.used, _m);
+    this.mesh.setColorAt(this.used, _c.setRGB(r, g, b));
+    this.used++;
+  }
+
+  commit() {
+    this.mesh.count = this.used;
+    if (this.used > 0) {
+      this.mesh.instanceMatrix.needsUpdate = true;
+      this.mesh.instanceColor.needsUpdate = true;
+    }
+  }
+
+  clear() { this.life.fill(0); this.alive = 0; this.used = 0; this.commit(); }
+  dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }
+}
+
+// ── 퍼지는 고리 ──────────────────────────────────────────────────────────────
+
+const _q = new THREE.Quaternion();
+const _up = new THREE.Vector3(0, 1, 0);
+const _n = new THREE.Vector3();
+const _pos = new THREE.Vector3();
+const _scl = new THREE.Vector3();
+
+export class RingPool {
+  constructor(capacity) {
+    this.cap = capacity;
+    this.head = 0;
+    this.alive = 0;
+    const n = capacity;
+    this.p = new Float32Array(n * 3);
+    this.nrm = new Float32Array(n * 3);
+    this.r0 = new Float32Array(n);
+    this.r1 = new Float32Array(n);
+    this.age = new Float32Array(n);
+    this.life = new Float32Array(n);
+    this.rgb = new Float32Array(n * 3);
+    this.world = new Uint8Array(n);
+    const g = new THREE.RingGeometry(0.8, 1, 48, 1);
+    g.rotateX(-Math.PI / 2);              // 땅에 눕힌다: 법선 = +Y
+    this.mesh = new THREE.InstancedMesh(g, additiveBasic(false), n);
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 11;
+    this.mesh.count = 0;
+    this.used = 0;
+  }
+
+  /** (x,y,z) 에서 반경 r0 → r1 로 퍼지는 고리. 법선 (nx,ny,nz) — 기본은 땅에 누움 */
+  emit(x, y, z, r0, r1, life, color, k = 1, nx = 0, ny = 1, nz = 0, world = false) {
+    const i = this.head;
+    this.head = (i + 1) % this.cap;
+    if (this.life[i] <= 0) this.alive++;
+    const i3 = i * 3;
+    this.p[i3] = x; this.p[i3 + 1] = y; this.p[i3 + 2] = z;
+    this.nrm[i3] = nx; this.nrm[i3 + 1] = ny; this.nrm[i3 + 2] = nz;
+    this.r0[i] = r0; this.r1[i] = r1; this.age[i] = 0; this.life[i] = life;
+    this.rgb[i3] = color.r * k; this.rgb[i3 + 1] = color.g * k; this.rgb[i3 + 2] = color.b * k;
+    this.world[i] = world ? 1 : 0;
+  }
+
+  update(rdt, wdt) {
+    this.used = 0;
+    if (this.alive === 0) return;
+    for (let i = 0; i < this.cap; i++) {
+      if (this.life[i] <= 0) continue;
+      const t = this.age[i] + (this.world[i] ? wdt : rdt);
+      if (t >= this.life[i]) { this.life[i] = 0; this.alive--; continue; }
+      this.age[i] = t;
+      const u = t / this.life[i];
+      const e = 1 - (1 - u) * (1 - u) * (1 - u);
+      const i3 = i * 3;
+      const fade = Math.pow(1 - u, 1.3);
+      this.ring(this.p[i3], this.p[i3 + 1], this.p[i3 + 2], this.r0[i] + (this.r1[i] - this.r0[i]) * e,
+        this.rgb[i3] * fade, this.rgb[i3 + 1] * fade, this.rgb[i3 + 2] * fade, this.nrm[i3], this.nrm[i3 + 1], this.nrm[i3 + 2]);
+    }
+  }
+
+  /** 이번 프레임에 고리 하나를 바로 그린다 (해저드 예고 원처럼 상태에서 오는 것) */
+  ring(x, y, z, r, cr, cg, cb, nx = 0, ny = 1, nz = 0) {
+    if (this.used >= this.cap || r <= 0.001) return;
+    _n.set(nx, ny, nz);
+    if (_n.lengthSq() < 1e-6) _n.set(0, 1, 0);
+    _q.setFromUnitVectors(_up, _n.normalize());
+    _m.compose(_pos.set(x, y, z), _q, _scl.set(r, r, r));
+    this.mesh.setMatrixAt(this.used, _m);
+    this.mesh.setColorAt(this.used, _c.setRGB(cr, cg, cb));
+    this.used++;
+  }
+
+  commit() {
+    this.mesh.count = this.used;
+    if (this.used > 0) {
+      this.mesh.instanceMatrix.needsUpdate = true;
+      this.mesh.instanceColor.needsUpdate = true;
+    }
+  }
+
+  clear() { this.life.fill(0); this.alive = 0; this.used = 0; this.commit(); }
+  dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose(); }
+}

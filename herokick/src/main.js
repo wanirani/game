@@ -1,0 +1,302 @@
+// src/main.js — 시작점 (ARCHITECTURE 12.8 · 17.5 · 20.8절).
+// 오류 듣기 → 주소 매개변수 → 데이터 → ctx → 에셋 목록 → __hk → boot(모듈 여섯) → 첫 장면.
+// 모바일 · 시스템 일(탭 가림 · 세로 · 컨텍스트 잃음 · 소리 잠금 · 크기)도 여기서 건다 — 담당이 core 다.
+
+import { earlyDebug, installDebug } from './core/debug.js';
+import * as data from './data/index.js';
+import { parseParams, withOverrides, matchIntentFromParams } from './core/params.js';
+import { createBus } from './core/bus.js';
+import { createSave } from './core/save.js';
+import { createAssets } from './core/assets.js';
+import { createInput } from './core/input.js';
+import { createScenes } from './core/scenes.js';
+
+const RESIZE_DEBOUNCE_MS = 100;
+const CONTEXT_TIMEOUT_MS = 5000;
+const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'touchend'];
+
+const hk = earlyDebug();
+const now = () => performance.now();
+
+function findDom() {
+  const $ = (id) => document.getElementById(id);
+  return {
+    root: $('hk-root'), canvas: $('hk-canvas'), fx2d: $('hk-fx2d'), hud: $('hk-hud'),
+    cutin: $('hk-cutin'), touch: $('hk-touch'), screens: $('hk-screens'), system: $('hk-system'),
+  };
+}
+
+function makeContext(params, dom) {
+  const bus = createBus();
+  const save = createSave({ bus });
+  const ctx = {
+    params,
+    settings: withOverrides(save.settings, params, bus),
+    bus, save,
+    assets: createAssets({ empty: params.assets === false }),
+    input: null, scenes: null, loop: null,
+    data, dom, quality: null, debug: null,
+    stage: null, chars: null, fx: null, camera: null, ui: null, audio: null,
+    match: null,
+  };
+  ctx.input = createInput(ctx);
+  ctx.scenes = createScenes(ctx);
+  return ctx;
+}
+
+/** 생명 주기를 가진 여섯 (12.1절) */
+function lifecycleModules(ctx) {
+  return [ctx.stage, ctx.chars, ctx.fx, ctx.camera, ctx.ui && ctx.ui.hud, ctx.audio].filter(Boolean);
+}
+
+function isTouchDevice() {
+  return (navigator.maxTouchPoints || 0) > 0 && window.matchMedia('(pointer: coarse)').matches;
+}
+
+function humanMatch(ctx) {
+  return !!(ctx.match && ctx.match.cfg && Array.isArray(ctx.match.cfg.humans) && ctx.match.cfg.humans.length > 0);
+}
+
+// ── #hk-system 의 덮개 ───────────────────────────────────────────────────────
+
+function showOverlay(ctx, id, textKey, button) {
+  const host = ctx.dom.system;
+  if (!host) return null;
+  let box = host.querySelector('.hk-overlay[data-overlay="' + id + '"]');
+  if (!box) {
+    box = document.createElement('div');
+    box.className = 'hk-overlay';
+    box.dataset.overlay = id;
+    host.appendChild(box);
+  }
+  box.textContent = '';
+  const text = document.createElement('div');
+  text.className = 'hk-overlay-text';
+  text.textContent = ctx.ui ? ctx.ui.t(textKey) : textKey;
+  box.appendChild(text);
+  if (button) {
+    const btn = document.createElement('button');
+    btn.className = 'hk-overlay-button';
+    btn.type = 'button';
+    btn.textContent = ctx.ui ? ctx.ui.t(button.textKey) : button.textKey;
+    btn.addEventListener('click', button.onClick);
+    box.appendChild(btn);
+  }
+  return box;
+}
+
+function hideOverlay(ctx, id) {
+  const box = ctx.dom.system && ctx.dom.system.querySelector('.hk-overlay[data-overlay="' + id + '"]');
+  if (box) box.remove();
+}
+
+// ── 시스템 일시정지 (17.5절): 이유가 하나라도 있으면 멈추고, 모두 풀리면 "돌아오면" 규칙 ──
+
+function createSystemPause(ctx) {
+  const reasons = new Set();
+  let before = 'none';        // 첫 이유가 생길 때의 루프: 'none' 루프 없음 · 'running' · 'paused'
+
+  function add(id, reason) {
+    if (reasons.has(id)) return;
+    reasons.add(id);
+    if (reasons.size > 1) return;
+    const loop = ctx.loop;
+    before = !loop ? 'none' : loop.paused ? 'paused' : 'running';
+    if (loop) loop.setPaused(true);
+    ctx.bus.emit('pause', { paused: true, reason });
+  }
+
+  function remove(id, reason) {
+    if (!reasons.delete(id) || reasons.size > 0) return;
+    const loop = ctx.loop;
+    if (before === 'running' && loop && humanMatch(ctx)) {
+      ctx.bus.emit('menu:nav', { dir: 'pause', source: 'system' });   // 경기 장면이 일시정지 메뉴를 띄운다
+      return;
+    }
+    if (before === 'running' && loop) loop.setPaused(false);
+    if (before !== 'paused') ctx.bus.emit('pause', { paused: false, reason });
+  }
+
+  /** 시스템 이유가 떠 있는 동안 새 경기 루프가 섰다: 멈춘 채로 두고, 이유가 풀리면 "돌아오면" 규칙을 따른다 */
+  function adoptLoop() {
+    if (!reasons.size || !ctx.loop) return;
+    before = 'running';
+    ctx.loop.setPaused(true);
+  }
+
+  return { add, remove, adoptLoop, has: (id) => reasons.has(id) };
+}
+
+// ── 붙이는 일들 ──────────────────────────────────────────────────────────────
+
+/** bus 'pause' 는 이유와 상관없이 소리를 재우고 깨우며, HUD · 컷인의 CSS 애니메이션을 세운다 (20.8절) */
+function wirePauseEffects(ctx) {
+  ctx.bus.on('pause', (ev) => {
+    const paused = !!(ev && ev.paused);
+    if (ctx.audio) { if (paused) ctx.audio.suspend(); else ctx.audio.resume(); }
+    for (const el of [ctx.dom.hud, ctx.dom.cutin]) {
+      if (!el) continue;
+      el.style.animationPlayState = paused ? 'paused' : '';
+      el.classList.toggle('hk-paused', paused);
+    }
+  });
+}
+
+function wireVisibility(ctx, sys, rearmUnlock) {
+  const onHidden = () => sys.add('hidden', 'hidden');
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { onHidden(); return; }
+    sys.remove('hidden', 'hidden');
+    if (ctx.audio && ctx.audio.unlocked === false) rearmUnlock();
+  });
+  window.addEventListener('pagehide', onHidden);
+  window.addEventListener('pageshow', () => { if (!document.hidden) sys.remove('hidden', 'hidden'); });
+  window.addEventListener('blur', () => {
+    if (humanMatch(ctx) && ctx.match.phase === 'play') sys.add('blur', 'hidden');
+  });
+  window.addEventListener('focus', () => sys.remove('blur', 'hidden'));
+}
+
+function wireResize(ctx, sys) {
+  let timer = 0;
+  const apply = () => {
+    timer = 0;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const dpr = window.devicePixelRatio || 1;
+    const portrait = window.matchMedia('(orientation: portrait)').matches;
+    document.documentElement.style.setProperty('--hk-scale', String(Math.round((h / 720) * 10000) / 10000));
+    ctx.bus.emit('resize', { w, h, dpr, portrait });
+    for (const m of lifecycleModules(ctx)) m.resize(w, h, dpr);
+    if (isTouchDevice() && portrait) {
+      showOverlay(ctx, 'rotate', 'system.rotate');
+      sys.add('portrait', 'portrait');
+    } else {
+      hideOverlay(ctx, 'rotate');
+      sys.remove('portrait', 'portrait');
+    }
+  };
+  const schedule = () => { if (timer) clearTimeout(timer); timer = setTimeout(apply, RESIZE_DEBOUNCE_MS); };
+  window.addEventListener('resize', schedule);
+  window.addEventListener('orientationchange', schedule);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', schedule);
+  apply();
+}
+
+/** 첫 사용자 동작에서 audio.unlock() (17.5절). → 다시 거는 함수 */
+function wireAudioUnlock(ctx) {
+  let armed = false;
+  const onFirst = () => {
+    disarm();
+    let ok = false;
+    try { ok = ctx.audio ? ctx.audio.unlock() : false; } catch (err) { console.warn('[hk:core] audio.unlock 실패', err); }
+    Promise.resolve(ok).then((v) => { if (v) ctx.bus.emit('audio:unlocked', {}); else arm(); });
+  };
+  function arm() {
+    if (armed) return;
+    armed = true;
+    for (const t of UNLOCK_EVENTS) window.addEventListener(t, onFirst, true);
+  }
+  function disarm() {
+    armed = false;
+    for (const t of UNLOCK_EVENTS) window.removeEventListener(t, onFirst, true);
+  }
+  arm();
+  return arm;
+}
+
+/** 터치 기기의 첫 누름: 전체 화면 → 가로 고정. 거절되면 경고 한 번 (17.5절) */
+function wireFullscreen(ctx) {
+  const onFirstTouch = (ev) => {
+    if (ev.pointerType !== 'touch') return;
+    window.removeEventListener('pointerdown', onFirstTouch, true);
+    const el = document.documentElement;
+    const req = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : Promise.reject(new Error('no fullscreen'));
+    Promise.resolve(req)
+      .then(() => (screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : undefined))
+      .catch((err) => console.warn('[hk:core] 전체 화면 · 가로 고정을 쓸 수 없음', String(err && err.message ? err.message : err)));
+  };
+  if (isTouchDevice()) window.addEventListener('pointerdown', onFirstTouch, true);
+}
+
+function wireGestures(ctx) {
+  document.addEventListener('gesturestart', (ev) => ev.preventDefault());
+  if (ctx.dom.touch) ctx.dom.touch.addEventListener('contextmenu', (ev) => ev.preventDefault());
+}
+
+/** WebGL 컨텍스트를 잃음 → 멈춤 · 덮개, 5초 안에 못 되찾으면 오류 화면과 다시 불러오기 (17.5절) */
+function wireContextLoss(ctx, sys) {
+  const canvas = ctx.dom.canvas;
+  if (!canvas) return;
+  let timer = 0;
+  canvas.addEventListener('webglcontextlost', (ev) => {
+    ev.preventDefault();
+    sys.add('context', 'context');
+    ctx.bus.emit('context', { lost: true });
+    showOverlay(ctx, 'context', 'system.contextLost');
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = 0;
+      hideOverlay(ctx, 'context');
+      showOverlay(ctx, 'context-failed', 'system.error', { textKey: 'system.reload', onClick: () => location.reload() });
+      document.documentElement.dataset.hk = 'error';
+    }, CONTEXT_TIMEOUT_MS);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (timer) { clearTimeout(timer); timer = 0; }
+    hideOverlay(ctx, 'context');
+    hideOverlay(ctx, 'context-failed');
+    ctx.bus.emit('context', { lost: false });
+    if (ctx.match) for (const m of lifecycleModules(ctx)) m.resync(ctx.match);
+    sys.remove('context', 'context');
+  });
+}
+
+function wireSystem(ctx) {
+  const sys = createSystemPause(ctx);
+  ctx.bus.on('match', (ev) => { if (ev && ev.phase === 'begin') sys.adoptLoop(); });
+  wirePauseEffects(ctx);
+  const rearmUnlock = wireAudioUnlock(ctx);
+  wireVisibility(ctx, sys, rearmUnlock);
+  wireResize(ctx, sys);
+  wireFullscreen(ctx);
+  wireGestures(ctx);
+  wireContextLoss(ctx, sys);
+}
+
+// ── 시작 ─────────────────────────────────────────────────────────────────────
+
+async function firstScene(ctx) {
+  const params = ctx.params;
+  const first = params.scene ?? (params.auto === 'match' ? 'match' : 'menu');
+  const result = await ctx.scenes.go(first, params);
+  if (first === 'match' && result && typeof result === 'object' && !params.mock) {
+    // 주소로 연 경기가 끝나면 결과 화면을 거쳐 메뉴로 (16.1절)
+    const intent = matchIntentFromParams(params, ctx.settings, ctx.save);
+    await ctx.scenes.go('menu', { after: { summary: result, intent } });
+  }
+}
+
+async function start() {
+  const params = parseParams(location.search);
+  let ctx = { params, dom: findDom(), bus: null, debug: null };
+  try {
+    await data.loadData();
+    hk.timings.data = Math.round(now());
+    ctx = makeContext(params, ctx.dom);
+    await ctx.assets.init();
+    hk.timings.assetsInit = Math.round(now());
+    installDebug(ctx);
+    ctx.input.attach();
+    if (params.hud === false && ctx.dom.root) ctx.dom.root.classList.add('hk-nohud');
+    await ctx.scenes.go('boot');
+    if (params.mute) ctx.audio.setMuted(true);
+    wireSystem(ctx);
+    await firstScene(ctx);
+  } catch (err) {
+    if (!ctx.debug) installDebug(ctx);
+    ctx.debug.fatal('core', err);
+  }
+}
+
+start();

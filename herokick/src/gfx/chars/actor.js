@@ -1,0 +1,209 @@
+// src/gfx/chars/actor.js — 영웅 모델 · 대역 인형으로 배우 하나를 세운다 (ARCHITECTURE 13.3절). 담당 gfx-chars.
+// 1) heroes/<id>.glb → 2) 스킨 메시와 필수 뼈 검사 (없으면 경고하고 대역 인형) → 3) 게임용 재질 · 외곽선 →
+// 4) root(Group) 아래에 넣고 root.scale = 키 / 1.8. GLB 안의 애니메이션은 쓰지 않는다.
+
+import * as THREE from '../three.js';
+import { SkeletonUtils } from '../three.js';
+import { loadGLB, disposeObject } from '../gltf.js';
+import { buildPlaceholder } from './placeholder.js';
+import { readRig, canonKeyMap, findSkinned } from './procanim.js';
+import { Animator } from './animator.js';
+import { createCharUniforms, makeCharMaterial, addOutline, applyGhost, makeBlobShadow } from './outline.js';
+
+/** 13.3절의 필수 뼈 (spine2 나 spine1 중 하나는 따로 본다) */
+export const REQUIRED_BONES = Object.freeze(['hips', 'spine', 'head', 'armL', 'forearmL', 'armR', 'forearmR', 'uplegL', 'legL', 'footL', 'uplegR', 'legR', 'footR']);
+export const HERO_HEIGHT = 1.8;
+
+/** 스킨 메시의 뼈대 → { missing: string[], bones: Map<정규 이름, Bone> } */
+export function checkSkeleton(model) {
+  const mesh = findSkinned(model);
+  if (!mesh) return { missing: ['skinnedMesh'], bones: new Map() };
+  const list = mesh.skeleton.bones;
+  const key = canonKeyMap(list);
+  const bones = new Map();
+  for (const [k, i] of key) bones.set(k, list[i]);
+  const missing = REQUIRED_BONES.filter((k) => !bones.has(k));
+  if (!bones.has('spine2') && !bones.has('spine1')) missing.push('spine1|spine2');
+  return { missing, bones };
+}
+
+export function triangleCount(model) {
+  let n = 0;
+  model.traverse((o) => {
+    if (!o.isMesh || !o.geometry || o.name.endsWith('_outline')) return;
+    const g = o.geometry;
+    n += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+  });
+  return Math.round(n);
+}
+
+/**
+ * 모델 하나: GLB 를 받아 검사하고, 안 되면 대역 인형. → { model, skinned, placeholder, bones, tris, reason }
+ * opts = { placeholder: bool (강제), colors, slotRole, warn(msg) }
+ */
+export async function buildModel(hero, opts = {}) {
+  const warn = opts.warn || (() => {});
+  let reason = opts.placeholder ? 'forced' : null;
+  if (!opts.placeholder && hero) {
+    const glb = await loadGLB('heroes/' + hero.id + '.glb');
+    if (glb && glb.scene) {
+      const chk = checkSkeleton(glb.scene);
+      if (chk.missing.length === 0) {
+        const skinned = findSkinned(glb.scene);
+        return { model: glb.scene, skinned, placeholder: false, bones: chk.bones, tris: triangleCount(glb.scene), reason: null };
+      }
+      warn('hero ' + hero.id + ' skeleton is missing ' + chk.missing.join(',') + ' - using placeholder');
+      disposeObject(glb.scene);
+      reason = 'bones';
+    } else reason = 'missing';
+  }
+  const ph = buildPlaceholder(hero, opts.colors, opts.slotRole);
+  return { model: ph.scene, skinned: ph.skinned, placeholder: true, bones: ph.bones, tris: triangleCount(ph.scene), reason };
+}
+
+/** 배우 하나. Chars 가 만들고, 경기 밖에서는 createActor 로 한 명씩 */
+export class Actor {
+  /**
+   * built = buildModel 의 결과, src = createClipSource(lib, proc), opts = { id, hero, quality, lighting, warn, special }
+   */
+  constructor(built, src, opts = {}) {
+    const hero = opts.hero || null;
+    this.id = opts.id ?? -1;
+    this.heroId = hero ? hero.id : 'unknown';
+    this.hero = hero;
+    this.placeholder = built.placeholder;
+    this.height = (hero && hero.height) || HERO_HEIGHT;
+    this.tris = built.tris;
+    this.reason = built.reason;
+    this.model = built.model;
+    this.skinned = built.skinned;
+    this.bones = built.bones;
+    this.root = new THREE.Group();
+    this.root.name = 'actor_' + this.heroId;
+    this.root.add(this.model);
+    this.root.scale.setScalar(this.height / HERO_HEIGHT);
+    this.uniforms = createCharUniforms();
+    this.materials = [];
+    this._setupMaterials(opts.quality);
+    this.blob = makeBlobShadow();
+    this.root.add(this.blob);
+    this.setQuality(opts.quality);
+    if (opts.lighting) this.setLighting(opts.lighting);
+    this.rig = readRig(this.model);
+    this.animator = new Animator(this, src, { warn: opts.warn, special: opts.special });
+    this.flashLeft = 0;
+    this.flashFrames = 0;
+    this.flashAlpha = 0;
+    this.ghost = 1;
+    this.rimBase = 0.35;
+    this.colorsKey = opts.colorsKey || '';
+  }
+
+  _setupMaterials(quality) {
+    const meshes = [];
+    this.model.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    for (const m of meshes) {
+      const src = Array.isArray(m.material) ? m.material[0] : m.material;
+      m.material = makeCharMaterial(src, this.uniforms);
+      this.materials.push(m.material);
+      if (m.isSkinnedMesh) m.frustumCulled = false;
+      if (this.placeholder && src && src !== m.material && src.dispose) src.dispose();
+    }
+    this.outline = null;
+    if (quality && quality.outline && this.skinned) this._addOutline();
+  }
+
+  _addOutline() {
+    this.outline = addOutline(this.skinned, this.model, this.uniforms);
+    this.materials.push(this.outline.material);
+  }
+
+  setQuality(q) {
+    if (!q) return;
+    const shadows = !!q.shadows;
+    this.model.traverse((o) => { if (o.isMesh && !o.name.endsWith('_outline')) o.castShadow = shadows; });
+    this.blob.visible = !shadows;
+    if (q.outline && !this.outline && this.skinned) this._addOutline();
+    if (this.outline) this.outline.visible = !!q.outline;
+  }
+
+  setLighting(l) {
+    if (!l) return;
+    if (l.rimColor) this.uniforms.uRimColor.value.copy(l.rimColor);
+    this.rimBase = 0.25 + 0.25 * Math.min(2, l.rimIntensity ?? 1);
+    this.uniforms.uRim.value = this.rimBase;
+  }
+
+  flash(color, alpha, frames) {
+    this.uniforms.uFlashColor.value.set(color ?? 0xffffff);
+    this.flashAlpha = alpha ?? 0.8;
+    this.flashFrames = Math.max(1, frames ?? 4);
+    this.flashLeft = this.flashFrames;
+    this.uniforms.uFlash.value = this.flashAlpha;
+  }
+
+  /** 렌더 프레임마다 (번쩍임이 줄어든다) */
+  stepFlash() {
+    if (this.flashLeft <= 0) { this.uniforms.uFlash.value = 0; return; }
+    this.flashLeft -= 1;
+    this.uniforms.uFlash.value = this.flashAlpha * (this.flashLeft / this.flashFrames);
+  }
+
+  setTint(color, amount) {
+    if (color == null) { this.uniforms.uTintAmount.value = 0; return; }
+    this.uniforms.uTint.value.set(color);
+    this.uniforms.uTintAmount.value = Math.max(0, Math.min(1, amount ?? 0.6));
+  }
+
+  setGhost(alpha) {
+    this.ghost = alpha;
+    applyGhost(this.materials, this.uniforms, alpha);
+  }
+
+  /** 무적 깜박임 (15 Hz) */
+  setInvBlink(on, now) {
+    const blink = on && Math.floor(now * 15) % 2 === 0;
+    this.uniforms.uRim.value = on ? (blink ? this.rimBase * 4 : this.rimBase * 0.5) : this.rimBase;
+  }
+
+  /** 경기 밖에서 직접 튼다 (VS · 결과 · 보기 장면). opts = { loop, speed, fade, t } */
+  play(name, opts = {}) { return this.animator.play(name, opts); }
+
+  /** 한 클립의 t 초 자세 (섞지 않음) */
+  pose(name, t) { const a = this.animator.pose(name, t); this.root.updateMatrixWorld(true); return a; }
+
+  /** 경기 밖 프레임 */
+  update(dt) { this.animator.tick(dt); this.stepFlash(); }
+
+  /** 지금 자세를 굳힌 복제 (잔상 · 분신). 받은 쪽이 치운다 */
+  ghostClone() {
+    const g = new THREE.Group();
+    g.name = 'ghost_' + this.heroId;
+    const clone = SkeletonUtils.clone(this.model);
+    const outline = [];
+    clone.traverse((o) => {
+      if (o.isMesh && o.name.endsWith('_outline')) outline.push(o);
+      else if (o.isMesh) {
+        const u = createCharUniforms();
+        u.uRimColor.value.copy(this.uniforms.uRimColor.value);
+        o.material = makeCharMaterial(o.material, u);
+        o.material.transparent = true;
+        o.material.depthWrite = false;
+        o.frustumCulled = false;
+      }
+    });
+    for (const o of outline) o.parent.remove(o);
+    g.add(clone);
+    this.root.updateMatrixWorld(true);
+    this.root.matrixWorld.decompose(g.position, g.quaternion, g.scale);
+    return g;
+  }
+
+  dispose() {
+    this.animator.dispose();
+    if (this.blob && this.blob.parent) this.blob.parent.remove(this.blob);
+    if (this.outline && this.outline.parent) { this.outline.parent.remove(this.outline); this.outline.material.dispose(); }
+    if (this.root.parent) this.root.parent.remove(this.root);
+    disposeObject(this.model);
+  }
+}

@@ -1,0 +1,241 @@
+/* css/ui.css — 주인: ui (ARCHITECTURE 2.6 · 12.6절). 메뉴 화면 · 결과 · 로딩 · 오류 · 일시정지 · 초상.
+   클래스 머리말은 ui-. 크기는 720px 기준값 × var(--hk-scale) (--u). 글꼴은 fonts.css 의 변수만. */
+
+/* 메뉴 화면은 작은 폰에서도 읽히고 누를 수 있게 0.68 배 아래로는 줄이지 않는다 (844 x 390 에서 결과 화면까지 들어간다) */
+#hk-screens, #hk-system { --u: calc(1px * max(var(--hk-scale, 1), 0.68)); }
+
+.ui-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: auto;            /* 낮은 화면에서 넘치면 위부터 굴린다 — 가운데 맞춤은 .ui-panel 의 margin: auto */
+  font-family: var(--font-ui);
+  color: var(--hk-ink);
+  background:
+    radial-gradient(ellipse at 50% 22%, rgba(120, 70, 20, 0.35), rgba(6, 8, 14, 0) 60%),
+    linear-gradient(160deg, #10141e 0%, #07080c 70%);
+}
+.ui-pause { background: rgba(6, 8, 14, 0.72); }
+
+.ui-panel {
+  width: min(calc(560 * var(--u)), 94%);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: calc(10 * var(--u));
+  padding: calc(16 * var(--u)) calc(22 * var(--u));
+}
+.ui-head {
+  font-family: var(--font-title);
+  font-size: calc(46 * var(--u));
+  line-height: 1.15;
+  text-align: center;
+  letter-spacing: 0.06em;
+  color: #fff;
+  text-shadow: 0 calc(3 * var(--u)) 0 rgba(0, 0, 0, 0.5);
+}
+.ui-title .ui-head { font-size: calc(100 * var(--u)); color: var(--hk-accent); }
+.ui-title .ui-list { width: calc(320 * var(--u)); align-self: center; margin-top: calc(18 * var(--u)); }
+.ui-sub { text-align: center; font-size: calc(26 * var(--u)); opacity: 0.85; }
+.ui-soon .ui-sub { font-size: calc(22 * var(--u)); }
+.ui-foot { text-align: center; font-size: calc(16 * var(--u)); opacity: 0.6; margin-top: calc(10 * var(--u)); }
+.ui-note { text-align: center; font-size: calc(18 * var(--u)); color: var(--hk-accent); }
+
+.ui-list { display: flex; flex-direction: column; gap: calc(7 * var(--u)); margin-top: calc(6 * var(--u)); }
+.ui-btn {
+  font-family: var(--font-ui);
+  font-size: calc(26 * var(--u));
+  line-height: 1.2;
+  color: var(--hk-ink);
+  background: rgba(255, 255, 255, 0.07);
+  border: calc(2 * var(--u)) solid rgba(255, 255, 255, 0.12);
+  border-radius: calc(8 * var(--u));
+  padding: calc(7 * var(--u)) calc(16 * var(--u));
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ui-btn.ui-focus { background: var(--hk-accent); color: #14100a; border-color: #fff; }
+.ui-btn:focus-visible { outline: none; }
+
+.ui-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(12 * var(--u));
+  font-size: calc(21 * var(--u));
+  padding: calc(3 * var(--u)) calc(8 * var(--u)) calc(3 * var(--u)) calc(16 * var(--u));
+  background: rgba(255, 255, 255, 0.05);
+  border: calc(2 * var(--u)) solid transparent;
+  border-radius: calc(8 * var(--u));
+  white-space: nowrap;
+}
+.ui-row.ui-focus { border-color: var(--hk-accent); background: rgba(232, 184, 74, 0.14); }
+.ui-row-label { opacity: 0.9; }
+.ui-row-ctl { display: flex; align-items: center; gap: calc(6 * var(--u)); }
+.ui-row-value { min-width: calc(200 * var(--u)); text-align: center; }
+.ui-arrow {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--hk-ink);
+  font-family: var(--font-ui);
+  font-size: calc(18 * var(--u));
+  cursor: pointer;
+}
+.ui-row.ui-focus .ui-arrow { background: rgba(232, 184, 74, 0.5); color: #14100a; }
+.ui-settings .ui-row { font-size: calc(19 * var(--u)); }
+.ui-settings .ui-list { gap: calc(4 * var(--u)); }
+.ui-settings .ui-btn { font-size: calc(22 * var(--u)); padding: calc(4 * var(--u)) calc(14 * var(--u)); }
+
+/* ── 표 (조작법 · 결과의 기록) ── */
+.ui-table { display: flex; flex-direction: column; gap: calc(4 * var(--u)); font-size: calc(19 * var(--u)); }
+.ui-trow { display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(3 * var(--u)) calc(10 * var(--u)); background: rgba(255, 255, 255, 0.045); border-radius: calc(6 * var(--u)); }
+.ui-thead { background: transparent; opacity: 0.65; font-size: calc(15 * var(--u)); }
+.ui-tcell { flex: 0 0 calc(110 * var(--u)); text-align: center; white-space: nowrap; }
+.ui-tcell-wide { flex: 1 1 auto; text-align: left; }
+.ui-center { text-align: center; }
+.ui-key { color: var(--hk-accent); }
+.ui-num { font-variant-numeric: tabular-nums; font-size: calc(21 * var(--u)); }
+
+/* ── 결과 ── */
+.ui-result .ui-head { font-size: calc(56 * var(--u)); color: var(--hk-accent); }
+.ui-scoreline { display: flex; align-items: center; justify-content: center; gap: calc(18 * var(--u)); white-space: nowrap; }
+.ui-sc-name { font-size: calc(24 * var(--u)); flex: 1 1 0; text-align: center; min-width: 0; overflow: hidden; }
+.ui-sc-num { font-family: var(--font-title); font-size: calc(48 * var(--u)); }
+.ui-mvp { display: flex; align-items: center; justify-content: center; gap: calc(12 * var(--u)); }
+.ui-mvp-label { font-size: calc(15 * var(--u)); opacity: 0.7; }
+.ui-mvp-name { font-family: var(--font-title); font-size: calc(28 * var(--u)); }
+.ui-stats .ui-trow { padding-top: calc(1 * var(--u)); padding-bottom: calc(1 * var(--u)); }
+.ui-result .ui-list { flex-direction: row; justify-content: center; gap: calc(12 * var(--u)); }
+.ui-result .ui-btn { flex: 0 0 calc(200 * var(--u)); }
+
+/* ── 초상 (그려 낸 것 · 13.4절) ── */
+.ui-portrait { width: calc(var(--ui-size, 64) * var(--u, 1px)); height: calc(var(--ui-size, 64) * var(--u, 1px)); flex: 0 0 auto; }
+.ui-portrait-canvas { display: block; width: 100%; height: 100%; border-radius: calc(8 * var(--u, 1px)); }
+
+/* ── 로딩 ── */
+.ui-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(16 * var(--u));
+  background: rgba(6, 8, 14, 0.92);
+  font-family: var(--font-ui);
+}
+.ui-loading-label { font-size: calc(26 * var(--u)); letter-spacing: 0.05em; }
+.ui-bar { width: calc(320 * var(--u)); height: calc(8 * var(--u)); background: rgba(255, 255, 255, 0.15); border-radius: calc(4 * var(--u)); overflow: hidden; }
+.ui-bar-fill { width: 100%; height: 100%; background: var(--hk-accent); transform-origin: 0 50%; transform: scaleX(0); }
+
+/* ── 오류 (#hk-system) ── */
+.ui-error {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(640 * var(--u)), 92%);
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  padding: calc(18 * var(--u)) calc(24 * var(--u));
+  background: rgba(20, 8, 8, 0.94);
+  border: 1px solid var(--hk-danger);
+  border-radius: calc(8 * var(--u));
+  font-family: var(--font-ui);
+}
+.ui-error-title { font-family: var(--font-title); font-size: calc(30 * var(--u)); color: var(--hk-danger); }
+.ui-error-msg { font-family: var(--font-body); font-size: calc(17 * var(--u)); line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 50vh; overflow: auto; }
+.ui-error .ui-btn { align-self: flex-start; }
+
+/* ── 고르기 화면 (팀 · 경기장) ── */
+.ui-wide .ui-panel { width: min(calc(1120 * var(--u)), 97%); gap: calc(8 * var(--u)); }
+.ui-pick .ui-head { font-size: calc(38 * var(--u)); }
+.ui-step { align-self: center; font-size: calc(15 * var(--u)); letter-spacing: 0.12em; opacity: 0.6; }
+.ui-cols { display: flex; align-items: stretch; gap: calc(16 * var(--u)); }
+.ui-grid { display: grid; gap: calc(10 * var(--u)); flex: 1 1 auto; align-content: start; }
+.ui-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ui-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ui-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--u));
+  padding: calc(8 * var(--u));
+  background: rgba(255, 255, 255, 0.06);
+  border: calc(2 * var(--u)) solid rgba(255, 255, 255, 0.1);
+  border-radius: calc(10 * var(--u));
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.08s ease-out;
+}
+.ui-card.ui-picked { border-color: rgba(232, 184, 74, 0.6); }
+.ui-card.ui-focus { border-color: var(--hk-accent); background: rgba(232, 184, 74, 0.16); transform: translateY(calc(-2 * var(--u))); }
+.ui-card.ui-disabled { opacity: 0.45; cursor: default; }
+.ui-card-band { height: calc(34 * var(--u)); border-radius: calc(6 * var(--u)); }
+.ui-card-name { font-size: calc(22 * var(--u)); line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-card-sub { font-size: calc(14 * var(--u)); letter-spacing: 0.1em; opacity: 0.6; }
+.ui-card-tag { position: absolute; bottom: calc(10 * var(--u)); right: calc(10 * var(--u)); }
+.ui-pitch-card .ui-card-name { font-size: calc(18 * var(--u)); }
+.ui-swatch { height: calc(52 * var(--u)); border-radius: calc(6 * var(--u)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.ui-swatch-random { background: repeating-linear-gradient(135deg, #2b3242 0 calc(10 * var(--u)), #3a4356 calc(10 * var(--u)) calc(20 * var(--u))); }
+
+.ui-tag {
+  display: inline-block;
+  font-size: calc(13 * var(--u));
+  line-height: 1;
+  padding: calc(3 * var(--u)) calc(7 * var(--u));
+  border-radius: calc(5 * var(--u));
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+.ui-tag-captain { background: var(--hk-accent); color: #14100a; border-color: var(--hk-accent); }
+.ui-tag-role { min-width: calc(30 * var(--u)); text-align: center; }
+
+.ui-detail {
+  flex: 0 0 calc(380 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(6 * var(--u));
+  padding: calc(10 * var(--u)) calc(14 * var(--u));
+  background: rgba(0, 0, 0, 0.32);
+  border-radius: calc(10 * var(--u));
+  min-height: calc(330 * var(--u));
+}
+.ui-detail-short { min-height: calc(160 * var(--u)); flex: 1 1 auto; }
+.ui-detail-head { display: flex; align-items: baseline; gap: calc(10 * var(--u)); padding-left: calc(10 * var(--u)); border-left: calc(6 * var(--u)) solid #888; }
+.ui-detail-name { font-family: var(--font-title); font-size: calc(28 * var(--u)); color: #fff; }
+.ui-detail-en { font-size: calc(14 * var(--u)); letter-spacing: 0.08em; opacity: 0.6; }
+.ui-detail-head .ui-tag { margin-left: auto; }
+.ui-detail-motto { font-family: var(--font-body); font-size: calc(15 * var(--u)); opacity: 0.75; }
+.ui-detail-label { font-size: calc(14 * var(--u)); opacity: 0.55; margin-top: calc(4 * var(--u)); }
+.ui-detail-desc { font-family: var(--font-body); font-size: calc(16 * var(--u)); line-height: 1.45; }
+.ui-detail-tip { font-family: var(--font-body); font-size: calc(14 * var(--u)); line-height: 1.4; color: var(--hk-accent); opacity: 0.9; }
+.ui-roster { display: flex; flex-direction: column; gap: calc(5 * var(--u)); }
+.ui-roster-row { display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(3 * var(--u)) calc(4 * var(--u)); background: rgba(255, 255, 255, 0.04); border-radius: calc(8 * var(--u)); }
+.ui-roster-text { flex: 1 1 auto; min-width: 0; }
+.ui-roster-name { font-size: calc(19 * var(--u)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-roster-title { font-family: var(--font-body); font-size: calc(12 * var(--u)); opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui-roster-tags { display: flex; gap: calc(5 * var(--u)); }
+
+.ui-side { flex: 0 0 calc(400 * var(--u)); display: flex; flex-direction: column; gap: calc(8 * var(--u)); }
+.ui-options { margin-top: 0; gap: calc(5 * var(--u)); }
+.ui-options .ui-row { font-size: calc(18 * var(--u)); }
+.ui-options .ui-row-value { min-width: calc(130 * var(--u)); }
+.ui-btnrow { display: flex; justify-content: flex-end; gap: calc(12 * var(--u)); margin-top: calc(4 * var(--u)); }
+.ui-btnrow .ui-btn { flex: 0 0 calc(190 * var(--u)); font-size: calc(22 * var(--u)); }
+.ui-side .ui-btnrow .ui-btn { flex: 1 1 0; }
+.ui-btn-go { border-color: rgba(232, 184, 74, 0.55); }
+.ui-matchup { display: flex; align-items: center; justify-content: center; gap: calc(14 * var(--u)); font-size: calc(20 * var(--u)); }
+.ui-matchup-vs { font-family: var(--font-title); color: var(--hk-accent); font-size: calc(22 * var(--u)); }
+.ui-chip { padding: calc(2 * var(--u)) calc(10 * var(--u)); border-bottom: calc(4 * var(--u)) solid #888; }
+.ui-sc-name { border-bottom: calc(4 * var(--u)) solid transparent; padding-bottom: calc(2 * var(--u)); }
+.ui-tip { font-family: var(--font-body); font-size: calc(15 * var(--u)); opacity: 0.7; text-align: center; line-height: 1.4; }
+.ui-help .ui-panel { width: min(calc(640 * var(--u)), 94%); }

@@ -1,0 +1,542 @@
+// src/sim/players.js — 선수: 상태 기계 (5장), 8.4절의 선수 창구, 7장 7단계(선수 운동).
+//
+// 8.4절: setState canAct isHittable teamX addKi spendKi stagger launch knockdown stun playersInRadius
+// 안쪽: makePlayer, kickoffSpot, outSpot, stepMotion, refreshInv, MOVE (운동 방식), makePlayerCore
+//
+// 선수마다 sim-core 만 쓰는 값은 match.core.pl[i] 에 둔다 (모드 · 목표 속도 · 뗀 버튼 · 경합 시계 …).
+
+import { BALANCE, getHero, statLerp } from '../data/index.js';
+import { clamp, approachAngle, wrapAngle } from '../core/math.js';
+import { STATE_SUBS } from '../data/enums.js';
+import { emit } from './events.js';
+import { applyFeel } from './time.js';
+import { surfaceAt, pitchOf, pitchHazard } from './hazards.js';
+import { dropBallFrom } from './physics.js';
+
+const P = BALANCE.player;
+const F = BALANCE.field;
+const K = BALANCE.combat.knockdown;
+const KI = BALANCE.ki;
+const PI = Math.PI;
+
+/** core.pl[i].mode — 7단계가 수평 속도를 다루는 방식. */
+export const MOVE = { LOCO: 0, DIRECT: 1, FRICTION: 2 };
+
+const HIT_STATES = ['stagger', 'launched', 'down', 'stun'];
+const ALWAYS = ['emote', 'idle'];
+const FROM_FREE = ['idle', 'move', 'charge', 'kick', 'aerial', 'strike', 'barge', 'slide', 'dodge', 'spin', 'special', 'gkDive', 'gkHold'];
+// 5.3절의 표. 열쇠 상태에서 갈 수 있는 상태. (무적이 아닌 상태 → 맞음 상태, 모든 상태 → emote · idle, 골키퍼 → out 은 아래에서 더한다)
+const TRANSITIONS = {
+  idle: FROM_FREE,
+  move: FROM_FREE,
+  charge: ['kick', 'special', 'spin', 'dodge', 'idle', 'move'],
+  kick: ['idle', 'move'],
+  aerial: ['idle', 'move'],
+  strike: ['strike', 'special', 'idle', 'move'],
+  barge: ['idle', 'move'],
+  slide: ['idle', 'move'],
+  dodge: ['strike', 'idle', 'move'],
+  spin: ['idle', 'move'],
+  stagger: ['idle', 'move', 'stagger', 'launched', 'down'],
+  launched: ['down', 'launched'],
+  down: ['getup'],
+  getup: ['idle'],
+  stun: ['idle', 'stagger'],
+  special: ['idle', 'move', 'stagger', 'gkHold', 'launched', 'down'],
+  gkDive: ['gkHold', 'down', 'idle'],
+  gkHold: ['kick'],
+  emote: [],
+  out: [],
+};
+
+export function allowedTransition(from, to, isGK) {
+  if (ALWAYS.includes(to)) return true;
+  if (to === 'out') return isGK;
+  if (HIT_STATES.includes(to) && !['down', 'getup', 'emote', 'out', 'gkHold'].includes(from)) return true;
+  const list = TRANSITIONS[from];
+  return !!list && list.includes(to);
+}
+
+const LOSE_BALL = ['stagger', 'launched', 'down', 'getup', 'emote', 'out', 'strike', 'barge', 'dodge'];
+
+/** 5장: 상태를 바꾸는 유일한 길. 사건은 내지 않는다. cfg.debug 면 표에 없는 전이를 던진다. */
+export function setState(match, p, state, opts = {}) {
+  if (match.cfg.debug && !allowedTransition(p.state, state, p.isGK)) {
+    throw new Error(`sim: illegal transition ${p.state} -> ${state} (player ${p.id})`);
+  }
+  const subs = STATE_SUBS[state];
+  let sub = opts.sub === undefined ? subs[0] : opts.sub;
+  if (!subs.includes(sub)) sub = subs[0];
+  p.state = state;
+  p.sub = sub;
+  p.stateTick = 0;
+  p.stateLen = Math.max(0, opts.len || 0);
+  p.act = (state === 'idle' || state === 'move' || state === 'getup' || state === 'out') ? null : (opts.act || {});
+  if (p.hasBall && LOSE_BALL.includes(state) && !(state === 'stun' && sub === 'freeze')) dropBallFrom(match, p, 'hit');
+  if (p.hasBall && state === 'stun' && sub !== 'freeze') dropBallFrom(match, p, 'hit');
+  const pl = match.core.pl[p.id];
+  const wasFriction = pl.mode === MOVE.FRICTION;
+  if (state === 'stagger' || state === 'down' || state === 'getup' || state === 'stun' || state === 'gkHold' || state === 'out') pl.mode = MOVE.FRICTION;
+  else if (state === 'idle' || state === 'move' || state === 'charge' || state === 'emote') pl.mode = MOVE.LOCO;
+  else pl.mode = MOVE.DIRECT;
+  // 경직이 풀려도 넉백 미끄러짐은 끝까지 간다 (GDD 4.2 넉백 마찰 · 18.1 어깨치기 넉백 = v²/(2·마찰)).
+  pl.slide = wasFriction && pl.mode === MOVE.LOCO && state !== 'emote';
+  refreshInv(p);
+}
+
+/** 7장 6단계에서 새 행동을 시작할 수 있는가. */
+export function canAct(match, p) {
+  return (p.state === 'idle' || p.state === 'move') && !p.scripted && match.phase === 'play';
+}
+
+/** 타격 · 태클 · 필살기 · 해저드 판정을 받는가. */
+export function isHittable(match, p) {
+  if (p.inv) return false;
+  const s = p.state;
+  if (s === 'down' || s === 'getup' || s === 'emote' || s === 'out' || s === 'gkHold') return false;
+  if (s === 'launched' && (p.sub === 'spiked' || p.juggle >= BALANCE.combat.juggle.maxAirHits)) return false;
+  return true;
+}
+
+/** 팀 좌표 x′ = x · dir (z 도 같은 식). team 은 0|1 또는 Team. */
+export function teamX(team, x) {
+  const dir = typeof team === 'number' ? (team === 0 ? 1 : -1) : team.dir;
+  return x * dir;
+}
+
+function kiScale(match, team) {
+  const cfg = match.cfg;
+  const diffs = BALANCE.ai.difficulty;
+  const human = match.teams[team].human >= 0;
+  const d = human ? diffs[cfg.difficulty[1 - team]].humanKiGainScale : diffs[cfg.difficulty[team]].kiGainScale;
+  const deficit = clamp(match.score[1 - team] - match.score[team], 0, 3);
+  return cfg.options.kiSpeed * d * KI.comeback.scaleByDeficit[deficit];
+}
+
+function setKi(match, p, value, delta, reason) {
+  const before = p.ki;
+  p.ki = clamp(value, 0, KI.max);
+  const bar = Math.floor(p.ki + 1e-9);
+  if (bar > Math.floor(before + 1e-9)) emit(match, 'gauge', { player: p.id, team: p.team, ki: p.ki, delta, reason, bar, spent: false });
+}
+
+/** 난이도 · 옵션 · 역전 배율과 상한을 적용한다. 정수 칸을 넘으면 gauge 사건. */
+export function addKi(match, p, amount, reason) {
+  if (match.cfg.practice && match.cfg.practice.infiniteKi) { p.ki = KI.max; return; }
+  if (!(amount > 0)) return;
+  const d = amount * kiScale(match, p.team);
+  setKi(match, p, p.ki + d, d, reason);
+}
+
+/** 배율 없이 더한다 (하프타임 덤 · 돌려주기 등 정해진 양). */
+export function addKiRaw(match, p, amount, reason) {
+  if (match.cfg.practice && match.cfg.practice.infiniteKi) { p.ki = KI.max; return; }
+  setKi(match, p, p.ki + amount, amount, reason);
+}
+
+export function spendKi(match, p, amount, reason) {
+  if (p.ki + 1e-9 < amount) return false;
+  if (!(match.cfg.practice && match.cfg.practice.infiniteKi)) p.ki = Math.max(0, p.ki - amount);
+  emit(match, 'gauge', { player: p.id, team: p.team, ki: p.ki, delta: -amount, reason, bar: Math.floor(p.ki + 1e-9), spent: true });
+  return true;
+}
+
+export function stagger(match, p, o) {
+  setState(match, p, 'stagger', { sub: o.sub || 'light', len: o.ticks, act: { by: o.by == null ? -1 : o.by, from: o.from || 'front' } });
+  p.vx = o.kx || 0; p.vz = o.kz || 0;
+}
+
+export function launch(match, p, o) {
+  setState(match, p, 'launched', {
+    sub: o.sub || 'launch',
+    act: { by: o.by == null ? -1 : o.by, tech: false, cause: o.cause || 'launcher', ticks: o.ticks || K.launcherTicks },
+  });
+  p.vx = o.vx || 0; p.vy = Math.max(0.5, o.vy || 0); p.vz = o.vz || 0;
+  p.grounded = false;
+  p.y = Math.max(p.y, 0.01);
+}
+
+/** 땅 위에서 바로 쓰러뜨린다. knockdown 사건 · 기력 · 타격감까지. */
+export function knockdown(match, p, o) {
+  const ticks = clamp(Math.round(o.ticks || K.minTicks), K.getupTicks + 1, 600);
+  const by = o.by == null ? -1 : o.by;
+  setState(match, p, 'down', { sub: o.sub || 'normal', len: ticks - K.getupTicks, act: { by, cause: o.cause || 'poise', total: ticks, mash: 0 } });
+  p.vy = 0; p.y = 0; p.grounded = true;
+  p.juggle = 0;
+  emit(match, 'knockdown', { victim: p.id, by, cause: o.cause || 'poise', ticks, x: p.x, z: p.z, cls: 'knockdown' });
+  applyFeel(match, 'knockdown', { victim: p.id });
+  addKi(match, p, KI.gain.knockedDown, 'knockedDown');
+  if (by >= 0) {
+    const a = match.players[by];
+    if (a.team !== p.team) { match.teams[a.team].stats.knockdowns += 1; a.rec.knockdowns += 1; }
+  }
+}
+
+export function stun(match, p, o) {
+  const by = o.by == null ? -1 : o.by;
+  const sub = o.sub || 'dizzy';
+  setState(match, p, 'stun', { sub, len: o.ticks, act: { by, mash: 0 } });
+  emit(match, 'stun', { victim: p.id, by, kind: sub, ticks: o.ticks });
+}
+
+export function playersInRadius(match, x, z, r, team, out) {
+  out.length = 0;
+  const r2 = r * r;
+  for (const p of match.players) {
+    if (team !== -1 && p.team !== team) continue;
+    if (p.state === 'out') continue;
+    const dx = p.x - x;
+    const dz = p.z - z;
+    if (dx * dx + dz * dz <= r2) out.push(p.id);
+  }
+  return out.length;
+}
+
+/** p.inv = 상태의 무적 구간 || invuln > 0 || (special && act.inv) (5.1절). */
+export function refreshInv(p) {
+  const s = p.state;
+  const t = p.stateTick;
+  let inv = p.invuln > 0;
+  if (s === 'down' || s === 'getup' || s === 'emote' || s === 'out' || s === 'gkHold') inv = true;
+  else if ((s === 'dodge' || s === 'spin') && p.act) inv = inv || (t >= p.act.iStart && t < p.act.iEnd);
+  else if (s === 'special' && p.act) inv = inv || p.act.stage === 'windup' || !!p.act.inv;
+  else if (s === 'launched' && p.sub === 'spiked') inv = true;
+  p.inv = inv;
+}
+
+// ── 만들기 · 자리 ───────────────────────────────────────────────────────────────
+
+function derived(hero, ultimate) {
+  const s = hero.stats;
+  return {
+    height: hero.height, build: hero.build, atkStyle: hero.atkStyle,
+    runSpeed: statLerp(P.speed.run, s.speed), sprintSpeed: statLerp(P.speed.sprint, s.speed),
+    sp: {
+      shot: hero.specials.shot || null, dribble: hero.specials.dribble || null, defense: hero.specials.defense || null,
+      save: hero.specials.save || null, ultimate: ultimate || null,
+    },
+    mass: P.massBase + P.massPerPower * s.power,
+    poiseMax: statLerp(BALANCE.combat.poise.max, s.power),
+    powerScale: 1 + BALANCE.combat.powerScalePerPoint * (s.power - 5),
+    passMax: statLerp(BALANCE.pass.ground.speedMax, s.pass),
+    shotMax: statLerp(BALANCE.shot.speedMax, s.shot),
+    trapMax: statLerp(BALANCE.trap.speedMax, s.tech),
+    turnBallRun: statLerp(P.turn.ballRun, s.tech),
+    turnBallSprint: statLerp(P.turn.ballSprint, s.tech),
+    sideSpinMax: statLerp(BALANCE.shot.aftertouch.sideMax, s.tech),
+    throughLead: statLerp(BALANCE.pass.through.lead, s.pass),
+    catchSpeed: statLerp(BALANCE.gk.catchSpeed, s.defense),
+    diveSpeed: statLerp(BALANCE.gk.diveSpeed, s.defense),
+    cleanSteal: statLerp(BALANCE.combat.slide.cleanSteal, s.defense),
+  };
+}
+
+/**
+ * match.core.pl[i] 의 빈 모양. otA · otB 원터치 창(누른 뒤 남은 틱, GDD 6.3), assist · assistOff · assistTick 받는 선수의 자동 접근
+ * (움직인 m · 풀림 · 그 패스의 틱),
+ * slowT 몸싸움에 진 드리블의 느려짐(남은 틱, GDD 6.2), outZ 탈진 골키퍼가 앉은 팀 좌표 z (0 이면 아직).
+ */
+export function makePlayerCore() {
+  return {
+    mode: MOVE.LOCO, tvx: 0, tvz: 0, tyaw: 0, turn: P.turn.idle, alongYaw: false, relA: 0, relB: 0, relS: 0, contest: 0, airborneSelf: false, slide: false,
+    otA: 0, otB: 0, assist: 0, assistOff: false, assistTick: -1, slowT: 0, outZ: 0,
+  };
+}
+
+/** 4.3절의 Player 하나. team 0 은 id 0…4, team 1 은 5…9. */
+export function makePlayer(match, team, slotIndex, slot, heroId, isCaptain, ultimate) {
+  const hero = getHero(heroId);
+  const id = team * 5 + slotIndex;
+  return {
+    id, team, slot: slot.slot, role: slot.role, heroId, isGK: slot.slot === 'GK', isCaptain,
+    stats: { speed: hero.stats.speed, power: hero.stats.power, shot: hero.stats.shot, pass: hero.stats.pass, defense: hero.stats.defense, tech: hero.stats.tech },
+    d: derived(hero, isCaptain ? ultimate : null),
+    x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, tp: false, grounded: true, speed: 0,
+    moveX: 0, moveZ: 0, sprinting: false, stride: 0, cutback: 0, scripted: false,
+    state: 'idle', sub: null, stateTick: 0, stateLen: 0, act: null,
+    ts: 1, hitStop: 0, inv: false, invuln: 0,
+    poise: statLerp(BALANCE.combat.poise.max, hero.stats.power), poiseDelay: 0,
+    chain: 0, chainExpire: 0, combo: 0, comboTarget: -1, comboExpire: 0, juggle: 0, counter: 0, burst: 0,
+    cdDodge: 0, cdSpin: 0, lastHitBy: -1, lastHitTick: -1,
+    ki: 0, stamina: P.stamina.max, staminaDelay: 0, exhausted: false,
+    hasBall: false, reacq: 0,
+    ctrl: -1,
+    cmd: { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false },
+    prev: 0, hold: { a: 0, b: 0, c: 0, s: 0 }, buf: { a: 0, b: 0, c: 0, s: 0, ult: 0 }, aimX: team === 0 ? 1 : -1, aimZ: 0,
+    rec: { goals: 0, assists: 0, shots: 0, passes: 0, steals: 0, hits: 0, knockdowns: 0, saves: 0, perfectDodges: 0, clashWins: 0 },
+    ai: {},
+  };
+}
+
+/** 20.2절의 킥오프 자리 (월드 좌표와 방향). */
+export function kickoffSpot(match, p) {
+  const spawn = F.spawn;
+  const dir = p.team === 0 ? 1 : -1;
+  let x = spawn[p.slot].x;
+  let z = spawn[p.slot].z;
+  if (p.team === match.kickoffTeam) {
+    if (p.slot === 'MF') { x = spawn.kickoffTaker.x; z = spawn.kickoffTaker.z; }
+  } else {
+    const R = BALANCE.match.kickoff.protectRadius + P.radius;
+    const d = Math.hypot(x, z);
+    if (d < R) {
+      if (d < 1e-6) { x = -R; z = 0; } else { x = (x / d) * R; z = (z / d) * R; }
+    }
+  }
+  return { x: x * dir, z: z * dir, yaw: dir > 0 ? PI / 2 : -PI / 2 };
+}
+
+/** 골든골 3단계의 탈진한 골키퍼 자리 (20.1절). */
+/**
+ * 20.1절: 골든골 3단계의 탈진 골키퍼 자리 — 팀 좌표 (−21.6, ±4.3), 그 틱의 공과 반대쪽 z (공이 z = 0 이면 +4.3).
+ * 앉은 뒤에는 match.core.pl[i].outZ 에 적어 둔 쪽에 머문다 (공이 z = 0 을 건널 때마다 자리를 바꾸지 않게).
+ */
+export function outSpot(match, p) {
+  const dir = p.team === 0 ? 1 : -1;
+  const pl = match.core && match.core.pl ? match.core.pl[p.id] : null;
+  let zt = pl && pl.outZ ? pl.outZ : 0;
+  if (!zt) zt = match.ball.z * dir > 0 ? -4.3 : 4.3;
+  return { x: -(F.halfLength - P.radius) * dir, z: zt * dir };
+}
+
+/** 골키퍼를 탈진 자리에 앉힌다 (그 틱은 순간이동 — tp). */
+export function seatOut(match, p) {
+  const pl = match.core.pl[p.id];
+  pl.outZ = 0;
+  const o = outSpot(match, p);
+  pl.outZ = o.z * (p.team === 0 ? 1 : -1);
+  p.x = o.x; p.z = o.z; p.y = 0; p.vx = 0; p.vy = 0; p.vz = 0; p.grounded = true; p.speed = 0;
+  p.tp = true;
+}
+
+/** 이 선수의 킥오프 선수 id (킥오프 팀의 MF). */
+export function kickoffTaker(match) {
+  return match.kickoffTeam * 5 + 2;
+}
+
+// ── 7장 7단계: 선수 운동 ────────────────────────────────────────────────────────
+
+const STEP_STATES = ['idle', 'move'];
+
+function landPlayer(match, p) {
+  p.y = 0; p.vy = 0; p.grounded = true;
+  const pl = match.core.pl[p.id];
+  if (p.state === 'launched') {
+    const a = p.act || {};
+    const ticks = a.tech ? K.minTicks : (a.ticks || K.launcherTicks);
+    const cause = p.sub === 'spiked' ? 'spike' : (a.cause || 'launcher');
+    knockdown(match, p, { ticks, by: a.by == null ? -1 : a.by, cause, sub: a.tech ? 'tech' : 'normal' });
+    const slide = pitchHazard(match, 'slide');
+    if (!(slide && slide.downSlide)) { p.vx *= 0.3; p.vz *= 0.3; }
+  } else if (pl.airborneSelf) {
+    emit(match, 'land', { by: p.id, x: p.x, z: p.z, speed: Math.hypot(p.vx, p.vz), hard: false });
+  }
+  pl.airborneSelf = false;
+}
+
+function locomote(match, p, pl, dt, surf) {
+  if (pl.turn > 0) p.yaw = approachAngle(p.yaw, pl.tyaw, pl.turn * dt);
+  let tvx = pl.tvx;
+  let tvz = pl.tvz;
+  if (pl.alongYaw) {
+    const s = Math.hypot(tvx, tvz);
+    tvx = Math.sin(p.yaw) * s; tvz = Math.cos(p.yaw) * s;
+  }
+  const tsp = Math.hypot(tvx, tvz);
+  const sp = Math.hypot(p.vx, p.vz);
+  if (pl.slide && (sp <= Math.max(tsp, 0.5) + 1e-6)) pl.slide = false;
+  let maxDv;
+  if (pl.slide) maxDv = knockbackDecel(surf) * dt; // 미끄러지는 동안 발은 넉백 마찰만큼만 잡힌다
+  else {
+    let a;
+    if (tsp < 1e-3) a = P.accel.decel;
+    else if (p.vx * tvx + p.vz * tvz < 0) a = P.accel.brake;
+    else if (p.sprinting && sp > p.d.runSpeed) a = P.accel.sprint;
+    else a = P.accel.ground;
+    maxDv = a * surf.traction * dt;
+  }
+  const dvx = tvx - p.vx;
+  const dvz = tvz - p.vz;
+  const dv = Math.hypot(dvx, dvz);
+  if (dv <= maxDv || dv < 1e-9) { p.vx = tvx; p.vz = tvz; } else { p.vx += (dvx / dv) * maxDv; p.vz += (dvz / dv) * maxDv; }
+}
+
+function knockbackDecel(surf) {
+  return P.accel.knockbackFriction * Math.max(surf.traction, P.accel.knockbackTractionMin);
+}
+
+function friction(p, dt, surf) {
+  const sp = Math.hypot(p.vx, p.vz);
+  if (sp < 1e-6) { p.vx = 0; p.vz = 0; return; }
+  const dec = knockbackDecel(surf) * dt;
+  const ns = Math.max(0, sp - dec);
+  p.vx *= ns / sp; p.vz *= ns / sp;
+}
+
+function stamina(match, p, dt) {
+  const S = P.stamina;
+  const moving = p.speed > 0.5;
+  if (p.sprinting && moving && p.grounded) {
+    p.stamina = Math.max(0, p.stamina - (p.hasBall ? S.ballSprintDrainPerSec : S.sprintDrainPerSec) * dt);
+    p.staminaDelay = S.regenDelayTicks;
+    if (p.stamina <= 0 && !p.exhausted) { p.exhausted = true; p.sprinting = false; emit(match, 'exhausted', { by: p.id }); }
+    return;
+  }
+  if (p.staminaDelay > 0) { p.staminaDelay = Math.max(0, p.staminaDelay - p.ts); return; }
+  if (p.stamina < S.max) {
+    const rate = p.speed > P.speed.walk + 0.1 ? S.regenRunPerSec : S.regenIdlePerSec;
+    p.stamina = Math.min(S.max, p.stamina + rate * dt);
+  }
+  if (p.exhausted && p.stamina >= S.exhaustedRecover) p.exhausted = false;
+}
+
+function strideStep(match, p, dt, surfaceSound) {
+  if (!p.grounded || !STEP_STATES.includes(p.state) || p.speed < 0.8) return;
+  const len = clamp(0.5 + 0.62 * p.speed, 1.2, 5.2);
+  const before = p.stride;
+  let after = before + (p.speed * dt) / len;
+  let foot = null;
+  if (before < 0.5 && after >= 0.5) foot = 'R';
+  if (after >= 1) { after -= Math.floor(after); foot = 'L'; }
+  p.stride = clamp(after, 0, 0.999999);
+  if (foot) emit(match, 'step', { by: p.id, foot, x: p.x, z: p.z, speed: p.speed, sprint: p.sprinting, surface: surfaceSound });
+}
+
+function separate(match) {
+  const ps = match.players;
+  const R2 = P.radius * 2;
+  const k = P.separationStiffness;
+  for (let i = 0; i < 10; i++) {
+    const a = ps[i];
+    if (!bodySolid(a)) continue;
+    for (let j = i + 1; j < 10; j++) {
+      const b = ps[j];
+      if (!bodySolid(b)) continue;
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= R2 * R2) continue;
+      const d = Math.sqrt(d2);
+      const nx = d > 1e-6 ? dx / d : (a.id < b.id ? 1 : -1);
+      const nz = d > 1e-6 ? dz / d : 0;
+      const push = (R2 - d) * k;
+      const fixedA = anchored(a);
+      const fixedB = anchored(b);
+      if (fixedA && fixedB) continue;
+      let wa = b.d.mass / (a.d.mass + b.d.mass);
+      if (fixedA) wa = 0; else if (fixedB) wa = 1;
+      const wb = 1 - wa;
+      a.x -= nx * push * wa; a.z -= nz * push * wa;
+      b.x += nx * push * wb; b.z += nz * push * wb;
+    }
+  }
+}
+
+function bodySolid(p) {
+  return p.state !== 'out' && p.state !== 'down' && p.state !== 'getup' && p.state !== 'launched' && p.grounded;
+}
+
+/**
+ * 밀리지 않는 몸: 필살 준비 동작의 시전자(20.5절), 공을 든 골키퍼(GDD 10.5 "들고 있는 동안 무적" — 공을 노리고 몰려든
+ * 상대에게 떠밀려 구역 밖으로 나가지 않게).
+ */
+function anchored(p) {
+  return (p.state === 'special' && p.act && p.act.stage === 'windup') || p.state === 'gkHold';
+}
+
+function clampToField(p) {
+  const XL = F.halfLength - P.radius;
+  const ZL = F.halfWidth - P.radius;
+  if (p.x > XL) { p.x = XL; if (p.vx > 0) p.vx = 0; } else if (p.x < -XL) { p.x = -XL; if (p.vx < 0) p.vx = 0; }
+  if (p.z > ZL) { p.z = ZL; if (p.vz > 0) p.vz = 0; } else if (p.z < -ZL) { p.z = -ZL; if (p.vz < 0) p.vz = 0; }
+}
+
+function protectPush(match, p) {
+  const pr = match.protect;
+  if (!pr || p.team !== pr.team) return;
+  const R = BALANCE.match.kickoff.protectRadius + P.radius;
+  const d = Math.hypot(p.x, p.z);
+  if (d >= R) return;
+  const nx = d > 1e-6 ? p.x / d : (p.team === 0 ? -1 : 1);
+  const nz = d > 1e-6 ? p.z / d : 0;
+  p.x = nx * R; p.z = nz * R;
+  const vin = p.vx * nx + p.vz * nz;
+  if (vin < 0) { p.vx -= vin * nx; p.vz -= vin * nz; }
+}
+
+function bumperPush(match, p) {
+  const h = pitchHazard(match, 'bumper');
+  if (!h || !h.blocksPlayers || !bumperOn(match)) return;
+  const R = h.radius + P.radius;
+  for (const it of h.items) {
+    const dx = p.x - it.x;
+    const dz = p.z - it.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= R) continue;
+    const nx = d > 1e-6 ? dx / d : 1;
+    const nz = d > 1e-6 ? dz / d : 0;
+    p.x = it.x + nx * R; p.z = it.z + nz * R;
+    const vin = p.vx * nx + p.vz * nz;
+    if (vin < 0) { p.vx -= vin * nx; p.vz -= vin * nz; }
+  }
+}
+
+function bumperOn(match) {
+  const i = pitchOf(match).hazards.findIndex((h) => h.type === 'bumper');
+  return i >= 0 && match.hazards[i] && match.hazards[i].stage === 'active';
+}
+
+/** 달(lowGravity): 스스로 뛰어오른 동안 스틱이 수평 속도를 airSteer m/s² 만큼 바꾼다 (GDD 15.2 '둥실 점프'). */
+function airSteer(match, p, dt) {
+  const h = pitchHazard(match, 'lowGravity');
+  if (!h || !(h.airSteer > 0)) return;
+  const mx = p.cmd.mx; const mz = p.cmd.mz;
+  const m = Math.hypot(mx, mz);
+  if (!(m >= BALANCE.input.stickDeadzone)) return;
+  const k = (Math.min(1, m) / m) * h.airSteer * dt;
+  p.vx += mx * k; p.vz += mz * k;
+}
+
+/** 7장 7단계. 모든 단계에서 돈다 (정렬의 scripted 이동 · emote 도 여기서 움직인다). */
+export function stepMotion(match) {
+  const pitch = pitchOf(match);
+  const g = pitch.gravity;
+  const sound = pitch.look.surfaceSound;
+  for (const p of match.players) {
+    const pl = match.core.pl[p.id];
+    if (p.state === 'out') {
+      const o = outSpot(match, p);
+      p.x = o.x; p.z = o.z; p.y = 0; p.vx = 0; p.vy = 0; p.vz = 0; p.grounded = true; p.speed = 0;
+      continue;
+    }
+    const dt = p.ts / 60;
+    if (dt <= 0) { refreshInv(p); continue; }
+    const surf = surfaceAt(match, p.x, p.z);
+    if (!p.grounded) {
+      if (pl.airborneSelf) airSteer(match, p, dt);
+      p.vy -= g * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.y <= 0 && p.vy <= 0) landPlayer(match, p);
+    } else {
+      if (pl.mode === MOVE.LOCO) locomote(match, p, pl, dt, surf);
+      else if (pl.mode === MOVE.FRICTION) friction(p, dt, surf);
+      const gust = match.core.gust;
+      if (gust && (gust.x !== 0 || gust.z !== 0)) { p.vx += gust.x * gust.player * dt; p.vz += gust.z * gust.player * dt; }
+      p.x += p.vx * dt; p.z += p.vz * dt;
+    }
+    p.speed = Math.hypot(p.vx, p.vz);
+    stamina(match, p, dt);
+    strideStep(match, p, dt, sound);
+  }
+  separate(match);
+  for (const p of match.players) {
+    if (p.state === 'out') continue;
+    protectPush(match, p);
+    bumperPush(match, p);
+    clampToField(p);
+    p.speed = Math.hypot(p.vx, p.vz);
+    p.yaw = wrapAngle(p.yaw);
+    if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - p.ts);
+    refreshInv(p);
+  }
+}

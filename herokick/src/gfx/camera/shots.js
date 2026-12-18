@@ -1,0 +1,152 @@
+// src/gfx/camera/shots.js — 연출 샷의 자세 (ARCHITECTURE 20.10 · 12.5절, BALANCE.camera). 담당 gfx-camera.
+// 샷 하나 = (진행 k 0…1, 장면 값 s) → 카메라 자리 pos · 보는 점 look 에 쓰고 시야각(도)을 돌려준다. 모두 순수 함수.
+// s = { C, f, l, Pc, advance, ... } — C 시전자 자리, f 목표 쪽 수평 단위 벡터, l 그 왼쪽, Pc 차는 점 (모두 Vector3).
+
+import * as THREE from '../three.js';
+import { BALANCE } from '../../data/index.js';
+
+const CAM = BALANCE.camera;
+const DEG = Math.PI / 180;
+
+export function smooth01(k) { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); }
+
+/** 수평 벡터 v 를 y 축으로 a 라디안 돌린 것을 out 에 (왼쪽 = +a: f 를 l 쪽으로) */
+function rotY(v, a, out) {
+  const c = Math.cos(a), s = Math.sin(a);
+  // l = (f.z, 0, −f.x) 이므로 f → l 쪽 회전은 (x, z) → (x c + z s, z c − x s)
+  return out.set(v.x * c + v.z * s, 0, v.z * c - v.x * s);
+}
+
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+
+/** 20.10절 표의 다섯 */
+export const SHOTS = Object.freeze({
+  orbit(k, s, pos, look) {
+    const th = 120 * DEG * smooth01(k);
+    rotY(_a.copy(s.f).negate(), th, _b);
+    pos.copy(s.C).addScaledVector(_b, 4.5);
+    pos.y += 1.6;
+    _a.copy(s.C); _a.y += 1.2;
+    const t = smooth01((k - 0.8) / 0.2);
+    look.copy(_a).lerp(s.Pc, t);
+    return 40;
+  },
+  low(k, s, pos, look) {
+    pos.copy(s.C).addScaledVector(s.f, 2.6).addScaledVector(s.l, 0.8);
+    pos.y += 0.35;
+    _a.copy(s.C); _a.y += 1.6;
+    look.copy(_a).lerp(s.Pc, smooth01(k));
+    return 50;
+  },
+  top(k, s, pos, look) {
+    rotY(s.f, 30 * DEG * smooth01(k), _b);
+    pos.copy(s.C).addScaledVector(_b, -1.5);
+    pos.y += 9;
+    look.copy(s.C).lerp(s.Pc, smooth01(k));
+    return 45;
+  },
+  side(k, s, pos, look) {
+    pos.copy(s.C).addScaledVector(s.l, 6).addScaledVector(s.f, (s.advance || 0) * smooth01(k));
+    pos.y += 1.3;
+    look.copy(s.C).add(s.Pc).multiplyScalar(0.5);
+    return 36;
+  },
+  dolly(k, s, pos, look) {
+    const t = smooth01(k);
+    _a.copy(s.C).addScaledVector(s.f, -7); _a.y += 2.2;
+    _b.copy(s.C).addScaledVector(s.f, -3); _b.y += 1.4;
+    pos.copy(_a).lerp(_b, t);
+    look.copy(s.C).addScaledVector(s.f, 2); look.y += 1.2;
+    return 50 + (42 - 50) * t;
+  },
+});
+
+export const CAMERAS = Object.freeze(Object.keys(SHOTS));
+
+/** 그 밖의 연출 샷 (12.5절): 첫 모습들 */
+export const EXTRA_SHOTS = Object.freeze({
+  /** 컷인 동안 시전자에게 다가감: 중계 시점에서 시전자 쪽으로 반쯤 */
+  approach(k, s, pos, look) {
+    const a = 40 * DEG;
+    const d = 14 - 4 * smooth01(k);
+    look.copy(s.C); look.y += 1.0;
+    pos.set(s.C.x, s.C.y + Math.sin(a) * d, s.C.z + Math.cos(a) * d);
+    return CAM.fovDeg;
+  },
+  /** 비행 추적: 공 뒤 */
+  chase(k, s, pos, look) {
+    pos.copy(s.ball).addScaledVector(s.f, -CAM.special.chaseBehind);
+    pos.y = Math.max(pos.y, 0) + CAM.special.chaseHeight;
+    look.copy(s.ball).addScaledVector(s.f, 5);
+    return CAM.special.chaseFovDeg;
+  },
+  /** 격돌: 옆에서 기울여 */
+  clash(k, s, pos, look) {
+    pos.copy(s.C).addScaledVector(s.l, CAM.clash.sideDist).addScaledVector(s.f, -0.6);
+    pos.y = CAM.clash.height + 0.3 * smooth01(k);
+    look.copy(s.C); look.y = 1.1;
+    return 42;
+  },
+  /** 골망 카메라 (GDD 12장 "골문 안에서 밖을 보는"): 그물 안 뒤쪽 구석, 크로스바 아래에서 골문 입구와 경기장 쪽을 본다.
+   *  그물 뒤(골문 밖)에 두면 뒤쪽 틀과 골라인에 선 선수가 화면을 가렸다. 그물 안에는 선수가 들어오지 않는다 (20.1절) */
+  goalNet(k, s, pos, look) {
+    const F = BALANCE.field, G = F.goal;
+    const side = Math.sign(s.C.x) || 1;
+    const gw = G.halfWidth ?? 2.75;
+    const bz = Math.max(-gw, Math.min(gw, s.ball.z || 0));
+    // 공의 반대쪽 구석이라 들어오는 공이 화면 안에 남는다. camera.js 가 선수가 붙은 쪽을 피해 cornerZ 를 정해 준다
+    const corner = Number.isFinite(s.cornerZ) ? s.cornerZ : -(Math.sign(bz) || 1) * gw * 0.45;
+    pos.set(side * (F.halfLength + G.depth - 0.35), Math.min(G.height - 0.45, 1.95), corner);
+    look.set(side * (F.halfLength - 6 + 1.5 * smooth01(k)), 0.85, bz * 0.5);
+    return 58;
+  },
+  /** 넣은 선수 둘레를 돈다 */
+  goalOrbit(k, s, pos, look) {
+    const g = CAM.goal;
+    const a = s.angle0 + Math.PI * 2 * g.orbitTurns * smooth01(k);
+    pos.set(s.C.x + Math.sin(a) * g.orbitDist, g.orbitHeight + 0.6, s.C.z + Math.cos(a) * g.orbitDist);
+    look.copy(s.C); look.y = 1.2;
+    return 40;
+  },
+  /** 입장: 경기장을 끝에서 끝으로 훑는다 */
+  intro(k, s, pos, look) {
+    const t = smooth01(k);
+    const x = -26 + 52 * t;
+    pos.set(x * 0.8, 13 - 3 * t, 30 - 6 * t);
+    look.set(x * 0.5, 0, -2);
+    return 44;
+  },
+  /** 하프타임 · 경기 끝: 넓게 */
+  wide(k, s, pos, look) {
+    const a = 0.12 * Math.sin(k * Math.PI);
+    pos.set(Math.sin(a) * 30, 34, 29);
+    look.set(0, 0, -2);
+    return 46;
+  },
+});
+
+/** 디버그 시점 (?cam=, Alt+C). 공을 본다 */
+export function debugPose(mode, ball, arg, pos, look, t) {
+  const L = BALANCE.field.halfLength;
+  switch (mode) {
+    case 'top': pos.set(ball.x * 0.5, 62, ball.z * 0.5 + 0.01); look.set(ball.x * 0.5, 0, ball.z * 0.5); return 40;
+    case 'side': pos.set(ball.x * 0.7, 2.2, 30); look.set(ball.x * 0.7, 1, 0); return 50;
+    case 'goal0': pos.set(-L - 9, 6, 0); look.set(ball.x, 0.5, ball.z); return 55;
+    case 'goal1': pos.set(L + 9, 6, 0); look.set(ball.x, 0.5, ball.z); return 55;
+    case 'free': { const a = t * 0.12; pos.set(Math.sin(a) * 40, 22, Math.cos(a) * 40); look.set(0, 0, 0); return 45; }
+    case 'fixed': {
+      const v = Array.isArray(arg) && arg.length >= 6 ? arg : [0, 20, 26, 0, 0, 0];
+      pos.set(v[0], v[1], v[2]); look.set(v[3], v[4], v[5]); return CAM.fovDeg;
+    }
+    default: return 0;
+  }
+}
+
+/** 20.10절의 자르기: y ≥ 0.3 · |z| ≤ 30 · |x| ≤ 40 */
+export function clampCamera(pos) {
+  if (pos.y < 0.3) pos.y = 0.3;
+  if (pos.z > 30) pos.z = 30; else if (pos.z < -30) pos.z = -30;
+  if (pos.x > 40) pos.x = 40; else if (pos.x < -40) pos.x = -40;
+  return pos;
+}

@@ -1,0 +1,554 @@
+// src/gfx/chars/animmap.js — 상태 → 클립 표 (ARCHITECTURE 14.3–14.5절). 담당 gfx-chars.
+// resolveAnim 은 시뮬레이션 상태만 읽고 AnimSpec 하나를 채운다. 이름은 언제나 14.3–14.5절의 이름이고,
+// 실제로 틀 것(대신 트는 클립 · 절차 자세)은 animator.js 의 pick() 이 정한다 — 시각 계산은 view 가 고른 클립으로 한다.
+
+import { BALANCE } from '../../data/index.js';
+
+const B = BALANCE;
+const PI = Math.PI;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const smoothstep = (a, b, x) => { const u = clamp((x - a) / (b - a || 1), 0, 1); return u * u * (3 - 2 * u); };
+const wrap = (a) => a - 2 * PI * Math.floor((a + PI) / (2 * PI));
+
+// ───────────────────────── 데이터 표 ─────────────────────────
+
+/** 14.4절: atkStyle → sub → 클립. counter 는 반격. 더 사기로 한 이름(knee · elbow · hammer)은 있으면 쓴다 */
+export const STRIKE_ANIM = Object.freeze({
+  fist: { jab: 'punch1', hook: 'punch2', roundhouse: 'kick_high', counter: 'punch3', airJab: 'punch1', airHook: 'punch2', spike: 'heavy' },
+  kick: { jab: 'chip', hook: ['knee', 'tackle_stand'], roundhouse: 'kick_high', counter: 'volley', airJab: 'chip', airHook: 'kick_high', spike: 'heavy' },
+  sword: { jab: 'atk1', hook: 'atk2', roundhouse: 'atk3', counter: 'launcher', airJab: 'combo_a1', airHook: 'combo_a2', spike: 'plunge' },
+  heavy: { jab: ['elbow', 'thrust'], hook: 'combo_a3', roundhouse: ['hammer', 'heavy'], counter: 'launcher', airJab: 'stab', airHook: 'thrust', spike: 'plunge' },
+  magic: { jab: 'cast_quick', hook: 'parry', roundhouse: 'gk_punch', counter: 'cast_raise', airJab: 'cast_quick', airHook: 'parry', spike: 'heavy' },
+});
+
+/**
+ * 14.5절 (나): 발동 동작. pre = 앞 동작 { clip, t0, t1 | ev | cycles }, main = 본 동작, ev = 맞출 이벤트,
+ * lift = rootLift (m), fallback = 본 동작 클립이 없을 때 [앞 동작, 본 동작]
+ */
+export const LAUNCH_ANIM = Object.freeze({
+  overhead: { pre: null, main: 'sp_overhead', ev: 'contact', yawOffset: 0, lift: 0.6, fallback: [null, 'overhead_kick'] },
+  volley: { pre: null, main: 'sp_volley', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'volley'] },
+  spin: { pre: null, main: 'sp_spin', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'atk3'] },
+  stomp: { pre: { clip: 'sp_stomp', t0: 0, ev: 'land' }, main: 'sp_axe', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'ground_slam', t0: 0, ev: 'hit' }, 'heavy'] },
+  charge: { pre: { clip: 'power_up', t0: 0, t1: 0.80 }, main: 'sp_charge', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'cast_big', t0: 0, ev: 'release' }, 'shot'] },
+  heel: { pre: null, main: 'sp_heel', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'shot'] },
+  flying: { pre: { clip: 'sprint', cycles: 2 }, main: 'sp_flying', ev: 'contact', yawOffset: 0, lift: 0, fallback: [{ clip: 'sprint', cycles: 2 }, 'volley'] },
+  header: { pre: null, main: 'sp_header', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'roll'] },
+  skyfall: { pre: null, main: 'sp_skyfall', ev: 'contact', yawOffset: 0, lift: 1.2, fallback: [null, 'plunge'] },
+  rapid: { pre: null, main: 'sp_rapid', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'kick_high'] },
+  summon: { pre: { clip: 'cast_raise', t0: 0, ev: 'release' }, main: 'point', ev: 'release', yawOffset: 0, lift: 0, fallback: [{ clip: 'cast_raise', t0: 0, ev: 'release' }, 'point'] },
+});
+
+/** 14.5절 (라): 필살 세이브의 방어 동작. after = 이벤트 뒤 ('hold' 끝 자세에서 멈춤 | 'play' 끝까지 | 'carry') */
+export const GUARD_ANIM = Object.freeze({
+  palm: { clip: 'cast_channel', t0: 0, ev: 'release', after: 'hold', end: 'cast_channel_end' },
+  rampart: { clip: 'ground_slam', t0: 0.90, ev: 'hit', after: 'play' },
+  slash: { clip: 'atk1', t0: 0, ev: 'hit', after: 'play' },
+  vortex: { clip: 'sp_twister', t0: 0.30, ev: 'contact', after: 'play' },
+  roar: { clip: 'roar', t0: 0.20, ev: 'release', after: 'hold' },
+  timestop: { clip: 'open_door', t0: 0, ev: 'grab', after: 'carry', walk: true },
+});
+
+/** 14.5절 (마): 필살 돌파 · 필살 수비. 칸 = { clip, mode, at, fade, seg, sync, overlay, lift, split } */
+export const DRIBBLE_ANIM = Object.freeze({
+  dash: { windup: { clip: 'charge_run', mode: 'loop', fade: 0.08 }, active: { clip: 'charge_run', mode: 'loop' }, recovery: { clip: 'run_stop', mode: 'state', at: 0.05 } },
+  whirl: { windup: { clip: 'whirl', mode: 'loop' }, active: { clip: 'whirl', mode: 'loop' }, recovery: { next: true, fade: 0.2 } },
+  blink: { windup: { loco: true, overlay: 'charge_ki' }, active: { hidden: true, clip: 'idle', mode: 'loop' }, recovery: { clip: 'run_stop', mode: 'state', at: 0.05 } },
+  ride: { windup: { clip: 'jump', mode: 'state' }, active: { clip: 'ride', mode: 'loop', lift: 'mount' }, recovery: { clip: 'land', mode: 'state' } },
+  clone: { windup: { clip: 'cast_quick', mode: 'sync', ev: 'release' }, active: { loco: true }, recovery: { loco: true } },
+});
+export const DEFENSE_ANIM = Object.freeze({
+  shock: { windup: { split: [0.4, { clip: 'jump', mode: 'state' }, { clip: 'plunge', mode: 'sync', ev: 'hit' }] }, active: { clip: 'plunge', mode: 'cont' }, recovery: { clip: 'plunge', mode: 'cont' } },
+  rush: { windup: { clip: 'dash_strike', mode: 'seg', seg: [0, 0.74] }, active: { clip: 'dash_strike', mode: 'seg', seg: [0.74, 0.95] }, recovery: { clip: 'dash_strike', mode: 'seg', seg: [0.95, 1.33] } },
+  pull: { windup: { clip: 'cast_raise', mode: 'seg', seg: [0, 0.5] }, active: { clip: 'pull_rope', mode: 'loop' }, recovery: { next: true, fade: 0.2 } },
+  wall: { windup: { clip: 'cast_raise', mode: 'sync', ev: 'release' }, active: { clip: 'cast_raise', mode: 'cont' }, recovery: { clip: 'cast_raise', mode: 'cont' } },
+  freeze: { windup: { clip: 'cast_sweep', mode: 'sync', ev: 'release' }, active: { clip: 'cast_sweep', mode: 'cont' }, recovery: { clip: 'cast_sweep', mode: 'cont' } },
+});
+
+/** 탈것의 올라서는 높이 (14.5절 (마)) */
+const MOUNT_LIFT = Object.freeze({ war_horse: 1.55, war_chariot: 0.6, ornithopter: 1.4 });
+
+const CELEBRATE = ['celebrate_backflip', 'flex', 'cheer', 'celebrate_slide'];
+const DEFEAT = [['kneel_down', 'hold'], ['stun', 'loop'], ['defeat_tantrum', 'hold']];
+const KICK_SUB = Object.freeze({ ground: 'pass', through: 'pass', kickoff: 'pass', firm: 'shot', shot: 'shot', clear: 'shot', gkPunt: 'shot', lob: 'chip', chip: 'chip', gkThrow: 'gk_throw' });
+const MIRRORED = new Set(['pass', 'shot', 'volley']);
+
+// ───────────────────────── AnimSpec ─────────────────────────
+
+/** 빈 AnimSpec (14.1절의 칸 + 애니메이터가 쓰는 칸). fade −1 = 애니메이터가 규칙으로 정한다 */
+export function createSpec() {
+  return {
+    clip: 'idle', mode: 'loop', ev: null, sEv: 0, sEnd: 0, marks: [0, 1], seg: [0, 0], nSeg: 0,
+    at: 0, rate: 1, fade: -1, overlay: null, ovW: 0, ov2: null, ov2W: 0, yawOffset: 0, lift: 0, liftKind: null, liftV: 0,
+    cat: 'idle', s: NaN, tMax: Infinity, phase0: 0, cycles: 1, hidden: false, align: null, key: '',
+  };
+}
+
+function reset(o) {
+  o.clip = 'idle'; o.mode = 'loop'; o.ev = null; o.sEv = 0; o.sEnd = 0; o.nSeg = 0; o.at = 0; o.rate = 1; o.fade = -1;
+  o.overlay = null; o.ovW = 0; o.ov2 = null; o.ov2W = 0; o.yawOffset = 0; o.lift = 0; o.liftKind = null; o.liftV = 0;
+  o.cat = 'idle'; o.s = NaN; o.tMax = Infinity; o.phase0 = 0; o.cycles = 1; o.hidden = false; o.align = null; o.key = '';
+  return o;
+}
+function set(o, clip, mode, cat) { o.clip = clip; o.mode = mode; o.cat = cat || o.cat; return o; }
+function segOf(o, marks, seg) {
+  o.mode = 'seg';
+  o.nSeg = marks.length;
+  for (let i = 0; i < marks.length; i++) { o.marks[i] = marks[i]; o.seg[i] = seg[i]; }
+  return o;
+}
+
+// ───────────────────────── 작은 도우미 ─────────────────────────
+
+/** 세계 방향 (wx, wz) → 선수 몸 기준 x (+ 왼쪽) */
+function localX(p, wx, wz) { return wx * Math.cos(p.yaw) - wz * Math.sin(p.yaw); }
+
+function opponentNear(match, p, r) {
+  const r2 = r * r;
+  for (const q of match.players) {
+    if (q.team === p.team) continue;
+    const dx = q.x - p.x, dz = q.z - p.z;
+    if (dx * dx + dz * dz < r2) return true;
+  }
+  return false;
+}
+
+/** 어깨치기의 대상이 몸의 왼쪽인가 (act 방향에서 가장 가까운 상대). 없으면 null */
+function bargeLeft(match, p) {
+  const a = p.act || {};
+  const fx = a.dx ?? Math.sin(p.yaw), fz = a.dz ?? Math.cos(p.yaw);
+  let best = null, bd = Infinity;
+  for (const q of match.players) {
+    if (q.team === p.team) continue;
+    const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+    if (d > 4 || dx * fx + dz * fz < 0) continue;
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best ? localX(p, best.x - p.x, best.z - p.z) > 0 : null;
+}
+
+/** 걸음 클립 이름 (14.3절의 move 줄) */
+function locoClip(p) {
+  if (p.cutback > 0) return 'run_stop';
+  const sp = p.speed || Math.hypot(p.vx || 0, p.vz || 0);
+  if (sp < 4.5 && sp > 0.3) {
+    const rel = Math.abs(wrap(Math.atan2(p.vx || 0, p.vz || 0) - p.yaw));
+    if (rel > (120 * PI) / 180) return 'backpedal';
+    if (rel > (60 * PI) / 180) return wrap(Math.atan2(p.vx || 0, p.vz || 0) - p.yaw) > 0 ? 'strafe_l' : 'strafe_r';
+  }
+  if (sp < 2.2) return 'walk';
+  if (p.sprinting) return 'sprint';
+  if (p.hasBall) return 'dribble';
+  return 'run';
+}
+
+function idleRow(o, p, match) {
+  o.overlay = 'look_ball'; o.ovW = 1;
+  if (p.isGK) return set(o, 'gk_ready', 'loop', 'idle');
+  if (p.exhausted) { o.overlay = 'pant'; return set(o, 'idle', 'loop', 'idle'); }
+  if ((match.phase === 'play' && opponentNear(match, p, 6)) || match.phase === 'kickoff') return set(o, 'ready', 'loop', 'idle');
+  return set(o, 'idle', 'loop', 'idle');
+}
+
+/** 서 있기 · 이동 (공중 · 착지 포함) */
+function groundRow(o, p, match, view) {
+  if (!p.grounded && p.y > 0.02) {
+    if (p.vy > 0) { o.at = -1; return set(o, 'jump', 'hold', 'air'); }
+    return set(o, 'air', 'loop', 'air');
+  }
+  if (view.landTicks >= 0 && view.landTicks < 18) { o.s = view.landTicks; return set(o, 'land', 'state', 'idle'); }
+  const sp = p.speed || Math.hypot(p.vx || 0, p.vz || 0);
+  if (p.state === 'idle' || sp < 0.3) return idleRow(o, p, match);
+  const c = locoClip(p);
+  if (c === 'run_stop') { o.at = 0.05; o.s = (B.player.turn.cutbackTicks || 10) - p.cutback; return set(o, c, 'state', 'loco'); }
+  return set(o, c, 'stride', 'loco');
+}
+
+// ───────────────────────── 상태별 ─────────────────────────
+
+function kickRow(o, p, view) {
+  const a = p.act || {};
+  const base = KICK_SUB[p.sub] || 'pass';
+  const clip = MIRRORED.has(base) && a.foot === 'L' ? base + '_l' : base;
+  set(o, clip, 'sync', 'kick');
+  o.ev = base === 'gk_throw' ? 'release' : 'contact';
+  o.sEv = a.contact ?? 3;
+  o.sEnd = Math.max(o.sEv + 1, p.stateLen || o.sEv + 10);
+  return o;
+}
+
+function aerialRow(o, p, view) {
+  const a = p.act || {};
+  const sEv = a.contact ?? 8, sEnd = Math.max(sEv + 1, p.stateLen || sEv + 20);
+  if (p.sub === 'overhead') {
+    const c = 'overhead_kick';
+    set(o, c, 'seg', 'kick');
+    segOf(o, [0, sEv, sEnd], [Math.min(0.30, view.tOf(c, 'contact') * 0.5), view.tOf(c, 'contact'), view.tOf(c, 'land')]);
+    o.yawOffset = PI;
+    return o;
+  }
+  if (p.sub === 'volley') {
+    set(o, a.foot === 'L' ? 'volley_l' : 'volley', 'sync', 'kick');
+  } else {
+    set(o, 'header', 'sync', 'kick');
+    if (view.picked('header') === 'jump') { o.overlay = 'header_nod'; o.ovW = 1; }
+  }
+  o.ev = 'contact'; o.sEv = sEv; o.sEnd = sEnd;
+  return o;
+}
+
+function strikeClip(p, view) {
+  const a = p.act || {};
+  const style = STRIKE_ANIM[(p.d && p.d.atkStyle) || 'fist'] || STRIKE_ANIM.fist;
+  const ground = p.sub === 'jab' || p.sub === 'hook' || p.sub === 'roundhouse';
+  const pickName = (v) => (Array.isArray(v) ? (view.has(v[0]) ? v[0] : v[1]) : v);
+  return pickName(a.counter && ground ? style.counter : style[p.sub] || style.jab);
+}
+
+function strikeRow(o, p, view) {
+  const a = p.act || {};
+  set(o, strikeClip(p, view), 'sync', 'strike');
+  o.ev = 'hit';
+  o.sEv = a.startup ?? 5;
+  o.sEnd = o.sEv + (a.active ?? 3) + (a.recovery ?? 12);
+  o.key = 'chain' + (a.chain ?? 0);
+  return o;
+}
+
+function bargeRow(o, p, match, view) {
+  const memo = view.memo;
+  if (memo.bargeLeft === undefined) memo.bargeLeft = bargeLeft(match, p);
+  const a = p.act || {};
+  set(o, memo.bargeLeft ? 'shoulder' : 'shoulder_r', 'sync', 'strike');
+  o.ev = 'hit';
+  o.sEv = a.startup ?? 3;
+  o.sEnd = o.sEv + (a.active ?? 10) + (a.recovery ?? 14);
+  return o;
+}
+
+function slideRow(o, p, view) {
+  const memo = view.memo, a = p.act || {};
+  if (memo.slideLeft === undefined) memo.slideLeft = !!(view.ball && view.ball.x > 0);
+  const c = memo.slideLeft ? 'slide_tackle_l' : 'slide_tackle';
+  const st = a.startup ?? 5, ac = a.active ?? 24, end = Math.max(st + ac + 1, p.stateLen || st + ac + (a.recovery ?? 18));
+  const D = view.dur(c);
+  set(o, c, 'seg', 'strike');
+  return segOf(o, [0, st, st + ac, end], [0, Math.min(0.43, D), Math.min(1.10, D), Math.min(1.63, D)]);
+}
+
+function staggerRow(o, p) {
+  const a = p.act || {};
+  o.cat = 'hit';
+  if (p.sub === 'light') { o.at = 0.02; return set(o, 'hit_light', 'state'); }
+  if (p.sub === 'stumble') { o.at = 0.02; o.rate = 1.2; return set(o, 'stumble', 'state'); }
+  if (a.from === 'left') { o.at = 0.02; return set(o, 'stagger', 'state'); }
+  if (a.from === 'right') { o.at = 0.02; return set(o, 'stagger_r', 'state'); }
+  o.at = 0.08;
+  return set(o, 'hit_heavy', 'state');
+}
+
+function launchedRow(o, p, view) {
+  const c = p.sub === 'blown' ? 'blown_away' : 'launched';
+  set(o, c, 'state', 'hit');
+  o.at = 0.02;
+  if (p.sub === 'spiked') o.rate = 1.6;
+  o.tMax = Math.max(0.02, view.tOf(c, 'body') - (c === 'launched' ? 0.05 : 0));
+  return o;
+}
+
+/** 넉다운의 남은 틱이 36 이하 → getup 의 seg. → 진행값 x (없으면 −1) */
+function getupX(p, s) {
+  const gt = B.combat.knockdown.getupTicks;
+  if (p.state === 'getup') return 36 + s;
+  if (p.state !== 'down' || (p.sub !== 'normal' && p.sub !== 'gk')) return -1;
+  const total = (p.act && p.act.total) || 0;
+  const left = total - gt - s;
+  return left <= 36 ? 36 - left : -1;
+}
+
+function downRow(o, p, view) {
+  const s = view.s;
+  const memo = view.memo;
+  const gk = p.sub === 'gk' || memo.prevSub === 'gk';
+  const x = getupX(p, s);
+  if (x >= 0) {
+    const c = gk ? 'rise' : 'getup';
+    set(o, c, 'seg', 'hit');
+    return segOf(o, [0, 36 + B.combat.knockdown.getupTicks], [0, view.dur(c)]);
+  }
+  if (p.state === 'getup') { set(o, 'getup', 'seg', 'hit'); return segOf(o, [0, 1], [0, view.dur('getup')]); }
+  if (p.sub === 'tech') { o.at = 0.3; return set(o, 'roll', 'state', 'hit'); }
+  if (p.sub === 'gk') { o.at = 0; return set(o, 'rise', 'hold', 'hit'); }
+  if (memo.prevState === 'launched') { o.at = 0; return set(o, 'getup', 'hold', 'hit'); }
+  // 땅에서 바로 쓰러짐: knockdown 을 2배속으로 몸이 닿을 때까지, 그 뒤 getup 의 처음 자세
+  const tBody = view.tOf('knockdown', 'body');
+  if ((s / 60) * view.speed('knockdown') * 2 < tBody) { o.rate = 2; return set(o, 'knockdown', 'state', 'hit'); }
+  o.at = 0; o.fade = 0.15;
+  return set(o, 'getup', 'hold', 'hit');
+}
+
+function stunRow(o, p) {
+  o.cat = 'hit';
+  switch (p.sub) {
+    case 'freeze': o.at = 0.4; return set(o, 'block', 'hold');
+    case 'shock': return set(o, 'shocked', 'loop');
+    case 'burn': o.rate = 1.4; return set(o, 'burn_hop', 'loop');
+    default: return set(o, 'stun', 'loop');
+  }
+}
+
+function gkDiveRow(o, p, view) {
+  const a = p.act || {};
+  const len = Math.max(2, p.stateLen || 40), rec = B.gk.diveRecoverTicks;
+  const sEv = Math.max(1, len - rec);
+  if (p.sub === 'L' || p.sub === 'R') {
+    const c = p.sub === 'L' ? 'gk_dive_l' : 'gk_dive_r';
+    const D = view.dur(c);
+    // 계약과 다름: 14.3절의 seg [0.17, 0.97, 1.33] 은 지금 클립(0.9초)보다 길다 — 몸이 닿는 순간(body)과 클립 끝으로 줄인다
+    const tBody = Math.min(0.97, view.tOf(c, 'body'), D);
+    set(o, c, 'seg', 'gk');
+    segOf(o, [0, sEv, len], [Math.min(0.17, tBody * 0.5), tBody, Math.min(1.33, D)]);
+    o.overlay = 'reach_ball';
+    o.ovW = clamp(view.s / (0.6 * sEv), 0, 1) * (view.s < sEv ? 1 : clamp(1 - (view.s - sEv) / 8, 0, 1));
+    return o;
+  }
+  if (a.h === 'mid' && !a.punch) { o.at = 0.03; return set(o, 'block_hit', 'state', 'gk'); }
+  set(o, a.punch ? 'gk_punch' : a.h === 'high' ? 'gk_catch_high' : 'gk_scoop', 'sync', 'gk');
+  o.ev = 'contact'; o.sEv = sEv; o.sEnd = len;
+  return o;
+}
+
+/** 한 번 튼 뒤 끝났으면 다음 클립으로 (wave → idle 같은 것) */
+function onceThen(o, view, clip, next, nextMode, at = 0) {
+  const D = view.dur(clip), r = view.speed(clip);
+  if (at + (view.s / 60) * r >= D) return set(o, next, nextMode);
+  o.at = at;
+  return set(o, clip, 'state');
+}
+
+function emoteRow(o, p, view) {
+  const lead = !!(p.act && p.act.lead);
+  o.cat = 'emote';
+  const sub = p.sub || 'wait';
+  if (sub === 'intro') return lead ? onceThen(o, view, 'wave', 'idle', 'loop') : set(o, 'ready', 'loop');
+  if (sub.startsWith('celebrate')) {
+    const i = clamp((Number(sub.slice(9)) || 1) - 1, 0, 3);
+    if (!lead || CELEBRATE[i] === 'cheer') { o.phase0 = lead ? 0 : p.id * 0.37; return set(o, 'cheer', 'loop'); }
+    return onceThen(o, view, CELEBRATE[i], 'cheer', 'loop');
+  }
+  if (sub.startsWith('defeat')) {
+    const i = clamp((Number(sub.slice(6)) || 1) - 1, 0, 2);
+    if (!lead) { o.overlay = 'head_down'; o.ovW = 1; return set(o, 'idle', 'loop'); }
+    const [c, m] = DEFEAT[i];
+    return set(o, c, m === 'hold' ? 'state' : 'loop');
+  }
+  if (sub === 'victory') { if (!lead) o.phase0 = p.id * 0.37; return set(o, lead ? 'victory' : 'cheer', 'loop'); }
+  if (sub === 'lose') { if (lead) return set(o, 'kneel_down', 'state'); o.overlay = 'head_down'; o.ovW = 1; return set(o, 'idle', 'loop'); }
+  return set(o, 'idle', 'loop');
+}
+
+// ── 필살기 (14.5절) ──
+
+/**
+ * 단계(act.stage) 시계. 계약은 단계가 바뀌어도 stateTick 을 되돌리지 않지만(5장 setState 만 되돌린다), 되돌리는 sim 과
+ * 단계가 예정(windup · active 의 길이)보다 일찍 바뀌는 경우(회전목마)에도 그림이 뒤로 튀지 않도록 단계의 시작을 memo 에 적는다.
+ * → { st: 이 단계에 들어온 뒤의 틱, rel: release(active 의 시작) 뒤의 틱 }
+ */
+const CLOCK = { st: 0, rel: 0 };
+function stageClock(p, s, memo) {
+  const a = p.act || {};
+  if (memo.sLast !== undefined && s < memo.sLast - 0.5) memo.base = (memo.base || 0) + memo.sLast;
+  memo.sLast = s;
+  const c = s + (memo.base || 0);
+  if (memo.stage !== a.stage) {
+    const off = a.stage === 'active' ? a.windup || 0 : a.stage === 'recovery' ? (a.windup || 0) + (a.active || 0) : 0;
+    const prev = memo.stage;
+    memo.stage = a.stage;
+    memo.stageAt = c >= off ? off : memo.cLast !== undefined && memo.cLast <= c ? memo.cLast : c;
+    if (a.stage === 'active') memo.relAt = memo.stageAt;
+    else if (a.stage === 'recovery' && (prev !== 'active' || memo.relAt === undefined)) memo.relAt = memo.stageAt - (a.active || 0);
+  }
+  memo.cLast = c;
+  CLOCK.st = Math.max(0, c - memo.stageAt);
+  CLOCK.rel = memo.relAt === undefined ? 0 : Math.max(0, c - memo.relAt);
+  return CLOCK;
+}
+
+function launchMain(L, view) {
+  if (view.has(L.main)) return { pre: L.pre, main: L.main };
+  return { pre: L.fallback[0], main: L.fallback[1] };
+}
+
+function launchRow(o, p, view) {
+  const a = p.act, L = LAUNCH_ANIM[a.launch];
+  const { pre, main } = launchMain(L, view);
+  const W = Math.max(1, a.windup || 1), s = view.s;
+  const ultPre = a.ultPre || 0, preV = a.pre || 0;
+  const tEv = view.tOf(main, L.ev);
+  o.yawOffset = L.yawOffset || 0;
+  o.cat = 'special';
+  if (a.stage === 'windup') {
+    const u = s / W, v = clamp((u - ultPre) / (1 - ultPre || 1), 0, 1);
+    o.align = 'pre';
+    o.liftV = v;
+    if (ultPre > 0 && u < ultPre) {
+      set(o, 'cast_big', 'seg');
+      o.fade = 0.1;
+      return segOf(o, [0, ultPre * W], [Math.min(0.57, view.dur('cast_big')), Math.min(1.70, view.dur('cast_big'))]);
+    }
+    const sPre = W * (ultPre + preV * (1 - ultPre));
+    if (pre && v < preV) {
+      if (pre.cycles) {
+        const D = view.dur(pre.clip);
+        set(o, pre.clip, 'seg');
+        o.cycles = pre.cycles;
+        return segOf(o, [W * ultPre, sPre], [0, D * pre.cycles]);   // 순환 클립이므로 애니메이터가 D 로 감는다
+      }
+      const t1 = pre.t1 != null ? pre.t1 : view.tOf(pre.clip, pre.ev);
+      set(o, pre.clip, 'seg');
+      return segOf(o, [W * ultPre, sPre], [pre.t0 || 0, t1]);
+    }
+    set(o, main, 'seg');
+    o.ev = L.ev; o.lift = L.lift; o.liftKind = 'pre';
+    return segOf(o, [sPre, W], [0, tEv]);
+  }
+  // 발동 뒤: 접촉 시각부터 끝까지 state 로
+  set(o, main, 'state');
+  o.at = tEv;
+  o.s = stageClock(p, s, view.memo).rel;
+  o.ev = L.ev; o.lift = L.lift; o.liftKind = 'post';
+  o.align = 'post';
+  return o;
+}
+
+function guardRow(o, p, match, view) {
+  const a = p.act, G = GUARD_ANIM[a.guard];
+  o.cat = 'special';
+  if (!G) return idleRow(o, p, match);
+  const tEv = G.ev === 'grab' ? (view.tOf(G.clip, 'grab') || 0.6 * view.dur(G.clip)) : view.tOf(G.clip, G.ev);
+  if (a.stage === 'windup') {
+    set(o, G.clip, 'seg');
+    return segOf(o, [0, Math.max(1, a.windup || 1)], [Math.min(G.t0, tEv), tEv]);
+  }
+  const st = stageClock(p, view.s, view.memo).rel;
+  if (G.after === 'carry') { o.rate = 0.3; return set(o, 'carry', 'loop'); }
+  if (G.after === 'hold') {
+    if (G.end && a.stage === 'recovery') { o.s = stageClock(p, view.s, view.memo).st; return set(o, G.end, 'state'); }
+    o.at = -1;
+    return set(o, G.clip, 'hold');
+  }
+  o.at = tEv; o.s = st;
+  return set(o, G.clip, 'state');
+}
+
+function archRow(o, p, match, view, table) {
+  const a = p.act, row = table[a.archetype];
+  if (!row) return groundRow(o, p, match, view);
+  const c = row[a.stage] || row.windup;
+  o.cat = 'special';
+  const st = stageClock(p, view.s, view.memo).st;
+  const stageLen = Math.max(1, a.stage === 'windup' ? a.windup || 1 : a.stage === 'active' ? a.active || 1 : a.recovery || 1);
+  if (c.next || c.loco) { groundRow(o, p, match, view); if (c.overlay) { o.overlay = c.overlay; o.ovW = clamp(st / 8, 0, 1); } if (c.fade) o.fade = c.fade; return o; }
+  if (c.hidden) { o.hidden = true; return set(o, c.clip, 'loop'); }
+  if (c.split) {
+    const [frac, first, second] = c.split;
+    const W = Math.max(1, a.windup || 1);
+    if (st < frac * W) { o.s = st; return set(o, first.clip, 'state'); }
+    set(o, second.clip, 'sync');
+    o.ev = second.ev; o.sEv = W; o.sEnd = W + (a.active || 0) + (a.recovery || 0);
+    o.s = view.s;
+    return o;
+  }
+  if (c.mode === 'cont') {
+    // 준비 동작의 sync 를 그대로 이어 간다 (상태 전체에 걸친 시각)
+    set(o, c.clip, 'sync');
+    o.ev = c.clip === 'plunge' ? 'hit' : 'release';
+    o.sEv = a.windup || 1; o.sEnd = (a.windup || 1) + (a.active || 0) + (a.recovery || 0);
+    return o;
+  }
+  if (c.mode === 'sync') {
+    set(o, c.clip, 'sync');
+    o.ev = c.ev; o.sEv = Math.max(1, a.windup || 1); o.sEnd = o.sEv + (a.active || 0) + (a.recovery || 0);
+    return o;
+  }
+  if (c.mode === 'seg') {
+    set(o, c.clip, 'seg');
+    const D = view.dur(c.clip);
+    o.s = st;
+    return segOf(o, [0, stageLen], [Math.min(c.seg[0], D), Math.min(c.seg[1], D)]);
+  }
+  set(o, c.clip, c.mode);
+  if (c.at != null) o.at = c.at;
+  if (c.fade) o.fade = c.fade;
+  if (c.mode === 'state') o.s = st;
+  if (c.lift === 'mount') {
+    const sp = view.special(a.id);
+    o.lift = MOUNT_LIFT[sp && sp.summon] ?? 1.2;
+  }
+  return o;
+}
+
+function specialRow(o, p, match, view) {
+  const a = p.act || {};
+  if ((p.sub === 'shot' || p.sub === 'ultimate') && a.launch && LAUNCH_ANIM[a.launch]) return launchRow(o, p, view);
+  if (p.sub === 'save' && a.guard) return guardRow(o, p, match, view);
+  if (p.sub === 'dribble') return archRow(o, p, match, view, DRIBBLE_ANIM);
+  if (p.sub === 'defense') return archRow(o, p, match, view, DEFENSE_ANIM);
+  if (p.sub === 'save') { set(o, 'gk_catch_high', 'sync', 'gk'); o.ev = 'contact'; o.sEv = Math.max(1, a.windup || 1); o.sEnd = o.sEv + (a.active || 0) + (a.recovery || 0); return o; }
+  // 발동 동작이 없는 필살 슛 (자료에 choreo 가 없을 때): 보통 슛 동작
+  set(o, 'shot', 'sync', 'special');
+  o.ev = 'contact'; o.sEv = Math.max(1, a.windup || 1); o.sEnd = o.sEv + (a.active || 0) + (a.recovery || 0);
+  return o;
+}
+
+// ───────────────────────── 들머리 ─────────────────────────
+
+/**
+ * p (Player), match, view → AnimSpec (view.out 을 채워 돌려준다 — 프레임마다 새 객체를 만들지 않는다).
+ * view = { hero, lib, ball: {x,y,z}(배우 기준), prev, out, s, memo, landTicks,
+ *          has(name), dur(name), speed(name), tOf(name, ev), picked(name), special(id) }
+ */
+export function resolveAnim(p, match, view) {
+  const o = reset(view.out || createSpec());
+  switch (p.state) {
+    case 'idle': case 'move': groundRow(o, p, match, view); break;
+    case 'charge': {
+      groundRow(o, p, match, view);
+      const a = p.act || {};
+      if (p.sub === 'special') { o.overlay = 'charge_ki'; o.ovW = clamp(view.s / 12, 0, 1); }
+      else { o.ov2 = o.overlay; o.ov2W = o.ovW; o.overlay = 'charge_lean'; o.ovW = clamp(view.s / Math.max(1, a.max || 60), 0, 1); }
+      break;
+    }
+    case 'kick': kickRow(o, p, view); break;
+    case 'aerial': aerialRow(o, p, view); break;
+    case 'strike': strikeRow(o, p, view); break;
+    case 'barge': bargeRow(o, p, match, view); break;
+    case 'slide': slideRow(o, p, view); break;
+    case 'dodge': set(o, 'roll', 'seg', 'move'); segOf(o, [0, B.combat.dodge.total], [0.05, Math.min(1.20, view.dur('roll'))]); break;
+    case 'spin': set(o, p.sub === 'R' ? 'spin_move_l' : 'spin_move', 'seg', 'move'); segOf(o, [0, B.combat.spin.total], [0, Math.min(1.03, view.dur('spin_move'))]); break;
+    case 'stagger': staggerRow(o, p); break;
+    case 'launched': launchedRow(o, p, view); break;
+    case 'down': case 'getup': downRow(o, p, view); break;
+    case 'stun': stunRow(o, p); break;
+    case 'gkDive': gkDiveRow(o, p, view); break;
+    case 'gkHold': o.rate = 0.3; set(o, 'carry', 'loop', 'gk'); break;
+    case 'emote': emoteRow(o, p, view); break;
+    case 'out': onceThen(o, view, 'sit_down', 'sit_idle', 'loop'); o.cat = 'emote'; break;
+    case 'special': specialRow(o, p, match, view); break;
+    default: idleRow(o, p, match); break;
+  }
+  return o;
+}
+
+/** (그림 전용) 발동 동작의 rootLift. τ = 지금 클립 시각, meta = 그 클립의 메타 */
+export function liftOf(spec, tau, meta, tEv) {
+  if (!spec.lift) return 0;
+  if (!spec.liftKind) return spec.lift;
+  const air = meta && meta.air;
+  if (air && air.t) {
+    const tTake = air.t[0], tLand = air.t[1], tApex = air.tApex ?? (tTake + tLand) / 2;
+    return spec.liftKind === 'post' || tau >= tEv ? spec.lift * (1 - smoothstep(tEv, tLand, tau)) : spec.lift * smoothstep(tTake, tApex, tau);
+  }
+  if (spec.liftKind === 'post') return spec.lift * (1 - clamp((spec.s || 0) / 12, 0, 1));
+  return spec.lift * smoothstep(0.2, 0.9, spec.liftV);
+}
