@@ -23,14 +23,15 @@ Higgsfield 크레딧은 Fable 단계에서 쓴다(지금 단계는 0 크레딧).
 - 동작 클립 132개 `assets/clips/` (Meshy 46+2개 구매분 가공), 도구 `tools/animlib/`, 기록 `ANIM.md`
 - 시범 영웅 3D 1명: `assets/heroes/yi_sunsin.glb`
 - Higgsfield 사용: 약 403 크레딧 (시범 19 + 클립 384)
+- 구조 문서 `ARCHITECTURE.md` 0~20장 완성, 명단·구조 검수 반영 (e2ca0c3, 사카모토 료마 → 가쓰시카 호쿠사이)
+- 게임 첫 버전 M0~M2 (f26c681): 메뉴 → 팀·경기장 선택 → 경기 → 결과. 실제 시뮬·AI·경기장 8종·대역 인형·HUD·합성 소리. 필살기는 대역(없음)
+  - 실행: `node tools/serve.mjs` 후 브라우저로 첫 화면. 검사: `node tools/check.mjs --require M2`, `node tools/simtest.mjs matches --stub specials`, `node tools/shot.mjs --preset smoke`
 
-## 사용 한도로 중간에 멈춘 것 (다시 돌려야 함)
-- 구조 문서 `ARCHITECTURE.md`: 작성 중 멈춤 → 끝까지 쓰였는지 확인 후 마무리
-- 명단 검수(roster-critic), 구조 검수(architecture-critic): 미실행
-- 소품·배치 검수(props-review): 미실행 (경기장 합성 그림은 12-17 저녁 따로 렌더함)
+## 아직 안 한 검수
+- 소품·배치 검수(props-review): 미실행 → Fable 단계의 아트 검수에 포함
 
 ## 남은 순서
-1. ARCHITECTURE 마무리 + 명단·구조 검수
-2. 영웅 39명 3D (PIPELINE.md, 1명 약 19 크레딧) + 초상·컷인 그림 + 소환물 소품
-3. 게임 코드: 뼈대 → 시뮬(물리·AI·필살기) / 그래픽(경기장·캐릭터·이펙트·카메라) / 화면·소리 → 통합 → 실제 플레이 검수
-4. 비공개 아티팩트로 올려 확인
+1. (Opus, 진행 중) M3 기본: 필살기 104개 로직 + 단순 임시 효과·컷인·카메라, AI 필살기 사용·골 수 조정, 터치 조작, 이순신·화산 밝기 수정 → 통합 → 검수
+2. 비공개 아티팩트로 올려 확인
+3. (Fable) 필살기 이펙트·컷인·연출 카메라 고퀄리티, 영웅 39명 3D (PIPELINE.md, 1명 약 19 크레딧) + 초상·컷인 그림 + 소환물, 음악·효과음, 아트·플레이 감각 최종 검수
+4. M4 나머지(컵·드림팀·수련), M5 다듬기
