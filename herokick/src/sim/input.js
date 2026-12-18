@@ -168,7 +168,7 @@ export function routeInputs(match, inputs) {
     const T = match.teams[team];
     const cmd = sanitize(inputs ? inputs[i] : null);
     const bits = bitsOf(cmd);
-    const pressed = bits & ~core.hprev[i];
+    let pressed = bits & ~core.hprev[i];
     core.hprev[i] = bits;
     // 1. 건너뛸 수 있는 연출 단계
     const skipAfter = SKIPPABLE[match.phase];
@@ -191,7 +191,12 @@ export function routeInputs(match, inputs) {
     const pr = match.prompt;
     if (pr && pr.team === team && pr.pressed === -1 && (pressed & BITS.s)) {
       modsOf(match).specials.promptPress(match, team);
-      cmd.s = false;
+      core.eatS[i] = true;
+    }
+    // 타이밍 버튼에 쓴 S 는 뗄 때까지 조종 선수에게 넘기지 않는다 — 누른 채로 있으면 다음 틱에 새 누름으로 잡혀
+    // 필드 선수의 필살 수비(기력)로 새어 나간다. 동시 누름(S+A) 대기에도 넣지 않는다.
+    if (core.eatS[i]) {
+      if (cmd.s) { cmd.s = false; pressed &= ~BITS.s; } else core.eatS[i] = false;
     }
     // 4. 우리 골키퍼가 공을 들었을 때: A 던지기 · B 길게 차기
     const gk = match.players[team * 5];
@@ -206,6 +211,9 @@ export function routeInputs(match, inputs) {
     if (!q) continue;
     copyCmd(q.cmd, cmd);
     latch(match, q, q.cmd);
+    // 격돌 정지의 연타(쏜 쪽 A · 골키퍼 쪽 S)는 specials 가 hold 로 센다. 선입력으로는 쌓지 않는다 —
+    // 쌓으면 격돌이 끝난 틱에 마지막 연타가 조종 선수의 패스 · 필살기로 새어 나간다(기력을 모르는 새 쓴다).
+    if (c && c.kind === 'clash') { q.buf.a = 0; q.buf.s = 0; }
   }
 }
 

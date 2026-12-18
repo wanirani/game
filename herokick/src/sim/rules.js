@@ -52,7 +52,7 @@ function enterPhase(match, phase) {
 function endAllEnts(match, doneSpecial) {
   for (const e of match.ents) {
     const reason = doneSpecial && e.specialId === doneSpecial ? 'done' : 'cancel';
-    emit(match, 'entEnd', { ent: e.id, type: e.type, reason, x: e.x, y: e.y, z: e.z });
+    emit(match, 'entEnd', { ent: e.id, entType: e.type, reason, x: e.x, y: e.y, z: e.z });
   }
   match.ents = [];
 }

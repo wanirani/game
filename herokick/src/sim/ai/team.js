@@ -48,6 +48,7 @@ export function initTeamMemory(T) {
   T.ai = {
     n: 0,                 // 팀 0 의 것만 thinkAI 의 틱 세기로 쓴다 (match.tick 은 headless 와 다르므로 쓰지 않는다)
     poss: 0, had: 0,      // 소유 번호 (필살 슛은 한 번의 소유에 한 번)
+    dfPoss: -1, dfT: 0,   // 필살 수비: 마지막으로 굴린 상대 소유 번호 · 다음에 굴릴 수 있는 틱 (field.defenseSpecial)
     offId: -1, offX: 0, offZ: 0, offAt: -999, offC: -1,
     runId: -1, runX: 0, runZ: 0, runAt: -999,
   };

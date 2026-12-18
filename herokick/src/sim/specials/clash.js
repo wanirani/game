@@ -1,0 +1,495 @@
+// src/sim/specials/clash.js — 격돌: 필살 슛 대 골키퍼 (GDD 9.7 · 9.8, ARCHITECTURE 4.7 Clash · 10.3 · 20.3 · 20.6 · 20.7절).
+//
+//   startClash(match, R)         판정면에 닿은 틱(8단계): 임팩트 · 원형의 고리 · 정지 'clash' (struggle 60 / quick 20)
+//   onClashStart / Tick / End    정지의 시작(clash{start}, 세이브의 release, AI 연타 수) · 매 틱(연타 · 막대) · 끝(Δ · 결과)
+//   onTimestopStart / End        세이브 time 의 캐치: 45틱 정지 동안 골키퍼가 걸어가 집는다 → 정지가 끝나는 틱에 gkHold
+//
+// 난수: 결과의 굴림은 모두 정지가 끝나는 틱(세계가 다시 도는 첫 틱의 맨 앞)에 rng.sim 으로 — 정지 길이가 0 이든 60 이든
+// 같은 순서로 같은 수를 뽑는다 (8.3절 · 20.13절). AI 연타 수는 정지가 시작될 때 ai.aiClashMash 에 묻는다(난수를 쓰지 않는다).
+
+import { BALANCE } from '../../data/index.js';
+import { clamp } from '../../core/math.js';
+import { rand, randRange } from '../../core/rng.js';
+import { emit, modsOf } from '../events.js';
+import { applyFeel, startCine } from '../time.js';
+import { setState, refreshInv, launch, knockdown, addKiRaw } from '../players.js';
+import { ballFree, ballRadius } from '../physics.js';
+import { gkCatch, gkParry } from '../keeper.js';
+import {
+  SP, L, KI, dirOf, emitSpecial, impact, finish, specialHit, isOpponent, recById, entById, summonEvent, expirePrompt,
+} from './common.js';
+import { defGk, startPost, saveExpireFor, decoyZ, setClashHook } from './shot.js';
+
+const CL = SP.clash;
+const PRB = SP.gkPrompt.bonus;
+const SV = SP.save;
+const GKB = BALANCE.gk;
+const PARRY = GKB.parry;
+const RESULT_HOLD = 30;            // 결과가 난 뒤 match.clash 를 남겨 두는 세계 틱 (막대가 결과를 보여 주는 동안)
+const GK_PARRY_DOWN = 20;          // 쳐낸 골키퍼가 누워 있는 틱 (GDD 9.7) — 일어서기는 knockdown.getupTicks 가 더한다
+const DEAD_DROP_UP = 2;
+
+/** 이 슛에 걸린 필살 세이브 기록 (어느 단계든). */
+export function linkedSave(match, R) {
+  for (const S of match.spx.live) if (S.kind === 'save' && S.shotRid === R.rid) return S;
+  return null;
+}
+
+function aiTeam(match, team) { return match.teams[team].human < 0; }
+
+// ── 판정면에 닿음 ────────────────────────────────────────────────────────────
+
+export function startClash(match, R) {
+  const b = match.ball;
+  const sp = b.sp;
+  const gk = defGk(match, R.team);
+  let S = linkedSave(match, R);
+  if (S && S.phase === 'cutin') {
+    // 세이브의 컷인이 이 틱에 섰다 (사람이 이상적인 틱에 눌렀다 — GDD 9.9 의 "완벽"). 공을 판정면에 세워 두고
+    // 컷인 → 세이브 준비 동작(W ≥ 1) 뒤 다음 세계 틱의 tickFlight 가 다시 부를 때 격돌로 들어간다.
+    // 20.3절 expired ② 는 "컷인이 서기도 전(줄)" 만이다.
+    return;
+  }
+  if (S && S.phase !== 'windup') {
+    // 컷인이 서기도 전(줄)에 공이 닿은 경우 — 세이브는 맞설 기회 없이 끝난다 (20.3절 expired ②)
+    saveExpireFor(match, R);
+    S = null;
+  }
+  const gkGone = gk.state === 'out' || gk.state === 'down' || gk.state === 'getup' || gk.state === 'launched';
+  if (!S && gkGone) {
+    // GDD 9.2: 골키퍼가 넉다운 중이거나 없으면 그대로 골
+    const pr = match.prompt;
+    if (pr && pr.shotId === R.id && pr.by === R.by) expirePrompt(match);
+    startPost(match, R, 1);
+    return;
+  }
+  sp.stage = 'clash';
+  R.phase = 'clash';
+  b.hidden = false;
+  sp.aux.cv = [b.vx, b.vy, b.vz];
+  impact(match, R, 'gk', [gk.id], b.x, b.y, b.z, sp.power);
+  if (sp.archetype === 'drop') ring(match, R, b.x, b.z, SP.shot.drop.impactRadius, SP.shot.drop.impactPoise, 3);
+  else if (sp.archetype === 'ground') ring(match, R, b.x, b.z, SP.shot.ground.clashRingRadius, SP.shot.ground.clashRingPoise, 1.5);
+  if (sp.archetype === 'split' && sp.aux.ents) {
+    for (const id of sp.aux.ents) {
+      const e = entById(match, id);
+      if (e && !e.data.real) endEntQuiet(match, e, 'done');
+    }
+  }
+  const pr = match.prompt;
+  if (pr && pr.shotId === R.id && pr.by === R.by) expirePrompt(match);
+  const struggle = !!S;
+  startCine(match, {
+    kind: 'clash', len: struggle ? CL.struggleTicks : CL.quickTicks, by: R.by, team: R.team, specialId: R.id,
+    data: { struggle, rid: R.rid, saveRid: S ? S.rid : -1 },
+  });
+}
+
+/** 판정면의 충격 고리 (drop · ground): 반경 안의 상대 필드 선수에게 균형 피해. */
+function ring(match, R, x, z, radius, poise, push) {
+  const victims = [];
+  for (const q of match.players) {
+    if (!isOpponent(R, q) || q.isGK) continue;
+    const dx = q.x - x; const dz = q.z - z;
+    const d = Math.hypot(dx, dz);
+    if (d > radius) continue;
+    const n = d || 1;
+    const res = specialHit(match, R, q.id, {
+      poise, hitstun: 16, knock: { x: (dx / n) * push, z: (dz / n) * push }, point: { x: q.x, y: 0.3, z: q.z }, dir: { x: dx / n, z: dz / n },
+    });
+    if (res.hit) victims.push(q.id);
+  }
+  if (victims.length) impact(match, R, 'ground', victims, x, 0, z, match.ball.sp ? match.ball.sp.power : R.power);
+}
+
+function endEntQuiet(match, e, reason) {
+  const i = match.ents.indexOf(e);
+  if (i < 0) return;
+  match.ents.splice(i, 1);
+  emit(match, 'entEnd', { ent: e.id, entType: e.type, reason, x: e.x, y: e.y, z: e.z });
+}
+
+// ── 정지의 시작 · 매 틱 ──────────────────────────────────────────────────────
+
+export function onClashStart(match, c) {
+  const R = recById(match, c.data.rid);
+  if (!R) return;
+  const S = c.data.saveRid >= 0 ? recById(match, c.data.saveRid) : null;
+  const gk = defGk(match, R.team);
+  const b = match.ball;
+  const struggle = !!c.data.struggle && !!S;
+  match.clash = {
+    stage: struggle ? 'struggle' : 'quick', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null,
+    t: 0, len: c.len, mash: [0, 0], bar: 0, result: null, delta: null,
+  };
+  const ai = modsOf(match).ai;
+  R.data.aiMash = [
+    struggle && aiTeam(match, R.team) ? clamp(ai.aiClashMash(match, R.team) | 0, 0, CL.mashMax) : -1,
+    struggle && aiTeam(match, gk.team) ? clamp(ai.aiClashMash(match, gk.team) | 0, 0, CL.mashMax) : -1,
+  ];
+  emit(match, 'clash', {
+    stage: 'start', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null, struggle, len: c.len, x: b.x, y: b.y, z: b.z,
+  });
+  if (S) {
+    // 세이브의 임팩트 박자 = 공이 판정면에 닿은 순간 (14.5절 (라): 준비 동작이 이 틱에 끝나도록 길이를 정했다)
+    S.phase = 'active';
+    if (gk.state === 'special' && gk.act) { gk.act.stage = 'active'; gk.act.inv = true; refreshInv(gk); }
+    emitSpecial(match, S, 'release', { x: gk.x, y: 1, z: gk.z, dx: dirOf(gk.team), dz: 0, power: S.power, cls: 'special_release' });
+    // 20.6절: 성벽(saveWall 의 소환물)과 피라미드의 summon{act} — 계약과 다름: 피라미드는 timestop 이 나는지 아직 모르므로 언제나 여기서
+    if (S.summon && S.summonEnt >= 0) summonEvent(match, S, 'act', entById(match, S.summonEnt));
+  }
+}
+
+export function onClashTick(match, c) {
+  const C = match.clash;
+  if (!C) return;
+  C.t = c.t;
+  if (C.stage !== 'struggle') return;
+  const R = recById(match, c.data.rid);
+  if (!R) return;
+  const gk = match.players[C.gk];
+  const teams = [R.team, gk.team];
+  for (let side = 0; side < 2; side++) {
+    const T = match.teams[teams[side]];
+    const target = R.data.aiMash[side];
+    if (target >= 0) {
+      const want = Math.min(target, Math.floor((target * c.t) / Math.max(1, c.len)));
+      while (C.mash[side] < want) bump(match, C, side);
+    } else if (T.ctrl >= 0) {
+      const p = match.players[T.ctrl];
+      const pressed = side === 0 ? p.hold.a === 1 : p.hold.s === 1;
+      if (pressed && C.mash[side] < CL.mashMax) bump(match, C, side);
+    }
+  }
+}
+
+function bump(match, C, side) {
+  C.mash[side] = Math.min(CL.mashMax, C.mash[side] + CL.mashPerPress);
+  C.bar = clamp((C.mash[0] - C.mash[1]) / CL.mashMax, -1, 1);
+  emit(match, 'clashMash', { side: side === 0 ? 'atk' : 'def', count: C.mash[side], bar: C.bar });
+}
+
+// ── 결과 (GDD 9.7 · 9.8) ─────────────────────────────────────────────────────
+
+/** 골키퍼가 읽었는가 · 위치 판정에 쓸 골키퍼의 z. */
+function gkRead(match, R, sp, gk) {
+  if (sp.archetype === 'split') {
+    const a = sp.aux;
+    const pick = R.data.pick == null ? a.real : R.data.pick;
+    return { read: pick === a.real, z: pick === a.real ? gk.z : a.zs[pick] };
+  }
+  const read = R.data.read !== false;
+  return { read, z: read ? gk.z : decoyZ(sp) };
+}
+
+function positionBonus(dz) {
+  const P = GKB.position;
+  return dz <= P.near ? P.nearBonus : dz <= P.far ? 0 : -P.farPenalty;
+}
+
+function matchup(S, arch) {
+  if (!S) return 0;
+  const t = SV[S.arch] && SV[S.arch].matchup;
+  return t && Number.isFinite(t[arch]) ? t[arch] : 0;
+}
+
+/** Δ 와 결과를 정한다. 여기서만 rng.sim 을 쓴다. */
+export function resolveClash(match, R, S, C) {
+  const rng = match.rng.sim;
+  const b = match.ball;
+  const sp = b.sp;
+  const gk = match.players[C.gk];
+  const struggle = C.stage === 'struggle';
+  const atkMash = struggle ? C.mash[0] : 0;
+  const defMash = struggle ? C.mash[1] : 0;
+  const Sv = sp.power + atkMash;
+  const noise = (rand(rng) * 2 - 1) * SP.power.random;
+  const rd = gkRead(match, R, sp, gk);
+  const readFail = rd.read ? 0 : CL.readFailPenalty;
+  const pos = positionBonus(Math.abs(rd.z - b.z));
+  const def = gk.stats.defense;
+  let G;
+  const parts = { noise, readFail, pos, timing: 0, matchup: 0, mash: [atkMash, defMash] };
+  if (S) {
+    const arch = S.arch;
+    const timing = PRB[S.grade] == null ? 0 : PRB[S.grade];
+    const mu = matchup(S, sp.archetype);
+    parts.timing = timing; parts.matchup = mu;
+    G = S.power + GKB.saveSpecialPerDef * (def - 5) + timing + mu + defMash + noise;
+    if (arch !== 'catch' && arch !== 'time') G += pos;
+    if (arch !== 'time') G -= readFail;
+    if (arch === 'punch') G += SV.punch.powerBonus;
+  } else {
+    G = GKB.normalSave.base + GKB.normalSave.perDef * def + pos - readFail + noise;
+  }
+  const delta = Sv - G;
+  let result;
+  const r = rand(rng);
+  if (S && S.arch === 'time') {
+    if (delta <= 0) result = 'catch';
+    else result = r < clamp(delta / SV.time.goalSpan, 0, 1) ? 'goal' : 'parry';
+  } else {
+    const pGoal = clamp((delta - CL.goalFrom) / CL.goalSpan, 0, 1);
+    const pCatch = clamp((CL.catchFrom - delta) / CL.catchSpan, 0, 1);
+    result = r < pGoal ? 'goal' : r < pGoal + pCatch ? 'catch' : 'parry';
+    if (result === 'parry' && S && S.arch === 'catch' && rand(rng) < SV.catch.parryToCatch) result = 'catch';
+  }
+  if (result === 'catch') {
+    if (R.ult && !S) result = 'parry';
+    else if (sp.archetype === 'giant' && !(S && S.arch === 'catch')) result = 'parry';
+  }
+  if (S && S.arch === 'wall' && result === 'catch') result = 'deadDrop';
+  if (S && S.arch === 'punch' && result !== 'goal') result = delta <= SV.punch.perfectDelta ? 'perfectReflect' : 'reflect';
+  return { result, delta, S: Sv, G, parts };
+}
+
+export function onClashEnd(match, c) {
+  const R = recById(match, c.data.rid);
+  const C = match.clash;
+  if (!R || !C || R.phase !== 'clash') return;
+  const S = c.data.saveRid >= 0 ? recById(match, c.data.saveRid) : null;
+  const b = match.ball;
+  const sp = b.sp;
+  if (!sp || sp.aux.rid !== R.rid) return;
+  const gk = match.players[C.gk];
+  if (C.stage === 'struggle') {
+    for (let side = 0; side < 2; side++) if (R.data.aiMash[side] >= 0) C.mash[side] = R.data.aiMash[side];
+    C.bar = clamp((C.mash[0] - C.mash[1]) / CL.mashMax, -1, 1);
+  }
+  const out = resolveClash(match, R, S, C);
+  R.data.clash = { S: out.S, G: out.G, delta: out.delta, result: out.result, parts: out.parts };
+  C.stage = 'result';
+  C.result = out.result;
+  C.delta = out.delta;
+  C.t = c.len;
+  emit(match, 'clash', {
+    stage: 'result', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null, struggle: !!c.data.struggle && !!S,
+    len: c.len, result: out.result, delta: out.delta, mash: [C.mash[0], C.mash[1]], x: b.x, y: b.y, z: b.z, cls: 'clash',
+  });
+  // 시간 정지로 이어지면 타격감은 그 정지가 끝날 때 건다 — 이어 붙은 정지 사이의 12단계가 요청을 먼저 적용하면
+  // 화면 있는 실행과 없는 실행의 세계 틱이 하나 어긋난다 (16장 equiv)
+  const chained = !!S && S.arch === 'time' && out.result === 'catch';
+  if (!chained) applyFeel(match, 'clash', { attacker: R.by, victim: gk.id, ball: true });
+  match.spx.clashClear = match.simTick + RESULT_HOLD;
+  applyOutcome(match, R, S, gk, out.result);
+}
+
+function clashWin(match, p) {
+  match.teams[p.team].stats.clashWins += 1;
+  p.rec.clashWins += 1;
+}
+
+function saveEvent(match, gk, R, S, kind) {
+  const b = match.ball;
+  emit(match, 'save', {
+    gk: gk.id, kind: S ? 'special' : kind, by: R.by, special: R.id, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz),
+  });
+  match.teams[gk.team].stats.saves += 1;
+  gk.rec.saves += 1;
+}
+
+/** 골키퍼를 결과의 상태로 바꿀 수 있게 (special → gkHold 는 5.3절이 허락한다; 그 밖의 상태는 먼저 idle). */
+function readyGk(match, gk) {
+  if (gk.state !== 'special' && gk.state !== 'idle' && gk.state !== 'move' && gk.state !== 'gkDive') setState(match, gk, 'idle');
+  else if (gk.state === 'gkDive') setState(match, gk, 'idle');
+}
+
+function parryVel(match, gk, speed, up) {
+  const rng = match.rng.sim;
+  const b = match.ball;
+  const d = dirOf(gk.team);
+  const side = b.z >= gk.z ? 1 : -1;
+  const ang = Math.atan2(side * 0.866, d * 0.5) + (rand(rng) * 2 - 1) * PARRY.sideJitter;
+  const v = speed == null ? randRange(rng, PARRY.speedMin, PARRY.speedMax) : speed;
+  const vy = up == null ? randRange(rng, PARRY.upMin, PARRY.upMax) : up;
+  return { x: Math.sin(ang) * v, y: vy, z: Math.cos(ang) * v };
+}
+
+function applyOutcome(match, R, S, gk, result) {
+  const b = match.ball;
+  const sp = b.sp;
+  const shooter = match.players[R.by];
+  const dGk = dirOf(gk.team);            // 골키퍼 팀의 공격 방향 = 필드 쪽
+  b.scale = 1; b.hidden = false;
+  const cv = sp.aux.cv || [b.vx, b.vy, b.vz];
+  b.vx = cv[0]; b.vy = cv[1]; b.vz = cv[2];
+  switch (result) {
+    case 'goal': {
+      clashWin(match, shooter);
+      // 골키퍼째 골문으로: 6 m/s 로 그물 쪽에 처박히고 공은 속도의 60% 로 따라 들어간다
+      if (gk.state !== 'out' && gk.state !== 'down' && gk.state !== 'getup') {
+        if (gk.state === 'gkHold') setState(match, gk, 'idle');
+        launch(match, gk, { vx: -dGk * CL.goalCarryGkSpeed, vy: 3, vz: 0, by: R.by, cause: 'special', sub: 'launch' });
+      }
+      if (S) finish(match, S, 'done', gk.x, 1, gk.z);
+      startPost(match, R, CL.goalBallKeep);
+      return;
+    }
+    case 'catch': {
+      clashWin(match, gk);
+      if (S && S.arch === 'time') { startTimestop(match, R, S, gk); return; }
+      readyGk(match, gk);
+      saveEvent(match, gk, R, S, 'catch');
+      gkCatch(match, gk, 'special');
+      addKiRaw(match, gk, KI.refund.gkClashWin, 'refund');
+      addKiRaw(match, shooter, KI.refund.savedSpecialShot, 'refund');
+      finish(match, R, 'catch', b.x, b.y, b.z);
+      if (S) finish(match, S, 'done', gk.x, 1, gk.z);
+      return;
+    }
+    case 'deadDrop': {
+      // 성벽 세이브의 캐치: 공이 벽에 맞고 2 m 앞에 3 m/s 로 떨어져 골키퍼가 줍는다
+      clashWin(match, gk);
+      saveEvent(match, gk, R, S, 'catch');
+      const x = b.x + dGk * 0.4;
+      ballFree(match, { x, y: b.y, z: b.z, vx: dGk * SV.wall.deadDropSpeed, vy: DEAD_DROP_UP, vz: 0, wx: 0, wy: 0, wz: 0 }, gk.id);
+      emit(match, 'loose', { by: gk.id, cause: 'special', x: b.x, y: b.y, z: b.z });
+      if (gk.state === 'special') setState(match, gk, 'idle');
+      addKiRaw(match, gk, KI.refund.gkClashWin, 'refund');
+      addKiRaw(match, shooter, KI.refund.savedSpecialShot, 'refund');
+      finish(match, R, 'catch', b.x, b.y, b.z);
+      if (S) finish(match, S, 'done', gk.x, 1, gk.z);
+      return;
+    }
+    case 'reflect':
+    case 'perfectReflect': {
+      clashWin(match, gk);
+      saveEvent(match, gk, R, S, 'parry');
+      if (result === 'reflect') reflectBall(match, R, S, gk);
+      else perfectReflect(match, S, gk);
+      if (gk.state === 'special') setState(match, gk, 'idle');
+      addKiRaw(match, gk, KI.refund.gkClashWin, 'refund');
+      finish(match, R, 'parry', b.x, b.y, b.z);
+      if (S) finish(match, S, 'done', gk.x, 1, gk.z);
+      return;
+    }
+    default: { // parry
+      clashWin(match, gk);
+      saveEvent(match, gk, R, S, 'parry');
+      readyGk(match, gk);
+      let vel;
+      if (S && S.arch === 'wall') {
+        const v = SV.wall.reboundSpeed;
+        vel = { x: dGk * v * 0.94, y: 3, z: (b.z >= 0 ? 1 : -1) * v * 0.34 };
+      } else {
+        vel = parryVel(match, gk, null, sp.archetype === 'ground' ? SP.shot.ground.parryPopUp : null);
+      }
+      gkParry(match, gk, vel, 'parry');
+      if (!(S && S.arch === 'wall')) {
+        knockdown(match, gk, { ticks: GK_PARRY_DOWN + BALANCE.combat.knockdown.getupTicks, by: R.by, cause: 'special' });
+      } else if (gk.state === 'special') setState(match, gk, 'idle');
+      if (S) addKiRaw(match, gk, KI.refund.gkClashWin, 'refund');
+      finish(match, R, 'parry', b.x, b.y, b.z);
+      if (S) finish(match, S, 'done', gk.x, 1, gk.z);
+    }
+  }
+}
+
+/** 펀칭 반사: 26 m/s · 25° 로 가장 앞선 동료 쪽. 처음 10 m 의 상대는 균형 50. */
+function reflectBall(match, R, S, gk) {
+  const b = match.ball;
+  const P = SV.punch;
+  const d = dirOf(gk.team);
+  let best = null; let bx = -1e9;
+  for (const q of match.players) {
+    if (q.team !== gk.team || q.isGK || q.state === 'out') continue;
+    const xr = q.x * d;
+    if (xr > bx) { bx = xr; best = q; }
+  }
+  let dx = best ? best.x - b.x : d; let dz = best ? best.z - b.z : 0;
+  const n = Math.hypot(dx, dz) || 1;
+  dx /= n; dz /= n;
+  if (dx * d < 0.2) { dx = d * 0.6; dz = Math.sign(dz || 1) * 0.8; }
+  const h = P.reflectSpeed * Math.cos(P.reflectAngle);
+  const vel = { x: dx * h, y: P.reflectSpeed * Math.sin(P.reflectAngle), z: dz * h };
+  const x0 = b.x; const z0 = b.z;
+  gkParry(match, gk, vel, 'parry');
+  const victims = [];
+  if (S) {
+    for (const q of match.players) {
+      if (q.team === gk.team || q.isGK || q.state === 'out') continue;
+      const rx = q.x - x0; const rz = q.z - z0;
+      const along = rx * dx + rz * dz;
+      if (along < 0 || along > P.reflectHitDist) continue;
+      if (Math.abs(rx * -dz + rz * dx) > 1.2) continue;
+      const res = specialHit(match, S, q.id, { poise: P.reflectPoise, hitstun: 18, knock: { x: dx * 4, z: dz * 4 }, point: { x: q.x, y: 1, z: q.z }, dir: { x: dx, z: dz } });
+      if (res.hit) victims.push(q.id);
+    }
+    if (victims.length) impact(match, S, 'player', victims, x0, b.y, z0, S.power);
+  }
+}
+
+/** 완벽 반사: 반대편 골문을 향한 위력 40 의 슛 (일반 슛으로 — 날아가는 동안 손으로 막을 수 있다). */
+function perfectReflect(match, S, gk) {
+  const b = match.ball;
+  const d = dirOf(gk.team);
+  const power = SV.punch.perfectShotPower;
+  const v = SP.shot.blast.speedBase + SP.shot.blast.speedPerPower * power;
+  const tx = L * d; const tz = 0;
+  const dx = tx - b.x; const dz = tz - b.z;
+  const dist = Math.hypot(dx, dz) || 1;
+  const T = dist / v;
+  const vy = Math.min(8, 0.5 * BALANCE.ball.gravityStd * T + 0.2);
+  const vel = { x: (dx / dist) * v, y: vy, z: (dz / dist) * v };
+  ballFree(match, { x: b.x, y: Math.max(b.y, 1), z: b.z, vx: vel.x, vy: vel.y, vz: vel.z, wx: 0, wy: 0, wz: 0 }, gk.id);
+  b.shot = { by: gk.id, team: gk.team, kind: 'normal', charge: 0, perfect: false, over: false, speed: v, onTarget: true, tick: match.simTick, after: 0, curved: false };
+  match.teams[gk.team].stats.shots += 1;
+  match.teams[gk.team].stats.onTarget += 1;
+  gk.rec.shots += 1;
+  gk.reacq = Math.max(gk.reacq, 12);
+  emit(match, 'kick', {
+    by: gk.id, team: gk.team, kind: 'shot', foot: 'hand', x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz,
+    speed: Math.hypot(b.vx, b.vy, b.vz), cls: 'kick_shot', mag: 1,
+  });
+  if (S) impact(match, S, 'ball', [], b.x, b.y, b.z, power);
+}
+
+// ── 시간 정지 캐치 (세이브 time) ─────────────────────────────────────────────
+
+/**
+ * 정지가 끝나는 이 틱(onCineEnd 안)에 바로 이어 붙인다: startCine 은 지금 정지를 다음 것으로 덮어쓰므로(time.stepCine),
+ * 줄의 맨 앞에 넣어 stepCine 이 곧바로 꺼내 onCineStart 를 부르게 한다. 길이 규칙은 startCine 과 같다.
+ */
+function startTimestop(match, R, S, gk) {
+  const b = match.ball;
+  const headless = match.cfg.headless || (match.core && match.core.skipCine);
+  const c = {
+    kind: 'timestop', t: 0, len: headless ? 0 : SV.time.stopTicks, by: gk.id, team: gk.team, specialId: S.id, order: 0, chainLen: 0,
+    aimX: 0, aimZ: 0,
+    data: { fromX: gk.x, fromZ: gk.z, toX: b.x - dirOf(R.team) * 0.5, toY: b.y, toZ: b.z, rid: R.rid, saveRid: S.rid },
+  };
+  match.cineQ.unshift(c);
+  R.phase = 'clash';
+  S.phase = 'hold';
+}
+
+export function onTimestopStart(match, c) {
+  void match; void c;
+}
+
+export function onTimestopEnd(match, c) {
+  const R = recById(match, c.data.rid);
+  const S = recById(match, c.data.saveRid);
+  const gk = match.players[c.by];
+  const b = match.ball;
+  if (!R) { if (S) finish(match, S, 'done', gk.x, 1, gk.z); return; }
+  const shooter = match.players[R.by];
+  // 걸어간 자리로 (렌더는 정지 동안 그림에서만 걸었다 — 14.5절 (다))
+  const XL = L - BALANCE.player.radius;
+  gk.x = clamp(c.data.toX, -XL, XL); gk.z = clamp(c.data.toZ, -(BALANCE.field.halfWidth - 1), BALANCE.field.halfWidth - 1);
+  gk.px = gk.x; gk.pz = gk.z; gk.tp = true;
+  gk.vx = 0; gk.vz = 0;
+  b.scale = 1; b.hidden = false;
+  applyFeel(match, 'clash', { attacker: R.by, victim: gk.id, ball: true });
+  readyGk(match, gk);
+  saveEvent(match, gk, R, S, 'catch');
+  gkCatch(match, gk, 'special');
+  addKiRaw(match, gk, KI.refund.gkClashWin, 'refund');
+  addKiRaw(match, shooter, KI.refund.savedSpecialShot, 'refund');
+  finish(match, R, 'catch', b.x, b.y, b.z);
+  if (S) finish(match, S, 'done', gk.x, 1, gk.z);
+}
+
+setClashHook(startClash);
+
+export { ballRadius };

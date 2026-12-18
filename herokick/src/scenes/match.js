@@ -194,6 +194,17 @@ function createSession(ctx, driver) {
     if (driver.ended()) finish(driver.summary());
   }
 
+  // stepUntil 의 한 틱 뒤: 그리지 않고 렌더 모듈의 상태만 실제 한 틱(1/60 초)만큼 흘린다. 끝에 한 번 그리는 장면이
+  // 실제로 돌던 화면과 같아진다(번쩍임 · 글자 띠 · 컷인 · 카메라가 그동안 흐른 만큼). silent 는 자동 품질이 재지 않게.
+  const quiet = { now: 0, rawDt: 1 / 60, dt: 1 / 60, worldDt: 0, alpha: 1, steps: 1, paused: false, silent: true };
+  function quietFrame() {
+    const match = driver.match;
+    quiet.now = perfNow();
+    quiet.worldDt = quiet.dt * match.time.vis;
+    for (const m of frameOrder) m.sync(match, 1, quiet);
+    for (const m of frameOrder) m.update(quiet.dt, quiet);
+  }
+
   function frame(f) {
     if (s.done || s.reloading) return;
     const match = driver.match;
@@ -281,6 +292,7 @@ function createSession(ctx, driver) {
           tick();
           if (s.reloading) await settle();
           if (s.done) break;
+          quietFrame();
           const m = driver.match;
           if (pred(m, m.events)) { used = i; break; }
         }

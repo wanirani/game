@@ -1,11 +1,14 @@
 // src/ui/index.js — UI: 화면 관리 · 로딩 · 오류 · 초상 · 알림 띠 · HUD · 컷인 (ARCHITECTURE 12.6 · 13.4 · 20.8절). 담당 ui.
 // 화면의 내용은 screens/*.js, 화면 사이의 흐름은 flow.js 가 맡는다. 이 파일은 화면 틀(패널 · 단추 · 고르기 줄 · 카드)과
 // 고르기 이동(키보드 · 게임패드는 bus 'menu:nav', 마우스 · 터치는 포인터)을 가진다. 단추 소리는 bus 'ui:sfx' { name } 로 audio 에 맡긴다.
-// 계약과 다름: 12.6 · 18장의 portrait.js · cutin.js · touch.js 는 아직 없어서 초상과 컷인 이름 띠는 hud.js 에 있고,
-//   터치 단추(touch)는 빈 구현이다 (M4). 메뉴 화면은 마우스 · 터치로 모두 누를 수 있다.
+// 컷인 · 격돌 막대 · 타이밍 고리는 cutin.js, 초상은 portrait.js (13.4절).
+// 터치 패드는 touch.js (12.6 · 20.12절). 메뉴 화면은 마우스 · 터치로 모두 누를 수 있다.
 
 import { t as text } from './text.js';
-import { Hud, CutinBand, el, portraitEl } from './hud.js';
+import { Hud, el } from './hud.js';
+import { Cutin } from './cutin.js';
+import { portraitEl } from './portrait.js';
+import { Touch } from './touch.js';
 import { runFlow, afterMatch, SCREENS } from './flow.js';
 
 const MOVE = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
@@ -38,8 +41,8 @@ export class UI {
     this.ctx = ctx;
     this.cur = null;                 // 지금 떠 있는 화면 { name, el, items, focus, done, silent, back }
     this.hud = new Hud(ctx, this);
-    this.cutin = new CutinBand(ctx, this);
-    this.touch = { setVisible() {}, relayout() {} };
+    this.cutin = new Cutin(ctx, this);
+    this.touch = new Touch(ctx, this);
     this.loadingEl = null;
     this.errorEl = null;
     if (ctx.bus) ctx.bus.on('menu:nav', (ev) => this._nav(ev && ev.dir));
@@ -97,7 +100,7 @@ export class UI {
   /** → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다 (20.8절) */
   pauseMenu() { return this.show('pause'); }
 
-  portrait(heroId, size, team) { return portraitEl(this.ctx.data, heroId, size, team); }
+  portrait(heroId, size, team) { return portraitEl(this.ctx, heroId, size, team); }
 
   banner(textValue, opts = {}) { this.hud.banner(textValue, { color: opts.color, ticks: opts.ticks, rank: opts.rank || 'normal', sub: opts.sub }); }
 

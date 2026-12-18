@@ -6,6 +6,7 @@
 import * as THREE from '../three.js';
 import { BufferGeometryUtils } from '../three.js';
 import { canvasTexture } from '../gltf.js';
+import { kitDistance } from '../../data/index.js';
 
 /** 내장 관절 표 (13.3절). [이름, 부모, x, y, z] — 왼쪽(+x). 오른쪽은 x 의 부호만 바꿔 만든다 */
 const JOINTS = [
@@ -180,6 +181,31 @@ function drawSheet(letter, colors) {
     g.fillStyle = '#ffffff';
     g.fillText(letter, x0 + s / 2, s / 2 + s * 0.03);
   };
+}
+
+/**
+ * 두 팀이 한눈에 갈리게 하는 바지(보조색) 고르기 — resolveKits 다음에 그림 쪽에서만 쓴다 (match.teams 의 색은 그대로).
+ * 원정이 주색을 바꿔 입으면(예: 프랑스 파랑 · 흰 바지 vs 일본 흰 윗옷 · 보라 바지) 서로의 윗옷 · 바지가 엇갈려 닮는다.
+ * 원정의 바지(보조색)가 홈의 윗옷(주색)이나 자기 윗옷과 KIT_CLEAR.minDist 보다 가까우면, 홈의 두 색 · 자기 주색 모두와
+ * 넉넉히 먼 색을 자기 강조색 → 후보 차례로 처음 찾아 쓴다 (없으면 가장 먼 색). 바지끼리 같은 흰색인 것은 그대로 둔다.
+ */
+export const KIT_CLEAR = Object.freeze({ minDist: 0.22, candidates: Object.freeze(['#20242C', '#F2F2F2', '#D8452E', '#E8C43A', '#18A878']) });
+export function clarifyKits(kits) {
+  if (!kits || kits.length < 2 || !kits[0] || !kits[1]) return kits;
+  const h = kits[0], a = kits[1];
+  if (!h.primary || !a.primary || !a.secondary) return kits;
+  const others = [h.primary, h.secondary || h.primary, a.primary];
+  const score = (c) => Math.min(...others.map((o) => kitDistance(c, o)));
+  const clash = kitDistance(a.secondary, h.primary) < KIT_CLEAR.minDist || kitDistance(a.secondary, a.primary) < KIT_CLEAR.minDist;
+  if (!clash) return kits;
+  let best = a.secondary, bestScore = score(a.secondary);
+  for (const c of [a.accent, ...KIT_CLEAR.candidates]) {
+    if (!c) continue;
+    const sc = score(c);
+    if (sc >= KIT_CLEAR.minDist) { best = c; break; }
+    if (sc > bestScore + 1e-6) { best = c; bestScore = sc; }
+  }
+  return [h, { ...a, secondary: best }];
 }
 
 /** 칸 색: 골키퍼는 윗옷과 바지를 맞바꾼다 */

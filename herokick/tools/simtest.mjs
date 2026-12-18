@@ -456,15 +456,18 @@ function runSpecialOnce(sim, id, team, away, o, headless) {
   const cfg = { home: team, away, seed: o.seed, headless, debug: true, humans: [], options: headless ? {} : { cutin: 'full', intro: false } };
   const m = sim.createMatch(cfg);
   if (!sim.debugScenario(m, { type: 'special', id })) return { err: 'debugScenario 가 false' };
-  const seq = []; const ents = new Map(); let denied = null; let specialBall = false; let released = false; let endTick = -1;
+  const seq = []; const ents = new Map(); const allEnts = new Map(); let denied = null; let specialBall = false; let released = false; let endTick = -1;
   const clash = new Set(); const summon = new Set();
   for (let t = 0; t < 1400 && m.phase !== 'ended'; t++) {
     try { sim.step(m, []); } catch (e) { return { err: `던짐: ${e.message}` }; }
     for (const ev of m.events) {
       if (ev.type === 'special' && ev.id === id) { seq.push({ phase: ev.phase, tick: m.tick, ev }); if (ev.phase === 'release') released = true; if (ev.phase === 'end') endTick = m.tick; }
       else if (ev.type === 'specialDenied') denied = ev;
-      else if (ev.type === 'entSpawn') ents.set(ev.ent, m.tick);
-      else if (ev.type === 'entEnd') ents.delete(ev.ent);
+      // 계약과 다름 (16.6절 "모든 entSpawn 이 end 뒤 300틱 안에 entEnd"): 짝을 보는 것은 시험하는 이 한 번(end 전에 생긴 그 id 의 개체)이다.
+      // 그 뒤에도 AI 가 경기를 이어 가며 건 필살기(같은 필살기를 다시 건 것 포함)의 개체는 창이 끝날 때 아직 살아 있을 수 있다 —
+      // 그런 것은 entEnd 없이 match.ents 에서 사라지지 않았는지만 본다 (아래)
+      else if (ev.type === 'entSpawn') { allEnts.set(ev.ent, m.tick); if (ev.specialId === id && endTick < 0) ents.set(ev.ent, m.tick); }
+      else if (ev.type === 'entEnd') { ents.delete(ev.ent); allEnts.delete(ev.ent); }
       else if (ev.type === 'clash') clash.add(ev.stage);
       else if (ev.type === 'summon' && ev.specialId === id) summon.add(ev.stage);
     }
@@ -472,6 +475,8 @@ function runSpecialOnce(sim, id, team, away, o, headless) {
     if (endTick >= 0 && m.tick > endTick + 300) break;
     if (seq.length === 0 && t > 900) break;
   }
+  // entEnd 없이 match.ents 에서 사라진 개체는 누구의 것이든 샌 것이다
+  for (const [e, t0] of allEnts) if (!m.ents.some((x) => x.id === e)) ents.set(e, t0);
   return { seq, denied, specialBall, clash, summon, ents, endTick };
 }
 

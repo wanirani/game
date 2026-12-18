@@ -12,6 +12,9 @@ const BAR = BALANCE.hud.chargeBar;              // { width, height, offsetY }
 const NAME_TICKS = 90;
 const GOLD = new THREE.Color('#FFD23F');
 const DIM = new THREE.Color(0x30323a);
+const RING_BACK = Object.freeze({ color: 0x0b0d14, opacity: 0.42 });
+/** 이름표: 팀 색 띠(아래) · 팀 색 막대(왼쪽) 의 두께 (px, 256×64 그림) */
+const TAG = Object.freeze({ stripe: 9, bar: 12 });
 
 function flatRing(r0, r1, seg = 40) {
   const g = new THREE.RingGeometry(r0, r1, seg, 1);
@@ -63,7 +66,8 @@ function nameTexture(text, color) {
     g.lineTo(r, h - 4); g.quadraticCurveTo(4, h - 4, 4, h - r); g.lineTo(4, r); g.quadraticCurveTo(4, 4, r, 4); g.closePath();
     g.fill();
     g.fillStyle = color;
-    g.fillRect(4, h - 12, w - 8, 6);
+    g.fillRect(4, h - 4 - TAG.stripe, w - 8, TAG.stripe);
+    g.fillRect(4, 10, TAG.bar, h - 14 - TAG.stripe);
     g.font = '400 36px "HK UI", "Noto Sans KR", sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -78,6 +82,8 @@ function sharedGeos() {
     ringThin: flatRing(RING.radius - RING.width * 0.35, RING.radius),
     ringThick: flatRing(RING.radius - RING.width, RING.radius + RING.width * 0.15),
     ringFlash: flatRing(RING.radius + 0.04, RING.radius + 0.2),
+    // 팀 고리 밑의 어두운 테: 흰색 · 노랑 같은 밝은 팀 색도 밝은 바닥(얼음 · 모래)에서 또렷하게
+    ringBack: flatRing(RING.radius - RING.width * 1.2, RING.radius + RING.width * 0.45),
     pip: new THREE.CircleGeometry(0.055, 10).rotateX(-Math.PI / 2),
     arrow: arrowGeo(0.18),
     chevron: chevronGeo(0.2),
@@ -95,6 +101,10 @@ class PlayerMarker {
     this.ring = new THREE.Mesh(geos.ringThin, overlayMat(this.color, 0.85));
     this.ringThick = new THREE.Mesh(geos.ringThick, overlayMat(this.color, 1));
     this.flashRing = new THREE.Mesh(geos.ringFlash, overlayMat(0xffffff, 0));
+    this.ringBack = new THREE.Mesh(geos.ringBack, overlayMat(RING_BACK.color, RING_BACK.opacity));
+    this.ringBack.position.y = 0.018;
+    this.ringBack.renderOrder = 1;
+    this.group.add(this.ringBack);
     for (const m of [this.ring, this.ringThick, this.flashRing]) { m.position.y = 0.02; m.renderOrder = 2; this.group.add(m); }
     this.pips = [];
     for (let i = 0; i < 3; i++) {
@@ -207,6 +217,7 @@ export class Markers {
       const visible = !out && p.state !== 'emote';
       m.ring.visible = visible && !ctrl;
       m.ringThick.visible = visible && ctrl;
+      m.ringBack.visible = visible;
       // 궁극기를 쓸 수 있는 주장: 고리가 숨쉰다
       const ultReady = p.isCaptain && team.hint && team.hint.ult;
       m.ringThick.material.opacity = ultReady ? 0.7 + 0.3 * Math.sin(this.time * 10) : 1;

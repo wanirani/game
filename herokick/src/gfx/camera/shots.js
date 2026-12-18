@@ -88,6 +88,18 @@ export const EXTRA_SHOTS = Object.freeze({
     look.copy(s.C); look.y = 1.1;
     return 42;
   },
+  /** 골키퍼 격돌 (12.5 · 20.10절의 옆 샷): 공(C)과 골키퍼(G)를 한 화면에 — 둘 사이의 가운데를 옆에서 보고 천천히 다가간다.
+   *  s.G 가 없으면 clash 와 같다. 기울임(dutch)은 camera.js 가 roll 로 얹는다 */
+  gkClash(k, s, pos, look) {
+    if (!s.G) return EXTRA_SHOTS.clash(k, s, pos, look);
+    const t = smooth01(k);
+    const d = Math.hypot(s.G.x - s.C.x, s.G.z - s.C.z);
+    _a.set((s.C.x + s.G.x) * 0.5, 0, (s.C.z + s.G.z) * 0.5);
+    pos.copy(_a).addScaledVector(s.l, CAM.clash.sideDist + 0.45 * d - 0.8 * t).addScaledVector(s.f, -0.9);
+    pos.y = CAM.clash.height + 0.3 * t;
+    look.copy(_a); look.y = 1.1;
+    return 42;
+  },
   /** 골망 카메라 (GDD 12장 "골문 안에서 밖을 보는"): 그물 안 뒤쪽 구석, 크로스바 아래에서 골문 입구와 경기장 쪽을 본다.
    *  그물 뒤(골문 밖)에 두면 뒤쪽 틀과 골라인에 선 선수가 화면을 가렸다. 그물 안에는 선수가 들어오지 않는다 (20.1절) */
   goalNet(k, s, pos, look) {

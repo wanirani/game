@@ -7,6 +7,7 @@ import { BALANCE } from '../data/index.js';
 import { createFollow } from './camera/follow.js';
 import { createShake } from './camera/shake.js';
 import { SHOTS, CAMERAS, EXTRA_SHOTS, debugPose, clampCamera, smooth01 } from './camera/shots.js';
+import { SpecialDirector, dirXZ } from './camera/director.js';
 
 export { SHOTS, CAMERAS };
 
@@ -15,18 +16,23 @@ export const MODES = Object.freeze(['broadcast', 'top', 'side', 'goal0', 'goal1'
 const TICK = 1 / 60;
 const BLEND_IN = CAM.special.dollyTicks * TICK;
 const BLEND_OUT = CAM.special.returnTicks * TICK;
-const RELEASE_HOLD = 6 * TICK;
 const LOOK_LEAD = 1.6;                  // 섞을 때 보는 점은 자리보다 이만큼 빨리
-const APPROACH_HOLD = 0.3;              // 컷인이 끝나고 windup 사건이 올 때까지 (중계로 한 프레임 튀지 않게)
+// 섞기 첫 프레임에 보는 방향이 이보다 크게 돌아서면(cos) 섞지 않고 바로 끊는다. 자리 · 보는 점을 따로 lerp 하면 둘이 엇갈려
+// 지나가며 카메라가 몇 프레임 하늘을 본다 — 예: 필살 슛의 low 샷(공을 마주 봄) → chase(공 뒤에서 앞을 봄).
+// 연출 샷에서 공 쫓기(chase) · 중계로 떠날 때만 끊는다. 연출 샷으로 들어갈 때는 그대로 섞는다 (보는 점이 먼저 와서 공을
+// 화면에 두는 섞기 — camlab 의 검사).
+const REVERSE_CUT_COS = -0.3;
 const GOAL_NET_SEC = (BALANCE.match && BALANCE.match.goal ? BALANCE.match.goal.netCamTicks : 40) * TICK;
-const QUICK_CLASH = (BALANCE.special && BALANCE.special.clash && BALANCE.special.clash.quickTicks) || 20;
 
 function lerpN(a, b, t) { return a + (b - a) * t; }
 
-/** 수평 방향 (ax,az)→(bx,bz) 의 단위 벡터. 같으면 +X */
-function dirXZ(ax, az, bx, bz, out) {
-  const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
-  return l > 1e-4 ? out.set(dx / l, 0, dz / l) : out.set(1, 0, 0);
+/** 두 자세의 보는 방향(look − pos)이 REVERSE_CUT_COS 보다 크게 돌아서는가 */
+function reverses(a, b) {
+  const ax = a.look.x - a.pos.x, ay = a.look.y - a.pos.y, az = a.look.z - a.pos.z;
+  const bx = b.look.x - b.pos.x, by = b.look.y - b.pos.y, bz = b.look.z - b.pos.z;
+  const la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz);
+  if (la < 1e-6 || lb < 1e-6) return false;
+  return (ax * bx + ay * by + az * bz) / (la * lb) < REVERSE_CUT_COS;
 }
 
 export class CameraDirector {
@@ -49,7 +55,8 @@ export class CameraDirector {
     this._queue = [];
     this._pulled = null;                      // { caster, left } — 돌파 · 수비의 당긴 중계
     this._dodge = null;                       // { t, inSec, hold, out }
-    this._saveCam = new Map();                // gk id → 세이브의 camera
+    this._dir = new SpecialDirector(this);    // 필살기 · 격돌 샷 고르기 (camera/director.js)
+    this._kick = null;                        // { deg, inSec, outSec, t } — 시야각 차기 (shock 임팩트)
     this._match = null;
     this._time = 0;
     this._tmp = new THREE.Vector3();
@@ -87,9 +94,16 @@ export class CameraDirector {
     this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
   }
 
-  shake(amp, seconds, at) {
+  /** opts.freq = 떨림 주파수 배율 (crack 임팩트의 묵직한 흔들림은 0.5 — 20.9절) */
+  shake(amp, seconds, at, opts) {
     const dist = at ? this._tmp.set(at.x || 0, at.y || 0, at.z || 0).distanceTo(this.target) : 0;
-    this._shake.add(amp, seconds, dist);
+    this._shake.add(amp, seconds, dist, opts && opts.freq > 0 ? opts.freq : 1);
+  }
+
+  /** 시야각을 deg 만큼 inSec 에 넣고 outSec 에 되돌린다 (shock 임팩트 −4° · 0.1초 · 0.3초 — 20.9절). 실제 시간으로 흐른다 */
+  fovKick(deg, inSec = 0.1, outSec = 0.3) {
+    if (!Number.isFinite(deg) || !deg) return;
+    this._kick = { deg, inSec: Math.max(1e-3, inSec), outSec: Math.max(1e-3, outSec), t: 0 };
   }
 
   // ── 샷 ────────────────────────────────────────────────────────────────
@@ -106,6 +120,7 @@ export class CameraDirector {
     this._from.look.copy(this._pose.look);
     this._from.fov = this._pose.fov;
     this._from.roll = this._pose.roll;
+    this._from.shot = this.shot;              // 떠나는 샷 (REVERSE_CUT_COS 는 연출 샷에서 떠날 때만)
   }
 
   /** 샷을 건다. fn(k, s, pos, look) → fov */
@@ -140,18 +155,8 @@ export class CameraDirector {
     return p ? out.set(p.x, p.y || 0, p.z) : out.set(match && match.ball ? match.ball.x : 0, 0, match && match.ball ? match.ball.z : 0);
   }
 
-  /** 20.10절의 장면 값 */
-  _scene(match, by, tx, tz, advance = 2) {
-    const C = this._playerPos(match, by, new THREE.Vector3());
-    const p = match.players && match.players[by];
-    let goalX = p && match.teams && match.teams[p.team] ? match.teams[p.team].dir * BALANCE.field.halfLength : BALANCE.field.halfLength;
-    if (!Number.isFinite(goalX)) goalX = BALANCE.field.halfLength;
-    const f = dirXZ(C.x, C.z, Number.isFinite(tx) ? tx : goalX, Number.isFinite(tz) ? tz : 0, new THREE.Vector3());
-    const l = new THREE.Vector3(f.z, 0, -f.x);
-    const Pc = C.clone().addScaledVector(f, 0.6);
-    Pc.y = 0.35;
-    return { C, f, l, Pc, advance, ball: new THREE.Vector3() };
-  }
+  /** 20.10절의 장면 값 (camera/director.js) */
+  _scene(match, by, tx, tz, launch) { return this._dir.scene(match, by, tx, tz, launch); }
 
   /** 실험실용: 샷을 직접 건다. opts = { by, seconds, tx, tz } */
   cut(shot, opts = {}) {
@@ -160,14 +165,29 @@ export class CameraDirector {
     if (shot === 'perfectDodge') { this._startDodge(opts.seconds || 1.2); return true; }
     if (!m) return false;
     const by = opts.by ?? this._defaultActor(m);
-    const s = this._scene(m, by, opts.tx, opts.tz);
+    const s = this._scene(m, by, opts.tx, opts.tz, opts.launch);
     const dur = opts.seconds || 2;
+    if (shot === 'gkClash' || shot === 'clash') {
+      const gk = opts.gk ?? this._enemyKeeper(m, by);
+      const b = m.ball || { x: 0, z: 0 };
+      const cs = this._dir.clashScene(m, { gk, x: opts.x ?? b.x, z: opts.z ?? b.z });
+      this._start(shot, EXTRA_SHOTS[shot], cs, dur, { by: gk, roll: (CAM.clash.dutchDeg * Math.PI) / 180 });
+      return true;
+    }
     if (SHOTS[shot]) { this._start(shot, SHOTS[shot], s, dur, { by }); return true; }
     if (shot === 'chase') { this._startChase(m, by, dur); return true; }
     if (shot === 'goalOrbit') { s.angle0 = Math.atan2(this._pose.pos.x - s.C.x, this._pose.pos.z - s.C.z); }
     if (shot === 'goalNet') s.C.x = opts.side ?? (m.ball.x >= 0 ? 1 : -1);
     if (EXTRA_SHOTS[shot]) { this._start(shot, EXTRA_SHOTS[shot], s, dur, { by, roll: shot === 'clash' ? (CAM.clash.dutchDeg * Math.PI) / 180 : 0 }); return true; }
     return false;
+  }
+
+  /** by 의 상대 팀 골키퍼 (없으면 0번 팀의 골키퍼) */
+  _enemyKeeper(m, by) {
+    const p = m.players && m.players[by];
+    const team = p ? 1 - p.team : 1;
+    const gk = (m.players || []).find((q) => q.team === team && q.role === 'GK');
+    return gk ? gk.id : by;
   }
 
   _defaultActor(m) {
@@ -200,79 +220,9 @@ export class CameraDirector {
     }
   }
 
-  _onSpecial(ev, match) {
-    const by = ev.by;
-    if (ev.phase === 'cutin') {
-      const s = this._scene(match, by);
-      const cine = match.cine;
-      const len = cine && cine.len ? (cine.len - (cine.t || 0)) * TICK : (ev.len || 60) * TICK;
-      this._pulled = null;
-      this._start('approach', EXTRA_SHOTS.approach, s, len, { blend: BLEND_IN, by, hold: APPROACH_HOLD });   // windup 이 이어 받을 때까지 잠깐 머문다
-      return;
-    }
-    if (ev.phase === 'windup') {
-      const realSec = ((ev.ticks || 30) / (ev.slow || 1)) * TICK;
-      if (ev.kind === 'dribble' || ev.kind === 'defense') {
-        this._pulled = { caster: by, left: realSec + 0.4 };
-        this._return(BLEND_IN);
-        return;
-      }
-      if (ev.kind === 'save') { this._saveCam.set(by, ev.camera || 'side'); return; }
-      const s = this._scene(match, by, ev.tx, ev.tz);
-      const name = SHOTS[ev.camera] ? ev.camera : 'dolly';
-      const p = match.players && match.players[by];
-      const ultPre = ev.ultimate ? (p && p.act && p.act.ultPre) || ev.ultPre || 0 : 0;
-      if (ultPre > 0) {
-        const ent = (match.ents || []).find((e) => e.owner === by && e.summon);
-        const s0 = { ...s, C: ent ? new THREE.Vector3(ent.x, ent.y || 0, ent.z) : s.C.clone() };
-        this._start('dolly', SHOTS.dolly, s0, realSec * ultPre, { by });
-        this._queueShot(name, SHOTS[name], s, realSec * (1 - ultPre), { by, blend: BLEND_IN, hold: 1 });
-      } else {
-        this._start(name, SHOTS[name], s, realSec, { by, hold: 1 });
-      }
-      return;
-    }
-    if (ev.phase === 'release') {
-      if (!this._cur || this._cur.by !== by) return;
-      const sp = match.ball && match.ball.sp;
-      const left = sp ? (sp.stage === 'launch' ? Infinity : (sp.dur || 0) - (sp.t || 0)) : 0;
-      this._hold(RELEASE_HOLD);
-      this._queue.length = 0;
-      if (left >= CAM.special.chaseMinFlightTicks) this._queue.push({ name: 'chase', chase: true, by });
-      return;
-    }
-    if (ev.phase === 'end') {
-      if (this._pulled && this._pulled.caster === by) this._pulled = null;
-      if (this._cur && this._cur.by === by && this._cur.name !== 'goalNet' && this._cur.name !== 'goalOrbit') this._return();
-    }
-  }
+  _onSpecial(ev, match) { this._dir.onSpecial(ev, match); }
 
-  _onClash(ev, match) {
-    if (ev.stage === 'start') {
-      const len = (ev.len || 60) * TICK;
-      const gk = this._playerPos(match, ev.gk, new THREE.Vector3());
-      const bx = match.ball ? match.ball.x : ev.x || 0, bz = match.ball ? match.ball.z : ev.z || 0;
-      const at = new THREE.Vector3(ev.x ?? bx, 0, ev.z ?? bz);
-      const f = dirXZ(at.x, at.z, gk.x, gk.z, new THREE.Vector3());       // 공이 오는 쪽이 −f
-      const l = new THREE.Vector3(f.z, 0, -f.x);
-      const side = { C: at, f, l, Pc: at, advance: 0, ball: new THREE.Vector3() };
-      const roll = (CAM.clash.dutchDeg * Math.PI) / 180;
-      const saveCam = this._saveCam.get(ev.gk);
-      const quick = !ev.struggle && (ev.len || 0) <= QUICK_CLASH;
-      if (saveCam && SHOTS[saveCam] && !quick) {
-        const sv = { C: gk, f, l, Pc: at, advance: 0, ball: new THREE.Vector3() };
-        this._start(saveCam, SHOTS[saveCam], sv, len * 0.4, { by: ev.gk });
-        this._queueShot('clash', EXTRA_SHOTS.clash, side, len * 0.6, { by: ev.gk, roll, blend: 0.15, hold: 0.25 });
-      } else {
-        this._start('clash', EXTRA_SHOTS.clash, side, len, { by: ev.gk, roll, hold: 0.25 });
-      }
-      this._saveCam.delete(ev.gk);
-      return;
-    }
-    if (ev.stage === 'result' && this._cur && (this._cur.name === 'clash' || SHOTS[this._cur.name])) {
-      this._cur.dur = Math.min(this._cur.dur, this._cur.t + 0.35);
-    }
-  }
+  _onClash(ev, match) { this._dir.onClash(ev, match); }
 
   _onGoal(ev, match) {
     this._pulled = null;
@@ -303,7 +253,8 @@ export class CameraDirector {
     this._queue.length = 0;
     this._pulled = null;
     this._dodge = null;
-    this._saveCam.clear();
+    this._dir.reset();
+    this._kick = null;
     this._shake.reset();
     this._blend.t = 1;
     this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
@@ -338,6 +289,7 @@ export class CameraDirector {
     }
     this._applyBlend(dt);
     this._applyDodge(dt);
+    this._applyKick(dt);
     const sh = this._shake.sample(dt, this._shakeOut);
     this._writeCamera(this._pose.pos, this._pose.look, this._pose.fov, this._pose.roll, sh);
     this.target.copy(this._pose.look);
@@ -386,6 +338,7 @@ export class CameraDirector {
 
   _applyBlend(dt) {
     const p = this._pose, w = this._want, b = this._blend;
+    if (b.t === 0 && b.dur > 0 && this._from.shot && this._from.shot !== 'broadcast' && (!this._cur || this._cur.name === 'chase') && reverses(this._from, w)) b.t = 1;
     if (b.t < 1) {
       b.t = b.dur > 0 ? Math.min(1, b.t + dt / b.dur) : 1;
       const s = smooth01(b.t);
@@ -414,6 +367,17 @@ export class CameraDirector {
     this._pose.fov *= lerpN(1, narrow, k);
   }
 
+  _applyKick(dt) {
+    const k = this._kick;
+    if (!k) return;
+    k.t += dt;
+    let e;
+    if (k.t < k.inSec) e = smooth01(k.t / k.inSec);
+    else if (k.t < k.inSec + k.outSec) e = 1 - smooth01((k.t - k.inSec) / k.outSec);
+    else { this._kick = null; return; }
+    this._pose.fov = Math.max(10, this._pose.fov + k.deg * e);
+  }
+
   _writeCamera(pos, look, fov, roll, sh) {
     const cam = this.camera;
     cam.position.copy(pos);
@@ -436,6 +400,8 @@ export class CameraDirector {
     this._queue.length = 0;
     this._pulled = null;
     this._dodge = null;
+    this._kick = null;
+    this._dir.reset();
     this._shake.reset();
     this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
   }

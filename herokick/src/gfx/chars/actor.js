@@ -8,11 +8,13 @@ import { loadGLB, disposeObject } from '../gltf.js';
 import { buildPlaceholder } from './placeholder.js';
 import { readRig, canonKeyMap, findSkinned } from './procanim.js';
 import { Animator } from './animator.js';
-import { createCharUniforms, makeCharMaterial, addOutline, applyGhost, makeBlobShadow } from './outline.js';
+import { createCharUniforms, makeCharMaterial, addOutline, applyGhost, makeBlobShadow, albedoLiftGain } from './outline.js';
 
 /** 13.3절의 필수 뼈 (spine2 나 spine1 중 하나는 따로 본다) */
 export const REQUIRED_BONES = Object.freeze(['hips', 'spine', 'head', 'armL', 'forearmL', 'armR', 'forearmR', 'uplegL', 'legL', 'footL', 'uplegR', 'legR', 'footR']);
 export const HERO_HEIGHT = 1.8;
+/** 영웅 GLB 의 팀 표시: 옷 색은 바꾸지 않고(ARCHITECTURE 3.3절) 가장자리 빛(림)을 팀 색으로 물들인다. 대역 인형은 옷이 팀 색이라 그대로 */
+export const HERO_TEAM_RIM = Object.freeze({ mix: 0.7, lift: 0.25, minRim: 0.6, wash: 0.55 });
 
 /** 스킨 메시의 뼈대 → { missing: string[], bones: Map<정규 이름, Bone> } */
 export function checkSkeleton(model) {
@@ -97,6 +99,8 @@ export class Actor {
     this.ghost = 1;
     this.rimBase = 0.35;
     this.colorsKey = opts.colorsKey || '';
+    this.teamColor = null;
+    this.lighting = null;
   }
 
   _setupMaterials(quality) {
@@ -104,6 +108,8 @@ export class Actor {
     this.model.traverse((o) => { if (o.isMesh) meshes.push(o); });
     for (const m of meshes) {
       const src = Array.isArray(m.material) ? m.material[0] : m.material;
+      // 영웅 GLB: 어두운 질감을 경기 거리에서 읽히게 들어올린다 (대역 인형은 꼭짓점 색이 이미 밝은 유니폼 색)
+      if (!this.placeholder && src && src.map && this.uniforms.uAlbedoGain.value === 1) this.uniforms.uAlbedoGain.value = albedoLiftGain(src.map);
       m.material = makeCharMaterial(src, this.uniforms);
       this.materials.push(m.material);
       if (m.isSkinnedMesh) m.frustumCulled = false;
@@ -129,9 +135,27 @@ export class Actor {
 
   setLighting(l) {
     if (!l) return;
+    this.lighting = l;
     if (l.rimColor) this.uniforms.uRimColor.value.copy(l.rimColor);
     this.rimBase = 0.25 + 0.25 * Math.min(2, l.rimIntensity ?? 1);
+    if (!this.placeholder && this.teamColor) {
+      const H = HERO_TEAM_RIM;
+      const team = this.teamColor.clone().lerp(new THREE.Color(1, 1, 1), H.lift);
+      this.uniforms.uRimColor.value.lerp(team, H.mix);
+      this.rimBase = Math.max(this.rimBase, H.minRim);
+    }
     this.uniforms.uRim.value = this.rimBase;
+  }
+
+  /** 경기마다: 팀 색 (resolveKits 를 거친 colors). 영웅 GLB 는 림을 팀 색으로 물들인다 */
+  setTeamColor(colors) {
+    const c = colors && colors.primary;
+    this.teamColor = c ? new THREE.Color(c) : null;
+    // 영웅 GLB: 어두운 질감을 팀 색 쪽으로 물들인다 (대역 인형은 유니폼이 이미 팀 색)
+    const wash = !this.placeholder && this.teamColor ? HERO_TEAM_RIM.wash : 0;
+    if (this.teamColor) this.uniforms.uTeam.value.copy(this.teamColor);
+    this.uniforms.uTeamAmount.value = wash;
+    if (this.lighting) this.setLighting(this.lighting);
   }
 
   flash(color, alpha, frames) {
@@ -186,6 +210,9 @@ export class Actor {
       else if (o.isMesh) {
         const u = createCharUniforms();
         u.uRimColor.value.copy(this.uniforms.uRimColor.value);
+        u.uAlbedoGain.value = this.uniforms.uAlbedoGain.value;
+        u.uTeam.value.copy(this.uniforms.uTeam.value);
+        u.uTeamAmount.value = this.uniforms.uTeamAmount.value;
         o.material = makeCharMaterial(o.material, u);
         o.material.transparent = true;
         o.material.depthWrite = false;

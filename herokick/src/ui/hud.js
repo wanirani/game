@@ -180,6 +180,7 @@ export class Hud {
 
   async load(info) {
     this.teamsLook = [info && info.home ? info.home : null, info && info.away ? info.away : null];
+    if (this.ui && this.ui.cutin && typeof this.ui.cutin.load === 'function') await this.ui.cutin.load(info);
     try {
       if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
         await Promise.race([
@@ -287,7 +288,7 @@ export class Hud {
   }
 
   end() {
-    if (this.ui && this.ui.cutin) this.ui.cutin.hide();
+    if (this.ui && this.ui.cutin) { if (typeof this.ui.cutin.reset === 'function') this.ui.cutin.reset(); else this.ui.cutin.hide(); }
     if (this.root) { this.root.remove(); this.root = null; }
     this.match = null;
   }
@@ -538,7 +539,8 @@ export class Hud {
     let team = null;
     for (const tm of m.teams) if (tm.human >= 0 && tm.hint) { team = tm; break; }
     const device = this.ctx.input && this.ctx.input.lastDevice;
-    const show = !!team && device !== 'touch' && (m.phase === 'play' || m.phase === 'kickoff');
+    const padOn = !!(this.ui && this.ui.touch && this.ui.touch.visible);   // 터치 패드가 떠 있으면 그 단추가 안내다
+    const show = !!team && device !== 'touch' && !padOn && (m.phase === 'play' || m.phase === 'kickoff');
     toggle(this.hintsEl, 'hud-hidden', !show);
     if (!show) return;
     const keys = KEY_LABEL[device === 'pad' ? 'pad' : 'kb'];
@@ -568,6 +570,7 @@ export class Hud {
   }
 
   _prompt(m) {
+    if (this.ui && this.ui.cutin && this.ui.cutin.ownsGauges) { toggle(this.promptEl, 'hud-hidden', true); return; }   // cutin.js 가 그린다
     const pr = m.prompt;
     const team = pr && m.teams[pr.team];
     const gk = pr && m.players[pr.gk];
@@ -583,6 +586,7 @@ export class Hud {
   }
 
   _clash(m) {
+    if (this.ui && this.ui.cutin && this.ui.cutin.ownsGauges) { toggle(this.clashEl, 'hud-hidden', true); return; }    // cutin.js 가 그린다
     const c = m.clash;
     const show = !!(c && c.stage !== 'result');
     toggle(this.clashEl, 'hud-hidden', !show);
@@ -684,85 +688,4 @@ export class Hud {
       g.beginPath(); g.arc(sx(m.ball.x), sz(m.ball.z), 4, 0, Math.PI * 2); g.fill();
     }
   }
-}
-
-// ── 컷인 (기본판: 이름 띠) ───────────────────────────────────────────────────
-// 계약과 다름: 12.6절의 cutin.js(그림 컷인 · css/cutin.css)는 이번 과제의 파일이 아니다. 여기서는 기술 이름 · 영웅 이름 · 대사를
-//   띠 하나로 보인다. 진행은 match.cine 에서 읽는다(프레임이 밀려도 맞다 — 20.8절).
-
-export class CutinBand {
-  constructor(ctx, ui) {
-    this.ctx = ctx;
-    this.ui = ui;
-    this.root = null;
-    this.on = false;
-    this.ult = false;
-    this.len = 0;
-  }
-
-  _ensure() {
-    if (this.root || !this.ctx.dom || !this.ctx.dom.cutin || typeof document === 'undefined') return this.root;
-    const R = el('div', 'hud-cutin hud-hidden', this.ctx.dom.cutin);
-    this.root = R;
-    this.band = el('div', 'hud-cutin-band', R);
-    this.face = el('div', 'hud-cutin-face', this.band);
-    const txt = el('div', 'hud-cutin-text', this.band);
-    this.kind = el('div', 'hud-cutin-kind', txt);
-    this.name = el('div', 'hud-cutin-name', txt);
-    this.hero = el('div', 'hud-cutin-hero', txt);
-    this.quote = el('div', 'hud-cutin-quote', txt);
-    return R;
-  }
-
-  show(ev, match) {
-    if (!this._ensure()) return;
-    const data = this.ctx.data;
-    let sp = null, hero = null;
-    try { sp = data.getSpecial(ev.id); } catch { sp = null; }
-    const p = match && match.players[ev.by];
-    try { hero = data.getHero(p ? p.heroId : sp && sp.hero); } catch { hero = null; }
-    const team = p ? match.teams[p.team] : null;
-    let color = '#FFFFFF';
-    if (sp) { try { color = (sp.fx && sp.fx.color) || data.elementInfo(sp.element).primary; } catch { color = '#FFFFFF'; } }
-    this.ult = !!(ev.ultimate || (sp && sp.kind === 'ultimate'));
-    this.len = ev.len || 0;
-    const short = this.len > 0 && this.len <= BALANCE.special.cutin.short;
-    setText(this.kind, t('cutin.kind.' + ((sp && sp.kind) || 'shot')));
-    setText(this.name, cleanText(sp ? sp.name : ev.id));
-    setText(this.hero, hero ? hero.name : '');
-    setText(this.quote, short ? '' : cleanText(sp ? sp.quote : ''));
-    this.face.textContent = '';
-    if (!short && p) {
-      const hud = this.ui && this.ui.hud;
-      const src = hud && hud._portrait ? hud._portrait(p.heroId, team ? { colors: team.colors } : null, 192) : null;
-      if (src) { const c = src.cloneNode(false); c.getContext('2d').drawImage(src, 0, 0); this.face.appendChild(c); }
-    }
-    toggle(this.face, 'hud-hidden', short);
-    this.band.style.setProperty('--hud-cut', color);
-    this.band.style.setProperty('--hud-team', team ? team.colors.primary : '#333333');
-    this.root.className = 'hud-cutin' + (this.ult ? ' hud-cutin-ult' : '') + (p && p.team === 1 ? ' hud-cutin-r' : '') + ((ev.order || 1) > 1 ? ' hud-cutin-alt' : '');
-    this.on = true;
-    this._progress(0);
-  }
-
-  sync(match, alpha) {
-    if (!this.on || !this.root) return;
-    const c = match && match.cine;
-    if (!c || c.kind !== 'cutin') { this.hide(); return; }
-    this._progress(clamp((c.t - 1 + alpha) / Math.max(1, c.len), 0, 1));
-  }
-
-  _progress(u) {
-    const inK = clamp(u / 0.14, 0, 1), outK = clamp((u - 0.86) / 0.14, 0, 1);
-    const x = (1 - inK) * 110 - outK * 110;
-    setStyle(this.band, 'transform', `translateX(${x.toFixed(1)}%) skewY(-3deg)`);
-    setStyle(this.root, 'opacity', (1 - outK).toFixed(3));
-  }
-
-  hide() {
-    this.on = false;
-    if (this.root) this.root.className = 'hud-cutin hud-hidden';
-  }
-
-  dispose() { if (this.root) this.root.remove(); this.root = null; this.on = false; }
 }

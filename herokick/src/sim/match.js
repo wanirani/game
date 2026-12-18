@@ -174,6 +174,7 @@ function makeCore() {
     gkReq: [null, null],
     chord: [null, null],
     hprev: [0, 0],
+    eatS: [false, false],     // 사람 i 의 S 를 타이밍 버튼이 먹었다 — 뗄 때까지 조종 선수에게 넘기지 않는다 (input.js)
     skipCine: false,
     dbg: [],
     dbgHits: [],

@@ -1,0 +1,237 @@
+// src/gfx/fx/screen.js — 화면 2D 층 #hk-fx2d (ARCHITECTURE 12.4 · 20.9절). 담당 gfx-fx. 모양은 css/fx2d.css (fx2d- 머리말).
+// 번쩍임(두 단 이어 붙이기) · 회색 판(freeze 의 낮은 품질) · 붓 획 · 색이 돌아오는 쓸기 · 집중선 · 위아래 검은 띠 · 붓글씨 의성어.
+// 시간은 실제 시간(frame.dt). 값이 바뀔 때만 style 을 고친다. DOM 이 없으면(노드) 모두 빈 동작이다.
+
+import { TICK, OVER_PLAYERS, clamp, rnd } from './elements.js';
+
+const ONO_POOL = 6;
+const ONO_W = 170;          // 의성어 한 개의 대략 너비 · 높이(CSS px, scale 1) — 겹치면 위로 쌓고, 화면 가장자리 안으로 당긴다
+const ONO_H = 62;
+
+function div(parent, cls) {
+  const el = document.createElement('div');
+  el.className = cls;
+  parent.appendChild(el);
+  return el;
+}
+
+function set(el, prop, v) {
+  const k = '__fx_' + prop;
+  if (el[k] !== v) { el[k] = v; el.style[prop] = v; }
+}
+
+function show(el, on) { set(el, 'display', on ? 'block' : 'none'); }
+
+export class Screen2D {
+  constructor(root) {
+    this.root = root && typeof document !== 'undefined' ? root : null;
+    this.fl = { color: '#FFFFFF', alpha: 0, t: 0, dur: 0, next: null };
+    this.sl = { on: false, k: 0, color: '#FFFFFF', x: 50, y: 50, acc: 0 };
+    this.lb = { k: 0, target: 0, rate: 4 };
+    this.pl = { t: 0, dur: 0, alpha: 0.6 };
+    this.st = { t: 1, dur: 0.6 };
+    this.sw = { t: 1, dur: 0.35 };
+    this.jd = { t: 1, dur: 0.25 };
+    this.onos = [];
+    this._scr = { x: 0, y: 0 };
+    this._order = [];
+    this._placed = Array.from({ length: ONO_POOL }, () => ({ x: 0, y: 0 }));
+    this.onoSeq = 0;
+    if (!this.root) return;
+    this.flashEl = div(this.root, 'fx2d-flash');
+    this.plateEl = div(this.root, 'fx2d-plate');
+    this.sweepEl = div(this.root, 'fx2d-sweep');
+    this.strokeEl = div(this.root, 'fx2d-stroke');
+    this.speedEl = div(this.root, 'fx2d-speed');
+    this.judderEl = div(this.root, 'fx2d-judder');
+    this.lbTop = div(this.root, 'fx2d-bar fx2d-bar-top');
+    this.lbBot = div(this.root, 'fx2d-bar fx2d-bar-bot');
+    for (let i = 0; i < ONO_POOL; i++) this.onos.push({ el: div(this.root, 'fx2d-ono'), text: '', t: 0, life: 0, x: 0, y: 0, z: 0, rot: 0, scale: 1, seq: 0 });
+  }
+
+  flash(color, alpha, frames) {
+    const f = this.fl;
+    const cur = f.dur > 0 ? f.alpha * Math.max(0, 1 - f.t / f.dur) : 0;
+    if (alpha < cur) return;
+    f.color = color || '#FFFFFF'; f.alpha = clamp(alpha, 0, 1); f.t = 0; f.dur = Math.max(1, frames || 4) * TICK; f.next = null;
+  }
+
+  /** 첫 번쩍임(c1, a1, f1 프레임)을 그대로 들고 있다가 두 번째(c2, a2, f2)로 이어 간다 — flash 임팩트 */
+  flashSeq(c1, a1, f1, c2, a2, f2) {
+    const f = this.fl;
+    f.color = c1 || '#FFFFFF'; f.alpha = clamp(a1, 0, 1); f.t = 0; f.dur = Math.max(1, f1) * TICK;
+    f.next = { color: c2, alpha: a2, frames: f2 };
+  }
+
+  /** 회색 판 seconds 초 (freeze 의 낮은 품질 대체: α alpha) */
+  plate(seconds, alpha = 0.6) { this.pl.t = 0; this.pl.dur = seconds; this.pl.alpha = alpha; }
+
+  /** 색이 왼쪽에서 오른쪽으로 돌아오는 쓸기 (freeze 의 끝) */
+  sweep(color, seconds = 0.35) {
+    if (!this.root) return;
+    this.sw.t = 0; this.sw.dur = seconds;
+    set(this.sweepEl, 'background', `linear-gradient(90deg, rgba(0,0,0,0) 0%, ${color} 45%, rgba(255,255,255,0.9) 50%, ${color} 55%, rgba(0,0,0,0) 100%)`);
+  }
+
+  /** 붓 획: 화면을 가로지르는 c1 의 굵은 먹선 (at = 화면 자리 {x,y} px) */
+  stroke(color, at) {
+    if (!this.root) return;
+    this.st.t = 0;
+    set(this.strokeEl, 'background', `linear-gradient(90deg, rgba(0,0,0,0) 0%, ${color} 12%, ${color} 80%, rgba(0,0,0,0) 100%)`);
+    const h = this.root.clientHeight || 720;
+    set(this.strokeEl, 'top', `${clamp(at ? (at.y / h) * 100 - 7 : 40, 5, 80).toFixed(1)}%`);
+  }
+
+  /** 화면 아래쪽 1/3 의 짧은 세로 떨림 (crack 임팩트) */
+  judder(seconds = 0.25) { this.jd.t = 0; this.jd.dur = seconds; }
+
+  speed(on, opts) {
+    const s = this.sl;
+    s.on = !!on;
+    if (opts) {
+      if (opts.color) s.color = opts.color;
+      if (typeof opts.x === 'number') s.x = clamp(opts.x <= 1 ? opts.x * 100 : opts.x, 0, 100);
+      if (typeof opts.y === 'number') s.y = clamp(opts.y <= 1 ? opts.y * 100 : opts.y, 0, 100);
+    }
+  }
+
+  letterbox(on, seconds) {
+    this.lb.target = on ? 1 : 0;
+    this.lb.rate = 1 / Math.max(0.05, typeof seconds === 'number' ? seconds : 0.25);
+  }
+
+  ono(text, x, y, z, opts) {
+    if (!this.root) return;
+    // 같은 글자가 가까이에 아직 떠 있으면 그것을 다시 띄운다 — 잇단 타격에 의성어가 겹쳐 찍히지 않게
+    let slot = this.onos.find((o) => o.life > 0 && o.text === text && Math.hypot(o.x - x, o.z - z) < 2.5);
+    if (!slot) {
+      slot = this.onos[0];
+      for (const o of this.onos) { if (o.life <= 0) { slot = o; break; } if (o.t > slot.t) slot = o; }
+    }
+    slot.text = text;
+    slot.el.textContent = text;
+    set(slot.el, 'color', (opts && opts.color) || '#FFF3C4');
+    slot.t = 0; slot.life = 0.75; slot.x = x; slot.y = y; slot.z = z;
+    slot.rot = rnd(-9, 9); slot.scale = (opts && opts.scale) || 1;
+    slot.seq = ++this.onoSeq;
+  }
+
+  reset() {
+    this.fl.dur = 0; this.fl.next = null; this.sl.on = false; this.sl.k = 0; this.lb.k = 0; this.lb.target = 0;
+    this.pl.dur = 0; this.st.t = this.st.dur; this.sw.t = this.sw.dur; this.jd.t = this.jd.dur;
+    for (const o of this.onos) o.life = 0;
+    if (this.root) this.update(0, null, true);
+  }
+
+  update(dt, stage, force = false) {
+    if (!this.root) return;
+    // 번쩍임
+    const f = this.fl;
+    if (f.dur > 0) {
+      f.t += dt;
+      if (f.t >= f.dur) {
+        if (f.next) { const n = f.next; f.next = null; this.flash(n.color, n.alpha, n.frames); }
+        else f.dur = 0;
+      }
+    }
+    const fa = f.dur > 0 ? f.alpha * (f.next ? 1 : Math.max(0, 1 - f.t / f.dur)) : 0;
+    show(this.flashEl, fa > 0.003);
+    if (fa > 0.003) { set(this.flashEl, 'background', f.color); set(this.flashEl, 'opacity', fa.toFixed(3)); }
+    // 회색 판
+    const p = this.pl;
+    if (p.dur > 0) { p.t += dt; if (p.t >= p.dur) p.dur = 0; }
+    show(this.plateEl, p.dur > 0);
+    if (p.dur > 0) set(this.plateEl, 'opacity', p.alpha.toFixed(2));
+    // 색 쓸기
+    const w = this.sw;
+    if (w.t < w.dur) {
+      w.t += dt;
+      const u = clamp(w.t / w.dur, 0, 1);
+      show(this.sweepEl, u < 1);
+      set(this.sweepEl, 'transform', `translateX(${(-100 + 200 * u).toFixed(1)}%)`);
+      set(this.sweepEl, 'opacity', (0.55 * (1 - u * 0.5)).toFixed(3));
+    } else if (force) show(this.sweepEl, false);
+    // 세로 떨림
+    const j = this.jd;
+    if (j.t < j.dur) {
+      j.t += dt;
+      const u = clamp(j.t / j.dur, 0, 1);
+      show(this.judderEl, u < 1);
+      set(this.judderEl, 'opacity', (0.5 * (1 - u)).toFixed(3));
+      set(this.judderEl, 'transform', `translateY(${(Math.sin(j.t * 90) * 6 * (1 - u)).toFixed(1)}px)`);
+    } else if (force) show(this.judderEl, false);
+    // 붓 획
+    const s = this.st;
+    if (s.t < s.dur) {
+      s.t += dt;
+      const u = clamp(s.t / s.dur, 0, 1);
+      show(this.strokeEl, u < 1);
+      set(this.strokeEl, 'opacity', (0.85 * (1 - u * u)).toFixed(3));
+      set(this.strokeEl, 'transform', `skewY(-4deg) scaleX(${Math.min(1, u * 5).toFixed(3)})`);
+    } else if (force) show(this.strokeEl, false);
+    // 집중선
+    const sl = this.sl;
+    const before = sl.k;
+    sl.k = clamp(sl.k + (sl.on ? dt * 6 : -dt * 4), 0, 1);
+    if (sl.k > 0) {
+      sl.acc += dt;
+      if (sl.acc > 0.05 || before === 0 || force) {
+        sl.acc = 0;
+        const a0 = rnd(0, 6).toFixed(1);
+        set(this.speedEl, 'background', `repeating-conic-gradient(from ${a0}deg at ${sl.x}% ${sl.y}%, rgba(255,255,255,0) 0deg 2.6deg, ${sl.color} 2.9deg 3.3deg, rgba(255,255,255,0) 3.6deg 7.5deg)`);
+        const mask = `radial-gradient(circle at ${sl.x}% ${sl.y}%, rgba(0,0,0,0) 30%, rgba(0,0,0,1) 78%)`;
+        set(this.speedEl, 'maskImage', mask);
+        set(this.speedEl, 'webkitMaskImage', mask);
+      }
+      show(this.speedEl, true);
+      set(this.speedEl, 'opacity', (sl.k * OVER_PLAYERS).toFixed(3));
+    } else if (before > 0 || force) show(this.speedEl, false);
+    // 검은 띠
+    const lb = this.lb;
+    if (lb.k !== lb.target || force) {
+      lb.k = lb.target > lb.k ? Math.min(lb.target, lb.k + dt * lb.rate) : Math.max(lb.target, lb.k - dt * lb.rate);
+      const h = `${(lb.k * 11).toFixed(2)}%`;
+      set(this.lbTop, 'height', h); set(this.lbBot, 'height', h);
+    }
+    // 의성어: 먼저 난 것부터 놓고, 뒤에 난 것이 겹치면 위로 쌓는다. 화면 가장자리 밖으로 나가지 않게 당긴다
+    const order = this._order;
+    order.length = 0;
+    for (const o of this.onos) {
+      if (o.life <= 0) { if (force) show(o.el, false); continue; }
+      o.t += dt;
+      if (o.t >= o.life) { o.life = 0; show(o.el, false); continue; }
+      order.push(o);
+    }
+    order.sort((a, b) => a.seq - b.seq);
+    const W = stage && stage.size && stage.size.w ? stage.size.w : 1280;
+    const H = stage && stage.size && stage.size.h ? stage.size.h : 720;
+    let placed = 0;
+    for (const o of order) {
+      const scr = this._scr;
+      const on = stage && stage.worldToScreen ? stage.worldToScreen(o, scr) : false;
+      if (!on) { show(o.el, false); continue; }
+      const u = o.t / o.life;
+      const pop = u < 0.12 ? 0.4 + (u / 0.12) * 0.85 : u < 0.22 ? 1.25 - ((u - 0.12) / 0.1) * 0.25 : 1;
+      const w = ONO_W * o.scale, h = ONO_H * o.scale;
+      let x = scr.x, y = scr.y - u * 30;
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < placed; i++) {
+          const p = this._placed[i];
+          if (Math.abs(p.x - x) < w && Math.abs(p.y - y) < h) y = p.y - h;
+        }
+      }
+      x = Math.min(Math.max(x, w * 0.55), W - w * 0.55);
+      y = Math.min(Math.max(y, h * 0.9), H - h * 0.9);
+      this._placed[placed].x = x; this._placed[placed].y = y; placed += 1;
+      show(o.el, true);
+      set(o.el, 'opacity', (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3).toFixed(3));
+      set(o.el, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${o.rot.toFixed(1)}deg) scale(${(pop * o.scale).toFixed(3)})`);
+    }
+  }
+
+  dispose() {
+    if (!this.root) return;
+    for (const el of [this.flashEl, this.plateEl, this.sweepEl, this.strokeEl, this.speedEl, this.judderEl, this.lbTop, this.lbBot, ...this.onos.map((o) => o.el)]) el.remove();
+    this.root = null;
+  }
+}

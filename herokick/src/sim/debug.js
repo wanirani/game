@@ -165,6 +165,12 @@ function stageSpecial(match, sc) {
   if (kind === 'shot' || kind === 'ultimate') {
     teleport(owner, (F.halfLength - 14) * dir, 0, fwd);
     giveTo(match, owner);
+    // 계약과 다름: 8.7절은 주인의 기력만 채운다. 막는 팀을 사람이 조종하면 그 골키퍼의 기력도 채워
+    // 18.4절 M3 의 사람 골키퍼 시험(?auto=match&human=0&special=<팀 1 의 필살 슛>)에서 타이밍 고리와 격돌 막대가 반드시 뜨게 한다.
+    // AI 끼리의 경기(simtest · 스크린샷 프리셋)는 바뀌지 않는다.
+    if (match.teams[1 - owner.team].human >= 0) {
+      for (const q of match.players) if (q.team !== owner.team && q.isGK) fillKi(q);
+    }
   } else if (kind === 'dribble') {
     teleport(owner, -2 * dir, 0, fwd);
     giveTo(match, owner);

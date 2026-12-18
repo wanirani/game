@@ -1,0 +1,178 @@
+// src/gfx/camera/director.js — 필살기 · 격돌의 연출 감독 (ARCHITECTURE 12.5 · 20.10절, BRIEF 5.1). 담당 gfx-camera.
+// CameraDirector(camera.js)가 special · clash 사건을 여기로 넘긴다. 여기서는 "어느 샷을 언제 얼마 동안" 만 정하고,
+// 샷의 자세는 shots.js 의 표(SHOTS · EXTRA_SHOTS), 섞기 · 멈춤 · 추적은 CameraDirector 의 _start · _queueShot · _hold · _return 이 한다.
+//
+//   special{cutin}   → approach (시전자에게 다가감, 컷인 길이)
+//   special{windup}  → 슛 · 궁극기: ev.camera 의 샷 (T = ev.ticks / ev.slow 실제 틱). 궁극기는 앞 ultPre 몫 동안 소환물을 보는 dolly
+//                      돌파 · 수비: 당긴 중계 (12.5절) · 세이브: 샷 이름만 기억해 두고 격돌에서 쓴다
+//   special{release} → 그 자세로 6프레임 멈춤 → 비행이 chaseMinFlightTicks 이상 남았으면 공 뒤 추적
+//   clash{start}     → 세이브 샷(앞 40%, 골키퍼 = C) → gkClash (골키퍼와 공을 한 화면에, 옆에서 기울여). 빠른 격돌은 gkClash 만
+//   clash{result}    → returnTicks(20틱)에 걸쳐 중계로 (GDD 12.2)
+// 장면 값 s = { C, f, l, Pc, advance, ball, G } — Pc 는 14.5절의 차는 점(BALANCE.special.choreo 의 at · advance)이다.
+
+import * as THREE from '../three.js';
+import { BALANCE } from '../../data/index.js';
+import { SHOTS, EXTRA_SHOTS } from './shots.js';
+
+const CAM = BALANCE.camera;
+const CHOREO = (BALANCE.special && BALANCE.special.choreo) || { ultPre: 48, launch: {} };
+const TICK = 1 / 60;
+const BLEND_IN = CAM.special.dollyTicks * TICK;
+const RELEASE_HOLD = 6 * TICK;
+const APPROACH_HOLD = 0.3;              // 컷인이 끝나고 windup 사건이 올 때까지 (중계로 한 프레임 튀지 않게)
+const QUICK_CLASH = (BALANCE.special && BALANCE.special.clash && BALANCE.special.clash.quickTicks) || 20;
+const SAVE_SHARE = 0.4;                 // 격돌 정지에서 세이브 샷이 차지하는 앞 몫 (20.10절)
+const DUTCH = (CAM.clash.dutchDeg * Math.PI) / 180;
+const CLASH_RETURN = (CAM.special.returnTicks || 20) * TICK;   // 격돌 결과 → 중계 (GDD 12.2)
+const PULLED_TAIL = 0.4;                // 돌파 · 수비의 당긴 중계를 준비 동작 뒤로 더 끄는 초
+
+/** 수평 방향 (ax,az)→(bx,bz) 의 단위 벡터. 같으면 +X */
+export function dirXZ(ax, az, bx, bz, out) {
+  const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
+  return l > 1e-4 ? out.set(dx / l, 0, dz / l) : out.set(1, 0, 0);
+}
+
+/** 14.5절의 차는 점 Pc = C + f × advance + l × at[0] + ŷ × at[1] + f × at[2]. launch 가 없으면 가슴 앞 */
+export function kickPoint(C, f, l, launch, out) {
+  const L = launch && CHOREO.launch[launch];
+  if (!L) return out.copy(C).addScaledVector(f, 0.6).setY((C.y || 0) + 0.35);
+  out.copy(C).addScaledVector(f, (L.advance || 0) + L.at[2]).addScaledVector(l, L.at[0]);
+  out.y = (C.y || 0) + L.at[1];
+  return out;
+}
+
+/** 궁극기의 소환 준비 몫 (act.ultPre). 시뮬레이션의 값이 있으면 그것, 없으면 CHOREO 로 계산 */
+export function ultPreShare(match, by, launch) {
+  const p = match && match.players && match.players[by];
+  const a = p && p.act && typeof p.act.ultPre === 'number' ? p.act.ultPre : null;
+  if (a !== null) return a;
+  const L = launch && CHOREO.launch[launch];
+  const lead = L ? L.lead : 60;
+  return CHOREO.ultPre / (lead + CHOREO.ultPre);
+}
+
+export class SpecialDirector {
+  /** cam = CameraDirector */
+  constructor(cam) {
+    this.cam = cam;
+    this.saveCam = new Map();             // gk id → 세이브의 camera
+  }
+
+  reset() { this.saveCam.clear(); }
+
+  _pos(match, id, out) {
+    const p = match && match.players && match.players[id];
+    if (p) return out.set(p.x, p.y || 0, p.z);
+    const b = match && match.ball;
+    return out.set(b ? b.x : 0, 0, b ? b.z : 0);
+  }
+
+  /** 20.10절의 장면 값. tx,tz = 목표(없으면 시전자 팀이 공격하는 골문 가운데) */
+  scene(match, by, tx, tz, launch) {
+    const C = this._pos(match, by, new THREE.Vector3());
+    const p = match && match.players && match.players[by];
+    let goalX = p && match.teams && match.teams[p.team] ? match.teams[p.team].dir * BALANCE.field.halfLength : BALANCE.field.halfLength;
+    if (!Number.isFinite(goalX)) goalX = BALANCE.field.halfLength;
+    const f = dirXZ(C.x, C.z, Number.isFinite(tx) ? tx : goalX, Number.isFinite(tz) ? tz : 0, new THREE.Vector3());
+    const l = new THREE.Vector3(f.z, 0, -f.x);
+    const Pc = kickPoint(C, f, l, launch, new THREE.Vector3());
+    const L = launch && CHOREO.launch[launch];
+    return { C, f, l, Pc, advance: L ? L.advance || 0 : 2, ball: new THREE.Vector3(), G: null };
+  }
+
+  onSpecial(ev, match) {
+    const cam = this.cam;
+    const by = ev.by;
+    if (ev.phase === 'cutin') {
+      const s = this.scene(match, by, undefined, undefined, ev.launch);
+      const cine = match.cine;
+      const len = cine && cine.len ? (cine.len - (cine.t || 0)) * TICK : (ev.len || 60) * TICK;
+      cam._pulled = null;
+      cam._start('approach', EXTRA_SHOTS.approach, s, len, { blend: BLEND_IN, by, hold: APPROACH_HOLD });
+      return;
+    }
+    if (ev.phase === 'windup') {
+      const realSec = ((ev.ticks || 30) / Math.max(0.05, ev.slow || 1)) * TICK;
+      if (ev.kind === 'dribble' || ev.kind === 'defense') {
+        cam._pulled = { caster: by, left: realSec + PULLED_TAIL };
+        cam._return(BLEND_IN);
+        return;
+      }
+      if (ev.kind === 'save') { this.saveCam.set(by, SHOTS[ev.camera] ? ev.camera : 'side'); return; }
+      const s = this.scene(match, by, ev.tx, ev.tz, ev.launch);
+      const name = SHOTS[ev.camera] ? ev.camera : 'dolly';
+      const pre = ev.ultimate ? ultPreShare(match, by, ev.launch) : 0;
+      if (pre > 0 && pre < 1) {
+        const ent = (match.ents || []).find((e) => e.owner === by && e.summon);
+        const s0 = { ...s, C: ent ? new THREE.Vector3(ent.x, ent.y || 0, ent.z) : s.C.clone() };
+        cam._start('dolly', SHOTS.dolly, s0, realSec * pre, { by });
+        cam._queueShot(name, SHOTS[name], s, realSec * (1 - pre), { by, blend: BLEND_IN, hold: 1 });
+      } else {
+        cam._start(name, SHOTS[name], s, realSec, { by, hold: 1 });
+      }
+      return;
+    }
+    if (ev.phase === 'release') {
+      // 세이브의 release 는 진짜 시뮬레이션에서 clash{start} 와 같은 틱에 온다 — 여기서 멈춤을 걸면 onClash 가 건 세이브 샷 ·
+      // gkClash 줄이 지워지고 격돌 내내 중계로 돌아가 버렸다. 세이브는 격돌 샷이 카메라를 가진다 (20.9절: 세이브의 임팩트는 clash 결과)
+      if (ev.kind === 'save') return;
+      if (!cam._cur || cam._cur.by !== by) return;
+      const sp = match.ball && match.ball.sp;
+      const left = sp ? (sp.stage === 'launch' ? Infinity : (sp.dur || 0) - (sp.t || 0)) : 0;
+      cam._hold(RELEASE_HOLD);
+      cam._queue.length = 0;
+      if (left >= CAM.special.chaseMinFlightTicks) cam._queue.push({ name: 'chase', chase: true, by });
+      return;
+    }
+    if (ev.phase === 'end') {
+      if (cam._pulled && cam._pulled.caster === by) cam._pulled = null;
+      const cur = cam._cur;
+      if (cur && cur.by === by && cur.name !== 'goalNet' && cur.name !== 'goalOrbit' && cur.name !== 'gkClash') cam._return();
+    }
+  }
+
+  /** 격돌의 장면 값: C = 격돌 점, G = 골키퍼, f = 공이 가는 쪽(공 → 골키퍼) */
+  clashScene(match, ev) {
+    const G = this._pos(match, ev.gk, new THREE.Vector3());
+    const b = match && match.ball;
+    const at = new THREE.Vector3(Number.isFinite(ev.x) ? ev.x : b ? b.x : 0, 0, Number.isFinite(ev.z) ? ev.z : b ? b.z : 0);
+    // f = 공이 온 쪽 → 골키퍼. 격돌 점은 골키퍼 코앞이라 둘의 차이로는 방향이 서지 않는다 — 슛이 떠난 점(ball.sp.p0) · 쏜 선수 순으로 본다
+    const sp = b && b.sp;
+    const from = sp && sp.p0 && Number.isFinite(sp.p0.x) ? sp.p0 : match && match.players ? match.players[ev.shooter] : null;
+    const f = new THREE.Vector3();
+    if (from && Math.hypot(G.x - from.x, G.z - from.z) > 2) dirXZ(from.x, from.z, G.x, G.z, f);
+    else {
+      const p = match && match.players && match.players[ev.gk];
+      const own = p && match.teams && match.teams[p.team] ? -match.teams[p.team].dir : 1;   // 골키퍼가 지키는 골문 쪽 (팀은 dir 쪽을 공격한다)
+      f.set(own || 1, 0, 0);
+    }
+    const l = new THREE.Vector3(f.z, 0, -f.x);
+    const by = b && b.y > 0 ? b.y : 1.1;
+    return { C: at, f, l, Pc: at.clone().setY(by), advance: 0, ball: new THREE.Vector3(at.x, by, at.z), G };
+  }
+
+  onClash(ev, match) {
+    const cam = this.cam;
+    if (ev.stage === 'start') {
+      const len = (ev.len || 60) * TICK;
+      const side = this.clashScene(match, ev);
+      const saveCam = this.saveCam.get(ev.gk);
+      const quick = !ev.struggle && (ev.len || 0) <= QUICK_CLASH;
+      if (saveCam && SHOTS[saveCam] && !quick) {
+        const sv = { C: side.G.clone(), f: side.f.clone(), l: side.l.clone(), Pc: side.Pc.clone(), advance: 0, ball: side.ball.clone(), G: side.G };
+        cam._start(saveCam, SHOTS[saveCam], sv, len * SAVE_SHARE, { by: ev.gk });
+        cam._queueShot('gkClash', EXTRA_SHOTS.gkClash, side, len * (1 - SAVE_SHARE), { by: ev.gk, roll: DUTCH, blend: 0.15, hold: 0.25 });
+      } else {
+        cam._start('gkClash', EXTRA_SHOTS.gkClash, side, len, { by: ev.gk, roll: DUTCH, hold: 0.25 });
+      }
+      this.saveCam.delete(ev.gk);
+      return;
+    }
+    if (ev.stage === 'result') {
+      // GDD 12.2: 결과가 나면 returnTicks(20틱)에 걸쳐 중계 시점으로. 보는 점이 먼저 와서 튕겨 나가는 공을 화면에 둔다
+      const cur = cam._cur;
+      if (cur && (cur.name === 'gkClash' || cur.name === 'clash' || SHOTS[cur.name])) cam._return(CLASH_RETURN);
+      else if (cam._queue.length && cam._queue[0].name === 'gkClash') cam._queue.length = 0;
+    }
+  }
+}

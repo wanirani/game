@@ -187,7 +187,7 @@ export class Stage {
     this.active = arena;
     if (!arena) return;
     this.groups.world.add(arena.root);
-    this.rig.apply(arena.pitch.look, arena.night);
+    this.rig.apply(arena.pitch.look, arena.night, arena.pitch.id);
     this.renderer.setClearColor(this.lighting.fogColor, 1);
     arena.setViewport(this.size.h * this.size.pr, this.camera.fov);
   }
@@ -256,7 +256,7 @@ export class Stage {
   _autoStep(f) {
     const a = this.auto;
     const m = this.match;
-    if (!a || !m || f.paused || !(f.rawDt > 0)) return;
+    if (!a || !m || f.paused || f.silent || !(f.rawDt > 0)) return;   // silent: __hk.stepUntil 의 그리지 않는 틱
     this._matchTime += f.rawDt;
     if (this._matchTime >= AUTO_WARMUP_SEC) a.sample(f.rawDt * 1000);
     if (a.pending) {

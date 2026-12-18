@@ -76,8 +76,8 @@ export const TEXT = Object.freeze({
   'help.a': '패스 / 타격',
   'help.b': '슛 / 태클 (길게 누르면 힘을 모은다)',
   'help.c': '회피 (공을 가지면 스핀 무브)',
-  'help.s': '필살기 (다음 단계)',
-  'help.ult': '주장 궁극기 (다음 단계)',
+  'help.s': '필살기 (기력 1칸) — 필살 슛 · 돌파 · 수비',
+  'help.ult': '주장 궁극기 (기력 3칸, U+J 동시도 됨)',
   'help.switch': '선수 바꾸기',
   'help.sprint': '달리기',
   'help.pause': '일시정지',
@@ -85,7 +85,7 @@ export const TEXT = Object.freeze({
   'help.pad': '게임패드',
   'help.key.move': 'WASD / 방향키',
   'help.key.pad.move': '왼쪽 스틱',
-  'help.tip': '타격 J 를 세 번 이으면 잽, 훅, 돌려차기. 공을 가진 선수로 자동으로 바뀝니다.',
+  'help.tip': '타격 J 를 세 번 이으면 잽, 훅, 돌려차기. 공을 가진 선수로 자동으로 바뀝니다. 상대 필살 슛에는 고리가 맞을 때 U 로 골키퍼 필살 세이브, 격돌에서는 연타(쏜 쪽 J · 골키퍼 쪽 U).',
   'help.close': '닫기',
 
   // ── 팀 · 경기장 고르기 ──

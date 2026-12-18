@@ -23,8 +23,13 @@ const SMOKE = [
 ];
 const MOBILE_SIZE = { width: 812, height: 375 };
 const LAUNCH_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
-const UNTIL_CUTIN = 'm.cine && m.cine.kind === "cutin" && m.cine.t >= m.cine.len / 2';
-const UNTIL_RELEASE = "ev.some(e => e.type === 'special' && e.phase === 'release')";
+// 계약과 다름: 16.5절의 식은 "첫" 컷인 · release 를 기다린다. 세이브(그리고 상대가 먼저 쏘는 다른 필살기)는 첫 것이 상대의
+// 필살 슛이라 그 필살기 자신의 박자가 찍히지 않는다. 그래서 그 필살기의 주인 영웅의 컷인 · 그 id 의 release 를 기다린다.
+const untilCutinOf = (hero) => `m.cine && m.cine.kind === "cutin" && m.players[m.cine.by] && m.players[m.cine.by].heroId === ${JSON.stringify(hero)} && m.cine.t >= m.cine.len / 2`;
+// 같은 까닭으로 임팩트 박자는 release 틱 그 자체가 아니라 RELEASE_SETTLE 실제 틱 뒤에 찍는다 — 20.9절의 flash 는 release 에서
+// 흰색 alpha 1.0 을 6프레임 깔아 그 틱의 장면이 하얀 판이 된다. 전체 히트스톱(12틱) 안이라 세계는 아직 접촉 틱에 멈춰 있다.
+const RELEASE_SETTLE = 7;
+const untilReleaseOf = (id) => `__hk.events.some(e => e.type === 'special' && e.phase === 'release' && e.id === ${JSON.stringify(id)} && m.tick - e.tick >= ${RELEASE_SETTLE})`;
 const MAX_WARN_LINES = 20;
 
 const HELP = `쓰는 법: node tools/shot.mjs [--q '<주소의 ?뒤>']… [--preset <이름>] [--out .work/shots] [--name <파일 이름>]
@@ -178,14 +183,14 @@ export async function presetJobs(name) {
       return firstPerArchetype(data).flatMap((sp) => {
         const q = `auto=match&human=none&cutin=full&special=${sp.id}`;
         return [
-          { q, name: fileNameFor(q) + '_cutin', until: UNTIL_CUTIN },
-          { q, name: fileNameFor(q) + '_release', until: UNTIL_RELEASE },
+          { q, name: fileNameFor(q) + '_cutin', until: untilCutinOf(sp.hero) },
+          { q, name: fileNameFor(q) + '_release', until: untilReleaseOf(sp.id) },
         ];
       });
     }
     case 'specials-all': {
       const data = await dataModule();
-      return specialsInRosterOrder(data).map((sp) => ({ q: `scene=fxlab&special=${sp.id}`, until: UNTIL_RELEASE }));
+      return specialsInRosterOrder(data).map((sp) => ({ q: `scene=fxlab&special=${sp.id}`, until: untilReleaseOf(sp.id) }));
     }
     case 'viewer':
       return contactClips().flatMap((c) => {

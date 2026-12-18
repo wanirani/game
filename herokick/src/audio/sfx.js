@@ -226,6 +226,16 @@ export const RECIPES = {
       boom(ac, o, t + 0.45, { f0: 50, f1: 32, decay: 1.0, gain: 0.42, pitch: P(k) }),
       bell(ac, o, t + 0.45, { freqs: [110, 233, 371, 524], decay: 1.6, gain: 0.28, pitch: P(k) }));
   },
+  // 격돌 컷인 (필살 세이브가 날아오는 필살 슛에 맞선다): 양쪽에서 휙 → 쇠 부딪침 + 낮은 붐
+  cutin_clash: (ac, out, t, k) => {
+    const o = bus(ac, out, 0.85);
+    return Math.max(
+      whoosh(ac, o, t, { f0: 300, f1: 3200, decay: 0.3, gain: 0.22, pitch: P(k), attack: 0.07 }),
+      whoosh(ac, o, t + 0.06, { f0: 3600, f1: 500, decay: 0.3, gain: 0.2, pitch: P(k), attack: 0.07 }),
+      bell(ac, o, t + 0.3, { freqs: [620, 1480, 2350, 3900], decay: 0.9, gain: 0.2, pitch: P(k) }),
+      boom(ac, o, t + 0.3, { f0: 60, f1: 34, decay: 0.8, gain: 0.4, pitch: P(k) }),
+      noise(ac, o, t + 0.3, { filter: 'highpass', f0: 2200, attack: 0.001, decay: 0.15, gain: 0.25, pitch: P(k) }));
+  },
   sp_windup: (ac, out, t, k) => Math.max(noise(ac, out, t, { filter: 'bandpass', f0: 300, f1: 2500, q: 1.2, attack: 0.6, decay: 0.15, gain: 0.3, pitch: P(k) }), tone(ac, out, t, { f0: 100, f1: 400, attack: 0.6, decay: 0.15, gain: 0.12, pitch: P(k) })),
   summon_appear: (ac, out, t, k) => Math.max(noise(ac, out, t, { filter: 'lowpass', f0: 300, f1: 1500, attack: 0.4, decay: 0.15, gain: 0.3, pitch: P(k) }), bell(ac, out, t + 0.4, { freqs: [110, 262, 415], decay: 1.4, gain: 0.3, pitch: P(k) })),
   summon_act: (ac, out, t, k) => Math.max(tone(ac, out, t, { type: 'sawtooth', f0: 95, f1: 60, attack: 0.05, hold: 0.2, decay: 0.3, gain: 0.16, vib: [7, 6], filter: { type: 'lowpass', f: 700 }, pitch: P(k) }), noise(ac, out, t, { filter: 'lowpass', f0: 900, attack: 0.05, decay: 0.45, gain: 0.25, pitch: P(k) })),

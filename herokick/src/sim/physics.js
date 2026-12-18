@@ -114,7 +114,10 @@ export function ballKick(match, p, vel, spin, meta) {
   b.vx = vel.x; b.vy = vel.y; b.vz = vel.z;
   b.wx = spin ? spin.x : 0; b.wy = spin ? spin.y : 0; b.wz = spin ? spin.z : 0;
   capSpeed(b);
+  // 공중에서 아래로 찬 공(헤딩 · 발리의 내려찍기, el < 0)은 그 높이에서 아래로 날아가 튄다. 전에는 vy ≤ 0 이면 언제나 땅에
+  // 붙였기 때문에 2.6 m 높이의 헤딩이 한 틱에 땅으로 순간이동했다 (검수에서 찾음).
   if (b.vy > 0.01) { b.grounded = false; b.rolling = false; if (b.y < ballRadius(b)) b.y = ballRadius(b); }
+  else if (b.y > ballRadius(b) + 0.05) { b.grounded = false; b.rolling = false; }
   else { b.grounded = true; b.rolling = true; b.vy = 0; b.y = ballRadius(b); }
   b.bounces = 0; b.exposed = 0;
   touch(match, p);

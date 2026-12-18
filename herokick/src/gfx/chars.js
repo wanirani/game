@@ -9,7 +9,7 @@ import { BALANCE } from '../data/index.js';
 import { createProcAnim } from './chars/procanim.js';
 import { createClipSource } from './chars/animator.js';
 import { Actor, buildModel, triangleCount } from './chars/actor.js';
-import { buildPlaceholder, plateLetter, preloadPlateFont } from './chars/placeholder.js';
+import { buildPlaceholder, plateLetter, preloadPlateFont, clarifyKits } from './chars/placeholder.js';
 import { liftOf, GUARD_ANIM } from './chars/animmap.js';
 import { Markers } from './chars/markers.js';
 import { BallView } from './chars/ball.js';
@@ -19,6 +19,11 @@ const ALIGN_MAX = 0.6;                 // 14.5절: 공에 발을 맞추는 이�
 const ALIGN_BACK_TICKS = 10;           // release 뒤 되돌리는 틱
 const POOL_KEEP_LOADS = 3;             // 이만큼의 load 동안 쓰이지 않은 배우는 치운다
 const WALK_SPEED = 1.5;                // 시간 정지의 걷기 (m/s, 그림 전용)
+// 연출 카메라(필살기의 low · dolly 샷, 골망 카메라 …)가 선수 몸 바로 앞(수평 CAM_NEAR m 안, 머리 높이 아래)에 오면 그 선수를 그리지 않는다.
+// 우연히 카메라 앞에 선 선수가 화면 절반을 덮어 4박자(BRIEF 5.1)가 안 보였다. 주인공(시전자 · 공 가진 선수 · 격돌의 둘 · 연출 중)은 빼고.
+// 중계 카메라는 언제나 이보다 멀다. 샷의 주인공은 2.3 m 넘게 떨어져 있다 (20.10절 low 2.7 m · dolly 3 m).
+const CAM_NEAR = 1.8;
+const CAM_NEAR_TOP = 0.5;              // 카메라가 키 + 이만큼보다 높으면 내려다보는 샷이라 가리지 않는다
 const DEFAULT_KITS = [
   { primary: '#2F6FD6', secondary: '#F2F2F2', accent: '#FFD23F' },
   { primary: '#D63A2F', secondary: '#20242C', accent: '#F2F2F2' },
@@ -73,6 +78,8 @@ export class Chars {
     this._v = new THREE.Vector3();
     this._v2 = new THREE.Vector3();
     this._v3 = new THREE.Vector3();
+    this._camPos = new THREE.Vector3();
+    this._camOk = false;
     this._local = new THREE.Vector3();
     this._m = new THREE.Matrix4();
     this._q = new THREE.Quaternion();
@@ -117,7 +124,7 @@ export class Chars {
   forcePlaceholder() { const p = this.ctx.params; return !!(p && (p.ph === true || p.ph === 1 || p.ph === '1')); }
 
   _kits(info) {
-    try { if (info && info.home && info.away) return this.ctx.data.resolveKits(info.home, info.away); } catch { /* 기본 색 */ }
+    try { if (info && info.home && info.away) return clarifyKits(this.ctx.data.resolveKits(info.home, info.away)); } catch { /* 기본 색 */ }
     return DEFAULT_KITS;
   }
 
@@ -202,12 +209,13 @@ export class Chars {
     const parent = stage && stage.groups ? stage.groups.chars : null;
     const q = this.ctx.quality || {};
     const names = [];
+    const tc = (i) => (match.teams[i] && match.teams[i].colors) || DEFAULT_KITS[i];
+    const kits = clarifyKits([tc(0), tc(1)]);
     this.actors = match.players.map((p) => {
       let a = this.prepared[p.id];
       const hero = this.hero(p.heroId) || { id: p.heroId };
       if (!a || a.heroId !== p.heroId) {
-        const t = match.teams[p.team];
-        a = this._placeholderNow(hero, (t && t.colors) || DEFAULT_KITS[p.team], p.isGK ? 'GK' : 'FIELD', p.id);
+        a = this._placeholderNow(hero, kits[p.team] || DEFAULT_KITS[p.team], p.isGK ? 'GK' : 'FIELD', p.id);
       }
       a.id = p.id;
       a.height = (p.d && p.d.height) || (hero && hero.height) || a.height;
@@ -217,6 +225,7 @@ export class Chars {
       a.setTint(null);
       if (a.ghost !== 1) a.setGhost(1);
       a.setQuality(q);
+      a.setTeamColor(match.teams[p.team] && match.teams[p.team].colors);
       if (stage && stage.lighting) a.setLighting(stage.lighting);
       a.root.visible = true;
       a.topY = a.height + 0.25;
@@ -342,6 +351,9 @@ export class Chars {
     const b = match.ball;
     const B = this.ballPos.set(lerp(b.px ?? b.x, b.x, alpha), lerp(b.py ?? b.y, b.y, alpha), lerp(b.pz ?? b.z, b.z, alpha));
     this._cineFrame(match);
+    const cam = this.ctx.stage && this.ctx.stage.camera;
+    this._camOk = !!cam;
+    if (cam) cam.getWorldPosition(this._camPos);
     for (const p of match.players) {
       const a = this.actors[p.id];
       if (a) this._syncActor(a, p, match, f, alpha, B, resync);
@@ -380,10 +392,22 @@ export class Chars {
     root.position.x += anim.align.x;
     root.position.y += anim.align.y;
     root.position.z += anim.align.z;
-    root.visible = !anim.hidden;
+    root.visible = !anim.hidden && !this._blocksCamera(a, p, match, x, z);
     a.setInvBlink(!!p.inv, this.time);
     root.updateMatrixWorld(true);
     a.topY = this._headTop(a);
+  }
+
+  /** 지난 프레임의 카메라가 이 선수 몸 바로 앞에 있고 이 선수가 장면의 주인공이 아니면 true (CAM_NEAR) */
+  _blocksCamera(a, p, match, x, z) {
+    if (!this._camOk) return false;
+    const c = this._camPos;
+    if (c.y > a.height + CAM_NEAR_TOP) return false;
+    const dx = x - c.x, dz = z - c.z;
+    if (dx * dx + dz * dz > CAM_NEAR * CAM_NEAR) return false;
+    if (p.state === 'special' || p.id === match.ball.owner || this.cines.has(p.id)) return false;
+    const cl = match.clash;
+    return !(cl && (p.id === cl.shooter || p.id === cl.gk));
   }
 
   /** 14.5절: 발동 동작의 접촉 순간 그 부위가 공에 닿도록 그림 자리를 옮긴다 */

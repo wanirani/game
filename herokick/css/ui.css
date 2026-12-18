@@ -35,6 +35,9 @@
   color: #fff;
   text-shadow: 0 calc(3 * var(--u)) 0 rgba(0, 0, 0, 0.5);
 }
+/* 타이틀의 2D 배경 그림 (src/ui/backdrop.js) — 패널은 그 위에 */
+.ui-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 0; }
+.ui-title .ui-panel { position: relative; z-index: 1; }
 .ui-title .ui-head { font-size: calc(100 * var(--u)); color: var(--hk-accent); }
 .ui-title .ui-list { width: calc(320 * var(--u)); align-self: center; margin-top: calc(18 * var(--u)); }
 .ui-sub { text-align: center; font-size: calc(26 * var(--u)); opacity: 0.85; }

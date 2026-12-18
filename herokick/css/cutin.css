@@ -1,1 +1,203 @@
-/* css/cutin.css — 주인: ui (ARCHITECTURE 2.6절). 클래스 머리말 ci-. core 가 빈 파일로 먼저 만들어 둔 자리. */
+/* css/cutin.css — 필살기 컷인 · 격돌 막대 · 타이밍 고리 (src/ui/cutin.js · ARCHITECTURE 12.6 · 13.4절). 담당 ui.
+   클래스 머리말은 ci-. 크기는 720px 기준값 × var(--hk-scale) — --ci-u 가 1 기준 px 이다. 글꼴은 fonts.css 의 변수만.
+   움직임(들어오기 · 드러나기 · 빠지기)은 cutin.js 가 상태의 진행으로 transform 을 쓴다. 여기의 애니메이션은 잔움직임(흐르는 속도선 ·
+   깜빡임)뿐이고, base.css 의 .hk-paused 가 일시정지에 세운다. 색: --ci-c1 · --ci-c2 = 필살기의 fx.color · color2, --ci-team = 팀 색. */
+
+.ci-root { --ci-u: calc(1px * var(--hk-scale, 1)); position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: var(--font-ui); }
+.ci-off { display: none !important; }
+
+/* ── 띠 (보통 · 짧은 · 격돌의 반쪽) ───────────────────────────────────────── */
+
+.ci-card {
+  position: absolute; left: -6%; right: -6%; top: 50%;
+  height: calc(232 * var(--ci-u));
+  transform: translate(-115%, -50%) skewY(-4deg);
+  will-change: transform, opacity;
+  overflow: hidden;
+  box-shadow: 0 calc(10 * var(--ci-u)) calc(30 * var(--ci-u)) rgba(0, 0, 0, 0.45);
+}
+.ci-band { position: absolute; inset: 0; background: linear-gradient(90deg, var(--ci-team) 0%, var(--ci-team) 10%, rgba(10, 10, 16, 0.94) 34%, rgba(10, 10, 16, 0.88) 64%, rgba(10, 10, 16, 0.4) 100%); }
+.ci-r .ci-band { background: linear-gradient(270deg, var(--ci-team) 0%, var(--ci-team) 10%, rgba(10, 10, 16, 0.94) 34%, rgba(10, 10, 16, 0.88) 64%, rgba(10, 10, 16, 0.4) 100%); }
+.ci-art-box { position: absolute; top: 0; bottom: 0; right: 4%; width: 60%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%); opacity: 0.9; }
+.ci-r .ci-art-box { right: auto; left: 4%; -webkit-mask-image: linear-gradient(270deg, transparent 0%, #000 30%); mask-image: linear-gradient(270deg, transparent 0%, #000 30%); }
+.ci-r .ci-art-box > * { transform: scaleX(-1); }
+.ci-art { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ci-art-portrait { object-position: 50% 25%; }
+.ci-lines {
+  position: absolute; inset: 0; opacity: 0.5; mix-blend-mode: screen;
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 calc(17 * var(--ci-u)), var(--ci-c1) calc(17 * var(--ci-u)) calc(20 * var(--ci-u)), transparent calc(20 * var(--ci-u)) calc(31 * var(--ci-u))),
+    repeating-linear-gradient(180deg, transparent 0 calc(41 * var(--ci-u)), var(--ci-c2) calc(41 * var(--ci-u)) calc(43 * var(--ci-u)), transparent calc(43 * var(--ci-u)) calc(57 * var(--ci-u)));
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(150 * var(--ci-u)), transparent calc(150 * var(--ci-u)) calc(260 * var(--ci-u)));
+  mask-image: repeating-linear-gradient(90deg, #000 0 calc(150 * var(--ci-u)), transparent calc(150 * var(--ci-u)) calc(260 * var(--ci-u)));
+  animation: ci-dash 0.32s linear infinite;
+}
+.ci-r .ci-lines { animation-direction: reverse; }
+.ci-edge { position: absolute; left: 0; right: 0; height: calc(5 * var(--ci-u)); background: linear-gradient(90deg, var(--ci-c1), var(--ci-c2) 60%, transparent); box-shadow: 0 0 calc(12 * var(--ci-u)) var(--ci-c1); }
+.ci-r .ci-edge { background: linear-gradient(270deg, var(--ci-c1), var(--ci-c2) 60%, transparent); }
+.ci-edge-top { top: 0; }
+.ci-edge-bot { bottom: 0; }
+
+.ci-face {
+  position: absolute; top: 50%; left: 9%;
+  width: calc(172 * var(--ci-u)); height: calc(172 * var(--ci-u));
+  transform: translateY(-50%);
+  border-radius: calc(12 * var(--ci-u)); overflow: hidden;
+  box-shadow: 0 0 0 calc(4 * var(--ci-u)) var(--ci-c1), 0 0 calc(26 * var(--ci-u)) var(--ci-c1);
+}
+.ci-r .ci-face { left: auto; right: 9%; }
+.ci-face canvas, .ci-face img { display: block; width: 100%; height: 100%; }
+
+.ci-text {
+  position: absolute; top: 50%; left: calc(9% + 200 * var(--ci-u)); right: 30%;
+  transform: translateY(-50%) skewY(4deg);
+  display: flex; flex-direction: column; gap: calc(4 * var(--ci-u)); min-width: 0;
+}
+.ci-r .ci-text { left: 30%; right: calc(9% + 200 * var(--ci-u)); text-align: right; align-items: flex-end; transform: translateY(-50%) skewY(-4deg); }
+.ci-kind { font-family: var(--font-ui); font-size: max(11px, calc(22 * var(--ci-u))); letter-spacing: 0.12em; color: var(--ci-c1); text-shadow: 0 0 calc(8 * var(--ci-u)) rgba(0, 0, 0, 0.9); }
+.ci-name {
+  font-family: var(--font-title); font-size: calc(66 * var(--ci-u)); line-height: 1.08; white-space: nowrap;
+  color: #fff; -webkit-text-stroke: calc(2 * var(--ci-u)) rgba(0, 0, 0, 0.85); paint-order: stroke fill;
+  text-shadow: 0 0 calc(16 * var(--ci-u)) var(--ci-c1), 0 calc(3 * var(--ci-u)) 0 var(--ci-c2);
+  will-change: clip-path;
+}
+.ci-hero { font-family: var(--font-ui); font-size: max(12px, calc(26 * var(--ci-u))); opacity: 0.92; }
+.ci-quote { font-family: var(--font-body); font-size: max(11px, calc(22 * var(--ci-u))); opacity: 0.9; white-space: nowrap; color: #f4f0e6; }
+.ci-quote:empty, .ci-hero:empty { display: none; }
+
+/* 짧은 컷인: 이름 띠만 */
+.ci-short { height: calc(88 * var(--ci-u)); left: 18%; right: 18%; }
+.ci-short .ci-band { background: linear-gradient(90deg, var(--ci-team), rgba(10, 10, 16, 0.92) 30%, rgba(10, 10, 16, 0.92) 70%, var(--ci-team)); }
+.ci-short .ci-face, .ci-short .ci-art-box, .ci-short .ci-quote { display: none; }
+.ci-short .ci-text { left: 6%; right: 6%; flex-direction: row; align-items: baseline; justify-content: center; gap: calc(16 * var(--ci-u)); text-align: center; }
+.ci-short.ci-r .ci-text { left: 6%; right: 6%; align-items: baseline; }
+.ci-short .ci-name { font-size: calc(46 * var(--ci-u)); }
+.ci-short .ci-hero { font-size: max(11px, calc(20 * var(--ci-u))); }
+
+/* 격돌의 반쪽: 낮은 띠 둘 */
+.ci-pair { height: calc(184 * var(--ci-u)); }
+.ci-pair .ci-face { width: calc(120 * var(--ci-u)); height: calc(120 * var(--ci-u)); }
+.ci-pair .ci-text { left: calc(9% + 144 * var(--ci-u)); gap: calc(2 * var(--ci-u)); }
+.ci-pair.ci-r .ci-text { left: 30%; right: calc(9% + 144 * var(--ci-u)); }
+.ci-pair .ci-kind { font-size: max(10px, calc(18 * var(--ci-u))); }
+.ci-pair .ci-name { font-size: calc(48 * var(--ci-u)); }
+.ci-pair .ci-hero { font-size: max(11px, calc(21 * var(--ci-u))); }
+.ci-pair .ci-quote { font-size: max(10px, calc(18 * var(--ci-u))); }
+
+.ci-vs {
+  position: absolute; left: 50%; top: 51%;
+  padding: calc(10 * var(--ci-u)) calc(34 * var(--ci-u));
+  transform: translate(-50%, -50%) rotate(-8deg);
+  background: linear-gradient(90deg, var(--ci-c1), #fff 50%, var(--ci-c2));
+  border-radius: calc(8 * var(--ci-u));
+  box-shadow: 0 0 calc(30 * var(--ci-u)) rgba(255, 255, 255, 0.8), 0 0 0 calc(4 * var(--ci-u)) #111;
+}
+.ci-vs-text { font-family: var(--font-title); font-size: calc(64 * var(--ci-u)); color: #111; letter-spacing: 0.04em; }
+
+/* ── 궁극기: 화면 전체 ────────────────────────────────────────────────────── */
+
+.ci-ult { position: absolute; inset: 0; overflow: hidden; background: #07070b; }
+.ci-ult-art { position: absolute; inset: 0; transform-origin: 70% 45%; will-change: transform; }
+.ci-ult-art > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ci-ult-lines {
+  position: absolute; inset: 0; opacity: 0.28; mix-blend-mode: screen;
+  background-image: repeating-linear-gradient(100deg, transparent 0 calc(60 * var(--ci-u)), var(--ci-c1) calc(60 * var(--ci-u)) calc(66 * var(--ci-u)), transparent calc(66 * var(--ci-u)) calc(150 * var(--ci-u)));
+  animation: ci-flow 0.6s linear infinite;
+}
+.ci-ult-dim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 48%, rgba(0, 0, 0, 0) 70%); }
+.ci-ult-bar { position: absolute; left: 0; right: 0; height: 11%; background: #000; }
+.ci-ult-bar::after { content: ''; position: absolute; left: 0; right: 0; height: calc(4 * var(--ci-u)); background: linear-gradient(90deg, var(--ci-c1), var(--ci-c2), var(--ci-team)); }
+.ci-ult-bar-top { top: 0; }
+.ci-ult-bar-top::after { bottom: 0; }
+.ci-ult-bar-bot { bottom: 0; }
+.ci-ult-bar-bot::after { top: 0; }
+.ci-ult-text { position: absolute; left: 6%; bottom: 17%; max-width: 62%; display: flex; flex-direction: column; gap: calc(6 * var(--ci-u)); }
+.ci-ult-tag {
+  align-self: flex-start; padding: calc(4 * var(--ci-u)) calc(16 * var(--ci-u));
+  font-family: var(--font-title); font-size: calc(26 * var(--ci-u)); letter-spacing: 0.2em; color: #111;
+  background: linear-gradient(90deg, var(--ci-c1), var(--ci-c2)); border-radius: calc(4 * var(--ci-u));
+  animation: ci-blink 0.5s ease-in-out infinite alternate;
+}
+.ci-ult-name {
+  font-family: var(--font-title); font-size: calc(92 * var(--ci-u)); line-height: 1.05; white-space: nowrap;
+  -webkit-text-stroke: calc(3 * var(--ci-u)) rgba(0, 0, 0, 0.9); paint-order: stroke fill;
+  text-shadow: 0 0 calc(24 * var(--ci-u)) var(--ci-c1), 0 calc(5 * var(--ci-u)) 0 var(--ci-c2);
+}
+.ci-ult-hero { font-family: var(--font-ui); font-size: max(13px, calc(32 * var(--ci-u))); }
+.ci-ult-quote { font-family: var(--font-body); font-size: max(12px, calc(26 * var(--ci-u))); color: #f4f0e6; }
+.ci-ult-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+
+/* ── 타이밍 고리 (사람 골키퍼) ─────────────────────────────────────────────── */
+
+.ci-prompt { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.ci-prompt-win, .ci-prompt-ring {
+  position: absolute; left: 0; top: 0; width: calc(70 * var(--ci-u)); height: calc(70 * var(--ci-u)); border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.ci-prompt-win { border: calc(2 * var(--ci-u)) dashed rgba(255, 255, 255, 0.45); }
+.ci-prompt-ring { border: calc(5 * var(--ci-u)) solid #fff; box-shadow: 0 0 calc(10 * var(--ci-u)) rgba(255, 255, 255, 0.7), inset 0 0 calc(8 * var(--ci-u)) rgba(255, 255, 255, 0.5); }
+.ci-prompt-key {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+  width: calc(46 * var(--ci-u)); height: calc(46 * var(--ci-u)); line-height: calc(46 * var(--ci-u)); text-align: center; border-radius: 50%;
+  font-family: var(--font-title); font-size: calc(28 * var(--ci-u)); color: #111; background: #ffe27a;
+  box-shadow: 0 0 0 calc(3 * var(--ci-u)) #111;
+}
+.ci-z-ok .ci-prompt-ring { border-color: #c8ff7a; }
+.ci-z-good .ci-prompt-ring { border-color: #7cff7a; box-shadow: 0 0 calc(18 * var(--ci-u)) #7cff7a; }
+.ci-z-perfect .ci-prompt-ring { border-color: #ffe27a; box-shadow: 0 0 calc(26 * var(--ci-u)) #ffe27a, 0 0 calc(8 * var(--ci-u)) #fff; }
+.ci-z-good .ci-prompt-key, .ci-z-perfect .ci-prompt-key { background: #7cff7a; animation: ci-blink 0.12s linear infinite alternate; }
+.ci-grade {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  font-family: var(--font-title); font-size: calc(40 * var(--ci-u)); color: #fff;
+  -webkit-text-stroke: calc(2 * var(--ci-u)) #111; paint-order: stroke fill;
+}
+.ci-grade-perfect { color: #ffe27a; }
+.ci-grade-good { color: #7cff7a; }
+.ci-grade-miss { color: #c9ced8; }
+
+/* ── 격돌 막대 ────────────────────────────────────────────────────────────── */
+
+.ci-clash {
+  position: absolute; left: 50%; top: 79%; width: calc(760 * var(--ci-u));
+  transform: translate(-50%, -50%);
+  display: grid; grid-template-columns: calc(200 * var(--ci-u)) 1fr calc(200 * var(--ci-u)); align-items: center; gap: calc(12 * var(--ci-u));
+}
+.ci-clash-side { display: flex; align-items: center; gap: calc(8 * var(--ci-u)); min-width: 0; }
+.ci-clash-r { flex-direction: row-reverse; text-align: right; grid-column: 3; grid-row: 1; }
+.ci-clash-l { grid-column: 1; grid-row: 1; }
+.ci-clash-face { flex: none; width: calc(60 * var(--ci-u)); height: calc(60 * var(--ci-u)); border-radius: calc(8 * var(--ci-u)); overflow: hidden; box-shadow: 0 0 0 calc(3 * var(--ci-u)) var(--ci-a); }
+.ci-clash-r .ci-clash-face { box-shadow: 0 0 0 calc(3 * var(--ci-u)) var(--ci-b); }
+.ci-clash-face canvas { display: block; width: 100%; height: 100%; }
+.ci-clash-txt { display: flex; flex-direction: column; min-width: 0; text-shadow: 0 0 calc(6 * var(--ci-u)) #000, 0 0 calc(2 * var(--ci-u)) #000; }
+.ci-clash-name { font-family: var(--font-ui); font-size: max(11px, calc(20 * var(--ci-u))); white-space: nowrap; }
+.ci-clash-sp { font-family: var(--font-title); font-size: max(11px, calc(18 * var(--ci-u))); color: var(--ci-a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-clash-r .ci-clash-sp { color: var(--ci-b); }
+.ci-clash-mash { flex: none; min-width: calc(34 * var(--ci-u)); font-family: var(--font-title); font-size: calc(30 * var(--ci-u)); color: #ffe27a; -webkit-text-stroke: calc(1.5 * var(--ci-u)) #111; paint-order: stroke fill; text-align: center; }
+.ci-clash-bar {
+  grid-column: 2; grid-row: 1; position: relative; height: calc(30 * var(--ci-u)); border-radius: calc(15 * var(--ci-u));
+  background: #15161c; box-shadow: 0 0 0 calc(3 * var(--ci-u)) #111, 0 0 calc(20 * var(--ci-u)) rgba(0, 0, 0, 0.6); overflow: visible;
+}
+.ci-clash-fill { position: absolute; top: 0; bottom: 0; width: 100%; }
+.ci-clash-fill-l { left: 0; transform-origin: 0 50%; border-radius: calc(15 * var(--ci-u)) 0 0 calc(15 * var(--ci-u)); background: linear-gradient(90deg, var(--ci-ta), var(--ci-a)); }
+.ci-clash-fill-r { right: 0; transform-origin: 100% 50%; border-radius: 0 calc(15 * var(--ci-u)) calc(15 * var(--ci-u)) 0; background: linear-gradient(270deg, var(--ci-tb), var(--ci-b)); }
+.ci-clash-spark {
+  position: absolute; top: 50%; width: calc(26 * var(--ci-u)); height: calc(46 * var(--ci-u)); transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, #fff 0%, #fff 35%, rgba(255, 230, 140, 0.8) 60%, transparent 100%);
+  animation: ci-blink 0.08s linear infinite alternate;
+}
+.ci-clash-label {
+  position: absolute; top: calc(-46 * var(--ci-u)); font-family: var(--font-title); font-size: calc(30 * var(--ci-u)); color: #ffe27a;
+  -webkit-text-stroke: calc(1.5 * var(--ci-u)) #111; paint-order: stroke fill; animation: ci-blink 0.18s ease-in-out infinite alternate;
+}
+.ci-clash-label-l { left: calc(40 * var(--ci-u)); }
+.ci-clash-label-r { right: calc(40 * var(--ci-u)); }
+
+@keyframes ci-dash { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: calc(-260 * var(--ci-u)) 0; mask-position: calc(-260 * var(--ci-u)) 0; } }
+@keyframes ci-flow { from { background-position: 0 0, 0 0; } to { background-position: calc(-240 * var(--ci-u)) 0, calc(-380 * var(--ci-u)) 0; } }
+@keyframes ci-blink { from { opacity: 1; } to { opacity: 0.55; } }
+
+/* 좁은 화면(세로가 짧은 가로 모바일): 띠 글자를 줄인다 */
+@media (max-height: 420px) {
+  .ci-name { font-size: calc(54 * var(--ci-u)); }
+  .ci-clash { width: calc(680 * var(--ci-u)); }
+}
