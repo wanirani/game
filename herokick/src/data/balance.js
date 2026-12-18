@@ -455,7 +455,7 @@ export const BALANCE = {
     ultimateMinX: -15, // 궁극기는 자기 골 구역 밖에서만
     powerGuide: { shot: [60, 85], save: [65, 90], dribble: [50, 80], defense: [50, 80], ultimate: [95, 105] },
     aim: { goalHalf: 2.2, autoSide: 1.8, defaultY: 1.2, startY: 0.6 },
-    queuePriority: ['save', 'defense', 'shot', 'dribble'], // 같은 틱에 겹치면 이 순서로 컷인
+    queuePriority: ['save', 'defense', 'shot', 'ultimate', 'dribble'], // 같은 틱에 겹치면 이 순서로 컷인 (같은 종류끼리는 공에 가까운 쪽 → 난수, ARCHITECTURE 20.4)
     hitCancel: true, // 타격이 맞았을 때 그 동작을 끊고 필살기로 이어 갈 수 있다
     duel: { random: 5, loserStaggerTicks: 30, dashCutTicks: 10 }, // 필살 돌파 대 필살 수비: power 비교(동점은 수비 승)
     // 슛 위력 S = power · f(d) + perShotStat · (슛 - 5) + bonus - 손실 ± random
@@ -563,6 +563,24 @@ export const BALANCE = {
       catch: { matchup: { split: 0, giant: -6 }, ignorePosition: true, parryToCatch: 0.5 },
       punch: { powerBonus: 5, reflectSpeed: 26, reflectAngle: 0.4363, reflectHitDist: 10, reflectPoise: 50, perfectDelta: -20, perfectShotPower: 40 },
       time: { stopTicks: 45, goalSpan: 20 }, // Δ > 0 일 때 골 확률 = clamp(Δ / goalSpan, 0, 1)
+    },
+    // 발동 동작(BRIEF 5.1 의 2박자). lead = 화면에서 걸리는 실제 틱(0.6–1.2초), at = 차는 점 [왼쪽+ · 위 · 앞] m,
+    // advance = 선수가 나아가는 거리 m, pre = 앞 동작이 차지하는 비율, pop = 공 띄우기 모양 (ARCHITECTURE 14.5)
+    choreo: {
+      ultPre: 48, // 궁극기: 발동 동작 앞에 붙는 소환 준비의 실제 틱
+      launch: {
+        overhead: { lead: 42, at: [0.32, 2.02, -0.28], advance: 0, pre: 0, pop: 'lob' },
+        volley: { lead: 42, at: [-0.45, 1.5, 0.65], advance: 0, pre: 0, pop: 'lob' },
+        spin: { lead: 44, at: [0.78, 0.95, 0.8], advance: 0, pre: 0, pop: 'spiral' },
+        stomp: { lead: 60, at: [0.1, 1.07, 0.72], advance: 0, pre: 0.4, pop: 'bounce' },
+        charge: { lead: 60, at: [-0.26, 1.37, 1.05], advance: 0, pre: 0.5, pop: 'hover' },
+        heel: { lead: 38, at: [-0.56, 1.46, 0.78], advance: 0, pre: 0, pop: 'lob' },
+        flying: { lead: 40, at: [-0.09, 1.55, 1.22], advance: 1.6, pre: 0.3, pop: 'lob' },
+        header: { lead: 36, at: [-0.2, 1.63, 0.79], advance: 1.8, pre: 0, pop: 'lob' },
+        skyfall: { lead: 54, at: [0.3, 3.2, 0.79], advance: 0.8, pre: 0, pop: 'high' },
+        rapid: { lead: 60, at: [0.66, 1.12, 0.79], advance: 0.6, pre: 0, pop: 'pin' },
+        summon: { lead: 60, at: [0, 2.0, 1.6], advance: 0, pre: 0.4, pop: 'high' },
+      },
     },
     ultimate: {
       windupScale: 1.5, powerBonus: 20, hitRadiusScale: 1.5, blockerLossScale: 0.5, wallLossScale: 0.5,
@@ -758,7 +776,7 @@ export const BALANCE = {
       spirit: { name: '혼', primary: '#4FFFD2', secondary: '#C59BFF', glow: '#00FFC8', motif: ['도깨비불', '먹 붓자국', '짐승 기운 실루엣'], sound: '북 한 방 + 기합 + 징' },
     },
     // 품질 단계별 입자 수 배율
-    particleScale: { low: 0.35, mid: 0.7, high: 1.0 },
+    particleScale: { low: 0.35, mid: 0.7, high: 1.0, ultra: 1.0 },
     trailLength: { normalShot: 0.35, specialShot: 1.2 }, // 초
     trailSpeed: { streak: 20, flame: 28 },
     decalSeconds: 6, // 필살기가 땅에 남기는 자국 // 공 속도가 이 이상이면 흰 줄기 / 팀 색 불꽃 줄기
@@ -786,9 +804,9 @@ export const BALANCE = {
       cutin: 'full', // 'full' | 'short' | 'off'
       shakeScale: 1.0, // 0–1.5
       haptics: true,
-      quality: 'auto', // 'low' | 'mid' | 'high' | 'auto'
+      quality: 'auto', // 'low' | 'mid' | 'high' | 'ultra' | 'auto' — ultra 는 자동 조절이 올라가서만 닿는다 (ARCHITECTURE 17.1)
       volume: { music: 0.7, sfx: 0.9, crowd: 0.6, voice: 0.8 },
-      autoSwitch: 'assist', // 'on' | 'assist' | 'off'
+      autoSwitch: 'assist', // 'always' | 'assist' | 'off' — 'on' 은 'always' 의 옛 이름으로 받는다 (ARCHITECTURE 8.1)
       radar: true,
       camera: 'normal',
     },

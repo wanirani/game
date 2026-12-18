@@ -2,10 +2,11 @@
 
 이 문서는 **구속력 있는 계약**이다. 열 명 남짓의 구현자가 서로 묻지 않고 동시에 만들 수 있도록 파일 경로, 담당, 함수 서명, 상태·사건·명령의 모양, 시간 규칙, 에셋 이름, 디버그 훅, 성능 예산, 제작 순서를 정한다.
 
-- **우선순위**: 소유자 요청 원문 > `BRIEF.md` > 이 문서 > `GDD.md` > `ANIM.md` · `ROSTER.md` · `PIPELINE.md`. 문서끼리 어긋나면 위쪽이 이긴다. GDD 를 바로잡은 곳은 19장에 모았다.
+- **우선순위**: 소유자 요청 원문 > `BRIEF.md` > 이 문서 > `GDD.md` > `ANIM.md` · `ROSTER.md` · `PIPELINE.md`. 문서끼리 어긋나면 위쪽이 이긴다. GDD · ANIM.md · ROSTER.md · 데이터 파일의 설명을 바로잡은 곳은 19장에, 검수에서 메운 빈 곳은 20장에 모았다.
 - **숫자의 정본**은 `src/data/balance.js` · `src/data/pitches.js` · `src/data/roster.json` 이다. 이 문서는 숫자를 다시 정하지 않는다. 이 문서에 적힌 숫자는 (가) 데이터 파일에 없는 구현 상수이거나 (나) 설명용 인용이다. (나)가 데이터 파일과 다르면 데이터 파일이 맞다.
 - **정하는 것**: 모듈 사이의 경계. **정하지 않는 것**: 모듈 안쪽의 구현 방법.
 - 이 문서의 이름·서명을 바꿔야 하면 코드를 먼저 바꾸지 말고 보고서에 "요청"으로 적는다. 계약에 없는 공개 함수를 더하는 것은 자유지만, 다른 모듈은 계약에 있는 것만 믿는다.
+- **장 차례**: 0 용어 · 1 모듈 지도 · 2 공통 규약 · 3 데이터 창구 · 4 시뮬레이션 상태 · 5 선수 상태 기계 · 6 입력 명령 · 7 한 틱의 순서 · 8 시뮬레이션 공개 API · 9 사건 · 10 시간 제어 계약 · 11 core 의 API · 12 렌더 쪽 API · 13 에셋 · 14 애니메이션 · 15 정규 클립의 리타깃 · 16 테스트 · 디버그 계약 · 17 성능 예산과 모바일 · 18 제작 순서 · 19 GDD · ANIM 를 바로잡은 곳과 남은 문제 · 20 검수 — 빈 곳을 메운 결정(마지막 절 20.14 가 검수 기록).
 
 ## 0. 용어
 
@@ -83,14 +84,14 @@
 
 | 파일 | 내용 |
 |---|---|
-| `src/sim/ai/index.js` | 창구: `initAI` `thinkAI` `aiClashMash` `aiGkSpecialDecision` (8.5절) |
+| `src/sim/ai/index.js` | 창구: `initAI` `thinkAI` `aiClashMash` `aiGkSpecial` (8.5절) |
 | `src/sim/ai/team.js` `field.js` `gk.js` `util.js` | 팀 대형·지원, 필드 선수 결정, 골키퍼의 **판단**, 공용 계산 |
 
 ### 1.5 sim-specials — 담당 `sim-specials`
 
 | 파일 | 내용 |
 |---|---|
-| `src/sim/specials/index.js` | 창구: `initSpecials` `specialKindFor` `canUseSpecial` `requestSpecial` `interruptSpecial` `updateSpecials` `onCineStart` `onCineTick` `onCineEnd` `promptPress` (8.6절) |
+| `src/sim/specials/index.js` | 창구: `initSpecials` `specialKindFor` `canUseSpecial` `requestSpecial` `commitSpecialRequests` `interruptSpecial` `updateSpecials` `onCineStart` `onCineTick` `onCineEnd` `promptPress` (8.6절) |
 | `src/sim/specials/choreo.js` | 발동 동작 표 `CHOREO` (공 띄우기·준비 동작 길이, 14.5절) |
 | `src/sim/specials/shot.js` | 필살 슛 공통(위력 S, 조준, 판정면) + 원형 여덟 |
 | `src/sim/specials/dribble.js` `defense.js` `save.js` | 돌파 다섯, 수비 다섯(힘겨루기 포함), 세이브 넷 |
@@ -304,7 +305,7 @@ export { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 | 시스템 | `hk-system` | 100 | core | 가로 돌리기 덮개, 로딩, 오류, 디버그 |
 
 - `#hk-root` 는 `position: fixed; inset: 0; width: 100vw; height: 100dvh; overflow: hidden; touch-action: none; user-select: none`.
-- CSS 파일이 아직 없으면 404 가 날 뿐 게임은 돈다. 각 담당은 자기 CSS 를 빈 파일로라도 먼저 만든다.
+- CSS 파일이 아직 없어도 게임은 돈다(`tools/serve.mjs` 는 없는 `css/*.css` 에 빈 CSS 를 준다 — 16.4절. 다른 서버에서는 404 가 날 뿐이다). 각 담당은 자기 CSS 를 빈 파일로라도 먼저 만든다.
 - `<html data-hk>` 는 `loading` → `ready` (또는 `error`) 로 바뀐다. 자동화가 이것을 기다린다.
 - 글꼴은 `css/fonts.css` 가 정한 변수 `--font-title`(제목·붓글씨 대용) · `--font-ui`(화면 글자) · `--font-body`(본문)만 쓴다.
 
@@ -410,7 +411,7 @@ export const IMPACTS = ['flash', 'shock', 'crack', 'burst', 'freeze'];
 export const CAMERAS = ['orbit', 'low', 'top', 'side', 'dolly'];
 export const ATK_STYLES = ['fist', 'kick', 'sword', 'heavy', 'magic'];
 export const DIFFICULTIES = ['easy', 'normal', 'hard', 'legend'];
-export const QUALITIES = ['low', 'mid', 'high', 'auto'];
+export const QUALITIES = ['low', 'mid', 'high', 'ultra', 'auto'];     // 17.1절. 'ultra' 는 GDD 16.3 에 없던 단계 (19장)
 export const DEVICES = ['kb', 'pad0', 'pad1', 'pad2', 'pad3', 'touch', 'script'];
 export const EVENTS = [ /* 9장의 사건 이름 전부, 9장에 적힌 순서대로 */ ];
 ```
@@ -463,6 +464,7 @@ Match {
   clash: Clash|null          격돌 (4.7절)
   golden: { ticks: int, stage: 0|1|2|3 }      골든골 경과와 단계 (1 기력 폭주, 2 골키퍼 약화, 3 골키퍼 탈진)
   goal: GoalInfo|null        마지막 골. 다음 킥오프 휘슬에 null 이 된다
+  protect: { team: 0|1, t: number, taker: int } | null    킥오프 보호 구역 — 수비 팀 · 남은 세계 틱 · 킥오프 선수 (20.2절)
   result: Result|null        경기가 끝나면 채워진다
   rng: { sim:{s:int}, ai:{s:int}, cos:{s:int} }   난수 줄기 셋 (8.3절)
   events: Event[]            이번 틱의 사건 (9장). step() 이 시작할 때 비운다
@@ -487,6 +489,7 @@ Result   { winner: 0|1|−1, score:[int,int], golden: bool, mvp: playerId, ticks
 - 후반이 동점으로 끝나고 `cfg.options.golden` 이 참이면 `fulltime` 을 거치지 않고 `period = 3`, 팀 0 킥오프.
 - 버저비터: 시계가 다했을 때 `ball.shot` 이나 `ball.sp` 가 살아 있으면 그것이 결판날 때까지 `play` 를 잇는다(`clock.buzzer` 가 한도까지).
 - 화면 없는 실행(`cfg.headless`)은 `intro` 를 건너뛰고, 정렬을 1틱으로, `goal` · `halftime` · `fulltime` 을 1틱으로 줄인다. 세계의 결과는 같다 (8.3절).
+- **결과를 남기는 값은 `play` 에서만 나아간다.** 위처럼 단계의 길이가 실행마다 달라지므로, `play` 가 아닌 단계에서는 기력의 자연 회복 · 해저드의 타이머(7장 8단계) · AI 의 결정 주기 · 개체(`ents`)의 남은 틱 · 교착 타이머를 세지 않는다. 그동안 움직이는 것은 연출(정렬의 `scripted` 이동, `emote`, 그물 안 공의 물리)뿐이다. 그리고 **정렬이 끝나는 틱**에 선수(자리 · 방향 · 속도 0 · 스태미나 · 균형 가득 · `hitStop` 0 · 상태 `idle`)와 공(`placed`, 속도 · 회전 · `hitStop` 0)에 더해 시간(`time.hitStop = 0`, `time.slows = []`, `time.heavySlowCd = 0`)과 개체(남은 것을 모두 `entEnd{reason:'cancel'}` 로 끝낸다)를 맞춰 놓는다. 골의 슬로모션(`goal.slowmoTicks`)이 화면 없는 실행에서 다음 `play` 로 새어 들지 않게 하는 규칙이다 (16.6절의 `--equiv` 가 확인한다).
 
 ### 4.2 `Team`
 
@@ -518,7 +521,7 @@ Hint { a: 'pass'|'strike'|'barge'|'headerPass'|'gkThrow'|'mash'|'none',
        sId: specialId|null }   // s 를 누르면 나갈 필살기
 ```
 
-`hint` 는 rules.js 가 세계 틱마다 다시 계산한다. 터치 버튼의 글자, 버튼 안내, S 버튼의 원소 색이 이것만 본다.
+`hint` 는 rules.js 가 세계 틱마다 다시 계산한다 — 연출 정지 · 전체 히트스톱으로 끝나는 틱에도 `updateHints(match)` 로 다시 계산한다(정지 중의 `'mash'` 안내, 20.8절). 터치 버튼의 글자, 버튼 안내, S 버튼의 원소 색이 이것만 본다.
 
 ### 4.3 `Player`
 
@@ -795,11 +798,11 @@ stagger          → idle | move · stagger · launched · down
 launched         → down                                              땅에 닿는 틱. 이때 knockdown 사건
 down             → getup → idle (invuln = wakeInvulnTicks, 균형 가득)
 stun             → idle · stagger
-special          → idle | move · stagger(힘겨루기에서 짐)
+special          → idle | move · stagger(힘겨루기에서 짐) · gkHold(필살 세이브가 잡음) · launched | down(필살 세이브가 짐 — 14.5절 (라))
 gkDive           → gkHold(잡음) · down:'gk'(쳐낸 뒤 눕기) · idle
 gkHold           → kick:'gkThrow' | kick:'gkPunt'
 (모든 상태)       → emote · idle(scripted)                             단계가 play 를 벗어날 때 rules.js 가 강제한다
-idle             → out                                               골든골 3단계의 골키퍼
+(골키퍼의 모든 상태) → out                                          골든골 3단계가 되는 틱. 들고 있던 공은 그 자리에 놓인다 (20.7절)
 ```
 
 표에 없는 전이는 버그다. `cfg.debug` 일 때 `setState` 가 검사하고 던진다.
@@ -900,6 +903,7 @@ GkCommand =
                         cineQ 에 다음 것이 있으면 꺼내 cine 로 삼고(t = 0) specials.onCineStart(match, cine) 를 부른 뒤 이 단계를 처음부터 다시 본다
                         (길이 0 인 것은 곧바로 또 끝난다).
                         남은 cine 가 없으면 이 틱은 3 으로 **이어진다** — 세계가 움직인다.
+                    정지 중이라 여기서 끝나는 틱은 끝나기 직전에 rules.updateHints(match) 를 부른다 (20.8절).
  3. 시간 (time.js)    전체 히트스톱이 남았으면: hitStop −= 1, time.vis = 0, 모든 ts = 0, phaseTick += 1 하고 **여기서 끝낸다**.
                     아니면: slows 의 ticks 를 1씩 줄이고 다한 것을 지운다. time.scale = 남은 것 중 가장 작은 scale (없으면 1).
                     개체마다 ts 를 정한다 (10.2절). 국소 히트스톱이 남은 개체는 hitStop −= 1, ts = 0.
@@ -910,11 +914,12 @@ GkCommand =
  6. 행동 (actions.js · combat.js · keeper.js · specials/)
                     선수 id 순서로: 선입력과 명령을 보고 새 행동을 시작하거나 잇는다 (charge · kick · strike · slide · dodge · special 요청 …).
                     stateTick += ts. 접촉 틱을 넘은 kick · aerial 은 이때 공을 찬다.
+                    끝에 specials.commitSpecialRequests(match) — 이 틱에 받아들인 필살기 요청을 늘어세워 컷인을 건다 (20.4절).
  7. 선수 운동 (players.js)
-                    가속·회전·스태미나·넉백·중력·착지, 선수끼리 밀어내기, 경기장 경계, 석등(bumper), 걸음 위상.
+                    가속·회전·스태미나·넉백·중력·착지, 선수끼리 밀어내기, 경기장 경계(20.1절), 킥오프 보호 구역(20.2절), 석등(bumper), 걸음 위상.
  8. 필살기 · 해저드 (specials/ · hazards.js)
                     specials.updateSpecials(match): 필살기 상태, 개체(ents), 필살 슛의 궤적, 판정면 → 격돌 요청.
-                    hazards: 예고 → 발동 → 영향.
+                    hazards: 예고 → 발동 → 영향 (phase 가 play 일 때만 — 4.1절).
  9. 격투 (combat.js)  이번 틱에 판정이 나와 있는 모든 공격을 **모은 다음 한꺼번에** 적용한다 (맞교환). 발 뻗기 탈취, 절묘한 회피.
 10. 공 (physics.js · actions.js · keeper.js)
                     owned: 드리블 모델. held: 손에 붙인다. special: 8 에서 이미 옮겼다. free: 물리 부분 스텝, 벽·골대·그물·몸.
@@ -975,6 +980,7 @@ createMatch({
 - 빠진 칸은 기본값으로 채운다. 모르는 칸은 `Error`.
 - `match.cfg` 에는 정규화한 것이 들어간다: `home` · `away` 는 `ResolvedTeam`, `halfTicks = halfSeconds × 60`, `difficulty` 는 길이 2 배열, `seed` 는 32비트 정수, `options.kiSpeed` 는 숫자.
 - `device` 는 `DEVICES` 중 하나이고 시뮬레이션은 뜻을 보지 않는다(입력기와 HUD 가 쓴다).
+- `options.autoSwitch` 의 `'on'` 은 `'always'` 의 다른 이름으로 받는다(`BALANCE.modes.options` 의 주석이 그렇게 적었다 — 19장).
 - 만든 직후의 `match`: `tick = 0`, `phase` 는 `intro`(또는 `kickoff`), 선수는 킥오프 자리(`BALANCE.field.spawn`, 팀 좌표), 기력은 `ki.start` · `ki.startCaptain` (또는 가득), `events = []`.
 - `practice.noClock` 이면 시계가 가지 않고 `halftime` · `fulltime` 이 없다. `infiniteKi` 면 기력이 줄지 않는다. `dummy` 는 팀 1 의 AI 를 정지·수비만·공격만으로 바꾼다(sim-ai 가 본다).
 
@@ -989,7 +995,7 @@ createMatch({
 1. 같은 `config`, 같은 `inputs` 열 → 같은 JS 엔진에서 **비트까지 같은** 상태 열. `hashMatch` 로 확인한다.
 2. 시뮬레이션 안에서 금지: `Math.random` · `Date` · `performance` · 전역 변수에 든 경기 상태 · 객체 열쇠의 순회 순서에 기댄 로직 · `Array.prototype.sort` 의 불안정한 비교(같으면 id 로 가른다). `tools/check.mjs` 가 앞의 셋을 잡는다.
 3. 난수는 `match.rng` 의 세 줄기만 쓴다. `sim` — 물리·격투·필살기의 흔들림. `ai` — AI 의 결정. `cos` — 결과에 영향이 없는 고르기(세리머니 종류 등). **연출 정지 동안과 `play` 가 아닌 단계에서는 `sim` · `ai` 줄기를 쓰지 않는다.**
-4. 그래서 사람이 없는 경기는 `headless` · `options.cutin` · `options.intro` · `opts.skipCine` 가 달라도 **`simTick` 으로 맞춘 세계의 상태 열이 같다.** `tools/simtest.mjs --equiv` 가 피리어드가 끝날 때마다의 해시로 확인한다. 이를 위해: 킥오프 정렬이 끝나는 틱에 선수를 정확한 자리로 맞춰 놓고, AI 쪽의 격돌 연타 수와 골키퍼 타이밍은 격돌·타이밍이 **시작될 때** 한 번에 뽑는다.
+4. 그래서 사람이 없는 경기는 `headless` · `options.cutin` · `options.intro` · `opts.skipCine` 가 달라도 **`play` 단계의 세계 틱으로 맞춘 세계의 상태 열이 같다.** `tools/simtest.mjs --equiv` 가 킥오프 정렬 틱과 피리어드가 끝날 때마다의 `worldHash` 로 확인한다(16.6절). 이를 위해: 킥오프 정렬이 끝나는 틱에 선수 · 공 · 시간 · 개체를 맞춰 놓고(4.1절), AI 쪽의 격돌 연타 수와 골키퍼 타이밍은 격돌·타이밍이 **시작될 때** 한 번에 뽑는다.
 5. `match` 는 4장의 직렬화 규칙을 지킨다. `deserialize(serialize(m))` 뒤에 이어 돌린 결과는 그냥 돌린 결과와 같다 (`simtest --determinism` 이 경기 중간에 한 번 갈아 끼워 확인한다).
 6. `hashMatch`: `tick`, `simTick`, `phase`, `score`, 선수 10명의 `x z y state ki`(소수 넷째 자리 반올림), 공의 `x y z`(같음), `rng` 의 세 값을 이 순서로 이어 붙인 문자열의 FNV-1a 32비트.
 7. 모듈 수준의 캐시는 **경기 상태가 아닌 것만** 둔다(데이터에서 미리 계산한 표 등). 한 프로세스에서 여러 경기를 번갈아 `step` 해도 섞이지 않아야 한다(대진표가 그렇게 돌린다).
@@ -1079,8 +1085,9 @@ export function aiGkSpecial(match, gkId, ctx)   // → { use: bool, grade: 'perf
 export function initSpecials(match)                 // createMatch 의 끝에 한 번
 export function specialKindFor(match, p, wantUlt)   // → 'shot'|'dribble'|'defense'|'ultimate'|null.  GDD 9.1 의 표 (공·진영·주장). hint 도 이것을 쓴다
 export function canUseSpecial(match, p, kind)       // → { ok: bool, id: specialId|null, reason: 'ok'|'ki'|'state'|'zone'|'busy'|'none' }
-export function requestSpecial(match, p, kind, chargeTicks)   // → bool. 기력을 쓰고 컷인을 건다. 실패하면 specialDenied 사건
-export function interruptSpecial(match, p, reason)  // 모으는 중이나 요청 뒤 컷인 전에 맞았을 때. 기력은 돌려준다
+export function requestSpecial(match, p, kind, chargeTicks)   // → bool. 받아들일지 가리고 기력을 쓴 뒤 이 틱의 목록에 넣는다. 실패하면 specialDenied 사건
+export function commitSpecialRequests(match)       // 7장 6단계의 끝에 한 번. 이 틱의 목록을 20.4절의 순서로 늘어세워 startCine 한다
+export function interruptSpecial(match, p, reason)  // 모으는 중이나 요청 뒤 컷인 전에 맞았을 때. 기력은 돌려준다 — 정지 지우기 · 사건은 20.3절
 export function updateSpecials(match)               // 세계 틱마다 (7장 8단계)
 export function onCineStart(match, cine)            // 연출 정지가 실제로 시작되는 틱 (바로 시작했든 줄을 섰다 차례가 왔든). special{phase:'cutin'} · clash{stage:'start'} 를 여기서 낸다
 export function onCineTick(match, cine)             // 연출 정지 중 매 틱 (조준, 격돌의 연타·막대). 길이 0 이면 한 번도 불리지 않는다
@@ -1088,8 +1095,8 @@ export function onCineEnd(match, cine)              // 연출 정지가 끝난 �
 export function promptPress(match, team)            // 사람의 S 가 타이밍 버튼으로 갔을 때
 ```
 
-- 필살기의 흐름: `requestSpecial` → `startCine` → `onCineStart` 에서 `special{phase:'cutin'}` → (정지) → `onCineEnd` 에서 `setState(p, 'special', …)` + `special{phase:'windup'}` → `updateSpecials` 가 준비 동작을 세고 → `special{phase:'release'}` → 원형의 진행 → `special{phase:'impact'}` (맞을 때마다) → `special{phase:'end'}`.
-- 같은 틱에 여러 필살기가 걸리면 `special.queuePriority` (세이브 → 수비 → 슛 → 돌파) 순으로 컷인을 세운다. `startCine` 이 그 순서로 `cineQ` 에 끼운다.
+- 필살기의 흐름: `requestSpecial` → `commitSpecialRequests` → `startCine` → `onCineStart` 에서 `special{phase:'cutin'}` → (정지) → `onCineEnd` 에서 `setState(p, 'special', …)` + `special{phase:'windup'}` → `updateSpecials` 가 준비 동작을 세고 → `special{phase:'release'}` → 원형의 진행 → `special{phase:'impact'}` (맞을 때마다) → `special{phase:'end'}`.
+- 같은 틱에 여러 필살기가 걸리면 `commitSpecialRequests` 가 `special.queuePriority` (세이브 → 수비 → 슛 → 궁극기 → 돌파) 순, 같은 종류는 공에 가까운 쪽, 그래도 같으면 `rng.sim` 으로 늘어세우고 그 순서로 `startCine` 한다 (20.4절). 도중에 끝날 때의 공 · 개체 · 기력은 20.3절, 소환물의 등장 · 퇴장은 20.6절.
 - 판정은 `combat.applyHit` 로, 공은 `physics.ball*` 로, 골키퍼의 결과는 `keeper.gkCatch` · `gkParry` 로 한다.
 - 타이밍 버튼(`match.prompt`)과 격돌(`match.clash`)의 주인이다. AI 쪽 값은 `ai.aiGkSpecial` · `ai.aiClashMash` 에 묻는다.
 - 쓸 수 있는 난수는 `match.rng.sim` (결과) 과 `match.rng.cos` (꾸밈) 이다.
@@ -1370,7 +1377,7 @@ frame {
 | 공 꼬리, 먼지, 필살 슛의 비행 이펙트, 그물 출렁임, 개체의 모습 | `worldDt` |
 | 타격 불꽃, 번쩍임, 의성어, 충격파 고리, 컷인 연출, 화면 이펙트 | `dt` — 히트스톱 동안 터져야 한다 |
 | 카메라의 이동·흔들림 | `dt` |
-| UI | `rawDt` (HUD 의 값은 상태에서) |
+| UI | `rawDt` (HUD 의 값은 상태에서). 다만 컷인 · 격돌 막대 · 타이밍 고리는 진행을 상태에서 읽고 잔움직임은 `dt` — 일시정지에 멈춘다 (20.8절) |
 | 소리 | 오디오 시계. 슬로모션 동안 세계 소리의 높낮이를 내리는 것은 audio 의 재량 (`match.time.vis` 를 본다) |
 | 날씨·관중 | `dt`. `cine.kind === 'timestop'` 인 동안은 서고 색이 빠진다 |
 
@@ -1391,12 +1398,12 @@ frame {
 export function createLoop({ tick, frame, hz = 60, maxSteps = 5 })
 // tick()   : step 한 번에 해당하는 일 (경기 장면이 sim.step 과 사건 배달을 넣는다)
 // frame(f) : 렌더 프레임마다 한 번. f 는 10.4절의 frame (worldDt 는 장면이 채운다)
-// → { start(), stop(), running, paused, setPaused(bool), speed, setSpeed(k), stepOnce(), renderOnce(), frameNo }
+// → { start(), stop(), running, paused, setPaused(bool), speed, setSpeed(k), stepOnce(n), renderOnce(), frameNo }
 ```
 
 - `requestAnimationFrame` 으로 돈다. 누적기에 `rawDt × speed` 를 더하고 `1/hz` 마다 `tick()`. 한 프레임에 `maxSteps` 까지. `alpha = 누적기 × hz`.
 - 탭이 가려졌다 돌아온 첫 프레임은 `rawDt = 0` 으로 친다(밀린 시간을 따라잡지 않는다).
-- `stepOnce()` 는 일시정지 중에 `tick()` 한 번 + `frame()` 한 번. `renderOnce()` 는 `frame()` 만. 자동화가 쓴다.
+- `stepOnce(n = 1)` 은 일시정지 중에 `tick()` n 번 + `frame()` 한 번. `renderOnce()` 는 `frame()` 만. 자동화가 쓴다(16.3절의 `__hk.step`).
 - `tick` 이나 `frame` 이 던지면 루프를 세우고 `ctx.ui.error()` 와 `__hk.errors` 로 보낸다.
 
 ### 11.2 입력 (`src/core/input.js`)
@@ -1459,6 +1466,7 @@ export function createSave()   // → { get(key, fallback), set(key, value), upd
 | `herokick.dream.0` `.1` `.2` | `CustomLineup` | ui |
 | `herokick.records` | 팀별 승·패·우승 수 | ui |
 | `herokick.practice` | 수련 과제 완료 표시 | ui |
+| `herokick.autoTier` | `{ v, tier, gpu }` — 품질 `auto` 가 마지막으로 머문 단계와 그때의 GPU 이름의 해시. 다음 실행의 첫 단계 (17.1절) | gfx-stage |
 
 `save.settings` 는 살아 있는 객체다(읽기 전용으로 쓴다). `setSetting` 이 값을 바꾸고 저장하고 bus `'settings'` 를 낸다.
 
@@ -1534,12 +1542,13 @@ export function createScenes(ctx)   // → { go(id, params) → Promise<result>,
 ```
 ctx = {
   params                     URL 매개변수 (16.1절)
-  settings                   save.settings (살아 있는 객체)
+  settings                   save.settings (살아 있는 객체) 위에 URL 값을 덮은 보기 (16.1절의 withOverrides)
   bus, save, assets, input, scenes
   loop                       지금 도는 루프 (경기 장면이 채운다)
   data                       src/data/index.js 의 이름공간 (ctx.data.getHero(…))
   dom: { root, canvas, fx2d, hud, cutin, touch, screens, system }
   quality                    지금의 품질 값 (17.1절). gfx-stage 가 채운다
+  debug                      디버그 도우미 { warn, error, panel, register, markReady } (16.3절). installDebug 가 채운다
   stage, chars, fx, camera, ui, audio      모듈 인스턴스. boot 가 이 순서로 만든다. 빈 구현일 수 있다 (18.3절)
   match                      지금 경기. 없으면 null
 }
@@ -1657,7 +1666,7 @@ export class Fx {
 | `hitStop` · `slowmo` | **아무것도 하지 않는다** — 시뮬레이션이 이미 걸었다 |
 | `sound` | 아무것도 하지 않는다 — audio 가 같은 사건에서 스스로 낸다 |
 
-- 필살기(GDD 14장): `special` 의 `release` 에 `choreo.impact` 다섯 연출 × 원소 열 가지, 비행 중에는 원형의 모습(`archetypes.js`) × 원소, `impact` 와 `hit` 에 원소의 맞음 이펙트. 색은 `special.fx.color/color2` 가 먼저고 없으면 `elementInfo(element)`.
+- 필살기(GDD 14장): `special` 의 `release` 에 `choreo.impact` 다섯 연출(값은 20.9절) × 원소 열 가지, 비행 중에는 원형의 모습(`archetypes.js`) × 원소, `impact` 와 `hit` 에 원소의 맞음 이펙트. 색은 `special.fx.color/color2` 가 먼저고 없으면 `elementInfo(element)`.
 - 개체(`ents.js`): `sync` 에서 `match.ents` 를 훑어 처음 보는 `id` 의 모습을 만들고, 없어진 `id` 의 모습을 치운다. `entSpawn` · `entEnd` 사건은 등장·퇴장의 **순간 이펙트**에만 쓴다.
 - 소환물(`summons.js`): `props/<summonId>.glb` (없으면 13.5절의 대역 도형). `summon` 사건의 `appear` · `act` · `leave` 에 등장·행동·퇴장을 연출한다.
 - 공 이펙트(`ballfx.js`): 빠르기가 `fx.trailSpeed.streak` 이상이면 흰 줄기, `flame` 이상이면 팀 색 불꽃 줄기. 공중 공의 낙하지점 고리(`ballLanding` 과 같은 계산을 렌더 쪽에서 — 공의 속도와 중력으로).
@@ -1680,7 +1689,8 @@ export class CameraDirector {
 ```
 
 - 기본은 GDD 12.1 의 중계 추적(`BALANCE.camera`). 목표점은 `lerp` 한 공과 조종 선수의 자리로 계산한다.
-- 샷은 사건으로 갈아탄다: `special{cutin}` → 시전자에게 다가감(`camera.special.dollyTicks`) · `special{windup}` → `ev.camera` 의 다섯 가지(`orbit` 시전자 둘레를 돈다 · `low` 발밑에서 올려다본다 · `top` 머리 위 · `side` 옆에서 수평 · `dolly` 뒤에서 밀고 들어간다) · `special{release}` 뒤 비행이 `chaseMinFlightTicks` 이상 남았으면 공 뒤를 쫓는다 · `clash{start}` → 옆에서 기울여(`camera.clash`) · `goal` → 골망 카메라 → 넣은 선수 둘레(`camera.goal`) · `perfectDodge` → fov 를 좁힌다(`camera.perfectDodge`) · `phase` 가 `intro` 면 경기장을 훑고, `halftime` · `fulltime` 은 넓게. 끝나면 `returnTicks` 에 걸쳐 중계로 돌아온다.
+- 샷은 사건으로 갈아탄다: `special{cutin}` → 시전자에게 다가감(`camera.special.dollyTicks`) · `special{windup}` → `ev.camera` 의 다섯 가지(`orbit` 시전자 둘레를 돈다 · `low` 발밑에서 올려다본다 · `top` 머리 위 · `side` 옆에서 수평 · `dolly` 뒤에서 밀고 들어간다 — 자리 · 보는 점 · 시야각은 20.10절) · `special{release}` 뒤 비행이 `chaseMinFlightTicks` 이상 남았으면 공 뒤를 쫓는다 · `clash{start}` → 옆에서 기울여(`camera.clash`) · `goal` → 골망 카메라 → 넣은 선수 둘레(`camera.goal`) · `perfectDodge` → fov 를 좁힌다(`camera.perfectDodge`) · `phase` 가 `intro` 면 경기장을 훑고, `halftime` · `fulltime` 은 넓게. 끝나면 `returnTicks` 에 걸쳐 중계로 돌아온다.
+- 필살 돌파 · 필살 수비(`kind` 가 `dribble` · `defense`)는 `ev.camera` 대신 GDD 12.2 의 당긴 중계 시점(거리 21 m, 시전자를 목표점에 70%)을 쓴다. 준비 동작이 6–16틱(`special.dribble` · `special.defense` 의 `windup`, 0.1–0.27초)이라 다섯 샷이 읽히기 전에 끝나기 때문이다 (19장).
 - 연출 샷은 실제 시간(`frame.dt`)으로 흐르므로 연출 정지 중에도 움직인다. 샷의 길이는 `match.cine.len − match.cine.t` 와 사건의 `ticks` 로 맞춘다.
 - 스틱의 방향은 카메라가 어디를 보든 바뀌지 않는다(6.1절).
 
@@ -1782,7 +1792,8 @@ for (const [key, path, name] of SLOTS) {
   catch (err) {
     if (!ctx.params.dev) throw err;                          // 보통은 오류 화면
     console.warn('[hk:core] 빈 구현으로 대신함:', key, err); // ?dev=1 일 때만
-    Cls = NULLS[key];  __hk.stubs.push(key);                 // src/dev/nullmods.js
+    Cls = (await import('../dev/nullmods.js')).NULLS[key];   // 18.3절. 빈 구현은 이때만 받는다
+    __hk.stubs.push(key);
   }
   ctx[key] = new Cls(ctx);
 }
@@ -1793,7 +1804,8 @@ for (const [key, path, name] of SLOTS) {
 import * as sim from '../sim/index.js';
 export default {
   id: 'match',
-  async enter(ctx, { config, context }) {
+  async enter(ctx, arg) {
+    const { config, context } = arg?.config ? arg : matchIntentFromParams(ctx.params, ctx.settings);   // ?auto=match 는 주소로 설정을 만든다 (16.1절)
     const { stage, chars, fx, camera, ui, audio, data, input, params } = ctx;
     const frameOrder = [stage, chars, fx, camera, ui.hud, audio];
     const eventOrder = [camera, stage, chars, fx, ui.hud, audio];
@@ -1811,7 +1823,7 @@ export default {
     for (const m of frameOrder) m.begin(match);
 
     for (let i = Math.round((params.ffwd ?? 0) * 60); i > 0; i--) sim.step(match, [], { skipCine: true });
-    if (params.do) sim.debugScenario(match, params.do);
+    for (const d of params.do ?? []) sim.debugScenario(match, d);   // ?do= · ?special= (16.1절)
     for (const m of frameOrder) m.resync(match);
 
     return new Promise((resolve) => {
@@ -1977,14 +1989,16 @@ export function drawCutin(canvas, hero, team, special)    // 그려 낸 컷인
 
 ### 13.5 소품 · 관중석 · 소환물
 
-**소품 목록.** `props/index.kit.json` · `index.themes1.json` · `index.themes2.json` (앞으로 늘면 `index.<이름>.json`) 이 `{ set, props: [{ id, file, tris, size:[x,y,z], theme, desc, anchor, emissive, … }] }` 모양으로 있다. gfx-stage 의 `props.js` 는 manifest 에서 `props/index.*.json` 을 모두 찾아 읽고 `id → 항목` 표를 만든다. `file` 은 목록마다 적는 법이 다르므로(`assets/props/goal.glb` / `goal.glb`) **마지막 조각만 떼어** `props/<그것>` 으로 읽는다. 목록이 하나도 없으면 manifest 의 `props/*.glb` 이름만으로 표를 만든다(크기는 받은 뒤 경계 상자에서).
+**배치의 정본은 `assets/props/layouts.json` 이다 (20.11절).** 아래의 맞춤표와 시드 배치는 그 파일이 없거나 그 경기장이 빠졌을 때의 대체다.
+
+**소품 목록.** `props/index.kit.json` · `index.themes1.json` · `index.themes2.json` · `index.backdrops.json` (앞으로 늘면 `index.<이름>.json`) 이 `{ set, props: [{ id, file, tris, size:[x,y,z], theme, desc, anchor, emissive, … }] }` 모양으로 있다. gfx-stage 의 `props.js` 는 manifest 에서 `props/index.*.json` 을 모두 찾아 읽고 `id → 항목` 표를 만든다. `file` 은 목록마다 적는 법이 다르므로(`assets/props/goal.glb` / `goal.glb`) **마지막 조각만 떼어** `props/<그것>` 으로 읽는다. 목록이 하나도 없으면 manifest 의 `props/*.glb` 이름만으로 표를 만든다(크기는 받은 뒤 경계 상자에서).
 
 **공통 시설(kit)** — 모든 경기장:
 
 | id | 놓는 자리 | 없을 때 |
 |---|---|---|
 | `goal` | 골라인 가운데 둘(x = ±22). 입구가 경기장 안쪽을 보게 돌린다. 그물은 Stage 가 만든다 | 흰 원기둥 셋(기둥 둘 + 가로대, 굵기 0.12) |
-| `fence` | 터치라인 밖 0.8 m 와 골라인 밖(골문 폭 제외)을 따라 이어 붙인다. `pitch.look.propsTheme` 에 따라 색만 바꾼다 | 높이 1.1 m 의 얇은 상자 띠 |
+| `fence` | 판의 앞면이 충돌 면(z = ±14, 골문 밖의 x = ±22)에 오도록 터치라인과 골라인(골문 폭 제외)을 따라 이어 붙인다 — 자리는 20.1절. `pitch.look.propsTheme` 에 따라 색만 바꾼다 | 높이 1.0 m(`field.fenceHeight`)의 얇은 상자 띠 |
 | `cornerflag` | 네 모서리 | 가는 원기둥 + 삼각 판 |
 | `stand` · `crowd_a/b/c` | `look.crowd` 가 참인 경기장: 카메라 맞은편(−Z) 긴 변에 관중석 셋, 양 끝(±X)에 하나씩. 카메라 쪽(+Z)에는 놓지 않는다(시야를 가린다) | 계단 모양 상자 + 색 점 관중(인스턴스 평면) |
 | `floodlight` | 네 귀퉁이 바깥. 밤 · 저녁 하늘이거나 `look.props` 에 조명 이름이 있을 때 | 긴 원기둥 + 빛나는 상자 |
@@ -2047,6 +2061,7 @@ export function drawCutin(canvas, hero, team, special)    // 그려 낸 컷인
 | `catch_thump` `parry_slap` | 골키퍼가 잡음 · 쳐냄 | 장갑 퍽 / 찰싹 |
 | `whoosh_time` | 절묘한 회피 | 아래로 훑는 필터 잡음 + 낮아지는 음(슬로모션 느낌) |
 | `sp_launch_<element>` `sp_hit_<element>` | 필살기 임팩트 · 적중 (`sp_launch` / `sp_hit` + `_` + 원소 열 가지) | 공통 굉음(40 Hz 붐 + 넓은 잡음 폭발) 위에 원소의 색: `fire` 타닥 잡음, `water` 물결 필터, `wind` 높은 휘파람, `earth` 낮은 우르릉, `thunder` 찢는 방전, `light` 맑은 화음, `dark` 거꾸로 부푸는 낮은 음, `ice` 유리 깨짐, `steel` 쇠 종, `spirit` 떨리는 합창 음 |
+| `sp_imp_flash` `sp_imp_shock` `sp_imp_crack` `sp_imp_burst` `sp_imp_freeze` | `special{release}` 의 `choreo.impact` (BRIEF 5.1 의 임팩트 다섯) — `sp_launch_<element>` 에 겹친다 | 20.9절의 조리법 |
 | `clash` | 격돌 결과 | 두 굉음이 부딪치는 긴 폭발(1.2초) |
 | `goal_net` | 골 | 그물 스침 + 낮은 붐 |
 | `hazard` | 해저드에 맞음 | 폭발 퍽 |
@@ -2082,7 +2097,7 @@ export function drawCutin(canvas, hero, team, special)    // 그려 낸 컷인
 
 ## 14. 애니메이션: 상태 → 클립
 
-배우의 자세는 **시뮬레이션 상태만으로** 정해진다. 애니메이터(`src/gfx/chars/animator.js`)는 틀 클립과 그 시각을 매 프레임 `p.state` · `p.sub` · `p.act` · `p.stateTick` · `p.stride` 에서 다시 계산한다 — 그래서 히트스톱에 정확히 멈추고, 슬로모션에 정확히 느려지고, 빨리 감기나 불러오기 뒤에도(`resync`) 같은 자세가 나온다. 클립은 담당 `anim` 의 공용 묶음(`assets/clips/`, 132줄 = 진짜 클립 120 + 다른 이름 1 + 거울상 8 + 대신 트는 줄 3)을 `src/gfx/animlib.js` 로 읽는다. 표는 `src/gfx/chars/animmap.js` 에 데이터로 옮긴다.
+배우의 자세는 **시뮬레이션 상태만으로** 정해진다. 애니메이터(`src/gfx/chars/animator.js`)는 틀 클립과 그 시각을 매 프레임 `p.state` · `p.sub` · `p.act` · `p.stateTick` · `p.stride` 에서 다시 계산한다 — 그래서 히트스톱에 정확히 멈추고, 슬로모션에 정확히 느려지고, 빨리 감기나 불러오기 뒤에도(`resync`) 같은 자세가 나온다. 클립은 담당 `anim` 의 공용 묶음(`assets/clips/`, 132줄 = 진짜 클립 123 + 다른 이름 1 + 거울상 8. 검수(ANIM.md 12장) 뒤 대신 트는 줄은 없다)을 `src/gfx/animlib.js` 로 읽는다. 표는 `src/gfx/chars/animmap.js` 에 데이터로 옮긴다.
 
 클립 이름의 출처와 품질 판정은 `docs/ANIM.md` 11장과 `assets/clips/index.json` 이 정본이다. 이 장은 **어느 상태에 어느 이름을 어떻게 트는가**를 정한다. ANIM.md 3–4장의 표와 다른 곳은 이 장이 이긴다(19장에 적었다).
 
@@ -2187,8 +2202,8 @@ tEv = tOf(ev)
 | `kick` · `lob` `chip` | `chip` | 같음 | 거울상이 없다 — 어느 발이든 `chip` |
 | `kick` · `gkThrow` | `gk_throw` | `sync` `release` | 공은 접촉 전까지 `getAnchor(id, 'handR')` 에 붙여 그린다 |
 | `aerial` · `volley` | `volley` / `volley_l` | `sync` `contact`, `sEv = act.contact` | |
-| `aerial` · `header` `headerPass` | `header` | 같음 | 지금은 `jump` 로 대신 트는 줄이다 → 덧입힘 `header_nod` 를 반드시 건다 (14.6절) |
-| `aerial` · `overhead` | `overhead_kick` | 같음 | 발이 뒤(−Z)로 지나간다. 시뮬레이션이 골문을 등진 선수에게만 허락하므로(`aerial.overhead.facingAway`) 몸을 돌릴 필요가 없다 |
+| `aerial` · `header` `headerPass` | `header` | 같음 | 진짜 클립이다(156 을 가공, `aim` −51° — ANIM.md 12장). 이름을 푸는 차례(14.6절)에서 `jump` 로 떨어졌을 때만 덧입힘 `header_nod` 를 건다 |
+| `aerial` · `overhead` | `overhead_kick` | `seg`: `[0, act.contact, stateLen]` ↔ `[0.30, tOf('contact'), tOf('land')]` (지금 값 0.30 · 0.70 · 1.00초), `yawOffset = π` | 클립은 돌아서는 반 바퀴를 구워 넣어(`aim` −167°) 발이 모델의 앞(+Z)으로 지나간다(ANIM.md 12.3절). 시뮬레이션은 골문을 등진 선수에게만 허락하므로(`aerial.overhead.facingAway`) 그림에서만 모델을 반 바퀴 돌려 세우고, 클립의 돌아서는 앞 0.30초와 되돌아서는 꼬리는 틀지 않는다 — 처음과 끝의 몸은 `p.yaw`(등진 쪽)를 보고, 발은 골 쪽으로 지나간다 |
 | (사건 `trap`, `kind: 'chest'`) | `block_hit` 의 0.03–0.38초 | 바탕 위에 0.35초 동안 윗몸만(`spine` 위쪽 뼈) | 상태가 아니라 사건으로 건다 |
 
 **격투 · 회피**
@@ -2267,7 +2282,7 @@ tEv = tOf(ev)
 
 - 맞출 이벤트는 `hit`. 그 이름이 없는 클립은 `contact`(`chip` `tackle_stand` `volley` `gk_punch`) 또는 `release`(`cast_quick` `cast_raise`)에 맞춘다 — `tOf` 는 `hit` → `contact` → `release` 순으로 찾는다.
 - 타격의 발동은 4–7틱(0.07–0.12초)이라 `sync` 가 클립의 앞머리를 건너뛰고 휘두르는 구간부터 튼다. 회복이 긴 클립(`atk3` `heavy` `cast_raise`)은 꼬리가 잘린다. 의도한 것이다.
-- `punch1` · `punch2` 는 지금 `index.json` 에서 `atk1` · `atk2` 로 대신 트는 줄(`fallback` · `bad`)이다. **대신 트는 줄에 절차 자세가 있으면 절차 자세가 이긴다**(14.6절의 규칙) — `fist` 의 1 · 2타는 `proc:jab` · `proc:hook` 으로 나가고, 진짜 클립이 들어오면 코드 변경 없이 그쪽으로 바뀐다.
+- `punch1` · `punch2` 는 검수에서 새로 산 191 · 193 의 진짜 클립이 되었다(ANIM.md 12장). 앞으로 어떤 줄이 다시 대신 트는 줄(`fallback` · `bad`)이 되면 **대신 트는 줄에 절차 자세가 있으면 절차 자세가 이긴다**(14.6절의 규칙)는 차례가 그대로 걸린다 — 그때 `fist` 의 1 · 2타는 `proc:jab` · `proc:hook` 으로 나간다.
 - 기의 무기는 **이펙트**다. 영웅 모델은 빈손이고(PIPELINE.md), 무기 메시를 손에 붙이지 않는다.
 - 접촉점 · 방향은 시뮬레이션의 `hit` 사건(`x, y, z, dx, dz`)을 쓴다. 클립의 `pts` 는 잔상의 방향을 잡는 데만 쓴다.
 
@@ -2278,7 +2293,8 @@ BRIEF 5.1 의 네 박자 가운데 **2박자(발동 동작)**를 시뮬레이션
 **(가) 시뮬레이션 쪽 — `CHOREO` (`src/sim/specials/choreo.js`)**
 
 ```js
-// BALANCE.special.choreo 가 생기면 그 값이 이긴다:  const L = BALANCE.special.choreo?.launch?.[name] ?? CHOREO.launch[name]
+// 정본은 BALANCE.special.choreo 다(2026-12-18 에 balance.js 로 옮겼다 — 20.14절).  export const CHOREO = BALANCE.special.choreo  로 쓴다.
+// 아래는 balance.js 에 든 값을 읽기 쉽게 옮긴 것이다. 다르면 balance.js 가 맞다.
 export const CHOREO = {
   ultPre: 48,           // 궁극기: 발동 동작 앞에 붙는 소환 준비의 실제 틱
   launch: {             // lead = 발동 동작이 화면에서 걸리는 실제 틱 (BRIEF 5.1: 0.6–1.2초 = 36–72)
@@ -2330,12 +2346,13 @@ u 가 1 을 넘는 틱:  공을 정확히 Pc 에 놓고 special{phase:'release',
 - 난수를 쓰지 않는다. 같은 필살기는 언제나 같은 길로 뜬다.
 - `launch` 가 `summon` 인 슛은 몸이 공에 닿지 않는다. 차는 점은 소환물의 포구 앞이고 `release` 에 소환물이 쏜다.
 - 돌파 · 수비 · 세이브에는 공 띄우기가 없다.
+- 띄우는 동안 공은 아무것도 건드리지 못하고 아무것도 공을 건드리지 못한다. 옆에 선 상대, `Pc` 의 상대, 해저드, 시전자 밀어내기는 20.5절. 소환물의 등장 · 행동 · 퇴장은 종류마다 20.6절.
 
 **(나) 그림 쪽 — 발동 동작의 클립 (`animmap.js` 의 `LAUNCH_ANIM`)**
 
 | `launch` | 앞 동작 (`v < act.pre`) | 본 동작 (`v ≥ act.pre`) 클립 [시작 → 이벤트, 초] | 맞출 이벤트 | `yawOffset` | `lift` (m) | 본 동작 클립이 없을 때 |
 |---|---|---|---|---|---|---|
-| `overhead` | — | `sp_overhead` [0 → 0.77] | `contact` | π | 0.6 | `overhead_kick` |
+| `overhead` | — | `sp_overhead` [0 → 0.77] | `contact` | 0 | 0.6 | `overhead_kick` |
 | `volley` | — | `sp_volley` [0 → 0.79] | `contact` | 0 | 0 | `volley` |
 | `spin` | — | `sp_spin` [0 → 0.88] | `contact` | 0 | 0 | `atk3` |
 | `stomp` | `sp_stomp` [0 → 0.40 = `land`] | `sp_axe` [0 → 0.75] | `contact` | 0 | 0 | `ground_slam` 뒤 `heavy` |
@@ -2350,7 +2367,7 @@ u 가 1 을 넘는 틱:  공을 정확히 Pc 에 놓고 special{phase:'release',
 - 시각: `seg` 방식으로 `v` 를 클립 시각에 잇는다. 앞 동작은 `v` 의 `[0, act.pre]` ↔ 표의 구간, 본 동작은 `[act.pre, 1]` ↔ `[0, tOf(이벤트)]`. 표의 초는 지금 `index.json` 의 값이고 코드는 `tOf` 로 읽는다. **`v = 1` (= `release` 사건의 틱)에 클립의 접촉 순간이 온다.**
 - 궁극기: `u < act.ultPre` 인 동안 `cast_big` 의 `[0.57 → 1.70]` (기를 모아 소환물을 부른다)을 틀고, 그 뒤 위 표로 넘어간다(0.1초에 섞는다).
 - `release` 뒤(`act.stage` 가 `active` · `recovery`): 본 동작 클립을 접촉 시각부터 `state` 방식으로 끝까지 튼다. 상태가 먼저 끝나면 다음 자세로 섞는다.
-- **`yawOffset`**: `sp_overhead` 는 뒤공중제비라 발이 뒤(−Z)로 지나가며 찬다. 그림에서만 몸을 반 바퀴 돌려 세워 공이 목표 쪽으로 나가게 한다(준비 동작의 첫 6틱에 돌아서고, 끝난 뒤 10틱에 되돌린다). `p.yaw` 는 그대로다.
+- **`yawOffset`**: 발동 클립은 검수에서 접촉 순간의 발이 모델의 앞(+Z)으로 지나가게 구워졌다(`aim`, ANIM.md 12.3절) — `sp_overhead` 는 클립 안에서 돌아서서 뒤공중제비를 하고 다시 앞을 본다. 그래서 표의 값은 모두 0 이고 모델은 `p.yaw`(목표 쪽)를 본다. 칸은 남겨 둔다: 0 이 아닌 값을 주면 그림에서만 그만큼 몸을 돌리고(준비 동작의 첫 6틱에 돌아서고, 끝난 뒤 10틱에 되돌린다) `p.yaw` 는 그대로다. 대체 클립 `overhead_kick` 으로 떨어졌을 때도 `aim` 이 구워져 있으므로 0 이다.
 - **`lift`** (`rootLift`): 그림에서만 몸을 더 띄운다. `spec.lift = lift × smoothstep(tTakeoff, tApex, τ)` (접촉 전), `lift × (1 − smoothstep(tEv, tLand, τ))` (접촉 뒤). `tTakeoff` · `tLand` = `m.air.t`, `tApex` = `m.air.tApex`. `air` 가 없는 대체 클립이면 `lift × smoothstep(0.2, 0.9, v)` 로 올리고 접촉 뒤 12틱에 내린다.
 - **발을 공에 맞추기**: `C` = 접촉 순간 그 부위의 세계 자리(`lib.pointOn(모델, 클립, 이벤트).p` 에 배우의 크기 · 방향(+ `yawOffset`) · 자리(+ `lift`)를 입힌 것), `B` = 지금 프레임의 공 자리(준비 동작의 끝에서는 `Pc`). 배우의 그림 자리에 `(Pc − C) × smoothstep(0.5, 1, v)` 를 더하고, `release` 뒤 10틱에 걸쳐 0 으로 되돌린다. 크기가 0.6 m 를 넘으면 0.6 으로 자르고 `__hk.warnings` 에 한 번 적는다(표의 `at` 이 클립과 어긋났다는 뜻이다). 영웅의 키가 1.8 m 가 아니어서 생기는 차이(최대 0.2 m)가 여기서 흡수된다.
 - 본 동작 클립이 없을 때는 표의 마지막 칸으로, 그것도 없으면 `proc:` 자세로 간다(14.6절). 어느 경우에도 공의 길과 `release` 의 틱은 달라지지 않는다.
@@ -2387,7 +2404,7 @@ u 가 1 을 넘는 틱:  공을 정확히 Pc 에 놓고 special{phase:'release',
 | `blink` | 덧입힘 `charge_ki` (웅크림). 사라지는 것은 fx 가 `setGhost` 로 | 보이지 않는다(`travelTicks`) | `run_stop` (`state`, `at` 0.05) — 도착점에서 미끄러지며 선다 |
 | `ride` | `jump` (`state`) — 탈것에 올라탄다 | `ride` (`loop`). `spec.lift` = 탈것의 올라서는 높이(`war_horse` 1.55 · `war_chariot` 0.6 · `ornithopter` 1.4 · 그 밖 1.2 m) | `land` (`state`) |
 | `clone` | `cast_quick` — `sync` `release`, `sEv = act.windup` | (상태가 곧 `move` 로 돌아간다 — `dribble`) | — |
-| `shock` | `sp_stomp` — `sync` `land`, `sEv = act.windup` | 이어서 | 이어서 끝까지 |
+| `shock` | 앞 40%: `jump` (`state`) → 나머지: `plunge` — `sync` `hit`, `sEv = act.windup` (ANIM.md 12.2절. `sp_stomp` 은 발동 `stomp` 의 앞 동작으로만 쓴다) | 이어서 | 이어서 끝까지 |
 | `rush` | `dash_strike` — `seg`: `windup` ↔ `[0, 0.74]` | `active` ↔ `[0.74, 0.95]` | `recovery` ↔ `[0.95, 1.33]` |
 | `pull` | `cast_raise` 의 `[0 → 0.50]` | `pull_rope` (`loop`) | 0.2초에 다음 자세로 |
 | `wall` | `cast_raise` — `sync` `release`, `sEv = act.windup` | — | 이어서 |
@@ -2405,13 +2422,13 @@ u 가 1 을 넘는 틱:  공을 정확히 Pc 에 놓고 special{phase:'release',
 | `magic` (옛 7) | `cast_quick` `cast_channel` `cast_channel_end` `cast_big` `cast_raise` `point` `cast_sweep` |
 | `story` (옛 18) | `talk1` `talk2` `talk3` `nod` `kneel_down` `kneel_up` `pickup` `pull_rope` `push` `open_door` `sit_down` `sit_idle` `cheer` `look_around` `carry` `wave` `bow` `lantern_look` |
 | `enemy` (옛 6) | `shamble` `limp` `scream` `rise` `brute_walk` `ground_slam` |
-| `soccer` (새 10 + 다른 이름 · 거울상) | `shot` (410 Kick_a_Soccer_Ball) `volley` (218) `slide_tackle` (517) `spin_move` (384) `strafe_l` (525) `dribble` (536) `overhead_kick` (452) `tackle_stand` (213) `chip` (209) `backpedal` (544) · `pass` = `shot` · 거울상 `shot_l` `pass_l` `volley_l` `slide_tackle_l` `spin_move_l` `strafe_r` |
-| `fight` (새 4 + 거울상) | `punch3` (198) `kick_high` (218) `shoulder` (220) `ready` (245) · 거울상 `shoulder_r` |
-| `keeper` (새 6 + 거울상) | `gk_dive_r` (429) `gk_catch_high` (465) `gk_punch` (214) `gk_scoop` `gk_throw` (280) `gk_ready` (250) · 거울상 `gk_dive_l` |
+| `soccer` (새 11 + 다른 이름 · 거울상) | `shot` (410 Kick_a_Soccer_Ball) `volley` (218) `slide_tackle` (517) `spin_move` (384) `strafe_l` (525) `dribble` (536) `overhead_kick` (452) `header` (156) `tackle_stand` (213) `chip` (209) `backpedal` (544) · `pass` = `shot` · 거울상 `shot_l` `pass_l` `volley_l` `slide_tackle_l` `spin_move_l` `strafe_r` |
+| `fight` (새 6 + 거울상) | `punch1` (191) `punch2` (193) `punch3` (198) `kick_high` (218) `shoulder` (220) `ready` (245) · 거울상 `shoulder_r` |
+| `keeper` (새 6 + 거울상) | `gk_dive_r` (465 를 옆으로 눕혀 다시 만듦) `gk_catch_high` (465) `gk_punch` (214) `gk_scoop` `gk_throw` (280) `gk_ready` (250) · 거울상 `gk_dive_l` |
 | `special` (새 19) | `sp_overhead` (413) `sp_volley` (207) `sp_flying` (422) `sp_header` (463) `sp_skyfall` (457) `sp_spin` (216) `sp_stomp` (257) `sp_axe` (215) `sp_charge` (206) `sp_heel` (399) `sp_rapid` (202) `sp_twister` (397) `sp_scissor` (456) `power_up` (17) `roar` (51) `whirl` (395) `charge_run` (512) `dash_strike` (19) `ride` (390) |
 | `emote` (새 6) | `celebrate_backflip` (452) `flex` (388) `celebrate_slide` (516) `victory` (412) `taunt` (88) `defeat_tantrum` (368) |
 | `react` (새 4) | `blown_away` (182) `shocked` (172) `stumble` (416) `burn_hop` (326) |
-| 대신 트는 줄 (`fallback` · `bad`) | `punch1` → `atk1` · `punch2` → `atk2` · `header` → `jump` — 사서 보니 못 쓸 동작이었다 |
+| 대신 트는 줄 (`fallback` · `bad`) | 없음 — 처음의 셋(`punch1` → `atk1` · `punch2` → `atk2` · `header` → `jump`)은 검수(ANIM.md 12장)에서 진짜 클립이 되었다. 아래 3번 규칙은 앞으로 생길 줄을 위해 남겨 둔다 |
 
 **이름을 푸는 차례** (`animator.js` 의 `pick(name)`). 게임 코드는 언제나 14.3–14.5절의 이름으로 부르고, 이 함수가 실제로 틀 것을 정한다.
 
@@ -2443,24 +2460,22 @@ u 가 1 을 넘는 틱:  공을 정확히 Pc 에 놓고 special{phase:'release',
 | `blown_away` | `launched` | `shocked` | `stun` | `stumble` | `stagger` |
 | `burn_hop` | `backhop` | | | | |
 
-`PROC_PREFER` — 대신 트는 줄보다 절차 자세가 나은 것: `punch1` → `jab`, `punch2` → `hook`. (`header` 는 `jump` 클립을 쓰되 덧입힘 `header_nod` 를 건다 — 14.3절.)
+`PROC_PREFER` — 대신 트는 줄보다 절차 자세가 나은 것: `punch1` → `jab`, `punch2` → `hook`. 지금은 대신 트는 줄이 없어 걸리지 않는다. (`header` 가 2번 규칙으로 `jump` 에 떨어지면 덧입힘 `header_nod` 를 건다 — 14.3절.)
 
 **더 구할 것 (2차 구매 요청 — 담당 `anim` · `asset` 에게).** 없어도 게임은 위의 차례로 돈다. 영웅을 더 리깅할 때 한 개씩 끼워 살 수 있다(PIPELINE.md ⑤). 이름은 그대로 `index.json` 에 넣으면 코드 변경 없이 쓰인다.
 
 | 순위 | 바라는 클립 이름 | Meshy 후보 (`tools/pipeline/meshy_actions.json` 의 번호) | 쓰임 | 그때까지 |
 |---|---|---|---|---|
-| 1 | `punch1` | 192 Right_Jab_from_Guard (또는 191 Left_Jab_from_Guard) | `fist` 의 1타 · 공중 1타 | `proc:jab` |
-| 1 | `punch2` | 193 Left_Hook_from_Guard (또는 197 Left_Short_Hook_from_Guard) | `fist` 의 2타 · 공중 2타 | `proc:hook` |
 | 2 | `knee` | 211 Boxing_Guard_Step_Knee_Strike | `kick` 의 2타 (지금 `tackle_stand`) | `tackle_stand` |
 | 2 | `elbow` | 212 Elbow_Strike | `heavy` 의 1타 (지금 `thrust`) | `thrust` |
 | 3 | `hammer` | 128 Heavy_Hammer_Swing (또는 237 Charged_Axe_Chop) | `heavy` 의 3타 (지금 `heavy` — 공중 내려찍기와 겹친다) | `heavy` |
 | 3 | `kip_up` | 406 Thomas_Flair_to_Jump_Up | 낙법 뒤 일어나기 (지금 `roll`) | `roll` |
 | — | `chip_l` `tackle_stand_l` | 사지 않는다 — `index.json` 에 거울상 줄만 더한다 | 왼발 칩 · 반대쪽 쓸어차기 | 오른발 것 |
 | — | `pass` | 사지 않는다 — 410 을 짧게 다시 잘라 따로 굽는다 (ANIM.md 8장) | 짧은 패스 | `shot` 을 1.6배속 |
-| — | `header` | 라이브러리에 쓸 만한 것이 없다 (ANIM.md 7 · 8장) | 헤더 | `jump` + `header_nod` 로 굳힌다 |
 
+- 처음 요청의 1순위였던 `punch1` · `punch2` 와 헤더(`header`)는 검수(ANIM.md 12장)에서 진짜 클립으로 들어와 이 표에서 뺐다.
 - `knee` `elbow` `hammer` `kip_up` 이 들어오면 `animmap.js` 의 14.4절 표에서 그 칸만 바꾼다(`lib.has('knee') ? 'knee' : 'tackle_stand'` 처럼 **있으면 쓰도록 미리 적어 둔다**).
-- 골키퍼 옆 다이빙은 라이브러리에 없다(`gk_dive_r` 는 파쿠르 볼트를 돌려 쓴 것). 덧입힘 `reach_ball` 로 팔을 공 쪽으로 뻗게 해서 메운다.
+- 골키퍼 옆 다이빙 `gk_dive_r` 는 465 Leap_Right_and_Catch 를 옆으로 눕혀 다시 만든 것이다(ANIM.md 12장). 손이 공에 꼭 닿지는 않으므로 덧입힘 `reach_ball` 로 팔을 공 쪽으로 뻗게 해서 맞춘다.
 
 ### 14.7 절차 자세 (`src/gfx/chars/procanim.js`)
 
@@ -2672,3 +2687,1435 @@ L_b(t) = P_b⁻¹ · D_b(t) · P_b · L_b(rest)  =  P_b⁻¹ · D_b(t) · W_b(re
 > 요청(담당 `anim`): `animlib.js` 에 `lib.addCanonical(name, canonClip, meta)` 를 더해 주면 절차 자세도 같은 캐시 · 같은 `lib.clip()` 으로 쓸 수 있다. 없어도 위 방법으로 돈다.
 
 ---
+
+## 16. 테스트 · 디버그 계약
+
+자동화(도구 넷, 스크린샷, 남의 실험실 장면)가 믿고 쓰는 것을 정한다. URL 매개변수(16.1절), 실험실 장면(16.2절), `window.__hk`(16.3절), 그리고 `tools/` 의 네 도구(16.4–16.7절)다.
+
+- 빌드가 없으므로 디버그 기능은 배포본에도 그대로 들어 있다. 대신 **매개변수가 없으면 아무 일도 하지 않고**, 디버그로 바꾼 값은 저장하지 않는다.
+- 도구가 만드는 것(스크린샷 · 보고서 · 실패한 경기)은 모두 `herokick/.work/` 아래에 둔다(`.gitignore` 에 이미 있다). 소스 폴더에 쓰지 않는다.
+- 도구의 끝 코드는 넷 모두 같다: `0` 통과(경고는 있어도 된다) · `1` 검사 실패 · `2` 쓰는 법이 틀렸거나 돌릴 수 없음(인자 오류, Playwright · Chromium 없음, 서버를 못 띄움).
+
+### 16.1 URL 매개변수 (`src/core/params.js`)
+
+```js
+export const PARAM_SPEC                               // { [name]: { type, values?, min?, max?, def } } — 아래 표를 옮긴 것. 표의 순서 = 열쇠 순서
+export function parseParams(search)                   // → Params (깊게 얼린 객체). 던지지 않는다
+export function matchIntentFromParams(params, settings)   // → { type: 'match', config, context }   loadData() 뒤에만. config 는 8.1절의 모양
+export function withOverrides(settings, params, bus)  // → 설정 보기. 읽기는 URL 값이 먼저, setSetting 이 그 열쇠를 바꾸면 URL 값을 버린다
+export function paramsToSearch(obj)                   // → '?scene=match&home=kor…'  PARAM_SPEC 순서로 쓴다. 도구 · 실험실이 주소를 만들 때
+```
+
+```
+Params {
+  …표의 이름: 읽은 값 (주소에 없으면 undefined — 쓰는 쪽이 `?? 기본값` 으로 읽는다. 12.8절의 params.ffwd ?? 0)
+  camArg: number[6] | undefined      cam=fixed:… 의 여섯 수
+  do: Scenario[] | undefined         8.7절의 시나리오 객체로 푼 것 (special= 은 끝에 덧붙는다)
+  raw: { [name]: string }            주소에 적힌 그대로
+  warnings: string[]                 무시하거나 고친 매개변수의 까닭
+}
+```
+
+**읽는 규칙.**
+
+- 형: `bool` 은 `1 true on yes` → 참, `0 false off no` → 거짓, 값 없이 이름만 있으면(`?mute`) 참. `int` · `num` 은 수로 읽고 `min`–`max` 밖이면 **잘라 넣는다**. `enum` 은 표의 값 가운데 하나. `id` 는 모양(`/^[a-z0-9_]+$/`)만 보고, 데이터에 있는지는 `loadData()` 뒤에 쓰는 쪽(`matchIntentFromParams`, 실험실 장면)이 본다. `str` 은 그대로.
+- 틀린 값은 버리고(`undefined`), 잘라 넣은 값은 고친 값을 쓴다. 어느 쪽이든 `params.warnings` 에 한 줄을 넣고 `console.warn('[hk:core] 매개변수 <이름>=<값>: <까닭>')` 을 낸다. **`console.error` 는 내지 않는다** — 틀린 주소 때문에 스크린샷이 실패하지 않게 하고, 엄격하게 보고 싶으면 `shot.mjs --strict-warn` 을 쓴다(16.5절).
+- 모르는 이름도 경고한다(오타를 잡으려고). `_` 로 시작하는 이름(`?_=123` 같은 캐시 깨기)은 조용히 무시한다.
+- 데이터에 없는 id(`home=xyz`)는 `matchIntentFromParams` 가 기본값으로 바꾸고 같은 방식으로 경고한다.
+- 매개변수는 **이번 실행에만** 쓰인다. `quality` · `cutin` · `camdist` · `autoswitch` 는 `withOverrides` 가 `ctx.settings` 위에 덮을 뿐 `herokick.settings` 에 쓰지 않는다(12.1절의 `ctx.settings`). 설정 화면에서 그 값을 바꾸면 덮개가 벗겨지고 바꾼 값이 저장된다.
+
+**(가) 장면 고르기**
+
+| 이름 | 형 · 값 | 없을 때 | 뜻 |
+|---|---|---|---|
+| `scene` | enum `title` `menu` `match` `viewer` `fxlab` `stagelab` `camlab` `uilab` `audiolab` `simview` | `auto=match` 면 `match`, 아니면 `menu` | 처음 들어갈 장면(11.8절). `title` 은 `scene=menu&screen=title` 의 줄임이다 — `parseParams` 가 `scene: 'menu'`, `screen: 'title'` 로 바꿔 넣는다. `boot` 는 고를 수 없다 |
+| `screen` | enum — 1.10절의 화면 15개 이름 | `'title'` | 메뉴 장면은 `ui.flow(params.screen ?? 'title')` 로 시작한다. 흐름이 시작할 수 없는 화면(`vs` `loading` `pause` `halftime` `result`)이면 경고하고 `title`. `uilab` 은 15개 모두를 받는다 |
+| `auto` | enum `match` | — | 메뉴 없이 바로 경기 (BRIEF 9장의 `?auto=match&home=kor&away=fra&pitch=moon&seed=1&ffwd=12`) |
+| `demo` | bool | 거짓 | 메뉴 장면이 흐름을 건너뛰고 AI 대 AI 관전 경기를 끝없이 잇는다. `i` 번째 경기의 시드는 `seed + i`, 팀 둘과 경기장은 `makeRng(seed + i, 'demo')` 로 고른다(`mode: 'demo'`). 아무 키나 화면을 누르면 `ui.flow('title')` 로 간다. 오래 돌리기 시험에도 쓴다 |
+| `mock` | bool | 거짓 | 경기 장면이 `sim` 대신 `src/dev/mockmatch.js` 의 회전목마(18.3절)로 상태와 사건을 만든다. 시뮬레이션 없이 렌더 모듈 여섯을 12.8절의 배선 그대로 돌리는 받침 |
+| `stub` | str — `ai` · `specials` 를 쉼표로 | — | 경기 장면이 `sim` 대신 `makeSim({ ai, specials })`(18.2절)로 만든 시뮬레이션을 쓰되, 고른 쪽을 `FallbackAI` · `FallbackSpecials` 로 바꾼다. `dev=1` 일 때만 듣는다 |
+| `load` | str — `.work/` 아래 경로 | — | `simview` 가 `simtest` 가 남긴 실패한 경기(`.work/simtest/fail-<seed>.json`, `serialize` 의 결과)를 `deserialize` 해서 그 틱부터 보여 준다. `.work/` 밖의 경로는 거절한다 |
+
+**(나) 경기 설정** — `auto=match` · `scene=match` · `demo` · `fxlab` 의 실제 경기가 읽는다. `matchIntentFromParams` 가 8.1절의 `config` 로 옮긴다.
+
+| 이름 | 형 · 값 | 없을 때 | `config` 의 칸 · 뜻 |
+|---|---|---|---|
+| `home` | id — 팀 id 또는 `dream0` `dream1` `dream2` | `'kor'` | `home`. `dreamN` 은 저장된 `herokick.dream.N` 의 `CustomLineup` (없으면 경고하고 기본값) |
+| `away` | id — 같음 | `'fra'` | `away`. `home` 과 같으면 roster 순서의 다음 팀 |
+| `pitch` | id — 경기장 id 또는 `random` | `PITCH_DEFAULT` | `pitch`. `random` 은 `makeRng(seed, 'pitch')` 로 고른다 |
+| `seed` | int 또는 str | `1` | `seed` (11.5절의 `hashSeed` 가 문자열도 받는다) |
+| `half` | int 10…600 (초) | `BALANCE.match.halfSeconds` | `halfSeconds` |
+| `diff` | enum `easy` `normal` `hard` `legend`, 또는 `<팀0>,<팀1>` | `'normal'` | `difficulty` |
+| `human` | enum `none` `0` `1` `both` | `auto=match` · `scene=match` 는 `0`, `demo` · `fxlab` 은 `none` | `humans` — 사람이 조종하는 팀. 스크린샷 도구는 언제나 `human=none` 을 붙인다(16.5절) |
+| `device` | enum — `DEVICES` 에서 `script` 를 뺀 것 | 터치 화면이면 `touch`, 아니면 `kb` | `humans[0].device`. 두 번째 사람은 `pad0` (첫 사람이 `pad0` 이면 `pad1`) |
+| `mode` | enum `quick` `practice` `demo` | `'quick'` | `mode`. 컵은 메뉴에서만 시작한다 |
+| `dummy` | enum `still` `defend` `attack` | `'still'` | `mode=practice` 일 때 `practice = { infiniteKi: true, dummy, noClock: true }` |
+| `hazards` | bool | `BALANCE.modes.options.hazards` | `options.hazards` |
+| `cutin` | enum `full` `short` `off` | `ctx.settings.cutin` | `options.cutin` |
+| `intro` | bool | **거짓** | `options.intro`. 주소로 여는 경기는 입장을 건너뛰어 `ffwd` 의 초가 킥오프 정렬부터 센다 |
+| `golden` | bool | 참 | `options.golden` |
+| `kispeed` | enum `normal` `fast` | `'normal'` | `options.kiSpeed` |
+| `kifull` | bool | `BALANCE.modes.options.kiStartFull` | `options.kiStartFull` |
+| `autoswitch` | enum `always` `assist` `off` (`on` = `always`) | `ctx.settings.autoSwitch` | `options.autoSwitch` |
+| `debug` | bool | 거짓 | `debug` (틱마다 불변식 검사) — 아래 (바)에도 있다 |
+
+`context` 는 `{ mode, cup: null, lesson: null, fromParams: true }` 다. 주소로 연 경기가 끝나면 경기 장면이 돌려준 `Summary` 로 `ui.after(summary, intent)` 를 불러 결과 화면을 거쳐 메뉴로 간다.
+
+`special=<id>` 가 있으면 `matchIntentFromParams` 는 그 필살기의 주인이 경기에 들어오게 팀을 고친다: 주인의 팀이 `home` 도 `away` 도 아니면, `home` 이 주소에 없을 때는 `home` 을, 있을 때는 `away` 를 주인의 팀으로 바꾼다.
+
+**(다) 진행 조작**
+
+| 이름 | 형 · 값 | 없을 때 | 뜻 |
+|---|---|---|---|
+| `ffwd` | num 0…3600 (초) | `0` | 첫 프레임 전에 `round(초 × 60)` 틱을 사건 없이 돌린다 (10.5절) |
+| `do` | str — 아래 짧은 문법 | — | 빨리 감기 뒤, 첫 프레임 전에 차례로 `sim.debugScenario` (12.8절) |
+| `special` | id — 필살기 id | — | `do` 의 끝에 `{ type: 'special', id }` 를 덧붙인다. 위의 팀 고치기도 한다 |
+| `speed` | num 0.1…8 | `1` | `loop.setSpeed` (10.5절). 디버그 전용 |
+| `freeze` | bool | 거짓 | 첫 프레임을 그린 뒤 `loop.setPaused(true)`. 그 뒤로는 `__hk.step(n)` 으로만 나아간다 (16.3절) |
+| `fps` | enum `30` `60` | `60` | 렌더 프레임의 상한. `30` 이면 `requestAnimationFrame` 두 번에 한 번 그린다. 시뮬레이션은 언제나 60Hz 다 (17.5절) |
+
+`do` 의 짧은 문법 — 항목을 `;` 로 잇는다. 수는 `Number()` 로 읽고, 틀린 항목은 경고하고 건너뛴다. `{` 로 시작하는 항목은 JSON 그대로의 시나리오다(주소에서는 `encodeURIComponent` 한다).
+
+```
+special:<id>                         → { type: 'special', id }
+ki:<v>   ki:<team>:<v>   ki:max      → { type: 'ki', team?, value }        max = BALANCE.ki.max
+ball:<x>:<y>:<z>[:<vx>:<vy>:<vz>]    → { type: 'ball', x, y, z, vx, vy, vz }   (속도를 빼면 0)
+give:<player>                        → { type: 'give', player }
+place:<player>:<x>:<z>[:<yaw>]       → { type: 'place', player, x, z, yaw }
+hit:<attacker>:<victim>:<kind>       → { type: 'hit', attacker, victim, kind }
+knockdown:<player>                   → { type: 'knockdown', player }
+shot:<player>:<charge>               → { type: 'shot', player, charge }
+goal:<team>                          → { type: 'goal', team }
+clock:<secondsLeft>                  → { type: 'clock', secondsLeft }
+hazard:<idx>                         → { type: 'hazard', idx }
+phase:<halftime|fulltime|golden>     → { type: 'phase', phase }
+```
+
+예: `?auto=match&human=none&seed=3&ffwd=20&do=ki:max;give:3;shot:3:0.95&freeze=1`.
+
+**(라) 화면 · 소리**
+
+| 이름 | 형 · 값 | 없을 때 | 뜻 |
+|---|---|---|---|
+| `cam` | enum `broadcast` `top` `side` `goal0` `goal1` `free` `fixed:<x>,<y>,<z>,<tx>,<ty>,<tz>` | `'broadcast'` | `camera.setMode(mode, arg)` (12.5절). `fixed:…` 는 `cam: 'fixed'`, `camArg: [6 수]` 로 푼다 |
+| `camdist` | enum `near` `normal` `far` | `ctx.settings.camera` | `camera.setPreset` |
+| `quality` | enum `low` `mid` `high` `ultra` `auto` | `ctx.settings.quality` | 품질 단계 (17.1절) |
+| `mute` | bool | 거짓 | `audio.setMuted(true)`. 잠금 풀기는 그대로 한다(17.5절의 길을 시험하려고) |
+| `touch` | bool | — | 참이면 터치 패드를 늘 보인다(12.6절). 거짓이면 터치 화면에서도 숨긴다 |
+| `hud` | bool | 참 | 거짓이면 `#hk-root` 에 `hk-nohud` 를 붙여 HUD · 터치 · 컷인 층을 숨긴다(깨끗한 스크린샷용). 화면 이펙트 층은 그대로 |
+| `assets` | bool | 참 | 거짓이면 `ctx.assets` 가 빈 목록(`{ v:1, files:{} }`)으로 시작한다 — 브라우저에서 "에셋 0개" 길을 시험한다(13장) |
+| `ph` | bool | 거짓 | 참이면 영웅 GLB 를 무시하고 모두 대역 인형으로 만든다(경기 · 보기 장면 모두) |
+| `lang` | enum `ko` | `'ko'` | 화면 글자는 한국어 하나뿐이다. 다른 값은 경고하고 `ko` |
+
+**(마) 실험실** (16.2절)
+
+| 이름 | 형 · 값 | 없을 때 | 쓰는 장면 |
+|---|---|---|---|
+| `hero` | id — 영웅 id | `'yi_sunsin'` | `viewer` (보일 영웅), `fxlab` (원소 · 기의 시전자) |
+| `clip` | str — 클립 이름 또는 `proc:<이름>` | `'idle'` | `viewer` |
+| `t` | num 0… (초) | — | `viewer`: 그 시각에 멈춘다. 없으면 돈다 |
+| `fx` | str — `fx.presets()` 의 이름 | — | `fxlab`: 그 이펙트를 1.5초마다 경기장 가운데에 낸다 |
+| `element` | enum — `ELEMENTS` | `'fire'` | `fxlab` |
+| `item` | str | 그 실험실의 첫 항목 | `stagelab` `camlab` `audiolab` 의 항목 id (16.2절 표) |
+
+**(바) 디버그**
+
+| 이름 | 형 · 값 | 없을 때 | 뜻 |
+|---|---|---|---|
+| `debug` | bool | 거짓 | `config.debug`(불변식 검사) + 디버그 덮개를 켠 채로 시작 + `[hk:…]` 디버그 줄(2.5절) |
+| `perf` | bool | 거짓 | 덮개의 성능 판을 펴고 `__hk.perf.start()` 를 첫 프레임부터 (17.3절) |
+| `dev` | bool | 거짓 | 없는 렌더 모듈을 빈 구현으로 대신한다(12.8절). `stub` 을 듣는다 |
+
+### 16.2 실험실 장면 (`viewer` · `fxlab` 과 그 밖)
+
+실험실은 담당마다 자기 것을 혼자 확인하는 장면이다. 메뉴에는 나오지 않고 주소(`?scene=…`)로만 연다. 모두 11.8절의 장면 모양(`{ id, enter, exit }`)에 아래 `Lab` 을 더한다.
+
+```js
+// 실험실 장면이 enter 에서 만들어 ctx.debug.register 로 __hk.lab 과 __hk.<id> 에 건다 (16.3절)
+Lab {
+  id                          // 'viewer' | 'fxlab' | 'stagelab' | 'camlab' | 'uilab' | 'audiolab' | 'simview'
+  items()                     // → [{ id, label }]  고를 수 있는 항목
+  current                     // 지금 항목 id
+  async show(id, opts)        // 그 항목을 띄운다. 첫 프레임까지 그린 뒤 풀린다
+  pause(on), seek(seconds)    // 시간이 흐르는 항목만. 아니면 빈 함수
+  async check()               // → LabCheck.  자동 검사. 검사할 것이 없으면 { ok: true, items: [] }
+}
+LabCheck { ok: bool, items: [{ name, ok: bool, value, limit, skipped: bool, note }] }    // ok = skipped 가 아닌 항목이 모두 ok
+```
+
+- `enter` 는 주소의 항목(아래 표)을 `show` 하고 `ctx.debug.markReady('lab')` 를 부른다 — 그때 `__hk.ready` 가 풀린다.
+- 조작판은 `ctx.debug.panel(id, spec)` (16.3절)으로 `#hk-system` 오른쪽에 붙인다. 공통 키: `[` · `]` 앞 · 뒤 항목, `Space` 멈춤, `,` · `.` 한 프레임 뒤 · 앞(멈춘 동안), `Esc` 메뉴로.
+- 실험실의 조작판 글자는 만드는 사람용이라 그 파일 안에 한국어로 직접 쓴다(2.4절의 "화면 글자는 `text.js`" 의 예외). 게임 화면을 보여 주는 부분(HUD · 컷인 · 화면)은 진짜 `text.js` 를 쓴다.
+- 실험실은 경기의 결과에 기대지 않는다. 시뮬레이션이 아직 없으면 회전목마(18.3절)로 대신한다.
+
+| 장면 | 담당 | 읽는 매개변수 | 항목 (`items()`) | 하는 일 | `check()` |
+|---|---|---|---|---|---|
+| `viewer` | gfx-chars | `hero` `clip` `t` `ph` `quality` | `lib` 의 클립 이름 전부 + `proc:` 자세 (14.7절) | 대역 인형과 영웅을 나란히 세워 같은 클립을 튼다(영웅 GLB 가 없으면 대역만). 뼈 · 접촉점 · 발밑 격자를 겹쳐 그린다 | 아래 `ViewerCheck` |
+| `fxlab` | gfx-fx | `special` `fx` `element` `pitch` `hero` | 필살기 104 + `fx.presets()` | `special=` 이면 진짜 경기로 그 필살기를 되풀이한다(아래). `fx=` 이면 그 이펙트만 낸다 | `fx.count().particles ≤ ctx.quality.maxParticles`, 되풀이 한 바퀴에 `special` 의 다섯 단계가 모두 났는가 |
+| `stagelab` | gfx-stage | `pitch` `quality` `cam` `item` | 경기장 8곳. `item` 은 `day` `night` (조명) | 경기 없이 `stage.setBackdrop(pitch)` + 카메라를 천천히 돌린다. 해저드의 붙박이 모습과 예고를 차례로 켠다 | `stage.info()` 가 17.2절의 그 단계 예산 안인가(드로 콜 · 삼각형 · 질감 메모리), 없어서 도형으로 대신한 소품 수(경고만) |
+| `camlab` | gfx-camera | `item` `special` | 샷 이름: `broadcast` + `CAMERAS` 다섯 + `chase` `clash` `goalNet` `goalOrbit` `perfectDodge` `intro` `wide` | 회전목마의 해당 장면(18.3절)을 돌리며 그 샷을 건다(`camera.cut`) | 샷 동안 공과 조종 선수가 화면 안에 있었는가(GDD 12.2) — `stage.worldToScreen` 으로 프레임마다 |
+| `uilab` | ui | `screen` `item` `touch` | 화면 15개 + `hud:<회전목마 장면>` + `cutin:<영웅 id>` | 화면은 `mockSummary` · 가짜 대진표로 채워 띄운다. HUD 는 회전목마로 돌린다 | 글자 넘침: `ui-` `hud-` `ci-` `tp-` 클래스 요소 가운데 `scrollWidth > clientWidth + 1` 인 것, `t()` 가 열쇠를 그대로 돌려준 것(없는 글자) |
+| `audiolab` | audio | `item` `mute` | `audio.names()` + 음악 id | 누르면 튼다. 화면을 처음 누를 때 잠금을 푼다 | 합성 조리법마다 `OfflineAudioContext` 로 0.5초를 그려 NaN · 무음(최대 진폭 < 0.001) · 넘침(최대 진폭 > 1.0)을 찾는다. 잠금 없이 돈다 |
+| `simview` | tools | (나) 의 경기 매개변수 · `speed` `load` | 없음 (경기 하나) | three 없이 2D 캔버스로 경기를 내려다본다: 선수 원 · 방향 · 상태 이름, 공과 예측 궤적, 개체, 해저드, 사건 글줄 | `cfg.debug` 의 불변식 위반이 없었는가 |
+
+**`viewer` 의 검사** (`__hk.viewer.check()`, 15.5절의 검증):
+
+| `name` | 무엇 | 한도 | 영웅 GLB 가 없을 때 |
+|---|---|---|---|
+| `shotContact` | `shot` 을 접촉 시각에 세웠을 때 오른발 등(`footR` 과 `toeR` 의 가운데)과 `lib.pointOn(model, 'shot', 'contact').p` 의 거리 | 0.03 m | `skipped` |
+| `idleFeet` | `idle` 0초의 두 발 높이 차 | 0.02 m | 대역 인형으로 잰다 |
+| `phVsHero` | 같은 클립(`shot` `run` `atk1` `sp_overhead`)의 같은 시각에 대역과 영웅의 손 · 발 자리 차의 최댓값 ÷ 키 | 0.06 | `skipped` |
+| `bones` | 13.3절의 필수 뼈 가운데 없는 것의 수 | 0 | `skipped` |
+| `tris` | 영웅 메시의 삼각형 수 | 15,000 | `skipped` |
+| `clips` | `lib.names()` 가운데 이 모델에 굽기를 실패한 것의 수 | 0 | 대역 인형으로 잰다 |
+
+`__hk.viewer` 는 `Lab` 에 더해 `{ hero, clip, time, placeholder, setHero(id), setClip(name), setTime(seconds) }` 를 가진다. `setHero` · `setClip` 은 Promise 이고 다 그린 뒤 풀린다.
+
+**`fxlab` 의 되풀이.** `special=<id>` 면 `matchIntentFromParams` 로 경기를 만들고(그 필살기의 주인이 홈 팀이 되게 — 16.1절, `human=none`, `cutin` 은 주소대로) `debugScenario({ type: 'special', id })` 를 건다. `special{phase:'end'}` 뒤 90틱이 지나면 **같은 시드로 `createMatch` 를 다시 하고** 렌더 모듈의 `end()` → `begin(새 match)` 를 부른 뒤(영웅이 같으니 `load` 는 다시 하지 않는다) 다시 건다. 시뮬레이션이 그 필살기를 아직 못 하면(`debugScenario` 가 `false`, 또는 300틱 안에 `special{phase:'cutin'}` 이 없음) 경고 한 줄을 남기고 회전목마의 `special:<kind>:<archetype>` 장면으로 대신한다(18.3절). `fx=<preset>` 은 `stage.setBackdrop(pitch)` 위에 그 이펙트를 1.5초마다 `fx.spawn(preset, {x:0,y:0,z:0}, { element })` 한다.
+
+### 16.3 `window.__hk` · 디버그 덮개 · 오류 모으기 (`src/core/debug.js`)
+
+```js
+export function installDebug(ctx)     // main.js 가 boot 전에 한 번 (12.8절). window.__hk 와 ctx.debug 를 만들고 오류 듣기를 건다
+```
+
+```
+ctx.debug = {
+  warn(tag, msg, data)        // __hk.warnings 에 넣고 console.warn('[hk:<tag>] <msg>'). 같은 tag + msg 는 한 번만 찍고 count 만 올린다
+  error(tag, err)             // __hk.errors 에 넣고 console.error. 오류 화면은 띄우지 않는다(띄우는 것은 부른 쪽)
+  panel(id, spec)             // 디버그 조작판. spec = { title, rows: [{ id, label, kind: 'button'|'toggle'|'slider'|'select'|'text', value, min, max, options, onChange }] }
+                              //   → { set(rowId, value), remove() }.  #hk-system 오른쪽에 쌓인다. 덮개를 숨기면 같이 숨는다
+  register(name, value)       // __hk[name] 을 건다. value 가 함수면 getter 로 건다. 장면이 바뀌면 그 장면이 건 이름은 풀린다
+  markReady(what)             // 장면이 "다 그렸다"고 알린다 → __hk.ready 가 풀리고, 처음이면 <html data-hk="ready">
+}
+```
+
+**`window.__hk` 의 모양** — 이름과 뜻이 계약이다. 도구는 여기에 적힌 것만 쓴다.
+
+```
+__hk = {
+  v: 1                                    이 모양의 판 번호
+  ready: Promise<void>                    지금 장면이 첫 프레임(실험실은 첫 항목)을 그리면 풀린다. 장면이 바뀌면 새 Promise 로 갈아 끼운다
+  readyState: 'loading'|'ready'|'error'   <html data-hk> 와 같다 (2.6절)
+  nextReady(): Promise<void>              다음 장면 전환 뒤의 ready
+  scene: string                           지금 장면 id
+  params: Params                          16.1절
+  ctx                                     12.1절의 ctx (콘솔에서 들여다보기용. 도구는 아래 이름을 쓴다)
+  match · stage · chars · fx · camera · ui · audio · loop     getter — ctx 의 같은 이름 (없으면 null)
+  stubs: string[]                         빈 구현으로 대신한 모듈 이름 (12.8절)
+  warnings: Entry[]                       최대 500 (넘으면 앞에서 버린다)
+  errors: Entry[]                         최대 200
+  timings: { boot, data, assetsInit, firstScene, firstFrame }    performance.now() 의 ms — 17.4절의 예산과 견준다
+  info()                                  → Info (아래)
+  setQuality(name)                        'low'|'mid'|'high'|'ultra'|'auto'.  withOverrides 처럼 저장하지 않는다
+  loseContext(ms = 500)                   WEBGL_lose_context 로 컨텍스트를 잃었다가 ms 뒤 되찾는다 (17.5절의 시험)
+  perf: { start(), stop() → PerfReport, last: PerfReport|null }     17.3절
+  overlay: { show(), hide(), toggle(), visible }
+  shot: { async prepare(opts), done(), stats() → { colors, mean } }  스크린샷 앞뒤 정리 (아래)
+  async capture() → string                캔버스만 PNG data URL 로 (그 자리에서 render 한 번 뒤 toDataURL)
+
+  ── 경기 장면이 있는 동안 (경기 장면이 register 로 건다. 없을 때 부르면 Error('__hk: no match')) ──
+  async step(n = 1)                       멈추고(멈춰 있지 않으면) tick n 번 + frame 한 번 (11.1절의 stepOnce). → { tick, simTick, phase }
+  async stepUntil(pred, maxTicks = 1800)  pred(match, events) 가 참이 될 때까지 한 틱씩(그리기는 끝에 한 번). → 쓴 틱 수, 못 찾으면 −1
+  async ffwd(seconds)                     경기 중간의 빨리 감기: 멈추고 step(match, [], { skipCine: true }) 을 사건을 버리며 돌린 뒤
+                                          모든 렌더 모듈 resync + 그리기 한 번. → hashMatch
+  scenario(s)                             s = 16.1절의 짧은 문법 문자열 또는 8.7절의 객체. debugScenario 뒤 resync. → bool
+  resume()                                loop.setPaused(false)
+  hash() → string                         sim.hashMatch(match)
+  summary() → Summary                     sim.summarize(match)
+  async restart(seed?)                    같은 config(시드만 바꿀 수 있다)로 경기 장면을 다시 연다. → nextReady
+  events: Event[]                         마지막 600개 사건 (참조를 담는 고리 버퍼)
+
+  ── 실험실 장면이 있는 동안 (16.2절) ──
+  lab: Lab,  viewer · fxlab · stagelab · camlab · uilab · audiolab · simview: 그 장면의 Lab
+}
+
+Entry  { t: ms, tag, msg, stack: string|null, count: int }
+Info   { renderer: stage.info(), quality: ctx.quality, fx: fx.count(),
+         assets: { mode: 'manifest'|'unknown'|'empty', requested: int, missing: string[], bytes: int },
+         memory: { textureMB, geometryMB }, fps: { avg, p90 }, steps: { avgUs } }
+```
+
+- `__hk.step` 이 있어서 `?freeze=1` 과 함께 쓰면 "N 틱 뒤의 한 장"을 정확히 찍을 수 있다. 렌더 프레임의 `alpha` 는 `step` 뒤 언제나 1 이다(보간 없이 그 틱의 상태).
+- `shot.prepare(opts)` — `opts = { hideHud: false, settle: 2 }`. 덮개 · 조작판을 숨기고(스크린샷에 들어가면 안 된다), 루프를 멈추고, `settle` 프레임을 그린 뒤 풀린다. `hideHud` 면 `hk-nohud` 를 붙인다. `done()` 이 되돌린다(멈춘 것은 `prepare` 가 멈췄을 때만 푼다).
+- `shot.stats()` — 캔버스를 64 × 36 으로 줄여 그린 뒤 색을 채널마다 4비트로 줄여 센 **서로 다른 색의 수**와 밝기 평균. 빈 화면 검사에 쓴다(16.5절).
+- `info().memory.textureMB` 는 올라간 질감마다 `너비 × 높이 × 4 × (밉맵이면 4/3)` 의 합이다(압축 질감이 없으므로 이것이 맞다). `geometryMB` 는 `BufferAttribute` 바이트의 합.
+
+**오류 모으기.**
+
+| 무엇 | 어디로 | `<html data-hk>` |
+|---|---|---|
+| `window` 의 `error`, `unhandledrejection` | `errors` (`tag: 'window'`) | 그대로 |
+| `document` 의 `securitypolicyviolation` (CSP 위반) | `errors` (`tag: 'csp'`, `msg` = 막힌 지시어와 주소) | 그대로 |
+| `console.error(…)` (누가 불렀든) | 원래대로 찍고 `errors` 에도 (`tag` 는 `[hk:<tag>]` 머리말이 있으면 그것, 없으면 `'console'`) | 그대로 |
+| `console.warn(…)` | 원래대로 찍고 `warnings` 에도 (같은 규칙) | 그대로 |
+| 부팅 실패 · 장면 `enter` 의 예외 · 루프의 예외 (11.1절) | `errors` + 오류 화면 (`ctx.ui.error(msg)`, ui 가 없으면 core 가 `#hk-system` 에 글자로) | `error` |
+
+- `console.error` 는 **진짜 고장**에만 쓴다. 없는 에셋 · 틀린 매개변수 · 못 푼 GLB 는 경고다(13장, 16.1절). 이 규칙 덕에 "콘솔 오류 0" 이 통과 조건이 될 수 있다(16.5절).
+- `debug.js` 는 다른 모든 모듈보다 먼저 듣기를 건다(`main.js` 의 맨 앞, `loadData` 보다 앞에서 `installDebug` 의 듣기 부분만 먼저 거는 것도 된다).
+
+**디버그 덮개.** `#hk-system` 안의 `hk-debug` 상자. `` ` `` (Backquote) 키로, 터치 화면에서는 세 손가락으로 두 번 두드려 켜고 끈다. `debug=1` · `perf=1` 이면 켠 채로 시작한다. 보이는 것:
+
+- 프레임: 마지막 120 프레임의 ms 막대그래프, 평균 · p90, 지금 품질 단계와 자동 조절의 마지막 결정(17.1절).
+- 그리기: `stage.info()` 의 드로 콜 · 삼각형 · 질감 · 프로그램 수, `fx.count()`, `info().memory`.
+- 경기: `tick` / `simTick`, `phase` · `phaseTick`, 시계, 점수, `cine` (`kind` `t/len`), `time.scale` · `time.vis` · `hitStop`, `cineQ` 길이.
+- 살펴보는 선수(처음엔 팀 0 의 조종 선수): `state` · `sub` · `stateTick/stateLen` · `act` (JSON 한 줄) · `ki` · `poise` · `stamina` · `hitStop` · `ts` · `inv`.
+- 공: `mode` · `owner` · 자리 · 빠르기 · `sp` 의 `stage`.
+- 경고 수 · 오류 수(0 이 아니면 빨갛게), `stubs`.
+
+덮개가 보일 때만 듣는 키 (경기 키와 겹치지 않게 `Alt` 를 누른 채로):
+
+| 키 | 하는 일 |
+|---|---|
+| `` ` `` | 덮개 켜고 끄기 (`Alt` 없이) |
+| `Alt`+`1`…`5` | 선수 0–4 를 살펴본다. `Shift` 를 더하면 5–9 |
+| `Alt`+`P` | 멈춤 · 이어 하기 (일시정지 메뉴 없이) |
+| `Alt`+`.` | 한 틱 나아가기 (`__hk.step(1)`) |
+| `Alt`+`[` · `Alt`+`]` | 배속 ½ · ×2 (0.125…8, `loop.setSpeed`) |
+| `Alt`+`F` | 10초 빨리 감기 (`__hk.ffwd(10)`) |
+| `Alt`+`K` | 모두의 기력을 가득 (`scenario('ki:max')`) |
+| `Alt`+`S` | 살펴보는 선수의 필살 슛(없으면 그 선수의 첫 필살기)을 지금 (`scenario('special:<id>')`) |
+| `Alt`+`G` | 팀 0 의 골 (`scenario('goal:0')`) |
+| `Alt`+`C` | 카메라 모드를 차례로: `broadcast` → `top` → `side` → `goal0` → `goal1` → `free` → `broadcast` |
+| `Alt`+`Q` | 품질을 차례로: `low` → `mid` → `high` → `ultra` → `auto` (`__hk.setQuality`) |
+| `Alt`+`M` | 소리 끄기 · 켜기 |
+| `Alt`+`H` | HUD 숨기기 · 보이기 (`hk-nohud`) |
+| `Alt`+`R` | 같은 설정으로 다시 시작 (`__hk.restart()`) |
+| `Alt`+`L` | 마지막 오류의 stack 을 덮개에 펼치기 |
+
+### 16.4 `tools/serve.mjs` — 정적 서버
+
+```
+node tools/serve.mjs [port] [--host 127.0.0.1] [--root <dir>] [--no-assets] [--quiet]
+```
+
+```js
+export async function startServer({ port = 8765, host = '127.0.0.1', root, assets = true, quiet = false } = {})
+// → { url: 'http://127.0.0.1:8765/', port, close(): Promise<void> }.   root 기본값 = 이 파일의 한 칸 위 (herokick/)
+```
+
+- 기본 포트 8765. `0` 이면 빈 포트를 고른다. 표준 출력의 **첫 줄은 언제나 주소 하나**다(`http://127.0.0.1:8765/`) — 다른 도구가 그 줄을 읽는다. node 22 의 `node:http` · `node:fs` · `node:crypto` 만 쓴다(설치할 것 없음).
+- 받는 것: `GET` · `HEAD` 만(그 밖은 405). `/` 는 `/index.html`. 폴더 목록은 보여 주지 않는다(404).
+- 경로 지키기: 주소를 풀고(`decodeURIComponent`, 실패하면 400) NUL · `..` 조각이 있으면 400, `realpath` 가 `root` 밖이면 403.
+- 압축하지 않는다(로컬). 한 구간의 `Range: bytes=a-b` 는 206 으로 준다(소리 파일). 여러 구간이면 전체를 200 으로.
+- 요청마다 한 줄(`GET 200 3ms /src/main.js`)을 찍는다. `--quiet` 면 4xx · 5xx 만 표준 오류로.
+
+**MIME.**
+
+| 확장자 | `Content-Type` |
+|---|---|
+| `.html` | `text/html; charset=utf-8` |
+| `.js` `.mjs` | `text/javascript; charset=utf-8` |
+| `.css` | `text/css; charset=utf-8` |
+| `.json` | `application/json; charset=utf-8` |
+| `.glb` | `model/gltf-binary` |
+| `.gltf` | `model/gltf+json` |
+| `.bin` | `application/octet-stream` |
+| `.webp` `.png` `.jpg` `.jpeg` | `image/webp` `image/png` `image/jpeg` |
+| `.svg` | `image/svg+xml` |
+| `.ico` | `image/x-icon` |
+| `.woff2` `.woff` `.ttf` | `font/woff2` `font/woff` `font/ttf` |
+| `.mp3` `.ogg` `.wav` | `audio/mpeg` `audio/ogg` `audio/wav` |
+| `.txt` `.md` | `text/plain; charset=utf-8` |
+| 그 밖 | `application/octet-stream` |
+
+**모든 응답의 머리말.** `Cache-Control: no-store` (고친 파일이 바로 보이게), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Opener-Policy: same-origin`.
+
+**HTML 응답의 CSP** — 한 줄, 이 순서 그대로:
+
+```
+Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-<H>'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; font-src 'self'; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+```
+
+- `<H>` 는 그 HTML 안의 **유일한** `<script type="importmap">` 의 내용(여는 태그의 `>` 바로 뒤부터 `</script>` 바로 앞까지, 공백을 자르지 않은 바이트 그대로)의 SHA-256 을 base64 로 쓴 것이다. 파일을 고칠 때마다 다시 계산한다. 2.6절의 뼈대 그대로면 `'sha256-gh7NRJ7MEWdYUGMcXx0SUMJY93gUi2UqlztG1amlvwA='` 다.
+- import map 이 없거나 둘 이상이거나, `src` 없는 다른 `<script>` 가 있으면 그 HTML 을 주지 않고 **500** 과 까닭 한 줄(`index.html: import map 이 2개 — 1개여야 한다`)을 준다. 2.1절의 규칙을 서버가 먼저 지킨다.
+- `blob:` 은 GLB 안의 그림을 three 가 `blob:` 주소로 풀기 때문에 `img-src` · `connect-src` 에 있다(13.2절). `data:` 는 그려 낸 초상 · 컷인(`canvas.toDataURL`, 13.4절)과 GLB 안의 data URI 버퍼 때문이다. `style-src 'self'` 이므로 `<style>` · `style="…"` · `setAttribute('style', …)` 는 막히고 `el.style.x = …` 는 된다(2.1절).
+
+**특별한 길.**
+
+| 요청 | 응답 |
+|---|---|
+| `/assets/manifest.json` | 디스크의 파일을 무시하고 **요청마다** `buildManifest()` (`tools/manifest.mjs` 가 내보낸다)로 만든 것. 머리말 `X-HK-Manifest: generated` (13.1절) |
+| `/assets/**` (`--no-assets`) | 목록은 `{ "v": 1, "files": {} }`, 그 밖의 `assets/` 파일은 모두 404 — "에셋 0개" 시험 |
+| 디스크에 없는 `/css/*.css` | 200, 빈 본문, `text/css`, 머리말 `X-HK-Missing: 1` (2.6절 — 아직 안 만든 CSS 때문에 16.5절의 네트워크 규칙이 깨지지 않게) |
+| 디스크에 없는 `/favicon.ico` | 204 |
+| 그 밖에 없는 파일 | 404 |
+
+```js
+// tools/manifest.mjs
+export async function buildManifest(assetsDir)     // → { v: 1, files: { '<assets/ 아래 상대 경로>': bytes } }  열쇠는 사전순. manifest.json 자신은 뺀다
+// node tools/manifest.mjs  → herokick/assets/manifest.json 을 쓴다 (정적 호스팅에 올리기 전에 한 번)
+```
+
+### 16.5 `tools/shot.mjs` — 스크린샷
+
+```
+node tools/shot.mjs [--q '<주소의 ?뒤>']… [--preset <이름>] [--out .work/shots] [--name <파일 이름>]
+                    [--size 1280x720] [--dpr 1] [--mobile] [--timeout 30000]
+                    [--steps N] [--until '<식>'] [--max-ticks 1800] [--check-viewer] [--strict-warn]
+                    [--no-assets] [--port 0] [--url <주소>] [--headed] [--keep] [--perf] [--context-loss]
+```
+
+- Playwright 는 `createRequire(import.meta.url)('playwright')` 로 받는다(이 기기에는 전역으로 깔려 있다. `tools/animlib/shot.mjs` 와 같은 길). 없으면 끝 코드 2.
+- `--q` 하나가 PNG 한 장이다. 여러 번 줄 수 있다. `--q` 도 `--preset` 도 없으면 `--preset smoke`. 주소에 `mute` 가 없으면 `mute=1` 을 붙인다.
+- 서버: `--url` 이 없으면 `startServer({ port, assets: !noAssets, quiet: true })` 를 같은 프로세스에서 띄운다(16.4절).
+- 브라우저: `chromium.launch({ headless: !headed, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] })`. 컨텍스트: `viewport` = `--size`, `deviceScaleFactor` = `--dpr`, `locale: 'ko-KR'`, **`bypassCSP: false`** (진짜 CSP 로 시험한다). `--mobile` 이면 812 × 375, `dpr` 3, `isMobile: true`, `hasTouch: true`.
+- 파일 이름: `--name` 이 있으면 그것, 없으면 주소를 `이름-값` 으로 바꿔 `_` 로 이은 것(120자에서 자름). `--out` 기본값은 `herokick/.work/shots/`. 같은 폴더에 `report.json` 을 쓴다.
+
+**한 장을 찍는 차례.**
+
+1. `page.on('console' | 'pageerror' | 'requestfailed' | 'response')` 를 건다.
+2. `<base>index.html?<q>` 로 간다.
+3. `document.documentElement.dataset.hk` 가 `loading` 이 아니게 될 때까지 기다린다(`--timeout`). `ready` 가 아니면 실패. 이어서 `await __hk.ready`.
+4. `--steps N` 이면 `await __hk.step(N)`. `--until '<식>'` 이면 식을 그대로 문자열로 이어 붙여 `page.evaluate('__hk.stepUntil((m, ev) => (' + 식 + '), ' + maxTicks + ')')` — 페이지 안에서 `new Function` 을 쓰지 않는다(CSP). 결과가 −1 이면 실패. 식에서는 `m`(match) 과 `ev`(그 틱의 사건)를 쓴다. 예: `ev.some(e => e.type === 'special' && e.phase === 'release')`.
+5. `await __hk.shot.prepare({ hideHud: 주소에 hud=0 })` → `requestAnimationFrame` 두 번 → `page.screenshot({ path })` (캔버스와 DOM 층 모두) → `__hk.shot.done()`.
+6. `--check-viewer` 면 `await __hk.viewer.check()` 를 보고서에 넣는다.
+7. `--context-loss` 면 `__hk.loseContext(500)` → 1.5초 → `__hk.step(30)` → `<이름>_restored.png` 를 한 장 더 찍는다.
+8. `--perf` 면 멈추지 않은 채 300 프레임 동안 `__hk.perf.start()` / `stop()` 을 재어 보고서에 넣는다. **판정하지 않는다** — 소프트웨어 렌더러(SwiftShader)의 숫자는 기기의 숫자가 아니다. 17장의 예산은 진짜 기기에서 `?perf=1` 로 본다.
+
+**실패 규칙** — 하나라도 걸리면 그 장은 FAIL 이다.
+
+| # | 조건 |
+|---|---|
+| 1 | 콘솔 메시지의 형이 `error` 인 것이 하나라도 있다. 단 `Failed to load resource:` 로 시작하는 줄은 브라우저가 네트워크 실패를 찍은 것이므로 이 규칙 대신 4번으로 판정한다 |
+| 2 | `pageerror` (잡히지 않은 예외) |
+| 3 | 끝났을 때 `__hk.errors.length > 0` (CSP 위반 `tag: 'csp'` 포함 — 16.3절) |
+| 4 | 같은 출처의 요청이 400 이상으로 끝났거나 `requestfailed`. 예외: `__hk.info().assets.mode === 'unknown'`(목록 없는 다른 서버를 `--url` 로 쓸 때만 생긴다)인 실행에서 `assets/**` 의 404 는 경고(13.1절) |
+| 5 | 다른 출처로 나간 요청이 하나라도 있다(성공했어도) — 2.1절 |
+| 6 | 시간 안에 `data-hk="ready"` 가 안 되거나 `error` 가 됐다 |
+| 7 | 주소에 `dev=1` 이 없는데 `__hk.stubs` 가 비어 있지 않다 (`dev=1` 이면 경고) |
+| 8 | 캔버스가 있는 장면(`match` `viewer` `fxlab` `stagelab` `camlab` `simview`)에서 `__hk.shot.stats().colors < 8` — 빈 화면. 다른 장면은 경고 |
+| 9 | `--check-viewer` 의 `ok` 가 거짓 |
+| 10 | `--until` 이 `maxTicks` 안에 참이 되지 않았다 |
+| 11 | `--strict-warn` 인데 `__hk.warnings` 가 비어 있지 않다. 없으면 경고는 앞의 20줄만 찍고 통과한다 |
+
+**프리셋.**
+
+| `--preset` | 찍는 것 |
+|---|---|
+| `smoke` | `scene=title` · `auto=match&human=none&seed=1&ffwd=12` · `auto=match&human=none&home=kor&away=fra&pitch=moon&seed=1&ffwd=12` (BRIEF 9장) |
+| `pitches` | 경기장 8곳: `auto=match&human=none&pitch=<id>&seed=1&ffwd=20&hud=0` |
+| `specials` | 원형 22 + 궁극기: 원형마다 roster 순서로 첫 필살기, 궁극기는 첫 궁극기. 한 필살기에 두 장 — 컷인 한가운데(`--until 'm.cine && m.cine.kind === "cutin" && m.cine.t >= m.cine.len / 2'`), 임팩트 박자(`--until` 사건 `special{phase:'release'}`). 주소는 `auto=match&human=none&cutin=full&special=<id>` |
+| `specials-all` | 필살기 104 를 `scene=fxlab&special=<id>` 로, 임팩트 박자에 한 장씩 |
+| `viewer` | `scene=viewer&hero=yi_sunsin&clip=shot&t=<접촉 시각>` 과 같은 것에 `ph=1`. `--check-viewer` 를 켠다 |
+| `labs` | 실험실 일곱의 기본 항목 |
+| `ui` | `scene=uilab&screen=<이름>` — 화면 15개 |
+| `mobile` | `--mobile` 로 `smoke` 의 경기 두 장 + `touch=1`, 그리고 세로(375 × 812)로 연 경기 한 장 — 가로 돌리기 덮개가 보여야 한다 |
+| `zero` | `--no-assets` 로 `smoke` 의 경기 두 장 — 에셋 0개 |
+
+**출력.** 한 장마다 한 줄: `PASS  auto-match_human-none_seed-1_ffwd-12.png  2.1s  dc=143 tri=212k warn=2` 또는 `FAIL  … 까닭`. 끝에 `shots 3 · pass 3 · fail 0`. `report.json`:
+
+```
+{ v: 1, started, base, chromium, shots: [{ name, query, file, ok, ms, reasons: string[], warnings: Entry[], errors: Entry[],
+  console: [{ type, text }], network: [{ url, status, failure }], info: Info, timings, viewer: LabCheck|null, perf: PerfReport|null }] }
+```
+
+**PASS 는 "깨지지 않았다"는 뜻일 뿐이다.** 찍은 사람이 PNG 를 직접 열어 눈으로 본다(BRIEF 9장). 이 도구는 그 앞의 거름망이다.
+
+### 16.6 `tools/simtest.mjs` — 화면 없는 대량 검사
+
+node 에서만 돈다(브라우저 없음). `src/data/index.js` · `src/sim/index.js` · `src/sim/core.js` · `src/sim/fallback.js` · `src/sim/debug.js` · `tools/schema.mjs` 를 들여온다.
+
+```
+node tools/simtest.mjs [suite…] [--matches 40] [--seed 1] [--half 120] [--teams all|kor,fra,…] [--pitch all|<id>,…]
+                       [--diff normal|all|<팀0>,<팀1>] [--no-hazards] [--equiv 6] [--determinism 4] [--debug]
+                       [--stub ai,specials] [--min-tps 15000] [--targets warn|fail] [--profile] [--json <파일>] [--quiet]
+```
+
+| suite | 하는 일 |
+|---|---|
+| `data` | `validateData()` — 오류 0 이어야 한다. 경고는 찍는다 |
+| `matches` | AI 대 AI 경기 `--matches` 판을 끝까지 돌리며 틱마다 아래 검사. 기본 |
+| `specials` | 필살기 104 를 하나씩 `debugScenario` 로 걸어 흐름을 본다 |
+| `inputs` | 사람 입력을 흉내 낸 경기와 버튼 계약(6장) 검사 |
+| `equiv` | 8.3절 4번의 같음 — 화면 없는 실행 · 컷인 길이 · 빨리 감기가 달라도 세계가 같은가 |
+| `determinism` | 8.3절 1 · 5 · 7번 — 같은 시드 같은 결과, 직렬화를 거쳐도, 번갈아 돌려도 |
+| `physics` | GDD 18장의 계산 표를 시뮬레이션으로 재현해 견준다 |
+| `perf` | 처리량과 한 틱의 시간 (17.3절) |
+| `all` | 모두 |
+
+suite 를 적지 않으면 `data matches equiv determinism`.
+
+**`matches` 의 짝짓기.** `i` 번째 경기(0부터): `home = teams[i % 8]`, `away = teams[(3i + 1) % 8]` (같으면 다음 팀), `pitch = pitches[i % 8]` (`--pitch` 로 좁힐 수 있다), `seed = --seed + i`, `difficulty` 는 `--diff` (`all` 이면 네 단계를 돌아가며), `halfSeconds = --half`, `headless: true`, `humans: []`, `debug: --debug`. `teams` · `pitches` 는 roster · `pitches.js` 의 순서.
+
+**틱마다 보는 것** (실패하면 그 경기를 멈추고 FAIL 한 줄, `serialize(match)` 를 `.work/simtest/fail-<seed>.json` 에 남긴다 — `?scene=simview&load=…` 로 연다):
+
+| 검사 | 조건 |
+|---|---|
+| `finite` | 선수의 `x y z vx vy vz yaw ki stamina poise`, 공의 `x y z vx vy vz wx wy wz`, `time.scale`, `clock.ticks` 가 모두 유한한 수. 600틱마다 `match` 전체를 훑어 `NaN` · `Infinity` · `undefined` · 함수가 없는지(4장의 직렬화 규칙) |
+| `bounds` | 공: `|x| ≤ field.halfLength + goal.depth + 0.5` (24.5), `|z| ≤ field.halfWidth + 0.5` (14.5), `−0.05 ≤ y ≤ 120`. 선수: `|x| ≤ field.halfLength − player.radius + 0.001` (21.6), `|z| ≤ field.halfWidth − player.radius + 0.001` (13.6), `−0.05 ≤ y ≤ 30` — 20.1절의 경계. `out` 골키퍼도 이 안이다 |
+| `shape` | `tools/schema.mjs` 의 `checkMatch` (4장의 칸 · 형 · 범위: `state ∈ STATES`, `0 ≤ ki ≤ ki.max`, `0 ≤ stamina ≤ 100`, `ball.owner` 와 `p.hasBall` 이 맞음 — 가진 선수가 정확히 0 또는 1 명)와 그 틱 사건마다 `checkEvent` (9장의 `type` · 칸, `ev.tick === match.tick`) |
+| `stuck` | 한 선수가 같은 `state` 에 600 세계 틱 넘게 (`idle` `move` `emote` `out` 은 빼고) · `charge` 가 `max(shot.autoReleaseTicks, special.power.chargeMaxTicks) + 10` 넘게 · `gkHold` 가 `gk.hold.hardMaxTicks + 10` 넘게 · `special` 이 900 넘게 |
+| `stall` | `play` 에서 공에 아무도 닿지 않은(`kick` `trap` `possession` `ballBody` `catch` `parry` 사건이 없는) 틱이 `match.stall.noTouchTicks + 60` 넘게 — 드롭볼이 났어야 한다 |
+| `phase` | 화면 없는 실행에서 `play` 가 아닌 단계가 `phaseLen + 5` 틱 넘게, `match.cine` 의 `len > 0`, `cineQ.length > 8` |
+| `end` | `play` 틱이 `2 × halfTicks + golden.noGkAtTicks + 3600` 을 넘도록 `ended` 가 안 됨 — 끝나지 않는 경기 |
+| `goal` | `goal` 사건의 틱이나 그 앞 틱에 공이 골라인을 넘어 골문 안(`|z| ≤ field.goal.halfWidth`, `y ≤ field.goal.height`)에 있었다 — 아니면 유령 골 |
+| `score` | 점수가 줄지 않고, 늘 때마다 `goal` 사건이 있다 |
+
+**경기 묶음의 지표** — 경기마다 `summarize` 와 사건에서 센다. 분당 값은 `play` 단계의 틱 ÷ 3600 으로 나눈다.
+
+| 지표 | 세는 법 | 목표 (`BALANCE.match.targets`) |
+|---|---|---|
+| `goalsPerMatch` | `score[0] + score[1]` | `[4, 7]` × `half / 120` |
+| `specialsPerTeam` | `Team.stats.specials` | `[10, 14]` × `half / 120` |
+| `possessionChangesPerMin` | `possession` 사건 가운데 `prevTeam ≠ −1` 이고 `team ≠ prevTeam` 인 것 | `[8, 12]` |
+| `knockdownsPerMin` | `knockdown` 사건 | `[4, 6]` |
+| `passCompletion` | `Σ passesDone ÷ Σ passes` | `[0.62, 0.8]` |
+
+- 묶음의 **평균**을 목표와 견준다. 목표는 전 · 후반 120초 기준이라 경기당 값은 `half / 120` 으로 늘이고 줄인다. 벗어나면 `--targets warn`(기본)은 WARN, `fail` 이면 FAIL. 목표가 맞는지는 아직 아무도 재 보지 않았다(19장).
+- 정규 시간 0 : 0 인 경기의 비율도 찍는다(BRIEF 9장의 "무득점 교착"). 25% 를 넘으면 WARN.
+- **원형 덮기**: `special{phase:'release'}` 를 `kind:archetype` (궁극기는 `ultimate:<archetype>`)으로 센다. 묶음에서 한 번도 안 나온 원형은 WARN — AI 가 안 썼을 수도 있으므로 여기서는 실패가 아니다. 반드시 나야 하는 것은 `specials` suite 가 본다.
+
+**`specials`.** 필살기마다 한 경기: 주인의 팀을 홈, roster 순서의 다음 팀을 원정, `seed = --seed`, `headless: true`, `debug: true`. `debugScenario({ type: 'special', id })` 가 `true` 이고, 900틱 안에 그 `id` 로 `special` 의 `cutin` → `windup` → `release` → (`impact` 0번 이상) → `end` 가 이 순서로 나고, `specialDenied` 가 없고, `end.reason` 이 9.6절의 값이어야 한다. 덧붙여 슛 · 궁극기는 `release` 와 `end` 사이에 `ball.mode === 'special'` 인 틱이 있고, 세이브는 `clash` 의 `start` · `result` 가 나고, `summon` 이 있는 필살기는 `summon` 의 `appear` · `leave` 가 나고, 모든 `entSpawn` 이 `end` 뒤 300틱 안에 `entEnd` 로 짝지어져야 한다. 같은 필살기를 `headless: false, options.cutin: 'full'` 로 한 번 더 돌려 `special{phase:'cutin'}.len` 이 `BALANCE.special.cutin` 의 값이고 정확히 그 틱 수 뒤에 `windup` 이 나는지 본다. 22 원형 + 궁극기 8 이 **모두** 통과해야 PASS.
+
+**`inputs`.** (가) 흔들기: 두 팀 모두 사람(`humans` 둘)으로 놓고 `makeRng(seed, 'fuzz')` 로 만든 명령(누르는 길이 1–70틱, 연타, 스틱 아무 방향)을 넣으며 20판, 틱마다 위의 검사. (나) 버튼 계약 — 한 장면씩 세우고(`debugScenario`) 명령 열을 넣어 결과 사건을 본다:
+
+| 장면 | 넣는 것 | 기대 |
+|---|---|---|
+| 공을 가짐 | `a` 를 1틱 | 10틱 안에 `pass{kind:'ground'}` |
+| 공을 가짐 | `a` 를 `input.passHoldTicks` 틱 | 로빙 · 스루(`kind` 가 `lob` 또는 `through`) |
+| 공을 가짐, 상대 진영 | `b` 를 30틱 누르고 뗌 | `shot`, `charge` 가 `30 / shot.chargeMaxTicks` ± 0.05 |
+| 공을 가짐 | `b` 를 떼지 않음 | `shotCharged{stage:'auto'}` 가 `shot.autoReleaseTicks` 째에 |
+| 공 없음, 상대 2 m 앞 | `a` 를 세 번(각 1틱, 사이 8틱) | `swing` 셋, `chain` 0 · 1 · 2 |
+| 공 없음 | `c` 를 1틱 | `dodge{kind:'roll'}` |
+| 기력 1 이상, 공을 가짐, 상대 진영 | `s` 를 1틱 | `special{phase:'cutin'}` (진짜 specials 일 때. `--stub specials` 면 `specialDenied{reason:'none'}`) |
+| 사람 팀, 공이 동료에게 | `switch` 를 1틱 | `switchPlayer{auto:false}` |
+
+**`equiv`.** 시드 `--equiv` 개마다 같은 AI 대 AI 설정을 네 가지로 돌린다: ① `headless: true` ② `headless: false`, `options.cutin: 'full'`, `options.intro: true` ③ `headless: false`, `cutin: 'short'` ④ `headless: false`, `cutin: 'off'`, 그리고 틱마다 `step(m, [], { skipCine: true })`. **확인점**은 킥오프 정렬이 끝나는 틱(`whistle{kind:'kickoff'}`)과 `play` 를 떠나는 `phase` 사건의 틱이고, 그때마다 `worldHash(match)` 를 적는다. 네 열이 모두 같아야 한다. 다르면 처음 갈라진 확인점의 번호 · 변형 · 두 해시와 그 순간 두 상태의 다른 칸(`tools/schema.mjs` 의 `diffMatch`)을 찍는다.
+
+```js
+// src/sim/debug.js (sim-core) — 8.3절 4번의 "세계"만 해시한다
+export function worldHash(match)   // → 8자리 16진. hashMatch 의 재료에서 tick · simTick · phase 와 rng.cos 를 뺀 것 (score · 선수 · 공 · rng.sim · rng.ai)
+```
+
+**`determinism`.** 시드 `--determinism` 개마다: A 를 끝까지 돌리며 600틱마다 `hashMatch` 를 적는다. B 를 같은 설정으로 다시 → 같은 열. C 는 `tick = halfTicks` 에서 `deserialize(serialize(m))` 로 갈아 끼우고 이어 간다 → 같은 열. D 는 같은 프로세스에서 다른 시드의 경기와 한 틱씩 번갈아 `step` 한다 → 같은 열. 끝으로 `summaryHash = FNV-1a 32(JSON.stringify(summarize(m)))` 가 넷 모두 같아야 하고, 그 값을 찍는다(코드를 바꾼 뒤 결과가 바뀌었는지 사람이 비교하는 지문).
+
+**`physics`.** GDD 18.1–18.3 의 표를 `tools/simtest/gdd18.json` (tools 가 GDD 에서 옮겨 적은 수)으로 두고, 경기장마다 같은 상황을 `debugScenario`(`ball` · `place` · `shot` · `special`)로 세워 잰다. 거리 ±5% 또는 ±0.15 m 중 큰 쪽, 시간 ±3틱 안이면 PASS, 아니면 **WARN** — GDD 18장 스스로 "시뮬레이션의 결과가 아니라 계산"이라고 적었다. 차이는 design 이 보고 둘 중 하나를 고친다.
+
+**`perf`.** 처리량: `matches` 와 같은 경기 4판을 돌린 틱 ÷ 걸린 초가 `--min-tps` (기본 15,000) 이상이어야 한다. `--profile` 이면 `makeSim({ ai: 잰다(ai), specials: 잰다(specials) })` 로 주입된 함수마다 `process.hrtime.bigint()` 를 감싸 `thinkAI` · `updateSpecials` · `onCine*` 의 평균 · p99 · 최대(µs)와 `step` 전체의 평균을 찍고 17.3절의 한도로 판정한다.
+
+**`--stub ai,specials`** 는 고른 쪽을 `FallbackAI` · `FallbackSpecials` 로 바꿔 돌린다(18.2절). 남의 구현이 아직 없거나, 실패가 sim-core 의 것인지 가를 때 쓴다.
+
+**출력.**
+
+```
+simtest  seed=1 matches=40 half=120 suites=data,matches,equiv,determinism  stub=-
+[data]         PASS  validateData — 오류 0, 경고 2
+[matches]      PASS  40/40 끝남 · NaN 0 · 경계 0 · 끼임 0 · 교착 0 · 유령 골 0
+[matches]      WARN  goalsPerMatch 3.6 (목표 4–7)
+[matches]      PASS  specialsPerTeam 11.2 (10–14)
+[matches]      PASS  possessionChangesPerMin 9.4 (8–12) · knockdownsPerMin 4.8 (4–6) · passCompletion 0.71 (0.62–0.8)
+[coverage]     WARN  원형 20/22 · 궁극기 6/8 — 안 나옴: save:time dribble:clone ultimate:vanish ultimate:giant
+[equiv]        PASS  시드 6 × 변형 4 · 확인점 14
+[determinism]  PASS  시드 4 · summaryHash 1:3f9a01c2 2:9c04e1aa 3:51d0b7e3 4:e2a7c019
+result PASS (warn 2)  12.4s
+```
+
+- FAIL 줄에는 `seed= tick= player= state=` 와 다시 돌리는 명령(`node tools/simtest.mjs matches --matches 1 --seed 17 --debug`)을 붙인다.
+- `--json <파일>`: `{ v: 1, args, suites: { <이름>: { status, checks: [{ name, status, value, target, detail }] } }, matches: [{ seed, home, away, pitch, score, ticks, summaryHash, metrics }], perf }`.
+- `--quiet` 면 WARN · FAIL 줄과 마지막 줄만.
+
+### 16.7 `tools/check.mjs` — 정적 검사
+
+```
+node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>]
+```
+
+파일을 읽기만 하고 고치지 않는다. 바깥 패키지 없이 돈다: 주석 · 문자열 · 템플릿 글자를 걷어 낸 사본에서 토큰을 찾고, `import … from '…'` · `export … from '…'` · `import('…')` 를 정규식으로 뽑아 상대 경로를 푼다. 보는 곳은 `index.html` · `css/**` · `src/**` 이고, `vendor/**` 와 `assets/**`(아래 `json` · `size` 규칙 빼고)는 보지 않는다.
+
+| 규칙 | 대상 | 위반 | 등급 |
+|---|---|---|---|
+| `layer` | `src/**` | 2.2절의 들여오기 표를 어김. 맨 이름 `three` · `three/addons/…` 는 `src/gfx/three.js` 에서만. `src/sim/` 의 `index.js` 가 아닌 파일이 `./ai/` · `./specials/` 를 들여옴, `src/sim/ai/**` · `src/sim/specials/**` 가 `index.js` · `core.js` 를 들여옴 (18.2절) | FAIL |
+| `dynamic-import` | `src/**` | 글자 그대로가 아닌 `import(…)`. 허용: `src/core/scenes.js` (11.8절의 허용 id 목록), `src/scenes/boot.js` (12.8절의 `SLOTS`), `src/data/index.js` (`node:fs/promises`) | FAIL |
+| `sim-pure` | `src/sim/**` `src/core/rng.js` `src/core/math.js` | `Math.random` `Date` `performance` `window` `document` `globalThis` `self` `navigator` `localStorage` `setTimeout` `setInterval` `requestAnimationFrame` `fetch` `async` `await` `import(` (8.3절, 3.1절) | FAIL |
+| `sim-order` | `src/sim/**` | 인자 없는 `.sort()` 는 FAIL. `for (… in …)`, `Object.keys` · `values` · `entries` 를 상태에 쓴 곳은 WARN — 순서에 기대지 않는지 사람이 본다 (8.3절 2번) | FAIL · WARN |
+| `ext-url` | `src/**` `css/**` `index.html` | `http://` · `https://` · 프로토콜 없는 `//host` 가 주소로 쓰임. 예외: XML 이름공간 `http://www.w3.org/2000/svg` · `http://www.w3.org/1999/xhtml` · `http://www.w3.org/1999/xlink` (2.1절) | FAIL |
+| `csp` | `src/**` `index.html` | `eval(` · `new Function` · `Function(` · 문자열을 받은 `setTimeout('…')` · `document.write` · `javascript:` · HTML 글자 속의 `<script` · `<style` · `style="` · ` on<이름>=` · `setAttribute('style'` (2.1절). `innerHTML =` 자체는 WARN — 바뀌지 않는 틀에만 쓰고 주소의 값을 넣지 않는다 | FAIL · WARN |
+| `html` | `index.html` | 2.6절과 다름: `<html lang="ko" data-hk="loading">`, import map 정확히 하나이고 그 JSON 이 2.6절과 같음, `<script type="module" src="src/main.js">` 하나, 다른 `<script>` 없음, `hk-root` … `hk-system` 일곱 id, CSS 링크 일곱이 2.6절의 순서 | FAIL |
+| `console` | `src/**` | `console.log` · `console.debug` · `console.info` · `debugger` 는 FAIL. 첫 인자가 `'[hk:` 로 시작하는 글자가 아닌 `console.warn` 은 WARN (2.5절) | FAIL · WARN |
+| `exports` | 18.4절의 이정표 파일 | `--require Mx` 면 그 이정표까지의 파일이 모두 있고 표에 적힌 이름을 내보내야 한다(`export function|class|const NAME`, `export { … }`, `export default`). `--require` 가 없으면 있는 것 · 없는 것의 표만 찍는다 | FAIL · 정보 |
+| `node-load` | `src/data/index.js` `src/sim/index.js` `src/core/rng.js` `src/core/math.js` | node 에서 실제로 `import()` 해 본다. 던지면 FAIL — 시뮬레이션은 DOM 없이 떠야 한다(BRIEF 3장) | FAIL |
+| `names` | `src/**` `css/**` | 파일 이름이 `[a-z0-9_]+\.(js|css)` 가 아님. CSS 클래스 머리말(2.4절)이 파일의 주인과 다름 — `base.css` `hk-`, `ui.css` `ui-`, `hud.css` `hud-`, `touch.css` `tp-`, `cutin.css` `ci-`, `fx2d.css` `fx2d-` | FAIL · WARN |
+| `text` | `src/**` (`src/ui/text.js` · `src/data/**` · `src/dev/**` · 실험실 장면 빼고) | 문자열 글자 안의 한글(`/[가-힣]/`). 주석과 `console.warn` 의 글자는 괜찮다 (2.4절) | WARN |
+| `size` | `src/**` · `css/**` · `assets/heroes/*.glb` | 파일 하나가 150 KB 넘음은 WARN, `src/**` + `css/**` 합이 17.4절의 예산을 넘음은 FAIL, 영웅 GLB 가 600 KB 넘음은 WARN | FAIL · WARN |
+| `render-ro` | `src/gfx/**` `src/ui/**` `src/audio/**` | `match.` 으로 시작하는 왼쪽 값에 `=` · `+=` · `-=` · `*=` · `/=` · `++` · `--` (렌더는 상태를 읽기만 한다 — 20.13절) | FAIL |
+| `json` | `src/data/roster.json`, `assets/**/index*.json`, `assets/props/layouts.json` | `JSON.parse` 실패 | FAIL |
+| `choreo` | `roster.json` · `balance.js` · `assets/clips/index.json` · 이 문서 | roster 가 쓰는 `kind/archetype` · `choreo.launch` · `guard` · `impact` · `camera` · 원소 · 소환물 가운데 명세 표(14.5절 (가)–(마), 20.6 · 20.9 · 20.10절, 13.5절의 소환물 표, `BALANCE.special.*` · `BALANCE.special.choreo.launch` · `BALANCE.fx.elements`)에 줄이 없는 것. 14장 표의 클립 칸 이름이 `index.json` 에 없는 것(14.6절의 2차 구매 · 만들 거울상 이름은 뺀다) (20.14절) | FAIL |
+
+출력은 한 줄에 하나: `FAIL layer  src/gfx/fx/feel.js:3  '../../ui/text.js' 를 들여옴 — gfx 는 ui 를 들여오지 않는다 (2.2절)`. 끝에 규칙별 개수. `--json` 이면 `{ v: 1, files, results: [{ rule, level, file, line, msg }] }`.
+
+`tools/schema.mjs` 가 내보내는 것 — simtest · `checkMock` (18.3절) · 실험실이 같이 쓴다:
+
+```js
+export const EVENT_FIELDS        // { [type]: string[] }  9장의 표를 옮긴 사건별 필수 칸
+export function checkMatch(match)        // → string[]  4장의 칸 · 형 · 범위 위반 (비면 정상)
+export function checkEvent(ev, match)    // → string[]  9장의 type · 필수 칸 · cls 가 9.9절의 자리에 붙었는가
+export function diffMatch(a, b, limit = 20)   // → [{ path, a, b }]  두 상태의 다른 칸 (equiv · determinism 의 보고용)
+```
+
+---
+
+## 17. 성능 예산과 모바일
+
+목표는 BRIEF 3장 그대로다: **데스크톱 60 fps, 태블릿 · 폰 30 fps 이상.** 이 장의 숫자는 그 목표를 담당별로 나눈 예산이고, 첫 측정(M2 · M5, 18.4절) 뒤에 "요청"으로 고칠 수 있다.
+
+### 17.1 품질 단계 (`src/gfx/quality.js`)
+
+```js
+export const TIERS = ['low', 'mid', 'high', 'ultra'];
+export const QUALITY                                   // { low: {…}, mid: {…}, high: {…}, ultra: {…} } — 아래 표
+export function detectTier(renderer, env)              // → 첫 단계.  env = { touch, dpr, cores, memoryGB, gpu }
+export function resolveQuality(name, renderer, env)    // name = 'low'|'mid'|'high'|'ultra'|'auto' → ctx.quality
+export function createAutoQuality({ initial, touch, apply })   // → { sample(frameMs), tier, locked, history, reset() }
+```
+
+```
+ctx.quality = {
+  name: 'low'|'mid'|'high'|'ultra', auto: bool,
+  pixelRatio, renderScale,                     renderScale 는 low 밑으로 더 내릴 때만 1 보다 작다 (아래)
+  shadows: bool, shadowMapSize, shadowCasters: 'none'|'players'|'near'|'all',
+  outline: bool,
+  post: { bloom: 0|0.5|1, grade: bool, fxaa: bool, msaa: 0|4 },
+  particleScale, maxParticles, maxTrails, maxDecals,
+  crowdDensity, propDensity, propMaxTris, textureMaxSize, anisotropy, netSegments: [u, v], weatherScale,
+  frameTargetMs
+}
+```
+
+| 값 | `low` | `mid` | `high` | `ultra` | 쓰는 곳 |
+|---|---|---|---|---|---|
+| `pixelRatio` | `min(dpr, 1.0)` | `min(dpr, 1.25)` | `min(dpr, 1.5)` | `min(dpr, 2.0)` | `Stage.resize` |
+| `shadows` · `shadowCasters` | 끔 — 발밑 어두운 원판 (12.3절) | 선수 · 공 | 선수 · 공 · 골대 · 카메라 25 m 안의 소품 | 모두 | stage · chars |
+| `shadowMapSize` · 방식 | — | 1024 · `PCFShadowMap` | 2048 · `PCFSoftShadowMap` | 4096 · `PCFSoftShadowMap` | `stage/lights.js` |
+| `outline` | 끔 | 켬 | 켬 | 켬 | `chars/outline.js` |
+| `post.bloom` | 0 (후처리 없음) | 0.5 (절반 해상도) | 0.5 | 1 (전체 해상도) | `post.js` |
+| `post.grade` | `#hk-fx2d` 의 색 판으로 흉내 (12.2절) | 켬 | 켬 | 켬 | `post.js` |
+| 계단 없애기 | 없음 | FXAA | FXAA | MSAA 4× (렌더 타깃 `samples: 4`), FXAA 끔 | `post.js`. 렌더러는 언제나 `antialias: false` |
+| `particleScale` | 0.35 | 0.7 | 1.0 | 1.0 | fx — `BALANCE.fx.particleScale` 의 값 (`ultra` 도 balance.js 에 있다 — 20.14절) |
+| `maxParticles` | 600 | 1,500 | 3,000 | 5,000 | fx |
+| `maxTrails` · `maxDecals` | 8 · 16 | 16 · 32 | 32 · 64 | 48 · 96 | fx |
+| `crowdDensity` | 0.25 | 0.5 | 1.0 | 1.0 | `stage/crowd.js` — 관중 인스턴스 수의 비율 |
+| `propDensity` | 0.4 | 0.7 | 1.0 | 1.0 | `stage/props.js` — **덤** 소품(13.5절의 `theme === pitch.id` 이지만 `look.props` 에 없는 것)을 놓는 비율. kit 과 `look.props` 의 소품은 언제나 놓는다 |
+| `propMaxTris` | 1,500 | 3,000 | ∞ | ∞ | 덤 소품 가운데 이보다 무거운 것은 놓지 않는다 |
+| `textureMaxSize` | 512 | 1024 | 2048 | 2048 | `gltf.js` — 받을 때 큰 그림을 캔버스로 줄여 올린다 |
+| `anisotropy` | 1 | 2 | 4 | 8 | `loadTexture` (GPU 한도로 자른다) |
+| `netSegments` | 12 × 6 | 20 × 10 | 28 × 14 | 36 × 18 | `stage/goals.js` — 그물 격자 |
+| `weatherScale` | 0.3 | 0.6 | 1.0 | 1.0 | `stage/weather.js` |
+| `frameTargetMs` | 33.3 | 터치 33.3 · 그 밖 16.7 | 16.7 | 16.7 | 자동 조절 |
+
+- **판정을 알리는 그림**(해저드 예고 원, 조준 고리, 타이밍 고리, 낙하지점 고리, 발밑 고리)은 단계와 상관없이 언제나 그린다(GDD 14.4).
+- 단계가 바뀌면 Stage 가 `ctx.quality` 를 새 객체로 갈아 끼우고 bus `'quality'` 를 낸 뒤 여섯 모듈의 `setQuality(q)` 를 부른다. 그림자 지도 · 렌더 타깃을 다시 만드는 일은 100 ms 안쪽의 끊김이 생길 수 있으므로 자동 조절은 아래의 "조용한 때"에만 바꾼다.
+
+**첫 단계** (`detectTier`, 설정이 `auto` 일 때):
+
+1. WebGL2 가 없으면 단계를 고르지 않고 오류 화면(2.1절).
+2. `WEBGL_debug_renderer_info` 의 GPU 이름에 `SwiftShader` · `llvmpipe` · `Software` · `Basic Render` 가 들어 있으면 `low`.
+3. `herokick.autoTier` 가 있고 그 `gpu` 해시가 지금 GPU 이름과 같으면 그 단계(11.4절).
+4. 주 포인터가 거친(`matchMedia('(pointer: coarse)')`) 기기는 `mid` — 단 `navigator.deviceMemory ≤ 2` 이거나 `hardwareConcurrency < 6` 이면 `low`.
+5. 그 밖(데스크톱)은 `high`. `ultra` 는 처음부터 고르지 않고 자동 조절이 올라가서만 닿는다.
+
+**자동 조절** (`createAutoQuality`, 설정 또는 `?quality=` 가 `auto` 일 때만):
+
+| 항목 | 규칙 |
+|---|---|
+| 재는 것 | 경기 장면이 돌고, 멈추지 않았고, 장면에 들어온 지 2초가 지난 프레임의 `rawDt × 1000`. 250 ms 넘는 한 프레임(탭 전환 · 셰이더 컴파일)은 버린다 |
+| 창 | 120 프레임마다 p90 을 낸다 |
+| 목표 `T` | `frameTargetMs` — 데스크톱 16.7, 터치 기기 33.3 (BRIEF 3장) |
+| 내리기 | 두 창 잇달아 `p90 > 1.15 T` → 한 단계 아래로. 이미 `low` 면 `renderScale` 을 0.85 배씩 0.6 까지 |
+| 올리기 | 다섯 창 잇달아 `p90 < 0.6 T` → 한 단계 위로. 위 끝은 데스크톱 `ultra`, 터치 기기 `mid` |
+| 쉬기 | 바꾼 뒤 5초는 재지 않는다 |
+| 굳히기 | 올린 뒤 30초 안에 다시 내렸으면 그 아래 단계에 굳히고(`locked`) 이번 실행에서는 더 바꾸지 않는다 |
+| 조용한 때 | 결정은 바로 하되 적용은 다음 `phase` 사건(골 · 킥오프 · 하프타임) 또는 결정 뒤 10초 중 먼저 오는 때, 그리고 `match.cine` 이 없고 `ball.sp` 가 없을 때 |
+| 기억 | 경기가 끝날 때 지금 단계를 `herokick.autoTier` 에 쓴다 |
+
+### 17.2 그리기 예산 (GPU)
+
+경기 중(선수 10 · 필살기 하나가 날아가는 순간 포함)의 p95 값이다. `stage.info()` 와 `__hk.info().memory` 로 잰다.
+
+| | `low` | `mid` | `high` | `ultra` |
+|---|---|---|---|---|
+| 드로 콜 | 120 | 200 | 300 | 400 |
+| 삼각형 | 250 k | 600 k | 1.0 M | 1.5 M |
+| 질감 메모리 | 64 MB | 128 MB | 192 MB | 256 MB |
+| 셰이더 프로그램 | 40 | 60 | 70 | 70 |
+
+`high` 의 드로 콜을 담당별로 나누면:
+
+| 묶음 | 드로 콜 | 삼각형 | 담당 |
+|---|---|---|---|
+| 바닥 · 선 · 하늘 | 4 | 5 k | gfx-stage |
+| 골대 둘 + 그물 둘 | 6 | 10 k | gfx-stage |
+| 펜스 · 코너 깃발 · 벤치 · 전광판 (같은 GLB 는 `InstancedMesh` 하나 — 13.5절) | 8 | 20 k | gfx-stage |
+| 관중석 + 관중 (인스턴스) | 6 | 60 k | gfx-stage |
+| 테마 소품 | 40 | 60 k | gfx-stage |
+| 선수 10 + 외곽선 10 | 20 | 300 k (영웅 15 k × 10 × 2) | gfx-chars |
+| 공 · 그림자 점 · 높이 선 | 4 | 3 k | gfx-chars |
+| 발밑 고리 · 화살표 · 이름표 · 충전 막대 | 30 | 2 k | gfx-chars |
+| 이펙트 (입자 풀 · 꼬리 · 충격파 · 자국) | 60 | 80 k | gfx-fx |
+| 소환물 · 개체 | 20 | 60 k | gfx-fx |
+| 그림자 패스 | 40 | (위의 일부를 다시) | gfx-stage |
+| 후처리 (블룸 밉 · 색 보정 · 출력 · FXAA) | 12 | — | gfx-stage |
+| **합** | **250** | **약 600 k** | |
+
+- 입자는 풀마다 재질 하나 · 그리기 하나다(인스턴스 또는 `Points`). 원소마다 따로 풀을 두어도 열 개를 넘지 않는다.
+- 영웅 질감: 1024² 하나가 밉맵까지 5.3 MB, 열 명이면 53 MB. `low` 는 512² 로 줄여 13 MB.
+- 대역 인형은 1명에 드로 콜 1 · 삼각형 1,200 이하(13.3절)라 영웅 모델이 없는 지금은 위 표보다 훨씬 가볍다.
+- `stagelab` 의 `check()` 가 경기장 8곳을 단계마다 이 표와 견준다(16.2절).
+
+### 17.3 CPU 예산
+
+**시뮬레이션** (node 22, 데스크톱급 CPU 한 코어. 폰은 3–4배 느리다고 본다):
+
+| 일 | 평균 | 한 틱의 최악 | 재는 곳 |
+|---|---|---|---|
+| `step` 전체 (사람 0, AI · 필살기 포함) | ≤ 60 µs | ≤ 1.5 ms | `simtest perf --profile` |
+| `thinkAI` | ≤ 10 µs | ≤ 200 µs | 같음 (8.5절) |
+| `updateSpecials` + `onCine*` | ≤ 8 µs | ≤ 300 µs | 같음 |
+| 물리 · 격투 · 규칙 (나머지) | ≤ 40 µs | — | 같음 |
+| 화면 없는 처리량 | ≥ 15,000 틱/초 | — | `simtest perf` |
+
+대진표의 다른 경기는 `Runner.run(budgetMs = 8)` 의 예산으로 돈다(8.7절). `BALANCE.modes.cup.simTicksPerFrame` (600)은 상한일 뿐이고, 평균 60 µs 면 한 프레임에 약 130틱 — 60초 반 두 개짜리 경기 하나가 1초 남짓에 끝난다.
+
+**렌더 프레임** (한 프레임의 CPU, 경기 중 평균):
+
+| 일 | 데스크톱 `high` (16.7 ms 프레임) | 폰 `mid` (33.3 ms 프레임) |
+|---|---|---|
+| 경기 장면의 `tick` (한 프레임에 `step` 1–2 번 + 사건 배달) | ≤ 0.3 ms | ≤ 1.0 ms |
+| stage (`sync` + `update`: 그물 · 관중 · 날씨) | ≤ 0.8 ms | ≤ 2.0 ms |
+| chars (애니메이터 10명 · 뼈 · 표시) | ≤ 2.0 ms | ≤ 5.0 ms |
+| fx | ≤ 1.5 ms | ≤ 3.5 ms |
+| camera | ≤ 0.2 ms | ≤ 0.5 ms |
+| ui.hud (바뀐 값만 DOM 에 쓴다) | ≤ 0.8 ms | ≤ 2.0 ms |
+| audio | ≤ 0.3 ms | ≤ 0.8 ms |
+| `stage.render` 의 CPU 쪽 (행렬 · 컬링 · 그리기 명령) | ≤ 3.0 ms | ≤ 8.0 ms |
+| **합** | **≤ 8.9 ms** | **≤ 22.8 ms** |
+
+- 나머지는 브라우저 · GPU 몫이다.
+- **할당**: 매 프레임 함수에서 새 객체를 만들지 않는다(2.5절). 몸풀기(첫 30초) 뒤 경기 중의 힙 증가는 분당 1 MB 이하(`__hk.perf` 의 `heapMB`, Chromium 만).
+- **긴 일**: 첫 킥오프 휘슬 뒤로는 50 ms 넘는 일(`PerformanceObserver('longtask')`)이 없어야 한다. 그래서 셰이더는 `load` 에서 미리 만든다 — `begin` 직후 Stage 가 `renderer.compileAsync(scene, camera)` 를 부르고, fx 는 `load` 에서 모든 프리셋의 재질을 보이지 않게 한 번씩 그려 둔다. 처음 쓰는 필살기에서 끊기면 이 규칙을 어긴 것이다.
+- **DOM**: HUD 는 값이 바뀐 요소만 쓴다. 매 프레임 레이아웃을 읽지 않는다(`getBoundingClientRect` 는 `resize` 때 한 번 재어 둔다).
+
+```
+PerfReport {
+  frames, fps: { avg, p50, p90, p99 }, frameMs: { avg, p90, max },
+  modules: { stage: { sync, update }, chars: {…}, fx: {…}, camera: {…}, hud: {…}, audio: {…}, render, tick },   // 평균 ms
+  steps: { count, avgUs, maxUs }, longTasks: int, heapMB: { start, end } | null, quality: 이름, autoChanges: int
+}
+```
+
+`perf.start()` 는 기록하는 동안에만 여섯 모듈의 `sync` · `update` 와 `stage.render` · 경기 장면의 `tick` 을 `performance.now()` 로 감싼다. 끝나면 원래대로 돌려놓는다.
+
+### 17.4 받기 예산
+
+바이트는 압축하지 않은 크기다(`tools/serve.mjs` 는 압축하지 않는다).
+
+| 묶음 | 예산 | 지금 (2026-12-18) |
+|---|---|---|
+| three (`three.module.js` + `three.core.js` + 2.2절의 애드온과 그것이 부르는 파일) | ≤ 2.5 MB | 2.13 MB + 애드온 약 0.25 MB |
+| `src/**` + `css/**` | ≤ 1.2 MB | — (아직 없음) |
+| 데이터 (`roster.json` · `balance.js` · `pitches.js`) | ≤ 0.35 MB | 0.26 MB |
+| 글꼴 (`assets/fonts`, 한글 세 벌) | ≤ 1.0 MB | 0.83 MB |
+| **타이틀까지의 합** | **≤ 5.0 MB** | |
+| 클립 묶음 12개 (한 번 받으면 끝까지 쓴다) | ≤ 2.5 MB | 1.64 MB |
+| 영웅 GLB 하나 | ≤ 600 KB | 450 KB (`yi_sunsin`) |
+| 소품: kit + 그 경기장 테마 | ≤ 1.0 MB | 0.40 MB + 0.19–0.45 MB |
+| 바닥 · 하늘 질감 | ≤ 1.0 MB | 없음 (그려 낸다) |
+| 소리 (한 경기에 쓰는 것) | ≤ 3.0 MB | 없음 (합성) |
+| **경기 하나를 시작하는 데 더 받는 합** (영웅 10명) | **≤ 12 MB** | |
+| 초상 · 컷인 · 궁극기 컷인 하나 | ≤ 60 KB · ≤ 150 KB · ≤ 300 KB | 없음 |
+
+| 시간 (캐시 없음) | 데스크톱 (로컬 서버) | 폰 (Wi-Fi 20 Mbps, 중급기) |
+|---|---|---|
+| `index.html` → `data-hk="ready"` (타이틀) | ≤ 2 s | ≤ 6 s |
+| 경기를 고름 → 첫 프레임 | ≤ 3 s | ≤ 8 s |
+| 같은 것, 영웅 모델 0개 (지금) | ≤ 1.5 s | ≤ 4 s |
+
+- `__hk.timings` 로 잰다. `shot.mjs` 의 보고서에 남지만 판정하지 않는다(소프트웨어 렌더러 · 로컬 서버라서).
+- 타이틀은 경기용 에셋을 기다리지 않는다. 메뉴는 글꼴과 UI 그림만 받는다. 경기용 에셋은 경기 장면의 `load` 가 로딩 화면(`ui.loading`)과 함께 받는다.
+- 경기 중에는 아무것도 새로 받지 않는다: 그 경기의 소환물(`info.summons`), 원소 공, 효과음 풀기, 셰이더를 모두 `load` 에서 끝낸다(17.3절).
+- 타이틀은 `document.fonts.ready` 를 1.5초까지만 기다린다(그 뒤는 시스템 글꼴로 먼저 그린다).
+
+### 17.5 모바일 · 터치
+
+| 일 | 규칙 | 담당 |
+|---|---|---|
+| 탭이 가려짐 | `visibilitychange` 가 `hidden` (또는 `pagehide`) → `loop.setPaused(true)`, `audio.suspend()`, bus `'pause' {paused:true, reason:'hidden'}`. 돌아오면: 사람이 조종하는 경기(`cfg.humans.length > 0`)는 멈춘 채 `ui.pauseMenu()` 를 띄우고, AI 대 AI · 관전 · 실험실은 저절로 잇는다. 돌아온 첫 프레임은 `rawDt = 0` (11.1절) | core (main) |
+| 창이 포커스를 잃음 | `blur` 는 사람이 조종하는 경기가 `play` 단계일 때만 위와 같이 멈춘다 | core |
+| 세로로 듦 | 터치 기기에서 `matchMedia('(orientation: portrait)')` 가 참이면 `#hk-system` 에 가로 돌리기 덮개(`ctx.ui.t('system.rotate')` — "기기를 가로로 돌려 주세요", GDD 17장)를 띄우고 `reason:'portrait'` 로 멈춘다. 가로로 돌아오면 위의 "돌아오면" 규칙. 데스크톱의 세로로 긴 창에는 덮개를 띄우지 않는다 | core (글자는 ui 의 `text.js`) |
+| 가로 고정 | 터치 기기에서 타이틀의 첫 누름에 `document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })` → `screen.orientation?.lock?.('landscape')`. 거절되면(iOS) 조용히 넘어간다(경고 한 번) | core |
+| WebGL 컨텍스트를 잃음 | 캔버스의 `webglcontextlost` 에서 `ev.preventDefault()` (되찾으려면 반드시), `reason:'context'` 로 멈춤, bus `'context' {lost:true}`, 덮개 `system.contextLost` ("화면을 다시 준비하는 중…"). `webglcontextrestored` 에서 Stage 가 렌더 타깃 · 후처리 · 그림자 지도를 다시 만들고 bus `{lost:false}` → 여섯 모듈 `resync(match)` → 멈추기 전 상태로(사람 경기면 일시정지 메뉴). 5초 안에 못 되찾으면 오류 화면과 "다시 불러오기" 단추(`location.reload()`). 시험: `__hk.loseContext()` · `shot.mjs --context-loss` | gfx-stage · core |
+| 소리 잠금 | iOS · Chrome 은 사용자 동작 안에서만 `AudioContext` 를 연다. core 가 `window` 에 `pointerdown` · `keydown` · `touchend` 를 한 번만 듣는 손잡이(capture)를 걸어 첫 동작에서 `ctx.audio.unlock()` 을 부른다. 성공하면 bus `'audio:unlocked'`. 탭에서 돌아온 뒤 `resume()` 해도 `suspended` 로 남으면 손잡이를 다시 건다 | core · audio |
+| 안전 영역 | `css/base.css` 가 `--safe-l: env(safe-area-inset-left)` · `--safe-r` · `--safe-t` · `--safe-b` 를 정한다. 캔버스는 화면 끝까지(노치 밑까지) 깔고, `#hk-hud` · `#hk-touch` · `#hk-screens` 는 이 값만큼 안으로 들인다. GDD 17.2 의 버튼 여백(오른쪽 · 아래)은 안전 영역의 가장자리에서 잰다 (2.6절의 `viewport-fit=cover`) | core · ui |
+| 크기 | `--hk-scale = innerHeight / 720` (GDD 17장 — 720 기준 CSS 픽셀). `resize` · `orientationchange` · `visualViewport` 의 `resize` 를 100 ms 로 모아 bus `'resize' {w, h, dpr, portrait}` → 여섯 모듈 `resize(w, h, dpr)` | core |
+| 손가락 | `#hk-root` 는 `touch-action: none` (2.6절), `-webkit-touch-callout: none`. iOS 의 `gesturestart` 와 `#hk-touch` 의 `contextmenu` 를 `preventDefault`. 입력은 Pointer Events 로만 받는다 | core · ui |
+| 진동 | `input.rumble` 은 `navigator.vibrate` 가 있을 때만(안드로이드). iOS 에서는 아무 일도 하지 않는다. 설정에서 끌 수 있다(GDD 16.3) | core |
+| 전력 | `?fps=30` 이면 렌더를 30 으로. 품질 `auto` 가 `low` 이고 `renderScale` 이 바닥(0.6)인데도 `p90 > 33.3` 이면 렌더를 30 으로 내린다. 시뮬레이션은 언제나 60Hz (누적기가 한 프레임에 `step` 둘을 돈다) | core (loop) · gfx-stage |
+| 메모리 | `navigator.deviceMemory ≤ 2` 면 `low` 로 시작한다(17.1절) — 질감이 512² 로 줄어든다 | gfx-stage |
+
+- 화면 글자 열쇠 `system.rotate` · `system.contextLost` · `system.reload` · `system.error` 는 ui 의 `text.js` 에 둔다. core 는 `ctx.ui.t()` 로 받고, ui 가 빈 구현이면 열쇠를 그대로 찍는다(18.3절의 `NullUI.t`).
+- 지원 브라우저(2.1절)의 iOS Safari 16.4+ 는 이 기기에서 시험할 수 없다(Playwright 의 Chromium 만 있다). M4 에서 진짜 기기로 본다(18.4절, 19장).
+
+---
+
+## 18. 제작 순서
+
+열두 담당이 **같은 날 시작**한다. 서로를 기다리지 않도록 이 문서의 모양을 지키는 받침(18.2 · 18.3절)이 먼저 있고, 진짜 구현은 받침을 갈아 끼우며 들어온다.
+
+### 18.1 의존 관계
+
+```
+                     data ───────────────────────────────┐
+                       │                                 │
+  core/rng · math ─────┼──► sim-core ──┬──► sim-ai       │   (sim-ai · sim-specials 는 sim-core 의 안쪽 API 8.4절 위에)
+                       │       │       └──► sim-specials │
+                       │       ▼                         │
+                       │     tools (simtest · schema · simview)
+                       ▼                                 ▼
+  core (params · loop · input · bus · save · assets · scenes · debug · main · 장면 셋)
+       │        └── dev/mockmatch · dev/nullmods ── 렌더 담당 모두의 받침
+       ├──► gfx-stage (three.js · gltf · quality · stage) ──► gfx-chars ─┐
+       │                                             ├──► gfx-fx         │
+       │                                             └──► gfx-camera     ├──► 경기 장면에서 만남 (12.8절)
+       ├──► ui ──────────────────────────────────────────────────────────┤
+       └──► audio ───────────────────────────────────────────────────────┘
+```
+
+화살표는 "들여온다"가 아니라 "진짜가 있어야 끝까지 확인할 수 있다"이다. 들여오기는 2.2절의 층만 따른다.
+
+| 담당 | 이 문서만 보고 첫날부터 만드는 것 | 남의 것 대신 쓰는 받침 | 진짜가 필요해지는 때 |
+|---|---|---|---|
+| `data` | `src/data/index.js` · `enums.js` · `validate.js` (3장) | 없음 — 데이터 파일이 이미 있다 | — |
+| `core` | 1.1절의 파일 전부: `index.html` · `css/base.css` · `main.js` · `core/*` · `scenes/boot` `menu` `match` · `dev/mockmatch` · `dev/nullmods` | `?dev=1` 의 빈 구현(18.3절), `?mock=1` 의 회전목마 | M2 (진짜 모듈과 경기 장면의 배선) |
+| `sim-core` | 1.3절의 파일 전부와 `fallback.js` | `FallbackAI` · `FallbackSpecials` (18.2절) | M1 끝 (진짜 AI), M3 (진짜 필살기) |
+| `sim-ai` | `src/sim/ai/*` — 판단은 상태만 읽는 순수 함수로 짠다 | sim-core 가 없을 때는 `createMockMatch()` 의 상태로 판단 함수를 시험한다 | M1 (sim-core 의 `createMatch` · `step`) |
+| `sim-specials` | `src/sim/specials/*`, `choreo.js` 의 표 (14.5절) | 같음 | M1 (sim-core 의 8.4절 API) |
+| `gfx-stage` | `three.js` (내용은 2.2절에 고정 — **첫날 맨 먼저**), `gltf.js` · `quality.js` · `stage.js` · `stage/*` · `post.js` · `stagelab` | `NullChars` 등, 회전목마의 `hazards` 장면 | M2 |
+| `gfx-chars` | `chars.js` · `chars/*` · `viewer` | `animlib.js` · 클립 · `yi_sunsin.glb` 는 이미 있다. 상태는 회전목마 | M2 |
+| `gfx-fx` | `fx/*` · `fxlab` | 회전목마가 모든 사건과 모든 `cls` 를 낸다, `NullChars.getAnchor` | M2 (타격감), M3 (필살기) |
+| `gfx-camera` | `camera.js` · `camera/*` · `camlab` | 회전목마 | M2, M3 (연출 샷) |
+| `ui` | `ui/*` · `css/ui.css` `hud.css` `touch.css` `cutin.css` · `uilab` | `mockSummary`, 회전목마, `NullAudio` | M2 (HUD), M4 (흐름 · 컵 · 터치) |
+| `audio` | `audio/*` · `audiolab` | 회전목마 | M2 (타격음), M4 (음악 · 관중 · 음성) |
+| `tools` | `serve` · `check` · `schema` · `manifest` (첫날), `simtest` · `simview` · `shot` | `--stub`, 회전목마로 `schema` 를 스스로 시험 | M1 (simtest), M2 (shot) |
+
+### 18.2 `makeSim({ ai, specials })` — 시뮬레이션의 주입
+
+```js
+// src/sim/core.js (sim-core)
+export function makeSim({ ai, specials })
+//   ai       = { initAI, thinkAI, aiClashMash, aiGkSpecial }                                   8.5절
+//   specials = { initSpecials, specialKindFor, canUseSpecial, requestSpecial, commitSpecialRequests, interruptSpecial,
+//                updateSpecials, onCineStart, onCineTick, onCineEnd, promptPress }               8.6절
+//   → { SIM_VERSION, createMatch, step, neutralInput, serialize, deserialize, hashMatch, summarize, createRunner, debugScenario }
+```
+
+```js
+// src/sim/index.js (sim-core) — 이 내용으로 고정
+import { makeSim } from './core.js';
+import * as ai from './ai/index.js';
+import * as specials from './specials/index.js';
+export const { SIM_VERSION, createMatch, step, neutralInput, serialize, deserialize,
+               hashMatch, summarize, createRunner, debugScenario } = makeSim({ ai, specials });
+```
+
+- `makeSim` 은 받은 두 객체의 함수가 모두 있는지 보고, 없으면 `Error('sim: ai.thinkAI missing')` 처럼 던진다.
+- sim-core 의 파일은 `./ai/**` · `./specials/**` 를 **직접 들여오지 않고** 주입받은 객체로만 부른다. 거꾸로 sim-ai · sim-specials 는 sim-core 의 안쪽 모듈(8.4절)을 들여오되 `index.js` · `core.js` 는 들여오지 않는다(돌고 도는 들여오기를 막는다). `check.mjs` 의 `layer` 규칙이 본다(16.7절).
+- 주입받는 함수는 상태를 `match` 에만 둔다. 그래서 같은 객체가 여러 경기를 동시에 섬긴다(8.3절 7번).
+- 경기 장면 · `simtest` · 실험실은 필요하면 `makeSim` 을 직접 불러 한쪽만 갈아 끼운 시뮬레이션을 만든다(`?stub=` · `--stub`, 16.1 · 16.6절).
+
+**첫날의 자리 표시.** `src/sim/index.js` 가 들여올 파일이 있어야 하므로 sim-core 가 첫날 아래 두 파일을 만든다. 파일의 주인은 처음부터 sim-ai · sim-specials 이고(1.4 · 1.5절), 그 담당이 처음 넣을 때 통째로 바꾼다.
+
+```js
+// src/sim/ai/index.js — 첫날 자리 표시
+import { FallbackAI } from '../fallback.js';
+export const { initAI, thinkAI, aiClashMash, aiGkSpecial } = FallbackAI;
+```
+
+```js
+// src/sim/specials/index.js — 첫날 자리 표시
+import { FallbackSpecials } from '../fallback.js';
+export const { initSpecials, specialKindFor, canUseSpecial, requestSpecial, commitSpecialRequests, interruptSpecial,
+               updateSpecials, onCineStart, onCineTick, onCineEnd, promptPress } = FallbackSpecials;
+```
+
+**`src/sim/fallback.js` 의 동작** — 결정론적이고 난수를 쓰지 않는다. 이것만으로 축구와 격투가 끝까지 돈다(필살기만 없다).
+
+| 함수 | 하는 일 |
+|---|---|
+| `FallbackAI.initAI` | `teams[t].ai = {}`, `players[i].ai = {}` |
+| `FallbackAI.thinkAI` | `ctrl === −1` 인 선수마다 `p.cmd` 를 중립으로 채운 뒤: 골키퍼는 자기 골문 앞 1.5 m (`z = clamp(ball.z, −2, 2)`)로 걷는다 · 각 팀에서 공에 가장 가까운 필드 선수는 공으로 달린다 · 나머지는 `BALANCE.field.spawn` 의 자리(팀 좌표)를 `ball.x × 0.3` 만큼 공 쪽으로 옮긴 곳에 선다 · 공을 가진 선수는 상대 골문으로 드리블하고, 골문까지 14 m 안이면 `b` 를 20틱 누르고 뗀다 · 상대 공 가진 선수가 1.5 m 안이면 `a` 를 누른다(타격) |
+| `FallbackAI.aiClashMash` | `Math.floor(BALANCE.special.clash.mashMax / 2)` |
+| `FallbackAI.aiGkSpecial` | `{ use: false, grade: 'ok' }` |
+| `FallbackSpecials.initSpecials` · `commitSpecialRequests` · `interruptSpecial` · `updateSpecials` · `onCineStart` · `onCineTick` · `onCineEnd` · `promptPress` | 아무 일도 하지 않는다 |
+| `FallbackSpecials.specialKindFor` | `null` (그래서 `hint.s` 는 `'none'`) |
+| `FallbackSpecials.canUseSpecial` | `{ ok: false, id: null, reason: 'none' }` |
+| `FallbackSpecials.requestSpecial` | `specialDenied{ reason: 'none' }` 를 내고 `false` |
+
+**sim-ai · sim-specials 가 없을 때 sim-core 를 시험하는 법.** `node tools/simtest.mjs --stub ai,specials` (16.6절)가 `data` · `matches` · `equiv` · `determinism` · `inputs` · `physics` · `perf` 를 모두 돌린다. 원형 덮기와 `specials` suite 는 건너뛴다고 찍는다. 브라우저에서는 `?scene=simview&stub=ai,specials&dev=1`.
+
+**sim-core 가 없을 때 sim-ai · sim-specials 를 시험하는 법.** 판단 · 궤적 함수를 `match` 만 받는 순수 함수로 짜고, `createMockMatch()` (18.3절 — 4장의 모양을 모두 채운 상태)를 입력으로 단위 시험한다. 상태를 고치는 일은 8.4절의 함수로만 하므로, 그 함수들이 들어오면 그대로 이어진다.
+
+### 18.3 받침 (`src/dev/mockmatch.js` · `src/dev/nullmods.js`)
+
+둘 다 담당 `core` 의 것이고, `src/dev/**` 는 무엇이든 들여올 수 있지만(2.2절) **`src/sim/**` 은 들여오지 않는다** — 시뮬레이션이 없는 날에도 돌아야 하기 때문이다.
+
+```js
+// src/dev/mockmatch.js
+export function createMockMatch(opts = {})   // → Match. 4장의 모든 칸을 채운 가짜 경기. opts = { home: 'kor', away: 'fra', pitch: 'grass', seed: 1, phase: 'play' }
+                                             //   loadData() 뒤에만. 선수 · 필살기 · 경기장은 진짜 데이터의 id
+export function mockSummary(match)            // → Summary (8.7절의 모양). 결과 화면 · uilab
+export function mockInfo(match)               // → info (12.1절) — 렌더 모듈의 load(info) 에 그대로 준다
+export const CAROUSEL_SCENES                  // 장면 id 의 배열 (아래 표의 순서)
+export function createCarousel(opts = {})     // → Carousel.  opts = { loop: true, scenes: CAROUSEL_SCENES, seed: 1, special: null }
+export function checkMock()                   // → string[]. createMockMatch 와 회전목마 한 바퀴의 모든 틱을 tools/schema.mjs 로 검사한 오류 (비면 정상)
+```
+
+```
+Carousel {
+  match                       지금 가짜 경기. 장면이 다른 영웅 · 경기장을 필요로 하면 새 객체로 바뀐다
+  changed: bool               이번 next() 에서 match 가 바뀌었다 → 렌더 모듈의 end() → load(mockInfo(match)) → begin(match)
+  next()                      한 틱: match 를 고치고 match.events 를 채운다 (sim.step 처럼. tick · simTick · px… · stride 도 올린다)
+  scene, scenes, t            지금 장면 id, 장면 id 들, 그 장면 안의 틱
+  jump(id)                    그 장면의 첫 틱으로. 끝나면 렌더 모듈에 resync(match) (match 가 바뀌었으면 위의 changed 처리)
+  done: bool                  loop 가 거짓이고 끝까지 갔다
+}
+```
+
+- 움직임은 정해진 길(자리 둘레의 원, 정해진 패스 길)을 따른다. 흔들림은 `makeRng(seed, 'mock')` 로만. 그래서 같은 장면은 언제나 같은 그림이다.
+- `special: '<id>'` 를 주면 회전목마는 그 필살기 한 장면만 되풀이한다(`fxlab` 의 대신하기 — 16.2절).
+- 쓰는 법 — 12.8절의 배선에서 `sim.step(match, inputs)` 자리에 `carousel.next()` 를 넣는다. `?scene=match&mock=1` 이 바로 그것이다.
+
+```js
+const car = createCarousel();
+let match = car.match;
+await Promise.all(frameOrder.map((m) => m.load(mockInfo(match))));
+for (const m of frameOrder) m.begin(match);
+// tick():
+car.next();
+if (car.changed) { for (const m of frameOrder) m.end(); match = car.match;
+                   await Promise.all(frameOrder.map((m) => m.load(mockInfo(match)))); for (const m of frameOrder) m.begin(match); }
+for (const ev of match.events) for (const m of eventOrder) m.onEvent(ev, match);
+```
+
+**회전목마의 장면** — 한 바퀴에 9장의 사건 이름이 **모두** 한 번 이상, 9.9절의 `cls` 가 **모두** 한 번 이상 나온다(`checkMock` 이 `EVENTS` 와 `BALANCE.feel.classes` 로 확인한다).
+
+| # | 장면 id | 틱 | 내는 사건 (차례대로) | 상태 |
+|---|---|---|---|---|
+| 1 | `intro` | 120 | `phase{intro}` | 전원 `emote · intro` (주장 `lead`) |
+| 2 | `kickoff` | 120 | `phase{kickoff}` · 90틱에 `whistle{kickoff}` (`tp`) · 120틱에 `kickoff` · `phase{play}` | 정렬 `scripted` |
+| 3 | `move` | 180 | `step` (발마다) · `cutback` · `jump{aerial}` · `land` · `exhausted` · `switchPlayer` | `move` 의 걷기 · 달리기 · 스프린트 · 물러서기 · 옆걸음 |
+| 4 | `pass` | 120 | `kick{kick_pass}` · `pass` · `curve` · `trap{trap}` · `possession` · `passDone` | `kick · ground`, 받는 선수 |
+| 5 | `shot` | 180 | `shotCharged{start}` · `shotCharged{perfect}` · `kick{kick_shot, mag}` · `shot` · `ballPost{post}` · `ballBounce{bounce}` · `ballWall{fence}` · `kick{kick_perfect}` · `ballBody{body_block}` · `loose` | `charge · shot` → `kick · shot` |
+| 6 | `aerial` | 120 | `jump{aerial}` · `kick{volley}` · `shot{volley}` · `kick{header}` · `land` | `aerial · volley` · `header` |
+| 7 | `combat` | 300 | `swing` × 3 · `hit{light}` · `hit{medium}` · `hit{heavy}` · `combo` 2 · 3 · `whiff` · `knockdown{knockdown}` · `getup` · `steal{steal}` · `tackle` · `dodge` · `perfectDodge{perfect_dodge}` · `hit{counter}` · `stun` · `stunEnd` · `jostle` · `possession` | `strike` · `stagger` · `launched` · `down` · `getup` · `slide` · `dodge` · `stun` |
+| 8 | `gauge` | 60 | `gauge{bar 1}` · `gauge{bar 2}` · `gauge{bar 3}` · `specialDenied{ki}` · `gauge{spent}` | `ki` 0 → 3 → 2 |
+| 9–30 | `special:<kind>:<archetype>` (22) | 원형마다 200–320 | `gauge{spent}` · `special{cutin}` (`match.cine`, `len` = 그 종류의 `cutin.first`) · `special{windup}` · `special{release}{special_release}` · (`summon{appear · act · leave}`) · (`entSpawn` · `entEnd`) · `special{impact}` · `hit{special_hit}` · (돌파 · 수비는 `duel`) · (슛은 `gkPrompt{show · press}` 와 `clash{start}` · `clashMash` · `clash{result}{clash}`) · `special{end}` | 시전자 `special` (`act` 는 5.2절), 공 `mode: 'special'` · `sp`, `match.prompt` · `match.clash`, `match.ents` |
+| 31 | `special:ultimate` | 360 | 위와 같고 `full` 컷인(`cutin.first` 의 궁극기 값), 소환물 | 주장 |
+| 32 | `hazards` | 300 | 경기장을 바꿔 가며 해저드 종류마다 `hazard{warn}` · `{start}` · `{hit}{hazard}` · `{end}` | `match.hazards`, 이때마다 `changed` |
+| 33 | `goal` | 300 | `net` · `goal{goal}` · `whistle{goal}` · `phase{goal}` · `skip` | 넣은 팀 `emote · celebrate1`, 먹은 팀 `defeat1`, `match.goal` |
+| 34 | `clock` | 240 | `clock{count}` × 10 · `clock{zero}` · `clock{buzzer}` · `golden{0 … 3}` · `dropBall` · `whistle{drop}` | `golden.stage`, 골키퍼 `out` |
+| 35 | `end` | 240 | `whistle{half}` · `phase{halftime}` · `whistle{full}` · `phase{fulltime}` · `matchEnd` · `phase{ended}` | `match.result` |
+
+- 필살기 장면은 roster 순서로 그 원형의 **첫** 필살기를 쓴다. 그 주인이 지금 경기에 없으면 주인의 팀을 홈으로 하는 새 가짜 경기로 바꾼다(`changed`).
+- 사건의 칸은 9장의 표를 모두 채운다(값은 그럴듯한 고정값). 상태와 사건이 서로 맞는다 — 예: `special{release}` 의 `x, y, z` 는 그 틱의 공 자리다.
+
+```js
+// src/dev/nullmods.js — 12.1절의 생명 주기와 12.2–12.7절의 공개 이름을 모두 갖춘 빈 구현
+import * as THREE from '../gfx/three.js';
+export class NullModule {               // load · begin · resync · onEvent · sync · update · end · dispose · setQuality · resize — 모두 빈 함수 (load 는 바로 풀리는 Promise)
+  constructor(ctx)
+}
+export class NullStage extends NullModule {
+  // WebGL 을 만들지 않는다. scene = new THREE.Scene(), camera = PerspectiveCamera(BALANCE.camera.fovDeg, 16/9, 0.3, 400),
+  // groups = { world, chars, fx, markers } (Group 넷), lighting = 기본값, renderer = null.
+  // render(frame): #hk-canvas 에 2D 컨텍스트로 경기장을 위에서 그린다(선 · 선수 점 · 공) — 빈 화면이 아니게 (16.5절의 8번 규칙)
+  // worldToScreen(v, out): camera 로 투영.  setGrade · setBackdrop: 빈 함수.  info(): 모두 0
+}
+export class NullChars extends NullModule {
+  // actors = [], ball = new THREE.Object3D()
+  // getAnchor(id, name, out): 선수 자리 + 이름별 높이 (root 0 · hips 0.95 · chest 1.35 · head 1.65 · top 1.85 · handL/R 1.1 에 옆으로 ±0.35 · footL/R 0.05 에 옆으로 ±0.15), id 가 'ball' 이면 공의 중심
+  // getBone → null.  ghostOf → new THREE.Object3D().  flash · setTint · setGhost · playCine · stopCine: 빈 함수
+  // createActor(heroId) → { id: -1, heroId, root: new THREE.Object3D(), placeholder: true, height: 1.8, play() {}, pose() {}, dispose() {} }
+}
+export class NullFx extends NullModule {
+  // spawn → 0.  stop · flash · speedLines · letterbox · onomatopoeia: 빈 함수.  presets() → [].  count() → { particles: 0, emitters: 0, trails: 0, decals: 0 }
+}
+export class NullCamera extends NullModule {
+  // sync 에서 ctx.stage.camera 를 공 위치 + (0, 14, 18) 에 두고 공을 본다. target = 공 자리 (Vector3)
+  // shot = 'broadcast'.  shake · setPreset · setMode · cut: 빈 함수
+}
+export class NullUI {
+  // constructor(ctx).  hud = new NullModule(ctx).  cutin = { show() {}, hide() {} }.  touch = { setVisible() {}, relayout() {} }
+  // t(key, vars) → key (vars 가 있으면 뒤에 ' ' + JSON.stringify(vars))
+  // flow(start) → matchIntentFromParams(ctx.params, ctx.settings)  — 메뉴 없이 주소의 경기를 끝없이 (16.1절)
+  // after(summary, intent) → { type: 'menu' }.   show() → Promise.resolve(null).   hide · loading · banner: 빈 함수
+  // error(msg): #hk-system 에 글자로.   pauseMenu() → 'resume'.   portrait(heroId) → 빈 div
+}
+export class NullAudio extends NullModule {
+  // unlock() → true.  unlocked = false.  play() → null.  music · ambience · duck · setVolumes · setMuted · suspend · resume: 빈 함수.  names() → []
+}
+export const NULLS = { stage: NullStage, chars: NullChars, fx: NullFx, camera: NullCamera, ui: NullUI, audio: NullAudio };
+export function isStub(mod)             // → bool.  mod instanceof NullModule || mod instanceof NullUI
+```
+
+- `NullStage` 가 2D 컨텍스트를 쓰는 것은 진짜 `Stage` 가 없을 때뿐이다(한 캔버스에 2D 와 WebGL 을 같이 쓸 수 없다).
+- 빈 구현은 `?dev=1` 일 때 boot 가 진짜 모듈을 받지 못한 자리에만 들어간다(12.8절). 들어간 이름은 `__hk.stubs` 에 남고, `shot.mjs` 는 `dev=1` 이 없으면 실패로 본다(16.5절).
+
+### 18.4 합치는 차례와 이정표
+
+이정표마다 **있어야 할 파일과 내보낼 이름**(`check.mjs --require` 가 본다 — 16.7절)과 **받아들이는 검사**가 있다. 검사는 명령으로 돌리는 것과 사람이 눈으로 보는 것 둘 다다. 이정표는 앞의 것을 모두 포함한다.
+
+**M0 — 첫날: 계약의 뼈대**
+
+| 파일 | 내보낼 이름 |
+|---|---|
+| `index.html` · `css/base.css` · 각 담당의 빈 CSS (`fx2d` `ui` `hud` `touch` `cutin`) | — |
+| `src/data/index.js` | 3.1 · 3.2절의 이름 전부 (`BALANCE` `PITCHES` `PITCH_DEFAULT` `loadData` `dataReady` `listTeams` … `validateData`) |
+| `src/data/enums.js` · `validate.js` | 3.4절의 상수 전부 · `validateData` |
+| `src/core/params.js` · `loop.js` · `input.js` · `bus.js` · `save.js` · `rng.js` · `math.js` · `assets.js` · `scenes.js` · `debug.js` | `PARAM_SPEC` `parseParams` `matchIntentFromParams` `withOverrides` `paramsToSearch` · `createLoop` · `createInput` · `createBus` · `createSave` · 11.5절의 여덟 · 11.6절의 열넷 · `createAssets` · `createScenes` · `installDebug` |
+| `src/main.js` · `src/scenes/boot.js` `menu.js` `match.js` | 장면은 `default` |
+| `src/dev/mockmatch.js` · `nullmods.js` | `createMockMatch` `mockSummary` `mockInfo` `CAROUSEL_SCENES` `createCarousel` `checkMock` · `NullModule` `NullStage` `NullChars` `NullFx` `NullCamera` `NullUI` `NullAudio` `NULLS` `isStub` |
+| `src/gfx/three.js` | 2.2절의 내용 그대로 |
+| `src/sim/index.js` · `core.js` · `fallback.js` · `ai/index.js` · `specials/index.js` | 8장 첫머리의 열 · `makeSim` · `FallbackAI` `FallbackSpecials` · 8.5절의 넷 · 8.6절의 열 |
+| `tools/serve.mjs` · `check.mjs` · `schema.mjs` · `manifest.mjs` | `startServer` · — · `EVENT_FIELDS` `checkMatch` `checkEvent` `diffMatch` · `buildManifest` |
+
+받아들이는 검사:
+
+- `node tools/check.mjs --require M0` — FAIL 0.
+- `node tools/serve.mjs` 로 `?scene=match&mock=1&dev=1` 을 열면 빈 구현 여섯(`__hk.stubs` 여섯)과 회전목마가 콘솔 오류 없이 돈다. `checkMock()` 이 `[]`.
+- `node tools/shot.mjs --q 'scene=match&mock=1&dev=1'` — PASS (`NullStage` 의 2D 그림이 빈 화면 검사를 넘는다).
+
+**M1 — 화면 없이 도는 시뮬레이션** (sim-core · data · tools, 끝에 sim-ai)
+
+| 파일 | 내보낼 이름 |
+|---|---|
+| `src/sim/match.js` `step.js` `events.js` `time.js` `input.js` `players.js` `physics.js` `actions.js` `combat.js` `keeper.js` `rules.js` `hazards.js` | 8.4절에 적힌 것: `events.js` `emit` · `time.js` `requestHitStop` `requestSlow` `clearSlow` `applyFeel` `startCine` · `players.js` `setState` `canAct` `isHittable` `teamX` `addKi` `spendKi` `stagger` `launch` `knockdown` `stun` `playersInRadius` · `combat.js` `applyHit` · `physics.js` `ballGive` `ballKick` `ballFree` `ballSpecial` `predictBall` `ballLanding` · `keeper.js` `gkCatch` `gkParry` |
+| `src/sim/debug.js` | `worldHash` (16.6절) |
+| `src/sim/ai/*` (진짜) | 8.5절의 넷 |
+| `tools/simtest.mjs` · `tools/simtest/gdd18.json` · `src/scenes/simview.js` | — · — · `default` |
+
+받아들이는 검사:
+
+- `node tools/simtest.mjs data matches inputs equiv determinism --matches 40 --stub specials` — PASS (목표 지표의 WARN 은 된다).
+- `node tools/simtest.mjs perf --profile --stub specials` — 15,000 틱/초 이상, `step` 평균 60 µs 이하.
+- `node tools/simtest.mjs physics` — 결과를 design 에게 넘긴다(WARN 은 실패가 아니다).
+- `node tools/check.mjs --require M1` — FAIL 0 (`sim-pure` · `node-load` 포함).
+- `node tools/shot.mjs --q 'scene=simview&seed=1&speed=4&dev=1'` — PASS, 그리고 눈으로: 열 명이 공을 다투고 골이 난다.
+- sim-ai 가 들어온 뒤: `--stub` 없이 `simtest matches` 40/40 끝남, `--profile` 로 `thinkAI` 평균 10 µs 이하.
+
+**M2 — 대역으로 그리는 경기** (gfx-stage · gfx-chars · gfx-camera · gfx-fx 의 타격감 · ui 의 HUD · audio 의 타격음)
+
+| 파일 | 내보낼 이름 |
+|---|---|
+| `src/gfx/gltf.js` · `quality.js` · `stage.js` · `post.js` · `stage/*` | `initGltf` `loadGLB` `loadTexture` `canvasTexture` `disposeObject` · `TIERS` `QUALITY` `detectTier` `resolveQuality` `createAutoQuality` · `Stage` |
+| `src/gfx/chars.js` · `chars/actor.js` `animator.js` `animmap.js` `procanim.js` `placeholder.js` `outline.js` `markers.js` `ball.js` | `Chars` · (`animmap.js` 는 `LAUNCH_ANIM` `GUARD_ANIM` `DRIBBLE_ANIM` `DEFENSE_ANIM` — 14.5절) |
+| `src/gfx/camera.js` · `camera/follow.js` `shake.js` | `CameraDirector` |
+| `src/gfx/fx/index.js` · `fx/feel.js` `particles.js` | `Fx` |
+| `src/ui/index.js` · `hud.js` · `text.js` | `UI` |
+| `src/audio/index.js` · `synth.js` `sfx.js` | `AudioSys` |
+| `src/scenes/viewer.js` · `stagelab.js` · `tools/shot.mjs` | `default` |
+
+받아들이는 검사:
+
+- `node tools/shot.mjs --preset smoke` — PASS, `dev=1` 없이(빈 구현 없음). 눈으로: BRIEF 9장의 달 경기 한 장에 경기장 · 골대 · 열 명(대역 인형, 이순신만 모델) · 공 · 점수판 · 시계가 보인다.
+- `--preset pitches` 의 8개 모두 PASS, 그리고 경기장마다 눈으로.
+- `--preset zero` PASS — 에셋 0개로 같은 경기가 돈다. `?ph=1` 도.
+- `--preset viewer` PASS — `yi_sunsin` 의 `ViewerCheck` 가 모두 ok.
+- `stagelab` 의 `check()` 가 경기장 8곳 × `high` 에서 17.2절의 예산 안.
+- 사람이 키보드로 한 판: 이동 · 패스 · 슛 충전 · 타격 3연타 · 태클 · 회피 · 전환이 된다. 타격에 불꽃 · 흔들림 · 소리가 난다.
+- 데스크톱에서 `?perf=1` 로 `high` 의 p90 이 16.7 ms 안.
+
+**M3 — 필살기 · 격돌을 끝에서 끝까지** (sim-specials · gfx-fx · gfx-camera 의 연출 · ui 의 컷인 · gfx-chars 의 14.5절 · audio 의 필살기 소리)
+
+| 파일 | 내보낼 이름 |
+|---|---|
+| `src/sim/specials/*` (진짜) · `choreo.js` | 8.6절의 열 · `CHOREO` |
+| `src/gfx/fx/elements.js` `archetypes.js` `impacts.js` `summons.js` `ents.js` `ballfx.js` `hazardfx.js` `screen.js` `trails.js` `shock.js` `decals.js` | — |
+| `src/gfx/camera/director.js` `shots.js` | — |
+| `src/ui/cutin.js` · `src/ui/portrait.js` | — |
+| `src/scenes/fxlab.js` · `camlab.js` | `default` |
+
+받아들이는 검사:
+
+- `node tools/simtest.mjs specials` — 104/104 PASS (원형 22 + 궁극기 8 모두).
+- `node tools/simtest.mjs matches equiv determinism --matches 40` (`--stub` 없이) — PASS. 원형 덮기의 WARN 은 두 개까지.
+- `node tools/shot.mjs --preset specials` — 46개 모두 PASS. 눈으로: BRIEF 5.1 의 세 박자(컷인 → 발동 동작 → 임팩트)가 보이고, 공이 발에 닿는 순간에 임팩트가 터진다.
+- `--preset specials-all` — 104개 모두 PASS.
+- 사람 골키퍼로 필살 슛을 받는 경기(`?auto=match&human=0&special=<팀 1 선수의 필살 슛>`): 타이밍 고리와 격돌 막대가 보이고 누를 수 있다.
+- 첫 번째로 쓰는 필살기에서 끊김이 없다(`?perf=1` 의 `longTasks` 0 — 17.3절).
+
+**M4 — 메뉴 · 토너먼트 · 터치 · 소리**
+
+| 파일 | 내보낼 이름 |
+|---|---|
+| `src/ui/flow.js` · `screens/*.js` (15) · `tournament.js` `dreamteam.js` `practice.js` · `touch.js` | — |
+| `src/audio/music.js` `crowd.js` `voice.js` `mixer.js` | — |
+| `src/scenes/uilab.js` · `audiolab.js` | `default` |
+
+받아들이는 검사:
+
+- `node tools/shot.mjs --preset ui` 의 15개 모두 PASS, `uilab` 의 `check()` 가 넘치는 글자 0 · 없는 글자 0. 눈으로 화면마다.
+- `--preset mobile` PASS — 터치 패드가 보이고, 세로 화면에 가로 돌리기 덮개.
+- `node tools/shot.mjs --context-loss` — PASS, 되찾은 뒤의 한 장이 앞의 한 장과 같은 장면.
+- `audiolab` 의 `check()` — NaN · 무음 · 넘침 0.
+- 사람이 메뉴에서: 빠른 대전 한 판 → 결과 → 메뉴. 컵을 처음부터 우승까지(`?speed=8` 를 써도 된다), 중간에 새로 고쳐도 `herokick.cup` 으로 이어진다. 드림팀을 만들어 저장하고 그 팀으로 한 판. 수련 과제 10개를 끝낸다.
+- 진짜 기기에서: iOS Safari 와 안드로이드 Chrome 에서 첫 누름에 소리가 나고, 탭을 바꿨다 오면 멈춰 있고, 세로로 들면 덮개가 뜬다. 게임패드로 한 판.
+
+**M5 — 다듬기**
+
+받아들이는 검사 (새 파일은 없다):
+
+- `node tools/check.mjs --require M5` — FAIL 0, `sim-order` · `console` · `text` 의 WARN 0.
+- `node tools/simtest.mjs all --matches 200 --targets fail` — PASS. 목표 지표가 모두 `BALANCE.match.targets` 안.
+- 17장의 예산을 진짜 기기에서: 데스크톱 `high` p90 ≤ 16.7 ms, 중급 폰 `auto` 로 30 fps 이상, 첫 킥오프 뒤 긴 일 0, 17.4절의 받기 시간.
+- 들어온 영웅 GLB 마다 `viewer` 의 검사가 ok. 그래도 `--preset zero` 는 여전히 PASS.
+- 전체 스크린샷(`smoke` `pitches` `specials` `ui` `mobile`)을 사람이 한 번에 넘겨 보며 어색한 곳을 고친다.
+
+---
+
+## 19. GDD · ANIM 를 바로잡은 곳과 남은 문제
+
+우선순위(머리말)에 따라 이 문서가 GDD · ANIM.md · ROSTER.md · 데이터 파일의 설명보다 위다. 아래는 이 문서가 그것들과 **다르게 정한 곳**을 한곳에 모은 것이다. 구현은 이 문서를 따르고, 아래 문서들의 주인은 다음에 고칠 때 이 표를 보고 맞춘다. 숫자의 정본은 여전히 데이터 파일이다(머리말).
+
+### 19.1 BRIEF · 데이터 파일과 모양이 다른 곳
+
+| # | 원래 | 이 문서 | 절 |
+|---|---|---|---|
+| 1 | BRIEF 3장: 데이터를 `teams.js` · `heroes.js` · `specials.js` 로 나눈다 | 실제로 온 `roster.json` 한 파일(팀 8 · 영웅 40 · 필살기 104 · 소환물 14)을 `src/data/index.js` 로만 읽는다 | 3장 |
+| 2 | BRIEF 7장: 경기장 값이 평평하다(`gravity`, `ballFriction` …) | 파일은 `physics` · `hazards` · `look` 으로 묶여 있다. `getPitch()` 가 BRIEF 의 이름을 별칭으로 붙인다 | 3.3절 |
+| 3 | 팀 색이 겹칠 때의 규칙이 어디에도 없다 (ROSTER.md 는 나라 팀끼리 20° 떨어뜨렸을 뿐 — 드림팀은 겹칠 수 있다) | `resolveKits`: 거리 0.16 미만이면 원정의 주 · 보조색을 맞바꾸고, 그래도 가까우면 흰색 · 짙은 회색 중 먼 쪽 | 3.3절 |
+| 4 | `roster.json` 의 영웅 `height` | **그림 전용**. 판정은 `BALANCE.player` 의 캡슐 하나를 모두 같이 쓴다 | 4.3절 |
+| 5 | BRIEF 8장: "공용 클립 71개" | 검수 뒤 `assets/clips/index.json` 132줄 = 진짜 123 + 다른 이름 1 + 거울상 8 | 14장 |
+| 6 | GDD 16.3 · `BALANCE.modes.options.quality` 의 주석: 낮음 · 중간 · 높음 · 자동 | `ultra` 를 더한다(데스크톱이 남는 힘을 쓰게). 자동 조절이 올라가서만 닿는다. 검수(20.14절)에서 `balance.js` 에 `fx.particleScale.ultra = 1.0` 과 주석을 더했다 | 3.4 · 17.1절 |
+| 7 | `BALANCE.modes.options.autoSwitch` 의 주석: `'on'` · `'assist'` · `'off'` | GDD 16.3 의 "항상" 을 따라 `'always'`. `createMatch` 와 `?autoswitch=` 는 `'on'` 을 `'always'` 의 다른 이름으로 받는다. 검수(20.14절)에서 `balance.js` 의 주석도 이렇게 고쳤다 | 8.1 · 16.1절 |
+| 8 | ROSTER.md | 다른 곳 없음 — ROSTER.md 는 `roster.json` 을 사람이 읽게 옮긴 것이고 이 문서도 `roster.json` 을 정본으로 읽는다 | — |
+
+### 19.2 GDD 를 바로잡거나 좁힌 곳
+
+| # | GDD | 원래 | 이 문서 | 절 |
+|---|---|---|---|---|
+| 1 | 9.1 시간표 | "준비 동작 동안 세상은 다시 움직인다" — 보통 빠르기 | 필살 슛 · 궁극기의 준비 동작에 슬로모션 `launch` = `clamp(W / L, 0.25, 1)` 를 건다. 세계의 틱 수는 그대로 `W` 라 수비의 시간은 GDD 와 같고, 화면에서만 0.6–1.0초(궁극기 1.4–1.8초)의 발동 동작으로 보인다 — BRIEF 5.1 이 GDD 보다 위다 | 10.2 · 14.5절 |
+| 2 | 9.1 | "화면 없는 시뮬은 컷인 정지를 0틱으로. 결과는 같다" | 무엇이 같은지를 정했다: 화면 없는 실행은 `intro` 를 건너뛰고 연출 단계를 1틱으로 줄인다. 결과를 남기는 값은 `play` 에서만 나아가고, 킥오프 정렬이 끝나는 틱에 선수 · 공 · 시간 · 개체를 맞춰 놓는다. 같음은 `play` 의 세계 틱으로 맞춘 `worldHash` 열로 확인한다 | 4.1 · 8.3 · 16.6절 |
+| 3 | 9.7 · 9.9 | AI 의 격돌 연타와 골키퍼 타이밍이 언제 정해지는지 없음 | 격돌 · 타이밍 버튼이 **시작될 때** 한 번에 뽑는다(`aiClashMash` · `aiGkSpecial`). 연출 정지 중과 `play` 가 아닌 단계에서는 `sim` · `ai` 난수를 쓰지 않는다 | 8.3 · 8.5절 |
+| 4 | 9.1 | "발동" | 사건 `special{phase:'release'}` 가 GDD 의 발동이자 BRIEF 5.1 의 3박자(임팩트)다. `special{phase:'impact'}` 는 날아간 뒤 무언가에 닿는 것 | 9.6절 |
+| 5 | 13.2 | "화면 밖의 국소 히트스톱은 절반" — 시뮬레이션은 카메라를 모른다 | "화면 밖" = GDD 12.1 의 식으로 계산한 명목 카메라 목표점에서 `|Δx| > 17` 또는 `|Δz| > 11` | 10.2절 |
+| 6 | 12.2 | 필살 슛 준비 동작: "12틱에 걸쳐 쏘는 선수 뒤 4 m · 높이 1.2 m" | 그 필살기의 `choreo.camera`(`orbit` `low` `top` `side` `dolly`)로 고른다(BRIEF 5.1). 필살 돌파 · 수비는 GDD 그대로 당긴 중계 시점 — 준비 동작이 6–16틱이라 다섯 샷이 읽히지 않는다 | 12.5절 |
+| 7 | 17.3 | 게임패드에 궁극기 · 일시정지가 없다 | RB(5) = 궁극기, Start(9) = 일시정지 (BRIEF 4장의 키보드 배치와 짝) | 11.2절 |
+| 8 | 16.3 | 품질 "자동" 이 무엇을 보는지 없음 | 첫 단계 고르기와 p90 프레임 시간으로 오르내리는 규칙, 단계별 값 | 17.1절 |
+| 9 | 16.1 | 컵의 다른 경기는 "프레임당 600틱" | 600 은 상한이고 `Runner.run(budgetMs = 8)` 의 시간 예산이 먼저다 | 8.7 · 17.3절 |
+| 10 | 17 (HUD 와 터치) | 세로 화면 덮개 | 덮개는 core 가 `#hk-system` 에 띄우고 글자는 `text.js` 의 `system.rotate`. 데스크톱의 세로로 긴 창에는 띄우지 않는다 | 17.5절 |
+| 11 | 18 (계산으로 확인한 숫자) | 계산으로 낸 공 · 슛 · 필살 슛의 숫자 | 시뮬레이션과 다르면 `simtest physics` 가 WARN 으로 알릴 뿐 실패로 보지 않는다(GDD 스스로 "계산"이라 적었다) | 16.6절 |
+
+### 19.3 ANIM.md 3–4장과 다른 곳 (14장이 이긴다)
+
+ANIM.md 3–4장은 클립을 사기 **전의** 계획표다. 산 뒤의 결과는 ANIM.md 11 · 12장과 `assets/clips/index.json` 이 정본이고(14장 들머리), 이 문서는 그것에 맞춰 상태 → 클립을 정했다.
+
+| # | ANIM.md | 원래 | 이 문서 | 절 |
+|---|---|---|---|---|
+| 1 | 3 · 이동 | `jog` = `run` 을 0.7–0.8배속 | `jog` 는 없다. 2.2 m/s 아래는 `walk`, 그 위는 `run` · `sprint` · `dribble`, 모두 `stride` 에 묶는다 | 14.3절 |
+| 2 | 3 · 공 다루기 | `pass_long` · `cross` = `shot` 을 재생 배속 1.0–1.15 로 | 상태 `kick` 의 `sub` 로 고른다: `lob` `chip` → `chip`, `firm` `shot` `clear` `gkPunt` → `shot`, `ground` `through` `kickoff` → `pass`. 시각은 배속이 아니라 `sync contact` | 14.3절 |
+| 3 | 3 · 공 다루기 | 헤더 = `jump` + 덧입힘 `header_nod` | 진짜 클립 `header` (156, `aim` −51°, ANIM.md 12장). `header_nod` 는 이름 풀기에서 `jump` 로 떨어졌을 때만 | 14.3 · 14.6절 |
+| 4 | 3 · 격투 | 타격 종류마다 클립 하나, `punch1` · `punch2` 는 대신 트는 줄 | `atkStyle` × `sub` × `counter` 의 표. `punch1` · `punch2` 는 진짜 클립(191 · 193) | 14.4 · 14.6절 |
+| 5 | 3 · 격투 | 상태 `stand_tackle` → 클립 `tackle_stand` | 시뮬레이션에 서서 하는 태클 상태는 없다(5.1절). `tackle_stand` 는 `kick` 공격 방식의 2타 등에 쓴다 | 14.4절 |
+| 6 | 3 · 골키퍼 | `gk_ready` = 245 Idle_5, `ready` = 250 Idle_10 | 원본을 맞바꾼 `index.json` 의 이름을 그대로 쓴다 (ANIM.md 11.2) | 14.3절 |
+| 7 | 3 · 필살기 공통 | `power_up`: "컷인 정지 직전 0.3초 + 정지 동안의 자세" | 컷인 정지는 요청한 틱에 바로 시작하므로 "직전" 이 없다. `special{phase:'cutin'}` 에 한 번 틀고 끝 자세로 멈춘다. 궁극기는 `roar` | 14.5절 (다) |
+| 8 | 4.1 | 궁극기: `ult_windup`(`cast_big`)으로 소환물을 부른 뒤 launch | 컷인 정지 중에는 `roar`, 준비 동작의 앞 `ultPre` 구간에 `cast_big` 의 `[0.57 → 1.70]`, 그 뒤 launch | 14.5절 (나) |
+| 9 | 4.1 | "띄우기 시작" · "접촉 높이" 의 계획값 | `CHOREO.launch` 의 `lead` · `at` — 산 클립의 접촉점(`pts`)에서 낸 값 | 14.5절 (가) |
+| 10 | 4.1 | `skyfall` 의 `rootLift` 2.2 m | `lift` 1.2 m (ANIM.md 12.2 가 고친 값) | 14.5절 |
+| 11 | 4.1 | `rapid`: 주먹 `hit` 세 번 | 꾸밈 `hit` 둘 + 판정 `contact` (ANIM.md 12.2) | 14.5절 |
+| 12 | 4.4 | `shock` = `sp_stomp`, 판정 이벤트 `land` | 앞 40% `jump` → 나머지 `plunge`, `sync` `hit` (ANIM.md 12.2). `sp_stomp` 은 발동 `stomp` 의 앞 동작으로만 | 14.5절 (마) |
+| 13 | 4.4 | `pull` = `pull_rope` (순환) 만 | 준비 동작에 `cast_raise` 의 `[0 → 0.50]` 을 더하고 `active` 에 `pull_rope` | 14.5절 (마) |
+| 14 | 12.3 (`aim`) | 클립에 접촉 방향을 구워 넣음 | 발동 클립의 `yawOffset` 은 모두 0. 보통 오버헤드킥(`aerial · overhead`)만 `seg` 로 돌아서는 앞뒤를 자르고 `yawOffset = π` | 14.3 · 14.5절 |
+| 15 | 12 · 검수 | `gk_dive_r` 를 465 에서 다시 만듦 — 손이 공에 꼭 닿지 않는다 | 덧입힘 `reach_ball` 로 팔을 공 쪽으로 뻗는다 | 14.3 · 14.6절 |
+
+### 19.4 이 문서를 마무리하며 앞 장에서 고친 곳
+
+16–19장을 쓰면서 앞 장의 이름 · 서명을 맞췄다. 구현은 고친 쪽을 따른다.
+
+| 절 | 고친 것 |
+|---|---|
+| 1.4 | sim-ai 창구의 이름 `aiGkSpecialDecision` → `aiGkSpecial` (8.5절과 같게) |
+| 2.6 | 없는 CSS 는 `serve.mjs` 가 빈 CSS 로 준다 (16.4절) |
+| 3.4 | `QUALITIES` 에 `ultra` 와 그 주석 |
+| 4.1 · 7장 8단계 · 8.3 4번 | 결과를 남기는 값은 `play` 에서만, 킥오프 정렬의 맞춤, `worldHash` 로 확인 |
+| 8.1 | `autoSwitch` 의 `'on'` 을 `'always'` 로 받는다 |
+| 11.1 | 루프가 `stepOnce(n)` 을 내보낸다 (`__hk.step`) |
+| 11.4 | 저장 열쇠 `herokick.autoTier` |
+| 12.1 | `ctx.debug`, `ctx.settings` 는 URL 덮개를 씌운 보기 |
+| 12.5 | 돌파 · 수비의 준비 동작 카메라 |
+| 12.8 | `matchIntentFromParams(ctx.params, ctx.settings)`, `params.do` 는 배열이라 차례로 건다, 빈 구현은 `NULLS[key]` |
+| 14장 들머리 · 14.3–14.6 | ANIM.md 12장의 검수 결과(`header` · `punch1/2` 진짜, 오버헤드킥의 `seg`, `yawOffset` 0, `shock` 의 `plunge`, `gk_dive_r`) |
+
+### 19.5 남은 문제
+
+| # | 문제 | 누가 | 언제까지 | 그동안 |
+|---|---|---|---|---|
+| 1 | `animlib.js` 에 `lib.addCanonical(name, canonClip, meta)` 가 없다 (15.5절의 요청) | `anim` | M2 | gfx-chars 가 절차 자세를 자기 캐시로 굽는다 |
+| 2 | ~~발동 동작의 숫자(`CHOREO`)가 `balance.js` 에 없다~~ — **풀림**(20.14절): `BALANCE.special.choreo` 로 옮겼고 `choreo.js` 는 그것을 읽는다 | — | — | — |
+| 3 | `BALANCE.match.targets` 를 아무도 재 보지 않았다 | `design` · `sim-ai` | M1 · M3 의 `simtest` | WARN 으로만 본다. M5 에 `--targets fail` |
+| 4 | ~~`BALANCE.fx.particleScale.ultra` 가 없고 `modes.options` 의 주석이 어긋났다~~ — **풀림**(20.14절): `balance.js` 를 고쳤다 | — | — | — |
+| 5 | 돌파 · 수비의 준비 동작 카메라를 GDD 의 당긴 중계로 둔 것이 BRIEF 5.1 의 "연출"에 모자라지 않은가 | `gfx-camera` · `design` | M3 의 눈 검토 | 12.5절의 임시 규칙 |
+| 6 | 보통 오버헤드킥의 그림이 `aerial.overhead.facingAway` 와 맞게 도는가 (14.3절의 `yawOffset = π`) | `gfx-chars` | M3 (`viewer` · `fxlab`) | 14.3절대로 |
+| 7 | GDD 18장의 계산과 시뮬레이션의 차이 | `design` | M1 뒤 `simtest physics` | WARN |
+| 8 | iOS Safari · WebKit 을 이 기기에서 시험할 수 없다(Playwright 의 Chromium 만 있다) | `core` · `ui` · `audio` | M4 진짜 기기 | Chromium 으로 본다 |
+| 9 | 영웅 모델이 40 가운데 1 (`yi_sunsin`) | `asset` | 계속 | 대역 인형. `--preset zero` 와 `?ph=1` 을 늘 통과시킨다 |
+| 10 | 소리 파일 · 초상 · 컷인 그림 · 바닥 · 하늘 질감이 없다 | `asset` | M4 | 합성음 · 그려 낸 그림 · 절차 바닥 (13장) |
+| 11 | 17장의 예산은 어림값이다 | 렌더 담당 모두 | M2 · M5 의 측정 | 측정 뒤 "요청"으로 고친다 |
+| 12 | 2차 구매 클립(`knee` `elbow` `hammer` `kip_up`)이 없다 | `anim` · `asset` | 영웅을 더 리깅할 때 | 대체 클립 (14.6절) |
+| 13 | BRIEF 5.1 의 "`guard` 6종이 각각 두 번 이상" 은 세이브가 8개(골키퍼 8명)라 지킬 수 없다(6 × 2 = 12). `validate_roster.mjs` 는 "최소 1회" 로 보고 통과시킨다 — 지금 `palm` `slash` `vortex` `roar` 가 1회 | 소유자 · `design` | M3 전 | 1회 허용(검수기의 규칙). 세이브를 늘리거나 BRIEF 를 고칠지는 소유자가 정한다 |
+| 14 | 20.9 · 20.10절의 임팩트 · 카메라 숫자는 눈으로 맞춘 첫 값이다 | `gfx-fx` · `gfx-camera` | M3 의 `fxlab` 눈 검토 (고품질 다듬기는 다음 모델 차례 — `docs/NEXT.md`) | 표의 값 |
+| 15 | `layouts.json` 의 `_meta.fields.prop` 이 없는 파일 `assets/props/index.json` 을 가리킨다(실제는 `index.*.json` 넷) | `tools/blender` 의 주인 | 다음에 만들 때 | 20.11절대로 넷을 합친 표로 읽는다 |
+| 16 | `animlib.js` 머리 주석의 "index.json 만 받는다 (22 KB)" — 지금 50 KB | `anim` | 아무 때나 | 17.4절의 클립 묶음 1.64 MB 는 실제 크기(`index.json` 50 KB 포함)로 셈했다 |
+| 17 | 리플레이 · `hashMatch` 의 일치는 V8(node · Chromium)에서만 약속한다(20.13절). Firefox · Safari 에서 같은 시드의 경기가 마지막 자리까지 같다는 보장이 없다 | `sim-core` | 필요해지면(온라인 대전 등) | 같은 엔진 안에서만 비교한다 |
+
+---
+
+## 20. 검수 — 빈 곳을 메운 결정
+
+2026-12-18 의 적대적 검수에서 모듈마다 "이 문서만 보고 구현한다면 어디서 짐작해야 하는가"를 찾았고, 찾은 곳마다 아래처럼 정했다. 앞 장의 해당 자리에는 이 장을 가리키는 한 줄을 넣었다. 앞 장과 이 장이 어긋나 보이면 **이 장이 이긴다**(이 장이 더 늦게, 더 좁게 정한 것이다). 숫자의 정본이 데이터 파일이라는 머리말의 규칙은 그대로다 — 이 장에 새로 적힌 숫자는 머리말의 (가) 구현 상수다.
+
+### 20.1 경기장 경계 — 공 · 선수 · 골문 지붕 · 펜스
+
+**공이 있을 수 있는 곳** (`r = BALANCE.ball.radius × ball.scale`, `L = field.halfLength` 22, `W = field.halfWidth` 14, 골문 `gw = goal.halfWidth` 2.75 · `gh = goal.height` 2.4 · `gd = goal.depth` 2):
+
+```
+|z| ≤ W − r                                          (어디서나)
+|x| ≤ L − r                                          (골문 입구 기둥 밖, 또는 y > gh)
+|x| ≤ L + gd − r    단, |z| ≤ gw − r 이고 y ≤ gh − r 일 때만 (그물 안)
+y ≥ r                                                (위쪽 끝은 없다 — 보이지 않는 벽은 위로 끝없이 선다)
+```
+
+- 면과 `ballWall.part`: `|z| = W` 와 골문 밖의 `|x| = L` 은 `y ≤ field.fenceHeight` 에서 `'fence'`(반발 `ball.wall.fenceRestitution`), 그 위에서 `'upper'`(반발 `upperRestitution`). 크로스바 위의 `|x| = L` 면도 `'upper'` 다(GDD 5.6). 그물의 뒤(`|x| = L + gd`) · 옆(`|z| = gw`) · 지붕(`y = gh`)은 **안쪽 면만** 있고 `net` 사건과 그물 반발(`ball.net`)을 쓴다. 지붕 안쪽에 맞으면 `net` 과 함께 `ballWall{part:'roof'}` 를 낸다.
+- **골문 지붕 위에 얹힌 공은 생기지 않는다.** 지붕 위로 가는 길은 크로스바 위의 `'upper'` 면이 막는다. GDD 2.4 의 "지붕 경사로 굴러 내려온다" 는 이 규칙으로 바꿨다(GDD 도 고쳤다).
+- **안전 투영.** 물리의 부분 스텝이 끝난 뒤에도 공의 중심이 위 영역 밖이면(순간이동 `tp`, 필살 궤적의 끝, 해저드 · 소환물의 충격처럼 물리를 거치지 않은 이동에서만 생긴다) 가장 가까운 면 안쪽으로 옮기고, 그 면을 향한 속도 성분을 `−0.4 ×` 로 뒤집는다. 속력이 1 m/s 를 넘었으면 `ballWall{part:'upper'}` 를 낸다. `cfg.debug` 의 불변식 검사(7장 12단계)는 투영 **뒤**를 본다.
+- **펜스에 기대어 선 공.** 벽에 닿은 순간 벽을 향한 속도 성분이 `ball.bounce.minVy` (0.9 m/s) 보다 작으면 튀기지 않고 0 으로 둔다(벽에 붙어 떨리지 않게). 그 밖에는 보통 공이다 — 드리블의 기준점(GDD 6.1)은 위 영역을 `r` 만큼 더 줄인 곳으로 자르므로, 펜스나 모서리를 보고 선 선수는 공을 펜스에 붙인 채 몬다. 모서리 공 `(±21.89, ±13.89)` 도 선수 경계(아래)에서 0.41 m 라 `dribble.controlRadius` (1.35) 안이다. 아무도 건드리지 않으면 교착 규칙(`match.stall.noTouchTicks`)이 드롭볼로 푼다.
+
+**선수가 있을 수 있는 곳**: 캡슐 중심이 `|x| ≤ L − player.radius` (21.6), `|z| ≤ W − player.radius` (13.6). 골키퍼도 같고, **누구도 그물 안에 들어가지 않는다.** 모든 상태(`launched` 의 비행, 필살 준비 동작의 `advance`, `blink` 의 도착점, `scripted` 이동, 격돌의 `goalCarryGkSpeed`)에 7장 7단계에서 똑같이 자른다. 잘린 축의 속도와 넉백 성분은 0 이 된다(튀지 않는다). 예외는 골든골 3단계의 `out` 골키퍼 하나: 팀 좌표 `(−21.6, ±4.3)` (그 틱의 공과 반대쪽 z, 공이 `z = 0` 이면 `+4.3`)에 앉고 충돌이 없다.
+
+`simtest` 의 `bounds` 검사(16.6절)는 선수를 이 값 + 0.001 로 본다.
+
+**펜스 그림.** `layouts.json` 의 `fence` 는 판의 앞면이 `bbox.max[2]` (0.18 m) 앞에 있다. Stage 는 kit 의 `fence` 를 놓을 때 판의 앞면이 충돌 면에 오도록 옮긴다: `rotationY` 가 0 · π 인 조각은 `z = ±(W + 0.18)` (= ±14.18), ±π/2 인 조각은 `x = ±(L + 0.18)` (= ±22.18). 길이 방향 자리(x 또는 z)와 골문 입구의 빈틈은 `layouts.json` 그대로다. 그래서 공은 판에 닿아 보이는 자리에서 튄다.
+
+### 20.2 킥오프 — 자리 · 공 · 보호 구역
+
+GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클 밖" 을 이렇게 정한다.
+
+**자리** (팀 좌표 — `teamX` 로 x · z 를 함께 뒤집는다. `createMatch` 직후와 정렬이 끝나는 틱에 같은 규칙):
+
+| 누구 | 자리 | 방향 |
+|---|---|---|
+| 킥오프 팀의 `MF` 칸 선수 | `BALANCE.field.spawn.kickoffTaker` (−0.6, 0) | 상대 골문 쪽(+x′) |
+| 킥오프 팀의 나머지 | `field.spawn[칸]` | +x′ |
+| 수비 팀 | `field.spawn[칸]`. 다만 센터에서 `R = match.kickoff.protectRadius + player.radius` (5.4 m) 안이면 센터에서 바깥으로 `R` 까지 민다 — 지금 값으로는 `MF` 가 (−3.5, 0) → (−5.4, 0) | +x′ |
+| 공 | `(0, r, 0)`, `mode: 'placed'`, `owner: −1` | — |
+
+- 정렬(`kickoff.setupTicks`) 동안 선수는 `scripted` 로 이 자리로 뛰어가고, 정렬이 끝나는 틱에 정확히 놓인다(4.1절).
+- **휘슬이 끝나 `play` 가 되는 틱**(7장 4단계): `ballGive(match, 킥오프 선수, 'kickoff')` → 공 `owned`, `possession{how:'kickoff'}` · `kickoff` 사건. 그리고 `match.protect = { team: 수비 팀, t: match.kickoff.protectTicks, taker: 킥오프 선수 id }`.
+
+**보호 구역** (`match.protect`, 4.1절에 더한 칸):
+
+- 있는 동안 7장 7단계에서 수비 팀 선수의 중심이 센터에서 `R` 안이면 반지름 방향으로 `R` 까지 민다(넉백 없음, 속도의 안쪽 성분 0).
+- 있는 동안 수비 팀의 필살 수비 요청은 `specialDenied{reason:'state'}` 로 거절된다(끌어당김의 부채꼴 12 m 가 서클 안까지 닿기 때문). 세이브는 막지 않는다 — 킥오프 선수가 필살 슛을 걸면 공이 발을 떠나는 순간 보호가 끝나므로 세이브의 차례에는 이미 없다. 타격 · 태클도 막지 않는다 — 서클 밖에서는 닿지 않는다.
+- `t -= time.scale` (세계 틱). 다음 중 하나가 되는 틱에 `match.protect = null`: `t ≤ 0` · 공이 `owned` 가 아니거나 주인이 `taker` 가 아님(패스 · 슛 · 뺏김) · `taker` 가 센터에서 `kickoff.protectRadius` 밖으로 나감.
+- 사건은 따로 없다. HUD 는 `match.protect` 가 있는 동안 센터 서클을 수비 팀 색으로 옅게 칠한다.
+
+### 20.3 필살기가 도중에 끝날 때 — 공 · 개체 · 기력
+
+`special{phase:'end'}` 의 `reason` 마다 공과 개체와 기력이 어떻게 되는지:
+
+| `reason` | 언제 | 공 | 그 필살기의 개체 | 기력 |
+|---|---|---|---|---|
+| `interrupted` ① | **요청이 받아들여진 틱의 9단계**에서 시전자가 맞음(아직 정지가 서기 전 — 7장) | 맞음의 규칙대로(`Hit.pop` → `loose`) | 아직 없다 | 돌려준다(아래) |
+| `interrupted` ② | `act.inv` 가 거짓인 `active` 동안 맞아 `stagger` · `launched` · `down` · `stun` 이 됨 — `pull` 의 등 뒤 타격(GDD 9.5), `clone` 의 본체(GDD 9.4) | 가진 공은 맞음의 규칙대로. `pull` 로 끌려오던 공은 그 틱의 속도 그대로 `free` | `pull` · `clone` · `mount` 는 `entEnd{reason:'cancel'}`. `wall` · `shock` · `freeze`(이미 `armed`) · `decoy` 는 제 수명대로 남는다 | 돌려주지 않는다 |
+| `interrupted` ③ | 단계가 `play` 를 벗어남 (골 · 피리어드 끝 · 골든골) | 단계의 규칙대로 (골 뒤 그물 안 물리 → 정렬에서 `placed`) | **모든** 개체를 그 틱에 끝낸다: 골을 낳은 필살기의 것은 `done`, 나머지는 `cancel` | 돌려주지 않는다 |
+| `goal` | 그 필살 슛 · 궁극기가 골이 됨 | — | `done` | — |
+| `catch` · `parry` | 격돌 결과 (슛 쪽) | 골키퍼 손 · 쳐낸 방향 | `done` | — |
+| `blocked` | 필살 돌파가 방벽에 막힘 (GDD 9.4 `dash`) | 흘러나옴 — 돌파 방향 반대로 3 m/s | `done` | — |
+| `dead` | 필살 슛의 S 가 `power.stopBelow` 아래 | 그 자리에서 진행 속도 × `power.stopSpeedKeep` 으로 `free` | 가짜 공(`splitBall`)은 `cancel` | — |
+| `duel` | 힘겨루기에서 짐 (GDD 9.6) | 수비 원형의 규칙대로 | 진 쪽의 것은 `cancel` | — |
+| `expired` ① | 버저비터가 `match.buzzer.maxExtendTicks` 에 닿을 때까지 결판이 안 남 | 그 틱의 속도로 `free`, 단계가 넘어간다 | `cancel` | — |
+| `expired` ② | 필살 세이브를 걸었는데 맞설 필살 슛이 판정면에 닿기 전에 끝남(`dead` · `blocked` · 방벽 등) | — | `cancel` | **돌려준다** |
+| `done` | 원형의 흐름이 끝까지 감 | 원형의 규칙대로 | 제 수명대로 | — |
+
+- **돌려주기**(①과 `expired` ②): `p.ki = min(3, p.ki + cost)` — `addKi` 의 배율을 거치지 않는다. `gauge{ reason: 'refund', delta: cost, spent: false }` 를 낸다(정수 칸을 넘지 않아도 낸다).
+- ① 의 정지 지우기: `interruptSpecial` 은 `match.cine` 가 그 시전자의 것이고 `cine.t === 0` 이면 그것을 버리고 `cineQ` 의 다음 것을 꺼내 곧바로 `onCineStart` 를 부른다. 줄에 선 것이면 줄에서 뺀다. `special{phase:'cutin'}` 이 이미 났으므로 같은 틱에 `special{phase:'end', reason:'interrupted'}` 를 낸다 — UI 는 이 사건에 `cutin.hide()`, Chars 는 `power_up` 을 풀고 맞음의 클립으로 간다.
+- **`release` 뒤의 공은 시전자와 끊어진다.** 필살 슛이 떠난 뒤 시전자가 맞든 넘어지든 `ball.sp` 의 비행은 그대로다.
+- 끝나는 모든 경우에 sim-specials 는 같은 틱에 `clearSlow(match, 'launch')` 를 부르고, 그 필살기가 건 `prompt` 가 남아 있으면 `gkPrompt{stage:'expire'}` 와 함께 지운다.
+
+### 20.4 같은 틱의 필살기 요청 · 줄 · 거절
+
+선수 id 순서로 도는 7장 6단계에서 먼저 처리된 선수가 이기지 않도록:
+
+1. 6단계 동안 `requestSpecial` 은 받아들일지만 가리고 받아들인 것을 그 틱의 목록에 넣는다. 기력은 이때 쓴다(`gauge{spent}`). 가리는 값(그 선수 자신의 기력 · 상태 · 구역, 날아가는 필살 슛이 있는가)은 같은 6단계의 다른 선수가 바꿀 수 없는 것들이라 id 순서가 받아들임을 바꾸지 않는다(맞음은 9단계에서 난다). 줄의 상한은 `cineQ` 와 이 틱의 목록을 합쳐 센다.
+2. 6단계의 끝에 sim-core 의 `actions.js` 가 `commitSpecialRequests(match)` (8.6절에 더한 창구)를 부른다. 목록을 다음 순서로 늘어세우고 그 순서대로 `startCine` 한다: ① `BALANCE.special.queuePriority` 의 종류 순(`save` `defense` `shot` `ultimate` `dribble`) ② 같은 종류면 공까지의 거리가 가까운 쪽 ③ 그래도 같으면(1e-6 안) 그 묶음을 `match.rng.sim` 으로 섞는다(피셔–예이츠, 묶음마다 `rand` 를 묶음 크기 − 1 번).
+3. `special{phase:'cutin'}` 의 `order` · `chainLen` 은 그 컷인이 시작될 때의 값이다: `chainLen = 1 + cineQ.length` (지금 줄에 선 것까지), 뒤에 더 선 것 때문에 앞의 값을 고치지 않는다.
+
+거절(`specialDenied`)의 `reason`:
+
+| `reason` | 언제 |
+|---|---|
+| `ki` | 기력이 `cost` 보다 적다 |
+| `state` | `canAct` 가 거짓(맞는 중 · 쓰러짐 · `scripted`), 킥오프 보호 구역의 수비 팀이 거는 필살 수비(20.2절), 골든골 2단계 뒤 골키퍼의 세이브 |
+| `zone` | 필살 슛 · 궁극기의 구역(`shotZoneMinX` · `ultimateMinX`)이 아니다 |
+| `busy` | 그 선수가 이미 줄에 서 있거나 `special` 상태다 · 필살 슛이 날아가는 동안 새 필살 슛 · 궁극기(GDD 9.1) · `cineQ` 가 8개로 찼다 |
+| `none` | 그 종류의 필살기가 없다 |
+
+- 줄에 선 시전자는 차례가 올 때까지 상태가 바뀌지 않는다 — 줄이 이어지는 동안 세계가 서 있기 때문이다(7장 2단계: 끝난 정지와 다음 정지 사이에 세계 틱이 없다). 그래서 "줄에 선 채 쓰러진 시전자" 는 없다.
+- 컷인 정지 중의 S 누름은 선입력으로 쌓였다가(6.2절) 세계가 다시 도는 첫 틱에 위 1의 규칙으로 처리된다.
+
+### 20.5 발동 동작 중의 공 (`ball.sp.stage === 'launch'`) — 상대가 바로 옆에 있을 때
+
+14.5절 (가)의 공 띄우기 동안 공은 **아무것도 건드리지 못하고 아무것도 공을 건드리지 못한다.**
+
+- `ball.mode = 'special'`, `ball.owner = −1`, `ball.sp.by` = 시전자, `lastTouch` = 시전자(요청이 받아들여진 틱에 적는다). "공 가진 선수" 를 찾는 모든 규칙(돌진 태클의 자동 겨냥, 끌어당김의 빼앗기, AI 의 압박 대상, `team.hasBall`)은 `ball.owner` 만 보므로 이 동안 공 가진 선수는 없다. AI 는 위협을 `ball.sp.by` 로 읽는다.
+- 끄는 판정: 몸에 맞음(`ballBody`) · 받기 · 가로채기 · 골키퍼의 잡기와 다이빙 · 발 뻗기 탈취 · 필살 수비(`shock` 의 공 끌어오기, `pull`, `wall`, `freeze`) · 세이브의 `saveWall` · 모든 해저드(`meteor` `vent` `gust` `tide` `bumper`)의 공 힘. 해저드의 공 힘은 공이 `free` 일 때만 걸린다(`owned` 공은 가진 선수가 날아가면 그 선수의 `pop` 으로 튄다).
+- 시전자는 준비 동작 내내 무적이라(5.1절) 옆의 상대가 때려도 헛손질(`whiff`)이다. 시전자의 자리는 14.5절의 식이 정하고 **선수끼리 밀어내기(7장 7단계)가 시전자를 움직이지 않는다** — 시전자를 질량이 끝없는 몸으로 보고 다른 선수만 민다. `advance` 가 석등(`bumper`)이나 경계에 막히면 거기서 멈추고, 차는 점 `Pc` 는 실제로 멈춘 `자리(1)` 에서 다시 잰다.
+- `Pc` 는 20.1절의 공 영역 안으로 자른다(터치라인에 붙어 선 시전자의 `at[0]` 이 펜스 밖을 가리킬 때).
+- 상대가 `Pc` 에 서 있으면 공은 그 몸을 지나 `Pc` 에 간다. **`release` 다음 틱부터** 원형의 비행 판정이 돌므로, 그 상대는 원형의 "경로 위의 상대" 규칙(`blast` 의 튕김, `curve` 의 S −10 …)을 그대로 받는다 — 막아선 수비가 대가를 치르고 슛을 깎는 것은 의도된 결과다.
+
+### 20.6 소환물의 등장 · 행동 · 퇴장 (종류별)
+
+14.5절은 궁극기만 적었다. `special.summon` 이 있는 필살기 전부(궁극기 8 · 돌파 `ride` 6 · 슛 1 · 수비 2 · 세이브 2)를 이렇게 한다. 자리는 시전자의 준비 동작이 시작될 때의 자리 `C` · 목표 쪽 `f` · 왼쪽 `l` 로 적는다.
+
+| 필살기 | `summon{appear}` 와 개체 | `summon{act}` | `summon{leave}` |
+|---|---|---|---|
+| 궁극기 (`launch` 가 `summon`: 거북선 · 대포) | 준비 동작이 시작되는 틱. `summonProp` 을 포구가 `Pc` 앞 0.5 m 에 오도록 `Pc − f × (소환물 길이 / 2 + 0.5)`, `yaw` = f | `release` 틱 — 이 개체를 `entEnd{done}` 하고 같은 틱에 같은 `summon` 의 `sweeper` 를 낸다 | `sweeper` 가 판정면을 지나거나 90틱이 되면 |
+| 궁극기 (그 밖의 `launch`) | 같은 틱. `summonProp` 을 `C − f × 3.5`, `yaw` = f | `release` 틱 — `sweeper` 로 갈아 낸다(같은 규칙) | 같음 |
+| 필살 슛 (`trojan_horse_gift`) | 같은 틱. `summonProp` 을 `C − f × 3.5` | `release` 틱 (그림만 — 판정 없음) | `special{end}` 틱 |
+| 돌파 `ride` | 준비 동작 첫 틱. `mount` 개체(`data.rider`) | `active` 첫 틱 | `active` 가 끝나는 틱(내림) 또는 `end` |
+| 수비 (`rush` · `shock` 에 붙은 것) | 준비 동작 첫 틱. `summonProp` 을 `C + l × 1.5` | `active` 첫 틱 (돌진에 나란히 · 내리찍기) | `special{end}` 틱 |
+| 세이브 `wall` (`great_wall_save`) | 준비 동작 첫 틱. `saveWall` 개체에 `summon` 을 채운다 — 그림이 성벽 모델이 된다 | `clash{start}` 틱 | `saveWall` 이 끝나는 틱 |
+| 세이브 `time` (`eternal_pyramid`) | 준비 동작 첫 틱. `summonProp` 을 자기 골문 가운데 뒤 1 m | `timestop` 정지가 시작되는 틱(없으면 `clash{start}`) | `special{end}` 틱 |
+
+- 어떤 `reason` 으로 끝나든 그 필살기의 소환물 개체는 `special{end}` 와 같은 틱에 끝나고(`done` 또는 20.3절의 `cancel`) `summon{leave}` 가 난다. 렌더는 `leave` 의 퇴장 연출을 실제 시간 0.6초 동안 이어 그린다(개체는 이미 없다).
+- `sweeper` 는 공 경로를 공 속도 × 0.8 로 쓸고, `ultimate.summonSweepHalfWidth` 안의 상대에 GDD 9.10 의 휩쓸기를 건다.
+
+### 20.7 골키퍼가 공을 들고 있을 때 · 공 가진 선수가 쓰러질 때
+
+**골키퍼의 `gkHold`.**
+
+- 단계가 `play` 를 벗어나는 틱(피리어드 끝 · 골든골 단계): 골키퍼는 5.3절대로 `emote` · `idle` 로 가고, 공은 그 손 자리에서 속도 0 으로 `ballFree` 된다(`owner: −1`). `gkHold` 는 버저비터를 늘리지 않는다.
+- 들고 있는 공은 골 판정을 받지 않는다(`mode === 'held'`). 골키퍼도 20.1절의 경계 때문에 그물에 들어가지 않으므로 "공을 든 채 골라인을 넘는" 일은 없다.
+- 골든골 3단계가 되는 틱에 골키퍼가 무엇을 하든: 들고 있던 공은 위처럼 놓이고, 골키퍼는 `out` 이 된다(5.3절에 "골키퍼의 모든 상태 → `out`" 을 더했다).
+- 격돌의 `catch` · 시간 정지의 잡기로 필살 세이브가 끝나면 `special → gkHold` (5.3절에 더했다).
+
+**공 가진 선수가 쓰러질 때.** 맞음이 `stagger` · `launched` · `down` · `stun` 중 무엇이든 `applyHit` 의 `Hit.pop` 이 공을 튀기고 `loose{cause:'hit'}` 를 낸다. 예외는 `stun:'freeze'` 하나 — 공은 발밑에 `owned` 로 남고 `ball.exposed` 가 속박의 남은 틱이 된다(GDD 9.5: "속박된 선수의 공은 노출"). 튄 뒤 다시 잡는 것: 맞은 선수는 `dribble.reacquire.victimTicks`, 때린 선수는 `attackerTicks` 동안 공을 잡지 못한다. `launched` · `down` · `getup` 인 선수의 몸은 공과 부딪치지 않는다(누운 몸에 공이 걸려 멈추지 않게). 해저드에 날아간 선수의 공도 같다(`loose{cause:'hazard'}`).
+
+### 20.8 연출 정지 · 일시정지 · 버튼 안내
+
+- **정지 중의 버튼 안내.** `team.hint` 는 rules.js 가 세계 틱의 11단계에서 고치는데, 컷인 · 격돌 정지 동안은 11단계가 돌지 않는다. 그래서 7장 2단계가 그 틱을 끝내기 직전에 `updateHints(match)` 를 한 번 더 부른다. 정지 중의 안내: 격돌 `struggle` 이면 쏜 쪽 사람 팀 `a: 'mash'`, 막는 쪽 사람 팀 `s: 'mash'`, 나머지 칸은 `'none'` · `ult: false` · `sw: false`. 컷인 정지면 모든 칸 `'none'`(조준 스틱만 산다). 전체 히트스톱으로 끝나는 틱(3단계)도 같은 함수를 부른다.
+- **일시정지 중의 컷인 · 격돌 막대 · 타이밍 고리.** 10.4절의 "UI 는 `rawDt`" 에서 이 셋은 뺀다. 진행은 상태에서 — 컷인은 `clamp((cine.t − 1 + frame.alpha) / cine.len, 0, 1)`, 격돌 막대는 `match.clash.bar`, 고리는 `prompt.ideal − simTick` — 읽고, 그 밖의 잔움직임(붓글씨가 그려지는 획, 속도선의 흐름, 막대의 떨림)은 `frame.dt` 로 흘린다. CSS 애니메이션을 쓰는 것은 bus `'pause'` 를 받아 `#hk-hud` · `#hk-cutin` 에 `animation-play-state: paused` 를 건다. 그래서 일시정지 메뉴 뒤의 컷인은 그 자리에서 멈췄다가 이어진다.
+- **일시정지와 소리.** bus `'pause' {paused:true}` 는 이유와 상관없이(메뉴 · 탭 가림 · 세로 · 컨텍스트) `audio.suspend()`, `{paused:false}` 는 `audio.resume()`. 일시정지 메뉴의 단추 소리는 내지 않는다.
+- **일시정지 메뉴의 "다시 하기"** 는 정지 중이어도 `createMatch` 부터 새로 한다(12.8절). 지금의 `cine` 를 마저 끝내지 않는다.
+- 빨리 감기(`?ffwd`)는 `skipCine` 이라 정지가 0틱이다 — 위 규칙이 걸릴 일이 없다.
+
+**시간 배율의 주인 (10장에 더함).** `launch` 슬로모션은 `except = −1` 이라 **시전자도 느려진다** — 시전자의 `stateTick` 이 `act.slow` 씩 늘어 정확히 `L` 실제 틱 뒤에 `u = 1` 이 된다(세계 틱은 `W`). 겹친 슬로모션(`prompt` 등)은 10.2절대로 가장 느린 값이다. 슬로모션을 거는 곳과 지우는 곳은 언제나 같은 모듈이다: `launch` · `prompt` 는 sim-specials, `dodge` 는 combat.js, 나머지는 `applyFeel`. 단계가 `play` 를 벗어나는 틱에 rules.js 가 `time.slows` 에서 `launch` · `prompt` · `dodge` 를 지운다(`goal` 의 것은 남긴다 — 4.1절의 정렬에서 비워진다).
+
+### 20.9 BRIEF 5.1 의 임팩트 다섯 (`src/gfx/fx/impacts.js` · 담당 `gfx-fx`)
+
+`special{phase:'release'}` (3박자) 에 타격감 다리(12.4절)가 `feel.classes.special_release` 의 공통 몫(전체 히트스톱 · 흔들림 · 화면 번쩍임 · `sp_launch_<element>` · 진동)을 내고, 그 위에 `ev.impact` 의 연출 하나를 **덧얹는다.** 시뮬레이션은 다섯을 구별하지 않는다(히트스톱 길이도 같다) — 그림 · 소리만 다르다. 모두 `frame.dt` 로 흐른다(전체 히트스톱 동안 터져야 한다). 색 `c1` = `special.fx.color`, `c2` = `special.fx.color2` (없으면 `elementInfo(element)` 의 `primary` · `secondary`). `P` = 사건의 `x, y, z`, `G` = `P` 를 땅에 내린 점, `d` = `(ev.dx, ev.dz)`.
+
+| `impact` | 그림 (입자 수는 `× ctx.quality.particleScale`) | 화면 · 카메라 | 소리 |
+|---|---|---|---|
+| `flash` 섬광 | `P` 에 흰 → `c1` 로 식는 구형 빛 덩이(반지름 0 → 2.5 m, 0.12초) + 방사형 빛살 12줄(길이 6 m, 0.25초) + `c2` 불티 60개(초속 8–14 m, 0.5초) | 공통 번쩍임 대신 흰색 `alpha 1.0` 6프레임 → `c1` `alpha 0.4` 6프레임. 블룸 세기 ×2 를 0.15초 | `sp_imp_flash` |
+| `shock` 충격파 | `G` 에서 퍼지는 고리 둘: 땅 고리(반지름 0 → 7 m, 0.35초, 두께 0.4 → 0.05) + `P` 높이의 세로 고리(`d` 를 보는 원판, 0 → 4 m, 0.25초). 고리 안쪽에 먼지 기둥 24개(높이 1.5 m) | 흔들림 +0.2 (공통에 더해 0.6). 시야각 −4° 를 0.1초에 넣고 0.3초에 되돌림 | `sp_imp_shock` |
+| `crack` 땅 갈라짐 | `G` 에서 `d` 쪽으로 넓게 퍼지는 금 자국 8갈래(길이 3–5 m, 바닥 자국 — `fx.decalSeconds` 동안 남는다) + 금 사이에서 솟는 파편 24개(위로 초속 4–7 m, 원소 재질: 바위 · 얼음 · 쇳조각 · 불씨 …) + 금 틈의 `c1` 발광 0.6초 | 흔들림 +0.3 (주파수를 절반으로 — 묵직하게). 화면 아래쪽 1/3 에 짧은 세로 떨림 | `sp_imp_crack` |
+| `burst` 원소 폭발 | `P` 에서 원소 무늬(`BALANCE.fx.elements[element].motif`) 입자 80개를 공 모양으로(초속 6–12 m, 0.7초) + `c2` 핵(반지름 1.2 m, 0.15초) + 연기 고리 하나(`c1` 어둡게, 1초) | 공통 번쩍임을 `c1` 로. 집중선(`fx.speedLines`) 0.3초 | `sp_imp_burst` |
+| `freeze` 정지 화면 | 히트스톱 동안 화면 전체를 흑백으로 바꾸고 시전자 · 공 · 원소 이펙트만 색을 남긴다(후처리 채도 0, 마스크는 그 셋의 렌더 층). 시전자 뒤로 `c1` 붓 획 한 줄(화면 2D, `#hk-fx2d`). 히트스톱이 끝나는 프레임에 `P` 에서 바깥으로 색이 돌아오는 원형 쓸기(0.2초) | 공통 흔들림을 히트스톱이 끝날 때까지 미룬다(멈춘 화면은 떨리지 않는다). 검은 띠(`letterbox`) 0.4초 | `sp_imp_freeze` (0.15초 무음 뒤 굉음) |
+
+- 다섯 모두 **원소 열 가지와 곱해진다**(BRIEF 5.1 의 "5 × 10"): 입자의 모양 · 재질은 원소의 `motif`, 색은 `c1` · `c2` 다.
+- `quality` 가 `low` 면 `freeze` 의 흑백 후처리 대신 화면 전체에 회색 반투명 판(`alpha 0.6`)을 깔고 시전자 · 공에 림라이트를 올린다(후처리를 끈 단계 — 17.1절).
+- 세이브(`kind: 'save'`)의 `impact` 는 `release` 대신 **`clash{stage:'result'}` 틱에** 골키퍼의 이펙트 기준점(14.5절 (라) 표의 "이펙트가 붙는 곳")에서 낸다. 돌파 · 수비는 `release` 에서 시전자 자리에 낸다.
+- `fxlab` 의 `fx=imp_<impact>` 프리셋 다섯이 이 표를 하나씩 보인다(`fx.presets()` 에 넣는다).
+
+소리 다섯(13.6절의 타격감 표에 더하는 이름): `sp_imp_flash` 높은 금속성 핑(3 kHz, 0.4초) + 흰 잡음 폭발 · `sp_imp_shock` 아래로 훑는 사인(120 → 35 Hz, 0.5초) + 공기 터짐 · `sp_imp_crack` 바위 갈라짐(띠 거른 잡음 3번, 40 ms 간격) + 낮은 쿵 · `sp_imp_burst` 원소 `sp_hit_<element>` 의 몸통을 1.5배 길게 + 넓은 잔향 · `sp_imp_freeze` 무음 0.15초 → 유리 깨짐(고음 잡음) + 40 Hz 붐. `sp_launch_<element>` 와 함께 낸다(겹쳐서 −3 dB).
+
+### 20.10 BRIEF 5.1 의 카메라 다섯 (`src/gfx/camera.js` 의 `SHOTS` · 담당 `gfx-camera`)
+
+`special{phase:'windup'}` 에 `ev.camera` 의 샷을 건다(필살 슛 · 궁극기). 길이는 실제 틱 `T = ev.ticks / ev.slow` (= 14.5절의 `L`), 진행 `k = 지난 실제 시간 / T` (0…1, `frame.dt` 로 센다). 기호: `C` = 준비 동작이 시작될 때 시전자의 자리, `f` = 목표 쪽 단위 벡터, `l` = 그 왼쪽, `ŷ` = 위, `Pc` = 14.5절의 차는 점, `s(k) = smoothstep(0, 1, k)`.
+
+| `camera` | 카메라 자리 | 보는 점 | 시야각 |
+|---|---|---|---|
+| `orbit` | `C + ŷ × 1.6 + R(θ) × 4.5`, `R(θ)` = 수평 단위 벡터 `−f` 를 `l` 쪽으로 `θ = 120° × s(k)` 돌린 것 | `C + ŷ × 1.2` → (마지막 20%) `Pc` | 40° |
+| `low` | `C + f × 2.6 + l × 0.8 + ŷ × 0.35` | `C + ŷ × 1.6` → `Pc` 로 `s(k)` | 50° |
+| `top` | `C − f × 1.5 + ŷ × 9`, 수평으로 `30° × s(k)` 돈다 | `C` → `Pc` 로 `s(k)` | 45° |
+| `side` | `C + l × 6 + ŷ × 1.3 + f × advance × s(k)` (시전자의 나아감을 따라간다) | `(C + Pc) / 2` | 36° |
+| `dolly` | `lerp(C − f × 7 + ŷ × 2.2, C − f × 3 + ŷ × 1.4, s(k))` | `C + f × 2 + ŷ × 1.2` | 50° → 42° |
+
+- 들어갈 때 앞 샷에서 `camera.special.dollyTicks` (12) 실제 틱에 걸쳐 섞는다. `release` 에서 그 프레임 자세로 6프레임 멈췄다가 12.5절의 비행 추적(또는 중계 복귀)으로 간다.
+- 카메라는 언제나 `y ≥ 0.3` 이고 `|z| ≤ 30` · `|x| ≤ 40` 안으로 자른다. 카메라와 보는 점 사이를 가리는 것은 따지지 않는다(소품은 경기장 밖 3 m 너머에만 있다 — 13.5절).
+- 궁극기는 `T` 의 앞 `act.ultPre` 몫 동안 소환물을 보는 `dolly`(`C` 대신 소환물 개체의 자리)를 쓰고, 그 뒤 `ev.camera` 의 샷을 남은 길이로 건다.
+- 세이브(`kind: 'save'`)의 `camera` 는 격돌 정지(`clash{start}`)의 앞 40% 동안 골키퍼를 `C` 로, 공이 오는 쪽을 `−f` 로 보고 위 표대로 쓰고, 나머지 60% 는 12.5절의 `camera.clash` 옆 샷이다. 빠른 격돌(`quickTicks`)은 옆 샷만.
+- 돌파 · 수비는 12.5절대로 당긴 중계 시점이다(`camera` 값은 읽지 않는다).
+
+### 20.11 소품 배치 — `assets/props/layouts.json` 이 정본
+
+13.5절은 `layouts.json` 을 쓰지 않고 시드로 자리를 뽑았다. 그런데 `layouts.json` 은 Blender 에서 경기장 여덟 곳을 실제로 배치한 결과(`_meta.coords`: 게임 좌표, +Y 위, 카메라는 +Z)이고 그 `prop` 은 모두 `index.kit.json` · `index.themes1.json` · `index.themes2.json` · `index.backdrops.json` 에 있다(검수에서 확인 — 빠진 id 0). 그래서:
+
+1. `props.js` 는 `layouts[pitch.id]` 가 있으면 **그 목록만으로** 놓는다: `position` · `rotationY` · `scale` 그대로. `_meta.fields.prop` 의 "`assets/props/index.json`" 은 위 네 목록을 합친 표를 말한다.
+2. `group` 별: `kit` 은 늘(`fence` 는 20.1절대로 옮긴다) · `stadium` 은 `look.crowd` 가 참일 때(목록이 이미 그렇게 되어 있다 — 어긋나면 `look.crowd` 가 이긴다) · `theme` · `backdrop` · `sky` 는 그대로 · `hazard` 는 **놓지 않는다** — `stage/hazards.js` 가 `pitches.js` 의 `items` · `vents` 자리에 놓고, 해저드가 꺼진 경기(`stage: 'off'`)에는 놓지 않는다. 석등은 `2 × hazard.radius / size[0]` 배(지금 0.73 — `layouts.json` 의 0.75 와 지름 2 cm 차이)로 줄이며, 그 높이 2.1 m 가 `pitches.js` 의 `bumper.height` 와 같다(검수에서 1.6 → 2.1 로 고쳤다 — 보이는 석등 위쪽을 공이 뚫고 지나가지 않게).
+3. 목록의 GLB 가 manifest 에 없으면 그 항목의 `size` 를 그대로 쓴 상자(13.5절의 도형 대역 색)로 놓는다.
+4. `layouts.json` 이 없거나 그 경기장이 없으면 13.5절의 시드 배치(맞춤표 `PROP_ALIAS` → `<pitchId>_<이름>` → `<이름>` → 도형 대역)로 간다. 이때도 `index.backdrops.json` 을 읽는다(13.5절의 목록 셋에 더해 넷).
+5. `pitch.look.props` 의 설계 이름은 4의 경우에만 쓴다.
+
+### 20.12 모바일 · 터치에서 빈 곳
+
+| 일 | 정한 것 |
+|---|---|
+| 연출 단계 건너뛰기 | `intro` · `goal` · `halftime` 에서 건너뛸 수 있는 틱이면, 터치 층(`#hk-touch`)의 버튼 밖 아무 곳이나 누른 것을 그 틱의 `a` 누름으로 넣는다(`input.setTouch`). 6.3절 "누가 받는가" 1번이 그것을 받는다 |
+| 타이밍 버튼 | `match.prompt` 가 그 사람의 팀 것이면 HUD 의 고리를 화면 가운데가 아니라 **S 버튼 위에** 같은 크기 비율로 겹쳐 그린다(`lastDevice === 'touch'` 일 때) |
+| 격돌 연타 | 20.8절의 `hint` 가 `'mash'` 인 버튼(쏜 쪽 A, 막는 쪽 S)이 `touch.pressScale` 로 맥박치고 나머지는 흐려진다. 연타는 누름마다 센다 — 손가락을 떼지 않으면 세지 않는다 |
+| 컷인 중 조준 | 떠 있는 스틱(`touch.stick.floating`)이 정지 중에도 산다. 정지가 시작될 때 손가락이 스틱 구역에 있으면 그 자리에서 이어 받는다 |
+| 손가락 수 | 포인터 넷까지 따로 센다(스틱 하나 + 버튼 셋). 다섯째부터는 버린다. 한 손가락이 버튼에서 다른 버튼으로 미끄러지면 앞 버튼은 뗌, 새 버튼은 누름이다 |
+| 동시 누름(S + A) | 궁극기 버튼(`touch.buttons.ultimate`)이 있으므로 터치에서는 두 손가락 동시 누름을 궁극기로 보지 않는다(`input.ultimateChordTicks` 의 미루기를 터치 입력에는 걸지 않는다) |
+| 일시정지 | `touch.buttons.pause` 자리의 단추는 HUD 가 그린다(`#hk-hud` 에서 포인터를 받는 유일한 것 — 2.6절) |
+
+### 20.13 결정론 · 렌더는 읽기만
+
+- 8.3절의 "같은 JS 엔진" 은 V8(node 와 Chromium)을 말한다. `--equiv` · `--determinism` 은 node 에서, 브라우저 쪽 확인(`__hk.hash()`)은 Chromium 에서만 한다. Firefox · Safari 의 리플레이 일치는 약속하지 않는다(`Math.sin` 등의 마지막 자리가 다를 수 있다).
+- **렌더 · UI · 소리는 `match` 에 쓰지 않는다.** 모든 값은 읽기만 하고, 자기 기억은 자기 객체에 둔다. `tools/check.mjs` 에 규칙 `render-ro` 를 더한다: `src/gfx/**` · `src/ui/**` · `src/audio/**` 에서 `match.` 으로 시작하는 왼쪽 값에 `=` · `+=` · `-=` · `++` · `--` 를 쓰면 FAIL (16.7절의 표에 더한 줄).
+- 같은 틱의 필살기 요청(20.4절)과 킥오프 보호(20.2절)는 `rng.sim` 을 `play` 단계에서만 쓴다 — 8.3절 3번을 지킨다.
+
+### 20.14 검수 기록
+
+**어떻게 봤나.** 1장의 모듈 열세 개를 하나씩, 이 문서 · GDD · BRIEF · ANIM.md 11–12장 · 데이터 파일(`balance.js` `pitches.js` `roster.json` `clips/index.json` `props/index.*.json` `props/layouts.json`) · `animlib.js` 만 보고 머릿속으로 구현하면서 "여기서는 짐작해야 한다" 는 곳을 모았다. 그리고 node 로 세 가지를 쟀다(아래 "확인").
+
+**메운 빈 곳**
+
+| # | 모듈 | 짐작해야 했던 곳 | 정한 것 | 고친 곳 |
+|---|---|---|---|---|
+| 1 | sim-core | 골문 지붕에 얹힌 공 — GDD 2.4 는 "굴러 내려온다", GDD 5.6 은 크로스바 위의 벽 때문에 갈 수 없다 | 지붕 위로는 못 간다. 지붕은 그물 안쪽 면만. 물리 밖 이동 뒤의 안전 투영 | 20.1 · GDD 2.4 |
+| 2 | sim-core · gfx-stage | 선수의 경계가 숫자로 없었다(`simtest` 만 15.5 m 로 느슨하게). 펜스 그림이 충돌 면보다 0.8 m 밖 | 선수 21.6 × 13.6, 그물 안 금지, `out` 골키퍼 자리. 펜스 앞면을 충돌 면에 | 20.1 · 13.5 · 16.6 |
+| 3 | sim-core | 펜스 · 모서리에 기대어 선 공이 떨리거나 못 잡힘 | 벽 쪽 속도가 0.9 m/s 미만이면 0. 드리블 기준점을 영역 안으로 자름. 모서리 공도 손이 닿음을 계산으로 확인 | 20.1 |
+| 4 | sim-core | 킥오프 자리 — `kickoffTaker` 를 누가 쓰는지, 수비 팀 `MF` (−3.5, 0) 가 서클 반경 5 m 안에 놓이는 문제, "첫 터치" 의 뜻, 보호를 어떻게 지키는지 | 자리 표, 수비 팀은 5.4 m 로 밀기, `match.protect` 와 끝나는 조건, 보호 중 수비 팀 필살기 거절 | 20.2 · 4.1 · 7장 · GDD 2.2 |
+| 5 | sim-specials | 필살기가 끊기거나 일찍 끝날 때 공 · 개체 · 기력이 어떻게 되는가 (`interrupted` 의 세 경우, `expired`, 맞설 슛이 사라진 세이브) | `reason` 마다의 표, 돌려주기 규칙, `release` 뒤의 공은 시전자와 끊김, `launch` 슬로 · 타이밍 버튼 정리 | 20.3 · 8.6 |
+| 6 | sim-specials · sim-core | 두 선수가 같은 틱에 S — 선수 id 순서로 먼저 처리된 쪽이 이김. `queuePriority` 에 `ultimate` 가 없음. 줄의 상한 | `commitSpecialRequests` 로 모아서 종류 → 공까지 거리 → `rng.sim`. `queuePriority` 에 `ultimate`. 줄 8개, `specialDenied` 의 이유 표 | 20.4 · 7장 · 8.6 · 18.2 · `balance.js` |
+| 7 | sim-specials | 발동 동작이 공을 띄울 때 바로 옆의 상대 · 해저드 · 방벽 · 밀어내기 | 띄우는 공은 아무것과도 닿지 않는다. 시전자는 밀리지 않는다. `Pc` 를 영역 안으로. `Pc` 의 상대는 `release` 다음 틱부터 원형의 판정 | 20.5 · 14.5 |
+| 8 | sim-specials · gfx-fx | 궁극기가 아닌 필살기(돌파 6 · 슛 1 · 수비 2 · 세이브 2)의 소환물이 언제 나오고 들어가는가 | 종류별 `appear` · `act` · `leave` 와 개체 표 | 20.6 |
+| 9 | sim-core | 골키퍼가 공을 든 채 단계가 바뀜 · 골든골 3단계 · 필살 세이브가 잡음 — 5.3절의 전이 표에 없었다 | 손에서 속도 0 으로 놓음, "골키퍼의 모든 상태 → `out`", `special → gkHold · launched · down` | 20.7 · 5.3 |
+| 10 | sim-core | 공 가진 선수가 쓰러질 때 — 속박만 다르다는 것, 누운 몸과 공의 충돌 | `stun:'freeze'` 만 `exposed` 로 남김. 누운 몸은 공과 닿지 않음 | 20.7 |
+| 11 | ui · sim-core | 정지 중에는 `hint` 가 고쳐지지 않아 격돌의 "연타" 안내가 안 뜸 | 정지 · 전체 히트스톱의 틱에도 `updateHints` | 20.8 · 4.2 · 7장 |
+| 12 | ui · audio · core | 일시정지 중 컷인 — 10.4절의 "UI 는 `rawDt`" 와 "컷인 연출은 `dt`" 가 어긋남. 메뉴 일시정지의 소리 | 컷인 · 막대 · 고리는 상태 + `dt`, CSS 애니메이션 멈춤. 모든 일시정지에 `audio.suspend()` | 20.8 · 10.4 |
+| 13 | sim-specials | 시간 배율의 주인 — `launch` 슬로가 시전자에게도 걸리는가, 누가 지우는가 | 시전자도 느려진다(그래서 정확히 `L` 실제 틱). 거는 모듈이 지운다. 단계가 바뀌면 rules.js 가 지운다 | 20.8 |
+| 14 | gfx-fx · audio | BRIEF 5.1 의 임팩트 다섯(`flash` `shock` `crack` `burst` `freeze`)이 이름뿐이고 그림 · 소리가 없었다 (roster 104개가 모두 쓴다) | 임팩트마다 그림 · 화면 · 소리, `low` 품질의 `freeze`, 세이브는 격돌 결과에 | 20.9 · 12.4 · 13.6 · GDD 14.2 |
+| 15 | gfx-camera | 카메라 다섯(`orbit` `low` `top` `side` `dolly`)이 한 줄 설명뿐. 세이브의 `camera` 는 쓰이는 곳이 없었다 | 샷마다 자리 · 보는 점 · 시야각과 길이, 궁극기의 앞부분, 세이브는 격돌의 앞 40% | 20.10 · 12.5 |
+| 16 | gfx-stage | `layouts.json` (Blender 로 배치한 여덟 경기장, 86개 남짓씩)을 계약이 쓰지 않고 시드로 다시 뽑았다. `index.backdrops.json` 이 목록에서 빠짐 | `layouts.json` 이 정본, 시드 배치는 대체. `hazard` 무리는 hazards.js 가. 빠진 GLB 는 `size` 상자 | 20.11 · 13.5 |
+| 17 | gfx-stage · sim-core | 석등의 판정 높이 1.6 m 가 그림(2.1 m)보다 낮아 공이 석등 윗부분을 뚫고 지나감 | `pitches.js` 의 `bumper.height` 를 2.1 로 | 20.11 · `pitches.js` |
+| 18 | ui · core | 터치에서 연출 건너뛰기, 타이밍 고리의 자리, 연타 안내, 정지 중 조준, 손가락 수, S + A 와 궁극기 버튼 | 20.12절의 표 | 20.12 |
+| 19 | 모두 | 렌더가 `match` 에 쓰면 화면 있는 실행과 없는 실행이 갈린다 — 막는 규칙이 없었다. "같은 JS 엔진" 의 범위 | `check.mjs` 의 `render-ro`. V8(node · Chromium)만 약속 | 20.13 · 16.7 |
+| 20 | data | `BALANCE.special.choreo` · `fx.particleScale.ultra` 가 없고 `modes.options` 의 주석이 계약과 다름 (19.5절 2 · 4번) | `balance.js` 에 더하고 고침. 14.5절의 `CHOREO` 는 그것을 읽는다 | `balance.js` · 14.5 · 17.1 · 19.1 · 19.5 |
+
+**확인 (node, 2026-12-18)**
+
+- 데이터 모듈: `src/data/balance.js` (`BALANCE`, 열쇠 24) · `src/data/pitches.js` (`PITCHES` 8 · `PITCH_DEFAULT` `'grass'`) 가 node 에서 그대로 `import` 된다(고친 뒤에도). `tools/validate_roster.mjs` 통과.
+- roster 의 값마다 명세가 있는가 — 모두 있다:
+  - 원형 30쌍(슛 8 · 돌파 5 · 수비 5 · 세이브 4 · 궁극기 8): 시뮬레이션 = GDD 9.3–9.5 · 9.8 · 9.10 과 `BALANCE.special.<kind>.<원형>`, 몸 = 슛 · 궁극기는 `launch` 를 거쳐 14.5절 (나), 돌파 · 수비는 (마), 세이브는 `guard` 를 거쳐 (라), 이펙트 = GDD 14.3 의 원형 표.
+  - `launch` 11종: `CHOREO` (14.5절 (가)) · `BALANCE.special.choreo.launch` · `LAUNCH_ANIM` (나).
+  - `guard` 6종: 쓰는 세이브의 원형(GDD 9.8 — `rampart` 는 `wall`, `palm` `roar` 는 `punch`, `vortex` `slash` 는 `catch`, `timestop` 은 `time` 에만 쓰여 판정과 그림이 맞는다) · `GUARD_ANIM` (라)의 클립과 이펙트 자리.
+  - `impact` 5종: 시뮬레이션은 `special{release}` 의 `special_release`, 그림 · 소리는 20.9절, 소리 이름은 13.6절.
+  - `camera` 5종: 20.10절과 `CAMERAS`.
+  - 원소 10종: `BALANCE.fx.elements` 와 GDD 14.1. 소환물 14종: 13.5절의 대역 도형과 20.6절의 종류별 규칙.
+- 클립 이름: `index.json` 132줄이 모두 이 문서에 이름으로 나오고, 14장 표의 클립 칸에 적힌 이름 가운데 `index.json` 에 없는 것은 2차 구매 목록(`knee` `elbow` `hammer` `kip_up`)과 만들 거울상(`chip_l` `tackle_stand_l`)뿐이다 — 둘 다 14.6절이 "없을 때" 를 정해 둔 이름이다. `CLIP_FALLBACK` 표의 이름도 모두 있다.
+- 장 · 절 참조: 고친 뒤 이 문서의 "N장" · "N.M절" 참조가 모두 있는 제목을 가리킨다.
+- 이 점검(roster 값 ↔ 계약 표, 클립 칸 ↔ `index.json`)은 `tools/check.mjs` 의 규칙 `choreo` 로 옮긴다(16.7절의 표에 더한 줄) — 데이터나 표가 바뀌어도 늘 돈다.
+
+**남은 것**은 19.5절의 13–17번에 더했다.

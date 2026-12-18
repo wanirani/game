@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // 풍운축구 로스터 검증기 — node herokick/tools/validate_roster.mjs [roster.json 경로]
-// 의존성 없음. 규칙을 하나라도 어기면 목록을 찍고 종료 코드 1, 모두 통과하면 0.
+// 외부 의존성 없음(필살기 위력 범위는 src/data/balance.js 를 읽는다). 규칙을 하나라도 어기면 목록을 찍고 종료 코드 1, 모두 통과하면 0.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { BALANCE } from '../src/data/balance.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const file = process.argv[2] ? path.resolve(process.argv[2]) : path.join(here, '..', 'src', 'data', 'roster.json');
@@ -32,15 +33,47 @@ const GUARDS = ['palm', 'rampart', 'slash', 'vortex', 'roar', 'timestop'];
 const IMPACTS = ['flash', 'shock', 'crack', 'burst', 'freeze'];
 const CAMERAS = ['orbit', 'low', 'top', 'side', 'dolly'];
 const SLOTS_BY_ROLE = { GK: ['save'], DF: ['shot', 'defense'], MF: ['shot', 'dribble', 'defense'], FW: ['shot', 'dribble', 'defense'] };
-const SHOT_POWER = { FW: [78, 92], MF: [68, 80], DF: [60, 72] };
-const KIND_POWER = { save: [75, 92], defense: [60, 85], dribble: [60, 85], ultimate: [95, 100] };
+// 필살기 위력: 큰 범위는 balance.js 의 BALANCE.special.powerGuide(GDD 9절)가 기준이다.
+// 필살 슛은 그 안에서 포지션별로 더 좁힌다. 시간 정지 세이브는 다른 세이브 평균보다 5–10 낮게 준다(GDD 9.8).
+const POWER_GUIDE = BALANCE.special.powerGuide;
+const SHOT_POWER = { FW: [74, 85], MF: [66, 78], DF: [60, 70] };
+const KIND_POWER = { save: POWER_GUIDE.save, defense: POWER_GUIDE.defense, dribble: POWER_GUIDE.dribble, ultimate: POWER_GUIDE.ultimate };
+const TIME_SAVE_GAP = [5, 10];
+const TEAM_BALANCE_MAX = 1.05; // 팀끼리 능력치 합·종류별 위력 합의 (최대 ÷ 최소) 상한
+for (const [role, r] of Object.entries(SHOT_POWER)) if (r[0] < POWER_GUIDE.shot[0] || r[1] > POWER_GUIDE.shot[1]) throw new Error(`SHOT_POWER.${role} 가 balance.js powerGuide.shot 밖`);
 const ROLE_KEY_STAT = { GK: 'defense', DF: 'defense', MF: 'pass', FW: 'shot' }; // 포지션다운 능력치: 8 이상
 const STAT_SUM = [38, 44];
 const CAPTAIN_MIN_SUM = 42;
 const SUMMON_COUNT = [10, 14];
 const REQUIRED = { kor: { captain: '이순신', members: ['이순신', '세종대왕'] }, fra: { captain: '나폴레옹', members: ['나폴레옹', '잔 다르크'] } };
 // 제외 인물 안전망(이름 일부 일치). 한일 근현대사의 가해 인물·임진왜란 침략 인물 등.
-const DENY_NAMES = ['도요토미', '히데요시', '가토 기요마사', '고니시', '이토 히로부미', '도조', '히틀러', '무솔리니', '스탈린', '마오쩌둥', '히로히토'];
+const DENY_NAMES = [
+  // 한국 침략·식민 지배와 얽힌 인물
+  '도요토미', '히데요시', '가토 기요마사', '고니시', '이토 히로부미', '도조', '히로히토', '진구 황후',
+  // 막부 말기·메이지 유신 인물(정한론·울릉도 개척 계획 등과 얽혀 초등 대상 게임에 맞지 않음)
+  '사카모토 료마', '사이고 다카모리', '요시다 쇼인', '가쓰 가이슈',
+  // 20세기 이후 인물
+  '히틀러', '무솔리니', '스탈린', '마오쩌둥',
+  // 종교 창시자·성직자 (BRIEF 제외 규칙)
+  '예수', '석가모니', '부처', '무함마드', '모세', '공자', '노자', '교황',
+];
+// 3D 생성·리깅 규칙(BRIEF 6장): 무릎 아래로 내려오는 옷, 어깨 아래로 내려오는 머리, 가슴까지 오는 수염, 늘어지는 망토, 손에 든 물건
+const LOOK_BANNED = [
+  [/\b(knee|calf|mid-calf|shin)-length (tunic|coat|robe|dress|skirt|gown|surcoat|kimono|jacket|apron|cloak|cape|vest)\b/, '무릎까지 오는 웃옷·치마'],
+  [/\b(tunic|coat|robe|skirt|surcoat|kimono|jacket|apron|panels|hem)\b[^,]*\b(ending|reaching|falling|hanging) (at|to|below|past|down to) the (knees?|calf|calves|shins?|ankles?)\b/, '무릎 아래로 내려오는 옷자락'],
+  [/\b((shoulder|waist|chest|back)-length|long( flowing| straight| wavy| curly)?) hair\b|\bhair (reaching|falling|flowing|hanging) (to|past|over|down)\b|\bpast the shoulders\b/, '어깨 아래로 내려오는 머리'],
+  [/\b(long|flowing) beard\b|\bbeard[^,]*\b(chest|waist|belly|stomach)\b/, '가슴까지 오는 수염'],
+  [/\b(capes?|cloaks?)\b/, '망토(“no cape” 금지 문구 말고는 쓸 수 없음)'],
+  [/\b(quiver|fan|scabbard|sheath|sword|spear|bow|staff|scroll|banner|flag|shield|wand|torch)\b/, '손에 들거나 매단 무기·도구'],
+  [/\b(hanging|dangling|trailing|flowing|streamers?|plume|tall crown|tall hat|horned|wings? (spread )?above)\b/, '늘어지거나 높이 솟는 장식'],
+];
+const LOOK_ALLOWED = [/\bno capes?\b/g, /\bno cloaks?\b/g, /\bno hanging (sleeves|beads)\b/g, /\bempty hands\b/g];
+// 팀 색 포인트(BRIEF 6장): lookPrompt 에 팀 주색 낱말이 하나 이상 들어가야 한다
+const TEAM_COLOR_WORD = { kor: /\bred\b/, jpn: /\bindigo-violet\b/, chn: /\bimperial yellow\b/, fra: /\broyal blue\b/, eng: /\brose-pink\b/, ita: /\bpurple\b/, gre: /\bcyan\b/, egy: /\borange\b/ };
+// 오너 예시(BRIEF 5.1): "공을 띄워서 오버헤드킥을 하는 순간 엄청난 임팩트와 섬광 후 불꽃 슛" — 이 조합의 슛이 적어도 하나 있어야 한다
+const OWNER_EXAMPLE = { element: 'fire', launch: 'overhead', impact: 'flash' };
+// 아이 눈높이(BRIEF 1장): 피·죽음을 말하는 낱말은 화면 문구에 쓰지 않는다
+const GORE = /피투성이|피가|피를|선혈|유혈|죽여|죽인|죽음|죽었|죽는|살해|목을 베|목을 쳐|베어 죽|시체|해골|학살|처형|참수/;
 const PITCH_GREENS = ['#2E7D32', '#4CAF50']; // 잔디 기준색(어두운 곳·밝은 곳)
 const MIN_HUE_GAP = 20;       // 팀 주색끼리 색상각 최소 차이(도)
 const GREEN_BAND = [70, 170]; // 팀 주색이 들어가면 안 되는 색상각 구간
@@ -198,7 +231,13 @@ for (const h of heroes) {
     const bad = p.match(/\b(standing|running|kicking|jumping|pose|posing|holding|wielding|carrying|background|scene|anime|cartoon|render|illustration|photoreal\w*|cinematic|low[- ]poly|3d|ankle-length|floor-length)\b/);
     if (bad) err(w, `lookPrompt 에 자세·배경·화풍·금지 복식 낱말: ${bad[0]}`);
     if (p.length < 200) err(w, `lookPrompt 가 너무 짧음 (${p.length}자)`);
+    const q = LOOK_ALLOWED.reduce((acc, re) => acc.replace(re, ' '), p);
+    for (const [re, what] of LOOK_BANNED) { const m = q.match(re); if (m) err(w, `lookPrompt 가 3D 생성 규칙을 어김 (${what}): "${m[0]}"`); }
+    if (/\b(mantle|hood collar|fur hood|pelt)\b/.test(q) && !/covering only the (shoulders|shoulders and upper back)\b/.test(q)) err(w, 'lookPrompt 의 어깨 덮개·두건은 "covering only the shoulders" 로 길이를 묶어야 함');
+    if (TEAM_COLOR_WORD[h.team] && !TEAM_COLOR_WORD[h.team].test(q)) err(w, `lookPrompt 에 팀 색 낱말이 없음: ${TEAM_COLOR_WORD[h.team]}`);
   }
+  for (const k of ['bio', 'title', 'look']) if (isStr(h[k]) && GORE.test(h[k])) err(w, `${k} 에 피·죽음 낱말: ${h[k].match(GORE)[0]}`);
+  if (h.voice) for (const k of ['shout', 'goal', 'hit']) if (isStr(h.voice[k]) && GORE.test(h.voice[k])) err(w, `voice.${k} 에 피·죽음 낱말: ${h.voice[k].match(GORE)[0]}`);
   if (sameKeys(`${w}.voice`, h.voice, ['shout', 'goal', 'hit'])) for (const k of ['shout', 'goal', 'hit']) if (!isStr(h.voice[k]) || !HANGUL.test(h.voice[k])) err(w, `voice.${k} 가 비었거나 한국어가 아님`);
   if (sameKeys(`${w}.specials`, h.specials, KINDS)) {
     const want = new Set(SLOTS_BY_ROLE[h.role] || []);
@@ -242,6 +281,7 @@ for (const s of specials) {
   if (!range) err(w, `${h?.role} 은 ${s.kind} 를 가질 수 없음`);
   else if (!inRange(s.power, range)) err(w, `${h.role} ${s.kind} 의 power 는 ${range.join('–')} 이어야 함: ${s.power}`);
   if (isStr(s.desc) && sentences(s.desc) !== 2) err(w, `desc 는 2문장이어야 함: ${sentences(s.desc)}`);
+  for (const t of [s.name, s.quote, s.desc, s.fx?.motif, s.choreo?.beat]) if (isStr(t) && GORE.test(t)) err(w, `화면 문구에 피·죽음 낱말: ${t.match(GORE)[0]}`);
   if (s.summon !== null) {
     const sm = summonById.get(s.summon);
     if (!sm) err(w, `summon 없음: ${s.summon}`);
@@ -309,6 +349,46 @@ for (const t of teams) {
   else if (!ult.summon) err(`team ${t.id}`, '주장 궁극기에 소환물이 없음');
 }
 
+// 시간 정지 세이브는 위치·역동작을 무시하므로 power 를 다른 세이브 평균보다 5–10 낮게 준다 (GDD 9.8)
+{
+  const all = specials.filter((s) => s.kind === 'save' && isInt(s.power));
+  const others = all.filter((s) => s.archetype !== 'time');
+  const mean = others.reduce((a, s) => a + s.power, 0) / (others.length || 1);
+  for (const s of all.filter((x) => x.archetype === 'time')) {
+    const gap = mean - s.power;
+    if (gap < TIME_SAVE_GAP[0] || gap > TIME_SAVE_GAP[1]) err(`special ${s.id}`, `시간 정지 세이브는 다른 세이브 평균(${mean.toFixed(1)})보다 ${TIME_SAVE_GAP.join('–')} 낮아야 함: ${s.power}`);
+  }
+}
+// 오너 예시 조합 (BRIEF 5.1)
+if (!shotLikes.some((s) => s.element === OWNER_EXAMPLE.element && s.choreo.launch === OWNER_EXAMPLE.launch && s.choreo.impact === OWNER_EXAMPLE.impact)) {
+  err('choreo', `오너 예시(불 원소 + overhead 발동 + flash 임팩트) 슛이 하나도 없음`);
+}
+// 팀 균형: 어느 팀도 능력치 합·종류별 위력 합에서 다른 팀보다 5% 넘게 앞서지 않는다
+const teamSums = teams.map((t) => {
+  const hs = heroes.filter((h) => h.team === t.id);
+  const sp = specials.filter((s) => heroById.get(s.hero)?.team === t.id);
+  const by = (k) => sp.filter((s) => s.kind === k).reduce((a, s) => a + (s.power || 0), 0);
+  return {
+    id: t.id,
+    stats: hs.reduce((a, h) => a + STAT_KEYS.reduce((b, k) => b + (h.stats?.[k] || 0), 0), 0),
+    shot: by('shot'), dribble: by('dribble'), defense: by('defense'),
+    power: sp.reduce((a, s) => a + (s.power || 0), 0),
+  };
+});
+for (const key of ['stats', 'shot', 'dribble', 'defense', 'power']) {
+  const vals = teamSums.map((x) => x[key]);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  if (lo <= 0 || hi / lo > TEAM_BALANCE_MAX) err('balance', `팀별 ${key} 합의 차이가 ${Math.round((TEAM_BALANCE_MAX - 1) * 100)}% 를 넘음: ${teamSums.map((x) => `${x.id} ${x[key]}`).join(' · ')}`);
+}
+// 기술 이름이 서로 헷갈리지 않게: 띄어쓰기를 뺀 이름이 같거나, 한쪽이 다른 쪽을 통째로 품으면 안 된다
+{
+  const norm = specials.map((s) => ({ id: s.id, n: String(s.name).replace(/\s+/g, '') }));
+  for (let i = 0; i < norm.length; i++) for (let j = i + 1; j < norm.length; j++) {
+    const a = norm[i].n, b = norm[j].n;
+    if (a.length >= 3 && b.length >= 3 && (a.includes(b) || b.includes(a))) err('specials', `기술 이름이 너무 비슷함: ${norm[i].id} "${a}" / ${norm[j].id} "${b}"`);
+  }
+}
+
 // ── 소환물 ──────────────────────────────────────────────────────────────────
 if (!inRange(summons.length, SUMMON_COUNT)) err('summons', `소환물 수가 ${SUMMON_COUNT.join('–')} 밖: ${summons.length}`);
 for (const sm of summons) {
@@ -340,6 +420,7 @@ console.log(`  방어     ${line(guardUse, GUARDS)}  (세이브 ${saves.length}�
 console.log(`  임팩트   ${line(impactUse, IMPACTS)}`);
 console.log(`  카메라   ${line(cameraUse, CAMERAS)}`);
 console.log(`  팀 주색  ${prim.map((p) => `${p.id} ${p.hex} ${p.h.toFixed(0)}°`).join(' · ')}`);
+console.log(`  팀 합계  ${teamSums.map((x) => `${x.id} 능력치 ${x.stats}/위력 ${x.power}`).join(' · ')}`);
 if (errors.length) {
   console.error(`\n실패: 규칙 위반 ${errors.length}건`);
   for (const e of errors) console.error('  - ' + e);

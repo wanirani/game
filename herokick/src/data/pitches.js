@@ -272,7 +272,7 @@ export const PITCHES = [
       {
         type: 'bumper', optional: true,
         items: [{ x: -11, z: -12.6 }, { x: 11, z: -12.6 }, { x: -11, z: 12.6 }, { x: 11, z: 12.6 }],
-        radius: 0.5, height: 1.6, restitution: 1.1, minOutSpeed: 6.0, blocksPlayers: true, prop: 'stone_lantern',
+        radius: 0.5, height: 2.1, restitution: 1.1, minOutSpeed: 6.0, blocksPlayers: true, prop: 'stone_lantern', // height = 석등 모델(palace_stone_lantern 1.37 × 2.88 m)을 지름 1.0 m 로 줄인 높이 — 보이는 석등 전체가 판정 (ARCHITECTURE 20.11)
       },
     ],
     look: {
