@@ -148,7 +148,7 @@ choreo: {
 
 ## 8. 그림·모델 방향
 
-- 3D: 로우폴리에 가까운 스타일라이즈드. 따뜻한 조명, 뚜렷한 림라이트·외곽선, 블룸. 영웅 모델은 Higgsfield 이미지 → 이미지→3D → 자동 리깅(사람형 24뼈) → 공용 클립 리타깃.
+- 3D: 손으로 칠한 고급 반실사(약 7등신, 영웅 15,000삼각형 안). 2026-12-19 소유자가 아트 방향 '금박 붓 활극'을 골라 '로우폴리에 가까운 스타일라이즈드'를 갈음했다(FABLE_PLAN 2.1). 따뜻한 조명, 뚜렷한 림라이트·외곽선, 블룸. 영웅 모델은 Higgsfield 이미지 → 이미지→3D → 자동 리깅(사람형 24뼈) → 공용 클립 리타깃.
 - 2D(초상·컷인·타이틀): 한국 웹툰풍 반실사 일러스트, 굵은 선, 극적인 조명. 40명 모두 같은 화풍.
 - 소품(골대·관중석·거북선·대포·피라미드 등)은 **Blender(bpy) 파이썬 스크립트**로 만들어 GLB 로 내보낸다. 스크립트는 `herokick/tools/blender/` 에 남긴다.
 - 기존 저장소의 검증된 길을 재사용한다: `docs/v2/CHAR3D_PILOT.md`, `docs/v2/ANIM_LIBRARY.md`, `tools/v2/char3d_orient.mjs`, `tools/v2/char3d_pack.mjs`, `src/v2/char3d/skel.js`(정규 클립 수식), `tools/higgsfield/README.md`. 공용 클립 71개는 `herokick/assets/clips/` 에 복사해 두었다.
