@@ -1818,7 +1818,7 @@ function sceneEnd(S, t) {
     const winner = winnerOf(m.score);
     const mvp = pickMvp(m);
     m.result = { winner, score: m.score.slice(), golden: false, mvp, ticks: m.tick };
-    S.ev('matchEnd', { winner, score: m.score.slice(), golden: false, mvp });
+    S.ev('matchEnd', { winner, score: m.score.slice(), golden: false, judged: false, mvp });
     S.phase('ended');
   }
 }

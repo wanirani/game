@@ -79,10 +79,10 @@ const EVENT_SPEC = {
   whistle: 'kind:e:kickoff|goal|half|full|drop',
   kickoff: 'team:team period:n:1|2|3',
   clock: 'kind:e:count|zero|buzzer secondsLeft:num+',
-  golden: 'stage:n:0|1|2|3',
+  golden: 'stage:n:0|1|2|3|4',
   dropBall: XYZ,
   skip: `phase:e:${en(PHASES)}`,
-  matchEnd: 'winner:n:-1|0|1 score:score golden:bool mvp:pid',
+  matchEnd: 'winner:n:-1|0|1 score:score golden:bool judged:bool mvp:pid',
   // 9.3 공
   kick: `by:pid+ team:team kind:e:${en(KICK_KINDS)} foot:e:L|R|hand|head ${XYZ} vx:num vy:num vz:num speed:num+ cls:cls mag:unit?`,
   pass: `by:pid+ to:pid kind:str ${XYZ} tx:num tz:num speed:num+ oneTouch:bool`,
@@ -346,7 +346,7 @@ function checkTop(K, m) {
   }
   if (K.arr('score', m.score, 2)) { K.int('score[0]', m.score[0], 0); K.int('score[1]', m.score[1], 0); }
   K.team('kickoffTeam', m.kickoffTeam);
-  if (K.obj('golden', m.golden)) { K.int('golden.ticks', m.golden.ticks, 0); K.oneOf('golden.stage', m.golden.stage, [0, 1, 2, 3]); }
+  if (K.obj('golden', m.golden)) { K.int('golden.ticks', m.golden.ticks, 0); K.oneOf('golden.stage', m.golden.stage, [0, 1, 2, 3, 4]); }
   if (K.arr('cutinSeen', m.cutinSeen)) {
     m.cutinSeen.forEach((id, i) => K.str(`cutinSeen[${i}]`, id));
     if (new Set(m.cutinSeen).size !== m.cutinSeen.length) K.fail('cutinSeen', m.cutinSeen, '중복이 있음');

@@ -241,7 +241,7 @@ export function buildMatch(config, mods) {
     time: { hitStop: 0, scale: 1, vis: 1, slows: [], heavySlowCd: 0 },
     cine: null, cineQ: [], cutinSeen: [],
     prompt: null, clash: null,
-    golden: { ticks: 0, stage: 0 },
+    golden: { ticks: 0, stage: 0, judged: false, winner: -1 },
     goal: null, protect: null, result: null,
     rng: { sim: makeRng(cfg.seed, 'sim'), ai: makeRng(cfg.seed, 'ai'), cos: makeRng(cfg.seed, 'cos') },
     events: [],
@@ -307,7 +307,7 @@ export function summarize(match) {
   return {
     home: side(match.teams[0]), away: side(match.teams[1]),
     pitch: match.cfg.pitch, seed: match.cfg.seed,
-    score: [s[0], s[1]], winner, golden: r ? r.golden : match.period === 3, ticks: r ? r.ticks : match.tick,
+    score: [s[0], s[1]], winner, golden: r ? r.golden : match.period === 3, judged: !!(r && r.judged), ticks: r ? r.ticks : match.tick,
     teams: [teamSummary(match.teams[0], total), teamSummary(match.teams[1], total)],
     players: match.players.map((p) => ({
       id: p.id, heroId: p.heroId, team: p.team, rec: { ...p.rec },

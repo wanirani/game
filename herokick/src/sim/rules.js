@@ -86,8 +86,7 @@ function leavePlay(match, scorerTeam, doneSpecial) {
 /** 풀타임: 이긴 팀 victory · 진 팀 lose · 비기면 wait. */
 function enterFulltime(match) {
   enterPhase(match, 'fulltime');
-  const s = match.score;
-  const winner = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
+  const winner = scoreWinner(match);
   for (const p of match.players) {
     if (p.state === 'out') continue;
     const sub = winner < 0 ? 'wait' : p.team === winner ? 'victory' : 'lose';
@@ -213,13 +212,30 @@ export function pickMvp(match, winner) {
   return best;
 }
 
+/** 점수로 이긴 팀. 골든골 판정(2.3 마지막 단계)으로 끝났으면 판정 결과. */
+function scoreWinner(match) {
+  const s = match.score;
+  if (s[0] !== s[1]) return s[0] > s[1] ? 0 : 1;
+  return match.golden.judged ? match.golden.winner : -1;
+}
+
+/** 골든골 판정: 유효 슈팅 → 슈팅 → 점유 틱 → 시뮬 난수. */
+function judgeWinner(match) {
+  const a = match.teams[0].stats; const b = match.teams[1].stats;
+  for (const k of ['onTarget', 'shots', 'possessionTicks']) {
+    if (a[k] !== b[k]) return a[k] > b[k] ? 0 : 1;
+  }
+  return rand(match.rng.sim) < 0.5 ? 0 : 1;
+}
+
 export function finishMatch(match) {
   const s = match.score;
-  const winner = s[0] > s[1] ? 0 : s[1] > s[0] ? 1 : -1;
+  const winner = scoreWinner(match);
+  const judged = !!match.golden.judged;
   const mvp = pickMvp(match, winner);
-  match.result = { winner, score: [s[0], s[1]], golden: match.period === 3, mvp, ticks: match.tick };
+  match.result = { winner, score: [s[0], s[1]], golden: match.period === 3, judged, mvp, ticks: match.tick };
   enterPhase(match, 'ended');
-  emit(match, 'matchEnd', { winner, score: [s[0], s[1]], golden: match.period === 3, mvp });
+  emit(match, 'matchEnd', { winner, score: [s[0], s[1]], golden: match.period === 3, judged, mvp });
 }
 
 function afterPhase(match) {
@@ -289,6 +305,18 @@ function tickGolden(match) {
       setState(match, p, 'out');
       seatOut(match, p);
     }
+  }
+  // 마지막 단계: 날아가는 슛·필살기가 없을 때 판정으로 끝낸다(무한 연장 방지).
+  if (g.stage < 4 && g.ticks >= G.judgeAtTicks && !liveBall(match)
+      && !match.players.some((p) => p.state === 'special')) {
+    g.stage = 4;
+    g.judged = true;
+    g.winner = judgeWinner(match);
+    emit(match, 'golden', { stage: 4 });
+    match.clock.running = false;
+    emit(match, 'whistle', { kind: 'full' });
+    leavePlay(match, -1, null);
+    enterFulltime(match);
   }
 }
 

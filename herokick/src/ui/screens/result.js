@@ -50,7 +50,8 @@ export default function result(ui, params = {}) {
         name.style.borderBottomColor = teamColor(ui.ctx.data, s, i);
         if (i === 0) { sc.appendChild(name); kit.el('span', 'ui-sc-num', sc, `${s.score[0]} : ${s.score[1]}`); } else sc.appendChild(name);
       }
-      if (s.golden) kit.el('div', 'ui-note', panel, t('result.golden'));
+      if (s.judged) kit.el('div', 'ui-note', panel, t('result.judged'));
+      else if (s.golden) kit.el('div', 'ui-note', panel, t('result.golden'));
       const mvp = (s.players || []).find((p) => p.id === s.mvp);
       if (mvp) {
         const row = kit.el('div', 'ui-mvp', panel);

@@ -462,7 +462,7 @@ Match {
   cutinSeen: string[]        이 경기에서 이미 컷인을 본 필살기 id ("처음" 과 "두 번째부터" 를 가른다)
   prompt: Prompt|null        골키퍼 타이밍 버튼 (4.7절)
   clash: Clash|null          격돌 (4.7절)
-  golden: { ticks: int, stage: 0|1|2|3 }      골든골 경과와 단계 (1 기력 폭주, 2 골키퍼 약화, 3 골키퍼 탈진)
+  golden: { ticks: int, stage: 0|1|2|3|4, judged: bool, winner: 0|1|−1 }  골든골 경과와 단계 (1 기력 폭주, 2 골키퍼 약화, 3 골키퍼 탈진, 4 판정)
   goal: GoalInfo|null        마지막 골. 다음 킥오프 휘슬에 null 이 된다
   protect: { team: 0|1, t: number, taker: int } | null    킥오프 보호 구역 — 수비 팀 · 남은 세계 틱 · 킥오프 선수 (20.2절)
   result: Result|null        경기가 끝나면 채워진다
@@ -471,7 +471,7 @@ Match {
 }
 
 GoalInfo { team, scorer, assist, own: bool, special: specialId|null, tick: int, x, y, z }
-Result   { winner: 0|1|−1, score:[int,int], golden: bool, mvp: playerId, ticks: int }
+Result   { winner: 0|1|−1, score:[int,int], golden: bool, judged: bool, mvp: playerId, ticks: int }
 ```
 
 단계의 뜻:
@@ -1164,10 +1164,10 @@ Event { type: string, tick: int, simTick: int, …type 별 칸 }
 | `whistle` | `kind: 'kickoff'\|'goal'\|'half'\|'full'\|'drop'` | 킥오프 정렬이 끝난 틱(휘슬 시작), 골, 전반 끝, 경기 끝, 드롭볼 |
 | `kickoff` | `team, period` | 휘슬이 끝나 `play` 가 시작된 틱 |
 | `clock` | `kind: 'count'\|'zero'\|'buzzer', secondsLeft` | 남은 10초부터 초마다 `count`. 0:00 에 `zero`. 버저비터로 이어지면 `buzzer` |
-| `golden` | `stage: 0\|1\|2\|3` | 골든골 시작(0), 기력 폭주(1), 골키퍼 약화(2), 골키퍼 탈진(3) |
+| `golden` | `stage: 0\|1\|2\|3\|4` | 골든골 시작(0), 기력 폭주(1), 골키퍼 약화(2), 골키퍼 탈진(3), 판정(4) |
 | `dropBall` | `x, y, z` | 교착으로 공을 떨어뜨릴 때 |
 | `skip` | `phase` | 사람이 연출 단계를 건너뛰었을 때 |
-| `matchEnd` | `winner, score, golden, mvp` | `ended` 로 넘어간 틱 |
+| `matchEnd` | `winner, score, golden, judged, mvp` | `ended` 로 넘어간 틱 |
 
 ### 9.3 공
 
@@ -1728,7 +1728,7 @@ Intent = { type: 'match', config, context: { mode, cup, lesson } } | { type: 'me
 | `clash{start}` | `banner.clash` "격돌!" |
 | `clash{result}` | `catch` "막았다!" · `parry` "쳐냈다!" · `reflect` "반사!" · `perfectReflect` "완벽 반사!" · `goal` 은 골 알림에 맡긴다 |
 | `goal` | `banner.goal` "골!!" (자책골이면 "자책골…") |
-| `golden` | 0 "골든골!" · 1 "기력 폭주!" · 2 "골키퍼가 지쳤다!" · 3 "골문이 비었다!" |
+| `golden` | 0 "골든골!" · 1 "기력 폭주!" · 2 "골키퍼가 지쳤다!" · 3 "골문이 비었다!" · 4 "판정으로 결판!" |
 | `clock{buzzer}` | "버저비터!" |
 | `gkPrompt{show}` | "S 막아라!" (타이밍 고리와 함께) · `press` 에 등급 "완벽!" "좋아!" "보통" "헛누름…" |
 | `hazard{warn}` | `meteor` "운석 주의!" · `vent` "분출 주의!" · `tide` "밀물이 든다!" · `gust` "모래바람!" |

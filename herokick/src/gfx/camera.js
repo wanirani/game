@@ -22,17 +22,20 @@ const LOOK_LEAD = 1.6;                  // 섞을 때 보는 점은 자리보다
 // 연출 샷에서 공 쫓기(chase) · 중계로 떠날 때만 끊는다. 연출 샷으로 들어갈 때는 그대로 섞는다 (보는 점이 먼저 와서 공을
 // 화면에 두는 섞기 — camlab 의 검사).
 const REVERSE_CUT_COS = -0.3;
+// 공 쫓기(chase)로 떠날 때는 90° 만 돌아서도 끊는다: low 샷(시전자 앞 2.6 m, 0.35 m 높이에서 올려다봄) → chase 가 94–100° 로
+// 위 값에 걸리지 않아 섞였고, 섞는 동안 카메라가 시전자 몸 곁을 지나며 하늘만 보았다(great_wave 의 임팩트 + 7틱).
+const CHASE_CUT_COS = 0;
 const GOAL_NET_SEC = (BALANCE.match && BALANCE.match.goal ? BALANCE.match.goal.netCamTicks : 40) * TICK;
 
 function lerpN(a, b, t) { return a + (b - a) * t; }
 
 /** 두 자세의 보는 방향(look − pos)이 REVERSE_CUT_COS 보다 크게 돌아서는가 */
-function reverses(a, b) {
+function reverses(a, b, cosLimit = REVERSE_CUT_COS) {
   const ax = a.look.x - a.pos.x, ay = a.look.y - a.pos.y, az = a.look.z - a.pos.z;
   const bx = b.look.x - b.pos.x, by = b.look.y - b.pos.y, bz = b.look.z - b.pos.z;
   const la = Math.hypot(ax, ay, az), lb = Math.hypot(bx, by, bz);
   if (la < 1e-6 || lb < 1e-6) return false;
-  return (ax * bx + ay * by + az * bz) / (la * lb) < REVERSE_CUT_COS;
+  return (ax * bx + ay * by + az * bz) / (la * lb) < cosLimit;
 }
 
 export class CameraDirector {
@@ -338,7 +341,7 @@ export class CameraDirector {
 
   _applyBlend(dt) {
     const p = this._pose, w = this._want, b = this._blend;
-    if (b.t === 0 && b.dur > 0 && this._from.shot && this._from.shot !== 'broadcast' && (!this._cur || this._cur.name === 'chase') && reverses(this._from, w)) b.t = 1;
+    if (b.t === 0 && b.dur > 0 && this._from.shot && this._from.shot !== 'broadcast' && (!this._cur || this._cur.name === 'chase') && reverses(this._from, w, this._cur ? CHASE_CUT_COS : REVERSE_CUT_COS)) b.t = 1;
     if (b.t < 1) {
       b.t = b.dur > 0 ? Math.min(1, b.t + dt / b.dur) : 1;
       const s = smooth01(b.t);

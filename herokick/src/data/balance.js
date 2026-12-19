@@ -59,6 +59,7 @@ export const BALANCE = {
       weakenGkAtTicks: 5400, // 연장 90초: 골키퍼 필살 세이브 봉인 + 반응 지연
       weakenGkReactionAdd: 6,
       noGkAtTicks: 9000, // 연장 150초: 골키퍼 탈진(빈 골문)
+      judgeAtTicks: 12000, // 연장 200초: 그래도 안 끝나면 판정(유효 슈팅 → 슈팅 → 점유율)
     },
     stall: {
       noTouchTicks: 480, // 8초 동안 아무도 공을 못 건드리면 센터에 드롭볼

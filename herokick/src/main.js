@@ -274,6 +274,9 @@ async function firstScene(ctx) {
     // 주소로 연 경기가 끝나면 결과 화면을 거쳐 메뉴로 (16.1절)
     const intent = matchIntentFromParams(params, ctx.settings, ctx.save);
     await ctx.scenes.go('menu', { after: { summary: result, intent } });
+  } else if (first === 'match' && result === null && !params.mock) {
+    // 일시정지 메뉴의 "메뉴로"(12.8절 resolve(null)): 메뉴에서 연 경기와 같이 제목 화면으로. 전에는 멈춘 경기 화면에 갇혔다
+    await ctx.scenes.go('menu', { noDemo: true });
   }
 }
 

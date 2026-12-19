@@ -86,6 +86,9 @@ export function occludes(cam, look, cx, cy, cz, r) {
 
 /** 카메라 → 보는 점 선분이 o 의 지역 상자 lb (+ margin m)를 지나는가. 카메라가 상자 안이어도 true */
 export function segHitsBox(o, lb, cam, look, margin) {
+  // matrixWorld 는 그릴 때(renderer.render)에만 새로 계산된다 — 그리지 않는 틱(__hk.stepUntil 의 silent 프레임)에서는 만든 때의
+  // 행렬로 재서 벽이 끝내 비치지 않았다(shot 프리셋의 great_wall_save 격돌 컷이 성벽 판으로 덮임). 여기서 직접 새로 계산한다
+  o.updateWorldMatrix(true, false);
   _inv.copy(o.matrixWorld).invert();
   _c.copy(cam).applyMatrix4(_inv);
   _l.copy(look || cam).applyMatrix4(_inv);

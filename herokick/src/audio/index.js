@@ -454,7 +454,7 @@ export class AudioSys {
       case 'stunEnd': if (ev.broken) this.play('stun_break', at()); break;
       case 'gauge': this._gauge(ev); break;
       case 'specialDenied': if (this._humanTeam(this._teamOf(ev.by))) this.play('denied'); break;
-      case 'special': this._special(ev, match); break;
+      case 'special': this._special(ev, this.match); break;
       case 'summon': if (ev.stage) this.play('summon_' + ev.stage, at()); break;
       case 'clash': if (ev.stage === 'start') this.play('clash_start', at()); break;
       case 'clashMash': this.play('clash_mash', { gain: 0.7, pitch: 1 + clamp(ev.count || 0, 0, 30) * 0.01 }); break;

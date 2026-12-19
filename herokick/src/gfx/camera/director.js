@@ -26,6 +26,24 @@ const DUTCH = (CAM.clash.dutchDeg * Math.PI) / 180;
 const CLASH_RETURN = (CAM.special.returnTicks || 20) * TICK;   // 격돌 결과 → 중계 (GDD 12.2)
 const PULLED_TAIL = 0.4;                // 돌파 · 수비의 당긴 중계를 준비 동작 뒤로 더 끄는 초
 
+const GOAL_LINE = BALANCE.field.halfLength;
+const LINE_MARGIN = 0.3;                // 카메라가 골라인에서 경기장 쪽으로 이만큼은 떨어져 있게
+const _probePos = new THREE.Vector3();
+const _probeLook = new THREE.Vector3();
+const _isBehindLine = (shot, s, k) => { shot(k, s, _probePos, _probeLook); return Math.abs(_probePos.x) > GOAL_LINE - LINE_MARGIN; };
+
+/** 세이브 샷의 장면 값 sv 를 고쳐, 샷의 카메라가 골라인 뒤(그물 안 · 골문 뒤)로 가지 않게 한다.
+ *  SHOTS 는 f 를 "시전자가 노리는 쪽"으로 읽는다 — 골키퍼에게는 공이 오는 쪽(골키퍼 → 공)이다. 격돌의 f(공 → 골키퍼)를 그대로 주면
+ *  low 가 골키퍼 2.6 m 뒤, 그물 안 0.35 m 높이에 서서 골대 기둥과 골키퍼의 등을 찍었다(섞이는 동안 기둥을 뚫고 지나갔다).
+ *  샷마다 표를 두지 않고 끝 자세(k = 1)와 첫 자세(k = 0)를 재어 본다: 원래 방향이 골라인 뒤면 뒤집고, 뒤집어도 뒤면 원래대로 둔다. */
+function fieldSide(shot, sv) {
+  if (!_isBehindLine(shot, sv, 1) && !_isBehindLine(shot, sv, 0)) return false;
+  sv.f.negate();
+  sv.l.negate();
+  if (_isBehindLine(shot, sv, 1)) { sv.f.negate(); sv.l.negate(); return false; }
+  return true;
+}
+
 /** 수평 방향 (ax,az)→(bx,bz) 의 단위 벡터. 같으면 +X */
 export function dirXZ(ax, az, bx, bz, out) {
   const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
@@ -160,6 +178,7 @@ export class SpecialDirector {
       const quick = !ev.struggle && (ev.len || 0) <= QUICK_CLASH;
       if (saveCam && SHOTS[saveCam] && !quick) {
         const sv = { C: side.G.clone(), f: side.f.clone(), l: side.l.clone(), Pc: side.Pc.clone(), advance: 0, ball: side.ball.clone(), G: side.G };
+        fieldSide(SHOTS[saveCam], sv);
         cam._start(saveCam, SHOTS[saveCam], sv, len * SAVE_SHARE, { by: ev.gk });
         cam._queueShot('gkClash', EXTRA_SHOTS.gkClash, side, len * (1 - SAVE_SHARE), { by: ev.gk, roll: DUTCH, blend: 0.15, hold: 0.25 });
       } else {
