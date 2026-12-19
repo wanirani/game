@@ -115,6 +115,8 @@ html, body {
   overflow-wrap: anywhere;
 }
 
+/* 가로 돌리기 덮개는 거의 불투명하게 — 뒤의 타이틀 글자가 비쳐 안내 글과 겹치지 않게 */
+.hk-overlay[data-overlay="rotate"] { background: rgba(6, 8, 14, 0.97); }
 /* 가로 돌리기 덮개: 세로 폰이 가로로 눕는 그림 (17.5절의 system.rotate 위) */
 .hk-overlay[data-overlay="rotate"]::before {
   content: '';

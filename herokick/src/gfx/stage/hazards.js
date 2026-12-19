@@ -68,8 +68,11 @@ function buildTide(hz, look) {
   mesh.renderOrder = 3;
   mesh.name = 'tide';
   mesh.visible = false;
+  let wetTo = zMin;   // surfaceAt: the band is wet from zMin up to here (zMin = dry)
   return {
     object: mesh,
+    /** 1 when (x, z) is in water or wet sand right now (STADIUM_SPEC 7.5) */
+    wetAt(x, z) { return z >= zMin && z <= wetTo && Math.abs(x) <= len * 0.5 ? 1 : 0; },
     sync(h, t) {
       uniforms.uTime.value = t;
       const span = Math.max(1, (h.t || 0) + (h.next || 0));
@@ -82,6 +85,7 @@ function buildTide(hz, look) {
       uniforms.uWet.value = Math.max(0, wet);
       uniforms.uWarn.value = warn;
       mesh.visible = h.stage !== 'off' && (reach > 0.001 || wet > 0.001 || warn > 0);
+      wetTo = reach > 0.05 ? zMin + depth * Math.min(1, reach) : wet > 0.05 ? zMax : zMin;
     },
   };
 }
@@ -155,7 +159,8 @@ async function buildBumper(hz, pitch, catalog) {
       if (best) best.flash = 1;
     },
     update(dt) {
-      for (const it of items) {
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i];
         if (it.flash <= 0) continue;
         it.flash = Math.max(0, it.flash - dt * 2.5);
         setGlow(it, it.flash * 4, flashColor);
@@ -245,15 +250,18 @@ export async function buildHazards(pitch, catalog) {
     group, gust,
     /** match.hazards 의 단계로 모습을 맞춘다 (실험실이 고정한 모양이 있으면 그것, 경기가 없으면 'idle') */
     sync(match, t) {
-      for (const p of parts) {
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
         const h = fixed.get(p.idx) || (match && match.hazards && match.hazards[p.idx]) || { type: p.type, stage: 'idle', t: 0, next: 0, n: -1 };
         p.sync(h, t);
       }
     },
     onEvent(ev) {
-      for (const p of parts) if (p.onEvent && (ev.idx === p.idx || ev.kind === p.type)) p.onEvent(ev);
+      for (let i = 0; i < parts.length; i++) { const p = parts[i]; if (p.onEvent && (ev.idx === p.idx || ev.kind === p.type)) p.onEvent(ev); }
     },
-    update(dt) { for (const p of parts) if (p.update) p.update(dt); },
+    update(dt) { for (let i = 0; i < parts.length; i++) if (parts[i].update) parts[i].update(dt); },   // indexed: for…of allocates an iterator in the mid tier
+    /** surface kind at (x, z): 0 = theme, 1 = WET (tide band in water or wet) — for fx marks / kick-up */
+    surfaceAt(x, z) { for (let i = 0; i < parts.length; i++) if (parts[i].wetAt && parts[i].wetAt(x, z)) return 1; return 0; },
     /** stagelab: 해저드 하나의 모양을 고정한다 (h = Hazard 모양 | null 이면 풀기) */
     setFixed(idx, h) { if (h) fixed.set(idx, h); else fixed.delete(idx); },
     types() { return parts.map((p) => ({ idx: p.idx, type: p.type })); },

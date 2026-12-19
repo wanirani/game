@@ -19,7 +19,7 @@ import { quietHazards } from './hazards.js';
 import { dropHeldBall } from './keeper.js';
 import { clearAllInputs } from './input.js';
 import { autoSwitch } from './switching.js';
-import { wantsBarge } from './actions.js';
+import { wantsBarge, crossArmable } from './actions.js';
 
 const M = BALANCE.match;
 const KI = BALANCE.ki;
@@ -380,8 +380,14 @@ function scoreGoal(match) {
   match.score[team] += 1;
   const T = match.teams[team];
   T.stats.goals += 1;
-  // 골이 된 슛은 찰 때의 예측과 상관없이 유효 슛이다 (감아차기 · 굴절로 들어간 슛)
-  if (!own && b.shot && b.shot.team === team && !b.shot.onTarget) { b.shot.onTarget = true; T.stats.onTarget += 1; }
+  // 골이 된 슛은 찰 때의 예측과 상관없이 유효 슛이다 (감아차기 · 굴절로 들어간 슛). 필살 슛은 쏠 때 이미 셌다(specials/shot.js).
+  // 슛 기록 없이 들어간 골(몸에 맞고 · 밀어 넣기 · 느려져 슛 기록이 지워진 공)도 슛 하나 · 유효 슛 하나로 센다 — 늘 유효 슛 ≥ 골
+  if (!own && b.shot && b.shot.team === team) {
+    if (!b.shot.onTarget) { b.shot.onTarget = true; T.stats.onTarget += 1; }
+  } else if (!own && !special) {
+    T.stats.shots += 1; T.stats.onTarget += 1;
+    if (scorer >= 0) match.players[scorer].rec.shots += 1;
+  }
   if (!own && scorer >= 0) { const sp = match.players[scorer]; sp.rec.goals += 1; addKi(match, sp, KI.gain.goal, 'goal'); }
   if (assist >= 0) { const ap = match.players[assist]; ap.rec.assists += 1; addKi(match, ap, KI.gain.assist, 'assist'); }
   for (const p of match.players) if (p.team === defending) addKi(match, p, KI.concede, 'concede');
@@ -465,7 +471,9 @@ function hintFor(match, team, T, hint) {
     const b = match.ball;
     const near = b.mode === 'free' && !b.grounded && b.y > BALANCE.aerial.minBallY && Math.hypot(b.x - p.x, b.z - p.z) < BALANCE.aerial.reach * 2;
     if (near) { hint.a = 'headerPass'; hint.b = b.y > BALANCE.aerial.header.yMin ? 'header' : 'volley'; }
+    else if (crossArmable(match, p)) { hint.a = 'headerPass'; hint.b = 'header'; }   // 동료 크로스가 오는 중: J · K 가 준비(헤딩 패스 · 헤딩 슛)
     else { hint.a = wantsBarge(p) ? 'barge' : 'strike'; hint.b = 'tackle'; }
+    if (hint.a === 'headerPass') match.core.pl[p.id].aerSeen = match.simTick;
     hint.c = 'dodge';
   }
   if (hint.s === 'none') {

@@ -102,7 +102,9 @@ function parryVelocity(match, gk) {
   const b = match.ball;
   const d = dirOf(gk.team);
   const side = b.z >= gk.z ? 1 : -1;
-  const ang = Math.atan2(side * 0.866, d * 0.5) + (rand(rng) * 2 - 1) * GK.parry.sideJitter;
+  // GDD 10.3 "골문에서 먼 쪽 옆으로": 골라인에서 위쪽(+x′)으로 30° 기운 옆 방향 ± sideJitter(30°) — 자기 골문 쪽으로는 가지 않는다
+  // (yaw = atan2(x, z): x = d·0.5, z = side·0.866. GAMEPLAY_SPEC §5.0 — 예전 식은 x 와 z 가 바뀌어 46% 가 뒤로 갔다)
+  const ang = Math.atan2(d * 0.5, side * 0.866) + (rand(rng) * 2 - 1) * GK.parry.sideJitter;
   const sp = randRange(rng, GK.parry.speedMin, GK.parry.speedMax);
   return { x: Math.sin(ang) * sp, y: randRange(rng, GK.parry.upMin, GK.parry.upMax), z: Math.cos(ang) * sp };
 }

@@ -46,7 +46,8 @@ export function createClipSource(lib, proc) {
       while (!avail(n)) {
         const m = /^(.*)_(l|r)$/.exec(n);
         if (m && avail(m[1])) { n = m[1]; break; }
-        const fb = CLIP_FALLBACK[n] || (m && CLIP_FALLBACK[m[1]]);
+        const fb0 = CLIP_FALLBACK[n] || (m && CLIP_FALLBACK[m[1]]);
+        const fb = m && !CLIP_FALLBACK[n] && fb0 && avail(fb0 + '_' + m[2]) ? fb0 + '_' + m[2] : fb0;   // 거울 쪽(_l · _r)을 잃지 않게
         if (!fb || hops++ >= 3) { n = null; break; }
         n = fb;
       }
@@ -138,6 +139,7 @@ export class Animator {
     this.phaseV = 0;
     this.align = { x: 0, y: 0, z: 0, yaw: 0, tilt: 0, ax: 0, az: 0, release: null, warned: false };   // chars.js 의 공에 발 맞추기 (평행 이동 · 뿌리 돌림 · 기울임)
     this._v = new THREE.Vector3();
+    this.mo = null;                 // motion.js 의 동작 층 (경기 그림이 늦게 붙인다 — 붙으면 sync · tick 을 맡는다, 14.8절)
   }
 
   _layer() { return { name: null, action: null, tau: 0, mode: 'loop', spec: createSpec(), slot: 0, entryKey: '' }; }
@@ -317,6 +319,7 @@ export class Animator {
     for (const n of OVERLAY_NAMES) this.ov[n] = 0;
     this.upper = null; this.cine = null; this.lift = 0; this.yawOffset = 0; this.hidden = false;
     if (this.actor.look) { this.actor.look.yaw = 0; this.actor.look.pitch = 0; }
+    if (this.mo) this.mo.reset();
   }
 
   /** 가슴으로 받기: block_hit 의 0.03–0.38초를 윗몸에만 0.35초 */
@@ -331,6 +334,7 @@ export class Animator {
    * resync = 섞지 않고 바로. → 이번 프레임의 spec (lift · yawOffset · hidden 을 읽는다)
    */
   sync(p, match, frame, alpha, ballLocal, ballWorld, resync = false) {
+    if (this.mo) return this.mo.sync(p, match, frame, alpha, ballLocal, ballWorld, resync);
     this.clock += frame.dt;
     this._trackStride(p, match);
     this._trackLand(p, match);
@@ -462,6 +466,7 @@ export class Animator {
 
   /** 경기 밖 프레임 (상태 없이 cine 만으로) */
   tick(dt) {
+    if (this.mo) return this.mo.tick(dt);
     const frame = this._frame || (this._frame = { dt: 0 });
     frame.dt = dt;
     if (!this.cine) this.setCine('idle', { loop: true });
@@ -490,6 +495,7 @@ export class Animator {
 
   /** 한 클립의 t 초 자세를 섞지 않고 바로 (Actor.pose · ViewerCheck) */
   pose(name, t) {
+    if (this.mo) this.mo.invalidate();
     const actual = name.startsWith('proc:') ? name : this.src.pick(name);
     const a = this._action(actual, 0);
     if (!a) return null;

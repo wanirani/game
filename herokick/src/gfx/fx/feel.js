@@ -114,7 +114,7 @@ export function createFeel(fx, ctx) {
 
   function shakeScale() {
     const s = ctx.settings && ctx.settings.shakeScale;
-    return typeof s === 'number' ? s : 1;
+    return typeof s === 'number' && Number.isFinite(s) ? Math.min(1.5, Math.max(0, s)) : 1;   // 설정의 범위 0–1.5 (11.4절)
   }
 
   function onEvent(ev, match) {

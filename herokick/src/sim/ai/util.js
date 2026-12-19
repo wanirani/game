@@ -20,8 +20,12 @@ export const GOAL_HALF = F.goal.halfWidth;
 export const BIT = Object.freeze({ a: 1, b: 2, c: 4, s: 8, ult: 16 });
 
 /** 계획 · 역할의 이름 (p.ai.plan · 팀 문맥의 role). 숫자로 두어 직렬화 · 비교가 싸다. */
-export const PLAN = Object.freeze({ NONE: 0, DRIBBLE: 1, PASS: 2, SHOOT: 3, CLEAR: 4, SPIN: 5, SP_SHOT: 6, SP_DRIBBLE: 7, ULT: 8, HOLD: 9 });
-export const ROLE = Object.freeze({ FORM: 0, CHASE: 1, PRESS: 2, COVER: 3, MARK: 4, SUPPORT: 5, RUN: 6, CARRY: 7, RECEIVE: 8 });
+// 새 열쇠는 뒤에만 붙인다 (번호를 바꾸지 않는다 — realism_probe 가 이름으로 읽는다). GAMEPLAY_SPEC §5.2 · 5.3 · 5.4
+export const PLAN = Object.freeze({ NONE: 0, DRIBBLE: 1, PASS: 2, SHOOT: 3, CLEAR: 4, SPIN: 5, SP_SHOT: 6, SP_DRIBBLE: 7, ULT: 8, HOLD: 9, CROSS: 10 });
+export const ROLE = Object.freeze({
+  FORM: 0, CHASE: 1, PRESS: 2, COVER: 3, MARK: 4, SUPPORT: 5, RUN: 6, CARRY: 7, RECEIVE: 8,
+  OUTLET: 9, BOX: 10, LAST: 11, AIR: 12, SECOND: 13,
+});
 
 export const dirOf = (team) => (team === 0 ? 1 : -1);
 
@@ -102,16 +106,16 @@ export function canSprint(p) {
 }
 
 /**
- * (tx, tz) 로 향하는 스틱. arrive 안이면 서고, 1.6 m 안에서는 걸어서 넘치지 않게 다가간다.
- * sprintFar 보다 멀면 스태미나가 있을 때 스프린트. 남은 거리를 돌려준다.
+ * (tx, tz) 로 향하는 스틱. arrive 안이면 서고, walkInside(기본 1.6 m) 안에서는 걸어서(스틱 0.5) 넘치지 않게 다가간다.
+ * sprintFar 보다 멀면 스태미나가 있을 때 스프린트, 그 사이는 달리기. 남은 거리를 돌려준다 (GAMEPLAY_SPEC §5.5).
  */
-export function steer(p, tx, tz, arrive, sprintFar) {
+export function steer(p, tx, tz, arrive, sprintFar, walkInside = 1.6) {
   const cmd = p.cmd;
   const dx = tx - p.x;
   const dz = tz - p.z;
   const d = Math.sqrt(dx * dx + dz * dz);
   if (d <= arrive || d < 1e-6) return d;
-  const m = d < 1.6 ? 0.5 : 1;
+  const m = d < walkInside ? 0.5 : 1;
   cmd.mx = (dx / d) * m;
   cmd.mz = (dz / d) * m;
   if (d > sprintFar && canSprint(p)) cmd.sprint = true;

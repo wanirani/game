@@ -20,7 +20,8 @@ const PRB = SP.gkPrompt.bonus;
 export const SPU = Object.freeze({
   // 필살 슛: 이 거리(m) 안 · 골문 정면과의 cos 이 이 값 이상 · 골 확률 어림이 shotOdds 이상일 때만 (한 소유에 한 번 굴림).
   // 거리 한계는 판단 잡음에 비례해 늘어난다 (쉬움 20 m · 보통 18.4 · 어려움 17.3 · 전설 16.6) — 서툰 AI 는 먼 곳에서 쏜다
-  shotDistBase: 16, shotDistPerNoise: 16, shotCos: 0.45, shotOdds: 0.45,
+  shotDistBase: 18, shotDistPerNoise: 16, shotCos: 0.45, shotOdds: 0.40,
+  giantExtra: 5, giantBonus: 0.25, giantOdds: 0.28,   // 거인 슛(위력 덤): 이만큼 더 먼 곳에서도 (DF 가 가진 필살 슛 — 남는 수비는 x' 4 를 넘지 않는다)
   // 궁극기: 3칸 · 자기 골 구역 밖(9.10) · 이 거리 안 · 이 cos 이상 · 골 확률 어림 ultOdds 이상
   ultDist: 21, ultCos: 0.4, ultOdds: 0.6,
   // 필살 돌파: 자기 진영 · 앞 6 m 안의 상대 둘 이상(GDD 11.3), 또는 앞을 막은 수비(markDist m 안)가 있고 좋은 패스(passBelow)가 없을 때

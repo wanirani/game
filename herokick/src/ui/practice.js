@@ -9,7 +9,9 @@
 //     { v: 1, drill, status: 'running'|'passed'|'failed', ticks, limit, goals: [{ id, need, n }],
 //       stage: 'serve'|'live'|'reset', wait, since, served, last, mem }
 //
-// 시간은 진행 중(phase 'play', 컷인 · 격돌 연출 밖)인 틱만 센다. 연습 경기는 시계가 없으므로(practice.noClock) 과제의 시간은 여기서 잰다.
+// 시간은 경기가 도는 모든 틱(골 · 킥오프 · 컷인 · 격돌 포함)을 센다 — 제한 시간 150초는 실제로 150초 뒤에 끝난다.
+// (예전에는 'play' 이면서 연출 밖인 틱만 세어, 골이 자주 나는 격돌 과제가 150초 제한에 500초 넘게 걸렸다.)
+// 연습 경기는 시계가 없으므로(practice.noClock) 과제의 시간은 여기서 잰다.
 // 셈은 사람이 조종한 선수의 행동만 친다: 그 틱의 입력을 받은 선수(직전 틱의 team.ctrl)와 지금의 team.ctrl.
 // 패스 · 슛처럼 뒤늦게 끝나는 것은 찬 순간 사람이 찼는지를 기억해 둔다.
 //
@@ -18,6 +20,7 @@
 // 시뮬레이션 전체가 타이틀 예산에 세어진다. 그래서 tournament.js 처럼 주입받는다.
 
 import { BALANCE, getTeam, getHero, heroSpecials, listTeams, resolveTeam } from '../data/index.js';
+import { cleanSetting } from '../core/save.js';
 
 const PR = BALANCE.modes.practice;
 /** 공 되돌리기 · 과제 장면을 다시 놓기까지의 틱 (GDD 16.1 "공 되돌리기(30틱)") */
@@ -101,7 +104,8 @@ export function drillConfig(drillId, opts = {}) {
   const d = getDrill(drillId);
   const home = teamSide(opts.home);
   const options = { hazards: false, intro: false, autoSwitch: 'assist', golden: false };
-  if (opts.cutin) options.cutin = opts.cutin;
+  const cutin = cleanSetting('cutin', opts.cutin);       // 설정의 틀린 글자가 createMatch 를 막지 않게
+  if (cutin) options.cutin = cutin;
   return {
     home: home.side,
     away: opts.away || defaultAway(home.id),
@@ -128,8 +132,10 @@ export function practiceConfig(opts = {}) {
   const home = teamSide(opts.home);
   const dummy = ['still', 'defend', 'attack'].includes(opts.dummy) ? opts.dummy : 'still';
   const options = { hazards: opts.hazards === true, intro: false, golden: false };
-  if (opts.cutin) options.cutin = opts.cutin;
-  if (opts.autoSwitch) options.autoSwitch = opts.autoSwitch === 'on' ? 'always' : opts.autoSwitch;
+  const cutin = cleanSetting('cutin', opts.cutin);
+  const autoSwitch = cleanSetting('autoSwitch', opts.autoSwitch);
+  if (cutin) options.cutin = cutin;
+  if (autoSwitch) options.autoSwitch = autoSwitch;
   return {
     home: home.side,
     away: opts.away || defaultAway(home.id),
@@ -470,10 +476,11 @@ const RULES = {
         const d = [8, 9, 6, 7][[7, 8, 9, 6].indexOf(c)];
         return { scenarios: [place(actor, -6, 0, PI2), give(actor), place(c, -3, 1, -PI2), place(d, -3, -1, -PI2)], done: true };
       }
-      // 수비 둘을 바로 곁에 세운다 (수비 허수아비는 공 6 m 안에서 1.4 m 안의 공 없는 상대를 먼저 때린다)
-      const [d1, d2] = [7, 8, 9, 6].filter((id) => id !== c);
+      // 수비 셋을 바로 곁(앞 양옆 · 뒤)에 세운다 (수비 허수아비는 공 5 m 안에서 1.4 m 안의 공 없는 상대를 먼저 때린다).
+      // 곁에 머무는 것은 잠깐이라 again 이 2초마다 다시 세운다
+      const [d1, d2, d3] = [7, 8, 9, 6].filter((id) => id !== c);
       return {
-        scenarios: [place(actor, -6, 0, PI2), place(c, -3, 0, -PI2), give(c), place(d1, -5.1, 0.9, -PI2), place(d2, -5.1, -0.9, -PI2)],
+        scenarios: [place(actor, -6, 0, PI2), place(c, -3, 0, -PI2), give(c), place(d1, -5.1, 0.9, -PI2), place(d2, -5.1, -0.9, -PI2), place(d3, -7, 0.3, PI2)],
         done: true,
       };
     },
@@ -481,7 +488,7 @@ const RULES = {
       if (run.mem.phase === 'ball') return run.mem.lost > 120 || run.mem.free > 90 || run.since > 900;
       if (pl(m, m.teams[0].ctrl).counter > 0) return false;   // 반격할 틈은 끊지 않는다
       if (ownerTeam(m) === 0 && run.since > 90) return true;
-      return run.since > 240 || run.mem.free > 90;
+      return run.since > 120 || run.mem.free > 90;
     },
   },
 
@@ -571,7 +578,7 @@ export function drillTick(run, match, sim) {
 
   // 3. 시간 · 판정
   const live = m.phase === 'play' && !m.cine && !m.clash;
-  if (live) run.ticks += 1;
+  if (m.phase !== 'ended') run.ticks += 1;
   if (run.goals.every((g) => g.n >= g.need)) run.status = 'passed';
   else if (run.ticks >= run.limit || m.phase === 'ended') run.status = 'failed';
   if (run.status !== 'running') { run.mem.actor = T0.ctrl; return run; }
@@ -655,7 +662,7 @@ function steer(c, from, x, z, scale = 1) {
  */
 export function createDemo(drillId) {
   getDrill(drillId);
-  const st = { t: 0, hold: 0, phase: 0, served: -1, press: -1, pendingC: -1, used: -1, lastOwner: NONE };
+  const st = { t: 0, hold: 0, phase: 0, served: -1, press: -1, pendingC: -1, used: -1, lastOwner: NONE, att: NONE };
   return function demo(m, run) {
     const c = cmd();
     st.t += 1;
@@ -752,13 +759,18 @@ export function createDemo(drillId) {
           if (e.type === 'swing' && pl(m, e.by).team === 1 && dist(pl(m, e.by), me.x, me.z) < (me.hasBall ? 4 : 3) && st.pendingC < st.t) {
             const startup = { jab: 4, hook: 5, roundhouse: 7, barge: 3, slide: 5 }[e.kind] || 4;
             st.pendingC = me.hasBall ? st.t : st.t + Math.max(0, startup - 3);
+            st.att = e.by;
           }
           if (e.type === 'perfectDodge' && e.by === id) st.lastOwner = e.against;
         }
-        if (st.pendingC >= 0 && st.t >= st.pendingC && st.t - st.pendingC <= 1) { c.c = true; break; }
+        // 그 상대 쪽으로 피한다 — 피하지 않았으면 맞았을 공격이어야 절묘한 회피다 (멀어지는 쪽으로 구르면 그냥 빗나간다)
+        if (st.pendingC >= 0 && st.t >= st.pendingC && st.t - st.pendingC <= 1) { c.c = true; if (st.att >= 0) steer(c, me, pl(m, st.att).x, pl(m, st.att).z); break; }
         if (st.pendingC >= 0 && st.t - st.pendingC > 1) st.pendingC = -1;
         if (me.counter > 0 && st.lastOwner >= 0 && !me.hasBall) {
-          const d = steer(c, me, pl(m, st.lastOwner).x, pl(m, st.lastOwner).z);
+          // 반격은 누구에게든 된다: 피한 상대가 멀어졌으면 가장 가까운 상대에게
+          let tgt = pl(m, st.lastOwner); let bd = dist(tgt, me.x, me.z);
+          for (let k = 5; k < 10; k++) { const o = pl(m, k); const dk = dist(o, me.x, me.z); if (!o.isGK && o.state !== 'down' && o.state !== 'out' && dk < bd - 0.3) { tgt = o; bd = dk; } }
+          const d = steer(c, me, tgt.x, tgt.z);
           c.a = d < 1.1 && st.t % 3 === 0;
         } else if (me.hasBall) {
           c.mx = 0.5 * Math.sign(Math.sin(st.t / 50)); c.mz = 0.4 * Math.cos(st.t / 35);
@@ -789,20 +801,28 @@ export function createDemo(drillId) {
 
 const SAVE_KEY = 'practice';
 
-/** 과제별 기록 → { [drillId]: { done: bool, bestSec: number|null, clears: int } } */
+/**
+ * 과제별 기록 → { [drillId]: { done: bool, bestSec: number|null, clears: int } }. 모르는 과제 열쇠는 버리고,
+ * 틀린 값(음수 · 수가 아닌 시간 · 제한 시간보다 긴 기록)은 없는 것으로 본다. 통과했으면 통과 횟수는 적어도 1.
+ */
 export function loadPracticeRecords(save) {
   const r = save ? save.get(SAVE_KEY, null) : null;
-  const drills = r && r.drills && typeof r.drills === 'object' ? r.drills : {};
+  const drills = r && r.drills && typeof r.drills === 'object' && !Array.isArray(r.drills) ? r.drills : {};
   const out = {};
   for (const d of DRILLS) {
-    const x = drills[d.id];
-    out[d.id] = {
-      done: !!(x && x.done),
-      bestSec: x && Number.isFinite(x.bestSec) ? x.bestSec : null,
-      clears: x && Number.isInteger(x.clears) ? x.clears : 0,
-    };
+    const x = Object.prototype.hasOwnProperty.call(drills, d.id) && drills[d.id] && typeof drills[d.id] === 'object' ? drills[d.id] : null;
+    const done = !!(x && x.done === true);
+    const best = x && typeof x.bestSec === 'number' && Number.isFinite(x.bestSec) && x.bestSec > 0 && x.bestSec <= d.limitSec ? x.bestSec : null;
+    const clears = x && Number.isInteger(x.clears) && x.clears >= 0 ? x.clears : 0;
+    out[d.id] = { done, bestSec: done ? best : null, clears: done ? Math.max(1, clears) : 0 };
   }
   return out;
+}
+
+/** 기록 한 줄의 글자 (최고 기록이 없으면 통과 횟수만) — text.js 열쇠와 값 */
+export function recordLine(rec) {
+  if (!rec || !rec.done) return { key: 'practice.noRecord', vars: null };
+  return rec.bestSec === null ? { key: 'practice.bestNoTime', vars: { n: rec.clears } } : { key: 'practice.best', vars: { s: rec.bestSec, n: rec.clears } };
 }
 
 /**

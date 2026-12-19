@@ -1,0 +1,121 @@
+{
+ "set": "stadium",
+ "props": [
+  {
+   "id": "stand_upper",
+   "file": "assets/props/stand_upper.glb",
+   "tris": 286,
+   "size": [
+    12,
+    12.38,
+    6.47
+   ],
+   "theme": "any",
+   "desc": "Upper tier module 12 m wide that sits on a stand matrix behind and above the lower stand roof: front face with hospitality windows, 6 terrace rows (seat tops y 7.8..10.9) with red/cream seat strips, yellow aisles, back wall to 12.7 m with a teal crown band. Fans are drawn by code (crowd.js).",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 900,
+   "bbox": {
+    "min": [
+     -6,
+     0,
+     -8.44
+    ],
+    "max": [
+     6,
+     12.38,
+     -1.97
+    ]
+   },
+   "meta": {
+    "seatRows": [
+     {
+      "y": 7.8,
+      "z": -3.0
+     },
+     {
+      "y": 8.42,
+      "z": -3.95
+     },
+     {
+      "y": 9.04,
+      "z": -4.9
+     },
+     {
+      "y": 9.66,
+      "z": -5.85
+     },
+     {
+      "y": 10.28,
+      "z": -6.8
+     },
+     {
+      "y": 10.9,
+      "z": -7.75
+     }
+    ],
+    "seatBlocksX": [
+     [
+      -5.5,
+      -0.5
+     ],
+     [
+      0.5,
+      5.5
+     ]
+    ]
+   }
+  },
+  {
+   "id": "stand_corner",
+   "file": "assets/props/stand_corner.glb",
+   "tris": 98,
+   "size": [
+    7.06,
+    3.56,
+    4.13
+   ],
+   "theme": "any",
+   "desc": "Open corner terrace: trapezoid wedge (front half width 2.35 m, back 3.43 m) with the lower stand tier profile, 4 seat rows, navy side walls, low back wall with a rail, cream parapet. Fans are drawn by code.",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 500,
+   "bbox": {
+    "min": [
+     -3.53,
+     0,
+     -1.89
+    ],
+    "max": [
+     3.53,
+     3.56,
+     2.24
+    ]
+   },
+   "meta": {
+    "seatRows": [
+     {
+      "y": 1.2,
+      "z": 1.48,
+      "halfWidth": 2.441
+     },
+     {
+      "y": 1.7,
+      "z": 0.58,
+      "halfWidth": 2.711
+     },
+     {
+      "y": 2.2,
+      "z": -0.32,
+      "halfWidth": 2.981
+     },
+     {
+      "y": 2.7,
+      "z": -1.22,
+      "halfWidth": 3.251
+     }
+    ]
+   }
+  }
+ ]
+}

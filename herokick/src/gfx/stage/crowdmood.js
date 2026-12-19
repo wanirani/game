@@ -7,8 +7,6 @@ const L = BALANCE.field.halfLength;
 const GOLD_FLOOR = [0.6, 0.7, 0.8, 0.9, 0.95];
 const GOLD_HZ = [2.0, 2.2, 2.4, 2.6, 2.6];
 const cl = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const half = (v, dt, h) => v * Math.exp((-dt * Math.LN2) / h);
-const ease = (v, to, dt, tau) => v + (to - v) * (1 - Math.exp(-dt / tau));
 /** Seeded hash of two ints → [0,1) (shared with crowd.js / crowdfx.js) */
 export const hashF = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
@@ -22,30 +20,38 @@ export function tensionOf(m) {
   return Math.max(near * 0.8, b.shot || b.sp ? 0.6 : 0, special, m.period === 3 ? 0.25 : 0);
 }
 
-// key tables so per-frame code never builds strings
+// key tables (event-time code only)
 const K = (p) => [p + '0', p + '1'];
-const ST = K('stand'), LE = K('lean'), CE = K('celebrate'), DE = K('despair'), CP = K('clap'), HY = K('hype'), AU = K('armsUp');
-const GA = [['gasp0x', 'gasp0z', 'gasp0t', 'gasp0a'], ['gasp1x', 'gasp1z', 'gasp1t', 'gasp1a']];
+const CE = K('celebrate'), DE = K('despair'), HY = K('hype');
 const FIELDS = ['tension', 'tensionRaw', 'excite', 'hype0', 'hype1', 'stand0', 'stand1', 'standN', 'lean0', 'lean1',
   'celebrate0', 'celebrate1', 'despair0', 'despair1', 'armsUp0', 'armsUp1', 'clap0', 'clap1', 'flash', 'wavePos', 'waveK',
   'tifo', 'tifoGold', 'gasp0x', 'gasp0z', 'gasp0t', 'gasp0a', 'gasp1x', 'gasp1z', 'gasp1t', 'gasp1a', 'chant', 'beat', 't'];
+// private numeric state: one Float64Array (closure `let` doubles and keyed stores box a HeapNumber per write)
+const IMP0 = 0, IMP1 = 1, HOLD0 = 2, HOLD1 = 3, DHOLD0 = 4, DHOLD1 = 5, FLOOR = 6, FLOORT = 7, LULL = 8, QUIET = 9,
+  WAVET = 10, WAVECOOL = 11, TIFOTO = 12;
 
 export function createCrowdMood(seed = 1) {
-  const o = { ringLen: 188.5, beatHz: 2, version: 1 };
-  // private state (closure numbers; nothing allocated after creation)
-  let imp0 = 0, imp1 = 0, hold0 = 0, hold1 = 0, dhold0 = 0, dhold1 = 0, floor = 0, floorT = 0;
-  let lull = 0, quiet = 0, waveT = 0, waveCool = 20, waveN = 0, tifoTo = 0, gasN = 0, golden = -1, phase = '';
+  // every public field declared up front: a fast object with in-place double fields, so per-frame writes allocate nothing
+  const o = {
+    ringLen: 188.5, beatHz: 2, version: 1,
+    tension: 0, tensionRaw: 0, excite: 0, hype0: 0, hype1: 0, stand0: 0, stand1: 0, standN: 0, lean0: 0, lean1: 0,
+    celebrate0: 0, celebrate1: 0, despair0: 0, despair1: 0, armsUp0: 0, armsUp1: 0, clap0: 0, clap1: 0, flash: 0, wavePos: 0, waveK: 0,
+    tifo: 0, tifoGold: 0, gasp0x: 0, gasp0z: 0, gasp0t: 0, gasp0a: 0, gasp1x: 0, gasp1z: 0, gasp1t: 0, gasp1a: 0, chant: 0, beat: 0, t: 0,
+    reset: null, onEvent: null, update: null, startWave: null, gasp: null,
+  };
+  const P = new Float64Array(13);
+  let waveN = 0, gasN = 0, golden = -1, phase = '';
   const team = (m, id) => (m && m.players && m.players[id] ? m.players[id].team : -1);
-  function poke() { quiet = 0; }
+  function poke() { P[QUIET] = 0; }
   function gasp(x, z, a) {
-    const k = GA[gasN++ & 1];
-    o[k[0]] = x || 0; o[k[1]] = z || 0; o[k[2]] = o.t; o[k[3]] = a;
+    if (gasN++ & 1) { o.gasp1x = x || 0; o.gasp1z = z || 0; o.gasp1t = o.t; o.gasp1a = a; }
+    else { o.gasp0x = x || 0; o.gasp0z = z || 0; o.gasp0t = o.t; o.gasp0a = a; }
     poke();
   }
-  function setFloor(v, sec) { if (v >= floor || floorT <= 0) { floor = v; floorT = sec; } }
-  function imp(t, v) { if (t === 0) imp0 = Math.min(1, imp0 + v); else if (t === 1) imp1 = Math.min(1, imp1 + v); poke(); }
-  function cele(t, v, sec) { if (t < 0 || t > 1) return; o[CE[t]] = Math.max(o[CE[t]], v); if (t) hold1 = Math.max(hold1, sec); else hold0 = Math.max(hold0, sec); }
-  function desp(t, v, sec) { if (t < 0 || t > 1) return; o[DE[t]] = Math.max(o[DE[t]], v); if (t) dhold1 = Math.max(dhold1, sec); else dhold0 = Math.max(dhold0, sec); }
+  function setFloor(v, sec) { if (v >= P[FLOOR] || P[FLOORT] <= 0) { P[FLOOR] = v; P[FLOORT] = sec; } }
+  function imp(t, v) { if (t === 0) P[IMP0] = Math.min(1, P[IMP0] + v); else if (t === 1) P[IMP1] = Math.min(1, P[IMP1] + v); poke(); }
+  function cele(t, v, sec) { if (t < 0 || t > 1) return; o[CE[t]] = Math.max(o[CE[t]], v); P[HOLD0 + t] = Math.max(P[HOLD0 + t], sec); }
+  function desp(t, v, sec) { if (t < 0 || t > 1) return; o[DE[t]] = Math.max(o[DE[t]], v); P[DHOLD0 + t] = Math.max(P[DHOLD0 + t], sec); }
   function hype(t, v) { if (t === 0 || t === 1) o[HY[t]] = Math.min(1, o[HY[t]] + v); }
   function fulltime(m, winner) {
     if (winner === 0 || winner === 1) { cele(winner, 1, 8); desp(1 - winner, 0.6, 6); o.flash = 1; } else { o.clap0 = o.clap1 = 1; }
@@ -53,10 +59,10 @@ export function createCrowdMood(seed = 1) {
 
   o.reset = function reset(m) {
     for (const k of FIELDS) o[k] = 0;
-    imp0 = imp1 = hold0 = hold1 = dhold0 = dhold1 = floor = floorT = lull = quiet = waveT = 0;
-    waveCool = 20; waveN = 0; tifoTo = 0; golden = -1;
+    P.fill(0);
+    P[WAVECOOL] = 20; waveN = 0; golden = -1;
     phase = m ? m.phase : '';
-    if (phase === 'intro') o.tifo = tifoTo = 1;
+    if (phase === 'intro') o.tifo = P[TIFOTO] = 1;
     if (m && m.period === 3) golden = 0;
     o.beatHz = 2;
     o.version++;
@@ -67,11 +73,11 @@ export function createCrowdMood(seed = 1) {
     switch (ev.type) {
       case 'phase':
         phase = ev.phase;
-        if (ev.phase === 'intro') tifoTo = 1;
-        if (ev.phase === 'halftime' || ev.phase === 'fulltime') { tifoTo = 0; o.waveK = 0; }
+        if (ev.phase === 'intro') P[TIFOTO] = 1;
+        if (ev.phase === 'halftime' || ev.phase === 'fulltime') { P[TIFOTO] = 0; o.waveK = 0; }
         break;
       case 'whistle':
-        if (ev.kind === 'kickoff') { tifoTo = 0; o.clap0 = o.clap1 = 1; setFloor(0.3, 2); }
+        if (ev.kind === 'kickoff') { P[TIFOTO] = 0; o.clap0 = o.clap1 = 1; setFloor(0.3, 2); }
         else if (ev.kind === 'half') o.clap0 = o.clap1 = 1;
         else if (ev.kind === 'full' && m && m.score) fulltime(m, m.score[0] > m.score[1] ? 0 : m.score[1] > m.score[0] ? 1 : -1);
         break;
@@ -105,7 +111,7 @@ export function createCrowdMood(seed = 1) {
       case 'knockdown': gasp(x, z, 0.3); break;
       case 'perfectDodge': gasp(x, z, 0.3); o.excite = Math.min(1, o.excite + 0.2); break;
       case 'clash':
-        if (ev.stage === 'start') { imp0 = imp1 = 0.9; setFloor(1, 2.5); o.tension = 1; poke(); }
+        if (ev.stage === 'start') { P[IMP0] = P[IMP1] = 0.9; setFloor(1, 2.5); o.tension = 1; poke(); }
         else if (ev.stage === 'result') {
           const s = team(m, ev.shooter);
           cele(ev.result === 'goal' ? s : s >= 0 ? 1 - s : -1, 0.7, 2); gasp(x, z, 1);
@@ -116,7 +122,7 @@ export function createCrowdMood(seed = 1) {
       case 'clock': if (ev.kind === 'count') { setFloor(0.6, 1.2); o.clap0 = Math.max(o.clap0, 0.6); o.clap1 = Math.max(o.clap1, 0.6); } break;
       case 'golden':
         golden = cl(ev.stage | 0, 0, 4); o.beatHz = GOLD_HZ[golden];
-        if (golden === 0) { tifoTo = 1; o.tifoGold = 1; }
+        if (golden === 0) { P[TIFOTO] = 1; o.tifoGold = 1; }
         poke();
         break;
       case 'hazard': if (ev.stage === 'start') gasp(x, z, ev.kind === 'meteor' ? 0.8 : 0.4); break;
@@ -124,71 +130,142 @@ export function createCrowdMood(seed = 1) {
     }
   };
 
-  /** dt = crowd clock (0 in time-stop). m = match or null (title backdrop driver) */
+  /**
+   * dt = crowd clock (0 in time-stop). m = match or null (title backdrop driver).
+   * Written flat on purpose: no helper calls and no Math.max/min on doubles. V8's mid tier (Maglev, where a once-per-frame
+   * function stays for minutes) boxes every double passed to or returned from a call that it does not inline.
+   */
   o.update = function update(dt, m) {
     if (!(dt > 0)) return;
-    o.t += dt;
+    const t = o.t + dt;
+    o.t = t;
     let raw;
-    if (!m) raw = 0.3 + 0.08 * Math.sin(o.t * 0.7) * Math.sin(o.t * 0.23 + seed);
+    const b = m ? m.ball : null;
+    if (!m) raw = 0.3 + 0.08 * Math.sin(t * 0.7) * Math.sin(t * 0.23 + seed);
     else {
-      raw = tensionOf(m);
-      if (m.cine && m.cine.kind === 'cutin') o.flash = Math.max(o.flash, 0.15);
-      if (golden >= 0 && m.period === 3) raw = Math.max(raw, GOLD_FLOOR[golden]);
+      // = tensionOf(m), inlined
+      if (!b) raw = 0;
+      else if (m.phase !== 'play') raw = m.phase === 'goal' ? 1 : 0.1;
+      else {
+        const ax = b.x < 0 ? -b.x : b.x;
+        let near = 1 - (L - ax) / 12;
+        near = near < 0 ? 0 : near > 1 ? 1 : near;
+        raw = near * 0.8;
+        if ((b.shot || b.sp) && raw < 0.6) raw = 0.6;
+        if (m.cine || b.mode === 'special' || m.clash) raw = 1;
+        if (m.period === 3 && raw < 0.25) raw = 0.25;
+      }
+      if (m.cine && m.cine.kind === 'cutin' && o.flash < 0.15) o.flash = 0.15;
+      if (golden >= 0 && m.period === 3) { const g = GOLD_FLOOR[golden]; if (raw < g) raw = g; }
     }
-    if (floorT > 0) { floorT -= dt; raw = Math.max(raw, floor); }
+    if (P[FLOORT] > 0) { P[FLOORT] -= dt; const f = P[FLOOR]; if (raw < f) raw = f; }
     o.tensionRaw = raw;
-    o.tension = ease(o.tension, raw, dt, raw > o.tension ? 0.35 : 2.5);
+    let ten = o.tension;
+    ten += (raw - ten) * (1 - Math.exp(-dt / (raw > ten ? 0.35 : 2.5)));
+    o.tension = ten;
+    // half-life factors for this frame
+    const k12 = Math.exp((-dt * Math.LN2) / 1.2), k15 = Math.exp((-dt * Math.LN2) / 1.5), k20 = Math.exp((-dt * Math.LN2) / 2.0);
+    const k25 = Math.exp((-dt * Math.LN2) / 2.5), k6 = Math.exp((-dt * Math.LN2) / 6);
     // side stand targets from the ball near each attacked goal
-    const b = m && m.ball;
     const play = !!b && m.phase === 'play';
+    const tm = m ? m.teams : null;
     let own = -1;
     if (play) own = b.owner >= 0 ? team(m, b.owner) : b.shot ? b.shot.team : b.lastTouchTeam;
-    imp0 = half(imp0, dt, 1.5); imp1 = half(imp1, dt, 1.5);
-    for (let t = 0; t < 2; t++) {
-      const dir = play && m.teams && m.teams[t] ? m.teams[t].dir || (t ? -1 : 1) : 0;
-      let ch = play ? cl(1 - (L - dir * b.x) / 14) : 0;
-      if (t !== own) ch *= 0.4;
-      const ip = t ? imp1 : imp0;
-      const target = cl(0.12 + 0.9 * ch + ip);
-      const sk = ST[t], ck = CE[t], dk = DE[t];
-      o[sk] = ease(o[sk], target, dt, target > o[sk] ? 0.25 : 1.0);
-      o[LE[t]] = cl(0.6 * o.tension + 0.4 * ch);
-      const inGoal = m && m.phase === 'goal';
-      if (t) { hold1 -= inGoal ? 0 : dt; dhold1 -= inGoal ? 0 : dt; } else { hold0 -= inGoal ? 0 : dt; dhold0 -= inGoal ? 0 : dt; }
-      if ((t ? hold1 : hold0) <= 0 && !(inGoal && o[ck] > 0.9)) o[ck] = half(o[ck], dt, 2.0);
-      if ((t ? dhold1 : dhold0) <= 0 && !(inGoal && o[dk] > 0.9)) o[dk] = half(o[dk], dt, 2.5);
-      o[CP[t]] = half(o[CP[t]], dt, 1.5);
-      o[HY[t]] = half(o[HY[t]], dt, 6);
-      o[AU[t]] = cl(Math.max(o[ck], ip * 0.8, o[HY[t]] * 0.5));
-      if (o[ck] > 0.2) o[sk] = Math.max(o[sk], o[ck]);
-      if (o[dk] > 0.3) o[sk] = Math.min(o[sk], 1 - o[dk]);
+    P[IMP0] *= k15; P[IMP1] *= k15;
+    const inGoal = !!m && m.phase === 'goal';
+    let st0 = 0, st1 = 0, hy0 = 0, hy1 = 0;
+    {   // side 0
+      const dir = play && tm && tm[0] ? tm[0].dir || 1 : 0;
+      let ch = 0;
+      if (play) { ch = 1 - (L - dir * b.x) / 14; ch = ch < 0 ? 0 : ch > 1 ? 1 : ch; }
+      if (own !== 0) ch *= 0.4;
+      const ip = P[IMP0];
+      let target = 0.12 + 0.9 * ch + ip; target = target < 0 ? 0 : target > 1 ? 1 : target;
+      let st = o.stand0;
+      st += (target - st) * (1 - Math.exp(-dt / (target > st ? 0.25 : 1.0)));
+      let le = 0.6 * ten + 0.4 * ch; le = le < 0 ? 0 : le > 1 ? 1 : le;
+      if (!inGoal) { P[HOLD0] -= dt; P[DHOLD0] -= dt; }
+      let c = o.celebrate0, d = o.despair0;
+      if (P[HOLD0] <= 0 && !(inGoal && c > 0.9)) c *= k20;
+      if (P[DHOLD0] <= 0 && !(inGoal && d > 0.9)) d *= k25;
+      const cp = o.clap0 * k15;
+      hy0 = o.hype0 * k6;
+      let au = c; const ip8 = ip * 0.8, hy5 = hy0 * 0.5;
+      if (ip8 > au) au = ip8;
+      if (hy5 > au) au = hy5;
+      au = au < 0 ? 0 : au > 1 ? 1 : au;
+      if (c > 0.2 && c > st) st = c;
+      if (d > 0.3 && 1 - d < st) st = 1 - d;
+      st0 = st;
+      o.stand0 = st; o.lean0 = le; o.celebrate0 = c; o.despair0 = d; o.clap0 = cp; o.hype0 = hy0; o.armsUp0 = au;
     }
-    o.standN = Math.max(o.stand0, o.stand1) * 0.6;
-    o.excite = half(o.excite, dt, 1.2);
-    o.flash = Math.max(0, o.flash - 0.6 * dt);
-    o.tifo = ease(o.tifo, tifoTo, dt, tifoTo > o.tifo ? 0.35 : 0.5);
-    if (o.tifo < 0.01 && tifoTo === 0) o.tifoGold = 0;
-    o.chant = ease(o.chant, Math.max(o.hype0, o.hype1, o.tension > 0.5 ? 0.6 : 0), dt, 0.8);
+    {   // side 1
+      const dir = play && tm && tm[1] ? tm[1].dir || -1 : 0;
+      let ch = 0;
+      if (play) { ch = 1 - (L - dir * b.x) / 14; ch = ch < 0 ? 0 : ch > 1 ? 1 : ch; }
+      if (own !== 1) ch *= 0.4;
+      const ip = P[IMP1];
+      let target = 0.12 + 0.9 * ch + ip; target = target < 0 ? 0 : target > 1 ? 1 : target;
+      let st = o.stand1;
+      st += (target - st) * (1 - Math.exp(-dt / (target > st ? 0.25 : 1.0)));
+      let le = 0.6 * ten + 0.4 * ch; le = le < 0 ? 0 : le > 1 ? 1 : le;
+      if (!inGoal) { P[HOLD1] -= dt; P[DHOLD1] -= dt; }
+      let c = o.celebrate1, d = o.despair1;
+      if (P[HOLD1] <= 0 && !(inGoal && c > 0.9)) c *= k20;
+      if (P[DHOLD1] <= 0 && !(inGoal && d > 0.9)) d *= k25;
+      const cp = o.clap1 * k15;
+      hy1 = o.hype1 * k6;
+      let au = c; const ip8 = ip * 0.8, hy5 = hy1 * 0.5;
+      if (ip8 > au) au = ip8;
+      if (hy5 > au) au = hy5;
+      au = au < 0 ? 0 : au > 1 ? 1 : au;
+      if (c > 0.2 && c > st) st = c;
+      if (d > 0.3 && 1 - d < st) st = 1 - d;
+      st1 = st;
+      o.stand1 = st; o.lean1 = le; o.celebrate1 = c; o.despair1 = d; o.clap1 = cp; o.hype1 = hy1; o.armsUp1 = au;
+    }
+    o.standN = (st0 > st1 ? st0 : st1) * 0.6;
+    o.excite *= k12;
+    const fl = o.flash - 0.6 * dt;
+    o.flash = fl > 0 ? fl : 0;
+    const tifoTo = P[TIFOTO];
+    let tf = o.tifo;
+    tf += (tifoTo - tf) * (1 - Math.exp(-dt / (tifoTo > tf ? 0.35 : 0.5)));
+    o.tifo = tf;
+    if (tf < 0.01 && tifoTo === 0) o.tifoGold = 0;
+    let chT = hy0 > hy1 ? hy0 : hy1;
+    if (ten > 0.5 && chT < 0.6) chT = 0.6;
+    let chn = o.chant;
+    chn += (chT - chn) * (1 - Math.exp(-dt / 0.8));
+    o.chant = chn;
     o.beat = (o.beat + dt * o.beatHz) % 1;
     // Mexican wave: after a long lull, 14 m/s around the compacted seat ring, 2 laps or 25 s
-    quiet += dt;
-    lull = o.tension < 0.2 ? lull + dt : 0;
-    if (waveT > 0) {
-      waveT -= dt;
+    P[QUIET] += dt;
+    P[LULL] = ten < 0.2 ? P[LULL] + dt : 0;
+    if (P[WAVET] > 0) {
+      P[WAVET] -= dt;
       o.wavePos = (o.wavePos + 14 * dt) % o.ringLen;
-      o.waveK = waveT > 1 && o.tension <= 0.5 ? Math.min(1, o.waveK + dt * 2) : Math.max(0, o.waveK - dt * 2);
-      if (o.tension > 0.5) waveT = Math.min(waveT, 0.5);
-      if (waveT <= 0) { o.waveK = 0; waveCool = m ? 40 : 45; }
+      let wk = o.waveK;
+      if (P[WAVET] > 1 && ten <= 0.5) { wk += dt * 2; if (wk > 1) wk = 1; } else { wk -= dt * 2; if (wk < 0) wk = 0; }
+      o.waveK = wk;
+      if (ten > 0.5 && P[WAVET] > 0.5) P[WAVET] = 0.5;
+      if (P[WAVET] <= 0) { o.waveK = 0; P[WAVECOOL] = m ? 40 : 45; }
     } else {
-      waveCool -= dt;
-      const ok = m ? play && lull > 12 && quiet > 12 : true;
-      if (ok && waveCool <= 0) { waveT = Math.min(25, (2 * o.ringLen) / 14); o.wavePos = hashF(seed, waveN++) * o.ringLen; }
+      P[WAVECOOL] -= dt;
+      const ok = m ? play && P[LULL] > 12 && P[QUIET] > 12 : true;
+      if (ok && P[WAVECOOL] <= 0) startWave();
     }
   };
 
-  /** Lab / title helper: force a wave now */
-  o.startWave = function startWave() { waveT = Math.min(25, (2 * o.ringLen) / 14); waveCool = 0; o.wavePos = hashF(seed, waveN++) * o.ringLen; };
+  /** Lab / title helper: force a wave now (also the lull trigger: event-like, rare) */
+  function startWave() { P[WAVET] = Math.min(25, (2 * o.ringLen) / 14); P[WAVECOOL] = 0; o.wavePos = hashF(seed, waveN++) * o.ringLen; }
+  o.startWave = startWave;
   o.gasp = gasp;
+  // Every number field starts as a mutable double: the first write of a fresh field (a Smi→double change, or the first
+  // re-write of a field V8 still treats as constant) would otherwise deoptimise every compiled reader, and a function that
+  // runs once per frame then sits for ~10 s in the baseline tier, boxing every double it touches.
+  for (let i = 0; i < FIELDS.length; i++) { const k = FIELDS[i]; o[k] = 0.5; o[k] = 0; }
+  o.ringLen = 0.5; o.ringLen = 188.5; o.beatHz = 0.5; o.beatHz = 2;
   o.reset(null);
   return o;
 }

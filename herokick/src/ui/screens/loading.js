@@ -3,7 +3,7 @@
 // 메뉴 장면이 주는 값(시뮬레이션 모듈을 받는 동안) → 경기 장면의 load 동안 ctx.assets.progress 의 받은 수 / 요청한 수.
 // 값이 앞보다 작게 오면(다음 단계의 0) 거기서부터 남은 몫을 채운다 — 막대는 뒤로 가지 않는다.
 
-import { t, clean as cleanText } from '../text.js';
+import { t, tk, keyDevice, clean as cleanText } from '../text.js';
 import { el } from '../hud.js';
 import { sideOf } from './vs.js';
 
@@ -30,7 +30,7 @@ function build(ui, root, params) {
   const barRow = el('div', 'ui-load-row', panel);
   const fill = el('div', 'ui-bar-fill', el('div', 'ui-bar ui-load-bar', barRow));
   const pct = el('span', 'ui-load-pct', barRow, t('loading.percent', { n: 0 }));
-  el('div', 'ui-tip ui-load-tip', panel, t('loading.tip.' + (tipTurn++ % TIPS)));
+  el('div', 'ui-tip ui-load-tip', panel, tk('loading.tip.' + (tipTurn++ % TIPS), keyDevice(ui.ctx)));
   return { label, fill, pct };
 }
 

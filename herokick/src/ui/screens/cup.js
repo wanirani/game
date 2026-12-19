@@ -8,7 +8,7 @@
 import { t, clean } from '../text.js';
 import { BALANCE } from '../../data/index.js';
 import * as T from '../tournament.js';
-import { runFlow, freshSeed, humanDevice, HALF_OPTIONS, DIFFICULTIES } from '../flow.js';
+import { runFlow, freshSeed, humanDevice, matchPrefs, recordResult, HALF_OPTIONS, DIFFICULTIES } from '../flow.js';
 import { halfLabel } from './pitchselect.js';
 
 const FRAME_BUDGET_MS = 12;
@@ -35,7 +35,7 @@ function fixtureBox(kit, parent, f) {
       else row.classList.add('ui-fx-lose');
     }
   }
-  if (f.played && (f.golden || f.judged)) kit.el('div', 'ui-fx-note', box, t(f.judged ? 'cup.judged' : 'cup.golden'));
+  if (f.played && (f.golden || f.judged || f.forfeit)) kit.el('div', 'ui-fx-note', box, t(f.forfeit ? 'cup.forfeit' : f.judged ? 'cup.judged' : 'cup.golden'));
   return box;
 }
 
@@ -49,7 +49,9 @@ function bracketScreen(ui, cup, params) {
   if (status === 'human') actions.push({ value: 'play', label: t('cup.play'), main: true, sfx: 'ui_start' });
   else if (status === 'sim') actions.push({ value: 'sim', label: t('cup.sim'), main: true });
   else if (status === 'lost' && !cup.champion) actions.push({ value: 'rest', label: t('cup.rest'), main: true });
-  actions.push({ value: 'menu', label: t('cup.toMenu'), sfx: 'ui_back' });
+  // 저장소에 들어가 있을 때만 "저장됨" (사생활 모드 · 가득 찬 저장소에서는 이번 실행에만 남는다)
+  const stored = !ui.ctx.save || typeof ui.ctx.save.stored !== 'function' || ui.ctx.save.stored('cup');
+  actions.push({ value: 'menu', label: t(stored ? 'cup.toMenu' : 'cup.toMenuTemp'), sfx: 'ui_back' });
   actions.push({ value: 'abandon', label: t('cup.abandon'), cls: 'ui-btn-danger' });
   let line = '';
   if (status === 'human' && hf) {
@@ -62,6 +64,14 @@ function bracketScreen(ui, cup, params) {
     title: t('cup.title'),
     back: params.back !== undefined ? params.back : 'menu',
     build: (panel, kit) => {
+      // 다른 창이 대회를 바꾸면(결과 · 그만두기 · 새 대회) 이 대진표를 닫고 저장된 것으로 다시 그린다
+      if (typeof window !== 'undefined' && params.watch) {
+        const onStorage = (ev) => {
+          if (!kit.alive()) { window.removeEventListener('storage', onStorage); return; }
+          if (ev.key === null || ev.key === 'herokick.cup') { window.removeEventListener('storage', onStorage); kit.close('refresh'); }
+        };
+        window.addEventListener('storage', onStorage);
+      }
       kit.el('div', 'ui-cup-status', panel, line);
       const cols = kit.el('div', 'ui-cols ui-cup-cols', panel);
       const tree = kit.el('div', 'ui-bracket', cols);
@@ -105,6 +115,7 @@ function setupScreen(ui, params) {
   return ui.screen({
     name: 'cup',
     cls: 'ui-cup-setup',
+    step: t('pick.step', { n: 2, total: 2 }),
     title: t('cup.setupTitle'),
     back: '',
     build: (panel, kit) => {
@@ -143,6 +154,7 @@ async function simulate(ui, cup, all) {
   const sim = ui.ctx.loadSim ? await ui.ctx.loadSim().catch(() => null) : null;
   if (!sim) return cup;
   let c = cup;
+  let gone = false;                 // 다른 창이 대회를 바꿨다 — 더 돌리지도 저장하지도 않는다
   const startRound = cup.round;
   // all 이 아니면 이번 라운드만 (사람의 경기가 끝난 뒤의 나머지). 탈락한 뒤에도 다음 라운드로 넘어가지 않고 대진표로 돌아온다
   const queue = () => {
@@ -175,8 +187,8 @@ async function simulate(ui, cup, all) {
       const step = () => {
         if (!kit.alive()) return;
         if (!runner) {
-          const next = queue()[0];
-          if (!next) { fill.style.transform = 'scaleX(1)'; kit.close(c); return; }
+          const next = gone ? null : queue()[0];
+          if (!next) { fill.style.transform = 'scaleX(1)'; kit.close(gone ? T.loadCup(ui.ctx.save) : c); return; }
           runner = T.createFixtureRunner(c, next.id, sim);
           rowOf(next).r.classList.add('ui-sim-now');
         }
@@ -186,6 +198,7 @@ async function simulate(ui, cup, all) {
         v.sc.textContent = `${m.score[0]} : ${m.score[1]}`;
         if (finished) {
           const s = runner.summary();
+          if (T.isStale(ui.ctx.save, c)) { gone = true; runner = null; requestAnimationFrame(step); return; }
           c = T.recordResult(c, runner.fixtureId, s);
           T.saveCup(ui.ctx.save, c);
           v.r.classList.remove('ui-sim-now');
@@ -248,6 +261,11 @@ export default function cup(ui, params = {}) {
   return bracketScreen(ui, c, params);
 }
 
+/** 알림 하나 (단추 하나) → Promise */
+function notice(ui, title, body) {
+  return ui.screen({ name: 'cup', cls: 'ui-confirm', title, sub: body, back: 'ok', rows: [{ kind: 'button', label: t('common.ok'), value: 'ok', main: true }] });
+}
+
 /** 대진표에서 다음 일 → Intent | null (메뉴로) */
 async function hub(ui, cup) {
   const ctx = ui.ctx;
@@ -260,10 +278,18 @@ async function hub(ui, cup) {
       await championScreen(ui, c, { cups });
       return null;
     }
-    const v = await bracketScreen(ui, c, {});
+    const v = await bracketScreen(ui, c, { watch: true });
+    // 다른 창에서 이 대회를 바꿨으면 저장된 것을 따른다: 같은 대회면 그것으로 다시 그리고, 없어졌거나 새 대회면 알리고 메뉴로
+    if (v !== 'menu' && T.isStale(ctx.save, c)) {
+      const s = T.loadCup(ctx.save);
+      if (s && s.seed === c.seed) { c = s; continue; }
+      await notice(ui, t('cup.goneTitle'), t('cup.goneBody'));
+      return null;
+    }
+    if (v === 'refresh') continue;
     if (v === 'play') {
-      const S = ctx.settings || {};
-      return T.cupIntent(c, { device: humanDevice(ctx), cutin: S.cutin, autoSwitch: S.autoSwitch, intro: true });
+      const P = matchPrefs(ctx.settings);
+      return T.cupIntent(c, { device: humanDevice(ctx), cutin: P.cutin, autoSwitch: P.autoSwitch, intro: true });
     }
     if (v === 'sim') c = await simulate(ui, c, false);
     else if (v === 'rest') c = await simulate(ui, c, true);
@@ -314,7 +340,13 @@ export async function afterCup(ui, summary, intent) {
       actions: [{ value: 'bracket', label: t('result.toBracket'), main: true }],
     });
     if (c && !c.champion && T.humanFixture(c) === null && T.pendingFixtures(c).length) c = await simulate(ui, c, false);
-  } else c = T.loadCup(ctx.save);
+  } else {
+    // 일시정지의 "메뉴로": 기권패 (pause.js 가 먼저 묻는다). 0 : 3 으로 넣고 대진표로. 전적에도 1패로 센다
+    const before = T.loadCup(ctx.save);
+    c = T.forfeitHuman(ctx.save, intent && intent.context && intent.context.cup);
+    const humans = (intent && intent.config && intent.config.humans) || [];
+    if (c && before && c.rev !== before.rev && humans.length === 1) recordResult(ctx.save, { winner: 1 - humans[0].team }, intent);
+  }
   const next = await hub(ui, c);
   return next || runFlow(ui, 'menu');
 }

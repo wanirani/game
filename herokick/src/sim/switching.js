@@ -4,10 +4,12 @@
 //   claimRank(match, team, out)      전환할 수 있는 동료를 "공에 닿는 시간(틱)" 순으로 out 에 [{ id, t }] (같으면 id)
 //   pressSwitch(match, team, cmd)    전환 버튼 (모든 방식에서): 첫 누름 = 1순위(이미 1순위면 2순위), 40틱 안의 다음 누름 = 얼린 순서의 다음.
 //                                    공을 가지고 누르면 스틱 쪽(없으면 가장 앞선) 동료에게 넘기고 그 선수가 공을 가진 동안 잠근다
-//   onHumanPass(match, p, q, tx, tz) 사람이 찬 패스 · 크로스 · 헤딩 패스: 받는 동료(없으면 도착점에 가장 먼저 닿는 동료)로 (수동 제외)
+//   onHumanPass(match, p, q, tx, tz) 사람이 찬 패스 · 크로스 · 헤딩 패스: 그 틱 끝(autoSwitch)에 받는 동료(없으면 도착점에 가장 먼저 닿는 동료)로
+//                                    (수동 제외). 그 틱에 상대가 바로 빼앗았으면 넘기지 않는다. 넘긴 뒤에는 공이 날아가는 동안(swHoldUntil)
+//                                    빈 곳 패스 · 구역 크로스여도 흐른 공 전환이 차는 선수에게 되돌리지 않는다
 //   autoSwitch(match)                7장 11단계: 공 가진 동료 · 수비(상대 곁 · 골문 쪽) · 상대 패스 가로채기 · 흐른 공 (방식별 표 §2.8)
 //
-// 상태(직렬화): teams[t].swOrder · swAt · swNext · swCd · lockCarrier · swBest · swPrev · swPrevAt. 이 파일의 배열은 틱 안의 임시 값뿐.
+// 상태(직렬화): teams[t].swOrder · swAt · swNext · swCd · lockCarrier · swBest · swPrev · swPrevAt · swPass · swHoldUntil. 이 파일의 배열은 틱 안의 임시 값뿐.
 
 import { BALANCE } from '../data/index.js';
 import { predictPath } from './physics.js';
@@ -41,6 +43,8 @@ function teamState(T) {
   if (!Number.isInteger(T.swBest)) T.swBest = -1;
   if (!Number.isInteger(T.swPrev)) T.swPrev = -1;
   if (!Number.isFinite(T.swPrevAt)) T.swPrevAt = -999;
+  if (T.swPass === undefined) T.swPass = null;
+  if (!Number.isFinite(T.swHoldUntil)) T.swHoldUntil = -999;
   return T;
 }
 
@@ -231,10 +235,34 @@ export function onHumanPass(match, p, q, tx, tz) {
   const mode = modeOf(match);
   if (mode === 'manual') return false;
   T.lockCarrier = -1;
-  if (q && !q.isGK && switchable(q, p.team)) return doSwitch(match, p.team, q.id, true, 'pass');
-  if (q || mode === 'legacy') return false;
-  const r = earliestAt(match, p.team, tx, tz, p.id);
-  return r ? doSwitch(match, p.team, r.id, true, 'pass') : false;
+  // 넘김은 이 틱의 끝(rulesPost → autoSwitch)에서: 같은 틱에 상대가 공을 막아 빼앗으면 넘기지 않는다 (넘겼다가 되돌아오는 깜빡임이 없다)
+  T.swPass = { tick: match.simTick, from: p.id, to: q ? q.id : -1, tx, tz };
+  return true;
+}
+
+/** 공이 (tx, tz) 에 닿을 때까지의 대략의 틱 (넘겨받은 선수를 지키는 시간). 크로스는 b.pass.arrive. */
+function flightTicks(match, tx, tz) {
+  const b = match.ball;
+  if (b.pass && Number.isFinite(b.pass.arrive)) return Math.max(0, b.pass.arrive - match.simTick);
+  const d = Math.hypot(tx - b.x, tz - b.z);
+  const v = Math.hypot(b.vx, b.vz);
+  return Math.min(SW.passHoldMax, (d / Math.max(4, v * 0.6)) * 60);
+}
+
+/** onHumanPass 가 적어 둔 넘김을 이 틱의 끝에 한다. 공이 아직 그 패스로 날아가는 중일 때만. */
+function handPass(match, team, T, mode) {
+  const sp = T.swPass;
+  T.swPass = null;
+  if (!sp || sp.tick !== match.simTick || T.ctrl !== sp.from) return;
+  const b = match.ball;
+  if (b.mode !== 'free' || !b.pass || b.pass.from !== sp.from || b.pass.tick !== sp.tick) return;
+  let r = sp.to >= 0 ? match.players[sp.to] : null;
+  if (r && (r.isGK || !switchable(r, team))) { if (mode === 'legacy') return; r = null; }
+  else if (!r && mode === 'legacy') return;
+  if (!r) r = earliestAt(match, team, sp.tx, sp.tz, sp.from);
+  if (!r || !doSwitch(match, team, r.id, true, 'pass')) return;
+  // 받는 선수(빈 곳 · 구역 크로스는 먼저 닿는 선수)를 공이 닿을 때까지 지킨다
+  T.swHoldUntil = match.simTick + Math.round(flightTicks(match, sp.tx, sp.tz)) + SW.passHoldExtra;
 }
 
 function curClaim(rank, n, id) {
@@ -251,6 +279,7 @@ export function autoSwitch(match) {
     if (T.human < 0) continue;
     teamState(T);
     if (T.swCd > 0) T.swCd = Math.max(0, T.swCd - 1);
+    if (T.swPass) handPass(match, team, T, mode);
     const owner = b.mode === 'owned' && b.owner >= 0 ? match.players[b.owner] : null;
     if (T.lockCarrier >= 0 && !(owner && owner.id === T.lockCarrier)) T.lockCarrier = -1;
     const ours = !!owner && owner.team === team;
@@ -267,10 +296,11 @@ export function autoSwitch(match) {
       continue;
     }
     if (mode === 'legacy' || ours || T.ctrl < 0) continue;
-    // 우리 패스가 알려진 동료에게 날아가는 중: 받는 틱의 공 주인 규칙에 맡긴다
+    // 우리 패스가 알려진 동료에게 날아가는 중이거나, 사람이 찬 패스 · 크로스를 넘겨받은 선수가 공을 기다리는 중:
+    // 받는 틱의 공 주인 규칙에 맡긴다 (빈 곳 패스 · 구역 크로스여도 차는 선수에게 되돌리지 않는다)
     const pass = b.mode === 'free' ? b.pass : null;
     const ourPass = !!pass && pass.from >= 0 && match.players[pass.from].team === team;
-    if (ourPass && pass.to >= 0) continue;
+    if (ourPass && (pass.to >= 0 || match.simTick <= T.swHoldUntil)) continue;
     const oppStruck = !!pass && !ourPass && pass.from >= 0 && pass.tick === match.simTick;
     if (!oppStruck && !evalTick) continue;
     const S = mode === 'auto' ? 'auto' : 'semi';

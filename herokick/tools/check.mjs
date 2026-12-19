@@ -666,12 +666,16 @@ const BUDGET_DATA = 0.35 * 1024 * 1024;  // 17.4절: 데이터 세 파일
 /** 보통 실행(메뉴 · 경기)에서는 받지 않는 파일: dev=1 · mock=1 의 받침과 주소로만 여는 실험실 장면 */
 function isDevOnly(r) { return r.startsWith('src/dev/') || LAB_SCENES.has(r); }
 
-/** 그 파일의 정적 import · export from · 글자 그대로의 동적 import 가 가리키는 src 파일 */
-function importTargets(r) {
+/**
+ * 그 파일의 정적 import · export from · 글자 그대로의 동적 import 가 가리키는 src 파일.
+ * staticOnly = 참이면 동적 import 는 따라가지 않는다 (boot.js 의 것만 예외 — boot 는 타이틀 전에 그것을 모두 받는다).
+ */
+function importTargets(r, staticOnly = false) {
   if (!r.endsWith('.js') || !exists(r)) return [];
   const out = [];
   for (const imp of findImports(scanJs(readText(r)))) {
     if (!imp.literal || !imp.spec || !imp.spec.startsWith('.')) continue;
+    if (staticOnly && imp.kind === 'dynamic' && r !== 'src/scenes/boot.js') continue;
     const t = resolveSpec(r, imp.spec);
     if (t.startsWith('src/') && exists(t)) out.push(t);
   }
@@ -685,17 +689,29 @@ function importTargets(r) {
   return out;
 }
 
-/** start 들에서 import 를 따라 닿는 파일. stop(r) 이 참인 파일로는 들어가지 않는다. */
-function reachable(starts, stop) {
+/** start 들에서 import 를 따라 닿는 파일. stop(r) 이 참인 파일로는 들어가지 않는다. staticOnly 는 importTargets 와 같다. */
+function reachable(starts, stop, staticOnly = false) {
   const seen = new Set();
   const todo = starts.filter((r) => exists(r) && !stop(r));
   while (todo.length) {
     const r = todo.pop();
     if (seen.has(r)) continue;
     seen.add(r);
-    for (const t of importTargets(r)) if (!seen.has(t) && !stop(t)) todo.push(t);
+    for (const t of importTargets(r, staticOnly)) if (!seen.has(t) && !stop(t)) todo.push(t);
   }
   return seen;
+}
+
+/**
+ * 타이틀 뒤 "그 화면을 열 때" 처음 받는 파일: 어디선가 글자 그대로의 동적 import 로만 닿고, 타이틀까지의 길(main.js · boot.js 와
+ * 그 모듈 여섯 · 첫 장면 menu.js 의 정적 import)에서는 닿지 않는 것 — 모드 화면(컵 · 드림팀 · 수련)과 그 로직, 경기장 쇼처럼
+ * 경기를 고른 뒤에 import() 로 받는 것. 경기 장면에서만 닿는 것(matchOnly)과 받침 · 실험실은 뺀다.
+ */
+function lazyOnlySet(matchOnly) {
+  const scene = (r) => r.startsWith('src/scenes/') && r !== 'src/scenes/boot.js' && r !== 'src/scenes/menu.js';
+  const titleNow = reachable(['src/main.js', 'src/scenes/boot.js', 'src/scenes/menu.js'], (r) => scene(r) || isDevOnly(r), true);
+  const any = reachable(['src/main.js', 'src/scenes/boot.js', 'src/scenes/menu.js', 'src/scenes/match.js'], (r) => isDevOnly(r));
+  return new Set([...any].filter((r) => !titleNow.has(r) && !matchOnly.has(r)));
 }
 
 /**
@@ -714,7 +730,9 @@ function checkNamesAndSize(files) {
   let matchTotal = 0;
   let dataTotal = 0;
   let devTotal = 0;
+  let lazyTotal = 0;
   const matchOnly = matchOnlySet();
+  const lazyOnly = lazyOnlySet(matchOnly);
   for (const r of files) {
     if (r === 'index.html') continue;
     const base = r.split('/').pop();
@@ -731,13 +749,16 @@ function checkNamesAndSize(files) {
     // 더 받는 합" 묶음에 넣어 따로 적는다. 어느 쪽인지 모르는 파일(경기 장면에서만 닿지 않는 것)은 모두 1.2 MB 쪽에 센다.
     // 표의 글자 그대로(전부 합쳐 1.2 MB)를 넘으면 WARN 으로 남긴다 — 예산을 정하는 것은 주인의 몫이다.
     if (matchOnly.has(r)) { matchTotal += size; continue; }
+    // 계약과 다름: 모드 화면 · 경기장 쇼처럼 import() 로만 닿고 타이틀까지의 정적 import 길에서 닿지 않는 파일은 타이틀에서 받지 않는다
+    // (브라우저로 잰 타이틀까지의 받기와 맞다). 그 화면을 열 때 받는 묶음으로 따로 적는다. 아무도 부르지 않는 파일은 여전히 1.2 MB 쪽에 센다.
+    if (lazyOnly.has(r)) { lazyTotal += size; continue; }
     codeTotal += size;
   }
   // 계약과 다름: 데이터 세 파일은 17.4절에서 따로 0.35 MB 예산을 가지므로 src+css 1.2 MB 와 파일당 150 KB 에서 빼고 따로 잰다.
   const mb = (n, d = 3) => (n / 1048576).toFixed(d);
   if (codeTotal > BUDGET_CODE) report('size', 'FAIL', 'src+css', 0, `타이틀까지 받는 src+css ${mb(codeTotal, 2)} MB — 17.4절의 예산 1.2 MB 를 넘음`);
-  else report('size', 'INFO', 'src+css', 0, `타이틀까지 ${mb(codeTotal)} MB / 1.2 MB · 경기를 고른 뒤 더 받는 시뮬레이션 · 경기 장면 ${mb(matchTotal)} MB (데이터 세 파일 ${mb(dataTotal)} MB / 0.35 MB, 받침 · 실험실 ${mb(devTotal)} MB 는 따로)`);
-  if (codeTotal + matchTotal > BUDGET_CODE) report('size', 'WARN', 'src+css', 0, `보통 실행이 받는 src+css 전부 ${mb(codeTotal + matchTotal, 2)} MB — 17.4절 표의 글자 그대로(src/** + css/** ≤ 1.2 MB)로는 넘음. 타이틀까지는 ${mb(codeTotal, 2)} MB (예산을 어떻게 읽을지는 주인 결정)`);
+  else report('size', 'INFO', 'src+css', 0, `타이틀까지 ${mb(codeTotal)} MB / 1.2 MB · 경기를 고른 뒤 더 받는 시뮬레이션 · 경기 장면 ${mb(matchTotal)} MB · 그 화면을 열 때 받는 모드 화면 · 경기장 쇼 ${mb(lazyTotal)} MB (데이터 세 파일 ${mb(dataTotal)} MB / 0.35 MB, 받침 · 실험실 ${mb(devTotal)} MB 는 따로)`);
+  if (codeTotal + matchTotal + lazyTotal > BUDGET_CODE) report('size', 'WARN', 'src+css', 0, `보통 실행이 받는 src+css 전부 ${mb(codeTotal + matchTotal + lazyTotal, 2)} MB — 17.4절 표의 글자 그대로(src/** + css/** ≤ 1.2 MB)로는 넘음. 타이틀까지는 ${mb(codeTotal, 2)} MB (예산을 어떻게 읽을지는 주인 결정)`);
   if (dataTotal > BUDGET_DATA) report('size', 'FAIL', 'src/data', 0, `데이터 세 파일 ${(dataTotal / 1048576).toFixed(2)} MB — 17.4절의 예산 0.35 MB 를 넘음`);
   for (const r of walkFiles('assets/heroes')) {
     if (!r.endsWith('.glb')) continue;

@@ -21,14 +21,15 @@ export const TEXT = Object.freeze({
   'title.watch': '관전',
   'title.settings': '설정',
   'title.help': '조작법',
-  'title.hint': '방향키로 고르고 J 또는 Enter 로 정합니다. 돌아가기는 K 또는 Esc',
+  'title.hint': '방향키로 고르고 J나 Enter로 정합니다. 돌아가기는 K나 Esc',
   'title.start': '시작하기',
-  'title.press': 'J, Enter 를 누르거나 화면을 누르세요',
+  'title.press': 'J나 Enter를 누르거나 화면을 누르세요',
   'soon.title': '준비 중',
   'soon.body': '이 메뉴는 다음 판에서 열립니다.',
 
   'common.back': '돌아가기',
   'common.start': '경기 시작',
+  'common.ok': '확인',
   'common.on': '켬',
   'common.off': '끔',
 
@@ -76,18 +77,24 @@ export const TEXT = Object.freeze({
   'help.title': '조작법',
   'help.move': '이동',
   'help.a': '패스 / 타격',
-  'help.b': '슛 / 태클 (길게 누르면 힘을 모은다)',
+  'help.b': '슛 / 태클 (길게 누르면 힘을 모읍니다)',
   'help.c': '회피 (공을 가지면 스핀 무브)',
   'help.s': '필살기 (기력 1칸): 필살 슛, 돌파, 수비',
-  'help.ult': '주장 궁극기 (기력 3칸, U+J 동시도 됨)',
+  'help.ult': '주장 궁극기 (기력 3칸)',
   'help.switch': '선수 바꾸기',
   'help.sprint': '달리기',
   'help.pause': '일시정지',
   'help.keyboard': '키보드',
   'help.pad': '게임패드',
+  'help.touch': '터치',
   'help.key.move': 'WASD / 방향키',
   'help.key.pad.move': '왼쪽 스틱',
-  'help.tip': '타격 J 를 세 번 이으면 잽, 훅, 돌려차기. 공을 가진 선수로 자동으로 바뀝니다. 상대 필살 슛에는 고리가 맞을 때 U 로 골키퍼 필살 세이브, 격돌에서는 연타(쏜 쪽 J, 골키퍼 쪽 U).',
+  'help.key.touch.move': '왼쪽 화면 스틱',
+  'help.key.touch.sprint': '스틱 끝까지',
+  'help.key.touch.switch': '전환 단추',
+  'help.key.touch.ult': 'O 단추',
+  'help.key.touch.pause': '오른쪽 위 단추',
+  'help.tip': '타격 {A}를 세 번 이으면 잽, 훅, 돌려차기. 공을 가진 선수로 자동으로 바뀝니다. 상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브, 격돌에서는 연타(쏜 쪽 {A}, 골키퍼 쪽 {S}). 궁극기는 {S}와 {A}를 함께 눌러도 나갑니다.',
   'help.close': '닫기',
 
   // ── 팀 · 경기장 고르기 ──
@@ -103,7 +110,7 @@ export const TEXT = Object.freeze({
   'team.away': '원정',
   'team.captain': '주장',
   'team.lineup': '선수 명단',
-  'team.taken': '이미 고른 팀',
+  'team.taken': '이미 고른 팀입니다. 다른 팀을 고르세요.',
   'team.motto': '"{motto}"',
   'pitch.title': '경기장 고르기',
   'pitch.random': '무작위',
@@ -140,7 +147,7 @@ export const TEXT = Object.freeze({
   'hint.spShot': '필살 슛',
   'hint.spDribble': '필살 돌파',
   'hint.spDefense': '필살 수비',
-  'hint.gkSave': '필살 선방',
+  'hint.gkSave': '필살 세이브',
   'hint.none': '',
 
   // ── 알림 띠 (12.6절의 표) ──
@@ -164,7 +171,7 @@ export const TEXT = Object.freeze({
   'banner.golden.3': '골문이 비었다!',
   'banner.golden.4': '판정으로 결판!',
   'banner.buzzer': '버저비터!',
-  'banner.prompt': 'S 막아라!',
+  'banner.prompt': '{key} 막아라!',
   'banner.grade.perfect': '완벽!',
   'banner.grade.good': '좋아!',
   'banner.grade.ok': '보통',
@@ -174,7 +181,7 @@ export const TEXT = Object.freeze({
   'banner.hazard.tide': '밀물이 든다!',
   'banner.hazard.gust': '모래바람!',
   'banner.denied.ki': '기력 부족',
-  'banner.denied.zone': '여기서는 쓸 수 없다',
+  'banner.denied.zone': '쓸 수 없는 자리',
   'banner.half': '전반 종료',
   'banner.full': '경기 종료',
   'banner.duel': '맞대결!',
@@ -195,7 +202,7 @@ export const TEXT = Object.freeze({
   'cutin.kind.shot': '필살 슛',
   'cutin.kind.dribble': '필살 돌파',
   'cutin.kind.defense': '필살 수비',
-  'cutin.kind.save': '필살 선방',
+  'cutin.kind.save': '필살 세이브',
   'cutin.kind.ultimate': '궁극기',
 
   // ── 일시정지 ──
@@ -204,6 +211,11 @@ export const TEXT = Object.freeze({
   'pause.restart': '처음부터',
   'pause.help': '조작법',
   'pause.quit': '메뉴로',
+  'pause.forfeit': '기권하고 메뉴로',
+  'pause.forfeitAsk': '기권할까요?',
+  'pause.forfeitBody': '이 경기는 0 : 3 기권패로 기록되고 대회에서 탈락합니다.',
+  'pause.forfeitYes': '기권하기',
+  'pause.forfeitNo': '계속하기',
 
   // ── 결과 ──
   'result.win': '승리!',
@@ -211,7 +223,11 @@ export const TEXT = Object.freeze({
   'result.draw': '무승부',
   'result.end': '경기 종료',
   'result.golden': '골든골 승부',
-  'result.judged': '판정승 (유효 슈팅, 슈팅, 점유율 순)',
+  'result.judgedWin': '판정승 (유효 슛, 슛, 점유율 순)',
+  'result.judgedLose': '판정패 (유효 슛, 슛, 점유율 순)',
+  'result.judgedBy': '판정으로 결정 (유효 슛, 슛, 점유율 순)',
+  'result.teamWin': '{team} 승리',
+  'result.teamJudged': '{team} 판정승',
   'result.mvp': '최우수 선수',
   'result.again': '다시 하기',
   'result.menu': '메뉴로',
@@ -239,25 +255,25 @@ export const TEXT = Object.freeze({
 
   // ── 수련 과제 (practice.js 의 DRILLS) ──
   'practice.drill.move': '이동과 스프린트',
-  'practice.drill.move.desc': '달리고, 스프린트로 내달리고, 달리던 반대쪽으로 급히 꺾어 보세요.',
+  'practice.drill.move.desc': '움직이면 달린 거리가, {RUN} 달리면 스프린트 거리가 쌓입니다. 급회전은 공을 몬 채 스프린트로 속도를 올린 뒤 반대쪽으로 확 꺾으면 됩니다.',
   'practice.drill.pass': '패스',
-  'practice.drill.pass.desc': 'J 를 짧게 누르면 땅볼 패스, 길게 누르면 멀리 차는 패스입니다. 받을 동료 쪽으로 방향을 잡고 차세요.',
+  'practice.drill.pass.desc': '{A}를 짧게 누르면 땅볼 패스, 길게 누르면 멀리 차는 패스입니다. 받을 동료 쪽으로 방향을 잡고 차세요.',
   'practice.drill.shot': '슛 충전과 완벽한 슛',
-  'practice.drill.shot.desc': 'K 를 누르고 있으면 힘이 모입니다. 게이지 끝의 빛나는 구간에서 떼면 완벽한 슛이 됩니다.',
+  'practice.drill.shot.desc': '{B}를 누르고 있으면 힘이 모입니다. 게이지 끝의 빛나는 구간에서 떼면 완벽한 슛이 됩니다.',
   'practice.drill.curve': '감아차기',
-  'practice.drill.curve.desc': '슛을 찬 바로 뒤 방향키를 옆으로 밀면 공이 휩니다. 휘는 슛으로 골키퍼를 돌려 넣으세요.',
+  'practice.drill.curve.desc': '슛을 찬 바로 뒤 방향을 옆으로 밀면 공이 휩니다. 휘는 슛으로 골키퍼를 돌려 넣으세요.',
   'practice.drill.aerial': '발리와 헤딩',
-  'practice.drill.aerial.desc': '날아오는 공이 닿기 직전에 K. 낮은 공은 발리, 높은 공은 헤딩이 됩니다.',
+  'practice.drill.aerial.desc': '날아오는 공이 닿기 직전에 {B}. 낮은 공은 발리, 높은 공은 헤딩이 됩니다.',
   'practice.drill.combo': '3연타',
-  'practice.drill.combo.desc': '상대 앞에서 J 를 리듬 있게 세 번 누르면 잽, 훅, 돌려차기로 이어집니다.',
+  'practice.drill.combo.desc': '상대 앞에서 {A}를 리듬 있게 세 번 누르면 잽, 훅, 돌려차기로 이어집니다.',
   'practice.drill.tackle': '태클과 어깨치기',
-  'practice.drill.tackle.desc': '공 가진 상대에게 K 로 태클. 스프린트로 달려가며 J 를 누르면 어깨치기입니다.',
+  'practice.drill.tackle.desc': '공 가진 상대에게 {B}로 태클. 스프린트로 달려가며 {A}를 누르면 어깨치기입니다.',
   'practice.drill.dodge': '구르기, 절묘한 회피, 반격',
-  'practice.drill.dodge.desc': '상대가 때리기 직전에 L 로 피하세요. 맞기 바로 전에 피하면 절묘한 회피, 그 뒤 곧바로 J 로 반격합니다. 반격은 공이 없을 때만 됩니다.',
+  'practice.drill.dodge.desc': '상대가 때리기 직전에 {C}로 피하세요. 맞기 바로 전에 피하면 절묘한 회피, 그 뒤 곧바로 {A}로 반격합니다. 반격은 공이 없을 때만 됩니다.',
   'practice.drill.special': '필살 슛, 돌파, 수비',
-  'practice.drill.special.desc': '기력 1칸으로 U. 공을 가지고 골문 가까이에서는 필살 슛, 멀리서는 필살 돌파, 공 없이 상대 곁에서는 필살 수비가 나갑니다.',
+  'practice.drill.special.desc': '기력 1칸으로 {S}. 공을 가지고 골문 가까이에서는 필살 슛, 멀리서는 필살 돌파, 공 없이 상대 곁에서는 필살 수비가 나갑니다.',
   'practice.drill.clash': '격돌과 필살 세이브 타이밍',
-  'practice.drill.clash.desc': '상대가 필살 슛을 쏘면 고리가 뜹니다. 고리가 맞을 때 U 를 누르고, 격돌이 되면 U 를 연타하세요.',
+  'practice.drill.clash.desc': '상대가 필살 슛을 쏘면 고리가 뜹니다. 고리가 맞을 때 {S}를 누르고, 격돌이 되면 {S}를 연타하세요.',
   'practice.goal.move.run': '달린 거리',
   'practice.goal.move.sprint': '스프린트 거리',
   'practice.goal.move.cutback': '급회전',
@@ -279,7 +295,7 @@ export const TEXT = Object.freeze({
   'practice.goal.special.spShot': '필살 슛',
   'practice.goal.special.spDribble': '필살 돌파',
   'practice.goal.special.spDefense': '필살 수비',
-  'practice.goal.clash.save': '필살 선방',
+  'practice.goal.clash.save': '필살 세이브',
   'practice.goal.clash.perfect': '완벽한 타이밍',
 
   // ── 메인 메뉴 ──
@@ -297,9 +313,9 @@ export const TEXT = Object.freeze({
   'menu.desc.cup': '여덟 나라가 겨루는 단판 승부. 8강, 4강, 결승을 이겨 컵을 들어 올리세요. 진행은 저장되어 이어 할 수 있습니다.',
   'menu.desc.dream': '영웅 40명 가운데 다섯을 골라 나만의 팀을 만듭니다. 세 팀까지 저장하고 그 팀으로 경기합니다.',
   'menu.desc.practice': '수련 과제 10개로 조작을 익히고, 자유 연습으로 기술을 다듬습니다.',
-  'menu.desc.watch': '두 팀을 골라 CPU 끼리의 경기를 지켜봅니다.',
+  'menu.desc.watch': '두 팀을 골라 CPU끼리의 경기를 지켜봅니다.',
   'menu.desc.settings': '소리, 그래픽, 시점, 컷인, 자동 전환 같은 설정을 바꿉니다.',
-  'menu.desc.help': '키보드와 게임패드의 버튼 배치를 봅니다.',
+  'menu.desc.help': '키보드, 게임패드, 터치의 버튼 배치를 봅니다.',
   'menu.desc.toTitle': '첫 화면으로 돌아갑니다.',
   'menu.rec.wl': '전적 {w}승 {l}패',
   'menu.rec.cups': '우승 {n}회',
@@ -319,7 +335,7 @@ export const TEXT = Object.freeze({
   'opt.kiSpeed.fast': '빠름',
   'opt.kiFull': '기력 가득 시작',
   'opt.desc.half': '전반과 후반의 길이입니다. 동점이면 골든골 연장으로 이어집니다.',
-  'opt.desc.diff': '상대 CPU 의 반응과 판단, 필살기를 쓰는 솜씨가 달라집니다.',
+  'opt.desc.diff': '상대 CPU의 반응과 판단, 필살기를 쓰는 솜씨가 달라집니다.',
   'opt.desc.hazards': '운석, 분출구, 밀물, 모래바람 같은 경기장의 위험 요소를 켜거나 끕니다.',
   'opt.desc.kiSpeed': '빠름이면 기력이 1.5배 빨리 차서 필살기를 자주 씁니다.',
   'opt.desc.kiFull': '모든 선수가 기력 3칸을 채운 채 시작합니다.',
@@ -328,22 +344,23 @@ export const TEXT = Object.freeze({
   'common.no': '아니요',
 
   // ── VS ──
-  'vs.pitch': '경기장 {name}',
+  'vs.pitch': '{name}',
+  'vs.sameHero': '양 팀에 같은 영웅이 있습니다. 발밑 고리 색으로 팀을 구분하세요.',
   'vs.diff': '난이도 {name}',
   'vs.half': '전후반 각 {m}분',
   'vs.halfSec': '전후반 각 {s}초',
   'vs.you': '나',
   'vs.cpu': 'CPU',
-  'vs.hint': 'J 또는 Enter 로 바로 시작, K 로 돌아가기',
+  'vs.hint': 'J나 Enter로 바로 시작, K로 돌아가기',
   'vs.go': '경기 시작',
 
   // ── 로딩 ──
   'loading.percent': '{n}%',
-  'loading.tip.0': '공을 가진 상대 앞에서 J 를 세 번 이으면 잽, 훅, 돌려차기로 공을 떨어뜨립니다.',
-  'loading.tip.1': '맞기 바로 전에 L 로 피하면 절묘한 회피. 곧바로 J 로 반격할 수 있습니다.',
+  'loading.tip.0': '공을 가진 상대 앞에서 {A}를 세 번 이으면 잽, 훅, 돌려차기로 공을 떨어뜨립니다.',
+  'loading.tip.1': '맞기 바로 전에 {C}로 피하면 절묘한 회피. 곧바로 {A}로 반격할 수 있습니다.',
   'loading.tip.2': '슛을 누르고 있다가 게이지 끝의 빛나는 구간에서 떼면 완벽한 슛이 됩니다.',
-  'loading.tip.3': '상대 필살 슛에는 고리가 맞을 때 U 를 눌러 골키퍼 필살 세이브로 맞섭니다.',
-  'loading.tip.4': '주장의 기력이 3칸이면 O 로 궁극기를 씁니다.',
+  'loading.tip.3': '상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브로 맞섭니다.',
+  'loading.tip.4': '주장의 기력이 3칸이면 {ULT}로 궁극기를 씁니다.',
   'loading.tip.5': '경기장마다 공이 구르고 튀는 모습이 다릅니다. 달에서는 공이 높이, 오래 뜹니다.',
 
   // ── 하프타임 ──
@@ -361,13 +378,16 @@ export const TEXT = Object.freeze({
   'cup.rest': '남은 경기 진행',
   'cup.abandon': '대회 그만두기',
   'cup.toMenu': '메뉴로 (저장됨)',
+  'cup.toMenuTemp': '메뉴로 (이번 실행에만 남음)',
+  'cup.goneTitle': '대회가 바뀌었습니다',
+  'cup.goneBody': '다른 창에서 이 대회를 그만두었거나 새 대회를 시작했습니다. 메뉴로 돌아갑니다.',
   'cup.confirmTitle': '대회를 그만둘까요?',
   'cup.confirmBody': '지금까지의 대진과 결과가 모두 사라집니다.',
   'cup.confirmYes': '그만두기',
   'cup.confirmNo': '계속하기',
   'cup.next': '다음 경기',
   'cup.vsLine': '{a}  대  {b}',
-  'cup.pitch': '경기장 {name}',
+  'cup.pitch': '{name}',
   'cup.diff': '난이도 {name}',
   'cup.tbd': '미정',
   'cup.status.human': '{round}, 상대는 {opp}',
@@ -381,6 +401,7 @@ export const TEXT = Object.freeze({
   'cup.cups': '{team} 통산 우승 {n}회',
   'cup.golden': '골든골',
   'cup.judged': '판정',
+  'cup.forfeit': '기권',
   'cup.you': '나',
 
   // ── 드림팀 화면 ──
@@ -422,6 +443,10 @@ export const TEXT = Object.freeze({
   'dream.ready': '편성 완료',
   'dream.pickTitle': '{slot} 칸에 설 영웅',
   'dream.inTeam': '{slot} 칸',
+  'dream.leaveAsk': '저장하지 않고 나갈까요?',
+  'dream.leaveBody': '바꾼 편성은 저장하지 않으면 사라집니다.',
+  'dream.leaveYes': '나가기',
+  'dream.leaveNo': '계속 고치기',
   'dream.noDribble': '필살 돌파 없음',
   'dream.change': '바꾸기',
   'hero.stat.speed': '속도',
@@ -446,9 +471,10 @@ export const TEXT = Object.freeze({
   'practice.demo': '시범 보기',
   'practice.limit': '제한 시간 {s}초',
   'practice.best': '최고 기록 {s}초, 통과 {n}회',
+  'practice.bestNoTime': '통과 {n}회',
   'practice.noRecord': '아직 통과하지 못했습니다',
   'practice.goals': '목표',
-  'practice.moves': '{name} 의 필살기',
+  'practice.moves': '{name}의 필살기',
   'practice.doneTag': '통과',
   'practice.passed': '과제 통과!',
   'practice.failed': '시간 초과',
@@ -456,12 +482,15 @@ export const TEXT = Object.freeze({
   'practice.newBest': '새 최고 기록!',
   'practice.time': '걸린 시간 {s}초',
   'practice.retry': '다시 하기',
+  'practice.tryIt': '직접 해 보기',
+  'practice.demoAgain': '시범 다시 보기',
+  'practice.demoNone': '자유 연습에는 시범이 없습니다. 시작을 눌러 바로 연습하세요.',
   'practice.next': '다음 과제',
   'practice.list': '과제 목록',
   'practice.left': '남은 시간 {s}초',
   'practice.hudDemo': '시범',
   'practice.hudFree': '자유 연습, 허수아비 {dummy}',
-  'practice.hudQuit': 'Esc 로 일시정지, 메뉴로 나갈 수 있습니다',
+  'practice.hudQuit': '{PAUSE}로 일시정지하면 메뉴로 나갈 수 있습니다',
   'practice.count': '{n} / {need}',
   'practice.countM': '{n} / {need} m',
   'practice.skip': '이 팀에는 없는 기술이라 건너뜁니다',
@@ -471,7 +500,7 @@ export const TEXT = Object.freeze({
   'set.view': '시점',
   'set.view.diagonal': '대각',
   'set.view.broadcast': '중계',
-  'set.view.close': '가까이',
+  'set.view.close': '근접',
   'set.camera': '카메라 거리',
   'set.camera.near': '가까이',
   'set.camera.normal': '기본',
@@ -494,6 +523,27 @@ export const TEXT = Object.freeze({
   'role.MF': 'MF',
   'role.FW': 'FW',
 });
+
+/**
+ * 장치별 단추 이름 (core/input.js 의 defaultBindings 첫 키 · 게임패드 배치 · 터치 패드의 글자). 안내 글의 {A} {B} {C} {S} {ULT} {SW}
+ * {PAUSE} {RUN} 자리에 들어간다 — 키보드 사람에게는 J · U, 게임패드에는 A · Y, 터치에는 화면의 단추 이름. 뒤의 조사는 셋 모두에 맞게 썼다.
+ */
+export const KEY_NAMES = Object.freeze({
+  kb: Object.freeze({ A: 'J', B: 'K', C: 'L', S: 'U', ULT: 'O', SW: 'E', PAUSE: 'Esc', RUN: 'Shift를 누르고' }),
+  pad: Object.freeze({ A: 'A', B: 'X', C: 'B', S: 'Y', ULT: 'RB', SW: 'LB', PAUSE: 'Start', RUN: 'RT를 누르고' }),
+  touch: Object.freeze({ A: 'A', B: 'B', C: 'C', S: 'S', ULT: 'O', SW: '전환', PAUSE: '오른쪽 위 단추', RUN: '스틱을 끝까지 밀고' }),
+});
+
+/** 사람이 지금 쓰는 장치 → 'kb' | 'pad' | 'touch' (ctx.input.lastDevice, 모르면 키보드) */
+export function keyDevice(ctx) {
+  const d = ctx && ctx.input && ctx.input.lastDevice;
+  return d === 'touch' || d === 'pad' ? d : 'kb';
+}
+
+/** t 와 같되 {A} {S} … 를 그 장치의 단추 이름으로 채운다 */
+export function tk(key, device, vars) {
+  return t(key, vars ? { ...(KEY_NAMES[device] || KEY_NAMES.kb), ...vars } : (KEY_NAMES[device] || KEY_NAMES.kb));
+}
 
 /** 데이터 글자(이름 · 설명)를 화면 글꼴이 가진 글자로: 가운뎃점 · 줄표 · 말줄임 · 낫표를 ASCII 로 바꾼다 */
 export function clean(s) {

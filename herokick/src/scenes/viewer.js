@@ -9,6 +9,8 @@ import { PITCH_DEFAULT } from '../data/index.js';
 import { loadGLB, disposeObject } from '../gfx/gltf.js';
 import { Chars, anchorOf } from '../gfx/chars.js';
 import { checkSkeleton, triangleCount, HERO_HEIGHT } from '../gfx/chars/actor.js';
+import { BallView } from '../gfx/chars/ball.js';
+import { listBalls, getBall } from '../data/balls.js';
 
 const TICK = 1 / 60;
 const SIDE_X = 0.62;
@@ -398,8 +400,109 @@ function createSession(ctx) {
     });
   }
 
+  // ── 공 도감 보기: item=balls (13개를 가까이서 돌린다) · ball:<id> (하나를 크게) · trail (휘는 공의 꼬리) · trail:knuckle ──
+
+  async function runBalls(item) {
+    const mode = item === 'balls' ? 'grid' : item.startsWith('ball:') ? 'one' : 'trail';
+    const ids = mode === 'grid' ? listBalls().map((b) => b.id) : mode === 'one' ? [getBall(item.slice(5)).id] : [getBall(item.split(':')[2] || 'classic').id];
+    const views = [];
+    const labels = [];
+    const layer = typeof document !== 'undefined' ? document.createElement('div') : null;
+    if (layer) {
+      layer.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:5;font:600 13px/1.25 sans-serif;color:#fff;text-shadow:0 1px 3px #000';
+      document.body.appendChild(layer);
+      s.offs.push(() => layer.remove());
+    }
+    const cols = 5, gap = 0.36;
+    for (let i = 0; i < ids.length; i++) {
+      const bv = new BallView(ctx);
+      await bv.load([]);
+      const got = await bv.setDesign(ids[i]);
+      bv.attach(stage.groups.chars, stage.groups.markers);
+      bv.setQuality(ctx.quality || {});
+      const pos = new THREE.Vector3();
+      if (mode === 'grid') pos.set(((i % cols) - (cols - 1) / 2) * gap, 1.3 - Math.floor(i / cols) * gap, 0);
+      else if (mode === 'one') pos.set(0, 1.0, 0);
+      const k = 0.7 + (i % 4) * 0.25;
+      const b = { scale: mode === 'one' ? 3.2 : 1, hidden: false, mode: 'placed', x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, wx: 0.9 * k, wy: 1.6 * k, wz: 0.4, shot: null };
+      views.push({ bv, pos, b, id: ids[i], got });
+      if (layer && mode !== 'trail') {
+        const el = document.createElement('div');
+        el.style.cssText = 'position:absolute;transform:translate(-50%,0);white-space:nowrap;text-align:center';
+        el.textContent = getBall(ids[i]).name + (got === ids[i] ? '' : ' (그림 없음)');
+        layer.appendChild(el);
+        labels.push(el);
+      }
+    }
+    const cam = stage.camera;
+    const placeCam = () => {
+      if (mode === 'grid') { cam.position.set(0, 0.95, 2.05); cam.lookAt(0, 0.95, 0); }
+      else if (mode === 'one') { cam.position.set(0, 1.05, 1.55); cam.lookAt(0, 1.0, 0); }
+      else { cam.position.set(0, 2.4, 6.2); cam.lookAt(0, 1.2, -0.5); }
+      if (Math.abs(cam.fov - 36) > 1e-4) { cam.fov = 36; cam.updateProjectionMatrix(); }
+      cam.updateMatrixWorld();
+    };
+    const knuckle = item === 'trail:knuckle' || item.startsWith('trail:knuckle');
+    let t = 0;
+    const tmp = new THREE.Vector3();
+    function drawBalls(dt, f) {
+      placeCam();
+      if (mode === 'trail' && dt > 0) dt = 1 / 60;          // 느린 브라우저에서도 같은 궤적 (프레임마다 한 틱)
+      t += dt;
+      for (const v of views) {
+        if (mode === 'trail') {
+          // 비스듬히 날아가며 휘는 공 (1.5초마다 다시): x −4.5 → 4.5, 옆으로 휨, 포물선
+          const T = 0.7, u = (t % 1.5) / T;
+          const fly = u <= 1;
+          const tt = Math.min(u, 1) * T;
+          const vx = 13, vz0 = 2.4, az = knuckle ? 0 : -9;
+          v.b.mode = fly ? 'free' : 'placed';
+          v.b.tp = u < 0.02;
+          v.pos.set(-4.5 + vx * tt, 0.5 + 3.6 * tt - 3.5 * tt * tt, -1.2 + vz0 * tt + 0.5 * az * tt * tt);
+          if (knuckle) v.pos.z += 0.12 * Math.sin(tt * 14.0) * tt;
+          v.b.vx = fly ? vx : 0; v.b.vy = fly ? 3.6 - 7 * tt : 0; v.b.vz = fly ? vz0 + az * tt : 0;
+          v.b.wx = 0; v.b.wz = 0; v.b.wy = knuckle ? 0.3 : 34;
+          v.b.shot = knuckle ? { kind: 'knuckle', knuckle: true } : null;
+        }
+        const fr = mode === 'trail' || !f ? { dt, worldDt: dt } : f;
+        v.bv.sync(v.pos, v.b, null, { dt: fr.dt ?? dt, worldDt: fr.worldDt ?? dt }, { visible: mode === 'trail' });
+        v.bv.update(dt);
+      }
+      stage.sync(null, 1, f || { now: 0, rawDt: dt, dt, worldDt: dt, alpha: 1, steps: 0, paused: false });
+      stage.update(dt, f);
+      stage.render(f);
+      const rect = stage.renderer && stage.renderer.domElement ? stage.renderer.domElement.getBoundingClientRect() : null;
+      if (rect) {
+        labels.forEach((el, i) => {
+          const v = views[i];
+          tmp.copy(v.pos); tmp.y -= 0.11 * v.b.scale + 0.012;
+          tmp.project(cam);
+          el.style.left = (rect.left + (tmp.x * 0.5 + 0.5) * rect.width) + 'px';
+          el.style.top = (rect.top + (-tmp.y * 0.5 + 0.5) * rect.height) + 'px';
+        });
+      }
+    }
+    lab.check = async () => {
+      const items = views.map((v) => checkItem('ball:' + v.id, v.got === v.id ? 0 : 1, 0, { note: v.got }));
+      return labCheck(items);
+    };
+    lab.items = () => listBalls().map((b) => ({ id: 'ball:' + b.id, label: b.name }));
+    lab.balls = views.map((v) => ({ id: v.id, got: v.got }));
+    ctx.debug.register('lab', lab);
+    ctx.debug.register('viewer', lab);
+    s.loop = createLoop({ tick() {}, frame(f) { if (!s.done) drawBalls(s.paused ? 0 : f.dt, f); }, onError(err) { ctx.debug.error('chars', err); } });
+    ctx.loop = s.loop;
+    s.offs.push(() => { for (const v of views) v.bv.dispose(); });
+    s.loop.start();
+    drawBalls(0);
+    ctx.debug.markReady('lab');
+    return promise;
+  }
+
   async function run() {
     stage.setBackdrop(PITCH_DEFAULT).catch(() => null);
+    const item = typeof p.item === 'string' ? p.item : '';
+    if (item === 'balls' || item.startsWith('ball:') || item.startsWith('trail')) return runBalls(item);
     await setHero(s.hero);
     if (s.done) return promise;
     const items = itemList();

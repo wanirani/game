@@ -23,7 +23,6 @@ export default function matchoptions(ui, params = {}) {
     step: params.n ? t('pick.step', { n: params.n, total: params.total || params.n }) : null,
     title: t('opt.headline'),
     back: '',
-    focus: 0,
   };
   spec.build = (panel, kit) => {
     if (pick.home && pick.away) {
@@ -53,7 +52,8 @@ export default function matchoptions(ui, params = {}) {
     descEl = kit.el('div', 'ui-desc', panel, t('opt.desc.half'));
     const buttons = kit.el('div', 'ui-btnrow', panel);
     kit.row(buttons, { kind: 'button', label: t('common.back'), value: '', sfx: 'ui_back' });
-    kit.row(buttons, { kind: 'button', label: t('common.next'), value: 'next', cls: 'ui-btn-go' });
+    // 처음 고르는 칸은 '다음' — 정하기(J · Enter · A)를 거듭 눌러 넘어가는 사람이 고르기 줄의 값을 모르고 바꾸지 않게 (pitchselect · 컵 설정과 같다)
+    kit.row(buttons, { kind: 'button', label: t('common.next'), value: 'next', main: true, cls: 'ui-btn-go' });
   };
   return ui.screen(spec);
 }

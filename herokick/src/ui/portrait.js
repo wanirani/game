@@ -211,13 +211,16 @@ function pxOf(size) {
 }
 
 /** → div.ui-portrait (정사각). 그림 파일이 오면 그려 낸 캔버스를 그것으로 갈아 끼운다 */
-export function portraitEl(ctx, heroId, size, team) {
+export function portraitEl(ctx, heroId, size, team, role) {
   const box = mk('div', 'ui-portrait');
   box.style.setProperty('--ui-size', String(size || 64));
   const c = mk('canvas', 'ui-portrait-canvas', box);
   c.width = c.height = pxOf(size);
   const look = heroLook(ctx && ctx.data, heroId, team);
-  drawPortrait(c, look.hero ? { ...look.hero, id: heroId } : { id: heroId, name: '?' }, look.team, look.elementColor);
+  // role: 띠의 역할을 칸의 역할로 (드림팀에서 MF 영웅을 FW 칸에 넣으면 FW). 없으면 영웅의 본래 역할
+  const hero = look.hero ? { ...look.hero, id: heroId } : { id: heroId, name: '?' };
+  if (role) hero.role = role;
+  drawPortrait(c, hero, look.team, look.elementColor);
   loadImage(ctx, `portraits/${heroId}.webp`).then((img) => {
     if (!img) return;
     const im = mk('img', 'ui-portrait-img');

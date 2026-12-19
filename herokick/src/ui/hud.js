@@ -4,16 +4,14 @@
 // 크기는 모두 css/hud.css 에서 var(--hk-scale) 를 곱한다 (BALANCE.hud 의 720px 기준값).
 
 import { BALANCE } from '../data/index.js';
-import { t } from './text.js';
+import { t, keyDevice, KEY_NAMES } from './text.js';
 
 const HUD = BALANCE.hud;
 const TICK = 1 / BALANCE.tickRate;
 const HL = BALANCE.field.halfLength;
 const HW = BALANCE.field.halfWidth;
-const KEY_LABEL = {
-  kb: { a: 'J', b: 'K', c: 'L', s: 'U', ult: 'O', sw: 'E' },
-  pad: { a: 'A', b: 'X', c: 'B', s: 'Y', ult: 'RB', sw: 'LB' },
-};
+const keyLabels = (d) => { const k = KEY_NAMES[d] || KEY_NAMES.kb; return { a: k.A, b: k.B, c: k.C, s: k.S, ult: k.ULT, sw: k.SW }; };
+const KEY_LABEL = { kb: keyLabels('kb'), pad: keyLabels('pad') };
 const BANNER_RANK = { small: 0, normal: 1, big: 2, goal: 3 };
 
 // ── 작은 도우미 ──────────────────────────────────────────────────────────────
@@ -111,12 +109,14 @@ export function drawPortrait(canvas, hero, team, elementColor) {
   g.shadowOffsetY = H * 0.02;
   g.fillText(name.charAt(0), W * 0.5, H * 0.44);
   g.shadowColor = 'transparent';
-  // 아래 띠: 역할 약자
-  g.fillStyle = 'rgba(0,0,0,0.55)';
-  g.fillRect(0, H * 0.8, W, H * 0.2);
-  g.fillStyle = '#FFFFFF';
-  g.font = `${Math.round(H * 0.15)}px 'HK UI', sans-serif`;
-  g.fillText((hero && hero.role) || '', W * 0.5, H * 0.905);
+  // 아래 띠: 역할 약자 (role 이 빈 글자면 띠를 그리지 않는다 — HUD 의 작은 초상은 글자가 읽히지 않을 만큼 작다)
+  if (hero && hero.role) {
+    g.fillStyle = 'rgba(0,0,0,0.55)';
+    g.fillRect(0, H * 0.8, W, H * 0.2);
+    g.fillStyle = '#FFFFFF';
+    g.font = `${Math.round(H * 0.15)}px 'HK UI', sans-serif`;
+    g.fillText(hero.role, W * 0.5, H * 0.905);
+  }
   // 원소 색 테두리 (그 영웅의 첫 필살기 원소)
   g.strokeStyle = elementColor || '#FFFFFF';
   g.lineWidth = Math.max(2, W * 0.06);
@@ -226,7 +226,7 @@ export class Hud {
     if (!this.root) return;
     const B = (key, opts) => this.banner(t(key, opts && opts.vars), opts);
     switch (ev.type) {
-      case 'kickoff': B('banner.kickoff', { rank: 'normal' }); break;
+      case 'kickoff': if (!this._practice(match)) B('banner.kickoff', { rank: 'normal' }); break;   // 수련에는 킥오프가 뜻이 없다
       case 'steal': B('banner.steal', { rank: 'small', color: this._teamColor(match, match.players[ev.by] ? match.players[ev.by].team : 0) }); break;
       case 'perfectDodge': B('banner.perfectDodge', { rank: 'normal', color: '#6FD6FF' }); break;
       case 'combo': if (ev.count >= 3) this._combo(ev.count); break;
@@ -249,7 +249,7 @@ export class Hud {
       case 'gkPrompt': {
         const team = match.teams[ev.team];
         if (!team || team.human < 0) break;
-        if (ev.stage === 'show') B('banner.prompt', { rank: 'normal', color: '#FFE27A', ticks: 50 });
+        if (ev.stage === 'show') B('banner.prompt', { rank: 'normal', color: '#FFE27A', ticks: 50, vars: { key: KEY_NAMES[keyDevice(this.ctx)].S } });
         else if (ev.stage === 'press' && ev.grade) B('banner.grade.' + ev.grade, { rank: 'normal', ticks: 50 });
         else if (ev.stage === 'expire') B('banner.grade.miss', { rank: 'normal', ticks: 50 });
         break;
@@ -261,6 +261,7 @@ export class Hud {
         break;
       }
       case 'whistle':
+        if (ev.kind === 'half' && this.ui) break;      // 하프타임 판(ui)이 곧 같은 것을 크게 보여 준다 — 띠가 판 뒤로 비치지 않게
         if (ev.kind === 'half') B('banner.half', { rank: 'big' });
         else if (ev.kind === 'full') B('banner.full', { rank: 'big' });
         break;
@@ -275,6 +276,8 @@ export class Hud {
   sync(match, alpha, frame) {
     this.match = match;
     if (!this.root) return;
+    // 하프타임 판(ui 의 덮개)이 떠 있는 동안 HUD 의 알림 띠 · 판은 숨긴다 (두 판이 겹쳐 비치지 않게)
+    toggle(this.root, 'hud-in-half', match.phase === 'halftime' && !!this.ui);
     this._score(match);
     this._teams(match);
     this._card(match);
@@ -336,7 +339,7 @@ export class Hud {
     const host = this.ctx.dom && this.ctx.dom.hud;
     if (!host || typeof document === 'undefined') return;
     if (this.root) this.root.remove();
-    const R = el('div', 'hud-root', host);
+    const R = el('div', 'hud-root' + (this._practice(match) ? ' hud-practice' : ''), host);
     this.root = R;
 
     // 점수판
@@ -408,7 +411,7 @@ export class Hud {
     this.promptEl = el('div', 'hud-prompt', R);
     el('div', 'hud-prompt-target', this.promptEl);
     this.promptRing = el('div', 'hud-prompt-ring', this.promptEl);
-    el('span', 'hud-prompt-key', this.promptEl, 'S');
+    this.promptKey = el('span', 'hud-prompt-key', this.promptEl, 'S');
     this.clashEl = el('div', 'hud-clash', R);
     this.clashFill = el('div', 'hud-clash-fill', this.clashEl);
     el('div', 'hud-clash-mid', this.clashEl);
@@ -436,14 +439,15 @@ export class Hud {
     this.off.y = hr.top - cv.top;
   }
 
-  _portrait(heroId, team, size) {
-    const key = heroId + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size;
+  /** role: 띠에 쓸 역할 — 경기의 칸 역할(드림팀은 영웅의 본래 역할과 다를 수 있다). '' 이면 띠 없이 */
+  _portrait(heroId, team, size, role) {
+    const key = heroId + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role;
     let c = this.portraitCache.get(key);
     if (!c) {
       c = el('canvas', 'hud-face');
       c.width = size; c.height = size;
       const look = heroLook(this.ctx.data, heroId, team);
-      drawPortrait(c, look.hero ? { ...look.hero, id: heroId } : { id: heroId, name: '?' }, look.team, look.elementColor);
+      drawPortrait(c, look.hero ? { ...look.hero, id: heroId, role } : { id: heroId, name: '?', role }, look.team, look.elementColor);
       this.portraitCache.set(key, c);
     }
     return c;
@@ -469,8 +473,8 @@ export class Hud {
       for (const p of match.players) {
         if (p.team !== ti) continue;
         const box = el('div', 'hud-mini', panel);
-        const face = this._portrait(p.heroId, look, 80).cloneNode(false);
-        const src = this._portrait(p.heroId, look, 80);
+        const src = this._portrait(p.heroId, look, 80, '');
+        const face = src.cloneNode(false);
         face.getContext('2d').drawImage(src, 0, 0);
         box.appendChild(face);
         const kis = el('div', 'hud-mini-ki', box);
@@ -527,7 +531,7 @@ export class Hud {
     if (id !== this.lastCard) {
       this.lastCard = id;
       this.cardFace.textContent = '';
-      const src = this._portrait(p.heroId, this._teamLook(m, p.team), 192);
+      const src = this._portrait(p.heroId, this._teamLook(m, p.team), 192, p.role || '');
       const c = src.cloneNode(false);
       c.getContext('2d').drawImage(src, 0, 0);
       this.cardFace.appendChild(c);
@@ -596,6 +600,7 @@ export class Hud {
     const k = clamp((pr.ideal - m.simTick) / span, -0.2, 1);
     setStyle(this.promptEl, 'transform', `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`);
     setStyle(this.promptRing, 'transform', `translate(-50%, -50%) scale(${(1 + 1.6 * Math.max(0, k)).toFixed(3)})`);
+    setText(this.promptKey, KEY_NAMES[keyDevice(this.ctx)].S);      // 지금 장치에서 누를 단추 (키보드 U · 패드 Y · 터치 S)
     toggle(this.promptEl, 'hud-now', k <= 0.12);
   }
 
@@ -650,8 +655,15 @@ export class Hud {
     toggle(this.chargeFill, 'hud-perfect', u >= z0 && u <= z1 && z1 > z0);
   }
 
+  /** 수련(과제 · 자유 연습): 시계 · 점수가 뜻이 없어 점수판과 킥오프 띠를 빼고, 과제 판(ui)이 그 자리를 쓴다 */
+  _practice(m) {
+    const cfg = m && m.cfg;
+    return !!cfg && cfg.mode === 'practice';
+  }
+
   _board(m) {
-    const kind = m.phase === 'intro' ? 'intro' : m.phase === 'halftime' ? 'half' : '';
+    // 하프타임은 ui 의 하프타임 판이 맡는다 (HUD 만 있을 때만 이 판에 적는다)
+    const kind = m.phase === 'intro' ? 'intro' : m.phase === 'halftime' && !this.ui ? 'half' : '';
     toggle(this.boardEl, 'hud-hidden', !kind);
     if (!kind) return;
     const h = m.teams[0], a = m.teams[1];

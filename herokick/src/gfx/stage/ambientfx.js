@@ -31,6 +31,7 @@ void main() {
     k = 0.0;
   } else if (age < tb || tb <= 0.0) { p += mot(aV1.xyz, aK.x, aK.y, age); v = vel(aV1.xyz, aK.x, aK.y, age); }
   else { float t2 = age - tb; p += mot(aV1.xyz, aK.x, aK.y, tb) + mot(aV2.xyz, aK.x, aK.z, t2); v = vel(aV2.xyz, aK.x, aK.z, t2); }
+  if (tb > 0.0) al *= age < tb ? step(sd, 0.004) : 0.3 + 0.7 * smoothstep(tb, tb + 0.15, age);   // shells: one trail carrier rises, the rest burst at tb
   if (kind > 1.5 && kind < 2.5) p.xz += vec2(sin(age * 2.7 + sd * 20.0), cos(age * 2.1 + sd * 13.0)) * 0.3 * min(age, 1.0);
   if (kind < 1.5 && sd > 0.6) al *= 0.55 + 0.45 * step(0.5, fract(age * 13.0 + sd * 7.0)) + 0.45 * (1.0 - step(0.45, k));
   vec4 mv = viewMatrix * vec4(p, 1.0);
@@ -64,13 +65,13 @@ void main() {
   vec2 q = vQ.xy;
   float r = length(q) * 2.0, a;
   vec3 c = vC.rgb;
-  float bl = step(0.5, vC.a);
+  float bl = step(0.25, vC.a);              // 0 additive · 0.5..1 normal with opacity (a - 0.5) * 2
   if (kind < 0.5 || kind > 6.5) { a = 1.0 - smoothstep(0.0, 1.0, r); a *= a; c *= 1.0 + 2.0 * a * (1.0 - bl); }
   else if (kind < 1.5) a = (1.0 - smoothstep(0.0, 1.0, abs(q.y) * 2.0)) * (1.0 - smoothstep(0.3, 0.5, abs(q.x)));
   else if (kind < 2.5) a = step(abs(q.x), 0.45) * step(abs(q.y), 0.45);
   else if (kind < 3.5 || kind > 4.5) a = (1.0 - smoothstep(0.2, 1.0, r)) * (0.7 + 0.3 * sin(q.x * 9.0 + q.y * 7.0));
   else { a = 1.0 - smoothstep(0.0, 1.0, r); c *= 1.0 + 3.0 * smoothstep(0.5, 0.0, r); }
-  a *= al;
+  a *= al * (bl > 0.5 ? min(1.0, (vC.a - 0.5) * 2.0) : 1.0);
   if (a < 0.004) discard;
   gl_FragColor = vec4(c * a, a * bl);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * gl_FragColor.a, smoothstep(fogNear, fogFar, vFog));
@@ -94,9 +95,14 @@ const R = {
   smoke: [3, 1, 2, 1, 0.5, 1.5, -0.4, 0.5, 3, 5, 1.2, 3.5, 1, 0, 0xCCCCCC, 0x8A8A8A, 0.6],
   confetti: [2, 1, 1, 0.5, 8, 16, 3, 2.2, 3, 5, 0.13, 0.13, 1, 9, 0xFFFFFF, 0xFFD040, 0.8],
   shell: [1, 0, 0, 1, 7, 11, 9.8, 1.4, 1.4, 2.0, 0.28, 0.1, 3, 0, 0xFFD27A, 0xFFFFFF, 0],
+  ring: [1, 0, 5, 1, 10, 11, 9.8, 1.5, 1.3, 1.8, 0.62, 0.22, 1.9, 0, 0xFFFFFF, 0xFFD27A, 0],         // shells (director, STADIUM_SPEC 6.2)
+  willow: [1, 0, 0, 1, 5, 8.5, 5, 2.2, 2.6, 3.4, 0.55, 0.16, 1.7, 0, 0xFFC24A, 0xFFE9A0, 0],
+  peony: [1, 0, 0, 1, 8, 12, 9.8, 1.4, 1.4, 2.0, 0.62, 0.22, 1.9, 0, 0xFFD27A, 0xFFFFFF, 0],
+  gerb: [1, 0, 1, 0.2, 7, 11, 9.8, 0.7, 0.7, 1.1, 0.3, 0.08, 2.2, 0, 0xFFE2A0, 0xFFFFFF, 0.25],
   comet: [0, 0, 0, 1, 3, 5, 1.62, 0.5, 3.5, 4.5, 0.4, 0.15, 2.4, 0, 0xBFE8FF, 0xFFFFFF, 0],
+  ember: [0, 0, 2, 1, 0.3, 1.5, 1.2, 0.6, 3, 5, 0.12, 0.05, 3, 0, 0xFF8A3A, 0xFFD070, 34],
 };
-const PERSIST = { mist: [5, 1, 0.35], shimmer: [6, 1, 0.22], glint: [7, 0, 3] };   // kind, blend, alpha/HDR
+const PERSIST = { mist: [5, 1, 0.3], shimmer: [6, 1, 0.16], glint: [7, 0, 3] };   // kind, normal?, opacity (normal) or HDR (additive)
 export const RECIPES = Object.keys(R);
 const CAP = 400;                       // particles per frame (director cap); the rest waits in the queue
 
@@ -136,6 +142,7 @@ export function createBursts(n, persist = 0, seed = 1) {
   const rnd = mulberry(seed);
   const cA = new THREE.Color(), cB = new THREE.Color(), cT = new THREE.Color(), qa = new THREE.Color(), qb = new THREE.Color();
   const Q = new Float32Array(32 * 12);
+  let ringX = 1, ringY = 0, ringZ = 0;
   let head = P, hw = P, qn = 0, used = 0, now = 0, lastDeath = 0, nP = 0, wx = 1, wz = 0.3, lo = N, hi = -1;
 
   function put(i, x, y, z, vx, vy, vz, life, v2x, v2y, v2z, tb, gr, d1, d2, spin, s0, s1, kind, c, blend) {
@@ -154,6 +161,7 @@ export function createBursts(n, persist = 0, seed = 1) {
 
   function dir(mode, spread, out) {
     if (mode === 4) { out.set((rnd() - 0.5) * spread, 1, (rnd() - 0.5) * spread); return; }
+    if (mode === 5) { const a = rnd() * Math.PI * 2, c = Math.cos(a); out.set(c * ringX, Math.sin(a) * 0.9 + ringY * c, c * ringZ); return; }
     if (mode === 3) { out.set(wx + (rnd() - 0.5) * spread, 0.15 + rnd() * 0.25, wz + (rnd() - 0.5) * spread); return; }
     const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s = Math.sqrt(1 - u * u);
     out.set(Math.cos(a) * s, mode === 0 ? u : Math.abs(u), Math.sin(a) * s);
@@ -168,7 +176,8 @@ export function createBursts(n, persist = 0, seed = 1) {
     cB.setHex(r[15]).multiplyScalar(r[12]);
     if (colA) cA.copy(colA).multiplyScalar(r[12]);
     if (colB) cB.copy(colB).multiplyScalar(r[12]);
-    const shell = name === 'shell' || name === 'comet';
+    const shell = name === 'shell' || name === 'comet' || name === 'ring' || name === 'willow' || name === 'peony';
+    if (r[2] === 5) { const a = rnd() * Math.PI * 2; ringX = Math.cos(a); ringZ = Math.sin(a); ringY = (rnd() - 0.5) * 0.6; }
     const up = shell ? Math.sqrt(2 * r[6] * Math.max(2, power || 12)) : 0, tb = shell ? up / r[6] : 0;
     const k = shell ? 1 : (power || 1), j = r[16];
     for (let i = 0; i < cnt; i++) {
@@ -182,14 +191,22 @@ export function createBursts(n, persist = 0, seed = 1) {
       const life = r[8] + rnd() * (r[9] - r[8]);
       cT.copy(rnd() < 0.5 ? cA : cB);
       const jx = (rnd() - 0.5) * j, jz = (rnd() - 0.5) * j;
-      if (shell) put(slot, x, y, z, 0, up, 0, tb + life, dv.x * sp, dv.y * sp, dv.z * sp, tb, r[6], 0.15, r[7], 0, r[10], r[11], r[0], cT, r[1]);
+      if (shell) { put(slot, x, y, z, 0, up, 0, tb + life, dv.x * sp, dv.y * sp, dv.z * sp, tb, r[6], 0.15, r[7], 0, r[10], r[11], r[0], cT, r[1]); D.aS[slot * 4 + 3] = i === 0 ? 0 : 0.01 + 0.99 * D.aS[slot * 4 + 3]; }
       else put(slot, x + jx, y + (r[2] === 4 ? 0 : (rnd() - 0.5) * j * 0.3), z + jz, dv.x * sp, dv.y * sp, dv.z * sp, life, 0, 0, 0, 0, r[6], r[7], r[7], r[13] * (rnd() + 0.5), r[10], r[11], r[0], cT, r[1]);
     }
   }
 
+  // three clears updateRanges after uploading them; frames can update without rendering (stepUntil / quiet frames), so the
+  // dirty span grows until it is consumed instead of replacing a span that was never sent
+  let pLo = N, pHi = -1;
   function flushRanges() {
     if (hi < lo) return;
-    for (const nm of names) { A[nm].clearUpdateRanges(); A[nm].addUpdateRange(lo * 4, (hi - lo + 1) * 4); A[nm].needsUpdate = true; }
+    if (A[names[0]].updateRanges.length === 0) { pLo = lo; pHi = hi; } else { if (lo < pLo) pLo = lo; if (hi > pHi) pHi = hi; }
+    for (const nm of names) {
+      const a = A[nm], r = a.updateRanges;
+      if (r.length === 1) { r[0].start = pLo * 4; r[0].count = (pHi - pLo + 1) * 4; } else { a.clearUpdateRanges(); a.addUpdateRange(pLo * 4, (pHi - pLo + 1) * 4); }
+      a.needsUpdate = true;
+    }
     lo = N; hi = -1;
   }
 
@@ -221,9 +238,9 @@ export function createBursts(n, persist = 0, seed = 1) {
     card(kind, x, y, z, size, color) {
       const p = PERSIST[kind];
       if (!p || nP >= P) return false;
-      cT.copy(color).multiplyScalar(p[2]);
+      cT.copy(color).multiplyScalar(p[1] ? 1 : p[2]);
       now = -1;
-      put(nP++, x, y, z, 0, 0, 0, 1e9, 0, 0, 0, 0, 0, 0, 0, 0, size, size, p[0], cT, p[1]);
+      put(nP++, x, y, z, 0, 0, 0, 1e9, 0, 0, 0, 0, 0, 0, 0, 0, size, size, p[0], cT, p[1] ? 0.5 + p[2] / 2 : 0);
       now = 0;
       return true;
     },

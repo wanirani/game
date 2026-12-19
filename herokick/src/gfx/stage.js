@@ -78,6 +78,7 @@ export class Stage {
     this._center = new THREE.Vector3();
     this._v = new THREE.Vector3();
     this._offs = [];
+    this._text = (k, v) => (ctx.ui && typeof ctx.ui.t === 'function' ? ctx.ui.t(k, v) : '');   // Korean text for the jumbotron / LED ticker (existing keys only)
     this._wireBus();
     this._wireContext(canvas);
   }
@@ -163,7 +164,7 @@ export class Stage {
   _arenaFor(pitch, night = false) {
     const key = pitch.id + (night ? ':night' : '');
     if (!this._arenas.has(key)) {
-      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night }));
+      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night, assets: this.ctx.assets, text: this._text }));
       this._arenas.set(key, p);
       p.catch(() => this._arenas.delete(key));
       this._trimCache(key);
@@ -223,6 +224,7 @@ export class Stage {
     }
     this._ensureProxies();
     if (this.auto) this.auto.reset();
+    this._precompile = !!this.active;   // R6: materials never yet in view (scoreboard, far props) compile now, not on a goal camera
   }
 
   resync(match) {
@@ -248,7 +250,9 @@ export class Stage {
     if (this.active) {
       this.active.update(dt, f.worldDt ?? dt, this.camera, target, this.match);
       this.rig.follow(target.x, target.z);
-      this.rig.setFogScale(1 - (this.active.pitch.hazards.find((h) => h.type === 'gust') || { fogBoost: 0 }).fogBoost * this.active.gust.k);
+      const a = this.active;
+      if (a._fogBoost === undefined) { const g = a.pitch.hazards.find((h) => h.type === 'gust'); a._fogBoost = g ? g.fogBoost || 0 : 0; }   // looked up once, not per frame
+      this.rig.setFogScale(1 - a._fogBoost * a.gust.k);
     }
     this.rig.tick(dt);   // stadium light cues (dim · strobe · flash · gold) on real time, so they move during cut-ins
     this.post.update(dt);
@@ -307,8 +311,18 @@ export class Stage {
   render() {
     if (this._lost) return;
     const r = this.renderer;
+    // first frame after begin draws every visible arena object once, culling off, so materials that are never in the opening
+    // view (scoreboard screen, far props) get their programs now instead of on a goal camera. Hidden objects are left alone.
+    let uncull = null;
+    if (this._precompile && this.active) {
+      this._precompile = false;
+      uncull = this._uncull || (this._uncull = []);
+      uncull.length = 0;
+      this.active.root.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; uncull.push(o); } });
+    }
     r.info.reset();
     this.post.render();
+    if (uncull) { for (let i = 0; i < uncull.length; i++) uncull[i].frustumCulled = true; uncull.length = 0; }
     this._info.drawCalls = r.info.render.calls;
     this._info.triangles = r.info.render.triangles;
     this._info.textures = r.info.memory.textures;
@@ -358,8 +372,23 @@ export class Stage {
     const mem = this._memory();
     const st = this.active ? this.active.stats : null;
     return { ...this._info, textureMB: mem.textureMB, geometryMB: mem.geometryMB,
-      stadium: st ? { seats: st.crowd, fans: st.fans, cards: st.cards, flashPts: st.flashPts, crowdFx: this.active.crowdFx ? this.active.crowdFx.alive : 0 } : null };
+      stadium: st ? this._stadiumInfo(st) : null };
   }
+
+  /** live stadium counters for stadium_check / stagelab (STADIUM_SPEC 8.5) — read-only, not per frame */
+  _stadiumInfo(st) {
+    const A = this.active, show = A.show, dir = A.director, fx = this.ctx.fx;
+    return {
+      seats: st.crowd, fans: st.fans, cards: st.cards, flashPts: st.flashPts, crowdFx: A.crowdFx ? A.crowdFx.alive : 0,
+      show: show && show.info ? show.info() : null,
+      burstsAlive: show && show.bursts && show.bursts.alive ? show.bursts.alive() : 0,
+      director: dir ? dir.info() : null,
+      marks: fx && fx.decals ? fx.decals.count : (this._labMarks ? this._labMarks.alive : 0),
+    };
+  }
+
+  /** pitch surface under (x, z) for fx kick-up and marks (STADIUM_SPEC 7.5): 0 theme · 1 WET (beach tide band) · 2 SOFT */
+  surfaceAt(x, z) { return this.active && this.active.surfaceAt ? this.active.surfaceAt(x, z) : 0; }
 
   /** crowd mood (STADIUM_SPEC 4.5) of the active arena — read-only numbers for audio / UI. null without an arena */
   get crowdMood() { return this.active ? this.active.crowdMood : null; }

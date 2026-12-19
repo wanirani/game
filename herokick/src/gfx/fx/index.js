@@ -180,8 +180,10 @@ export class Fx {
   async load(info) {
     try {
       const kick = info && info.pitch && info.pitch.look && info.pitch.look.kickUp;
-      this.dustHex = typeof kick === 'string' ? kick : '#C8B48A';
+      this.kick = kick && typeof kick === 'object' ? kick : { type: 'dust_puff', color: typeof kick === 'string' ? kick : '#C8B48A', amount: 1 };
+      this.dustHex = this.kick.color || '#C8B48A';
       this.dustColor = col(this.dustHex);
+      if (info && info.pitch) await this.decals.setPitch(info.pitch);   // 바닥 자국 + 땅에서 튀는 것 (STADIUM_SPEC 7장)
     } catch { /* 먼지 색은 기본값으로 */ }
     const ids = (info && info.summons) || [];
     const need = ids.filter((id) => !this.entViews.templates || !this.entViews.templates.has(id));
@@ -267,6 +269,7 @@ export class Fx {
     this.glow.setLimit(maxP * 0.65);
     this.dust.setLimit(maxP * 0.35);
     this.streak.setLimit((Q.maxTrails || DEFAULT_Q.maxTrails) * 8);
+    this.decals.setCap((Q.maxDecals || 32) * 2);
   }
 
   resize() { this._rescale(); }
@@ -347,7 +350,8 @@ export class Fx {
   }
 
   shake(amp, seconds, x, y, z, freq) {
-    const s = this.ctx.settings && typeof this.ctx.settings.shakeScale === 'number' ? this.ctx.settings.shakeScale : 1;
+    const raw = this.ctx.settings && this.ctx.settings.shakeScale;
+    const s = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(1.5, Math.max(0, raw)) : 1;   // 설정의 범위 0–1.5 (11.4절)
     if (this.ctx.camera && amp * s > 0) this.ctx.camera.shake(amp * s, seconds, { x, y, z }, freq ? { freq } : undefined);
   }
 
@@ -431,6 +435,7 @@ export class Fx {
 
   /** cls 가 없는 사건의 이펙트 (13.6 · 12.4절의 나머지) */
   _event(ev, m) {
+    if (this.decals.onEvent(ev, m, this)) return;   // 자국 + 바닥별 튀는 것이 step/jump/land/slide/tackle 먼지를 맡는다
     const o = this.opts();
     o.match = m;
     switch (ev.type) {

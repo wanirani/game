@@ -6,18 +6,23 @@
 //               자기 면을 지나는 점으로. 가까우면 옆걸음, 멀면 몸을 던진다
 //   나오기      공 가진 상대가 9 m 안 · 사이에 수비 없음 · 공까지 7 m 이내면 달려 나가(골라인에서 5.5 m 까지) 1 m 안에서 덮친다
 //   줍기        구역 안의 주인 없는 공에 자기가 가장 먼저 닿으면
-//   내주기      30틱부터 14 m 안의 빈 동료에게 던지고, 없으면 30–90틱 사이에 가장 앞선 빈 동료 쪽으로 길게
+//   내주기      30틱부터 14 m 안의 빈 동료(4 m 안에 상대 없음 · 던지는 길 1.2 m 안에 상대 없음 · 남는 수비 · 측면 먼저)에게 던지고,
+//               없으면 75–90틱 사이에 가장 앞선 빈 동료 쪽으로 길게 (GAMEPLAY_SPEC §5.7)
+//   크로스 잡기  상대 크로스가 골라인 4.5 m · 자기 3 m 안의 잡을 높이로 오고, 반응 뒤 공보다 4틱 먼저 닿으면 그 자리로 (§5.7)
 //   aiGkSpecial GDD 9.9 (기력 1칸 · 난이도 확률 · 궁극기는 언제나 · 골든골 2단계부터는 봉인 · 일반 슛은 못 막을 때만)
 
 import { BALANCE } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
 import { gkArcPoint, gkInOwnArea, shotOnGoal } from '../keeper.js';
 import { pitchOf } from '../hazards.js';
-import { L, PR, GOAL_HALF, dirOf, diffOf, gkReaction, rndInt, steer, dist, hash01 } from './util.js';
-import { ETA, EX, EZ } from './team.js';
+import { predictPath } from '../physics.js';
+import { AI, L, PR, GOAL_HALF, dirOf, diffOf, gkReaction, rndInt, steer, dist, hash01, laneBlocked, ROLE } from './util.js';
+import { ETA, EX, EZ, ROLE_OF } from './team.js';
 import { gkFeet } from './field.js';
 
 const GK = BALANCE.gk;
+const AG = AI.gk;
+const CPATH = [];
 const F = BALANCE.field;
 const AREA_DEPTH = F.goalArea.depth;
 const AREA_HALF = F.goalArea.halfWidth;
@@ -123,19 +128,47 @@ function collect(match, p, C) {
   return true;
 }
 
+/** 상대 크로스 잡기 (§5.7). 명령을 정했으면 true. */
+function claimCross(match, p) {
+  const b = match.ball;
+  const pass = b.pass;
+  if (b.mode !== 'free' || b.grounded || !pass || pass.kind !== 'cross' || pass.from < 0) return false;
+  if (match.players[pass.from].team === p.team) return false;
+  const dir = dirOf(p.team);
+  const gx = -L * dir;
+  const n = predictPath(match, 84, 2, CPATH);
+  const react = gkReaction(match, p);
+  for (let k = 0; k < n; k++) {
+    const q = CPATH[k];
+    if (q.t < 2 || q.y < 0.4 || q.y > GK.reachY) continue;
+    if ((q.x - gx) * dir > AG.claimLine || Math.abs(q.z) > AREA_HALF) continue;
+    const d = dist(p.x, p.z, q.x, q.z);
+    if (d > AG.claimRadius) continue;
+    const tGk = (Math.max(0, d - GK.armReach) / p.d.runSpeed) * 60 + react;
+    if (tGk + AG.claimMargin <= q.t) { steer(p, q.x, q.z, 0.1, 1.0); return true; }
+  }
+  return false;
+}
+
+/**
+ * 던져 줄 동료 (§5.7): throwBall.maxDist 안 · 4 m 안에 상대 없음 · 던지는 길(옆 throwLane m)에 상대 없음. 남는 수비(OUTLET) · 측면을 먼저.
+ */
 function openMate(match, gk, maxDist) {
-  let best = null; let bestD = Infinity;
+  let best = null; let bestS = -Infinity;
   for (const q of match.players) {
     if (q.team !== gk.team || q.id === gk.id || q.state === 'out') continue;
     if (q.state !== 'idle' && q.state !== 'move') continue;
     const d = dist(q.x, q.z, gk.x, gk.z);
     if (d > maxDist) continue;
-    let open = true;
+    let near = Infinity;
     for (const o of match.players) {
       if (o.team === gk.team || o.state === 'out') continue;
-      if (dist(o.x, o.z, q.x, q.z) < GK.openRadius) { open = false; break; }
+      near = Math.min(near, dist(o.x, o.z, q.x, q.z));
     }
-    if (open && d < bestD) { best = q; bestD = d; }
+    if (near < GK.openRadius) continue;
+    if (laneBlocked(match, gk.team, gk.x, gk.z, q.x, q.z, AG.throwLane)) continue;
+    const sc = (ROLE_OF[q.id] === ROLE.OUTLET ? 2 : 0) + (Math.abs(q.z) > 5 ? 1 : 0) + Math.min(near, 8) * 0.1 - d * 0.02;
+    if (sc > bestS) { best = q; bestS = sc; }
   }
   return best;
 }
@@ -159,7 +192,7 @@ function forwardMate(match, gk) {
 
 /** GDD 10.5: 들고 있는 동안 내줄 곳을 고른다. */
 function distribute(match, p, ai) {
-  if (ai.rel < 0) ai.rel = rndInt(match, GK.hold.minTicks + 15, GK.hold.maxTicks);
+  if (ai.rel < 0) ai.rel = rndInt(match, AG.puntAfter, GK.hold.maxTicks);
   if (p.stateTick < GK.hold.minTicks) return;
   const mate = openMate(match, p, GK.throwBall.maxDist);
   if (mate) { p.cmd.gk = { act: 'throw', to: mate.id }; return; }
@@ -178,6 +211,7 @@ export function thinkGK(match, p, C, D, n) {
   if ((p.hasBall && match.ball.mode === 'owned') || p.state === 'charge' || p.state === 'kick') { gkFeet(match, p, C, D, n); return; }
   if (p.state !== 'idle' && p.state !== 'move') { ai.seen = -1; return; }
   if (reactToShot(match, p, ai)) return;
+  if (claimCross(match, p)) return;
   if (rush(match, p)) return;
   if (collect(match, p, C)) return;
   gkArcPoint(match, p, ARC);

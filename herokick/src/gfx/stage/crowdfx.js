@@ -163,7 +163,7 @@ export function buildCrowdFx({ crowd, quality, pitch, mood }) {
         used++; pending--;
       }
     }
-    if (used) for (const a of AL) { a.clearUpdateRanges(); a.addUpdateRange(nFlash * 4, nPool * 4); a.needsUpdate = true; }
+    if (used) for (let k = 0; k < 4; k++) { const a = AL[k]; a.clearUpdateRanges(); a.addUpdateRange(nFlash * 4, nPool * 4); a.needsUpdate = true; }
   }
   function cannon(s, t, paper, conf, mix, seed, t0) {
     const d = Math.hypot(s.wx, s.wz) || 1;

@@ -1872,30 +1872,37 @@ export default {
 | 초상 | `portraits/<heroId>.webp` | 512×512, 얼굴·어깨, 팀 색 배경 | 그려 낸 초상 (13.4절) | ui |
 | 컷인 | `cutins/<heroId>.webp` | 1280×720, 얼굴이 한쪽 1/3 에 | 초상 → 그려 낸 컷인 (13.4절) | ui |
 | 궁극기 컷인 | `cutins/<heroId>_ult.webp` | 1920×1080, 화면 전체 | `cutins/<heroId>.webp` → 위와 같음 | ui |
-| 선택 화면 전신 (새) | `portraits/<heroId>_full.webp` | 768×1024, 투명 배경 전신, 발 아래 맞춤, 120 KB 이하 (FABLE_PLAN 7). `tools/pipeline/img_finish.py key` 가 만든다 | 초상 (읽는 코드 아직 없음) | ui |
+| 필살기 컷인 (새, 선택) | `cutins/<specialId>.webp` — `roster.json` 의 `specials[].id` | 1280×720, 투명 배경 인물 + 기술 자세, 150 KB 이하 (FABLE_PLAN 3.2 선택 항목). `img_finish.py key` 는 `cutins/<heroId>` 가 아닌 이름을 필살기 id 로 맞춰 본다 | `cutins/<heroId>.webp` → 위와 같음 (읽는 코드 아직 없음 — 5.1-7 컷인 겹 단계가 `portrait.js` 에서 `cutins/<heroId>.webp` 보다 먼저 찾게 한다, HUD · 컷인 쪽) | ui |
+| 선택 화면 전신 (새) | `portraits/<heroId>_full.webp` | 768×1024, 투명 배경 전신, 발 아래 맞춤(알파 경계로 자른 뒤 아래 붙임), 120 KB 이하 (FABLE_PLAN 7). `tools/pipeline/img_finish.py key` 가 만든다 | 초상 (읽는 코드 아직 없음 — 5.1-3 · 4 의 팀 선택 · VS 화면, ui 화면 쪽) | ui |
 | 소품 | `props/<id>.glb`, 목록 `props/index.*.json` | 13.5절 | 도형 대역 (13.5절) | gfx-stage |
 | 소환물 | `props/<summonId>.glb` | `roster.json` 의 `summons[].modelDesc` 치수, 원점 = 바닥 가운데, 앞 = +Z | 도형 대역 (13.5절) | gfx-fx |
 | 공 | `props/ball_classic.glb` `ball_fire.glb` `ball_ice.glb` `ball_thunder.glb` `ball_spirit.glb` | 지름 0.22 m, 원점 = 중심 | 무늬를 그린 공 | gfx-chars |
-| 무기 · 상징 소품 | `props/weapon_<kind>.glb` — `sword` `spear` `bow` `fan` `staff` `brush` `axe` `shield` | 삼각형 800 이하, 긴 축 +Y · 넓은 면 +Z · 원점 = 메는 점 · 몸에 닿는 면 z = 0, 재질 `wpn_base` `wpn_metal` `wpn_tint`(팀 색을 곱한다). 영웅마다의 종류 · 뼈 · 자리 · 크기 · 색은 `src/data/weapons.json`(아직 `tools/pipeline/weapons.json` 에 대기 — 검사 `tools/pipeline/validate_weapons.mjs`, 붙이는 계산 `tools/pipeline/lib/weapon_attach.js`) | 무기 없음 (대역 인형의 `atkStyle` 표시만) | gfx-chars |
+| 무기 · 상징 소품 | `props/weapon_<kind>.glb` — `sword` `spear` `bow` `fan` `staff` `brush` `axe` `shield` | 삼각형 800 이하, 긴 축 +Y · 넓은 면 +Z · 원점 = 메는 점 · 몸에 닿는 면 z = 0, 재질 `wpn_base` `wpn_metal` `wpn_tint`(팀 색을 곱한다). 영웅마다의 종류 · 뼈 · 자리 · 크기 · 색은 `src/data/weapons.json`(아직 `tools/pipeline/weapons.json` 에 대기 — 검사 `tools/pipeline/validate_weapons.mjs`, 붙이는 계산 `tools/pipeline/lib/weapon_attach.js`) | 무기 없음 (대역 인형의 `atkStyle` 표시만 — 붙이는 코드 아직 없음, 5.1-12 의 `actor.js` 단계, chars 쪽) | gfx-chars |
 | 클립 | `clips/index.json`, `clips/<묶음>.glb` | `tools/animlib/README.md` | 다른 클립 → 절차 자세 (14.6 · 14.7절) | gfx-chars (`animlib.js`) |
 | 바닥 질감 | `tex/pitch/<pitchId>.webp` | 1024×1024, 이어 붙는 무늬, sRGB | `pitch.look.ground` 로 그린 캔버스 질감 | gfx-stage |
-| 하늘 | `tex/sky/<pitchId>.webp` | 2048×1024 등장방형, sRGB | `pitch.look.sky` 의 그라데이션 셰이더 | gfx-stage |
-| 이펙트 질감 | `tex/fx/<name>.webp` — `spark` `flare` `smoke` `ring` `streak` `crack` `glyph_<element>` | 256–512 정사각, 흑백 + 알파 | 캔버스에 그린 것 (gfx-fx 가 가진 그리기 함수) | gfx-fx |
-| 이펙트 플립북 (새) | `tex/fx/<name>_sheet.webp`, 목록 `tex/fx/flipbooks.json` | 한 장 아틀라스 cols×rows 칸(기본 칸 256, 2048 이하, 200 KB 이하), 칸은 왼쪽 위부터 오른쪽 · 아래로. 목록 항목 `{ file, cols, rows, frames, fps, frame:[w,h], additive, blend, loop }` — additive 면 검은 바탕을 더하기 섞기. `tools/pipeline/img_finish.py flipbook` 이 GIF 에서 만들고 항목을 넣는다 (형식 `tools/pipeline/README.md`) | 지금의 입자 (읽는 코드 아직 없음) | gfx-fx |
-| UI 그림 | `ui/<name>.webp` — `logo` `bg_title` `bg_vs` `flag_<teamId>` `emblem_<teamId>` `icon_<element>` | 자유 | CSS 와 캔버스로 그린 것 | ui |
-| UI 틀 (새) | `ui/frame_<name>.webp` | 9조각 판(모서리 + 변 띠, 가운데는 비움), CSS `border-image` 로 늘린다. `tools/pipeline/img_finish.py nineslice` 가 틀 그림에서 잘라 붙이고 CSS 한 줄을 알려 준다 | CSS 테두리 (읽는 코드 아직 없음) | ui |
+| 하늘 | `tex/sky/<pitchId>.webp` | 21:9 띠 2048×878, sRGB, 알파 선택 (알파 자리는 셰이더 하늘). 가로 = 앞쪽 180°(뒤쪽은 거울로 이어 이음매 없음), 지평선은 아래에서 32%(`look.skyBand.horizonV`), 위 18% 는 그라데이션으로 녹는다. 읽는 코드 `stage/sky.js` `loadBand` (예전의 2048×1024 등장방형은 쓰지 않는다 — FABLE_PLAN 3장의 21:9 원통 띠) | `pitch.look.sky` 의 그라데이션 셰이더 | gfx-stage |
+| 관중 그림 카드 (새, 선택) | `tex/crowd/1.webp` … `6.webp` | 1024×256 투명, 팀 색 응원단 한 줄(1–3 앉음, 4–6 응원), 사람 사이는 투명하게 띄움, 80 KB 이하. 여섯 장이 다 있어야 쓴다 | 지금의 절차 관중 | gfx-stage (`stage/crowd.js` 가 읽음) |
+| 이펙트 질감 | `tex/fx/<name>.webp` — `spark` `flare` `smoke` `ring` `streak` `crack` `glyph_<element>` | 256–512 정사각, 흑백 + 알파 | 캔버스에 그린 것 (gfx-fx 가 가진 그리기 함수 — 파일을 읽는 코드 아직 없음, `particles.js` · `impacts.js` 의 정지 질감 단계, fx 쪽) | gfx-fx |
+| 붓 획 질감 (새) | `tex/fx/brush_1.webp` `brush_2.webp` `brush_3.webp` | 1024 이하 투명 먹 붓 획, 80 KB 이하 (FABLE_PLAN 3.3 "붓 획 3") — 의성어 · 콤보 띠의 먹 번짐 판, 컷인 띠 | 없음 (CSS · 캔버스 그대로 — 읽는 코드 아직 없음, 5.1-7 컷인 겹 · 콤보 띠 단계, HUD · 컷인 쪽) | gfx-fx · ui |
+| 이펙트 플립북 (새) | `tex/fx/<name>_sheet.webp`, 목록 `tex/fx/flipbooks.json` | 한 장 아틀라스 cols×rows 칸(기본 칸 256, 2048 이하, 200 KB 이하), 칸은 왼쪽 위부터 오른쪽 · 아래로. 목록 항목 `{ file, cols, rows, frames, fps, frame:[w,h], additive, blend, loop }` (+ 고를 것 `size` m · `orient:"ground"` · `tint` · `alpha` · `life` · `grow` · `psize` · `occlude`) — additive 면 검은 바탕을 미리 곱한 더하기(검정 = 안 보임). 읽는 이름: `<원소>_burst`(없으면 `burst`) · `imp_<임팩트>` 는 필살기 임팩트에 덧얹는 그림판(이름 하나 = 그리기 하나, 뜬 동안만), `hit_spark` · `dust` · `smoke` · `splash` · `debris` 는 빛 · 먼지 풀의 입자 칸(그리기 늘지 않음). 읽는 코드 `src/gfx/fx/flipbook.js` (impacts.js · particles.js 가 부름, 경기 시작 첫 프레임에 그 경기 필살기의 그림을 미리 받음). `tools/pipeline/img_finish.py flipbook` 이 GIF 에서 만들고 항목을 넣는다(위의 읽는 이름만 받고, 다시 묶어도 손으로 맞춘 값은 남긴다), 대역은 `fx_standin.py` (형식 · 이름 `tools/pipeline/README.md`) | 목록 · 그 이름이 없으면 지금의 입자 그대로 | gfx-fx |
+| UI 그림 | `ui/<name>.webp` — `logo` `bg_title` `bg_vs` `flag_<teamId>` `emblem_<teamId>` `icon_<element>` (+ 새 `bg_title_fg` `bg_bracket` `trophy` `emblem_<teamId>_s`) | 크기 · 예산은 `tools/pipeline/asset_specs.json` (FABLE_PLAN 3.1) | CSS 와 캔버스로 그린 것 (읽는 코드 아직 없음 — 5.1-1 UI 그림 연결, ui 화면 쪽) | ui |
+| 모드 배경 (새) | `ui/bg_<mode>.webp` — `src/ui/screens/menu.js` 의 모드 id (`quick` `cup` `dream` `practice` `watch` `settings` `help`) | 1920×1080, 불투명, 250 KB 이하. `img_finish.py key` 는 모드 id 가 아니면 거절 | 지금의 CSS 배경 (읽는 코드 아직 없음 — 5.1-1 · 3 모드 선택 화면, ui 화면 쪽) | ui |
+| 경기장 카드 (새) | `ui/pitch_<pitchId>.webp` | 1280×720, 불투명, 150 KB 이하 — 경기장 선택 카드 · 로딩 그림 | 지금의 카드 (읽는 코드 아직 없음 — 5.1-1 · 3 경기장 선택 · 로딩, ui 화면 쪽) | ui |
+| UI 틀 (새) | `ui/frame_<name>.webp` | 9조각 판(모서리 + 변 띠, 가운데는 비움), CSS `border-image` 로 늘린다. `tools/pipeline/img_finish.py nineslice` 가 틀 그림에서 잘라 붙이고 CSS 한 줄을 알려 준다 | CSS 테두리 (읽는 코드 아직 없음 — 5.1-2 UI 키트 CSS, ui css 쪽) | ui |
+| UI 단추 (새) | `ui/btn_<name>.webp` — 예 `btn_primary` `btn_primary_hover` `btn_primary_down` (3상태) | 투명, 한 변 512 이하, 40 KB 이하. 늘어나는 단추는 `nineslice` 로 판을 만든다 | CSS 단추 (읽는 코드 아직 없음 — 5.1-2 UI 키트 CSS, ui css 쪽) | ui |
 | 효과음 | `audio/sfx/<name>.mp3` | 44.1 kHz 모노, 2초 이하 | 합성음 (13.6절) | audio |
-| 음악 | `audio/music/<id>.mp3` — `menu` `match_a` `match_b` `match_c` `match_d` `golden` `victory` `defeat` | 스테레오, 순환점 = 파일 끝 | 합성 순서기 (13.6절) | audio |
+| 음악 | `audio/music/<id>.mp3` — `menu` `match_a` `match_b` `match_c` `match_d` `golden` `victory` `defeat` | 스테레오, 순환점 = 파일 끝 (`victory` `defeat` 는 한 번). 경기 받기에서 그 경기장의 음악 + `golden` `victory` `defeat` 를 받는다 (`src/audio/index.js` — 이미 읽음) | 합성 순서기 (13.6절) | audio |
 | 배경음 | `audio/amb/<id>.mp3` — `pitch.ambience` 의 값 (`stadium` `village` `waves` `space` `wind_cold` `lava` `court` `desert_wind`) | 스테레오, 순환 | 걸러 낸 잡음 합성 | audio |
 | 음성 | `audio/voice/<heroId>_<shout\|goal\|hit>.mp3` | 모노, 1.5초 이하 | `hero.voice` 로 정한 합성 기합 | audio |
-| 필살기 이름 외침 | `audio/voice/sp_<specialId>.mp3` (그 경기 영웅들의 필살기만 받는다) | 모노, 2초 이하 | `<heroId>_shout` → 필살기 이름의 합성 기합 | audio |
-| 해설 | `audio/voice/ann_<key>.mp3` — `voice.js` 의 `ANNOUNCER_KEYS` 16개 | 모노 | 말소리 합성 (`babble`) | audio |
+| 필살기 이름 외침 | `audio/voice/sp_<specialId>.mp3` (그 경기 영웅들의 필살기만 받는다) | 모노, 2초 이하 (이미 읽음: `src/audio/index.js` 받기 · `voice.js`) | `<heroId>_shout` → 필살기 이름의 합성 기합 | audio |
+| 해설 | `audio/voice/ann_<key>.mp3` — `voice.js` 의 `ANNOUNCER_KEYS` 16개 | 모노 (이미 읽음: `src/audio/index.js` 받기 · `voice.js`) | 말소리 합성 (`babble`) | audio |
 | 글꼴 | `fonts/*` (`css/fonts.css` 가 부른다) | 이미 있음 | CSS 변수 `--font-title` `--font-ui` `--font-body` 의 뒤쪽 시스템 글꼴 | ui |
-| 붓글씨 글꼴 | `fonts/brush.woff2`, 라이선스 `fonts/LICENSE-east-sea-dokdo.txt` | East Sea Dokdo(SIL OFL 1.1) 부분 집합, 100 KB 이하: 데이터 · `text.js` 의 이름 · 외침 · 의성어 · 대사에 쓰는 글자 + 자주 쓰는 한글 200자. 이름이 바뀌면 `tools/pipeline/brush_font.mjs` 로 다시 만든다 | `--font-title` (CSS 글꼴 목록의 뒤쪽) | ui · gfx-fx (컷인 · 콤보 · 의성어) |
+| 붓글씨 글꼴 | `fonts/brush.woff2`, 라이선스 `fonts/LICENSE-east-sea-dokdo.txt` | East Sea Dokdo(SIL OFL 1.1) 부분 집합, 100 KB 이하: 데이터 · `text.js` 의 이름 · 외침 · 의성어 · 대사에 쓰는 글자 + 자주 쓰는 한글 200자. 이름이 바뀌면 `tools/pipeline/brush_font.mjs` 로 다시 만든다 | `--font-title` (CSS 글꼴 목록의 뒤쪽 — 부르는 코드 아직 없음: 5.1-10 의 `css/fonts.css` `@font-face` + 경기 받기, ui css · HUD 쪽) | ui · gfx-fx (컷인 · 콤보 · 의성어) |
 
 - 이름은 **데이터의 id 그대로**다(`roster.json` 의 `heroes[].id` · `teams[].id` · `summons[].id`, `pitches.js` 의 `id`). 소문자 · 숫자 · 밑줄만 쓴다. 그림은 WebP, 소리는 MP3 만 받는다(iOS Safari 까지 한 가지로 된다).
 - 영웅 GLB 에 든 클립(리깅할 때 딸려 온 한 개)은 **쓰지 않는다.** 동작은 모두 공용 클립 묶음에서 온다.
 - 받은 파일을 이 표의 열쇠로 다듬는 도구(크기 · 예산 · 알파 · 크기 맞추기 · 순환)는 `tools/pipeline/README.md` 의 "페이블 받은 함 → 게임": 영웅 `run_team.mjs`, 그림 `img_finish.py`, 소리 `audio_finish.py`. 규격의 한 곳은 `tools/pipeline/asset_specs.json` 이다.
+- 지금 파일을 읽는 열쇠: 영웅 모델 · 초상 · 컷인(`<heroId>` · `_ult`) · 소품 · 공 · 클립 · 바닥 · 하늘 띠 · 관중 카드 · 플립북 · 소리 전부(효과음 · 음악 · 배경음 · 음성 · `sp_` · `ann_`) · 글꼴(`fonts.css` 의 것). 표에서 "읽는 코드 아직 없음" 인 열쇠(`ui/*` 전부, `portraits/<id>_full`, `cutins/<specialId>`, `tex/fx/<name>` 정지 질감 · `brush_*`, `props/weapon_*`, `fonts/brush.woff2`)는 파일을 넣어도 아직 바뀌지 않는다 — 괄호 안의 FABLE_PLAN 5.1 단계가 읽는 곳을 더한다.
 
 **`assets/manifest.json`** — 있는 파일의 목록. 없는 파일을 찔러 보느라 404 가 쏟아지는 것을 막는다.
 
@@ -2612,6 +2619,16 @@ strafe_l/r  uplegL.rz = +14 × cos θ, uplegR.rz = +14 × cos θ, 무릎 K 25, �
 - 수치는 출발점이다. `?scene=viewer&ph=1&clip=proc:<이름>` 으로 보며 다듬되 **이름과 이벤트는 바꾸지 않는다.**
 
 ---
+
+### 14.8 동작 층 (`src/gfx/chars/motion.js`)
+
+`Animator` 위에 붙는 층이다 (`animator.mo`). 있으면 `Animator.sync` · `tick` 이 그쪽으로 가고, 없으면(읽지 못함) 14.1–14.2 의 두 층 섞기가 그대로 그린다. `chars.js` 는 `ensureLib` 에서 글자 그대로의 `import('./chars/motion.js')` 로 늦게 읽고, 선수마다 `new Motion(animator, { quality })` 를 붙인다.
+
+- `_syncActor`: `yaw = mo.yaw(p, yaw, frame, tp, alpha)`(보이는 방향 용수철) → 뿌리를 놓은 뒤 `mo.lean(root)`(기울임 · 디딤발 축의 뿌리 옮김) → 자세(`sync`) → 다시 뿌리 · `mo.lean(root)` → 보이면 `mo.post()`(발 IK · 디딤발 기록) → `updateMatrixWorld`.
+- 바탕 층 하나 + 관성 섞기(5차 곡선, 섞는 시간은 `MOTION.blend` 표), 걸음 섞임(속도 · 방향 · 위상), 이어지는 덧입힘(바라보기 · 맞은 흔들림 · 버둥 · 발 IK). 프레임마다 새 객체를 만들지 않는다.
+- 동작 상태(킥 · 공중 · 타격 · 밀치기 · 슬라이딩 · 필살기 · GK 다이빙 · 회피 · 돌기)에서는 보이는 방향의 차와 뿌리 옮김이 접촉(시작) 틱까지 0 이 된다 — 그 프레임의 방향 · 자리는 sim 그대로.
+- probe 가 읽는 칸: `animator.layerW`(바탕 층이 다 들어온 몫), `locoDomW`(걸음 섞임의 으뜸 클립 무게), `fadeLen`, `cur.name` · `cur.tau`.
+- 수치 · 전후 측정 · 다음 팀을 위한 동작 칸: ANIM 13장.
 
 ## 15. 정규 클립의 리타깃 (three.js)
 

@@ -4,12 +4,30 @@
 
 import { t, clean } from '../text.js';
 
-/** 결과 화면의 머리글 열쇠: 사람 팀의 눈으로 (사람이 없으면 '경기 종료') */
+const SLOT_ROLES = ['GK', 'DF', 'MF', 'FW', 'FW'];
+
+/** 결과 화면의 머리글 열쇠: 사람 팀의 눈으로. 사람이 없으면(관전 · 둘 다 사람) 이긴 팀 이름을 넣는 열쇠 */
 export function resultKey(summary, humanTeam) {
   if (!summary) return 'result.end';
   if (summary.winner === -1) return 'result.draw';
   if (humanTeam === 0 || humanTeam === 1) return summary.winner === humanTeam ? 'result.win' : 'result.lose';
+  if (summary.winner === 0 || summary.winner === 1) return summary.judged ? 'result.teamJudged' : 'result.teamWin';
   return 'result.end';
+}
+
+/** 판정 · 골든골 한 줄의 열쇠: 판정이면 사람 팀의 눈으로 판정승 | 판정패, 사람이 없으면 중립 */
+export function noteKey(summary, humanTeam) {
+  if (!summary) return null;
+  if (summary.judged) {
+    if (humanTeam === 0 || humanTeam === 1) return summary.winner === humanTeam ? 'result.judgedWin' : 'result.judgedLose';
+    return 'result.judgedBy';
+  }
+  return summary.golden ? 'result.golden' : null;
+}
+
+function sideName(s, i) {
+  const side = (i === 0 ? s.home : s.away) || {};
+  return clean(side.name || side.short || '');
 }
 
 /** Summary 의 두 팀 기록 → [열쇠, 홈 값, 원정 값] 줄 */
@@ -47,22 +65,22 @@ export default function result(ui, params = {}) {
     name: 'result',
     cls: 'ui-result',
     step: params.note || null,
-    title: t(resultKey(summary, humanTeam)),
+    title: t(resultKey(summary, humanTeam), { team: summary && summary.winner >= 0 ? sideName(s, summary.winner) : '' }),
     back: params.back !== undefined ? params.back : 'menu',
     build: (panel, kit) => {
       const sc = kit.el('div', 'ui-scoreline', panel);
       for (let i = 0; i < 2; i++) {
-        const side = (i === 0 ? s.home : s.away) || {};
-        const name = kit.el('span', 'ui-sc-name', null, clean(side.name || side.short || ''));
+        const name = kit.el('span', 'ui-sc-name', null, sideName(s, i));
         name.style.borderBottomColor = teamColor(ui, s, intent, i);
         if (i === 0) { sc.appendChild(name); kit.el('span', 'ui-sc-num', sc, `${s.score[0]} : ${s.score[1]}`); } else sc.appendChild(name);
       }
-      if (s.judged) kit.el('div', 'ui-note', panel, t('result.judged'));
-      else if (s.golden) kit.el('div', 'ui-note', panel, t('result.golden'));
+      const nk = noteKey(summary, humanTeam);
+      if (nk) kit.el('div', 'ui-note', panel, t(nk));
       const mvp = (s.players || []).find((p) => p.id === s.mvp);
       if (mvp) {
         const row = kit.el('div', 'ui-mvp', panel);
-        row.appendChild(ui.portrait(mvp.heroId, 64));
+        // 띠는 칸의 역할 (선수 id = 팀 x 5 + 칸 번호, 칸은 GK DF MF FW FW — 드림팀은 영웅의 본래 역할과 다를 수 있다)
+        row.appendChild(ui.portrait(mvp.heroId, 64, undefined, SLOT_ROLES[mvp.id % 5]));
         let name = mvp.heroId;
         try { name = ui.ctx.data.getHero(mvp.heroId).name; } catch { name = mvp.heroId; }
         const col = kit.el('div', 'ui-mvp-text', row);

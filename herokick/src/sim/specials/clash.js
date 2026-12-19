@@ -299,7 +299,8 @@ function parryVel(match, gk, speed, up) {
   const b = match.ball;
   const d = dirOf(gk.team);
   const side = b.z >= gk.z ? 1 : -1;
-  const ang = Math.atan2(side * 0.866, d * 0.5) + (rand(rng) * 2 - 1) * PARRY.sideJitter;
+  // GDD 10.3 · GAMEPLAY_SPEC §5.0: 위쪽(+x′)으로 30° 기운 옆 방향 (yaw = atan2(x, z)). 예전 식은 x · z 가 바뀌어 팀 1 의 쳐낸 공이 자기 골문 쪽으로 갔다
+  const ang = Math.atan2(d * 0.5, side * 0.866) + (rand(rng) * 2 - 1) * PARRY.sideJitter;
   const v = speed == null ? randRange(rng, PARRY.speedMin, PARRY.speedMax) : speed;
   const vy = up == null ? randRange(rng, PARRY.upMin, PARRY.upMax) : up;
   return { x: Math.sin(ang) * v, y: vy, z: Math.cos(ang) * v };

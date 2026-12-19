@@ -10,7 +10,7 @@
 
 import { BALANCE } from '../../data/index.js';
 import { neutral, driveButtons, predictCheap, diffOf, dummyOf } from './util.js';
-import { analyzeTeam, computeEtas, initTeamMemory } from './team.js';
+import { analyzeTeam, computeEtas, initTeamMemory, prepTeams } from './team.js';
 import { thinkField } from './field.js';
 import { thinkGK, gkSpecialDecision } from './gk.js';
 
@@ -22,6 +22,7 @@ function playerMemory() {
     spPoss: -1, dsPoss: -1, dDec: 0, chg: -1, chgAt: 0, cSeen: -1, cAt: 0, lunge: 0,
     thr: -1, thrAt: 0, thrDo: 0,     // 반사: 지금 보고 있는 공격자 · 처음 본 틱 · 굴린 결과
     lastChain: 0, tech: 0, aerDo: 0, otDo: 0, otWait: 0, mk: -1,
+    holdT: 0, cornT: 0, armK: -1, barge: false, ptx: 0, ptz: 0, pRole: -1,   // 공을 가진 틱 · 구석 틱 · 준비한 크로스(pass.tick) · 어깨치기 누름 (GAMEPLAY_SPEC §5.3 · 5.6)
     seen: -1, sz: 0, sy: 0, st: 0, rel: -1,   // 골키퍼
   };
 }
@@ -38,10 +39,14 @@ export function thinkAI(match) {
   const b = match.ball;
   predictCheap(match);
   if (b.mode !== 'owned' && b.mode !== 'held') computeEtas(match);
-  const C0 = analyzeTeam(match, 0);
-  const C1 = analyzeTeam(match, 1);
+  prepTeams(match);
+  const C0 = analyzeTeam(match, 0, diffOf(match, 0));
+  const C1 = analyzeTeam(match, 1, diffOf(match, 1));
+  // 킥오프 직후 첫 틱: 골 · 하프타임 전에 예약해 둔 누름(슛 충전 등)과 계획을 버린다 — 센터 서클에서 묵은 슛이 나가지 않게
+  const fresh = match.phaseTick === 0;
   for (const p of match.players) {
     if (p.ctrl !== -1) continue;
+    if (fresh) { p.ai.hold = 0; p.ai.btn = ''; p.ai.plan = 0; p.ai.otDo = 0; }
     neutral(p.cmd);
     if (p.state === 'out') { p.ai.hold = 0; continue; }
     const dummy = dummyOf(match, p.team);

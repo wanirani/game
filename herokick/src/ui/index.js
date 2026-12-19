@@ -63,6 +63,23 @@ export class UI {
     this._bg = null;
     this._bgCheck = 0;
     if (ctx.bus) ctx.bus.on('menu:nav', (ev) => this._nav(ev && ev.dir));
+    // 마우스가 가만히 있는데 새 화면의 칸이 그 밑에 깔리면 브라우저가 pointerenter 를 낸다 — 그것으로 고르면
+    // 키보드로 고른 칸을 빼앗는다(경기 설정에서 Enter 가 "다음" 대신 그 줄을 바꾼다). 마지막 포인터 자리를 기억해 두고
+    // 화면이 뜬 뒤 실제로 움직였을 때만 마우스로 고른다.
+    this._ptr = null;
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      const at = (ev) => { if (ev.pointerType === 'mouse') this._ptr = { x: ev.clientX, y: ev.clientY }; };
+      document.addEventListener('pointermove', at, true);
+      document.addEventListener('pointerdown', at, true);
+    }
+  }
+
+  /** 이 포인터 사건이 화면이 뜬 뒤의 실제 움직임인가 (가만히 있는 마우스 밑에 칸이 깔린 것이 아닌가) */
+  _moved(cur, ev) {
+    if (cur.moved) return true;
+    const o = cur.ptr0;
+    if (!o || Math.abs(ev.clientX - o.x) > 2 || Math.abs(ev.clientY - o.y) > 2) cur.moved = true;
+    return cur.moved;
   }
 
   t(key, vars) { return text(key, vars); }
@@ -120,7 +137,7 @@ export class UI {
   /** → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다 (20.8절) */
   pauseMenu() { return this.show('pause', { drill: this.drill }); }
 
-  portrait(heroId, size, team) { return portraitEl(this.ctx, heroId, size, team); }
+  portrait(heroId, size, team, role) { return portraitEl(this.ctx, heroId, size, team, role); }
 
   banner(textValue, opts = {}) { this.hud.banner(textValue, { color: opts.color, ticks: opts.ticks, rank: opts.rank || 'normal', sub: opts.sub }); }
 
@@ -209,7 +226,7 @@ export class UI {
     if (spec.step) el('div', 'ui-step', panel, spec.step);
     if (spec.title) el('div', 'ui-head', panel, spec.title);
     if (spec.sub) el('div', 'ui-sub', panel, spec.sub);
-    const cur = { name: spec.name, el: root, items: [], focus: -1, silent: !!spec.silent, back: spec.back, overlay: !!spec.overlay, done: null };
+    const cur = { name: spec.name, el: root, items: [], focus: -1, silent: !!spec.silent, back: spec.back, overlay: !!spec.overlay, done: null, ptr0: this._ptr, moved: false };
     const kit = {
       el, t: text, root, panel,
       item: (node, opts = {}) => this._addItem(cur, node, opts),
@@ -257,7 +274,9 @@ export class UI {
     cur.items.push(item);
     if (item.disabled) node.classList.add('ui-disabled');
     node.addEventListener('pointerdown', (ev) => { item.lastPointer = ev.pointerType || 'mouse'; });
-    node.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && this.cur === cur) this._focus(i, true); });
+    const hover = (ev) => { if (ev.pointerType === 'mouse' && this.cur === cur && cur.focus !== i && this._moved(cur, ev)) this._focus(i, true); };
+    node.addEventListener('pointerenter', hover);
+    node.addEventListener('pointermove', hover);
     node.addEventListener('click', () => {
       if (this.cur !== cur || (item.disabled && !item.focusable)) return;
       const wasFocused = cur.focus === i;
@@ -278,6 +297,8 @@ export class UI {
       const valueEl = el('span', 'ui-row-value', ctl);
       const right = el('button', 'ui-arrow', ctl, '>');
       left.type = 'button'; right.type = 'button';
+      // 고를 것이 하나뿐이면(언어 등) 화살표는 아무 일도 하지 않으니 감춘다 (자리는 남겨 줄을 맞춘다)
+      if (r.options.length < 2) box.classList.add('ui-choice-one');
       let index = Math.max(0, r.options.findIndex((o) => o.value === r.value));
       const paint = () => { valueEl.textContent = r.options[index] ? r.options[index].label : ''; };
       paint();

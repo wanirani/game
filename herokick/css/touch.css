@@ -130,7 +130,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: clip;
-  font-size: calc(clamp(11, var(--tp-d) * 0.17, 15) * var(--tp-k) * 1px);
+  font-size: max(11px, calc(clamp(11, var(--tp-d) * 0.17, 15) * var(--tp-k) * 1px));
   line-height: 1.05;
   letter-spacing: -0.02em;
   color: #f4efe2;
@@ -160,7 +160,9 @@
 }
 .tp-sw-a::after { right: 0; transform: translateY(-50%) rotate(45deg); }
 .tp-sw-b::after { left: 0; transform: translateY(-50%) rotate(-135deg); }
-.tp-btn-switch .tp-btn-label { font-size: calc(11px * var(--tp-k)); }
+.tp-btn-switch .tp-btn-label { font-size: max(11px, calc(11px * var(--tp-k))); }
+/* 가장 작은 단추(전환)도 44 px 아래로 줄지 않게 (GDD 17장 최소 크기) */
+.tp-btn { min-width: 44px; min-height: 44px; }
 
 /* 누름: 12% 커지고 밝아진다 (GDD 17.2). 진동은 touch.js 가 input.rumble 로 */
 .tp-btn.tp-held { opacity: 1; }

@@ -93,6 +93,8 @@ export default function teamselect(ui, params = {}) {
     const cols = kit.el('div', 'ui-cols', panel);
     const grid = kit.el('div', 'ui-grid ui-grid-4', cols);
     const detail = kit.el('div', 'ui-detail', cols);
+    let msg = null;   // 이미 고른 팀을 보고 있을 때의 알림 (결정이 아무 일도 하지 않는 까닭)
+    const say = (on) => { if (msg) msg.textContent = on ? t('team.taken') : ''; };
     for (const info of infos) {
       const card = kit.el('div', 'ui-card ui-team-card' + (info.kind !== 'nation' ? ' ui-card-extra' : ''), grid);
       const band = kit.el('div', 'ui-card-band' + (info.kind === 'random' ? ' ui-swatch-random' : ''), card);
@@ -108,13 +110,23 @@ export default function teamselect(ui, params = {}) {
           if (!isTaken) current = info;
           for (const c of grid.children) c.classList.toggle('ui-picked', c === card && !isTaken);
           renderRoster(kit, detail, ui, info, isTaken ? takenLabel : null);
+          say(isTaken);
         },
       });
       if (current && info.value === current.value) spec.focus = i;
     }
     const buttons = kit.el('div', 'ui-btnrow', panel);
     kit.row(buttons, { kind: 'button', label: t('common.back'), value: '', sfx: 'ui_back' });
-    kit.row(buttons, { kind: 'button', label: t('pick.select'), cls: 'ui-btn-go', onActivate: () => (current && !shownTaken ? current.value : undefined) });
+    kit.row(buttons, {
+      kind: 'button', label: t('pick.select'), cls: 'ui-btn-go',
+      onActivate: () => {
+        if (current && !shownTaken) return current.value;
+        say(true);
+        kit.sfx('ui_back');
+        return undefined;
+      },
+    });
+    msg = kit.el('div', 'ui-note ui-pick-msg', panel, '');
     if (current) renderRoster(kit, detail, ui, current, null);
   };
   return ui.screen(spec);

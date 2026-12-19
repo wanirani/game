@@ -21,9 +21,10 @@ const THEME = {
   palace: { birds: [0, 4, 6], bird: ['#22252E', 0, -32, 13, 19, 0], flicker: ['palace_stone_lantern'], drums: 'palace_drum' },
   desert: { devils: [1, 2, 3], dust: '#E3C584', haze: [4, 6, 10], dunes: 'desert_dune', sway: ['desert_palm'] },
 };
-const WHITE = new THREE.Color(1, 1, 1), ORANGE = new THREE.Color('#FF6A2A'), GREY = new THREE.Color(0.35, 0.33, 0.32);
+const WHITE = new THREE.Color(1, 1, 1), ORANGE = new THREE.Color('#FF6A2A'), GREY = new THREE.Color(0.35, 0.33, 0.32), SOOT = new THREE.Color(0.16, 0.13, 0.12);
 const WARM = new THREE.Color('#FFE6B8'), GOLDC = new THREE.Color('#FFC040');
 const Q = 32;                                     // cue queue slots
+const GOLD_LV = [0.5, 0.65, 0.8, 0.9, 1];        // golden-goal grade per stage
 // cue ids
 const C_SCAT = 1, C_CRACK = 2, C_LANT = 3, C_SPRAY = 4, C_COMET = 5, C_STAR = 6, C_PETAL = 7, C_GEYSER = 8, C_SPLASH = 9, C_GLIT = 10, C_ERUPT = 11;
 
@@ -76,13 +77,13 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   // ── pitch light pools (slots 0-3 night floodlights, 4 spot/sweep, 5 impact) ──
   const gm = ground && (ground.ground || ground).material;
   const pool = gm && gm.isMeshStandardMaterial ? patchGround(gm) : null;
-  if (pool && look.ground.type === 'ice') gm.roughness = 0.42;        // D10 glare blob (pitch.js ROUGH.ice 0.28)
+  if (pool && look.ground.type === 'ice') gm.roughness = 0.55;        // D10 glare blob (pitch.js ROUGH.ice 0.28; 0.42 still washed the centre circle)
   const flood = matsOf('floodlight').map((m) => {
     const p = new THREE.Vector3(0, 12.7, 0.34).applyMatrix4(m);
     const aim = new THREE.Vector3(p.x * 0.45, 0, p.z * 0.45);
     return { p, aim };
   });
-  if (pool && dark && bloom) flood.forEach((f, i) => { if (i < 4) { pool.uPool.value[i].set(f.aim.x, f.aim.z, 14, 0.35); pool.uPoolC.value[i].copy(WARM); } });
+  if (pool && dark && bloom) flood.forEach((f, i) => { if (i < 4) { pool.uPool.value[i].set(f.aim.x, f.aim.z, 16, 0.9); pool.uPoolC.value[i].copy(WARM); } });
   const aur = look.sky.aurora;
   if (pool && aur) { pool.uAurC0.value.set(aur.colors[0]); pool.uAurC1.value.set(aur.colors[1]); }
 
@@ -114,6 +115,8 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   const trees = th.leaves ? matsOf(th.leaves).map((m) => [m.elements[12], m.elements[13] + 6.5 * Math.cbrt(m.determinant()), m.elements[14]]) : [];
   const dunes = th.dunes ? matsOf(th.dunes).map((m) => [m.elements[12] * 0.55, 6, m.elements[14] * 0.55]) : [];
   const stands = (props.anchors && props.anchors.stand) || [];
+
+  if (sky.loadBand) sky.loadBand(id).catch(() => false);   // Fable band tex/sky/<id>.webp (R9: no request when the manifest lacks it)
 
   // ── state ──
   let rig = null, m = null, realT = 0, worldT = 0, warm = 0;
@@ -162,6 +165,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
     if (!cone) return;
     bursts.emit('bomb', cone.x, cone.y - 2, cone.z, big ? n3([30, 60, 90]) : n3([20, 40, 60]), null, null, big ? 1.15 : 1);
     bursts.emit('ash', cone.x, cone.y + 3, cone.z, 8, null, null, 1);
+    bursts.emit('ember', 0, 14, -27, big ? n3([60, 140, 220]) : n3([30, 70, 120]));   // ember rain over the far stands: what the play camera sees
     const lobs = big ? n3([4, 8, 12]) : n3([2, 4, 6]);
     for (let i = 0; i < lobs; i++) {
       const tx = R(-34, 34), tz = R(-44, -24), T = R(3.4, 4.4);
@@ -208,7 +212,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
       case C_STAR: star(); break;
       case C_PETAL: for (let i = 0; i < 5; i++) bursts.emit('petal', R(-22, 22), R(12, 16), R(-12, 10), Math.round(n3([60, 150, 300]) / 10), null, i % 2 ? team[a] : null); break;
       case C_GEYSER: bursts.emit('geyser', -24 + a * 16, 0, R(-32, -28), n3([20, 40, 60])); break;
-      case C_SPLASH: bursts.emit('spark', x, 0.4, z, n3([6, 12, 18]), ORANGE, null, 1); bursts.emit('smoke', x, 0.8, z, 2); break;
+      case C_SPLASH: bursts.emit('spark', x, 0.4, z, n3([6, 12, 18]), ORANGE, null, 1); bursts.emit('smoke', x, 0.8, z, 2, SOOT, GREY); break;
       case C_GLIT: bursts.emit('glitter', a ? 24 : -24, 1, 0, n3([60, 120, 200]), team[a], null, 1); break;
       case C_ERUPT: erupt(!!a); break;
       default: break;
@@ -235,7 +239,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
     if (trees.length && tier && worldT >= S.tLeaf) { const t = trees[(rnd() * trees.length) | 0]; bursts.emit('leaf', t[0] + R(-2, 2), t[1], t[2] + R(-2, 2), 1); S.tLeaf = worldT + 0.4; }
     if (dunes.length && tier && worldT >= S.tDune) {
       const k = worldT - S.gustDev < 6 ? 4 : 1;
-      for (const d of dunes) bursts.emit('dune', d[0], d[1], d[2], Math.round(6 * k * (tier === 2 ? 1 : 0.5)));
+      for (let i = 0; i < dunes.length; i++) bursts.emit('dune', dunes[i][0], dunes[i][1], dunes[i][2], Math.round(6 * k * (tier === 2 ? 1 : 0.5)));
       S.tDune = worldT + 0.3;
     }
   }
@@ -244,44 +248,46 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   function beamFrame() {
     beams.begin();
     const k = 1 + 1.5 * (rig ? rig.mod.strobe : 0);
-    if (night && tier) for (const f of flood) beams.add(f.p.x, f.p.y, f.p.z, f.aim.x + Math.sin(realT * 0.3 + f.p.x) * 1.5, 0, f.aim.z, 7, WARM, 0.45 * k);
+    if (night && tier) for (let i = 0; i < flood.length; i++) { const f = flood[i]; beams.add(f.p.x, f.p.y, f.p.z, f.aim.x + Math.sin(realT * 0.3 + f.p.x) * 1.5, 0, f.aim.z, 7, WARM, 0.6 * k); }
     if (tower) {
       const a = realT * Math.PI * 0.5;
-      beams.add(tower.x, tower.y - 1.6, tower.z, tower.x + Math.cos(a) * 70, tower.y - 6, tower.z + Math.sin(a) * 70, 6, WARM, dark ? 1.2 : 0.5);
+      beams.add(tower.x, tower.y - 1.6, tower.z, tower.x + Math.cos(a) * 70, tower.y - 6, tower.z + Math.sin(a) * 70, 6, WARM, dark ? 1.2 : 0.3);
     }
-    if (S.spot > 0.01) beams.add(S.spotX, 17, S.spotZ - 5, S.spotX, 0, S.spotZ, 2.8, WHITE, 0.9 * S.spot);
+    if (S.spot > 0.01) beams.add(S.spotX, 17, S.spotZ - 5, S.spotX, 0, S.spotZ, 2.6, WHITE, 0.6 * S.spot);
     const sw = realT - S.sweep;
-    if (sw >= 0 && sw < 1.8) { const x = -30 + 60 * Math.min(1, sw / 1.4), e = Math.sin(Math.PI * Math.min(1, sw / 1.8)); for (const s of [-1, 1]) beams.add(s * 30, 22, -26, x * s, 0, 0, 5, WARM, 0.8 * e); }
+    if (sw >= 0 && sw < 1.8) { const x = -30 + 60 * Math.min(1, sw / 1.4), e = Math.sin(Math.PI * Math.min(1, sw / 1.8)); for (let s = -1; s < 2; s += 2) beams.add(s * 30, 22, -26, x * s, 0, 0, 5, WARM, 0.8 * e); }
     const gt = realT - S.goldenT;
     if (gt >= 0 && gt < 5) {
       const e = Math.sin(Math.PI * gt / 5), sx = gt < 1.5 ? 0 : Math.sin((gt - 1.5) * 1.8) * 18;
-      for (const s of [-1, 1]) beams.add(s * 30, 22, -26, sx * s, 0, 0, 5, GOLDC, 1.1 * e);
+      for (let s = -1; s < 2; s += 2) beams.add(s * 30, 22, -26, sx * s, 0, 0, 5, GOLDC, 1.1 * e);
     }
-    if (S.clash) for (const s of [-1, 1]) beams.add(s * 30, 22, -26, S.clashX, 0, S.clashZ, 4, WHITE, 0.8);
+    if (S.clash) for (let s = -1; s < 2; s += 2) beams.add(s * 30, 22, -26, S.clashX, 0, S.clashZ, 4, WHITE, 0.8);
     return beams.end();
   }
 
   function propsFrame(dt) {
     flkU.value.x = realT;
     lavaU.value.x = worldT;
-    if (night && floodMats.length && rig) for (const [mt, k] of floodMats) mt.emissiveIntensity = k * (1 + 1.5 * rig.mod.strobe);
-    if (lanterns.length) { const b = 1 + 1.5 * Math.max(0, 1 - (realT - S.lantBoost) / 3); for (const [mt, k] of lanterns) mt.emissiveIntensity = k * b; }
-    if (lavaMats.length) for (const [mt, k] of lavaMats) mt.emissiveIntensity = k * (1 + 1.5 * S.erupt);
+    if (night && rig) for (let i = 0; i < floodMats.length; i++) floodMats[i][0].emissiveIntensity = floodMats[i][1] * (1 + 1.5 * rig.mod.strobe);
+    const lb = 1 + 1.5 * Math.max(0, 1 - (realT - S.lantBoost) / 3);
+    for (let i = 0; i < lanterns.length; i++) lanterns[i][0].emissiveIntensity = lanterns[i][1] * lb;
+    for (let i = 0; i < lavaMats.length; i++) lavaMats[i][0].emissiveIntensity = lavaMats[i][1] * (1 + 1.5 * S.erupt);
     swayU.value.set(worldT, 1 + (hazards && hazards.gust ? hazards.gust.k * 2 : 0));
-    for (const [mt, k, base, j] of blink) {
+    for (let i = 0; i < blink.length; i++) {
+      const mt = blink[i][0], k = blink[i][1], base = blink[i][2], j = blink[i][3];
       const on = j ? (realT % 2) < 0.25 : (realT % 1) < 0.5, d = realT - S.dome;
       mt.emissiveIntensity = k * (on || d < 6 ? 1 : 0.15);
       if (d >= 0 && d < 6 && !j) mt.emissive.copy(team[S.domeTeam]); else mt.emissive.copy(base);
     }
-    for (const o of boats) { mtx.makeRotationZ(Math.sin(worldT * 0.9 + o.i * 2) * 0.04).setPosition(0, Math.sin(worldT * 1.3 + o.i) * 0.12, 0); mtx.premultiply(o.em).multiply(o.node); o.ms.setMatrixAt(o.i, mtx); o.ms.instanceMatrix.needsUpdate = true; }
+    for (let i = 0; i < boats.length; i++) { const o = boats[i]; mtx.makeRotationZ(Math.sin(worldT * 0.9 + o.i * 2) * 0.04).setPosition(0, Math.sin(worldT * 1.3 + o.i) * 0.12, 0); mtx.premultiply(o.em).multiply(o.node); o.ms.setMatrixAt(o.i, mtx); o.ms.instanceMatrix.needsUpdate = true; }
     if (drums.length) {
       const golden = realT - S.goldenT < 1e5 && S.gold > 0, roll = realT - S.roll < 2;
       const mood = api.mood, hz = roll ? 4 : golden ? 2 + 0.15 * S.goldStage : mood && mood.chant > 0.4 ? mood.beatHz || 2 : 0;
       S.beatPh = hz ? (S.beatPh + dt * hz) % 1 : 0;
       const p = hz ? 1 + 0.04 * Math.pow(1 - S.beatPh, 3) : 1;
-      for (const o of drums) { mtx.makeScale(p, p, p).premultiply(o.em).multiply(o.node); o.ms.setMatrixAt(o.i, mtx); o.ms.instanceMatrix.needsUpdate = true; }
+      for (let i = 0; i < drums.length; i++) { const o = drums[i]; mtx.makeScale(p, p, p).premultiply(o.em).multiply(o.node); o.ms.setMatrixAt(o.i, mtx); o.ms.instanceMatrix.needsUpdate = true; }
     }
-    for (const o of earth) { q4.setFromAxisAngle(yAxis, worldT * 0.01 + 0.6); mtx.makeRotationFromQuaternion(q4).premultiply(o.em).multiply(o.node); o.ms.setMatrixAt(o.i, mtx); o.ms.instanceMatrix.needsUpdate = true; }
+    for (let i = 0; i < earth.length; i++) { const o = earth[i]; q4.setFromAxisAngle(yAxis, worldT * 0.01 + 0.6); mtx.makeRotationFromQuaternion(q4).premultiply(o.em).multiply(o.node); o.ms.setMatrixAt(o.i, mtx); o.ms.instanceMatrix.needsUpdate = true; }
   }
 
   const api = {
@@ -321,7 +327,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
         case 'golden': {
           const st = ev.stage | 0;
           if (st === 0) { if (r) r.cue('dim', 0.5, 0.6); S.goldenT = realT; }
-          S.gold = [0.5, 0.65, 0.8, 0.9, 1][Math.min(4, st)];
+          S.gold = GOLD_LV[Math.min(4, st)];
           S.goldStage = st;
           if (r) r.cue('gold', S.gold);
           break;
@@ -376,7 +382,9 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
         pool.uPool.value[5].set(S.impX, S.impZ, 5, ia < 0.8 ? 1.5 * (1 - ia / 0.8) : 0);
         pool.uPoolC.value[5].copy(impC);
         if (aur) pool.uAur.value.set(0.12 * S.aurora * (night ? 1.3 : 1), worldT, 0, 0);
-        pool.uLava.value = id === 'volcano' ? (0.75 + 0.25 * Math.sin(Math.PI * 0.5 * worldT)) * (1 + 2 * S.erupt) : 1;
+        pool.uLava.value = id === 'volcano' ? (0.75 + 0.25 * Math.sin(Math.PI * 0.5 * worldT)) * (1 + 0.8 * S.erupt) : 1;
+        const dk = rig ? 0.5 + 0.5 * rig.mod.dimH : 1, gk = rig ? 0.6 * rig.mod.gold : 0;   // pitch grade: dims and the golden tint (R8)
+        pool.uGrade.value.setRGB(dk * (1 + 0.1 * gk), dk * (1 - 0.03 * gk), dk * (1 - 0.32 * gk));
       }
       propsFrame(dt);
       // life primitives

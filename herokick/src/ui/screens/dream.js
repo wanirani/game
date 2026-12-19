@@ -110,7 +110,7 @@ function editScreen(ui, st) {
         kit.el('span', 'ui-tag ui-tag-role', head, t('role.' + SLOT_LABEL[i]));
         if (id && id === st.dream.captain) kit.el('span', 'ui-tag ui-tag-captain', head, t('dream.captain'));
         if (hero) {
-          card.appendChild(ui.portrait(hero.id, 72, { colors: st.dream.colors }));
+          card.appendChild(ui.portrait(hero.id, 72, { colors: st.dream.colors }, SLOT_LABEL[i]));   // 띠는 칸의 역할 (칩과 같게)
           kit.el('div', 'ui-dream-name', card, clean(hero.name));
           kit.el('div', 'ui-dream-from', card, clean(data.getTeam(hero.team).name));
         } else {
@@ -153,7 +153,7 @@ function renderHero(kit, box, ui, c, slotIndex) {
   const tags = kit.el('div', 'ui-roster-tags', col);
   kit.el('span', 'ui-tag', tags, clean(data.getTeam(hero.team).name));
   kit.el('span', 'ui-tag ui-tag-role', tags, t('role.' + hero.role));
-  if (c.at >= 0 && c.at !== slotIndex) kit.el('span', 'ui-tag ui-tag-captain', tags, t('dream.inTeam', { slot: SLOT_LABEL[c.at] }));
+  if (c.at >= 0 && c.at !== slotIndex) kit.el('span', 'ui-tag ui-tag-inteam', tags, t('dream.inTeam', { slot: SLOT_LABEL[c.at] }));
   const stats = kit.el('div', 'ui-stat-grid', box);
   for (const k of STATS) {
     const v = Math.max(0, Math.min(10, Number(hero.stats && hero.stats[k]) || 0));
@@ -218,14 +218,20 @@ export async function runDream(ui) {
   const saved = D.listDreams(ctx.save);
   const first = Math.max(0, saved.findIndex(Boolean));
   const st = { slot: first, dream: saved[first] || D.newDream(first), msg: '', focus: 'slot0' };
+  // 저장한 모습(없으면 새 팀) — 이것과 다르면 저장하지 않은 편성이 있다
+  let base = JSON.stringify(st.dream);
+  const dirty = () => JSON.stringify(st.dream) !== base;
+  const leaveOk = () => ui.confirm({ title: t('dream.leaveAsk'), body: t('dream.leaveBody'), yes: t('dream.leaveYes'), no: t('dream.leaveNo') });
   for (;;) {
     const a = (await editScreen(ui, st)) || { act: 'back' };
     st.focus = a.act;
+    if ((a.act === 'back' || a.act === 'slotTo') && dirty() && !(await leaveOk())) { st.focus = a.act === 'back' ? 'back' : 'slot'; continue; }
     if (a.act === 'back') return null;
     if (a.act === 'redraw') { st.focus = a.focus; continue; }
     if (a.act === 'slotTo') {
       st.slot = a.slot;
       st.dream = D.loadDream(ctx.save, a.slot) || D.newDream(a.slot);
+      base = JSON.stringify(st.dream);
       st.msg = '';
       st.focus = 'slot';
     } else if (a.act === 'pick') {
@@ -238,6 +244,7 @@ export async function runDream(ui) {
       const res = D.saveDream(ctx.save, st.slot, st.dream);
       if (!res.ok) { st.msg = ''; continue; }
       st.dream = res.dream;
+      base = JSON.stringify(st.dream);
       st.msg = t(res.persisted ? 'dream.saved' : 'dream.savedTemp', { n: st.slot + 1 });
       if (a.act === 'play') {
         const intent = await pickMatch(ui, false, 1, { home: 'dream' + st.slot });
@@ -249,6 +256,7 @@ export async function runDream(ui) {
       if (yes) {
         D.deleteDream(ctx.save, st.slot);
         st.dream = D.newDream(st.slot);
+        base = JSON.stringify(st.dream);
         st.msg = t('dream.deleted', { n: st.slot + 1 });
       }
       st.focus = 'slot';

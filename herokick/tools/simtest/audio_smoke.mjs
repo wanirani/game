@@ -415,6 +415,15 @@ await guard('풀림 · match 없음', async () => {
   // match.ents 에서 개체 종류를 찾는 갈래 (entType 이 없는 옛 모양)
   const withEnts = { ...matchAI, ents: [{ id: 1, type: 'wall' }, { id: 2, type: 'freeze' }] };
   fed += await feedAll('개체 목록', audio, withEnts);
+  // 날아오는 상대 필살 슛을 막는 필살 세이브의 컷인 (격돌 컷인 소리 갈래). 진짜 경기 한 판에 그런 장면이 나온다는 보장이 없어
+  // (AI 를 고치면 표본 경기가 바뀐다) 공의 필살 슛 주인이 상대 팀인 경기 모양을 지어 한 번 흘린다
+  {
+    const shooter = matchAI.players.find((p) => p.team === 0);
+    const keeper = matchAI.players.find((p) => p.team === 1);
+    const vsSave = { ...matchAI, ball: { ...matchAI.ball, sp: { by: shooter.id } } };
+    const ev = { ...baseEvent('special', { ...EVENT_TYPES.special }, 0), phase: 'cutin', kind: 'save', ultimate: false, by: keeper.id };
+    try { audio.onEvent(ev, vsSave); fed++; } catch (err) { fail('필살 세이브 컷인(상대 필살 슛) 이 던짐: ' + err.message); }
+  }
   // 돌려받은 소리 손잡이의 stop
   const v = audio.play('swing_heavy', { x: 3, z: 1 });
   if (!v || typeof v.stop !== 'function') fail('play 가 stop 이 있는 손잡이를 돌려주지 않음');

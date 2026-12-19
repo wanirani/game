@@ -9,7 +9,6 @@ import { buildGoals } from './goals.js';
 import { buildProps, layoutFor, thinEntries, entryMatrix } from './props.js';
 import { buildCrowd } from './crowd.js';
 import { createCrowdMood } from './crowdmood.js';
-import { buildCrowdFx } from './crowdfx.js';
 import { buildScoreboard } from './scoreboard.js';
 import { buildWeather } from './weather.js';
 import { buildHazards } from './hazards.js';
@@ -19,7 +18,7 @@ import { buildHazards } from './hazards.js';
  * Arena = { id, key, pitch, night, root, stats, sync(match), onEvent(ev), update(dt, worldDt, camera, center),
  *           setTeams(c0, c1, match), crowdMood, crowd, crowdFx, gust, hazards, weather, dispose() }
  */
-export async function buildArena({ pitch, catalog, layouts, quality, night = false }) {
+export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null }) {
   const root = new THREE.Group();
   root.name = 'arena:' + pitch.id;
   const layout = layoutFor(pitch, layouts, catalog);
@@ -36,21 +35,27 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   const mood = createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));
   const crowd = pitch.look.crowd && props.anchors.stand.length
     ? await buildCrowd({ stands: props.anchors.stand, meta: props.anchors.standMeta, density: quality.crowdDensity ?? 1, pitchId: pitch.id, look: pitch.look,
-      walls: entries.filter((e) => e.prop === 'dirt_wall').map((e) => entryMatrix(e)), mood })
+      walls: entries.filter((e) => e.prop === 'dirt_wall').map((e) => entryMatrix(e)), mood, assets })
     : null;
-  const cfx = buildCrowdFx({ crowd, quality, pitch, mood });
+  // goal confetti · flares · camera flashes (stadium show, crowd part) — literal dynamic import like ambient.js (R11)
+  let cfx = null;
+  try { cfx = (await import('./crowdfx.js')).buildCrowdFx({ crowd, quality, pitch, mood }); } catch (e) { cfx = null; }
   const board = buildScoreboard(props.anchors.scoreboard);
   const weather = buildWeather(pitch.look, quality);
   // stadium show (STADIUM_SPEC 5): theme life, light/sky cues, beams, pitch pools — behind one literal dynamic import (R11)
   let show = null;
   try { show = (await import('./ambient.js')).buildAmbient({ pitch, quality, night, sky, sea, ground, props, weather, hazards }); } catch (e) { show = null; }
+  // event spectacle (STADIUM_SPEC 6): fireworks, gerbs, LED ribbon, jumbotron / ticker — same lazy pattern (R11)
+  let dir = null;
+  try { dir = (await import('./director.js')).buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets }); } catch (e) { dir = null; console.warn('[hk:stage] stadium director failed', e && e.message); }
 
   root.add(sky.mesh, ground.group, goals.group, props.group, hazards.group, board.group);
   if (sea) root.add(sea.group);
   if (crowd) root.add(crowd.group);
-  root.add(cfx.group);
+  if (cfx) root.add(cfx.group);
   if (weather.points) root.add(weather.points);
   if (show) root.add(show.group);
+  if (dir) root.add(dir.group);
 
   const stats = {
     source: layout.source,
@@ -61,28 +66,33 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
     crowd: crowd ? crowd.count : 0,
     fans: crowd ? crowd.stats.fans : 0,
     cards: crowd ? crowd.stats.cards : 0,
-    flashPts: cfx.stats.flashPts,
+    flashPts: cfx ? cfx.stats.flashPts : 0,
     show: show ? show.info() : null,
+    director: dir ? dir.info() : null,
   };
 
   let time = 0;
   return {
     id: pitch.id,
     key: pitch.id + (night ? ':night' : ''),
-    pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx,
+    pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir,
     get gust() { return hazards.gust; },
     sync(match) {
       board.sync(match);
       hazards.sync(match, time);
       if (show) show.sync(match);
+      if (dir) dir.sync(match);
     },
+    /** pitch surface under (x, z) for fx (STADIUM_SPEC 7.5): 0 theme · 1 WET (tide band) · 2 SOFT (softSand zone) */
+    surfaceAt(x, z) { return hazards.surfaceAt ? hazards.surfaceAt(x, z) : 0; },
     show,
     /** the stage light rig, so the show can cue dims / strobes / gold (stage.js calls this on activate) */
-    bindRig(rig) { if (show) { show.bindRig(rig); show.mood = mood; } },
+    bindRig(rig) { if (show) { show.bindRig(rig); show.mood = mood; } if (dir) dir.bindRig(rig); },
     onEvent(ev, match) {
       mood.onEvent(ev, match);
-      cfx.onEvent(ev, match);
+      if (cfx) cfx.onEvent(ev, match);
       if (show) show.onEvent(ev, match);
+      if (dir) dir.onEvent(ev, match);
       switch (ev.type) {
         case 'net': goals.onNet(ev); break;
         case 'goal': goals.onGoal(ev); break;
@@ -95,7 +105,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       const crowdDt = match && match.cine && match.cine.kind === 'timestop' ? 0 : dt;   // crowd clock (R2): frozen in time-stop
       mood.update(crowdDt, match);
       if (crowd) crowd.update(crowdDt, dt, match);
-      cfx.update(dt, worldDt);
+      if (cfx) cfx.update(dt, worldDt);
       time += dt;
       sky.update(camera, time);
       if (sea) sea.update(time);
@@ -103,11 +113,12 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       hazards.update(dt);
       weather.update(worldDt, center, hazards.gust.k > 0.01 ? hazards.gust : null);
       if (show) show.update(dt, worldDt, camera, center);
+      if (dir) dir.update(dt, worldDt);
     },
     /** c0/c1 kept for the old signature; the crowd reads full colours, dir and ids from match (null = backdrop) */
-    setTeams(c0, c1, match = null) { if (crowd) crowd.setTeams(match); cfx.setTeams(match); mood.reset(match); if (show) show.setTeams(c0, c1); },
-    reset() { goals.reset(); cfx.clear(); mood.reset(null); if (show) show.reset(); },
+    setTeams(c0, c1, match = null) { if (crowd) crowd.setTeams(match); if (cfx) cfx.setTeams(match); mood.reset(match); if (show) show.setTeams(c0, c1); if (dir) dir.setTeams(match); },
+    reset() { goals.reset(); if (cfx) cfx.clear(); mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
     setViewport(h, fov) { weather.setViewport(h, fov); if (show) show.setViewport(h, fov); },
-    dispose() { disposeObject(root); },
+    dispose() { if (dir) dir.dispose(); disposeObject(root); },
   };
 }

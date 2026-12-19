@@ -30,7 +30,7 @@ function teamPanel(kit, parent, ui, info, tag, right) {
   const row = kit.el('div', 'ui-vs-heroes', box);
   info.lineup.forEach((id, i) => {
     const cell = kit.el('div', 'ui-vs-hero', row);
-    cell.appendChild(ui.portrait(id, 64, { colors: info.colors }));
+    cell.appendChild(ui.portrait(id, 64, { colors: info.colors }, ROLES[i]));
     let name = id;
     try { name = cleanText(ui.ctx.data.getHero(id).name); } catch { name = id; }
     kit.el('div', 'ui-vs-hname', cell, name);
@@ -69,6 +69,8 @@ export default function vs(ui, params = {}) {
     kit.el('span', 'ui-chip', info, t('vs.pitch', { name: pitchName }));
     if (humanTeams.length) kit.el('span', 'ui-chip', info, t('vs.diff', { name: diffName }));
     kit.el('span', 'ui-chip', info, halfLabel(cfg.halfSeconds || 120));
+    // 양 팀에 같은 영웅이 있어도 된다 (ARCHITECTURE 4.x 드림팀 규칙) — 헷갈리지 않게 그 규칙을 알린다
+    if (home.lineup.some((id) => away.lineup.includes(id))) kit.el('div', 'ui-note ui-vs-same', panel, t('vs.sameHero'));
     const bar = kit.el('div', 'ui-bar ui-vs-bar', panel);
     const fill = kit.el('div', 'ui-bar-fill', bar);
     const buttons = kit.el('div', 'ui-btnrow ui-btnrow-center', panel);

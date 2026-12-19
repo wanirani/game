@@ -69,7 +69,8 @@ export function latch(match, p, cmd) {
   if (pl.otA > 0) pl.otA -= 1;
   if (pl.otB > 0) pl.otB -= 1;
   if (pressed & BITS.a) pl.otA = OT_TICKS;
-  if (pressed & BITS.b) pl.otB = OT_TICKS;
+  // 상대가 공을 가진 동안 누른 B 는 태클이다: 공이 그 틱에 풀려 굴러와도 원터치 슛 창을 열지 않는다 (하프라인 원터치 슛 방지)
+  if (pressed & BITS.b) { const b = match.ball; pl.otB = b.mode === 'owned' && b.owner >= 0 && match.players[b.owner].team !== p.team ? 0 : OT_TICKS; }
   if (released & BITS.a) pl.relA = p.hold.a;
   if (released & BITS.b) pl.relB = p.hold.b;
   if (released & BITS.s) pl.relS = p.hold.s;
@@ -79,7 +80,7 @@ export function latch(match, p, cmd) {
   p.hold.s = cmd.s ? p.hold.s + 1 : 0;
   p.prev = bits;
   const m = Math.hypot(cmd.mx, cmd.mz);
-  if (m >= IN.aimNeutral) { p.aimX = cmd.mx / m; p.aimZ = cmd.mz / m; }
+  if (m >= IN.aimNeutral) { p.aimX = cmd.mx / m; p.aimZ = cmd.mz / m; pl.aimT = match.simTick; }
 }
 
 function clearPlayerInput(match, p) {
@@ -90,6 +91,7 @@ function clearPlayerInput(match, p) {
   const pl = match.core.pl[p.id];
   pl.relA = 0; pl.relB = 0; pl.relS = 0;
   pl.otA = 0; pl.otB = 0;
+  pl.aimT = -999;
 }
 
 const NEUTRAL = Object.freeze(neutralInput());
@@ -194,7 +196,11 @@ export function routeInputs(match, inputs) {
     }
     chord(match, i, team, cmd, pressed);
     // 6. 조종 선수의 상태 기계로. 전환은 세계가 도는 틱에만.
-    if ((pressed & BITS.switch) && T.switchCd <= 0 && !c) pressSwitch(match, team, cmd);
+    // 전환 누름은 쿨다운 · 연출 정지(히트스톱) 동안 잠깐 맡아 두었다가 풀리는 틱에 쓴다 — 누름이 사라지지 않는다
+    if (pressed & BITS.switch) T.swReq = IN.switchBufferTicks;
+    if (T.swReq > 0) {
+      if (T.switchCd <= 0 && !c) { T.swReq = 0; pressSwitch(match, team, cmd); } else T.swReq--;
+    }
     const q = T.ctrl >= 0 ? match.players[T.ctrl] : p;
     if (!q) continue;
     copyCmd(q.cmd, cmd);

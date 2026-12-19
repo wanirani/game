@@ -128,7 +128,7 @@ export function createLightRig(scene) {
       if (st.hold > 0 && (st.hold -= dt) <= 0) st.dimT = 1;
       const d = st.dimT - mod.dimH;
       mod.dimH += Math.sign(d) * Math.min(Math.abs(d), dt * (d < 0 ? 2.6 : 1.1));
-      mod.dimS = 0.4 + 0.6 * mod.dimH;
+      mod.dimS = 0.2 + 0.8 * mod.dimH;
       if (st.sT >= 0) {
         const t = (st.sT += dt);
         mod.strobe = t < 1 ? ((t % 0.334) < 0.11 ? 1 : 0.2) : Math.max(0, 0.6 - (t - 1) * 0.5);
@@ -146,12 +146,12 @@ export function createLightRig(scene) {
       st.quiet = quiet;
       const L = lighting;
       hemi.intensity = L.ambientIntensity * dh * (1 + 0.25 * s);
-      hemi.color.copy(L.ambientSky).lerp(mod.flashCol, 0.6 * f).lerp(GOLD, 0.3 * g);
-      hemi.groundColor.copy(L.ambientGround).lerp(GOLD, 0.15 * g);
+      hemi.color.copy(L.ambientSky).lerp(mod.flashCol, 0.6 * f).lerp(GOLD, 0.45 * g);
+      hemi.groundColor.copy(L.ambientGround).lerp(GOLD, 0.25 * g);
       sun.intensity = L.sunIntensity * mod.dimS * (1 + 0.35 * s + 0.4 * f);
-      sun.color.copy(L.sunColor).lerp(GOLD, 0.35 * g);
+      sun.color.copy(L.sunColor).lerp(GOLD, 0.5 * g);
       rim.intensity = L.rimIntensity * (1 + 1.2 * (1 - dh));
-      scene.fog.color.copy(L.fogColor).multiplyScalar(0.55 + 0.45 * dh).lerp(AMBER, 0.25 * g);
+      scene.fog.color.copy(L.fogColor).multiplyScalar(0.55 + 0.45 * dh).lerp(AMBER, 0.3 * g);
     },
     apply(look, night = false, pitchId = null) {
       const v = lightValues(look, night, pitchId);

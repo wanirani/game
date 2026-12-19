@@ -124,7 +124,7 @@ function createSession(ctx, driver) {
   const eventOrder = [ctx.camera, ctx.stage, ctx.chars, ctx.fx, ctx.ui.hud, ctx.audio];
   const ring = [];
   const s = {
-    loop: null, begun: false, done: false, firstFrame: false, pausing: false,
+    loop: null, begun: false, done: false, firstFrame: false, pausing: false, menuPaused: false,
     reloading: null, reloadAgain: false, pending: [], offs: [], resolve: null,
   };
 
@@ -248,6 +248,9 @@ function createSession(ctx, driver) {
     if (driver.dispose) driver.dispose();
     ctx.match = null;
     const summary = result && typeof result === 'object' && typeof result.then !== 'function' ? result : null;
+    // 일시정지 메뉴에서 나가도(메뉴로 · 장면 바꿈) 일시정지를 푼다: bus 'pause' {paused:false} 가 소리를 깨우고
+    // HUD · 컷인의 hk-paused 를 벗긴다(main.js). 빼먹으면 메뉴와 다음 경기가 소리 없이 흐린 HUD 로 남는다
+    if (s.menuPaused) { s.menuPaused = false; ctx.bus.emit('pause', { paused: false, reason: 'menu' }); }
     ctx.bus.emit('match', { phase: 'end', match, summary });
     s.resolve(result);
   }
@@ -259,6 +262,7 @@ function createSession(ctx, driver) {
     if (s.pausing || s.done || !s.loop) return;
     s.pausing = true;
     s.loop.setPaused(true);
+    s.menuPaused = true;
     ctx.bus.emit('pause', { paused: true, reason: 'menu' });
     let choice = 'resume';
     try { choice = await ctx.ui.pauseMenu(); } catch (err) { ctx.debug.error('core', err); }
@@ -266,7 +270,9 @@ function createSession(ctx, driver) {
     if (s.done) return;
     if (choice === 'quit') { close(null); return; }
     if (choice === 'restart') await restartInPlace();
+    if (s.done) return;
     s.loop.setPaused(false);
+    s.menuPaused = false;
     ctx.bus.emit('pause', { paused: false, reason: 'menu' });
   }
 

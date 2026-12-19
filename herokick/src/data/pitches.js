@@ -34,8 +34,8 @@ export const PITCHES = [
     name: '한빛 경기장',
     nameEn: 'Hanbit Stadium',
     surface: '잔디',
-    desc: '모든 것의 기준이 되는 잔디 구장. 공이 정직하게 구르고 정직하게 튄다.',
-    tip: '기본기를 익히기 좋다. 땅볼 패스가 가장 믿을 만하다.',
+    desc: '모든 것의 기준이 되는 잔디 구장입니다. 공이 정직하게 구르고 정직하게 튑니다.',
+    tip: '기본기를 익히기 좋습니다. 땅볼 패스가 가장 믿을 만합니다.',
     physics: { gravity: 20, ballFriction: 3.2, ballBounce: 0.58, airDrag: 0.012, traction: 1.0, moveScale: 1.0, jumpScale: 1.0 },
     hazards: [],
     look: {
@@ -67,8 +67,8 @@ export const PITCHES = [
     name: '장터 흙마당',
     nameEn: 'Market Dirt Yard',
     surface: '흙',
-    desc: '장터 옆 다져진 흙마당. 공이 잘 안 구르고, 튈 때마다 제멋대로 흔들리며 먼지가 인다.',
-    tip: '패스는 세게, 가까이. 불규칙 바운드 뒤의 흘러나온 공을 노려라.',
+    desc: '장터 옆 다져진 흙마당입니다. 공이 잘 구르지 않고, 튈 때마다 제멋대로 흔들리며 먼지가 피어오릅니다.',
+    tip: '패스는 세게, 가까이 하세요. 불규칙하게 튄 뒤 흘러나온 공을 노리세요.',
     physics: { gravity: 20, ballFriction: 5.0, ballBounce: 0.5, airDrag: 0.012, traction: 0.88, moveScale: 0.97, jumpScale: 1.0 },
     hazards: [
       { type: 'bumpy', optional: false, angleJitter: 0.105, bounceJitter: 0.08, minImpactVy: 2.0 }, // 방향 ±6°, 반발 ±0.08
@@ -102,8 +102,8 @@ export const PITCHES = [
     name: '해돋이 모래사장',
     nameEn: 'Sunrise Beach',
     surface: '모래',
-    desc: '푹신한 모래에 공이 푹 죽는다. 발이 빠져 느리고, 먼 쪽 물가에는 파도가 밀려왔다 나간다.',
-    tip: '땅볼은 14 m 를 넘기면 죽는다. 로빙과 발리로 공중전을 하라. 젖은 물가는 공이 잘 구른다.',
+    desc: '푹신한 모래에 공이 푹 죽습니다. 발이 빠져 느리고, 먼 쪽 물가에는 파도가 밀려왔다 나갑니다.',
+    tip: '땅볼은 14 m를 넘기면 멈춥니다. 로빙과 발리로 공중전을 하세요. 젖은 물가에서는 공이 잘 구릅니다.',
     physics: { gravity: 20, ballFriction: 9.5, ballBounce: 0.22, airDrag: 0.012, traction: 0.7, moveScale: 0.86, jumpScale: 0.9 },
     hazards: [
       { type: 'softSand', optional: false, plugVy: 7.0, plugBounce: 0.08, slideScale: 0.7, knockbackScale: 0.8 }, // 낙하 속도 7 m/s 이상이면 박힘
@@ -145,8 +145,8 @@ export const PITCHES = [
     name: '고요의 달 기지',
     nameEn: 'Tranquil Moon Base',
     surface: '달 표면',
-    desc: '중력이 3분의 1. 공도 사람도 높이 뜨고 천천히 내려온다. 공기가 없어 공이 느려지지도, 휘지도 않는다.',
-    tip: '감아차기는 안 먹힌다. 띄운 공의 긴 체공 시간에 자리를 잡고 발리를 노려라. 운석 예고 고리를 조심.',
+    desc: '중력이 3분의 1입니다. 공도 사람도 높이 뜨고 천천히 내려옵니다. 공기가 없어 공이 느려지지도, 휘지도 않습니다.',
+    tip: '감아차기가 통하지 않습니다. 띄운 공이 오래 떠 있는 동안 자리를 잡고 발리를 노리세요. 운석 예고 고리를 조심하세요.',
     physics: { gravity: 7, ballFriction: 2.0, ballBounce: 0.7, airDrag: 0.001, traction: 0.6, moveScale: 0.92, jumpScale: 0.75 },
     hazards: [
       { type: 'lowGravity', optional: false, airSteer: 2.0, landingDustTicks: 40 }, // 점프 중 수평 조향 2 m/s²
@@ -162,7 +162,7 @@ export const PITCHES = [
       sky: {
         top: '#02030A', horizon: '#0B1030', bottom: '#151A3A',
         sun: { dir: [-0.7, 0.5, 0.5], color: '#FFFFFF', intensity: 3.2 },
-        stars: true, clouds: 0, earth: { dir: [0.35, 0.42, -0.84], size: 0.16 },
+        stars: true, clouds: 0, earth: { dir: [0.42, 0.2, -0.88], size: 0.16 },
       },
       ground: { type: 'regolith', colors: ['#9A9CA6', '#7F828D'], stripes: 0, outer: '#62656F', detail: '고운 회색 흙, 얕은 크레이터 무늬, 발자국이 남는다' },
       lineColor: '#7DF9FF',
@@ -187,8 +187,8 @@ export const PITCHES = [
     name: '얼음 호수',
     nameEn: 'Frozen Lake',
     surface: '얼음',
-    desc: '꽁꽁 언 호수. 공은 끝없이 미끄러지고, 선수는 멈추지도 돌지도 못한다. 태클 한 번에 구장 끝까지 간다.',
-    tip: '미리 꺾고 미리 멈춰라. 슬라이딩 태클은 1.6배 멀리 나간다 — 빗나가면 그만큼 멀리 떠난다.',
+    desc: '꽁꽁 언 호수입니다. 공은 끝없이 미끄러지고, 선수는 쉽게 멈추지도 돌지도 못합니다. 태클 한 번에 구장 끝까지 미끄러집니다.',
+    tip: '미리 꺾고 미리 멈추세요. 슬라이딩 태클은 1.6배 멀리 나갑니다. 빗나가면 그만큼 멀리 밀려납니다.',
     physics: { gravity: 20, ballFriction: 0.8, ballBounce: 0.62, airDrag: 0.012, traction: 0.22, moveScale: 1.0, jumpScale: 1.0 },
     hazards: [
       { type: 'slide', optional: false, tackleDistScale: 1.6, knockbackScale: 1.1, dodgeDistScale: 1.2, downSlide: true },
@@ -222,8 +222,8 @@ export const PITCHES = [
     name: '불의 산 분화구',
     nameEn: 'Crater of the Fire Mountain',
     surface: '현무암',
-    desc: '단단한 현무암 바닥이라 공이 유난히 잘 튄다. 네 개의 분출구가 차례로 불기둥을 뿜는다.',
-    tip: '분출구가 붉게 달아오르면 1.5초 뒤 터진다. 상대를 그 위로 밀어 넣거나, 솟은 공을 발리로 꽂아라.',
+    desc: '단단한 현무암 바닥이라 공이 유난히 잘 튑니다. 네 개의 분출구가 차례로 불기둥을 뿜습니다.',
+    tip: '분출구가 붉게 달아오르면 1.5초 뒤 터집니다. 상대를 그 위로 밀어 넣거나, 솟은 공을 발리로 꽂으세요.',
     physics: { gravity: 20, ballFriction: 3.6, ballBounce: 0.78, airDrag: 0.011, traction: 0.95, moveScale: 1.0, jumpScale: 1.0 },
     hazards: [
       {
@@ -265,8 +265,8 @@ export const PITCHES = [
     name: '궁궐 돌마당',
     nameEn: 'Palace Stone Court',
     surface: '박석',
-    desc: '넓적한 돌을 깐 궁궐 앞마당. 공이 빠르게 구르고 높이 튄다. 네 귀퉁이 석등은 공을 세차게 튕겨 낸다.',
-    tip: '패스가 빠르다 — 받는 쪽은 미리 움직여라. 석등에 맞힌 공은 더 빨라져 돌아온다.',
+    desc: '넓적한 돌을 깐 궁궐 앞마당입니다. 공이 빠르게 구르고 높이 튑니다. 네 귀퉁이 석등은 공을 세차게 튕겨 냅니다.',
+    tip: '패스가 빠릅니다. 받는 쪽은 미리 움직이세요. 석등에 맞은 공은 더 빨라져 돌아옵니다.',
     physics: { gravity: 20, ballFriction: 1.9, ballBounce: 0.72, airDrag: 0.012, traction: 0.95, moveScale: 1.03, jumpScale: 1.0 },
     hazards: [
       {
@@ -304,8 +304,8 @@ export const PITCHES = [
     name: '모래바람 유적',
     nameEn: 'Ruins of the Sandwind',
     surface: '사막 모래',
-    desc: '무너진 기둥 사이의 모래 구장. 공이 무겁게 구르고, 이따금 모래바람이 불어 공을 통째로 밀어 버린다.',
-    tip: '깃발이 펄럭이면 1.5초 뒤 바람이 분다. 바람을 등지고 쏘면 슛이 빨라지고, 맞바람 로빙은 되돌아온다.',
+    desc: '무너진 기둥 사이의 모래 구장입니다. 공이 무겁게 구르고, 이따금 모래바람이 불어 공을 통째로 밀어 버립니다.',
+    tip: '깃발이 펄럭이면 1.5초 뒤 바람이 붑니다. 바람을 등지고 차면 슛이 빨라지고, 맞바람 로빙은 되돌아옵니다.',
     physics: { gravity: 20, ballFriction: 6.0, ballBounce: 0.35, airDrag: 0.012, traction: 0.8, moveScale: 0.93, jumpScale: 0.95 },
     hazards: [
       { type: 'softSand', optional: false, plugVy: 9.0, plugBounce: 0.12, slideScale: 0.8, knockbackScale: 0.85 },

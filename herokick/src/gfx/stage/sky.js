@@ -52,7 +52,8 @@ void main() {
     vec2 uv = vec2(mix(az, sign(az) * 3.14159 - az, m) / 3.14159 + 0.5, uBandP.y + el / 1.3456);
     vec4 b = texture2D(uBand, uv);
     ba = b.a * mix(1.0, 0.6, m) * smoothstep(1.0, 0.82, uv.y) * smoothstep(-0.1, -0.052, el);
-    c = mix(c, b.rgb * mix(1.0, 0.25, uBandP.w) * mix(vec3(1.0), vec3(1.0, 0.7, 0.4), g * 0.5), ba);
+    vec3 bc = mix(b.rgb, hor, 0.35 * (1.0 - smoothstep(0.0, 0.22, abs(el))));   // horizon haze so the picture sits in the fog
+    c = mix(c, bc * mix(1.0, 0.25, uBandP.w) * mix(vec3(1.0), vec3(1.0, 0.7, 0.4), g * 0.5), ba);
   }
   if (uStars > 0.0 && h > 0.0) {
     vec3 cell = floor(d * 260.0);
@@ -217,7 +218,7 @@ void main() {
   vec3 vdir = normalize(cameraPosition - vWorld);
   vec3 nrm = normalize(vec3((n - 0.5) * 0.35, 1.0, (noise(p.yx * 1.7) - 0.5) * 0.35));
   vec3 hv = normalize(vdir + normalize(uSunDir));
-  c += uSunColor * min(pow(max(dot(nrm, hv), 0.0), 240.0) * 2.5, 2.0);
+  c += uSunColor * min(pow(max(dot(nrm, hv), 0.0), 400.0) * 1.6, 1.1);   // D10: glitter path, no blob
   float w = fract((dist + uTime * 1.6) / 11.2);
   float crest = smoothstep(0.8, 0.96, w) * smoothstep(1.0, 0.97, w) * smoothstep(34.0, 18.0, dist) * (0.3 + 0.7 * smoothstep(7.0, 0.5, dist));
   float foam = smoothstep(1.4, 0.0, dist) + crest * uSet * (0.55 + 0.9 * n) + smoothstep(0.92, 1.0, sin(dist * 1.6 - uTime * 1.8 + n * 3.0)) * smoothstep(6.0, 0.5, dist) * 0.3;

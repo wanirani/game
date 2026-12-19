@@ -562,6 +562,9 @@ export function releaseShot(match, R, p) {
   b.vx = (dx / n) * sp.aux.v; b.vz = (dz / n) * sp.aux.v; b.vy = 0;
   b.lastTouch = p.id; b.lastTouchTeam = p.team; b.lastTouchTick = match.simTick;
   match.teams[p.team].stats.shots += 1;
+  // 필살 슛의 목표점은 언제나 골문 입구 안이다(aimFor: |z| ≤ aim.goalHalf, y < 골문 높이) — 그래서 유효 슛으로 센다.
+  // 세지 않으면 필살 슛 골이 많은 경기에서 유효 슛 < 골 이 되어 판정승의 첫째 기준(유효 슛)이 뒤집힌다
+  match.teams[p.team].stats.onTarget += 1;
   p.rec.shots += 1;
   emitSpecial(match, R, 'release', { x: b.x, y: b.y, z: b.z, dx: dx / n, dz: dz / n, power: S, cls: 'special_release' });
   applyFeel(match, 'special_release', { attacker: p.id, ball: true });

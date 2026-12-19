@@ -5,7 +5,7 @@
 //                          [--diff normal|all|<팀0>,<팀1>] [--no-hazards] [--equiv 6] [--determinism 4] [--debug]
 //                          [--stub ai,specials] [--min-tps 15000] [--targets warn|fail] [--profile] [--json <파일>] [--quiet]
 //
-// suite: data matches specials inputs equiv determinism physics perf all  (적지 않으면 data matches equiv determinism)
+// suite: data matches specials inputs equiv determinism physics perf controls realism all  (적지 않으면 data matches equiv determinism)
 // 끝 코드: FAIL 이 있으면 1, 인자 오류는 2.
 
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -22,12 +22,13 @@ import * as realSpecials from '../src/sim/specials/index.js';
 import { makeSim } from '../src/sim/core.js';
 import { FallbackAI, FallbackSpecials } from '../src/sim/fallback.js';
 import { runControlsSync } from './simtest/controls_proof.mjs';
+import { runRealismSync } from './simtest/realism.mjs';
 import { worldHash } from '../src/sim/debug.js';
 import { groundPassSpeed, lobPassSpeed, solveShot } from '../src/sim/actions.js';
 import { checkMatch, checkEvent, diffMatch } from './schema.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SUITES = ['data', 'matches', 'specials', 'inputs', 'equiv', 'determinism', 'physics', 'perf', 'controls'];
+const SUITES = ['data', 'matches', 'specials', 'inputs', 'equiv', 'determinism', 'physics', 'perf', 'controls', 'realism'];
 const DEFAULT_SUITES = ['data', 'matches', 'equiv', 'determinism'];
 const F = BALANCE.field;
 const M = BALANCE.match;
@@ -1199,6 +1200,16 @@ function suiteControls(R, o) {
   R.check('controls', 'summary', C.fail ? 'FAIL' : 'PASS', C.pass, C.pass + C.fail, '', `조작 증명 ${C.pass}/${C.pass + C.fail} (${fmt(C.seconds, 1)}s)`);
 }
 
+// ── realism ────────────────────────────────────────────────────────────────────
+// 팀 AI 의 축구다움 (GAMEPLAY_SPEC §6.2): tools/simtest/realism.mjs 를 그대로 부른다 (진짜 AI · 진짜 필살기, 팀 × 경기장 × 난이도 여덟 쌍을
+// 돌려 가며 --matches 판). R* 는 범위 밖이면 FAIL, W* 는 WARN. 'all' 에 들고 기본 묶음에는 없다. --teams · --pitch · --diff 는 쓰지 않는다.
+
+function suiteRealism(R, o) {
+  const res = runRealismSync({ matches: o.matches, seed: o.seed, half: o.half });
+  for (const c of res.checks) R.check('realism', c.name, c.status, c.value, c.target, '', c.text);
+  R.check('realism', 'summary', res.fail ? 'FAIL' : 'PASS', res.checks.length - res.fail - res.warn, res.checks.length, '', `축구다움 ${res.checks.length - res.fail - res.warn}/${res.checks.length} (경기 ${res.matches}판, ${fmt(res.seconds, 1)}s)`);
+}
+
 // ── 본체 ───────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -1221,6 +1232,7 @@ async function main() {
     physics: () => suitePhysics(R, S, o, L2),
     perf: () => suitePerf(R, S, o, L2),
     controls: () => suiteControls(R, o),
+    realism: () => suiteRealism(R, o),
   };
   for (const s of o.suites) {
     try { run[s](); } catch (e) {

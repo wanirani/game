@@ -125,9 +125,9 @@ function createNet(segU, segV) {
       if (!active || !(dt > 0)) return;
       acc = Math.min(acc + dt, 0.1);
       let energy = 0;
-      while (acc >= STEP) { acc -= STEP; energy = 0; for (const p of patches) energy += stepPatch(p, STEP); }
+      while (acc >= STEP) { acc -= STEP; energy = 0; for (let i = 0; i < patches.length; i++) energy += stepPatch(patches[i], STEP); }
       const pos = geo.attributes.position.array;
-      for (const p of patches) writePatch(p, pos);
+      for (let i = 0; i < patches.length; i++) writePatch(patches[i], pos);
       geo.attributes.position.needsUpdate = true;
       if (energy < 1e-3) { for (const p of patches) { p.d.fill(0); p.vel.fill(0); writePatch(p, pos); } active = false; }
     },
@@ -212,7 +212,8 @@ export async function buildGoals(entries, quality) {
       g.wobbleT = 0;
     },
     update(dt) {
-      for (const g of goals) {
+      for (let i = 0; i < goals.length; i++) {
+        const g = goals[i];
         g.net.update(dt);
         if (g.wobble > 0) {
           g.wobbleT += dt;

@@ -203,7 +203,7 @@ function makeTeam(cfg, t, resolved, colors) {
     ctrl: humanIdx >= 0 ? t * 5 + 2 : -1,
     switchCd: 0, autoSwitchCd: 0,
     // 전환 (switching.js): 버튼의 얼린 순서 · 마지막 누름 틱 · 다음 평가 틱 · 자동 전환 쿨다운 · 공 가진 채 넘긴 선수 잠금 · 1순위 미리 보기 · 방금 떠난 선수
-    swOrder: [], swAt: -999, swNext: 0, swCd: 0, lockCarrier: -1, swBest: -1, swPrev: -1, swPrevAt: -999,
+    swOrder: [], swAt: -999, swNext: 0, swCd: 0, lockCarrier: -1, swBest: -1, swPrev: -1, swPrevAt: -999, swReq: 0, swPass: null, swHoldUntil: -999,
     hint: null,
     hasBall: false, lastHadBall: false,
     stats: emptyStats(),

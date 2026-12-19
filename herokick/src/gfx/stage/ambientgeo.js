@@ -138,13 +138,14 @@ export function createDevils(max, hex) {
 
 const BEAM_V = /* glsl */ `
 varying float vV;
-varying vec3 vN, vW, vCol;
+varying vec3 vN, vW, vCol, vAx;
 void main() {
   mat4 m = modelMatrix * instanceMatrix;
   vec4 w = m * vec4(position, 1.0);
   vV = position.z;
   vW = w.xyz;
   vN = mat3(m) * normal;
+  vAx = mat3(m) * vec3(0.0, 0.0, 1.0);
   vCol = vec3(1.0);
   #ifdef USE_INSTANCING_COLOR
   vCol = instanceColor;
@@ -153,9 +154,11 @@ void main() {
 }`;
 const BEAM_F = /* glsl */ `
 varying float vV;
-varying vec3 vN, vW, vCol;
+varying vec3 vN, vW, vCol, vAx;
 void main() {
-  float a = pow(1.0 - vV, 1.5) * pow(abs(dot(normalize(vN), normalize(cameraPosition - vW))), 1.5);
+  vec3 v = normalize(cameraPosition - vW);
+  float a = pow(1.0 - vV, 1.5) * pow(abs(dot(normalize(vN), v)), 1.5);
+  a *= 1.0 - 0.85 * smoothstep(0.6, 0.95, abs(dot(normalize(vAx), v)));   // looking down the cone: fade, no white fan
   gl_FragColor = vec4(vCol * a, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -207,25 +210,25 @@ export function createBeams(max) {
 
 // ── material patches ─────────────────────────────────────────────────────────
 
-/** Pitch ground: 6 light pools (x, z, r, k) + colours, ice aurora tint (k, t), lava emissive pulse. → uniforms (shared object) */
+/** Pitch ground: 6 light pools (x, z, r, k) + colours, ice aurora tint (k, t), lava emissive pulse, grade (dim × gold tint). → uniforms */
 export function patchGround(mat) {
   const U = {
     uPool: { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, 1, 0)) },
     uPoolC: { value: Array.from({ length: 6 }, () => new THREE.Color(1, 1, 1)) },
     uAur: { value: new THREE.Vector4() }, uAurC0: { value: new THREE.Color() }, uAurC1: { value: new THREE.Color() },
-    uLava: { value: 1 },
+    uLava: { value: 1 }, uGrade: { value: new THREE.Color(1, 1, 1) },
   };
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec3 vHkW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvHkW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vHkW;\nuniform vec4 uPool[6], uAur;\nuniform vec3 uPoolC[6], uAurC0, uAurC1;\nuniform float uLava;\n' + sh.fragmentShader
+    sh.fragmentShader = 'varying vec3 vHkW;\nuniform vec4 uPool[6], uAur;\nuniform vec3 uPoolC[6], uAurC0, uAurC1, uGrade;\nuniform float uLava;\n' + sh.fragmentShader
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= uLava;')
       .replace('#include <opaque_fragment>', `vec3 hkL = vec3(0.0);
 for (int i = 0; i < 6; i++) { float f = 1.0 - smoothstep(0.0, uPool[i].z, length(vHkW.xz - uPool[i].xy)); hkL += uPoolC[i] * uPool[i].w * f * f; }
 if (uAur.x > 0.0) { float b = 0.5 + 0.5 * sin(vHkW.x * 0.21 + uAur.y * 0.3 + sin(vHkW.z * 0.17 + uAur.y * 0.2) * 2.0); hkL += mix(uAurC0, uAurC1, 0.5 + 0.5 * sin(vHkW.z * 0.1 + uAur.y * 0.1)) * b * b * uAur.x; }
-outgoingLight += diffuseColor.rgb * hkL;
+outgoingLight = outgoingLight * uGrade + diffuseColor.rgb * hkL;
 #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'hkground';

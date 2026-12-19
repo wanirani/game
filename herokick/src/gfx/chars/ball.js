@@ -1,6 +1,9 @@
 // src/gfx/chars/ball.js — 공의 모습 (ARCHITECTURE 12.3절). 담당 gfx-chars.
 // props/ball_classic.glb (없으면 오각형 무늬를 그린 공). 회전은 wx · wy · wz 를 worldDt 로 적분, 찌그러짐은 kick · ballBounce 사건에서.
 // ball.scale · ball.hidden 을 따른다. 필살 슛 동안에는 원소의 공으로 바꾼다. 땅의 그림자 점 · 높이 선 · 공중 공의 낙하지점 고리도 여기서.
+// 공 도감(src/data/balls.js): 설정 'ball'(주소 ?_ball=<id> 가 먼저)의 공 그림만 load 때 받는다 — ballskin.js 를 import() 로 (경기 전용).
+// 경기 중의 설정 바꿈은 다음 경기부터 (그림 받기 · 셰이더 만들기는 load 에서만).
+// 그림이 없으면 지금 모습 그대로. 휘는 공 · 무회전 공의 꼬리(SpinTrail)도 ballskin.js 에 있다.
 
 import * as THREE from '../three.js';
 import { loadGLB, canvasTexture, disposeObject } from '../gltf.js';
@@ -81,8 +84,55 @@ export class BallView {
     this.rot = new THREE.Quaternion();
     this._q = new THREE.Quaternion();
     this._axis = new THREE.Vector3();
+    this.design = null;                       // 도감의 공 (Mesh) | null = 기본 공
+    this.designId = 'classic';
+    this.skin = null;                         // ballskin.js (load 때 받는다)
+    this.trail = null;
+    this._parent = null;
+    this._designSeq = 0;
+    this._offs = [];
+    // 설정 'ball' 을 경기 중(일시정지 화면)에 바꿔도 지금 경기의 공은 그대로 — 다음 경기의 load 에서 받는다 (wantedDesign 이 settings 를 읽는다).
+    // 경기 중에 그림을 받거나 셰이더를 새로 만들지 않는다 (ARCHITECTURE 17장). 바로 바꾸는 길은 Chars.setBallDesign (보기 · 개발용)
     this.setModel(this._procedural());
   }
+
+  /** 고른 공 id: 개발용 주소 ?_ball= → ?ball= (params 에 생기면) → 설정 'ball' → 기본 */
+  wantedDesign() {
+    let q = null;
+    try { q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('_ball') : null; } catch { q = null; }
+    const p = this.ctx && this.ctx.params ? this.ctx.params.ball : null;
+    const s = this.ctx && this.ctx.settings ? this.ctx.settings.ball : null;
+    return q || (typeof p === 'string' ? p : null) || (typeof s === 'string' ? s : null) || 'classic';
+  }
+
+  async _loadSkin() {
+    if (!this.skin) {
+      try { this.skin = await import('./ballskin.js'); } catch (err) { this.skin = null; console.warn('[hk:chars] ballskin.js 를 받지 못해 기본 공만 씀', err); }
+    }
+    if (this.skin && !this.trail) {
+      this.trail = new this.skin.SpinTrail(this.ctx);
+      if (this._parent) this._parent.add(this.trail.object);
+    }
+    return this.skin;
+  }
+
+  /** 도감의 공으로 바꾼다 (모르는 id · 그림 없음 → 기본 공). → 실제로 쓰는 id */
+  async setDesign(id) {
+    const seq = ++this._designSeq;
+    const skin = await this._loadSkin();
+    const ball = skin ? skin.getBall(id) : null;
+    const mesh = ball && ball.id !== this.designId ? await skin.createDesignBall(ball.id, RADIUS) : null;
+    if (seq !== this._designSeq) { if (mesh) disposeObject(mesh); return this.designId; }
+    if (ball && ball.id === this.designId) return this.designId;
+    if (this.design) { if (this.current === this.design) this.setModel(this.models.get('ball_classic') || this._procedural()); disposeObject(this.design); }
+    this.design = mesh;
+    this.designId = mesh ? ball.id : 'classic';
+    if (mesh) mesh.castShadow = this.shadowsOn;
+    if (!this.current || this.current === this.models.get('ball_classic') || this.current === this.models.get('procedural')) this.setModel(this._base());
+    return this.designId;
+  }
+
+  _base() { return this.design || this.models.get('ball_classic') || this._procedural(); }
 
   _procedural() {
     if (!this.models.has('procedural')) this.models.set('procedural', proceduralBall());
@@ -98,7 +148,9 @@ export class BallView {
       const glb = await loadGLB('props/' + n + '.glb');
       if (glb && glb.scene) this.models.set(n, fitModel(glb.scene));
     }));
-    this.setModel(this.models.get('ball_classic') || this._procedural());
+    await this.setDesign(this.wantedDesign());
+    if (this.trail) this.trail.reset();
+    this.setModel(this._base());
   }
 
   setModel(obj) {
@@ -112,6 +164,8 @@ export class BallView {
   attach(parentChars, parentMarkers) {
     if (parentChars && this.object.parent !== parentChars) parentChars.add(this.object);
     if (parentMarkers && this.markers.parent !== parentMarkers) parentMarkers.add(this.markers);
+    if (parentChars) this._parent = parentChars;
+    if (this.trail && parentChars && this.trail.object.parent !== parentChars) parentChars.add(this.trail.object);
   }
 
   setQuality(q) {
@@ -163,7 +217,7 @@ export class BallView {
     if (hidden) { this.shimmer.material.opacity = 0.1 + 0.08 * Math.sin(this.time * 9); }
     // 원소 공
     const want = element && ELEMENT_BALL[element] && this.models.has(ELEMENT_BALL[element]) ? ELEMENT_BALL[element] : null;
-    const target = want ? this.models.get(want) : this.models.get('ball_classic') || this._procedural();
+    const target = want ? this.models.get(want) : this._base();
     this.setModel(target);
     if (element && !want) {
       const info = opts.elementColor;
@@ -177,6 +231,10 @@ export class BallView {
       this._axis.set(b.wx / w, b.wy / w, b.wz / w);
       this._q.setFromAxisAngle(this._axis, w * wdt);
       this.rot.premultiply(this._q).normalize();
+    }
+    if (this.trail) {
+      this.trail.update(pos, hidden || opts.visible === false ? null : b, wdt);
+      this.trail.tumble(this.rot, wdt);
     }
     this.spinGroup.quaternion.copy(this.rot);
     // 속도 (보이는 자리의 차이) → 늘이기
@@ -224,6 +282,11 @@ export class BallView {
   dispose() {
     for (const m of this.models.values()) disposeObject(m);
     this.models.clear();
+    for (const off of this._offs) off();
+    this._offs = [];
+    this._designSeq += 1;
+    if (this.design) { disposeObject(this.design); this.design = null; this.designId = 'classic'; }
+    if (this.trail) { this.trail.dispose(); this.trail = null; }
     for (const m of [this.shadow, this.line, this.landing, this.shimmer]) { m.geometry.dispose(); m.material.dispose(); }
     if (this.object.parent) this.object.parent.remove(this.object);
     if (this.markers.parent) this.markers.parent.remove(this.markers);

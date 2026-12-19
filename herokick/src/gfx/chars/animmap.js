@@ -85,7 +85,29 @@ const MOUNT_LIFT = Object.freeze({ war_horse: 1.55, war_chariot: 0.6, ornithopte
 
 const CELEBRATE = ['celebrate_backflip', 'flex', 'cheer', 'celebrate_slide'];
 const DEFEAT = [['kneel_down', 'hold'], ['stun', 'loop'], ['defeat_tantrum', 'hold']];
-const KICK_SUB = Object.freeze({ ground: 'pass', through: 'pass', kickoff: 'pass', firm: 'shot', shot: 'shot', clear: 'shot', gkPunt: 'shot', lob: 'chip', chip: 'chip', gkThrow: 'gk_throw' });
+const KICK_SUB = Object.freeze({
+  ground: 'pass', through: 'pass', kickoff: 'pass', firm: 'shot', shot: 'shot', clear: 'shot', gkPunt: 'shot', lob: 'chip', chip: 'chip', gkThrow: 'gk_throw',
+  curl: 'shot', shotCurl: 'shot', knuckle: 'shot', shotKnuckle: 'shot', cross: 'chip',   // 다음 팀의 새 킥 (ACTION_SLOTS)
+});
+/** 킥의 그림 변형 (motion.js 의 _mod): sub 이름 또는 act.style · act.curl · act.knuckle */
+const KICK_MOD = Object.freeze({ curl: 'curl', shotCurl: 'curl', knuckle: 'knuckle', shotKnuckle: 'knuckle', cross: 'cross' });
+
+/**
+ * 곧 들어올 sim 동작의 칸 (ANIM 13.4절). 다음 팀은 sim 상태 · sub 만 이으면 된다 — 지금 클립으로 그린다.
+ * clip = 쓸 클립(14.3–14.5절 이름), alt = 그 클립이 없을 때 pick() 이 가는 길, mod = motion.js 의 자세 변형, how = 어느 줄이 고르는가.
+ */
+export const ACTION_SLOTS = Object.freeze({
+  overheadKick: Object.freeze({ clip: 'overhead_kick', alt: 'sp_overhead > shot', how: "aerial sub 'overhead' (seg, yawOffset PI)" }),        // 골반 반 바퀴는 나갈 때 섞여 0 으로
+  headerShot: Object.freeze({ clip: 'header', alt: 'jump + header_nod', how: "aerial sub 'header' | 'headerShot'" }),
+  divingHeader: Object.freeze({ clip: 'sp_header', alt: 'roll', how: "aerial sub 'diving' | 'divingHeader' (seg)" }),             // 몸이 땅에 닿는 body 사건까지
+  volley: Object.freeze({ clip: 'volley', alt: 'shot', how: "aerial sub 'volley' (volley_l)" }),                                   // 왼발은 들어올 때 고른 발
+  scissorVolley: Object.freeze({ clip: 'sp_scissor', alt: 'sp_volley > volley', how: "aerial sub 'scissor' | 'sideVolley'" }),
+  curlShot: Object.freeze({ clip: 'shot', mod: 'curl', alt: 'atk3', how: "kick sub 'curl' | 'shotCurl' | act.curl" }),
+  knuckleShot: Object.freeze({ clip: 'shot', mod: 'knuckle', alt: 'atk3', how: "kick sub 'knuckle' | 'shotKnuckle' | act.knuckle" }),
+  cross: Object.freeze({ clip: 'chip', mod: 'cross', alt: 'pass', how: "kick sub 'cross' | lob + act.cross" }),
+  shoulderCharge: Object.freeze({ clip: 'shoulder', alt: 'thrust', how: 'barge (shoulder | shoulder_r)' }),                         // 대상 쪽 어깨
+  slideDir: Object.freeze({ clip: 'slide_tackle', alt: 'roll', how: 'slide (slide_tackle | slide_tackle_l)' }),                     // 공 쪽으로 미끄러진다
+});
 const MIRRORED = new Set(['pass', 'shot', 'volley']);
 
 // ───────────────────────── AnimSpec ─────────────────────────
@@ -96,6 +118,9 @@ export function createSpec() {
     clip: 'idle', mode: 'loop', ev: null, sEv: 0, sEnd: 0, marks: [0, 1], seg: [0, 0], nSeg: 0,
     at: 0, rate: 1, fade: -1, overlay: null, ovW: 0, ov2: null, ov2W: 0, yawOffset: 0, lift: 0, liftKind: null, liftV: 0,
     cat: 'idle', s: NaN, tMax: Infinity, phase0: 0, cycles: 1, hidden: false, align: null, root: null, key: '',
+    // motion.js (14.8절): loco = 걸음 섞임으로 그림 (clip 은 옛 애니메이터용), idleClip = 그 섞임의 서기 클립,
+    // upper = 걸음 위 윗몸 층 클립 (upperMode · upperAt · upperRate · upperW), mod = 킥 변형, modFoot = 차는 발 (+1 오른발)
+    loco: 0, idleClip: null, upper: null, upperMode: 'state', upperAt: 0, upperRate: 1, upperW: 0, mod: null, modFoot: 1,
   };
 }
 
@@ -103,6 +128,7 @@ function reset(o) {
   o.clip = 'idle'; o.mode = 'loop'; o.ev = null; o.sEv = 0; o.sEnd = 0; o.nSeg = 0; o.at = 0; o.rate = 1; o.fade = -1;
   o.overlay = null; o.ovW = 0; o.ov2 = null; o.ov2W = 0; o.yawOffset = 0; o.lift = 0; o.liftKind = null; o.liftV = 0;
   o.cat = 'idle'; o.s = NaN; o.tMax = Infinity; o.phase0 = 0; o.cycles = 1; o.hidden = false; o.align = null; o.root = null; o.key = '';
+  o.loco = 0; o.idleClip = null; o.upper = null; o.upperMode = 'state'; o.upperAt = 0; o.upperRate = 1; o.upperW = 0; o.mod = null; o.modFoot = 1;
   return o;
 }
 function set(o, clip, mode, cat) { o.clip = clip; o.mode = mode; o.cat = cat || o.cat; return o; }
@@ -117,16 +143,6 @@ function segOf(o, marks, seg) {
 
 /** 세계 방향 (wx, wz) → 선수 몸 기준 x (+ 왼쪽) */
 function localX(p, wx, wz) { return wx * Math.cos(p.yaw) - wz * Math.sin(p.yaw); }
-
-function opponentNear(match, p, r) {
-  const r2 = r * r;
-  for (const q of match.players) {
-    if (q.team === p.team) continue;
-    const dx = q.x - p.x, dz = q.z - p.z;
-    if (dx * dx + dz * dz < r2) return true;
-  }
-  return false;
-}
 
 /** 어깨치기의 대상이 몸의 왼쪽인가 (act 방향에서 가장 가까운 상대). 없으면 null */
 function bargeLeft(match, p) {
@@ -157,12 +173,17 @@ function locoClip(p) {
   return 'run';
 }
 
+/** 서기 클립: 경기 중에는 언제나 준비 자세 (기지개 켜는 idle 은 경기 밖에서만 — 상대가 6 m 안인가로 바꾸면 서서 깜박였다) */
+function idleClipOf(p, match) {
+  if (p.isGK) return 'gk_ready';
+  if (p.exhausted) return 'idle';
+  return match.phase === 'play' || match.phase === 'kickoff' ? 'ready' : 'idle';
+}
+
 function idleRow(o, p, match) {
   o.overlay = 'look_ball'; o.ovW = 1;
-  if (p.isGK) return set(o, 'gk_ready', 'loop', 'idle');
-  if (p.exhausted) { o.overlay = 'pant'; return set(o, 'idle', 'loop', 'idle'); }
-  if ((match.phase === 'play' && opponentNear(match, p, 6)) || match.phase === 'kickoff') return set(o, 'ready', 'loop', 'idle');
-  return set(o, 'idle', 'loop', 'idle');
+  if (p.exhausted && !p.isGK) o.overlay = 'pant';
+  return set(o, idleClipOf(p, match), 'loop', 'idle');
 }
 
 /** 서 있기 · 이동 (공중 · 착지 포함) */
@@ -173,6 +194,8 @@ function groundRow(o, p, match, view) {
   }
   if (view.landTicks >= 0 && view.landTicks < 18) { o.s = view.landTicks; return set(o, 'land', 'state', 'idle'); }
   const sp = p.speed || Math.hypot(p.vx || 0, p.vz || 0);
+  if (p.cutback > 0) { o.at = 0.05; o.s = (B.player.turn.cutbackTicks || 10) - p.cutback; return set(o, 'run_stop', 'state', 'loco'); }
+  o.loco = 1; o.idleClip = idleClipOf(p, match);   // motion.js 는 아래 clip 대신 속도 · 방향으로 섞는다
   if (p.state === 'idle' || sp < 0.3) return idleRow(o, p, match);
   const c = locoClip(p);
   if (c === 'run_stop') { o.at = 0.05; o.s = (B.player.turn.cutbackTicks || 10) - p.cutback; return set(o, c, 'state', 'loco'); }
@@ -181,20 +204,63 @@ function groundRow(o, p, match, view) {
 
 // ───────────────────────── 상태별 ─────────────────────────
 
+/**
+ * 차는 발: sim 은 접촉 틱에야 act.foot 를 정한다(그 전엔 'R'). 들어올 때 목표 방향으로 미리 골라(sim 의 footFor 와 같은 식 —
+ * 목표가 조금이라도 왼쪽이면 왼발, 정면 · 오른쪽이면 오른발. 문턱을 두면 0–7° 왼쪽에서 그림은 오른발, 사건 · 효과는 왼발이었다)
+ * 그 동작 내내 지킨다 — 접촉 순간 pass → pass_l 로 다리가 바뀌던 것.
+ */
+function kickFoot(p, a, memo) {
+  if (memo.kickFoot !== undefined) return memo.kickFoot;
+  let f = a.foot === 'L' ? 'L' : 'R';
+  if (!a.done) {
+    let ux = 0, uz = 0;
+    if (a.tx !== undefined && a.tz !== undefined) { ux = a.tx - p.x; uz = a.tz - p.z; }
+    else if (a.ax !== undefined) { ux = a.ax; uz = a.az; }
+    const L = Math.hypot(ux, uz);
+    f = L > 1e-3 && Math.sin(p.yaw) * uz - Math.cos(p.yaw) * ux > 0 ? 'L' : 'R';
+  }
+  memo.kickFoot = f;
+  return f;
+}
+
 function kickRow(o, p, view) {
   const a = p.act || {};
   const base = KICK_SUB[p.sub] || 'pass';
-  const clip = MIRRORED.has(base) && a.foot === 'L' ? base + '_l' : base;
+  const foot = kickFoot(p, a, view.memo);
+  const clip = MIRRORED.has(base) && foot === 'L' ? base + '_l' : base;
   set(o, clip, 'sync', 'kick');
   o.ev = base === 'gk_throw' ? 'release' : 'contact';
   o.sEv = a.contact ?? 3;
   o.sEnd = Math.max(o.sEv + 1, p.stateLen || o.sEv + 10);
+  o.mod = KICK_MOD[p.sub] || (a.curl ? 'curl' : a.knuckle ? 'knuckle' : a.cross ? 'cross' : (a.style && KICK_MOD[a.style]) || null);
+  o.modFoot = foot === 'L' ? -1 : 1;
   return o;
 }
 
-function aerialRow(o, p, view) {
+/** sync 클립이 접촉 앞에서 시각 0 에 기다리거나, 접촉 뒤 끝 자세에 멈추는 틱인가 (그동안은 걸음 · 뜀으로 그린다 — 몸이 움직이는데 얼지 않게) */
+function syncIdle(view, c, s, sEv, sEnd) {
+  const D = view.dur(c), r = view.speed(c), tEv = Math.min(D, view.tOf(c, 'contact'));
+  if (s < sEv) {
+    const k = clamp(tEv / r / Math.max(1e-3, sEv / 60), 0.5, 2.5);
+    return s < sEv - (tEv * 60) / (r * k) - 2;
+  }
+  const k = clamp((D - tEv) / r / Math.max(1e-3, (sEnd - sEv) / 60), 0.6, 2.0);
+  return s > sEv + ((D - tEv) * 60) / (r * k) + 2;
+}
+
+function aerialRow(o, p, view, match) {
   const a = p.act || {};
   const sEv = a.contact ?? 8, sEnd = Math.max(sEv + 1, p.stateLen || sEv + 20);
+  if (p.sub === 'diving' || p.sub === 'divingHeader') {
+    const c = 'sp_header';
+    set(o, c, 'seg', 'kick');
+    return segOf(o, [0, sEv, sEnd], [Math.min(0.2, view.tOf(c, 'contact') * 0.5), view.tOf(c, 'contact'), Math.min(view.tOf(c, 'body'), view.dur(c))]);
+  }
+  if (p.sub === 'scissor' || p.sub === 'sideVolley') {
+    const c = 'sp_scissor';
+    set(o, c, 'seg', 'kick');
+    return segOf(o, [0, sEv, sEnd], [Math.min(0.3, view.tOf(c, 'contact') * 0.5), view.tOf(c, 'contact'), Math.min(view.tOf(c, 'land'), view.dur(c))]);
+  }
   if (p.sub === 'overhead') {
     const c = 'overhead_kick';
     set(o, c, 'seg', 'kick');
@@ -202,12 +268,10 @@ function aerialRow(o, p, view) {
     o.yawOffset = PI;
     return o;
   }
-  if (p.sub === 'volley') {
-    set(o, a.foot === 'L' ? 'volley_l' : 'volley', 'sync', 'kick');
-  } else {
-    set(o, 'header', 'sync', 'kick');
-    if (view.picked('header') === 'jump') { o.overlay = 'header_nod'; o.ovW = 1; }
-  }
+  const c = p.sub === 'volley' ? (kickFoot(p, a, view.memo) === 'L' ? 'volley_l' : 'volley') : 'header';
+  if (match && syncIdle(view, c, view.s, sEv, sEnd)) { groundRow(o, p, match, view); o.cat = 'air'; return o; }
+  set(o, c, 'sync', 'kick');
+  if (c === 'header' && (view.picked('header') === 'jump' || p.sub === 'headerShot')) { o.overlay = 'header_nod'; o.ovW = 1; }
   o.ev = 'contact'; o.sEv = sEv; o.sEnd = sEnd;
   return o;
 }
@@ -251,10 +315,15 @@ function slideRow(o, p, view) {
   return segOf(o, [0, st, st + ac, end], [0, Math.min(0.43, D), Math.min(1.10, D), Math.min(1.63, D)]);
 }
 
-function staggerRow(o, p) {
+function staggerRow(o, p, match) {
   const a = p.act || {};
   o.cat = 'hit';
-  if (p.sub === 'light') { o.at = 0.02; return set(o, 'hit_light', 'state'); }
+  if (p.sub === 'light') {
+    // 가볍게 맞음: 다리는 걸음 섞임 그대로(달리다 맞아도 멈춰 서지 않게), 윗몸만 hit_light (motion.js — 옛 애니메이터는 clip)
+    o.at = 0.02;
+    if (match) { o.loco = 1; o.idleClip = idleClipOf(p, match); o.upper = 'hit_light'; o.upperAt = 0.02; o.upperW = 0.85; }
+    return set(o, 'hit_light', 'state');
+  }
   if (p.sub === 'stumble') { o.at = 0.02; o.rate = 1.2; return set(o, 'stumble', 'state'); }
   if (a.from === 'left') { o.at = 0.02; return set(o, 'stagger', 'state'); }
   if (a.from === 'right') { o.at = 0.02; return set(o, 'stagger_r', 'state'); }
@@ -281,19 +350,25 @@ function getupX(p, s) {
   return left <= 36 ? 36 - left : -1;
 }
 
+/** rise 클립은 옆(골반 +80°)을 보고 일어선다 — 앞을 보게 골반을 돌린다 (motion.js 가 골반에서, 옛 애니메이터는 뿌리에서) */
+const RISE_YAW = -1.4;
+
 function downRow(o, p, view) {
   const s = view.s;
   const memo = view.memo;
   const gk = p.sub === 'gk' || memo.prevSub === 'gk';
   const x = getupX(p, s);
   if (x >= 0) {
+    // 일어나기의 시각은 진행값 x (넉다운 마지막 36틱 + getup 24틱)로 — 상태 틱 s 로 재면 0.6초 일찍 섰다가 다시 누웠다
     const c = gk ? 'rise' : 'getup';
     set(o, c, 'seg', 'hit');
+    o.s = x;
+    if (c === 'rise' && view.picked('rise') === 'rise') o.yawOffset = RISE_YAW;
     return segOf(o, [0, 36 + B.combat.knockdown.getupTicks], [0, view.dur(c)]);
   }
   if (p.state === 'getup') { set(o, 'getup', 'seg', 'hit'); return segOf(o, [0, 1], [0, view.dur('getup')]); }
   if (p.sub === 'tech') { o.at = 0.3; return set(o, 'roll', 'state', 'hit'); }
-  if (p.sub === 'gk') { o.at = 0; return set(o, 'rise', 'hold', 'hit'); }
+  if (p.sub === 'gk') { o.at = 0; if (view.picked('rise') === 'rise') o.yawOffset = RISE_YAW; return set(o, 'rise', 'hold', 'hit'); }
   if (memo.prevState === 'launched') { o.at = 0; return set(o, 'getup', 'hold', 'hit'); }
   // 땅에서 바로 쓰러짐: knockdown 을 2배속으로 몸이 닿을 때까지, 그 뒤 getup 의 처음 자세
   const tBody = view.tOf('knockdown', 'body');
@@ -321,6 +396,12 @@ function gkDiveRow(o, p, view) {
     const D = view.dur(c);
     // 계약과 다름: 14.3절의 seg [0.17, 0.97, 1.33] 은 지금 클립(0.9초)보다 길다 — 몸이 닿는 순간(body)과 클립 끝으로 줄인다
     const tBody = Math.min(0.97, view.tOf(c, 'body'), D);
+    // 몸이 닿고 4틱 뒤부터 회복 틱 동안 getup 의 무릎 꿇은 자세(0.75초)에서 일어선다 — 누운 채 서기로 바로 섞이지 않게
+    const sRise = sEv + 4;
+    if (view.s > sRise && len - sRise >= 6 && view.has('getup')) {
+      set(o, 'getup', 'seg', 'gk');
+      return segOf(o, [sRise, len], [Math.min(0.75, view.dur('getup')), view.dur('getup')]);
+    }
     set(o, c, 'seg', 'gk');
     segOf(o, [0, sEv, len], [Math.min(0.17, tBody * 0.5), tBody, Math.min(1.33, D)]);
     o.overlay = 'reach_ball';
@@ -537,13 +618,13 @@ export function resolveAnim(p, match, view) {
       break;
     }
     case 'kick': kickRow(o, p, view); break;
-    case 'aerial': aerialRow(o, p, view); break;
+    case 'aerial': aerialRow(o, p, view, match); break;
     case 'strike': strikeRow(o, p, view); break;
     case 'barge': bargeRow(o, p, match, view); break;
     case 'slide': slideRow(o, p, view); break;
     case 'dodge': set(o, 'roll', 'seg', 'move'); segOf(o, [0, B.combat.dodge.total], [0.05, Math.min(1.20, view.dur('roll'))]); break;
     case 'spin': set(o, p.sub === 'R' ? 'spin_move_l' : 'spin_move', 'seg', 'move'); segOf(o, [0, B.combat.spin.total], [0, Math.min(1.03, view.dur('spin_move'))]); break;
-    case 'stagger': staggerRow(o, p); break;
+    case 'stagger': staggerRow(o, p, match); break;
     case 'launched': launchedRow(o, p, view); break;
     case 'down': case 'getup': downRow(o, p, view); break;
     case 'stun': stunRow(o, p); break;

@@ -10,9 +10,13 @@
 //     rounds: [{ index, pitch, difficulty, fixtures: Fixture[] }]   8강 4 · 4강 2 · 결승 1
 //     round: int                                 지금 라운드 (끝나면 rounds.length)
 //     champion: teamId|null, recorded: bool      우승 팀 · 우승 기록을 남겼는가
+//     rev: int                                   결과를 넣을 때마다 하나씩 오른다 — 다른 창이 그사이 저장을 바꿨는지 본다(isStale)
 //   }
 //   Fixture { id: 'r0m0', round, slot, a: teamId|null, b: teamId|null, seed: uint32,
-//             result: null | { score: [a 의 골, b 의 골], winner: teamId, golden, judged, mvp: heroId|null } }
+//             result: null | { score: [a 의 골, b 의 골], winner: teamId, golden, judged, mvp: heroId|null, forfeit?: true } }
+//
+// 규칙: 사람의 경기를 일시정지의 "메뉴로" 로 나가면 기권패(0 : 3, recordForfeit). 새로 고침 · 창 닫힘처럼 경기 장면이 끊긴 것은
+// 기권이 아니다 — 저장은 경기 사이에만 남으므로 그 경기를 처음부터 다시 한다(ARCHITECTURE 18.4 "중간에 새로 고쳐도 이어진다").
 //
 // 시뮬레이션은 들여오지 않는다(타이틀까지 받는 양 — 17.4절 · check.mjs 의 size). 다른 경기를 돌리는 함수는 `sim` 을 인자로 받는다:
 // src/sim/index.js 의 이름공간(createRunner · summarize 가 있는 객체). 화면은 장면 쪽에서 받은 것을 넘긴다.
@@ -21,7 +25,8 @@
 
 import { BALANCE, getTeam, getHero, listTeams, getPitch } from '../data/index.js';
 import { DIFFICULTIES } from '../data/enums.js';
-import { hashSeed, makeRng, rand, randPick, randInt } from '../core/rng.js';
+import { hashSeed, makeRng, rand, randInt } from '../core/rng.js';
+import { cleanSetting } from '../core/save.js';
 
 const CUP = BALANCE.modes.cup;
 const SAVE_KEY = 'cup';
@@ -29,6 +34,8 @@ const RECORDS_KEY = 'records';
 const HALF_OPTIONS = (BALANCE.match.halfOptions || [60, 120, 180]).slice();
 /** 화면 없는 경기 하나의 틱 상한 (골든골 판정이 200초에 끝내므로 넉넉한 안전판) */
 const MAX_SIM_TICKS = 200000;
+/** 기권패의 점수 (이긴 팀 3 : 0) */
+const FORFEIT_GOALS = 3;
 
 // ── 만들기 ─────────────────────────────────────────────────────────────────────
 
@@ -63,7 +70,8 @@ export function roundName(index) {
 /**
  * 새 컵 (저장은 하지 않는다 — startCup 이 만들고 저장한다).
  * opts = { human: teamId (필수, 나라 팀 8개 중 하나), seed, difficulty: 'normal', halfSeconds: 120, hazards: true }
- * 대진은 시드로 섞는다. 경기장은 라운드마다 BALANCE.modes.cup.pitchPool 에서 시드로 고르고 결승은 finalPitch(달).
+ * 대진은 시드로 섞는다. 경기장은 라운드마다 BALANCE.modes.cup.pitchPool 에서 시드로 고르되 라운드끼리 겹치지 않게
+ * (섞은 목록의 앞에서부터) 하고, 결승은 finalPitch(달).
  * 난이도는 고른 것에서 라운드마다 difficultyStep 만큼 오른다(결승 한 단계, '전설'이 끝).
  */
 export function createCup(opts = {}) {
@@ -76,15 +84,14 @@ export function createCup(opts = {}) {
   const halfSeconds = HALF_OPTIONS.includes(opts.halfSeconds) ? opts.halfSeconds : BALANCE.modes.quick.defaultHalfSeconds;
   const teams = shuffle(ids, makeRng(seed, 'cup.draw'));
 
-  // 결승이 아닌 라운드의 경기장: 결승 경기장(달)은 결승을 위해 남겨 둔다
-  const pool = CUP.pitchPool.filter((p) => p !== CUP.finalPitch);
-  const pitchRng = makeRng(seed, 'cup.pitch');
+  // 결승이 아닌 라운드의 경기장: 결승 경기장(달)은 결승을 위해 남겨 두고, 같은 경기장이 두 라운드에 나오지 않게 섞어서 차례로
+  const pool = shuffle(CUP.pitchPool.filter((p) => p !== CUP.finalPitch), makeRng(seed, 'cup.pitch'));
   const nRounds = CUP.rounds.length;
   const rounds = [];
   let size = CUP.teams / 2;
   for (let r = 0; r < nRounds; r++) {
     const last = r === nRounds - 1;
-    const pitch = last ? CUP.finalPitch : randPick(pitchRng, pool);
+    const pitch = last ? CUP.finalPitch : pool[r % pool.length];
     getPitch(pitch);
     const fixtures = [];
     for (let m = 0; m < size; m++) {
@@ -103,7 +110,7 @@ export function createCup(opts = {}) {
   return {
     v: 1, kind: 'cup', seed, human, difficulty, halfSeconds,
     hazards: opts.hazards !== false,
-    teams, rounds, round: 0, champion: null, recorded: false,
+    teams, rounds, round: 0, champion: null, recorded: false, rev: 0,
   };
 }
 
@@ -195,6 +202,7 @@ export function bracketView(cup) {
       winner: f.result ? f.result.winner : null,
       golden: f.result ? f.result.golden : false,
       judged: f.result ? f.result.judged : false,
+      forfeit: f.result ? !!f.result.forfeit : false,
       played: !!f.result,
       human: f.a === cup.human || f.b === cup.human,
     })),
@@ -217,9 +225,12 @@ export function fixtureConfig(cup, fixtureId, opts = {}) {
   const play = hasHuman && !opts.cpu;
   const home = hasHuman && f.b === cup.human ? f.b : f.a;
   const away = home === f.a ? f.b : f.a;
-  const options = { hazards: cup.hazards, golden: true, intro: play ? opts.intro !== false : false };
-  if (play && opts.cutin) options.cutin = opts.cutin;
-  if (play && opts.autoSwitch) options.autoSwitch = opts.autoSwitch === 'on' ? 'always' : opts.autoSwitch;
+  const options = { hazards: cup.hazards !== false, golden: true, intro: play ? opts.intro !== false : false };
+  // 설정에서 온 값은 거른다 — 저장소의 엉뚱한 글자가 createMatch 를 막지 않게 (모르면 경기의 기본값)
+  const cutin = cleanSetting('cutin', opts.cutin);
+  const autoSwitch = cleanSetting('autoSwitch', opts.autoSwitch);
+  if (play && cutin) options.cutin = cutin;
+  if (play && autoSwitch) options.autoSwitch = autoSwitch;
   return {
     home, away,
     pitch: r.pitch,
@@ -267,22 +278,41 @@ export function recordResult(cup, fixtureId, summary) {
   if (!openFixture(cup, f0)) return cup;
   const ids = [summary.home.id, summary.away.id];
   if (!ids.includes(f0.a) || !ids.includes(f0.b)) throw new Error('cup: summary teams do not match ' + fixtureId);
-  const next = cloneCup(cup);
-  const f = getFixture(next, fixtureId);
   const goalsOf = (id) => summary.score[ids.indexOf(id)];
   let winner = summary.winner === 0 ? summary.home.id : summary.winner === 1 ? summary.away.id : null;
   if (!winner) {
     // 단판 승부라 비길 수 없다(골든골 · 판정). 그래도 비긴 요약이 오면 경기 시드로 가른다 — 같은 컵이면 같은 결과
-    winner = randInt(makeRng(f.seed, 'cup.tiebreak'), 0, 1) === 0 ? f.a : f.b;
+    winner = randInt(makeRng(f0.seed, 'cup.tiebreak'), 0, 1) === 0 ? f0.a : f0.b;
   }
   const mvpRec = Number.isInteger(summary.mvp) && summary.players ? summary.players.find((p) => p.id === summary.mvp) : null;
-  f.result = {
-    score: [goalsOf(f.a), goalsOf(f.b)],
+  return applyResult(cup, fixtureId, {
+    score: [goalsOf(f0.a), goalsOf(f0.b)],
     winner,
     golden: !!summary.golden,
     judged: !!summary.judged,
     mvp: mvpRec ? mvpRec.heroId : null,
-  };
+  });
+}
+
+/**
+ * 기권패를 넣은 새 컵: loser 가 0 : 3 으로 진다 (일시정지에서 컵 경기를 나간 사람의 팀). 열린 경기가 아니면 그대로 돌려준다.
+ */
+export function recordForfeit(cup, fixtureId, loser) {
+  const f0 = getFixture(cup, fixtureId);
+  if (!openFixture(cup, f0) || (loser !== f0.a && loser !== f0.b)) return cup;
+  const winner = loser === f0.a ? f0.b : f0.a;
+  return applyResult(cup, fixtureId, {
+    score: [f0.a === winner ? FORFEIT_GOALS : 0, f0.b === winner ? FORFEIT_GOALS : 0],
+    winner, golden: false, judged: false, mvp: null, forfeit: true,
+  });
+}
+
+/** 결과 한 줄을 넣고 라운드를 넘긴 새 컵 (recordResult · recordForfeit 가 같이 쓴다) */
+function applyResult(cup, fixtureId, result) {
+  const next = cloneCup(cup);
+  const f = getFixture(next, fixtureId);
+  f.result = result;
+  next.rev = (cup.rev | 0) + 1;
   const round = next.rounds[next.round];
   if (round.fixtures.every((x) => x.result)) {
     const up = next.rounds[next.round + 1];
@@ -308,6 +338,18 @@ export function recordHumanResult(save, ref, summary) {
   const cup = loadCup(save);
   if (!cup || !ref || ref.seed !== cup.seed || !summary) return cup;
   const next = recordResult(cup, ref.fixture, summary);
+  if (next !== cup) saveCup(save, next);
+  return next;
+}
+
+/**
+ * 사람이 컵 경기를 일시정지에서 나갔다: 저장된 컵에 그 경기의 기권패를 넣고 저장한다 → Cup | null.
+ * 저장된 컵이 다른 컵이거나 이미 결과가 있으면 저장된 컵을 그대로 돌려준다.
+ */
+export function forfeitHuman(save, ref) {
+  const cup = loadCup(save);
+  if (!cup || !ref || ref.seed !== cup.seed) return cup;
+  const next = recordForfeit(cup, ref.fixture, cup.human);
   if (next !== cup) saveCup(save, next);
   return next;
 }
@@ -369,32 +411,79 @@ export function saveCup(save, cup) {
   return save ? save.set(SAVE_KEY, cup) : false;
 }
 
+const isGoals = (n) => Number.isInteger(n) && n >= 0 && n < 1000;
+
+function validResult(f) {
+  const r = f.result;
+  if (r === null || r === undefined) return true;
+  if (typeof r !== 'object' || !Array.isArray(r.score) || r.score.length !== 2 || !r.score.every(isGoals)) return false;
+  if (!f.a || !f.b || ![f.a, f.b].includes(r.winner)) return false;
+  return r.mvp === null || r.mvp === undefined || typeof r.mvp === 'string';
+}
+
+/**
+ * 저장된 컵의 모양 · 진행이 맞는가: 팀 · 라운드 · 경기 수, 지난 라운드는 모두 결과가 있고 이긴 팀이 다음 자리에 올라 있으며,
+ * 지금 라운드의 경기는 두 팀이 다 정해졌고, 뒤 라운드에는 결과가 없다. 우승 팀은 결승을 이긴 팀이고 그때만 round = 끝.
+ */
 function validCup(c) {
   if (!c || c.kind !== 'cup' || c.v !== 1 || !Number.isInteger(c.seed) || !Array.isArray(c.teams) || !Array.isArray(c.rounds)) return false;
   const ids = teamIds();
   if (c.teams.length !== ids.length || new Set(c.teams).size !== ids.length || !c.teams.every((id) => ids.includes(id))) return false;
   if (!ids.includes(c.human) || !DIFFICULTIES.includes(c.difficulty)) return false;
   if (c.rounds.length !== CUP.rounds.length || !Number.isInteger(c.round) || c.round < 0 || c.round > c.rounds.length) return false;
-  for (const r of c.rounds) {
-    if (!Array.isArray(r.fixtures) || !DIFFICULTIES.includes(r.difficulty)) return false;
+  let size = CUP.teams / 2;
+  for (let ri = 0; ri < c.rounds.length; ri++) {
+    const r = c.rounds[ri];
+    if (!r || !Array.isArray(r.fixtures) || r.fixtures.length !== size || !DIFFICULTIES.includes(r.difficulty)) return false;
     try { getPitch(r.pitch); } catch { return false; }
-    for (const f of r.fixtures) {
-      if (typeof f.id !== 'string' || !Number.isInteger(f.seed)) return false;
+    for (let m = 0; m < r.fixtures.length; m++) {
+      const f = r.fixtures[m];
+      if (!f || f.id !== 'r' + ri + 'm' + m || f.round !== ri || !Number.isInteger(f.seed)) return false;
       for (const s of [f.a, f.b]) if (s !== null && !ids.includes(s)) return false;
-      if (f.result && (!Array.isArray(f.result.score) || ![f.a, f.b].includes(f.result.winner))) return false;
+      if (f.a && f.a === f.b) return false;
+      if (!validResult(f)) return false;
+      const played = !!f.result;
+      if (ri < c.round && !played) return false;                      // 지난 라운드는 모두 끝났다
+      if (ri > c.round && played) return false;                       // 뒤 라운드는 아직이다
+      if (ri <= c.round && ri < c.rounds.length && (!f.a || !f.b)) return false;   // 지금까지의 경기는 두 팀이 다 있다
+      if (ri > 0 && ri <= c.round) {
+        const prev = c.rounds[ri - 1].fixtures;
+        if (!prev[m * 2] || !prev[m * 2 + 1] || !prev[m * 2].result || !prev[m * 2 + 1].result) return false;
+        if (f.a !== prev[m * 2].result.winner || f.b !== prev[m * 2 + 1].result.winner) return false;
+      }
     }
+    size = Math.max(1, size / 2);
   }
-  if (c.champion !== null && !ids.includes(c.champion)) return false;
+  const final = c.rounds[c.rounds.length - 1].fixtures[0];
+  if (c.round === c.rounds.length) { if (!final.result || c.champion !== final.result.winner) return false; }
+  else if (c.champion !== null && c.champion !== undefined) return false;
   return true;
 }
 
-/** 저장된 컵 → Cup | null (없거나 모양이 틀리면 null — 데이터가 바뀌어 팀이 달라진 옛 저장도 버린다) */
+/**
+ * 저장된 컵 → Cup | null (없거나 모양 · 진행이 틀리면 null — 데이터가 바뀌어 팀이 달라진 옛 저장도 버린다).
+ * 모양에 상관없는 옵션(전·후반 길이 · 해저드)이 틀리면 기본값으로 고친다.
+ */
 export function loadCup(save) {
   if (!save) return null;
   const c = save.get(SAVE_KEY, null);
   if (!validCup(c)) return null;
-  const { v, kind, seed, human, difficulty, halfSeconds, hazards, teams, rounds, round, champion, recorded } = c;
-  return JSON.parse(JSON.stringify({ v, kind, seed, human, difficulty, halfSeconds, hazards, teams, rounds, round, champion, recorded: !!recorded }));
+  const { v, kind, seed, human, difficulty, teams, rounds, round, recorded } = c;
+  const halfSeconds = HALF_OPTIONS.includes(c.halfSeconds) ? c.halfSeconds : BALANCE.modes.quick.defaultHalfSeconds;
+  const hazards = typeof c.hazards === 'boolean' ? c.hazards : true;
+  const champion = c.champion || null;
+  const rev = Number.isInteger(c.rev) && c.rev >= 0 ? c.rev : 0;
+  return JSON.parse(JSON.stringify({ v, kind, seed, human, difficulty, halfSeconds, hazards, teams, rounds, round, champion, recorded: !!recorded, rev }));
+}
+
+/**
+ * 손에 든 컵이 저장된 것과 어긋났는가 (다른 창에서 결과를 넣었거나 · 그만두었거나 · 새 컵을 시작했다) → bool.
+ * 어긋났으면 손에 든 것으로 저장하지 않는다 — 다른 창이 지운 컵을 되살리거나 그 결과를 덮지 않게.
+ */
+export function isStale(save, cup) {
+  if (!save || !cup) return false;
+  const s = loadCup(save);
+  return !s || s.seed !== cup.seed || s.rev !== (cup.rev | 0);
 }
 
 /** 이어 할 컵이 있는가 (타이틀 · 메뉴의 "이어 하기") */
@@ -420,7 +509,10 @@ export function loadRecords(save) {
  */
 export function finishCup(save, cup) {
   const won = !!cup.champion && cup.champion === cup.human;
-  if (won && !cup.recorded && save) {
+  // 저장된 같은 컵이 이미 기록을 남겼으면(지우기에 실패한 저장소) 다시 세지 않는다
+  const stored = loadCup(save);
+  const already = cup.recorded || (stored && stored.seed === cup.seed && stored.recorded);
+  if (won && !already && save) {
     save.update(RECORDS_KEY, (old) => {
       const teams = old && old.teams && typeof old.teams === 'object' ? { ...old.teams } : {};
       const cur = teams[cup.human] && typeof teams[cup.human] === 'object' ? teams[cup.human] : {};
@@ -428,6 +520,9 @@ export function finishCup(save, cup) {
       return { v: 1, teams };
     });
   }
+  // 두 번 불러도 한 번만 센다: 든 컵에 표시하고, 지우기 전에 표시한 것을 저장해 둔다(지우기가 막혀도 다음에 세지 않게)
+  cup.recorded = true;
+  if (save && stored && stored.seed === cup.seed) saveCup(save, { ...stored, recorded: true });
   abandonCup(save);
   return { champion: cup.champion, won };
 }

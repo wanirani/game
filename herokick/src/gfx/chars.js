@@ -115,6 +115,7 @@ export class Chars {
   /** 클립 묶음은 앱에 한 번만 받는다. 실패하면 절차 자세만 쓴다 (경고 한 번) */
   ensureLib() {
     if (!this.libPromise) {
+      this._loadMotion();
       this.libPromise = (async () => {
         try {
           const lib = createAnimLib(THREE, { base: 'assets/clips/', fetch: assetsFetch(this.ctx.assets) });
@@ -125,13 +126,32 @@ export class Chars {
           this.warn('clip library unavailable - procedural poses only (' + (e && e.message ? e.message : e) + ')');
           return null;
         }
-      })().then((lib) => {
+      })().then(async (lib) => {
+        await this._loadMotion();
         this.lib = lib;
         if (lib) this.src = createClipSource(lib, this.proc);
         return lib;
       });
     }
     return this.libPromise;
+  }
+
+  /** 동작 층 (motion.js, 14.8절)은 경기 그림에서만 — 늦게 읽는다. 실패하면 옛 두 층 섞기 그대로 (경고 한 번) */
+  _loadMotion() {
+    if (!this.moPromise) {
+      this.moPromise = import('./chars/motion.js').then(
+        (m) => { this.Motion = m.Motion; },
+        (e) => { this.warn('motion layer unavailable - old 2-layer blend (' + (e && e.message ? e.message : e) + ')'); },
+      );
+    }
+    return this.moPromise;
+  }
+
+  /** 배우의 애니메이터에 동작 층을 붙인다 (이미 있으면 그대로) */
+  _motion(actor) {
+    const an = actor && actor.animator;
+    if (this.Motion && an && !an.mo) an.mo = new this.Motion(an, { quality: this.ctx.quality || {} });
+    return actor;
   }
 
   hero(id) { try { return this.ctx.data.getHero(id); } catch { return null; } }
@@ -186,10 +206,10 @@ export class Chars {
   }
 
   _makeActor(built, hero, colors, id) {
-    return new Actor(built, this.src, {
+    return this._motion(new Actor(built, this.src, {
       id, hero, quality: this.ctx.quality || {}, lighting: this.ctx.stage && this.ctx.stage.lighting,
       warn: (m) => this.warn(m), special: this._special, colorsKey: colorsKey(colors),
-    });
+    }));
   }
 
   /** begin 이 load 없이 불렸을 때: 대역 인형을 바로 (기다리지 않는다) */
@@ -241,6 +261,8 @@ export class Chars {
       a.setTint(null);
       if (a.ghost !== 1) a.setGhost(1);
       a.setQuality(q);
+      this._motion(a);
+      if (a.animator.mo) a.animator.mo.setQuality(q);
       a.setTeamColor(match.teams[p.team] && match.teams[p.team].colors);
       if (stage && stage.lighting) a.setLighting(stage.lighting);
       a.root.visible = true;
@@ -396,9 +418,13 @@ export class Chars {
       if (L > 1e-3) { const s = Math.min(1, step / L); c.x += dx * s; c.z += dz * s; c.yaw = Math.atan2(dx, dz); }
       x = c.x; z = c.z; yaw = c.yaw ?? yaw;
     }
+    // 동작 층: 보이는 방향 = sim 방향을 따라가는 용수철 (연출이 자리를 정하는 동안은 그대로 따른다), 몸 기울임
+    const mo = anim.mo;
+    if (mo) yaw = mo.yaw(p, yaw, frame, tp || !!c, alpha);
     // 1) 지난 프레임의 높이 · 방향으로 뿌리를 놓고 (덧입힘이 세계 자리를 쓴다)
     root.position.set(x, y + anim.lift, z);
     this._setRootTurn(root, yaw + anim.yawOffset, anim.align);
+    if (mo) mo.lean(root);
     root.updateMatrixWorld(true);
     this._local.copy(B);
     root.worldToLocal(this._local);
@@ -409,11 +435,13 @@ export class Chars {
     root.position.set(x, y + anim.lift, z);
     this._align(a, p, spec, B, x, y, z, yaw);
     this._setRootTurn(root, yaw + anim.yawOffset, anim.align);
+    if (mo) mo.lean(root);
     root.position.x += anim.align.x;
     root.position.y += anim.align.y;
     root.position.z += anim.align.z;
     root.visible = !anim.hidden && !this._blocksCamera(a, p, match, x, z);
     a.setInvBlink(!!p.inv, this.time);
+    if (mo && root.visible) mo.post();
     root.updateMatrixWorld(true);
     a.topY = this._headTop(a);
   }
@@ -601,8 +629,8 @@ export class Chars {
   }
 
   setQuality(q) {
-    for (const e of this.pool) e.actor.setQuality(q);
-    for (const a of this.free) a.setQuality(q);
+    for (const e of this.pool) { e.actor.setQuality(q); if (e.actor.animator.mo) e.actor.animator.mo.setQuality(q); }
+    for (const a of this.free) { a.setQuality(q); if (a.animator.mo) a.animator.mo.setQuality(q); }
     this.ballView.setQuality(q);
   }
 
@@ -631,6 +659,11 @@ export class Chars {
     const a = this._actorOf(id);
     if (a) a.flash(color, alpha, frames);
   }
+
+  /** 공 도감(src/data/balls.js)의 공으로 바로 바꾼다 (보기 · 개발용 — 그림을 받고 셰이더를 새로 만든다). → Promise<실제로 쓰는 id> (그림이 없으면 'classic'). 설정 'ball' 은 다음 경기의 load 에서 */
+  setBallDesign(id) { return this.ballView.setDesign(id); }
+
+  get ballDesign() { return this.ballView.designId; }
 
   setTint(id, color, amount) { const a = this._actorOf(id); if (a) a.setTint(color, amount); }
 

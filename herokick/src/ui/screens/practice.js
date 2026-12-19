@@ -6,7 +6,7 @@
 //                               경기 위의 과제 판(남은 시간 · 목표 셈)을 #hk-hud 에 그린다.
 //   default(ui, params)       : 한 화면. params.mode = 'list' (기본) | 'result'
 
-import { t, clean } from '../text.js';
+import { t, tk, keyDevice, clean } from '../text.js';
 import * as P from '../practice.js';
 import * as D from '../dreamteam.js';
 import { el } from '../hud.js';
@@ -40,14 +40,14 @@ function drillTitle(id) {
 
 // ── 목록 ─────────────────────────────────────────────────────────────────────
 
-function renderDrill(kit, box, id, records) {
+function renderDrill(kit, box, id, records, device) {
   box.textContent = '';
   const d = P.getDrill(id);
   const keys = P.drillKeys(id);
   const head = kit.el('div', 'ui-detail-head', box);
   kit.el('span', 'ui-detail-name', head, t(keys.name));
   kit.el('span', 'ui-tag', head, t('practice.limit', { s: d.limitSec }));
-  kit.el('div', 'ui-detail-desc', box, t(keys.desc));
+  kit.el('div', 'ui-detail-desc', box, tk(keys.desc, device));
   kit.el('div', 'ui-detail-label', box, t('practice.goals'));
   const goals = kit.el('div', 'ui-goal-list', box);
   for (const g of d.goals) {
@@ -55,8 +55,8 @@ function renderDrill(kit, box, id, records) {
     kit.el('span', 'ui-goal-name', row, t(keys.goals[g.id]));
     kit.el('span', 'ui-goal-count', row, t(g.unit === 'm' ? 'practice.countM' : 'practice.count', { n: 0, need: g.need }));
   }
-  const r = records[id];
-  kit.el('div', 'ui-detail-tip', box, r && r.done ? t('practice.best', { s: r.bestSec, n: r.clears }) : t('practice.noRecord'));
+  const line = P.recordLine(records[id]);
+  kit.el('div', 'ui-detail-tip', box, t(line.key, line.vars));
 }
 
 function renderFree(kit, box, ui, home) {
@@ -85,11 +85,13 @@ function listScreen(ui, params) {
   dreams.forEach((d, i) => { if (d) teams.push({ value: 'dream' + i, label: clean(d.name) }); });
   if (!teams.some((x) => x.value === prefs.home)) prefs.home = 'kor';
   let sel = params.focus || prefs.focus || 'move';
-  let detail = null, freeBox = null;
+  let detail = null, freeBox = null, demoBtn = null;
   const showSel = (kit) => {
     if (!detail) return;
     if (sel === 'free') { renderFree(kit, detail, ui, teamValue(ctx, prefs.home)); freeBox.classList.remove('ui-hidden'); }
-    else { renderDrill(kit, detail, sel, records); freeBox.classList.add('ui-hidden'); }
+    else { renderDrill(kit, detail, sel, records, keyDevice(ctx)); freeBox.classList.add('ui-hidden'); }
+    // 자유 연습에는 시범이 없다: 단추를 흐리게 (누르면 그 까닭을 알린다)
+    if (demoBtn) demoBtn.classList.toggle('ui-dim', sel === 'free');
   };
   return ui.screen({
     name: 'practice',
@@ -108,12 +110,13 @@ function listScreen(ui, params) {
         kit.el('span', 'ui-drill-n', row, String(d.n));
         kit.el('span', 'ui-drill-name', row, t('practice.drill.' + d.id));
         if (records[d.id].done) kit.el('span', 'ui-tag ui-tag-done', row, t('practice.doneTag'));
-        kit.item(row, { key: d.id, value: { act: 'start', id: d.id }, sfx: 'ui_start', onFocus: () => { sel = d.id; prefs.focus = d.id; showSel(kit); } });
+        // tapFirst: 터치는 첫 누름에 과제를 골라 설명 · 목표를 보이고, 두 번째 누름(또는 시작)에 연다 — 팀 · 경기장 카드와 같다
+        kit.item(row, { key: d.id, value: { act: 'start', id: d.id }, sfx: 'ui_start', tapFirst: true, onFocus: () => { sel = d.id; prefs.focus = d.id; showSel(kit); } });
       }
       const free = kit.el('div', 'ui-drill-row ui-drill-free', list);
       kit.el('span', 'ui-drill-n', free, '+');
       kit.el('span', 'ui-drill-name', free, t('practice.free'));
-      kit.item(free, { key: 'free', value: { act: 'start', id: 'free' }, sfx: 'ui_start', onFocus: () => { sel = 'free'; prefs.focus = 'free'; showSel(kit); } });
+      kit.item(free, { key: 'free', value: { act: 'start', id: 'free' }, sfx: 'ui_start', tapFirst: true, onFocus: () => { sel = 'free'; prefs.focus = 'free'; showSel(kit); } });
       const opts = kit.el('div', 'ui-list ui-options', side);
       kit.row(opts, { kind: 'choice', key: 'team', label: t('practice.team'), value: prefs.home, options: teams, onChange: (v) => { prefs.home = v; showSel(kit); } });
       freeBox = kit.el('div', 'ui-list ui-options', opts);
@@ -121,7 +124,9 @@ function listScreen(ui, params) {
       kit.row(freeBox, { kind: 'choice', key: 'ki', label: t('practice.infiniteKi'), value: prefs.infiniteKi, options: [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], onChange: (v) => { prefs.infiniteKi = v; } });
       const buttons = kit.el('div', 'ui-btnrow', side);
       kit.row(buttons, { kind: 'button', key: 'back', label: t('common.back'), value: { act: 'back' }, sfx: 'ui_back' });
-      kit.row(buttons, { kind: 'button', key: 'demo', label: t('practice.demo'), onActivate: () => (sel === 'free' ? undefined : { act: 'demo', id: sel }) });
+      const demoNote = () => { detail.querySelector('.ui-demo-none')?.remove(); kit.el('div', 'ui-detail-tip ui-demo-none', detail, t('practice.demoNone')); kit.sfx('ui_back'); };
+      kit.row(buttons, { kind: 'button', key: 'demo', label: t('practice.demo'), onActivate: () => (sel === 'free' ? demoNote() : { act: 'demo', id: sel }) });
+      demoBtn = buttons.lastElementChild;
       kit.row(buttons, { kind: 'button', key: 'start', label: t('practice.start'), cls: 'ui-btn-go', sfx: 'ui_start', onActivate: () => ({ act: 'start', id: sel }) });
       showSel(kit);
     },
@@ -137,8 +142,9 @@ function resultScreen(ui, params) {
   const idx = P.DRILLS.findIndex((d) => d.id === run.drill);
   const next = P.DRILLS[idx + 1];
   const actions = [];
+  if (params.demo) actions.push({ act: 'try', key: 'try', label: t('practice.tryIt'), main: true, sfx: 'ui_start' });
   if (passed && next && !params.demo) actions.push({ act: 'next', key: 'next', label: t('practice.next'), main: true, sfx: 'ui_start' });
-  actions.push({ act: 'retry', key: 'retry', label: t('practice.retry'), main: !actions.length, sfx: 'ui_start' });
+  actions.push({ act: 'retry', key: 'retry', label: t(params.demo ? 'practice.demoAgain' : 'practice.retry'), main: !actions.length, sfx: 'ui_start' });
   actions.push({ act: 'list', key: 'list', label: t('practice.list'), sfx: 'ui_back' });
   const head = params.demo ? 'practice.demoDone' : passed ? 'practice.passed' : 'practice.failed';
   return ui.screen({
@@ -160,7 +166,7 @@ function resultScreen(ui, params) {
         kit.el('span', 'ui-goal-count', row, gt.count);
       }
       const r = params.rec && params.rec.record;
-      if (r && r.done) kit.el('div', 'ui-detail-tip ui-center', panel, t('practice.best', { s: r.bestSec, n: r.clears }));
+      if (r && r.done) { const line = P.recordLine(r); kit.el('div', 'ui-detail-tip ui-center', panel, t(line.key, line.vars)); }
     },
     rows: actions.map((a) => ({ kind: 'button', key: a.key, label: a.label, value: { act: a.act }, main: a.main, sfx: a.sfx })),
   });
@@ -168,7 +174,7 @@ function resultScreen(ui, params) {
 
 // ── 경기 위의 과제 판 ────────────────────────────────────────────────────────
 
-function mountPanel(host, session) {
+function mountPanel(host, session, device) {
   const root = el('div', 'ui-drill', host);
   const head = el('div', 'ui-drill-head', root);
   const title = el('span', 'ui-drill-title', head, session.lesson ? drillTitle(session.lesson) : t('practice.free'));
@@ -186,7 +192,7 @@ function mountPanel(host, session) {
     const dummy = (session.config.practice && session.config.practice.dummy) || 'still';
     v.time = el('div', 'ui-drill-time', root, t('practice.hudFree', { dummy: t('practice.dummy.' + dummy) }));
   }
-  v.foot = el('div', 'ui-drill-foot', root, t('practice.hudQuit'));
+  v.foot = el('div', 'ui-drill-foot', root, tk('practice.hudQuit', device));
   return v;
 }
 
@@ -235,7 +241,7 @@ export function drillSession(ui, intent, sim) {
       if (ui.drill === s) ui.drill = null;
     },
     paint(m, host) {
-      if (!view) { view = mountPanel(host, s); painted = ''; }
+      if (!view) { view = mountPanel(host, s, keyDevice(ctx)); painted = ''; }
       if (!lesson) return;
       const p = P.drillProgress(s.run);
       const key = `${p.secondsLeft}|${p.goals.map((g) => g.shown).join(',')}`;
@@ -299,6 +305,7 @@ export async function afterPractice(ui, summary, intent) {
   const rec = last.demo ? null : P.recordDrill(ui.ctx.save, last.run);
   const a = await resultScreen(ui, { run: last.run, rec, demo: last.demo });
   if (a && a.act === 'retry') return { ...intent, config: { ...intent.config }, context: { ...intent.context } };
+  if (a && a.act === 'try') { prefs.focus = lesson; return drillIntentFor(ui, lesson, false); }
   if (a && a.act === 'next') {
     const idx = P.DRILLS.findIndex((d) => d.id === lesson);
     const next = P.DRILLS[idx + 1];

@@ -109,8 +109,8 @@ function createSession(ctx) {
   const p = ctx.params || {};
   const pitches = PITCHES.map((x) => x.id);
   const s = {
-    labT: 0, paused: false, night: p.item === 'night', current: null,
-    loop: null, offs: [], panel: null, done: false, resolve: null, checking: false,
+    labT: 0, paused: false, night: p.item === 'night', current: null, pin: null,
+    loop: null, offs: [], panel: null, done: false, resolve: null, checking: false, marks: null,
     lastT: 0,
   };
   const promise = new Promise((res) => { s.resolve = res; });
@@ -132,8 +132,9 @@ function createSession(ctx) {
     if (dir) dir.set(pose.look[0], 0, pose.look[2]);
   }
 
-  /** ?cam= 이 있으면 그 디버그 시점, 아니면 천천히 도는 시점 */
+  /** ?cam= 이 있으면 그 디버그 시점, 아니면 천천히 도는 시점 (lab.pose 로 고정한 시점이 먼저) */
   function poseAt(t) {
+    if (s.pin) return s.pin;
     const mode = p.cam;
     if (mode && mode !== 'broadcast') {
       const pos = new Vector3(), look = new Vector3();
@@ -165,6 +166,7 @@ function createSession(ctx) {
     const f = frame || { now: 0, rawDt: dt, dt, worldDt: dt, alpha: 1, steps: 0, paused: false };
     stage.sync(null, 1, f);
     stage.update(dt, f);
+    if (s.marks) s.marks.update(f.worldDt, null);
     stage.render(f);
   }
 
@@ -309,10 +311,22 @@ function createSession(ctx) {
         case 'clashEnd': ev('clash', { stage: 'result', x: 0, y: 1, z: 0 }); break;
         case 'half': ev('whistle', { kind: 'half' }); break;
         case 'gust': ev('hazard', { kind: 'gust', stage: 'start', dx: 1, dz: 0.2 }); break;
+        // pitch marks (fx/marks.js, normally owned by fx): fill every ring to its tier cap — Promise (stadium_check awaits it)
+        case 'marks': return import('../gfx/fx/marks.js').then((M) => {
+          if (!s.marks) { s.marks = M.createMarks(); stage.groups.fx.add(s.marks.mesh); stage._labMarks = s.marks; }
+          s.marks.setCap(((ctx.quality && ctx.quality.maxDecals) || 32) * 2);
+          s.marks.setPitch(PITCHES.find((x) => x.id === s.current) || null);
+          s.marks.fill();
+          s.marks.update(0, null);
+          drawNow(0);
+          return s.marks.alive;
+        });
         default: return false;
       }
       return true;
     },
+    /** 카메라를 한 자리에 고정한다 (pos [x,y,z], look [x,y,z], fov). null 이면 풀기 — stadium_check · 스크린샷용 */
+    pose(pos, look, fov = 50) { s.pin = pos ? { pos: pos.slice(0, 3), look: (look || [0, 0, 0]).slice(0, 3), fov } : null; setCamera(poseAt(s.labT)); return !!s.pin; },
     /** 멈춘 채로 sec 초를 fps 로 흘려 그린다 (스크린샷용, 결정적) */
     advance(sec, fps = 30) {
       const dt = 1 / fps;
@@ -382,6 +396,7 @@ function createSession(ctx) {
     s.offs = [];
     if (s.panel) { s.panel.remove(); s.panel = null; }
     clearHazards(arena());
+    if (s.marks) { stage.groups.fx.remove(s.marks.mesh); s.marks.dispose(); s.marks = null; stage._labMarks = null; }
     stage.setNight(false);
     stage.setBackdrop(null);
     s.resolve(null);

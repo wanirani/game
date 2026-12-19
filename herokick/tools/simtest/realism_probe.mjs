@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { loadData, listTeams, listPitches, BALANCE } from '../../src/data/index.js';
 import * as sim from '../../src/sim/index.js';
-import { formSpot, ROLE_OF } from '../../src/sim/ai/team.js';
+import { formSpot, ROLE_OF, TX, TZ } from '../../src/sim/ai/team.js';
 import { ROLE, PLAN } from '../../src/sim/ai/util.js';
 const PLAN_NAMES = Object.keys(PLAN).sort((a, b) => PLAN[a] - PLAN[b]);
 
@@ -28,8 +28,8 @@ const L = F.halfLength;
 const W = F.halfWidth;
 const THIRD = L - (2 * L) / 3;           // 7.33: 팀 좌표에서 상대 3분의 1 이 시작하는 x′ (우리 3분의 1 은 x′ < −7.33)
 const ROLE_NAMES = Object.keys(ROLE).sort((a, b) => ROLE[a] - ROLE[b]);
-const ROLE_SHORT = { FORM: 'F', CHASE: 'Ch', PRESS: 'Pr', COVER: 'Cv', MARK: 'Mk', SUPPORT: 'Sp', RUN: 'Rn', CARRY: 'Ca', RECEIVE: 'Rc' };
-const DOWN = new Set(['knockdown', 'getup', 'launched', 'stagger', 'stun', 'out']);
+const ROLE_SHORT = { FORM: 'F', CHASE: 'Ch', PRESS: 'Pr', COVER: 'Cv', MARK: 'Mk', SUPPORT: 'Sp', RUN: 'Rn', CARRY: 'Ca', RECEIVE: 'Rc', OUTLET: 'Ou', BOX: 'Bx', LAST: 'La', AIR: 'Ai', SECOND: 'Se' };
+const DOWN = new Set(['down', 'knockdown', 'getup', 'launched', 'stagger', 'stun', 'out']);
 const DIFFS = ['easy', 'normal', 'hard', 'legend'];
 const DIFF_PAIRS = [['normal', 'normal'], ['easy', 'easy'], ['hard', 'hard'], ['legend', 'legend'], ['normal', 'hard'], ['easy', 'normal'], ['hard', 'legend'], ['legend', 'normal']];
 
@@ -85,17 +85,23 @@ class Cnt {
   get(k) { return this.m.get(k) || 0; }
 }
 
-const G = {
-  S: { att: new Acc(), def: new Acc(), loose: new Acc(), all: new Acc() },   // 표본 지표 (팀 · 국면)
-  byDiff: Object.fromEntries(DIFFS.map((d) => [d, new Acc()])),
-  byTeam: new Map(),
-  C: new Cnt(),            // 사건 셈 (경기 전체)
-  E: new Acc(),            // 사건 값 (거리 · 각 · 사슬 길이 …)
-  roles: { att: new Cnt(), def: new Cnt(), loose: new Cnt() },
-  pressZone: new Acc(),    // 공 가진 선수 자리(3분의 1 × 측면/가운데)별 압박
-  matches: [],
-  ownGoals: [],
-};
+function freshG() {
+  return {
+    S: { att: new Acc(), def: new Acc(), loose: new Acc(), all: new Acc() },   // 표본 지표 (팀 · 국면)
+    byDiff: Object.fromEntries(DIFFS.map((d) => [d, new Acc()])),
+    byTeam: new Map(),
+    C: new Cnt(),            // 사건 셈 (경기 전체)
+    E: new Acc(),            // 사건 값 (거리 · 각 · 사슬 길이 …)
+    roles: { att: new Cnt(), def: new Cnt(), loose: new Cnt() },
+    pressZone: new Acc(),    // 공 가진 선수 자리(3분의 1 × 측면/가운데)별 압박
+    matches: [],
+    ownGoals: [],
+  };
+}
+let G = freshG();
+/** realism suite (tools/simtest/realism.mjs) 가 쓰는 창구: 모으개를 비우고, 지금 모은 것을 읽는다. */
+export function resetProbe() { G = freshG(); }
+export function probeData() { return G; }
 function teamAcc(id) { if (!G.byTeam.has(id)) G.byTeam.set(id, new Acc()); return G.byTeam.get(id); }
 
 // ── 기하 ───────────────────────────────────────────────────────────────────────
@@ -129,7 +135,7 @@ function zoneOf(xr) { return xr < -THIRD ? 'own' : xr > THIRD ? 'att' : 'mid'; }
 
 // ── 경기 하나 ──────────────────────────────────────────────────────────────────
 
-function pairing(i, o, teams, pitches) {
+export function pairing(i, o, teams, pitches) {
   const n = teams.length;
   const home = teams[i % n];
   let away = teams[(3 * i + 1) % n];
@@ -139,12 +145,12 @@ function pairing(i, o, teams, pitches) {
   return { home, away, pitch, seed: o.seed + i, difficulty, halfSeconds: o.half, headless: true, humans: [], debug: false };
 }
 
-function runMatch(cfg, o, snapOn) {
+export function runMatch(cfg, o, snapOn) {
   const match = sim.createMatch(cfg);
   const S = o.sample;
   const MC = new Cnt();                   // 이 경기의 셈 (검출기 · 사건)
   const MA = new Acc();                   // 이 경기의 값
-  const run = match.players.map(() => ({ idle: 0, far: 0, corner: 0 }));
+  const run = match.players.map(() => ({ idle: 0, far: 0, corner: 0, idleT: 0, farT: 0 }));
   const hog = { id: -1, t: 0, counted: false };
   let playTicks = 0;
   let sinceKick = 0;
@@ -153,6 +159,7 @@ function runMatch(cfg, o, snapOn) {
   let chain = null;                       // { team, t0, passes, shots, how }
   let lastShot = [null, null];
   let lastCross = [null, null];
+  const loftedCross = [null, null];       // 띄운 크로스(pass kind 'cross')의 틱 · 90틱 안에 슛이 나왔는가
   const snaps = snapOn ? makeSnapper(match) : null;
   let pressWatch = null;                  // { team, t0 } 새 소유: 상대가 2.5 m 안에 들 때까지
   const touches = [];                     // 최근 공 닿음 (자책골 풀이)
@@ -214,6 +221,10 @@ function runMatch(cfg, o, snapOn) {
           G.C.inc(`passZone:${zoneOf(xr)}`);
           G.E.add('passLen', len, true); G.E.add('passProgress', dx, true);
           if (ev.to < 0) { G.C.inc('passToNobody'); MC.inc('passToNobody'); }
+          // 받을 사람 없는 AI 패스 (머리 걷어내기 · 헤딩 패스는 뺀다 — 일부러 비운 곳으로 보낸 공)
+          if (ev.to < 0 && ev.kind !== 'headerPass' && p.ctrl === -1) { G.C.inc('passToNobodyAI'); MC.inc('passToNobodyAI'); }
+          if (ev.kind === 'cross') { G.C.inc('loftedCrosses'); MC.inc('loftedCrosses'); loftedCross[t] = { tick: match.simTick, shot: false }; }
+          if (p.ctrl === -1 && !p.isGK && ev.kind !== 'headerPass') G.C.inc('aiPasses');
           let marked = false;
           if (ev.to >= 0) {
             const q = match.players[ev.to];
@@ -270,6 +281,14 @@ function runMatch(cfg, o, snapOn) {
           if (xr < 0) { G.C.inc('shotsOwnHalf'); MC.inc('shotsOwnHalf'); }
           if (d > 22 || ang > 65) { G.C.inc('shotsPoorPosition'); MC.inc('shotsPoorPosition'); }
           if (lastCross[t] != null && match.simTick - lastCross[t] <= 90) G.C.inc('shotsWithin90AfterCross');
+          { const lc = loftedCross[t]; if (lc && !lc.shot && match.simTick - lc.tick <= 90) { lc.shot = true; G.C.inc('loftedCrossShots'); } }
+          if (ev.kind === 'header' || ev.kind === 'volley' || ev.kind === 'overhead') { G.C.inc('aerialShots'); MC.inc('aerialShots'); }
+          if (ev.kind === 'normal') {
+            G.C.inc('normalShots');
+            if (ev.onTarget) G.C.inc('normalShotsOnTarget');
+            if (d >= 12) G.C.inc('normalShots12');
+            if (xr < 0) { G.C.inc('normalShotsOwnHalf'); MC.inc('normalShotsOwnHalf'); }
+          }
           lastShot[t] = { tick: match.simTick, d, ang, by: ev.by };
           if (corner && corner.id === ev.by) { G.C.inc('cornerOut:shot'); G.E.add('cornerTicks', match.simTick - corner.t0, true); corner = null; }
           if (chain && chain.team === t) chain.shots++;
@@ -281,6 +300,7 @@ function runMatch(cfg, o, snapOn) {
           const xr = ev.x * dir; const d = hyp(L - xr, ev.z);
           G.C.inc('specialShots'); G.E.add('specialShotDist', d, true);
           if (xr < 0) { G.C.inc('specialShotsOwnHalf'); MC.inc('specialShotsOwnHalf'); }
+          { const lc = loftedCross[ev.team]; if (lc && !lc.shot && match.simTick - lc.tick <= 90) { lc.shot = true; G.C.inc('loftedCrossShots'); } }
           lastShot[ev.team] = { tick: match.simTick, d, ang: deg(Math.atan2(Math.abs(ev.z), Math.max(0.01, L - xr))), by: ev.by, special: true };
           if (chain && chain.team === ev.team) chain.shots++;
           break;
@@ -357,13 +377,17 @@ function runMatch(cfg, o, snapOn) {
           const dir = dirOf(match.players[ev.gk].team);
           G.C.inc('parries');
           if (ev.vx * dir < 0) G.C.inc('parryTowardOwnGoal');
-          lastParry = { tick: match.simTick, team: match.players[ev.gk].team };
+          lastParry = { tick: match.simTick, team: match.players[ev.gk].team, back: ev.vx * dir < 0 };
           break;
         }
         case 'catch': touches.push({ what: 'catch', by: ev.gk, team: match.players[ev.gk].team, x: ev.x, z: ev.z, tick: match.simTick }); break;
         case 'knockdown': G.C.inc('knockdowns'); break;
         case 'dropBall': G.C.inc('dropBalls'); MC.inc('dropBalls'); break;
-        case 'save': G.C.inc('saves'); break;
+        case 'save':
+          G.C.inc('saves');
+          // 손끝 스침(fingertip)도 parry 사건을 낸다 — 슛 방향을 조금 꺾어 골라인 밖으로 보내는 것이라 "뒤로 쳐냄" 셈에서 뺀다
+          if (ev.kind === 'fingertip' && lastParry && lastParry.tick === match.simTick) { G.C.inc('fingertipParries'); if (lastParry.back) G.C.inc('fingertipBack'); }
+          break;
         case 'steal': G.C.inc(`steal:${ev.how}`); break;
         default: break;
       }
@@ -436,6 +460,12 @@ function runMatch(cfg, o, snapOn) {
         if (r.idle >= 180 && r.idle < 180 + S) { MC.inc('idleFarFromSlot3s'); G.C.inc('idleFarFromSlot3s'); }
         if (sd > 12 && role !== ROLE.PRESS && role !== ROLE.CHASE && role !== ROLE.CARRY && role !== ROLE.RECEIVE) r.far += S; else r.far = 0;
         if (r.far >= 180 && r.far < 180 + S) { MC.inc('outOfShape3s'); G.C.inc('outOfShape3s'); }
+        // 같은 검출을 team.js 가 준 이번 틱의 자리(TX · TZ — 역할의 목표)로 (GAMEPLAY_SPEC §6.2 R23 · R24 "새 목표로 잰다")
+        const td = hyp(p.x - TX[p.id], p.z - TZ[p.id]);
+        if (freeMove && p.speed < 0.5 && td > 6 && db > 6) r.idleT += S; else r.idleT = 0;
+        if (r.idleT >= 180 && r.idleT < 180 + S) { MC.inc('idleFarFromTarget3s'); G.C.inc('idleFarFromTarget3s'); }
+        if (td > 12 && role !== ROLE.PRESS && role !== ROLE.CHASE && role !== ROLE.CARRY && role !== ROLE.RECEIVE) r.farT += S; else r.farT = 0;
+        if (r.farT >= 180 && r.farT < 180 + S) { MC.inc('outOfShapeT3s'); G.C.inc('outOfShapeT3s'); }
       }
       for (let i = 0; i < F4.length; i++) for (let j = i + 1; j < F4.length; j++) {
         const p = F4[i]; const q = F4[j];
@@ -710,7 +740,7 @@ async function writeSnaps(dir, frames, png) {
 const f2 = (v, n = 2) => (Number.isFinite(v) ? v.toFixed(n) : '-');
 const pc = (v) => (Number.isFinite(v) ? `${(v * 100).toFixed(1)}%` : '-');
 
-function report(o) {
+export function report(o) {
   const out = [];
   const P = (s = '') => out.push(s);
   const nM = G.matches.length;
@@ -781,6 +811,7 @@ function report(o) {
   P(`  from zone: own third ${pc(C.get('passZone:own') / passes)} · middle ${pc(C.get('passZone:mid') / passes)} · att third ${pc(C.get('passZone:att') / passes)}`);
   P(`  to receiver marked <1.5 m ${pc(C.get('passToMarked') / passes)} · back to GK ${per('passBackToGK')}/match · straight to opponent (intercepted <=30 t) ${per('passStraightToOpp')}/match · to nobody ${per('passToNobody')}/match`);
   P(`crosses (from |z|>=7, x'>=8 into x'>=14, |z|<=7.5) ${per('crosses')}/match [${[...C.m.keys()].filter((k) => k.startsWith('crossKind:')).map((k) => `${k.slice(10)} ${C.get(k)}`).join(', ') || 'none'}] · outcomes ${[...C.m.keys()].filter((k) => k.startsWith('crossOut:')).map((k) => `${k.slice(9)} ${C.get(k)}`).join(', ') || '-'} · passes from wide att-third ${per('passesFromWideAttThird')}/match (of ${per('passesFromAttThird')} from att third)`);
+  P(`lofted crosses ${per('loftedCrosses')}/match · shot within 90 t ${pc(C.get('loftedCrossShots') / C.get('loftedCrosses'))} · aerial shots ${per('aerialShots')}/match · normal shots ${per('normalShots')} (on target ${pc(C.get('normalShotsOnTarget') / C.get('normalShots'))}, >=12 m ${pc(C.get('normalShots12') / C.get('normalShots'))})`);
   P(`headers ${per('headers')}/match · volleys ${per('volleys')}/match · shot kinds ${[...C.m.keys()].filter((k) => k.startsWith('shotKind:')).map((k) => `${k.slice(9)} ${C.get(k)}`).join(', ')} · shots <=90 t after a cross ${C.get('shotsWithin90AfterCross')}`);
   P(`shot distance (m): mean ${f2(E.mean('shotDist'))} · p10 ${f2(E.pct('shotDist', 0.1), 1)} · p50 ${f2(E.pct('shotDist', 0.5), 1)} · p90 ${f2(E.pct('shotDist', 0.9), 1)} · bins ${['<8', '8-12', '12-16', '16-20', '20-28', '28+'].map((b) => `${b}:${pc(C.get(`shotDist:${b}`) / C.get('shots'))}`).join(' ')}`);
   P(`shot angle from goal axis (deg): mean ${f2(E.mean('shotAng'), 1)} · bins ${['<20', '20-40', '40-60', '60+'].map((b) => `${b}:${pc(C.get(`shotAng:${b}`) / C.get('shots'))}`).join(' ')} · goal-shot dist mean ${f2(E.mean('goalShotDist'), 1)} (n${E.n('goalShotDist')}) · special shot dist ${f2(E.mean('specialShotDist'), 1)}`);
@@ -805,6 +836,9 @@ function report(o) {
     ['boxEmptySamples', 'samples: opp ball in our third, nobody in box'], ['gkFarOffLine', 'samples: GK >8 m off line, opp ball in our half'], ['noPressIn3s', 'possessions where no opponent got within 2.5 m in 3 s'],
     ['stuckInCorner2s', 'carrier stuck in corner 2 s'], ['hog6s', 'one carrier holding ball >6 s'], ['hitsAwayFromBall', 'strikes/barges/slides landing >6.5 m from ball (GDD 11.5)'],
     ['dropBalls', 'stall drop-balls'],
+    ['passToNobodyAI', 'AI passes with no receiver (not header clearances)'], ['idleFarFromTarget3s', 'player standing 3 s, >6 m from role target & ball'],
+    ['outOfShapeT3s', 'player >12 m from role target for 3 s (not press/chase/carry)'], ['loftedCrosses', 'lofted crosses (pass kind cross)'],
+    ['aerialShots', 'header + volley + overhead shots'],
   ];
   for (const [k, label] of absurd) P(`${label.padEnd(66)}${per(k).padStart(8)}`);
   P('');
@@ -834,6 +868,7 @@ function report(o) {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
+  resetProbe();
   await loadData();
   const teams = listTeams().map((t) => t.id);
   const pitches = listPitches().map((p) => p.id);
@@ -862,4 +897,4 @@ async function main() {
   }
 }
 
-main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

@@ -5,6 +5,7 @@
 
 import { BALANCE } from '../data/index.js';
 import { makeRng, randPick } from '../core/rng.js';
+import { cleanSetting } from '../core/save.js';
 import title from './screens/title.js';
 import menu from './screens/menu.js';
 import teamselect from './screens/teamselect.js';
@@ -45,6 +46,19 @@ export const DIFFICULTIES = Object.freeze(Object.keys(BALANCE.ai.difficulty));
 export function humanDevice(ctx) {
   if (ctx.params && ctx.params.device) return ctx.params.device;
   return ctx.input && ctx.input.lastDevice === 'touch' ? 'touch' : 'kb';
+}
+
+/**
+ * 설정에서 경기 설정으로 가는 두 값(8.1절의 options.cutin · autoSwitch). 저장소나 주소에서 온 값이 틀려도(모르는 글자)
+ * 경기를 막지 않게 기본값으로 바꾼다 → { cutin, autoSwitch }
+ */
+export function matchPrefs(settings) {
+  const S = settings || {};
+  const opt = BALANCE.modes.options;
+  return {
+    cutin: cleanSetting('cutin', S.cutin) || opt.cutin,
+    autoSwitch: cleanSetting('autoSwitch', S.autoSwitch) || opt.autoSwitch,
+  };
 }
 
 /** 경기 시드: 메뉴에서 연 경기는 그때의 시계로 (같은 시드 → 같은 경기는 시험이 주소의 seed 로 본다) */
@@ -100,8 +114,7 @@ export function buildQuickIntent(ctx, pick, seed, dream) {
   const away = side(pick.away, typeof home === 'string' ? home : null);
   const pitches = ctx.data.listPitches().map((x) => x.id);
   const pitch = pick.pitch === 'random' ? randPick(rng, pitches) : pick.pitch;
-  const S = ctx.settings || {};
-  const opt = BALANCE.modes.options;
+  const prefs = matchPrefs(ctx.settings);
   const config = {
     home, away, pitch,
     halfSeconds: pick.half,
@@ -113,8 +126,8 @@ export function buildQuickIntent(ctx, pick, seed, dream) {
       hazards: !!pick.hazards,
       kiSpeed: pick.kiSpeed === 'fast' ? 'fast' : 'normal',
       kiStartFull: !!pick.kiFull,
-      cutin: S.cutin || opt.cutin,
-      autoSwitch: (S.autoSwitch === 'on' ? 'always' : S.autoSwitch) || opt.autoSwitch,
+      cutin: prefs.cutin,
+      autoSwitch: prefs.autoSwitch,
       golden: true,
       intro: true,
     },
