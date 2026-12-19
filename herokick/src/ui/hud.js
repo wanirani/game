@@ -132,6 +132,20 @@ export function drawPortrait(canvas, hero, team, elementColor) {
   g.stroke();
 }
 
+/**
+ * 경기에서 팀 ti 가 입은 색 { primary, secondary, accent }. match.teams[ti].colors 는 sim 의 resolveKits 결과(원정이 겹치면
+ * 윗옷 · 바지를 맞바꾼 색)이고, 그림은 거기에 바지 색을 한 번 더 가린다(gfx 의 clarifyKits). 초상 · 칩이 경기장의 선수와 같은
+ * 색이 되도록 Chars 가 입힌 색(ctx.chars.kits)을 먼저 쓰고, 없거나 윗옷이 다르면 resolveKits 결과를 쓴다. ui 는 gfx 를 들이지 않는다.
+ */
+export function drawnKit(ctx, match, ti) {
+  const m = match && match.teams && match.teams[ti];
+  const base = m && m.colors ? m.colors : null;
+  const kits = ctx && ctx.chars && Array.isArray(ctx.chars.kits) ? ctx.chars.kits : null;
+  const k = kits && kits[ti];
+  if (k && base && k.primary === base.primary && typeof k.secondary === 'string') return k;
+  return base;
+}
+
 /** 영웅 정보 묶음 { hero, team(colors), elementColor } — 데이터가 없으면 빈 값 */
 export function heroLook(data, heroId, teamOverride) {
   let hero = null, team = teamOverride || null, elementColor = null;
@@ -423,7 +437,7 @@ export class Hud {
   }
 
   _portrait(heroId, team, size) {
-    const key = heroId + '|' + (team ? team.colors.primary : '') + '|' + size;
+    const key = heroId + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size;
     let c = this.portraitCache.get(key);
     if (!c) {
       c = el('canvas', 'hud-face');
@@ -437,7 +451,7 @@ export class Hud {
 
   _teamLook(match, ti) {
     const m = match && match.teams && match.teams[ti];
-    return m ? { colors: m.colors } : this.teamsLook[ti];
+    return m ? { colors: drawnKit(this.ctx, match, ti) } : this.teamsLook[ti];
   }
 
   _teamColor(match, ti) {

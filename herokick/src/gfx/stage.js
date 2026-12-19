@@ -188,6 +188,7 @@ export class Stage {
     if (!arena) return;
     this.groups.world.add(arena.root);
     this.rig.apply(arena.pitch.look, arena.night, arena.pitch.id);
+    if (arena.bindRig) arena.bindRig(this.rig);
     this.renderer.setClearColor(this.lighting.fogColor, 1);
     arena.setViewport(this.size.h * this.size.pr, this.camera.fov);
   }
@@ -217,7 +218,7 @@ export class Stage {
     if (this.active) {
       this.active.reset();
       const t = match && match.teams;
-      this.active.setTeams(t && t[0] && t[0].colors ? t[0].colors.primary : null, t && t[1] && t[1].colors ? t[1].colors.primary : null);
+      this.active.setTeams(t && t[0] && t[0].colors ? t[0].colors.primary : null, t && t[1] && t[1].colors ? t[1].colors.primary : null, match);
       this.active.sync(match);
     }
     this._ensureProxies();
@@ -245,10 +246,11 @@ export class Stage {
     const cam = this.ctx.camera;
     const target = cam && cam.target && cam.target.isVector3 ? cam.target : this._center;
     if (this.active) {
-      this.active.update(dt, f.worldDt ?? dt, this.camera, target);
+      this.active.update(dt, f.worldDt ?? dt, this.camera, target, this.match);
       this.rig.follow(target.x, target.z);
       this.rig.setFogScale(1 - (this.active.pitch.hazards.find((h) => h.type === 'gust') || { fogBoost: 0 }).fogBoost * this.active.gust.k);
     }
+    this.rig.tick(dt);   // stadium light cues (dim · strobe · flash · gold) on real time, so they move during cut-ins
     this.post.update(dt);
     this._autoStep(f);
   }
@@ -354,8 +356,13 @@ export class Stage {
 
   info() {
     const mem = this._memory();
-    return { ...this._info, textureMB: mem.textureMB, geometryMB: mem.geometryMB };
+    const st = this.active ? this.active.stats : null;
+    return { ...this._info, textureMB: mem.textureMB, geometryMB: mem.geometryMB,
+      stadium: st ? { seats: st.crowd, fans: st.fans, cards: st.cards, flashPts: st.flashPts, crowdFx: this.active.crowdFx ? this.active.crowdFx.alive : 0 } : null };
   }
+
+  /** crowd mood (STADIUM_SPEC 4.5) of the active arena — read-only numbers for audio / UI. null without an arena */
+  get crowdMood() { return this.active ? this.active.crowdMood : null; }
 
   /** 질감 · 기하 메모리 추정 (17.2절): 질감 w × h × 4 × (밉맵 4/3), 기하 = BufferAttribute 바이트 */
   _memory() {

@@ -1,15 +1,19 @@
 // src/ui/index.js — UI: 화면 관리 · 로딩 · 오류 · 초상 · 알림 띠 · HUD · 컷인 (ARCHITECTURE 12.6 · 13.4 · 20.8절). 담당 ui.
 // 화면의 내용은 screens/*.js, 화면 사이의 흐름은 flow.js 가 맡는다. 이 파일은 화면 틀(패널 · 단추 · 고르기 줄 · 카드)과
 // 고르기 이동(키보드 · 게임패드는 bus 'menu:nav', 마우스 · 터치는 포인터)을 가진다. 단추 소리는 bus 'ui:sfx' { name } 로 audio 에 맡긴다.
-// 컷인 · 격돌 막대 · 타이밍 고리는 cutin.js, 초상은 portrait.js (13.4절).
-// 터치 패드는 touch.js (12.6 · 20.12절). 메뉴 화면은 마우스 · 터치로 모두 누를 수 있다.
+// 컷인 · 격돌 막대 · 타이밍 고리는 cutin.js, 초상은 portrait.js (13.4절), 터치 패드는 touch.js (12.6 · 20.12절).
+// 메뉴 뒤의 2D 경기장 그림(backdrop.js)은 한 장을 화면들이 같이 쓴다. 경기 위의 덮개(일시정지 · 조작법)에서는 숨긴다.
+// 경기 중의 하프타임 판 · 수련 과제 판은 HUD 의 생명 주기(begin · sync · end)를 따라 #hk-hud 에 붙는다 (아래 MatchHud).
 
 import { t as text } from './text.js';
 import { Hud, el } from './hud.js';
 import { Cutin } from './cutin.js';
 import { portraitEl } from './portrait.js';
 import { Touch } from './touch.js';
-import { runFlow, afterMatch, SCREENS } from './flow.js';
+import { mountBackdrop, backdropColors } from './backdrop.js';
+import { runFlow, afterMatch, screenFn, modeModule } from './flow.js';
+import { mountLoading } from './screens/loading.js';
+import { mountHalftime } from './screens/halftime.js';
 
 const MOVE = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
@@ -36,15 +40,28 @@ export function spatialPick(rects, from, dir) {
   return best;
 }
 
+/** HUD + 경기 위의 판(하프타임 · 수련 과제). 판은 ui 가 그리고, 생명 주기는 HUD 를 따른다 */
+class MatchHud extends Hud {
+  begin(match) { super.begin(match); this.ui._overlaySync(match); }
+  resync(match) { super.resync(match); this.ui._overlaySync(match); }
+  sync(match, alpha, frame) { super.sync(match, alpha, frame); this.ui._overlaySync(match); }
+  end() { this.ui._overlayEnd(); super.end(); }
+}
+
 export class UI {
   constructor(ctx) {
     this.ctx = ctx;
-    this.cur = null;                 // 지금 떠 있는 화면 { name, el, items, focus, done, silent, back }
-    this.hud = new Hud(ctx, this);
+    this.cur = null;                 // 지금 떠 있는 화면 { name, el, items, focus, done, silent, back, overlay }
+    this.pending = null;             // 흐름이 막 돌려준 경기 Intent (로딩 화면이 두 팀 · 경기장을 보여 준다)
+    this.drill = null;               // 수련 경기의 세션 (screens/practice.js 의 drillSession) — 판을 그린다
+    this.hud = new MatchHud(ctx, this);
     this.cutin = new Cutin(ctx, this);
     this.touch = new Touch(ctx, this);
-    this.loadingEl = null;
     this.errorEl = null;
+    this._load = null;
+    this._half = null;
+    this._bg = null;
+    this._bgCheck = 0;
     if (ctx.bus) ctx.bus.on('menu:nav', (ev) => this._nav(ev && ev.dir));
   }
 
@@ -52,14 +69,17 @@ export class UI {
 
   // ── 흐름 (flow.js) ──
 
-  flow(start = 'title') { return runFlow(this, start); }
+  async flow(start = 'title') { return this._remember(await runFlow(this, start)); }
 
-  after(summary, intent) { return afterMatch(this, summary, intent); }
+  async after(summary, intent) { return this._remember(await afterMatch(this, summary, intent)); }
 
-  /** → Promise<값>. 화면 하나를 띄우고 닫힐 때 값을 준다. 모르는 화면은 첫 화면 */
-  show(screen, params) {
+  _remember(intent) { this.pending = intent && intent.type === 'match' ? intent : null; return intent; }
+
+  /** → Promise<값>. 화면 하나를 띄우고 닫힐 때 값을 준다. 모르는 화면은 첫 화면. 모드 화면은 처음에 받아 온다 */
+  async show(screen, params) {
     this._close(null);
-    const fn = SCREENS[screen] || SCREENS.title;
+    const fn = await screenFn(screen);
+    this._close(null);
     return fn(this, params || {});
   }
 
@@ -67,21 +87,21 @@ export class UI {
     if (this.cur && (!screen || this.cur.name === screen)) this._close(null);
   }
 
+  /** 로딩 화면 (screens/loading.js). 메뉴 장면 · 경기 장면이 차례로 불러도 막대는 뒤로 가지 않는다 */
   loading(progress, label) {
-    const host = this.ctx.dom && this.ctx.dom.screens;
     if (progress === null || progress === undefined) {
-      if (this.loadingEl) { this.loadingEl.remove(); this.loadingEl = null; }
+      if (this._load) { this._load.finish(); this._load = null; }
+      this._bgLater();
       return;
     }
-    if (!host) return;
-    if (!this.loadingEl) {
-      const L = el('div', 'ui-loading', host);
-      this.loadingLabel = el('div', 'ui-loading-label', L);
-      this.loadingBar = el('div', 'ui-bar-fill', el('div', 'ui-bar', L));
-      this.loadingEl = L;
+    const host = this.ctx.dom && this.ctx.dom.screens;
+    if (!host || typeof document === 'undefined') return;
+    if (!this._load) {
+      this._close(null);
+      this._bgShow(true);
+      this._load = mountLoading(this, host, { intent: this.pending, label });
     }
-    this.loadingLabel.textContent = label || text('loading.boot');
-    this.loadingBar.style.transform = `scaleX(${Math.max(0, Math.min(1, Number(progress) || 0)).toFixed(3)})`;
+    this._load.set(Number(progress) || 0, label);
   }
 
   error(message) {
@@ -98,38 +118,107 @@ export class UI {
   }
 
   /** → 'resume' | 'restart' | 'quit'. 단추 소리를 내지 않는다 (20.8절) */
-  pauseMenu() { return this.show('pause'); }
+  pauseMenu() { return this.show('pause', { drill: this.drill }); }
 
   portrait(heroId, size, team) { return portraitEl(this.ctx, heroId, size, team); }
 
   banner(textValue, opts = {}) { this.hud.banner(textValue, { color: opts.color, ticks: opts.ticks, rank: opts.rank || 'normal', sub: opts.sub }); }
 
+  /**
+   * 경기 장면의 고리 (src/scenes/match.js 가 경기를 만들 때 부른다) → { begin(match), step(match), ended(match), dispose() } | null.
+   * 수련(context.mode 'practice')만 고리를 가진다: 과제 진행(practice.js 의 drillTick · freeTick)을 매 sim.step 뒤에 돌린다.
+   */
+  async matchHook(intent, sim) {
+    const mode = intent && intent.context && intent.context.mode;
+    if (mode !== 'practice') return null;
+    const mod = await modeModule('practice');
+    return mod.drillSession(this, intent, sim);
+  }
+
+  /** 예 | 아니요 묻기 → Promise<bool>. 기본으로 고르는 것은 "아니요"(실수로 지우지 않게) */
+  confirm({ title, body, yes, no, overlay = false }) {
+    this._close(null);
+    return this.screen({
+      name: 'confirm', cls: 'ui-confirm', overlay, title, sub: body, back: false,
+      rows: [
+        { kind: 'button', label: no || text('common.no'), value: false, main: true, sfx: 'ui_back' },
+        { kind: 'button', label: yes || text('common.yes'), value: true, cls: 'ui-btn-danger' },
+      ],
+    }).then((v) => v === true);
+  }
+
+  // ── 경기 위의 판 (MatchHud 가 부른다) ──
+
+  _overlaySync(match) {
+    const host = this.ctx.dom && this.ctx.dom.hud;
+    if (!host || !match || typeof document === 'undefined') return;
+    if (match.phase === 'halftime') {
+      if (!this._half) this._half = mountHalftime(this, host, match);
+      if (this._half) this._half.update(match);
+    } else if (this._half) { this._half.remove(); this._half = null; }
+    if (this.drill && this.drill.paint) this.drill.paint(match, host);
+  }
+
+  _overlayEnd() {
+    if (this._half) { this._half.remove(); this._half = null; }
+    if (this.drill && this.drill.unpaint) this.drill.unpaint();
+  }
+
+  // ── 메뉴 뒤 그림 ──
+
+  _bgShow(on) {
+    const host = this.ctx.dom && this.ctx.dom.screens;
+    if (!host || typeof document === 'undefined') return;
+    if (on && !this._bg) {
+      const box = el('div', 'ui-bg', null);
+      host.insertBefore(box, host.firstChild);
+      mountBackdrop(box, backdropColors(this.ctx.data));
+      this._bg = box;
+    }
+    if (this._bg) this._bg.classList.toggle('ui-hidden', !on);
+  }
+
+  /** 화면이 닫힌 뒤 다음 프레임에도 아무 화면이 없으면 그림을 숨긴다 (화면이 바뀌는 사이에 깜빡이지 않게) */
+  _bgLater() {
+    if (!this._bg || typeof requestAnimationFrame !== 'function') return;
+    const n = ++this._bgCheck;
+    requestAnimationFrame(() => {
+      if (n !== this._bgCheck) return;
+      const keep = (this.cur && !this.cur.overlay) || !!this._load;
+      this._bgShow(keep);
+    });
+  }
+
   // ── 화면 틀 ──
 
   /**
    * 화면 하나를 그린다 → Promise<닫힐 때의 값>.
-   * spec = { name, cls, title, sub, foot, back, silent, build(body, kit), rows: [{ kind: 'button'|'choice', … }] }
+   * spec = { name, cls, step, title, sub, foot, back, silent, overlay, focus, focusKey, build(panel, kit), rows: [{ kind: 'button'|'choice', … }] }
    *   back: 뒤로(Backspace · K · Esc · 게임패드 B)일 때 돌려줄 값. null 이면 뒤로가 없다.
+   *   overlay: 경기 위의 덮개(뒤 그림 없이 반투명). silent: 단추 소리 없음 · markReady 없음(일시정지).
    *   build 는 kit.item(el, opts) 로 고를 수 있는 칸(카드 등)을, kit.row(부모, 줄) 로 단추 · 고르기 줄을 원하는 자리에 더한다.
-   *   spec.rows 는 그 뒤 패널 아래의 목록에 붙는다. spec.focus 는 build 가 정해도 된다(처음 고를 칸의 번호).
+   *   spec.rows 는 그 뒤 패널 아래의 목록에 붙는다. 처음 고를 칸: spec.focus(번호) → spec.focusKey(칸의 key) → main 인 칸.
    */
   screen(spec) {
     const host = this.ctx.dom && this.ctx.dom.screens;
     if (!host || typeof document === 'undefined') return Promise.resolve(spec.back ?? null);
-    this.loading(null);
-    const root = el('div', 'ui-screen ' + (spec.cls || ''), host);
+    if (this._load) { this._load.finish(); this._load = null; }
+    const root = el('div', 'ui-screen ' + (spec.cls || '') + (spec.overlay ? ' ui-overlay' : ''), host);
+    root.dataset.screen = spec.name || '';
     const panel = el('div', 'ui-panel', root);
     if (spec.step) el('div', 'ui-step', panel, spec.step);
-    el('div', 'ui-head', panel, spec.title || '');
+    if (spec.title) el('div', 'ui-head', panel, spec.title);
     if (spec.sub) el('div', 'ui-sub', panel, spec.sub);
-    const cur = { name: spec.name, el: root, items: [], focus: -1, silent: !!spec.silent, back: spec.back, done: null };
+    const cur = { name: spec.name, el: root, items: [], focus: -1, silent: !!spec.silent, back: spec.back, overlay: !!spec.overlay, done: null };
     const kit = {
-      el, t: text,
+      el, t: text, root, panel,
       item: (node, opts = {}) => this._addItem(cur, node, opts),
       row: (parent, r) => this._row(cur, parent, r),
       close: (value) => { if (this.cur === cur) this._close(value); },
       focus: (i) => { if (this.cur === cur) this._focus(i, true); },
+      focused: () => (this.cur === cur ? cur.focus : -1),
       sfx: (name) => { if (this.cur === cur) this._sfx(name); },
+      alive: () => this.cur === cur,
     };
     if (spec.build) spec.build(panel, kit);
     if (spec.rows && spec.rows.length) {
@@ -137,9 +226,12 @@ export class UI {
       for (const r of spec.rows) this._row(cur, list, r);
     }
     if (spec.foot) el('div', 'ui-foot', panel, spec.foot);
+    this._bgShow(!spec.overlay);
     return new Promise((resolve) => {
       cur.done = resolve;
-      const first = spec.focus ?? cur.items.findIndex((it) => it.main && !it.disabled);
+      let first = spec.focus ?? -1;
+      if (first < 0 && spec.focusKey !== undefined) first = cur.items.findIndex((it) => it.key === spec.focusKey && !(it.disabled && !it.focusable));
+      if (first < 0) first = cur.items.findIndex((it) => it.main && !it.disabled);
       this.cur = cur;
       this._focus(first >= 0 ? first : cur.items.findIndex((it) => !it.disabled), true);
       if (!spec.silent) this._markReady();
@@ -156,7 +248,7 @@ export class UI {
   }
 
   /**
-   * 고를 수 있는 칸 하나. opts = { value, main, disabled, sfx, onFocus(), onActivate() → 닫을 값 | undefined,
+   * 고를 수 있는 칸 하나. opts = { key, value, main, disabled, focusable, sfx, onFocus(), onActivate() → 닫을 값 | undefined,
    *   change(dir) (좌우로 값을 바꾸는 줄), tapFirst (터치는 첫 누름에 고르기만 하고 두 번째에 정한다) }
    */
   _addItem(cur, node, opts) {
@@ -167,10 +259,10 @@ export class UI {
     node.addEventListener('pointerdown', (ev) => { item.lastPointer = ev.pointerType || 'mouse'; });
     node.addEventListener('pointerenter', (ev) => { if (ev.pointerType === 'mouse' && this.cur === cur) this._focus(i, true); });
     node.addEventListener('click', () => {
-      if (this.cur !== cur || item.disabled) return;
+      if (this.cur !== cur || (item.disabled && !item.focusable)) return;
       const wasFocused = cur.focus === i;
       this._focus(i);
-      if (item.change) return;
+      if (item.change || item.disabled) return;
       if (item.tapFirst && !wasFocused && item.lastPointer !== 'mouse') return;
       this._activate();
     });
@@ -179,7 +271,7 @@ export class UI {
 
   _row(cur, list, r) {
     if (r.kind === 'choice') {
-      const box = el('div', 'ui-row ui-choice', list);
+      const box = el('div', 'ui-row ui-choice' + (r.cls ? ' ' + r.cls : ''), list);
       el('span', 'ui-row-label', box, r.label);
       const ctl = el('span', 'ui-row-ctl', box);
       const left = el('button', 'ui-arrow', ctl, '<');
@@ -190,19 +282,20 @@ export class UI {
       const paint = () => { valueEl.textContent = r.options[index] ? r.options[index].label : ''; };
       paint();
       const change = (dir) => {
+        if (r.options.length < 2) return;
         index = (index + dir + r.options.length) % r.options.length;
         paint();
         if (r.onChange) r.onChange(r.options[index].value);
         this._sfx('ui_move');
       };
-      const i = this._addItem(cur, box, { change, main: r.main, onFocus: r.onFocus });
+      const i = this._addItem(cur, box, { key: r.key, change, main: r.main, onFocus: r.onFocus });
       left.addEventListener('click', (ev) => { ev.stopPropagation(); this._focus(i, true); change(-1); });
       right.addEventListener('click', (ev) => { ev.stopPropagation(); this._focus(i, true); change(1); });
       return i;
     }
     const b = el('button', 'ui-btn' + (r.main ? ' ui-btn-main' : '') + (r.cls ? ' ' + r.cls : ''), list, r.label);
     b.type = 'button';
-    return this._addItem(cur, b, { value: r.value, main: r.main, sfx: r.sfx, disabled: r.disabled, onActivate: r.onActivate, onFocus: r.onFocus });
+    return this._addItem(cur, b, { key: r.key, value: r.value, main: r.main, sfx: r.sfx, disabled: r.disabled, onActivate: r.onActivate, onFocus: r.onFocus });
   }
 
   _sfx(name) { if (this.cur && !this.cur.silent && this.ctx.bus) this.ctx.bus.emit('ui:sfx', { name }); }
@@ -237,6 +330,7 @@ export class UI {
     if (!c) return;
     this.cur = null;
     c.el.remove();
+    this._bgLater();
     if (c.done) c.done(value);
   }
 

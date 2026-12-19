@@ -31,6 +31,8 @@ const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
 const MODES = ['quick', 'cup', 'practice', 'demo'];
 const CUTINS = ['full', 'short', 'off'];
 const AUTO_SWITCH = ['always', 'assist', 'off'];
+// 옛 이름 · 뜻 이름도 받는다 (GAMEPLAY_SPEC §2.1): off = 수동, assist = 반자동, always = 자동
+const AUTO_SWITCH_ALIAS = { on: 'always', auto: 'always', semi: 'assist', manual: 'off' };
 const DUMMIES = ['still', 'defend', 'attack'];
 
 // ── 설정 (8.1절) ───────────────────────────────────────────────────────────────
@@ -99,7 +101,7 @@ function normOptions(o) {
     if (kiSpeed !== 'normal' && kiSpeed !== 'fast') fail(`bad options.kiSpeed '${kiSpeed}'`);
     kiSpeed = OPT.kiSpeed[kiSpeed];
   } else if (!Number.isFinite(kiSpeed) || kiSpeed <= 0) fail('options.kiSpeed must be normal|fast');
-  const auto = src.autoSwitch === 'on' ? 'always' : src.autoSwitch;
+  const auto = AUTO_SWITCH_ALIAS[src.autoSwitch] || src.autoSwitch;
   return {
     hazards: bool(src.hazards, OPT.hazards, 'options.hazards'),
     kiSpeed,
@@ -200,6 +202,8 @@ function makeTeam(cfg, t, resolved, colors) {
     human: humanIdx,
     ctrl: humanIdx >= 0 ? t * 5 + 2 : -1,
     switchCd: 0, autoSwitchCd: 0,
+    // 전환 (switching.js): 버튼의 얼린 순서 · 마지막 누름 틱 · 다음 평가 틱 · 자동 전환 쿨다운 · 공 가진 채 넘긴 선수 잠금 · 1순위 미리 보기 · 방금 떠난 선수
+    swOrder: [], swAt: -999, swNext: 0, swCd: 0, lockCarrier: -1, swBest: -1, swPrev: -1, swPrevAt: -999,
     hint: null,
     hasBall: false, lastHadBall: false,
     stats: emptyStats(),

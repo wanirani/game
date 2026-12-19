@@ -24,7 +24,9 @@ const SCALE_FLOOR = 0.72;
 const HIT_SLOP = 1.18;                 // 단추의 둥근 판정은 그림보다 18% 넓다
 const RUMBLE_MS = 12;
 const SKIP_PHASES = new Set(['intro', 'goal', 'halftime']);
-const STICK_HOME = { left: 150, bottom: 140 };   // 손가락이 없을 때 흐린 스틱을 보여 줄 자리 (720 기준 px)
+// 손가락이 없을 때 흐린 스틱을 보여 줄 자리 (720 기준 px, 가운데). 아래는 HUD 의 조종 선수 카드(왼쪽 아래) 위로 — 140 이면
+// 가로 폰(844 × 390 · 932 × 430)에서 고리 아래쪽이 카드 윗변을 덮었다.
+const STICK_HOME = { left: 150, bottom: 196 };
 
 /** 단추 표: 열쇠(setTouch 의 칸) · BALANCE.touch.buttons 의 이름 · hint 의 칸 · 단추 글자 */
 export const TOUCH_BUTTONS = Object.freeze([

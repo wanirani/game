@@ -3,13 +3,15 @@
 //   neutralInput()                    중립 명령 (8장 공개 API)
 //   routeInputs(match, inputs)        7장 1단계: 사람의 명령을 6.3절의 "누가 받는가" 대로 나눠 주고 prev · hold · buf 를 갱신
 //   latchAI(match)                    5단계 뒤: AI 가 채운 cmd 의 가장자리(누름 · 뗌)를 같은 규칙으로 찾는다
-//   switchControl(match, team, id, auto)   조종 선수를 바꾼다 (switchPlayer 사건)
+//   switchControl(match, team, id, auto, why)   조종 선수를 바꾼다 (switchPlayer 사건, why = button|owner|pass|defence|intercept|loose)
+//   전환 버튼 · 자동 전환의 규칙은 switching.js (GAMEPLAY_SPEC §2)
 //
 // 뗌의 "누른 길이"는 match.core.pl[i].relA/relB/relS 에 두었다가 6단계가 쓴다.
 // 사람 i 의 직전 버튼 비트(건너뛰기 · 타이밍 버튼의 가장자리)는 match.core.hprev[i], 동시 누름 대기는 match.core.chord[i].
 
 import { BALANCE } from '../data/index.js';
 import { emit, modsOf } from './events.js';
+import { pressSwitch } from './switching.js';
 
 const IN = BALANCE.input;
 const OT_TICKS = BALANCE.pass.oneTouch.bufferTicks;
@@ -97,7 +99,7 @@ export function clearAllInputs(match) {
   for (const p of match.players) clearPlayerInput(match, p);
 }
 
-export function switchControl(match, team, id, auto) {
+export function switchControl(match, team, id, auto, why) {
   const T = match.teams[team];
   if (T.human < 0 || T.ctrl === id) return false;
   const q = match.players[id];
@@ -106,27 +108,10 @@ export function switchControl(match, team, id, auto) {
   if (from >= 0) { const old = match.players[from]; old.ctrl = -1; clearPlayerInput(match, old); }
   T.ctrl = id;
   q.ctrl = T.human;
-  emit(match, 'switchPlayer', { team, human: T.human, from, to: id, auto });
+  emit(match, 'switchPlayer', { team, human: T.human, from, to: id, auto, why: why || (auto ? 'owner' : 'button') });
   if (auto) T.autoSwitchCd = IN.autoSwitchCooldownTicks;
   else T.switchCd = IN.switchCooldownTicks;
   return true;
-}
-
-/** 수동 전환: 공 도착 시간(거리 ÷ 달리기 속도)이 짧은 순서로 돈다. 같으면 id. */
-function manualSwitch(match, team) {
-  const T = match.teams[team];
-  const b = match.ball;
-  const list = [];
-  for (const q of match.players) {
-    if (q.team !== team || q.isGK || q.state === 'out') continue;
-    list.push({ id: q.id, t: Math.hypot(q.x - b.x, q.z - b.z) / q.d.runSpeed });
-  }
-  list.sort((u, v) => (u.t - v.t) || (u.id - v.id));
-  if (list.length < 2) return;
-  const at = list.findIndex((e) => e.id === T.ctrl);
-  let next = list[(at + 1) % list.length].id;
-  if (at < 0) next = list[0].id;
-  switchControl(match, team, next, false);
 }
 
 /** S + A 동시 누름 (6.3절). 궁극기를 쓸 수 있을 때만 먼저 온 누름을 최대 ultimateChordTicks 틱 미룬다. */
@@ -147,6 +132,9 @@ function chord(match, i, team, cmd, pressed) {
     return;
   }
   if (!hint || !hint.ult || cmd.ult) return;
+  // 20.12절: 터치에는 궁극기 단추가 따로 있으므로 S · A 를 미루지 않는다 (S 가 4틱 늦게 나가지 않게)
+  const human = match.cfg.humans[i];
+  if (human && human.device === 'touch') return;
   const a = (pressed & BITS.a) !== 0;
   const s = (pressed & BITS.s) !== 0;
   if (a && s) { cmd.ult = true; cmd.a = false; cmd.s = false; return; }
@@ -206,7 +194,7 @@ export function routeInputs(match, inputs) {
     }
     chord(match, i, team, cmd, pressed);
     // 6. 조종 선수의 상태 기계로. 전환은 세계가 도는 틱에만.
-    if ((pressed & BITS.switch) && T.switchCd <= 0 && !c) manualSwitch(match, team);
+    if ((pressed & BITS.switch) && T.switchCd <= 0 && !c) pressSwitch(match, team, cmd);
     const q = T.ctrl >= 0 ? match.players[T.ctrl] : p;
     if (!q) continue;
     copyCmd(q.cmd, cmd);

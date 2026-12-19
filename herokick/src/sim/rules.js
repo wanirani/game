@@ -17,7 +17,9 @@ import { setState, addKi, addKiRaw, kickoffSpot, kickoffTaker, makePlayerCore, s
 import { ballGive, ballFree, placeBall, inGoalMouth, goalOf } from './physics.js';
 import { quietHazards } from './hazards.js';
 import { dropHeldBall } from './keeper.js';
-import { switchControl, clearAllInputs } from './input.js';
+import { clearAllInputs } from './input.js';
+import { autoSwitch } from './switching.js';
+import { wantsBarge } from './actions.js';
 
 const M = BALANCE.match;
 const KI = BALANCE.ki;
@@ -404,32 +406,6 @@ function switchCooldowns(match) {
   }
 }
 
-function autoSwitch(match) {
-  const mode = match.cfg.options.autoSwitch;
-  if (mode === 'off') return;
-  const b = match.ball;
-  for (let team = 0; team < 2; team++) {
-    const T = match.teams[team];
-    if (T.human < 0) continue;
-    if ((b.mode === 'owned') && b.owner !== T.ctrl) {
-      const o = match.players[b.owner];
-      if (o.team === team && !o.isGK) { switchControl(match, team, o.id, true); continue; }
-    }
-    if (mode !== 'always' || T.autoSwitchCd > 0 || T.ctrl < 0) continue;
-    if (b.mode === 'owned' && match.players[b.owner].team === team) continue;
-    const cur = match.players[T.ctrl];
-    if (cur.state !== 'idle' && cur.state !== 'move') continue;
-    let best = null; let bestD = Infinity;
-    for (const q of match.players) {
-      if (q.team !== team || q.isGK || q.state === 'out') continue;
-      const d = Math.hypot(q.x - b.x, q.z - b.z);
-      if (d < bestD) { best = q; bestD = d; }
-    }
-    const curD = Math.hypot(cur.x - b.x, cur.z - b.z);
-    if (best && best.id !== cur.id && curD - bestD > IN.autoSwitchAdvantage) switchControl(match, team, best.id, true);
-  }
-}
-
 function passiveKi(match) {
   const dt = match.time.scale / 60;
   if (dt <= 0) return;
@@ -489,7 +465,7 @@ function hintFor(match, team, T, hint) {
     const b = match.ball;
     const near = b.mode === 'free' && !b.grounded && b.y > BALANCE.aerial.minBallY && Math.hypot(b.x - p.x, b.z - p.z) < BALANCE.aerial.reach * 2;
     if (near) { hint.a = 'headerPass'; hint.b = b.y > BALANCE.aerial.header.yMin ? 'header' : 'volley'; }
-    else { hint.a = p.sprinting && p.speed >= BALANCE.combat.barge.minSpeed ? 'barge' : 'strike'; hint.b = 'tackle'; }
+    else { hint.a = wantsBarge(p) ? 'barge' : 'strike'; hint.b = 'tackle'; }
     hint.c = 'dodge';
   }
   if (hint.s === 'none') {

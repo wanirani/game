@@ -569,6 +569,23 @@ export function predictPath(match, ticks, every, out) {
   return c;
 }
 
+/**
+ * 가상의 자유 공을 state = { x, y, z, vx, vy, vz, wx, wy, wz } 에서 ticks 틱 적분한 자리를 out{x,y,z} 에 (예측과 같은 적분기 ·
+ * 바람 · 조수, 사건 · 난수 없음). 공의 상태를 고치지 않는다 — 크로스의 발사 속도를 푸는 데 쓴다 (actions.releaseCross).
+ */
+export function simulateLaunch(match, state, ticks, out) {
+  const b = match.ball;
+  const s = {
+    x: state.x, y: state.y, z: state.z, vx: state.vx, vy: state.vy, vz: state.vz,
+    wx: state.wx || 0, wy: state.wy || 0, wz: state.wz || 0, r: b.r, scale: b.scale, grounded: false, rolling: false, bounces: 0,
+  };
+  const env = envOf(match);
+  const n = Math.min(Math.max(0, Math.round(ticks)), 1200);
+  for (let i = 0; i < n; i++) freeTick(match, s, 1 / 60, env, null);
+  out.x = s.x; out.y = s.y; out.z = s.z;
+  return out;
+}
+
 /** 다음에 땅에 닿는 자리와 남은 틱 out{x,z,t}. 굴러가는 중(또는 자유 공이 아님)이면 false. */
 export function ballLanding(match, out) {
   const b = match.ball;

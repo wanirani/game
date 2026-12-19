@@ -1,0 +1,5 @@
+/* tools/pipeline/proof/*.html 공용 (검수 페이지 — 게임에는 들어가지 않는다) */
+html, body { margin: 0; padding: 0; background: #20242c; color: #e8e4da; font: 14px/1.4 system-ui, sans-serif; }
+#c { display: block; }
+#cap { position: absolute; left: 0; top: 0; right: 0; padding: 6px 10px; background: rgba(10, 12, 16, 0.62); white-space: pre; font-size: 13px; }
+.lab { position: absolute; transform: translate(-50%, 0); padding: 1px 5px; background: rgba(10, 12, 16, 0.7); border-radius: 3px; font-size: 12px; white-space: nowrap; }

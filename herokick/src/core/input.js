@@ -1,5 +1,11 @@
 // src/core/input.js — 키보드 · 게임패드 · 터치 · 대본 입력 (ARCHITECTURE 11.2 · 6장).
 // sample(device) 가 step 직전에 6.1절의 Command 를 만든다. 짧은 탭(두 sample 사이에 눌렀다 뗌)은 한 번 참으로 남긴다.
+// 게임패드(standard 배치): 꽂고 뽑기(gamepadconnected · gamepaddisconnected)를 듣고, 사건이 없는 단추는 rAF 로 훑는다.
+// 탭이 가려진 동안에는 어떤 장치도 입력을 내지 않는다(키 · 패드 · 터치 모두 중립, 걸쇠는 비운다).
+//
+// 계약과 다름: 11.2절은 장치를 하나씩 따로 읽게 하지만, 메뉴에서 연 경기의 사람 장치는 늘 'kb'(터치 화면이면 'touch')다 —
+//   장치 고르기 화면이 없다. 그래서 'kb' · 'touch' 를 읽을 때 다른 사람이 따로 잡지 않은 게임패드(cfg.humans 에 'padN' 으로
+//   적히지 않은 것)를 함께 읽는다. 키보드 · 터치와 패드를 섞어 써도 되고, 둘이서 할 때 'pad0' 을 잡은 사람의 패드는 섞지 않는다.
 
 import { BALANCE } from '../data/index.js';
 
@@ -41,7 +47,10 @@ const NAV_KEYS = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', KeyJ: 'ok', Backspace: 'back', KeyK: 'back',
 };
-const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 9: 'pause' };
+const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 8: 'back', 9: 'pause' };
+const PAD_TRIGGER_ON = 0.3;          // 아날로그 방아쇠(LT 6 · RT 7)는 이만큼 당기면 누름
+const PAD_BUTTON_ON = 0.5;           // pressed 를 주지 않는 패드: 값이 이 이상이면 누름
+const PAD_STICK_DEVICE = 0.5;        // 스틱을 이만큼 밀면 마지막 장치 = 패드
 const NAV_REPEAT_DELAY = 400;
 const NAV_REPEAT_EVERY = 120;
 const MAX_PADS = 4;
@@ -53,6 +62,26 @@ function isTypingTarget(el) {
 }
 
 function makeLatch() { return { a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false }; }
+
+/** standard 배치 패드의 단추 idx 가 눌렸는가. 방아쇠(6 · 7)는 아날로그 값으로 */
+export function padButton(pad, idx) {
+  const b = pad && pad.buttons ? pad.buttons[idx] : null;
+  if (!b) return false;
+  if (typeof b === 'number') return b >= PAD_BUTTON_ON;
+  const v = typeof b.value === 'number' ? b.value : 0;
+  if (idx === 6 || idx === 7) return v >= PAD_TRIGGER_ON || (!!b.pressed && v === 0);
+  return !!b.pressed || v >= PAD_BUTTON_ON;
+}
+
+function pageHidden() { return typeof document !== 'undefined' && document.hidden === true; }
+
+/** 두 명령을 하나로: 단추는 어느 쪽이든 누르면 참, 스틱은 앞(a)이 움직이면 앞, 아니면 뒤(b) */
+export function mergeCommands(a, b) {
+  const out = { ...a };
+  if (!(a.mx || a.mz) && (b.mx || b.mz)) { out.mx = b.mx; out.mz = b.mz; }
+  for (const k of BUTTONS) out[k] = !!(a[k] || b[k]);
+  return out;
+}
 
 /** → Input (11.2절) */
 export function createInput(ctx) {
@@ -126,10 +155,52 @@ export function createInput(ctx) {
   function onKeyUp(ev) { held.delete(ev.code); stale.delete(ev.code); }
   function onBlur() { held.clear(); stale.clear(); }
   function onPointerDown(ev) { if (ev.pointerType === 'touch' || ev.pointerType === 'pen') setLastDevice('touch'); }
-  function onPadConnect() { if (!pollId) poll(); }
+
+  /** 탭이 가려짐: 눌린 것 · 걸쇠를 모두 비운다. 돌아와서도 가려지기 전에 눌린 단추는 뗄 때까지 무시한다 */
+  function onVisibility() {
+    if (!pageHidden()) return;
+    held.clear(); stale.clear();
+    for (const b of BUTTONS) { kbLatch[b] = false; touchLatch[b] = false; for (const l of padLatch) l[b] = false; }
+    touch = neutralCommand();
+    for (let i = 0; i < MAX_PADS; i++) {
+      padNav[i].clear();
+      for (const idx of padHeld[i]) padStale[i].add(idx);
+    }
+  }
+
+  /** 꽂기: 그 칸을 비우고 훑기를 (다시) 돌린다. 뽑기: 그 칸을 비우고, 그 패드로 하던 경기는 일시정지 메뉴로 */
+  function onPadConnect(ev) {
+    const i = ev && ev.gamepad ? ev.gamepad.index : -1;
+    if (i >= 0 && i < MAX_PADS) { padHeld[i].clear(); padStale[i].clear(); padNav[i].clear(); for (const b of BUTTONS) padLatch[i][b] = false; }
+    if (!pollId) poll();
+  }
+
+  function onPadDisconnect(ev) {
+    const i = ev && ev.gamepad ? ev.gamepad.index : -1;
+    if (i >= 0 && i < MAX_PADS) {
+      const had = padHeld[i].size > 0 || lastDevice === 'pad';
+      padHeld[i].clear(); padStale[i].clear(); padNav[i].clear();
+      for (const b of BUTTONS) padLatch[i][b] = false;
+      if (had && matchRunning() && padInUse(i)) nav('pause');
+    }
+    if (lastDevice === 'pad' && !anyPad()) setLastDevice('kb');
+  }
+
+  /** 지금 경기에서 패드 i 를 누가 쓰는가 ('padN' 으로 잡았거나, 'kb' · 'touch' 사람이 섞어 쓰거나) */
+  function padInUse(i) {
+    const humans = ctx && ctx.match && ctx.match.cfg && Array.isArray(ctx.match.cfg.humans) ? ctx.match.cfg.humans : [];
+    return humans.some((h) => h && (h.device === 'pad' + i || h.device === 'kb' || h.device === 'touch'));
+  }
+
+  function anyPad() {
+    const pads = readPads();
+    for (let i = 0; i < MAX_PADS; i++) if (pads && pads[i] && pads[i].connected) return true;
+    return false;
+  }
 
   function readPads() {
-    try { return typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []; } catch { return []; }
+    if (pageHidden()) return [];
+    try { return typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() || [] : []; } catch { return []; }
   }
 
   /** 게임패드는 사건이 없어 rAF 로 훑는다: 걸쇠 · 메뉴 이동 · 마지막 장치. */
@@ -151,7 +222,7 @@ export function createInput(ctx) {
   function pollPad(i, pad, now) {
     const map = bindings.pad;
     for (const [action, idx] of Object.entries(map)) {
-      const pressed = !!(pad.buttons[idx] && pad.buttons[idx].pressed);
+      const pressed = padButton(pad, idx);
       const was = padHeld[i].has(idx);
       if (pressed && !was) {
         padHeld[i].add(idx);
@@ -159,15 +230,15 @@ export function createInput(ctx) {
         if (BUTTONS.includes(action)) padLatch[i][action] = true;
       } else if (!pressed && was) { padHeld[i].delete(idx); padStale[i].delete(idx); }
     }
-    const ax = pad.axes[0] || 0;
-    const az = pad.axes[1] || 0;
-    if (Math.hypot(ax, az) > 0.5) setLastDevice('pad');
+    const ax = (pad.axes && pad.axes[0]) || 0;
+    const az = (pad.axes && pad.axes[1]) || 0;
+    if (Math.hypot(ax, az) > PAD_STICK_DEVICE) setLastDevice('pad');
     pollPadNav(i, pad, now, ax, az);
   }
 
   function pollPadNav(i, pad, now, ax, az) {
     const want = new Set();
-    for (const [idx, dir] of Object.entries(PAD_NAV)) if (pad.buttons[idx] && pad.buttons[idx].pressed) want.add(dir);
+    for (const [idx, dir] of Object.entries(PAD_NAV)) if (padButton(pad, Number(idx))) want.add(dir);
     if (az < -0.6) want.add('up'); else if (az > 0.6) want.add('down');
     if (ax < -0.6) want.add('left'); else if (ax > 0.6) want.add('right');
     const state = padNav[i];
@@ -209,8 +280,8 @@ export function createInput(ctx) {
       return cmd;
     }
     const map = bindings.pad;
-    const btn = (idx) => !!(pad.buttons[idx] && pad.buttons[idx].pressed);
-    const st = analogStick(pad.axes[0] || 0, pad.axes[1] || 0, deadzone);
+    const btn = (idx) => padButton(pad, idx);
+    const st = analogStick((pad.axes && pad.axes[0]) || 0, (pad.axes && pad.axes[1]) || 0, deadzone);
     const dpad = digitalStick(btn(map.up), btn(map.down), btn(map.left), btn(map.right));
     if (dpad.mx !== 0 || dpad.mz !== 0) { cmd.mx = dpad.mx; cmd.mz = dpad.mz; } else { cmd.mx = st.mx; cmd.mz = st.mz; }
     for (const b of BUTTONS) { cmd[b] = (btn(map[b]) && !padStale[i].has(map[b])) || padLatch[i][b]; padLatch[i][b] = false; }
@@ -236,9 +307,36 @@ export function createInput(ctx) {
     return out ? { ...neutralCommand(), ...out } : neutralCommand();
   }
 
+  /** 다른 사람이 'padN' 으로 잡지 않은 패드 번호들 (11.2절 위의 "계약과 다름") */
+  function freePads() {
+    const humans = ctx && ctx.match && ctx.match.cfg && Array.isArray(ctx.match.cfg.humans) ? ctx.match.cfg.humans : [];
+    const out = [];
+    for (let i = 0; i < MAX_PADS; i++) if (!humans.some((h) => h && h.device === 'pad' + i)) out.push(i);
+    return out;
+  }
+
+  /** 'kb' · 'touch' 에 섞을 패드 명령. 꽂힌 패드가 없으면 null (걸쇠만 비운다) */
+  function sharedPads() {
+    const pads = readPads();
+    let out = null;
+    for (const i of freePads()) {
+      if (!(pads && pads[i] && pads[i].connected)) { for (const b of BUTTONS) padLatch[i][b] = false; continue; }
+      const c = samplePad(i);
+      out = out ? mergeCommands(out, c) : c;
+    }
+    return out;
+  }
+
   function sample(device) {
-    if (device === 'kb') return sampleKb();
-    if (device === 'touch') return sampleTouch();
+    if (pageHidden()) {
+      for (const b of BUTTONS) { kbLatch[b] = false; touchLatch[b] = false; for (const l of padLatch) l[b] = false; }
+      return device === 'script' ? sampleScript() : neutralCommand();
+    }
+    if (device === 'kb' || device === 'touch') {
+      const own = device === 'kb' ? sampleKb() : sampleTouch();
+      const pad = sharedPads();
+      return pad ? mergeCommands(own, pad) : own;
+    }
     if (device === 'script') return sampleScript();
     const m = /^pad([0-3])$/.exec(device || '');
     if (m) return samplePad(Number(m[1]));
@@ -293,6 +391,8 @@ export function createInput(ctx) {
     window.addEventListener('blur', onBlur);
     window.addEventListener('pointerdown', onPointerDown, { capture: true, passive: true });
     window.addEventListener('gamepadconnected', onPadConnect);
+    window.addEventListener('gamepaddisconnected', onPadDisconnect);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
     poll();
   }
 
@@ -304,6 +404,8 @@ export function createInput(ctx) {
     window.removeEventListener('blur', onBlur);
     window.removeEventListener('pointerdown', onPointerDown, { capture: true });
     window.removeEventListener('gamepadconnected', onPadConnect);
+    window.removeEventListener('gamepaddisconnected', onPadDisconnect);
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
     if (pollId) cancelAnimationFrameSafe(pollId);
     pollId = 0;
     held.clear();

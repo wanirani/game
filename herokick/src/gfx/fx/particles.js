@@ -4,8 +4,10 @@
 //   RingPool     — 퍼지는 고리 (InstancedMesh 하나). 먼지 고리 · 충격파 · 예고 원
 // 모두 미리 잡은 배열을 고리처럼 돌려 쓴다 — 매 프레임 객체를 만들지 않는다(2.5절). 넘치면 가장 오래된 것부터 덮는다.
 // 한 입자는 'real'(frame.dt — 히트스톱 동안에도 터짐) 또는 'world'(frame.worldDt — 슬로 · 정지를 따름) 시간으로 흐른다 (10.4절).
+// 플립북 칸(flipbook.js 가 setFlip 으로 건다): 칸이 있는 풀은 점마다 그 아틀라스의 칸을 수명으로 골라 그린다. 그리기는 늘지 않는다.
 
 import * as THREE from '../three.js';
+import { adoptPool } from './flipbook.js';
 
 export const SHAPE = Object.freeze({ dot: 0, star: 1, ring: 2, shard: 3 });
 
@@ -14,25 +16,54 @@ attribute float aSize;
 attribute float aAlpha;
 attribute vec3 aColor;
 attribute float aShape;
+attribute vec2 aFlip;
 uniform float uScale;
+uniform vec4 uFlipSize;
 varying vec4 vColor;
 varying float vShape;
+varying vec2 vFlip;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = aAlpha > 0.002 ? min(aSize * uScale / max(0.2, -mv.z), 320.0) : 0.0;
+  float k = aFlip.y < -0.5 ? 1.0 : aFlip.y < 1.0 ? uFlipSize.x : aFlip.y < 2.0 ? uFlipSize.y : aFlip.y < 3.0 ? uFlipSize.z : uFlipSize.w;
+  gl_PointSize = aAlpha > 0.002 ? min(aSize * k * uScale / max(0.2, -mv.z), 320.0) : 0.0;
   vColor = vec4(aColor, aAlpha);
   vShape = aShape;
+  vFlip = aFlip;
 }`;
 
 const FRAG = `
 varying vec4 vColor;
 varying float vShape;
+varying vec2 vFlip;
+uniform sampler2D uFlip0;
+uniform sampler2D uFlip1;
+uniform sampler2D uFlip2;
+uniform sampler2D uFlip3;
+uniform vec4 uFlipGrid[4];
+uniform vec4 uFlipTint;
+uniform float uFlipShade;
 void main() {
   vec2 p = gl_PointCoord * 2.0 - 1.0;
   float r = length(p);
   float a;
-  if (vShape < 0.5) a = pow(clamp(1.0 - r, 0.0, 1.0), 1.5);
+  vec3 rgb = vColor.rgb;
+  if (vFlip.y > -0.5) {
+    // 플립북 칸: vFlip = (수명 0–1, 칸 번호 + 돌림). 칸 그림의 밝기(검은 바탕) 또는 알파가 모양이다
+    float L = floor(vFlip.y);
+    float an = fract(vFlip.y) * 6.9813, cs = cos(an), sn = sin(an);
+    vec2 q = gl_PointCoord - 0.5;
+    q = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y) + 0.5;
+    vec4 g = L < 0.5 ? uFlipGrid[0] : L < 1.5 ? uFlipGrid[1] : L < 2.5 ? uFlipGrid[2] : uFlipGrid[3];
+    float tn = L < 0.5 ? uFlipTint.x : L < 1.5 ? uFlipTint.y : L < 2.5 ? uFlipTint.z : uFlipTint.w;
+    float f = min(floor(vFlip.x * g.z), g.z - 1.0);
+    vec2 uv = vec2((mod(f, g.x) + clamp(q.x, 0.0, 1.0)) / g.x, 1.0 - (floor(f / g.x) + clamp(q.y, 0.0, 1.0)) / g.y);
+    vec4 t = L < 0.5 ? texture2D(uFlip0, uv) : L < 1.5 ? texture2D(uFlip1, uv) : L < 2.5 ? texture2D(uFlip2, uv) : texture2D(uFlip3, uv);
+    float lum = max(t.r, max(t.g, t.b));
+    a = (g.w > 1.5 ? t.a : lum) * step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+    rgb = (tn > 0.5 ? vColor.rgb : vec3(1.0)) * (t.rgb / max(lum, 0.004)) * mix(1.0, 0.6 + 0.5 * lum, uFlipShade);
+  }
+  else if (vShape < 0.5) a = pow(clamp(1.0 - r, 0.0, 1.0), 1.5);
   else if (vShape < 1.5) {
     float c = min(abs(p.x), abs(p.y));
     a = clamp(1.0 - c * 6.0 - r * 0.6, 0.0, 1.0) + pow(clamp(1.0 - r * 1.7, 0.0, 1.0), 2.0);
@@ -41,7 +72,7 @@ void main() {
   else a = step(abs(p.x) * 0.55 + abs(p.y), 0.7) * (0.75 + 0.25 * p.y);
   a = min(a * vColor.a, 1.0);
   if (a < 0.004) discard;
-  gl_FragColor = vec4(vColor.rgb, a);
+  gl_FragColor = vec4(rgb, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -80,6 +111,9 @@ export class ParticlePool {
     this.drag = new Float32Array(n);
     this.grav = new Float32Array(n);
     this.flags = new Uint8Array(n);       // 1 = 세계 시간, 2 = 바닥에서 멈춤
+    this.flip = new Float32Array(n * 2).fill(-1);   // 플립북: (수명 0–1, 칸 번호 + 돌림) · −1 = 칸 없음
+    this.flipLaneOf = null;               // (붓) → 칸 번호 | −1. flipbook.js 가 건다
+    this.flipbooks = null;                // 이 풀의 update · clear · dispose 를 같이 타는 플립북 그림판 (빛 풀)
     this.dirty = false;
 
     const geo = new THREE.BufferGeometry();
@@ -89,8 +123,16 @@ export class ParticlePool {
     geo.setAttribute('aSize', attr(this.size, 1));
     geo.setAttribute('aAlpha', attr(this.alpha, 1));
     geo.setAttribute('aShape', attr(this.shape, 1));
+    geo.setAttribute('aFlip', attr(this.flip, 2));
     this.material = new THREE.ShaderMaterial({
-      uniforms: { uScale: { value: 600 } },
+      uniforms: {
+        uScale: { value: 600 },
+        uFlip0: { value: null }, uFlip1: { value: null }, uFlip2: { value: null }, uFlip3: { value: null },
+        uFlipGrid: { value: [new THREE.Vector4(1, 1, 1, 1), new THREE.Vector4(1, 1, 1, 1), new THREE.Vector4(1, 1, 1, 1), new THREE.Vector4(1, 1, 1, 1)] },
+        uFlipTint: { value: new THREE.Vector4() },
+        uFlipSize: { value: new THREE.Vector4(1, 1, 1, 1) },
+        uFlipShade: { value: additive ? 0 : 1 },
+      },
       vertexShader: VERT,
       fragmentShader: FRAG,
       transparent: true,
@@ -102,7 +144,20 @@ export class ParticlePool {
     this.points.frustumCulled = false;
     this.points.renderOrder = additive ? 12 : 10;
     geo.setDrawRange(0, 0);               // 늘 보이게 두고(셰이더를 미리 만들게) 빈 동안은 그리는 수를 0 으로
+    adoptPool(this);
   }
+
+  /** 플립북 칸 lane(0–3)에 아틀라스를 건다 (flipbook.js). mode 1 = 검은 바탕(밝기가 알파) · 2 = 알파, tint = 입자 색을 곱함, size = 점 크기 배율 */
+  setFlip(lane, tex, cols, rows, frames, mode, tint, size = 1) {
+    const u = this.material.uniforms;
+    u['uFlip' + lane].value = tex;
+    u.uFlipGrid.value[lane].set(cols, rows, frames, mode);
+    u.uFlipTint.value.setComponent(lane, tint ? 1 : 0);
+    u.uFlipSize.value.setComponent(lane, size);
+  }
+
+  /** laneOf(붓) → 그 붓으로 낼 점의 칸 번호(소수부 = 돌림) | −1. null 이면 모두 지금의 모양 */
+  setFlipLanes(laneOf) { this.flipLaneOf = laneOf || null; }
 
   /** 품질의 입자 상한 (17.1절). 줄이면 넘친 칸을 지운다 */
   setLimit(n) {
@@ -134,6 +189,8 @@ export class ParticlePool {
     this.drag[i] = b.drag;
     this.grav[i] = b.grav;
     this.flags[i] = (b.world ? 1 : 0) | (b.floor ? 2 : 0);
+    this.flip[i * 2] = 0;
+    this.flip[i * 2 + 1] = this.flipLaneOf ? this.flipLaneOf(b) : -1;
     this.dirty = true;
   }
 
@@ -146,12 +203,14 @@ export class ParticlePool {
 
   /** rdt: 연출 시간, wdt: 세계 시간 (초) */
   update(rdt, wdt) {
+    if (this.flipbooks) this.flipbooks.update(rdt, wdt);
     if (this.alive === 0) {
       if (this.dirty) this._upload();
       this.points.geometry.setDrawRange(0, 0);
       return;
     }
     const { pos, vel, age, life, s0, s1, a0, size, alpha, drag, grav, flags } = this;
+    const fu = this.flipLaneOf ? this.flip : null;
     for (let i = 0; i < this.limit; i++) {
       const L = life[i];
       if (L <= 0) continue;
@@ -169,6 +228,7 @@ export class ParticlePool {
       const u = t / L;
       size[i] = s0[i] + (s1[i] - s0[i]) * u;
       alpha[i] = a0[i] * (u < 0.08 ? u / 0.08 : Math.pow(1 - (u - 0.08) / 0.92, 1.4));
+      if (fu) fu[i * 2] = u;
     }
     this._upload();
     this.points.geometry.setDrawRange(0, this.alive > 0 ? this.limit : 0);
@@ -181,10 +241,15 @@ export class ParticlePool {
     a.aSize.needsUpdate = true;
     a.aAlpha.needsUpdate = true;
     a.aShape.needsUpdate = true;
+    if (this.flipLaneOf) a.aFlip.needsUpdate = true;
     this.dirty = false;
   }
 
-  clear() { for (let i = 0; i < this.cap; i++) this._kill(i); this.alive = 0; this.dirty = true; }
+  clear() {
+    for (let i = 0; i < this.cap; i++) this._kill(i);
+    this.alive = 0; this.dirty = true;
+    if (this.flipbooks) this.flipbooks.clear();
+  }
 
   /** uScale = 그리기 버퍼 높이(px) × P[1][1] / 2 — 크기(m)를 화면 픽셀로 */
   setScale(bufferHeight, camera) {
@@ -192,7 +257,10 @@ export class ParticlePool {
     this.material.uniforms.uScale.value = bufferHeight * p11 * 0.5;
   }
 
-  dispose() { this.points.geometry.dispose(); this.material.dispose(); }
+  dispose() {
+    if (this.flipbooks) this.flipbooks.dispose();
+    this.points.geometry.dispose(); this.material.dispose();
+  }
 }
 
 // ── 카메라를 보는 띠 ─────────────────────────────────────────────────────────

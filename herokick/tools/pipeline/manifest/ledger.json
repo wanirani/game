@@ -1,0 +1,841 @@
+{
+ "v": 1,
+ "_doc": [
+  "Higgsfield 견적 · 청구 장부 (FABLE_PLAN 4, 5.1-13). 쓰는 도구: node tools/pipeline/ledger.mjs. 상한 caps 는 FABLE_PLAN 4 의 단계 상한 표.",
+  "phase pre = 페이블 전 기록. 문서에 이미 적힌 것만 옮겼다(transactions 를 부르지 않음): 이순신 시범 19 (design 2 + tripo 9 + rigging 8) + 클립 구매 46 × 8 = 368 (clip_plan.json) + 검수 2차 2 × 8 = 16 (clips_review.json) = 403 = NEXT.md 의 \"약 403 크레딧\". 날짜는 문서 · 작업 폴더 기준 2026-12-17.",
+  "FABLE_PLAN 4.1 이 가격 근거로 드는 12-13 · 12-16 청구(gpt_image_2_6 2.0, elevenlabs_music_v2_5, magi_2 20)는 몇 번 · 무엇인지 문서에 없어 옮기지 않았다.",
+  "charged 가 null 이고 quoted 만 있으면 아직 청구 전(생성 전 견적) — 상한 계산에 미리 넣는다."
+ ],
+ "caps": {
+  "0": 100,
+  "1": 310,
+  "2": 650,
+  "3": 1500,
+  "4": 700,
+  "opt": 450,
+  "reserve": 300
+ },
+ "warnAt": 0.8,
+ "balanceNote": "잔액 5,643.5 (balance 2026-12-19, FABLE_PLAN 4.1)",
+ "entries": [
+  {
+   "id": "L0001",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "yi_sunsin 디자인 그림 (PIPELINE ① 틀, 1k 3:4) 2장",
+   "quoted": null,
+   "charged": 2,
+   "keys": [
+    "tools/pipeline/.work/yi_sunsin/design.png"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": null,
+   "source": "FABLE_PLAN 4.1 (청구 2026-12-17, 1.0 × 2) · NEXT.md 시범 19"
+  },
+  {
+   "id": "L0002",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_image_to_3d",
+   "args": "yi_sunsin face_limit 14000 표준",
+   "quoted": null,
+   "charged": 9,
+   "keys": [
+    "tools/pipeline/.work/yi_sunsin/raw.glb"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": null,
+   "source": "FABLE_PLAN 4.1 (청구 2026-12-17, 이순신) · PIPELINE ②"
+  },
+  {
+   "id": "L0003",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "yi_sunsin 리깅 + 덤 클립 410 Kick_a_Soccer_Ball",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "assets/heroes/yi_sunsin.glb"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": null,
+   "source": "FABLE_PLAN 4.1 · clip_plan.json owned[410]"
+  },
+  {
+   "id": "L0004",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 1 — 액션 198 Punch_Combo (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/198"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0005",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 2 — 액션 218 Step_in_High_Kick (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/218"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0006",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 3 — 액션 517 slide_right (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/517"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0007",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 4 — 액션 384 Quick_Step_and_Spin_Dodge (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/384"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0008",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 5 — 액션 220 Shield_Push_Left (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/220"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0009",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 6 — 액션 413 Backflip_and_Rise (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/413"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0010",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 7 — 액션 429 Parkour_Vault (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/429"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0011",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 8 — 액션 465 Leap_Right_and_Catch (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/465"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0012",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 9 — 액션 207 Roundhouse_Kick (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/207"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0013",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 10 — 액션 422 Rising_Flying_Kick (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/422"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0014",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 11 — 액션 463 Run_and_Jump (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/463"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0015",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 12 — 액션 457 Jumping_Punch (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/457"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0016",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 13 — 액션 216 Lunge_Spin_Kick (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/216"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0017",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 14 — 액션 257 Angry_Ground_Stomp_2 (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/257"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0018",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 15 — 액션 215 High_Kick (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/215"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0019",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 16 — 액션 206 Spartan_Kick (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/206"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0020",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 17 — 액션 399 Step_Step_Turn_Kick (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/399"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0021",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 18 — 액션 202 Weapon_Combo_1 (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/202"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0022",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 19 — 액션 17 Skill_01 (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/17"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0023",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 20 — 액션 214 Punch_Forward_with_Both_Fists (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/214"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0024",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 21 — 액션 280 Female_Crouch_Pick_Throw_Forward (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/280"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0025",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 22 — 액션 525 Cautious_Crouch_Walk_Left (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/525"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0026",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 23 — 액션 536 run_fast_8 (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/536"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0027",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 24 — 액션 245 Idle_5 (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/245"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0028",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 25 — 액션 452 Backflip (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/452"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0029",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 26 — 액션 156 Stand_Dodge (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/156"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0030",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 27 — 액션 182 Shot_and_Blown_Back (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/182"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0031",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 28 — 액션 250 Idle_10 (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/250"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0032",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 29 — 액션 51 Shouting_Angrily (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/51"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0033",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 30 — 액션 397 360_Power_Spin_Jump (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/397"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0034",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 31 — 액션 395 Breakdance_1990 (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/395"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0035",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 32 — 액션 512 Male_Head_Down_Charge (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/512"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0036",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 33 — 액션 19 Skill_03 (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/19"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0037",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 34 — 액션 172 Electrocution_Reaction (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/172"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0038",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 35 — 액션 388 Show_Both_Arm_Muscles (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/388"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0039",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 36 — 액션 390 Stand_on_Pole_and_Balance (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/390"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0040",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 37 — 액션 416 Hit_in_Back_While_Running (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/416"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0041",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 38 — 액션 213 Leg_Sweep (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/213"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0042",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 39 — 액션 516 slide_light (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/516"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0043",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 40 — 액션 412 victory (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/412"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0044",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 41 — 액션 88 Chest_Pound_Taunt (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/88"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0045",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 42 — 액션 209 Boxing_Guard_Right_Straight_Kick (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/209"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0046",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 43 — 액션 544 Walk_Backward (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/544"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0047",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 44 — 액션 368 Angry_To_Tantrum_Sit (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/368"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0048",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 45 — 액션 326 jumping_jacks (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/326"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0049",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "clip_plan 슬롯 46 — 액션 456 Jumping_Head_Scissor_Takedown (_src0 다시 리깅)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/456"
+   ],
+   "hero": null,
+   "job_id": null,
+   "source": "clip_plan.json buy (budget 46 × 8 = 368) · NEXT.md 클립 384"
+  },
+  {
+   "id": "L0050",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "검수 2차 — 액션 191 Left_Jab_from_Guard (punch1 대체)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/191/rigged.glb"
+   ],
+   "hero": null,
+   "job_id": "65f7df75-13d7-4278-9fcd-f205dbb8065e",
+   "source": "manifest/clips_review.json"
+  },
+  {
+   "id": "L0051",
+   "date": "2026-12-17",
+   "phase": "pre",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "검수 2차 — 액션 193 Left_Hook_from_Guard (punch2 대체)",
+   "quoted": null,
+   "charged": 8,
+   "keys": [
+    "tools/pipeline/.work/_clips/193/rigged.glb"
+   ],
+   "hero": null,
+   "job_id": "acd9ade4-119e-4775-9144-5cf94681e8ef",
+   "source": "manifest/clips_review.json"
+  }
+ ]
+}

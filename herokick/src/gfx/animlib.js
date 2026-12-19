@@ -8,7 +8,7 @@
 //   import { createAnimLib, eventsBetween, timeForImpact } from './animlib.js';
 //
 //   const lib = createAnimLib(THREE, { base: 'assets/clips/' });
-//   await lib.init();                              // index.json 만 받는다 (22 KB)
+//   await lib.init();                              // index.json 만 받는다 (약 50 KB, gzip 전)
 //   await lib.load(['locomotion', 'shot']);        // 묶음 이름이나 클립 이름. 필요한 묶음 GLB 만, 한 번만 받는다. 인자가 없으면 전부
 //
 //   const hero = gltf.scene;                       // GLTFLoader 로 읽은 영웅 (SkeletonUtils.clone 한 것도 됨). 이 객체의 로컬 공간 = 모델 공간(+Z 를 봄, 발 높이 0)

@@ -144,6 +144,13 @@ export function driveButtons(p) {
   const ai = p.ai;
   if (ai.hold > 0) {
     p.cmd[ai.btn] = true;
+    // 공 없이 A 를 누르는 첫 틱: sim 은 "스프린트 + A" 를 어깨치기로 읽는다 (GAMEPLAY_SPEC §4.3). 달리던 김에 타격 · 헤딩 패스가
+    // 어깨치기로 바뀌지 않게 그 틱의 스프린트를 뗀다 (예전 규칙 — 직전 틱에 6 m/s 넘게 스프린트 — 의 어깨치기는 그대로 나간다).
+    // 어느 빠르기에서든 어깨치기를 원하면 press(p, 'a', …) 앞에 p.ai.barge = true.
+    if (ai.btn === 'a' && !p.hasBall && !(p.prev & BIT.a)) {
+      if (ai.barge) p.cmd.sprint = true; else p.cmd.sprint = false;
+      ai.barge = false;
+    }
     ai.hold -= 1;
   }
 }

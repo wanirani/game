@@ -191,7 +191,8 @@ function isEmissive(mat) { return mat && mat.emissive && (mat.emissive.r + mat.e
 
 /**
  * buildProps({ pitch, entries, catalog, quality, night, skip }) → Promise<PropsBuild>
- * PropsBuild = { group, emissive: Material[], stats: { placed, fallback, fallbackIds, instanced }, anchors: { scoreboard: Matrix4[], stand: Matrix4[], standMeta } }
+ * PropsBuild = { group, emissive: Material[], stats: { placed, fallback, fallbackIds, instanced }, anchors: { scoreboard: Matrix4[], stand: Matrix4[], standMeta },
+ *               placed: Map(id → { mats: Matrix4[], meshes: InstancedMesh[] }) }   (placed: for the stage show's prop animation)
  * skip: Set(prop id) — 따로 짓는 것 (goal 은 goals.js)
  */
 export async function buildProps({ pitch, entries, catalog, quality, night = false, skip = new Set() }) {
@@ -206,6 +207,7 @@ export async function buildProps({ pitch, entries, catalog, quality, night = fal
   const stats = { placed: 0, fallback: 0, fallbackIds: [], instanced: 0 };
   const emissive = [];
   const anchors = { scoreboard: [], stand: [], standMeta: (catalog.get('stand') || {}).meta || null };
+  const placed = new Map();
   const pal = palette(pitch.look);
   const maxTris = quality.propMaxTris ?? Infinity;
   const casters = quality.shadowCasters || 'none';
@@ -221,6 +223,8 @@ export async function buildProps({ pitch, entries, catalog, quality, night = fal
     const receive = groupName !== 'backdrop' && groupName !== 'sky';
     if (list[0].extra && entry && (entry.tris || 0) > maxTris) return;   // 무거운 덤은 놓지 않는다 (17.1절)
     stats.placed += list.length;
+    const rec = { mats, meshes: [] };
+    placed.set(id, rec);
     const glb = entry ? await loadGLB(entry.path) : null;
     if (glb) {
       const meshes = [];
@@ -238,6 +242,7 @@ export async function buildProps({ pitch, entries, catalog, quality, night = fal
         inst.receiveShadow = receive;
         inst.name = 'prop:' + id;
         group.add(inst);
+        rec.meshes.push(inst);
         stats.instanced += 1;
       }
       return;
@@ -266,8 +271,9 @@ export async function buildProps({ pitch, entries, catalog, quality, night = fal
       inst.receiveShadow = receive;
       inst.name = 'shape:' + id;
       group.add(inst);
+      rec.meshes.push(inst);
       stats.instanced += 1;
     }
   }));
-  return { group, emissive, stats, anchors };
+  return { group, emissive, stats, anchors, placed };
 }

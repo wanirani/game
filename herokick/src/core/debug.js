@@ -651,13 +651,21 @@ function installKeys(ctx, state) {
     if (altKey(ctx, state, ev)) ev.preventDefault();
   });
   let taps = [];
+  const downAt = new Map();   // touch identifier → 닿은 시각
   window.addEventListener('touchstart', (ev) => {
-    if (ev.touches.length < 3) return;
     const t = now();
+    for (const c of ev.changedTouches) downAt.set(c.identifier, t);
+    if (ev.touches.length !== 3) return;
+    // 세 손가락이 함께(0.2초 안에) 닿을 때만 한 번 두드림으로 센다. 스틱 · 단추를 쥔 채 다른 단추를 연타하거나
+    // 넷째 · 다섯째 손가락이 닿아도 덮개가 켜지지 않게 (경기 중 격돌 연타에서 켜지던 문제)
+    for (const c of ev.touches) if (t - (downAt.has(c.identifier) ? downAt.get(c.identifier) : -1e9) > 200) return;
     taps = taps.filter((x) => t - x < 450);
     taps.push(t);
     if (taps.length >= 2) { taps = []; hk.overlay.toggle(); }
   }, { passive: true });
+  const lift = (ev) => { for (const c of ev.changedTouches) downAt.delete(c.identifier); };
+  window.addEventListener('touchend', lift, { passive: true });
+  window.addEventListener('touchcancel', lift, { passive: true });
 }
 
 function attempt(fn) {

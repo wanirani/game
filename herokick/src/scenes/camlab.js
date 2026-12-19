@@ -3,9 +3,12 @@
 // 필살기 샷(orbit · low · top · side · dolly)은 그 필살기의 windup 에, chase 는 release 에, clash · gkClash 는 clash{start} 에,
 // goalNet · goalOrbit 는 goal 에, perfectDodge 는 perfectDodge 사건에, intro · wide · broadcast 는 장면 첫 틱에 건다.
 // check() : 샷 동안 공과 조종 선수가 화면 안에 있었는가(GDD 12.2) — stage.worldToScreen 으로 프레임마다.
+// 추적 시점(diagonal · broadcast · close)은 조작판의 '시점' 고르기 · V 키 · lab.setView(id) 로 바꾼다 (섞기 viewBlendSec).
+// 연출 샷이 끝나면 그때 고른 시점으로 돌아온다. check({ views: true }) 는 broadcast(추적) 항목을 시점마다 잰다(broadcast@<시점>).
 // 조작판 글자는 만드는 사람용이라 한국어로 직접 쓴다 (16.2절의 예외).
 
 import { createLoop } from '../core/loop.js';
+import { VIEWS } from '../gfx/camera.js';
 
 const TICK = 1 / 60;
 const EVENT_RING = 600;
@@ -212,7 +215,20 @@ function createSession(ctx) {
   function updateInfo() {
     if (!s.panel || !s.stats) return;
     const st = s.stats;
-    s.panel.set('info', `지금 샷 ${cam.shot} · 건 횟수 ${st.cuts} · 잰 프레임 ${st.frames} · 공 밖 ${st.offBall} · 조종 선수 밖 ${st.offCtrl}`);
+    s.panel.set('info', `시점 ${cam.view}, 지금 샷 ${cam.shot}, 건 횟수 ${st.cuts}, 잰 프레임 ${st.frames}, 공 밖 ${st.offBall}, 조종 선수 밖 ${st.offCtrl}`);
+  }
+
+  /** 추적 시점을 바꾼다 (blend 가 참이면 섞는다) */
+  function setView(id, blend = true) {
+    if (!VIEWS.includes(id) || typeof cam.setView !== 'function') { ctx.debug.warn('camera', 'camlab: unknown view ' + id); return; }
+    cam.setView(id, blend);
+    if (s.panel) s.panel.set('view', cam.view);
+    updateInfo();
+  }
+
+  function nextView(dir) {
+    const i = VIEWS.indexOf(cam.view);
+    setView(VIEWS[(i + dir + VIEWS.length) % VIEWS.length]);
   }
 
   async function show(id, opts = {}) {
@@ -268,20 +284,37 @@ function createSession(ctx) {
     if (!wasPaused) s.loop.setPaused(false);
   }
 
-  async function check() {
+  /** 샷 하나를 걸고 끝날 때까지 (또는 장면 한 바퀴) 잰다 */
+  async function measureItem(item) {
+    await show(item);
+    if (s.done) return;
+    let seenOn = false;
+    await runFast(CHECK_TICKS, () => {
+      const on = s.win ? true : cam.shot === item;
+      if (on) seenOn = true;
+      return seenOn && !on && s.stats.cuts > 0;
+    });
+  }
+
+  /** opts.views: true(모든 시점) 또는 시점 id 배열 — broadcast(추적) 항목을 그 시점마다 다시 잰다 */
+  async function check(opts = {}) {
     const back = s.item;
     const items = [];
     for (const item of SHOT_ITEMS) {
-      await show(item);
+      await measureItem(item);
       if (s.done) break;
-      // 한 번 걸리고 끝날 때까지 (또는 장면 한 바퀴)
-      let seenOn = false;
-      await runFast(CHECK_TICKS, () => {
-        const on = s.win ? true : cam.shot === item;
-        if (on) seenOn = true;
-        return seenOn && !on && s.stats.cuts > 0;
-      });
       items.push(...shotItems(item, s.stats));
+    }
+    const views = opts.views === true ? VIEWS : Array.isArray(opts.views) ? opts.views.filter((v) => VIEWS.includes(v)) : [];
+    if (views.length && !s.done) {
+      const was = cam.view;
+      for (const v of views) {
+        setView(v, false);
+        await measureItem('broadcast');
+        if (s.done) break;
+        for (const it of shotItems('broadcast', s.stats)) items.push({ ...it, name: it.name.replace('broadcast', 'broadcast@' + v) });
+      }
+      if (!s.done) setView(was, false);
     }
     if (!s.done && back) await show(back);
     return { ok: items.every((it) => it.skipped || it.ok), items };
@@ -313,6 +346,9 @@ function createSession(ctx) {
       await runFast(n, () => false);
     },
     check,
+    setView,
+    get view() { return cam.view; },
+    views: VIEWS,
     get stats() { return s.stats ? { ...s.stats } : null; },
     get specialId() { return s.specialId; },
   };
@@ -322,6 +358,7 @@ function createSession(ctx) {
     switch (e.key) {
       case '[': nextItem(-1); break;
       case ']': nextItem(1); break;
+      case 'v': case 'V': nextView(e.shiftKey ? -1 : 1); break;
       case ' ': pause(!s.loop.paused); e.preventDefault(); break;
       case '.': if (s.loop.paused) s.loop.stepOnce(1); break;
       case ',': if (s.loop.paused) s.loop.renderOnce(); break;   // 회전목마는 되감을 수 없어 지금 프레임을 다시 그린다
@@ -336,8 +373,9 @@ function createSession(ctx) {
       title: '카메라 실험실',
       rows: [
         { id: 'item', label: '샷', kind: 'select', value: s.item, options: SHOT_ITEMS.slice(), onChange: (v) => show(v).catch((err) => ctx.debug.error('camera', err)) },
+        { id: 'view', label: '시점 (V)', kind: 'select', value: cam.view, options: VIEWS.slice(), onChange: (v) => setView(v) },
         { id: 'pause', label: '멈춤', kind: 'toggle', value: false, onChange: (v) => pause(!!v) },
-        { id: 'check', label: '검사', kind: 'button', onChange: () => check().then((r) => s.panel && s.panel.set('info', '검사 ' + (r.ok ? '통과' : '실패') + ' · ' + r.items.filter((it) => !it.ok).map((it) => it.name).join(' '))) },
+        { id: 'check', label: '검사', kind: 'button', onChange: () => check({ views: true }).then((r) => s.panel && s.panel.set('info', '검사 ' + (r.ok ? '통과' : '실패') + ', ' + r.items.filter((it) => !it.ok).map((it) => it.name).join(' '))) },
         { id: 'info', label: '정보', kind: 'text', value: '' },
       ],
     });

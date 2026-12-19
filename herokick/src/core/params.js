@@ -57,6 +57,7 @@ export const PARAM_SPEC = Object.freeze({
   // (라) 화면 · 소리
   cam: { type: 'cam', values: [...CAM_MODES, 'fixed'], def: 'broadcast' },
   camdist: e(['near', 'normal', 'far'], null),
+  camview: e((BALANCE.camera.viewOrder || ['diagonal', 'broadcast', 'close']).slice(), null), // 개발 · 시험용: 추적 시점 (camera.setView)
   quality: e(QUALITIES.slice(), null),
   mute: { type: 'bool', def: false },
   touch: { type: 'bool', def: null },

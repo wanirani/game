@@ -247,7 +247,7 @@ META = {
     'coords': 'game space: +Y up, origin = centre circle, pitch X -22..22 (goal lines), Z -14..14 (touchlines), '
               'broadcast camera on +Z looking towards -Z',
     'fields': {
-        'prop': 'id in assets/props/index.json (file assets/props/<id>.glb)',
+        'prop': 'id in assets/props/index.kit.json, index.backdrops.json, index.themes1.json or index.themes2.json (file assets/props/<id>.glb)',
         'position': '[x, y, z] of the prop origin (ground centre unless the prop anchor says otherwise)',
         'rotationY': 'radians, three.js object.rotation.y; 0 = prop front faces +Z, +PI/2 = front faces +X',
         'scale': 'uniform scale (number)',

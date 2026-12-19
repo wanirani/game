@@ -119,7 +119,8 @@
   animation: ci-blink 0.5s ease-in-out infinite alternate;
 }
 .ci-ult-name {
-  font-family: var(--font-title); font-size: calc(92 * var(--ci-u)); line-height: 1.05; white-space: nowrap;
+  font-family: var(--font-title); font-size: calc(92 * var(--ci-u)); line-height: 1.05;
+  white-space: normal; word-break: keep-all;   /* 긴 궁극기 이름("왔노라 보았노라 이겼노라")은 두 줄로 — 한 줄이면 62% 폭을 넘는다 (uilab 검사) */
   -webkit-text-stroke: calc(3 * var(--ci-u)) rgba(0, 0, 0, 0.9); paint-order: stroke fill;
   text-shadow: 0 0 calc(24 * var(--ci-u)) var(--ci-c1), 0 calc(5 * var(--ci-u)) 0 var(--ci-c2);
 }
@@ -160,6 +161,7 @@
 .ci-clash {
   position: absolute; left: 50%; top: 79%; width: calc(760 * var(--ci-u));
   transform: translate(-50%, -50%);
+  transition: top 0.2s ease-out;   /* 자리(아래 79% · 위 20%)는 cutin.js 가 골키퍼 · 공을 가리지 않게 고른다 */
   display: grid; grid-template-columns: calc(200 * var(--ci-u)) 1fr calc(200 * var(--ci-u)); align-items: center; gap: calc(12 * var(--ci-u));
 }
 .ci-clash-side { display: flex; align-items: center; gap: calc(8 * var(--ci-u)); min-width: 0; }

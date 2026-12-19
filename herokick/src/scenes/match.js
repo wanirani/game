@@ -37,25 +37,32 @@ function infoOf(match, data) {
   };
 }
 
-/** 진짜 시뮬레이션을 감싼 몰이꾼: 회전목마와 같은 모양으로 장면이 다룬다. */
-function simDriver(ctx, sim, intent) {
+/**
+ * 진짜 시뮬레이션을 감싼 몰이꾼: 회전목마와 같은 모양으로 장면이 다룬다.
+ * hook (ui.matchHook 이 준 것, 수련 과제 · 자유 연습): 경기를 만들 때 begin(match), 매 sim.step 바로 뒤 step(match),
+ * ended(match) 가 참이면 경기를 닫는다. hook 은 match 를 sim.debugScenario(8.7절)로만 고친다.
+ */
+function simDriver(ctx, sim, intent, hook = null) {
   let config = intent.config;
   let match = sim.createMatch(config);
+  if (hook) hook.begin(match);
   return {
     kind: 'sim',
     intent,
     get match() { return match; },
     info() { return infoOf(match, ctx.data); },
-    step(inputs) { sim.step(match, inputs); return false; },
-    skip(n) { for (let i = 0; i < n; i++) sim.step(match, [], { skipCine: true }); return false; },
+    step(inputs) { sim.step(match, inputs); if (hook) hook.step(match); return false; },
+    skip(n) { for (let i = 0; i < n; i++) { sim.step(match, [], { skipCine: true }); if (hook) hook.step(match); } return false; },
     scenario(sc) { return !!sim.debugScenario(match, sc); },
     hash() { return sim.hashMatch(match); },
     summary() { return sim.summarize(match); },
-    ended() { return match.phase === 'ended'; },
+    ended() { return match.phase === 'ended' || !!(hook && hook.ended(match)); },
     reset(seed) {
       if (seed !== undefined) config = { ...config, seed };
       match = sim.createMatch(config);
+      if (hook) hook.begin(match);
     },
+    dispose() { if (hook) hook.dispose(); },
     nextArg(seed) { return { ...intent, config: seed === undefined ? config : { ...config, seed } }; },
   };
 }
@@ -98,7 +105,8 @@ async function makeDriver(ctx, arg) {
   }
   const intent = arg && arg.config ? arg : matchIntentFromParams(p, ctx.settings, ctx.save);
   const sim = await loadSim(ctx);
-  return simDriver(ctx, sim, intent);
+  const hook = ctx.ui && typeof ctx.ui.matchHook === 'function' ? await ctx.ui.matchHook(intent, sim) : null;
+  return simDriver(ctx, sim, intent, hook);
 }
 
 /** 짧은 문법 문자열(';' 로 이은 여럿도) 또는 8.7절의 객체 → Scenario[] */
@@ -237,6 +245,7 @@ function createSession(ctx, driver) {
     s.offs = [];
     const match = driver.match;
     endAll();
+    if (driver.dispose) driver.dispose();
     ctx.match = null;
     const summary = result && typeof result === 'object' && typeof result.then !== 'function' ? result : null;
     ctx.bus.emit('match', { phase: 'end', match, summary });

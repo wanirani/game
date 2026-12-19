@@ -136,7 +136,7 @@ export class Animator {
     this.lift = 0;
     this.yawOffset = 0;
     this.phaseV = 0;
-    this.align = { x: 0, y: 0, z: 0, release: null, warned: false };
+    this.align = { x: 0, y: 0, z: 0, yaw: 0, tilt: 0, ax: 0, az: 0, release: null, warned: false };   // chars.js 의 공에 발 맞추기 (평행 이동 · 뿌리 돌림 · 기울임)
     this._v = new THREE.Vector3();
   }
 

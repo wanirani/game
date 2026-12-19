@@ -17,6 +17,11 @@ import { BallView } from './chars/ball.js';
 const HERO_H = 1.8;
 const ALIGN_MAX = 0.6;                 // 14.5절: 공에 발을 맞추는 이동의 한도 (m)
 const ALIGN_BACK_TICKS = 10;           // release 뒤 되돌리는 틱
+// 뿌리 돌림 · 기울임(animmap 의 LAUNCH_ROOT): 준비 동작의 진행(liftV)을 따라 이 구간에서 들어오고, release 뒤 이 틱 동안 되돈다
+const ROOT_IN = Object.freeze([0.1, 0.8]);
+const TILT_IN = Object.freeze([0.45, 1]);
+const ROOT_BACK_TICKS = 18;
+const BALL_SNAP = Object.freeze({ jump: 0.5, sec: 0.12 });   // 공 그림: 한 틱에 이보다 크게 튀면 이 시간 동안 따라간다 (sim 은 그대로)
 const POOL_KEEP_LOADS = 3;             // 이만큼의 load 동안 쓰이지 않은 배우는 치운다
 const WALK_SPEED = 1.5;                // 시간 정지의 걷기 (m/s, 그림 전용)
 // 연출 카메라(필살기의 low · dolly 샷, 골망 카메라 …)가 선수 몸 바로 앞(수평 CAM_NEAR m 안, 머리 높이 아래)에 오면 그 선수를 그리지 않는다.
@@ -35,6 +40,12 @@ const PREBAKE = ['idle', 'ready', 'gk_ready', 'run', 'sprint', 'walk', 'dribble'
   'gk_catch_high', 'carry', 'cheer', 'power_up', 'block_hit'];
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+/** 공에 발 맞추기를 비운다 (평행 이동 · 뿌리 돌림 · 기울임 · release 때의 값) */
+function clearAlign(al) {
+  al.x = al.y = al.z = 0;
+  al.yaw = 0; al.tilt = 0; al.ax = 0; al.az = 0;
+  al.rx = undefined; al.ryaw = 0; al.rtilt = 0;
+}
 const lerp = (a, b, t) => a + (b - a) * t;
 const smoothstep = (a, b, x) => { const t = clamp((x - a) / ((b - a) || 1e-6), 0, 1); return t * t * (3 - 2 * t); };
 function lerpAngle(a, b, t) {
@@ -69,6 +80,7 @@ export class Chars {
     this.loads = 0;
     this.free = new Set();             // createActor 로 만든 경기 밖 배우
     this.match = null;
+    this.kits = null;                  // 이 경기에서 실제로 입힌 두 팀 색 [홈, 원정] (resolveKits → clarifyKits). HUD · 컷인이 같은 색을 쓴다
     this.info = null;
     this.time = 0;
     this.resyncNext = false;
@@ -78,6 +90,9 @@ export class Chars {
     this._v = new THREE.Vector3();
     this._v2 = new THREE.Vector3();
     this._v3 = new THREE.Vector3();
+    this._q = new THREE.Quaternion();
+    this._axis = new THREE.Vector3();
+    this.ballSnap = { has: false, resync: false, mode: '', target: new THREE.Vector3(), off: new THREE.Vector3() };
     this._camPos = new THREE.Vector3();
     this._camOk = false;
     this._local = new THREE.Vector3();
@@ -211,6 +226,7 @@ export class Chars {
     const names = [];
     const tc = (i) => (match.teams[i] && match.teams[i].colors) || DEFAULT_KITS[i];
     const kits = clarifyKits([tc(0), tc(1)]);
+    this.kits = [Object.freeze({ ...kits[0] }), Object.freeze({ ...kits[1] })];
     this.actors = match.players.map((p) => {
       let a = this.prepared[p.id];
       const hero = this.hero(p.heroId) || { id: p.heroId };
@@ -221,7 +237,7 @@ export class Chars {
       a.height = (p.d && p.d.height) || (hero && hero.height) || a.height;
       a.root.scale.setScalar(a.height / HERO_H);
       a.animator.reset();
-      a.animator.align.x = a.animator.align.y = a.animator.align.z = 0;
+      clearAlign(a.animator.align);
       a.setTint(null);
       if (a.ghost !== 1) a.setGhost(1);
       a.setQuality(q);
@@ -238,13 +254,16 @@ export class Chars {
     this.ballView.attach(parent, stage && stage.groups ? stage.groups.markers : null);
     this.ballView.setQuality(q);
     this.ball.visible = true;
+    this.ballSnap.has = false;
+    this.ballSnap.off.set(0, 0, 0);
     this.resyncNext = true;
   }
 
   resync(match) {
     this.match = match;
     this.cines.clear();
-    for (const a of this.actors) { a.animator.reset(); a.animator.align.x = a.animator.align.y = a.animator.align.z = 0; }
+    for (const a of this.actors) { a.animator.reset(); clearAlign(a.animator.align); }
+    this.ballSnap.resync = true;
     this.resyncNext = true;
   }
 
@@ -379,7 +398,7 @@ export class Chars {
     }
     // 1) 지난 프레임의 높이 · 방향으로 뿌리를 놓고 (덧입힘이 세계 자리를 쓴다)
     root.position.set(x, y + anim.lift, z);
-    root.rotation.set(0, yaw + anim.yawOffset, 0);
+    this._setRootTurn(root, yaw + anim.yawOffset, anim.align);
     root.updateMatrixWorld(true);
     this._local.copy(B);
     root.worldToLocal(this._local);
@@ -389,6 +408,7 @@ export class Chars {
     root.rotation.set(0, yaw + anim.yawOffset, 0);
     root.position.set(x, y + anim.lift, z);
     this._align(a, p, spec, B, x, y, z, yaw);
+    this._setRootTurn(root, yaw + anim.yawOffset, anim.align);
     root.position.x += anim.align.x;
     root.position.y += anim.align.y;
     root.position.z += anim.align.z;
@@ -410,23 +430,60 @@ export class Chars {
     return !(cl && (p.id === cl.shooter || p.id === cl.gk));
   }
 
-  /** 14.5절: 발동 동작의 접촉 순간 그 부위가 공에 닿도록 그림 자리를 옮긴다 */
+  /** 뿌리의 방향: Y 축으로 yaw + 맞추기 돌림, 그 위에 맞추기 기울임(수평 축 (ax, 0, az) 둘레로 tilt) */
+  _setRootTurn(root, yaw, al) {
+    root.rotation.set(0, yaw + (al.yaw || 0), 0);
+    if (al.tilt) {
+      this._q.setFromAxisAngle(this._axis.set(al.ax, 0, al.az), al.tilt);
+      root.quaternion.premultiply(this._q);
+    }
+  }
+
+  /**
+   * 14.5절: 발동 동작의 접촉 순간 그 부위가 공에 닿도록 그림의 뿌리를 맞춘다 (그림 전용).
+   * ① 클립마다 정한 뿌리 돌림(animmap 의 LAUNCH_ROOT.yaw)을 준비 동작을 따라 들인다 — 접촉점의 수평 방위가 공의 방위로 간다.
+   * ② tilt 가 있는 클립은 접촉 부위의 높이가 공 높이가 되도록 몸을 공 쪽으로 기울인다(최대 tilt).
+   * ③ 남는 차를 평행 이동으로 메운다(한도 ALIGN_MAX). release 뒤에는 ①② 를 ROOT_BACK_TICKS, ③ 을 ALIGN_BACK_TICKS 동안 되돌린다.
+   */
   _align(a, p, spec, B, x, y, z, yaw) {
     const al = a.animator.align;
     const actual = a.animator.cur.name;
+    const R = spec.root || null;
     if (spec.align === 'pre' && spec.ev && this.lib && actual && !actual.startsWith('proc:')) {
       if (al.clip !== actual || al.ev !== spec.ev) {
         al.clip = actual; al.ev = spec.ev;
         try { al.pt = this.lib.pointOn(a.model, actual, spec.ev); } catch { al.pt = null; }
       }
-      if (!al.pt || !al.pt.p) { al.x = al.y = al.z = 0; return; }
+      if (!al.pt || !al.pt.p) { clearAlign(al); return; }
       const m = this.src.meta(actual);
       const tEv = this.src.tOfActual(actual, spec.ev);
       const lift = liftOf(spec, tEv, m, tEv);
-      const s = a.height / HERO_H, ang = yaw + spec.yawOffset;
-      const px = al.pt.p.x * s, py = al.pt.p.y * s, pz = al.pt.p.z * s;
+      const sc = a.height / HERO_H;
+      const ry = R ? R.yaw * smoothstep(ROOT_IN[0], ROOT_IN[1], spec.liftV) : 0;
+      const ang = yaw + spec.yawOffset + ry;
+      const px = al.pt.p.x * sc, py = al.pt.p.y * sc, pz = al.pt.p.z * sc;
       const cos = Math.cos(ang), sin = Math.sin(ang);
-      const cx = x + px * cos + pz * sin, cy = y + lift + py, cz = z - px * sin + pz * cos;
+      let dx = px * cos + pz * sin, dz = -px * sin + pz * cos;     // 뿌리에서 접촉점까지 (세계, 수평)
+      let h = py;                                                     // 뿌리(띄운 높이 y + lift)에서 접촉점까지
+      let tilt = 0, ax = 0, az = 0;
+      if (R && R.tilt > 0) {
+        const r = Math.hypot(dx, dz);
+        const want = B.y - y - lift;                                  // 접촉점이 가야 할 높이 (뿌리 기준)
+        if (r > 1e-3 && want < h) {
+          // h·cos φ − r·sin φ = want 를 푼다 (몸이 공 쪽으로 φ 만큼 기울면 접촉점은 내려가고 밖으로 나간다)
+          const k = Math.hypot(h, r);
+          const phi = Math.acos(clamp(want / k, -1, 1)) - Math.atan2(r, h);
+          tilt = clamp(phi, 0, R.tilt) * smoothstep(TILT_IN[0], TILT_IN[1], spec.liftV);
+          if (tilt > 0) {
+            const ux = dx / r, uz = dz / r;
+            const r2 = r * Math.cos(tilt) + h * Math.sin(tilt);
+            h = h * Math.cos(tilt) - r * Math.sin(tilt);
+            dx = ux * r2; dz = uz * r2;
+            ax = uz; az = -ux;                                        // 위 × 방위 = 그 방위로 기우는 축
+          }
+        }
+      }
+      const cx = x + dx, cy = y + lift + h, cz = z + dz;
       const w = smoothstep(0.5, 1, spec.liftV);
       let ox = (B.x - cx) * w, oy = (B.y - cy) * w, oz = (B.z - cz) * w;
       const L = Math.hypot(ox, oy, oz);
@@ -436,15 +493,18 @@ export class Chars {
       }
       al.x = ox; al.y = oy; al.z = oz;
       al.rx = ox; al.ry = oy; al.rz = oz;
+      al.yaw = ry; al.tilt = tilt; al.ax = ax; al.az = az;
+      al.ryaw = ry; al.rtilt = tilt;
       return;
     }
     if (spec.align === 'post' && al.rx !== undefined) {
       const k = clamp(1 - (spec.s || 0) / ALIGN_BACK_TICKS, 0, 1);
       al.x = al.rx * k; al.y = al.ry * k; al.z = al.rz * k;
+      const kr = 1 - smoothstep(0, 1, (spec.s || 0) / ROOT_BACK_TICKS);
+      al.yaw = (al.ryaw || 0) * kr; al.tilt = (al.rtilt || 0) * kr;
       return;
     }
-    al.x = al.y = al.z = 0;
-    al.rx = undefined;
+    clearAlign(al);
   }
 
   _headTop(a) {
@@ -452,6 +512,36 @@ export class Chars {
     if (!head) return a.root.position.y + a.height + 0.1;
     head.bone.getWorldPosition(this._v);
     return this._v.y + 0.25 * (a.height / HERO_H);
+  }
+
+  /**
+   * 공 그림의 짧은 따라가기 (sim 은 그대로). 가진 공이 급히 도는 선수의 발 앞으로 옮겨 가거나 골키퍼가 잡아 손으로 붙을 때
+   * 공 자리가 한 틱에 1.4 - 1.7 m 튀었다. 그 튐(날아가는 속도로 설명되지 않는 몫)을 덧셈 offset 으로 지우고 BALL_SNAP.sec 동안
+   * 0 으로 줄인다. 순간 이동(b.tp) · resync · 4 m 넘는 튐(장면 바꿈)은 그대로 붙인다.
+   */
+  _smoothBall(b, pos, frame) {
+    const S = this.ballSnap;
+    const realDt = (frame && frame.dt) || 0;                                     // 따라가기는 실제 시간으로 (멈춤 · 슬로 중에도 풀린다)
+    const dt = frame && Number.isFinite(frame.worldDt) ? frame.worldDt : realDt;  // 공이 날아간 몫은 장면 시간으로
+    const fresh = !S.has || b.tp || S.resync;
+    S.resync = false;
+    if (!fresh) {
+      const jump = this._v3.subVectors(pos, S.target);
+      const L = jump.length();
+      const speed = Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0);
+      // 가진 공 · 잡은 공, 그리고 손에서 떠나는 첫 틱만 (슛 · 필살기 발사 자리는 그대로: 발이 공에 닿는 맞춤이 깨지지 않게)
+      const held = b.mode === 'owned' || b.mode === 'held' || (S.mode === 'held' && b.mode === 'free');
+      if (L < 4 && L > BALL_SNAP.jump + speed * dt && held) S.off.sub(jump);
+      else if (L >= 4) S.off.set(0, 0, 0);
+    } else S.off.set(0, 0, 0);
+    S.target.copy(pos);
+    S.mode = b.mode;
+    S.has = true;
+    if (S.off.lengthSq() > 1e-8) {
+      if (realDt > 0) S.off.multiplyScalar(Math.exp(-realDt / (BALL_SNAP.sec / 3)));
+      if (S.off.lengthSq() < 1e-6) S.off.set(0, 0, 0);
+      pos.add(S.off);
+    }
   }
 
   _syncBall(match, frame, B) {
@@ -466,6 +556,7 @@ export class Chars {
         pos.add(this._v).multiplyScalar(0.5);
       }
     }
+    this._smoothBall(b, pos, frame);
     const element = b.mode === 'special' && b.sp ? b.sp.element : null;
     let elementColor = null;
     if (element) { const info = BALANCE.fx.elements[element]; elementColor = info ? info.glow || info.primary : null; }
@@ -495,6 +586,7 @@ export class Chars {
     if (this.ball.parent) this.ball.parent.remove(this.ball);
     if (this.ballView.markers.parent) this.ballView.markers.parent.remove(this.ballView.markers);
     this.match = null;
+    this.kits = null;
   }
 
   dispose() {

@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "_doc": "리깅 덤 클립 배정표 (FABLE_PLAN 6.1). meshy_rigging 한 번마다 animation_action_id 하나를 덤으로 받는다(추가 크레딧 0). assign = 영웅별 확정(C1 뒤 소유자 OK), queue = 아직 안 정한 영웅에게 차례로 가배정하는 후보. run_team.mjs --dry-run 이 이 표를 읽어 rig 호출의 animation_action_id 를 채운다. 번호와 이름은 meshy_actions.json. 받은 클립은 run_team 이 tools/animlib/extract.mjs --id=<번호> 로 꺼내고, --apply-clips 일 때만 assets/clips 에 짓는다.",
+  "assign": {
+    "yi_sunsin": { "actionId": 410, "src": "Kick_a_Soccer_Ball", "for": "shot, shot_l", "why": "2026-12-17 리깅 때 이미 받음 (clip_plan owned)" }
+  },
+  "queue": [
+    { "actionId": 466, "src": "Regular_Jump", "for": "header", "why": "FABLE 6.1: 측면 센터링 → 헤딩 마무리가 자주 보여서 덤 목록의 첫째" },
+    { "actionId": 59, "src": "Victory_Cheer", "for": "celebrate (후보)", "why": "FABLE 6.1 영웅 성격별 세리머니 — C1 에서 영웅마다 고름" },
+    { "actionId": 303, "src": "Cheer_with_Both_Hands", "for": "celebrate (후보)", "why": "FABLE 6.1 세리머니 후보" },
+    { "actionId": 41, "src": "Formal_Bow", "for": "celebrate (후보, 점잖은 영웅)", "why": "FABLE 6.1 세리머니 후보" },
+    { "actionId": 49, "src": "Motivational_Cheer", "for": "celebrate (후보, 주장)", "why": "FABLE 6.1 세리머니 후보" }
+  ]
+}

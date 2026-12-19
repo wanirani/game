@@ -240,6 +240,8 @@ export function makePlayerCore() {
   return {
     mode: MOVE.LOCO, tvx: 0, tvz: 0, tyaw: 0, turn: P.turn.idle, alongYaw: false, relA: 0, relB: 0, relS: 0, contest: 0, airborneSelf: false, slide: false,
     otA: 0, otB: 0, assist: 0, assistOff: false, assistTick: -1, slowT: 0, outZ: 0,
+    // 크로스 받을 준비 (actions.js, GAMEPLAY_SPEC §3.6): '' | 'a' | 'b', 누른 틱, 준비한 자리, 스틱으로 풂
+    aerArm: '', aerArmT: -1, aerX: 0, aerZ: 0, aerOff: false,
   };
 }
 

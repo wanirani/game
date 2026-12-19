@@ -15,6 +15,7 @@ export const WEATHER = Object.freeze({
   embers: { count: 420, color: '#FF7A2A', alpha: 0.9, size: 0.08, vel: [0.1, 1.2, 0.05], sway: 0.6, box: [60, 12, 40], glow: 3.0 },
   petals: { count: 360, color: '#FFB7C9', alpha: 0.9, size: 0.12, vel: [0.5, -0.55, 0.15], sway: 0.9, box: [56, 12, 36] },
   heat_haze: { count: 260, color: '#F4DDA4', alpha: 0.3, size: 0.07, vel: [0.4, 0.15, 0.1], sway: 0.35, box: [56, 5, 36] },
+  motes: { count: 160, color: '#D8DEEE', alpha: 0.55, size: 0.06, vel: [0.08, 0.03, 0.05], sway: 0.5, box: [56, 6, 36] },   // moon dust (stage show, no gravity)
 });
 
 const VERT = /* glsl */ `
@@ -55,10 +56,11 @@ void main() {
   #include <fog_fragment>
 }`;
 
-/** buildWeather(look, quality) → { points|null, update(worldDt, center, gust), setViewport(h, fovDeg), setScale(k) } */
+/** buildWeather(look, quality) → { points|null, update(worldDt, center, gust), setViewport(h, fovDeg), setScale(k), gust(k, sec, dx, dz), tint(Color|null, k) }
+ *  gust(): a show gust on world time (snow squall, ember storm) on top of the hazard gust. tint(): lerp the colour (volcano ash fall). */
 export function buildWeather(look, quality) {
   const def = WEATHER[look.weather];
-  if (!def) return { points: null, update() {}, setViewport() {}, setScale() {} };
+  if (!def) return { points: null, update() {}, setViewport() {}, setScale() {}, gust() {}, tint() {} };
   const max = def.count;
   const rnd = seeded('weather:' + look.weather);
   const seeds = new Float32Array(max * 4);
@@ -83,17 +85,27 @@ export function buildWeather(look, quality) {
   points.renderOrder = 5;
   let scale = quality.weatherScale ?? 1;
   geo.setDrawRange(0, Math.round(max * scale));
+  const base = uniforms.uColor.value.clone();
+  const sg = { k: 0, t: 0, sec: 0, dx: 1, dz: 0.3 };            // show gust: peak k, age, length, direction
   return {
     points,
     /** center: 카메라가 보는 점. gust = { k: 0…1, dx, dz } | null */
     update(worldDt, center, gust) {
       uniforms.uTime.value += worldDt || 0;
       uniforms.uCenter.value.set(center.x, 0, center.z);
-      const k = gust ? gust.k : 0;
-      uniforms.uGust.value.set((gust ? gust.dx : 0) * 14 * k, 0, (gust ? gust.dz : 0) * 14 * k);
+      let k = gust ? gust.k : 0, dx = gust ? gust.dx : 0, dz = gust ? gust.dz : 0;
+      if (sg.sec > 0) {
+        sg.t += worldDt || 0;
+        const e = sg.k * Math.max(0, Math.min(1, sg.t / 0.4, (sg.sec - sg.t) / 0.8));
+        if (e > k) { k = e; dx = sg.dx; dz = sg.dz; }
+        if (sg.t >= sg.sec) sg.sec = 0;
+      }
+      uniforms.uGust.value.set(dx * 14 * k, 0, dz * 14 * k);
       uniforms.uAlpha.value = def.alpha * (1 + k * 1.2);
       geo.setDrawRange(0, Math.round(max * Math.min(1, scale * (1 + k))));
     },
+    gust(k, sec, dx = 1, dz = 0.3) { sg.k = k; sg.t = 0; sg.sec = sec; const l = Math.hypot(dx, dz) || 1; sg.dx = dx / l; sg.dz = dz / l; },
+    tint(c, k) { uniforms.uColor.value.copy(base); if (c && k > 0) uniforms.uColor.value.lerp(c, Math.min(1, k)); },
     setViewport(heightPx, fovDeg) { uniforms.uScale.value = heightPx / (2 * Math.tan((fovDeg * Math.PI) / 360)); },
     setScale(k) { scale = k; geo.setDrawRange(0, Math.round(max * scale)); },
   };

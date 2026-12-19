@@ -25,6 +25,21 @@ export const STRIKE_ANIM = Object.freeze({
  * 14.5절 (나): 발동 동작. pre = 앞 동작 { clip, t0, t1 | ev | cycles }, main = 본 동작, ev = 맞출 이벤트,
  * lift = rootLift (m), fallback = 본 동작 클립이 없을 때 [앞 동작, 본 동작]
  */
+
+/**
+ * 본 동작 클립마다 그림의 뿌리를 접촉 순간에 얼마나 돌리고 기울이는가 (그림 전용 — sim 은 모른다).
+ * 클립은 타격 순간 발이 +Z 로 움직이게 몸을 돌려 구웠고(animlib 의 aim), 그래서 접촉점이 몸 옆 · 뒤에 있다. sim 의 공 자리
+ * (BALANCE.special.choreo.launch[].at)는 앞쪽이라 발과 0.7 – 1.8 m 떨어져 0.6 m 맞추기 한도(14.5절)로 잘렸다.
+ * yaw = 뿌리를 Y 축으로 더 돌리는 각(rad, 접촉점의 수평 방위를 공의 방위에 맞춘 값 — 기준 몸에서 잰 것),
+ * tilt = 접촉 부위의 높이를 공 높이에 맞추려고 몸을 공 쪽으로 기울일 수 있는 최대 각(rad, 0 이면 기울이지 않는다).
+ * 남는 차(영웅마다 다른 뼈 길이 · 공의 작은 흔들림)는 chars.js 의 평행 이동(한도 0.6 m)이 맡는다.
+ */
+export const LAUNCH_ROOT = Object.freeze({
+  sp_rapid: Object.freeze({ yaw: -0.70, tilt: 0 }),
+  sp_spin: Object.freeze({ yaw: 2.04, tilt: 0.6 }),
+  sp_volley: Object.freeze({ yaw: -2.38, tilt: 0 }),
+  sp_heel: Object.freeze({ yaw: -2.21, tilt: 0 }),
+});
 export const LAUNCH_ANIM = Object.freeze({
   overhead: { pre: null, main: 'sp_overhead', ev: 'contact', yawOffset: 0, lift: 0.6, fallback: [null, 'overhead_kick'] },
   volley: { pre: null, main: 'sp_volley', ev: 'contact', yawOffset: 0, lift: 0, fallback: [null, 'volley'] },
@@ -80,14 +95,14 @@ export function createSpec() {
   return {
     clip: 'idle', mode: 'loop', ev: null, sEv: 0, sEnd: 0, marks: [0, 1], seg: [0, 0], nSeg: 0,
     at: 0, rate: 1, fade: -1, overlay: null, ovW: 0, ov2: null, ov2W: 0, yawOffset: 0, lift: 0, liftKind: null, liftV: 0,
-    cat: 'idle', s: NaN, tMax: Infinity, phase0: 0, cycles: 1, hidden: false, align: null, key: '',
+    cat: 'idle', s: NaN, tMax: Infinity, phase0: 0, cycles: 1, hidden: false, align: null, root: null, key: '',
   };
 }
 
 function reset(o) {
   o.clip = 'idle'; o.mode = 'loop'; o.ev = null; o.sEv = 0; o.sEnd = 0; o.nSeg = 0; o.at = 0; o.rate = 1; o.fade = -1;
   o.overlay = null; o.ovW = 0; o.ov2 = null; o.ov2W = 0; o.yawOffset = 0; o.lift = 0; o.liftKind = null; o.liftV = 0;
-  o.cat = 'idle'; o.s = NaN; o.tMax = Infinity; o.phase0 = 0; o.cycles = 1; o.hidden = false; o.align = null; o.key = '';
+  o.cat = 'idle'; o.s = NaN; o.tMax = Infinity; o.phase0 = 0; o.cycles = 1; o.hidden = false; o.align = null; o.root = null; o.key = '';
   return o;
 }
 function set(o, clip, mode, cat) { o.clip = clip; o.mode = mode; o.cat = cat || o.cat; return o; }
@@ -410,6 +425,7 @@ function launchRow(o, p, view) {
     }
     set(o, main, 'seg');
     o.ev = L.ev; o.lift = L.lift; o.liftKind = 'pre';
+    o.root = LAUNCH_ROOT[main] || null;
     return segOf(o, [sPre, W], [0, tEv]);
   }
   // 발동 뒤: 접촉 시각부터 끝까지 state 로
@@ -418,6 +434,7 @@ function launchRow(o, p, view) {
   o.s = stageClock(p, s, view.memo).rel;
   o.ev = L.ev; o.lift = L.lift; o.liftKind = 'post';
   o.align = 'post';
+  o.root = LAUNCH_ROOT[main] || null;
   return o;
 }
 

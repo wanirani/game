@@ -13,7 +13,7 @@
 
 import { BALANCE } from '../data/index.js';
 import { t } from './text.js';
-import { cleanText } from './hud.js';
+import { cleanText, drawnKit } from './hud.js';
 import { cutinImageNow, portraitCanvas, preloadPortraits } from './portrait.js';
 
 const CUT = BALANCE.special.cutin;
@@ -38,7 +38,13 @@ export const LAYOUT = Object.freeze({
   normal: { top: 0.5 },
   short: { top: 0.24 },
   pair: [{ top: 0.36 }, { top: 0.66 }],
-  clashBarTop: 0.79,
+  // 격돌 막대의 세로 자리(가운데). 아래가 기본, 골키퍼 · 공 · 슈터가 그 띠에 들어오면 위(점수판 바로 밑)로 옮긴다.
+  // 고정 79% 는 세이브 연출의 첫머리(카메라가 아직 중계 자리에서 옮겨 가는 동안)에 골키퍼를 가렸다.
+  clashBarTops: [0.79, 0.2],
+  clashHalfU: 36,              // 막대 묶음의 반 높이 (기준 px, 초상 60 + 테)
+  clashLabelU: 66,             // '연타!' 글자가 막대 위로 솟는 높이 (기준 px)
+  clashMarginU: 12,
+  clashHoldSec: 0.3,           // 지금 띠가 이만큼 가려야 옮긴다 (막대가 떨지 않게)
   promptY: 1.0,                // 골키퍼 위 고리의 높이 (m)
   gradeSec: 0.7,               // 누른 뒤 등급 글자가 남는 실제 초
 });
@@ -201,7 +207,9 @@ export class Cutin {
     this.artCache = new Map();
     this.faceCache = new Map();
     this.off = { x: 0, y: 0 };
+    this.vp = { w: 0, h: 0 };          // #hk-cutin 의 크기 (px)
     this.scr = { x: 0, y: 0 };
+    this.clashSlot = { i: 0, key: '', blocked: 0 };
     this.measureAcc = 0;
     this.clock = 0;
     this.lastNow = 0;
@@ -229,7 +237,7 @@ export class Cutin {
     this.gradeEl = mk('div', 'ci-grade ci-off', R);
     // 격돌 막대
     const C = mk('div', 'ci-clash ci-off', R);
-    setStyle(C, 'top', `${(LAYOUT.clashBarTop * 100).toFixed(1)}%`);
+    setStyle(C, 'top', `${(LAYOUT.clashBarTops[0] * 100).toFixed(1)}%`);
     this.clash = C;
     this.clashSide = [0, 1].map((i) => {
       const s = mk('div', 'ci-clash-side ' + (i ? 'ci-clash-r' : 'ci-clash-l'), C);
@@ -261,6 +269,8 @@ export class Cutin {
     const cv = this.ctx.dom.canvas ? this.ctx.dom.canvas.getBoundingClientRect() : rr;
     this.off.x = rr.left - cv.left;
     this.off.y = rr.top - cv.top;
+    this.vp.w = rr.width;
+    this.vp.h = rr.height;
   }
 
   _data(fn, ...args) {
@@ -272,7 +282,8 @@ export class Cutin {
     const sp = this._data('getSpecial', specialId);
     const p = match && match.players ? match.players[by] : null;
     const hero = this._data('getHero', p ? p.heroId : sp && sp.hero);
-    const team = p && match.teams ? match.teams[p.team] : null;
+    const tm = p && match.teams ? match.teams[p.team] : null;
+    const team = tm ? { ...tm, colors: drawnKit(this.ctx, match, p.team) || tm.colors } : null;
     let info = null;
     if (sp) info = this._data('elementInfo', sp.element);
     const c1 = (sp && sp.fx && sp.fx.color) || (info && info.primary) || '#FFFFFF';
@@ -289,7 +300,7 @@ export class Cutin {
   }
 
   _art(L, ultimate) {
-    const key = `${L.heroId}|${L.sp ? L.sp.id : ''}|${ultimate ? 1 : 0}|${L.teamColor}`;
+    const key = `${L.heroId}|${L.sp ? L.sp.id : ''}|${ultimate ? 1 : 0}|${L.teamColor}|${L.team && L.team.colors ? L.team.colors.secondary : ''}`;
     let a = this.artCache.get(key);
     if (!a) {
       a = cutinImageNow(this.ctx, L.heroId, ultimate, L.sp, L.team ? { colors: L.team.colors } : null).el;
@@ -300,7 +311,7 @@ export class Cutin {
   }
 
   _face(L, size = 192) {
-    const key = `${L.heroId}|${L.teamColor}|${size}`;
+    const key = `${L.heroId}|${L.teamColor}|${L.team && L.team.colors ? L.team.colors.secondary : ''}|${size}`;
     let f = this.faceCache.get(key);
     if (!f) {
       f = portraitCanvas(this.ctx, L.heroId, size, L.team ? { colors: L.team.colors } : null);
@@ -474,22 +485,64 @@ export class Cutin {
   _clashFace(side, m, pid) {
     const p = m.players[pid];
     if (!p) return;
-    const team = m.teams[p.team];
-    const key = p.heroId + '|' + (team ? team.colors.primary : '');
+    const colors = m.teams[p.team] ? drawnKit(this.ctx, m, p.team) : null;
+    const key = p.heroId + '|' + (colors ? colors.primary + colors.secondary : '');
     if (side.faceKey === key) return;
     side.faceKey = key;
     side.face.textContent = '';
-    side.face.appendChild(portraitCanvas(this.ctx, p.heroId, 96, team ? { colors: team.colors } : null));
+    side.face.appendChild(portraitCanvas(this.ctx, p.heroId, 96, colors ? { colors } : null));
     const hero = this._data('getHero', p.heroId);
     setText(side.name, cleanText(hero ? hero.name : ''));
+  }
+
+  /** 막대의 띠가 골키퍼(발 · 머리) · 공 · 슈터를 가리는가. tops[i] 자리, label = '연타!' 글자까지 */
+  _clashBlocks(i, pts, label) {
+    const h = this.vp.h, w = this.vp.w;
+    if (!(h > 0 && w > 0)) return false;
+    const u = h / 720;
+    const cy = LAYOUT.clashBarTops[i] * h;
+    const top = cy - (label ? LAYOUT.clashLabelU : LAYOUT.clashHalfU) * u - LAYOUT.clashMarginU * u;
+    const bot = cy + (LAYOUT.clashHalfU + LAYOUT.clashMarginU) * u;
+    const half = (this.clash.offsetWidth || 760 * u) / 2 + LAYOUT.clashMarginU * u;
+    for (const q of pts) if (q.y >= top && q.y <= bot && Math.abs(q.x - w / 2) <= half) return true;
+    return false;
+  }
+
+  /** 격돌이 서는 첫 그림에서 자리를 고르고(아래가 주인공을 가리고 위가 비면 위), 그 뒤에는 지금 띠가 clashHoldSec 동안
+   *  가리고 다른 띠가 비어 있을 때만 옮긴다 (카메라가 격돌 샷으로 옮겨 가는 동안 막대가 떨지 않게) */
+  _clashPlace(m, c, sh, gk, dt) {
+    const S = this.clashSlot;
+    const key = c.shooter + ':' + c.gk + ':' + c.shotId;
+    const fresh = S.key !== key;
+    if (fresh) { S.key = key; S.blocked = 0; this._measure(); }
+    const pts = [];
+    const add = (x, y, z) => { const q = this._toScreen(x, y, z); if (q && q.on) pts.push({ x: q.x, y: q.y }); };
+    if (gk) { add(gk.x, 0, gk.z); add(gk.x, 1.9, gk.z); }
+    if (m.ball && !m.ball.hidden) add(m.ball.x, m.ball.y, m.ball.z);
+    if (sh) { add(sh.x, 0, sh.z); add(sh.x, 1.8, sh.z); }
+    const label = c.stage === 'struggle';
+    if (fresh) {
+      S.i = this._clashBlocks(0, pts, label) && !this._clashBlocks(1, pts, label) ? 1 : 0;
+    } else {
+      const other = 1 - S.i;
+      if (this._clashBlocks(S.i, pts, label) && !this._clashBlocks(other, pts, label)) S.blocked += dt;
+      else S.blocked = 0;
+      if (S.blocked >= LAYOUT.clashHoldSec) { S.i = other; S.blocked = 0; }
+    }
+    const want = String(S.i);
+    if (fresh || this.clash.dataset.slot !== want) {
+      this.clash.dataset.slot = want;
+      setStyle(this.clash, 'top', `${(LAYOUT.clashBarTops[S.i] * 100).toFixed(1)}%`);
+    }
   }
 
   _clash(m, dt) {
     const c = m.clash;
     const show = !!(c && c.stage !== 'result' && !(m.cine && m.cine.kind === 'cutin'));
     toggle(this.clash, 'ci-off', !show);
-    if (!show) { this.mashSeen[0] = this.mashSeen[1] = 0; return; }
+    if (!show) { this.mashSeen[0] = this.mashSeen[1] = 0; this.clashSlot.key = ''; return; }
     const sh = m.players[c.shooter], gk = m.players[c.gk];
+    this._clashPlace(m, c, sh, gk, dt);
     const L = this.clashSide[0], R = this.clashSide[1];
     this._clashFace(L, m, c.shooter);
     this._clashFace(R, m, c.gk);

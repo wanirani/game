@@ -1,5 +1,5 @@
 // src/ui/screens/help.js — 조작법 (ARCHITECTURE 1.10 · BRIEF 4장). 담당 ui.
-// 메뉴에서는 화면 하나, 일시정지에서는 경기 위에 덮개로 뜬다(params.overlay). → 'back'
+// 메뉴 · 설정에서는 화면 하나, 일시정지에서는 경기 위에 덮개로 뜬다(params.overlay). 버튼 표 + 기술 안내. → 'back'
 
 import { t } from '../text.js';
 
@@ -24,6 +24,7 @@ export default function help(ui, params = {}) {
     cls: 'ui-help' + (params.overlay ? ' ui-pause' : ''),
     title: t('help.title'),
     silent: !!params.silent,
+    overlay: !!params.overlay,
     back: 'back',
     build: (panel, kit) => {
       const tb = kit.el('div', 'ui-table', panel);

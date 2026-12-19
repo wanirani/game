@@ -21,12 +21,13 @@ import * as realAI from '../src/sim/ai/index.js';
 import * as realSpecials from '../src/sim/specials/index.js';
 import { makeSim } from '../src/sim/core.js';
 import { FallbackAI, FallbackSpecials } from '../src/sim/fallback.js';
+import { runControlsSync } from './simtest/controls_proof.mjs';
 import { worldHash } from '../src/sim/debug.js';
 import { groundPassSpeed, lobPassSpeed, solveShot } from '../src/sim/actions.js';
 import { checkMatch, checkEvent, diffMatch } from './schema.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SUITES = ['data', 'matches', 'specials', 'inputs', 'equiv', 'determinism', 'physics', 'perf'];
+const SUITES = ['data', 'matches', 'specials', 'inputs', 'equiv', 'determinism', 'physics', 'perf', 'controls'];
 const DEFAULT_SUITES = ['data', 'matches', 'equiv', 'determinism'];
 const F = BALANCE.field;
 const M = BALANCE.match;
@@ -682,6 +683,34 @@ function contractCases(o, specialsIsFallback) {
       },
     },
     {
+      name: '공 없음 · Shift+J 제자리 → 어깨치기',
+      setup: (m) => {
+        awayFrom(m);
+        m.__sim.debugScenario(m, { type: 'place', player: ME, x: -6, z: 6, yaw: Math.PI / 2 });
+        m.__sim.debugScenario(m, { type: 'place', player: 7, x: -4, z: 6.4, yaw: -Math.PI / 2 });
+      },
+      seq: [press({ sprint: true, a: true }), press({ sprint: true })], extra: 30,
+      expect: (r) => {
+        const sw = r.out.find((x) => x.ev.type === 'swing' && x.ev.by === ME);
+        const hit = r.out.find((x) => x.ev.type === 'hit' && x.ev.attacker === ME);
+        return sw && sw.ev.kind === 'barge' && hit && hit.ev.kind === 'barge' ? null : `swing ${sw ? sw.ev.kind : '없음'} hit ${hit ? hit.ev.kind : '없음'}`;
+      },
+    },
+    {
+      name: '수동(off) · 패스 → 자동 전환 없음',
+      setup: (m) => {
+        m.__sim.debugScenario(m, { type: 'place', player: ME, x: -6, z: 0, yaw: Math.PI / 2 });
+        m.__sim.debugScenario(m, { type: 'place', player: 3, x: 2, z: 0, yaw: -Math.PI / 2 });
+        m.__sim.debugScenario(m, { type: 'give', player: ME });
+      },
+      seq: [press({ a: true })], extra: 40,
+      expect: (r) => {
+        const p = r.out.find((x) => x.ev.type === 'pass' && x.ev.by === ME);
+        const s = r.out.find((x) => x.ev.type === 'switchPlayer' && x.ev.team === 0);
+        return p && !s ? null : `pass ${p ? p.ev.kind : '없음'}, switchPlayer ${s ? `${s.ev.why}→${s.ev.to}` : '없음'}`;
+      },
+    },
+    {
       name: '사람 팀 · 공이 동료에게 · switch 1틱 → 수동 전환',
       setup: (m) => {
         m.__sim.debugScenario(m, { type: 'place', player: 3, x: -2, z: -5, yaw: Math.PI / 2 });
@@ -1157,6 +1186,19 @@ function suitePerf(R, S, o, L2) {
   R.rep.perf = perf;
 }
 
+// ── controls ───────────────────────────────────────────────────────────────────
+// 조작 증명 (GAMEPLAY_SPEC §2.10 · §3.8 · §4.5): 선수 전환 방식 · 패스 방향 보조 · 크로스와 헤딩 · 태클. tools/simtest/controls_proof.mjs 를
+// 그대로 부른다 (진짜 AI + 진짜 필살기, --stub 과 상관없이). 'all' 에 들고 기본 묶음에는 없다.
+
+function suiteControls(R, o) {
+  const C = runControlsSync({ quiet: true });
+  for (const line of C.lines) {
+    const m = /^\s+(PASS|FAIL)\s+(\S+)\s+(.*)$/.exec(line);
+    if (m) R.check('controls', m[2], m[1], null, null, m[3], `${m[2]} ${o.quiet ? m[3].slice(0, 160) : m[3]}`);
+  }
+  R.check('controls', 'summary', C.fail ? 'FAIL' : 'PASS', C.pass, C.pass + C.fail, '', `조작 증명 ${C.pass}/${C.pass + C.fail} (${fmt(C.seconds, 1)}s)`);
+}
+
 // ── 본체 ───────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -1178,6 +1220,7 @@ async function main() {
     determinism: () => suiteDeterminism(R, S, o, L2),
     physics: () => suitePhysics(R, S, o, L2),
     perf: () => suitePerf(R, S, o, L2),
+    controls: () => suiteControls(R, o),
   };
   for (const s of o.suites) {
     try { run[s](); } catch (e) {

@@ -68,7 +68,10 @@ export function lightValues(look, night = false, pitchId = null) {
   return v;
 }
 
-/** createLightRig(scene) → { lighting, apply(look, night, pitchId), setShadows(q), follow(x, z), setFogScale(k), objects } */
+const GOLD = col('#FFC870'), AMBER = col('#7A4A12');
+
+/** createLightRig(scene) → { lighting, mod, apply(look, night, pitchId), cue(name, a, b), tick(dt), setShadows(q), follow(x, z), setFogScale(k), objects }
+ *  mod/cue/tick: stadium light modulation on real time (STADIUM_SPEC 5.1). The light count never changes (R5). */
 export function createLightRig(scene) {
   const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
   const sun = new THREE.DirectionalLight(0xffffff, 2);
@@ -92,6 +95,9 @@ export function createLightRig(scene) {
   };
   const fog = { near: 60, far: 200, scale: 1 };
   const focus = new THREE.Vector3();
+  // mod: read by the stage show (dimH, strobe, flash, gold). st: cue timers
+  const mod = { dimH: 1, dimS: 1, strobe: 0, flash: 0, flashCol: new THREE.Color(1, 1, 1), gold: 0 };
+  const st = { dimT: 1, hold: 0, sT: -1, fT: -1, fA: 0, goldT: 0, quiet: true };
 
   function place() {
     sun.target.position.copy(focus);
@@ -101,8 +107,52 @@ export function createLightRig(scene) {
   }
 
   return {
-    lighting,
+    lighting, mod,
     objects: { hemi, sun, rim },
+    /** cue('dim', k, holdSec | -1 = until 'undim') · ('undim') · ('strobe') · ('flash', a, Color) · ('gold', level) · ('reset'). No allocation. */
+    cue(name, a = 0, b = 0) {
+      switch (name) {
+        case 'dim': st.dimT = a; st.hold = b; break;
+        case 'undim': st.dimT = 1; st.hold = 0; break;
+        case 'strobe': st.sT = 0; break;
+        case 'flash':
+          if (st.fT < 0 || a >= mod.flash) { st.fT = 0; st.fA = a; if (b && b.isColor) mod.flashCol.copy(b); else mod.flashCol.setRGB(1, 1, 1); }
+          break;
+        case 'gold': st.goldT = a; break;
+        case 'reset': st.dimT = 1; st.hold = 0; st.sT = st.fT = -1; st.goldT = 0; mod.dimH = mod.dimS = 1; mod.strobe = mod.flash = mod.gold = 0; break;
+        default: break;
+      }
+    },
+    /** real-time step: dims, the goal strobe (3 pulses at 3 Hz, R13), flashes, the golden grade */
+    tick(dt) {
+      if (st.hold > 0 && (st.hold -= dt) <= 0) st.dimT = 1;
+      const d = st.dimT - mod.dimH;
+      mod.dimH += Math.sign(d) * Math.min(Math.abs(d), dt * (d < 0 ? 2.6 : 1.1));
+      mod.dimS = 0.4 + 0.6 * mod.dimH;
+      if (st.sT >= 0) {
+        const t = (st.sT += dt);
+        mod.strobe = t < 1 ? ((t % 0.334) < 0.11 ? 1 : 0.2) : Math.max(0, 0.6 - (t - 1) * 0.5);
+        if (t > 2.2) { st.sT = -1; mod.strobe = 0; }
+      }
+      if (st.fT >= 0) {
+        const t = (st.fT += dt);
+        mod.flash = st.fA * (t < 0.04 ? t / 0.04 : Math.max(0, 1 - (t - 0.04) / 0.35));
+        if (t > 0.4) { st.fT = -1; mod.flash = 0; }
+      }
+      mod.gold += (st.goldT - mod.gold) * Math.min(1, dt / 0.7);
+      const s = mod.strobe, f = mod.flash, g = mod.gold < 1e-3 && st.goldT === 0 ? 0 : mod.gold, dh = mod.dimH;
+      const quiet = dh === 1 && s === 0 && f === 0 && g === 0;
+      if (quiet && st.quiet) return;
+      st.quiet = quiet;
+      const L = lighting;
+      hemi.intensity = L.ambientIntensity * dh * (1 + 0.25 * s);
+      hemi.color.copy(L.ambientSky).lerp(mod.flashCol, 0.6 * f).lerp(GOLD, 0.3 * g);
+      hemi.groundColor.copy(L.ambientGround).lerp(GOLD, 0.15 * g);
+      sun.intensity = L.sunIntensity * mod.dimS * (1 + 0.35 * s + 0.4 * f);
+      sun.color.copy(L.sunColor).lerp(GOLD, 0.35 * g);
+      rim.intensity = L.rimIntensity * (1 + 1.2 * (1 - dh));
+      scene.fog.color.copy(L.fogColor).multiplyScalar(0.55 + 0.45 * dh).lerp(AMBER, 0.25 * g);
+    },
     apply(look, night = false, pitchId = null) {
       const v = lightValues(look, night, pitchId);
       lighting.sunDir.copy(v.sunDir);
@@ -126,6 +176,8 @@ export function createLightRig(scene) {
       scene.fog.color.copy(v.fogColor);
       this.setFogScale(fog.scale);
       place();
+      this.cue('reset');
+      st.quiet = true;
     },
     /** 품질의 그림자 (17.1절). PCFSoftShadowMap 은 r187 에서 없어져 PCF + radius 로 무르게 한다 */
     setShadows(q) {

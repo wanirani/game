@@ -87,9 +87,26 @@ export const BALANCE = {
     passHoldTicks: 12, // 이 이상 누르면 긴 패스(로빙·스루)
     ultimateChordTicks: 4, // S 와 A 를 이 간격 안에 누르면 궁극기
     aimNeutral: 0.3, // 조준 스틱이 이보다 작으면 자동 조준
-    switchCooldownTicks: 12,
+    switchCooldownTicks: 8, // 전환 버튼 되누름 간격
     autoSwitchCooldownTicks: 45,
-    autoSwitchAdvantage: 8.0, // 동료가 공 낙하지점에 이만큼(m) 더 가까우면 자동 전환
+    autoSwitchAdvantage: 8.0, // (옛 값, 읽지 않음 — 문서 호환) 자동 전환은 아래 switch 의 "공에 닿는 시간" 으로 정한다
+    // 선수 전환 (sim/switching.js, GAMEPLAY_SPEC §2). 설정 off = 수동 · assist = 반자동 · always = 자동.
+    // 시간은 틱. *Gain: 1순위 동료가 지금 선수보다 이만큼 먼저 닿아야 자동으로 바꾼다. *Cooldown: 자동 전환 뒤 쉬는 틱.
+    switch: {
+      cycleWindowTicks: 40, // 이 안에 다시 누르면 얼린 순서의 다음 선수
+      evalEvery: { semi: 6, auto: 3 },
+      defGain: { semi: 24, auto: 12 }, // 상대가 공을 가졌을 때 (공 가진 상대 곁 · 골문 쪽 자리까지)
+      looseGain: { semi: 15, auto: 10 }, // 흐른 공
+      interceptGain: { semi: 12, auto: 8 }, // 상대가 패스를 찬 틱
+      defCooldown: { semi: 60, auto: 30 },
+      looseCooldown: { semi: 45, auto: 30 },
+      engagedDist: 3.0, // 지금 선수가 공(공 가진 상대)에서 이 안이면 바꾸지 않는다
+      keepWithin: { defence: { semi: 40, auto: 15 }, loose: { semi: 30, auto: 12 } }, // 지금 선수가 이 틱 안에 닿으면(수비 · 흐른 공) 더 빠른 동료가 있어도 바꾸지 않는다 — 잦은 바뀜 막기
+      goalSide: 1.0, // 압박 자리: 공 가진 상대에서 우리 골문 쪽으로 m
+      carrierLeadMax: 0.4, // 공 가진 상대의 속도 앞섬 상한(초)
+      beatenX: 1.5, beatenPenalty: 30, // 공 가진 상대보다 이 m 넘게 위쪽(제쳐진 선수)이면 +틱
+      predictTicks: 48, predictEvery: 6, // 흐른 공의 예측 경로
+    },
     mashPerPressTicks: 2, // 넉다운 연타 1회당 줄어드는 틱
   },
 
@@ -217,7 +234,43 @@ export const BALANCE = {
   pass: {
     startupTicks: 3,
     recoveryTicks: 8,
-    target: { cone: 0.6109, minDist: 2, maxDist: 30, angleWeight: 1.0, distWeight: 0.02 }, // 35°
+    // 받는 선수 고르기 (사람의 스틱, GAMEPLAY_SPEC §3.1). 점수(작을수록) = angleWeight·min(각,cone)/cone + outerWeight·(각−cone)/cone
+    //   + distWeight·거리 + 길 위험(0 · 0.5 · 1)·laneWeight(띄우는 공은 laneWeightAir) + markWeight·(markRadius − 가장 가까운 상대)/markRadius.
+    // 스틱에서 snapAngle 안의 동료는 길과 상관없이 그 선수. coneMax 밖은 절대 고르지 않는다. 우리 골키퍼는 우리 진영의 뚜렷한 백패스(±gkBackCone)만.
+    target: {
+      cone: 0.5236, coneMax: 0.8727, minDist: 2, maxDist: 34, // 30° · 50°
+      angleWeight: 1.0, outerWeight: 2.0, distWeight: 0.0125,
+      laneWeight: 0.8, laneWeightAir: 0.25, laneHalfWidth: 1.2, oppRunSpeed: 7.0,
+      markWeight: 0.35, markRadius: 1.5,
+      snapAngle: 0.2094, // 12°
+      leadMaxSec: 0.6,
+      gkBackCone: 0.4363, // 25°
+    },
+    // 받을 동료가 스틱 ±coneMax 안에 없으면 스틱 쪽 빈 곳으로: 짧게 = 땅볼 shortDist m (도착 shortArrive m/s), 길게 = 스루 longDist m
+    space: { shortDist: 10, shortArrive: 3.5, longDist: 16, longArrive: 4.0, edgeMargin: 2.5 },
+    // 크로스 (GAMEPLAY_SPEC §3.5): 상대 진영 측면(x' ≥ 6, |z| ≥ 6.5)에서 길게 누르고 스틱이 상자 가운데 쪽 ±aimCone 이거나 받는 동료가
+    // 상자 안이면. 떨어지는 자리 = 받는 동료의 달려갈 자리 또는 스틱이 고른 구역(가까운 골대 · 먼 골대 · 페널티 지점, z 는 차는 쪽 = +).
+    // 비행 시간 = clamp(base + perM·거리, min, max) 초, 머리 높이(arriveHeight)에 닿게 물리 그대로 두 번 고쳐 푼다. 안쪽으로 감기는 옆 스핀 curl.
+    cross: {
+      zone: { minX: 6, minAbsZ: 6.5 },
+      aimCone: 1.309, // 75° (계약과 다름: 명세 60° — 8방향 키보드의 → 가 측면 대부분에서 들어가게)
+      zoneSplit: 0.4363, // 스틱이 상자 가운데 방향에서 골라인 쪽으로 25° 넘게 = 가까운 골대, 반대쪽으로 25° 넘게 = 페널티 지점, 그 사이 = 먼 골대
+      boxCentre: { x: 17, z: 0 }, boxReceiver: { minX: 14, maxAbsZ: 8 },
+      targets: { near: { x: 18.6, z: 2.2 }, far: { x: 18.0, z: -3.2 }, spot: { x: 15.0, z: -0.5 } },
+      clamp: { minX: 13.5, maxX: 19.8, maxAbsZ: 5.5 },
+      autoMateRadius: 6, // 스틱 중립: 동료가 이 안에 있는 구역 가운데 상대와 가장 먼 곳
+      arriveHeight: 1.75, heightRange: [1.4, 2.3],
+      flight: { base: 0.62, perM: 0.028, min: 0.85, max: 1.35 },
+      speedMax: 25,
+      curl: 16, // rad/s
+      solveIters: 2,
+      receiverLeadSec: 1.0,
+      // 받는 동료가 있을 때 떨어지는 점 고르기: 그의 달리는 자리와 세 구역 가운데 min(T − t동료 + ballSlack, t상대 − t동료) + (달리는 자리면 runBonus) 가 큰 곳.
+      // 사람이 넘겨받는 크로스(반자동 · 자동)는 앞섬 handedLeadSec, 반응 handedReactSec, 준비 걸음(arm.maxStep) 밖의 구역은 빼고.
+      pick: { headReach: 0.6, gkReach: 1.2, ballSlack: 0.3, runBonus: 0.15, handedLeadSec: 0.25, handedReactSec: 0.2 },
+      error: { perStat: 0.0087, pressure: 0.0349, turned: 0.0524, heightSd: 0.12 }, // (10 − 패스) × 0.5° · 압박 +2° · 돌아서 +3° · 도착 높이 표준편차 0.12 m (명세의 vy ±4% 는 중력 20 에서 ±0.5 m 라 머리 높이를 벗어남)
+      arm: { windowTicks: 40, radius: 4.0, maxStep: 3.0 }, // 날아오는 동료 크로스에 미리 A · B: 40틱 · 4 m 안이면 "준비" — 만나는 자리로 최대 3 m 다가가 받는다
+    },
     ground: {
       arriveSpeed: 7.5, // 받는 발밑 도착 속도
       firmArriveSpeed: 9.5, // 길게 눌렀는데 로빙·스루 조건이 아니면 "강한 패스"
@@ -231,8 +284,10 @@ export const BALANCE = {
     lob: {
       angle: 0.6632, // 38°
       angleMin: 0.5236, // 30°
-      angleMax: 0.8378, // 48°
-      blockerDist: 3.0, // 차는 선 위 이 거리 안에 상대가 있으면 angleMax 로 넘긴다
+      angleMax: 0.9599, // 55°
+      blockerDist: 3.0, // (옛 값, 읽지 않음) 아래 clear* 로 바뀌었다
+      // 길 위의 상대(옆 blockerLateral m 안, 0.5 m < 앞 < 거리 − blockerEndGap)를 clearHeight m 위로 넘길 때까지 각을 clearStep 씩 올린다 (최대 angleMax)
+      clearHeight: 2.35, clearStep: 0.0698, blockerLateral: 1.6, blockerEndGap: 3.0,
       flatFromDist: 22, // 이 거리 이상이고 길이 비었으면 angleMin (낮고 빠른 롱패스)
       dragCompPerDist: 0.3,
       backspin: 12, // rad/s
@@ -309,9 +364,14 @@ export const BALANCE = {
     volley: { yMin: 0.4, yMax: 1.2, speedScale: 1.08, errorScale: 1.4 },
     header: { yMin: 1.2, yMax: 2.5, speedScale: 0.72, errorScale: 1.2 },
     overhead: { yMin: 0.9, yMax: 2.0, facingAway: 1.7453, speedScale: 1.12, errorScale: 1.8 },
-    timing: { perfectTicks: 4, perfectSpeedScale: 1.1, sloppySpeedScale: 0.8, sloppyErrorScale: 2.0 },
+    timing: { perfectTicks: 4, perfectSpeedScale: 1.1, sloppySpeedScale: 0.8, sloppyErrorScale: 2.0, okSpeedScale: 1.0, okErrorScale: 1.3 }, // ok = 크로스에 미리 준비한 누름
     clearance: { distance: 18, angle: 0.6109 }, // 띄우는 킥 공통식으로 속도 계산
     headerPassMaxSpeed: 16,
+    // 헤딩 패스는 스틱 ±cone · minDist–maxDist 의 동료에게. 없으면 우리 진영에서는 걷어내기(위쪽 성분 ≥ minUpfield), 상대 진영에서는 스틱 쪽 spaceDist m
+    headerPass: { cone: 0.6981, minDist: 4, maxDist: 20, spaceDist: 8, spaceSpeed: 10 },
+    clear: { speed: 15, up: 5, minUpfield: 0.3 },
+    // 공중 경합: 같은 공을 ±tieTicks 안에 함께 노리면 점수 = perfectBonus·[정확] + powerWeight·힘 + defenderBonus·[자기 상자 안 수비] + noise·난수
+    duel: { tieTicks: 2, radius: 1.4, powerWeight: 0.08, perfectBonus: 0.3, defenderBonus: 0.1, noise: 0.25 },
     recoveryTicks: 16,
   },
 
@@ -348,10 +408,14 @@ export const BALANCE = {
     },
     powerScalePerPoint: 0.04, // 균형 피해 × (1 + 0.04 · (힘 - 5))
     barge: {
-      // 어깨치기: 공 없이 스프린트 중 A
+      // 어깨치기: 공 없이 스프린트(Shift · 터치 스틱 끝까지) + A — 빠르기와 상관없이. 스프린트 없이 A 여도 6 m/s 넘게 스프린트 중이면 (예전 규칙)
       minSpeed: 6.0, startup: 3, active: 10, recovery: 14, dash: 2.2, radius: 1.1, arc: 0.6981,
       poise: 30, poisePerPower: 2, knockback: 6.5, knockbackPerPower: 0.3,
       hitstun: 22, hitStop: 5, feel: 'heavy', pop: { speed: 7.0, up: 3.0 },
+      staminaMin: 6, // = player.stamina.costBarge. 모자라면 잽
+      dashScaleMin: 0.55, // 돌진 거리 × clamp(빠르기 / minSpeed, dashScaleMin, 1): 서서 하면 짧은 밀치기(약 1.2 m)
+      aim: { cone: 0.6109, range: 3.2 }, // ±35°, 3.2 m 안의 상대(공 가진 상대 먼저)로 자동 조준
+      maxTurnFromVel: 1.0472, // 2 m/s 넘게 달리는 중이면 달리는 방향에서 60° 까지만 꺾는다
     },
     slide: {
       // 슬라이딩 태클: 공 없이 B
@@ -362,6 +426,12 @@ export const BALANCE = {
       backArc: 2.0944, backScale: 1.3, // 뒤에서 걸면 피해 ×1.3
       ballReach: 0.7, ballKick: 9.0, ballKickInherit: 0.3, ballUp: 1.5,
       cleanSteal: [0.3, 0.75], // 수비 스탯 범위: 공을 차 내지 않고 바로 소유할 확률
+      // 방향 · 자동 조준 · 자연스러운 돌기 (GAMEPLAY_SPEC §4.2). 방향 = 스틱(stickMin 이상) 아니면 몸 방향.
+      stickMin: 0.3,
+      aim: { cone: 0.6981, reach: 4.2, scanTicks: 30, nowCone: 0.6981, maxCorrect: 1.309, leadSlack: 1.2 }, // 공 길 위에서 미끄럼이 먼저 닿는 자리(30틱까지 2틱 간격, 모자람 ≤ 1.2 m)가 ±40° · 4.2 m 안이거나 지금 공 · 공 가진 몸이 ±40° 안이면 그쪽으로 (스틱에서 최대 75°)
+      turn: { free: 1.0472, perExtraTick: 0.3491, maxExtra: 6 }, // 60° 까지는 준비 틱 안에 돈다. 넘으면 20° 마다 +1틱 (뒤로 돌기 = 11틱)
+      lunge: { minScale: 0.5, extra: 0.8, full: 3.2 }, // 가까운 목표: 미끄럼 빠르기 × clamp((거리 + extra) / full, minScale, 1)
+      phase: { downFrac: 0.6 }, // act.phase: windup → slide → down(회복의 앞 60%) → rise
     },
     dodge: {
       // 구르기 회피: 공 없이 C
@@ -704,8 +774,50 @@ export const BALANCE = {
     fovDeg: 38,
     pitchDeg: 52, // 내려다보는 각
     distance: 26, distanceNear: 21, distanceFar: 31,
-    presets: { near: -4, normal: 0, far: 4 }, // 설정의 카메라 거리 보정
-    target: { ballWeight: 0.65, playerWeight: 0.35, leadSec: 0.25, leadMax: 4.0, clampX: 15, clampZ: 7 },
+    presets: { near: -4, normal: 0, far: 4 }, // 설정의 카메라 거리 보정 (어느 시점이든 그 시점의 거리에 더한다)
+    target: { ballWeight: 0.65, playerWeight: 0.35, leadSec: 0.25, leadMax: 4.0, clampX: 15, clampZ: 7 }, // sim/time.js 도 읽는다 — 고치지 말 것
+    // 추적 시점 셋 (설정 열쇠 cameraView, 기본값은 modes.options.cameraView). 위의 fovDeg · pitchDeg · distance* 는 broadcast 와 같다.
+    // yawDeg: +Z 쪽에서 사람 팀이 공격하는 쪽의 반대로 돌린 각 (사람 팀이 +X 로 공격하면 카메라가 −X 쪽으로 간다. 둘 다 AI 면 팀 0).
+    // clampX.own/attack: 목표점이 사람 팀의 자기 골문 쪽 / 공격 쪽으로 갈 수 있는 끝. clampZ.near/far: +Z(카메라) 쪽 / −Z 쪽 끝.
+    // goalPull: 공이 골라인에서 range m 안이면 목표점을 그 골 쪽으로 x, 가운데(z 0) 쪽으로 z 의 몫만큼 당긴다 (골문이 화면 끝으로 밀리지 않게).
+    // lookLift: 공이 from m 보다 높으면 보는 점을 (높이 − from) × k (최대 max m) 만큼 들어 올리고, pitchPerM °/m (최대 pitchMax °) 더 내려다본다.
+    // fit: 공이 화면 가장자리 안에 남도록 거리를 늘린다. 값은 화면 반폭 · 반높이에 대한 몫. soft 는 목표 거리(부드럽게 — 공 · 공의
+    //      leadSec 뒤 자리 · ctrlRange m 안의 조종 선수 · 공이 골라인에서 goal m 안이면 그 골문 가운데), hard 는 지금 자세에서 공이 넘으면 바로 민다(공이 화면 밖으로 나가지 않게).
+    //      soft 가 null 이면 목표 거리를 건드리지 않는다. distanceMax 가 위 끝. top 은 0.8 아래로 — 위쪽 HUD(점수판)가 화면 위
+    //      0.82 까지 덮어서 높이 뜬 공이 그 뒤에 숨지 않게.
+    viewOrder: ['diagonal', 'broadcast', 'close'],
+    viewBlendSec: 0.5, // 경기 중에 시점을 바꾸면 이 시간에 걸쳐 섞는다
+    views: {
+      diagonal: {
+        label: '대각 시점',
+        pitchDeg: 37, yawDeg: 26, fovDeg: 40,
+        distance: 21, distanceNear: 18, distanceFar: 25, casterDistance: 18, distanceMax: 42,
+        heightStart: 4, perBallHeight: 0.4,
+        clampX: { own: 15.5, attack: 14.5 }, clampZ: { near: 6.5, far: 6.5 },
+        lookLift: { from: 2.5, k: 0.5, max: 9, pitchPerM: 1.2, pitchMax: 18 },
+        goalPull: { range: 10, x: 0.1, z: 0.3 },
+        fit: { leadSec: 0.3, ctrl: true, ctrlRange: 16, goal: 9, soft: { x: 0.8, top: 0.72, bottom: 0.7 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
+      },
+      broadcast: {
+        label: '중계 시점',
+        pitchDeg: 52, yawDeg: 0, fovDeg: 38,
+        distance: 26, distanceNear: 21, distanceFar: 31, casterDistance: 21, distanceMax: 60,
+        heightStart: 4, perBallHeight: 0.8,
+        clampX: { own: 15, attack: 15 }, clampZ: { near: 7, far: 7 },
+        lookLift: null,
+        fit: { leadSec: 0, ctrl: false, soft: null, hard: { x: 0.97, top: 0.8, bottom: 0.95 } },
+      },
+      close: {
+        label: '가까이 시점',
+        pitchDeg: 30, yawDeg: 20, fovDeg: 42,
+        distance: 15.5, distanceNear: 14.5, distanceFar: 18.5, casterDistance: 14, distanceMax: 36,
+        heightStart: 3, perBallHeight: 0.4,
+        clampX: { own: 16, attack: 15 }, clampZ: { near: 7, far: 6 },
+        lookLift: { from: 2, k: 0.5, max: 9, pitchPerM: 1.4, pitchMax: 22 },
+        goalPull: { range: 10, x: 0.2, z: 0.45 },
+        fit: { leadSec: 0.25, ctrl: true, ctrlRange: 12, goal: 9, soft: { x: 0.86, top: 0.74, bottom: 0.78 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
+      },
+    },
     smoothing: { posHalfLifeSec: 0.18, zoomHalfLifeSec: 0.35 },
     zoom: { nearWhenDist: 6, farWhenBallSpeed: 18, heightStart: 4, perBallHeight: 0.8 },
     special: {
@@ -810,6 +922,7 @@ export const BALANCE = {
       autoSwitch: 'assist', // 'always' | 'assist' | 'off' — 'on' 은 'always' 의 옛 이름으로 받는다 (ARCHITECTURE 8.1)
       radar: true,
       camera: 'normal',
+      cameraView: 'diagonal', // 'diagonal' | 'broadcast' | 'close' — camera.views
     },
   },
 

@@ -1,15 +1,19 @@
 // src/gfx/camera.js — 카메라 감독 (ARCHITECTURE 12.5 · 20.10절, GDD 12). 담당 gfx-camera.
-// 기본은 +Z 쪽 높은 곳의 중계 추적(camera/follow.js). 사건으로 연출 샷(camera/shots.js)으로 갈아타고, 끝나면 returnTicks 에 걸쳐 돌아온다.
+// 기본은 추적 시점(camera/follow.js): 설정 cameraView 의 diagonal(대각, 기본) · broadcast(중계) · close(가까이) — BALANCE.camera.views.
+// 경기 중에 시점을 바꾸면(bus 'settings' 의 cameraView) viewBlendSec 에 걸쳐 섞는다. ?camview= 는 개발 · 시험용 덮개.
+// 사건으로 연출 샷(camera/shots.js)으로 갈아타고, 끝나면 returnTicks 에 걸쳐 지금 고른 추적 시점으로 돌아온다.
 // 연출 샷은 실제 시간(frame.dt)으로 흐른다. 흔들림(camera/shake.js)은 마지막에 얹는다. ctx.stage.camera 를 몬다.
 
 import * as THREE from './three.js';
 import { BALANCE } from '../data/index.js';
-import { createFollow } from './camera/follow.js';
+import { createFollow, VIEW_IDS, viewId, DEFAULT_VIEW } from './camera/follow.js';
 import { createShake } from './camera/shake.js';
 import { SHOTS, CAMERAS, EXTRA_SHOTS, debugPose, clampCamera, smooth01 } from './camera/shots.js';
 import { SpecialDirector, dirXZ } from './camera/director.js';
 
 export { SHOTS, CAMERAS };
+/** 고를 수 있는 추적 시점 id (설정 열쇠 cameraView 의 값) */
+export const VIEWS = VIEW_IDS;
 
 const CAM = BALANCE.camera;
 export const MODES = Object.freeze(['broadcast', 'top', 'side', 'goal0', 'goal1', 'free', 'fixed']);
@@ -47,7 +51,9 @@ export class CameraDirector {
     this.mode = 'broadcast';
     this.modeArg = null;
     this._preset = 0;
-    this._follow = createFollow();
+    this.view = DEFAULT_VIEW;                 // 추적 시점 (BALANCE.camera.views 의 id)
+    this._follow = createFollow(this.view);
+    this._fopts = { preset: 0, aspect: 16 / 9, caster: -1, casterWeight: CAM.special.casterWeight, casterDistance: CAM.special.casterDistance };
     this._shake = createShake();
     this._shakeOut = { x: 0, y: 0, roll: 0, amp: 0 };
     this._pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
@@ -69,7 +75,8 @@ export class CameraDirector {
     this._readSettings();
     this._wire();
     this._follow.snap(null, this._followOpts());
-    this._writeCamera(this._follow.pos, this._follow.look, CAM.fovDeg, 0);
+    this._pose.fov = this._want.fov = this._from.fov = this._follow.fov;
+    this._writeCamera(this._follow.pos, this._follow.look, this._follow.fov, 0);
   }
 
   // ── 설정 · 디버그 ──────────────────────────────────────────────────────
@@ -79,15 +86,29 @@ export class CameraDirector {
     if (p.cam && MODES.includes(p.cam)) this.setMode(p.cam, p.camArg || null);
     const s = this.ctx.settings;
     if (s && s.camera) this.setPreset(s.camera);
+    // ?camview= (개발 · 시험) → 설정 cameraView → BALANCE.modes.options.cameraView
+    this.setView(p.camview || (s && s.cameraView) || DEFAULT_VIEW, false);
   }
 
   _wire() {
     const bus = this.ctx.bus;
     if (!bus) return;
-    this._offs.push(bus.on('settings', (ev) => { if (ev && ev.key === 'camera') this.setPreset(ev.value); }));
+    this._offs.push(bus.on('settings', (ev) => {
+      if (!ev) return;
+      if (ev.key === 'camera') this.setPreset(ev.value);
+      else if (ev.key === 'cameraView') this.setView(ev.value);
+    }));
   }
 
   setPreset(name) { this._preset = (CAM.presets && CAM.presets[name]) || 0; }
+
+  /** 추적 시점을 바꾼다 ('diagonal'|'broadcast'|'close', 모르면 기본). blend 가 참이면 viewBlendSec 에 걸쳐 섞는다 */
+  setView(name, blend = true) {
+    const id = viewId(name);
+    if (id === this.view) return;
+    this.view = id;
+    this._follow.setView(id, blend ? (CAM.viewBlendSec ?? 0.5) : 0);
+  }
 
   setMode(mode, arg) {
     this.mode = MODES.includes(mode) ? mode : 'broadcast';
@@ -111,11 +132,14 @@ export class CameraDirector {
 
   // ── 샷 ────────────────────────────────────────────────────────────────
 
+  /** 추적의 매개 (한 객체를 고쳐 쓴다 — 프레임마다 만들지 않는다) */
   _followOpts() {
     const st = this.ctx.stage;
-    const aspect = st && st.size ? st.size.w / Math.max(1, st.size.h) : this.camera.aspect;
-    const p = this._pulled;
-    return { preset: this._preset, aspect, caster: p ? p.caster : -1, casterWeight: CAM.special.casterWeight, casterDistance: CAM.special.casterDistance };
+    const o = this._fopts;
+    o.aspect = st && st.size ? st.size.w / Math.max(1, st.size.h) : this.camera.aspect;
+    o.preset = this._preset;
+    o.caster = this._pulled ? this._pulled.caster : -1;
+    return o;
   }
 
   _snapshot() {
@@ -264,6 +288,7 @@ export class CameraDirector {
     this._follow.snap(match, this._followOpts());
     this._pose.pos.copy(this._follow.pos);
     this._pose.look.copy(this._follow.look);
+    this._pose.fov = this._follow.fov;
   }
 
   resync(match) {
@@ -325,7 +350,7 @@ export class CameraDirector {
     if (!this._cur) {
       want.pos.copy(this._follow.pos);
       want.look.copy(this._follow.look);
-      want.fov = CAM.fovDeg;
+      want.fov = this._follow.fov;
       want.roll = 0;
     }
   }

@@ -285,6 +285,46 @@ function createSession(ctx) {
       applyHazards(t0, s.labT);
     },
     check,
+    /** 관중 · 경기장 반응 실험: 가짜 사건을 경기장에 보낸다 (경기 없이). name: goal kickoff intro save clash ultimate gasp golden fulltime wave */
+    cue(name, a = 0) {
+      const ar = arena();
+      if (!ar) return false;
+      const L = BALANCE.field.halfLength, tick = Math.floor(s.labT * 60);
+      const ev = (type, o) => ar.onEvent({ type, tick, simTick: tick, ...o }, null);
+      switch (name) {
+        case 'goal': ev('goal', { team: a | 0, scorer: -1, x: (a ? -1 : 1) * L, y: 1, z: 0, golden: false }); break;
+        case 'kickoff': ev('whistle', { kind: 'kickoff' }); ev('kickoff', { team: 0, period: 1 }); break;
+        case 'intro': ev('phase', { phase: 'intro', prev: 'intro', period: 1 }); break;
+        case 'save': ev('shot', { team: 1 - (a | 0), onTarget: true }); break;
+        case 'clash': ev('clash', { stage: 'start', x: 0, y: 1, z: 0 }); break;
+        case 'ultimate': ev('special', { phase: 'cutin', team: a | 0, ultimate: true }); ev('special', { phase: 'release', team: a | 0, ultimate: true, x: 0, y: 1, z: 0 }); break;
+        case 'gasp': ev('special', { phase: 'impact', x: a || 0, y: 0, z: 0 }); break;
+        case 'golden': ev('golden', { stage: a | 0 }); break;
+        case 'fulltime': ev('matchEnd', { winner: a | 0, score: [1, 0] }); break;
+        case 'wave': if (ar.crowdMood) ar.crowdMood.startWave(); break;
+        // stadium show (lights · sky · theme life): a = element id for cutin/impact
+        case 'cutin': ev('special', { phase: 'cutin', team: 0, ultimate: false, element: a || 'fire', x: 0, y: 1, z: 0 }); break;
+        case 'impact': ev('special', { phase: 'impact', team: 0, ultimate: true, element: a || 'fire', powerLeft: 1, x: 0, y: 0, z: 0 }); break;
+        case 'end': ev('special', { phase: 'end', team: 0 }); break;
+        case 'clashEnd': ev('clash', { stage: 'result', x: 0, y: 1, z: 0 }); break;
+        case 'half': ev('whistle', { kind: 'half' }); break;
+        case 'gust': ev('hazard', { kind: 'gust', stage: 'start', dx: 1, dz: 0.2 }); break;
+        default: return false;
+      }
+      return true;
+    },
+    /** 멈춘 채로 sec 초를 fps 로 흘려 그린다 (스크린샷용, 결정적) */
+    advance(sec, fps = 30) {
+      const dt = 1 / fps;
+      for (let i = 0, n = Math.round(sec * fps); i < n; i++) {
+        const t0 = s.labT;
+        s.labT += dt;
+        applyHazards(t0, s.labT);
+        setCamera(poseAt(s.labT));
+        drawNow(dt, { now: 0, rawDt: dt, dt, worldDt: dt, alpha: 1, steps: 1, paused: false });
+      }
+      return s.labT;
+    },
     get night() { return s.night; },
     get time() { return s.labT; },
   };

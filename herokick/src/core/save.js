@@ -19,6 +19,7 @@ export function defaultSettings() {
     autoSwitch: o.autoSwitch,
     radar: o.radar,
     camera: o.camera,
+    cameraView: o.cameraView,     // 'diagonal' | 'broadcast' | 'close' (설정 · 일시정지에서 고른다 — 저장되게)
     touch: { size: 1, opacity: BALANCE.touch.opacity },
     keys: null,
     pad: null,
