@@ -836,6 +836,48 @@
    "hero": null,
    "job_id": "acd9ade4-119e-4775-9144-5cf94681e8ef",
    "source": "manifest/clips_review.json"
+  },
+  {
+   "id": "L0052",
+   "date": "2026-12-19",
+   "phase": "0",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "아트 방향 시범: 이순신 키아트 가(금박 붓)·나(애니) 2k 3:4 x2",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [],
+   "hero": null,
+   "job_id": "8d087aa1,cd51aa0a",
+   "note": "소유자 요청 샘플"
+  },
+  {
+   "id": "L0053",
+   "date": "2026-12-19",
+   "phase": "0",
+   "tool": "generate_image_batch",
+   "model": "gpt_image_2_6",
+   "args": "아트 방향 시범: 팀 선택 메뉴 목업 가·나 high 2k 16:9 x2",
+   "quoted": 4,
+   "charged": 4,
+   "keys": [],
+   "hero": null,
+   "job_id": "dda47d7c,f22c1b3b",
+   "note": "소유자 요청 샘플"
+  },
+  {
+   "id": "L0054",
+   "date": "2026-12-19",
+   "phase": "0",
+   "tool": "generate_image_batch",
+   "model": "gpt_image_2_6",
+   "args": "문장 색 다(섞기) 시범: 이탈리아·일본 high 1k x2",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [],
+   "hero": null,
+   "job_id": "8dc13b6e,b897c0fc",
+   "note": "소유자 요청 샘플"
   }
  ]
 }
