@@ -2,7 +2,9 @@
 // Per look.kickUp.type: what flies up from the pitch on sprint steps, slides / tackles, kicks and landings.
 // Counts × look.kickUp.amount × quality particleScale (fx.n). Uses the existing fx pools (dust = normal blend, glow = additive),
 // so it adds no draw call and no program. The beach tide band (ctx.stage.surfaceAt = 1, WET) swaps the recipe for water droplets.
-// Seeded (hash of the event) — no Math.random here. No allocation per event.
+// Seeded (hash of the event) — no Math.random here. No allocation per event: the generator state lives in a Uint32Array and the
+// per-event doubles (x, z, amount, direction) travel in a Float64Array scratch, so no HeapNumber is boxed for a context slot or a
+// call argument (RV-03: the old module-level `let seed` and double arguments allocated ~19 KB per 10 s of play).
 
 import { brush, col } from './elements.js';
 import { SHAPE } from './particles.js';
@@ -35,29 +37,34 @@ const T = {
   WET: { step: [['drop', 6]], slide: [['drop', 14]], slideRing: 'ripple', kick: null, land: [['drop', 20]] },
 };
 
-let seed = 1;
-const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
-const reseed = (ev) => { seed = (((ev.x * 977) | 0) ^ Math.imul((ev.z * 613) | 0, 40503) ^ Math.imul(ev.by | 0, 2654435761) ^ ((ev.speed * 131) | 0)) >>> 0 || 1; };
+const SEED = new Uint32Array(1);
+SEED[0] = 1;
+const rnd = () => { SEED[0] = Math.imul(SEED[0], 1664525) + 1013904223; return SEED[0] / 4294967296; };
+// scratch: 0 x · 1 z · 2 count scale · 3 dx · 4 dz
+const A = new Float64Array(5);
+/** seed from the scratch position (A[0], A[1] already hold ev.x, ev.z: no second boxed read) */
+const reseed = (ev) => { SEED[0] = (((A[0] * 977) | 0) ^ Math.imul((A[1] * 613) | 0, 40503) ^ Math.imul(ev.by | 0, 2654435761) ^ (ev.type === 'ballBounce' ? (ev.speed * 131) | 0 : 0)) || 1; };
 
-function emitKind(fx, name, n, x, z, color, dx, dz) {
+function emitKind(fx, name, cnt, color) {
   const p = P[name];
   const pool = p[0] === 'g' ? fx.glow : fx.dust;
   if (!pool) return;
   brush(pool, p[1] || color, p[2], p[3], p[4], p[5], p[6], p[7], p[8], true, p[14], p[13]);
   pool.brush.lifeJitter = 0.3;
-  const m = fx.n(n);
-  const dir = dx * dx + dz * dz > 0.01;
+  const m = fx.n(cnt * A[2]);
+  const dx = A[3], dz = A[4], dir = dx * dx + dz * dz > 0.01;
   for (let i = 0; i < m; i++) {
     let a = rnd() * 6.2832, ca = Math.cos(a), sa = Math.sin(a);
     if (dir) { ca = ca * 0.55 + dx * 0.8; sa = sa * 0.55 + dz * 0.8; const l = Math.hypot(ca, sa) || 1; ca /= l; sa /= l; }
     const s = p[9] + (p[10] - p[9]) * rnd(), up = p[11] + (p[12] - p[11]) * rnd();
-    pool.emit(x + (rnd() - 0.5) * 0.3, 0.06 + rnd() * 0.06, z + (rnd() - 0.5) * 0.3, ca * s, up, sa * s);
+    pool.emit(A[0] + (rnd() - 0.5) * 0.3, 0.06 + rnd() * 0.06, A[1] + (rnd() - 0.5) * 0.3, ca * s, up, sa * s);
   }
 }
 
-function list(fx, L, k, x, z, color, dx, dz) {
+/** emit list L at the scratch position A[0..1] with count scale A[2] and direction A[3..4] */
+function list(fx, L, color) {
   if (!L) return;
-  for (let i = 0; i < L.length; i++) emitKind(fx, L[i][0], L[i][1] * k, x, z, color, dx, dz);
+  for (let i = 0; i < L.length; i++) emitKind(fx, L[i][0], L[i][1], color);
 }
 
 function ring(fx, kind, x, z, color, big) {
@@ -68,42 +75,45 @@ function ring(fx, kind, x, z, color, big) {
 }
 
 /**
- * kickUp(fx, ev, m, type) — called by marks.onEvent for every event; acts on step · jump · land · swing{slide} · tackle · kick · ballBounce.
+ * kickUp(fx, ev, m, type, wet) — called by marks.onEvent for every event (wet 0/1: its beach tide band test, once per event); acts on step · jump · land · swing{slide} · tackle · kick · ballBounce.
  * fx.kick = look.kickUp object (fx/index.js load); type = look.kickUp.type.
  */
-export function kickUp(fx, ev, m, type) {
+export function kickUp(fx, ev, m, type, wetIn) {
   const t = ev.type;
   if (t !== 'step' && t !== 'jump' && t !== 'land' && t !== 'swing' && t !== 'tackle' && t !== 'kick' && t !== 'ballBounce') return;
   if (t === 'swing' && ev.kind !== 'slide') return;
   if (t === 'tackle' && ev.result === 'whiff') return;
-  const stage = fx.ctx && fx.ctx.stage;
-  const wet = stage && typeof stage.surfaceAt === 'function' ? stage.surfaceAt(ev.x, ev.z) === 1 : false;
+  let wet;
+  if (wetIn === 0 || wetIn === 1) wet = wetIn === 1;            // marks.onEvent already ran the band test (or the pitch has none)
+  else { const stage = fx.ctx && fx.ctx.stage; wet = stage && typeof stage.surfaceAt === 'function' ? stage.surfaceAt(ev.x, ev.z) === 1 : false; }
+  if (t === 'step' && !ev.sprint && !wet) return;               // most events: a walking step on a dry pitch — nothing read, nothing boxed
+  if (t === 'ballBounce' && !wet) return;
   const R = wet ? T.WET : (T[type] || T.dust_puff);
   const kick = fx.kick || null;
   const amount = kick && typeof kick.amount === 'number' ? kick.amount : 1;
   const color = (kick && kick.color) || fx.dustHex || '#C8B48A';
   col(color);
+  A[0] = ev.x; A[1] = ev.z; A[2] = wet ? 1 : amount; A[3] = 0; A[4] = 0;
   reseed(ev);
-  const k = wet ? 1 : amount;
   switch (t) {
     case 'step': {
-      if (!ev.sprint && !wet) return;
       if (R.stepChance && rnd() > R.stepChance) return;
-      list(fx, R.step, wet && !ev.sprint ? 0.5 * k : k, ev.x, ev.z, color, 0, 0);
+      if (wet && !ev.sprint) A[2] *= 0.5;
+      list(fx, R.step, color);
       break;
     }
-    case 'jump': list(fx, R.step, k, ev.x, ev.z, color, 0, 0); break;
+    case 'jump': list(fx, R.step, color); break;
     case 'land':
-      if (ev.hard) { list(fx, R.land, k, ev.x, ev.z, color, 0, 0); ring(fx, R.landRing, ev.x, ev.z, color, true); }
-      else list(fx, R.step, k, ev.x, ev.z, color, 0, 0);
+      if (ev.hard) { list(fx, R.land, color); ring(fx, R.landRing, A[0], A[1], color, true); }
+      else list(fx, R.step, color);
       break;
-    case 'swing': list(fx, R.slide, k, ev.x, ev.z, color, ev.dx || 0, ev.dz || 0); ring(fx, R.slideRing, ev.x, ev.z, color, false); break;
-    case 'tackle': list(fx, R.slide, 0.6 * k, ev.x, ev.z, color, 0, 0); break;
+    case 'swing': A[3] = ev.dx || 0; A[4] = ev.dz || 0; list(fx, R.slide, color); ring(fx, R.slideRing, A[0], A[1], color, false); break;
+    case 'tackle': A[2] *= 0.6; list(fx, R.slide, color); break;
     case 'kick':
-      if ((ev.mag ?? 0) > 0.6 && (ev.y ?? 0) < 0.5 && R.kick) list(fx, R.kick, k, ev.x, ev.z, color, 0, 0);
+      if ((ev.mag ?? 0) > 0.6 && (ev.y ?? 0) < 0.5 && R.kick) list(fx, R.kick, color);
       break;
     case 'ballBounce':
-      if (wet && (ev.speed || 0) > 4) { list(fx, R.land, Math.min(1, (ev.speed || 0) / 14), ev.x, ev.z, color, 0, 0); ring(fx, 'ripple', ev.x, ev.z, color, true); }
+      if ((ev.speed || 0) > 4) { A[2] = Math.min(1, (ev.speed || 0) / 14); list(fx, R.land, color); ring(fx, 'ripple', A[0], A[1], color, true); }
       break;
     default: break;
   }

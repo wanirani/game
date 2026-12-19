@@ -92,7 +92,10 @@ void main() {
   } else {
     col = adPanel(hh(vec2(pi, c2)), p, st);
   }
-  if (st < 0.5) { vec2 g = fract(vec2(s * 34.0, v * 26.0)) - 0.5; col *= 0.5 + 0.7 * smoothstep(0.5, 0.2, length(g)); }
+  // LED pixel structure, kept by every celebration layer (V6: the ultimate pulse used to wipe it into a flat white band)
+  vec2 gq = fract(vec2(s * 34.0, v * 26.0)) - 0.5;
+  float lm = st < 0.5 ? 0.5 + 0.7 * smoothstep(0.5, 0.2, length(gq)) : 0.78 + 0.22 * step(0.3, fract(s * 12.0)) * step(0.25, fract(v * 9.0));
+  if (st < 0.5) { col *= lm; }
   else if (st < 1.5) { col = mix(col, vec3(0.35, 0.95, 1.0) * dot(col, vec3(0.33)), 0.45) * (0.8 + 0.2 * sin(v * 140.0 + uT * 7.0)); }
   else if (st > 2.5 && st < 3.5) { col = mix(vec3(0.97, 0.9, 0.74), col, 0.82) * (0.8 + 0.28 * sin(v * 3.1416)); emi = 0.72; }
   else if (st > 3.5 && st < 4.5) { col *= 0.86 + 0.14 * sin(s * 190.0) * sin(v * 150.0); emi = 0.55; }
@@ -107,8 +110,13 @@ void main() {
   col = mix(col, mix(uC0, uC1, sp) * 1.2 * soft, uKa.y);
   vec3 gold = vec3(1.0, 0.7, 0.2) * (0.8 + 0.5 * pow(0.5 + 0.5 * sin(s * 2.6 - uT * 4.0), 4.0));
   col = mix(col, gold * soft, uKa.z);
-  float pu = 0.5 + 0.5 * sin(uT * 7.5);
-  col = mix(col, uPulseC * (0.35 + 1.1 * pu * pu) * soft, uKa.w);
+  // ultimate / special pulse: the element hue normalised (no clip to white), a ripple running round the ring and chevrons, on
+  // the LED pixels; peak ≈ 0.95 with the dot gain, 10 % of the ad still showing through (V6)
+  float pu = 0.5 + 0.5 * sin(uT * 7.5 - s * 0.32);
+  vec3 pc = uPulseC / max(max(uPulseC.r, max(uPulseC.g, uPulseC.b)), 1e-3);
+  pc = clamp(mix(vec3(dot(pc, vec3(0.3333))), pc, 1.25), 0.0, 1.0);
+  float chev = 0.62 + 0.38 * step(0.5, fract(s * 0.6 - abs(v - 0.5) * 0.9 - uT * 2.6));
+  col = mix(col, pc * (0.22 + 0.58 * pu * pu) * chev * lm * soft, uKa.w * 0.9);
   col = mix(col, mix(uC0, uC1, 0.5 + 0.5 * sin(s * 0.45 - uT * 3.0)) * soft, uKb.x);
   if (uKb.y > 0.001) {
     float ta = texture2D(uTick, vec2((s - uT * 3.5) / ${TICK_LEN.toFixed(1)}, v)).a;
@@ -198,7 +206,7 @@ export function buildBoards({ fences, pitch, night = false }) {
   }
   const api = {
     mesh, tiles: fences.length,
-    /** side: +1 when team 0 defends the −x end (match.teams[0].dir > 0) */
+    /** side: +1 paints team 0's colour on the −x half, −1 on the +x half (director passes −crowd.homeSign: team 0's section end) */
     setTeams(c0, c1, side = 1) { if (c0) uniforms.uC0.value.copy(c0); if (c1) uniforms.uC1.value.copy(c1); uniforms.uSide.value = side < 0 ? -1 : 1; },
     mode(name, sec, color = null, dir = 0) {
       const i = M[name];

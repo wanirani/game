@@ -140,12 +140,35 @@ export function seededThemeLayout(pitch, catalog) {
   return out;
 }
 
+/** 골대 뒤 관중석 (fix-stadium V4): layouts.json 에 끝 관중석이 없는 관중 경기장(잔디 · 얼음)에 x = ±31.5 의 stand 를 더한다.
+ *  look.stadium.ends 로 끄거나 켠다. 더한 항목은 end: true (crowd.js 가 윗단을 얹지 않는다) */
+export const END_STANDS = Object.freeze({ grass: true, ice: true });
+const END_X = 31.5;
+
+/** entries 에 끝 관중석을 더하고 그 자리(앞 펜스 쪽 여유 포함)의 테마 소품을 뺀다. 순수 함수 */
+export function addEndStands(pitch, entries) {
+  const st = pitch.look && pitch.look.stadium;
+  const want = st && st.ends !== undefined ? !!st.ends : !!END_STANDS[pitch.id];
+  if (!want || !pitch.look.crowd) return entries;
+  if (entries.some((e) => e.prop === 'stand' && Math.abs(Math.abs(e.position[0]) - END_X) < 3 && Math.abs(e.position[2]) < 6)) return entries;
+  // stand 로컬 (lx, lz): 끝 관중석은 +z 가 경기장 쪽 — x = +31.5 에선 lz = 31.5 − x, lx = z
+  const inside = (e) => {
+    const [x, , z] = e.position;
+    const lz = END_X - Math.abs(x);
+    return Math.abs(z) < 7.2 && lz > -6 && lz < 4.4;
+  };
+  const out = entries.filter((e) => e.group === 'kit' || e.group === 'hazard' || e.prop === 'goal' || e.prop === 'fence' || !inside(e));
+  out.push({ prop: 'stand', position: [-END_X, 0, 0], rotationY: Math.PI / 2, scale: 1, group: 'stadium', end: true });
+  out.push({ prop: 'stand', position: [END_X, 0, 0], rotationY: -Math.PI / 2, scale: 1, group: 'stadium', end: true });
+  return out;
+}
+
 /** 이 경기장의 배치. → { entries, source: 'layouts'|'seeded' } (hazard 묶음은 뺀다 — hazards.js 가 놓는다) */
 export function layoutFor(pitch, layouts, catalog) {
   const list = layouts && Array.isArray(layouts[pitch.id]) ? layouts[pitch.id] : null;
   if (list) {
     const entries = list.filter((e) => e && e.group !== 'hazard' && (e.group !== 'stadium' || pitch.look.crowd || !/^(stand|crowd)/.test(e.prop)));
-    return { entries, source: 'layouts' };
+    return { entries: addEndStands(pitch, entries), source: 'layouts' };
   }
   return { entries: defaultKitLayout(pitch).concat(seededThemeLayout(pitch, catalog)), source: 'seeded' };
 }
@@ -191,7 +214,7 @@ function isEmissive(mat) { return mat && mat.emissive && (mat.emissive.r + mat.e
 
 /**
  * buildProps({ pitch, entries, catalog, quality, night, skip }) → Promise<PropsBuild>
- * PropsBuild = { group, emissive: Material[], stats: { placed, fallback, fallbackIds, instanced }, anchors: { scoreboard: Matrix4[], stand: Matrix4[], standMeta },
+ * PropsBuild = { group, emissive: Material[], stats: { placed, fallback, fallbackIds, instanced }, anchors: { scoreboard: Matrix4[], stand: Matrix4[], standEnd: bool[], standMeta },
  *               placed: Map(id → { mats: Matrix4[], meshes: InstancedMesh[] }) }   (placed: for the stage show's prop animation)
  * skip: Set(prop id) — 따로 짓는 것 (goal 은 goals.js)
  */
@@ -206,7 +229,7 @@ export async function buildProps({ pitch, entries, catalog, quality, night = fal
   }
   const stats = { placed: 0, fallback: 0, fallbackIds: [], instanced: 0 };
   const emissive = [];
-  const anchors = { scoreboard: [], stand: [], standMeta: (catalog.get('stand') || {}).meta || null };
+  const anchors = { scoreboard: [], stand: [], standEnd: [], standMeta: (catalog.get('stand') || {}).meta || null };
   const placed = new Map();
   const pal = palette(pitch.look);
   const maxTris = quality.propMaxTris ?? Infinity;
@@ -217,7 +240,7 @@ export async function buildProps({ pitch, entries, catalog, quality, night = fal
     const entry = catalog.get(id);
     const mats = list.map((e) => entryMatrix(e));
     if (id === 'scoreboard') anchors.scoreboard.push(...mats);
-    if (id === 'stand') anchors.stand.push(...mats);
+    if (id === 'stand') { anchors.stand.push(...mats); anchors.standEnd.push(...list.map((e) => !!e.end)); }
     const groupName = list[0].group;
     const cast = castFor(groupName, casters);
     const receive = groupName !== 'backdrop' && groupName !== 'sky';

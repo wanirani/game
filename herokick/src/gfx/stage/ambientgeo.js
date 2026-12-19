@@ -217,14 +217,16 @@ export function patchGround(mat) {
     uPoolC: { value: Array.from({ length: 6 }, () => new THREE.Color(1, 1, 1)) },
     uAur: { value: new THREE.Vector4() }, uAurC0: { value: new THREE.Color() }, uAurC1: { value: new THREE.Color() },
     uLava: { value: 1 }, uGrade: { value: new THREE.Color(1, 1, 1) },
+    uSpecK: { value: 1 },            // direct-light specular gain (ice: < 1 so sun / rim never blow a glare blob on the pitch, V8)
   };
   const prev = mat.onBeforeCompile;
   mat.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec3 vHkW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvHkW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vHkW;\nuniform vec4 uPool[6], uAur;\nuniform vec3 uPoolC[6], uAurC0, uAurC1, uGrade;\nuniform float uLava;\n' + sh.fragmentShader
+    sh.fragmentShader = 'varying vec3 vHkW;\nuniform vec4 uPool[6], uAur;\nuniform vec3 uPoolC[6], uAurC0, uAurC1, uGrade;\nuniform float uLava, uSpecK;\n' + sh.fragmentShader
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= uLava;')
+      .replace('vec3 totalSpecular = reflectedLight.directSpecular +', 'vec3 totalSpecular = reflectedLight.directSpecular * uSpecK +')
       .replace('#include <opaque_fragment>', `vec3 hkL = vec3(0.0);
 for (int i = 0; i < 6; i++) { float f = 1.0 - smoothstep(0.0, uPool[i].z, length(vHkW.xz - uPool[i].xy)); hkL += uPoolC[i] * uPool[i].w * f * f; }
 if (uAur.x > 0.0) { float b = 0.5 + 0.5 * sin(vHkW.x * 0.21 + uAur.y * 0.3 + sin(vHkW.z * 0.17 + uAur.y * 0.2) * 2.0); hkL += mix(uAurC0, uAurC1, 0.5 + 0.5 * sin(vHkW.z * 0.1 + uAur.y * 0.1)) * b * b * uAur.x; }

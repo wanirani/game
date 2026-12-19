@@ -7,18 +7,18 @@ import { buildPitch } from './pitch.js';
 import { buildSky, buildSea } from './sky.js';
 import { buildGoals } from './goals.js';
 import { buildProps, layoutFor, thinEntries, entryMatrix } from './props.js';
-import { buildCrowd } from './crowd.js';
-import { createCrowdMood } from './crowdmood.js';
 import { buildScoreboard } from './scoreboard.js';
 import { buildWeather } from './weather.js';
 import { buildHazards } from './hazards.js';
 
 /**
- * buildArena({ pitch, catalog, layouts, quality, night }) → Promise<Arena>
+ * buildArena({ pitch, catalog, layouts, quality, night, assets, text, mood }) → Promise<Arena>
  * Arena = { id, key, pitch, night, root, stats, sync(match), onEvent(ev), update(dt, worldDt, camera, center),
- *           setTeams(c0, c1, match), crowdMood, crowd, crowdFx, gust, hazards, weather, dispose() }
+ *           setTeams(c0, c1, match, keepMood), reset(keepMood), crowdMood, crowd, crowdFx, gust, hazards, weather, dispose() }
+ * mood: an existing crowd mood to keep (Stage passes the live one when a quality change rebuilds the arena mid-match).
+ * The crowd (crowd.js 28 KB + crowdmood.js) loads with literal dynamic imports like the show (R11, RV-10): not title-path bytes.
  */
-export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null }) {
+export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null, mood: moodIn = null }) {
   const root = new THREE.Group();
   root.name = 'arena:' + pitch.id;
   const layout = layoutFor(pitch, layouts, catalog);
@@ -32,10 +32,10 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   ]);
   const sky = buildSky(pitch.look, night);
   const sea = pitch.look.props && pitch.look.props.includes('sea_plane') ? buildSea(pitch.look) : null;
-  const mood = createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));
+  const mood = moodIn || (await import('./crowdmood.js')).createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));
   const crowd = pitch.look.crowd && props.anchors.stand.length
-    ? await buildCrowd({ stands: props.anchors.stand, meta: props.anchors.standMeta, density: quality.crowdDensity ?? 1, pitchId: pitch.id, look: pitch.look,
-      walls: entries.filter((e) => e.prop === 'dirt_wall').map((e) => entryMatrix(e)), mood, assets })
+    ? await (await import('./crowd.js')).buildCrowd({ stands: props.anchors.stand, standEnd: props.anchors.standEnd, meta: props.anchors.standMeta, density: quality.crowdDensity ?? 1, pitchId: pitch.id, look: pitch.look,
+      walls: entries.filter((e) => e.prop === 'dirt_wall').map((e) => entryMatrix(e)), mood, assets, texMax: quality.textureMaxSize })
     : null;
   // goal confetti · flares · camera flashes (stadium show, crowd part) — literal dynamic import like ambient.js (R11)
   let cfx = null;
@@ -116,9 +116,15 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       if (dir) dir.update(dt, worldDt);
     },
     /** c0/c1 kept for the old signature; the crowd reads full colours, dir and ids from match (null = backdrop) */
-    setTeams(c0, c1, match = null) { if (crowd) crowd.setTeams(match); if (cfx) cfx.setTeams(match); mood.reset(match); if (show) show.setTeams(c0, c1); if (dir) dir.setTeams(match); },
-    reset() { goals.reset(); if (cfx) cfx.clear(); mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
+    setTeams(c0, c1, match = null, keepMood = false) {
+      if (crowd) crowd.setTeams(match);         // sections / shirts / tifo from teamcolors.js (the same palette crowdfx and director use)
+      if (cfx) cfx.setTeams(match);
+      if (!keepMood) mood.reset(match);
+      if (show) show.setTeams(c0, c1);
+      if (dir) dir.setTeams(match);
+    },
+    reset(keepMood = false) { goals.reset(); if (cfx) cfx.clear(); if (!keepMood) mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
     setViewport(h, fov) { weather.setViewport(h, fov); if (show) show.setViewport(h, fov); },
-    dispose() { if (dir) dir.dispose(); disposeObject(root); },
+    dispose() { if (dir) dir.dispose(); if (crowd) crowd.dispose(); disposeObject(root); },
   };
 }

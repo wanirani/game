@@ -1460,7 +1460,7 @@ export function createSave()   // → { get(key, fallback), set(key, value), upd
 
 | 열쇠 | 내용 | 주인 |
 |---|---|---|
-| `herokick.settings` | `{ v, cutin, shakeScale, haptics, quality, volume:{music,sfx,crowd,voice}, autoSwitch, radar, camera, touch:{size,opacity}, keys, pad }` — 기본값은 `BALANCE.modes.options` | core (화면은 ui) |
+| `herokick.settings` | `{ v, cutin, shakeScale, haptics, quality, volume:{music,sfx,crowd,voice}, autoSwitch, radar, camera, touch:{size,opacity}, keys, pad, ball, ballTrail }` — 기본값은 `BALANCE.modes.options` (`ball: 'classic'` · `ballTrail: 'auto'` 는 `save.js` 의 `defaultSettings`). `ball` = 공 도감 id(`/^[a-z0-9_]{1,32}$/` 만 받는다 — 모르는 id 는 그림에서 기본 공), `ballTrail` = `'auto' \| 'off'` (12.3절) | core (화면은 ui) |
 | `herokick.last` | 빠른 대전에서 마지막으로 고른 팀·경기장·옵션 | ui |
 | `herokick.cup` | 대진표 진행 (시드, 대진, 라운드, 결과) | ui |
 | `herokick.dream.0` `.1` `.2` | `CustomLineup` | ui |
@@ -1634,6 +1634,10 @@ Actor { id, heroId, root, placeholder: bool, height, lib 의 클립을 트는 pl
 - 그림자: `ctx.quality.shadows` 가 참이면 배우와 공이 그림자를 드리우고, 거짓이면 발밑에 어두운 원판을 깐다.
 - 표시(`markers.js`, GDD 17.1 의 "경기장 위 표시"): 발밑 고리(조종 선수는 굵게, `hud.controlRing`), 머리 위 화살표, 패스 받을 선수의 갈매기 표시(`team.ctrl` 선수의 `aimX/aimZ` 와 `ball.pass`), 슛 충전 막대(`charge:'shot'` 의 `stateTick` 과 `act`), 이름표(전환 뒤 90틱, 그리고 `intro` · `kickoff` 동안 전원), 넉다운의 별 셋, 기력이 찬 순간의 고리 번쩍임(`gauge`). 색은 `team.colors.primary`.
 - 공(`ball.js`): `props/ball_classic.glb`(없으면 오각형 무늬를 그린 공). 회전은 `wx, wy, wz` 를 `worldDt` 로 적분. 찌그러짐은 `kick` · `ballBounce` 사건에서(`feel.ballSquash`). `ball.scale` · `ball.hidden` 을 따른다. 필살 슛 동안에는 원소에 맞는 공(`ball_fire` `ball_ice` `ball_thunder` `ball_spirit`, 그 밖의 원소는 `ball_classic` 에 원소 색 발광)으로 바꾼다. 땅의 그림자 점과 높이 선(`hud.ballMarker`)도 여기서 그린다.
+- 공 도감(`src/data/balls.js`, 순수 자료 · 담당 gfx-chars): `BALLS`(기본 `classic` + 시대 공 12, 차례 = 보여 줄 차례) · `getBall(id)`(모르면 기본) · `hasBall` · `listBalls` · `ballIcon(id)`(`balls/<id>_icon.webp`, 128 px) · `BALL_DEFAULT` · `BALL_PHYS_RANGE`(0.12) · `SIM_READS_BALL_PHYS`(지금 `false`). 각 공은 `{ id, name, year, era, desc, look, phys }` — 이름 · 설명은 한국어, 실제 공인구의 이름 · 회사 · 로고 · 무늬는 쓰지 않는다. 그림은 `assets/balls/<id>.webp` · `<id>_h.webp` (`tools/blender/balls.py` 가 굽는다).
+- 고른 공: `ball.js` 의 `load` 가 `?_ball=`(개발) → `params.ball` → 설정 `ball` → `classic` 순으로 정해 `ballskin.js`(늦게 읽음)의 `createDesignBall` 로 입힌다. **설정을 바꾸면 다음 경기의 `load` 부터** — 경기 중(일시정지 화면 포함)에는 그림을 받거나 셰이더를 새로 만들지 않는다(17장). 바로 바꾸는 `Chars.setBallDesign(id)` 는 보기 · 개발용(그 자리에서 받고 컴파일한다). 공 테두리 색은 경기장 바닥 밝기로 고른다(어두운 바닥이면 밝은 테).
+- 회전 꼬리(`SpinTrail`, `ballskin.js`): 떠 있는 공의 옆회전이 크면 감기는 실(감기는 쪽 = 옆회전 부호), 무회전 신호(`b.shot.knuckle` · `b.shot.wobble` · `b.knuckle` — sim 이 아직 주지 않음)면 떨리는 띠. 세계 시간 0.5 초 길이(슬로 · 높은 주사율에서도 같다). 설정 `ballTrail: 'off'` 면 그리지 않는다. 필살 슛 · 숨은 공에는 없다.
+- `phys`(질량 · 공기 저항 · 휘는 힘 · 무회전 흔들림 · 반발 배율, 모두 1 ± 0.12)는 **sim 이 읽기 전까지 그림만 바뀐다**. 연결 식(sim 담당): `k = pitch.airDrag × P.drag` (drag 는 k 에만), `mk = BALANCE.ball.magnus × P.magnus × (pitch.airDrag / airDragStd)`, 바운스 `e × P.bounce`, 차는 초속도 `÷ √P.mass`; 같은 슛의 사거리 · 체공 시간이 classic 대비 ±12 % 안인지 simtest 로 잰다. 공 id 는 경기 설정의 일부(같은 시드 + 같은 공 = 같은 경기).
 
 ### 12.4 `Fx` (`src/gfx/fx/index.js`)
 
@@ -2625,8 +2629,10 @@ strafe_l/r  uplegL.rz = +14 × cos θ, uplegR.rz = +14 × cos θ, 무릎 K 25, �
 `Animator` 위에 붙는 층이다 (`animator.mo`). 있으면 `Animator.sync` · `tick` 이 그쪽으로 가고, 없으면(읽지 못함) 14.1–14.2 의 두 층 섞기가 그대로 그린다. `chars.js` 는 `ensureLib` 에서 글자 그대로의 `import('./chars/motion.js')` 로 늦게 읽고, 선수마다 `new Motion(animator, { quality })` 를 붙인다.
 
 - `_syncActor`: `yaw = mo.yaw(p, yaw, frame, tp, alpha)`(보이는 방향 용수철) → 뿌리를 놓은 뒤 `mo.lean(root)`(기울임 · 디딤발 축의 뿌리 옮김) → 자세(`sync`) → 다시 뿌리 · `mo.lean(root)` → 보이면 `mo.post()`(발 IK · 디딤발 기록) → `updateMatrixWorld`.
-- 바탕 층 하나 + 관성 섞기(5차 곡선, 섞는 시간은 `MOTION.blend` 표), 걸음 섞임(속도 · 방향 · 위상), 이어지는 덧입힘(바라보기 · 맞은 흔들림 · 버둥 · 발 IK). 프레임마다 새 객체를 만들지 않는다.
-- 동작 상태(킥 · 공중 · 타격 · 밀치기 · 슬라이딩 · 필살기 · GK 다이빙 · 회피 · 돌기)에서는 보이는 방향의 차와 뿌리 옮김이 접촉(시작) 틱까지 0 이 된다 — 그 프레임의 방향 · 자리는 sim 그대로.
+- 바탕 층 하나 + 관성 섞기(5차 곡선, 섞는 시간은 `MOTION.blend` 표), 걸음 섞임(속도 · 방향 · 위상; 서기 ↔ 걸음 무게와 사슬 속도는 2차 임계 감쇠 용수철), 이어지는 덧입힘(바라보기 · 맞은 흔들림 · 버둥 · 발 IK — IK 는 높음 · 최고 품질만). 프레임마다 새 객체를 만들지 않는다.
+- **접촉 프레임 약속**: `kick` · `strike` 에 들어갈 때의 섞임은 sim 의 상태 시계(`stateTick`)로 진행하고 시간은 접촉까지 남은 틱 × 0.85 이하 — 다리 · 골반 · 몸통은 접촉 틱 앞에서 섞임이 끝나 그 프레임은 클립 그대로다(팔 · 손만 `armT` 0.1 s). 차는 발은 animmap `kickFoot` 이 sim `footFor` 와 같은 식으로 들어올 때 고른다.
+- 동작 상태(킥 · 공중 · 타격 · 밀치기 · 슬라이딩 · 필살기 · GK 다이빙 · 회피 · 돌기)에서는 보이는 방향의 차 · 기울임 · 뿌리 옮김 · 아래몸 비틀기가 접촉(시작) 틱까지 0 이 된다 — 그 프레임의 방향 · 자리는 sim 그대로. 보이는 방향은 sim 방향을 넘어서지 않는다(넘침 없음); 앞먹임은 보간한 sim 방향의 프레임 미분이라 느린 선수(`p.ts`) · 슬로에도 맞다.
+- 디딤발 잡기(`MOTION.pivot`): 몸(sim)이 거의 서 있을 때 자세가 바뀌며 디딘 발이 움직이는 몫을 보이는 뿌리 쪽으로 지우고(최대 0.4 m, `vmax` 로 되돌림), 멈춤 · 출발 섞임 동안 옮겨 가는 발을 두 뼈 IK 로 들어 한 걸음 딛게 한다. 걸음 클립의 발이 서기보다 높으면 골반을 내린다(`ground`, 최대 0.09 m).
 - probe 가 읽는 칸: `animator.layerW`(바탕 층이 다 들어온 몫), `locoDomW`(걸음 섞임의 으뜸 클립 무게), `fadeLen`, `cur.name` · `cur.tau`.
 - 수치 · 전후 측정 · 다음 팀을 위한 동작 칸: ANIM 13장.
 

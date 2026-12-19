@@ -14,12 +14,21 @@
 //                  programs growing after the steady measure (marks excluded: in a match fx builds them before begin), __hk.errors.
 //   --match        each pitch at high and low: steady play, forced goal (peak), golden, an ultimate, full time.
 //                  Fails over 85% of BUDGET (8.1 whole-frame table) or when programs grow on a stadium-only event (goal / golden / full time).
-//   --alloc        high grass + low beach: retained heap slope over 60 s of auto play ≤ 1 MB/min (that minute is also the V8 warm-up).
+//                  Full time (RV-07): the sim is held at the full-time cue and the view modules (stage, chars, fx, camera) run 7 s of
+//                  frames, so the finale (shells, beams, confetti, ticker) is measured over its whole timeline before the result scene.
+//   --alloc        high grass + low beach: retained heap (RV-02): precise memory, 60 s warm-up excluded, then 10 samples over 90 s
+//                  of auto play with a forced GC before each. Gate: what stadium code allocated in that window and still holds (the
+//                  sampling heap profiler without the 'collected' flags keeps only live samples; inclusive attribution) ≤ 1 MB/min.
+//                  The whole-page least-squares slope is reported (warn > 1, fail > 3 MB/min): it also holds V8 compiled code and
+//                  Blink font tables still warming up, which a heap snapshot diff puts outside any JS object.
 //                  Then bytes attributed to stadium files (src/gfx/stage/**, fx/decals.js, fx/marks.js, fx/kickup.js) by the CDP sampling
-//                  heap profiler, two ways:
+//                  heap profiler, inclusive (RV-03): any stadium frame on the allocating stack counts (three.js / particles.js work done
+//                  for stadium code included), three ways:
 //                  · code (gate ≤ 320 KB per 10 s, warn over the spec's 32): stage.update + fx.update called 3000× on the last live frame
 //                    once V8 has optimised them — what the code itself allocates per frame (objects, arrays, closures, and the double
 //                    V8 boxes for each three.js uniform write or double call argument, ≈ 16 B each);
+//                  · events (gate ≤ 32 KB per 10 s): the events of 10 s of play recorded, then replayed 10× through stage.onEvent and
+//                    fx.onEvent (marks · kick-up);
 //                  · play (reported, warn > 32 KB per 10 s): 600 ticks of auto play. This one is mostly V8 tiering, not code: when the
 //                    sim gives a match object a new shape (m.cine, players …) every compiled reader deopts, and a once-per-frame
 //                    function waits ~500 calls in the baseline tier, where every double operation boxes a HeapNumber.
@@ -36,7 +45,8 @@ import { createRequire } from 'node:module';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
-const LAUNCH_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+// --enable-precise-memory-info: without it performance.memory is quantised and cached (RV-02: the old slope always read 0)
+const LAUNCH_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info'];
 const ALL_PITCHES = ['grass', 'dirt', 'beach', 'moon', 'ice', 'volcano', 'palace', 'desert'];
 const ALL_TIERS = ['low', 'mid', 'high', 'ultra'];
 const QUICK_PITCHES = ['grass', 'beach', 'moon', 'volcano'];
@@ -300,7 +310,30 @@ async function runMatch(o) {
       r.full = { dc: 0, tris: 0, prog: 0, tex: 0 };
       if (live) {
         await page.evaluate(() => window.__hk.scenario({ type: 'phase', phase: 'fulltime' }));
-        await stepMax(page, 180, 30, r.full);
+        // RV-07: step only until the full-time cue has reached the stage, then hold the sim (the result scene would replace the
+        // match) and run the view modules for 7 s of frames, rendering every 10th — the whole finale timeline
+        r.full.cueTicks = await page.evaluate(() => window.__hk.stepUntil((m, ev) => m.phase === 'fulltime' || m.phase === 'ended' || ev.some((e) => (e.type === 'whistle' && e.kind === 'full') || e.type === 'matchEnd'), 240));
+        const held = await page.evaluate(() => {
+          const hk = window.__hk, c = hk.ctx, m = hk.match;
+          if (!m) return null;
+          const mods = [c.stage, c.chars, c.fx, c.camera].filter(Boolean);
+          const f = { now: 0, dt: 1 / 60, rawDt: 1 / 60, worldDt: 1 / 60, alpha: 1, steps: 1, paused: false, silent: true };
+          const acc = { dc: 0, tris: 0, prog: 0, tex: 0, frames: 0, bursts: 0, crowdFx: 0 };
+          for (let i = 0; i < 420; i++) {
+            f.now += 1000 / 60;
+            for (const mod of mods) { if (mod.sync) mod.sync(m, 1, f); if (mod.update) mod.update(f.dt, f); }
+            if (i % 10 === 9) {
+              c.stage.render(f);
+              const n = c.stage.info();
+              acc.dc = Math.max(acc.dc, n.drawCalls); acc.tris = Math.max(acc.tris, n.triangles); acc.prog = Math.max(acc.prog, n.programs); acc.tex = Math.max(acc.tex, n.textureMB);
+              if (n.stadium) { acc.bursts = Math.max(acc.bursts, n.stadium.burstsAlive || 0); acc.crowdFx = Math.max(acc.crowdFx, n.stadium.crowdFx || 0); }
+            }
+            acc.frames++;
+          }
+          return acc;
+        });
+        if (held) Object.assign(r.full, held); else r.full.stopped = 'no match at the full-time cue';
+        if (held && !held.bursts) warn('match', `${id}: full time held 7 s but no stadium bursts were alive`);
       } else r.full.skipped = 'match already ended in golden time';
       const F = FRAME[tier];
       for (const k of ['steady', 'goal', 'golden', 'ult', 'full']) {
@@ -339,41 +372,82 @@ async function runAlloc() {
       await page.evaluate(() => window.__hk.stepUntil(() => false, 300));
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('HeapProfiler.enable');
-      // retained heap slope over 60 s of play, GC at both ends. This minute is also the warm-up: per-frame code is measured
-      // once V8 has optimised it (baseline tiers box every double, which says nothing about steady play)
-      await cdp.send('HeapProfiler.collectGarbage');
-      const h0 = await page.evaluate(() => performance.memory.usedJSHeapSize);
+      // retained heap slope (RV-02): 60 s warm-up (V8 tiering, font / glyph tables, pools filling) excluded, then 10 samples, 10 s
+      // apart, each after a forced GC, read with --enable-precise-memory-info; least-squares slope in MB/min
       await page.evaluate(() => window.__hk.stepUntil(() => false, 3600));
+      const pts = [];
+      // attributable growth: the sampling heap profiler without the 'collected' flags keeps only samples whose objects are still
+      // alive when it stops — what the window allocated and retained. Bytes whose stack holds a stadium frame are the stadium's.
       await cdp.send('HeapProfiler.collectGarbage');
-      const h1 = await page.evaluate(() => performance.memory.usedJSHeapSize);
-      r.slopeMBperMin = +((h1 - h0) / 1048576).toFixed(2);
-      if (r.slopeMBperMin > 1) fail('alloc', `${id}: heap slope ${r.slopeMBperMin} MB/min > 1`);
-      const sampled = async (run, calls) => {
+      await cdp.send('HeapProfiler.startSampling', { samplingInterval: 2048 });
+      for (let k = 0; k < 10; k++) {
+        if (k) await page.evaluate(() => window.__hk.stepUntil(() => false, 600));
+        await cdp.send('HeapProfiler.collectGarbage');
+        await cdp.send('HeapProfiler.collectGarbage');
+        pts.push([k * 10 / 60, (await page.evaluate(() => performance.memory.usedJSHeapSize)) / 1048576]);
+      }
+      const kept = (await cdp.send('HeapProfiler.stopSampling')).profile;
+      let keptAll = 0, keptMine = 0;
+      const keptBy = new Map();
+      const walkKept = (n, owner) => {
+        const u = n.callFrame && n.callFrame.url ? n.callFrame.url : '';
+        const k = STADIUM_FILES.test(u) ? u.replace(/^.*?\/src\//, 'src/') + ':' + (n.callFrame.functionName || '?') : owner;
+        keptAll += n.selfSize;
+        if (k) { keptMine += n.selfSize; keptBy.set(k, (keptBy.get(k) || 0) + n.selfSize); }
+        for (const c of n.children || []) walkKept(c, k);
+      };
+      walkKept(kept.head, null);
+      const win = pts[pts.length - 1][0] - pts[0][0];
+      r.retainedStadiumMBperMin = +(keptMine / 1048576 / win).toFixed(3);
+      r.retainedAllMBperMin = +(keptAll / 1048576 / win).toFixed(3);
+      r.retainedTop = [...keptBy.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${(v / 1024).toFixed(1)} KB`);
+      const mx = pts.reduce((a, q) => a + q[0], 0) / pts.length, my = pts.reduce((a, q) => a + q[1], 0) / pts.length;
+      const sxy = pts.reduce((a, q) => a + (q[0] - mx) * (q[1] - my), 0), sxx = pts.reduce((a, q) => a + (q[0] - mx) * (q[0] - mx), 0);
+      r.slopeMBperMin = +(sxy / sxx).toFixed(2);
+      r.heapMB = pts.map((q) => +q[1].toFixed(2));
+      if (r.heapMB.every((v) => v === r.heapMB[0])) fail('alloc', `${id}: heap reading did not move at all — performance.memory is not precise`);
+      // gate: growth attributable to stadium code ≤ 1 MB/min. The whole-page slope also holds V8 compiled code and Blink font /
+      // glyph tables still warming up (heap snapshot diff, RV-02): reported, warned over 1, failed over 3 MB/min as a backstop
+      if (r.retainedStadiumMBperMin > 1) fail('alloc', `${id}: stadium code retained ${r.retainedStadiumMBperMin} MB/min > 1 (${r.retainedTop.join(', ')})`);
+      if (r.slopeMBperMin > 3) fail('alloc', `${id}: whole-page heap slope ${r.slopeMBperMin} MB/min > 3 (${r.heapMB.join(' → ')})`);
+      else if (r.slopeMBperMin > 1) warn('alloc', `${id}: whole-page heap slope ${r.slopeMBperMin} MB/min (stadium-attributed retained ${r.retainedStadiumMBperMin} MB/min; JS objects retained by anyone ${r.retainedAllMBperMin} MB/min — the rest is V8 code / Blink tables)`);
+      // root: count only stacks under that function (the page's own rAF render between CDP calls is not the code under test)
+      const sampled = async (run, calls, root = null) => {
         await cdp.send('HeapProfiler.collectGarbage');
         await cdp.send('HeapProfiler.startSampling', { samplingInterval: 1024, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
         await run();
         const { profile } = await cdp.send('HeapProfiler.stopSampling');
         const by = new Map();
-        let total = 0;
-        const walk = (n) => {
+        let total = 0, leaf = 0;
+        // inclusive (RV-03): a node's bytes go to the nearest stadium frame on its stack (itself or an ancestor)
+        const walk = (n, owner, inRoot) => {
           const u = n.callFrame && n.callFrame.url ? n.callFrame.url : '';
-          total += n.selfSize;
-          if (STADIUM_FILES.test(u)) {
-            const k = u.replace(/^.*?\/src\//, 'src/') + ':' + (n.callFrame.functionName || '?');
-            by.set(k, (by.get(k) || 0) + n.selfSize);
+          const ok = inRoot || !root || (n.callFrame && n.callFrame.functionName === root);
+          const mine = STADIUM_FILES.test(u);
+          const k = mine ? u.replace(/^.*?\/src\//, 'src/') + ':' + (n.callFrame.functionName || '?') : owner;
+          if (ok) {
+            total += n.selfSize;
+            if (mine) leaf += n.selfSize;
+            if (k) by.set(k, (by.get(k) || 0) + n.selfSize);
           }
-          for (const c of n.children || []) walk(c);
+          for (const c of n.children || []) walk(c, k, ok);
         };
-        walk(profile.head);
+        walk(profile.head, null, false);
         const per10 = 600 / calls;   // KB per 600 frames
         const stadium = [...by.values()].reduce((s, v) => s + v, 0);
         return {
-          stadium: +((stadium * per10) / 1024).toFixed(1), total: +((total * per10) / 1024).toFixed(1),
+          stadium: +((stadium * per10) / 1024).toFixed(1), leaf: +((leaf * per10) / 1024).toFixed(1), total: +((total * per10) / 1024).toFixed(1),
           top: [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `${k} ${((v * per10) / 1024).toFixed(1)} KB`),
         };
       };
-      // play: 600 live ticks (tier-dependent, reported)
+      // play: 600 live ticks (tier-dependent, reported); the events those ticks deliver are recorded for the event gate
+      await page.evaluate(() => {
+        const st = window.__hk.ctx.stage, so = st.onEvent, rec = [];
+        st.onEvent = function (ev, m) { if (rec.length < 4000) rec.push(ev); return so.call(this, ev, m); };
+        window.__hkEv = { rec, restore() { delete st.onEvent; if (st.onEvent !== so) st.onEvent = so; } };
+      });
       const play = await sampled(() => page.evaluate(() => window.__hk.stepUntil(() => false, 600)), 600);
+      await page.evaluate(() => window.__hkEv.restore());
       r.playKBper10s = play.stadium; r.playTotalKBper10s = play.total; r.playTop = play.top;
       if (play.stadium > 32) warn('alloc', `${id}: play ${play.stadium} KB / 10 s attributed to stadium files (V8 tiering after sim-shape deopts; code gate below) — ${play.top.slice(0, 3).join(', ')}`);
       // code: the per-frame entry points on the last live frame, optimised (gate)
@@ -382,22 +456,38 @@ async function runAlloc() {
         st.update = function (dt, f) { k.sdt = dt; k.sf = f; return so.call(this, dt, f); };
         fx.update = function (dt, f) { k.fdt = dt; k.ff = f; return fo.call(this, dt, f); };
         window.__hkAlloc = { k, restore() { delete st.update; delete fx.update; if (st.update !== so) st.update = so; if (fx.update !== fo) fx.update = fo; },
-          run(n) { for (let i = 0; i < n; i++) { so.call(st, k.sdt, k.sf); fo.call(fx, k.fdt, k.ff); } } };
+          run: function hkAllocRun(n) { for (let i = 0; i < n; i++) { so.call(st, k.sdt, k.sf); fo.call(fx, k.fdt, k.ff); } } };
       });
       await page.evaluate(() => window.__hk.stepUntil(() => false, 3));
       await page.evaluate(() => { window.__hkAlloc.restore(); window.__hkAlloc.run(6000); });
-      const code = await sampled(() => page.evaluate(() => window.__hkAlloc.run(3000)), 3000);
+      const code = await sampled(() => page.evaluate(() => window.__hkAlloc.run(3000)), 3000, 'hkAllocRun');
       r.stadiumKBper10s = code.stadium; r.totalKBper10s = code.total; r.top = code.top;
       // spec target 32 KB / 10 s (≈ 3 boxed doubles a frame for all stadium code) is reported; the gate is a 10× regression guard:
       // the remainder is V8 boxing a double per three.js uniform write / double call argument, not objects the code makes
+      r.stadiumLeafKBper10s = code.leaf;
       if (r.stadiumKBper10s > 320) fail('alloc', `${id}: code ${r.stadiumKBper10s} KB / 10 s attributed to stadium files > 320 (${r.top.slice(0, 3).join(', ')})`);
       else if (r.stadiumKBper10s > 32) warn('alloc', `${id}: code ${r.stadiumKBper10s} KB / 10 s > spec target 32 (${r.top.slice(0, 3).join(', ')})`);
+      // events (RV-03): the recorded 10 s of events replayed 10× through the stadium event entry points (stage.onEvent: arena,
+      // crowd mood, crowd fx, ambience, director; fx.decals.onEvent: marks + kick-up), warmed first. Goals / whistles are skipped
+      // (their cue sheets build ticker strings once per goal — not steady-state traffic).
+      r.events = await page.evaluate(() => {
+        const ev = window.__hkEv.rec.filter((e) => e.type !== 'goal' && e.type !== 'whistle' && e.type !== 'phase' && e.type !== 'kickoff' && e.type !== 'matchEnd');
+        const c = window.__hk.ctx, m = window.__hk.match, st = c.stage, d = c.fx && c.fx.decals;
+        window.__hkEvRun = function hkEvRun(reps) { for (let r = 0; r < reps; r++) for (let i = 0; i < ev.length; i++) { st.onEvent(ev[i], m); if (d) d.onEvent(ev[i], m, c.fx); } };
+        window.__hkEvRun(20);
+        const by = {};
+        for (const e of ev) by[e.type] = (by[e.type] || 0) + 1;
+        return { n: ev.length, by };
+      });
+      const evs = await sampled(() => page.evaluate(() => window.__hkEvRun(10)), 6000, 'hkEvRun');   // 10 reps of 600 frames
+      r.eventKBper10s = evs.stadium; r.eventLeafKBper10s = evs.leaf; r.eventTop = evs.top;
+      if (r.eventKBper10s > 32) fail('alloc', `${id}: events ${r.eventKBper10s} KB / 10 s attributed (inclusive) to stadium files > 32 (${evs.top.slice(0, 3).join(', ')})`);
     } catch (e) {
       fail('alloc', `${id}: ${String(e).split('\n')[0].slice(0, 200)}`);
     }
     for (const e of rec.errs) fail('alloc', `${id}: console ${e}`);
     out.push(r);
-    log(`alloc ${id}: code ${r.stadiumKBper10s} KB/10s [${(r.top || []).slice(0, 3).join(' | ')}]; play ${r.playKBper10s} KB/10s of ${r.playTotalKBper10s} page [${(r.playTop || []).slice(0, 3).join(' | ')}]; slope ${r.slopeMBperMin} MB/min`);
+    log(`alloc ${id}: code ${r.stadiumKBper10s} KB/10s (leaf ${r.stadiumLeafKBper10s}) [${(r.top || []).slice(0, 3).join(' | ')}]; events ${r.eventKBper10s} KB/10s (${r.events && r.events.n} ev) [${(r.eventTop || []).slice(0, 3).join(' | ')}]; play ${r.playKBper10s} KB/10s of ${r.playTotalKBper10s} page [${(r.playTop || []).slice(0, 3).join(' | ')}]; slope ${r.slopeMBperMin} MB/min (${(r.heapMB || []).join(' ')}), retained stadium ${r.retainedStadiumMBperMin} MB/min of ${r.retainedAllMBperMin} [${(r.retainedTop || []).slice(0, 2).join(' | ')}]`);
     await page.close();
   }
   report.modes.alloc = out;

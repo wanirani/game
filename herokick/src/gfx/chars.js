@@ -175,6 +175,7 @@ export class Chars {
       await preloadPlateFont(heroes.map(plateLetter).join(''));
       const elements = new Set();
       for (const s of (info && info.specials) || []) if (s && s.element && (s.kind === 'shot' || s.kind === 'ultimate' || !s.kind)) elements.add(s.element);
+      this.ballView.pitch = (info && info.pitch) || null;
       const ballP = this.ballView.load([...elements]);
       for (const e of this.pool) e.busy = false;
       this.prepared = await Promise.all(ids.map((id, i) => this._acquire(heroes[i] || { id }, kits[i < 5 ? 0 : 1], i % 5 === 0 ? 'GK' : 'FIELD', i)));

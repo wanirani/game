@@ -1,6 +1,8 @@
 // src/gfx/stage/weather.js — 날씨 입자 (pitch.look.weather · 17.1절 weatherScale). 담당 gfx-stage.
 // 입자 하나 = 점 하나. 자리는 셰이더가 시간으로 계산해 상자 안을 감아 돈다 — 프레임마다 CPU 일이 없다.
 // 세계 시간(frame.worldDt)으로 흐르므로 시간 정지 · 히트스톱에 함께 멈춘다. 모래바람(gust)이 불면 빨라지고 짙어진다.
+// fix-stadium V3 · V9: 공보다 크게 보이는 입자가 없다 — 화면 크기 상한(maxPx, 720p 기준 px, 해상도에 비례), 카메라 앞 near~far m 은
+// 서서히 사라지고, 경기 높이(2.4 m 아래)의 입자는 옅어진다. 꽃잎은 원이 아니라 돌고 뒤집히는 꽃잎 모양(shape 1)이다.
 
 import * as THREE from '../three.js';
 import { col, hdr, seeded } from './util.js';
@@ -11,18 +13,20 @@ export const WEATHER = Object.freeze({
   vacuum: null,
   dusty: { count: 380, color: '#D9B985', alpha: 0.35, size: 0.09, vel: [0.6, 0.05, 0.2], sway: 0.25, box: [56, 6, 36] },
   sea_breeze: { count: 220, color: '#FFFFFF', alpha: 0.4, size: 0.06, vel: [1.2, 0.1, 0.4], sway: 0.3, box: [56, 7, 36] },
-  snow: { count: 1500, color: '#FFFFFF', alpha: 0.85, size: 0.1, vel: [0.25, -1.1, 0.1], sway: 0.5, box: [60, 16, 40] },
+  snow: { count: 1500, color: '#FFFFFF', alpha: 0.75, size: 0.07, vel: [0.25, -1.1, 0.1], sway: 0.5, box: [60, 16, 40], maxPx: 5, near: [5, 11], band: 0.45 },
   embers: { count: 420, color: '#FF7A2A', alpha: 0.9, size: 0.08, vel: [0.1, 1.2, 0.05], sway: 0.6, box: [60, 12, 40], glow: 3.0 },
-  petals: { count: 360, color: '#FFB7C9', alpha: 0.9, size: 0.12, vel: [0.5, -0.55, 0.15], sway: 0.9, box: [56, 12, 36] },
+  petals: { count: 320, color: '#FFB7C9', alpha: 0.95, size: 0.17, vel: [0.5, -0.55, 0.15], sway: 0.9, box: [56, 12, 36], maxPx: 14, near: [3.5, 8], band: 0.7, shape: 1 },
   heat_haze: { count: 260, color: '#F4DDA4', alpha: 0.3, size: 0.07, vel: [0.4, 0.15, 0.1], sway: 0.35, box: [56, 5, 36] },
   motes: { count: 160, color: '#D8DEEE', alpha: 0.55, size: 0.06, vel: [0.08, 0.03, 0.05], sway: 0.5, box: [56, 6, 36] },   // moon dust (stage show, no gravity)
 });
 
 const VERT = /* glsl */ `
 attribute vec4 aSeed;
-uniform float uTime, uSize, uScale, uSway;
+uniform float uTime, uSize, uScale, uSway, uMaxPx, uBand;
+uniform vec2 uNear;
 uniform vec3 uVel, uBox, uCenter, uGust;
 varying float vAlpha;
+varying vec3 vRot;                 // petal: cos, sin of the spin, flip (edge-on 0.2 … face-on 1)
 #include <fog_pars_vertex>
 void main() {
   vec3 v = uVel + uGust;
@@ -35,22 +39,41 @@ void main() {
   world.y = p.y + uBox.y * 0.5 + 0.05;
   vec4 mvPosition = viewMatrix * vec4(world, 1.0);
   gl_Position = projectionMatrix * mvPosition;
-  gl_PointSize = uSize * uScale / max(0.5, -mvPosition.z) * (0.6 + aSeed.w * 0.8);
+  float px = uSize * uScale / max(0.5, -mvPosition.z) * (0.6 + aSeed.w * 0.8);
+  gl_PointSize = min(px, uMaxPx * uScale / 989.0);        // 989 = uScale at 720p / fov 40
   vec3 q = abs(p / uBox) * 2.0;
   vAlpha = 1.0 - smoothstep(0.75, 1.0, max(q.x, max(q.y, q.z)));
+  vAlpha *= smoothstep(uNear.x, uNear.y, -mvPosition.z);   // nothing drifts across the lens
+  vAlpha *= mix(uBand, 1.0, smoothstep(1.2, 2.6, world.y)); // softer where the ball and players are
+  float sp = uTime * (1.2 + aSeed.y * 2.4) + ph * 3.0;
+  vRot = vec3(cos(sp), sin(sp), 0.2 + 0.8 * abs(cos(uTime * (1.6 + aSeed.x * 2.2) + ph)));
   #include <fog_vertex>
 }`;
 
 const FRAG = /* glsl */ `
 uniform vec3 uColor;
-uniform float uAlpha;
+uniform float uAlpha, uShape;
 varying float vAlpha;
+varying vec3 vRot;
 #include <fog_pars_fragment>
 void main() {
   vec2 c = gl_PointCoord - 0.5;
+  if (uShape > 0.5) {
+    // petal: a spinning teardrop with a notched tip, foreshortened by its flip; deeper at the base, pale at the tip
+    vec2 r = vec2(vRot.x * c.x - vRot.y * c.y, vRot.y * c.x + vRot.x * c.y);
+    r.x /= max(vRot.z, 0.2);
+    float w = 0.17 + 0.13 * smoothstep(-0.45, 0.2, r.y);
+    float e = length(vec2(r.x / w, (r.y + 0.03) / 0.44));
+    float notch = smoothstep(0.06, 0.02, abs(r.x)) * smoothstep(0.26, 0.36, r.y);
+    float a = smoothstep(1.0, 0.82, e) * (1.0 - notch);
+    if (a < 0.02) discard;
+    vec3 pc = mix(uColor * 0.82, mix(uColor, vec3(1.0), 0.55), smoothstep(-0.4, 0.35, r.y)) * (0.75 + 0.25 * vRot.z);
+    gl_FragColor = vec4(pc, uAlpha * vAlpha * a);
+  } else {
   float d = dot(c, c);
   if (d > 0.25) discard;
   gl_FragColor = vec4(uColor, uAlpha * vAlpha * smoothstep(0.25, 0.05, d));
+  }
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -71,6 +94,8 @@ export function buildWeather(look, quality) {
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     uTime: { value: 0 }, uSize: { value: def.size }, uScale: { value: 600 }, uSway: { value: def.sway },
+    uMaxPx: { value: def.maxPx || 7 }, uBand: { value: def.band ?? 0.85 }, uShape: { value: def.shape || 0 },
+    uNear: { value: new THREE.Vector2().fromArray(def.near || [2.5, 6]) },
     uVel: { value: new THREE.Vector3().fromArray(def.vel) }, uBox: { value: new THREE.Vector3().fromArray(def.box) },
     uCenter: { value: new THREE.Vector3() }, uGust: { value: new THREE.Vector3() },
     uColor: { value: def.glow ? hdr(def.color, def.glow) : col(def.color) }, uAlpha: { value: def.alpha },

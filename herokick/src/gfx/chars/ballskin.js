@@ -29,14 +29,23 @@ const BUMP = 0.9;                      // bumpScale — 이음매 홈이 가까�
 const MATTE = 0.5;                     // 거칠기 하한 — 반사가 짙은 조각을 띄우지 않게
 const DARK = 0.45;                     // 밉맵을 줄일 때 가장 어두운 값의 몫
 const RIM = 0.07;                      // 테두리 두께 (반지름 비)
+const RIM_LIGHT = 0xe9e4d8;            // 어두운 바닥의 테두리
 const LIFE = 0.5;                     // 꼬리 길이 (세계 초)
 const N = 40;                          // 꼬리 표본 수
 const CURL = Object.freeze({ from: 9, full: 32, minSpeed: 8, color: [0.72, 0.93, 1.0], thread: [1.35, 1.45, 1.5] });   // 실은 1 을 넘겨 블룸에 살짝 빛난다
 const KNUCKLE = Object.freeze({ minSpeed: 8, amp: 0.06, hz: 5.5, tumble: 2.4, color: [1.25, 1.18, 1.0] });
 const W_CORE = 0.075, W_THREAD = 0.024, R_HELIX = 0.085;
 
-/** → THREE.Mesh | null. 도감의 공을 r 반지름 구로. 그림이 없으면 null */
-export async function createDesignBall(id, r) {
+/** 경기장 바닥이 어두우면(현무암 화산 등) 밝은 테두리, 아니면 짙은 테두리. pitch = data 의 경기장 (없으면 짙은 테) */
+export function rimColorFor(pitch) {
+  const c = pitch && pitch.look && pitch.look.ground && pitch.look.ground.colors && pitch.look.ground.colors[0];
+  if (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c)) return OUTLINE_COLOR;
+  const v = parseInt(c.slice(1), 16), lum = (0.2126 * ((v >> 16) & 255) + 0.7152 * ((v >> 8) & 255) + 0.0722 * (v & 255)) / 255;
+  return lum < 0.3 ? RIM_LIGHT : OUTLINE_COLOR;
+}
+
+/** → THREE.Mesh | null. 도감의 공을 r 반지름 구로. 그림이 없으면 null. rim = 테두리 색 (rimColorFor) */
+export async function createDesignBall(id, r, rim = OUTLINE_COLOR) {
   const ball = getBall(id);
   if (!ball.asset || ball.id === BALL_DEFAULT) return null;
   const [map, bump] = await Promise.all([
@@ -56,11 +65,11 @@ export async function createDesignBall(id, r) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, SEG.w, SEG.h), mat);
   mesh.name = 'ball_' + ball.id;
   mesh.userData.ballId = ball.id;
-  // 테두리: 뒤집은 껍데기 (배우 외곽선과 같은 색) — 흰 공이 얼음 · 모래 · 같은 색 바닥에 묻히지 않는다
-  const rim = new THREE.Mesh(new THREE.SphereGeometry(r * (1 + RIM), 24, 16), new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide }));
-  rim.name = 'ball_rim';
-  rim.castShadow = false;
-  mesh.add(rim);
+  // 테두리: 뒤집은 껍데기 (밝은 바닥은 배우 외곽선과 같은 짙은 색, 어두운 바닥은 밝은 색) — 공이 같은 색 바닥에 묻히지 않는다
+  const edge = new THREE.Mesh(new THREE.SphereGeometry(r * (1 + RIM), 24, 16), new THREE.MeshBasicMaterial({ color: rim, side: THREE.BackSide }));
+  edge.name = 'ball_rim';
+  edge.castShadow = false;
+  mesh.add(edge);
   return mesh;
 }
 

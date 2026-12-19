@@ -37,6 +37,7 @@ export const MOTION = Object.freeze({
     idleSwap: 0.3,      // 걸음 섞임 안에서 서기 클립이 바뀜 (ready · idle · gk_ready)
     kick: Object.freeze([0.02, 0.11, 0.85]),
     strike: Object.freeze([0.02, 0.1, 0.85]),
+    armT: 0.1,          // 킥 · 타격(상태 시계 섞기)의 팔 · 손만은 이만큼 (다리 · 골반 · 몸통은 접촉 틱 앞에서 끝난다)
     hit: 0.08,
     gk: 0.1,
     air: 0.13,
@@ -64,7 +65,9 @@ export const MOTION = Object.freeze({
     fast: Object.freeze([3.6, 5.2]),     // 이보다 빠르면 옆 · 뒷걸음 대신 앞 (sim 이 곧 몸을 돌린다)
     turnFwd: Object.freeze([5, 10]),     // sim 이 이만큼 빨리 도는 중이면(rad/s) 옆 · 뒷걸음 대신 앞 — 꺾을 때 다리가 옆걸음으로 깜박이지 않게
     turnStep: Object.freeze([4, 10]), turnStepW: 0.3, turnR: 0.2, turnTau: 0.1,   // 제자리 돌기(고른 회전 속도 rad/s): 걸음 무게와 발 위상(돈 각 × 반지름)
-    moveTau: 0.02, stopTau: 0.07,        // 서기 ↔ 걸음 무게를 고르는 시간 (출발 · 멈춤 — 멈출 때 디딘 발은 stance 가 잡는다)
+    // 서기 ↔ 걸음 무게 · 걸음 사슬 속도는 2차(임계 감쇠 용수철, ω /s)로 고른다 — 1차로 고르면 sim 의 틱마다 꺾이는 가속(0.5 m/s/틱)이
+    // 무게의 기울기를 틱마다 끊어 팔 · 골반이 튀었다. moveOmega = [출발, 멈춤] (멈출 때 디딘 발은 stance 가 잡는다), gaitOmega = 걷기 · 달리기 · 질주 몫
+    moveOmega: Object.freeze([60, 24]), gaitOmega: 22,
     cut: 0.02,                           // 이보다 작은 칸 무게는 부드럽게 0 으로 (나머지를 다시 1 로) — 거의 0 인 칸을 믹서가 프레임마다 계산하지 않게
     // 걸음 클립마다 잰 가장 낮은 발 높이가 서기보다 높으면 골반을 그만큼 내린다 (질주 · 달리기 클립의 발이 땅에 닿지 않아 떠 보였다)
     ground: Object.freeze({ on: true, max: 0.09 }),
@@ -88,7 +91,7 @@ export const MOTION = Object.freeze({
    * 잡기로 쌓는 어긋남은 lockMax m 까지 (넘는 몫은 발이 미끄러진다 — 다음 출발 때 남은 어긋남이 발을 쓸던 것)
    * 멈추는 섞임 동안 다른 발(옮겨 가는 발)은 그 빠르기 × liftK 만큼(최대 liftMax m) 두 뼈 IK 로 들어 올린다 — 서기 자세로 한 걸음 딛는다
    */
-  pivot: Object.freeze({ on: true, tau: 0.3, tauAir: 0.06, tauOff: 0.05, max: 0.4, plant: 0.12, lockV: Object.freeze([0.35, 0.9]), rotV: Object.freeze([1.0, 2.6]), tauRun: 0.15, lockMax: 0.3, vmax: 0.45, step: 0.25, liftK: 0.035, liftMax: 0.12 }),
+  pivot: Object.freeze({ on: true, tau: 0.3, tauAir: 0.06, tauOff: 0.05, max: 0.4, plant: 0.12, lockV: Object.freeze([0.35, 0.9]), rotV: Object.freeze([1.0, 2.6]), tauRun: 0.15, lockMax: 0.3, vmax: 0.45, step: 0.25, liftK: 0.02, liftMax: 0.08, liftTau: 0.07 }),
   flinch: Object.freeze({ omega: 16, zeta: 0.45, light: 5, heavy: 8 }),
   upperTau: 0.07,
 });
@@ -102,6 +105,7 @@ const LYING = new Set(['knockdown', 'launched', 'blown_away', 'gk_dive_l', 'gk_d
 const ACTION_YAW = new Set(['kick', 'aerial', 'strike', 'barge', 'slide', 'special', 'gkDive', 'dodge', 'spin']);
 const LEAN_STATES = new Set(['idle', 'move', 'charge']);
 const LOOK_W = Object.freeze({ idle: 1, move: 1, charge: 0.6, kick: 0.4, aerial: 0, strike: 0.7, barge: 0.5, slide: 0.3, dodge: 0, spin: 0.3, stagger: 0, launched: 0, down: 0, getup: 0.3, stun: 0.2, gkDive: 0, gkHold: 0.6, emote: 0.3, out: 0.2, special: 0 });
+const ARM_KEYS = new Set(['shoulderL', 'armL', 'forearmL', 'handL', 'shoulderR', 'armR', 'forearmR', 'handR']);
 const OV_NAMES = ['header_nod', 'reach_ball', 'charge_lean', 'charge_ki', 'pant', 'head_down', 'strain'];
 
 // ───────────────────────── 작은 도구 (프레임마다 쓰는 임시 객체는 모듈에 하나씩) ─────────────────────────
@@ -128,8 +132,9 @@ function canon(rig, k, rx, ry, rz) {
 function chest(rig, rx, ry, rz) { canon(rig, 'spine', rx / 3, ry / 3, rz / 3); canon(rig, 'spine1', rx / 3, ry / 3, rz / 3); canon(rig, 'spine2', rx / 3, ry / 3, rz / 3); }
 
 /** 임계 감쇠 용수철의 닫힌 꼴 한 걸음 (목표는 프레임 동안 그대로) → SPR = [x, v] */
-function spring(x, v, target, omega, dt) {
+function spring(x, v, target, omega, dt, noCross = false) {
   const e = x - target, f = Math.exp(-omega * dt);
+  if (noCross && (e > 0 ? v < -omega * e : e < 0 && v > -omega * e)) v = -omega * e;   // 넘침 없음: 해가 목표를 지나지 않게 (0 · 1 에서 잘려 꺾이지 않게)
   SPR[0] = target + (e + (v + omega * e) * dt) * f;
   SPR[1] = (v - omega * (v + omega * e) * dt) * f;
   return SPR;
@@ -191,8 +196,10 @@ export class Motion {
     this.src = A.src;
     const rig = (this.rig = A.actor.rig || null);
     const bones = [];
-    if (rig) for (const k of CANON_KEYS) if (rig.bones[k]) bones.push(rig.bones[k].bone);
+    const arms = [];                                 // 팔 · 손 (킥 · 타격의 섞임을 조금 길게 — 다리는 접촉 틱에 정확히)
+    if (rig) for (const k of CANON_KEYS) if (rig.bones[k]) { bones.push(rig.bones[k].bone); arms.push(ARM_KEYS.has(k) ? 1 : 0); }
     this.bones = bones;
+    this.armM = Uint8Array.from(arms);
     const n = (this.n = bones.length);
     this.tq = new Float64Array(4 * n); this.pq = new Float64Array(4 * n); this.pq2 = new Float64Array(4 * n); this.lq = new Float64Array(4 * n);
     this.ax = new Float64Array(3 * n); this.cf = new Float64Array(6 * n); this.on = new Uint8Array(n);
@@ -202,7 +209,7 @@ export class Motion {
     this.lcf = new Float64Array(6); this.lon = 0; this.liftP = 0; this.liftP2 = 0;
     const M = rig && rig.hips ? rig.hips.M.elements : null;
     this.posScale = M ? hyp3(M[0], M[1], M[2]) || 1 : 1;
-    this.iT = 0; this.it = 0; this.iOn = false; this.has = 0; this.pdt = 0;
+    this.iT = 0; this.it = 0; this.iOn = false; this.has = 0; this.pdt = 0; this.bT = new Float64Array(n); this.iTl = 0;
     this.ovW = new Float64Array(OV_NAMES.length);   // 덧입힘 무게 (OV_NAMES 차례)
     // 상태 시계 섞기 (킥 · 타격): 섞임 진행을 sim 의 stateTick 으로 — tcS = 이번 섞임이 상태 시계면 그 시작 s, 아니면 −1
     this.iClk = false; this.is0 = 0; this.isP = 0; this.tcS = -1; this.nGuard = 0;
@@ -212,7 +219,7 @@ export class Motion {
     this.sl = LOCO_SLOTS.map((name, i) => ({ name, actual: null, action: null, D: 1, cyc: MOTION.loco.cyc[i], t0: 0, r: 1, tau: 0, lo: 0 }));
     this.legM = 0; this.idleFt = null;
     this.W = new Float64Array(8); this.CW = new Float64Array(8);
-    this.phi = 0; this.vS = 0; this.ballW = 0; this.dir = new Float64Array([1, 0, 0, 0]); this.dirT = new Float64Array([1, 0, 0, 0]);
+    this.phi = 0; this.vS = 0; this.vG = 0; this.vGv = 0; this.mWv = 0; this.ballW = 0; this.dir = new Float64Array([1, 0, 0, 0]); this.dirT = new Float64Array([1, 0, 0, 0]);
     this.lx = 0; this.lz = 0; this.posOk = false; this.idleName = null; this.moveW = 0; this.yawSpd = 0; this.wd = 0;
     this.emoteMv = false;
     // 윗몸 층 (맞음 · 세리머니를 걸음 위에)
@@ -231,6 +238,7 @@ export class Motion {
     this.ikOn = false; this.ikElig = false; this.ikDt = 0;
     this.ox = 0; this.oz = 0; this.pfx = 0; this.pfz = 0; this.pvOk = false; this.pvAir = false; this.pvElig = false;
     // 디딤발 잡기: 지난 프레임 디딘 발의 세계 자리 · 어느 발(−1 = 없음) · 이번 프레임 되돌림이 옮긴 몫 · 잡기 세기(몸 속도)
+    this.lf = new Float64Array(2);   // 발마다 고른 들어 올림 (m)
     this.fp = new Float64Array(4); this.flI = -1; this.odx = 0; this.odz = 0; this.lockW = 0; this.stopping = false; this.starting = false; this.stI = -1;
     this.feet = ['L', 'R'].map((s) => ({
       up: rig && rig.bones['upleg' + s] ? rig.bones['upleg' + s].bone : null,
@@ -249,7 +257,7 @@ export class Motion {
   /** 새 경기 · 되감기: 섞임 · 용수철을 비운다 (믹서와 구운 클립은 남긴다) */
   reset() {
     this.dirty = true;
-    this.yawOk = false; this.yawVel = 0; this.posOk = false; this.vS = 0; this.ballW = 0; this.phi = 0; this.moveW = 0; this.yawSpd = 0; this.wd = 0;
+    this.yawOk = false; this.yawVel = 0; this.posOk = false; this.vS = 0; this.vG = 0; this.vGv = 0; this.mWv = 0; this.ballW = 0; this.phi = 0; this.moveW = 0; this.yawSpd = 0; this.wd = 0;
     this.dir[0] = 1; this.dir[1] = this.dir[2] = this.dir[3] = 0;
     this.svx = this.svz = this.sax = this.saz = 0; this.pitch = this.roll = 0; this.leanW = 0; this.qLean.identity();
     const L = this.lk; L.yaw = L.pitch = L.vy = L.vp = L.w = 0;
@@ -259,7 +267,7 @@ export class Motion {
     for (const f of this.feet) { f.locked = false; f.w = 0; }
     this.idleName = null;
     this.ox = this.oz = 0; this.pvOk = false; this.pvElig = false; this.flI = -1; this.odx = this.odz = 0; this.lockW = 0; this.stopping = false; this.starting = false;
-    this.actF = -1; this.gnd = 0; this.iClk = false; this.tcS = -1; this.ovW.fill(0);
+    this.actF = -1; this.gnd = 0; this.iClk = false; this.tcS = -1; this.ovW.fill(0); this.lf.fill(0);
   }
 
   /** 바깥(Actor.pose 등)이 무게를 바꿨다: 다음 프레임에 모두 지우고 섞지 않고 시작 */
@@ -572,7 +580,7 @@ export class Motion {
     if (v <= anchors[0][1]) { CW[anchors[0][0]] += scale; return; }
     for (let i = 0; i < n - 1; i++) {
       const a = anchors[i], b = anchors[i + 1];
-      if (v <= b[1]) { const u = (v - a[1]) / (b[1] - a[1]); CW[a[0]] += scale * (1 - u); CW[b[0]] += scale * u; return; }
+      if (v <= b[1]) { const u0 = (v - a[1]) / (b[1] - a[1]), u = u0 * u0 * (3 - 2 * u0); CW[a[0]] += scale * (1 - u); CW[b[0]] += scale * u; return; }   // smoothstep — 무게가 기준 속도에서 꺾이지 않게
     }
     CW[anchors[n - 1][0]] += scale;
   }
@@ -589,6 +597,7 @@ export class Motion {
     const vx = p.vx || 0, vz = p.vz || 0, vSim = hyp2(vx, vz);
     const ok = dt > 0;
     if (tp) this.vS = vSim; else if (ok) this.vS += (vSim - this.vS) * (1 - Math.exp(-dt / (vSim > this.vS ? LC.speedUpTau : LC.speedTau)));   // 출발은 첫 프레임부터 보이게
+    if (tp) { this.vG = vSim; this.vGv = 0; } else if (ok) { spring(this.vG, this.vGv, vSim, LC.gaitOmega, dt, true); this.vG = SPR[0]; this.vGv = SPR[1]; }
     if (tp) this.ballW = p.hasBall ? 1 : 0; else if (ok) this.ballW += ((p.hasBall ? 1 : 0) - this.ballW) * (1 - Math.exp(-dt / LC.ballTau));
     const vS = this.vS;
     // 방향 (보이는 몸 방향 기준, + = 왼쪽)
@@ -621,7 +630,8 @@ export class Motion {
     this.stopping = !tp && mT < this.moveW - 0.01 && this.moveW > 0.03;
     // 출발: 서기에서 걸음으로 섞이는 동안 (넓은 준비 자세의 뒷발이 걸음 자리로 옮겨 간다 — 끌지 않고 들어서 딛는다)
     this.starting = !tp && mT > this.moveW + 0.01 && this.moveW < 0.85 && vS < 2.5;
-    if (tp) this.moveW = mT; else if (ok) this.moveW += (mT - this.moveW) * (1 - Math.exp(-dt / (mT > this.moveW ? LC.moveTau : LC.stopTau)));
+    if (tp) { this.moveW = mT; this.mWv = 0; }
+    else if (ok) { spring(this.moveW, this.mWv, mT, LC.moveOmega[mT > this.moveW ? 0 : 1], dt, true); this.moveW = clamp(SPR[0], 0, 1); this.mWv = this.moveW === SPR[0] ? SPR[1] : 0; }
     // 서서 기다리는 동안 걸음 위상을 서기 자세의 발 배치에 맞춘다 (걷기 클립에서 두 발의 앞뒤 자리가 서기와 가장 가까운 순간) —
     // 넓게 벌린 준비 자세에서 출발할 때 앞발이 한 프레임에 뒤로 튀던 것. 걸음 무게가 거의 0 일 때라 보이지 않는다
     if (this.moveW < 0.02 && vSim < 0.05 && this.idleFt) { const mp = this._matchPhi(this.sl[1]); if (mp >= 0) this.phi = mp; }
@@ -629,8 +639,8 @@ export class Motion {
     // 무게
     const W = this.W, CW = this.CW;
     CW.fill(0);
-    this._chain(LC.free, vS, 1 - this.ballW);
-    this._chain(LC.ball, vS, this.ballW);
+    this._chain(LC.free, this.vG, 1 - this.ballW);
+    this._chain(LC.ball, this.vG, this.ballW);
     W[I_IDLE] = 1 - m;
     for (let i = 1; i < 5; i++) W[i] = m * D4[0] * CW[i];
     W[I_SL] = m * D4[1]; W[I_SR] = m * D4[2]; W[I_BACK] = m * D4[3];
@@ -846,19 +856,20 @@ export class Motion {
       if (this.it >= this.iT) this.iOn = false;
       else {
         const t = this.it, cf = this.cf, ax = this.ax, on = this.on;
+        const bT = this.bT;
         for (let i = 0; i < n; i++) {
-          if (!on[i]) continue;
+          if (!on[i] || t >= bT[i]) continue;
           const x = poly(cf, 6 * i, t);
           if (x > -1e-6 && x < 1e-6) continue;
           const h = 0.5 * x, s = Math.sin(h);
           _qa.set(ax[3 * i] * s, ax[3 * i + 1] * s, ax[3 * i + 2] * s, Math.cos(h));
           bones[i].quaternion.premultiply(_qa);
         }
-        if (this.pon && hb) {
+        if (this.pon && hb && t < this.iTl) {
           const x = poly(this.pcf, 0, t);
           hb.position.x += this.pax[0] * x; hb.position.y += this.pax[1] * x; hb.position.z += this.pax[2] * x;
         }
-        if (this.lon) lift += poly(this.lcf, 0, t);
+        if (this.lon && t < this.iTl) lift += poly(this.lcf, 0, t);
       }
     }
     // 이력: 보이는 바탕 자세 (덧입힘 앞)
@@ -876,7 +887,9 @@ export class Motion {
   }
 
   _capture(T, liftT) {
-    const n = this.n, k = MOTION.k, pq = this.pq, pq2 = this.pq2, tq = this.tq, cf = this.cf, ax = this.ax, on = this.on;
+    const n = this.n, k = MOTION.k, pq = this.pq, pq2 = this.pq2, tq = this.tq, cf = this.cf, ax = this.ax, on = this.on, bT = this.bT, am = this.armM;
+    // 상태 시계 섞기(킥 · 타격)에서 팔만 armT 까지 (접촉 순간의 팔은 몸을 받치지 않는다 — 달리던 팔이 2틱 만에 꺾여 α 가 튀던 것)
+    const Ta = this.tcS >= 0 ? Math.max(T, MOTION.blend.armT) : T;
     const dtp = this.pdt, useV = this.has >= 2 && dtp > 1e-5;
     for (let i = 0; i < n; i++) {
       const o = 4 * i;
@@ -891,9 +904,11 @@ export class Motion {
         const s2 = hyp3(e[0], e[1], e[2]);
         if (s2 > 1e-9) v0 = ((2 * Math.atan2(s2, e[3])) / s2) * (e[0] * x + e[1] * y + e[2] * z) / dtp;
       }
-      v0 = clamp(v0, (-4 * ang) / T, 12);
+      const Ti = am[i] ? Ta : T;
+      v0 = clamp(v0, (-4 * ang) / Ti, 12);
       ax[3 * i] = x; ax[3 * i + 1] = y; ax[3 * i + 2] = z;
-      quintic(cf, 6 * i, ang, v0, T, k);
+      quintic(cf, 6 * i, ang, v0, Ti, k);
+      bT[i] = Ti;
       on[i] = 1;
     }
     this.pon = 0;
@@ -915,7 +930,7 @@ export class Motion {
       quintic(this.lcf, 0, dl, v0, T, k);
       this.lon = 1;
     }
-    this.iT = T; this.it = 0; this.iOn = true;
+    this.iT = Ta; this.iTl = T; this.it = 0; this.iOn = true;
   }
 
   // ───────────────────────── 뿌리: 방향 · 기울임 ─────────────────────────
@@ -1010,10 +1025,10 @@ export class Motion {
   _pvStore() {
     this.pvOk = false; this.pvAir = false;
     const F = this.feet, PV = MOTION.pivot;
-    if (!this.pvElig || !PV.on || !F[0].ft || !F[1].ft) { this.flI = -1; return; }
+    if (!this.pvElig || !PV.on || !F[0].ft || !F[1].ft) { this.flI = -1; this.lf[0] = this.lf[1] = 0; return; }
     const root = this.actor.root, sc = root.scale.y || 1, gy = root.position.y + PV.plant * sc, fp = this.fp;
     footPoint(F[0], _f0); footPoint(F[1], _f1);
-    let fi = _f0.y <= _f1.y ? 0 : 1;
+    let fi = _f0.y <= _f1.y ? 0 : 1, lsw = -1, ltg = 0;
     if (this.flI >= 0 && this.lockW > 0.01) {
       const mL = hyp2(_f0.x - fp[0] - this.odx, _f0.z - fp[1] - this.odz), mR = hyp2(_f1.x - fp[2] - this.odx, _f1.z - fp[3] - this.odz);
       // 디딘 발: 멈추는 섞임이 시작될 때 한 번 고르고 끝까지 지킨다 (프레임마다 고르면 두 발이 번갈아 들렸다).
@@ -1027,7 +1042,7 @@ export class Motion {
         else si = mL <= mR ? 0 : 1;
         if (this.stopping && (p0 || p1)) this.stI = si;
       }
-      const st = si === 0 ? _f0 : _f1, sw = si === 0 ? _f1 : _f0;
+      const st = si === 0 ? _f0 : _f1;
       if (st.y < gy) {
         fi = si;
         const dx = (st.x - fp[2 * si] - this.odx) * this.lockW, dz = (st.z - fp[2 * si + 1] - this.odz) * this.lockW;
@@ -1040,17 +1055,25 @@ export class Motion {
           _f0.x += ex; _f0.z += ez; _f1.x += ex; _f1.z += ez;
           this.ox = nx; this.oz = nz;
         }
-        // 멈춤 걸음: 옮겨 가는 발은 그 빠르기만큼 들어 올린다 (두 뼈 IK — 끌지 않고 딛는다). 멈추는 섞임 동안만
+        // 멈춤 · 출발 걸음: 옮겨 가는 발은 그 빠르기만큼 들어 올린다 (두 뼈 IK — 끌지 않고 딛는다). 들어 올림은 발마다 liftTau 로
+        // 고른다 (프레임마다 쓸리는 빠르기를 그대로 쓰면 무릎이 떨려 걷기 · 서기의 α 가 두세 배로 튀었다)
         const ms = si === 0 ? mR : mL, dt = this.ikDt;
-        if ((this.stopping || this.starting) && dt > 0) {
-          const lift = Math.min(PV.liftMax, (ms / dt) * PV.liftK) * sc * this.lockW;
-          const f = F[1 - si];
-          if (lift > 0.004 && f.up && f.kn) {
+        if ((this.stopping || this.starting) && dt > 0) { lsw = 1 - si; ltg = Math.min(PV.liftMax, (ms / dt) * PV.liftK) * sc * this.lockW; }
+      }
+    }
+    { // 고른 들어 올림을 쓴다 (목표가 없는 발은 빨리 내린다 — 잡기 밖으로 나가도 한 프레임에 떨어지지 않는다)
+      const dt = this.ikDt, LF = this.lf;
+      if (dt > 0) {
+        const kl = 1 - Math.exp(-dt / PV.liftTau);
+        for (let j = 0; j < 2; j++) {
+          LF[j] += ((j === lsw ? ltg : 0) - LF[j]) * (j === lsw ? kl : Math.min(1, kl * 3));
+          const f = F[j];
+          if (LF[j] > 0.004 && f.up && f.kn) {
             root.updateMatrixWorld(true);
             f.ft.getWorldPosition(_vt);
-            _vt.y += lift;
+            _vt.y += LF[j];
             this._solve(f.up, f.kn, f.ft, _vt);
-            footPoint(f, sw);
+            footPoint(f, j === 0 ? _f0 : _f1);
           }
         }
       }

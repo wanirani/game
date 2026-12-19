@@ -17,11 +17,13 @@ const R_FOOT = 0, R_SKID = 1, R_SCORCH = 2, R_CRACK = 3, R_CRATER = 4, R_WET = 5
 const Y = 0.024;
 
 // per surface: which marks exist, lives (s) and tints (multipliers, > 1 = lighter). null = none on this surface
+// crack: null on soft ground (grass, dirt, sand, dune) — a legacy addCrack (impacts, hazards) ploughs a furrow there instead (V10:
+// stone-like branching cracks read wrong on sand); their scorch is a lighter sooty patch, not a near-black stain.
 const SURF = {
-  grass: { foot: null, skid: [8, 0.5, 0.46, 0.3], scorch: [0.3, 0.27, 0.24], star: null, crater: [10, 'divot', 0.55, 0.5, 0.36], crack: [0.42, 0.38, 0.32] },
-  dirt: { foot: [4, 0.6, 0.52, 0.44], skid: [8, 0.58, 0.5, 0.42], scorch: [0.32, 0.27, 0.24], star: null, crater: [8, 'crater', 0.7, 0.64, 0.56], crack: [0.45, 0.4, 0.34] },
-  sand: { foot: [5, 0.62, 0.56, 0.46], skid: [8, 0.66, 0.58, 0.46], scorch: [0.32, 0.3, 0.3], star: null, crater: [9, 'crater', 0.76, 0.7, 0.6], crack: [0.5, 0.45, 0.4], wet: [0.62, 0.64, 0.7] },
-  dune: { foot: [5, 0.62, 0.56, 0.44], skid: [8, 0.66, 0.58, 0.44], scorch: [0.32, 0.3, 0.3], star: null, crater: [9, 'crater', 0.76, 0.7, 0.6], crack: [0.5, 0.45, 0.4] },
+  grass: { foot: null, skid: [8, 0.5, 0.46, 0.3], scorch: [0.42, 0.38, 0.32], star: null, crater: [10, 'divot', 0.55, 0.5, 0.36], crack: null, furrow: [0.56, 0.5, 0.36] },
+  dirt: { foot: [4, 0.6, 0.52, 0.44], skid: [8, 0.58, 0.5, 0.42], scorch: [0.5, 0.44, 0.4], star: null, crater: [8, 'crater', 0.74, 0.68, 0.6], crack: null, furrow: [0.66, 0.58, 0.5] },
+  sand: { foot: [5, 0.62, 0.56, 0.46], skid: [8, 0.66, 0.58, 0.46], scorch: [0.55, 0.52, 0.5], star: null, crater: [9, 'crater', 0.8, 0.75, 0.66], crack: null, furrow: [0.72, 0.65, 0.54], wet: [0.62, 0.64, 0.7] },
+  dune: { foot: [5, 0.62, 0.56, 0.44], skid: [8, 0.66, 0.58, 0.44], scorch: [0.55, 0.52, 0.5], star: null, crater: [9, 'crater', 0.8, 0.75, 0.66], crack: null, furrow: [0.72, 0.65, 0.52] },
   regolith: { foot: [14, 0.4, 0.41, 0.47], skid: [10, 0.5, 0.5, 0.55], scorch: [0.34, 0.33, 0.34], star: null, crater: [20, 'crater', 0.5, 0.5, 0.56], crack: [0.42, 0.42, 0.45] },
   ice: { foot: null, skid: [10, 1.55, 1.6, 1.7], scorch: [0.72, 0.84, 1.0], star: [12, 1.6, 1.65, 1.75], crater: null, crack: [1.55, 1.6, 1.7], hot: true },
   basalt: { foot: [3, 1.5, 1.45, 1.42], skid: [6, 1.45, 1.4, 1.38], scorch: [0.4, 0.34, 0.32], star: [10, 0.35, 0.3, 0.3], crater: null, crack: [0.35, 0.3, 0.3], hiOnlyFoot: true },
@@ -361,11 +363,15 @@ export function createMarks(total = 64) {
         break;
       default: break;
     }
-    // WET (beach tide band): splash ring + wet patch; kick-up handles droplets
-    if (surf.wet && (ev.type === 'step' || (ev.type === 'swing' && ev.kind === 'slide') || ev.type === 'ballBounce') && fx && fx.ctx && fx.ctx.stage && typeof fx.ctx.stage.surfaceAt === 'function') {
-      if (fx.ctx.stage.surfaceAt(ev.x, ev.z) === 1 && (ev.type !== 'step' || ev.sprint)) add(R_WET, WET, ev.x, ev.z, H(ev.z, 17) * 6.283, ev.type === 'step' ? 0.7 : 1.4, ev.type === 'step' ? 0.7 : 1.4, surf.wet, 3, 0.05);
+    // WET (beach tide band): splash ring + wet patch; kick-up handles droplets. The band test runs once per event, only on a pitch
+    // that has one, and goes to kick-up as wet (0/1) — RV-03: every surfaceAt(ev.x, ev.z) boxes two doubles
+    let wet = 0;
+    const t = ev.type;
+    if (surf.wet && (t === 'step' || t === 'ballBounce' || t === 'land' || t === 'jump' || (t === 'swing' && ev.kind === 'slide') || (t === 'tackle' && ev.result !== 'whiff') || (t === 'kick' && (ev.mag ?? 0) > 0.6)) && fx && fx.ctx && fx.ctx.stage && typeof fx.ctx.stage.surfaceAt === 'function') {
+      wet = fx.ctx.stage.surfaceAt(ev.x, ev.z) === 1 ? 1 : 0;
+      if (wet && (t === 'step' ? ev.sprint : t === 'ballBounce' || (t === 'swing' && ev.kind === 'slide'))) add(R_WET, WET, ev.x, ev.z, H(ev.z, 17) * 6.283, t === 'step' ? 0.7 : 1.4, t === 'step' ? 0.7 : 1.4, surf.wet, 3, 0.05);
     }
-    if (kick) kick(fx, ev, m, kickType);
+    if (kick) kick(fx, ev, m, kickType, wet);
     seq++;
     return handled;
   }
@@ -381,8 +387,14 @@ export function createMarks(total = 64) {
     },
     setCap, add, clear,
     addCrack(x, z, a, len, sec = 6) {
-      const t = surf.crack || [0.4, 0.36, 0.32];
-      add(R_CRACK, LONG, x + Math.cos(a) * len * 0.5, z + Math.sin(a) * len * 0.5, Math.atan2(Math.cos(a), Math.sin(a)), 0.6, len, t, sec, 0.05);
+      const yaw = Math.atan2(Math.cos(a), Math.sin(a));
+      if (!surf.crack) {                 // soft ground: a short ploughed furrow (skid streaks), shorter-lived than a crack
+        if (!surf.furrow) return;
+        const l = len * 0.7;
+        add(R_CRACK, SKID, x + Math.cos(a) * l * 0.5, z + Math.sin(a) * l * 0.5, yaw, 0.42, l, surf.furrow, sec * 0.6, 0.05);
+        return;
+      }
+      add(R_CRACK, LONG, x + Math.cos(a) * len * 0.5, z + Math.sin(a) * len * 0.5, yaw, 0.6, len, surf.crack, sec, 0.05);
     },
     addScorch(x, z, d, sec = 6) { scorch(x, z, d, sec); },
     onEvent,

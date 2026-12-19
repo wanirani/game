@@ -462,6 +462,7 @@ function createSession(ctx) {
           v.b.tp = u < 0.02;
           v.pos.set(-4.5 + vx * tt, 0.5 + 3.6 * tt - 3.5 * tt * tt, -1.2 + vz0 * tt + 0.5 * az * tt * tt);
           if (knuckle) v.pos.z += 0.12 * Math.sin(tt * 14.0) * tt;
+          v.b.x = v.pos.x; v.b.y = v.pos.y; v.b.z = v.pos.z;   // 꼬리는 떠 있는 공(b.y)에만 그린다 — 보기에서도 sim 칸을 채운다
           v.b.vx = fly ? vx : 0; v.b.vy = fly ? 3.6 - 7 * tt : 0; v.b.vz = fly ? vz0 + az * tt : 0;
           v.b.wx = 0; v.b.wz = 0; v.b.wy = knuckle ? 0.3 : 34;
           v.b.shot = knuckle ? { kind: 'knuckle', knuckle: true } : null;

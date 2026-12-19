@@ -7,12 +7,16 @@
 // clash · big save · post · combo / steal. A fixed 64-slot cue queue on two clocks: realT (LED, jumbotron) and worldT (bursts).
 // Pure view: events + state only, seeded hashes at event time, no per-frame allocation. Particles go to the ambience pool
 // (arena.show.bursts — 1 draw call, 1 program); without it the fireworks are skipped and the rest still runs.
+// fix-stadium: shells, gerbs and the full-time finale sit over the celebrating section (each team's fans are behind the goal it
+// attacks: crowd.homeSign), the conceding / losing end stays dark (V5); team colours from teamcolors.js (V2); the finale clears a
+// running ticker and the kickoff ticker runs at the whistle (V7); cue arguments are Float64 so seeds never round (RV-12).
 
 import * as THREE from '../three.js';
 import { BALANCE, getHero, getSpecial, elementInfo } from '../../data/index.js';
 import { hashF } from './crowdmood.js';
 import { buildBoards } from './boards.js';
 import { buildJumbo } from './jumbo.js';
+import { teamPalette } from './teamcolors.js';
 
 const L = BALANCE.field.halfLength;
 const Q = 64;
@@ -59,7 +63,7 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
   // ── state ──
   let rig = null, m = null, realT = 0, worldT = 0, warm = 0;
   const team = [new THREE.Color('#2F62C8'), new THREE.Color('#C83A32')], team2 = [new THREE.Color('#FFFFFF'), new THREE.Color('#FFFFFF')];
-  const qt = new Float64Array(Q), qid = new Int8Array(Q), qw = new Uint8Array(Q), qa = new Float32Array(Q * 4);
+  const qt = new Float64Array(Q), qid = new Int8Array(Q), qw = new Uint8Array(Q), qa = new Float64Array(Q * 4);
   const ca = new THREE.Color(), cb = new THREE.Color(), cEl = new THREE.Color();
   const S = { lastShotTick: -9999, lastShotTeam: -1, finale: false, golden: false, clash: false, cutinEnd: 0, shells: 0, tickers: 0 };
   const elemCache = new Map();
@@ -189,20 +193,31 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
   }
   const jumboData = [null, null, null, null, null, null, null];
   function pendingJumbo(mode, d) { jumboData[mode] = d; }
+  /** end (−1/+1) of side t's section: behind the goal it attacks (crowd.js homeSign; without a crowd, the team's dir) */
+  function endOf(t) {
+    if (crowd && crowd.homeSign) return t === 0 ? crowd.homeSign : -crowd.homeSign;
+    const tm = m && m.teams && m.teams[t];
+    return tm && tm.dir ? Math.sign(tm.dir) : (t ? -1 : 1);
+  }
   function finale(winner, seed) {
     if (S.finale) return;
     S.finale = true;
-    const n = N.finale[tier];
+    const won = winner === 0 || winner === 1;
+    const n = N.finale[tier], we = won ? endOf(winner) : 0;
     for (let i = 0; i < n; i++) {
       const layer = tier === 0 ? 0 : i % 2;
-      const sx = i % 2 ? 1 : -1;
-      const ctm = winner === 0 || winner === 1 ? (hashF(seed, 90 + i) < 0.7 ? winner : 2) : 2;
+      const sx = won ? we : i % 2 ? 1 : -1;            // V5: a win fills the sky over the winners' end only
+      const ctm = won ? (hashF(seed, 90 + i) < 0.75 ? winner : 2) : 2;
       later(0.4 + (5.6 * i) / Math.max(1, n - 1), true, C_SHELL, layer, sx, ctm, seed * 17 + i);
     }
-    if (winner === 0 || winner === 1) { gerbs(0.6, 0, winner, seed + 3); led('chase', 3, winner, 0); }
+    if (won) { gerbs(0.6, we, winner, seed + 3); led('chase', 3, winner, 0); }
     else led('wave', 3);
-    const line = T('banner.full') + '   ' + shortOf(0) + ' ' + score() + ' ' + shortOf(1) + (winner === 0 || winner === 1 ? '   ' + shortOf(winner) + ' ' + T('result.win') : '');
-    ticker(8, line, winner === 0 || winner === 1 ? winner : 2, 3);
+    // V7: a goal / golden ticker still queued or running must not show over the full-time line
+    cancel(C_TICK);
+    if (boards) boards.off('ticker');
+    const line = T('banner.full') + '   ' + shortOf(0) + ' ' + score() + ' ' + shortOf(1) + (won ? '   ' + shortOf(winner) + ' ' + T('result.win') : '');
+    if (boards) boards.setTicker(line);                // the fading old ribbon already carries the full-time line
+    ticker(8, line, won ? winner : 2, 0.8);
     if (jumbo) {
       pendingJumbo(4, { team: winner === 0 || winner === 1 ? winner : -1, key: 'banner.full', line2: winner === 0 || winner === 1 ? shortOf(winner) + ' ' + T('result.win') : score() });
       later(0.05, false, C_JUMBO, 4, -1, 0, 0);
@@ -224,13 +239,10 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
     bindRig(r) { rig = r; },
     setTeams(match) {
       m = match || null;
-      const tm = match && match.teams;
-      for (let t = 0; t < 2; t++) {
-        const c = tm && tm[t] && tm[t].colors;
-        team[t].set((c && c.primary) || (t ? '#C83A32' : '#2F62C8'));
-        team2[t].set((c && (c.secondary || c.accent)) || '#FFFFFF');
-      }
-      if (boards) boards.setTeams(team[0], team[1], tm && tm[0] && tm[0].dir < 0 ? -1 : 1);
+      const P = teamPalette(match);
+      for (let t = 0; t < 2; t++) { team[t].copy(P.main[t]); team2[t].copy(P.second[t]); }
+      // the LED halves wear the colour of the section behind them (team 0 on its end: −homeSign in boards' convention)
+      if (boards) boards.setTeams(team[0], team[1], -endOf(0));
       if (jumbo) { jumbo.setMatch(match); jumbo.backdrop(!match); }
       warm = 0;
     },
@@ -244,9 +256,9 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
           S.finale = false;
           led('chase', 2, -1, 0);
           if (p === 1 || p === 3) {
-            ticker(2.5, T('banner.kickoff'), 3, 2);
+            ticker(2.4, T('banner.kickoff'), 3, 0.2);      // V7: at the whistle, gone before the first attack
             const n = N.kickShells[tier], seed = ((ev.tick ?? 0) | 0) * 3 + 1;
-            for (let i = 0; i < n; i++) later(0.2 + i * 0.25, true, C_SHELL, 0, i % 2 ? 1 : -1, i % 2, seed + i);
+            for (let i = 0; i < n; i++) later(0.2 + i * 0.25, true, C_SHELL, 0, endOf(i % 2), i % 2, seed + i);   // each end in its own team's colours
             if (jumbo) { pendingJumbo(6, { team: -1, key: 'banner.kickoff' }); later(0, false, C_JUMBO, 6, 2, 0, 0); }
           }
           break;
@@ -265,6 +277,7 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
           const st = Math.min(4, ev.stage | 0);
           S.golden = true;
           led('gold', -1);
+          if (!st) cancel(C_TICK);                     // the golden banner replaces a pending full-time line
           ticker(st ? 3 : 4, T('banner.golden.' + st), 2, st ? 0 : 0.6);
           if (jumbo) { pendingJumbo(2, { team: -1, key: 'banner.golden.' + st }); later(st ? 0 : 0.6, false, C_JUMBO, 2, 3, 0, 0); }
           if (st === 0) { const seed = ((ev.tick ?? 0) | 0) + 77; later(0.8, true, C_SHELL, tier ? 1 : 0, -1, 3, seed); later(1.1, true, C_SHELL, tier ? 1 : 0, 1, 3, seed + 1); }

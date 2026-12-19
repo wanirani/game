@@ -77,7 +77,9 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
   // ── pitch light pools (slots 0-3 night floodlights, 4 spot/sweep, 5 impact) ──
   const gm = ground && (ground.ground || ground).material;
   const pool = gm && gm.isMeshStandardMaterial ? patchGround(gm) : null;
-  if (pool && look.ground.type === 'ice') gm.roughness = 0.55;        // D10 glare blob (pitch.js ROUGH.ice 0.28; 0.42 still washed the centre circle)
+  // D10 / V8 glare blob: a broad lobe (pitch.js ROUGH.ice 0.28; 0.42 washed the centre circle) and the direct specular at 35 %, so
+  // neither the sun nor the far-side rim light blows a white patch where the players stand (the close view looks into the rim)
+  if (pool && look.ground.type === 'ice') { gm.roughness = 0.5; pool.uSpecK.value = 0.35; }
   const flood = matsOf('floodlight').map((m) => {
     const p = new THREE.Vector3(0, 12.7, 0.34).applyMatrix4(m);
     const aim = new THREE.Vector3(p.x * 0.45, 0, p.z * 0.45);
@@ -180,10 +182,13 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
     const t = typeof ev.team === 'number' ? ev.team : 0, tc = team[t] || WHITE;
     if (flock) later(1.5, true, C_SCAT);
     switch (id) {
-      case 'dirt':
-        for (let i = 0; i < 10; i++) later(0.1 + i * 0.14, true, C_CRACK, 4);
+      case 'dirt': {
+        // V5: firecrackers go off over the scoring end (each team's fans sit behind the goal it attacks), the conceding end stays dark
+        const e = Math.sign(ev.x || 0);
+        for (let i = 0; i < 10; i++) later(0.1 + i * 0.14, true, C_CRACK, e);
         for (let i = 0; i < 6; i++) later(0.4 + i * 0.25, true, C_LANT);
         break;
+      }
       case 'beach': for (let i = 0; i < 4; i++) later(0.1 + i * 0.12, true, C_SPRAY, i); break;
       case 'moon':
         for (let i = 0; i < 6; i++) { later(0.3 + i * 0.22, true, C_COMET, t); later(0.2 + i * 0.3, true, C_STAR); }
@@ -200,8 +205,12 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
     switch (cue) {
       case C_SCAT: S.scat = worldT; break;
       case C_CRACK: {
-        const st = stands.length ? stands[(rnd() * stands.length) | 0] : null;
-        const sx = (st ? st.elements[12] * 0.9 : R(-25, 25)) + R(-3, 3), sz = (st ? st.elements[14] * 0.9 : -19) + R(-3, 3);
+        // a = end (−1 / +1, 0 = anywhere): a random stand on that half (no array is built: count, then take the k-th)
+        let nc = 0;
+        for (let i = 0; i < stands.length; i++) if (!a || stands[i].elements[12] * a > 4) nc++;
+        let st = null;
+        if (nc) { let k = (rnd() * nc) | 0; for (let i = 0; i < stands.length && !st; i++) if (!a || stands[i].elements[12] * a > 4) { if (k === 0) st = stands[i]; else k--; } }
+        const sx = (st ? st.elements[12] * 0.9 : a ? a * R(8, 25) : R(-25, 25)) + R(-3, 3), sz = (st ? st.elements[14] * 0.9 : -19) + R(-3, 3);
         bursts.emit('cracker', sx, R(0.5, 3), sz, n3([10, 20, 30]));
         bursts.emit('smoke', sx, 1.5, sz, 2);
         break;
@@ -297,7 +306,7 @@ export function buildAmbient({ pitch, quality, night, sky, sea, ground, props, w
     sync(match) { if (match) m = match; },
     onEvent(ev, match) {
       if (match) m = match;
-      if (match && match.teams) for (let t = 0; t < 2; t++) { const c = match.teams[t] && match.teams[t].colors; if (c && c.primary) team[t].set(c.primary); }
+      // team colours come from setTeams (once per match, and after a quality rebuild) — never re-parsed per event (RV-03)
       const r = rig;
       switch (ev.type) {
         case 'goal': if (r) r.cue('strobe'); goalTheme(ev); break;

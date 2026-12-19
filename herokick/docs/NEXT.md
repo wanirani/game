@@ -102,6 +102,11 @@ Higgsfield 크레딧은 Fable 단계에서 쓴다(지금 단계는 0 크레딧).
   - 남은 것(축구 감각 2로 넘김): realism 5관문(공격 폭·문전 인원·빈 골문·미마킹), 필살기 골 비중(5.58골 중 4.80), 크로스 차단 46.5%, 반자동 수비 전환 때 골문 지킴이 이탈, 사람 팀 패스 손실 28%, 카메라 기준 스틱, 도움말 문구(항상/보조/끔 → 수동/반자동/자동, 어깨치기)
 - 축구 감각 2: 1부(읽기 전용 점검 + 설계서 `tools/simtest/FOOTBALL2_SPEC.md` + 반대 검수) 진행 중. 2부(제작·조율·검수·멍청한 축구 찾기 반복·확인)는 설계서를 읽은 뒤 시작
 
+- 모션·공인구 (이번 커밋): 동작 전환 부드럽게(중간에 끊기던 섞기 해결, 이동 동작 잦은 바뀜 줄임, 멈춤·출발 발 디딤, 킥 순간 발 위치, 반응 1프레임 유지), 동작 측정 도구 `tools/animprobe.mjs`, 시대풍 독자 디자인 공 12종 + 기본 공(`src/data/balls.js`, `assets/balls/`), 휘는 공 꼬리
+  - 남은 것: 이동 중 발 미끄럼 1.32 m/s(목표 0.5), 골키퍼 옆걸음 미끄럼, 킥 진입 순간 튐(α>60 10.3%) — 아래 sim 요청 3이 해결책
+  - **축구 감각 2(sim)에 넘길 요청**: (1) 공 물리 연결: cfg.ball → getBall(id).phys, k = airDrag × P.drag, mk = magnus × P.magnus × (airDrag/airDragStd), 반발 × P.bounce, 초속도 ÷ √P.mass, ±12% 검사, 공 id 를 경기 설정·결정성에 포함, SIM_READS_BALL_PHYS = true. (2) 무회전 슛 신호: b.shot.kind = 'knuckle' 와 b.shot.wobble (꼬리 그림이 읽음). (3) 패스·슛 준비 동작(상태 시작 → 공 접촉)을 최소 4틱으로(지금 2틱이라 동작이 튐), 발리·헤딩도 1틱 여유
+  - **화면(UI) 작업에 넘길 요청**: 공 고르기(listBalls · ballIcon · name/desc, setSetting('ball')), '휘는 공 꼬리' 켜기/끄기(setSetting('ballTrail')), 경기 중 바꾸면 '다음 경기부터 적용'
+
 ## 아직 안 한 검수
 - 소품·배치 검수(props-review): 미실행 → Fable 단계의 아트 검수에 포함
 

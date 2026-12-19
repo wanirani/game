@@ -85,6 +85,7 @@ export class BallView {
     this._q = new THREE.Quaternion();
     this._axis = new THREE.Vector3();
     this.design = null;                       // 도감의 공 (Mesh) | null = 기본 공
+    this.pitch = null;                        // 이 경기의 경기장 (Chars.load 가 넣는다 — 공 테두리 색)
     this.designId = 'classic';
     this.skin = null;                         // ballskin.js (load 때 받는다)
     this.trail = null;
@@ -121,7 +122,7 @@ export class BallView {
     const seq = ++this._designSeq;
     const skin = await this._loadSkin();
     const ball = skin ? skin.getBall(id) : null;
-    const mesh = ball && ball.id !== this.designId ? await skin.createDesignBall(ball.id, RADIUS) : null;
+    const mesh = ball && ball.id !== this.designId ? await skin.createDesignBall(ball.id, RADIUS, skin.rimColorFor(this.pitch)) : null;
     if (seq !== this._designSeq) { if (mesh) disposeObject(mesh); return this.designId; }
     if (ball && ball.id === this.designId) return this.designId;
     if (this.design) { if (this.current === this.design) this.setModel(this.models.get('ball_classic') || this._procedural()); disposeObject(this.design); }

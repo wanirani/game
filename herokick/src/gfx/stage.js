@@ -139,13 +139,23 @@ export class Stage {
     this._arenas.clear();
     if (keep) {
       const pitch = keep.pitch, night = keep.night;
-      this._arenaFor(pitch, night).then((a) => {
+      // RV-01: the rebuilt arena keeps the live crowd mood object (tension, celebrate / despair, wave survive the swap) and gets
+      // the same teams as begin() gave the old one (sections, ultras, tifo, confetti palette, LED / jumbotron team codes)
+      this._arenaFor(pitch, night, keep.crowdMood).then((a) => {
         if (this.active !== keep) return;
         this._activate(a);
         keep.dispose();
-        if (this.match) a.sync(this.match);
+        this._teamsTo(a, this.match, true);
+        a.sync(this.match);
+        this._precompile = true;           // the new materials compile on the next frame, not on the next goal camera
       }, (err) => warn(this.ctx, 'arena rebuild failed: ' + errText(err)));
     }
+  }
+
+  /** teams of match (null = title backdrop) → arena. keepMood: a mid-match rebuild must not reset the shared crowd mood */
+  _teamsTo(a, match, keepMood = false) {
+    const t = match && match.teams;
+    a.setTeams(t && t[0] && t[0].colors ? t[0].colors.primary : null, t && t[1] && t[1].colors ? t[1].colors.primary : null, match || null, keepMood);
   }
 
   // ── 경기장 캐시 ──────────────────────────────────────────────────────────
@@ -161,10 +171,10 @@ export class Stage {
     return this._assets;
   }
 
-  _arenaFor(pitch, night = false) {
+  _arenaFor(pitch, night = false, mood = null) {
     const key = pitch.id + (night ? ':night' : '');
     if (!this._arenas.has(key)) {
-      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night, assets: this.ctx.assets, text: this._text }));
+      const p = this._assetsReady().then(({ catalog, layouts }) => buildArena({ pitch, catalog, layouts, quality: this.ctx.quality, night, assets: this.ctx.assets, text: this._text, mood }));
       this._arenas.set(key, p);
       p.catch(() => this._arenas.delete(key));
       this._trimCache(key);
@@ -218,8 +228,7 @@ export class Stage {
     if (this._loaded) this._activate(this._loaded);
     if (this.active) {
       this.active.reset();
-      const t = match && match.teams;
-      this.active.setTeams(t && t[0] && t[0].colors ? t[0].colors.primary : null, t && t[1] && t[1].colors ? t[1].colors.primary : null, match);
+      this._teamsTo(this.active, match);
       this.active.sync(match);
     }
     this._ensureProxies();
@@ -393,6 +402,21 @@ export class Stage {
   /** crowd mood (STADIUM_SPEC 4.5) of the active arena — read-only numbers for audio / UI. null without an arena */
   get crowdMood() { return this.active ? this.active.crowdMood : null; }
 
+  /**
+   * fix-stadium V1 (for the camera team): where team t's supporters sit — out.set(x, y, z) at the centre of the section behind the
+   * goal that team attacks (its goals, shells and confetti go off there). → out, or null without a crowd (moon, volcano, desert).
+   * Event / cue time only; no allocation.
+   */
+  crowdFocus(t, out) {
+    const c = this.active && this.active.crowd;
+    if (!c || !c.seats || !c.seats.length) return null;
+    const ul = c.ultras && c.ultras[t] && c.ultras[t].length ? c.ultras[t] : null;
+    if (!ul) return out.set((t === 0 ? 1 : -1) * (c.homeSign || 1) * 31, 3.5, 0);
+    let x = 0, y = 0, z = 0;
+    for (let i = 0; i < ul.length; i++) { const s = c.seats[ul[i]]; x += s.wx; y += s.wy; z += s.wz; }
+    return out.set(x / ul.length, y / ul.length, z / ul.length);
+  }
+
   /** 질감 · 기하 메모리 추정 (17.2절): 질감 w × h × 4 × (밉맵 4/3), 기하 = BufferAttribute 바이트 */
   _memory() {
     const tex = new Set(), geo = new Set();
@@ -431,7 +455,15 @@ export class Stage {
    *  계약과 다름: 12.2절은 Stage 가 bus 'context' 를 내라 하지만 core 의 main.js 가 이미 {lost:true/false} 를 내고 모듈을 resync 하므로 겹쳐 내지 않는다. */
   _wireContext(canvas) {
     if (!canvas || !canvas.addEventListener) return;
-    const lost = () => { this._lost = true; };
+    // RV-08: render targets made on the old context are dropped while it is lost (delete* on a lost context is a silent no-op),
+    // so nothing old is deleted on the restored context ("object does not belong to this context" + INVALID_OPERATION before).
+    // three rebuilds programs / buffers / textures by itself; the shadow map is recreated on the next shadow pass.
+    const lost = () => {
+      this._lost = true;
+      this.post.dispose();
+      const sh = this.rig.objects.sun.shadow;
+      if (sh && sh.map) { sh.map.dispose(); sh.map = null; }
+    };
     const restored = () => {
       this._lost = false;
       this.post.rebuild(this.ctx.quality);

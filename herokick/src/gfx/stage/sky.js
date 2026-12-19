@@ -227,7 +227,11 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  #include <fog_fragment>
+  // V12: the sea keeps its colour to the horizon — scene fog starts later, ends far beyond fogFar and never fully covers it
+  // (with the plain fog the far sea went to a flat peach/white band in the full-time wide shot and the rocks floated in it)
+  #ifdef USE_FOG
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear * 1.5, fogFar * 2.6, vFogDepth) * 0.72);
+  #endif
 }`;
 
 /** 해변의 바다: 물가 z = shoreZ 에서 −Z 로. → { group, uniforms, update(t) } */

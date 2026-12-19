@@ -2,6 +2,9 @@
 // One InstancedBufferGeometry quad, 6 vec4 per particle, closed-form two-phase drag motion on world time.
 // Premultiplied blending: blend 0 = additive, 1 = normal, so fireworks and smoke share 1 draw call and 1 program.
 // Slots [0, P) hold persistent looping cards (ice mist, glints, heat shimmer, desert haze); the rest is a ring.
+// fix-stadium: streaks (kind 1) are thin and taper from a bright head to a faint tail that trails behind the particle, so a frozen
+// frame (hit-stop / pause) shows a comet streak, not a glowing box (V11); confetti (kind 2) is smaller, glints as it flips and
+// fades near the lens; emit() drops work once the 32-job queue is full, so CAP really bounds the writes per frame (RV-06).
 
 import * as THREE from '../three.js';
 
@@ -42,10 +45,12 @@ void main() {
     vec2 vd = (viewMatrix * vec4(v, 0.0)).xy;
     float vl = length(vd);
     vec2 ax = vl > 1e-3 ? vd / vl : vec2(1.0, 0.0);
-    o = ax * position.x * sz * (1.0 + min(vl * 0.12, 5.0)) + vec2(-ax.y, ax.x) * position.y * sz;
+    // the quad's head (+x) sits just ahead of the particle and the tail streams behind it; half the old width
+    o = ax * (position.x - 0.38) * sz * (1.0 + min(vl * 0.12, 5.0)) + vec2(-ax.y, ax.x) * position.y * sz * 0.5;
   } else if (kind > 1.5 && kind < 2.5) {
     float a = aK.w * age + sd * 6.28, f = abs(cos(age * aK.w * 1.3 + sd * 9.0)) * 0.8 + 0.2;
     o = mat2(cos(a), sin(a), -sin(a), cos(a)) * (position.xy * vec2(sz, sz * 0.6 * f));
+    al *= (0.5 + 0.6 * f) * smoothstep(1.5, 4.5, -mv.z);    // glint on the flip; no sheets blown up across the lens
   } else if (kind > 5.5 && kind < 6.5) o.x *= 2.5;
   mv.xy += o;
   vC = aC;
@@ -67,7 +72,12 @@ void main() {
   vec3 c = vC.rgb;
   float bl = step(0.25, vC.a);              // 0 additive · 0.5..1 normal with opacity (a - 0.5) * 2
   if (kind < 0.5 || kind > 6.5) { a = 1.0 - smoothstep(0.0, 1.0, r); a *= a; c *= 1.0 + 2.0 * a * (1.0 - bl); }
-  else if (kind < 1.5) a = (1.0 - smoothstep(0.0, 1.0, abs(q.y) * 2.0)) * (1.0 - smoothstep(0.3, 0.5, abs(q.x)));
+  else if (kind < 1.5) {
+    float h = q.x + 0.5;                                    // 0 tail … 1 head
+    float w = mix(0.12, 1.0, h * h);                         // tapers to a needle at the tail
+    a = (1.0 - smoothstep(0.0, w, abs(q.y) * 2.0)) * h * h * (1.0 - smoothstep(0.42, 0.5, q.x));
+    c *= 0.6 + 0.9 * smoothstep(0.7, 1.0, h);                // hot head
+  }
   else if (kind < 2.5) a = step(abs(q.x), 0.45) * step(abs(q.y), 0.45);
   else if (kind < 3.5 || kind > 4.5) a = (1.0 - smoothstep(0.2, 1.0, r)) * (0.7 + 0.3 * sin(q.x * 9.0 + q.y * 7.0));
   else { a = 1.0 - smoothstep(0.0, 1.0, r); c *= 1.0 + 3.0 * smoothstep(0.5, 0.0, r); }
@@ -85,7 +95,7 @@ const R = {
   ash: [3, 1, 2, 1, 1, 3, -0.5, 0.5, 4, 6.5, 4, 12, 1, 0, 0x2A2220, 0x463832, 4],
   spray: [0, 1, 1, 0.55, 4, 9, 9.8, 0.6, 0.8, 1.5, 0.18, 0.4, 1, 0, 0xF4FBFF, 0xCFEFFF, 2],
   geyser: [3, 1, 1, 0.12, 9, 17, 9.8, 0.7, 1.4, 2.4, 0.5, 1.4, 1, 0, 0xE6C98A, 0xC9A866, 0.8],
-  petal: [2, 1, 2, 1, 1, 5, 1.0, 1.6, 4, 7, 0.16, 0.16, 1, 5, 0xFFB7C9, 0xFFF2F5, 8],
+  petal: [2, 1, 2, 1, 1, 5, 1.0, 1.6, 4, 7, 0.11, 0.11, 1, 5, 0xFFB7C9, 0xFFF2F5, 8],
   leaf: [2, 1, 2, 1, 0.2, 0.8, 1.0, 1.4, 5, 8, 0.2, 0.2, 1, 4, 0xD2691E, 0xE8A33A, 2],
   lantern: [4, 0, 4, 0.2, 0.35, 0.5, 0, 0, 11, 13, 0.7, 0.55, 1.6, 0, 0xFFA040, 0xFFC070, 1],
   cracker: [0, 0, 0, 1, 2, 6, 0, 4, 0.12, 0.3, 0.4, 0.05, 4, 0, 0xFFF2C0, 0xFF5030, 0.3],
@@ -93,7 +103,7 @@ const R = {
   debris: [2, 1, 2, 1, 2, 6, 1.62, 0.05, 3.5, 4.5, 0.3, 0.24, 1, 3, 0x8A8C94, 0x5E6068, 0.6],
   dune: [3, 1, 3, 0.25, 3, 7, -0.15, 0.4, 2, 3.5, 0.8, 2.6, 1, 0, 0xE8CC8A, 0xF0D9A6, 3],
   smoke: [3, 1, 2, 1, 0.5, 1.5, -0.4, 0.5, 3, 5, 1.2, 3.5, 1, 0, 0xCCCCCC, 0x8A8A8A, 0.6],
-  confetti: [2, 1, 1, 0.5, 8, 16, 3, 2.2, 3, 5, 0.13, 0.13, 1, 9, 0xFFFFFF, 0xFFD040, 0.8],
+  confetti: [2, 1, 1, 0.5, 8, 16, 3, 2.2, 3, 5, 0.085, 0.085, 1, 14, 0xFFFFFF, 0xFFD040, 0.8],
   shell: [1, 0, 0, 1, 7, 11, 9.8, 1.4, 1.4, 2.0, 0.28, 0.1, 3, 0, 0xFFD27A, 0xFFFFFF, 0],
   ring: [1, 0, 5, 1, 10, 11, 9.8, 1.5, 1.3, 1.8, 0.62, 0.22, 1.9, 0, 0xFFFFFF, 0xFFD27A, 0],         // shells (director, STADIUM_SPEC 6.2)
   willow: [1, 0, 0, 1, 5, 8.5, 5, 2.2, 2.6, 3.4, 0.55, 0.16, 1.7, 0, 0xFFC24A, 0xFFE9A0, 0],
@@ -213,9 +223,10 @@ export function createBursts(n, persist = 0, seed = 1) {
   return {
     mesh, size: N,
     emit(name, x, y, z, cnt, colA = null, colB = null, power = 0) {
-      cnt = Math.max(0, cnt | 0);
+      cnt = Math.min(CAP, Math.max(0, cnt | 0));
       if (!cnt || !R[name]) return;
-      if (used + cnt > CAP && qn < 32) {
+      if (used + cnt > CAP) {
+        if (qn >= 32) return;                               // queue full: drop (RV-06), the frame stays within CAP
         const o = qn++ * 12;
         Q[o] = RECIPES.indexOf(name); Q[o + 1] = x; Q[o + 2] = y; Q[o + 3] = z; Q[o + 4] = cnt; Q[o + 11] = power;
         const a = colA || qa.setHex(R[name][14]), b = colB || qb.setHex(R[name][15]);
