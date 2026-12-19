@@ -12,6 +12,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
   const root = base.endsWith('/') ? base : base + '/';
   const doFetch = fetchFn || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
   let files = null;                 // null = 모름 모드
+  let urls = null;                  // 목록의 urls: 경로 → 실제 주소 (glb 를 따로 올리는 정적 호스팅용)
   let mode = empty ? 'empty' : 'unknown';
   let requested = 0;
   let bytes = 0;
@@ -27,6 +28,7 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
       if (!res.ok) return mode;
       const m = await res.json();
       if (m && m.v === 1 && m.files && typeof m.files === 'object') { files = m.files; mode = 'manifest'; }
+      if (m && m.urls && typeof m.urls === 'object') urls = m.urls;
     } catch { /* 모름 모드 */ }
     return mode;
   }
@@ -36,7 +38,10 @@ export function createAssets({ base = 'assets/', empty = false, fetchFn = null }
     return Object.prototype.hasOwnProperty.call(files, cleanPath(path));
   }
 
-  function url(path) { return root + cleanPath(path); }
+  function url(path) {
+    const p = cleanPath(path);
+    return (urls && typeof urls[p] === 'string') ? urls[p] : root + p;
+  }
 
   function track(kind, path, run) {
     const p = cleanPath(path);

@@ -26,12 +26,16 @@ Higgsfield 크레딧은 Fable 단계에서 쓴다(지금 단계는 0 크레딧).
 - 구조 문서 `ARCHITECTURE.md` 0~20장 완성, 명단·구조 검수 반영 (e2ca0c3, 사카모토 료마 → 가쓰시카 호쿠사이)
 - 게임 첫 버전 M0~M2 (f26c681): 메뉴 → 팀·경기장 선택 → 경기 → 결과. 실제 시뮬·AI·경기장 8종·대역 인형·HUD·합성 소리. 필살기는 대역(없음)
   - 실행: `node tools/serve.mjs` 후 브라우저로 첫 화면. 검사: `node tools/check.mjs --require M2`, `node tools/simtest.mjs matches --stub specials`, `node tools/shot.mjs --preset smoke`
+- M3 기본 (073c0a3 · 5383896): 필살기 104개 실제 로직(4박자 연출·골키퍼 격돌·소환물) + 임시 효과·컷인·카메라, AI 필살기 사용·골 수 조정, 휴대폰 조작 패드, 검수 결함 5건 수정, 골든골 200초 판정 단계
+  - 검사 결과: `check --require M3` FAIL 0 · `simtest data specials matches inputs equiv determinism --matches 40` 경고 0 (경기당 골 5.15, 팀당 필살기 12.99, 원형 22/22, 궁극기 8/8) · `shot` smoke·pitches·zero·mobile·specials 46/46 통과
+- 비공개 아티팩트 "풍운축구: 영웅 격투 리그" (slug `47c97793-28c6-49fd-acbf-7fef2e764f1e`)
+  - 올리는 방법: 정적 파일(index.html·src·css·쓰는 three.js 17개·assets 중 glb 제외)은 publish_files, glb 87개는 assets 기능(upload_asset)으로 따로 올리고 `assets/manifest.json` 의 `urls` 에 `/_blob/<id>` 로 연결 (`src/core/assets.js` 가 읽음)
+  - 올린 glb 의 sha256 → id 목록: `tools/artifact_blobs.txt`. glb 가 바뀌면 그 파일만 다시 올리고 manifest 의 urls 갱신
 
 ## 아직 안 한 검수
 - 소품·배치 검수(props-review): 미실행 → Fable 단계의 아트 검수에 포함
 
 ## 남은 순서
-1. (Opus, 진행 중) M3 기본: 필살기 104개 로직 + 단순 임시 효과·컷인·카메라, AI 필살기 사용·골 수 조정, 터치 조작, 이순신·화산 밝기 수정 → 통합 → 검수
-2. 비공개 아티팩트로 올려 확인
-3. (Fable) 필살기 이펙트·컷인·연출 카메라 고퀄리티, 영웅 39명 3D (PIPELINE.md, 1명 약 19 크레딧) + 초상·컷인 그림 + 소환물, 음악·효과음, 아트·플레이 감각 최종 검수
-4. M4 나머지(컵·드림팀·수련), M5 다듬기
+1. (완료) M3 기본, 비공개 아티팩트
+2. (Fable) 필살기 이펙트·컷인·연출 카메라 고퀄리티, 영웅 39명 3D (PIPELINE.md, 1명 약 19 크레딧) + 초상·컷인 그림 + 소환물, 음악·효과음, 아트·플레이 감각 최종 검수
+3. M4 나머지(컵·드림팀·수련), M5 다듬기
