@@ -232,7 +232,7 @@ function laneRisk(match, p, tx, tz, ballSpeed) {
 
 /**
  * 받는 선수 고르기 (사람, GAMEPLAY_SPEC §3.1). AI 는 cmd.passTo 를 쓴다. o = { cone, coneMax, minDist, maxDist, air } (없으면 pass.target).
- * 스틱(중립이면 몸 방향)에서 coneMax 를 넘는 동료는 고르지 않는다. 스틱 ±snapAngle 안의 동료가 있으면 그중 각이 가장 작은 선수.
+ * 스틱(중립이면 몸 방향)에서 coneMax 를 넘는 동료는 고르지 않는다. 스틱 ±snapAngle 안의 동료가 있으면 그중 각 + snapDistWeight·거리가 가장 작은 선수.
  * 아니면 각 · 거리 · 길 위험 · 붙은 상대의 점수가 가장 낮은 선수. 우리 골키퍼는 우리 진영의 뚜렷한 백패스만. 없으면 null (빈 곳 패스).
  */
 function pickReceiver(match, p, o) {
@@ -247,7 +247,7 @@ function pickReceiver(match, p, o) {
   const laneW = o && o.air ? PT.laneWeightAir : PT.laneWeight;
   const ownHalf = p.x * dirOf(p.team) < 0;
   let best = null; let bestScore = Infinity;
-  let snapAng = Infinity; let ns = 0;
+  let snap = null; let snapScore = Infinity;
   let gk = null; let gkScore = Infinity;
   let inCone = false;
   for (const q of match.players) {
@@ -267,18 +267,12 @@ function pickReceiver(match, p, o) {
       continue;
     }
     if (ang <= cone) inCone = true;
-    if (ang <= PT.snapAngle) { SNAP_Q[ns] = q; SNAP_A[ns] = ang; SNAP_D[ns] = d; ns++; if (ang < snapAng) snapAng = ang; }
+    // 스틱 ±snapAngle 안: 각 + snapDistWeight·거리가 가장 작은 선수 (한 줄에 선 두 동료면 앞의 동료 — 차는 동안 몇 걸음 걸어도 가까운 동료의 각만 크게 바뀐다)
+    const ss = ang + PT.snapDistWeight * d;
+    if (ang <= PT.snapAngle && (ss < snapScore - 1e-9 || (Math.abs(ss - snapScore) <= 1e-9 && q.id < snap.id))) { snap = q; snapScore = ss; }
     if (score < bestScore - 1e-9 || (Math.abs(score - bestScore) <= 1e-9 && q.id < best.id)) { best = q; bestScore = score; }
   }
-  // 스틱에서 snapAngle 안: 가장 작은 각에서 snapTie 안의 동료들 가운데 가장 가까운 선수 (한 줄에 선 두 동료면 앞의 동료 — 키보드 8방향으로는 몇 도를 가를 수 없다)
-  if (ns) {
-    let snap = null; let sd = Infinity;
-    for (let k = 0; k < ns; k++) {
-      if (SNAP_A[k] > snapAng + PT.snapTie) continue;
-      if (SNAP_D[k] < sd - 1e-9 || (Math.abs(SNAP_D[k] - sd) <= 1e-9 && SNAP_Q[k].id < snap.id)) { snap = SNAP_Q[k]; sd = SNAP_D[k]; }
-    }
-    return snap;
-  }
+  if (snap) return snap;
   if (gk && !inCone && gkScore < bestScore) return gk;
   return best;
 }

@@ -243,7 +243,7 @@ export function makePlayerCore() {
     // 크로스 받을 준비 (actions.js, GAMEPLAY_SPEC §3.6): '' | 'a' | 'b', 누른 틱, 준비한 자리, 스틱으로 풂
     aerArm: '', aerArmT: -1, aerX: 0, aerZ: 0, aerOff: false,
     aimT: -999, // 스틱을 마지막으로 민 simTick (input.latch) — 패스 · 크로스 · 태클 조준이 방향키를 단추와 같은 틱에 놓아도 그 방향을 쓴다
-    aerSeen: -999, // 조종 선수에게 헤딩 · 발리 안내를 마지막으로 보여 준 simTick (rules.hintFor) — 늦은 헤딩 누름이 슬라이딩 · 잽이 되지 않게 (actions.lateAerialPress)
+    aerSeen: -999, // 조종 선수에게 헤딩 · 발리 안내를 마지막으로 보여 준 simTick (rules.hintFor) — 늦은 헤딩 누름이 슬라이딩 · 잽이 되지 않게 (actions.dropLateAerial)
   };
 }
 

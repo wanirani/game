@@ -400,11 +400,13 @@ function createSession(ctx) {
     });
   }
 
-  // ── 공 도감 보기: item=balls (13개를 가까이서 돌린다) · ball:<id> (하나를 크게) · trail (휘는 공의 꼬리) · trail:knuckle ──
+  // ── 공 도감 보기: item=balls (13개를 가까이서 돌린다) · ball:<id> (하나를 크게) · trail[:<id>] (휘는 공의 꼬리) · trail:knuckle[:<id>] ──
 
   async function runBalls(item) {
     const mode = item === 'balls' ? 'grid' : item.startsWith('ball:') ? 'one' : 'trail';
-    const ids = mode === 'grid' ? listBalls().map((b) => b.id) : mode === 'one' ? [getBall(item.slice(5)).id] : [getBall(item.split(':')[2] || 'classic').id];
+    const tp = item.split(':');            // trail · trail:<id> · trail:knuckle · trail:knuckle:<id>
+    const trailId = tp[1] === 'knuckle' ? tp[2] : tp[1];
+    const ids = mode === 'grid' ? listBalls().map((b) => b.id) : mode === 'one' ? [getBall(item.slice(5)).id] : [getBall(trailId || 'classic').id];
     const views = [];
     const labels = [];
     const layer = typeof document !== 'undefined' ? document.createElement('div') : null;

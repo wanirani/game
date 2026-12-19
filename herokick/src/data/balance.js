@@ -239,13 +239,14 @@ export const BALANCE = {
     recoveryTicks: 8,
     // 받는 선수 고르기 (사람의 스틱, GAMEPLAY_SPEC §3.1). 점수(작을수록) = angleWeight·min(각,cone)/cone + outerWeight·(각−cone)/cone
     //   + distWeight·거리 + 길 위험(0 · 0.5 · 1)·laneWeight(띄우는 공은 laneWeightAir) + markWeight·(markRadius − 가장 가까운 상대)/markRadius.
-    // 스틱에서 snapAngle 안의 동료는 길과 상관없이 그 선수. coneMax 밖은 절대 고르지 않는다. 우리 골키퍼는 우리 진영의 뚜렷한 백패스(±gkBackCone)만.
+    // 스틱에서 snapAngle 안의 동료는 길과 상관없이 그 선수 (여럿이면 각 + snapDistWeight·거리가 작은 쪽). coneMax 밖은 절대 고르지 않는다. 우리 골키퍼는 우리 진영의 뚜렷한 백패스(±gkBackCone)만.
     target: {
       cone: 0.5236, coneMax: 0.8727, minDist: 2, maxDist: 34, // 30° · 50°
       angleWeight: 1.0, outerWeight: 2.0, distWeight: 0.0125,
       laneWeight: 0.8, laneWeightAir: 0.25, laneHalfWidth: 1.2, oppRunSpeed: 7.0,
       markWeight: 0.35, markRadius: 1.5,
       snapAngle: 0.2094, // 12°
+      snapDistWeight: 0.0087, // rad/m (0.5°/m) — snapAngle 안 후보는 각 + 이 값·거리가 작은 선수 (한 줄에 선 두 동료: 앞의 선수, verify-gameplay)
       leadMaxSec: 0.6,
       gkBackCone: 0.4363, // 25°
     },

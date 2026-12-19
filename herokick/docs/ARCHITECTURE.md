@@ -3891,6 +3891,9 @@ ANIM.md 3–4장은 클립을 사기 **전의** 계획표다. 산 뒤의 결과�
 | 15 | `layouts.json` 의 `_meta.fields.prop` 이 없는 파일 `assets/props/index.json` 을 가리킨다(실제는 `index.*.json` 넷) | `tools/blender` 의 주인 | 다음에 만들 때 | 20.11절대로 넷을 합친 표로 읽는다 |
 | 16 | `animlib.js` 머리 주석의 "index.json 만 받는다 (22 KB)" — 지금 50 KB | `anim` | 아무 때나 | 17.4절의 클립 묶음 1.64 MB 는 실제 크기(`index.json` 50 KB 포함)로 셈했다 |
 | 17 | 리플레이 · `hashMatch` 의 일치는 V8(node · Chromium)에서만 약속한다(20.13절). Firefox · Safari 에서 같은 시드의 경기가 마지막 자리까지 같다는 보장이 없다 | `sim-core` | 필요해지면(온라인 대전 등) | 같은 엔진 안에서만 비교한다 |
+| 18 | 스틱이 월드 축이다(`digitalStick` D = +x). 기본 시점 `diagonal` 은 요 26° 라 패스 · 크로스 · 태클 방향이 화면에서 26–32° 어긋난다 (20.15절) | `core`(input) · `gfx-camera` | 다음 입력 손질 | `broadcast` 시점(요 0)에서는 맞다 |
+| 19 | 선수 전환 · 어깨치기 · 크로스의 안내 글이 옛 동작 그대로다(`set.autoSwitch` 항상/보조/끔, `help.b` "태클", `help.tip` "공을 가진 선수로 자동으로") (20.15절) | `ui`(text.js · help.js) | 다음 메뉴 손질 | GDD 16.3 · 17.3 이 정본 |
+| 20 | 필살 슛이 기력 있는 골키퍼를 상대로도 79% (26/33) 들어가고 골의 86%가 필살 슛이다(GDD 8.4 · 9.7 의 목표와 다름). `realism` 의 R4 · R10a · R10b · R14 · R16 이 FAIL (20.15절) | `sim-specials`(clash.js) · `sim-ai` | 다음 균형 손질 | `realism` 은 `all` 에만 있고 기본 묶음에는 없다 |
 
 ---
 
@@ -4144,3 +4147,48 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 - 이 점검(roster 값 ↔ 계약 표, 클립 칸 ↔ `index.json`)은 `tools/check.mjs` 의 규칙 `choreo` 로 옮긴다(16.7절의 표에 더한 줄) — 데이터나 표가 바뀌어도 늘 돈다.
 
 **남은 것**은 19.5절의 13–17번에 더했다.
+
+### 20.15 조작 · 크로스 · 태클 · 팀 AI (2026-12-19, GAMEPLAY_SPEC)
+
+소유자의 네 요청(선수 전환 수동 · 반자동, 패스 · 크로스 방향 보조와 헤딩, 방향을 따르는 슬라이딩 · 어깨치기, 축구다운 AI)을 넣으며 바뀐 계약. 모두 **더하기만** 했다 — 옛 필드 · 사건 · 열쇠는 그대로 읽힌다. 설계는 `tools/simtest/GAMEPLAY_SPEC.md`, 규칙과 숫자는 GDD 6.4 · 6.7 · 7.4 · 11 · 16.3 · 17.3.
+
+**상태 (직렬화된다)**
+
+| 자리 | 필드 | 뜻 |
+|---|---|---|
+| `teams[t]` | `swOrder` `swAt` `swNext` `swCd` `lockCarrier` `swBest` `swPrev` `swPrevAt` `swReq` `swPass` `swHoldUntil` | 선수 전환(`sim/switching.js`): 얼린 순환 순서와 그 틱, 다음 평가 틱, 자동 전환 쉼, 공 가진 선수 잠금, 1순위 후보(HUD 미리보기용), 되돌림 막기, 맡아 둔 버튼(`input.switchBufferTicks`), 사람이 찬 패스 · 크로스와 받는 선수를 지키는 끝 틱 |
+| `teams[t].ai` | `supId` … `bxE` · `humSlack` · `mkAt` · `prId` `prC` · `lastId` | 팀 AI 기억: 받아 주기 · 침투 · 상자 달리기 배정, 사람이 압박하지 않은 틱, 대인 · 압박 · 상자 지키기 이력 (`ai/team.js initTeamMemory`) |
+| `core.pl[i]` | `aerArm` `aerArmT` `aerX` `aerZ` `aerOff` | 동료 크로스에 미리 누른 "준비" (GDD 6.7) |
+| `core.pl[i]` | `aimT` | 스틱을 마지막으로 민 틱 — 패스 · 크로스 · 태클 조준을 8틱 붙잡는다(`input.aimLatchTicks`). `clearPlayerInput` 이 지운다 |
+| `core.pl[i]` | `aerSeen` | 사람에게 헤딩 · 발리 안내(`hint.a === 'headerPass'`)를 마지막으로 보인 틱 — 안내가 꺼진 뒤 8틱 안의 A · B 는 버린다(`aerial.lateTicks`) |
+| `player.act` (`slide`) | `phase` (`'windup'`·`'slide'`·`'down'`·`'rise'`) · `aimed` · `turn` · `yaw0` · `lunge` | 그림은 `phase` 로 클립을 나눌 수 있다. 단계 길이의 합 = 상태 길이 |
+| `player.act` (`barge`) | `pivot` · `turn` · `yaw0` · `dash` · `aimed` | 크게 돈 만큼 늘어난 준비 틱(`pivot`), 돌진 거리 |
+| `player.act` (`kick`) | `cross` · `zone` (`'near'`·`'far'`·`'spot'`·`''`) · `ax` `az` | 크로스의 킥과 고른 구역, 붙잡은 조준 |
+| `ball.pass` | `kind: 'cross'` · `tx` `tz` `ty` · `arrive` | 크로스의 떨어질 자리 · 머리 높이 · 닿는 틱 |
+
+**사건 · 안내 (더한 필드)**
+
+- `switchPlayer.why`: `'button'` · `'owner'` · `'pass'` · `'defence'` · `'intercept'` · `'loose'`.
+- `pass.kind` 에 `'cross'`, 그때 `tx` · `tz`.
+- `swing` (슬라이딩 · 어깨치기)에 `aimed` · `dx` · `dz`.
+- `hint.a = 'barge'` 는 달리기 버튼을 누른 첫 틱부터. 동료 크로스가 날아오는 동안 받는 선수는 `hint.a = 'headerPass'`, `hint.b = 'header' | 'volley'`.
+
+**옵션 · 데이터**
+
+- `options.autoSwitch`: `'always'` · `'assist'` · `'off'` 에 별칭 `on` · `auto` → `always`, `semi` → `assist`, `manual` → `off`. 시뮬레이션의 방식(`switching.modeOf`): `off` = 수동, `assist` = 반자동(수련 모드는 `legacy`), `always` = 자동. 기본은 `assist`.
+- `BALANCE` 에 더한 열쇠: `input.switchBufferTicks` · `input.switch.*` · `input.aimLatchTicks`, `pass.target.snapAngle` · `snapDistWeight`, `pass.space`, `pass.cross.*`(`targets` · `flight` · `arm` · `pick` · `lift`), `pass.through.minForward` · `runMinSpeed` · `runMinDot`, `pass.lob.clear*` · `angleMax`, `aerial.lateTicks` · `duel` · `headerPass` · `clear`, `combat.barge.staminaMin` · `dashScaleMin` · `aim` · `maxTurnFromVel` · `turn`, `combat.slide.stickMin` · `aim` · `turn` · `lunge` · `phase`, `ai.formation.attack` · `defend`, `ai.move` · `support` · `box` · `run`, `ai.utility.cross` · `calmMargin` · `pressEta`, `ai.defend.*`, `ai.gk`. `aerial.header.speedScale` 0.72 → 0.85. 옛 열쇠(`ai.formation.roles`, `input.autoSwitchAdvantage`, `pass.lob.blockerDist`)는 읽지 않지만 남겨 둔다.
+- AI 쪽 열거에 더함: `ROLE.OUTLET 9 · BOX 10 · LAST 11 · AIR 12 · SECOND 13`, `PLAN.CROSS 10` (`ai/util.js`).
+- 골키퍼의 쳐내기 각(`keeper.js parryVelocity`, `specials/clash.js`)이 우리 골라인 쪽으로 가지 않게 고쳤고, 필살 슛은 유효 슈팅으로 센다.
+
+**테스트 (16장에 더함)**
+
+| 묶음 | 파일 | 무엇 | 기본 묶음 |
+|---|---|---|---|
+| `controls` | `tools/simtest/controls_proof.mjs` | 전환 방식(C-SW-0…7), 받는 선수 · 빈 곳 · 로빙(C-PA), 크로스 · 헤딩(C-CR), 슬라이딩 · 어깨치기(C-TK) — 28개 | 아니오 (`all` 에 있음) |
+| `realism` | `tools/simtest/realism.mjs` (+ `realism_probe.mjs`) | AI 대 AI 40판의 축구다움: 대형 폭 · 받아 주기 · 남는 수비 · 상자 달리기 · 크로스 · 헤딩 · 상자 지키기 · 대인 · 뒤에서 태클 · 자책골 · 정체 · 엉뚱한 슛 등 R1–R27 (FAIL) · W1–W6 (WARN) | 아니오 (`all` 에 있음) |
+
+**남은 것** (19.5절의 18–20번)
+
+- 스틱 회전(18번). 요청 그대로: core input 의 `sample()` 이 시뮬레이션에 넘기기 전에 θ = `camera.view.yawDeg`(`diagonal` 26, `broadcast` 0) × 쪽 만큼 `(mx, mz)` 를 돌린다 — 화면의 위가 월드에서 위로 보이는 쪽이 되게 부호를 고른다. 아니면 `modes.options.cameraView` 기본을 `broadcast` 로. 시뮬레이션의 `sanitize()` 는 월드 축 그대로 둔다.
+- 안내 글(19번). 키 · 문구는 ui 담당 요청에 적었다(조작 표는 GDD 17.3).
+- `realism` 의 FAIL 다섯(R4 공격 폭 12.8 m · R10a 상자 안 공격수 0.88 · R10b 상자 빈 비율 39% · R14 우리 상자 빈 비율 12% · R16 대인 없는 상대 46%)과 필살 슛 균형(20번). `thinkAI` 평균 8.4–8.9 µs (한도 10, 부하 4–5 에서 잰 값)로 여유가 적다.

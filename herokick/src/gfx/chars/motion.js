@@ -21,6 +21,9 @@ const PI = Math.PI;
 const D2R = PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smoothstep = (a, b, x) => { const u = clamp((x - a) / (b - a || 1), 0, 1); return u * u * (3 - 2 * u); };
+// Math.hypot 대신 (프레임마다 수십 번 — 인자 묶음을 만들지 않게)
+const hyp2 = (x, y) => Math.sqrt(x * x + y * y);
+const hyp3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
 const wrap = (a) => a - 2 * PI * Math.floor((a + PI) / (2 * PI));
 
 /** 동작 층의 수치 표 (ANIM 13장). 시간은 초, 각은 rad (hunch 는 도) */
@@ -62,6 +65,7 @@ export const MOTION = Object.freeze({
     turnFwd: Object.freeze([5, 10]),     // sim 이 이만큼 빨리 도는 중이면(rad/s) 옆 · 뒷걸음 대신 앞 — 꺾을 때 다리가 옆걸음으로 깜박이지 않게
     turnStep: Object.freeze([4, 10]), turnStepW: 0.3, turnR: 0.2, turnTau: 0.1,   // 제자리 돌기(고른 회전 속도 rad/s): 걸음 무게와 발 위상(돈 각 × 반지름)
     moveTau: 0.02, stopTau: 0.07,        // 서기 ↔ 걸음 무게를 고르는 시간 (출발 · 멈춤 — 멈출 때 디딘 발은 stance 가 잡는다)
+    cut: 0.02,                           // 이보다 작은 칸 무게는 부드럽게 0 으로 (나머지를 다시 1 로) — 거의 0 인 칸을 믹서가 프레임마다 계산하지 않게
     // 걸음 클립마다 잰 가장 낮은 발 높이가 서기보다 높으면 골반을 그만큼 내린다 (질주 · 달리기 클립의 발이 땅에 닿지 않아 떠 보였다)
     ground: Object.freeze({ on: true, max: 0.09 }),
     // 아래몸 비틀기: 몸이 보는 쪽과 가는 쪽이 다르면 골반(다리)을 가는 쪽으로 최대 max rad 돌리고 가슴은 되돌린다 — 꺾을 때 다리가 옆으로 미끄러지지 않게.
@@ -167,7 +171,7 @@ function forceWrite(mixer) {
 }
 
 function copySpec(dst, src) {
-  for (const k of Object.keys(src)) {
+  for (const k in src) {                                  // Object.keys 는 프레임마다 배열을 만든다
     if (k === 'marks' || k === 'seg') { for (let i = 0; i < src[k].length; i++) dst[k][i] = src[k][i]; }
     else dst[k] = src[k];
   }
@@ -197,8 +201,9 @@ export class Motion {
     this.pax = new Float64Array(3); this.pcf = new Float64Array(6); this.pon = 0;
     this.lcf = new Float64Array(6); this.lon = 0; this.liftP = 0; this.liftP2 = 0;
     const M = rig && rig.hips ? rig.hips.M.elements : null;
-    this.posScale = M ? Math.hypot(M[0], M[1], M[2]) || 1 : 1;
+    this.posScale = M ? hyp3(M[0], M[1], M[2]) || 1 : 1;
     this.iT = 0; this.it = 0; this.iOn = false; this.has = 0; this.pdt = 0;
+    this.ovW = new Float64Array(OV_NAMES.length);   // 덧입힘 무게 (OV_NAMES 차례)
     // 상태 시계 섞기 (킥 · 타격): 섞임 진행을 sim 의 stateTick 으로 — tcS = 이번 섞임이 상태 시계면 그 시작 s, 아니면 −1
     this.iClk = false; this.is0 = 0; this.isP = 0; this.tcS = -1; this.nGuard = 0;
     this.key = null; this.entryKey = ''; this.reps = [locoRep(0), locoRep(1)]; this.repI = 0;
@@ -254,7 +259,7 @@ export class Motion {
     for (const f of this.feet) { f.locked = false; f.w = 0; }
     this.idleName = null;
     this.ox = this.oz = 0; this.pvOk = false; this.pvElig = false; this.flI = -1; this.odx = this.odz = 0; this.lockW = 0; this.stopping = false; this.starting = false;
-    this.actF = -1; this.gnd = 0; this.iClk = false; this.tcS = -1;
+    this.actF = -1; this.gnd = 0; this.iClk = false; this.tcS = -1; this.ovW.fill(0);
   }
 
   /** 바깥(Actor.pose 등)이 무게를 바꿨다: 다음 프레임에 모두 지우고 섞지 않고 시작 */
@@ -275,7 +280,7 @@ export class Motion {
     if (a._moF === this.frameId) a.setEffectiveWeight(a.getEffectiveWeight() + w);
     else { a._moF = this.frameId; a.setEffectiveWeight(w); this.actB.push(a); }
   }
-  _endWeights() { for (const a of this.actA) if (a._moF !== this.frameId) a.setEffectiveWeight(0); }
+  _endWeights() { const L = this.actA; for (let i = 0; i < L.length; i++) if (L[i]._moF !== this.frameId) L[i].setEffectiveWeight(0); }
 
   _nextRep() { this.repI ^= 1; return this.reps[this.repI]; }
 
@@ -331,7 +336,7 @@ export class Motion {
     if (this.dirty) this._clean();
     this._emoteMove(spec, p);
     // 골키퍼의 옆걸음 · 걸음: 다리는 걸음 섞임, 윗몸은 준비 자세 (서기 클립이 섞인 채 몸이 움직여 발이 미끄러지던 것). 서 있으면 같은 자세라 그대로
-    if (!A.cine && spec.loco && spec.idleClip === 'gk_ready' && !spec.upper) { spec.upper = 'gk_ready'; spec.upperMode = 'loop'; spec.upperRate = 1; spec.upperW = 0.85; }
+    if (!A.cine && spec.loco && spec.idleClip === 'gk_ready' && !spec.upper) { spec.upper = 'gk_ready'; spec.upperMode = 'loop'; spec.upperRate = 1; spec.upperW = 0.85 * smoothstep(0.02, 0.3, this.moveW); }   // 서 있으면 바탕(gk_ready)과 같아 층을 쓰지 않는다
     const loco = !A.cine && !!spec.loco;
     const L = A.cur;
     let T = -1;
@@ -415,7 +420,7 @@ export class Motion {
     this.ikDt = dt;
     this.pvElig = loco && !A.cine && py < 0.03 && p.grounded !== false;
     const LV = MOTION.pivot.lockV;
-    this.lockW = this.pvElig && !tp ? 1 - smoothstep(LV[0], LV[1], Math.hypot(p.vx || 0, p.vz || 0)) : 0;
+    this.lockW = this.pvElig && !tp ? 1 - smoothstep(LV[0], LV[1], hyp2(p.vx || 0, p.vz || 0)) : 0;
 
     A.yawOffset = 0;
     A.hidden = L.spec.hidden;
@@ -474,7 +479,7 @@ export class Motion {
     const m = src.meta(S.actual);
     S.D = (m && m.dur) || 1;
     S.r = (m && m.speed) || 1;
-    const tr = m && m.travel ? Math.hypot(m.travel[0] || 0, m.travel[1] || 0) : 0;
+    const tr = m && m.travel ? hyp2(m.travel[0] || 0, m.travel[1] || 0) : 0;
     S.cyc = (tr > 0.3 ? tr : m && m.mps > 0.2 ? m.mps * S.D : MOTION.loco.cyc[i]) * (this.actor.root.scale.y || 1);
     S.t0 = src.tOfActual(S.actual, 'footL');
     if (S.action) this._calib(S, i);   // 서기 클립은 가장 낮은 발 높이만 (골반 내림의 기준)
@@ -579,9 +584,9 @@ export class Motion {
     // 땅에서 실제로 움직인 거리 (보이는 뿌리)
     const x = tp ? p.x : p.px + (p.x - p.px) * alpha, z = tp ? p.z : p.pz + (p.z - p.pz) * alpha;
     let d = 0;
-    if (this.posOk && !tp) { d = Math.hypot(x - this.lx, z - this.lz); if (d > 1) d = 0; }
+    if (this.posOk && !tp) { d = hyp2(x - this.lx, z - this.lz); if (d > 1) d = 0; }
     this.lx = x; this.lz = z; this.posOk = true;
-    const vx = p.vx || 0, vz = p.vz || 0, vSim = Math.hypot(vx, vz);
+    const vx = p.vx || 0, vz = p.vz || 0, vSim = hyp2(vx, vz);
     const ok = dt > 0;
     if (tp) this.vS = vSim; else if (ok) this.vS += (vSim - this.vS) * (1 - Math.exp(-dt / (vSim > this.vS ? LC.speedUpTau : LC.speedTau)));   // 출발은 첫 프레임부터 보이게
     if (tp) this.ballW = p.hasBall ? 1 : 0; else if (ok) this.ballW += ((p.hasBall ? 1 : 0) - this.ballW) * (1 - Math.exp(-dt / LC.ballTau));
@@ -629,6 +634,11 @@ export class Motion {
     W[I_IDLE] = 1 - m;
     for (let i = 1; i < 5; i++) W[i] = m * D4[0] * CW[i];
     W[I_SL] = m * D4[1]; W[I_SR] = m * D4[2]; W[I_BACK] = m * D4[3];
+    { // 작은 무게 자르기: w < cut → 0, cut…2·cut 은 부드럽게 (값이 끊기지 않는다), 합은 그대로
+      const c = LC.cut; let s0 = 0, s1 = 0;
+      for (let i = 0; i < 8; i++) { const w = W[i]; s0 += w; const w2 = w < 2 * c ? w * smoothstep(c, 2 * c, w) : w; W[i] = w2; s1 += w2; }
+      if (s1 > 1e-6 && s1 < s0) { const k = s0 / s1; for (let i = 0; i < 8; i++) W[i] *= k; }
+    }
     // 위상: 움직인 거리 ÷ 섞인 보폭
     let cw = 0, cs = 0;
     for (let i = 1; i < 8; i++) { cw += W[i]; cs += W[i] * this.sl[i].cyc; }
@@ -697,7 +707,7 @@ export class Motion {
   /** 세리머니 중 몸이 움직이면 걸음 위에 윗몸만 */
   _emoteMove(spec, p) {
     if (this.A.cine || spec.cat !== 'emote') { this.emoteMv = false; return; }
-    const sp = Math.hypot(p.vx || 0, p.vz || 0);
+    const sp = hyp2(p.vx || 0, p.vz || 0);
     if (!this.emoteMv && sp > 1.3) this.emoteMv = true;
     else if (this.emoteMv && sp < 0.7) this.emoteMv = false;
     if (!this.emoteMv) return;
@@ -717,7 +727,7 @@ export class Motion {
       else if (spec.upperMode === 'loop') U.tau = (((U.tau + dt * (p.ts ?? 1) * r * (spec.upperRate || 1)) % D) + D) % D;
       else if (spec.upperMode === 'hold') U.tau = Math.min(D, spec.upperAt < 0 ? D : spec.upperAt);
       else U.tau = Math.min(D, spec.upperAt + (s / 60) * r * (spec.upperRate || 1));
-      target = spec.upperW || 0.85;
+      target = spec.upperW;                       // 바탕 줄이 늘 적는다 (골키퍼의 준비 자세 층은 서 있으면 0)
       if (spec.upperMode !== 'loop') target *= clamp((D - U.tau) / 0.15, 0, 1);
     }
     U.w += (target - U.w) * (dt > 0 ? 1 - Math.exp(-dt / MOTION.upperTau) : 0);
@@ -786,13 +796,14 @@ export class Motion {
   _overlays(spec, frame, ballWorld) {
     const A = this.A, proc = this.src.proc, dt = frame.dt || 0;
     const k = 1 - Math.exp(-12 * dt);
-    for (const n of OV_NAMES) {
+    const OW = this.ovW;                                  // 무게는 Float64Array 에 (A.ov 사전에 실수를 쓰면 프레임마다 수 상자를 만든다)
+    for (let i = 0; i < OV_NAMES.length; i++) {
+      const n = OV_NAMES[i];
       let target = 0;
       if (spec.overlay === n) target = spec.ovW;
       else if (spec.ov2 === n) target = spec.ov2W;
       const instant = n === 'header_nod' || n === 'reach_ball';
-      A.ov[n] = instant ? target : A.ov[n] + (target - A.ov[n]) * k;
-      const wv = A.ov[n];
+      const wv = OW[i] = instant ? target : OW[i] + (target - OW[i]) * k;
       if (wv < 0.01) continue;
       if (n === 'header_nod') { OV_D.d = A.view.s - spec.sEv; proc.overlay(n, this.actor, wv, OV_D); }
       else if (n === 'reach_ball') { OV_T.target = ballWorld; proc.overlay(n, this.actor, wv, OV_T); OV_T.target = null; }
@@ -818,13 +829,14 @@ export class Motion {
         const o = 4 * i;
         if (Math.abs(tq[o] * lq[o] + tq[o + 1] * lq[o + 1] + tq[o + 2] * lq[o + 2] + tq[o + 3] * lq[o + 3]) < cmin) big = true;
       }
-      if (!big && hb && Math.hypot(this.tp[0] - this.lp[0], this.tp[1] - this.lp[1], this.tp[2] - this.lp[2]) * this.posScale > MOTION.guardPos) big = true;
+      if (!big && hb && hyp3(this.tp[0] - this.lp[0], this.tp[1] - this.lp[1], this.tp[2] - this.lp[2]) * this.posScale > MOTION.guardPos) big = true;
       if (big) { T = MOTION.blend.guard; this.nGuard++; }
     }
     if (T === 0) { this.iOn = false; this.has = 0; }
     else if (T > 0 && this.has >= 1) {
       this._capture(T, liftT);
-      this.iClk = this.tcS >= 0; this.is0 = this.tcS; this.isP = s;
+      // 상태 시계: 바꾼 프레임이 이미 한 프레임 나아간 것으로 (실제 시간 쪽 it += dt 와 같게 — 첫 프레임부터 새 자세가 보인다)
+      this.iClk = this.tcS >= 0; this.is0 = this.tcS - 60 * dt; this.isP = s;
     }
     let lift = liftT;
     if (this.iOn) {
@@ -869,14 +881,14 @@ export class Motion {
     for (let i = 0; i < n; i++) {
       const o = 4 * i;
       const d = qdiv(pq, o, tq, o);
-      const s = Math.hypot(d[0], d[1], d[2]);
+      const s = hyp3(d[0], d[1], d[2]);
       if (s < 1e-6) { on[i] = 0; continue; }
       const ang = 2 * Math.atan2(s, d[3]);
       const x = d[0] / s, y = d[1] / s, z = d[2] / s;
       let v0 = 0;
       if (useV) {
         const e = qdiv(pq, o, pq2, o);
-        const s2 = Math.hypot(e[0], e[1], e[2]);
+        const s2 = hyp3(e[0], e[1], e[2]);
         if (s2 > 1e-9) v0 = ((2 * Math.atan2(s2, e[3])) / s2) * (e[0] * x + e[1] * y + e[2] * z) / dtp;
       }
       v0 = clamp(v0, (-4 * ang) / T, 12);
@@ -886,7 +898,7 @@ export class Motion {
     }
     this.pon = 0;
     if (this.hb) {
-      const dx = this.pp[0] - this.tp[0], dy = this.pp[1] - this.tp[1], dz = this.pp[2] - this.tp[2], mag = Math.hypot(dx, dy, dz);
+      const dx = this.pp[0] - this.tp[0], dy = this.pp[1] - this.tp[1], dz = this.pp[2] - this.tp[2], mag = hyp3(dx, dy, dz);
       if (mag > 1e-6) {
         const x = dx / mag, y = dy / mag, z = dz / mag;
         let v0 = useV ? ((this.pp[0] - this.pp2[0]) * x + (this.pp[1] - this.pp2[1]) * y + (this.pp[2] - this.pp2[2]) * z) / dtp : 0;
@@ -971,7 +983,7 @@ export class Motion {
       this.odx = nx - this.ox; this.odz = nz - this.oz; this.ox = nx; this.oz = nz;
       return;
     }
-    const rw = this.pvOk && PV.on ? 1 - smoothstep(PV.rotV[0], PV.rotV[1], Math.hypot(p.vx || 0, p.vz || 0)) : 0;
+    const rw = this.pvOk && PV.on ? 1 - smoothstep(PV.rotV[0], PV.rotV[1], hyp2(p.vx || 0, p.vz || 0)) : 0;
     if (rw > 0) {
       const c0 = Math.cos(yaw0), s0 = Math.sin(yaw0), c1 = Math.cos(this.yawV), s1 = Math.sin(this.yawV), fx = this.pfx * rw, fz = this.pfz * rw;
       this.ox += fx * (c0 - c1) + fz * (s0 - s1);     // three.js Y 돌림: x' = x·c + z·s, z' = −x·s + z·c
@@ -983,9 +995,9 @@ export class Motion {
     const tau = !this.pvElig ? PV.tauOff : this.pvAir ? PV.tauAir : held ? PV.tau : PV.tauRun;
     const k = 1 - Math.exp(-dt / tau);
     let dx = -ox1 * k, dz = -oz1 * k;
-    if (held) { const m = Math.hypot(dx, dz), lim = PV.vmax * sc * dt; if (m > lim) { dx *= lim / m; dz *= lim / m; } }
+    if (held) { const m = hyp2(dx, dz), lim = PV.vmax * sc * dt; if (m > lim) { dx *= lim / m; dz *= lim / m; } }
     this.ox = ox1 + dx; this.oz = oz1 + dz;
-    const m = Math.hypot(this.ox, this.oz), lim = PV.max * sc;
+    const m = hyp2(this.ox, this.oz), lim = PV.max * sc;
     if (m > lim) { this.ox *= lim / m; this.oz *= lim / m; }
     this.odx = this.ox - ox1; this.odz = this.oz - oz1;
   }
@@ -1003,7 +1015,7 @@ export class Motion {
     footPoint(F[0], _f0); footPoint(F[1], _f1);
     let fi = _f0.y <= _f1.y ? 0 : 1;
     if (this.flI >= 0 && this.lockW > 0.01) {
-      const mL = Math.hypot(_f0.x - fp[0] - this.odx, _f0.z - fp[1] - this.odz), mR = Math.hypot(_f1.x - fp[2] - this.odx, _f1.z - fp[3] - this.odz);
+      const mL = hyp2(_f0.x - fp[0] - this.odx, _f0.z - fp[1] - this.odz), mR = hyp2(_f1.x - fp[2] - this.odx, _f1.z - fp[3] - this.odz);
       // 디딘 발: 멈추는 섞임이 시작될 때 한 번 고르고 끝까지 지킨다 (프레임마다 고르면 두 발이 번갈아 들렸다).
       // 딛고 있는 발 가운데 서기 자세의 제자리까지 덜 가야 하는 발 — 뿌리 어긋남이 작다. 섞임 밖에서는 덜 움직인 발
       if (!this.stopping) this.stI = -1;
@@ -1019,9 +1031,9 @@ export class Motion {
       if (st.y < gy) {
         fi = si;
         const dx = (st.x - fp[2 * si] - this.odx) * this.lockW, dz = (st.z - fp[2 * si + 1] - this.odz) * this.lockW;
-        if (Math.hypot(dx, dz) < PV.step * sc) {
+        if (hyp2(dx, dz) < PV.step * sc) {
           let nx = this.ox - dx, nz = this.oz - dz;
-          const nm = Math.hypot(nx, nz), mx = Math.max(PV.lockMax * sc, Math.hypot(this.ox, this.oz));
+          const nm = hyp2(nx, nz), mx = Math.max(PV.lockMax * sc, hyp2(this.ox, this.oz));
           if (nm > mx) { nx *= mx / nm; nz *= mx / nm; }
           const ex = nx - this.ox, ez = nz - this.oz;
           root.position.x += ex; root.position.z += ez;
@@ -1056,7 +1068,7 @@ export class Motion {
   _idleDist(f, k, sc) {
     const root = this.actor.root, c = Math.cos(this.yawV), s = Math.sin(this.yawV), L = this.legM * sc, I = this.idleFt;
     const dx = f.x - root.position.x, dz = f.z - root.position.z;
-    return Math.hypot(dx * c - dz * s - I[2 * k] * L, dx * s + dz * c - I[2 * k + 1] * L);
+    return hyp2(dx * c - dz * s - I[2 * k] * L, dx * s + dz * c - I[2 * k + 1] * L);
   }
 
   _lean(p, dt) {
@@ -1068,7 +1080,7 @@ export class Motion {
     this.sax += ((this.svx - pvx) / dt - this.sax) * ka; this.saz += ((this.svz - pvz) / dt - this.saz) * ka;
     const fx = Math.sin(this.yawV), fz = Math.cos(this.yawV);
     const aF = this.sax * fx + this.saz * fz;
-    const lat = Math.hypot(this.svx, this.svz) * this.yawVel;
+    const lat = hyp2(this.svx, this.svz) * this.yawVel;
     const wT = LEAN_STATES.has(p.state) && !this.A.cine ? 1 : 0;
     this.leanW += (wT - this.leanW) * (1 - Math.exp(-dt / LN.wTau));
     const pitchT = clamp(aF * LN.pitchK, LN.pitch[0], LN.pitch[1]) * this.leanW;
@@ -1145,7 +1157,7 @@ export class Motion {
       const q = match.players[a.target], dx = q.x - p.x, dz = q.z - p.z, c = Math.cos(this.yawV), s = Math.sin(this.yawV);
       tx = dx * c - dz * s; tz = dx * s + dz * c; ty = 1.3;
     }
-    const hd = Math.hypot(tx, tz);
+    const hd = hyp2(tx, tz);
     let yawT = 0, pitchT = 0;
     if (hd > 0.05) {
       const ang = Math.atan2(tx, tz);
@@ -1190,7 +1202,7 @@ export class Motion {
       const planted = _vt.y < gy + (f.locked ? IK.unplant : IK.plant) * sc;   // 문턱 둘 (높이가 문턱 근처에서 떨면 잡았다 놓았다 하던 것)
       if (this.ikElig && planted) {
         if (!f.locked) { f.locked = true; f.lock.copy(_vt); }
-        else if (Math.hypot(f.lock.x - _vt.x, f.lock.z - _vt.z) > IK.release * sc) f.locked = false;
+        else if (hyp2(f.lock.x - _vt.x, f.lock.z - _vt.z) > IK.release * sc) f.locked = false;
       } else f.locked = false;
       f.w += ((f.locked ? 1 : 0) - f.w) * k;
       if (f.w < 0.01) { f.w = f.locked ? f.w : 0; continue; }

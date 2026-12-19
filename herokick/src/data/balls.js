@@ -14,15 +14,18 @@
 // phys — 물리 성격. **아직 시뮬레이션이 읽지 않는다** (SIM_READS_BALL_PHYS = false — 연결 요청은 아래 주석과 보고서).
 //        모두 BALANCE.ball 의 지금 값에 곱하는 배율이고 1 ± BALL_PHYS_RANGE(12%) 안이다. 가죽 시대는 무겁고 덜 휘며 덜 튀고,
 //        매끈한 현대 공은 가볍고 무회전으로 더 흔들린다.
-//   mass    질량 배율 — 같은 발길질의 초속도 ÷ mass (킥 속도 · 몸에 맞고 튀는 힘)
-//   drag    공기 저항 배율 — pitch.airDrag × drag
-//   magnus  휘는 힘 배율 — BALANCE.ball.magnus × magnus (감아차기 · 커브)
+//   mass    질량 배율 — 같은 발길질의 초속도 ÷ √mass (규칙은 이것 하나: 1.12 → 초속도 −5.5 %) · 몸에 맞고 튀는 힘 ÷ √mass
+//   drag    공기 저항 배율 — k = pitch.airDrag × drag (k 에만 — 휘는 힘에는 넣지 않는다)
+//   magnus  휘는 힘 배율 — mk = BALANCE.ball.magnus × magnus × (pitch.airDrag / airDragStd) (감아차기 · 커브). drag 를 mk 에 넣으면
+//           가죽 공(drag 1.10)이 오히려 2010 공보다 더 휘어 뜻이 뒤집힌다 — 가죽 0.88 · 현대 1.06 의 차이가 그대로 보여야 한다
 //   knuckle 무회전 흔들림 배율 — 무회전 슛이 들어오면 그 흔들림 세기 × knuckle (지금 시뮬레이션에는 흔들림이 없다)
 //   bounce  반발 배율 — surface.ballBounce × bounce (바운스 수직 속도)
 //
 // 연결 요청 (sim 담당이 할 일 — 여기서는 고치지 않는다):
 //   경기 설정 cfg.ball(공 id)을 받아 getBall(id).phys 를 match.core 에 한 번 담고, physics.js 의 envOf() 에서
-//   k = pitch.airDrag × drag, mk = magnus × BALANCE.ball.magnus × (k / airDragStd), bounce() 의 e × bounce, ballKick 의 초속도 ÷ mass 로 쓴다.
+//   k = pitch.airDrag × P.drag, mk = BALANCE.ball.magnus × P.magnus × (pitch.airDrag / BALANCE.ball.airDragStd) (P.drag 는 k 에만),
+//   bounce() 의 e × P.bounce, ballKick 의 초속도 ÷ √P.mass 로 쓴다. 합친 효과의 한계: 같은 슛의 사거리 · 체공 시간이
+//   classic 대비 ±12 % 안 (simtest 에 공마다 같은 슛 · 로빙 · 감아차기를 쏘아 재는 경우를 넣는다 — 넘으면 표를 줄인다).
 //   리플레이 · 결정론: 공 id 는 경기 설정의 일부여야 한다 (같은 시드 + 같은 공 = 같은 경기).
 
 export const BALL_DEFAULT = 'classic';
@@ -35,57 +38,57 @@ const L = (o) => Object.freeze({ twist: 0, panel2: o.base, accents: [], seam: 0.
 /** 목록의 차례 = 보여 줄 차례 (기본 공이 먼저, 그다음 연도순) */
 export const BALLS = Object.freeze([
   Object.freeze({
-    id: 'classic', name: '풍운 기본공', year: 0, era: '기본',
-    desc: '풍운 리그의 기본 공. 흑백 조각이라 어느 시점에서도 회전이 잘 보인다.',
+    id: 'classic', name: '풍운 기본 공', year: 0, era: '기본',
+    desc: '풍운 리그의 기본 공. 짙은 남색과 흰 조각이라 어느 시점에서도 회전이 잘 보인다.',
     look: L({ layout: 'glb', motif: 'none', base: '#f2f2ee', panel2: '#1d1f26', seam: 0.4, roughness: 0.85 }),
     phys: P(1, 1, 1, 1, 1), asset: null,
   }),
   Object.freeze({
-    id: 'laced_1930', name: '1930 끈 가죽공', year: 1930, era: '가죽 · 끈',
+    id: 'laced_1930', name: '1930 끈 가죽 공', year: 1930, era: '가죽 · 끈',
     desc: '굵은 가죽끈으로 입구를 꿰맨 갈색 띠 가죽공. 무겁고 덜 휘며 덜 튄다.',
     look: L({ layout: 'strips12', motif: 'lace', base: '#a8703f', panel2: '#74462a', accents: ['#eadcbc', '#2e1a0e'], seam: 0.8, seamW: 7, stitch: true, roughness: 0.74, sheen: 0.06, wear: 0.85, grain: 0.9 }),
     phys: P(1.12, 1.10, 0.88, 0.88, 0.89),
   }),
   Object.freeze({
-    id: 'leather18_1950', name: '1950 18조각 가죽공', year: 1950, era: '가죽 · 띠 18',
-    desc: '띠 모양 가죽 18조각을 엇갈려 이은 호박색 공. 끈 대신 바람 구멍이 생긴 시대.',
+    id: 'leather18_1954', name: '1954 18조각 가죽 공', year: 1954, era: '가죽 · 띠 18',
+    desc: '띠 모양 가죽 18조각을 엇갈려 이은 호박색 공. 끈이 사라지고 바람 구멍으로 바람을 넣던 1950년대.',
     look: L({ layout: 'strips18', motif: 'valve', base: '#d6984c', panel2: '#a86a30', accents: ['#4a2c14', '#f3d9a6'], seam: 0.75, seamW: 6, stitch: true, roughness: 0.64, sheen: 0.14, wear: 0.6, grain: 0.75 }),
     phys: P(1.09, 1.07, 0.90, 0.90, 0.93),
   }),
   Object.freeze({
-    id: 'bw32_1970', name: '1970 흑백 32면', year: 1970, era: '흑백 32면',
+    id: 'bw32_1970', name: '1970 흑백 32면 공', year: 1970, era: '흑백 32면',
     desc: '검은 오각 12조각과 흰 육각 20조각. 흑백 중계 화면에서도 공이 잘 보이게 한 모양.',
     look: L({ layout: 'trunc32', motif: 'none', base: '#ede4cf', panel2: '#22211f', seam: 0.6, seamW: 5, stitch: true, roughness: 0.52, sheen: 0.18, wear: 0.3, grain: 0.35 }),
     phys: P(1.05, 1.04, 0.95, 0.92, 0.96),
   }),
   Object.freeze({
-    id: 'curvtri_1978', name: '1978 곡선 삼각 문양 시대', year: 1978, era: '곡선 삼각',
+    id: 'curvtri_1978', name: '1978 곡선 삼각 공', year: 1978, era: '곡선 삼각',
     desc: '흰 육각마다 굽은 변의 검은 삼각을 찍은 32면 공. 구르면 삼각이 바퀴처럼 돈다.',
     look: L({ layout: 'trunc32', motif: 'reuleaux', base: '#f4f1ea', panel2: '#f4f1ea', accents: ['#17181d', '#f4f1ea'], seam: 0.4, seamW: 4.5, stitch: true, roughness: 0.5, sheen: 0.22, wear: 0.22, grain: 0.25 }),
     phys: P(1.04, 1.03, 0.96, 0.93, 0.97),
   }),
   Object.freeze({
-    id: 'lattice_1990', name: '1990 흑백 문양 시대', year: 1990, era: '흑백 격자',
+    id: 'lattice_1990', name: '1990 흑백 격자 공', year: 1990, era: '흑백 격자',
     desc: '두 줄 검은 띠가 그물처럼 엮인 흑백 문양 공. 합성 가죽이라 물을 덜 먹는다.',
     look: L({ layout: 'trunc32', motif: 'lattice', base: '#f5f4ef', accents: ['#131418', '#f5f4ef', '#6d7079'], seam: 0.32, seamW: 4, stitch: true, roughness: 0.46, sheen: 0.28, wear: 0.12, grain: 0.15 }),
     phys: P(1.02, 1.02, 0.98, 0.95, 0.99),
   }),
   Object.freeze({
-    id: 'tricolor_1998', name: '1998 삼색 시대', year: 1998, era: '삼색',
+    id: 'stars_1998', name: '1998 별 고리 공', year: 1998, era: '별 · 고리',
     desc: '남색 별을 빨강 · 금빛 고리로 두른 32면 공. 공에 세 가지 색이 처음 오른 시대.',
     look: L({ layout: 'trunc32', motif: 'rings3', base: '#f6f6f2', accents: ['#1d2f72', '#c9202f', '#d8a632'], seam: 0.3, seamW: 4, stitch: true, roughness: 0.42, sheen: 0.32, wear: 0.08, grain: 0.1 }),
     phys: P(1.00, 1.00, 1.02, 0.97, 1.01),
   }),
   Object.freeze({
-    id: 'swirl_2002', name: '2002 금빛 소용돌이 시대', year: 2002, era: '금빛 소용돌이',
-    desc: '오각 자리마다 금빛 소용돌이와 붉은 테를 두른 공. 반발이 크고 빠르다.',
+    id: 'swirl_2002', name: '2002 금빛 소용돌이 공', year: 2002, era: '금빛 소용돌이',
+    desc: '오각 자리마다 금빛 소용돌이 팔과 가운데 붉은 점을 찍은 공. 반발이 크고 빠르다.',
     look: L({ layout: 'trunc32', motif: 'swirl5', base: '#f7f5ee', accents: ['#d6a419', '#b3132f', '#2b2b30'], seam: 0.25, seamW: 3.5, roughness: 0.38, sheen: 0.4, wear: 0.05, grain: 0.06 }),
     phys: P(0.99, 0.98, 1.05, 1.00, 1.04),
   }),
   Object.freeze({
-    id: 'panel14_2006', name: '2006 14조각 시대', year: 2006, era: '14조각',
+    id: 'panel14_2006', name: '2006 14조각 공', year: 2006, era: '14조각',
     desc: '굽은 날개 6조각과 작은 삼각 8조각을 열로 붙인 공. 이음매가 적어 더 둥글다.',
-    look: L({ layout: 'panel14', twist: 0.55, motif: 'wing', base: '#f8f8f6', panel2: '#18191e', accents: ['#c8a24a', '#f8f8f6'], seam: 0.35, seamW: 3.5, roughness: 0.38, sheen: 0.42, wear: 0.03, grain: 0.05 }),
+    look: L({ layout: 'panel14', twist: 0.55, motif: 'wing', base: '#f8f8f6', panel2: '#18191e', accents: ['#2f6fc0', '#f8f8f6'], seam: 0.35, seamW: 3.5, roughness: 0.38, sheen: 0.42, wear: 0.03, grain: 0.05 }),
     phys: P(0.98, 0.97, 1.06, 1.06, 1.04),
   }),
   Object.freeze({
@@ -95,13 +98,13 @@ export const BALLS = Object.freeze([
     phys: P(0.97, 0.94, 1.02, 1.12, 1.06),
   }),
   Object.freeze({
-    id: 'pinwheel6_2014', name: '2014 6조각 바람개비', year: 2014, era: '6조각 바람개비',
-    desc: '바람개비 모양 6조각에 오돌토돌한 겉면. 곧고 안정적으로 난다.',
+    id: 'pinwheel6_2014', name: '2014 6조각 바람개비 공', year: 2014, era: '6조각 바람개비',
+    desc: '바람개비 모양 6조각에 오돌토돌한 겉면. 앞 시대 매끈 공보다 덜 흔들리고 곧게 난다.',
     look: L({ layout: 'cube6', twist: 0.9, motif: 'arc3', base: '#f9f9f6', accents: ['#00a3c4', '#e2307f', '#93c42c', '#1b1d24'], seam: 0.5, seamW: 3.2, roughness: 0.4, sheen: 0.38, wear: 0, grain: 0.3 }),
-    phys: P(0.99, 0.98, 1.05, 1.04, 1.02),
+    phys: P(0.99, 0.98, 1.03, 0.98, 1.02),
   }),
   Object.freeze({
-    id: 'pixel_2018', name: '2018 픽셀 모자이크', year: 2018, era: '픽셀 모자이크',
+    id: 'pixel_2018', name: '2018 픽셀 모자이크 공', year: 2018, era: '픽셀 모자이크',
     desc: '6조각 위에 네모 점을 모자이크로 흩뿌린 공. 멀리서도 회전이 또렷하다.',
     look: L({ layout: 'cube6', twist: 0.6, motif: 'pixels', base: '#f8f8f5', accents: ['#0f2a5e', '#3a7bd6', '#9ac5ff', '#e2b23a'], seam: 0.45, seamW: 3.2, roughness: 0.36, sheen: 0.45, wear: 0, grain: 0.12 }),
     phys: P(0.99, 0.97, 1.04, 1.06, 1.03),
