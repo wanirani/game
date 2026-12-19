@@ -91,10 +91,16 @@ Higgsfield 크레딧은 Fable 단계에서 쓴다(지금 단계는 0 크레딧).
   - 올리는 방법: 정적 파일(index.html·src·css·쓰는 three.js 17개·assets 중 glb 제외)은 publish_files, glb 87개는 assets 기능(upload_asset)으로 따로 올리고 `assets/manifest.json` 의 `urls` 에 `/_blob/<id>` 로 연결 (`src/core/assets.js` 가 읽음)
   - 올린 glb 의 sha256 → id 목록: `tools/artifact_blobs.txt`. glb 가 바뀌면 그 파일만 다시 올리고 manifest 의 urls 갱신
 
+- M4 (ec35833): 컵 대회·드림팀·수련 3종·메뉴 15화면·합성 음악/관중/해설·게임패드·설정(시점 포함). 검수 33건 중 31건 수정
+  - 검사: `check --require M0~M4` FAIL 0 WARN 1(용량: 첫 화면 1.18/1.2 MB) · simtest PASS(경고: 분당 공 바뀜 12.02) · modes_proof 68/0 · specials_proof 63/0 · shot ui 15/15·viewer 56/56·labs 7/7·mobile 3/3
+  - 다음 묶음(축구 감각 2)이 꼭 고칠 것: (1) 사람이 공을 잡고 서 있으면 컴퓨터가 거의 뺏으러 오지 않음(점유율 92~94%, 가장 가까운 수비 1.5 m) — 진행 중인 AI 작업에서 생김. (2) 시뮬 속도: AI 계산 16 µs/틱(HEAD 8 µs) → 10 µs 이하로.
+  - `src/sim/actions.js` aimLatched 의 매개변수 이름 `windowTicks` 유지(바꾸면 sim-pure 검사 FAIL)
+  - 소유자 판단 남음: node·Chromium 마지막 자리 수학 차이(결정성), 용량 기준, 컵 경기 중 새로고침 시 그 경기 다시 시작
+
 ## 아직 안 한 검수
 - 소품·배치 검수(props-review): 미실행 → Fable 단계의 아트 검수에 포함
 
 ## 남은 순서
 1. (완료) M3 기본, 비공개 아티팩트
 2. (Fable) 필살기 이펙트·컷인·연출 카메라 고퀄리티, 영웅 39명 3D (PIPELINE.md, 1명 약 19 크레딧) + 초상·컷인 그림 + 소환물, 음악·효과음, 아트·플레이 감각 최종 검수
-3. M4 나머지(컵·드림팀·수련), M5 다듬기
+3. (완료) M4. 다음: 축구 감각 2 → 느낌 제작(FEEL_SPEC) → M5 다듬기
