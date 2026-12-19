@@ -1,8 +1,8 @@
 // tools/pipeline/lib/names.mjs — 게임 코드 · 데이터가 실제로 쓰는 이름들을 한 곳에서 읽는다 (페이블 파이프라인 공용).
-//   import { gameNames } from './lib/names.mjs'      → { teams, heroes, specials, summons, sfx, music, ann, ambience, pitches, elements }
+//   import { gameNames } from './lib/names.mjs'      → { teams, heroes, specials, summons, sfx, music, ann, ambience, pitches, elements, modes, flipbooks, fxTex, crowdCards, brushStrokes }
 //   node tools/pipeline/lib/names.mjs [--key sfx]   → JSON 을 표준 출력으로 (Python 도구가 부른다)
 // 이름의 정본은 코드다: 효과음 = src/audio/sfx.js 의 SFX_NAMES, 음악 = music.js 의 MUSIC_IDS, 해설 = voice.js 의 ANNOUNCER_KEYS,
-// 배경음 = pitches.js 의 ambience, 영웅 · 팀 · 필살기 = roster.json. 이 파일은 읽기만 한다.
+// 배경음 = pitches.js 의 ambience, 영웅 · 팀 · 필살기 = roster.json, 모드 = src/ui/screens/menu.js, 플립북 = src/gfx/fx/flipbook.js. 이 파일은 읽기만 한다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -22,6 +22,31 @@ function heroElement(h, specialById) {
   return null;
 }
 
+const srcText = (rel) => { try { return fs.readFileSync(path.join(HK, rel), 'utf8'); } catch { return ''; } };
+
+/** 메뉴의 모드 id (src/ui/screens/menu.js 의 items: ['quick', 'menu.quick'] …) — ui/bg_<mode>.webp 의 이름. title 은 ui/bg_title 줄이 따로 있다.
+ *  화면 코드는 DOM 을 쓰므로 들여오지 않고 글을 읽는다. 못 읽으면 FABLE 3.1 의 다섯 + watch · help */
+export function menuModes() {
+  const t = srcText('src/ui/screens/menu.js');
+  const ids = [...t.matchAll(/\[\s*'([a-z0-9_]+)'\s*,\s*(?:r\.\w+\s*\?\s*)?'menu\./g)].map((m) => m[1]).filter((id) => id !== 'title');
+  return ids.length ? [...new Set(ids)] : ['quick', 'cup', 'dream', 'practice', 'watch', 'settings', 'help'];
+}
+
+/** 플립북 이름 = src/gfx/fx/flipbook.js 가 찾는 이름: DEFAULTS 의 열쇠(burst · imp_* · hit_spark · dust · smoke · splash · debris)
+ *  + 원소마다 <원소>_burst · burst_<원소> (BURST_NAMES). 코드가 바뀌면 따라온다. 못 읽으면 같은 목록을 손으로 */
+export function flipbookNames(elements) {
+  const t = srcText('src/gfx/fx/flipbook.js');
+  const block = (t.match(/const DEFAULTS = \{([\s\S]*?)\n\};/) ?? [])[1] ?? '';
+  let keys = [...block.matchAll(/(?:^|[\s,{])([a-z][a-z0-9_]*)\s*:\s*\{/g)].map((m) => m[1]);
+  if (!keys.length) keys = ['burst', 'imp_flash', 'imp_shock', 'imp_crack', 'imp_burst', 'imp_freeze', 'hit_spark', 'dust', 'smoke', 'splash', 'debris'];
+  const perEl = /el \+ '_burst'/.test(t) || !t ? elements.map((e) => e + '_burst') : [];
+  const perEl2 = /'burst_' \+ el/.test(t) ? elements.map((e) => 'burst_' + e) : [];
+  return [...new Set([...keys, ...perEl, ...perEl2])];
+}
+
+/** 이펙트 정지 질감 tex/fx/<name>.webp (ARCH 13.1: spark flare smoke ring streak crack glyph_<element>). 붓 획은 tex/fx/brush_<n> 줄 */
+const FX_TEX = ['spark', 'flare', 'smoke', 'ring', 'streak', 'crack'];
+
 export async function gameNames() {
   const roster = readJSON(path.join(HK, 'src/data/roster.json'));
   if (!roster) throw new Error('src/data/roster.json 을 읽지 못했습니다');
@@ -40,7 +65,10 @@ export async function gameNames() {
     };
   }
   const els = balance.BALANCE?.fx?.elements ?? {};
+  const elNames = Object.keys(els);
   return {
+    modes: menuModes(), flipbooks: flipbookNames(elNames), fxTex: [...FX_TEX, ...elNames.map((e) => 'glyph_' + e)],
+    crowdCards: ['1', '2', '3', '4', '5', '6'], brushStrokes: ['1', '2', '3'],
     teams, heroes,
     specials: roster.specials.map((s) => ({ id: s.id, hero: s.hero, name: s.name, kind: s.kind, element: s.element, summon: s.summon })),
     summons: (roster.summons ?? []).map((s) => ({ id: s.id, name: s.name })),
@@ -54,7 +82,7 @@ export async function gameNames() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2);
   if (a.includes('--help') || a.includes('-h')) {
-    console.log('쓰는 법: node tools/pipeline/lib/names.mjs [--key <teams|heroes|specials|summons|sfx|music|ann|ambience|pitches|elements>]\n게임 코드 · 데이터의 이름들을 JSON 으로 낸다 (읽기만 한다).');
+    console.log('쓰는 법: node tools/pipeline/lib/names.mjs [--key <teams|heroes|specials|summons|sfx|music|ann|ambience|pitches|elements|modes|flipbooks|fxTex|crowdCards|brushStrokes>]\n게임 코드 · 데이터의 이름들을 JSON 으로 낸다 (읽기만 한다).');
     process.exit(0);
   }
   const k = a.indexOf('--key') >= 0 ? a[a.indexOf('--key') + 1] : null;

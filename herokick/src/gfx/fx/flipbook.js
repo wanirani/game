@@ -21,16 +21,17 @@ const DEFAULTS = {
   burst: { size: 4.5, tint: true },
   imp_flash: { size: 5, tint: true }, imp_shock: { size: 14, ground: true, tint: true }, imp_crack: { size: 8, ground: true, tint: true },
   imp_burst: { size: 6, tint: true }, imp_freeze: { size: 9, ground: true, tint: true },
-  hit_spark: { size: 1.4, tint: true }, dust: { size: 2.5, tint: true }, smoke: { size: 3.5, tint: true },
-  splash: { size: 3, tint: true }, debris: { size: 3, tint: true },
+  hit_spark: { size: 1.4, tint: true, psize: 1.3 }, dust: { size: 2.5, tint: true, psize: 1.7 }, smoke: { size: 3.5, tint: true, psize: 1.7 },
+  splash: { size: 3, tint: true, psize: 1.5 }, debris: { size: 3, tint: true, psize: 1.3 },
 };
+// psize = 입자 칸의 점 크기 배율. 플립북 칸은 그림이 칸의 가운데 일부만 채우지만(덩이가 칸 안에서 자람) 지금의 점은 점 전체를 채우므로 키운다
 const BURST_NAMES = Object.fromEntries(Object.keys(BALANCE.fx.elements).map((el) => [el, [el + '_burst', 'burst_' + el, 'burst']]));
 const GENERIC_BURST = ['burst'];
 /** 임팩트마다 원소 폭발의 크기 배율 */
 const IMPACT_FLIP = { flash: 1, shock: 0.85, crack: 0.75, burst: 1.25, freeze: 1 };
 /** 입자 칸: 종류마다 찾는 이름 차례. 빛 풀 = 별, 먼지 풀 = 땅 먼지 · 오르는 연기 · 떨어지는 물보라 · 조각 */
 const GLOW_KINDS = [['hit_spark']];
-const DUST_KINDS = [['dust', 'smoke'], ['smoke', 'dust'], ['splash', 'dust'], ['debris']];
+const DUST_KINDS = [['dust', 'smoke'], ['smoke', 'dust'], ['splash'], ['debris']];   // 물보라 · 파편은 제 그림이 있을 때만
 const glowKind = (b) => (b.shape === STAR ? 0 : -1);
 const dustKind = (b) => (b.shape === SHARD ? 3 : b.shape !== DOT ? -1 : b.grav > 0.75 ? 1 : b.grav < -1 ? 2 : 0);
 
@@ -51,7 +52,8 @@ function normEntry(name, e) {
     size: num(e.size, d.size), ground: e.orient ? e.orient === 'ground' : !!d.ground,
     tint: typeof e.tint === 'boolean' ? e.tint : !!d.tint,
     alpha: typeof e.alpha === 'number' && e.alpha >= 0 ? e.alpha : null,
-    life: num(e.life, loop ? 1 : frames / fps), grow: typeof e.grow === 'number' ? e.grow : 0.12, psize: num(e.psize, 1),
+    life: num(e.life, loop ? 1 : frames / fps), grow: typeof e.grow === 'number' ? e.grow : 0.12, psize: num(e.psize, d.psize || 1),
+    occlude: typeof e.occlude === 'number' ? Math.min(1, Math.max(0, e.occlude)) : 0.65,
   };
 }
 
@@ -64,6 +66,13 @@ export function parseFlipbooks(json) {
   return out;
 }
 
+/** 캐시(gltf.loadTexture)가 나눠 준 질감을 돌려준다. disposeObject 는 ShaderMaterial 의 uniforms 를 보지 않으므로 map 자리에 얹어 넘긴다 */
+function releaseTex(t) {
+  if (!t) return;
+  const holder = { material: { map: t, dispose() {} } };
+  disposeObject({ traverse: (fn) => fn(holder) });
+}
+
 const _cols = new Map();
 function rgbOf(c) {
   if (c && c.isColor) return c;
@@ -74,6 +83,9 @@ function rgbOf(c) {
 }
 
 // 그림판: 네모 하나를 인스턴스로. 카메라를 보거나(ground 0) 땅에 눕는다. 칸 둘을 섞어 fps 가 낮아도 부드럽다.
+//   카메라를 보는 판: 화면의 자리 · 크기는 제자리 깊이로, 깊이만 지름 0.9 배(거리의 0.6 까지) 카메라 쪽으로 당긴 한 값 —
+//   땅이나 가까운 몸이 판의 아래쪽을 반듯하게 자르지 않고, 그보다 더 앞에 선 것만 가린다.
+//   검은 바탕: 미리 곱한 더하기 (One, 1 − a), a = 밝기 × occlude — 검정은 0 이라 안 보이고, 밝은 곳은 뒤를 조금 가려 잔디 위에서도 색이 남는다
 const VERT = `
 attribute vec4 iPos;
 attribute vec4 iAnim;
@@ -91,15 +103,14 @@ vec2 cell(float f, vec2 q) {
 void main() {
   float c = cos(iAnim.x), s = sin(iAnim.x);
   vec2 o = vec2(c * position.x - s * position.y, s * position.x + c * position.y) * iPos.w;
-  vec4 mv;
-  if (uMode.z > 0.5) mv = modelViewMatrix * vec4(iPos.x + o.x, iPos.y, iPos.z - o.y, 1.0);
+  if (uMode.z > 0.5) gl_Position = projectionMatrix * modelViewMatrix * vec4(iPos.x + o.x, iPos.y, iPos.z - o.y, 1.0);
   else {
-    mv = modelViewMatrix * vec4(iPos.xyz, 1.0);
-    float d = max(0.5, -mv.z), pull = min(iPos.w * 0.35, d * 0.5);
-    mv.z += pull;
-    mv.xy += o * ((d - pull) / d);
+    vec4 c = modelViewMatrix * vec4(iPos.xyz, 1.0);
+    gl_Position = projectionMatrix * vec4(c.xy + o, c.z, 1.0);
+    float d = max(0.5, -c.z), pull = min(iPos.w * 0.9, d * 0.6);
+    vec4 cz = projectionMatrix * vec4(c.xy, c.z + pull, 1.0);
+    gl_Position.z = cz.z / cz.w * gl_Position.w;
   }
-  gl_Position = projectionMatrix * mv;
   float f0 = floor(iAnim.z);
   float f1 = uGrid.w > 0.5 ? mod(f0 + 1.0, uGrid.z) : min(f0 + 1.0, uGrid.z - 1.0);
   vec2 q = position.xy + 0.5;
@@ -113,6 +124,7 @@ void main() {
 const FRAG = `
 uniform sampler2D uMap;
 uniform vec3 uMode;
+uniform float uOcc;
 varying vec2 vUv0;
 varying vec2 vUv1;
 varying float vMix;
@@ -123,9 +135,14 @@ void main() {
   float lum = max(t.r, max(t.g, t.b));
   vec3 c = t.rgb;
   if (uMode.y > 0.5) c *= mix(vTint, vec3(1.0), smoothstep(0.6, 1.0, lum) * 0.75);
-  float a = uMode.x > 0.5 ? vAlpha : t.a * vAlpha;
-  if (a * (uMode.x > 0.5 ? lum : 1.0) < 0.003) discard;
-  gl_FragColor = vec4(c, a);
+  if (uMode.x > 0.5) {
+    if (lum * vAlpha < 0.003) discard;
+    gl_FragColor = vec4(c * vAlpha, lum * uOcc * vAlpha);
+  } else {
+    float a = t.a * vAlpha;
+    if (a < 0.003) discard;
+    gl_FragColor = vec4(c, a);
+  }
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -158,11 +175,18 @@ class Sheet {
         uMap: { value: tex },
         uGrid: { value: new THREE.Vector4(e.cols, e.rows, e.frames, e.loop ? 1 : 0) },
         uMode: { value: new THREE.Vector3(e.additive ? 1 : 0, e.tint ? 1 : 0, e.ground ? 1 : 0) },
+        uOcc: { value: e.occlude },
       },
       vertexShader: VERT, fragmentShader: FRAG,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      blending: e.additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !e.additive,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: !e.additive,
     });
+    if (e.additive) {
+      // 미리 곱한 더하기: occlude 0 이면 순수 더하기(One, One)와 같다
+      this.mat.blending = THREE.CustomBlending;
+      this.mat.blendEquation = THREE.AddEquation;
+      this.mat.blendSrc = THREE.OneFactor;
+      this.mat.blendDst = THREE.OneMinusSrcAlphaFactor;
+    } else this.mat.blending = THREE.NormalBlending;
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.name = 'flipbook:' + e.name;
     this.mesh.frustumCulled = false;
@@ -215,7 +239,7 @@ class Sheet {
   }
 
   clear() { this.n = 0; this.mesh.geometry.instanceCount = 0; this.mesh.visible = false; }
-  dispose() { if (this.mesh.parent) this.mesh.parent.remove(this.mesh); disposeObject(this.mesh); }
+  dispose() { if (this.mesh.parent) this.mesh.parent.remove(this.mesh); disposeObject(this.mesh); releaseTex(this.tex); }
 }
 
 export class FlipbookPlayer {
@@ -301,7 +325,7 @@ export class FlipbookPlayer {
     for (const s of this.list) s.dispose();
     this.list.length = 0;
     this.sheets.clear();
-    for (const t of this.laneTex) t.dispose();
+    for (const t of this.laneTex) releaseTex(t);
     this.laneTex.length = 0;
     if (this.group.parent) this.group.parent.remove(this.group);
     if (this.fx.glow && this.fx.glow.flipbooks === this) this.fx.glow.flipbooks = null;
@@ -330,8 +354,9 @@ export class FlipbookPlayer {
     return true;
   }
 
-  _tex(e) {
-    return loadTexture(e.file, { srgb: true, flipY: true, mips: true, aniso: 1 }).then((t) => {
+  /** srgb false: 입자 칸은 밝기를 알파로 쓰므로 그림의 값(감마 그대로)을 읽는다 — 선형으로 풀면 중간 회색이 0.2 로 꺼져 먼지가 안 보인다 */
+  _tex(e, srgb = true) {
+    return loadTexture(e.file, { srgb, flipY: true, mips: true, aniso: 1 }).then((t) => {
       const r = this.fx.ctx && this.fx.ctx.stage && this.fx.ctx.stage.renderer;
       if (t && r && typeof r.initTexture === 'function') { try { r.initTexture(t); } catch { /* 처음 그릴 때 올린다 */ } }
       return t;
@@ -351,7 +376,7 @@ export class FlipbookPlayer {
       kindLane[k] = lane;
     });
     if (!names.length) return;
-    const texs = await Promise.all(names.map((n) => this._tex(this.entries.get(n))));
+    const texs = await Promise.all(names.map((n) => this._tex(this.entries.get(n), false)));
     if (this.disposed) return;
     names.forEach((n, lane) => {
       const e = this.entries.get(n), t = texs[lane];

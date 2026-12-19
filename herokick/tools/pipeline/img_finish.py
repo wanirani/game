@@ -4,20 +4,23 @@
 쓰는 법 (herokick/ 에서):
   python3 tools/pipeline/img_finish.py key <in.png|jpg|webp> --key portraits/yi_sunsin.webp [--assets DIR] [--fit cover|contain] [--gravity north] [--allow-over] [--json]
   python3 tools/pipeline/img_finish.py check [--assets DIR] [--json]          assets/ 아래 그림을 규격표와 맞춰 본다 (크기 · 예산 · 알파)
-  python3 tools/pipeline/img_finish.py flipbook <in.gif|프레임폴더> --name fire_burst [--grid 4x4] [--frames 16] [--fps 24] [--frame 256] [--no-additive] [--loop] [--assets DIR]
+  python3 tools/pipeline/img_finish.py flipbook <in.gif|프레임폴더> --name fire_burst [--grid 4x4] [--frames 16] [--fps 24] [--frame 256] [--no-additive] [--loop|--no-loop] [--any-name] [--assets DIR]
   python3 tools/pipeline/img_finish.py nineslice <in.png> --name panel --corner 96 [--edge 64] [--out-corner 48] [--center clear|keep] [--assets DIR] [--preview out.png]
   python3 tools/pipeline/img_finish.py split <sheet.png> --out DIR [--views 4] [--prefix yi_sunsin_]  턴어라운드 시트 → 앞 · 왼 · 뒤 · 오른 PNG (다면 3D 입력)
   python3 tools/pipeline/img_finish.py specs                                 규격표(asset_specs.json) 를 표로
 
 - key: 규격표(tools/pipeline/asset_specs.json)에서 그 열쇠의 줄을 찾아 크기 맞춤(cover/contain), 알파 보존(미리 곱한 알파로 줄여 가장자리 번짐 없음),
   WebP q80 → q75 로 내려가며 예산(budgetKB) 안에 넣는다. q75 에서도 넘으면 종료 코드 1 (--allow-over 면 경고만).
-- flipbook: GIF(또는 PNG 프레임 폴더)를 N×M 한 장 아틀라스로. 검은 바탕 + 더하기 섞기(additive)가 기본이라 투명은 검정으로 채운다.
-  tex/fx/<name>_sheet.webp 를 쓰고 tex/fx/flipbooks.json 에 항목을 넣거나 고친다(다른 항목은 그대로).
+- key 의 규격 줄: 맞는 줄을 위에서부터 보고 자리 값이 데이터에 있는 첫 줄 (cutins/<heroId> 가 아니면 cutins/<specialId>). trim:alpha 줄은 알파 상자로 먼저 자른다(발 아래 맞춤).
+  못 읽는 입력은 파일 이름이 든 한 줄 오류 (--json 이면 {"ok": false, "error": ...}), 끝 코드 1.
+- flipbook: GIF(또는 PNG 프레임 폴더, 이름 속 수 순서)를 N×M 한 장 아틀라스로. 검은 바탕 + 더하기 섞기(additive)가 기본이라 투명은 검정으로 채운다(밝은 바탕이면 경고).
+  --name 은 src/gfx/fx/flipbook.js 가 읽는 이름만 (오타면 가까운 이름을 알려 주고 멈춤, --any-name 이면 경고만).
+  tex/fx/<name>_sheet.webp 를 쓰고 tex/fx/flipbooks.json 에 항목을 넣거나 고친다(다른 항목은 그대로, 같은 항목의 손으로 맞춘 값 size · orient · tint · alpha · life · grow · psize · occlude 도 그대로).
 - nineslice: AI 가 그린 틀 그림에서 네 모서리와 네 변의 가운데 띠만 잘라(FABLE 2.2: 9조각 비율이 안 맞으므로) 깨끗한 3×3 판으로 다시 붙인다.
   ui/frame_<name>.webp 를 쓰고 CSS border-image 한 줄을 알려 준다. 판 바탕은 기본으로 비운다(CSS 그러데이션이 채운다).
 - --assets 의 기본은 herokick/assets. 시험할 때는 tools/pipeline/.work/_stage/assets 같은 곳을 준다.
 """
-import argparse, glob, io, json, math, os, re, shutil, subprocess, sys, tempfile
+import argparse, difflib, glob, io, json, math, os, re, shutil, subprocess, sys, tempfile
 
 from PIL import Image
 
@@ -37,13 +40,38 @@ def _pattern(key):
 
 _COMPILED = [(_pattern(s['key']), s) for s in SPECS['images']]
 
-def spec_for(key):
-    """열쇠 → (규격 줄, 자리 값들) | (None, None)"""
+def spec_matches(key):
+    """열쇠 → 맞는 규격 줄 모두 [(줄, 자리 값들)] (위에서부터)"""
+    out = []
     for rx, s in _COMPILED:
         m = rx.match(key)
         if m:
-            return s, m.groupdict()
-    return None, None
+            out.append((s, m.groupdict()))
+    return out
+
+def spec_resolve(key, validate=True):
+    """열쇠 → (규격 줄, 자리 값들, 문제 목록). 맞는 줄을 위에서부터 보고 자리 값이 데이터에 있는 첫 줄을 쓴다
+    (cutins/<heroId>.webp 가 아니면 cutins/<specialId>.webp). 어느 줄도 맞지 않으면 첫 줄과 그 문제를 돌려준다."""
+    ms = spec_matches(key)
+    if not ms:
+        return None, None, []
+    if not validate:
+        return ms[0][0], ms[0][1], []
+    first = None
+    for s, vals in ms:
+        probs = validate_ids(vals)
+        if not probs:
+            return s, vals, []
+        if first is None:
+            first = (s, vals, probs)
+    if len(ms) > 1:   # 여러 줄이 맞았으면 모든 해석의 문제를 보여 준다
+        first = (first[0], first[1], ['; '.join(validate_ids(v)) + ' (%s)' % s['key'] for s, v in ms])
+    return first
+
+def spec_for(key):
+    """열쇠 → (규격 줄, 자리 값들) | (None, None)"""
+    s, vals, _ = spec_resolve(key)
+    return s, vals
 
 _NAMES = None
 def game_names():
@@ -64,13 +92,16 @@ def validate_ids(vals):
         return []
     probs = []
     table = {
-        'heroId': set(n.get('heroes', {}).keys()), 'teamId': {t['id'] for t in n.get('teams', [])},
+        'heroId': set(n.get('heroes', {})), 'teamId': {t['id'] for t in n.get('teams', [])},
         'specialId': {s['id'] for s in n.get('specials', [])}, 'pitchId': {p['id'] for p in n.get('pitches', [])},
-        'element': set(n.get('elements', {}).keys()),
+        'element': set(n.get('elements', {})), 'mode': set(n.get('modes', [])), 'flipbook': set(n.get('flipbooks', [])),
+        'fxTex': set(n.get('fxTex', [])), 'crowdN': set(n.get('crowdCards', [])), 'strokeN': set(n.get('brushStrokes', [])),
     }
     for k, v in vals.items():
-        if k in table and v not in table[k]:
-            probs.append('%s "%s" 가 데이터에 없음' % (k, v))
+        if k in table and table[k] and v not in table[k]:
+            near = difflib.get_close_matches(v, sorted(table[k]), n=2, cutoff=0.6)
+            hint = (' — 혹시 %s ?' % ' / '.join(near)) if near else (' — 있는 것: %s' % ', '.join(sorted(table[k]))) if len(table[k]) <= 16 else ''
+            probs.append('%s "%s" 가 데이터에 없음%s' % (k, v, hint))
     return probs
 
 # ───────────────────────── 그림 다루기 ─────────────────────────
@@ -152,26 +183,52 @@ def write_budgeted(im, out_path, budget_kb, alpha, allow_over=False):
     return {'ok': not over, 'q': q, 'bytes': len(data), 'written': True}
 
 def load_image(path):
-    im = Image.open(path)
-    im.load()
+    """그림을 연다. 못 읽으면 (0 바이트 · 잘림 · 그림이 아닌 파일) 파일 이름이 든 깔끔한 오류로 멈춘다"""
+    if not os.path.isfile(path):
+        raise SystemExit('입력이 없음: %s' % path)
+    if os.path.getsize(path) == 0:
+        raise SystemExit('입력이 0 바이트: %s' % os.path.basename(path))
+    try:
+        im = Image.open(path)
+        im.load()
+    except Exception as e:
+        raise SystemExit('그림을 읽을 수 없음 (깨짐/잘림/그림 아님): %s — %s' % (os.path.basename(path), str(e).split('\n')[0][:120]))
     if im.mode in ('P', 'LA', 'L', 'I;16', 'I', 'F', 'CMYK', 'YCbCr', 'PA'):
         im = im.convert('RGBA') if has_real_alpha(im) else im.convert('RGB')
     return im
 
-def finish_key(src, key, assets, fit=None, gravity=None, pad='#101218', allow_over=False, validate=True):
-    spec, vals = spec_for(key)
+def trim_alpha(im, thr=8):
+    """알파 경계 상자로 자른다 (투명 여백을 없애 발이 gravity 쪽 끝에 닿게) → (그림, 자른 상자 | None)"""
+    if im.mode != 'RGBA':
+        return im, None
+    box = im.getchannel('A').point(lambda v: 255 if v > thr else 0).getbbox()
+    if not box:
+        return im, None
+    c = im.crop(box)
+    # 위 4% · 양옆 2% 의 투명 여백만 다시 둔다 (머리끝이 틀에 닿지 않게). 아래는 0 — 발이 gravity(south) 끝에 닿는다
+    t, sd = round(c.size[1] * 0.04), round(c.size[0] * 0.02)
+    out = Image.new('RGBA', (c.size[0] + 2 * sd, c.size[1] + t), (0, 0, 0, 0))
+    out.paste(c, (sd, t))
+    return out, box
+
+def finish_key(src, key, assets, fit=None, gravity=None, pad='#101218', allow_over=False, validate=True, out_path=None):
+    spec, vals, probs = spec_resolve(key, validate)
     if not spec:
         raise SystemExit('규격표에 없는 열쇠: %s  (python3 tools/pipeline/img_finish.py specs 로 목록)' % key)
-    warns = validate_ids(vals) if validate else []
-    if warns:   # 게임이 읽지 않을 열쇠(오타 id)에 쓰지 않는다
-        raise SystemExit('열쇠의 id 가 게임 데이터에 없음: %s — %s  (그래도 쓰려면 --no-validate)' % (key, '; '.join(warns)))
+    if probs:   # 게임이 읽지 않을 열쇠(오타 id)에 쓰지 않는다
+        raise SystemExit('열쇠의 id 가 게임 데이터에 없음: %s — %s  (그래도 쓰려면 --no-validate)' % (key, '; '.join(probs)))
+    warns = []
     im = load_image(src)
+    src_size = list(im.size)
     src_alpha = has_real_alpha(im)
     want_alpha = bool(spec.get('alpha'))
-    if want_alpha and not src_alpha:
+    if want_alpha and not src_alpha and not spec.get('alphaOptional'):
         warns.append('투명 배경이 아님 — 규격은 알파 그림 (그대로 불투명으로 씀)')
+    trimmed = None
     if want_alpha and src_alpha:
         im = im.convert('RGBA')
+        if spec.get('trim') == 'alpha':
+            im, trimmed = trim_alpha(im)
     elif im.mode == 'RGBA':     # 알파가 필요 없는 열쇠: 패드 색 위에 눌러 붙인다
         bg = Image.new('RGBA', im.size, hex_rgb(pad) + (255,))
         bg.alpha_composite(im)
@@ -187,17 +244,23 @@ def finish_key(src, key, assets, fit=None, gravity=None, pad='#101218', allow_ov
         if not (want_alpha and src_alpha) and im.mode == 'RGBA':
             im = im.convert('RGB')
     alpha_out = im.mode == 'RGBA'
-    out_path = os.path.join(assets, key)
+    out_path = out_path or os.path.join(assets, key)
     r = write_budgeted(im, out_path, spec.get('budgetKB'), alpha_out, allow_over)
     r.update({'key': key, 'path': out_path, 'w': im.size[0], 'h': im.size[1], 'alpha': alpha_out, 'budgetKB': spec.get('budgetKB'),
-              'src': os.path.basename(src), 'srcSize': list(Image.open(src).size), 'warnings': warns, 'spec': spec.get('src')})
+              'src': os.path.basename(src), 'srcSize': src_size, 'warnings': warns, 'spec': spec.get('src'), 'row': spec['key']})
+    if trimmed:
+        r['trim'] = list(trimmed)
+    if spec.get('note'):
+        r['note'] = spec['note']
     return r
 
 def fmt_result(r):
     st = 'OK ' if r['ok'] else ('OVER' if r.get('written') else 'FAIL')
     b = r.get('budgetKB')
-    return '%s %-34s %4dx%-4d %7.1f KB / %s KB  q%d%s%s' % (st, r['key'], r['w'], r['h'], r['bytes'] / KB, b if b is not None else '-', r['q'],
-                                                         ' alpha' if r.get('alpha') else '', ''.join('\n     ! ' + w for w in r.get('warnings', [])))
+    return '%s %-34s %4dx%-4d %7.1f KB / %s KB  q%d%s%s%s%s' % (st, r['key'], r['w'], r['h'], r['bytes'] / KB, b if b is not None else '-', r['q'],
+                                                         ' alpha' if r.get('alpha') else '', ''.join('\n     ! ' + w for w in r.get('warnings', [])),
+                                                         ('\n     잘라 냄(알파 상자) %s' % r['trim']) if r.get('trim') else '',
+                                                         ('\n     · ' + r['note']) if r.get('note') else '')
 
 # ───────────────────────── check ─────────────────────────
 
@@ -209,7 +272,7 @@ def check_assets(assets):
                 continue
             p = os.path.join(root, fn)
             key = os.path.relpath(p, assets).replace(os.sep, '/')
-            spec, vals = spec_for(key)
+            spec, vals, idprobs = spec_resolve(key)
             row = {'key': key, 'bytes': os.path.getsize(p), 'problems': []}
             try:
                 im = Image.open(p)
@@ -229,30 +292,71 @@ def check_assets(assets):
                     row['problems'].append('크기 %dx%d 가 규격 %dx%d 와 다름' % (row['w'], row['h'], spec['w'], spec['h']))
                 if spec.get('maxSide') and max(row['w'], row['h']) > spec['maxSide']:
                     row['problems'].append('한 변이 %d 를 넘음' % spec['maxSide'])
-                row['problems'] += validate_ids(vals)
+                row['problems'] += idprobs
             rows.append(row)
     return rows
 
 # ───────────────────────── flipbook ─────────────────────────
 
+def natural_key(path):
+    """f2 가 f10 보다 앞에 오도록 숫자는 수로 견준다"""
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r'(\d+)', os.path.basename(path))]
+
 def gif_frames(src, tmp):
-    """GIF → (프레임 PNG 경로들, 프레임 길이 ms 들). 프레임 폴더면 이름 순서대로"""
+    """GIF → (프레임 PNG 경로들, 프레임 길이 ms 들). 프레임 폴더면 이름의 수 순서대로 (f2 < f10)"""
     if os.path.isdir(src):
-        fs = sorted(glob.glob(os.path.join(src, '*.png')) + glob.glob(os.path.join(src, '*.webp')))
+        fs = sorted(glob.glob(os.path.join(src, '*.png')) + glob.glob(os.path.join(src, '*.webp')), key=natural_key)
         return fs, [None] * len(fs)
+    if not os.path.isfile(src) or os.path.getsize(src) == 0:
+        raise SystemExit('입력이 없거나 0 바이트: %s' % src)
     durs = []
-    with Image.open(src) as g:
-        n = getattr(g, 'n_frames', 1)
-        for i in range(n):
-            g.seek(i)
-            durs.append(g.info.get('duration'))
+    try:
+        with Image.open(src) as g:
+            n = getattr(g, 'n_frames', 1)
+            for i in range(n):
+                g.seek(i)
+                durs.append(g.info.get('duration'))
+    except Exception as e:
+        raise SystemExit('GIF 를 읽을 수 없음 (깨짐/잘림): %s — %s' % (os.path.basename(src), str(e).split('\n')[0][:120]))
     # ImageMagick 의 -coalesce 가 GIF 의 덮어쓰기 규칙(disposal)을 정확히 풀어 온전한 프레임을 준다
     subprocess.run(['convert', src, '-coalesce', os.path.join(tmp, 'f_%04d.png')], check=True)
     fs = sorted(glob.glob(os.path.join(tmp, 'f_*.png')))
     return fs, durs[:len(fs)]
 
+# 손으로 맞춘 값 — 다시 묶어도 (Sunday 재포장) 그대로 둔다. flipbook.js 가 읽는 칸 (size · orient · tint · alpha · life · grow · psize · occlude)
+TUNE_KEYS = ('size', 'orient', 'tint', 'alpha', 'life', 'grow', 'psize', 'occlude')
+PACK_KEYS = ('file', 'cols', 'rows', 'frames', 'fps', 'frame', 'additive', 'loop', 'blend', 'src', 'srcFrames', 'srcFps', 'bytes')
+
+def check_flipbook_name(name, any_name=False):
+    """플립북 이름 검사 → 경고 목록. 모양이 틀리면 멈추고, flipbook.js 가 읽지 않는 이름이면 (오타) 가까운 이름을 알려 주고 멈춘다"""
+    if not re.fullmatch(r'[a-z0-9_]{1,40}', name or ''):
+        raise SystemExit('플립북 이름 "%s" 이 틀림 — 영문 소문자 · 숫자 · _ 만 (예: fire_burst, imp_shock, dust)' % name)
+    known = game_names().get('flipbooks') or []
+    if not known or name in known:
+        return []
+    near = difflib.get_close_matches(name, known, n=3, cutoff=0.5)
+    hint = (' 혹시 %s ?' % ' / '.join(near)) if near else ''
+    msg = '플립북 이름 "%s" 은 게임이 읽지 않음 (src/gfx/fx/flipbook.js 의 이름: 원소 <el>_burst · imp_* · 입자 갈래 dust/smoke/…).%s' % (name, hint)
+    if not any_name:
+        raise SystemExit(msg + '  (새 읽는 곳을 만들 참이면 --any-name, 시험이면 --assets 를 작업 폴더로)')
+    return [msg + ' — --any-name 으로 그래도 씀']
+
+def light_background(atlas, cols, rows, frame, n):
+    """더하기 섞기 아틀라스의 칸 가장자리 밝기 (0~255 중앙값). 밝으면 검은 바탕이 아니라 네모가 보인다"""
+    import numpy as np
+    arr = np.asarray(atlas.convert('L')).astype(np.float32)
+    b = max(2, frame // 32)
+    vals = []
+    for i in range(n):
+        x, y = (i % cols) * frame, (i // cols) * frame
+        c = arr[y:y + frame, x:x + frame]
+        ring = np.concatenate([c[:b].ravel(), c[-b:].ravel(), c[:, :b].ravel(), c[:, -b:].ravel()])
+        vals.append(float(np.median(ring)))
+    return float(np.median(vals)) if vals else 0.0
+
 def build_flipbook(a):
     fb = SPECS['flipbook']
+    warns = check_flipbook_name(a.name, a.any_name)
     with tempfile.TemporaryDirectory(prefix='hkfb-') as tmp:
         files, durs = gif_frames(a.inp, tmp)
         if not files:
@@ -283,8 +387,12 @@ def build_flipbook(a):
         src_fps = round(1000 / (sum(known) / len(known)), 2) if known else None
         # 프레임을 솎아 냈으면 같은 길이로 돌도록 fps 를 줄인다
         fps = a.fps or (round(src_fps * n / total, 2) if src_fps else 24)
+        if additive:
+            lum = light_background(atlas, cols, rows, frame, n)
+            if lum > 48:
+                warns.append('바탕이 밝음 (칸 가장자리 밝기 %d/255) — 더하기 섞기는 검은 바탕이어야 함, 흰 바탕은 네모로 보임 (검은 바탕으로 다시 받거나 투명 GIF, 알파가 있는 그림이면 --no-additive)' % lum)
     key = 'tex/fx/%s_sheet.webp' % a.name
-    spec, _ = spec_for(key)
+    spec, _, _ = spec_resolve(key, validate=False)
     out_path = os.path.join(a.assets, key)
     r = write_budgeted(atlas, out_path, spec['budgetKB'], not additive, a.allow_over)
     entry = {'file': key, 'cols': cols, 'rows': rows, 'frames': n, 'fps': fps, 'frame': [frame, frame], 'additive': additive,
@@ -298,6 +406,17 @@ def build_flipbook(a):
             idx.setdefault('flipbooks', {})
         except Exception as e:
             raise SystemExit('%s 를 읽지 못했습니다 (%s) — 고친 뒤 다시' % (idx_path, e))
+    kept = []
+    old = idx['flipbooks'].get(a.name)
+    if isinstance(old, dict):   # 손으로 맞춘 값(크기 · 방향 · 수명 · 가림 …)과 모르는 칸은 남긴다
+        for k, v in old.items():
+            if k not in PACK_KEYS:
+                entry[k] = v
+                kept.append(k)
+        if a.loop is None and 'loop' in old:
+            entry['loop'] = bool(old['loop'])
+    if a.loop is not None:
+        entry['loop'] = bool(a.loop)
     if r['written']:
         idx['flipbooks'][a.name] = entry
         idx['flipbooks'] = dict(sorted(idx['flipbooks'].items()))
@@ -305,7 +424,8 @@ def build_flipbook(a):
         with open(idx_path, 'w', encoding='utf-8') as f:
             json.dump(idx, f, ensure_ascii=False, indent=1)
             f.write('\n')
-    r.update({'key': key, 'w': atlas.size[0], 'h': atlas.size[1], 'alpha': not additive, 'budgetKB': spec['budgetKB'], 'warnings': [], 'entry': entry})
+    r.update({'key': key, 'w': atlas.size[0], 'h': atlas.size[1], 'alpha': not additive, 'budgetKB': spec['budgetKB'], 'warnings': warns, 'entry': entry,
+              'kept': kept})
     return r
 
 # ───────────────────────── nineslice ─────────────────────────
@@ -432,12 +552,15 @@ def main(argv):
     p.add_argument('--fit', choices=['cover', 'contain', 'exact']); p.add_argument('--gravity')
     p.add_argument('--pad', default='#101218', help='알파가 없는 열쇠에 투명 그림을 넣을 때 바탕 색')
     p.add_argument('--no-validate', action='store_true', help='id 가 데이터에 있는지 보지 않음')
+    p.add_argument('--out', help='열쇠 자리 대신 이 파일로 쓴다 (run_team 이 작업 폴더에 먼저 만들 때)')
     p = sub.add_parser('check', help='에셋 폴더의 그림 검사'); common(p)
     p = sub.add_parser('flipbook', help='GIF → 아틀라스 + flipbooks.json'); common(p)
     p.add_argument('inp'); p.add_argument('--name', required=True)
     p.add_argument('--grid', help='예: 4x4 (가로 x 세로)'); p.add_argument('--frames', type=int); p.add_argument('--fps', type=float)
     p.add_argument('--frame', type=int, help='칸 한 변 px (기본 256)'); p.add_argument('--no-additive', action='store_true', help='알파를 살린다 (검은 바탕 아님)')
-    p.add_argument('--loop', action='store_true')
+    p.add_argument('--loop', dest='loop', action='store_true', default=None, help='되풀이 (안 주면 전 항목의 값 또는 한 번)')
+    p.add_argument('--no-loop', dest='loop', action='store_false')
+    p.add_argument('--any-name', action='store_true', help='flipbook.js 가 읽지 않는 이름도 쓴다 (경고)')
     p = sub.add_parser('nineslice', help='틀 그림 → 9조각 판'); common(p)
     p.add_argument('inp'); p.add_argument('--name', required=True)
     p.add_argument('--corner', type=int, help='원본에서 자를 모서리 px (기본: 짧은 변의 18%%)'); p.add_argument('--edge', type=int, help='변 띠의 길이 px (기본 = 모서리)')
@@ -452,6 +575,18 @@ def main(argv):
     a = ap.parse_args(argv)
     if not a.cmd:
         ap.print_help(); return 0
+    try:
+        return run(a)
+    except SystemExit as e:   # 깔끔한 오류 (파일 이름이 든 한 줄) — --json 이면 {"ok": false, "error": …}
+        if isinstance(e.code, str):
+            if getattr(a, 'json', False):
+                print(json.dumps({'ok': False, 'error': e.code, 'cmd': a.cmd, 'src': getattr(a, 'inp', None)}, ensure_ascii=False))
+            else:
+                sys.stderr.write('FAIL %s\n' % e.code)
+            return 1
+        raise
+
+def run(a):
     if a.cmd == 'specs':
         for s in SPECS['images']:
             size = '%dx%d' % (s['w'], s['h']) if s.get('w') else 'max %d' % s.get('maxSide', 0)
@@ -477,7 +612,7 @@ def main(argv):
                 print('  %-6s %s %dx%d (인물 %dx%d)' % (v['view'], v['path'], v['w'], v['h'], v['figure'][0], v['figure'][1]))
         return 0 if r['ok'] else 1
     if a.cmd == 'key':
-        r = finish_key(a.inp, a.key, a.assets, a.fit, a.gravity, a.pad, a.allow_over, not a.no_validate)
+        r = finish_key(a.inp, a.key, a.assets, a.fit, a.gravity, a.pad, a.allow_over, not a.no_validate, a.out)
     elif a.cmd == 'flipbook':
         r = build_flipbook(a)
     else:
@@ -489,6 +624,8 @@ def main(argv):
         if r.get('entry'):
             e = r['entry']
             print('     플립북 %s: %dx%d 칸 %d장 · %s fps · 칸 %dpx · %s · %s' % (a.name, e['cols'], e['rows'], e['frames'], e['fps'], e['frame'][0], e['blend'], os.path.join(a.assets, SPECS['flipbook']['index'])))
+            if r.get('kept'):
+                print('     맞춘 값 그대로 둠: ' + ', '.join(r['kept']))
         if r.get('css'):
             print('     CSS: ' + r['css'])
         if r.get('preview'):

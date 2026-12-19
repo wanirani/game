@@ -2,12 +2,12 @@
  "v": 1,
  "_doc": "tex/fx 의 플립북 목록 (tools/pipeline/img_finish.py flipbook 가 쓴다). 칸은 왼쪽 위부터 오른쪽 · 아래로 차례, uv = (col/cols, 1 - (row+1)/rows). additive = 검은 바탕을 더하기 섞기로 (검정 = 안 보임).",
  "flipbooks": {
-  "test_burst": {
-   "file": "tex/fx/test_burst_sheet.webp",
+  "dust": {
+   "file": "tex/fx/dust_sheet.webp",
    "cols": 4,
    "rows": 4,
    "frames": 16,
-   "fps": 16.67,
+   "fps": 16.0,
    "frame": [
     256,
     256
@@ -15,10 +15,46 @@
    "additive": true,
    "loop": false,
    "blend": "additive",
-   "src": "test_burst.gif",
-   "srcFrames": 24,
-   "srcFps": 25.0,
-   "bytes": 20090
+   "src": "dust",
+   "srcFrames": 16,
+   "srcFps": null,
+   "bytes": 31348
+  },
+  "fire_burst": {
+   "file": "tex/fx/fire_burst_sheet.webp",
+   "cols": 4,
+   "rows": 4,
+   "frames": 16,
+   "fps": 24.0,
+   "frame": [
+    256,
+    256
+   ],
+   "additive": true,
+   "loop": false,
+   "blend": "additive",
+   "src": "fire_burst",
+   "srcFrames": 16,
+   "srcFps": null,
+   "bytes": 77310
+  },
+  "imp_shock": {
+   "file": "tex/fx/imp_shock_sheet.webp",
+   "cols": 4,
+   "rows": 4,
+   "frames": 16,
+   "fps": 20.0,
+   "frame": [
+    256,
+    256
+   ],
+   "additive": true,
+   "loop": false,
+   "blend": "additive",
+   "src": "imp_shock",
+   "srcFrames": 16,
+   "srcFps": null,
+   "bytes": 33878
   }
  }
 }

@@ -11,6 +11,8 @@ import { adoptPool } from './flipbook.js';
 
 export const SHAPE = Object.freeze({ dot: 0, star: 1, ring: 2, shard: 3 });
 
+// 플립북 칸(aFlip.y ≥ 0): vFlip = (수명 0–1, 칸 번호 + 돌림). 칸 그림의 밝기(검은 바탕) 또는 알파가 모양이고 점 크기는 uFlipSize 배.
+//   점이 커서 땅이 아래쪽을 반듯하게 자르므로 깊이만 지름 0.6 배 카메라 쪽으로 당긴다. 칸이 없으면(−1) 지금과 똑같다
 const VERT = `
 attribute float aSize;
 attribute float aAlpha;
@@ -27,6 +29,10 @@ void main() {
   gl_Position = projectionMatrix * mv;
   float k = aFlip.y < -0.5 ? 1.0 : aFlip.y < 1.0 ? uFlipSize.x : aFlip.y < 2.0 ? uFlipSize.y : aFlip.y < 3.0 ? uFlipSize.z : uFlipSize.w;
   gl_PointSize = aAlpha > 0.002 ? min(aSize * k * uScale / max(0.2, -mv.z), 320.0) : 0.0;
+  if (aFlip.y > -0.5) {
+    vec4 cz = projectionMatrix * vec4(mv.xy, mv.z + min(aSize * k * 0.6, -mv.z * 0.5), 1.0);
+    gl_Position.z = cz.z / cz.w * gl_Position.w;
+  }
   vColor = vec4(aColor, aAlpha);
   vShape = aShape;
   vFlip = aFlip;
@@ -49,7 +55,6 @@ void main() {
   float a;
   vec3 rgb = vColor.rgb;
   if (vFlip.y > -0.5) {
-    // 플립북 칸: vFlip = (수명 0–1, 칸 번호 + 돌림). 칸 그림의 밝기(검은 바탕) 또는 알파가 모양이다
     float L = floor(vFlip.y);
     float an = fract(vFlip.y) * 6.9813, cs = cos(an), sn = sin(an);
     vec2 q = gl_PointCoord - 0.5;

@@ -2,14 +2,18 @@
 """audio_finish.py — 받은 소리를 게임이 읽는 MP3 로 다듬는다 (FABLE_PLAN 5.1-13 · 3.4 · 6.3, ARCHITECTURE 13.1 · 17.4).
 
 쓰는 법 (herokick/ 에서):
-  python3 tools/pipeline/audio_finish.py one <in.wav|mp3|ogg|flac> --key audio/sfx/hit_heavy.mp3 [--assets DIR] [--target LUFS] [--kbps N] [--no-trim] [--json]
-  python3 tools/pipeline/audio_finish.py batch <폴더> --kind sfx|voice|music|amb [--assets DIR]      폴더의 <이름>.<확장자> 를 모두 (이름 = 열쇠의 이름)
+  python3 tools/pipeline/audio_finish.py one <in.wav|mp3|ogg|flac> --key audio/sfx/hit_heavy.mp3 [--assets DIR] [--target LUFS | --peak dBFS] [--kbps N] [--no-trim] [--allow-bad] [--json]
+  python3 tools/pipeline/audio_finish.py batch <폴더> --kind sfx|voice|music|amb [--assets DIR] [--partial] [--allow-bad]   폴더의 <이름>.<확장자> 를 모두 (이름 = 열쇠의 이름)
   python3 tools/pipeline/audio_finish.py loop <in> --key audio/music/match_a.mp3 [--loop-sec S | --bpm B --bars N] [--xfade 0.4] [--assets DIR]
   python3 tools/pipeline/audio_finish.py layers --body a.wav --blade b.wav --tail c.wav [--elem d.wav] --key audio/sfx/hit_heavy.mp3 [--gains 0,-2,-6,-4] [--offsets 0,0,0.015,0]
   python3 tools/pipeline/audio_finish.py recipes --materials DIR [--only hit_heavy,clash] [--assets DIR]     sfx_layers.json 의 43개를 재료로 섞기
   python3 tools/pipeline/audio_finish.py measure <파일…> [--json]                                          LUFS-M 최대 · LUFS-I · 꼭짓점 · 길이
   python3 tools/pipeline/audio_finish.py measure-synth <synth_render 폴더> [--write]                       게임 합성음을 같은 잣대로 재서 목표 크기를 정한다
-  python3 tools/pipeline/audio_finish.py budget [--assets A,B] [--pitch palace] [--teams kor,fra] [--solve]  한 경기에서 받는 소리 묶음 크기 (ARCH 17.4: 3.0 MB)
+  python3 tools/pipeline/audio_finish.py budget [--assets A,B] [--pitch palace] [--teams kor,fra] [--solve] [--lengths DIR] [--sfx-sec S]  한 경기 소리 묶음 크기 (ARCH 17.4: 3.0 MB)
+
+검사를 통과한 것만 쓴다: 임시 파일에 다듬어 다시 풀어 잰 뒤 OK 면 열쇠 자리로 옮긴다. BAD(무음 · 목표에 못 닿음 · 꼭짓점 넘음)는 쓰지 않아 합성음이 그대로 산다.
+batch · recipes 는 하나라도 BAD 면 아무것도 쓰지 않는다 (--partial = 통과한 것만, --allow-bad = BAD 도).
+--target 은 LUFS (효과음 · 음성 LUFS-M 최대, 음악 · 배경음 LUFS-I). 꼭짓점 기준(FABLE 3.4 의 음성 ~−6 dBFS)은 --peak dBFS (상한 −3 위는 거절).
 
 다듬기 순서 (one · loop · layers 공통, 규격은 tools/pipeline/asset_specs.json 의 audio.kinds):
   1) ffmpeg 로 풀어 44.1 kHz 로, 모노(효과음 · 음성) 또는 스테레오(음악 · 배경음)
@@ -21,7 +25,7 @@
      → "순환점 = 파일 끝" (ARCH 13.1). MP3 앞 지연은 LAME 꼬리표로 지워지는지 synth_render.mjs --decode 로 확인
   7) libmp3lame CBR (kbps 는 budget 이 3.0 MB 안에 들도록 고른 값), ID3 없음 → 다시 풀어 크기 · 꼭짓점 · 길이를 잰다
 """
-import argparse, glob, json, math, os, re, subprocess, sys, time
+import argparse, atexit, glob, json, math, os, re, shutil, subprocess, sys, tempfile, time
 
 import numpy as np
 
@@ -32,6 +36,28 @@ A = SPECS['audio']
 SR = 44100
 KB = 1024
 REF_FILE = os.path.join(HERE, 'audio_ref.json')   # measure-synth --write 가 쓰는 이름별 합성음 크기 (파일 목표)
+# libmp3lame 44.1 kHz 의 실제 저역 통과 (흰 소음을 넣어 −20 dB 가 되는 곳, kHz, 2026-12-19 잼). 48k 모노는 11 kHz 위가 없다
+LOWPASS_KHZ = {'mono': {40: 10.4, 48: 11.2, 56: 15.2, 64: 16.6, 80: 20.1, 96: 20.1}, 'stereo': {64: 9.1, 80: 10.7, 96: 14.3, 112: 15.3, 128: 16.6}}
+def lowpass(ch, kbps):
+    t = LOWPASS_KHZ['stereo' if ch == 2 else 'mono']
+    return t.get(kbps) or t[min(t, key=lambda k: abs(k - kbps))]
+
+_tmp = None
+def tmpdir():
+    """다듬은 MP3 를 먼저 쓰는 곳 (assets 밖). 검사를 통과한 것만 열쇠 자리로 옮긴다 (commit)"""
+    global _tmp
+    if _tmp is None:
+        _tmp = tempfile.mkdtemp(prefix='hkaf-')
+        atexit.register(shutil.rmtree, _tmp, True)
+    return _tmp
+
+def commit(r):
+    """검사를 마친 임시 MP3 를 열쇠 자리로 옮긴다 → r['written'] = True"""
+    if r.get('tmp') and os.path.isfile(r['tmp']):
+        os.makedirs(os.path.dirname(r['path']) or '.', exist_ok=True)
+        shutil.move(r['tmp'], r['path'])
+        r['written'] = True
+    return r
 try:
     REF = json.load(open(REF_FILE, encoding='utf-8'))
 except (OSError, ValueError):
@@ -219,7 +245,8 @@ def make_loop(x, loop_len, xfade):
 
 # ───────────────────────── 한 파일 ─────────────────────────
 
-def finish(x, key, assets, target=None, kbps=None, do_trim=True, loop_args=None, src=''):
+def finish(x, key, assets, target=None, kbps=None, do_trim=True, loop_args=None, src='', peak=None):
+    """다듬어 임시 파일에 쓰고 다시 풀어 잰다 → 결과 dict (written=False). 열쇠 자리에 옮기기는 commit() — 검사를 통과했을 때만 (또는 --allow-bad)"""
     kind, spec, name, probs = kind_of(key)
     if probs:
         raise SystemExit('열쇠 문제: %s — %s' % (key, '; '.join(probs)))
@@ -228,6 +255,11 @@ def finish(x, key, assets, target=None, kbps=None, do_trim=True, loop_args=None,
     if x.shape[1] != ch:
         x = x.mean(axis=1, keepdims=True) if ch == 1 else np.repeat(x[:, :1], 2, axis=1)
     sec_in = len(x) / SR
+    pk_in = db(float(np.abs(x).max())) if len(x) else -180.0
+    if pk_in < -60 or sec_in < 0.02:   # 무음 · 빈 파일을 합성음 대신 넣지 않는다
+        raise SystemExit('소리가 없음 (꼭짓점 %.1f dBFS, %.3f초) — %s 를 다시 받을 것' % (pk_in, sec_in, src or key))
+    if peak is not None and peak > A['peakDb']:
+        raise SystemExit('--peak %.1f dBFS 는 꼭짓점 상한 %.1f dBFS 보다 높음 (게임 전체의 머리 공간)' % (peak, A['peakDb']))
     if spec.get('loop') and loop_args is not None:
         x, cut_s, _ = trim(x, start=True, end=False)
         X = loop_args.get('xfade') or spec.get('xfade', 0.4)
@@ -253,41 +285,70 @@ def finish(x, key, assets, target=None, kbps=None, do_trim=True, loop_args=None,
             x, cut = cap_length(x, spec['maxSec'])
             if cut: warns.append('%.2f초 → %.1f초로 끊음 (규격 %s)' % (sec_in, spec['maxSec'], spec.get('src', '')))
     ref = (REF.get('names', {}).get(kind, {}) or {}).get(name)
-    if target is not None: tgt, tsrc = target, '--target'
-    elif ref is not None: tgt, tsrc = ref, '합성 %s 와 같게' % name
-    else: tgt, tsrc = spec['target'], '%s 기본' % kind
-    info['targetFrom'] = tsrc
-    x, before, gain, red = normalize(x, spec['loudness'], tgt, A['peakDb'])
-    if red > 6: warns.append('리미터가 %.1f dB 까지 눌렀음 — 소리가 너무 뾰족하다 (입력을 다시 보거나 --target 을 낮춘다)' % red)
     out = os.path.join(assets, key)
+    tmp = os.path.join(tmpdir(), key.replace('/', '__'))
     rate = kbps or spec['kbps']
-    encode_mp3(x, out, rate)
-    # 다시 풀어 확인. MP3 의 저역 통과(낮은 kbps)로 크기가 조금 빠지면 한 번 더 맞춰 다시 쓴다
-    y = decode(out, ch)
-    after, tp = loudness(y, spec['loudness'])
-    if abs(tgt - after) > 0.4:
-        x, red2 = limit(x * 10 ** ((tgt - after) / 20), A['peakDb'] - 0.3)
-        red = max(red, red2); gain += tgt - after
-        encode_mp3(x, out, rate)
-        y = decode(out, ch)
+    if peak is not None:
+        # 꼭짓점 맞추기 (FABLE 3.4 의 "음성 ~−6 dBFS 꼭짓점" 같은 값): 크기 대신 참꼭짓점을 peak 에
+        before, tp0 = loudness(x, spec['loudness'])
+        gain = peak - tp0
+        x, red = limit(x * 10 ** (gain / 20), A['peakDb'] - 0.3)
+        tgt, info['targetFrom'], info['mode'] = peak, '--peak dBFS', 'peak'
+        encode_mp3(x, tmp, rate)
+        y = decode(tmp, ch)
         after, tp = loudness(y, spec['loudness'])
-        info['pass2'] = True
-    size = os.path.getsize(out)
-    r = {'ok': tp <= A['peakDb'] + 0.1 and abs(after - tgt) <= 1.5, 'key': key, 'path': out, 'kind': kind, 'src': src, 'bytes': size,
-         'kbps': rate, 'ch': ch, 'secIn': round(sec_in, 3), 'sec': round(len(x) / SR, 3), 'decodedSec': round(len(y) / SR, 3),
+        if abs(tp - peak) > 0.4 and tp < A['peakDb']:
+            x, red2 = limit(x * 10 ** ((peak - tp) / 20), A['peakDb'] - 0.3)
+            red = max(red, red2); gain += peak - tp
+            encode_mp3(x, tmp, rate)
+            y = decode(tmp, ch)
+            after, tp = loudness(y, spec['loudness'])
+            info['pass2'] = True
+        hit = abs(tp - peak) <= 1.0
+        syn = ref if ref is not None else spec['target']
+        if after - syn > 3:
+            warns.append('LUFS-%s %.1f — 합성 %s(%.1f)보다 %.1f dB 큼: 이웃 합성음보다 크게 들린다 (음량 버스를 낮추거나 --peak 를 내린다)' % (spec['loudness'], after, kind, syn, after - syn))
+    else:
+        if target is not None: tgt, tsrc = target, '--target LUFS'
+        elif ref is not None: tgt, tsrc = ref, '합성 %s 와 같게' % name
+        else: tgt, tsrc = spec['target'], '%s 기본' % kind
+        info['targetFrom'] = tsrc
+        x, before, gain, red = normalize(x, spec['loudness'], tgt, A['peakDb'])
+        encode_mp3(x, tmp, rate)
+        # 다시 풀어 확인. MP3 의 저역 통과(낮은 kbps)로 크기가 조금 빠지면 한 번 더 맞춰 다시 쓴다
+        y = decode(tmp, ch)
+        after, tp = loudness(y, spec['loudness'])
+        if abs(tgt - after) > 0.4:
+            x, red2 = limit(x * 10 ** ((tgt - after) / 20), A['peakDb'] - 0.3)
+            red = max(red, red2); gain += tgt - after
+            encode_mp3(x, tmp, rate)
+            y = decode(tmp, ch)
+            after, tp = loudness(y, spec['loudness'])
+            info['pass2'] = True
+        hit = abs(after - tgt) <= 1.5
+        if not hit and after < tgt and red > 3:
+            warns.append('목표 %.1f LUFS 에 못 닿음 — 리미터가 %.1f dB 눌렀다 (꼭짓점 상한 %.1f dBFS). 꼭짓점 기준이면 --peak dBFS 를 쓴다' % (tgt, red, A['peakDb']))
+    if red > 6: warns.append('리미터가 %.1f dB 까지 눌렀음 — 소리가 너무 뾰족하다 (입력을 다시 보거나 목표를 낮춘다)' % red)
+    size = os.path.getsize(tmp)
+    r = {'ok': tp <= A['peakDb'] + 0.1 and hit, 'key': key, 'path': out, 'tmp': tmp, 'written': False, 'kind': kind, 'src': src, 'bytes': size,
+         'kbps': rate, 'ch': ch, 'lowpassKHz': lowpass(ch, rate), 'secIn': round(sec_in, 3), 'sec': round(len(x) / SR, 3), 'decodedSec': round(len(y) / SR, 3),
          'loudness': spec['loudness'], 'target': tgt, 'before': round(before, 1), 'gainDb': round(gain, 1), 'after': round(after, 1),
          'peakDb': round(tp, 2), 'limitDb': round(red, 1), 'warnings': warns, **info}
     if tp > A['peakDb'] + 0.1: warns.append('MP3 꼭짓점 %.2f dBFS > %.1f' % (tp, A['peakDb']))
     return r
 
 def fmt(r):
+    if 'error' in r:
+        return 'BAD %s — %s%s' % (r['key'], r['error'], '' if not r.get('src') else ' (%s)' % r['src'])
     st = 'OK ' if r['ok'] else 'BAD'
     extra = ''
     if 'loop' in r: extra = ' · 순환 %s, %.3f초, 겹침 %.2f초' % (r['loop']['how'], r['loop']['loopSec'], r['loop']['xfade'])
     elif 'trim' in r and (r['trim'][0] or r['trim'][1]): extra = ' · 자름 앞 %.3f 뒤 %.3f초' % tuple(r['trim'])
-    return '%s %-38s %6.1f KB  %ss %s %dk  LUFS-%s %5.1f → %5.1f (목표 %.1f %s, %+.1f dB) 꼭짓점 %.1f dBFS%s%s%s' % (
-        st, r['key'], r['bytes'] / KB, r['sec'], '모노' if r['ch'] == 1 else '스테레오', r['kbps'], r['loudness'], r['before'], r['after'], r['target'], r.get('targetFrom', ''), r['gainDb'],
-        r['peakDb'], ' · 리미터 %.1f dB' % r['limitDb'] if r['limitDb'] > 0.05 else '', extra, ''.join('\n     ! ' + w for w in r['warnings']))
+    tg = ('꼭짓점 목표 %.1f dBFS' % r['target']) if r.get('mode') == 'peak' else ('목표 %.1f %s' % (r['target'], r.get('targetFrom', '')))
+    wr = '' if r.get('written') else ('\n     → 쓰지 않음 (게임 파일 그대로)' if 'written' in r else '')
+    return '%s %-38s %6.1f KB  %ss %s %dk (~%.0f kHz)  LUFS-%s %5.1f → %5.1f (%s, %+.1f dB) 꼭짓점 %.1f dBFS%s%s%s%s' % (
+        st, r['key'], r['bytes'] / KB, r['sec'], '모노' if r['ch'] == 1 else '스테레오', r['kbps'], r.get('lowpassKHz', 0), r['loudness'], r['before'], r['after'], tg, r['gainDb'],
+        r['peakDb'], ' · 리미터 %.1f dB' % r['limitDb'] if r['limitDb'] > 0.05 else '', extra, ''.join('\n     ! ' + w for w in r['warnings']), wr)
 
 # ───────────────────────── 세 겹 섞기 ─────────────────────────
 
@@ -321,15 +382,26 @@ def recipes_cmd(a):
             layers.append((mats[L['m']], L.get('gain', 0), L.get('offset', 0)))
         if lack:
             missing[name] = lack; continue
-        x = mix_layers(layers)
-        if rec.get('maxSec'): x, _ = cap_length(x, rec['maxSec'])
         key = 'audio/sfx/%s.mp3' % name
-        r = finish(x, key, a.assets, kbps=a.kbps, src=' + '.join(L['m'] for L in rec['layers']))
+        try:
+            x = mix_layers(layers)
+            if rec.get('maxSec'): x, _ = cap_length(x, rec['maxSec'])
+            r = finish(x, key, a.assets, kbps=a.kbps, src=' + '.join(L['m'] for L in rec['layers']))
+        except SystemExit as e:
+            r = {'ok': False, 'key': key, 'error': str(e), 'bytes': 0, 'src': ' + '.join(L['m'] for L in rec['layers'])}
         out.append(r)
-        if not a.json: print(fmt(r) + '\n     ← ' + r['src'])
-    if missing and not a.json:
-        print('재료가 없어 못 섞은 것 %d개: %s' % (len(missing), ', '.join('%s(%s)' % (k, ','.join(v)) for k, v in missing.items())))
     return out, missing
+
+def commit_all(results, allow_bad=False, partial=False):
+    """묶음은 모두 통과해야 열쇠 자리에 쓴다 (하나라도 BAD 면 게임은 그대로). --partial = 통과한 것만, --allow-bad = BAD 도 → (쓴 수, 막은 수)"""
+    bad = [r for r in results if not r['ok']]
+    if bad and not (partial or allow_bad):
+        return 0, len(results)
+    n = 0
+    for r in results:
+        if r.get('tmp') and (r['ok'] or allow_bad):
+            commit(r); n += 1
+    return n, len(results) - n
 
 # ───────────────────────── 재기 · 기준 · 예산 ─────────────────────────
 
@@ -416,9 +488,29 @@ def match_list(teams, pitch_id):
     if pitch.get('ambience'): items.append(('amb', 'audio/amb/%s.mp3' % pitch['ambience'], pitch['ambience']))
     return items, pitch
 
-def est_sec(kind, name):
+def est_sec(kind, name, sfx_sec=None):
+    if kind == 'sfx' and sfx_sec:
+        return sfx_sec
     e = EST_SEC[kind]
     return e.get(name, e['_loop']) if isinstance(e, dict) else e
+
+def file_sec(f):
+    """파일 길이 (초) — ffprobe, 안 되면 0"""
+    p = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], capture_output=True, text=True)
+    try:
+        return float(p.stdout.strip().split('\n')[0])
+    except ValueError:
+        return 0.0
+
+def lengths_index(d):
+    """받은 원본 폴더 → {이름: 경로} (하위 폴더까지, 이름 = 확장자 뺀 파일 이름 = 열쇠의 이름)"""
+    out = {}
+    for root, _, files in os.walk(d):
+        for fn in files:
+            b, e = os.path.splitext(fn)
+            if e.lower() in ('.wav', '.mp3', '.ogg', '.flac', '.m4a'):
+                out.setdefault(b, os.path.join(root, fn))
+    return out
 
 def budget_cmd(a):
     roots = [os.path.abspath(r) for r in (a.assets.split(',') if a.assets else [os.path.join(HK, 'assets')])]
@@ -430,42 +522,66 @@ def budget_cmd(a):
         teams = sorted(cnt, key=lambda t: -cnt[t])[:2]
     items, pitch = match_list(teams, a.pitch)
     K = A['kinds']
+    src_len = lengths_index(a.lengths) if a.lengths else {}
     have, est = 0, {}
-    secs = {'mono': 0.0, 'stereo': 0.0}
     rows = {}
+    seconds = []      # (kind, 초, 출처) — 풀이(solve)는 이 길이로 모두 다시 셈
+    srcs = {'real': 0, 'lengths': 0, 'guess': 0}
     for kind, key, name in items:
         f = next((os.path.join(r, key) for r in roots if os.path.isfile(os.path.join(r, key))), None)
-        sec = est_sec(kind, name)
+        base = os.path.splitext(os.path.basename(key))[0]
         if f:
+            sec, how = file_sec(f), 'real'
             have += os.path.getsize(f)
-            rows.setdefault(kind, [0, 0, 0.0])[0] += 1; rows[kind][2] += os.path.getsize(f)
+            rows.setdefault(kind, [0, 0, 0.0, 0.0])[0] += 1; rows[kind][2] += os.path.getsize(f); rows[kind][3] += sec
         else:
-            rows.setdefault(kind, [0, 0, 0.0])[1] += 1
+            if base in src_len:
+                sec, how = file_sec(src_len[base]), 'lengths'
+                if K[kind].get('maxSec'): sec = min(sec, K[kind]['maxSec'])
+            else:
+                sec, how = est_sec(kind, name, a.sfx_sec), 'guess'
+            rows.setdefault(kind, [0, 0, 0.0, 0.0])[1] += 1
             est[kind] = est.get(kind, 0) + sec
-        secs['stereo' if K[kind]['channels'] == 2 else 'mono'] += sec
+        srcs[how] += 1
+        seconds.append((kind, sec, how))
     def total(mono_k, st_k):
         return sum(v * (st_k if K[k]['channels'] == 2 else mono_k) * 1000 / 8 for k, v in est.items()) + have
+    def all_new(mono_k, st_k, sfx_override=None):
+        return sum((sfx_override if (sfx_override and k == 'sfx') else s) * (st_k if K[k]['channels'] == 2 else mono_k) * 1000 / 8 for k, s, _ in seconds)
     budget = A['matchBudgetKB'] * KB
     cur_mono = K['sfx']['kbps']; cur_st = K['music']['kbps']
     print('한 경기 소리 묶음 (src/audio/index.js load): 팀 %s · 경기장 %s (음악 %s, 배경음 %s) · 파일 %d개' % (','.join(teams), pitch.get('id'), pitch.get('music'), pitch.get('ambience'), len(items)))
-    for kind, (h, m, b) in sorted(rows.items()):
-        print('  %-6s 있음 %3d (%7.1f KB) · 없음 %3d (추정 %5.0f초 × %dk)' % (kind, h, b / KB, m, est.get(kind, 0), K[kind]['kbps']))
+    print('  길이: 있는 파일의 실제 길이 %d개 · --lengths 원본 %d개 · 가정 %d개 (효과음 %.1f초, 관중 %.0f, 음성 %.1f, 외침 %.1f, 해설 %.1f, 음악 루프 %d초, 배경음 %d초)' % (
+        srcs['real'], srcs['lengths'], srcs['guess'], a.sfx_sec or EST_SEC['sfx'], EST_SEC['crowd'], EST_SEC['voice'], EST_SEC['sp'], EST_SEC['ann'], EST_SEC['music']['_loop'], EST_SEC['amb']))
+    for kind, (h, m, b, hs) in sorted(rows.items()):
+        print('  %-6s 있음 %3d (%7.1f KB, %5.0f초) · 없음 %3d (%5.0f초 × %dk)' % (kind, h, b / KB, hs, m, est.get(kind, 0), K[kind]['kbps']))
     t = total(cur_mono, cur_st)
-    print('있는 파일 %.1f KB + 없는 것 추정 → 합 %.0f KB / 예산 %d KB (%s)' % (have / KB, t / KB, A['matchBudgetKB'], '안' if t <= budget else '넘음'))
-    res = {'teams': teams, 'pitch': pitch.get('id'), 'haveBytes': have, 'totalBytes': round(t), 'budgetBytes': budget, 'ok': t <= budget, 'kinds': rows, 'estSec': est}
+    print('있는 파일 %.1f KB + 없는 것 → 합 %.0f KB / 예산 %d KB (%s)' % (have / KB, t / KB, A['matchBudgetKB'], '안' if t <= budget else '넘음'))
+    print('지금 kbps 의 소리 대역: 모노 %dk ≈ %.1f kHz 까지, 스테레오 %dk ≈ %.1f kHz 까지 (그 위는 잘림 — libmp3lame 저역 통과)' % (
+        cur_mono, lowpass(1, cur_mono), cur_st, lowpass(2, cur_st)))
+    whatif = {}
+    for s in (1.2, 2.0):   # FABLE 3.4 의 효과음 길이 목표로 온다면
+        whatif[s] = all_new(cur_mono, cur_st, s)
+    print('효과음이 모두 FABLE 길이로 온다면 (지금 kbps, 모두 새 파일): 1.2초 → %.0f KB · 2.0초 → %.0f KB / 예산 %d KB' % (whatif[1.2] / KB, whatif[2.0] / KB, A['matchBudgetKB']))
+    res = {'teams': teams, 'pitch': pitch.get('id'), 'haveBytes': have, 'totalBytes': round(t), 'budgetBytes': budget, 'ok': t <= budget, 'kinds': rows, 'estSec': est,
+           'lengthSources': srcs, 'lowpassKHz': {'mono': lowpass(1, cur_mono), 'stereo': lowpass(2, cur_st)}, 'sfxWhatIf': {str(k): round(v) for k, v in whatif.items()}}
     if a.solve:
-        # 모노(효과음 · 음성) · 스테레오(음악 · 배경음) kbps 고르기: 예산의 95% 안에서, FABLE 3.4 목표(스테레오 96k)에 대한 비율의 작은 쪽을 가장 크게
+        # 모노(효과음 · 음성) · 스테레오(음악 · 배경음) kbps 고르기: 예산의 95% 안에서, FABLE 3.4 목표(스테레오 96k)에 대한 비율의 작은 쪽을 가장 크게.
+        # 길이는 위의 길이 (있는 파일은 실제, --lengths 는 원본, 나머지는 가정) — 진짜 파일이 오면 다시 돌린다
         best = None
         for st in (64, 80, 96, 112, 128):
             for mo in (40, 48, 56, 64, 80, 96):
-                tt = sum((est_sec(kind, name)) * (st if K[kind]['channels'] == 2 else mo) * 1000 / 8 for kind, key, name in items)
+                tt = all_new(mo, st)
                 if tt > budget * 0.95: continue
                 score = (min(mo / 64, st / 96), tt)
                 if best is None or score > best[0]: best = (score, mo, st, tt)
         if best:
-            print('고른 kbps (모든 파일이 새로 온다고 보고): 효과음 · 음성 모노 %dk, 음악 · 배경음 스테레오 %dk → 추정 %.0f KB (FABLE 3.4 의 96k 스테레오로는 %.0f KB)' % (
-                best[1], best[2], best[3] / KB, sum(est_sec(k, nm) * (96 if K[k]['channels'] == 2 else 64) * 1000 / 8 for k, _, nm in items) / KB))
-            res['solve'] = {'monoKbps': best[1], 'stereoKbps': best[2], 'estBytes': round(best[3])}
+            print('고른 kbps (이 길이로 모든 파일을 다시 다듬는다고 보고): 효과음 · 음성 모노 %dk (≈%.1f kHz), 음악 · 배경음 스테레오 %dk (≈%.1f kHz) → %.0f KB (FABLE 3.4 의 96k 스테레오 · 64k 모노로는 %.0f KB)' % (
+                best[1], lowpass(1, best[1]), best[2], lowpass(2, best[2]), best[3] / KB, all_new(64, 96) / KB))
+            res['solve'] = {'monoKbps': best[1], 'stereoKbps': best[2], 'estBytes': round(best[3]), 'lowpassKHz': {'mono': lowpass(1, best[1]), 'stereo': lowpass(2, best[2])}}
+        else:
+            print('예산 95%% 안에 드는 kbps 조합이 없음 (가장 낮은 40k 모노 · 64k 스테레오로 %.0f KB) — 효과음 길이를 줄이거나 예산을 다시 정할 것' % (all_new(40, 64) / KB))
+            res['solve'] = None
     return res
 
 # ───────────────────────── 명령 ─────────────────────────
@@ -473,27 +589,46 @@ def budget_cmd(a):
 def main(argv):
     ap = argparse.ArgumentParser(prog='audio_finish.py', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd')
-    def common(p):
+    def common(p, many=False):
         p.add_argument('--assets', default=os.path.join(HK, 'assets'), help='에셋 뿌리 (기본 herokick/assets; 시험은 tools/pipeline/.work/_stage/assets)')
         p.add_argument('--kbps', type=int, help='kbps 를 바꿈 (기본: 규격표)')
+        p.add_argument('--allow-bad', action='store_true', help='검사(BAD)를 통과하지 못해도 열쇠 자리에 쓴다 — 기본은 안 씀 (게임은 합성음 그대로)')
+        if many:
+            p.add_argument('--partial', action='store_true', help='통과한 것만 쓴다 (기본: 하나라도 BAD 면 아무것도 안 씀)')
         p.add_argument('--json', action='store_true')
-    p = sub.add_parser('one', help='소리 하나 → 열쇠 하나'); common(p)
-    p.add_argument('inp'); p.add_argument('--key', required=True); p.add_argument('--target', type=float); p.add_argument('--no-trim', action='store_true')
-    p = sub.add_parser('batch', help='폴더 → 열쇠들'); common(p)
+    def level(p):
+        g = p.add_mutually_exclusive_group()
+        g.add_argument('--target', type=float, help='크기 목표 LUFS (효과음 · 음성 LUFS-M 최대, 음악 · 배경음 LUFS-I). dBFS 아님')
+        g.add_argument('--peak', type=float, help='참꼭짓점 목표 dBFS (예: FABLE 3.4 음성 -6). 상한 -3 보다 높으면 거절')
+    p = sub.add_parser('one', help='소리 하나 → 열쇠 하나'); common(p); level(p)
+    p.add_argument('inp'); p.add_argument('--key', required=True); p.add_argument('--no-trim', action='store_true')
+    p = sub.add_parser('batch', help='폴더 → 열쇠들 (모두 통과해야 씀)'); common(p, True)
     p.add_argument('dir'); p.add_argument('--kind', required=True, choices=['sfx', 'voice', 'music', 'amb'])
-    p = sub.add_parser('loop', help='음악 · 배경음 순환'); common(p)
+    p = sub.add_parser('loop', help='음악 · 배경음 순환'); common(p); level(p)
     p.add_argument('inp'); p.add_argument('--key', required=True); p.add_argument('--loop-sec', type=float); p.add_argument('--bpm', type=float); p.add_argument('--bars', type=int)
-    p.add_argument('--xfade', type=float); p.add_argument('--target', type=float)
-    p = sub.add_parser('layers', help='세 겹 섞기 (몸통 + 날 + 꼬리 [+ 원소 색])'); common(p)
+    p.add_argument('--xfade', type=float)
+    p = sub.add_parser('layers', help='세 겹 섞기 (몸통 + 날 + 꼬리 [+ 원소 색])'); common(p); level(p)
     for L in LAYER_ORDER: p.add_argument('--' + L)
-    p.add_argument('--key', required=True); p.add_argument('--gains', default='0,0,0,0'); p.add_argument('--offsets', default='0,0,0,0'); p.add_argument('--target', type=float)
-    p = sub.add_parser('recipes', help='sfx_layers.json 의 조리법으로 섞기'); common(p)
+    p.add_argument('--key', required=True); p.add_argument('--gains', default='0,0,0,0'); p.add_argument('--offsets', default='0,0,0,0')
+    p = sub.add_parser('recipes', help='sfx_layers.json 의 조리법으로 섞기 (모두 통과해야 씀)'); common(p, True)
     p.add_argument('--materials', required=True); p.add_argument('--only')
     p = sub.add_parser('measure', help='크기 재기'); p.add_argument('files', nargs='+'); p.add_argument('--json', action='store_true')
     p = sub.add_parser('measure-synth', help='게임 합성음의 크기 → 목표'); p.add_argument('dir'); p.add_argument('--write', action='store_true')
     p = sub.add_parser('budget', help='한 경기 소리 묶음 크기'); p.add_argument('--assets'); p.add_argument('--pitch'); p.add_argument('--teams'); p.add_argument('--solve', action='store_true'); p.add_argument('--json', action='store_true')
+    p.add_argument('--lengths', help='받은 원본 폴더 (하위 폴더 포함) — 이름이 맞는 파일의 실제 길이로 셈 (파일이 다듬어지기 전에 예산을 다시 본다)')
+    p.add_argument('--sfx-sec', type=float, help='없는 효과음의 길이 가정 (기본 %.1f초) — 예: 1.2, 2.0 (FABLE 3.4)' % EST_SEC['sfx'])
     a = ap.parse_args(argv)
     if not a.cmd: ap.print_help(); return 0
+    try:
+        return run(a)
+    except SystemExit as e:   # 한 파일 명령의 깔끔한 오류 → BAD 한 줄 (--json 이면 {"ok": false, "error": …}), 게임 파일은 그대로
+        if isinstance(e.code, str):
+            if getattr(a, 'json', False): print(json.dumps([{'ok': False, 'key': getattr(a, 'key', None), 'error': e.code, 'written': False}], ensure_ascii=False))
+            else: print('BAD %s — %s\n     → 쓰지 않음 (게임 파일 그대로)' % (getattr(a, 'key', '') or a.cmd, e.code))
+            return 1
+        raise
+
+def run(a):
     if a.cmd == 'measure': measure_cmd(a.files, a.json); return 0
     if a.cmd == 'measure-synth': measure_synth(a); return 0
     if a.cmd == 'budget':
@@ -502,26 +637,32 @@ def main(argv):
         return 0 if r['ok'] else 1
     if a.cmd == 'recipes':
         out, missing = recipes_cmd(a)
-        if a.json: print(json.dumps({'results': out, 'missing': missing}, ensure_ascii=False, indent=1))
-        else: print('섞음 %d개 · 합 %.1f KB · 못 섞음 %d개' % (len(out), sum(r['bytes'] for r in out) / KB, len(missing)))
+        wrote, held = commit_all(out, a.allow_bad, a.partial)
+        if a.json: print(json.dumps({'results': out, 'missing': missing, 'written': wrote, 'held': held}, ensure_ascii=False, indent=1))
+        else:
+            for r in out: print(fmt(r) + ('\n     ← ' + r['src'] if r.get('src') and 'error' not in r else ''))
+            if missing:
+                print('재료가 없어 못 섞은 것 %d개: %s' % (len(missing), ', '.join('%s(%s)' % (k, ','.join(v)) for k, v in missing.items())))
+            print('섞음 %d개 · 합 %.1f KB · 못 섞음 %d개 · 씀 %d개%s' % (len(out), sum(r['bytes'] for r in out) / KB, len(missing), wrote,
+                                                              (' — BAD 가 있어 아무것도 쓰지 않음 (통과한 것만: --partial)' if held and not wrote else '')))
         return 0 if all(r['ok'] for r in out) else 1
     results = []
     if a.cmd == 'one':
         _, spec, _, _ = kind_of(a.key)
         x = decode(a.inp, spec['channels'])
         la = {} if spec.get('loop') else None
-        results.append(finish(x, a.key, a.assets, a.target, a.kbps, not a.no_trim, la, os.path.basename(a.inp)))
+        results.append(finish(x, a.key, a.assets, a.target, a.kbps, not a.no_trim, la, os.path.basename(a.inp), a.peak))
     elif a.cmd == 'loop':
         _, spec, _, _ = kind_of(a.key)
         if not spec.get('loop'): raise SystemExit('%s 는 순환하지 않는 열쇠 (victory · defeat 는 한 번 · 효과음은 one)' % a.key)
         x = decode(a.inp, spec['channels'])
-        results.append(finish(x, a.key, a.assets, a.target, a.kbps, True, {'loop_sec': a.loop_sec, 'bpm': a.bpm, 'bars': a.bars, 'xfade': a.xfade}, os.path.basename(a.inp)))
+        results.append(finish(x, a.key, a.assets, a.target, a.kbps, True, {'loop_sec': a.loop_sec, 'bpm': a.bpm, 'bars': a.bars, 'xfade': a.xfade}, os.path.basename(a.inp), a.peak))
     elif a.cmd == 'layers':
         g = [float(v) for v in a.gains.split(',')]; o = [float(v) for v in a.offsets.split(',')]
         layers = [(getattr(a, L), g[i] if i < len(g) else 0, o[i] if i < len(o) else 0) for i, L in enumerate(LAYER_ORDER) if getattr(a, L)]
         if len(layers) < 2: raise SystemExit('겹이 둘 이상 필요 (--body --blade --tail --elem)')
         x = mix_layers(layers)
-        results.append(finish(x, a.key, a.assets, a.target, a.kbps, True, None, ' + '.join(os.path.basename(l[0]) for l in layers)))
+        results.append(finish(x, a.key, a.assets, a.target, a.kbps, True, None, ' + '.join(os.path.basename(l[0]) for l in layers), a.peak))
     elif a.cmd == 'batch':
         files = sorted(f for f in glob.glob(os.path.join(a.dir, '*')) if os.path.splitext(f)[1].lower() in ('.wav', '.mp3', '.ogg', '.flac', '.m4a'))
         for f in files:
@@ -533,11 +674,18 @@ def main(argv):
                 la = {} if spec.get('loop') else None
                 results.append(finish(x, key, a.assets, None, a.kbps, True, la, os.path.basename(f)))
             except SystemExit as e:
-                results.append({'ok': False, 'key': key, 'error': str(e), 'bytes': 0})
+                results.append({'ok': False, 'key': key, 'error': str(e), 'bytes': 0, 'src': os.path.basename(f)})
+    if a.cmd == 'batch':
+        wrote, held = commit_all(results, a.allow_bad, a.partial)
+    else:
+        wrote, held = commit_all(results, a.allow_bad, False)
     if a.json: print(json.dumps(results, ensure_ascii=False, indent=1))
     else:
-        for r in results: print(fmt(r) if 'error' not in r else 'BAD %s — %s' % (r['key'], r['error']))
-        if len(results) > 1: print('%d개 · 합 %.1f KB · 문제 %d개' % (len(results), sum(r['bytes'] for r in results) / KB, sum(1 for r in results if not r['ok'])))
+        for r in results: print(fmt(r))
+        nbad = sum(1 for r in results if not r['ok'])
+        if len(results) > 1:
+            print('%d개 · 합 %.1f KB · 문제 %d개 · 씀 %d개%s' % (len(results), sum(r['bytes'] for r in results) / KB, nbad, wrote,
+                                                      (' — BAD 가 있어 아무것도 쓰지 않음, 게임은 그대로 (통과한 것만: --partial, 모두: --allow-bad)' if nbad and not wrote else '')))
     return 0 if all(r['ok'] for r in results) else 1
 
 if __name__ == '__main__':

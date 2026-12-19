@@ -2,10 +2,11 @@
  "v": 1,
  "_doc": [
   "페이블 파이프라인의 공용 규격표. img_finish.py · audio_finish.py · run_team.mjs · team_sheet.mjs 가 같이 읽는다 (설명은 tools/pipeline/README.md).",
-  "key 의 {…} 는 데이터 id 자리다 (roster.json 의 heroes[].id · teams[].id · specials[].id, pitches.js 의 id, BALANCE.fx.elements 의 이름). 위에서부터 처음 맞는 줄을 쓴다.",
+  "key 의 {…} 는 데이터 id 자리다 (roster.json 의 heroes[].id · teams[].id · specials[].id, pitches.js 의 id, BALANCE.fx.elements 의 이름, menu.js 의 모드 id {mode}, flipbook.js 가 찾는 플립북 이름 {flipbook}, ARCH 13.1 의 정지 질감 {fxTex}, crowd.js 의 카드 번호 {crowdN} 1–6, 붓 획 {strokeN} 1–3 — 목록은 lib/names.mjs). 위에서부터 맞는 줄을 차례로 보고, 자리 값이 데이터에 있는 첫 줄을 쓴다(cutins/<heroId> 가 아니면 cutins/<specialId>).",
   "budgetKB = 파일 하나의 상한 (1 KB = 1024 바이트, check.mjs 와 같은 셈). src 칸이 'ARCH 17.4' 면 계약, 'FABLE …' 이면 계획서의 숫자, 'plan-derived' 면 이 표가 정한 출발점이다(묶음 예산을 파일 수로 나눈 값).",
   "fit: cover = 꽉 채우고 넘치는 쪽을 자른다 (gravity 쪽을 남김) · contain = 다 보이게 줄이고 빈 곳은 투명(alpha) 또는 pad 색 · exact = 크기가 다르면 오류 · free = 크기를 바꾸지 않음(최대 변 maxSide 로만 자름).",
-  "WebP 품질은 FABLE 5.1-13 대로 80 에서 시작해 예산을 넘으면 75 까지 내린다(qMax → qMin). 75 에서도 넘으면 실패로 보고한다."
+  "WebP 품질은 FABLE 5.1-13 대로 80 에서 시작해 예산을 넘으면 75 까지 내린다(qMax → qMin). 75 에서도 넘으면 실패로 보고한다.",
+  "trim: alpha = 알파 경계 상자로 먼저 자른 뒤 fit (투명 여백이 있어도 발이 gravity 쪽 끝에 닿는다) · alphaOptional = 알파가 없어도 경고하지 않음 · note = img_finish 가 결과와 함께 알려 주는 한 줄."
  ],
  "webp": {
   "qMax": 80,
@@ -21,7 +22,8 @@
    "gravity": "south",
    "alpha": true,
    "budgetKB": 120,
-   "src": "FABLE 3.2 · 7 (선택 화면 전신, 한 장 120 KB)"
+   "src": "FABLE 3.2 · 7 (선택 화면 전신, 한 장 120 KB) · ARCH 13.1 '발 아래 맞춤' → 알파 상자로 자르고 아래 맞춤",
+   "trim": "alpha"
   },
   {
    "key": "portraits/{heroId}.webp",
@@ -121,7 +123,7 @@
    "gravity": "center",
    "alpha": false,
    "budgetKB": 250,
-   "src": "plan-derived (모드 배경 5)"
+   "src": "plan-derived (모드 배경 — {mode} = src/ui/screens/menu.js 의 모드 id: quick cup dream practice watch settings help)"
   },
   {
    "key": "ui/pitch_{pitchId}.webp",
@@ -141,7 +143,8 @@
    "gravity": "south",
    "alpha": true,
    "budgetKB": 100,
-   "src": "plan-derived"
+   "src": "plan-derived",
+   "trim": "alpha"
   },
   {
    "key": "ui/emblem_{teamId}_s.webp",
@@ -200,15 +203,15 @@
    "src": "FABLE 2.2"
   },
   {
-   "key": "tex/fx/{name}_sheet.webp",
+   "key": "tex/fx/{flipbook}_sheet.webp",
    "maxSide": 2048,
    "fit": "free",
    "alpha": false,
    "budgetKB": 200,
-   "src": "plan-derived (플립북 20장 중 한 경기는 9~12장을 받는다 — 12 MB 경기 예산 안)"
+   "src": "plan-derived (플립북 20장 중 한 경기는 9~12장을 받는다 — 12 MB 경기 예산 안) · 이름은 src/gfx/fx/flipbook.js 가 찾는 것만 (img_finish.py flipbook 이 검사)"
   },
   {
-   "key": "tex/fx/brush_{n}.webp",
+   "key": "tex/fx/brush_{strokeN}.webp",
    "maxSide": 1024,
    "fit": "free",
    "alpha": true,
@@ -216,7 +219,7 @@
    "src": "FABLE 3.3 (붓 획 3)"
   },
   {
-   "key": "tex/fx/{name}.webp",
+   "key": "tex/fx/{fxTex}.webp",
    "w": 512,
    "h": 512,
    "fit": "contain",
@@ -238,20 +241,26 @@
   {
    "key": "tex/sky/{pitchId}.webp",
    "w": 2048,
-   "h": 1024,
+   "h": 878,
    "fit": "cover",
    "gravity": "center",
-   "alpha": false,
+   "alpha": true,
    "budgetKB": 550,
-   "src": "ARCH 13.1 · 17.4 (바닥 + 하늘 ≤ 1.0 MB)"
+   "src": "src/gfx/stage/sky.js loadBand (21:9 띠: 가로 = 앞쪽 반원 180°, 뒤쪽은 거울, 세로 = 77°) · FABLE 3.3 (seedream 4k 21:9) · ARCH 17.4 (바닥 + 하늘 ≤ 1.0 MB)",
+   "alphaOptional": true,
+   "note": "하늘 띠: 지평선을 그림 아래에서 32% 높이에 (pitches.js look.skyBand.horizonV, 기본 0.32), 위 18% 는 하늘 그러데이션으로 녹는다. 좌우 끝은 뒤쪽에서 거울로 이어지므로 이음매를 다듬지 않아도 된다. 알파가 있으면 그 자리에 하늘 셰이더가 보인다"
   },
   {
-   "key": "tex/crowd/{n}.webp",
-   "maxSide": 1024,
-   "fit": "free",
+   "key": "tex/crowd/{crowdN}.webp",
+   "w": 1024,
+   "h": 256,
+   "fit": "contain",
+   "gravity": "south",
    "alpha": true,
-   "budgetKB": 120,
-   "src": "FABLE 3.3 (선택)"
+   "budgetKB": 80,
+   "trim": "alpha",
+   "src": "src/gfx/stage/crowd.js crowdArt (1024×256 띠 여섯 장: 1–3 앉은 관중 · 4–6 환호, 투명 틈으로 사람을 나눈다) · FABLE 3.3 (선택)",
+   "note": "관중 카드는 여섯 장이 모두 있어야 쓰인다 (crowd.js 는 manifest 에 1–6 이 다 있을 때만 받는다). 사람 사이는 투명하게 띄울 것"
   }
  ],
  "flipbook": {
@@ -309,7 +318,8 @@
   "_doc": [
    "loudness 는 EBU R128 (ffmpeg ebur128). 짧은 소리(효과음 · 음성)는 400 ms 창의 가장 큰 순간 크기(LUFS-M max), 음악 · 배경음은 통합 크기(LUFS-I).",
    "목표값은 게임의 합성 대역을 같은 잣대로 잰 값(audio_finish.py measure-synth, 2026-12-19)에 맞췄다 — 파일 하나만 들어와도 아직 합성인 이웃 소리와 크기가 맞게. FABLE 3.4 의 dBFS 범위와 함께 README 에 적었다.",
-   "bitrate 는 audio_finish.py budget 이 한 경기 묶음(src/audio/index.js 가 경기 load 에서 받는 목록)을 3.0 MB(ARCH 17.4) 안에 넣도록 고른 값이다."
+   "bitrate 는 audio_finish.py budget 이 한 경기 묶음(src/audio/index.js 가 경기 load 에서 받는 목록)을 3.0 MB(ARCH 17.4) 안에 넣도록 고른 값이다.",
+   "bitrate 의 값: libmp3lame 저역 통과로 모노 48k 는 약 11.2 kHz, 스테레오 64k 는 약 9.1 kHz 위가 없다 (audio_finish.py LOWPASS_KHZ). 3.0 MB 풀이는 가정한 길이(효과음 0.8초 × 120, 음악 90초) 위의 값 — 효과음이 FABLE 3.4 의 1.2 ~ 2초로 오면 넘는다. 진짜 파일이 오면 budget --solve --lengths <폴더> 로 다시 풀어 kbps 를 고친다 (소유자 결정)."
   ],
   "peakDb": -3.0,
   "kinds": {

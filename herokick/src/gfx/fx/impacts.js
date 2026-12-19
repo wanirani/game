@@ -10,6 +10,7 @@ import {
   TICK, col, rnd, hasDir, brush, scatter, orb, motifOf, motifParticles, elementExtras, DEBRIS_COLOR,
 } from './elements.js';
 import { vRing, dustPillars } from './shock.js';
+import { flipImpact } from './flipbook.js';
 
 /** 공통 히트스톱의 실제 길이 (초) — freeze 의 흑백 · 미룬 흔들림 */
 export const RELEASE_STOP = (BALANCE.feel.classes.special_release.hitStop || 12) * TICK;
@@ -75,6 +76,7 @@ function impFlash(fx, x, y, z, o) {
   scatter(fx.glow, fx.n(S.sparks.n), x, y, z, S.sparks.v[0], S.sparks.v[1], o, 1);
   fx.screen.flashSeq('#FFFFFF', S.screen.a1, S.screen.f1, c1, S.screen.a2, S.screen.f2);
   fx.bloom(S.bloom.scale, S.bloom.sec);
+  flipImpact(fx, 'flash', x, y, z, o);
 }
 
 /** shock 충격파: 땅 고리 0 → 7 m + d 를 보는 세로 고리 0 → 4 m + 먼지 기둥 24 · 흔들림 +0.2 · 시야각 −4° */
@@ -93,6 +95,7 @@ function impShock(fx, x, y, z, o) {
   motifParticles(fx, x, y, z, 20, o, 3, 7, 0.4, spOf(o));
   fx.shake(COMMON_SHAKE + S.shake.add, S.shake.sec, x, y, z);
   fx.fovKick(S.fov.deg, S.fov.inSec, S.fov.outSec);
+  flipImpact(fx, 'shock', x, y, z, o);
 }
 
 /** crack 땅 갈라짐: d 쪽으로 부채꼴 금 8갈래(바닥 자국) + 원소 재질 파편 24 + 금 틈의 c1 발광 · 묵직한 흔들림 */
@@ -117,6 +120,7 @@ function impCrack(fx, x, y, z, o) {
   elementExtras(fx, x, 0.5, z, 16, o, 0.5);
   fx.shake(COMMON_SHAKE + S.shake.add, S.shake.sec, x, y, z, S.shake.freq);
   fx.screen.judder(S.judder.sec);
+  flipImpact(fx, 'crack', x, y, z, o);
 }
 
 /** burst 원소 폭발: 무늬 입자 80 (초속 6–12) + c2 핵 + 어두운 c1 연기 고리 · c1 번쩍임 · 집중선 0.3초 */
@@ -138,6 +142,7 @@ function impBurst(fx, x, y, z, o) {
   const w = st && st.size ? st.size.w : 1280, h = st && st.size ? st.size.h : 720;
   fx.speedLines(true, { color: c1, x: at.x / w, y: at.y / h });
   fx.later(S.speed.sec, () => fx.speedLines(false));
+  flipImpact(fx, 'burst', x, y, z, o);
 }
 
 /** freeze 정지 화면: 히트스톱 동안 흑백(낮은 품질은 회색 판) + 시전자 · 공 림라이트 + c1 붓 획 · 검은 띠 · 끝에 색 쓸기와 고리 */
@@ -161,12 +166,14 @@ function impFreeze(fx, x, y, z, o) {
   fx.screen.stroke(c1, fx.toScreen(casterAt ? casterAt.x : x, casterAt ? 1.2 : y, casterAt ? casterAt.z : z));
   fx.letterbox(true, 0.12);
   fx.later(S.letterbox.sec, () => fx.letterbox(false, 0.2));
+  const fo = { element: o.element, color: c1, scale: o.scale };   // o 는 다시 쓰이는 묶음이라 플립북 몫은 지금 떠 둔다
   fx.later(RELEASE_STOP, () => {
     if (usePost) stage.setGrade({}, S.sweep.sec);
     fx.screen.sweep(c1, S.sweep.sec);
     fx.rings.emit(x, 0.05, z, 0.2, S.ring.r, S.ring.sec, col(c1), 1);
     vRing(fx, x, y, z, 0.2, 3, S.ring.sec, c1, o, 1);
     motifParticles(fx, x, y, z, 30, o, 6, 12, 0.45, spOf(o));
+    flipImpact(fx, 'freeze', x, y, z, fo);
   });
 }
 
