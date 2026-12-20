@@ -28,15 +28,16 @@
    "use": "선택 카드 (팀 · 모드 · 영웅 카드)",
    "src": "k02_card.png",
    "file": "ui/frame_card.webp",
-   "w": 132,
-   "h": 132,
+   "w": 196,
+   "h": 196,
    "slice": {
-    "top": 44,
-    "right": 44,
-    "bottom": 44,
-    "left": 44
+    "top": 82,
+    "right": 82,
+    "bottom": 82,
+    "left": 82
    },
-   "css": "border: 44px solid transparent; border-image: url(\"../assets/ui/frame_card.webp\") 44 / 44px round;"
+   "css": "border: 82px solid transparent; border-image: url(\"../assets/ui/frame_card.webp\") 82 / 82px round;",
+   "note": "redo R16 (2026-12-20): 모서리 구름 장식 전체(원본 약 160 px) + 4 px 로 다시 자름, 변 띠는 가운데 민 구간. 영웅 순간 전용(메뉴 판 아님). 최소 크기 172x172 px"
   },
   "btn": {
    "kind": "btn",

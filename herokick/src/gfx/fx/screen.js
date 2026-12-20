@@ -35,7 +35,7 @@ export class Screen2D {
     this.st = { t: 1, dur: 0.6 };
     this.sw = { t: 1, dur: 0.35 };
     this.jd = { t: 1, dur: 0.25 };
-    this.sh = { t: 1, dur: 0.45, x: 0, y: 0, ang: 0, ink: 0 };
+    this.sh = { t: 1, dur: 0.3, x: 0, y: 0, ang: 0, ink: 0 };
     this.onos = [];
     this._scr = { x: 0, y: 0 };
     this._order = [];
@@ -100,7 +100,7 @@ export class Screen2D {
 
   /** 금박 붓 획 (퍼펙트 슛 — F-03): 화면 자리 at 에서 angle(라디안, 화면 좌표) 쪽으로 한 획을 긋는다. 굵게 눌러 시작해 끝이 갈라지며 빠지고,
    *  꼬리부터 마르듯 사라진다. ink = 그 동안 화면 가장자리를 먹빛으로 눌러 금빛이 서게 한다 (0 이면 끔). 실제 시간으로 흐른다 (정지 중에도 그어진다) */
-  slash(at, angle = 0, seconds = 0.45, ink = 0.5) {
+  slash(at, angle = 0, seconds = 0.3, ink = 0.5) {
     if (!this.root || !at) return;
     const s = this.sh;
     s.t = 0; s.dur = Math.max(0.1, seconds); s.x = at.x; s.y = at.y; s.ang = angle; s.ink = clamp(ink, 0, 1);
@@ -212,8 +212,8 @@ export class Screen2D {
       const on = u < 1;
       show(this.slashEl, on); show(this.inkEl, on && g.ink > 0);
       if (on) {
-        const grow = Math.min(1, u / 0.16), k = 1 - (1 - grow) * (1 - grow) * (1 - grow);   // 4~5 프레임에 다 긋는다
-        const dry = u < 0.5 ? 0 : (u - 0.5) / 0.5;                                       // 뒤 절반: 꼬리부터 마른다
+        const grow = Math.min(1, u / 0.12), k = 1 - (1 - grow) * (1 - grow) * (1 - grow);   // 두세 프레임에 다 긋는다
+        const dry = u < 0.48 ? 0 : (u - 0.48) / 0.52;                                    // 뒤 절반: 꼬리부터 마른다 (공이 떠날 때)
         set(this.slashEl, 'transform', `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) translateY(-50%) rotate(${g.ang.toFixed(3)}rad) scaleX(${(0.12 + 0.88 * k).toFixed(3)})`);
         set(this.slashEl, 'opacity', (dry > 0.6 ? 1 - (dry - 0.6) / 0.4 : 1).toFixed(3));
         const m = dry > 0 ? `linear-gradient(90deg, rgba(0,0,0,0) ${(dry * 118 - 18).toFixed(1)}%, #000 ${(dry * 118 + 6).toFixed(1)}%)` : 'none';

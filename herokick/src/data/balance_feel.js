@@ -52,10 +52,49 @@ export const BALANCE_FEEL = {
   sizeFloorPx: { C: 16, B: 24, A: 48, S: 96 }, // 불꽃 · 고리 · 반짝의 화면 크기 하한
   onoHeight: { C: 0.045, B: 0.054, A: 0.074, S: 0.104 }, // 의성어 글자 높이 ÷ 화면 높이 (A ≥ 6% · S ≥ 10% 를 여유 있게 넘는다)
   onoLifeSec: 0.37, // 의성어가 떠 있는 시간 (튀어나옴 6f + 머묾 16f)
+  onoLift: { up: 2.4, back: 0.9 }, // 의성어 자리: 머리 위 높이(m) · 힘이 가는 쪽의 반대로 물리는 거리(m) — 선수와 공을 가리지 않게
   shakeRollDegPerPx: 0.05, // 흔들림 1 px 에 섞는 기울임(도)
   flashCap: { alpha: 0.6, perSec: 3, reduceScale: 0.5 }, // 전체 화면 섬광 상한. reduceScale = '번쩍임 줄이기' 배율 (흰 전체 화면은 가장자리만)
   getupFlash: { alpha: 0.6, frames: 2, ring: 1.0, mashedRing: 1.3 }, // 기상: 몸 흰 깜빡 + 먼지 고리 (F-25)
-  perfectLook: { afterimages: 3, ring: 2.0, streaks: 12, rays: 8, bloom: 1.6, bloomSec: 0.2, strokeSec: 0.45, ink: 0.5 }, // 퍼펙트 슛의 그림 (F-03)
+  perfectLook: { afterimages: 3, ring: 2.0, streaks: 12, rays: 8, bloom: 1.6, bloomSec: 0.2, strokeSec: 0.3, ink: 0.5 }, // 퍼펙트 슛의 그림 (F-03)
+  // ── 큰 순간 (v2 — 선방 · 골대 · 골 연출 · 다시 보기 · 공중 마무리) ──
+  // 골 연출 (F-11 · F-12): 정지 프레임은 보던 방향 그대로 공과 골문으로 당겨 끊는다 → 골망 카메라 → 넣은 선수 마무리 → 정면 축하.
+  goalSeq: {
+    freezePxPerM: 52, // 정지 프레임에서 공 자리의 1 m 가 화면 몇 px 인가 (720p 기준 — 공 지름 0.22 m ≈ 11 px, R6 은 8 px 이상)
+    freezeNetBias: 0.35, // 정지 프레임이 보는 점: 공 → 골망 한가운데 쪽으로 이만큼
+    followTicks: 20, // 축하 앞, 넣은 선수의 마무리를 잡는 틱
+    followDist: 6.2, celebDist: 3.5, celebHeight: 1.4, celebFov: 35, celebArcDeg: 14, // 축하: 정면 거리 · 높이 · 시야각 · 도는 각
+    join: { count: 2, speed: 4, stop: 1.5, within: 34 }, // 달려와 합류하는 동료 수 · 빠르기(m/s) · 멈추는 거리(m) · 이 거리 안의 동료만 (보기 전용)
+    scoreTag: { ticks: 90 }, // '동점!' · '역전!' 꼬리표가 떠 있는 틱
+  },
+  // 다시 보기 (F-12 ④ — gfx/replay.js). 창 길이는 sim 의 match.goal.replayTicks. 여기는 그 안의 편집.
+  replay: {
+    ringTicks: 330, // 되감아 둘 세계 틱 (5.5초)
+    recordAfter: 46, // 골 단계의 이 틱까지 담는다 (그물에 박힌 뒤 몇 걸음까지)
+    barsFrac: 0.08, barsInSec: 0.15, // 위아래 띠의 높이(화면 높이 비율) · 들어오는 시간
+    a: { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10 }, // 각도 A: 슈터 뒤 낮게, 킥 −30f → +10f
+    b: { before: 12, speed: 0.35, freeze: 12, behind: 2.6, side: 1.9, height: 1.35, fov: 40 }, // 각도 B: 골문 뒤 반대 각, 골 −12f 부터. 그물 접촉에 12f 멈춤 + 공 궤적
+    outTicks: 8, // 끝에서 띠가 걷히는 틱
+    path: { width: 0.1, color: '#FFD23C' }, // 공 궤적 선
+  },
+  // 선방 (F-08): 글러브 불꽃의 화면 크기 하한 · 골키퍼 쪽으로 당기는 카메라 · 쳐낸 공의 꼬리
+  save: {
+    floorPx: 48, // 글러브 불꽃 크기 하한 (720p 기준 px)
+    pull: { k: 0.2, ticks: 30 }, // 카메라가 보는 점을 골키퍼 쪽으로 이만큼, 이 틱 동안
+    parryStreakTicks: 20, // 쳐낸 공의 꼬리
+    superColor: '#FFD23C',
+  },
+  // 골대 뒤 그물 (F-09): 골문 위 · 옆으로 벗어난 공이 닿아 출렁이는 높은 그물 (sim 의 ballWall part 'upper' 자리)
+  backNet: { height: 6, halfWidth: 6, back: 0.35, cols: 16, rows: 8, color: '#E9EEF5', alpha: 0.2, ripple: 0.5, damp: 3.2 },
+  // 공 꼬리의 말씨 (F-31): shot.style → 꼬리. 드리블 터치 먼지 · 질주 줄기
+  styleTrail: {
+    curl: { sec: 0.7, w: 0.12, c1: '#7FE0FF', c2: '#FFFFFF', helix: 0.16, turns: 3.2 },
+    knuckle: { sec: 0.55, w: 0.1, c1: '#F4F6FF', c2: '#B9C4D9', wobble: 0.1, hz: 9 },
+    chip: { sec: 0.9, w: 0.07, c1: '#FFF3C4', c2: '#FFFFFF' },
+    low: { sec: 0.4, w: 0.1, c1: '#FFFFFF', c2: '#DCEBFF' },
+  },
+  touchPuff: { scale: 0.55, sprintScale: 0.8 },
+  sprintStreak: { minSpeed: 7.2, everyTicks: 3, len: 0.9 },
   globalHitStopMax: 15,
   localHitStopOffscreenScale: 0.5,
   slowmoCooldownTicks: 120, // 선택적 슬로모션(heavy)끼리의 최소 간격. 격돌·골·절묘한 회피는 항상 나온다
@@ -101,6 +140,24 @@ export const BALANCE_FEEL = {
     stingerDb: -8, // 스팅어 크기 (음악 버스 위, 덕킹을 타지 않는다)
     late: { from: 60, tempoFrom: 30, tempoUp: 0.06, maxDiff: 1, clapHz: 2 }, // 마지막 N초(점수 차 ≤ maxDiff): 타악 층 + 관중 박수, tempoFrom 초부터 빠르기 +6%
     heartbeatDb: -14, // 골든골: 음악 아래 깔리는 심장 박동
+  },
+  // ── 필살기 컷인의 그림 (F-02 의 보여 주는 쪽 — src/ui/cutin_frame.js). 정지 길이는 sim 의 special.cutin 이 정하고, 여기는 그 안에서 어떻게 보일지다 ──
+  // 갈래: big(슛 · 세이브의 큰 띠) · ult(궁극기: 띠 둘 + 화면 가득 붓 제목) · clash(필살 세이브가 필살 슛을 맞는 갈라진 화면)
+  //       · band(돌파 · 수비 · 되풀이 · 셋째: 좁은 그림 띠가 경기 위로 흘러 나간다) · strip(설정 '짧게': 좁은 띠, 바로 빠진다)
+  cutin: {
+    repeatSec: 30, // 같은 필살기를 이 시간 안에 다시 쓰면 좁은 띠(band)
+    stackFull: 2, // 연달아 뜨는 큰 컷인은 이만큼까지. 그다음부터 좁은 띠
+    minBig: 14, // 정지가 이 틱보다 짧으면 큰 컷인 대신 좁은 띠 (그릴 시간이 없다)
+    flow: { total: 50, minTail: 14, maxTail: 40, drift: 3, out: 10 }, // 좁은 띠: 정지 + 꼬리 = total 틱. 꼬리(정지가 풀린 뒤 경기 위로 흐르는 틱)는 [minTail, maxTail]. drift = 흐르는 동안 밀리는 거리(화면 폭 %), out = 빠져나가는 틱
+    handoff: { big: 8, ult: 10, clash: 6, strip: 5 }, // 정지가 풀린 뒤 띠가 장면 효과 위에서 닫히는 틱 (정지를 늘리지 않는다)
+    lead: { big: 7, ult: 9, clash: 5 }, // 정지가 풀리기 이만큼 전부터 글자 · 그림이 빠지고 어둠이 걷힌다 (ref 길이 기준)
+    ref: { big: 42, ult: 84, clash: 30 }, // 들어오는 박자의 기준 길이(틱). 정지가 이보다 짧으면 박자를 그만큼 줄인다
+    kMin: 0.5, // 박자를 줄이는 아래 끝
+    flash: { big: 0.32, ult: 0.55, clash: 0.5 }, // 뜨는 순간의 전체 화면 섬광 (fx.screenFlash 를 지난다: flashCap · 초당 횟수 · '번쩍임 줄이기')
+    dim: { big: 0.52, ult: 0.8, clash: 0.62, band: 0, strip: 0 }, // 옻칠 어둠의 세기
+    tilt: { big: -7, ult: -8, clash: -6, band: -3.5, strip: -3 }, // 띠의 기울기(도, 오른쪽이 올라간다)
+    shakePx: { big: 5, ult: 10, clash: 9, band: 2 }, // 이름이 찍히는 순간 띠의 떨림 (720p 기준 px)
+    quoteMin: 30, // 정지가 이 틱 이상일 때만 대사 자막을 띄운다
   },
   classes: {
     light: { tier: 'C', hitStop: 3, scope: 'local', shake: 0.06, shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'victim', alpha: 0.9, frames: 2 }, slowmo: null, sound: 'hit_light', haptic: 15 },

@@ -19,6 +19,7 @@ const FEEL = BALANCE.feel;
 const PERFECT = FEEL.perfectLook || { afterimages: 3, ring: 2.0, streaks: 12, rays: 8, bloom: 1.6, bloomSec: 0.2 };
 const GOLD = '#FFD23C';
 const GOLD_LIGHT = '#FFF1B0';
+const GOLD_ADD = '#FF9A1A';   // 더해 그리는 불꽃용 금빛: 잔디(초록) 위에 더해지면 금색으로 보이는 주황 (그냥 금색은 연두로 뜬다)
 const CREAM = '#FFF3C4';
 const RED = '#FF4A32';
 
@@ -81,15 +82,15 @@ export const SHOT_PRESETS = {
   kick_perfect: (fx, x, y, z, o) => {
     const s = o.scale;
     orb(fx, x, y, z, '#FFFFFF', 1.5, 0.1, 0.3 * s, 1.5 * s);
-    star(fx, x, y, z, 2.0 * s, GOLD, 0.2);
-    star(fx, x, y, z, 1.1 * s, '#FFFFFF', 0.12);
-    vRing(fx, x, y, z, 0.2, PERFECT.ring * s, 0.3, GOLD, o);
+    star(fx, x, y, z, 3.0 * s, GOLD_ADD, 0.2);
+    star(fx, x, y, z, 1.7 * s, '#FFFFFF', 0.13);
+    vRing(fx, x, y, z, 0.2, PERFECT.ring * s, 0.3, GOLD_ADD, o);
     vRing(fx, x, y, z, 0.1, PERFECT.ring * 0.6 * s, 0.22, GOLD_LIGHT, o);
-    groundRing(fx, x, z, 0.3, (PERFECT.ring + 0.4) * s, 0.36, GOLD, 1);
+    groundRing(fx, x, z, 0.3, (PERFECT.ring + 0.4) * s, 0.36, GOLD_ADD, 1);
     lines(fx, x, y, z, PERFECT.streaks, GOLD_LIGHT, o, 2.2 * s, 22);
-    rays(fx, x, y, z, PERFECT.rays, GOLD, 2.4 * s, o, 0.22);
+    rays(fx, x, y, z, PERFECT.rays, GOLD_ADD, 2.4 * s, o, 0.22);
     // 금박 조각: 네모난 조각이 천천히 가라앉는다 (히트스톱 동안에도 실제 시간으로 흩날린다 — 살아 있는 정지)
-    brush(fx.glow, GOLD, 1.3, 0.7, 0.16 * s, 0.05, SHAPE.shard, 1.6, -5, false, false);
+    brush(fx.glow, GOLD_ADD, 1.3, 0.7, 0.16 * s, 0.05, SHAPE.shard, 1.6, -5, false, false);
     scatter(fx.glow, fx.n(26), x, y, z, 3, 9, o, 1, 2);
     sparks(fx, x, y, z, 14, GOLD_LIGHT, 4, 11, o, 0.5, 0.42, 0.1, -9, SHAPE.star);
     puff(fx, x, z, 8, fx.dustHex, 1, 3.5, 0.3 * s, 0.9 * s, 0.5, o);
@@ -97,7 +98,7 @@ export const SHOT_PRESETS = {
     // 화면: 금빛 붓 획 + 집중선 + 블룸 (공 잔상 · 금빛 꼬리는 Fx._event 의 kick 에서 ballFx 가 맡는다)
     const at = fx.toScreen(x, y, z);
     const to = hasDir(o) ? fx.toScreen(x + o.dx * 6, y, z + o.dz * 6) : null;
-    fx.screen.slash(at, to ? Math.atan2(to.y - at.y, to.x - at.x) : 0, PERFECT.strokeSec ?? 0.45, PERFECT.ink ?? 0.5);
+    fx.screen.slash(at, to ? Math.atan2(to.y - at.y, to.x - at.x) : 0, PERFECT.strokeSec ?? 0.3, PERFECT.ink ?? 0.5);
     const st = fx.ctx.stage;
     const w = st && st.size ? st.size.w : 1280, h = st && st.size ? st.size.h : 720;
     fx.speedLines(true, { color: GOLD_LIGHT, x: at.x / w, y: at.y / h });

@@ -1,0 +1,266 @@
+// src/ui/cutin_gauges.js — 격돌 막대 · 골키퍼 타이밍 고리 (ARCHITECTURE 12.6 · 20.8절). 담당 ui.
+// cutin.js 에서 그대로 옮겼다(동작 · 모양 값은 같다) — 컷인 틀(cutin_frame.js)이 만들고 매 프레임 sync 를 부른다.
+//   격돌 막대   — match.clash: 쏜 쪽(왼쪽) · 골키퍼(오른쪽) 초상과 기술 이름, 막대의 경계 = clash.bar, 연타 수, 사람 쪽 "연타!"
+//   타이밍 고리 — match.prompt (사람 팀만): 골키퍼 위에서 줄어드는 고리, 판정 창(gkPrompt.perfect/good/ok)에 들면 색이 바뀐다
+// 진행은 상태에서 읽는다(막대 = clash.bar, 고리 = prompt.ideal − simTick). 떨림만 실제 시간이다.
+
+import { BALANCE } from '../data/index.js';
+import { t } from './text.js';
+import { cleanText, drawnKit } from './hud.js';
+import { portraitCanvas } from './portrait.js';
+
+const GKP = BALANCE.special.gkPrompt;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+export const GAUGE_LAYOUT = Object.freeze({
+  // 격돌 막대의 세로 자리(가운데). 아래가 기본, 골키퍼 · 공 · 슈터가 그 띠에 들어오면 위(점수판 바로 밑)로 옮긴다.
+  // 고정 79% 는 세이브 연출의 첫머리(카메라가 아직 중계 자리에서 옮겨 가는 동안)에 골키퍼를 가렸다.
+  clashBarTops: [0.79, 0.2],
+  clashHalfU: 36,              // 막대 묶음의 반 높이 (기준 px, 초상 60 + 테)
+  clashLabelU: 66,             // '연타!' 글자가 막대 위로 솟는 높이 (기준 px)
+  clashMarginU: 12,
+  clashHoldSec: 0.3,           // 지금 띠가 이만큼 가려야 옮긴다 (막대가 떨지 않게)
+  promptY: 1.0,                // 골키퍼 위 고리의 높이 (m)
+  gradeSec: 0.7,               // 누른 뒤 등급 글자가 남는 실제 초
+});
+const LAYOUT = GAUGE_LAYOUT;
+
+const KEY_LABEL = { kb: 'U', pad: 'Y', touch: 'S' };
+
+function mk(tag, cls, parent, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined && text !== null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+function setText(e, v) {
+  const s = String(v ?? '');
+  if (e.__t !== s) { e.__t = s; e.textContent = s; }
+}
+
+function setStyle(e, prop, v) {
+  const k = '__s_' + prop;
+  if (e[k] !== v) { e[k] = v; e.style[prop] = v; }
+}
+
+function setVar(e, name, v) {
+  const k = '__v_' + name;
+  if (e[k] !== v) { e[k] = v; e.style.setProperty(name, v); }
+}
+
+function setClass(e, v) {
+  if (e.__cls !== v) { e.__cls = v; e.className = v; }
+}
+
+function toggle(e, cls, on) {
+  const k = '__c_' + cls;
+  if (e[k] !== on) { e[k] = on; e.classList.toggle(cls, on); }
+}
+
+export class Gauges {
+  /** R = .ci-root. view = { off: {x, y}, vp: {w, h} } — 컷인 틀이 재어 둔 #hk-cutin 의 자리 · 크기 (함께 쓴다) */
+  constructor(ctx, ui, R, view) {
+    this.ctx = ctx;
+    this.ui = ui;
+    this.off = view.off;
+    this.vp = view.vp;
+    this.measure = view.measure;
+    this.scr = { x: 0, y: 0 };
+    this.clashSlot = { i: 0, key: '', blocked: 0 };
+    this.clock = 0;
+    this.mashSeen = [0, 0];
+    this.pulse = [0, 0];
+    this.grade = { key: '', t: 0, x: 0, y: 0 };
+    // 타이밍 고리
+    this.prompt = mk('div', 'ci-prompt ci-off', R);
+    this.promptWin = mk('div', 'ci-prompt-win', this.prompt);
+    this.promptRing = mk('div', 'ci-prompt-ring', this.prompt);
+    this.promptKey = mk('div', 'ci-prompt-key', this.prompt);
+    this.gradeEl = mk('div', 'ci-grade ci-off', R);
+    // 격돌 막대
+    const C = mk('div', 'ci-clash ci-off', R);
+    setStyle(C, 'top', `${(LAYOUT.clashBarTops[0] * 100).toFixed(1)}%`);
+    this.clash = C;
+    this.clashSide = [0, 1].map((i) => {
+      const s = mk('div', 'ci-clash-side ' + (i ? 'ci-clash-r' : 'ci-clash-l'), C);
+      const face = mk('div', 'ci-clash-face', s);
+      const txt = mk('div', 'ci-clash-txt', s);
+      const name = mk('div', 'ci-clash-name', txt);
+      const sp = mk('div', 'ci-clash-sp', txt);
+      const mash = mk('div', 'ci-clash-mash', s);
+      return { root: s, face, name, sp, mash, faceKey: '' };
+    });
+    const bar = mk('div', 'ci-clash-bar', C);
+    this.clashBar = bar;
+    this.clashFillL = mk('div', 'ci-clash-fill ci-clash-fill-l', bar);
+    this.clashFillR = mk('div', 'ci-clash-fill ci-clash-fill-r', bar);
+    this.clashSpark = mk('div', 'ci-clash-spark', bar);
+    this.clashLabel = [0, 1].map((i) => mk('div', 'ci-clash-label ' + (i ? 'ci-clash-label-r' : 'ci-clash-label-l'), C, t('hud.mash')));
+  }
+
+  _data(fn, ...args) {
+    try { return this.ctx.data[fn](...args); } catch { return null; }
+  }
+
+  /** 매 프레임. dt = 실제 초 */
+  sync(m, dt) {
+    this.clock += dt;
+    this._prompt(m, dt);
+    this._clash(m, dt);
+  }
+
+  /** 경기가 끝날 때 */
+  reset() {
+    setClass(this.prompt, 'ci-prompt ci-off');
+    toggle(this.clash, 'ci-off', true);
+    setClass(this.gradeEl, 'ci-grade ci-off');
+    this.grade.t = 0;
+  }
+
+  // ── 타이밍 고리 (match.prompt) ──
+
+  _toScreen(x, y, z) {
+    const st = this.ctx.stage;
+    if (!st || typeof st.worldToScreen !== 'function') return null;
+    const on = st.worldToScreen({ x, y, z }, this.scr);
+    this.scr.x -= this.off.x; this.scr.y -= this.off.y;
+    this.scr.on = on;
+    return this.scr;
+  }
+
+  _prompt(m, dt) {
+    const pr = m.prompt;
+    const team = pr && m.teams ? m.teams[pr.team] : null;
+    const gk = pr && m.players ? m.players[pr.gk] : null;
+    const human = !!(team && team.human >= 0);
+    const onPad = !!(this.ui && this.ui.touch && this.ui.touch.ownsPrompt);   // 20.12절: 터치 패드가 S 단추 위에 그린다
+    const live = !!(pr && gk && human && !(pr.pressed >= 0)) && !onPad;
+    const s = live ? this._toScreen(gk.x, LAYOUT.promptY, gk.z) : null;
+    if (!s || !s.on) setClass(this.prompt, 'ci-prompt ci-off');
+    if (pr && human && pr.pressed >= 0 && pr.grade && this.grade.key !== pr.shotId + ':' + pr.pressed) {
+      this.grade.key = pr.shotId + ':' + pr.pressed;
+      this.grade.t = LAYOUT.gradeSec;
+      const g = gk ? this._toScreen(gk.x, LAYOUT.promptY + 0.6, gk.z) : null;
+      this.grade.x = g ? g.x : 0; this.grade.y = g ? g.y : 0;
+      setText(this.gradeEl, t('banner.grade.' + pr.grade));
+      setClass(this.gradeEl, 'ci-grade ci-grade-' + pr.grade);
+    }
+    if (this.grade.t > 0) {
+      this.grade.t -= dt;
+      const k = clamp(this.grade.t / LAYOUT.gradeSec, 0, 1);
+      setStyle(this.gradeEl, 'transform', `translate(${this.grade.x.toFixed(1)}px, ${(this.grade.y - (1 - k) * 30).toFixed(1)}px) translate(-50%, -50%) scale(${(1 + 0.25 * k).toFixed(3)})`);
+      setStyle(this.gradeEl, 'opacity', Math.min(1, k * 2).toFixed(3));
+      if (this.grade.t <= 0) setClass(this.gradeEl, 'ci-grade ci-off');
+    }
+    if (!s || !s.on) return;
+    const span = Math.max(1, pr.ideal - pr.start);
+    const left = pr.ideal - m.simTick;
+    const k = clamp(left / span, -0.25, 1);
+    const zone = Math.abs(left) <= GKP.perfectTicks ? 'perfect' : Math.abs(left) <= GKP.goodTicks ? 'good' : Math.abs(left) <= GKP.okTicks ? 'ok' : 'wait';
+    setStyle(this.prompt, 'transform', `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`);
+    setStyle(this.promptRing, 'transform', `translate(-50%, -50%) scale(${(1 + 1.8 * Math.max(0, k)).toFixed(3)})`);
+    const winScale = 1 + 1.8 * (GKP.okTicks / span);
+    setStyle(this.promptWin, 'transform', `translate(-50%, -50%) scale(${winScale.toFixed(3)})`);
+    const dev = this.ctx.input && this.ctx.input.lastDevice;
+    setText(this.promptKey, KEY_LABEL[dev] || KEY_LABEL.kb);
+    setClass(this.prompt, 'ci-prompt ci-z-' + zone);
+  }
+
+  // ── 격돌 막대 (match.clash) ──
+
+  _clashFace(side, m, pid) {
+    const p = m.players[pid];
+    if (!p) return;
+    const colors = m.teams[p.team] ? drawnKit(this.ctx, m, p.team) : null;
+    const key = p.heroId + '|' + (colors ? colors.primary + colors.secondary : '');
+    if (side.faceKey === key) return;
+    side.faceKey = key;
+    side.face.textContent = '';
+    side.face.appendChild(portraitCanvas(this.ctx, p.heroId, 96, colors ? { colors } : null));
+    const hero = this._data('getHero', p.heroId);
+    setText(side.name, cleanText(hero ? hero.name : ''));
+  }
+
+  /** 막대의 띠가 골키퍼(발 · 머리) · 공 · 슈터를 가리는가. tops[i] 자리, label = '연타!' 글자까지 */
+  _clashBlocks(i, pts, label) {
+    const h = this.vp.h, w = this.vp.w;
+    if (!(h > 0 && w > 0)) return false;
+    const u = h / 720;
+    const cy = LAYOUT.clashBarTops[i] * h;
+    const top = cy - (label ? LAYOUT.clashLabelU : LAYOUT.clashHalfU) * u - LAYOUT.clashMarginU * u;
+    const bot = cy + (LAYOUT.clashHalfU + LAYOUT.clashMarginU) * u;
+    const half = (this.clash.offsetWidth || 760 * u) / 2 + LAYOUT.clashMarginU * u;
+    for (const q of pts) if (q.y >= top && q.y <= bot && Math.abs(q.x - w / 2) <= half) return true;
+    return false;
+  }
+
+  /** 격돌이 서는 첫 그림에서 자리를 고르고(아래가 주인공을 가리고 위가 비면 위), 그 뒤에는 지금 띠가 clashHoldSec 동안
+   *  가리고 다른 띠가 비어 있을 때만 옮긴다 (카메라가 격돌 샷으로 옮겨 가는 동안 막대가 떨지 않게) */
+  _clashPlace(m, c, sh, gk, dt) {
+    const S = this.clashSlot;
+    const key = c.shooter + ':' + c.gk + ':' + c.shotId;
+    const fresh = S.key !== key;
+    if (fresh) { S.key = key; S.blocked = 0; this.measure(); }
+    const pts = [];
+    const add = (x, y, z) => { const q = this._toScreen(x, y, z); if (q && q.on) pts.push({ x: q.x, y: q.y }); };
+    if (gk) { add(gk.x, 0, gk.z); add(gk.x, 1.9, gk.z); }
+    if (m.ball && !m.ball.hidden) add(m.ball.x, m.ball.y, m.ball.z);
+    if (sh) { add(sh.x, 0, sh.z); add(sh.x, 1.8, sh.z); }
+    const label = c.stage === 'struggle';
+    if (fresh) {
+      S.i = this._clashBlocks(0, pts, label) && !this._clashBlocks(1, pts, label) ? 1 : 0;
+    } else {
+      const other = 1 - S.i;
+      if (this._clashBlocks(S.i, pts, label) && !this._clashBlocks(other, pts, label)) S.blocked += dt;
+      else S.blocked = 0;
+      if (S.blocked >= LAYOUT.clashHoldSec) { S.i = other; S.blocked = 0; }
+    }
+    const want = String(S.i);
+    if (fresh || this.clash.dataset.slot !== want) {
+      this.clash.dataset.slot = want;
+      setStyle(this.clash, 'top', `${(LAYOUT.clashBarTops[S.i] * 100).toFixed(1)}%`);
+    }
+  }
+
+  _clash(m, dt) {
+    const c = m.clash;
+    const show = !!(c && c.stage !== 'result' && !(m.cine && m.cine.kind === 'cutin'));
+    toggle(this.clash, 'ci-off', !show);
+    if (!show) { this.mashSeen[0] = this.mashSeen[1] = 0; this.clashSlot.key = ''; return; }
+    const sh = m.players[c.shooter], gk = m.players[c.gk];
+    this._clashPlace(m, c, sh, gk, dt);
+    const L = this.clashSide[0], R = this.clashSide[1];
+    this._clashFace(L, m, c.shooter);
+    this._clashFace(R, m, c.gk);
+    const spA = this._data('getSpecial', c.shotId), spB = c.saveId ? this._data('getSpecial', c.saveId) : null;
+    setText(L.sp, cleanText(spA ? spA.name : ''));
+    setText(R.sp, cleanText(spB ? spB.name : ''));
+    const ca = (spA && spA.fx && spA.fx.color) || (sh ? m.teams[sh.team].colors.primary : '#FFFFFF');
+    const cb = (spB && spB.fx && spB.fx.color) || (gk ? m.teams[gk.team].colors.primary : '#FFFFFF');
+    setVar(this.clash, '--ci-a', ca);
+    setVar(this.clash, '--ci-b', cb);
+    setVar(this.clash, '--ci-ta', sh ? m.teams[sh.team].colors.primary : '#888888');
+    setVar(this.clash, '--ci-tb', gk ? m.teams[gk.team].colors.primary : '#888888');
+    const u = clamp(((c.bar || 0) + 1) / 2, 0, 1);
+    setStyle(this.clashFillL, 'transform', `scaleX(${u.toFixed(4)})`);
+    setStyle(this.clashFillR, 'transform', `scaleX(${(1 - u).toFixed(4)})`);
+    setStyle(this.clashSpark, 'left', `${(u * 100).toFixed(2)}%`);
+    const mash = c.mash || [0, 0];
+    for (let i = 0; i < 2; i++) {
+      if ((mash[i] || 0) > this.mashSeen[i]) this.pulse[i] = 1;
+      this.mashSeen[i] = mash[i] || 0;
+      this.pulse[i] = Math.max(0, this.pulse[i] - dt * 6);
+      const side = this.clashSide[i];
+      setText(side.mash, String(mash[i] || 0));
+      setStyle(side.mash, 'transform', `scale(${(1 + 0.45 * this.pulse[i]).toFixed(3)})`);
+    }
+    const shake = (0.6 + 2.4 * Math.abs(c.bar || 0)) * (c.stage === 'struggle' ? 1 : 0.3);
+    const jx = Math.sin(this.clock * 61) * shake, jy = Math.cos(this.clock * 47) * shake * 0.6;
+    setStyle(this.clashBar, 'transform', `translate(${jx.toFixed(2)}px, ${jy.toFixed(2)}px)`);
+    const humA = !!(sh && m.teams[sh.team].human >= 0), humB = !!(gk && m.teams[gk.team].human >= 0);
+    toggle(this.clashLabel[0], 'ci-off', !(c.stage === 'struggle' && humA));
+    toggle(this.clashLabel[1], 'ci-off', !(c.stage === 'struggle' && humB));
+  }
+}

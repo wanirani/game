@@ -8,20 +8,44 @@
 import { BALANCE } from '../data/index.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { rand } from '../core/rng.js';
-import { emit, modsOf } from './events.js';
-import { applyFeel, requestSlow } from './time.js';
+import { emit, modsOf, emitBeat } from './events.js';
+import { applyFeel, requestSlow, requestHitStop } from './time.js';
 import { addKi, isHittable, stagger, launch, knockdown } from './players.js';
 import { ballGive, ballFree, ballRadius } from './physics.js';
 import { pitchOf, pitchHazard } from './hazards.js';
 
 const C = BALANCE.combat;
 const KI = BALANCE.ki.gain;
+const ST = C.steal;
+const SHD = BALANCE.dribble.shield;
+const PRT = BALANCE.dribble.protect;
+const THIRD = BALANCE.feel.classes.heavy && BALANCE.feel.classes.heavy.third;   // 3타째의 히트스톱 (FEEL 1.3)
 const STRIKES = {};
 for (const s of C.strikes) STRIKES[s.id] = s;
 const AIR_ALIAS = { airJab: 'jab', airHook: 'hook', spike: 'roundhouse' };
 
 export function strikeDef(id) {
   return STRIKES[id] || STRIKES[AIR_ALIAS[id]] || STRIKES.jab;
+}
+
+/** 선수 v 의 몸 방향과 (x, z) 쪽 사이의 각 θ (0 = 정면, π = 등 뒤) — 태클 · 다툼이 들어온 쪽 (FOOTBALL2 2.5). */
+function bodyAngle(v, x, z) {
+  return Math.abs(wrapAngle(Math.atan2(x - v.x, z - v.z) - v.yaw));
+}
+
+/** [[θ 상한, 배율] …] 표에서 θ 의 배율. */
+function angleScaleOf(table, th) {
+  for (const row of table) if (th <= row[0] + 1e-9) return row[1];
+  return table[table.length - 1][1];
+}
+
+/** 싸움에서 진 수비 (2.9절): ticks 틱 동안 다투거나 찌르지 못하고, slowTicks 틱 동안 빠르기 × speedScale. 공 가진 선수는 버텨 낸 보호. */
+function beaten(match, d, carrier) {
+  const pl = match.core.pl[d.id];
+  pl.beatenT = ST.beaten.ticks;
+  pl.slow2T = Math.max(pl.slow2T, ST.beaten.slowTicks); pl.slow2 = ST.beaten.speedScale;
+  pl.contest = 0;
+  if (carrier && carrier.hasBall) carrier.protect = Math.max(carrier.protect, PRT.survivedTicks);
 }
 
 function inOwnArea(p) {
@@ -139,8 +163,10 @@ export function applyHit(match, hit) {
 
   // 공
   if (hadBall) {
+    // 받기 보호 (2.3절): 몸 정면 ±frontArc 밖에서 온 슬라이딩 · 어깨치기는 공을 차 내지 못한다 — 넘어지면 공은 발밑에서 흐른다(setState)
+    const guarded = !!a && v.protect > 0 && (hit.source === 'barge' || hit.source === 'slide') && bodyAngle(v, a.x, a.z) > PRT.frontArc;
     if (hit.steal === 'attach' && a) ballGive(match, a, 'steal', 'counter');
-    else if (hit.pop) popBall(match, v, a, hit);
+    else if (hit.pop && !guarded) popBall(match, v, a, hit);
   }
   if (v.state === 'stun') emit(match, 'stunEnd', { victim: v.id, broken: true });
 
@@ -185,6 +211,7 @@ export function applyHit(match, hit) {
   }
   addKi(match, v, KI.gotHit, 'gotHit');
   if (hit.source !== 'hazard') applyFeel(match, hit.cls, { attacker: by, victim: v.id, ball: false, hadBall });
+  if (a && combo === 3 && hit.source === 'strike' && hit.cls === 'heavy' && THIRD) requestHitStop(match, THIRD.hitStop, 'global');
   return res;
 }
 
@@ -222,10 +249,17 @@ function strikeHit(match, a, v, geo) {
 function bargeHit(a, v, geo) {
   const BG = C.barge;
   const dp = a.stats.power - 5;
-  const kb = BG.knockback + BG.knockbackPerPower * dp;
+  // 공 가진 선수를 칠 때 (2.5절): 정면(θ ≤ frontArc) × front, 옆(그 밖 · 막는 호 앞까지) × side. 버티기 자세면 균형 피해 × bargeScale (2.4절)
+  let sc = 1; let ps = 1;
+  if (v.hasBall) {
+    const th = bodyAngle(v, a.x, a.z);
+    if (th <= ST.frontArc) sc = BG.angleScale.front; else if (th <= Math.PI - SHD.arc / 2) sc = BG.angleScale.side;
+    if (v.shield === 1) ps = SHD.bargeScale;
+  }
+  const kb = (BG.knockback + BG.knockbackPerPower * dp) * sc;
   return {
     attacker: a.id, victim: v.id, source: 'barge', kind: 'barge', cls: BG.feel,
-    poise: BG.poise + BG.poisePerPower * dp, hitstun: BG.hitstun,
+    poise: (BG.poise + BG.poisePerPower * dp) * sc * ps, hitstun: BG.hitstun,
     knock: { x: geo.nx * kb, z: geo.nz * kb }, launch: null, downTicks: 0,
     point: { x: (a.x + v.x) / 2, y: 1.2, z: (a.z + v.z) / 2 }, dir: { x: geo.nx, z: geo.nz },
     pop: BG.pop, steal: 'pop', specialId: null, element: null,
@@ -288,8 +322,11 @@ function collectFrom(match, a, out) {
       if (!v.inv && !isHittable(match, v)) continue;
       act.hits.push(v.id);
       const back = Math.sin(v.yaw) * act.dx + Math.cos(v.yaw) * act.dz > Math.cos(S.backArc / 2);
+      const won = act.got === 'clean' || act.got === 'ball';
       if (!v.inv && act.got === 'none') { act.got = 'player'; emit(match, 'tackle', { by: a.id, result: 'player', victim: v.id, x: a.x, z: a.z }); }
-      out.push(slideHit(a, v, back));
+      const h = slideHit(a, v, back);
+      if (won) h.cls = 'medium';       // 공을 먼저 따낸 슬라이딩의 뒤따르는 몸 충돌: 그 순간의 주인은 '깨끗한 태클' (FEEL 요청 9)
+      out.push(h);
     }
   }
 }
@@ -306,13 +343,24 @@ function slideBall(match, a) {
   const fx = a.x + act.dx * S.length * 0.6; const fz = a.z + act.dz * S.length * 0.6;
   if (Math.hypot(b.x - fx, b.z - fz) > S.ballReach) return;
   const victim = b.mode === 'owned' ? b.owner : -1;
-  if (rand(match.rng.sim) < a.d.cleanSteal) {
+  // 각도 (2.5절): 공 가진 선수의 몸 방향 기준 태클이 들어온 쪽 θ — 깨끗한 탈취 확률 × angleScale(θ). 받기 보호 중에는 정면 ±frontArc 밖의
+  // 슬라이딩이 공을 따내지 못한다(2.3절 — 몸에 맞으면 넘어지고 공은 흐른다). 노출된 공에 닿으면 바로 내 공(완벽 태클, 2.11절).
+  let p = a.d.cleanSteal;
+  if (victim >= 0) {
+    const vp = match.players[victim];
+    const th = bodyAngle(vp, a.x, a.z);
+    if (vp.protect > 0 && th > PRT.frontArc) return;
+    const sc = angleScaleOf(S.angleScale, th);
+    p = b.exposed > 0 && sc > 0 ? 1 : p * sc;
+  }
+  if (rand(match.rng.sim) < p) {
     act.got = 'clean';
-    emit(match, 'tackle', { by: a.id, result: 'clean', victim, x: a.x, z: a.z });
-    ballGive(match, a, 'steal', 'slide');
+    emit(match, 'tackle', { by: a.id, result: 'clean', victim, x: a.x, z: a.z, cls: 'tackle_clean' });
+    ballGive(match, a, 'steal', 'slide');       // steal{how:'slide', cls:'tackle_clean'} + 그 등급의 시간 (physics.ballGive)
   } else {
     act.got = 'ball';
-    emit(match, 'tackle', { by: a.id, result: 'ball', victim, x: a.x, z: a.z });
+    emit(match, 'tackle', { by: a.id, result: 'ball', victim, x: a.x, z: a.z, cls: 'tackle_clean' });
+    applyFeel(match, 'tackle_clean', { attacker: a.id, victim, ball: true });
     const sp = Math.hypot(a.vx, a.vz);
     const v = S.ballKick + S.ballKickInherit * sp;
     if (victim >= 0) {
@@ -327,32 +375,63 @@ function slideBall(match, a) {
   addKi(match, a, KI.slideBall, 'slideBall');
 }
 
-/** 발 뻗기 (GDD 7.9): 노출이면 바로, 아니면 10틱마다 확률. 가까운 쪽이 이기고, 같으면 rng.sim. */
+/** 버티기 자세 (2.4절): 공 가진 선수가 서 있거나 천천히(≤ stanceMaxSpeed) 움직이고 스프린트가 아니며 상대가 radius 안 → p.shield = 1. */
+function shieldStance(match) {
+  const b = match.ball;
+  for (const p of match.players) p.shield = 0;
+  if (b.mode !== 'owned') return;
+  const c = match.players[b.owner];
+  if ((c.state !== 'idle' && c.state !== 'move') || c.sprinting || c.speed > SHD.stanceMaxSpeed) return;
+  for (const d of match.players) {
+    if (d.team === c.team || d.state === 'out') continue;
+    if (Math.hypot(d.x - c.x, d.z - c.z) <= SHD.radius) { c.shield = 1; return; }
+  }
+}
+
+/** 노출된 공을 이 수비가 찌를 수 있는가 (2.5절): 사람이 조종하면 바로, 아니면 노출된 지 ceil(reactionTicks / 3) 틱 뒤. */
+function pokeReady(match, d, exposedFor) {
+  if (d.ctrl >= 0) return true;
+  return exposedFor >= Math.ceil(BALANCE.ai.difficulty[match.cfg.difficulty[d.team]].reactionTicks / 3);
+}
+
+/**
+ * 발 뻗기 (GDD 7.9, FOOTBALL2 2.3–2.5 · 2.9): 노출이면 바로, 아니면 10틱마다 확률. 가까운 쪽이 이기고, 같으면 rng.sim.
+ * θ = 공 가진 선수의 몸 방향과 수비 쪽 사이. 막는 호(뒤쪽 shield.arc, 버티기 자세면 stanceArc) 안의 수비는 찌르기 · 다툼 불가.
+ * 다툼 확률: 정면(θ ≤ frontArc) 그대로, 옆 × sideScale, 등진 쪽(θ > 90°) × contestScale, 버티기 자세의 옆 × stanceContestScale.
+ * 받기 보호(p.protect) 중에는 찌르기 · 다툼이 없다. 다툼에 진 수비 · 막는 호에서 덤빈 수비는 beaten (2.9절).
+ */
 function pokes(match) {
   const b = match.ball;
   const core = match.core;
-  if (b.mode !== 'owned') { for (const pl of core.pl) pl.contest = 0; return; }
+  if (b.mode !== 'owned') { for (const pl of core.pl) pl.contest = 0; core.expT = 0; return; }
   const carrier = match.players[b.owner];
+  core.expT = b.exposed > 0 ? (core.expT || 0) + b.ts : 0;
   if (carrier.state === 'spin' || carrier.state === 'special') return;
-  const fx = Math.sin(carrier.yaw); const fz = Math.cos(carrier.yaw);
-  const shield = Math.cos(Math.PI - BALANCE.dribble.shieldArc / 2);   // 등 뒤 120° 는 발이 닿지 않는다
+  const stance = carrier.shield === 1;
+  const blockFrom = Math.PI - (stance ? SHD.stanceArc : SHD.arc) / 2;   // θ 가 이보다 크면 막는 호 안
+  const guarded = carrier.protect > 0;
   let best = null; let bestD = Infinity; let ties = 0;
   for (const d of match.players) {
     const pl = core.pl[d.id];
-    if (d.team === carrier.team || (d.state !== 'idle' && d.state !== 'move') || d.reacq > 0 || d.ts <= 0) { pl.contest = 0; continue; }
+    if (d.team === carrier.team || (d.state !== 'idle' && d.state !== 'move') || d.reacq > 0 || d.ts <= 0 || pl.beatenT > 0) { pl.contest = 0; continue; }
     const dist = Math.hypot(d.x - b.x, d.z - b.z);
-    if (dist > C.steal.pokeRange + BALANCE.player.radius) { pl.contest = 0; continue; }
-    const tx = d.x - carrier.x; const tz = d.z - carrier.z;
-    const tl = Math.hypot(tx, tz) || 1e-6;
-    if ((tx * fx + tz * fz) / tl < shield) { pl.contest = 0; continue; }
+    if (dist > ST.pokeRange + BALANCE.player.radius) { pl.contest = 0; continue; }
+    if (guarded) { pl.contest = 0; continue; }
+    const th = bodyAngle(carrier, d.x, d.z);
+    const blocked = th > blockFrom + 1e-9;
     let wins = false;
-    if (b.exposed > 0) wins = true;
+    if (b.exposed > 0 && !blocked) wins = pokeReady(match, d, core.expT);
     else {
       pl.contest += d.ts;
-      if (pl.contest >= C.steal.contestIntervalTicks) {
-        pl.contest -= C.steal.contestIntervalTicks;
-        const P = clamp(C.steal.contestBase + C.steal.contestPerStat * (d.stats.defense - carrier.stats.tech), C.steal.contestMin, C.steal.contestMax);
-        wins = rand(match.rng.sim) < P;
+      if (pl.contest >= ST.contestIntervalTicks) {
+        pl.contest -= ST.contestIntervalTicks;
+        if (!blocked) {
+          let P = clamp(ST.contestBase + ST.contestPerStat * (d.stats.defense - carrier.stats.tech), ST.contestMin, ST.contestMax);
+          if (th > ST.frontArc) P *= ST.sideScale * (stance ? SHD.stanceContestScale : 1);
+          if (!stance && th > Math.PI / 2) P *= SHD.contestScale;
+          wins = rand(match.rng.sim) < P;
+        }
+        if (!wins) beaten(match, d, carrier);      // 다툼에 졌거나 막는 호(확률 0)에서 덤볐다
       }
     }
     if (!wins) continue;
@@ -365,6 +444,36 @@ function pokes(match) {
   ballGive(match, best, 'steal', how);
   addKi(match, best, KI.poke, 'poke');
   core.pl[best.id].contest = 0;
+}
+
+/**
+ * 제침 (2.9절, FEEL F-21): 공 가진 선수가 beatRadius 안에서 앞을 막던 수비를 지나 beatBy m 넘게 앞서면 beat{by, victim, how}.
+ * 수비마다 '앞에 있었다'(beatSide)만 기억한다. 같은 수비에게는 beatGapTicks 에 한 번.
+ */
+function beats(match) {
+  const b = match.ball;
+  const core = match.core;
+  const BT = ST.beaten;
+  const c = b.mode === 'owned' && b.owner >= 0 ? match.players[b.owner] : null;
+  const sp = c ? Math.hypot(c.vx, c.vz) : 0;
+  for (const d of match.players) {
+    const pl = core.pl[d.id];
+    if (pl.beatCd > 0) pl.beatCd = Math.max(0, pl.beatCd - d.ts);
+    if (!c || d.team === c.team || d.isGK || d.state === 'out' || sp < 1) { pl.beatSide = 0; continue; }
+    const rx = d.x - c.x; const rz = d.z - c.z;
+    const dist = Math.hypot(rx, rz);
+    if (dist > BT.beatRadius) { pl.beatSide = 0; continue; }
+    const along = (rx * c.vx + rz * c.vz) / sp;
+    if (along > 0) pl.beatSide = 1;
+    else if (along < -BT.beatBy && pl.beatSide === 1) {
+      pl.beatSide = 0;
+      if (pl.beatCd <= 0) {
+        pl.beatCd = BT.beatGapTicks;
+        const how = c.state === 'spin' ? 'spin' : c.state === 'dodge' ? 'dodge' : d.state === 'slide' || d.state === 'down' || d.state === 'stagger' ? 'knock' : 'dribble';
+        emitBeat(match, c.id, d.id, how);
+      }
+    }
+  }
 }
 
 const JOSTLE_GAP_TICKS = 30;          // 9.5절: jostle 은 30틱에 한 번까지
@@ -421,7 +530,9 @@ export function stepCombat(match) {
   if (forced && forced.length) { for (const h of forced) hits.push(h); match.core.dbgHits = []; }
   for (const h of hits) applyHit(match, h);
   for (const a of match.players) if (a.act && (a.state === 'strike' || a.state === 'barge' || a.state === 'slide')) a.act.pt = a.stateTick;
+  shieldStance(match);
   pokes(match);
+  beats(match);
   jostle(match);
 }
 

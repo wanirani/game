@@ -12,7 +12,8 @@
 //   GPS  groundPassSpeed 다시 풀기: 8개 경기장 × 6 · 12 · 20 m 에서 도착 빠르기 오차
 //   BP6  드리블은 터치: 달리기 7초 — 몸–공 거리가 터치마다 벌어졌다 좁혀진다, 터치 주기 = 표 ±1틱, 노출 없음.
 //        스프린트 — 길게 친 터치만 노출(터치의 30–70%). 지그재그 · 뒤로 돌기 · 멈춤에서 공을 놓치지 않는다(8개 경기장)
-//   BP7  받기: 9 m/s 패스 — 받은 틱 뒤로 공 빠르기의 틱 사이 변화 ≤ 3 m/s, 공 이동 ≤ v·dt + 0.05 m (순간이동 없음).
+//   BP7  받기: 9 m/s 패스 — 공은 발에 닿을 때(cushion.footReach)까지 굴러오고, 그 한 틱(첫 터치)을 빼면 빠르기의 틱 사이 변화 ≤ 3 m/s,
+//        공 이동 ≤ v·dt + 0.05 m (순간이동 없음).
 //        가슴 받기 — 그 높이에서 떨어져 18–26틱 뒤 땅, 틱당 이동 ≤ 0.2 m. 뺏은 공도 끌려오는 동안 틱당 ≤ 0.2 m + 선수 이동
 //   WOB  무회전 흔들림: 흔들린 길 ≠ 곧은 길, predictPath = 실제 길, simulateLaunch({wobble:false}) = 곧은 길, 회전이 있거나 느리면 없음
 //   DET  같은 장면 두 번 = 같은 결과
@@ -345,6 +346,7 @@ function trapChecks(sim, ctx) {
     ballKick(m, m.players[1], { x: 13.2, y: 0, z: 0 }, null, { kind: 'ground', foot: 'R', cls: null, mag: null });
     m.ball.pass = { from: 1, to: ME, kind: 'ground', tick: m.simTick, oneTouch: false, kickX: -9, kickZ: 0.25, kickTick: m.simTick };
     let trapK = -1; let vIn = 0; let maxDv = 0; let maxMove = 0; let first = 0; let rest = NaN; let lost = 0; let exposed = 0;
+    let hitK = -1; let hitDv = 0; let hitGap = NaN;
     for (let k = 0; k < 160; k++) {
       const b = m.ball;
       const bx = b.x; const bz = b.z; const by = b.y; const bv = Math.hypot(b.vx, b.vy, b.vz);
@@ -353,12 +355,18 @@ function trapChecks(sim, ctx) {
       for (const e of m.events) { if (e.type === 'trap' && trapK < 0) { trapK = k; vIn = e.speed; first = v; } else if (e.type === 'loose') lost++; }
       const move = Math.hypot(m.ball.x - bx, m.ball.y - by, m.ball.z - bz) - Math.max(v, bv) / 60;
       maxMove = Math.max(maxMove, move);
-      if (trapK >= 0 && k > trapK) { maxDv = Math.max(maxDv, Math.abs(v - bv)); if (m.ball.exposed > 0) exposed++; }
+      if (trapK >= 0 && k >= trapK) {
+        // 첫 터치 = 받은 뒤 빠르기가 가장 크게 바뀐 한 틱 (발에 닿는 틱). 나머지 틱의 변화가 maxDv
+        const dv = Math.abs(v - bv);
+        if (dv > hitDv) { if (hitK >= 0) maxDv = Math.max(maxDv, hitDv); hitDv = dv; hitK = k; first = v; hitGap = Math.hypot(m.ball.x - p.x, m.ball.z - p.z); } else maxDv = Math.max(maxDv, dv);
+        if (m.ball.exposed > 0) exposed++;
+      }
     }
     rest = Math.hypot(m.ball.x - p.x, m.ball.z - p.z);
-    const ok = trapK >= 0 && lost === 0 && maxDv <= 3 && maxMove <= 0.05 && rest <= 0.6 && exposed === 0 && m.ball.owner === ME;
-    ctx.check('BP7 받기', ok ? 'PASS' : 'FAIL', maxDv, '받은 틱 뒤 변화 ≤ 3 m/s · 이동 ≤ v·dt + 0.05 m · 노출 0',
-      `BP7 땅볼 받기: 들어온 공 ${fmt(vIn)} m/s → 첫 터치 ${fmt(first)} m/s, 그 뒤 틱 사이 빠르기 변화 최대 ${fmt(maxDv)} m/s · v·dt 를 넘는 이동 최대 ${fmt(maxMove, 3)} m · 1.5초 뒤 몸–공 ${fmt(rest)} m · 노출 ${exposed}틱`);
+    const wait = hitK - trapK;
+    const ok = trapK >= 0 && lost === 0 && maxDv <= 3 && maxMove <= 0.05 && rest <= 0.6 && exposed === 0 && m.ball.owner === ME && wait >= 0 && wait <= TR.cushion.recvTicks && hitGap <= TR.cushion.footReach + 1e-6;
+    ctx.check('BP7 받기', ok ? 'PASS' : 'FAIL', maxDv, '첫 터치 밖의 변화 ≤ 3 m/s · 이동 ≤ v·dt + 0.05 m · 발에 닿아서 죽음 · 노출 0',
+      `BP7 땅볼 받기: 들어온 공 ${fmt(vIn)} m/s → ${wait}틱 더 굴러와 몸–공 ${fmt(hitGap)} m 에서 첫 터치 ${fmt(first)} m/s, 그 밖의 틱 사이 빠르기 변화 최대 ${fmt(maxDv)} m/s · v·dt 를 넘는 이동 최대 ${fmt(maxMove, 3)} m · 1.5초 뒤 몸–공 ${fmt(rest)} m · 노출 ${exposed}틱`);
   }
   // 무거운 첫 터치: 받을 수 있는 가장 빠른 공 가까이
   {

@@ -20,6 +20,7 @@ import * as specials from '../../src/sim/specials/index.js';
 import { FallbackAI } from '../../src/sim/fallback.js';
 import { claimRank, modeOf } from '../../src/sim/switching.js';
 import { checkEvent } from '../schema.mjs';
+import { setShotStat } from './shots.mjs';
 
 const N = Object.freeze({ mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false });
 const P = (o) => ({ ...N, ...o });
@@ -848,6 +849,526 @@ function tkTouch(R) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+// SG · ST · KB-F — 슛 게이지 · 슛 종류 · 축구게임식 조작 (FOOTBALL2_SPEC 4.8 · 5.8 · 부록 B.5)
+// ═════════════════════════════════════════════════════════════════════════════
+
+const FL = BALANCE.field.halfLength;
+const SHB = BALANCE.shot;
+const AEB = BALANCE.aerial;
+const INB = BALANCE.input;
+const hb = (n, o) => Array.from({ length: n }, () => P({ b: true, ...(o || {}) }));
+const rep = (n, o) => Array.from({ length: n }, () => P(o));
+
+/**
+ * 슛 장면: 선수 me(기본 2)가 골문 가운데에서 d m (정면에서 deg°) 자리에 공을 갖고 골문을 본다. 나머지는 구석에 치운다.
+ * gkZ 를 주면 상대 골키퍼(5)를 골라인 1 m 앞 그 z 에 세운다. scheme 'football' = 축구게임식.
+ */
+function shotScene(sim, { d = 18, deg = 0, seed = 31, scheme = 'classic', gkZ = null, shot = 5, tech = null, me = 2 } = {}) {
+  const m = newMatch(sim, { autoSwitch: 'off', seed });
+  if (scheme === 'football') m.cfg.controlScheme = 'football';
+  park(sim, m, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((id) => id !== me));
+  if (gkZ !== null) place(sim, m, 5, FL - 1.0, gkZ, -Math.PI / 2);
+  const a = deg * DEG;
+  const x = FL - d * Math.cos(a); const z = d * Math.sin(a);
+  place(sim, m, me, x, z, Math.atan2(FL - x, -z));
+  sim.debugScenario(m, { type: 'give', player: me });
+  settle(sim, m, 3);
+  for (let i = 0; i < 6 && m.teams[0].ctrl !== me; i++) { sim.step(m, [P({ switch: true })]); sim.step(m, [N]); }
+  settle(sim, m, 6);
+  const p = m.players[me];
+  if (shot !== null) setShotStat(p, shot);
+  if (tech !== null) p.stats.tech = tech;
+  for (const q of m.players) q.ki = 0;
+  return m;
+}
+
+/** 입력 열 seq 를 넣으며 사건을 모은다. first[type] = { k(걸음 번호, 1부터), e }. each(m, k, out) 은 걸음마다, stop(m, out) 이 참이면 끝. */
+function runSeq(sim, m, seq, { max = 0, stop = null, each = null, me = 2 } = {}) {
+  const out = { ev: [], first: {}, n: 0, states: [] };
+  const n = max || seq.length + 90;
+  for (let i = 0; i < n; i++) {
+    sim.step(m, [seq[i] || N]);
+    const p = m.players[me];
+    out.states.push(`${p.state}${p.sub ? `/${p.sub}` : ''}`);
+    for (const e of m.events) { out.ev.push({ k: i + 1, e }); if (!out.first[e.type]) out.first[e.type] = { k: i + 1, e }; }
+    out.n = i + 1;
+    if (each) each(m, i + 1, out);
+    if (stop && stop(m, out)) break;
+  }
+  return out;
+}
+const evOf = (r, type) => (r.first[type] ? r.first[type].e : null);
+const hasState = (r, s) => r.states.some((x) => x === s || x.startsWith(`${s}/`));
+const firstState = (r, s) => r.states.findIndex((x) => x === s || x.startsWith(`${s}/`)) + 1;   // 걸음 번호 (없으면 0)
+
+/** hb(n) 으로 뗀 슛의 막대 값 t − n (준비 틱의 어긋남 — 창에 맞춰 누를 길이를 정할 때 쓴다). */
+let HOLD_OFF = null;
+function holdOffset() {
+  if (HOLD_OFF !== null) return HOLD_OFF;
+  const { idle } = sims();
+  const r = runSeq(idle, shotScene(idle, { d: 18 }), hb(30));
+  const s = evOf(r, 'shot');
+  HOLD_OFF = s ? s.t - 30 : 0;
+  return HOLD_OFF;
+}
+
+// ── SG — 슛 게이지 (4.8) ────────────────────────────────────────────────────────
+
+function sgGauge(R) {
+  const { idle } = sims();
+  const off = holdOffset();
+  // SG1 · SG2
+  const centre = SHB.sweet.centre;
+  const r1 = runSeq(idle, shotScene(idle, { d: 18 }), hb(centre - off));
+  const s1 = evOf(r1, 'shot'); const k1 = r1.ev.find((x) => x.e.type === 'kick' && x.e.kind === 'shot');
+  R.check('SG1', 'K 를 스윗스팟 창 안에서 떼면 grade "perfect" (kick.cls kick_perfect)', !!s1 && s1.grade === 'perfect' && s1.band === 'perfect' && s1.t >= s1.pf && s1.t <= s1.pt && !!k1 && k1.e.cls === 'kick_perfect',
+    s1 ? `t ${s1.t} · 창 ${s1.pf}–${s1.pt} · grade ${s1.grade} · cls ${k1 ? k1.e.cls : '-'}` : '슛 없음');
+  const pf = s1 ? s1.pf : SHB.perfectFrom;
+  const r2 = runSeq(idle, shotScene(idle, { d: 18 }), hb(pf - 1 - off));
+  const s2 = evOf(r2, 'shot');
+  R.check('SG2', '창에 들어서기 한 틱 전에 떼면 grade "good"', !!s2 && s2.t === pf - 1 && s2.grade === 'good' && s2.band === 'full', s2 ? `t ${s2.t} (창 ${s2.pf}–${s2.pt}) · grade ${s2.grade} · band ${s2.band}` : '슛 없음');
+  // SG3 압박(상대가 pressRadius 안)에서 시작하면 창 폭 − pressCut
+  const width = (pressed) => {
+    const m = shotScene(idle, { d: 18 });
+    if (pressed) { const me = m.players[2]; place(idle, m, 7, me.x - 1.0, me.z + 0.6, 0); settle(idle, m, 2); }
+    const r = runSeq(idle, m, hb(3), { max: 4 });
+    const c = r.ev.find((x) => x.e.type === 'shotCharged' && x.e.stage === 'start');
+    return c ? c.e.pt - c.e.pf + 1 : NaN;
+  };
+  const w0 = width(false); const w1 = width(true);
+  R.check('SG3', `압박(상대 ${SHB.sweet.pressRadius} m 안)에서 모으기 시작하면 창 폭 −${SHB.sweet.pressCut}`, w0 - w1 === SHB.sweet.pressCut, `폭 ${w0} → ${w1} 틱 (슛 5)`);
+  // SG4 정면 스틱 = 골키퍼 반대쪽
+  const aim = (gkZ) => { const r = runSeq(idle, shotScene(idle, { d: 18, gkZ }), hb(30, { mx: 1 })); const s = evOf(r, 'shot'); return s ? s.tz : NaN; };
+  const a1 = aim(0.8); const a2 = aim(-0.8);
+  R.check('SG4', `정면 스틱의 조준 = 골키퍼 반대쪽 ±${SHB.aim.autoSide}`, Math.abs(a1 + SHB.aim.autoSide) < 1e-6 && Math.abs(a2 - SHB.aim.autoSide) < 1e-6, `골키퍼 +0.8 → 겨냥 z ${f2(a1)} · 골키퍼 −0.8 → ${f2(a2)}`);
+  // SG5 일반 슛은 옆 애프터터치 0 — 찬 뒤 스틱을 공이 가는 방향의 옆(수직)으로 끝까지 민다: 옆 회전(wy)은 그대로, 길도 그대로
+  const fly = (side) => {
+    const m = shotScene(idle, { d: 22 });
+    const path = []; const wy = []; let kicked = false;
+    for (let i = 0; i < 110; i++) {
+      const b = m.ball; const sp = Math.hypot(b.vx, b.vz) || 1;
+      idle.step(m, [kicked ? P({ mx: (-b.vz / sp) * side, mz: (b.vx / sp) * side }) : i < 38 - off ? P({ b: true }) : N]);
+      if (kicked) { path.push(m.ball.x, m.ball.y, m.ball.z); wy.push(m.ball.wy); }
+      else if (m.events.some((e) => e.type === 'shot')) kicked = true;
+    }
+    return { path, wy };
+  };
+  const A = fly(0); const B = fly(1); const C = fly(-1);
+  let dp = 0; let dw = 0; const nt = Math.min(A.wy.length, B.wy.length, C.wy.length, 40);
+  for (let i = 0; i < nt; i++) {
+    dw = Math.max(dw, Math.abs(A.wy[i] - B.wy[i]), Math.abs(A.wy[i] - C.wy[i]));
+    for (let k = 0; k < 3; k++) dp = Math.max(dp, Math.abs(A.path[i * 3 + k] - B.path[i * 3 + k]), Math.abs(A.path[i * 3 + k] - C.path[i * 3 + k]));
+  }
+  R.check('SG5', '일반 슛의 옆 애프터터치 0 (22 m, 찬 뒤 스틱을 공이 가는 방향의 옆으로 끝까지)', nt >= 30 && dw === 0 && dp < 0.005 && SHB.aftertouch.sideMax[0] === 0 && SHB.aftertouch.sideMax[1] === 0,
+    `찬 뒤 ${nt}틱: 옆 회전(wy) 차이 ${dw} rad/s · 공 위치 차이 최대 ${(dp * 1000).toFixed(2)} mm (스틱 없음 · 왼쪽 · 오른쪽) · sideMax [${SHB.aftertouch.sideMax}]`);
+}
+
+// ── ST — 슛 종류 (5.8) ──────────────────────────────────────────────────────────
+
+/**
+ * 공중볼 장면: 선수 2 를 골문 10 m 앞에 back° 만큼 골문에서 돌려 세우고(run 틱 동안 stick 으로 달린 뒤) ball(선수) 자리에 공을 띄운다.
+ * pressAt 틱부터 pressLen 틱 동안 btn('b' | 'a')을 누른다 — pressStick(선수) = 그때의 스틱. 돌려주는 값: 공중 동작 sub · 길이 · 사건 · 슬로.
+ */
+function airScene({ back = 0, run = 0, stick = null, keepStick = false, ball, pressAt = 0, pressLen = 2, pressStick = null, btn = 'b', scheme = 'classic', seed = 61 }) {
+  const { idle } = sims();
+  const m = newMatch(idle, { autoSwitch: 'off', seed });
+  if (scheme === 'football') m.cfg.controlScheme = 'football';
+  park(idle, m, [0, 1, 3, 4, 5, 6, 7, 8, 9]);
+  const x = FL - 10;
+  place(idle, m, 2, x, 0, Math.atan2(FL - x, 0) + back * DEG);
+  idle.debugScenario(m, { type: 'ball', x: -FL + 3, y: BALANCE.ball.radius, z: 10, vx: 0, vy: 0, vz: 0 });
+  idle.step(m, [stick ? P(stick) : N]);
+  for (let i = 0; i < run; i++) idle.step(m, [P(stick || {})]);
+  const me = m.players[2];
+  const out = { sub: '', started: -1, contact: -1, len: 0, kick: null, shot: null, pass: null, slow: null, sp0: me.speed, dist: NaN, y: NaN, away: NaN, states: [] };
+  idle.debugScenario(m, { type: 'ball', ...ball(me) });
+  for (let i = 0; i < 150; i++) {
+    let inp = stick && keepStick ? P(stick) : N;
+    if (i >= pressAt && i < pressAt + pressLen) inp = P({ [btn]: true, ...(pressStick ? pressStick(m.players[2]) : keepStick && stick ? stick : {}) });
+    const by = m.ball.y;
+    const p0 = m.players[2];
+    const away0 = Math.abs(wrap(yawOf(FL - p0.x, -p0.z) - p0.yaw)) / DEG;
+    idle.step(m, [inp]);
+    const p = m.players[2];
+    out.states.push(p.state);
+    if (out.started < 0 && p.state === 'aerial') { out.started = i + 1; out.sub = p.sub; out.contact = p.act.contact; out.len = p.stateLen; out.dist = Math.hypot(p.act.mx - p.x, p.act.mz - p.z); out.away = away0; }
+    for (const s of m.time.slows) if (s.tag === 'aerial' && !out.slow) out.slow = { k: i + 1, scale: s.scale, ticks: s.ticks };
+    for (const e of m.events) {
+      if (e.type === 'kick' && e.by === 2 && !out.kick) { out.kick = { k: i + 1, e }; out.y = by; }
+      if (e.type === 'shot' && !out.shot) out.shot = e;
+      if (e.type === 'pass' && !out.pass) out.pass = e;
+    }
+    if (out.kick && i + 1 > out.kick.k + 3) break;
+  }
+  return out;
+}
+/** 옆(−z)에서 vz 로 날아와 T 틱 뒤 선수 앞 dx m 를 높이 y 로 지나는 공. */
+const sideBall = (dx, y, T = 25, vz = 12) => (p) => ({ x: p.x + dx, y: y - (T / 60) * 3.45 + 10 * (T / 60) ** 2, z: p.z - vz * (T / 60), vx: 0, vy: 3.45, vz });
+/** 뒤(자기 진영 쪽)에서 넘어와 20틱쯤 뒤 선수 머리 위를 높이 y 로 지나는 공. */
+const backBall = (y) => (p) => ({ x: p.x - 2.4, y: y - 0.4 * 3.0 + 10 * 0.16, z: p.z, vx: 6, vy: 3.0, vz: 0 });
+const pullStick = (deg) => (p) => { const a = Math.atan2(-p.z, FL - p.x) + deg * DEG; return { mx: Math.cos(a), mz: Math.sin(a) }; };
+const airText = (r) => `${r.sub || '공중 동작 없음'} (접촉 높이 ${f2(r.y)} m · 거리 ${f2(r.dist)} m · 등짐 ${f1(r.away)}° · 빠르기 ${f1(r.sp0)}) kick ${r.kick ? `${r.kick.e.kind}/${r.kick.e.cls}` : '-'} shot ${r.shot ? `${r.shot.kind}/${r.shot.grade}` : '-'}${r.slow ? ` 슬로 ${r.slow.scale}×${r.slow.ticks}` : ''}`;
+
+function stTypes(R) {
+  const { idle } = sims();
+  const off = holdOffset();
+  const centre = SHB.sweet.centre;
+  // ST1 모으는 중 J(A) = 칩슛, 등급은 그 틱의 게이지
+  {
+    const run = (n) => {
+      const m = shotScene(idle, { d: 12 });
+      const seq = hb(n); seq.push(P({ b: true, a: true })); seq.push(P({ b: true, a: true }));
+      const r = runSeq(idle, m, seq);
+      return { r, s: evOf(r, 'shot'), kickAt: firstState(r, 'kick/chip'), n };
+    };
+    const a = run(20); const b = run(centre - off);
+    const ok = (x, grade) => !!x.s && x.s.style === 'chip' && x.s.grade === grade && x.kickAt === x.n + 1 && x.r.first.shot.k - x.kickAt <= SHB.styleStartup + 1 && x.s.speed <= SHB.chip.maxSpeed + 1e-6;
+    R.check('ST1', 'K 를 모으는 중 J → 칩슛(style "chip", 킥 sub "chip"), 누른 틱에 차기 시작 · 등급은 그 틱의 게이지', ok(a, 'good') && ok(b, 'perfect'),
+      [a, b].map((x) => (x.s ? `${x.n}틱에 J: style ${x.s.style} · t ${x.s.t} · grade ${x.s.grade} · 킥 상태 @${x.kickAt} · 접촉 @${x.r.first.shot.k} · ${f1(x.s.speed)} m/s` : `${x.n}틱: 슛 없음`)).join(' | '));
+  }
+  // ST2 모으기 9틱의 L(C) = 취소 → 스핀, 12틱의 L = 감아차기
+  {
+    const run = (n) => { const m = shotScene(idle, { d: 18 }); const seq = hb(n, { mx: 1 }); seq.push(P({ b: true, c: true, mx: 1 })); const r = runSeq(idle, m, seq, { max: n + 70 }); return { r, s: evOf(r, 'shot'), m }; };
+    const a = run(9); const b = run(12);
+    const spun = hasState(a.r, 'spin') || hasState(a.r, 'dodge');
+    const curve = b.r.ev.filter((x) => x.e.type === 'curve').length;
+    R.check('ST2', `K 모으기 9틱에 L → 차지 취소 + 스핀, 12틱에 L → 감아차기 (curl.minTicks ${SHB.curl.minTicks})`, !a.s && spun && a.m.players[2].hasBall && !!b.s && b.s.style === 'curl' && curve === 1,
+      `9틱: 슛 ${a.s ? a.s.style : '없음'} · ${spun ? '스핀/회피' : '스핀 없음'} · 공 ${a.m.players[2].hasBall ? '그대로' : '잃음'} | 12틱: ${b.s ? `style ${b.s.style} · t ${b.s.t} · curve 사건 ${curve}` : '슛 없음'}`);
+  }
+  // ST3 터치의 밀기 = 입력 기록의 shotMod (sim 쪽 절반): 이른 틱이면 minTicks 에, 감아차기는 취소 → 스핀이 되지 않는다
+  {
+    const run = (mod, at) => { const m = shotScene(idle, { d: 14 }); const seq = hb(at); seq.push(P({ b: true, shotMod: mod })); for (let i = 0; i < 14; i++) seq.push(P({ b: true })); const r = runSeq(idle, m, seq); return { r, s: evOf(r, 'shot') }; };
+    const a = run('chip', 3); const b = run('curl', 4);
+    const spun = hasState(b.r, 'spin') || hasState(b.r, 'dodge');
+    R.check('ST3', `터치 B 위로 밀기(shotMod "chip") → 칩, 옆(shotMod "curl") → 감아차기 — max(받은 틱, minTicks ${SHB.chip.minTicks} · ${SHB.curl.minTicks}) 에 찬다`,
+      !!a.s && a.s.style === 'chip' && a.s.t === SHB.chip.minTicks && !!b.s && b.s.style === 'curl' && b.s.t === SHB.curl.minTicks && !spun,
+      `chip@3: ${a.s ? `${a.s.style} t ${a.s.t}` : '슛 없음'} | curl@4: ${b.s ? `${b.s.style} t ${b.s.t}` : '슛 없음'}${spun ? ' (스핀이 나감)' : ''}`);
+  }
+  // ST4 18 m 퍼펙트 = 무회전, 14 m 퍼펙트 = 강슛
+  {
+    const run = (d) => { const m = shotScene(idle, { d }); let wob = null; const r = runSeq(idle, m, hb(centre - off), { each: (mm, k, out) => { if (out.first.shot && out.first.shot.k === k) wob = mm.ball.wob ? { ...mm.ball.wob } : null; } }); return { s: evOf(r, 'shot'), wob }; };
+    const a = run(18); const b = run(14);
+    R.check('ST4', `18 m 퍼펙트 → style "knuckle"(흔들림 켜짐), 14 m 퍼펙트 → "drive" (knuckle.minDist ${SHB.knuckle.minDist})`,
+      !!a.s && a.s.style === 'knuckle' && a.s.grade === 'perfect' && !!a.wob && a.wob.A0 === SHB.knuckle.amp && !!b.s && b.s.style === 'drive' && b.s.grade === 'perfect' && !b.wob,
+      `18 m: ${a.s ? `${a.s.style} (${f1(a.s.dist)} m) · wob ${a.wob ? `A0 ${a.wob.A0}` : '없음'}` : '슛 없음'} | 14 m: ${b.s ? `${b.s.style} (${f1(b.s.dist)} m) · wob ${b.wob ? '있음' : '없음'}` : '슛 없음'}`);
+  }
+  // ST5 · ST6 오버헤드
+  {
+    const a = airScene({ back: 120, ball: backBall(1.5), pressAt: 4 });
+    R.check('ST5', '공 높이 1.5 m · 골문을 120° 등짐 → 오버헤드 (kick.cls overhead, 접촉 전 슬로)', a.sub === 'overhead' && !!a.shot && a.shot.kind === 'overhead' && !!a.kick && a.kick.e.cls === 'overhead' && !!a.slow && a.slow.scale === AEB.slow.overhead.scale && a.y >= AEB.overhead.yMin && a.y <= AEB.overhead.yMax, airText(a));
+    const b = airScene({ back: 80, ball: backBall(1.5), pressAt: 4, pressStick: pullStick(130) });
+    const c = airScene({ back: 80, ball: backBall(1.5), pressAt: 4 });
+    R.check('ST6', '스틱을 골문 반대로 130° 당김 · 등짐 80° → 오버헤드 (스틱이 없으면 오버헤드가 아니다)', b.sub === 'overhead' && !!b.shot && b.shot.kind === 'overhead' && c.sub !== 'overhead' && c.sub !== '', `당김: ${airText(b)} | 스틱 없음: ${c.sub || '-'}`);
+  }
+  // ST7 다이빙 헤딩
+  {
+    const low = (dx) => (p) => ({ x: p.x + dx, y: 0.9, z: p.z - 2.4, vx: 0, vy: 1.0, vz: 12 });
+    const a = airScene({ run: 40, stick: { mx: 1, mz: 0 }, keepStick: true, ball: low(2.0), pressAt: 0 });
+    const still = airScene({ ball: low(2.0), pressAt: 0 });
+    const D = AEB.diving;
+    R.check('ST7', '공 0.7 m · 만나는 자리 2 m · 달리기 ≥ 4 m/s → 다이빙 헤딩 (cls header_shot, 엎드림 40 + 일어남 18틱, 서 있으면 아님)',
+      a.sub === 'diving' && !!a.shot && a.shot.kind === 'diving' && !!a.kick && a.kick.e.cls === 'header_shot' && a.len === a.contact + D.downTicks + D.getupTicks && a.sp0 >= D.minSpeed && a.y >= D.yMin && a.y <= D.yMax
+      && !!a.slow && a.slow.scale === AEB.slow.diving.scale && a.slow.ticks === AEB.slow.diving.ticks && still.sub !== 'diving',
+      `${airText(a)} · 동작 길이 ${a.len} = 접촉 ${a.contact} + ${D.downTicks} + ${D.getupTicks} | 서 있음: ${still.sub || '공중 동작 없음'}`);
+  }
+  // ST8 가위차기 · 헤딩 · 발리의 갈림
+  {
+    const a = airScene({ ball: sideBall(0.6, 1.0), pressAt: 13 });
+    const h = airScene({ ball: sideBall(0.3, 1.9), pressAt: 13 });
+    const v = airScene({ ball: (p) => ({ x: p.x + 4.0, y: 1.0, z: p.z, vx: -12, vy: 2.0, vz: 0 }), pressAt: 6 });
+    R.check('ST8', '옆에서 오는 1.0 m 공 → 가위차기 (cls kick_shot|kick_perfect, 슬로 0.5×12) · 옆 1.9 m → 헤딩 슛 · 앞에서 오는 낮은 공 → 발리',
+      a.sub === 'scissor' && !!a.shot && a.shot.kind === 'scissor' && !!a.kick && (a.kick.e.cls === 'kick_shot' || a.kick.e.cls === 'kick_perfect') && !!a.slow && a.slow.scale === AEB.slow.scissor.scale && a.slow.ticks === AEB.slow.scissor.ticks
+      && h.sub === 'header' && !!h.kick && h.kick.e.cls === 'header_shot' && v.sub === 'volley',
+      `${airText(a)} | ${airText(h)} | ${airText(v)}`);
+  }
+  // ST9 모으는 중의 A 는 궁극기 조합(S + A)의 4틱 기다림을 타지 않는다
+  {
+    const cap = (() => { const m = newMatch(idle, { autoSwitch: 'off', seed: 31 }); return m.teams[0].captain; })();
+    const run = (ult) => {
+      const m = shotScene(idle, { d: 12, me: cap });
+      if (ult) idle.debugScenario(m, { type: 'ki', team: 0, value: BALANCE.ki.max });
+      settle(idle, m, 2);
+      const hint = !!(m.teams[0].hint && m.teams[0].hint.ult);
+      const seq = hb(20); seq.push(P({ b: true, a: true })); seq.push(P({ b: true, a: true }));
+      const r = runSeq(idle, m, seq, { me: cap });
+      return { hint, kickAt: firstState(r, 'kick/chip'), s: evOf(r, 'shot'), special: r.ev.some((x) => x.e.type === 'special' || x.e.type === 'cutin') };
+    };
+    const a = run(true); const b = run(false);
+    R.check('ST9', '궁극기를 쓸 수 있을 때(S + A 조합 대기 중)도 모으는 중의 A 는 그 틱에 칩슛 — 4틱 늦지 않는다', a.hint && !b.hint && a.kickAt === 21 && b.kickAt === 21 && !!a.s && a.s.style === 'chip' && !a.special,
+      `주장 ${cap}: 궁극기 안내 ${a.hint} → 킥 상태 @${a.kickAt} (안내 없음 @${b.kickAt}) · style ${a.s ? a.s.style : '-'}${a.special ? ' · 필살 사건이 나감' : ''}`);
+  }
+  // ST10 같은 입력 기록 두 번 → 같은 흔들림 길
+  {
+    const run = () => { const m = shotScene(idle, { d: 22, seed: 77 }); const path = []; let wob = null; const r = runSeq(idle, m, hb(centre - off), { max: 110, each: (mm, k, out) => { if (out.first.shot) { if (!wob && mm.ball.wob) wob = JSON.stringify(mm.ball.wob); path.push(mm.ball.x, mm.ball.y, mm.ball.z); } } }); return { path, wob, s: evOf(r, 'shot') }; };
+    const a = run(); const b = run();
+    let same = a.path.length === b.path.length && a.path.length > 60;
+    for (let i = 0; same && i < a.path.length; i++) if (a.path[i] !== b.path[i]) same = false;
+    R.check('ST10', '같은 씨앗 · 같은 입력 두 번 → 무회전 슛의 흔들림 길이 틱마다 같다 (위상은 rng.sim 세 번)', same && !!a.wob && a.wob === b.wob && !!a.s && a.s.style === 'knuckle', `${a.s ? a.s.style : '슛 없음'} · 길 ${a.path.length / 3}틱 ${same ? '같음' : '다름'} · wob ${a.wob === b.wob ? '같음' : '다름'}`);
+  }
+}
+
+// ── KB-F — 축구게임식 조작 (부록 B.5 의 표, 한 줄에 한 경우) ───────────────────────
+
+/** 축구게임식 장면: 선수 2 를 (x, z) 에. others = [[id, x, z, yaw]] 는 그 자리에, 나머지는 치운다. ball = 공을 줄 선수 id (없으면 −1). */
+function fbScene({ sim = null, x = 0, z = 0, yaw = Math.PI / 2, others = [], ball = 2, seed = 41, scheme = 'football' } = {}) {
+  const S = sim || sims().idle;
+  const m = newMatch(S, { autoSwitch: 'off', seed });
+  if (scheme === 'football') m.cfg.controlScheme = 'football';
+  const used = new Set(others.map((o) => o[0]));
+  park(S, m, [0, 1, 3, 4, 5, 6, 7, 8, 9].filter((id) => !used.has(id)));
+  place(S, m, 2, x, z, yaw);
+  for (const [id, ox, oz, oyaw] of others) place(S, m, id, ox, oz, oyaw === undefined ? -Math.PI / 2 : oyaw);
+  if (ball >= 0) S.debugScenario(m, { type: 'give', player: ball });
+  settle(S, m, 3);
+  for (const q of m.players) q.ki = 0;
+  return m;
+}
+
+function kbFootball(R) {
+  const { idle, drive } = sims();
+  const off = holdOffset();
+  const centre = SHB.sweet.centre;
+  const passOf = (r) => evOf(r, 'pass');
+  // F1 짧은 패스 · 길게 = 세게
+  {
+    const tap = runSeq(idle, fbScene({ others: [[3, 8, 0]] }), rep(3, { a: true, mx: 1 }));
+    const firm = runSeq(idle, fbScene({ others: [[3, 8, 0]] }), rep(30, { a: true, mx: 1 }));
+    const p1 = passOf(tap); const p2 = passOf(firm);
+    R.check('KB-F1', `공격: 패스 단추 짧게 = 짧은 패스, ${INB.passHoldTicks}틱 넘게 = 센 패스 (길게 눌러도 로빙이 아니다)`, !!p1 && p1.kind === 'ground' && p1.to === 3 && !!p2 && p2.kind === 'firm' && p2.to === 3 && p2.speed > p1.speed,
+      `짧게: ${p1 ? `${p1.kind} → ${p1.to} ${f1(p1.speed)} m/s` : '패스 없음'} | 길게: ${p2 ? `${p2.kind} → ${p2.to} ${f1(p2.speed)} m/s` : '패스 없음'}`);
+  }
+  // F2 로빙: 누른 길이 = 거리
+  {
+    const sc = () => fbScene({ x: -10, others: [[3, 0, 0], [4, 16, 1]] });
+    const near = passOf(runSeq(idle, sc(), rep(5, { lob: true, mx: 1 })));
+    const far = passOf(runSeq(idle, sc(), rep(26, { lob: true, mx: 1 })));
+    R.check('KB-F2', '공격: 로빙 단추 — 누른 길이 = 거리 (짧게 = 10 m 동료, 길게 = 26 m 동료)', !!near && near.kind === 'lob' && near.to === 3 && !!far && far.kind === 'lob' && far.to === 4,
+      `5틱: ${near ? `${near.kind} → ${near.to}` : '패스 없음'} | 26틱: ${far ? `${far.kind} → ${far.to}` : '패스 없음'}`);
+  }
+  // F3 측면의 로빙 단추 = 크로스
+  {
+    const rows = []; let ok = true;
+    for (const side of [1, -1]) {
+      const zz = wideZ(11 * side);
+      const m = fbScene({ x: midX(14), z: zz, yaw: side > 0 ? Math.PI * 0.75 : Math.PI * 0.25, others: [[3, lineX(17), 1.5 * -side], [4, lineX(16), 2.5 * side]] });
+      const st = toward(14, 11 * side, 17, 0);
+      const p = passOf(runSeq(idle, m, rep(8, { lob: true, mx: st.x, mz: st.z })));
+      if (!p || p.kind !== 'cross') ok = false;
+      rows.push(`z ${f1(zz)}: ${p ? `${p.kind} → ${p.to}` : '패스 없음'}`);
+    }
+    R.check('KB-F3', '공격: 측면에서 로빙 단추 = 크로스 (양쪽)', ok, rows.join(' | '));
+  }
+  // F4 스루 패스: 달리는 동료의 앞 공간으로
+  {
+    DRIVE[3] = { mx: 1, mz: 0 };
+    const m = fbScene({ sim: drive, others: [[3, 5, 4, Math.PI / 2]] });
+    for (let i = 0; i < 20; i++) drive.step(m, [N]);
+    const mate0 = { x: m.players[3].x, z: m.players[3].z };
+    const r = runSeq(drive, m, rep(2, { through: true, mx: 1, mz: 0.3 }), { max: 120, stop: (mm, out) => !!out.first.passDone || !!out.first.trap });
+    delete DRIVE[3];
+    const p = passOf(r);
+    const lead = p ? p.tx - mate0.x : NaN;
+    const got = r.ev.some((x) => (x.e.type === 'trap' || x.e.type === 'possession') && (x.e.by === 3 || x.e.to === 3 || x.e.player === 3)) || m.players[3].hasBall;
+    R.check('KB-F4', '공격: 스루 단추 = 달리는 동료의 앞 공간으로 땅볼 (받는 선수보다 앞을 겨냥, 달리던 동료가 받는다)', !!p && p.kind === 'through' && p.to === 3 && lead >= 2 && got,
+      p ? `${p.kind} → ${p.to} · 겨냥 x ${f1(p.tx)} = 누른 틱의 동료 x ${f1(mate0.x)} + ${f1(lead)} m · ${got ? '동료가 받음' : '받지 못함'}` : '패스 없음');
+  }
+  // F5 슛: 모았다 떼기 · 임팩트 = 강슛
+  {
+    const a = evOf(runSeq(idle, shotScene(idle, { d: 18, scheme: 'football' }), hb(25 - off)), 'shot');
+    const b = evOf(runSeq(idle, shotScene(idle, { d: 18, scheme: 'football' }), hb(centre - off)), 'shot');
+    R.check('KB-F5', '공격: 슛 단추 — 모았다 떼면 슛(노랑 칸 = 깔아차기), 창에서 떼면 퍼펙트(18 m = 무회전)', !!a && a.style === 'low' && a.band === 'half' && !!b && b.grade === 'perfect' && b.style === 'knuckle',
+      `25틱: ${a ? `${a.style}/${a.band}` : '슛 없음'} | ${centre}틱: ${b ? `${b.style}/${b.grade}` : '슛 없음'}`);
+  }
+  // F6 감아차기: 보조 단추(mod1)를 누른 채 슛 · 모으는 중 회피 단추
+  {
+    const seq1 = rep(2, { mod1: true }); for (let i = 0; i < 30; i++) seq1.push(P({ mod1: true, b: true })); seq1.push(P({ mod1: true }));
+    const a = evOf(runSeq(idle, shotScene(idle, { d: 18, scheme: 'football' }), seq1), 'shot');
+    const seq2 = hb(14); seq2.push(P({ b: true, c: true }));
+    const b = evOf(runSeq(idle, shotScene(idle, { d: 18, scheme: 'football' }), seq2), 'shot');
+    R.check('KB-F6', '공격: 감아차기 — 보조 단추(mod1)를 누른 채 슛을 떼거나, 슛을 모으는 중 회피 단추', !!a && a.style === 'curl' && !!b && b.style === 'curl', `mod1 + 슛: ${a ? `${a.style} t ${a.t}` : '슛 없음'} | 모으는 중 C: ${b ? `${b.style} t ${b.t}` : '슛 없음'}`);
+  }
+  // F7 칩슛: 보조 단추(mod2)를 누른 채 슛 · 모으는 중 패스 단추. 공격 중의 mod2 는 선수 바꾸기가 아니다
+  {
+    const seq1 = rep(2, { mod2: true }); for (let i = 0; i < 20; i++) seq1.push(P({ mod2: true, b: true })); seq1.push(P({ mod2: true }));
+    const r1 = runSeq(idle, shotScene(idle, { d: 12, scheme: 'football' }), seq1);
+    const a = evOf(r1, 'shot');
+    const seq2 = hb(20); seq2.push(P({ b: true, a: true })); seq2.push(P({ b: true, a: true }));
+    const r2 = runSeq(idle, shotScene(idle, { d: 12, scheme: 'football' }), seq2);
+    const b = evOf(r2, 'shot');
+    const sw = !!r1.first.switchPlayer || !!r2.first.switchPlayer; const pass = !!r2.first.pass;
+    R.check('KB-F7', '공격: 칩슛 — 보조 단추(mod2)를 누른 채 슛을 떼거나, 슛을 모으는 중 패스 단추 (선수 바꾸기 · 패스가 되지 않는다)', !!a && a.style === 'chip' && !!b && b.style === 'chip' && !sw && !pass,
+      `mod2 + 슛: ${a ? `${a.style} t ${a.t}` : '슛 없음'} | 모으는 중 패스 단추: ${b ? `${b.style} t ${b.t}` : '슛 없음'}${sw ? ' · 선수가 바뀜' : ''}${pass ? ' · 패스가 나감' : ''}`);
+  }
+  // F8 뗄 때 스틱을 골문 반대로 = 깔아차기 (힘은 그대로) — WASD 이동식에서는 없는 동작
+  {
+    const run = (scheme) => {
+      const m = shotScene(idle, { d: 16, scheme });
+      const seq = hb(36 - off); seq.push(P({ b: true, mx: -1 })); seq.push(P({ b: true, mx: -1 })); seq.push(P({ mx: -1 })); seq.push(P({ mx: -1 }));
+      let top = 0; let goal = false;
+      const r = runSeq(idle, m, seq, { max: 120, each: (mm, k, out) => { if (out.first.goal) goal = true; if (out.first.shot && !goal && mm.ball.mode === 'free' && mm.ball.x < FL - 0.5) top = Math.max(top, mm.ball.y); } });
+      return { s: evOf(r, 'shot'), top };
+    };
+    const a = run('football'); const b = run('classic');
+    R.check('KB-F8', '공격: 뗄 때 스틱을 골문 반대로 당기면 깔아차기 (풀 단계의 힘 그대로 낮게, 겨냥은 골키퍼 반대쪽) — WASD 이동식은 그대로',
+      !!a.s && a.s.style === 'low' && a.s.band === 'full' && a.top <= 1.2 && a.top <= b.top * 0.6 && Math.abs(Math.abs(a.s.tz) - SHB.aim.autoSide) < 1e-6 && !!b.s && b.s.style !== 'low',
+      `축구게임식: ${a.s ? `${a.s.style}/${a.s.band} · 가장 높이 ${f2(a.top)} m · 겨냥 z ${f2(a.s.tz)} · ${f1(a.s.speed)} m/s` : '슛 없음'} | WASD 이동식: ${b.s ? `${b.s.style} · 가장 높이 ${f2(b.top)} m` : '슛 없음'}`);
+  }
+  // F9 수비: 패스 단추 · mod2 = 선수 바꾸기 (수동 전환에서도)
+  {
+    const run = (btn) => { const m = fbScene({ others: [[3, 5, 5, Math.PI / 2], [7, 6, 4]], ball: 7 }); const r = runSeq(idle, m, rep(2, { [btn]: true }), { max: 20 }); return { sw: evOf(r, 'switchPlayer'), ctrl: m.teams[0].ctrl, swing: evOf(r, 'swing'), pass: evOf(r, 'pass') }; };
+    const a = run('a'); const b = run('mod2');
+    R.check('KB-F9', '수비: 패스 단추 = 선수 바꾸기, 보조 단추(mod2)도 (수동 전환 autoSwitch off, 타격이 나가지 않는다)', !!a.sw && a.sw.why === 'button' && a.ctrl === 3 && !a.swing && !!b.sw && b.ctrl === 3,
+      `패스 단추: ${a.sw ? `${a.sw.why} → ${a.ctrl}` : '전환 없음'}${a.swing ? ' · 타격이 나감' : ''} | mod2: ${b.sw ? `${b.sw.why} → ${b.ctrl}` : '전환 없음'}`);
+  }
+  // F10 수비: 슛 단추 = 타격, 달리면서 = 어깨치기
+  {
+    const run = (sprint) => {
+      const m = fbScene({ x: -8, z: 6, others: [[7, -8 + 1.6, 6]], ball: 7 });
+      const p = m.players[2];
+      if (sprint) { p.vx = 5; p.vz = 0; p.speed = 5; const pl = m.core.pl[2]; if (pl) { pl.tvx = 5; pl.tvz = 0; } }
+      const seq = [P({ sprint, mx: sprint ? 1 : 0 }), P({ sprint, b: true, mx: sprint ? 1 : 0 }), P({ sprint, b: true, mx: sprint ? 1 : 0 })];
+      const r = runSeq(idle, m, seq, { max: 30 });
+      return { sw: evOf(r, 'swing'), slide: hasState(r, 'slide') };
+    };
+    const a = run(false); const b = run(true);
+    R.check('KB-F10', '수비: 슛 단추 = 타격(jab), 달리면서 = 어깨치기(barge) — 슬라이딩이 아니다', !!a.sw && a.sw.kind === 'jab' && !a.slide && !!b.sw && b.sw.kind === 'barge' && !b.slide, `서서: ${a.sw ? a.sw.kind : '타격 없음'}${a.slide ? ' · 슬라이딩' : ''} | 달리며: ${b.sw ? b.sw.kind : '타격 없음'}${b.slide ? ' · 슬라이딩' : ''}`);
+  }
+  // F11 수비: 로빙 단추 = 슬라이딩 태클
+  {
+    const m = fbScene({ others: [[7, 2.5, 0]], ball: 7 });
+    const r = runSeq(idle, m, rep(2, { lob: true, mx: 1 }), { max: 25 });
+    const sw = evOf(r, 'swing');
+    R.check('KB-F11', '수비: 로빙 단추 = 슬라이딩 태클 (타격이 아니다)', hasState(r, 'slide') && (!sw || sw.kind === 'slide') && !r.first.switchPlayer, `상태 ${[...new Set(r.states)].join(' → ')}${sw ? ` · swing ${sw.kind}` : ''}`);
+  }
+  // F12 공중볼: 슛 단추 = 헤딩 슛, 패스 단추 = 헤딩 패스
+  {
+    const a = airScene({ ball: sideBall(0.3, 1.9), pressAt: 13, scheme: 'football' });
+    const b = airScene({ ball: sideBall(0.3, 1.9), pressAt: 13, btn: 'a', scheme: 'football' });
+    R.check('KB-F12', '공중볼: 슛 단추 = 헤딩 슛, 패스 단추 = 헤딩 패스 (선수 바꾸기가 아니다)', a.sub === 'header' && !!a.shot && a.shot.kind === 'header' && b.sub === 'headerPass', `슛 단추: ${a.sub || '-'} ${a.shot ? a.shot.kind : ''} | 패스 단추: ${b.sub || '-'}`);
+  }
+  // F13 우리 골키퍼가 공을 들었을 때: 패스 단추 = 던지기, 로빙 · 슛 단추 = 길게 차기
+  {
+    const run = (btn) => {
+      const m = fbScene({ x: -8, z: 3, ball: -1, others: [[0, -FL + 1.5, 0, Math.PI / 2]] });
+      idle.debugScenario(m, { type: 'ball', x: -FL + 4, y: BALANCE.ball.radius, z: 0, vx: -5, vy: 0, vz: 0 });
+      let held = false;
+      for (let i = 0; i < 80 && !held; i++) { idle.step(m, [N]); held = m.players[0].state === 'gkHold'; }
+      const r = runSeq(idle, m, rep(2, { [btn]: true }), { max: 30, me: 0 });
+      return { held, kind: hasState(r, 'kick/gkThrow') ? 'gkThrow' : hasState(r, 'kick/gkPunt') ? 'gkPunt' : '-', sw: !!r.first.switchPlayer, slide: r.states.length && m.players[2].state === 'slide' };
+    };
+    const a = run('a'); const b = run('lob'); const c = run('b');
+    R.check('KB-F13', '골키퍼가 공을 들었을 때: 패스 단추 = 던지기, 로빙 · 슛 단추 = 길게 차기 (전환 · 슬라이딩이 되지 않는다)', a.held && a.kind === 'gkThrow' && !a.sw && b.kind === 'gkPunt' && !b.slide && c.kind === 'gkPunt',
+      `패스: ${a.held ? a.kind : '골키퍼가 잡지 못함'}${a.sw ? ' · 전환됨' : ''} | 로빙: ${b.kind}${b.slide ? ' · 슬라이딩' : ''} | 슛: ${c.kind}`);
+  }
+  // F14 궁극기를 쓸 수 있을 때도 패스가 늦지 않는다 (축구게임식에는 S + A 조합이 없다 — 궁극기는 전용 단추)
+  {
+    const cap = (() => { const m = newMatch(idle, { autoSwitch: 'off', seed: 31 }); return m.teams[0].captain; })();
+    const mate = cap === 3 ? 4 : 3;
+    const run = (scheme) => {
+      const m = shotScene(idle, { d: 22, me: cap, scheme });
+      place(idle, m, mate, m.players[cap].x, 8, -Math.PI / 2);
+      idle.debugScenario(m, { type: 'ki', team: 0, value: BALANCE.ki.max });
+      settle(idle, m, 2);
+      const hint = !!(m.teams[0].hint && m.teams[0].hint.ult);
+      const r = runSeq(idle, m, rep(2, { a: true, mz: 1 }), { max: 40, me: cap });
+      return { hint, kickAt: firstState(r, 'kick'), pass: passOf(r), special: r.ev.some((x) => x.e.type === 'special') };
+    };
+    const a = run('football'); const b = run('classic');
+    R.check('KB-F14', `축구게임식은 S + A 조합 대기(${INB.ultimateChordTicks}틱)가 없다: 궁극기를 쓸 수 있을 때의 패스가 WASD 이동식보다 그만큼 빠르다`, a.hint && !!a.pass && !!b.pass && !a.special && b.kickAt - a.kickAt >= 1 && b.kickAt - a.kickAt <= INB.ultimateChordTicks,
+      `궁극기 안내 ${a.hint}: 축구게임식 킥 @${a.kickAt} · WASD 이동식 @${b.kickAt}${a.special ? ' · 필살 사건이 나감' : ''}`);
+  }
+  // F15 공 주인이 바뀌는 순간의 눌림이 엉뚱한 행동이 되지 않는다
+  {
+    const steal = (m) => { idle.debugScenario(m, { type: 'give', player: 7 }); };
+    const rows = []; let ok = true;
+    const note = (name, good, text) => { if (!good) ok = false; rows.push(`${name}: ${good ? '없음' : text}`); };
+    // (가) 패스를 누르고 있는 중에 뺏김 → 선수 바꾸기 · 패스 없음
+    {
+      const m = fbScene({ others: [[3, 8, 0], [7, 1.6, 0.4]] });
+      const r = runSeq(idle, m, [], { max: 50, each: (mm, k) => { if (k === 4) steal(mm); } , stop: null });
+      void r;
+      const m2 = fbScene({ others: [[3, 8, 0], [7, 1.6, 0.4]] });
+      const out = { sw: 0, pass: 0, swing: 0, slide: false };
+      for (let i = 0; i < 50; i++) {
+        if (i === 4) steal(m2);
+        idle.step(m2, [i < 30 ? P({ a: true, mx: 1 }) : N]);
+        for (const e of m2.events) { if (e.type === 'switchPlayer') out.sw++; if (e.type === 'pass' && e.by === 2) out.pass++; if (e.type === 'swing' && e.by === 2) out.swing++; }
+      }
+      note('패스를 누른 채 뺏김 → 전환', out.sw === 0 && out.pass === 0 && out.swing === 0 && m2.teams[0].ctrl === 2, `전환 ${out.sw} · 패스 ${out.pass} · 타격 ${out.swing}`);
+    }
+    // (나) 슛을 모으는 중에 뺏김 → 슬라이딩 · 타격 없음
+    {
+      const m = fbScene({ x: FL - 18, others: [[7, FL - 18 + 1.6, 0.4]] });
+      const out = { swing: 0, slide: false, shot: 0 };
+      for (let i = 0; i < 60; i++) {
+        if (i === 10) steal(m);
+        idle.step(m, [i < 40 ? P({ b: true }) : N]);
+        if (m.players[2].state === 'slide') out.slide = true;
+        for (const e of m.events) { if (e.type === 'swing' && e.by === 2) out.swing++; if (e.type === 'shot') out.shot++; }
+      }
+      note('슛을 모으다 뺏김 → 슬라이딩 · 타격', !out.slide && out.swing === 0 && out.shot === 0, `슬라이딩 ${out.slide} · 타격 ${out.swing} · 슛 ${out.shot}`);
+    }
+    // (다) 로빙을 누르고 있는 중에 뺏김 → 슬라이딩 없음
+    {
+      const m = fbScene({ others: [[3, 12, 0], [7, 1.6, 0.4]] });
+      const out = { slide: false, pass: 0 };
+      for (let i = 0; i < 50; i++) {
+        if (i === 4) steal(m);
+        idle.step(m, [i < 25 ? P({ lob: true, mx: 1 }) : N]);
+        if (m.players[2].state === 'slide') out.slide = true;
+        for (const e of m.events) if (e.type === 'pass' && e.by === 2) out.pass++;
+      }
+      note('로빙을 누른 채 뺏김 → 슬라이딩', !out.slide && out.pass === 0, `슬라이딩 ${out.slide} · 패스 ${out.pass}`);
+    }
+    // (라) 수비에서 누른 선수 바꾸기를 누른 채 공을 갖게 됨 → 패스 없음
+    {
+      const m = fbScene({ others: [[3, 5, 5, Math.PI / 2], [7, 6, 4]], ball: 7 });
+      const out = { pass: 0, sw: 0 };
+      for (let i = 0; i < 50; i++) {
+        if (i === 6) idle.debugScenario(m, { type: 'give', player: m.teams[0].ctrl });
+        idle.step(m, [i < 30 ? P({ a: true }) : N]);
+        for (const e of m.events) { if (e.type === 'pass') out.pass++; if (e.type === 'switchPlayer') out.sw++; }
+      }
+      note('선수 바꾸기를 누른 채 공을 가짐 → 패스', out.pass === 0 && out.sw === 1, `패스 ${out.pass} · 전환 ${out.sw}`);
+    }
+    // (마) 수비에서 누른 타격(슛 단추)을 누른 채 공을 갖게 됨 → 슛 없음
+    {
+      const m = fbScene({ x: FL - 16, others: [[7, FL - 16 + 3.5, 0]], ball: 7 });
+      const out = { shot: 0, charge: false };
+      for (let i = 0; i < 60; i++) {
+        if (i === 2) idle.debugScenario(m, { type: 'give', player: 2 });
+        idle.step(m, [i < 40 ? P({ b: true }) : N]);
+        if (m.players[2].state === 'charge') out.charge = true;
+        for (const e of m.events) if (e.type === 'shot') out.shot++;
+      }
+      note('타격을 누른 채 공을 가짐 → 슛', out.shot === 0 && !out.charge, `슛 ${out.shot} · 모으기 ${out.charge}`);
+    }
+    R.check('KB-F15', '공 주인이 바뀌는 순간의 눌림은 엉뚱한 행동이 되지 않는다 (뜻은 누른 틱에 정해지고 뗄 때까지 지킨다)', ok, rows.join(' | '));
+  }
+  // F16 WASD 이동식(classic)은 그대로 + 전용 키(로빙 H · 스루 I)
+  {
+    const rows = []; let ok = true;
+    const note = (name, good, text) => { if (!good) ok = false; rows.push(`${name}: ${text}`); };
+    const cs = (o) => fbScene({ ...o, scheme: 'classic' });
+    const lobHold = passOf(runSeq(idle, cs({ x: -10, others: [[3, 0, 0]] }), rep(20, { a: true, mx: 1 })));
+    note('J 길게', !!lobHold && (lobHold.kind === 'lob' || lobHold.kind === 'through'), lobHold ? lobHold.kind : '패스 없음');
+    const tap = passOf(runSeq(idle, cs({ others: [[3, 8, 0]] }), rep(3, { a: true, mx: 1 })));
+    note('J 짧게', !!tap && tap.kind === 'ground', tap ? tap.kind : '패스 없음');
+    const lobKey = passOf(runSeq(idle, cs({ x: -10, others: [[3, 0, 0]] }), rep(5, { lob: true, mx: 1 })));
+    note('로빙 키', !!lobKey && lobKey.kind === 'lob' && lobKey.to === 3, lobKey ? `${lobKey.kind} → ${lobKey.to}` : '패스 없음');
+    const thKey = passOf(runSeq(idle, cs({ others: [[3, 8, 2, Math.PI / 2]] }), rep(2, { through: true, mx: 1 })));
+    note('스루 키', !!thKey && (thKey.kind === 'through' || thKey.kind === 'firm') && thKey.to === 3, thKey ? `${thKey.kind} → ${thKey.to}` : '패스 없음');
+    const dA = runSeq(idle, cs({ others: [[3, 5, 5, Math.PI / 2], [7, 1.4, 0]], ball: 7 }), rep(2, { a: true }), { max: 20 });
+    note('수비 J', !!dA.first.swing && !dA.first.switchPlayer, dA.first.swing ? `타격 ${dA.first.swing.e.kind}` : dA.first.switchPlayer ? '전환됨' : '아무 일 없음');
+    const dB = runSeq(idle, cs({ others: [[7, 2.5, 0]], ball: 7 }), rep(2, { b: true, mx: 1 }), { max: 20 });
+    note('수비 K', hasState(dB, 'slide'), hasState(dB, 'slide') ? '슬라이딩' : `상태 ${[...new Set(dB.states)].join(',')}`);
+    const dL = runSeq(idle, cs({ others: [[7, 2.5, 0]], ball: 7 }), rep(2, { lob: true, mod2: true, mx: 1 }), { max: 20 });
+    note('수비에서 로빙 키 · mod2', !hasState(dL, 'slide') && !dL.first.switchPlayer && !dL.first.swing, hasState(dL, 'slide') ? '슬라이딩' : dL.first.switchPlayer ? '전환됨' : '아무 일 없음');
+    R.check('KB-F16', 'WASD 이동식(classic)은 지금까지 그대로: J 짧게/길게 = 짧은 패스/긴 패스(로빙 · 스루), 수비 J = 타격 · K = 슬라이딩. 전용 키(로빙 · 스루)가 더해지고 수비에서는 아무 일도 하지 않는다', ok, rows.join(' | '));
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
 
 export async function runControls(opts = {}) {
   await loadData();
@@ -875,6 +1396,18 @@ export function runControlsSync({ quick = false, only = null, quiet = false } = 
   if (want('TK')) {
     R.head('TK — 태클 (슬라이딩 · 어깨치기)');
     tkFacing(R); tkTurn(R); tkCrossing(R); tkPhases(R); tkBarge(R); tkBargeHit(R); tkTouch(R);
+  }
+  if (want('SG')) {
+    R.head('SG — 슛 게이지 (FOOTBALL2 4.8)');
+    sgGauge(R);
+  }
+  if (want('ST')) {
+    R.head('ST — 슛 종류 (FOOTBALL2 5.8)');
+    stTypes(R);
+  }
+  if (want('KB') || want('KB-F') || want('KF')) {
+    R.head('KB-F — 축구게임식 조작 (FOOTBALL2 부록 B.5)');
+    kbFootball(R);
   }
   R.seconds = (Date.now() - t0) / 1000;
   return R;

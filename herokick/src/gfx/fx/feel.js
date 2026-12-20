@@ -152,7 +152,9 @@ export function createFeel(fx, ctx) {
   // 선방은 막은 슛보다 크게 울리지 않는다: 마지막 슛의 흔들림 · 줌을 적어 두었다가 catch · parry · gk_block 의 위 끝으로 쓴다
   const SAVE_CAP = FEEL.saveCap || { ticks: 150 };
   const shot = { tick: -9999, px: 0, zoom: 0, mine: false };
+  let lastShot = -9999;                              // 마지막 슛이 떠난 틱 (누가 찼든) — 골대 옆 울타리의 '아깝다'는 슛에만
   const SHOT_HOLD = FEEL.shotZoomHoldSec ?? 0.75;
+  const ONO_UP = (FEEL.onoLift && FEEL.onoLift.up) ?? 2.4, ONO_BACK = (FEEL.onoLift && FEEL.onoLift.back) ?? 0.9;   // 의성어 자리: 머리 위 높이(m) · 힘의 반대쪽으로 물림(m)
   const QUIET = FEEL.quietAfterBig ?? 0.7;        // A · S 등급 뒤 이 시간(초) 동안 C 등급 흔들림을 재운다 (큰 순간을 흐리지 않게)
   let bigAt = -9;
   let tackleTick = -9;
@@ -276,7 +278,7 @@ export function createFeel(fx, ctx) {
       nearTick = match.tick;
     }
     if (ev.type === 'ballWall' && match && typeof ev.x === 'number' && Math.abs(ev.x) >= FIELD.halfLength - 0.6 && match.tick - nearTick >= 45
-      && (typeof ev.speed !== 'number' || ev.speed >= NEAR_SPEED)) {
+      && (typeof ev.speed !== 'number' || ev.speed >= NEAR_SPEED) && ((match.ball && match.ball.shot) || match.tick - lastShot < 150)) {
       const wide = Math.abs(ev.z) - FIELD.goal.halfWidth;
       const over = (typeof ev.y === 'number' ? ev.y : 0) - FIELD.goal.height;
       if (wide <= NEAR.wide && over <= NEAR.over) {
@@ -301,7 +303,7 @@ export function createFeel(fx, ctx) {
     const r = recipe(cls, c, ev, mag);
     const tick = match && typeof match.tick === 'number' ? match.tick : 0;
     if (ev.type === 'kick' && (ev.kind === 'shot' || cls === 'volley' || cls === 'overhead' || cls === 'header_shot')) {
-      shot.tick = tick; shot.px = r.px; shot.zoom = r.zoomDeg || (r.zoom ? r.zoom[0] : 0);
+      lastShot = tick; shot.tick = tick; shot.px = r.px; shot.zoom = r.zoomDeg || (r.zoom ? r.zoom[0] : 0);
       shot.mine = isHuman(match, ev.by);                // 내 슛을 상대가 막을 때만 누른다 — 내 골키퍼의 선방은 조리표 그대로
     } else if ((cls === 'gk_catch' || cls === 'gk_parry' || cls === 'gk_block') && shot.mine && tick - shot.tick <= SAVE_CAP.ticks && tick >= shot.tick) {
       if (r.px > shot.px) r.px = shot.px;
@@ -427,7 +429,9 @@ export function createFeel(fx, ctx) {
     if (P.hap) haptic(ctx, P.hap, P.tier);
     // 붓글씨 의성어 — 한 번에 하나, 높은 등급 먼저 (F-27)
     if (P.ono) {
-      onoAt.x = P.x; onoAt.y = P.y + 0.6; onoAt.z = P.z;
+      // 몸을 가리지 않게 머리 위에, 힘이 가는 쪽의 반대로 조금 물려서 (접촉 점 · 공 · 획이 보이게)
+      const kl = Math.hypot(P.kdx, P.kdz), back = kl > 1e-3 ? ONO_BACK / kl : 0;
+      onoAt.x = P.x - P.kdx * back; onoAt.y = Math.max(P.y + 0.6, ONO_UP); onoAt.z = P.z - P.kdz * back;
       onoOpts.color = P.onoColor; onoOpts.tier = P.tier === 'C' ? 'B' : P.tier; onoOpts.rank = P.onoRank;
       fx.onomatopoeia(P.ono, onoAt, onoOpts);
     }
@@ -454,7 +458,7 @@ export function createFeel(fx, ctx) {
 
   return {
     onEvent, flush, shiver,
-    reset() { P.on = false; P.score = -1; for (const j of jits) j.id = -1; shot.tick = -9999; bigAt = -9; tackleTick = -9; nearTick = -9999; riding = false; rideEnd = false; },
+    reset() { P.on = false; P.score = -1; for (const j of jits) j.id = -1; shot.tick = -9999; lastShot = -9999; bigAt = -9; tackleTick = -9; nearTick = -9999; riding = false; rideEnd = false; },
   };
 }
 

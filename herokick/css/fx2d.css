@@ -30,18 +30,23 @@
   background: radial-gradient(ellipse 75% 85% at var(--fx-x, 50%) var(--fx-y, 50%), rgba(10, 6, 2, 0) 24%, rgba(10, 6, 2, 0.5) 66%, rgba(10, 6, 2, 0.88) 100%);
 }
 .fx2d-slash {
-  position: absolute; left: 0; top: 0; width: 50%; height: 10%; min-height: 36px; pointer-events: none; display: none; opacity: 0;
+  position: absolute; left: 0; top: 0; width: 72%; height: 3.6%; min-height: 15px; pointer-events: none; display: none; opacity: 0;
   transform-origin: 0 50%;
-  filter: drop-shadow(0 calc(3px * var(--hk-scale, 1)) 0 rgba(14, 8, 2, 0.78));
+  filter: drop-shadow(0 calc(2px * var(--hk-scale, 1)) 0 rgba(14, 8, 2, 0.72));
 }
+/* 몸통: 눌러 시작한 머리(16%)가 가장 굵고 끝은 두 갈래로 갈라져 빠진다 */
 .fx2d-slash-in {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
-  clip-path: polygon(0% 44%, 1.5% 20%, 6% 5%, 15% 0%, 30% 4%, 48% 14%, 64% 24%, 80% 31%, 100% 30%, 86% 39%, 73% 43%, 96% 50%, 74% 57%, 88% 66%, 100% 76%, 78% 71%, 60% 80%, 42% 92%, 24% 100%, 10% 97%, 3% 84%, 0% 62%);
-  background:
-    linear-gradient(0deg, rgba(96, 52, 0, 0) 0%, rgba(96, 52, 0, 0) 13%, rgba(96, 52, 0, 0.5) 14%, rgba(96, 52, 0, 0) 17%, rgba(96, 52, 0, 0) 29%, rgba(255, 255, 255, 0.55) 31%, rgba(255, 255, 255, 0) 34%,
-      rgba(96, 52, 0, 0) 47%, rgba(96, 52, 0, 0.38) 49%, rgba(96, 52, 0, 0) 51%, rgba(96, 52, 0, 0) 63%, rgba(255, 255, 255, 0.45) 66%, rgba(255, 255, 255, 0) 70%, rgba(96, 52, 0, 0) 82%, rgba(96, 52, 0, 0.5) 85%, rgba(96, 52, 0, 0) 88%),
-    linear-gradient(90deg, #FFFEF2 0%, #FFE98A 7%, #FFD23C 26%, #F4AE08 70%, #C98300 100%);
+  clip-path: polygon(0% 50%, 4% 18%, 12% 0%, 26% 6%, 52% 24%, 78% 36%, 100% 34%, 84% 46%, 97% 58%, 76% 60%, 50% 74%, 26% 94%, 12% 100%, 4% 80%);
+  background: linear-gradient(90deg, #FFFFFF 0%, #FFF6C8 10%, #FFD94F 34%, #F6B40C 72%, #D08A00 100%);
 }
+/* 곁줄: 붓털이 갈라져 남긴 가는 줄 둘 */
+.fx2d-slash::before, .fx2d-slash::after {
+  content: ''; position: absolute; height: 14%; min-height: 2px;
+  background: linear-gradient(90deg, rgba(255, 243, 196, 0) 0%, #FFF3C4 18%, #FFD23C 62%, rgba(255, 210, 60, 0) 100%);
+}
+.fx2d-slash::before { left: 9%; top: -62%; width: 58%; }
+.fx2d-slash::after { left: 16%; top: 150%; width: 44%; }
 
 .fx2d-judder {
   position: absolute; left: 0; bottom: 0; width: 100%; height: 34%; pointer-events: none; display: none; opacity: 0;

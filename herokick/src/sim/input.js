@@ -8,22 +8,49 @@
 //
 // 뗌의 "누른 길이"는 match.core.pl[i].relA/relB/relS 에 두었다가 6단계가 쓴다.
 // 사람 i 의 직전 버튼 비트(건너뛰기 · 타이밍 버튼의 가장자리)는 match.core.hprev[i], 동시 누름 대기는 match.core.chord[i].
+//
+// 조작 방식 (FOOTBALL2_SPEC 부록 B.5): 입력 기록의 단추는 a · b · c · s · ult · sprint · switch 에 lob · through · mod1 · mod2 를 더한 것이다.
+// 선수의 cmd(6단계가 읽는 말)는 예전 그대로 a · b · c · s · ult 이고, 여기서 프리셋 match.cfg.controlScheme 과 누른 틱의 상황으로 푼다.
+//   'classic'(그 밖의 값 · 없음 포함)  a · b · c · s 가 그대로 간다 = 지금까지의 동작. lob · through 는 전용 패스 단추로만 더해진다.
+//   'football'                           a = 패스, b = 슛, lob = 로빙 · 크로스, through = 스루. 누른 틱의 상황 contextOf() 로 뜻을 정하고 뗄 때까지 지킨다:
+//       상황        a (패스)               b (슛)                lob                    through   mod2
+//       공을 가짐   짧은 패스(길게 = 센)   슛 모으기              로빙 · 크로스(길이 = 거리)  스루      (슛 모으는 중 = 칩)
+//       받을 공     원터치 패스            원터치 슛              받자마자 로빙            받자마자 스루
+//       공중볼      헤딩 패스              헤딩 · 발리 슛          헤딩 패스
+//       수비 · 흐른 공  선수 바꾸기          타격(달리며 = 어깨치기)  슬라이딩 태클                      선수 바꾸기
+//       연타(격돌 · 넉다운 · 얼음)  A 연타   B 연타
+//     궁극기는 ult 단추뿐이다 (S + A 동시 누름의 4틱 기다림이 없다). c = 회피 · 스핀(슛 모으는 중 = 감아차기), s = 필살기는 두 프리셋이 같다.
+//     뜻은 누른 틱에 정해지므로 누르고 있는 동안 공 주인이 바뀌어도 다른 행동이 되지 않는다 (패스를 누른 채 뺏겨도 선수 바꾸기가 아니다).
+//     조종 선수가 바뀌면 누르고 있던 단추는 뗄 때까지 아무 뜻도 없다.
+//   두 프리셋 공통 (5.2): 슛을 모으는 중의 A = 칩슛(cmd.shotMod 'chip' — 조합 지연 없이, 그 A 는 뗄 때까지 삼킨다), 입력 기록의 shotMod(터치 밀기)는 그대로 전한다.
+//     mod1 · mod2 를 누른 채면 core.pl[id].fbMod = 'curl' · 'chip' (뗄 때의 슛이 그 종류 — shoot.tickCharge).
+//   전용 패스의 요청은 core.pl[id].fbK · fbH · fbT (shoot.js 의 buttonPass 가 찬다), 사람 i 의 단추 기록은 core.hx[i].
 
 import { BALANCE } from '../data/index.js';
+import { clamp } from '../core/math.js';
 import { emit, modsOf } from './events.js';
 import { pressSwitch } from './switching.js';
+import { aerialNear, crossArmable } from './shoot.js';
 
 const IN = BALANCE.input;
+const PB = IN.passButtons;
+const TR = BALANCE.trap;
 const OT_TICKS = BALANCE.pass.oneTouch.bufferTicks;
-const BITS = { a: 1, b: 2, c: 4, s: 8, ult: 16, sprint: 32, switch: 64 };
+export const BITS = Object.freeze({ a: 1, b: 2, c: 4, s: 8, ult: 16, sprint: 32, switch: 64, lob: 128, through: 256, mod1: 512, mod2: 1024 });
+const SKIP_BITS = BITS.a | BITS.b | BITS.c | BITS.s | BITS.ult | BITS.lob | BITS.through;
 const SKIPPABLE = { intro: BALANCE.match.intro.skipAfter, goal: BALANCE.match.goal.skipAfter, halftime: BALANCE.match.halftime.skipAfter };
 
 export function neutralInput() {
-  return { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false };
+  return {
+    mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false,
+    lob: false, through: false, mod1: false, mod2: false, shotMod: null,
+  };
 }
 
+/** 단추 비트. 선수의 cmd 에는 lob · through · mod 가 없으므로(undefined) p.prev 는 예전과 같은 7비트다. */
 function bitsOf(c) {
-  return (c.a ? 1 : 0) | (c.b ? 2 : 0) | (c.c ? 4 : 0) | (c.s ? 8 : 0) | (c.ult ? 16 : 0) | (c.sprint ? 32 : 0) | (c.switch ? 64 : 0);
+  return (c.a ? 1 : 0) | (c.b ? 2 : 0) | (c.c ? 4 : 0) | (c.s ? 8 : 0) | (c.ult ? 16 : 0) | (c.sprint ? 32 : 0) | (c.switch ? 64 : 0)
+    | (c.lob ? 128 : 0) | (c.through ? 256 : 0) | (c.mod1 ? 512 : 0) | (c.mod2 ? 1024 : 0);
 }
 
 /** 들어온 명령을 6.1절의 모양으로 (스틱 데드존 · 길이 1 상한, 불리언). 숫자가 아니면 0. */
@@ -35,7 +62,10 @@ function sanitize(input) {
   const m = Math.hypot(mx, mz);
   if (m < IN.stickDeadzone) { mx = 0; mz = 0; } else if (m > 1) { mx /= m; mz /= m; }
   c.mx = mx; c.mz = mz;
-  for (const k of ['a', 'b', 'c', 's', 'ult', 'sprint', 'switch']) c[k] = input[k] === true;
+  c.a = input.a === true; c.b = input.b === true; c.c = input.c === true; c.s = input.s === true;
+  c.ult = input.ult === true; c.sprint = input.sprint === true; c.switch = input.switch === true;
+  c.lob = input.lob === true; c.through = input.through === true; c.mod1 = input.mod1 === true; c.mod2 = input.mod2 === true;
+  c.shotMod = input.shotMod === 'chip' || input.shotMod === 'curl' ? input.shotMod : null;
   return c;
 }
 
@@ -43,6 +73,8 @@ function copyCmd(dst, src) {
   dst.mx = src.mx; dst.mz = src.mz;
   dst.a = src.a; dst.b = src.b; dst.c = src.c; dst.s = src.s;
   dst.ult = src.ult; dst.sprint = src.sprint; dst.switch = src.switch;
+  // shotMod(5.2)는 슛 차지가 쓸 때까지 남긴다(정지 틱에 온 누름이 사라지지 않게) — routeInputs 가 차지가 아니면 지운다. 쓰인 적 없는 cmd 에는 칸을 만들지 않는다
+  if (src.shotMod) dst.shotMod = src.shotMod;
   if (dst.gk !== undefined) dst.gk = null;
   // passTo 는 AI 전용 (4장 Cmd): 사람이 조종을 넘겨받은 선수에게 AI 가 적어 둔 패스 대상이 남지 않게 지운다
   if (dst.passTo !== undefined) dst.passTo = -1;
@@ -92,6 +124,10 @@ function clearPlayerInput(match, p) {
   pl.relA = 0; pl.relB = 0; pl.relS = 0;
   pl.otA = 0; pl.otB = 0;
   pl.aimT = -999;
+  if (p.cmd.shotMod) p.cmd.shotMod = null;
+  if (pl.fbK) pl.fbK = '';
+  if (pl.fbP) pl.fbP = '';
+  if (pl.fbMod) pl.fbMod = '';
 }
 
 const NEUTRAL = Object.freeze(neutralInput());
@@ -147,11 +183,134 @@ function chord(match, i, team, cmd, pressed) {
   }
 }
 
+// ── 조작 방식: 단추의 뜻 (부록 B.5) ─────────────────────────────────────────────
+
+// 누른 틱의 상황
+const CTX_DEF = 0;      // 수비 · 흐른 공 · 동료가 공을 가짐
+const CTX_BALL = 1;     // 조종 선수가 공을 가짐 (슛 모으는 중 포함)
+const CTX_EXPECT = 2;   // 공이 곧 발밑으로 온다 (동료의 패스 · 굴러오는 공)
+const CTX_AIR = 3;      // 공중볼 (헤딩 · 발리 안내와 같은 조건)
+const CTX_RAW = 4;      // 연타 (격돌 연출 · 넉다운 · 얼음)
+// 누르고 있는 단추의 뜻 (core.hx[i].a · b · lob)
+const M_NONE = 0;
+const M_ACT = 1;        // 그 단추의 공격 행동 (패스 · 슛 · 로빙) — 뗄 때 · 누르는 동안 처리
+const M_RAW = 2;        // classic 단추로 그대로 넘김 (a · lob → A, b → B)
+const M_USED = 3;       // 누른 틱에 끝난 행동 (선수 바꾸기 · 타격 · 슬라이딩 · 칩슛) — 뗄 때까지 아무 일도 없다
+const POST_STRIKE = 1; const POST_SLIDE = 2; const POST_OTA = 4; const POST_OTB = 8;
+const CTX_BITS = BITS.a | BITS.b | BITS.lob | BITS.through | BITS.mod2;
+
+/** 사람 i 의 단추 기록 (숫자만 — JSON 으로 저장된다). pid = 뜻을 정한 조종 선수, ha · hl = 누른 틱, eat = 삼키는 classic 비트, inj = 넣어 준 수비 선입력. */
+function humanRec(core, i) {
+  const list = core.hx || (core.hx = []);
+  return list[i] || (list[i] = { pid: -1, a: 0, b: 0, lob: 0, ha: 0, hl: 0, eat: 0, inj: 0 });
+}
+
+function resetRec(core, i) {
+  const x = core.hx && core.hx[i];
+  if (!x) return;
+  x.pid = -1; x.a = 0; x.b = 0; x.lob = 0; x.ha = 0; x.hl = 0; x.eat = 0; x.inj = 0;
+}
+
+/**
+ * 공이 곧(원터치 창 안에) 이 선수의 발밑으로 오는가 — actions.js 의 expectingBall 과 같은 식(그 파일이 내보내지 않아 여기 둔다):
+ * 동료가 이 선수에게 찬 패스가 날아가는 중이거나, 낮게 굴러오는 자유 공의 직선 경로가 원터치 창 안에 받는 반경을 지난다.
+ */
+function expecting(match, p) {
+  const b = match.ball;
+  if (b.mode !== 'free') return false;
+  const pass = b.pass;
+  if (pass && pass.to === p.id && pass.from >= 0 && match.players[pass.from].team === p.team) return true;
+  if (b.y > TR.footMaxY) return false;
+  const rx = b.x - p.x; const rz = b.z - p.z;
+  const v2 = b.vx * b.vx + b.vz * b.vz;
+  if (v2 < 1) return false;
+  const t = clamp(-(rx * b.vx + rz * b.vz) / v2, 0, OT_TICKS / 60);
+  return Math.hypot(rx + b.vx * t, rz + b.vz * t) <= TR.radius;
+}
+
+function contextOf(match, p) {
+  const c = match.cine;
+  if (c && c.kind === 'clash') return CTX_RAW;
+  if (p.hasBall) return CTX_BALL;
+  if (p.state === 'down' || p.state === 'stun') return CTX_RAW;
+  if (p.state === 'aerial' || aerialNear(match, p) || crossArmable(match, p)) return CTX_AIR;
+  return expecting(match, p) ? CTX_EXPECT : CTX_DEF;
+}
+
+function requestPass(match, pl, kind, hold) {
+  pl.fbK = kind; pl.fbH = hold; pl.fbT = match.tick + PB.reqTicks;
+}
+
+/**
+ * 단추를 푼다: cmd.a · cmd.b 를 classic 뜻으로 고쳐 쓰고, 전용 패스의 요청 · 전환 요청을 낸다. 돌려주는 값 = 잠금(latch) 뒤에 조종 선수에게
+ * 넣어 줄 것(POST_*). football = 축구게임식(a · b · mod2 의 뜻까지), 아니면 lob · through 만. used = 이 틱에 골키퍼 던지기 · 차기로 쓴 단추.
+ */
+function resolveButtons(match, T, p, cmd, bits, pressed, x, football, used) {
+  let post = 0;
+  if (used) {
+    if (used & BITS.a) x.a = M_USED;
+    if (used & BITS.b) x.b = M_USED;
+    if (used & BITS.lob) x.lob = M_USED;
+    pressed &= ~used;
+  }
+  const live = (pressed & CTX_BITS) !== 0 || x.a === M_ACT || x.b === M_ACT || x.lob === M_ACT;
+  const ctx = live && p ? contextOf(match, p) : CTX_DEF;
+  const pl = p ? match.core.pl[p.id] : null;
+  const feet = ctx === CTX_BALL || ctx === CTX_EXPECT;
+  if (football) {
+    // ── 패스 (a)
+    if (pressed & BITS.a) {
+      if (ctx === CTX_RAW || ctx === CTX_AIR) x.a = M_RAW;
+      else if (feet) { x.a = M_ACT; x.ha = 0; pl.fbP = 'ground'; if (ctx === CTX_EXPECT) post |= POST_OTA; }
+      else { x.a = M_USED; T.swReq = IN.switchBufferTicks; }
+    }
+    if (x.a === M_ACT) {
+      if (bits & BITS.a) {
+        x.ha += 1;
+        if (x.ha >= IN.passHoldTicks && p && p.hasBall) { requestPass(match, pl, 'firm', x.ha); x.a = M_USED; }
+      } else {
+        if (p && feet) requestPass(match, pl, 'ground', x.ha);
+        x.a = M_NONE;
+      }
+    } else if (!(bits & BITS.a)) x.a = M_NONE;
+    cmd.a = x.a === M_RAW && (bits & BITS.a) !== 0;
+    // ── 슛 (b): 공을 가졌거나 공중볼 · 연타일 때만 classic B 로 넘긴다 — 뺏긴 뒤까지 누르고 있어도 슬라이딩이 되지 않는다
+    if (pressed & BITS.b) {
+      if (ctx === CTX_DEF) { x.b = M_USED; post |= POST_STRIKE; }
+      else { x.b = M_ACT; if (ctx === CTX_EXPECT) post |= POST_OTB; }
+    }
+    if (!(bits & BITS.b)) x.b = M_NONE;
+    cmd.b = x.b === M_ACT && ctx !== CTX_DEF && ctx !== CTX_EXPECT;
+    // ── 보조 단추 mod2: 수비 때는 선수 바꾸기
+    if ((pressed & BITS.mod2) && (ctx === CTX_DEF || (ctx === CTX_RAW && !match.cine))) T.swReq = IN.switchBufferTicks;
+  }
+  // ── 로빙 · 크로스 (lob): 누른 길이 = 거리. 뗄 때(또는 hold[1] 틱) 요청
+  if (pressed & BITS.lob) {
+    if (feet) { x.lob = M_ACT; x.hl = 0; pl.fbP = 'lob'; }
+    else if (ctx === CTX_AIR) x.lob = M_RAW;
+    else { x.lob = M_USED; if (football && ctx === CTX_DEF) post |= POST_SLIDE; }
+  }
+  if (x.lob === M_ACT) {
+    if (bits & BITS.lob) {
+      x.hl += 1;
+      if (x.hl >= PB.lob.hold[1] && p && p.hasBall) { requestPass(match, pl, 'lob', x.hl); x.lob = M_USED; }
+    } else {
+      if (p && feet) requestPass(match, pl, 'lob', x.hl);
+      x.lob = M_NONE;
+    }
+  } else if (!(bits & BITS.lob)) x.lob = M_NONE;
+  if (x.lob === M_RAW && (bits & BITS.lob)) cmd.a = true;
+  // ── 스루 (through): 누른 틱에 요청
+  if ((pressed & BITS.through) && feet) { requestPass(match, pl, 'through', 0); pl.fbP = 'through'; }
+  return post;
+}
+
 /** 7장 1단계. */
 export function routeInputs(match, inputs) {
   const core = match.core;
   const humans = match.cfg.humans;
   const play = match.phase === 'play';
+  const football = match.cfg.controlScheme === 'football';
   if (!play) clearAllInputs(match);
   for (let i = 0; i < humans.length; i++) {
     const team = humans[i].team;
@@ -160,10 +319,11 @@ export function routeInputs(match, inputs) {
     const bits = bitsOf(cmd);
     let pressed = bits & ~core.hprev[i];
     core.hprev[i] = bits;
+    if (!play) resetRec(core, i);
     // 1. 건너뛸 수 있는 연출 단계
     const skipAfter = SKIPPABLE[match.phase];
     if (skipAfter !== undefined) {
-      if ((pressed & (BITS.a | BITS.b | BITS.c | BITS.s | BITS.ult)) && match.phaseTick >= skipAfter && match.phaseLen > match.phaseTick) {
+      if ((pressed & SKIP_BITS) && match.phaseTick >= skipAfter && match.phaseLen > match.phaseTick) {
         emit(match, 'skip', { phase: match.phase });
         match.phaseLen = match.phaseTick;
       }
@@ -188,13 +348,39 @@ export function routeInputs(match, inputs) {
     if (core.eatS[i]) {
       if (cmd.s) { cmd.s = false; pressed &= ~BITS.s; } else core.eatS[i] = false;
     }
-    // 4. 우리 골키퍼가 공을 들었을 때: A 던지기 · B 길게 차기
+    // 4. 우리 골키퍼가 공을 들었을 때: A 던지기 · B 길게 차기 (로빙 단추도 길게 차기)
     const gk = match.players[team * 5];
+    let used = 0;
     if (gk.state === 'gkHold') {
-      if (pressed & BITS.a) { core.gkReq[team] = 'throw'; cmd.a = false; }
-      else if (pressed & BITS.b) { core.gkReq[team] = 'punt'; cmd.b = false; }
+      if (pressed & BITS.a) { core.gkReq[team] = 'throw'; cmd.a = false; used = BITS.a; }
+      else if (pressed & BITS.b) { core.gkReq[team] = 'punt'; cmd.b = false; used = BITS.b; }
+      else if (pressed & BITS.lob) { core.gkReq[team] = 'punt'; used = BITS.lob; }
     }
-    chord(match, i, team, cmd, pressed);
+    // 5. 단추의 뜻 (머리말). 사람의 단추 기록은 조종 선수가 바뀌면 버린다
+    const x = humanRec(core, i);
+    const pid = p ? p.id : -1;
+    if (x.pid !== pid) {
+      x.pid = pid; x.ha = 0; x.hl = 0; x.inj = 0;
+      if (x.a) x.a = M_USED;
+      if (x.b) x.b = M_USED;
+      if (x.lob) x.lob = M_USED;
+    }
+    // 넣어 준 수비 선입력(타격 · 슬라이딩)이 남은 채 공을 갖게 됐으면 지운다 — 슛 · 패스로 바뀌지 않게
+    if (x.inj) {
+      if (!p || (p.buf.a <= 0 && p.buf.b <= 0)) x.inj = 0;
+      else if (p.hasBall) { if (x.inj & POST_STRIKE) p.buf.a = 0; if (x.inj & POST_SLIDE) p.buf.b = 0; x.inj = 0; }
+    }
+    // 슛을 모으는 중의 A = 칩슛 (5.2 — 조합 지연 없이). 그 A 는 뗄 때까지 삼킨다
+    if (x.eat) { if (cmd.a) { cmd.a = false; pressed &= ~BITS.a; } else x.eat = 0; }
+    if ((pressed & BITS.a) && !(used & BITS.a) && p && p.state === 'charge' && p.sub === 'shot') {
+      cmd.shotMod = 'chip'; cmd.a = false; pressed &= ~BITS.a; x.eat = BITS.a;
+    }
+    let post = 0;
+    if (football) post = resolveButtons(match, T, p, cmd, x.eat ? bits & ~BITS.a : bits, pressed, x, true, used);
+    else {
+      chord(match, i, team, cmd, pressed);
+      if ((bits & (BITS.lob | BITS.through)) || x.lob) post = resolveButtons(match, T, p, cmd, bits, pressed, x, false, used);
+    }
     // 6. 조종 선수의 상태 기계로. 전환은 세계가 도는 틱에만.
     // 전환 누름은 쿨다운 · 연출 정지(히트스톱) 동안 잠깐 맡아 두었다가 풀리는 틱에 쓴다 — 누름이 사라지지 않는다
     if (pressed & BITS.switch) T.swReq = IN.switchBufferTicks;
@@ -208,6 +394,19 @@ export function routeInputs(match, inputs) {
     // 격돌 정지의 연타(쏜 쪽 A · 골키퍼 쪽 S)는 specials 가 hold 로 센다. 선입력으로는 쌓지 않는다 —
     // 쌓으면 격돌이 끝난 틱에 마지막 연타가 조종 선수의 패스 · 필살기로 새어 나간다(기력을 모르는 새 쓴다).
     if (c && c.kind === 'clash') { q.buf.a = 0; q.buf.s = 0; }
+    const plq = core.pl[q.id];
+    const charging = q.state === 'charge' && q.sub === 'shot';
+    if (q.cmd.shotMod && !charging) q.cmd.shotMod = null;
+    // 보조 단추 (mod2 = 칩, mod1 = 감아차기): 누르고 있는 동안 — 칸은 처음 쓸 때 만든다
+    const mod = cmd.mod2 ? 'chip' : cmd.mod1 ? 'curl' : '';
+    if (mod || plq.fbMod) plq.fbMod = mod;
+    if (post) {
+      // 수비 행동은 선입력으로 넣는다 (6단계의 자유 상태가 타격 · 어깨치기 · 슬라이딩으로 쓴다). 원터치 창은 받을 공을 기다리는 누름에
+      if (post & POST_STRIKE) { q.buf.a = IN.bufferTicks; x.inj |= POST_STRIKE; }
+      if (post & POST_SLIDE) { q.buf.b = IN.bufferTicks; x.inj |= POST_SLIDE; }
+      if (post & POST_OTA) plq.otA = OT_TICKS;
+      if (post & POST_OTB) plq.otB = OT_TICKS;
+    }
   }
 }
 

@@ -245,6 +245,10 @@ export function makePlayerCore() {
     aimT: -999, // 스틱을 마지막으로 민 simTick (input.latch) — 패스 · 크로스 · 태클 조준이 방향키를 단추와 같은 틱에 놓아도 그 방향을 쓴다
     paTo: -1, paKind: '', paT: -999, // 마지막 passAim 사건의 받는 사람 · 종류 · simTick (actions.passAimWatch, 사건 간격만 정함)
     aerSeen: -999, // 조종 선수에게 헤딩 · 발리 안내를 마지막으로 보여 준 simTick (rules.hintFor) — 늦은 헤딩 누름이 슬라이딩 · 잽이 되지 않게 (actions.dropLateAerial)
+    // 싸움에서 진 쪽의 비용 (FOOTBALL2 2.9 — combat.js 가 걸고 actions.tickTimers 가 줄인다):
+    //   beatenT 다툼 · 찌르기를 다시 못 하는 틱 · slideLock 슬라이딩을 다시 못 하는 틱 · slow2T/slow2 느려지는 틱과 그 배율 (drive 뒤에 곱함)
+    //   beatSide 공 가진 상대의 앞에 있었는가(beat 사건) · beatCd 다음 beat 까지의 틱
+    beatenT: 0, slideLock: 0, slow2T: 0, slow2: 1, beatSide: 0, beatCd: 0,
   };
 }
 

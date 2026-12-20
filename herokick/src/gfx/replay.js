@@ -1,0 +1,677 @@
+// src/gfx/replay.js — 다시 보기 (FEEL_SPEC F-12 ④) + 골 축하의 보기 전용 합류 (F-12 ③) + 점수 꼬리표 (⑤). 담당 feel-build 그림 줄기.
+//
+// 읽기 전용이다: 경기(sim)의 값을 하나도 고치지 않는다. 틱마다 그림에 쓰는 상태(선수 · 공 · 개체)를 고리 버퍼에 베껴 두고,
+// 골 단계의 다시 보기 창(phaseTick ≥ netCam + celebrate, 길이 match.goal.replayTicks) 동안 그 버퍼로 만든 '보기 전용 경기'를
+// chars · fx · camera 에만 준다 (HUD · 소리 · 경기장은 진짜 경기를 그대로 본다).
+// 재생 위치는 match.phaseTick 의 순수 함수다 — 건너뛰기(아무 버튼, 20f 뒤) · 일시정지 · 결정성은 sim 이 정한 그대로 따라온다.
+// 창이 0 이거나(설정 '끔' · headless) 버퍼에 골이 없으면 아무것도 하지 않는다.
+//
+// 장면 연결 (scenes/match.js 의 두 줄):  tick 끝 → ctx.fx.replayTick(match)   ·   frame 앞 → ctx.fx.replayView(match, frame)
+// 그 줄이 없어도 돈다: Fx.sync 가 틱이 바뀐 것을 보고 대신 담는다 (한 프레임에 여러 틱이 돌면 사이 틱은 빠진다).
+
+import { BALANCE } from '../data/index.js';
+import { Trail } from './fx/trails.js';
+
+const TICK = 1 / (BALANCE.tickRate || 60);
+const MG = (BALANCE.match && BALANCE.match.goal) || {};
+const NET = MG.netCamTicks ?? 40;
+const CELEB = MG.celebrateTicks ?? 120;
+const SKIP_AFTER = MG.skipAfter ?? 20;
+const FEEL = BALANCE.feel || {};
+const RP = FEEL.replay || {};
+const GS = FEEL.goalSeq || {};
+const JOIN = GS.join || { count: 2, speed: 4, stop: 1.5, within: 34 };
+const A = RP.a || { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10 };
+const B = RP.b || { before: 12, speed: 0.35, freeze: 12, behind: 2.6, side: 1.9, height: 1.35, fov: 40 };
+const RING = Math.max(120, RP.ringTicks || 330);
+const REC_AFTER = RP.recordAfter ?? 46;
+const OUT_TICKS = RP.outTicks ?? 8;
+const STRIDE_M = 2.3;                 // 달리는 한 걸음 주기의 거리 (합류하는 동료의 걸음 위상)
+
+// 선수 · 공에서 깊이 베끼는 칸 (틱마다 모양이 바뀌는 작은 객체). 그 밖의 객체 칸(d · stats · rec · ai …)은 참조만 든다 — 그림은 읽기만 한다
+const DEEP = Object.freeze({ act: 2, shot: 1, sp: 2, pass: 1, wob: 1 });
+const POOL = Symbol('rp');
+// 다시 보기에서 다시 내는 사건 (불꽃 · 먼지 · 공 찌그러짐 · 그물). 화면 전체 반응 · 소리 · HUD 는 내지 않는다
+const FX_EVENTS = Object.freeze({ kick: 1, ballBounce: 1, ballPost: 1, net: 1, goal: 1, catch: 1, parry: 1, save: 1, hit: 1, step: 1, land: 1, jump: 1, swing: 1, tackle: 1, touch: 1, trap: 1, steal: 1, cutback: 1 });
+const CHAR_EVENTS = Object.freeze({ kick: 1, ballBounce: 1, touch: 1, trap: 1 });
+const NET_EVENTS = Object.freeze({ net: 1, goal: 1, ballPost: 1 });
+const EMPTY = Object.freeze([]);
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const smooth = (k) => { const t = clamp(k, 0, 1); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/** src 의 칸을 dst 에 베낀다. 객체 칸은 top 이면 DEEP 의 것만, 아니면 depth 가 남은 만큼 — 풀에 둔 객체를 돌려 쓴다 */
+function mirror(dst, src, depth, top) {
+  for (const k in src) {
+    const v = src[k];
+    const dk = top ? DEEP[k] || 0 : depth;
+    if (v === null || typeof v !== 'object' || dk <= 0) { dst[k] = v; continue; }
+    const pool = dst[POOL] || (dst[POOL] = {});
+    let d = pool[k];
+    if (Array.isArray(v)) {
+      if (!Array.isArray(d)) d = pool[k] = [];
+      d.length = v.length;
+      for (let i = 0; i < v.length; i++) d[i] = v[i];
+    } else {
+      if (!d || Array.isArray(d)) d = pool[k] = {};
+      mirror(d, v, dk - 1, false);
+    }
+    dst[k] = d;
+  }
+  for (const k in dst) if (!(k in src)) dst[k] = undefined;   // 사라진 칸
+  return dst;
+}
+
+const CSS = `
+.rp-root{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-title, serif);--rp-k:0}
+.rp-bar{position:absolute;left:0;width:100%;height:calc(var(--rp-h, 8%) * var(--rp-k));background:linear-gradient(180deg,#0b0806,#15100b);display:flex;align-items:center;overflow:hidden}
+.rp-top{top:0;border-bottom:calc(1px * var(--hk-scale,1)) solid #c9a24a;box-shadow:0 calc(3px * var(--hk-scale,1)) 0 rgba(201,162,74,.22)}
+.rp-bot{bottom:0;border-top:calc(1px * var(--hk-scale,1)) solid #c9a24a;box-shadow:0 calc(-3px * var(--hk-scale,1)) 0 rgba(201,162,74,.22);justify-content:center}
+.rp-label{margin-left:2.2%;display:flex;align-items:center;gap:.5em;color:#f1d78a;font-weight:900;font-size:clamp(13px, 3.4vh, 30px);letter-spacing:.14em;white-space:nowrap;text-shadow:0 2px 0 #000}
+.rp-seal{width:.72em;height:.72em;background:#b3261e;transform:rotate(45deg);box-shadow:0 0 0 1px #f1d78a inset}
+.rp-angle{margin-left:1.1em;color:#8f7a45;font-size:.62em;letter-spacing:.2em}
+.rp-info{display:flex;align-items:center;color:#f4ecd8;font-weight:800;font-size:clamp(12px, 3.1vh, 27px);letter-spacing:.06em;white-space:nowrap;text-shadow:0 2px 0 #000}
+.rp-info span{padding:0 1.05em;border-left:1px solid rgba(201,162,74,.75)}
+.rp-info span:first-child{border-left:0;color:#f1d78a}
+.rp-info .rp-kmh{color:#fff;font-variant-numeric:tabular-nums}
+.rp-skip{position:absolute;right:2.2%;color:#a8976a;font-family:var(--font-body, sans-serif);font-size:clamp(10px, 2vh, 16px);letter-spacing:.04em;opacity:0;transition:opacity .2s}
+.rp-skip.rp-on{opacity:1}
+.rp-stroke{position:absolute;left:-4%;top:calc(var(--rp-h, 8%) * var(--rp-k) - 1px);width:34%;height:calc(5px * var(--hk-scale,1));background:linear-gradient(90deg,#f1d78a 0%,#c9a24a 55%,rgba(201,162,74,0) 100%);clip-path:polygon(0 50%,6% 0,70% 12%,100% 46%,72% 70%,10% 100%);opacity:calc(var(--rp-k))}
+.rp-tag{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%) rotate(-4deg) scale(var(--rp-s,1));padding:.12em .7em .16em;color:#f7e3a1;font-weight:900;font-size:clamp(26px, 9.4vh, 84px);letter-spacing:.06em;white-space:nowrap;display:none;
+ background:linear-gradient(90deg,rgba(10,7,5,0) 0%,rgba(10,7,5,.86) 14%,rgba(10,7,5,.86) 86%,rgba(10,7,5,0) 100%);border-top:1px solid rgba(201,162,74,.8);border-bottom:1px solid rgba(201,162,74,.8);-webkit-text-stroke:calc(1.5px * var(--hk-scale,1)) #1a0f06;text-shadow:0 .06em 0 #000}
+.rp-tag.rp-lead{color:#ffd23c}
+.hk-replaying #hk-hud,.hk-replaying #hk-touch{opacity:0 !important}
+`;
+
+function el(parent, cls, tag = 'div') {
+  const e = document.createElement(tag);
+  e.className = cls;
+  parent.appendChild(e);
+  return e;
+}
+
+export class Replay {
+  constructor(ctx, fx) {
+    this.ctx = ctx;
+    this.fx = fx;
+    this.frames = null;
+    this.abs = 0;                 // 지금까지 담은 프레임 수 (고리 자리 = abs % RING)
+    this.lastSim = -1;
+    this.lastTick = -1;
+    this.segAbs = 0;              // 이번 플레이 구간의 첫 프레임
+    this.wt = 0;                  // 쌓인 세계 시간 (틱)
+    this.mark = { kick: -1, kickBy: -1, kind: '', style: '', band: '', grade: '', special: null, rel: -1, goal: -1, net: -1, goalTick: -1 };
+    this.mode = '';               // '' | 'celeb' | 'replay'
+    this.ghost = null;
+    this.ghostTime = { hitStop: 0, scale: 1, vis: 1, slows: EMPTY, heavySlowCd: 0 };
+    this.ghostTeams = null;
+    this.out = { match: null, alpha: 1 };
+    this.cam = { pos: { x: 0, y: 5, z: 10 }, look: { x: 0, y: 1, z: 0 }, fov: 40 };
+    this.plan = { a0: -1, a1: -1, aLen: 0, b0: -1, bLen: 0, netW: 0, total: 0, seg: '', cursor: -1, idx: -1 };
+    this.sa = { sx: 0, sz: 0, fx: 1, fz: 0, lx: 0, lz: 1, wKick: 0 };     // 각도 A 의 장면 값
+    this.sb = { side: 1, bz: 0, cz: 0 };                                   // 각도 B
+    this.path = new Trail(128);
+    this.pathOn = false;
+    this.pathNow = 0;
+    this.join = { n: 0, ids: [-1, -1], sx: [0, 0], sz: [0, 0], tx: [0, 0], tz: [0, 0], d: [0, 0], scorer: -1, players: null, proxies: [null, null], view: null };
+    this.tag = { until: -1, shown: false };
+    this.dom = null;
+    this.hintOn = false;
+    this._k = -1;
+    this._buildDom();
+  }
+
+  // ── 화면 (위아래 띠 · 꼬리표) ───────────────────────────────────────────
+
+  _buildDom() {
+    const root = this.ctx.dom && this.ctx.dom.fx2d;
+    if (!root || typeof document === 'undefined') return;
+    if (!document.getElementById('rp-style')) {
+      const st = document.createElement('style');
+      st.id = 'rp-style';
+      st.textContent = CSS;
+      document.head.appendChild(st);
+    }
+    const d = {};
+    d.root = el(root, 'rp-root');
+    d.root.style.setProperty('--rp-h', `${((RP.barsFrac ?? 0.08) * 100).toFixed(1)}%`);
+    d.top = el(d.root, 'rp-bar rp-top');
+    d.label = el(d.top, 'rp-label');
+    el(d.label, 'rp-seal', 'i');
+    d.labelText = el(d.label, 'rp-label-t', 'b');
+    d.angle = el(d.label, 'rp-angle', 'em');
+    d.bot = el(d.root, 'rp-bar rp-bot');
+    d.info = el(d.bot, 'rp-info');
+    d.who = el(d.info, 'rp-who', 'span');
+    d.type = el(d.info, 'rp-type', 'span');
+    d.kmh = el(d.info, 'rp-kmh', 'span');
+    d.skip = el(d.bot, 'rp-skip');
+    d.stroke = el(d.root, 'rp-stroke');
+    d.tag = el(d.root, 'rp-tag');
+    this.dom = d;
+    this._bars(0);
+  }
+
+  _t(key, vars) {
+    const ui = this.ctx.ui;
+    const s = ui && typeof ui.t === 'function' ? ui.t(key, vars) : key;
+    return s === key ? (FALLBACK[key] || '') : s;
+  }
+
+  _bars(k) {
+    const d = this.dom;
+    if (!d) return;
+    const v = Math.round(clamp(k, 0, 1) * 100) / 100;
+    if (v === this._k) return;
+    this._k = v;
+    d.root.style.setProperty('--rp-k', String(v));
+    const on = v > 0;
+    if (d.top.__on !== on) { d.top.__on = on; d.top.style.display = on ? 'flex' : 'none'; d.bot.style.display = on ? 'flex' : 'none'; d.stroke.style.display = on ? 'block' : 'none'; }
+  }
+
+  _hud(hide) {
+    const r = this.ctx.dom && this.ctx.dom.root;
+    if (r && r.classList) r.classList.toggle('hk-replaying', !!hide);
+  }
+
+  // ── 경기 ────────────────────────────────────────────────────────────────
+
+  begin(match) {
+    this._leave(match, true);
+    this.abs = 0; this.lastSim = -1; this.lastTick = -1; this.segAbs = 0; this.wt = 0;
+    this._clearMarks();
+    this.tag.until = -1; this.tag.shown = false;
+    if (this.dom) this.dom.tag.style.display = 'none';
+    if (!this.frames && match && match.players) {
+      // 고리 버퍼를 미리 채워 둔다 (경기 중에 객체를 만들지 않게)
+      this.frames = [];
+      for (let i = 0; i < RING; i++) {
+        const f = { tick: 0, sim: 0, wt: 0, evs: [], ball: {}, players: [], ents: [], nEnts: 0 };
+        for (let j = 0; j < match.players.length; j++) f.players.push(mirror({}, match.players[j], 0, true));
+        mirror(f.ball, match.ball, 0, true);
+        this.frames.push(f);
+      }
+    }
+  }
+
+  end() {
+    this._leave(null, true);
+    this.frames = null;
+  }
+
+  _clearMarks() {
+    const m = this.mark;
+    m.kick = -1; m.kickBy = -1; m.kind = ''; m.style = ''; m.band = ''; m.grade = ''; m.special = null; m.rel = -1; m.goal = -1; m.net = -1; m.goalTick = -1;
+  }
+
+  /** 다시 보기가 켜져 있는가 (설정 replay: 'off' | 'goal' | 'goalSave') */
+  enabled() {
+    const s = this.ctx.settings;
+    return !(s && s.replay === 'off');
+  }
+
+  /** 틱 하나를 담는다 (장면의 tick 끝 — 사건이 나간 뒤). 같은 틱은 한 번만 */
+  record(match) {
+    if (!match || match === this.ghost || !this.frames || match.tick === this.lastTick) return;
+    this.lastTick = match.tick;
+    const ph = match.phase;
+    const evs = match.events || EMPTY;
+    if (ph !== 'play' && !(ph === 'goal' && match.phaseTick <= REC_AFTER)) {
+      if (ph !== 'goal') { this.segAbs = this.abs; if (this.mark.goal >= 0 && ph !== 'goal') this._clearMarks(); }
+      return;
+    }
+    let f;
+    if (match.simTick !== this.lastSim || this.abs === 0) {
+      // 세계가 한 걸음 움직였다 → 새 프레임
+      this.lastSim = match.simTick;
+      f = this.frames[this.abs % RING];
+      this.abs += 1;
+      this.wt += match.time ? match.time.vis || 0 : 1;
+      f.tick = match.tick; f.sim = match.simTick; f.wt = this.wt;
+      f.evs.length = 0;
+      const ps = match.players;
+      for (let i = 0; i < ps.length; i++) mirror(f.players[i] || (f.players[i] = {}), ps[i], 0, true);
+      mirror(f.ball, match.ball, 0, true);
+      const es = match.ents || EMPTY;
+      f.nEnts = es.length;
+      for (let i = 0; i < es.length; i++) mirror(f.ents[i] || (f.ents[i] = {}), es[i], 2, false);
+      if (f.ents.length > es.length && f.ents.length > 12) f.ents.length = es.length;
+    } else f = this.frames[(this.abs - 1) % RING];        // 멈춘 틱의 사건은 마지막 프레임에 붙인다
+    const at = this.abs - 1;
+    const m = this.mark;
+    for (let i = 0; i < evs.length; i++) {
+      const ev = evs[i];
+      f.evs.push(ev);
+      switch (ev.type) {
+        case 'kick':
+          if (ev.kind === 'shot' || ev.cls === 'volley' || ev.cls === 'overhead' || ev.cls === 'header_shot' || ev.cls === 'kick_perfect') {
+            m.kick = at; m.kickBy = typeof ev.by === 'number' ? ev.by : -1; m.band = ev.band || ''; m.grade = ev.cls === 'kick_perfect' ? 'perfect' : '';
+            if (m.rel < at - 90) { m.rel = -1; m.special = null; }
+          }
+          break;
+        case 'shot':
+          m.kick = at; m.kickBy = typeof ev.by === 'number' ? ev.by : m.kickBy; m.kind = ev.kind || ''; m.style = ev.style || '';
+          if (ev.grade === 'perfect' || ev.band === 'perfect') m.grade = 'perfect';
+          break;
+        case 'special':
+          if (ev.phase === 'release' && (ev.kind === 'shot' || ev.ultimate)) { m.rel = at; m.special = ev.id || ev.specialId || null; }
+          break;
+        case 'goal': m.goal = at; m.goalTick = match.tick; m.net = -1; break;
+        case 'net': if (m.goal >= 0 && m.net < 0) m.net = at; break;
+        default: break;
+      }
+    }
+  }
+
+  /** 진짜 사건 (Fx.onEvent 가 넘긴다): 골의 점수 꼬리표 */
+  onEvent(ev, match) {
+    if (!ev || match === this.ghost) return;
+    if (ev.type === 'goal') this._scoreTag(ev, match);
+  }
+
+  _scoreTag(ev, match) {
+    const d = this.dom;
+    if (!d || !match || !Array.isArray(ev.score || match.score)) return;
+    const sc = ev.score || match.score;
+    const t = ev.team === 1 ? 1 : 0;
+    const mine = sc[t], other = sc[1 - t];
+    let key = '';
+    if (mine === other) key = 'notice.equal';
+    else if (mine === other + 1 && mine >= 2) key = 'notice.lead';      // 동점에서 앞서 나감 (0:0 의 첫 골은 그냥 골)
+    if (!key) return;
+    const text = this._t(key);
+    if (!text) return;
+    d.tag.textContent = text;
+    d.tag.className = key === 'notice.lead' ? 'rp-tag rp-lead' : 'rp-tag';
+    this.tag.from = match.tick + NET + 2;                                 // 골망 카메라가 끝나고 넣은 선수에게 넘어가는 박자에
+    this.tag.until = this.tag.from + ((GS.scoreTag && GS.scoreTag.ticks) || 90);
+    this.tag.shown = false;
+  }
+
+  _stepTag(match) {
+    const g = this.tag, d = this.dom;
+    if (!d || g.until < 0) return;
+    const t = match.tick;
+    const on = t >= g.from && t < g.until && match.phase === 'goal' && this.mode !== 'replay';
+    if (on !== g.shown) { g.shown = on; d.tag.style.display = on ? 'block' : 'none'; }
+    if (on) {
+      const u = (t - g.from) / 8;
+      const s = u < 1 ? 1.5 - 0.5 * smooth(u) : 1;
+      d.tag.style.setProperty('--rp-s', s.toFixed(3));
+    } else if (t >= g.until || match.phase !== 'goal') g.until = -1;
+  }
+
+  // ── 보기 전용 경기 (프레임 앞) ──────────────────────────────────────────
+
+  /** → { match, alpha } (chars · fx · camera 가 이번 프레임에 볼 경기) 또는 null (진짜 경기 그대로) */
+  view(match, frame) {
+    if (!match || match === this.ghost) return null;
+    this._stepTag(match);
+    const g = match.goal;
+    if (match.phase !== 'goal' || !g) { if (this.mode) this._leave(match, true); return null; }
+    const pt = match.phaseTick;
+    const rt = g.replayTicks | 0;
+    const t0 = NET + CELEB;
+    if (rt > 0 && pt >= t0 && pt < t0 + rt + 2 && (this.mode === 'replay' || this._plan(match, rt))) {
+      const alpha = frame && typeof frame.alpha === 'number' ? frame.alpha : 1;
+      return this._replay(match, frame, Math.max(0, pt - 1 + alpha - t0), rt);
+    }
+    if (this.mode === 'replay') this._leave(match, false);
+    if (pt >= NET && pt < t0 + rt) return this._celebrate(match, frame, pt);
+    if (this.mode === 'celeb') this._leave(match, false);
+    return null;
+  }
+
+  _leave(match, hard) {
+    const was = this.mode;
+    this.mode = '';
+    if (was === 'replay') {
+      this._bars(0);
+      this._hud(false);
+      this.pathOn = false;
+      const fx = this.fx, ctx = this.ctx;
+      if (fx.feel && fx.feel.setQuiet) fx.feel.setQuiet(false);
+      if (fx.ballFx) fx.ballFx.reset();
+      if (match && ctx.chars && ctx.chars.resync) ctx.chars.resync(match);
+      if (ctx.camera && ctx.camera.undrive) ctx.camera.undrive(0, match);
+      if (this.dom) this.dom.skip.classList.remove('rp-on');
+      this.hintOn = false;
+    }
+    if (was === 'celeb') this.join.n = 0;
+    if (hard) { this.tag.until = -1; if (this.dom && this.tag.shown) { this.tag.shown = false; this.dom.tag.style.display = 'none'; } }
+  }
+
+  // ── 축하: 가까운 동료 둘이 달려와 선다 (보기 전용 — sim 의 자리는 그대로) ──
+
+  _celebrate(match, frame, pt) {
+    const J = this.join;
+    if (this.mode !== 'celeb') {
+      this.mode = 'celeb';
+      this._pickJoiners(match);
+    }
+    if (J.n <= 0) return null;
+    const alpha = frame && typeof frame.alpha === 'number' ? frame.alpha : 1;
+    const t1 = Math.max(0, pt - NET) * TICK * JOIN.speed;                 // 이번 틱까지 달린 거리
+    const t0 = Math.max(0, pt - 1 - NET) * TICK * JOIN.speed;
+    for (let i = 0; i < J.n; i++) {
+      const p = match.players[J.ids[i]];
+      const q = J.proxies[i];
+      const D = J.d[i];
+      const a = Math.min(D, t0), b = Math.min(D, t1);
+      const ux = (J.tx[i] - J.sx[i]) / (D || 1), uz = (J.tz[i] - J.sz[i]) / (D || 1);
+      q.px = J.sx[i] + ux * a; q.pz = J.sz[i] + uz * a;
+      q.x = J.sx[i] + ux * b; q.z = J.sz[i] + uz * b;
+      if (b < D - 1e-3) {
+        // 달리는 중: 걷기 · 달리기 줄로 그린다
+        q.state = 'move'; q.sub = null; q.act = null;
+        q.vx = ux * JOIN.speed; q.vz = uz * JOIN.speed; q.speed = JOIN.speed;
+        q.moveX = ux; q.moveZ = uz; q.sprinting = false; q.hasBall = false;
+        q.stride = (b / STRIDE_M) % 1;
+        q.stateTick = Math.max(1, pt - NET);
+        q.yaw = q.pyaw = Math.atan2(ux, uz);
+      } else {
+        // 닿았다: 넣은 선수를 보며 환호 (sim 이 준 축하 상태 그대로)
+        q.state = p.state; q.sub = p.sub; q.act = p.act;
+        q.vx = 0; q.vz = 0; q.speed = 0; q.moveX = 0; q.moveZ = 0;
+        q.stride = p.stride;
+        q.stateTick = Math.max(1, pt - NET - Math.ceil(D / (JOIN.speed * TICK)));
+        const sc = match.players[J.scorer];
+        q.yaw = q.pyaw = sc ? Math.atan2(sc.x - q.x, sc.z - q.z) : p.yaw;
+      }
+    }
+    const v = J.view;
+    this.out.match = v;
+    this.out.alpha = alpha;
+    return this.out;
+  }
+
+  _pickJoiners(match) {
+    const J = this.join;
+    J.n = 0;
+    const g = match.goal;
+    const sc = g && match.players[g.scorer];
+    if (!sc || g.own) return;
+    J.scorer = g.scorer;
+    // 가까운 동료부터 (골키퍼 · 퇴장 · 넘어진 선수는 뺀다)
+    let c0 = -1, c1 = -1, d0 = Infinity, d1 = Infinity;
+    for (const p of match.players) {
+      if (p.id === sc.id || p.team !== sc.team || p.isGK || p.state !== 'emote') continue;
+      const d = Math.hypot(p.x - sc.x, p.z - sc.z);
+      if (d > (JOIN.within || 34) || d < JOIN.stop + 0.3) continue;
+      if (d < d0) { c1 = c0; d1 = d0; c0 = p.id; d0 = d; } else if (d < d1) { c1 = p.id; d1 = d; }
+    }
+    const ids = [c0, c1];
+    const want = Math.min(JOIN.count || 2, 2);
+    for (let i = 0; i < want; i++) {
+      const id = ids[i];
+      if (id < 0) continue;
+      const p = match.players[id];
+      const k = J.n;
+      // 넣은 선수 곁의 자리: 오는 쪽에서 좌우로 벌려 선다 (서로 겹치지 않게)
+      const ang = Math.atan2(p.x - sc.x, p.z - sc.z) + (k === 0 ? 0.55 : -0.55);
+      const tx = sc.x + Math.sin(ang) * JOIN.stop, tz = sc.z + Math.cos(ang) * JOIN.stop;
+      J.ids[k] = id; J.sx[k] = p.x; J.sz[k] = p.z; J.tx[k] = tx; J.tz[k] = tz; J.d[k] = Math.hypot(tx - p.x, tz - p.z);
+      J.proxies[k] = Object.create(p);
+      J.n += 1;
+    }
+    if (!J.n) return;
+    J.players = match.players.slice();
+    for (let i = 0; i < J.n; i++) J.players[J.ids[i]] = J.proxies[i];
+    J.view = Object.create(match);
+    J.view.players = J.players;
+  }
+
+  // ── 다시 보기 ───────────────────────────────────────────────────────────
+
+  _frame(abs) { return this.frames[((abs % RING) + RING) % RING]; }
+
+  /** 창 길이 rt 안의 편집을 짠다. 버퍼에 골이 없으면 false */
+  _plan(match, rt) {
+    const m = this.mark, P = this.plan;
+    if (!this.enabled() || !this.frames || m.goal < 0 || match.tick - m.goalTick > NET + CELEB + rt + 4) return false;
+    const oldest = Math.max(this.segAbs, this.abs - RING + 2);
+    const last = this.abs - 1;
+    if (m.goal - 4 < oldest) return false;
+    // 각도 B: 골 −before 부터, 느리게. 그물 접촉 프레임에서 freeze 틱 멈춘다
+    const b0 = Math.max(oldest, m.goal - B.before);
+    const wGoal = this._frame(m.goal).wt;
+    const netAbs = m.net > m.goal ? Math.min(m.net, last) : Math.min(last, m.goal + 4);
+    // 각도 A: 킥 −before → +after (필살 슛은 발동 −specialLead 부터). 킥이 버퍼에 없으면 A 를 건너뛴다
+    let a0 = -1, a1 = -1;
+    const k = m.rel >= oldest && m.rel <= m.goal ? m.rel : m.kick;
+    if (k >= oldest && k < m.goal) {
+      const lead = k === m.rel ? A.specialLead ?? 10 : A.before;
+      a0 = Math.max(oldest, k - lead);
+      a1 = Math.min(m.goal - 1, k + A.after + (k === m.rel ? 20 : 0));
+      if (a1 - a0 < 8) { a0 = -1; a1 = -1; }
+    }
+    const aLen = a0 >= 0 ? Math.round((this._frame(a1).wt - this._frame(a0).wt) / A.speed) : 0;
+    P.a0 = a0; P.a1 = a1; P.aLen = Math.min(aLen, Math.max(0, rt - 40));
+    P.b0 = b0; P.bLen = rt - P.aLen; P.netW = this._frame(netAbs).wt; P.netAbs = netAbs;
+    P.wGoal = wGoal; P.last = last;
+    P.total = rt; P.seg = ''; P.cursor = -1; P.idx = -1; P.kick = k;
+    this._sceneA(match);
+    this._sceneB(match);
+    this._enter(match);
+    return true;
+  }
+
+  _sceneA(match) {
+    const P = this.plan, s = this.sa, m = this.mark;
+    if (P.a0 < 0) return;
+    const F = BALANCE.field;
+    const fk = this._frame(P.kick);
+    const by = m.kickBy >= 0 ? m.kickBy : (match.goal ? match.goal.scorer : -1);
+    const sp = fk.players[by] || fk.ball;
+    s.sx = sp.x; s.sz = sp.z;
+    // 공이 떠난 방향 (킥 뒤 몇 걸음의 공 속도). 없으면 골문 쪽
+    const fa = this._frame(Math.min(P.a1, P.kick + 3));
+    let dx = fa.ball.vx || 0, dz = fa.ball.vz || 0;
+    if (Math.hypot(dx, dz) < 3) { const g = this._frame(this.mark.goal).ball; dx = g.x - sp.x; dz = g.z - sp.z; }
+    const l = Math.hypot(dx, dz) || 1;
+    s.fx = dx / l; s.fz = dz / l;
+    // 옆으로 비켜 서는 쪽: 경기장 안쪽 (가까운 옆줄의 반대)
+    let lx = s.fz, lz = -s.fx;
+    const inside = sp.z >= 0 ? -1 : 1;
+    if (Math.sign(lz || inside) !== inside) { lx = -lx; lz = -lz; }
+    if (Math.abs(sp.z + lz * A.side - s.fz * A.back) > F.halfWidth + 3) { lx = -lx; lz = -lz; }
+    s.lx = lx; s.lz = lz;
+    s.wKick = fk.wt;
+  }
+
+  _sceneB(match) {
+    const s = this.sb;
+    const g = this._frame(this.mark.goal).ball;
+    s.side = g.x >= 0 ? 1 : -1;
+    s.bz = clamp(g.z, -BALANCE.field.goal.halfWidth, BALANCE.field.goal.halfWidth);
+    s.cz = s.bz * 0.35 + (s.bz >= 0 ? -1 : 1) * B.side;
+  }
+
+  _enter(match) {
+    const ctx = this.ctx, fx = this.fx;
+    this.mode = 'replay';
+    this.join.n = 0;
+    const g = this.ghost = Object.create(match);
+    this.ghostTeams = match.teams.map((t) => { const o = Object.create(t); o.ctrl = -1; return o; });
+    g.teams = this.ghostTeams;
+    g.time = this.ghostTime;
+    g.cine = null; g.clash = null; g.prompt = null; g.events = EMPTY; g.phase = 'play';
+    if (fx.feel && fx.feel.setQuiet) fx.feel.setQuiet(true);
+    if (ctx.camera && ctx.camera.drive) ctx.camera.drive(this.cam, 'replay');
+    this._hud(true);
+    this._labels(match);
+    this.pathOn = false;
+    this.hintOn = false;
+    if (this.dom && this.tag.shown) { this.tag.shown = false; this.dom.tag.style.display = 'none'; }
+  }
+
+  _labels(match) {
+    const d = this.dom;
+    if (!d) return;
+    const m = this.mark, g = match.goal || {};
+    d.labelText.textContent = this._t('replay.label');
+    let who = '';
+    const sc = match.players[g.scorer];
+    if (sc) { try { who = this.ctx.data.getHero(sc.heroId).name; } catch { who = ''; } }
+    let type = '';
+    if (g.own) type = this._t('replay.type.own');
+    else if (m.special || g.special) {
+      try { type = this.ctx.data.getSpecial(m.special || g.special).name || ''; } catch { type = ''; }
+      if (!type) type = this._t('replay.type.special');
+    } else {
+      const key = (m.kind && m.kind !== 'normal' && TYPE_KEYS[m.kind]) || (m.style && TYPE_KEYS[m.style]) || (m.grade === 'perfect' ? 'replay.type.perfect' : 'replay.type.normal');
+      type = this._t(key);
+    }
+    const kmh = Math.round((g.speed || 0) * 3.6);
+    d.who.textContent = who;
+    d.who.style.display = who ? '' : 'none';
+    d.type.textContent = type;
+    d.type.style.display = type ? '' : 'none';
+    d.kmh.textContent = kmh > 0 ? this._t('replay.kmh', { v: kmh }) : '';
+    d.kmh.style.display = kmh > 0 ? '' : 'none';
+    d.skip.textContent = this._t('replay.skip');
+  }
+
+  _replay(match, frame, u, rt) {
+    const P = this.plan, g = this.ghost;
+    const dt = frame && frame.dt > 0 ? frame.dt : 0;
+    // 띠: 들어오고 (barsInSec) 끝에서 걷힌다
+    const kin = clamp((u * TICK) / (RP.barsInSec || 0.15), 0, 1);
+    const kout = clamp((rt - u) / OUT_TICKS, 0, 1);
+    this._bars(Math.min(smooth(kin), smooth(kout)));
+    if (!this.hintOn && u >= SKIP_AFTER && this.dom) { this.hintOn = true; this.dom.skip.classList.add('rp-on'); }
+    // 어느 각도의 어느 세계 시간인가
+    let seg, w, speed;
+    if (u < P.aLen) {
+      seg = 'A'; speed = A.speed;
+      w = this._frame(P.a0).wt + u * A.speed;
+    } else {
+      seg = 'B';
+      const ub = u - P.aLen;
+      const w0 = this._frame(P.b0).wt;
+      const toNet = Math.max(0, (P.netW - w0) / B.speed);               // 그물 접촉까지의 재생 틱
+      if (ub < toNet) { w = w0 + ub * B.speed; speed = B.speed; }
+      else if (ub < toNet + B.freeze) { w = P.netW; speed = 0; }
+      else { w = P.netW + (ub - toNet - B.freeze) * B.speed; speed = B.speed; }
+      if (!this.pathOn && ub >= toNet) this._buildPath();
+    }
+    const lo = seg === 'A' ? P.a0 : P.b0;
+    const hi = seg === 'A' ? P.a1 : P.last;
+    if (seg !== P.seg) {
+      // 각도가 바뀐다: 끊어 들어간다
+      P.seg = seg; P.cursor = lo; P.idx = lo;
+      this.pathOn = false;
+      if (this.fx.ballFx) this.fx.ballFx.reset();
+      if (this.dom) this.dom.angle.textContent = seg === 'A' ? '1' : '2';
+      this._resync = true;
+    }
+    // w 가 놓인 두 프레임 (cursor 는 앞으로만 간다)
+    let i = P.cursor;
+    while (i < hi && this._frame(i + 1).wt <= w) i += 1;
+    P.cursor = i;
+    const f0 = this._frame(i), f1 = this._frame(Math.min(hi, i + 1));
+    const span = f1.wt - f0.wt;
+    const a = i >= hi ? 1 : span > 1e-6 ? clamp((w - f0.wt) / span, 0, 1) : 1;
+    const cur = i >= hi ? f0 : f1;                                       // 그 프레임의 px · py · pz 가 앞 프레임의 자리다
+    g.players = cur.players; g.ball = cur.ball;
+    if (cur.ents.length !== cur.nEnts) cur.ents.length = cur.nEnts;
+    g.ents = cur.ents;
+    g.tick = cur.tick; g.simTick = cur.sim;
+    this.ghostTime.scale = speed; this.ghostTime.vis = speed;
+    if (frame) frame.worldDt = dt * speed;
+    if (this._resync) {
+      this._resync = false;
+      if (this.ctx.chars && this.ctx.chars.resync) this.ctx.chars.resync(g);
+    }
+    // 지나온 프레임의 사건을 다시 낸다 (불꽃 · 먼지 · 그물 — 조용한 모드)
+    const upto = i >= hi ? hi : i + 1;
+    while (P.idx < upto) {
+      P.idx += 1;
+      const evs = this._frame(P.idx).evs;
+      for (let k = 0; k < evs.length; k++) this._emit(evs[k], g);
+    }
+    this._camera(seg, w, cur, f0, a);
+    this.out.match = g;
+    this.out.alpha = a;
+    return this.out;
+  }
+
+  _emit(ev, g) {
+    const t = ev.type, ctx = this.ctx;
+    try {
+      if (FX_EVENTS[t]) this.fx.onEvent(ev, g);
+      if (CHAR_EVENTS[t] && ctx.chars) ctx.chars.onEvent(ev, g);
+      if (NET_EVENTS[t]) {
+        const st = ctx.stage && ctx.stage.active && ctx.stage.active.goals;
+        if (st) { if (t === 'net') st.onNet(ev); else if (t === 'goal') st.onGoal(ev); else st.onPost(ev); }
+      }
+    } catch { /* 다시 보기의 곁가지 — 빠져도 된다 */ }
+  }
+
+  _camera(seg, w, cur, f0, a) {
+    const c = this.cam, b = cur.ball;
+    const bx = lerp(b.px ?? b.x, b.x, a), by = lerp(b.py ?? b.y, b.y, a), bz = lerp(b.pz ?? b.z, b.z, a);
+    if (seg === 'A') {
+      // 슈터 뒤 낮게 (1.0 m): 차기 전에는 슈터의 등과 골문, 찬 뒤에는 날아가는 공을 따라 고개를 든다
+      const s = this.sa, P = this.plan;
+      const k = clamp((w - this._frame(P.a0).wt) / Math.max(1, this._frame(P.a1).wt - this._frame(P.a0).wt), 0, 1);
+      const push = 0.9 * smooth(k);
+      c.pos.x = s.sx - s.fx * (A.back - push) + s.lx * A.side;
+      c.pos.z = s.sz - s.fz * (A.back - push) + s.lz * A.side;
+      c.pos.y = A.height;
+      const e = smooth((w - s.wKick + 2) / 10);
+      const hx = s.sx + s.fx * 2.4, hz = s.sz + s.fz * 2.4;
+      c.look.x = lerp(hx, bx, e); c.look.y = lerp(1.25, Math.max(0.6, by), e); c.look.z = lerp(hz, bz, e);
+      c.fov = A.fov;
+    } else {
+      // 골문 뒤 반대 각: 그물 너머로 날아오는 공과 몸을 던지는 골키퍼. 공을 따라가며 조금 다가선다
+      const s = this.sb, F = BALANCE.field, P = this.plan;
+      const k = clamp((w - this._frame(P.b0).wt) / Math.max(1, P.netW - this._frame(P.b0).wt + 6), 0, 1);
+      c.pos.x = s.side * (F.halfLength + F.goal.depth + B.behind - 0.5 * smooth(k));
+      c.pos.y = B.height;
+      c.pos.z = s.cz;
+      const mx = s.side * (F.halfLength - 2.2);
+      c.look.x = lerp(mx, bx, 0.72); c.look.y = lerp(1.0, clamp(by, 0.2, 2.6), 0.72); c.look.z = lerp(s.bz * 0.5, bz, 0.72);
+      c.fov = B.fov;
+    }
+  }
+
+  /** 공 궤적 선: 킥(없으면 B 의 첫 프레임)부터 그물 접촉까지의 공 자리 */
+  _buildPath() {
+    const P = this.plan, T = this.path;
+    this.pathOn = true;
+    const from = P.kick >= P.b0 - 200 && P.kick >= 0 && P.kick >= Math.max(this.segAbs, this.abs - RING + 2) ? P.kick : P.b0;
+    const to = P.netAbs;
+    const C = RP.path || { width: 0.1, color: '#FFD23C' };
+    T.reset();
+    T.style(1e9, C.width, C.color, C.color, false, 0);
+    const n = Math.max(1, to - from);
+    const step = Math.max(1, Math.ceil(n / (T.n - 2)));
+    let t = 0;
+    for (let i = from; i <= to; i += step) { const b = this._frame(i).ball; t += 1; T.push(b.x, b.y, b.z, t); }
+    const e = this._frame(to).ball;
+    T.push(e.x, e.y, e.z, t + 1);
+    this.pathNow = t + 1;
+  }
+
+  /** Fx.update 안 (띠 조각을 올리기 앞): 공 궤적 선 */
+  draw(fx) {
+    if (this.mode !== 'replay' || !this.pathOn) return;
+    this.path.draw(fx.streak, fx._cam, this.pathNow, NaN, NaN, NaN);
+  }
+}
+
+const TYPE_KEYS = Object.freeze({
+  header: 'replay.type.header', diving: 'replay.type.diving', overhead: 'replay.type.overhead', volley: 'replay.type.volley', scissor: 'replay.type.scissor',
+  curl: 'replay.type.curl', knuckle: 'replay.type.knuckle', chip: 'replay.type.chip', low: 'replay.type.low',
+});
+
+// 글자 표(ui/text.js)에 아직 없을 때의 말 (같은 글자를 text.js 에도 둔다)
+const FALLBACK = Object.freeze({
+  'replay.label': '다시 보기', 'replay.skip': '아무 버튼으로 넘기기', 'replay.kmh': '시속 {v}km',
+  'replay.type.normal': '슛', 'replay.type.perfect': '강슛', 'replay.type.header': '헤딩슛', 'replay.type.diving': '다이빙 헤딩', 'replay.type.overhead': '오버헤드킥',
+  'replay.type.volley': '발리슛', 'replay.type.scissor': '가위차기', 'replay.type.curl': '감아차기', 'replay.type.knuckle': '무회전 슛', 'replay.type.chip': '칩슛',
+  'replay.type.low': '땅볼 슛', 'replay.type.special': '필살 슛', 'replay.type.own': '자책골',
+  'notice.equal': '동점!', 'notice.lead': '역전!',
+});

@@ -38,6 +38,23 @@ export const BALANCE_SHOT = {
     },
     aimLatchTicks: 8, // 패스 · 크로스 · 태클: 스틱을 단추와 같은 틱에 놓아도 이 틱(또는 그 누름 길이) 안의 마지막 스틱 방향을 쓴다
     mashPerPressTicks: 2, // 넉다운 연타 1회당 줄어드는 틱
+    // ── 조작 방식 (FOOTBALL2 부록 B.5). 경기 설정 cfg.controlScheme 이 'football' 이면 축구게임식, 그 밖(없음 포함)은 'classic' = 지금까지의 뜻 그대로.
+    // 화면 · 설정의 기본값은 schemeDefault (사람이 고르는 프리셋). 단추의 뜻은 sim/input.js 가 누른 틱의 상황(공 · 공중볼 · 받을 공 · 수비)으로 정한다.
+    schemeDefault: 'football',
+    schemes: ['football', 'classic'],
+    // 전용 패스 단추 (두 프리셋 공통: lob = 로빙 · 크로스, through = 스루). 요청은 reqTicks 틱 동안 맡아 둔다(차는 중 · 받기 직전의 누름)
+    passButtons: {
+      reqTicks: 12,
+      // 로빙: 누른 길이 hold[0]…hold[1] 틱 → 보내고 싶은 거리 dist[0]…dist[1] m. 스틱 ±cone 안에서 그 거리 ±band m 의 동료, 없으면 모든 거리,
+      // 그래도 없으면 스틱 쪽 그 거리의 빈 곳으로 띄운다(spaceAngle). hold[1] 틱이면 저절로 나간다.
+      lob: { hold: [4, 28], dist: [12, 32], band: 7, spaceAngle: 0.6632 },
+      // 크로스 구역(pass.cross.zone)에서 받을 동료가 상자 안에 없을 때: 누른 길이 < zoneHold[0] = 가까운 골대, < zoneHold[1] = 페널티 지점, 그 이상 = 먼 골대
+      cross: { zoneHold: [9, 18] },
+      // 스루: 스틱 ±cone(밖은 coneMax 까지 감점) · minDist–maxDist 의 앞쪽(pass.through.minForward) 동료 가운데
+      // 점수 = 각/cone + distWeight·거리 − runBonus·[앞으로 달리는 중] − callBonus·[침투 신호 p.call 2] + markWeight·붙은 상대 가 가장 작은 선수
+      through: { cone: 0.6109, coneMax: 1.0472, minDist: 4, maxDist: 34, distWeight: 0.01, runBonus: 0.45, callBonus: 0.3, markWeight: 0.3, markRadius: 2.0 },
+    },
+    touch: { swipePx: 28 }, // 터치: B 를 누른 손가락이 이만큼 움직이면 위 = 칩슛, 옆 = 감아차기 (장치 입력이 cmd.shotMod 로 보낸다)
   },
 
   // ───────────────────────────────────────────────────────── 슛
@@ -106,8 +123,37 @@ export const BALANCE_SHOT = {
       curveSpin: 10, // 옆 회전이 이만큼(rad/s) 넘으면 curve 사건을 한 번 낸다
     },
     onTarget: { maxTicks: 180 }, // 유효 슛 판정: 이 틱까지의 예측 경로(physics.predictPath)가 골문 안으로 골라인을 지나는가
-    // 무회전(S2 가 흔들림 · 나머지 값을 더한다): 퍼펙트 + 골까지 minDist m 이상이면 회전 없이 찬다 (style 'knuckle')
-    knuckle: { minDist: 16 },
+    // ── 슛 종류 (FOOTBALL2 5.2) ──
+    // 감아차기(style 'curl'): 차지 minTicks 틱 뒤의 C(또는 cmd.shotMod 'curl' · 보조 단추 mod1)로 그 틱에 찬다. 옆 회전 ±(spinBase + spinPerStat·(기술 − 1)/9) rad/s,
+    // 퍼펙트 ×perfectSpin · 오버 ×overSpin. 빠르기 = 그 틱의 v(t) × speedScale, 오차 × errorScale. 처음 방향은 겨냥한 구석의 골대 바깥
+    // startOutside[0]…[1] m (startDist[0]…[1] m 거리에 맞춰)에서 시작해, 마그누스를 넣은 길이 겨냥점에 닿도록 좌우 각을 할선법 solveIters 번 (오차 solveTol m).
+    // maxBend = 처음 방향이 겨냥점에서 벗어날 수 있는 가장 큰 거리(m) — 먼 거리에서 각이 터무니없이 벌어지지 않게.
+    // topScale = 그 단계 앞구름(shot.spin)에 곱하는 값: 감는 슛은 옆으로 돌지 앞으로 떨어지지 않는다(앞구름이 다 실리면 0.92배 빠르기로는 20 m 에서 골문 높이에 닿지 못한다).
+    curl: {
+      minTicks: 10, spinBase: 38, spinPerStat: 12, perfectSpin: 1.15, overSpin: 0.7, speedScale: 0.92, errorScale: 0.8,
+      startOutside: [0.6, 1.2], startDist: [9, 22], solveIters: 3, solveTol: 0.05, maxBend: 6, topScale: 0.25,
+    },
+    // 칩슛(style 'chip', 킥 sub 'chip'): 차지 minTicks 틱 뒤의 A(또는 cmd.shotMod 'chip' · 보조 단추 mod2). 정점 max(apexMin, gk.reachY + apexOverGK) m 를 넘겨
+    // 골라인 앞 landBefore m 에 떨어뜨린다. 빠르기 ≤ maxSpeed (넘으면 높이는 지키고 수평 빠르기를 줄인다 — 짧게 떨어진다), 백스핀 backspin·v/r.
+    // 등급은 떨어지는 자리의 오차만 바꾼다: ±landErr[등급] m (고르게). solveIters 번 simulateLaunch 로 정점 · 낙하점을 맞춘다.
+    // 오버차지는 벌이다: 골라인 뒤 landErr.over m 에 떨어지도록 길게, 그리고 골라인을 크로스바 위 overClear m 로 지나도록 정점을 올려(overApexMax 까지)
+    // 크로스바를 넘긴다. 그때의 빠르기 상한은 maxSpeed × overSpeedScale.
+    chip: {
+      minTicks: 6, maxSpeed: 18, apexMin: 2.6, apexOverGK: 0.6, landBefore: [0.5, 2.0], backspin: -0.12,
+      landErr: { perfect: 0.3, good: 0.8, weak: 1.4, over: 2.5 }, solveIters: 3, minRange: 3,
+      // 길 위의 골키퍼(옆 gkLateral m 안)의 손 위로 지나게 정점을 올린다 (apexMax 까지): 골키퍼 앞뒤 gk.armReach + 몸 반지름에서는 gk.chip.highY + clearGK,
+      // 머리 위(gk.chip.topReach 안)에서는 gk.reachY + clearGK. 찬 자리–떨어지는 자리의 gkSpan 비율 밖(발밑 · 떨어지는 자리)은 보지 않는다.
+      gkSpan: [0.08, 0.92], gkLateral: 2.5, clearGK: 0.3, apexMax: 4.2,
+      overClear: 0.5, overApexMax: 6.5, overSpeedScale: 1.2,
+    },
+    // 무회전(style 'knuckle'): 퍼펙트 + 강슛 + 골까지 minDist m 이상이면 저절로. 회전 |w| ≤ spinMax(0 으로 찬다), 흔들림 세기 amp m/s² 를
+    // physics.setWobble 로 켠다 (주파수 · 문턱 f1 · f2 · vMin · vFull · wMax · upScale 은 P 흐름의 BALANCE.ball.wobble). 위상은 rand(rng.sim) 세 번.
+    // 흔들린 공이 틀 밖으로 나가지 않게 겨냥을 안쪽으로 당긴다: 옆 |z| ≤ aimMax m, 골라인 높이 ≤ maxHeight m.
+    knuckle: { minDist: 16, spinMax: 3, amp: 15, aimMax: 1.5, maxHeight: 1.5 },
+    // 깔아차기를 일부러(축구게임식): 뗄 때 스틱이 골문 반대쪽으로 pullDeg° 넘게 당겨져 있으면 그 힘 그대로 style 'low' (높이 lowHeight[1], 발사각 ≤ elevation.lowMax).
+    // 스틱이 골문 정반대 ±backDeg° 면 겨냥은 자동(골키퍼 반대쪽).
+    low: { pullDeg: 120, backDeg: 25 },
+    styleStartup: 4, // 감아차기 · 칩슛은 누른 틱에 차는 동작이 시작되어 이 틱 뒤에 공에 닿는다 (등급은 누른 틱)
     // 테두리 예고(FEEL F-09): ticks 틱 안에 골라인을 지날 슛의 예측 교차점이 골대 · 크로스바 안쪽 inside ~ 바깥 outside(크로스바 위는 over) m 이고
     // 빠르기 ≥ minSpeed, 골키퍼가 닿지 못하면 edge 사건 + 슬로 scale × slowTicks (태그 'edge', cooldown 틱에 한 번)
     edge: { ticks: 12, inside: 0.6, outside: 1.5, over: 0.9, minSpeed: 16, scale: 0.5, slowTicks: 12, cooldown: 600 },
@@ -118,14 +164,22 @@ export const BALANCE_SHOT = {
   // ───────────────────────────────────────────────────────── 발리·헤딩 (자동 문맥)
   aerial: {
     reach: 1.8, // 수평 접근 한계
+    lungeSpeed: 8, // 만나는 자리로 몸을 옮기는 빠르기의 위 한계 (m/s)
     windowTicks: 20, // 이 시간 안에 닿을 공만
     minBallY: 0.4,
     lateTicks: 8, // 헤딩 · 발리 안내가 꺼진 뒤 이 틱 안에 누른 K · J 는 늦은 헤딩 누름 — 슬라이딩 · 잽으로 바꾸지 않고 버린다 (verify-gameplay)
-    volley: { yMin: 0.4, yMax: 1.2, speedScale: 1.08, errorScale: 1.4 },
+    // 공중 슛(B)의 종류는 shoot.startAerial 이 위에서부터 고른다 (FOOTBALL2 5.3): 오버헤드 → 다이빙 헤딩 → 가위차기 → 헤딩 → 발리.
+    volley: { yMin: 0.4, yMax: 1.2, speedScale: 1.08, errorScale: 1.4, reach: 1.2 }, // reach = 만나는 자리까지의 수평 거리(m) — 넘으면 높이에 맞는 헤딩(달려들어 머리로)
     header: { yMin: 1.2, yMax: 2.5, speedScale: 0.85, errorScale: 1.2 },
-    overhead: { yMin: 0.9, yMax: 2.0, facingAway: 1.7453, speedScale: 1.12, errorScale: 1.8 },
+    // 오버헤드: 공 yMin–yMax m, 골문을 facingAway(100°) 넘게 등졌거나 스틱을 골문 반대로 pullAway(120°) 넘게 당기면서 minAway(70°) 넘게 등졌을 때
+    overhead: { yMin: 0.9, yMax: 2.2, facingAway: 1.7453, pullAway: 2.0944, minAway: 1.2217, speedScale: 1.12, errorScale: 1.8 },
+    // 다이빙 헤딩: 공 yMin–yMax m, 만나는 자리까지 reachMin–reachMax m, 선수 빠르기 ≥ minSpeed, 몸 방향과 공 쪽 ±cone. 찬 뒤 downTicks 틱 엎드렸다 getupTicks 틱 일어난다(넉다운 아님)
+    diving: { yMin: 0.4, yMax: 1.0, reachMin: 1.2, reachMax: 2.4, minSpeed: 4, cone: 1.0472, speedScale: 0.95, errorScale: 1.3, downTicks: 40, getupTicks: 18, lungeSpeed: 12 },
+    // 가위차기(옆 발리): 공 yMin–yMax m, 공이 오는 길과 몸 방향의 각 ≥ sideAngle(60°), 만나는 자리까지 ≤ reach m
+    scissor: { yMin: 0.6, yMax: 1.4, sideAngle: 1.0472, reach: 1.4, speedScale: 1.05, errorScale: 1.5 },
+    leadExtra: 1, // 공중 슛의 상태는 접촉 틱보다 이만큼 먼저 시작한 셈으로 친다(준비 동작 5.7 — 공중 창 판정은 그대로)
     // 공중 슛의 예고 슬로(태그 'aerial', FEEL F-13): 접촉 lead 틱 전부터. 배율 · 길이는 BALANCE.feel.classes[cls].slowmo, 없으면 이 값
-    slow: { overhead: { lead: 10, scale: 0.35, ticks: 18 } },
+    slow: { overhead: { lead: 10, scale: 0.35, ticks: 18 }, diving: { lead: 8, scale: 0.5, ticks: 10 }, scissor: { lead: 8, scale: 0.5, ticks: 12 } },
     // 공중 슛의 겨냥: 골라인에서의 목표 높이 height m. 발사각은 shoot.js 의 할선법(solveMax 까지), 오차를 더한 뒤 [elMin, elMax] 로 자른다
     aim: { height: 1.2, solveMax: 0.5, elMin: -0.35, elMax: 0.6 },
     timing: { perfectTicks: 4, perfectSpeedScale: 1.1, sloppySpeedScale: 0.8, sloppyErrorScale: 2.0, okSpeedScale: 1.0, okErrorScale: 1.3 }, // ok = 크로스에 미리 준비한 누름
@@ -165,10 +219,13 @@ export const BALANCE_SHOT = {
     hardShot: { speed: 27, catchCut: 3 },
     // 슛 읽기(FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 땅 슛은 찬 자리–골라인 거리의 이 비율을 날아온 뒤에야 골키퍼가 읽기 시작한다
     // (keeper.shotOnGoal — 그 뒤에 반응 시간 reactionTicks 가 돈다). 세게 맞은 공일수록 늦게 읽힌다. 단계 shot.band 별, 확률 아님.
-    read: { tap: 0, half: 0, full: 0.3, perfect: 0.53, over: 0 },
+    read: { tap: 0, half: 0, full: 0.3, perfect: 0.6, over: 0 },
     // 슈퍼세이브(FEEL F-08): 퍼펙트 · 오버헤드 · 발리 · 정확 헤딩 · minDist m 밖에서 찬 빠르기 ≥ speed 의 풀차지를 막았거나 손끝 세이브면 save.super.
     // 쳐낸 슈퍼세이브에는 결과 슬로 scale × ticks (태그 'save')
     superSave: { speed: 27, minDist: 12, scale: 0.4, ticks: 12 },
+    // 칩슛(shot.style 'chip')은 머리 위로 넘어가는 공: 높이 highY m 위에서는 손이 닿는 수평 거리가 줄어 reachY 에서 topReach m (머리 바로 위만).
+    // 달려 나온 골키퍼의 앞 1.4 m · 높이 2.6 m 를 지나는 공까지 잡지 않게 — 골라인에 서 있는 골키퍼는 떨어지는 낮은 공을 그대로 잡는다.
+    chip: { highY: 1.9, topReach: 0.45 },
     // 결정 순간 슬로(FEEL F-08): 슈퍼세이브감인 유효 슛에 다이빙을 시작했고 접촉까지 minLead 틱 이상 남았으면 scale × ticks (태그 'save', cooldown 틱에 한 번)
     saveSlow: { scale: 0.5, ticks: 12, minLead: 6, cooldown: 900 },
   },

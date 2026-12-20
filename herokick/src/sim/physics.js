@@ -7,7 +7,7 @@
 //   copyBall 이 모두 복사하므로 predictBall · predictPath · ballLanding · simulateLaunch 가 흔들림까지 실제 길과 같다.
 //   setWobble(b, wob)            무회전 흔들림을 켠다 (ballKick 뒤에 부른다 — ballKick · ballGive · ballFree 가 끈다)
 //   kickRollFraction(match, x, z, v0)  땅볼의 앞구름 비율 f (ω = f · v0 / r). ballKick 에 spin 을 주지 않은 땅볼이 이 회전으로 나간다
-//   ballCushion(match, p, rel, dx, dz, heavy)  조절된 첫 터치 (actions.trapBall 이 ballGive 뒤에 부른다)
+//   ballCushion(match, p, rel, dx, dz, heavy, inX, inZ)  조절된 첫 터치 (actions.trapBall 이 ballGive 뒤에 부른다. (inX, inZ) = 받기 전 공의 상대 속도)
 //   kick 사건의 칸 band (meta.band, 기본 null). steal 사건의 cls 는 how 로 고른다(stealCls). touch 사건 (드리블 터치마다).
 //
 // 공중:  a = −g ŷ − k|v|v + M (k/0.012) (ω × v) (+ 무회전 흔들림),  부분 스텝 0.15 m (최대 8)
@@ -57,7 +57,9 @@ export function makeBall() {
  * ballKick 이 흔들림을 끄므로 그 뒤에 부른다. 주파수 · 문턱은 BALANCE.ball.wobble.
  */
 export function setWobble(b, wob) {
-  b.wob = wob ? { t0: wob.t0, A0: wob.A0, p1: wob.p1, p2: wob.p2, p3: wob.p3 } : null;
+  // 숫자가 아닌 값(빠진 BALANCE 칸 등)이 들어오면 켜지 않는다 — 그대로 두면 airStep 의 가속이 NaN 이 되어 공 자리가 깨진다
+  const ok = !!wob && Number.isFinite(wob.A0) && Number.isFinite(wob.p1) && Number.isFinite(wob.p2) && Number.isFinite(wob.p3);
+  b.wob = ok ? { t0: Number.isFinite(wob.t0) ? wob.t0 : 0, A0: wob.A0, p1: wob.p1, p2: wob.p2, p3: wob.p3 } : null;
   b.wobT = 0;
 }
 
@@ -84,7 +86,7 @@ function syncRoll(s) {
   s.wx = s.vz / r; s.wz = -s.vx / r;
 }
 
-/** steal 사건의 cls (FEEL F-15): 가로채기 · 발 뻗기 steal_light, 슬라이딩이 공을 따냄 tackle_clean, 나머지 steal. 시간(히트스톱)은 지금처럼 'steal'. */
+/** steal 사건의 cls (FEEL F-15): 가로채기 · 발 뻗기 steal_light, 슬라이딩이 공을 따냄 tackle_clean, 나머지 steal. 시간(히트스톱)도 그 등급으로 건다. */
 function stealCls(how) {
   return how === 'intercept' || how === 'poke' ? 'steal_light' : how === 'slide' ? 'tackle_clean' : 'steal';
 }
@@ -118,7 +120,7 @@ function releaseOwner(match) {
 
 /** 드리블 터치 상태를 비운다: 다음 드리블 틱에 바로 첫 터치 (core.touch = 지난 틱, touchPush = 계획한 주기, touchN = 터치 수). */
 function resetTouch(core) {
-  core.touch = 0; core.touchPush = 0; core.touchN = 0; core.lost = 0; core.gather = 0;
+  core.touch = 0; core.touchPush = 0; core.touchN = 0; core.lost = 0; core.gather = 0; core.recv = 0; core.recvFt = 0;
 }
 
 function touch(match, p) {
@@ -164,7 +166,7 @@ export function ballGive(match, p, how, stealHow) {
     const victim = from >= 0 ? from : (prevTeam >= 0 && prevTeam !== p.team ? prevPlayer : -1);
     const sHow = stealHow || 'poke';
     emit(match, 'steal', { by: p.id, from: victim, how: sHow, x: b.x, y: b.y, z: b.z, cls: stealCls(sHow) });
-    applyFeel(match, 'steal', { attacker: p.id, victim, ball: true });
+    applyFeel(match, stealCls(sHow), { attacker: p.id, victim, ball: true });
     match.teams[p.team].stats.steals += 1;
     p.rec.steals += 1;
   }
@@ -779,8 +781,9 @@ function dribble(match) {
     b.y = r; b.vy = 0; b.settle = 0;
     if (!free) {
       carry(p, b, dt, windup ? DR.offsetCharge : DR.offsetRun, windup);
-      core.touch = 0; core.touchPush = 0;
-    } else if (Math.hypot(b.x - p.x, b.z - p.z) > DT.reach) {
+      core.touch = 0; core.touchPush = 0; core.recv = 0;
+    } else if (core.recv > 0) receiveStep(match, p, b, dt, surfaceAt(match, b.x, b.z));
+    else if (Math.hypot(b.x - p.x, b.z - p.z) > DT.reach) {
       carry(p, b, dt, DT.gapRun, true);                      // 발이 닿지 않는 공(뺏은 직후): 끌어온다
       core.touch = 0; core.touchPush = 0;
     } else touchStep(match, p, b, dt, surfaceAt(match, b.x, b.z));
@@ -791,7 +794,8 @@ function dribble(match) {
   b.wy = 0;
   projectLegal(match, b, false);
   const d = Math.hypot(b.x - p.x, b.z - p.z);
-  if (free && b.grounded && d > DT.exposeLead && core.gather <= 0) b.exposed = Math.max(b.exposed, DT.exposeHold);
+  // 스스로 길게 친 공은 노출이고, 받기 보호도 거기서 끝난다 (FOOTBALL2 2.3)
+  if (free && b.grounded && d > DT.exposeLead && core.gather <= 0) { b.exposed = Math.max(b.exposed, DT.exposeHold); p.protect = 0; }
   if (d > DR.controlRadius && core.gather <= 0) {
     core.lost += b.ts;
     if (core.lost >= DR.lostTicks) { core.lost = 0; dropBallFrom(match, p, 'lost'); }
@@ -802,22 +806,68 @@ function dribble(match) {
  * 조절된 첫 터치 (3.6절) — 받은 틱에 ballGive 뒤에 부른다. 공은 그 자리에서 선수 속도 + (dx, dz) · s 로 나간다 ((dx, dz) = 단위 벡터)
  * (s = clamp(cushion.k · rel, min, max), heavy 면 × heavyScale + 노출). cushion.ticks 틱 뒤부터 드리블 터치가 발 앞으로 가져온다.
  * 떠 있는 공(가슴 · 허벅지)은 그 높이에서 vy = 0 으로 시작해 몸 앞에 붙어 떨어진다 — b.settle = 땅에 닿기까지의 틱.
+ * (inX, inZ) = 받기 직전 선수에 대한 공의 속도. 땅볼이 아직 cushion.footReach 밖에서 다가오는 중이면 그 속도로 계속 굴러오고(받는 중),
+ * 발에 닿는 틱에 첫 터치가 들어간다 — 주지 않으면 바로 죽인다.
+ * ft > 0 이면 방향 퍼스트터치 (2.11절): (dx, dz) 쪽으로 ft m 를 굴러가 서는 속도로 내보낸다 (무거운 터치의 노출은 firstTouch.exposed 틱).
  */
-export function ballCushion(match, p, rel, dx, dz, heavy) {
+export function ballCushion(match, p, rel, dx, dz, heavy, inX = 0, inZ = 0, ft = 0) {
   const b = match.ball;
   if (b.mode !== 'owned' || b.owner !== p.id) return;
   const core = match.core;
   const C = TR.cushion;
   const r = ballRadius(b);
+  core.recvFt = ft > 0 ? ft : 0;
   if (b.y > r + AIR_EPS) {
     b.vy = 0;
     b.settle = Math.max(1, Math.ceil(60 * Math.sqrt((2 * (b.y - r)) / pitchOf(match).gravity)));
-  } else {
-    const s = clamp(C.k * rel, C.min, C.max) * (heavy ? C.heavyScale : 1);
-    b.vx = p.vx + dx * s; b.vz = p.vz + dz * s;
-    core.touch = 0; core.touchPush = C.ticks;
+    if (heavy) b.exposed = Math.max(b.exposed, ft > 0 ? TR.firstTouch.exposed : DR.exposed.trapTicks);
+    return;
   }
-  if (heavy) b.exposed = Math.max(b.exposed, DR.exposed.trapTicks);
+  const ox = b.x - p.x; const oz = b.z - p.z;
+  if (Math.hypot(ox, oz) > C.footReach && ox * inX + oz * inZ < 0) {
+    // 아직 발이 닿지 않는 거리에서 다가오는 공: 굴러오게 둔다 (dribble 의 receiveStep 이 발에 닿는 틱에 힘을 죽인다)
+    b.vx = p.vx + inX; b.vz = p.vz + inZ;
+    core.recv = C.recvTicks; core.recvHeavy = !!heavy; core.recvDx = dx; core.recvDz = dz;
+    core.touch = 0; core.touchPush = C.ticks;
+    return;
+  }
+  cushionNow(match, p, b, rel, dx, dz, heavy);
+}
+
+/** 첫 터치의 속도를 준다. 오던 쪽(몸 쪽)으로 죽이는 공은 몸 중심 under m 앞에서 서도록 s 를 자른다 — 몸을 지나 뒤로 흐르지 않게. */
+function cushionNow(match, p, b, rel, dx, dz, heavy) {
+  const core = match.core;
+  const C = TR.cushion;
+  let s = clamp(C.k * rel, C.min, C.max) * (heavy ? C.heavyScale : 1);
+  const ft = core.recvFt || 0;
+  const ox = p.x - b.x; const oz = p.z - b.z;
+  const d = Math.hypot(ox, oz);
+  if (ft > 0 && !heavy) {
+    // 방향 퍼스트터치: 스틱 쪽으로 ft m 굴러가 선다 (v = √(2 a ft))
+    s = Math.sqrt(2 * surfaceAt(match, b.x, b.z).slideDecel * DT.decelScale * ft);
+  } else if (!heavy && d > 1e-6 && (ox * dx + oz * dz) / d > C.stickMin) {
+    const a = surfaceAt(match, b.x, b.z).slideDecel * DT.decelScale;
+    s = Math.min(s, Math.sqrt(2 * a * Math.max(0, d - C.under)));
+  }
+  b.vx = p.vx + dx * s; b.vz = p.vz + dz * s;
+  core.touch = 0; core.touchPush = C.ticks; core.recv = 0; core.recvFt = 0;
+  if (heavy) b.exposed = Math.max(b.exposed, ft > 0 ? TR.firstTouch.exposed : DR.exposed.trapTicks);
+}
+
+/** 받는 중의 한 틱: 공은 굴러오던 그대로(구름 감속) 오고, 발에 닿으면 — 또는 더 가까워지지 않거나 recvTicks 가 다 되면 — 첫 터치. */
+function receiveStep(match, p, b, dt, surf) {
+  const core = match.core;
+  const sp = Math.hypot(b.vx, b.vz);
+  if (sp > 0) {
+    const ns = sp - surf.ballFriction * dt;
+    if (ns <= 0) { b.vx = 0; b.vz = 0; } else { b.vx *= ns / sp; b.vz *= ns / sp; }
+  }
+  b.x += b.vx * dt; b.z += b.vz * dt;
+  core.recv -= b.ts;
+  core.touch = 0;
+  const ox = b.x - p.x; const oz = b.z - p.z;
+  const rx = b.vx - p.vx; const rz = b.vz - p.vz;
+  if (core.recv <= 0 || Math.hypot(ox, oz) <= TR.cushion.footReach || ox * rx + oz * rz >= 0) cushionNow(match, p, b, Math.hypot(rx, rz), core.recvDx, core.recvDz, core.recvHeavy);
 }
 
 function held(match) {

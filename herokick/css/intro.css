@@ -1,15 +1,15 @@
-/* css/intro.css — 주인: ui. 타이틀 등장 연출 (src/ui/intro.js · screens/title.js) 과 시연 띠 (scenes/menu.js). 클래스 머리말은 ti-.
-   --t = 1280 x 720 설계 칸 하나. 한 번뿐인 움직임(쾅 · 번쩍 · 흔들림)은 intro.js 의 Web Animations 가 내고, 여기는 놓임새와 되풀이만 둔다. */
+/* css/intro.css — 주인: ui. 타이틀 등장 연출과 시연 띠 (src/ui/intro.js · screens/title.js). 클래스 머리말은 ti-.
+   --t = 1280 x 720 설계 칸 하나. 한 번뿐인 움직임(쾅 · 번쩍 · 흔들림)은 intro.js 의 Web Animations, 여기는 놓임새와 되풀이. */
 .ti-root, .ti-pre, .ti-demo { --t: min(calc(100vw / 1280), calc(var(--hk-scale, 1) * 1px)); font-family: var(--font-ui); color: #ffe9a8; overflow: hidden; }
 .ti-root { cursor: pointer; background: #07060a; }
 .ti-root > div, .ti-stage > *, .ti-bg > *, .ti-lock > *, .ti-pre > *, .ti-demo > * { position: absolute; }
-.ti-stage, .ti-bg, .ti-shade, .ti-fx, .ti-flash, .ti-gate, .ti-vid { inset: 0; width: 100%; height: 100%; }
+.ti-stage, .ti-bg, .ti-shade, .ti-fx, .ti-flash, .ti-gate { inset: 0; width: 100%; height: 100%; }
 .ti-stage { will-change: transform; }
 
 /* 키아트: 위쪽 하늘이 제목 자리. 살짝 크게 깔아 흔들려도 가장자리가 비지 않는다 */
 /* 넓은 화면(폰 가로)에서는 그림 · 영상을 1.9 : 1 까지만 넓힌다 — 더 넓히면 공이 아래로 잘린다. 남는 양옆은 옻칠 */
-.ti-bg, .ti-vid { margin: 0 auto; width: min(100%, calc(1370px * var(--hk-scale, 1))); }
-.ti-bg { transform-origin: 50% 11.1%; }     /* 여기를 축으로 0.9174 배 하면 영상의 마지막 그림과 겹친다 */
+.ti-bg { margin: 0 auto; width: min(100%, calc(1370px * var(--hk-scale, 1))); }
+.ti-bg { transform-origin: 50% 11.1%; }     /* 여기를 축으로 1 / 1.09 배 하면 화면에 꽉 찬 영상과 겹친다 */
 .ti-art { left: -4.5%; top: -1%; width: 109%; height: 109%; object-fit: cover; object-position: 50% 0; transform-origin: 50% 0; }
 .ti-live .ti-art { animation: ti-drift 26s ease-in-out infinite alternate; }
 @keyframes ti-drift { to { transform: translate(1.2%, -1%) scale(1.05); } }
@@ -32,7 +32,7 @@
 .ti-tag { left: calc(-320 * var(--t)); top: calc(194 * var(--t)); width: calc(640 * var(--t)); text-align: center; white-space: nowrap; font: max(9px, calc(17 * var(--t))) / 1 var(--font-title); letter-spacing: 0.5em; text-indent: 0.5em; color: #fff3cf; text-shadow: 0 0 calc(8 * var(--t)) #000, 0 calc(2 * var(--t)) 0 #000; }
 
 /* 붓 베기 · 번쩍 */
-.ti-slash { left: -10%; top: calc(200 * var(--t)); width: 120%; height: calc(66 * var(--t)); opacity: 0; transform-origin: 0 50%; pointer-events: none; background: linear-gradient(#000 14%, #ffd76a 36%, #fff 50%, #ffd76a 64%, #000 86%); clip-path: polygon(0 50%, 62% 6%, 100% 40%, 100% 60%, 62% 94%); }
+.ti-slash { left: -10%; top: 56%; width: 120%; height: calc(150 * var(--t)); opacity: 0; transform-origin: 0 50%; pointer-events: none; background: linear-gradient(#0a0608 30%, #e8b84a 43%, #fff6cf 50%, #e8b84a 57%, #0a0608 70%); clip-path: polygon(0 52%, 5% 36%, 23% 24%, 21% 31%, 49% 12%, 47% 20%, 75% 3%, 100% 34%, 97% 50%, 100% 68%, 71% 97%, 73% 87%, 45% 85%, 47% 78%, 21% 73%, 5% 62%); }
 .ti-flash { opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 22%, #fff, #fff3c4 30%, rgba(255, 200, 90, 0.7) 62%, rgba(255, 170, 60, 0.35)); }
 .ti-fx { pointer-events: none; }
 #hk-screens > .ti-over { position: absolute; inset: 0; z-index: 4; pointer-events: none; }      /* 시작 누름의 빛: 타이틀이 닫혀도 남는다 */
@@ -65,8 +65,17 @@
 @keyframes ti-pulse { to { opacity: 0.32; } }
 .ti-open .ti-gline { visibility: hidden; }
 .ti-open .ti-gseal { animation: ti-pulse 0.35s ease-in-out infinite alternate; }
-.ti-vid { object-fit: cover; object-position: 50% 0; opacity: 0; transition: opacity 0.12s linear; background: #000; }
-.ti-vid.ti-on { opacity: 1; }
+/* 영상의 틀: 영상 · 주사선과 알갱이(.ti-grn — 늘인 영상의 무른 데를 가린다) · 위아래 검은 띠와 가장자리 어둠(::after — 붓이 가를 때 intro.js 가 걷는다) */
+.ti-film { overflow: hidden; background: #000; }
+.ti-pre > .ti-film { opacity: 0; }      /* 문 뒤에서 돌기를 기다린다. 돌면 타이틀의 그림 칸으로 옮겨져 거기서 보인다 */
+.ti-film > *, .ti-film::after { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ti-vid { object-fit: cover; object-position: 50% 0; transform: translateY(-0.14%); }      /* 영상의 그림이 키아트보다 1 px 낮다 (1280 x 720 에서 잼) */
+.ti-grn { inset: -36px; width: auto; height: auto; background: var(--g, none), repeating-linear-gradient(rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px); animation: ti-grain 0.28s steps(1) infinite; }
+@keyframes ti-grain { 25% { transform: translate(23px, -30px); } 50% { transform: translate(-31px, 12px); } 75% { transform: translate(13px, 27px); } }
+.ti-film::after { content: ''; background: linear-gradient(#000 5.6%, transparent 5.6% 94.4%, #000 94.4%), radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0, 0, 0, 0.55)); }
+/* 키아트와 같은 칸에 깐다. 영상만 도는 동안(.ti-wait)에는 로고 · 안내 · 그늘을 감춘다 */
+.ti-bg > .ti-film { left: -4.5%; top: -1%; width: 109%; height: 109%; }
+.ti-wait .ti-stage > :not(.ti-bg), .ti-wait .ti-lock > * { opacity: 0; }
 
 /* 시연 띠 (경기 위) */
 #hk-system > .ti-demo { position: absolute; inset: 0; pointer-events: none; }
@@ -76,7 +85,7 @@
 /* 세로 화면: 그림을 가로 띠로 두고 위아래는 옻칠 */
 @media (orientation: portrait) {
   .ti-root, .ti-pre, .ti-demo { --t: calc(100vw / 620); }
-  .ti-bg, .ti-vid { top: 27%; width: 100%; height: 62vw; }
+  .ti-bg { top: 27%; width: 100%; height: 62vw; }
   .ti-lock { top: calc(200 * var(--t)); }
   .ti-go { bottom: 22%; }
 }

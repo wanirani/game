@@ -13,10 +13,11 @@ import {
   TICK, col, rnd, clamp, makeOpts, resetOpts, brush, scatter, star, sparks, lines, puff, rays, elementBurst, elementLook, specialColors,
 } from './elements.js';
 import { groundRing, vRing } from './shock.js';
-import { IMPACT_PRESETS, RELEASE_STOP, impactPoint, saveImpactPoint } from './impacts.js';
+// impacts.js(필살 임팩트 다섯) · ents.js(개체 모습)는 경기 장면에서만 쓴다 — load() 가 처음 받는다 (타이틀까지의 받기에 들지 않게)
+const RELEASE_STOP = (BALANCE.feel.classes.special_release.hitStop || 12) * TICK;
+let IMPACT_PRESETS = null, impactPoint = null, saveImpactPoint = null;
 import { HAZARD_PRESETS, HazardFx, hazardEvent } from './hazardfx.js';
 import { auraFrame } from './archetypes.js';
-import { EntViews } from './ents.js';
 import { BallFx } from './ballfx.js';
 import { Screen2D } from './screen.js';
 import { Decals } from './decals.js';
@@ -133,7 +134,6 @@ const PRESETS = {
   land_hard: (fx, x, y, z, o) => { puff(fx, x, z, 9, fx.dustHex, 1, 3, 0.3, 0.9, 0.55, o); groundRing(fx, x, z, 0.3, 1.6, 0.35, fx.dustHex, 0.8); },
   slide_dust: (fx, x, y, z, o) => puff(fx, x, z, 8, fx.dustHex, 0.5, 2, 0.25, 0.8, 0.6, o),
   ...HAZARD_PRESETS,
-  ...IMPACT_PRESETS,
 };
 
 // ── Fx ───────────────────────────────────────────────────────────────────────
@@ -146,7 +146,7 @@ export class Fx {
     this.streak = new StreakPool(384);
     this.rings = new RingPool(128);
     this.decals = new Decals();
-    this.entViews = new EntViews();
+    this.entViews = { group: new THREE.Group(), templates: null, sync() {}, tick() {}, draw() {}, clear() {}, onSummon() {} };   // load() 가 진짜로 바꾼다
     this.ballFx = new BallFx();
     this.hazardFx = new HazardFx();
     this.root = new THREE.Group();
@@ -186,8 +186,14 @@ export class Fx {
   async load(info) {
     if (this.feel === NO_FEEL) {
       // 타격감 다리와 접촉 그림은 경기 장면에서만 쓴다 — 여기서 처음 받는다 (타이틀까지의 받기에 들지 않게)
-      const [feel, shots] = await Promise.all([import('./feel.js'), import('./shotfx.js')]);
+      const [feel, shots, imp, ents] = await Promise.all([import('./feel.js'), import('./shotfx.js'), import('./impacts.js'), import('./ents.js')]);
       for (const k in shots.SHOT_PRESETS) PRESETS[k] = shots.SHOT_PRESETS[k];
+      for (const k in imp.IMPACT_PRESETS) PRESETS[k] = imp.IMPACT_PRESETS[k];
+      IMPACT_PRESETS = imp.IMPACT_PRESETS; impactPoint = imp.impactPoint; saveImpactPoint = imp.saveImpactPoint;
+      const views = new ents.EntViews();
+      views.templates = this.entViews.templates;
+      this.root.remove(this.entViews.group); this.root.add(views.group);
+      this.entViews = views;
       this.feel = feel.createFeel(this, this._ctx);
     }
     try {
@@ -559,7 +565,7 @@ export class Fx {
         e.kind = ev.ultimate ? 'ultimate' : ev.kind;
       }
     } else if (ev.phase === 'release') {
-      if (ev.kind !== 'save' && ev.impact && IMPACT_PRESETS['imp_' + ev.impact]) {
+      if (ev.kind !== 'save' && ev.impact && IMPACT_PRESETS && IMPACT_PRESETS['imp_' + ev.impact]) {
         if (typeof ev.dx === 'number') { o.dx = ev.dx; o.dz = ev.dz; }
         o.ev = ev;
         const P = impactPoint(ev, m, this._q);
@@ -603,7 +609,7 @@ export class Fx {
     let sp = null;
     try { sp = getSpecial(ev.saveId); } catch { sp = null; }
     const impact = sp && sp.choreo && sp.choreo.impact;
-    if (!impact || !IMPACT_PRESETS['imp_' + impact]) return;
+    if (!impact || !IMPACT_PRESETS || !IMPACT_PRESETS['imp_' + impact]) return;
     resetOpts(o);
     o.match = m;
     this._paint(o, ev.saveId, null);

@@ -1491,6 +1491,134 @@
    ],
    "hero": null,
    "job_id": "0c9c0b86,11db4f5e,1116a28c,860f286a,928c2d52,e04f6c7c,bab1f215,960397a5"
+  },
+  {
+   "id": "L0092",
+   "date": "2026-12-20",
+   "phase": "1",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "redo-batch R02-R11: bright sporty menu backgrounds x10 (quick cup dream practice settings bracket league worldcup career edit) 1.5k 16:9 places",
+   "quoted": 10,
+   "charged": 10,
+   "keys": [
+    "ui/bg_quick.webp",
+    "ui/bg_cup.webp",
+    "ui/bg_dream.webp",
+    "ui/bg_practice.webp",
+    "ui/bg_settings.webp",
+    "ui/bg_bracket.webp",
+    "ui/bg_league.webp",
+    "ui/bg_worldcup.webp",
+    "ui/bg_career.webp",
+    "ui/bg_edit.webp"
+   ],
+   "hero": null,
+   "job_id": "b2014d76,63e197af,1f17bb1b,8ef4025c,7626be3a,446862c4,897f1624,b4b4cfef,3a6842df,621a42d2"
+  },
+  {
+   "id": "L0093",
+   "date": "2026-12-20",
+   "phase": "1",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "redo-batch R12: crest chn dragon head x2 (A side profile ref emblem_kor, B front face no ref) 2k 1:1 transparent",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "ui/emblem_chn.webp"
+   ],
+   "hero": null,
+   "job_id": "6e73b0a3,8e11d826"
+  },
+  {
+   "id": "L0094",
+   "date": "2026-12-20",
+   "phase": "1",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "redo-batch R13: flag chn flat-on, dragon head (ref new chn crest job 6e73b0a3) 2k 3:2 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "ui/flag_chn.webp"
+   ],
+   "hero": null,
+   "job_id": "c331291c-4f85-4cba-b8bb-8933ecc72d87"
+  },
+  {
+   "id": "L0095",
+   "date": "2026-12-20",
+   "phase": "1",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "redo-batch R17: yi_sunsin captain design brighter x2 (cobalt coat, light steel, crimson sash, mid-tone values) 2k 3:4 characters opaque no ref",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "heroes/yi_sunsin.glb"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "5007c081,fce28812"
+  },
+  {
+   "id": "L0096",
+   "date": "2026-12-20",
+   "phase": "1",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "redo-batch R18: bg_watch + bg_help bright sporty 1.5k 16:9 places",
+   "quoted": 2,
+   "charged": 2,
+   "keys": [
+    "ui/bg_watch.webp",
+    "ui/bg_help.webp"
+   ],
+   "hero": null,
+   "job_id": "b228f3c0,d66ff1f1"
+  },
+  {
+   "id": "L0097",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": null,
+   "model": "nano_banana_3",
+   "args": "correction: 8 calls x 0.75 missing from ledger, Higgsfield transactions 2026-12-20 02:40:26-02:48:58 UTC (direction-sample time, no manifest names the jobs)",
+   "quoted": 6,
+   "charged": 6,
+   "keys": [],
+   "hero": null,
+   "job_id": null,
+   "note": "reconciled by stage1 redo agent from transactions; FABLE 11 gap note"
+  },
+  {
+   "id": "L0098",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": null,
+   "model": "seedream_5_5",
+   "args": "correction: 4 calls x 1.5 missing from ledger, transactions 2026-12-20 02:39:22-02:40:27 UTC (same session as the nano_banana_3 calls)",
+   "quoted": 6,
+   "charged": 6,
+   "keys": [],
+   "hero": null,
+   "job_id": null,
+   "note": "reconciled from transactions"
+  },
+  {
+   "id": "L0099",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": null,
+   "model": "seed_audio",
+   "args": "correction: set2d-trial voice lines billed 0.1 + 0.3 (transactions 02:17:35/02:17:36) against 0.1 + 0.1 in L0065/L0066",
+   "quoted": 0.2,
+   "charged": 0.2,
+   "keys": [],
+   "hero": null,
+   "job_id": null,
+   "note": "reconciled from transactions"
   }
  ]
 }

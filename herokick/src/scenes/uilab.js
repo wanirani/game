@@ -1,6 +1,6 @@
 // src/scenes/uilab.js — UI 실험실 (ARCHITECTURE 16.2절). 담당 ui.
 // 항목: 화면 15개(1.10절) + 화면의 갈래(컵 설정 · 우승, 드림팀 영웅 고르기, 수련 결과, 묻기 창, 수련 과제 판)
-//       + hud:<회전목마 장면> + cutin:<영웅 id>.
+//       + hud:<회전목마 장면> + cutin:<영웅 id> + cutin:<영웅 id>@<갈래> (컷인의 갈래 표본: 슛 · 돌파 · 수비 · 세이브 · 격돌 · 짧은 띠).
 // 화면은 가짜 자료(mockSummary · 가짜 경기 · 가짜 대진표 T.sampleCup)로 채워 띄운다. 화면을 닫는 누름(고르기 · 뒤로)이 와도
 // 같은 항목을 다시 띄운다(실험실이니 흐름으로 넘어가지 않는다). 일시정지 · 하프타임 덮개 뒤에는 회전목마 경기를 돌린다.
 // HUD · 컷인 항목은 회전목마(18.3절)를 진짜 렌더 모듈(stage · chars · fx · camera · HUD)로 돌린다. 컷인은 그 영웅의
@@ -55,7 +55,7 @@ function createSession(ctx) {
   const s = {
     item: null, seq: 0, mods: null, car: null, begun: false, reloading: null,
     loop: null, offs: [], panel: null, done: false, resolve: null,
-    drill: null, touchOn: false, paused: false,
+    drill: null, touchOn: false, paused: false, cut: null,
   };
   const promise = new Promise((res) => { s.resolve = res; });
 
@@ -71,7 +71,23 @@ function createSession(ctx) {
     return s.mods;
   }
 
-  function cutinItems() { return heroes.map((h) => 'cutin:' + h.id); }
+  /** 컷인의 갈래 표본 'cutin:<영웅 id>@<갈래>': 갈래마다 이름이 가장 긴 필살기(넘침의 가장 나쁜 경우) + 격돌 · 짧은 띠 */
+  function cutinVariants() {
+    const out = [];
+    for (const kind of ['shot', 'dribble', 'defense', 'save']) {
+      let best = null;
+      for (const h of heroes) {
+        const sp = (data.heroSpecials(h.id) || {})[kind];
+        if (sp && (!best || sp.name.length > best.n)) best = { id: h.id, n: sp.name.length };
+      }
+      if (!best) continue;
+      out.push(`cutin:${best.id}@${kind}`);
+      if (kind === 'save') out.push(`cutin:${best.id}@clash`);
+      if (kind === 'shot') out.push(`cutin:${best.id}@short`);
+    }
+    return out;
+  }
+  function cutinItems() { return [...heroes.map((h) => 'cutin:' + h.id), ...cutinVariants()]; }
   function hudItems() { return s.mods ? s.mods.mock.CAROUSEL_SCENES.map((id) => 'hud:' + id) : []; }
   function allItems() {
     return [...SCREEN_IDS, ...VARIANTS, ...DRILL_IDS.map((d) => 'drill:' + d), ...hudItems(), ...cutinItems()];
@@ -209,6 +225,16 @@ function createSession(ctx) {
     return sp.shot || sp.dribble || sp.defense || sp.save || null;
   }
 
+  /** 컷인 항목의 속: '<영웅 id>' (궁극기, 없으면 첫 필살기) 또는 '<영웅 id>@<갈래>' (shot · dribble · defense · save · ultimate · clash · short) */
+  function cutinSpec(spec) {
+    const [heroId, kind] = String(spec).split('@');
+    let sps = null;
+    try { sps = data.heroSpecials(heroId); } catch { sps = null; }
+    if (!sps) return { heroId, kind: kind || '', sp: null };
+    const sp = kind === 'clash' ? sps.save : kind === 'short' ? (sps.shot || heroSpecial(heroId)) : kind ? sps[kind] : heroSpecial(heroId);
+    return { heroId, kind: kind || '', sp: sp || null };
+  }
+
   // ── 화면 ──
 
   function clearScreen() {
@@ -266,7 +292,7 @@ function createSession(ctx) {
     if (item.startsWith('hud:')) {
       await runCarousel({ scenes: [item.slice(4)] }, seq);
     } else if (item.startsWith('cutin:')) {
-      const sp = heroSpecial(item.slice(6));
+      const sp = cutinSpec(item.slice(6)).sp;
       if (sp) await runCarousel({ special: sp.id }, seq);
     } else if (item.startsWith('drill:')) {
       await openDrill(item.slice(6), seq);
@@ -364,20 +390,41 @@ function createSession(ctx) {
     return [d.screens];
   }
 
-  /** 컷인 카드만 (3D 없이): 가짜 경기 위에 show → 중간쯤으로 sync */
-  async function cutinCard(heroId) {
+  /** 컷인 카드만 (3D 없이): 가짜 경기 위에 show → 정지의 at(0…1) 쯤으로 sync. spec = cutinSpec 의 글자 */
+  async function cutinCard(spec, at = 0.45) {
     const M = await mods();
-    const sp = heroSpecial(heroId);
+    const c = cutinSpec(spec);
+    const sp = c.sp;
     if (!sp || !ui.cutin) return false;
-    const hero = data.getHero(heroId);
+    const hero = data.getHero(c.heroId);
     const m = M.mock.createMockMatch({ home: hero.team, seed: 3 });
-    const pl = m.players.find((x) => x.heroId === heroId);
+    const pl = m.players.find((x) => x.heroId === c.heroId);
     if (!pl) return false;
-    const len = 90;
-    m.cine = { kind: 'cutin', t: Math.round(len * 0.45), len, specialId: sp.id, by: pl.id };
+    if (c.kind === 'short') m.cfg.options.cutin = 'short';
+    if (c.kind === 'clash') {   // 날아오는 상대의 필살 슛 → 격돌 컷인
+      const foe = m.players.find((x) => x.team !== pl.team && (data.heroSpecials(x.heroId) || {}).shot);
+      if (foe) m.ball.sp = { id: data.heroSpecials(foe.heroId).shot.id, by: foe.id };
+    }
+    const len = c.kind === 'short' ? 20 : 90;
+    m.cine = { kind: 'cutin', t: Math.max(1, Math.round(len * at)), len, specialId: sp.id, by: pl.id };
+    if (typeof ui.cutin.load === 'function') await ui.cutin.load({ heroIds: m.players.map((x) => x.heroId) });   // 틀 · 그림을 받는다 (경기의 load 가 하는 일)
     ui.cutin.show({ type: 'special', phase: 'cutin', id: sp.id, by: pl.id, kind: sp.kind, ultimate: sp.kind === 'ultimate', len }, m);
     ui.cutin.sync(m, 1);
+    s.cut = { m, cine: m.cine, len, tick0: m.tick };
     await frames(2);
+    return true;
+  }
+
+  /** 띄운 컷인 카드를 틱 t 의 모습으로 (정지 길이를 넘으면 장면으로 넘겨주는 꼬리) — 프레임 띠를 찍을 때 */
+  function cutinAt(t) {
+    const c = s.cut;
+    if (!c || !ui.cutin) return false;
+    if (t <= c.len) { c.m.cine = c.cine; c.cine.t = Math.max(1, Math.round(t)); c.m.tick = c.tick0; }
+    else {
+      if (c.m.cine) { c.m.cine = null; c.m.tick = c.tick0; ui.cutin.sync(c.m, 0); }
+      c.m.tick = c.tick0 + Math.round(t - c.len);
+    }
+    ui.cutin.sync(c.m, 0);
     return true;
   }
 
@@ -447,6 +494,7 @@ function createSession(ctx) {
     check,
     last: null,
     measure: () => measure([ctx.dom.screens, ctx.dom.hud, ctx.dom.cutin]),
+    cutinCard, cutinAt,
   };
 
   function nextItem(dir) {

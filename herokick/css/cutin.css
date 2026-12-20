@@ -1,132 +1,210 @@
-/* css/cutin.css — 필살기 컷인 · 격돌 막대 · 타이밍 고리 (src/ui/cutin.js · ARCHITECTURE 12.6 · 13.4절). 담당 ui.
+/* css/cutin.css — 필살기 컷인 · 격돌 막대 · 타이밍 고리 (src/ui/cutin_frame.js · cutin_gauges.js · ARCHITECTURE 12.6 · 13.4절). 담당 ui.
    클래스 머리말은 ci-. 크기는 720px 기준값 × var(--hk-scale) — --ci-u 가 1 기준 px 이다. 글꼴은 fonts.css 의 변수만.
-   움직임(들어오기 · 드러나기 · 빠지기)은 cutin.js 가 상태의 진행으로 transform 을 쓴다. 여기의 애니메이션은 잔움직임(흐르는 속도선 ·
-   깜빡임)뿐이고, base.css 의 .hk-paused 가 일시정지에 세운다. 색: --ci-c1 · --ci-c2 = 필살기의 fx.color · color2, --ci-team = 팀 색. */
+   움직임(들어오기 · 찍히기 · 닫히기)은 cutin_frame.js 가 상태의 진행으로 transform · opacity 만 쓴다. 여기의 애니메이션은 잔움직임
+   (흐르는 속도선 · 금박 · 깜빡임)뿐이고 모두 transform · opacity 다. base.css 의 .hk-paused 가 일시정지에 세운다.
+   색: --ci-c1 · --ci-c2 = 필살기의 fx.color · color2, --ci-team · --ci-team2 = 팀 색. 금박 붓 활극: 검은 옻칠 · 금박 테 · 붓 자국. */
 
 .ci-root { --ci-u: calc(1px * var(--hk-scale, 1)); position: absolute; inset: 0; pointer-events: none; color: #fff; font-family: var(--font-ui); }
 .ci-off { display: none !important; }
 
-/* ── 띠 (보통 · 짧은 · 격돌의 반쪽) ───────────────────────────────────────── */
+/* ── 컷인 틀 (cutin_frame.js) ─────────────────────────────────────────────── */
 
-.ci-card {
-  position: absolute; left: -6%; right: -6%; top: 50%;
-  height: calc(232 * var(--ci-u));
-  transform: translate(-115%, -50%) skewY(-4deg);
-  will-change: transform, opacity;
-  overflow: hidden;
-  box-shadow: 0 calc(10 * var(--ci-u)) calc(30 * var(--ci-u)) rgba(0, 0, 0, 0.45);
+.ci-f {
+  position: absolute; inset: 0; overflow: hidden; contain: layout style;
+  --ci-f-gold: linear-gradient(90deg, rgba(110, 77, 20, 0) 0%, #8a621c 5%, #f6dc8a 26%, #fff4c2 45%, #c99a2e 66%, #f1d27c 82%, #8a621c 95%, rgba(110, 77, 20, 0) 100%);
+  --ci-f-font: var(--font-brush);
+  --ci-f-safe: max(var(--safe-l), var(--safe-r));
+  --ci-f-edge: 14.2857%;   /* 띠(폭 140%) 안에서 화면 끝까지의 거리 */
 }
-.ci-band { position: absolute; inset: 0; background: linear-gradient(90deg, var(--ci-team) 0%, var(--ci-team) 10%, rgba(10, 10, 16, 0.94) 34%, rgba(10, 10, 16, 0.88) 64%, rgba(10, 10, 16, 0.4) 100%); }
-.ci-r .ci-band { background: linear-gradient(270deg, var(--ci-team) 0%, var(--ci-team) 10%, rgba(10, 10, 16, 0.94) 34%, rgba(10, 10, 16, 0.88) 64%, rgba(10, 10, 16, 0.4) 100%); }
-.ci-art-box { position: absolute; top: 0; bottom: 0; right: 4%; width: 60%; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%); mask-image: linear-gradient(90deg, transparent 0%, #000 30%); opacity: 0.9; }
-.ci-r .ci-art-box { right: auto; left: 4%; -webkit-mask-image: linear-gradient(270deg, transparent 0%, #000 30%); mask-image: linear-gradient(270deg, transparent 0%, #000 30%); }
-.ci-r .ci-art-box > * { transform: scaleX(-1); }
-.ci-art { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ci-art-portrait { object-position: 50% 25%; }
-.ci-lines {
-  position: absolute; inset: 0; opacity: 0.5; mix-blend-mode: screen;
+.ci-f-nobrush { --ci-f-font: var(--font-title); }
+.ci-f-dim { position: absolute; inset: 0; opacity: 0; background: radial-gradient(130% 100% at 50% 50%, #0b0910 0%, #030205 100%); will-change: opacity; }
+
+/* 뒤의 속도선: 띠와 같은 기울기로 흐른다 */
+.ci-f-rays { position: absolute; left: -60%; width: 220%; top: 50%; height: 130%; transform: translateY(-50%) rotate(var(--ci-f-rot, -7deg)) skewX(-58deg); opacity: 0; overflow: hidden; will-change: opacity; }   /* skew: 끊긴 자리가 줄마다 어긋난다 */
+.ci-f-rays-in, .ci-f-lines-in {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 200%;
   background-image:
-    repeating-linear-gradient(180deg, transparent 0 calc(17 * var(--ci-u)), var(--ci-c1) calc(17 * var(--ci-u)) calc(20 * var(--ci-u)), transparent calc(20 * var(--ci-u)) calc(31 * var(--ci-u))),
-    repeating-linear-gradient(180deg, transparent 0 calc(41 * var(--ci-u)), var(--ci-c2) calc(41 * var(--ci-u)) calc(43 * var(--ci-u)), transparent calc(43 * var(--ci-u)) calc(57 * var(--ci-u)));
-  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(150 * var(--ci-u)), transparent calc(150 * var(--ci-u)) calc(260 * var(--ci-u)));
-  mask-image: repeating-linear-gradient(90deg, #000 0 calc(150 * var(--ci-u)), transparent calc(150 * var(--ci-u)) calc(260 * var(--ci-u)));
-  animation: ci-dash 0.32s linear infinite;
+    repeating-linear-gradient(180deg, transparent 0 calc(23 * var(--ci-u)), rgba(255, 244, 194, 0.7) calc(23 * var(--ci-u)) calc(25 * var(--ci-u)), transparent calc(25 * var(--ci-u)) calc(67 * var(--ci-u))),
+    repeating-linear-gradient(180deg, transparent 0 calc(41 * var(--ci-u)), var(--ci-c1) calc(41 * var(--ci-u)) calc(46 * var(--ci-u)), transparent calc(46 * var(--ci-u)) calc(109 * var(--ci-u)));
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 8%, transparent 8% 12.5%, #000 12.5% 15%, transparent 15% 25%);
+  mask-image: repeating-linear-gradient(90deg, #000 0 8%, transparent 8% 12.5%, #000 12.5% 15%, transparent 15% 25%);
+  animation: ci-f-run 0.3s linear infinite; will-change: transform;
 }
-.ci-r .ci-lines { animation-direction: reverse; }
-.ci-edge { position: absolute; left: 0; right: 0; height: calc(5 * var(--ci-u)); background: linear-gradient(90deg, var(--ci-c1), var(--ci-c2) 60%, transparent); box-shadow: 0 0 calc(12 * var(--ci-u)) var(--ci-c1); }
-.ci-r .ci-edge { background: linear-gradient(270deg, var(--ci-c1), var(--ci-c2) 60%, transparent); }
-.ci-edge-top { top: 0; }
-.ci-edge-bot { bottom: 0; }
 
-.ci-face {
-  position: absolute; top: 50%; left: 9%;
-  width: calc(172 * var(--ci-u)); height: calc(172 * var(--ci-u));
-  transform: translateY(-50%);
-  border-radius: calc(12 * var(--ci-u)); overflow: hidden;
-  box-shadow: 0 0 0 calc(4 * var(--ci-u)) var(--ci-c1), 0 0 calc(26 * var(--ci-u)) var(--ci-c1);
+/* 띠 하나의 칸. 왼쪽에서 들어오는 쪽(팀 0)은 통째로 뒤집는다 — 그림은 왼쪽에서 오른쪽을 보고, 글자는 다시 뒤집어 바로 읽힌다 */
+.ci-f-slot { position: absolute; inset: 0; }
+.ci-f-flip { transform: scaleX(-1); }
+.ci-f-band {
+  position: absolute; left: -20%; width: 140%; top: var(--ci-f-y, 50%); height: calc(var(--ci-f-h, 300) * var(--ci-u));
+  transform: translateY(-50%) rotate(var(--ci-f-tilt, -7deg)) translateX(104%); will-change: transform, opacity;
 }
-.ci-r .ci-face { left: auto; right: 9%; }
-.ci-face canvas, .ci-face img { display: block; width: 100%; height: 100%; }
+.ci-f-win { position: absolute; inset: 0; overflow: hidden; will-change: transform, opacity; }
+.ci-f-win-in { position: absolute; inset: 0; will-change: transform; }
+.ci-f-lacq {
+  position: absolute; inset: 0; background: linear-gradient(180deg, #1a1620 0%, #0a090e 34%, #050408 60%, #15111a 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0.5%, #000 6%, #000 96%, transparent 100%); mask-image: linear-gradient(90deg, transparent 0.5%, #000 6%, #000 96%, transparent 100%);
+}
+.ci-f-lacq::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 22%, rgba(255, 255, 255, 0.05) 30%, transparent 37%, transparent 58%, rgba(255, 244, 194, 0.045) 66%, transparent 74%); }
 
-.ci-text {
-  position: absolute; top: 50%; left: calc(9% + 200 * var(--ci-u)); right: 30%;
-  transform: translateY(-50%) skewY(4deg);
-  display: flex; flex-direction: column; gap: calc(4 * var(--ci-u)); min-width: 0;
+/* 팀 색 붓 자국: 들어온 쪽(오른쪽)에서 그어져 끝이 갈라진다 */
+.ci-f-sweep { position: absolute; right: 3%; width: 57%; top: 7%; bottom: 12%; transform: translateX(118%); will-change: transform; }
+.ci-f-sweep::before {
+  content: ''; position: absolute; inset: 0; transform: scaleX(-1);
+  background: linear-gradient(90deg, var(--ci-team) 0%, var(--ci-team) 62%, var(--ci-c1) 100%);
+  -webkit-mask: var(--ci-f-ink, none) center / 100% 100% no-repeat; mask: var(--ci-f-ink, none) center / 100% 100% no-repeat;
 }
-.ci-r .ci-text { left: 30%; right: calc(9% + 200 * var(--ci-u)); text-align: right; align-items: flex-end; transform: translateY(-50%) skewY(-4deg); }
-.ci-kind { font-family: var(--font-ui); font-size: max(11px, calc(22 * var(--ci-u))); letter-spacing: 0.12em; color: var(--ci-c1); text-shadow: 0 0 calc(8 * var(--ci-u)) rgba(0, 0, 0, 0.9); }
-.ci-name {
-  font-family: var(--font-title); font-size: calc(66 * var(--ci-u)); line-height: 1.08; white-space: nowrap;
-  color: #fff; -webkit-text-stroke: calc(2 * var(--ci-u)) rgba(0, 0, 0, 0.85); paint-order: stroke fill;
-  text-shadow: 0 0 calc(16 * var(--ci-u)) var(--ci-c1), 0 calc(3 * var(--ci-u)) 0 var(--ci-c2);
-  will-change: clip-path;
-}
-.ci-hero { font-family: var(--font-ui); font-size: max(12px, calc(26 * var(--ci-u))); opacity: 0.92; }
-.ci-quote { font-family: var(--font-body); font-size: max(11px, calc(22 * var(--ci-u))); opacity: 0.9; white-space: nowrap; color: #f4f0e6; }
-.ci-quote:empty, .ci-hero:empty { display: none; }
+.ci-f-sweep2 { right: 8%; width: 64%; top: 60%; bottom: 3%; }
+.ci-f-sweep2::before { background: linear-gradient(90deg, var(--ci-team2) 0%, var(--ci-team2) 70%, transparent 100%); opacity: 0.9; }
+.ci-f-lines { position: absolute; top: 0; bottom: 0; left: -30%; right: -30%; opacity: 0.38; transform: skewX(-58deg); }
+.ci-f-lines-in { animation-duration: 0.36s; }
+.ci-f-fleck { position: absolute; inset: 0; opacity: 0.9; }
+.ci-f-fleck-in { position: absolute; top: 0; bottom: 0; left: 0; width: 220%; background: var(--ci-f-fleck, none) 0 0 / auto 100% repeat-x; animation: ci-f-drift 7s linear infinite; will-change: transform; }
+.ci-f-sheen { position: absolute; top: -10%; bottom: -10%; left: 0; width: 11%; opacity: 0; background: linear-gradient(100deg, transparent 0%, rgba(255, 244, 194, 0.12) 30%, rgba(255, 251, 232, 0.75) 50%, rgba(255, 244, 194, 0.12) 70%, transparent 100%); will-change: transform, opacity; }
 
-/* 짧은 컷인: 이름 띠만 */
-.ci-short { height: calc(88 * var(--ci-u)); left: 18%; right: 18%; }
-.ci-short .ci-band { background: linear-gradient(90deg, var(--ci-team), rgba(10, 10, 16, 0.92) 30%, rgba(10, 10, 16, 0.92) 70%, var(--ci-team)); }
-.ci-short .ci-face, .ci-short .ci-art-box, .ci-short .ci-quote { display: none; }
-.ci-short .ci-text { left: 6%; right: 6%; flex-direction: row; align-items: baseline; justify-content: center; gap: calc(16 * var(--ci-u)); text-align: center; }
-.ci-short.ci-r .ci-text { left: 6%; right: 6%; align-items: baseline; }
-.ci-short .ci-name { font-size: calc(46 * var(--ci-u)); }
-.ci-short .ci-hero { font-size: max(11px, calc(20 * var(--ci-u))); }
+/* 금박 테: 굵은 줄 + 가는 줄. 창이 열리고 닫힐 때 함께 벌어지고 모인다 */
+.ci-f-edge { position: absolute; inset: 0; will-change: transform; }
+.ci-f-edge::before, .ci-f-edge::after { content: ''; position: absolute; left: 0; right: 0; background: var(--ci-f-gold); }
+.ci-f-edge::before { height: calc(6 * var(--ci-u)); box-shadow: 0 0 calc(12 * var(--ci-u)) rgba(246, 220, 138, 0.5); }
+.ci-f-edge::after { height: max(1px, calc(1.5 * var(--ci-u))); opacity: 0.75; }
+.ci-f-edge-t::before { top: calc(-3 * var(--ci-u)); }
+.ci-f-edge-t::after { top: calc(10 * var(--ci-u)); }
+.ci-f-edge-b::before { bottom: calc(-3 * var(--ci-u)); }
+.ci-f-edge-b::after { bottom: calc(10 * var(--ci-u)); }
 
-/* 격돌의 반쪽: 낮은 띠 둘 */
-.ci-pair { height: calc(184 * var(--ci-u)); }
-.ci-pair .ci-face { width: calc(120 * var(--ci-u)); height: calc(120 * var(--ci-u)); }
-.ci-pair .ci-text { left: calc(9% + 144 * var(--ci-u)); gap: calc(2 * var(--ci-u)); }
-.ci-pair.ci-r .ci-text { left: 30%; right: calc(9% + 144 * var(--ci-u)); }
-.ci-pair .ci-kind { font-size: max(10px, calc(18 * var(--ci-u))); }
-.ci-pair .ci-name { font-size: calc(48 * var(--ci-u)); }
-.ci-pair .ci-hero { font-size: max(11px, calc(21 * var(--ci-u))); }
-.ci-pair .ci-quote { font-size: max(10px, calc(18 * var(--ci-u))); }
+/* 영웅 그림. 오려 낸 그림: 띠 위로 솟고 아래 테에서 잘린다 (바로 세워서). 바탕이 찬 그림(ci-f-panm): 띠 안의 칸 */
+.ci-f-pop { position: absolute; left: 0; right: 0; bottom: 0; top: calc(-1 * var(--ci-f-up, 0.4) * var(--ci-f-h, 300) * var(--ci-u)); overflow: hidden; }
+.ci-f-pop-up { position: absolute; inset: 0; transform: rotate(calc(-1 * var(--ci-f-tilt, -7deg))); transform-origin: 80% 100%; }
+.ci-f-pop-in { position: absolute; inset: 0; opacity: 0; transform-origin: 80% 70%; will-change: transform, opacity; }
+.ci-f-art { position: absolute; display: block; max-width: none; }
+.ci-f-ghost { filter: brightness(0); opacity: 0.5; will-change: transform; }
+.ci-f-panm .ci-f-pop { top: 0; left: auto; right: calc(var(--ci-f-edge) - 1.5%); width: calc(var(--ci-f-h, 300) * 1.5 * var(--ci-u)); }
+.ci-f-panm .ci-f-pop-up { inset: -18% -8%; transform-origin: 50% 50%; }
+/* 안쪽 끝은 옻칠로 스민다 — 그림과 함께 움직이는 칸에 걸어야 미끄러져 들어올 때 모서리가 서지 않는다 */
+.ci-f-panm .ci-f-pop-in { -webkit-mask-image: linear-gradient(90deg, transparent 8%, #000 46%); mask-image: linear-gradient(90deg, transparent 8%, #000 46%); }
+.ci-f-panm .ci-f-art { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--ci-f-fx, 50%) var(--ci-f-fy, 30%); }
+.ci-f-panm .ci-f-edge-t { z-index: 1; }
+.ci-f-noart .ci-f-pop { display: none; }
 
-.ci-vs {
-  position: absolute; left: 50%; top: 51%;
-  padding: calc(10 * var(--ci-u)) calc(34 * var(--ci-u));
-  transform: translate(-50%, -50%) rotate(-8deg);
-  background: linear-gradient(90deg, var(--ci-c1), #fff 50%, var(--ci-c2));
-  border-radius: calc(8 * var(--ci-u));
-  box-shadow: 0 0 calc(30 * var(--ci-u)) rgba(255, 255, 255, 0.8), 0 0 0 calc(4 * var(--ci-u)) #111;
+/* 글자: 붓글씨. 글자 칸은 그림 반대쪽 화면 끝에 붙는다 */
+.ci-f-text {
+  position: absolute; top: 0; bottom: 0;
+  left: calc(var(--ci-f-edge) + 3.2% + var(--ci-f-safe)); right: calc(var(--ci-f-edge) + var(--ci-f-tx, 450) * var(--ci-u));
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: calc(3 * var(--ci-u)); min-width: 0;
 }
-.ci-vs-text { font-family: var(--font-title); font-size: calc(64 * var(--ci-u)); color: #111; letter-spacing: 0.04em; }
+.ci-f-flip .ci-f-text { transform: scaleX(-1); align-items: flex-end; text-align: right; }
+.ci-f-tag {
+  font-family: var(--font-ui); font-size: max(10px, calc(22 * var(--ci-u))); letter-spacing: 0.3em; white-space: nowrap; color: #f6dc8a;
+  padding: calc(1 * var(--ci-u)) calc(4 * var(--ci-u)) calc(1 * var(--ci-u)) calc(12 * var(--ci-u)); border-left: calc(4 * var(--ci-u)) solid #c99a2e;
+  text-shadow: 0 1px 2px #000; opacity: 0; will-change: transform, opacity;
+}
+.ci-f-flip .ci-f-tag { padding: calc(1 * var(--ci-u)) calc(12 * var(--ci-u)) calc(1 * var(--ci-u)) calc(4 * var(--ci-u)); border-left: 0; border-right: calc(4 * var(--ci-u)) solid #c99a2e; }
+.ci-f-tag:empty, .ci-f-quote:empty, .ci-f-hero:empty { display: none; }
+.ci-f-hero {
+  font-family: var(--ci-f-font); font-size: calc(50 * var(--ci-u)); line-height: 1.05; white-space: nowrap; color: #f6dc8a; -webkit-text-stroke: calc(1 * var(--ci-u)) #f6dc8a;
+  text-shadow: 0 calc(2 * var(--ci-u)) 0 #000, 0 0 calc(10 * var(--ci-u)) #000; opacity: 0; will-change: transform, opacity;
+}
+.ci-f-name-w { position: relative; max-width: 100%; }
+.ci-f-ink {
+  position: absolute; left: -3%; right: -9%; bottom: 3%; height: 36%; opacity: 0; transform: scaleX(0); transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--ci-c1), var(--ci-c2));
+  -webkit-mask: var(--ci-f-ink, none) center / 100% 100% no-repeat; mask: var(--ci-f-ink, none) center / 100% 100% no-repeat; will-change: transform, opacity;
+}
+.ci-f-flip .ci-f-ink { left: -9%; right: -3%; transform-origin: 100% 50%; }
+.ci-f-name {
+  position: relative; font-family: var(--ci-f-font); font-size: max(var(--ci-f-fmin, 0px), calc(var(--ci-f-fs, 96) * var(--ci-u))); line-height: 1.04; word-break: keep-all; color: #fff8e7;
+  -webkit-text-stroke: calc(2.2 * var(--ci-u)) #fff8e7;   /* 붓 획을 굵힌다. 검은 테 · 빛은 밑겹(::before, data-t)이 그린다 */
+  opacity: 0; transform-origin: 0 62%; will-change: transform, opacity;
+}
+.ci-f-name::before, .ci-f-title-in::before, .ci-f-stamp::before {
+  content: attr(data-t); position: absolute; left: 0; right: 0; top: 0; z-index: -1; color: #07060a;
+  -webkit-text-stroke: calc(11 * var(--ci-u)) #07060a; text-shadow: 0 calc(5 * var(--ci-u)) 0 #07060a, 0 0 calc(20 * var(--ci-u)) var(--ci-c1);
+}
+.ci-f-flip .ci-f-name { transform-origin: 100% 62%; }
+/* 대사 자막 */
+.ci-f-quote {
+  position: relative; margin-top: calc(6 * var(--ci-u)); padding-left: calc(16 * var(--ci-u)); white-space: nowrap;
+  font-family: var(--font-body); font-size: max(11px, calc(23 * var(--ci-u))); color: #efe8d8; text-shadow: 0 1px 3px #000, 0 0 calc(8 * var(--ci-u)) #000;
+  opacity: 0; will-change: transform, opacity;
+}
+.ci-f-quote::before { content: ''; position: absolute; left: 0; top: 12%; bottom: 12%; width: calc(10 * var(--ci-u)); background: var(--ci-c1); clip-path: polygon(50% 0, 100% 0, 50% 100%, 0 100%); }
+.ci-f-flip .ci-f-quote { padding-left: 0; padding-right: calc(16 * var(--ci-u)); }
+.ci-f-flip .ci-f-quote::before { left: auto; right: 0; }
 
-/* ── 궁극기: 화면 전체 ────────────────────────────────────────────────────── */
+/* 넘겨주는 빛: 띠가 닫혀 가는 곳(시전자)에서 한 번 */
+.ci-f-flare {
+  position: absolute; left: 0; top: 0; width: calc(250 * var(--ci-u)); height: calc(250 * var(--ci-u)); margin: calc(-125 * var(--ci-u)) 0 0 calc(-125 * var(--ci-u));
+  border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fff8e7 0%, rgba(255, 244, 194, 0.8) 10%, var(--ci-c1) 30%, transparent 70%); will-change: transform, opacity;
+}
+.ci-f-flare::after { content: ''; position: absolute; left: -190%; right: -190%; top: 48.5%; height: 3%; background: linear-gradient(90deg, transparent, #fff4c2 50%, transparent); }
 
-.ci-ult { position: absolute; inset: 0; overflow: hidden; background: #07070b; }
-.ci-ult-art { position: absolute; inset: 0; transform-origin: 70% 45%; will-change: transform; }
-.ci-ult-art > * { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ci-ult-lines {
-  position: absolute; inset: 0; opacity: 0.28; mix-blend-mode: screen;
-  background-image: repeating-linear-gradient(100deg, transparent 0 calc(60 * var(--ci-u)), var(--ci-c1) calc(60 * var(--ci-u)) calc(66 * var(--ci-u)), transparent calc(66 * var(--ci-u)) calc(150 * var(--ci-u)));
-  animation: ci-flow 0.6s linear infinite;
+/* 큰 컷인이 떠 있는 동안 터치 패드는 흐리게 (cutin_frame.js 가 html 에 ci-dim 을 건다. 패드의 자기 opacity 와 곱해진다) */
+html.ci-dim #hk-touch { filter: opacity(0.38); }
+
+/* ── 갈래 ── */
+.ci-f-title, .ci-f-seam, .ci-f-stamp { display: none; }
+
+/* 좁은 띠 · 짧은 띠: 이름 한 줄 */
+/* 작은 화면(844×390)에서도 읽히게 글자 크기에 바닥을 둔다 (붓 글꼴은 글자가 em 의 절반 남짓이다) */
+.ci-f-v-band .ci-f-text, .ci-f-v-strip .ci-f-text { gap: 0; --ci-f-fmin: 30px; }
+.ci-f-v-strip .ci-f-text { --ci-f-fmin: 26px; }
+.ci-f-v-band .ci-f-hero { font-size: max(20px, calc(26 * var(--ci-u))); }
+.ci-f-v-band .ci-f-name, .ci-f-v-strip .ci-f-name { white-space: nowrap; -webkit-text-stroke-width: calc(1.5 * var(--ci-u)); }
+.ci-f-v-band .ci-f-name::before, .ci-f-v-strip .ci-f-name::before { -webkit-text-stroke-width: calc(8 * var(--ci-u)); }
+.ci-f-v-band .ci-f-sweep2, .ci-f-v-strip .ci-f-sweep2 { top: 66%; }
+.ci-f-v-strip .ci-f-text { flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(14 * var(--ci-u)); }
+.ci-f-v-strip .ci-f-flip .ci-f-text { flex-direction: row-reverse; }
+.ci-f-v-strip .ci-f-hero { font-size: max(18px, calc(22 * var(--ci-u))); order: 2; }
+.ci-f-v-band .ci-f-edge::after, .ci-f-v-strip .ci-f-edge::after { display: none; }
+.ci-f-v-band .ci-f-edge::before, .ci-f-v-strip .ci-f-edge::before { height: calc(4 * var(--ci-u)); }
+
+/* 격돌: 띠 둘이 금빛 이음매에서 맞부딪는다 */
+.ci-f-v-clash .ci-f-hero { font-size: max(20px, calc(32 * var(--ci-u))); }
+.ci-f-v-clash .ci-f-seam {
+  display: block; position: absolute; left: -20%; width: 140%; top: 50%; height: calc(7 * var(--ci-u)); opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, #f6dc8a 18%, #fffbe8 50%, #f6dc8a 82%, transparent 100%);
+  box-shadow: 0 0 calc(22 * var(--ci-u)) #fff4c2, 0 0 calc(64 * var(--ci-u)) var(--ci-c1), 0 0 calc(64 * var(--ci-u)) var(--ci-c2); will-change: transform, opacity;
 }
-.ci-ult-dim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 48%, rgba(0, 0, 0, 0) 70%); }
-.ci-ult-bar { position: absolute; left: 0; right: 0; height: 11%; background: #000; }
-.ci-ult-bar::after { content: ''; position: absolute; left: 0; right: 0; height: calc(4 * var(--ci-u)); background: linear-gradient(90deg, var(--ci-c1), var(--ci-c2), var(--ci-team)); }
-.ci-ult-bar-top { top: 0; }
-.ci-ult-bar-top::after { bottom: 0; }
-.ci-ult-bar-bot { bottom: 0; }
-.ci-ult-bar-bot::after { top: 0; }
-.ci-ult-text { position: absolute; left: 6%; bottom: 17%; max-width: 62%; display: flex; flex-direction: column; gap: calc(6 * var(--ci-u)); }
-.ci-ult-tag {
-  align-self: flex-start; padding: calc(4 * var(--ci-u)) calc(16 * var(--ci-u));
-  font-family: var(--font-title); font-size: calc(26 * var(--ci-u)); letter-spacing: 0.2em; color: #111;
-  background: linear-gradient(90deg, var(--ci-c1), var(--ci-c2)); border-radius: calc(4 * var(--ci-u));
-  animation: ci-blink 0.5s ease-in-out infinite alternate;
+.ci-f-v-clash .ci-f-stamp {
+  display: block; position: absolute; left: 50%; top: 50%; opacity: 0; white-space: nowrap;
+  font-family: var(--ci-f-font); font-size: calc(170 * var(--ci-u)); line-height: 1; color: #fff8e7;
+  -webkit-text-stroke: calc(3.5 * var(--ci-u)) #fff8e7; will-change: transform, opacity;
 }
-.ci-ult-name {
-  font-family: var(--font-title); font-size: calc(92 * var(--ci-u)); line-height: 1.05;
-  white-space: normal; word-break: keep-all;   /* 긴 궁극기 이름("왔노라 보았노라 이겼노라")은 두 줄로 — 한 줄이면 62% 폭을 넘는다 (uilab 검사) */
-  -webkit-text-stroke: calc(3 * var(--ci-u)) rgba(0, 0, 0, 0.9); paint-order: stroke fill;
-  text-shadow: 0 0 calc(24 * var(--ci-u)) var(--ci-c1), 0 calc(5 * var(--ci-u)) 0 var(--ci-c2);
+.ci-f-v-clash .ci-f-stamp::before { -webkit-text-stroke-width: calc(16 * var(--ci-u)); text-shadow: 0 calc(7 * var(--ci-u)) 0 #c8201e, 0 0 calc(34 * var(--ci-u)) #ffd76a; }
+
+/* 궁극기: 그림 띠(글자 없음) + 이름 띠(반대쪽에서) + 화면 가득 붓 제목 */
+.ci-f-v-ult .ci-f-s0 .ci-f-text, .ci-f-v-ult .ci-f-s1 .ci-f-name-w, .ci-f-v-ult .ci-f-s1 .ci-f-sweep2 { display: none; }
+.ci-f-v-ult .ci-f-s1 .ci-f-text { flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(20 * var(--ci-u)); }
+.ci-f-v-ult .ci-f-s1.ci-f-flip .ci-f-text { flex-direction: row-reverse; }
+.ci-f-v-ult .ci-f-s1 .ci-f-hero { font-size: calc(56 * var(--ci-u)); }
+.ci-f-v-ult .ci-f-s1 .ci-f-tag { font-size: max(11px, calc(24 * var(--ci-u))); color: #07060a; background: var(--ci-f-gold); border: 0; padding: calc(3 * var(--ci-u)) calc(14 * var(--ci-u)); text-shadow: none; letter-spacing: 0.22em; }
+.ci-f-v-ult .ci-f-s1 .ci-f-quote { margin: 0 0 0 calc(18 * var(--ci-u)); font-size: max(11px, calc(25 * var(--ci-u))); }
+.ci-f-v-ult .ci-f-s1.ci-f-flip .ci-f-quote { margin: 0 calc(18 * var(--ci-u)) 0 0; }
+.ci-f-v-ult .ci-f-s1 .ci-f-edge::after { display: none; }
+.ci-f-v-ult .ci-f-title {
+  display: flex; flex-direction: column; align-items: flex-start; text-align: left; position: absolute;
+  left: calc(3.5% + var(--ci-f-safe)); right: calc(30% - 40 * var(--ci-u)); top: 59.5%;
+  transform: translateY(-50%) rotate(-5deg);
 }
-.ci-ult-hero { font-family: var(--font-ui); font-size: max(13px, calc(32 * var(--ci-u))); }
-.ci-ult-quote { font-family: var(--font-body); font-size: max(12px, calc(26 * var(--ci-u))); color: #f4f0e6; }
-.ci-ult-flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.ci-f-v-ult .ci-f-tflip { align-items: flex-end; text-align: right; left: calc(30% - 40 * var(--ci-u)); right: calc(3.5% + var(--ci-f-safe)); }
+.ci-f-title-ink {
+  position: absolute; left: -4%; right: -6%; bottom: -2%; height: 46%; opacity: 0; transform: scaleX(0); transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--ci-c1), var(--ci-c2));
+  -webkit-mask: var(--ci-f-ink, none) center / 100% 100% no-repeat; mask: var(--ci-f-ink, none) center / 100% 100% no-repeat; will-change: transform, opacity;
+}
+.ci-f-tflip .ci-f-title-ink { left: -6%; right: -4%; transform-origin: 100% 50%; }
+.ci-f-title-in {
+  position: relative; max-width: 100%; font-family: var(--ci-f-font); font-size: calc(var(--ci-f-ts, 170) * var(--ci-u)); line-height: 1; word-break: keep-all; color: #fff8e7;
+  -webkit-text-stroke: calc(3.5 * var(--ci-u)) #fff8e7;
+  opacity: 0; transform-origin: 30% 55%; will-change: transform, opacity;
+}
+.ci-f-tflip .ci-f-title-in { transform-origin: 70% 55%; }
+.ci-f-title-in::before { -webkit-text-stroke-width: calc(17 * var(--ci-u)); text-shadow: 0 calc(8 * var(--ci-u)) 0 #07060a, 0 0 calc(40 * var(--ci-u)) var(--ci-c1); }
+
+/* 품질 low: 잔움직임을 세운다.  번쩍임 줄이기: 윤 · 빛은 cutin_frame.js 가 줄인다 */
+.ci-f-low .ci-f-rays-in, .ci-f-low .ci-f-lines-in, .ci-f-low .ci-f-fleck-in { animation: none; }
+
+@keyframes ci-f-run { to { transform: translateX(-25%); } }
+@keyframes ci-f-drift { to { transform: translateX(calc(-4 * var(--ci-f-h, 300) * var(--ci-u))); } }
 
 /* ── 타이밍 고리 (사람 골키퍼) ─────────────────────────────────────────────── */
 
@@ -194,12 +272,9 @@
 .ci-clash-label-l { left: calc(40 * var(--ci-u)); }
 .ci-clash-label-r { right: calc(40 * var(--ci-u)); }
 
-@keyframes ci-dash { from { -webkit-mask-position: 0 0; mask-position: 0 0; } to { -webkit-mask-position: calc(-260 * var(--ci-u)) 0; mask-position: calc(-260 * var(--ci-u)) 0; } }
-@keyframes ci-flow { from { background-position: 0 0, 0 0; } to { background-position: calc(-240 * var(--ci-u)) 0, calc(-380 * var(--ci-u)) 0; } }
 @keyframes ci-blink { from { opacity: 1; } to { opacity: 0.55; } }
 
-/* 좁은 화면(세로가 짧은 가로 모바일): 띠 글자를 줄인다 */
+/* 좁은 화면(세로가 짧은 가로 모바일) */
 @media (max-height: 420px) {
-  .ci-name { font-size: calc(54 * var(--ci-u)); }
   .ci-clash { width: calc(680 * var(--ci-u)); }
 }

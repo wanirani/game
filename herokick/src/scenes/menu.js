@@ -85,42 +85,27 @@ async function prepareMatch(ctx) {
 }
 
 /**
- * 시연: 관전 경기를 틀고 그 위에 띠와 깜빡이는 안내(ui/intro.js)를 올린다. 아무 키 · 누름 · 패드 단추면 바로 타이틀로,
- * ATTRACT_MS 가 지나면 인트로부터 다시 (ui.titleCue 로 타이틀에 알린다). 끝은 늘 메뉴 장면을 다시 여는 것이다.
+ * 시연: 관전 경기를 잇고, 그 위의 띠 · 깜빡이는 안내 · 누름 · 시간 재기는 ui/intro.js 의 attract() 가 맡는다.
+ * 눌리면('input') 바로, ATTRACT_MS 가 지나면('loop') 인트로부터 다시 — ui.titleCue 로 타이틀에 알리고 메뉴 장면을 다시 연다.
  */
 async function runAttract(ctx, my) {
-  let intro = null;
-  try { intro = await import('../ui/intro.js'); } catch { /* 띠 없이도 시연은 돈다 */ }
-  if (my !== token) return;
-  let over = false;
-  let ran = 0;
-  const end = (cue) => {
-    if (over) return;
-    over = true;
-    clear();
-    ctx.ui.titleCue = cue;
+  const back = (cue) => {
+    ctx.ui.titleCue = cue || null;
     ctx.scenes.go('menu', { screen: 'title', noDemo: true }).catch((err) => ctx.debug.fatal('core', err));
   };
-  const offRibbon = intro ? intro.demoRibbon(ctx) : () => {};
-  const offInput = intro ? intro.anyInput(ctx, () => end('input'), true) : listenInterrupt(ctx);
-  const limit = ATTRACT_MS / (intro ? intro.pace(ctx) : 1);
-  const timer = setInterval(() => {
-    if (my !== token) { clear(); return; }
-    if (typeof document !== 'undefined' && document.hidden) return;
-    if (ctx.match && ctx.loop && ctx.loop.running && !ctx.loop.paused) ran += 250;
-    if (ran >= limit) end('loop');
-  }, 250);
-  function clear() { clearInterval(timer); offRibbon(); offInput(); }
-  try {
-    for (let i = Date.now() % 89; my === token && !over; i++) {
+  let intro = null;
+  try { intro = await import('../ui/intro.js'); } catch { /* 연출을 못 받으면 타이틀로 돌아간다 */ }
+  if (my !== token) return;
+  if (!intro) { back(); return; }
+  await intro.attract(ctx, {
+    ms: ATTRACT_MS,
+    alive: () => my === token,
+    back,
+    match: async (i, over) => {
       await prepareMatch(ctx);
-      if (my !== token || over) break;
-      const summary = await ctx.scenes.go('match', demoIntent(ctx, i));
-      if (my !== token || summary === null) break;
-    }
-  } finally {
-    clear();
-  }
+      return my !== token || over() ? null : ctx.scenes.go('match', demoIntent(ctx, i));
+    },
+  });
 }
 
 async function runFlow(ctx, my, arg) {

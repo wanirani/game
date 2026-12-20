@@ -173,7 +173,7 @@ function makeCore() {
     lastSec: -1,
     assist: { from: -1, team: -1, at: -1 },
     lastOwner: -1,
-    touch: 0, touchPush: 0, touchN: 0, gather: 0, lost: 0,   // 드리블 터치 (physics.js dribble): 지난 틱 · 계획한 주기 · 터치 수 · 모으는 틱 · 놓침
+    touch: 0, touchPush: 0, touchN: 0, gather: 0, lost: 0, recv: 0, recvHeavy: false, recvDx: 0, recvDz: 0,   // 드리블 터치 (physics.js dribble): 지난 틱 · 계획한 주기 · 터치 수 · 모으는 틱 · 놓침
     jostleCd: 0,
     ventHit: { mask: 0, ball: false },
     gust: null, tide: null,

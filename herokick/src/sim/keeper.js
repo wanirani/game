@@ -20,7 +20,7 @@
 //   shotFx(match)    슛 연출의 경기 상태 match.core.shotFx (예고 슬로의 쉬는 틱 · 지금 지켜보는 슛) — shoot.js 와 같이 쓴다
 
 import { BALANCE } from '../data/index.js';
-import { clamp, wrapAngle } from '../core/math.js';
+import { clamp, clamp01, lerp, wrapAngle } from '../core/math.js';
 import { rand, randRange } from '../core/rng.js';
 import { emit } from './events.js';
 import { applyFeel, requestHitStop, requestSlow, SLOW_TAG } from './time.js';
@@ -196,10 +196,14 @@ export function keeperCapture(match) {
     const dx = b.x - gk.x; const dz = b.z - gk.z;
     const dist = Math.hypot(dx, dz);
     const diving = gk.state === 'gkDive';
-    const reach = GK.armReach + (diving ? PL.radius : 0) + r;
+    const shot = shotAgainst(match, gk);
+    let reach = GK.armReach + (diving ? PL.radius : 0) + r;
+    // 칩슛 (FOOTBALL2 5.2.2): 머리 높이 위로 지나는 공은 머리 바로 위에서만 닿는다 — 앞으로 나온 골키퍼를 넘기는 슛이 살아야 한다
+    if (shot && shot.style === 'chip' && b.y > GK.chip.highY) {
+      reach = lerp(reach, GK.chip.topReach + r, clamp01((b.y - GK.chip.highY) / Math.max(0.1, GK.reachY + r - GK.chip.highY)));
+    }
     if (dist > reach) continue;
     if (speed > 3 && dx * b.vx + dz * b.vz > 0 && dist > PL.radius) continue;    // 멀어지는 빠른 공
-    const shot = shotAgainst(match, gk);
     const from = shot ? 'shot' : b.pass ? 'pass' : 'loose';
     let frac = 0;
     if (diving && gk.act) frac = Math.hypot(gk.x - gk.act.sx, gk.z - gk.act.sz) / maxReach(gk);

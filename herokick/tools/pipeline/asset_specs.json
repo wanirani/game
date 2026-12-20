@@ -116,6 +116,56 @@
    "src": "plan-derived"
   },
   {
+   "key": "ui/bg_league.webp",
+   "w": 1920,
+   "h": 1080,
+   "fit": "cover",
+   "gravity": "center",
+   "alpha": false,
+   "budgetKB": 250,
+   "src": "FABLE 2.2 메뉴 스킨 스포츠풍 (소유자 2026-12-20) · 아트 1단계 redo R08-R11: 리그 모드 배경 (모드 id 가 menu.js 에 들어오기 전이라 따로 적음)"
+  },
+  {
+   "key": "ui/bg_worldcup.webp",
+   "w": 1920,
+   "h": 1080,
+   "fit": "cover",
+   "gravity": "center",
+   "alpha": false,
+   "budgetKB": 250,
+   "src": "FABLE 2.2 메뉴 스킨 스포츠풍 (소유자 2026-12-20) · 아트 1단계 redo R08-R11: 월드컵 모드 배경 (모드 id 가 menu.js 에 들어오기 전이라 따로 적음)"
+  },
+  {
+   "key": "ui/bg_career.webp",
+   "w": 1920,
+   "h": 1080,
+   "fit": "cover",
+   "gravity": "center",
+   "alpha": false,
+   "budgetKB": 250,
+   "src": "FABLE 2.2 메뉴 스킨 스포츠풍 (소유자 2026-12-20) · 아트 1단계 redo R08-R11: 도전 모드 모드 배경 (모드 id 가 menu.js 에 들어오기 전이라 따로 적음)"
+  },
+  {
+   "key": "ui/bg_edit.webp",
+   "w": 1920,
+   "h": 1080,
+   "fit": "cover",
+   "gravity": "center",
+   "alpha": false,
+   "budgetKB": 250,
+   "src": "FABLE 2.2 메뉴 스킨 스포츠풍 (소유자 2026-12-20) · 아트 1단계 redo R08-R11: 에디트 모드 배경 (모드 id 가 menu.js 에 들어오기 전이라 따로 적음)"
+  },
+  {
+   "key": "ui/bg_hero_{name}.webp",
+   "w": 1920,
+   "h": 1080,
+   "fit": "cover",
+   "gravity": "center",
+   "alpha": false,
+   "budgetKB": 250,
+   "src": "아트 1단계 redo R02/R03: 옛 어두운 금박 모드 배경을 영웅 순간용으로 남김 (walkout = 경기 전 입장 · 불러오기, ceremony = 우승 시상)"
+  },
+  {
    "key": "ui/bg_{mode}.webp",
    "w": 1920,
    "h": 1080,

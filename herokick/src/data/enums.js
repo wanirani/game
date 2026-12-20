@@ -59,7 +59,7 @@ export const HAZARD_PASSIVE = freezeList(['bumpy', 'softSand', 'lowGravity', 'sl
 export const HAZARD_STAGES = freezeList(['off', 'idle', 'warn', 'active', 'after']);
 // 4.4절
 export const BALL_MODES = freezeList(['free', 'owned', 'held', 'special', 'placed']);
-export const SHOT_KINDS = freezeList(['normal', 'volley', 'header', 'overhead']);
+export const SHOT_KINDS = freezeList(['normal', 'volley', 'header', 'overhead', 'diving', 'scissor']); // 'diving' · 'scissor' = football-2 S 단계의 공중 슛 (덧붙임)
 export const SP_STAGES = freezeList(['launch', 'fly', 'clash']);
 // 4.5절
 export const ENT_TYPES = freezeList(['wall', 'saveWall', 'shock', 'pull', 'freeze', 'clone', 'decoy', 'mount', 'splitBall', 'fissure', 'sweeper', 'summonProp']);

@@ -1,4 +1,4 @@
-// tools/simtest/shots.mjs — 슛 게이지 · 슛 연출 계약 검사 (FOOTBALL2_SPEC 4.8 · 5.6 · 5.8 가운데 게이지 몫, S1 · S6).
+// tools/simtest/shots.mjs — 슛 게이지 · 슛 종류 · 슛 연출 계약 검사 (FOOTBALL2_SPEC 4.8 · 5.2 · 5.3 · 5.6 · 5.8, S1 · S2 · S3 · S6).
 // `node tools/simtest.mjs shots --matches 24`
 //
 // 단위 검사(FAIL 이 나면 관문이 막힌다):
@@ -13,6 +13,10 @@
 //   G 연출 계약   nearMiss(옆 · 위 · 거리), edge(골 · 골대 · 빗나감에 같은 조건, 가운데 · 느린 슛 · 골키퍼가 닿는 슛은 없음, cooldown),
 //                 결정 순간 슬로('save'), save.super · strong, 골키퍼 몸막기 save{kind:'block'}, 오버헤드 예고 슬로('aerial')
 //   H 결정론      같은 씨앗 · 같은 입력 → 같은 사건 · 같은 해시
+//   I 슛 종류     (S2 · S3) 감아차기 20 m 옆 휨 2.5–4.0 m · 빠르기 ×0.92 · curve 사건 · 밖으로 출발해 겨냥한 구석으로, 칩슛이 골라인 앞 0.5–2 m 에
+//                 떨어지는 비율(퍼펙트) ≥ 70% · 정점 · ≤ 18 m/s · 오버는 넘어감 · 달려 나온 골키퍼의 머리 위(강슛보다 잘 들어감),
+//                 무회전 25 m 옆 흔들림 ±0.4–0.8 m(흔들림만 끈 쌍둥이와 비교) · 16 m 밖만, 공중 슛의 갈림(오버헤드 · 다이빙 헤딩 · 가위차기 ·
+//                 헤딩 · 발리)과 사건 · 예고 슬로 · 다이빙 뒤 엎드림 길이, 축구게임식의 당겨서 깔아차기, 결정론
 // 알림(INFO): 스윗스팟 창의 프레임 · ms 와 사람의 기대 적중률, 단계별 빠르기 · 유효 · 골 표.
 // 경기 지표(AI 대 AI, WARN 만 — A 단계가 목표를 켠다): 퍼펙트 일반 슛 1.5–3/경기, 유효 55–70%, 16 m 밖 슛 1–2.5, edge 슬로 뒤 골 20–60%.
 
@@ -123,7 +127,7 @@ export function play(sim, m, seq, o = {}) {
     for (const e of m.events) {
       rec.ev.push({ k, e });
       if (e.type === 'shot' && !rec.shot) { rec.shot = e; rec.kTick = k; rec.shotObj = m.ball.shot ? { ...m.ball.shot } : null; }
-      else if (e.type === 'kick' && !rec.kick && (e.kind === 'shot' || e.kind === 'clear' || e.kind === 'volley' || e.kind === 'header' || e.kind === 'overhead')) rec.kick = e;
+      else if (e.type === 'kick' && !rec.kick && (e.kind === 'shot' || e.kind === 'clear' || e.kind === 'volley' || e.kind === 'header' || e.kind === 'overhead' || e.kind === 'diving' || e.kind === 'scissor')) rec.kick = e;
       else if (e.type === 'goal') { rec.goal = true; if (end < 0) end = k + (o.tail || 2); }
       else if (e.type === 'save' && !rec.save) { rec.save = e; if (end < 0) end = k + (o.tail || 14); }
       else if (e.type === 'parry' && !rec.parry) rec.parry = e;
@@ -714,6 +718,303 @@ function suiteDeterminism(ctx, simK, seed) {
   ctx.check('determinism', ok ? 'PASS' : 'FAIL', a.h, b.h, `H1 같은 씨앗 · 같은 입력(퍼펙트 슛 vs 골키퍼) 두 번: 사건 ${a.n}개 ${a.evs === b.evs ? '같음' : '다름'} · 해시 ${a.h === b.h ? '같음' : '다름'} · 슛 기록 ${a.fx === b.fx ? '같음' : '다름'}`);
 }
 
+// ── I. 슛 종류 (S2 · S3 — FOOTBALL2 5.2 · 5.3 · 5.6 · 5.8) ─────────────────────
+
+const CU = SH.curl; const CH = SH.chip; const KN = SH.knuckle; const AE = BALANCE.aerial;
+
+/** 감아차기 하나: t 틱 모은 뒤 L(C). 돌려주는 값: 찬 틱의 공(k0), 처음 방향의 직선이 골라인에 닿는 z(zt), 휜 양(bend = |통과 z − zt|). */
+function curlRun(sim, seed, t, o = {}) {
+  const m = scene(sim, seed, { at: { d: o.d || 20, deg: 0 }, shot: o.shot === undefined ? 5 : o.shot, keeper: false, settle: 6 });
+  if (o.tech !== undefined) m.players[ME].stats.tech = o.tech;
+  const side = o.side || 1;
+  const st = stickAt(m.players[ME], 60 * side);
+  const seq = hold(t, st); seq.push(press({ b: true, c: true, ...st }));
+  let k0 = null; let curves = 0;
+  const r = play(sim, m, seq, { max: 300, watch: (mm, k, rec) => {
+    if (rec.kTick === k) { const b = mm.ball; k0 = { x: b.x, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wy: b.wy }; }
+    for (const e of mm.events) if (e.type === 'curve') curves++;
+  } });
+  const out = { r, k0, curves, side, bend: NaN, zt: NaN };
+  if (k0 && r.cross) {
+    out.zt = k0.z + (k0.vz / k0.vx) * (L - R - k0.x);
+    out.bend = Math.abs(r.cross.z - out.zt);
+  }
+  return out;
+}
+
+/** 칩슛 하나: t 틱 모은 뒤 J(A). 돌려주는 값: 정점 · 첫 바운스 자리(골라인 앞 m, 공중으로 골이면 null) · 골키퍼 자리를 지날 때의 높이. */
+function chipRun(sim, seed, d, t, o = {}) {
+  const m = scene(sim, seed, { at: { d, deg: o.deg || 0 }, shot: 5, def: 5, keeper: o.keeper === true, settle: o.keeper === true ? 30 : 6 });
+  const seq = hold(t); if (o.drive !== true) seq.push(press({ b: true, a: true }));
+  const out = { r: null, apex: 0, land: null, sub: '', v0: 0, gkOut: NaN, gkY: NaN, spin: 0 };
+  let gx = NaN;
+  out.r = play(sim, m, seq, { max: 320, tail: 4, watch: (mm, k, rec) => {
+    const b = mm.ball; const me = mm.players[ME];
+    if (me.state === 'kick' && !out.sub) out.sub = me.sub;
+    if (rec.kTick === k) { out.v0 = Math.hypot(b.vx, b.vy, b.vz); gx = mm.players[OGK].x; out.gkOut = L - gx; const h = Math.hypot(b.vx, b.vz) || 1; out.spin = (b.wx * b.vz - b.wz * b.vx) / h; }
+    if (rec.kTick > 0 && out.land === null && !rec.goal) {
+      out.apex = Math.max(out.apex, b.y);
+      if (Number.isNaN(out.gkY) && b.x >= gx) out.gkY = b.y;
+      for (const e of mm.events) if (e.type === 'ballBounce' && out.land === null) out.land = L - (e.x !== undefined ? e.x : b.x);
+    }
+  } });
+  return out;
+}
+
+/** 무회전 하나와 그 쌍둥이(같은 씨앗, 찬 틱에 흔들림만 끔)의 길 차이: 옆 · 위아래의 가장 큰 벗어남(m). */
+function knuckleRun(sim, seed, d, shot) {
+  const fly = (off) => {
+    const m = scene(sim, seed, { at: { d, deg: 0 }, shot, keeper: false, settle: 6 });
+    const path = new Map(); let w0 = NaN; let wob = null; let flag = false;
+    const r = play(sim, m, hold(SH.sweet.centre), { max: 300, watch: (mm, k, rec) => {
+      const b = mm.ball;
+      if (rec.kTick === k) { w0 = Math.hypot(b.wx, b.wy, b.wz); wob = b.wob ? { ...b.wob } : null; flag = !!(b.shot && b.shot.knuckle); if (off) b.wob = null; }
+      if (rec.kTick > 0 && b.mode === 'free' && b.x < L - R && !rec.goal) path.set(mm.simTick, { y: b.y, z: b.z });
+    } });
+    return { r, path, w0, wob, flag };
+  };
+  const A = fly(false); const B = fly(true);
+  let side = 0; let up = 0;
+  for (const [t, p] of A.path) { const q = B.path.get(t); if (!q) continue; side = Math.max(side, Math.abs(p.z - q.z)); up = Math.max(up, Math.abs(p.y - q.y)); }
+  return { r: A.r, side, up, w0: A.w0, wob: A.wob, flag: A.flag };
+}
+
+/**
+ * 공중볼 장면: 선수를 골문 10 m 앞에 back° 돌려 세우고(run 틱 동안 stick 으로 달린 뒤) ball(선수) 자리에 공을 띄운다. pressAt 틱에 btn 을 2틱 누른다.
+ * 돌려주는 값: sub · 접촉 틱 · 상태 길이 · 끝난 틱 · kick · shot · 슬로(태그 aerial) · 접촉 높이 · 만나는 거리 · 누를 때 빠르기 · 넉다운 여부.
+ */
+function airRun(sim, seed, o) {
+  const m = scene(sim, seed, { keeper: false, settle: 0 });
+  const x = L - 10;
+  sim.debugScenario(m, { type: 'place', player: ME, x, z: 0, yaw: Math.atan2(L - x, 0) + (o.back || 0) * DEG });
+  sim.debugScenario(m, { type: 'ball', x: -L + 3, y: R, z: 10, vx: 0, vy: 0, vz: 0 });
+  sim.step(m, [o.stick ? press(o.stick) : NEUTRAL]);
+  for (let i = 0; i < (o.run || 0); i++) sim.step(m, [press(o.stick || {})]);
+  const me = m.players[ME];
+  const out = { sub: '', started: -1, contact: -1, len: 0, end: -1, kick: null, shot: null, pass: false, slow: null, y: NaN, dist: NaN, sp0: me.speed, down: false, hs: 0 };
+  sim.debugScenario(m, { type: 'ball', ...o.ball(me) });
+  for (let i = 0; i < 160; i++) {
+    let inp = o.stick && o.run ? press(o.stick) : NEUTRAL;
+    if (i >= o.pressAt && i < o.pressAt + 2) inp = press({ [o.btn || 'b']: true, ...(o.pull !== undefined ? stickAt(m.players[ME], o.pull) : o.stick && o.run ? o.stick : {}) });
+    const by = m.ball.y;
+    sim.step(m, [inp]);
+    const p = m.players[ME];
+    if (out.started < 0 && p.state === 'aerial') { out.started = i + 1; out.sub = p.sub; out.contact = p.act.contact; out.len = p.stateLen; out.dist = Math.hypot(p.act.mx - p.x, p.act.mz - p.z); }
+    if (out.started >= 0 && out.end < 0 && p.state !== 'aerial') out.end = i + 1;
+    if (p.state === 'down') out.down = true;
+    for (const s of m.time.slows) if (s.tag === SLOW_TAG.aerial && !out.slow) out.slow = { k: i + 1, scale: s.scale, ticks: s.ticks };
+    for (const e of m.events) {
+      if (e.type === 'kick' && e.by === ME && !out.kick) { out.kick = e; out.y = by; out.hs = m.time.hitStop; if (o.stopBall) { m.ball.vx = 0; m.ball.vz = 0; } }
+      if (e.type === 'shot' && !out.shot) out.shot = e;
+      if (e.type === 'pass') out.pass = true;
+    }
+    if (out.end >= 0 && out.kick) break;
+  }
+  return out;
+}
+/** 옆(−z)에서 vz 로 날아와 T 틱 뒤 선수 앞 dx m 를 높이 y 로 지나는 공. */
+const fromSide = (dx, y, T = 25, vz = 12) => (p) => ({ x: p.x + dx, y: y - (T / 60) * 3.45 + 10 * (T / 60) ** 2, z: p.z - vz * (T / 60), vx: 0, vy: 3.45, vz });
+/** 뒤(자기 진영 쪽)에서 넘어와 24틱쯤 뒤 선수 머리 위를 높이 y 로 지나는 공. */
+const fromBehind = (y) => (p) => ({ x: p.x - 2.4, y: y - 0.4 * 3.0 + 10 * 0.16, z: p.z, vx: 6, vy: 3.0, vz: 0 });
+/** 달리는 선수 앞 dx m 를 낮게 가로지르는 공. */
+const lowAcross = (dx, y = 0.9) => (p) => ({ x: p.x + dx, y, z: p.z - 2.4, vx: 0, vy: 1.0, vz: 12 });
+
+function suiteTypes(ctx, idle, keeper, seed) {
+  // I1 감아차기의 휘는 양 (20 m, 풀 단계)
+  {
+    const cell = (tech, t, n = 6) => {
+      const b = []; let v = 0; let wy = 0; let band = '';
+      for (let s = 0; s < n; s++) { const c = curlRun(idle, seed + 7000 + s, t, { tech, side: s % 2 ? 1 : -1 }); if (Number.isFinite(c.bend) && !c.r.post) { b.push(c.bend); v += c.r.shot.speed; wy += Math.abs(c.k0.wy); band = c.r.shot.band; } }
+      return { mean: mean(b), min: Math.min(...b), max: Math.max(...b), n: b.length, v: v / (b.length || 1), wy: wy / (b.length || 1), band };
+    };
+    const t1 = cell(1, 38); const t5 = cell(5, 38); const t10 = cell(10, 38);
+    const ok = t1.n >= 4 && t5.n >= 4 && t1.mean >= 2.5 && t1.mean <= 4.0 && t5.mean >= 2.5 && t5.mean <= 4.0;
+    ctx.check('type.curlBend', ok ? 'PASS' : 'FAIL', Number(t5.mean.toFixed(2)), '2.5–4.0', `I1 감아차기 20 m 의 옆 휨(처음 방향의 직선에서 골라인까지 벗어난 양, 풀 단계 t 38, 슛 5): 기술 1 ${fmt(t1.mean)} m [${fmt(t1.min)}–${fmt(t1.max)}] · 기술 5 ${fmt(t5.mean)} m [${fmt(t5.min)}–${fmt(t5.max)}] (목표 2.5–4.0) · 옆 회전 ${fmt(t1.wy, 0)} · ${fmt(t5.wy, 0)} rad/s · ${fmt(t5.v, 1)} m/s`);
+    const tap = cell(5, 12); const half = cell(5, 25); const perf = cell(5, 43); const over = cell(5, 60);
+    ctx.check('type.curlTable', 'INFO', null, null, `I1 휨 표(슛 5 · 기술 5): 탭 ${fmt(tap.mean)} · 반 ${fmt(half.mean)} · 풀 ${fmt(t5.mean)} · 퍼펙트 ${fmt(perf.mean)} (회전 ×${CU.perfectSpin}) · 오버 ${fmt(over.mean)} (×${CU.overSpin}) m — 기술 10 풀 ${fmt(t10.mean)} m (회전 ${fmt(t10.wy, 0)} rad/s). 명세의 "포스트 바깥 0.6–1.2 m 출발" 과 "20 m 에서 2.5–4.0 m 휨" 은 함께 설 수 없어 휨을 따른다(startOutside 는 풀이의 첫 어림)`);
+    ctx.check('type.curlOver', over.mean < t5.mean && perf.mean > t5.mean ? 'PASS' : 'FAIL', `${fmt(over.mean)}/${fmt(t5.mean)}/${fmt(perf.mean)}`, null, `I1 등급의 회전: 오버 ${fmt(over.mean)} < 풀 ${fmt(t5.mean)} < 퍼펙트 ${fmt(perf.mean)} m`);
+  }
+  // I2 감아차기: 빠르기 ×0.92 · style · curve 사건 · 밖으로 출발해 겨냥한 구석으로 들어옴
+  {
+    const bad = []; let n = 0; let inGoal = 0; let near = 0; const outs = []; const ends = [];
+    let ratio = NaN;
+    for (let s = 0; s < 8; s++) {
+      const side = s % 2 ? 1 : -1;
+      const c = curlRun(idle, seed + 7100 + s, 38, { shot: 10, tech: 10, side });
+      if (!c.r.shot || !c.k0) { bad.push(`#${s} 슛 없음`); continue; }
+      n++;
+      if (c.r.shot.style !== 'curl') bad.push(`#${s} style ${c.r.shot.style}`);
+      if (c.curves !== 1) bad.push(`#${s} curve 사건 ${c.curves}번`);
+      if (Math.sign(c.r.shot.tz) !== side) bad.push(`#${s} 겨냥 z ${fmt(c.r.shot.tz)} 가 스틱 쪽(${side})이 아님`);
+      if (Math.sign(c.k0.wy) !== -side && Math.sign(c.k0.wy) !== side) bad.push(`#${s} 옆 회전 0`);
+      if (c.r.in) inGoal++;
+      if (c.r.cross) { ends.push(c.r.cross.z * side); if (Math.abs(c.r.cross.z - c.r.shot.tz) <= 0.6) near++; outs.push(Math.abs(c.zt) - HW); }
+      if (s === 0) {
+        const m = scene(idle, seed + 7100, { at: { d: 20, deg: 0 }, shot: 10, keeper: false, settle: 6 });
+        const dr = play(idle, m, hold(c.r.shot.t, stickAt(m.players[ME], 60 * side)), { max: 300 });
+        if (dr.shot && dr.shot.t === c.r.shot.t) ratio = c.r.shot.speed / dr.shot.speed; else bad.push(`같은 틱의 강슛을 만들지 못함 (t ${dr.shot ? dr.shot.t : '-'} ≠ ${c.r.shot.t})`);
+      }
+    }
+    if (!(Math.abs(ratio - CU.speedScale) <= 0.005)) bad.push(`빠르기 비 ${fmt(ratio, 3)} ≠ ${CU.speedScale}`);
+    if (outs.some((x) => x <= 0)) bad.push(`처음 방향이 골문 안 (${outs.map((x) => fmt(x, 1)).join(' ')})`);
+    if (near < Math.ceil(n * 0.75)) bad.push(`겨냥 자리 0.6 m 안 ${near}/${n}`);
+    ctx.check('type.curl', bad.length ? 'FAIL' : 'PASS', bad.length, 0, `I2 감아차기(슛 10 · 기술 10, 20 m, ${n}번): style 'curl' · curve 사건 한 번 · 빠르기 = 같은 틱 강슛의 ${fmt(ratio, 3)}배 (${CU.speedScale}) · 처음 방향은 포스트 바깥 ${fmt(Math.min(...outs), 1)}–${fmt(Math.max(...outs), 1)} m → 통과 z(스틱 쪽 +) ${ends.map((x) => fmt(x, 1)).join(' ')} (겨냥 ${SH.aim.cornerMax !== undefined ? SH.aim.cornerMax : '구석'} 의 0.6 m 안 ${near}/${n}) · 골문 안 ${inGoal}/${n}${bad.length ? ` — ${bad.slice(0, 4).join(' / ')}` : ''}`);
+  }
+  // I3 칩슛의 호 (골키퍼 없음)
+  {
+    const D = [8, 10, 12, 14, 16];
+    const row = (t) => {
+      const o = { n: 0, inBand: 0, lands: [], apex: [], v: [], goal: 0, overBar: 0, grade: '', bad: [] };
+      for (const d of D) for (let s = 0; s < 4; s++) {
+        const c = chipRun(idle, seed + 7200 + d * 10 + s, d, t);
+        if (!c.r.shot) { o.bad.push(`${d} m #${s} 슛 없음`); continue; }
+        o.n++; o.grade = c.r.shot.grade;
+        if (c.r.shot.style !== 'chip' || c.sub !== 'chip') o.bad.push(`${d} m style ${c.r.shot.style} · sub ${c.sub}`);
+        if (c.v0 > CH.maxSpeed + 1e-6 && c.r.shot.grade !== 'over') o.bad.push(`${d} m ${fmt(c.v0, 1)} m/s > ${CH.maxSpeed}`);
+        if (c.spin >= 0) o.bad.push(`${d} m 백스핀 아님`);
+        o.apex.push(c.apex); o.v.push(c.v0);
+        if (c.land !== null) { o.lands.push(c.land); if (c.land >= CH.landBefore[0] && c.land <= CH.landBefore[1]) o.inBand++; }
+        if (c.r.goal) o.goal++;
+        if (c.r.cross && c.r.cross.y > GH - R) o.overBar++;
+      }
+      return o;
+    };
+    const perf = row(43); const good = row(25); const weak = row(10); const over = row(60);
+    const need = Math.max(CH.apexMin, GK.reachY + CH.apexOverGK);
+    const rate = pct(perf.inBand, perf.n);
+    ctx.check('type.chipLand', rate >= 70 && !perf.bad.length ? 'PASS' : 'FAIL', Number(rate.toFixed(1)), '≥ 70', `I3 퍼펙트 칩슛이 골라인 앞 ${CH.landBefore[0]}–${CH.landBefore[1]} m 에 떨어진 비율 ${fmt(rate, 0)}% (${perf.inBand}/${perf.n}, ${D.join('·')} m, 골키퍼 없음; 떨어진 자리 ${fmt(Math.min(...perf.lands), 1)}–${fmt(Math.max(...perf.lands), 1)} m) · 골 ${perf.goal}/${perf.n}${perf.bad.length ? ` — ${perf.bad.slice(0, 3).join(' / ')}` : ''}`);
+    const apexMin = Math.min(...perf.apex);
+    ctx.check('type.chipArc', apexMin >= CH.apexMin - 0.05 && Math.max(...perf.v) <= CH.maxSpeed + 1e-6 ? 'PASS' : 'FAIL', Number(apexMin.toFixed(2)), `≥ ${CH.apexMin}`, `I3 칩슛의 호: 정점 ${fmt(apexMin)}–${fmt(Math.max(...perf.apex))} m (≥ ${CH.apexMin}; 골키퍼가 길에 있으면 손끝 ${fmt(GK.reachY, 1)} + ${CH.apexOverGK} = ${fmt(need, 1)} m 까지 올린다) · 빠르기 ${fmt(Math.min(...perf.v), 1)}–${fmt(Math.max(...perf.v), 1)} m/s (≤ ${CH.maxSpeed}) · 백스핀`);
+    const gRate = pct(good.inBand, good.n); const wRate = pct(weak.inBand, weak.n);
+    ctx.check('type.chipGrades', over.goal === 0 && over.overBar >= Math.ceil(over.n * 0.8) && rate >= gRate && gRate >= wRate ? 'PASS' : 'FAIL', `${fmt(rate, 0)}/${fmt(gRate, 0)}/${fmt(wRate, 0)}`, null, `I3 칩슛의 등급은 정확도만: 골라인 앞 ${CH.landBefore[0]}–${CH.landBefore[1]} m 비율 퍼펙트 ${fmt(rate, 0)}% ≥ 좋음 ${fmt(gRate, 0)}% ≥ 약 ${fmt(wRate, 0)}% (오차 ±${CH.landErr.perfect} · ±${CH.landErr.good} · ±${CH.landErr.weak} m) · 오버차지는 길게 넘어감: 크로스바 위 ${over.overBar}/${over.n} · 골 ${over.goal}`);
+  }
+  // I4 칩슛 vs 골키퍼 (진짜 골키퍼 AI): 달려 나온 골키퍼의 머리 위로 — 같은 자리의 강슛보다 잘 들어간다. 골라인에 선 골키퍼에게는 통하지 않는다.
+  {
+    const cell = (d, t, drive, n = 12) => {
+      const o = { n: 0, goal: 0, save: 0, out: 0, gkY: [] };
+      for (let s = 0; s < n; s++) {
+        const c = chipRun(keeper, seed + 7400 + s, d, t, { keeper: true, deg: [-15, 0, 15][s % 3], drive });
+        if (!c.r.shot) continue;
+        o.n++; o.out += c.gkOut; if (c.r.goal) o.goal++; if (c.r.save) o.save++; if (Number.isFinite(c.gkY)) o.gkY.push(c.gkY);
+      }
+      o.out /= o.n || 1;
+      return o;
+    };
+    const c8 = cell(8, 16, false); const d8 = cell(8, 16, true); const c9 = cell(9, 16, false); const d9 = cell(9, 16, true);
+    const far = cell(16, 43, false);
+    const ok = c8.n >= 10 && pct(c8.goal, c8.n) >= 70 && c8.goal > d8.goal && pct(c9.goal, c9.n) >= 60 && c9.goal >= d9.goal;
+    ctx.check('type.chipKeeper', ok ? 'PASS' : 'FAIL', Number(pct(c8.goal, c8.n).toFixed(0)), '≥ 70', `I4 달려 나온 골키퍼(슛 5 vs 수비 5, 빠른 칩 t 16): 8 m 칩 ${c8.goal}/${c8.n} 골 vs 강슛 ${d8.goal}/${d8.n} (골키퍼 ${fmt(c8.out, 1)} m 나옴, 그 위를 ${fmt(mean(c8.gkY), 1)} m 로 넘음 — 손끝 ${fmt(GK.reachY, 1)} m) · 9 m 칩 ${c9.goal}/${c9.n} vs 강슛 ${d9.goal}/${d9.n}`);
+    ctx.check('type.chipKeeperLine', far.goal <= Math.floor(far.n * 0.25) ? 'PASS' : 'FAIL', far.goal, `≤ ${Math.floor(far.n * 0.25)}`, `I4 제자리의 골키퍼에게 칩슛은 통하지 않는다: 16 m 퍼펙트 칩 ${far.goal}/${far.n} 골 · 선방 ${far.save} (골키퍼 ${fmt(far.out, 1)} m 나옴)`);
+  }
+  // I5 무회전의 흔들림 (25 m)
+  {
+    const stats = [5, 8, 10]; const rows = []; const all = []; const ups = []; const bad = []; let onT = 0; let n = 0;
+    for (const st of stats) {
+      const a = [];
+      for (let s = 0; s < 12; s++) {
+        const k = knuckleRun(idle, seed + 7600 + s, 25, st);
+        if (!k.r.shot) continue;
+        n++;
+        if (k.r.shot.style !== 'knuckle' || !k.flag) bad.push(`슛 ${st} #${s} style ${k.r.shot.style} · knuckle ${k.flag}`);
+        if (!k.wob || k.wob.A0 !== KN.amp) bad.push(`슛 ${st} #${s} 흔들림 꺼짐`);
+        if (!(k.w0 <= KN.spinMax + 1e-6)) bad.push(`슛 ${st} #${s} 회전 ${fmt(k.w0, 1)} > ${KN.spinMax}`);
+        a.push(k.side); all.push(k.side); ups.push(k.up); if (k.r.in) onT++;
+      }
+      rows.push(`슛 ${st}: ${fmt(mean(a))} m [${fmt(Math.min(...a))}–${fmt(Math.max(...a))}]`);
+    }
+    const m = mean(all);
+    ctx.check('type.knuckleWobble', m >= 0.4 && m <= 0.8 && !bad.length ? 'PASS' : 'FAIL', Number(m.toFixed(2)), '0.4–0.8', `I5 무회전 25 m 의 옆 흔들림(흔들림만 끈 쌍둥이 슛과의 가장 큰 차이, ${n}번 평균) ${fmt(m)} m (목표 ±0.4–0.8) — ${rows.join(' · ')} · 위아래 ${fmt(mean(ups))} m · 회전 ≤ ${KN.spinMax} rad/s · 유효 ${onT}/${n} (amp ${KN.amp} m/s² — 명세 6 은 25 m 에서 ±0.2 m 라 올림)${bad.length ? ` — ${bad.slice(0, 3).join(' / ')}` : ''}`);
+    const near = knuckleRun(idle, seed + 7700, 14, 5);
+    const edge = knuckleRun(idle, seed + 7701, 18, 5);
+    ctx.check('type.knuckleDist', near.r.shot && near.r.shot.style === 'drive' && !near.wob && near.side === 0 && edge.r.shot && edge.r.shot.style === 'knuckle' ? 'PASS' : 'FAIL', near.r.shot ? near.r.shot.style : null, 'drive', `I5 무회전은 ${KN.minDist} m 밖의 퍼펙트만: 14 m ${near.r.shot ? `${near.r.shot.style} (${fmt(near.r.shot.dist, 1)} m, 흔들림 ${near.wob ? '켜짐' : '없음'})` : '슛 없음'} · 18 m ${edge.r.shot ? `${edge.r.shot.style} (${fmt(edge.r.shot.dist, 1)} m)` : '슛 없음'}`);
+  }
+  // I6 공중 슛의 창 (5.3 의 표, 위에서부터 처음 맞는 것)
+  {
+    const OV = AE.overhead; const DV = AE.diving; const SC = AE.scissor;
+    const T = [
+      { name: `등짐 120° · 공 1.5 m`, o: { back: 120, ball: fromBehind(1.5), pressAt: 4 }, want: 'overhead' },
+      { name: `등짐 80° + 스틱 당김 130°`, o: { back: 80, ball: fromBehind(1.5), pressAt: 4, pull: 130 }, want: 'overhead' },
+      { name: `등짐 80° · 스틱 없음`, o: { back: 80, ball: fromBehind(1.5), pressAt: 4 }, not: 'overhead' },
+      { name: `등짐 50° + 스틱 당김 130° (minAway ${fmt(OV.minAway / DEG, 0)}° 아래)`, o: { back: 50, ball: fromBehind(1.5), pressAt: 4, pull: 130 }, not: 'overhead' },
+      { name: `등짐 120° · 공 2.6 m (yMax ${OV.yMax} 위)`, o: { back: 120, ball: fromBehind(2.6), pressAt: 4 }, not: 'overhead' },
+      { name: `달리며 낮은 공 2.0 m 앞`, o: { run: 40, stick: { mx: 1, mz: 0 }, ball: lowAcross(2.0), pressAt: 0 }, want: 'diving' },
+      { name: `서서 낮은 공 2.0 m 앞 (minSpeed ${DV.minSpeed} 아래)`, o: { ball: lowAcross(2.0), pressAt: 0 }, not: 'diving' },
+      { name: `달리며 낮은 공 — A(패스)`, o: { run: 40, stick: { mx: 1, mz: 0 }, ball: lowAcross(2.0), pressAt: 0, btn: 'a' }, not: 'diving' },
+      { name: `옆에서 오는 1.0 m 공`, o: { ball: fromSide(0.6, 1.0), pressAt: 13 }, want: 'scissor' },
+      { name: `옆에서 오는 0.5 m 공 (yMin ${SC.yMin} 아래)`, o: { ball: fromSide(0.6, 0.5), pressAt: 13 }, want: 'volley' },
+      { name: `옆에서 오는 1.9 m 공`, o: { ball: fromSide(0.3, 1.9), pressAt: 13 }, want: 'header' },
+      { name: `앞에서 오는 낮은 공`, o: { ball: (p) => ({ x: p.x + 4.0, y: 1.0, z: p.z, vx: -12, vy: 2.0, vz: 0 }), pressAt: 6 }, want: 'volley' },
+    ];
+    const bad = []; const seen = {}; const got = [];
+    for (const t of T) {
+      const a = airRun(idle, seed + 7800, t.o);
+      got.push(`${t.name} → ${a.sub || '없음'}`);
+      if (t.want && a.sub !== t.want) bad.push(`${t.name}: ${a.sub || '없음'} (기대 ${t.want})`);
+      if (t.not && a.sub === t.not) bad.push(`${t.name}: ${a.sub} 가 되면 안 됨`);
+      if (t.want && a.sub === t.want && !seen[t.want]) seen[t.want] = a;
+    }
+    ctx.check('type.aerialWindows', bad.length ? 'FAIL' : 'PASS', T.length - bad.length, T.length, `I6 공중 슛의 갈림 ${T.length - bad.length}/${T.length}: ${got.join(' | ')}${bad.length ? ` — ${bad.join(' / ')}` : ''}`);
+    // 사건 · 슬로 · 길이
+    const bad2 = []; const rows = [];
+    const want = {
+      overhead: { cls: ['overhead'], slow: AE.slow.overhead, y: [OV.yMin, OV.yMax] },
+      diving: { cls: ['header_shot'], slow: AE.slow.diving, y: [DV.yMin, DV.yMax] },
+      scissor: { cls: ['kick_shot', 'kick_perfect'], slow: AE.slow.scissor, y: [SC.yMin, SC.yMax] },
+      header: { cls: ['header_shot'], slow: null, y: [AE.header.yMin, AE.header.yMax] },
+      volley: { cls: ['volley', 'kick_perfect'], slow: null, y: [AE.volley.yMin, AE.volley.yMax] },
+    };
+    for (const kind of Object.keys(want)) {
+      const a = seen[kind]; const w = want[kind];
+      if (!a) { bad2.push(`${kind} 장면 없음`); continue; }
+      if (!a.shot || a.shot.kind !== kind) bad2.push(`${kind}: shot.kind ${a.shot ? a.shot.kind : '없음'}`);
+      if (!a.kick || a.kick.kind !== kind || !w.cls.includes(a.kick.cls)) bad2.push(`${kind}: kick ${a.kick ? `${a.kick.kind}/${a.kick.cls}` : '없음'}`);
+      if (w.slow && (!a.slow || a.slow.scale !== w.slow.scale || a.slow.ticks !== w.slow.ticks)) bad2.push(`${kind}: 슬로 ${a.slow ? `${a.slow.scale}×${a.slow.ticks}` : '없음'} (기대 ${w.slow.scale}×${w.slow.ticks})`);
+      if (!w.slow && a.slow) bad2.push(`${kind}: 슬로가 걸림`);
+      if (!(a.y >= w.y[0] - 0.15 && a.y <= w.y[1] + 0.15)) bad2.push(`${kind}: 접촉 높이 ${fmt(a.y)} (창 ${w.y[0]}–${w.y[1]})`);
+      if (a.shot && !['perfect', 'good', 'sloppy'].includes(a.shot.grade)) bad2.push(`${kind}: grade ${a.shot.grade}`);
+      rows.push(`${kind}: ${a.kick ? a.kick.cls : '-'} · ${fmt(a.y)} m · ${a.shot ? `${fmt(a.shot.speed, 1)} m/s ${a.shot.grade}` : '-'}${a.slow ? ` · 슬로 ${a.slow.scale}×${a.slow.ticks}` : ''}`);
+    }
+    // 엎드림 길이는 골이 나지 않게(골이면 킥오프로 돌아가 상태가 끊긴다) 찬 공을 세워 놓고 잰다
+    const dv = airRun(idle, seed + 7800, { run: 40, stick: { mx: 1, mz: 0 }, ball: lowAcross(2.0), pressAt: 0, stopBall: true });
+    if (dv.sub !== 'diving') bad2.push(`diving 길이 장면: ${dv.sub || '없음'}`);
+    else {
+      if (dv.len !== dv.contact + DV.downTicks + DV.getupTicks) bad2.push(`diving 길이 ${dv.len} ≠ 접촉 ${dv.contact} + ${DV.downTicks} + ${DV.getupTicks}`);
+      // 걸음 수 = 상태 길이 + 예고 슬로 · 접촉 정지로 늘어난 걸음
+      const steps = dv.end - dv.started; const extra = AE.slow.diving.ticks + 12;
+      if (dv.end < 0 || steps < dv.len || steps > dv.len + extra) bad2.push(`diving 이 ${steps}걸음에 끝남 (길이 ${dv.len}틱 + 슬로 · 정지 ≤ ${extra})`);
+      if (dv.down) bad2.push('diving 뒤 넉다운 상태가 됨');
+      if (!(dv.dist >= DV.reachMin - 0.05 && dv.dist <= DV.reachMax + 0.05)) bad2.push(`diving 만나는 거리 ${fmt(dv.dist)} (창 ${DV.reachMin}–${DV.reachMax})`);
+      if (!(dv.sp0 >= DV.minSpeed)) bad2.push(`diving 빠르기 ${fmt(dv.sp0, 1)}`);
+    }
+    ctx.check('type.aerialEvents', bad2.length ? 'FAIL' : 'PASS', bad2.length, 0, `I6 공중 슛의 사건(kick.cls · shot.kind · 접촉 높이 · 예고 슬로 태그 'aerial'): ${rows.join(' | ')} · 다이빙 헤딩은 ${DV.downTicks} + ${DV.getupTicks}틱 엎드렸다 일어남(넉다운 아님, 상태 길이 ${dv.len}틱 = 접촉 ${dv.contact} + ${DV.downTicks} + ${DV.getupTicks} · 슬로 · 정지를 넣어 ${dv.end - dv.started}걸음, 만나는 거리 ${fmt(dv.dist)} m)${bad2.length ? ` — ${bad2.join(' / ')}` : ''}`);
+  }
+  // I7 깔아차기(축구게임식: 뗄 때 스틱을 골문 반대로) — 풀 단계의 힘 그대로 낮게
+  {
+    const run = (scheme, pull) => {
+      const m = scene(idle, seed + 7900, { at: { d: 16, deg: 0 }, shot: 5, keeper: false, settle: 6 });
+      if (scheme) m.cfg.controlScheme = scheme;
+      const back = stickAt(m.players[ME], 180);
+      const seq = hold(36); if (pull) { seq[34] = press({ b: true, ...back }); seq[35] = press({ b: true, ...back }); seq.push(press(back)); seq.push(press(back)); }
+      let top = 0;
+      const r = play(idle, m, seq, { max: 300, watch: (mm, k, rec) => { if (rec.kTick > 0 && !rec.cross && mm.ball.mode === 'free') top = Math.max(top, mm.ball.y); } });
+      return { r, top };
+    };
+    const a = run('football', true); const b = run('football', false); const c = run('classic', true);
+    const ok = a.r.shot && b.r.shot && c.r.shot && a.r.shot.style === 'low' && a.r.shot.band === 'full' && b.r.shot.style === 'drive' && c.r.shot.style === 'drive'
+      && Math.abs(a.r.shot.speed - b.r.shot.speed) < 0.6 && !!a.r.cross && a.r.cross.y <= SH.lowHeight[1] + 0.3 && a.top <= 1.2 && a.top <= b.top * 0.6;
+    ctx.check('type.lowPull', ok ? 'PASS' : 'FAIL', a.r.shot ? a.r.shot.style : null, 'low', `I7 축구게임식에서 뗄 때 스틱을 골문 반대로(≥ ${SH.low.pullDeg}°): ${a.r.shot ? `${a.r.shot.style}/${a.r.shot.band} ${fmt(a.r.shot.speed, 1)} m/s · 가장 높이 ${fmt(a.top)} m · 골라인에서 ${a.r.cross ? fmt(a.r.cross.y) : '-'} m (목표 ${SH.lowHeight[0]}–${SH.lowHeight[1]})` : '슛 없음'} · 스틱 없음 ${b.r.shot ? `${b.r.shot.style} ${fmt(b.r.shot.speed, 1)} m/s · ${fmt(b.top)} m` : '-'} · WASD 이동식에서 같은 입력 ${c.r.shot ? c.r.shot.style : '-'}`);
+  }
+  // I8 결정론: 감아차기 · 칩슛 · 무회전을 같은 씨앗으로 두 번
+  {
+    const once = () => {
+      const a = curlRun(idle, seed + 7950, 43, { side: 1 }); const b = chipRun(idle, seed + 7951, 12, 43); const c = knuckleRun(idle, seed + 7952, 22, 5);
+      return JSON.stringify([a.r.cross, a.k0, b.land, b.apex, b.v0, c.side, c.up, c.r.cross]);
+    };
+    const x = once(); const y = once();
+    ctx.check('type.determinism', x === y ? 'PASS' : 'FAIL', x === y ? 0 : 1, 0, `I8 같은 씨앗 · 같은 입력 두 번(감아차기 · 칩슛 · 무회전): 길 ${x === y ? '같음' : '다름'}`);
+  }
+}
+
 // ── 공정함 알림 ────────────────────────────────────────────────────────────────
 
 function infoFair(ctx) {
@@ -795,6 +1096,7 @@ export async function run(opts, ctx) {
   suiteEvents(ctx, idle, seed);
   suitePresent(ctx, idle, keeper, seed);
   suiteDeterminism(ctx, keeper, seed);
+  suiteTypes(ctx, idle, keeper, seed);
   infoFair(ctx);
   suiteMatches(ctx, opts);
 }

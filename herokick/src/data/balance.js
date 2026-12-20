@@ -87,9 +87,9 @@ export const BALANCE = {
     targets: {
       goalsPerMatch: [4, 7],
       specialsPerTeam: [10, 14],
-      possessionChangesPerMin: [8, 12],
+      possessionChangesPerMin: [4, 7], // FOOTBALL2 2.1 (공식 바뀜: 킥오프 · 드롭 제외)
       knockdownsPerMin: [4, 6],
-      passCompletion: [0.62, 0.8],
+      passCompletion: [0.72, 0.86], // FOOTBALL2 2.1
     },
   },
 
@@ -237,7 +237,16 @@ export const BALANCE = {
       spinRecoveryTicks: 8, // 스핀 무브 끝
       cutbackTicks: 10, // 급정지 턴
     },
-    shieldArc: 2.0944, // 120°: 수비가 등 뒤 이 범위에 있으면 발 뻗기 불가
+    shieldArc: 2.0944, // 120°: 수비가 등 뒤 이 범위에 있으면 발 뻗기 불가 (옛 이름 — ai/field.js 가 읽는다. 규칙은 아래 shield.arc)
+    // 몸으로 지키기 (FOOTBALL2 2.4). 각 θ = 공 가진 선수의 몸 방향과 수비 쪽 사이 (0 = 정면, π = 등 뒤).
+    //   뒤쪽 arc(120°) 안의 수비(θ > 120°)는 찌르기 · 다툼 불가. 등진 쪽(90° < θ ≤ 120°)의 다툼은 × contestScale.
+    //   버티기 자세(빠르기 ≤ stanceMaxSpeed, 스프린트 · 슛 모으기 아님, 상대가 radius m 안 → p.shield = 1): 막는 호가 stanceArc(180°),
+    //   옆(θ > steal.frontArc)의 다툼 × stanceContestScale, 어깨치기의 균형 피해 × bargeScale.
+    shield: { arc: 2.0944, stanceArc: 3.1416, stanceMaxSpeed: 3.0, contestScale: 0.5, stanceContestScale: 0.3, bargeScale: 0.8, radius: 2.5 },
+    // 받기 보호 (FOOTBALL2 2.3): 깨끗한 받기(내게 온 패스 · 공과의 속도 차 ≤ cleanRel · trapMax) 뒤 ticks 틱, 가로챈 공은 interceptTicks 틱,
+    // 어깨치기 · 슬라이딩 · 다툼을 버텨 낸 뒤 survivedTicks 틱 (p.protect). 보호 중에는 찌르기 · 다툼이 없고, 슬라이딩은 몸 정면 ±frontArc 에서
+    // 온 것만 공을 따낸다(밖에서 온 슬라이딩이 몸에 맞으면 넘어지고 공은 흐른다). 타격은 그대로. 스스로 길게 친 공(노출)은 보호가 끝난다.
+    protect: { ticks: 18, interceptTicks: 12, survivedTicks: 12, frontArc: 1.0472, cleanRel: 0.8, survivedRadius: 2.5 },
     reacquire: { kickerTicks: 14, victimTicks: 30, attackerTicks: 8 }, // 다시 잡을 수 있기까지
   },
 
@@ -251,14 +260,25 @@ export const BALANCE = {
     // 조절된 첫 터치 (FOOTBALL2 3.6): 받은 공은 그 자리에서 선수 속도 + d̂ · s 로 나간다 (d̂ = 스틱 stickMin 이상이면 스틱, 아니면 공이 오던 방향).
     // s = clamp(k · 상대 빠르기, min, max). 상대 빠르기가 heavyRel · trapMax 를 넘으면 무거운 터치: s × heavyScale + 노출(exposed.trapTicks).
     // ticks 틱 뒤부터 드리블 터치가 공을 발 앞으로 가져온다. 떠 있는 공(가슴 · 허벅지)은 그 높이에서 몸 앞에 붙어 떨어진다(b.settle).
-    cushion: { k: 0.25, min: 0.8, max: 3.0, heavyScale: 1.8, heavyRel: 0.8, stickMin: 0.5, ticks: 8 },
+    // 받는 중: 받은 틱에 땅볼이 아직 footReach(m) 밖에서 다가오고 있으면 굴러오던 그대로 오게 두고, 발에 닿는 틱(footReach 안 · 가장 가까운 틱 ·
+    // recvTicks 가 다 됨)에 힘을 죽인다 — 공이 발 앞 1 m 에서 혼자 서지 않는다. 오던 방향으로 죽이는 공은 몸 중심 under(m) 앞에서 서게 s 를 자른다.
+    cushion: { k: 0.25, min: 0.8, max: 3.0, heavyScale: 1.8, heavyRel: 0.8, stickMin: 0.5, ticks: 8, footReach: 0.6, recvTicks: 10, under: 0.4 },
     assistTicks: 20, // 받는 선수가 공 경로로 자동 접근
     assistMaxStep: 1.2, // 자동 접근 최대 거리(m)
+    // 받는 선수의 마중 (부록 B.2): 내게 오는 패스면 스틱을 밀지 않은 선수(조종을 막 넘겨받은 사람 · 명령 없는 AI)는 공 길 위의 만나는 자리로
+    // 제 발로 걸어간다 — 찬 뒤 ticks 틱 안, 가장 멀리 maxStep m (1–2걸음), 달리기 빠르기 × speedScale. 스틱을 밀면 그 선수가 직접 움직인다.
+    meet: { ticks: 50, maxStep: 2.2, speedScale: 0.85, near: 0.12 },
+    // 가로채기 (FOOTBALL2 2.6): 패스 대상이 아닌 선수의 받기 반경은 공이 빠를수록 작다 — lerp(radiusSlow, radiusFast, (v − speedSlow) / (speedFast − speedSlow)),
+    // 받을 수 있는 속도 차 = trapMax × trapScale. 공이 fastFrom 이상이면 높이 fastFootMaxY 아래(발)에서만. 찬 순간 차는 선수의 nearKicker.radius 안에
+    // 있던 상대는 nearKicker.ticks 틱 동안 그 공을 받지 못한다(다리가 나가는 시간 — 몸에 맞는 굴절은 된다).
+    intercept: { radiusSlow: 0.9, radiusFast: 0.55, speedSlow: 9, speedFast: 20, fastFootMaxY: 0.55, fastFrom: 14, trapScale: 0.8, nearKicker: { radius: 2.8, ticks: 15 } },
+    // 방향 퍼스트터치 (FOOTBALL2 2.11): 받는 순간 스틱 ≥ stickMin 이면 공을 그 방향 dist m 로 받는다. 무거운 터치면 노출 exposed 틱.
+    firstTouch: { stickMin: 0.5, dist: 0.6, exposed: 4 },
   },
 
   // ───────────────────────────────────────────────────────── 패스
   pass: {
-    startupTicks: 3,
+    startupTicks: 4, // FOOTBALL2 2.7 (3 → 4: 준비 동작이 보이게)
     recoveryTicks: 8,
     // 받는 선수 고르기 (사람의 스틱, GAMEPLAY_SPEC §3.1). 점수(작을수록) = angleWeight·min(각,cone)/cone + outerWeight·(각−cone)/cone
     //   + distWeight·거리 + 길 위험(0 · 0.5 · 1)·laneWeight(띄우는 공은 laneWeightAir) + markWeight·(markRadius − 가장 가까운 상대)/markRadius.
@@ -266,12 +286,16 @@ export const BALANCE = {
     target: {
       cone: 0.5236, coneMax: 0.8727, minDist: 2, maxDist: 34, // 30° · 50°
       angleWeight: 1.0, outerWeight: 2.0, distWeight: 0.0125,
-      laneWeight: 0.8, laneWeightAir: 0.25, laneHalfWidth: 1.2, oppRunSpeed: 7.0,
+      laneWeight: 1.4, laneWeightAir: 0.25, laneHalfWidth: 1.2, oppRunSpeed: 7.0,
       markWeight: 0.35, markRadius: 1.5,
       snapAngle: 0.2094, // 12°
       snapDistWeight: 0.0087, // rad/m (0.5°/m) — snapAngle 안 후보는 각 + 이 값·거리가 작은 선수 (한 줄에 선 두 동료: 앞의 선수, verify-gameplay)
       leadMaxSec: 0.6,
       gkBackCone: 0.4363, // 25°
+      gkStickBack: 0.5, // 우리 골키퍼는 스틱이 뚜렷이 뒤(팀 좌표 x' 성분 ≤ −0.5)를 향할 때만 (부록 B.2)
+      // FOOTBALL2 2.10: 받는 발밑에 상대((거리 − trap.radius) / oppRunSpeed)가 공(거리 / reachBallSpeed)보다 safeMargin 초 넘게 늦지 않으면 감점 reachWeight
+      // (늦을수록 0 으로). 고른 후보의 길 위험이 widenRisk[0] 을 넘고 스틱 ±widenCone 안에 위험 widenRisk[1] 아래 · widenMinDist m 넘는 후보가 있으면 그쪽.
+      reachWeight: 1.2, safeMargin: 0.25, reachBallSpeed: 12, widenCone: 0.9599, widenRisk: [0.5, 0.25], widenMinDist: 6,
     },
     // 받을 동료가 스틱 ±coneMax 안에 없으면 스틱 쪽 빈 곳으로: 짧게 = 땅볼 shortDist m (도착 shortArrive m/s), 길게 = 스루 longDist m
     space: { shortDist: 10, shortArrive: 3.5, longDist: 16, longArrive: 4.0, edgeMargin: 2.5 },
@@ -282,6 +306,8 @@ export const BALANCE = {
       // 좌표는 44 m 기준 값의 선 기준(x) · 폭 비례(z) — 골라인까지의 거리가 크기와 무관 (P6)
       zone: { minX: lineAt(6), minAbsZ: wideAt(6.5) },
       aimCone: 1.309, // 75° (계약과 다름: 명세 60° — 8방향 키보드의 → 가 측면 대부분에서 들어가게)
+      goalCone: 1.2217, // 70° (FOOTBALL2 2.10 의 4번): 크로스 구역에서 길게 누르고 스틱이 골문 쪽 ±goalCone 안이면 언제나 크로스
+      clearNear: { radius: 3, height: 2.0, maxExtraDeg: 8, lateral: 1.0 }, // 처음 몇 m (FOOTBALL2 7.3): radius m 안 앞 수비 자리에서 공 높이 ≥ height 가 되게 발사각을 최대 maxExtraDeg 올린다
       zoneSplit: 0.4363, // 스틱이 상자 가운데 방향에서 골라인 쪽으로 25° 넘게 = 가까운 골대, 반대쪽으로 25° 넘게 = 페널티 지점, 그 사이 = 먼 골대
       boxCentre: { x: lineAt(17), z: 0 }, boxReceiver: { minX: lineAt(14), maxAbsZ: wideAt(8) },
       targets: { near: { x: lineAt(18.6), z: 2.2 }, far: { x: lineAt(18.0), z: -3.2 }, spot: { x: lineAt(15.0), z: -0.5 } },
@@ -304,8 +330,11 @@ export const BALANCE = {
       lift: { lateral: 2.2, endGap: 3.0, reachScale: 0.9, height: 2.65, minEnter: 1.1, step: 0.08, maxSteps: 10, extraMax: 0.5 },
     },
     ground: {
-      arriveSpeed: 7.5, // 받는 발밑 도착 속도
+      arriveSpeed: 7.5, // 받는 발밑 도착 속도 (가까운 패스 — 아래 arriveFar 와 거리로 섞는다)
       firmArriveSpeed: 9.5, // 길게 눌렀는데 로빙·스루 조건이 아니면 "강한 패스"
+      // 패스 무게 (부록 B.2: 받는 선수에게 5–9 m/s): 겨냥 거리 arriveNearDist → arriveFarDist m 에서 도착 빠르기 arriveSpeed → arriveFar.
+      // 받는 선수가 마중 나와 겨냥점보다 앞에서 받으므로(그 자리의 공이 더 빠르다) 겨냥점 값은 낮게 잡는다.
+      arriveFar: 7.5, arriveNearDist: 6, arriveFarDist: 20,
       spaceSpeed: 12, // 받을 동료가 없을 때 스틱 방향 빈 곳으로
       dragDecel: 1.3, // 공기저항 보정(등가 감속, × airDrag / airDragStd)
       speedMin: 8,
@@ -337,7 +366,12 @@ export const BALANCE = {
       runMinSpeed: 2.0, runMinDot: 0.3, // 받는 선수가 이 빠르기 넘게 앞쪽(달리는 방향 · 공격 방향 cos ≥ runMinDot)으로 달리면 앞 공간을 그 달리는 쪽에
     },
     auto: { laneHalfWidth: 1.6, lobDistance: 16, throughSpace: 6 }, // 길게 누름의 자동 판단
-    oneTouch: { bufferTicks: 12, speedScale: 1.1, errorAdd: 0.0349 }, // +2°
+    oneTouch: { bufferTicks: 12, speedScale: 1.1, errorAdd: 0.0349, perfect: { window: 4, speed: 1.1, error: 0.6 } }, // +2°. perfect (FOOTBALL2 2.11): 공이 닿기 window 틱 안에 누른 원터치 — 빠르기 × speed, 오차 × error
+    // 띄워 넘기는 패스 (FOOTBALL2 2.10): 땅볼 패스 줄 laneHalf m 안 · 차는 선수 pressRadius m 안에 상대가 서 있으면(받는 동료가 minDist–maxDist m)
+    // 그 상대 위를 clearY m 넘게 지나는 낮은 로빙으로 바꾼다 (pass.kind 'lob', style 'dink'). 각은 angleMin 에서 step 씩 angleMax 까지.
+    dink: { pressRadius: 3.5, laneHalf: 1.0, clearY: 2.05, maxDist: 22, minDist: 5, angleMin: 0.5236, angleMax: 1.0472, step: 0.0524, backspin: 8, minAlong: 0.9, lead: 0.6 },
+    // 길게 누른 스루 · 로빙의 거리 조절 (FOOTBALL2 2.10 의 5번): 누른 틱 from → to 에서 목표 거리 × min → max. 땅볼에는 없다.
+    holdDistScale: { from: 12, to: 30, min: 0.9, max: 1.1 },
     error: {
       perStat: 0.01047, // (10 - 패스) × 0.6°
       pressure: 0.0349, // 상대가 1.5 m 안: +2°
@@ -376,6 +410,7 @@ export const BALANCE = {
         pop: { speed: 7.5, up: 5.5 },
       },
     ],
+    strike: { whiffExtra: 8 }, // 헛친 타격의 회복 + 이 틱 (FOOTBALL2 2.9)
     chain: {
       bufferTicks: 10,
       resetTicks: 30, // 마지막 타격 뒤 이 시간 안에 안 누르면 1타로 돌아감
@@ -388,6 +423,8 @@ export const BALANCE = {
     barge: {
       // 어깨치기: 공 없이 스프린트(Shift · 터치 스틱 끝까지) + A — 빠르기와 상관없이. 스프린트 없이 A 여도 6 m/s 넘게 스프린트 중이면 (예전 규칙)
       minSpeed: 6.0, startup: 3, active: 10, recovery: 14, dash: 2.2, radius: 1.1, arc: 0.6981,
+      // FOOTBALL2 2.5 · 2.9: 공 가진 상대의 정면(θ ≤ steal.frontArc)에서 치면 넉백 · 균형 피해 × front, 옆이면 × side. 헛치면 회복 whiffRecovery 틱 + whiffSlow
+      angleScale: { front: 0.8, side: 1.15 }, whiffRecovery: 20, whiffSlow: { scale: 0.8, ticks: 30 },
       poise: 30, poisePerPower: 2, knockback: 6.5, knockbackPerPower: 0.3,
       hitstun: 22, hitStop: 5, feel: 'heavy', pop: { speed: 7.0, up: 3.0 },
       staminaMin: 6, // = player.stamina.costBarge. 모자라면 잽
@@ -399,6 +436,9 @@ export const BALANCE = {
     slide: {
       // 슬라이딩 태클: 공 없이 B
       startup: 5, active: 24, recovery: 18, whiffRecovery: 24,
+      whiffLockTicks: 30, // 헛친 뒤 이 틱 동안 다시 슬라이딩 불가 (FOOTBALL2 2.9)
+      // 깨끗한 탈취 확률 × scale — 각 θ(공 가진 선수의 몸 방향 기준 태클이 들어온 쪽) [θ 상한, 배율] (FOOTBALL2 2.5). 0 이면 공은 흘러나가기만 한다
+      angleScale: [[0.7854, 1.0], [1.9199, 0.85], [3.1416, 0]],
       speedStart: 11, speedEnd: 5, // 선형 감속 → 약 3.2 m
       length: 1.1, halfWidth: 0.55, maxHitY: 0.9,
       poise: 45, knockback: 4.5, hitstun: 26, hitStop: 6, feel: 'heavy',
@@ -438,13 +478,14 @@ export const BALANCE = {
       gkAreaScale: 0.5, // 골키퍼가 자기 구역 안에서 받는 균형 피해
     },
     knockdown: {
-      minTicks: 90, // 1.5초
-      maxTicks: 150, // 2.5초
+      // FEEL F-25 (FOOTBALL2 2.9): 넘어져 있는 시간을 줄인다 — 90/150/100/120/24 → 60/96/72/84/18
+      minTicks: 60, // 1.0초
+      maxTicks: 96, // 1.6초
       perOverkill: 1.0, // 초과 피해 1당 +1틱
-      launcherTicks: 100,
-      specialTicks: 120,
+      launcherTicks: 72,
+      specialTicks: 84,
       hazardTicks: 110,
-      getupTicks: 24, // 넉다운 시간의 마지막 구간(일어나는 동작)
+      getupTicks: 18, // 넉다운 시간의 마지막 구간(일어나는 동작)
       wakeInvulnTicks: 30, // 조작 회복 뒤 무적
       techWindowTicks: 8, // 착지 직전 C: 낙법
       techRoll: 1.5,
@@ -453,10 +494,14 @@ export const BALANCE = {
     steal: {
       pokeRange: 0.55, // 발 뻗기: 공과 이 거리 안
       contestIntervalTicks: 10,
-      contestBase: 0.1, // P = clamp(base + perStat · (수비 - 기술), min, max)
-      contestPerStat: 0.04,
+      contestBase: 0.08, // P = clamp(base + perStat · (수비 - 기술), min, max)   (FOOTBALL2 2.5: .1 → .08, .04 → .035, .4 → .30)
+      contestPerStat: 0.035,
       contestMin: 0.02,
-      contestMax: 0.4,
+      contestMax: 0.30,
+      frontArc: 1.0472, sideScale: 0.7, // 정면 θ ≤ 60° 는 P 그대로, 옆(60° 넘음)은 × sideScale, 막는 호 안은 0 (dribble.shield)
+      // 싸움에서 진 쪽의 비용 (FOOTBALL2 2.9): 다툼 굴림에 진 수비는 ticks 틱 동안 다시 다투거나 찌르지 못하고 slowTicks 틱 동안 빠르기 × speedScale.
+      // 공 가진 선수가 beatRadius m 안의 수비를 beatBy m 넘게 지나치면 beat 사건 (FEEL F-21).
+      beaten: { ticks: 24, speedScale: 0.85, slowTicks: 20, beatRadius: 2.2, beatBy: 0.5, beatGapTicks: 60 },
     },
     popLoose: { inheritCarrier: 0.5, yawJitter: 0.4363, specialDefault: { speed: 6.0, up: 4.0 } }, // ±25°
     bodyContest: {
@@ -539,8 +584,8 @@ export const BALANCE = {
       },
       close: {
         label: '가까이 시점',
-        pitchDeg: 30, yawDeg: 20, fovDeg: 42,
-        distance: 15.5, distanceNear: 14.5, distanceFar: 18.5, casterDistance: 14, distanceMax: 36,
+        pitchDeg: 26, yawDeg: 20, fovDeg: 42, // 대각(37° · 21 m)보다 눈에 띄게 가깝고 낮게: 선수 키가 화면 높이의 약 16% (대각 10%)
+        distance: 13.5, distanceNear: 12.5, distanceFar: 16.5, casterDistance: 12.5, distanceMax: 36,
         heightStart: 3, perBallHeight: 0.4,
         clampX: { own: FL - 6, attack: FL - 7 }, clampZ: { near: FW - 7, far: FW - 8 },
         lookLift: { from: 2, k: 0.5, max: 9, pitchPerM: 1.4, pitchMax: 22 },

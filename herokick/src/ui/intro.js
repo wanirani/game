@@ -2,6 +2,9 @@
 // 시작 문이 먼저 뜨고 이 모듈은 그 뒤에서 온다(타이틀까지 받는 양에 들지 않는다 — 17.4절).
 // 시작 문 → (인트로 영상: assets/video/intro.json 의 clips 에서 한 편) → 붓 베기 · 번쩍 · 로고 쾅 · 낙관 · 깜빡이는 안내.
 // 영상은 기다리지 않는다: 쓸 때부터 1.5초 안에 돌지 않으면 키아트 위의 로고 쾅으로 간다. 목록에 없는 파일은 받으러 가지 않는다.
+// 컷: 영상의 impactAt(두 발이 공에 닿는 그림)에서 영상을 잠깐 멈추고(hit-stop) 붓이 가르며 로고가 떨어진다. 영상은 로고 밑에서
+// 이어 돌아 키아트 자세가 되고(endsOnKeyArt), 낙관이 찍히는 순간 또렷한 키아트로 넘어간다 — 영상의 그림은 키아트와 같은 자리에
+// 겹치게 구워져 있다(1280 x 720 에서 잰 어긋남: 전체 0 · +1 px, 곳에 따라 1 … 4 px).
 // 소리는 여기서 만든 WebAudio 스팅어(믹서의 효과음 버스로, 읽기만). 녹음한 소리가 생기면 sting() 만 바꾸면 된다.
 
 import { t, keyDevice } from './text.js';
@@ -11,7 +14,11 @@ const FONT = 'HK Brush';
 const FACE = '"' + FONT + '", "HK Title", "Malgun Gothic", sans-serif';
 const ART = 'ui/bg_title.webp';
 const LIST = 'video/intro.json';
-const C = { font: null, art: null, img: null, warm: false, list: null, clip: new Map(), noise: null, logo: null };
+const IDLE_MS = 25000;    // 타이틀을 이만큼 가만히 두면 시연
+const LEAD = 0.25;        // 영상의 맞는 순간보다 이만큼(초) 먼저 등장을 걸어 둔다 (그때 잰 영상의 시각에 맞춘다)
+const HIT_STOP = 120;     // 맞는 순간 영상이 멈춰 있는 시간(ms): 붓이 가르고 로고가 날아오는 동안
+const FILM_MAX = 1152;    // 영상을 이 높이(css px · 원본의 1.6배)보다 크게 늘이지 않는다. 더 큰 화면에서는 가운데 틀로 틀다가 가르는 순간 화면 가득 당긴다
+const C = { font: null, art: null, img: null, warm: false, list: null, clip: new Map(), noise: null, logo: null, grain: null };
 
 export const later = (ms) => new Promise((r) => setTimeout(r, ms));
 /** 주소의 speed: 긴 기다림(문 8초 · 가만히 25초 · 시연 40초)을 그만큼 줄인다 (시험용) */
@@ -99,7 +106,7 @@ export function loadClip(ctx, n) {
     const A = ctx.assets;
     const meta = clips[n % clips.length];
     const conn = navigator.connection;
-    const lite = !!(conn && conn.saveData) || Math.min(screen.width, screen.height) <= 520;
+    const lite = !!(conn && (conn.saveData || /2g|3g/.test(conn.effectiveType || ''))) || Math.min(screen.width, screen.height) <= 520;
     const path = lite && typeof meta.small === 'string' && A.has(meta.small) === true ? meta.small : meta.file;
     if (!C.clip.has(path)) {
       // Blob 으로 받는다: 정적 호스팅이 video/mp4 로 주지 않거나 Range 를 몰라도 돌고, 시연 뒤에 다시 틀 때 다시 받지 않는다
@@ -110,9 +117,29 @@ export function loadClip(ctx, n) {
   });
 }
 
-/** 받아 둔 영상을 host 에 올린다 → Promise<{ v, meta, free() } | null>. 소리 없이 · 화면 안에서(iOS) · 다 쓰면 free 로 놓는다 */
+/** 영상 위에 까는 알갱이 무늬 (96 x 96, 한 번 만든다) → css url(). 늘인 영상의 무른 데와 압축 자국을 가린다 */
+function grain() {
+  if (!C.grain) {
+    const [cv, g] = canvas(96, 96, 1);
+    const im = g.createImageData(96, 96);
+    const r = lcg(41);
+    for (let i = 0; i < im.data.length; i += 4) {
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = r() < 0.5 ? 0 : 255;
+      im.data[i + 3] = 4 + r() * 30;
+    }
+    g.putImageData(im, 0, 0);
+    C.grain = 'url(' + cv.toDataURL() + ')';
+  }
+  return C.grain;
+}
+
+/**
+ * 받아 둔 영상을 host(시작 문) 에 보이지 않게 올린다 → Promise<{ v, film, meta, free() } | null>. 소리 없이 · 화면 안에서(iOS) · 다 쓰면 free 로 놓는다.
+ * film(.ti-film) = 영상 + 위아래 검은 띠 · 가장자리 어둠 + 주사선 · 알갱이. 돌기 시작하면 타이틀의 그림 칸으로 옮겨져 거기서 보인다(slam).
+ */
 function openVideo(host, clip) {
   return new Promise((resolve) => {
+    const film = el('div', 'ti-film', host);
     const v = document.createElement('video');
     const url = URL.createObjectURL(clip.blob);
     let state = 0;
@@ -120,12 +147,12 @@ function openVideo(host, clip) {
       if (state === 2) return;
       state = 2;
       try { v.pause(); v.removeAttribute('src'); v.load(); } catch { /* 이미 놓았다 */ }
-      v.remove();
+      film.remove();
       URL.revokeObjectURL(url);
     };
     const end = (ok) => {
       if (state) return;
-      if (ok) { state = 1; resolve({ v, meta: clip.meta, free }); } else { free(); resolve(null); }
+      if (ok) { state = 1; resolve({ v, film, meta: clip.meta, free }); } else { free(); resolve(null); }
     };
     v.className = 'ti-vid';
     v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true;
@@ -133,7 +160,8 @@ function openVideo(host, clip) {
     v.addEventListener('loadedmetadata', () => end(true), { once: true });
     v.addEventListener('error', () => end(false), { once: true });
     v.src = url;
-    host.appendChild(v);
+    film.appendChild(v);
+    try { el('div', 'ti-grn', film).style.setProperty('--g', grain()); } catch { /* 알갱이 없이도 된다 */ }
     v.load();
   });
 }
@@ -495,7 +523,7 @@ const SHAKE = [[-15, 10], [13, -11], [-11, -6], [9, 8], [-7, 4], [5, -5], [-3, 2
 
 /**
  * 타이틀 화면을 root(.ti-root) 안에 그린다. p = screens/title.js 의 plan().
- * → { settle() 가만히 다 보인 채로 · slam(o) 등장 → 누름을 받을 때 풀리는 약속 · go() 시작 누름 · dispose() }
+ * → { settle() 가만히 다 보인 채로 · slam(o) 등장 → 누름을 받을 때 풀리는 약속 · skip() 영상 건너뛰기 · go() 시작 누름 · dispose() }
  */
 export function mount(ctx, root, p) {
   const L = logoArt();
@@ -509,7 +537,7 @@ export function mount(ctx, root, p) {
     if (fade) img.animate([{ opacity: 0 }, { opacity: 1 }], 320);
   };
   if (C.img) showArt(C.img, false); else if (C.art) C.art.then((img) => showArt(img, true));
-  el('div', 'ti-shade', stage);
+  const shade = el('div', 'ti-shade', stage);
   const fxCv = el('canvas', 'ti-fx', stage);
   const slash = el('div', 'ti-slash', stage);
   const lock = el('div', 'ti-lock', stage);
@@ -530,7 +558,16 @@ export function mount(ctx, root, p) {
   const timers = [];
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
   const offDev = ctx.bus ? ctx.bus.on('input:device', () => { goText.textContent = t('title.go.' + device(ctx)); }) : null;
-  const A = (node, frames, duration, delay = 0, easing = 'linear', fill = 'backwards') => node.animate(frames, { duration, delay, easing, fill });
+  // 움직임은 모두 같은 시각(base)에서 잰다: 시작 시각을 두지 않으면 첫 그림이 늦게 나온 만큼 움직임만 밀려 영상 · 소리 · 타이머와 어긋난다
+  let base = 0;
+  const A = (node, frames, duration, delay = 0, easing = 'linear', fill = 'backwards', pseudoElement = null) => {
+    const a = node.animate(frames, { duration, delay, easing, fill, pseudoElement });
+    try { a.startTime = base; } catch { /* 그대로 둔다 */ }
+    return a;
+  };
+  let unwatch = null;       // 영상이 맞는 순간에 가까워지기를 지켜보는 것을 그만두는 함수
+  let skipNow = null;       // 영상이 도는 동안의 누름 = 건너뛰기
+  let hold = false;         // 영상에서 로고가 떨어지기 직전: 건너뛰려던 누름으로 보고 삼킨다 (출전으로 넘기지 않는다)
   const unit = () => (innerWidth < innerHeight ? innerWidth / 620 : Math.min(innerWidth / 1280, innerHeight / 720));
   const shake = (delay, k, n) => {
     const u = unit() * k;
@@ -538,68 +575,154 @@ export function mount(ctx, root, p) {
   };
   const lockY = () => { const r = lock.getBoundingClientRect(); const s = stage.getBoundingClientRect(); return (r.top - s.top) / Math.max(1, s.height); };
 
+  /**
+   * 등장을 건다: T ms 뒤에 붓이 가르고 로고가 떨어진다 → 누름을 받을 때 풀리는 약속. V = 그림 칸에서 돌고 있는 영상 | null,
+   * small = 그때 그림 칸의 transform. 영상이면 T 는 두 발이 공에 닿는 그림이다: 거기서 영상을 HIT_STOP 동안 세우고, 로고가 떨어지면 다시 튼다.
+   */
+  function run(o, T, V, small) {
+    const soft = p.soft;
+    base = performance.now();
+    root.classList.add('ti-live');
+    const keep = !!V && V.meta.endsOnKeyArt !== false;     // 영상이 키아트 자세로 끝난다: 로고 밑에서 이어 돌다가 그림으로 넘어간다
+    const LAND = T + (soft ? 140 : V ? HIT_STOP : 200);
+    const SEAL = LAND + (soft ? 260 : 424);                // 낙관이 찍히는 순간
+    if (V) {
+      const v = V.v;
+      const again = () => { if (V.film.isConnected) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } };
+      const done = () => { if (o.free) o.free(); };
+      const fade = () => {
+        if (!V.film.isConnected) return;
+        base = performance.now();
+        A(V.film, [{ opacity: 1 }, { opacity: 0 }], soft ? 220 : keep ? 50 : 30, 0, 'linear', 'forwards');
+        at(soft ? 240 : 80, done);
+      };
+      // 위아래 검은 띠와 가장자리 어둠(::after)은 붓이 가를 때 위아래로 벌어지며 걷힌다
+      A(V.film, [{ transform: 'none', opacity: 1 }, { transform: 'scaleY(1.14)', opacity: 0 }], 70, T, 'ease-in', 'both', '::after');
+      if (!soft) { at(T, () => v.pause()); at(LAND, again); }
+      // 또렷한 키아트로: 자세가 같으면 낙관이 찍힐 때 세 프레임에, 아니면 번쩍임 속에서. 그림이 아직 안 왔으면 올 때까지 영상의 끝 그림에 선다
+      at(soft ? LAND + 100 : keep ? SEAL : LAND, () => { if (C.img) fade(); else if (C.art) C.art.then(fade); else done(); });
+      const stop = (Number(V.meta.freezeAt) || 0) - (Number(V.meta.impactAt) || 0);
+      if (stop > 0) at(LAND + stop * 1000, () => { if (V.film.isConnected) v.pause(); });
+      A(shade, [{ opacity: 0 }, { opacity: 1 }], 120, T);
+      hold = true;
+      at(LAND, () => { hold = false; });
+      A(bg, [{ transform: small }, { transform: 'none' }], LAND - T, T, 'ease-in');       // 멈춘 그림으로 밀고 들어간다
+      bg.style.transform = '';
+      fx.start();
+    } else if (!p.still) {
+      if (o.from === 'gate') A(bg, [{ transform: 'scale(0.9174)' }, { transform: 'none' }], 760, 0, 'cubic-bezier(.2,.7,.3,1)');
+      else A(bg, [{ transform: 'scale(1.06)' }, { transform: 'none' }], LAND + 60, 0, 'ease-out');
+      fx.start();
+    }
+    if (soft) {
+      A(logo, [{ opacity: 0, transform: 'scale(1.05)' }, { opacity: 1, transform: 'none' }], 280, T, 'ease-out');
+      A(ink, [{ opacity: 0 }, { opacity: 1 }], 280, T);
+      A(flash, [{ opacity: 0 }, { opacity: 0.28, offset: 0.3 }, { opacity: 0 }], 600, T, 'linear', 'none');
+      A(seal, [{ opacity: 0 }, { opacity: 1 }], 220, LAND + 260);
+    } else {
+      if (o.from === 'skip') A(flash, [{ opacity: 0.85 }, { opacity: 0 }], 130, 0, 'linear', 'none');
+      A(slash, [{ opacity: 1, transform: 'rotate(-10deg) scaleX(0)' }, { opacity: 1, transform: 'rotate(-10deg) scaleX(1)', offset: 0.4 }, { opacity: 1, transform: 'rotate(-10deg) scale(1,0.5)', offset: 0.7 }, { opacity: 0, transform: 'rotate(-10deg) scale(1,0.06)' }], 200, T, 'ease-out', 'none');
+      A(logo, [
+        { opacity: 0, transform: 'scale(2.4)', easing: 'cubic-bezier(.55,0,1,.45)' },
+        { opacity: 1, offset: 0.1 },
+        { transform: 'scale(1)', offset: 0.37 },
+        { transform: 'scale(0.935)', offset: 0.47 },
+        { transform: 'scale(1.035)', offset: 0.72 },
+        { transform: 'none' },
+      ], 270, LAND - 100);
+      A(ink, [{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 100% 0 0)', offset: 0.01 }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], 150, LAND - 10, 'cubic-bezier(.2,.8,.3,1)');
+      A(flash, [{ opacity: 0 }, { opacity: 1, offset: 0.01 }, { opacity: 1, offset: 0.14 }, { opacity: 0 }], 250, LAND, 'linear', 'none');
+      A(ring, [{ opacity: 1, transform: 'scale(0.12)' }, { opacity: 0, transform: 'scale(1.55)' }], 460, LAND, 'cubic-bezier(.1,.7,.3,1)', 'none');
+      A(bg, [{ transform: 'scale(1.05)' }, { transform: 'none' }], 320, LAND, 'cubic-bezier(.2,.8,.3,1)', 'none');
+      if (ctx.settings && ctx.settings.shakeScale === 0) { /* 흔들림 끔 */ } else { shake(LAND, 1, 10); shake(LAND + 424, 0.35, 5); }
+      A(seal, [
+        { opacity: 0, transform: 'rotate(-3deg) scale(2.3)', easing: 'cubic-bezier(.55,0,1,.45)' },
+        { opacity: 1, offset: 0.2 },
+        { transform: 'rotate(-3deg) scale(1)', offset: 0.55 },
+        { transform: 'rotate(-3deg) scale(0.94)', offset: 0.7 },
+        { transform: 'rotate(-3deg) scale(1)' },
+      ], 170, LAND + 330);
+      at(LAND, () => { fx.burst(0.5, lockY() + 0.04, 60); if (ctx.settings && ctx.settings.haptics && navigator.vibrate) { try { navigator.vibrate(40); } catch { /* 없어도 된다 */ } } });
+    }
+    A(tag, [{ opacity: 0, letterSpacing: '1.3em' }, { opacity: 1, letterSpacing: '0.5em' }], 280, LAND + 470, 'ease-out');
+    A(go, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'none' }], 140, LAND + 690, 'ease-out');
+    for (const c of corners) A(c, [{ opacity: 0 }, { opacity: 0.85 }], 200, LAND + 690);
+    // 소리: 솟는 바람 → 큰북 + 쇠 울림 → 낙관. 처음(문 · 영상)에는 여기서 메뉴 곡이 들어온다
+    const big = o.from !== 'cold';
+    const rise = Math.min(LAND, 700) / 1000;
+    if (V) play(ctx, 'thud', T / 1000, 0, 0.5);               // 공 차는 소리 → HIT_STOP 뒤의 큰북과 겹북이 된다 (솟는 바람은 영상과 함께 이미 돌고 있다)
+    else play(ctx, 'rise', LAND / 1000 - rise, rise, big ? 0.5 : 0.3);
+    play(ctx, 'slam', LAND / 1000, 0, big ? 0.44 : 0.3);      // 날것의 꼭대기 1.9 → 버스 앞에서 0.84 (오프라인 렌더로 잼)
+    play(ctx, 'seal', (soft ? LAND + 330 : SEAL) / 1000, 0, 0.4);
+    if (big && ctx.audio && ctx.audio.music) at(LAND, () => ctx.audio.music('menu', { fade: 0.4 }));
+    return new Promise((res) => at(LAND + 180, res));
+  }
+
   return {
     settle() { /* CSS 의 놓임새가 곧 다 보인 모습이다 (자동 시험 · 화면 찍기: 움직임 없음) */ },
 
-    /** o = { from: 'clip' 영상의 멈춘 그림에서 | 'skip' 영상을 건너뛰고 | 'gate' 시작 문에서 바로 | 'cold' 다시 왔을 때, pre: 덮고 있던 문 · 영상, free() } */
+    /**
+     * o = { from: 'clip' 막 돌기 시작한 영상에서(vid) | 'skip' 영상을 건너뛰고 | 'gate' 시작 문에서 바로 | 'cold' 다시 왔을 때,
+     *       pre: 덮고 있던 문, vid: preRoll 이 준 { v, film, meta }, free() 영상을 놓는다 }
+     * 영상이면 두 단계다: ① 영상을 그림 칸에 깔고 로고 없이 튼다(누르면 건너뛴다) ② 맞는 순간 LEAD 초 전에 등장을 그 순간에 맞춰 건다.
+     * 무거운 일(화면 만들기 · 그림 올리기)은 ①에서 끝나, 맞는 순간에는 끊길 일이 없다.
+     */
     slam(o) {
-      const soft = p.soft;
-      root.classList.add('ti-live');
-      const T = o.from === 'gate' ? 500 : 0;             // 문에서 바로 오면 그림이 먼저 드러난다
-      const LAND = T + (soft ? 140 : 200);
+      const V = o.from === 'clip' && o.vid ? o.vid : null;
       if (o.pre) {
         o.pre.classList.add('ti-out');
         if (o.from === 'gate') o.pre.classList.add('ti-slow');
-        at(o.from === 'gate' ? 360 : 140, () => { if (o.free) o.free(); o.pre.remove(); });
+        at(o.from === 'gate' ? 360 : 140, () => { if (!V && o.free) o.free(); o.pre.remove(); });
       }
-      if (!p.still) {
-        // 영상의 마지막 그림은 키아트와 같은 자세다: 그 크기(화면에 꽉 찬)에서 시작해 로고가 떨어지는 순간 제자리로 당긴다
-        if (o.from === 'clip') A(bg, [{ transform: 'scale(0.9174)' }, { transform: 'none' }], LAND, 0, 'cubic-bezier(.6,0,1,.5)');
-        else if (o.from === 'gate') A(bg, [{ transform: 'scale(0.9174)' }, { transform: 'none' }], 760, 0, 'cubic-bezier(.2,.7,.3,1)');
-        else A(bg, [{ transform: 'scale(1.06)' }, { transform: 'none' }], LAND + 60, 0, 'ease-out');
-        fx.start();
-      }
-      if (soft) {
-        A(logo, [{ opacity: 0, transform: 'scale(1.05)' }, { opacity: 1, transform: 'none' }], 280, T, 'ease-out');
-        A(ink, [{ opacity: 0 }, { opacity: 1 }], 280, T);
-        A(flash, [{ opacity: 0 }, { opacity: 0.28, offset: 0.3 }, { opacity: 0 }], 600, T, 'linear', 'none');
-        A(seal, [{ opacity: 0 }, { opacity: 1 }], 220, LAND + 260);
-      } else {
-        if (o.from === 'skip') A(flash, [{ opacity: 0.85 }, { opacity: 0 }], 130, 0, 'linear', 'none');
-        A(slash, [{ opacity: 1, transform: 'rotate(-6deg) scaleX(0)' }, { opacity: 1, transform: 'rotate(-6deg) scaleX(1)', offset: 0.45 }, { opacity: 0, transform: 'rotate(-6deg) scale(1,0.15)' }], 190, T, 'ease-out', 'none');
-        A(logo, [
-          { opacity: 0, transform: 'scale(2.4)', easing: 'cubic-bezier(.55,0,1,.45)' },
-          { opacity: 1, offset: 0.1 },
-          { transform: 'scale(1)', offset: 0.37 },
-          { transform: 'scale(0.935)', offset: 0.47 },
-          { transform: 'scale(1.035)', offset: 0.72 },
-          { transform: 'none' },
-        ], 270, LAND - 100);
-        A(ink, [{ opacity: 0, clipPath: 'inset(0 100% 0 0)' }, { opacity: 1, clipPath: 'inset(0 100% 0 0)', offset: 0.01 }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }], 150, LAND - 10, 'cubic-bezier(.2,.8,.3,1)');
-        A(flash, [{ opacity: 0 }, { opacity: 1, offset: 0.01 }, { opacity: 1, offset: 0.14 }, { opacity: 0 }], 250, LAND, 'linear', 'none');
-        A(ring, [{ opacity: 1, transform: 'scale(0.12)' }, { opacity: 0, transform: 'scale(1.55)' }], 460, LAND, 'cubic-bezier(.1,.7,.3,1)', 'none');
-        A(bg, [{ transform: 'scale(1.05)' }, { transform: 'none' }], 320, LAND, 'cubic-bezier(.2,.8,.3,1)', 'none');
-        if (ctx.settings && ctx.settings.shakeScale === 0) { /* 흔들림 끔 */ } else { shake(LAND, 1, 10); shake(LAND + 424, 0.35, 5); }
-        A(seal, [
-          { opacity: 0, transform: 'rotate(-3deg) scale(2.3)', easing: 'cubic-bezier(.55,0,1,.45)' },
-          { opacity: 1, offset: 0.2 },
-          { transform: 'rotate(-3deg) scale(1)', offset: 0.55 },
-          { transform: 'rotate(-3deg) scale(0.94)', offset: 0.7 },
-          { transform: 'rotate(-3deg) scale(1)' },
-        ], 170, LAND + 330);
-        at(LAND, () => { fx.burst(0.5, lockY() + 0.04, 60); if (ctx.settings && ctx.settings.haptics && navigator.vibrate) { try { navigator.vibrate(40); } catch { /* 없어도 된다 */ } } });
-      }
-      A(tag, [{ opacity: 0, letterSpacing: '1.3em' }, { opacity: 1, letterSpacing: '0.5em' }], 280, LAND + 470, 'ease-out');
-      A(go, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'none' }], 140, LAND + 690, 'ease-out');
-      for (const c of corners) A(c, [{ opacity: 0 }, { opacity: 0.85 }], 200, LAND + 690);
-      // 소리: 솟는 바람 → 큰북 + 쇠 울림 → 낙관. 처음(문 · 영상)에는 여기서 메뉴 곡이 들어온다
-      const big = o.from !== 'cold';
-      const rise = Math.min(LAND, 700) / 1000;
-      play(ctx, 'rise', LAND / 1000 - rise, rise, big ? 0.5 : 0.3);
-      play(ctx, 'slam', LAND / 1000, 0, big ? 0.44 : 0.3);      // 날것의 꼭대기 1.9 → 버스 앞에서 0.84 (오프라인 렌더로 잼)
-      play(ctx, 'seal', (LAND + 330 + (soft ? 0 : 94)) / 1000, 0, 0.4);
-      if (big && ctx.audio && ctx.audio.music) at(LAND, () => ctx.audio.music('menu', { fade: 0.4 }));
-      return new Promise((res) => at(LAND + 180, res));
+      if (!V) return run(o, o.from === 'gate' ? 500 : 0, null, '');   // 문에서 바로 오면 그림이 먼저 드러난다
+      const v = V.v;
+      const meta = V.meta;
+      // 영상은 화면에 꽉 차게(FILM_MAX 보다 큰 화면에서는 그만큼 작게 가운데에) 돌고 키아트는 1.09배로 깔려 있다: 그림 칸을 영상의 크기로 줄여 둔다
+      const c = Math.min(1, FILM_MAX / Math.max(1, bg.offsetHeight));
+      const small = 'translateY(' + 0.38889 * (1 - c) * bg.offsetHeight + 'px) scale(' + c / 1.09 + ')';
+      root.classList.add('ti-wait');
+      const grn = V.film.querySelector('.ti-grn');
+      if (grn) grn.style.opacity = Math.min(1, Math.max(0.4, bg.offsetHeight * c / 900));       // 알갱이는 늘인 만큼만 짙게 (작은 화면에서는 옅게)
+      bg.style.transform = small;
+      bg.appendChild(V.film);             // 같은 작업 안의 옮김이라 영상은 멈추지 않는다 (멈췄으면 다시 튼다)
+      const resume = () => { if (v.paused) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } };
+      resume();
+      // 맞는 순간: 목록의 impactAt. 없으면 영상의 끝(키아트 자세가 아니면 거기서 번쩍임 속으로 자른다)
+      const last = Math.min(Number(meta.freezeAt) || Number(meta.duration) || 99, (v.duration || 99) - 0.05);
+      const hit = Number(meta.impactAt) > 0 ? Math.min(Number(meta.impactAt), last) : last;
+      const kill = play(ctx, 'rise', 0.1, Math.max(0.3, hit - v.currentTime - 0.1), 0.5);
+      const onVis = () => { if (document.hidden) v.pause(); else resume(); };
+      document.addEventListener('visibilitychange', onVis);
+      return new Promise((res) => {
+        let lastT = -1;
+        let stuck = 0;
+        unwatch = () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); skipNow = unwatch = null; };
+        const fin = (skip) => {
+          unwatch();
+          root.classList.remove('ti-wait');
+          if (!skip) { res(run(o, Math.max(0, (hit + 0.04 - v.currentTime) * 1000), V, small)); return; }   // 닿은 그림의 끝 = 첫 불꽃이 튀는 그림에 선다
+          if (kill) kill();
+          if (o.free) o.free();
+          bg.style.transform = '';
+          res(run({ from: 'skip' }, 0, null, ''));
+        };
+        const id = setInterval(() => {
+          if (v.ended || v.currentTime >= hit - LEAD) { fin(false); return; }
+          if (blocked()) return;
+          stuck = v.currentTime === lastT ? stuck + 40 : 0;       // 멈춰 서면 기다리지 않는다
+          lastT = v.currentTime;
+          if (stuck > 1500) fin(true);
+        }, 40);
+        skipNow = () => fin(true);
+      });
+    },
+
+    /** 영상이 도는 동안이면 건너뛴다 → 건너뛰었는가 */
+    skip() {
+      if (hold) return true;
+      if (!skipNow || blocked()) return false;
+      skipNow();
+      return true;
     },
 
     go() {
@@ -607,6 +730,7 @@ export function mount(ctx, root, p) {
       go.classList.add('ti-hit');
       play(ctx, 'go', 0, 0, 0.5);
       if (p.soft) return;
+      base = performance.now();
       // 번쩍임은 화면 층에 따로 올린다: 타이틀이 닫힌 뒤에도 남아, 메뉴가 그 빛 속에서 드러난다
       const over = el('div', 'ti-flash ti-over', root.parentNode);
       A(over, [{ opacity: 0.92 }, { opacity: 0.92, offset: 0.1 }, { opacity: 0.7, offset: 0.4 }, { opacity: 0 }], 500, 0, 'linear', 'none');
@@ -618,6 +742,7 @@ export function mount(ctx, root, p) {
 
     dispose() {
       fx.stop();
+      if (unwatch) unwatch();
       for (const id of timers) clearTimeout(id);
       if (offDev) offDev();
     },
@@ -629,7 +754,8 @@ export function mount(ctx, root, p) {
 /**
  * 타이틀 앞의 차례를 돈다. pre = screens/title.js 가 이미 띄운 .ti-pre (p.gate 면 그 안에 문의 글자 줄).
  * 문: 아무 누름(→ 소리 있는 인트로) | 8초 뒤 스스로(→ 소리 없는 인트로). 영상: n 번째 편, 아무 누름은 건너뛰기.
- * → { from: 'clip' | 'skip' | 'gate', free() 영상을 놓는다 }. pre 가 떼어졌으면(다른 화면이 떴다) 곧 끝난다.
+ * → { from: 'clip' | 'skip' | 'gate', vid, free() 영상을 놓는다 }. pre 가 떼어졌으면(다른 화면이 떴다) 곧 끝난다.
+ * 'clip' 은 영상이 돌기 시작하자마자 돌아온다: vid = { v, film, meta } 는 문 뒤에서 보이지 않게 돌고 있고, 타이틀의 slam() 이 이어받는다.
  */
 export async function preRoll(ctx, pre, p, n, early) {
   const sp = pace(ctx);
@@ -647,7 +773,7 @@ export async function preRoll(ctx, pre, p, n, early) {
     }, 50);
     wake = onPress ? () => fin(true) : null;
   });
-  const out = { from: 'gate', free: null };
+  const out = { from: 'gate', vid: null, free: null };
   let vid = null;
   const opening = p.clip ? loadClip(ctx, n).then((c) => (c && alive() ? openVideo(pre, c) : null), () => null).then((x) => { vid = x; return x; }) : null;
   if (ctx.audio && ctx.audio.music) ctx.audio.music(null, { fade: 0.3 });
@@ -678,36 +804,76 @@ export async function preRoll(ctx, pre, p, n, early) {
       later(Math.max(50, dead - performance.now())).then(() => false),
     ]);
     if (!started || !alive()) return out;
-    v.classList.add('ti-on');
-    const meta = vid.meta;
-    const end = Math.min(Number(meta.freezeAt) || Number(meta.duration) || 99, (v.duration || 99) - 0.05);
-    const kills = [play(ctx, 'rise', 0.1, Math.max(0.3, end - 0.1), 0.34), Number(meta.impactAt) > 0 ? play(ctx, 'thud', Number(meta.impactAt), 0, 0.5) : null];
-    const onVis = () => { if (document.hidden) v.pause(); else { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } };
-    document.addEventListener('visibilitychange', onVis);
-    out.from = await new Promise((res) => {
-      let lastT = -1; let stuck = 0;
-      const fin = (how) => { clearInterval(id); wake = null; res(how); };
-      const id = setInterval(() => {
-        if (!alive()) return fin('skip');
-        if (v.ended || v.currentTime >= end) return fin('clip');
-        if (blocked()) return undefined;
-        stuck = v.currentTime === lastT ? stuck + 40 : 0;       // 멈춰 서면 기다리지 않는다
-        lastT = v.currentTime;
-        return stuck > 1500 ? fin('skip') : undefined;
-      }, 40);
-      wake = () => fin('skip');
-      if (pressed) fin('skip');
-    });
-    document.removeEventListener('visibilitychange', onVis);
-    v.pause();
-    if (out.from === 'skip') for (const k of kills) if (k) k();
+    if (pressed) { v.pause(); out.from = 'skip'; return out; }
+    out.from = 'clip';
+    out.vid = vid;
     return out;
   } finally {
     off();
-    // 늦게 온 영상도 놓는다. 쓴 영상은 문과 함께 사라질 때(slam 의 o.free) 놓는다
+    // 늦게 온 영상도 놓는다. 쓴 영상은 또렷한 키아트로 넘어간 뒤(slam 의 o.free) 놓는다
     out.free = () => { if (opening) opening.then((x) => { if (x) x.free(); }); };
     if (out.from === 'gate' || !alive()) out.free();
   }
+}
+
+/**
+ * 타이틀 화면의 본체. screens/title.js 가 문(pre)을 띄우고 이 모듈을 받은 뒤 부른다 → Promise<'menu' | 'attract'>.
+ * p = 그쪽의 plan(), early = 모듈이 오기 전에 이미 눌렸는가, S = 그쪽의 세션 상태 { seen, n }, stale() = 그사이 다른 화면이 떴는가.
+ */
+export async function title(ui, p, pre, early, S, stale) {
+  const ctx = ui.ctx;
+  const loading = preload(ctx);
+  let roll = { from: 'cold', vid: null, free: null };
+  if (pre) roll = await preRoll(ctx, pre, p, S.n, early);
+  else if (!loading.ready) await Promise.race([Promise.all([loading.font, loading.art]), later(p.live ? 500 : 3000)]);
+  // 그사이 다른 화면이 떴으면(타이틀을 다시 불렀거나 장면이 바뀌었다) 이 호출은 끝나지 않은 채로 둔다 — 옛 흐름이 새 화면을 덮지 않게
+  if (stale() || (pre && !pre.isConnected)) { if (roll.free) roll.free(); if (pre) pre.remove(); return new Promise(() => {}); }
+  if (roll.from !== 'gate' && roll.from !== 'cold') S.n += 1;
+  S.seen = true;
+
+  let m = null;
+  let off = null;
+  let idle = 0;
+  return ui.screen({
+    name: 'title', cls: 'ui-title ti-root', back: null,
+    build: (panel, kit) => {
+      panel.remove();                // 글자 틀은 쓰지 않는다 — 화면 전체가 그림이다
+      m = mount(ctx, kit.root, p);
+      let armed = !p.live;
+      let queued = false;
+      let gone = false;
+      const fire = () => {
+        if (gone || !kit.alive()) return;
+        gone = true;
+        kit.sfx('ui_start');
+        m.go();
+        // 바로 닫지 않는다: 같은 누름(menu:nav 의 ok)이 새로 뜬 메뉴의 첫 칸까지 넘어가지 않게, 번쩍이는 동안 기다린다
+        setTimeout(() => kit.close('menu'), p.live ? (p.soft ? 120 : 180) : 0);
+      };
+      off = anyInput(ctx, () => { if (armed) fire(); else if (!m.skip()) queued = true; });
+      if (!p.live) { m.settle(); return; }
+      // 화면의 이름(data-screen)은 시작 누름을 받을 때부터 'title' 이다: 그 이름을 기다렸다가 누르는 자동 시험이 영상을 건너뛰기만 하고 멈추지 않게
+      kit.root.dataset.screen = 'intro';
+      m.slam({ from: roll.from, pre, vid: roll.vid, free: roll.free }).then(() => {
+        kit.root.dataset.screen = 'title';
+        armed = true;
+        if (queued) fire();
+        // 로고가 선 뒤로 가만히 두면 시연으로. 탭이 가려진 동안은 세지 않는다
+        let left = IDLE_MS / pace(ctx);
+        idle = setInterval(() => {
+          if (gone || !kit.alive()) { clearInterval(idle); return; }
+          if (!blocked() && (left -= 250) <= 0) { gone = true; kit.close('attract'); }
+        }, 250);
+      });
+    },
+  }).then((v) => {
+    clearInterval(idle);
+    if (off) off();
+    if (m) m.dispose();
+    if (pre) pre.remove();
+    if (roll.free) roll.free();
+    return v;
+  });
 }
 
 /** 시연 경기 위의 "시연 중" 띠와 깜빡이는 안내 → 지우는 함수 */
@@ -718,4 +884,35 @@ export function demoRibbon(ctx) {
   el('div', 'ti-rib', box, t('title.demo'));
   el('b', null, el('div', 'ti-go', box), t('title.go.' + device(ctx)));
   return () => box.remove();
+}
+
+/**
+ * 시연 (scenes/menu.js 의 'attract'): 관전 경기 위에 띠와 깜빡이는 안내를 올리고 경기를 잇는다.
+ * 아무 키 · 누름 · 패드 단추면 바로 back('input'), 경기가 실제로 돈 시간이 ms 를 넘으면 back('loop') — 타이틀이 인트로부터 다시 튼다.
+ * o = { alive() 이 흐름이 아직 살아 있는가, match(i) → i 번째 관전 경기를 열고 끝날 때 풀리는 약속(null = 그만), back(cue), ms }
+ */
+export async function attract(ctx, o) {
+  let over = false;
+  let ran = 0;
+  const offRibbon = demoRibbon(ctx);
+  const clear = () => { clearInterval(timer); offRibbon(); offInput(); };
+  const end = (cue) => {
+    if (over) return;
+    over = true;
+    clear();
+    o.back(cue);
+  };
+  const offInput = anyInput(ctx, () => end('input'), true);
+  const limit = o.ms / pace(ctx);
+  const timer = setInterval(() => {
+    if (!o.alive()) { clear(); return; }
+    if (document.hidden) return;
+    if (ctx.match && ctx.loop && ctx.loop.running && !ctx.loop.paused) ran += 250;
+    if (ran >= limit) end('loop');
+  }, 250);
+  try {
+    for (let i = Date.now() % 89; o.alive() && !over; i++) if (await o.match(i, () => over) === null) break;
+  } finally {
+    clear();
+  }
 }
