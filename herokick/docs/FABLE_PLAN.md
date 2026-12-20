@@ -263,14 +263,19 @@
 | nano_banana_3_layer_separation 2k 4층 | 3.0 | 견적 2026-12-19 |
 | tripo_h3_1_image_to_3d (`face_limit` 14000, 표준) | 9 | 청구 2026-12-17 (이순신) |
 | meshy_rigging (+클립 1개) | 8 | 청구 2026-12-17 (49번) |
-| tripo_h3_1_multiview_to_3d | 미확인 | 일요일 `get_cost:true` |
-| meshy_t2_image_to_3d (대안: 15,000삼각형까지, 리깅·클립 한 번에, `skeleton_template:'meshyrig'`) | 미확인 | 같음 |
-| meshy_multi_animation (한 번 리깅에 라이브러리 클립 10개까지) | 미확인 | 같음 |
-| hunyuan_motion, tripo_segment, hyper3d_lowpoly_* | 미확인 | 같음 |
-| sonilo_music | 0.0625/초 | 견적 2026-12-19 (90초 5.63) |
+| tripo_h3_1_multiview_to_3d (`face_limit` 14000, 표준, 그림 2장 · 4장 같음) | 9 | `get_cost:true` 2026-12-20 (한 장 입력과 같은 값) |
+| meshy_t2_image_to_3d (15,000삼각형, 질감, 리깅 없음) | 19 | `get_cost:true` 2026-12-20 |
+| meshy_t2_image_to_3d (위 + 리깅 `meshyrig` 1.8 m + 클립 1개) | 29.5 | `get_cost:true` 2026-12-20 (Tripo 9 + meshy_rigging 8 = 17 보다 비쌈) |
+| meshy_multi_animation (한 번 리깅에 라이브러리 클립 n개) | 6.5 + 4 × n (1개 10.5 · 2개 14.5 · 10개 46.5) | `get_cost:true` 2026-12-20 |
+| hunyuan_motion (5초 · 10초 같음) | 2.5 | `get_cost:true` 2026-12-20 |
+| tripo_segment | 12.5 | `get_cost:true` 2026-12-20 |
+| hyper3d_lowpoly_image_to_3d (8,000면, 리깅 quadruped 있음 · 없음 같음) · hyper3d_lowpoly_mesh_to_3d (8,000면) | 6.5 | `get_cost:true` 2026-12-20 |
+| gpt_image_2_6 1k high GIF 512² 16프레임 | 1.25 | 견적 · 청구 2026-12-20 (set2d 시범, `frame_duration_ms` 는 10의 배수만) |
+| seedream_5_5 1.5k 16:9 (2048×1152) | 1.0 | 견적 · 청구 2026-12-20 (set2d 시범 키아트) |
+| sonilo_music | 0.0625/초 | 견적 2026-12-19 (90초 5.63), 생성 · 청구 2026-12-20 (10초 0.63, "Game pipeline only" 거절 없음) |
 | elevenlabs_music_v2_5 | 0.1453/초 | 견적 2026-12-19 (90초 13.08), 청구 2026-12-13 · 12-16 |
-| mirelo_text_to_audio | 0.25/초 | 견적 2026-12-19 (2초 0.5, 30초 7.5) |
-| seed_audio 짧은 줄 | 0.4 | 견적 2026-12-19 |
+| mirelo_text_to_audio | 0.25/초 | 견적 2026-12-19 (2초 0.5, 30초 7.5), 생성 · 청구 2026-12-20 (2초 0.5, 거절 없음) |
+| seed_audio 짧은 줄 | 0.1 (12-19 견적은 0.4) | 견적 · 청구 2026-12-20 (한국어 · 프랑스어 한 줄씩, 44.1 kHz wav) |
 | inworld_text_to_speech 한국어 한 줄 | 2.0 | 견적 2026-12-19 |
 | magi_2 5초 1080p | 12.5 (소리 없음) / 20 (소리) | 견적 2026-12-19 / 청구 2026-12-13 |
 | 잔액 | 5,643.5 | `balance` 2026-12-19 |

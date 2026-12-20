@@ -129,3 +129,17 @@ Higgsfield 크레딧은 Fable 단계에서 쓴다(지금 단계는 0 크레딧).
 1. (완료) M3 기본, 비공개 아티팩트
 2. (Fable) 필살기 이펙트·컷인·연출 카메라 고퀄리티, 영웅 39명 3D (PIPELINE.md, 1명 약 19 크레딧) + 초상·컷인 그림 + 소환물, 음악·효과음, 아트·플레이 감각 최종 검수
 3. (완료) M4. 다음: 축구 감각 2 → 느낌 제작(FEEL_SPEC) → M5 다듬기
+
+## 진행 상황 (2026-12-20 낮, 메인 진행자)
+
+- **0단계 끝** (커밋 b369629): 파일 나누기, fieldmap, 사건·상태 계약, 글자 키, simtest 묶음 자리, `tools/feelprobe.mjs`. 계약 전문은 `tools/simtest/STAGE0_CONTRACT.md`, 타격감 기준 기록은 `tools/feelprobe/BASELINE.md`(PASS 49 · WARN 11 · FAIL 99).
+- **지금 도는 것 (동시에)**
+  - `herokick-football2-ps` (run wf_273e70c6-ccb): P 흐름 = 경기장 48×30(opus) → 공 굴림 물리(fable) → 뺏기·패스 연결(fable) → 공인구 연결·P 관문(opus). S 흐름 = 슛 게이지(fable) → 슛 종류·sim 입력(fable) → 조작 배치·패드·F-37(opus) → HUD·안내·도움말(opus).
+  - `herokick-feel-build` (run wf_cce87b6b-5c9): 그림 흐름 = 임팩트·카메라(fable) → 선방·골·리플레이(fable). 소리·HUD 흐름 = 3층 소리·관중(fable) → 격투 게임식 컷인 틀(fable) → 알림·해설·설정(opus). 검수는 이 묶음에 넣지 않았다(아래 통합 검수에서 한 번만).
+  - `herokick-art-trial` (run wf_eafb1d4b-795): 2D 시범 끝(10.08 크레딧, `docs/img/artdir/trial/set2d_trial.jpg`), 영웅 3D 시범 진행 중.
+- **다음 순서**
+  1. football2-ps 가 끝나면: 커밋 → 연기 검사 → **세 번째 시험판** 올리기(패스·공 굴림·넓은 경기장·조작 배치·게이지).
+  2. `football2-a` 시작: AI 1(계산 시간·압박·realism·패스 길 열어 주기, fable) → AI 2(슛·필살 비중·원투 F-20·페인트 F-21 sim 포함, fable) → '멍청한 축구' 찾기(opus) ↔ 고치기(fable) 최대 2번 → 회귀·해시·문서(opus).
+  3. football2-a 와 feel-build 가 모두 끝나면 **통합 검수** 한 번: 눈으로 플레이(fable) + 수치(opus: feelprobe all, 회귀 전체, stadium_check) → 고치기(opus 기계적 → fable 손맛) → 확인·문서(opus) → 네 번째 시험판.
+  4. 소유자가 시범 그림을 승인하면(C1) Fable 아트 단계(`docs/FABLE_PLAN.md`) 시작. 승인 전에는 대량 생성 금지.
+- 다른 묶음이 서로에게 남기는 요청은 `.work/fb2_requests.md`(커밋하지 않음).

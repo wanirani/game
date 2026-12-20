@@ -504,17 +504,20 @@ def split_sheet(a):
         if on and start is None: start = x
         if not on and start is not None:
             runs.append([start, x]); start = None
-    # 작은 틈(팔과 몸 사이 등)은 메우고, 아주 좁은 띠(먼지)는 버린다
-    merged = []
-    for r in runs:
-        if merged and r[0] - merged[-1][1] < w * 0.02: merged[-1][1] = r[1]
-        else: merged.append(r)
-    merged = [r for r in merged if r[1] - r[0] > w * 0.03]
-    how = '경계 찾음'
+    # 아주 좁은 띠(먼지)는 버리고, 띠가 면 수보다 많으면 가장 좁은 틈부터 메운다(떨어진 손 · 장식).
+    # 2026-12-20: 예전에는 틈이 너비의 2% 보다 좁으면 무조건 메워서, 2k 16:9 시트(인물 사이 틈 16~43 px = 0.6~1.6%)의
+    # 네 인물이 한 띠가 되고 등분으로 떨어져 팔이 잘렸다. 이제 틈 너비가 아니라 '면 수가 될 때까지'만 메운다.
+    merged = [list(r) for r in runs if r[1] - r[0] > w * 0.006]
+    while len(merged) > a.views:
+        gaps = [merged[i + 1][0] - merged[i][1] for i in range(len(merged) - 1)]
+        i = gaps.index(min(gaps))
+        merged[i][1] = merged[i + 1][1]; del merged[i + 1]
+    how = '경계 찾음'; equal = False
     if len(merged) != a.views:
         step = w / a.views
         merged = [[round(i * step), round((i + 1) * step)] for i in range(a.views)]
-        how = '찾은 면 수가 달라 %d 등분' % a.views
+        how = '면 사이 빈 틈을 못 찾아 %d 등분 — 인물이 잘렸을 수 있음(그림을 열어 볼 것, 시트를 다시 뽑거나 --tol 을 바꿀 것)' % a.views
+        equal = True
     names = (a.names.split(',') if a.names else ['front', 'left', 'back', 'right'])[:a.views]
     os.makedirs(a.out, exist_ok=True)
     crops = []
@@ -524,7 +527,8 @@ def split_sheet(a):
         if len(ys) == 0: crops.append(None); continue
         crops.append(im.crop((x0 + xs[0], ys[0], x0 + xs[-1] + 1, ys[-1] + 1)))
     th = max(c.size[1] for c in crops if c)
-    H = a.height; W = round(H * 3 / 4); margin = round(H * 0.05)
+    # --height 0 (기본) = 원본 해상도를 지킨다: 가장 큰 인물 높이가 캔버스의 90% 가 되게 (1024 ~ 2048 사이)
+    H = a.height or int(min(2048, max(1024, round(th / 0.9)))); W = round(H * 3 / 4); margin = round(H * 0.05)
     outs = []
     for name, c in zip(names, crops):
         if c is None: continue
@@ -536,7 +540,7 @@ def split_sheet(a):
         path = os.path.join(a.out, '%s%s.png' % (a.prefix, name))
         canvas.save(path)
         outs.append({'view': name, 'path': path, 'w': canvas.size[0], 'h': H, 'figure': [cw, ch]})
-    return {'ok': len(outs) == a.views, 'how': how, 'bands': merged, 'views': outs, 'src': a.inp, 'srcSize': [w, h]}
+    return {'ok': len(outs) == a.views and not equal, 'equalSplit': equal, 'how': how, 'bands': merged, 'views': outs, 'src': a.inp, 'srcSize': [w, h]}
 
 # ───────────────────────── 명령 ─────────────────────────
 
@@ -569,7 +573,7 @@ def main(argv):
     p = sub.add_parser('split', help='턴어라운드 시트 → 면마다 PNG (다면 3D 입력)')
     p.add_argument('inp'); p.add_argument('--out', required=True, help='쓸 폴더'); p.add_argument('--views', type=int, default=4)
     p.add_argument('--names', help='면 이름 (기본 front,left,back,right)'); p.add_argument('--prefix', default='')
-    p.add_argument('--height', type=int, default=1024); p.add_argument('--tol', type=float, default=28, help='바탕색과 다르다고 볼 차이 (0~255)')
+    p.add_argument('--height', type=int, default=0, help='캔버스 높이 px (0 = 원본 해상도에 맞춤, 1024~2048)'); p.add_argument('--tol', type=float, default=28, help='바탕색과 다르다고 볼 차이 (0~255)')
     p.add_argument('--json', action='store_true')
     sub.add_parser('specs', help='규격표 보기')
     a = ap.parse_args(argv)

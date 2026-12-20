@@ -25,7 +25,7 @@
    "cols": 4,
    "rows": 4,
    "frames": 16,
-   "fps": 24.0,
+   "fps": 25.0,
    "frame": [
     256,
     256
@@ -33,10 +33,10 @@
    "additive": true,
    "loop": false,
    "blend": "additive",
-   "src": "fire_burst",
+   "src": "fire_burst.gif",
    "srcFrames": 16,
-   "srcFps": null,
-   "bytes": 77310
+   "srcFps": 25.0,
+   "bytes": 81952
   },
   "imp_shock": {
    "file": "tex/fx/imp_shock_sheet.webp",

@@ -1,0 +1,58 @@
+{
+ "id": "gwanggaeto",
+ "design": {
+  "job_id": "1a819dfb-8cf3-4806-acf2-3ce503200964",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: tall broad-shouldered young Korean warrior king with fierce eyes and a short chin beard, low gilt-bronze helmet with a small flame-shaped crest and small cheek guards, thigh-length lamellar armor made of small dark iron scales with gold-bronze edging and a round gold three-legged crow emblem on the chest, red cloth sash and red shoulder straps, fitted leather arm guards, black trousers tucked into sturdy brown leather riding boots, empty hands, legs clearly separated, no cape, no long skirt. The armor skirt ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: every dark material stays clearly readable, the iron scales are mid-tone blue-grey steel and the trousers are dark charcoal-indigo, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "c15d32cb-0b43-4d98-b0fc-f35dbbd484fd",
+  "credits": 9,
+  "tris": 13900
+ },
+ "rig": {
+  "job_id": "917a29f9-d37f-433b-afed-911c003c9818",
+  "credits": 8,
+  "clipId": 59,
+  "clipName": "Victory_Cheer"
+ },
+ "files": {
+  "glb": "assets/heroes/gwanggaeto.glb",
+  "bytes": 485292
+ },
+ "local": {
+  "date": "2026-12-20",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/gwanggaeto/upload/gwanggaeto_front.png",
+    "tools/pipeline/.work/gwanggaeto/upload/gwanggaeto_left.png",
+    "tools/pipeline/.work/gwanggaeto/upload/gwanggaeto_back.png",
+    "tools/pipeline/.work/gwanggaeto/upload/gwanggaeto_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/gwanggaeto/upload/gwanggaeto_oriented.glb",
+    "bytes": 2058188
+   },
+   "heroes/gwanggaeto.glb": {
+    "path": "assets/heroes/gwanggaeto.glb",
+    "bytes": 485292,
+    "budgetKB": 600,
+    "tris": 13900,
+    "candidate": "tools/pipeline/.work/gwanggaeto/gwanggaeto.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/gwanggaeto/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 1,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 18.5
+}

@@ -878,6 +878,268 @@
    "hero": null,
    "job_id": "8dc13b6e,b897c0fc",
    "note": "소유자 요청 샘플"
+  },
+  {
+   "id": "L0055",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "set2d-trial crest kor A turtle-ship 2k 1:1 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "ui/emblem_kor.webp"
+   ],
+   "hero": null,
+   "job_id": "c31c57ba-ef7a-4f52-9e15-046bddb5c85c"
+  },
+  {
+   "id": "L0056",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "set2d-trial crest kor B tiger 2k 1:1 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "ui/emblem_kor.webp"
+   ],
+   "hero": null,
+   "job_id": "337e8d79-8b66-495b-b2e6-f2a026297e27"
+  },
+  {
+   "id": "L0057",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "gwanggaeto design A 2k 3:4 (template + value/skirt note, no ref)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/gwanggaeto.glb"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "1a819dfb-8cf3-4806-acf2-3ce503200964",
+   "note": "hero-trial"
+  },
+  {
+   "id": "L0058",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "gwanggaeto design B 2k 3:4 (same + ga_hero style ref)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/gwanggaeto.glb"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "d7a0d8f6-46d5-4022-a302-01726e4e3f7c",
+   "note": "hero-trial"
+  },
+  {
+   "id": "L0059",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "set2d-trial title key art 1.5k 16:9 x2",
+   "quoted": 2,
+   "charged": 2,
+   "keys": [
+    "ui/bg_title.webp"
+   ],
+   "hero": null,
+   "job_id": "c7194f83-d57a-4ff0-8282-fc4842f70df8"
+  },
+  {
+   "id": "L0060",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "set2d-trial portrait 1k 1:1 ref ga_hero",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/yi_sunsin.webp"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "9d1d4a53-c242-4ddf-86fa-25fb25998fcf"
+  },
+  {
+   "id": "L0061",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "set2d-trial cutin 2k 16:9 transparent ref ga_hero",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/yi_sunsin.webp"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "9d7527a3-cfdd-414d-95ec-51ed2bc7b37b"
+  },
+  {
+   "id": "L0062",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "gpt_image_2_6",
+   "args": "set2d-trial fire_burst GIF 512 16f high opaque black",
+   "quoted": 1.25,
+   "charged": 1.25,
+   "keys": [
+    "tex/fx/fire_burst_sheet.webp"
+   ],
+   "hero": null,
+   "job_id": "3e4461f2-a5b2-4349-857e-0962dee29de5"
+  },
+  {
+   "id": "L0063",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_audio",
+   "model": "mirelo_text_to_audio",
+   "args": "set2d-trial kick impact sfx 2s",
+   "quoted": 0.5,
+   "charged": 0.5,
+   "keys": [
+    "audio/sfx/kick_power.mp3"
+   ],
+   "hero": null,
+   "job_id": "8b55927f-a018-4eea-a3a8-7bf2ad6ff920"
+  },
+  {
+   "id": "L0064",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_audio",
+   "model": "sonilo_music",
+   "args": "set2d-trial music sting 10s",
+   "quoted": 0.63,
+   "charged": 0.63,
+   "keys": [],
+   "hero": null,
+   "job_id": "70cd3274-98d5-4ac8-90cf-c8915dd785f1"
+  },
+  {
+   "id": "L0065",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_audio",
+   "model": "seed_audio",
+   "args": "set2d-trial ko voice shout",
+   "quoted": 0.1,
+   "charged": 0.1,
+   "keys": [
+    "audio/voice/yi_sunsin_shout.mp3"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "69ab7214-620f-4518-a97e-37a743bf2b53"
+  },
+  {
+   "id": "L0066",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_audio",
+   "model": "seed_audio",
+   "args": "set2d-trial fr voice line",
+   "quoted": 0.1,
+   "charged": 0.1,
+   "keys": [],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "8708e87e-9e63-4925-b405-2dc8d0272917"
+  },
+  {
+   "id": "L0067",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "gwanggaeto turnaround sheet 2k 16:9 (ref design A)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/gwanggaeto.glb"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "24828fcc-eac3-4c52-971b-db760cc929f9",
+   "note": "hero-trial"
+  },
+  {
+   "id": "L0068",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_image_to_3d",
+   "args": "gwanggaeto 3D (a) single image, face_limit 14000 std/std pbr off",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/gwanggaeto.glb"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "43b4ac3d-708c-483c-a16a-4f6f9a1cea2d",
+   "note": "hero-trial method a"
+  },
+  {
+   "id": "L0069",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "gwanggaeto 3D (b) multiview front/left/back/right, face_limit 14000 std/std pbr off",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/gwanggaeto.glb"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "c15d32cb-0b43-4d98-b0fc-f35dbbd484fd",
+   "note": "hero-trial method b"
+  },
+  {
+   "id": "L0070",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "gwanggaeto rig (a) height 1.8 + clip 466 Regular_Jump",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/gwanggaeto.glb"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "b0d94db7-346a-4c6e-b7e7-9896903e1e16",
+   "note": "hero-trial method a"
+  },
+  {
+   "id": "L0071",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "gwanggaeto rig (b) height 1.8 + clip 59 Victory_Cheer",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/gwanggaeto.glb"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "917a29f9-d37f-433b-afed-911c003c9818",
+   "note": "hero-trial method b"
   }
  ]
 }
