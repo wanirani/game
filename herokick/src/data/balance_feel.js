@@ -90,7 +90,7 @@ export const BALANCE_FEEL = {
   // 테두리 예고 (F-09 — sim 의 edge 사건): 보는 점을 공이 골라인을 지날 자리로 이만큼, 이 틱 동안. 골 · 골대 · 빗나감에 똑같이 건다
   edge: { pull: { k: 0.15, ticks: 30 } },
   // 골대 뒤 그물 (F-09): 골문 위 · 옆으로 벗어난 공이 닿아 출렁이는 높은 그물 (sim 의 ballWall part 'upper' 자리)
-  backNet: { height: 6, halfWidth: 6, back: 0.35, cols: 16, rows: 8, color: '#E9EEF5', alpha: 0.2, ripple: 0.5, damp: 3.2 },
+  backNet: { height: 6, halfWidth: 6, back: 0.35, cols: 16, rows: 8, color: '#E9EEF5', alpha: 0.2, flash: 0.5, ripple: 0.5, damp: 3.2 }, // flash = 공이 닿은 순간 더해지는 불투명도
   // 공 꼬리의 말씨 (F-31): shot.style → 꼬리. 드리블 터치 먼지 · 질주 줄기
   styleTrail: {
     curl: { sec: 0.7, w: 0.12, c1: '#7FE0FF', c2: '#FFFFFF', helix: 0.16, turns: 3.2 },
@@ -98,8 +98,8 @@ export const BALANCE_FEEL = {
     chip: { sec: 0.9, w: 0.07, c1: '#FFF3C4', c2: '#FFFFFF' },
     low: { sec: 0.4, w: 0.1, c1: '#FFFFFF', c2: '#DCEBFF' },
   },
-  touchPuff: { scale: 0.55, sprintScale: 0.8 },
-  sprintStreak: { minSpeed: 7.2, everyTicks: 3, len: 0.9 },
+  touchPuff: { scale: 0.7, sprintScale: 1.0 },
+  sprintStreak: { frac: 0.95, floor: 4.5, minSpeed: 7.2, everyTicks: 3, len: 0.9, width: 0.05, alpha: 0.55 }, // 질주 줄기: 제 최고 속도(공을 몰면 ×ballSprintScale)의 frac 이상 · 적어도 floor m/s 일 때 선수 뒤 두 줄 (minSpeed 는 최고 속도를 모를 때만)
   globalHitStopMax: 15,
   localHitStopOffscreenScale: 0.5,
   slowmoCooldownTicks: 120, // 선택적 슬로모션(heavy)끼리의 최소 간격. 격돌·골·절묘한 회피는 항상 나온다

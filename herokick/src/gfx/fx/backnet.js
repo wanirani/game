@@ -45,13 +45,14 @@ export class BackNet {
       for (let i = 0; i < n; i++) { pos[i * 3] = x; pos[i * 3 + 1] = pts[i * 2]; pos[i * 3 + 2] = pts[i * 2 + 1]; base[i * 2] = pts[i * 2]; base[i * 2 + 1] = pts[i * 2 + 1]; }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const lines = new THREE.LineSegments(geo, this.material);
+      const mat = this.material.clone();              // 쪽마다 따로: 출렁이는 쪽만 밝아진다
+      const lines = new THREE.LineSegments(geo, mat);
       lines.frustumCulled = false;
       lines.renderOrder = 2;
       this.group.add(lines);
       const rip = [];
       for (let i = 0; i < RIPPLES; i++) rip.push({ on: false, y: 0, z: 0, t: 0, amp: 0 });
-      this.nets.push({ side, x, lines, pos, base, n, rip, live: false });
+      this.nets.push({ side, x, lines, mat, pos, base, n, rip, live: false });
     }
   }
 
@@ -62,6 +63,7 @@ export class BackNet {
   _flat(net) {
     if (!net.live) return;
     net.live = false;
+    net.mat.opacity = CFG.alpha;
     for (let i = 0; i < net.n; i++) net.pos[i * 3] = net.x;
     net.lines.geometry.attributes.position.needsUpdate = true;
   }
@@ -85,9 +87,11 @@ export class BackNet {
   update(wdt) {
     for (const net of this.nets) {
       let any = false;
-      for (const r of net.rip) { if (!r.on) continue; r.t += wdt; if (r.t > 1.6) r.on = false; else any = true; }
+      let glow = 0;
+      for (const r of net.rip) { if (!r.on) continue; r.t += wdt; if (r.t > 1.6) r.on = false; else { any = true; glow = Math.max(glow, Math.exp(-CFG.damp * r.t) * Math.min(1, r.amp / (CFG.ripple || 0.5))); } }
       if (!any) { this._flat(net); continue; }
       net.live = true;
+      net.mat.opacity = Math.min(1, CFG.alpha + (CFG.flash ?? 0.5) * glow);   // 닿은 순간 그물이 밝게 드러났다가 잦아든다
       const pos = net.pos, base = net.base, out = net.side;
       for (let i = 0; i < net.n; i++) {
         const y = base[i * 2], z = base[i * 2 + 1];
@@ -106,7 +110,7 @@ export class BackNet {
   }
 
   dispose() {
-    for (const net of this.nets) net.lines.geometry.dispose();
+    for (const net of this.nets) { net.lines.geometry.dispose(); net.mat.dispose(); }
     this.material.dispose();
     if (this.group.parent) this.group.parent.remove(this.group);
   }

@@ -182,25 +182,29 @@ export const SHOT_PRESETS = {
 };
 
 /** 질주 줄기 (F-31): 내가 조종하는 선수 · 공을 가진 선수가 빠르게 달릴 때 등 뒤로 가는 바람 줄 둘. 상태에서 그린다 */
+const BALL_SPRINT = (BALANCE.player && BALANCE.player.speed && BALANCE.player.speed.ballSprintScale) || 0.9;
 export function sprintStreaks(fx, m) {
   const S = (BALANCE.feel || {}).sprintStreak;
-  if (!S || !m.players || fx.scaleK < 0.5) return;
+  if (!S || !m.players) return;
+  const lines = fx.scaleK < 0.5 ? 1 : 2;                         // 낮은 품질: 한 줄만 (선 몇 개라 값은 거의 들지 않는다)
   const a = fx.alpha, cam = fx._cam;
   for (let i = 0; i < m.players.length; i++) {
     const p = m.players[i];
     if (!p.sprinting || !(p.ctrl >= 0 || p.hasBall) || p.state !== 'move') continue;
     const v = Math.hypot(p.vx || 0, p.vz || 0);
-    if (v < S.minSpeed) continue;
+    // 제 최고 속도의 frac(95%) 이상일 때만 (F-31 — 느린 선수도 전력 질주면 선이 선다. 공을 몰면 최고 속도가 낮다)
+    const top = p.d && p.d.sprintSpeed > 0 ? p.d.sprintSpeed * (p.hasBall ? BALL_SPRINT : 1) : S.minSpeed / (S.frac || 0.95);
+    if (v < top * (S.frac || 0.95) || v < (S.floor || 4.5)) continue;
     const ux = p.vx / v, uz = p.vz / v;
     const x = (p.px ?? p.x) + (p.x - (p.px ?? p.x)) * a, z = (p.pz ?? p.z) + (p.z - (p.pz ?? p.z)) * a;
-    const k = Math.min(1, (v - S.minSpeed) / 2 + 0.35) * 0.5;
+    const k = Math.min(1, 0.5 + (v - 5) * 0.12) * (S.alpha || 0.55);
     const ph = (fx.wtime * 9 + i * 0.37) % 1;                    // 줄이 뒤로 흘러 빠진다
-    for (let j = 0; j < 2; j++) {
+    for (let j = 0; j < lines; j++) {
       const side = j ? 0.34 : -0.3, y = j ? 0.75 : 1.25;
       const b0 = 0.35 + ph * 0.5, b1 = b0 + S.len * (0.6 + 0.4 * (1 - ph));
       const ox = -uz * side, oz = ux * side;
       const f = k * (1 - ph);
-      fx.streak.segment(x - ux * b0 + ox, y, z - uz * b0 + oz, x - ux * b1 + ox, y, z - uz * b1 + oz, 0.035, f, f, f, cam);
+      fx.streak.segment(x - ux * b0 + ox, y, z - uz * b0 + oz, x - ux * b1 + ox, y, z - uz * b1 + oz, S.width || 0.05, f, f, f, cam);
     }
   }
 }
