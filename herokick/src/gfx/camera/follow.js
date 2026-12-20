@@ -273,6 +273,8 @@ export function createFollow(name) {
   const api = {
     pos, look, aim, cur, eff,
     get fov() { return eff.fov; },
+    /** 카메라 기준 스틱의 요 (FOOTBALL2 8.1, S 흐름): 지금 섞인 요 eff.yaw (라디안). 2인 대전(attackSign 0)이면 0 */
+    stickYaw() { return eff.yaw; },
     get view() { return view; },
     /** 시점을 바꾼다. blendSec 에 걸쳐 섞는다 (0 이면 바로) */
     setView(next, blendSec = 0) {

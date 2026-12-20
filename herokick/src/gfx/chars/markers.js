@@ -243,8 +243,9 @@ export class Markers {
       const receiver = ball.pass && ball.pass.to === p.id && match.phase === 'play';
       m.chevron.visible = !!receiver;
       m.chevron.position.set(0, Math.max(CHEVRON_Y, top + 0.2) + 0.05 * Math.sin(this.time * 8), 0);
-      const charging = p.state === 'charge' && p.sub === 'shot' && p.act;
-      m.bar.visible = !!charging;
+      // FOOTBALL2 4.5 (S5): 슛 게이지는 HUD 막대(ui/hudhelp.js) 하나만 — 겹쳐 그리던 이 3D 막대는 끈다 (발밑 고리는 그대로)
+      const charging = false;
+      m.bar.visible = false;
       if (charging) {
         const a = p.act, max = Math.max(1, a.max || 60), k = Math.min(1, p.stateTick / max);
         m.bar.position.set(0, Math.max(BAR.offsetY, top + 0.35), 0);

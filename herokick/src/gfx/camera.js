@@ -76,6 +76,7 @@ export class CameraDirector {
     this._from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
     this._blend = { t: 1, dur: 0 };
     this._cur = null;                         // { name, fn, s, t, dur, hold, roll, check, by }
+    this._stickYaw = 0;                       // 카메라 기준 스틱의 요 — 마지막 따라가기 요 (FOOTBALL2 8.1, stickYaw)
     this._queue = [];
     this._pulled = null;                      // { caster, left } — 돌파 · 수비의 당긴 중계
     this._dodge = null;                       // { t, inSec, hold, out }
@@ -392,6 +393,9 @@ export class CameraDirector {
     this.load();
   }
 
+  /** 카메라 기준 스틱 (FOOTBALL2 8.1): 장치 스틱을 돌릴 요(라디안). 추적 시점의 요, 연출 샷 중에는 마지막 추적 요. scenes/match.js 가 읽는다 */
+  stickYaw() { return this._stickYaw; }
+
   /** 다른 모듈(gfx/replay.js)이 카메라를 직접 놓는다: s = { pos, look, fov } 를 매 프레임 고쳐 쓴다. 끊어 들어간다 */
   drive(s, name = 'replay') {
     this._queue.length = 0;
@@ -487,6 +491,8 @@ export class CameraDirector {
     } else {
       this._stepShot(match, alpha, dt);
     }
+    // 연출 샷(컷인 · 격돌 · 골 · 다시 보기)이 화면을 잡은 동안은 마지막 따라가기 요를 그대로 둔다 (스틱 방향이 휙 돌지 않게)
+    if (this.mode === 'broadcast' && !this._cur) this._stickYaw = this._follow.stickYaw();
     this._applyBlend(dt);
     this._applyDodge(dt);
     this._applyZoom(dt);

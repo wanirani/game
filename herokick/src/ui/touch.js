@@ -46,6 +46,8 @@ const TIN = BALANCE.input.touch;
 /** 단추 자리: BALANCE.touch.buttons (달리기는 BALANCE.input.touch.sprintButton) */
 const buttonCfg = (B) => TOUCH.buttons[B.cfg] || (B.key === 'sprint' ? TIN.sprintButton : null);
 const LOB_HOLD_MS = (TIN.lobHoldTicks * 1000) / 60;
+const GAUGE_RING_PX = TIN.hud.gauge.ring.widthPx;
+const GAUGE_WHITE_TO = TIN.hud.gauge.whiteTo;
 const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -211,6 +213,7 @@ export class Touch {
       if (B.key === 'switch') { letter.classList.add('tp-btn-swicon'); el('i', 'tp-sw-a', letter); el('i', 'tp-sw-b', letter); }
       const label = el('span', 'tp-btn-label', face, t(B.fallback));
       const entry = { el: b, face, letter, label };
+      if (B.key === 'b') entry.gauge = el('div', 'tp-gauge tp-off', b);   // 슛 게이지 고리 (FOOTBALL2 4.5 — 엄지가 머리 위 막대를 가려도 보이게)
       if (B.key === 's') {
         const dots = el('div', 'tp-ki', face);
         entry.dots = [0, 1, 2].map(() => el('i', 'tp-ki-dot', dots));
@@ -581,6 +584,26 @@ export class Touch {
     }
     this._special(m, hint, ctrl);
     this._prompt(m, ti);
+    this._gauge(ctrl);
+  }
+
+  /** B 단추 둘레의 슛 게이지 고리: 0–66 틱 채움, 금색 호 = 스윗스팟 창(pf–pt), 오버는 빨강 깜빡 (HUD 막대와 같은 규칙 — ui/hudhelp.js) */
+  _gauge(ctrl) {
+    const e = this.btn.b;
+    if (!e || !e.gauge) return;
+    const a = ctrl && ctrl.state === 'charge' && ctrl.sub === 'shot' ? ctrl.act : null;
+    const on = !!(a && a.max > 0);
+    toggle(e.gauge, 'tp-off', !on);
+    if (!on) return;
+    const t0 = ctrl.stateTick, max = a.max;
+    const inWin = a.perfectFrom > 0 && t0 >= a.perfectFrom && t0 <= a.perfectTo;
+    const over = t0 >= BALANCE.shot.overchargeTicks;
+    setVar(e.gauge, '--g-u', clamp(t0 / max, 0, 1).toFixed(3));
+    setVar(e.gauge, '--g-a0', (a.perfectFrom / max).toFixed(3));
+    setVar(e.gauge, '--g-a1', ((a.perfectTo + 1) / max).toFixed(3));
+    setVar(e.gauge, '--g-w', GAUGE_RING_PX + 'px');
+    setVar(e.gauge, '--g-col', inWin ? '#FFD23C' : over ? '#FF3B30' : t0 > GAUGE_WHITE_TO ? '#FF9A2E' : '#FFFFFF');
+    toggle(e.gauge, 'tp-over', over);
   }
 
   /** S: 기력이 1칸 이상이면 원소 색으로 빛나고 남은 칸을 점으로 (GDD 17.2) */

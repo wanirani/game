@@ -19,6 +19,7 @@ export function nearest(list, v) {
 }
 
 const pct = (v) => `${Math.round(v * 100)}%`;
+const DESC = { scheme: 'set.desc.scheme', autoSwitch: 'set.desc.autoSwitch', stickFrame: 'set.desc.stickFrame' };
 
 export default async function settings(ui) {
   const ctx = ui.ctx;
@@ -27,7 +28,10 @@ export default async function settings(ui) {
     const S = ctx.settings || {};
     const set = (key, v) => { if (ctx.save) ctx.save.setSetting(key, v); };
     const opts = (prefix, values) => values.map((v) => ({ value: v, label: t(`${prefix}.${v}`) }));
-    const choice = (key, label, value, options, onChange) => ({ kind: 'choice', key, label, value, options, onChange });
+    let descEl = null;
+    // 설명이 있는 줄(조작 방식 · 선수 전환 · 스틱 기준)에 머물면 아래에 한 줄 설명을 보인다
+    const describe = (key) => () => { if (descEl) descEl.textContent = DESC[key] ? t(DESC[key]) : ''; };
+    const choice = (key, label, value, options, onChange) => ({ kind: 'choice', key, label, value, options, onChange, onFocus: describe(key) });
     const vol = (key) => choice('vol.' + key, t('set.' + key), nearest(VOLUME_STEPS, S.volume ? S.volume[key] : 1),
       VOLUME_STEPS.map((v) => ({ value: v, label: pct(v) })), (v) => set('volume.' + key, v));
     const onOff = (key) => choice(key, t('set.' + key), S[key] !== false,
@@ -40,6 +44,8 @@ export default async function settings(ui) {
       choice('shake', t('set.shake'), nearest(SHAKES, S.shakeScale ?? 1), opts('set.shake', SHAKES), (v) => set('shakeScale', v)),
       choice('quality', t('set.quality'), S.quality || 'auto', opts('set.quality', ['auto', 'low', 'mid', 'high', 'ultra']), (v) => set('quality', v)),
       choice('view', t('set.view'), VIEWS.includes(S.cameraView) ? S.cameraView : 'diagonal', opts('set.view', VIEWS), (v) => set('cameraView', v)),
+      // 스틱 기준 (FOOTBALL2 8.1): 화면 = 대각 · 가까이 시점에서도 스틱 위가 화면 위 (scenes/match.js 가 돌린다)
+      choice('stickFrame', t('set.stickFrame'), S.stickFrame === 'world' ? 'world' : 'camera', opts('set.stickFrame', ['camera', 'world']), (v) => set('stickFrame', v)),
       choice('camera', t('set.camera'), ['near', 'normal', 'far'].includes(S.camera) ? S.camera : 'normal', opts('set.camera', ['near', 'normal', 'far']), (v) => set('camera', v)),
       choice('autoSwitch', t('set.autoSwitch'), S.autoSwitch === 'on' ? 'always' : (S.autoSwitch || 'assist'), opts('set.autoSwitch', ['always', 'assist', 'off']), (v) => set('autoSwitch', v)),
       onOff('radar'),
@@ -68,6 +74,7 @@ export default async function settings(ui) {
           const list = kit.el('div', 'ui-list ui-set-list', cols);
           for (const r of rows) kit.row(list, r);
         }
+        descEl = kit.el('div', 'ui-tip ui-set-desc', panel, '');
         const buttons = kit.el('div', 'ui-btnrow ui-btnrow-center', panel);
         kit.row(buttons, { kind: 'button', key: 'help', label: t('set.controls'), value: 'help' });
         kit.row(buttons, { kind: 'button', key: 'back', label: t('common.back'), value: 'back', sfx: 'ui_back' });

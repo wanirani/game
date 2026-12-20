@@ -62,6 +62,37 @@ export function digitalStick(up, down, left, right) {
   return { mx: x, mz: z };
 }
 
+/**
+ * 카메라 기준 스틱 (FOOTBALL2 8.1, 순수 함수): 장치 스틱 (mx, mz)(mz +1 = 화면 아래)를 카메라 요 yaw(라디안)만큼 돌려 경기장 스틱으로.
+ *   wx = mx·cos ψ − mz·sin ψ,  wz = mx·sin ψ + mz·cos ψ   (ψ = 0 이면 그대로). 길이는 바뀌지 않아 데드존 · 달리기 문턱 · 패스 보조가 그대로다.
+ * cmd 를 그 자리에서 고치고 돌려준다. sim 앞 한 곳(scenes/match.js · scenes/simview.js)에서만 부른다 — 입력 기록 · AI 는 경기장 좌표.
+ */
+export function rotateStick(cmd, yaw) {
+  if (!cmd || !yaw || !(cmd.mx || cmd.mz)) return cmd;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const mx = cmd.mx, mz = cmd.mz;
+  cmd.mx = mx * c - mz * s;
+  cmd.mz = mx * s + mz * c;
+  return cmd;
+}
+
+/** standard 배치 패드 단추 번호 → 화면에 그릴 이름 (엑스박스 배치. HUD 안내 · 조작법 화면) */
+export const PAD_GLYPHS = Object.freeze({ 0: 'A', 1: 'B', 2: 'X', 3: 'Y', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'Back', 9: 'Start', 12: '', 13: '', 14: '', 15: '' });
+
+/** KeyboardEvent.code → 키 모자에 쓸 짧은 이름 (KeyS → S, ShiftLeft → Shift, Space → Space). 방향키는 '' (글꼴에 화살표가 없다 — 쓰는 쪽이 '방향키' 로) */
+export function keyCapName(code) {
+  if (typeof code !== 'string' || !code) return '';
+  if (code.startsWith('Key')) return code.slice(3);
+  if (code.startsWith('Digit')) return code.slice(5);
+  if (code.startsWith('Arrow')) return '';
+  if (code.startsWith('Shift')) return 'Shift';
+  if (code.startsWith('Control')) return 'Ctrl';
+  if (code.startsWith('Alt')) return 'Alt';
+  if (code === 'Escape') return 'Esc';
+  if (code === 'Space' || code === 'Enter' || code === 'Tab' || code === 'Backspace') return code;
+  return code.replace(/^Numpad/, 'Num ');
+}
+
 /** 아날로그 스틱: 둥근 데드존, 길이는 0…1 로 다시 맞춘다. */
 export function analogStick(x, z, deadzone) {
   const len = Math.hypot(x, z);

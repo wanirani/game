@@ -60,7 +60,7 @@ function caseDefs(L) {
   C.chip = { na: "shot{style:'chip'} (칩슛 입력)" };
   C.one_two = { na: 'oneTwo 사건 · passAim (원투 예약 F-20)' };
   C.feint = { na: 'beat 사건 · 페인트 입력 (F-21)' };
-  C.result_flow = { na: '결과 화면 흐름 F-38 (auto=match 는 결과 → 다시 하기 화면을 거치지 않음)' };
+  C.result_flow = { flow: true };   // 따로 돈다 (runResultFlow): 주소로 연 경기 → 결과 화면 → 다시 하기 → 킥오프 휘슬
   return C;
 }
 
@@ -184,6 +184,7 @@ export async function runBrowser(opts = {}) {
       const def = DEF[name];
       if (!def) continue;
       if (def.na) { results.push({ view, name, na: def.na }); continue; }
+      if (def.flow) continue;
       const tc = Date.now();
       let rows = null; let err = null; let flaky = null;
       for (let attempt = 0; attempt < 3 && !(rows && rows.contactAt >= 0); attempt++) {
@@ -207,6 +208,15 @@ export async function runBrowser(opts = {}) {
     timing[view] = (Date.now() - tv) / 1000;
   }
 
+  // R11 결과 흐름 (F-38)
+  let flow = null;
+  if (wantCases.includes('result_flow')) {
+    const tf = Date.now();
+    try { flow = await runResultFlow(browser, srv.url); } catch (e) { flow = { err: e.message.split('\n')[0] }; }
+    timing.result_flow = (Date.now() - tf) / 1000;
+    process.stdout.write(`  browser result_flow ${flow.err ? 'ERR ' + flow.err : flow.presses + '번 ' + flow.ms + 'ms ' + flow.stages.join('+')} ${timing.result_flow.toFixed(1)}s\n`);
+  }
+
   // P6 봇 (경고만)
   let bot = null;
   if (opts.bot !== false) {
@@ -218,8 +228,8 @@ export async function runBrowser(opts = {}) {
   await srv.close();
 
   fs.writeFileSync(path.join(outDir, 'rows.json'), JSON.stringify(results.map((r) => ({ view: r.view, name: r.name, na: r.na, err: r.err, rows: r.rows })), null, 0));
-  const { metrics, perCase } = analyze(results, L, bot);
-  return { metrics, notes, seconds: (Date.now() - t0) / 1000, detail: { timing, perCase, bot } };
+  const { metrics, perCase } = analyze(results, L, bot, flow);
+  return { metrics, notes, seconds: (Date.now() - t0) / 1000, detail: { timing, perCase, bot, flow } };
 }
 
 export async function runCase(page, name, def, L, dir, shots) {
@@ -358,7 +368,7 @@ function r3Case(rows, ct, recipe, name) {
   return { measured, issues, status: issues.length ? 'FAIL' : 'PASS' };
 }
 
-function analyze(results, L, bot) {
+function analyze(results, L, bot, flow) {
   const metrics = [];
   const perCase = {};
   const R2 = TB.R2.byCase;
@@ -504,7 +514,12 @@ function analyze(results, L, bot) {
     const amax = flashes.length ? Math.max(...flashes.map((x) => x.a)) : 0;
     metrics.push(custom('R8', '전체 화면 섬광 세기 최대 / 초당 횟수 최대', `${amax} / ${flashPerSec}`, `≤${TB.R8.maxAlpha} / ≤${TB.R8.maxPerSec}`, amax <= TB.R8.maxAlpha && flashPerSec <= TB.R8.maxPerSec ? 'PASS' : 'FAIL', { note: flashes.filter((x) => x.a > TB.R8.maxAlpha).map((x) => `${x.id}:${x.a}`).join(', ') }));
   }
-  metrics.push(custom('R11', '결과 흐름 (버튼 수 · 다시 하기 → 휘슬 · 4단계 소리)', null, '≤2번 · ≤5초 · 4단계', 'n/a — needs ' + caseDefs(L).result_flow.na));
+  if (!flow) metrics.push(custom('R11', '결과 흐름 (버튼 수 · 다시 하기 → 휘슬 · 4단계 소리)', null, '≤2번 · ≤5초 · 4단계', 'n/a — --cases 에 result_flow 없음'));
+  else if (flow.err) metrics.push(custom('R11', '결과 흐름 (버튼 수 · 다시 하기 → 휘슬 · 4단계 소리)', null, '≤2번 · ≤5초 · 4단계', 'FAIL', { note: '실행 오류: ' + flow.err }));
+  else {
+    const ok = flow.presses <= 2 && flow.ms > 0 && flow.ms <= 5000 && flow.stages.length >= 4 && flow.sounds >= 4;
+    metrics.push(custom('R11', '결과 흐름 (버튼 수 · 다시 하기 → 휘슬 · 4단계 소리)', `${flow.presses}번 · ${(flow.ms / 1000).toFixed(1)}초 · ${flow.stages.length}단계`, '≤2번 · ≤5초 · 4단계', ok ? 'PASS' : 'FAIL', { note: `박자 ${flow.stages.join('+')} · 소리 ${flow.sounds} · 단추 '${flow.label}'` }));
+  }
   // P6 (경고만)
   if (bot) {
     if (bot.err) metrics.push(custom('P6', '사람 지표 봇', null, '소유 p50 ≥3초 · 패스 ≥70%', 'WARN', { note: '봇 실행 오류: ' + bot.err }));
@@ -520,6 +535,46 @@ function describeContact(c) {
   if (c.plane) return 'nearMiss 사건 (공이 골대 밖 골라인을 지남)';
   const f = [c.kinds && 'kind:' + c.kinds.join('|'), c.results && 'result:' + c.results.join('|'), c.sources && 'source:' + c.sources.join('|'), c.stages && 'stage:' + c.stages.join('|'), c.phases && 'phase:' + c.phases.join('|')].filter(Boolean).join(',');
   return c.type + (f ? '{' + f + '}' : '');
+}
+
+// ── R11 결과 흐름 (F-38): 주소로 연 짧은 경기(전반 10초) → 결과 화면의 박자 4단계와 소리 → 다시 하기 1번 → 킥오프 휘슬까지 ──
+async function runResultFlow(browser, base) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+  try {
+    await page.goto(base + '?auto=match&human=1&quality=low&home=kor&away=jpn&pitch=grass&seed=4&half=10&hazards=0&scheme=classic');
+    await page.waitForFunction(() => window.__hk && window.__hk.readyState === 'ready' && window.__hk.match, null, { timeout: 90000 });
+    await page.mouse.click(5, 5).catch(() => {});
+    await page.evaluate(() => {
+      const hk = window.__hk; window.__rf = [];
+      const au = hk.ctx.audio;
+      for (const k of ['play', 'stinger']) { const g = au[k].bind(au); au[k] = (...a) => { window.__rf.push([performance.now(), k, String(a[0])]); return g(...a); }; }
+      hk.ctx.bus.on('result:beat', (e) => window.__rf.push([performance.now(), 'beat', e.stage]));
+    });
+    let shown = false;
+    for (let i = 0; i < 80 && !shown; i++) {
+      await page.evaluate(() => { try { window.__hk.step(600); } catch { /* 경기가 끝나 장면이 바뀜 */ } });
+      shown = await page.evaluate(() => !!document.querySelector('.ui-result'));
+      if (!shown) await page.waitForTimeout(100);
+    }
+    if (!shown) return { err: '결과 화면이 뜨지 않음' };
+    // 박자가 끝날 때까지 기다렸다가(최대 5초) 다시 하기
+    await page.waitForFunction(() => window.__rf.some((x) => x[1] === 'beat' && x[2] === 'done'), null, { timeout: 5000 }).catch(() => {});
+    const label = await page.evaluate(() => { const b = document.querySelector('.ui-result .ui-btn-main'); return b ? b.textContent : ''; });
+    let presses = 0;
+    const tPress = await page.evaluate(() => performance.now());
+    await page.keyboard.press('Enter'); presses++;
+    await page.waitForTimeout(150);
+    if (await page.evaluate(() => !!document.querySelector('.ui-result'))) { await page.keyboard.press('Enter'); presses++; }
+    await page.waitForFunction((tp) => window.__rf.some((x) => x[0] > tp && x[1] === 'play' && x[2] === 'whistle_start'), tPress, { timeout: 8000 }).catch(() => {});
+    const log = await page.evaluate(() => window.__rf);
+    const w = log.find((x) => x[0] > tPress && x[1] === 'play' && x[2] === 'whistle_start');
+    const beats = log.filter((x) => x[1] === 'beat' && x[0] < tPress).map((x) => x[2]);
+    const stages = ['stamp', 'count', 'mvp', 'rows'].filter((st) => beats.includes(st));
+    // 단계마다 소리 하나 (도장 · 첫 '틱' · 최우수 '쿵' · 기록 줄은 소리 없이 줄만 — 줄의 박자는 도장 뒤 소리 수로 센다)
+    const t0 = (log.find((x) => x[1] === 'beat' && x[2] === 'stamp') || [Infinity])[0];
+    const sounds = log.filter((x) => (x[1] === 'play' || x[1] === 'stinger') && x[0] >= t0 - 50 && x[0] < tPress).length;
+    return { presses, ms: w ? Math.round(w[0] - tPress) : -1, stages, sounds, label };
+  } finally { await page.close().catch(() => {}); }
 }
 
 // ── P6 봇: .work/feel/pace_play.mjs 방식의 단순 봇 (실시간) ────────────────

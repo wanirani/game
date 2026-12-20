@@ -127,7 +127,8 @@
 .ui-key { color: var(--kit-deep); }
 .ui-num { font-family: var(--font-title); font-variant-numeric: tabular-nums; font-size: var(--s21); }
 
-/* ── 결과 ── */
+/* ── 결과 (기록 칸까지 들면 판이 높다: 기울어 밀리는 만큼 안쪽 여백을 넓힌다) ── */
+.ui-result .ui-panel { --px: calc(72 * var(--u)); --w: calc(652 * var(--u)); }
 .ui-scoreline { display: flex; align-items: center; justify-content: center; gap: var(--s18); padding: var(--s4) var(--s14); white-space: nowrap; background: var(--kit-ink); color: var(--kit-white); }
 .ui-sc-name { font-size: var(--s24); flex: 1 1 0; text-align: center; min-width: 0; overflow: hidden; border-bottom: var(--s4) solid transparent; padding-bottom: var(--s2); }
 .ui-sc-num { font-family: var(--font-title); font-size: calc(48 * var(--u)); color: var(--kit-yellow); }

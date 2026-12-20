@@ -10,8 +10,6 @@ const HUD = BALANCE.hud;
 const TICK = 1 / BALANCE.tickRate;
 const HL = BALANCE.field.halfLength;
 const HW = BALANCE.field.halfWidth;
-const keyLabels = (d) => { const k = KEY_NAMES[d] || KEY_NAMES.kb; return { a: k.A, b: k.B, c: k.C, s: k.S, ult: k.ULT, sw: k.SW }; };
-const KEY_LABEL = { kb: keyLabels('kb'), pad: keyLabels('pad') };
 const BANNER_RANK = { small: 0, normal: 1, big: 2, goal: 3 };
 
 // ── 작은 도우미 ──────────────────────────────────────────────────────────────
@@ -197,6 +195,8 @@ export class Hud {
     if (this.ui && this.ui.cutin && typeof this.ui.cutin.load === 'function') await this.ui.cutin.load(info);
     // 알림 티어 · 칭찬 팝업 · 해설 자막 · 긴장 (FEEL F-16–F-19, ui/notices.js) — 경기 길에서만 받는다. 못 받으면 아래 옛 띠로
     if (!this.notices) { try { const { Notices } = await import('./notices.js'); this.notices = new Notices(this); } catch { this.notices = null; } }
+    // 슛 게이지 · 단추 안내 · 패스 꼬리표 · 체력 막대 · 첫 경기 안내 (FOOTBALL2 4.5 · 부록 B.4, ui/hudhelp.js) — 경기 길에서만 받는다
+    if (!this.help) { try { const { HudHelp } = await import('./hudhelp.js'); this.help = new HudHelp(this); await this.help.load(); } catch (err) { console.warn('[hk:ui] hudhelp:', err); this.help = null; } }
     try {
       if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
         await Promise.race([
@@ -223,10 +223,12 @@ export class Hud {
     this.combo.life = 0;
     toggle(this.comboEl, 'hud-on', false);
     if (this.notices) this.notices.resync(match);
+    if (this.help) this.help.resync(match);
   }
 
   onEvent(ev, match) {
     if (!this.root) return;
+    if (this.help) this.help.onEvent(ev, match);
     if (this.notices) {                     // 티어 · 빈도 상한을 거친다 (ui/tiers.js · ui/notices.js)
       if (ev.type === 'special' && ev.phase === 'cutin' && this.ui && this.ui.cutin) this.ui.cutin.show(ev, match);
       this.notices.onEvent(ev, match);
@@ -289,11 +291,10 @@ export class Hud {
     this._score(match);
     this._teams(match);
     this._card(match);
-    this._hints(match);
     this._prompt(match);
     this._clash(match);
     this._arrow(match);
-    this._charge(match, alpha);
+    if (this.help) this.help.sync(match, alpha);
     this._board(match);
     if (this.ui && this.ui.cutin) this.ui.cutin.sync(match, alpha);
     if (this.notices) this.notices.sync(match);
@@ -316,6 +317,7 @@ export class Hud {
 
   end() {
     if (this.notices) this.notices.end();
+    if (this.help) this.help.end();
     if (this.ui && this.ui.cutin) { if (typeof this.ui.cutin.reset === 'function') this.ui.cutin.reset(); else this.ui.cutin.hide(); }
     if (this.root) { this.root.remove(); this.root = null; }
     this.match = null;
@@ -396,20 +398,6 @@ export class Hud {
     const sta = el('div', 'hud-card-sta', info);
     this.cardSta = el('div', 'hud-card-sta-fill', sta);
 
-    // 버튼 안내
-    const hints = el('div', 'hud-hints', R);
-    this.hintsEl = hints;
-    this.hintRows = {};
-    for (const k of ['s', 'c', 'b', 'a']) {
-      const row = el('div', 'hud-hint hud-hint-' + k, hints);
-      this.hintRows[k] = { row, key: el('span', 'hud-key', row), label: el('span', 'hud-label', row) };
-    }
-    const extra = el('div', 'hud-hint-extra', hints);
-    for (const k of ['sw', 'ult']) {
-      const row = el('div', 'hud-hint hud-hint-small hud-hint-' + k, extra);
-      this.hintRows[k] = { row, key: el('span', 'hud-key', row), label: el('span', 'hud-label', row, t(k === 'sw' ? 'hud.switch' : 'hud.ult')) };
-    }
-
     // 레이더
     this.radar = el('canvas', 'hud-radar', R);
     this.radar.width = HUD.radar.width * 2;
@@ -422,7 +410,7 @@ export class Hud {
     this.comboEl = el('div', 'hud-combo', R);
     if (this.notices) this.notices.build(R, match);
 
-    // 타이밍 고리 · 격돌 막대 · 화면 밖 공 · 충전 막대
+    // 타이밍 고리 · 격돌 막대 · 화면 밖 공 (단추 안내 · 슛 게이지는 ui/hudhelp.js)
     this.promptEl = el('div', 'hud-prompt', R);
     el('div', 'hud-prompt-target', this.promptEl);
     this.promptRing = el('div', 'hud-prompt-ring', this.promptEl);
@@ -432,16 +420,14 @@ export class Hud {
     el('div', 'hud-clash-mid', this.clashEl);
     this.clashLabel = el('div', 'hud-clash-label', this.clashEl, t('hud.mash'));
     this.arrowEl = el('div', 'hud-arrow', R);
-    this.chargeEl = el('div', 'hud-charge', R);
-    this.chargeZone = el('div', 'hud-charge-zone', this.chargeEl);
-    this.chargeFill = el('div', 'hud-charge-fill', this.chargeEl);
+    if (this.help) this.help.build(R, match);
 
     // 큰 판 (소개 · 하프타임)
     this.boardEl = el('div', 'hud-board', R);
     this.boardTitle = el('div', 'hud-board-title', this.boardEl);
     this.boardLine = el('div', 'hud-board-line', this.boardEl);
 
-    for (const e of [this.promptEl, this.clashEl, this.arrowEl, this.chargeEl, this.boardEl]) toggle(e, 'hud-hidden', true);
+    for (const e of [this.promptEl, this.clashEl, this.arrowEl, this.boardEl]) toggle(e, 'hud-hidden', true);
     this._fillTeams(match);
     this._measure();
   }
@@ -568,31 +554,6 @@ export class Hud {
     toggle(this.cardSta, 'hud-tired', !!p.exhausted);
   }
 
-  _hints(m) {
-    let team = null;
-    for (const tm of m.teams) if (tm.human >= 0 && tm.hint) { team = tm; break; }
-    const device = this.ctx.input && this.ctx.input.lastDevice;
-    const padOn = !!(this.ui && this.ui.touch && this.ui.touch.visible);   // 터치 패드가 떠 있으면 그 단추가 안내다
-    const show = !!team && device !== 'touch' && !padOn && (m.phase === 'play' || m.phase === 'kickoff');
-    toggle(this.hintsEl, 'hud-hidden', !show);
-    if (!show) return;
-    const keys = KEY_LABEL[device === 'pad' ? 'pad' : 'kb'];
-    const h = team.hint;
-    for (const k of ['a', 'b', 'c', 's']) {
-      const r = this.hintRows[k];
-      const act = h[k] || 'none';
-      setText(r.key, keys[k]);
-      setText(r.label, act === 'none' ? '' : t('hint.' + act));
-      toggle(r.row, 'hud-off', act === 'none');
-      toggle(r.row, 'hud-mash', act === 'mash');
-    }
-    setText(this.hintRows.sw.key, keys.sw);
-    setText(this.hintRows.ult.key, keys.ult);
-    toggle(this.hintRows.sw.row, 'hud-off', !h.sw);
-    toggle(this.hintRows.ult.row, 'hud-off', !h.ult);
-    toggle(this.hintRows.ult.row, 'hud-ready', !!h.ult);
-  }
-
   _toScreen(x, y, z) {
     const st = this.ctx.stage;
     if (!st || typeof st.worldToScreen !== 'function') return null;
@@ -650,24 +611,6 @@ export class Hud {
     const k = Math.min((cx - pad) / Math.max(1e-3, Math.abs(dx)), (cy - pad) / Math.max(1e-3, Math.abs(dy)));
     const x = cx + dx * Math.min(1, k), y = cy + dy * Math.min(1, k);
     setStyle(this.arrowEl, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${(a * 180 / Math.PI).toFixed(1)}deg)`);
-  }
-
-  _charge(m, alpha) {
-    let p = null;
-    for (const tm of m.teams) if (tm.human >= 0 && tm.ctrl >= 0) { p = m.players[tm.ctrl]; break; }
-    const on = !!(p && p.state === 'charge' && p.act && p.act.max > 0);
-    const s = on ? this._toScreen(p.px + (p.x - p.px) * alpha, HUD.chargeBar.offsetY, p.pz + (p.z - p.pz) * alpha) : null;
-    toggle(this.chargeEl, 'hud-hidden', !s || !s.on);
-    if (!s || !s.on) return;
-    const a = p.act;
-    const u = clamp(p.stateTick / a.max, 0, 1);
-    setStyle(this.chargeEl, 'transform', `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`);
-    setStyle(this.chargeFill, 'transform', `scaleX(${u.toFixed(3)})`);
-    const z0 = typeof a.perfectFrom === 'number' ? clamp(a.perfectFrom / a.max, 0, 1) : 0;
-    const z1 = typeof a.perfectTo === 'number' ? clamp(a.perfectTo / a.max, 0, 1) : 0;
-    setStyle(this.chargeZone, 'left', `${(z0 * 100).toFixed(1)}%`);
-    setStyle(this.chargeZone, 'width', `${((z1 - z0) * 100).toFixed(1)}%`);
-    toggle(this.chargeFill, 'hud-perfect', u >= z0 && u <= z1 && z1 > z0);
   }
 
   /** 수련(과제 · 자유 연습): 시계 · 점수가 뜻이 없어 점수판과 킥오프 띠를 빼고, 과제 판(ui)이 그 자리를 쓴다 */

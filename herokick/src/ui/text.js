@@ -116,7 +116,7 @@ export const TEXT = Object.freeze({
   'help.shot.curl': '감아차기: {B}를 모으는 중에 {C}. 스틱 쪽 골대 안으로 휘어 들어갑니다',
   'help.shot.chip': '칩슛: {B}를 모으는 중에 {A}. 골키퍼 머리 위로 넘깁니다',
   'help.shot.knuckle': '무회전 슛: 16 m 밖에서 금색 칸 강슛. 공이 흔들리며 날아갑니다',
-  'help.shot.aerial': '발리 · 헤딩 · 가위차기: 공이 떠서 올 때 {B}',
+  'help.shot.aerial': '발리, 헤딩, 가위차기: 공이 떠서 올 때 {B}',
   'help.shot.overhead': '오버헤드킥: 골대를 등지고 공이 머리 높이로 올 때 {B} (스틱을 골대 반대로 당기면 더 쉽게)',
   'help.shot.diving': '다이빙 헤딩: 낮게 오는 크로스로 달려들며 {B}',
   'help.shot.curl.touch': '감아차기: B를 누른 채 옆으로 밀기',
@@ -136,7 +136,7 @@ export const TEXT = Object.freeze({
   'help.key.touch.switch': '전환 단추',
   'help.key.touch.ult': 'O 단추',
   'help.key.touch.pause': '오른쪽 위 단추',
-  'help.tip': '타격 {A}를 세 번 이으면 잽, 훅, 돌려차기. 선수 전환은 설정에서 수동 · 반자동 · 자동을 고릅니다. 상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브, 격돌에서는 연타(쏜 쪽 {A}, 골키퍼 쪽 {S}). 궁극기는 {S}와 {A}를 함께 눌러도 나갑니다.',
+  'help.tip': '타격 {A}를 세 번 이으면 잽, 훅, 돌려차기. 선수 전환은 설정에서 수동, 반자동, 자동을 고릅니다. 상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브, 격돌에서는 연타(쏜 쪽 {A}, 골키퍼 쪽 {S}). 궁극기는 {S}와 {A}를 함께 눌러도 나갑니다.',
   'help.close': '닫기',
 
   // ── 팀 · 경기장 고르기 ──
@@ -198,6 +198,50 @@ export const TEXT = Object.freeze({
   'hint.curl': '감아차기',
   'hint.overhead': '오버헤드',
   'tip.gauge': '금색에서 떼면 강슛',
+  // S5 (FOOTBALL2 부록 B.4): 단추 안내 · 패스 꼬리표 · 첫 경기 안내
+  'hint.lob': '로빙',
+  'hint.cross': '크로스',
+  'hint.through': '스루 패스',
+  'hint.firm': '센 패스',
+  'hint.slide': '슬라이딩',
+  'hint.run': '달리기',
+  'hint.switch': '전환',
+  'hint.ultReady': '궁극기',
+  'hint.special': '필살기',
+  'tip.move': '{MOVE}로 움직입니다',
+  'tip.pass': '패스 {A}, 로빙 {LOB}, 스루 패스 {THR}',
+  'tip.pass.classic': '패스 {A} (길게 누르면 멀리), 로빙 {LOB}, 스루 패스 {THR}',
+  'tip.shoot': '슛 {B}: 누르고 있다가 금색 칸에서 떼면 강슛',
+  'tip.sprint': '달리기: {RUN} 달립니다. 체력이 줄어요',
+  'tip.switch': '수비할 때 {SW}로 선수 바꾸기',
+  'tip.switch.football': '수비할 때 {A} 또는 {SW}로 선수 바꾸기',
+  'tip.move.touch': '왼쪽 화면을 밀어 움직입니다',
+  'tip.pass.touch': 'A를 톡 치면 패스, 길게 누르면 로빙, 위로 밀면 스루 패스',
+  'tip.shoot.touch': 'B를 누르고 있다가 금색 칸에서 떼면 강슛',
+  'tip.sprint.touch': '달리기 단추를 누르거나 스틱을 끝까지 밀면 달립니다',
+  'tip.switch.touch': '전환 단추로 선수 바꾸기',
+  'help.tips': '처음 안내 다시 보기',
+  'help.tips.done': '다음 경기에서 안내를 다시 보여 줍니다',
+  'help.scheme': '조작 방식: {name}',
+  'help.lob': '로빙, 크로스 (오래 누를수록 멀리)',
+  'help.through': '스루 패스 (달려 나가는 동료 앞으로)',
+  'help.view': '시점 바꾸기',
+  'help.def': '수비할 때: {A} 선수 바꾸기, {B} 태클, {LOB} 슬라이딩',
+  'help.key.touch.lob': 'A 길게',
+  'help.key.touch.through': 'A 위로 밀기',
+  'help.key.touch.run': '달리기 단추 / 스틱 끝까지',
+  'help.key.arrows': '방향키',
+  'help.viewScheme': '보기',
+  'help.skills': '기술',
+  'help.f.a': '패스 (길게 누르면 센 패스, 슛을 모으는 중이면 칩슛)',
+  'help.f.b': '슛 (금색 칸에서 떼면 강슛) / 수비 때 태클, 타격',
+  'help.f.lob': '로빙, 크로스 (오래 누를수록 멀리) / 수비 때 슬라이딩',
+  'help.f.switch': '선수 바꾸기 (수비할 때)',
+  'help.barge.football': '어깨치기: 공 없이 달리면서 {B} (상대 옆에서 부딪히면 잘 넘어뜨립니다)',
+  'help.slide.football': '슬라이딩 태클: 공 없이 {LOB} (스틱 쪽으로, 상대 정면이나 옆에서)',
+  'help.sprintTip': '달리기: {RUN} 빨리 달립니다. 체력 막대가 줄어들면 잠깐 쉬세요',
+  'help.switchTip': '선수 바꾸기: {SW} (설정에서 수동, 반자동, 자동을 고릅니다)',
+  'help.tip.football': '타격 {B}를 세 번 이으면 잽, 훅, 돌려차기. 선수 전환은 설정에서 수동, 반자동, 자동을 고릅니다. 상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브, 격돌에서는 연타(쏜 쪽 {A}, 골키퍼 쪽 {S}). 궁극기는 {S}와 {A}를 함께 눌러도 나갑니다.',
 
   // ── 알림 띠 (12.6절의 표) ──
   'banner.kickoff': '킥오프!',
@@ -630,6 +674,7 @@ export const TEXT = Object.freeze({
   'set.scheme': '조작 방식',
   'set.scheme.football': '축구게임식',
   'set.scheme.classic': 'WASD 이동식',
+  'set.desc.scheme': '축구게임식: 방향키 이동, S 패스, A 로빙, W 스루, D 슛, E 달리기 (패드 A, X, Y, B, RT). WASD 이동식: WASD 이동, J 패스, K 슛, Shift 달리기.',
   'touch.run': '달리기',
   'set.camera': '카메라 거리',
   'set.camera.near': '가까이',
@@ -658,15 +703,39 @@ export const TEXT = Object.freeze({
  * 장치별 단추 이름 (core/input.js 의 defaultBindings 첫 키 · 게임패드 배치 · 터치 패드의 글자). 안내 글의 {A} {B} {C} {S} {ULT} {SW}
  * {PAUSE} {RUN} 자리에 들어간다 — 키보드 사람에게는 J · U, 게임패드에는 A · Y, 터치에는 화면의 단추 이름. 뒤의 조사는 셋 모두에 맞게 썼다.
  */
+const KEYS_CLASSIC = Object.freeze({
+  kb: Object.freeze({ A: 'J', B: 'K', C: 'L', S: 'U', ULT: 'O', SW: 'E', PAUSE: 'Esc', RUN: 'Shift를 누르고', LOB: 'H', THR: 'I', MOVE: 'WASD', VIEW: 'V' }),
+  pad: Object.freeze({ A: 'A', B: 'X', C: 'B', S: 'Y', ULT: 'RB', SW: 'LB', PAUSE: 'Start', RUN: 'RT를 누르고', LOB: '', THR: '', MOVE: '왼쪽 스틱', VIEW: 'Back' }),
+});
+// 축구게임식 (FOOTBALL2 부록 B.5 — core/input.js defaultBindings('football'))
+const KEYS_FOOTBALL = Object.freeze({
+  kb: Object.freeze({ A: 'S', B: 'D', C: 'C', S: 'Space', ULT: 'R', SW: 'Q', PAUSE: 'Esc', RUN: 'E를 누르고', LOB: 'A', THR: 'W', MOVE: '방향키', VIEW: 'V' }),
+  pad: Object.freeze({ A: 'A', B: 'B', C: 'LT', S: 'RB', ULT: 'LB+RB', SW: 'LB', PAUSE: 'Start', RUN: 'RT를 누르고', LOB: 'X', THR: 'Y', MOVE: '왼쪽 스틱', VIEW: 'Back' }),
+});
+let keyScheme = 'classic';     // keyDevice(ctx) 가 부를 때마다 ctx.input.scheme 으로 맞춘다 (KEY_NAMES 의 kb · pad 가 이 방식의 이름)
+
+/**
+ * 키보드 · 게임패드 이름은 지금 조작 방식(축구게임식 · WASD 이동식)의 것이다 — keyDevice(ctx) 를 부르면 그 ctx 의 방식으로 맞춰진다.
+ * 그래서 늘 쓰던 대로 `KEY_NAMES[keyDevice(ctx)]` · `tk(key, keyDevice(ctx))` 면 방식까지 맞는 이름이 나온다.
+ */
 export const KEY_NAMES = Object.freeze({
-  kb: Object.freeze({ A: 'J', B: 'K', C: 'L', S: 'U', ULT: 'O', SW: 'E', PAUSE: 'Esc', RUN: 'Shift를 누르고' }),
-  pad: Object.freeze({ A: 'A', B: 'X', C: 'B', S: 'Y', ULT: 'RB', SW: 'LB', PAUSE: 'Start', RUN: 'RT를 누르고' }),
-  touch: Object.freeze({ A: 'A', B: 'B', C: 'C', S: 'S', ULT: 'O', SW: '전환', PAUSE: '오른쪽 위 단추', RUN: '스틱을 끝까지 밀고' }),
+  get kb() { return (keyScheme === 'football' ? KEYS_FOOTBALL : KEYS_CLASSIC).kb; },
+  get pad() { return (keyScheme === 'football' ? KEYS_FOOTBALL : KEYS_CLASSIC).pad; },
+  touch: Object.freeze({ A: 'A', B: 'B', C: 'C', S: 'S', ULT: 'O', SW: '전환', PAUSE: '오른쪽 위 단추', RUN: '스틱을 끝까지 밀고', LOB: 'A 길게', THR: 'A 위로 밀기', MOVE: '왼쪽 스틱', VIEW: '' }),
 });
 
-/** 사람이 지금 쓰는 장치 → 'kb' | 'pad' | 'touch' (ctx.input.lastDevice, 모르면 키보드) */
+/** 조작 방식 'football' | 'classic' 의 장치 이름표 (조작법 화면이 두 방식을 함께 보일 때) */
+export function keyNamesOf(scheme, device) {
+  if (device === 'touch') return KEY_NAMES.touch;
+  const set = scheme === 'football' ? KEYS_FOOTBALL : KEYS_CLASSIC;
+  return device === 'pad' ? set.pad : set.kb;
+}
+
+/** 사람이 지금 쓰는 장치 → 'kb' | 'pad' | 'touch' (ctx.input.lastDevice, 모르면 키보드). 조작 방식(ctx.input.scheme)도 KEY_NAMES 에 맞춘다 */
 export function keyDevice(ctx) {
-  const d = ctx && ctx.input && ctx.input.lastDevice;
+  const inp = ctx && ctx.input;
+  keyScheme = inp && inp.scheme === 'football' ? 'football' : 'classic';
+  const d = inp && inp.lastDevice;
   return d === 'touch' || d === 'pad' ? d : 'kb';
 }
 

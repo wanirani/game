@@ -1,0 +1,172 @@
+/* css/hudhelp.css — 슛 게이지 · 단추 안내 · 패스 꼬리표 · 체력 막대 · 첫 경기 안내 · 터치 B 고리 (ui/hudhelp.js · ui/touch.js, FOOTBALL2 4.5 · 부록 B.4).
+   경기 장면에서 붙인다(타이틀 길에 없음). 크기는 --u (720 기준 × 화면 배율) — 게이지 · 체력 막대의 폭 · 높이는 JS 가 px 로 준다. */
+
+/* ── 단추 안내 (두 줄, 오른쪽 아래) ── */
+.hud-hints {
+  position: absolute;
+  right: calc(14 * var(--u));
+  bottom: calc(12 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: calc(5 * var(--u));
+  pointer-events: none;
+}
+.hud-hint-line { display: flex; flex-direction: row; justify-content: flex-end; gap: calc(5 * var(--u)); }
+.hud-hint {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  min-height: calc(28 * var(--u));
+  padding: calc(2 * var(--u)) calc(10 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u));
+  background: rgba(10, 12, 18, 0.62);
+  border-radius: calc(15 * var(--u));
+  font-size: max(11px, calc(16 * var(--u)));
+  white-space: nowrap;
+  transition: opacity 0.12s;
+}
+.hud-hint.hud-gone { display: none; }
+.hud-hint.hud-off { opacity: 0.38; }
+.hud-hint.hud-mash { animation: hud-pulse 0.22s ease-in-out infinite alternate; }
+.hud-hint.hud-active { background: rgba(40, 120, 200, 0.78); box-shadow: 0 0 calc(8 * var(--u)) rgba(88, 192, 255, 0.7); }
+.hud-hint-ult.hud-ready { background: rgba(200, 70, 20, 0.85); }
+.hud-caps { display: flex; gap: calc(3 * var(--u)); }
+.hud-key {
+  min-width: max(16px, calc(24 * var(--u)));
+  height: max(16px, calc(24 * var(--u)));
+  padding: 0 calc(5 * var(--u));
+  border-radius: calc(5 * var(--u));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  background: #f4efe2;
+  color: #14100a;
+  font-size: max(10px, calc(14 * var(--u)));
+  box-shadow: inset 0 calc(-2 * var(--u)) 0 rgba(0, 0, 0, 0.25);
+}
+.hud-key.hud-hidden { display: none; }
+/* 엑스박스 패드: 색 동그라미 A · B · X · Y, 어깨 단추 · 방아쇠는 회색 알약 */
+.hud-key.hud-pad { border-radius: 50%; padding: 0; color: #fff; font-weight: 700; box-shadow: inset 0 calc(-2 * var(--u)) 0 rgba(0, 0, 0, 0.3), 0 0 0 calc(1.5 * var(--u)) rgba(255, 255, 255, 0.55); }
+.hud-pad-a { background: #3dae3a; }
+.hud-pad-b { background: #d8413a; }
+.hud-pad-x { background: #2f75d6; }
+.hud-pad-y { background: #e0ab16; color: #1b1405; }
+.hud-key.hud-pad-sh { border-radius: calc(7 * var(--u)); min-width: max(22px, calc(32 * var(--u))); padding: 0 calc(4 * var(--u)); background: #3b404c; font-size: max(9px, calc(12 * var(--u))); }
+
+/* ── 슛 게이지 (슈터 머리 위, 폭 · 높이 · 자리는 JS) ── */
+.hud-charge { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.hud-charge-bar {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 12, 18, 0.82);
+  border-radius: 999px;
+  overflow: hidden;
+  box-shadow: 0 0 0 max(1.5px, calc(2 * var(--u))) rgba(10, 12, 18, 0.9);
+}
+.hud-charge-zone {
+  position: absolute; top: 0; bottom: 0;
+  background: linear-gradient(180deg, #fff3b0, #e9b432);
+  box-shadow: 0 0 0 1px rgba(255, 240, 180, 0.9) inset;
+  opacity: 0.9;
+}
+.hud-charge-fill { position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; opacity: 0.92; mix-blend-mode: normal; }
+.hud-charge-fill.hud-perfect { background: #ffd23c; opacity: 1; box-shadow: 0 0 6px #ffe27a; }
+.hud-charge-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.45); }
+.hud-charge-rel { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 4px #fff; }
+.hud-charge-rel.hud-hidden { display: none; }
+/* 오버: 빨강 8 Hz 깜빡 + ±1 px 떨림 (소리는 feel-build) */
+.hud-charge.hud-over .hud-charge-bar { animation: hud-over-blink 0.125s steps(2, jump-none) infinite, hud-over-shake 0.125s linear infinite; }
+@keyframes hud-over-blink { 0% { box-shadow: 0 0 0 2px #ff2a1f, 0 0 10px #ff2a1f; } 100% { box-shadow: 0 0 0 2px rgba(10, 12, 18, 0.9); } }
+@keyframes hud-over-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(1px); } 75% { transform: translateX(-1px); } }
+/* 뗀 순간의 등급 번쩍 */
+.hud-charge.hud-g-perfect .hud-charge-bar { animation: hud-g-perfect 0.3s ease-out both; }
+.hud-charge.hud-g-good .hud-charge-bar { box-shadow: 0 0 0 2px #fff; }
+.hud-charge.hud-g-weak .hud-charge-bar { box-shadow: 0 0 0 2px #9aa3b5; }
+.hud-charge.hud-g-over .hud-charge-bar { box-shadow: 0 0 0 2px #ff3b30; }
+@keyframes hud-g-perfect { 0% { box-shadow: 0 0 0 3px #fff, 0 0 18px 6px #ffd23c; transform: scale(1.25); } 100% { box-shadow: 0 0 0 2px #ffd23c, 0 0 8px #ffd23c; transform: scale(1); } }
+.hud-charge-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: calc(3 * var(--u)) calc(10 * var(--u));
+  border-radius: calc(10 * var(--u));
+  background: rgba(10, 12, 18, 0.85);
+  border: 1px solid #e9b432;
+  color: #ffe27a;
+  font-size: max(12px, calc(16 * var(--u)));
+  white-space: nowrap;
+}
+.hud-charge-tip.hud-hidden { display: none; }
+
+/* ── 패스 꼬리표 · 받을 동료 ── */
+.hud-passhint {
+  position: absolute; left: 0; top: 0;
+  margin: calc(-14 * var(--u)) 0 0 calc(22 * var(--u));
+  padding: calc(1 * var(--u)) calc(8 * var(--u));
+  border-radius: calc(9 * var(--u));
+  background: rgba(10, 12, 18, 0.78);
+  color: #fff;
+  font-size: max(11px, calc(15 * var(--u)));
+  white-space: nowrap;
+  pointer-events: none;
+}
+.hud-passhint[data-kind='lob'], .hud-passhint[data-kind='chip'] { color: #8fd6ff; }
+.hud-passhint[data-kind='cross'] { color: #ffd27a; }
+.hud-passhint[data-kind='through'] { color: #a6ff8f; }
+.hud-passhint[data-kind='firm'] { color: #ffb36b; }
+.hud-recv {
+  position: absolute; left: 0; top: 0;
+  width: calc(20 * var(--u)); height: calc(16 * var(--u));
+  margin: calc(-16 * var(--u)) 0 0 calc(-10 * var(--u));
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #000);
+  animation: hud-bob 0.5s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes hud-bob { from { translate: 0 0; } to { translate: 0 calc(-5 * var(--u)); } }
+
+/* ── 체력 막대 (조종 선수 발밑) ── */
+.hud-sta { position: absolute; left: 0; top: 0; background: rgba(10, 12, 18, 0.75); border-radius: 999px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); pointer-events: none; }
+.hud-sta-fill { position: absolute; inset: 0; background: #58c0ff; transform-origin: 0 50%; }
+.hud-sta.hud-run .hud-sta-fill { background: #8fe0ff; box-shadow: 0 0 6px #58c0ff; }
+.hud-sta.hud-tired .hud-sta-fill { background: #ff6a4a; }
+
+/* ── 첫 경기 안내 (아래 가운데, 레이더 위) ── */
+.hud-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(122 * var(--u));
+  transform: translateX(-50%);
+  max-width: 70%;
+  padding: calc(6 * var(--u)) calc(16 * var(--u));
+  border-radius: calc(12 * var(--u));
+  background: rgba(10, 12, 18, 0.86);
+  border: max(1px, calc(2 * var(--u))) solid #e9b432;
+  color: #fff;
+  font-size: max(13px, calc(20 * var(--u)));
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.hud-tip.hud-hidden { display: none; }
+.hud-tip.hud-tip-in { animation: hud-tip-in 0.25s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes hud-tip-in { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.9); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+
+/* ── 터치: B 단추 둘레의 게이지 고리 (금색 호 = 스윗스팟 창, ui/touch.js 가 --g-u · --g-a0 · --g-a1 을 준다) ── */
+.tp-gauge {
+  position: absolute;
+  inset: calc(-1 * var(--g-w, 5px) - 3px);
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    conic-gradient(var(--g-col, #fff) 0turn calc(var(--g-u, 0) * 1turn), transparent 0),
+    conic-gradient(transparent 0turn calc(var(--g-a0, 0) * 1turn), #ffd23c 0 calc(var(--g-a1, 0) * 1turn), transparent 0),
+    rgba(10, 12, 18, 0.7);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--g-w, 5px)), #000 calc(100% - var(--g-w, 5px)));
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--g-w, 5px)), #000 calc(100% - var(--g-w, 5px)));
+}
+.tp-gauge.tp-off { display: none; }
+.tp-gauge.tp-over { animation: hud-pulse 0.0625s linear infinite alternate; }

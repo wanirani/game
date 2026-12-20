@@ -62,7 +62,7 @@ export function resultBeats(ctx, opts) {
   const gap = R.rowGapTicks ?? 4;
   const [fa, fb] = opts.final || [0, 0];
   const total = Math.max(1, fa + fb);
-  let done = false, raf = 0, t0 = -1, shown = 0, mvpIn = false, rowsIn = 0, stamped = false;
+  let done = false, raf = 0, t0 = -1, shown = 0, mvpIn = false, rowsIn = 0, stamped = false, counted = false;
   const rows = opts.rows || [];
   if (opts.head) { opts.head.classList.add('rf-head'); opts.head.style.setProperty('--rf-from', String(R.stampFrom ?? 1.4)); }
   // 큰 도장 (화면 높이 10% 이상): 패널 오른쪽 위에 붉은 인장으로 찍힌다
@@ -91,8 +91,9 @@ export function resultBeats(ctx, opts) {
       beat('stamp');
     }
     if (tick >= cn[0]) {
+      if (!counted) { counted = true; beat('count'); if (fa + fb === 0) play('count_tick'); }
       const want = Math.min(total, Math.floor(((tick - cn[0]) / Math.max(1, cn[1] - cn[0])) * total) + 1);
-      while (shown < want && shown < fa + fb) { shown++; setScore(shown); play('count_tick', { pitch: 1 + shown * 0.06 }); if (shown === 1) beat('count'); }
+      while (shown < want && shown < fa + fb) { shown++; setScore(shown); play('count_tick', { pitch: 1 + shown * 0.06 }); }
     }
     if (!mvpIn && tick >= mv[0]) {
       mvpIn = true;
@@ -103,7 +104,7 @@ export function resultBeats(ctx, opts) {
     while (rowsIn < rows.length && tick >= rw[0] + rowsIn * gap) {
       rows[rowsIn].classList.remove('rf-wait');
       rows[rowsIn].classList.add('rf-in');
-      if (rowsIn === 0) beat('rows');
+      if (rowsIn === 0) { beat('rows'); play('ui_move', { pitch: 1.5 }); }
       rowsIn++;
     }
     if (tick >= rw[1] && rowsIn >= rows.length) { finish(); return; }

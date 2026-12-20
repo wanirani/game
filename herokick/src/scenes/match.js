@@ -4,6 +4,7 @@
 
 import { createLoop } from '../core/loop.js';
 import { matchIntentFromParams, parseDoItem } from '../core/params.js';
+import { rotateStick } from '../core/input.js';
 import { BALANCE } from '../data/index.js';
 
 const EVENT_RING = 600;
@@ -199,9 +200,23 @@ function createSession(ctx, driver) {
     return s.reloading;
   }
 
+  /**
+   * 카메라 기준 스틱 (FOOTBALL2 8.1): 사람 장치의 스틱을 카메라 요만큼 돌려 sim 에 넘긴다 — 논리 명령이 되기 전 이 한 곳에서만.
+   * 대본('script' — 수련 시범 · 시험)과 설정 stickFrame 'world' 는 돌리지 않는다. 입력 기록 · AI · 리플레이는 경기장 좌표 그대로.
+   */
+  function stickYaw() {
+    if (ctx.settings && ctx.settings.stickFrame === 'world') return 0;
+    const cam = ctx.camera;
+    return cam && typeof cam.stickYaw === 'function' ? Number(cam.stickYaw()) || 0 : 0;
+  }
+
   function sampleInputs(match) {
     const humans = match.cfg.humans || [];
-    return humans.map((h) => ctx.input.sample(h.device));
+    const yaw = stickYaw();
+    return humans.map((h) => {
+      const cmd = ctx.input.sample(h.device);
+      return yaw && h.device !== 'script' ? rotateStick(cmd, yaw) : cmd;
+    });
   }
 
   function tick() {

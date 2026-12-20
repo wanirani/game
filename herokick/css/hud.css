@@ -133,47 +133,7 @@
 .hud-card-sta-fill { height: 100%; background: #58c0ff; transform-origin: 0 50%; }
 .hud-card-sta-fill.hud-tired { background: #ff6a4a; }
 
-/* ── 버튼 안내 ── */
-.hud-hints {
-  position: absolute;
-  right: calc(16 * var(--u));
-  bottom: calc(14 * var(--u));
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: calc(5 * var(--u));
-}
-.hud-hint {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  gap: calc(8 * var(--u));
-  min-height: calc(30 * var(--u));
-  padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(2 * var(--u)) calc(12 * var(--u));
-  background: rgba(10, 12, 18, 0.6);
-  border-radius: calc(16 * var(--u));
-  font-size: max(11px, calc(17 * var(--u)));
-  white-space: nowrap;
-}
-.hud-key {
-  min-width: max(16px, calc(26 * var(--u)));
-  height: max(16px, calc(26 * var(--u)));
-  padding: 0 calc(5 * var(--u));
-  border-radius: calc(13 * var(--u));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f4efe2;
-  color: #14100a;
-  font-size: max(10px, calc(15 * var(--u)));
-}
-.hud-hint-s .hud-key { background: #ffd23c; }
-.hud-hint.hud-off { opacity: 0.35; }
-.hud-hint.hud-mash { animation: hud-pulse 0.22s ease-in-out infinite alternate; }
-.hud-hint-extra { display: flex; gap: calc(6 * var(--u)); }
-.hud-hint-small { min-height: calc(24 * var(--u)); font-size: max(9px, calc(13 * var(--u))); }
-.hud-hint-small .hud-key { min-width: max(14px, calc(22 * var(--u))); height: max(14px, calc(22 * var(--u))); font-size: max(9px, calc(12 * var(--u))); }
-.hud-hint-ult.hud-ready .hud-key { background: #ff5a1f; color: #fff; }
+/* ── 단추 안내 · 슛 게이지 · 체력 막대 · 첫 경기 안내: css/hudhelp.css (경기 장면에서 붙인다 — ui/hudhelp.js) ── */
 
 /* ── 레이더 (160 × 100, 아래 10) ── */
 .hud-radar {
@@ -253,22 +213,6 @@
   clip-path: polygon(100% 50%, 0 0, 22% 50%, 0 100%);
   filter: drop-shadow(0 0 calc(3 * var(--u)) #000);
 }
-
-/* ── 충전 막대 (64 × 8) ── */
-.hud-charge {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(64 * var(--u));
-  height: calc(8 * var(--u));
-  margin: calc(-4 * var(--u)) 0 0 calc(-32 * var(--u));
-  background: rgba(10, 12, 18, 0.8);
-  border-radius: calc(4 * var(--u));
-  overflow: hidden;
-}
-.hud-charge-zone { position: absolute; top: 0; bottom: 0; background: rgba(255, 226, 122, 0.45); }
-.hud-charge-fill { position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; }
-.hud-charge-fill.hud-perfect { background: #ffd23c; }
 
 /* ── 큰 판 (소개 · 하프타임) ── */
 .hud-board {
