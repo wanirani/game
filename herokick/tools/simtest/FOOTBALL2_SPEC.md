@@ -165,7 +165,7 @@ BALANCE 값만 바꾼 시험(받기 노출 2틱, 스프린트 노출 2틱, 땅�
 
 ### 2.3 받기 보호 창 (새)
 - `BALANCE.dribble.protect = { ticks: 18, interceptTicks: 12, survivedTicks: 12, frontArc: 1.0472 }` (새)
-- 깨끗한 받기 뒤 `ticks` 동안 공 가진 선수에게 보호(`p.protect` 틱 수, 상태 칸, `copy`·해시에 포함)를 준다. 깨끗한 받기의 조건: 받는 선수가 패스 대상이고(`b.pass.to === p.id`) 상대 빠르기 `rel ≤ 0.8·p.d.trapMax`. 패스 대상이 아니면서 받으면(가로채기) `interceptTicks`.
+- 깨끗한 받기 뒤 `ticks` 동안 공 가진 선수에게 보호(`p.protect` 틱 수, 상태 칸, `copy`·해시에 포함)를 준다. 깨끗한 받기의 조건: 받는 선수가 패스 대상이고(`b.pass.to === p.id`) 공과 선수의 속도 차 `rel ≤ 0.8·p.d.trapMax`(`capture()` 의 `rel`). 패스 대상이 아니면서 받으면(가로채기) `interceptTicks`.
 - 보호 중에는:
   - 상대의 찌르기(poke)와 제자리 다툼 굴림(`combat.js pokes()`)을 하지 않는다.
   - 슬라이딩과 어깨치기는 공 가진 선수의 몸 방향 ±60°(`frontArc`) 안에서 들어온 것만 공을 따낼 수 있다. 밖에서 들어온 슬라이딩이 몸에 맞으면 지금처럼 넘어뜨리지만(넉다운) 공은 깨끗한 탈취가 아니라 흘러나간다.
@@ -192,13 +192,14 @@ BALANCE 값만 바꾼 시험(받기 노출 2틱, 스프린트 노출 2틱, 땅�
 
 ### 2.6 가로채기 반경: 공 빠르기와 높이 (새)
 - `BALANCE.trap.intercept = { radiusSlow: 0.9, radiusFast: 0.55, speedSlow: 9, speedFast: 20, fastFootMaxY: 0.55, fastFrom: 14, trapScale: 0.8, nearKicker: { radius: 2.8, ticks: 5 } }` (새)
-- 패스 대상이 아닌 선수(가로채는 쪽, 같은 팀 다른 선수 포함)의 받기 반경: `r = lerp(0.9, 0.55, clamp((v − 9)/11, 0, 1))`, 받을 수 있는 상대 빠르기 `p.d.trapMax × 0.8`. 패스 대상은 지금처럼 `radiusTarget` 1.25.
+- 패스 대상이 아닌 선수(가로채는 쪽, 같은 팀 다른 선수 포함)의 받기 반경: `r = lerp(0.9, 0.55, clamp((v − 9)/11, 0, 1))`, 받을 수 있는 공–선수 속도 차 `p.d.trapMax × 0.8`. 패스 대상은 지금처럼 `radiusTarget` 1.25.
 - 공이 14 m/s 이상이면 가로채는 쪽은 공 높이 ≤ 0.55 m(발)에서만 받는다. 그보다 높으면 몸에 맞아 굴절(`bodies()`, 지금 규칙)만 된다.
 - 찬 순간 차는 선수에게서 2.8 m 안에 있던 상대는 처음 5틱 동안 받을 수 없다(다리가 나가는 시간). 몸에 맞는 굴절은 된다. 점검에서 가로채기의 63–67% 가 차는 선수 3 m 안에서 났다.
 - 구현: `actions.js capture()` 의 반경·빠르기 판정과 `trapBall` 직전 조건. `b.pass.kickX/kickZ/kickTick` 를 공 상태에 둔다(`copyBall` 포함).
 
 ### 2.7 패스 빠르기 (바꿈)
 - `pass.ground.arriveSpeed` 7.5 → **9.0**, `firmArriveSpeed` 9.5 → **11.0**. `speedMin` 8, `speedMax [15.5, 21]` 그대로.
+- 준비 동작(상태 시작 → 공 접촉)을 최소 4틱으로(모션 작업 요청, NEXT): `pass.startupTicks` 3 → **4**. 원터치 패스는 선입력 틱이 아니라 '공이 닿는 틱 − 4' 에 차기 상태를 시작해 접촉 틱이 공 도착과 맞게 한다. 누름에 대한 화면 반응은 상태 시작 틱이므로 FEEL R1(≤ 2f)은 그대로다.
 - `groundPassSpeed` 는 3장 새 굴림 물리(미끄럼 → 구름)로 다시 푼다. 같은 식이 `ai/field.js` 에서도 쓰이므로 이름과 인자는 그대로 둔다.
 
 ### 2.8 AI 압박 세기와 가만히 선 공 (바꿈·새, A 단계)
@@ -244,7 +245,7 @@ BALANCE 값만 바꾼 시험(받기 노출 2틱, 스프린트 노출 2틱, 땅�
   - 공식 바뀜 4–7(가운데 목표 4.5–6.0 은 경고), 원인별 예산 표의 목표(넘으면 경고), 넉다운 4–6, 패스 성공(전체 / AI / 사람 smart) 위 목표, 두 팀 차이 ≤ 8%p, `idle` 봇 점유율 ≤ 45%, `none` 팀 점유율 ≤ 40%, 입력 없는 팀의 공 잃기 중앙값 ≤ 6초.
   - 출력에 원인별 표(2.2절 칸 이름 그대로)를 찍는다.
 - `node tools/simtest.mjs matches --matches 40 --targets fail`: 새 `possessionChangesPerMin [4, 7]`, `knockdownsPerMin [4, 6]`, `passCompletion [0.72, 0.86]` 통과.
-- `controls_proof` 새 경우: PR1 받기 보호 중 뒤에서 온 찌르기 실패, PR2 보호 중 정면 슬라이딩 성공, PR3 띄워 넘기는 패스가 3 m 앞 수비 위로 지나감, PR4 크로스 구역 길게 누름 → 크로스, PR5 버티기 자세에서 뒤 수비 다툼 0.
+- `possession` 묶음의 시나리오 경우(P 파일, `controls_proof` 는 S 담당이라 쓰지 않음): PR1 받기 보호 중 뒤에서 온 찌르기 실패, PR2 보호 중 정면 슬라이딩 성공, PR3 띄워 넘기는 패스가 3 m 앞 수비 위로 지나감, PR4 크로스 구역 길게 누름 → 크로스, PR5 버티기 자세에서 뒤 수비 다툼 0.
 
 ---
 
@@ -338,10 +339,10 @@ sim 의 회전이 이제 실제(구를 때 `v/r`)이므로 그림은 그것을 �
   2. **흐림 껍질**: 같은 공 위에 무늬가 없는 흐린 껍질 메시(반지름 ×1.01, 공 색 평균)를 두고 불투명도를 `smoothstep(25, 70, |ω|) × 0.55` 로 올린다. 빠르게 구르는 공은 무늬가 흐려 보이고 겹침이 숨는다.
   3. **회전 이음**: 그림 쪽 각속도 `this._w` 를 sim 값으로 `τ = 0.05`초에 걸쳐 따라가게 한다(`1 − exp(−wdt/τ)`). 단, 그 프레임에 `kick`·`ballBounce`·`touch` 사건이 있으면 바로 맞춘다(찬 순간은 즉시). 그래서 주인이 바뀔 때(`ballGive` 가 회전을 0 으로 만든 한 틱)도 공이 멈칫하지 않는다.
 - 방향(쿼터니언)은 언제나 적분이라 '튀는' 일이 없다. 받기·터치에서 자리 튐은 3.5·3.6절로 sim 에서 없어지므로 `chars.js _smoothBall`(551행)의 끌어당김 보정은 `owned` 때 폭을 지금의 절반으로 줄이고, 0.15 m 넘는 차이만 6프레임에 걸쳐 메운다.
-- `ballskin.js` 꼬리는 sim 이 채우는 칸을 읽는다: `b.shot.style`('curl' 은 휘는 꼬리, 'knuckle' 은 흔들림 꼬리), `b.shot.knuckle`(= style 이 'knuckle'), `b.shot.wobble`(0..1, 지금 흔들림 세기 / 최대). FEEL 의 `'curve'` 라는 이름은 이 문서의 **`'curl'`** 이다.
+- `ballskin.js` 꼬리는 sim 이 채우는 칸을 읽는다: `b.shot.style`('curl' 은 휘는 꼬리, 'knuckle' 은 흔들림 꼬리), `b.shot.knuckle`(= style 이 'knuckle'), `b.shot.wobble`(0..1, 지금 흔들림 세기 / 최대). 공 작업의 요청(NEXT: `b.shot.kind = 'knuckle'`)은 `ballskin` 이 `knuckle === true` 도 읽으므로 `knuckle` 칸으로 대신한다. `b.shot.kind` 는 슛 종류(`'shot'`, `'volley'` …)로 남겨 다른 읽는 곳을 깨지 않는다. FEEL 의 `'curve'` 라는 이름은 이 문서의 **`'curl'`** 이다.
 
 ### 3.8 검사 (3장)
-- `node tools/simtest.mjs physics` (기존 묶음에 경우 추가, P 단계):
+- `node tools/simtest.mjs ballphys` (새 묶음 `tools/simtest/ballphys.mjs`, P 단계. 기존 `physics` 묶음은 그대로 통과해야 함):
   - BP1 잔디 땅볼 15 m/s(앞구름 0.5·v/r): 미끄럼 25–35틱, 구름 시작 빠르기 11.5–12.5 m/s, 구름 중 `|w·r − v| < 1e-3`.
   - BP2 회전 없는 땅볼 15 m/s: 구름 시작 8.6–9.4 m/s(이론 9.0).
   - BP3 얼음 땅볼: 미끄럼 ≥ 120틱. 모래 땅볼: 미끄럼 ≤ 15틱.
@@ -359,7 +360,7 @@ sim 의 회전이 이제 실제(구를 때 `v/r`)이므로 그림은 그것을 �
 ### 4.1 게이지 곡선 (S 단계, `src/sim/shoot.js`)
 - 막대 범위 0–66틱(`shot.autoReleaseTicks` 66 에서 자동 발사). HUD 는 `p.stateTick / 66` 으로 채운다(지금 `/48` 은 오버차지를 못 보여 줌, FEEL F-04).
 - 힘 `c = min(1, t/48)`(`chargeMaxTicks` 48), 기본 빠르기 `v(t) = speedMin + (speedMax − speedMin)·c^0.75`(지금 식 그대로, `curveExp` 0.75). `speedMax` 는 슛 스탯으로 `[25, 34]`, 공 질량으로 `÷√mass`(6장).
-- 단계(FEEL F-03, `kick.band`): 탭 6–15 / 반 16–35 / 풀 36–53 / 오버 54–66. 스윗스팟 창은 풀 구간 안에 있고 **풀보다 먼저** 판정한다.
+- 단계(FEEL F-03, `kick.band`): 탭 6–15 / 반 16–35 / 풀 36–53 / 오버 54–66. 스윗스팟 창은 풀 구간 안에 있고 **풀보다 먼저** 판정한다. 6틱 전에 뗀 슛은 지금 `tapTicks` 규칙대로 6틱으로 본다(탭).
 
 ### 4.2 스윗스팟 (S 단계)
 - 가운데 43틱. 폭 `w = 5 + round(4·(슛 − 1)/9)`(슛 1 → 5, 5 → 7, 10 → 9).
@@ -446,16 +447,17 @@ FEEL F-04 의 배치를 그대로 따른다. 이 문서는 기능을 정하고, 
 | 강슛(드라이브) | `'drive'` | K 를 모았다 뗌 / X / B | 기본 | 4.3절 등급. 앞구름 0.06–0.08·v/r |
 | 깔아차기 | `'low'` | K 를 16–35틱(노랑 칸) 모았다 뗌 | 반 단계 | 목표 높이 0.25–0.45 m, 앞구름 0.08·v/r. 땅에 맞으면 앞으로 미끄러져 나감(3.3절) |
 | 감아차기 | `'curl'` | K 를 모으는 중 **L** / X 를 모으는 중 **B** / **B 를 누른 채 옆으로 밀기**(28 px) | 차지 10틱 이후. 10틱 안의 L 은 지금처럼 차지 취소 → 스핀 무브 | 아래 5.2.1 |
-| 칩슛 | `'chip'` | K 를 모으는 중 **J** / X 를 모으는 중 **A** / **B 를 누른 채 위로 밀기**(28 px) | 차지 6틱 이후(탭보다 늦게) | 아래 5.2.2 |
+| 칩슛 | `'chip'` | K 를 모으는 중 **J** / X 를 모으는 중 **A** / **B 를 누른 채 위로 밀기**(28 px) | 차지 6틱 이후(탭 단계부터) | 아래 5.2.2 |
 | 무회전 | `'knuckle'` | 따로 없음 | 퍼펙트 + 골까지 ≥ 16 m + `drive` | 아래 5.2.3 |
 
 - 감아차기·칩슛은 **그 단추를 누른 틱에 바로 찬다**. 등급은 그 틱의 게이지로 정한다(누른 틱 = 뗀 틱). 그래서 감아차기·칩슛도 금색 칸에서 누르면 퍼펙트다.
 - sim 입력(`src/sim/input.js`): 차지 중에는 A 의 궁극기 조합 지연(`chord()` 의 4틱)을 하지 않는다. 차지 중 C 는 `stateTick < 10` 이면 지금처럼 취소 → 스핀(`tickCharge`), `≥ 10` 이면 감아차기 발사. 새 키 `shot.curl.minTicks: 10`, `shot.chip.minTicks: 6`.
-- 터치(`src/core/input.js` + `src/ui/touch.js`): B 를 누른 손가락이 28 px 넘게 움직이면 방향을 본다. 위쪽(±40°)이면 칩, 옆(±50°)이면 감아차기(옆 방향이 감는 쪽), 아래쪽은 무시. 손가락을 떼지 않아도 그 순간 찬다. 장치 입력 칸에 `c`·`a` 를 한 틱 켜서 sim 에 보낸다(sim 은 장치를 모른다). 키 `input.touch.swipePx: 28`.
+- 새 명령 칸 `cmd.shotMod`(`null | 'chip' | 'curl'`, 장치와 무관, 입력 기록에 들어감). 키보드·패드는 sim 입력이 차지 중 A·C 누름에서 이 값을 만든다. 터치는 장치 입력(`src/core/input.js` + `src/ui/touch.js`)이 직접 넣는다: B 를 누른 손가락이 28 px 넘게 움직이면 방향을 보고 위쪽(±40°)이면 `'chip'`, 옆(±50°)이면 `'curl'`, 아래쪽은 무시. 손가락을 떼지 않아도 된다. 키 `input.touch.swipePx: 28`.
+- sim 은 `shotMod` 를 `max(받은 틱, minTicks)` 에 적용한다(`curl` 10, `chip` 6). `shotMod` 로 온 감아차기는 이른 틱이어도 취소 → 스핀이 되지 않는다. 키보드·패드의 이른 L(10틱 전 C 누름)은 지금처럼 취소 → 스핀이다(일부러 하는 속임 동작). 감는 쪽은 모든 장치에서 스틱 쪽(5.2.1절).
 - 차지 중에는 단추 안내가 바뀐다: A 자리에 '칩슛', C 자리에 '감아차기'(`hint.chip`, `hint.curl`, 8장). 터치는 B 단추 위아래·양옆에 작은 화살표 표시.
 
 #### 5.2.1 감아차기
-- 감는 쪽: 스틱이 골문 기준 왼쪽이면 오른쪽에서 왼쪽으로 휘어 들어가게(먼 포스트), 스틱 중립이면 GK 반대쪽 구석. 터치는 미는 방향.
+- 감는 쪽: 스틱이 골문 기준 왼쪽이면 오른쪽에서 왼쪽으로 휘어 들어가게(먼 포스트), 스틱 중립이면 GK 반대쪽 구석. 터치도 같다(미는 방향은 '감아차기' 를 고르는 데만 씀).
 - 옆 회전 `wy = ±(38 + 12·(기술 − 1)/9)` rad/s(기술 1 → 38, 10 → 50). 퍼펙트 ×1.15, 오버 ×0.7. 공 `magnus` 배율(6장)이 그대로 곱해진다.
 - 빠르기 = 그 틱의 `v(t)` × 0.92(감는 슛은 덜 세다). 오차 ×0.8(퍼펙트면 4.3절 ×0.4 와 곱함).
 - 처음 방향: 공이 골문 밖(포스트 바깥 0.6–1.2 m)으로 출발해 목표 자리로 휘어 들어오도록, `simulateLaunch`(마그누스 포함)로 좌우 각을 할선법 3번 안에 푼다. 휘는 양 목표: 20 m 에서 옆으로 2.5–4.0 m.
@@ -544,7 +546,11 @@ sim 은 아래 이름만 내면 된다. `src/gfx/chars/animmap.js ACTION_SLOTS` 
 - 팝업 글자: '오버헤드!', '다이빙 헤딩!', '감아차기!', '무회전!', '칩슛!' (8장). 양 팀 모두 띄운다. 골이 아니어도 유효 슛이면 띄운다.
 - `edge`(골대 테두리 예고), `nearMiss`(골대 밖 0.3 m 안으로 지나감), `save{kind:'block'}`, `save.super` 는 FEEL F-08·F-09 대로 S 가 낸다.
 
-### 5.7 검사 (5장)
+### 5.7 준비 동작 길이 (모션 작업 요청)
+- 슛의 준비(상태 시작 → 공 접촉)는 지금 `shot.startupTicks` 5 로 4틱 이상이라 그대로 둔다. 감아차기·칩슛은 차지 중 누른 틱에 '차는 동작' 이 시작되어 접촉까지 4틱(`shot.styleStartup: 4`, 새)을 둔다. 등급은 누른 틱으로 정한다.
+- 공중 슛은 지금 접촉 틱보다 1틱 일찍 상태를 시작한다(`aerial.leadExtra: 1`, 새). 공중 창(`windowTicks` 20) 판정은 그대로.
+
+### 5.8 검사 (5장)
 - `controls_proof` 새 경우(S 단계): ST1 K 모으기 중 J → `style 'chip'` 이고 그 틱 등급, ST2 K 모으기 9틱에 L → 차지 취소 + 스핀, 12틱에 L → `'curl'`, ST3 터치 B 위로 밀기 → 칩, 옆 → 감아차기, ST4 18 m 퍼펙트 → `'knuckle'`, 14 m 퍼펙트 → `'drive'`, ST5 공 높이 1.5 m · 등짐 120° → `'overhead'`, ST6 스틱 당김 130° · 등짐 80° → `'overhead'`, ST7 공 0.7 m · 거리 2 m · 빠르기 6 → `'diving'`, ST8 옆에서 오는 1.0 m 공 → `'scissor'`, ST9 차지 중 A 가 궁극기 조합으로 4틱 늦지 않음, ST10 같은 입력 기록 두 번 → 같은 흔들림 길(결정론).
 - `node tools/simtest.mjs shots --matches 24`: 5.5절 경기당 목표(A 단계가 판정을 켬), 감아차기 20 m 옆 휨 2.5–4.0 m, 무회전 25 m 흔들림 ±0.4–0.8 m, 칩슛이 골라인 앞 0.5–2 m 에 떨어지는 비율(퍼펙트) ≥ 70%.
 - `node tools/simtest/specials_proof.mjs`: FAIL 0(필살 슛은 이 장과 따로).
@@ -579,6 +585,7 @@ sim 은 아래 이름만 내면 된다. `src/gfx/chars/animmap.js ACTION_SLOTS` 
 - `src/ui/screens/matchoptions.js`: '경기 공' 줄(`kit.row` 의 `choice`)을 위험 요소 줄 위에 더한다. 각 항목: 아이콘(`ballIcon(id)`), 이름(`b.name`), 시대 글(`b.era`, `year` 가 0 이면 '기본'). `kit.row` 에 아이콘 칸이 없으면 matchoptions 안에서 고른 공의 아이콘 한 장(64 px)과 설명 한 줄(`b.desc`)을 줄 아래에 그린다. 고르면 `settings.ball` 에도 저장한다.
 - 그림 `src/gfx/chars/ball.js` 의 디자인 고르기 순서: `?_ball` → **`match.config.ball`** → `params.ball` → `settings.ball`. 리플레이·관전에서 경기 공이 그대로 보이게 경기 설정을 앞에 둔다.
 - 글자(8장): `opt.ball` '경기 공', `opt.desc.ball`.
+- 공 작업은 설정 화면의 공 고르기와 '휘는 공 꼬리' 켜기/끄기를 화면(UI) 작업에 따로 넘겼다(NEXT). 그 작업이 먼저 공 고르기 부품을 만들었으면 경기 설정 화면의 줄도 같은 부품을 쓴다. 꼬리 켜기/끄기는 이 작업 범위가 아니다.
 
 ### 6.4 ±12% 한계 검사 (P 단계, 새 묶음 `ballphys`)
 `node tools/simtest.mjs ballphys` (`tools/simtest/ballphys.mjs`):
@@ -589,3 +596,352 @@ sim 은 아래 이름만 내면 된다. `src/gfx/chars/animmap.js ACTION_SLOTS` 
 5. 넘는 공이 있으면 FAIL 이고, 공 작업 규칙대로 그 공의 표 값을 줄인다(balls.js 머리글).
 - 그리고 `node tools/simtest.mjs determinism` 에 `ball: 'classic'` 과 다른 공 하나(목록 두 번째)로 같은 시드 두 번씩.
 - 브라우저: 경기 설정 화면에서 공을 바꾸고 경기에 들어가 공 디자인이 바뀌는지 `node tools/shot.mjs --preset ui` 에 한 장.
+
+---
+
+## 7. 축구 지능 2차
+
+### 7.1 남은 문제와 재현 여부
+| 문제 | 출처 | 지금 재현 | 값 |
+|---|---|---|---|
+| realism 5관문: 공격 폭 R4, 문전 인원 R10a·R10b, 빈 골문 R14, 미마킹 R16 | NEXT | **재현**(SP 점검 44×28 FAIL 5, 48×30 늘이기만 FAIL 4) | R4 13.1 m, R10a 0.87, R10b 40%, R14 11%, R16 46% |
+| 크로스가 차는 자리에서 막힘 46.5% | NEXT | 지표가 없어 재현 못 함 → 새 R11b 로 잰다 | — |
+| 반자동 수비 전환 때 골문 지킴이(LAST) 이탈 | NEXT | 지표가 없음 → 새 D16 으로 잰다 | — |
+| 필살 골 비중 | NEXT, FEEL F-24 | **재현** | 84–87% (C8 ≤ 50%) |
+| W5 유효 슛 비율 | realism | **재현**(WARN) | 88–91%. 원인 절반은 `onTarget` 계산 결함(4.3절) |
+| 사람 팀 패스 손실 | NEXT | **재현** | 사람 봇 성공 42–48% (2.10절) |
+| 사람이 공 잡고 서 있으면 안 뺏으러 옴 | NEXT | **재현** | 보유 중앙값 22초 (2.8절) |
+| AI 계산 시간 | NEXT | **재현**(WARN) | `thinkAI` 평균 10.16 µs (한도 10), p99 65.9 µs |
+
+### 7.2 고치는 방법 (A 단계)
+1. **공격 폭 R4**: 공격 단계에서 가장 넓은 두 공격수는 `|z| ≥ W − 4`(30 m 에서 11 m)를 지킨다. 공 반대쪽 측면 공격수는 `W − 2.5` 까지 벌린다. `ai.formation.attack.*.zTuck` 은 공이 우리 3분의 1 지역에 있을 때만 쓴다. 예외: 문전 침투(아래 2번) 중인 선수.
+2. **문전 인원 R10a·R10b**: 공이 공격 3분의 1(골라인에서 16 m 안) 측면(`|z| ≥ W − 6.5`)에 들어서면 그 순간 침투를 정한다. 가까운 포스트 1명, 먼 포스트 1명(`ai.box.near/far`), 페널티 지역 가장자리 1명(`edge`)은 여유 있으면. 정한 침투는 크로스·컷백·공이 구역을 떠날 때까지 매 틱 다시 고르지 않는다(15틱마다만 확인, 7.6절 계산 절약). 목표 R10a ≥ 1.3, R10b ≤ 20%.
+3. **빈 골문 R14**: `ROLE.LAST` 선수는 공이 우리 3분의 1 에 있으면 골라인에서 `boxGuardX` 안(`fromLine(10)`)에 남는다. 압박·공 쫓기 역할로 바뀌지 않는다. 사람이 LAST 선수를 조종하게 되면 `team.js` 가 **그 틱에** 다음으로 깊은 AI 수비에게 LAST 를 넘긴다(역할 넘기기).
+4. **미마킹 R16**: 압박자가 아닌 수비는 우리 진영의 가장 가까운 '아무도 안 붙은' 상대를 골문 쪽 1.5–2.5 m 에서 붙는다(`ai.defend.markDist: 2.2`, 새). 붙는 짝은 30틱마다만 바꾼다(`markReassignTicks: 30`, 새). 침투하는 상대는 MF 가 따라간다. 목표 ≤ 30%.
+5. **크로스 막힘**:
+   - AI 는 크로스 목표 쪽 60° 원뿔 안 2.5 m 안에 수비가 있으면 크로스하지 않는다. 대신 골라인 쪽으로 더 몰고 가거나, 컷백(박스 가장자리로 땅볼), 뒤로 패스.
+   - 크로스의 처음 4 m(P 가 `actions.js releaseCross` 에서): 3 m 안 앞 수비가 있으면 그 수비 자리에서 공 높이 ≥ 2.0 m 가 되도록 발사각을 올린다(+최대 8°). 새 `pass.cross.clearNear = { radius: 3, height: 2.0, maxExtraDeg: 8 }`.
+   - 새 지표 R11b `crossesBlocked`: 크로스가 차는 자리 5 m 안에서 상대 몸·받기에 맞은 비율 ≤ 25%.
+6. **반자동 골문 지킴이**(`src/sim/switching.js`, 반자동 `assist`): 수비 때 사람에게 넘길 선수를 고를 때 `ROLE.LAST` 는 공 가진 상대가 그에게서 8 m 안이거나 그가 공에 다른 선수보다 3 m 넘게 가까울 때만 고른다. 넘겨지면 3번의 역할 넘기기. 수동·자동 모드의 규칙은 그대로.
+7. **유효 슛 W5**: 4.3절 `onTarget` 고치기 뒤에 다시 잰다. AI 오차는 FEEL F-23 대로 `shot.error.perStat` 0.46° → **0.7°**(스탯 1점당), 12 m 밖에서 m 당 +0.08°. 목표 W5 55–70%(FEEL C2 와 같음).
+8. **AI 중거리 슛**(FEEL F-23): 16–24 m 에서 슛 길이 열리고(길 위험 < 0.3) 퍼펙트를 노릴 수 있으면(자유 반경 3 m) 슛을 고려한다. `ai.utility.shoot.maxDist` 24 → 26(48 m 경기장), `long` [12, 22] → [14, 24].
+9. **원투**(FEEL F-20, A 단계가 `sim/input.js`·`actions.js` 도 고침 — 9장 순서상 P·S 가 끝난 뒤): 입력 규칙은 FEEL F-20 그대로. AI 는 정면 2 m 안에 수비, 8 m 안에 동료가 있으면 난이도별 확률(쉬움 0.15, 보통 0.22, 어려움 0.28, 전설 0.35)로 쓴다. 보상: 원투 공을 받으면 30틱 스프린트 +10%(이 문서가 확정).
+10. **페인트 AI**(FEEL F-21): 정면에서 수비가 달려들면 접기, 앞 공간 ≥ 8 m 면 치고 달리기. 경기당 '제쳤다' 2–6(FEEL P7).
+11. **사람 팀의 AI 동료**: 위 1–8 을 사람 팀 AI 에게도 똑같이 쓴다(조종 중인 선수만 뺌). `p.call`(FEEL F-14: 0 없음, 1 비었음, 2 침투)을 AI 계산의 부산물로 채운다(난수 없음).
+12. **GK**(`ai/gk.js`): 공 보유 평균 ≤ 60틱, 빈 동료가 있으면 30틱 안에 빠른 던지기(FEEL F-26). `match.stall.gkHoldMaxTicks` 180 → 120.
+
+### 7.3 필살 골 비중 목표와 방법
+- **목표**: 필살 슛으로 난 골의 비중 **35–50%**(FEEL C8 ≤ 50%). 필살 슛 성공률 **35–50%**(C9). 팀당 필살 `specialsPerTeam` [10, 14] → **[8, 12]**(FEEL 5.1 소유자 판단 대기, 열린 문제).
+- **일반 골을 늘린다**(경기당 일반 골 ≥ 2.5, 지금 20경기 142 슛 중 4골):
+  - 4장 퍼펙트(빠르기 ×1.12, 오차 ×0.4), 정면 스틱 조준 고치기, 5장 감아차기·무회전·칩슛, GK 강슛 쳐내기 규칙(리바운드), 7.2-8 중거리, 7.2-2 문전 침투 → 헤딩·발리.
+- **필살 성공을 조정한다**(새 확률식 없이 지금 격돌식 GDD 9.7 의 칸만, FEEL F-24):
+  - `special.clash.goalFrom` −8 → **−3**
+  - 기력 없는 GK 의 기본 G `38 + 4·수비` → **41 + 4·수비**(`gk.normalSave` `{ base: 38, perDef: 4 }` → `{ base: 41, perDef: 4 }`)
+  - `special.power.distSlope` 0.012 → **0.025**(12 m 밖만)
+  - `special.power.bodyBlockLoss` 10 → **14**
+- **필살이 약하게 느껴지지 않게**:
+  - 한 번 쏘면 들어갈 확률 35–50% 는 일반 슛(경기당 슛 대비 약 12–18%)의 2.5–4배다. 여전히 가장 센 수단이다.
+  - 필살 슛의 공 빠르기, 컷인, 이펙트, 격돌 연타는 줄이지 않는다. 바뀌는 것은 격돌 결과의 경계뿐이다.
+  - 막힐 때는 '슈퍼세이브!'(`save.super`, FEEL F-08)와 슬로로 크게 보여 준다. 막힌 필살도 하이라이트가 된다.
+  - AI 는 필살을 '좋은 자리'(골까지 ≤ 18 m, 슛 각 열림)에서 쓴다(`spuse.js`). 아무 데서나 쓰지 않아 횟수는 줄고 한 번의 무게는 커진다.
+  - 컷인 시간 예산(FEEL F-02)과 킥오프 뒤 180틱 필살 금지(`specialDenied{reason:'kickoff'}`)도 A 단계가 넣는다.
+
+### 7.4 '멍청한 축구' 점검표 (두 팀 모두, 사람 팀의 AI 동료 포함)
+`tools/simtest/realism_probe.mjs` 가 세고 `realism.mjs` 가 판정한다. 모든 항목은 (a) AI 대 AI(지금의 팀 × 경기장 × 난이도 여덟 쌍)와 (b) **사람 봇 팀**(봇 `smart`, 전환 `assist` 와 `always`, 상대 normal·hard, 각 4경기)에서 잰다. (b) 는 사람이 조종하는 선수를 빼고 그 팀 AI 동료만 센다.
+
+| 번호 | 멍청한 행동 | 지표 | 기준 |
+|---|---|---|---|
+| D1 | 뭉치기 | 같은 팀 필드 선수 3명 이상이 공 5 m 안에 있는 시간 비율(세트피스 제외) | ≤ 10% |
+| D2 | 모두 공 쫓기 | 수비 때 공 쫓는 선수 수 평균 | 보통 ≤ 1.6, 전설 ≤ 0.7(R27a) |
+| D3 | 제자리 서 있기 | 역할 자리에서 3 m 넘게 떨어진 채 3초 넘게 0.3 m/s 아래(조종 선수 제외) | 팀당 경기당 ≤ 2 |
+| D4 | 자기 진영 슛 | 일반 슛 중 자기 진영(팀 좌표 x < 0)에서 찬 것 | 0 |
+| D5 | 아무에게나 패스 | 길 위험 > 0.6 인 패스 비율 / 차는 자리 3 m 안에서 가로채인 패스 비율 | ≤ 8% / ≤ 10% |
+| D6 | 우리 박스로 위험한 백패스 | 압박 속 우리 박스 쪽 패스가 뺏김으로 끝남 | 경기당 ≤ 0.2 |
+| D7 | 빈 골문 | R14 | ≤ 10% (a·b 모두) |
+| D8 | 미마킹 | R16 (4 m 기준 그대로) | ≤ 32% |
+| D9 | 좁은 공격 | R4 (폭 기준을 경기장 폭에 비례) | 16–23.5 m |
+| D10 | 문전에 아무도 없음 | R10a / R10b | ≥ 1.2 / ≤ 25% |
+| D11 | 크로스가 막힘·허공 | R11b / 크로스가 박스 안 우리 선수에게 닿은 비율 | ≤ 25% / ≥ 35% |
+| D12 | 슛 안 함 | 골까지 16 m 안, `shotValue ≥ 0.25` 인데 1.5초 넘게 슛·패스 없음 | 팀당 경기당 ≤ 2 |
+| D13 | 혼자 터치라인 밖으로 | 압박 없이 드리블하다 공이 밖으로 | 팀당 경기당 ≤ 0.5 |
+| D14 | 핑퐁 패스 | A→B→A→B 가 4초 안 | 경기당 ≤ 1 |
+| D15 | 떠도는 GK / 오래 쥔 GK | 공 없이 박스 밖 6 m 넘게 / 보유 평균 | 경기당 ≤ 0.2 / ≤ 60틱 |
+| D16 | 골문 지킴이 이탈 (사람 팀, 반자동) | LAST 역할이 공이 우리 3분의 1 에 있을 때 `boxGuardX` 밖(압박 아님) | 경기당 ≤ 1 |
+| D17 | 대형 이탈 | R23 (반경 12 m → `12·L/22` = 13.1 m) | 경기당 ≤ 12 |
+| D18 | 지원 없음 | 공 가진 선수 20 m 안에 동료가 2초 넘게 없음 | 팀당 경기당 ≤ 3 |
+| D19 | 패스 길 없음 | R7a (4–20 m 열린 패스 길 평균) | ≥ 1.3 |
+| D20 | 너무 많이 / 적게 달림 | R19 스프린트 비율 | 12–22% |
+
+### 7.5 realism 기준 (48×30 뒤)
+- 거리로 된 기준은 그대로 두고, 경기장 크기에 묶인 두 개만 `BALANCE.field` 에서 계산한다: R4 범위 `[15, 22] × W/14`, R23 반경 `12 × L/22`.
+- 바뀌는 값: W2a ≥ 1.4 → **≥ 1.6**, W2b ≤ 0.42 → **≤ 0.38**, W4(12 m 밖 일반 슛) 12–35% → **15–40%**, W5 55–85% → **55–70%**, R10b 는 그대로 ≤ 25%(목표 20% 는 경고).
+- 새 관문: R11b, D1–D20(위 표, 이미 있는 R 관문과 같은 것은 같은 값을 한 번만 셈).
+- 최종 관문은 realism FAIL 0, WARN 0(FEEL 3.1 관문).
+
+### 7.6 AI 계산 시간 ≤ 10 µs
+지금 `node tools/simtest.mjs perf --profile`: `thinkAI` 평균 10.16 µs(WARN), p99 65.9 µs, 틱 평균 22.73 µs, 17758 틱/초. 7.2 의 새 판단(마킹 짝, 크로스 원뿔, 중거리, 슛 종류 비교)을 더하면 더 늘어나므로 같이 줄인다. 목표 평균 **≤ 9.0 µs**(관문 ≤ 10), p99 ≤ 60 µs.
+1. **틱 캐시** `match.aiCache`(틱 번호로 표시, 상태 해시에 넣지 않음, 매 틱 덮어씀): 선수마다 가장 가까운 상대 거리·누구, 상대 도착 시간 격자(2 m 칸, 24×15칸, 팀마다 한 번), 공 예측 길(`predictPath` 한 번). `laneRisk`, `oppReachTime`, `nearestOppDist` 가 이것을 읽는다.
+2. **판단 주기**: 공 가진 선수의 큰 판단(패스·슛·드리블 비교)은 3틱마다. 단, 공이 막 왔을 때, 1.5 m 안 압박이 새로 생겼을 때, 차지·발사 틱에는 바로 한다. 반응 지연 규칙(`reactionTicks`)은 그대로.
+3. **슛 후보**: `AIM_CANDIDATES` 여섯 자리와 종류별 가치는 `maxDist` 안에서 6틱마다만, (선수, 틱/6) 로 캐시.
+4. **침투·마킹 짝**: 15틱 / 30틱마다만 다시 정함(7.2-2, 7.2-4).
+5. 캐시는 sim 결과를 바꾸지 않아야 한다: 캐시를 끈 실행(`--debug` 에 `aiCacheOff`)과 같은 시드에서 같은 결과(`equiv` 묶음에 경우 추가).
+
+### 7.7 검사 (7장)
+- `node tools/simtest.mjs realism`: FAIL 0, WARN 0(새 기준·관문 포함, (a)·(b) 모두).
+- `node tools/simtest.mjs shots --matches 24`: 5.5절 목표, 필살 골 비중 35–50%, 필살 성공률 35–50%, 일반 골 ≥ 2.5/경기.
+- `node tools/simtest.mjs matches --matches 40 --targets fail`: `goalsPerMatch [4, 7]`, `specialsPerTeam [8, 12]`(소유자 확정 전에는 [8, 14] 로 판정하고 경고).
+- `node tools/simtest.mjs specials`: 경고 0.
+- `node tools/simtest.mjs perf --profile`: PASS, `thinkAI` 평균 ≤ 10(목표 9).
+- `node tools/simtest/difficulty.mjs`: 난이도 순서(쉬움 < 보통 < 어려움 < 전설 승률) 유지.
+- `controls_proof` 새 경우: OT1–OT4(FEEL F-20 원투 네 경우), FT1–FT2(접기·치고 달리기), BG1 반자동 수비 전환에서 LAST 를 넘기지 않음, BG2 사람이 LAST 를 잡으면 다른 수비가 LAST 를 받음.
+
+---
+
+## 8. 카메라 기준 스틱 & 도움말
+
+### 8.1 카메라 기준 스틱 (S 단계)
+- **sim 은 경기장 기준 그대로다.** 입력 기록·리플레이·AI 는 모두 경기장 좌표 스틱을 쓴다. 돌리는 것은 장치 입력을 sim 에 넘기기 직전 한 곳이다.
+- 카메라(`src/gfx/camera/follow.js`)의 땅 위 방향: 요(yaw) ψ 에서 화면 오른쪽 `r = (cos ψ, sin ψ)`, 화면 위쪽 `u = (sin ψ, −cos ψ)`(x, z). ψ 는 `attackSign(match) × view.yawDeg`(라디안)이고, 시점이 섞이는 동안은 지금 섞인 값 `eff.yaw`(252행).
+- 장치 스틱 `(mx, mz)`(mz = +1 이 화면 아래, `digitalStick` 의 '위' = mz −1)를 경기장 스틱 `(wx, wz)` 로:
+
+```
+wx = mx·cos ψ − mz·sin ψ
+wz = mx·sin ψ + mz·cos ψ
+```
+
+  - 확인: ψ = 0(중계)이면 그대로. 대각 시점(26°)·사람이 +X 로 공격: 화면 위(0, −1) → (0.438, −0.899) = 카메라 앞쪽, 화면 오른쪽(1, 0) → (0.899, 0.438).
+  - 크기(스틱을 민 정도)는 바뀌지 않으므로 데드존, 스프린트 문턱(`autoSprintThreshold` 0.92), 패스 보조가 그대로 동작한다.
+- **어디서**: `src/scenes/match.js sampleInputs`(183–186행)에서 `ctx.input.sample(h.device)` 결과의 `mx, mz` 를 위 식으로 돌린다. `src/scenes/simview.js` 500행 부근도 같은 함수로. 함수는 `src/core/input.js` 에 `rotateStick(cmd, yaw)`(순수 함수)로 둔다.
+- **ψ 얻기**: 새 `gfx.camera.stickYaw()`(`src/gfx/camera.js` → `follow.js`)가 따라가기 카메라의 `eff.yaw` 를 준다. 필살 컷인·연출 카메라(`camera/director.js`, `shots.js`)가 화면을 잡고 있는 동안에는 **마지막 따라가기 요를 그대로** 준다(컷인 중 스틱 방향이 휙 돌지 않게). 그림이 없는 경우(`headless`, 테스트)는 0.
+- 두 사람이 같이 할 때(`attackSign` 0)는 ψ = 0 이 되어 지금과 같다.
+- 설정 `settings.stickFrame`: `'camera'`(기본) | `'world'`. `'world'` 면 돌리지 않는다. `src/core/save.js` 에 키와 검증을 더하고 설정 화면(`src/ui/screens/settings.js`) '시점' 줄 아래에 둔다.
+- **검사**: `controls_proof` 새 경우 CS1–CS6: 세 시점(diagonal, broadcast, close) × 공격 방향(+X, −X)에서 장치 '위' 입력을 60틱 넣으면 선수 이동 방향이 카메라 앞쪽과 3° 안. CS7: `'world'` 설정이면 지금과 같음. CS8: 컷인 중 요가 바뀌지 않음. 리플레이(입력 기록 재생)가 같은 결과(`determinism`).
+
+### 8.2 글자 (`src/ui/text.js`, 0단계가 한 번에 넣음)
+**바꾸는 글자**
+
+| 키 | 지금 | 새 글자 |
+|---|---|---|
+| `set.autoSwitch` | 자동 전환 | 선수 전환 |
+| `set.autoSwitch.off` | 끔 | 수동 |
+| `set.autoSwitch.assist` | 보조 | 반자동 |
+| `set.autoSwitch.always` | 항상 | 자동 |
+| `help.a` | 패스 / 타격 | 패스 / 타격 (슛 힘을 모으는 중이면 칩슛) |
+| `help.b` | 슛 / 태클 (길게 누르면 힘을 모읍니다) | 슛 / 태클 (길게 누르면 힘을 모읍니다. 금색 칸에서 떼면 강슛) |
+| `help.c` | 회피 (공을 가지면 스핀 무브) | 회피 (공을 가지면 스핀 무브. 슛 힘을 모으는 중이면 감아차기) |
+| `help.tip` | …공을 가진 선수로 자동으로 바뀝니다… | 타격 {A}를 세 번 이으면 잽, 훅, 돌려차기. 선수 전환은 설정에서 수동 · 반자동 · 자동을 고릅니다. 상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브, 격돌에서는 연타(쏜 쪽 {A}, 골키퍼 쪽 {S}). 궁극기는 {S}와 {A}를 함께 눌러도 나갑니다. |
+
+**새 글자**
+
+| 키 | 글자 |
+|---|---|
+| `set.desc.autoSwitch` | 수동: 전환 단추로만 선수를 바꿉니다. 반자동: 수비 때는 공 가진 상대 옆의 우리 선수로, 공격 때는 패스 받는 선수로 바꿔 줍니다. 자동: 늘 공에 가장 가까운 선수로 바꿉니다. |
+| `set.stickFrame` | 스틱 기준 |
+| `set.stickFrame.camera` | 화면 |
+| `set.stickFrame.world` | 경기장 |
+| `set.desc.stickFrame` | 화면: 스틱을 위로 밀면 화면 위쪽으로 달립니다(대각 시점에서도). 경기장: 경기장 방향을 그대로 따릅니다. |
+| `help.barge` | 어깨치기: 공 없이 달리면서 {A} (상대 옆에서 부딪히면 잘 넘어뜨립니다) |
+| `help.slide` | 슬라이딩 태클: 공 없이 {B} (스틱 쪽으로, 상대 정면이나 옆에서) |
+| `help.shield` | 공 지키기: 공을 가지고 천천히 움직이면 몸으로 막습니다 |
+| `help.shots` | 슛 종류 |
+| `help.shot.drive` | 강슛: {B}를 모았다가 금색 칸에서 떼기 |
+| `help.shot.low` | 깔아차기: {B}를 짧게(노랑 칸) 모았다 떼기. 낮고 빠르게 깔립니다 |
+| `help.shot.curl` | 감아차기: {B}를 모으는 중에 {C}. 스틱 쪽 골대 안으로 휘어 들어갑니다 |
+| `help.shot.chip` | 칩슛: {B}를 모으는 중에 {A}. 골키퍼 머리 위로 넘깁니다 |
+| `help.shot.knuckle` | 무회전 슛: 16 m 밖에서 금색 칸 강슛. 공이 흔들리며 날아갑니다 |
+| `help.shot.aerial` | 발리 · 헤딩 · 가위차기: 공이 떠서 올 때 {B} |
+| `help.shot.overhead` | 오버헤드킥: 골대를 등지고 공이 머리 높이로 올 때 {B} (스틱을 골대 반대로 당기면 더 쉽게) |
+| `help.shot.diving` | 다이빙 헤딩: 낮게 오는 크로스로 달려들며 {B} |
+| `help.shot.curl.touch` | 감아차기: B를 누른 채 옆으로 밀기 |
+| `help.shot.chip.touch` | 칩슛: B를 누른 채 위로 밀기 |
+| `hint.chip` | 칩슛 |
+| `hint.curl` | 감아차기 |
+| `hint.overhead` | 오버헤드 |
+| `tip.gauge` | 금색에서 떼면 강슛 |
+| `banner.overhead` | 오버헤드! |
+| `banner.diving` | 다이빙 헤딩! |
+| `banner.scissor` | 가위차기! |
+| `banner.curl` | 감아차기! |
+| `banner.knuckle` | 무회전! |
+| `banner.chip` | 칩슛! |
+| `banner.perfectShot` | 강슛! |
+| `banner.beat` | 제쳤다! |
+| `banner.oneTwo` | 원투! |
+| `opt.ball` | 경기 공 |
+| `opt.desc.ball` | 시대마다 느낌이 다른 공입니다. 무게와 휘는 정도가 조금씩(12% 안) 다릅니다. |
+| `opt.ball.era` | {era} · {year} |
+| `opt.ball.base` | 기본 |
+
+- 도움말 화면(`src/ui/screens/help.js`): 지금 표(9–11행) 아래에 '슛 종류' 묶음을 더한다. 터치 장치면 `.touch` 글자를 쓴다. `help.barge`, `help.slide`, `help.shield` 줄을 `help.c` 아래에 더한다.
+- 키 이름(`KEY_NAMES`)은 그대로.
+- '공인구', 대회 이름, 실제 공 이름은 어떤 글자에도 쓰지 않는다.
+
+---
+
+## 9. 구현 순서와 담당 파일
+
+### 9.1 전체 흐름
+
+```
+0단계 C (한 명, 혼자)  →  P ‖ S (두 명이 동시에, 파일이 겹치지 않음)  →  A (한 명)  →  F (한 명, 마무리)
+```
+
+- P·S 는 같은 작업 트리에서 동시에 일한다. **아래 표에 적힌 자기 파일만 고친다.** 다른 쪽 파일이 필요하면 고치지 말고 상대에게 요청을 남긴다(작업 메모 `.work/fb2_requests.md`, 커밋하지 않음).
+- A 는 P·S 가 모두 끝나고 관문을 통과한 뒤 시작한다. A 는 어느 파일이든 고칠 수 있지만 7장 범위만 한다.
+- FEEL_SPEC 3.1 의 S0–S5 는 이렇게 나뉜다: S0 = 0단계, S1 = S, S2 = S(F-37) + P(F-26, F-12, F-25) + A(F-02), S3 = P(뺏기 규칙, F-22, F-21 sim) + A(F-20, F-21 AI, F-15 판정), S4 = P(경기장 크기) + A(F-23, F-24, F-29), S5 = S.
+- 다른 작업과의 순서: **경기장(stadium) 작업**이 끝나기 전에는 `src/gfx/stage/*`, `assets/props/layouts.json`, `tools/stadium_check.mjs` 를 만지지 않는다(P6 을 뒤로 미룸). **모션·공 작업**이 끝나기 전에는 `src/gfx/chars/*`, `src/data/balls.js` 를 만지지 않는다(P7, P4 의 플래그 한 줄을 뒤로 미룸). 모션 파일(`animmap.js`, `animator.js`, `motion.js`)은 이 작업 전체에서 고치지 않는다.
+
+### 9.2 0단계 C — 계약과 나누기 (결과가 바뀌지 않는 일만)
+1. **파일 나누기**(순수 이동):
+   - `src/sim/actions.js` → `actions.js`(P) + 새 `src/sim/shoot.js`(S) + 새 `src/sim/acthelp.js`(공유, 0단계 뒤 동결).
+     - `shoot.js`: `solveShot`, `launchAngle`, `opponentGK`, `shotAim`, `startShotCharge`, `startShotKick`, `forceShot`, `shotError`, `finishShot`, `releaseShot`, `releaseClear`, `aftertouch`, `aerialMeet`, `aerialTiming`, `armPath`, `mateCross`, `armPoint`, `crossArmable`, `dropLateAerial`, `disarm`, `armTiming`, `armedStep`, `armSteer`, `aerialNear`, `startAerial`, `aerialContest`, `duelScore`, `aerialDuel`, `releaseHeaderPass`, `releaseAerial`, `tickCharge`, `tickAerial`.
+     - `acthelp.js`: `gauss`, `isAiControlled`, `aiDiff`, `opponentNear`, `stickOf`, `aimDir`, `aimLatched(match, p, windowTicks)`(이름 그대로), `spendStamina`, `footFor`, `drive`, `hold`, `setVel`, `toFree`, `cineFor`.
+     - 나머지(상태 기계 `stepActions`, `BALL_HOOKS`, 패스·크로스·받기·드리블·격투 시작·슬라이딩·회피·스핀·`tickKick` 등)는 `actions.js`. `tickKick` 은 슛 쪽 발사를 `shoot.js` 의 함수로 부른다.
+     - 다른 파일의 import 경로(`ai/field.js`, `rules.js`, `debug.js`, `specials/dribble.js`, `step.js`)가 그대로 되도록 `actions.js` 가 옮긴 이름을 다시 내보낸다.
+   - `src/data/balance.js` → `balance.js`(P) + 새 `balance_shot.js`(S: `shot`, `aerial`, `gk`, `input`) + 새 `balance_ai.js`(A: `ai`, `special`). `BALANCE` 객체는 깊은 비교로 같아야 한다.
+2. **좌표 숫자 → 식**: 1.3절 `src/data/fieldmap.js` 를 만들고 1.4절 '코드 상수' 표의 숫자를 식으로 바꾼다(44×28 에서 값이 같음). 연습 모드·검사 도구의 고정 자리도.
+3. **사건 계약**(FEEL S0 + 이 문서): 새 cls 7개, `kick.band`, `shotCharged{pf, pt}`, `shot.style/grade/band/t/pf/pt/power`, `passAim`, `p.call`, `touch`, `edge`, `nearMiss`, `oneTwo`, `beat`, `save{kind:'block'}`, `save.super`, `specialDenied{reason:'kickoff'}`, `createMatch` 옵션 `replay`, `goal.replayTicks`(0). 규칙을 바꾸지 않는 값으로 채운다(예: `style 'drive'`, `grade` 는 지금 창 40–46 으로 계산). `tools/schema.mjs` 와 `src/sim/events.js` 를 고친다.
+4. **상태 칸**: `p.protect`, `p.pf`, `p.pt`, `p.shield`, `p.call`, `b.wob`, `b.pass.kickX/kickZ/kickTick`, `b.settle`, `b.shot.style/knuckle/wobble`, `match.core.ballPhys`(classic). 기본값은 동작을 바꾸지 않는다. `copyBall` 이 복사한다. `physics.js` 에 빈 API `setWobble(b, wob)` 를 둔다(효과는 P 가 넣음).
+5. `src/data/enums.js STATE_SUBS.aerial` 에 `'diving'`, `'scissor'` 덧붙임.
+6. `src/ui/text.js` 에 8.2절 글자 전부.
+7. `src/sim/time.js` 슬로 요청에 태그 칸(`save`, `edge`, `aerial`, `buzzer`)이 없으면 만든다. `src/sim/step.js` 에 `shoot.watchShot(match)` 부르는 자리(빈 함수).
+8. `tools/simtest.mjs`: 0.2절 공식 바뀜 정의 + 보조 값 출력. 새 묶음 이름 `pitchfit`, `ballphys`, `possession`, `shots` 를 등록하고 각 파일(`tools/simtest/*.mjs`)을 부르게 한다(파일이 없으면 SKIP).
+- feel-build(FEEL 3.2)가 이미 돌고 있으므로, feel-build 가 S0 사건·칸을 먼저 넣었으면 0단계는 그것을 이 문서와 맞춰 보고 빠진 칸만 더한다(이름이 다르면 이 문서 이름으로 맞추고 feel-build 에 알린다).
+- **0단계 관문**: `simtest data matches equiv determinism physics inputs controls realism specials` 가 0단계 전과 같은 지표(사건 칸 추가 외에는 같은 시드에서 점수·지표 동일, FEEL S0 규칙), `check.mjs --require M4` FAIL 0, `specials_proof`·`modes_proof`·`controls_proof` 지금과 같은 결과. 상태 칸이 늘었으므로 해시 기준값은 여기서 한 번 다시 만든다.
+
+### 9.3 P 흐름 — 경기장, 뺏기, 공 물리, 공 연결
+**P 만 고치는 파일**
+- `src/data/balance.js`(나눈 뒤 남은 것: `field`, `ball`, `dribble`, `trap`, `pass`, `combat`, `match`, `camera`, `player`, `ki`, `modes`), `src/data/pitches.js`, `src/data/fieldmap.js`, `src/data/balls.js`(플래그 한 줄, 공 작업 끝난 뒤)
+- `src/sim/physics.js`, `actions.js`, `combat.js`, `hazards.js`, `players.js`, `rules.js`, `match.js`, `time.js`
+- `src/gfx/chars/ball.js`, `src/gfx/chars.js`(`_smoothBall` 만) — 모션·공 작업 끝난 뒤
+- `src/gfx/stage/boards.js`, `crowd.js`, `ambient.js`(확인), `assets/props/layouts.json`, `tools/stadium_check.mjs` — 경기장 작업 끝난 뒤
+- `src/ui/flow.js`, `src/ui/screens/matchoptions.js`, `src/ui/practice.js`
+- 새 `tools/simtest/pitchfit.mjs`, `ballphys.mjs`, `possession.mjs`
+
+**P 순서**
+1. P1 공 물리: 흔들림 API 효과(5.2.3절 물리, S 가 먼저 필요), 미끄럼 → 구름, 바운스 회전, 경기장 표(3.2–3.4절). `groundPassSpeed` 다시 풀기.
+2. P2 드리블 터치, 조절된 첫 터치, 가슴 받기, `touch` 사건(3.5–3.6절).
+3. P3 뺏기 규칙: 받기 보호, 지키기, 각도, 가로채기 반경, 패스 빠르기, 받는 사람 고르기, 띄워 넘기는 패스, 크로스 입력 결함, 크로스 처음 4 m 높이, F-22, 싸움 비용, F-25 넉다운 값(2장).
+4. P4 공 연결: `cfg.ball`, `envOf`, 질량 상한, 설정·화면, `ballphys` 묶음(6장).
+5. P5 템포·개인기 sim: F-26 빠른 재시작, F-12 골 단계 길이, F-21 접기·치고 달리기·`beat`.
+6. P6 경기장 48×30(1장, 경기장 작업이 끝난 뒤). `pitchfit` 묶음.
+7. P7 그림의 공 회전(3.7절, 모션·공 작업 끝난 뒤).
+- **P 관문**: `pitchfit` FAIL 0, `ballphys` FAIL 0, `possession` 의 공식 바뀜 4–7·넉다운 4–6·패스 목표(AI 는 아직 A 전이므로 AI 패스 목표는 경고만), `simtest physics equiv determinism matches` PASS, `check.mjs --require M4` FAIL 0, `shot.mjs --preset pitches` 사람 눈 확인.
+
+### 9.4 S 흐름 — 슛 게이지, 슛 종류, 입력, HUD, 도움말, 카메라 스틱
+**S 만 고치는 파일**
+- `src/data/balance_shot.js`, `src/data/enums.js`(덧붙이기만)
+- `src/sim/shoot.js`, `src/sim/input.js`, `src/sim/keeper.js`
+- `src/core/input.js`, `src/core/save.js`(`stickFrame`, `tips.gauge`)
+- `src/scenes/match.js`, `src/scenes/simview.js`
+- `src/gfx/camera.js`, `src/gfx/camera/follow.js`(`stickYaw` 만)
+- `src/ui/hud.js`, `src/ui/touch.js`, `src/ui/text.js`, `src/ui/screens/help.js`, `src/ui/screens/settings.js`, `css/hud.css`
+- 새 `tools/simtest/shots.mjs`, 그리고 `tools/simtest/controls_proof.mjs`(SG·ST·CS 경우)
+- `src/ui/hud.js` 와 `css/hud.css` 는 feel-build(B3, F-04 막대 그림)와 겹친다. feel-build 가 그 파일을 고치는 중이면 S5 의 HUD 부분을 feel-build 가 끝난 뒤로 미룬다. feel-build 가 F-04 막대를 이미 만들었으면 그것을 쓰고 4.5절과 다른 점(휴대폰 96 px, B 단추 고리, 중복 막대 지우기, `/66` 채움)만 더한다.
+
+**S 순서**
+1. S1 게이지 sim: 스윗스팟, 등급, 사건 칸, 조준 결함, 애프터터치, `onTarget`, GK 강슛 쳐내기(4.1–4.4절).
+2. S2 땅 슛 종류: 깔아차기, 감아차기, 칩슛, 무회전(P1 흔들림이 들어오기 전에는 빈 API 로 개발하고 P1 뒤 검사)(5.2절).
+3. S3 공중 슛 종류: 오버헤드 당기기, 다이빙 헤딩, 가위차기(5.3절).
+4. S4 입력: 차지 중 A·C, 조합 지연 건너뛰기, F-37 정지 중 입력 보존(먼저 넣고 해시 기준을 S 끝에 다시 만듦), 터치 밀기(5.2절).
+5. S5 HUD 막대, B 단추 고리, 단추 안내, 도움말·설정 화면, 카메라 기준 스틱(4.5절, 8장).
+6. S6 연출 사건(FEEL S5): 슬로 태그, `gk_block`, `save.super`, `edge`, `nearMiss`(5.6절).
+- **S 관문**: `controls_proof` SG·ST·CS 경우 PASS, `shots` 묶음의 단위 검사 PASS(경기 목표는 A 전이라 경고만), `simtest inputs controls equiv determinism` PASS, `shot.mjs --preset ui`·`--preset mobile` 통과와 차지 장면 사람 눈 확인.
+
+### 9.5 P·S 겹침 규칙
+- `actions.js`(P)와 `shoot.js`(S)는 `acthelp.js` 를 같이 읽지만 고치지 않는다. `acthelp.js` 를 바꿔야 하면 요청을 남기고 F 단계 또는 A 단계가 한다.
+- 물리 API(`physics.js`)를 S 가 새로 필요로 하면 P 에게 요청한다. S 는 `ballKick` 의 spin 인자, `simulateLaunch`, `predictPath`, `setWobble` 만 부른다.
+- 해시 기준값은 P·S 가 둘 다 끝난 뒤 한 번 다시 만든다(F-37 과 물리 변경이 둘 다 해시를 바꿈).
+- `tools/simtest.mjs` 본문은 0단계 뒤에는 아무도 고치지 않는다. 각자의 묶음 파일만 고친다.
+
+### 9.6 A 흐름 — AI 2차, realism, 필살 비중, 계산 시간
+**A 가 주로 고치는 파일**: `src/sim/ai/*.js`, `src/sim/switching.js`, `src/sim/specials/*.js`, `src/data/balance_ai.js`, `balance.js` 의 `match.targets`·`match.stall`, `balance_shot.js` 의 `gk.normalSave`·`shot.error`, (F-20 때만) `src/sim/input.js`·`actions.js`, `tools/simtest/realism.mjs`, `realism_probe.mjs`, `difficulty.mjs`, `shots.mjs`(목표 켜기), `controls_proof.mjs`(OT·FT·BG 경우).
+
+**A 순서**
+1. A1 계산 시간 캐시(7.6절) — 새 판단을 넣기 전에 여유를 만든다.
+2. A2 압박 세기·가만히 선 공(2.8절), AI 노출 찌르기 반응(2.5절).
+3. A3 realism: 폭, 문전 침투, LAST, 마킹, 크로스 결정, 반자동 골문 지킴이(7.2절 1–6).
+4. A4 슛: 게이지 사용(4.6절), 슛 종류 사용(5.5절), 중거리·오차(7.2절 7–8).
+5. A5 필살: F-24 손잡이, F-02 컷인 예산, 킥오프 뒤 필살 금지, `spuse.js` 좋은 자리 규칙(7.3절).
+6. A6 원투(F-20), 페인트 AI(F-21), 역전 장치(F-29: [1, 1.15, 1.3, 1.45], 보통 `leadMercyTicks` 0), GK(F-26).
+7. A7 점검표 D1–D20 관문을 켜고, '멍청한 축구 찾기' 반복(한 번 돌 때마다 realism 표와 사람 봇 경기 5분 영상 3개를 보고 고침).
+- **A 관문**: 10장 전체 중 sim 쪽 전부.
+
+### 9.7 F — 마무리 (한 명)
+- 10장 전체 검사, 브라우저 검사(Playwright 로 제목 화면부터 경기 끝까지, 키보드·패드 흉내·터치 흉내 각 한 판), 해시 기준값 최종, `docs/NEXT.md` 갱신(바뀐 BALANCE 키 목록과 남은 일).
+- feel-build(FEEL 3.2)는 0단계가 끝나면 시작할 수 있다(FEEL 의 '0단계 뒤' 규칙). 이 작업은 feel-build 의 파일(`gfx/fx/*`, `audio/*`, `ui/cutin.js`)을 고치지 않는다.
+
+---
+
+## 10. 검사 기준
+
+명령은 모두 `herokick` 폴더에서 돈다. '같음' 은 0단계 전 기준과 같은 결과다.
+
+### 10.1 새로 만드는 검사
+| 명령 | 담당 | 통과 기준 |
+|---|---|---|
+| `node tools/simtest.mjs pitchfit` | P | 1.5절 다섯 항목, 44×28·48×30·52×32 모두 FAIL 0 |
+| `node tools/simtest.mjs ballphys` | P | 3.8절 BP1–BP7, 6.4절 다섯 항목 FAIL 0 |
+| `node tools/simtest.mjs possession --matches 24` | P(규칙) · A(AI 목표) | 공식 바뀜 4–7, 원인별 예산(넘으면 경고), 넉다운 4–6, 패스 성공 전체 72–86% / AI 75–86% / 사람 smart 72–84%, 차이 ≤ 8%p, 공 가진 동안 패스 AI 2.2–3.8·사람 1.8–3.5, `idle` 점유율 ≤ 45%, `none` ≤ 40%, 입력 없는 팀 공 잃기 중앙값 ≤ 6초 / p90 ≤ 10초, 사람 소유 p50 ≥ 3초, 시나리오 PR1–PR5 PASS |
+| `node tools/simtest.mjs shots --matches 24` | S(단위) · A(경기 목표) | 4.8절, 5.8절, 7.7절: `pf/pt` 표, 단계 빈칸 0, 퍼펙트/같은 틱 풀 1.10–1.14배, 퍼펙트 유효 ≥ 80%, 퍼펙트 막힘 35–55%, 퍼펙트 잡기 0%, 퍼펙트 일반 슛 1.5–3/경기, 유효 슛 55–70%, 16 m 밖 슛 1–2.5/경기, 슛 종류별 경기당 목표(5.5절), 감아차기 휨 2.5–4.0 m, 무회전 흔들림 ±0.4–0.8 m, 칩 착지 ≥ 70%, 필살 골 비중 35–50%, 필살 성공 35–50%, 일반 골 ≥ 2.5/경기 |
+
+### 10.2 지금 있는 검사 (모두 통과해야 함)
+| 명령 | 통과 기준 |
+|---|---|
+| `node tools/simtest.mjs data` | PASS |
+| `node tools/simtest.mjs matches --matches 40 --targets fail` | PASS, 경고 0. `goalsPerMatch [4, 7]`, `specialsPerTeam [8, 12]`(소유자 확정 전 [8, 14]), `possessionChangesPerMin [4, 7]`, `knockdownsPerMin [4, 6]`, `passCompletion [0.72, 0.86]` |
+| `node tools/simtest.mjs specials` | PASS, 경고 0 |
+| `node tools/simtest.mjs inputs` | PASS(SG·ST 입력 경우 포함) |
+| `node tools/simtest.mjs equiv` | PASS(AI 캐시 끔/켬 같음 포함) |
+| `node tools/simtest.mjs determinism` | PASS(공 `classic` + 다른 공 하나, 입력 기록 재생, 카메라 기준 스틱 기록 포함) |
+| `node tools/simtest.mjs physics` | PASS |
+| `node tools/simtest.mjs controls` | PASS |
+| `node tools/simtest.mjs realism` | FAIL 0, WARN 0. 7.5절 기준과 D1–D20, AI 대 AI 와 사람 봇 팀 모두 |
+| `node tools/simtest.mjs perf --profile` | PASS. 틱/초 ≥ 15000(`--min-tps` 기본), `thinkAI` 평균 ≤ 10 µs(목표 9), p99 ≤ 60 µs, 틱 평균 ≤ 25 µs |
+| `node tools/simtest/specials_proof.mjs` | FAIL 0 (지금 63/0, 경우가 늘면 늘어난 수/0) |
+| `node tools/simtest/modes_proof.mjs` | FAIL 0 (지금 68/0) |
+| `node tools/simtest/controls_proof.mjs` | FAIL 0. 지금 경우 전부 + 새 SG1–SG5, ST1–ST10, CS1–CS8, OT1–OT4, FT1–FT2, BG1–BG2 |
+| `node tools/simtest/difficulty.mjs` | 난이도 순서 유지 |
+| `node tools/check.mjs --require M4` | FAIL 0 (sim-pure: `windowTicks` 이름, `Math.random`·`Date` 없음, 용량 기준) |
+| `node tools/shot.mjs --preset smoke` | PASS |
+| `node tools/shot.mjs --preset pitches` | PASS + 8개 경기장 48×30 사람 눈 확인(선·골·광고판·소품) |
+| `node tools/shot.mjs --preset specials` | PASS |
+| `node tools/shot.mjs --preset ui` | PASS + 차지 막대(금색 칸), 경기 공 고르기, 도움말 '슛 종류' 화면 |
+| `node tools/shot.mjs --preset mobile` | PASS + 막대 폭 ≥ 96 px, B 단추 고리 |
+| `node tools/stadium_check.mjs` | PASS(경기장 작업 끝난 뒤 `boardsOutside` 포함) |
+| `node tools/simtest/audio_smoke.mjs` | PASS(새 사건 칸이 소리 쪽을 깨지 않음) |
+
+### 10.3 사람 눈 확인 (F 단계)
+- 브라우저 한 판(대각 시점, 키보드): 퍼펙트 강슛, 감아차기, 칩슛, 무회전(18 m), 크로스 → 헤딩, 오버헤드(장면 고정)를 각각 해 보고 스크린샷.
+- 드리블과 받기에서 공이 발에 붙어 다니지 않고 툭툭 굴러가는지, 공 무늬가 거꾸로 도는 것처럼 보이지 않는지.
+- 휴대폰 화면(390×844)에서 막대와 B 고리가 보이고 밀기 칩·감아차기가 되는지.
+- 대각 시점에서 스틱 '위' 가 화면 위로 가는지(두 공격 방향).
+- 사람이 공을 잡고 서 있으면 6초 안에 압박이 오는지.
+
+### 10.4 회귀 목록 (지켜야 하는 앞선 요청)
+| 요청 | 확인 |
+|---|---|
+| 선수 전환 수동/반자동/자동 | `controls_proof` SW 경우 전부 + BG1–BG2, 설정 글자 '수동 · 반자동 · 자동' |
+| 패스·크로스 방향 보조, 측면 크로스 → 문전 헤딩 | `controls_proof` PA·CR 경우, PR4, realism R11(3–12/경기)·R11b·R13(≥ 3) |
+| 방향 슬라이딩(최대 30° 보정), 어깨치기(돌기 3–9틱) | `controls_proof` TK 경우, 2.5절 각도 표 |
+| 양 팀 실제 축구 같은 AI | realism FAIL 0·WARN 0, D1–D20 |
+| 넉다운 4–6/분 | `matches`, `possession` |
+| 필살 63개 동작 | `specials_proof` FAIL 0 |
+| 결정론 | `determinism`, `equiv` |
+
+---
+
+## 부록 A. 소유자 판단이 필요한 것
+1. 경기장 48×30 확정(이 문서의 선택). 44×28 유지나 50×31 을 원하면 1.4절 표의 값만 바뀐다.
+2. 공 주인 바뀜 공식 지표에서 킥오프·드롭을 빼는 정의(0.2절). 빼지 않으면 같은 경기에서 약 1.8/분 높게 나온다.
+3. 팀당 필살 횟수 목표 [10, 14] → [8, 12](FEEL 5.1 과 같음).
+4. 필살 골 비중 ≤ 50%, 필살 성공률 35–50%(FEEL C8·C9).
+5. 무회전을 '16 m 밖 퍼펙트면 저절로' 로 할지, 따로 입력을 줄지. 이 문서는 저절로(단추를 늘리지 않음).
+6. 차지 10틱 이후의 L(회피)이 '취소 → 스핀' 대신 감아차기가 되는 것. 10틱 안의 L 은 지금처럼 취소 → 스핀.
+7. 차지 중 J(패스) = 칩슛. 지금은 차지 중 J 가 아무 일도 하지 않는다.
+8. 깔아차기를 '짧게 모으기(16–35틱)' 로 정한 것. 짧게 모은 슛이 지금보다 낮게 깔린다.
+9. 일반 슛의 옆 애프터터치를 없앰(감아차기에만 남김).
+10. 원투 보상(30틱 스프린트 +10%)과 AI 원투 확률(0.15–0.35).
+11. 경기 공 기본값 `classic`, 경기 설정 화면에 고르기 줄을 둠.
+12. 카메라 기준 스틱을 기본으로 켬(`stickFrame 'camera'`).
+13. `thinkAI` 는 지금도 10.16 µs 로 한도를 넘는다. 7.6절 캐시로 9 µs 를 노리되, 못 미치면 판단 주기(3틱)를 4틱으로 늘리는 것을 허락할지.
