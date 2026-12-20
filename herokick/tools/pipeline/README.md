@@ -49,6 +49,53 @@ node tools/pipeline/proof_shot.mjs --page brush.html --q 'font=/cand/x.woff2' --
 `tools/pipeline/proof/<page>.html` 검수 페이지를 Playwright(deviceScaleFactor 1)로 찍는다. 페이지가 `window.__proofReady` 를 세우면 찍고 `window.__proofInfo` 를 JSON 한 줄로 적는다. 콘솔 오류가 있으면 끝 코드 1.
 `--page` `--q`(여러 번) `--out` `--size WxH` `--timeout` `--map /주소=파일` — `node tools/pipeline/proof_shot.mjs --help`.
 
+## 영웅 한 명 만들기 (확정 절차)
+
+2026-12-20 아트 시범(광개토대왕 `gwanggaeto`)에서 처음부터 끝까지 돌려 **한 번에 통과한 값만** 적었다. 같은 디자인으로 3D 를 두 가지(한 장 → 3D, 네 면 → 3D)로 만들어 견준 결과 **네 면 입력(`tripo_h3_1_multiview_to_3d`)을 추천**한다. 소유자 승인(C1) 전이라 `run_team.mjs` 의 기본은 아직 한 장 입력이고, 이 절차는 `--multiview` 로 본다. 견준 그림: `docs/img/artdir/trial/hero_3d_compare.jpg` · `hero_ingame.jpg`, 기록: `manifest/gwanggaeto.json` 의 `trial`.
+
+**영웅 한 명 = 20 크레딧, 호출 4번** (2D 초상 · 컷인은 따로, `prompts.json` 의 heroSteps).
+
+| # | 무엇 | 도구 · 모델 | params (그대로) | 값 | 받은 함에 넣을 이름 |
+|---|---|---|---|---|---|
+| 1 | 정면 디자인 | `generate_image` · `seedream_5_5` | `resolution:'2k'`, `aspect_ratio:'3:4'`, `use_case:'characters'`, `background:'opaque'`, 참고 그림 없음 | 1.5 | `design.png` |
+| 2 | 네 면 시트 | `generate_image` · `seedream_5_5` | `resolution:'2k'`, `aspect_ratio:'16:9'`, `use_case:'characters'`, `background:'opaque'`, `medias:[{value:<1의 job id>, role:'image_references'}]` | 1.5 | `sheet.png` |
+| 3 | 3D | `generate_3d` · `tripo_h3_1_multiview_to_3d` | `face_limit:14000`, `texture:true`, `pbr:false`, `texture_quality:'standard'`, `geometry_quality:'standard'`, `medias:` 네 장을 **앞 · 왼 · 뒤 · 오른** 순서로 `role:'image_references'` | 9 | `model.glb` |
+| 4 | 리깅 + 덤 클립 | `generate_3d` · `meshy_rigging` | `model_url:<올린 <id>_oriented.glb 의 url>`, `height_meters:1.8`, `enable_animation:true`, `animation_action_id:<bonus_clips.json 의 차례>` | 8 | `rigged.glb` |
+
+순서 (팀 `kor`, 영웅 `gwanggaeto` 로 적음 — 다른 영웅은 id 만 바꾼다):
+
+1. **부를 것 보기** — `node tools/pipeline/run_team.mjs kor --init` 뒤 `node tools/pipeline/run_team.mjs kor --hero gwanggaeto --dry-run --multiview --prompts`. 프롬프트는 `prompts.json` 의 틀 `design_front` · `turnaround_sheet` 에 `roster.json` 의 `lookPrompt` 가 들어간 것이다. 무기는 따로 붙으므로(`weapons.json`) 언제나 빈손.
+2. **호출마다 같은 차례**: 값 확인(`get_cost:true` 를 params 에 넣었는지 두 번 보고, 또는 `estimate_image_cost`) → `node tools/pipeline/ledger.mjs add --phase <단계> --model <모델> --tool <도구> --args "<요약>" --quoted <값> --hero <id>` → 생성 → `jobs_wait`(15초 이하로 되풀이) → `ledger.mjs charge <줄 번호> --charged <값> --job <job id>` → 결과를 `curl` 로 받은 함 `tools/pipeline/.work/inbox/<팀>/<id>/` 에.
+3. **디자인(1)** 을 받으면 눈으로 본다(아래 "다시 뽑는 기준"). 통과하면 그 job id 를 시트(2)의 참고로 쓴다.
+4. **시트(2) 자르기** — 받은 함에 `sheet.png` 를 넣고 `node tools/pipeline/run_team.mjs kor --hero gwanggaeto` 를 돌리면 `.work/<id>/upload/<id>_{front,left,back,right}.png` 가 생긴다 (`img_finish.py split`: 빈 틈으로 나누고, 네 덩이가 안 나오면 같은 너비로 나누면서 `equalSplit` 경고 — 그 경고가 나오면 시트를 다시 뽑는다). 네 장을 눈으로 보고(순서 · 팔이 잘리지 않았는지) 하나씩 올린다: `media_upload({filename})` → `curl -X PUT -H "Content-Type: image/png" -H "If-None-Match: *" --data-binary @<파일> '<upload_url>'` → `media_confirm({type:'image', media_id})`.
+5. **3D(3)** — 올린 네 장의 media id 를 앞 · 왼 · 뒤 · 오른 순서로. 결과 GLB 를 `model.glb` 로 받은 함에 넣고 `run_team.mjs` 를 다시 돌리면 다듬기 → 방향 → 명도까지 하고 `.work/<id>/upload/<id>_oriented.glb` 를 만든다.
+6. **리깅(4)** — `media_upload({filename:'<id>_oriented.glb'})` → `curl -X PUT -H "Content-Type: model/gltf-binary" -H "If-None-Match: *" --data-binary @… '<upload_url>'` → `media_confirm({type:'file', media_id})` → `model_url` 에는 돌려받은 **`url`** (`upload_url` 아님). 덤 클립 번호는 `run_team.mjs --dry-run` 이 `bonus_clips.json` 에서 골라 적어 준 것(시범: 59 Victory_Cheer). 받은 번호는 `bonus_clips.json` 의 `assign` 에 그 영웅으로 적고 `queue` 에서 빼서 `owned` 로 옮긴다 — 클립은 모든 영웅이 함께 쓰므로 같은 번호를 두 번 받지 않는다. 결과를 `rigged.glb` 로.
+7. **`meta.json`** 을 받은 함에 쓴다 (아래 표의 꼴, `sheet` 포함 — 빠지면 기록의 합계가 1.5 모자란다).
+8. **마무리** — `node tools/pipeline/run_team.mjs kor --hero gwanggaeto --skip images` → 끝 코드 0, `assets/heroes/<id>.glb` 와 `manifest/<id>.json` 이 생긴다.
+9. **게임에서 보기** — `node tools/shot.mjs --q 'scene=viewer&hero=<id>&clip=run&t=0.2' --q 'scene=viewer&hero=<id>&clip=shot&t=0.363' --check-viewer` 와 `node tools/shot.mjs --q 'auto=match&human=none&home=<팀>&away=fra&seed=1&ffwd=47&quality=high&camview=close'` (`camview=diagonal` 도). 소유자에게 보일 그림에는 `quality=high` 를 붙인다(자동 화질은 외곽선이 꺼지고 화소가 굵다).
+
+프롬프트에서 틀 말고 사람이 정하는 것 (시범에서 통한 문장):
+
+- **어두운 재질은 중간 밝기 낱말로 바꾼다.** `lookPrompt` 의 "dark iron", "black trousers" 를 중간 밝기 낱말로 바꿔 넣었는데도 Tripo 텍스처의 44 ~ 56% 가 V<20% 로 나왔다(`albedo.py` 가 올려서 0%). 바꾸지 않으면 더 어두울 것으로 보지만 재 보지는 않았다. 시범: `the iron scales are mid-tone blue-grey steel and the trousers are dark charcoal-indigo` (틀에도 "nothing darker than dark grey and no pure white" 가 들어 있다).
+- **치마 · 긴 옷**: `The armor skirt ends at mid-thigh and is split at the front centre so both legs are fully visible and apart.` 다리가 붙거나 가려 보이면 3D · 리깅에서 두 다리가 한 덩이가 될 수 있어 미리 막은 문장이다(시범에서 그런 실패를 본 것은 아니다).
+- **시트의 인물 묘사는 디자인 결과를 보고 고친다** (수염 유무 · 색 낱말을 그림에 맞춤) + 뒷면 문장: `On the back the armor shows the same scale rows and gold-bronze edging with a plain back plate, no emblem, no cape, no weapon, no quiver.` 시범에 쓴 전체 문장은 `manifest/gwanggaeto.json` 의 `design.prompt` · `sheet.prompt`.
+- **틀의 일반 문장은 아직 그대로 돌려 보지 않았다.** `prompts.json` 의 `design_front` · `turnaround_sheet` 에는 위 문장을 영웅 모두에게 맞게 고쳐 넣었는데("Any armor skirt, robe or coat ends above the knees …", "On the back the costume continues with the same materials and trim …"), 시범에서 실제로 넣은 것은 광개토대왕 전용 문장이다. 다음 영웅의 첫 결과에서 다리 · 뒷면 · 명도를 꼭 본다.
+- 금지 낱말(FABLE 2.4)과 BRIEF(다른 작품 · 작가 · 실존 인물 닮음 금지, 피 없음)는 그대로. 승인 받은 화풍 그림(`.work/artdir/ga_hero.png`)을 디자인의 참고로 넣은 후보(시범의 B, 한 번)는 그 그림의 영웅과 닮아지고(수염 · 어두운 갑옷) 더 어두웠다 → **넣지 않는다**.
+
+다시 뽑는 기준 (단계마다 2번까지, 넘으면 멈추고 보고 — 영웅 상한 50):
+
+| 단계 | 이러면 다시 | 무엇을 고쳐서 |
+|---|---|---|
+| 디자인 | 머리 · 발이 잘림, 손에 무엇을 듦, 팔이 몸에 붙음, 다리가 붙거나 치마에 가림, 전체가 어두움, 얼굴이 다른 영웅과 닮음 | 위 문장을 더 앞에, 어두운 낱말을 중간 밝기로 |
+| 시트 | 네 덩이로 안 나뉨(`equalSplit`), 순서가 앞 · 왼 · 뒤 · 오른이 아님, 옆모습이 같은 쪽을 봄, 옷 · 색이 면마다 다름, 뒷면에 없던 망토 · 무늬 | 순서 문장은 그대로 두고 틀린 면을 한 줄 더 적음 |
+| 3D | 팔 · 다리가 몸에 붙음, 얼굴이 뭉개짐, 삼각형이 15,000 을 넘음(다듬기가 줄이지만 얼굴이 먼저 깨짐) | 같은 입력으로 한 번 더, 그래도면 시트부터 |
+| 리깅 | 뼈 24 가 아님, 키 1.8 이 아님, 발끝이 +Z 가 아님(run_team 의 `rig` 줄이 FAIL) | `<id>_oriented.glb` 를 다시 올려 한 번 더 |
+| 게임 | 달리기 · 슛 · 슬라이딩 자세에서 어깨 · 골반이 찢어지거나 뒤로 뻗은 천 · 끈이 뻣뻣하게 섬, `viewer.check` 의 `phVsHero` 가 크게 넘음 — 시범: 네 면 0.069 · 한 장 0.126 (둘 다 움직임은 봐줄 만했다). 검사의 기준선 0.06 은 이순신 시험판에 맞춘 값이라 다부진 체형은 FAIL 로 찍힌다 → 선을 고칠지는 미결, 그때까지는 0.10 을 임시 선으로 보고 눈으로 확인 | 뒷면을 "plain, nothing hanging" 으로 시트부터 |
+
+시범에서 잰 값 (광개토대왕): 네 면 = 13,900 삼각형 · 474 KB(예산 600) · 뼈 24 · loadtest 132 클립 통과 · 어두운 텍셀 43.8% → 명도 올림 뒤 0.0% · `phVsHero` 0.069. 한 장 = 13,978 삼각형 · 441 KB · 어두운 텍셀 56.1% → 0.0% · `phVsHero` 0.126, 등에 디자인에 없던 붉은 두건과 늘어진 끈이 생겼다. 값은 둘 다 9 로 같아서 시트 1.5 만 더 든다(한 장 줄 18.5, 네 면 줄 20). 두 방법 모두 재시도 0.
+
+해 보지 않은 것: 디자인 1k(1.0 — 얼굴 · 비늘이 3D 에 얼마나 남는지 모름), `texture_quality:'detailed'`(12), `meshy_t2_image_to_3d`(리깅 포함 29.5 — 값 때문에 뺌), 치마가 긴 영웅 · 여성 영웅 · 뚱뚱한 체형.
+
 ## 페이블 받은 함 → 게임 (FABLE_PLAN 5.1 의 9 · 13번 — 영웅 · 그림 · 소리 다듬기)
 
 일요일에 Higgsfield 가 만든 파일을 **받은 함에 넣고 돌리기만 하면** 게임 열쇠(ARCH 13.1)에 들어가게 하는 로컬 절반이다. 이 도구들은 Higgsfield 를 부르지 않는다(0 크레딧). 규격은 한 곳 `asset_specs.json`(그림 크기 · 예산 · 알파, 영웅 GLB, 소리 kind), 프롬프트 틀 · 호출 단계는 `prompts.json`(FABLE 2.4 · 3.2 · 4.1), 이름의 정본은 게임 코드(`lib/names.mjs` 가 읽는다).
@@ -69,22 +116,22 @@ node tools/pipeline/run_team.mjs --help
 - **작업 폴더 → 게임 열쇠** (`<work>/<id>/.outputs.json`): 새 열쇠는 그냥 쓴다. 이미 있으면 이 도구가 지난번에 쓴 그대로일 때만 바꾸고 `REPLACED` 줄 + `<work>/_replaced/<열쇠>.<시각>` 백업. 다른 데서 온 파일(지금의 `heroes/yi_sunsin.glb` 처럼)은 `--replace` 없이는 덮지 않고 `KEPT` 줄, 끝 코드 3. 싼 GLB 는 `<work>/<id>/<id>.packed.glb` 에 먼저 만들고 예산 · 검사 · loadtest 를 통과해야 옮긴다. 게임 자리에는 복사 후 이름 바꾸기로 쓴다(하드 링크를 덮지 않음).
 - **가두기**: `--work` · `--assets` 를 주면 모든 쓰기가 그 안에: 클립 캐시는 `<work>/_clips`(ANIMLIB_RAW), `--apply-clips` 의 묶음은 `<assets>/clips`(ANIMLIB_CLIPS, 처음에 진짜 assets/clips 를 복사), loadtest 의 임시 사본은 `.work/_lt-*`(끝나면 지움).
 - 끝 코드: 0 문제 없음 · 1 어느 영웅에 FAIL · 2 인자 오류(모르는 팀 · 영웅은 목록을 보여 줌) · 3 FAIL 은 없지만 KEPT.
-- `--dry-run`: 이미 있는 단계(받은 함 · 작업 폴더 · 게임에 있는 3D 면 시트)는 빼고, 가격 미확인(`tripo_h3_1_multiview_to_3d`)이 있으면 합계를 `≥` 로 적고 상한 판단을 "보류"한다.
+- `--dry-run`: 이미 있는 단계(받은 함 · 작업 폴더 · 게임에 있는 3D 면 시트)는 빼고, `prompts.json` 에 값이 `null` 인 단계가 있으면 합계를 `≥` 로 적고 상한 판단을 "보류"한다. 지금은 모두 값이 있다(`--multiview` 새 영웅: 모델 줄 20, 2026-12-20 시범에서 `tripo_h3_1_multiview_to_3d` 9 확인). `HK_PROMPTS=<파일>` 로 다른 틀 파일(시험용).
 
 받은 함 `tools/pipeline/.work/inbox/<teamId>/<heroId>/` (git 밖):
 
 | 파일 | 무엇 (모델) | 가는 곳 |
 |---|---|---|
 | `design.png\|jpg\|webp` | 정면 A자세 디자인 (seedream_5_5, 틀 `design_front`) | 작업 폴더 + 모든 2D 의 참고 |
-| `sheet.*` | (C1 에서 다면 입력을 고르면) 턴어라운드 시트 → `img_finish.py split` 으로 앞 · 왼 · 뒤 · 오른 | `.work/<id>/upload/` |
-| `model.glb` | Tripo 정지 모델 (tripo_h3_1_image_to_3d) | 다듬기 → 방향 → 명도 → `.work/<id>/upload/<id>_oriented.glb` (meshy_rigging 에 올릴 것) |
+| `sheet.*` | (다면 입력 — 시범의 추천, C1 승인 전) 턴어라운드 시트 (seedream_5_5, 틀 `turnaround_sheet`, 디자인을 참고로) → `img_finish.py split` 으로 앞 · 왼 · 뒤 · 오른 | `.work/<id>/upload/<id>_{front,left,back,right}.png` |
+| `model.glb` | Tripo 정지 모델 (tripo_h3_1_image_to_3d, 다면이면 tripo_h3_1_multiview_to_3d) | 다듬기 → 방향 → 명도 → `.work/<id>/upload/<id>_oriented.glb` (meshy_rigging 에 올릴 것) |
 | `rigged.glb` | 리깅 + 덤 클립 (meshy_rigging, height_meters 1.8) | `heroes/<id>.glb` |
 | `clips/*.glb` | (선택) 클립만 더 든 리깅 GLB | 클립 꺼내기 |
 | `portrait.*` `cutin.*` `cutin_ult.*`(주장) `full.*` | 2D (seedream_5_5, 틀 `keyart_*`) | `portraits/<id>.webp` `cutins/<id>.webp` `cutins/<id>_ult.webp` `portraits/<id>_full.webp` |
-| `meta.json` | (선택) `{design:{job_id,prompt,credits},model:{job_id,credits,tris},rig:{job_id,credits,clipId,clipName}}`, `standin:[대역 파일]` (옛 `rig.actionId` 도 읽음) | `manifest/<id>.json` 기록 (PIPELINE.md 꼴: `rig.clipId` — `tools/animlib/extract.mjs` 가 읽는 이름) |
+| `meta.json` | (선택) `{design:{job_id,prompt,credits},sheet:{job_id,prompt,credits},model:{job_id,credits,tris,model},rig:{job_id,credits,clipId,clipName}}` (`sheet` 는 다면일 때만 · `model.model` 은 쓴 3D 모델 id), `standin:[대역 파일]` (옛 `rig.actionId` 도 읽음) | `manifest/<id>.json` 기록 (PIPELINE.md 꼴: `rig.clipId` — `tools/animlib/extract.mjs` 가 읽는 이름) |
 
 단계: 디자인 → `blender_clean.py`(합치기 · 겹친 점 · 섬 · 15,000 넘으면 14,000 으로 줄이기 · 재질 하나) → `lib/orient.mjs auto` → `lib/heroglb.mjs` 정지 검사(발 y 0 · 발끝 앞 · A자세) → `albedo.py fix`(V<20% 텍셀 ≤ 3% · 순백 ≤ 1%, 넘으면 색은 두고 명도만 들어 올림) → 리깅 검사(뼈 24 · 필수 뼈 · 키 1.8 · 발끝 +Z · 왼쪽 +X) → 명도 → 덤 클립(`bonus_clips.json` · `meshy_actions.json` → `tools/animlib/extract.mjs`, `clip_plan.json` 이름으로 `build.mjs --dry`, `--apply-clips` 때만 진짜로) → `lib/pack.mjs --tex=1024 --fmt=webp`(600 KB 예산) → `tools/animlib/loadtest.mjs` → `render_hero.py --mode views4` + `tools/blender/preview_glb.py` → 2D 는 `img_finish.py key`. 없는 파일은 `MISS`, 게임에 이미 있으면 `SKIP`. 보고서 `.work/report_<team>.json`. 기록 `manifest/<id>.json`(PIPELINE.md 꼴 + `local` 결과)은 진짜 에셋 뿌리에 쓸 때만 쓴다 (시험용 뿌리에서도 쓰려면 `--record`, 다른 폴더는 `HK_MANIFEST_DIR`). 대역(meta `standin`)은 진짜 에셋 뿌리에 쓰지 않는다.
-- 덤 클립 배정: `bonus_clips.json` (`assign` 확정 · `queue` 가배정, 첫째 466 Regular_Jump → 헤더, FABLE 6.1).
+- 덤 클립 배정: `bonus_clips.json` (`assign` 확정 · `queue` 가배정 · `owned` 이미 받아서 차례에서 뺀 번호, FABLE 6.1). 2026-12-20 시범에서 466 Regular_Jump(헤더용, 견주기용 리깅의 덤 — `.work/_clips/466/raw.json`)와 59 Victory_Cheer(광개토대왕)를 이미 받았으므로 다음 영웅은 303 부터 받는다.
 - `--assets` 없이 `kor` 를 돌려도 `assets/heroes/yi_sunsin.glb`(이 도구가 쓰지 않은 파일)는 KEPT 로 남는다. 명도를 들어 올린 새 싸개(`.work/yi_sunsin/yi_sunsin.packed.glb`, 지금 것은 어두운 텍셀 64% — FABLE 2.1 위반)로 바꾸려면 C1 결정 뒤 `--replace`.
 
 ### selftest.mjs — 회귀 시험 (검토 지적의 재현 사례)
@@ -94,7 +141,7 @@ node tools/pipeline/selftest.mjs                     # 모두, 약 30초 — 끝
 node tools/pipeline/selftest.mjs --only img,audio,ledger,garbled,guard,dryrun,weapons,checks [--keep] [--dir DIR]
 node tools/pipeline/selftest.mjs --help
 ```
-임시 폴더(기본 `.work/_selftest-*`, 끝나면 지움)에서: img_finish(필살기 컷인 · 모드 배경 · 플립북 이름 · 프레임 순서 · 밝은 바탕 · 맞춘 값 남김 · 전신 자르기 · 깨진 입력), audio_finish(무음 · 막힌 목표는 쓰지 않음 · `--peak` · 묶음 전부/`--partial` · budget 보고), ledger(임시 장부: 입력 검사 2 · 상한 넘음 3), run_team(잘린 rigged.glb · 깨진 그림/meta/클립 · 다시 받은 파일 · KEPT/REPLACED · 기록 꼴 · dry-run 가격 미확인), validate_weapons, 각 스크립트의 검사 모드. 끝에 `assets/{heroes,clips,tex/fx,portraits,cutins}` · `manifest/` · `.work/_clips` 가 sha 로 그대로인지 본다. 입력은 `.work/inbox/kor/yi_sunsin`(없으면 `run_team.mjs kor --standin yi_sunsin`).
+임시 폴더(기본 `.work/_selftest-*`, 끝나면 지움)에서: img_finish(필살기 컷인 · 모드 배경 · 플립북 이름 · 프레임 순서 · 밝은 바탕 · 맞춘 값 남김 · 전신 자르기 · 깨진 입력), audio_finish(무음 · 막힌 목표는 쓰지 않음 · `--peak` · 묶음 전부/`--partial` · budget 보고), ledger(임시 장부: 입력 검사 2 · 상한 넘음 3), run_team(잘린 rigged.glb · 깨진 그림/meta/클립 · 다시 받은 파일 · KEPT/REPLACED · 기록 꼴 · dry-run 가격 미확인(값을 지운 시험용 틀 파일 `HK_PROMPTS`) · 진짜 틀 파일에는 미확인이 없음), validate_weapons, 각 스크립트의 검사 모드. 끝에 `assets/{heroes,clips,tex/fx,portraits,cutins}` · `manifest/` · `.work/_clips` 가 sha 로 그대로인지 본다. 입력은 `.work/inbox/kor/yi_sunsin`(없으면 `run_team.mjs kor --standin yi_sunsin`).
 
 ### team_sheet.mjs — 팀 확인 그림 (C4)
 
@@ -124,12 +171,13 @@ python3 tools/pipeline/img_finish.py key <in.png> --key portraits/sejong.webp [-
 python3 tools/pipeline/img_finish.py check [--assets DIR]          # 규격표와 크기 · 예산 · 알파
 python3 tools/pipeline/img_finish.py flipbook <in.gif|프레임폴더> --name fire_burst [--grid 4x4] [--frames 16] [--fps 24] [--frame 256] [--no-additive] [--loop|--no-loop] [--any-name]
 python3 tools/pipeline/img_finish.py nineslice <frame.png> --name gold --corner 150 --edge 60 --out-corner 48 [--preview p.png]
-python3 tools/pipeline/img_finish.py split <sheet.png> --out DIR --prefix <id>_      # 턴어라운드 시트 → 면마다
+python3 tools/pipeline/img_finish.py split <sheet.png> --out DIR --prefix <id>_ [--height N]   # 턴어라운드 시트 → 면마다 (높이 기본 = 자동: 원본 인물 높이에 맞춰 1024 ~ 2048)
 python3 tools/pipeline/img_finish.py specs
 ```
 q80 → q75 로 내려가며 예산(ARCH 17.4 · FABLE 7) 안에 넣고, q75 로도 넘으면 쓰지 않고 끝 코드 1. 알파는 미리 곱한 알파로 줄여 가장자리 번짐이 없다. 데이터에 없는 id 의 열쇠는 거절(가까운 id 를 알려 줌).
 - 열쇠 → 규격 줄: 맞는 줄을 위에서부터 보고 **자리 값이 데이터에 있는 첫 줄**을 쓴다. `cutins/<heroId>.webp` 가 아니면 `cutins/<specialId>.webp`(필살기 컷인, FABLE 3.2 선택), `ui/bg_<mode>` 는 menu.js 의 모드 id(quick · cup · dream · practice · watch · settings · help)만, `tex/fx/<flipbook>_sheet` 는 flipbook.js 가 읽는 이름만, `tex/crowd/1..6`, `tex/fx/brush_1..3`.
 - `trim: alpha` 줄(`portraits/<id>_full` · `ui/trophy` · `tex/crowd/*`)은 알파 경계 상자로 먼저 자르고(위 4% · 옆 2% 여백만 다시 둠) contain + south → 투명 여백이 있어도 발이 바닥에 닿는다.
+- `split`: 인물 사이의 빈 세로 띠로 나눈다(아주 좁은 덩이는 버리고, 덩이가 많으면 가장 가까운 둘부터 합침 — 벌린 팔이 따로 떨어져도 한 인물로). 네 덩이가 안 나오면 같은 너비로 나누고 `equalSplit: true` · `ok: false` 를 돌려준다 → 팔이 잘렸을 수 있으니 시트를 다시 뽑는다.
 - 못 읽는 입력(0 바이트 · 잘림 · 그림이 아닌 파일)은 파일 이름이 든 한 줄 오류, `--json` 이면 `{"ok": false, "error": …}` (끝 코드 1).
 - `tex/sky/<pitchId>.webp` 는 **21:9 띠 2048×878** (sky.js loadBand: 앞쪽 180° 를 가로로, 뒤는 거울, 지평선은 아래에서 32%, 위 18% 는 그러데이션으로 녹음, 알파 선택). FABLE 3.x 의 21:9 원통 띠와 같은 꼴이다.
 `tex/fx/flipbooks.json` 형식 (img_finish 가 항목을 넣거나 고친다):

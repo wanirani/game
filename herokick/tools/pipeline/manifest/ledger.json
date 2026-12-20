@@ -1140,6 +1140,38 @@
    "hero": "gwanggaeto",
    "job_id": "917a29f9-d37f-433b-afed-911c003c9818",
    "note": "hero-trial method b"
+  },
+  {
+   "id": "L0072",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_video",
+   "model": "seedance_2_6_flash",
+   "args": "intro video take 1: 5s 720p 16:9 omni_reference, end_image = title key art (key_A), audio on",
+   "quoted": 7.5,
+   "charged": 7.5,
+   "keys": [
+    "video/intro_01.mp4"
+   ],
+   "hero": null,
+   "job_id": "386f3a1b-2e6f-4755-ad36-9b37b28ae683",
+   "note": "타이틀 인트로 영상 시범 (계획서 인트로 영상 줄, 상한 40)"
+  },
+  {
+   "id": "L0073",
+   "date": "2026-12-20",
+   "phase": "0",
+   "tool": "generate_video",
+   "model": "seedance_2_6_flash",
+   "args": "intro video take 2: 5s 720p 16:9 omni_reference, end_image = title key art (key_A), dive-camera prompt, audio on",
+   "quoted": 7.5,
+   "charged": 7.5,
+   "keys": [
+    "video/intro_01.mp4"
+   ],
+   "hero": null,
+   "job_id": "e332711b-e498-4a0e-9de3-42ceb4fa90ab",
+   "note": "타이틀 인트로 영상 시범 2번째 (더 역동적인 카메라), 둘 중 나은 것만 씀"
   }
  ]
 }

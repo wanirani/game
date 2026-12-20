@@ -24,7 +24,7 @@ import { phaseStatus } from './ledger.mjs';
 const BLENDER_PY = process.env.HK_BLENDER_PY || '/opt/hk-venv/bin/python';
 const PY = process.env.HK_PY || 'python3';
 const SPECS = readJSON(path.join(PIPE, 'asset_specs.json'));
-const PROMPTS = readJSON(path.join(PIPE, 'prompts.json'));
+const PROMPTS = readJSON(process.env.HK_PROMPTS ? path.resolve(process.env.HK_PROMPTS) : path.join(PIPE, 'prompts.json'));   // HK_PROMPTS: 시험용 다른 틀 파일 (selftest 의 가격 미확인 사례)
 const KB = 1024;
 const IMG_EXT = ['.png', '.jpg', '.jpeg', '.webp'];
 
@@ -524,7 +524,8 @@ function clipStep(heroId, rigged, inb, ri, log, out) {
   out.clips = ids;
 }
 
-/** 기록 manifest/<heroId>.json — PIPELINE.md 꼴 { id, design:{job_id, prompt, credits}, model:{job_id, credits, tris}, rig:{job_id, credits, clipId, clipName}, files:{glb, bytes}, notes, creditsTotal } + local */
+/** 기록 manifest/<heroId>.json — PIPELINE.md 꼴 { id, design:{job_id, prompt, credits}, sheet?:{job_id, prompt, credits}, model:{job_id, credits, tris, model?}, rig:{job_id, credits, clipId, clipName}, files:{glb, bytes}, notes, creditsTotal } + local.
+ *  이미 있는 기록의 다른 열쇠(trial · notes 등 손으로 적은 것)는 그대로 둔다. */
 function writeManifest(heroId, inb, out) {
   const dir = process.env.HK_MANIFEST_DIR ? path.resolve(process.env.HK_MANIFEST_DIR) : path.join(PIPE, 'manifest');
   fs.mkdirSync(dir, { recursive: true });
@@ -537,7 +538,9 @@ function writeManifest(heroId, inb, out) {
   if (!m.design.prompt && PROMPTS.templates?.design_front) { m.design.prompt = fill('design_front', hero); m.design.promptFrom = 'prompts.json design_front (meta.json 에 prompt 가 없어 틀을 채움)'; }
   else if (meta.design?.prompt) delete m.design.promptFrom;
   // model: tris = 받은 Tripo 모델의 삼각형 (blender_clean 의 trisIn) · 없으면 리깅 모델
-  m.model = { job_id: null, credits: null, tris: null, ...(m.model ?? {}), ...pick(meta.model, ['job_id', 'credits', 'tris']) };
+  // sheet: 다면 3D(네 면)를 쓴 영웅만 — 턴어라운드 시트의 job_id · prompt · credits (2026-12-20: 시트 값이 합계에서 빠지던 것을 고침)
+  if (meta.sheet && typeof meta.sheet === 'object') m.sheet = { job_id: null, prompt: null, credits: null, ...(m.sheet ?? {}), ...pick(meta.sheet, ['job_id', 'prompt', 'credits']) };
+  m.model = { job_id: null, credits: null, tris: null, ...(m.model ?? {}), ...pick(meta.model, ['job_id', 'credits', 'tris', 'model']) };
   const tris = out.checks.cleanTrisIn ?? out.checks.static?.tris ?? out.checks.rigged?.tris;
   if (tris != null && meta.model?.tris == null) m.model.tris = tris;
   // rig: clipId (extract.mjs manifestId 가 읽는 이름) · clipName. 옛 꼴 actionId 는 clipId 로 옮긴다
@@ -552,7 +555,7 @@ function writeManifest(heroId, inb, out) {
   if (Array.isArray(meta.standin) && meta.standin.length) m.notes = `받은 함의 ${meta.standin.join(', ')} 은 대역(Blender 렌더)`;
   m.local = { date: new Date().toISOString().slice(0, 10), outputs: out.outputs, missing: out.missing, fail: out.fail, warn: out.warn, replaced: out.replaced, kept: out.kept,
     albedo: out.checks.albedo ? { before: out.checks.albedo.before?.darkFrac, after: out.checks.albedo.after?.darkFrac ?? null } : undefined, loadtest: out.checks.loadtest?.result };
-  const credits = ['design', 'model', 'rig'].reduce((a, k) => a + (Number(m[k]?.credits) || 0), 0);
+  const credits = ['design', 'sheet', 'model', 'rig'].reduce((a, k) => a + (Number(m[k]?.credits) || 0), 0);
   if (credits) m.creditsTotal = credits;
   fs.writeFileSync(f + '.tmp', JSON.stringify(m, null, 1) + '\n'); fs.renameSync(f + '.tmp', f);
 }

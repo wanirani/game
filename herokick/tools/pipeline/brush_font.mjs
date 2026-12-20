@@ -61,12 +61,13 @@ export async function collectText({ common = true, extra = '' } = {}) {
   try {
     const { TEXT } = await import(pathToFileURL(path.join(ROOT, 'src/ui/text.js')).href);
     for (const [k, v] of Object.entries(TEXT)) {
-      if (/^(banner|ono|cutin|combo|grade)\./.test(k) || /(^|\.)mash$/.test(k)) add('text.js', String(v).replace(/\{[a-zA-Z0-9_]+\}/g, ''));
+      // title.name · title.sub: 타이틀 로고와 낙관(src/ui/intro.js)이 붓글씨로 쓴다 — 빠지면 '축' 이 시스템 글꼴로 나온다
+      if (/^(banner|ono|cutin|combo|grade)\./.test(k) || /(^|\.)mash$/.test(k) || /^title\.(name|sub)$/.test(k)) add('text.js', String(v).replace(/\{[a-zA-Z0-9_]+\}/g, ''));
     }
   } catch (e) {
     console.log(`주의: src/ui/text.js 를 들여오지 못함 (${e.message}) — 글자를 정규식으로 긁는다`);
     const src = fs.readFileSync(path.join(ROOT, 'src/ui/text.js'), 'utf8');
-    for (const m of src.matchAll(/'((?:banner|ono|cutin|combo|grade)\.[^']*|[a-z]+\.mash)'\s*:\s*'([^']*)'/g)) add('text.js', m[2].replace(/\{[a-zA-Z0-9_]+\}/g, ''));
+    for (const m of src.matchAll(/'((?:banner|ono|cutin|combo|grade)\.[^']*|[a-z]+\.mash|title\.(?:name|sub))'\s*:\s*'([^']*)'/g)) add('text.js', m[2].replace(/\{[a-zA-Z0-9_]+\}/g, ''));
   }
   // fx · 컷인 · 경기 화면 코드 안에 바로 적힌 한글 (지금은 거의 없지만 나중에 생겨도 잡히게)
   const scan = [];

@@ -3,18 +3,41 @@
  "design": {
   "job_id": "1a819dfb-8cf3-4806-acf2-3ce503200964",
   "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: tall broad-shouldered young Korean warrior king with fierce eyes and a short chin beard, low gilt-bronze helmet with a small flame-shaped crest and small cheek guards, thigh-length lamellar armor made of small dark iron scales with gold-bronze edging and a round gold three-legged crow emblem on the chest, red cloth sash and red shoulder straps, fitted leather arm guards, black trousers tucked into sturdy brown leather riding boots, empty hands, legs clearly separated, no cape, no long skirt. The armor skirt ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: every dark material stays clearly readable, the iron scales are mid-tone blue-grey steel and the trousers are dark charcoal-indigo, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
-  "credits": 1.5
+  "credits": 1.5,
+  "model": "seedream_5_5",
+  "params": {
+   "resolution": "2k",
+   "aspect_ratio": "3:4",
+   "use_case": "characters",
+   "background": "opaque"
+  },
+  "reference": null
  },
  "model": {
   "job_id": "c15d32cb-0b43-4d98-b0fc-f35dbbd484fd",
   "credits": 9,
-  "tris": 13900
+  "tris": 13900,
+  "model": "tripo_h3_1_multiview_to_3d",
+  "params": {
+   "face_limit": 14000,
+   "texture": true,
+   "pbr": false,
+   "texture_quality": "standard",
+   "geometry_quality": "standard"
+  },
+  "inputs": "upload/gwanggaeto_{front,left,back,right}.png 을 이 순서로 image_references"
  },
  "rig": {
   "job_id": "917a29f9-d37f-433b-afed-911c003c9818",
   "credits": 8,
   "clipId": 59,
-  "clipName": "Victory_Cheer"
+  "clipName": "Victory_Cheer",
+  "model": "meshy_rigging",
+  "params": {
+   "height_meters": 1.8,
+   "enable_animation": true,
+   "animation_action_id": 59
+  }
  },
  "files": {
   "glb": "assets/heroes/gwanggaeto.glb",
@@ -39,7 +62,7 @@
     "budgetKB": 600,
     "tris": 13900,
     "candidate": "tools/pipeline/.work/gwanggaeto/gwanggaeto.packed.glb",
-    "result": "new"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/gwanggaeto/views4.png"
   },
@@ -54,5 +77,126 @@
   },
   "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 18.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "24828fcc-eac3-4c52-971b-db760cc929f9",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: tall broad-shouldered young Korean warrior king, clean-shaven, low gilt-bronze helmet with a small flame-shaped crest and small cheek guards, thigh-length lamellar armor of small mid-tone blue-grey steel scales with gold-bronze edging, a round gold bird emblem on the chest only, red cloth sash tied at the waist and red shoulder straps, leather and steel arm guards, dark charcoal-indigo trousers tucked into sturdy brown leather riding boots. On the back the armor shows the same scale rows and gold-bronze edging with a plain back plate, no emblem, no cape, no weapon, no quiver. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5,
+  "model": "seedream_5_5",
+  "params": {
+   "resolution": "2k",
+   "aspect_ratio": "16:9",
+   "use_case": "characters",
+   "background": "opaque"
+  },
+  "reference": "design job id (role image_references)"
+ },
+ "trial": {
+  "date": "2026-12-20",
+  "what": "아트 시범(hero-trial): 같은 디자인으로 3D 를 두 가지로 만들어 견줌",
+  "creditsCap": 60,
+  "creditsSpent": 38.5,
+  "ledger": [
+   "L0057",
+   "L0058",
+   "L0067",
+   "L0068",
+   "L0069",
+   "L0070",
+   "L0071"
+  ],
+  "designCandidates": [
+   {
+    "id": "A",
+    "job_id": "1a819dfb-8cf3-4806-acf2-3ce503200964",
+    "credits": 1.5,
+    "reference": null,
+    "picked": true,
+    "file": "tools/pipeline/.work/gwanggaeto/trial/design_A.png",
+    "prompt": "tools/pipeline/.work/gwanggaeto/trial/prompt_design_A.txt"
+   },
+   {
+    "id": "B",
+    "credits": 1.5,
+    "reference": ".work/artdir/ga_hero.png (화풍 참고)",
+    "picked": false,
+    "why": "더 어둡고 수염이 생겨 이순신 시험판과 닮음",
+    "file": "tools/pipeline/.work/gwanggaeto/trial/design_B.png",
+    "prompt": "tools/pipeline/.work/gwanggaeto/trial/prompt_design_B.txt",
+    "job_id": "d7a0d8f6-46d5-4022-a302-01726e4e3f7c"
+   }
+  ],
+  "methods": {
+   "a_single_image": {
+    "model": "tripo_h3_1_image_to_3d",
+    "job_id": "43b4ac3d-708c-483c-a16a-4f6f9a1cea2d",
+    "credits": 9,
+    "retries": 0,
+    "rig": {
+     "job_id": "b0d94db7-346a-4c6e-b7e7-9896903e1e16",
+     "credits": 8,
+     "clipId": 466,
+     "clipName": "Regular_Jump",
+     "note": "덤 클립 466 Regular_Jump 은 .work/_clips/466/raw.json 으로 꺼내 둠 (bonus_clips.json owned)"
+    },
+    "tris": 13978,
+    "packedKB": 441,
+    "darkTexelsBefore": 0.561,
+    "darkTexelsAfter": 0,
+    "loadtest": "통과 (132 클립)",
+    "viewerCheck": {
+     "phVsHero": 0.1263,
+     "limit": 0.06,
+     "hipRatio": 0.93
+    },
+    "glb": "tools/pipeline/.work/gwanggaeto/trial/assets_a/heroes/gwanggaeto.glb",
+    "seen": "뒷면을 지어냄: 디자인에 없던 붉은 두건과 늘어진 끈 — 달릴 때 뻣뻣하게 섬"
+   },
+   "b_multiview": {
+    "model": "tripo_h3_1_multiview_to_3d",
+    "job_id": "c15d32cb-0b43-4d98-b0fc-f35dbbd484fd",
+    "credits": 9,
+    "retries": 0,
+    "sheet": {
+     "job_id": "24828fcc-eac3-4c52-971b-db760cc929f9",
+     "credits": 1.5
+    },
+    "rig": {
+     "job_id": "917a29f9-d37f-433b-afed-911c003c9818",
+     "credits": 8,
+     "clipId": 59,
+     "clipName": "Victory_Cheer"
+    },
+    "tris": 13900,
+    "packedKB": 474,
+    "darkTexelsBefore": 0.438,
+    "darkTexelsAfter": 0,
+    "loadtest": "통과 (132 클립)",
+    "viewerCheck": {
+     "phVsHero": 0.069,
+     "limit": 0.06,
+     "hipRatio": 0.93
+    },
+    "glb": "assets/heroes/gwanggaeto.glb",
+    "seen": "뒷면이 시트 그대로(민 등판 · 금테 · 붉은 띠), 옆 · 뒤 윤곽이 깨끗함"
+   }
+  },
+  "winner": "b_multiview",
+  "winnerWhy": "값이 같은 3D 호출(9)에 시트 1.5 만 더 들고, 뒷면을 지어내지 않으며 표준 뼈대와의 어긋남이 작다. 소유자 승인(C1) 전.",
+  "costPerHero": {
+   "multiview": 20,
+   "singleImage": 18.5
+  },
+  "ownerImages": [
+   "docs/img/artdir/trial/hero_3d_compare.jpg",
+   "docs/img/artdir/trial/hero_ingame.jpg"
+  ],
+  "intermediates": "tools/pipeline/.work/gwanggaeto/ (trial/ 에 두 방법의 받은 함 · 작업 폴더 · 싼 GLB · 렌더)",
+  "balance": {
+   "before": 5618.28,
+   "after": 5542.5,
+   "note": "같은 시간에 다른 작업도 크레딧을 썼다 — 이 시범의 몫은 장부 7줄 38.5"
+  }
+ },
+ "notes": "2026-12-20 아트 시범의 첫 프리미엄 영웅(방법 나 = 네 면 → 3D). 디자인은 수염 없는 얼굴 · 중간 밝기 강철로 나왔다 — roster.json 의 lookPrompt(\"short chin beard\", \"dark iron scales\", \"black trousers\")와 다르고 한글 look 과는 맞는다. 가슴의 삼족오는 다리가 둘로 보인다. 무기(도끼)는 따로 붙는다(weapons.json). viewer.check 는 phVsHero 0.069 > 0.06 로 FAIL(다른 항목은 통과) — 기준선이 이순신 시험판에 맞춰져 있다. 경기장 조명에서 어둡게 읽히는 것은 조명 · 재질 값 쪽 문제(docs/img/artdir/trial/hero_ingame.jpg)."
 }

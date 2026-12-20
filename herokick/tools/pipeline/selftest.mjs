@@ -254,8 +254,16 @@ if (want('guard')) {
 // ───────────────────────── dry-run ─────────────────────────
 if (want('dryrun')) {
   cur = 'dryrun'; console.log('\n[dryrun] run_team.mjs --dry-run');
-  let r = run(NODE, [RT, 'kor', '--dry-run', '--multiview']);
+  // 2026-12-20: 다면 입력 단가가 확인되어(9) prompts.json 에 적혔다 — 가격 미확인 길은 단가를 null 로 되돌린 시험용 틀로 본다
+  const pj = JSON.parse(fs.readFileSync(path.join(PIPE, 'prompts.json'), 'utf8'));
+  const pjUnknown = JSON.parse(JSON.stringify(pj));
+  pjUnknown.heroSteps.find((st) => st.step === 'model').alt.unit = null;
+  const pjFile = path.join(mk(path.join(T, 'dryrun')), 'prompts_unknown.json');
+  fs.writeFileSync(pjFile, JSON.stringify(pjUnknown));
+  let r = run(NODE, [RT, 'kor', '--dry-run', '--multiview'], { env: { HK_PROMPTS: pjFile } });
   ok('다면 입력 가격 미확인 → 합계 "≥" · 판단 보류 (RT-DRYRUN-PRICE)', r.code === 0 && /가격 미확인/.test(r.out) && /판단 보류/.test(r.out) && /≥/.test(r.out), tail(r.out));
+  r = run(NODE, [RT, 'kor', '--dry-run', '--multiview']);
+  ok('다면 입력 단가가 적힌 진짜 틀 → 가격 미확인 없음 · 합계가 정해짐', r.code === 0 && !/가격 미확인/.test(r.out) && !/판단 보류/.test(r.out) && /tripo_h3_1_multiview_to_3d/.test(r.out), tail(r.out));
   r = run(NODE, [RT, 'xyz', '--dry-run']);
   ok('모르는 팀 → 2 + 목록', r.code === 2 && /kor/.test(r.out), tail(r.out));
 }
