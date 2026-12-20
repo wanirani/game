@@ -10,12 +10,15 @@
 // Hud.load 가 동적 import 로 부른다 — 타이틀까지의 길에는 없다. 모양은 css/notices.css (머리말 nt-).
 // 프레임마다 부르는 sync · update 는 아무것도 만들지 않는다(사건 때만 객체가 생긴다).
 
-import { BALANCE } from '../data/index.js';
+import { BALANCE_HUD } from '../data/balance_hud.js';
 import { COMMENTARY } from '../data/commentary.js';
-import { t, keyDevice, KEY_NAMES } from './text.js';
+import { t, keyDevice, KEY_NAMES, addText } from './text.js';
+import { NOTICE_TEXT } from '../data/text_notices.js';
 import { noticeTier, commentaryPick, CommentaryGate, chanceLevel, newNoticeState, humanTeamOf } from './tiers.js';
 
-const F = BALANCE.feel || {};
+addText(NOTICE_TEXT);
+
+const F = BALANCE_HUD;
 const PR = F.praise || {};
 const CM = F.commentary || {};
 const TS = F.tension || {};

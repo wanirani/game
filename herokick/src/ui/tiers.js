@@ -13,8 +13,9 @@
 //   chanceLevel(match, team) → 0 | 1 | 2 (찬스 1 · 1대1) — 공 가진 선수의 자리 · 방향 · 상대 위치만 본다.
 
 import { BALANCE } from '../data/index.js';
+import { BALANCE_HUD } from '../data/balance_hud.js';
 
-const F = BALANCE.feel || {};
+const F = BALANCE_HUD;
 const NT = F.notices || {};
 const PR = F.praise || {};
 const CM = F.commentary || {};

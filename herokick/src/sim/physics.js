@@ -63,6 +63,21 @@ export function setWobble(b, wob) {
   b.wobT = 0;
 }
 
+/**
+ * 공 무게의 차는 힘 배율 √mass (FOOTBALL2 6.2 — 기본 공 1). 차는 힘의 상한(슛 · 땅볼 패스 · 로빙 · 걷어내기 · 펀트)과
+ * 몸에 맞고 튀는 빠르기를 이 값으로 나눈다. 목표 자리에 맞춰 푸는 패스는 상한 안에서 그대로 맞춘다.
+ */
+export function massScale(match) {
+  const bp = match && match.core ? match.core.ballPhys : null;
+  return bp && bp.mass > 0 ? Math.sqrt(bp.mass) : 1;
+}
+
+/** 이 경기 공의 공기 저항 계수 k = pitch.airDrag × 공 성격 drag (envOf 와 같은 값 — 패스 · 크로스를 푸는 식도 이것을 쓴다) */
+export function ballDrag(match) {
+  const bp = match.core.ballPhys;
+  return pitchOf(match).airDrag * (bp ? bp.drag : 1);
+}
+
 /** 지금 흔들림 세기 0…1 (속도 · 회전 문턱을 넣은 값 — 그림의 b.shot.wobble). 흔들림이 꺼졌거나 땅이면 0. */
 export function wobbleNow(b) {
   if (!b.wob || b.grounded) return 0;
@@ -270,12 +285,16 @@ function capSpeed(b) {
 const ENV_REAL = { g: 0, k: 0, mk: 0, gust: null, tide: null, kn: 1, eb: 1, wob: true };
 const ENV_PRED = { g: 0, k: 0, mk: 0, gust: null, tide: null, kn: 1, eb: 1, wob: true };
 
-/** 이 경기의 공 환경을 env 에 채운다. kn · eb = 공 성격의 흔들림 · 반발 배율(core.ballPhys — 기본 공은 1), wob = 흔들림을 넣는가. */
+/**
+ * 이 경기의 공 환경을 env 에 채운다 (FOOTBALL2 6.2 — 공 성격 core.ballPhys, 기본 공은 모두 1이라 오늘과 같다).
+ * k = pitch.airDrag × drag (공기 저항에만), mk = magnus × P.magnus × (pitch.airDrag / airDragStd) (drag 는 넣지 않는다 — 가죽 공이 더 휘지 않게),
+ * kn · eb = 흔들림 · 반발 배율, wob = 흔들림을 넣는가. 예측(predictPath · simulateLaunch · ballLanding)도 같은 env 를 쓴다.
+ */
 function envOf(match, env) {
   const pitch = pitchOf(match);
-  const k = pitch.airDrag;
   const bp = match.core.ballPhys;
-  env.g = pitch.gravity; env.k = k; env.mk = B.magnus * (k / B.airDragStd);
+  env.g = pitch.gravity; env.k = ballDrag(match);
+  env.mk = B.magnus * (bp ? bp.magnus : 1) * (pitch.airDrag / B.airDragStd);
   env.gust = match.core.gust; env.tide = match.core.tide;
   env.kn = bp ? bp.knuckle : 1; env.eb = bp ? bp.bounce : 1;
   env.wob = true;

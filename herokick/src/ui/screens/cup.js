@@ -299,7 +299,7 @@ async function hub(ui, cup) {
     if (v === 'refresh') continue;
     if (v === 'play') {
       const P = matchPrefs(ctx.settings);
-      return T.cupIntent(c, { device: humanDevice(ctx), cutin: P.cutin, autoSwitch: P.autoSwitch, intro: true });
+      return T.cupIntent(c, { device: humanDevice(ctx), cutin: P.cutin, autoSwitch: P.autoSwitch, intro: true, ball: (ctx.settings || {}).ball });
     }
     if (v === 'sim') c = await simulate(ui, c, false);
     else if (v === 'rest') c = await simulate(ui, c, true);

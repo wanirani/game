@@ -13,8 +13,11 @@
 // 읽기만 한다 (match · 입력 기록 core.hx). DOM 은 값이 바뀔 때만 고친다.
 
 import { BALANCE } from '../data/index.js';
-import { t, tk, keyDevice } from './text.js';
-import { keyCapName, PAD_GLYPHS } from '../core/input.js';
+import { t, tk, keyDevice, addText } from './text.js';
+import { keyCapName, PAD_GLYPHS } from './keycaps.js';
+import { HUD_TEXT } from '../data/text_hud.js';
+
+addText(HUD_TEXT);
 
 const CSS_HREF = 'css/hudhelp.css';
 const SH = BALANCE.shot;
@@ -47,6 +50,7 @@ function el(tag, cls, parent, text) {
 }
 function setText(e, v) { const s = String(v); if (e.__t !== s) { e.__t = s; e.textContent = s; } }
 function setStyle(e, prop, v) { const k = '__s_' + prop; if (e[k] !== v) { e[k] = v; e.style[prop] = v; } }
+function setVar(e, name, v) { const k = '__v_' + name; if (e[k] !== v) { e[k] = v; e.style.setProperty(name, v); } }
 function toggle(e, cls, on) { const k = '__c_' + cls; if (e[k] !== on) { e[k] = on; e.classList.toggle(cls, on); } }
 const px = (v) => (Math.round(v * 2) / 2) + 'px';
 
@@ -298,7 +302,29 @@ export class HudHelp {
     if (this.ctx.save) this.ctx.save.setSetting('tips.gauge', true);
   }
 
+  /** 터치 B 단추 둘레의 슛 게이지 고리 (FOOTBALL2 4.5 — 엄지가 머리 위 막대를 가려도 보이게). 막대와 같은 규칙, 모양은 hudhelp.css .tp-gauge */
+  _ring(p) {
+    const tp = this.hud.ui && this.hud.ui.touch;
+    const b = tp && tp.btn && tp.btn.b;
+    if (!b || !b.el) return;
+    if (!this.ringEl || this.ringEl.parentNode !== b.el) { this.ringEl = el('div', 'tp-gauge tp-off', b.el); setVar(this.ringEl, '--g-w', GA.ring.widthPx + 'px'); }
+    const e = this.ringEl;
+    const a = p && p.state === 'charge' && p.sub === 'shot' ? p.act : null;
+    const on = !!(a && a.max > 0);
+    toggle(e, 'tp-off', !on);
+    if (!on) return;
+    const t0 = p.stateTick, max = a.max;
+    const inWin = a.perfectFrom > 0 && t0 >= a.perfectFrom && t0 <= a.perfectTo;
+    const over = t0 >= OVER;
+    setVar(e, '--g-u', clamp(t0 / max, 0, 1).toFixed(3));
+    setVar(e, '--g-a0', (a.perfectFrom / max).toFixed(3));
+    setVar(e, '--g-a1', ((a.perfectTo + 1) / max).toFixed(3));
+    setVar(e, '--g-col', inWin ? '#FFD23C' : over ? '#FF3B30' : t0 > GA.whiteTo ? '#FF9A2E' : '#FFFFFF');
+    toggle(e, 'tp-over', over);
+  }
+
   _charge(m, p, alpha) {
+    this._ring(p);
     const g = this.gauge;
     const max = SH.autoReleaseTicks;
     const charging = !!(p && p.state === 'charge' && p.sub === 'shot' && p.act && p.act.max > 0);

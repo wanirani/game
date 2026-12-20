@@ -133,7 +133,7 @@
 .hud-card-sta-fill { height: 100%; background: #58c0ff; transform-origin: 0 50%; }
 .hud-card-sta-fill.hud-tired { background: #ff6a4a; }
 
-/* ── 단추 안내 · 슛 게이지 · 체력 막대 · 첫 경기 안내: css/hudhelp.css (경기 장면에서 붙인다 — ui/hudhelp.js) ── */
+/* 단추 안내 · 슛 게이지 · 체력 · 첫 안내: css/hudhelp.css */
 
 /* ── 레이더 (160 × 100, 아래 10) ── */
 .hud-radar {

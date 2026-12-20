@@ -165,57 +165,7 @@ export const BALANCE_FEEL = {
     shakePx: { big: 5, ult: 10, clash: 9, band: 2 }, // 이름이 찍히는 순간 띠의 떨림 (720p 기준 px)
     quoteMin: 30, // 정지가 이 틱 이상일 때만 대사 자막을 띄운다
   },
-  // ── 알림 · 칭찬 · 해설 · 긴장 · 결과 화면 (feel-build 소리 · HUD 줄기 — F-16 · F-17 · F-18 · F-19 · F-30 · F-37 · F-38) ──
-  // 규칙은 src/ui/tiers.js(순수 함수, feelprobe 가 node 에서 읽는다), 그림은 src/ui/notices.js · css/notices.css. 틱 = 실제 틱(match.tick).
-  // 알림 · 칭찬 · 해설 · 긴장 · 결과 화면 (F-16–F-19 · F-38) — 뜻은 src/ui/tiers.js · notices.js 머리말
-  notices: {
-    ticks: { T1: 105, T2: 60, T3: 48, T4: 48 },
-    queueTicks: 48,
-    kickoffPeriods: [1],
-    stealHow: ['slide', 'contest', 'barge', 'counter'],
-    stealGapTicks: 480,
-    hazardGapTicks: 1200,
-    hazardTextOnce: true,
-    deniedGapTicks: 240,
-  },
-  praise: {
-    sideGapTicks: 210,
-    anyGapTicks: 240,
-    keyGapTicks: 1200,
-    keyGap: { oneTwo: 5400, beat: 5400, combo: 900, save: 1800 },
-    powerSpeed: 27,
-    chainShow: 3, chainBump: [3, 5, 8], chainGoal: 5,
-    chainNotes: [1, 1.26, 1.5, 2],
-    breakawaySec: 5,
-    hatTrick: 3,
-    size: { small: 0.85, normal: 1, big: 1.2 },
-    height: { B: 0.064, A: 0.078, S: 0.11 },
-    speedFrac: 0.55, bestFrom: 60,
-    pressFlashFrames: 4,
-  },
-  commentary: {
-    gapTicks: 360,
-    keyGapTicks: 1200,
-    keyGap: { beat: 5400, oneTwo: 5400, chance: 3600, chain5: 3600, cleanTackle: 3600 },
-    queueTicks: 48,
-    lineTicks: 150,
-    wideDelayTicks: 40,
-    breakawayTicks: 240,
-    lastChanceSec: 12,
-  },
-  tension: {
-    chanceDist: 16, chanceConeDeg: 60,
-    laneM: 3,
-    coolTicks: 480,
-    crowd: 0.55, crowdSec: 0.6,
-    heartHz: 1.6, heartDb: -18,
-    late: { orangeSec: 60, pulseSec: 30, maxDiff: 1 },
-    vignette: { oneOnOne: 0.06, golden: 0.04 },
-  },
-  result: {
-    stamp: [0, 20], count: [20, 60], mvp: [60, 80], rows: [80, 150], rowGapTicks: 4,
-    stampFrom: 1.4,
-  },
+  // 알림 · 칭찬 · 해설 · 긴장 · 결과 화면 (F-16–F-19 · F-38) 숫자는 경기 쪽 파일 balance_hud.js 에 있다 (타이틀 예산)
   classes: {
     light: { tier: 'C', hitStop: 3, scope: 'local', shake: 0.06, shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'victim', alpha: 0.9, frames: 2 }, slowmo: null, sound: 'hit_light', haptic: 15 },
     medium: { tier: 'C', hitStop: 5, scope: 'local', shake: 0.12, shakePx: 6, shakeSec: 0.18, zoom: null, kick: 2, flash: { target: 'victim', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'hit_mid', haptic: 25 },

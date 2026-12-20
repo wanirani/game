@@ -213,7 +213,8 @@ export function bracketView(cup) {
 
 /**
  * 그 경기의 createMatch 설정 (8.1절).
- * 사람의 경기: 사람의 팀이 홈(팀 0), opts = { device: 'kb', cutin, autoSwitch, intro: true }. 고른 전·후반 길이.
+ * 사람의 경기: 사람의 팀이 홈(팀 0), opts = { device: 'kb', cutin, autoSwitch, intro: true, ball }. 고른 전·후반 길이.
+ * ball = 경기 공 id (FOOTBALL2 6.3 — 사람의 경기만. 모르는 id 면 sim 이 기본 공으로, AI 끼리의 경기는 늘 기본 공).
  * 다른 경기: AI 대 AI, 전·후반 BALANCE.modes.cup.simHalfSeconds (createRunner 가 headless 로 고친다).
  * 사람의 경기도 opts.cpu = true 면 AI 대 AI 설정(자동 진행 · 시험용)을 준다.
  */
@@ -240,6 +241,7 @@ export function fixtureConfig(cup, fixtureId, opts = {}) {
     humans: play ? [{ team: 0, device: opts.device || 'kb' }] : [],
     mode: 'cup',
     options,
+    ...(play && typeof opts.ball === 'string' ? { ball: opts.ball } : {}),
   };
 }
 

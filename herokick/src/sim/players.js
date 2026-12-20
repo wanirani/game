@@ -11,7 +11,7 @@ import { STATE_SUBS } from '../data/enums.js';
 import { emit } from './events.js';
 import { applyFeel } from './time.js';
 import { surfaceAt, pitchOf, pitchHazard } from './hazards.js';
-import { dropBallFrom } from './physics.js';
+import { dropBallFrom, massScale } from './physics.js';
 
 const P = BALANCE.player;
 const F = BALANCE.field;
@@ -206,7 +206,8 @@ export function refreshInv(p) {
 
 // ── 만들기 · 자리 ───────────────────────────────────────────────────────────────
 
-function derived(hero, ultimate) {
+/** ms = 공 무게의 차는 힘 배율 √mass (physics.massScale — 기본 공 1): 땅볼 패스 · 슛 빠르기의 상한을 나눈다 (FOOTBALL2 6.2) */
+function derived(hero, ultimate, ms) {
   const s = hero.stats;
   return {
     height: hero.height, build: hero.build, atkStyle: hero.atkStyle,
@@ -218,8 +219,8 @@ function derived(hero, ultimate) {
     mass: P.massBase + P.massPerPower * s.power,
     poiseMax: statLerp(BALANCE.combat.poise.max, s.power),
     powerScale: 1 + BALANCE.combat.powerScalePerPoint * (s.power - 5),
-    passMax: statLerp(BALANCE.pass.ground.speedMax, s.pass),
-    shotMax: statLerp(BALANCE.shot.speedMax, s.shot),
+    passMax: statLerp(BALANCE.pass.ground.speedMax, s.pass) / ms,
+    shotMax: statLerp(BALANCE.shot.speedMax, s.shot) / ms,
     trapMax: statLerp(BALANCE.trap.speedMax, s.tech),
     turnBallRun: statLerp(P.turn.ballRun, s.tech),
     turnBallSprint: statLerp(P.turn.ballSprint, s.tech),
@@ -259,7 +260,7 @@ export function makePlayer(match, team, slotIndex, slot, heroId, isCaptain, ulti
   return {
     id, team, slot: slot.slot, role: slot.role, heroId, isGK: slot.slot === 'GK', isCaptain,
     stats: { speed: hero.stats.speed, power: hero.stats.power, shot: hero.stats.shot, pass: hero.stats.pass, defense: hero.stats.defense, tech: hero.stats.tech },
-    d: derived(hero, isCaptain ? ultimate : null),
+    d: derived(hero, isCaptain ? ultimate : null, massScale(match)),
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, px: 0, py: 0, pz: 0, pyaw: 0, tp: false, grounded: true, speed: 0,
     moveX: 0, moveZ: 0, sprinting: false, stride: 0, cutback: 0, scripted: false,
     state: 'idle', sub: null, stateTick: 0, stateLen: 0, act: null,

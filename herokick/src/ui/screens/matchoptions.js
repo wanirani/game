@@ -8,7 +8,8 @@ import { halfLabel, matchupEl } from './pitchselect.js';
 
 const HALVES = (BALANCE.match.halfOptions || [60, 120, 180]).slice();
 
-export default function matchoptions(ui, params = {}) {
+export default async function matchoptions(ui, params = {}) {
+  const bp = await import('./ballpick.js');
   const data = ui.ctx.data;
   const pick = params.pick || {};
   const diffs = Object.keys(BALANCE.ai.difficulty);
@@ -42,6 +43,7 @@ export default function matchoptions(ui, params = {}) {
       kind: 'choice', label: t('opt.diff'), value: pick.diff, options: diffs.map((d) => ({ value: d, label: BALANCE.ai.difficulty[d].name || d })),
       onChange: (v) => { pick.diff = v; }, onFocus: desc('opt.desc.diff'),
     });
+    bp.ballRow(kit, list, ui, pick, desc('opt.desc.ball'));
     kit.row(list, { kind: 'choice', label: t('opt.hazards'), value: pick.hazards !== false, options: onOff, onChange: (v) => { pick.hazards = v; }, onFocus: desc('opt.desc.hazards') });
     kit.row(list, {
       kind: 'choice', label: t('opt.kiSpeed'), value: pick.kiSpeed === 'fast' ? 'fast' : 'normal',

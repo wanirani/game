@@ -5,6 +5,7 @@
 // 여기의 메서드는 모두 AudioSys 의 것이다 (this = AudioSys). 걸리기 전의 AudioSys 는 사건을 흘려보낸다.
 
 import { BALANCE, getSpecial } from '../data/index.js';
+import { BALANCE_HUD } from '../data/balance_hud.js';
 import { cutinVariant, cutinBeat } from '../data/cutin_rule.js';
 import { ELEMENTS, SURFACES } from './sfx.js';
 import { clamp } from './mixer.js';
@@ -96,7 +97,7 @@ class MatchFx {
    * 2 이상이면 음악 아래 심장 박동을 짧게 깐다 (골든골의 _heart 와 같은 소리, 더 작게).
    */
   tension(level) {
-    const T = BALANCE.feel.tension || {};
+    const T = BALANCE_HUD.tension;
     const lv = level | 0;
     if (lv === (this._tens | 0)) return;
     this._tens = lv;

@@ -1,15 +1,18 @@
 // src/ui/resultfx.js — 결과 화면의 박자와 아케이드 기록 (FEEL_SPEC F-38 3 · 4 · 5). 담당 ui-hud. screens/result.js 가 동적 import 로 부른다.
 //
-// 순서 (BALANCE.feel.result, 틱): 제목 도장 1.4 → 1배 + 소리(이김: 스팅어 · 짐: 낮은 북) 0–20 → 점수를 0 부터 한 칸씩, 칸마다 '틱' 20–60
+// 순서 (balance_hud.js result, 틱): 제목 도장 1.4 → 1배 + 소리(이김: 스팅어 · 짐: 낮은 북) 0–20 → 점수를 0 부터 한 칸씩, 칸마다 '틱' 20–60
 //   → 최우수 선수 카드가 옆에서 들어오며 '쿵' 60–80 → 기록 줄이 4틱 간격으로 80–150. 아무 단추나 누르면 끝까지 건너뛴다(finish).
 // 아케이드 기록 4줄: 경기 중 ui/notices.js 가 센 ctx.arcade(최고 슛 속도 · 퍼펙트 슛 · 슈퍼 세이브 · 최장 연속 패스).
 //   저장된 개인 최고(save 'arcade')를 넘으면 금색 '신기록!'. 사람이 한 경기에서만 고친다.
 // 박자마다 bus 'result:beat' { stage } 를 낸다 (시험이 소리 로그와 맞춰 본다). 모양은 css/resultfx.css (머리말 rf-).
 
-import { BALANCE } from '../data/index.js';
-import { t } from './text.js';
+import { BALANCE_HUD } from '../data/balance_hud.js';
+import { t, addText } from './text.js';
+import { RESULT_TEXT } from '../data/text_notices.js';
 
-const R = (BALANCE.feel && BALANCE.feel.result) || {};
+addText(RESULT_TEXT);
+
+const R = BALANCE_HUD.result;
 const SEC = 1 / 60;
 const KEYS = ['speed', 'perfect', 'superSaves', 'chain'];
 const LABEL = { speed: 'result.arcade.speed', perfect: 'result.arcade.perfect', superSaves: 'result.arcade.saves', chain: 'result.arcade.chain' };

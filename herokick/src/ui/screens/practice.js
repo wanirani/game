@@ -11,6 +11,7 @@ import * as P from '../practice.js';
 import * as D from '../dreamteam.js';
 import { el } from '../hud.js';
 import { humanDevice, dreamSlotOf, runFlow } from '../flow.js';
+import { ballRow } from './ballpick.js';
 
 const END_DELAY_TICKS = 90;           // 통과 · 실패 알림을 보여 주고 경기를 닫기까지
 const DUMMIES = ['still', 'defend', 'attack'];
@@ -119,6 +120,7 @@ function listScreen(ui, params) {
       kit.item(free, { key: 'free', value: { act: 'start', id: 'free' }, sfx: 'ui_start', tapFirst: true, onFocus: () => { sel = 'free'; prefs.focus = 'free'; showSel(kit); } });
       const opts = kit.el('div', 'ui-list ui-options', side);
       kit.row(opts, { kind: 'choice', key: 'team', label: t('practice.team'), value: prefs.home, options: teams, onChange: (v) => { prefs.home = v; showSel(kit); } });
+      ballRow(kit, opts, ui, prefs, null, true);      // 경기 공 (FOOTBALL2 6.3) — 시범(demo)은 늘 기본 공
       freeBox = kit.el('div', 'ui-list ui-options', opts);
       kit.row(freeBox, { kind: 'choice', key: 'dummy', label: t('practice.dummy'), value: prefs.dummy, options: DUMMIES.map((v) => ({ value: v, label: t('practice.dummy.' + v) })), onChange: (v) => { prefs.dummy = v; } });
       kit.row(freeBox, { kind: 'choice', key: 'ki', label: t('practice.infiniteKi'), value: prefs.infiniteKi, options: [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], onChange: (v) => { prefs.infiniteKi = v; } });
@@ -274,7 +276,7 @@ export default function practice(ui, params = {}) {
 function drillIntentFor(ui, id, demo) {
   const ctx = ui.ctx;
   const S = ctx.settings || {};
-  const intent = P.drillIntent(id, { home: teamValue(ctx, prefs.home), device: demo ? 'script' : humanDevice(ctx), cutin: S.cutin });
+  const intent = P.drillIntent(id, { home: teamValue(ctx, prefs.home), device: demo ? 'script' : humanDevice(ctx), cutin: S.cutin, ball: demo ? null : prefs.ball });
   if (demo) intent.context.demo = true;
   return intent;
 }
@@ -288,7 +290,7 @@ export async function runPractice(ui, opts = {}) {
     const S = ctx.settings || {};
     return P.practiceIntent({
       home: teamValue(ctx, prefs.home), device: humanDevice(ctx), dummy: prefs.dummy, infiniteKi: prefs.infiniteKi,
-      cutin: S.cutin, autoSwitch: S.autoSwitch,
+      cutin: S.cutin, autoSwitch: S.autoSwitch, ball: prefs.ball,
     });
   }
   return drillIntentFor(ui, a.id, a.act === 'demo');

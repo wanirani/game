@@ -12,7 +12,7 @@ import {
   BALANCE, PITCH_DEFAULT, dataReady, getPitch, resolveTeam, resolveKits,
 } from '../data/index.js';
 import { DIFFICULTIES, DEVICES } from '../data/enums.js';
-import { getBall, BALL_DEFAULT } from '../data/balls.js';
+import { getBall, hasBall, BALL_DEFAULT } from '../data/balls.js';
 import { hashSeed, makeRng } from '../core/rng.js';
 import { wire } from './events.js';
 import { emptyTimeRequests } from './time.js';
@@ -26,7 +26,8 @@ export const STATE_VERSION = 1;
 
 const OPT = BALANCE.modes.options;
 const KI = BALANCE.ki;
-const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug'];
+// ball: 경기 공 id (FOOTBALL2 6.1 — 모르는 id 는 실패가 아니라 기본 공). controlScheme: 사람 단추를 푸는 방식 (부록 B.5 — 없으면 'classic')
+const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug', 'ball', 'controlScheme'];
 const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay'];
 const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
 const MODES = ['quick', 'cup', 'practice', 'demo'];
@@ -152,6 +153,8 @@ export function normalizeConfig(config) {
     practice: normPractice(config.practice),
     headless: bool(config.headless, false, 'headless'),
     debug: bool(config.debug, false, 'debug'),
+    ball: hasBall(config.ball) ? config.ball : BALL_DEFAULT,
+    controlScheme: pick(config.controlScheme === null ? undefined : config.controlScheme, BALANCE.input.schemes, 'classic', 'controlScheme'),
   };
 }
 
@@ -162,7 +165,7 @@ function emptyStats() {
 }
 
 /** sim-core 만 쓰는 칸 (매 경기 새로). */
-function makeCore() {
+function makeCore(cfg) {
   const pl = [];
   for (let i = 0; i < 10; i++) pl.push(makePlayerCore());
   return {
@@ -186,8 +189,9 @@ function makeCore() {
     dbgHits: [],
     dbgSpecial: null,
     dbgSave: -1,
-    // football-2 0단계 C: 이 경기 공의 물리 성격(지금은 늘 'classic' = 모두 1). sim 은 아직 읽지 않는다(P 단계가 cfg.ball 과 함께 잇는다)
-    ballPhys: { ...getBall(BALL_DEFAULT).phys }, // 상태라 얼리지 않은 복사본 (직렬화 · 되감기에 그대로)
+    // 이 경기 공의 물리 성격 (FOOTBALL2 6.1 · 6.2): cfg.ball 의 phys 를 경기 시작 때 한 번 담는다. physics.js 가 읽는다 (envOf · massScale).
+    // 상태라 얼리지 않은 복사본 (직렬화 · 되감기에 그대로 — 명세의 Object.freeze 대신 0단계 계약대로)
+    ballPhys: { ...getBall(cfg.ball).phys },
   };
 }
 
@@ -255,7 +259,7 @@ export function buildMatch(config, mods) {
     goal: null, protect: null, result: null,
     rng: { sim: makeRng(cfg.seed, 'sim'), ai: makeRng(cfg.seed, 'ai'), cos: makeRng(cfg.seed, 'cos') },
     events: [],
-    core: makeCore(),
+    core: makeCore(cfg),
   };
   match.phaseLen = phaseLength(match, match.phase);
   for (let t = 0; t < 2; t++) {
@@ -316,7 +320,7 @@ export function summarize(match) {
   const side = (T) => ({ id: T.id, name: T.name, short: T.short });
   return {
     home: side(match.teams[0]), away: side(match.teams[1]),
-    pitch: match.cfg.pitch, seed: match.cfg.seed,
+    pitch: match.cfg.pitch, seed: match.cfg.seed, ball: match.cfg.ball,
     score: [s[0], s[1]], winner, golden: r ? r.golden : match.period === 3, judged: !!(r && r.judged), ticks: r ? r.ticks : match.tick,
     teams: [teamSummary(match.teams[0], total), teamSummary(match.teams[1], total)],
     players: match.players.map((p) => ({

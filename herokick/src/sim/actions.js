@@ -17,7 +17,7 @@ import { clamp, wrapAngle, crossed } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit, modsOf } from './events.js';
 import { setState, canAct, addKi, stagger, isHittable } from './players.js';
-import { ballGive, ballKick, ballRadius, simulateLaunch, ballCushion, ballLanding } from './physics.js';
+import { ballGive, ballKick, ballRadius, simulateLaunch, ballCushion, ballLanding, ballDrag, massScale } from './physics.js';
 import { pitchOf, pitchHazard } from './hazards.js';
 import { applyFeel } from './time.js';
 import { strikeDef } from './combat.js';
@@ -84,8 +84,9 @@ export function groundPassLaunch(match, d, arrive) {
   const pitch = pitchOf(match);
   // 공기저항 a = k·v² 은 빠를수록 크다: 먼저 등가 감속 dragDecel 로 풀고, 그 초속과 도착 빠르기의 v² 평균으로 한 번 더 푼다
   // (긴 패스가 겨냥보다 1.5 m/s 넘게 느리게 닿던 것 — 흙 · 모래의 20 m)
-  const v1 = launchWith(pitch, d, arrive, PS.ground.dragDecel * (pitch.airDrag / BALANCE.ball.airDragStd));
-  return launchWith(pitch, d, arrive, pitch.airDrag * 0.5 * (v1 * v1 + arrive * arrive));
+  const k = ballDrag(match);                       // 공 성격의 drag 를 넣은 값 (FOOTBALL2 6.2 — 무거운 공도 패스가 짧게 떨어지지 않게)
+  const v1 = launchWith(pitch, d, arrive, PS.ground.dragDecel * (k / BALANCE.ball.airDragStd));
+  return launchWith(pitch, d, arrive, k * 0.5 * (v1 * v1 + arrive * arrive));
 }
 
 function launchWith(pitch, d, arrive, drag) {
@@ -117,11 +118,11 @@ export function groundPassSpeed(match, d, arrive, passMax) {
   return clamp(groundPassLaunch(match, d, arrive), PS.ground.speedMin, passMax);
 }
 
-/** 로빙의 초속: (1 + c·k·d)·√(g·d / sin 2θ), 상한 lob.speedMax. */
+/** 로빙의 초속: (1 + c·k·d)·√(g·d / sin 2θ), 상한 lob.speedMax ÷ √공 무게 (FOOTBALL2 6.2 — 걷어내기도 이 식을 쓴다). */
 export function lobPassSpeed(match, d, theta) {
   const pitch = pitchOf(match);
-  const v = (1 + PS.lob.dragCompPerDist * pitch.airDrag * d) * Math.sqrt((pitch.gravity * d) / Math.sin(2 * theta));
-  return Math.min(v, PS.lob.speedMax);
+  const v = (1 + PS.lob.dragCompPerDist * ballDrag(match) * d) * Math.sqrt((pitch.gravity * d) / Math.sin(2 * theta));
+  return Math.min(v, PS.lob.speedMax / massScale(match));
 }
 
 const PT = PS.target;
@@ -456,7 +457,7 @@ function releaseCross(match, p) {
   const b = match.ball;
   const a = p.act;
   const pitch = pitchOf(match);
-  const g = pitch.gravity; const k = pitch.airDrag;
+  const g = pitch.gravity; const k = ballDrag(match);
   const t = crossTarget(match, p, a);
   const hStar = CR.arriveHeight;
   const d = Math.max(1, Math.hypot(t.x - b.x, t.z - b.z));
@@ -610,7 +611,7 @@ function groundArrive(d) {
  */
 function dinkAngle(match, b, sb, d) {
   const pitch = pitchOf(match);
-  const g = pitch.gravity; const k = pitch.airDrag;
+  const g = pitch.gravity; const k = ballDrag(match);
   const y0 = Math.max(b.y, ballRadius(b));
   const se = Math.max(0.1, sb - PL.radius - ballRadius(b));      // 공이 그 상대의 몸(원기둥)에 닿기 시작하는 자리 — 여기서 이미 머리 위여야 한다
   for (let th = DK.angleMin; th <= DK.angleMax + 1e-9; th += DK.step) {
@@ -654,7 +655,7 @@ function lobAngle(match, p, b, tx, tz, d) {
   }
   if (sb === Infinity) return theta;
   const y0 = Math.max(b.y, ballRadius(b));
-  const g = pitch.gravity; const k = pitch.airDrag;
+  const g = pitch.gravity; const k = ballDrag(match);
   for (let i = 0; i < 12 && theta < LB.angleMax; i++) {
     const v = lobPassSpeed(match, d, theta);
     const c = Math.cos(theta);
@@ -1475,7 +1476,8 @@ function bodies(match) {
     const vn = b.vx * nx + b.vz * nz;
     if (vn >= 0) continue;
     b.vx -= (1 + Bd.restitution) * vn * nx; b.vz -= (1 + Bd.restitution) * vn * nz;
-    b.vx *= 0.8; b.vz *= 0.8;
+    const keep = 0.8 / massScale(match);         // 무거운 공은 몸에 맞고 덜 튄다 (FOOTBALL2 6.2 — 기본 공은 그대로 0.8)
+    b.vx *= keep; b.vz *= keep;
     b.x = p.x + nx * (R + 0.01); b.z = p.z + nz * (R + 0.01);
     const block = !!(b.shot && b.shot.team !== p.team);
     // 골키퍼의 몸에 맞은 슛은 keeper.gkBlock 이 save{cls:'gk_block'} 과 그 시간을 건다 — 여기서는 시간(applyFeel)을 걸지 않는다 (두 번 멈추지 않게).

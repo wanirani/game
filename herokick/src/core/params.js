@@ -48,7 +48,7 @@ export const PARAM_SPEC = Object.freeze({
   kifull: { type: 'bool', def: BALANCE.modes.options.kiStartFull },
   autoswitch: e(['always', 'assist', 'off', 'on'], null),
   scheme: e(BALANCE.input.schemes.slice(), null), // 조작 방식 덮개 (FOOTBALL2 부록 B.5: football | classic — 시험 도구의 키보드 대본은 scheme=classic)
-  tips: { type: 'bool', def: null }, // 첫 경기 안내 (S5 · 부록 B.4): 1 = 본 적이 있어도 · auto=match 에서도 띄움, 0 = 띄우지 않음 (ui/hudhelp.js)
+  tips: { type: 'bool', def: null }, // 첫 경기 안내 1 = 늘 · 0 = 끔 (ui/hudhelp.js)
   debug: { type: 'bool', def: false },
   // (다) 진행 조작
   ffwd: { type: 'num', min: 0, max: 3600, def: 0 },

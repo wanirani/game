@@ -1,10 +1,9 @@
 /* css/ui.css — 주인: ui (ARCHITECTURE 2.6 · 12.6절). 메뉴 화면 · 결과 · 로딩 · 오류 · 일시정지 · 초상.
-   스킨은 스포츠풍(docs/FABLE_PLAN.md 2.2): 파란 사선 바탕 위의 흰 평행사변형 패널, 노란 고르기 막대. 색 · 기울기 · 시간은 css/kit.css 의 토큰만 쓴다.
-   클래스 머리말은 ui-. 크기는 720px 기준값 × var(--hk-scale) (--u). 글꼴은 fonts.css 의 변수만. 붓글씨(--font-brush)는 영웅 · 필살기 이름에만. */
+   스킨은 스포츠풍(docs/FABLE_PLAN.md 2.2). 색 · 기울기 · 시간은 css/kit.css 의 토큰만 쓴다.
+   머리말 ui-. 크기는 720px 기준 × --u. 붓글씨(--font-brush)는 영웅 · 필살기 이름에만. */
 @import "kit.css";
 
-/* 메뉴 화면은 작은 폰에서도 읽히고 누를 수 있게 0.68 배 아래로는 줄이지 않는다 (844 x 390 = 1241u x 573u).
-   작은 글자(17 기준 이하)는 max(11px, …) 로 11 px 아래로 내려가지 않는다 — 720 높이에서는 그대로다 */
+/* 작은 폰에서도 읽히게 0.68 배 아래로는 줄이지 않는다 (844 x 390 = 1241u x 573u). 작은 글자는 11 px 아래로 내려가지 않는다 */
 #hk-screens, #hk-system { --u: calc(1px * max(var(--hk-scale, 1), 0.68)); }
 
 .ui-screen {
@@ -73,7 +72,6 @@
 .ui-head { position: absolute; left: calc(var(--pxx) + var(--s10)); right: var(--pxx); top: 0; height: var(--band); display: flex; align-items: center; font-family: var(--font-title); font-style: italic; font-size: calc(31 * var(--u)); line-height: 1; letter-spacing: 0.03em; white-space: nowrap; color: var(--kit-white); text-shadow: 0 var(--s2) 0 var(--kit-ink); }
 .ui-step { position: absolute; right: var(--pxx); top: calc((var(--band) - 24 * var(--u)) / 2); z-index: 1; height: var(--s24); padding: 0 var(--s10); display: flex; align-items: center; background: var(--kit-yellow); color: var(--kit-ink); font-size: var(--f15); letter-spacing: 0.1em; transform: skewX(var(--kit-skew)); }
 .ui-sub { text-align: center; font-size: calc(23 * var(--u)); }
-.ui-soon .ui-sub { font-size: var(--s21); }
 .ui-foot { text-align: center; font-size: var(--f16); color: var(--kit-mute); }
 .ui-note { text-align: center; font-size: var(--s18); color: var(--kit-deep); }
 .ui-bad { color: var(--kit-bad); }
@@ -187,7 +185,6 @@
 .ui-wide .ui-btnrow { margin-right: var(--s16); }     /* 아래 줄은 판의 기운 오른쪽 가장자리에서 떨어뜨린다 */
 .ui-cols { display: flex; align-items: stretch; gap: var(--s16); }
 .ui-grid { display: grid; gap: calc(11 * var(--u)); flex: 1 1 auto; align-content: start; }
-.ui-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .ui-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ui-card { position: relative; display: flex; flex-direction: column; background: var(--kit-white); border: var(--s3) solid var(--kit-deep); box-shadow: var(--kit-shadow-s); color: var(--kit-ink); cursor: pointer; user-select: none; transition: transform var(--kit-t-row) ease-out; }
 .ui-card.ui-picked { border-color: var(--kit-ink); }
@@ -207,7 +204,6 @@
 .ui-tag-done { background: var(--kit-green); color: var(--kit-ink); }
 .ui-tag-inteam { background: var(--kit-tint2); color: var(--kit-ink); }
 .ui-detail { flex: 0 0 calc(360 * var(--u)); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--s6); padding: var(--s10) var(--s14); background: var(--kit-tint); border-top: var(--s4) solid var(--kit-blue); min-height: calc(300 * var(--u)); }
-.ui-detail-short { min-height: calc(160 * var(--u)); flex: 1 1 auto; }
 .ui-detail-head { display: flex; align-items: baseline; gap: var(--s10); }
 .ui-detail-name { font-family: var(--font-title); font-style: italic; font-size: var(--s27); }
 .ui-detail-en, .ui-detail-label { font-size: var(--f14); letter-spacing: 0.06em; color: var(--kit-mute); }
@@ -257,7 +253,7 @@
 .ui-strip-chip .ui-card-name { align-self: stretch; font-size: var(--f14); padding-left: 0; padding-right: 0; }
 
 /* ── 메인 메뉴: 왼쪽에 세로 목록 하나 (줄이 늘면 낮아지고, 더 늘면 굴러간다), 오른쪽에 고른 모드의 그림과 설명 ──
-   줄은 판의 기울기를 따라 한 줄씩 왼쪽으로 물러난다: --n 줄 수 · --i 차례 (menu.js), --run 은 첫 줄과 끝 줄의 어긋남 */
+   줄은 판의 기울기를 따라 한 줄씩 왼쪽으로 물러난다: --n 줄 수 · --i 차례 (screens/bodies.js), --run 은 첫 줄과 끝 줄의 어긋남 */
 .ui-menu { container-type: size; }
 .ui-menu .ui-panel { --n: 8; --mh-min: var(--s34); --mh: clamp(var(--mh-min), calc((100cqh - 214 * var(--u)) / var(--n) - 6 * var(--u)), max(var(--mh-min), calc(50 * var(--u)))); --run: calc((var(--mh) + 6 * var(--u)) * (var(--n) - 1) * 0.2126); --px: var(--s30); --w: calc(440 * var(--u)); margin-left: var(--s14); max-height: calc(100% - 60 * var(--u)); }
 .ui-menu .ui-head { left: calc(var(--kx) + var(--run) / 2 + 36 * var(--u)); right: var(--kx); }
@@ -427,6 +423,7 @@
 .ui-drill-name { flex: 1 1 auto; min-width: 0; }
 .ui-drill-free { margin-top: var(--s4); }
 .ui-practice-side { flex: 1 1 auto; min-width: 0; }
+.ui-ball-pick { font-family: var(--font-body); font-size: var(--f15); line-height: 1.35; }     /* 경기 공 미리보기 (screens/ballpick.js) */
 .ui-practice-detail { flex: 1 1 auto; min-height: calc(200 * var(--u)); }
 .ui-goal-list { display: flex; flex-direction: column; gap: var(--s3); }
 .ui-goal { display: flex; justify-content: space-between; gap: var(--s10); font-size: var(--f16); padding: var(--s1) var(--s8); background: var(--kit-white); }
@@ -445,7 +442,8 @@
 .ui-set-list .ui-row { font-size: var(--s18); min-height: var(--s36); }
 .ui-set-list .ui-row-value { min-width: calc(110 * var(--u)); }
 .ui-settings .ui-btnrow .ui-btn { flex-basis: calc(220 * var(--u)); }
-.ui-help .ui-panel { --px: var(--s56); --w: calc(880 * var(--u)); }
+.ui-help .ui-panel { --px: var(--s30); --kx: var(--s16); --w: calc(940 * var(--u)); }
+.ui-help .ui-panel::before { transform: none; }     /* 조작법은 길어서 굴린다: 굴리는 긴 판은 기울이지 않는다 */
 /* 조작법 표: 단추 열 셋(키보드 · 게임패드 · 터치)이 칸을 넘지 않도록 설명 칸과 긴 단추 이름은 줄을 바꾼다 */
 .ui-help .ui-table { font-size: var(--f17); }
 .ui-help .ui-tcell { flex-basis: calc(118 * var(--u)); white-space: normal; line-height: 1.2; }
@@ -467,14 +465,19 @@
   .ui-ts-name { font-size: calc(25 * var(--u)); }
   .ui-ts-id .ui-flag, .ui-lu-name { display: none; }     /* 낮은 화면: 국기와 영웅 이름을 접는다 (문장 · 팀 이름 · 역할은 남는다) */
   .ui-options-screen .ui-panel { --w: calc(1120 * var(--u)); }
-  .ui-options-screen .ui-optlist { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5) var(--s12); }
+  .ui-options-screen .ui-optlist { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5) var(--s12); align-items: start; }
   /* 수련: 과제 열 줄을 두 줄로 접어 굴리지 않고 다 보인다 (긴 이름은 두 줄) */
-  .ui-drill-list { flex: 0 0 50%; display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
-  .ui-drill-row { white-space: normal; line-height: 1.1; }
-  .ui-practice-detail { min-height: calc(150 * var(--u)); }
+  .ui-drill-list { flex: 0 0 46%; display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  .ui-drill-row { white-space: normal; line-height: 1.1; padding-right: var(--s16); }
+  .ui-practice-detail { min-height: 0; gap: var(--s3); padding-top: var(--s6); padding-bottom: var(--s6); }
+  .ui-practice-detail .ui-detail-label { display: none; }
   /* 설정은 줄이 많아 굴려야 한다: 굴리는 긴 판은 기울이지 않는다 (기울면 위아래 끝에서 줄이 판 밖으로 나간다) */
   .ui-settings .ui-panel::before { transform: none; }
   .ui-options-screen .ui-row-value { min-width: calc(136 * var(--u)); }
+  /* 결과: 기록 여덟 줄을 두 줄로 접어 한 화면에 든다 */
+  .ui-result .ui-panel { --w: calc(900 * var(--u)); }
+  .ui-result .ui-stats { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s12); }
+  .ui-result .ui-sc-num { font-size: calc(40 * var(--u)); }
   .ui-swatch { aspect-ratio: 2.7 / 1; }
   .ui-pitch-view { aspect-ratio: 2.3 / 1; }
   .ui-vs .ui-bust { width: calc(140 * var(--u)); }

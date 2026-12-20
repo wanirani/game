@@ -17,6 +17,16 @@
 //        가슴 받기 — 그 높이에서 떨어져 18–26틱 뒤 땅, 틱당 이동 ≤ 0.2 m. 뺏은 공도 끌려오는 동안 틱당 ≤ 0.2 m + 선수 이동
 //   WOB  무회전 흔들림: 흔들린 길 ≠ 곧은 길, predictPath = 실제 길, simulateLaunch({wobble:false}) = 곧은 길, 회전이 있거나 느리면 없음
 //   DET  같은 장면 두 번 = 같은 결과
+//   역대 공 (명세 6장 · 6.4, P4) — 공마다 같은 발길질을 진짜 적분기로 쏘아 classic 과 견준다:
+//   BL1  13개 공의 phys 다섯 칸이 [1 − BALL_PHYS_RANGE, 1 + BALL_PHYS_RANGE] 안, SIM_READS_BALL_PHYS = true
+//   BL2  잔디: (a) 강슛 28 m/s · 12° (b) 20 m 로빙(classic 의 lobPassSpeed, 38°) (c) 감아차기 24 m/s · 32° · 옆 회전 44 rad/s (20 m 를 떠서 지나는 각. 10° 로 차 굴러 들어가면 착지 뒤 굴림이 섞여 휨 차이가 0.5%p 더 크다) —
+//        사거리(첫 착지까지 수평 거리) · 체공 시간이 classic 의 ±12% 안. (c) 는 20 m 지점의 옆 휨도 ±12% 안
+//   BL3  빠르기: (a) 의 15 m 지점 빠르기 · 슛 / 땅볼 패스 / 로빙 상한(÷ √mass)이 ±12% 안.  반발: 3 m 에서 떨어뜨린 공의 첫 바운스 뒤 위 빠르기 ±12% 안
+//   BL4  무회전: 같은 흔들림(amp = shot.knuckle.amp, 위상 12가지)의 18 m 지점 옆 벗어남 평균이 classic 의 ±12% 안
+//   BL5  달(공기 0.001)에서 감아차기 휨 ≤ 잔디의 15%
+//   BL6  classic 은 오늘과 같다: 경기 하나를 공 성격 없이(core.ballPhys = null → 옛 식) 돌린 해시 = classic 해시, 선수의 상한도 같다
+//   BL7  결정론: 같은 시드 + 같은 공(classic · 목록 두 번째) 두 번 = 같은 해시, 두 공은 다른 경기 (공이 정말 sim 에 닿는다)
+//        (simtest.mjs 의 determinism 묶음 본문은 0단계 뒤 고치지 않으므로 명세 6.4 의 '두 공 두 번씩' 은 여기서 잰다)
 // 알림(INFO): 굴림 표(경기장 × 빠르기), 정지 거리 표, 드리블 거리 분포, 흔들림 크기.
 //
 // 명세와 다르게 잡은 범위 (이유는 보고서 · 명세 3.5 · 3.8 의 'P 조정' 주석):
@@ -30,7 +40,8 @@ import { BALANCE, listPitches, getPitch, statLerp } from '../../src/data/index.j
 import { makeSim } from '../../src/sim/core.js';
 import { FallbackAI } from '../../src/sim/fallback.js';
 import { ballFree, ballKick, setWobble, predictPath, simulateLaunch, kickRollFraction, wobbleNow } from '../../src/sim/physics.js';
-import { groundPassSpeed, groundPassLaunch } from '../../src/sim/actions.js';
+import { groundPassSpeed, groundPassLaunch, lobPassSpeed } from '../../src/sim/actions.js';
+import { listBalls, getBall, BALL_DEFAULT, BALL_PHYS_RANGE, SIM_READS_BALL_PHYS } from '../../src/data/balls.js';
 
 const B = BALANCE.ball;
 const DR = BALANCE.dribble;
@@ -62,8 +73,8 @@ const IdleAI = Object.freeze({
 });
 
 /** 실험 장면: 사람 하나(팀 0 · 선수 2), 나머지는 두 구석에 세운다. 해저드 끔. */
-function lab(sim, pitch, seed = 1) {
-  const m = sim.createMatch({ home: 'kor', away: 'fra', pitch, seed, headless: true, debug: true, humans: [{ team: 0, device: 'script' }], options: { hazards: false, autoSwitch: 'off' } });
+function lab(sim, pitch, seed = 1, ball = undefined) {
+  const m = sim.createMatch({ home: 'kor', away: 'fra', pitch, seed, headless: true, debug: true, humans: [{ team: 0, device: 'script' }], options: { hazards: false, autoSwitch: 'off' }, ...(ball ? { ball } : {}) });
   for (let i = 0; i < 800 && m.phase !== 'play'; i++) sim.step(m, [NEUTRAL]);
   for (const p of m.players) {
     const k = p.id % 5;
@@ -498,6 +509,137 @@ function detCheck(sim, ctx) {
   ctx.check('DET', a === b ? 'PASS' : 'FAIL', a, null, `DET 같은 드리블 · 패스 장면 두 번: ${a.toString(16)} ${a === b ? '=' : '≠'} ${b.toString(16)}`);
 }
 
+// ── 역대 공 (명세 6장) ───────────────────────────────────────────────────────────
+
+/** 공 하나를 놓고 첫 착지(ballBounce)까지 · 그리고 지나는 자리들을 잰다. → { range, time, zAt20, vAt15, vyBounce } */
+function flight(sim, pitch, ball, s0, maxTicks = 400) {
+  const m = lab(sim, pitch, 1, ball);
+  free(m, s0);
+  const out = { range: NaN, time: NaN, zAt20: NaN, vAt15: NaN, vyBounce: NaN };
+  for (let t = 1; t <= maxTicks; t++) {
+    const px = m.ball.x; const pz = m.ball.z;
+    step(sim, m);
+    const b = m.ball;
+    if (Number.isNaN(out.vAt15) && px < s0.x + 15 && b.x >= s0.x + 15) out.vAt15 = Math.hypot(b.vx, b.vy, b.vz);
+    if (Number.isNaN(out.zAt20) && px < s0.x + 20 && b.x >= s0.x + 20) out.zAt20 = pz + ((b.z - pz) * (s0.x + 20 - px)) / (b.x - px);
+    if (Number.isNaN(out.range)) for (const e of m.events) if (e.type === 'ballBounce') { out.range = Math.hypot(e.x - s0.x, e.z - s0.z); out.time = t / 60; out.vyBounce = b.vy; break; }
+    if (!Number.isNaN(out.range) && !Number.isNaN(out.zAt20)) break;
+    if (b.mode !== 'free') break;
+  }
+  return out;
+}
+
+/** 같은 흔들림을 넣은 길과 넣지 않은 길의 18 m 지점 옆 차이 (위상 n 가지의 평균) */
+function wobbleDev(sim, ball, amp, n) {
+  const th = 0.3; const v = 30;
+  const s0 = { x: -20, y: R, z: 0, vx: v * Math.cos(th), vy: v * Math.sin(th), vz: 0, wx: 0, wy: 0, wz: 0 };
+  const zAt = (m) => { for (let t = 0; t < 60; t++) { const px = m.ball.x; const pz = m.ball.z; step(sim, m); if (px < -2 && m.ball.x >= -2) return pz + ((m.ball.z - pz) * (-2 - px)) / (m.ball.x - px); } return m.ball.z; };
+  const m0 = lab(sim, 'grass', 1, ball); free(m0, s0); const z0 = zAt(m0);
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const m = lab(sim, 'grass', 1, ball); free(m, s0);
+    setWobble(m.ball, { t0: 0, A0: amp, p1: (TWO_PI * i) / n, p2: (TWO_PI * ((i * 5) % n)) / n, p3: (TWO_PI * ((i * 7 + 3) % n)) / n });
+    sum += Math.abs(zAt(m) - z0);
+  }
+  return sum / n;
+}
+
+/** 머리 없는 AI 대 AI 경기 하나의 해시. tweak(m) 은 만든 직후 부른다 */
+function matchHash(sim, ball, seed, tweak) {
+  const m = sim.createMatch({ home: 'kor', away: 'fra', pitch: 'grass', seed, halfSeconds: 30, headless: true, humans: [], ...(ball ? { ball } : {}) });
+  if (tweak) tweak(m);
+  for (let i = 0; i < 60 * 75 && m.phase !== 'ended'; i++) sim.step(m, []);
+  return { hash: sim.hashMatch(m), score: m.score.join(':'), m };
+}
+
+function ballChecks(ctx, sims) {
+  const balls = listBalls();
+  const lo = 1 - BALL_PHYS_RANGE - 1e-9; const hi = 1 + BALL_PHYS_RANGE + 1e-9;
+  const outOfRange = [];
+  for (const b of balls) for (const k of ['mass', 'drag', 'magnus', 'knuckle', 'bounce']) if (!(b.phys[k] >= lo && b.phys[k] <= hi)) outOfRange.push(`${b.id}.${k}=${b.phys[k]}`);
+  ctx.check('BL1', outOfRange.length === 0 && SIM_READS_BALL_PHYS === true && balls.length === 13 ? 'PASS' : 'FAIL', outOfRange.length, `0 · 공 13 · 플래그 true`,
+    `BL1 공 ${balls.length}개의 phys 다섯 칸 [${fmt(1 - BALL_PHYS_RANGE)}, ${fmt(1 + BALL_PHYS_RANGE)}] 밖 ${outOfRange.length}${outOfRange.length ? ` (${outOfRange.join(', ')})` : ''} · SIM_READS_BALL_PHYS ${SIM_READS_BALL_PHYS}`);
+
+  const sim = makeSim({ ai: IdleAI, specials: sims.specials });
+  const shotV = 28; const shotTh = (12 * Math.PI) / 180;
+  const curlV = 24; const curlTh = (32 * Math.PI) / 180; const curlW = 44;   // 20 m 를 떠서 지나는 감아차기 (명세는 각을 적지 않았다)
+  const lobTh = BALANCE.pass.lob.angle;
+  const lobV = lobPassSpeed(lab(sim, 'grass'), 20, lobTh);
+  const kicks = {
+    shot: { x: -20, y: R, z: 0, vx: shotV * Math.cos(shotTh), vy: shotV * Math.sin(shotTh), vz: 0, wx: 0, wy: 0, wz: 0 },
+    lob: { x: -20, y: R, z: 0, vx: lobV * Math.cos(lobTh), vy: lobV * Math.sin(lobTh), vz: 0, wx: 0, wy: 0, wz: 0 },
+    curl: { x: -20, y: R, z: 0, vx: curlV * Math.cos(curlTh), vy: curlV * Math.sin(curlTh), vz: 0, wx: 0, wy: curlW, wz: 0 },
+    drop: { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 },
+  };
+  const base = {};
+  for (const k of Object.keys(kicks)) base[k] = flight(sim, 'grass', BALL_DEFAULT, kicks[k]);
+  const curl0 = Math.abs(base.curl.zAt20);
+  const amp = BALANCE.shot.knuckle && Number.isFinite(BALANCE.shot.knuckle.amp) ? BALANCE.shot.knuckle.amp : 6;
+  const wob0 = wobbleDev(sim, BALL_DEFAULT, amp, 12);
+  const caps = (id) => { const ms = Math.sqrt(getBall(id).phys.mass); return { shot: 1 / ms, pass: 1 / ms, lob: 1 / ms }; };
+  const rows = [];
+  let worst2 = 0; let worst3 = 0; let worst4 = 0; let worst2Of = ''; let worst3Of = ''; let worst4Of = '';
+  const rel = (a, b) => (b !== 0 ? a / b - 1 : (a === 0 ? 0 : Infinity));
+  for (const ball of balls) {
+    const f = {};
+    for (const k of Object.keys(kicks)) f[k] = ball.id === BALL_DEFAULT ? base[k] : flight(sim, 'grass', ball.id, kicks[k]);
+    const r2 = {
+      shotRange: rel(f.shot.range, base.shot.range), shotTime: rel(f.shot.time, base.shot.time),
+      lobRange: rel(f.lob.range, base.lob.range), lobTime: rel(f.lob.time, base.lob.time),
+      curlRange: rel(f.curl.range, base.curl.range), curlTime: rel(f.curl.time, base.curl.time), curl20: rel(Math.abs(f.curl.zAt20), curl0),
+    };
+    const c = caps(ball.id);
+    const r3 = { speed15: rel(f.shot.vAt15, base.shot.vAt15), capShot: c.shot - 1, capPass: c.pass - 1, capLob: c.lob - 1, bounce: rel(f.drop.vyBounce, base.drop.vyBounce) };
+    const wob = ball.id === BALL_DEFAULT ? wob0 : wobbleDev(sim, ball.id, amp, 12);
+    const r4 = rel(wob, wob0);
+    for (const [k, v] of Object.entries(r2)) if (!(Math.abs(v) <= worst2)) { if (Number.isNaN(v)) { worst2 = Infinity; worst2Of = `${ball.id}.${k} NaN`; } else { worst2 = Math.abs(v); worst2Of = `${ball.id}.${k}`; } }
+    for (const [k, v] of Object.entries(r3)) if (!(Math.abs(v) <= worst3)) { if (Number.isNaN(v)) { worst3 = Infinity; worst3Of = `${ball.id}.${k} NaN`; } else { worst3 = Math.abs(v); worst3Of = `${ball.id}.${k}`; } }
+    if (!(Math.abs(r4) <= worst4)) { worst4 = Number.isNaN(r4) ? Infinity : Math.abs(r4); worst4Of = ball.id; }
+    const pc = (v) => `${v >= 0 ? '+' : ''}${fmt(v * 100, 1)}%`;
+    rows.push(`${ball.id.padEnd(15)} 강슛 ${pc(r2.shotRange)}/${pc(r2.shotTime)} · 로빙 ${pc(r2.lobRange)}/${pc(r2.lobTime)} · 감아 ${pc(r2.curlRange)}/${pc(r2.curlTime)} 휨 ${pc(r2.curl20)} · 15m 빠르기 ${pc(r3.speed15)} · 상한 ${pc(r3.capShot)} · 반발 ${pc(r3.bounce)} · 흔들림 ${pc(r4)}`);
+  }
+  const lim = BALL_PHYS_RANGE + 1e-9;
+  ctx.check('BL2', worst2 <= lim ? 'PASS' : 'FAIL', Number(fmt(worst2 * 100, 1)), '±12%',
+    `BL2 잔디 같은 발길질 (classic: 강슛 사거리 ${fmt(base.shot.range)} m · ${fmt(base.shot.time)} s, 로빙 ${fmt(lobV)} m/s → ${fmt(base.lob.range)} m · ${fmt(base.lob.time)} s, 감아차기 ${fmt(base.curl.range)} m · ${fmt(base.curl.time)} s · 20 m 휨 ${fmt(curl0)} m): 가장 큰 차이 ${fmt(worst2 * 100, 1)}% (${worst2Of})`);
+  ctx.check('BL3', worst3 <= lim ? 'PASS' : 'FAIL', Number(fmt(worst3 * 100, 1)), '±12%',
+    `BL3 빠르기 · 상한 · 반발 (classic: 15 m 지점 ${fmt(base.shot.vAt15)} m/s, 3 m 낙하 첫 바운스 위 빠르기 ${fmt(base.drop.vyBounce)} m/s): 가장 큰 차이 ${fmt(worst3 * 100, 1)}% (${worst3Of})`);
+  ctx.check('BL4', worst4 <= lim ? 'PASS' : 'FAIL', Number(fmt(worst4 * 100, 1)), '±12%',
+    `BL4 무회전 흔들림 (amp ${amp} m/s², 30 m/s, 18 m 지점, 위상 12가지 · classic 평균 ${fmt(wob0)} m): 가장 큰 차이 ${fmt(worst4 * 100, 1)}% (${worst4Of})`);
+  for (const r of rows) ctx.note(`  공 ${r}`);
+
+  const moon = flight(sim, 'moon', BALL_DEFAULT, kicks.curl);
+  const moonRatio = Math.abs(moon.zAt20) / curl0;
+  ctx.check('BL5', moonRatio <= 0.15 ? 'PASS' : 'FAIL', Number(fmt(moonRatio, 3)), '≤ 0.15',
+    `BL5 달의 감아차기 20 m 휨 ${fmt(Math.abs(moon.zAt20), 3)} m = 잔디의 ${fmt(moonRatio * 100, 1)}% (≤ 15%)`);
+
+  // BL6 classic = 오늘: 공 성격을 지운 경기(옛 식의 길) 와 해시가 같다
+  const real = sims.sim;
+  const seeds = [3, 11];
+  let same = 0; const det6 = [];
+  for (const sd of seeds) {
+    const a = matchHash(real, BALL_DEFAULT, sd);
+    const b = matchHash(real, undefined, sd, (m) => { m.core.ballPhys = null; });
+    const capsSame = a.m.players.every((p, i) => p.d.passMax === b.m.players[i].d.passMax && p.d.shotMax === b.m.players[i].d.shotMax);
+    if (a.hash === b.hash && capsSame) same++;
+    det6.push(`시드 ${sd}: ${a.hash} ${a.hash === b.hash ? '=' : '≠'} ${b.hash} (${a.score})${capsSame ? '' : ' 상한 다름'}`);
+  }
+  ctx.check('BL6', same === seeds.length ? 'PASS' : 'FAIL', same, `${seeds.length}`, `BL6 classic = 공 성격 없는 옛 식: ${det6.join(' · ')}`);
+
+  // BL7 결정론: 같은 시드 + 같은 공 두 번, 공이 다르면 다른 경기
+  const second = balls[1].id;
+  const det7 = []; let ok7 = true;
+  for (const sd of seeds) {
+    const c1 = matchHash(real, BALL_DEFAULT, sd).hash; const c2 = matchHash(real, BALL_DEFAULT, sd).hash;
+    const s1 = matchHash(real, second, sd); const s2 = matchHash(real, second, sd).hash;
+    if (c1 !== c2 || s1.hash !== s2 || c1 === s1.hash || s1.m.cfg.ball !== second || s1.m.core.ballPhys.mass !== getBall(second).phys.mass) ok7 = false;
+    det7.push(`시드 ${sd}: classic ${c1}${c1 === c2 ? '' : '≠' + c2} · ${second} ${s1.hash}${s1.hash === s2 ? '' : '≠' + s2} (${s1.score})`);
+  }
+  const unk = real.createMatch({ home: 'kor', away: 'fra', seed: 1, headless: true, humans: [], ball: 'no_such_ball' });
+  if (unk.cfg.ball !== BALL_DEFAULT) ok7 = false;
+  ctx.check('BL7', ok7 ? 'PASS' : 'FAIL', ok7 ? 1 : 0, '같은 공 = 같은 해시 · 다른 공 = 다른 경기 · 모르는 id → classic',
+    `BL7 결정론 ${det7.join(' · ')} · 모르는 공 id → cfg.ball '${unk.cfg.ball}'`);
+}
+
 export async function run(opts, ctx) {
   const sim = makeSim({ ai: IdleAI, specials: ctx.sims.specials });
   const pitches = listPitches().map((p) => p.id);
@@ -508,6 +650,7 @@ export async function run(opts, ctx) {
   trapChecks(sim, ctx);
   wobbleChecks(sim, ctx);
   detCheck(sim, ctx);
+  ballChecks(ctx, ctx.sims);
   // 떠 있는 공의 회전 상한은 그대로 (공중에서는 spinMax)
   {
     const m = lab(sim, 'grass');

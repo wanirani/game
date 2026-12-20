@@ -334,6 +334,8 @@ async function hkSnapshot(page) {
 
 async function takeScreenshot(page, file, hideHud) {
   await page.evaluate((h) => window.__hk.shot.prepare({ hideHud: h }), hideHud);
+  // 결과 화면의 박자(ui/resultfx.js: 점수 · 최우수 선수 · 기록이 2.5초에 걸쳐 나온다)가 다 나온 뒤에 찍는다
+  await page.waitForFunction(() => !document.querySelector('#hk-screens .rf-wait'), null, { timeout: 4000 }).catch(() => {});
   // 메뉴 화면의 넘김(흰 사선 0.3초 · 미끄러짐 0.15초 — css/kit.css)이 끝난 뒤에 찍는다. 끝이 없는 움직임(돌아가는 표시)은 기다리지 않는다
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter((a) => a.effect && a.effect.target && a.effect.target.closest('#hk-screens') && a.effect.getComputedTiming().endTime <= 1000)

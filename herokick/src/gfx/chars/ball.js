@@ -131,13 +131,17 @@ export class BallView {
     this.setModel(this._procedural());
   }
 
-  /** 고른 공 id: 개발용 주소 ?_ball= → ?ball= (params 에 생기면) → 설정 'ball' → 기본 */
+  /**
+   * 고른 공 id: 개발용 주소 ?_ball= → 경기 설정 cfg.ball (FOOTBALL2 6.3 — 리플레이 · 관전에서도 sim 이 쓰는 공 그대로) → ?ball= (params 에 생기면)
+   * → 설정 'ball' → 기본. 경기 장면은 load 전에 ctx.match 를 넣는다 (회전목마 · 실험실의 가짜 경기에는 cfg.ball 이 없어 다음 차례로)
+   */
   wantedDesign() {
     let q = null;
     try { q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('_ball') : null; } catch { q = null; }
+    const m = this.ctx && this.ctx.match && this.ctx.match.cfg ? this.ctx.match.cfg.ball : null;
     const p = this.ctx && this.ctx.params ? this.ctx.params.ball : null;
     const s = this.ctx && this.ctx.settings ? this.ctx.settings.ball : null;
-    return q || (typeof p === 'string' ? p : null) || (typeof s === 'string' ? s : null) || 'classic';
+    return q || (typeof m === 'string' ? m : null) || (typeof p === 'string' ? p : null) || (typeof s === 'string' ? s : null) || 'classic';
   }
 
   async _loadSkin() {

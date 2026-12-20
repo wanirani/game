@@ -1,13 +1,12 @@
 /* css/kit.css — 스포츠풍 메뉴 스킨의 토큰과 부품 (docs/FABLE_PLAN.md 2.2 "메뉴 스킨 결정: 스포츠풍"). 담당 ui.
-   css/ui.css 가 맨 위에서 @import 로 받는다 (index.html 의 link 차례는 그대로다).
-   색 · 모서리 · 기울기 · 그림자 · 시간은 모두 여기의 토큰이다 — 다른 CSS 는 색을 직접 쓰지 않고 이 이름만 쓴다.
-   패널은 스포츠(CSS 만), 영웅은 금박(그림 조각) — 금박 조각(frame_*, btn_*)은 메뉴 패널에 쓰지 않는다. */
+   css/ui.css 가 맨 위에서 @import 로 받는다. 색 · 기울기 · 그림자 · 시간은 모두 여기의 토큰 — 다른 CSS 는 이 이름만 쓴다.
+   패널은 스포츠(CSS 만), 영웅은 금박(그림 조각): frame_*, btn_* 는 메뉴 패널에 쓰지 않는다. */
 
 :root {
   /* 여덟 색 */
   --kit-blue: #1D5BFF; --kit-deep: #0A2A8C; --kit-sky: #49B6FF; --kit-white: #F6F9FD;
   --kit-ink: #0B1838; --kit-yellow: #FFD21E; --kit-green: #12B45A; --kit-red: #E8323C;
-  /* 섞은 색 (글자 대비: 흰 판 위 ink 17:1 · mute 6:1 · bad 5.7:1, 파랑 위 흰 글자 5.3:1, 노랑 위 ink 12:1) */
+  /* 섞은 색 (글자 대비: 흰 판 위 ink 17:1 · mute 6:1 · bad 5.7:1, 파랑 위 흰 글자 5.0:1, 노랑 위 ink 12:1) */
   --kit-panel: color-mix(in srgb, var(--kit-white) 94%, transparent);
   --kit-tint: color-mix(in srgb, var(--kit-blue) 8%, var(--kit-white));
   --kit-tint2: color-mix(in srgb, var(--kit-blue) 17%, var(--kit-white));

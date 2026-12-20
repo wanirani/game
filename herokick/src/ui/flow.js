@@ -116,7 +116,7 @@ export function buildQuickIntent(ctx, pick, seed, dream) {
   const pitch = pick.pitch === 'random' ? randPick(rng, pitches) : pick.pitch;
   const prefs = matchPrefs(ctx.settings);
   const config = {
-    home, away, pitch,
+    home, away, pitch, ball: pick.ball || (ctx.settings || {}).ball,
     halfSeconds: pick.half,
     difficulty: pick.diff,
     seed: seed >>> 0,
@@ -179,7 +179,7 @@ export async function pickMatch(ui, watch, startStep = 0, preset = null) {
       const intent = buildQuickIntent(ctx, pick, seed, dream);
       const v = await ui.show('vs', { intent, n: 5, total });
       if (v !== 'go') { step = 3; continue; }
-      if (ctx.save) ctx.save.set('last', { home: pick.home, away: pick.away, pitch: pick.pitch, half: pick.half, diff: pick.diff, hazards: pick.hazards, kiSpeed: pick.kiSpeed, kiFull: pick.kiFull });
+      if (ctx.save) ctx.save.set('last', { home: pick.home, away: pick.away, pitch: pick.pitch, half: pick.half, diff: pick.diff, hazards: pick.hazards, kiSpeed: pick.kiSpeed, kiFull: pick.kiFull, ball: pick.ball });
       return intent;
     }
   }

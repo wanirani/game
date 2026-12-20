@@ -3,6 +3,7 @@
 #
 #   node tools/shot.mjs --preset menus --out <after>
 #   node tools/shot.mjs --preset menus --no-assets --out <noart>
+#   (경기 결과는 실험실에 아케이드 기록이 없어 기록 칸이 빠진다: 시트의 결과 그림은 기록을 넣어 따로 찍은 것)
 #   python3 tools/pipeline/menus_sheet.py --before <전 캡처 폴더> --after <after> --noart <noart>
 #
 # <before> 는 스킨을 입히기 전의 `--preset ui` 캡처 폴더 (없으면 전/후 짝의 왼쪽이 빈 칸).
@@ -21,19 +22,20 @@ PAIRS = [('menu', '메인 메뉴'), ('teamselect', '팀 고르기'), ('vs', '대
 REST = [('screen-pitchselect', '경기장 고르기'), ('screen-matchoptions', '경기 설정'), ('screen-loading', '불러오는 중'),
         ('screen-cup', '컵 대회 대진표'), ('item-cup.setup', '대회 설정'), ('item-cup.champion', '우승'),
         ('screen-dream', '드림팀 편성'), ('item-dream.pick', '드림팀 영웅 고르기'), ('screen-practice', '수련'),
-        ('item-practice.result', '수련 결과'), ('screen-result', '경기 결과'), ('screen-halftime', '하프타임'),
+        ('item-practice.result', '수련 결과'), ('screen-result', '경기 결과 (연출이 끝난 모습)'), ('screen-halftime', '하프타임'),
         ('screen-pause', '일시정지'), ('item-confirm', '확인 창'), ('screen-settings', '설정 (다른 흐름 화면, CSS 만)'),
-        ('screen-help', '조작법 (다른 흐름 화면, CSS 만)')]
+        ('screen-help', '조작법 (다른 흐름 화면, CSS 만 · 길어서 굴림)')]
 PHONE = [('screen-menu', '메인 메뉴: 2열'), ('screen-teamselect', '팀 고르기'), ('screen-pitchselect', '경기장 고르기'),
          ('screen-matchoptions', '경기 설정: 2열'), ('screen-vs', '대진'), ('screen-loading', '불러오는 중'),
          ('screen-cup', '대진표'), ('screen-dream', '드림팀'), ('screen-practice', '수련'),
-         ('screen-settings', '설정: 아래로 넘김'), ('screen-help', '조작법'), ('screen-result', '경기 결과')]
+         ('screen-settings', '설정: 아래로 굴림'), ('screen-help', '조작법: 아래로 굴림'), ('screen-result', '경기 결과: 기록 2열')]
 NOART = [('screen-menu', '메인 메뉴'), ('screen-teamselect', '팀 고르기'), ('screen-vs', '대진'),
          ('screen-pitchselect', '경기장 고르기'), ('screen-cup', '대진표'), ('item-cup.champion', '우승')]
 NOTES = [
     '패널은 스포츠, 영웅은 금박: 메뉴 패널 · 줄 · 버튼 · 막대 · 표는 모두 CSS (css/kit.css 토큰). 금박은 문장 · 영웅 카드 틀 · 붓글씨 이름에만.',
     '별점은 여덟 나라 모두 3.5 개: 지금 명단의 능력치 평균이 거의 같아서 그렇습니다 (6.83 ~ 6.93). 밸런스 쪽 결정.',
-    '아직 웹 페이지처럼 보이는 화면: 설정 · 조작법 (긴 줄 목록 / 표가 패널 하나에 든 모양), 수련 · 경기 결과 (자료 목록), 드림팀 편성 (입력 양식).',
+    '아직 웹 페이지처럼 보이는 화면: 조작법 (길어서 굴리는 표, 곧은 판), 설정 (긴 줄 목록), 수련 · 경기 결과 (자료 목록), 드림팀 편성 (입력 양식).',
+    '경기 결과의 붉은 도장과 어두운 기록 칸은 다른 흐름(결과 연출)의 금박풍 조각입니다: 스포츠풍 패널 안에 둘지, 색을 맞출지 결정이 필요합니다.',
     '영웅 칸의 글자 초상 (강 · 세 · 광 ...) 은 영웅 그림이 들어오기 전의 임시 자리입니다.',
 ]
 

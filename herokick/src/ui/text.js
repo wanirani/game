@@ -87,11 +87,11 @@ export const TEXT = Object.freeze({
   'set.autoSwitch.always': '자동',
   'set.autoSwitch.assist': '반자동',
   'set.autoSwitch.off': '수동',
-  'set.desc.autoSwitch': '수동: 전환 단추로만 선수를 바꿉니다. 반자동: 수비 때는 공 가진 상대 옆의 우리 선수로, 공격 때는 패스 받는 선수로 바꿔 줍니다. 자동: 늘 공에 가장 가까운 선수로 바꿉니다.',
+  'set.desc.autoSwitch': '수동: 전환 단추로만. 반자동: 수비 땐 공 가까운 선수, 공격 땐 패스 받는 선수로. 자동: 늘 공에 가장 가까운 선수로.',
   'set.stickFrame': '스틱 기준',
   'set.stickFrame.camera': '화면',
   'set.stickFrame.world': '경기장',
-  'set.desc.stickFrame': '화면: 스틱을 위로 밀면 화면 위쪽으로 달립니다(대각 시점에서도). 경기장: 경기장 방향을 그대로 따릅니다.',
+  'set.desc.stickFrame': '화면: 스틱을 위로 밀면 화면 위쪽으로. 경기장: 경기장 방향 그대로.',
   'set.radar': '레이더',
   'set.haptics': '진동',
   'set.introVideo': '인트로 영상',
@@ -198,50 +198,9 @@ export const TEXT = Object.freeze({
   'hint.curl': '감아차기',
   'hint.overhead': '오버헤드',
   'tip.gauge': '금색에서 떼면 강슛',
-  // S5 (FOOTBALL2 부록 B.4): 단추 안내 · 패스 꼬리표 · 첫 경기 안내
-  'hint.lob': '로빙',
-  'hint.cross': '크로스',
-  'hint.through': '스루 패스',
-  'hint.firm': '센 패스',
-  'hint.slide': '슬라이딩',
-  'hint.run': '달리기',
-  'hint.switch': '전환',
-  'hint.ultReady': '궁극기',
-  'hint.special': '필살기',
-  'tip.move': '{MOVE}로 움직입니다',
-  'tip.pass': '패스 {A}, 로빙 {LOB}, 스루 패스 {THR}',
-  'tip.pass.classic': '패스 {A} (길게 누르면 멀리), 로빙 {LOB}, 스루 패스 {THR}',
-  'tip.shoot': '슛 {B}: 누르고 있다가 금색 칸에서 떼면 강슛',
-  'tip.sprint': '달리기: {RUN} 달립니다. 체력이 줄어요',
-  'tip.switch': '수비할 때 {SW}로 선수 바꾸기',
-  'tip.switch.football': '수비할 때 {A} 또는 {SW}로 선수 바꾸기',
-  'tip.move.touch': '왼쪽 화면을 밀어 움직입니다',
-  'tip.pass.touch': 'A를 톡 치면 패스, 길게 누르면 로빙, 위로 밀면 스루 패스',
-  'tip.shoot.touch': 'B를 누르고 있다가 금색 칸에서 떼면 강슛',
-  'tip.sprint.touch': '달리기 단추를 누르거나 스틱을 끝까지 밀면 달립니다',
-  'tip.switch.touch': '전환 단추로 선수 바꾸기',
   'help.tips': '처음 안내 다시 보기',
   'help.tips.done': '다음 경기에서 안내를 다시 보여 줍니다',
-  'help.scheme': '조작 방식: {name}',
-  'help.lob': '로빙, 크로스 (오래 누를수록 멀리)',
-  'help.through': '스루 패스 (달려 나가는 동료 앞으로)',
-  'help.view': '시점 바꾸기',
-  'help.def': '수비할 때: {A} 선수 바꾸기, {B} 태클, {LOB} 슬라이딩',
-  'help.key.touch.lob': 'A 길게',
-  'help.key.touch.through': 'A 위로 밀기',
-  'help.key.touch.run': '달리기 단추 / 스틱 끝까지',
-  'help.key.arrows': '방향키',
   'help.viewScheme': '보기',
-  'help.skills': '기술',
-  'help.f.a': '패스 (길게 누르면 센 패스, 슛을 모으는 중이면 칩슛)',
-  'help.f.b': '슛 (금색 칸에서 떼면 강슛) / 수비 때 태클, 타격',
-  'help.f.lob': '로빙, 크로스 (오래 누를수록 멀리) / 수비 때 슬라이딩',
-  'help.f.switch': '선수 바꾸기 (수비할 때)',
-  'help.barge.football': '어깨치기: 공 없이 달리면서 {B} (상대 옆에서 부딪히면 잘 넘어뜨립니다)',
-  'help.slide.football': '슬라이딩 태클: 공 없이 {LOB} (스틱 쪽으로, 상대 정면이나 옆에서)',
-  'help.sprintTip': '달리기: {RUN} 빨리 달립니다. 체력 막대가 줄어들면 잠깐 쉬세요',
-  'help.switchTip': '선수 바꾸기: {SW} (설정에서 수동, 반자동, 자동을 고릅니다)',
-  'help.tip.football': '타격 {B}를 세 번 이으면 잽, 훅, 돌려차기. 선수 전환은 설정에서 수동, 반자동, 자동을 고릅니다. 상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브, 격돌에서는 연타(쏜 쪽 {A}, 골키퍼 쪽 {S}). 궁극기는 {S}와 {A}를 함께 눌러도 나갑니다.',
 
   // ── 알림 띠 (12.6절의 표) ──
   'banner.kickoff': '킥오프!',
@@ -288,31 +247,6 @@ export const TEXT = Object.freeze({
   'banner.beat': '제쳤다!',
   'banner.oneTwo': '원투 패스!',
   // 칭찬 팝업 · 연계 · 기록 (FEEL F-17 — ui/notices.js)
-  'banner.perfect': '퍼펙트!',
-  'banner.volley': '발리!',
-  'banner.header': '헤딩!',
-  'banner.save': '선방!',
-  'banner.superSave': '슈퍼 세이브!',
-  'banner.smother': '덮쳤다!',
-  'banner.post': '골대!',
-  'banner.nearMiss': '아깝다!',
-  'banner.niceTackle': '깔끔한 태클!',
-  'banner.perfectTackle': '완벽한 태클!',
-  'banner.oneTouch': '원터치!',
-  'banner.breakaway': '역습!',
-  'banner.chain': '패스 ×{n}',
-  'banner.chainGoal': '{n}연속 패스 골!',
-  'banner.hatTrick': '해트트릭!',
-  'banner.speed': '{v} km/h',
-  'banner.best': '최고 기록!',
-  'banner.golden': '골든골',
-  'banner.oneOnOne': '1대1!',
-  'practice.early': '빨랐다!',
-  'practice.late': '늦었다!',
-  'practice.earlySub': '조금 더 모아서',
-  'practice.lateSub': '조금 일찍 떼기',
-  'practice.perfect': '퍼펙트 {n}/10',
-  'practice.tip': '막대가 금빛일 때 떼면 강슛',
 
   // ── 붓글씨 의성어 (feel.popupFrom 부터) ──
   'ono.light': '탁!',
@@ -335,7 +269,7 @@ export const TEXT = Object.freeze({
   'ono.scissor': '가위차기!',
   // 다시 보기 · 점수 꼬리표 (FEEL F-12 — gfx/replay.js)
   'replay.label': '다시 보기',
-  'replay.skip': '아무 버튼으로 넘기기',
+  'replay.skip': '아무 버튼이나 눌러 넘기기',
   'replay.kmh': '시속 {v}km',
   'replay.type.normal': '슛',
   'replay.type.perfect': '강슛',
@@ -388,13 +322,6 @@ export const TEXT = Object.freeze({
   'result.again': '다시 하기',
   'result.menu': '메뉴로',
   'result.again.lose': '한 판 더!',
-  'result.again.hint': '한 번 더 누르면 바로 킥오프',
-  'result.best': '신기록!',
-  'result.arcade.speed': '최고 슛 속도',
-  'result.arcade.perfect': '퍼펙트 슛',
-  'result.arcade.saves': '슈퍼 세이브',
-  'result.arcade.chain': '최장 연속 패스',
-  'result.arcade.kmh': '{v} km/h',
   'set.popupSize': '알림 크기',
   'set.popupSize.small': '작게',
   'set.popupSize.normal': '보통',
@@ -674,7 +601,7 @@ export const TEXT = Object.freeze({
   'set.scheme': '조작 방식',
   'set.scheme.football': '축구게임식',
   'set.scheme.classic': 'WASD 이동식',
-  'set.desc.scheme': '축구게임식: 방향키 이동, S 패스, A 로빙, W 스루, D 슛, E 달리기 (패드 A, X, Y, B, RT). WASD 이동식: WASD 이동, J 패스, K 슛, Shift 달리기.',
+  'set.desc.scheme': '축구게임식: 방향키, S 패스, A 로빙, W 스루, D 슛, E 달리기. WASD 이동식: J 패스, K 슛, Shift 달리기.',
   'touch.run': '달리기',
   'set.camera': '카메라 거리',
   'set.camera.near': '가까이',
@@ -712,19 +639,16 @@ const KEYS_FOOTBALL = Object.freeze({
   kb: Object.freeze({ A: 'S', B: 'D', C: 'C', S: 'Space', ULT: 'R', SW: 'Q', PAUSE: 'Esc', RUN: 'E를 누르고', LOB: 'A', THR: 'W', MOVE: '방향키', VIEW: 'V' }),
   pad: Object.freeze({ A: 'A', B: 'B', C: 'LT', S: 'RB', ULT: 'LB+RB', SW: 'LB', PAUSE: 'Start', RUN: 'RT를 누르고', LOB: 'X', THR: 'Y', MOVE: '왼쪽 스틱', VIEW: 'Back' }),
 });
-let keyScheme = 'classic';     // keyDevice(ctx) 가 부를 때마다 ctx.input.scheme 으로 맞춘다 (KEY_NAMES 의 kb · pad 가 이 방식의 이름)
+let keyScheme = 'classic';     // keyDevice(ctx) 가 ctx.input.scheme 으로 맞춘다
 
-/**
- * 키보드 · 게임패드 이름은 지금 조작 방식(축구게임식 · WASD 이동식)의 것이다 — keyDevice(ctx) 를 부르면 그 ctx 의 방식으로 맞춰진다.
- * 그래서 늘 쓰던 대로 `KEY_NAMES[keyDevice(ctx)]` · `tk(key, keyDevice(ctx))` 면 방식까지 맞는 이름이 나온다.
- */
+/** kb · pad 이름은 지금 조작 방식의 것 (keyDevice(ctx) 가 맞춘다) */
 export const KEY_NAMES = Object.freeze({
   get kb() { return (keyScheme === 'football' ? KEYS_FOOTBALL : KEYS_CLASSIC).kb; },
   get pad() { return (keyScheme === 'football' ? KEYS_FOOTBALL : KEYS_CLASSIC).pad; },
   touch: Object.freeze({ A: 'A', B: 'B', C: 'C', S: 'S', ULT: 'O', SW: '전환', PAUSE: '오른쪽 위 단추', RUN: '스틱을 끝까지 밀고', LOB: 'A 길게', THR: 'A 위로 밀기', MOVE: '왼쪽 스틱', VIEW: '' }),
 });
 
-/** 조작 방식 'football' | 'classic' 의 장치 이름표 (조작법 화면이 두 방식을 함께 보일 때) */
+/** 그 조작 방식 · 장치의 이름표 */
 export function keyNamesOf(scheme, device) {
   if (device === 'touch') return KEY_NAMES.touch;
   const set = scheme === 'football' ? KEYS_FOOTBALL : KEYS_CLASSIC;
@@ -752,9 +676,13 @@ export function clean(s) {
     .replace(/[\u2190-\u21FF\u2605\u2606\u203B]/g, '');
 }
 
+/** 타이틀 뒤에 받는 글자 표 (src/data/text_hud.js · text_help.js) */
+const EXTRA = Object.create(null);
+export function addText(table) { for (const k of Object.keys(table)) if (!(k in EXTRA)) EXTRA[k] = table[k]; }
+
 /** → 글자. vars 의 {이름} 을 채운다. 없는 열쇠는 열쇠 그대로 */
 export function t(key, vars) {
-  const s = Object.prototype.hasOwnProperty.call(TEXT, key) ? TEXT[key] : key;
+  const s = Object.prototype.hasOwnProperty.call(TEXT, key) ? TEXT[key] : (EXTRA[key] ?? key);
   if (!vars) return s;
   return s.replace(/\{(\w+)\}/g, (all, name) => (vars[name] !== undefined && vars[name] !== null ? String(vars[name]) : all));
 }

@@ -30,7 +30,7 @@
 
 export const BALL_DEFAULT = 'classic';
 export const BALL_PHYS_RANGE = 0.12;
-export const SIM_READS_BALL_PHYS = false;
+export const SIM_READS_BALL_PHYS = true;
 
 const P = (mass, drag, magnus, knuckle, bounce) => Object.freeze({ mass, drag, magnus, knuckle, bounce });
 const L = (o) => Object.freeze({ twist: 0, panel2: o.base, accents: [], seam: 0.5, seamW: 6, stitch: false, roughness: 0.5, sheen: 0, wear: 0, grain: 0, ...o, accents: Object.freeze([...(o.accents || [])]) });
@@ -47,7 +47,7 @@ export const BALLS = Object.freeze([
     id: 'laced_1930', name: '1930 끈 가죽 공', year: 1930, era: '가죽 · 끈',
     desc: '굵은 가죽끈으로 입구를 꿰맨 갈색 띠 가죽공. 무겁고 덜 휘며 덜 튄다.',
     look: L({ layout: 'strips12', motif: 'lace', base: '#a8703f', panel2: '#74462a', accents: ['#eadcbc', '#2e1a0e'], seam: 0.8, seamW: 7, stitch: true, roughness: 0.74, sheen: 0.06, wear: 0.85, grain: 0.9 }),
-    phys: P(1.12, 1.10, 0.88, 0.88, 0.89),
+    phys: P(1.12, 1.10, 0.89, 0.88, 0.89),   // magnus 0.88 → 0.89: 휨이 classic 의 −12.4% 로 한계를 넘어 줄임 (FOOTBALL2 6.4 의 5번, simtest ballphys BL2)
   }),
   Object.freeze({
     id: 'leather18_1954', name: '1954 18조각 가죽 공', year: 1954, era: '가죽 · 띠 18',

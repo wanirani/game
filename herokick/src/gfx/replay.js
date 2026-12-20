@@ -65,7 +65,7 @@ function mirror(dst, src, depth, top) {
 
 // 큰 순간의 겉모양 (클래스 머리말 rp- 다시 보기 · mm- 박자). 이 모듈과 함께 경기 장면에서 처음 받는다 — 타이틀의 받기에 들지 않게.
 //  ① 다시 보기의 위아래 띠(옻칠 검정 + 금박 가는 줄), '다시 보기' 딱지, 아래 한 줄(넣은 선수 | 슛 종류 | 빠르기)
-//  ② 점수 꼬리표와 점수판 숫자의 뜀 (F-12 ⑤, F-38 ②)   ③ 결과 화면의 박자 (F-38 ③): 제목 도장 → 점수 → 최우수 선수 → 기록 줄
+//  ② 점수 꼬리표와 점수판 숫자의 뜀 (F-12 ⑤, F-38 ②). 결과 화면의 박자(F-38 ③)는 ui/resultfx.js 의 몫이다 — 여기서 걸지 않는다
 // 띠의 높이(--rp-h) · 열림(--rp-k 0…1) · 꼬리표의 크기(--rp-s)는 아래 코드가 준다.
 // 페이지의 CSP(style-src 'self')는 <style> 을 막는다 → 만들어 붙이는 시트(adoptedStyleSheets)로 넣는다. 못 쓰는 브라우저는 띠 없이 다시 보기만 돈다.
 const CSS = `
@@ -83,33 +83,13 @@ const CSS = `
 .rp-skip{position:absolute;right:2.2%;color:#a8976a;font-family:var(--font-body, sans-serif);font-size:clamp(10px, 2vh, 16px);letter-spacing:.04em;opacity:0;transition:opacity .2s}
 .rp-skip.rp-on{opacity:1}
 .rp-stroke{position:absolute;left:-4%;top:calc(var(--rp-h, 8%) * var(--rp-k) - 1px);width:34%;height:calc(5px * var(--hk-scale,1));background:linear-gradient(90deg,#f1d78a 0%,#c9a24a 55%,rgba(201,162,74,0) 100%);clip-path:polygon(0 50%,6% 0,70% 12%,100% 46%,72% 70%,10% 100%);opacity:calc(var(--rp-k))}
-.rp-tag{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%) rotate(-4deg) scale(var(--rp-s,1));padding:.12em .7em .16em;color:#f7e3a1;font-weight:900;font-size:clamp(26px, 9.4vh, 84px);letter-spacing:.06em;white-space:nowrap;display:none;
+.rp-tag{position:absolute;left:50%;top:19.5%;transform:translate(-50%,-50%) rotate(-4deg) scale(var(--rp-s,1));padding:.12em .7em .16em;color:#f7e3a1;font-weight:900;font-size:clamp(26px, 9.4vh, 84px);letter-spacing:.06em;white-space:nowrap;display:none;
  background:linear-gradient(90deg,rgba(10,7,5,0) 0%,rgba(10,7,5,.86) 14%,rgba(10,7,5,.86) 86%,rgba(10,7,5,0) 100%);border-top:1px solid rgba(201,162,74,.8);border-bottom:1px solid rgba(201,162,74,.8);-webkit-text-stroke:calc(1.5px * var(--hk-scale,1)) #1a0f06;text-shadow:0 .06em 0 #000}
 .rp-tag.rp-lead{color:#ffd23c}
 .hk-replaying #hk-hud,.hk-replaying #hk-touch{opacity:0 !important}
 @keyframes mm-pulse { 0% { transform: scale(1); } 16% { transform: scale(1.5); color: #ffd23c; text-shadow: 0 0 .35em rgba(255,210,60,.95); } 100% { transform: scale(1); } }
 .hk-pulse-0 .hud-side-home + .hud-goals,
 .hk-pulse-1 .hud-mid + .hud-goals { animation: mm-pulse .5s cubic-bezier(.2,.9,.3,1) 2; }
-@keyframes mm-stamp { 0% { transform: scale(1.4) rotate(-3deg); opacity: 0; } 55% { transform: scale(.96) rotate(0deg); opacity: 1; } 100% { transform: scale(1); } }
-@keyframes mm-pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
-@keyframes mm-slide { 0% { transform: translateX(-34%); opacity: 0; } 80% { transform: translateX(2%); opacity: 1; } 100% { transform: translateX(0); } }
-@keyframes mm-row { 0% { transform: translateY(40%); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-.ui-result .ui-head { transform-origin: 12% 60%; animation: mm-stamp .33s cubic-bezier(.2,1.5,.4,1) both; }
-.ui-result .ui-sc-num { display: inline-block; animation: mm-pop .34s .34s cubic-bezier(.2,1.6,.4,1) both; }
-.ui-result .ui-mvp { animation: mm-slide .33s 1s cubic-bezier(.2,.9,.3,1) both; }
-.ui-result .ui-stats .ui-trow { animation: mm-row .2s both; }
-.ui-result .ui-stats .ui-trow:nth-child(1) { animation-delay: 1.33s; }
-.ui-result .ui-stats .ui-trow:nth-child(2) { animation-delay: 1.4s; }
-.ui-result .ui-stats .ui-trow:nth-child(3) { animation-delay: 1.47s; }
-.ui-result .ui-stats .ui-trow:nth-child(4) { animation-delay: 1.53s; }
-.ui-result .ui-stats .ui-trow:nth-child(5) { animation-delay: 1.6s; }
-.ui-result .ui-stats .ui-trow:nth-child(6) { animation-delay: 1.67s; }
-.ui-result .ui-stats .ui-trow:nth-child(7) { animation-delay: 1.73s; }
-.ui-result .ui-stats .ui-trow:nth-child(8) { animation-delay: 1.8s; }
-.ui-result .ui-stats .ui-trow:nth-child(n+9) { animation-delay: 1.87s; }
-@media (prefers-reduced-motion: reduce) {
-  .ui-result .ui-head, .ui-result .ui-sc-num, .ui-result .ui-mvp, .ui-result .ui-stats .ui-trow { animation: none; }
-}
 `;
 let sheetOn = null;                    // null = 아직 · true = 붙음 · false = 못 붙임
 function adoptSheet() {

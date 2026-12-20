@@ -2,10 +2,11 @@
 // 선수 전환 방식(수동 · 반자동 · 자동 · 수련) · 패스 방향 보조(스틱 원뿔) · 로빙이 막는 수비를 넘음 · 측면 크로스(머리 높이) ·
 // 크로스 헤딩/발리 · 슬라이딩 태클 방향과 자연스러운 돌기 · 어깨치기(Shift+J) 를 진짜 시뮬로 확인한다.
 //
-// 실행: node tools/simtest/controls_proof.mjs [--quick] [--only SW,PA,CR,TK,SG,ST,KB,DV,FZ] [--quiet]   (herokick 폴더에서. 실패가 있으면 종료 코드 1)
+// 실행: node tools/simtest/controls_proof.mjs [--quick] [--only SW,PA,CR,TK,SG,ST,KB,DV,FZ,CS] [--quiet]   (herokick 폴더에서. 실패가 있으면 종료 코드 1)
 //       node tools/simtest/controls_proof.mjs --browser [--br KPT] [--half 60]   진짜 브라우저: 축구게임식 키보드(K) · 패드 흉내(P) 한 쪽 반씩 · 터치(T).
 //         화면은 .work/controls_proof/br_*.png (HK_PROOF_OUT 로 바꿈). --only 와 함께 주면 sim 경우도 돈다.
 //   DV  장치 배치 (부록 B.5) · FZ  정지 중 입력 보존 (FEEL F-37)
+//   CS  카메라 기준 스틱 (FOOTBALL2 8.1): 진짜 gfx/camera.js 를 node 에서 (three 는 vendor/three 로 이어 준다 — runControls 가 미리 받는다)
 // tools/simtest.mjs 의 controls 묶음이 runControls() 를 부른다.
 //
 //   SW  C-SW-0…7  방식 이름 · 수동은 자동 전환 0 · 한 번 누름 = 공에 가장 먼저 닿는 동료 · 반자동 수비(상대 곁) · 흐른 공 · 공 가진 채 누름 ·
@@ -15,6 +16,7 @@
 //   TK  C-TK-1…7  30° 어긋난 슬라이딩 적중 · 돌기 ≤ 30°/틱, 뒤로 가지 않음 · 가로지르는 공 가진 선수 · 단계 순서 · Shift+J = 어깨치기 · 맞으면 GDD 7.4
 
 import { pathToFileURL } from 'node:url';
+import { register } from 'node:module';
 import { loadData, BALANCE } from '../../src/data/index.js';
 import { lineX, midX, wideZ } from '../../src/data/fieldmap.js'; // 44 × 28 기준 자리 → 지금 크기 (FOOTBALL2 1.3, 기준 크기에선 값 그대로)
 import { makeSim } from '../../src/sim/core.js';
@@ -24,7 +26,7 @@ import { FallbackAI } from '../../src/sim/fallback.js';
 import { claimRank, modeOf } from '../../src/sim/switching.js';
 import { checkEvent } from '../schema.mjs';
 import { setShotStat } from './shots.mjs';
-import { createInput, defaultBindings } from '../../src/core/input.js';
+import { createInput, defaultBindings, rotateStick } from '../../src/core/input.js';
 import { createSave } from '../../src/core/save.js';
 import { createBus } from '../../src/core/bus.js';
 import { inputDt, latch } from '../../src/sim/input.js';
@@ -1690,6 +1692,103 @@ function fzFreeze(R) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+// CS — 카메라 기준 스틱 (FOOTBALL2 8.1). 진짜 CameraDirector 를 경기에 붙여 stickYaw() 를 읽고, scenes/match.js 처럼
+//   장치 '위'(mz −1)를 rotateStick 으로 돌려 sim 에 넣는다. 이동 방향 = 카메라 앞쪽(보는 점 − 카메라 자리, 땅 위)과 3° 안.
+// ═════════════════════════════════════════════════════════════════════════════
+
+const CS_TOL_DEG = 3;
+const UP = Object.freeze({ ...N, mz: -1 });
+
+/** 시점 v · 사람 공격 방향 dir 의 경기 + 카메라. 30 프레임 따라가게 둔다 */
+function csRig(v, dir, { seed = 71 } = {}) {
+  const { idle } = sims();
+  const m = fbScene({ sim: idle, ball: 2, seed, scheme: 'classic' });
+  m.teams[0].dir = dir; m.teams[1].dir = -dir;
+  const cam = new CAMMOD.CameraDirector({ params: { camview: v } });
+  cam.resync(m);
+  for (let i = 0; i < 30; i++) cam.sync(m, 1, { dt: 1 / 60 });
+  return { sim: idle, m, cam };
+}
+const camFwd = (cam) => Math.atan2(cam._pose.look.x - cam._pose.pos.x, cam._pose.look.z - cam._pose.pos.z);
+
+/** 장치 스틱 dev 를 ticks 동안 (frame: 'camera' 면 stickYaw 로 돌림). 마지막 40틱의 이동 방향 · 요 · 해시 */
+function csDrive(rig, dev, { ticks = 60, frame = 'camera', each = null } = {}) {
+  const { sim, m, cam } = rig;
+  const me = m.teams[0].ctrl;
+  let x0 = 0, z0 = 0;
+  const cmd = { ...N };
+  for (let k = 0; k < ticks; k++) {
+    Object.assign(cmd, dev);
+    const yaw = frame === 'world' ? 0 : cam.stickYaw();
+    sim.step(m, [yaw ? rotateStick(cmd, yaw) : cmd]);
+    cam.sync(m, 1, { dt: 1 / 60 });
+    if (each) each(m, k + 1, cam);
+    if (k + 1 === ticks - 40) { x0 = m.players[me].x; z0 = m.players[me].z; }
+  }
+  const p = m.players[me];
+  return { head: Math.atan2(p.x - x0, p.z - z0), dist: Math.hypot(p.x - x0, p.z - z0), yaw: cam.stickYaw(), hash: sim.hashMatch(m), me };
+}
+
+function csStick(R) {
+  const views = ['diagonal', 'broadcast', 'close'];
+  let n = 0;
+  for (const v of views) {
+    for (const dir of [1, -1]) {
+      n += 1;
+      const rig = csRig(v, dir);
+      const fwd = camFwd(rig.cam);
+      const yaw0 = rig.cam.stickYaw();
+      const r = csDrive(rig, UP);
+      const err = Math.abs(wrap(r.head - fwd)) / DEG;
+      R.check(`CS${n}`, `${v} · 사람 공격 ${dir > 0 ? '+X' : '−X'}: 장치 '위' 60틱 → 이동 방향이 카메라 앞쪽과 ${CS_TOL_DEG}° 안`,
+        err <= CS_TOL_DEG && r.dist > 2,
+        `요 ${f1(yaw0 / DEG)}° · 카메라 앞 ${f1(fwd / DEG)}° · 이동 ${f1(r.head / DEG)}° (어긋남 ${f2(err)}°, 40틱 ${f1(r.dist)} m)`);
+    }
+  }
+  // CS7 'world' = 예전과 같다: 돌리지 않은 입력과 같은 해시 · 대각에서도 경기장 위(−Z)로. 설정 키 검증 (save.js)
+  {
+    const a = csDrive(csRig('diagonal', 1), UP, { frame: 'world' });
+    const { idle } = sims();
+    const m = fbScene({ sim: idle, ball: 2, seed: 71, scheme: 'classic' });
+    m.teams[0].dir = 1; m.teams[1].dir = -1;
+    for (let k = 0; k < 60; k++) idle.step(m, [{ ...UP }]);
+    const raw = idle.hashMatch(m);
+    const err = Math.abs(wrap(a.head - Math.PI)) / DEG;
+    const sv = createSave({ storage: null });
+    const def = sv.settings.stickFrame;
+    sv.setSetting('stickFrame', 'world');
+    const okW = sv.settings.stickFrame === 'world';
+    sv.setSetting('stickFrame', 'sideways');
+    const okBad = sv.settings.stickFrame !== 'sideways';
+    const same = rotateStick({ ...UP }, 0);
+    R.check('CS7', "설정 'world': 돌리지 않는다 (대각에서도 경기장 위 −Z, 돌리지 않은 입력과 같은 해시). 기본은 'camera', 모르는 값은 받지 않음",
+      a.hash === raw && err < 0.5 && def === 'camera' && okW && okBad && same.mx === 0 && same.mz === -1,
+      `world 이동 ${f1(a.head / DEG)}° · 해시 ${a.hash === raw ? '같음' : '다름'} · 기본 ${def} · world 저장 ${okW} · 'sideways' 거절 ${okBad}`);
+  }
+  // CS8 연출 샷(컷인)이 화면을 잡은 동안은 요가 그대로: 대각 +X 에서 샷을 건 뒤 공격 방향을 뒤집어도(따라가기 요는 −26°) 샷 동안 stickYaw 는 처음 값
+  {
+    const rig = csRig('diagonal', 1);
+    const yaw0 = rig.cam.stickYaw();
+    const shot = Object.keys(CAMMOD.SHOTS)[0];
+    const cut = rig.cam.cut(shot, { by: rig.m.teams[0].ctrl, seconds: 1 });
+    rig.m.teams[0].dir = -1; rig.m.teams[1].dir = 1;
+    let held = true, maxDev = 0, during = 0;
+    for (let i = 0; i < 40; i++) {
+      rig.cam.sync(rig.m, 1, { dt: 1 / 60 });
+      if (rig.cam._cur) { during += 1; const d = Math.abs(rig.cam.stickYaw() - yaw0); if (d > maxDev) maxDev = d; if (d > 1e-9) held = false; }
+    }
+    for (let i = 0; i < 120 && rig.cam._cur; i++) rig.cam.sync(rig.m, 1, { dt: 1 / 60 });
+    for (let i = 0; i < 90; i++) rig.cam.sync(rig.m, 1, { dt: 1 / 60 });
+    const after = rig.cam.stickYaw();
+    // 같은 입력 기록 = 같은 결과 (돌림은 sim 앞에서만 — 두 번 돌려 해시 비교)
+    const h1 = csDrive(csRig('close', -1), UP).hash, h2 = csDrive(csRig('close', -1), UP).hash;
+    R.check('CS8', '컷인 · 연출 샷 동안 stickYaw 는 마지막 따라가기 요 그대로, 샷이 끝나면 새 방향을 따른다. 같은 장치 입력 = 같은 해시',
+      cut && during > 0 && held && Math.abs(after + yaw0) < 0.02 && h1 === h2,
+      `샷 '${shot}' ${during}프레임 동안 요 ${f1(yaw0 / DEG)}° (최대 어긋남 ${f2(maxDev / DEG)}°) → 샷 뒤 ${f1(after / DEG)}° · 해시 ${h1 === h2 ? '같음' : '다름'}`);
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
 // BR — 진짜 브라우저 (--browser): 축구게임식 키보드 한 쪽 반 · 엑스박스 패드 흉내 한 쪽 반 · 터치 844 × 390
 //   키보드 · 패드 봇은 페이지 안에서 돈다 (window 의 keydown/keyup · navigator.getGamepads 흉내 → core/input.js 가 그대로 받는다).
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1926,7 +2025,18 @@ async function touchProof(R, browser, base) {
 
 export async function runControls(opts = {}) {
   await loadData();
+  if (!opts.only || opts.only.includes('CS')) await loadCameraModule();
   return runControlsSync(opts);
+}
+
+/** CS 가 쓰는 진짜 카메라 (src/gfx/camera.js). 브라우저의 import map 대신 'three' → vendor/three/three.module.js 로 잇는 고리를 단다 */
+let CAMMOD = null;
+export async function loadCameraModule() {
+  if (CAMMOD) return CAMMOD;
+  const V = new URL('../../vendor/three/', import.meta.url).href;
+  register('data:text/javascript,' + encodeURIComponent(`const V=${JSON.stringify(V)};export async function resolve(s,c,n){if(s==='three')return{url:V+'three.module.js',shortCircuit:true};if(s.startsWith('three/addons/'))return{url:V+'addons/'+s.slice(13),shortCircuit:true};return n(s,c);}`));
+  CAMMOD = await import('../../src/gfx/camera.js');
+  return CAMMOD;
 }
 
 /** 데이터가 이미 올라온 뒤(simtest.mjs) 부르는 동기 판. */
@@ -1970,6 +2080,11 @@ export function runControlsSync({ quick = false, only = null, quiet = false } = 
   if (want('FZ')) {
     R.head('FZ — 정지 중 입력 보존 (FEEL F-37)');
     fzFreeze(R);
+  }
+  if (want('CS')) {
+    R.head('CS — 카메라 기준 스틱 (FOOTBALL2 8.1)');
+    if (CAMMOD) csStick(R);
+    else if (!quiet) console.log('  (CS 건너뜀: 카메라 모듈은 runControls 나 controls_proof.mjs 로 돌릴 때 받는다)');
   }
   R.seconds = (Date.now() - t0) / 1000;
   return R;

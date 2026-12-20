@@ -99,7 +99,8 @@ function defaultAway(homeId) {
 }
 
 /**
- * 수련 과제 경기의 createMatch 설정 (8.1절). opts = { home: teamId|Dream(toTeam), away, pitch: 'grass', device: 'kb', seed, cutin }.
+ * 수련 과제 경기의 createMatch 설정 (8.1절). opts = { home: teamId|Dream(toTeam), away, pitch: 'grass', device: 'kb', seed, cutin, ball }.
+ * ball = 경기 공 id (FOOTBALL2 6.3 — 없거나 모르는 id 면 sim 이 기본 공으로. 시범은 넘기지 않는다).
  * 자동 전환은 'assist'(공을 가진 동료로만) 로 고정한다 — 과제 중에 조종 선수가 멋대로 바뀌지 않게.
  */
 export function drillConfig(drillId, opts = {}) {
@@ -118,6 +119,7 @@ export function drillConfig(drillId, opts = {}) {
     mode: 'practice',
     options,
     practice: { infiniteKi: d.infiniteKi, dummy: d.dummy, noClock: true },
+    ...(typeof opts.ball === 'string' ? { ball: opts.ball } : {}),
   };
 }
 
@@ -127,7 +129,7 @@ export function drillIntent(drillId, opts = {}) {
 }
 
 /**
- * 자유 연습의 설정. opts = { home, away, pitch, device, seed, dummy: 'still'|'defend'|'attack', infiniteKi, autoSwitch, cutin, hazards }.
+ * 자유 연습의 설정. opts = { home, away, pitch, device, seed, dummy: 'still'|'defend'|'attack', infiniteKi, autoSwitch, cutin, hazards, ball }.
  * 시계 없음 · 기력 무한(끌 수 있다) · 허수아비 셋 중 하나 (GDD 16.1).
  */
 export function practiceConfig(opts = {}) {
@@ -148,6 +150,7 @@ export function practiceConfig(opts = {}) {
     mode: 'practice',
     options,
     practice: { infiniteKi: opts.infiniteKi === undefined ? PR.infiniteKiDefault : !!opts.infiniteKi, dummy, noClock: true },
+    ...(typeof opts.ball === 'string' ? { ball: opts.ball } : {}),
   };
 }
 
