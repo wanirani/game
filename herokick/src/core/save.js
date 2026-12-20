@@ -25,9 +25,19 @@ export function defaultSettings() {
     introVideo: true,             // 타이틀의 인트로 영상 (끄면 로고 등장만 — ui/screens/title.js)
     reduceFlash: false,           // 번쩍임 줄이기 (FEEL F-27): 전체 화면 섬광을 절반으로, 흰 섬광은 가장자리만 (gfx/fx)
     replay: 'goal',               // 다시 보기 (FEEL F-12): 'off' | 'goal' 골만 | 'goalSave' 골과 선방 (경기 설정 options.replay · gfx/replay.js)
+    popupSize: 'normal',          // 칭찬 팝업 · 알림 글자 크기 (FEEL F-17 · F-33): 'small' | 'normal' | 'big' (ui/notices.js)
+    commentary: false,            // 해설 자막 띠 (FEEL F-18, 기본 꺼짐): 켜면 화면 아래에 해설 한 줄 (ui/notices.js)
     touch: { size: 1, opacity: BALANCE.touch.opacity },
     keys: null,
     pad: null,
+    // 조작 방식 (FOOTBALL2 부록 B.5): 'football' 축구게임식(기본) | 'classic' WASD 이동식. 경기 설정 cfg.controlScheme 으로 간다 (scenes/match.js).
+    // 옮김: 이 칸이 없는 옛 저장은 키를 바꾼 적이 있으면(keys · pad) 'classic', 아니면 기본값 (mergeSettings)
+    controlScheme: BALANCE.input.schemeDefault,
+    // 스틱 기준 (FOOTBALL2 8.1): 'camera' 화면 위 = 스틱 위(기본) | 'world' 경기장 좌표 그대로. scenes/match.js 가 장치 입력을 sim 에 넘기기 직전에 돌린다
+    stickFrame: BALANCE.input.stickFrame,
+    // 첫 경기 안내 (부록 B.4 · 4.5): 본 것은 true. intro = 이동 · 패스 · 슛 · 달리기 · 전환 다섯 줄, gauge = 첫 차지의 '금색에서 떼면 강슛' (ui/hud.js).
+    // 조작법 화면의 '안내 다시 보기' 가 둘 다 false 로 돌린다
+    tips: { intro: false, gauge: false },
   };
 }
 
@@ -70,10 +80,15 @@ const RULES = Object.freeze({
   introVideo: bool,
   reduceFlash: bool,
   replay: oneOf(['off', 'goal', 'goalSave']),
+  popupSize: oneOf(['small', 'normal', 'big']),
+  commentary: bool,
   'touch.size': num(BALANCE.touch.sizeScale[0], BALANCE.touch.sizeScale[1]),
   'touch.opacity': num(0.2, 1),
   keys: objOrNull,
   pad: objOrNull,
+  controlScheme: oneOf(BALANCE.input.schemes),
+  stickFrame: oneOf(['camera', 'world'], { field: 'world' }),
+  'tips.intro': bool, 'tips.gauge': bool,
 });
 
 /** 설정 하나를 거른다 → 받을 값 | undefined (모르는 열쇠 · 틀린 값) */
@@ -86,6 +101,8 @@ export function cleanSetting(key, value) {
 function mergeSettings(base, stored) {
   const out = base;
   if (!isPlainObject(stored)) return out;
+  // 조작 방식 옮김: 옛 저장에 칸이 없고 바꾼 키가 있으면 그 사람의 손에 익은 WASD 이동식을 그대로 둔다
+  if (!('controlScheme' in stored) && (isPlainObject(stored.keys) || isPlainObject(stored.pad))) out.controlScheme = 'classic';
   for (const k of Object.keys(base)) {
     if (k === 'v' || !(k in stored)) continue;
     const def = base[k];

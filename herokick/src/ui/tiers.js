@@ -1,0 +1,435 @@
+// src/ui/tiers.js — 알림 티어와 빈도 상한 · 칭찬 팝업 고르기 · 해설 열쇠 고르기 · 찬스 상태 (FEEL_SPEC F-16 · F-17 · F-18 · F-19). 담당 ui-hud.
+//
+// 순수 함수만 둔다(DOM · 소리 · 시간 함수 없음). 시간은 match.tick(실제 틱)으로만 잰다 — 같은 사건 줄이면 같은 답.
+// feelprobe sim 이 node 에서 noticeTier 를 불러 N1–N4 를 센다. 그림은 src/ui/notices.js 가 그린다.
+//
+//   noticeTier(ev, match, state)  → null | { tier 1…4, key, vars, team, side 'center'|'mine'|'theirs'|'hit', cls 'B'|'A'|'S', ticks, delay, … }
+//     T1 가운데 크게 (골 · 자책골 · 골든골 · 버저비터 · 경기 끝) · T2 위 가운데 (첫 킥오프 · 골든골 단계 · 맞대결 · GK 프롬프트)
+//     T3 칭찬 팝업 (F-17: 사람 팀은 왼쪽, 상대는 오른쪽에 A 등급만) · T4 상황 알림 (탈취 · 경기장 경고 첫 번째 · 기력 부족)
+//     높은(같은) 티어가 떠 있으면 낮은 것은 대기열 1개에서 queueTicks 까지만 기다린다 → 더 기다려야 하면 null(버림), 아니면 delay.
+//     state 를 주지 않으면 경기마다 하나씩 스스로 만든다. 두 번째 인자로 { match, humanTeam } 를 줘도 된다(feelprobe).
+//   commentaryPick(ev, match, state) → null | { key, prio, interrupt, vars } — noticeTier 가 같은 사건을 먼저 본 뒤에 부른다.
+//   CommentaryGate — 해설의 간격(전체 3.5초 · 같은 열쇠 20초 · 대기열 1개 0.8초 · 골 · 격돌은 끼어든다).
+//   chanceLevel(match, team) → 0 | 1 | 2 (찬스 1 · 1대1) — 공 가진 선수의 자리 · 방향 · 상대 위치만 본다.
+
+import { BALANCE } from '../data/index.js';
+
+const F = BALANCE.feel || {};
+const NT = F.notices || {};
+const PR = F.praise || {};
+const CM = F.commentary || {};
+const TS = F.tension || {};
+const TK = NT.ticks || { T1: 105, T2: 60, T3: 48, T4: 48 };
+const QUEUE = NT.queueTicks ?? 48;
+
+const AERIAL = { volley: 'banner.volley', header: 'banner.header', diving: 'banner.diving', scissor: 'banner.scissor', overhead: 'banner.overhead' };
+const STYLE = { curl: 'banner.curl', knuckle: 'banner.knuckle', chip: 'banner.chip' };
+const CLASH_SAVE = { catch: 'banner.catch', parry: 'banner.parry', reflect: 'banner.reflect', perfectReflect: 'banner.perfectReflect', deadDrop: 'banner.deadDrop' };
+const DENY = { ki: 1, zone: 1 };
+
+/** 사람 팀 번호 (없으면 −1). 둘 다 사람이면 앞 팀 */
+export function humanTeamOf(match) {
+  const T = match && match.teams;
+  if (!T) return -1;
+  for (let i = 0; i < T.length; i++) if (T[i] && T[i].human >= 0) return i;
+  return -1;
+}
+
+/** 경기 하나의 알림 상태 (칭찬 · 연계 · 기록도 여기서 센다) */
+export function newNoticeState(humanTeam = -1) {
+  return {
+    humanTeam,
+    mine: humanTeam >= 0 ? humanTeam : 0,      // 왼쪽(내 편)으로 보이는 팀. 관전이면 홈 팀
+    center: { tier: 0, until: -1 },
+    side: [{ until: -1, cls: '', last: -1e9 }, { until: -1, cls: '', last: -1e9 }],
+    anyLast: -1e9,
+    bottom: { until: -1 },
+    keyLast: Object.create(null),
+    kickoffShown: Object.create(null),
+    hazardSeen: Object.create(null),
+    stealLast: -1e9,
+    deniedLast: -1e9,
+    chain: { team: -1, n: 0 },
+    chainMax: [0, 0],
+    regain: { team: -1, tick: -1e9, own: false },
+    lastShot: { team: -1, by: -1, tick: -1e9, onTarget: false },
+    goalsBy: Object.create(null),
+    score: [0, 0],
+    stats: [{ speed: 0, perfect: 0, superSaves: 0, chain: 0, goals: 0 }, { speed: 0, perfect: 0, superSaves: 0, chain: 0, goals: 0 }],
+    bestKmh: 0,
+    lastGoal: null,
+  };
+}
+
+const SELF = new WeakMap();
+function stateFor(match, humanTeam) {
+  let s = SELF.get(match);
+  if (!s) { s = newNoticeState(humanTeam); SELF.set(match, s); }
+  return s;
+}
+
+function teamOf(match, id) {
+  const p = match.players && match.players[id];
+  return p ? p.team : -1;
+}
+
+const kmh = (v) => Math.round((Number(v) || 0) * 3.6);
+
+/** 사건을 보고 연계 · 되찾기 · 슛 · 골 · 기록을 센다 (알림이 없어도 언제나) */
+function observe(st, ev, match) {
+  const tick = match.tick | 0;
+  switch (ev.type) {
+    case 'possession': {
+      const ch = st.chain;
+      if (ev.team !== ch.team) { ch.team = ev.team; ch.n = 0; }
+      if (ev.how !== 'kickoff' && ev.prevTeam !== ev.team && ev.team >= 0) {
+        const p = match.players[ev.player];
+        const dir = ev.team === 0 ? 1 : -1;
+        st.regain.team = ev.team; st.regain.tick = tick; st.regain.own = !!p && p.x * dir < 0;
+        st.regain.crossed = false;
+      }
+      break;
+    }
+    case 'kickoff': st.chain.team = -1; st.chain.n = 0; st.regain.team = -1; break;
+    case 'passDone': {
+      const tm = teamOf(match, ev.by);
+      const ch = st.chain;
+      if (tm !== ch.team) { ch.team = tm; ch.n = 0; }
+      ch.n++;
+      if (tm >= 0) { if (ch.n > st.chainMax[tm]) st.chainMax[tm] = ch.n; if (ch.n > st.stats[tm].chain) st.stats[tm].chain = ch.n; }
+      break;
+    }
+    case 'shot': {
+      const ls = st.lastShot;
+      ls.team = ev.team; ls.by = ev.by; ls.tick = tick; ls.onTarget = !!ev.onTarget; ls.kind = ev.kind;
+      const s = ev.team >= 0 ? st.stats[ev.team] : null;
+      const k = kmh(ev.speed);
+      if (s) { if (k > s.speed) s.speed = k; if (ev.perfect) s.perfect++; }
+      break;
+    }
+    case 'save': if (ev.super) { const tm = teamOf(match, ev.gk); if (tm >= 0) st.stats[tm].superSaves++; } break;
+    case 'clash': if (ev.stage === 'result' && ev.result && ev.result !== 'goal') { const tm = teamOf(match, ev.gk); if (tm >= 0) st.stats[tm].superSaves++; } break;
+    case 'goal': {
+      const prev = st.score.slice();
+      if (Array.isArray(ev.score)) { st.score[0] = ev.score[0]; st.score[1] = ev.score[1]; } else if (ev.team >= 0) st.score[ev.team]++;
+      let n = 0;
+      if (!ev.own && ev.scorer >= 0) { n = (st.goalsBy[ev.scorer] || 0) + 1; st.goalsBy[ev.scorer] = n; }
+      if (ev.team >= 0) st.stats[ev.team].goals++;
+      const lead = (s) => Math.sign(s[0] - s[1]);
+      st.lastGoal = { n, chain: st.chain.team === ev.team ? st.chain.n : 0, tie: st.score[0] === st.score[1], comeback: lead(prev) !== 0 && lead(st.score) !== 0 && lead(prev) !== lead(st.score) };
+      st.chain.team = -1; st.chain.n = 0;
+      break;
+    }
+    default: break;
+  }
+}
+
+/** 사건 → 알림 후보 (빈도 상한 앞) */
+function classify(ev, match, st) {
+  const hum = st.humanTeam;
+  const practice = !!(match.cfg && match.cfg.mode === 'practice');
+  switch (ev.type) {
+    case 'goal': {
+      const g = st.lastGoal || {};
+      const chainN = g.chain >= (PR.chainGoal ?? 5) ? g.chain : 0;
+      return {
+        tier: 1, key: ev.own ? 'banner.ownGoal' : 'banner.goal', team: ev.team, side: 'center', cls: 'S',
+        ticks: (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.bannerTicks) || TK.T1,
+        scorer: ev.scorer, own: !!ev.own, chain: chainN, hatTrick: !ev.own && g.n === (PR.hatTrick ?? 3), force: true,
+      };
+    }
+    case 'golden': return ev.stage === 0 ? { tier: 1, key: 'banner.golden.0', side: 'center', cls: 'S', color: '#FFD23C' }
+      : { tier: 2, key: 'banner.golden.' + ev.stage, side: 'center', cls: 'A', color: '#FFD23C' };
+    case 'clock': return ev.kind === 'buzzer' ? { tier: 1, key: 'banner.buzzer', side: 'center', cls: 'S', color: '#FF6A4A' } : null;
+    case 'whistle': return ev.kind === 'full' ? { tier: 1, key: 'banner.full', side: 'center', cls: 'S' } : null;   // 하프는 하프타임 판이 크게 보인다
+    case 'kickoff': {
+      const per = match.period || 1;
+      if (practice || st.kickoffShown[per] || !(NT.kickoffPeriods || [1]).includes(per)) { st.kickoffShown[per] = true; return null; }
+      st.kickoffShown[per] = true;
+      return { tier: 2, key: 'banner.kickoff', side: 'center', cls: 'A' };
+    }
+    case 'duel': return { tier: 2, key: 'banner.duel', side: 'center', cls: 'A', color: '#FFD23C' };
+    case 'gkPrompt': {
+      const T = match.teams && match.teams[ev.team];
+      if (!T || T.human < 0) return null;
+      if (ev.stage === 'show') return { tier: 2, key: 'banner.prompt', side: 'center', cls: 'A', color: '#FFE27A', ticks: 50, prompt: true };
+      if (ev.stage === 'press' && ev.grade) return { tier: 2, key: 'banner.grade.' + ev.grade, side: 'center', cls: 'A', ticks: 50 };
+      if (ev.stage === 'expire') return { tier: 2, key: 'banner.grade.miss', side: 'center', cls: 'A', ticks: 50 };
+      return null;
+    }
+    case 'clash': {
+      if (ev.stage !== 'result' || !ev.result || ev.result === 'goal' || !CLASH_SAVE[ev.result]) return null;   // 시작은 컷인이 '격돌!' 을 찍는다
+      return { tier: 3, key: CLASH_SAVE[ev.result], team: teamOf(match, ev.gk), cls: 'A', pk: 'clashSave', at: ev.gk };
+    }
+    case 'save': {
+      const tm = teamOf(match, ev.gk);
+      if (ev.super || ev.kind === 'special') return { tier: 3, key: 'banner.superSave', team: tm, cls: 'A', pk: 'superSave', at: ev.gk };
+      const key = ev.kind === 'smother' ? 'banner.smother' : 'banner.save';
+      return { tier: 3, key, team: tm, cls: 'B', pk: 'save', at: ev.gk };
+    }
+    case 'shot': {
+      const tm = ev.team;
+      const sp = Number(ev.speed) || 0;
+      let key = null; let cls = 'B'; let pk = null; let speed = false;
+      if (ev.perfect) { key = 'banner.perfect'; cls = 'A'; pk = 'perfect'; speed = true; }
+      else if (ev.kind === 'overhead') { key = AERIAL.overhead; cls = 'A'; pk = 'overhead'; speed = true; }
+      else if (ev.onTarget && AERIAL[ev.kind]) { key = AERIAL[ev.kind]; pk = 'aerial'; speed = true; }
+      else if (ev.onTarget && STYLE[ev.style]) { key = STYLE[ev.style]; pk = 'style'; }
+      else if (ev.onTarget && ev.band === 'full' && sp >= (PR.powerSpeed ?? 27)) { key = 'banner.perfectShot'; pk = 'power'; speed = true; }
+      else if (ev.onTarget && st.regain.team === tm && st.regain.own && (match.tick | 0) - st.regain.tick <= (PR.breakawaySec ?? 5) * 60) { key = 'banner.breakaway'; pk = 'breakaway'; }
+      if (!key) return null;
+      const k = kmh(sp);
+      const best = speed && k > st.bestKmh;
+      if (speed && k > st.bestKmh) st.bestKmh = k;
+      return { tier: 3, key, team: tm, cls, pk, at: ev.by, kmh: speed ? k : 0, best };
+    }
+    case 'ballPost': {
+      const ls = st.lastShot;
+      const tm = (match.tick | 0) - ls.tick < 180 ? ls.team : (match.ball ? match.ball.lastTouchTeam : -1);
+      return tm >= 0 ? { tier: 3, key: 'banner.post', team: tm, cls: 'A', pk: 'post' } : null;
+    }
+    case 'nearMiss': return { tier: 3, key: 'banner.nearMiss', team: teamOf(match, ev.by), cls: 'A', pk: 'nearMiss', at: ev.by };
+    case 'oneTwo': return { tier: 3, key: 'banner.oneTwo', team: teamOf(match, ev.a), cls: 'B', pk: 'oneTwo', at: ev.a };
+    case 'beat': return { tier: 3, key: 'banner.beat', team: teamOf(match, ev.by), cls: 'B', pk: 'beat', at: ev.by };
+    case 'tackle':
+      if (ev.result !== 'clean' && ev.result !== 'ball') return null;
+      return ev.perfect ? { tier: 3, key: 'banner.perfectTackle', team: teamOf(match, ev.by), cls: 'A', pk: 'perfectTackle', at: ev.by }
+        : { tier: 3, key: 'banner.niceTackle', team: teamOf(match, ev.by), cls: 'B', pk: 'tackle', at: ev.by };
+    case 'pass': {
+      if (!ev.oneTouch || !ev.perfect) return null;
+      const tm = teamOf(match, ev.by);
+      return st.chain.team === tm && st.chain.n >= 2 ? { tier: 3, key: 'banner.oneTouch', team: tm, cls: 'B', pk: 'oneTouch', at: ev.by } : null;
+    }
+    case 'combo': return ev.count >= 3 ? { tier: 3, key: 'banner.combo', vars: { n: ev.count }, team: teamOf(match, ev.by), cls: ev.count >= 4 ? 'A' : 'B', pk: 'combo', side: 'hit', at: ev.victim } : null;
+    case 'perfectDodge': return { tier: 3, key: 'banner.perfectDodge', team: teamOf(match, ev.by), cls: 'A', pk: 'dodge', at: ev.by, color: '#6FD6FF' };
+    case 'steal': {
+      if (hum < 0) return null;
+      const by = teamOf(match, ev.by); const from = teamOf(match, ev.from);
+      if (by !== hum && from !== hum) return null;
+      if (!(NT.stealHow || []).includes(ev.how)) return null;
+      const t = match.tick | 0;
+      if (t - st.stealLast < (NT.stealGapTicks ?? 480)) return null;
+      st.stealLast = t;
+      return { tier: 4, key: 'banner.steal', team: by, cls: 'B', icon: 'steal' };
+    }
+    case 'hazard': {
+      if (ev.stage !== 'warn' || !['meteor', 'vent', 'tide', 'gust'].includes(ev.kind)) return null;
+      const t = match.tick | 0;
+      const seen = st.hazardSeen[ev.kind];
+      if (seen !== undefined && (NT.hazardTextOnce !== false || t - seen < (NT.hazardGapTicks ?? 1200))) { st.hazardSeen[ev.kind] = seen; return null; }
+      st.hazardSeen[ev.kind] = t;
+      return { tier: 4, key: 'banner.hazard.' + ev.kind, cls: 'B', icon: 'hazard', color: '#FF9A3C' };
+    }
+    case 'specialDenied': {
+      const p = match.players[ev.by];
+      if (!p || !(p.ctrl >= 0) || !DENY[ev.reason]) return null;
+      const t = match.tick | 0;
+      if (t - st.deniedLast < (NT.deniedGapTicks ?? 240)) return null;
+      st.deniedLast = t;
+      return { tier: 4, key: 'banner.denied.' + ev.reason, cls: 'B', icon: 'ki', color: '#C9CED8' };
+    }
+    default: return null;
+  }
+}
+
+/** 빈도 상한 · 자리 · 대기열 → 낼 알림 | null */
+function admit(c, st, tick) {
+  const C = st.center;
+  const cLeft = C.until - tick;
+  c.ticks = c.ticks || TK['T' + c.tier] || 48;
+  c.delay = 0;
+  if (c.tier <= 2) {
+    if (cLeft > 0 && !(c.force && c.tier <= C.tier) && !(c.tier < C.tier)) {
+      if (cLeft > QUEUE) return null;
+      c.delay = cLeft;
+    }
+    C.tier = c.tier; C.until = tick + c.delay + c.ticks;
+    return c;
+  }
+  if (cLeft > QUEUE) return null;                     // T1 · T2 가 떠 있다 → 기다려도 못 낸다
+  const cDelay = cLeft > 0 ? cLeft : 0;
+  if (c.tier === 4) {
+    const B = st.bottom;
+    const bl = B.until - tick;
+    if (bl > QUEUE) return null;
+    c.delay = Math.max(cDelay, bl > 0 ? bl : 0);
+    B.until = tick + c.delay + c.ticks;
+    return c;
+  }
+  // T3 칭찬: 내 편은 왼쪽, 상대는 오른쪽 A 만
+  const mine = c.team === st.mine || c.team < 0;
+  if (!mine && c.cls === 'B') return null;
+  c.side = c.side === 'hit' ? 'hit' : mine ? 'mine' : 'theirs';
+  const S = st.side[mine ? 0 : 1];
+  const pk = c.pk || c.key;
+  const kg = (PR.keyGap && PR.keyGap[pk]) ?? PR.keyGapTicks ?? 1200;
+  if (st.keyLast[pk] !== undefined && tick - st.keyLast[pk] < kg) return null;
+  const big = c.cls === 'A' || c.cls === 'S';
+  if (!big && tick - st.anyLast < (PR.anyGapTicks ?? 150)) return null;
+  if (!big && tick - S.last < (PR.sideGapTicks ?? 210)) return null;
+  const sl = S.until - tick;
+  let delay = cDelay;
+  if (sl > 0 && !(big && S.cls === 'B')) {
+    if (sl > QUEUE) return null;
+    delay = Math.max(delay, sl);
+  }
+  c.delay = delay;
+  S.until = tick + delay + c.ticks; S.cls = c.cls; S.last = tick;
+  st.anyLast = tick;
+  st.keyLast[pk] = tick;
+  return c;
+}
+
+/**
+ * 사건 하나 → 낼 알림 | null. match 대신 { match, humanTeam } 를 줘도 된다 (feelprobe). state 가 없으면 경기마다 하나.
+ * 돌려준 객체는 새것이다(알림은 드물다 — 프레임마다 부르지 않는다).
+ */
+export function noticeTier(ev, matchOrCtx, state) {
+  if (!ev) return null;
+  let match = matchOrCtx;
+  let st = state;
+  if (match && match.match && !match.players) { const c = match; match = c.match; if (!st && match) st = stateFor(match, Number.isInteger(c.humanTeam) ? c.humanTeam : humanTeamOf(match)); }
+  if (!match || !match.players) return null;
+  if (!st) st = stateFor(match, humanTeamOf(match));
+  observe(st, ev, match);
+  const c = classify(ev, match, st);
+  return c ? admit(c, st, match.tick | 0) : null;
+}
+
+// ── 해설 (F-18) ───────────────────────────────────────────────────────────────
+
+/** 해설 열쇠의 우선순위 (명세 표). 지금 있는 16열쇠는 해설이 소리를 낸다(audio/matchfx) — 여기서는 자막만 */
+export const COMMENT_PRIO = Object.freeze({
+  kickoff: 60, goal: 100, ownGoal: 100, golden: 95, judge: 90, clash: 90, catch: 80, parry: 80, reflect: 80, perfectReflect: 85,
+  buzzer: 95, duel: 70, half: 60, full: 90, win: 100, lose: 100,
+  chance: 30, oneOnOne: 60, perfectShot: 70, powerShot: 50, volley: 70, overhead: 70, header: 70, superSave: 85, post: 80,
+  nearMiss: 75, wide: 30, oneTwo: 50, beat: 45, chain5: 45, cleanTackle: 40, breakaway: 50, equalizer: 70, comeback: 70,
+  last60: 60, last30: 60, lastChance: 60, chip: 70, firstSpecial: 65, hatTrick: 90,
+});
+const INTERRUPT = new Set(['goal', 'ownGoal', 'golden', 'clash', 'buzzer', 'win', 'lose', 'full', 'hatTrick']);
+const VOICED = new Set(['kickoff', 'goal', 'ownGoal', 'golden', 'judge', 'clash', 'catch', 'parry', 'reflect', 'perfectReflect', 'buzzer', 'duel', 'half', 'full', 'win', 'lose']);
+
+const cand = (key, vars, at) => ({ key, prio: COMMENT_PRIO[key] || 10, interrupt: INTERRUPT.has(key), voiced: VOICED.has(key), vars: vars || null, at: at || 0 });
+
+/** 사건 → 해설 후보 | null. 같은 사건을 noticeTier 가 먼저 본 뒤에 부른다(연계 · 득점 수를 그쪽이 센다) */
+export function commentaryPick(ev, match, st) {
+  if (!ev || !match || !st) return null;
+  const tick = match.tick | 0;
+  switch (ev.type) {
+    case 'kickoff':
+      if (match.period === 3 || st.annKickP === match.period) return null;     // 골 뒤 킥오프 · 골든골은 말하지 않는다
+      st.annKickP = match.period;
+      return cand('kickoff');
+    case 'whistle':
+      if (ev.kind === 'half') return cand('half');
+      if (ev.kind === 'full') return cand('full');
+      return null;
+    case 'goal': {
+      const g = st.lastGoal || {};
+      if (ev.own) return cand('ownGoal');
+      if (g.n === (PR.hatTrick ?? 3)) return cand('hatTrick');
+      if (g.comeback) return cand('comeback');
+      if (g.tie) return cand('equalizer');
+      return cand('goal');
+    }
+    case 'golden': return ev.stage === 0 ? cand('golden') : ev.stage === 4 ? cand('judge') : ev.stage === 3 ? cand('lastChance') : null;
+    case 'clock': return ev.kind === 'buzzer' ? cand('buzzer') : null;
+    case 'duel': return cand('duel');
+    case 'clash':
+      if (ev.stage === 'start') return cand('clash');
+      if (ev.stage === 'result' && CLASH_SAVE[ev.result] && ev.result !== 'deadDrop') return cand(ev.result);
+      return null;
+    case 'save': return ev.super || ev.kind === 'special' ? cand('superSave') : null;    // 보통 선방은 catch · parry 열쇠(소리 쪽)가 맡는다
+    case 'shot':
+      if (ev.perfect) return cand('perfectShot');
+      if (ev.kind === 'overhead') return cand('overhead');
+      if (ev.kind === 'volley' || ev.kind === 'scissor') return cand('volley');
+      if (ev.kind === 'header' || ev.kind === 'diving') return cand('header');
+      if (ev.style === 'chip' && ev.onTarget) return cand('chip');
+      if (ev.band === 'full' && ev.onTarget && (Number(ev.speed) || 0) >= (PR.powerSpeed ?? 27)) return cand('powerShot');
+      if (!ev.onTarget) return cand('wide', null, tick + (CM.wideDelayTicks ?? 40));
+      return null;
+    case 'ballPost': return cand('post');
+    case 'nearMiss': return cand('nearMiss');
+    case 'oneTwo': return cand('oneTwo');
+    case 'beat': return cand('beat');
+    case 'tackle': return ev.result === 'clean' || ev.result === 'ball' ? cand('cleanTackle') : null;
+    case 'passDone': return st.chain.n === (PR.chainGoal ?? 5) ? cand('chain5') : null;
+    case 'special': {
+      if (ev.phase !== 'cutin') return null;
+      const p = match.players[ev.by];
+      if (!p) return null;
+      st.spSeen = st.spSeen || Object.create(null);
+      if (st.spSeen[p.heroId]) return null;
+      st.spSeen[p.heroId] = true;
+      return cand('firstSpecial', { heroId: p.heroId });
+    }
+    case 'matchEnd': {
+      const h = st.humanTeam;
+      if (h < 0 || ev.winner == null || ev.winner < 0) return null;
+      return cand(ev.winner === h ? 'win' : 'lose');
+    }
+    default: return null;
+  }
+}
+
+/**
+ * 해설의 간격. offer(후보, tick) → 지금 낼 후보 | null (대기열에 들어갔거나 버림). due(tick) → 대기열 · 늦춘 후보 중 지금 낼 것 | null.
+ * 같은 열쇠 20초, 전체 3.5초, 대기열 1개 0.8초. interrupt(골 · 격돌 · 버저 · 결과)는 전체 간격을 무시한다.
+ */
+export class CommentaryGate {
+  constructor() { this.reset(); }
+  reset() { this.last = -1e9; this.keyLast = Object.create(null); this.queue = null; this.later = null; this.lastKey = ''; }
+  _keyOk(c, tick) { const k = this.keyLast[c.key]; return k === undefined || tick - k >= ((CM.keyGap && CM.keyGap[c.key]) ?? CM.keyGapTicks ?? 1200) || c.interrupt; }
+  _take(c, tick) { this.last = tick; this.keyLast[c.key] = tick; this.lastKey = c.key; if (this.queue && this.queue.key === c.key) this.queue = null; return c; }
+  offer(c, tick) {
+    if (!c) return null;
+    if (c.at > tick) { if (!this.later || c.prio >= this.later.prio) this.later = c; return null; }
+    // 결과가 오면 늦춘 '빗나감' 은 버린다 (아까운 슛 · 골대 · 선방 · 골이 그 자리를 갖는다)
+    if (this.later && c.prio > this.later.prio) this.later = null;
+    if (!this._keyOk(c, tick)) return null;
+    if (c.interrupt || tick - this.last >= (CM.gapTicks ?? 210)) return this._take(c, tick);
+    if (!this.queue || c.prio > this.queue.prio) { this.queue = c; c.qAt = tick; }
+    return null;
+  }
+  due(tick) {
+    if (this.later && this.later.at <= tick) { const c = this.later; this.later = null; c.at = 0; const r = this.offer(c, tick); if (r) return r; }
+    const q = this.queue;
+    if (!q) return null;
+    if (tick - q.qAt > (CM.queueTicks ?? 48)) { this.queue = null; return null; }
+    if (tick - this.last >= (CM.gapTicks ?? 210) && this._keyOk(q, tick)) { this.queue = null; return this._take(q, tick); }
+    return null;
+  }
+}
+
+// ── 찬스 상태 (F-19) ──────────────────────────────────────────────────────────
+
+/**
+ * 공 가진 선수의 찬스 단계: 0 없음 · 1 찬스(상대 골문 chanceDist m 안, 골문 쪽 ±cone) · 2 1대1(골문까지 가는 길 laneM 안에 상대 필드 선수 없음).
+ * team 을 주면 그 팀이 공을 가졌을 때만. 경기장 크기는 BALANCE.field 에서.
+ */
+export function chanceLevel(match, team = -1) {
+  if (!match || match.phase !== 'play' || !match.ball || match.cine) return 0;
+  const o = match.ball.owner;
+  const p = o >= 0 ? match.players[o] : null;
+  if (!p || (team >= 0 && p.team !== team) || p.isGK || p.role === 'GK') return 0;
+  const L = BALANCE.field.halfLength;
+  const dir = p.team === 0 ? 1 : -1;
+  const gx = L * dir;
+  const dx = gx - p.x; const dz = -p.z;
+  const d = Math.hypot(dx, dz);
+  if (d > (TS.chanceDist ?? 16) || d < 0.5) return 0;
+  const fx = Math.sin(p.yaw || 0); const fz = Math.cos(p.yaw || 0);
+  const cos = (fx * dx + fz * dz) / d;
+  if (cos < Math.cos(((TS.chanceConeDeg ?? 60) * Math.PI) / 180)) return 0;
+  const lane = TS.laneM ?? 3;
+  const ux = dx / d; const uz = dz / d;
+  for (const q of match.players) {
+    if (q.team === p.team || q.isGK || q.role === 'GK' || q.state === 'down') continue;
+    const qx = q.x - p.x; const qz = q.z - p.z;
+    const along = qx * ux + qz * uz;
+    if (along < -0.5 || along > d) continue;
+    if (Math.abs(qx * uz - qz * ux) < lane) return 1;
+  }
+  return 2;
+}

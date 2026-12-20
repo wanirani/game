@@ -61,10 +61,12 @@ export const BALANCE_FEEL = {
   // 골 연출 (F-11 · F-12): 정지 프레임은 보던 방향 그대로 공과 골문으로 당겨 끊는다 → 골망 카메라 → 넣은 선수 마무리 → 정면 축하.
   goalSeq: {
     freezePxPerM: 52, // 정지 프레임에서 공 자리의 1 m 가 화면 몇 px 인가 (720p 기준 — 공 지름 0.22 m ≈ 11 px, R6 은 8 px 이상)
+    freezeBallPx: 9.5, // 정지 프레임에서 공의 선 높이(세로 0.22 m)가 적어도 이 px — 내려다보는 시점(중계 52°)은 눌려 보여 그만큼 더 다가선다
     freezeNetBias: 0.35, // 정지 프레임이 보는 점: 공 → 골망 한가운데 쪽으로 이만큼
+    freezeDrop: 0.09, // 정지 프레임에서 공을 화면 한가운데보다 이만큼(화면 높이 비율) 아래에 둔다 — 위쪽의 골 배너 · 이름 글자가 공을 덮지 않게
     netCamHeight: 0.8, netCamFov: 52, // 골망 카메라: 그물 안 뒤쪽 구석의 높이(m) · 시야각
     followTicks: 20, // 축하 앞, 넣은 선수의 마무리를 잡는 틱
-    followDist: 6.2, celebDist: 3.5, celebHeight: 1.4, celebFov: 35, celebArcDeg: 14, // 축하: 정면 거리 · 높이 · 시야각 · 도는 각
+    followDist: 6.6, celebDist: 4.6, celebHeight: 1.3, celebLookY: 0.7, celebFov: 35, celebArcDeg: 14, // 축하: 정면 거리 · 높이 · 보는 높이 · 시야각 · 도는 각 (명세 3.5 m 는 무릎 슬라이딩 · 공중제비가 화면 밖으로 나가 4.6 으로)
     join: { count: 2, speed: 4, stop: 1.5, within: 34 }, // 달려와 합류하는 동료 수 · 빠르기(m/s) · 멈추는 거리(m) · 이 거리 안의 동료만 (보기 전용)
     scoreTag: { ticks: 90 }, // '동점!' · '역전!' 꼬리표가 떠 있는 틱
   },
@@ -74,17 +76,19 @@ export const BALANCE_FEEL = {
     recordAfter: 46, // 골 단계의 이 틱까지 담는다 (그물에 박힌 뒤 몇 걸음까지)
     barsFrac: 0.08, barsInSec: 0.15, // 위아래 띠의 높이(화면 높이 비율) · 들어오는 시간
     a: { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10, maxGap: 200 }, // 각도 A: 슈터 뒤 낮게, 킥 −30f → +10f
-    b: { before: 12, speed: 0.35, freeze: 12, behind: 1.9, side: 1.6, height: 1.3, fov: 36, track: 0.8 }, // 각도 B: 골문 뒤 반대 각, 골 −12f 부터. 그물 접촉에 12f 멈춤 + 공 궤적
+    b: { before: 12, speed: 0.35, freeze: 12, behind: 3.4, side: 1.2, height: 2.9, fov: 38, track: 0.6 }, // 각도 B: 골문 뒤 반대 각, 골 −12f 부터. 그물 접촉에 12f 멈춤 + 공 궤적
     outTicks: 8, // 끝에서 띠가 걷히는 틱
     path: { width: 0.1, color: '#FFD23C' }, // 공 궤적 선
   },
   // 선방 (F-08): 글러브 불꽃의 화면 크기 하한 · 골키퍼 쪽으로 당기는 카메라 · 쳐낸 공의 꼬리
-  save: {
+  saveLook: {
     floorPx: 48, // 글러브 불꽃 크기 하한 (720p 기준 px)
     pull: { k: 0.2, ticks: 30 }, // 카메라가 보는 점을 골키퍼 쪽으로 이만큼, 이 틱 동안
     parryStreakTicks: 20, // 쳐낸 공의 꼬리
     superColor: '#FFD23C',
   },
+  // 테두리 예고 (F-09 — sim 의 edge 사건): 보는 점을 공이 골라인을 지날 자리로 이만큼, 이 틱 동안. 골 · 골대 · 빗나감에 똑같이 건다
+  edge: { pull: { k: 0.15, ticks: 30 } },
   // 골대 뒤 그물 (F-09): 골문 위 · 옆으로 벗어난 공이 닿아 출렁이는 높은 그물 (sim 의 ballWall part 'upper' 자리)
   backNet: { height: 6, halfWidth: 6, back: 0.35, cols: 16, rows: 8, color: '#E9EEF5', alpha: 0.2, ripple: 0.5, damp: 3.2 },
   // 공 꼬리의 말씨 (F-31): shot.style → 꼬리. 드리블 터치 먼지 · 질주 줄기
@@ -160,6 +164,57 @@ export const BALANCE_FEEL = {
     tilt: { big: -7, ult: -8, clash: -6, band: -3.5, strip: -3 }, // 띠의 기울기(도, 오른쪽이 올라간다)
     shakePx: { big: 5, ult: 10, clash: 9, band: 2 }, // 이름이 찍히는 순간 띠의 떨림 (720p 기준 px)
     quoteMin: 30, // 정지가 이 틱 이상일 때만 대사 자막을 띄운다
+  },
+  // ── 알림 · 칭찬 · 해설 · 긴장 · 결과 화면 (feel-build 소리 · HUD 줄기 — F-16 · F-17 · F-18 · F-19 · F-30 · F-37 · F-38) ──
+  // 규칙은 src/ui/tiers.js(순수 함수, feelprobe 가 node 에서 읽는다), 그림은 src/ui/notices.js · css/notices.css. 틱 = 실제 틱(match.tick).
+  // 알림 · 칭찬 · 해설 · 긴장 · 결과 화면 (F-16–F-19 · F-38) — 뜻은 src/ui/tiers.js · notices.js 머리말
+  notices: {
+    ticks: { T1: 105, T2: 60, T3: 48, T4: 48 },
+    queueTicks: 48,
+    kickoffPeriods: [1],
+    stealHow: ['slide', 'contest', 'barge', 'counter'],
+    stealGapTicks: 480,
+    hazardGapTicks: 1200,
+    hazardTextOnce: true,
+    deniedGapTicks: 240,
+  },
+  praise: {
+    sideGapTicks: 210,
+    anyGapTicks: 240,
+    keyGapTicks: 1200,
+    keyGap: { oneTwo: 5400, beat: 5400, combo: 900, save: 1800 },
+    powerSpeed: 27,
+    chainShow: 3, chainBump: [3, 5, 8], chainGoal: 5,
+    chainNotes: [1, 1.26, 1.5, 2],
+    breakawaySec: 5,
+    hatTrick: 3,
+    size: { small: 0.85, normal: 1, big: 1.2 },
+    height: { B: 0.064, A: 0.078, S: 0.11 },
+    speedFrac: 0.55, bestFrom: 60,
+    pressFlashFrames: 4,
+  },
+  commentary: {
+    gapTicks: 360,
+    keyGapTicks: 1200,
+    keyGap: { beat: 5400, oneTwo: 5400, chance: 3600, chain5: 3600, cleanTackle: 3600 },
+    queueTicks: 48,
+    lineTicks: 150,
+    wideDelayTicks: 40,
+    breakawayTicks: 240,
+    lastChanceSec: 12,
+  },
+  tension: {
+    chanceDist: 16, chanceConeDeg: 60,
+    laneM: 3,
+    coolTicks: 480,
+    crowd: 0.55, crowdSec: 0.6,
+    heartHz: 1.6, heartDb: -18,
+    late: { orangeSec: 60, pulseSec: 30, maxDiff: 1 },
+    vignette: { oneOnOne: 0.06, golden: 0.04 },
+  },
+  result: {
+    stamp: [0, 20], count: [20, 60], mvp: [60, 80], rows: [80, 150], rowGapTicks: 4,
+    stampFrom: 1.4,
   },
   classes: {
     light: { tier: 'C', hitStop: 3, scope: 'local', shake: 0.06, shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'victim', alpha: 0.9, frames: 2 }, slowmo: null, sound: 'hit_light', haptic: 15 },

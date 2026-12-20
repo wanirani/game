@@ -297,7 +297,9 @@ export const BALANCE = {
       // FOOTBALL2 2.10: 받는 발밑에 상대((거리 − trap.radius) / oppRunSpeed)가 공(거리 / reachBallSpeed)보다 safeMargin 초 넘게 늦지 않으면 감점 reachWeight
       // (늦을수록 0 으로). 고른 후보의 길 위험이 widenRisk[0] 을 넘고 스틱 ±widenCone 안에 위험 widenRisk[1] 아래 · widenMinDist m 넘는 후보가 있으면 그쪽.
       reachWeight: 1.2, safeMargin: 0.25, reachBallSpeed: 12, widenCone: 0.9599, widenRisk: [0.5, 0.25], widenMinDist: 6,
-      fallbackCone: 1.7453, // 80°: coneMax 안에 동료가 없으면 이 안에서 점수가 가장 낮은 동료에게 (빈 곳 패스는 그 밖에도 없을 때만 — 부록 B.2)
+      // fallbackCone 100°: coneMax 안에 동료가 없으면 이 안에서 점수가 가장 낮은 동료에게 (빈 곳 패스는 그 밖에도 없을 때만 — 부록 B.2).
+      // 고른 동료의 길에 상대가 서 있을 때 길이 빈 동료를 찾는 범위이기도 하다 (80° 면 사람 봇의 짧은 패스 80% · 소유 2.9초, 100° 면 85% · 3.6초).
+      fallbackCone: 1.7453,
     },
     // 받을 동료가 스틱 ±coneMax 안에 없으면 스틱 쪽 빈 곳으로: 짧게 = 땅볼 shortDist m (도착 shortArrive m/s), 길게 = 스루 longDist m
     space: { shortDist: 10, shortArrive: 3.5, longDist: 16, longArrive: 4.0, edgeMargin: 2.5 },
@@ -333,7 +335,7 @@ export const BALANCE = {
     },
     ground: {
       arriveSpeed: 5.5, // 받는 발밑 도착 속도 (가까운 패스 — 아래 arriveFar 와 거리로 섞는다. 부록 B.2: 7.5 → 5.5)
-      firmArriveSpeed: 8.0, // 길게 눌렀는데 로빙·스루 조건이 아니면 "강한 패스"
+      firmArriveSpeed: 8.5, // 길게 눌렀는데 로빙·스루 조건이 아니면 "강한 패스"
       // 패스 무게 (부록 B.2: 받는 선수에게 5–9 m/s): 겨냥 거리 arriveNearDist → arriveFarDist m 에서 도착 빠르기 arriveSpeed → arriveFar.
       // 받는 선수가 마중 나와 겨냥점보다 앞에서 받으므로(그 자리의 공이 더 빠르다) 겨냥점 값은 낮게 잡는다.
       arriveFar: 6.5, arriveNearDist: 6, arriveFarDist: 20,

@@ -25,7 +25,7 @@ const BAND_TRAIL = Object.freeze({
 });
 const BOOST_MIN_SPEED = 6;     // 이보다 느려지면 단계 꼬리를 끈다 (m/s)
 // 선방에 쳐낸 공의 꼬리 (F-08): 쳐낸 뒤 parryStreakTicks 틱
-const PARRY_TRAIL = Object.freeze({ sec: ((FEEL.save && FEEL.save.parryStreakTicks) || 20) / 60, len: 1.1, w: 0.11, c1: '#FFFFFF', c2: '#CFE6FF', flick: 0.2, halo: 0.3, after: 0 });
+const PARRY_TRAIL = Object.freeze({ sec: ((FEEL.saveLook && FEEL.saveLook.parryStreakTicks) || 20) / 60, len: 1.1, w: 0.11, c1: '#FFFFFF', c2: '#CFE6FF', flick: 0.2, halo: 0.3, after: 0 });
 // 슛 종류의 꼬리 (F-31): ball.shot.style → 말씨. 상태에서 그린다 (resync 뒤에도 같다)
 //   curl 감아차기 = 공 둘레를 도는 나선 줄 · knuckle 무회전 = 좌우로 떠는 줄 · chip 칩슛 = 가늘고 긴 포물선 · low 깔아차기 = 낮게 깔린 줄
 const STYLE_TRAIL = FEEL.styleTrail || {};

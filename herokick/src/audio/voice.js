@@ -267,6 +267,22 @@ export class Voice {
   }
 
   /**
+   * 해설 자막의 목소리 자리 (F-18): 녹음 audio/voice/com_<열쇠>.mp3 가 있으면 그것, Web Speech 를 켰으면 그 줄, 아니면 소리 없음
+   * (16열쇠의 합성 외침은 announce 가 따로 낸다). 마지막 줄은 lastLine 에 남는다 → 끝 시각 | null
+   */
+  commentary(key, line, opts = {}) {
+    this.lastLine = { key, line, style: opts.style || '' };
+    if (!this.ac) return null;
+    const buf = this.file('voice/com_' + key);
+    if (!buf && !this.speech) return null;
+    if (!this._gap('ann', ANNOUNCE_GAP) && !opts.force) return null;
+    const at = this.ac.currentTime + (opts.delay || 0);
+    const end = buf ? this._playFile(buf, at) : this._speak(line, 1) ? at + 1.4 : null;
+    if (end) this._busyUntil = Math.max(this._busyUntil, end);
+    return end;
+  }
+
+  /**
    * 영웅의 소리. kind = 'shout' | 'goal' | 'hit'. opts = { key (같은 선수 구별), specialId, delay }
    * shout 에 specialId 가 있으면 그 필살기 이름을, 없으면 hero.voice[kind] 를 따라 낸다 → 끝 시각 | null
    */

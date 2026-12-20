@@ -29,12 +29,8 @@ const REVERSE_CUT_COS = -0.3;
 // 공 쫓기(chase)로 떠날 때는 90° 만 돌아서도 끊는다: low 샷(시전자 앞 2.6 m, 0.35 m 높이에서 올려다봄) → chase 가 94–100° 로
 // 위 값에 걸리지 않아 섞였고, 섞는 동안 카메라가 시전자 몸 곁을 지나며 하늘만 보았다(great_wave 의 임팩트 + 7틱).
 const CHASE_CUT_COS = 0;
-const GOAL_NET_SEC = (BALANCE.match && BALANCE.match.goal ? BALANCE.match.goal.netCamTicks : 40) * TICK;
-const GOAL_FREEZE_SEC = (BALANCE.feel.classes.goal && typeof BALANCE.feel.classes.goal.hitStop === 'number' ? BALANCE.feel.classes.goal.hitStop : 0) * TICK;
-const GOAL_NET_TICKS = BALANCE.match && BALANCE.match.goal ? BALANCE.match.goal.netCamTicks : 40;
-const GSEQ = BALANCE.feel.goalSeq || {};                                      // 골 연출 (F-11 · F-12)
 const GOAL_SHOTS = Object.freeze({ goalFreeze: true, goalNet: true, goalFollow: true, goalCeleb: true, goalOrbit: true, replay: true });
-const SAVE_PULL = (BALANCE.feel.save && BALANCE.feel.save.pull) || { k: 0.2, ticks: 30 };
+const SAVE_PULL = (BALANCE.feel.saveLook && BALANCE.feel.saveLook.pull) || { k: 0.2, ticks: 30 };
 // ── 타격감의 카메라 값 (FEEL_SPEC F-07 · BALANCE.feel) ──
 const FEEL = BALANCE.feel || {};
 const ZOOM_CAP = FEEL.zoomCapDeg > 0 ? FEEL.zoomCapDeg : 6;                 // 겹친 줌 펀치의 상한 (°)
@@ -89,6 +85,7 @@ export class CameraDirector {
     for (let i = 0; i < ZOOM_SLOTS; i++) this._zooms.push({ on: false, deg: 0, from: 0, inSec: 0.05, hold: 0, outSec: 0.2, t: 0, out: -1, wait: false, ride: false });
     this._ck = { on: false, px: 0, sx: 0, sy: -1, t: 0, x: 0, y: 0 };   // 카메라 킥 (화면 px, 화면 방향)
     this._mPerPx = 1 / SHAKE_REF_PX_PER_M;    // 지금 보는 점에서 화면 1px(720p 기준)이 몇 m 인가
+    this._goalSeq = null;                     // camera/goalseq.js (load 에서 받는다)
     this._fovBase = CAM.fovDeg;               // 줌 펀치 · 회피 좁힘을 얹기 전의 시야각
     this._fb = { from: CAM.fovDeg, t: 1, dur: FOV_BLEND_MIN };   // 시야각만의 섞기 (자리가 끊겨도 10f 이상)
     this._fovPrev = CAM.fovDeg;
@@ -385,55 +382,14 @@ export class CameraDirector {
 
   _onClash(ev, match) { this._dir.onClash(ev, match); }
 
+  /** 골 연출 (정지 → 골망 → 마무리 → 축하)은 camera/goalseq.js — 경기 장면의 load 에서 받는다. 아직 없으면 넣은 선수 둘레를 돈다 */
   _onGoal(ev, match) {
     this._pulled = null;
     this._pull.on = false;
+    if (this._goalSeq) { this._goalSeq.onGoal(this, ev, match, GS_HELP); return; }
     const sc = this._playerPos(match, ev.scorer, new THREE.Vector3());
-    const net = { C: new THREE.Vector3(ev.x >= 0 ? 1 : -1, 0, ev.z || 0), ball: new THREE.Vector3(ev.x || 0, ev.y || 0.5, ev.z || 0) };
-    net.cornerZ = netCornerZ(match, net.C.x, ev.z || 0);
-    const netUntil = (m) => !m || m.phase !== 'goal' || m.phaseTick >= GOAL_NET_TICKS;
-    // 골의 정지(G10): 보던 방향 그대로 공과 골문으로 당겨 끊는다 — 섞지 않는다. 공이 그물로 들어가는 그림이 크게 선 채 줌 펀치가 들어간다.
-    // 정지가 풀리면 골망 카메라로 끊는다 (F-11: 정지 프레임에 공 ≥ 8 px · 섞는 프레임 0)
-    if (GOAL_FREEZE_SEC > 0 && !this._cur) {
-      const fr = this._goalFreezePose(ev, match);
-      this._start('goalFreeze', EXTRA_SHOTS.driven, fr, GOAL_FREEZE_SEC + 1.5 * TICK, { blend: 0, until: (m) => !m || m.phase !== 'goal' || (m.time && m.time.hitStop <= 0 && m.phaseTick > 1) });
-      this._queueShot('goalNet', EXTRA_SHOTS.goalNet, net, GOAL_NET_SEC, { blend: 0, until: netUntil });
-    } else this._start('goalNet', EXTRA_SHOTS.goalNet, net, GOAL_NET_SEC, { blend: 0, until: netUntil });
-    // 넣은 선수: 마무리 20f → 정면 축하 (F-12 ③). 자책골 · 넣은 선수 없음 = 옛 궤도
-    const p = match && match.players ? match.players[ev.scorer] : null;
-    if (!p || ev.own) {
-      const orbit = { C: sc, angle0: orbitStartAngle(match, sc, ev.scorer) };
-      this._queueShot('goalOrbit', EXTRA_SHOTS.goalOrbit, orbit, CAM.goal.orbitTicks * TICK, { blend: 0 });
-      return;
-    }
-    const front = frontAngle(match, sc, ev.scorer, p.yaw || 0);
-    const cs = { C: sc, f: new THREE.Vector3(Math.sin(front), 0, Math.cos(front)), l: new THREE.Vector3() };
-    cs.l.set(cs.f.z, 0, -cs.f.x);
-    const followTicks = GSEQ.followTicks ?? 20;
-    this._queueShot('goalFollow', EXTRA_SHOTS.goalFollow, cs, followTicks * TICK, { blend: 0, until: (m) => !m || m.phase !== 'goal' || m.phaseTick >= GOAL_NET_TICKS + followTicks });
-    const celebTicks = BALANCE.match && BALANCE.match.goal ? BALANCE.match.goal.celebrateTicks : 120;
-    this._queueShot('goalCeleb', EXTRA_SHOTS.goalCeleb, cs, Math.max(20, celebTicks - followTicks) * TICK, { blend: 0.2, endless: true });
-  }
-
-  /** 골 정지 프레임의 자세: 지금 보는 방향을 그대로 두고, 공과 골망 사이를 보며 공이 freezePxPerM 로 보일 만큼 다가선다 (물러나지는 않는다) */
-  _goalFreezePose(ev, match) {
-    const F = BALANCE.field;
-    const side = ev.x >= 0 ? 1 : -1;
-    const p = this._pose;
-    const dir = this._tmp.copy(p.look).sub(p.pos);
-    if (dir.lengthSq() < 1e-6) dir.set(0, -0.6, -0.8);
-    dir.normalize();
-    const b = match && match.ball ? match.ball : ev;
-    const w = GSEQ.freezeNetBias ?? 0.35;
-    const focus = new THREE.Vector3(
-      lerpN(b.x ?? ev.x, side * (F.halfLength + 1), w),
-      lerpN(Math.max(0.2, b.y ?? 0.5), 1.2, w),
-      lerpN(b.z ?? ev.z ?? 0, 0, w),
-    );
-    const fov = this._fovBase;
-    const want = 360 / ((GSEQ.freezePxPerM ?? 52) * Math.tan((fov * Math.PI) / 360));
-    const d = Math.min(want, Math.max(4, p.pos.distanceTo(focus)));
-    return { pos: focus.clone().addScaledVector(dir, -d), look: focus, fov };
+    this._start('goalOrbit', EXTRA_SHOTS.goalOrbit, { C: sc, angle0: orbitStartAngle(match, sc, ev.scorer) }, CAM.goal.orbitTicks * TICK, { blend: 0.5 });
+    this.load();
   }
 
   /** 다른 모듈(gfx/replay.js)이 카메라를 직접 놓는다: s = { pos, look, fov } 를 매 프레임 고쳐 쓴다. 끊어 들어간다 */
@@ -475,7 +431,10 @@ export class CameraDirector {
 
   // ── 생명 주기 ──────────────────────────────────────────────────────────
 
-  async load() {}
+  async load() {
+    // 골 연출의 카메라는 경기 장면에서 처음 받는다 (타이틀까지의 받기에 들지 않게)
+    if (!this._goalSeq) { try { this._goalSeq = await import('./camera/goalseq.js'); } catch (e) { this._goalSeq = null; console.error('[camera] goalseq', e); } }
+  }
 
   begin(match) {
     this._match = match;
@@ -739,6 +698,8 @@ function kickEnv(t) {
 // ── 골 축하 궤도의 시작 각 ──
 // 경기장 쪽(골문이 넣은 선수 뒤에 보이게)을 기본으로, 궤도가 도는 동안 넣은 선수를 가리거나 카메라 바로 앞을 막는
 // 선수가 가장 적은 각을 고른다. 그냥 고정 각이면 골문 앞에 몰린 수비가 화면을 덮는 일이 잦았다.
+/** camera/goalseq.js 에 넘기는 이 파일의 도우미 */
+const GS_HELP = Object.freeze({ netCornerZ: (m, s, z) => netCornerZ(m, s, z), orbitStartAngle: (m, c, s) => orbitStartAngle(m, c, s), blockers: (m, s, cx, cz, tx, tz) => blockers(m, s, cx, cz, tx, tz), offsets: () => ORBIT_OFFSETS });
 const ORBIT_OFFSETS = [0, -0.5, 0.5, -1, 1, -1.5, 1.5];
 const ORBIT_SAMPLES = 4;
 
@@ -759,21 +720,6 @@ function orbitStartAngle(match, sc, scorer) {
       cost += w * blockers(match, scorer, cx, cz, sc.x, sc.z);
     }
     if (cost < bestCost) { bestCost = cost; best = a0; }
-  }
-  return best;
-}
-
-/** 순수 함수: 넣은 선수의 정면(yaw)을 기본으로, 축하 카메라 자리를 막는 선수가 가장 적은 각. 골문 안 · 경기장 밖으로는 서지 않는다 */
-function frontAngle(match, sc, scorer, yaw) {
-  const F = BALANCE.field;
-  const d = GSEQ.celebDist ?? 3.5;
-  let best = yaw, bestCost = Infinity;
-  for (const off of ORBIT_OFFSETS) {
-    const a = yaw + off;
-    const cx = sc.x + Math.sin(a) * d, cz = sc.z + Math.cos(a) * d;
-    let cost = Math.abs(off) * 0.5 + blockers(match, scorer, cx, cz, sc.x, sc.z) * 2;
-    if (Math.abs(cx) > F.halfLength - 0.4 || Math.abs(cz) > F.halfWidth + 1.5) cost += 3;
-    if (cost < bestCost) { bestCost = cost; best = a; }
   }
   return best;
 }

@@ -12,63 +12,94 @@
   "L0079",
   "L0080",
   "L0081",
-  "L0084"
+  "L0084",
+  "L0100",
+  "L0101",
+  "L0102",
+  "L0103",
+  "L0104",
+  "L0105",
+  "L0106",
+  "L0107"
  ],
  "recipe": "manifest/gwanggaeto.json design (seedream_5_5 2k 3:4 characters opaque, 참고 그림 없음) + 영웅마다 Character 줄",
  "ownerSheet": "docs/img/artdir/stage1/captains.jpg",
  "heroes": {
   "yi_sunsin": {
    "inbox": "tools/pipeline/.work/inbox/kor/yi_sunsin/",
-   "pick": "A",
+   "pick": "D",
    "meta": "tools/pipeline/.work/inbox/kor/yi_sunsin/meta.json (design.job_id · prompt · candidates)",
-   "portraitTemp": null
+   "portrait": "assets/portraits/yi_sunsin.webp (금박 초상, job aa3a8218-e508-46f3-aa1d-717830d9eeeb, raw inbox portrait.png)",
+   "pickPrevious": "A (design_candidates/A_previous.png)",
+   "ownerApproved": "2026-12-20",
+   "why": "일본 · 프랑스 주장의 파랑 옆에서 한국의 빨강으로 읽힘",
+   "edit": "R20 장화 명도만 올림 (meta.json design.edit)"
   },
   "miyamoto_musashi": {
    "inbox": "tools/pipeline/.work/inbox/jpn/miyamoto_musashi/",
    "pick": "A",
    "meta": "tools/pipeline/.work/inbox/jpn/miyamoto_musashi/meta.json (design.job_id · prompt · candidates)",
-   "portraitTemp": "assets/portraits/miyamoto_musashi.webp (임시: 디자인 가슴 위 자름)"
+   "portrait": "assets/portraits/miyamoto_musashi.webp (금박 초상, job 177ccde8-a017-4c97-956d-1a4d0a4d83dd, raw inbox portrait.png)"
   },
   "guan_yu": {
    "inbox": "tools/pipeline/.work/inbox/chn/guan_yu/",
    "pick": "A",
    "meta": "tools/pipeline/.work/inbox/chn/guan_yu/meta.json (design.job_id · prompt · candidates)",
-   "portraitTemp": "assets/portraits/guan_yu.webp (임시: 디자인 가슴 위 자름)"
+   "portrait": "assets/portraits/guan_yu.webp (금박 초상, job d7925a9e-0bd9-4a60-a6fb-34873a1d59af, raw inbox portrait.png)"
   },
   "napoleon": {
    "inbox": "tools/pipeline/.work/inbox/fra/napoleon/",
    "pick": "B",
    "meta": "tools/pipeline/.work/inbox/fra/napoleon/meta.json (design.job_id · prompt · candidates)",
-   "portraitTemp": "assets/portraits/napoleon.webp (임시: 디자인 가슴 위 자름)"
+   "portrait": "assets/portraits/napoleon.webp (금박 초상, job df04aed1-a643-4680-a651-ca2018146a8c, raw inbox portrait.png)"
   },
   "king_arthur": {
    "inbox": "tools/pipeline/.work/inbox/eng/king_arthur/",
    "pick": "A",
    "meta": "tools/pipeline/.work/inbox/eng/king_arthur/meta.json (design.job_id · prompt · candidates)",
-   "portraitTemp": "assets/portraits/king_arthur.webp (임시: 디자인 가슴 위 자름)"
+   "portrait": "assets/portraits/king_arthur.webp (금박 초상, job 12bbcf18-8c44-46e2-914d-d3b15ba1ef0e, raw inbox portrait.png)"
   },
   "julius_caesar": {
    "inbox": "tools/pipeline/.work/inbox/ita/julius_caesar/",
    "pick": "D",
    "meta": "tools/pipeline/.work/inbox/ita/julius_caesar/meta.json (design.job_id · prompt · candidates)",
-   "portraitTemp": "assets/portraits/julius_caesar.webp (임시: 디자인 가슴 위 자름)"
+   "portrait": "assets/portraits/julius_caesar.webp (금박 초상, job 608cd09e-f209-43de-b9e3-02abfff66af4, raw inbox portrait.png)"
   },
   "alexander": {
    "inbox": "tools/pipeline/.work/inbox/gre/alexander/",
    "pick": "A",
    "meta": "tools/pipeline/.work/inbox/gre/alexander/meta.json (design.job_id · prompt · candidates)",
-   "portraitTemp": "assets/portraits/alexander.webp (임시: 디자인 가슴 위 자름)"
+   "portrait": "assets/portraits/alexander.webp (금박 초상, job 1a1b80f8-0616-426a-8d0b-fed8833dbfbf, raw inbox portrait.png)"
   },
   "ramesses_ii": {
    "inbox": "tools/pipeline/.work/inbox/egy/ramesses_ii/",
    "pick": "A",
    "meta": "tools/pipeline/.work/inbox/egy/ramesses_ii/meta.json (design.job_id · prompt · candidates)",
-   "portraitTemp": "assets/portraits/ramesses_ii.webp (임시: 디자인 가슴 위 자름)"
+   "portrait": "assets/portraits/ramesses_ii.webp (금박 초상, job d82ce4d8-63b6-45b3-b970-04933b46a4c1, raw inbox portrait.png)"
   }
  },
  "failed": [
   "julius_caesar A: ip_detected (저작권 검사 거부, 1.5 환불)",
   "julius_caesar B: 자주 망토가 무릎 아래 → 다시 뽑기 2장(C, D)"
  ],
- "notes": "yi_sunsin 의 옛 design.png 는 받은 함 _old_procedure/ 로 옮김. model.glb · rigged.glb 는 아직 옛 모델(2단계에서 새로)."
+ "notes": "yi_sunsin 의 옛 design.png 는 받은 함 _old_procedure/ 로 옮김. model.glb · rigged.glb 는 아직 옛 모델(2단계에서 새로).",
+ "ownerApproved": "2026-12-20 C2: \"너가 말한대로\" — 주장 8 디자인 승인, 이순신 = D",
+ "portraitsFinal": {
+  "date": "2026-12-20",
+  "stage": "art1b R14",
+  "credits": 8,
+  "ledger": [
+   "L0100",
+   "L0101",
+   "L0102",
+   "L0103",
+   "L0104",
+   "L0105",
+   "L0106",
+   "L0107"
+  ],
+  "retries": 0,
+  "recipe": "seedream_5_5 1k 1:1 illustration, 틀 keyart_portrait + 팀 색 대각 바탕 + 먹 붓 획 + 금박 조각, 승인 디자인을 image_references 로",
+  "backup": "tools/pipeline/.work/stage1/portraits_before/"
+ }
 }

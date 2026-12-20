@@ -161,7 +161,7 @@ export async function runBrowser(opts = {}) {
     const page = await ctx.newPage();
     const errs = [];
     page.on('pageerror', (e) => errs.push(e.message));
-    const url = srv.url + `?auto=match&human=0&home=kor&away=fra&pitch=grass&seed=7&hazards=0&autoswitch=off&cutin=full&camview=${view}`;
+    const url = srv.url + `?auto=match&human=0&home=kor&away=fra&pitch=grass&seed=7&hazards=0&autoswitch=off&cutin=full&scheme=classic&camview=${view}`;
     await page.goto(url);
     await page.waitForFunction(() => window.__hk && window.__hk.readyState === 'ready', null, { timeout: 120000 });
     await page.evaluate(() => window.__hk.ready);
@@ -525,7 +525,7 @@ function describeContact(c) {
 // ── P6 봇: .work/feel/pace_play.mjs 방식의 단순 봇 (실시간) ────────────────
 async function runBot(browser, base, sec) {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 });
-  await page.goto(base + '?auto=match&human=0&quality=low&home=kor&away=fra&pitch=grass&seed=5&half=60&hazards=0');
+  await page.goto(base + '?auto=match&human=0&quality=low&home=kor&away=fra&pitch=grass&seed=5&half=60&hazards=0&scheme=classic');
   await page.waitForFunction(() => window.__hk && window.__hk.readyState === 'ready' && window.__hk.match, null, { timeout: 90000 });
   await page.mouse.click(5, 5).catch(() => {});
   const held = new Set();

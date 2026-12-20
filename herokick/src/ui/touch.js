@@ -7,6 +7,10 @@
 // 손가락: 포인터 넷까지(스틱 하나 + 단추 셋), 다섯째부터 버린다. 단추 구역은 한 판이 받아 손가락 자리로 단추를 고르므로,
 // 한 손가락이 단추에서 단추로 미끄러지면 앞 단추는 뗌 · 새 단추는 누름이다 (20.12절).
 // 연출 단계(intro · goal · halftime)에서 단추 밖을 누르면 그 틱의 a 누름으로 넣는다 (20.12절의 건너뛰기).
+// 부록 B.5 (FOOTBALL2): 조종 선수가 공을 가졌을 때 A 는 바로 보내지 않고 손가락을 본다 — 짧게 톡 = 패스(a), BALANCE.input.touch.lobHoldTicks
+//   넘게 누르고 있으면 그때부터 로빙(lob, 누른 길이 = 거리), 위로 밀면 스루(through). 공이 없을 때의 A 는 그대로 a (선수 바꾸기 · 타격 · 헤딩).
+//   B 를 누른 채 손가락을 밀면 위 = 칩슛 · 옆 = 감아차기 (shotMod). A(공을 가졌을 때) · B 를 누른 손가락은 다른 단추로 미끄러지지 않는다.
+//   달리기 단추(누르고 있기)를 더했다 — 스틱을 끝까지 미는 자동 달리기도 그대로 있다.
 //
 // 계약과 다름: 12.6절은 "ctx.input.lastDevice === 'touch' 일 때만 보인다" 고 하지만, 경기의 사람 장치가 'touch' 가 아니면
 //   패드가 보내는 명령을 아무도 읽지 않고(sample('touch') 를 부르지 않는다), 'touch' 면 첫 손가락이 닿기 전에도 보여야 어디를 누를지 안다.
@@ -36,12 +40,18 @@ export const TOUCH_BUTTONS = Object.freeze([
   { key: 's', cfg: 'S', hint: 's', letter: 'S', fallback: 'hint.spShot' },
   { key: 'ult', cfg: 'ultimate', hint: 'ult', letter: 'O', fallback: 'hud.ult' },
   { key: 'switch', cfg: 'switchPlayer', hint: 'sw', letter: '', fallback: 'hud.switch' },
+  { key: 'sprint', cfg: 'sprint', hint: null, letter: '', fallback: 'touch.run' },
 ]);
+const TIN = BALANCE.input.touch;
+/** 단추 자리: BALANCE.touch.buttons (달리기는 BALANCE.input.touch.sprintButton) */
+const buttonCfg = (B) => TOUCH.buttons[B.cfg] || (B.key === 'sprint' ? TIN.sprintButton : null);
+const LOB_HOLD_MS = (TIN.lobHoldTicks * 1000) / 60;
+const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 function neutralState() {
-  return { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, switch: false };
+  return { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, switch: false, sprint: false, lob: false, through: false, shotMod: null };
 }
 
 /**
@@ -113,7 +123,9 @@ export class Touch {
     this.root = null;
     this.state = neutralState();
     this.pointers = new Map();       // pointerId → { kind: 'stick'|'btn'|'none', key, skip }
-    this.holds = { a: 0, b: 0, c: 0, s: 0, ult: 0, switch: 0 };
+    this.holds = { a: 0, b: 0, c: 0, s: 0, ult: 0, switch: 0, sprint: 0 };
+    this.lobHolds = 0;               // 공을 가진 A 를 길게 눌러 로빙이 된 손가락 수
+    this.pulse = { a: false, through: false };   // 한 번만 보낼 누름 (톡 친 패스 · 스루)
     this.skipA = 0;                  // 건너뛰기 누름을 붙들고 있는 손가락 수
     this.stick = { id: -1, x0: 0, y0: 0, r: 60 };
     this.rects = [];
@@ -147,7 +159,7 @@ export class Touch {
     setVar(this.root, '--tp-home-l', String(STICK_HOME.left));
     setVar(this.root, '--tp-home-b', String(STICK_HOME.bottom));
     for (const B of TOUCH_BUTTONS) {
-      const c = TOUCH.buttons[B.cfg];
+      const c = buttonCfg(B);
       const e = this.btn[B.key];
       if (!c || !e) continue;
       setVar(e.el, '--tp-d', String(c.size));
@@ -340,7 +352,7 @@ export class Touch {
     } else {
       this._measure();
       const key = zone === this.zoneBtns ? hitButton(this.rects, ev.clientX, ev.clientY) : null;
-      if (key) { rec.kind = 'btn'; this._press(rec, key); }
+      if (key) { rec.kind = 'btn'; this._press(rec, key, ev.clientX, ev.clientY); }
     }
     // 연출 단계: 단추 밖 아무 곳이나 누르면 a 누름 (20.12절)
     if (rec.kind !== 'btn' && this._skippable()) { rec.skip = true; this.skipA += 1; }
@@ -352,12 +364,13 @@ export class Touch {
     if (!rec) return;
     ev.preventDefault();
     if (rec.kind === 'stick') { this._stickMove(ev.clientX, ev.clientY); this._push(); return; }
+    if (rec.kind === 'btn' && (rec.defer || rec.key === 'b' || rec.lob)) { this._swipe(rec, ev.clientX, ev.clientY); this._push(); return; }
     if (rec.kind === 'btn' || rec.kind === 'none') {
       this._measure();
       const key = hitButton(this.rects, ev.clientX, ev.clientY);
       if (key === rec.key) return;
       if (rec.key) this._release(rec);               // 미끄러져 나감: 앞 단추는 뗌
-      if (key) { rec.kind = 'btn'; this._press(rec, key); }   // 새 단추는 누름
+      if (key) { rec.kind = 'btn'; this._press(rec, key, ev.clientX, ev.clientY); }   // 새 단추는 누름
       this._push();
     }
   }
@@ -376,14 +389,20 @@ export class Touch {
     this.pointers.clear();
     for (const k of Object.keys(this.holds)) this.holds[k] = 0;
     this.skipA = 0;
+    this.lobHolds = 0;
+    this.pulse.a = false; this.pulse.through = false;
+    this.state.shotMod = null;
     this._stickEnd();
     for (const B of TOUCH_BUTTONS) { const e = this.btn[B.key]; if (e) toggle(e.el, 'tp-held', false); }
     this._push(true);
   }
 
-  _press(rec, key) {
+  _press(rec, key, x = 0, y = 0) {
     rec.key = key;
-    this.holds[key] += 1;
+    rec.x0 = x; rec.y0 = y; rec.t0 = nowMs(); rec.defer = false; rec.lob = false;
+    // 공을 가진 A: 톡 · 길게 · 위로 밀기를 가릴 때까지 기다린다 (B.5). 그 밖의 A 는 바로 a
+    if (key === 'a' && this._ctrlHasBall()) rec.defer = true;
+    else this.holds[key] += 1;
     const e = this.btn[key];
     if (e) toggle(e.el, 'tp-held', true);              // 누르는 동안 12% 커진다 (css: --tp-press)
     if (this.ctx.input && typeof this.ctx.input.rumble === 'function') this.ctx.input.rumble(RUMBLE_MS);
@@ -393,9 +412,58 @@ export class Touch {
     const key = rec.key;
     rec.key = null;
     if (!key) return;
-    this.holds[key] = Math.max(0, this.holds[key] - 1);
+    if (rec.defer) { rec.defer = false; this.pulse.a = true; }          // 톡: 짧은 패스 한 번
+    else if (rec.lob) { rec.lob = false; this.lobHolds = Math.max(0, this.lobHolds - 1); }
+    else if (!rec.used) this.holds[key] = Math.max(0, this.holds[key] - 1);
+    rec.used = false;
+    if (key === 'b' && this.holds.b === 0) this.state.shotMod = null;
     const e = this.btn[key];
-    if (e && this.holds[key] === 0) toggle(e.el, 'tp-held', false);
+    let still = this.holds[key] > 0;
+    if (key === 'a' && !still) {
+      still = this.lobHolds > 0;
+      for (const r of this.pointers.values()) if (r !== rec && r.key === 'a') still = true;
+    }
+    if (e && !still) toggle(e.el, 'tp-held', false);
+  }
+
+  /** 공을 가진 A 를 길게 누름: 로빙으로 바꾼다 (프레임마다 _frame 이 본다) */
+  _deferTick() {
+    if (!this.pointers.size) return;
+    const t = nowMs();
+    for (const rec of this.pointers.values()) {
+      if (rec.defer && t - rec.t0 >= LOB_HOLD_MS) { rec.defer = false; rec.lob = true; this.lobHolds += 1; }
+    }
+  }
+
+  /** 단추를 누른 채 미는 손가락: 공을 가진 A 를 위로 = 스루, B 를 위 = 칩슛 · 옆 = 감아차기 */
+  _swipe(rec, x, y) {
+    const dx = x - rec.x0, dy = y - rec.y0;
+    const k = Math.max(SCALE_FLOOR, this._scale());
+    if (rec.key === 'a' && rec.defer) {
+      if (-dy >= TIN.throughSwipePx * k && -dy > Math.abs(dx)) { rec.defer = false; rec.used = true; this.pulse.through = true; }
+      return;
+    }
+    if (rec.key === 'b' && !this.state.shotMod && Math.hypot(dx, dy) >= TIN.swipePx * k) {
+      if (-dy > Math.abs(dx)) this.state.shotMod = 'chip';
+      else if (Math.abs(dx) > Math.abs(dy)) this.state.shotMod = 'curl';
+    }
+  }
+
+  /** 패드 배율 (CSS 의 --tp-k 와 같은 값: 720 기준 배율, 바닥 SCALE_FLOOR) — 밀기 거리를 화면 크기에 맞춘다 */
+  _scale() {
+    if (typeof window === 'undefined' || !window.innerHeight) return 1;
+    return Math.max(window.innerHeight / 720, SCALE_FLOOR);
+  }
+
+  /** 이 패드를 쓰는 팀의 조종 선수가 지금 공을 가졌는가 (읽기만 — 누른 순간의 뜻을 고를 때) */
+  _ctrlHasBall() {
+    const m = this.ctx.match;
+    if (!m || !m.teams || m.phase !== 'play') return false;
+    let ti = this._humanTouchTeam(m);
+    if (ti < 0) { const h = m.cfg && m.cfg.humans && m.cfg.humans[0]; ti = h ? h.team : -1; }
+    const team = ti >= 0 ? m.teams[ti] : null;
+    const p = team && team.ctrl >= 0 ? m.players[team.ctrl] : null;
+    return !!(p && p.hasBall);
   }
 
   _stickStart(id, x, y) {
@@ -451,13 +519,27 @@ export class Touch {
     s.s = this.holds.s > 0;
     s.ult = this.holds.ult > 0;
     s.switch = this.holds.switch > 0;
+    s.sprint = this.holds.sprint > 0;
+    s.lob = this.lobHolds > 0;
+    s.through = false;
+    if (!s.b) s.shotMod = null;
     const input = this.ctx.input;
-    if (input && typeof input.setTouch === 'function' && (this.visible || force)) input.setTouch({ ...s });
+    if (!(input && typeof input.setTouch === 'function' && (this.visible || force))) { this.pulse.a = false; this.pulse.through = false; return; }
+    // 한 번만 보낼 누름: 눌렀다 뗀 두 상태를 잇달아 넣으면 장치 입력의 걸쇠가 다음 sample 에 한 번 참으로 남긴다
+    if (this.pulse.a || this.pulse.through) {
+      const on = { ...s };
+      if (this.pulse.a) on.a = true;
+      if (this.pulse.through) on.through = true;
+      this.pulse.a = false; this.pulse.through = false;
+      input.setTouch(on);
+    }
+    input.setTouch({ ...s });
   }
 
   // ── 프레임마다: 글자 · 빛 · 고리 ──
 
   _frame() {
+    this._deferTick();
     this._push();
     const m = this.ctx.match;
     if (!m || !m.teams) return;
@@ -476,7 +558,9 @@ export class Touch {
       const e = this.btn[B.key];
       if (!e) continue;
       let label, off = false, gone = false;
-      if (B.key === 'ult') {
+      if (B.key === 'sprint') {
+        label = t('touch.run');
+      } else if (B.key === 'ult') {
         gone = !(hint && hint.ult);                     // 주장이 3칸일 때만 나타난다 (GDD 17.2)
         label = t('hud.ult');
       } else if (B.key === 'switch') {

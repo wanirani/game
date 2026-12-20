@@ -195,6 +195,8 @@ export class Hud {
   async load(info) {
     this.teamsLook = [info && info.home ? info.home : null, info && info.away ? info.away : null];
     if (this.ui && this.ui.cutin && typeof this.ui.cutin.load === 'function') await this.ui.cutin.load(info);
+    // 알림 티어 · 칭찬 팝업 · 해설 자막 · 긴장 (FEEL F-16–F-19, ui/notices.js) — 경기 길에서만 받는다. 못 받으면 아래 옛 띠로
+    if (!this.notices) { try { const { Notices } = await import('./notices.js'); this.notices = new Notices(this); } catch { this.notices = null; } }
     try {
       if (typeof document !== 'undefined' && document.fonts && document.fonts.load) {
         await Promise.race([
@@ -220,10 +222,16 @@ export class Hud {
     toggle(this.bannerEl, 'hud-on', false);
     this.combo.life = 0;
     toggle(this.comboEl, 'hud-on', false);
+    if (this.notices) this.notices.resync(match);
   }
 
   onEvent(ev, match) {
     if (!this.root) return;
+    if (this.notices) {                     // 티어 · 빈도 상한을 거친다 (ui/tiers.js · ui/notices.js)
+      if (ev.type === 'special' && ev.phase === 'cutin' && this.ui && this.ui.cutin) this.ui.cutin.show(ev, match);
+      this.notices.onEvent(ev, match);
+      return;
+    }
     const B = (key, opts) => this.banner(t(key, opts && opts.vars), opts);
     switch (ev.type) {
       case 'kickoff': if (!this._practice(match)) B('banner.kickoff', { rank: 'normal' }); break;   // 수련에는 킥오프가 뜻이 없다
@@ -288,6 +296,7 @@ export class Hud {
     this._charge(match, alpha);
     this._board(match);
     if (this.ui && this.ui.cutin) this.ui.cutin.sync(match, alpha);
+    if (this.notices) this.notices.sync(match);
     this.radarAcc += frame && frame.rawDt !== undefined ? frame.rawDt : 1 / 60;
     if (this.radarAcc >= 1 / 30) { this.radarAcc = 0; this._radar(match); }
   }
@@ -302,9 +311,11 @@ export class Hud {
     }
     const c = this.combo;
     if (c.life > 0) { c.t += rdt; if (c.t >= c.life) { c.life = 0; toggle(this.comboEl, 'hud-on', false); } }
+    if (this.notices) this.notices.update(rdt);
   }
 
   end() {
+    if (this.notices) this.notices.end();
     if (this.ui && this.ui.cutin) { if (typeof this.ui.cutin.reset === 'function') this.ui.cutin.reset(); else this.ui.cutin.hide(); }
     if (this.root) { this.root.remove(); this.root = null; }
     this.match = null;
@@ -332,6 +343,9 @@ export class Hud {
     this.bannerEl.classList.add('hud-on');
     this.bannerEl['__c_hud-on'] = true;
   }
+
+  /** 칭찬 팝업 한 개 (F-17 — ui/notices.js). opts = { side 'mine'|'theirs', cls 'B'|'A'|'S', sub, ticks, color } */
+  popup(text, opts) { if (this.notices) this.notices.popup(text, opts); }
 
   // ── 안쪽: 만들기 ──
 
@@ -406,6 +420,7 @@ export class Hud {
     this.bannerText = el('div', 'hud-banner-text', this.bannerEl);
     this.bannerSub = el('div', 'hud-banner-sub', this.bannerEl);
     this.comboEl = el('div', 'hud-combo', R);
+    if (this.notices) this.notices.build(R, match);
 
     // 타이밍 고리 · 격돌 막대 · 화면 밖 공 · 충전 막대
     this.promptEl = el('div', 'hud-prompt', R);

@@ -63,7 +63,68 @@ function mirror(dst, src, depth, top) {
   return dst;
 }
 
-const CSS_HREF = 'css/replay.css';      // 모양 (rp- 머리말). 경기 장면에서 처음 쓸 때 붙인다 — 타이틀의 받기에 들지 않게
+// 큰 순간의 겉모양 (클래스 머리말 rp- 다시 보기 · mm- 박자). 이 모듈과 함께 경기 장면에서 처음 받는다 — 타이틀의 받기에 들지 않게.
+//  ① 다시 보기의 위아래 띠(옻칠 검정 + 금박 가는 줄), '다시 보기' 딱지, 아래 한 줄(넣은 선수 | 슛 종류 | 빠르기)
+//  ② 점수 꼬리표와 점수판 숫자의 뜀 (F-12 ⑤, F-38 ②)   ③ 결과 화면의 박자 (F-38 ③): 제목 도장 → 점수 → 최우수 선수 → 기록 줄
+// 띠의 높이(--rp-h) · 열림(--rp-k 0…1) · 꼬리표의 크기(--rp-s)는 아래 코드가 준다.
+// 페이지의 CSP(style-src 'self')는 <style> 을 막는다 → 만들어 붙이는 시트(adoptedStyleSheets)로 넣는다. 못 쓰는 브라우저는 띠 없이 다시 보기만 돈다.
+const CSS = `
+.rp-root{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-title, serif);--rp-k:0}
+.rp-bar{position:absolute;left:0;width:100%;height:calc(var(--rp-h, 8%) * var(--rp-k));background:linear-gradient(180deg,#0b0806,#15100b);display:flex;align-items:center;overflow:hidden}
+.rp-top{top:0;border-bottom:calc(1px * var(--hk-scale,1)) solid #c9a24a;box-shadow:0 calc(3px * var(--hk-scale,1)) 0 rgba(201,162,74,.22)}
+.rp-bot{bottom:0;border-top:calc(1px * var(--hk-scale,1)) solid #c9a24a;box-shadow:0 calc(-3px * var(--hk-scale,1)) 0 rgba(201,162,74,.22);justify-content:center}
+.rp-label{margin-left:2.2%;display:flex;align-items:center;gap:.5em;color:#f1d78a;font-weight:900;font-size:clamp(13px, 3.4vh, 30px);letter-spacing:.14em;white-space:nowrap;text-shadow:0 2px 0 #000}
+.rp-seal{width:.72em;height:.72em;background:#b3261e;transform:rotate(45deg);box-shadow:0 0 0 1px #f1d78a inset}
+.rp-angle{margin-left:1.1em;color:#8f7a45;font-size:.62em;letter-spacing:.2em}
+.rp-info{display:flex;align-items:center;color:#f4ecd8;font-weight:800;font-size:clamp(12px, 3.1vh, 27px);letter-spacing:.06em;white-space:nowrap;text-shadow:0 2px 0 #000}
+.rp-info span{padding:0 1.05em;border-left:1px solid rgba(201,162,74,.75)}
+.rp-info span:first-child{border-left:0;color:#f1d78a}
+.rp-info .rp-kmh{color:#fff;font-variant-numeric:tabular-nums}
+.rp-skip{position:absolute;right:2.2%;color:#a8976a;font-family:var(--font-body, sans-serif);font-size:clamp(10px, 2vh, 16px);letter-spacing:.04em;opacity:0;transition:opacity .2s}
+.rp-skip.rp-on{opacity:1}
+.rp-stroke{position:absolute;left:-4%;top:calc(var(--rp-h, 8%) * var(--rp-k) - 1px);width:34%;height:calc(5px * var(--hk-scale,1));background:linear-gradient(90deg,#f1d78a 0%,#c9a24a 55%,rgba(201,162,74,0) 100%);clip-path:polygon(0 50%,6% 0,70% 12%,100% 46%,72% 70%,10% 100%);opacity:calc(var(--rp-k))}
+.rp-tag{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%) rotate(-4deg) scale(var(--rp-s,1));padding:.12em .7em .16em;color:#f7e3a1;font-weight:900;font-size:clamp(26px, 9.4vh, 84px);letter-spacing:.06em;white-space:nowrap;display:none;
+ background:linear-gradient(90deg,rgba(10,7,5,0) 0%,rgba(10,7,5,.86) 14%,rgba(10,7,5,.86) 86%,rgba(10,7,5,0) 100%);border-top:1px solid rgba(201,162,74,.8);border-bottom:1px solid rgba(201,162,74,.8);-webkit-text-stroke:calc(1.5px * var(--hk-scale,1)) #1a0f06;text-shadow:0 .06em 0 #000}
+.rp-tag.rp-lead{color:#ffd23c}
+.hk-replaying #hk-hud,.hk-replaying #hk-touch{opacity:0 !important}
+@keyframes mm-pulse { 0% { transform: scale(1); } 16% { transform: scale(1.5); color: #ffd23c; text-shadow: 0 0 .35em rgba(255,210,60,.95); } 100% { transform: scale(1); } }
+.hk-pulse-0 .hud-side-home + .hud-goals,
+.hk-pulse-1 .hud-mid + .hud-goals { animation: mm-pulse .5s cubic-bezier(.2,.9,.3,1) 2; }
+@keyframes mm-stamp { 0% { transform: scale(1.4) rotate(-3deg); opacity: 0; } 55% { transform: scale(.96) rotate(0deg); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes mm-pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes mm-slide { 0% { transform: translateX(-34%); opacity: 0; } 80% { transform: translateX(2%); opacity: 1; } 100% { transform: translateX(0); } }
+@keyframes mm-row { 0% { transform: translateY(40%); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+.ui-result .ui-head { transform-origin: 12% 60%; animation: mm-stamp .33s cubic-bezier(.2,1.5,.4,1) both; }
+.ui-result .ui-sc-num { display: inline-block; animation: mm-pop .34s .34s cubic-bezier(.2,1.6,.4,1) both; }
+.ui-result .ui-mvp { animation: mm-slide .33s 1s cubic-bezier(.2,.9,.3,1) both; }
+.ui-result .ui-stats .ui-trow { animation: mm-row .2s both; }
+.ui-result .ui-stats .ui-trow:nth-child(1) { animation-delay: 1.33s; }
+.ui-result .ui-stats .ui-trow:nth-child(2) { animation-delay: 1.4s; }
+.ui-result .ui-stats .ui-trow:nth-child(3) { animation-delay: 1.47s; }
+.ui-result .ui-stats .ui-trow:nth-child(4) { animation-delay: 1.53s; }
+.ui-result .ui-stats .ui-trow:nth-child(5) { animation-delay: 1.6s; }
+.ui-result .ui-stats .ui-trow:nth-child(6) { animation-delay: 1.67s; }
+.ui-result .ui-stats .ui-trow:nth-child(7) { animation-delay: 1.73s; }
+.ui-result .ui-stats .ui-trow:nth-child(8) { animation-delay: 1.8s; }
+.ui-result .ui-stats .ui-trow:nth-child(n+9) { animation-delay: 1.87s; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-result .ui-head, .ui-result .ui-sc-num, .ui-result .ui-mvp, .ui-result .ui-stats .ui-trow { animation: none; }
+}
+`;
+let sheetOn = null;                    // null = 아직 · true = 붙음 · false = 못 붙임
+function adoptSheet() {
+  if (sheetOn !== null) return sheetOn;
+  sheetOn = false;
+  try {
+    if (typeof CSSStyleSheet === 'function' && typeof document !== 'undefined' && 'adoptedStyleSheets' in document) {
+      const sh = new CSSStyleSheet();
+      sh.replaceSync(CSS);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh];
+      sheetOn = true;
+    }
+  } catch { sheetOn = false; }
+  return sheetOn;
+}
 
 function el(parent, cls, tag = 'div') {
   const e = document.createElement(tag);
@@ -82,7 +143,7 @@ export class Replay {
     this.lastTick = -1;
     this.segAbs = 0;              // 이번 플레이 구간의 첫 프레임
     this.wt = 0;                  // 쌓인 세계 시간 (틱)
-    this.mark = { kick: -1, kickBy: -1, kind: '', style: '', band: '', grade: '', special: null, rel: -1, goal: -1, net: -1, goalTick: -1 };
+    this.mark = { kick: -1, kickBy: -1, kind: '', style: '', band: '', grade: '', special: null, rel: -1, goal: -1, net: -1, goalTick: -1, speed: 0 };
     this.mode = '';               // '' | 'celeb' | 'replay'
     this.ghost = null;
     this.ghostTime = { hitStop: 0, scale: 1, vis: 1, slows: EMPTY, heavySlowCd: 0 };
@@ -97,9 +158,12 @@ export class Replay {
     this.pathNow = 0;
     this.join = { n: 0, ids: [-1, -1], sx: [0, 0], sz: [0, 0], tx: [0, 0], tz: [0, 0], d: [0, 0], scorer: -1, players: null, proxies: [null, null], view: null };
     this.tag = { from: -1, until: -1, shown: false };
+    this.trailed = [false, false];  // 이 팀이 뒤진 적이 있는가 ('역전!' 은 뒤지던 팀이 앞설 때만)
+    this.pulse = { until: -1 };   // 점수판 숫자의 뜀 (뿌리의 hk-pulse-0 | hk-pulse-1 — 위의 CSS)
     this.dom = null;
     this.hintOn = false;
     this._k = -1;
+    this._resync = false;
     this._buildDom();
   }
 
@@ -108,13 +172,7 @@ export class Replay {
   _buildDom() {
     const root = this.ctx.dom && this.ctx.dom.fx2d;
     if (!root || typeof document === 'undefined') return;
-    if (!document.getElementById('rp-style')) {
-      const st = document.createElement('link');
-      st.id = 'rp-style';
-      st.rel = 'stylesheet';
-      st.href = CSS_HREF;
-      document.head.appendChild(st);
-    }
+    if (!adoptSheet()) return;                                           // 모양 없이 글자만 흩어지느니 띠를 내지 않는다
     const d = {};
     d.root = el(root, 'rp-root');
     d.root.style.setProperty('--rp-h', `${((RP.barsFrac ?? 0.08) * 100).toFixed(1)}%`);
@@ -138,7 +196,7 @@ export class Replay {
   _t(key, vars) {
     const ui = this.ctx.ui;
     const s = ui && typeof ui.t === 'function' ? ui.t(key, vars) : key;
-    return s === key ? (FALLBACK[key] || '') : s;
+    return s === key ? '' : s;
   }
 
   _bars(k) {
@@ -165,6 +223,8 @@ export class Replay {
     this._clearMarks();
     this.tag.from = -1; this.tag.until = -1; this.tag.shown = false;
     if (this.dom) this.dom.tag.style.display = 'none';
+    const sc0 = match && Array.isArray(match.score) ? match.score : null;
+    this.trailed[0] = !!sc0 && sc0[0] < sc0[1]; this.trailed[1] = !!sc0 && sc0[1] < sc0[0];
     if (!this.frames && match && match.players) {
       // 고리 버퍼를 미리 채워 둔다 (경기 중에 객체를 만들지 않게)
       this.frames = [];
@@ -184,7 +244,7 @@ export class Replay {
 
   _clearMarks() {
     const m = this.mark;
-    m.kick = -1; m.kickBy = -1; m.kind = ''; m.style = ''; m.band = ''; m.grade = ''; m.special = null; m.rel = -1; m.goal = -1; m.net = -1; m.goalTick = -1;
+    m.kick = -1; m.kickBy = -1; m.kind = ''; m.style = ''; m.band = ''; m.grade = ''; m.special = null; m.rel = -1; m.goal = -1; m.net = -1; m.goalTick = -1; m.speed = 0;
   }
 
   /** 다시 보기가 켜져 있는가 (설정 replay: 'off' | 'goal' | 'goalSave') */
@@ -239,7 +299,7 @@ export class Replay {
         case 'special':
           if (ev.phase === 'release' && (ev.kind === 'shot' || ev.ultimate)) { m.rel = at; m.special = ev.id || ev.specialId || null; }
           break;
-        case 'goal': m.goal = at; m.goalTick = match.tick; m.net = -1; break;
+        case 'goal': m.goal = at; m.goalTick = match.tick; m.net = -1; m.speed = ev.speed > 0 ? ev.speed : 0; break;
         case 'net': if (m.goal >= 0 && m.net < 0) m.net = at; break;
         default: break;
       }
@@ -249,7 +309,8 @@ export class Replay {
   /** 진짜 사건 (Fx.onEvent 가 넘긴다): 골의 점수 꼬리표 */
   onEvent(ev, match) {
     if (!ev || match === this.ghost) return;
-    if (ev.type === 'goal') this._scoreTag(ev, match);
+    if (ev.type === 'goal') { this._pulse(match, ev.team === 1 ? 1 : 0, ev.team === 1 ? 0 : 1); this._scoreTag(ev, match); }
+    else if (ev.type === 'phase' && ev.phase === 'fulltime') this._pulse(match, 1, 1);      // 풀타임 휘슬: 두 점수 다 (F-38 ②)
   }
 
   _scoreTag(ev, match) {
@@ -259,8 +320,12 @@ export class Replay {
     const t = ev.team === 1 ? 1 : 0;
     const mine = sc[t], other = sc[1 - t];
     let key = '';
-    if (mine === other) key = 'notice.equal';
-    else if (mine === other + 1 && mine >= 2) key = 'notice.lead';      // 동점에서 앞서 나감 (0:0 의 첫 골은 그냥 골)
+    const T = this.trailed;
+    if (mine === other) key = 'notice.equal';                             // 따라붙었다 (뒤지던 팀이다 — T[t] 는 그대로)
+    else if (mine > other) {
+      if (mine === other + 1 && T[t]) key = 'notice.lead';                // 뒤지던 팀이 뒤집었다 (0:0 의 첫 골 · 앞서던 팀의 추가골은 그냥 골)
+      T[t] = false; T[1 - t] = true;
+    } else T[t] = true;
     if (!key) return;
     const text = this._t(key);
     if (!text) return;
@@ -271,8 +336,24 @@ export class Replay {
     this.tag.shown = false;
   }
 
+  /** 점수판 숫자를 뛰게 한다 (away · home 중 켤 쪽). 1초 뒤 _stepTag 가 걷는다 */
+  _pulse(match, away, home) {
+    const r = this.ctx.dom && this.ctx.dom.root;
+    if (!r || !r.classList || !match) return;
+    r.classList.remove('hk-pulse-0', 'hk-pulse-1');
+    void r.offsetWidth;                                                  // 같은 쪽이 이어 넣어도 다시 뛴다
+    if (home) r.classList.add('hk-pulse-0');
+    if (away) r.classList.add('hk-pulse-1');
+    this.pulse.until = match.tick + 64;
+  }
+
   _stepTag(match) {
     const g = this.tag, d = this.dom;
+    if (this.pulse.until >= 0 && match.tick >= this.pulse.until) {
+      this.pulse.until = -1;
+      const r = this.ctx.dom && this.ctx.dom.root;
+      if (r && r.classList) r.classList.remove('hk-pulse-0', 'hk-pulse-1');
+    }
     if (!d || g.until < 0) return;
     const t = match.tick;
     const on = t >= g.from && t < g.until && match.phase === 'goal' && this.mode !== 'replay';
@@ -505,7 +586,7 @@ export class Replay {
       const key = (m.kind && m.kind !== 'normal' && TYPE_KEYS[m.kind]) || (m.style && TYPE_KEYS[m.style]) || (m.grade === 'perfect' ? 'replay.type.perfect' : 'replay.type.normal');
       type = this._t(key);
     }
-    const kmh = Math.round((g.speed || 0) * 3.6);
+    const kmh = Math.round((m.speed || g.speed || 0) * 3.6);
     d.who.textContent = who;
     d.who.style.display = who ? '' : 'none';
     d.type.textContent = type;
@@ -648,13 +729,4 @@ export class Replay {
 const TYPE_KEYS = Object.freeze({
   header: 'replay.type.header', diving: 'replay.type.diving', overhead: 'replay.type.overhead', volley: 'replay.type.volley', scissor: 'replay.type.scissor',
   curl: 'replay.type.curl', knuckle: 'replay.type.knuckle', chip: 'replay.type.chip', low: 'replay.type.low',
-});
-
-// 글자 표(ui/text.js)에 아직 없을 때의 말 (같은 글자를 text.js 에도 둔다)
-const FALLBACK = Object.freeze({
-  'replay.label': '다시 보기', 'replay.skip': '아무 버튼으로 넘기기', 'replay.kmh': '시속 {v}km',
-  'replay.type.normal': '슛', 'replay.type.perfect': '강슛', 'replay.type.header': '헤딩슛', 'replay.type.diving': '다이빙 헤딩', 'replay.type.overhead': '오버헤드킥',
-  'replay.type.volley': '발리슛', 'replay.type.scissor': '가위차기', 'replay.type.curl': '감아차기', 'replay.type.knuckle': '무회전 슛', 'replay.type.chip': '칩슛',
-  'replay.type.low': '땅볼 슛', 'replay.type.special': '필살 슛', 'replay.type.own': '자책골',
-  'notice.equal': '동점!', 'notice.lead': '역전!',
 });

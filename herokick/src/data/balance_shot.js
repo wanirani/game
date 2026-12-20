@@ -54,7 +54,34 @@ export const BALANCE_SHOT = {
       // 점수 = 각/cone + distWeight·거리 − runBonus·[앞으로 달리는 중] − callBonus·[침투 신호 p.call 2] + markWeight·붙은 상대 가 가장 작은 선수
       through: { cone: 0.6109, coneMax: 1.0472, minDist: 4, maxDist: 34, distWeight: 0.01, runBonus: 0.45, callBonus: 0.3, markWeight: 0.3, markRadius: 2.0 },
     },
-    touch: { swipePx: 28 }, // 터치: B 를 누른 손가락이 이만큼 움직이면 위 = 칩슛, 옆 = 감아차기 (장치 입력이 cmd.shotMod 로 보낸다)
+    // 터치 (ui/touch.js, 부록 B.5): B 를 누른 손가락이 swipePx 움직이면 위 = 칩슛, 옆 = 감아차기 (cmd.shotMod).
+    // 공을 가졌을 때 A: lobHoldTicks 안에 떼면 짧은 패스, 그보다 길게 누르면 로빙(그때부터 누른 길이 = 거리), 위로 throughSwipePx 밀면 스루.
+    // 달리기 단추 자리는 BALANCE.touch.buttons 와 같은 단위(720 기준 px, 오른쪽 · 아래에서).
+    touch: { swipePx: 28, lobHoldTicks: 12, throughSwipePx: 36, sprintButton: { size: 62, right: 206, bottom: 8 } },
+    // 게임패드 (core/input.js, standard 배치): 아날로그 방아쇠(LT · RT)는 triggerOn 넘게 당기면 누름
+    pad: { triggerOn: 0.35 },
+    viewToastTicks: 60, // 시점 바꾸기 단추(V · 패드 Back): 새 시점 이름을 이만큼 띄운다
+    // 카메라 기준 스틱 (FOOTBALL2 8.1): 설정 stickFrame 의 기본값. 'camera' = 화면 위가 스틱 위 · 'world' = 경기장 좌표 그대로
+    stickFrame: 'camera',
+    // ── S5 HUD (ui/hud.js · ui/touch.js, FOOTBALL2 4.5 · 부록 B.4 · FEEL F-04). px 는 CSS px, '720' 이 붙은 것은 높이 720 기준(화면 높이에 비례).
+    hud: {
+      // 슛 게이지: 폭 = max(minWidth, 선수 화면 키 × bodyFrac) (터치 패드가 보이면 minWidthTouch), 높이 = max(heightMin, height720 × 배율).
+      // 슈터 머리 위 gapPx, 화면 가장자리에서 edgePx 안. 채움 색 단계: whiteTo 틱까지 흰색 → 노랑, 그 뒤 주황, over(sim) 부터 빨강.
+      // 뗀 자리는 releaseHold 틱 보이고 releaseFade 틱에 걸쳐 사라진다. 등급 번쩍은 flashTicks.
+      gauge: {
+        minWidth: 72, minWidthTouch: 96, bodyFrac: 0.8, bodyHeight: 1.8, headY: 2.0,
+        height720: 10, heightMin: 8, heightTouch: 12, gapPx: 8, edgePx: 8,
+        whiteTo: 35, releaseHold: 10, releaseFade: 15, flashTicks: 18, tipTicks: 150,
+        ring: { widthPx: 5 }, // 터치 B 단추 둘레 고리의 두께
+      },
+      // 패스 종류 꼬리표 (passAim · 누르고 있는 동안): 뗀 뒤 holdTicks 더 보인다. 받을 동료 표시는 머리 위 markY m
+      passHint: { holdTicks: 30, markY: 2.35, labelY: 2.2 },
+      // 조종 선수 발밑의 체력 막대: 체력이 가득이 아니거나 달리는 동안 보이고, 가득 찬 뒤 hideTicks 뒤에 숨는다. 폭 720 기준 px
+      stamina: { width720: 44, widthMin: 34, height720: 5, heightMin: 4, offsetPx: 12, hideTicks: 60 },
+      // 첫 경기 안내 (부록 B.4): 경기가 처음 play 가 된 뒤 startTicks 에 첫 줄, 줄마다 showTicks 보이고 gapTicks 쉰다 (실제 틱).
+      // 'sprint' 줄은 경기 시작 10초 안에 나와야 한다 (B.4).
+      tips: { order: ['move', 'pass', 'shoot', 'sprint', 'switch'], startTicks: 60, showTicks: 150, gapTicks: 18 },
+    },
   },
 
   // ───────────────────────────────────────────────────────── 슛

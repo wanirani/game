@@ -52,7 +52,7 @@ const HELP = `쓰는 법: node tools/shot.mjs [--q '<주소의 ?뒤>']… [--pre
                     [--steps N] [--until '<식>'] [--max-ticks 1800] [--check-viewer] [--strict-warn]
                     [--no-assets] [--port 0] [--url <주소>] [--headed] [--keep] [--perf] [--context-loss]
                     [--gamepad] [--visibility]
-프리셋: smoke pitches specials specials-all viewer labs ui mobile zero
+프리셋: smoke pitches specials specials-all viewer labs ui menus mobile zero
 --gamepad · --visibility 는 따로 도는 시험이다 (--q · --preset 없이 쓰면 그 시험만 돈다).
 --out 의 상대 경로는 herokick/ 기준이다. --keep 은 다 찍은 뒤 서버와 브라우저를 Ctrl-C 까지 띄워 둔다.`;
 
@@ -143,11 +143,12 @@ export function fileNameFor(q) {
 
 function safeDecode(v) { try { return decodeURIComponent(v); } catch { return v; } }
 
-/** 주소에 mute 가 없으면 mute=1, human 이 없으면 human=none (16.5 · 16.1절) */
+/** 주소에 mute 가 없으면 mute=1, human 이 없으면 human=none, scheme 이 없으면 scheme=classic (16.5 · 16.1절) */
 export function finalQuery(q) {
   const parts = [q];
   if (!hasParam(q, 'mute')) parts.push('mute=1');
   if (!hasParam(q, 'human')) parts.push('human=none');
+  if (!hasParam(q, 'scheme')) parts.push('scheme=classic');   // 키보드 대본은 WASD 이동식 배치로 쓴다 (FOOTBALL2 부록 B.5 — 기본은 축구게임식)
   return parts.filter(Boolean).join('&');
 }
 
@@ -221,6 +222,13 @@ export async function presetJobs(name) {
     case 'ui': {
       const { PARAM_SPEC } = await import('../src/core/params.js');
       return PARAM_SPEC.screen.values.map((s) => ({ q: `scene=uilab&screen=${s}` }));
+    }
+    case 'menus': {
+      // 메뉴 화면마다 한 장씩, 데스크톱 1280x720 과 폰 844x390 (스포츠풍 메뉴 스킨을 눈으로 보는 묶음). 타이틀은 smoke 가 찍는다
+      const { PARAM_SPEC } = await import('../src/core/params.js');
+      const qs = PARAM_SPEC.screen.values.filter((s) => s !== 'title').map((s) => `scene=uilab&screen=${s}`)
+        .concat(['cup.setup', 'cup.champion', 'dream.pick', 'practice.result', 'confirm'].map((i) => `scene=uilab&item=${i}`));
+      return qs.flatMap((q) => [{ q }, { q: q + '&touch=1', name: fileNameFor(q) + '_phone', mobile: true, size: { width: 844, height: 390 } }]);
     }
     case 'mobile':
       return [
@@ -326,6 +334,10 @@ async function hkSnapshot(page) {
 
 async function takeScreenshot(page, file, hideHud) {
   await page.evaluate((h) => window.__hk.shot.prepare({ hideHud: h }), hideHud);
+  // 메뉴 화면의 넘김(흰 사선 0.3초 · 미끄러짐 0.15초 — css/kit.css)이 끝난 뒤에 찍는다. 끝이 없는 움직임(돌아가는 표시)은 기다리지 않는다
+  await page.evaluate(() => Promise.all(document.getAnimations()
+    .filter((a) => a.effect && a.effect.target && a.effect.target.closest('#hk-screens') && a.effect.getComputedTiming().endTime <= 1000)
+    .map((a) => a.finished.catch(() => {}))));
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   await page.screenshot({ path: file });
   await page.evaluate(() => window.__hk.shot.done());
@@ -680,7 +692,7 @@ async function visibilityTest(browser, base, opts) {
   const ready = () => page.waitForFunction(() => document.documentElement.dataset.hk === 'ready' && window.__hk && window.__hk.match && window.__hk.match.phase !== 'intro', null, { timeout: opts.timeout });
   try {
     // 1) AI 경기 (관전)
-    await page.goto(base + 'index.html?scene=match&human=none&seed=5&intro=0', { waitUntil: 'load', timeout: opts.timeout });
+    await page.goto(base + 'index.html?scene=match&human=none&seed=5&intro=0&scheme=classic', { waitUntil: 'load', timeout: opts.timeout });
     await ready();
     await page.mouse.click(opts.size.width / 2, opts.size.height / 2);       // 사용자 동작 → 소리 열기 (17.5절)
     await page.waitForTimeout(1500);
@@ -719,7 +731,7 @@ async function visibilityTest(browser, base, opts) {
     if (a5.held) out.reasons.push('돌아왔는데 소리가 계속 재워져 있음');
     if (ac0 === 'running' && ac5 !== 'running') out.reasons.push(`돌아왔는데 AudioContext 가 ${ac5}`);
     // 2) 사람 경기: 돌아오면 일시정지 메뉴
-    await page.goto(base + 'index.html?scene=match&human=0&seed=5&intro=0', { waitUntil: 'load', timeout: opts.timeout });
+    await page.goto(base + 'index.html?scene=match&human=0&seed=5&intro=0&scheme=classic', { waitUntil: 'load', timeout: opts.timeout });
     await ready();
     await page.waitForTimeout(1000);
     const b0 = await uiState(page);
@@ -767,7 +779,7 @@ async function touchTest(browser, base, opts) {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push('pageerror: ' + String(e && e.message ? e.message : e)));
     try {
-      await page.goto(base + 'index.html?scene=match&human=0&device=touch&seed=4&intro=0', { waitUntil: 'load', timeout: opts.timeout });
+      await page.goto(base + 'index.html?scene=match&human=0&device=touch&seed=4&intro=0&scheme=classic', { waitUntil: 'load', timeout: opts.timeout });
       await page.waitForFunction(() => document.documentElement.dataset.hk === 'ready' && window.__hk && window.__hk.match && window.__hk.match.phase !== 'intro', null, { timeout: opts.timeout });
       await page.evaluate((S) => {
         const r = document.documentElement.style;

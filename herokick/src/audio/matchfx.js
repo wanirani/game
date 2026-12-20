@@ -84,6 +84,37 @@ class MatchFx {
   }
 
 
+  /** 해설 자막 한 줄을 목소리 자리로 (F-18 — ui/notices.js). 녹음이 없으면 조용하다 */
+  comment(key, line, opts) {
+    if (!this.voice) return null;
+    if (!this._ready || this.muted) { this.voice.lastLine = { key, line, style: (opts && opts.style) || '' }; return null; }
+    return this.voice.commentary(key, line, opts);
+  }
+
+  /**
+   * 찬스 긴장 (F-19 — ui/notices.js): level 0 없음 · 1 찬스 · 2 1대1 · 3 골든골 막판. 관중이 숨을 모으고(swell),
+   * 2 이상이면 음악 아래 심장 박동을 짧게 깐다 (골든골의 _heart 와 같은 소리, 더 작게).
+   */
+  tension(level) {
+    const T = BALANCE.feel.tension || {};
+    const lv = level | 0;
+    if (lv === (this._tens | 0)) return;
+    this._tens = lv;
+    if (!this._ready || this.muted || !this.crowd) return;
+    if (lv >= 1) this.crowd.swell((T.crowd ?? 0.55) * (lv >= 2 ? 1 : 0.6), T.crowdSec ?? 0.6);
+    if (lv >= 2 && this._dir && this._dir.golden < 0) {
+      const now = this.ac.currentTime;
+      const g = dB(T.heartDb ?? -18);
+      const out = this.mix.input.sting;
+      const step = 1 / (T.heartHz ?? 1.6);
+      for (let i = 0; i < 2; i++) {
+        const t = now + 0.04 + i * step;
+        tone(this.ac, out, t, { f0: 66, f1: 46, glide: 0.08, attack: 0.008, decay: 0.14, gain: g });
+        tone(this.ac, out, t + 0.17, { f0: 58, f1: 42, glide: 0.08, attack: 0.008, decay: 0.18, gain: g * 0.7 });
+      }
+    }
+  }
+
   /** 골든골 (F-19 · F-32): 음악 아래 깔리는 심장 박동 — 단계가 오를수록 빨라진다 */
   _heart() {
     const d = this._dir;

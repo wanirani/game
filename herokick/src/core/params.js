@@ -47,6 +47,7 @@ export const PARAM_SPEC = Object.freeze({
   kispeed: e(['normal', 'fast'], 'normal'),
   kifull: { type: 'bool', def: BALANCE.modes.options.kiStartFull },
   autoswitch: e(['always', 'assist', 'off', 'on'], null),
+  scheme: e(BALANCE.input.schemes.slice(), null), // 조작 방식 덮개 (FOOTBALL2 부록 B.5: football | classic — 시험 도구의 키보드 대본은 scheme=classic)
   debug: { type: 'bool', def: false },
   // (다) 진행 조작
   ffwd: { type: 'num', min: 0, max: 3600, def: 0 },
@@ -438,7 +439,7 @@ export function matchIntentFromParams(params, settings, save) {
 // ── 설정 보기 ─────────────────────────────────────────────────────────────────
 
 /** 주소 이름 → 설정 열쇠 (withOverrides 가 덮는 넷) */
-export const OVERRIDE_KEYS = Object.freeze({ quality: 'quality', cutin: 'cutin', camdist: 'camera', autoswitch: 'autoSwitch' });
+export const OVERRIDE_KEYS = Object.freeze({ quality: 'quality', cutin: 'cutin', camdist: 'camera', autoswitch: 'autoSwitch', scheme: 'controlScheme' });
 
 /**
  * → 설정 보기. 읽기는 URL 값이 먼저, setSetting 이 그 열쇠를 바꾸면(bus 'settings') URL 값을 버린다.

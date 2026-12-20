@@ -1,0 +1,179 @@
+/* css/notices.css — 경기 중 알림 (FEEL F-16 · F-17 · F-18 · F-19 · F-37). 담당 ui-hud. ui/notices.js 가 경기 때만 건다.
+   '금박 붓 활극': 검은 옻칠 띠 · 가는 금선 · 붓으로 그은 끝. 크기는 --u (css/hud.css 의 #hk-hud) 와 JS 가 정한 --nt-fs. */
+
+/* ── 칭찬 팝업 (T3): 사람 팀 왼쪽 6–30% · 상대 오른쪽, 세로 55–65% ── */
+.nt-pop {
+  position: absolute;
+  top: 57%;
+  left: var(--nt-x, 14%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  --nt-c: #f6dc8a;
+}
+.nt-pop::before {           /* 옻칠 붓띠: 양 끝이 붓처럼 비스듬히 끊긴다 */
+  content: '';
+  position: absolute;
+  left: -0.6em; right: -0.6em; top: 16%; bottom: 10%;
+  background: linear-gradient(180deg, rgba(8, 6, 4, 0.86), rgba(20, 12, 6, 0.78));
+  clip-path: polygon(4% 8%, 100% 0, 96% 92%, 0 100%);
+  border-top: 2px solid rgba(214, 170, 84, 0.85);
+  border-bottom: 1px solid rgba(214, 170, 84, 0.55);
+  z-index: -1;
+}
+.nt-pop-t {
+  font-family: var(--font-title);
+  font-size: var(--nt-fs, 46px);
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+  color: var(--nt-c);
+  -webkit-text-stroke: max(1.5px, calc(var(--nt-fs, 46px) * 0.045)) rgba(10, 6, 2, 0.95);
+  paint-order: stroke fill;
+  text-shadow: 0 calc(var(--nt-fs, 46px) * 0.06) 0 rgba(0, 0, 0, 0.55);
+}
+.nt-pop.nt-a .nt-pop-t {
+  background: linear-gradient(180deg, #fff6cf 0%, #f4cf68 46%, #c48a2a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.nt-pop[style*='--nt-c'] .nt-pop-t { background: none; color: var(--nt-c); }
+.nt-pop-s {
+  font-family: var(--font-ui);
+  font-size: calc(var(--nt-fs, 46px) * 0.55);
+  line-height: 1.1;
+  color: #f2ead6;
+  -webkit-text-stroke: max(1px, calc(var(--nt-fs, 46px) * 0.03)) rgba(0, 0, 0, 0.9);
+  paint-order: stroke fill;
+  font-variant-numeric: tabular-nums;
+}
+.nt-pop.nt-best .nt-pop-s { color: #ffd45a; }
+/* ── 상황 알림 (T4): 점수판 아래 작은 줄 ── */
+.nt-alert {
+  position: absolute;
+  left: 50%;
+  top: calc(78 * var(--u));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  padding: calc(3 * var(--u)) calc(16 * var(--u)) calc(3 * var(--u)) calc(4 * var(--u));
+  background: linear-gradient(90deg, rgba(8, 6, 4, 0.9), rgba(8, 6, 4, 0.72) 80%, rgba(8, 6, 4, 0));
+  border-top: 1px solid rgba(214, 170, 84, 0.7);
+  border-bottom: 1px solid rgba(214, 170, 84, 0.4);
+  font-family: var(--font-ui);
+  font-size: max(12px, calc(19 * var(--u)));
+  color: #f2ead6;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  --nt-c: #d6aa54;
+}
+.nt-alert-i {
+  font-style: normal;
+  font-family: var(--font-brush);
+  width: max(18px, calc(26 * var(--u)));
+  height: max(18px, calc(26 * var(--u)));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #8e1c14;
+  color: #f6e4b0;
+  border: 1px solid var(--nt-c);
+  font-size: max(11px, calc(16 * var(--u)));
+}
+.nt-alert.nt-on { animation: nt-alert 0.8s linear both; }
+@keyframes nt-alert {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-30%); }
+  12% { opacity: 1; transform: translateX(-50%); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ── 연계 칩 '패스 ×n': 레이더 위 ── */
+.nt-chain {
+  position: absolute;
+  left: 50%;
+  bottom: calc(116 * var(--u));
+  transform: translateX(-50%);
+  padding: calc(1 * var(--u)) calc(12 * var(--u));
+  font-family: var(--font-title);
+  font-size: max(12px, calc(20 * var(--u)));
+  color: #f4d27a;
+  background: rgba(8, 6, 4, 0.78);
+  border-left: 2px solid #c8973c;
+  border-right: 2px solid #c8973c;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.nt-chain.nt-on { opacity: 1; animation: nt-bump 0.22s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+.nt-chain.nt-hot { color: #fff1c2; border-color: #ffd45a; box-shadow: 0 0 calc(10 * var(--u)) rgba(255, 196, 80, 0.45); }
+@keyframes nt-bump { 0% { transform: translateX(-50%) translateY(30%) scale(1.35); } 100% { transform: translateX(-50%) scale(1); } }
+
+/* ── 해설 자막 띠 (설정 '해설 자막') ── */
+.nt-comm {
+  position: absolute;
+  left: 50%;
+  bottom: calc(150 * var(--u));
+  transform: translateX(-50%);
+  max-width: 56%;
+  padding: calc(4 * var(--u)) calc(22 * var(--u));
+  background: linear-gradient(90deg, rgba(8, 6, 4, 0), rgba(8, 6, 4, 0.82) 12%, rgba(8, 6, 4, 0.82) 88%, rgba(8, 6, 4, 0));
+  border-top: 1px solid rgba(214, 170, 84, 0.6);
+  font-family: var(--font-ui);
+  font-size: max(13px, calc(22 * var(--u)));
+  color: #f6eedb;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+}
+.nt-comm::before { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.5em; background: #b8261a; transform: rotate(45deg) translateY(-0.1em); }
+.nt-comm.nt-on { animation: nt-comm 2.5s linear both; }
+@keyframes nt-comm { 0% { opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── 골든골 배지 · 가장자리 어둡게 ── */
+.nt-golden {
+  position: absolute;
+  left: 50%;
+  top: calc(70 * var(--u));
+  transform: translateX(-50%);
+  padding: 0 calc(14 * var(--u));
+  font-family: var(--font-brush);
+  font-size: max(13px, calc(22 * var(--u)));
+  color: #1a1206;
+  background: linear-gradient(180deg, #f8e3a0, #d0a046);
+  clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  display: none;
+}
+.nt-golden.nt-on { display: block; }
+.nt-vig {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 1) 100%);
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.nt-vig.nt-on { opacity: calc(var(--nt-vig, 0) * 6); }
+
+/* ── 막판 시계 (F-19): 60초 주황 · 30초 1 Hz 맥박 (10초 빨강은 hud.css 의 hud-hot) ── */
+.hud-clock.nt-late:not(.hud-hot) { color: #ff9c3a; }
+.hud-clock.nt-pulse:not(.hud-hot) { animation: nt-clock 1s ease-in-out infinite; }
+@keyframes nt-clock { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 40% { transform: scale(1); } }
+
+/* ── 정지 중 누름 (F-37): 버튼 안내 단추 4프레임 반짝 ── */
+.hud-key.nt-press { background: #fff6cf !important; color: #14100a; box-shadow: 0 0 0 2px #ffd45a, 0 0 calc(10 * var(--u)) #ffd45a; }
+
+/* 휴대폰 가로 (높이 ≤ 430): 아래 띠들이 터치 단추 사이에 들어가게 */
+@media (max-height: 430px) {
+  .nt-comm { bottom: calc(118 * var(--u)); max-width: 46%; }
+  .nt-chain { bottom: calc(96 * var(--u)); }
+  .nt-pop { top: 50%; }
+}
+
+.hud-in-half .nt-pop, .hud-in-half .nt-alert, .hud-in-half .nt-comm, .hud-in-half .nt-chain { display: none !important; }

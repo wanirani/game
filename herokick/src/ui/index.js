@@ -62,7 +62,7 @@ export class UI {
     this._half = null;
     this._bg = null;
     this._bgCheck = 0;
-    this.kx = null;                  // 스포츠풍 메뉴의 그림 놓기 (kitart.js) — 타이틀 뒤 첫 화면에서 받는다
+    this.kx = null;                  // 메뉴 화면의 몸통 · 그림 놓기 (screens/bodies.js) — 타이틀 뒤 첫 화면에서 받는다
     if (ctx.bus) ctx.bus.on('menu:nav', (ev) => this._nav(ev && ev.dir));
     // 마우스가 가만히 있는데 새 화면의 칸이 그 밑에 깔리면 브라우저가 pointerenter 를 낸다 — 그것으로 고르면
     // 키보드로 고른 칸을 빼앗는다(경기 설정에서 Enter 가 "다음" 대신 그 줄을 바꾼다). 마지막 포인터 자리를 기억해 두고
@@ -96,8 +96,8 @@ export class UI {
   /** → Promise<값>. 화면 하나를 띄우고 닫힐 때 값을 준다. 모르는 화면은 첫 화면. 모드 화면은 처음에 받아 온다 */
   async show(screen, params) {
     this._close(null);
-    // kitart.js 는 타이틀까지의 양에 넣지 않는다. 못 받아도 화면은 CSS 만으로 뜬다 (화면들은 ui.kx 가 없을 때를 견딘다)
-    const [fn, kx] = await Promise.all([screenFn(screen), this.kx || screen === 'title' ? this.kx : import('./kitart.js').catch(() => null)]);
+    // 메뉴 화면의 몸통과 그림 놓기(screens/bodies.js · kitart.js)는 타이틀까지의 양에 넣지 않는다: 타이틀 뒤 첫 화면에서 받는다
+    const [fn, kx] = await Promise.all([screenFn(screen), this.kx || screen === 'title' ? this.kx : import('./screens/bodies.js')]);
     if (kx) this.kx = kx;
     this._close(null);
     return fn(this, params || {});

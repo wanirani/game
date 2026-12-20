@@ -16,6 +16,7 @@ import { groundRing, vRing } from './shock.js';
 // impacts.js(필살 임팩트 다섯) · ents.js(개체 모습)는 경기 장면에서만 쓴다 — load() 가 처음 받는다 (타이틀까지의 받기에 들지 않게)
 const RELEASE_STOP = (BALANCE.feel.classes.special_release.hitStop || 12) * TICK;
 let IMPACT_PRESETS = null, impactPoint = null, saveImpactPoint = null;
+let sprintStreaks = null;                    // 질주 줄기 (shotfx.js — load 에서 받는다)
 import { HAZARD_PRESETS, HazardFx, hazardEvent } from './hazardfx.js';
 import { auraFrame } from './archetypes.js';
 import { BallFx } from './ballfx.js';
@@ -194,6 +195,7 @@ export class Fx {
       for (const k in shots.SHOT_PRESETS) PRESETS[k] = shots.SHOT_PRESETS[k];
       for (const k in imp.IMPACT_PRESETS) PRESETS[k] = imp.IMPACT_PRESETS[k];
       IMPACT_PRESETS = imp.IMPACT_PRESETS; impactPoint = imp.impactPoint; saveImpactPoint = imp.saveImpactPoint;
+      sprintStreaks = shots.sprintStreaks || null;
       const views = new ents.EntViews();
       views.templates = this.entViews.templates;
       this.root.remove(this.entViews.group); this.root.add(views.group);
@@ -286,7 +288,7 @@ export class Fx {
       this.ballFx.draw(this, this.wtime, wdt);
       this.entViews.draw(this, m, this.alpha, this.wtime);
       this.hazardFx.draw(this, m, wdt);
-      this._sprintStreaks(m);
+      if (sprintStreaks) sprintStreaks(this, m);
       if (this.replay) this.replay.draw(this);
     }
     if (this.backNet) this.backNet.update(wdt);
@@ -480,30 +482,6 @@ export class Fx {
     const h = st.size.h * (st.size.pr || 1);
     this.glow.setScale(h, st.camera);
     this.dust.setScale(h, st.camera);
-  }
-
-  /** 질주 줄기 (F-31): 내가 조종하는 선수 · 공을 가진 선수가 빠르게 달릴 때 등 뒤로 가는 바람 줄 둘. 상태에서 그린다 */
-  _sprintStreaks(m) {
-    const S = FEEL_LOOK.sprintStreak;
-    if (!S || !m.players || this.scaleK < 0.5) return;
-    const a = this.alpha, cam = this._cam;
-    for (let i = 0; i < m.players.length; i++) {
-      const p = m.players[i];
-      if (!p.sprinting || !(p.ctrl >= 0 || p.hasBall) || p.state !== 'move') continue;
-      const v = Math.hypot(p.vx || 0, p.vz || 0);
-      if (v < S.minSpeed) continue;
-      const ux = p.vx / v, uz = p.vz / v;
-      const x = (p.px ?? p.x) + (p.x - (p.px ?? p.x)) * a, z = (p.pz ?? p.z) + (p.z - (p.pz ?? p.z)) * a;
-      const k = Math.min(1, (v - S.minSpeed) / 2 + 0.35) * 0.5;
-      const ph = (this.wtime * 9 + i * 0.37) % 1;                    // 줄이 뒤로 흘러 빠진다
-      for (let j = 0; j < 2; j++) {
-        const side = j ? 0.34 : -0.3, y = j ? 0.75 : 1.25;
-        const b0 = 0.35 + ph * 0.5, b1 = b0 + S.len * (0.6 + 0.4 * (1 - ph));
-        const ox = -uz * side, oz = ux * side;
-        const f = k * (1 - ph);
-        this.streak.segment(x - ux * b0 + ox, y, z - uz * b0 + oz, x - ux * b1 + ox, y, z - uz * b1 + oz, 0.035, f, f, f, cam);
-      }
-    }
   }
 
   _clearAll() {

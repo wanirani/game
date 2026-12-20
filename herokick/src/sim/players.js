@@ -248,7 +248,7 @@ export function makePlayerCore() {
     // 싸움에서 진 쪽의 비용 (FOOTBALL2 2.9 — combat.js 가 걸고 actions.tickTimers 가 줄인다):
     //   beatenT 다툼 · 찌르기를 다시 못 하는 틱 · slideLock 슬라이딩을 다시 못 하는 틱 · slow2T/slow2 느려지는 틱과 그 배율 (drive 뒤에 곱함)
     //   beatSide 공 가진 상대의 앞에 있었는가(beat 사건) · beatCd 다음 beat 까지의 틱
-    beatenT: 0, slideLock: 0, slow2T: 0, slow2: 1, beatSide: 0, beatCd: 0,
+    beatenT: 0, slideLock: 0, slow2T: 0, slow2: 1, beatSide: 0, beatCd: 0, protF: 0,
   };
 }
 

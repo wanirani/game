@@ -180,3 +180,27 @@ export const SHOT_PRESETS = {
     puff(fx, x, z, 5, fx.dustHex, 0.6, 1.8 * s, 0.2, 0.55 * s, 0.35, o);
   },
 };
+
+/** 질주 줄기 (F-31): 내가 조종하는 선수 · 공을 가진 선수가 빠르게 달릴 때 등 뒤로 가는 바람 줄 둘. 상태에서 그린다 */
+export function sprintStreaks(fx, m) {
+  const S = (BALANCE.feel || {}).sprintStreak;
+  if (!S || !m.players || fx.scaleK < 0.5) return;
+  const a = fx.alpha, cam = fx._cam;
+  for (let i = 0; i < m.players.length; i++) {
+    const p = m.players[i];
+    if (!p.sprinting || !(p.ctrl >= 0 || p.hasBall) || p.state !== 'move') continue;
+    const v = Math.hypot(p.vx || 0, p.vz || 0);
+    if (v < S.minSpeed) continue;
+    const ux = p.vx / v, uz = p.vz / v;
+    const x = (p.px ?? p.x) + (p.x - (p.px ?? p.x)) * a, z = (p.pz ?? p.z) + (p.z - (p.pz ?? p.z)) * a;
+    const k = Math.min(1, (v - S.minSpeed) / 2 + 0.35) * 0.5;
+    const ph = (fx.wtime * 9 + i * 0.37) % 1;                    // 줄이 뒤로 흘러 빠진다
+    for (let j = 0; j < 2; j++) {
+      const side = j ? 0.34 : -0.3, y = j ? 0.75 : 1.25;
+      const b0 = 0.35 + ph * 0.5, b1 = b0 + S.len * (0.6 + 0.4 * (1 - ph));
+      const ox = -uz * side, oz = ux * side;
+      const f = k * (1 - ph);
+      fx.streak.segment(x - ux * b0 + ox, y, z - uz * b0 + oz, x - ux * b1 + ox, y, z - uz * b1 + oz, 0.035, f, f, f, cam);
+    }
+  }
+}

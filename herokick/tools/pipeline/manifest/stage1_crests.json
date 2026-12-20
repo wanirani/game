@@ -228,7 +228,8 @@
   "gre_B": "98ffbadc-47b1-4796-b6d7-1a5a6246d431",
   "egy_A": "d5d3ba79-925e-48a2-bd38-f19f99e5a1f8",
   "egy_B": "f830c53e-d758-41fe-b867-3cca3075722b",
-  "chn_C": "ac03913b-eb41-4d63-bc95-4022a181da2d"
+  "chn_C": "ac03913b-eb41-4d63-bc95-4022a181da2d",
+  "ita_C": "b032b2a6-e9db-4268-ba76-45c29960ddb9"
  },
  "retry_chn_C": "simplified: one huge coiled dragon filling the field, no inner ring (see ledger L0083)",
  "picked": {
@@ -236,13 +237,37 @@
   "chn": "C",
   "fra": "A",
   "eng": "A",
-  "ita": "A",
+  "ita": "C",
   "gre": "A",
   "egy": "A"
  },
  "ledger": [
   "L0082",
-  "L0083"
+  "L0083",
+  "L0108"
  ],
- "raw": "tools/pipeline/.work/stage1/crests/"
+ "raw": "tools/pipeline/.work/stage1/crests/",
+ "ita_C": {
+  "date": "2026-12-20",
+  "stage": "art1b R19 (소유자 승인 \"너가 말한대로\")",
+  "credits": 1.5,
+  "ledger": "L0108",
+  "params": {
+   "model": "seedream_5_5",
+   "resolution": "2k",
+   "aspect_ratio": "1:1",
+   "background": "transparent",
+   "use_case": "ads_social",
+   "ref": "337e8d79-8b66-495b-b2e6-f2a026297e27 (같은 틀 참고)"
+  },
+  "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid royal purple enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: one solid deep rich Roman purple enamel, darker and richer than the rim band, a deep wine-violet, not neon, with no stripes and no bands. Central symbol: a large golden eagle with spread wings seen from the front, head turned to the side, inside a golden laurel wreath of two branches meeting at the bottom. Under the eagle, where the wreath branches meet, one small thin ribbon in three short sections of green, white and red, the only flag colours in the emblem. No axes, no bundle of rods, no letters, no banner with writing. The symbol is in polished gold relief, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Use the reference image only for the frame construction: the gold edge weight, the rim band proportions, the bevel and the lighting. Do not copy its central animal or its inner swirl pattern.",
+  "raw": "tools/pipeline/.work/stage1/crests/ita_C.png",
+  "box": "tools/pipeline/.work/stage1/redo/crest512/ita_C.png (원반 20..491 / 512, 다른 7개와 같음)",
+  "out": [
+   "assets/ui/emblem_ita.webp 38.4 KB",
+   "assets/ui/emblem_ita_s.webp 2.6 KB"
+  ],
+  "check32": "파랑 · 흰 · 남색 · 잔디 위 32 px: 자주 원 + 금 독수리로 읽힘, 국기로 읽히지 않음. 남색 위에서는 자주가 어두워 금 테가 경계를 맡음",
+  "previous": "tools/pipeline/.work/stage1/crests/ita_old_tricolour.webp (+ _s) — 옛 세 색 바탕 A, 후보로 남김. 깃발 flag_ita 는 그대로"
+ }
 }

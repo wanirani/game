@@ -123,6 +123,7 @@ export function teamSide(ui, box, info, tag) {
   const nation = info && info.kind === 'nation' ? info.value : null;
   box.textContent = '';
   box.classList.toggle('ui-ts-none', !c);
+  box.style.setProperty('--c1', c ? c.primary : '');
   const top = el('div', 'ui-ts-top', box);
   bust(ui, info && info.captain, c, top);
   const id = el('div', 'ui-ts-id', top);
@@ -159,7 +160,7 @@ export function hint(ui, root, cur) {
   const dev = keyDevice(ui.ctx);
   if (dev === 'touch') return null;
   const pad = dev === 'pad';
-  const box = el('div', 'ui-hint', root);
+  const box = el('div', 'ui-hint' + (pad ? ' ui-hint-pad' : ''), root);
   const add = (caps, label) => {
     const it = el('span', 'ui-hint-item', box);
     for (const c of caps) el('span', 'ui-cap' + (c === '' ? ' ui-cap-dir' : pad && /^[A-Z]$/.test(c) ? ' ui-cap-pad' : ''), it, c);

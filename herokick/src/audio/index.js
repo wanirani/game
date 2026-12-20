@@ -305,6 +305,7 @@ export class AudioSys {
     for (const key of ['goal', 'ownGoal', 'kickoff', 'golden', 'judge', 'clash', 'catch', 'parry', 'reflect', 'perfectReflect', 'buzzer', 'duel', 'half', 'full', 'win', 'lose']) {
       paths.push('audio/voice/ann_' + key + '.mp3');
     }
+    try { for (const key of (await import('../data/commentary.js')).COMMENTARY_KEYS) paths.push('audio/voice/com_' + key + '.mp3'); } catch { /* 해설 녹음 없이 */ }
     const pitch = info.pitch;
     if (pitch) {
       for (const id of [pitch.music, 'golden', 'victory', 'defeat']) if (id) paths.push('audio/music/' + id + '.mp3');

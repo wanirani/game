@@ -82,8 +82,14 @@ const SLIP_RATE = 1 + 1 / BALANCE.ball.inertia;     // 미끄럼 속도가 주�
  */
 export function groundPassLaunch(match, d, arrive) {
   const pitch = pitchOf(match);
+  // 공기저항 a = k·v² 은 빠를수록 크다: 먼저 등가 감속 dragDecel 로 풀고, 그 초속과 도착 빠르기의 v² 평균으로 한 번 더 푼다
+  // (긴 패스가 겨냥보다 1.5 m/s 넘게 느리게 닿던 것 — 흙 · 모래의 20 m)
+  const v1 = launchWith(pitch, d, arrive, PS.ground.dragDecel * (pitch.airDrag / BALANCE.ball.airDragStd));
+  return launchWith(pitch, d, arrive, pitch.airDrag * 0.5 * (v1 * v1 + arrive * arrive));
+}
+
+function launchWith(pitch, d, arrive, drag) {
   const KR = BALANCE.ball.kickRoll;
-  const drag = PS.ground.dragDecel * (pitch.airDrag / BALANCE.ball.airDragStd);
   const mu = pitch.ballFriction + drag;
   const aS = pitch.physics.slideDecel;
   const a1 = aS + drag;
@@ -218,7 +224,8 @@ export function pickReceiver(match, p, o) {
   const maxD = o && o.maxDist !== undefined ? o.maxDist : PT.maxDist;
   const air = !!(o && o.air);
   const laneW = air ? PT.laneWeightAir : PT.laneWeight;
-  const widen = !air && !(o && o.coneMax !== undefined);
+  // 길이 빈 동료로 넓히는 것은 땅볼(짧게 누름)만: 길게 누름(strict)은 막힌 길을 넘기는 로빙 · 스루를 고르려는 것이라 스틱이 가리킨 동료 그대로
+  const widen = !air && !(o && (o.coneMax !== undefined || o.strict));
   const wide = widen ? Math.max(coneMax, PT.widenCone, PT.fallbackCone) : coneMax;
   const gkOk = p.x * dirOf(p.team) < 0 && a.x * dirOf(p.team) <= -PT.gkStickBack;
   let best = null; let bestScore = Infinity; let bestRisk = 0;
@@ -551,7 +558,7 @@ function planPass(match, p, holdTicks) {
     const c = crossPlan(match, p, aim);
     if (c) return { q: c.q, kind: 'lob', cross: true, zone: c.q ? '' : crossZone(match, p, c.off, aim), aim };
   }
-  const q = pickReceiver(match, p, { aim });
+  const q = pickReceiver(match, p, { aim, strict: holdTicks >= IN.passHoldTicks });
   return { q, kind: passKind(match, p, q, holdTicks), cross: false, zone: '', aim };
 }
 
@@ -1273,7 +1280,11 @@ function tickTimers(match, p) {
   const pl = match.core.pl[p.id];
   if (pl.slowT > 0) pl.slowT = Math.max(0, pl.slowT - ts);
   // 받기 보호 · 싸움에서 진 쪽의 비용 (FOOTBALL2 2.3 · 2.9)
-  if (p.protect > 0) p.protect = p.hasBall ? Math.max(0, p.protect - ts) : 0;
+  // p.protect 는 정수 틱(상태 칸)이다 — 느린 시간(ts < 1)의 자투리는 pl.protF 에 모았다가 1 이 되면 한 틱 줄인다
+  if (p.protect > 0) {
+    if (!p.hasBall) { p.protect = 0; pl.protF = 0; }
+    else { pl.protF = (pl.protF || 0) + ts; if (pl.protF >= 1) { const n = Math.floor(pl.protF); pl.protF -= n; p.protect = Math.max(0, p.protect - n); } }
+  } else if (pl.protF) pl.protF = 0;
   if (pl.beatenT > 0) pl.beatenT = Math.max(0, pl.beatenT - ts);
   if (pl.slideLock > 0) pl.slideLock = Math.max(0, pl.slideLock - ts);
   if (pl.slow2T > 0) pl.slow2T = Math.max(0, pl.slow2T - ts);
@@ -1467,8 +1478,9 @@ function bodies(match) {
     b.vx *= 0.8; b.vz *= 0.8;
     b.x = p.x + nx * (R + 0.01); b.z = p.z + nz * (R + 0.01);
     const block = !!(b.shot && b.shot.team !== p.team);
-    // 골키퍼의 몸에 맞은 슛은 keeper.gkBlock 이 save{cls:'gk_block'} 과 그 시간을 건다 — 여기서는 등급을 싣지 않는다 (두 번 울리지 않게)
-    emit(match, 'ballBody', { victim: p.id, by: b.lastTouch, x: b.x, y: b.y, z: b.z, speed, block, cls: block && !p.isGK ? 'body_block' : null });
+    // 골키퍼의 몸에 맞은 슛은 keeper.gkBlock 이 save{cls:'gk_block'} 과 그 시간을 건다 — 여기서는 시간(applyFeel)을 걸지 않는다 (두 번 멈추지 않게).
+    // 사건의 cls 는 모양 검사(schema 9.9절: block 이면 'body_block')대로 둔다 — 골키퍼일 때 빼는 것은 schema 주인에게 요청해 두었다
+    emit(match, 'ballBody', { victim: p.id, by: b.lastTouch, x: b.x, y: b.y, z: b.z, speed, block, cls: block ? 'body_block' : null });
     if (block) {
       if (!p.isGK) applyFeel(match, 'body_block', { victim: p.id, ball: true });
       addKi(match, p, KI.shotBlock, 'shotBlock');

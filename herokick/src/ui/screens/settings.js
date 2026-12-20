@@ -5,6 +5,7 @@
 
 import { t } from '../text.js';
 import { VIEWS } from './pause.js';
+import { SCHEMES } from '../../core/input.js';
 
 const VOLUME_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const SHAKES = [0, 0.5, 1, 1.5];
@@ -21,7 +22,7 @@ const pct = (v) => `${Math.round(v * 100)}%`;
 
 export default async function settings(ui) {
   const ctx = ui.ctx;
-  let focusKey = 'cutin';
+  let focusKey = 'scheme';
   for (;;) {
     const S = ctx.settings || {};
     const set = (key, v) => { if (ctx.save) ctx.save.setSetting(key, v); };
@@ -33,6 +34,8 @@ export default async function settings(ui) {
       [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], (v) => set(key, v));
     const touch = S.touch || {};
     const left = [
+      // 조작 방식 (FOOTBALL2 부록 B.5): 고르면 곧바로 키보드 · 패드 배치가 바뀐다 (core/input.js 가 bus 'settings' 를 듣는다)
+      choice('scheme', t('set.scheme'), SCHEMES.includes(S.controlScheme) ? S.controlScheme : SCHEMES[0], opts('set.scheme', SCHEMES), (v) => set('controlScheme', v)),
       choice('cutin', t('set.cutin'), S.cutin || 'full', opts('set.cutin', ['full', 'short', 'off']), (v) => set('cutin', v)),
       choice('shake', t('set.shake'), nearest(SHAKES, S.shakeScale ?? 1), opts('set.shake', SHAKES), (v) => set('shakeScale', v)),
       choice('quality', t('set.quality'), S.quality || 'auto', opts('set.quality', ['auto', 'low', 'mid', 'high', 'ultra']), (v) => set('quality', v)),
@@ -41,6 +44,7 @@ export default async function settings(ui) {
       choice('autoSwitch', t('set.autoSwitch'), S.autoSwitch === 'on' ? 'always' : (S.autoSwitch || 'assist'), opts('set.autoSwitch', ['always', 'assist', 'off']), (v) => set('autoSwitch', v)),
       onOff('radar'),
       onOff('haptics'),
+      choice('popupSize', t('set.popupSize'), ['small', 'normal', 'big'].includes(S.popupSize) ? S.popupSize : 'normal', opts('set.popupSize', ['small', 'normal', 'big']), (v) => set('popupSize', v)),
     ];
     const right = [
       vol('music'), vol('sfx'), vol('crowd'), vol('voice'),
@@ -50,6 +54,7 @@ export default async function settings(ui) {
       onOff('introVideo'),
       onOff('reduceFlash'),
       choice('replay', t('set.replay'), ['off', 'goal', 'goalSave'].includes(S.replay) ? S.replay : 'goal', opts('set.replay', ['goal', 'goalSave', 'off']), (v) => set('replay', v)),
+      choice('commentary', t('set.commentary'), S.commentary === true, [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], (v) => set('commentary', v)),
     ];
     const v = await ui.screen({
       name: 'settings',

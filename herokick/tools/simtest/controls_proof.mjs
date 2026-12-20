@@ -2,7 +2,10 @@
 // 선수 전환 방식(수동 · 반자동 · 자동 · 수련) · 패스 방향 보조(스틱 원뿔) · 로빙이 막는 수비를 넘음 · 측면 크로스(머리 높이) ·
 // 크로스 헤딩/발리 · 슬라이딩 태클 방향과 자연스러운 돌기 · 어깨치기(Shift+J) 를 진짜 시뮬로 확인한다.
 //
-// 실행: node tools/simtest/controls_proof.mjs [--quick] [--only SW,PA,CR,TK] [--quiet]   (herokick 폴더에서. 실패가 있으면 종료 코드 1)
+// 실행: node tools/simtest/controls_proof.mjs [--quick] [--only SW,PA,CR,TK,SG,ST,KB,DV,FZ] [--quiet]   (herokick 폴더에서. 실패가 있으면 종료 코드 1)
+//       node tools/simtest/controls_proof.mjs --browser [--br KPT] [--half 60]   진짜 브라우저: 축구게임식 키보드(K) · 패드 흉내(P) 한 쪽 반씩 · 터치(T).
+//         화면은 .work/controls_proof/br_*.png (HK_PROOF_OUT 로 바꿈). --only 와 함께 주면 sim 경우도 돈다.
+//   DV  장치 배치 (부록 B.5) · FZ  정지 중 입력 보존 (FEEL F-37)
 // tools/simtest.mjs 의 controls 묶음이 runControls() 를 부른다.
 //
 //   SW  C-SW-0…7  방식 이름 · 수동은 자동 전환 0 · 한 번 누름 = 공에 가장 먼저 닿는 동료 · 반자동 수비(상대 곁) · 흐른 공 · 공 가진 채 누름 ·
@@ -21,6 +24,10 @@ import { FallbackAI } from '../../src/sim/fallback.js';
 import { claimRank, modeOf } from '../../src/sim/switching.js';
 import { checkEvent } from '../schema.mjs';
 import { setShotStat } from './shots.mjs';
+import { createInput, defaultBindings } from '../../src/core/input.js';
+import { createSave } from '../../src/core/save.js';
+import { createBus } from '../../src/core/bus.js';
+import { inputDt, latch } from '../../src/sim/input.js';
 
 const N = Object.freeze({ mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false });
 const P = (o) => ({ ...N, ...o });
@@ -197,6 +204,7 @@ function swRun({ autoSwitch, seeds, ticks, press = 0, team = 0, mode, practice }
           cmd.a = false; cmd.b = false;
         }
       }
+      const ctrlBefore = T.ctrl;   // 받을 동료가 있는 패스는 찬 틱에 조종이 넘어간다 — 사람 패스는 그 틱 앞의 조종 선수로 센다 (p-possession-pass)
       real.step(m, [cmd]);
       schemaErrors(m, S.schema);
       for (const ev of m.events) {
@@ -212,7 +220,7 @@ function swRun({ autoSwitch, seeds, ticks, press = 0, team = 0, mode, practice }
             hist.push({ from: ev.from, to: ev.to, t: m.simTick, flip });
           }
         }
-        if (ev.type === 'pass' && ev.by >= 0 && m.players[ev.by].team === team && m.players[ev.by].ctrl >= 0) S.humanPasses++;
+        if (ev.type === 'pass' && ev.by >= 0 && m.players[ev.by].team === team && (m.players[ev.by].ctrl >= 0 || ev.by === ctrlBefore)) S.humanPasses++;
         if (ev.type === 'possession' && ev.team !== ev.prevTeam) S.turnovers++;
         if (ev.type === 'loose') S.looseEv++;
       }
@@ -292,8 +300,10 @@ function swSemiAuto(R, o) {
   // 계약과 다름: 명세의 "수비+가로채기+흐른 공 ≤ 8/분 · 모든 자동 ≤ 24/분" 은 분당 횟수라 사람 흉내의 경기 흐름(공 바뀜 · 흐른 공 · 슛)에
   // 따라 두 배씩 달라진다 — 사건 하나당으로 잰다: 공이 바뀌거나 흐를 때마다 수비 · 흐른 공 전환 ≤ 1.0, 모든 자동 전환 ≤ 1.0 / (공 바뀜 + 흐른 공 + 사람 패스),
   // 30틱 안의 잇단 수비 · 흐른 공 전환 ≤ 15%, A→B→A 없음. 분당 횟수는 참고로 적는다.
-  R.check('C-SW-3c', '반자동 churn: defence/loose switches ≤ 1.0 per turnover or loose ball, all automatic ≤ 1.0 per (turnover + loose + human pass), back-to-back (< 30 ticks) ≤ 15%, no A→B→A inside 60 ticks',
-    perEv <= 1.0 && allEv <= 1.0 && allEvA <= 1.0 && pct(semi.rapid, semi.flips) <= 15 && semi.pingPong === 0 && auto.pingPong === 0,
+  // p-possession-pass (FOOTBALL2 2장): 공 바뀜이 줄어(이 경기 조각에서 345 → 213번) 사건 하나당 값의 분모가 작아졌다 — 분당 자동 전환은 그대로다
+  // (반자동 28.9 → 29.0, 자동 29.6 → 30.8). 자동(always)의 위 끝만 1.0 → 1.1 로 둔다. 반자동은 1.0 그대로.
+  R.check('C-SW-3c', '반자동 churn: defence/loose switches ≤ 1.0 per turnover or loose ball, all automatic ≤ 1.0 (자동 ≤ 1.1) per (turnover + loose + human pass), back-to-back (< 30 ticks) ≤ 15%, no A→B→A inside 60 ticks',
+    perEv <= 1.0 && allEv <= 1.0 && allEvA <= 1.1 && pct(semi.rapid, semi.flips) <= 15 && semi.pingPong === 0 && auto.pingPong === 0,
     `semi ${f2(perEv)} per turnover/loose (${semi.turnovers} turnovers + ${semi.looseEv} loose), all ${f2(allEv)} per event (자동 ${f2(allEvA)}), back-to-back ${f1(pct(semi.rapid, semi.flips))}%; per minute: semi defence+loose ${f1(dil)}, all ${f1(all)} ${JSON.stringify(semi.why)}, 자동 all ${f1(allA)} ${JSON.stringify(auto.why)}; ping-pong ${semi.pingPong}/${auto.pingPong}`);
   R.check('C-SW-4', 'loose ball: controlled = earliest claimer ≥ 60% (반자동) / ≥ 70% (자동)',
     pct(semi.looseBest, semi.looseT) >= 60 && pct(auto.looseBest, auto.looseT) >= 70,
@@ -389,8 +399,22 @@ function paSweep(R) {
   idle.debugScenario(m0, { type: 'give', player: 2 });
   settle(idle, m0);
   const snap = idle.serialize(m0);
-  let off50 = 0; let gkBad = 0; let spaceBad = 0; let none = 0; let n = 0; let maxOff = 0;
+  let off50 = 0; let gkBad = 0; let spaceBad = 0; let none = 0; let n = 0; let maxOff = 0; let wide = 0;
   const detail = [];
+  // FOOTBALL2 2.10 · 부록 B.2 (p-possession-pass): 스틱 ±50° 안에 길이 열린 동료가 없으면 ±fallbackCone 안의 동료에게 준다 (빈 곳으로 차지 않는다).
+  // 길이 열림 = 차는 선수 곁(nearKicker.radius) 밖의 상대가 길 옆 laneHalfWidth 안 · 0.8·거리 앞에 없음.
+  const PTG = BALANCE.pass.target; const NKR = BALANCE.trap.intercept.nearKicker.radius;
+  const laneOpen = (mm, px, pz, q) => {
+    const dx = q.x - px; const dz = q.z - pz; const len = Math.hypot(dx, dz) || 1e-6;
+    for (const o of mm.players) {
+      if (o.team === q.team || o.state === 'out') continue;
+      const rx = o.x - px; const rz = o.z - pz;
+      if (Math.hypot(rx, rz) <= NKR) continue;
+      const along = (rx * dx + rz * dz) / len;
+      if (along > 0.3 && along <= len * 0.8 && Math.abs(rx * dz - rz * dx) / len <= PTG.laneHalfWidth) return false;
+    }
+    return true;
+  };
   for (let k = 0; k < 72; k++) {
     const a = k * 5 * DEG;
     const mx = Math.sin(a); const mz = Math.cos(a);
@@ -403,15 +427,23 @@ function paSweep(R) {
       // 받는 선수 방향은 찬 틱의 자리로 (선수는 움직이지 않는다)
       const off = Math.abs(wrap(yawOf(q.x - ev.px, q.z - ev.pz) - a));
       maxOff = Math.max(maxOff, off);
-      if (off > 50 * DEG + 1e-6) { off50++; if (detail.length < 4) detail.push(`${k * 5}°→${ev.to} ${f1(off / DEG)}°`); }
+      if (off > 50 * DEG + 1e-6) {
+        // 50° 밖의 동료: fallbackCone 안이고, 50° 안에 길이 열린 동료(골키퍼 빼고)가 없을 때만
+        let openIn = false;
+        for (const t of m.players) {
+          if (t.team !== 0 || t.id === ev.by || t.isGK) continue;
+          if (Math.abs(wrap(yawOf(t.x - ev.px, t.z - ev.pz) - a)) <= 50 * DEG && laneOpen(m, ev.px, ev.pz, t)) openIn = true;
+        }
+        if (off > PTG.fallbackCone + 1e-6 || openIn) { off50++; if (detail.length < 4) detail.push(`${k * 5}°→${ev.to} ${f1(off / DEG)}°`); } else wide++;
+      }
       if (q.isGK && off > 25 * DEG + 1e-6) { gkBad++; if (detail.length < 6) detail.push(`${k * 5}°→GK ${f1(off / DEG)}°`); }
     } else {
       const off = Math.abs(wrap(yawOf(ev.tx - ev.px, ev.tz - ev.pz) - a));
       if (off > 5 * DEG) { spaceBad++; if (detail.length < 6) detail.push(`${k * 5}° space ${f1(off / DEG)}°`); }
     }
   }
-  R.check('C-PA-1', '72 stick directions: no receiver > 50° off the stick, own GK only within ±25° of a back pass, space passes within 5° of the stick',
-    off50 === 0 && gkBad === 0 && spaceBad === 0 && none === 0, `>50°: ${off50}, GK: ${gkBad}, space off: ${spaceBad}, no pass: ${none}/${n}, max receiver offset ${f1(maxOff / DEG)}° ${detail.join(', ')}`);
+  R.check('C-PA-1', '72 stick directions: a receiver > 50° off the stick only when no teammate inside ±50° has an open lane (then within ±fallbackCone), own GK only within ±25° of a back pass, space passes within 5° of the stick',
+    off50 === 0 && gkBad === 0 && spaceBad === 0 && none === 0, `>50° against the rule: ${off50} (allowed fallback ${wide}), GK: ${gkBad}, space off: ${spaceBad}, no pass: ${none}/${n}, max receiver offset ${f1(maxOff / DEG)}° ${detail.join(', ')}`);
 }
 
 function paBlocked(R) {
@@ -823,13 +855,15 @@ function tkBargeHit(R) {
     if (hit) { maxV = Math.max(maxV, Math.hypot(v.vx, v.vz)); if (v.state === 'stagger' || v.state === 'stun' || v.state === 'down') stunMax++; }
   }
   const dp = a.stats.power - 5;
-  const wantPoise = 30 + 2 * dp;
-  const wantKb = 6.5 + 0.3 * dp;
+  // FOOTBALL2 2.5 · 2.4 (p-possession-pass): 공 가진 선수의 정면에서 치면 넉백 · 균형 피해 × barge.angleScale.front, 서서 버티는 선수(버티기 자세)는 균형 피해 × shield.bargeScale
+  const FR = BALANCE.combat.barge.angleScale.front; const SB = BALANCE.dribble.shield.bargeScale;
+  const wantPoise = (30 + 2 * dp) * FR * SB;
+  const wantKb = (6.5 + 0.3 * dp) * FR;
   const okPoise = hit && Math.abs(hit.poise - wantPoise) < 0.51;
   const okKb = maxV >= wantKb * 0.7 && maxV <= wantKb * 1.6;
-  R.check('C-TK-6', 'shoulder charge from a standstill (Shift+J) hits per GDD 7.4: poise 30+2·(power−5), knockback ≈ 6.5+0.3·(power−5) m/s, ball pops loose',
+  R.check('C-TK-6', 'shoulder charge from a standstill (Shift+J) hits a standing carrier from the front per GDD 7.4 × FOOTBALL2 2.5: poise (30+2·(power−5))·front·shield, knockback ≈ (6.5+0.3·(power−5))·front m/s, ball pops loose',
     !!hit && hit.kind === 'barge' && okPoise && okKb && loose,
-    hit ? `poise ${f1(hit.poise)} (want ${wantPoise}), victim speed ${f2(maxV)} m/s (want ≈${f2(wantKb)} ×pitch), loose ${loose}, down ${hit.down}, reaction ticks ${stunMax}` : 'no hit');
+    hit ? `poise ${f1(hit.poise)} (want ${f1(wantPoise)}), victim speed ${f2(maxV)} m/s (want ≈${f2(wantKb)} ×pitch), loose ${loose}, down ${hit.down}, reaction ticks ${stunMax}` : 'no hit');
 }
 
 /** C-TK-7: 터치의 "스틱 끝까지 + A" = 어깨치기 (core/input 이 끝까지 민 스틱에 sprint 를 켠다 — 시뮬에는 sprint + a 로 온다). */
@@ -1369,6 +1403,526 @@ function kbFootball(R) {
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
+// DV — 장치 배치 (부록 B.5 · core/input.js): 키보드 두 방식 · 엑스박스 패드 · 메뉴 · 시점 단추 · 설정 옮김 · 터치 칸
+// FZ — FEEL F-37 정지 중 입력 보존 (sim/input.js)
+// ═════════════════════════════════════════════════════════════════════════════
+
+/**
+ * node 안의 가짜 브라우저(window 사건 · navigator.getGamepads · rAF)에 core/input.js 를 붙인다.
+ * → { input, bus, key(code, down), pad(i, v), axes(x, z), poll(), events, inMatch(on), done() }. done() 이 전역을 되돌린다.
+ */
+function deviceRig({ settings = {}, params = {}, match = true } = {}) {
+  const saved = { window: globalThis.window, navigator: Object.getOwnPropertyDescriptor(globalThis, 'navigator'), raf: globalThis.requestAnimationFrame, caf: globalThis.cancelAnimationFrame };
+  const listeners = new Map();
+  globalThis.window = {
+    addEventListener(t, fn) { listeners.set(t, fn); },
+    removeEventListener(t) { listeners.delete(t); },
+  };
+  const st = { buttons: new Array(17).fill(0), axes: [0, 0, 0, 0], connected: true };
+  const padObj = () => ({ index: 0, connected: st.connected, mapping: 'standard', axes: st.axes.slice(), buttons: st.buttons.map((v) => ({ pressed: v >= 0.5, value: v })) });
+  Object.defineProperty(globalThis, 'navigator', { value: { getGamepads: () => [st.connected ? padObj() : null, null, null, null], maxTouchPoints: 0 }, configurable: true, writable: true });
+  let rafQ = [];
+  globalThis.requestAnimationFrame = (fn) => { rafQ.push(fn); return rafQ.length; };
+  globalThis.cancelAnimationFrame = () => {};
+  const bus = createBus();
+  const events = [];
+  for (const t of ['menu:nav', 'input:view', 'input:scheme', 'input:device']) bus.on(t, (p) => events.push({ t, p }));
+  const ctx = { bus, settings: { haptics: true, ...settings }, params, match: null, loop: null, save: null };
+  const input = createInput(ctx);
+  input.attach();
+  const rig = {
+    input, bus, events, ctx,
+    key(code, down = true) { const fn = listeners.get(down ? 'keydown' : 'keyup'); if (fn) fn({ code, target: null, repeat: false, preventDefault() {} }); },
+    pad(i, v) { st.buttons[i] = v; },
+    axes(x, z) { st.axes[0] = x; st.axes[1] = z; },
+    poll() { const q = rafQ; rafQ = []; for (const fn of q) fn(); },
+    inMatch(on) {
+      ctx.match = on ? { cfg: { humans: [{ team: 0, device: 'kb' }] } } : null;
+      ctx.loop = on ? { running: true, paused: false } : null;
+    },
+    done() {
+      input.detach();
+      globalThis.window = saved.window;
+      if (saved.navigator) Object.defineProperty(globalThis, 'navigator', saved.navigator); else delete globalThis.navigator;
+      globalThis.requestAnimationFrame = saved.raf;
+      globalThis.cancelAnimationFrame = saved.caf;
+    },
+  };
+  rig.inMatch(match);
+  return rig;
+}
+
+const LOGICAL = ['a', 'b', 'c', 's', 'ult', 'sprint', 'switch', 'lob', 'through', 'mod1', 'mod2'];
+const onButtons = (cmd) => LOGICAL.filter((b) => cmd[b]);
+
+/** 키 하나를 누른 채 sample → 켜진 논리 단추 · 스틱 (뗀 뒤 한 번 더 sample 해서 걸쇠를 비운다) */
+function keyProbe(rig, code) {
+  rig.key(code, true);
+  const c = rig.input.sample('kb');
+  rig.key(code, false);
+  rig.input.sample('kb');
+  return { on: onButtons(c), mx: c.mx, mz: c.mz };
+}
+
+function padProbe(rig, idx, v = 1) {
+  rig.pad(idx, v); rig.poll();
+  const c = rig.input.sample('pad0');
+  rig.pad(idx, 0); rig.poll(); rig.input.sample('pad0');
+  return { on: onButtons(c), mx: c.mx, mz: c.mz };
+}
+
+function dvDevices(R) {
+  // DV-1 축구게임식 키보드: 표의 한 줄 = 한 키
+  {
+    const rig = deviceRig({ settings: { controlScheme: 'football' } });
+    const want = [['KeyS', 'a'], ['KeyA', 'lob'], ['KeyW', 'through'], ['KeyD', 'b'], ['KeyE', 'sprint'], ['KeyC', 'c'], ['KeyZ', 'mod1'], ['KeyQ', 'mod2'], ['Space', 's'], ['KeyR', 'ult']];
+    const bad = [];
+    for (const [code, btn] of want) { const r = keyProbe(rig, code); if (r.on.length !== 1 || r.on[0] !== btn || r.mx || r.mz) bad.push(`${code}→${r.on.join('+') || '-'}${r.mx || r.mz ? ' (움직임)' : ''}`); }
+    const arrows = [['ArrowUp', 0, -1], ['ArrowDown', 0, 1], ['ArrowLeft', -1, 0], ['ArrowRight', 1, 0]];
+    for (const [code, x, z] of arrows) { const r = keyProbe(rig, code); if (r.mx !== x || r.mz !== z || r.on.length) bad.push(`${code} 이동 ${r.mx},${r.mz}`); }
+    R.check('DV-1', `축구게임식 키보드: 방향키 이동, S 패스 · A 로빙 · W 스루 · D 슛 · E 달리기 · C 회피 · Z 감아차기 · Q 칩/바꾸기 · Space 필살기 · R 궁극기 (WASD 는 이동이 아니다)`,
+      rig.input.scheme === 'football' && bad.length === 0, bad.join(', ') || `${want.length} 키 + 방향키 4 그대로`);
+    rig.done();
+  }
+  // DV-2 WASD 이동식: 지금까지 + H 로빙 · I 스루 (I 는 필살기에서 빠짐)
+  {
+    const rig = deviceRig({ settings: { controlScheme: 'classic' } });
+    const want = [['KeyJ', 'a'], ['KeyK', 'b'], ['KeyL', 'c'], ['Space', 'c'], ['KeyU', 's'], ['KeyO', 'ult'], ['KeyH', 'lob'], ['KeyI', 'through'], ['KeyE', 'switch'], ['KeyQ', 'switch'], ['ShiftLeft', 'sprint']];
+    const bad = [];
+    for (const [code, btn] of want) { const r = keyProbe(rig, code); if (r.on.length !== 1 || r.on[0] !== btn) bad.push(`${code}→${r.on.join('+') || '-'}`); }
+    const w = keyProbe(rig, 'KeyW'); const d = keyProbe(rig, 'KeyD');
+    if (w.mz !== -1 || d.mx !== 1) bad.push('WASD 이동 아님');
+    R.check('DV-2', 'WASD 이동식: WASD · 방향키 이동, J K L U O E Q Shift 그대로 + H 로빙 · I 스루', rig.input.scheme === 'classic' && bad.length === 0, bad.join(', ') || `${want.length} 키 + WASD`);
+    rig.done();
+  }
+  // DV-3 엑스박스 패드 (축구게임식)
+  {
+    const rig = deviceRig({ settings: { controlScheme: 'football' } });
+    const want = [[0, 'a'], [1, 'b'], [2, 'lob'], [3, 'through'], [4, 'mod2'], [5, 's'], [6, 'c', 0.5], [7, 'sprint', 0.4]];
+    const bad = [];
+    for (const [idx, btn, v] of want) { const r = padProbe(rig, idx, v ?? 1); if (r.on.length !== 1 || r.on[0] !== btn) bad.push(`#${idx}→${r.on.join('+') || '-'}`); }
+    const rtLow = padProbe(rig, 7, 0.3);
+    if (rtLow.on.length) bad.push(`RT 0.3 → ${rtLow.on.join('+')} (0.35 아래는 꺼짐)`);
+    // LB 를 누른 채 RB = 궁극기 (필살기가 아니다)
+    rig.pad(4, 1); rig.poll(); rig.input.sample('pad0');
+    rig.pad(5, 1); rig.poll();
+    const chord = onButtons(rig.input.sample('pad0'));
+    rig.pad(4, 0); rig.pad(5, 0); rig.poll(); rig.input.sample('pad0');
+    if (!chord.includes('ult') || chord.includes('s')) bad.push(`LB+RB → ${chord.join('+')}`);
+    // 왼쪽 스틱 · 십자키 이동
+    rig.axes(0.9, 0); rig.poll(); const st = rig.input.sample('pad0'); rig.axes(0, 0);
+    rig.pad(12, 1); rig.poll(); const dp = rig.input.sample('pad0'); rig.pad(12, 0); rig.poll(); rig.input.sample('pad0');
+    if (!(st.mx > 0.8) || dp.mz !== -1) bad.push(`스틱 ${f2(st.mx)} 십자 ${dp.mz}`);
+    R.check('DV-3', '엑스박스 패드: A 패스 · B 슛 · X 로빙 · Y 스루 · LB 보조 · RB 필살기 · LT 회피 · RT 달리기(0.35 넘게) · LB+RB 궁극기 · 스틱/십자 이동',
+      bad.length === 0 && rig.input.lastDevice === 'pad', bad.join(', ') || `8 단추 + 방아쇠 문턱 + LB+RB + 이동, 마지막 장치 ${rig.input.lastDevice}`);
+    rig.done();
+  }
+  // DV-4 시점 · 멈춤 단추 (키보드 V · Esc, 패드 Back · Start)
+  {
+    const rig = deviceRig({ settings: { controlScheme: 'football' } });
+    rig.key('KeyV'); rig.key('KeyV', false);
+    rig.key('Escape'); rig.key('Escape', false);
+    rig.pad(8, 1); rig.poll(); rig.pad(8, 0); rig.poll();
+    rig.pad(9, 1); rig.poll(); rig.pad(9, 0); rig.poll();
+    const views = rig.events.filter((e) => e.t === 'input:view').length;
+    const pauses = rig.events.filter((e) => e.t === 'menu:nav' && e.p.dir === 'pause').length;
+    const leak = onButtons(rig.input.sample('kb'));
+    R.check('DV-4', '경기 중 V · 패드 Back = 시점 바꾸기(input:view), Esc · Start = 멈춤 — 경기 단추로 새지 않는다', views === 2 && pauses === 2 && leak.length === 0, `시점 ${views} · 멈춤 ${pauses} · 남은 단추 ${leak.join('+') || '없음'}`);
+    rig.done();
+  }
+  // DV-5 메뉴: 축구게임식 = 방향키 · Enter/S 정하기 · Esc/D 뒤로, WASD 이동식 = WASD · J · K 그대로
+  {
+    const navs = (scheme, codes) => {
+      const rig = deviceRig({ settings: { controlScheme: scheme }, match: false });
+      for (const c of codes) { rig.key(c); rig.key(c, false); }
+      const out = rig.events.filter((e) => e.t === 'menu:nav').map((e) => e.p.dir);
+      rig.done();
+      return out;
+    };
+    const fb = navs('football', ['ArrowDown', 'KeyS', 'Enter', 'KeyD', 'Escape', 'KeyW']);
+    const cl = navs('classic', ['KeyS', 'KeyJ', 'KeyK', 'ArrowUp']);
+    const okF = fb.join(',') === 'down,ok,ok,back,pause';
+    const okC = cl.join(',') === 'down,ok,back,up';
+    R.check('DV-5', '메뉴: 축구게임식 방향키 · Enter 또는 S 정하기 · Esc 또는 D 뒤로 (W 는 메뉴 이동이 아님), WASD 이동식은 그대로', okF && okC, `축구게임식 [${fb.join(',')}] | WASD 이동식 [${cl.join(',')}]`);
+  }
+  // DV-6 설정에서 방식을 바꾸면 곧바로 배치가 바뀌고, 누르고 있던 키는 새 뜻으로 새지 않는다
+  {
+    const rig = deviceRig({ settings: { controlScheme: 'classic' } });
+    rig.key('KeyS');                                         // WASD 이동식에서 S = 아래로
+    const before = rig.input.sample('kb');
+    rig.ctx.settings.controlScheme = 'football';
+    rig.bus.emit('settings', { key: 'controlScheme', value: 'football' });
+    const held = rig.input.sample('kb');                     // 눌린 S 는 뗄 때까지 패스가 아니다
+    rig.key('KeyS', false); rig.input.sample('kb');
+    const fresh = keyProbe(rig, 'KeyS');
+    const ev = rig.events.find((e) => e.t === 'input:scheme');
+    R.check('DV-6', '설정 controlScheme 을 바꾸면 배치가 바로 바뀐다 (누르고 있던 키는 뗄 때까지 무시, input:scheme 사건)',
+      before.mz === 1 && !held.a && held.mz === 0 && fresh.on.join() === 'a' && rig.input.scheme === 'football' && !!ev,
+      `전: mz ${before.mz} | 바뀐 틱 a ${held.a} mz ${held.mz} | 다시 누름 ${fresh.on.join('+')} | 방식 ${rig.input.scheme}`);
+    rig.done();
+  }
+  // DV-7 저장 옮김: 칸이 없는 옛 저장 — 키를 바꾼 적이 있으면 WASD 이동식, 아니면 축구게임식. 주소 scheme= 은 덮개
+  {
+    const store = (obj) => { const m = new Map(); if (obj) m.set('herokick.settings', JSON.stringify({ v: 1, ...obj })); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+    const a = createSave({ storage: store(null) }).settings.controlScheme;
+    const b = createSave({ storage: store({ cutin: 'short' }) }).settings.controlScheme;
+    const c = createSave({ storage: store({ keys: { a: ['KeyF'] } }) }).settings.controlScheme;
+    const d = createSave({ storage: store({ keys: { a: ['KeyF'] }, controlScheme: 'football' }) }).settings.controlScheme;
+    const e = createSave({ storage: store({ controlScheme: 'bogus' }) }).settings.controlScheme;
+    const rig = deviceRig({ settings: { controlScheme: 'football' }, params: { scheme: 'classic' } });
+    const url = rig.input.scheme; rig.done();
+    R.check('DV-7', `저장 controlScheme: 새 저장 · 옛 저장 = ${INB.schemeDefault}, 키를 바꾼 옛 저장 = classic, 고른 값은 그대로, 틀린 값은 기본. 주소 scheme= 이 없는 설정 보기에서도 읽힌다`,
+      a === INB.schemeDefault && b === INB.schemeDefault && c === 'classic' && d === 'football' && e === INB.schemeDefault && url === 'football',
+      `새 ${a} · 옛 ${b} · 바꾼 키 ${c} · 고름 ${d} · 틀림 ${e} · (설정이 이김: ${url})`);
+  }
+  // DV-8 터치 칸이 장치 명령으로 간다: lob · through · sprint · shotMod
+  {
+    const rig = deviceRig({ settings: { controlScheme: 'football' } });
+    rig.input.setTouch({ b: true, shotMod: 'chip', sprint: true });
+    const c1 = rig.input.sample('touch');
+    rig.input.setTouch({ lob: true }); rig.input.setTouch({});        // 같은 sample 사이에 눌렀다 뗌 = 한 번 참
+    const c2 = rig.input.sample('touch');
+    rig.input.setTouch({ through: true }); rig.input.setTouch({});
+    const c3 = rig.input.sample('touch');
+    const c4 = rig.input.sample('touch');
+    R.check('DV-8', '터치: 칩 · 감아차기 밀기(shotMod) · 달리기 단추 · 로빙 · 스루 누름이 명령으로 간다 (짧은 누름도 한 번은 참)',
+      c1.b && c1.shotMod === 'chip' && c1.sprint && c2.lob && c3.through && !c4.lob && !c4.through,
+      `B+밀기 ${c1.b}/${c1.shotMod}/달리기 ${c1.sprint} · 로빙 ${c2.lob} · 스루 ${c3.through} · 다음 ${onButtons(c4).join('+') || '없음'}`);
+    rig.done();
+  }
+  // DV-9 장치 → sim 한 줄: 축구게임식 키보드로 패스 · 로빙 · 스루 · 슛 · 슬라이딩 (sample 한 명령을 그대로 sim.step 에)
+  {
+    const { idle } = sims();
+    const rig = deviceRig({ settings: { controlScheme: 'football' } });
+    const drive = (m, plan, n, me = 2) => {
+      const out = { ev: [], states: [] };
+      for (let i = 0; i < n; i++) {
+        for (const [at, code, down] of plan) if (at === i) rig.key(code, down);
+        sim2(idle, m, rig.input.sample('kb'), out, me);
+      }
+      return out;
+    };
+    const sim2 = (S, m, cmd, out, me) => { S.step(m, [cmd]); out.states.push(m.players[me].state); for (const e of m.events) out.ev.push(e); };
+    const first = (out, type, f = () => true) => out.ev.find((e) => e.type === type && f(e));
+    const pass = first(drive(fbScene({ others: [[3, 8, 0]] }), [[0, 'ArrowRight', true], [0, 'KeyS', true], [3, 'KeyS', false], [3, 'ArrowRight', false]], 60), 'pass');
+    const lob = first(drive(fbScene({ others: [[3, 8, 0], [4, 22, 0]] }), [[0, 'ArrowRight', true], [0, 'KeyA', true], [26, 'KeyA', false], [26, 'ArrowRight', false]], 90), 'pass');
+    const shot = first(drive(shotScene(idle, { d: 14, scheme: 'football' }), [[0, 'KeyD', true], [30, 'KeyD', false]], 120), 'shot');
+    const m4 = fbScene({ x: 0, z: 0, ball: 7, others: [[7, 1.6, 0, -Math.PI / 2]] });
+    const slide = drive(m4, [[0, 'ArrowRight', true], [0, 'KeyA', true], [3, 'KeyA', false]], 30).states.includes('slide');
+    rig.done();
+    R.check('DV-9', '장치 → sim: 축구게임식 키 S = 땅볼 패스, A 길게 = 로빙, D 모았다 떼기 = 슛, 수비 A = 슬라이딩',
+      !!pass && pass.kind === 'ground' && !!lob && lob.kind === 'lob' && !!shot && slide,
+      `S ${pass ? pass.kind : '없음'} · A ${lob ? lob.kind : '없음'} · D ${shot ? `${shot.band}/${shot.grade}` : '없음'} · 수비 A 슬라이딩 ${slide}`);
+  }
+}
+
+/** FZ — F-37: 정지(히트스톱 · 컷인) 중 누른 단추가 사라지지 않고, 정지 동안 누른 길이가 늘지 않는다 */
+function fzFreeze(R) {
+  const { idle } = sims();
+  // FZ-1 20틱 전체 정지의 첫 틱에 B 를 톡 → 풀린 뒤 슛 (선입력 10틱이 실제 틱으로 줄면 사라졌다)
+  {
+    const run = (freeze) => {
+      const m = shotScene(idle, { d: 14 });
+      if (freeze) m.time.hitStop = freeze;
+      const r = runSeq(idle, m, [P({ b: true })], { max: freeze + 120 });
+      return { shot: evOf(r, 'shot'), charge: hasState(r, 'charge'), k: r.first.shot ? r.first.shot.k : 0 };
+    };
+    const a = run(20); const b = run(0);
+    R.check('FZ-1', '20틱 정지의 첫 틱에 톡 친 슛 단추가 정지가 풀린 뒤 슛이 된다 (정지 없을 때와 같은 슛, 그만큼 늦게)',
+      !!a.shot && !!b.shot && a.shot.band === b.shot.band && a.k - b.k >= 18 && a.k - b.k <= 22, `정지: ${a.shot ? `${a.shot.band} 걸음 ${a.k}` : '슛 없음'} | 정지 없음: ${b.shot ? `${b.shot.band} 걸음 ${b.k}` : '슛 없음'}`);
+  }
+  // FZ-2 정지 동안 A 를 15틱 누르고 정지 안에서 뗌 → 땅볼 패스 (로빙 · 긴 패스가 아니다), classic · football 둘 다
+  {
+    const run = (scheme) => {
+      const m = fbScene({ others: [[3, 8, 0]], scheme });
+      m.time.hitStop = 24;
+      const r = runSeq(idle, m, rep(15, { a: true, mx: 1 }), { max: 120 });
+      return evOf(r, 'pass');
+    };
+    const c = run('classic'); const f = run('football');
+    R.check('FZ-2', `정지 중 ${15}틱 누른 패스는 짧은 패스다 (누른 길이가 정지 동안 늘지 않음 — ${INB.passHoldTicks}틱 문턱을 넘지 않는다)`,
+      !!c && c.kind === 'ground' && !!f && f.kind === 'ground', `WASD 이동식 ${c ? c.kind : '패스 없음'} · 축구게임식 ${f ? f.kind : '패스 없음'}`);
+  }
+  // FZ-3 정지 중 누른 회피(C)도 풀린 뒤 나간다
+  {
+    const m = fbScene({ ball: -1 });
+    m.time.hitStop = 16;
+    const r = runSeq(idle, m, [P({ c: true, mx: 1 })], { max: 60 });
+    R.check('FZ-3', '16틱 정지의 첫 틱에 누른 회피가 풀린 뒤 나간다', hasState(r, 'dodge') || hasState(r, 'spin'), `상태 ${[...new Set(r.states)].join(' → ')}`);
+  }
+  // FZ-4 개체 시간: 슬로 .25 에서 선입력은 화면 시간 10틱(실제 40틱) 남는다, 국소 정지는 0, 평소 1
+  {
+    const m = fbScene({ ball: -1 });
+    const p = m.players[m.teams[0].ctrl >= 0 ? m.teams[0].ctrl : 2];
+    const d1 = inputDt(m, p);
+    m.time.slows.push({ tag: 'test', scale: 0.25, ticks: 60, except: -1 });
+    const d2 = inputDt(m, p);
+    p.hitStop = 3;
+    const d3 = inputDt(m, p);
+    p.hitStop = 0;
+    // latch 를 그 개체 시간으로 직접: 슬로(.25)에서 A 를 누른 뒤 8 실제 틱 → 선입력 10 − 2 = 8, 정지 3틱 동안 누른 길이는 1 그대로
+    m.time.slows.length = 0;
+    const press = { ...N, a: true };
+    latch(m, p, press, d2, true);
+    for (let i = 0; i < 8; i++) latch(m, p, N, d2, true);
+    const left = p.buf.a;
+    latch(m, p, press, 0, false); latch(m, p, press, 0, false); latch(m, p, press, 0, false);
+    const frozenHold = p.hold.a;
+    latch(m, p, press, 1, true);
+    const liveHold = p.hold.a;
+    latch(m, p, N, 1, true);
+    R.check('FZ-4', '개체 시간: 평소 1 · 슬로 .25 · 국소 정지 0. 슬로에서 선입력은 배율만큼 천천히 줄고, 정지 틱의 누른 길이는 늘지 않는다',
+      d1 === 1 && d2 === 0.25 && d3 === 0 && Math.abs(left - (INB.bufferTicks - 2)) < 1e-9 && frozenHold === 1 && liveHold === 2,
+      `평소 ${d1} · 슬로 ${d2} · 국소 정지 ${d3} · 슬로 8틱 뒤 선입력 ${f2(left)} · 정지 3틱 누름 hold ${frozenHold} → 풀린 틱 ${liveHold}`);
+  }
+  // FZ-5 결정적: 정지 · 슬로가 섞인 같은 입력은 같은 해시
+  {
+    const once = () => {
+      const m = shotScene(idle, { d: 16 });
+      m.time.hitStop = 9;
+      const seq = [...rep(5, { b: true }), ...rep(3, {}), ...rep(20, { b: true })];
+      runSeq(idle, m, seq, { max: 140, each: (mm, k) => { if (k === 30) mm.time.slows.push({ tag: 't', scale: 0.4, ticks: 30, except: -1 }); } });
+      return idle.hashMatch(m);
+    };
+    const h1 = once(); const h2 = once();
+    R.check('FZ-5', '정지 · 슬로가 섞인 같은 입력 = 같은 상태 해시 (결정적)', h1 === h2, `${String(h1).slice(0, 12)} · ${String(h2).slice(0, 12)}`);
+  }
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// BR — 진짜 브라우저 (--browser): 축구게임식 키보드 한 쪽 반 · 엑스박스 패드 흉내 한 쪽 반 · 터치 844 × 390
+//   키보드 · 패드 봇은 페이지 안에서 돈다 (window 의 keydown/keyup · navigator.getGamepads 흉내 → core/input.js 가 그대로 받는다).
+// ═════════════════════════════════════════════════════════════════════════════
+
+/** 페이지 안 봇: 공을 쫓고, 공을 가지면 패스 · 로빙 · 스루 · 슛(톡) · 퍼펙트 슛 · 달리기를 돌아가며, 수비 때는 슬라이딩 · 태클 · 바꾸기 · 필살기. */
+function pageBot(kind) {
+  const hk = window.__hk;
+  const KEYS = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', pass: 'KeyS', lob: 'KeyA', through: 'KeyW', shoot: 'KeyD', sprint: 'KeyE', dodge: 'KeyC', mod2: 'KeyQ', special: 'Space', ult: 'KeyR' };
+  const PADB = { pass: 0, shoot: 1, lob: 2, through: 3, mod2: 4, special: 5, dodge: 6, sprint: 7 };
+  const held = new Set();
+  const key = (name, down) => {
+    if (kind === 'pad') {
+      const P = window.__pad;
+      if (name in PADB) P.set(PADB[name], down ? (name === 'sprint' || name === 'dodge' ? 0.8 : 1) : 0);
+      return;
+    }
+    const code = KEYS[name];
+    if (!code || down === held.has(code)) return;
+    if (down) held.add(code); else held.delete(code);
+    window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true }));
+  };
+  const stick = (dx, dz) => {
+    if (kind === 'pad') { window.__pad.stick(dx, dz); return; }
+    key('right', dx > 0.38); key('left', dx < -0.38); key('down', dz > 0.38); key('up', dz < -0.38);
+  };
+  const rec = { passes: {}, shots: {}, grades: {}, sprintTicks: 0, slide: 0, tackle: 0, switches: 0, special: 0, ult: 0, last: -1, acts: {}, samples: 0 };
+  window.__botRec = rec;
+  const plan = ['pass', 'lob', 'through', 'shootTap', 'perfect', 'sprint', 'pass', 'perfect', 'special'];
+  const st = { i: 0, busy: null, until: 0, defCd: 0, swAt: 0, specAt: 0 };
+  const tap = (name, ms) => { key(name, true); setTimeout(() => key(name, false), ms); };
+  window.__bot = setInterval(() => {
+    const m = hk && hk.match;
+    if (!m || m.phase === 'ended') return;
+    const now = performance.now();
+    // 사건 세기
+    for (const e of hk.events) {
+      if (e.tick <= rec.last) continue;
+      const mine = Number.isInteger(e.by) && e.by >= 0 && e.by < 5;
+      if (e.type === 'pass' && mine) rec.passes[e.kind] = (rec.passes[e.kind] || 0) + 1;
+      if (e.type === 'shot' && mine) { rec.shots[e.band] = (rec.shots[e.band] || 0) + 1; rec.grades[e.grade] = (rec.grades[e.grade] || 0) + 1; }
+      if (e.type === 'tackle' && mine) rec.tackle += 1;
+      if (e.type === 'switchPlayer' && e.team === 0 && e.why === 'button') rec.switches += 1;
+      if (e.type === 'special' && mine && e.phase !== 'end') rec.special += 1;
+      if (e.type === 'special' && mine && e.ult) rec.ult += 1;
+    }
+    if (hk.events.length) rec.last = Math.max(rec.last, hk.events[hk.events.length - 1].tick);
+    if (m.phase !== 'play') { stick(0, 0); return; }
+    const T = m.teams[0]; const me = m.players[T.ctrl]; if (!me) return;
+    rec.samples += 1;
+    if (me.sprinting) rec.sprintTicks += 1;
+    if (me.state === 'slide') rec.slide += 1;
+    const b = m.ball; const gx = T.dir * 24;
+    const own = b.owner === me.id;
+    if (st.busy && now < st.until) {
+      if (st.busy === 'perfect') {
+        stick(Math.sign(gx - me.x), -me.z / 10);
+        // 페이지 시계 · 입력 표본이 1~3틱 늦으므로 창 가운데보다 조금 앞에서 뗀다
+        if (me.state === 'charge' && me.act && me.stateTick >= Math.floor((me.act.perfectFrom + me.act.perfectTo) / 2) - 2) { key('shoot', false); st.busy = null; }
+      }
+      return;
+    }
+    if (st.busy) { key('shoot', false); key('sprint', false); key('lob', false); st.busy = null; }
+    if (own) {
+      const dgx = gx - me.x;
+      const toGoal = Math.hypot(dgx, me.z);
+      stick(Math.sign(dgx), -me.z / 12);
+      // 아직 안 나온 행동부터 (한 번만 시도하면 공을 뺏겨 빠지는 일이 잦다)
+      const p = rec.passes; const need = { pass: !((p.ground || 0) + (p.firm || 0)), lob: !((p.lob || 0) + (p.cross || 0)), through: !p.through, shootTap: !rec.shots.tap, perfect: !rec.grades.perfect, sprint: rec.sprintTicks <= 30, special: !rec.special };
+      const a = plan.find((x) => need[x]) || plan[st.i % plan.length];
+      const shooty = a === 'shootTap' || a === 'perfect';
+      if (shooty && toGoal > 18) { key('sprint', true); return; }
+      key('sprint', false);
+      st.i += 1; rec.acts[a] = (rec.acts[a] || 0) + 1;
+      if (a === 'pass') { tap('pass', 40); st.busy = 'wait'; st.until = now + 500; }
+      else if (a === 'lob') { key('lob', true); st.busy = 'lob'; st.until = now + 330; (rec.lobTry || (rec.lobTry = [])).push(`${m.tick}:${me.id}:${me.state}:${me.hasBall}`); }
+      else if (a === 'through') { tap('through', 40); st.busy = 'wait'; st.until = now + 500; }
+      else if (a === 'shootTap') { tap('shoot', 60); st.busy = 'wait'; st.until = now + 600; }
+      else if (a === 'perfect') { key('shoot', true); st.busy = 'perfect'; st.until = now + 1300; }
+      else if (a === 'sprint') { key('sprint', true); st.busy = 'sprint'; st.until = now + 1400; }
+      else if (a === 'special') { if (me.ki >= 1) tap('special', 60); st.busy = 'wait'; st.until = now + 400; }
+      return;
+    }
+    // 공이 없다: 공(또는 공 가진 상대)으로, 멀면 달린다
+    const dx = b.x - me.x; const dz = b.z - me.z; const d = Math.hypot(dx, dz) || 1;
+    stick(dx / d, dz / d);
+    key('sprint', d > 7);
+    const theirs = b.owner >= 0 && m.players[b.owner].team !== 0;
+    if (theirs && d < 2.6 && now > st.defCd) {
+      const pick = Math.floor(now / 700) % 3;
+      if (pick === 0) tap('lob', 50); else tap('shoot', 50);
+      st.defCd = now + 900;
+    }
+    if (theirs && d > 4 && now - st.swAt > 2600) { tap(kind === 'pad' ? 'mod2' : 'pass', 40); st.swAt = now; }
+    if (theirs && me.ki >= 1 && d < 5 && now - st.specAt > 6000) { tap('special', 60); st.specAt = now; }
+  }, 16);
+}
+
+async function browserProof(R, { half = 60 } = {}) {
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  const { chromium } = require('playwright');
+  const { startServer } = await import('../serve.mjs');
+  (await import('node:fs')).mkdirSync(SCRATCH, { recursive: true });
+  const server = await startServer({ port: 0, quiet: true });
+  const browser = await chromium.launch();
+  const base = server.url;
+  const ready = (page) => page.waitForFunction(() => window.__hk && window.__hk.match && window.__hk.ctx && window.__hk.ctx.scenes.current === 'match', null, { timeout: 90000 });
+  const padStubFn = () => {
+    const st = { buttons: new Array(17).fill(0), axes: [0, 0, 0, 0], connected: false };
+    const pad = () => ({ id: 'proof pad (STANDARD GAMEPAD)', index: 0, connected: st.connected, mapping: 'standard', timestamp: performance.now(), axes: st.axes.slice(), buttons: st.buttons.map((v) => ({ pressed: v >= 0.5, touched: v > 0, value: v })), vibrationActuator: { playEffect() { window.__rumbles = (window.__rumbles || 0) + 1; return Promise.resolve(); } } });
+    const get = () => [st.connected ? pad() : null, null, null, null];
+    try { Object.defineProperty(Navigator.prototype, 'getGamepads', { value: get, configurable: true, writable: true }); } catch { /* */ }
+    window.__pad = { st, set(i, v) { st.buttons[i] = v; }, stick(x, y) { st.axes[0] = x; st.axes[1] = y; }, connect() { st.connected = true; const ev = new Event('gamepadconnected'); Object.defineProperty(ev, 'gamepad', { value: pad() }); window.dispatchEvent(ev); } };
+  };
+  const half1 = async (kind) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+    if (kind === 'pad') await context.addInitScript(padStubFn);
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) errors.push(m.text()); });
+    await page.goto(base + `index.html?auto=match&human=0&scheme=football&seed=3&half=${half}&mute=1&quality=low&hazards=0&autoswitch=assist&cutin=short`);
+    await ready(page);
+    if (kind === 'pad') await page.evaluate(() => window.__pad.connect());
+    await page.waitForFunction(() => window.__hk.match.phase === 'play', null, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(2500);   // 킥오프 띠가 지나간 뒤 (작은 알림은 큰 띠 밑에 깔린다)
+    const scheme = await page.evaluate(() => ({ cfg: window.__hk.match.cfg.controlScheme, dev: window.__hk.ctx.input.scheme }));
+    // 시점 단추 한 번 (키보드 V · 패드 Back): 설정이 바뀌고 알림 띠가 뜬다
+    const v0 = await page.evaluate(() => window.__hk.ctx.settings.cameraView);
+    if (kind === 'pad') { await page.evaluate(() => window.__pad.set(8, 1)); await page.waitForTimeout(120); await page.evaluate(() => window.__pad.set(8, 0)); } else { await page.keyboard.press('KeyV'); }
+    await page.waitForTimeout(150);
+    const v1 = await page.evaluate(() => ({ view: window.__hk.ctx.settings.cameraView, banner: [...document.querySelectorAll('.hud-banner-text, .hud-banner')].map((e) => e.textContent).join(' / ') }));
+    await page.screenshot({ path: `${SCRATCH}/br_${kind}_view.png` });
+    await page.evaluate(pageBot, kind);
+    await page.waitForFunction(() => window.__hk.match.period >= 2 || window.__hk.match.phase === 'halftime' || window.__hk.match.phase === 'ended', null, { timeout: (half + 60) * 1000 }).catch(() => {});
+    const rec = await page.evaluate(() => { clearInterval(window.__bot); return { ...window.__botRec, rumbles: window.__rumbles || 0, device: window.__hk.ctx.input.lastDevice, tick: window.__hk.match.tick, phase: window.__hk.match.phase }; });
+    await page.screenshot({ path: `${SCRATCH}/br_${kind}_end.png` });
+    await context.close();
+    return { scheme, v0, v1, rec, errors };
+  };
+  const report = (id, label, r) => {
+    const p = r.rec.passes; const sh = r.rec.shots; const g = r.rec.grades;
+    const ground = (p.ground || 0) + (p.firm || 0);
+    const have = {
+      pass: ground > 0, lob: (p.lob || 0) + (p.cross || 0) > 0, through: (p.through || 0) > 0, shootTap: (sh.tap || 0) > 0, perfect: (g.perfect || 0) > 0,
+      sprint: r.rec.sprintTicks > 30, slide: r.rec.slide > 0, switch: r.rec.switches > 0, special: r.rec.special > 0,
+    };
+    const miss = Object.entries(have).filter(([, v]) => !v).map(([k]) => k);
+    const viewOk = r.v1.view !== r.v0 && r.v1.banner.includes('시점');
+    R.check(id, `${label}: 한 쪽 반을 봇이 두며 패스 · 로빙 · 스루 · 슛(톡) · 퍼펙트 · 달리기 · 슬라이딩 · 바꾸기 · 필살기가 다 나오고, 시점 단추가 시점을 돌린다 (콘솔 오류 0)`,
+      r.scheme.cfg === 'football' && miss.length === 0 && viewOk && r.errors.length === 0,
+      `방식 cfg ${r.scheme.cfg}/장치 ${r.scheme.dev} · 패스 ${JSON.stringify(p)} · 슛 ${JSON.stringify(sh)} 등급 ${JSON.stringify(g)} · 달리기 ${r.rec.sprintTicks} 표본 · 슬라이딩 ${r.rec.slide} · 태클 ${r.rec.tackle} · 바꾸기 ${r.rec.switches} · 필살기 ${r.rec.special} · 시점 ${r.v0}→${r.v1.view} "${r.v1.banner}" · 장치 ${r.rec.device}${r.rec.rumbles ? ` · 진동 ${r.rec.rumbles}` : ''} · 틱 ${r.rec.tick} · 시도 ${JSON.stringify(r.rec.acts)}${r.rec.lobTry ? ` 로빙 ${r.rec.lobTry.join(' ')}` : ''}${miss.length ? ` · 빠짐 ${miss.join(',')}` : ''}${r.errors.length ? ` · 오류 ${r.errors.slice(0, 2).join(' / ')}` : ''}`);
+  };
+  try {
+    if (!BR_ONLY || BR_ONLY.includes('K')) report('BR-K', '축구게임식 키보드', await half1('kb'));
+    if (!BR_ONLY || BR_ONLY.includes('P')) report('BR-P', '엑스박스 패드 흉내', await half1('pad'));
+    if (!BR_ONLY || BR_ONLY.includes('T')) await touchProof(R, browser, base);
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}
+
+/** 터치 844 × 390: 단추가 화면 안 · 서로 겹치지 않음, 공을 가진 A 톡 = 패스 · 길게 = 로빙 · 위로 밀기 = 스루, B = 슛, 달리기 단추 */
+async function touchProof(R, browser, base) {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(base + 'index.html?auto=match&human=0&device=touch&touch=1&scheme=football&seed=4&mute=1&quality=low&hazards=0&autoswitch=always&cutin=short');
+  await page.waitForFunction(() => window.__hk && window.__hk.match && window.__hk.match.phase === 'play' && window.__hk.ctx.ui.touch && window.__hk.ctx.ui.touch.visible, null, { timeout: 90000 }).catch(() => {});
+  const info = await page.evaluate(() => window.__hk.ctx.ui.touch.info());
+  const btns = Object.entries(info.buttons).filter(([, b]) => b.live);
+  const bad = [];
+  for (const [k, b] of btns) if (b.x - b.r < 0 || b.x + b.r > 844 || b.y - b.r < 0 || b.y + b.r > 390) bad.push(`${k} 화면 밖`);
+  for (let i = 0; i < btns.length; i++) for (let j = i + 1; j < btns.length; j++) {
+    const [ka, a] = btns[i]; const [kb, b] = btns[j];
+    if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r - 1) bad.push(`${ka}·${kb} 겹침`);
+  }
+  // 손가락 흉내: 단추 구역에 PointerEvent 를 직접 쏜다
+  const finger = (key, plan, up = false) => page.evaluate(async ({ key, plan, up }) => {
+    const tp = window.__hk.ctx.ui.touch; const b = tp.info().buttons[key];
+    const zone = document.querySelector(key === 'stick' ? '.tp-zone-stick' : '.tp-zone-btns');
+    const id = 40 + Math.floor(Math.random() * 1000);
+    const fire = (type, x, y) => zone.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    const x0 = key === 'stick' ? 120 : b.x; const y0 = key === 'stick' ? 260 : b.y;
+    fire('pointerdown', x0, y0);
+    let lx = x0; let ly = y0;
+    for (const [ms, dx, dy] of plan) { if (ms > 0) await new Promise((r) => setTimeout(r, ms)); lx = x0 + dx; ly = y0 + dy; fire('pointermove', lx, ly); }
+    if (up) fire('pointerup', lx, ly);   // 톡 · 밀기는 한 번에 (페이지 밖 왕복이 길게 누르기로 바뀌지 않게)
+    return id;
+  }, { key, plan, up });
+  const lift = (key) => page.evaluate((key) => {
+    const zone = document.querySelector(key === 'stick' ? '.tp-zone-stick' : '.tp-zone-btns');
+    for (let id = 40; id < 1040; id++) zone.dispatchEvent(new PointerEvent('pointerup', { pointerId: id, pointerType: 'touch', bubbles: true }));
+  }, key);
+  const giveMe = () => page.evaluate(() => { const m = window.__hk.match; const T = m.teams[0]; const id = T.ctrl >= 0 ? T.ctrl : 2; window.__hk.scenario({ type: 'give', player: id }); return id; });
+  const evSince = (t0, type, by) => page.evaluate(({ t0, type, by }) => window.__hk.events.filter((e) => e.tick > t0 && e.type === type && e.by === by).map((e) => ({ kind: e.kind, band: e.band })), { t0, type, by });
+  const tick = () => page.evaluate(() => window.__hk.match.tick);
+  const out = {};
+  const tryAct = async (name, type, doIt) => {
+    for (let k = 0; k < 3; k++) {
+      const id = await giveMe(); await page.waitForTimeout(200);
+      const t0 = await tick();
+      await doIt();
+      await page.waitForTimeout(1200);   // 부하가 걸리면 페이지 시계가 늦다
+      const ev = await evSince(t0, type, id);
+      if (ev.length) { out[name] = ev[0]; return; }
+    }
+    out[name] = null;
+  };
+  await tryAct('tap', 'pass', async () => { await finger('a', [[30, 0, 0]], true); });
+  await tryAct('hold', 'pass', async () => { await finger('a', [[200, 0, 0], [250, 0, 0]]); await lift('a'); });
+  // 스루 요청이 장치 명령까지 갔는지 센다 (받을 주자가 없으면 sim 이 센 패스로 바꾼다 — shoot.planButtonPass)
+  await page.evaluate(() => { const inp = window.__hk.ctx.input; const orig = inp.setTouch; window.__thru = 0; inp.setTouch = (st) => { if (st && st.through) window.__thru += 1; return orig(st); }; });
+  await tryAct('swipe', 'pass', async () => { await finger('a', [[0, 0, -20], [16, 0, -45]], true); });
+  const thru = await page.evaluate(() => window.__thru);
+  await tryAct('shoot', 'shot', async () => { await finger('b', [[300, 0, 0]]); await lift('b'); });
+  // 달리기 단추 + 스틱
+  await finger('stick', [[30, 30, 0]]);
+  await finger('sprint', [[30, 0, 0]]);
+  await page.waitForTimeout(500);
+  const sprinting = await page.evaluate(() => { const m = window.__hk.match; const p = m.players[m.teams[0].ctrl]; return !!(p && p.sprinting); });
+  await lift('sprint'); await lift('stick');
+  await page.screenshot({ path: `${SCRATCH}/br_touch.png` });
+  await context.close();
+  R.check('BR-T1', '터치 844 × 390: 단추 일곱(달리기 포함)이 화면 안에 있고 서로 겹치지 않는다', bad.length === 0 && btns.length >= 6, `${btns.map(([k]) => k).join(',')}${bad.length ? ` · ${bad.join(', ')}` : ''}`);
+  R.check('BR-T2', '터치: 공을 가진 A 톡 = 짧은 패스 · 길게 = 로빙 · 위로 밀기 = 스루(앞에 주자가 없으면 sim 이 센 패스로), B = 슛, 달리기 단추 = 달리기 (콘솔 오류 0)',
+    !!out.tap && (out.tap.kind === 'ground' || out.tap.kind === 'firm') && !!out.hold && (out.hold.kind === 'lob' || out.hold.kind === 'cross') && !!out.swipe && thru > 0 && (out.swipe.kind === 'through' || out.swipe.kind === 'firm') && !!out.shoot && sprinting && errors.length === 0,
+    `톡 ${out.tap ? out.tap.kind : '-'} · 길게 ${out.hold ? out.hold.kind : '-'} · 위로 ${out.swipe ? out.swipe.kind : '-'} (스루 요청 ${thru}) · B ${out.shoot ? (out.shoot.band || out.shoot.kind) : '-'} · 달리기 ${sprinting}${errors.length ? ` · 오류 ${errors[0]}` : ''}`);
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
 
 export async function runControls(opts = {}) {
   await loadData();
@@ -1409,10 +1963,20 @@ export function runControlsSync({ quick = false, only = null, quiet = false } = 
     R.head('KB-F — 축구게임식 조작 (FOOTBALL2 부록 B.5)');
     kbFootball(R);
   }
+  if (want('DV')) {
+    R.head('DV — 장치 배치 (부록 B.5: 키보드 두 방식 · 엑스박스 패드 · 메뉴 · 시점 · 저장 · 터치 칸)');
+    dvDevices(R);
+  }
+  if (want('FZ')) {
+    R.head('FZ — 정지 중 입력 보존 (FEEL F-37)');
+    fzFreeze(R);
+  }
   R.seconds = (Date.now() - t0) / 1000;
   return R;
 }
 
+let BR_ONLY = null;
+const SCRATCH = process.env.HK_PROOF_OUT || new URL('../../.work/controls_proof', import.meta.url).pathname;   // --browser 의 화면 (br_*.png)
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const args = process.argv.slice(2);
@@ -1420,7 +1984,14 @@ if (isMain) {
   const quiet = args.includes('--quiet');
   const oi = args.indexOf('--only');
   const only = oi >= 0 && args[oi + 1] ? args[oi + 1].split(',').map((s) => s.trim().toUpperCase()) : null;
-  const R = await runControls({ quick, only, quiet });
+  const R = await runControls({ quick, only: args.includes('--browser') && !only ? ['__none__'] : only, quiet });
+  if (args.includes('--browser')) {
+    const bi = args.indexOf('--br');
+    BR_ONLY = bi >= 0 && args[bi + 1] ? args[bi + 1].toUpperCase() : null;
+    const hi = args.indexOf('--half');
+    R.head('BR — 진짜 브라우저 (축구게임식 키보드 · 패드 흉내 · 터치)');
+    await browserProof(R, { half: hi >= 0 ? Number(args[hi + 1]) || 60 : 60 });
+  }
   console.log(`\ncontrols_proof: ${R.pass} PASS, ${R.fail} FAIL (${R.seconds.toFixed(1)} s)`);
   if (R.fail) { for (const f of R.fails) console.log(`  FAIL ${f}`); process.exitCode = 1; }
 }

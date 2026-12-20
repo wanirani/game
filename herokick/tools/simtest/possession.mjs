@@ -2,7 +2,8 @@
 //
 // 세 묶음을 돈다 (모두 같은 sim, 난수는 씨앗으로 고정):
 //   1. AI 대 AI  --matches 판: 공식 바뀜(0.2절: 킥오프 · 드롭 제외) / 분, 원인별 표(2.2절의 칸 이름), 넉다운 / 분, 패스 성공, 공 가진 동안 패스 수
-//   2. 사람 봇   팀 0 을 봇이 조종(반자동 전환 assist, 난이도 normal), 봇마다 max(2, matches/3) 판:
+//   2. 사람 봇   팀 0 을 봇이 조종(반자동 전환 assist, 난이도 normal), 봇마다 max(2, matches/3) 판. 관문 봇 key 만 max(36, matches) 판 —
+//        12판이면 소유 지속 중앙값의 표준 오차가 ±0.17초라(소유 370번) 3.5초 관문이 운으로 갈린다. 36판(소유 1100번쯤)이면 ±0.10초:
 //        key   8방향 키보드 봇 — 방향키(8방향)를 받을 동료 쪽으로 밀고 패스 단추를 짧게 누른다. 받는 사람은 sim 의 스틱 원뿔 고르기(pickReceiver)가
 //              정한다. 압박받거나 오래 들고 있으면 패스, 슛 거리면 슛 (예전 점검의 '단순한 사람 봇' 과 같은 방식 — 부록 B.2 의 관문 봇)
 //        smart 같은 판단, 아날로그 스틱(받을 동료를 똑바로 겨눔)        calm  길이 열린 동료가 있을 때만 패스        gate  움직이는 수비까지 본 길 판단
@@ -26,6 +27,8 @@
 import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
+
+const KEY_MIN = 36;      // 관문 봇(key)의 최소 판수 — 머리말 2번
 
 const HOOKS = `
 import { readFileSync } from 'node:fs';
@@ -64,7 +67,7 @@ const BUDGET = [['pass', '날아가는 패스 가로채기', 0, 1.7], ['poke', '
 // ── 지켜보기 ───────────────────────────────────────────────────────────────────
 
 function newAgg() {
-  return { play: 0, official: 0, kd: 0, cause: {}, budget: {}, own: [0, 0], goals: [0, 0], shots: [0, 0], pass: {}, seg: {}, arrive: [], arriveW: 0, arriveWS: 0, meet: [], aim: [0, 0], recvLost: {}, protectHits: 0 };
+  return { play: 0, official: 0, kd: 0, cause: {}, budget: {}, own: [0, 0], goals: [0, 0], shots: [0, 0], pass: {}, seg: {}, arrive: [], arriveFirm: [], arriveW: 0, arriveWS: 0, meet: [], aim: [0, 0], recvLost: {}, protectHits: 0 };
 }
 const passRow = () => ({ n: 0, ok: 0, sg: 0, sgOk: 0, kinds: {}, fail: {} });
 const segRow = () => ({ dur: [], passes: [], n3: 0, nLong: 0, n3Long: 0 });
@@ -141,7 +144,8 @@ function makeTracker(match, A, tag) {
         if (ev.player === pe.by) resolve('self');
         else {
           if (st.seg && st.seg.team === pe.team) st.seg.passes++;
-          if ((pe.kind === 'ground' || pe.kind === 'firm') && trapSpeed > 0) { A.arrive.push(trapSpeed); A.arriveW += pe.len; A.arriveWS += pe.len * trapSpeed; }
+          if (pe.kind === 'ground' && trapSpeed > 0) { A.arrive.push(trapSpeed); A.arriveW += pe.len; A.arriveWS += pe.len * trapSpeed; }
+          else if (pe.kind === 'firm' && trapSpeed > 0) A.arriveFirm.push(trapSpeed);   // 길게 눌러 고른 센 패스는 따로 적는다 (패스 무게의 자동 조절 밖)
           if (pe.to === ev.player && pe.rx !== null && pe.kind !== 'cross' && pe.kind !== 'lob') {
             const ux = pe.kx - pe.rx; const uz = pe.kz - pe.rz; const ul = hyp(ux, uz) || 1;
             A.meet.push(((p.x - pe.rx) * ux + (p.z - pe.rz) * uz) / ul);
@@ -426,7 +430,7 @@ function arrival(ctx, A, name, gate) {
   if (!A.arrive.length) return;
   const m = mean(A.arrive); const w = A.arriveWS / Math.max(1e-9, A.arriveW);
   const ok = inR(m, 5, 9) && inR(w, 5, 9);
-  ctx.check(`arrive.${name}`, ok ? 'PASS' : gate ? 'FAIL' : 'WARN', Number(fmt(w, 3)), [5, 9], `땅볼 패스 도착 빠르기 (${name}) 평균 ${fmt(m)} · 거리 가중 ${fmt(w)} m/s · p10 ${fmt(q(A.arrive, 0.1))} p90 ${fmt(q(A.arrive, 0.9))} (목표 5–9, n ${A.arrive.length})`);
+  ctx.check(`arrive.${name}`, ok ? 'PASS' : gate ? 'FAIL' : 'WARN', Number(fmt(w, 3)), [5, 9], `땅볼 패스 도착 빠르기 (${name}) 평균 ${fmt(m)} · 거리 가중 ${fmt(w)} m/s · p10 ${fmt(q(A.arrive, 0.1))} p90 ${fmt(q(A.arrive, 0.9))} (목표 5–9, n ${A.arrive.length})${A.arriveFirm.length ? ` · 센 패스(firm) 평균 ${fmt(mean(A.arriveFirm))} (n ${A.arriveFirm.length})` : ''}`);
   if (A.meet.length) {
     const away = A.meet.filter((v) => v < -0.3).length / A.meet.length;
     ctx.check(`meet.${name}`, mean(A.meet) >= 0.3 && away <= 0.1 ? 'PASS' : gate ? 'FAIL' : 'WARN', Number(fmt(mean(A.meet), 3)), null, `받는 선수의 마중 (${name}) 평균 ${fmt(mean(A.meet))} m · p50 ${fmt(q(A.meet, 0.5))} · p90 ${fmt(q(A.meet, 0.9))} · 공에서 멀어짐(0.3 m 넘게) ${pct(away)} (n ${A.meet.length})`);
@@ -638,7 +642,7 @@ function labs(ctx, G) {
     for (let sd = 1; sd <= n; sd++) {
       const r1 = run(105, sd, 900); if (r1.stolen) back++; sh += r1.shield > 100 ? 1 : 0;
       if (run(180, sd, 300).stolen) back++;
-      if (run(20, sd, 2400).stolen) front++;
+      if (run(20, sd, 6000).stolen) front++;   // 정면 다툼 확률의 바닥(steal.contestMin 2% / 10틱 + 실패 뒤 beaten)에서도 거의 다 뺏기는 길이
     }
     ctx.check('PR5', back === 0 && sh === n && front >= n - 1 ? 'PASS' : 'FAIL', back, 0, `PR5 버티기 자세: 뒤쪽(105° · 180°)의 수비가 뺏음 ${back} (목표 0) · shield 칸 켜짐 ${sh}/${n} · 앞(20°)의 수비는 뺏음 ${front}/${n}`);
   }
@@ -677,7 +681,7 @@ export async function run(opts, ctx) {
   }
   for (const kind of ['key', 'smart', 'calm', 'gate', 'idle', 'none']) {
     if (!want(kind)) continue;
-    reportBot(ctx, kind, runBlock(G, opts, ctx.lists, kind, kind === 'key' ? Math.max(nb, Math.round(n / 2)) : nb), aiPc);
+    reportBot(ctx, kind, runBlock(G, opts, ctx.lists, kind, kind === 'key' ? Math.max(KEY_MIN, n) : nb), aiPc);
   }
   if (want('lab') && !fitM) labs(ctx, G);
 }

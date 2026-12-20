@@ -160,6 +160,8 @@ export function createFeel(fx, ctx) {
   const SAVE_CAP = FEEL.saveCap || { ticks: 150 };
   const shot = { tick: -9999, px: 0, zoom: 0, mine: false };
   let lastShot = -9999;                              // 마지막 슛이 떠난 틱 (누가 찼든) — 골대 옆 울타리의 '아깝다'는 슛에만
+  let lastClear = -9999;                             // 마지막 걷어내기의 틱 — 걷어낸 공 · 패스(ball.pass)가 골문 곁으로 나간 것은 아까운 슛이 아니다
+  let lastSave = -9999;                              // 마지막 선방의 틱 — 쳐낸 공이 골문 곁으로 나가도 순간은 선방 하나
   const SHOT_HOLD = FEEL.shotZoomHoldSec ?? 0.75;
   const ONO_UP = (FEEL.onoLift && FEEL.onoLift.up) ?? 2.4, ONO_BACK = (FEEL.onoLift && FEEL.onoLift.back) ?? 0.9;   // 의성어 자리: 머리 위 높이(m) · 힘의 반대쪽으로 물림(m)
   const QUIET = FEEL.quietAfterBig ?? 0.7;        // A · S 등급 뒤 이 시간(초) 동안 C 등급 흔들림을 재운다 (큰 순간을 흐리지 않게)
@@ -184,7 +186,8 @@ export function createFeel(fx, ctx) {
   const shakeOpts = { tier: 'B', freq: 1 };
   const zoomOpts = { cine: false, free: false, hold: 0, ride: false, add: false };
   let quiet = false;                              // 다시 보기: 불꽃 · 먼지만 내고 화면 전체 반응(흔들림 · 줌 · 섬광 · 진동 · 글자)은 내지 않는다
-  const SAVE_LOOK = FEEL.save || { floorPx: 48, superColor: '#FFD23C' };
+  const SAVE_LOOK = FEEL.saveLook || { floorPx: 48, superColor: '#FFD23C' };
+  const EDGE_PULL = (FEEL.edge && FEEL.edge.pull) || { k: 0.15, ticks: 30 };   // 테두리 예고(F-09): 골 · 골대 · 빗나감 모두 같은 당김 — 결과를 미리 알려 주지 않는다
   let riding = false;                             // 내 슛의 줌이 공을 타고 가는 중
   let rideEnd = false;                            // 이번 틱에 슛의 결과가 났다 (flush 가 줌을 놓는다)
   // 맞은 쪽 떨림 (F-25): 히트스톱 동안 ±victimJitter.amp, hz 로
@@ -313,6 +316,11 @@ export function createFeel(fx, ctx) {
       return 'ono.' + cls;
     }
     if (cls === 'overhead' || cls === 'header_shot' || cls === 'volley') return AERIAL_WORD[ev.kind] || (cls === 'overhead' ? 'ono.overhead' : '');
+    if (cls === 'near_miss') {
+      // '아깝다!'는 우리 슛에만 (상대의 아까운 슛에 아깝다고 하지 않는다). 찬 선수를 모르거나 관전이면 낸다
+      const m = fx.match, sh = m && m.players ? m.players[ev.by] : null;
+      if (sh && anyHuman(m) && !(m.teams[sh.team] && m.teams[sh.team].human >= 0)) return '';
+    }
     return 'ono.' + cls;
   }
 
@@ -336,7 +344,8 @@ export function createFeel(fx, ctx) {
       nearTick = match.tick;
     }
     if (ev.type === 'ballWall' && match && typeof ev.x === 'number' && Math.abs(ev.x) >= FIELD.halfLength - 0.6 && match.tick - nearTick >= 45
-      && (typeof ev.speed !== 'number' || ev.speed >= NEAR_SPEED) && ((match.ball && match.ball.shot) || match.tick - lastShot < 150)) {
+      && (typeof ev.speed !== 'number' || ev.speed >= NEAR_SPEED) && match.tick - lastSave > 60
+      && ((match.ball && match.ball.shot) || match.tick - lastShot < 150 || !((match.ball && match.ball.pass) || match.tick - lastClear <= 120))) {
       const wide = Math.abs(ev.z) - FIELD.goal.halfWidth;
       const over = (typeof ev.y === 'number' ? ev.y : 0) - FIELD.goal.height;
       if (wide <= NEAR.wide && over <= NEAR.over) {
@@ -348,7 +357,14 @@ export function createFeel(fx, ctx) {
         return;                                        // 울타리의 작은 반응은 내지 않는다 (큰 순간 하나)
       }
     }
+    if (ev.type === 'edge') {
+      // 슛이 골문 테두리로 간다 (sim 의 예고 — 느려지는 것은 sim 의 시간): 보는 점을 공이 골라인을 지날 자리 쪽으로 조금 당긴다
+      if (!quiet && EDGE_PULL.k > 0 && ctx.camera && typeof ctx.camera.pull === 'function' && typeof ev.x === 'number') ctx.camera.pull(ev.x, ev.z || 0, EDGE_PULL.k, EDGE_PULL.ticks);
+      return;
+    }
     const cls = ev.cls;
+    if (ev.type === 'kick' && (ev.kind === 'clear' || cls === 'kick_clear') && match) lastClear = match.tick;
+    if ((ev.type === 'catch' || ev.type === 'parry' || ev.type === 'save') && match) lastSave = match.tick;
     if (riding && (ev.type === 'catch' || ev.type === 'parry' || ev.type === 'save' || ev.type === 'goal' || ev.type === 'ballPost' || ev.type === 'ballWall'
       || ev.type === 'ballBody' || ev.type === 'nearMiss' || ev.type === 'possession' || ev.type === 'trap')) rideEnd = true;
     const c = cls && CLASSES[cls];
@@ -360,6 +376,8 @@ export function createFeel(fx, ctx) {
     const mag = typeof ev.mag === 'number' ? clamp01(ev.mag) : 1;
     const r = recipe(cls, c, ev, mag);
     const tick = match && typeof match.tick === 'number' ? match.tick : 0;
+    // 아까운 슛 바로 뒤, 그 공이 골문 뒤 울타리를 때리는 것은 같은 순간이다: 화면은 떨지 않는다 (near_miss 조리표 흔들림 0)
+    if (ev.type === 'ballWall' && tick - nearTick < 45 && typeof ev.x === 'number' && Math.abs(ev.x) >= FIELD.halfLength - 0.6) { r.px = 0; r.kick = 0; }
     if (ev.type === 'kick' && (ev.kind === 'shot' || cls === 'volley' || cls === 'overhead' || cls === 'header_shot')) {
       lastShot = tick; shot.tick = tick; shot.px = r.px; shot.zoom = r.zoomDeg || (r.zoom ? r.zoom[0] : 0);
       shot.mine = isHuman(match, ev.by);                // 내 슛을 상대가 막을 때만 누른다 — 내 골키퍼의 선방은 조리표 그대로
@@ -506,7 +524,7 @@ export function createFeel(fx, ctx) {
     onEvent, flush, shiver,
     /** 다시 보기 동안: 접촉 자리의 불꽃만 낸다 (gfx/replay.js) */
     setQuiet(on) { quiet = !!on; if (quiet) { P.on = false; P.score = -1; } },
-    reset() { quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; shot.tick = -9999; lastShot = -9999; bigAt = -9; tackleTick = -9; nearTick = -9999; riding = false; rideEnd = false; },
+    reset() { quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; shot.tick = -9999; lastShot = -9999; lastClear = -9999; lastSave = -9999; bigAt = -9; tackleTick = -9; nearTick = -9999; riding = false; rideEnd = false; },
   };
 }
 

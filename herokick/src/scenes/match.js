@@ -4,8 +4,12 @@
 
 import { createLoop } from '../core/loop.js';
 import { matchIntentFromParams, parseDoItem } from '../core/params.js';
+import { BALANCE } from '../data/index.js';
 
 const EVENT_RING = 600;
+// 시점 단추가 도는 차례 (설정 cameraView 의 값 — gfx/camera.js 와 같은 BALANCE.camera.viewOrder)와 알림 길이 (실제 틱)
+const VIEW_ORDER = (BALANCE.camera.viewOrder || ['diagonal', 'broadcast', 'close']).slice();
+const VIEW_TOAST_TICKS = BALANCE.input.viewToastTicks;
 const perfNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 let session = null;
@@ -38,13 +42,28 @@ function infoOf(match, data) {
 }
 
 /**
+ * 조작 방식 (FOOTBALL2 부록 B.5): 사람의 단추를 sim 이 어떤 뜻으로 풀지 cfg.controlScheme 에 넣는다 ('football' | 'classic').
+ * 값은 장치 입력이 쓰는 방식(ctx.input.scheme = 주소 scheme= · 설정 controlScheme · 기본값)과 같다. 'script' 장치(수련의 시범)는
+ * WASD 이동식 대본이라 'classic'. 계약과 다름: sim/match.js normalizeConfig 가 아직 이 칸을 받지 않아(모르는 칸은 Error)
+ * createMatch 뒤 첫 step 전에 cfg 에 적는다 — sim 이 읽는 자리는 같다(시험 도구도 이렇게 쓴다). 이 칸을 받게 되면 config 로 넘기면 된다.
+ */
+function withScheme(match, ctx, intent) {
+  const humans = match.cfg && Array.isArray(match.cfg.humans) ? match.cfg.humans : [];
+  const scripted = humans.some((h) => h && h.device === 'script') || !!(intent && intent.context && intent.context.demo);
+  const scheme = scripted ? 'classic' : (ctx.input && ctx.input.scheme) || 'classic';
+  if (match.cfg && match.cfg.controlScheme !== scheme) match.cfg.controlScheme = scheme;
+  return match;
+}
+
+/**
  * 진짜 시뮬레이션을 감싼 몰이꾼: 회전목마와 같은 모양으로 장면이 다룬다.
  * hook (ui.matchHook 이 준 것, 수련 과제 · 자유 연습): 경기를 만들 때 begin(match), 매 sim.step 바로 뒤 step(match),
  * ended(match) 가 참이면 경기를 닫는다. hook 은 match 를 sim.debugScenario(8.7절)로만 고친다.
  */
 function simDriver(ctx, sim, intent, hook = null) {
   let config = intent.config;
-  let match = sim.createMatch(config);
+  const make = () => withScheme(sim.createMatch(config), ctx, intent);
+  let match = make();
   if (hook) hook.begin(match);
   return {
     kind: 'sim',
@@ -59,7 +78,7 @@ function simDriver(ctx, sim, intent, hook = null) {
     ended() { return match.phase === 'ended' || !!(hook && hook.ended(match)); },
     reset(seed) {
       if (seed !== undefined) config = { ...config, seed };
-      match = sim.createMatch(config);
+      match = make();
       if (hook) hook.begin(match);
     },
     dispose() { if (hook) hook.dispose(); },
@@ -296,6 +315,19 @@ function createSession(ctx, driver) {
     ctx.bus.emit('match', { phase: 'begin', match: driver.match });
   }
 
+  /** 시점 단추(V · 패드 Back): 추적 시점 셋을 차례로 돌리고 새 시점 이름을 잠깐 띄운다. 설정 cameraView 에 저장된다(카메라는 bus 'settings' 로 바꾼다) */
+  function cycleView() {
+    if (s.done || !s.loop || s.loop.paused || !ctx.save) return;
+    const order = VIEW_ORDER;
+    const cur = order.indexOf(ctx.settings && ctx.settings.cameraView);
+    const next = order[(cur + 1 + order.length) % order.length];
+    ctx.save.setSetting('cameraView', next);
+    const hud = ctx.ui && ctx.ui.hud;
+    if (hud && typeof hud.banner === 'function') {
+      hud.banner(ctx.ui.t('view.toast', { name: ctx.ui.t('set.view.' + next) }), { rank: 'small', ticks: VIEW_TOAST_TICKS });
+    }
+  }
+
   // ── __hk 의 경기 API (16.3절). register 는 함수 값을 getter 로 걸므로 함수는 () => fn 으로 넘긴다 ──
   function registerApi() {
     const api = {
@@ -363,6 +395,9 @@ function createSession(ctx, driver) {
     resyncAll();
 
     s.offs.push(ctx.bus.on('menu:nav', (ev) => { if (ev && ev.dir === 'pause') pauseFlow(); }));
+    s.offs.push(ctx.bus.on('input:view', () => cycleView()));
+    // 설정(일시정지 → 설정)에서 조작 방식을 바꾸면 이 경기의 단추 뜻도 바로 바꾼다 (장치 배치는 core/input.js 가 바꾼다)
+    s.offs.push(ctx.bus.on('input:scheme', () => { if (driver.kind === 'sim') withScheme(driver.match, ctx, driver.intent); }));
     s.loop = createLoop({
       tick, frame, fps: p.fps ?? 60,
       onError(err) { ctx.debug.fatal('core', err); },

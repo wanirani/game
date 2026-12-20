@@ -202,13 +202,16 @@ function rollMatch(sim, ctx, pitches) {
 }
 
 function passSpeedChecks(sim, ctx, pitches) {
-  const arrive = BALANCE.pass.ground.arriveSpeed;
+  // 패스 무게 (부록 B.2 — actions.groundArrive 와 같은 식): 겨냥 거리 arriveNearDist → arriveFarDist 에서 도착 빠르기 arriveSpeed → arriveFar
+  const G = BALANCE.pass.ground;
+  const arriveAt = (d) => G.arriveSpeed + (G.arriveFar - G.arriveSpeed) * Math.min(1, Math.max(0, (d - G.arriveNearDist) / (G.arriveFarDist - G.arriveNearDist)));
   const passMax = statLerp(BALANCE.pass.ground.speedMax, 5);
   let worst = 0; let where = ''; let n = 0; let dead = 0;
   const cells = [];
   for (const id of pitches) {
     for (const d of [6, 12, 20]) {
       const m = lab(sim, id);
+      const arrive = arriveAt(d);
       const free0 = groundPassLaunch(m, d, arrive);
       const v0 = groundPassSpeed(m, d, arrive, passMax);
       if (Math.abs(v0 - free0) > 1e-9) { cells.push(`${id} ${d} m: 상한에 잘림(${fmt(free0, 1)} → ${fmt(v0, 1)})`); continue; }
@@ -231,7 +234,7 @@ function passSpeedChecks(sim, ctx, pitches) {
       if (Math.abs(err) > Math.abs(worst)) { worst = err; where = `${id} ${d} m (초속 ${fmt(v0, 1)})`; }
     }
   }
-  ctx.check('GPS', dead === 0 && Math.abs(worst) <= 1.0 ? 'PASS' : 'FAIL', worst, `도착 ${arrive} m/s ± 1.0`,
+  ctx.check('GPS', dead === 0 && Math.abs(worst) <= 1.0 ? 'PASS' : 'FAIL', worst, `도착 ${G.arriveSpeed}–${G.arriveFar} m/s ± 1.0`,
     `GPS groundPassSpeed: ${n}경우(상한에 잘리지 않은 것) 도착 빠르기 오차 최대 ${fmt(worst)} m/s — ${where || '-'}${cells.length ? ' · ' + cells.join(' · ') : ''}`);
 }
 

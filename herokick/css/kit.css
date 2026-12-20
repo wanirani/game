@@ -17,7 +17,7 @@
   --kit-off-ink: color-mix(in srgb, var(--kit-ink) 46%, var(--kit-white));
   --kit-bad: color-mix(in srgb, var(--kit-red) 78%, var(--kit-ink));
   --kit-ok: color-mix(in srgb, var(--kit-green) 55%, var(--kit-ink));
-  --kit-wash: color-mix(in srgb, var(--kit-deep) 78%, transparent);
+  --kit-wash: color-mix(in srgb, var(--kit-ink) 66%, transparent);
   --kit-plate: color-mix(in srgb, var(--kit-ink) 93%, transparent);
   --kit-glass: color-mix(in srgb, var(--kit-white) 9%, transparent);
   --kit-shade: color-mix(in srgb, var(--kit-ink) 50%, transparent);
@@ -28,23 +28,36 @@
   --kit-t-row: .12s; --kit-t-slide: .15s; --kit-t-wipe: .3s;
   /* 가리개: 능력치 막대의 열 칸 · 별 다섯 · 오른쪽 그림의 비스듬한 가장자리 */
   --kit-seg: repeating-linear-gradient(90deg, #000 0 calc(10% - 2px), transparent 0 10%);
+  --kit-seg-l: repeating-linear-gradient(270deg, #000 0 calc(10% - 2px), transparent 0 10%);
   --kit-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1l2.7 5.9 6.3.7-4.7 4.3 1.3 6.3L10 15l-5.6 3.2 1.3-6.3L1 7.6l6.3-.7z'/%3E%3C/svg%3E");
   --kit-art-mask: linear-gradient(var(--kit-stripe), transparent 6%, #000 40%);
 }
 
 /* 크기 토큰은 --u 가 있는 곳에서 (css/ui.css 가 --u 를 정한다) */
 #hk-screens, #hk-system, .ui-halftime, .ui-drill {
-  --kit-shadow: calc(9 * var(--u)) calc(9 * var(--u)) 0 var(--kit-deep);
-  --kit-shadow-s: calc(4 * var(--u)) calc(4 * var(--u)) 0 var(--kit-deep);
+  /* 길이 토큰: --sN = N 단위 (720 px 높이 기준의 1 px × --hk-scale), --fN = 작은 글자 (11 px 아래로 내려가지 않는다) */
+  --s1: calc(1 * var(--u)); --s2: calc(2 * var(--u)); --s3: calc(3 * var(--u)); --s4: calc(4 * var(--u)); --s5: calc(5 * var(--u));
+  --s6: calc(6 * var(--u)); --s7: calc(7 * var(--u)); --s8: calc(8 * var(--u)); --s9: calc(9 * var(--u)); --s10: calc(10 * var(--u));
+  --s12: calc(12 * var(--u)); --s14: calc(14 * var(--u)); --s16: calc(16 * var(--u)); --s18: calc(18 * var(--u)); --s19: calc(19 * var(--u));
+  --s20: calc(20 * var(--u)); --s21: calc(21 * var(--u)); --s22: calc(22 * var(--u)); --s24: calc(24 * var(--u)); --s26: calc(26 * var(--u));
+  --s27: calc(27 * var(--u)); --s28: calc(28 * var(--u)); --s30: calc(30 * var(--u)); --s34: calc(34 * var(--u)); --s36: calc(36 * var(--u));
+  --s40: calc(40 * var(--u)); --s44: calc(44 * var(--u)); --s46: calc(46 * var(--u)); --s56: calc(56 * var(--u)); --s150: calc(150 * var(--u));
+  --f12: max(11px, calc(12 * var(--u))); --f13: max(11px, calc(13 * var(--u))); --f14: max(11px, calc(14 * var(--u)));
+  --f15: max(11px, calc(15 * var(--u))); --f16: max(11px, calc(16 * var(--u))); --f17: max(11px, calc(17 * var(--u)));
+  --kit-shadow: var(--s9) var(--s9) 0 var(--kit-deep);
+  --kit-shadow-s: var(--s4) var(--s4) 0 var(--kit-deep);
   --kit-band: calc(54 * var(--u));
   --kit-row: calc(42 * var(--u));
-  --kit-key: calc(2 * var(--u));
-  --kit-edge: calc(6 * var(--u));
-  --kit-ring: 0 0 0 calc(3 * var(--u)) var(--kit-yellow), 0 0 0 calc(5.5 * var(--u)) var(--kit-ink);
+  --kit-key: var(--s2);
+  --kit-edge: var(--s6);
+  /* 기운 모양(skewX 12도)은 높이의 0.106 배만큼 양옆으로 삐져나온다. 그만큼을 칸 안에 비워 둔다 — 칸 밖으로 넘치는 것이 없다 */
+  --kit-lean: calc(72 * var(--u));     /* 패널 (높이 677 까지) */
+  --kit-lean-s: var(--s7);             /* 줄 · 단추 (높이 65 까지) */
+  --kit-ring: 0 0 0 var(--s3) var(--kit-yellow), 0 0 0 calc(5.5 * var(--u)) var(--kit-ink);
 }
 
 /* ── 바탕: 파란 대각 그라디언트 + 가는 사선 + 가장자리 어둠 ── */
-.ui-field {
+.ui-screen {
   background:
     radial-gradient(ellipse at 50% 42%, transparent 52%, var(--kit-shade) 135%),
     repeating-linear-gradient(var(--kit-stripe), transparent 0 calc(15 * var(--u)), var(--kit-glass) 0 calc(17 * var(--u))),
@@ -53,35 +66,35 @@
 
 /* ── 열 칸 능력치 막대: --v (0-10) · --c (채움 색). ui-sb-l 은 오른쪽에서 왼쪽으로 (두 팀을 등 맞대어 견줄 때) ── */
 .ui-sb { --v: 0; --c: var(--kit-blue); height: calc(13 * var(--u)); transform: skewX(var(--kit-skew)); -webkit-mask: var(--kit-seg); mask: var(--kit-seg); background: linear-gradient(90deg, var(--c) calc(var(--v) * 10%), var(--kit-off) 0); }
-.ui-sb-l { background: linear-gradient(270deg, var(--c) calc(var(--v) * 10%), var(--kit-off) 0); transform: scaleX(-1) skewX(var(--kit-unskew)) scaleX(-1); -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+.ui-sb-l { background: linear-gradient(270deg, var(--c) calc(var(--v) * 10%), var(--kit-off) 0); -webkit-mask: var(--kit-seg-l); mask: var(--kit-seg-l); }
 .ui-sb-num { font-family: var(--font-title); font-variant-numeric: tabular-nums; min-width: 2.3em; }
 /* 별 다섯: --v (0-5) */
-.ui-stars { --v: 0; width: calc(110 * var(--u)); height: calc(22 * var(--u)); background: linear-gradient(90deg, var(--kit-yellow) calc(var(--v) * 20%), var(--kit-off) 0); -webkit-mask: var(--kit-star) 0 0 / 20% 100% repeat-x; mask: var(--kit-star) 0 0 / 20% 100% repeat-x; filter: drop-shadow(0 calc(1.5 * var(--u)) 0 var(--kit-ink)); }
+.ui-stars { --v: 0; width: calc(110 * var(--u)); height: var(--s22); background: linear-gradient(90deg, var(--kit-yellow) calc(var(--v) * 20%), var(--kit-off) 0); -webkit-mask: var(--kit-star) 0 0 / 20% 100% repeat-x; mask: var(--kit-star) 0 0 / 20% 100% repeat-x; filter: drop-shadow(0 calc(1.5 * var(--u)) 0 var(--kit-ink)); }
 
 /* ── 단추 글자 칩 (키 · 패드) 과 아래 안내 띠 ── */
-.ui-cap { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: calc(26 * var(--u)); height: calc(24 * var(--u)); padding: 0 calc(7 * var(--u)); background: var(--kit-white); color: var(--kit-ink); border-radius: var(--kit-r-chip); box-shadow: 0 calc(3 * var(--u)) 0 var(--kit-sky); font-family: var(--font-ui); font-size: max(11px, calc(15 * var(--u))); line-height: 1; white-space: nowrap; }
+.ui-cap { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: var(--s26); height: var(--s24); padding: 0 var(--s7); background: var(--kit-white); color: var(--kit-ink); border-radius: var(--kit-r-chip); box-shadow: 0 var(--s3) 0 var(--kit-sky); font-family: var(--font-ui); font-size: var(--f15); line-height: 1; white-space: nowrap; }
 .ui-cap-pad { border-radius: 50%; padding: 0; background: var(--kit-yellow); }
-.ui-cap-dir { padding: 0; width: calc(24 * var(--u)); min-width: 0; border-radius: 0; box-shadow: none; clip-path: polygon(34% 0, 66% 0, 66% 34%, 100% 34%, 100% 66%, 66% 66%, 66% 100%, 34% 100%, 34% 66%, 0 66%, 0 34%, 34% 34%); }
-.ui-hint { flex: 0 0 auto; position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: flex-end; gap: calc(26 * var(--u)); min-height: calc(40 * var(--u)); padding: 0 calc(34 * var(--u)); background: var(--kit-plate); border-top: calc(3 * var(--u)) solid var(--kit-yellow); color: var(--kit-white); font-size: max(11px, calc(17 * var(--u))); }
-.ui-hint-item { display: flex; align-items: center; gap: calc(8 * var(--u)); white-space: nowrap; }
+.ui-cap-dir { padding: 0; width: var(--s24); min-width: 0; border-radius: 0; box-shadow: none; clip-path: polygon(34% 0, 66% 0, 66% 34%, 100% 34%, 100% 66%, 66% 66%, 66% 100%, 34% 100%, 34% 66%, 0 66%, 0 34%, 34% 34%); }
+.ui-hint { flex: 0 0 auto; position: sticky; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: flex-end; gap: var(--s26); min-height: var(--s40); padding: 0 var(--s34); background: var(--kit-plate); border-top: var(--s3) solid var(--kit-yellow); color: var(--kit-white); font-size: var(--f17); }
+.ui-hint-item { display: flex; align-items: center; gap: var(--s8); white-space: nowrap; }
 
 /* ── 탭 · 켬끔 · 미닫이 (같은 말씨의 조작 부품) ── */
-.ui-tabs { display: flex; gap: calc(4 * var(--u)); }
-.ui-tab { padding: calc(5 * var(--u)) calc(18 * var(--u)); transform: skewX(var(--kit-skew)); background: var(--kit-tint2); color: var(--kit-ink); font-size: calc(19 * var(--u)); }
+.ui-tabs { display: flex; gap: var(--s4); }
+.ui-tab { padding: var(--s5) var(--s18); transform: skewX(var(--kit-skew)); background: var(--kit-tint2); color: var(--kit-ink); font-size: var(--s19); }
 .ui-tab-on { background: var(--kit-blue); color: var(--kit-white); }
 .ui-tab.ui-focus { background: var(--kit-yellow); color: var(--kit-ink); box-shadow: var(--kit-ring); }
-.ui-toggle { position: relative; width: calc(56 * var(--u)); height: calc(24 * var(--u)); transform: skewX(var(--kit-skew)); background: var(--kit-off); }
-.ui-toggle::after { content: ""; position: absolute; inset: calc(3 * var(--u)) 50% calc(3 * var(--u)) calc(3 * var(--u)); background: var(--kit-white); transition: inset var(--kit-t-row); }
+.ui-toggle { position: relative; width: var(--s56); height: var(--s24); transform: skewX(var(--kit-skew)); background: var(--kit-off); }
+.ui-toggle::after { content: ""; position: absolute; inset: var(--s3) 50% var(--s3) var(--s3); background: var(--kit-white); transition: inset var(--kit-t-row); }
 .ui-toggle.ui-on { background: var(--kit-green); }
-.ui-toggle.ui-on::after { inset: calc(3 * var(--u)) calc(3 * var(--u)) calc(3 * var(--u)) 50%; }
+.ui-toggle.ui-on::after { inset: var(--s3) var(--s3) var(--s3) 50%; }
 .ui-slider { --v: 0; height: calc(11 * var(--u)); transform: skewX(var(--kit-skew)); background: linear-gradient(90deg, var(--kit-blue) calc(var(--v) * 100%), var(--kit-off) 0); }
 
 /* ── 화면 넘김: 흰 사선이 한 번 훑고, 패널은 옆에서 미끄러져 들어온다 ── */
 @keyframes ui-wipe { from { opacity: 1; transform: translateX(-100%); } to { opacity: 1; transform: translateX(100%); } }
 @keyframes ui-slide { from { opacity: 0; transform: translateX(calc(-46 * var(--u))); } }
-@keyframes ui-slide-r { from { opacity: 0; transform: translateX(calc(46 * var(--u))); } }
+@keyframes ui-slide-r { from { opacity: 0; transform: translateX(var(--s46)); } }
 @keyframes ui-flash { from { filter: brightness(3) saturate(0); } }
-.ui-wipe::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: linear-gradient(var(--kit-stripe), transparent 26%, var(--kit-white) 26% 74%, transparent 74%); animation: ui-wipe var(--kit-t-wipe) linear; }
+.ui-screen:not(.ui-title, .ui-overlay, .ui-pause)::after { content: ""; position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: linear-gradient(var(--kit-stripe), transparent 26%, var(--kit-white) 26% 74%, transparent 74%); animation: ui-wipe var(--kit-t-wipe) linear; }
 @media (prefers-reduced-motion: reduce) {
   .ui-screen, .ui-screen *, .ui-screen::after, .ui-screen *::before, .ui-screen *::after { animation: none !important; transition: none !important; }
 }

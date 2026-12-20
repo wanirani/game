@@ -7,7 +7,6 @@ import { BALANCE } from '../../data/index.js';
 
 const CAM = BALANCE.camera;
 const DEG = Math.PI / 180;
-const GSEQ = (BALANCE.feel && BALANCE.feel.goalSeq) || {};   // 골 연출의 카메라 값 (FEEL F-11 · F-12 — balance_feel.js)
 
 export function smooth01(k) { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); }
 
@@ -113,52 +112,10 @@ export const EXTRA_SHOTS = Object.freeze({
     look.copy(_a); look.y = 1.1;
     return 42;
   },
-  /** 골망 카메라 (GDD 12장 "골문 안에서 밖을 보는" · FEEL F-11): 그물 안 뒤쪽 구석, 크로스바 아래에서 들어오는 공을 따라 돈다 —
-   *  골문 입구로 넘어오는 공(뒤로 넣은 선수) → 그물에 박혀 출렁이는 공. s.ball 은 camera.js 가 매 프레임 지금 공 자리로 고쳐 쓴다.
-   *  그물 뒤(골문 밖)에 두면 뒤쪽 틀과 골라인에 선 선수가 화면을 가렸다. 그물 안에는 선수가 들어오지 않는다 (20.1절) */
-  goalNet(k, s, pos, look) {
-    const F = BALANCE.field, G = F.goal;
-    const side = Math.sign(s.C.x) || 1;
-    const gw = G.halfWidth ?? 2.75;
-    const bz = Math.max(-gw, Math.min(gw, s.ball.z || 0));
-    // 공의 반대쪽 구석이라 들어오는 공이 화면 안에 남는다. camera.js 가 선수가 붙은 쪽을 피해 cornerZ 를 정해 준다
-    const corner = Number.isFinite(s.cornerZ) ? s.cornerZ : -(Math.sign(bz) || 1) * gw * 0.45;
-    // 낮게 (무릎 높이): 공과 그물 뒤로 경기장과 넣은 선수가 보인다 — 높이 두면 바닥만 내려다본다
-    pos.set(side * (F.halfLength + G.depth - 0.3), GSEQ.netCamHeight ?? 0.8, corner);
-    _a.set(side * (F.halfLength - 3.2), 1.0, bz * 0.6);                              // 골문 앞 (넣은 선수 쪽)
-    // 공이 카메라 곁을 스쳐 지나가도 고개가 홱 돌지 않게: 공이 카메라에서 이만큼은 떨어져 있다고 보고 본다
-    const dx = s.ball.x - pos.x, dz = s.ball.z - pos.z, d = Math.hypot(dx, dz);
-    const kk = d < 1.1 ? 1.1 / Math.max(0.05, d) : 1;
-    _b.set(pos.x + dx * kk, Math.max(0.25, Math.min(G.height, s.ball.y || 0.5)), pos.z + dz * kk);
-    look.copy(_a).lerp(_b, 0.45 + 0.4 * smooth01(k * 2.5));
-    return GSEQ.netCamFov ?? 52;
-  },
   /** 다른 모듈이 놓는 카메라 (골의 정지 프레임 · 다시 보기 — gfx/replay.js): s = { pos, look, fov } 를 그대로 쓴다 */
   driven(k, s, pos, look) {
     pos.copy(s.pos); look.copy(s.look);
     return s.fov;
-  },
-  /** 넣은 선수의 마무리 (F-11 — 축하 앞 20f): 앞 옆 중간 거리에서 온몸을 잡고 다가간다. s = { C, f(앞), l(옆) } */
-  goalFollow(k, s, pos, look) {
-    const g = GSEQ;
-    const d0 = g.followDist ?? 6.2, d1 = (g.celebDist ?? 3.5) + 0.9;
-    const d = d0 + (d1 - d0) * smooth01(k);
-    pos.copy(s.C).addScaledVector(s.f, d).addScaledVector(s.l, 1.3);
-    pos.y = (g.celebHeight ?? 1.4) + 0.2;
-    look.copy(s.C); look.y = 1.15;
-    return (g.celebFov ?? 35) + 4;
-  },
-  /** 골 축하 (F-12 ③): 넣은 선수 정면 가까이 — 거리 3.5 m · 높이 1.4 m · FOV 35°. 천천히 옆으로 돌며 다가간다 */
-  goalCeleb(k, s, pos, look) {
-    const g = GSEQ;
-    const d1 = g.celebDist ?? 3.5;
-    const d = d1 + 0.9 * (1 - smooth01(k * 4));
-    const a = (g.celebArcDeg ?? 14) * DEG * (k - 0.2);
-    rotY(s.f, a, _a);
-    pos.copy(s.C).addScaledVector(_a, d).addScaledVector(s.l, 1.3 * (1 - smooth01(k * 4)));
-    pos.y = g.celebHeight ?? 1.4;
-    look.copy(s.C); look.y = 1.2;
-    return g.celebFov ?? 35;
   },
   /** 넣은 선수 둘레를 돈다 */
   goalOrbit(k, s, pos, look) {
