@@ -151,3 +151,11 @@ Higgsfield 크레딧은 Fable 단계에서 쓴다(지금 단계는 0 크레딧).
 - 영상은 Higgsfield 로 시범 1개만(계획서의 인트로 영상 줄, 상한 40 크레딧). 영상이 늦거나 없으면 그림만으로 바로 로고 등장.
 - 워크플로 `herokick-title-intro` (run wf_f7a34401-f6e): 영상(fable) ‖ 연출 코드(fable) → 실제 영상에 맞춰 편집(fable) → 검증(opus) → 필요하면 고치기(fable).
 - 결과물: `docs/img/artdir/trial/intro_clip.jpg`, `title_intro_sheet.jpg`, `title_intro_preview.mp4`. 다른 게임·회사 로고나 문구는 흉내 내지 않는다.
+
+## 아트 1단계 시작 (소유자 승인, 2026-12-20)
+
+- 소유자 답: "응응" (시범 그림체·방식 승인, 대한민국 문장 B 호랑이, 타이틀 그림 A, 1단계 상한 310 크레딧).
+- 워크플로 `herokick-art-stage1` (run wf_6e7ac30f-eb0): 문장 7 + 깃발 8(opus, 상한 70) ‖ 주장 8명 디자인 그림(opus, 45) ‖ 메뉴 그림·프레임 키트·원소 아이콘(opus, 145) → 아트 디렉터 검수(fable, 0) → 다시 뽑기(opus, ≤55) → 진짜 게임 메뉴 UI 키트(fable, 0) → 검증(opus, 0).
+- 결과물: `docs/img/artdir/stage1/{crests_flags,captains,menu_art,menus}.jpg`. 끝나면 C2(메뉴 화면 + 주장 8명 디자인) 승인을 받는다. 주장 3D 는 C2 승인 뒤 2단계에서.
+- HUD(점수판 문장 등)는 다른 묶음이 hud 파일을 고치는 중이라 이번에 넣지 않았다 → 통합 검수 뒤.
+- 남은 아트 쪽 할 일: 영웅 조명·재질 보정(football2-ps 뒤, fable), `run_team.mjs` 기본값 `--multiview`, 이순신 다시 만들기, 목소리 길이 규칙(기합 1.5초 / 큰 컷인 대사 2.5초)에 맞춰 roster 대사 줄이기.
