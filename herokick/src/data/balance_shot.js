@@ -41,31 +41,51 @@ export const BALANCE_SHOT = {
   },
 
   // ───────────────────────────────────────────────────────── 슛
+  // 게이지 (FOOTBALL2_SPEC 4장): 막대 0–autoReleaseTicks(66). 단계 tap tapTicks–bands.tapTo · half –bands.halfTo · full –(overchargeTicks − 1)
+  // · over overchargeTicks– . 스윗스팟 창 [pf, pt] 는 풀 구간 안에 있고 풀보다 먼저 본다 (shoot.shotBandAt). 판정하는 틱 = 뗀 틱에 막대가
+  // 보여 주던 값(차지 상태의 stateTick) — 눈으로 본 자리가 그대로 등급이다.
   shot: {
-    chargeMaxTicks: 48, // 충전 1.0
+    chargeMaxTicks: 48, // 충전 1.0 (힘 c = min(1, t / 48))
     tapTicks: 6, // 최소 충전
-    perfectFrom: 40, // 완벽한 슛 구간(틱)
+    perfectFrom: 40, // 슛 5 의 스윗스팟 창(아래 sweet 와 같은 값의 별칭 — HUD 목업 · AI 가 읽는다. S 단계 끝에 지운다)
     perfectTo: 46,
-    overchargeTicks: 54, // 이 뒤로는 힘이 들어간 슛
+    bands: { tapTo: 15, halfTo: 35 }, // 단계 경계(틱): tap ≤ 15 · half ≤ 35 · full < overchargeTicks · over
+    // 스윗스팟: 폭 w = base + round(perStat·(슛 − 1)/9) 틱 (슛 1 → 5 · 5 → 7 · 10 → 9). 차지 시작 틱에 pressRadius 안에 상대가 있으면 −pressCut,
+    // 스태미나 < tiredStamina 이거나 탈진이면 −tiredCut, 최소 min. 창 pf = centre − floor((w − 1)/2), pt = pf + w − 1. 차지 시작에 정하고 바꾸지 않는다.
+    sweet: { centre: 43, base: 5, perStat: 4, pressRadius: 1.5, pressCut: 2, tiredStamina: 30, tiredCut: 1, min: 4 },
+    overchargeTicks: 54, // 이 틱부터 오버차지(힘이 들어간 슛)
     autoReleaseTicks: 66,
     startupTicks: 5,
     recoveryTicks: 14,
     speedMin: 15,
     speedMax: [25, 34], // 슛 스탯 범위
     curveExp: 0.75, // v = min + (max - min) · c^exp
-    perfectSpeedScale: 1.08,
-    perfectErrorScale: 0.5,
+    perfectSpeedScale: 1.12, // 퍼펙트: v = min(v(t) · scale, speedMax · perfectSpeedCap)
+    perfectSpeedCap: 1.08,
+    perfectErrorScale: 0.4,
+    weakErrorScale: 0.8, // 탭(갖다 놓는 슛)의 좌우 오차
     overErrorScale: 1.6,
     overHeightAdd: 0.6,
-    height: { min: 0.3, range: 1.75, exp: 1.5 }, // 골문 도달 목표 높이 h = min + range · c^exp
-    // 발사각: T = (exp(k·d) - 1) / (k·v)  (k = airDrag; k·d < 0.0001 이면 T = d / v)
-    //         θ = clamp( atan((h - y0)/d + gravityComp·g·T² / (2d)), min, maxBase + maxPerCharge·c )
-    elevation: { min: 0.0, maxBase: 0.1745, maxPerCharge: 0.3142, gravityComp: 1.07 }, // 10° + 18°·c
+    height: { min: 0.3, range: 1.75, exp: 1.5 }, // 풀 · 퍼펙트 · 오버의 골문 도달 목표 높이 h = min + range · c^exp
+    weakHeight: [0.3, 0.6], // 탭 구간(tapTicks–tapTo)의 목표 높이
+    lowHeight: [0.25, 0.45], // 반 구간(깔아차기, style 'low')의 목표 높이
+    perfectMaxHeight: 1.9, // 퍼펙트는 크로스바 아래로 떨어진다
+    // 찬 순간의 회전 = spin[등급] · v / r (rad/s). + 앞구름(떨어짐), − 백스핀(뜸)
+    spin: { weak: 0.06, low: 0.08, full: 0.06, perfect: 0.08, over: -0.10 },
+    // 발사각: physics.simulateLaunch(공기 저항 · 회전 포함)로 골라인에서의 높이를 재며 할선법 iters 번 안에 푼다 (오차 tol m 안이면 멈춤).
+    //         첫 값은 닫힌 식 θ0 = atan((h − y0)/d + gravityComp·g·T²/(2d)),  T = (exp(k·d) − 1)/(k·v).  범위 [min, maxBase + maxPerCharge·c]
+    solve: { iters: 3, tol: 0.03, maxTicks: 180 },
+    elevation: { min: 0.0, maxBase: 0.1745, maxPerCharge: 0.3142, gravityComp: 1.07, lowMax: 0.2094 }, // 10° + 18°·c. lowMax = 깔아차기(반 단계)의 위 한계 12°
     aim: {
       goalHalf: 2.3, // 조준 가능한 z 범위(골대 안쪽 0.45 m)
-      autoSide: 1.9, // 스틱 중립이면 골키퍼 반대쪽 이 지점
+      autoSide: 1.9, // 스틱 중립(또는 골문 정면 ±straightDeg)이면 골키퍼 반대쪽 이 지점
       facingLimit: 1.7453, // 100°: 골문을 등지고 차면 보는 방향으로 나간다
       maxAssistDist: 30,
+      // 사람의 조준: 골문 방향과 스틱의 각 φ. |φ| < straightDeg 면 자동(골키퍼 반대쪽), 아니면 그 쪽 구석으로
+      // tz = sign(φ)·(innerFrac + (1 − innerFrac)·min(1, (|φ| − straightDeg)/spanDeg))·goalHalf
+      straightDeg: 12,
+      innerFrac: 0.55,
+      spanDeg: 48,
     },
     error: {
       perStat: 0.00803, // (10 - 슛) × 0.46°
@@ -77,11 +97,22 @@ export const BALANCE_SHOT = {
     },
     aftertouch: {
       ticks: 30, // 슛 뒤 이 틱 동안 스틱이 스핀을 준다
-      sidePerTick: 3.0, // rad/s per tick
-      sideMax: [33, 60], // 기술 스탯 범위
-      topPerTick: 1.5,
-      topMax: 20,
+      sidePerTick: 3.0, // rad/s per tick — 옆 회전은 감아차기(style 'curl')에만
+      sideMax: [0, 0], // 일반 슛의 옆 애프터터치는 없다 (기술 스탯 범위 자리만 남김)
+      curlSideScale: 0.25, // 감아차기: 찬 순간 옆 회전의 ±이 비율까지 조절
+      topPerTick: 1.5, // 스틱 앞 = 떨어뜨리기(앞구름 +), 뒤 = 띄우기
+      topMax: 12, // 찬 순간 회전에서 ± 이만큼까지
+      overScale: 0, // 오버차지 슛의 애프터터치 배율 (빗맞은 공은 조절할 수 없다)
+      curveSpin: 10, // 옆 회전이 이만큼(rad/s) 넘으면 curve 사건을 한 번 낸다
     },
+    onTarget: { maxTicks: 180 }, // 유효 슛 판정: 이 틱까지의 예측 경로(physics.predictPath)가 골문 안으로 골라인을 지나는가
+    // 무회전(S2 가 흔들림 · 나머지 값을 더한다): 퍼펙트 + 골까지 minDist m 이상이면 회전 없이 찬다 (style 'knuckle')
+    knuckle: { minDist: 16 },
+    // 테두리 예고(FEEL F-09): ticks 틱 안에 골라인을 지날 슛의 예측 교차점이 골대 · 크로스바 안쪽 inside ~ 바깥 outside(크로스바 위는 over) m 이고
+    // 빠르기 ≥ minSpeed, 골키퍼가 닿지 못하면 edge 사건 + 슬로 scale × slowTicks (태그 'edge', cooldown 틱에 한 번)
+    edge: { ticks: 12, inside: 0.6, outside: 1.5, over: 0.9, minSpeed: 16, scale: 0.5, slowTicks: 12, cooldown: 600 },
+    // 아까운 슛(FEEL F-09): 골라인 평면을 실제로 지난 점이 골대 밖 wide m 안 또는 크로스바 위 over m 안이면 nearMiss{part, dist}
+    nearMiss: { wide: 1.5, over: 0.9 },
   },
 
   // ───────────────────────────────────────────────────────── 발리·헤딩 (자동 문맥)
@@ -93,6 +124,10 @@ export const BALANCE_SHOT = {
     volley: { yMin: 0.4, yMax: 1.2, speedScale: 1.08, errorScale: 1.4 },
     header: { yMin: 1.2, yMax: 2.5, speedScale: 0.85, errorScale: 1.2 },
     overhead: { yMin: 0.9, yMax: 2.0, facingAway: 1.7453, speedScale: 1.12, errorScale: 1.8 },
+    // 공중 슛의 예고 슬로(태그 'aerial', FEEL F-13): 접촉 lead 틱 전부터. 배율 · 길이는 BALANCE.feel.classes[cls].slowmo, 없으면 이 값
+    slow: { overhead: { lead: 10, scale: 0.35, ticks: 18 } },
+    // 공중 슛의 겨냥: 골라인에서의 목표 높이 height m. 발사각은 shoot.js 의 할선법(solveMax 까지), 오차를 더한 뒤 [elMin, elMax] 로 자른다
+    aim: { height: 1.2, solveMax: 0.5, elMin: -0.35, elMax: 0.6 },
     timing: { perfectTicks: 4, perfectSpeedScale: 1.1, sloppySpeedScale: 0.8, sloppyErrorScale: 2.0, okSpeedScale: 1.0, okErrorScale: 1.3 }, // ok = 크로스에 미리 준비한 누름
     clearance: { distance: 18, angle: 0.6109 }, // 띄우는 킥 공통식으로 속도 계산
     headerPassMaxSpeed: 16,
@@ -126,5 +161,15 @@ export const BALANCE_SHOT = {
     normalSave: { base: 38, perDef: 4 }, // 필살 슛을 필살기 없이 막을 때 G = base + perDef·수비
     saveSpecialPerDef: 2, // 필살 세이브 G = power + perDef·(수비 - 5)
     position: { near: 0.9, far: 2.2, nearBonus: 6, farPenalty: 10 },
+    // 강슛 쳐내기(FEEL F-04): 퍼펙트 슛 · 무회전 · 찬 빠르기 ≥ speed 인 슛은 잡기 가능 빠르기를 catchSpeed − catchCut 로 본다 (확률 아님)
+    hardShot: { speed: 27, catchCut: 3 },
+    // 슛 읽기(FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 땅 슛은 찬 자리–골라인 거리의 이 비율을 날아온 뒤에야 골키퍼가 읽기 시작한다
+    // (keeper.shotOnGoal — 그 뒤에 반응 시간 reactionTicks 가 돈다). 세게 맞은 공일수록 늦게 읽힌다. 단계 shot.band 별, 확률 아님.
+    read: { tap: 0, half: 0, full: 0.3, perfect: 0.53, over: 0 },
+    // 슈퍼세이브(FEEL F-08): 퍼펙트 · 오버헤드 · 발리 · 정확 헤딩 · minDist m 밖에서 찬 빠르기 ≥ speed 의 풀차지를 막았거나 손끝 세이브면 save.super.
+    // 쳐낸 슈퍼세이브에는 결과 슬로 scale × ticks (태그 'save')
+    superSave: { speed: 27, minDist: 12, scale: 0.4, ticks: 12 },
+    // 결정 순간 슬로(FEEL F-08): 슈퍼세이브감인 유효 슛에 다이빙을 시작했고 접촉까지 minLead 틱 이상 남았으면 scale × ticks (태그 'save', cooldown 틱에 한 번)
+    saveSlow: { scale: 0.5, ticks: 12, minLead: 6, cooldown: 900 },
   },
 };

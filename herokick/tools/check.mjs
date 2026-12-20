@@ -265,8 +265,9 @@ function layerVerdict(from, to) {
 // ── 대상 파일 ─────────────────────────────────────────────────────────────────
 
 // FOOTBALL2_SPEC 9.2절 0단계: balance.js 를 balance.js + balance_shot.js + balance_ai.js 로 나눴다 — 셋이 함께 BALANCE 하나이므로
+// (FEEL_SPEC 3.2절: 타격감 표 feel 도 balance_feel.js 로 옮겼다 — 같은 BALANCE 의 한 조각.)
 // 17.4절의 "데이터 세 파일"(roster · balance · pitches) 예산에 같이 센다.
-const DATA_FILES = new Set(['src/data/roster.json', 'src/data/balance.js', 'src/data/balance_shot.js', 'src/data/balance_ai.js', 'src/data/pitches.js']);
+const DATA_FILES = new Set(['src/data/roster.json', 'src/data/balance.js', 'src/data/balance_shot.js', 'src/data/balance_ai.js', 'src/data/balance_feel.js', 'src/data/pitches.js']);
 const LAB_SCENES = new Set(['viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview'].map((s) => `src/scenes/${s}.js`));
 const DYNAMIC_OK = new Set(['src/core/scenes.js', 'src/scenes/boot.js', 'src/data/index.js']);
 const XML_NS = ['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/1999/xlink'];
@@ -405,7 +406,7 @@ function checkJsFile(r, text) {
 
 // ── 규칙: CSS 파일 하나 ────────────────────────────────────────────────────────
 
-const CSS_PREFIX = { 'css/base.css': 'hk-', 'css/ui.css': 'ui-', 'css/hud.css': 'hud-', 'css/touch.css': 'tp-', 'css/cutin.css': 'ci-', 'css/fx2d.css': 'fx2d-' };
+const CSS_PREFIX = { 'css/base.css': 'hk-', 'css/ui.css': 'ui-', 'css/hud.css': 'hud-', 'css/touch.css': 'tp-', 'css/cutin.css': 'ci-', 'css/fx2d.css': 'fx2d-', 'css/intro.css': 'ti-' };
 
 function stripCss(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
@@ -444,7 +445,7 @@ function checkCssFile(r, text) {
 
 const HTML_IMPORT_MAP = { imports: { three: './vendor/three/three.module.js', 'three/addons/': './vendor/three/addons/' } };
 const HTML_IDS = ['hk-root', 'hk-canvas', 'hk-fx2d', 'hk-hud', 'hk-cutin', 'hk-touch', 'hk-screens', 'hk-system'];
-const HTML_CSS = ['fonts', 'base', 'fx2d', 'ui', 'hud', 'touch', 'cutin'].map((n) => `css/${n}.css`);
+const HTML_CSS = ['fonts', 'base', 'fx2d', 'ui', 'hud', 'touch', 'cutin', 'intro'].map((n) => `css/${n}.css`);   // intro = 타이틀 등장 연출 (css/intro.css)
 
 function deepEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
@@ -476,7 +477,7 @@ function checkHtml(r, text) {
   const links = [];
   const lre = /<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*>/gi;
   while ((m = lre.exec(clean)) !== null) { const h = /\bhref\s*=\s*["']([^"']+)["']/i.exec(m[0]); links.push(h ? h[1].replace(/^\.\//, '') : '?'); }
-  if (!deepEqual(links, HTML_CSS)) fail(1, `CSS 링크가 2.6절의 일곱과 순서가 아님: ${links.join(' ')}`);
+  if (!deepEqual(links, HTML_CSS)) fail(1, `CSS 링크가 2.6절의 일곱 + intro 와 순서가 아님: ${links.join(' ')}`);
   // ext-url · csp
   const urlRe = /https?:\/\/[^\s'"<>)]*/gi;
   while ((m = urlRe.exec(clean)) !== null) if (!XML_NS.some((ns) => m[0].startsWith(ns))) report('ext-url', 'FAIL', r, at(m.index), `'${m[0].slice(0, 60)}' — 바깥 주소를 쓰지 않는다 (2.1절)`);

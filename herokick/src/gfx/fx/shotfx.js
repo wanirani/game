@@ -1,0 +1,181 @@
+// src/gfx/fx/shotfx.js — 접촉의 그림: 슛 5단계 · 퍼펙트 · 공중 슛 · 탈취 3등급 · 클리어 · 몸막기 · 아까운 슛 · 기상
+// (FEEL_SPEC F-03 · F-15 · F-25 · F-27). 담당 gfx-fx. feel.js 가 등급(cls) · 슛 단계(kick.band)로 골라 Fx 의 프리셋 표로 부른다.
+//
+// 다섯 단계는 "같은 그림의 크고 작음"이 아니라 서로 다른 그림이다 — 한 프레임만 봐도 어느 단계인지 읽히게:
+//   tap     먼지 한 줌 + 짧은 줄기 둘. 고리 없음.
+//   half    흰 고리 하나 + 줄기 넷 + 작은 별.
+//   full    공이 가는 쪽을 보는 세로 고리 + 바닥 고리 + 긴 줄기 일곱 + 크림색 별 + 불티.
+//   over    붉은 별 + 위로 휘는 붉은 줄기 + 뜯긴 잔디 — '빗맞았다'.
+//   perfect 금박: 큰 금빛 별 + 흰 핵 + 세로 고리 두 겹 + 바닥 고리 + 금빛 줄기 열둘 + 빛살 + 금박 조각. 화면에는 금빛 붓 획과
+//           집중선, 공에는 잔상 셋과 금빛 꼬리. 경기에서 가장 큰 한 프레임.
+// 크기는 o.scale(= 화면 크기 하한 배율, feel.js)을 곱한다. 수는 fx.n 이 품질 배율로 줄인다. 프레임마다 만드는 객체는 없다.
+
+import { BALANCE } from '../../data/index.js';
+import { SHAPE } from './particles.js';
+import { col, rnd, brush, scatter, star, orb, sparks, lines, puff, rays, hasDir } from './elements.js';
+import { groundRing, vRing } from './shock.js';
+
+const FEEL = BALANCE.feel;
+const PERFECT = FEEL.perfectLook || { afterimages: 3, ring: 2.0, streaks: 12, rays: 8, bloom: 1.6, bloomSec: 0.2 };
+const GOLD = '#FFD23C';
+const GOLD_LIGHT = '#FFF1B0';
+const CREAM = '#FFF3C4';
+const RED = '#FF4A32';
+
+const LOOK_DEFAULT = Object.freeze({ ring: 0.9, streaks: 4, after: 0, glow: 0.9, color: '#FFFFFF' });
+
+/** 뜯긴 잔디 · 흙 조각 n 개 (차는 쪽으로, 위로 튄다) */
+function turf(fx, x, z, n, o, v = 5) {
+  brush(fx.dust, fx.dustHex, 0.9, 0.7, 0.14, 0.06, SHAPE.shard, 0.6, -15, false, true, 0.9);
+  scatter(fx.dust, fx.n(n), x, 0.1, z, v * 0.4, v, o, 0.9, 3);
+}
+
+/** 위로 휘는 줄기 (오버차지의 '빗맞음') */
+function scuffLines(fx, x, y, z, n, c, o) {
+  const m = fx.n(n);
+  for (let i = 0; i < m; i++) {
+    const jx = (o.dx || 0) + rnd(-0.3, 0.3), jz = (o.dz || 0) + rnd(-0.3, 0.3);
+    fx.streak.emit(x + rnd(-0.15, 0.15), y + rnd(-0.1, 0.2), z + rnd(-0.15, 0.15), jx, rnd(0.7, 1.4), jz,
+      rnd(0.8, 1.3) * o.scale, 0.05 * o.scale, rnd(9, 13), rnd(0.14, 0.22), col(c), 1, false);
+  }
+}
+
+/** 슛 단계 공통: 먼지 + 줄기 + 고리 */
+function band(fx, x, y, z, o, puffN) {
+  const L = o.look || LOOK_DEFAULT;
+  const s = o.scale;
+  puff(fx, x, z, puffN, fx.dustHex, 0.8, 2.2 + L.ring, 0.22 * s, 0.6 * s, 0.4, o);
+  lines(fx, x, y, z, L.streaks, L.color, o, (0.8 + 0.5 * L.ring) * s, 12 + 5 * L.ring);
+  return L;
+}
+
+export const SHOT_PRESETS = {
+  shot_tap: (fx, x, y, z, o) => {
+    band(fx, x, y, z, o, 3);
+  },
+  shot_half: (fx, x, y, z, o) => {
+    const L = band(fx, x, y, z, o, 5);
+    star(fx, x, y, z, L.glow * o.scale, '#FFFFFF');
+    groundRing(fx, x, z, 0.15, L.ring * o.scale, 0.26, '#FFFFFF', 0.7);
+  },
+  shot_full: (fx, x, y, z, o) => {
+    const L = band(fx, x, y, z, o, 7);
+    const s = o.scale;
+    star(fx, x, y, z, L.glow * s, CREAM, 0.16);
+    sparks(fx, x, y, z, 10, CREAM, 3, 8, o, 0.6, 0.32);
+    groundRing(fx, x, z, 0.2, L.ring * s, 0.3, '#FFFFFF', 0.85);
+    vRing(fx, x, y, z, 0.15, L.ring * 0.8 * s, 0.24, CREAM, o);
+    turf(fx, x, z, 5, o, 4);
+  },
+  shot_over: (fx, x, y, z, o) => {
+    const L = o.look || LOOK_DEFAULT;
+    const s = o.scale;
+    puff(fx, x, z, 8, fx.dustHex, 1, 3, 0.25 * s, 0.75 * s, 0.5, o);
+    star(fx, x, y, z, L.glow * s, RED, 0.16);
+    scuffLines(fx, x, y, z, L.streaks + 2, L.color, o);
+    sparks(fx, x, y, z, 8, RED, 2, 6, o, 1, 0.3);
+    groundRing(fx, x, z, 0.2, L.ring * s, 0.3, RED, 0.8);
+    turf(fx, x, z, 12, o, 6);
+  },
+  /** 퍼펙트 — 금박 한 장이 터진다 */
+  kick_perfect: (fx, x, y, z, o) => {
+    const s = o.scale;
+    orb(fx, x, y, z, '#FFFFFF', 1.5, 0.1, 0.3 * s, 1.5 * s);
+    star(fx, x, y, z, 2.0 * s, GOLD, 0.2);
+    star(fx, x, y, z, 1.1 * s, '#FFFFFF', 0.12);
+    vRing(fx, x, y, z, 0.2, PERFECT.ring * s, 0.3, GOLD, o);
+    vRing(fx, x, y, z, 0.1, PERFECT.ring * 0.6 * s, 0.22, GOLD_LIGHT, o);
+    groundRing(fx, x, z, 0.3, (PERFECT.ring + 0.4) * s, 0.36, GOLD, 1);
+    lines(fx, x, y, z, PERFECT.streaks, GOLD_LIGHT, o, 2.2 * s, 22);
+    rays(fx, x, y, z, PERFECT.rays, GOLD, 2.4 * s, o, 0.22);
+    // 금박 조각: 네모난 조각이 천천히 가라앉는다 (히트스톱 동안에도 실제 시간으로 흩날린다 — 살아 있는 정지)
+    brush(fx.glow, GOLD, 1.3, 0.7, 0.16 * s, 0.05, SHAPE.shard, 1.6, -5, false, false);
+    scatter(fx.glow, fx.n(26), x, y, z, 3, 9, o, 1, 2);
+    sparks(fx, x, y, z, 14, GOLD_LIGHT, 4, 11, o, 0.5, 0.42, 0.1, -9, SHAPE.star);
+    puff(fx, x, z, 8, fx.dustHex, 1, 3.5, 0.3 * s, 0.9 * s, 0.5, o);
+    turf(fx, x, z, 8, o, 6);
+    // 화면: 금빛 붓 획 + 집중선 + 블룸 (공 잔상 · 금빛 꼬리는 Fx._event 의 kick 에서 ballFx 가 맡는다)
+    const at = fx.toScreen(x, y, z);
+    const to = hasDir(o) ? fx.toScreen(x + o.dx * 6, y, z + o.dz * 6) : null;
+    fx.screen.slash(at, to ? Math.atan2(to.y - at.y, to.x - at.x) : 0, PERFECT.strokeSec ?? 0.45, PERFECT.ink ?? 0.5);
+    const st = fx.ctx.stage;
+    const w = st && st.size ? st.size.w : 1280, h = st && st.size ? st.size.h : 720;
+    fx.speedLines(true, { color: GOLD_LIGHT, x: at.x / w, y: at.y / h });
+    fx.later(0.22, fx._speedOff);
+    fx.bloom(PERFECT.bloom, PERFECT.bloomSec);
+  },
+  kick_overhead: (fx, x, y, z, o) => {
+    const s = o.scale;
+    orb(fx, x, y, z, '#FFFFFF', 1.4, 0.1, 0.3 * s, 1.2 * s);
+    star(fx, x, y, z, 1.8 * s, '#FFFFFF', 0.18);
+    vRing(fx, x, y, z, 0.2, 1.8 * s, 0.28, '#FFFFFF', o);
+    vRing(fx, x, y, z, 0.1, 1.0 * s, 0.2, '#BFE9FF', o);
+    lines(fx, x, y, z, 8, '#FFFFFF', o, 1.8 * s, 20);
+    rays(fx, x, y, z, 8, '#BFE9FF', 2.0 * s, o, 0.2);
+    sparks(fx, x, y, z, 16, '#E8F4FF', 4, 10, o, 0.6, 0.4, 0.1, -9, SHAPE.star);
+  },
+  header_shot: (fx, x, y, z, o) => {
+    const s = o.scale;
+    star(fx, x, y, z, 0.9 * s, '#FFFFFF');
+    sparks(fx, x, y, z, 8, '#FFFFFF', 2, 6, o, 0.6, 0.26);
+    lines(fx, x, y, z, 4, '#FFFFFF', o, 1.1 * s, 14);
+    vRing(fx, x, y, z, 0.12, 0.8 * s, 0.22, '#FFFFFF', o);
+  },
+  /** 클리어 · 펀트: 슛이 아니다 — 별도 번쩍임도 없이 먼지와 위로 뜨는 줄기만 */
+  kick_clear: (fx, x, y, z, o) => {
+    const s = o.scale;
+    puff(fx, x, z, 5, fx.dustHex, 0.8, 2.4, 0.22 * s, 0.6 * s, 0.4, o);
+    lines(fx, x, y, z, 3, '#FFFFFF', o, 0.9 * s, 11);
+    groundRing(fx, x, z, 0.12, 0.6 * s, 0.24, fx.dustHex, 0.6);
+  },
+  /** 가로채기 · 발 뻗기: 작게 — 흐름을 끊지 않는다 */
+  steal_light: (fx, x, y, z, o) => {
+    star(fx, x, y, z, 0.5 * o.scale, o.color || '#FFFFFF', 0.1);
+    sparks(fx, x, y, z, 4, o.color || '#FFFFFF', 1.5, 4, o, 1, 0.22);
+  },
+  /** 공만 따낸 슬라이딩: '잘했다'가 분명하게 — 팀 색 별 + 세로 고리 + 바닥 고리 + 잔디 */
+  tackle_clean: (fx, x, y, z, o) => {
+    const s = o.scale, c = o.color || '#FFFFFF';
+    star(fx, x, Math.max(0.3, y), z, 1.2 * s, '#FFFFFF', 0.16);
+    star(fx, x, Math.max(0.3, y), z, 0.8 * s, c, 0.2);
+    sparks(fx, x, Math.max(0.3, y), z, 12, c, 3, 7, o, 0.9, 0.32);
+    groundRing(fx, x, z, 0.2, 1.6 * s, 0.32, c, 0.9);
+    groundRing(fx, x, z, 0.1, 0.9 * s, 0.24, '#FFFFFF', 0.7);
+    turf(fx, x, z, 14, o, 6);
+    puff(fx, x, z, 8, fx.dustHex, 1, 3, 0.25 * s, 0.8 * s, 0.5, o);
+  },
+  gk_block: (fx, x, y, z, o) => {
+    const s = o.scale;
+    star(fx, x, y, z, 1.0 * s, '#FFFFFF', 0.16);
+    vRing(fx, x, y, z, 0.15, 0.9 * s, 0.24, '#FFFFFF', o);
+    sparks(fx, x, y, z, 8, '#FFFFFF', 2, 6, o, 1, 0.28);
+    puff(fx, x, z, 4, fx.dustHex, 0.6, 1.8, 0.25 * s, 0.6 * s, 0.4, o);
+  },
+  /** 장갑 반짝 (잡기): 화면 크기 하한이 걸린다 — 전에는 약 10 px 이었다 */
+  glove: (fx, x, y, z, o) => {
+    const s = o.scale;
+    star(fx, x, y, z, 1.0 * s, '#FFFFFF', 0.16);
+    vRing(fx, x, y, z, 0.15, 0.8 * s, 0.22, '#FFFFFF', o);
+    sparks(fx, x, y, z, 6, '#FFF6D0', 2, 5, o, 1, 0.25, 0.1 * s);
+  },
+  parry: (fx, x, y, z, o) => {
+    const s = o.scale;
+    star(fx, x, y, z, 1.1 * s, '#FFFFFF', 0.16);
+    sparks(fx, x, y, z, 12, '#E8F4FF', 3, 8, o, 0.5, 0.32, 0.11 * s);
+    lines(fx, x, y, z, 4, '#E8F4FF', o, 1.0 * s, 14);
+    vRing(fx, x, y, z, 0.15, 0.9 * s, 0.22, '#E8F4FF', o);
+  },
+  /** 아까운 슛: 멈추지 않는다 — 골대 곁을 스치는 흰 줄기와 옅은 고리 */
+  near_miss: (fx, x, y, z, o) => {
+    const s = o.scale;
+    if (hasDir(o)) lines(fx, x, y, z, 6, '#FFFFFF', o, 1.6 * s, 20);
+    star(fx, x, y, z, 0.7 * s, '#E8F4FF', 0.12);
+    vRing(fx, x, y, z, 0.2, 1.0 * s, 0.3, '#E8F4FF', o, 0.7);
+  },
+  /** 기상 (F-25): 먼지 고리 + 발밑 먼지. 연타로 일어나면 1.3배 (o.scale) */
+  getup: (fx, x, y, z, o) => {
+    const s = o.scale;
+    groundRing(fx, x, z, 0.25, 1.0 * s, 0.28, fx.dustHex, 0.8);
+    puff(fx, x, z, 5, fx.dustHex, 0.6, 1.8 * s, 0.2, 0.55 * s, 0.35, o);
+  },
+};

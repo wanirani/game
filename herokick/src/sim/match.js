@@ -31,7 +31,7 @@ const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'g
 const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
 const MODES = ['quick', 'cup', 'practice', 'demo'];
 const CUTINS = ['full', 'short', 'off'];
-// football-2 0단계 C: 골 다시보기 설정 (FEEL F-12). 지금은 sim 이 읽지 않는다 — goal.replayTicks 는 늘 0
+// 골 다시보기 설정 (FEEL F-12): 'off' 가 아니면 goal 단계가 BALANCE.match.goal.replayTicks 만큼 더 이어진다 (rules.goalReplayTicks, goal.replayTicks 사건 칸)
 const REPLAYS = ['off', 'goal', 'goalSave'];
 const AUTO_SWITCH = ['always', 'assist', 'off'];
 // 옛 이름 · 뜻 이름도 받는다 (GAMEPLAY_SPEC §2.1): off = 수동, assist = 반자동, always = 자동
@@ -173,7 +173,7 @@ function makeCore() {
     lastSec: -1,
     assist: { from: -1, team: -1, at: -1 },
     lastOwner: -1,
-    touch: 0, touchPush: 0, lost: 0,
+    touch: 0, touchPush: 0, touchN: 0, gather: 0, lost: 0,   // 드리블 터치 (physics.js dribble): 지난 틱 · 계획한 주기 · 터치 수 · 모으는 틱 · 놓침
     jostleCd: 0,
     ventHit: { mask: 0, ball: false },
     gust: null, tide: null,

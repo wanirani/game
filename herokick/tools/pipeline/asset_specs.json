@@ -137,13 +137,13 @@
   },
   {
    "key": "ui/trophy.webp",
-   "w": 768,
-   "h": 1024,
+   "w": 576,
+   "h": 768,
    "fit": "contain",
    "gravity": "south",
    "alpha": true,
    "budgetKB": 100,
-   "src": "plan-derived",
+   "src": "plan-derived · 1단계 menu-art-kit: 금 세공이 촘촘해 768x1024 는 100 KB 를 넘음 → 576x768 (대진표 화면 위 장식, 화면 높이 70% 안)",
    "trim": "alpha"
   },
   {
@@ -163,8 +163,8 @@
    "fit": "contain",
    "gravity": "center",
    "alpha": true,
-   "budgetKB": 80,
-   "src": "FABLE 2.3 (원본 1024² 를 줄임)"
+   "budgetKB": 39,
+   "src": "FABLE 2.3 (원본 1024² 를 줄임) · 1단계: 문장 512 px 는 40 KB 아래"
   },
   {
    "key": "ui/flag_{teamId}.webp",
@@ -178,29 +178,37 @@
   },
   {
    "key": "ui/icon_{element}.webp",
-   "w": 256,
-   "h": 256,
+   "w": 128,
+   "h": 128,
    "fit": "contain",
    "gravity": "center",
    "alpha": true,
-   "budgetKB": 30,
-   "src": "plan-derived"
+   "budgetKB": 12,
+   "src": "plan-derived · 1단계 menu-art-kit: 128 px, 12 KB 아래 (element = BALANCE.fx.elements)"
   },
   {
    "key": "ui/frame_{name}.webp",
    "maxSide": 512,
    "fit": "free",
    "alpha": true,
-   "budgetKB": 60,
-   "src": "FABLE 2.2 (9조각은 img_finish.py nineslice 로)"
+   "budgetKB": 30,
+   "src": "FABLE 2.2 (9조각은 img_finish.py nineslice 로) · 1단계 menu-art-kit: 조각 하나 30 KB 아래, 자르는 값은 assets/ui/kit.json"
   },
   {
    "key": "ui/btn_{name}.webp",
    "maxSide": 512,
    "fit": "free",
    "alpha": true,
-   "budgetKB": 40,
-   "src": "FABLE 2.2"
+   "budgetKB": 30,
+   "src": "FABLE 2.2 · 1단계 menu-art-kit: 30 KB 아래 (normal · hover · pressed, 자르는 값은 assets/ui/kit.json)"
+  },
+  {
+   "key": "ui/ink_{name}.webp",
+   "maxSide": 1024,
+   "fit": "free",
+   "alpha": true,
+   "budgetKB": 30,
+   "src": "FABLE 2.2 (사선 칼 쓸기 + 먹물 튀김 전환 · 팝업) · 1단계 menu-art-kit: 화면 너비로 늘려 쓰므로 최대 변 1024, 30 KB 아래"
   },
   {
    "key": "tex/fx/{flipbook}_sheet.webp",

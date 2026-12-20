@@ -212,7 +212,8 @@ export async function runFlow(ui, start = 'title') {
     } else if (next === 'menu') {
       next = (await ui.show('menu', { focus: last })) || 'menu';
     } else {
-      await ui.show('title');
+      // 타이틀을 가만히 두면 'attract': 메뉴 장면이 시연 경기를 틀고, 끝나면 타이틀을 다시 연다 (scenes/menu.js)
+      if ((await ui.show('title')) === 'attract') return { type: 'attract' };
       next = 'menu';
     }
   }

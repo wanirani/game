@@ -10,12 +10,20 @@
 //   gkInOwnArea(p)
 //   shotOnGoal(match, team, out)      그 팀 골문으로 날아오는 상대의 일반 슛 (도착 틱 · 자리 · 빠르기) — sim-ai 의 다이빙 ·
 //                                     sim-specials 의 일반 슛 "!" 타이밍 버튼(GDD 9.9, 8.6절: match.prompt 의 주인은 sim-specials)이 쓴다
+//
+// football-2 S1 · S6 (FOOTBALL2_SPEC 4.3 · 5.6, FEEL F-04 · F-08):
+//   강슛 쳐내기      퍼펙트 · 무회전 · 찬 빠르기 ≥ gk.hardShot.speed 인 슛은 잡기 가능 빠르기를 catchSpeed − catchCut 로 본다 (keeperCapture)
+//   strongShot(s)    막으면 슈퍼세이브인 슛(A 티어). save.super · catch/parry.strong 칸, 등급의 strong 정지, 쳐낸 슈퍼세이브의 결과 슬로(태그 'save')
+//   결정 순간 슬로   슈퍼세이브감인 유효 슛에 다이빙을 시작했고 접촉까지 gk.saveSlow.minLead 틱 이상 남았으면 (startDive, 태그 'save')
+//   gkBlock(match, gk, fx)   골키퍼 몸에 맞은 슛 = save{kind:'block', cls:'gk_block'} — shoot.watchShot 이 부른다
+//   gkReach(match, gk, z, y, ticks)   그 틱 안에 골키퍼 손이 닿는가 (테두리 예고 edge 의 조건)
+//   shotFx(match)    슛 연출의 경기 상태 match.core.shotFx (예고 슬로의 쉬는 틱 · 지금 지켜보는 슛) — shoot.js 와 같이 쓴다
 
 import { BALANCE } from '../data/index.js';
 import { clamp, wrapAngle } from '../core/math.js';
 import { rand, randRange } from '../core/rng.js';
 import { emit } from './events.js';
-import { applyFeel } from './time.js';
+import { applyFeel, requestHitStop, requestSlow, SLOW_TAG } from './time.js';
 import { setState, addKi } from './players.js';
 import { ballGive, ballKick, ballFree, ballRadius } from './physics.js';
 import { pitchOf } from './hazards.js';
@@ -25,6 +33,9 @@ const F = BALANCE.field;
 const PL = BALANCE.player;
 const KI = BALANCE.ki.gain;
 const L = F.halfLength;
+const FEEL_CLS = BALANCE.feel.classes;
+const BL = BALANCE.ball;
+const SOFT_IDS = [0, -1];   // [골키퍼, 공]
 
 const dirOf = (team) => (team === 0 ? 1 : -1);
 
@@ -57,14 +68,57 @@ function shotAgainst(match, gk) {
   return s && s.team !== gk.team ? s : null;
 }
 
-/** shot = 막은 상대 슛(match.ball.shot 을 비우기 전에 잡아 둔 것) 또는 null. by = 슛이 없을 때의 상대(덮치기) */
-function saveEvent(match, gk, kind, shot, speed, by = -1) {
+/**
+ * 슛 연출의 경기 상태 (match.core.shotFx — 처음 쓸 때 만든다. 숫자 · 불린뿐이라 직렬화 그대로).
+ *   live · tick · by · team · on · sup · sp   shoot.watchShot 이 지켜보는 슛의 사본 (슛이 사라진 틱에 몸막기를 가리려고)
+ *   saveTick   save 사건을 낸 마지막 simTick        edgeT · slowT   테두리 예고 · 결정 순간 슬로를 건 마지막 simTick
+ */
+export function shotFx(match) {
+  const c = match.core;
+  return c.shotFx || (c.shotFx = { live: false, tick: -1, by: -1, team: -1, on: false, sup: false, sp: 0, saveTick: -1, edgeT: -99999, slowT: -99999 });
+}
+
+/**
+ * 막으면 슈퍼세이브가 되는 슛인가 (FEEL F-08 의 A 티어). s = ball.shot.
+ * 땅 슛: 퍼펙트, 또는 superSave.minDist m 밖에서 찬 빠르기 ≥ superSave.speed 의 풀차지. 헤딩: 정확 타이밍. 오버헤드 · 발리 · 가위차기: 언제나.
+ */
+export function strongShot(s) {
+  if (!s || s.posted) return false;                               // 골대에 맞고 나온 공을 잡은 것은 강슛 선방이 아니다
+  const SS = GK.superSave;
+  if (s.kind === 'normal') return !!s.perfect || ((s.band === 'full' || s.band === 'over') && s.speed >= SS.speed && s.dist >= SS.minDist);
+  if (s.kind === 'header' || s.kind === 'diving') return !!s.perfect;
+  return true;
+}
+
+/** 등급의 strong 정지 (BALANCE.feel.classes[cls].strong.hitStop — A 슛을 막은 선방, FEEL 1.3). */
+function strongStop(match, cls) {
+  const st = FEEL_CLS[cls] && FEEL_CLS[cls].strong;
+  if (st && st.hitStop > 0 && match.phase === 'play') requestHitStop(match, st.hitStop, 'global');
+}
+
+/** shot = 막은 상대 슛(match.ball.shot 을 비우기 전에 잡아 둔 것) 또는 null. by = 슛이 없을 때의 상대(덮치기). sup = 슈퍼세이브(FEEL F-08) */
+function saveEvent(match, gk, kind, shot, speed, by = -1, sup = false) {
   const b = match.ball;
-  emit(match, 'save', { gk: gk.id, kind, by: shot ? shot.by : by, special: null, x: b.x, y: b.y, z: b.z, speed, super: false }); // super: S6(FEEL F-08)가 채운다
+  emit(match, 'save', { gk: gk.id, kind, by: shot ? shot.by : by, special: null, x: b.x, y: b.y, z: b.z, speed, super: sup });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
+  shotFx(match).saveTick = match.simTick;
   // 슛을 찰 때의 예측(onTarget)이 빗나감이었어도 골키퍼가 막아야 했던 슛은 유효 슛으로 센다 — 결과 화면의 "선방 ≤ 상대 유효 슛 (+ 덮치기)"
   if (shot && shot.team !== gk.team && !shot.onTarget) { shot.onTarget = true; match.teams[shot.team].stats.onTarget += 1; }
+}
+
+/**
+ * 골키퍼 몸에 맞은 슛 (FEEL F-08: 몸막기도 선방이다). fx = shotFx — 그 슛의 사본 { by, team, on, sup, sp }.
+ * 손(keeperCapture)이 아니라 몸(actions.bodies)이 막은 틱에 shoot.watchShot 이 부른다: save{kind:'block', cls:'gk_block'} · 기록 · 타격감.
+ */
+export function gkBlock(match, gk, fx) {
+  const b = match.ball;
+  emit(match, 'save', { gk: gk.id, kind: 'block', by: fx.by, special: null, x: b.x, y: b.y, z: b.z, speed: fx.sp, super: fx.sup, cls: 'gk_block' });
+  match.teams[gk.team].stats.saves += 1;
+  gk.rec.saves += 1;
+  fx.saveTick = match.simTick;
+  if (!fx.on && fx.team >= 0 && fx.team !== gk.team) { fx.on = true; match.teams[fx.team].stats.onTarget += 1; }
+  applyFeel(match, 'gk_block', { victim: gk.id, ball: true });
 }
 
 /** 8.4절. from: 'shot'|'pass'|'loose'|'special'. 공 주인 · 상태(gkHold)까지 바꾼다. */
@@ -72,14 +126,20 @@ export function gkCatch(match, gk, from) {
   const b = match.ball;
   const speed = Math.hypot(b.vx, b.vy, b.vz);
   const shot = shotAgainst(match, gk);
+  const sup = strongShot(shot);
   const backPass = !!(b.pass && b.pass.from >= 0 && match.players[b.pass.from].team === gk.team && b.pass.from !== gk.id);
   ballGive(match, gk, 'gk');
   setState(match, gk, 'gkHold', { act: { max: backPass ? GK.hold.backPassMaxTicks : GK.hold.hardMaxTicks, backPass } });
   gk.vx = 0; gk.vz = 0;
-  emit(match, 'catch', { gk: gk.id, from, x: b.x, y: b.y, z: b.z, speed, cls: 'gk_catch' });
-  applyFeel(match, 'gk_catch', { victim: gk.id, ball: true });
+  emit(match, 'catch', { gk: gk.id, from, x: b.x, y: b.y, z: b.z, speed, cls: 'gk_catch', strong: sup, super: sup });
+  // 느린 공을 잡은 정지 (fb2 요청 feel 10): BALANCE.feel.classes.gk_catch.soft 에 hitStop 이 있으면 soft.speed[0] 아래의 공에 그 값(기본 국소)을 건다
+  const soft = FEEL_CLS.gk_catch ? FEEL_CLS.gk_catch.soft : null;
+  if (!sup && soft && soft.hitStop > 0 && speed < soft.speed[0]) {
+    if (match.phase === 'play') { SOFT_IDS[0] = gk.id; requestHitStop(match, soft.hitStop, soft.scope === 'global' ? 'global' : 'local', SOFT_IDS); }
+  } else applyFeel(match, 'gk_catch', { victim: gk.id, ball: true });
+  if (sup) strongStop(match, 'gk_catch');
   addKi(match, gk, KI.gkCatch, 'gkCatch');
-  if (shot || from === 'shot') saveEvent(match, gk, 'catch', shot, speed);
+  if (shot || from === 'shot') saveEvent(match, gk, 'catch', shot, speed, -1, sup);
 }
 
 /** 8.4절. vel = {x,y,z}. kind: 'parry' | 'fingertip' (save 사건의 kind). */
@@ -87,14 +147,19 @@ export function gkParry(match, gk, vel, kind = 'parry') {
   const b = match.ball;
   const speedIn = Math.hypot(b.vx, b.vy, b.vz);
   const shot = shotAgainst(match, gk);
+  const sup = !!shot && (kind === 'fingertip' || strongShot(shot));   // 손끝 세이브 · A 슛을 쳐냄 = 슈퍼세이브 (FEEL F-08)
   ballFree(match, { x: b.x, y: b.y, z: b.z, vx: vel.x, vy: vel.y, vz: vel.z, wx: 0, wy: 0, wz: 0 }, gk.id);
   b.shot = null; b.pass = null;
   gk.reacq = Math.max(gk.reacq, 12);
   const speed = Math.hypot(b.vx, b.vy, b.vz);
-  emit(match, 'parry', { gk: gk.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed, cls: 'gk_parry' });
+  emit(match, 'parry', { gk: gk.id, x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed, cls: 'gk_parry', strong: sup, super: sup });
   applyFeel(match, 'gk_parry', { victim: gk.id, ball: true });
+  if (sup) {
+    strongStop(match, 'gk_parry');
+    if (match.phase === 'play') requestSlow(match, GK.superSave.scale, GK.superSave.ticks, SLOW_TAG.save, -1);   // 결과 슬로 (FEEL 1.3 gk_parry A)
+  }
   addKi(match, gk, KI.gkParry, 'gkParry');
-  if (shot) saveEvent(match, gk, kind, shot, speedIn);
+  if (shot) saveEvent(match, gk, kind, shot, speedIn, -1, sup);
 }
 
 function parryVelocity(match, gk) {
@@ -134,10 +199,14 @@ export function keeperCapture(match) {
     const reach = GK.armReach + (diving ? PL.radius : 0) + r;
     if (dist > reach) continue;
     if (speed > 3 && dx * b.vx + dz * b.vz > 0 && dist > PL.radius) continue;    // 멀어지는 빠른 공
-    const from = shotAgainst(match, gk) ? 'shot' : b.pass ? 'pass' : 'loose';
+    const shot = shotAgainst(match, gk);
+    const from = shot ? 'shot' : b.pass ? 'pass' : 'loose';
     let frac = 0;
     if (diving && gk.act) frac = Math.hypot(gk.x - gk.act.sx, gk.z - gk.act.sz) / maxReach(gk);
-    if (speed <= gk.d.catchSpeed && frac <= GK.catchStretch) {
+    // 강슛 쳐내기 (FEEL F-04, FOOTBALL2 4.3): 퍼펙트 · 무회전 · 세게 찬 슛은 잡을 수 있는 빠르기가 catchCut 만큼 낮다 → 쳐내기 · 리바운드
+    const hard = !!shot && !shot.posted && (shot.perfect || shot.knuckle || shot.speed >= GK.hardShot.speed);
+    const catchSpeed = gk.d.catchSpeed - (hard ? GK.hardShot.catchCut : 0);
+    if (speed <= catchSpeed && frac <= GK.catchStretch) {
       if (gk.act && diving) gk.act.result = 'catch';
       gkCatch(match, gk, from);
       return true;
@@ -169,6 +238,47 @@ function startDive(match, p, cmd) {
     act: { h, ty, tz, result: 'pending', punch: false, sx: p.x, sz: p.z },
   });
   emit(match, 'gkDive', { gk: p.id, side, h, ty, tz });
+  saveSlow(match, p);
+}
+
+/**
+ * 결정 순간 슬로 (FEEL F-08): 슈퍼세이브감인 유효 슛에 몸을 던졌고 공이 골키퍼의 x 면까지 minLead 틱 이상 남았으면 scale × ticks.
+ * 골이든 선방이든 같은 조건이라 결과를 미리 알려 주지 않는다. 한 슛의 예고 슬로는 하나(shot.pre: aerial > save > edge), cooldown 틱에 한 번.
+ */
+function saveSlow(match, gk) {
+  const s = shotAgainst(match, gk);
+  if (!s || s.pre || !s.onTarget || !strongShot(s)) return;
+  const SL = GK.saveSlow;
+  const fx = shotFx(match);
+  if (match.simTick - fx.slowT < SL.cooldown) return;
+  const b = match.ball;
+  if (b.mode !== 'free' || Math.abs(b.vx) < 1e-6) return;
+  const lead = ((gk.x - b.x) / b.vx) * 60;
+  if (!(lead >= SL.minLead)) return;
+  requestSlow(match, SL.scale, SL.ticks, SLOW_TAG.save, -1);
+  s.pre = 'save';
+  fx.slowT = match.simTick;
+}
+
+/**
+ * ticks 틱 뒤 골문 면의 (z, y) 에 골키퍼 손이 닿는가 — 서 있으면 옆걸음, 다이빙 중이면 남은 다이빙 거리까지 (테두리 예고 edge 의 조건, 읽기 전용).
+ * 쓰러졌거나 다른 동작 중이면 닿지 못한다.
+ */
+export function gkReach(match, gk, z, y, ticks) {
+  const r = ballRadius(match.ball);
+  if (y > GK.reachY + r) return false;
+  let gz = gk.z;
+  let reach = GK.armReach + r;
+  if (gk.state === 'gkDive') {
+    const left = Math.min(ticks, GK.diveMaxTicks - gk.stateTick);
+    if (left > 0 && gk.act) {
+      const dz = gk.act.tz - gk.z;
+      gz += Math.sign(dz) * Math.min(Math.abs(dz), (gk.d.diveSpeed * left) / 60);
+    }
+    reach += PL.radius;
+  } else if (gk.state === 'idle' || gk.state === 'move') reach += (GK.shuffleSpeed * ticks) / 60;
+  else return false;
+  return Math.abs(z - gz) <= reach;
 }
 
 function smother(match, p) {
@@ -295,7 +405,7 @@ export function releaseKeeperKick(match, p) {
   const th = GK.punt.angle;
   const v = lobSpeed(match, d, th, GK.punt.speedMax);
   const h = v * Math.cos(th);
-  ballKick(match, p, { x: ux * h, y: v * Math.sin(th), z: uz * h }, { x: -uz * 6, y: 0, z: ux * 6 }, { kind: 'gkPunt', foot: 'R', cls: 'kick_clear', feelCls: 'kick_shot', mag: 0.6 }); // 사건 cls 는 kick_clear(FEEL S0), 히트스톱은 옛 kick_shot
+  ballKick(match, p, { x: ux * h, y: v * Math.sin(th), z: uz * h }, { x: -uz * 6, y: 0, z: ux * 6 }, { kind: 'gkPunt', foot: 'R', cls: 'kick_clear', mag: 0.6 }); // 시간도 kick_clear 등급(FEEL 1.3: L2)
 }
 
 /** 골든골 3단계 · 단계 전환에서 들고 있던 공을 손 자리에 놓는다 (20.7절). 사건은 내지 않는다. */
@@ -311,9 +421,19 @@ export function goalLineCrossing(match, team, out) {
   const gx = -L * dirOf(team);
   if (Math.abs(b.vx) < 1e-6 || (gx - b.x) * b.vx <= 0) return false;
   const t = (gx - b.x) / b.vx;
-  out.t = t * 60;
+  // 옆(z)은 지금 빠르기의 직선 그대로 — 휘는 공 · 흔들리는 공은 골키퍼도 모른다 (GDD 10.2).
   out.z = b.z + b.vz * t;
-  out.y = Math.max(ballRadius(b), b.y + b.vy * t - 0.5 * pitchOf(match).gravity * t * t);
+  // 높이 · 시간은 공기 저항과 앞구름(마그누스)의 떨어짐까지 본다: 회전을 준 슛(FOOTBALL2 4.3)을 "크로스바 위로 간다" 고 잘못 읽어
+  // 반응이 늦지 않게. 저항만 받는 직선 길 d 를 가는 시간 T, 그 사이의 평균 마그누스 가속 aM.
+  const pitch = pitchOf(match);
+  const k = pitch.airDrag;
+  const vh = Math.hypot(b.vx, b.vz);
+  const d = vh * t;
+  const T = k * d < 1e-4 ? t : (Math.exp(k * d) - 1) / (k * vh);
+  const top = (b.wx * b.vz - b.wz * b.vx) / vh;                 // 앞구름 (+ = 떨어진다)
+  const aM = BL.magnus * (k / BL.airDragStd) * top * (d / T) * Math.exp(-BL.spinDecayAir * T * 0.5);
+  out.t = T * 60;
+  out.y = Math.max(ballRadius(b), b.y + (b.vy / vh) * d - 0.5 * (pitch.gravity + aM) * T * T);
   return true;
 }
 
@@ -329,6 +449,13 @@ export function shotOnGoal(match, team, out) {
   if (b.mode !== 'free' || !s || s.team === team) return false;
   if (!goalLineCrossing(match, team, CROSS)) return false;
   if (Math.abs(CROSS.z) > F.goal.halfWidth || CROSS.y > F.goal.height) return false;
+  // 세게 맞은 땅 슛은 늦게 읽힌다 (FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 찬 자리에서 골라인까지의 gk.read[단계] 를 날아온 뒤에야
+  // 골키퍼의 반응 시계가 돈다. 가까울수록 막기 어렵고 멀수록 막을 시간이 남는다 (정해진 규칙, 확률 아님).
+  const rf = s.band && s.kx !== undefined ? GK.read[s.band] : 0;
+  if (rf > 0) {
+    const gx = -L * dirOf(team);
+    if (Math.abs(gx - b.x) > (1 - rf) * Math.abs(gx - s.kx)) return false;
+  }
   out.by = s.by; out.t = CROSS.t; out.z = CROSS.z; out.y = CROSS.y; out.speed = Math.hypot(b.vx, b.vy, b.vz);
   return true;
 }

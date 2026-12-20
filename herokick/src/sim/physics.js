@@ -2,17 +2,23 @@
 //
 // 8.4절: ballGive ballKick ballFree ballSpecial predictBall ballLanding
 // 안쪽: makeBall, placeBall, dropBallFrom, stepBall (10단계), goalOf, inGoalMouth, ballRadius, predictPath (한 번에 여러 틱의 예측)
-// FOOTBALL2_SPEC 9.2절 0단계: setWobble(b, wob) — 무회전 흔들림 상태 b.wob 를 두는 빈 API (물리 효과는 P 단계가 넣는다).
-//   공 상태의 새 칸: b.wob (null | { t0, A0, p1, p2, p3 }), b.settle (가슴 받기 뒤 떨어지는 틱, 0). copyBall 이 둘 다 복사한다.
-//   kick 사건의 새 칸 band (meta.band, 기본 null). steal 사건의 cls 는 how 로 고른다(stealCls). touch 사건 (드리블 터치마다).
+// FOOTBALL2_SPEC 3장 · 5.2.3 (P1 · P2): 공은 속 빈 껍질(kI = 2/3)로 미끄러지다 구른다.
+//   공 상태의 칸: b.wob (null | { t0, A0, p1, p2, p3 }) · b.wobT (찬 뒤 지난 공의 시간, 초) · b.settle (가슴 받기 뒤 땅에 닿기까지 남은 틱, 0).
+//   copyBall 이 모두 복사하므로 predictBall · predictPath · ballLanding · simulateLaunch 가 흔들림까지 실제 길과 같다.
+//   setWobble(b, wob)            무회전 흔들림을 켠다 (ballKick 뒤에 부른다 — ballKick · ballGive · ballFree 가 끈다)
+//   kickRollFraction(match, x, z, v0)  땅볼의 앞구름 비율 f (ω = f · v0 / r). ballKick 에 spin 을 주지 않은 땅볼이 이 회전으로 나간다
+//   ballCushion(match, p, rel, dx, dz, heavy)  조절된 첫 터치 (actions.trapBall 이 ballGive 뒤에 부른다)
+//   kick 사건의 칸 band (meta.band, 기본 null). steal 사건의 cls 는 how 로 고른다(stealCls). touch 사건 (드리블 터치마다).
 //
-// 공중:  a = −g ŷ − k|v|v + M (k/0.012) (ω × v),  부분 스텝 0.15 m (최대 8)
-// 바운스: vy′ = e|vy|,  v′ = max(0.6v − 0.4 r ω백, v − μb (1+e)|vy|),  μb = 0.15 + 0.04 μ
-// 구르기: 감속 μ + k v²,  옆 스핀 exp(−4 dt),  0.15 m/s 아래면 멈춤
+// 공중:  a = −g ŷ − k|v|v + M (k/0.012) (ω × v) (+ 무회전 흔들림),  부분 스텝 0.15 m (최대 8)
+// 바운스: vy′ = e|vy|,  e = ballBounce (1 − 0.15 min(1, |vy|/15)),  접점 미끄럼 u = v + ω × r 에 J = min(μb (1+e)|vy|, |u| kI/(1+kI))
+// 땅:    |u| > slipEps 이면 미끄럼(감속 slideDecel, 회전이 붙는다 — u 는 2.5 a 로 준다), 아니면 구름(감속 μ + k v², ω = v/r),
+//        옆 스핀 exp(−4 dt) · 구르는 길을 살짝 휨,  0.15 m/s 아래면 멈춤
+// 가진 공: 서서 · 달리는 동안은 터치(dribble.touch) — 발로 친 속도로 구르다 다음 터치 때 발 앞에 닿는다. 그 밖은 붙임(dribble.carry)
 // 경계:   20.1절 — 펜스 · 보이지 않는 벽 · 골대 · 크로스바 · 그물(안쪽 면만) · 안전 투영
 
 import { BALANCE } from '../data/index.js';
-import { clamp } from '../core/math.js';
+import { clamp, wrapAngle, approachAngle } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit } from './events.js';
 import { applyFeel } from './time.js';
@@ -22,8 +28,15 @@ const B = BALANCE.ball;
 const F = BALANCE.field;
 const G = F.goal;
 const DR = BALANCE.dribble;
+const DT = DR.touch;
+const TR = BALANCE.trap;
+const PA = BALANCE.player.accel;
 const L = F.halfLength;
 const W = F.halfWidth;
+const K_I = B.inertia;                    // 속 빈 껍질: I = kI · m r²
+const SLIP_RATE = 1 + 1 / K_I;            // 미끄럼 속도 |u| 는 a · (1 + 1/kI) 로 준다
+const TWO_PI = Math.PI * 2;
+const AIR_EPS = 1e-4;                     // 가진 공이 이보다 높이 떠 있으면 떨어지는 중
 
 export function ballRadius(ball) { return B.radius * ball.scale; }
 
@@ -34,13 +47,41 @@ export function makeBall() {
     lastTouch: -1, lastTouchTeam: -1, lastTouchTick: -1,
     pass: null, shot: null, sp: null, grounded: true, rolling: false, bounces: 0, exposed: 0,
     ts: 1, hitStop: 0, noTouch: 0, inGoal: -1,
-    wob: null, settle: 0,
+    wob: null, wobT: 0, settle: 0,
   };
 }
 
-/** 무회전 흔들림 상태를 둔다 (FOOTBALL2_SPEC 5.2.3). wob = null | { t0, A0, p1, p2, p3 }. 0단계: 칸만 — 물리는 아직 읽지 않는다. */
+/**
+ * 무회전 흔들림을 켠다 · 끈다 (FOOTBALL2_SPEC 5.2.3). wob = null | { t0, A0, p1, p2, p3 } — A0 = 세기(m/s², 명세 6), p1…p3 = 위상(rad,
+ * 찰 때 rand(match.rng.sim) × 2π 세 번), t0 = 찬 틱(그림 · 기록용). 시계 b.wobT 는 0 에서 다시 센다(공의 시간 — 슬로에서도 같은 길).
+ * ballKick 이 흔들림을 끄므로 그 뒤에 부른다. 주파수 · 문턱은 BALANCE.ball.wobble.
+ */
 export function setWobble(b, wob) {
   b.wob = wob ? { t0: wob.t0, A0: wob.A0, p1: wob.p1, p2: wob.p2, p3: wob.p3 } : null;
+  b.wobT = 0;
+}
+
+/** 지금 흔들림 세기 0…1 (속도 · 회전 문턱을 넣은 값 — 그림의 b.shot.wobble). 흔들림이 꺼졌거나 땅이면 0. */
+export function wobbleNow(b) {
+  if (!b.wob || b.grounded) return 0;
+  const WB = B.wobble;
+  if (Math.hypot(b.wx, b.wy, b.wz) >= WB.wMax) return 0;
+  return clamp((Math.hypot(b.vx, b.vy, b.vz) - WB.vMin) / (WB.vFull - WB.vMin), 0, 1);
+}
+
+/**
+ * 땅볼을 찰 때의 앞구름 비율 f (0…1, ω = f · v0 / r). 그 자리 바닥에서 미끄럼이 kickRoll.skidSec 초에 끝나도록 고른다 (B.1) —
+ * 미끄럼 시간 = (1 − f) · v0 / ((1 + 1/kI) · slideDecel),  구르기 시작 빠르기 = v0 · (1 − (1 − f) / (1 + 1/kI)).
+ */
+export function kickRollFraction(match, x, z, v0) {
+  const KR = B.kickRoll;
+  if (!(v0 > 1e-6)) return KR.max;
+  return clamp(1 - (KR.skidSec * SLIP_RATE * surfaceAt(match, x, z).slideDecel) / v0, KR.min, KR.max);
+}
+
+function syncRoll(s) {
+  const r = s.r * s.scale;
+  s.wx = s.vz / r; s.wz = -s.vx / r;
 }
 
 /** steal 사건의 cls (FEEL F-15): 가로채기 · 발 뻗기 steal_light, 슬라이딩이 공을 따냄 tackle_clean, 나머지 steal. 시간(히트스톱)은 지금처럼 'steal'. */
@@ -56,7 +97,8 @@ export function placeBall(match) {
   b.px = b.x; b.py = b.y; b.pz = b.z; b.tp = true;
   b.mode = 'placed'; b.owner = -1; b.pass = null; b.shot = null; b.sp = null;
   b.grounded = true; b.rolling = false; b.bounces = 0; b.exposed = 0; b.hitStop = 0; b.noTouch = 0; b.inGoal = -1; b.hidden = false;
-  match.core.touch = 0; match.core.touchPush = 0; match.core.lost = 0;
+  b.wob = null; b.wobT = 0; b.settle = 0;
+  resetTouch(match.core);
 }
 
 /** 이 x 의 골문 주인 (그 골문을 지키는 팀). +X 쪽은 팀 1 의 골문. */
@@ -72,6 +114,11 @@ function releaseOwner(match) {
   if (b.owner >= 0) match.players[b.owner].hasBall = false;
   match.teams[0].hasBall = false;
   match.teams[1].hasBall = false;
+}
+
+/** 드리블 터치 상태를 비운다: 다음 드리블 틱에 바로 첫 터치 (core.touch = 지난 틱, touchPush = 계획한 주기, touchN = 터치 수). */
+function resetTouch(core) {
+  core.touch = 0; core.touchPush = 0; core.touchN = 0; core.lost = 0; core.gather = 0;
 }
 
 function touch(match, p) {
@@ -90,6 +137,7 @@ function setHadBall(match, team) {
 /**
  * 소유를 준다. possession 사건 (how 가 'steal' 이면 steal 사건 · 타격감 · 기록도).
  * how: 'trap'|'steal'|'intercept'|'loose'|'kickoff'|'gk'|'special'|'drop'.  stealHow: steal 사건의 how.
+ * 공은 그 자리에 둔다(순간이동 없음): 속도만 선수 속도로 맞추고, 발 앞으로 가져오는 것은 드리블의 첫 터치가 한다 (3.5 · 3.6절).
  */
 export function ballGive(match, p, how, stealHow) {
   const b = match.ball;
@@ -102,13 +150,14 @@ export function ballGive(match, p, how, stealHow) {
   b.owner = p.id;
   b.pass = null; b.shot = null; b.sp = null; b.hidden = false;
   b.vx = p.vx; b.vy = 0; b.vz = p.vz; b.wx = 0; b.wy = 0; b.wz = 0;
-  b.exposed = 0;
+  b.exposed = 0; b.wob = null; b.wobT = 0; b.settle = 0;
   p.hasBall = true;
   match.teams[p.team].hasBall = true;
   setHadBall(match, p.team);
   touch(match, p);
   core.lastOwner = p.id;
-  core.touch = 0; core.touchPush = 0; core.lost = 0;
+  resetTouch(core);
+  core.gather = DT.gatherTicks;
   if (prevTeam >= 0 && prevTeam !== p.team) core.assist = { from: -1, team: -1, at: -1 };
   emit(match, 'possession', { team: p.team, player: p.id, prevTeam, prevPlayer, how });
   if (how === 'steal' || stealHow) {
@@ -125,6 +174,8 @@ export function ballGive(match, p, how, stealHow) {
  * 가진 공을 찬다 (발 · 머리 · 손). kick 사건과 타격감. meta = { kind, foot, cls, mag, band?, feelCls? }.
  * band: 슛 단계 'tap'|'half'|'perfect'|'full'|'over' (슛이 아니면 null). feelCls: 히트스톱 · 슬로에 쓰는 등급 — 없으면 cls.
  * (0단계: 사건의 cls 는 새 이름(kick_clear · overhead · header_shot …)이어도 시간은 지금 등급으로 걸어 결과가 그대로다.)
+ * spin = { x, y, z } rad/s (앞구름은 x = ω · ẑ방향, z = −ω · x̂방향: 구름 조건 wx = vz / r, wz = −vx / r). null 이면: 땅볼은 kickRollFraction 의
+ * 앞구름(미끄럼이 0.3초 안에 끝남), 띄운 공은 회전 없음. 무회전 슛은 { 0, 0, 0 } 을 넘기고 뒤이어 setWobble 을 부른다.
  */
 export function ballKick(match, p, vel, spin, meta) {
   const b = match.ball;
@@ -132,12 +183,17 @@ export function ballKick(match, p, vel, spin, meta) {
   b.mode = 'free'; b.owner = -1; b.sp = null; b.hidden = false;
   b.vx = vel.x; b.vy = vel.y; b.vz = vel.z;
   b.wx = spin ? spin.x : 0; b.wy = spin ? spin.y : 0; b.wz = spin ? spin.z : 0;
-  capSpeed(b);
+  b.wob = null; b.wobT = 0; b.settle = 0;
   // 공중에서 아래로 찬 공(헤딩 · 발리의 내려찍기, el < 0)은 그 높이에서 아래로 날아가 튄다. 전에는 vy ≤ 0 이면 언제나 땅에
   // 붙였기 때문에 2.6 m 높이의 헤딩이 한 틱에 땅으로 순간이동했다 (검수에서 찾음).
   if (b.vy > 0.01) { b.grounded = false; b.rolling = false; if (b.y < ballRadius(b)) b.y = ballRadius(b); }
   else if (b.y > ballRadius(b) + 0.05) { b.grounded = false; b.rolling = false; }
   else { b.grounded = true; b.rolling = true; b.vy = 0; b.y = ballRadius(b); }
+  capSpeed(b);
+  if (!spin && b.grounded) {
+    const f = kickRollFraction(match, b.x, b.z, Math.hypot(b.vx, b.vz));
+    syncRoll(b); b.wx *= f; b.wz *= f;
+  }
   b.bounces = 0; b.exposed = 0;
   touch(match, p);
   match.core.lastOwner = p.id;
@@ -151,19 +207,27 @@ export function ballKick(match, p, vel, spin, meta) {
   applyFeel(match, meta.feelCls === undefined ? cls : meta.feelCls, { attacker: p.id, ball: true, mag: meta.mag });
 }
 
-/** 공을 물리로 풀어 놓는다. state = { x,y,z,vx,vy,vz,wx,wy,wz }. loose 사건은 부른 쪽이 낸다. */
+const FREE_KEYS = ['x', 'y', 'z', 'vx', 'vy', 'vz', 'wx', 'wy', 'wz'];
+
+/**
+ * 공을 물리로 풀어 놓는다. state = { x,y,z,vx,vy,vz,wx,wy,wz }. loose 사건은 부른 쪽이 낸다.
+ * 회전(wx)을 주지 않으면: 땅에 놓인 공은 그 속도로 구르는 회전(미끄럼 없음 — 발밑에서 흘러나온 공), 뜬 공은 회전 없음.
+ */
 export function ballFree(match, state, by) {
   const b = match.ball;
   releaseOwner(match);
   b.mode = 'free'; b.owner = -1; b.sp = null; b.hidden = false;
-  for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'wx', 'wy', 'wz']) if (Number.isFinite(state[k])) b[k] = state[k];
-  if (!Number.isFinite(state.wx)) { b.wx = 0; b.wy = 0; b.wz = 0; }
+  for (const k of FREE_KEYS) if (Number.isFinite(state[k])) b[k] = state[k];
+  const spun = Number.isFinite(state.wx);
+  if (!spun) { b.wx = 0; b.wy = 0; b.wz = 0; }
+  b.wob = null; b.wobT = 0; b.settle = 0;
   const r = ballRadius(b);
   if (b.y < r) b.y = r;
-  capSpeed(b);
   b.grounded = b.y <= r + 1e-6 && b.vy <= 0.01;
   b.rolling = b.grounded;
   if (b.grounded) b.vy = 0;
+  capSpeed(b);
+  if (!spun && b.grounded) syncRoll(b);
   b.bounces = 0; b.exposed = 0;
   if (by != null && by >= 0) { touch(match, match.players[by]); match.core.lastOwner = by; }
   projectLegal(match, b, false);
@@ -188,9 +252,11 @@ export function dropBallFrom(match, p, cause) {
   emit(match, 'loose', { by: p.id, cause, x: b.x, y: b.y, z: b.z });
 }
 
+/** 속도 상한. 회전 상한 spinMax 는 떠 있는 공에만 — 땅에 붙은 공은 v / r 그대로 돈다(8.8 m/s 위에서 덜 돌던 문제, B.1). */
 function capSpeed(b) {
   const s = Math.hypot(b.vx, b.vy, b.vz);
   if (s > B.maxSpeed) { const k = B.maxSpeed / s; b.vx *= k; b.vy *= k; b.vz *= k; }
+  if (b.grounded) return;
   const w = Math.hypot(b.wx, b.wy, b.wz);
   if (w > B.spinMax) { const k = B.spinMax / w; b.wx *= k; b.wy *= k; b.wz *= k; }
 }
@@ -198,10 +264,20 @@ function capSpeed(b) {
 // ── 자유 공의 적분 ──────────────────────────────────────────────────────────────
 // s 는 공 모양의 객체 (진짜 match.ball 또는 예측용 사본). ctx 가 null 이면 예측: 사건 · 난수 · 훅 없음.
 
-function envOf(match) {
+// 틱마다 새 객체를 만들지 않는다: 진짜 적분(ENV_REAL)과 예측(ENV_PRED)이 따로 쓴다 — 예측은 받기 훅 안에서도 불릴 수 있다.
+const ENV_REAL = { g: 0, k: 0, mk: 0, gust: null, tide: null, kn: 1, eb: 1, wob: true };
+const ENV_PRED = { g: 0, k: 0, mk: 0, gust: null, tide: null, kn: 1, eb: 1, wob: true };
+
+/** 이 경기의 공 환경을 env 에 채운다. kn · eb = 공 성격의 흔들림 · 반발 배율(core.ballPhys — 기본 공은 1), wob = 흔들림을 넣는가. */
+function envOf(match, env) {
   const pitch = pitchOf(match);
   const k = pitch.airDrag;
-  return { g: pitch.gravity, k, mk: B.magnus * (k / B.airDragStd), gust: match.core.gust, tide: match.core.tide };
+  const bp = match.core.ballPhys;
+  env.g = pitch.gravity; env.k = k; env.mk = B.magnus * (k / B.airDragStd);
+  env.gust = match.core.gust; env.tide = match.core.tide;
+  env.kn = bp ? bp.knuckle : 1; env.eb = bp ? bp.bounce : 1;
+  env.wob = true;
+  return env;
 }
 
 function airStep(s, h, env) {
@@ -212,35 +288,86 @@ function airStep(s, h, env) {
   let az = -k * sp * s.vz + mk * (s.wx * s.vy - s.wy * s.vx);
   const gu = env.gust;
   if (gu && (gu.x !== 0 || gu.z !== 0)) { ax += gu.x * gu.air; az += gu.z * gu.air; }
+  const wob = s.wob;
+  if (wob && env.wob) {
+    // 무회전 흔들림 (5.2.3): 거의 돌지 않고 빠른 공만. 옆 = 수평 속도에 수직(오른쪽), 위 = ŷ.
+    const WB = B.wobble;
+    if (sp > WB.vMin && Math.hypot(s.wx, s.wy, s.wz) < WB.wMax) {
+      const A = wob.A0 * env.kn * Math.min(1, (sp - WB.vMin) / (WB.vFull - WB.vMin));
+      const hz = Math.hypot(s.vx, s.vz);
+      const t = s.wobT * TWO_PI;
+      const lift = Math.sin(WB.f2 * t + wob.p3);
+      if (hz > 1e-6) {
+        const side = A * (Math.sin(WB.f1 * t + wob.p1) + WB.second * Math.sin(WB.f2 * t + wob.p2));
+        ax += side * (s.vz / hz); az -= side * (s.vx / hz);
+      }
+      ay += WB.upScale * A * lift;
+    }
+  }
   s.vx += ax * h; s.vy += ay * h; s.vz += az * h;
   s.x += s.vx * h; s.y += s.vy * h; s.z += s.vz * h;
   const decay = Math.exp(-B.spinDecayAir * h);
   s.wx *= decay; s.wy *= decay; s.wz *= decay;
 }
 
+/**
+ * 땅에 붙은 공 (3.2절). 접점 미끄럼 u = (vx + wz r, vz − wx r).
+ *   |u| > slipEps  미끄럼: 속도는 −û 로 a = slideDecel 만큼 줄고 회전은 a / (kI r) 로 붙는다 → |u| 는 a (1 + 1/kI) 로 준다.
+ *                  이 스텝 안에 0 이 되면 거기서 정확히 구름 조건으로 맞추고 남은 시간은 구른다.
+ *   그 밖          구름: 감속 ballFriction + k v², 옆 스핀이 남아 있으면 길이 살짝 휜다, ω = v / r.
+ */
 function groundStep(s, h, env, surf) {
-  let sp = Math.hypot(s.vx, s.vz);
+  const r = s.r * s.scale;
   const gu = env.gust;
-  if (gu && (gu.x !== 0 || gu.z !== 0)) { s.vx += gu.x * gu.ground * h; s.vz += gu.z * gu.ground * h; sp = Math.hypot(s.vx, s.vz); }
+  if (gu && (gu.x !== 0 || gu.z !== 0)) { s.vx += gu.x * gu.ground * h; s.vz += gu.z * gu.ground * h; }
   const td = env.tide;
-  if (td && td.active && s.z >= td.zMin && s.z <= td.zMax) { s.vx += td.px * h; s.vz += td.pz * h; sp = Math.hypot(s.vx, s.vz); }
-  if (sp > 0) {
-    const dec = (surf.ballFriction + env.k * sp * sp) * h;
-    const ns = sp - dec;
-    if (ns < B.roll.stopSpeed) { s.vx = 0; s.vz = 0; } else { s.vx *= ns / sp; s.vz *= ns / sp; }
+  if (td && td.active && s.z >= td.zMin && s.z <= td.zMax) { s.vx += td.px * h; s.vz += td.pz * h; }
+  let hr = h;                                   // 구르는 데 쓰는 시간
+  const ux = s.vx + s.wz * r; const uz = s.vz - s.wx * r;
+  const u = Math.hypot(ux, uz);
+  if (u > B.slipEps) {
+    const a = surf.slideDecel;
+    const hs = Math.min(h, u / (a * SLIP_RATE));
+    const nx = ux / u; const nz = uz / u;
+    const dv = a * hs; const dw = dv / (K_I * r);
+    s.vx -= nx * dv; s.vz -= nz * dv;
+    s.wz -= nx * dw; s.wx += nz * dw;
+    const sp = Math.hypot(s.vx, s.vz);
+    if (sp > 0) { const keep = Math.max(0, 1 - env.k * sp * hs); s.vx *= keep; s.vz *= keep; }
+    hr = h - hs;
+    if (hr > 0) syncRoll(s);                    // 미끄럼이 끝났다
+  }
+  if (hr > 0) {
+    const sp = Math.hypot(s.vx, s.vz);
+    if (sp > 0) {
+      let vx = s.vx; let vz = s.vz;
+      if (s.wy !== 0) {                         // 옆 가속 groundCurl · (ωy ŷ × v): 방향만 돌린다
+        const c = B.groundCurl * s.wy * hr;
+        vx = s.vx + c * s.vz; vz = s.vz - c * s.vx;
+        const m = Math.hypot(vx, vz);
+        vx *= sp / m; vz *= sp / m;
+      }
+      const ns = sp - (surf.ballFriction + env.k * sp * sp) * hr;
+      if (ns < B.roll.stopSpeed) { s.vx = 0; s.vz = 0; } else { s.vx = vx * (ns / sp); s.vz = vz * (ns / sp); }
+    }
+    syncRoll(s);
   }
   s.vy = 0;
   s.x += s.vx * h; s.z += s.vz * h;
   s.wy *= Math.exp(-B.spinDecayGround * h);
-  const roll = Math.hypot(s.vx, s.vz);
-  if (roll > 0) { const r = s.r * s.scale; s.wx = s.vz / r; s.wz = -s.vx / r; } else { s.wx = 0; s.wz = 0; }
 }
 
+/**
+ * 바운스 (3.3절). 수직: vy′ = e |vy|, e = ballBounce × 공 성격 × (1 − hardLoss · min(1, |vy| / hardVy)) (박힘 · 울퉁불퉁은 그대로).
+ * 수평: 접점 미끄럼 u 를 줄이는 충격량 J = min(μb (1 + e) |vy|, |u| kI / (1 + kI)) — 속도와 회전이 함께 바뀐다
+ * (앞구름이 많은 공은 튄 뒤 차고 나가고, 백스핀은 멈칫한다. 회전 없는 공은 전처럼 0.6 v 아래로는 느려지지 않는다).
+ */
 function bounce(match, s, env, ctx) {
   const r = s.r * s.scale;
-  const surf = ctx ? surfaceAt(match, s.x, s.z) : surfaceAt(match, s.x, s.z);
+  const surf = surfaceAt(match, s.x, s.z);
   const vyIn = Math.abs(s.vy);
-  let e = surf.ballBounce;
+  const BO = B.bounce;
+  let e = surf.ballBounce * env.eb * (1 - BO.hardLoss * Math.min(1, vyIn / BO.hardVy));
   let plug = false;
   const sand = pitchHazard(match, 'softSand');
   if (sand && vyIn >= sand.plugVy) { e = sand.plugBounce; plug = true; }
@@ -253,18 +380,15 @@ function bounce(match, s, env, ctx) {
     const vx = s.vx * c - s.vz * sn; const vz = s.vx * sn + s.vz * c;
     s.vx = vx; s.vz = vz;
   }
-  const sp = Math.hypot(s.vx, s.vz);
-  if (sp > 1e-9) {
-    const mu = B.bounce.frictionBase + B.bounce.frictionPerRoll * surf.ballFriction;
-    const delta = mu * (1 + e) * vyIn;
-    const ux = s.vx / sp; const uz = s.vz / sp;
-    const wBack = s.wx * -uz + s.wz * ux;          // ω · (v̂ × ŷ)
-    const vGrip = B.bounce.gripKeep * sp - B.bounce.gripSpin * r * wBack;
-    const ns = Math.max(0, Math.max(vGrip, sp - delta));
-    s.vx = ux * ns; s.vz = uz * ns;
+  const ux = s.vx + s.wz * r; const uz = s.vz - s.wx * r;
+  const u = Math.hypot(ux, uz);
+  if (u > 1e-9) {
+    const J = Math.min(surf.ballGrip * (1 + e) * vyIn, (u * K_I) / (1 + K_I));
+    const jx = (-J * ux) / u; const jz = (-J * uz) / u;
+    s.vx += jx; s.vz += jz;
+    s.wx -= jz / (K_I * r); s.wz += jx / (K_I * r);
   }
-  s.wy *= B.bounce.spinKeepSide;
-  s.wx *= B.bounce.spinKeepTop; s.wz *= B.bounce.spinKeepTop;
+  s.wy *= BO.spinKeepSide;
   s.y = r;
   s.vy = e * vyIn;
   s.bounces += 1;
@@ -277,9 +401,13 @@ function bounce(match, s, env, ctx) {
   if (s.vy < B.bounce.minVy) { s.vy = 0; s.grounded = true; s.rolling = true; }
 }
 
+/** 벽 · 골대 · 그물 · 석등 · 안전 투영이 속도를 꺾었다 — 땅에 붙은 공은 그 부분 스텝 끝에 새 속도의 구름 회전으로 맞춘다(되튄 뒤 다시 미끄러지며 느려지지 않게). */
+let HIT = false;
+
 function reflect(s, nx, ny, nz, e, tangentKeep) {
   const vn = s.vx * nx + s.vy * ny + s.vz * nz;
   if (vn >= 0) return 0;
+  HIT = true;
   let tx = s.vx - vn * nx; let ty = s.vy - vn * ny; let tz = s.vz - vn * nz;
   tx *= tangentKeep; ty *= tangentKeep; tz *= tangentKeep;
   const out = -vn < B.bounce.minVy ? 0 : -vn * e;
@@ -306,6 +434,7 @@ function netEvent(match, s, goal, ctx) {
 function netReflect(s, nx, ny, nz) {
   const vn = s.vx * nx + s.vy * ny + s.vz * nz;
   if (vn >= 0) return false;
+  HIT = true;
   NET_IN.x = s.vx; NET_IN.y = s.vy; NET_IN.z = s.vz;
   const keep = B.net.damp;
   const tx = (s.vx - vn * nx) * keep; const ty = (s.vy - vn * ny) * keep; const tz = (s.vz - vn * nz) * keep;
@@ -415,6 +544,7 @@ function bumpers(match, s, ctx) {
     if (vn >= 0) continue;
     const out = Math.max(h.minOutSpeed, -vn * h.restitution);
     s.vx += (-vn + out) * nx; s.vz += (-vn + out) * nz;
+    HIT = true;
     if (ctx) {
       emit(match, 'hazard', { kind: 'bumper', idx, stage: 'hit', x: it.x, z: it.z, r: h.radius, dx: nx, dz: nz, ticks: 0, victims: [], ball: true, cls: 'hazard' });
       applyFeel(match, 'hazard', { ball: true });
@@ -425,18 +555,20 @@ function bumpers(match, s, ctx) {
 /** 20.1절의 공 영역 밖이면 가장 가까운 면 안쪽으로 (속도 −0.4×). */
 export function projectLegal(match, s, real) {
   const r = s.r * s.scale;
+  HIT = false;
   let moved = false;
   let nxv = 0; let nzv = 0;
   if (s.y < r) { s.y = r; if (s.vy < 0) s.vy *= -0.4; }
-  if (Math.abs(s.z) > W - r) { const sz = Math.sign(s.z); s.z = sz * (W - r); if (s.vz * sz > 0) s.vz *= -0.4; moved = true; nzv = -sz; }
+  if (Math.abs(s.z) > W - r) { const sz = Math.sign(s.z); s.z = sz * (W - r); if (s.vz * sz > 0) { s.vz *= -0.4; HIT = true; } moved = true; nzv = -sz; }
   const ax = Math.abs(s.x);
   const sx = Math.sign(s.x);
   const inside = Math.abs(s.z) <= G.halfWidth - r && s.y <= G.height - r;
   if (ax > L - r && !inside) {
-    s.x = sx * (L - r); if (s.vx * sx > 0) s.vx *= -0.4; moved = true; nxv = -sx;
+    s.x = sx * (L - r); if (s.vx * sx > 0) { s.vx *= -0.4; HIT = true; } moved = true; nxv = -sx;
   } else if (ax > L + G.depth - r) {
-    s.x = sx * (L + G.depth - r); if (s.vx * sx > 0) s.vx *= -0.4; moved = true; nxv = -sx;
+    s.x = sx * (L + G.depth - r); if (s.vx * sx > 0) { s.vx *= -0.4; HIT = true; } moved = true; nxv = -sx;
   }
+  if (HIT) { HIT = false; if (s.grounded) syncRoll(s); }
   if (moved && real && Math.hypot(s.vx, s.vy, s.vz) > 1) {
     emit(match, 'ballWall', { x: s.x, y: s.y, z: s.z, nx: nxv, nz: nzv, speed: Math.hypot(s.vx, s.vy, s.vz), part: 'upper', cls: 'fence' });
   }
@@ -450,6 +582,7 @@ function freeTick(match, s, dtTotal, env, ctx) {
   for (let i = 0; i < n; i++) {
     const prevAx = Math.abs(s.x);
     const r = s.r * s.scale;
+    HIT = false;
     if (s.grounded && s.vy <= 0.01) {
       groundStep(s, h, env, surfaceAt(match, s.x, s.z));
     } else {
@@ -457,9 +590,11 @@ function freeTick(match, s, dtTotal, env, ctx) {
       airStep(s, h, env);
       if (s.y < r && s.vy < 0) bounce(match, s, env, ctx);
     }
+    s.wobT += h;
     posts(match, s, ctx);
     walls(match, s, prevAx, ctx);
     bumpers(match, s, ctx);
+    if (HIT) { HIT = false; if (s.grounded) syncRoll(s); }
     if (ctx && ctx.hooks) {
       if (ctx.hooks.capture(match)) return true;
       ctx.hooks.bodies(match);
@@ -472,44 +607,217 @@ function freeTick(match, s, dtTotal, env, ctx) {
 
 // ── 10단계 ─────────────────────────────────────────────────────────────────────
 
+// 가진 공 (3.5 · 3.6절). 서서 · 달리는 동안(idle · move)은 '터치': 공은 발로 친 속도로 혼자 구르고(감속 a = 바닥 slideDecel ×
+// decelScale, 회전 = 구름), 다음 터치 때 발 앞 gap m 에 닿도록 터치 틱에만 속도를 정한다. 그 밖의 상태와 떠 있는 공은 '붙임'(carry).
+//   core.touch     마지막 터치 뒤 지난 틱 (공의 시간)      core.touchPush  이번 터치가 계획한 주기(틱). 0 = 바로 첫 터치
+//   core.touchN    공을 얻은 뒤의 터치 수 (길게 치는 차례)  core.gather     공을 얻은 뒤 남은 '모으는' 틱 (거리 노출 · 놓침을 세지 않음)
+
+const PLAN = { x: 0, z: 0, yaw: 0 };
+
+/**
+ * 선수가 ticks 틱 뒤에 있을 자리와 몸 방향 → PLAN. 7단계(players.js locomote)를 그대로 앞으로 돌린다: 몸은 turn rad/s 로 스틱 쪽으로 돌고,
+ * 공을 가진 선수는 몸 방향으로 달리며(alongYaw), 속도는 가속 한계 안에서 목표 속도(core.pl.tvx/tvz)를 따라간다. 입력이 그대로라고 본다.
+ * (드리블하는 한 선수에 틱마다 한두 번, 길어야 60걸음.)
+ */
+function planOwner(match, p, ticks, traction) {
+  const pl = match.core.pl[p.id];
+  const tsp = Math.hypot(pl.tvx, pl.tvz);
+  const dt = 1 / 60;
+  let x = p.x; let z = p.z; let vx = p.vx; let vz = p.vz; let yaw = p.yaw;
+  const n = Math.max(0, Math.round(ticks));
+  for (let i = 0; i < n; i++) {
+    if (pl.turn > 0) yaw = approachAngle(yaw, pl.tyaw, pl.turn * dt);
+    let tvx = pl.tvx; let tvz = pl.tvz;
+    if (pl.alongYaw) { tvx = Math.sin(yaw) * tsp; tvz = Math.cos(yaw) * tsp; }
+    const sp = Math.hypot(vx, vz);
+    let acc;
+    if (tsp < 1e-3) acc = PA.decel;
+    else if (vx * tvx + vz * tvz < 0) acc = PA.brake;
+    else if (p.sprinting && sp > p.d.runSpeed) acc = PA.sprint;
+    else acc = PA.ground;
+    const maxDv = acc * traction * dt;
+    const dvx = tvx - vx; const dvz = tvz - vz;
+    const dv = Math.hypot(dvx, dvz);
+    if (dv <= maxDv || dv < 1e-9) { vx = tvx; vz = tvz; } else { vx += (dvx / dv) * maxDv; vz += (dvz / dv) * maxDv; }
+    x += vx * dt; z += vz * dt;
+  }
+  PLAN.x = x; PLAN.z = z; PLAN.yaw = yaw;
+}
+
+/** 터치 주기(틱): 터치 사이에 공이 swing m 더 앞서도록 T = √(8 swing / a). */
+function touchPeriod(a, swing, max) {
+  return clamp(Math.round(60 * Math.sqrt((8 * swing) / a)), DT.periodMin, max);
+}
+
+/**
+ * 주기를 줄여 터치 사이의 몸–공 거리가 lead 를 넘지 않게 한다. 지금 거리 g0 에서 다음 터치의 g1 로 가는 동안 거리는
+ * g(s) = g0 + (g1 − g0) s + (a T² / 2) s (1 − s) (s = 지난 비율) — 공이 이미 멀리 앞서 있으면 짧게 쳐서 당겨 온다.
+ */
+function fitPeriod(ticks, g0, g1, a, lead) {
+  let n = ticks;
+  for (let i = 0; i < 6 && n > DT.turnPeriod; i++) {
+    const T = n / 60;
+    const h = 0.5 * a * T * T;
+    const s = clamp(0.5 + (g1 - g0) / (2 * h), 0, 1);
+    if (g0 + (g1 - g0) * s + h * s * (1 - s) <= lead) break;
+    n = Math.max(DT.turnPeriod, Math.round(n * 0.75));
+  }
+  return n;
+}
+
+/** PLAN 의 발 앞 gap m 자리와 (bx, bz) 의 거리. */
+function planMiss(gap, bx, bz, r) {
+  const tx = clamp(PLAN.x + Math.sin(PLAN.yaw) * gap, -(L - 2 * r), L - 2 * r);
+  const tz = clamp(PLAN.z + Math.cos(PLAN.yaw) * gap, -(W - 2 * r), W - 2 * r);
+  return Math.hypot(tx - bx, tz - bz);
+}
+
+/**
+ * 공을 친다: ticks 틱 뒤 선수의 발 앞 gap m 에 닿는 속도 (감속 a). 그 전에 설 만큼 가까우면 — 또는 선수가 서 있으면(rest) —
+ * 그 자리에서 서는 속도(멈추는 터치: 공이 굴러와 발 앞에서 죽는다).
+ */
+function touchBall(match, p, b, ticks, gap, a, traction, rest) {
+  const core = match.core;
+  const r = ballRadius(b);
+  planOwner(match, p, ticks, traction);
+  const dx = clamp(PLAN.x + Math.sin(PLAN.yaw) * gap, -(L - 2 * r), L - 2 * r) - b.x;
+  const dz = clamp(PLAN.z + Math.cos(PLAN.yaw) * gap, -(W - 2 * r), W - 2 * r) - b.z;
+  const d = Math.hypot(dx, dz);
+  let v = 0;
+  if (d > 1e-4) {
+    const dt = 1 / 60;
+    v = (d + (a * dt * dt * ticks * (ticks + 1)) / 2) / (ticks * dt);
+    if (rest || v < a * ticks * dt) v = Math.sqrt(2 * a * d) + a * dt * 0.5;
+    v = Math.min(v, DT.maxSpeed);
+    b.vx = (dx / d) * v; b.vz = (dz / d) * v;
+  } else { b.vx = 0; b.vz = 0; }
+  core.touch = 0; core.touchPush = ticks; core.touchN += 1;
+}
+
+/** 붙임: 공 속도 = 선수 속도 + (몸 앞 off m − 공) · gain. cap 이면 끌림을 carry.pullMax 로 자른다(틱당 0.15 m). */
+function carry(p, b, dt, off, cap) {
+  const r = ballRadius(b);
+  const tx = clamp(p.x + Math.sin(p.yaw) * off, -(L - 2 * r), L - 2 * r);
+  const tz = clamp(p.z + Math.cos(p.yaw) * off, -(W - 2 * r), W - 2 * r);
+  let px = (tx - b.x) * DR.carry.gain; let pz = (tz - b.z) * DR.carry.gain;
+  if (cap) {
+    const m = Math.hypot(px, pz);
+    if (m > DR.carry.pullMax) { px *= DR.carry.pullMax / m; pz *= DR.carry.pullMax / m; }
+  }
+  b.vx = p.vx + px; b.vz = p.vz + pz;
+  b.x += b.vx * dt; b.z += b.vz * dt;
+}
+
+/** 서서 · 달리는 드리블의 한 틱: 터치할 때인지 보고(주기 · 계획이 어긋남), 공을 굴린다. */
+function touchStep(match, p, b, dt, surf) {
+  const core = match.core;
+  const pl = core.pl[p.id];
+  const r = ballRadius(b);
+  const a = surf.slideDecel * DT.decelScale;
+  const traction = surfaceAt(match, p.x, p.z).traction;
+  const moving = Math.hypot(pl.tvx, pl.tvz) > 1e-3;
+  const sprint = p.sprinting && p.speed > p.d.runSpeed * 0.9;
+  const gap = !moving ? DT.gapIdle : sprint ? DT.gapSprint : DT.gapRun;
+  core.touch += b.ts;
+  let due = core.touch >= core.touchPush;
+  if (!due && core.touch >= DT.fixMinTicks) {
+    // 계획한 터치 때 공이 있을 자리와 발 앞 자리가 어긋나는가 (방향을 바꿈 · 멈춤 · 출발)
+    const rem = core.touchPush - core.touch;
+    const sp = Math.hypot(b.vx, b.vz);
+    const t = Math.min(rem / 60, sp / a);
+    const go = sp > 1e-6 ? (sp * t - 0.5 * a * t * t) / sp : 0;
+    planOwner(match, p, rem, traction);
+    if (planMiss(gap, b.x + b.vx * go, b.z + b.vz * go, r) > DT.fixMiss) due = true;
+  }
+  if (due && !moving && p.speed < 0.5) {
+    // 서 있는 선수: 공이 발 앞에 서 있으면(또는 거기서 설 것이면) 건드리지 않는다
+    const sp = Math.hypot(b.vx, b.vz);
+    const go = sp > 1e-6 ? sp / (2 * a) : 0;
+    planOwner(match, p, 0, traction);
+    if (planMiss(gap, b.x + b.vx * go, b.z + b.vz * go, r) <= DT.restMiss) { due = false; core.touch = 0; core.touchPush = DT.turnPeriod; }
+  }
+  if (due) {
+    const turning = moving && pl.alongYaw && Math.abs(wrapAngle(pl.tyaw - p.yaw)) > DT.turnAngle;
+    let ticks;
+    if (core.touchPush <= 0 || turning || !moving) ticks = DT.turnPeriod;
+    else {
+      const g0 = Math.hypot(b.x - p.x, b.z - p.z);
+      if (!sprint) ticks = fitPeriod(touchPeriod(a, DT.swingRun, DT.periodMax), g0, gap, a, DT.leadRun);
+      else if (core.touchN % DT.longEvery === DT.longEvery - 1) ticks = fitPeriod(touchPeriod(a, DT.swingLong, DT.periodLongMax), g0, gap, a, DT.leadLong);
+      else ticks = fitPeriod(touchPeriod(a, DT.swingSprint, DT.periodMax), g0, gap, a, DT.leadSprint);
+    }
+    touchBall(match, p, b, ticks, gap, a, traction, !moving && p.speed < 0.5);
+    emit(match, 'touch', { by: p.id, x: b.x, z: b.z, sprint });
+  }
+  const sp = Math.hypot(b.vx, b.vz);
+  if (sp > 0) {
+    const ns = sp - a * dt;
+    if (ns <= 0) { b.vx = 0; b.vz = 0; } else { b.vx *= ns / sp; b.vz *= ns / sp; }
+  }
+  b.x += b.vx * dt; b.z += b.vz * dt;
+}
+
 function dribble(match) {
   const b = match.ball;
   const p = match.players[b.owner];
   const core = match.core;
   const dt = b.ts / 60;
   if (dt <= 0) return;
-  const sprint = p.sprinting && p.speed > p.d.runSpeed * 0.9;
-  const off = p.state === 'charge' || p.state === 'kick' ? DR.offsetCharge : sprint ? DR.offsetSprint : DR.offsetRun;
-  if (p.speed > 0.5) {
-    const period = sprint ? DR.touchPeriodSprint : DR.touchPeriodRun;
-    core.touch += p.ts;
-    if (core.touch >= period) {
-      core.touch -= period;
-      core.touchPush = sprint ? DR.touchPushSprint : DR.touchPushRun;
-      if (sprint) b.exposed = Math.max(b.exposed, DR.exposed.sprintTouchTicks);
-      emit(match, 'touch', { by: p.id, x: b.x, z: b.z, sprint });
-    }
-    core.touchPush = Math.max(0, core.touchPush - (DR.touchPushSprint / 9) * p.ts);
-  } else { core.touch = 0; core.touchPush = 0; }
   const r = ballRadius(b);
-  const fx = Math.sin(p.yaw); const fz = Math.cos(p.yaw);
-  const tx = clamp(p.x + fx * (off + core.touchPush), -(L - 2 * r), L - 2 * r);
-  const tz = clamp(p.z + fz * (off + core.touchPush), -(W - 2 * r), W - 2 * r);
-  b.vx = p.vx + (tx - b.x) * DR.followGain;
-  b.vz = p.vz + (tz - b.z) * DR.followGain;
-  b.vy = 0;
-  b.x += b.vx * dt; b.z += b.vz * dt; b.y = r;
-  b.grounded = true; b.rolling = true; b.bounces = 0;
-  const sp = Math.hypot(b.vx, b.vz);
-  if (sp > 0) { b.wx = b.vz / r; b.wz = -b.vx / r; } else { b.wx = 0; b.wz = 0; }
-  b.wy = 0;
+  const free = p.state === 'idle' || p.state === 'move';
+  const windup = p.state === 'charge' || p.state === 'kick';
+  if (core.gather > 0) core.gather = Math.max(0, core.gather - b.ts);
   if (b.exposed > 0) b.exposed = Math.max(0, b.exposed - b.ts);
+  if (b.y > r + AIR_EPS || b.vy > 0) {
+    // 떠 있는 가진 공 (가슴 · 허벅지로 받음): 몸 앞에 붙어 중력으로 떨어진다. 땅에 닿으면 첫 터치.
+    b.vy -= pitchOf(match).gravity * dt;
+    b.y += b.vy * dt;
+    carry(p, b, dt, DT.airOffset, true);
+    if (b.y <= r) { b.y = r; b.vy = 0; b.settle = 0; core.touch = 0; core.touchPush = 0; }
+    else b.settle = Math.max(1, b.settle - b.ts);
+  } else {
+    b.y = r; b.vy = 0; b.settle = 0;
+    if (!free) {
+      carry(p, b, dt, windup ? DR.offsetCharge : DR.offsetRun, windup);
+      core.touch = 0; core.touchPush = 0;
+    } else if (Math.hypot(b.x - p.x, b.z - p.z) > DT.reach) {
+      carry(p, b, dt, DT.gapRun, true);                      // 발이 닿지 않는 공(뺏은 직후): 끌어온다
+      core.touch = 0; core.touchPush = 0;
+    } else touchStep(match, p, b, dt, surfaceAt(match, b.x, b.z));
+  }
+  b.grounded = b.y <= r + AIR_EPS && b.vy <= 0;
+  b.rolling = b.grounded; b.bounces = 0;
+  if (b.grounded) syncRoll(b); else { b.wx = 0; b.wz = 0; }
+  b.wy = 0;
   projectLegal(match, b, false);
   const d = Math.hypot(b.x - p.x, b.z - p.z);
-  if (d > DR.controlRadius) {
+  if (free && b.grounded && d > DT.exposeLead && core.gather <= 0) b.exposed = Math.max(b.exposed, DT.exposeHold);
+  if (d > DR.controlRadius && core.gather <= 0) {
     core.lost += b.ts;
     if (core.lost >= DR.lostTicks) { core.lost = 0; dropBallFrom(match, p, 'lost'); }
   } else core.lost = 0;
+}
+
+/**
+ * 조절된 첫 터치 (3.6절) — 받은 틱에 ballGive 뒤에 부른다. 공은 그 자리에서 선수 속도 + (dx, dz) · s 로 나간다 ((dx, dz) = 단위 벡터)
+ * (s = clamp(cushion.k · rel, min, max), heavy 면 × heavyScale + 노출). cushion.ticks 틱 뒤부터 드리블 터치가 발 앞으로 가져온다.
+ * 떠 있는 공(가슴 · 허벅지)은 그 높이에서 vy = 0 으로 시작해 몸 앞에 붙어 떨어진다 — b.settle = 땅에 닿기까지의 틱.
+ */
+export function ballCushion(match, p, rel, dx, dz, heavy) {
+  const b = match.ball;
+  if (b.mode !== 'owned' || b.owner !== p.id) return;
+  const core = match.core;
+  const C = TR.cushion;
+  const r = ballRadius(b);
+  if (b.y > r + AIR_EPS) {
+    b.vy = 0;
+    b.settle = Math.max(1, Math.ceil(60 * Math.sqrt((2 * (b.y - r)) / pitchOf(match).gravity)));
+  } else {
+    const s = clamp(C.k * rel, C.min, C.max) * (heavy ? C.heavyScale : 1);
+    b.vx = p.vx + dx * s; b.vz = p.vz + dz * s;
+    core.touch = 0; core.touchPush = C.ticks;
+  }
+  if (heavy) b.exposed = Math.max(b.exposed, DR.exposed.trapTicks);
 }
 
 function held(match) {
@@ -525,6 +833,9 @@ function held(match) {
  * 7장 10단계. hooks = { capture(match) → bool, bodies(match) } — 받기 · 가로채기 · 골키퍼 잡기와 몸 (play 에서만).
  * play 가 아닌 단계에서는 그물 안 공 같은 연출 물리만 돈다 (난수 · 훅 없음).
  */
+const CTX_PLAY = { rng: true, hooks: null, netQuiet: true };
+const CTX_IDLE = { rng: false, hooks: null, netQuiet: true };
+
 export function stepBall(match, hooks) {
   const b = match.ball;
   const play = match.phase === 'play';
@@ -533,15 +844,16 @@ export function stepBall(match, hooks) {
   else if (b.mode === 'free') {
     const dt = b.ts / 60;
     if (dt > 0) {
-      const env = envOf(match);
-      const ctx = play ? { rng: true, hooks, netQuiet: true } : { rng: false, hooks: null, netQuiet: true };
-      freeTick(match, b, dt, env, ctx);
+      CTX_PLAY.hooks = hooks;
+      freeTick(match, b, dt, envOf(match, ENV_REAL), play ? CTX_PLAY : CTX_IDLE);
+      CTX_PLAY.hooks = null;
     }
     if (b.mode === 'free') {
       const sp = Math.hypot(b.vx, b.vy, b.vz);
       if (b.shot && b.grounded && sp < 2) b.shot = null;
       if (b.pass && sp < 0.5) b.pass = null;
       if (b.shot && b.shot.after > 0) b.shot.after = Math.max(0, b.shot.after - b.ts);
+      if (b.shot && b.wob) b.shot.wobble = wobbleNow(b);       // 그림의 흔들림 꼬리 (0…1)
     }
   }
   if (b.mode === 'free' || b.mode === 'special') projectLegal(match, b, play);
@@ -550,8 +862,12 @@ export function stepBall(match, hooks) {
 
 // ── 예측 ───────────────────────────────────────────────────────────────────────
 
+/** 예측용 사본. wob 는 읽기만 하므로(시계는 wobT) 같은 객체를 가리켜도 된다. */
 function copyBall(b) {
-  return { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wx: b.wx, wy: b.wy, wz: b.wz, r: b.r, scale: b.scale, grounded: b.grounded, rolling: b.rolling, bounces: b.bounces, wob: b.wob || null, settle: b.settle || 0 };
+  return {
+    x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wx: b.wx, wy: b.wy, wz: b.wz, r: b.r, scale: b.scale,
+    grounded: b.grounded, rolling: b.rolling, bounces: b.bounces, wob: b.wob || null, wobT: b.wobT || 0, settle: b.settle || 0,
+  };
 }
 
 /** ticks 뒤의 공 위치를 out{x,y,z} 에. 상태를 고치지 않는다. 자유 공이 아니면 지금 자리. */
@@ -560,7 +876,7 @@ export function predictBall(match, ticks, out) {
   out.x = b.x; out.y = b.y; out.z = b.z;
   if (b.mode !== 'free' || ticks <= 0) return out;
   const s = copyBall(b);
-  const env = envOf(match);
+  const env = envOf(match, ENV_PRED);
   const n = Math.min(Math.round(ticks), 1200);
   for (let i = 0; i < n; i++) freeTick(match, s, 1 / 60, env, null);
   out.x = s.x; out.y = s.y; out.z = s.z;
@@ -575,7 +891,7 @@ export function predictPath(match, ticks, every, out) {
   const b = match.ball;
   if (b.mode !== 'free' || ticks <= 0) return 0;
   const s = copyBall(b);
-  const env = envOf(match);
+  const env = envOf(match, ENV_PRED);
   const n = Math.min(Math.round(ticks), 1200);
   const k = Math.max(1, Math.round(every));
   let c = 0;
@@ -592,15 +908,18 @@ export function predictPath(match, ticks, every, out) {
 /**
  * 가상의 자유 공을 state = { x, y, z, vx, vy, vz, wx, wy, wz } 에서 ticks 틱 적분한 자리를 out{x,y,z} 에 (예측과 같은 적분기 ·
  * 바람 · 조수, 사건 · 난수 없음). 공의 상태를 고치지 않는다 — 크로스의 발사 속도를 푸는 데 쓴다 (actions.releaseCross).
+ * state.wob = { A0, p1, p2, p3 } 을 주면 무회전 흔들림을 넣은 길(찬 순간부터), opts = { wobble: false } 면 흔들림을 끈 길
+ * (슛 각도를 풀 때 — 슈터도 흔들림을 모른다, 5.2.3절).
  */
-export function simulateLaunch(match, state, ticks, out) {
+export function simulateLaunch(match, state, ticks, out, opts) {
   const b = match.ball;
   const s = {
     x: state.x, y: state.y, z: state.z, vx: state.vx, vy: state.vy, vz: state.vz,
     wx: state.wx || 0, wy: state.wy || 0, wz: state.wz || 0, r: b.r, scale: b.scale, grounded: false, rolling: false, bounces: 0,
-    wob: state.wob || null, settle: 0,
+    wob: state.wob || null, wobT: 0, settle: 0,
   };
-  const env = envOf(match);
+  const env = envOf(match, ENV_PRED);
+  if (opts && opts.wobble === false) env.wob = false;
   const n = Math.min(Math.max(0, Math.round(ticks)), 1200);
   for (let i = 0; i < n; i++) freeTick(match, s, 1 / 60, env, null);
   out.x = s.x; out.y = s.y; out.z = s.z;
@@ -612,7 +931,7 @@ export function ballLanding(match, out) {
   const b = match.ball;
   if (b.mode !== 'free' || b.grounded) return false;
   const s = copyBall(b);
-  const env = envOf(match);
+  const env = envOf(match, ENV_PRED);
   for (let t = 1; t <= 900; t++) {
     const before = s.bounces;
     const wasAir = !s.grounded;

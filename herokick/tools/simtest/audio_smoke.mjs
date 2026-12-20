@@ -16,6 +16,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const AUDIO_INDEX = pathToFileURL(path.join(ROOT, 'src/audio/index.js')).href;
+const AUDIO_MATCHFX = pathToFileURL(path.join(ROOT, 'src/audio/matchfx.js')).href;   // AudioSys 의 경기 반쪽 (load 가 받아 건다)
 
 // ── 덮기 시작 (소리 모듈을 들여오기 전에) ─────────────────────────────────────
 
@@ -176,8 +177,25 @@ void realSetInterval;
 const sim = await import(pathToFileURL(path.join(ROOT, 'src/sim/index.js')).href);
 const { EVENT_TYPES, SPECIAL_PHASE_FIELDS } = await import(pathToFileURL(path.join(ROOT, 'tools/schema.mjs')).href);
 const { t: textT } = await import(pathToFileURL(path.join(ROOT, 'src/ui/text.js')).href);
-const { AudioSys } = await import(AUDIO_INDEX);
-const { SFX_NAMES } = await import(pathToFileURL(path.join(ROOT, 'src/audio/sfx.js')).href);
+const { AudioSys, loadMatchAudio } = await import(AUDIO_INDEX);
+const { SFX_NAMES, RECIPES, MATCH_SFX } = await import(pathToFileURL(path.join(ROOT, 'src/audio/sfx.js')).href);
+// 경기의 반쪽이 걸리기 전 (타이틀 · 메뉴): 사건은 흘려보내고, 관중 상태는 쉬는 모습, 경기의 조리법은 아직 없다
+{
+  const early = new AudioSys({ bus: null, settings: null });
+  if (typeof early._onEvent === 'function') throw new Error('경기의 반쪽(matchfx.js)이 타이틀까지의 길에 있음');
+  if (MATCH_SFX.some((n) => RECIPES[n])) throw new Error('경기의 조리법(sfx_match.js)이 타이틀까지의 길에 있음');
+  early.onEvent({ type: 'shot', by: 2, team: 0 }, null);
+  early.sync(null);
+  early._pump();
+  if (early.crowdState().stage !== 'idle' || early.info().crowdReact.stage !== 'idle') throw new Error('걸리기 전의 관중 상태가 idle 이 아님');
+  early.dispose();
+}
+if (!(await loadMatchAudio())) throw new Error('경기의 반쪽을 받지 못함');
+{
+  const { MATCH_RECIPE_NAMES } = await import(pathToFileURL(path.join(ROOT, 'src/audio/sfx_match.js')).href);
+  if (MATCH_RECIPE_NAMES.join() !== [...MATCH_SFX].sort().join()) throw new Error('sfx.js 의 MATCH_SFX 가 sfx_match.js 의 조리법 이름과 다름');
+  for (const n of SFX_NAMES) if (!RECIPES[n]) throw new Error('조리법이 없는 이름: ' + n);
+}
 const { MUSIC_IDS } = await import(pathToFileURL(path.join(ROOT, 'src/audio/music.js')).href);
 const { ANNOUNCER_KEYS } = await import(pathToFileURL(path.join(ROOT, 'src/audio/voice.js')).href);
 
@@ -584,6 +602,270 @@ await guard('공개 API', async () => {
   globalThis.window.AudioContext = save;
 });
 
+// ── 5. 타격감 소리 줄기 (FEEL_SPEC F-06 · F-10 · F-14 · F-28 · F-32 · F-37) ───────────────────────
+
+await guard('타격감 소리', async () => {
+  const { BALANCE } = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
+  const { STINGER_IDS } = await import(pathToFileURL(path.join(ROOT, 'src/audio/music.js')).href);
+  const L = BALANCE.field.halfLength;
+  const NEW_SOUNDS = ['shot_tap', 'shot_half', 'shot_full', 'shot_over', 'pass_ground', 'pass_firm', 'pass_through', 'pass_lob', 'pass_cross', 'kick_clear', 'chip',
+    'kick_overhead', 'head_shot', 'touch', 'loose_pop', 'steal_light', 'tackle_clean', 'gk_block', 'smother', 'net_swish', 'near_whoosh', 'gk_dive', 'getup',
+    'curve_whistle', 'knuckle_flutter', 'charge_start', 'charge_ching', 'charge_over', 'charge_auto', 'charge_cancel', 'edge_riser', 'pass_aim', 'one_two', 'beat',
+    'ui_freeze_tick', 'crowd_swell', 'crowd_wow', 'crowd_oh', 'crowd_aah', 'crowd_uh', 'crowd_applause', 'crowd_murmur', 'crowd_radio', 'crowd_rumble', 'crowd_drums', 'crowd_shout'];
+  for (const n of NEW_SOUNDS) if (!SFX_NAMES.includes(n)) fail('새 소리 ' + n + ' 의 조리법이 없음');
+  for (const [cls, c] of Object.entries(BALANCE.feel.classes)) {
+    if (c.sound && !['sp_launch', 'sp_hit', 'bounce'].includes(c.sound) && !SFX_NAMES.includes(c.sound)) fail('등급 ' + cls + ' 의 소리 ' + c.sound + ' 가 없음');
+  }
+
+  // 경기 모양을 얕게 베껴 칸만 바꾼다 (소리 층은 읽기만 한다)
+  const shape = (m, over = {}) => ({ ...m, players: m.players.map((p) => ({ ...p, buf: { ...p.buf } })), ball: { ...m.ball }, time: { ...m.time }, clock: { ...m.clock }, score: [...m.score], teams: m.teams.map((t) => ({ ...t })), ...over });
+  const ctx = makeCtx();
+  ctx.input = { lastDevice: 'kb' };
+  ctx.quality = { name: 'low' };
+  const seen = [];
+  ctx.bus.on('crowd:react', (p) => seen.push(p.stage + ':' + p.kind));
+  const audio = new AudioSys(ctx);
+
+  // 잠금 전에도 관중 반응의 상태는 돈다 (관중 그림이 읽는다)
+  const m0 = shape(matchHuman);
+  audio.begin(m0);
+  audio.onEvent({ type: 'shot', by: 2, team: 0, speed: 24, onTarget: true, tick: m0.tick }, m0);
+  if (audio.crowdState().stage !== 'hope') fail('잠금 전: 슛에 기대(hope) 상태가 서지 않음');
+  audio.onEvent({ type: 'goal', team: 0, scorer: 2, own: false, score: [1, 0], tick: m0.tick }, m0);
+  if (audio.crowdState().kind !== 'goal' || seen.join(' ') !== 'hope:hope result:goal') fail('잠금 전: 관중 반응 버스가 hope → goal 이 아님: ' + seen.join(' '));
+  if (audio.stinger('goal') !== -1) fail('잠금 전 stinger 가 −1 이 아님');
+
+  await audio.unlock();
+  audio.begin(m0);
+  const played = [];
+  const play0 = audio.play.bind(audio);
+  audio.play = (name, o) => { played.push(name); return play0(name, o); };
+  const reacts = [];
+  const react0 = audio.crowd.react.bind(audio.crowd);
+  audio.crowd.react = (k, l) => { reacts.push(k); return react0(k, l); };
+  const step = (sec = 0.05) => { audio.ac.advance(sec); };
+  const send = (ev, m = m0) => { played.length = 0; reacts.length = 0; audio.onEvent({ tick: m.tick, ...ev }, m); step(); return played.slice(); };
+  const kick = (o) => ({ type: 'kick', by: 2, team: 0, foot: 'R', x: 5, y: 0.3, z: 0, speed: 20, ...o });
+
+  // 슛 5단계 · 패스 종류는 서로 다른 소리 (A2)
+  const bands = ['tap', 'half', 'full', 'over'].map((band) => send(kick({ kind: 'shot', cls: 'kick_shot', mag: 0.5, band }))[0]);
+  bands.push(send(kick({ kind: 'shot', cls: 'kick_perfect', mag: 0.8, band: 'perfect' }))[0]);
+  if (new Set(bands).size !== 5 || bands.includes(undefined)) fail('슛 5단계의 소리가 서로 다르지 않음: ' + bands.join(','));
+  if (send(kick({ kind: 'shot', cls: 'kick_shot', mag: 0.5 }))[0] !== 'kick_hard') fail('band 없는 슛은 옛 소리(kick_hard)여야 함');
+  const passes = ['ground', 'firm', 'through', 'lob', 'chip'].map((kind) => send(kick({ kind, cls: 'kick_pass' }))[0]);
+  m0.ball.pass = { kind: 'cross' };
+  passes.push(send(kick({ kind: 'lob', cls: 'kick_pass' }))[0]);
+  m0.ball.pass = null;
+  if (new Set(passes).size !== 6 || passes.includes(undefined)) fail('패스 종류의 소리가 서로 다르지 않음: ' + passes.join(','));
+  if (send(kick({ kind: 'kickoff', cls: 'kick_pass' }))[0] !== 'kick_soft') fail('모르는 패스 종류는 등급의 소리(kick_soft)여야 함');
+  if (!send({ type: 'ballPost', x: L, y: 2.4, z: 0, goal: 1, part: 'bar', speed: 20, cls: 'post' }).includes('post_clang')) fail('크로스바 소리 없음');
+  ctx.input.lastDevice = 'pad';
+  send(kick({ kind: 'volley', cls: 'volley', mag: 0.8 }));
+  ctx.input = null;
+  send(kick({ kind: 'volley', cls: 'volley', mag: 0.8 }));
+  ctx.input = { lastDevice: 'kb' };
+  send({ type: 'hit', attacker: 7, victim: 8, kind: 'hook', x: 0, z: 0, cls: 'heavy' });   // 사람이 끼지 않은 타격
+  send({ type: 'hit', attacker: 7, victim: m0.teams[0].ctrl, kind: 'hook', x: 0, z: 0, cls: 'heavy' });
+
+  // A3: 새 사건마다 소리(또는 관중 반응)가 하나는 난다
+  const A3 = {
+    net: { type: 'net', goal: 1, x: L, y: 1, z: 0, speed: 8 }, gkDive: { type: 'gkDive', gk: 5, side: 'L', h: 'mid' }, getup: { type: 'getup', by: 6, mashed: 1 },
+    getup0: { type: 'getup', by: 6, mashed: 0 }, curve: { type: 'curve', by: 2, side: 1, top: 0.5 }, loose: { type: 'loose', by: 2, cause: 'hit', x: 0, y: 0, z: 0 },
+    touch: { type: 'touch', by: m0.teams[0].ctrl, x: 0, z: 0, sprint: true }, touchAi: { type: 'touch', by: 8, x: 0, z: 0, sprint: false }, edge: { type: 'edge', by: 2, team: 0, x: L - 1, y: 1, z: 2 },
+    passAim: { type: 'passAim', by: m0.teams[0].ctrl, to: 3, kind: 'ground' }, oneTwo: { type: 'oneTwo', a: 2, b: 3, x: 0, z: 0 }, beat: { type: 'beat', by: 2, victim: 7, how: 'dribble' },
+    smother: { type: 'save', gk: 5, kind: 'smother', by: 2, x: L - 2, y: 0.3, z: 0, speed: 8 }, chip: { type: 'shot', by: 2, team: 0, style: 'chip', speed: 14, onTarget: false },
+    knuckle: { type: 'shot', by: 2, team: 0, style: 'knuckle', speed: 26, onTarget: true }, nearMiss: { type: 'nearMiss', by: 2, team: 0, part: 'wide', dist: 0.6, x: L, y: 1, z: 3.4, cls: 'near_miss' },
+  };
+  for (const [k, ev] of Object.entries(A3)) {
+    audio.ac.advance(1.5);
+    const names = send(ev);
+    if (!names.length && !reacts.length) fail('A3: ' + k + ' 사건에 소리가 없음');
+  }
+  send({ type: 'passAim', by: 8, to: 9, kind: 'ground' });     // 상대의 겨냥은 들리지 않는다
+  if (played.length) fail('상대 팀의 passAim 에 소리가 남');
+
+  // 슛 게이지: 시작 음 → pf 에 들어서는 바로 그 틱의 '칭' → 넘침 · 자동 · 취소
+  const who = m0.teams[0].ctrl;
+  const cm = shape(m0);
+  cm.players[who].state = 'charge';
+  cm.players[who].x = L - 6 * cm.teams[0].dir * cm.teams[0].dir;
+  cm.players[who].x = (L - 6) * cm.teams[0].dir;
+  if (!send({ type: 'shotCharged', by: who, stage: 'start', pf: 40, pt: 46 }, cm).includes('charge_start')) fail('충전 시작 음이 없음');
+  if (!reacts.includes('charge')) fail('상대 진영에서의 충전에 관중이 부풀지 않음');
+  const chings = [];
+  for (const tk of [38, 39, 40, 41, 42]) { played.length = 0; cm.players[who].stateTick = tk; audio.sync(cm, 1, {}); if (played.includes('charge_ching')) chings.push(tk); step(); }
+  if (chings.join(',') !== '40') fail("'칭' 이 pf(40) 틱에 한 번이 아님: [" + chings.join(',') + ']');
+  if (send({ type: 'shotCharged', by: who, stage: 'perfect', pf: 40, pt: 46 }, cm).includes('charge_ching')) fail("상태로 이미 낸 '칭' 을 사건에서 또 냄");
+  if (!send({ type: 'shotCharged', by: who, stage: 'over', pf: 40, pt: 46 }, cm).includes('charge_over')) fail('넘침 경고음이 없음');
+  if (!send({ type: 'shotCharged', by: who, stage: 'auto', pf: 40, pt: 46 }, cm).includes('charge_auto')) fail('자동 발사음이 없음');
+  cm.players[8].state = 'charge';
+  send({ type: 'shotCharged', by: 8, stage: 'start' }, cm);                           // AI 의 충전 (자기 진영, pf 없는 옛 사건)
+  audio.sync(cm, 1, {});
+  if (!send({ type: 'shotCharged', by: 8, stage: 'perfect', pf: 40, pt: 46 }, cm).includes('charge_ching')) fail("사건의 '칭' 이 없음");
+  send({ type: 'shotCharged', by: 8, stage: 'start', pf: 40, pt: 46 }, cm);
+  send(kick({ by: 8, team: 1, kind: 'shot', cls: 'kick_shot', band: 'half' }), cm);   // 찼다: 충전 음을 끊는다
+  send({ type: 'shotCharged', by: who, stage: 'start', pf: 40, pt: 46 }, cm);
+  if (!send({ type: 'shotCharged', by: who, stage: 'cancel', pf: 40, pt: 46 }, cm).includes('charge_cancel')) fail('취소음이 없음');
+  send({ type: 'shotCharged', by: who, stage: 'start', pf: 40, pt: 46 }, cm);
+  cm.players[who].state = 'free';
+  audio.sync(cm, 1, {});                                                              // 충전이 풀렸다
+  if (!send({ type: 'shotCharged', by: who, stage: 'perfect', pf: 40, pt: 46 }, cm).includes('charge_ching')) fail("충전 상태를 읽지 못한 경기(회전목마 등)에서 사건의 '칭' 이 없음");
+  if (send({ type: 'shotCharged', by: who, stage: 'perfect', pf: 40, pt: 46 }, cm).includes('charge_ching')) fail("'칭' 이 한 충전에 두 번 남");
+  send({ type: 'shotCharged', by: who, stage: 'start', pf: 40, pt: 46 }, cm);
+  send({ type: 'shotCharged', by: who, stage: 'start', pf: 40, pt: 46 }, shape(cm, { players: [] }));
+
+  // 정지 중 누름의 딸깍 (F-37): 선입력이 차오른 프레임, 정지 · 연출 중에만
+  const fm = shape(m0);
+  const press = (hitStop, cine, key) => { played.length = 0; fm.time.hitStop = hitStop; fm.cine = cine; fm.players[who].buf[key] = 8; audio.sync(fm, 1, {}); fm.players[who].buf[key] = 0; audio.sync(fm, 1, {}); step(); return played.includes('ui_freeze_tick'); };
+  audio.sync(fm, 1, {});
+  if (press(0, null, 'a')) fail('정지가 아닌데 누름 딸깍이 남');
+  if (!press(6, null, 'a')) fail('정지 중 누름에 딸깍이 없음');
+  if (!press(0, { kind: 'cutin' }, 's')) fail('연출 중 누름에 딸깍이 없음');
+  audio.sync(shape(m0, { teams: null }), 1, {});
+  audio.sync(null, 1, {});
+
+  // 관중 두 단계 (F-10): 기대 → 결과는 반드시, 문은 같은 종류끼리만
+  const rm = shape(m0);
+  const at = (t) => { rm.tick = t; return rm; };
+  const expect = (label, got, want) => { if (got.join(',') !== want) fail('관중 ' + label + ': [' + got.join(',') + '] ≠ [' + want + ']'); };
+  let T0 = rm.tick + 1000;
+  const shot = { type: 'shot', by: 2, team: 0, speed: 26, onTarget: true };
+  for (const [res, want] of [[{ type: 'save', gk: 5, kind: 'catch' }, 'catch'], [{ type: 'save', gk: 5, kind: 'parry' }, 'parry'], [{ type: 'save', gk: 5, kind: 'block', cls: 'gk_block' }, 'block'],
+    [{ type: 'save', gk: 5, kind: 'parry', super: true }, 'superSave'], [{ type: 'save', gk: 5, kind: 'odd' }, 'catch'], [{ type: 'catch', gk: 5, from: 'shot', cls: 'gk_catch' }, 'catch'], [{ type: 'parry', gk: 5, cls: 'gk_parry' }, 'parry'],
+    [{ type: 'ballPost', x: L, y: 1, z: 2.75, part: 'post', cls: 'post' }, 'post'], [{ type: 'nearMiss', by: 2, part: 'wide', dist: 0.5, cls: 'near_miss' }, 'nearMiss'],
+    [{ type: 'ballBody', victim: 7, by: 2, block: true, cls: 'body_block' }, 'block'], [{ type: 'ballWall', x: L, y: 1, z: 3.5, part: 'fence', cls: 'fence' }, 'nearMiss'],
+    [{ type: 'ballWall', x: L, y: 1, z: 9, part: 'fence', cls: 'fence' }, 'miss'], [{ type: 'ballWall', x: L, y: 1, z: 1, part: 'fence', cls: 'fence' }, 'nearMiss'],
+    [{ type: 'clash', stage: 'result', result: 'parry', cls: 'clash' }, 'parry'], [{ type: 'goal', team: 1, scorer: 7, own: false, score: [0, 1] }, 'awayGoal'], [{ type: 'goal', team: 0, scorer: 7, own: true, score: [0, 2] }, 'ownGoal']]) {
+    T0 += 20;                                    // 앞 결과에서 0.33초 뒤 — 옛 공용 문(0.8 · 1.2초)이면 삼켜졌다
+    send(shot, at(T0)); expect('기대', reacts, 'hope');
+    send(res, at(T0 + 18)); expect(res.type + (res.kind ? ':' + res.kind : ''), reacts.filter((k) => k !== 'heavy'), want);
+  }
+  // 기대 없이 같은 종류가 잇따르면 한 번만, 다른 종류는 막지 않는다
+  T0 += 500;
+  send({ type: 'ballPost', x: L, y: 1, z: 2.75, part: 'post', cls: 'post' }, at(T0)); expect('골대 1', reacts, 'post');
+  send({ type: 'ballPost', x: L, y: 1, z: 2.75, part: 'post', cls: 'post' }, at(T0 + 10)); expect('골대 2 (문)', reacts, '');
+  send({ type: 'save', gk: 5, kind: 'catch' }, at(T0 + 12)); expect('골대 뒤 캐치', reacts, 'catch');
+  send({ type: 'catch', gk: 5, from: 'shot', cls: 'gk_catch' }, at(T0 + 12)); expect('같은 틱의 catch 사건', reacts, '');
+  send({ type: 'parry', gk: 5, cls: 'gk_parry' }, at(T0 + 12)); expect('같은 틱의 parry 사건', reacts, '');
+  send({ type: 'catch', gk: 5, from: 'pass', cls: 'gk_catch' }, at(T0 + 200)); expect('패스를 잡음', reacts, '');
+  send({ type: 'ballBody', victim: 7, by: 2, block: true, cls: 'body_block' }, at(T0 + 210)); expect('기대 없는 몸막기', reacts, '');
+  send({ type: 'ballWall', x: L, y: 1, z: 3, part: 'fence', cls: 'fence' }, at(T0 + 220)); expect('기대 없는 벽', reacts, '');
+  send({ type: 'nearMiss', by: 2, part: 'wide', dist: 0.5, cls: 'near_miss' }, at(T0 + 300)); expect('아까운 슛', reacts, 'nearMiss');
+  send({ type: 'nearMiss', by: 2, part: 'wide', dist: 0.5, cls: 'near_miss' }, at(T0 + 310)); expect('아까운 슛 겹침', reacts, '');
+  // 탄식한 공이 뒤 울타리에 닿으면 웅성임으로 가라앉는다 — 한 번, 상태는 탄식 그대로
+  send({ type: 'ballWall', x: L, y: 1, z: 3.4, part: 'fence', cls: 'fence' }, at(T0 + 311)); expect('탄식 뒤 울타리', reacts, 'settle');
+  if (audio.crowdState().kind !== 'nearMiss') fail('탄식 뒤 울타리: 관중 상태가 nearMiss 가 아님 (' + audio.crowdState().kind + ')');
+  send({ type: 'ballWall', x: L, y: 0.4, z: 3.8, part: 'fence', cls: 'fence' }, at(T0 + 316)); expect('울타리 두 번째', reacts, '');
+  send({ type: 'special', phase: 'release', kind: 'shot', team: 0, by: 2, id: 'x', element: 'fire', cls: 'special_release' }, at(T0 + 400)); expect('필살 슛 (조용한 기대)', reacts, 'special');
+  send({ type: 'edge', by: 2, team: 0, x: L - 1, y: 1, z: 2 }, at(T0 + 402)); expect('필살 뒤 테두리 (숨 죽임)', reacts, 'edge');
+  send({ type: 'edge', by: 2, team: 0, x: L - 1, y: 1, z: 2 }, at(T0 + 403)); expect('테두리 겹침 (한 기대에 한 번)', reacts, '');
+  send({ type: 'kickoff', team: 0, period: 9 }, at(T0 + 410));
+  send({ type: 'edge', by: 2, x: L - 1, y: 1, z: 2 }, at(T0 + 500)); expect('테두리 예고', reacts, 'hope');
+  // 상태에서: 슛 사건 없이 골문으로 날아가는 공 → 기대, 골라인 밖으로 → 빗나감 / 아무 일 없음 → 가라앉음
+  const fly = (t, o) => { reacts.length = 0; Object.assign(rm.ball, { owner: -1, x: 0, y: 0.5, z: 0, vx: 0, vy: 0, vz: 0 }, o); rm.tick = t; rm.phase = 'play'; audio.sync(rm, 1, {}); step(); return reacts.slice(); };
+  T0 += 1000;
+  fly(T0, { x: L - 8, z: 3.4, vx: 26 });                    // 앞의 테두리 기대가 아직 걸려 있다 → 가라앉음부터
+  expect('시간 초과', reacts, 'settle');
+  expect('날아가는 공', fly(T0 + 40, { x: L - 8, z: 3.4, vx: 26 }), 'hope');
+  expect('같은 공 (한 번만)', fly(T0 + 41, { x: L - 7.5, z: 3.4, vx: 26 }), '');
+  expect('골라인 직전 (숨 죽임)', fly(T0 + 50, { x: L - 3.5, z: 3.4, vx: 26 }), 'edge');
+  expect('숨 죽임은 한 번', fly(T0 + 52, { x: L - 2.6, z: 3.4, vx: 26 }), '');
+  expect('골라인 밖 (아까움)', fly(T0 + 58, { x: L - 0.1, z: 3.4, vx: 26 }), 'nearMiss');
+  expect('바로 뒤', fly(T0 + 59, { x: L - 2, z: 3.4, vx: -20 }), '');
+  expect('반대 골문 쪽', fly(T0 + 200, { x: -(L - 8), z: -1, vx: -22 }), 'hope');
+  expect('멀리 벗어남', fly(T0 + 215, { x: -(L - 0.1), z: -9, vx: -22 }), 'miss');
+  expect('느린 공', fly(T0 + 400, { x: L - 8, z: 0, vx: 6 }), '');
+  expect('먼 공', fly(T0 + 401, { x: 0, z: 0, vx: 30 }), '');
+  expect('골문을 벗어난 방향', fly(T0 + 402, { x: L - 8, z: 0, vx: 20, vz: 30 }), '');
+  expect('주인이 있는 공', fly(T0 + 403, { x: L - 8, z: 0, vx: 26, owner: 2 }), '');
+  expect('다시 날아감', fly(T0 + 500, { x: L - 8, z: 0, vx: 26 }), 'hope');
+  expect('아직 기다림', fly(T0 + 520, { x: L - 4, z: 0, vx: 2 }), '');
+  expect('되감긴 틱', fly(T0 + 400, { x: L - 4, z: 0, vx: 2 }), '');
+  expect('다시 날아감 2', fly(T0 + 600, { x: L - 8, z: 0, vx: 26 }), 'hope');
+  rm.phase = 'goal'; rm.tick = T0 + 700; audio.sync(rm, 1, {});
+  rm.phase = 'kickoff'; rm.tick = T0 + 800; audio.sync(rm, 1, {}); audio.sync(rm, 1, {});
+  audio.sync(shape(rm, { ball: null }), 1, {});
+  if (!seen.includes('result:nearMiss') || !seen.includes('result:settle')) fail("bus 'crowd:react' 에 결과가 다 나가지 않음");
+
+  // 막판 (F-19): 마지막 60초 타악 층 + 박수, 마지막 30초 빠르기 +6%. 스팅어 (F-32)
+  const lm = shape(m0, { phase: 'play', period: 2 });
+  lm.score = [1, 1];
+  const left = (sec) => { lm.clock.limit = 6000; lm.clock.ticks = 6000 - sec * 60; audio.sync(lm, 1, {}); for (let i = 0; i < 30; i++) { audio.ac.advance(0.1); pumpTimers(); } return audio.info(); };
+  if (left(90).late !== 0) fail('90초 남았는데 막판');
+  if (left(50).late !== 1 || !(audio.info().music.intensity >= 0.8)) fail('마지막 60초에 타악 층이 붙지 않음');
+  if (left(20).late !== 2 || !(audio.info().music.tempo > 1.04)) fail('마지막 30초에 빠르기가 오르지 않음 (' + audio.info().music.tempo + ')');
+  lm.score = [3, 0];
+  if (left(20).late !== 0 || audio.info().music.tempo > 1.02) fail('점수 차가 큰데 막판');
+  lm.score = [1, 1];
+  left(20);
+  audio.onEvent({ type: 'clock', kind: 'count', secondsLeft: 9 }, lm);
+  for (let i = 0; i < 30; i++) { audio.ac.advance(0.1); pumpTimers(); }
+  if (!(audio.info().music.tempo > 1.04)) fail('마지막 10초 초입에 빠르기가 도로 떨어짐');
+  audio.onEvent({ type: 'whistle', kind: 'full' }, lm);
+  for (const id of STINGER_IDS) { if (!(audio.stinger(id) > 0)) fail('스팅어 ' + id + ' 가 나지 않음'); audio.ac.advance(1.3); }
+  if (audio.stinger('no_such_stinger') !== -1) fail('모르는 스팅어가 −1 이 아님');
+  // 골의 스팅어: 역전골 · 연계 골 · 골든골
+  const stings = [];
+  const st0 = audio.stinger.bind(audio);
+  audio.stinger = (k, l) => { stings.push(k); return st0(k, l); };
+  const goal = (team, score, more) => { stings.length = 0; audio.onEvent({ type: 'goal', team, scorer: team ? 7 : 2, own: false, score, tick: 50000, cls: 'goal', x: L, y: 1, z: 0, ...more }, m0); audio.ac.advance(3); return stings.join(','); };
+  if (goal(1, [0, 1]) !== 'goal') fail('첫 골의 스팅어가 goal 이 아님');
+  if (goal(0, [1, 1]) !== 'goal') fail('동점골의 스팅어가 goal 이 아님');
+  if (goal(0, [2, 1]) !== 'comeback') fail('역전골의 스팅어가 comeback 이 아님');
+  audio.onEvent({ type: 'oneTwo', a: 2, b: 3, x: 0, z: 0, tick: 49900 }, m0);
+  if (goal(0, [3, 1]) !== 'combo') fail('원투 뒤 골의 스팅어가 combo 가 아님');
+  if (goal(0, [4, 1], { golden: true }) !== 'golden') fail('골든골의 스팅어가 golden 이 아님');
+  if (goal(0, [4, 1], { own: true }) !== '') fail('자책골에 스팅어가 남');
+  goal(0, null, { tick: 90000 });
+  audio.stinger = st0;
+
+  // 골든골의 심장 박동: 경기 중에만
+  const nodes0 = audio.ac._nodes ? audio.ac._nodes : 0;
+  const gm = shape(m0, { phase: 'play', period: 3 });
+  audio.onEvent({ type: 'golden', stage: 1 }, gm);
+  for (let i = 0; i < 60; i++) { audio.ac.advance(0.05); pumpTimers(); }
+  audio.ac.advance(5); pumpTimers();                                    // 오래 멈췄다 깨어남
+  gm.phase = 'goal';
+  for (let i = 0; i < 10; i++) { audio.ac.advance(0.05); pumpTimers(); }
+  void nodes0;
+
+  // 동시 소리 상한 (화질 low = 24): C 는 끊기고 A 는 남는다
+  audio.play = play0;
+  audio.ac.advance(10); pumpTimers();
+  const LONG = ['cutin_ult', 'summon_appear'];
+  for (let i = 0; i < 12; i++) { audio.play(LONG[i % 2], { tier: 'A' }); audio.ac.advance(0.031); }
+  for (let i = 0; i < 40; i++) { audio.play(SFX_NAMES[(i * 7) % SFX_NAMES.length], {}); audio.ac.advance(0.005); }
+  const cap = BALANCE.feel.audio.voiceCap.low;
+  if (audio.info().voices > cap) fail('동시 소리가 상한(' + cap + ')을 넘음: ' + audio.info().voices);
+  if (!audio._voices.slice(0, 12).every((v) => v.rank === 2 && LONG.includes(v.name))) fail('A 등급 소리가 끊김: ' + audio._voices.map((v) => v.rank).join(''));
+  for (let i = 0; i < 44; i++) { audio.play(LONG[i % 2], { tier: 'S' }); audio.ac.advance(0.031); }
+  if (audio.info().voices > 48) fail('A · S 소리도 맨 위 상한(48)은 넘지 않아야 함: ' + audio.info().voices);
+  audio.ac.advance(0.05);
+  if (audio.play('hit_light', {}) !== null) fail('A · S 로 가득 찼는데 C 소리가 남');
+  ctx.quality = null;
+  audio.ac.advance(10); pumpTimers();
+  audio.end();
+
+  // 관중이 없는 경기장: 그 경기장의 대신 소리 (달 · 화산 · 사막)
+  for (const pitch of ['moon', 'volcano', 'desert', 'beach']) {
+    const pm = shape(m0, { cfg: { ...m0.cfg, pitch } });
+    audio.begin(pm);
+    const names = [];
+    audio.play = (name, o) => { names.push(name); return play0(name, o); };
+    audio.onEvent({ type: 'shot', by: 2, team: 0, speed: 26, onTarget: true, tick: 10 }, shape(pm, { tick: 10 }));
+    audio.onEvent({ type: 'goal', team: 0, scorer: 2, own: false, score: [1, 0], tick: 20 }, shape(pm, { tick: 20 }));
+    audio.onEvent({ type: 'ballPost', x: L, y: 1, z: 2.75, part: 'post', cls: 'post', tick: 200 }, shape(pm, { tick: 200 }));
+    audio.onEvent({ type: 'hit', attacker: 2, victim: 7, cls: 'heavy', x: 0, z: 0, tick: 300 }, shape(pm, { tick: 300 }));
+    audio.ac.advance(2); pumpTimers();
+    const crowdNames = names.filter((n) => n.startsWith('crowd_'));
+    if (crowdNames.length < 3) fail(pitch + ': 관중(또는 대신) 반응 소리가 모자람: ' + crowdNames.join(','));
+    if (pitch !== 'beach' && crowdNames.some((n) => ['crowd_cheer', 'crowd_swell', 'crowd_gasp', 'crowd_ooh'].includes(n))) fail(pitch + ': 관중이 없는데 관중 소리가 남: ' + crowdNames.join(','));
+    audio.play = play0;
+    audio.end();
+  }
+  audio.dispose();
+});
+
 // ── 결과 · 덮기 ────────────────────────────────────────────────────────────────
 
 const cov = await session.post('Profiler.takePreciseCoverage');
@@ -591,7 +873,9 @@ await session.post('Profiler.stopPreciseCoverage');
 session.disconnect();
 
 const HANDLERS = new Set(['onEvent', '_direct', '_event', '_feel', '_kickoff', '_golden', '_step', '_gauge', '_special', '_clash', '_prompt',
-  '_entSpawn', '_hazard', '_goal', '_matchEnd', '_voice', '_pos', '_humanTeam', '_teamOf', '_humanSide']);
+  '_entSpawn', '_hazard', '_goal', '_matchEnd', '_voice', '_pos', '_humanTeam', '_teamOf', '_humanSide',
+  // 타격감 소리 줄기 (FEEL_SPEC F-06 · F-10 · F-28 · F-32 · F-37)
+  '_chargeEv', '_ching', '_crowdSink', '_watchCharge', '_watchPresses', '_watchLate', '_pace', '_heart', '_passKind', '_humanIn', '_humanCtrl', '_kb', '_cap', 'stinger', 'crowdState', '_onEvent', '_watch', '_arm']);
 // 이 시험에서 닿지 못하는 것 (이유와 함께)
 const ALLOWED_UNCOVERED = [
   '?? 3',   // BALANCE.feel.sound.crowdReactFrom 이 CLS_RANK 에 없을 때의 기본값 (데이터가 바뀔 때만)
@@ -600,15 +884,17 @@ const ALLOWED_UNCOVERED = [
 const covLines = [];
 let fnTotal = 0;
 let fnHit = 0;
-const srcText = (await import('node:fs')).readFileSync(fileURLToPath(AUDIO_INDEX), 'utf8');
-const lineOf = (off) => srcText.slice(0, off).split('\n').length;
+const fsMod = await import('node:fs');
 for (const script of cov.result) {
-  if (script.url !== AUDIO_INDEX) continue;
+  if (script.url !== AUDIO_INDEX && script.url !== AUDIO_MATCHFX) continue;
+  const srcText = fsMod.readFileSync(fileURLToPath(script.url), 'utf8');
+  const where = script.url === AUDIO_INDEX ? '' : 'matchfx.js ';
+  const lineOf = (off) => srcText.slice(0, off).split('\n').length;
   for (const fn of script.functions) {
     if (!fn.functionName) continue;
     fnTotal++;
     if (fn.ranges[0].count > 0) fnHit++;
-    else if (fn.isBlockCoverage || fn.ranges[0].count === 0) covLines.push(`함수 ${fn.functionName} (줄 ${lineOf(fn.ranges[0].startOffset)}) 가 한 번도 불리지 않음`);
+    else if (fn.isBlockCoverage || fn.ranges[0].count === 0) covLines.push(`${where}함수 ${fn.functionName} (줄 ${lineOf(fn.ranges[0].startOffset)}) 가 한 번도 불리지 않음`);
     if (!HANDLERS.has(fn.functionName)) continue;
     for (const r of fn.ranges.slice(1)) {
       if (r.count !== 0) continue;
@@ -616,7 +902,7 @@ for (const script of cov.result) {
       const b = lineOf(r.endOffset);
       const snippet = srcText.slice(r.startOffset, Math.min(r.endOffset, r.startOffset + 70)).replace(/\s+/g, ' ');
       if (ALLOWED_UNCOVERED.some((x) => snippet.includes(x))) continue;
-      covLines.push(`${fn.functionName} 줄 ${a}-${b} 이 돌지 않음: ${snippet}`);
+      covLines.push(`${where}${fn.functionName} 줄 ${a}-${b} 이 돌지 않음: ${snippet}`);
     }
   }
 }
@@ -630,7 +916,7 @@ const log = (s) => process.stdout.write(s + '\n');
 log(`[audio-smoke] 짓은 사건 ${ALL_EVENTS.length}개 (사건 종류 ${typesCovered.size - 1} / ${Object.keys(EVENT_TYPES).length}), onEvent 호출 ${fed}회`);
 log(`[audio-smoke] 진짜 경기의 사건 종류 ${realTypes.size}개`);
 log(`[audio-smoke] AudioParam 쓰기 ${paramWrites}회, 노드 ${nodesMade}개, 맥락 ${contexts.length}개`);
-log(`[audio-smoke] index.js 함수 덮기 ${fnHit} / ${fnTotal}`);
+log(`[audio-smoke] index.js + matchfx.js 함수 덮기 ${fnHit} / ${fnTotal}`);
 log(`[audio-smoke] console.error ${consoleErrors.length}, console.warn ${consoleWarns.length}${consoleWarns.length ? ' (' + [...new Set(consoleWarns.map((w) => w.slice(0, 80)))].slice(0, 3).join(' / ') + ')' : ''}`);
 for (const n of notes) log('[audio-smoke] ' + n);
 if (fails.length) {

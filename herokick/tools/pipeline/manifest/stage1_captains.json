@@ -1,0 +1,74 @@
+{
+ "what": "아트 1단계 captain-designs: 주장 8명 정면 디자인 (3D 입력, 2단계에서 이어 씀)",
+ "date": "2026-12-20",
+ "creditsCap": 45,
+ "creditsSpent": 25.5,
+ "ledger": [
+  "L0074",
+  "L0075",
+  "L0076",
+  "L0077",
+  "L0078",
+  "L0079",
+  "L0080",
+  "L0081",
+  "L0084"
+ ],
+ "recipe": "manifest/gwanggaeto.json design (seedream_5_5 2k 3:4 characters opaque, 참고 그림 없음) + 영웅마다 Character 줄",
+ "ownerSheet": "docs/img/artdir/stage1/captains.jpg",
+ "heroes": {
+  "yi_sunsin": {
+   "inbox": "tools/pipeline/.work/inbox/kor/yi_sunsin/",
+   "pick": "A",
+   "meta": "tools/pipeline/.work/inbox/kor/yi_sunsin/meta.json (design.job_id · prompt · candidates)",
+   "portraitTemp": null
+  },
+  "miyamoto_musashi": {
+   "inbox": "tools/pipeline/.work/inbox/jpn/miyamoto_musashi/",
+   "pick": "A",
+   "meta": "tools/pipeline/.work/inbox/jpn/miyamoto_musashi/meta.json (design.job_id · prompt · candidates)",
+   "portraitTemp": "assets/portraits/miyamoto_musashi.webp (임시: 디자인 가슴 위 자름)"
+  },
+  "guan_yu": {
+   "inbox": "tools/pipeline/.work/inbox/chn/guan_yu/",
+   "pick": "A",
+   "meta": "tools/pipeline/.work/inbox/chn/guan_yu/meta.json (design.job_id · prompt · candidates)",
+   "portraitTemp": "assets/portraits/guan_yu.webp (임시: 디자인 가슴 위 자름)"
+  },
+  "napoleon": {
+   "inbox": "tools/pipeline/.work/inbox/fra/napoleon/",
+   "pick": "B",
+   "meta": "tools/pipeline/.work/inbox/fra/napoleon/meta.json (design.job_id · prompt · candidates)",
+   "portraitTemp": "assets/portraits/napoleon.webp (임시: 디자인 가슴 위 자름)"
+  },
+  "king_arthur": {
+   "inbox": "tools/pipeline/.work/inbox/eng/king_arthur/",
+   "pick": "A",
+   "meta": "tools/pipeline/.work/inbox/eng/king_arthur/meta.json (design.job_id · prompt · candidates)",
+   "portraitTemp": "assets/portraits/king_arthur.webp (임시: 디자인 가슴 위 자름)"
+  },
+  "julius_caesar": {
+   "inbox": "tools/pipeline/.work/inbox/ita/julius_caesar/",
+   "pick": "D",
+   "meta": "tools/pipeline/.work/inbox/ita/julius_caesar/meta.json (design.job_id · prompt · candidates)",
+   "portraitTemp": "assets/portraits/julius_caesar.webp (임시: 디자인 가슴 위 자름)"
+  },
+  "alexander": {
+   "inbox": "tools/pipeline/.work/inbox/gre/alexander/",
+   "pick": "A",
+   "meta": "tools/pipeline/.work/inbox/gre/alexander/meta.json (design.job_id · prompt · candidates)",
+   "portraitTemp": "assets/portraits/alexander.webp (임시: 디자인 가슴 위 자름)"
+  },
+  "ramesses_ii": {
+   "inbox": "tools/pipeline/.work/inbox/egy/ramesses_ii/",
+   "pick": "A",
+   "meta": "tools/pipeline/.work/inbox/egy/ramesses_ii/meta.json (design.job_id · prompt · candidates)",
+   "portraitTemp": "assets/portraits/ramesses_ii.webp (임시: 디자인 가슴 위 자름)"
+  }
+ },
+ "failed": [
+  "julius_caesar A: ip_detected (저작권 검사 거부, 1.5 환불)",
+  "julius_caesar B: 자주 망토가 무릎 아래 → 다시 뽑기 2장(C, D)"
+ ],
+ "notes": "yi_sunsin 의 옛 design.png 는 받은 함 _old_procedure/ 로 옮김. model.glb · rigged.glb 는 아직 옛 모델(2단계에서 새로)."
+}

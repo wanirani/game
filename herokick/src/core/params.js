@@ -192,6 +192,7 @@ function parseDo(raw, warnings) {
 function readValue(name, spec, raw, warnings, params) {
   switch (spec.type) {
     case 'bool': {
+      if (name === 'intro' && raw === 'force') return true;      // 타이틀의 인트로를 늘 다 보여 준다 (ui/screens/title.js 가 raw 로 읽는다)
       const v = readBool(raw);
       if (v === undefined) warnParam(warnings, name, raw, 'bool');
       return v;

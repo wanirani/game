@@ -546,7 +546,7 @@ async function gamepadTest(browser, base, opts) {
   const out = { name: 'gamepad', ok: false, ms: 0, reasons: [], warnings: [], notes: [], files: [] };
   const { context, page, errors } = await newTestPage(browser, opts, [padStub]);
   try {
-    await page.goto(base + 'index.html', { waitUntil: 'load', timeout: opts.timeout });
+    await page.goto(base + 'index.html?intro=0', { waitUntil: 'load', timeout: opts.timeout });      // intro=0: 시작 문 · 인트로 영상 없이 바로 타이틀
     await page.waitForFunction(() => document.documentElement.dataset.hk === 'ready' && window.__hk && window.__hk.ctx.ui && window.__hk.ctx.ui.cur, null, { timeout: opts.timeout });
     await page.evaluate(() => window.__pad.connect());
     await page.waitForTimeout(300);

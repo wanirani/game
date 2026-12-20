@@ -22,6 +22,7 @@ const ROOT_IN = Object.freeze([0.1, 0.8]);
 const TILT_IN = Object.freeze([0.45, 1]);
 const ROOT_BACK_TICKS = 18;
 const BALL_SNAP = Object.freeze({ jump: 0.5, sec: 0.12 });   // 공 그림: 한 틱에 이보다 크게 튀면 이 시간 동안 따라간다 (sim 은 그대로)
+const BALL_VIS = BALANCE.ball.visual;                        // 가진 공은 ownedJump · ownedSec (FOOTBALL2 3.7 — sim 의 터치 · 받기가 튐을 없앴으므로 작게)
 const POOL_KEEP_LOADS = 3;             // 이만큼의 load 동안 쓰이지 않은 배우는 치운다
 const WALK_SPEED = 1.5;                // 시간 정지의 걷기 (m/s, 그림 전용)
 // 연출 카메라(필살기의 low · dolly 샷, 골망 카메라 …)가 선수 몸 바로 앞(수평 CAM_NEAR m 안, 머리 높이 아래)에 오면 그 선수를 그리지 않는다.
@@ -92,7 +93,7 @@ export class Chars {
     this._v3 = new THREE.Vector3();
     this._q = new THREE.Quaternion();
     this._axis = new THREE.Vector3();
-    this.ballSnap = { has: false, resync: false, mode: '', target: new THREE.Vector3(), off: new THREE.Vector3() };
+    this.ballSnap = { has: false, resync: false, mode: '', sec: BALL_SNAP.sec, target: new THREE.Vector3(), off: new THREE.Vector3() };
     this._camPos = new THREE.Vector3();
     this._camOk = false;
     this._local = new THREE.Vector3();
@@ -295,7 +296,8 @@ export class Chars {
     switch (ev.type) {
       case 'kick': this.ballView.hitSquash('kick', ev); break;
       case 'ballBounce': this.ballView.hitSquash('bounce', ev); break;
-      case 'trap': if (ev.kind === 'chest' && this.actors[ev.by]) this.actors[ev.by].animator.chestTrap(); break;
+      case 'touch': this.ballView.spinSnap(); break;
+      case 'trap': this.ballView.spinSnap(); if (ev.kind === 'chest' && this.actors[ev.by]) this.actors[ev.by].animator.chestTrap(); break;
       case 'switchPlayer': if (ev.to != null && ev.to >= 0) this.markers.showName(ev.to, match); break;
       case 'gauge': if (ev.bar && !ev.spent && ev.player != null) this.markers.gaugeFlash(ev.player); break;
       case 'special': this._onSpecial(ev, match); break;
@@ -560,14 +562,16 @@ export class Chars {
       const speed = Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0);
       // 가진 공 · 잡은 공, 그리고 손에서 떠나는 첫 틱만 (슛 · 필살기 발사 자리는 그대로: 발이 공에 닿는 맞춤이 깨지지 않게)
       const held = b.mode === 'owned' || b.mode === 'held' || (S.mode === 'held' && b.mode === 'free');
-      if (L < 4 && L > BALL_SNAP.jump + speed * dt && held) S.off.sub(jump);
+      // 가진 공은 sim 이 터치마다 굴리므로(틱당 물리가 아닌 이동 ≤ 0.15 m) 그보다 큰 튐만, 더 짧게 메운다
+      const owned = b.mode === 'owned';
+      if (L < 4 && L > (owned ? BALL_VIS.ownedJump : BALL_SNAP.jump) + speed * dt && held) { S.off.sub(jump); S.sec = owned ? BALL_VIS.ownedSec : BALL_SNAP.sec; }
       else if (L >= 4) S.off.set(0, 0, 0);
     } else S.off.set(0, 0, 0);
     S.target.copy(pos);
     S.mode = b.mode;
     S.has = true;
     if (S.off.lengthSq() > 1e-8) {
-      if (realDt > 0) S.off.multiplyScalar(Math.exp(-realDt / (BALL_SNAP.sec / 3)));
+      if (realDt > 0) S.off.multiplyScalar(Math.exp(-realDt / ((S.sec || BALL_SNAP.sec) / 3)));
       if (S.off.lengthSq() < 1e-6) S.off.set(0, 0, 0);
       pos.add(S.off);
     }

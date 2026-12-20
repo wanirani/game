@@ -17,7 +17,7 @@ import { clamp, wrapAngle, crossed } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit, modsOf } from './events.js';
 import { setState, canAct, addKi, stagger, isHittable } from './players.js';
-import { ballGive, ballKick, ballRadius, simulateLaunch } from './physics.js';
+import { ballGive, ballKick, ballRadius, simulateLaunch, ballCushion } from './physics.js';
 import { pitchOf, pitchHazard } from './hazards.js';
 import { applyFeel } from './time.js';
 import { strikeDef } from './combat.js';
@@ -65,11 +65,46 @@ function specialPress(match, p, wantUlt) {
 
 // ── 패스 (GDD 6.4) ─────────────────────────────────────────────────────────────
 
-/** 받는 발밑에 arrive m/s 로 닿는 땅볼의 초속. passMax 는 그 선수의 최고. */
-export function groundPassSpeed(match, d, arrive, passMax) {
+const SLIP_RATE = 1 + 1 / BALANCE.ball.inertia;     // 미끄럼 속도가 주는 빠르기 ÷ slideDecel (physics.js 와 같은 값)
+
+/**
+ * d m 앞에 arrive m/s 로 닿는 땅볼의 초속 (상한 없이). 미끄럼 → 구름 물리(FOOTBALL2 3.2)를 닫힌 꼴로 푼다 — 되풀이 없음(AI 가 많이 부른다).
+ * 찬 공은 ballKick 의 앞구름 f = clamp(1 − τ · 2.5 · aS / v0, min, max) (τ = kickRoll.skidSec)로 나가므로:
+ *   1) 미끄럼 (1 − f) · v0 / (2.5 · aS) 초 동안 감속 a1 = slideDecel + D     2) 그 뒤 구름, 감속 μ = ballFriction + D
+ *   (D = 공기저항의 등가 감속 dragDecel · airDrag / airDragStd)
+ * f 가 잘리지 않으면 미끄럼은 꼭 τ 초: 구르기 시작 빠르기 w 는 w² + 2μτ·w + (μ·a1·τ² − 2μd − arrive²) = 0, v0 = w + a1·τ.
+ * f 가 min · max 로 잘리면 미끄럼 시간이 v0 에 비례(q·v0): v0² = (arrive² + 2μd) / ((1 − a1·q)² + 2μ·(q − ½·a1·q²)).
+ * 받는 자리가 미끄럼 구간 안이면 v0 = √(arrive² + 2·a1·d).
+ */
+export function groundPassLaunch(match, d, arrive) {
   const pitch = pitchOf(match);
-  const mu = pitch.ballFriction + PS.ground.dragDecel * (pitch.airDrag / BALANCE.ball.airDragStd);
-  return clamp(Math.sqrt(arrive * arrive + 2 * mu * d), PS.ground.speedMin, passMax);
+  const KR = BALANCE.ball.kickRoll;
+  const drag = PS.ground.dragDecel * (pitch.airDrag / BALANCE.ball.airDragStd);
+  const mu = pitch.ballFriction + drag;
+  const aS = pitch.physics.slideDecel;
+  const a1 = aS + drag;
+  const tau = KR.skidSec;
+  const base = arrive * arrive + 2 * mu * d;
+  const w = -mu * tau + Math.sqrt(Math.max(0, mu * mu * tau * tau - mu * a1 * tau * tau + base));
+  let v0 = w + a1 * tau;
+  const f = 1 - (tau * SLIP_RATE * aS) / v0;
+  if (f >= KR.min && f <= KR.max) {
+    if (w < arrive) v0 = Math.sqrt(arrive * arrive + 2 * a1 * d);
+    return v0;
+  }
+  const q = (1 - (f < KR.min ? KR.min : KR.max)) / (SLIP_RATE * aS);         // 미끄럼 시간 = q · v0
+  const c = 1 - a1 * q;
+  v0 = Math.sqrt(base / (c * c + 2 * mu * (q - 0.5 * a1 * q * q)));
+  if (v0 * c < arrive) v0 = Math.sqrt(arrive * arrive + 2 * a1 * d);
+  return v0;
+}
+
+/**
+ * 받는 발밑에 arrive m/s 로 닿는 땅볼의 초속. passMax 는 그 선수의 최고. (ai/field.js · shoot.js 도 부른다 — 이름과 인자는 그대로.)
+ * 패스의 '무게'(도착 빠르기 · 상한)는 부르는 쪽이 arrive · passMax 로 정한다. 초속을 직접 고르려면 groundPassLaunch(상한 없음).
+ */
+export function groundPassSpeed(match, d, arrive, passMax) {
+  return clamp(groundPassLaunch(match, d, arrive), PS.ground.speedMin, passMax);
 }
 
 /** 로빙의 초속: (1 + c·k·d)·√(g·d / sin 2θ), 상한 lob.speedMax. */
@@ -1095,6 +1130,8 @@ function canTrap(match, p) {
  */
 function trapBall(match, p, b, touch) {
   const speed = Math.hypot(b.vx, b.vy, b.vz);
+  const rel = Math.hypot(b.vx - p.vx, b.vy, b.vz - p.vz);          // 받는 순간 선수에 대한 공의 빠르기 (capture 와 같은 식)
+  const inX = b.vx - p.vx; const inZ = b.vz - p.vz;                 // 공이 선수에게 들어오던 방향 (수평)
   const kind = b.y <= TR.footMaxY ? 'foot' : 'chest';
   const pass = b.pass;
   const shot = b.shot;
@@ -1105,7 +1142,15 @@ function trapBall(match, p, b, touch) {
   if (fromOpp) ballGive(match, p, 'intercept', pass ? 'intercept' : null);
   else ballGive(match, p, fromMate ? 'trap' : 'loose');
   if (!touch) {
-    b.exposed = DR.exposed.trapTicks;
+    // 조절된 첫 터치 (FOOTBALL2 3.6): 공을 발밑으로 끌어오지 않고 그 자리에서 힘을 죽여 내보낸다. 방향은 스틱(stickMin 이상 — 가려는 쪽으로
+    // 치고 나간다), 스틱이 없으면 공이 오던 방향 그대로(발에 맞고 힘이 죽어 발밑으로 굴러온다). 명세는 '몸 방향' 이지만 받는 선수는 공을 보고
+    // 서므로 그러면 공이 찬 사람 쪽으로 되튀어 나간다 → 오던 방향으로 바꿨다. 오던 속도가 거의 없으면 몸 방향.
+    // 노출은 무거운 터치(받을 수 있는 가장 빠른 공의 heavyRel 배를 넘음)에만 — 보통 받기는 뺏기지 않는다.
+    const st = stickOf(p);
+    const inM = Math.hypot(inX, inZ);
+    let dx = Math.sin(p.yaw); let dz = Math.cos(p.yaw);
+    if (st.m >= TR.cushion.stickMin) { dx = st.x / st.m; dz = st.z / st.m; } else if (inM > TR.cushion.min) { dx = inX / inM; dz = inZ / inM; }
+    ballCushion(match, p, rel, dx, dz, rel > TR.cushion.heavyRel * p.d.trapMax);
     emit(match, 'trap', { by: p.id, kind, x: at.x, y: at.y, z: at.z, speed, cls: 'trap' });
     applyFeel(match, 'trap', { attacker: p.id, ball: true });
   }

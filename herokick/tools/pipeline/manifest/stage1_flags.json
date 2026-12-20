@@ -1,0 +1,163 @@
+{
+ "requests": [
+  {
+   "index": 0,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "3:2",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "A rectangular cloth team banner flag in landscape format, gently waving with soft folds, seen from the front, hanging free with no pole, no rope, no tassels. Field: plain white cloth. A broad crimson red cloth border runs around all four edges, edged with a thin gold-leaf trim line. In the centre, large and bold: a round swirl of interlocking red (top) and deep blue (bottom) with a fierce golden tiger head on it. No black bar marks in the corners, nothing else on the field. It is the same symbol as the central symbol of the crest in the reference image, painted in gold with flat colour accents, without the round medallion frame. Rich hand-painted silk fabric texture, light from the top left, premium game UI asset in a black-lacquer and gold-leaf style, the whole flag fully inside the picture, isolated on a transparent background, no text, no letters, no numbers, not a copy of any real national flag, not an official emblem.",
+    "medias": [
+     {
+      "value": "337e8d79-8b66-495b-b2e6-f2a026297e27",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 1,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "3:2",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "A rectangular cloth team banner flag in landscape format, gently waving with soft folds, seen from the front, hanging free with no pole, no rope, no tassels. Field: warm ivory white cloth. A broad deep violet cloth border runs around all four edges, edged with a thin gold-leaf trim line. In the centre, large and bold: a red disc carrying a pale pink five-petal cherry blossom with a small gold centre, and two smooth violet wave lines below the disc. No sun rays, no radiating beams or stripes. It is the same symbol as the central symbol of the crest in the reference image, painted in gold with flat colour accents, without the round medallion frame. Rich hand-painted silk fabric texture, light from the top left, premium game UI asset in a black-lacquer and gold-leaf style, the whole flag fully inside the picture, isolated on a transparent background, no text, no letters, no numbers, not a copy of any real national flag, not an official emblem.",
+    "medias": [
+     {
+      "value": "8d5ecf4e-df88-4751-8750-03c164cddaa8",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 2,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "3:2",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "A rectangular cloth team banner flag in landscape format, gently waving with soft folds, seen from the front, hanging free with no pole, no rope, no tassels. Field: deep vermilion red cloth. A broad saturated lemon yellow cloth border runs around all four edges, edged with a thin gold-leaf trim line. In the centre, large and bold: a big golden eastern dragon coiled once into a ring, with two horns and a clear head, and four small golden cloud scrolls around it. No stars. It is the same symbol as the central symbol of the crest in the reference image, painted in gold with flat colour accents, without the round medallion frame. Rich hand-painted silk fabric texture, light from the top left, premium game UI asset in a black-lacquer and gold-leaf style, the whole flag fully inside the picture, isolated on a transparent background, no text, no letters, no numbers, not a copy of any real national flag, not an official emblem.",
+    "medias": [
+     {
+      "value": "ac03913b-eb41-4d63-bc95-4022a181da2d",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 3,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "3:2",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "A rectangular cloth team banner flag in landscape format, gently waving with soft folds, seen from the front, hanging free with no pole, no rope, no tassels. Field: deep navy blue cloth with one thin white and one thin red pinstripe running along the bottom just inside the border. A broad bright royal blue cloth border runs around all four edges, edged with a thin gold-leaf trim line. In the centre, large and bold: one golden fleur-de-lis lily with two small golden five-pointed stars above it. No rooster, no bird. It is the same symbol as the central symbol of the crest in the reference image, painted in gold with flat colour accents, without the round medallion frame. Rich hand-painted silk fabric texture, light from the top left, premium game UI asset in a black-lacquer and gold-leaf style, the whole flag fully inside the picture, isolated on a transparent background, no text, no letters, no numbers, not a copy of any real national flag, not an official emblem.",
+    "medias": [
+     {
+      "value": "ae796df1-14aa-48c0-ae01-bdad4ce1ddba",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 4,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "3:2",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "A rectangular cloth team banner flag in landscape format, gently waving with soft folds, seen from the front, hanging free with no pole, no rope, no tassels. Field: white cloth with a thin deep navy line just inside the border. A broad vivid rose pink cloth border runs around all four edges, edged with a thin gold-leaf trim line. In the centre, large and bold: a single red rose in full bloom with two green leaves and a small golden crown above it. No lions, no cross, no diagonal stripes. It is the same symbol as the central symbol of the crest in the reference image, painted in gold with flat colour accents, without the round medallion frame. Rich hand-painted silk fabric texture, light from the top left, premium game UI asset in a black-lacquer and gold-leaf style, the whole flag fully inside the picture, isolated on a transparent background, no text, no letters, no numbers, not a copy of any real national flag, not an official emblem.",
+    "medias": [
+     {
+      "value": "0a626a60-9a4a-48f7-92fe-519edaebb209",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 5,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "3:2",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "A rectangular cloth team banner flag in landscape format, gently waving with soft folds, seen from the front, hanging free with no pole, no rope, no tassels. Field: ivory white cloth with one thin green and one thin red pinstripe running along the bottom just inside the border. A broad royal purple cloth border runs around all four edges, edged with a thin gold-leaf trim line. In the centre, large and bold: a golden eagle with spread wings inside a golden laurel wreath. No axes, no bundle of rods, no letters, no banner scroll. It is the same symbol as the central symbol of the crest in the reference image, painted in gold with flat colour accents, without the round medallion frame. Rich hand-painted silk fabric texture, light from the top left, premium game UI asset in a black-lacquer and gold-leaf style, the whole flag fully inside the picture, isolated on a transparent background, no text, no letters, no numbers, not a copy of any real national flag, not an official emblem.",
+    "medias": [
+     {
+      "value": "a7937c3d-3806-4aa1-b12c-eccac014ebdb",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 6,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "3:2",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "A rectangular cloth team banner flag in landscape format, gently waving with soft folds, seen from the front, hanging free with no pole, no rope, no tassels. Field: sky blue cloth with a white meander key-pattern band along the top and bottom edges just inside the border. A broad bright teal turquoise cloth border runs around all four edges, edged with a thin gold-leaf trim line. In the centre, large and bold: a round golden hoplite shield with a white meander rim, a bold dark navy inverted V chevron on its face and two white olive leaves above it. No cross, no plain horizontal stripes. It is the same symbol as the central symbol of the crest in the reference image, painted in gold with flat colour accents, without the round medallion frame. Rich hand-painted silk fabric texture, light from the top left, premium game UI asset in a black-lacquer and gold-leaf style, the whole flag fully inside the picture, isolated on a transparent background, no text, no letters, no numbers, not a copy of any real national flag, not an official emblem.",
+    "medias": [
+     {
+      "value": "d4b85907-35d0-4d4e-8808-ee0842c5d2f3",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 7,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "3:2",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "A rectangular cloth team banner flag in landscape format, gently waving with soft folds, seen from the front, hanging free with no pole, no rope, no tassels. Field: deep red cloth. A broad vivid orange cloth border runs around all four edges, edged with a thin gold-leaf trim line. In the centre, large and bold: a golden pyramid on a thin black ground line, and above its tip a golden sun disc with spread wings of teal and gold feathers. No eagle, no hawk body, no bird head. It is the same symbol as the central symbol of the crest in the reference image, painted in gold with flat colour accents, without the round medallion frame. Rich hand-painted silk fabric texture, light from the top left, premium game UI asset in a black-lacquer and gold-leaf style, the whole flag fully inside the picture, isolated on a transparent background, no text, no letters, no numbers, not a copy of any real national flag, not an official emblem.",
+    "medias": [
+     {
+      "value": "d5d3ba79-925e-48a2-bd38-f19f99e5a1f8",
+      "role": "image_references"
+     }
+    ]
+   }
+  }
+ ],
+ "index": {
+  "0": "kor",
+  "1": "jpn",
+  "2": "chn",
+  "3": "fra",
+  "4": "eng",
+  "5": "ita",
+  "6": "gre",
+  "7": "egy"
+ },
+ "jobs": {
+  "kor": "8b717588-485a-48f6-973a-0cb56622e25f",
+  "jpn": "dc13c2f2-988e-487c-a744-e9c45ecb2809",
+  "chn": "6b70e3b1-d48d-44be-9988-08fed67f9a49",
+  "fra": "edabb510-8f27-434b-a975-4011db6bf607",
+  "eng": "9ae3b51e-b921-45f6-86f1-1b485058a49b",
+  "ita": "3b1f87a8-33ed-4ce9-84d8-203ff05b238f",
+  "gre": "11823787-2646-4515-898a-94527006a2b8",
+  "egy": "332b217b-3dd2-4365-88dd-3c2b612810e8"
+ },
+ "ledger": [
+  "L0085"
+ ]
+}

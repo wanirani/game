@@ -6,8 +6,7 @@
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
-import { specialColors } from './feel.js';
-import { col, clamp, OVER_PLAYERS } from './elements.js';
+import { col, clamp, OVER_PLAYERS, specialColors } from './elements.js';
 import { drawShockEnt, drawTrapRings } from './shock.js';
 import { buildSummon, summonPose, SUMMON_MOTION } from './summons.js';
 import { Trail } from './trails.js';

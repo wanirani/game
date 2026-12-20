@@ -90,6 +90,18 @@ export const EXTRA_SHOTS = Object.freeze({
   },
   /** 골키퍼 격돌 (12.5 · 20.10절의 옆 샷): 공(C)과 골키퍼(G)를 한 화면에 — 둘 사이의 가운데를 옆에서 보고 천천히 다가간다.
    *  s.G 가 없으면 clash 와 같다. 기울임(dutch)은 camera.js 가 roll 로 얹는다 */
+  /** 세이브의 low (격돌 앞머리): 골키퍼 앞 옆 낮은 자리에서 골키퍼의 온몸과 공을 한 화면에 담는다.
+   *  SHOTS.low 는 시전자 2.6 m 앞 발목 높이에서 머리 위를 올려다봐서, 골키퍼에게 쓰면 화면 위 절반이 하늘이었다 —
+   *  더 물러나 덜 올려다보고, 보는 점을 골키퍼 가슴과 공 사이에 둔다. s.C = 골키퍼, s.f = 경기장 쪽, s.ball = 격돌 점 */
+  saveLow(k, s, pos, look) {
+    const t = smooth01(k);
+    pos.copy(s.C).addScaledVector(s.f, 3.9 - 0.5 * t).addScaledVector(s.l, 1.7);
+    pos.y += 0.7;
+    _a.copy(s.C); _a.y += 1.05;
+    _b.copy(s.ball || s.Pc); _b.y = Math.min(2.2, Math.max(0.6, _b.y));
+    look.copy(_a).lerp(_b, 0.4);
+    return 46;
+  },
   gkClash(k, s, pos, look) {
     if (!s.G) return EXTRA_SHOTS.clash(k, s, pos, look);
     const t = smooth01(k);

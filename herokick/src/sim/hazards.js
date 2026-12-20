@@ -1,7 +1,7 @@
 // src/sim/hazards.js — 경기장 해저드 (GDD 15.2, ARCHITECTURE 4.6 · 9.8절, 7장 8단계).
 //
 // 늘 켜진 것(bumpy softSand lowGravity slide bumper)은 stage 'active' 로 고정이고 물리에서 읽힌다:
-//   surfaceAt(match, x, z)    그 자리의 바닥 값 { traction, moveScale, ballFriction, ballBounce } (젖은 물가 포함)
+//   surfaceAt(match, x, z)    그 자리의 바닥 값 { traction, moveScale, ballFriction, ballBounce, slideDecel, ballGrip } (젖은 물가 포함)
 //   pitchHazard(match, type)  그 해저드의 정의 (없거나 꺼졌으면 null)
 // 시간에 따라 벌어지는 것(tide meteor vent gust)은 stepHazards 가 play 에서만 센다 (4.1절):
 //   idle → warn(예고) → active(벌어짐) → after → idle …   사건 hazard{warn|start|hit|end}
@@ -22,8 +22,34 @@ export function pitchOf(match) {
 function baseSurface(pitch) {
   let s = BASE.get(pitch.id);
   if (!s) {
-    s = Object.freeze({ traction: pitch.traction, moveScale: pitch.moveScale, ballFriction: pitch.ballFriction, ballBounce: pitch.ballBounce });
+    s = Object.freeze({
+      traction: pitch.traction, moveScale: pitch.moveScale, ballFriction: pitch.ballFriction, ballBounce: pitch.ballBounce,
+      slideDecel: pitch.physics.slideDecel, ballGrip: pitch.physics.ballGrip,
+    });
     BASE.set(pitch.id, s);
+  }
+  return s;
+}
+
+// 물가 띠의 바닥 둘 (젖은 모래 · 파도 속)도 한 번만 만든다 — surfaceAt 은 공의 부분 스텝마다 불리므로 새 객체를 만들지 않는다.
+const WET = new Map();
+const WASH = new Map();
+
+function wetSurface(pitch, def) {
+  let s = WET.get(pitch.id);
+  if (!s) {
+    const w = def.wet;
+    s = Object.freeze({ traction: w.traction, moveScale: w.moveScale, ballFriction: w.ballFriction, ballBounce: w.ballBounce, slideDecel: w.slideDecel, ballGrip: w.ballGrip });
+    WET.set(pitch.id, s);
+  }
+  return s;
+}
+
+function washSurface(pitch, def, base) {
+  let s = WASH.get(pitch.id);
+  if (!s) {
+    s = Object.freeze({ ...base, moveScale: base.moveScale * def.playerMoveScale });
+    WASH.set(pitch.id, s);
   }
   return s;
 }
@@ -51,8 +77,8 @@ export function surfaceAt(match, x, z) {
   const h = match.hazards[i];
   const def = pitch.hazards[i];
   if (z < def.zone.zMin || z > def.zone.zMax) return base;
-  if (h.stage === 'after') return { traction: def.wet.traction, moveScale: def.wet.moveScale, ballFriction: def.wet.ballFriction, ballBounce: def.wet.ballBounce };
-  if (h.stage === 'active') return { traction: base.traction, moveScale: base.moveScale * def.playerMoveScale, ballFriction: base.ballFriction, ballBounce: base.ballBounce };
+  if (h.stage === 'after') return wetSurface(pitch, def);
+  if (h.stage === 'active') return washSurface(pitch, def, base);
   return base;
 }
 

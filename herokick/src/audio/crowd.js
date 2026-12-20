@@ -31,13 +31,18 @@ export const FLAVOR = Object.freeze({
   grass: { crowd: 1, chant: true, horn: true, beat: null, sparse: null },
   dirt: { crowd: 0.7, chant: false, horn: false, beat: 'village', sparse: null },
   beach: { crowd: 0.8, chant: true, horn: false, beat: null, sparse: { kind: 'gull', every: [6, 13] } },
-  moon: { crowd: 0, chant: false, horn: false, beat: null, sparse: { kind: 'beep', every: [3.5, 8] } },
+  moon: { crowd: 0, chant: false, horn: false, beat: null, sparse: { kind: 'beep', every: [3.5, 8] }, alt: { hope: ['crowd_radio', 0.3, 1.3], small: ['crowd_radio', 0.6, 0.9], big: ['crowd_radio', 1, 1] } },
   ice: { crowd: 0.8, chant: true, horn: false, beat: null, sparse: { kind: 'creak', every: [8, 16] } },
-  volcano: { crowd: 0, chant: false, horn: false, beat: null, sparse: { kind: 'bubble', every: [1.5, 4] } },
+  volcano: { crowd: 0, chant: false, horn: false, beat: null, sparse: { kind: 'bubble', every: [1.5, 4] }, alt: { hope: ['crowd_drums', 0.35, 1.2], small: ['crowd_drums', 0.7, 1], big: ['crowd_rumble', 1, 1, 'crowd_drums'] } },
   palace: { crowd: 0.9, chant: false, horn: false, beat: 'palace', sparse: null },
-  desert: { crowd: 0, chant: false, horn: false, beat: null, sparse: { kind: 'gust', every: [5, 10] } },
+  desert: { crowd: 0, chant: false, horn: false, beat: null, sparse: { kind: 'gust', every: [5, 10] }, alt: { hope: ['crowd_drums', 0.35, 1.15], small: ['crowd_shout', 0.7, 1], big: ['crowd_drums', 1, 1, 'crowd_shout'] } },
 });
 const FLAVOR_DEFAULT = { crowd: 0.8, chant: false, horn: false, beat: null, sparse: null };
+/** 관중이 없는 경기장에서 반응 종류 → alt 의 칸 (FEEL_SPEC F-10: 달 = 무전 환호 + 세 음 삐, 화산 = 먼 분화 + 북, 사막 = 북 + 먼 외침) */
+const ALT_OF = {
+  hope: 'hope', goal: 'big', final: 'big', awayGoal: 'small', ownGoal: 'small', catch: 'small', parry: 'small', superSave: 'big',
+  save: 'small', block: 'small', post: 'small', nearMiss: 'small', miss: 'small',
+};
 
 /** 장단: 16칸(한 칸 = 8분 음표) — B 북, K 궁, T 덕 */
 const BEATS = {
@@ -86,7 +91,12 @@ export class Crowd {
     this._sparseAt = 0;
     this._lastReact = -10;
     this._lastSet = 0;
+    this.late = false;       // 막판 (F-19): 2 Hz 박수
+    this._lateAt = 0;
   }
+
+  /** 막판의 박자 박수를 켜고 끈다 */
+  setLate(on) { this.late = !!on; }
 
   get crowdOn() { return this.flavor.crowd > 0; }
 
@@ -239,10 +249,12 @@ export class Crowd {
 
   /**
    * 경기의 순간에 반응한다. kind = 'goal' | 'awayGoal' | 'ownGoal' | 'chance' | 'miss' | 'save' | 'post' | 'heavy' | 'special' | 'ultimate' | 'clash' | 'kickoff' | 'final'
-   * → 낸 반응 소리 이름 | null. 관중 없는 경기장에서는 아무것도 하지 않는다.
+   *   + 두 단계 반응 (F-10): 'hope' 기대 "오…" (level 0…1) | 'charge' | 'edge' | 'catch' | 'parry' | 'superSave' | 'block' | 'nearMiss' | 'settle' | 'chip' | 'loose'
+   * → 낸 반응 소리 이름 | null. 관중 없는 경기장에서는 그 경기장의 대신 소리(alt)를 낸다.
+   * 같은 종류끼리의 간격은 reactions.js 가 지킨다 — 여기서는 'heavy'(타격의 "우")만 스스로 거른다.
    */
-  react(kind) {
-    if (!this.crowdOn) return null;
+  react(kind, level = 1) {
+    if (!this.crowdOn) return this._alt(kind, level);
     const now = this.ac.currentTime;
     const f = this.flavor;
     switch (kind) {
@@ -261,19 +273,60 @@ export class Crowd {
         this.play('crowd_gasp', { delay: 0.02, gain: 0.7 });
         this.play('crowd_boo', { delay: 0.35 });
         return 'crowd_boo';
-      case 'post':
-      case 'miss':
-        if (now - this._lastReact < 0.8) return null;
-        this._lastReact = now;
-        this.swell(0.35, 0.8);
-        this.play('crowd_gasp', { delay: 0.1, gain: kind === 'miss' ? 0.6 : 1 });
+      case 'hope':       // 1단계: 부푸는 "오…"
+        this.swell(0.3 + 0.3 * level, 1.2);
+        this.play('crowd_swell', { delay: 0.02, gain: 0.45 + 0.55 * level });
+        return 'crowd_swell';
+      case 'edge':       // 골라인 직전: 숨을 죽이며 함성 바닥이 부푼다 (한 번 더 "오" 를 얹지 않는다)
+        this.swell(0.75, 0.8);
+        return null;
+      case 'charge':     // 상대 진영에서 슛을 모은다: 웅성임이 부푼다
+        this.swell(0.55, 0.9);
+        return null;
+      case 'post':       // "헉" → "아~"
+        this.swell(0.45, 1.0);
+        this.play('crowd_gasp', { delay: 0.04 });
+        this.play('crowd_aah', { delay: 0.32, gain: 0.8 });
         return 'crowd_gasp';
+      case 'nearMiss':   // 탄식 "아아~" 1.2초
+        this.swell(0.45, 1.2);
+        this.play('crowd_aah', { delay: 0.06 });
+        return 'crowd_aah';
+      case 'miss':       // 멀리 빗나감: 짧은 "어~"
+        this.swell(0.25, 0.6);
+        this.play('crowd_uh', { delay: 0.06 });
+        return 'crowd_uh';
       case 'save':
+      case 'catch':      // "오" → 박수 1.2초
+        this.swell(0.5, 1.4);
+        this.play('crowd_oh', { delay: 0.05 });
+        this.play('crowd_applause', { delay: 0.3 });
+        return 'crowd_applause';
+      case 'parry':      // "와!" → 박수
+        this.swell(0.6, 1.4);
+        this.play('crowd_wow', { delay: 0.04 });
+        this.play('crowd_applause', { delay: 0.32, gain: 0.9 });
+        return 'crowd_applause';
+      case 'superSave':
+        this.swell(0.85, 1.8);
+        this.play('crowd_wow', { delay: 0.03, gain: 1.2 });
+        this.play('crowd_applause', { delay: 0.3, gain: 1.1 });
+        return 'crowd_applause';
+      case 'block':      // 몸으로 막음: "오!"
+        this.swell(0.4, 0.8);
+        this.play('crowd_oh', { delay: 0.04 });
+        return 'crowd_oh';
+      case 'settle':     // 아무 일도 없었다: 웅성임으로 가라앉는다
+        this.play('crowd_murmur', { delay: 0.02, gain: 0.6 * level + 0.3 });
+        return 'crowd_murmur';
+      case 'chip':
+      case 'loose':
+        this.play('crowd_murmur', { delay: 0.05, gain: kind === 'chip' ? 0.7 : 0.4 });
+        return 'crowd_murmur';
       case 'heavy':
         if (now - this._lastReact < 1.2) return null;
         this._lastReact = now;
-        this.play('crowd_ooh', { delay: 0.08, gain: kind === 'heavy' ? 0.8 : 1 });
-        if (kind === 'save') this.swell(0.5, 1);
+        this.play('crowd_ooh', { delay: 0.08, gain: 0.8 });
         return 'crowd_ooh';
       case 'chance':
         this.swell(0.55, 1.3);
@@ -296,6 +349,17 @@ export class Crowd {
       default:
         return null;
     }
+  }
+
+  /** 관중이 없는 경기장의 대신 소리 → 낸 소리 이름 | null */
+  _alt(kind, level) {
+    const alt = this.flavor.alt;
+    const slot = alt && ALT_OF[kind];
+    const a = slot ? alt[slot] : null;
+    if (!a) return null;
+    this.play(a[0], { delay: 0.05, gain: a[1] * (slot === 'hope' ? 0.5 + 0.5 * level : 1), pitch: a[2] });
+    if (a[3]) this.play(a[3], { delay: 0.3, gain: 0.8 });
+    return a[0];
   }
 
   setTension(x) { this.tension = Number.isFinite(x) ? clamp(x, 0, 1) : 0; }
@@ -347,6 +411,12 @@ export class Crowd {
         this._beatAt += step;
         this._beatN++;
       }
+    }
+    // 막판 (F-19): 2 Hz 박자 박수
+    if (this.late && this.crowdOn) {
+      if (this._lateAt < now - 0.2) this._lateAt = now + 0.05;
+      const gap = 1 / Math.max(0.5, BALANCE.feel.musicFx.late.clapHz);
+      while (this._lateAt < now + lookahead) { this._clap(this._lateAt, 0.9); this._lateAt += gap; }
     }
     // 드문 소리
     if (f.sparse && now >= this._sparseAt) {

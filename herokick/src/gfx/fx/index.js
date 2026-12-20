@@ -9,9 +9,8 @@
 import * as THREE from '../three.js';
 import { BALANCE, getSpecial } from '../../data/index.js';
 import { ParticlePool, StreakPool, RingPool, SHAPE } from './particles.js';
-import { createFeel, specialColors } from './feel.js';
 import {
-  TICK, col, rnd, clamp, makeOpts, resetOpts, brush, scatter, star, sparks, lines, puff, rays, elementBurst, elementLook,
+  TICK, col, rnd, clamp, makeOpts, resetOpts, brush, scatter, star, sparks, lines, puff, rays, elementBurst, elementLook, specialColors,
 } from './elements.js';
 import { groundRing, vRing } from './shock.js';
 import { IMPACT_PRESETS, RELEASE_STOP, impactPoint, saveImpactPoint } from './impacts.js';
@@ -26,7 +25,11 @@ import { loadSummonTemplates } from './summons.js';
 export { col };
 
 const DEFAULT_Q = { particleScale: 1, maxParticles: 3000, maxTrails: 32 };
+const FLASH_CAP = BALANCE.feel.flashCap || { alpha: 0.6, perSec: 3, reduceScale: 0.5 };   // 전체 화면 섬광 상한 (F-27)
+const WHITE_RE = /^#(?:fff|ffffff)$/i;
 const CONTINUOUS = ['aura', 'smoke', 'trail', 'embers', 'stun_freeze', 'stun_shock', 'stun_burn', 'stun_dizzy'];
+/** load 전의 빈 타격감 다리 (타이틀 · 메뉴에서는 사건이 오지 않는다) */
+const NO_FEEL = Object.freeze({ onEvent() {}, flush() {}, shiver() {}, reset() {} });
 const STUN_STYLE = { freeze: 'stun_freeze', shock: 'stun_shock', burn: 'stun_burn', dizzy: 'stun_dizzy' };
 
 // ── 이름 붙은 이펙트 (presets) ───────────────────────────────────────────────
@@ -150,7 +153,8 @@ export class Fx {
     this.root.name = 'fx';
     this.root.add(this.decals.group, this.dust.points, this.glow.points, this.rings.mesh, this.streak.mesh, this.entViews.group);
     this.screen = new Screen2D(ctx.dom && ctx.dom.fx2d);
-    this.feel = createFeel(this, ctx);
+    this.feel = NO_FEEL;                        // 타격감 다리는 경기를 고른 뒤 load 에서 받는다 (타이틀 예산 밖)
+    this._ctx = ctx;
     this.emitters = [];
     this.pending = [];
     this.seq = 1;
@@ -165,6 +169,8 @@ export class Fx {
     this._q = { x: 0, y: 0, z: 0 };
     this._cam = new THREE.Vector3(0, 20, 30);
     this._warned = new Set();
+    this._flashAt = [-9, -9, -9];              // 최근 전체 화면 섬광의 시각 (초당 횟수 상한)
+    this._speedOff = () => this.speedLines(false);
     this.scaleK = 1;
     this.setQuality(ctx.quality);
     const g = ctx.stage && ctx.stage.groups && ctx.stage.groups.fx;
@@ -178,6 +184,12 @@ export class Fx {
   n(count) { return count <= 0 ? 0 : Math.max(1, Math.round(count * this.scaleK)); }
 
   async load(info) {
+    if (this.feel === NO_FEEL) {
+      // 타격감 다리와 접촉 그림은 경기 장면에서만 쓴다 — 여기서 처음 받는다 (타이틀까지의 받기에 들지 않게)
+      const [feel, shots] = await Promise.all([import('./feel.js'), import('./shotfx.js')]);
+      for (const k in shots.SHOT_PRESETS) PRESETS[k] = shots.SHOT_PRESETS[k];
+      this.feel = feel.createFeel(this, this._ctx);
+    }
     try {
       const kick = info && info.pitch && info.pitch.look && info.pitch.look.kickUp;
       this.kick = kick && typeof kick === 'object' ? kick : { type: 'dust_puff', color: typeof kick === 'string' ? kick : '#C8B48A', amount: 1 };
@@ -219,6 +231,7 @@ export class Fx {
   sync(match, alpha) {
     this.match = match;
     this.alpha = alpha;
+    this.feel.flush();                           // 이번 틱의 화면 전체 반응 하나 (카메라 sync 앞)
     this.entViews.sync(match, alpha);
     this.ballFx.sync(match, alpha, this.wtime);
   }
@@ -228,6 +241,8 @@ export class Fx {
     const wdt = frame && typeof frame.worldDt === 'number' ? Math.min(frame.worldDt, 0.1) : rdt;
     this.time += rdt;
     this.wtime += wdt;
+    this.feel.flush();
+    this.feel.shiver(this.match);                // 맞은 쪽 떨림 (chars 가 자리를 놓은 뒤)
     this._runPending();
     const stage = this.ctx.stage;
     if (stage && stage.camera) stage.camera.getWorldPosition(this._cam);
@@ -317,7 +332,31 @@ export class Fx {
     e.life = e.age + Math.max(0, f);
   }
 
-  flash(color, alpha, frames) { this.screen.flash(color, alpha, frames); }
+  /** 화면 번쩍임 (날것). 안쪽 코드는 screenFlash 를 쓴다 — 상한 · 초당 횟수 · '번쩍임 줄이기'가 거기 있다 */
+  flash(color, alpha, frames, edge) { this.screen.flash(color, Math.min(FLASH_CAP.alpha, alpha), frames, !!edge); }
+
+  /** 전체 화면 섬광의 문 (F-27 · F-33): 세기는 flashCap.alpha 까지, 1초에 flashCap.perSec 번까지.
+   *  설정 '번쩍임 줄이기'(reduceFlash)면 세기 × reduceScale, 흰 섬광은 가장자리만. → 냈으면 true */
+  screenFlash(color, alpha, frames) {
+    const t = this.time, at = this._flashAt;
+    let n = 0, old = 0;
+    for (let i = 0; i < at.length; i++) { if (t - at[i] < 1) n += 1; if (at[i] < at[old]) old = i; }
+    if (n >= FLASH_CAP.perSec) return false;
+    at[old] = t;
+    const reduce = !!(this.ctx.settings && this.ctx.settings.reduceFlash);
+    let a = Math.min(FLASH_CAP.alpha, alpha);
+    if (reduce) a *= FLASH_CAP.reduceScale;
+    this.flash(color || '#FFFFFF', a, frames, reduce && WHITE_RE.test(color || '#FFFFFF'));
+    return true;
+  }
+
+  /** 두 단 섬광 (flash 임팩트): 첫 색을 f1 프레임 들고 있다가 둘째 색으로 잦아든다. 같은 문을 지난다 */
+  screenFlashSeq(c1, a1, f1, c2, a2, f2) {
+    if (!this.screenFlash(c1, a1, f1)) return false;
+    const reduce = !!(this.ctx.settings && this.ctx.settings.reduceFlash);
+    this.screen.chain(c2, Math.min(FLASH_CAP.alpha, a2) * (reduce ? FLASH_CAP.reduceScale : 1), f2);
+    return true;
+  }
   speedLines(on, opts) { this.screen.speed(on, opts); }
   letterbox(on, seconds) { this.screen.letterbox(on, seconds); }
 
@@ -343,22 +382,30 @@ export class Fx {
     if (fn) fn(this, x, y, z, o);
   }
 
-  /** freeze 임팩트: 멈춘 화면은 떨리지 않는다 — 히트스톱이 끝난 뒤에 흔든다 (20.9절) */
-  deferShake(amp, seconds, p) {
+  /** freeze 임팩트: 멈춘 화면은 떨리지 않는다 — 히트스톱이 끝난 뒤에 흔든다 (20.9절). px = 화면 px (설정 배율을 곱한 값) */
+  deferShake(px, seconds, p, tier = 'A') {
     const x = p.x, y = p.y, z = p.z;
-    this.later(RELEASE_STOP, () => { if (this.ctx.camera) this.ctx.camera.shake(amp, seconds, { x, y, z }); });
+    this.later(RELEASE_STOP, () => this._camShake(px, seconds, x, y, z, 1, tier));
   }
 
-  shake(amp, seconds, x, y, z, freq) {
+  /** 흔들림을 화면 px(720p 기준)로 건다 (임팩트). 설정의 흔들림 배율을 곱한다. tier = 거리 감쇠 등급 */
+  shake(px, seconds, x, y, z, freq, tier = 'A') {
     const raw = this.ctx.settings && this.ctx.settings.shakeScale;
     const s = typeof raw === 'number' && Number.isFinite(raw) ? Math.min(1.5, Math.max(0, raw)) : 1;   // 설정의 범위 0–1.5 (11.4절)
-    if (this.ctx.camera && amp * s > 0) this.ctx.camera.shake(amp * s, seconds, { x, y, z }, freq ? { freq } : undefined);
+    if (px * s > 0) this._camShake(px * s, seconds, x, y, z, freq || 1, tier);
   }
 
-  /** 시야각을 잠깐 좁혔다 되돌린다 (shock 임팩트). 카메라가 그 기능이 없으면 하지 않는다 */
+  _camShake(px, seconds, x, y, z, freq, tier) {
+    const cam = this.ctx.camera;
+    if (!cam) return;
+    if (typeof cam.shakePx === 'function') cam.shakePx(px, seconds, { x, y, z }, { tier, freq });
+    else cam.shake(px / (BALANCE.feel.shakeRefPxPerM || 45), seconds, { x, y, z }, { freq });
+  }
+
+  /** 시야각을 잠깐 좁혔다 되돌린다 (shock 임팩트 — 연출 샷 중에도 건다). 카메라가 그 기능이 없으면 하지 않는다 */
   fovKick(deg, inSec, outSec) {
     const cam = this.ctx.camera;
-    if (cam && typeof cam.fovKick === 'function') cam.fovKick(deg, inSec, outSec);
+    if (cam && typeof cam.fovKick === 'function') cam.fovKick(deg, inSec, outSec, { cine: true });
   }
 
   bloom(scale, seconds) {
@@ -447,6 +494,7 @@ export class Fx {
       case 'swing': if (ev.kind === 'slide') PRESETS.slide_dust(this, ev.x, 0, ev.z, o); break;
       case 'tackle': if (ev.result !== 'whiff') PRESETS.slide_dust(this, ev.x, 0, ev.z, o); break;
       case 'dropBall': PRESETS.ring(this, ev.x, 0, ev.z, o); break;
+      case 'kick': this.ballFx.kick(ev, this.wtime); break;   // 슛 단계의 공 꼬리 · 잔상 (F-03)
       case 'shotCharged': {
         const p = this._player(m, ev.by);
         if (p && ev.stage === 'perfect') PRESETS.charge_perfect(this, p.x, 0, p.z, o);
@@ -513,6 +561,7 @@ export class Fx {
     } else if (ev.phase === 'release') {
       if (ev.kind !== 'save' && ev.impact && IMPACT_PRESETS['imp_' + ev.impact]) {
         if (typeof ev.dx === 'number') { o.dx = ev.dx; o.dz = ev.dz; }
+        o.ev = ev;
         const P = impactPoint(ev, m, this._q);
         this.burst('imp_' + ev.impact, P.x, P.y, P.z, o);
       }

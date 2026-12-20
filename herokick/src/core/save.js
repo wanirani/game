@@ -22,6 +22,8 @@ export function defaultSettings() {
     cameraView: o.cameraView,     // 'diagonal' | 'broadcast' | 'close' (설정 · 일시정지에서 고른다 — 저장되게)
     ball: 'classic',              // 공 디자인 id (src/data/balls.js — 모르는 id 는 그림 쪽이 classic 으로)
     ballTrail: 'auto',            // 'auto' | 'off' — 휘는 공 꼬리
+    introVideo: true,             // 타이틀의 인트로 영상 (끄면 로고 등장만 — ui/screens/title.js)
+    reduceFlash: false,           // 번쩍임 줄이기 (FEEL F-27): 전체 화면 섬광을 절반으로, 흰 섬광은 가장자리만 (gfx/fx)
     touch: { size: 1, opacity: BALANCE.touch.opacity },
     keys: null,
     pad: null,
@@ -64,6 +66,8 @@ const RULES = Object.freeze({
   cameraView: oneOf(['diagonal', 'broadcast', 'close']),
   ball: (v) => (typeof v === 'string' && /^[a-z0-9_]{1,32}$/.test(v) ? v : undefined),
   ballTrail: oneOf(['auto', 'off']),
+  introVideo: bool,
+  reduceFlash: bool,
   'touch.size': num(BALANCE.touch.sizeScale[0], BALANCE.touch.sizeScale[1]),
   'touch.opacity': num(0.2, 1),
   keys: objOrNull,

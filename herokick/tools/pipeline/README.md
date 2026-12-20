@@ -234,3 +234,18 @@ node tools/pipeline/synth_render.mjs --decode a.mp3,b.mp3                       
 - 꼭짓점 −3 dBFS (지연 없는 앞보기 리미터), 효과음 · 음성 44.1 kHz 모노 48 kbps, 음악 · 배경음 스테레오 64 kbps: `budget --solve` 가 한 경기 묶음(`src/audio/index.js` load: 효과음 124 + 음성 30 + 외침 26 + 해설 16 + 음악 4 + 배경음 1)을 3.0 MB(ARCH 17.4) 안에 넣도록 고른 값(추정 2,881 KB). FABLE 3.4 의 96 kbps 스테레오로는 약 4.1 MB 로 넘는다.
 - **이 결정의 값** (소유자 확인 필요): libmp3lame 의 저역 통과 때문에 모노 48k 는 약 11.2 kHz, 스테레오 64k 는 약 9.1 kHz 위가 없다(흰 소음으로 잼: 모노 56k 15.2 · 64k 16.6 kHz, 스테레오 96k 14.3 · 128k 16.6 kHz). 효과음의 쇳소리 · 바람 · 반짝임이 둔해진다. 그리고 2,881 KB 는 **가정한 길이**(효과음 0.8초 × 120 ≈ 96초, 음악 루프 90초) 위의 값이다 — FABLE 3.4 의 효과음 1.2초면 약 3,162 KB, 2.0초면 약 3,725 KB 로 3.0 MB 를 넘는다(`budget` 이 함께 찍음). 진짜 파일이 오면 `budget --solve --lengths <받은 폴더>` 로 그 길이(있는 MP3 는 실제 길이)로 다시 풀고 kbps 를 고친다. 합성음 길이(`--lengths tools/pipeline/.work/_synth`)로는 1,804 KB → 모노 80k · 스테레오 96k 가 들어간다.
 - 순환: 마디 경계에서 자르고 넘친 꼬리를 머리에 등전력 겹치기. 박자를 모르면 처음과 가장 닮은 곳을 찾는다. Chromium decodeAudioData 가 LAME 앞 지연을 지워 길이가 표본 단위로 맞는다(match_a 1,209,600 표본 = 16마디).
+
+## 메뉴 그림 · UI 틀 키트 (1단계 menu-art-kit, 2026-12-20)
+
+받은 원본은 `.work/stage1/menu_art/` (커밋 안 함), 낸 프롬프트는 `manifest/stage1_menu_{kit,b2,b3,pitch}.json`, 청구는 장부 L0086–L0091 (46 크레딧).
+
+```sh
+# 틀 조각 자르기 → assets/ui/frame_* · btn_* · ink_* + assets/ui/kit.json (slice · window · sockets 값, CSS 한 줄)
+python3 tools/pipeline/ui_kit_slice.py --raw tools/pipeline/.work/stage1/menu_art
+# 배경 · 아이콘 · 경기장 카드 · 트로피는 img_finish key 로 (규격 ui/bg_{mode} · ui/icon_{element} 128 px · ui/pitch_{pitchId} · ui/trophy 576×768)
+# 소유자 시트
+python3 tools/pipeline/menu_art_sheet.py   # → docs/img/artdir/stage1/menu_art.jpg
+```
+
+- 패널 · 카드 = 9조각(판 바탕은 CSS 그러데이션), 버튼 · 컷인 띠 · 콤보 띠 · 먹 획 = 가로 3조각, 나머지는 늘리지 않음 (kit.json 의 kind).
+- 버튼 3상태는 한 장에 세 개를 세로로 그려 잘랐다 (모양 · 크기가 같게). 원소 아이콘은 불 아이콘 job 을 참고 그림으로 나머지 9개를 그려 한 벌로 맞췄다.

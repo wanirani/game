@@ -14,35 +14,36 @@ import { flipImpact } from './flipbook.js';
 
 /** 공통 히트스톱의 실제 길이 (초) — freeze 의 흑백 · 미룬 흔들림 */
 export const RELEASE_STOP = (BALANCE.feel.classes.special_release.hitStop || 12) * TICK;
-const COMMON_SHAKE = BALANCE.feel.classes.special_release.shake || 0.4;
+// 공통 흔들림은 타격감 다리(feel.js)가 건다 (화면 px). 임팩트는 그 위에 조금 더 길거나 묵직한 흔들림만 얹는다
+const COMMON_PX = BALANCE.feel.classes.special_release.shakePx || 16;
 
 export const IMPACT_SPEC = Object.freeze({
   flash: {
     core: { r: 2.5, sec: 0.12 },
     rays: { n: 12, len: 6, sec: 0.25 },
     sparks: { n: 60, v: [8, 14], sec: 0.5 },
-    screen: { a1: 1.0, f1: 6, a2: 0.4, f2: 6 },
+    screen: { a1: 0.5, f1: 4, a2: 0.3, f2: 6 },   // F-27: 전체 화면 섬광 상한 .6, 흰색은 궁극기만 (전에는 흰 1.0 · 6f)
     bloom: { scale: 2, sec: 0.15 },
   },
   shock: {
     ground: { r: 7, sec: 0.35 },
     vertical: { r: 4, sec: 0.25 },
     pillars: { n: 24, h: 1.5 },
-    shake: { add: 0.2, sec: 0.5 },
+    shake: { addPx: 2, sec: 0.5 },                // 화면 px (공통 16 px 위에)
     fov: { deg: -4, inSec: 0.1, outSec: 0.3 },
   },
   crack: {
     cracks: { n: 8, len: [3, 5], fan: 2.2 },
     debris: { n: 24, vy: [4, 7] },
     glow: { sec: 0.6 },
-    shake: { add: 0.3, sec: 0.6, freq: 0.5 },
+    shake: { addPx: 2, sec: 0.6, freq: 0.5 },
     judder: { sec: 0.25 },
   },
   burst: {
     motif: { n: 80, v: [6, 12], sec: 0.7 },
     core: { r: 1.2, sec: 0.15 },
     smoke: { sec: 1.0, n: 28, r: 4 },
-    flash: { a: 0.7, f: 4 },
+    flash: { a: 0.5, f: 4 },
     speed: { sec: 0.3 },
   },
   freeze: {
@@ -74,7 +75,7 @@ function impFlash(fx, x, y, z, o) {
   const mt = motifOf(spOf(o), o.element);
   brush(fx.glow, c2, 1.25, S.sparks.sec, 0.16 * mt.s, 0.04, mt.shape === SHAPE.ring ? SHAPE.star : mt.shape, 2, -6, false);
   scatter(fx.glow, fx.n(S.sparks.n), x, y, z, S.sparks.v[0], S.sparks.v[1], o, 1);
-  fx.screen.flashSeq('#FFFFFF', S.screen.a1, S.screen.f1, c1, S.screen.a2, S.screen.f2);
+  fx.screenFlashSeq(o.ev && o.ev.ultimate ? '#FFFFFF' : c1, S.screen.a1, S.screen.f1, c1, S.screen.a2, S.screen.f2);
   fx.bloom(S.bloom.scale, S.bloom.sec);
   flipImpact(fx, 'flash', x, y, z, o);
 }
@@ -93,7 +94,7 @@ function impShock(fx, x, y, z, o) {
     fx.dust.emit(x + Math.cos(a) * r, 0.2, z + Math.sin(a) * r, 0, S.pillars.h * 2.4, 0);
   }
   motifParticles(fx, x, y, z, 20, o, 3, 7, 0.4, spOf(o));
-  fx.shake(COMMON_SHAKE + S.shake.add, S.shake.sec, x, y, z);
+  fx.shake(COMMON_PX + S.shake.addPx, S.shake.sec, x, y, z);
   fx.fovKick(S.fov.deg, S.fov.inSec, S.fov.outSec);
   flipImpact(fx, 'shock', x, y, z, o);
 }
@@ -118,7 +119,7 @@ function impCrack(fx, x, y, z, o) {
   }
   orb(fx, x, 0.3, z, c1, 1, S.glow.sec, 1.5, 3, false);
   elementExtras(fx, x, 0.5, z, 16, o, 0.5);
-  fx.shake(COMMON_SHAKE + S.shake.add, S.shake.sec, x, y, z, S.shake.freq);
+  fx.shake(COMMON_PX + S.shake.addPx, S.shake.sec, x, y, z, S.shake.freq);
   fx.screen.judder(S.judder.sec);
   flipImpact(fx, 'crack', x, y, z, o);
 }
@@ -136,7 +137,7 @@ function impBurst(fx, x, y, z, o) {
     const a = (i / n) * Math.PI * 2;
     fx.dust.emit(x + Math.cos(a) * 0.4, y, z + Math.sin(a) * 0.4, Math.cos(a) * S.smoke.r, rnd(-0.3, 0.3), Math.sin(a) * S.smoke.r);
   }
-  fx.flash(c1, S.flash.a, S.flash.f);
+  fx.screenFlash(c1, S.flash.a, S.flash.f);
   const at = fx.toScreen(x, y, z);
   const st = fx.ctx.stage;
   const w = st && st.size ? st.size.w : 1280, h = st && st.size ? st.size.h : 720;

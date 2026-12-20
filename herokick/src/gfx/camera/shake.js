@@ -1,17 +1,35 @@
-// src/gfx/camera/shake.js — 카메라 흔들림 (GDD 12.3 · BALANCE.camera.shake). 담당 gfx-camera.
-// 28 Hz 값 잡음으로 자리를 흔들고, 1 m 당 2.4° 로 기울인다. 진폭은 시간에 따라 곧게 줄고, 겹치면 더하지 않고 큰 쪽(max),
-// 위 끝 0.6 m. 목표점에서 멀수록 줄어 30 m 에서 0 이 된다. fx 가 settings.shakeScale 을 곱해서 부른다.
+// src/gfx/camera/shake.js — 카메라 흔들림 (GDD 12.3 · FEEL_SPEC F-07 · BALANCE.camera.shake · BALANCE.feel). 담당 gfx-camera.
+// 진폭은 화면 px(720p 기준, 화면 높이에 비례)로 받는다. 카메라가 프레임마다 "지금 보는 점에서 1px 이 몇 m 인가"(mPerPx)를
+// 넘겨 주면 그만큼 자리를 흔든다 — 대각 · 중계 · 가까이 · 연출 샷 어디서나 같은 px 로 보인다(전에는 m 라서 가까운 연출 샷에서
+// 70–110 px 로 튀고 먼 타격은 0 이었다). 28 Hz 값 잡음, 진폭은 시간에 따라 곧게 줄고, 겹치면 더하지 않고 큰 쪽(max).
+// 거리 감쇠는 등급(tier)마다 다르다 — BALANCE.feel.shakeFalloff: C 는 30 m 에서 0, B 는 20 m 부터 35 m 에서 절반, A · S 는 없음.
 // 흔들림마다 주파수 배율 freq 를 가질 수 있다(crack 임팩트 0.5 — 20.9절). 지금 가장 큰 흔들림의 배율로 위상을 돌린다.
 
 import { BALANCE } from '../../data/index.js';
 
 const S = BALANCE.camera.shake;
+const F = BALANCE.feel || {};
 const MAX_ACTIVE = 8;
+const MAX_PX = F.shakeMaxPx > 0 ? F.shakeMaxPx : 26;
+const ROLL_PER_PX = ((F.shakeRollDegPerPx ?? 0.05) * Math.PI) / 180;
+/** 옛 m 진폭 → px (대각 시점의 목표점 px/m) */
+export const SHAKE_REF_PX_PER_M = F.shakeRefPxPerM > 0 ? F.shakeRefPxPerM : 45;
 
-/** 거리 감쇠 (0…1). 순수 함수 */
+/** 옛 거리 감쇠 (0…1): 30 m 에서 0. 순수 함수 */
 export function shakeFalloff(dist) {
   if (!(dist > 0)) return 1;
   return Math.max(0, 1 - dist / S.falloffDist);
+}
+
+/** 등급별 거리 감쇠 (0…1). 표에 없는 등급은 옛 규칙. 순수 함수 */
+export function tierFalloff(tier, dist) {
+  const tab = F.shakeFalloff;
+  const f = tab ? tab[tier] : undefined;
+  if (f === null) return 1;
+  if (!f) return shakeFalloff(dist);
+  if (!(dist > f[0])) return 1;
+  if (dist >= f[1]) return f[2];
+  return 1 + ((f[2] - 1) * (dist - f[0])) / (f[1] - f[0]);
 }
 
 function hash(n) { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
@@ -21,39 +39,52 @@ function vnoise(t) {
   return (hash(i) * (1 - u) + hash(i + 1) * u) * 2 - 1;
 }
 
-/** → { add(amp, seconds, dist, freq), sample(dt, out) → out{x, y, roll(rad), amp}, amplitude(), reset() } */
+/** → { add(px, seconds, freq), sample(dt, out, mPerPx) → out{x, y, roll(rad), amp(m), px}, amplitude() px, reset() } */
 export function createShake() {
+  // 고정 칸 8개를 돌려 쓴다 (프레임 · 사건마다 객체를 만들지 않는다)
   const list = [];
+  for (let i = 0; i < MAX_ACTIVE; i++) list.push({ on: false, px: 0, dur: 0, t: 0, freq: 1, fresh: false });
   let phase = 0;
-  function dominantFreq() {
-    let a = 0, k = 1;
-    for (const s of list) { const v = s.amp * (1 - s.t / s.dur); if (v > a) { a = v; k = s.freq; } }
-    return k;
-  }
+  const level = (s) => (s.on ? s.px * (1 - s.t / s.dur) : 0);
   function amplitude() {
     let a = 0;
-    for (const s of list) a = Math.max(a, s.amp * (1 - s.t / s.dur));
-    return Math.min(S.maxOffset, a);
+    for (let i = 0; i < MAX_ACTIVE; i++) { const v = level(list[i]); if (v > a) a = v; }
+    return Math.min(MAX_PX, a);
   }
   return {
-    add(amp, seconds, dist = 0, freq = 1) {
-      const a = Math.min(S.maxOffset, (amp || 0) * shakeFalloff(dist));
-      if (!(a > 0) || !(seconds > 0)) return;
-      if (list.length >= MAX_ACTIVE) list.sort((p, q) => p.amp * (1 - p.t / p.dur) - q.amp * (1 - q.t / q.dur)).shift();
-      list.push({ amp: a, dur: seconds, t: 0, freq: freq > 0 ? freq : 1 });
+    /** px = 화면 px 진폭 (감쇠 · 설정 배율을 이미 곱한 값) */
+    add(px, seconds, freq = 1) {
+      if (!(px > 0) || !(seconds > 0)) return;
+      let slot = null, low = Infinity;
+      for (let i = 0; i < MAX_ACTIVE; i++) {
+        const s = list[i];
+        if (!s.on) { slot = s; break; }
+        const v = level(s);
+        if (v < low) { low = v; slot = s; }
+      }
+      slot.on = true; slot.px = Math.min(MAX_PX, px); slot.dur = seconds; slot.t = 0; slot.freq = freq > 0 ? freq : 1; slot.fresh = true;
     },
     amplitude,
-    sample(dt, out) {
-      phase += dt * S.freqHz * dominantFreq();
-      for (let i = list.length - 1; i >= 0; i--) { list[i].t += dt; if (list[i].t >= list[i].dur) list.splice(i, 1); }
-      const a = amplitude();
-      const t = phase;
-      out.amp = a;
-      out.x = a ? vnoise(t) * a : 0;
-      out.y = a ? vnoise(t + 37.1) * a * 0.75 : 0;
-      out.roll = a ? (vnoise(t + 71.3) * a * S.rollDegPerMeter * Math.PI) / 180 : 0;
+    sample(dt, out, mPerPx = 1 / SHAKE_REF_PX_PER_M) {
+      let a = 0, k = 1;
+      for (let i = 0; i < MAX_ACTIVE; i++) {
+        const s = list[i];
+        if (!s.on) continue;
+        if (s.fresh) s.fresh = false;               // 걸린 프레임은 온 진폭 그대로 (첫 프레임이 가장 세다)
+        else { s.t += dt; if (s.t >= s.dur) { s.on = false; continue; } }
+        const v = level(s);
+        if (v > a) { a = v; k = s.freq; }
+      }
+      if (a > MAX_PX) a = MAX_PX;
+      phase += dt * S.freqHz * k;
+      const m = a * mPerPx;
+      out.px = a;
+      out.amp = m;
+      out.x = a ? vnoise(phase) * m : 0;
+      out.y = a ? vnoise(phase + 37.1) * m * 0.75 : 0;
+      out.roll = a ? vnoise(phase + 71.3) * a * ROLL_PER_PX : 0;
       return out;
     },
-    reset() { list.length = 0; },
+    reset() { for (let i = 0; i < MAX_ACTIVE; i++) list[i].on = false; },
   };
 }

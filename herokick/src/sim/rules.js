@@ -27,12 +27,25 @@ const IN = BALANCE.input;
 
 // ── 단계 ───────────────────────────────────────────────────────────────────────
 
+/** FEEL F-26: 골 뒤 킥오프인가 — 골 단계에서 넘어온 킥오프는 정렬이 끝날 때(alignKickoff)까지 match.goal 을 들고 있다. */
+function quickKickoff(match) {
+  return match.goal !== null && match.goal !== undefined;
+}
+
+/** FEEL F-12: 이 골의 다시보기 창(틱). 옵션 replay 'off' · 화면 없는 경기는 0. */
+export function goalReplayTicks(match) {
+  return match.cfg.headless || match.cfg.options.replay === 'off' ? 0 : M.goal.replayTicks;
+}
+
 export function phaseLength(match, phase) {
   const h = match.cfg.headless;
   switch (phase) {
     case 'intro': return M.intro.ticks;
-    case 'kickoff': return (h ? 1 : M.kickoff.setupTicks) + M.kickoff.whistleTicks;
-    case 'goal': return h ? 1 : M.goal.netCamTicks + M.goal.celebrateTicks;
+    case 'kickoff': {
+      const K = quickKickoff(match) ? M.kickoff.afterGoal : M.kickoff;
+      return (h ? 1 : K.setupTicks) + K.whistleTicks;
+    }
+    case 'goal': return h ? 1 : M.goal.netCamTicks + M.goal.celebrateTicks + goalReplayTicks(match);
     case 'halftime': return h ? 1 : M.halftime.cardTicks;
     case 'fulltime': return h ? 1 : M.fulltime.whistleTicks;
     default: return -1;
@@ -40,7 +53,7 @@ export function phaseLength(match, phase) {
 }
 
 function setupLength(match) {
-  return match.cfg.headless ? 1 : M.kickoff.setupTicks;
+  return match.cfg.headless ? 1 : quickKickoff(match) ? M.kickoff.afterGoal.setupTicks : M.kickoff.setupTicks;
 }
 
 function enterPhase(match, phase) {
@@ -157,13 +170,16 @@ function startPlay(match) {
 
 /** 정렬 동안 scripted 선수를 제자리로 뛰게 한다 (7단계가 움직인다). */
 function steerScripted(match) {
+  const quick = quickKickoff(match);
+  const left = Math.max(1, setupLength(match) - match.phaseTick) / BALANCE.tickRate; // 남은 정렬 시간(초)
   for (const p of match.players) {
     if (!p.scripted || p.state === 'out') continue;
     const pl = match.core.pl[p.id];
     const s = kickoffSpot(match, p);
     const dx = s.x - p.x; const dz = s.z - p.z;
     const d = Math.hypot(dx, dz);
-    const sp = Math.min(p.d.runSpeed, d * 4);
+    let sp = Math.min(p.d.runSpeed, d * 4);
+    if (quick) sp = Math.max(sp, Math.min(M.kickoff.afterGoal.glideMax, d / left)); // F-26: 남은 정렬 시간 안에 자리로 미끄러지듯
     pl.tvx = d > 1e-3 ? (dx / d) * sp : 0; pl.tvz = d > 1e-3 ? (dz / d) * sp : 0;
     pl.tyaw = d > 0.3 ? Math.atan2(dx, dz) : s.yaw;
     pl.turn = BALANCE.player.turn.run; pl.alongYaw = false;
@@ -350,6 +366,11 @@ export function rulesPre(match) {
     if (match.phaseTick >= setupLength(match)) alignKickoff(match);
     else steerScripted(match);
   }
+  // FEEL F-12: 다시보기 창이 있는 골에서 세리머니 중 건너뛰기(input.js 가 phaseLen 을 지금 틱으로 줄임)는 킥오프가 아니라 다시보기로 간다
+  if (match.phase === 'goal' && match.goal && match.goal.replayTicks > 0 && match.phaseLen >= 0 && match.phaseTick >= match.phaseLen) {
+    const replayAt = M.goal.netCamTicks + M.goal.celebrateTicks;
+    if (match.phaseTick < replayAt) { match.phaseTick = replayAt; match.phaseLen = replayAt + match.goal.replayTicks; }
+  }
   if (match.phase !== 'play' && match.phaseLen >= 0 && match.phaseTick >= match.phaseLen) {
     if (match.phase === 'kickoff') startPlay(match);
     else afterPhase(match);
@@ -393,7 +414,7 @@ function scoreGoal(match) {
   for (const p of match.players) if (p.team === defending) addKi(match, p, KI.concede, 'concede');
   applyFeel(match, 'goal', { ball: true });
   const speed = Math.hypot(b.vx, b.vy, b.vz);
-  const replayTicks = BALANCE.match.goal.replayTicks; // football-2 0단계 C: 0 = 다시보기 없음(지금과 같음). P5 F-12 가 options.replay 로 채운다
+  const replayTicks = goalReplayTicks(match); // FEEL F-12: netCam + celebrate 뒤 다시보기 창 (replay 'off' · headless 는 0)
   match.goal = { team, scorer, assist, own, special, tick: match.simTick, x: b.x, y: b.y, z: b.z, replayTicks };
   emit(match, 'goal', {
     team, scorer, assist, own, special, score: [match.score[0], match.score[1]], golden: match.period === 3, period: match.period,

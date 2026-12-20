@@ -4,7 +4,12 @@
 //   node tools/stadium_check.mjs [--tiers low,mid,high,ultra] [--pitches all|grass,beach,…] [--quick]
 //                                [--mood] [--lab] [--match] [--alloc] [--fable-dummy] [--shots] [--out .work/stadium]
 //
-// No mode flag = --mood --lab --match --alloc. --quick = tiers high,low on grass, beach, moon, volcano.
+// No mode flag = --fit --mood --lab --match --alloc. --quick = tiers high,low on grass, beach, moon, volcano.
+//   --fit          node only, fast (FOOTBALL2 1.5 'boardsOutside', P6): assets/props/layouts.json against BALANCE.field for every pitch —
+//                  goals on the goal lines; the kit fence (boards) ring on the lines: touchline tiles at W..W+0.6 covering x −L..L,
+//                  goal-line tiles at L..L+0.6 covering the goal post .. W; every stand · dugout · floodlight · scoreboard · theme · backdrop
+//                  footprint (index size × scale, rotated) outside |x| < L + 2 × |z| < W + 1.5 (theme · backdrop: the base outside it and
+//                  the footprint off the lines; a canopy over the margin warns); hazard markers on src/data/pitches.js spots.
 // Output: <out>/report.json (+ PNGs for --shots) and a console table. Exit 0 pass · 1 fail · 2 infra (server / browser / timeout).
 //
 //   --mood         node only: seeded sim matches → crowdmood. Fields finite and in range, goal → celebrate / despair ≥ 0.95 within 0.1 s,
@@ -82,11 +87,11 @@ function parseArgs(argv) {
     else if (a === '--pitches') { const v = argv[++i]; o.pitches = v === 'all' ? ALL_PITCHES.slice() : v.split(',').filter((p) => ALL_PITCHES.includes(p)); }
     else if (a === '--quick') o.quick = true;
     else if (a === '--out') o.out = path.resolve(argv[++i]);
-    else if (['--mood', '--lab', '--match', '--alloc', '--fable-dummy', '--shots'].includes(a)) o.modes.add(a.slice(2));
+    else if (['--fit', '--mood', '--lab', '--match', '--alloc', '--fable-dummy', '--shots'].includes(a)) o.modes.add(a.slice(2));
     else if (a === '--help' || a === '-h') { console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 25).join('\n')); process.exit(0); }
     else { console.error('unknown argument ' + a); process.exit(2); }
   }
-  if (!o.modes.size) for (const m of ['mood', 'lab', 'match', 'alloc']) o.modes.add(m);
+  if (!o.modes.size) for (const m of ['fit', 'mood', 'lab', 'match', 'alloc']) o.modes.add(m);
   if (!o.tiers) o.tiers = o.quick ? ['high', 'low'] : ALL_TIERS.slice();
   if (!o.pitches) o.pitches = o.quick ? QUICK_PITCHES.slice() : ALL_PITCHES.slice();
   return o;
@@ -96,6 +101,67 @@ const report = { started: new Date().toISOString(), args: null, modes: {}, fails
 const fail = (mode, msg) => { report.fails.push(`[${mode}] ${msg}`); };
 const warn = (mode, msg) => { report.warnings.push(`[${mode}] ${msg}`); };
 const log = (...a) => console.error(...a);
+
+// ── fit (node): boardsOutside (FOOTBALL2 1.5, P6) ──
+async function runFit(o) {
+  const data = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
+  await data.loadData();
+  const F = data.BALANCE.field, L = F.halfLength, W = F.halfWidth, GW = F.goal.halfWidth;
+  const read = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
+  const layouts = read('assets/props/layouts.json');
+  const size = new Map();
+  for (const f of fs.readdirSync(path.join(ROOT, 'assets/props')).filter((n) => /^index\..*\.json$/.test(n))) for (const p of read('assets/props/' + f).props || []) if (p && p.id) size.set(p.id, p.size);
+  const KEEP_X = L + 2, KEEP_Z = W + 1.5, FENCE_OUT = 0.6, TOL = 0.01;
+  const res = { pitches: {}, boardsOutside: 0 };
+  for (const id of o.pitches) {
+    const pitch = data.getPitch(id);
+    const list = layouts[id] || [];
+    const bad = [];
+    const goals = list.filter((e) => e.prop === 'goal');
+    if (goals.length !== 2 || goals.some((e) => Math.abs(Math.abs(e.position[0]) - L) > TOL || Math.abs(e.position[2]) > TOL)) bad.push(`goals not at x = ±${L}`);
+    // kit fence ring (the boards): tiles are 4 m × scale along their axis
+    const fences = list.filter((e) => e.prop === 'fence');
+    const side = fences.filter((e) => Math.abs(Math.sin(e.rotationY || 0)) < 0.5);
+    const ends = fences.filter((e) => Math.abs(Math.sin(e.rotationY || 0)) >= 0.5);
+    for (const e of side) if (Math.abs(e.position[2]) < W - TOL || Math.abs(e.position[2]) > W + FENCE_OUT) bad.push(`touchline fence at z ${e.position[2]}`);
+    for (const e of ends) if (Math.abs(e.position[0]) < L - TOL || Math.abs(e.position[0]) > L + FENCE_OUT) bad.push(`goal-line fence at x ${e.position[0]}`);
+    const cover = (tiles, axis, lo, hi, key) => {
+      const segs = tiles.map((e) => [e.position[axis] - 2 * (e.scale || 1), e.position[axis] + 2 * (e.scale || 1)]).sort((a, b) => a[0] - b[0]);
+      let at = lo;
+      for (const [a, b] of segs) { if (a > at + TOL) break; at = Math.max(at, b); }
+      if (at < hi - TOL) bad.push(`${key} fence gap from ${at.toFixed(2)} (needs ${lo}..${hi})`);
+    };
+    for (const sg of [-1, 1]) {
+      cover(side.filter((e) => Math.sign(e.position[2]) === sg), 0, -L, L, `touchline z${sg > 0 ? '+' : '−'}`);
+      for (const sx of [-1, 1]) cover(ends.filter((e) => Math.sign(e.position[0]) === sx && Math.sign(e.position[2]) === sg).map((e) => ({ ...e, position: [e.position[0], 0, Math.abs(e.position[2])] })), 2, GW + 0.3, W, `goal line x${sx > 0 ? '+' : '−'} z${sg > 0 ? '+' : '−'}`);
+    }
+    // everything that is not kit / hazard / sky stays outside the margins
+    for (const e of list) {
+      if (e.group === 'kit' || e.group === 'hazard' || e.group === 'sky') continue;
+      if (e.group === 'stadium' && !pitch.look.crowd && /^(stand|crowd)/.test(e.prop)) continue;
+      const sz = size.get(e.prop) || [3, 3, 3];
+      const sc = e.scale || 1, ry = e.rotationY || 0, c = Math.abs(Math.cos(ry)), sn = Math.abs(Math.sin(ry));
+      const hx = (c * sz[0] + sn * sz[2]) * sc / 2, hz = (sn * sz[0] + c * sz[2]) * sc / 2;
+      const [x, , z] = e.position;
+      const inKeep = Math.abs(x) - hx < KEEP_X && Math.abs(z) - hz < KEEP_Z;
+      if (e.group === 'stadium') { if (inKeep) bad.push(`${e.prop}@${x},${z} footprint ±${hx.toFixed(1)}×±${hz.toFixed(1)} inside |x| < ${KEEP_X}, |z| < ${KEEP_Z}`); continue; }
+      // theme · backdrop: the base (origin) keeps the margin and nothing reaches over the lines; a canopy over the margin is a warning
+      if (Math.abs(x) < KEEP_X && Math.abs(z) < KEEP_Z) bad.push(`${e.prop}@${x},${z} base inside |x| < ${KEEP_X}, |z| < ${KEEP_Z}`);
+      else if (Math.abs(x) - hx < L && Math.abs(z) - hz < W) bad.push(`${e.prop}@${x},${z} footprint ±${hx.toFixed(1)}×±${hz.toFixed(1)} over the lines`);
+      else if (inKeep) warn('fit', `${id}: ${e.prop}@${x},${z} canopy ±${hx.toFixed(1)}×±${hz.toFixed(1)} over the margin (base outside)`);
+    }
+    // hazard markers follow pitches.js
+    const spots = [];
+    for (const h of pitch.hazards) spots.push(...(h.vents || h.items || []));
+    const marks = list.filter((e) => e.group === 'hazard');
+    marks.forEach((e, i) => { const s = spots[i]; if (!s || Math.abs(s.x - e.position[0]) > TOL || Math.abs(s.z - e.position[2]) > TOL) bad.push(`hazard marker ${e.prop}@${e.position[0]},${e.position[2]} not on pitches.js spot ${s ? s.x + ',' + s.z : '-'}`); });
+    res.pitches[id] = { entries: list.length, fences: fences.length, bad: bad.length };
+    res.boardsOutside += bad.length;
+    for (const b of bad.slice(0, 8)) fail('fit', `${id}: ${b}`);
+    log(`[fit] ${id.padEnd(8)} entries ${String(list.length).padStart(3)} fences ${fences.length} — ${bad.length ? bad.length + ' bad' : 'ok'} (field ${2 * L}×${2 * W}, keep-out |x| < ${KEEP_X}, |z| < ${KEEP_Z})`);
+  }
+  report.modes.fit = res;
+}
 
 // ── mood (node) ──
 async function runMood() {
@@ -729,6 +795,7 @@ async function main() {
   fs.mkdirSync(o.out, { recursive: true });
   let code = 0;
   try {
+    if (o.modes.has('fit')) await runFit(o);
     if (o.modes.has('mood')) await runMood();
     const needBrowser = ['lab', 'match', 'alloc', 'fable-dummy', 'shots'].some((m) => o.modes.has(m));
     if (needBrowser) {

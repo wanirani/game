@@ -1,0 +1,530 @@
+// src/audio/matchfx.js — AudioSys 의 경기 반쪽 (ARCHITECTURE 12.7 · 13.6절, FEEL_SPEC F-04 · F-06 · F-10 · F-14 · F-19 · F-28 · F-32 · F-37). 담당 audio.
+//
+// 사건 → 소리 · 음악의 흐름 · 해설, 관중의 두 단계 반응(reactions.js), 슛 게이지의 음, 정지 중 누름의 딸깍, 막판 · 골든골.
+// AudioSys.load 가 경기를 받을 때 한 번 받아 AudioSys.prototype 에 건다 (installMatchFx) — 타이틀까지의 길에는 없다 (17.4절).
+// 여기의 메서드는 모두 AudioSys 의 것이다 (this = AudioSys). 걸리기 전의 AudioSys 는 사건을 흘려보낸다.
+
+import { BALANCE, getSpecial } from '../data/index.js';
+import { ELEMENTS, SURFACES } from './sfx.js';
+import { clamp } from './mixer.js';
+import { Reactions } from './reactions.js';
+import { tone } from './synth.js';
+
+const TIER_RANK = { C: 0, B: 1, A: 2, S: 3 };
+const BUF_KEYS = ['a', 'b', 'c', 's', 'ult'];
+const dB = (db) => Math.pow(10, db / 20);
+const TONE_DOWN = Math.pow(2, -2 / 12);   // 3타째는 한 음 낮게
+const MINUS_3DB = Math.pow(10, -3 / 20);
+
+/** 관중이 반응하는 타격감 등급의 순위 (GDD 13.1 의 세기 순) */
+const CLS_RANK = {
+  light: 1, medium: 2, kick_pass: 1, kick_shot: 2, trap: 1, header: 2, bounce: 0, fence: 1,
+  steal: 2, body_block: 2, gk_catch: 2, gk_parry: 2, knockdown: 2, perfect_dodge: 2, hazard: 2,
+  heavy: 3, counter: 3, kick_perfect: 3, volley: 3, post: 3, goal: 3,
+  special_release: 4, special_hit: 4, clash: 5,
+  kick_clear: 1, overhead: 3, header_shot: 2, steal_light: 1, tackle_clean: 2, gk_block: 2, near_miss: 3,
+};
+
+const SWING = { slide: 'swing_slide', barge: 'swing_heavy', roundhouse: 'swing_heavy', spike: 'swing_heavy' };
+const ENT_SOUND = { wall: 'ent_wall', saveWall: 'ent_wall', freeze: 'ent_freeze', shock: 'ent_shock' };
+const WHISTLE = { kickoff: 'whistle_start', drop: 'whistle_start', goal: 'whistle_goal', half: 'whistle_half', full: 'whistle_full' };
+const CLOCK = { count: 'count_tick', zero: 'count_zero', buzzer: 'buzzer' };
+const HAZARD_START = { meteor: 'hazard_meteor', vent: 'hazard_vent', tide: 'hazard_tide', gust: 'hazard_gust' };
+const PROMPT = { perfect: 'prompt_perfect', good: 'prompt_good', ok: 'prompt_ok', miss: 'prompt_miss' };
+const CLASH_CALL = { catch: 'catch', parry: 'parry', reflect: 'reflect', perfectReflect: 'perfectReflect' };
+
+/** 음악의 덕킹: 컷인. 등급별 값(A · S · 격돌)은 BALANCE.feel.audio.duck (F-32) */
+const DUCK = { cutin: -9 };
+
+/** 이 사건의 이름을 원소 · 표면으로 푼다 */
+function elementName(prefix, element) {
+  return prefix + '_' + (ELEMENTS.includes(element) ? element : 'spirit');
+}
+
+function surfaceName(prefix, surface) {
+  return prefix + '_' + (SURFACES.includes(surface) ? surface : 'grass');
+}
+
+function specialElement(ev) {
+  if (ev.element) return ev.element;
+  const id = ev.specialId || ev.id;
+  if (!id) return null;
+  try { return getSpecial(id).element; } catch { return null; }
+}
+
+const specialOf = (id) => { try { return id ? getSpecial(id) : null; } catch { return null; } };
+
+class MatchFx {
+  /** 관중 반응의 연출가 (소리가 잠겨 있어도 돈다 — 관중 그림이 crowdState() · bus 'crowd:react' 로 같은 반응을 읽는다) */
+  _arm() {
+    this.react = new Reactions((kind, stage, level, side) => this._crowdSink(kind, stage, level, side));
+    return this.react;
+  }
+
+  _onEvent(ev) {
+    this._direct(ev);
+    (this.react || this._arm()).onEvent(ev, this.match);
+    if (!this._ready || this.muted) return;
+    if (ev.cls) this._feel(ev);
+    this._event(ev);
+  }
+
+  _watch(match) {
+    (this.react || this._arm()).sync(match);
+    this._watchCharge(match);
+    this._watchPresses(match);
+    this._watchLate(match);
+  }
+
+  /** 스팅어 (F-32): 음악의 조성에 맞춘 짧은 한 마디. kind 는 music.js 의 STINGERS 열쇠 */
+  stinger(kind, level = 1) {
+    if (!this._ready || this.muted) return -1;
+    return this.tracks.stinger(kind, this.mix.input.sting, level * dB(BALANCE.feel.musicFx.stingerDb + 8));
+  }
+
+
+  /** 골든골 (F-19 · F-32): 음악 아래 깔리는 심장 박동 — 단계가 오를수록 빨라진다 */
+  _heart() {
+    const d = this._dir;
+    const m = this.match;
+    if (d.golden < 0 || d.ended || this.muted || !m || m.phase !== 'play') return;
+    const now = this.ac.currentTime;
+    if (this._heartAt > now + 0.3) return;
+    if (this._heartAt < now - 0.3) this._heartAt = now + 0.05;
+    const t = this._heartAt;
+    const g = dB(BALANCE.feel.musicFx.heartbeatDb);
+    const out = this.mix.input.sting;
+    tone(this.ac, out, t, { f0: 66, f1: 46, glide: 0.08, attack: 0.008, decay: 0.14, gain: g });
+    tone(this.ac, out, t + 0.17, { f0: 58, f1: 42, glide: 0.08, attack: 0.008, decay: 0.18, gain: g * 0.7 });
+    this._heartAt = t + Math.max(0.62, 0.92 - 0.06 * Math.max(0, d.golden));
+  }
+
+  // ── 상태를 지켜보는 것들 (프레임마다 — 아무것도 만들지 않는다) ─────────────────
+
+  /** 금빛 구간의 '칭' (F-04): 충전 틱이 pf 에 들어서는 바로 그 틱에 한 번 */
+  _watchCharge(m) {
+    const c = this._charge;
+    if (c.by < 0 || c.done || !(c.pf > 0)) return;
+    const p = m.players && m.players[c.by];
+    // 충전 상태가 아니면 틱을 셀 수 없다: 지켜보기를 그만둔다 ('perfect' 사건이 오면 그때 낸다 — 사건의 틱도 진입 틱이다)
+    if (!p || p.state !== 'charge') { c.pf = 0; return; }
+    if (p.stateTick >= c.pf) this._ching(c.by);
+  }
+
+  _ching(by) {
+    const c = this._charge;
+    if (c.by === by && c.done) return;
+    c.by = by;
+    c.done = true;
+    const mine = this._humanCtrl(by);
+    this.play('charge_ching', { ui: true, gain: mine ? 1 : dB(BALANCE.feel.audio.chargeOtherDb - BALANCE.feel.audio.chargeDb) });
+  }
+
+  /** 정지 · 연출 중의 누름에 딸깍 (F-37): 사람이 조종하는 선수의 선입력(p.buf)이 차오른 프레임 */
+  _watchPresses(m) {
+    if (!m.teams || !m.players) return;
+    const frozen = (m.time && m.time.hitStop > 0) || !!m.cine;
+    const prev = this._bufPrev;
+    for (let t = 0; t < 2; t++) {
+      const T = m.teams[t];
+      const p = T && T.human >= 0 && T.ctrl >= 0 ? m.players[T.ctrl] : null;
+      const buf = p ? p.buf : null;
+      for (let i = 0; i < BUF_KEYS.length; i++) {
+        const v = buf ? buf[BUF_KEYS[i]] | 0 : 0;
+        const k = t * BUF_KEYS.length + i;
+        if (v > prev[k] && frozen) this.play('ui_freeze_tick', { ui: true });
+        prev[k] = v;
+      }
+    }
+  }
+
+  /** 막판 (F-19 · F-32): 마지막 60초(점수 차 ≤ 1) 타악 층 + 박자 박수, 마지막 30초 빠르기 +6% */
+  _watchLate(m) {
+    const L = BALANCE.feel.musicFx.late;
+    let late = 0;
+    if (m.phase === 'play' && m.period === 2 && m.clock && m.score && Math.abs(m.score[0] - m.score[1]) <= L.maxDiff) {
+      const left = (m.clock.limit - m.clock.ticks) / 60;
+      late = left <= L.tempoFrom ? 2 : left <= L.from ? 1 : 0;
+    }
+    if (late === this._late) return;
+    this._late = late;
+    this._pace();
+  }
+
+  /** 막판 단계와 마지막 10초의 다급함을 음악 · 관중에 건다 */
+  _pace() {
+    if (!this._ready) return;
+    const d = this._dir;
+    const L = BALANCE.feel.musicFx.late;
+    const T = this.tracks;
+    this.crowd.setLate(this._late > 0);
+    if (d.golden >= 0) return;         // 골든골의 세기 · 빠르기는 _direct 가 건다
+    T.setUrgency(d.urgency);
+    T.setTempo(Math.max(1 + 0.06 * d.urgency, this._late === 2 ? 1 + L.tempoUp : 1));
+    if (d.urgency > 0) T.setIntensity(0.65 + 0.35 * d.urgency);
+    else T.setIntensity(this._late > 0 ? 0.8 : null);
+  }
+
+  _humanSide() {
+    const m = this.match;
+    return m && m.teams ? m.teams.findIndex((t) => t.human >= 0) : -1;
+  }
+
+  /** 음악의 흐름. 잠금 전에도 돌아 원하는 곡을 기억한다 (풀리면 그 곡으로) */
+  _direct(ev) {
+    const d = this._dir;
+    const T = this._ready ? this.tracks : null;
+    switch (ev.type) {
+      case 'clock':
+        if (ev.kind === 'count' && Number.isFinite(ev.secondsLeft)) {
+          d.urgency = clamp((11 - ev.secondsLeft) / 10, 0, 1);
+          this._pace();
+        }
+        break;
+      case 'whistle':
+        if (ev.kind === 'half' || ev.kind === 'full' || ev.kind === 'goal') {
+          d.urgency = 0;
+          if (T) { T.setUrgency(0); T.setTempo(1); T.setIntensity(ev.kind === 'half' ? 0.3 : null); }
+        }
+        break;
+      case 'kickoff':
+        if (T && d.urgency === 0) T.setIntensity(null);
+        break;
+      case 'golden':
+        d.golden = ev.stage;
+        if (ev.stage === 0) this.music('golden', { fade: 1.5 });
+        else if (T && ev.stage < 4) { T.setIntensity(Math.min(1, 0.85 + 0.05 * ev.stage)); T.setTempo(1 + 0.03 * ev.stage); }
+        break;
+      case 'matchEnd': {
+        d.ended = true;
+        const side = this._humanSide();
+        // 사람의 팀이 이기면 승리, 지면 패배. 관전(사람 없음)과 무승부는 승리 곡으로 마무리한다
+        const lose = side >= 0 && ev.winner !== side && ev.winner !== -1;
+        this.music(lose ? 'defeat' : 'victory', { fade: 0.4 });
+        break;
+      }
+      default: break;
+    }
+  }
+
+  // ── 사건 → 소리 ────────────────────────────────────────────────────────────
+
+  _pos(ev) {
+    if (Number.isFinite(ev.x)) return { x: ev.x, z: ev.z };
+    const m = this.match;
+    const id = [ev.victim, ev.by, ev.gk, ev.player].find((v) => Number.isInteger(v) && v >= 0);
+    const p = m && m.players && id !== undefined ? m.players[id] : null;
+    return p ? { x: p.x, z: p.z } : {};
+  }
+
+  _humanTeam(team) {
+    const m = this.match;
+    return !!(m && m.teams && m.teams[team] && m.teams[team].human >= 0);
+  }
+
+  _teamOf(id) {
+    const m = this.match;
+    const p = m && m.players && Number.isInteger(id) && id >= 0 ? m.players[id] : null;
+    return p ? p.team : -1;
+  }
+
+  _feel(ev) {
+    const c = BALANCE.feel.classes[ev.cls];
+    if (!c || !c.sound) return;
+    let name = c.sound;
+    if (name === 'sp_launch' || name === 'sp_hit') name = elementName(name, specialElement(ev));
+    else if (name === 'bounce') {
+      if ((ev.mag ?? 1) < 0.05) return;
+      name = surfaceName('bounce', ev.surface || (this.pitch && this.pitch.look && this.pitch.look.surfaceSound));
+    } else if (ev.type === 'hazard' && ev.kind === 'bumper') name = 'hazard_bumper';
+    const A = BALANCE.feel.audio;
+    const at = this._pos(ev);
+    let gain = 1;
+    let tier = c.tier;
+    let power = Number.isFinite(ev.mag) ? clamp(ev.mag, 0, 1) : Number.isFinite(ev.speed) ? clamp(ev.speed / A.speedRef, 0, 1) : 0.5;
+    let body = 1;
+    let pitch = ev.combo === 3 ? TONE_DOWN : 1;
+    if (ev.type === 'kick') {
+      // 슛은 단계(kick.band)마다, 패스는 종류마다 다른 소리 (F-03 · F-14). 칸이 없으면 등급의 소리 그대로
+      const band = ev.cls === 'kick_shot' && ev.band ? ev.band : null;
+      if (band && A.shotBand[band]) {
+        name = A.shotBand[band];
+        power = 0.5;                                  // 단계가 곧 세기다
+        if (c.bands && c.bands[band] && c.bands[band].tier) tier = c.bands[band].tier;
+      } else if (ev.cls === 'kick_shot') {
+        gain = 0.75 + 0.25 * power;
+      } else if (ev.cls === 'kick_pass') {
+        name = A.passKind[this._passKind(ev)] || name;
+        power = 0.5;
+      }
+      const mass = this.match && this.match.core && this.match.core.ballPhys ? this.match.core.ballPhys.mass : 1;
+      if (Number.isFinite(mass)) body = clamp(1 - (mass - 1) * A.massBody, 1 - A.massBodyMax, 1 + A.massBodyMax);
+    } else if (ev.cls === 'bounce') {
+      gain = clamp(ev.mag ?? 0.5, 0.15, 1);
+    } else if (ev.cls === 'post' && ev.part === 'bar') {
+      pitch *= A.barDown;                             // 크로스바는 한 음 낮게
+    }
+    // 키보드에는 진동이 없다 — 사람이 낀 B 등급 이상의 타격에 50 Hz 낮은 층 (F-28)
+    const rank = TIER_RANK[tier] || 0;
+    const low = rank >= TIER_RANK[A.kbSub.from] && this._kb() && (c.scope === 'global' || this._humanIn(ev)) ? 0.35 * dB(A.kbSub.db) : 0;
+    this.play(name, { ...at, gain, pitch, tier, power, body, low });
+
+    if (ev.cls === 'special_release' && ev.impact && ev.kind !== 'save') {
+      this.play('sp_imp_' + ev.impact, { ...at, gain: MINUS_3DB });
+    }
+    if (ev.cls === 'special_release') this.crowd.react(ev.ultimate ? 'ultimate' : 'special');
+    if (ev.cls === 'clash' && ev.stage === 'result' && ev.saveId) {
+      const sp = specialOf(ev.saveId);
+      const imp = sp && sp.choreo ? sp.choreo.impact : null;
+      if (imp) this.play('sp_imp_' + imp, { ...at, gain: MINUS_3DB });
+    }
+    // 음악 덕킹은 등급으로 (F-32): A −6 dB .4초 · 격돌 −8 dB · S −12 dB 1.8초. 골은 _goal 이 건다
+    const D = A.duck;
+    if (ev.cls === 'clash') this.duck(D.clash[0], D.clash[1]);
+    else if (rank === 2) this.duck(D.A[0], D.A[1]);
+    // 맞는 소리에 관중의 "우": heavy 이상의 타격만 (슛 · 선방 · 골대의 반응은 reactions.js)
+    const from = CLS_RANK[BALANCE.feel.sound.crowdReactFrom] ?? 3;
+    if ((CLS_RANK[ev.cls] ?? 0) >= from && (ev.type === 'hit' || ev.cls === 'special_hit')) this.crowd.react('heavy');
+    if (ev.cls === 'kick_perfect') this.stinger('perfect');
+  }
+
+  /** 패스의 종류: 크로스는 사건의 kind 가 'lob' 이고 공의 pass.kind 가 'cross' 다 */
+  _passKind(ev) {
+    const b = this.match && this.match.ball;
+    return ev.kind === 'lob' && b && b.pass && b.pass.kind === 'cross' ? 'cross' : ev.kind;
+  }
+
+  /** 사람이 조종하는 선수가 낀 사건인가 (진동 · 키보드 낮은 층의 조건) */
+  _humanIn(ev) {
+    return this._humanCtrl(ev.by) || this._humanCtrl(ev.victim) || this._humanCtrl(ev.attacker) || this._humanCtrl(ev.gk) || this._humanCtrl(ev.scorer);
+  }
+
+  /** 마지막으로 쓴 입력 기기가 키보드인가 */
+  _kb() {
+    const input = this.ctx.input;
+    return !!input && input.lastDevice === 'kb';
+  }
+
+  _humanCtrl(id) {
+    const m = this.match;
+    const p = m && m.players && Number.isInteger(id) && id >= 0 ? m.players[id] : null;
+    return !!(p && p.ctrl >= 0);
+  }
+
+  /** reactions.js 의 반응을 관중 소리 · 스팅어 · 버스로 */
+  _crowdSink(kind, stage, level, side) {
+    const p = this._crowdEv;
+    p.kind = kind; p.stage = stage; p.level = level; p.side = side;
+    p.tick = this.match ? this.match.tick : 0;
+    if (this.ctx.bus) this.ctx.bus.emit('crowd:react', p);
+    if (!this._ready || this.muted) return;
+    this.crowd.react(kind, level);
+    if (kind === 'superSave') this.stinger('save');
+    else if (kind === 'post') this.stinger('post');
+  }
+
+  /** 슛 게이지 (F-04): 차오르는 음 → 금빛 '칭' → 넘침 경고 / 취소 */
+  _chargeEv(ev) {
+    const A = BALANCE.feel.audio;
+    const c = this._charge;
+    const mine = this._humanCtrl(ev.by);
+    const gain = mine ? 1 : dB(A.chargeOtherDb - A.chargeDb);
+    if (ev.stage === 'start') {
+      if (c.voice) c.voice.stop();
+      c.by = ev.by;
+      c.pf = Number.isFinite(ev.pf) ? ev.pf : 0;
+      c.done = false;
+      c.voice = this.play('charge_start', { ui: true, gain });
+      // 상대 진영 깊숙이에서 모으면 관중이 부푼다 (F-10 1단계)
+      const m = this.match;
+      const p = m && m.players ? m.players[ev.by] : null;
+      const T = p && m.teams ? m.teams[p.team] : null;
+      if (T && p.x * T.dir >= BALANCE.field.halfLength * (1 - 2 * BALANCE.feel.crowdFx.chargeThird)) this.crowd.react('charge');
+      return;
+    }
+    if (ev.stage === 'perfect') { this._ching(ev.by); return; }
+    if (c.voice && c.by === ev.by) { c.voice.stop(); c.voice = null; }
+    if (ev.stage === 'over') this.play('charge_over', { ui: true, gain });
+    else if (ev.stage === 'auto') { this.play('charge_auto', { ui: true, gain }); c.done = true; }
+    else if (ev.stage === 'cancel') { this.play('charge_cancel', { ui: true, gain }); c.done = true; }
+  }
+
+  _event(ev) {
+    const at = () => this._pos(ev);
+    switch (ev.type) {
+      case 'whistle': if (WHISTLE[ev.kind]) this.play(WHISTLE[ev.kind]); if (ev.kind === 'half') this.voice.announce('half', { delay: 0.6 }); break;
+      case 'clock':
+        if (CLOCK[ev.kind]) this.play(CLOCK[ev.kind]);
+        if (ev.kind === 'buzzer') { this.voice.announce('buzzer', { delay: 0.2 }); this.crowd.react('chance'); }
+        break;
+      case 'kickoff': this._kickoff(ev); break;
+      case 'golden': this._golden(ev); break;
+      case 'swing': this.play(SWING[ev.kind] || 'swing_light', { ...at(), gain: 0.8 }); break;
+      case 'whiff': this.play('whiff', { ...at(), gain: 0.8 }); break;
+      case 'step': this._step(ev); break;
+      case 'cutback': this.play('cutback', { ...at(), gain: 0.6 }); break;
+      case 'jump': this.play('jump', { ...at(), gain: 0.7 }); break;
+      case 'land': this.play(ev.hard ? 'land_hard' : 'land', at()); break;
+      case 'dodge': this.play(ev.kind === 'spin' ? 'spin' : 'dodge', at()); break;
+      case 'combo': if (ev.count === 3) this.play('combo_3'); else if (ev.count === 5) this.play('combo_5'); break;
+      case 'stun': if (ev.kind) this.play('stun_' + ev.kind, at()); break;
+      case 'stunEnd': if (ev.broken) this.play('stun_break', at()); break;
+      case 'gauge': this._gauge(ev); break;
+      case 'specialDenied': if (this._humanTeam(this._teamOf(ev.by))) this.play('denied'); break;
+      case 'special': this._special(ev, this.match); break;
+      case 'summon': if (ev.stage) this.play('summon_' + ev.stage, at()); break;
+      case 'clash': this._clash(ev); break;
+      case 'clashMash': this.play('clash_mash', { gain: 0.7, pitch: 1 + clamp(ev.count || 0, 0, 30) * 0.01 }); break;
+      case 'gkPrompt': this._prompt(ev); break;
+      case 'duel': this.play('duel', at()); this.voice.announce('duel', { delay: 0.15 }); break;
+      case 'entSpawn': this._entSpawn(ev); break;
+      case 'entEnd': if (ev.reason === 'broken') this.play('ent_break', at()); break;
+      case 'hazard': this._hazard(ev); break;
+      // 슛의 기대와 결과(선방 · 골대 · 빗나감)의 관중 반응은 reactions.js → _crowdSink 가 낸다
+      case 'shot':
+        if (ev.style === 'chip') { this.play('chip', { ...at(), gain: 0.8 }); this.crowd.react('chip'); }
+        else if (ev.style === 'knuckle') this.play('knuckle_flutter', { ...at(), delay: 0.08 });
+        break;
+      case 'save': if (ev.kind === 'smother') this.play('smother', { ...at(), tier: 'B' }); break;
+      case 'goal': this._goal(ev); break;
+      case 'kick': if (this._charge.voice && this._charge.by === ev.by) { this._charge.voice.stop(); this._charge.voice = null; } break;
+      case 'shotCharged': this._chargeEv(ev); break;
+      case 'net': this.play('net_swish', { ...at(), gain: 0.6 + 0.4 * clamp((ev.speed || 0) / 20, 0, 1) }); break;
+      case 'gkDive': this.play('gk_dive', { ...at(), gain: 0.8 }); break;
+      case 'getup': this.play('getup', { ...at(), gain: 0.6, pitch: ev.mashed ? 1.12 : 1 }); break;
+      case 'curve': this.play('curve_whistle', { ...at(), gain: 0.6 + 0.4 * clamp(Math.abs(ev.top || 0), 0, 1) }); break;
+      case 'loose': this.play('loose_pop', at()); this.crowd.react('loose'); break;
+      case 'touch': this.play('touch', { x: ev.x, z: ev.z, gain: (this._humanCtrl(ev.by) ? 1 : 0.5) * (ev.sprint ? 1.2 : 1) }); break;
+      case 'edge': this.play('edge_riser', { ...at(), tier: 'A' }); break;
+      case 'passAim': if (this._humanCtrl(ev.by) || this._humanSide() < 0) this.play('pass_aim', { ui: true, gain: this._humanCtrl(ev.by) ? 1 : 0.5 }); break;
+      case 'oneTwo': this._oneTwoTick = ev.tick ?? (this.match ? this.match.tick : 0); this.play('one_two', { ui: true }); this.stinger('oneTwo'); break;
+      case 'beat': this.play('beat', { ...at(), tier: 'B' }); break;
+      case 'knockdown': this._voice(ev.victim, 'hit'); break;
+      case 'switchPlayer': if (ev.human >= 0 && !ev.auto) this.play('ui_switch', { ui: true }); break;
+      case 'matchEnd': this._matchEnd(ev); break;
+      default: break;
+    }
+  }
+
+  _kickoff(ev) {
+    if (ev.period === this._dir.period) return;
+    this._dir.period = ev.period;
+    this.crowd.react('kickoff');
+    if (ev.period !== 3) this.voice.announce('kickoff', { delay: 0.2 });
+  }
+
+  _golden(ev) {
+    if (ev.stage === 0) { this.voice.announce('golden', { delay: 0.5, force: true }); this.crowd.react('clash'); }
+    else if (ev.stage === 4) this.voice.announce('judge', { delay: 0.3, force: true });
+    else this.crowd.react('chance');
+  }
+
+  _step(ev) {
+    const m = this.match;
+    if (!m || !m.teams) return;
+    const ctrl = m.teams.some((t) => t.ctrl === ev.by && t.human >= 0);
+    const owner = m.ball && m.ball.owner === ev.by;
+    if (!ctrl && !owner) return;
+    const name = surfaceName('step', ev.surface || (this.pitch && this.pitch.look && this.pitch.look.surfaceSound));
+    this.play(name, { x: ev.x, z: ev.z, gain: ev.sprint ? 0.55 : 0.35 });
+  }
+
+  _gauge(ev) {
+    const human = this._humanTeam(ev.team);
+    const anyHuman = !!(this.match && this.match.teams && this.match.teams.some((t) => t.human >= 0));
+    const gain = human ? 1 : anyHuman ? 0 : 0.4;
+    if (gain <= 0) return;
+    if (ev.spent) this.play('ki_spend', { gain });
+    else if (ev.bar === 3) this.play('ki_full', { gain });
+    else if (ev.bar === 1 || ev.bar === 2) this.play('ki_bar', { gain });
+  }
+
+  _special(ev, match) {
+    if (ev.phase === 'cutin') {
+      // 날아오는 상대의 필살 슛을 막는 필살 세이브의 컷인은 격돌 컷인(양쪽 띠 — cutin.js) — 맞부딪치는 소리로
+      const b = match && match.ball;
+      const shooter = b && b.sp && match.players ? match.players[b.sp.by] : null;
+      const caster = match && match.players ? match.players[ev.by] : null;
+      const versus = ev.kind === 'save' && shooter && caster && shooter.team !== caster.team;
+      this.play(ev.ultimate ? 'cutin_ult' : versus ? 'cutin_clash' : 'cutin_in', { ui: true });
+      const len = Number.isFinite(ev.len) && ev.len > 0 ? ev.len / 60 : 0.8;
+      this.duck(DUCK.cutin, len + 0.2);
+      this._voice(ev.by, 'shout', 0.12, ev.id);
+    } else if (ev.phase === 'windup') {
+      this.play('sp_windup', this._pos(ev));
+    } else if (ev.phase === 'impact' && (!ev.victims || ev.victims.length === 0) && ev.what !== 'player') {
+      this.play(elementName('sp_hit', specialElement(ev)), { ...this._pos(ev), gain: 0.8 });
+    }
+  }
+
+  _clash(ev) {
+    if (ev.stage === 'start') {
+      this.play('clash_start', { ...this._pos(ev), tier: 'A' });
+      this.duck(BALANCE.feel.audio.duck.clash[0], BALANCE.feel.audio.duck.clash[1]);
+      this.voice.announce('clash', { delay: 0.1 });
+      this.crowd.react('clash');
+    } else if (ev.stage === 'result' && CLASH_CALL[ev.result]) {
+      this.voice.announce(CLASH_CALL[ev.result], { delay: 0.35, force: true });
+    }
+  }
+
+  _prompt(ev) {
+    if (ev.stage === 'show') this.play('prompt_show', { ui: true });
+    else if (ev.stage === 'press') this.play(PROMPT[ev.grade] || 'prompt_ok', { ui: true });
+    else if (ev.stage === 'expire') this.play('prompt_miss', { ui: true });
+  }
+
+  _entSpawn(ev) {
+    // 계약과 다름: 9.6절의 entSpawn.type 이 사건의 type 과 부딪친다 — entType 을 먼저 보고, 없으면 match.ents 에서 찾는다
+    let type = ev.entType;
+    if (!type && this.match && this.match.ents) {
+      const e = this.match.ents.find((x) => x.id === ev.ent);
+      type = e ? e.type : null;
+    }
+    if (ENT_SOUND[type]) this.play(ENT_SOUND[type], this._pos(ev));
+  }
+
+  _hazard(ev) {
+    if (ev.stage === 'warn') this.play('hazard_warn', { x: ev.x, z: ev.z, gain: 0.8 });
+    else if (ev.stage === 'start' && HAZARD_START[ev.kind]) this.play(HAZARD_START[ev.kind], { x: ev.x, z: ev.z });
+  }
+
+  _goal(ev) {
+    const D = BALANCE.feel.audio.duck.S;
+    this.duck(D[0], D[1]);
+    // 관중은 홈 팀(팀 0)의 편: 홈 팀 골이면 환호, 원정 팀 골이면 탄식, 자책골이면 야유 (reactions.js → _crowdSink)
+    // 스팅어 (F-32): 골든골 > 역전골 > 연계 골(원투 뒤 5초 안 · 도움) > 골
+    const s = ev.score;
+    const t = ev.team;
+    let sting = 'goal';
+    if (ev.golden) sting = 'golden';
+    else if (s && (t === 0 || t === 1) && this._trail[t] && s[t] === s[1 - t] + 1) sting = 'comeback';
+    else if ((ev.tick ?? 0) - this._oneTwoTick < 300 && (ev.tick ?? 0) >= this._oneTwoTick) sting = 'combo';
+    if (s && s[0] !== s[1]) this._trail[s[0] > s[1] ? 1 : 0] = true;
+    if (!ev.own) this.stinger(sting);
+    this.voice.announce(ev.own ? 'ownGoal' : 'goal', { delay: 0.15, force: true });
+    if (!ev.own) this._voice(ev.scorer, 'goal', 1.1);
+  }
+
+  _matchEnd(ev) {
+    const side = this._humanSide();
+    this.crowd.react('final');
+    if (side < 0 || ev.winner === -1) this.voice.announce('full', { delay: 0.3, force: true });
+    else this.voice.announce(ev.winner === side ? 'win' : 'lose', { delay: 0.3, force: true });
+  }
+
+  /** 영웅의 목소리: 파일이 있으면 그것, 없으면 대사의 음절을 따르는 합성 기합 (voice.js) */
+  _voice(playerId, kind, delay = 0, specialId = null) {
+    const m = this.match;
+    const p = m && m.players && Number.isInteger(playerId) && playerId >= 0 ? m.players[playerId] : null;
+    if (!p) return null;
+    return this.voice.hero(p.heroId, kind, { key: playerId, delay, specialId });
+  }
+}
+
+/** AudioSys 에 경기의 반쪽을 건다 (한 번) */
+export function installMatchFx(AudioSys) {
+  for (const k of Object.getOwnPropertyNames(MatchFx.prototype)) {
+    if (k !== 'constructor') Object.defineProperty(AudioSys.prototype, k, { value: MatchFx.prototype[k], writable: true, configurable: true });
+  }
+}

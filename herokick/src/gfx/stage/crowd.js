@@ -8,6 +8,7 @@
 
 import * as THREE from '../three.js';
 import { loadGLB } from '../gltf.js';
+import { BALANCE } from '../../data/index.js';
 import { hashF } from './crowdmood.js';
 import { teamPalette, standColor, closeColors } from './teamcolors.js';
 
@@ -29,7 +30,7 @@ export const FAN_CAP = 680;
  *  one card mesh per chunk, frustum-culled; a whole side as one sphere reached the centre circle and was never culled) */
 export const CHUNKS = 10;
 export function chunkOf(wx, wz) {
-  if (Math.abs(wx) > 24) return wx < 0 ? 0 : 1;
+  if (Math.abs(wx) > BALANCE.field.halfLength + 2) return wx < 0 ? 0 : 1; // behind the goal lines (P6: 44 m gave 24)
   const bay = Math.max(0, Math.min(3, Math.floor((wx + 30) / 15)));
   return (wz > 0 ? 6 : 2) + bay;
 }
@@ -261,14 +262,14 @@ export function seatList({ stands, standEnd = [], meta, pitchId, look, walls = [
   for (const M of stands) rowsOf(out, M, m.seatRows, m.seatBlocksX, 0);
   const upperStands = cfg.upper ? stands.filter((M, i) => !standEnd[i]) : [];
   for (const M of upperStands) rowsOf(out, M, UPPER_ROWS, UPPER_BLOCKS, 1);
-  const corners = cfg.corners ? [-1, 1].map((s) => new THREE.Matrix4().makeRotationY(-s * 0.7).setPosition(s * 21.2, 0, -20.5)) : [];
+  const corners = cfg.corners ? [-1, 1].map((s) => new THREE.Matrix4().makeRotationY(-s * 0.7).setPosition(s * 21.2, 0, -(BALANCE.field.halfWidth + 6.5))) : []; // P6: 6.5 m past the far touchline (44 × 28 gave −20.5)
   for (const M of corners) CORNER_ROWS.forEach((row, r) => { for (let k = 0; k < 10; k++) out.push({ M, x: (k / 9 - 0.5) * row.w, y: row.y, z: row.z, row: r, src: 2 }); });
   if (cfg.wallFans) for (const M of walls) rowsOf(out, M, [{ y: 1.55, z: 0.1 }], [[-2.75, 2.75]], 3, 0.55);
   if (cfg.sandFans) {
     const rnd = (i) => hashF(i, 91);
     for (const sx of [-1, 1]) for (let i = 0; i < 30; i++) {
       const a = rnd(i * 2 + (sx > 0 ? 1 : 0)) * 6.283, r = 0.6 + 2.6 * Math.sqrt(rnd(i * 2 + 60));
-      const x = sx * (32 + Math.cos(a) * r * 0.7), z = 9 + Math.sin(a) * r;
+      const x = sx * (BALANCE.field.halfLength + 10 + Math.cos(a) * r * 0.7), z = 9 + Math.sin(a) * r; // beside the end stands, 10 m behind the goal line (P6)
       out.push({ M: facing(x, z), x: 0, y: 0.24, z: 0, row: 0, src: 4 });
     }
   }
@@ -446,7 +447,7 @@ export async function buildCrowd({ stands, standEnd = [], meta, density = 1, pit
       if (neutral.length < 3) neutral = [standColor('#7E8187'), standColor('#38383E'), standColor('#BBA57E')];
       const weights = (s) => {
         const u = s.wx * homeSign;
-        if (Math.abs(s.wx) > 25) return u > 0 ? [0.84, 0.06] : [0.06, 0.84];
+        if (Math.abs(s.wx) > BALANCE.field.halfLength + 3) return u > 0 ? [0.84, 0.06] : [0.06, 0.84];
         return u > 4 ? [0.72, 0.12] : u < -4 ? [0.12, 0.72] : [0.42, 0.42];
       };
       seats.forEach((s, i) => {

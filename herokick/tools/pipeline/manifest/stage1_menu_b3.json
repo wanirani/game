@@ -1,0 +1,187 @@
+{
+ "batch": "menu_art_b3",
+ "requests": [
+  {
+   "index": 0,
+   "key": "icon_water",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: one curling ocean wave crest with a little spray, deep sea blue with pale aqua foam. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 1,
+   "key": "icon_wind",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: three curling wind gusts spiralling together, fresh jade green with white highlights. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 2,
+   "key": "icon_earth",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: a jagged mountain peak of cracked rock with two small boulders, warm amber brown and sand gold. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 3,
+   "key": "icon_thunder",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: one bold zigzag lightning bolt, electric yellow with a violet glow around it. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 4,
+   "key": "icon_light",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: one glowing round pearl of light with a thin halo ring around it and four tiny sparkles, radiant warm white and amber, no long rays. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 5,
+   "key": "icon_dark",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: a crescent moon wrapped in swirling shadow smoke, deep indigo purple with a violet rim. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 6,
+   "key": "icon_ice",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: one six-pointed snowflake ice crystal with sharp facets, pale icy cyan and white. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 7,
+   "key": "icon_steel",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: one short upright straight sword blade pointing up with a small round guard and orange forge sparks, polished silver steel. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 8,
+   "key": "icon_spirit",
+   "params": {
+    "model": "gpt_image_2_6",
+    "quality": "high",
+    "resolution": "1k",
+    "background": "transparent",
+    "aspect_ratio": "1:1",
+    "use_case": "info_ui",
+    "medias": [
+     {
+      "value": "2ffa1f23-6840-465e-9825-c5e55bb7e2cc",
+      "role": "image_references"
+     }
+    ],
+    "prompt": "Round game element icon medallion, one of a matching set of ten: a perfect circle seen straight on, a thick polished gold-leaf rim with a subtle bevel and a fine inner gold ring, an inner field of glossy deep black lacquer, and in the centre one bold simple symbol: one ghostly spirit wisp shaped like a soft flame with a spiral tail, ethereal teal with lavender edges. The symbol is painted with a white-hot core, glows slightly and has a crisp ink brush-stroke edge. Light from the top left, centred, large bold shapes that read at 32 pixels, isolated on a fully transparent background, no text, no letters, no numbers. Match the reference image exactly in the gold rim, the black lacquer field, the size, the lighting and the painting style; replace only the central flame with the new symbol."
+   }
+  },
+  {
+   "index": 9,
+   "key": "bg_quick_r2",
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "1.5k",
+    "aspect_ratio": "16:9",
+    "use_case": "places",
+    "prompt": "Scene: a grand stone stadium tunnel at dusk, seen from deep inside the dark tunnel; on the right the arched tunnel mouth opens onto a glowing floodlit football pitch and huge packed stands far beyond under a warm orange and gold sunset sky; plain red and blue cloth banners with no markings hang on the right wall; light shafts full of golden dust fall across the tunnel floor. Wide cinematic background painting for a premium fighting-game menu screen, semi-realistic hand-painted style with bold ink-brush accents, black lacquer and gold-leaf palette with warm golden highlights, drifting gold-leaf flecks, a few sweeping East Asian ink brush strokes framing the outer edges. Composition: the left 45 percent of the image is almost black, deep calm shadow with very little detail, ready for a menu column; the lit main subject sits in the right half. No people facing the camera, no characters, no text, no letters, no writing or symbols on banners, no logo, no watermark."
+   }
+  }
+ ]
+}

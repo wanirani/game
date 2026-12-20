@@ -359,15 +359,30 @@ export function createInput(ctx) {
     return out;
   }
 
+  /**
+   * 진동. pattern = ms | [켬, 끔, 켬…] ms.  strong = true(센 모터까지) | { weak, strong } 두 모터의 세기 0…1 (FEEL_SPEC F-28: 등급별 — gfx/fx/haptics.js).
+   * 패드는 켬 구간마다 따로 울린다 (패턴이 한 덩어리로 뭉개지지 않게). 폰은 navigator.vibrate 가 패턴을 그대로 받는다.
+   */
   function rumble(pattern, strong = false) {
     if (!ctx || !ctx.settings || ctx.settings.haptics === false) return;
-    const ms = Array.isArray(pattern) ? pattern.reduce((s, v, i) => (i % 2 === 0 ? s + v : s), 0) : Number(pattern) || 0;
     if (lastDevice === 'pad') {
-      for (const pad of readPads() || []) {
-        const act = pad && pad.connected && pad.vibrationActuator;
-        if (act && typeof act.playEffect === 'function') {
-          act.playEffect('dual-rumble', { duration: ms, weakMagnitude: 0.6, strongMagnitude: strong ? 1.0 : 0 }).catch(() => {});
+      const mag = strong && typeof strong === 'object' ? strong : null;
+      const weak = mag ? Number(mag.weak) || 0 : 0.6;
+      const hard = mag ? Number(mag.strong) || 0 : strong ? 1.0 : 0;
+      const pulse = (ms) => {
+        for (const pad of readPads() || []) {
+          const act = pad && pad.connected && pad.vibrationActuator;
+          if (act && typeof act.playEffect === 'function') {
+            act.playEffect('dual-rumble', { duration: ms, weakMagnitude: weak, strongMagnitude: hard }).catch(() => {});
+          }
         }
+      };
+      const list = Array.isArray(pattern) ? pattern : [Number(pattern) || 0];
+      let at = 0;
+      for (let i = 0; i < list.length; i++) {
+        const ms = Number(list[i]) || 0;
+        if (i % 2 === 0 && ms > 0) { if (at === 0) pulse(ms); else setTimeout(pulse, at, ms); }
+        at += ms;
       }
       return;
     }

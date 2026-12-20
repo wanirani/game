@@ -1,0 +1,248 @@
+{
+ "requests": [
+  {
+   "index": 0,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid deep violet enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: plain warm ivory white. Central symbol: a large solid red disc, and on it one simple cherry blossom with exactly five rounded notched petals in pale pink-white, a small clean gold centre with five short tidy stamen dots; below the disc two smooth horizontal wave lines in violet. No sun rays, no radiating beams, no stripes coming out of the disc, no chrysanthemum. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Use the reference image only for the frame construction: the gold edge weight, the rim band proportions, the bevel and the lighting. Do not copy its central animal or its inner swirl pattern.",
+    "medias": [
+     {
+      "value": "337e8d79-8b66-495b-b2e6-f2a026297e27",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 1,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid deep violet enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: plain warm ivory white. Central symbol: a large solid red disc, and on it one simple cherry blossom with exactly five rounded notched petals in pale pink-white, a small clean gold centre with five short tidy stamen dots; below the disc two smooth horizontal wave lines in violet. No sun rays, no radiating beams, no stripes coming out of the disc, no chrysanthemum. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Keep the symbol extra simple with thick shapes and few details."
+   }
+  },
+  {
+   "index": 2,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid saturated lemon yellow enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: deep vermilion red. Central symbol: a golden ring, and inside it a golden eastern dragon coiled once in a circle with a bold simple curving body and two horns; four small golden cloud scrolls sit just outside the ring at the four diagonal corners. No stars. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Use the reference image only for the frame construction: the gold edge weight, the rim band proportions, the bevel and the lighting. Do not copy its central animal or its inner swirl pattern.",
+    "medias": [
+     {
+      "value": "337e8d79-8b66-495b-b2e6-f2a026297e27",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 3,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid saturated lemon yellow enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: deep vermilion red. Central symbol: a golden ring, and inside it a golden eastern dragon coiled once in a circle with a bold simple curving body and two horns; four small golden cloud scrolls sit just outside the ring at the four diagonal corners. No stars. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Keep the symbol extra simple with thick shapes and few details."
+   }
+  },
+  {
+   "index": 4,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid bright royal blue enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: three vertical bands of deep blue, white and red. Central symbol: one large golden fleur-de-lis lily in the centre, with two small golden five-pointed stars above it at the upper left and upper right. No rooster, no bird. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Use the reference image only for the frame construction: the gold edge weight, the rim band proportions, the bevel and the lighting. Do not copy its central animal or its inner swirl pattern.",
+    "medias": [
+     {
+      "value": "337e8d79-8b66-495b-b2e6-f2a026297e27",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 5,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid bright royal blue enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: three vertical bands of deep blue, white and red. Central symbol: one large golden fleur-de-lis lily in the centre, with two small golden five-pointed stars above it at the upper left and upper right. No rooster, no bird. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Keep the symbol extra simple with thick shapes and few details."
+   }
+  },
+  {
+   "index": 6,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid vivid rose pink enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: white with a narrow deep navy inner ring. Central symbol: a single large red rose in full bloom seen from the front, five rounded petals in two layers with a small gold centre and two small green leaves, and a small simple golden crown resting above the rose. No lions, no cross, no diagonal stripes. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Use the reference image only for the frame construction: the gold edge weight, the rim band proportions, the bevel and the lighting. Do not copy its central animal or its inner swirl pattern.",
+    "medias": [
+     {
+      "value": "337e8d79-8b66-495b-b2e6-f2a026297e27",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 7,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid vivid rose pink enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: white with a narrow deep navy inner ring. Central symbol: a single large red rose in full bloom seen from the front, five rounded petals in two layers with a small gold centre and two small green leaves, and a small simple golden crown resting above the rose. No lions, no cross, no diagonal stripes. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Keep the symbol extra simple with thick shapes and few details."
+   }
+  },
+  {
+   "index": 8,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid royal purple enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: three vertical bands of green, white and red. Central symbol: a golden eagle with spread wings seen from the front, head turned to the side, inside a golden laurel wreath of two branches meeting at the bottom. No axes, no bundle of rods, no letters, no banner. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Use the reference image only for the frame construction: the gold edge weight, the rim band proportions, the bevel and the lighting. Do not copy its central animal or its inner swirl pattern.",
+    "medias": [
+     {
+      "value": "337e8d79-8b66-495b-b2e6-f2a026297e27",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 9,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid royal purple enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: three vertical bands of green, white and red. Central symbol: a golden eagle with spread wings seen from the front, head turned to the side, inside a golden laurel wreath of two branches meeting at the bottom. No axes, no bundle of rods, no letters, no banner. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Keep the symbol extra simple with thick shapes and few details."
+   }
+  },
+  {
+   "index": 10,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid bright teal turquoise enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: sky blue. Central symbol: a round ancient hoplite shield with a white meander key-pattern band around its edge; on the shield face one bold dark navy inverted V chevron, with two white olive leaves above it. No cross, no horizontal stripes. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Use the reference image only for the frame construction: the gold edge weight, the rim band proportions, the bevel and the lighting. Do not copy its central animal or its inner swirl pattern.",
+    "medias": [
+     {
+      "value": "337e8d79-8b66-495b-b2e6-f2a026297e27",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 11,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid bright teal turquoise enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: sky blue. Central symbol: a round ancient hoplite shield with a white meander key-pattern band around its edge; on the shield face one bold dark navy inverted V chevron, with two white olive leaves above it. No cross, no horizontal stripes. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Keep the symbol extra simple with thick shapes and few details."
+   }
+  },
+  {
+   "index": 12,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid vivid orange enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: deep red with a thin black ground line at the bottom. Central symbol: a bold golden pyramid with a bright sunlit face and a darker shaded side, and above its tip a golden sun disc with spread wings made of three rows of teal and gold feathers. No eagle, no hawk body, no bird head. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Use the reference image only for the frame construction: the gold edge weight, the rim band proportions, the bevel and the lighting. Do not copy its central animal or its inner swirl pattern.",
+    "medias": [
+     {
+      "value": "337e8d79-8b66-495b-b2e6-f2a026297e27",
+      "role": "image_references"
+     }
+    ]
+   }
+  },
+  {
+   "index": 13,
+   "params": {
+    "model": "seedream_5_5",
+    "resolution": "2k",
+    "aspect_ratio": "1:1",
+    "background": "transparent",
+    "use_case": "ads_social",
+    "prompt": "Game team crest emblem, one of a matching set of eight: a perfect circle medallion seen straight on, a thick polished gold-leaf outer edge, inside it a broad solid vivid orange enamel rim band, then a thin gold ring, then the inner round field. Light from the top left, subtle bevel, crisp clean edges. Inner field: deep red with a thin black ground line at the bottom. Central symbol: a bold golden pyramid with a bright sunlit face and a darker shaded side, and above its tip a golden sun disc with spread wings made of three rows of teal and gold feathers. No eagle, no hawk body, no bird head. The symbol is in polished gold relief with a few flat colour accents, large, bold and centred so it reads at 32 pixels. Premium game UI emblem with black-lacquer and gold-leaf luxury, isolated on a transparent background, no text, no letters, no numbers, not a real national coat of arms, not an official emblem. Keep the symbol extra simple with thick shapes and few details."
+   }
+  }
+ ],
+ "index": {
+  "0": "jpn_A",
+  "1": "jpn_B",
+  "2": "chn_A",
+  "3": "chn_B",
+  "4": "fra_A",
+  "5": "fra_B",
+  "6": "eng_A",
+  "7": "eng_B",
+  "8": "ita_A",
+  "9": "ita_B",
+  "10": "gre_A",
+  "11": "gre_B",
+  "12": "egy_A",
+  "13": "egy_B"
+ },
+ "jobs": {
+  "jpn_A": "8d5ecf4e-df88-4751-8750-03c164cddaa8",
+  "jpn_B": "ed49d59d-9929-4059-ae4e-39bedd3c729b",
+  "chn_A": "215a1977-abe5-4723-b9d8-218e9642bd5e",
+  "chn_B": "340f3b54-a870-499d-9ca1-6c5d262d352f",
+  "fra_A": "ae796df1-14aa-48c0-ae01-bdad4ce1ddba",
+  "fra_B": "596a0213-b8f2-4389-ab27-5c42898203ec",
+  "eng_A": "0a626a60-9a4a-48f7-92fe-519edaebb209",
+  "eng_B": "92baaed0-afa0-40cc-880a-34dd4a90921d",
+  "ita_A": "a7937c3d-3806-4aa1-b12c-eccac014ebdb",
+  "ita_B": "fae9dd01-e97d-491e-9463-7a5ba5d242e0",
+  "gre_A": "d4b85907-35d0-4d4e-8808-ee0842c5d2f3",
+  "gre_B": "98ffbadc-47b1-4796-b6d7-1a5a6246d431",
+  "egy_A": "d5d3ba79-925e-48a2-bd38-f19f99e5a1f8",
+  "egy_B": "f830c53e-d758-41fe-b867-3cca3075722b",
+  "chn_C": "ac03913b-eb41-4d63-bc95-4022a181da2d"
+ },
+ "retry_chn_C": "simplified: one huge coiled dragon filling the field, no inner ring (see ledger L0083)",
+ "picked": {
+  "jpn": "A",
+  "chn": "C",
+  "fra": "A",
+  "eng": "A",
+  "ita": "A",
+  "gre": "A",
+  "egy": "A"
+ },
+ "ledger": [
+  "L0082",
+  "L0083"
+ ],
+ "raw": "tools/pipeline/.work/stage1/crests/"
+}

@@ -2,11 +2,14 @@
 // 번쩍임(두 단 이어 붙이기) · 회색 판(freeze 의 낮은 품질) · 붓 획 · 색이 돌아오는 쓸기 · 집중선 · 위아래 검은 띠 · 붓글씨 의성어.
 // 시간은 실제 시간(frame.dt). 값이 바뀔 때만 style 을 고친다. DOM 이 없으면(노드) 모두 빈 동작이다.
 
+import { BALANCE } from '../../data/index.js';
 import { TICK, OVER_PLAYERS, clamp, rnd } from './elements.js';
 
-const ONO_POOL = 6;
-const ONO_W = 170;          // 의성어 한 개의 대략 너비 · 높이(CSS px, scale 1) — 겹치면 위로 쌓고, 화면 가장자리 안으로 당긴다
-const ONO_H = 62;
+// 의성어는 한 번에 하나 (F-27): 높은 등급이 떠 있으면 낮은 것은 버리고, 같거나 높으면 갈아 끼운다.
+const ONO_POOL = 1;
+const ONO_GLYPH = 0.88;     // 글자 높이 ÷ font-size (붓글씨 제목 글꼴의 대략)
+const ONO_HEIGHT = (BALANCE.feel && BALANCE.feel.onoHeight) || { C: 0.045, B: 0.054, A: 0.074, S: 0.104 };   // 글자 높이 ÷ 화면 높이
+const ONO_LIFE = (BALANCE.feel && BALANCE.feel.onoLifeSec) || 0.37;
 
 function div(parent, cls) {
   const el = document.createElement('div');
@@ -25,13 +28,14 @@ function show(el, on) { set(el, 'display', on ? 'block' : 'none'); }
 export class Screen2D {
   constructor(root) {
     this.root = root && typeof document !== 'undefined' ? root : null;
-    this.fl = { color: '#FFFFFF', alpha: 0, t: 0, dur: 0, next: null };
+    this.fl = { color: '#FFFFFF', alpha: 0, t: 0, dur: 0, next: null, edge: false };
     this.sl = { on: false, k: 0, color: '#FFFFFF', x: 50, y: 50, acc: 0 };
     this.lb = { k: 0, target: 0, rate: 4 };
     this.pl = { t: 0, dur: 0, alpha: 0.6 };
     this.st = { t: 1, dur: 0.6 };
     this.sw = { t: 1, dur: 0.35 };
     this.jd = { t: 1, dur: 0.25 };
+    this.sh = { t: 1, dur: 0.45, x: 0, y: 0, ang: 0, ink: 0 };
     this.onos = [];
     this._scr = { x: 0, y: 0 };
     this._order = [];
@@ -42,18 +46,30 @@ export class Screen2D {
     this.plateEl = div(this.root, 'fx2d-plate');
     this.sweepEl = div(this.root, 'fx2d-sweep');
     this.strokeEl = div(this.root, 'fx2d-stroke');
+    this.inkEl = div(this.root, 'fx2d-ink');
+    this.slashEl = div(this.root, 'fx2d-slash');
+    div(this.slashEl, 'fx2d-slash-in');
     this.speedEl = div(this.root, 'fx2d-speed');
     this.judderEl = div(this.root, 'fx2d-judder');
     this.lbTop = div(this.root, 'fx2d-bar fx2d-bar-top');
     this.lbBot = div(this.root, 'fx2d-bar fx2d-bar-bot');
-    for (let i = 0; i < ONO_POOL; i++) this.onos.push({ el: div(this.root, 'fx2d-ono'), text: '', t: 0, life: 0, x: 0, y: 0, z: 0, rot: 0, scale: 1, seq: 0 });
+    for (let i = 0; i < ONO_POOL; i++) this.onos.push({ el: div(this.root, 'fx2d-ono'), text: '', t: 0, life: 0, x: 0, y: 0, z: 0, rot: 0, scale: 1, seq: 0, rank: 0, frac: ONO_HEIGHT.B });
   }
 
-  flash(color, alpha, frames) {
+  /** edge = 가장자리만 번쩍인다 ('번쩍임 줄이기'의 흰 섬광 — F-33) */
+  flash(color, alpha, frames, edge = false) {
     const f = this.fl;
     const cur = f.dur > 0 ? f.alpha * Math.max(0, 1 - f.t / f.dur) : 0;
     if (alpha < cur) return;
     f.color = color || '#FFFFFF'; f.alpha = clamp(alpha, 0, 1); f.t = 0; f.dur = Math.max(1, frames || 4) * TICK; f.next = null;
+    f.edge = !!edge;
+  }
+
+  /** 지금 번쩍임을 그대로 들고 있다가 (color, alpha, frames) 로 이어 간다 — flash 임팩트의 둘째 단 */
+  chain(color, alpha, frames) {
+    const f = this.fl;
+    if (!(f.dur > 0)) return;
+    f.next = { color, alpha, frames };
   }
 
   /** 첫 번쩍임(c1, a1, f1 프레임)을 그대로 들고 있다가 두 번째(c2, a2, f2)로 이어 간다 — flash 임팩트 */
@@ -82,6 +98,17 @@ export class Screen2D {
     set(this.strokeEl, 'top', `${clamp(at ? (at.y / h) * 100 - 7 : 40, 5, 80).toFixed(1)}%`);
   }
 
+  /** 금박 붓 획 (퍼펙트 슛 — F-03): 화면 자리 at 에서 angle(라디안, 화면 좌표) 쪽으로 한 획을 긋는다. 굵게 눌러 시작해 끝이 갈라지며 빠지고,
+   *  꼬리부터 마르듯 사라진다. ink = 그 동안 화면 가장자리를 먹빛으로 눌러 금빛이 서게 한다 (0 이면 끔). 실제 시간으로 흐른다 (정지 중에도 그어진다) */
+  slash(at, angle = 0, seconds = 0.45, ink = 0.5) {
+    if (!this.root || !at) return;
+    const s = this.sh;
+    s.t = 0; s.dur = Math.max(0.1, seconds); s.x = at.x; s.y = at.y; s.ang = angle; s.ink = clamp(ink, 0, 1);
+    const w = this.root.clientWidth || 1280, h = this.root.clientHeight || 720;
+    this.inkEl.style.setProperty('--fx-x', `${clamp((at.x / w) * 100, 0, 100).toFixed(1)}%`);
+    this.inkEl.style.setProperty('--fx-y', `${clamp((at.y / h) * 100, 0, 100).toFixed(1)}%`);
+  }
+
   /** 화면 아래쪽 1/3 의 짧은 세로 떨림 (crack 임팩트) */
   judder(seconds = 0.25) { this.jd.t = 0; this.jd.dur = seconds; }
 
@@ -108,11 +135,15 @@ export class Screen2D {
       slot = this.onos[0];
       for (const o of this.onos) { if (o.life <= 0) { slot = o; break; } if (o.t > slot.t) slot = o; }
     }
+    const rank = (opts && opts.rank) || 0;
+    if (slot.life > 0 && slot.t < slot.life * 0.6 && rank < slot.rank) return;   // 더 높은 등급이 막 떴다 — 낮은 것은 버린다
     slot.text = text;
     slot.el.textContent = text;
     set(slot.el, 'color', (opts && opts.color) || '#FFF3C4');
-    slot.t = 0; slot.life = 0.75; slot.x = x; slot.y = y; slot.z = z;
+    slot.t = 0; slot.life = ONO_LIFE; slot.x = x; slot.y = y; slot.z = z;
     slot.rot = rnd(-9, 9); slot.scale = (opts && opts.scale) || 1;
+    slot.rank = rank;
+    slot.frac = ONO_HEIGHT[(opts && opts.tier) || 'B'] || ONO_HEIGHT.B;
     slot.seq = ++this.onoSeq;
   }
 
@@ -130,13 +161,17 @@ export class Screen2D {
     if (f.dur > 0) {
       f.t += dt;
       if (f.t >= f.dur) {
-        if (f.next) { const n = f.next; f.next = null; this.flash(n.color, n.alpha, n.frames); }
+        if (f.next) { const n = f.next; f.next = null; this.flash(n.color, n.alpha, n.frames, f.edge); }
         else f.dur = 0;
       }
     }
     const fa = f.dur > 0 ? f.alpha * (f.next ? 1 : Math.max(0, 1 - f.t / f.dur)) : 0;
     show(this.flashEl, fa > 0.003);
-    if (fa > 0.003) { set(this.flashEl, 'background', f.color); set(this.flashEl, 'opacity', fa.toFixed(3)); }
+    if (fa > 0.003) {
+      set(this.flashEl, 'background', f.color); set(this.flashEl, 'opacity', fa.toFixed(3));
+      const edge = f.edge ? 'fx2d-flash fx2d-flash-edge' : 'fx2d-flash';
+      if (this.flashEl.__fx_cls !== edge) { this.flashEl.__fx_cls = edge; this.flashEl.className = edge; }
+    }
     // 회색 판
     const p = this.pl;
     if (p.dur > 0) { p.t += dt; if (p.t >= p.dur) p.dur = 0; }
@@ -169,6 +204,23 @@ export class Screen2D {
       set(this.strokeEl, 'opacity', (0.85 * (1 - u * u)).toFixed(3));
       set(this.strokeEl, 'transform', `skewY(-4deg) scaleX(${Math.min(1, u * 5).toFixed(3)})`);
     } else if (force) show(this.strokeEl, false);
+    // 금박 붓 획 + 먹빛 가장자리
+    const g = this.sh;
+    if (g.t < g.dur) {
+      g.t += dt;
+      const u = clamp(g.t / g.dur, 0, 1);
+      const on = u < 1;
+      show(this.slashEl, on); show(this.inkEl, on && g.ink > 0);
+      if (on) {
+        const grow = Math.min(1, u / 0.16), k = 1 - (1 - grow) * (1 - grow) * (1 - grow);   // 4~5 프레임에 다 긋는다
+        const dry = u < 0.5 ? 0 : (u - 0.5) / 0.5;                                       // 뒤 절반: 꼬리부터 마른다
+        set(this.slashEl, 'transform', `translate(${g.x.toFixed(1)}px, ${g.y.toFixed(1)}px) translateY(-50%) rotate(${g.ang.toFixed(3)}rad) scaleX(${(0.12 + 0.88 * k).toFixed(3)})`);
+        set(this.slashEl, 'opacity', (dry > 0.6 ? 1 - (dry - 0.6) / 0.4 : 1).toFixed(3));
+        const m = dry > 0 ? `linear-gradient(90deg, rgba(0,0,0,0) ${(dry * 118 - 18).toFixed(1)}%, #000 ${(dry * 118 + 6).toFixed(1)}%)` : 'none';
+        set(this.slashEl, 'webkitMaskImage', m); set(this.slashEl, 'maskImage', m);
+        if (g.ink > 0) set(this.inkEl, 'opacity', (g.ink * (u < 0.08 ? u / 0.08 : u < 0.45 ? 1 : Math.max(0, 1 - (u - 0.45) / 0.4))).toFixed(3));
+      }
+    } else if (force) { show(this.slashEl, false); show(this.inkEl, false); }
     // 집중선
     const sl = this.sl;
     const before = sl.k;
@@ -212,7 +264,10 @@ export class Screen2D {
       if (!on) { show(o.el, false); continue; }
       const u = o.t / o.life;
       const pop = u < 0.12 ? 0.4 + (u / 0.12) * 0.85 : u < 0.22 ? 1.25 - ((u - 0.12) / 0.1) * 0.25 : 1;
-      const w = ONO_W * o.scale, h = ONO_H * o.scale;
+      // 글자 크기는 화면 높이에 비례 (등급별 — B 5.4% · A 7.4% · S 10.4%, 하한 4 · 6 · 10%)
+      const font = Math.round((o.frac * H) / ONO_GLYPH);
+      set(o.el, 'fontSize', font + 'px');
+      const w = Math.max(2, o.text.length) * font * 0.95 * o.scale, h = font * 1.1 * o.scale;
       let x = scr.x, y = scr.y - u * 30;
       for (let pass = 0; pass < 2; pass++) {
         for (let i = 0; i < placed; i++) {
@@ -231,7 +286,7 @@ export class Screen2D {
 
   dispose() {
     if (!this.root) return;
-    for (const el of [this.flashEl, this.plateEl, this.sweepEl, this.strokeEl, this.speedEl, this.judderEl, this.lbTop, this.lbBot, ...this.onos.map((o) => o.el)]) el.remove();
+    for (const el of [this.flashEl, this.plateEl, this.sweepEl, this.strokeEl, this.inkEl, this.slashEl, this.speedEl, this.judderEl, this.lbTop, this.lbBot, ...this.onos.map((o) => o.el)]) el.remove();
     this.root = null;
   }
 }

@@ -1,0 +1,85 @@
+/* css/intro.css — 주인: ui. 타이틀 등장 연출 (src/ui/intro.js · screens/title.js) 과 시연 띠 (scenes/menu.js). 클래스 머리말은 ti-.
+   --t = 1280 x 720 설계 칸 하나. 한 번뿐인 움직임(쾅 · 번쩍 · 흔들림)은 intro.js 의 Web Animations 가 내고, 여기는 놓임새와 되풀이만 둔다. */
+.ti-root, .ti-pre, .ti-demo { --t: min(calc(100vw / 1280), calc(var(--hk-scale, 1) * 1px)); font-family: var(--font-ui); color: #ffe9a8; overflow: hidden; }
+.ti-root { cursor: pointer; background: #07060a; }
+.ti-root > div, .ti-stage > *, .ti-bg > *, .ti-lock > *, .ti-pre > *, .ti-demo > * { position: absolute; }
+.ti-stage, .ti-bg, .ti-shade, .ti-fx, .ti-flash, .ti-gate, .ti-vid { inset: 0; width: 100%; height: 100%; }
+.ti-stage { will-change: transform; }
+
+/* 키아트: 위쪽 하늘이 제목 자리. 살짝 크게 깔아 흔들려도 가장자리가 비지 않는다 */
+/* 넓은 화면(폰 가로)에서는 그림 · 영상을 1.9 : 1 까지만 넓힌다 — 더 넓히면 공이 아래로 잘린다. 남는 양옆은 옻칠 */
+.ti-bg, .ti-vid { margin: 0 auto; width: min(100%, calc(1370px * var(--hk-scale, 1))); }
+.ti-bg { transform-origin: 50% 11.1%; }     /* 여기를 축으로 0.9174 배 하면 영상의 마지막 그림과 겹친다 */
+.ti-art { left: -4.5%; top: -1%; width: 109%; height: 109%; object-fit: cover; object-position: 50% 0; transform-origin: 50% 0; }
+.ti-live .ti-art { animation: ti-drift 26s ease-in-out infinite alternate; }
+@keyframes ti-drift { to { transform: translate(1.2%, -1%) scale(1.05); } }
+.ti-shade { background: radial-gradient(ellipse at 50% 58%, transparent 44%, rgba(5, 3, 8, 0.6) 100%), linear-gradient(rgba(5, 3, 8, 0.5), transparent 30%, transparent 72%, rgba(5, 3, 8, 0.72)); }
+
+/* 로고 묶음: 가운데 점 하나에서 사방으로 놓는다 */
+.ti-lock { left: 50%; top: calc(152 * var(--t)); width: 0; height: 0; }
+.ti-live .ti-lock { animation: ti-breathe 4.4s ease-in-out infinite alternate; }
+@keyframes ti-breathe { to { transform: scale(1.016); } }
+.ti-ink, .ti-logo, .ti-glint { left: calc(-450 * var(--t)); top: calc(-190 * var(--t)); width: calc(900 * var(--t)); height: calc(380 * var(--t)); will-change: transform; }
+.ti-glint { opacity: 0; -webkit-mask: linear-gradient(105deg, transparent 43%, #000 50%, transparent 57%) 100% 0 / 320% 100% no-repeat; mask: linear-gradient(105deg, transparent 43%, #000 50%, transparent 57%) 100% 0 / 320% 100% no-repeat; }
+.ti-live .ti-glint { animation: ti-glint 5.2s linear 1.6s infinite; }
+@keyframes ti-glint {
+  0% { opacity: 0.9; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  15% { opacity: 0.9; -webkit-mask-position: 0 0; mask-position: 0 0; }
+  16%, 100% { opacity: 0; -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+.ti-ring { left: calc(-560 * var(--t)); top: calc(-200 * var(--t)); width: calc(1120 * var(--t)); height: calc(400 * var(--t)); border: calc(9 * var(--t)) solid #ffe9a8; border-radius: 50%; box-shadow: 0 0 calc(34 * var(--t)) #ffb040, inset 0 0 calc(34 * var(--t)) #ffb040; opacity: 0; }
+.ti-seal { top: calc(112 * var(--t)); transform: rotate(-3deg); }
+.ti-tag { left: calc(-320 * var(--t)); top: calc(194 * var(--t)); width: calc(640 * var(--t)); text-align: center; white-space: nowrap; font: max(9px, calc(17 * var(--t))) / 1 var(--font-title); letter-spacing: 0.5em; text-indent: 0.5em; color: #fff3cf; text-shadow: 0 0 calc(8 * var(--t)) #000, 0 calc(2 * var(--t)) 0 #000; }
+
+/* 붓 베기 · 번쩍 */
+.ti-slash { left: -10%; top: calc(200 * var(--t)); width: 120%; height: calc(66 * var(--t)); opacity: 0; transform-origin: 0 50%; pointer-events: none; background: linear-gradient(#000 14%, #ffd76a 36%, #fff 50%, #ffd76a 64%, #000 86%); clip-path: polygon(0 50%, 62% 6%, 100% 40%, 100% 60%, 62% 94%); }
+.ti-flash { opacity: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 22%, #fff, #fff3c4 30%, rgba(255, 200, 90, 0.7) 62%, rgba(255, 170, 60, 0.35)); }
+.ti-fx { pointer-events: none; }
+#hk-screens > .ti-over { position: absolute; inset: 0; z-index: 4; pointer-events: none; }      /* 시작 누름의 빛: 타이틀이 닫혀도 남는다 */
+
+/* 깜빡이는 안내 · 네 귀퉁이 */
+.ti-go { left: 0; right: 0; bottom: calc(64 * var(--t)); text-align: center; font: max(16px, calc(38 * var(--t))) / 1 var(--font-title); letter-spacing: 0.08em; color: #fff7dc; -webkit-text-stroke: max(3px, calc(7 * var(--t))) #140803; paint-order: stroke fill; text-shadow: 0 0 calc(18 * var(--t)) rgba(255, 170, 50, 0.9); }
+.ti-go b, .ti-gline b { font-weight: 400; }
+.ti-live .ti-go b { animation: ti-blink 0.9s steps(1) infinite; }
+.ti-live .ti-hit b { animation-duration: 0.08s; }
+@keyframes ti-blink { 62% { opacity: 0; } }
+.ti-c { font-size: max(10px, calc(17 * var(--t))); letter-spacing: 0.14em; text-shadow: 0 1px 2px #000, 0 0 6px #000; opacity: 0.85; }
+.ti-c1, .ti-c3 { left: calc(28 * var(--t)); }
+.ti-c2, .ti-c4 { right: calc(28 * var(--t)); }
+.ti-c1, .ti-c2 { top: calc(20 * var(--t)); }
+.ti-c3, .ti-c4 { bottom: calc(18 * var(--t)); }
+.ti-c1::before { content: ''; display: inline-block; width: 0.6em; height: 0.6em; margin-right: 0.5em; border-radius: 50%; background: #e8b84a; box-shadow: 0 0 0.5em #ffb040; }
+.ti-live .ti-c2 { animation: ti-blink 1.8s steps(1) infinite; }
+
+/* 시작 문 (검은 옻칠) · 인트로 영상 — #hk-screens 의 타이틀 화면 위에 덮는다 */
+#hk-screens > .ti-pre { position: absolute; inset: 0; z-index: 3; cursor: pointer; background: radial-gradient(120% 90% at 50% 36%, #1b161e, #0a080c 48%, #040305); transition: opacity 0.09s linear; }
+.ti-pre.ti-out { opacity: 0; pointer-events: none; }
+.ti-pre.ti-slow { transition-duration: 0.32s; }
+.ti-gate { background: linear-gradient(115deg, transparent 38%, rgba(255, 236, 200, 0.05) 47%, transparent 56%); }
+.ti-gate::before { content: ''; position: absolute; inset: calc(20 * var(--t)); border: 1px solid rgba(232, 184, 74, 0.3); }
+.ti-gate > * { position: absolute; }
+.ti-gseal { left: 50%; top: 43%; margin: calc(-73 * var(--t)) 0 0 calc(-72 * var(--t)); transform: rotate(-4deg); box-shadow: 0 0 calc(40 * var(--t)) rgba(255, 170, 50, 0.25); animation: ti-in 0.35s ease-out; }
+@keyframes ti-in { from { opacity: 0; } }
+.ti-gline { left: 0; right: 0; top: 61%; text-align: center; font-size: max(15px, calc(30 * var(--t))); letter-spacing: 0.14em; color: #ffe9a8; text-shadow: 0 0 calc(16 * var(--t)) rgba(255, 170, 50, 0.45); }
+.ti-gline b { animation: ti-pulse 1.1s ease-in-out infinite alternate; }
+@keyframes ti-pulse { to { opacity: 0.32; } }
+.ti-open .ti-gline { visibility: hidden; }
+.ti-open .ti-gseal { animation: ti-pulse 0.35s ease-in-out infinite alternate; }
+.ti-vid { object-fit: cover; object-position: 50% 0; opacity: 0; transition: opacity 0.12s linear; background: #000; }
+.ti-vid.ti-on { opacity: 1; }
+
+/* 시연 띠 (경기 위) */
+#hk-system > .ti-demo { position: absolute; inset: 0; pointer-events: none; }
+.ti-demo .ti-go { bottom: calc(124 * var(--t)); font-size: max(15px, calc(32 * var(--t))); }      /* 작은 지도 위로 */
+.ti-rib { left: 0; top: calc(92 * var(--t)); padding: 0.28em 2.4em 0.28em 1.1em; font: max(13px, calc(26 * var(--t))) / 1.1 var(--font-title); letter-spacing: 0.22em; color: #1a0d05; background: linear-gradient(#ffe9a8, #e8b84a 55%, #b8791a); clip-path: polygon(0 0, 100% 0, calc(100% - 1.1em) 100%, 0 100%); }
+
+/* 세로 화면: 그림을 가로 띠로 두고 위아래는 옻칠 */
+@media (orientation: portrait) {
+  .ti-root, .ti-pre, .ti-demo { --t: calc(100vw / 620); }
+  .ti-bg, .ti-vid { top: 27%; width: 100%; height: 62vw; }
+  .ti-lock { top: calc(200 * var(--t)); }
+  .ti-go { bottom: 22%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ti-root *, .ti-pre *, .ti-demo * { animation: none !important; }
+}

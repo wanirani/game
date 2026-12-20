@@ -5,8 +5,9 @@
 // 조작판 글자는 만드는 사람용이라 한국어로 직접 쓴다 (16.2절의 예외).
 
 import { listHeroes, heroSpecials, listPitches, getPitch, getSpecial, getHero } from '../data/index.js';
-import { SFX_NAMES, analyzeSfx, renderSfx, IMPACTS } from '../audio/sfx.js';
-import { MUSIC_IDS, TRACKS, renderMusic, stepSeconds } from '../audio/music.js';
+import { SFX_NAMES, analyzeSfx, renderSfx, IMPACTS, loadMatchSfx } from '../audio/sfx.js';
+import { MUSIC_IDS, TRACKS, renderMusic, stepSeconds, STINGER_IDS, renderStinger } from '../audio/music.js';
+import { loadMatchAudio } from '../audio/index.js';
 import { Crowd, AMBIENCE } from '../audio/crowd.js';
 import { Voice, ANNOUNCER, ANNOUNCER_KEYS } from '../audio/voice.js';
 import { Mixer, readVolumes } from '../audio/mixer.js';
@@ -23,12 +24,18 @@ const MUSIC_LABEL = {
 const REACTIONS = [
   ['goal', '골 환호'], ['awayGoal', '원정 골'], ['ownGoal', '자책골 야유'], ['chance', '기회'], ['miss', '빗나감'], ['save', '선방'],
   ['post', '골대'], ['heavy', '강타'], ['special', '필살기'], ['ultimate', '궁극기'], ['clash', '격돌'], ['kickoff', '킥오프'], ['final', '종료'],
+  // 두 단계 반응 (FEEL_SPEC F-10): 기대 → 결과
+  ['hope', '기대'], ['edge', '숨죽임'], ['charge', '슛 모으기'], ['nearMiss', '아슬아슬'], ['catch', '잡음'], ['parry', '쳐냄'], ['superSave', '슈퍼 세이브'],
+  ['block', '몸으로 막음'], ['settle', '가라앉음'], ['chip', '칩슛'], ['loose', '흐른 공'],
 ];
+/** 스팅어 (FEEL_SPEC F-32) */
+const STINGER_LABEL = { perfect: '강슛', save: '슈퍼 세이브', post: '골대', comeback: '역전골', combo: '연계 골', oneTwo: '원투', goal: '골', golden: '골든골' };
 const SFX_GROUPS = [
-  ['타격, 휘두름', /^(hit_|swing_|whiff|counter|block|steal|tackle|barge|knock|combo_|stun_|dodge|spin|perfect)/],
-  ['공, 발', /^(kick_|trap|header|volley|bounce_|step_|post|net|fence|land|jump|cutback)/],
+  ['슛 게이지, 연계', /^(charge_|one_two|pass_aim|edge_|beat)/],
+  ['타격, 휘두름', /^(hit_|swing_|whiff|counter|block|steal|tackle|barge|knock|combo_|stun_|dodge|spin|perfect|body_|getup|sub_)/],
+  ['공, 발', /^(kick_|shot_|pass_|chip|head|touch|loose_|curve_|knuckle_|near_|trap|header|volley|bounce_|step_|post|net|fence|land|jump|cutback)/],
   ['필살기, 격돌', /^(sp_|cutin_|clash_|summon_|denied|ki_|duel)/],
-  ['골키퍼', /^(gk_|prompt_|catch|parry|save)/],
+  ['골키퍼', /^(gk_|prompt_|catch|parry|save|smother)/],
   ['개체, 해저드', /^(ent_|hazard_)/],
   ['심판, 시계', /^(whistle_|count_|buzzer|goal_horn)/],
   ['관중', /^crowd_/],
@@ -155,6 +162,38 @@ function checkJobs(text) {
     })));
   }
 
+  // 관중 없는 경기장: 같은 반응이 그 경기장의 소리(무전 · 북 · 분화)로 난다 (F-10)
+  for (const p of listPitches()) {
+    if (p.look && p.look.crowd) continue;
+    for (const kind of ['hope', 'miss', 'catch', 'goal']) {
+      add('crowd:alt:' + p.id + ':' + kind, async () => measureAt('crowd:alt:' + p.id + ':' + kind, await renderOffline(3, (ac, out) => {
+        const c = new Crowd({ ac, out, play: offlinePlay(ac, out) });
+        c.setPitch(getPitch(p.id));
+        c.react(kind);
+        c.pump(3);
+      })));
+    }
+  }
+  // 막판의 박자 박수 (F-19)
+  add('crowd:late', async () => measureAt('crowd:late', await renderOffline(3, (ac, out) => {
+    const c = new Crowd({ ac, out, play: offlinePlay(ac, out) });
+    c.setPitch(getPitch('grass'));
+    c.setLate(true);
+    c.update(true);
+    c.pump(3);
+  })));
+  // 스팅어 (F-32): 경기 곡과 골든골 곡의 조성으로
+  for (const kind of STINGER_IDS) {
+    for (const track of ['match_a', 'golden']) {
+      add('stinger:' + kind + ':' + track, async () => {
+        let end = 0;
+        const item = measureAt('stinger:' + kind + ':' + track, await renderOffline(3, (ac, out) => { end = renderStinger(ac, out, kind, track, 0.05, 1); }));
+        if (!(end > 0)) { item.ok = false; item.note = '끝 시각이 없음; ' + item.note; }
+        return item;
+      });
+    }
+  }
+
   // 해설: text.js 의 글자로
   for (const key of ANNOUNCER_KEYS) {
     const line = text(ANNOUNCER[key].text);
@@ -238,6 +277,7 @@ function measureAt(name, buf, expect = 'sound', note = '', from = 0, to = Infini
 export async function runAudioCheck(text, onProgress) {
   if (!offlineCtor()) return { ok: true, items: [], counts: { total: 0, nan: 0, silent: 0, clip: 0, failed: 0, skipped: 0 }, note: 'OfflineAudioContext 없음' };
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  await loadMatchSfx();   // 경기의 조리법 (경기를 받을 때 걸리는 것 — 실험실은 여기서 받는다)
   const jobs = checkJobs(text);
   const items = [];
   for (let i = 0; i < jobs.length; i += BATCH) {
@@ -286,6 +326,7 @@ function createSession(ctx) {
   const itemIds = SFX_NAMES.concat(MUSIC_IDS);
 
   const audio = () => ctx.audio || null;
+  loadMatchAudio();   // 경기의 반쪽(조리법 · 스팅어)을 받아 둔다 — 단추가 경기의 소리도 낸다
   const real = () => { const a = audio(); return !!(a && typeof a.info === 'function'); };
 
   /** text.js 의 글자 (열쇠를 그대로 돌려주면 없음) */
@@ -427,6 +468,11 @@ function createSession(ctx) {
     slider(mu, '다급함', 0, (v) => { s.musicMods.urgency = v; act(applyMusicMods); });
     slider(mu, '빠르기', 1, (v) => { s.musicMods.tempo = v; act(applyMusicMods); }, { min: 0.8, max: 1.2, step: 0.02 });
     button(row(mu), '세기 기본값', () => { s.musicMods.intensity = null; act(applyMusicMods); });
+    const st = row(mu, '스팅어');
+    for (const kind of STINGER_IDS) button(st, STINGER_LABEL[kind] || kind, () => act((a) => { if (typeof a.stinger === 'function') a.stinger(kind); }));
+    const lt = row(mu, '막판');
+    button(lt, '박자 박수 켜기', () => act((a) => { if (a.crowd) a.crowd.setLate(true); }));
+    button(lt, '끄기', () => act((a) => { if (a.crowd) a.crowd.setLate(false); }));
 
     // 관중 · 배경음
     const cr = section(grid, '관중과 배경음');

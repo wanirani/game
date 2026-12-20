@@ -6,7 +6,7 @@
 // 고품질 다듬기는 표의 값과 붓만 바꾸면 된다 — 사건 처리(index.js)와 임팩트 차례(impacts.js)는 손대지 않는다.
 
 import * as THREE from '../three.js';
-import { BALANCE } from '../../data/index.js';
+import { BALANCE, elementInfo, getSpecial } from '../../data/index.js';
 import { SHAPE } from './particles.js';
 
 export const FXB = BALANCE.fx;
@@ -35,11 +35,11 @@ export function randDir(out) {
 
 /** 이펙트 하나의 설정. Fx 가 한 개를 돌려 쓴다 */
 export function makeOpts() {
-  return { scale: 1, color: null, color2: null, element: null, specialId: null, dx: 0, dy: 0, dz: 0, world: false, life: 0, mag: 1, cls: null, ev: null, match: null, by: -1 };
+  return { scale: 1, color: null, color2: null, element: null, specialId: null, dx: 0, dy: 0, dz: 0, world: false, life: 0, mag: 1, cls: null, ev: null, match: null, by: -1, look: null, floorK: 1 };
 }
 export function resetOpts(o) {
   o.scale = 1; o.color = null; o.color2 = null; o.element = null; o.specialId = null; o.dx = 0; o.dy = 0; o.dz = 0;
-  o.world = false; o.life = 0; o.mag = 1; o.cls = null; o.ev = null; o.match = null; o.by = -1;
+  o.world = false; o.life = 0; o.mag = 1; o.cls = null; o.ev = null; o.match = null; o.by = -1; o.look = null; o.floorK = 1;
   return o;
 }
 export const hasDir = (o) => o.dx * o.dx + o.dy * o.dy + o.dz * o.dz > 1e-6;
@@ -240,4 +240,16 @@ export function elementExtras(fx, x, y, z, n, o, life) {
     brush(fx.glow, c2, 1.2, life * 1.8, 0.28 * o.scale, 0.08, SHAPE.dot, 1.8, 2.5, o.world, false);
     scatter(fx.glow, fx.n(n / 6), x, y, z, 0.6, 2, o, 1, 1);
   }
+}
+
+/** 필살기의 색: special.fx.color 가 먼저, 없으면 원소 색 (12.4절). 공 꼬리 · 개체 · 타격감 다리가 같이 쓴다 */
+export function specialColors(specialId, element) {
+  let sp = null;
+  if (specialId) { try { sp = getSpecial(specialId); } catch { sp = null; } }
+  const el = element || (sp && sp.element) || null;
+  let info = null;
+  if (el) { try { info = elementInfo(el); } catch { info = null; } }
+  const c1 = (sp && sp.fx && sp.fx.color) || (info && info.primary) || '#FFFFFF';
+  const c2 = (sp && sp.fx && sp.fx.color2) || (info && info.secondary) || '#FFFFFF';
+  return { c1, c2, element: el, sp };
 }

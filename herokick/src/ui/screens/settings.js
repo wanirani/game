@@ -47,6 +47,8 @@ export default async function settings(ui) {
       choice('touchSize', t('set.touchSize'), nearest(TOUCH_SIZES, touch.size ?? 1), TOUCH_SIZES.map((v) => ({ value: v, label: pct(v) })), (v) => set('touch.size', v)),
       choice('touchOpacity', t('set.touchOpacity'), nearest(TOUCH_ALPHA, touch.opacity ?? 0.7), TOUCH_ALPHA.map((v) => ({ value: v, label: pct(v) })), (v) => set('touch.opacity', v)),
       choice('lang', t('set.lang'), 'ko', [{ value: 'ko', label: t('set.lang.ko') }], null),
+      onOff('introVideo'),
+      onOff('reduceFlash'),
     ];
     const v = await ui.screen({
       name: 'settings',

@@ -6,14 +6,22 @@
 // 공중 공의 낙하지점 고리는 gfx-chars 의 공(chars/ball.js)이 이미 그린다 — 여기서는 drop 원형의 과녁 고리만 (archetypes.js).
 // 세계 시간(worldDt)으로 흐른다: 슬로모션 · 히트스톱에서 꼬리도 멈춘다.
 
-import { FXB, col, rnd, brush } from './elements.js';
+import { FXB, col, rnd, brush, specialColors } from './elements.js';
 import { SHAPE } from './particles.js';
-import { specialColors } from './feel.js';
 import { Trail } from './trails.js';
 import { archetypeLook, trailSeconds, flightFrame, launchFrame } from './archetypes.js';
 
 const MODE = Object.freeze({ none: 0, streak: 1, flame: 2, special: 3, launch: 4, clash: 5 });
 const HALO_PER_M = 0.09;       // 빛무리 반지름의 상한 = 카메라 거리(m) × 이 값 (5 m 에서 0.45 m)
+// 슛 단계의 공 꼬리 (F-03): 찬 뒤 sec 초 동안 단계 색의 꼬리. after = 공 잔상 수. tap 은 여느 규칙 그대로
+const BAND_TRAIL = Object.freeze({
+  half: { sec: 0.35, len: 1.0, w: 0.09, c1: '#FFFFFF', c2: '#FFFFFF', flick: 0, halo: 0, after: 1 },
+  full: { sec: 0.5, len: 1.3, w: 0.13, c1: '#FFF3C4', c2: '#FFFFFF', flick: 0.1, halo: 0.35, after: 2 },
+  over: { sec: 0.45, len: 1.0, w: 0.11, c1: '#FF4A32', c2: '#FFB09A', flick: 0.5, halo: 0.3, after: 0 },
+  perfect: { sec: 0.8, len: 1.6, w: 0.2, c1: '#FFD23C', c2: '#FFFFFF', flick: 0.15, halo: 0.6, after: 3 },
+});
+const BOOST_MIN_SPEED = 6;     // 이보다 느려지면 단계 꼬리를 끈다 (m/s)
+const GHOST_GAP = 0.035;       // 잔상 사이 (세계 시간 초)
 
 export class BallFx {
   constructor() {
@@ -28,9 +36,25 @@ export class BallFx {
     this.launch = null;
     this.st = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, c1: this.c1, c2: this.c2, element: null, sp: null, look: null, acc: 0, wdt: 0, target: null, scale: 1, hidden: false, t2: 0, ang: 0 };
     this._target = { x: 0, z: 0 };
+    this.boost = null;             // 슛 단계 꼬리 (BAND_TRAIL 의 한 줄)
+    this.boostUntil = 0;
+    this.ghosts = 0;
+    this.ghostAt = 0;
   }
 
-  reset() { this.trail.reset(); this.mode = MODE.none; this.spId = null; this.st.acc = 0; }
+  reset() { this.trail.reset(); this.mode = MODE.none; this.spId = null; this.st.acc = 0; this.boost = null; this.ghosts = 0; }
+
+  /** kick 사건: 슛 단계(kick.band · kick_perfect)면 그 색의 꼬리와 잔상을 켠다. 다른 킥은 끈다 */
+  kick(ev, wtime) {
+    const B = BAND_TRAIL[ev.cls === 'kick_perfect' ? 'perfect' : ev.band] || null;
+    this.boost = ev.kind === 'shot' ? B : null;
+    this.ghosts = 0;
+    if (!this.boost) return;
+    this.boostUntil = wtime + B.sec;
+    this.ghosts = B.after;
+    this.ghostAt = wtime + GHOST_GAP;
+    this.trail.reset();
+  }
 
   get active() { return this.mode !== MODE.none; }
 
@@ -71,7 +95,14 @@ export class BallFx {
       this.spId = null;
       if (b.mode === 'free' && !b.hidden) {
         const speed = Math.hypot(this.vx, this.vy, this.vz);
-        if (speed >= FXB.trailSpeed.flame) {
+        const B = this.boost;
+        if (B && (wtime >= this.boostUntil || speed < BOOST_MIN_SPEED)) this.boost = null;
+        if (this.boost) {
+          mode = MODE.flame;
+          this.trail.style(FXB.trailLength.normalShot * B.len, B.w, B.c1, B.c2, false, B.flick);
+          this.c1 = this.trail.c1; this.c2 = this.trail.c2;
+          this.halo = B.halo;
+        } else if (speed >= FXB.trailSpeed.flame) {
           mode = MODE.flame;
           const t = m.teams && m.teams[b.lastTouchTeam];
           this.trail.style(FXB.trailLength.normalShot * 1.4, 0.15, t ? t.colors.primary : '#FFB040', '#FFFFFF', false, 0.2);
@@ -91,6 +122,14 @@ export class BallFx {
   draw(fx, wtime, wdt) {
     const hidden = this.st.hidden && this.mode >= MODE.special;
     if (this.mode !== MODE.none) this.trail.draw(fx.streak, fx._cam, wtime, hidden ? NaN : this.bx, this.by, this.bz);
+    // 공 잔상 (F-03): 찬 뒤 몇 프레임, 공이 지나간 자리에 옅은 공 하나씩
+    if (this.ghosts > 0 && this.boost && wtime >= this.ghostAt) {
+      this.ghosts -= 1;
+      this.ghostAt = wtime + GHOST_GAP;
+      brush(fx.glow, this.boost.c1, 1.0, 0.2, 0.42, 0.24, SHAPE.dot, 0, 0, true, false, 0.75);
+      fx.glow.brush.lifeJitter = 0;
+      fx.glow.emit(this.bx, this.by, this.bz, 0, 0, 0);
+    }
     if (this.mode < MODE.special && this.mode !== MODE.flame) return;
     const st = this.st;
     st.x = this.bx; st.y = this.by; st.z = this.bz; st.vx = this.vx; st.vy = this.vy; st.vz = this.vz;

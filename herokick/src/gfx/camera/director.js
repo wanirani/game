@@ -178,8 +178,9 @@ export class SpecialDirector {
       const quick = !ev.struggle && (ev.len || 0) <= QUICK_CLASH;
       if (saveCam && SHOTS[saveCam] && !quick) {
         const sv = { C: side.G.clone(), f: side.f.clone(), l: side.l.clone(), Pc: side.Pc.clone(), advance: 0, ball: side.ball.clone(), G: side.G };
-        fieldSide(SHOTS[saveCam], sv);
-        cam._start(saveCam, SHOTS[saveCam], sv, len * SAVE_SHARE, { by: ev.gk });
+        const shot = saveCam === 'low' ? EXTRA_SHOTS.saveLow : SHOTS[saveCam];   // low 는 골키퍼용 자세로 (하늘이 아니라 골키퍼와 공)
+        fieldSide(shot, sv);
+        cam._start(saveCam, shot, sv, len * SAVE_SHARE, { by: ev.gk });
         cam._queueShot('gkClash', EXTRA_SHOTS.gkClash, side, len * (1 - SAVE_SHARE), { by: ev.gk, roll: DUTCH, blend: 0.15, hold: 0.25 });
       } else {
         cam._start('gkClash', EXTRA_SHOTS.gkClash, side, len, { by: ev.gk, roll: DUTCH, hold: 0.25 });

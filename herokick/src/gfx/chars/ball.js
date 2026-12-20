@@ -1,5 +1,7 @@
 // src/gfx/chars/ball.js — 공의 모습 (ARCHITECTURE 12.3절). 담당 gfx-chars.
 // props/ball_classic.glb (없으면 오각형 무늬를 그린 공). 회전은 wx · wy · wz 를 worldDt 로 적분, 찌그러짐은 kick · ballBounce 사건에서.
+// 구르는 공의 회전 (FOOTBALL2 3.7 · B.1): sim 의 회전이 실제(v / r)라 그대로 적분하되 한 프레임의 각을 BALANCE.ball.visual.stepMax 로 잘라
+// 무늬가 거꾸로 도는 것처럼 겹쳐 보이지 않게 하고, 빠른 공은 흐리는 대신 회전축 둘레의 줄무늬 껍질(streak)을 덧씌운다.
 // ball.scale · ball.hidden 을 따른다. 필살 슛 동안에는 원소의 공으로 바꾼다. 땅의 그림자 점 · 높이 선 · 공중 공의 낙하지점 고리도 여기서.
 // 공 도감(src/data/balls.js): 설정 'ball'(주소 ?_ball=<id> 가 먼저)의 공 그림만 load 때 받는다 — ballskin.js 를 import() 로 (경기 전용).
 // 경기 중의 설정 바꿈은 다음 경기부터 (그림 받기 · 셰이더 만들기는 load 에서만).
@@ -12,15 +14,19 @@ import { BALANCE } from '../../data/index.js';
 const SQ = BALANCE.feel.ballSquash;          // { kick, bounce, frames, stretchMax, stretchSpeedRef }
 const MARK = BALANCE.hud.ballMarker;         // { heightLineFromY }
 const RADIUS = BALANCE.ball.radius;          // 0.11
+const VIS = BALANCE.ball.visual;             // { stepMax, easeSec, streakFrom, streakTo, streakAlpha, streakScale }
+const PATTERN = Object.freeze({ light: '#f4f4f0', dark: '#1d1f26' });   // 기본 공의 두 색 (그린 공 · 줄무늬 껍질)
+// 줄무늬 껍질의 띠: [위도 0…1, 반폭, 세기] — 무늬가 한 바퀴 도는 동안 위도마다 어두운 조각이 지나가는 몫을 흉내 낸 것
+const STREAK_BANDS = Object.freeze([[0.3, 0.09, 1], [0.66, 0.11, 0.85]]);
 const ELEMENT_BALL = Object.freeze({ fire: 'ball_fire', ice: 'ball_ice', thunder: 'ball_thunder', spirit: 'ball_spirit' });
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** 오각형 무늬 질감 (공 모델이 없을 때) */
 function patternTexture() {
   return canvasTexture(256, 128, (g, w, h) => {
-    g.fillStyle = '#f4f4f0';
+    g.fillStyle = PATTERN.light;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#1d1f26';
+    g.fillStyle = PATTERN.dark;
     const pent = (cx, cy, r) => {
       g.beginPath();
       for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
@@ -29,6 +35,25 @@ function patternTexture() {
     for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) pent(((i + (row % 2) * 0.5) / 6) * w + w / 12, ((row + 0.5) / 3) * h, h * 0.11);
   }, { srgb: true, repeat: true, mips: true });
 }
+
+/** 빠르게 도는 공의 줄무늬 (회전축 = 껍질의 y 축). 바탕은 비워 두고(무늬가 그대로 보인다) 어두운 조각이 지나간 띠만 그린다 */
+function streakTexture(dark) {
+  return canvasTexture(4, 64, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    for (const [at, half, k] of STREAK_BANDS) {
+      const gr = g.createLinearGradient(0, (at - half) * h, 0, (at + half) * h);
+      gr.addColorStop(0, 'rgba(0,0,0,0)');
+      gr.addColorStop(0.5, dark);
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = k;
+      g.fillStyle = gr;
+      g.fillRect(0, (at - half) * h, w, 2 * half * h);
+    }
+    g.globalAlpha = 1;
+  }, { srgb: true, mips: true });
+}
+
+function smooth(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
 function proceduralBall() {
   const mat = new THREE.MeshStandardMaterial({ map: patternTexture(), roughness: 0.55, metalness: 0 });
@@ -82,7 +107,16 @@ export class BallView {
     this.time = 0;
     this.shadowsOn = false;
     this.rot = new THREE.Quaternion();
+    this.w = new THREE.Vector3();             // 그림의 각속도 (sim 값을 VIS.easeSec 에 걸쳐 따라간다)
+    this.spinNow = true;                      // 다음 프레임에 sim 값으로 바로 맞춘다 (찬 · 튄 · 터치한 순간)
+    // 줄무늬 껍질: 무늬 대신 회전축 둘레의 띠 (공과 함께 늘어나게 squashGroup 아래, 무늬처럼 돌지는 않는다)
+    this.streak = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * VIS.streakScale, 16, 12), new THREE.MeshLambertMaterial({ map: streakTexture(PATTERN.dark), transparent: true, opacity: 0, depthWrite: false }));
+    this.streak.name = 'ball_streak';
+    this.streak.visible = false;
+    this.streakFor = 'classic';
+    this.squashGroup.add(this.streak);
     this._q = new THREE.Quaternion();
+    this._q2 = new THREE.Quaternion();
     this._axis = new THREE.Vector3();
     this.design = null;                       // 도감의 공 (Mesh) | null = 기본 공
     this.pitch = null;                        // 이 경기의 경기장 (Chars.load 가 넣는다 — 공 테두리 색)
@@ -130,7 +164,20 @@ export class BallView {
     this.designId = mesh ? ball.id : 'classic';
     if (mesh) mesh.castShadow = this.shadowsOn;
     if (!this.current || this.current === this.models.get('ball_classic') || this.current === this.models.get('procedural')) this.setModel(this._base());
+    this._streakColors(skin);
     return this.designId;
+  }
+
+  /** 줄무늬 껍질의 색을 지금 공의 두 색으로 (공이 바뀐 때만 새로 그린다) */
+  _streakColors(skin) {
+    if (this.streakFor === this.designId) return;
+    const ball = skin && this.designId !== 'classic' ? skin.getBall(this.designId) : null;
+    const look = ball && ball.look ? ball.look : null;
+    const old = this.streak.material.map;
+    this.streak.material.map = streakTexture(look ? look.panel2 : PATTERN.dark);
+    this.streak.material.needsUpdate = true;
+    if (old) old.dispose();
+    this.streakFor = this.designId;
   }
 
   _base() { return this.design || this.models.get('ball_classic') || this._procedural(); }
@@ -171,7 +218,7 @@ export class BallView {
 
   setQuality(q) {
     this.shadowsOn = !!(q && q.shadows);
-    this.object.traverse((o) => { if (o.isMesh && o !== this.shimmer) o.castShadow = this.shadowsOn; });
+    this.object.traverse((o) => { if (o.isMesh && o !== this.shimmer && o !== this.streak) o.castShadow = this.shadowsOn; });
   }
 
   /** 원소 발광 (classic 에 원소 색) */
@@ -195,8 +242,12 @@ export class BallView {
     this.flashLeft = this.flashFrames;
   }
 
+  /** 공에 닿은 사건(kick · ballBounce · touch · trap): 그림의 회전을 다음 프레임에 sim 값으로 바로 맞춘다 */
+  spinSnap() { this.spinNow = true; }
+
   /** kick · ballBounce 사건: 몇 프레임 찌그러진다 */
   hitSquash(kind, ev) {
+    this.spinNow = true;
     this.squashK = kind === 'kick' ? SQ.kick : SQ.bounce;
     this.squash = SQ.frames;
     const dx = ev.vx ?? 0, dy = ev.vy ?? 1, dz = ev.vz ?? 0;
@@ -225,13 +276,21 @@ export class BallView {
       if (info) this.glowColor.set(info);
       this.applyGlow(0.9 + 0.3 * Math.sin(this.time * 12));
     } else if (this.glowAmount || this.flashLeft > 0) this.applyGlow(0);
-    // 회전: 세계 시간으로 적분
+    // 회전: 세계 시간으로 적분. 그림의 각속도 W 는 sim 값을 easeSec 에 걸쳐 따라가고(공에 닿은 프레임 · 순간 이동은 바로),
+    // 한 프레임의 각은 stepMax 까지 — 그보다 빨리 도는 공은 같은 쪽으로 도는 것만 보이고 나머지는 줄무늬 껍질이 맡는다
     const wdt = frame.worldDt ?? frame.dt;
-    const w = Math.hypot(b.wx || 0, b.wy || 0, b.wz || 0);
-    if (w > 1e-4 && wdt > 0) {
-      this._axis.set(b.wx / w, b.wy / w, b.wz / w);
-      this._q.setFromAxisAngle(this._axis, w * wdt);
-      this.rot.premultiply(this._q).normalize();
+    const W = this.w;
+    let w = W.length();
+    if (wdt > 0) {
+      const k = this.spinNow || b.tp ? 1 : 1 - Math.exp(-wdt / VIS.easeSec);
+      this.spinNow = false;
+      W.x += ((b.wx || 0) - W.x) * k; W.y += ((b.wy || 0) - W.y) * k; W.z += ((b.wz || 0) - W.z) * k;
+      w = W.length();
+      if (w > 1e-4) {
+        this._axis.copy(W).multiplyScalar(1 / w);
+        this._q.setFromAxisAngle(this._axis, Math.min(w * wdt, VIS.stepMax));
+        this.rot.premultiply(this._q).normalize();
+      }
     }
     if (this.trail) {
       this.trail.update(pos, hidden || opts.visible === false ? null : b, wdt);
@@ -250,6 +309,15 @@ export class BallView {
     }
     const side = 1 / Math.sqrt(k);
     this.squashGroup.scale.set(side, k, side);
+    // 줄무늬 껍질: 축을 그림의 회전축에 맞춘다 (squashGroup 의 방향을 되돌린 뒤). 원소 공 · 숨은 공에는 씌우지 않는다
+    const streakA = hidden || want || b.mode === 'special' ? 0 : smooth(VIS.streakFrom, VIS.streakTo, w) * VIS.streakAlpha;
+    this.streak.visible = streakA > 0.01;
+    if (this.streak.visible) {
+      this.streak.material.opacity = streakA;
+      this._axis.copy(W).multiplyScalar(1 / w);
+      this._q.setFromUnitVectors(UP, this._axis);
+      this.streak.quaternion.copy(this._q2.copy(this.squashGroup.quaternion).invert()).multiply(this._q);
+    }
     // 그림자 점 · 높이 선 · 낙하지점
     const y = Math.max(0, pos.y - RADIUS * scale);
     const show = opts.visible !== false;
@@ -289,6 +357,8 @@ export class BallView {
     if (this.design) { disposeObject(this.design); this.design = null; this.designId = 'classic'; }
     if (this.trail) { this.trail.dispose(); this.trail = null; }
     for (const m of [this.shadow, this.line, this.landing, this.shimmer]) { m.geometry.dispose(); m.material.dispose(); }
+    if (this.streak.material.map) this.streak.material.map.dispose();
+    this.streak.geometry.dispose(); this.streak.material.dispose();
     if (this.object.parent) this.object.parent.remove(this.object);
     if (this.markers.parent) this.markers.parent.remove(this.markers);
   }

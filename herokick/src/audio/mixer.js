@@ -105,11 +105,23 @@ export class Mixer {
     duck.gain.value = 1;
     duck.connect(bus.music);
     const musicLow = this._lowpass(duck);
-    const worldLow = this._lowpass(bus.sfx);
+    // 타격 버스의 리미터 (F-06): 겹친 타격음의 몸통만 눌러 클릭이 살아남는다 (느린 attack)
+    const hit = ac.createDynamicsCompressor();
+    hit.threshold.value = -9;
+    hit.knee.value = 6;
+    hit.ratio.value = 6;
+    hit.attack.value = 0.004;
+    hit.release.value = 0.12;
+    hit.connect(bus.sfx);
+    const worldLow = this._lowpass(hit);
+    // 스팅어 (F-32): 음악 버스로 가되 덕킹 · 슬로 거름을 타지 않는다
+    const sting = ac.createGain();
+    sting.gain.value = 1;
+    sting.connect(bus.music);
 
-    this.nodes = { clip, limiter, master, duck, musicLow, worldLow, ...bus };
+    this.nodes = { clip, limiter, master, duck, musicLow, worldLow, hit, sting, ...bus };
     /** 소리를 잇는 곳 */
-    this.input = { music: musicLow, world: worldLow, ui: bus.sfx, sfx: bus.sfx, crowd: bus.crowd, voice: bus.voice };
+    this.input = { music: musicLow, world: worldLow, ui: bus.sfx, sfx: bus.sfx, crowd: bus.crowd, voice: bus.voice, sting };
   }
 
   _lowpass(to) {

@@ -1,13 +1,15 @@
 // 풍운축구: 영웅 격투 리그 — 경기장 8곳 (테마 = 그림 + 물리 + 해저드). 데이터만.
 // 근거 문서: docs/GDD.md 14장. 새 경기장 = 이 배열에 한 덩어리 추가 + 소품 에셋.
 //
-// 좌표: 경기장은 XZ 평면, 원점이 센터 서클, 골라인 x = ±22, 터치라인 z = ±14. 카메라는 +Z 쪽에서 -Z 를 본다
+// 좌표: 경기장은 XZ 평면, 원점이 센터 서클, 골라인 x = ±FL(24), 터치라인 z = ±FW(15) — fieldsize.js. 카메라는 +Z 쪽에서 -Z 를 본다
 //       (화면 위쪽 = -Z = "먼 쪽", 화면 아래쪽 = +Z = "가까운 쪽").
 // 단위: m, m/s, m/s², rad. 시간은 틱(1틱 = 1/60 초).
 //
 // physics
 //   gravity       중력 가속도(공·선수 공통). 기준 20 — 실제 축구장의 0.42배 크기 구장에서 궤적 모양이 맞는 값.
-//   ballFriction  구르는 공의 감속(m/s²). 바운스 마찰 μb = 0.15 + 0.04·ballFriction 도 여기서 나온다.
+//   slideDecel    미끄러지는 공의 감속(m/s²) — 찬 직후 · 튄 직후 접점이 미끄러지는 동안. 회전이 붙어 구르기 시작하면 ballFriction 으로 넘어간다 (FOOTBALL2 3.2 · 3.4절).
+//   ballGrip      바운스 마찰 μb — 튈 때 땅이 공의 미끄럼을 잡는 세기 (FOOTBALL2 3.3절). 얼음 0.08 은 회전이 거의 안 붙는다.
+//   ballFriction  구르는 공의 감속(m/s²).
 //   ballBounce    반발 계수(0–1).
 //   airDrag       공기저항 계수 k (a = -k·|v|·v). 마그누스(감아차기)도 airDrag / 0.012 에 비례한다.
 //   traction      선수 접지(0–1). 가속·감속·넉백 마찰에 곱한다.
@@ -25,6 +27,24 @@
 // look: 색은 '#RRGGBB'. sky.sun.dir 는 장면에서 빛을 향하는 단위 벡터에 가까운 값 [x, y, z].
 // music: 경기 음악 트랙 키 (match_a 정통 열혈 · match_b 거친 타악 · match_c 경쾌 · match_d 신비).
 
+import { FL, FW } from './fieldsize.js';
+
+// P6 (FOOTBALL2 1.4절 '경기장 위험 요소'): 자리 있는 해저드는 경기장 크기에 대한 비율 · 선 기준 칸이 정본이다.
+//   tide.fromTouch [a, b]   먼 쪽 터치라인에서 안쪽으로 a..b m 의 띠              → zone { zMin, zMax }
+//   meteor.inset { x, z }   골라인 · 터치라인에서 이만큼 안쪽까지 떨어진다          → area { xMax, zMax }
+//   vent.fx · fz · spots    분출구 자리 = (sx·fx·L, sz·fz·W)                       → vents [{ x, z }]
+//   bumper.fx · fromTouch · spots  석등 자리 = (sx·fx·L, sz·(W − fromTouch))       → items [{ x, z }]
+// 계약과 다름 (명세는 sim/hazards.js 가 경기 시작 때 푼다고 적음): 경기장 크기는 경기 중 바뀌지 않으므로 이 파일을 읽을 때 fitHazard 가
+// 한 번 풀어 둔다 — sim(hazards.js · physics.js)과 그림(gfx/stage/hazards.js · simview · stagelab)이 지금처럼 zone · area · vents · items 를 읽는다.
+const r4 = (v) => Math.round(v * 1e4) / 1e4;
+function fitHazard(h) {
+  if (h.type === 'tide') h.zone = { zMin: r4(-(FW - h.fromTouch[0])), zMax: r4(-(FW - h.fromTouch[1])) };
+  else if (h.type === 'meteor') h.area = { xMax: r4(FL - h.inset.x), zMax: r4(FW - h.inset.z) };
+  else if (h.type === 'vent') h.vents = h.spots.map(([sx, sz]) => ({ x: r4(sx * h.fx * FL), z: r4(sz * h.fz * FW) }));
+  else if (h.type === 'bumper') h.items = h.spots.map(([sx, sz]) => ({ x: r4(sx * h.fx * FL), z: r4(sz * (FW - h.fromTouch)) }));
+  return h;
+}
+
 export const PITCH_DEFAULT = 'grass';
 
 export const PITCHES = [
@@ -36,7 +56,7 @@ export const PITCHES = [
     surface: '잔디',
     desc: '모든 것의 기준이 되는 잔디 구장입니다. 공이 정직하게 구르고 정직하게 튑니다.',
     tip: '기본기를 익히기 좋습니다. 땅볼 패스가 가장 믿을 만합니다.',
-    physics: { gravity: 20, ballFriction: 3.2, ballBounce: 0.58, airDrag: 0.012, traction: 1.0, moveScale: 1.0, jumpScale: 1.0 },
+    physics: { gravity: 20, slideDecel: 6.0, ballGrip: 0.45, ballFriction: 3.2, ballBounce: 0.58, airDrag: 0.012, traction: 1.0, moveScale: 1.0, jumpScale: 1.0 },
     hazards: [],
     look: {
       sky: {
@@ -69,7 +89,7 @@ export const PITCHES = [
     surface: '흙',
     desc: '장터 옆 다져진 흙마당입니다. 공이 잘 구르지 않고, 튈 때마다 제멋대로 흔들리며 먼지가 피어오릅니다.',
     tip: '패스는 세게, 가까이 하세요. 불규칙하게 튄 뒤 흘러나온 공을 노리세요.',
-    physics: { gravity: 20, ballFriction: 5.0, ballBounce: 0.5, airDrag: 0.012, traction: 0.88, moveScale: 0.97, jumpScale: 1.0 },
+    physics: { gravity: 20, slideDecel: 7.6, ballGrip: 0.50, ballFriction: 5.0, ballBounce: 0.5, airDrag: 0.012, traction: 0.88, moveScale: 0.97, jumpScale: 1.0 },
     hazards: [
       { type: 'bumpy', optional: false, angleJitter: 0.105, bounceJitter: 0.08, minImpactVy: 2.0 }, // 방향 ±6°, 반발 ±0.08
     ],
@@ -104,17 +124,17 @@ export const PITCHES = [
     surface: '모래',
     desc: '푹신한 모래에 공이 푹 죽습니다. 발이 빠져 느리고, 먼 쪽 물가에는 파도가 밀려왔다 나갑니다.',
     tip: '땅볼은 14 m를 넘기면 멈춥니다. 로빙과 발리로 공중전을 하세요. 젖은 물가에서는 공이 잘 구릅니다.',
-    physics: { gravity: 20, ballFriction: 9.5, ballBounce: 0.22, airDrag: 0.012, traction: 0.7, moveScale: 0.86, jumpScale: 0.9 },
+    physics: { gravity: 20, slideDecel: 11.0, ballGrip: 0.60, ballFriction: 9.5, ballBounce: 0.22, airDrag: 0.012, traction: 0.7, moveScale: 0.86, jumpScale: 0.9 },
     hazards: [
       { type: 'softSand', optional: false, plugVy: 7.0, plugBounce: 0.08, slideScale: 0.7, knockbackScale: 0.8 }, // 낙하 속도 7 m/s 이상이면 박힘
-      {
+      fitHazard({
         type: 'tide', optional: true,
         firstAtTicks: 600, periodTicks: 1200, warnTicks: 90, washTicks: 240, wetTicks: 480,
-        zone: { zMin: -14, zMax: -9.5 }, // 먼 쪽 터치라인 띠
+        fromTouch: [0, 4.5], // 먼 쪽 터치라인 띠 (→ zone, 48 × 30: z −15..−10.5)
         ballPush: { x: 0, z: 2.0 }, // 파도가 밀려드는 동안 띠 안의 공에 주는 가속(m/s²)
         playerMoveScale: 0.9, // 파도 속 이동 배율
-        wet: { ballFriction: 4.5, ballBounce: 0.3, traction: 0.75, moveScale: 0.95 }, // 젖은 모래(파도가 빠진 뒤 wetTicks 동안)
-      },
+        wet: { slideDecel: 7.0, ballGrip: 0.50, ballFriction: 4.5, ballBounce: 0.3, traction: 0.75, moveScale: 0.95 }, // 젖은 모래(파도가 빠진 뒤 wetTicks 동안)
+      }),
     ],
     look: {
       sky: {
@@ -147,16 +167,16 @@ export const PITCHES = [
     surface: '달 표면',
     desc: '중력이 3분의 1입니다. 공도 사람도 높이 뜨고 천천히 내려옵니다. 공기가 없어 공이 느려지지도, 휘지도 않습니다.',
     tip: '감아차기가 통하지 않습니다. 띄운 공이 오래 떠 있는 동안 자리를 잡고 발리를 노리세요. 운석 예고 고리를 조심하세요.',
-    physics: { gravity: 7, ballFriction: 2.0, ballBounce: 0.7, airDrag: 0.001, traction: 0.6, moveScale: 0.92, jumpScale: 0.75 },
+    physics: { gravity: 7, slideDecel: 2.1, ballGrip: 0.40, ballFriction: 2.0, ballBounce: 0.7, airDrag: 0.001, traction: 0.6, moveScale: 0.92, jumpScale: 0.75 },
     hazards: [
       { type: 'lowGravity', optional: false, airSteer: 2.0, landingDustTicks: 40 }, // 점프 중 수평 조향 2 m/s²
-      {
+      fitHazard({
         type: 'meteor', optional: true,
         firstAtTicks: 600, intervalTicks: [900, 1500], warnTicks: 90,
-        radius: 2.2, area: { xMax: 17, zMax: 11 }, // 골문 앞 5 m 는 떨어지지 않는다
+        radius: 2.2, inset: { x: 5, z: 3 }, // 골문 앞 5 m · 터치라인 3 m 는 떨어지지 않는다 (→ area, 48 × 30: xMax 19, zMax 12)
         playerPoise: 60, playerLaunchUp: 6.0, playerKnockOut: 3.5,
         ballImpulse: 9.0, ballUp: 6.0,
-      },
+      }),
     ],
     look: {
       sky: {
@@ -189,7 +209,7 @@ export const PITCHES = [
     surface: '얼음',
     desc: '꽁꽁 언 호수입니다. 공은 끝없이 미끄러지고, 선수는 쉽게 멈추지도 돌지도 못합니다. 태클 한 번에 구장 끝까지 미끄러집니다.',
     tip: '미리 꺾고 미리 멈추세요. 슬라이딩 태클은 1.6배 멀리 나갑니다. 빗나가면 그만큼 멀리 밀려납니다.',
-    physics: { gravity: 20, ballFriction: 0.8, ballBounce: 0.62, airDrag: 0.012, traction: 0.22, moveScale: 1.0, jumpScale: 1.0 },
+    physics: { gravity: 20, slideDecel: 1.2, ballGrip: 0.08, ballFriction: 0.8, ballBounce: 0.62, airDrag: 0.012, traction: 0.22, moveScale: 1.0, jumpScale: 1.0 },
     hazards: [
       { type: 'slide', optional: false, tackleDistScale: 1.6, knockbackScale: 1.1, dodgeDistScale: 1.2, downSlide: true },
     ],
@@ -224,17 +244,17 @@ export const PITCHES = [
     surface: '현무암',
     desc: '단단한 현무암 바닥이라 공이 유난히 잘 튑니다. 네 개의 분출구가 차례로 불기둥을 뿜습니다.',
     tip: '분출구가 붉게 달아오르면 1.5초 뒤 터집니다. 상대를 그 위로 밀어 넣거나, 솟은 공을 발리로 꽂으세요.',
-    physics: { gravity: 20, ballFriction: 3.6, ballBounce: 0.78, airDrag: 0.011, traction: 0.95, moveScale: 1.0, jumpScale: 1.0 },
+    physics: { gravity: 20, slideDecel: 6.6, ballGrip: 0.45, ballFriction: 3.6, ballBounce: 0.78, airDrag: 0.011, traction: 0.95, moveScale: 1.0, jumpScale: 1.0 },
     hazards: [
-      {
+      fitHazard({
         type: 'vent', optional: true,
         firstAtTicks: 480, periodTicks: 840, warnTicks: 90, eruptTicks: 45,
-        vents: [{ x: -9, z: -6 }, { x: 9, z: 6 }, { x: 9, z: -6 }, { x: -9, z: 6 }],
+        fx: 9 / 22, fz: 6 / 14, spots: [[-1, -1], [1, 1], [1, -1], [-1, 1]], // (→ vents, 48 × 30: (±9.82, ±6.43))
         offsets: [0, 210, 420, 630], // 분출구별 주기 안 시작 틱
         radius: 1.6,
         playerPoise: 100, playerLaunchUp: 9.0, playerKnockOut: 2.5,
         ballUp: 14.0, ballSide: 4.0,
-      },
+      }),
     ],
     look: {
       sky: {
@@ -267,13 +287,13 @@ export const PITCHES = [
     surface: '박석',
     desc: '넓적한 돌을 깐 궁궐 앞마당입니다. 공이 빠르게 구르고 높이 튑니다. 네 귀퉁이 석등은 공을 세차게 튕겨 냅니다.',
     tip: '패스가 빠릅니다. 받는 쪽은 미리 움직이세요. 석등에 맞은 공은 더 빨라져 돌아옵니다.',
-    physics: { gravity: 20, ballFriction: 1.9, ballBounce: 0.72, airDrag: 0.012, traction: 0.95, moveScale: 1.03, jumpScale: 1.0 },
+    physics: { gravity: 20, slideDecel: 2.8, ballGrip: 0.20, ballFriction: 1.9, ballBounce: 0.72, airDrag: 0.012, traction: 0.95, moveScale: 1.03, jumpScale: 1.0 },
     hazards: [
-      {
+      fitHazard({
         type: 'bumper', optional: true,
-        items: [{ x: -11, z: -12.6 }, { x: 11, z: -12.6 }, { x: -11, z: 12.6 }, { x: 11, z: 12.6 }],
+        fx: 0.5, fromTouch: 1.4, spots: [[-1, -1], [1, -1], [-1, 1], [1, 1]], // (→ items, 48 × 30: (±12, ±13.6))
         radius: 0.5, height: 2.1, restitution: 1.1, minOutSpeed: 6.0, blocksPlayers: true, prop: 'stone_lantern', // height = 석등 모델(palace_stone_lantern 1.37 × 2.88 m)을 지름 1.0 m 로 줄인 높이 — 보이는 석등 전체가 판정 (ARCHITECTURE 20.11)
-      },
+      }),
     ],
     look: {
       sky: {
@@ -306,7 +326,7 @@ export const PITCHES = [
     surface: '사막 모래',
     desc: '무너진 기둥 사이의 모래 구장입니다. 공이 무겁게 구르고, 이따금 모래바람이 불어 공을 통째로 밀어 버립니다.',
     tip: '깃발이 펄럭이면 1.5초 뒤 바람이 붑니다. 바람을 등지고 차면 슛이 빨라지고, 맞바람 로빙은 되돌아옵니다.',
-    physics: { gravity: 20, ballFriction: 6.0, ballBounce: 0.35, airDrag: 0.012, traction: 0.8, moveScale: 0.93, jumpScale: 0.95 },
+    physics: { gravity: 20, slideDecel: 9.0, ballGrip: 0.55, ballFriction: 6.0, ballBounce: 0.35, airDrag: 0.012, traction: 0.8, moveScale: 0.93, jumpScale: 0.95 },
     hazards: [
       { type: 'softSand', optional: false, plugVy: 9.0, plugBounce: 0.12, slideScale: 0.8, knockbackScale: 0.85 },
       {

@@ -24,6 +24,19 @@ export const TEXT = Object.freeze({
   'title.hint': '방향키로 고르고 J나 Enter로 정합니다. 돌아가기는 K나 Esc',
   'title.start': '시작하기',
   'title.press': 'J나 Enter를 누르거나 화면을 누르세요',
+  // 타이틀 등장 연출 (screens/title.js · intro.js): 시작 문 · 깜빡이는 안내 · 네 귀퉁이 · 시연 띠
+  'title.gate.kb': '아무 키나 누르면 막이 오릅니다',
+  'title.gate.touch': '화면을 누르면 막이 오릅니다',
+  'title.gate.pad': '아무 버튼이나 누르면 막이 오릅니다',
+  'title.go.kb': '아무 키나 눌러 출전!',
+  'title.go.touch': '화면을 눌러 출전!',
+  'title.go.pad': '아무 버튼이나 눌러 출전!',
+  'title.tag': 'HERO KICK LEAGUE',
+  'title.p1': '1P 준비 완료',
+  'title.roster': '{n}개국 영웅 {h}명 출전',
+  'title.ver': '시험판 2026',
+  'title.coin': '동전은 넣어 두세요',
+  'title.demo': '시연 중',
   'soon.title': '준비 중',
   'soon.body': '이 메뉴는 다음 판에서 열립니다.',
 
@@ -81,6 +94,8 @@ export const TEXT = Object.freeze({
   'set.desc.stickFrame': '화면: 스틱을 위로 밀면 화면 위쪽으로 달립니다(대각 시점에서도). 경기장: 경기장 방향을 그대로 따릅니다.',
   'set.radar': '레이더',
   'set.haptics': '진동',
+  'set.introVideo': '인트로 영상',
+  'set.reduceFlash': '번쩍임 줄이기',
 
   // ── 조작법 ──
   'help.title': '조작법',

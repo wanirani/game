@@ -11,6 +11,9 @@
 // 키 순서 그대로). 이 파일에 남은 것: field · match · player · ball · dribble · trap · pass · combat · ki · camera · feel · fx · modes · hud · touch.
 import { BALANCE_SHOT } from './balance_shot.js';
 import { BALANCE_AI } from './balance_ai.js';
+import { BALANCE_FEEL } from './balance_feel.js';
+// P6 (FOOTBALL2 1.3절): 경기장 크기 FL · FW 와 44 × 28 기준 좌표를 옮기는 식(lineAt 선 기준 · midAt 중원 비례 · wideAt 폭 비례)은 fieldsize.js 한 곳.
+import { FL, FW, lineAt, midAt, wideAt } from './fieldsize.js';
 
 export const BALANCE = {
   version: 1,
@@ -19,20 +22,21 @@ export const BALANCE = {
 
   // ───────────────────────────────────────────────────────── 경기장 치수 (BRIEF 3)
   field: {
-    halfLength: 22, // 골라인 x = ±22
-    halfWidth: 14, // 터치라인 z = ±14
+    halfLength: FL, // 골라인 x = ±FL (P6: 48 × 30 m → 24, fieldsize.js)
+    halfWidth: FW, // 터치라인 z = ±FW (P6: 15)
     goal: { halfWidth: 2.75, height: 2.4, depth: 2.0, postRadius: 0.06 },
     fenceHeight: 1.0,
     centerCircleRadius: 5.0,
     goalArea: { depth: 7.0, halfWidth: 6.0 }, // 골키퍼 활동 구역(골라인에서 7 m, z ±6)
     spawn: {
       // 킥오프 대형 (팀 프레임). 킥오프 팀의 MF 가 센터 스폿에 선다.
-      GK: { x: -20.5, z: 0 },
-      DF: { x: -11, z: 0 },
-      MF: { x: -3.5, z: 0 },
-      FW1: { x: -1.2, z: -6.5 },
-      FW2: { x: -1.2, z: 6.5 },
-      kickoffTaker: { x: -0.6, z: 0 },
+      // (44 m 기준 값 → 지금 크기: GK 선 기준, 나머지 중원 · 폭 비례. 48 × 30: GK −22.5, DF −12.57, MF −4.0, FW (−1.37, ∓6.62))
+      GK: { x: lineAt(-20.5), z: 0 },
+      DF: { x: midAt(-11), z: 0 },
+      MF: { x: midAt(-3.5), z: 0 },
+      FW1: { x: midAt(-1.2), z: wideAt(-6.5) },
+      FW2: { x: midAt(-1.2), z: wideAt(6.5) },
+      kickoffTaker: { x: -0.6, z: 0 }, // 공 옆 자리(크기와 무관)
     },
   },
 
@@ -46,18 +50,23 @@ export const BALANCE = {
       whistleTicks: 30, // 휘슬 후 조작 가능까지
       protectTicks: 90, // 이 시간 또는 첫 터치 전까지 상대는 센터 서클 밖
       protectRadius: 5.0,
+      // FEEL F-26 빠른 재시작: 골 뒤 킥오프만 짧게 (첫 킥오프 · 후반 킥오프는 위 값 그대로). 정렬 동안 선수는 남은 시간 안에 자리에 닿도록
+      // 미끄러지듯 빨리 간다(최고 glideMax m/s, 남은 거리 ÷ 남은 시간 — 달리기보다 느리면 달리기 빠르기)
+      afterGoal: { setupTicks: 45, whistleTicks: 20, glideMax: 30 },
     },
     goal: {
       netHitStop: 10,
       slowmoScale: 0.25,
       slowmoTicks: 30, // 실제 틱(느려진 화면 기준)
       netCamTicks: 40,
-      celebrateTicks: 180,
-      skipAfter: 60,
-      replayTicks: 0, // 0단계 C: 골 다시보기 길이(틱). 0 = 다시보기 없음(P5 F-12 가 채운다)
+      celebrateTicks: 120, // FEEL F-12: 180 → 120
+      skipAfter: 20, // FEEL F-26: 60 → 20 (이 틱부터 아무 버튼이면 다음 단계: 세리머니 → 다시보기 → 킥오프)
+      // FEEL F-12: 즉석 다시보기 창(틱). 경기 옵션 replay 가 'off' 가 아니면 goal 단계가 netCam + celebrate 뒤에 이만큼 더 이어진다
+      // (렌더가 그동안 다시보기를 튼다). 'off' 면 0 — 예전 흐름 그대로. 화면 없는 경기(headless)는 늘 0
+      replayTicks: 150,
       bannerTicks: 120,
     },
-    halftime: { cardTicks: 300, skipAfter: 60 },
+    halftime: { cardTicks: 180, skipAfter: 20 }, // FEEL F-26: 300 → 180, 60 → 20
     fulltime: { whistleTicks: 120 },
     buzzer: { maxExtendTicks: 180 }, // 0:00 에 슛·필살기가 날아가는 중이면 끝날 때까지 연장
     golden: {
@@ -69,7 +78,7 @@ export const BALANCE = {
     },
     stall: {
       noTouchTicks: 480, // 8초 동안 아무도 공을 못 건드리면 센터에 드롭볼
-      gkHoldMaxTicks: 180,
+      gkHoldMaxTicks: 120, // FEEL F-26: 180 → 120
       dropBallHeight: 3.0,
     },
     assistWindowTicks: 300, // 이 안에 받은 패스의 주인이 도움
@@ -146,22 +155,38 @@ export const BALANCE = {
     gravityStd: 20, // 기준 중력(잔디). 실제 값은 경기장 physics.gravity
     airDragStd: 0.012, // a = -k·|v|·v  (k 단위 1/m). 실제 값은 경기장 physics.airDrag
     magnus: 0.012, // a = magnus · (airDrag / airDragStd) · (ω × v)  — 공기가 옅으면 덜 휜다
-    spinMax: 80, // rad/s
+    spinMax: 80, // rad/s — 떠 있는 공의 회전 상한. 땅에 붙어 구르는 공은 v / r 그대로 돈다 (FOOTBALL2 B.1)
     spinDecayAir: 0.6, // 1/s (ω *= exp(-k·dt))
     spinDecayGround: 4.0, // 1/s (구르는 동안 옆 스핀)
     maxSpeed: 60,
     substepDistance: 0.15, // 한 스텝 이동량이 이보다 크면 서브스텝으로 쪼갠다
+    // 미끄럼 → 구름 (FOOTBALL2 3.2): 접점 미끄럼 u = v + ω × r 이 slipEps 보다 크면 바닥 slideDecel 로 미끄러지며 회전이 붙고,
+    // 0 이 되면 구른다(감속 ballFriction, ω = v / r). 속 빈 껍질이라 I = inertia · m r² — 회전 없이 찬 공은 0.6 v 에서 구르기 시작한다.
+    slipEps: 0.05, // m/s
+    inertia: 0.6667, // kI = I / (m r²)
+    groundCurl: 0.0015, // 구르는 공에 남은 옆 스핀이 길을 휘는 가속 = groundCurl · ωy × v
+    // 땅볼을 찰 때의 앞구름 (ballKick 에 spin 을 주지 않은 땅볼 — 패스 · 스루 · 손으로 굴린 공): 미끄럼이 skidSec 초에 끝나도록
+    // 구름 비율 f = clamp(1 − skidSec · (1 + 1/kI) · slideDecel / v0, min, max),  ω = f · v0 / r  (B.1: 0.35초 안에 구르기 시작)
+    kickRoll: { skidSec: 0.3, min: 0.5, max: 0.95 },
     bounce: {
-      // vy' = ballBounce · |vy|.  수평: v' = max(vGrip, v - μb · (1 + ballBounce) · |vy|)
+      // 수직: vy' = e · |vy|,  e = ballBounce · (1 − hardLoss · min(1, |vy| / hardVy))  (세게 떨어질수록 덜 튄다)
+      // 수평 (충격량): 접점 미끄럼 u 를 줄이는 J = min(ballGrip · (1 + e) · |vy|, |u| · kI / (1 + kI)) — 속도와 회전이 함께 바뀐다
+      //   (앞구름이 많은 공은 튄 뒤 차고 나가고, 백스핀은 멈칫한다)
       minVy: 0.9, // 튄 뒤 수직 속도가 이보다 작으면 구르기로 전환
-      frictionBase: 0.15, // μb = frictionBase + frictionPerRoll · ballFriction
-      frictionPerRoll: 0.04,
-      gripKeep: 0.6, // vGrip = gripKeep · v - gripSpin · r · ω백스핀   (속 빈 공의 구름 조건)
-      gripSpin: 0.4,
+      hardLoss: 0.15,
+      hardVy: 15,
       spinKeepSide: 0.6, // 바운스 뒤 남는 옆 스핀
-      spinKeepTop: 0.3, // 바운스 뒤 남는 톱·백스핀
     },
     roll: { stopSpeed: 0.15 },
+    // 무회전 흔들림 (FOOTBALL2 5.2.3) — setWobble(b, { t0, A0, p1, p2, p3 }) 로 켠 공이 떠 있고 |ω| < wMax, v > vMin 일 때
+    //   옆 가속 A · (sin(2π f1 τ + p1) + second · sin(2π f2 τ + p2)),  위 가속 upScale · A · sin(2π f2 τ + p3)
+    //   A = A0 · 공 성격(knuckle) · clamp((v − vMin) / (vFull − vMin), 0, 1),  τ = 찬 뒤 지난 공의 시간(초)
+    wobble: { f1: 2.2, f2: 3.7, second: 0.6, upScale: 0.6, vMin: 18, vFull: 28, wMax: 8 },
+    // 그림의 공 회전 (FOOTBALL2 3.7 · B.1) — gfx/chars/ball.js 와 chars.js 의 공 따라가기만 읽는다 (sim 은 읽지 않는다).
+    //   stepMax: 한 프레임에 돌리는 각의 상한(rad) — 무늬가 겹쳐 거꾸로 도는 것처럼 보이지 않게. easeSec: 그림의 각속도가 sim 값을 따라가는 시간
+    //   (찬 · 튄 · 터치한 프레임은 바로). streak*: |ω| 가 From → To (rad/s)로 오르면 회전축 둘레의 줄무늬 껍질이 Alpha 까지 짙어진다
+    //   (빠른 공은 흐려지는 대신 무늬가 줄로 남는다). ownedJump · ownedSec: 가진 공 그림이 한 프레임에 이보다 크게(m) 튀면 이 시간(초)에 걸쳐 메운다.
+    visual: { stepMax: 0.55, easeSec: 0.05, streakFrom: 30, streakTo: 80, streakAlpha: 0.38, streakScale: 1.02, ownedJump: 0.15, ownedSec: 0.1 },
     wall: { fenceRestitution: 0.55, upperRestitution: 0.4, tangentKeep: 0.9 },
     post: { restitution: 0.7 },
     net: { restitution: 0.1, damp: 0.15 },
@@ -175,20 +200,40 @@ export const BALANCE = {
 
   // ───────────────────────────────────────────────────────── 드리블·소유
   dribble: {
-    offsetRun: 0.55, // 발 앞 기준 거리
-    offsetSprint: 0.8,
-    offsetCharge: 0.45,
-    touchPeriodRun: 18, // 터치 주기(틱)
-    touchPeriodSprint: 13,
-    touchPushRun: 0.22, // 터치 때 공이 앞으로 더 나가는 거리
-    touchPushSprint: 0.48,
-    followGain: 16, // 공 속도 = 선수 속도 + (기준점 - 공) · gain  (1/s)
+    offsetRun: 0.55, // 발 앞 기준 거리 — 서서 · 달리며 드리블(idle · move)이 아닌 상태(구르기 · 필살 등)에서 공을 붙여 두는 자리
+    offsetSprint: 0.8, // (읽지 않음 — 스프린트의 앞섬은 touch.gapSprint · swingSprint · swingLong)
+    offsetCharge: 0.45, // 슛 모으기 · 차기 준비: 디딤발 앞
+    // 드리블은 터치 (FOOTBALL2 3.5): 서서 · 달리는 동안 공은 발로 툭 친 속도로 혼자 구르다가(감속 = 바닥 slideDecel × decelScale)
+    // 다음 터치 때 발 앞 gap m 에 닿는다. 터치 속도 v0 = (d + ½ a T²) / T (그 전에 서면 √(2 a d) — 멈추는 터치).
+    // 주기 T 는 '터치 사이에 공이 더 앞서는 거리' swing 에서 나온다: T = √(8 · swing / a) → 잔디 달리기 35틱 · 스프린트 39틱 · 길게 51틱,
+    //   모래는 짧게, 얼음 · 달은 길게(상한 periodMax). 명세 3.5절의 12–20틱은 같은 감속으로 공이 3 cm 밖에 못 앞서서 바꿨다.
+    touch: {
+      gapIdle: 0.45, gapRun: 0.36, gapSprint: 0.42, // 터치하는 순간 몸 중심에서 공까지 (m) — 틱 끝에 보이는 거리는 선수의 한 틱 이동만큼 더 멀다
+      swingRun: 0.26, swingSprint: 0.32, swingLong: 0.55, // 터치 사이에 공이 더 앞서는 거리 (m)
+      leadRun: 0.72, leadSprint: 0.82, leadLong: 1.07, // 터치 사이의 몸–공 거리 상한 — 넘을 것 같으면 주기를 줄여 당겨 온다 (fitPeriod)
+      longEvery: 2, // 스프린트는 이 번째 터치마다 길게 친다 — 그 터치만 앞섬이 exposeLead 를 넘어 노출된다
+      periodMin: 20, periodMax: 44, periodLongMax: 60, // 틱
+      turnAngle: 0.5236, // 30°: 몸이 이보다 크게 돌아야 하면 '돌기 터치' — 짧게(turnPeriod 틱 뒤 자리로) 친다
+      turnPeriod: 12, // 돌기 터치 · 공을 얻은 뒤 첫 터치
+      fixMiss: 0.3, // 다음 터치 때 공과 발 앞 자리가 이보다 어긋날 것 같으면 바로 고쳐 친다 (방향 바꿈 · 멈춤 · 출발)
+      fixMinTicks: 6, // 고쳐 치는 터치 사이의 최소 틱
+      restMiss: 0.12, // 서 있을 때 공이 발 앞 이 안에 있으면 건드리지 않는다
+      reach: 1.35, // 발이 닿는 거리(= controlRadius) — 이보다 먼 공(뺏은 직후)은 carry 로 끌어온다
+      maxSpeed: 14, // 터치 속도 상한 (m/s)
+      exposeLead: 0.9, // 공이 이보다 멀리 앞서 있는 동안은 노출 (길게 친 스프린트 터치)
+      exposeHold: 2, // 그 노출이 이어지는 틱
+      gatherTicks: 20, // 공을 얻은 뒤 이 틱 동안은 거리로 노출 · 놓침을 세지 않는다
+      decelScale: 1.0,
+      airOffset: 0.32, // 떠 있는 가진 공(가슴 · 허벅지로 받음)이 떨어지는 동안 몸 앞에 붙는 거리
+    },
+    // 터치가 아닌 붙임 (슛 모으기 · 차기 준비 · 떠 있는 공 · 닿지 않는 공 · 구르기/필살): 공 속도 = 선수 속도 + (기준점 − 공) · gain.
+    // pullMax = 선수에 대한 끌림 속도 상한 (m/s) — 틱당 0.15 m (B.1 순간이동 없음). 구르기 · 필살처럼 선수가 튀는 상태는 상한 없이 따라간다.
+    carry: { gain: 16, pullMax: 9 },
     controlRadius: 1.35, // 이보다 멀어진 채
     lostTicks: 6, //   이 틱이 지나면 소유 상실
     exposed: {
       // "노출" 상태: 상대가 닿기만 해도 뺏긴다
-      sprintTouchTicks: 5, // 스프린트 터치 직후
-      trapTicks: 6, // 받는 순간
+      trapTicks: 6, // 무거운 첫 터치 (trap.cushion.heavyRel 보다 빠른 공을 받음)
       spinRecoveryTicks: 8, // 스핀 무브 끝
       cutbackTicks: 10, // 급정지 턴
     },
@@ -203,6 +248,10 @@ export const BALANCE = {
     chestMaxY: 1.5,
     speedMax: [15, 24], // 기술 스탯 범위: 이보다 빠른 공은 못 잡고 몸에 맞고 튄다
     settleTicks: 6,
+    // 조절된 첫 터치 (FOOTBALL2 3.6): 받은 공은 그 자리에서 선수 속도 + d̂ · s 로 나간다 (d̂ = 스틱 stickMin 이상이면 스틱, 아니면 공이 오던 방향).
+    // s = clamp(k · 상대 빠르기, min, max). 상대 빠르기가 heavyRel · trapMax 를 넘으면 무거운 터치: s × heavyScale + 노출(exposed.trapTicks).
+    // ticks 틱 뒤부터 드리블 터치가 공을 발 앞으로 가져온다. 떠 있는 공(가슴 · 허벅지)은 그 높이에서 몸 앞에 붙어 떨어진다(b.settle).
+    cushion: { k: 0.25, min: 0.8, max: 3.0, heavyScale: 1.8, heavyRel: 0.8, stickMin: 0.5, ticks: 8 },
     assistTicks: 20, // 받는 선수가 공 경로로 자동 접근
     assistMaxStep: 1.2, // 자동 접근 최대 거리(m)
   },
@@ -230,12 +279,13 @@ export const BALANCE = {
     // 상자 안이면. 떨어지는 자리 = 받는 동료의 달려갈 자리 또는 스틱이 고른 구역(가까운 골대 · 먼 골대 · 페널티 지점, z 는 차는 쪽 = +).
     // 비행 시간 = clamp(base + perM·거리, min, max) 초, 머리 높이(arriveHeight)에 닿게 물리 그대로 두 번 고쳐 푼다. 안쪽으로 감기는 옆 스핀 curl.
     cross: {
-      zone: { minX: 6, minAbsZ: 6.5 },
+      // 좌표는 44 m 기준 값의 선 기준(x) · 폭 비례(z) — 골라인까지의 거리가 크기와 무관 (P6)
+      zone: { minX: lineAt(6), minAbsZ: wideAt(6.5) },
       aimCone: 1.309, // 75° (계약과 다름: 명세 60° — 8방향 키보드의 → 가 측면 대부분에서 들어가게)
       zoneSplit: 0.4363, // 스틱이 상자 가운데 방향에서 골라인 쪽으로 25° 넘게 = 가까운 골대, 반대쪽으로 25° 넘게 = 페널티 지점, 그 사이 = 먼 골대
-      boxCentre: { x: 17, z: 0 }, boxReceiver: { minX: 14, maxAbsZ: 8 },
-      targets: { near: { x: 18.6, z: 2.2 }, far: { x: 18.0, z: -3.2 }, spot: { x: 15.0, z: -0.5 } },
-      clamp: { minX: 13.5, maxX: 19.8, maxAbsZ: 5.5 },
+      boxCentre: { x: lineAt(17), z: 0 }, boxReceiver: { minX: lineAt(14), maxAbsZ: wideAt(8) },
+      targets: { near: { x: lineAt(18.6), z: 2.2 }, far: { x: lineAt(18.0), z: -3.2 }, spot: { x: lineAt(15.0), z: -0.5 } },
+      clamp: { minX: lineAt(13.5), maxX: lineAt(19.8), maxAbsZ: 5.5 },
       autoMateRadius: 6, // 스틱 중립: 동료가 이 안에 있는 구역 가운데 상대와 가장 먼 곳
       arriveHeight: 1.75, heightRange: [1.4, 2.3],
       flight: { base: 0.62, perM: 0.028, min: 0.85, max: 1.35 },
@@ -261,7 +311,8 @@ export const BALANCE = {
       speedMin: 8,
       speedMax: [15.5, 21], // 패스 스탯 범위
       leadFactor: 0.6, // 받는 선수 이동 예측 비율
-      // v0 = clamp( sqrt(arrive² + 2·(ballFriction + dragDecel·airDrag/airDragStd)·d), min, max )
+      // v0 = 미끄럼(skidSec 초, 감속 slideDecel + D) 뒤 구름(감속 ballFriction + D)으로 d m 를 가서 arrive 로 닿는 초속, [min, max] 로 자름
+      //   (D = dragDecel·airDrag/airDragStd — actions.groundPassSpeed, FOOTBALL2 2.7 · 3.2)
     },
     lob: {
       angle: 0.6632, // 38°
@@ -453,7 +504,8 @@ export const BALANCE = {
     pitchDeg: 52, // 내려다보는 각
     distance: 26, distanceNear: 21, distanceFar: 31,
     presets: { near: -4, normal: 0, far: 4 }, // 설정의 카메라 거리 보정 (어느 시점이든 그 시점의 거리에 더한다)
-    target: { ballWeight: 0.65, playerWeight: 0.35, leadSec: 0.25, leadMax: 4.0, clampX: 15, clampZ: 7 }, // sim/time.js 도 읽는다 — 고치지 말 것
+    // clamp* 는 골라인 · 터치라인에서 잰 값 (P6: FL − 7, FW − 7 — 48 × 30 에서 17 · 8)
+    target: { ballWeight: 0.65, playerWeight: 0.35, leadSec: 0.25, leadMax: 4.0, clampX: FL - 7, clampZ: FW - 7 }, // sim/time.js 도 읽는다 — 고치지 말 것
     // 추적 시점 셋 (설정 열쇠 cameraView, 기본값은 modes.options.cameraView). 위의 fovDeg · pitchDeg · distance* 는 broadcast 와 같다.
     // yawDeg: +Z 쪽에서 사람 팀이 공격하는 쪽의 반대로 돌린 각 (사람 팀이 +X 로 공격하면 카메라가 −X 쪽으로 간다. 둘 다 AI 면 팀 0).
     // clampX.own/attack: 목표점이 사람 팀의 자기 골문 쪽 / 공격 쪽으로 갈 수 있는 끝. clampZ.near/far: +Z(카메라) 쪽 / −Z 쪽 끝.
@@ -471,7 +523,7 @@ export const BALANCE = {
         pitchDeg: 37, yawDeg: 26, fovDeg: 40,
         distance: 21, distanceNear: 18, distanceFar: 25, casterDistance: 18, distanceMax: 42,
         heightStart: 4, perBallHeight: 0.4,
-        clampX: { own: 15.5, attack: 14.5 }, clampZ: { near: 6.5, far: 6.5 },
+        clampX: { own: FL - 6.5, attack: FL - 7.5 }, clampZ: { near: FW - 7.5, far: FW - 7.5 },
         lookLift: { from: 2.5, k: 0.5, max: 9, pitchPerM: 1.2, pitchMax: 18 },
         goalPull: { range: 10, x: 0.1, z: 0.3 },
         fit: { leadSec: 0.3, ctrl: true, ctrlRange: 16, goal: 9, soft: { x: 0.8, top: 0.72, bottom: 0.7 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
@@ -481,7 +533,7 @@ export const BALANCE = {
         pitchDeg: 52, yawDeg: 0, fovDeg: 38,
         distance: 26, distanceNear: 21, distanceFar: 31, casterDistance: 21, distanceMax: 60,
         heightStart: 4, perBallHeight: 0.8,
-        clampX: { own: 15, attack: 15 }, clampZ: { near: 7, far: 7 },
+        clampX: { own: FL - 7, attack: FL - 7 }, clampZ: { near: FW - 7, far: FW - 7 },
         lookLift: null,
         fit: { leadSec: 0, ctrl: false, soft: null, hard: { x: 0.97, top: 0.8, bottom: 0.95 } },
       },
@@ -490,7 +542,7 @@ export const BALANCE = {
         pitchDeg: 30, yawDeg: 20, fovDeg: 42,
         distance: 15.5, distanceNear: 14.5, distanceFar: 18.5, casterDistance: 14, distanceMax: 36,
         heightStart: 3, perBallHeight: 0.4,
-        clampX: { own: 16, attack: 15 }, clampZ: { near: 7, far: 6 },
+        clampX: { own: FL - 6, attack: FL - 7 }, clampZ: { near: FW - 7, far: FW - 8 },
         lookLift: { from: 2, k: 0.5, max: 9, pitchPerM: 1.4, pitchMax: 22 },
         goalPull: { range: 10, x: 0.2, z: 0.45 },
         fit: { leadSec: 0.25, ctrl: true, ctrlRange: 12, goal: 9, soft: { x: 0.86, top: 0.74, bottom: 0.78 }, hard: { x: 0.94, top: 0.8, bottom: 0.88 } },
@@ -511,54 +563,7 @@ export const BALANCE = {
   },
 
   // ───────────────────────────────────────────────────────── 타격감 표
-  // hitStop: 틱. scope 'local' = 때린 쪽·맞은 쪽(·공)만 멈춤, 'global' = 시뮬 전체 멈춤.
-  // shake: 카메라 흔들림 진폭(m), shakeSec: 감쇠 시간. flash.alpha 0–1, flash.frames = 60fps 프레임.
-  // slowmo: { scale, ticks } 또는 null. haptic: 진동 ms(배열은 켬·끔 패턴).
-  feel: {
-    globalHitStopMax: 15,
-    localHitStopOffscreenScale: 0.5,
-    slowmoCooldownTicks: 120, // 선택적 슬로모션(heavy)끼리의 최소 간격. 격돌·골·절묘한 회피는 항상 나온다
-    victimJitter: { amp: 0.04, hz: 30 }, // 히트스톱 동안 맞은 쪽이 떠는 폭(m)
-    ballSquash: { kick: 0.75, bounce: 0.8, frames: 2, stretchMax: 1.35, stretchSpeedRef: 34 },
-    spark: { light: 0.6, medium: 0.9, heavy: 1.4, special: 2.2 }, // 타격 불꽃 크기(m)
-    popupFrom: 'heavy', // 이 등급부터 붓글씨 의성어("퍽!", "쾅!")가 뜬다
-    sound: { pitchJitter: 0.06, musicDuckDb: -6, musicDuckSec: 0.4, crowdReactFrom: 'heavy' },
-    gamepadRumble: { weakScale: 0.6, strongScale: 1.0 },
-    classes: {
-      light: { hitStop: 3, scope: 'local', shake: 0.06, shakeSec: 0.12, flash: { target: 'victim', alpha: 0.9, frames: 2 }, slowmo: null, sound: 'hit_light', haptic: 15 },
-      medium: { hitStop: 4, scope: 'local', shake: 0.12, shakeSec: 0.18, flash: { target: 'victim', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'hit_mid', haptic: 25 },
-      heavy: { hitStop: 8, scope: 'global', shake: 0.25, shakeSec: 0.28, flash: { target: 'screen', alpha: 0.08, frames: 3 }, slowmo: { scale: 0.4, ticks: 10, onlyIfCarrier: true }, sound: 'hit_heavy', haptic: 45 },
-      counter: { hitStop: 10, scope: 'global', shake: 0.3, shakeSec: 0.32, flash: { target: 'screen', alpha: 0.2, frames: 4 }, slowmo: { scale: 0.3, ticks: 18 }, sound: 'hit_counter', haptic: [30, 40, 60] },
-      kick_pass: { hitStop: 1, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: null, slowmo: null, sound: 'kick_soft', haptic: 8 },
-      kick_shot: { hitStop: [2, 5], scope: 'local', shake: [0.05, 0.2], shakeSec: 0.2, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_hard', haptic: [20, 40] }, // 충전 0→1 에 선형
-      kick_perfect: { hitStop: 6, scope: 'global', shake: 0.24, shakeSec: 0.25, flash: { target: 'screen', alpha: 0.12, frames: 3 }, slowmo: null, sound: 'kick_perfect', haptic: 50 },
-      volley: { hitStop: 5, scope: 'global', shake: 0.18, shakeSec: 0.22, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_volley', haptic: 40 },
-      header: { hitStop: 4, scope: 'local', shake: 0.12, shakeSec: 0.18, flash: { target: 'ball', alpha: 1.0, frames: 2 }, slowmo: null, sound: 'head', haptic: 30 },
-      trap: { hitStop: 0, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: null, slowmo: null, sound: 'trap', haptic: 6 },
-      steal: { hitStop: 4, scope: 'global', shake: 0.1, shakeSec: 0.15, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'steal', haptic: 30 },
-      body_block: { hitStop: 4, scope: 'local', shake: 0.14, shakeSec: 0.18, flash: { target: 'victim', alpha: 0.8, frames: 2 }, slowmo: null, sound: 'block_thud', haptic: 30 },
-      post: { hitStop: 4, scope: 'global', shake: 0.2, shakeSec: 0.3, flash: { target: 'screen', alpha: 0.06, frames: 2 }, slowmo: null, sound: 'post_clang', haptic: 35 },
-      fence: { hitStop: 0, scope: 'local', shake: 0.03, shakeSec: 0.1, flash: null, slowmo: null, sound: 'fence', haptic: 0 },
-      bounce: { hitStop: 0, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: null, slowmo: null, sound: 'bounce', haptic: 0 },
-      gk_catch: { hitStop: 4, scope: 'global', shake: 0.1, shakeSec: 0.15, flash: null, slowmo: null, sound: 'catch_thump', haptic: 20 },
-      gk_parry: { hitStop: 5, scope: 'global', shake: 0.18, shakeSec: 0.22, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'parry_slap', haptic: 35 },
-      knockdown: { hitStop: 2, scope: 'local', shake: 0.08, shakeSec: 0.15, flash: null, slowmo: null, sound: 'body_fall', haptic: 15 },
-      perfect_dodge: { hitStop: 0, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: { target: 'screen', alpha: 0.15, frames: 4, color: '#6FD6FF' }, slowmo: { scale: 0.3, ticks: 36 }, sound: 'whoosh_time', haptic: 30 },
-      special_release: { hitStop: 12, scope: 'global', shake: 0.4, shakeSec: 0.5, flash: { target: 'screen', alpha: 0.7, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_launch', haptic: 80 },
-      special_hit: { hitStop: 8, scope: 'global', shake: 0.3, shakeSec: 0.3, flash: { target: 'victim', alpha: 1.0, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_hit', haptic: 50 },
-      clash: { hitStop: 15, scope: 'global', shake: 0.5, shakeSec: 0.6, flash: { target: 'screen', alpha: 1.0, frames: 6 }, slowmo: { scale: 0.2, ticks: 24 }, sound: 'clash', haptic: [100, 50, 150] },
-      goal: { hitStop: 10, scope: 'global', shake: 0.35, shakeSec: 0.5, flash: { target: 'screen', alpha: 0.3, frames: 6, color: 'team' }, slowmo: { scale: 0.25, ticks: 30 }, sound: 'goal_net', haptic: 200 },
-      hazard: { hitStop: 4, scope: 'local', shake: 0.3, shakeSec: 0.4, flash: { target: 'victim', alpha: 0.8, frames: 3 }, slowmo: null, sound: 'hazard', haptic: 40 },
-      // 0단계 C 사건 계약: 새 등급 7개. 값은 지금 대신 쓰는 등급을 그대로 옮겼다(sim 타이밍은 옛 등급 그대로 — feel-build 가 FEEL 1.2절 값으로 바꾼다).
-      kick_clear: { hitStop: [2, 5], scope: 'local', shake: [0.05, 0.2], shakeSec: 0.2, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_hard', haptic: [20, 40] }, // ← kick_shot
-      overhead: { hitStop: 5, scope: 'global', shake: 0.18, shakeSec: 0.22, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_volley', haptic: 40 }, // ← volley
-      header_shot: { hitStop: 4, scope: 'local', shake: 0.12, shakeSec: 0.18, flash: { target: 'ball', alpha: 1.0, frames: 2 }, slowmo: null, sound: 'head', haptic: 30 }, // ← header
-      steal_light: { hitStop: 4, scope: 'global', shake: 0.1, shakeSec: 0.15, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'steal', haptic: 30 }, // ← steal
-      tackle_clean: { hitStop: 4, scope: 'global', shake: 0.1, shakeSec: 0.15, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'steal', haptic: 30 }, // ← steal
-      gk_block: { hitStop: 4, scope: 'local', shake: 0.14, shakeSec: 0.18, flash: { target: 'victim', alpha: 0.8, frames: 2 }, slowmo: null, sound: 'block_thud', haptic: 30 }, // ← body_block
-      near_miss: { hitStop: 0, scope: 'local', shake: 0.0, shakeSec: 0.0, flash: null, slowmo: null, sound: 'near_whoosh', haptic: 0 }, // 'near_whoosh' 는 아직 소리 조리법이 없어 조용하다(audio 몫)
-    },
-  },
+  feel: BALANCE_FEEL, // balance_feel.js
 
   // ───────────────────────────────────────────────────────── 원소별 이펙트 언어
   fx: {

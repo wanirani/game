@@ -7,6 +7,7 @@
 // Clock: realT (so it keeps moving during cut-ins). No per-frame allocation.
 
 import * as THREE from '../three.js';
+import { BALANCE } from '../../data/index.js';
 
 const STYLE = { grass: 0, ice: 0, beach: 0, moon: 1, volcano: 2, palace: 3, dirt: 4, desert: 5 };
 const RIBBON = { y0: 0.1, y1: 0.86, z: 0.192 };       // fence.glb: 4 × 1 m board, front face at local z 0.18 (index.kit.json bbox)
@@ -136,12 +137,14 @@ function ribbonGeometry(fences) {
   const n = fences.length;
   const pos = new Float32Array(n * 12), b = new Float32Array(n * 16), idx = new Uint16Array(n * 6);
   const v = new THREE.Vector3();
+  // ring = goal lines ±L and the board line ±(W + 0.5) (P6: from BALANCE.field — 44 × 28 gave 22 · 14.5 · 44 · 73 · 117)
+  const L = BALANCE.field.halfLength, Wb = BALANCE.field.halfWidth + 0.5;
   const ringS = (x, z, side) => {
     // far side (z<0) → right end → near side → left end, so text reads left-to-right seen from the pitch
-    if (side === 0) return x + 22;
-    if (side === 1) return 44 + (z + 14.5);
-    if (side === 2) return 73 + (22 - x);
-    return 117 + (14.5 - z);
+    if (side === 0) return x + L;
+    if (side === 1) return 2 * L + (z + Wb);
+    if (side === 2) return 2 * L + 2 * Wb + (L - x);
+    return 4 * L + 2 * Wb + (Wb - z);
   };
   for (let i = 0; i < n; i++) {
     const m = fences[i], e = m.elements;

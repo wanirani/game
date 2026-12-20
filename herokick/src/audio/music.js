@@ -351,6 +351,40 @@ export function renderMusic(ac, out, id, { seconds = 4, intensity, tempo = 1, ur
   return end;
 }
 
+// ── 스팅어 (FEEL_SPEC F-32) ────────────────────────────────────────────────────
+// 음악의 조성(지금 곡의 root · scale) 위에 얹는 .6–1.2초의 짧은 한 마디. notes = [칸(16분), 음계 칸, 길이(칸), 세기].
+
+export const STINGERS = Object.freeze({
+  perfect: { inst: 'bell', oct: 2, gain: 1, notes: [[0, 0, 2, 1], [1, 2, 2, 0.9], [2, 4, 5, 1]], drum: null },                              // 퍼펙트 슛: 반짝 오르는 세 음
+  save: { inst: 'brass', oct: 1, gain: 1, notes: [[0, 4, 2, 1], [2, 5, 6, 1]], drum: 'tom' },                                                // 슈퍼세이브: 금관 두 음
+  post: { inst: 'square', oct: 1, gain: 1.4, notes: [[0, 5, 2, 1], [2, 3, 2, 0.9], [4, 2, 5, 0.8]], drum: null },                            // 골대: 내려앉는 세 음
+  comeback: { inst: 'brass', oct: 1, gain: 1.1, notes: [[0, 0, 2, 1], [2, 2, 2, 1], [4, 4, 2, 1], [6, 5, 6, 1]], drum: 'crash' },            // 역전골: 오르는 팡파르
+  combo: { inst: 'pluck', oct: 2, gain: 1.2, notes: [[0, 0, 1, 1], [1, 2, 1, 1], [2, 4, 1, 1], [3, 5, 1, 1], [4, 7, 5, 1]], drum: 'clap' },   // 연계 골: 빠른 오름
+  oneTwo: { inst: 'pluck', oct: 2, gain: 0.6, notes: [[0, 2, 1, 0.8], [1, 4, 3, 0.8]], drum: null },                                         // 원투: 작게 두 음
+  goal: { inst: 'brass', oct: 1, gain: 1, notes: [[0, 0, 2, 1], [2, 4, 7, 1]], drum: 'crash' },                                              // 골
+  golden: { inst: 'bell', oct: 1, gain: 1.2, notes: [[0, 0, 3, 1], [3, 4, 3, 1], [6, 5, 8, 1]], drum: 'gong' },                              // 골든골: 징과 함께 천천히
+});
+export const STINGER_IDS = Object.freeze(Object.keys(STINGERS));
+
+/** 스팅어 하나를 trackId 곡의 조성으로 t 부터 낸다 → 끝 시각 (모르는 이름이면 −1). 실시간 · 오프라인이 같이 쓴다 */
+export function renderStinger(ac, out, kind, trackId, t = 0, level = 1) {
+  const st = STINGERS[kind];
+  if (!st) return -1;
+  const spec = TRACKS[trackId] || TRACKS.match_a;
+  const scale = SCALES[spec.scale] || SCALES.gung;
+  const step = Math.max(0.085, Math.min(0.125, 60 / spec.bpm / 4));
+  const g = ac.createGain();
+  g.gain.value = TRACK_LEVEL * st.gain * level;
+  g.connect(out);
+  const inst = INST[st.inst] || INST.pluck;
+  let end = t;
+  for (const [at, deg, len, vel] of st.notes) {
+    end = Math.max(end, inst(ac, g, t + at * step, hz(spec.root + 12 * (st.oct + 1) + degreeSemis(scale, deg)), len * step, vel));
+  }
+  if (st.drum && DRUM[st.drum]) end = Math.max(end, DRUM[st.drum](ac, g, t, 1));
+  return end;
+}
+
 // ── 실시간 연주 ───────────────────────────────────────────────────────────────
 
 /**
@@ -372,6 +406,12 @@ export class MusicPlayer {
     this.tempo = 1;
     this._timer = 0;
     this._onEnd = null;
+  }
+
+  /** 스팅어를 지금 곡의 조성으로 낸다 (out 이 없으면 음악 출력으로) → 끝 시각 | −1 */
+  stinger(kind, out, level = 1) {
+    const id = this.cur ? this.cur.id : this.want;
+    return renderStinger(this.ac, out || this.out, kind, id, this.ac.currentTime + 0.03, level);
   }
 
   /** 한 번 도는 곡이 끝나면 부른다: fn(id, next) */

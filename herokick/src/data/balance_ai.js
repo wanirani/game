@@ -4,6 +4,11 @@
 // balance.js 가 원래 자리(키 순서 그대로)에 끼워 넣고, BALANCE 객체는 옮기기 전과 깊은 비교로 같다.
 // 단위 · 스탯 범위 · 팀 프레임 표기는 balance.js 첫머리를 따른다.
 
+// P6 (FOOTBALL2 1.3 · 1.4절): 경기장 좌표 값은 44 × 28 기준으로 쓴 숫자를 fieldsize.js 의 식으로 옮긴 것이다 —
+//   midAt 중원 비례(|x| > 14 는 선 기준) · lineAt 선 기준(골라인까지의 거리 그대로) · wideAt 폭 비례 · span 대형 앞뒤 거리 ×kMid.
+// 크기를 바꿀 때는 fieldsize.js 의 FL · FW 만 고친다. 괄호 안 숫자는 44 × 28 기준 값.
+import { midAt, lineAt, wideAt, span } from './fieldsize.js';
+
 export const BALANCE_AI = {
   // ───────────────────────────────────────────────────────── 팀 AI
   ai: {
@@ -19,17 +24,17 @@ export const BALANCE_AI = {
       // 공격: DF · MF 의 z' = clamp(zFollow·공 z', ±zMax) (MF 는 반대쪽 대각선), 날개 = zWide, 공이 x' > tuckFromX 로 반대쪽 측면에 있으면 먼 쪽 날개는 zTuck(먼 골대).
       // 수비: z' = clamp(zBase + zFollow·공 z', ±zMax) — 공 쪽으로 좁게 모인다.
       attack: {
-        DF: { behind: 10, xMin: -16, xMax: -2, zFollow: 0.3, zMax: 5, switchAbsZ: 6, switchZ: -1.5 },
-        MF: { behind: 3, xMin: -10, xMax: 12, zFollow: -0.35, zMax: 7 },
-        FW1: { ahead: 8.5, xMin: -2, xMax: 18.5, zWide: -11.5, zTuck: -5.0 },
-        FW2: { ahead: 8.5, xMin: -2, xMax: 18.5, zWide: 11.5, zTuck: 5.0 },
-        tuckFromX: 2, tuckBallZ: 5,
+        DF: { behind: span(10), xMin: midAt(-16), xMax: midAt(-2), zFollow: 0.3, zMax: wideAt(5), switchAbsZ: wideAt(6), switchZ: -1.5 },
+        MF: { behind: span(3), xMin: midAt(-10), xMax: midAt(12), zFollow: -0.35, zMax: wideAt(7) },
+        FW1: { ahead: span(8.5), xMin: midAt(-2), xMax: midAt(18.5), zWide: wideAt(-11.5), zTuck: wideAt(-5.0) },
+        FW2: { ahead: span(8.5), xMin: midAt(-2), xMax: midAt(18.5), zWide: wideAt(11.5), zTuck: wideAt(5.0) },
+        tuckFromX: midAt(2), tuckBallZ: wideAt(5),
       },
       defend: {
-        DF: { behind: 7, xMin: -19, xMax: 0, zBase: 0, zMax: 6 },
-        MF: { behind: 3.5, xMin: -15, xMax: 6, zBase: 0, zMax: 8 },
-        FW1: { behind: 1, xMin: -8, xMax: 10, zBase: -5, zMax: 9 },
-        FW2: { behind: 1, xMin: -8, xMax: 10, zBase: 5, zMax: 9 },
+        DF: { behind: span(7), xMin: midAt(-19), xMax: midAt(0), zBase: 0, zMax: wideAt(6) },
+        MF: { behind: span(3.5), xMin: midAt(-15), xMax: midAt(6), zBase: 0, zMax: wideAt(8) },
+        FW1: { behind: span(1), xMin: midAt(-8), xMax: midAt(10), zBase: wideAt(-5), zMax: wideAt(9) },
+        FW2: { behind: span(1), xMin: midAt(-8), xMax: midAt(10), zBase: wideAt(5), zMax: wideAt(9) },
         zFollow: 0.55,
       },
       arriveRadius: 1.0,
@@ -57,17 +62,17 @@ export const BALANCE_AI = {
     // 상자 안으로 달려 들어가기 (§5.2 의 3): 공 가진 선수가 크로스 구역(x' ≥ triggerX, |z| ≥ triggerAbsZ) 또는 x' ≥ anyX.
     // 점은 팀 프레임 (z 는 공 쪽 = +). 공 가진 선수가 goX 앞이거나 크로스를 준비하면 달려 들어가고, 그 전에는 holdBack m 뒤에서 기다린다.
     box: {
-      triggerX: 0, triggerAbsZ: 6.5, anyX: 9, goX: 5, keepX: -4, sideKeepZ: 3,
-      near: { x: 18.0, z: 1.2 }, far: { x: 17.8, z: -3.0 }, edge: { x: 16.2, z: -0.5 },
+      triggerX: lineAt(0), triggerAbsZ: wideAt(6.5), anyX: lineAt(9), goX: lineAt(5), keepX: lineAt(-4), sideKeepZ: 3,
+      near: { x: lineAt(18.0), z: 1.2 }, far: { x: lineAt(17.8), z: -3.0 }, edge: { x: lineAt(16.2), z: -0.5 },
       holdBack: 1.0, jitter: 1.0, gapShift: 1.5, gapRadius: 1.0, refreshTicks: 15,
     },
     // 뒷공간 침투 (§5.2 의 4): 공 가진 선수가 가운데 3분의 1 에서 freeRadius m 안에 상대가 없으면 먼 쪽 공격수가 마지막 수비 + behindLast 까지
-    run: { freeRadius: 3, behindLast: 3, maxX: 19, maxTicks: 90, cooldownTicks: 120 },
+    run: { freeRadius: 3, behindLast: 3, maxX: lineAt(19), maxTicks: 90, cooldownTicks: 120 },
     utility: {
       // 계약과 다름 (GDD 11.3 의 maxDist 28): 24 m 넘게서는 일반 슛을 하지 않고 x' < minX(우리 진영)에서도 하지 않는다 (§5.9).
       // 중거리: longMin–longMax m · 열린 골문 ≥ longOpen · 슛 ≥ longStat 이면 문턱 longThreshold, 값 + longBonus
       shoot: {
-        nearDist: 6, falloff: 22, perShotStat: 0.05, threshold: 0.36, maxDist: 24, minX: 2, blockerWidth: 0.8,
+        nearDist: 6, falloff: 22, perShotStat: 0.05, threshold: 0.36, maxDist: 26, minX: midAt(2), blockerWidth: 0.8, // maxDist 24 → 26 (FOOTBALL2 1.4 · 7장, 48 × 30)
         longMin: 12, longMax: 22, longOpen: 0.6, longStat: 7, longThreshold: 0.36, longBonus: 0.08, longPressed: 1.6, longPressedFrom: 14, // longPressedFrom m 넘는 슛은 longPressed m 안에 상대가 있으면 차지 않는다
         aiErrPerM: 0.04, aiErrFrom: 10, // AI 가 찬 일반 슛의 오차 × (1 + aiErrPerM · max(0, 거리 − aiErrFrom)) — actions.shotError (§5.3)
       },
@@ -84,19 +89,19 @@ export const BALANCE_AI = {
       pressEta: 0.8,
       dribble: {
         base: 0.4, space: 0.25, spaceRef: 8, pressure: -0.3, pressureRadius: 2.5,
-        dfMaxX: -3, dfBeyond: -0.6, corner: -0.3, cornerX: 17, cornerAbsZ: 6,
+        dfMaxX: midAt(-3), dfBeyond: -0.6, corner: -0.3, cornerX: midAt(17), cornerAbsZ: wideAt(6),
         stuckTicks: 240, stuckRadius: 4, cornerStuckTicks: 120, stuck: -1.0, hogTicks: 300, hog: -0.5,
       },
       // 크로스 (§5.3): 크로스 구역에서만. 값 = base + threat·상자 위협 + deep·[x' ≥ deepX] + pressure·[압박] + noRunner·[구역 6 m 안 달리는 동료 없음]
       //   + blocked·[앞 ±45° · 1.5 m 안 상대] + 잡음
-      cross: { base: 0.30, threat: 0.30, deep: 0.15, deepX: 13, pressure: 0.15, noRunner: -0.25, blocked: -0.20, runnerNear: 6, minAbsZ: 7.0,
+      cross: { base: 0.30, threat: 0.30, deep: 0.15, deepX: midAt(13), pressure: 0.15, noRunner: -0.25, blocked: -0.20, runnerNear: 6, minAbsZ: wideAt(7.0),
         // 측면 깊은 곳(공격 3분의 1, |z| > waitAbsZ)에서 waitFree m 안에 상대가 없고 상자 언저리(x′ ≥ waitBoxX)에 동료가 없으면 스틱 waitStick 로 천천히 몬다
-        waitAbsZ: 7, waitFree: 4, waitBoxX: 14, waitStick: 0.45,
+        waitAbsZ: wideAt(7), waitFree: 4, waitBoxX: midAt(14), waitStick: 0.45,
         // 받는 자리 쪽 ±blockArc(라디안) 안 blockDist m 안에 상대가 서 있으면 크로스하지 않는다 (차는 순간 몸에 맞는다 — 그보다 먼 수비는
         // actions 의 들어 올리기가 넘긴다). x′ < minX 의 얕은 크로스는 freeShallow m 안에 상대가 없을 때만
-        blockArc: 1.0472, blockDist: 2.2, blockLook: 0.4, minX: 11, freeShallow: 4.5 },
+        blockArc: 1.0472, blockDist: 2.2, blockLook: 0.4, minX: midAt(11), freeShallow: 4.5 },
       dribbleSpecial: { base: 0.6, minOpponentsAhead: 2, radius: 6 },
-      clear: { ownZoneX: -15, value: 0.7, passBelow: 0.5 },
+      clear: { ownZoneX: midAt(-15), value: 0.7, passBelow: 0.5 },
     },
     // 수비 (§5.4 · 5.6). slide*: 거리 slideMin–slideRange · 자기 빠르기 ≥ slideMinSpeed · 몸 방향과 공 쪽 각 ≤ slideArc ·
     // 공 가진 선수가 보는 쪽과 미끄럼 방향의 cos ≤ slideBehindDot (등 뒤 금지). barge*: 거리 ≤ bargeRange · 빠르기 ≥ bargeMinSpeed ·
@@ -104,16 +109,16 @@ export const BALANCE_AI = {
     defend: {
       slideRange: 3.8, slideMin: 1.6, slideArc: 0.6981, slideMinSpeed: 2.2, slideBehindDot: 0.3,
       strikeRange: 1.4, bargeRange: 2.5, bargeMinSpeed: 3.0, bargeVelAngle: 0.7854, bargeBehindDot: 0.3,
-      coverDist: [4, 6], coverInside: 0.35, coverBehindX: 3, markBallShift: 0.2, markPullMax: 2.5, markFarX: 10, markRefresh: 12, markKeep: 3,
-      dfMaxX: -7, lastX: [-17, -14], lastBehind: 7, lastTriggerX: 4, coverDfSlack: 40, coveredDist: 3, markLead: 0.35, lastBallZ: 0.4, lastBoxX: -10, lastBoxZ: 9, lastMaxX: -12.5,
+      coverDist: [4, 6], coverInside: 0.35, coverBehindX: 3, markBallShift: 0.2, markPullMax: 2.5, markFarX: midAt(10), markRefresh: 12, markKeep: 3,
+      dfMaxX: midAt(-7), lastX: [midAt(-17), midAt(-14)], lastBehind: 7, lastTriggerX: midAt(4), coverDfSlack: 40, coveredDist: 3, markLead: 0.35, lastBallZ: 0.4, lastBoxX: midAt(-10), lastBoxZ: wideAt(9), lastMaxX: midAt(-12.5),
       // 압박 이력(틱) · 우리 3분의 1 측면(|z| > dfWideZ)의 공 가진 상대에게는 DF 의 도착 시간에 dfWidePenalty 틱을 더한다
-      pressKeep: 12, dfWideZ: 7, dfWidePenalty: 30, dfOwnThirdPenalty: 22, lastKeep: 20, lastDfBonus: 30,
+      pressKeep: 12, dfWideZ: wideAt(7), dfWidePenalty: 30, dfOwnThirdPenalty: 22, lastKeep: 20, lastDfBonus: 30,
       swarmRadius: 5, separation: 3.0, separationShift: 1.5, showOutside: 0.349, pressGoalSide: 1.5, contain: [1.8, 2.6],
       airRadius: 6, airStep: 0.8, secondBack: 4, humanSlackTicks: 30, humanFar: 5, humanCloseSpeed: 1.5, humanEngaged: 3,
       trapTouchline: 4, trapGoalSide: 2,
       // 상자 지키기를 압박보다 먼저 맡긴다: 공 가진 상대가 상자(x′ < −boxGuardX, |z| < boxGuardZ) 밖일 때. 접지가 lastSlowTraction 아래인
       // 경기장(얼음 · 달)에서는 공 x′ 가 lastTriggerX + lastSlowExtra 부터 (되돌아 뛰기가 느리다)
-      boxGuardX: 12, boxGuardZ: 8, lastSlowTraction: 0.65, lastSlowExtra: 4, press2MaxTicks: 45,
+      boxGuardX: lineAt(12), boxGuardZ: wideAt(8), lastSlowTraction: 0.65, lastSlowExtra: 4, press2MaxTicks: 45,
       special: { shockRadius: 3.5, rushRange: 7, rushArc: 0.4363, pullRange: 10, wallRange: 8, freezeRange: 8 },
     },
     // 골키퍼 (§5.7): 크로스 잡기(골라인 claimLine m · 골키퍼 claimRadius m 안 · claimMargin 틱 먼저), 뒷공간 공 줍기(sweepDist m · 공격수보다 sweepMargin 틱 먼저),
@@ -170,7 +175,7 @@ export const BALANCE_AI = {
       off: 6,
     },
     shotZoneMinX: 0, // 팀 프레임 x' > 0 (상대 진영)에서 S = 필살 슛
-    ultimateMinX: -15, // 궁극기는 자기 골 구역 밖에서만
+    ultimateMinX: lineAt(-15), // 궁극기는 자기 골 구역 밖에서만 (P6: 선 기준, 44 m 에서 −15)
     powerGuide: { shot: [60, 85], save: [65, 90], dribble: [50, 80], defense: [50, 80], ultimate: [95, 105] },
     aim: { goalHalf: 2.2, autoSide: 1.8, defaultY: 1.2, startY: 0.6 },
     queuePriority: ['save', 'defense', 'shot', 'ultimate', 'dribble'], // 같은 틱에 겹치면 이 순서로 컷인 (같은 종류끼리는 공에 가까운 쪽 → 난수, ARCHITECTURE 20.4)

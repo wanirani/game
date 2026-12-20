@@ -7,7 +7,7 @@
 import * as THREE from './three.js';
 import { BALANCE } from '../data/index.js';
 import { createFollow, VIEW_IDS, viewId, DEFAULT_VIEW } from './camera/follow.js';
-import { createShake } from './camera/shake.js';
+import { createShake, tierFalloff, SHAKE_REF_PX_PER_M } from './camera/shake.js';
 import { SHOTS, CAMERAS, EXTRA_SHOTS, debugPose, clampCamera, smooth01 } from './camera/shots.js';
 import { SpecialDirector, dirXZ } from './camera/director.js';
 
@@ -30,6 +30,21 @@ const REVERSE_CUT_COS = -0.3;
 // 위 값에 걸리지 않아 섞였고, 섞는 동안 카메라가 시전자 몸 곁을 지나며 하늘만 보았다(great_wave 의 임팩트 + 7틱).
 const CHASE_CUT_COS = 0;
 const GOAL_NET_SEC = (BALANCE.match && BALANCE.match.goal ? BALANCE.match.goal.netCamTicks : 40) * TICK;
+const GOAL_FREEZE_SEC = (BALANCE.feel.classes.goal && typeof BALANCE.feel.classes.goal.hitStop === 'number' ? BALANCE.feel.classes.goal.hitStop : 0) * TICK;
+// ── 타격감의 카메라 값 (FEEL_SPEC F-07 · BALANCE.feel) ──
+const FEEL = BALANCE.feel || {};
+const ZOOM_CAP = FEEL.zoomCapDeg > 0 ? FEEL.zoomCapDeg : 6;                 // 겹친 줌 펀치의 상한 (°)
+const ZOOM_MIN_SEC = (FEEL.zoomMinFrames > 0 ? FEEL.zoomMinFrames : 10) * TICK;   // 줌 펀치 하나의 가장 짧은 길이
+const FOV_BLEND_MIN = ZOOM_MIN_SEC;                                          // 샷이 바뀔 때 시야각은 적어도 이만큼에 걸쳐 섞는다 (R7)
+const FOV_REV = FEEL.fovReversals || { windowSec: 2, max: 2 };               // 이 시간 안의 FOV 방향 바뀜 상한 (격돌 제외)
+const FOV_EPS = 0.01;                                                        // 이보다 작은 한 프레임 변화는 움직임으로 치지 않는다
+const CLASH_SHOTS = Object.freeze({ gkClash: true, clash: true });              // 격돌 샷은 시야각 예산을 남김없이 쓴다 (그 순간이 주인)
+const ZOOM_WAIT_CAP = 0.5;                                                   // 돌아올 예산을 기다리며 머무는 줌(격돌)의 가장 긴 머묾 (초)
+const RECOIL_SCALE = 0.75;                                                   // 방향 바뀜 예산 때문에 뒤집어 거는 줌(넓히는 반동)의 세기
+const KICK_IN = FEEL.kickInSec > 0 ? FEEL.kickInSec : 0.03;
+const KICK_OUT = FEEL.kickReturnSec > 0 ? FEEL.kickReturnSec : 0.15;
+const ZOOM_SLOTS = 3;
+const FLIP_RING = 8;
 
 function lerpN(a, b, t) { return a + (b - a) * t; }
 
@@ -55,7 +70,7 @@ export class CameraDirector {
     this._follow = createFollow(this.view);
     this._fopts = { preset: 0, aspect: 16 / 9, caster: -1, casterWeight: CAM.special.casterWeight, casterDistance: CAM.special.casterDistance };
     this._shake = createShake();
-    this._shakeOut = { x: 0, y: 0, roll: 0, amp: 0 };
+    this._shakeOut = { x: 0, y: 0, roll: 0, amp: 0, px: 0 };
     this._pose = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
     this._want = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
     this._from = { pos: new THREE.Vector3(), look: new THREE.Vector3(), fov: CAM.fovDeg, roll: 0 };
@@ -65,7 +80,16 @@ export class CameraDirector {
     this._pulled = null;                      // { caster, left } — 돌파 · 수비의 당긴 중계
     this._dodge = null;                       // { t, inSec, hold, out }
     this._dir = new SpecialDirector(this);    // 필살기 · 격돌 샷 고르기 (camera/director.js)
-    this._kick = null;                        // { deg, inSec, outSec, t } — 시야각 차기 (shock 임팩트)
+    this._zooms = [];                         // 줌 펀치 칸 { on, deg, inSec, hold, outSec, t, out, wait } — 겹치면 큰 쪽 (F-07)
+    for (let i = 0; i < ZOOM_SLOTS; i++) this._zooms.push({ on: false, deg: 0, from: 0, inSec: 0.05, hold: 0, outSec: 0.2, t: 0, out: -1, wait: false, ride: false });
+    this._ck = { on: false, px: 0, sx: 0, sy: -1, t: 0, x: 0, y: 0 };   // 카메라 킥 (화면 px, 화면 방향)
+    this._mPerPx = 1 / SHAKE_REF_PX_PER_M;    // 지금 보는 점에서 화면 1px(720p 기준)이 몇 m 인가
+    this._fovBase = CAM.fovDeg;               // 줌 펀치 · 회피 좁힘을 얹기 전의 시야각
+    this._fb = { from: CAM.fovDeg, t: 1, dur: FOV_BLEND_MIN };   // 시야각만의 섞기 (자리가 끊겨도 10f 이상)
+    this._fovPrev = CAM.fovDeg;
+    this._fovDir = 0;                         // 마지막으로 움직인 방향 (−1 좁아짐 · +1 넓어짐)
+    this._flips = new Float64Array(FLIP_RING).fill(-1e9);   // FOV 방향이 바뀐 시각들 (R7 예산)
+    this._flipAt = 0;
     this._match = null;
     this._time = 0;
     this._tmp = new THREE.Vector3();
@@ -75,7 +99,7 @@ export class CameraDirector {
     this._readSettings();
     this._wire();
     this._follow.snap(null, this._followOpts());
-    this._pose.fov = this._want.fov = this._from.fov = this._follow.fov;
+    this._pose.fov = this._want.fov = this._from.fov = this._fovBase = this._fovPrev = this._follow.fov;
     this._writeCamera(this._follow.pos, this._follow.look, this._follow.fov, 0);
   }
 
@@ -118,16 +142,117 @@ export class CameraDirector {
     this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
   }
 
-  /** opts.freq = 떨림 주파수 배율 (crack 임팩트의 묵직한 흔들림은 0.5 — 20.9절) */
+  /** 옛 흔들림 (진폭 m). 대각 시점의 px/m 로 화면 px 로 바꿔 건다 — 새 코드는 shakePx 를 쓴다.
+   *  opts.freq = 떨림 주파수 배율 (crack 임팩트의 묵직한 흔들림은 0.5 — 20.9절), opts.tier = 거리 감쇠 등급 (기본 'B') */
   shake(amp, seconds, at, opts) {
-    const dist = at ? this._tmp.set(at.x || 0, at.y || 0, at.z || 0).distanceTo(this.target) : 0;
-    this._shake.add(amp, seconds, dist, opts && opts.freq > 0 ? opts.freq : 1);
+    this.shakePx((amp || 0) * SHAKE_REF_PX_PER_M, seconds, at, opts);
   }
 
-  /** 시야각을 deg 만큼 inSec 에 넣고 outSec 에 되돌린다 (shock 임팩트 −4° · 0.1초 · 0.3초 — 20.9절). 실제 시간으로 흐른다 */
-  fovKick(deg, inSec = 0.1, outSec = 0.3) {
-    if (!Number.isFinite(deg) || !deg) return;
-    this._kick = { deg, inSec: Math.max(1e-3, inSec), outSec: Math.max(1e-3, outSec), t: 0 };
+  /** 흔들림을 화면 px(720p 기준)로 건다 (F-07). 시점 · 거리 · 연출 샷과 상관없이 같은 px 로 보인다.
+   *  at = 사건 자리 (등급별 거리 감쇠: 보는 점에서 멀수록 C 는 0 까지, B 는 절반까지, A · S 는 그대로). opts = { tier, freq } */
+  shakePx(px, seconds, at, opts) {
+    if (!(px > 0)) return;
+    const dist = at ? this._tmp.set(at.x || 0, at.y || 0, at.z || 0).distanceTo(this.target) : 0;
+    this._shake.add(px * tierFalloff((opts && opts.tier) || 'B', dist), seconds, opts && opts.freq > 0 ? opts.freq : 1);
+  }
+
+  /** 카메라 킥 (F-07): 맞은 방향 (dx, dz)(월드 수평)으로 화면 px 만큼 밀었다가 kickReturnSec 에 돌아온다. 겹치면 큰 쪽 */
+  kick(px, dx = 0, dz = 0) {
+    if (!(px > 0)) return;
+    const k = this._ck;
+    if (k.on && px < k.px * kickEnv(k.t)) return;
+    // 월드 방향을 화면 방향으로: 오른쪽 r = f × ŷ, 위 u = r × f
+    const p = this._pose;
+    let fx = p.look.x - p.pos.x, fy = p.look.y - p.pos.y, fz = p.look.z - p.pos.z;
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    fx /= fl; fy /= fl; fz /= fl;
+    let rx = -fz, rz = fx;
+    const rl = Math.hypot(rx, rz) || 1;
+    rx /= rl; rz /= rl;
+    const ux = -rz * fy, uz = rx * fy;                       // u = r × f 의 x · z 성분 (r.y = 0)
+    let sx = dx * rx + dz * rz, sy = dx * ux + dz * uz;
+    const sl = Math.hypot(sx, sy);
+    if (sl < 0.2) { sx = 0; sy = -1; } else { sx /= sl; sy /= sl; }   // 카메라 쪽으로 맞은 타격은 아래로 눌러 준다
+    k.on = true; k.px = px; k.sx = sx; k.sy = sy; k.t = 0;
+  }
+
+  /** 줌 펀치 (F-07): 시야각을 deg 만큼 inSec 에 넣고 outSec 에 되돌린다. 실제 시간으로 흐른다.
+   *  겹치면 큰 쪽, 상한 ±ZOOM_CAP. opts.cine = 연출 샷 중에도 건다(필살 발동 · 격돌 · 골), opts.hold = 다 들어간 채 머무는 시간(초 — 골의 정지 내내),
+   *  opts.free = 예산과 상관없이 건다(격돌) — 대신 돌아올 예산이 생길 때까지 들어간 채 머문다 (가장 길게 ZOOM_WAIT_CAP).
+   *  opts.ride = 타고 가는 줌(내 슛): hold 동안 머물다가 fovRelease() 가 불리면 바로 돌아온다. opts.add = 머무는 줌 위에 더 들어간다(골 — 합은 ZOOM_CAP 까지).
+   *  FOV 방향 바뀜은 fovReversals.windowSec 안에 max 번까지 (R7): 예산이 모자라면 반대로(넓히는 반동) 걸고, 그것도 안 되면 걸지 않는다.
+   *  → 걸었으면 true */
+  fovKick(deg, inSec = 0.1, outSec = 0.3, opts) {
+    if (!Number.isFinite(deg) || !deg) return false;
+    if (this._cur && !(opts && opts.cine)) return false;
+    inSec = Math.max(1e-3, inSec);
+    outSec = Math.max(1e-3, outSec, ZOOM_MIN_SEC - inSec);
+    let sign = deg < 0 ? -1 : 1;
+    let mag = Math.min(ZOOM_CAP, Math.abs(deg));
+    // 같은 쪽으로 들어가는 중인 펀치가 있으면 그것을 키운다 (방향이 바뀌지 않는다)
+    const hold = opts && opts.hold > 0 ? opts.hold : 0;
+    const free = !!(opts && opts.free);
+    let recoil = false;
+    if (opts && opts.add) {
+      let held = 0;                                           // 같은 쪽으로 들어가 머무는 가장 깊은 줌
+      for (const z of this._zooms) if (z.on && z.out < 0 && z.t >= z.inSec && (z.deg < 0 ? -1 : 1) === sign && Math.abs(z.deg) > held) held = Math.abs(z.deg);
+      mag = Math.min(ZOOM_CAP, mag + held);
+    }
+    for (const z of this._zooms) {
+      if (!z.on || z.t >= z.inSec) continue;
+      if ((z.deg < 0 ? -1 : 1) === sign) {
+        if (mag > Math.abs(z.deg)) { z.deg = sign * mag; z.outSec = Math.max(z.outSec, outSec); }
+        if (hold > z.hold) z.hold = hold;
+        if (free) z.wait = true;
+        if (opts && opts.ride) z.ride = true;
+        return true;
+      }
+    }
+    // 같은 쪽으로 다 들어가 머무는 펀치가 있으면 그 자리에서 이어 간다: 놓았다가 다시 들어가는 흔들림이 없다.
+    // 더 깊으면 지금 깊이에서 더 들어가고, 얕으면 깊이는 그대로 두고 머묾과 돌아오는 길만 새 펀치의 것으로 바꾼다
+    for (const z of this._zooms) {
+      if (!z.on || z.out >= 0 || z.t < z.inSec || (z.deg < 0 ? -1 : 1) !== sign) continue;
+      if (mag > Math.abs(z.deg) + 1e-3 && (free || this._fovDir !== -sign || this._flipsUsed(inSec) < FOV_REV.max)) {
+        z.from = z.deg; z.deg = sign * mag; z.t = 0; z.inSec = inSec;
+      } else z.t = z.inSec;
+      z.hold = hold; z.outSec = outSec; z.wait = z.wait || free; z.ride = !!(opts && opts.ride);
+      return true;
+    }
+    if (!free) {
+      const used = this._flipsUsed(inSec);
+      // 시작이 지금 방향과 반대면 시작에서 한 번, 돌아올 때 한 번. 같은 쪽으로 들어가 머무는 펀치가 있으면 돌아오는 길은 그것과 함께다 (더 들지 않는다)
+      const cost = (s) => (this._fovDir === -s ? 1 : 0) + (this._pending(s) ? 0 : 1);
+      if (used + cost(sign) > FOV_REV.max) {
+        if (used + cost(-sign) > FOV_REV.max) return false;
+        sign = -sign;
+        mag *= RECOIL_SCALE;
+        recoil = true;                                        // 반동은 머물지 않는다 (넓힌 채 서 있으면 어색하다)
+      }
+    }
+    let slot = this._zooms[0];
+    for (const z of this._zooms) { if (!z.on) { slot = z; break; } if (z.t > slot.t) slot = z; }
+    slot.on = true; slot.deg = sign * mag; slot.from = 0; slot.inSec = inSec; slot.hold = recoil ? 0 : hold; slot.outSec = outSec; slot.t = 0; slot.out = -1; slot.wait = free;
+    slot.ride = !recoil && !!(opts && opts.ride);
+    return true;
+  }
+
+  /** 타고 가던 줌(내 슛의 줌)을 놓는다: 공의 결과가 났거나 슛이 끝났다 → 지금부터 돌아온다 */
+  fovRelease() {
+    for (const z of this._zooms) if (z.on && z.ride && z.out < 0) { z.hold = 0; z.ride = false; }
+  }
+
+  /** sign 쪽으로 들어가 아직 돌아오지 않은 줌 펀치가 있는가 */
+  _pending(sign) {
+    for (const z of this._zooms) if (z.on && z.out < 0 && (z.deg < 0 ? -1 : 1) === sign) return true;
+    return false;
+  }
+
+  /** lead 초 뒤를 기준으로 예산 창 안에 든 FOV 방향 바뀜 수 + 아직 돌아오지 않은 줌 펀치(쪽마다 돌아올 때 한 번 바뀐다) */
+  _flipsUsed(lead = 0) {
+    const from = this._time + lead - FOV_REV.windowSec;
+    let used = 0;
+    for (let i = 0; i < FLIP_RING; i++) if (this._flips[i] > from) used += 1;
+    return used + (this._pending(-1) ? 1 : 0) + (this._pending(1) ? 1 : 0);
   }
 
   // ── 샷 ────────────────────────────────────────────────────────────────
@@ -145,7 +270,9 @@ export class CameraDirector {
   _snapshot() {
     this._from.pos.copy(this._pose.pos);
     this._from.look.copy(this._pose.look);
-    this._from.fov = this._pose.fov;
+    this._from.fov = this._fovBase;
+    this._fb.from = this._fovBase;            // 시야각은 자리와 따로, 10f 이상에 걸쳐 섞는다 (F-02 · R7)
+    this._fb.t = 0;
     this._from.roll = this._pose.roll;
     this._from.shot = this.shot;              // 떠나는 샷 (REVERSE_CUT_COS 는 연출 샷에서 떠날 때만)
   }
@@ -155,6 +282,7 @@ export class CameraDirector {
     this._snapshot();
     this._blend.t = 0;
     this._blend.dur = opts.blend ?? BLEND_IN;
+    this._fb.dur = Math.max(FOV_BLEND_MIN, this._blend.dur);
     this._cur = { name, fn, s, t: 0, dur: Math.max(0.05, dur), hold: opts.hold ?? 0, roll: opts.roll || 0, check: !!opts.check, by: opts.by ?? -1, endless: !!opts.endless };
     this.shot = name;
   }
@@ -168,12 +296,13 @@ export class CameraDirector {
     this._queue.length = 0;
     this._blend.t = blend > 0 ? 0 : 1;
     this._blend.dur = blend;
+    this._fb.dur = Math.max(FOV_BLEND_MIN, blend);
     this.shot = 'broadcast';
   }
 
   /** 지금 자세를 dur 동안 그대로 (release 의 6 프레임 멈춤) */
   _hold(dur) {
-    const pos = this._pose.pos.clone(), look = this._pose.look.clone(), fov = this._pose.fov, roll = this._pose.roll;
+    const pos = this._pose.pos.clone(), look = this._pose.look.clone(), fov = this._fovBase, roll = this._pose.roll;
     this._start('hold', (k, s, p, l) => { p.copy(pos); l.copy(look); return fov; }, null, dur, { blend: 0, roll });
   }
 
@@ -256,7 +385,11 @@ export class CameraDirector {
     const sc = this._playerPos(match, ev.scorer, new THREE.Vector3());
     const net = { C: new THREE.Vector3(ev.x >= 0 ? 1 : -1, 0, ev.z || 0), ball: new THREE.Vector3(ev.x || 0, ev.y || 0.5, ev.z || 0) };
     net.cornerZ = netCornerZ(match, net.C.x, ev.z || 0);
-    this._start('goalNet', EXTRA_SHOTS.goalNet, net, GOAL_NET_SEC, { blend: 0.12 });
+    // 골의 정지(G10) 동안은 지금 화면을 그대로 둔다 — 공과 그물이 보이는 채로 줌 펀치만 들어간다. 풀리면 그물 카메라 (F-11)
+    if (GOAL_FREEZE_SEC > 0 && !this._cur) {
+      this._hold(GOAL_FREEZE_SEC + 1.5 * TICK);
+      this._queueShot('goalNet', EXTRA_SHOTS.goalNet, net, GOAL_NET_SEC, { blend: 0.12 });
+    } else this._start('goalNet', EXTRA_SHOTS.goalNet, net, GOAL_NET_SEC, { blend: 0.12 });
     const orbit = { C: sc, angle0: orbitStartAngle(match, sc, ev.scorer) };
     this._queueShot('goalOrbit', EXTRA_SHOTS.goalOrbit, orbit, CAM.goal.orbitTicks * TICK, { blend: 0.35 });
   }
@@ -281,14 +414,23 @@ export class CameraDirector {
     this._pulled = null;
     this._dodge = null;
     this._dir.reset();
-    this._kick = null;
+    this._resetPunch();
     this._shake.reset();
     this._blend.t = 1;
     this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
     this._follow.snap(match, this._followOpts());
     this._pose.pos.copy(this._follow.pos);
     this._pose.look.copy(this._follow.look);
-    this._pose.fov = this._follow.fov;
+    this._pose.fov = this._fovBase = this._fovPrev = this._follow.fov;
+    this._fb.t = 1;
+  }
+
+  /** 줌 펀치 · 카메라 킥 · FOV 방향 기록을 비운다 */
+  _resetPunch() {
+    for (const z of this._zooms) z.on = false;
+    this._ck.on = false; this._ck.x = 0; this._ck.y = 0;
+    this._fovDir = 0;
+    this._flips.fill(-1e9);
   }
 
   resync(match) {
@@ -317,10 +459,36 @@ export class CameraDirector {
     }
     this._applyBlend(dt);
     this._applyDodge(dt);
-    this._applyKick(dt);
-    const sh = this._shake.sample(dt, this._shakeOut);
-    this._writeCamera(this._pose.pos, this._pose.look, this._pose.fov, this._pose.roll, sh);
-    this.target.copy(this._pose.look);
+    this._applyZoom(dt);
+    // 보는 점에서 화면 1px(720p 기준)이 몇 m 인가 — 흔들림 · 킥을 화면 px 로 맞추는 잣대 (F-07)
+    const p = this._pose;
+    const mPerPx = (Math.max(1, p.pos.distanceTo(p.look)) * Math.tan((p.fov * Math.PI) / 360)) / 360;
+    this._mPerPx = mPerPx;
+    const sh = this._shake.sample(dt, this._shakeOut, mPerPx);
+    this._stepKick(dt, mPerPx);
+    this._writeCamera(p.pos, p.look, p.fov, p.roll, sh, this._ck);
+    this._trackFov(p.fov);
+    this.target.copy(p.look);
+  }
+
+  /** FOV 가 움직인 방향과 방향이 바뀐 시각을 적어 둔다 (줌 펀치의 예산 — fovKick) */
+  _trackFov(fov) {
+    const d = fov - this._fovPrev;
+    this._fovPrev = fov;
+    if (d < FOV_EPS && d > -FOV_EPS) return;
+    const s = d > 0 ? 1 : -1;
+    if (this._fovDir && s !== this._fovDir) { this._flips[this._flipAt] = this._time; this._flipAt = (this._flipAt + 1) % FLIP_RING; }
+    this._fovDir = s;
+  }
+
+  _stepKick(dt, mPerPx) {
+    const k = this._ck;
+    if (!k.on) return;
+    k.t += dt;
+    const e = kickEnv(k.t);
+    if (e <= 0) { k.on = false; k.x = 0; k.y = 0; return; }
+    const m = k.px * mPerPx * e;
+    k.x = k.sx * m; k.y = k.sy * m;
   }
 
   _stepShot(match, alpha, dt) {
@@ -372,14 +540,28 @@ export class CameraDirector {
       const s = smooth01(b.t);
       p.pos.copy(this._from.pos).lerp(w.pos, s);
       p.look.copy(this._from.look).lerp(w.look, smooth01(Math.min(1, b.t * LOOK_LEAD)));   // 보는 점이 먼저 와서 공을 화면에 둔다
-      p.fov = lerpN(this._from.fov, w.fov, s);
       p.roll = lerpN(this._from.roll, w.roll, s);
     } else {
       p.pos.copy(w.pos);
       p.look.copy(w.look);
-      p.fov = w.fov;
       p.roll = w.roll;
     }
+    // 시야각은 따로 섞는다: 자리가 끊겨(섞기 0 · 뒤집힘 끊기) 바로 넘어가도 FOV_BLEND_MIN(10f) 이상에 걸쳐 간다
+    // 연출 샷이 이어지며 시야각이 넓혔다 좁혔다를 되풀이하지 않게: 방향을 바꿀 예산(fovReversals)이 없으면 지금 값에 머물고,
+    // 예산이 풀리면 지금 값에서 다시 10f 이상에 걸쳐 간다 (R7).
+    const fb = this._fb;
+    const t2 = fb.t < 1 ? (fb.dur > 0 ? Math.min(1, fb.t + dt / fb.dur) : 1) : 1;
+    const next = t2 < 1 ? lerpN(fb.from, w.fov, smooth01(t2)) : w.fov;
+    const d = next - this._fovBase;
+    // 연출 샷 중에는 한 번을 줌 펀치 몫으로 남긴다 (발동 · 격돌의 펀치가 샷 바꿈에 밀려 빠지지 않게)
+    if ((d > FOV_EPS || d < -FOV_EPS) && this._fovDir && (d > 0 ? 1 : -1) !== this._fovDir && this._flipsUsed(0) + 1 > FOV_REV.max - (this._cur && !CLASH_SHOTS[this._cur.name] ? 1 : 0)) {
+      fb.from = this._fovBase; fb.t = 0; fb.dur = Math.max(fb.dur, FOV_BLEND_MIN);
+      p.fov = this._fovBase;
+      return;
+    }
+    fb.t = t2;
+    this._fovBase = next;
+    p.fov = this._fovBase;
   }
 
   _applyDodge(dt) {
@@ -395,25 +577,42 @@ export class CameraDirector {
     this._pose.fov *= lerpN(1, narrow, k);
   }
 
-  _applyKick(dt) {
-    const k = this._kick;
-    if (!k) return;
-    k.t += dt;
-    let e;
-    if (k.t < k.inSec) e = smooth01(k.t / k.inSec);
-    else if (k.t < k.inSec + k.outSec) e = 1 - smooth01((k.t - k.inSec) / k.outSec);
-    else { this._kick = null; return; }
-    this._pose.fov = Math.max(10, this._pose.fov + k.deg * e);
+  /** 줌 펀치들을 한 프레임 굴려 시야각에 얹는다: 좁히는 쪽은 가장 깊은 것, 넓히는 쪽은 가장 큰 것 (1.3절: 겹치면 큰 쪽) */
+  _applyZoom(dt) {
+    let neg = 0, pos = 0;
+    for (const z of this._zooms) {
+      if (!z.on) continue;
+      z.t += dt;
+      let v;
+      if (z.t < z.inSec) v = z.from + (z.deg - z.from) * smooth01(z.t / z.inSec);
+      else {
+        let e;
+        if (z.out < 0) {
+          // 다 들어갔다: hold 만큼 머물고, wait(격돌)이면 돌아올 예산이 생길 때까지 더 머문다
+          const held = z.t - z.inSec;
+          if (held >= z.hold && (!z.wait || held >= z.hold + ZOOM_WAIT_CAP || this._flipsUsed(0) <= FOV_REV.max)) z.out = z.t;
+        }
+        if (z.out < 0) e = 1;
+        else if (z.t < z.out + z.outSec) e = 1 - smooth01((z.t - z.out) / z.outSec);
+        else { z.on = false; continue; }
+        v = z.deg * e;
+      }
+      if (v < neg) neg = v; else if (v > pos) pos = v;
+    }
+    const off = Math.max(-ZOOM_CAP, Math.min(ZOOM_CAP, neg + pos));
+    if (off) this._pose.fov = Math.max(10, this._pose.fov + off);
   }
 
-  _writeCamera(pos, look, fov, roll, sh) {
+  _writeCamera(pos, look, fov, roll, sh, ck) {
     const cam = this.camera;
     cam.position.copy(pos);
     cam.up.set(0, 1, 0);
     cam.lookAt(look);
-    if (sh && sh.amp > 0) {
-      cam.translateX(sh.x);
-      cam.translateY(sh.y);
+    const ox = (sh && sh.amp > 0 ? sh.x : 0) + (ck && ck.on ? ck.x : 0);
+    const oy = (sh && sh.amp > 0 ? sh.y : 0) + (ck && ck.on ? ck.y : 0);
+    if (ox || oy) {
+      cam.translateX(ox);
+      cam.translateY(oy);
     }
     const r = roll + (sh ? sh.roll : 0);
     if (r) cam.rotateZ(r);
@@ -428,7 +627,7 @@ export class CameraDirector {
     this._queue.length = 0;
     this._pulled = null;
     this._dodge = null;
-    this._kick = null;
+    this._resetPunch();
     this._dir.reset();
     this._shake.reset();
     this.shot = this.mode === 'broadcast' ? 'broadcast' : this.mode;
@@ -441,6 +640,13 @@ export class CameraDirector {
 
   setQuality() {}
   resize() {}
+}
+
+/** 카메라 킥의 세기 곡선 (0…1): KICK_IN 에 들어가 KICK_OUT 에 돌아온다 */
+function kickEnv(t) {
+  if (t < KICK_IN) return t / KICK_IN;
+  if (t < KICK_IN + KICK_OUT) return 1 - smooth01((t - KICK_IN) / KICK_OUT);
+  return 0;
 }
 
 // ── 골 축하 궤도의 시작 각 ──

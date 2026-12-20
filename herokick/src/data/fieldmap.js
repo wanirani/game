@@ -12,20 +12,19 @@
 // 그래서 0단계에서 숫자를 이 식으로 바꿔도 경기 결과는 하나도 바뀌지 않는다. sim · gfx · ui · 도구가 같이 쓴다.
 
 import { BALANCE } from './balance.js';
+import { BASE_L, BASE_W, mapKMid, mapKW, mapLineX, mapMidX, mapWideZ } from './fieldsize.js';
 
-export const BASE = Object.freeze({ L: 22, W: 14 });
-const MID_MAX = 14;      // 중원 비례가 끝나는 |x| (44 m 기준)
-const MID_INSET = 8;     // kMid = (L − MID_INSET) / MID_MAX  — |x| = 14 가 골라인에서 8 m 를 지킨다
-const WIDE_CORE = 5.5;   // 이 안쪽 |z| 는 크기와 무관
+// 식의 정본은 fieldsize.js (P6: 크기 숫자 FL · FW 도 거기). 여기는 BALANCE.field(또는 시험용 f)를 넣어 부른다.
+export const BASE = Object.freeze({ L: BASE_L, W: BASE_W });
 
 /** 중원 비례 배율 kMid (44 m 에서 1, 48 m 에서 1.1429). */
 export function kMid(f = BALANCE.field) {
-  return (f.halfLength - MID_INSET) / MID_MAX;
+  return mapKMid(f.halfLength);
 }
 
 /** 폭 비례 배율 kW (28 m 에서 1, 30 m 에서 1.1176). */
 export function kW(f = BALANCE.field) {
-  return (f.halfWidth - WIDE_CORE) / (BASE.W - WIDE_CORE);
+  return mapKW(f.halfWidth);
 }
 
 /** 골라인에서 d m 안쪽의 |x| (= L − d). 부호는 부르는 쪽이 붙인다. */
@@ -35,21 +34,17 @@ export function fromLine(d, f = BALANCE.field) {
 
 /** 44 m 기준 x 를 선 기준으로 옮긴다: 골라인까지의 거리 22 − |x| 를 지킨다. */
 export function lineX(x, f = BALANCE.field) {
-  const dL = f.halfLength - BASE.L;
-  return x > 0 ? x + dL : x < 0 ? x - dL : x;
+  return mapLineX(x, f.halfLength);
 }
 
 /** 44 m 기준 x 를 중원 비례로 옮긴다 (|x| > 14 는 선 기준). */
 export function midX(x, f = BALANCE.field) {
-  if (Math.abs(x) > MID_MAX) return lineX(x, f);
-  return x * kMid(f);
+  return mapMidX(x, f.halfLength);
 }
 
 /** 28 m 기준 z 를 폭 비례로 옮긴다 (|z| ≤ 5.5 는 그대로). */
 export function wideZ(z, f = BALANCE.field) {
-  const a = Math.abs(z);
-  if (a <= WIDE_CORE) return z;
-  return z + (z > 0 ? 1 : -1) * (a - WIDE_CORE) * (kW(f) - 1);
+  return mapWideZ(z, f.halfWidth);
 }
 
 /** 골 구역 사각형 (side +1: +X 골문 앞, −1: −X 골문 앞). 크기는 BALANCE.field.goalArea 그대로, 자리만 골라인을 따른다. */
