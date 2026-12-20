@@ -8,7 +8,7 @@ import { clamp } from '../core/math.js';
 import { emit } from './events.js';
 
 const F = BALANCE.field;
-const SHOT_RANGE = 14;        // 골문까지 이 거리 안이면 슛
+const SHOT_RANGE = 14;        // 골문까지 이 거리 안이면 슛 (거리 — 경기장 크기와 무관, FOOTBALL2 1.4)
 const SHOT_HOLD = 20;         // b 를 누르고 있는 틱
 const STRIKE_RANGE = 1.5;     // 상대 공 가진 선수가 이 안이면 타격
 const GK_LINE_OFF = 1.5;      // 골키퍼가 서는 골문 앞 거리

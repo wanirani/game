@@ -15,6 +15,7 @@
 import { clamp } from '../../core/math.js';
 import { AI, L, W, ROLE, PLAN, dirOf, chaseEta, dist, topSpeed, busyTicks, rnd } from './util.js';
 import { pitchOf } from '../hazards.js';
+import { fieldBox, midX, wideZ } from '../../data/fieldmap.js';
 
 const FORM = AI.formation;
 const FA = FORM.attack;
@@ -392,10 +393,11 @@ function gkBuild(match, C, c) {
     const q = match.players[i];
     if (!isField(q)) continue;
     if (q.slot === 'DF') {
-      const x = -11 * dir;
-      const s = nearestOppDist(match, C.team, x, 9) >= nearestOppDist(match, C.team, x, -9) ? 1 : -1;
-      setRole(q, ROLE.OUTLET, x, 9 * s, MV.outlet);
-    } else if (q.slot === 'MF') setRole(q, ROLE.SUPPORT, -4 * dir, 0, MV.support);
+      const x = midX(-11) * dir;
+      const z = wideZ(9);
+      const s = nearestOppDist(match, C.team, x, z) >= nearestOppDist(match, C.team, x, -z) ? 1 : -1;
+      setRole(q, ROLE.OUTLET, x, z * s, MV.outlet);
+    } else if (q.slot === 'MF') setRole(q, ROLE.SUPPORT, midX(-4) * dir, 0, MV.support);
     else setForm(q, c.x, c.z, true);
   }
 }
@@ -561,8 +563,8 @@ function showOutside(C, cx, cz, rot, out) {
 function danger(C, o, c) {
   const xr = o.x * C.dir;
   const az = Math.abs(o.z);
-  let v = 1.2 * clamp((10 - xr) / 30, 0, 1) + 0.6 * clamp(1 - az / 14, 0, 1);
-  if (xr < -AREA_X && az < 7) v += 0.4;
+  let v = 1.2 * clamp((midX(10) - xr) / 30, 0, 1) + 0.6 * clamp(1 - az / W, 0, 1);
+  if (xr < -AREA_X && az < wideZ(7)) v += 0.4;
   if (c && dist(o.x, o.z, c.x, c.z) < 4) v -= 0.5;
   return v;
 }
@@ -929,7 +931,7 @@ function analyzeLoose(match, C, T, D) {
   const gk = match.players[C.team * 5];
   const ex = best >= 0 ? EX[best] : b.x;
   const ez = best >= 0 ? EZ[best] : b.z;
-  const inArea = ex * dir < -L + 7 && Math.abs(ez) < 6;
+  const inArea = ex * dir < -AREA_X && Math.abs(ez) < fieldBox().halfWidth; // 골 구역 (44 m: x′ < −15, |z| < 6)
   const sweep = gk.state !== 'out' && inArea && gkT <= opp - AI.gk.sweepMargin && gkT < bestT && dist(ex, ez, -L * dir, 0) <= AI.gk.sweepDist;
   C.gkTakes = gk.state !== 'out' && ((gkT + 10 < bestT && inArea) || sweep);
   C.chaser = C.gkTakes ? -1 : best;

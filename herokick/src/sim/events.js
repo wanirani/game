@@ -4,6 +4,20 @@
 //   wire(match, mods)           step · createMatch 가 그 경기를 돌리는 ai · specials 를 적어 둔다
 //   modsOf(match)               sim-core 안쪽 함수(startCine 등)가 주입된 모듈을 찾는다
 //
+// football-2 0단계 C 사건 계약 (FEEL S0 · FOOTBALL2 9.2 · 4.4). 모양은 tools/schema.mjs EVENT_SPEC 이 정본. 사건은 출력일 뿐 sim 이 읽지 않는다.
+//   kick.band          'tap'|'half'|'perfect'|'full'|'over'|null  땅 슛(과 걷어내기)의 누른 단계, 그 밖은 null
+//   shotCharged.pf/pt  그 선수의 퍼펙트 창 [pf, pt] 틱 (지금 40 · 46)
+//   shot.style/grade/band/t/pf/pt/power   style 땅 슛 'drive'(지금 늘) · 공중 null, grade 땅 'weak'|'good'|'perfect'|'over' · 공중 'perfect'|'ok'|'sloppy',
+//                      band · t(누른 틱) · pf · pt 는 땅 슛만(공중 null), power = speed / 슛 스탯의 speedMax
+//   save.super         bool (지금 늘 false — S6 이 FEEL F-08 대로 채운다), save.kind 에 'block' 자리(지금 내는 곳 없음, S6)
+//   specialDenied.reason 에 'kickoff' 자리 (A5 가 낸다)   goal.replayTicks  int (지금 늘 0, P5 F-12)
+//   touch{by, x, z, sprint}   드리블 터치마다 (physics.dribble)
+//   passAim{by, to, kind}     사람이 공을 가진 채 A 를 누른 틱 + 바뀔 때(4틱에 한 번까지) (actions.passAimWatch)
+//   oneTwo{a, b, x, z}        a 가 준 패스를 받은 b 가 2초 안에 a 에게 되돌려 a 가 받음 (actions.trapBall)
+//   edge{by, x, y, z}         슛 테두리 예고 — 아래 emitEdge, 부르는 곳은 S6 (shoot.watchShot)
+//   nearMiss{by, part, dist, x, y, z, cls:'near_miss'}  아깝게 빗나감 — 아래 emitNearMiss, 부르는 곳은 S6 (shoot.watchShot)
+//   beat{by, victim, how}     제침 — 아래 emitBeat, 부르는 곳은 P5 (FOOTBALL2 2장 steal.beaten)
+//
 // 연결은 경기 객체를 열쇠로 하는 WeakMap 이다 — 경기 상태가 아니고(직렬화되지 않는다) 경기마다 갈라지므로
 // 한 프로세스에서 여러 경기를 번갈아 돌려도 섞이지 않는다 (8.3절 7번).
 
@@ -35,6 +49,21 @@ export function emit(match, type, payload) {
   if (payload) Object.assign(ev, payload);
   match.events.push(ev);
   return ev;
+}
+
+/** 슛 테두리 예고 (FEEL F-09). 0단계는 모양만 — S6 이 shoot.watchShot 에서 부른다. */
+export function emitEdge(match, by, x, y, z) {
+  return emit(match, 'edge', { by, x, y, z });
+}
+
+/** 아깝게 빗나감 (FEEL F-09). part 'wide' | 'over', dist = 골대 · 크로스바 밖으로 벗어난 거리(m). 0단계는 모양만 — S6 이 부른다. */
+export function emitNearMiss(match, by, part, dist, x, y, z) {
+  return emit(match, 'nearMiss', { by, part, dist, x, y, z, cls: 'near_miss' });
+}
+
+/** 제침 (FEEL F-21, FOOTBALL2 2장). how 는 'dribble' | 'spin' | 'feint' | 'knock' 같은 짧은 이름. 0단계는 모양만 — P5 가 부른다. */
+export function emitBeat(match, by, victim, how) {
+  return emit(match, 'beat', { by, victim, how });
 }
 
 export function wire(match, mods) {

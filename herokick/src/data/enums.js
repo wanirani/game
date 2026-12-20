@@ -46,6 +46,8 @@ export const EVENTS = freezeList([
   'gkDive', 'save', 'catch', 'parry',
   // 9.8 해저드
   'hazard',
+  // football-2 0단계 C (FEEL S0): 감지·연출용 사건. 규칙에 쓰지 않는다
+  'touch', 'passAim', 'edge', 'nearMiss', 'oneTwo', 'beat',
 ]);
 
 // ── 3.4절 밖의 덧붙인 목록 (계약 본문의 다른 곳에서 그대로 옮김) ──
@@ -82,7 +84,7 @@ export const STATE_SUBS = Object.freeze({
   move: freezeList([null]),
   charge: freezeList(['shot', 'special']),
   kick: freezeList(['ground', 'firm', 'through', 'lob', 'chip', 'shot', 'clear', 'kickoff', 'gkThrow', 'gkPunt']),
-  aerial: freezeList(['volley', 'header', 'overhead', 'headerPass']),
+  aerial: freezeList(['volley', 'header', 'overhead', 'headerPass', 'diving', 'scissor']), // 'diving' · 'scissor' 는 football-2 0단계에서 이름만 덧붙임(동작은 S 단계)
   strike: freezeList(['jab', 'hook', 'roundhouse', 'airJab', 'airHook', 'spike']),
   barge: freezeList([null]),
   slide: freezeList([null]),

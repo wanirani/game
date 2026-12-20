@@ -440,7 +440,7 @@ function checkBalance(R, pitchIds) {
   if (!isObj(classes)) R.err('balance', 'BALANCE.feel.classes 가 없음');
   else {
     for (const [k, c] of Object.entries(classes)) if (!isObj(c) || !isStr(c.sound)) R.err('balance', `feel.classes.${k}.sound 가 비었음`);
-    if (Object.keys(classes).length !== 24) R.warn('balance', `feel.classes 가 24개가 아님: ${Object.keys(classes).length}`);
+    if (Object.keys(classes).length !== 31) R.warn('balance', `feel.classes 가 31개가 아님: ${Object.keys(classes).length}`);
   }
   // 아래는 3.5절 밖 — 다른 장이 기대는 짝이라 어긋나면 경고로 알린다
   const launch = sp.choreo && sp.choreo.launch;

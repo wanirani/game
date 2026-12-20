@@ -17,6 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { loadData, listTeams, listPitches, BALANCE } from '../../src/data/index.js';
+import { lineX, midX, wideZ } from '../../src/data/fieldmap.js';
 import * as sim from '../../src/sim/index.js';
 import { formSpot, ROLE_OF, TX, TZ } from '../../src/sim/ai/team.js';
 import { ROLE, PLAN } from '../../src/sim/ai/util.js';
@@ -25,6 +26,11 @@ const PLAN_NAMES = Object.keys(PLAN).sort((a, b) => PLAN[a] - PLAN[b]);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const F = BALANCE.field;
 const L = F.halfLength;
+// 지표 구역의 경계 (44 × 28 기준 값을 지금 크기로, FOOTBALL2 1.3 — 기준 크기에선 숫자 그대로)
+const ZN = {
+  box: lineX(15), corner: lineX(17), crossTo: lineX(14), ownBox: lineX(-12), crossFrom: midX(8),
+  z7: wideZ(7), z75: wideZ(7.5), z8: wideZ(8), touch: wideZ(11.5),
+};
 const W = F.halfWidth;
 const THIRD = L - (2 * L) / 3;           // 7.33: 팀 좌표에서 상대 3분의 1 이 시작하는 x′ (우리 3분의 1 은 x′ < −7.33)
 const ROLE_NAMES = Object.keys(ROLE).sort((a, b) => ROLE[a] - ROLE[b]);
@@ -233,7 +239,7 @@ export function runMatch(cfg, o, snapOn) {
           }
           if (marked) G.C.inc('passToMarked');
           if (xr < -THIRD && dirCat === 'back' && ev.kind !== 'gkThrow' && !(ev.to >= 0 && match.players[ev.to].isGK)) { G.C.inc('riskyBackPassOwnThird'); MC.inc('riskyBackPassOwnThird'); }
-          const cross = xr >= 8 && Math.abs(ev.z) >= 7 && txr >= 14 && Math.abs(ev.tz) <= 7.5 && ev.kind !== 'gkThrow';
+          const cross = xr >= ZN.crossFrom && Math.abs(ev.z) >= ZN.z7 && txr >= ZN.crossTo && Math.abs(ev.tz) <= ZN.z75 && ev.kind !== 'gkThrow';
           if (cross) { G.C.inc('crosses'); G.C.inc(`crossKind:${ev.kind}`); MC.inc('crosses'); lastCross[t] = match.simTick; }
           if (xr >= THIRD && Math.abs(ev.z) >= 7) G.C.inc('passesFromWideAttThird');
           if (xr >= THIRD) G.C.inc('passesFromAttThird');
@@ -512,7 +518,7 @@ export function runMatch(cfg, o, snapOn) {
         }
         if (bxr < -THIRD) {
           let inBox = 0;
-          for (const p of F4) if (p.x * dir < -12 && Math.abs(p.z) < 8) inBox++;
+          for (const p of F4) if (p.x * dir < ZN.ownBox && Math.abs(p.z) < ZN.z8) inBox++;
           add('boxEmptyBallInOwnThird', inBox === 0 ? 1 : 0);
           if (inBox === 0) { MC.inc('boxEmptySamples'); G.C.inc('boxEmptySamples'); }
         }
@@ -542,8 +548,8 @@ export function runMatch(cfg, o, snapOn) {
         add('passOptions', opts);
         add('passOptions0', opts === 0 ? 1 : 0);
         add('fwdOptions', fwd);
-        add('carrierTouchline', Math.abs(c.z) > 11.5 ? 1 : 0);
-        add('carrierCorner', cxr > 17 && Math.abs(c.z) > 7 ? 1 : 0);
+        add('carrierTouchline', Math.abs(c.z) > ZN.touch ? 1 : 0);
+        add('carrierCorner', cxr > ZN.corner && Math.abs(c.z) > ZN.z7 ? 1 : 0);
         const vxr = c.vx * dir;
         add('carrierMovingBack', vxr < -1 ? 1 : 0);
         add('carrierMovingFwd', vxr > 1 ? 1 : 0);
@@ -557,7 +563,7 @@ export function runMatch(cfg, o, snapOn) {
           nearMate = Math.min(nearMate, d);
           if (ROLE_OF[q.id] === ROLE.SUPPORT) sup = q;
           if (q.x * dir < cxr - 5) rest++;
-          if (q.x * dir > 15 && Math.abs(q.z) < 7) inBox++;
+          if (q.x * dir > ZN.box && Math.abs(q.z) < ZN.z7) inBox++;
         }
         add('carrierNearestMate', nearMate, true);
         add('carrierMateUnder3', nearMate < 3 ? 1 : 0);
@@ -567,12 +573,12 @@ export function runMatch(cfg, o, snapOn) {
         if (cxr > THIRD) { add('attackersInBoxBallAttThird', inBox); add('noAttackerInBoxBallAttThird', inBox === 0 ? 1 : 0); }
         if (cxr > THIRD && Math.abs(c.z) > 7) { add('attackersInBoxBallWide', inBox); add('noAttackerInBoxBallWide', inBox === 0 ? 1 : 0); }
         G.C.inc(`carrierSlot:${zoneOf(cxr)}:${c.slot}`);
-        if (cxr > 15 && Math.abs(c.z) > 7) { if (!corner || corner.id !== c.id) { corner = { id: c.id, t0: match.simTick }; G.C.inc('cornerEpisodes'); } }
+        if (cxr > ZN.box && Math.abs(c.z) > ZN.z7) { if (!corner || corner.id !== c.id) { corner = { id: c.id, t0: match.simTick }; G.C.inc('cornerEpisodes'); } }
         else if (corner && corner.id === c.id) { G.C.inc('cornerOut:dribbledOut'); G.E.add('cornerTicks', match.simTick - corner.t0, true); corner = null; }
         const df = match.players[t * 5 + 1];
         if (df.state !== 'out') { add('dfInAttThird', df.x * dir > THIRD ? 1 : 0); add('dfX', df.x * dir, true); }
         const r = run[c.id];
-        if (cxr > 17 && Math.abs(c.z) > 7) r.corner += S; else r.corner = 0;
+        if (cxr > ZN.corner && Math.abs(c.z) > ZN.z7) r.corner += S; else r.corner = 0;
         if (r.corner >= 120 && r.corner < 120 + S) { MC.inc('stuckInCorner2s'); G.C.inc('stuckInCorner2s'); }
         if (snaps) { if (cxr > THIRD) snaps.want('attack', 0, t); if (cxr > THIRD && Math.abs(c.z) > 9) snaps.want('wide', 0, t); }
       }
@@ -693,7 +699,7 @@ function svgFrame(f) {
   g += `<rect x="${X(-L)}" y="${Z(-W)}" width="${2 * L * s}" height="${2 * W * s}" fill="none" stroke="#fff" stroke-width="2"/>`;
   g += `<line x1="${X(0)}" y1="${Z(-W)}" x2="${X(0)}" y2="${Z(W)}" stroke="#fff"/><circle cx="${X(0)}" cy="${Z(0)}" r="${5 * s}" fill="none" stroke="#fff"/>`;
   for (const sx of [-1, 1]) {
-    g += `<rect x="${sx < 0 ? X(-L) : X(L - 7)}" y="${Z(-6)}" width="${7 * s}" height="${12 * s}" fill="none" stroke="#fff" stroke-dasharray="4 3"/>`;
+    g += `<rect x="${sx < 0 ? X(-L) : X(L - F.goalArea.depth)}" y="${Z(-F.goalArea.halfWidth)}" width="${F.goalArea.depth * s}" height="${2 * F.goalArea.halfWidth * s}" fill="none" stroke="#fff" stroke-dasharray="4 3"/>`;
     g += `<line x1="${X(sx * THIRD)}" y1="${Z(-W)}" x2="${X(sx * THIRD)}" y2="${Z(W)}" stroke="#ffffff55" stroke-dasharray="2 6"/>`;
     g += `<rect x="${sx < 0 ? X(-L - 2) : X(L)}" y="${Z(-2.75)}" width="${2 * s}" height="${5.5 * s}" fill="#ffffff44" stroke="#fff"/>`;
   }

@@ -12,6 +12,7 @@ import {
   BALANCE, PITCH_DEFAULT, dataReady, getPitch, resolveTeam, resolveKits,
 } from '../data/index.js';
 import { DIFFICULTIES, DEVICES } from '../data/enums.js';
+import { getBall, BALL_DEFAULT } from '../data/balls.js';
 import { hashSeed, makeRng } from '../core/rng.js';
 import { wire } from './events.js';
 import { emptyTimeRequests } from './time.js';
@@ -26,10 +27,12 @@ export const STATE_VERSION = 1;
 const OPT = BALANCE.modes.options;
 const KI = BALANCE.ki;
 const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug'];
-const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro'];
+const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay'];
 const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
 const MODES = ['quick', 'cup', 'practice', 'demo'];
 const CUTINS = ['full', 'short', 'off'];
+// football-2 0단계 C: 골 다시보기 설정 (FEEL F-12). 지금은 sim 이 읽지 않는다 — goal.replayTicks 는 늘 0
+const REPLAYS = ['off', 'goal', 'goalSave'];
 const AUTO_SWITCH = ['always', 'assist', 'off'];
 // 옛 이름 · 뜻 이름도 받는다 (GAMEPLAY_SPEC §2.1): off = 수동, assist = 반자동, always = 자동
 const AUTO_SWITCH_ALIAS = { on: 'always', auto: 'always', semi: 'assist', manual: 'off' };
@@ -110,6 +113,7 @@ function normOptions(o) {
     autoSwitch: pick(auto, AUTO_SWITCH, OPT.autoSwitch === 'on' ? 'always' : OPT.autoSwitch, 'options.autoSwitch'),
     golden: bool(src.golden, true, 'options.golden'),
     intro: bool(src.intro, true, 'options.intro'),
+    replay: pick(src.replay, REPLAYS, 'goal', 'options.replay'),
   };
 }
 
@@ -182,6 +186,8 @@ function makeCore() {
     dbgHits: [],
     dbgSpecial: null,
     dbgSave: -1,
+    // football-2 0단계 C: 이 경기 공의 물리 성격(지금은 늘 'classic' = 모두 1). sim 은 아직 읽지 않는다(P 단계가 cfg.ball 과 함께 잇는다)
+    ballPhys: { ...getBall(BALL_DEFAULT).phys }, // 상태라 얼리지 않은 복사본 (직렬화 · 되감기에 그대로)
   };
 }
 

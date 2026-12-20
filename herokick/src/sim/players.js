@@ -243,6 +243,7 @@ export function makePlayerCore() {
     // 크로스 받을 준비 (actions.js, GAMEPLAY_SPEC §3.6): '' | 'a' | 'b', 누른 틱, 준비한 자리, 스틱으로 풂
     aerArm: '', aerArmT: -1, aerX: 0, aerZ: 0, aerOff: false,
     aimT: -999, // 스틱을 마지막으로 민 simTick (input.latch) — 패스 · 크로스 · 태클 조준이 방향키를 단추와 같은 틱에 놓아도 그 방향을 쓴다
+    paTo: -1, paKind: '', paT: -999, // 마지막 passAim 사건의 받는 사람 · 종류 · simTick (actions.passAimWatch, 사건 간격만 정함)
     aerSeen: -999, // 조종 선수에게 헤딩 · 발리 안내를 마지막으로 보여 준 simTick (rules.hintFor) — 늦은 헤딩 누름이 슬라이딩 · 잽이 되지 않게 (actions.dropLateAerial)
   };
 }
@@ -268,6 +269,10 @@ export function makePlayer(match, team, slotIndex, slot, heroId, isCaptain, ulti
     cmd: { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false },
     prev: 0, hold: { a: 0, b: 0, c: 0, s: 0 }, buf: { a: 0, b: 0, c: 0, s: 0, ult: 0 }, aimX: team === 0 ? 1 : -1, aimZ: 0,
     rec: { goals: 0, assists: 0, shots: 0, passes: 0, steals: 0, hits: 0, knockdowns: 0, saves: 0, perfectDodges: 0, clashWins: 0 },
+    // football-2 0단계 C 상태 칸 (기본값은 동작을 바꾸지 않는다):
+    //   protect 깨끗한 받기 뒤 남은 보호 틱(P2, 지금 늘 0) · pf/pt 이 선수의 퍼펙트 창 [pf, pt] 틱(S1, 지금 BALANCE.shot 의 40/46)
+    //   shield 버티기 자세 0|1(P2, 지금 늘 0) · call 빈 동료 신호 0 없음 | 1 비었음 | 2 침투 (AI 계산의 부산물, 읽기 전용)
+    protect: 0, pf: BALANCE.shot.perfectFrom, pt: BALANCE.shot.perfectTo, shield: 0, call: 0,
     ai: {},
   };
 }

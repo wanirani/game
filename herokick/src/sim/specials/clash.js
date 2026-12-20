@@ -282,7 +282,7 @@ function clashWin(match, p) {
 function saveEvent(match, gk, R, S, kind) {
   const b = match.ball;
   emit(match, 'save', {
-    gk: gk.id, kind: S ? 'special' : kind, by: R.by, special: R.id, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz),
+    gk: gk.id, kind: S ? 'special' : kind, by: R.by, special: R.id, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz), super: false,
   });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
@@ -433,14 +433,14 @@ function perfectReflect(match, S, gk) {
   const vy = Math.min(8, 0.5 * BALANCE.ball.gravityStd * T + 0.2);
   const vel = { x: (dx / dist) * v, y: vy, z: (dz / dist) * v };
   ballFree(match, { x: b.x, y: Math.max(b.y, 1), z: b.z, vx: vel.x, vy: vel.y, vz: vel.z, wx: 0, wy: 0, wz: 0 }, gk.id);
-  b.shot = { by: gk.id, team: gk.team, kind: 'normal', charge: 0, perfect: false, over: false, speed: v, onTarget: true, tick: match.simTick, after: 0, curved: false };
+  b.shot = { by: gk.id, team: gk.team, kind: 'normal', charge: 0, perfect: false, over: false, speed: v, onTarget: true, tick: match.simTick, after: 0, curved: false, style: null, knuckle: false, wobble: 0 };
   match.teams[gk.team].stats.shots += 1;
   match.teams[gk.team].stats.onTarget += 1;
   gk.rec.shots += 1;
   gk.reacq = Math.max(gk.reacq, 12);
   emit(match, 'kick', {
     by: gk.id, team: gk.team, kind: 'shot', foot: 'hand', x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz,
-    speed: Math.hypot(b.vx, b.vy, b.vz), cls: 'kick_shot', mag: 1,
+    speed: Math.hypot(b.vx, b.vy, b.vz), cls: 'kick_shot', mag: 1, band: null,
   });
   if (S) impact(match, S, 'ball', [], b.x, b.y, b.z, power);
 }

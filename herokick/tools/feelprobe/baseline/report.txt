@@ -1,0 +1,189 @@
+# feelprobe 보고서 — 2026-12-20T02:52:38.358Z
+PASS 49 · WARN 11 · FAIL 99 · n/a 13
+
+## sim — AI 대 AI  (9초)
+
+지표          값              PASS              상태        설명
+T1            14.8%           ≤8%               FAIL        비1× 비율 (전역 정지 + 컷인 정지 + 슬로) ÷ play 실틱
+T2            191.7 f/min     ≤100              FAIL        컷인 정지 f/경기분
+T3            122.7 f/min     ≤100              FAIL        전역 정지 f/경기분
+T3b           5.3%            ≥45%              FAIL        전역 정지 중 축구 순간 비율
+T3c           19.15 f/min     ≤8                FAIL        탈취 전역 정지 f/경기분
+T4            102.41 f/min    ≤100              WARN        슬로 틱 f/경기분
+T5            18.53 /flowmin  ≤10               FAIL        6f 이상 끊김 / 흐름분
+T6            15.43 s         ≥18               WARN        끊기지 않는 구간 p50 (시간 가중)
+T7            27.13 /match    ≤12               FAIL        정지 컷인(20f 이상) / 경기
+T8a_first     124 f           ≤75               FAIL        필살 슛 S→발동 p90 (처음)
+T8a_repeat    104 f           ≤57               FAIL        필살 슛 S→발동 p90 (반복)
+T8b_first     240 f           ≤135              FAIL        궁극기 S→발동 p90 (처음)
+T8b_repeat    194 f           ≤99               FAIL        궁극기 S→발동 p90 (반복)
+T8c_nosave    36 f            ≤35               WARN        판정면 → 결과 정지 끝 p90 (세이브 없음)  [판정면 = 필살 슛 뒤 첫 격돌 시작(saveId 없음)·골·세이브·골대 틱]
+T8c_duel      76 f            ≤75               WARN        판정면 → 결과 정지 끝 p90 (필살 세이브 맞대결)  [판정면 = 필살 세이브(saveId) 격돌 시작]
+T8d           76 f            ≤60               WARN        격돌 시작 → 결과 정지 끝 p90
+T8e_nosave    179 f           ≤125              FAIL        필살 1회 흐름 손실 p90 (세이브 없음)  [S 부터 결과 정지 끝까지 1× 가 아닌 실틱]
+T8e_duel      411 f           ≤165              FAIL        필살 1회 흐름 손실 p90 (맞대결)
+T9            2 count         ≤0                FAIL        킥오프 휘슬 뒤 180f 안 필살 발동 (GK 세이브 제외), 전체 횟수
+T10           2.56 s/min      ≤1.5              FAIL        킥오프 정지 초/실분
+T11_on        —               ≤480              n/a         골 틱 → 킥오프 휘슬 p50 (리플레이 켬)  (n/a — needs createMatch 옵션 replay (리플레이 없음))
+T11_off       310 f           ≤300              WARN        골 틱 → 킥오프 휘슬 p50 (리플레이 끔)  [지금 빌드는 리플레이가 없어 끔 기준]
+C1            2.68 /flowmin   3–4               WARN        슛 / 흐름분  [일반 슛 사건만. 필살 슛 1.55/흐름분 별도]
+C2            88.0%           55–70%            FAIL        유효 슛 비율
+C3            0.63 /match     ≥1.5              FAIL        아까운 슛 + 골대 / 경기  [아까운 슛 0.54 (골라인 평면 기하) + 골대 0.08]
+C4            0.21 /match     1–2.5             FAIL        16 m 이상 슛 / 경기
+C5            1.81 /flowmin   1.5–2.5           PASS        세이브 / 흐름분
+C6            0.29 /match     1.5–3             FAIL        퍼펙트 일반 슛(양 팀) / 경기
+C7            0.04 /match     ≥0.5              FAIL        오버헤드 / 경기
+C8_goals      5.29 /match     4–7               PASS        골 / 경기
+C8_spShare    85.0%           ≤50%              FAIL        골 중 필살 골 비중
+C9            67.9%           35–50%            FAIL        필살 슛 성공률  [goal.special 이 있는 골 ÷ 필살 슛·궁극기 발동]
+C10           71.62 s         ≤30               FAIL        슛 없는 가장 긴 구간 p90
+C11           54.2%           15–25%            FAIL        골든골 비율
+P1            10.12 /flowmin  4–7               FAIL        공 주인 바뀜 / 흐름분
+P2            31.6%           ≥30%              PASS        3번 이상 이어진 패스 비율
+P3            34.71 /match    ≥4                PASS        원투 / 경기  [oneTwo 사건]
+P4            1.24 /flowmin   1.5–2.5           WARN        공수 끝에서 끝 전환 / 흐름분
+P5_rate       3.34 /min       4–6               WARN        넉다운 / 경기분
+P5_recover    118.32 f        ≤66               FAIL        넉다운 → 조작 회복 평균
+P7            —               2–6               n/a         '제쳤다' / 경기  (n/a — needs beat 사건)
+regainShot    4.25 s          ≤4                WARN        공을 되찾고 슛까지 p50
+N1            —               ≤2                n/a         T1+T2 배너 / 흐름분  (n/a — needs src/ui/tiers.js (F-16))
+N2            —               1–4               n/a         T3 칭찬 팝업 / 흐름분  (n/a — needs src/ui/tiers.js (F-16))
+N3            —               ≤1                n/a         T4 상황 알림 / 흐름분  (n/a — needs src/ui/tiers.js (F-16))
+N4            —               ≤6                n/a         알림 합계 / 흐름분  (n/a — needs src/ui/tiers.js (F-16))
+
+- nearMiss 사건 없음 → 아까운 슛은 골라인 평면 기하로 셈 (골대 밖 1.5 m · 크로스바 위 0.9 m 안)
+- edge 사건 없음 → T8c 판정면은 결과 사건 틱
+
+## browser — 키보드 스크립트  (346초)
+
+지표                       값                                          PASS                                    상태        설명
+R1 pass_tap                3 f                                         ≤2f                                     FAIL        입력 → 첫 반응
+R2 pass_tap                2 f                                         ≤3f                                     PASS        입력 → 접촉 (뗌)
+R3 pass_tap                L1 · 0px · 0° · 섬광 - · 소리 1             L1 · 0px · 0° · 킥 0 · 섬광 - ±20%      PASS        조리표 kick_pass
+R1 pass_long               4 f                                         ≤2f                                     FAIL        입력 → 첫 반응
+R2 pass_long               2 f                                         ≤3f                                     PASS        입력 → 접촉 (뗌)
+R3 pass_long               L1 · 4.6px · 0° · 섬광 - · 소리 1           L1 · 0px · 0° · 킥 0 · 섬광 - ±20%      FAIL        조리표 kick_pass  [흔들림 4.6px (0)]
+R1 cross                   6 f                                         ≤2f                                     FAIL        입력 → 첫 반응
+R2 cross                   2 f                                         ≤3f                                     PASS        입력 → 접촉 (뗌)
+R3 cross                   L1 · 0px · 0° · 섬광 - · 소리 1             L1 · 0px · 0° · 킥 0 · 섬광 - ±20%      PASS        조리표 kick_pass
+R1 shot_tap                0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 shot_tap                5 f                                         ≤5f                                     PASS        입력 → 접촉 (뗌)
+R3 shot_tap                L2 · 3.9px · 0° · 섬광 1/3 · 소리 1         L2 · 3px · 0° · 킥 0 · 섬광 0.8/2 ±20%  FAIL        조리표 kick_shot_tap  [흔들림 3.9px (3), 섬광 세기 1 (0.8)]
+R1 shot_half               0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 shot_half               5 f                                         ≤5f                                     PASS        입력 → 접촉 (뗌)
+R3 shot_half               G4 · 6.2px · 0° · 섬광 1/3 · 소리 1         G3 · 6px · -1° · 킥 2 · 섬광 1/3 ±20%   FAIL        조리표 kick_shot_half  [정지 G4 (G3), 줌 빠짐(-1°), 카메라 킥 빠짐(2px, camera.kick 없음)]
+R1 shot_perfect            0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 shot_perfect            5 f                                         ≤5f                                     PASS        입력 → 접촉 (뗌)
+R3 shot_perfect            G6 · 12.1px · 0° · 섬광 0.12/3 · 소리 2     G8 · 16px · -4° · 킥 4 · 섬광 0.15/3 ±20%FAIL        조리표 kick_perfect  [정지 G6 (G8), 흔들림 12.1px (16), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음)]
+R9 width                   64 px                                       ≥72px                                   FAIL        슛 게이지 막대 폭
+R9 zone0                   예                                          예                                      PASS        금색 칸이 0f부터 보이는가
+R9 ching                   소리 없음                                   같음                                    FAIL        '칭' 소리 틱 = 퍼펙트 진입 틱
+R1 shot_full               0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 shot_full               5 f                                         ≤5f                                     PASS        입력 → 접촉 (뗌)
+R3 shot_full               G4 · 9.7px · 0° · 섬광 1/3 · 소리 1         G5 · 11px · -2.5° · 킥 3 · 섬광 1/3 ±20%FAIL        조리표 kick_shot_full  [줌 빠짐(-2.5°), 카메라 킥 빠짐(3px, camera.kick 없음)]
+R1 shot_over               0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 shot_over               5 f                                         ≤5f                                     PASS        입력 → 접촉 (뗌)
+R3 shot_over               G1 · 9.9px · 0° · 섬광 1/3 · 소리 1         G4 · 9px · -1.5° · 킥 2 · 섬광 1/3 ±20% FAIL        조리표 kick_shot_over  [정지 G1 (G4), 줌 빠짐(-1.5°), 카메라 킥 빠짐(2px, camera.kick 없음)]
+R9 over                    아니오                                      예                                      FAIL        오버 깜빡
+R1 header_shot             0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R3 header_shot             G4 · 5.6px · 0° · 섬광 1/2 · 소리 2         G4 · 8px · -2° · 킥 2 · 섬광 1/3 ±20%   FAIL        조리표 header_shot  [흔들림 5.6px (8), 줌 빠짐(-2°), 카메라 킥 빠짐(2px, camera.kick 없음)]
+R1 volley                  0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R3 volley                  G5 · 8.2px · 0° · 섬광 1/3 · 소리 2         G6 · 10px · -3° · 킥 3 · 섬광 1/3 ±20%  FAIL        조리표 volley  [줌 빠짐(-3°), 카메라 킥 빠짐(3px, camera.kick 없음)]
+R1 overhead                0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R3 overhead                G5 · 8.6px · 0° · 섬광 - · 소리 1           G8 · 14px · -4° · 킥 4 · 섬광 0.12/3 ±20%FAIL        조리표 overhead  [정지 G5 (G8), 흔들림 8.6px (14), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음), 섬광 빠짐(screen/0.12/3), 글자 빠짐(오버헤드!)]
+R1 clear                   0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 clear                   5 f                                         ≤5f                                     PASS        입력 → 접촉 (뗌)
+R3 clear                   L3 · 5.1px · 0° · 섬광 - · 소리 1           L2 · 2px · 0° · 킥 0 · 섬광 - ±20%      FAIL        조리표 kick_clear  [정지 L3 (L2), 흔들림 5.1px (2)]
+R1 slide_clean             0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 slide_clean             11 f                                        ≤12f                                    PASS        입력 → 접촉 (누름)
+R3 slide_clean             G8 · 12.3px · 0° · 섬광 0.08/3 · 소리 1     G5 · 10px · -2° · 킥 3 · 섬광 1/3 ±20%  FAIL        조리표 tackle_clean  [정지 G8 (G5), 흔들림 12.3px (10), 줌 빠짐(-2°), 카메라 킥 빠짐(3px, camera.kick 없음), 섬광 세기 0.08 (1)]
+R1 slide_hit               0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 slide_hit               7 f                                         ≤12f                                    PASS        입력 → 접촉 (누름)
+R3 slide_hit               G8 · 8px · 0° · 섬광 0.08/3 · 소리 2        G8 · 12px · -3° · 킥 4 · 섬광 0.08/3 ±20%FAIL        조리표 heavy  [흔들림 8px (12), 줌 빠짐(-3°), 카메라 킥 빠짐(4px, camera.kick 없음)]
+R1 barge                   0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 barge                   7 f                                         ≤7f                                     PASS        입력 → 접촉 (누름)
+R3 barge                   G8 · 11.4px · 0° · 섬광 0.08/3 · 소리 3     G8 · 12px · -3° · 킥 4 · 섬광 0.08/3 ±20%FAIL        조리표 heavy  [줌 빠짐(-3°), 카메라 킥 빠짐(4px, camera.kick 없음)]
+R1 combo3                  0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 combo3                  27 f                                        ≤4f                                     FAIL        입력 → 접촉 (누름)
+R3 combo3                  G8 · 9.8px · 0° · 섬광 0.08/3 · 소리 2      G9 · 12px · -3° · 킥 4 · 섬광 0.08/3 ±20%FAIL        조리표 heavy3  [줌 빠짐(-3°), 카메라 킥 빠짐(4px, camera.kick 없음)]
+R3 gk_catch                G4 · 3.3px · 0° · 섬광 - · 소리 2           G5 · 8px · -2° · 킥 2 · 섬광 1/2 ±20%   FAIL        조리표 gk_catch  [흔들림 3.3px (8), 줌 빠짐(-2°), 카메라 킥 빠짐(2px, camera.kick 없음), 섬광 빠짐(glove/1/2), 글자 빠짐(선방!)]
+R3 gk_parry                G5 · 6.5px · 0° · 섬광 1/3 · 소리 2         G6 · 11px · -2.5° · 킥 3 · 섬광 1/3 ±20%FAIL        조리표 gk_parry  [흔들림 6.5px (11), 줌 빠짐(-2.5°), 카메라 킥 빠짐(3px, camera.kick 없음), 글자 빠짐(쳐냈다!)]
+R3 gk_block                —                                           ±20%                                    n/a         케이스 gk_block  (n/a — needs save{kind:'block'} · gk_block cls (몸막기 장면을 만들 scenario 없음))
+R3 smother                 —                                           ±20%                                    n/a         케이스 smother  (n/a — needs save{kind:'smother'} 를 결정적으로 만들 scenario)
+R3 post                    G4 · 5.8px · 0° · 섬광 0.06/2 · 소리 3      G6 · 12px · -3° · 킥 3 · 섬광 0.08/2 ±20%FAIL        조리표 post  [정지 G4 (G6), 흔들림 5.8px (12), 줌 빠짐(-3°), 카메라 킥 빠짐(3px, camera.kick 없음), 섬광 세기 0.06 (0.08)]
+R3 near_miss               0 · 0.8px · 0° · 섬광 - · 소리 2            0 · 0px · -1.5° · 킥 0 · 섬광 - ±20%    FAIL        조리표 near_miss  [흔들림 0.8px (0), 줌 빠짐(-1.5°), 관중 빠짐(아아~ 1.2 s), 글자 빠짐(아깝다!)]
+R3 chip                    —                                           ±20%                                    n/a         케이스 chip  (n/a — needs shot{style:'chip'} (칩슛 입력))
+R10 freeze_tap             3 f                                         ≤3f                                     PASS        정지 풀린 틱 → 패스 kick
+R10 freeze_tap click       —                                           ≤2f                                     FAIL        정지 중 누름 → 딸깍 소리 · 아이콘  [정지 중 반응 소리 없음]
+R10 freeze_hold            through                                     땅볼(ground/firm)                       PASS        42f 정지 내내 누름 → 나간 패스 종류
+R10 freeze_hold click      —                                           ≤2f                                     FAIL        정지 중 누름 → 딸깍 소리 · 아이콘  [정지 중 반응 소리 없음]
+R3 one_two                 —                                           ±20%                                    n/a         케이스 one_two  (n/a — needs oneTwo 사건 · passAim (원투 예약 F-20))
+R3 feint                   —                                           ±20%                                    n/a         케이스 feint  (n/a — needs beat 사건 · 페인트 입력 (F-21))
+R1 special_shot            0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 special_shot            117 f                                       ≤75f                                    FAIL        입력 → 접촉 (누름)
+R3 special_shot            G12 · 72.4px · 0° · 섬광 0.7/4 · 소리 3     G10 · 16px · -4° · 킥 4 · 섬광 0.5/4 ±20%FAIL        조리표 special_release_shot  [흔들림 72.4px (16), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음), 섬광 세기 0.7 (0.5)]
+R1 ultimate                0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R2 ultimate                240 f                                       ≤135f                                   FAIL        입력 → 접촉 (누름)
+R3 ultimate                G12 · 70.2px · -4.06° · 섬광 0.7/4 · 소리 4 G10 · 16px · -4° · 킥 4 · 섬광 0.5/4 ±20%FAIL        조리표 special_release_shot  [흔들림 70.2px (16), 카메라 킥 빠짐(4px, camera.kick 없음), 섬광 세기 0.7 (0.5)]
+R3 clash                   G15 · 115.9px · -4.57° · 섬광 1/6 · 소리 4  G15 · 24px · -6° · 킥 6 · 섬광 0.6/6 ±20%FAIL        조리표 clash  [흔들림 115.9px (24), 줌 -4.57° (-6), 카메라 킥 빠짐(6px, camera.kick 없음), 섬광 세기 1 (0.6)]
+R1 goal                    0 f                                         ≤2f                                     PASS        입력 → 첫 반응
+R3 goal                    G10 · 24.2px · 0° · 섬광 0.3/6 · 소리 4     G10 · 16px · -5° · 킥 0 · 섬광 0.3/6 ±20%FAIL        조리표 goal  [흔들림 24.2px (16), 줌 빠짐(-5°)]
+R6 goal                    7/10 · 7.9px · 7                            모두 · ≥8px · 0                         FAIL        골 정지 프레임: 공·그물 화면 안 / 공 px / 블렌드
+R3 result_flow             —                                           ±20%                                    n/a         케이스 result_flow  (n/a — needs 결과 화면 흐름 F-38 (auto=match 는 결과 → 다시 하기 화면을 거치지 않음))
+R3 shot_perfect@broadcast  G6 · 10.9px · 0° · 섬광 0.12/3 · 소리 2     G8 · 16px · -4° · 킥 4 · 섬광 0.15/3 ±20%FAIL        조리표 kick_perfect  [정지 G6 (G8), 흔들림 10.9px (16), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음)]
+R3 gk_catch@broadcast      G4 · 2.9px · 0° · 섬광 - · 소리 2           G5 · 8px · -2° · 킥 2 · 섬광 1/2 ±20%   FAIL        조리표 gk_catch  [흔들림 2.9px (8), 줌 빠짐(-2°), 카메라 킥 빠짐(2px, camera.kick 없음), 섬광 빠짐(glove/1/2), 글자 빠짐(선방!)]
+R3 goal@broadcast          G10 · 18.8px · 0° · 섬광 0.3/6 · 소리 5     G10 · 16px · -5° · 킥 0 · 섬광 0.3/6 ±20%FAIL        조리표 goal  [줌 빠짐(-5°)]
+R6 goal@broadcast          5/10 · 5.7px · 7                            모두 · ≥8px · 0                         FAIL        골 정지 프레임: 공·그물 화면 안 / 공 px / 블렌드
+R3 shot_perfect@close      G6 · 14.3px · 0° · 섬광 0.12/3 · 소리 2     G8 · 16px · -4° · 킥 4 · 섬광 0.15/3 ±20%FAIL        조리표 kick_perfect  [정지 G6 (G8), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음)]
+R3 gk_catch@close          G4 · 4.3px · 0° · 섬광 - · 소리 2           G5 · 8px · -2° · 킥 2 · 섬광 1/2 ±20%   FAIL        조리표 gk_catch  [흔들림 4.3px (8), 줌 빠짐(-2°), 카메라 킥 빠짐(2px, camera.kick 없음), 섬광 빠짐(glove/1/2), 글자 빠짐(선방!)]
+R3 goal@close              G10 · 26px · 0° · 섬광 0.3/6 · 소리 5       G10 · 16px · -5° · 킥 0 · 섬광 0.3/6 ±20%FAIL        조리표 goal  [흔들림 26px (16), 줌 빠짐(-5°)]
+R6 goal@close              4/10 · 10.3px · 7                           모두 · ≥8px · 0                         FAIL        골 정지 프레임: 공·그물 화면 안 / 공 px / 블렌드
+R4 shot_perfect            93.4 px                                     ≥43px                                   PASS        연출 크기 (A 티어, 글자·팝업 DOM 높이)
+R4 overhead                0 px                                        ≥43px                                   FAIL        연출 크기 (A 티어, 글자·팝업 DOM 높이)  [글자·팝업 없음]
+R4 post                    96.2 px                                     ≥43px                                   PASS        연출 크기 (A 티어, 글자·팝업 DOM 높이)
+R4 near_miss               0 px                                        ≥43px                                   FAIL        연출 크기 (A 티어, 글자·팝업 DOM 높이)  [글자·팝업 없음]
+R4 special_shot            134.7 px                                    ≥43px                                   PASS        연출 크기 (A 티어, 글자·팝업 DOM 높이)
+R4 ultimate                131 px                                      ≥43px                                   PASS        연출 크기 (A 티어, 글자·팝업 DOM 높이)
+R4 clash                   116.4 px                                    ≥72px                                   PASS        연출 크기 (S 티어, 글자·팝업 DOM 높이)
+R4 goal                    163.5 px                                    ≥72px                                   PASS        연출 크기 (S 티어, 글자·팝업 DOM 높이)
+R4 shot_perfect@broadcast  93.2 px                                     ≥43px                                   PASS        연출 크기 (A 티어, 글자·팝업 DOM 높이)
+R4 goal@broadcast          163.5 px                                    ≥72px                                   PASS        연출 크기 (S 티어, 글자·팝업 DOM 높이)
+R4 shot_perfect@close      97.6 px                                     ≥43px                                   PASS        연출 크기 (A 티어, 글자·팝업 DOM 높이)
+R4 goal@close              163.5 px                                    ≥72px                                   PASS        연출 크기 (S 티어, 글자·팝업 DOM 높이)
+R5                         70.0%                                       100%                                    FAIL        관중 2단 (기대 → 1.5초 안 결과)  [shot_over[기대 없음 → post+crowd_gasp], post[기대 없음 → post+crowd_gasp], near_miss[기대 없음 → 결과 없음]]
+R7                         3 count                                     ≤2                                      FAIL        FOV 안정 (60f 창 안 방향 바뀜, 격돌 제외)  [ultimate:3]
+R8                         1 / 2                                       ≤0.6 / ≤3                               FAIL        전체 화면 섬광 세기 최대 / 초당 횟수 최대  [special_shot:0.7, special_shot:0.7, special_shot:1, ultimate:0.7, ultimate:0.7, clash:0.7, clash:0.7, clash:1]
+R11                        —                                           ≤2번 · ≤5초 · 4단계                     n/a         결과 흐름 (버튼 수 · 다시 하기 → 휘슬 · 4단계 소리)  (n/a — needs 결과 화면 흐름 F-38 (auto=match 는 결과 → 다시 하기 화면을 거치지 않음))
+P6                         0.88초 / 36%                                ≥3초 / ≥70%                             WARN        사람 지표 봇 (60초, 경고만)  [소유 10번 · 패스 4/11]
+
+## audio — 오프라인 렌더  (13초)
+
+지표                  값                      PASS              상태        설명
+A3                    16 count                0                 FAIL        빠진 소리 0  [빠짐: net, gkDive, getup, shotCharged{start}, shotCharged{perfect}, shotCharged{over}, shotCharged{auto}, shotCharged{cancel}, curve, loose, touch, edge, passAim, oneTwo, beat, shot{style:'chip'}]
+A1 kick_shot_half     -B-                     클릭·바디·꼬리    FAIL        3층 · kick_hard  [빠짐: 클릭·꼬리 · click 0.004 body 1 tail -167.5 dB]
+A1 kick_shot_full     -B-                     클릭·바디·꼬리    FAIL        3층 · kick_hard  [빠짐: 클릭·꼬리 · click 0.004 body 1 tail -168.5 dB]
+A1 kick_shot_over     -B-                     클릭·바디·꼬리    FAIL        3층 · kick_hard  [빠짐: 클릭·꼬리 · click 0.004 body 1 tail -168.8 dB]
+A1 kick_perfect       ---                     클릭·바디·꼬리    FAIL        3층 · kick_perfect  [빠짐: 클릭·바디·꼬리 · click 0.012 body 0.001 tail -60.1 dB]
+A1 volley             ---                     클릭·바디·꼬리    FAIL        3층 · kick_volley  [빠짐: 클릭·바디·꼬리 · click 0.004 body 0.03 tail -167.8 dB]
+A1 overhead           ---                     클릭·바디·꼬리    FAIL        3층 · kick_volley  [빠짐: 클릭·바디·꼬리 · click 0.004 body 0.03 tail -167.8 dB]
+A1 header_shot        -B-                     클릭·바디·꼬리    FAIL        3층 · head  [빠짐: 클릭·꼬리 · click 0 body 0.983 tail -164.7 dB]
+A1 steal              C--                     클릭·바디·꼬리    FAIL        3층 · steal  [빠짐: 바디·꼬리 · click 0.165 body 0.001 tail -149.6 dB]
+A1 tackle_clean       C--                     클릭·바디·꼬리    FAIL        3층 · steal  [빠짐: 바디·꼬리 · click 0.165 body 0.001 tail -149.6 dB]
+A1 body_block         -B-                     클릭·바디·꼬리    FAIL        3층 · block_thud  [빠짐: 클릭·꼬리 · click 0 body 0.919 tail -170.1 dB]
+A1 gk_block           -B-                     클릭·바디·꼬리    FAIL        3층 · block_thud  [빠짐: 클릭·꼬리 · click 0 body 0.919 tail -170.1 dB]
+A1 gk_catch           -B-                     클릭·바디·꼬리    FAIL        3층 · catch_thump  [빠짐: 클릭·꼬리 · click 0.003 body 0.999 tail -167.6 dB]
+A1 gk_parry           CB-                     클릭·바디·꼬리    FAIL        3층 · parry_slap  [빠짐: 꼬리 · click 0.064 body 0.826 tail -163.4 dB]
+A1 post               C-T                     클릭·바디·꼬리    FAIL        3층 · post_clang  [빠짐: 바디 · click 0.175 body 0 tail -26.2 dB]
+A1 heavy              -B-                     클릭·바디·꼬리    FAIL        3층 · hit_heavy  [빠짐: 클릭·꼬리 · click 0.01 body 0.995 tail -57.7 dB]
+A1 counter            -B-                     클릭·바디·꼬리    FAIL        3층 · hit_counter  [빠짐: 클릭·꼬리 · click 0.01 body 0.627 tail -45.5 dB]
+A1 special_release    -BT                     클릭·바디·꼬리    FAIL        3층 · sp_launch_fire+sp_imp_burst  [빠짐: 클릭 · click 0.017 body 0.392 tail -20.5 dB]
+A1 clash              -BT                     클릭·바디·꼬리    FAIL        3층 · clash  [빠짐: 클릭 · click 0.024 body 0.651 tail -26.2 dB]
+A1 goal               -B-                     클릭·바디·꼬리    FAIL        3층 · goal_net  [빠짐: 클릭·꼬리 · click 0.008 body 0.847 tail -36.8 dB]
+A2 shot tap-half      주파수 0% · 길이 0%     ≥12% 또는 ≥25%    FAIL        단계 구분 (kick_hard / kick_hard)
+A2 shot half-full     주파수 0% · 길이 0%     ≥12% 또는 ≥25%    FAIL        단계 구분 (kick_hard / kick_hard)
+A2 shot full-over     주파수 0% · 길이 0%     ≥12% 또는 ≥25%    FAIL        단계 구분 (kick_hard / kick_hard)
+A2 shot over-perfect  주파수 0% · 길이 217%   ≥12% 또는 ≥25%    PASS        단계 구분 (kick_hard / kick_perfect)
+A2 perfect ping       2401 Hz                 2000–3000 Hz      PASS        퍼펙트 2–3 kHz 핑 봉우리
+A2 pass ground-firm   주파수 0% · 길이 0%     ≥12% 또는 ≥25%    FAIL        단계 구분 (kick_soft / kick_soft)
+A2 pass firm-through  주파수 0% · 길이 0%     ≥12% 또는 ≥25%    FAIL        단계 구분 (kick_soft / kick_soft)
+A2 pass through-lob   주파수 0% · 길이 0%     ≥12% 또는 ≥25%    FAIL        단계 구분 (kick_soft / kick_soft)

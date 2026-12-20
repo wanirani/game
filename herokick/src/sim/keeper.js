@@ -60,7 +60,7 @@ function shotAgainst(match, gk) {
 /** shot = 막은 상대 슛(match.ball.shot 을 비우기 전에 잡아 둔 것) 또는 null. by = 슛이 없을 때의 상대(덮치기) */
 function saveEvent(match, gk, kind, shot, speed, by = -1) {
   const b = match.ball;
-  emit(match, 'save', { gk: gk.id, kind, by: shot ? shot.by : by, special: null, x: b.x, y: b.y, z: b.z, speed });
+  emit(match, 'save', { gk: gk.id, kind, by: shot ? shot.by : by, special: null, x: b.x, y: b.y, z: b.z, speed, super: false }); // super: S6(FEEL F-08)가 채운다
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
   // 슛을 찰 때의 예측(onTarget)이 빗나감이었어도 골키퍼가 막아야 했던 슛은 유효 슛으로 센다 — 결과 화면의 "선방 ≤ 상대 유효 슛 (+ 덮치기)"
@@ -285,7 +285,7 @@ export function releaseKeeperKick(match, p) {
     const v = GK.throwBall.speed;
     b.y = ballRadius(b);
     ballKick(match, p, { x: ux * v, y: 0, z: uz * v }, null, { kind: 'gkThrow', foot: 'hand', cls: 'kick_pass', mag: null });
-    b.pass = { from: p.id, to: a.to, kind: 'gkThrow', tick: match.simTick };
+    b.pass = { from: p.id, to: a.to, kind: 'gkThrow', tick: match.simTick, kickX: b.x, kickZ: b.z, kickTick: match.simTick };
     emit(match, 'pass', { by: p.id, to: a.to, kind: 'gkThrow', x: b.x, y: b.y, z: b.z, tx, tz, speed: v, oneTouch: false });
     match.teams[p.team].stats.passes += 1;
     p.rec.passes += 1;
@@ -295,7 +295,7 @@ export function releaseKeeperKick(match, p) {
   const th = GK.punt.angle;
   const v = lobSpeed(match, d, th, GK.punt.speedMax);
   const h = v * Math.cos(th);
-  ballKick(match, p, { x: ux * h, y: v * Math.sin(th), z: uz * h }, { x: -uz * 6, y: 0, z: ux * 6 }, { kind: 'gkPunt', foot: 'R', cls: 'kick_shot', mag: 0.6 });
+  ballKick(match, p, { x: ux * h, y: v * Math.sin(th), z: uz * h }, { x: -uz * 6, y: 0, z: ux * 6 }, { kind: 'gkPunt', foot: 'R', cls: 'kick_clear', feelCls: 'kick_shot', mag: 0.6 }); // 사건 cls 는 kick_clear(FEEL S0), 히트스톱은 옛 kick_shot
 }
 
 /** 골든골 3단계 · 단계 전환에서 들고 있던 공을 손 자리에 놓는다 (20.7절). 사건은 내지 않는다. */

@@ -393,10 +393,11 @@ function scoreGoal(match) {
   for (const p of match.players) if (p.team === defending) addKi(match, p, KI.concede, 'concede');
   applyFeel(match, 'goal', { ball: true });
   const speed = Math.hypot(b.vx, b.vy, b.vz);
-  match.goal = { team, scorer, assist, own, special, tick: match.simTick, x: b.x, y: b.y, z: b.z };
+  const replayTicks = BALANCE.match.goal.replayTicks; // football-2 0단계 C: 0 = 다시보기 없음(지금과 같음). P5 F-12 가 options.replay 로 채운다
+  match.goal = { team, scorer, assist, own, special, tick: match.simTick, x: b.x, y: b.y, z: b.z, replayTicks };
   emit(match, 'goal', {
     team, scorer, assist, own, special, score: [match.score[0], match.score[1]], golden: match.period === 3, period: match.period,
-    x: b.x, y: b.y, z: b.z, speed, cls: 'goal',
+    x: b.x, y: b.y, z: b.z, speed, cls: 'goal', replayTicks,
   });
   emit(match, 'whistle', { kind: 'goal' });
   match.kickoffTeam = defending;

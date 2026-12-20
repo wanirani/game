@@ -1,0 +1,3790 @@
+{
+ "tool": "feelprobe",
+ "when": "2026-12-20T02:52:38.358Z",
+ "mode": "all",
+ "args": {
+  "_": [
+   "all"
+  ],
+  "out": ".work/feelprobe/base"
+ },
+ "totalSec": 367.207,
+ "counts": {
+  "PASS": 49,
+  "WARN": 11,
+  "FAIL": 99,
+  "na": 13
+ },
+ "sections": [
+  {
+   "mode": "sim",
+   "title": "sim — AI 대 AI",
+   "metrics": [
+    {
+     "id": "T1",
+     "label": "비1× 비율 (전역 정지 + 컷인 정지 + 슬로) ÷ play 실틱",
+     "unit": "ratio",
+     "ref": "1.5",
+     "value": 0.1485,
+     "pass": [
+      null,
+      0.08
+     ],
+     "warn": [
+      null,
+      0.1
+     ],
+     "passText": "≤0.08",
+     "status": "FAIL"
+    },
+    {
+     "id": "T2",
+     "label": "컷인 정지 f/경기분",
+     "unit": "f/min",
+     "ref": "1.5",
+     "value": 191.7025,
+     "pass": [
+      null,
+      100
+     ],
+     "warn": [
+      null,
+      130
+     ],
+     "passText": "≤100",
+     "status": "FAIL"
+    },
+    {
+     "id": "T3",
+     "label": "전역 정지 f/경기분",
+     "unit": "f/min",
+     "ref": "1.5",
+     "value": 122.7039,
+     "pass": [
+      null,
+      100
+     ],
+     "warn": [
+      null,
+      120
+     ],
+     "passText": "≤100",
+     "status": "FAIL"
+    },
+    {
+     "id": "T3b",
+     "label": "전역 정지 중 축구 순간 비율",
+     "unit": "ratio",
+     "ref": "1.5",
+     "value": 0.0527,
+     "pass": [
+      0.45,
+      null
+     ],
+     "warn": [
+      0.35,
+      null
+     ],
+     "passText": "≥0.45",
+     "status": "FAIL"
+    },
+    {
+     "id": "T3c",
+     "label": "탈취 전역 정지 f/경기분",
+     "unit": "f/min",
+     "ref": "1.5",
+     "value": 19.1549,
+     "pass": [
+      null,
+      8
+     ],
+     "warn": [
+      null,
+      12
+     ],
+     "passText": "≤8",
+     "status": "FAIL"
+    },
+    {
+     "id": "T4",
+     "label": "슬로 틱 f/경기분",
+     "unit": "f/min",
+     "ref": "1.5",
+     "value": 102.4081,
+     "pass": [
+      null,
+      100
+     ],
+     "warn": [
+      null,
+      120
+     ],
+     "passText": "≤100",
+     "status": "WARN"
+    },
+    {
+     "id": "T5",
+     "label": "6f 이상 끊김 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.5",
+     "value": 18.5339,
+     "pass": [
+      null,
+      10
+     ],
+     "warn": [
+      null,
+      13
+     ],
+     "passText": "≤10",
+     "status": "FAIL"
+    },
+    {
+     "id": "T6",
+     "label": "끊기지 않는 구간 p50 (시간 가중)",
+     "unit": "s",
+     "ref": "1.5",
+     "value": 15.4333,
+     "pass": [
+      18,
+      null
+     ],
+     "warn": [
+      14,
+      null
+     ],
+     "passText": "≥18",
+     "status": "WARN"
+    },
+    {
+     "id": "T7",
+     "label": "정지 컷인(20f 이상) / 경기",
+     "unit": "/match",
+     "ref": "1.5",
+     "value": 27.125,
+     "pass": [
+      null,
+      12
+     ],
+     "warn": [
+      null,
+      15
+     ],
+     "passText": "≤12",
+     "status": "FAIL"
+    },
+    {
+     "id": "T8a_first",
+     "label": "필살 슛 S→발동 p90 (처음)",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 124,
+     "pass": [
+      null,
+      75
+     ],
+     "warn": [
+      null,
+      90
+     ],
+     "passText": "≤75",
+     "status": "FAIL",
+     "n": 59
+    },
+    {
+     "id": "T8a_repeat",
+     "label": "필살 슛 S→발동 p90 (반복)",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 104,
+     "pass": [
+      null,
+      57
+     ],
+     "warn": [
+      null,
+      68.4
+     ],
+     "passText": "≤57",
+     "status": "FAIL",
+     "n": 36
+    },
+    {
+     "id": "T8b_first",
+     "label": "궁극기 S→발동 p90 (처음)",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 240,
+     "pass": [
+      null,
+      135
+     ],
+     "warn": [
+      null,
+      162
+     ],
+     "passText": "≤135",
+     "status": "FAIL",
+     "n": 42
+    },
+    {
+     "id": "T8b_repeat",
+     "label": "궁극기 S→발동 p90 (반복)",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 194,
+     "pass": [
+      null,
+      99
+     ],
+     "warn": [
+      null,
+      118.8
+     ],
+     "passText": "≤99",
+     "status": "FAIL",
+     "n": 22
+    },
+    {
+     "id": "T8c_nosave",
+     "label": "판정면 → 결과 정지 끝 p90 (세이브 없음)",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 36,
+     "pass": [
+      null,
+      35
+     ],
+     "warn": [
+      null,
+      42
+     ],
+     "passText": "≤35",
+     "status": "WARN",
+     "n": 61,
+     "note": "판정면 = 필살 슛 뒤 첫 격돌 시작(saveId 없음)·골·세이브·골대 틱"
+    },
+    {
+     "id": "T8c_duel",
+     "label": "판정면 → 결과 정지 끝 p90 (필살 세이브 맞대결)",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 76,
+     "pass": [
+      null,
+      75
+     ],
+     "warn": [
+      null,
+      90
+     ],
+     "passText": "≤75",
+     "status": "WARN",
+     "n": 98,
+     "note": "판정면 = 필살 세이브(saveId) 격돌 시작"
+    },
+    {
+     "id": "T8d",
+     "label": "격돌 시작 → 결과 정지 끝 p90",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 76,
+     "pass": [
+      null,
+      60
+     ],
+     "warn": [
+      null,
+      90
+     ],
+     "passText": "≤60",
+     "status": "WARN",
+     "n": 159
+    },
+    {
+     "id": "T8e_nosave",
+     "label": "필살 1회 흐름 손실 p90 (세이브 없음)",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 179,
+     "pass": [
+      null,
+      125
+     ],
+     "warn": [
+      null,
+      143.75
+     ],
+     "passText": "≤125",
+     "status": "FAIL",
+     "n": 61,
+     "note": "S 부터 결과 정지 끝까지 1× 가 아닌 실틱"
+    },
+    {
+     "id": "T8e_duel",
+     "label": "필살 1회 흐름 손실 p90 (맞대결)",
+     "unit": "f",
+     "ref": "1.5",
+     "value": 411,
+     "pass": [
+      null,
+      165
+     ],
+     "warn": [
+      null,
+      189.75
+     ],
+     "passText": "≤165",
+     "status": "FAIL",
+     "n": 98
+    },
+    {
+     "id": "T9",
+     "label": "킥오프 휘슬 뒤 180f 안 필살 발동 (GK 세이브 제외), 전체 횟수",
+     "unit": "count",
+     "ref": "1.5",
+     "value": 2,
+     "pass": [
+      null,
+      0
+     ],
+     "warn": [
+      null,
+      0
+     ],
+     "passText": "≤0",
+     "status": "FAIL"
+    },
+    {
+     "id": "T10",
+     "label": "킥오프 정지 초/실분",
+     "unit": "s/min",
+     "ref": "1.5",
+     "value": 2.5569,
+     "pass": [
+      null,
+      1.5
+     ],
+     "warn": [
+      null,
+      2
+     ],
+     "passText": "≤1.5",
+     "status": "FAIL"
+    },
+    {
+     "id": "T11_on",
+     "label": "골 틱 → 킥오프 휘슬 p50 (리플레이 켬)",
+     "unit": "f",
+     "ref": "1.5 · 1.7",
+     "value": null,
+     "pass": [
+      null,
+      480
+     ],
+     "warn": [
+      null,
+      528
+     ],
+     "passText": "≤480",
+     "status": "n/a — needs createMatch 옵션 replay (리플레이 없음)",
+     "na": "createMatch 옵션 replay (리플레이 없음)"
+    },
+    {
+     "id": "T11_off",
+     "label": "골 틱 → 킥오프 휘슬 p50 (리플레이 끔)",
+     "unit": "f",
+     "ref": "1.5 · 1.7",
+     "value": 310,
+     "pass": [
+      null,
+      300
+     ],
+     "warn": [
+      null,
+      330
+     ],
+     "passText": "≤300",
+     "status": "WARN",
+     "n": 114,
+     "note": "지금 빌드는 리플레이가 없어 끔 기준"
+    },
+    {
+     "id": "C1",
+     "label": "슛 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.6",
+     "value": 2.6839,
+     "pass": [
+      3,
+      4
+     ],
+     "warn": [
+      2.4,
+      4.8
+     ],
+     "passText": "3–4",
+     "status": "WARN",
+     "note": "일반 슛 사건만. 필살 슛 1.55/흐름분 별도"
+    },
+    {
+     "id": "C2",
+     "label": "유효 슛 비율",
+     "unit": "ratio",
+     "ref": "1.6",
+     "value": 0.88,
+     "pass": [
+      0.55,
+      0.7
+     ],
+     "warn": [
+      0.44,
+      0.84
+     ],
+     "passText": "0.55–0.7",
+     "status": "FAIL"
+    },
+    {
+     "id": "C3",
+     "label": "아까운 슛 + 골대 / 경기",
+     "unit": "/match",
+     "ref": "1.6",
+     "value": 0.625,
+     "pass": [
+      1.5,
+      null
+     ],
+     "warn": [
+      1.2,
+      null
+     ],
+     "passText": "≥1.5",
+     "status": "FAIL",
+     "note": "아까운 슛 0.54 (골라인 평면 기하) + 골대 0.08"
+    },
+    {
+     "id": "C4",
+     "label": "16 m 이상 슛 / 경기",
+     "unit": "/match",
+     "ref": "1.6",
+     "value": 0.2083,
+     "pass": [
+      1,
+      2.5
+     ],
+     "warn": [
+      0.8,
+      3
+     ],
+     "passText": "1–2.5",
+     "status": "FAIL",
+     "needs": "shot.dist"
+    },
+    {
+     "id": "C5",
+     "label": "세이브 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.6",
+     "value": 1.8056,
+     "pass": [
+      1.5,
+      2.5
+     ],
+     "warn": [
+      1.2,
+      3
+     ],
+     "passText": "1.5–2.5",
+     "status": "PASS"
+    },
+    {
+     "id": "C6",
+     "label": "퍼펙트 일반 슛(양 팀) / 경기",
+     "unit": "/match",
+     "ref": "1.6",
+     "value": 0.2917,
+     "pass": [
+      1.5,
+      3
+     ],
+     "warn": [
+      1.2,
+      3.6
+     ],
+     "passText": "1.5–3",
+     "status": "FAIL"
+    },
+    {
+     "id": "C7",
+     "label": "오버헤드 / 경기",
+     "unit": "/match",
+     "ref": "1.6",
+     "value": 0.0417,
+     "pass": [
+      0.5,
+      null
+     ],
+     "warn": [
+      0.4,
+      null
+     ],
+     "passText": "≥0.5",
+     "status": "FAIL"
+    },
+    {
+     "id": "C8_goals",
+     "label": "골 / 경기",
+     "unit": "/match",
+     "ref": "1.6",
+     "value": 5.2917,
+     "pass": [
+      4,
+      7
+     ],
+     "warn": [
+      3.2,
+      8.4
+     ],
+     "passText": "4–7",
+     "status": "PASS"
+    },
+    {
+     "id": "C8_spShare",
+     "label": "골 중 필살 골 비중",
+     "unit": "ratio",
+     "ref": "1.6",
+     "value": 0.8504,
+     "pass": [
+      null,
+      0.5
+     ],
+     "warn": [
+      null,
+      0.6
+     ],
+     "passText": "≤0.5",
+     "status": "FAIL"
+    },
+    {
+     "id": "C9",
+     "label": "필살 슛 성공률",
+     "unit": "ratio",
+     "ref": "1.6",
+     "value": 0.6792,
+     "pass": [
+      0.35,
+      0.5
+     ],
+     "warn": [
+      0.28,
+      0.6
+     ],
+     "passText": "0.35–0.5",
+     "status": "FAIL",
+     "note": "goal.special 이 있는 골 ÷ 필살 슛·궁극기 발동"
+    },
+    {
+     "id": "C10",
+     "label": "슛 없는 가장 긴 구간 p90",
+     "unit": "s",
+     "ref": "1.6",
+     "value": 71.6167,
+     "pass": [
+      null,
+      30
+     ],
+     "warn": [
+      null,
+      36
+     ],
+     "passText": "≤30",
+     "status": "FAIL"
+    },
+    {
+     "id": "C11",
+     "label": "골든골 비율",
+     "unit": "ratio",
+     "ref": "1.6",
+     "value": 0.5417,
+     "pass": [
+      0.15,
+      0.25
+     ],
+     "warn": [
+      0.12,
+      0.3
+     ],
+     "passText": "0.15–0.25",
+     "status": "FAIL"
+    },
+    {
+     "id": "P1",
+     "label": "공 주인 바뀜 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.6",
+     "value": 10.1209,
+     "pass": [
+      4,
+      7
+     ],
+     "warn": [
+      3.2,
+      8.4
+     ],
+     "passText": "4–7",
+     "status": "FAIL"
+    },
+    {
+     "id": "P2",
+     "label": "3번 이상 이어진 패스 비율",
+     "unit": "ratio",
+     "ref": "1.6",
+     "value": 0.316,
+     "pass": [
+      0.3,
+      null
+     ],
+     "warn": [
+      0.24,
+      null
+     ],
+     "passText": "≥0.3",
+     "status": "PASS"
+    },
+    {
+     "id": "P3",
+     "label": "원투 / 경기",
+     "unit": "/match",
+     "ref": "1.6",
+     "value": 34.7083,
+     "pass": [
+      4,
+      null
+     ],
+     "warn": [
+      3.2,
+      null
+     ],
+     "passText": "≥4",
+     "status": "PASS",
+     "note": "oneTwo 사건"
+    },
+    {
+     "id": "P4",
+     "label": "공수 끝에서 끝 전환 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.6",
+     "value": 1.2395,
+     "pass": [
+      1.5,
+      2.5
+     ],
+     "warn": [
+      1.2,
+      3
+     ],
+     "passText": "1.5–2.5",
+     "status": "WARN"
+    },
+    {
+     "id": "P5_rate",
+     "label": "넉다운 / 경기분",
+     "unit": "/min",
+     "ref": "1.6",
+     "value": 3.3424,
+     "pass": [
+      4,
+      6
+     ],
+     "warn": [
+      3.2,
+      7.2
+     ],
+     "passText": "4–6",
+     "status": "WARN"
+    },
+    {
+     "id": "P5_recover",
+     "label": "넉다운 → 조작 회복 평균",
+     "unit": "f",
+     "ref": "1.6",
+     "value": 118.3151,
+     "pass": [
+      null,
+      66
+     ],
+     "warn": [
+      null,
+      79.2
+     ],
+     "passText": "≤66",
+     "status": "FAIL",
+     "n": 457
+    },
+    {
+     "id": "P7",
+     "label": "'제쳤다' / 경기",
+     "unit": "/match",
+     "ref": "1.6",
+     "value": null,
+     "pass": [
+      2,
+      6
+     ],
+     "warn": [
+      1.6,
+      7.2
+     ],
+     "passText": "2–6",
+     "status": "n/a — needs beat 사건",
+     "na": "beat 사건"
+    },
+    {
+     "id": "regainShot",
+     "label": "공을 되찾고 슛까지 p50",
+     "unit": "s",
+     "ref": "1.6",
+     "value": 4.25,
+     "pass": [
+      null,
+      4
+     ],
+     "warn": [
+      null,
+      4.8
+     ],
+     "passText": "≤4",
+     "status": "WARN"
+    },
+    {
+     "id": "N1",
+     "label": "T1+T2 배너 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.8",
+     "value": null,
+     "pass": [
+      null,
+      2
+     ],
+     "warn": [
+      null,
+      2.6
+     ],
+     "passText": "≤2",
+     "status": "n/a — needs src/ui/tiers.js (F-16)",
+     "na": "src/ui/tiers.js (F-16)"
+    },
+    {
+     "id": "N2",
+     "label": "T3 칭찬 팝업 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.8",
+     "value": null,
+     "pass": [
+      1,
+      4
+     ],
+     "warn": [
+      1,
+      5.2
+     ],
+     "passText": "1–4",
+     "status": "n/a — needs src/ui/tiers.js (F-16)",
+     "na": "src/ui/tiers.js (F-16)"
+    },
+    {
+     "id": "N3",
+     "label": "T4 상황 알림 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.8",
+     "value": null,
+     "pass": [
+      null,
+      1
+     ],
+     "warn": [
+      null,
+      1.3
+     ],
+     "passText": "≤1",
+     "status": "n/a — needs src/ui/tiers.js (F-16)",
+     "na": "src/ui/tiers.js (F-16)"
+    },
+    {
+     "id": "N4",
+     "label": "알림 합계 / 흐름분",
+     "unit": "/flowmin",
+     "ref": "1.8",
+     "value": null,
+     "pass": [
+      null,
+      6
+     ],
+     "warn": [
+      null,
+      7.8
+     ],
+     "passText": "≤6",
+     "status": "n/a — needs src/ui/tiers.js (F-16)",
+     "na": "src/ui/tiers.js (F-16)"
+    }
+   ],
+   "detail": {
+    "matches": 24,
+    "realMinPerMatch": 5.696979166666666,
+    "flowMinPerMatch": 4.269212962962963,
+    "playMinPerMatch": 5.013877314814815,
+    "cineTicksPerRealMin": {
+     "cutin": 191.7,
+     "clash": 53.1,
+     "timestop": 0.7
+    },
+    "hsCausePerRealMin": {
+     "football": 6.5,
+     "special": 91.7,
+     "steal": 19.2,
+     "other": 5.4
+    },
+    "hsByClsPerRealMin": {
+     "special_release": 46.4,
+     "special_hit": 28,
+     "steal_light": 17.7,
+     "clash": 17.2,
+     "heavy": 4.4,
+     "gk_catch": 2.8,
+     "gk_parry": 1.7,
+     "steal": 1.5,
+     "?": 1,
+     "volley": 1,
+     "kick_perfect": 0.8,
+     "tackle_clean": 0.1,
+     "post": 0.1,
+     "overhead": 0
+    },
+    "specials": {
+     "releases": 638,
+     "perMatch": 26.583333333333332,
+     "spShotsPerMatch": 6.625,
+     "resolutions": 159,
+     "duels": 98
+    },
+    "goals": 5.291666666666667,
+    "shots": 11.458333333333334,
+    "saves": 7.708333333333333,
+    "goalToKickoff": {
+     "n": 114,
+     "p50": 310,
+     "p90": 310
+    },
+    "eventTypesSeen": {
+     "whistle": 350,
+     "phase": 525,
+     "possession": 4117,
+     "kickoff": 175,
+     "touch": 9467,
+     "step": 128479,
+     "kick": 4100,
+     "pass": 3685,
+     "trap": 3513,
+     "passDone": 2693,
+     "oneTwo": 833,
+     "swing": 313,
+     "whiff": 366,
+     "steal": 686,
+     "ballBody": 419,
+     "jostle": 1035,
+     "dodge": 186,
+     "gauge": 1848,
+     "tackle": 66,
+     "hit": 788,
+     "loose": 115,
+     "ballBounce": 1302,
+     "ballWall": 197,
+     "shotCharged": 345,
+     "shot": 275,
+     "special": 3242,
+     "entSpawn": 542,
+     "duel": 21,
+     "entEnd": 542,
+     "knockdown": 457,
+     "getup": 338,
+     "combo": 84,
+     "clash": 318,
+     "goal": 127,
+     "net": 192,
+     "exhausted": 210,
+     "cutback": 130,
+     "jump": 630,
+     "land": 628,
+     "curve": 34,
+     "parry": 93,
+     "save": 185,
+     "gkDive": 96,
+     "summon": 350,
+     "clashMash": 784,
+     "clock": 545,
+     "catch": 109,
+     "ballPost": 2,
+     "golden": 17,
+     "matchEnd": 24,
+     "stun": 57,
+     "stunEnd": 51,
+     "hazard": 1080,
+     "perfectDodge": 1
+    },
+    "perMatch": [
+     {
+      "i": 0,
+      "home": "kor",
+      "away": "jpn",
+      "pitch": "grass",
+      "score": [
+       5,
+       4
+      ],
+      "golden": true,
+      "realSec": 389.7,
+      "flowSec": 269.4,
+      "shots": 15,
+      "spShots": 11,
+      "goals": 9
+     },
+     {
+      "i": 1,
+      "home": "jpn",
+      "away": "eng",
+      "pitch": "dirt",
+      "score": [
+       4,
+       5
+      ],
+      "golden": false,
+      "realSec": 353,
+      "flowSec": 234.3,
+      "shots": 18,
+      "spShots": 9,
+      "goals": 9
+     },
+     {
+      "i": 2,
+      "home": "chn",
+      "away": "egy",
+      "pitch": "beach",
+      "score": [
+       1,
+       2
+      ],
+      "golden": true,
+      "realSec": 331.5,
+      "flowSec": 268.1,
+      "shots": 2,
+      "spShots": 5,
+      "goals": 3
+     },
+     {
+      "i": 3,
+      "home": "fra",
+      "away": "chn",
+      "pitch": "moon",
+      "score": [
+       1,
+       2
+      ],
+      "golden": false,
+      "realSec": 310.3,
+      "flowSec": 236,
+      "shots": 7,
+      "spShots": 7,
+      "goals": 3
+     },
+     {
+      "i": 4,
+      "home": "eng",
+      "away": "ita",
+      "pitch": "ice",
+      "score": [
+       3,
+       2
+      ],
+      "golden": false,
+      "realSec": 308.6,
+      "flowSec": 237.7,
+      "shots": 9,
+      "spShots": 4,
+      "goals": 5
+     },
+     {
+      "i": 5,
+      "home": "ita",
+      "away": "kor",
+      "pitch": "volcano",
+      "score": [
+       4,
+       3
+      ],
+      "golden": true,
+      "realSec": 402.5,
+      "flowSec": 298.9,
+      "shots": 13,
+      "spShots": 7,
+      "goals": 7
+     },
+     {
+      "i": 6,
+      "home": "gre",
+      "away": "fra",
+      "pitch": "palace",
+      "score": [
+       3,
+       2
+      ],
+      "golden": true,
+      "realSec": 331.3,
+      "flowSec": 238.7,
+      "shots": 12,
+      "spShots": 8,
+      "goals": 5
+     },
+     {
+      "i": 7,
+      "home": "egy",
+      "away": "gre",
+      "pitch": "desert",
+      "score": [
+       3,
+       2
+      ],
+      "golden": true,
+      "realSec": 322.4,
+      "flowSec": 244.9,
+      "shots": 17,
+      "spShots": 5,
+      "goals": 5
+     },
+     {
+      "i": 8,
+      "home": "kor",
+      "away": "jpn",
+      "pitch": "grass",
+      "score": [
+       2,
+       1
+      ],
+      "golden": true,
+      "realSec": 391.1,
+      "flowSec": 304,
+      "shots": 10,
+      "spShots": 10,
+      "goals": 3
+     },
+     {
+      "i": 9,
+      "home": "jpn",
+      "away": "eng",
+      "pitch": "dirt",
+      "score": [
+       3,
+       4
+      ],
+      "golden": false,
+      "realSec": 337.5,
+      "flowSec": 234.6,
+      "shots": 7,
+      "spShots": 9,
+      "goals": 7
+     },
+     {
+      "i": 10,
+      "home": "chn",
+      "away": "egy",
+      "pitch": "beach",
+      "score": [
+       2,
+       3
+      ],
+      "golden": true,
+      "realSec": 341,
+      "flowSec": 256.4,
+      "shots": 8,
+      "spShots": 8,
+      "goals": 5
+     },
+     {
+      "i": 11,
+      "home": "fra",
+      "away": "chn",
+      "pitch": "moon",
+      "score": [
+       0,
+       1
+      ],
+      "golden": false,
+      "realSec": 282.1,
+      "flowSec": 238.2,
+      "shots": 11,
+      "spShots": 3,
+      "goals": 1
+     },
+     {
+      "i": 12,
+      "home": "eng",
+      "away": "ita",
+      "pitch": "ice",
+      "score": [
+       2,
+       1
+      ],
+      "golden": true,
+      "realSec": 354.9,
+      "flowSec": 288.3,
+      "shots": 10,
+      "spShots": 4,
+      "goals": 3
+     },
+     {
+      "i": 13,
+      "home": "ita",
+      "away": "kor",
+      "pitch": "volcano",
+      "score": [
+       1,
+       2
+      ],
+      "golden": false,
+      "realSec": 303.5,
+      "flowSec": 236.6,
+      "shots": 9,
+      "spShots": 6,
+      "goals": 3
+     },
+     {
+      "i": 14,
+      "home": "gre",
+      "away": "fra",
+      "pitch": "palace",
+      "score": [
+       6,
+       5
+      ],
+      "golden": false,
+      "realSec": 361.6,
+      "flowSec": 235.2,
+      "shots": 13,
+      "spShots": 9,
+      "goals": 11
+     },
+     {
+      "i": 15,
+      "home": "egy",
+      "away": "gre",
+      "pitch": "desert",
+      "score": [
+       3,
+       4
+      ],
+      "golden": true,
+      "realSec": 406,
+      "flowSec": 301.9,
+      "shots": 15,
+      "spShots": 10,
+      "goals": 7
+     },
+     {
+      "i": 16,
+      "home": "kor",
+      "away": "jpn",
+      "pitch": "grass",
+      "score": [
+       4,
+       3
+      ],
+      "golden": true,
+      "realSec": 374.5,
+      "flowSec": 265.5,
+      "shots": 15,
+      "spShots": 9,
+      "goals": 7
+     },
+     {
+      "i": 17,
+      "home": "jpn",
+      "away": "eng",
+      "pitch": "dirt",
+      "score": [
+       2,
+       1
+      ],
+      "golden": true,
+      "realSec": 344.3,
+      "flowSec": 275.6,
+      "shots": 13,
+      "spShots": 4,
+      "goals": 3
+     },
+     {
+      "i": 18,
+      "home": "chn",
+      "away": "egy",
+      "pitch": "beach",
+      "score": [
+       2,
+       1
+      ],
+      "golden": false,
+      "realSec": 300.6,
+      "flowSec": 237,
+      "shots": 7,
+      "spShots": 4,
+      "goals": 3
+     },
+     {
+      "i": 19,
+      "home": "fra",
+      "away": "chn",
+      "pitch": "moon",
+      "score": [
+       3,
+       2
+      ],
+      "golden": false,
+      "realSec": 312.4,
+      "flowSec": 237,
+      "shots": 20,
+      "spShots": 5,
+      "goals": 5
+     },
+     {
+      "i": 20,
+      "home": "eng",
+      "away": "ita",
+      "pitch": "ice",
+      "score": [
+       2,
+       4
+      ],
+      "golden": false,
+      "realSec": 318.9,
+      "flowSec": 237.4,
+      "shots": 19,
+      "spShots": 4,
+      "goals": 6
+     },
+     {
+      "i": 21,
+      "home": "ita",
+      "away": "kor",
+      "pitch": "volcano",
+      "score": [
+       1,
+       2
+      ],
+      "golden": false,
+      "realSec": 304.6,
+      "flowSec": 236.7,
+      "shots": 7,
+      "spShots": 6,
+      "goals": 3
+     },
+     {
+      "i": 22,
+      "home": "gre",
+      "away": "fra",
+      "pitch": "palace",
+      "score": [
+       3,
+       2
+      ],
+      "golden": true,
+      "realSec": 337.9,
+      "flowSec": 259.2,
+      "shots": 9,
+      "spShots": 4,
+      "goals": 5
+     },
+     {
+      "i": 23,
+      "home": "egy",
+      "away": "gre",
+      "pitch": "desert",
+      "score": [
+       4,
+       5
+      ],
+      "golden": true,
+      "realSec": 383.4,
+      "flowSec": 275.8,
+      "shots": 9,
+      "spShots": 8,
+      "goals": 9
+     }
+    ]
+   },
+   "notes": [
+    "nearMiss 사건 없음 → 아까운 슛은 골라인 평면 기하로 셈 (골대 밖 1.5 m · 크로스바 위 0.9 m 안)",
+    "edge 사건 없음 → T8c 판정면은 결과 사건 틱"
+   ],
+   "seconds": 9.034,
+   "options": {
+    "matches": 24,
+    "seed": 1,
+    "half": 120,
+    "cutin": "full",
+    "diff": "normal",
+    "jobs": 4,
+    "quiet": false
+   },
+   "budgetSec": 240
+  },
+  {
+   "mode": "browser",
+   "title": "browser — 키보드 스크립트",
+   "metrics": [
+    {
+     "id": "R1 pass_tap",
+     "label": "입력 → 첫 반응",
+     "value": 3,
+     "passText": "≤2f",
+     "status": "FAIL",
+     "unit": "f"
+    },
+    {
+     "id": "R2 pass_tap",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 2,
+     "passText": "≤3f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 pass_tap",
+     "label": "조리표 kick_pass",
+     "value": "L1 · 0px · 0° · 섬광 - · 소리 1",
+     "passText": "L1 · 0px · 0° · 킥 0 · 섬광 - ±20%",
+     "status": "PASS",
+     "note": ""
+    },
+    {
+     "id": "R1 pass_long",
+     "label": "입력 → 첫 반응",
+     "value": 4,
+     "passText": "≤2f",
+     "status": "FAIL",
+     "unit": "f"
+    },
+    {
+     "id": "R2 pass_long",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 2,
+     "passText": "≤3f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 pass_long",
+     "label": "조리표 kick_pass",
+     "value": "L1 · 4.6px · 0° · 섬광 - · 소리 1",
+     "passText": "L1 · 0px · 0° · 킥 0 · 섬광 - ±20%",
+     "status": "FAIL",
+     "note": "흔들림 4.6px (0)"
+    },
+    {
+     "id": "R1 cross",
+     "label": "입력 → 첫 반응",
+     "value": 6,
+     "passText": "≤2f",
+     "status": "FAIL",
+     "unit": "f"
+    },
+    {
+     "id": "R2 cross",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 2,
+     "passText": "≤3f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 cross",
+     "label": "조리표 kick_pass",
+     "value": "L1 · 0px · 0° · 섬광 - · 소리 1",
+     "passText": "L1 · 0px · 0° · 킥 0 · 섬광 - ±20%",
+     "status": "PASS",
+     "note": ""
+    },
+    {
+     "id": "R1 shot_tap",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 shot_tap",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 5,
+     "passText": "≤5f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 shot_tap",
+     "label": "조리표 kick_shot_tap",
+     "value": "L2 · 3.9px · 0° · 섬광 1/3 · 소리 1",
+     "passText": "L2 · 3px · 0° · 킥 0 · 섬광 0.8/2 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 3.9px (3), 섬광 세기 1 (0.8)"
+    },
+    {
+     "id": "R1 shot_half",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 shot_half",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 5,
+     "passText": "≤5f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 shot_half",
+     "label": "조리표 kick_shot_half",
+     "value": "G4 · 6.2px · 0° · 섬광 1/3 · 소리 1",
+     "passText": "G3 · 6px · -1° · 킥 2 · 섬광 1/3 ±20%",
+     "status": "FAIL",
+     "note": "정지 G4 (G3), 줌 빠짐(-1°), 카메라 킥 빠짐(2px, camera.kick 없음)"
+    },
+    {
+     "id": "R1 shot_perfect",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 shot_perfect",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 5,
+     "passText": "≤5f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 shot_perfect",
+     "label": "조리표 kick_perfect",
+     "value": "G6 · 12.1px · 0° · 섬광 0.12/3 · 소리 2",
+     "passText": "G8 · 16px · -4° · 킥 4 · 섬광 0.15/3 ±20%",
+     "status": "FAIL",
+     "note": "정지 G6 (G8), 흔들림 12.1px (16), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음)"
+    },
+    {
+     "id": "R9 width",
+     "label": "슛 게이지 막대 폭",
+     "value": 64,
+     "passText": "≥72px",
+     "status": "FAIL",
+     "unit": "px"
+    },
+    {
+     "id": "R9 zone0",
+     "label": "금색 칸이 0f부터 보이는가",
+     "value": "예",
+     "passText": "예",
+     "status": "PASS"
+    },
+    {
+     "id": "R9 ching",
+     "label": "'칭' 소리 틱 = 퍼펙트 진입 틱",
+     "value": "소리 없음",
+     "passText": "같음",
+     "status": "FAIL"
+    },
+    {
+     "id": "R1 shot_full",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 shot_full",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 5,
+     "passText": "≤5f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 shot_full",
+     "label": "조리표 kick_shot_full",
+     "value": "G4 · 9.7px · 0° · 섬광 1/3 · 소리 1",
+     "passText": "G5 · 11px · -2.5° · 킥 3 · 섬광 1/3 ±20%",
+     "status": "FAIL",
+     "note": "줌 빠짐(-2.5°), 카메라 킥 빠짐(3px, camera.kick 없음)"
+    },
+    {
+     "id": "R1 shot_over",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 shot_over",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 5,
+     "passText": "≤5f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 shot_over",
+     "label": "조리표 kick_shot_over",
+     "value": "G1 · 9.9px · 0° · 섬광 1/3 · 소리 1",
+     "passText": "G4 · 9px · -1.5° · 킥 2 · 섬광 1/3 ±20%",
+     "status": "FAIL",
+     "note": "정지 G1 (G4), 줌 빠짐(-1.5°), 카메라 킥 빠짐(2px, camera.kick 없음)"
+    },
+    {
+     "id": "R9 over",
+     "label": "오버 깜빡",
+     "value": "아니오",
+     "passText": "예",
+     "status": "FAIL"
+    },
+    {
+     "id": "R1 header_shot",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R3 header_shot",
+     "label": "조리표 header_shot",
+     "value": "G4 · 5.6px · 0° · 섬광 1/2 · 소리 2",
+     "passText": "G4 · 8px · -2° · 킥 2 · 섬광 1/3 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 5.6px (8), 줌 빠짐(-2°), 카메라 킥 빠짐(2px, camera.kick 없음)"
+    },
+    {
+     "id": "R1 volley",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R3 volley",
+     "label": "조리표 volley",
+     "value": "G5 · 8.2px · 0° · 섬광 1/3 · 소리 2",
+     "passText": "G6 · 10px · -3° · 킥 3 · 섬광 1/3 ±20%",
+     "status": "FAIL",
+     "note": "줌 빠짐(-3°), 카메라 킥 빠짐(3px, camera.kick 없음)"
+    },
+    {
+     "id": "R1 overhead",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R3 overhead",
+     "label": "조리표 overhead",
+     "value": "G5 · 8.6px · 0° · 섬광 - · 소리 1",
+     "passText": "G8 · 14px · -4° · 킥 4 · 섬광 0.12/3 ±20%",
+     "status": "FAIL",
+     "note": "정지 G5 (G8), 흔들림 8.6px (14), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음), 섬광 빠짐(screen/0.12/3), 글자 빠짐(오버헤드!)"
+    },
+    {
+     "id": "R1 clear",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 clear",
+     "label": "입력 → 접촉 (뗌)",
+     "value": 5,
+     "passText": "≤5f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 clear",
+     "label": "조리표 kick_clear",
+     "value": "L3 · 5.1px · 0° · 섬광 - · 소리 1",
+     "passText": "L2 · 2px · 0° · 킥 0 · 섬광 - ±20%",
+     "status": "FAIL",
+     "note": "정지 L3 (L2), 흔들림 5.1px (2)"
+    },
+    {
+     "id": "R1 slide_clean",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 slide_clean",
+     "label": "입력 → 접촉 (누름)",
+     "value": 11,
+     "passText": "≤12f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 slide_clean",
+     "label": "조리표 tackle_clean",
+     "value": "G8 · 12.3px · 0° · 섬광 0.08/3 · 소리 1",
+     "passText": "G5 · 10px · -2° · 킥 3 · 섬광 1/3 ±20%",
+     "status": "FAIL",
+     "note": "정지 G8 (G5), 흔들림 12.3px (10), 줌 빠짐(-2°), 카메라 킥 빠짐(3px, camera.kick 없음), 섬광 세기 0.08 (1)"
+    },
+    {
+     "id": "R1 slide_hit",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 slide_hit",
+     "label": "입력 → 접촉 (누름)",
+     "value": 7,
+     "passText": "≤12f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 slide_hit",
+     "label": "조리표 heavy",
+     "value": "G8 · 8px · 0° · 섬광 0.08/3 · 소리 2",
+     "passText": "G8 · 12px · -3° · 킥 4 · 섬광 0.08/3 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 8px (12), 줌 빠짐(-3°), 카메라 킥 빠짐(4px, camera.kick 없음)"
+    },
+    {
+     "id": "R1 barge",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 barge",
+     "label": "입력 → 접촉 (누름)",
+     "value": 7,
+     "passText": "≤7f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 barge",
+     "label": "조리표 heavy",
+     "value": "G8 · 11.4px · 0° · 섬광 0.08/3 · 소리 3",
+     "passText": "G8 · 12px · -3° · 킥 4 · 섬광 0.08/3 ±20%",
+     "status": "FAIL",
+     "note": "줌 빠짐(-3°), 카메라 킥 빠짐(4px, camera.kick 없음)"
+    },
+    {
+     "id": "R1 combo3",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 combo3",
+     "label": "입력 → 접촉 (누름)",
+     "value": 27,
+     "passText": "≤4f",
+     "status": "FAIL",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 combo3",
+     "label": "조리표 heavy3",
+     "value": "G8 · 9.8px · 0° · 섬광 0.08/3 · 소리 2",
+     "passText": "G9 · 12px · -3° · 킥 4 · 섬광 0.08/3 ±20%",
+     "status": "FAIL",
+     "note": "줌 빠짐(-3°), 카메라 킥 빠짐(4px, camera.kick 없음)"
+    },
+    {
+     "id": "R3 gk_catch",
+     "label": "조리표 gk_catch",
+     "value": "G4 · 3.3px · 0° · 섬광 - · 소리 2",
+     "passText": "G5 · 8px · -2° · 킥 2 · 섬광 1/2 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 3.3px (8), 줌 빠짐(-2°), 카메라 킥 빠짐(2px, camera.kick 없음), 섬광 빠짐(glove/1/2), 글자 빠짐(선방!)"
+    },
+    {
+     "id": "R3 gk_parry",
+     "label": "조리표 gk_parry",
+     "value": "G5 · 6.5px · 0° · 섬광 1/3 · 소리 2",
+     "passText": "G6 · 11px · -2.5° · 킥 3 · 섬광 1/3 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 6.5px (11), 줌 빠짐(-2.5°), 카메라 킥 빠짐(3px, camera.kick 없음), 글자 빠짐(쳐냈다!)"
+    },
+    {
+     "id": "R3 gk_block",
+     "label": "케이스 gk_block",
+     "value": null,
+     "passText": "±20%",
+     "status": "n/a — needs save{kind:'block'} · gk_block cls (몸막기 장면을 만들 scenario 없음)"
+    },
+    {
+     "id": "R3 smother",
+     "label": "케이스 smother",
+     "value": null,
+     "passText": "±20%",
+     "status": "n/a — needs save{kind:'smother'} 를 결정적으로 만들 scenario"
+    },
+    {
+     "id": "R3 post",
+     "label": "조리표 post",
+     "value": "G4 · 5.8px · 0° · 섬광 0.06/2 · 소리 3",
+     "passText": "G6 · 12px · -3° · 킥 3 · 섬광 0.08/2 ±20%",
+     "status": "FAIL",
+     "note": "정지 G4 (G6), 흔들림 5.8px (12), 줌 빠짐(-3°), 카메라 킥 빠짐(3px, camera.kick 없음), 섬광 세기 0.06 (0.08)"
+    },
+    {
+     "id": "R3 near_miss",
+     "label": "조리표 near_miss",
+     "value": "0 · 0.8px · 0° · 섬광 - · 소리 2",
+     "passText": "0 · 0px · -1.5° · 킥 0 · 섬광 - ±20%",
+     "status": "FAIL",
+     "note": "흔들림 0.8px (0), 줌 빠짐(-1.5°), 관중 빠짐(아아~ 1.2 s), 글자 빠짐(아깝다!)"
+    },
+    {
+     "id": "R3 chip",
+     "label": "케이스 chip",
+     "value": null,
+     "passText": "±20%",
+     "status": "n/a — needs shot{style:'chip'} (칩슛 입력)"
+    },
+    {
+     "id": "R10 freeze_tap",
+     "label": "정지 풀린 틱 → 패스 kick",
+     "value": 3,
+     "passText": "≤3f",
+     "status": "PASS",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R10 freeze_tap click",
+     "label": "정지 중 누름 → 딸깍 소리 · 아이콘",
+     "value": null,
+     "passText": "≤2f",
+     "status": "FAIL",
+     "unit": "f",
+     "note": "정지 중 반응 소리 없음"
+    },
+    {
+     "id": "R10 freeze_hold",
+     "label": "42f 정지 내내 누름 → 나간 패스 종류",
+     "value": "through",
+     "passText": "땅볼(ground/firm)",
+     "status": "PASS",
+     "note": ""
+    },
+    {
+     "id": "R10 freeze_hold click",
+     "label": "정지 중 누름 → 딸깍 소리 · 아이콘",
+     "value": null,
+     "passText": "≤2f",
+     "status": "FAIL",
+     "unit": "f",
+     "note": "정지 중 반응 소리 없음"
+    },
+    {
+     "id": "R3 one_two",
+     "label": "케이스 one_two",
+     "value": null,
+     "passText": "±20%",
+     "status": "n/a — needs oneTwo 사건 · passAim (원투 예약 F-20)"
+    },
+    {
+     "id": "R3 feint",
+     "label": "케이스 feint",
+     "value": null,
+     "passText": "±20%",
+     "status": "n/a — needs beat 사건 · 페인트 입력 (F-21)"
+    },
+    {
+     "id": "R1 special_shot",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 special_shot",
+     "label": "입력 → 접촉 (누름)",
+     "value": 117,
+     "passText": "≤75f",
+     "status": "FAIL",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 special_shot",
+     "label": "조리표 special_release_shot",
+     "value": "G12 · 72.4px · 0° · 섬광 0.7/4 · 소리 3",
+     "passText": "G10 · 16px · -4° · 킥 4 · 섬광 0.5/4 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 72.4px (16), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음), 섬광 세기 0.7 (0.5)"
+    },
+    {
+     "id": "R1 ultimate",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R2 ultimate",
+     "label": "입력 → 접촉 (누름)",
+     "value": 240,
+     "passText": "≤135f",
+     "status": "FAIL",
+     "unit": "f",
+     "note": ""
+    },
+    {
+     "id": "R3 ultimate",
+     "label": "조리표 special_release_shot",
+     "value": "G12 · 70.2px · -4.06° · 섬광 0.7/4 · 소리 4",
+     "passText": "G10 · 16px · -4° · 킥 4 · 섬광 0.5/4 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 70.2px (16), 카메라 킥 빠짐(4px, camera.kick 없음), 섬광 세기 0.7 (0.5)"
+    },
+    {
+     "id": "R3 clash",
+     "label": "조리표 clash",
+     "value": "G15 · 115.9px · -4.57° · 섬광 1/6 · 소리 4",
+     "passText": "G15 · 24px · -6° · 킥 6 · 섬광 0.6/6 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 115.9px (24), 줌 -4.57° (-6), 카메라 킥 빠짐(6px, camera.kick 없음), 섬광 세기 1 (0.6)"
+    },
+    {
+     "id": "R1 goal",
+     "label": "입력 → 첫 반응",
+     "value": 0,
+     "passText": "≤2f",
+     "status": "PASS",
+     "unit": "f"
+    },
+    {
+     "id": "R3 goal",
+     "label": "조리표 goal",
+     "value": "G10 · 24.2px · 0° · 섬광 0.3/6 · 소리 4",
+     "passText": "G10 · 16px · -5° · 킥 0 · 섬광 0.3/6 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 24.2px (16), 줌 빠짐(-5°)"
+    },
+    {
+     "id": "R6 goal",
+     "label": "골 정지 프레임: 공·그물 화면 안 / 공 px / 블렌드",
+     "value": "7/10 · 7.9px · 7",
+     "passText": "모두 · ≥8px · 0",
+     "status": "FAIL",
+     "note": ""
+    },
+    {
+     "id": "R3 result_flow",
+     "label": "케이스 result_flow",
+     "value": null,
+     "passText": "±20%",
+     "status": "n/a — needs 결과 화면 흐름 F-38 (auto=match 는 결과 → 다시 하기 화면을 거치지 않음)"
+    },
+    {
+     "id": "R3 shot_perfect@broadcast",
+     "label": "조리표 kick_perfect",
+     "value": "G6 · 10.9px · 0° · 섬광 0.12/3 · 소리 2",
+     "passText": "G8 · 16px · -4° · 킥 4 · 섬광 0.15/3 ±20%",
+     "status": "FAIL",
+     "note": "정지 G6 (G8), 흔들림 10.9px (16), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음)"
+    },
+    {
+     "id": "R3 gk_catch@broadcast",
+     "label": "조리표 gk_catch",
+     "value": "G4 · 2.9px · 0° · 섬광 - · 소리 2",
+     "passText": "G5 · 8px · -2° · 킥 2 · 섬광 1/2 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 2.9px (8), 줌 빠짐(-2°), 카메라 킥 빠짐(2px, camera.kick 없음), 섬광 빠짐(glove/1/2), 글자 빠짐(선방!)"
+    },
+    {
+     "id": "R3 goal@broadcast",
+     "label": "조리표 goal",
+     "value": "G10 · 18.8px · 0° · 섬광 0.3/6 · 소리 5",
+     "passText": "G10 · 16px · -5° · 킥 0 · 섬광 0.3/6 ±20%",
+     "status": "FAIL",
+     "note": "줌 빠짐(-5°)"
+    },
+    {
+     "id": "R6 goal@broadcast",
+     "label": "골 정지 프레임: 공·그물 화면 안 / 공 px / 블렌드",
+     "value": "5/10 · 5.7px · 7",
+     "passText": "모두 · ≥8px · 0",
+     "status": "FAIL",
+     "note": ""
+    },
+    {
+     "id": "R3 shot_perfect@close",
+     "label": "조리표 kick_perfect",
+     "value": "G6 · 14.3px · 0° · 섬광 0.12/3 · 소리 2",
+     "passText": "G8 · 16px · -4° · 킥 4 · 섬광 0.15/3 ±20%",
+     "status": "FAIL",
+     "note": "정지 G6 (G8), 줌 빠짐(-4°), 카메라 킥 빠짐(4px, camera.kick 없음)"
+    },
+    {
+     "id": "R3 gk_catch@close",
+     "label": "조리표 gk_catch",
+     "value": "G4 · 4.3px · 0° · 섬광 - · 소리 2",
+     "passText": "G5 · 8px · -2° · 킥 2 · 섬광 1/2 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 4.3px (8), 줌 빠짐(-2°), 카메라 킥 빠짐(2px, camera.kick 없음), 섬광 빠짐(glove/1/2), 글자 빠짐(선방!)"
+    },
+    {
+     "id": "R3 goal@close",
+     "label": "조리표 goal",
+     "value": "G10 · 26px · 0° · 섬광 0.3/6 · 소리 5",
+     "passText": "G10 · 16px · -5° · 킥 0 · 섬광 0.3/6 ±20%",
+     "status": "FAIL",
+     "note": "흔들림 26px (16), 줌 빠짐(-5°)"
+    },
+    {
+     "id": "R6 goal@close",
+     "label": "골 정지 프레임: 공·그물 화면 안 / 공 px / 블렌드",
+     "value": "4/10 · 10.3px · 7",
+     "passText": "모두 · ≥8px · 0",
+     "status": "FAIL",
+     "note": ""
+    },
+    {
+     "id": "R4 shot_perfect",
+     "label": "연출 크기 (A 티어, 글자·팝업 DOM 높이)",
+     "value": 93.4,
+     "passText": "≥43px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 overhead",
+     "label": "연출 크기 (A 티어, 글자·팝업 DOM 높이)",
+     "value": 0,
+     "passText": "≥43px",
+     "status": "FAIL",
+     "unit": "px",
+     "note": "글자·팝업 없음"
+    },
+    {
+     "id": "R4 post",
+     "label": "연출 크기 (A 티어, 글자·팝업 DOM 높이)",
+     "value": 96.2,
+     "passText": "≥43px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 near_miss",
+     "label": "연출 크기 (A 티어, 글자·팝업 DOM 높이)",
+     "value": 0,
+     "passText": "≥43px",
+     "status": "FAIL",
+     "unit": "px",
+     "note": "글자·팝업 없음"
+    },
+    {
+     "id": "R4 special_shot",
+     "label": "연출 크기 (A 티어, 글자·팝업 DOM 높이)",
+     "value": 134.7,
+     "passText": "≥43px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 ultimate",
+     "label": "연출 크기 (A 티어, 글자·팝업 DOM 높이)",
+     "value": 131,
+     "passText": "≥43px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 clash",
+     "label": "연출 크기 (S 티어, 글자·팝업 DOM 높이)",
+     "value": 116.4,
+     "passText": "≥72px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 goal",
+     "label": "연출 크기 (S 티어, 글자·팝업 DOM 높이)",
+     "value": 163.5,
+     "passText": "≥72px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 shot_perfect@broadcast",
+     "label": "연출 크기 (A 티어, 글자·팝업 DOM 높이)",
+     "value": 93.2,
+     "passText": "≥43px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 goal@broadcast",
+     "label": "연출 크기 (S 티어, 글자·팝업 DOM 높이)",
+     "value": 163.5,
+     "passText": "≥72px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 shot_perfect@close",
+     "label": "연출 크기 (A 티어, 글자·팝업 DOM 높이)",
+     "value": 97.6,
+     "passText": "≥43px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R4 goal@close",
+     "label": "연출 크기 (S 티어, 글자·팝업 DOM 높이)",
+     "value": 163.5,
+     "passText": "≥72px",
+     "status": "PASS",
+     "unit": "px",
+     "note": ""
+    },
+    {
+     "id": "R5",
+     "label": "관중 2단 (기대 → 1.5초 안 결과)",
+     "value": 0.7,
+     "passText": "100%",
+     "status": "FAIL",
+     "unit": "ratio",
+     "note": "shot_over[기대 없음 → post+crowd_gasp], post[기대 없음 → post+crowd_gasp], near_miss[기대 없음 → 결과 없음]"
+    },
+    {
+     "id": "R7",
+     "label": "FOV 안정 (60f 창 안 방향 바뀜, 격돌 제외)",
+     "value": 3,
+     "passText": "≤2",
+     "status": "FAIL",
+     "unit": "count",
+     "note": "ultimate:3"
+    },
+    {
+     "id": "R8",
+     "label": "전체 화면 섬광 세기 최대 / 초당 횟수 최대",
+     "value": "1 / 2",
+     "passText": "≤0.6 / ≤3",
+     "status": "FAIL",
+     "note": "special_shot:0.7, special_shot:0.7, special_shot:1, ultimate:0.7, ultimate:0.7, clash:0.7, clash:0.7, clash:1"
+    },
+    {
+     "id": "R11",
+     "label": "결과 흐름 (버튼 수 · 다시 하기 → 휘슬 · 4단계 소리)",
+     "value": null,
+     "passText": "≤2번 · ≤5초 · 4단계",
+     "status": "n/a — needs 결과 화면 흐름 F-38 (auto=match 는 결과 → 다시 하기 화면을 거치지 않음)"
+    },
+    {
+     "id": "P6",
+     "label": "사람 지표 봇 (60초, 경고만)",
+     "value": "0.88초 / 36%",
+     "passText": "≥3초 / ≥70%",
+     "status": "WARN",
+     "note": "소유 10번 · 패스 4/11"
+    }
+   ],
+   "detail": {
+    "timing": {
+     "diagonal": 223.442,
+     "broadcast": 29.681,
+     "close": 29.978,
+     "bot": 62.145
+    },
+    "perCase": {
+     "pass_tap": {
+      "contact": 10,
+      "frames": 50,
+      "R1": 3,
+      "R2": 2,
+      "R3": {
+       "stop": [
+        "L",
+        1
+       ],
+       "shakePx": 0,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 1,
+       "sfx": [
+        "kick_soft"
+       ],
+       "crowd": [],
+       "text": [],
+       "deadFreeze": 0
+      }
+     },
+     "pass_long": {
+      "contact": 25,
+      "frames": 70,
+      "R1": 4,
+      "R2": 2,
+      "R3": {
+       "stop": [
+        "L",
+        1
+       ],
+       "shakePx": 4.6,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 1,
+       "sfx": [
+        "kick_soft"
+       ],
+       "crowd": [],
+       "text": [
+        "탈취!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "cross": {
+      "contact": 27,
+      "frames": 70,
+      "R1": 6,
+      "R2": 2,
+      "R3": {
+       "stop": [
+        "L",
+        1
+       ],
+       "shakePx": 0,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 1,
+       "sfx": [
+        "kick_soft"
+       ],
+       "crowd": [],
+       "text": [],
+       "deadFreeze": 0
+      }
+     },
+     "shot_tap": {
+      "contact": 14,
+      "frames": 56,
+      "R1": 0,
+      "R2": 5,
+      "R3": {
+       "stop": [
+        "L",
+        2
+       ],
+       "shakePx": 3.9,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 1,
+        "f": 3
+       },
+       "layers": 1,
+       "sfx": [
+        "kick_hard"
+       ],
+       "crowd": [
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      },
+      "R9": {
+       "w": 64,
+       "zoneFrom0": true,
+       "perfEnter": null,
+       "ching": null,
+       "overBlink": false
+      }
+     },
+     "shot_half": {
+      "contact": 32,
+      "frames": 74,
+      "R1": 0,
+      "R2": 5,
+      "R3": {
+       "stop": [
+        "G",
+        4
+       ],
+       "shakePx": 6.2,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 1,
+        "f": 3
+       },
+       "layers": 1,
+       "sfx": [
+        "kick_hard"
+       ],
+       "crowd": [
+        "chance",
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      },
+      "R9": {
+       "w": 64,
+       "zoneFrom0": true,
+       "perfEnter": null,
+       "ching": null,
+       "overBlink": false
+      }
+     },
+     "shot_perfect": {
+      "contact": 51,
+      "frames": 93,
+      "R1": 0,
+      "R2": 5,
+      "R3": {
+       "stop": [
+        "G",
+        6
+       ],
+       "shakePx": 12.1,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.12,
+        "f": 3
+       },
+       "layers": 2,
+       "sfx": [
+        "kick_perfect",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "heavy",
+        "crowd_ooh",
+        "chance",
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [
+        "뻥!"
+       ],
+       "deadFreeze": 0
+      },
+      "R9": {
+       "w": 64,
+       "zoneFrom0": true,
+       "perfEnter": 42,
+       "ching": false,
+       "overBlink": false
+      }
+     },
+     "shot_full": {
+      "contact": 58,
+      "frames": 100,
+      "R1": 0,
+      "R2": 5,
+      "R3": {
+       "stop": [
+        "G",
+        4
+       ],
+       "shakePx": 9.7,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 1,
+        "f": 3
+       },
+       "layers": 1,
+       "sfx": [
+        "kick_hard"
+       ],
+       "crowd": [
+        "chance",
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      },
+      "R9": {
+       "w": 64,
+       "zoneFrom0": true,
+       "perfEnter": 42,
+       "ching": false,
+       "overBlink": false
+      }
+     },
+     "shot_over": {
+      "contact": 68,
+      "frames": 110,
+      "R1": 0,
+      "R2": 5,
+      "R3": {
+       "stop": [
+        "G",
+        1
+       ],
+       "shakePx": 9.9,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 1,
+        "f": 3
+       },
+       "layers": 1,
+       "sfx": [
+        "kick_hard"
+       ],
+       "crowd": [
+        "post",
+        "crowd_gasp"
+       ],
+       "text": [
+        "깡!"
+       ],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [],
+       "after": [
+        "post",
+        "crowd_gasp"
+       ]
+      },
+      "R9": {
+       "w": 64,
+       "zoneFrom0": true,
+       "perfEnter": 42,
+       "ching": false,
+       "overBlink": false
+      }
+     },
+     "header_shot": {
+      "contact": 27,
+      "frames": 70,
+      "R1": 0,
+      "R3": {
+       "stop": [
+        "G",
+        4
+       ],
+       "shakePx": 5.6,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 1,
+        "f": 2
+       },
+       "layers": 2,
+       "sfx": [
+        "head",
+        "ki_bar"
+       ],
+       "crowd": [
+        "chance",
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      }
+     },
+     "volley": {
+      "contact": 27,
+      "frames": 70,
+      "R1": 0,
+      "R3": {
+       "stop": [
+        "G",
+        5
+       ],
+       "shakePx": 8.2,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 1,
+        "f": 3
+       },
+       "layers": 2,
+       "sfx": [
+        "kick_volley",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "heavy",
+        "crowd_ooh",
+        "chance",
+        "post",
+        "crowd_gasp"
+       ],
+       "text": [
+        "깡!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "overhead": {
+      "contact": 27,
+      "frames": 70,
+      "R1": 0,
+      "R3": {
+       "stop": [
+        "G",
+        5
+       ],
+       "shakePx": 8.6,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 1,
+       "sfx": [
+        "kick_volley"
+       ],
+       "crowd": [
+        "chance",
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      }
+     },
+     "clear": {
+      "contact": 25,
+      "frames": 60,
+      "R1": 0,
+      "R2": 5,
+      "R3": {
+       "stop": [
+        "L",
+        3
+       ],
+       "shakePx": 5.1,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 1,
+       "sfx": [
+        "kick_hard"
+       ],
+       "crowd": [],
+       "text": [],
+       "deadFreeze": 0
+      }
+     },
+     "slide_clean": {
+      "contact": 13,
+      "frames": 70,
+      "R1": 0,
+      "R2": 11,
+      "R3": {
+       "stop": [
+        "G",
+        8
+       ],
+       "shakePx": 12.3,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.08,
+        "f": 3
+       },
+       "layers": 1,
+       "sfx": [
+        "trap"
+       ],
+       "crowd": [
+        "heavy",
+        "crowd_ooh"
+       ],
+       "text": [
+        "쾅!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "slide_hit": {
+      "contact": 9,
+      "frames": 70,
+      "R1": 0,
+      "R2": 7,
+      "R3": {
+       "stop": [
+        "G",
+        8
+       ],
+       "shakePx": 8,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.08,
+        "f": 3
+       },
+       "layers": 2,
+       "sfx": [
+        "hit_heavy",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "heavy",
+        "crowd_ooh"
+       ],
+       "text": [
+        "쾅!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "barge": {
+      "contact": 29,
+      "frames": 80,
+      "R1": 0,
+      "R2": 7,
+      "R3": {
+       "stop": [
+        "G",
+        8
+       ],
+       "shakePx": 11.4,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.08,
+        "f": 3
+       },
+       "layers": 3,
+       "sfx": [
+        "hit_heavy",
+        "crowd_ooh",
+        "body_fall"
+       ],
+       "crowd": [
+        "heavy",
+        "crowd_ooh"
+       ],
+       "text": [
+        "쾅!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "combo3": {
+      "contact": 29,
+      "frames": 110,
+      "R1": 0,
+      "R2": 27,
+      "R3": {
+       "stop": [
+        "G",
+        8
+       ],
+       "shakePx": 9.8,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.08,
+        "f": 3
+       },
+       "layers": 2,
+       "sfx": [
+        "hit_heavy",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "heavy",
+        "crowd_ooh"
+       ],
+       "text": [
+        "쾅!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "gk_catch": {
+      "contact": 33,
+      "frames": 70,
+      "R3": {
+       "stop": [
+        "G",
+        4
+       ],
+       "shakePx": 3.3,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 2,
+       "sfx": [
+        "catch_thump",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [
+        "chance",
+        "chance"
+       ],
+       "after": [
+        "save",
+        "crowd_ooh"
+       ]
+      }
+     },
+     "gk_parry": {
+      "contact": 23,
+      "frames": 70,
+      "R3": {
+       "stop": [
+        "G",
+        5
+       ],
+       "shakePx": 6.5,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 1,
+        "f": 3
+       },
+       "layers": 2,
+       "sfx": [
+        "parry_slap",
+        "ki_bar"
+       ],
+       "crowd": [
+        "save"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [
+        "heavy",
+        "crowd_ooh",
+        "chance"
+       ],
+       "after": [
+        "save"
+       ]
+      }
+     },
+     "post": {
+      "contact": 17,
+      "frames": 60,
+      "R3": {
+       "stop": [
+        "G",
+        4
+       ],
+       "shakePx": 5.8,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.06,
+        "f": 2
+       },
+       "layers": 3,
+       "sfx": [
+        "bounce_grass",
+        "post_clang",
+        "crowd_gasp"
+       ],
+       "crowd": [
+        "post",
+        "crowd_gasp"
+       ],
+       "text": [
+        "깡!"
+       ],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [],
+       "after": [
+        "post",
+        "crowd_gasp"
+       ]
+      }
+     },
+     "near_miss": {
+      "contact": 17,
+      "frames": 60,
+      "R3": {
+       "stop": [
+        null,
+        0
+       ],
+       "shakePx": 0.8,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 2,
+       "sfx": [
+        "bounce_grass",
+        "fence"
+       ],
+       "crowd": [],
+       "text": [],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [],
+       "after": []
+      }
+     },
+     "freeze_tap": {
+      "contact": 12,
+      "frames": 40,
+      "R10": {
+       "unfreeze": 9,
+       "kick": 12,
+       "kind": "ground",
+       "click": null
+      }
+     },
+     "freeze_hold": {
+      "contact": 44,
+      "frames": 80,
+      "R10": {
+       "unfreeze": 41,
+       "kick": 44,
+       "kind": "through",
+       "click": null
+      }
+     },
+     "special_shot": {
+      "contact": 120,
+      "frames": 260,
+      "R1": 0,
+      "R2": 117,
+      "R3": {
+       "stop": [
+        "G",
+        12
+       ],
+       "shakePx": 72.4,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.7,
+        "f": 4
+       },
+       "layers": 3,
+       "sfx": [
+        "sp_launch_spirit",
+        "sp_imp_flash",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "special",
+        "heavy",
+        "crowd_ooh"
+       ],
+       "text": [
+        "파앗!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "ultimate": {
+      "contact": 243,
+      "frames": 360,
+      "R1": 0,
+      "R2": 240,
+      "R3": {
+       "stop": [
+        "G",
+        12
+       ],
+       "shakePx": 70.2,
+       "zoom": -4.06,
+       "kick": 0,
+       "flash": {
+        "a": 0.7,
+        "f": 4
+       },
+       "layers": 4,
+       "sfx": [
+        "sp_launch_fire",
+        "sp_imp_flash",
+        "crowd_ooh",
+        "summon_act"
+       ],
+       "crowd": [
+        "ultimate",
+        "heavy",
+        "crowd_ooh"
+       ],
+       "text": [
+        "파앗!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "clash": {
+      "contact": 268,
+      "frames": 420,
+      "R3": {
+       "stop": [
+        "G",
+        15
+       ],
+       "shakePx": 115.9,
+       "zoom": -4.57,
+       "kick": 0,
+       "flash": {
+        "a": 1,
+        "f": 6
+       },
+       "layers": 4,
+       "sfx": [
+        "clash_mash",
+        "clash",
+        "sp_imp_shock",
+        "parry_slap"
+       ],
+       "crowd": [
+        "heavy",
+        "save",
+        "save"
+       ],
+       "text": [
+        "쿠구궁!",
+        "반사!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "goal": {
+      "contact": 62,
+      "frames": 160,
+      "R1": 0,
+      "R3": {
+       "stop": [
+        "G",
+        10
+       ],
+       "shakePx": 24.2,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.3,
+        "f": 6
+       },
+       "layers": 4,
+       "sfx": [
+        "goal_net",
+        "crowd_cheer",
+        "goal_horn",
+        "whistle_goal"
+       ],
+       "crowd": [
+        "goal",
+        "crowd_cheer"
+       ],
+       "text": [
+        "골!!"
+       ],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [
+        "chance"
+       ],
+       "after": [
+        "goal",
+        "crowd_cheer"
+       ]
+      }
+     },
+     "shot_perfect@broadcast": {
+      "contact": 51,
+      "frames": 93,
+      "R3": {
+       "stop": [
+        "G",
+        6
+       ],
+       "shakePx": 10.9,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.12,
+        "f": 3
+       },
+       "layers": 2,
+       "sfx": [
+        "kick_perfect",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "heavy",
+        "crowd_ooh",
+        "chance",
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [
+        "뻥!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "gk_catch@broadcast": {
+      "contact": 27,
+      "frames": 70,
+      "R3": {
+       "stop": [
+        "G",
+        4
+       ],
+       "shakePx": 2.9,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 2,
+       "sfx": [
+        "catch_thump",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [
+        "chance"
+       ],
+       "after": [
+        "save",
+        "crowd_ooh"
+       ]
+      }
+     },
+     "goal@broadcast": {
+      "contact": 62,
+      "frames": 160,
+      "R3": {
+       "stop": [
+        "G",
+        10
+       ],
+       "shakePx": 18.8,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.3,
+        "f": 6
+       },
+       "layers": 5,
+       "sfx": [
+        "ki_bar",
+        "goal_net",
+        "crowd_cheer",
+        "goal_horn",
+        "whistle_goal"
+       ],
+       "crowd": [
+        "goal",
+        "crowd_cheer"
+       ],
+       "text": [
+        "골!!"
+       ],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [
+        "chance"
+       ],
+       "after": [
+        "goal",
+        "crowd_cheer"
+       ]
+      }
+     },
+     "shot_perfect@close": {
+      "contact": 51,
+      "frames": 93,
+      "R3": {
+       "stop": [
+        "G",
+        6
+       ],
+       "shakePx": 14.3,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.12,
+        "f": 3
+       },
+       "layers": 2,
+       "sfx": [
+        "kick_perfect",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "heavy",
+        "crowd_ooh",
+        "chance",
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [
+        "뻥!"
+       ],
+       "deadFreeze": 0
+      }
+     },
+     "gk_catch@close": {
+      "contact": 27,
+      "frames": 70,
+      "R3": {
+       "stop": [
+        "G",
+        4
+       ],
+       "shakePx": 4.3,
+       "zoom": 0,
+       "kick": 0,
+       "flash": null,
+       "layers": 2,
+       "sfx": [
+        "catch_thump",
+        "crowd_ooh"
+       ],
+       "crowd": [
+        "save",
+        "crowd_ooh"
+       ],
+       "text": [],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [
+        "chance"
+       ],
+       "after": [
+        "save",
+        "crowd_ooh"
+       ]
+      }
+     },
+     "goal@close": {
+      "contact": 62,
+      "frames": 160,
+      "R3": {
+       "stop": [
+        "G",
+        10
+       ],
+       "shakePx": 26,
+       "zoom": 0,
+       "kick": 0,
+       "flash": {
+        "a": 0.3,
+        "f": 6
+       },
+       "layers": 5,
+       "sfx": [
+        "ki_bar",
+        "goal_net",
+        "crowd_cheer",
+        "goal_horn",
+        "whistle_goal"
+       ],
+       "crowd": [
+        "goal",
+        "crowd_cheer"
+       ],
+       "text": [
+        "골!!"
+       ],
+       "deadFreeze": 0
+      },
+      "R5": {
+       "before": [
+        "chance"
+       ],
+       "after": [
+        "goal",
+        "crowd_cheer"
+       ]
+      }
+     }
+    },
+    "bot": {
+     "sec": 60,
+     "spells": 10,
+     "possP50": 0.8833333333333333,
+     "passes": 11,
+     "passDone": 4,
+     "passRate": 0.36363636363636365
+    }
+   },
+   "notes": [],
+   "seconds": 345.559,
+   "budgetSec": 480
+  },
+  {
+   "mode": "audio",
+   "title": "audio — 오프라인 렌더",
+   "metrics": [
+    {
+     "id": "A3",
+     "label": "빠진 소리 0",
+     "value": 16,
+     "passText": "0",
+     "status": "FAIL",
+     "unit": "count",
+     "note": "빠짐: net, gkDive, getup, shotCharged{start}, shotCharged{perfect}, shotCharged{over}, shotCharged{auto}, shotCharged{cancel}, curve, loose, touch, edge, passAim, oneTwo, beat, shot{style:'chip'}"
+    },
+    {
+     "id": "A1 kick_shot_half",
+     "label": "3층 · kick_hard",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0.004 body 1 tail -167.5 dB"
+    },
+    {
+     "id": "A1 kick_shot_full",
+     "label": "3층 · kick_hard",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0.004 body 1 tail -168.5 dB"
+    },
+    {
+     "id": "A1 kick_shot_over",
+     "label": "3층 · kick_hard",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0.004 body 1 tail -168.8 dB"
+    },
+    {
+     "id": "A1 kick_perfect",
+     "label": "3층 · kick_perfect",
+     "value": "---",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·바디·꼬리 · click 0.012 body 0.001 tail -60.1 dB"
+    },
+    {
+     "id": "A1 volley",
+     "label": "3층 · kick_volley",
+     "value": "---",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·바디·꼬리 · click 0.004 body 0.03 tail -167.8 dB"
+    },
+    {
+     "id": "A1 overhead",
+     "label": "3층 · kick_volley",
+     "value": "---",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·바디·꼬리 · click 0.004 body 0.03 tail -167.8 dB"
+    },
+    {
+     "id": "A1 header_shot",
+     "label": "3층 · head",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0 body 0.983 tail -164.7 dB"
+    },
+    {
+     "id": "A1 steal",
+     "label": "3층 · steal",
+     "value": "C--",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 바디·꼬리 · click 0.165 body 0.001 tail -149.6 dB"
+    },
+    {
+     "id": "A1 tackle_clean",
+     "label": "3층 · steal",
+     "value": "C--",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 바디·꼬리 · click 0.165 body 0.001 tail -149.6 dB"
+    },
+    {
+     "id": "A1 body_block",
+     "label": "3층 · block_thud",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0 body 0.919 tail -170.1 dB"
+    },
+    {
+     "id": "A1 gk_block",
+     "label": "3층 · block_thud",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0 body 0.919 tail -170.1 dB"
+    },
+    {
+     "id": "A1 gk_catch",
+     "label": "3층 · catch_thump",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0.003 body 0.999 tail -167.6 dB"
+    },
+    {
+     "id": "A1 gk_parry",
+     "label": "3층 · parry_slap",
+     "value": "CB-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 꼬리 · click 0.064 body 0.826 tail -163.4 dB"
+    },
+    {
+     "id": "A1 post",
+     "label": "3층 · post_clang",
+     "value": "C-T",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 바디 · click 0.175 body 0 tail -26.2 dB"
+    },
+    {
+     "id": "A1 heavy",
+     "label": "3층 · hit_heavy",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0.01 body 0.995 tail -57.7 dB"
+    },
+    {
+     "id": "A1 counter",
+     "label": "3층 · hit_counter",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0.01 body 0.627 tail -45.5 dB"
+    },
+    {
+     "id": "A1 special_release",
+     "label": "3층 · sp_launch_fire+sp_imp_burst",
+     "value": "-BT",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭 · click 0.017 body 0.392 tail -20.5 dB"
+    },
+    {
+     "id": "A1 clash",
+     "label": "3층 · clash",
+     "value": "-BT",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭 · click 0.024 body 0.651 tail -26.2 dB"
+    },
+    {
+     "id": "A1 goal",
+     "label": "3층 · goal_net",
+     "value": "-B-",
+     "passText": "클릭·바디·꼬리",
+     "status": "FAIL",
+     "note": "빠짐: 클릭·꼬리 · click 0.008 body 0.847 tail -36.8 dB"
+    },
+    {
+     "id": "A2 shot tap-half",
+     "label": "단계 구분 (kick_hard / kick_hard)",
+     "value": "주파수 0% · 길이 0%",
+     "passText": "≥12% 또는 ≥25%",
+     "status": "FAIL"
+    },
+    {
+     "id": "A2 shot half-full",
+     "label": "단계 구분 (kick_hard / kick_hard)",
+     "value": "주파수 0% · 길이 0%",
+     "passText": "≥12% 또는 ≥25%",
+     "status": "FAIL"
+    },
+    {
+     "id": "A2 shot full-over",
+     "label": "단계 구분 (kick_hard / kick_hard)",
+     "value": "주파수 0% · 길이 0%",
+     "passText": "≥12% 또는 ≥25%",
+     "status": "FAIL"
+    },
+    {
+     "id": "A2 shot over-perfect",
+     "label": "단계 구분 (kick_hard / kick_perfect)",
+     "value": "주파수 0% · 길이 217%",
+     "passText": "≥12% 또는 ≥25%",
+     "status": "PASS"
+    },
+    {
+     "id": "A2 perfect ping",
+     "label": "퍼펙트 2–3 kHz 핑 봉우리",
+     "value": 2401,
+     "passText": "2000–3000 Hz",
+     "status": "PASS",
+     "unit": "Hz"
+    },
+    {
+     "id": "A2 pass ground-firm",
+     "label": "단계 구분 (kick_soft / kick_soft)",
+     "value": "주파수 0% · 길이 0%",
+     "passText": "≥12% 또는 ≥25%",
+     "status": "FAIL"
+    },
+    {
+     "id": "A2 pass firm-through",
+     "label": "단계 구분 (kick_soft / kick_soft)",
+     "value": "주파수 0% · 길이 0%",
+     "passText": "≥12% 또는 ≥25%",
+     "status": "FAIL"
+    },
+    {
+     "id": "A2 pass through-lob",
+     "label": "단계 구분 (kick_soft / kick_soft)",
+     "value": "주파수 0% · 길이 0%",
+     "passText": "≥12% 또는 ≥25%",
+     "status": "FAIL"
+    }
+   ],
+   "detail": {
+    "audioState": {
+     "ready": true,
+     "muted": false,
+     "ac": "running"
+    },
+    "A3": {
+     "net": [],
+     "gkDive": [],
+     "getup": [],
+     "shotCharged{start}": [],
+     "shotCharged{perfect}": [],
+     "shotCharged{over}": [],
+     "shotCharged{auto}": [],
+     "shotCharged{cancel}": [],
+     "curve": [],
+     "loose": [],
+     "touch": [],
+     "edge": [],
+     "nearMiss": [
+      "sfx:near_whoosh"
+     ],
+     "passAim": [],
+     "oneTwo": [],
+     "beat": [],
+     "save{smother}": [
+      "crowd:save",
+      "sfx:crowd_ooh"
+     ],
+     "shot{style:'chip'}": [],
+     "cls kick_clear": [
+      "sfx:kick_hard"
+     ],
+     "cls overhead": [
+      "sfx:kick_volley"
+     ],
+     "cls header_shot": [
+      "sfx:head"
+     ],
+     "cls steal_light": [
+      "sfx:steal"
+     ],
+     "cls tackle_clean": [
+      "sfx:steal"
+     ],
+     "cls gk_block": [
+      "sfx:block_thud",
+      "crowd:save"
+     ],
+     "cls near_miss": [
+      "sfx:near_whoosh"
+     ]
+    },
+    "A1": {
+     "kick_shot_half": {
+      "sounds": [
+       "kick_hard"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0.004,
+      "bodyFrac": 1,
+      "tailDb": -167.5,
+      "peak": 0.2374
+     },
+     "kick_shot_full": {
+      "sounds": [
+       "kick_hard"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0.004,
+      "bodyFrac": 1,
+      "tailDb": -168.5,
+      "peak": 0.265
+     },
+     "kick_shot_over": {
+      "sounds": [
+       "kick_hard"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0.004,
+      "bodyFrac": 1,
+      "tailDb": -168.8,
+      "peak": 0.2753
+     },
+     "kick_perfect": {
+      "sounds": [
+       "kick_perfect"
+      ],
+      "click": false,
+      "body": false,
+      "tail": false,
+      "clickFrac": 0.012,
+      "bodyFrac": 0.001,
+      "tailDb": -60.1,
+      "peak": 0.2565
+     },
+     "volley": {
+      "sounds": [
+       "kick_volley"
+      ],
+      "click": false,
+      "body": false,
+      "tail": false,
+      "clickFrac": 0.004,
+      "bodyFrac": 0.03,
+      "tailDb": -167.8,
+      "peak": 0.2458
+     },
+     "overhead": {
+      "sounds": [
+       "kick_volley"
+      ],
+      "click": false,
+      "body": false,
+      "tail": false,
+      "clickFrac": 0.004,
+      "bodyFrac": 0.03,
+      "tailDb": -167.8,
+      "peak": 0.2458
+     },
+     "header_shot": {
+      "sounds": [
+       "head"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0,
+      "bodyFrac": 0.983,
+      "tailDb": -164.7,
+      "peak": 0.172
+     },
+     "steal": {
+      "sounds": [
+       "steal"
+      ],
+      "click": true,
+      "body": false,
+      "tail": false,
+      "clickFrac": 0.165,
+      "bodyFrac": 0.001,
+      "tailDb": -149.6,
+      "peak": 0.0302
+     },
+     "tackle_clean": {
+      "sounds": [
+       "steal"
+      ],
+      "click": true,
+      "body": false,
+      "tail": false,
+      "clickFrac": 0.165,
+      "bodyFrac": 0.001,
+      "tailDb": -149.6,
+      "peak": 0.0302
+     },
+     "body_block": {
+      "sounds": [
+       "block_thud"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0,
+      "bodyFrac": 0.919,
+      "tailDb": -170.1,
+      "peak": 0.3203
+     },
+     "gk_block": {
+      "sounds": [
+       "block_thud"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0,
+      "bodyFrac": 0.919,
+      "tailDb": -170.1,
+      "peak": 0.3203
+     },
+     "gk_catch": {
+      "sounds": [
+       "catch_thump"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0.003,
+      "bodyFrac": 0.999,
+      "tailDb": -167.6,
+      "peak": 0.2398
+     },
+     "gk_parry": {
+      "sounds": [
+       "parry_slap"
+      ],
+      "click": true,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0.064,
+      "bodyFrac": 0.826,
+      "tailDb": -163.4,
+      "peak": 0.1472
+     },
+     "post": {
+      "sounds": [
+       "post_clang"
+      ],
+      "click": true,
+      "body": false,
+      "tail": true,
+      "clickFrac": 0.175,
+      "bodyFrac": 0,
+      "tailDb": -26.2,
+      "peak": 0.1587
+     },
+     "heavy": {
+      "sounds": [
+       "hit_heavy"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0.01,
+      "bodyFrac": 0.995,
+      "tailDb": -57.7,
+      "peak": 0.2899
+     },
+     "counter": {
+      "sounds": [
+       "hit_counter"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0.01,
+      "bodyFrac": 0.627,
+      "tailDb": -45.5,
+      "peak": 0.2899
+     },
+     "special_release": {
+      "sounds": [
+       "sp_launch_fire",
+       "sp_imp_burst"
+      ],
+      "click": false,
+      "body": true,
+      "tail": true,
+      "clickFrac": 0.017,
+      "bodyFrac": 0.392,
+      "tailDb": -20.5,
+      "peak": 0.4339
+     },
+     "clash": {
+      "sounds": [
+       "clash"
+      ],
+      "click": false,
+      "body": true,
+      "tail": true,
+      "clickFrac": 0.024,
+      "bodyFrac": 0.651,
+      "tailDb": -26.2,
+      "peak": 0.2873
+     },
+     "goal": {
+      "sounds": [
+       "goal_net"
+      ],
+      "click": false,
+      "body": true,
+      "tail": false,
+      "clickFrac": 0.008,
+      "bodyFrac": 0.847,
+      "tailDb": -36.8,
+      "peak": 0.3511
+     }
+    },
+    "A2": {
+     "shot": {
+      "tap": {
+       "centroid": 106.1,
+       "lenMs": 60,
+       "pingHz": 1340,
+       "sounds": [
+        "kick_hard"
+       ]
+      },
+      "half": {
+       "centroid": 106.1,
+       "lenMs": 60,
+       "pingHz": 1340,
+       "sounds": [
+        "kick_hard"
+       ]
+      },
+      "full": {
+       "centroid": 106.1,
+       "lenMs": 60,
+       "pingHz": 1340,
+       "sounds": [
+        "kick_hard"
+       ]
+      },
+      "over": {
+       "centroid": 106.1,
+       "lenMs": 60,
+       "pingHz": 1340,
+       "sounds": [
+        "kick_hard"
+       ]
+      },
+      "perfect": {
+       "centroid": 105.9,
+       "lenMs": 190,
+       "pingHz": 2401,
+       "sounds": [
+        "kick_perfect"
+       ]
+      }
+     },
+     "pass": {
+      "ground": {
+       "centroid": 76.9,
+       "lenMs": 40,
+       "pingHz": 2218,
+       "sounds": [
+        "kick_soft"
+       ]
+      },
+      "firm": {
+       "centroid": 76.9,
+       "lenMs": 40,
+       "pingHz": 2218,
+       "sounds": [
+        "kick_soft"
+       ]
+      },
+      "through": {
+       "centroid": 76.9,
+       "lenMs": 40,
+       "pingHz": 2218,
+       "sounds": [
+        "kick_soft"
+       ]
+      },
+      "lob": {
+       "centroid": 76.9,
+       "lenMs": 40,
+       "pingHz": 2218,
+       "sounds": [
+        "kick_soft"
+       ]
+      }
+     }
+    }
+   },
+   "notes": [],
+   "seconds": 12.604,
+   "budgetSec": 60
+  }
+ ]
+}

@@ -5,12 +5,13 @@
 //                          [--diff normal|all|<팀0>,<팀1>] [--no-hazards] [--equiv 6] [--determinism 4] [--debug]
 //                          [--stub ai,specials] [--min-tps 15000] [--targets warn|fail] [--profile] [--json <파일>] [--quiet]
 //
-// suite: data matches specials inputs equiv determinism physics perf controls realism all  (적지 않으면 data matches equiv determinism)
+// suite: data matches specials inputs equiv determinism physics perf controls realism pitchfit ballphys possession shots all  (적지 않으면 data matches equiv determinism)
+//        pitchfit · ballphys · possession · shots 는 tools/simtest/<이름>.mjs 를 부른다 (없으면 SKIP)
 // 끝 코드: FAIL 이 있으면 1, 인자 오류는 2.
 
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   loadData, listTeams, listPitches, validateData, getSpecial, heroSpecials, resolveTeam, statLerp, BALANCE,
 } from '../src/data/index.js';
@@ -28,7 +29,9 @@ import { groundPassSpeed, lobPassSpeed, solveShot } from '../src/sim/actions.js'
 import { checkMatch, checkEvent, diffMatch } from './schema.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const SUITES = ['data', 'matches', 'specials', 'inputs', 'equiv', 'determinism', 'physics', 'perf', 'controls', 'realism'];
+const SUITES = ['data', 'matches', 'specials', 'inputs', 'equiv', 'determinism', 'physics', 'perf', 'controls', 'realism', 'pitchfit', 'ballphys', 'possession', 'shots'];
+// football-2 0단계 C: 바깥 파일 묶음 (tools/simtest/<이름>.mjs, 파일이 없으면 SKIP). 계약은 suiteFile 위 주석
+const FILE_SUITES = ['pitchfit', 'ballphys', 'possession', 'shots'];
 const DEFAULT_SUITES = ['data', 'matches', 'equiv', 'determinism'];
 const F = BALANCE.field;
 const M = BALANCE.match;
@@ -220,7 +223,7 @@ function makeWatch(match, o) {
     score: [0, 0], playTicks: 0, stall: 0, lastSim: match.simTick,
     ent: match.players.map((p) => ({ state: p.state, st: p.stateTick, since: match.simTick })),
     prevBall: { x: match.ball.x, y: match.ball.y, z: match.ball.z },
-    possChanges: 0, knockdowns: 0, releases: [], goals: 0, regScore: [0, 0], counts: { nan: 0, bounds: 0, stuck: 0, stall: 0, ghost: 0 },
+    possChanges: 0, possChangesRaw: 0, knockdowns: 0, releases: [], goals: 0, regScore: [0, 0], counts: { nan: 0, bounds: 0, stuck: 0, stall: 0, ghost: 0 },
   };
   const fail = (check, msg, player = -1) => ({ check, msg, player, state: player >= 0 ? match.players[player].state : null });
 
@@ -230,7 +233,11 @@ function makeWatch(match, o) {
       const errs = checkEvent(ev, match);
       if (errs.length) return { f: fail('shape', `사건 ${ev.type}: ${errs.slice(0, 3).join('; ')}`) };
       if (TOUCH_EVENTS.has(ev.type)) touched = true;
-      if (ev.type === 'possession' && ev.prevTeam !== -1 && ev.team !== ev.prevTeam) st.possChanges++;
+      // FOOTBALL2 0.2: 공식 바뀜은 킥오프 · 드롭을 뺀다(골 뒤 킥오프는 뺏은 것이 아님). 보조(raw)는 예전 방식 — 기록만 한다
+      if (ev.type === 'possession' && ev.prevTeam !== -1 && ev.team !== ev.prevTeam) {
+        st.possChangesRaw++;
+        if (ev.how !== 'kickoff' && ev.how !== 'drop') st.possChanges++;
+      }
       else if (ev.type === 'knockdown') st.knockdowns++;
       else if (ev.type === 'special' && ev.phase === 'release') st.releases.push(ev.id);
       else if (ev.type === 'goal') {
@@ -373,7 +380,7 @@ function metricLine(R, o, name, value, range, scale) {
 
 function suiteMatches(R, S, o, L2) {
   const n = o.matches;
-  const agg = { done: 0, goals: 0, specials: 0, poss: 0, kd: 0, passes: 0, passesDone: 0, playTicks: 0, nil: 0, releases: new Map(), fails: 0 };
+  const agg = { done: 0, goals: 0, specials: 0, poss: 0, possRaw: 0, kd: 0, passes: 0, passesDone: 0, playTicks: 0, nil: 0, releases: new Map(), fails: 0 };
   const counts = { nan: 0, bounds: 0, stuck: 0, stall: 0, ghost: 0 };
   for (let i = 0; i < n; i++) {
     const cfg = pairing(i, o, L2);
@@ -388,13 +395,14 @@ function suiteMatches(R, S, o, L2) {
       goals: m.score[0] + m.score[1],
       specialsPerTeam: (m.teams[0].stats.specials + m.teams[1].stats.specials) / 2,
       possessionChangesPerMin: perMin > 0 ? st.possChanges / perMin : 0,
+      possessionChangesRawPerMin: perMin > 0 ? st.possChangesRaw / perMin : 0,
       knockdownsPerMin: perMin > 0 ? st.knockdowns / perMin : 0,
       passes: m.teams[0].stats.passes + m.teams[1].stats.passes,
       passesDone: m.teams[0].stats.passesDone + m.teams[1].stats.passesDone,
       playTicks: st.playTicks,
     };
     agg.done++;
-    agg.goals += metrics.goals; agg.specials += metrics.specialsPerTeam; agg.poss += metrics.possessionChangesPerMin; agg.kd += metrics.knockdownsPerMin;
+    agg.goals += metrics.goals; agg.specials += metrics.specialsPerTeam; agg.poss += metrics.possessionChangesPerMin; agg.possRaw += metrics.possessionChangesRawPerMin; agg.kd += metrics.knockdownsPerMin;
     agg.passes += metrics.passes; agg.passesDone += metrics.passesDone; agg.playTicks += st.playTicks;
     if (st.regScore[0] === 0 && st.regScore[1] === 0) agg.nil++;
     for (const id of st.releases) agg.releases.set(id, (agg.releases.get(id) || 0) + 1);
@@ -410,6 +418,8 @@ function suiteMatches(R, S, o, L2) {
   if (S.specialsIsFallback) R.check('matches', 'specialsPerTeam', 'SKIP', null, null, 'stub', `specialsPerTeam — 필살기가 대역(FallbackSpecials)이라 건너뜀`);
   else metricLine(R, o, 'specialsPerTeam', agg.specials / agg.done, T.specialsPerTeam, k);
   metricLine(R, o, 'possessionChangesPerMin', agg.poss / agg.done, T.possessionChangesPerMin, 1);
+  { const raw = agg.possRaw / agg.done;   // 보조 지표 (FOOTBALL2 0.2): 판정하지 않고 기록만
+    R.check('matches', 'possessionChangesRawPerMin', 'INFO', Number(fmt(raw, 3)), null, '', `possessionChangesRawPerMin ${fmt(raw, 2)} (보조 — 킥오프 · 드롭 포함, 판정 없음)`); }
   metricLine(R, o, 'knockdownsPerMin', agg.kd / agg.done, T.knockdownsPerMin, 1);
   metricLine(R, o, 'passCompletion', agg.passes > 0 ? agg.passesDone / agg.passes : 0, T.passCompletion, 1);
   const nilRate = agg.nil / agg.done;
@@ -1210,6 +1220,33 @@ function suiteRealism(R, o) {
   R.check('realism', 'summary', res.fail ? 'FAIL' : 'PASS', res.checks.length - res.fail - res.warn, res.checks.length, '', `축구다움 ${res.checks.length - res.fail - res.warn}/${res.checks.length} (경기 ${res.matches}판, ${fmt(res.seconds, 1)}s)`);
 }
 
+// ── 바깥 파일 묶음 (football-2 0단계 C: pitchfit · ballphys · possession · shots) ──────────────────────────────
+// tools/simtest/<이름>.mjs 가 없으면 SKIP. 있으면 그 모듈의 `export async function run(opts, ctx)` 를 부른다.
+//   opts = 이 명령의 옵션 그대로 (matches · seed · half · teams · pitch · diff · hazards · targets · quiet · profile · debug · stub …)
+//   ctx  = { check(name, status, value, target, text), note(text), sims, lists, root }
+//          status 'PASS' | 'WARN' | 'FAIL' | 'SKIP' | 'INFO'. sims = { sim, ai, specials, aiIsFallback, specialsIsFallback } 이 명령이 만든 sim 묶음(buildSims), lists = 팀 · 경기장 · 난이도 목록.
+//   돌려주는 값은 쓰지 않는다 (판정은 ctx.check 로만). 던진 예외는 그 묶음의 FAIL 'internal' 이 된다.
+// 이 본문은 0단계 뒤에 고치지 않는다(FOOTBALL2 9.5) — 각 흐름은 자기 묶음 파일만 고친다.
+
+async function suiteFile(R, S, o, L2, name) {
+  const file = join(ROOT, 'tools', 'simtest', `${name}.mjs`);
+  if (!existsSync(file)) {
+    R.check(name, 'file', 'SKIP', null, null, 'missing', `${name} — tools/simtest/${name}.mjs 가 아직 없어 건너뜀`);
+    return;
+  }
+  const mod = await import(pathToFileURL(file).href);
+  if (typeof mod.run !== 'function') {
+    R.check(name, 'file', 'FAIL', null, null, 'no run()', `${name} — tools/simtest/${name}.mjs 가 run(opts, ctx) 를 내보내지 않음`);
+    return;
+  }
+  const ctx = {
+    check: (n, status, value = null, target = null, text = '') => R.check(name, n, status, value, target, '', text || `${n} ${status}`),
+    note: (text) => R.note(text),
+    sims: S, lists: L2, root: ROOT,
+  };
+  await mod.run({ ...o }, ctx);
+}
+
 // ── 본체 ───────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -1234,8 +1271,9 @@ async function main() {
     controls: () => suiteControls(R, o),
     realism: () => suiteRealism(R, o),
   };
+  for (const f of FILE_SUITES) run[f] = () => suiteFile(R, S, o, L2, f);
   for (const s of o.suites) {
-    try { run[s](); } catch (e) {
+    try { await run[s](); } catch (e) {
       R.check(s, 'internal', 'FAIL', null, null, String(e && e.stack || e), `suite 안에서 예외: ${e && e.message}`);
     }
   }

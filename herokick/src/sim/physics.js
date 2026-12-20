@@ -2,6 +2,9 @@
 //
 // 8.4절: ballGive ballKick ballFree ballSpecial predictBall ballLanding
 // 안쪽: makeBall, placeBall, dropBallFrom, stepBall (10단계), goalOf, inGoalMouth, ballRadius, predictPath (한 번에 여러 틱의 예측)
+// FOOTBALL2_SPEC 9.2절 0단계: setWobble(b, wob) — 무회전 흔들림 상태 b.wob 를 두는 빈 API (물리 효과는 P 단계가 넣는다).
+//   공 상태의 새 칸: b.wob (null | { t0, A0, p1, p2, p3 }), b.settle (가슴 받기 뒤 떨어지는 틱, 0). copyBall 이 둘 다 복사한다.
+//   kick 사건의 새 칸 band (meta.band, 기본 null). steal 사건의 cls 는 how 로 고른다(stealCls). touch 사건 (드리블 터치마다).
 //
 // 공중:  a = −g ŷ − k|v|v + M (k/0.012) (ω × v),  부분 스텝 0.15 m (최대 8)
 // 바운스: vy′ = e|vy|,  v′ = max(0.6v − 0.4 r ω백, v − μb (1+e)|vy|),  μb = 0.15 + 0.04 μ
@@ -31,7 +34,18 @@ export function makeBall() {
     lastTouch: -1, lastTouchTeam: -1, lastTouchTick: -1,
     pass: null, shot: null, sp: null, grounded: true, rolling: false, bounces: 0, exposed: 0,
     ts: 1, hitStop: 0, noTouch: 0, inGoal: -1,
+    wob: null, settle: 0,
   };
+}
+
+/** 무회전 흔들림 상태를 둔다 (FOOTBALL2_SPEC 5.2.3). wob = null | { t0, A0, p1, p2, p3 }. 0단계: 칸만 — 물리는 아직 읽지 않는다. */
+export function setWobble(b, wob) {
+  b.wob = wob ? { t0: wob.t0, A0: wob.A0, p1: wob.p1, p2: wob.p2, p3: wob.p3 } : null;
+}
+
+/** steal 사건의 cls (FEEL F-15): 가로채기 · 발 뻗기 steal_light, 슬라이딩이 공을 따냄 tackle_clean, 나머지 steal. 시간(히트스톱)은 지금처럼 'steal'. */
+function stealCls(how) {
+  return how === 'intercept' || how === 'poke' ? 'steal_light' : how === 'slide' ? 'tackle_clean' : 'steal';
 }
 
 /** 킥오프의 공: (0, r, 0), placed (20.2절). */
@@ -99,14 +113,19 @@ export function ballGive(match, p, how, stealHow) {
   emit(match, 'possession', { team: p.team, player: p.id, prevTeam, prevPlayer, how });
   if (how === 'steal' || stealHow) {
     const victim = from >= 0 ? from : (prevTeam >= 0 && prevTeam !== p.team ? prevPlayer : -1);
-    emit(match, 'steal', { by: p.id, from: victim, how: stealHow || 'poke', x: b.x, y: b.y, z: b.z, cls: 'steal' });
+    const sHow = stealHow || 'poke';
+    emit(match, 'steal', { by: p.id, from: victim, how: sHow, x: b.x, y: b.y, z: b.z, cls: stealCls(sHow) });
     applyFeel(match, 'steal', { attacker: p.id, victim, ball: true });
     match.teams[p.team].stats.steals += 1;
     p.rec.steals += 1;
   }
 }
 
-/** 가진 공을 찬다 (발 · 머리 · 손). kick 사건과 타격감. meta = { kind, foot, cls, mag }. */
+/**
+ * 가진 공을 찬다 (발 · 머리 · 손). kick 사건과 타격감. meta = { kind, foot, cls, mag, band?, feelCls? }.
+ * band: 슛 단계 'tap'|'half'|'perfect'|'full'|'over' (슛이 아니면 null). feelCls: 히트스톱 · 슬로에 쓰는 등급 — 없으면 cls.
+ * (0단계: 사건의 cls 는 새 이름(kick_clear · overhead · header_shot …)이어도 시간은 지금 등급으로 걸어 결과가 그대로다.)
+ */
 export function ballKick(match, p, vel, spin, meta) {
   const b = match.ball;
   releaseOwner(match);
@@ -127,9 +146,9 @@ export function ballKick(match, p, vel, spin, meta) {
   const cls = meta.cls === undefined ? null : meta.cls;
   emit(match, 'kick', {
     by: p.id, team: p.team, kind: meta.kind, foot: meta.foot || 'R', x: b.x, y: b.y, z: b.z,
-    vx: b.vx, vy: b.vy, vz: b.vz, speed, cls, mag: meta.mag == null ? null : clamp(meta.mag, 0, 1),
+    vx: b.vx, vy: b.vy, vz: b.vz, speed, cls, mag: meta.mag == null ? null : clamp(meta.mag, 0, 1), band: meta.band || null,
   });
-  applyFeel(match, cls, { attacker: p.id, ball: true, mag: meta.mag });
+  applyFeel(match, meta.feelCls === undefined ? cls : meta.feelCls, { attacker: p.id, ball: true, mag: meta.mag });
 }
 
 /** 공을 물리로 풀어 놓는다. state = { x,y,z,vx,vy,vz,wx,wy,wz }. loose 사건은 부른 쪽이 낸다. */
@@ -468,6 +487,7 @@ function dribble(match) {
       core.touch -= period;
       core.touchPush = sprint ? DR.touchPushSprint : DR.touchPushRun;
       if (sprint) b.exposed = Math.max(b.exposed, DR.exposed.sprintTouchTicks);
+      emit(match, 'touch', { by: p.id, x: b.x, z: b.z, sprint });
     }
     core.touchPush = Math.max(0, core.touchPush - (DR.touchPushSprint / 9) * p.ts);
   } else { core.touch = 0; core.touchPush = 0; }
@@ -531,7 +551,7 @@ export function stepBall(match, hooks) {
 // ── 예측 ───────────────────────────────────────────────────────────────────────
 
 function copyBall(b) {
-  return { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wx: b.wx, wy: b.wy, wz: b.wz, r: b.r, scale: b.scale, grounded: b.grounded, rolling: b.rolling, bounces: b.bounces };
+  return { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, wx: b.wx, wy: b.wy, wz: b.wz, r: b.r, scale: b.scale, grounded: b.grounded, rolling: b.rolling, bounces: b.bounces, wob: b.wob || null, settle: b.settle || 0 };
 }
 
 /** ticks 뒤의 공 위치를 out{x,y,z} 에. 상태를 고치지 않는다. 자유 공이 아니면 지금 자리. */
@@ -578,6 +598,7 @@ export function simulateLaunch(match, state, ticks, out) {
   const s = {
     x: state.x, y: state.y, z: state.z, vx: state.vx, vy: state.vy, vz: state.vz,
     wx: state.wx || 0, wy: state.wy || 0, wz: state.wz || 0, r: b.r, scale: b.scale, grounded: false, rolling: false, bounces: 0,
+    wob: state.wob || null, settle: 0,
   };
   const env = envOf(match);
   const n = Math.min(Math.max(0, Math.round(ticks)), 1200);

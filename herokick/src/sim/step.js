@@ -14,6 +14,7 @@ import { stepMotion } from './players.js';
 import { stepHazards } from './hazards.js';
 import { stepCombat } from './combat.js';
 import { stepBall } from './physics.js';
+import { watchShot } from './shoot.js';
 import { applyDebug, checkInvariants } from './debug.js';
 
 /** 0단계의 직전 값: 렌더 보간용 px · py · pz (· pyaw), tp = false. */
@@ -80,6 +81,7 @@ export function stepMatch(match, inputs, opts, mods) {
 
   // 10. 공
   stepBall(match, BALL_HOOKS);
+  watchShot(match); // football-2 0단계 C: 슛 감시 자리 (지금 빈 함수, S6 이 채운다)
 
   // 11. 규칙 뒤
   rulesPost(match);

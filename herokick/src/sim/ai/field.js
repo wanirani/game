@@ -13,6 +13,7 @@
 // 버튼은 util.press 의 예약으로 누르고 뗀다 (누름 · 뗌의 가장자리와 누른 길이가 6.2절의 규칙대로 생기게).
 
 import { BALANCE, getSpecial } from '../../data/index.js';
+import { fromLine, lineX, midX, wideZ } from '../../data/fieldmap.js';
 import { clamp, wrapAngle } from '../../core/math.js';
 import { predictPath } from '../physics.js';
 import { groundPassSpeed } from '../actions.js';
@@ -95,11 +96,11 @@ const LUNGE_TICKS = 30;
 const ENGAGE_DIST = 2;           // 압박 역할이 아니어도 이만큼 가까우면 수비 행동을 한다
 const LOB_OPEN = 8;              // 로빙을 받을 선수 주변의 빈 거리 (m)
 const LOB_MAX_DIST = 24;
-const LOB_MAX_X = 12;            // 팀 좌표: 로빙이 떨어질 자리의 앞 한계 (상대 구역 앞)
+const LOB_MAX_X = fromLine(10);  // (44 m: 12) 팀 좌표: 로빙이 떨어질 자리의 앞 한계 (상대 구역 앞)
 const CLOSE_SHOT_DIST = 9;
 const CLOSE_SHOT_MIN = 0.22;
 const CLOSE_SHOT_BONUS = 0.22;
-const ASSIST_ZONE_X = 8;         // 팀 좌표: 이보다 앞의 동료에게는 슛 자리 덤
+const ASSIST_ZONE_X = fromLine(14); // (44 m: 8) 팀 좌표: 이보다 앞의 동료에게는 슛 자리 덤
 const ASSIST_BONUS = 0.4;
 const MARKED_DIST = 3.0;         // 이보다 가까이 상대가 붙은 동료는 (받는 6틱 노출에 발 뻗기로 빼앗기는 것이 소유 전환의 큰 몫)
 const MARKED_PENALTY = 0.35;     //   이만큼까지 덜 고른다
@@ -315,9 +316,9 @@ function dribbleGoal(p, out) {
   const s = p.z >= 0 ? 1 : -1;
   let tx; let tz;
   if (p.slot === 'DF') { tx = DRU.dfMaxX + 2; tz = p.z * 0.8; }
-  else if (p.slot === 'MF') { tx = 12; tz = p.z * 0.5; }
-  else if (Math.abs(p.z) >= CR.zone.minAbsZ && xr > 4) { tx = 16; tz = s * 7.5; }
-  else { tx = 17; tz = s * 4; }
+  else if (p.slot === 'MF') { tx = midX(12); tz = p.z * 0.5; }
+  else if (Math.abs(p.z) >= CR.zone.minAbsZ && xr > midX(4)) { tx = lineX(16); tz = s * wideZ(7.5); }
+  else { tx = lineX(17); tz = s * 4; }
   if (xr > tx - 2) { tx = L - 3.5; tz = clamp(p.z * 0.35, -3, 3); }
   out.x = tx * dir; out.z = tz;
   return out;
@@ -986,15 +987,15 @@ function tryAerial(match, p, C, D) {
   if (dxy > AE.reach + (sp * AE.windowTicks) / 60) return false;
   const xr = C.dir * p.x;
   const gx = L * C.dir;
-  const canShoot = xr > 4 && dist(p.x, p.z, gx, 0) <= AERIAL_SHOT_DIST && facingGoal(p) < FACING_LIMIT - 0.3;
+  const canShoot = xr > midX(4) && dist(p.x, p.z, gx, 0) <= AERIAL_SHOT_DIST && facingGoal(p) < FACING_LIMIT - 0.3;
   const contested = nearestOpp(match, p.team, p.x, p.z) < 2.2;
-  if (!canShoot && !contested && xr > -12) return false;
+  if (!canShoot && !contested && xr > midX(-12)) return false;
   const meet = aerialMeetAI(match, p);
   if (!meet) return false;
   // 머리 높이의 슛(헤딩 ×0.72)은 가까울 때만, 발리 높이는 18 m 까지
   const shootZone = canShoot && dist(meet.x, meet.z, gx, 0) <= (meet.y <= AE.volley.yMax ? AERIAL_SHOT_DIST : HEADER_SHOT_DIST);
   if (!shootZone && meet.y <= TR.chestMaxY) return false;
-  if (!shootZone && !contested && xr > -12) return false;
+  if (!shootZone && !contested && xr > midX(-12)) return false;
   const ai = p.ai;
   if (ai.aerDo === 0) ai.aerDo = roll(match, D.chargeSkill) ? 2 : 1;
   const lead = Math.round(AE.windowTicks / 2);
@@ -1090,7 +1091,7 @@ function tryOneTouch(match, p, C, D, loose) {
     const dGoal = dist(p.x, p.z, L * C.dir, 0);
     const near = nearestOpp(match, p.team, p.x, p.z);
     ai.otDo = 3;
-    if (!loose && dGoal <= 17 && C.dir * p.x > 6 && facingGoal(p) < 1.2 && shotValue(match, p, p.x, p.z) >= UT.shoot.threshold && roll(match, ONE_TOUCH_SHOT_CHANCE)) ai.otDo = 2;
+    if (!loose && dGoal <= 17 && C.dir * p.x > midX(6) && facingGoal(p) < 1.2 && shotValue(match, p, p.x, p.z) >= UT.shoot.threshold && roll(match, ONE_TOUCH_SHOT_CHANCE)) ai.otDo = 2;
     else if (near < ONE_TOUCH_NEAR && roll(match, ONE_TOUCH_PASS_CHANCE)) {
       let best = -9; let bq = -1;
       for (const q of match.players) {

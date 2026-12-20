@@ -53,7 +53,7 @@ function buildCfg(o, seed) {
   return {
     home, away, pitch: o.pitch, halfTicks: B.match.halfSeconds * 60, difficulty: ['normal', 'normal'], seed,
     humans: [{ team: 0, device: 'kb' }], mode: 'quick',
-    options: { hazards: true, kiSpeed: B.modes.options.kiSpeed.normal, kiStartFull: false, cutin: 'full', autoSwitch: 'assist', golden: true, intro: true },
+    options: { hazards: true, kiSpeed: B.modes.options.kiSpeed.normal, kiStartFull: false, cutin: 'full', autoSwitch: 'assist', golden: true, intro: true, replay: 'goal' },
     practice: null, headless: false, debug: false,
   };
 }
@@ -114,6 +114,7 @@ function buildPlayer(m, i) {
     cmd: neutralCmd(), prev: 0, hold: { a: 0, b: 0, c: 0, s: 0 }, buf: { a: 0, b: 0, c: 0, s: 0, ult: 0 },
     aimX: t.dir, aimZ: 0,
     rec: zeros(PLAYER_REC),
+    protect: 0, pf: B.shot.perfectFrom, pt: B.shot.perfectTo, shield: 0, call: 0,   // football-2 0단계 C 상태 칸
     ai: {},
   };
   resetPlayerVitals(p);
@@ -135,6 +136,7 @@ function buildBall() {
     lastTouch: -1, lastTouchTeam: -1, lastTouchTick: -1,
     pass: null, shot: null, sp: null,
     grounded: true, rolling: false, bounces: 0, exposed: 0, ts: 1, hitStop: 0, noTouch: 0, inGoal: -1,
+    wob: null, settle: 0,
   };
 }
 
@@ -352,6 +354,7 @@ class World {
     // 계약과 다름: 9장의 entSpawn · entEnd 는 개체 종류를 `type` 칸에 싣는다고 하지만 그 이름은 사건 이름과 겹친다.
     // 사건 이름을 지키고 개체 종류는 `entType` 에 싣는다 (렌더는 match.ents 의 ent id 로도 찾을 수 있다).
     const e = { ...fields, type, tick: m.tick, simTick: m.simTick };
+    fb2Fill(e);
     m.events.push(e);
     return e;
   }
@@ -719,6 +722,26 @@ function sceneMove(S, t) {
   if (t % 30 === 15) for (const id of [6, 7, 8]) S.moveTo(id, p.x + 3 + rand(S.rng) * 2, p.z + (rand(S.rng) - 0.5) * 6, 3);
 }
 
+/**
+ * football-2 0단계 C 사건 계약의 새 칸을 장면 사건에 채운다 (sim 과 같은 기본값 — src/sim/events.js 머리글).
+ * 장면이 이미 값을 적었으면 그대로 둔다.
+ */
+function fb2Fill(e) {
+  const SH = B.shot;
+  if (e.type === 'kick' && e.band === undefined) e.band = e.kind === 'shot' ? (e.cls === 'kick_perfect' ? 'perfect' : (e.mag ?? 0) >= 36 / SH.chargeMaxTicks ? 'full' : 'half') : null;
+  else if (e.type === 'shotCharged') { if (e.pf === undefined) e.pf = SH.perfectFrom; if (e.pt === undefined) e.pt = SH.perfectTo; }
+  else if (e.type === 'shot' && e.grade === undefined) {
+    const ground = e.kind === 'normal';
+    const t = Math.max(SH.tapTicks, Math.round((e.charge || 0) * SH.chargeMaxTicks));
+    const band = !ground ? null : e.perfect ? 'perfect' : e.over ? 'over' : t <= 15 ? 'tap' : t <= 35 ? 'half' : 'full';
+    e.style = ground ? 'drive' : null;
+    e.grade = !ground ? 'ok' : band === 'tap' ? 'weak' : band === 'half' || band === 'full' ? 'good' : band;
+    e.band = band; e.t = ground ? t : null; e.pf = ground ? SH.perfectFrom : null; e.pt = ground ? SH.perfectTo : null;
+    e.power = r3((e.speed || 0) / SH.speedMax[1]);
+  } else if (e.type === 'save' && e.super === undefined) e.super = false;
+  else if (e.type === 'goal' && e.replayTicks === undefined) e.replayTicks = 0;
+}
+
 function scenePass(S, t) {
   const m = S.m;
   if (t === 0) {
@@ -729,7 +752,9 @@ function scenePass(S, t) {
     m.teams[0].ctrl = 2;
     setState(m.players[2], 'kick', 'ground', { foot: 'R', contact: 3, done: false, charge: 0, perfect: false, to: 4, tx: 8, ty: 0, tz: 5 }, 11);
     S.face(2, 8, 5);
+    S.ev('passAim', { by: 2, to: 4, kind: 'ground' });
   }
+  if (t === 1) { const b = m.ball; S.ev('touch', { by: 2, x: r3(b.x), z: r3(b.z), sprint: false }); }
   if (t === 3) {
     const b = m.ball;
     const p = m.players[2];
@@ -737,7 +762,7 @@ function scenePass(S, t) {
     freeBall(m);
     touch(m, 2);
     const speed = 14;
-    b.pass = { from: 2, to: 4, kind: 'ground', tick: m.simTick };
+    b.pass = { from: 2, to: 4, kind: 'ground', tick: m.simTick, kickX: b.x, kickZ: b.z, kickTick: m.simTick };
     S.flyBall({ x: 7.4, y: b.r, z: 4.6 }, 40, 0);
     S.setPath((s) => ({ z: Math.sin(s * Math.PI) * 1.2 }));
     m.teams[0].stats.passes += 1; p.rec.passes += 1;
@@ -753,6 +778,7 @@ function scenePass(S, t) {
     m.teams[0].stats.passesDone += 1;
     m.teams[0].ctrl = 4;
     S.ev('passDone', { by: 2, to: 4, kind: 'ground', long: false, oneTouch: false, x: r3(b.x), y: r3(b.y), z: r3(b.z) });
+    S.ev('oneTwo', { a: 4, b: 2, x: r3(b.x), z: r3(b.z) });
   }
   if (t === 60) S.moveTo(4, 14, 3, m.players[4].d.runSpeed);
 }
@@ -781,7 +807,7 @@ function sceneShot(S, t) {
     freeBall(m);
     touch(m, 4);
     const speed = 27;
-    b.shot = { by: 4, team: 0, kind: 'normal', charge: 0.9, perfect: false, over: false, speed, onTarget: false, tick: m.simTick, after: 0 };
+    b.shot = { by: 4, team: 0, kind: 'normal', charge: 0.9, perfect: false, over: false, speed, onTarget: false, tick: m.simTick, after: 0, style: 'drive', knuckle: false, wobble: 0 };
     m.teams[0].stats.shots += 1; p.rec.shots += 1;
     S.ev('kick', { by: 4, team: 0, kind: 'shot', foot: 'R', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: 25.5, vy: 2.4, vz: -6.4, speed, cls: 'kick_shot', mag: 0.9 });
     S.ev('shot', { by: 4, team: 0, kind: 'normal', charge: 0.9, perfect: false, over: false, speed, x: r3(b.x), y: r3(b.y), z: r3(b.z), tx: GOAL_X, ty: 1, tz: 2.75, onTarget: false, dist: r3(Math.hypot(GOAL_X - b.x, 2.75 - b.z)) });
@@ -812,7 +838,7 @@ function sceneShot(S, t) {
     freeBall(m);
     touch(m, 3);
     const speed = 31;
-    b.shot = { by: 3, team: 0, kind: 'normal', charge: 0.98, perfect: true, over: false, speed, onTarget: true, tick: m.simTick, after: 0 };
+    b.shot = { by: 3, team: 0, kind: 'normal', charge: 0.98, perfect: true, over: false, speed, onTarget: true, tick: m.simTick, after: 0, style: 'drive', knuckle: false, wobble: 0 };
     m.teams[0].stats.shots += 1; m.teams[0].stats.onTarget += 1; p.rec.shots += 1;
     S.ev('kick', { by: 3, team: 0, kind: 'shot', foot: 'R', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: 26, vy: 1.5, vz: -16, speed, cls: 'kick_perfect', mag: 1 });
     S.ev('shot', { by: 3, team: 0, kind: 'normal', charge: 0.98, perfect: true, over: false, speed, x: r3(b.x), y: r3(b.y), z: r3(b.z), tx: GOAL_X, ty: 0.8, tz: -0.8, onTarget: true, dist: r3(Math.hypot(GOAL_X - b.x, -0.8 - b.z)) });
@@ -866,7 +892,7 @@ function sceneAerial(S, t) {
     p.act.done = true;
     touch(m, 3);
     const speed = 24;
-    b.shot = { by: 3, team: 0, kind: 'volley', charge: 0, perfect: false, over: false, speed, onTarget: true, tick: m.simTick, after: 0 };
+    b.shot = { by: 3, team: 0, kind: 'volley', charge: 0, perfect: false, over: false, speed, onTarget: true, tick: m.simTick, after: 0, style: 'drive', knuckle: false, wobble: 0 };
     m.teams[0].stats.shots += 1; m.teams[0].stats.onTarget += 1; p.rec.shots += 1;
     S.ev('kick', { by: 3, team: 0, kind: 'volley', foot: 'R', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: 22, vy: 1, vz: 9, speed, cls: 'volley', mag: null });
     S.ev('shot', { by: 3, team: 0, kind: 'volley', charge: 0, perfect: false, over: false, speed, x: r3(b.x), y: r3(b.y), z: r3(b.z), tx: GOAL_X, ty: 1.8, tz: 1.5, onTarget: true, dist: r3(Math.hypot(GOAL_X - b.x, 1.5 - b.z)) });
@@ -895,10 +921,15 @@ function sceneAerial(S, t) {
     const p = m.players[4];
     p.act.done = true;
     touch(m, 4);
-    S.ev('kick', { by: 4, team: 0, kind: 'header', foot: 'head', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: 14, vy: -1, vz: -6, speed: 15, cls: 'header', mag: null });
+    S.ev('kick', { by: 4, team: 0, kind: 'header', foot: 'head', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: 14, vy: -1, vz: -6, speed: 15, cls: 'header_shot', mag: null });
     S.flyBall({ x: 23.4, y: b.r, z: -4.5 }, 26, 0.6);
   }
   if (t === 40) setState(m.players[5], 'idle');
+  // football-2 0단계 C 의 새 등급: GK 몸막기 세이브 · 걷어내기 · 오버헤드 (사건만 — 렌더 · 소리 · HUD 가 받는지 본다)
+  if (t === 100) S.ev('save', { gk: 5, kind: 'block', by: 4, special: null, x: r3(b.x), y: r3(b.y), z: r3(b.z), speed: 15, super: true, cls: 'gk_block' });
+  if (t === 104) S.ev('kick', { by: 5, team: 1, kind: 'gkPunt', foot: 'R', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: -18, vy: 10, vz: 1, speed: 20.6, cls: 'kick_clear', mag: 0.6 });
+  if (t === 114) S.ev('kick', { by: 4, team: 0, kind: 'headerPass', foot: 'head', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: -8, vy: 2, vz: 3, speed: 8.8, cls: 'header', mag: null });
+  if (t === 110) S.ev('kick', { by: 3, team: 0, kind: 'overhead', foot: 'R', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: 20, vy: 2, vz: 3, speed: 20.3, cls: 'overhead', mag: 1 });
 }
 
 function sceneCombat(S, t) {
@@ -977,7 +1008,7 @@ function sceneCombat(S, t) {
     S.ev('tackle', { by: 4, result: 'clean', victim: 8, x: r3(p.x), z: r3(p.z) });
     freeBall(m);
     touch(m, 4);
-    S.ev('steal', { by: 4, from: 8, how: 'slide', x: r3(b.x), y: r3(b.y), z: r3(b.z), cls: 'steal' });
+    S.ev('steal', { by: 4, from: 8, how: 'slide', x: r3(b.x), y: r3(b.y), z: r3(b.z), cls: 'tackle_clean' });
     m.teams[0].stats.steals += 1; p.rec.steals += 1;
     setState(m.players[8], 'stagger', 'stumble', { by: 4, from: 'front' }, 20);
     S.flyBall({ x: b.x + 1, y: b.r, z: b.z + 0.5 }, 20, 0);
@@ -1026,8 +1057,11 @@ function sceneCombat(S, t) {
     const a = m.players[2];
     S.ev('jostle', { a: 2, b: 7, x: r3(a.x), z: r3(a.z) });
   }
+  if (t === 250) S.ev('beat', { by: 2, victim: 7, how: 'dribble' });
   if (t === 270) {
     S.possession(7, 'intercept');
+    const b = m.ball;
+    S.ev('steal', { by: 7, from: 2, how: 'intercept', x: r3(b.x), y: r3(b.y), z: r3(b.z), cls: 'steal_light' });
   }
 }
 
@@ -1683,7 +1717,7 @@ function sceneGoal(S, t) {
     p.act.done = true;
     freeBall(m);
     touch(m, 3);
-    b.shot = { by: 3, team: 0, kind: 'normal', charge: 0.8, perfect: false, over: false, speed: 26, onTarget: true, tick: m.simTick, after: 0 };
+    b.shot = { by: 3, team: 0, kind: 'normal', charge: 0.8, perfect: false, over: false, speed: 26, onTarget: true, tick: m.simTick, after: 0, style: 'drive', knuckle: false, wobble: 0 };
     m.teams[0].stats.shots += 1; m.teams[0].stats.onTarget += 1; p.rec.shots += 1;
     S.ev('kick', { by: 3, team: 0, kind: 'shot', foot: 'R', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: 24, vy: 2, vz: 8, speed: 26, cls: 'kick_shot', mag: 0.8 });
     S.ev('shot', { by: 3, team: 0, kind: 'normal', charge: 0.8, perfect: false, over: false, speed: 26, x: r3(b.x), y: r3(b.y), z: r3(b.z), tx: GOAL_X, ty: 1, tz: 1, onTarget: true, dist: r3(Math.hypot(GOAL_X - b.x, 1 - b.z)) });
@@ -1708,7 +1742,7 @@ function goalScored(S) {
   m.teams[0].stats.goals += 1;
   m.players[3].rec.goals += 1;
   m.players[2].rec.assists += 1;
-  m.goal = { team: 0, scorer: 3, assist: 2, own: false, special: null, tick: m.simTick, x: r3(b.x), y: r3(b.y), z: r3(b.z) };
+  m.goal = { team: 0, scorer: 3, assist: 2, own: false, special: null, tick: m.simTick, x: r3(b.x), y: r3(b.y), z: r3(b.z), replayTicks: 0 };
   S.ev('goal', { team: 0, scorer: 3, assist: 2, own: false, special: null, score: m.score.slice(), golden: m.period === 3, period: m.period, x: r3(b.x), y: r3(b.y), z: r3(b.z), speed: 26, cls: 'goal' });
   S.ev('whistle', { kind: 'goal' });
   S.phase('goal', { len: B.match.goal.netCamTicks + B.match.goal.celebrateTicks });
@@ -1743,12 +1777,14 @@ function sceneClock(S, t) {
     const p = m.players[4];
     freeBall(m);
     touch(m, 4);
-    b.shot = { by: 4, team: 0, kind: 'normal', charge: 0.6, perfect: false, over: false, speed: 22, onTarget: false, tick: m.simTick, after: 0 };
+    b.shot = { by: 4, team: 0, kind: 'normal', charge: 0.6, perfect: false, over: false, speed: 22, onTarget: false, tick: m.simTick, after: 0, style: 'drive', knuckle: false, wobble: 0 };
     S.ev('kick', { by: 4, team: 0, kind: 'shot', foot: 'R', x: r3(b.x), y: r3(b.y), z: r3(b.z), vx: 21, vy: 3, vz: 4, speed: 22, cls: 'kick_shot', mag: 0.6 });
     S.ev('shot', { by: 4, team: 0, kind: 'normal', charge: 0.6, perfect: false, over: false, speed: 22, x: r3(b.x), y: r3(b.y), z: r3(b.z), tx: F.halfLength, ty: 2, tz: 4, onTarget: false, dist: r3(Math.hypot(F.halfLength - b.x, 4 - b.z)) });
     p.rec.shots += 1; m.teams[0].stats.shots += 1;
     S.flyBall({ x: F.halfLength + 1.5, y: 1.2, z: 5.5 }, 30, 1);
   }
+  if (t === 140) S.ev('edge', { by: 4, x: r3(F.halfLength - 1), y: 1.2, z: 5.2 });
+  if (t === 148) S.ev('nearMiss', { by: 4, part: 'wide', dist: r3(5.5 - F.goal.halfWidth), x: r3(F.halfLength), y: 1.2, z: 5.5, cls: 'near_miss' });
   if (t === 133) {
     m.clock.ticks = m.clock.limit;
     S.ev('clock', { kind: 'zero', secondsLeft: 0 });

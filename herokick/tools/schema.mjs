@@ -71,6 +71,10 @@ const XYZ = 'x:num y:num z:num';
 const KICK_KINDS = [...STATE_SUBS.kick, ...STATE_SUBS.aerial, 'slide'];
 const SWING_KINDS = [...STATE_SUBS.strike, 'barge', 'slide'];
 const HIT_SOURCES = ['strike', 'barge', 'slide', 'special', 'hazard'];
+// football-2 0단계 C (FEEL S0 · FOOTBALL2 4.4)
+const SHOT_BANDS = 'tap|half|perfect|full|over';
+const SHOT_STYLES = 'drive|low|curl|knuckle|chip';
+const SHOT_GRADES = 'weak|good|perfect|over|ok|sloppy';   // 땅 슛 weak|good|perfect|over · 공중 슛 perfect|ok|sloppy
 
 // 9장의 표 (9.2 → 9.8). 칸 이름은 표 그대로, 형은 표의 설명에서 옮겼다.
 const EVENT_SPEC = {
@@ -84,11 +88,11 @@ const EVENT_SPEC = {
   skip: `phase:e:${en(PHASES)}`,
   matchEnd: 'winner:n:-1|0|1 score:score golden:bool judged:bool mvp:pid',
   // 9.3 공
-  kick: `by:pid+ team:team kind:e:${en(KICK_KINDS)} foot:e:L|R|hand|head ${XYZ} vx:num vy:num vz:num speed:num+ cls:cls mag:unit?`,
+  kick: `by:pid+ team:team kind:e:${en(KICK_KINDS)} foot:e:L|R|hand|head ${XYZ} vx:num vy:num vz:num speed:num+ cls:cls mag:unit? band:e:${SHOT_BANDS}?`,
   pass: `by:pid+ to:pid kind:str ${XYZ} tx:num tz:num speed:num+ oneTouch:bool`,
   passDone: `by:pid+ to:pid+ kind:str long:bool oneTouch:bool ${XYZ}`,
-  shot: `by:pid+ team:team kind:e:${en(SHOT_KINDS)} charge:unit perfect:bool over:bool speed:num+ ${XYZ} tx:num ty:num tz:num onTarget:bool dist:num+`,
-  shotCharged: 'by:pid+ stage:e:start|perfect|over|auto|cancel',
+  shot: `by:pid+ team:team kind:e:${en(SHOT_KINDS)} charge:unit perfect:bool over:bool speed:num+ ${XYZ} tx:num ty:num tz:num onTarget:bool dist:num+ style:e:${SHOT_STYLES}? grade:e:${SHOT_GRADES} band:e:${SHOT_BANDS}? t:int+? pf:int+? pt:int+? power:num+`,
+  shotCharged: 'by:pid+ stage:e:start|perfect|over|auto|cancel pf:int+ pt:int+',
   curve: 'by:pid+ side:n:1|-1 top:scalar',
   trap: `by:pid+ kind:e:foot|chest ${XYZ} speed:num+ cls:cls`,
   possession: 'team:team player:pid+ prevTeam:team? prevPlayer:pid how:e:trap|steal|intercept|loose|kickoff|gk|special|drop',
@@ -98,7 +102,7 @@ const EVENT_SPEC = {
   ballPost: `${XYZ} goal:team part:e:post|bar speed:num+ cls:cls`,
   ballBody: `victim:pid+ by:pid ${XYZ} speed:num+ block:bool cls:cls`,
   net: `goal:team ${XYZ} vx:num vy:num vz:num speed:num+`,
-  goal: `team:team scorer:pid assist:pid own:bool special:str? score:score golden:bool period:n:1|2|3 ${XYZ} speed:num+ cls:cls`,
+  goal: `team:team scorer:pid assist:pid own:bool special:str? score:score golden:bool period:n:1|2|3 ${XYZ} speed:num+ cls:cls replayTicks:int+`,
   // 9.4 이동
   step: 'by:pid+ foot:e:L|R x:num z:num speed:num+ sprint:bool surface:str',
   cutback: 'by:pid+ x:num z:num',
@@ -123,7 +127,7 @@ const EVENT_SPEC = {
   // 9.6 기력 · 필살기 · 개체
   gauge: 'player:pid+ team:team ki:num+ delta:num reason:str bar:int+ spent:bool',
   special: `phase:e:${en(SPECIAL_PHASES)} id:str by:pid+ team:team kind:e:${en(KINDS)} archetype:str element:e:${en(ELEMENTS)} ultimate:bool summon:str? launch:e:${en(LAUNCHES)}? guard:e:${en(GUARDS)}? impact:e:${en(IMPACTS)}? camera:e:${en(CAMERAS)}?`,
-  specialDenied: `by:pid+ kind:e:${en(KINDS)}? reason:e:ki|state|zone|busy|none`,
+  specialDenied: `by:pid+ kind:e:${en(KINDS)}? reason:e:ki|state|zone|busy|none|kickoff`,
   summon: `by:pid+ specialId:str summon:str stage:e:appear|act|leave ${XYZ} yaw:num ent:int`,
   duel: 'atk:pid+ def:pid+ atkId:str defId:str winner:e:atk|def x:num z:num',
   gkPrompt: `stage:e:show|press|expire team:team gk:pid+ kind:e:special|normal by:pid ideal:int grade:e:${en(PROMPT_GRADES)}?`,
@@ -133,11 +137,18 @@ const EVENT_SPEC = {
   entEnd: `ent:int+ type:str reason:e:expire|broken|cancel|done ${XYZ}`,
   // 9.7 골키퍼
   gkDive: 'gk:pid+ side:e:L|R|C h:e:low|mid|high ty:num tz:num',
-  save: `gk:pid+ kind:e:catch|parry|fingertip|smother|special by:pid special:str? ${XYZ} speed:num+`,
+  save: `gk:pid+ kind:e:catch|parry|fingertip|smother|special|block by:pid special:str? ${XYZ} speed:num+ super:bool`,
   catch: `gk:pid+ from:e:shot|pass|loose|special ${XYZ} speed:num+ cls:cls`,
   parry: `gk:pid+ ${XYZ} vx:num vy:num vz:num speed:num+ cls:cls`,
   // 9.8 해저드
   hazard: `kind:e:${en(HAZARD_TYPES)} idx:int+ stage:e:warn|start|hit|end x:num z:num r:num+ dx:num dz:num ticks:num+ victims:ints ball:bool cls:cls`,
+  // football-2 0단계 C (FEEL S0): 감지 · 연출용 사건
+  touch: 'by:pid+ x:num z:num sprint:bool',
+  passAim: 'by:pid+ to:pid kind:str',
+  edge: `by:pid+ ${XYZ}`,
+  nearMiss: `by:pid+ part:e:wide|over dist:num+ ${XYZ} cls:cls`,
+  oneTwo: 'a:pid+ b:pid+ x:num z:num',
+  beat: 'by:pid+ victim:pid+ how:str',
 };
 
 // special 의 phase 별로 덧붙는 칸 (9.6절의 둘째 표)
@@ -178,17 +189,19 @@ export const SPECIAL_PHASE_FIELDS = Object.freeze(Object.fromEntries(
 
 const FEEL = new Set(Object.keys(BALANCE.feel.classes));
 const FIXED_CLS = {
-  trap: 'trap', steal: 'steal', ballPost: 'post', ballWall: 'fence', ballBounce: 'bounce',
+  trap: 'trap', nearMiss: 'near_miss', ballPost: 'post', ballWall: 'fence', ballBounce: 'bounce',
   catch: 'gk_catch', parry: 'gk_parry', knockdown: 'knockdown', perfectDodge: 'perfect_dodge', goal: 'goal',
 };
 const HIT_CLS = new Set(['light', 'medium', 'heavy', 'counter']);
-// kick.kind → 허용 cls. 9.3절: 패스 · 던지기 kick_pass, 슛 · 걷어내기 · 길게 차기 kick_shot, 완벽한 슛 kick_perfect, 발리 · 오버헤드 volley, 헤딩 header
+// kick.kind → 허용 cls. 9.3절: 패스 · 던지기 kick_pass, 슛 kick_shot, 완벽한 슛 kick_perfect, 발리 volley, 헤딩 패스 header.
+// football-2 0단계 C(FEEL S0 · F-15): 걷어내기 · GK 펀트 kick_clear, 오버헤드 overhead, 헤딩 슛 header_shot
 const KICK_CLS = {
   ground: ['kick_pass'], firm: ['kick_pass'], through: ['kick_pass'], lob: ['kick_pass'], chip: ['kick_pass'],
   gkThrow: ['kick_pass'], kickoff: ['kick_pass', 'kick_shot'],
-  shot: ['kick_shot', 'kick_perfect'], clear: ['kick_shot'], gkPunt: ['kick_shot'],
-  volley: ['volley', 'kick_perfect'], overhead: ['volley', 'kick_perfect'],
-  header: ['header'], headerPass: ['header', 'kick_pass'],
+  shot: ['kick_shot', 'kick_perfect'], clear: ['kick_clear'], gkPunt: ['kick_clear'],
+  volley: ['volley', 'kick_perfect'], overhead: ['overhead'],
+  header: ['header_shot'], headerPass: ['header', 'kick_pass'],
+  diving: ['header_shot'], scissor: ['kick_shot', 'kick_perfect'],   // S 단계의 새 공중 슛 (FOOTBALL2 5장)
   slide: [null, 'kick_pass', 'kick_shot'],    // 태클로 차 낸 공: 9.9절 표에 자리가 없어 cls 없음(null)도 받는다
 };
 
@@ -201,6 +214,9 @@ function expectedCls(ev) {
       return [...HIT_CLS];
     case 'kick': return KICK_CLS[ev.kind] || ['kick_pass', 'kick_shot', 'kick_perfect', 'volley', 'header'];
     case 'ballBody': return [ev.block === true ? 'body_block' : null];
+    // FEEL F-15: 가로채기 · 발 뻗기 steal_light, 슬라이딩이 공만 따냄 tackle_clean, 나머지(몸싸움 · 어깨 · 반격 · 필살 · GK) steal
+    case 'steal': return [ev.how === 'intercept' || ev.how === 'poke' ? 'steal_light' : ev.how === 'slide' ? 'tackle_clean' : 'steal'];
+    case 'save': return [ev.kind === 'block' ? 'gk_block' : null];   // GK 몸막기 세이브만 cls 를 단다 (S6)
     case 'special': return [ev.phase === 'release' ? 'special_release' : null];
     case 'clash': return [ev.stage === 'result' ? 'clash' : null];
     case 'hazard': return [ev.stage === 'hit' ? 'hazard' : null];
@@ -383,6 +399,7 @@ function checkTop(K, m) {
     K.strOrNull('goal.special', g.special);
     K.int('goal.tick', g.tick, 0);
     K.nums('goal', g, ['x', 'y', 'z']);
+    K.int('goal.replayTicks', g.replayTicks, 0);
   }
 }
 
@@ -405,7 +422,10 @@ function checkCfg(K, cfg) {
   if (!isInt(cfg.seed) || cfg.seed < 0 || cfg.seed > 0xFFFFFFFF) K.fail('cfg.seed', cfg.seed, '32비트 정수가 아님');
   K.arr('cfg.humans', cfg.humans);
   K.str('cfg.mode', cfg.mode);
-  if (K.obj('cfg.options', cfg.options)) K.num('cfg.options.kiSpeed', cfg.options.kiSpeed);
+  if (K.obj('cfg.options', cfg.options)) {
+    K.num('cfg.options.kiSpeed', cfg.options.kiSpeed);
+    K.oneOf('cfg.options.replay', cfg.options.replay, ['off', 'goal', 'goalSave']);
+  }
   K.bool('cfg.headless', cfg.headless);
   K.bool('cfg.debug', cfg.debug);
 }
@@ -550,6 +570,11 @@ function checkPlayerRest(K, p, path) {
   K.nums(path, p, ['aimX', 'aimZ']);
   if (K.obj(`${path}.rec`, p.rec)) K.ints(`${path}.rec`, p.rec, PLAYER_REC);
   K.obj(`${path}.ai`, p.ai);
+  // football-2 0단계 C 상태 칸
+  K.int(`${path}.protect`, p.protect, 0);
+  if (K.int(`${path}.pf`, p.pf, 0) && K.int(`${path}.pt`, p.pt, 0) && p.pt < p.pf) K.fail(`${path}.pt`, p.pt, `pf(${p.pf}) 보다 작음`);
+  K.oneOf(`${path}.shield`, p.shield, [0, 1]);
+  K.oneOf(`${path}.call`, p.call, [0, 1, 2]);
 }
 
 function checkPlayers(K, m) {
@@ -583,6 +608,9 @@ function checkShot(K, s) {
   K.numMin('ball.shot.speed', s.speed, 0);
   K.int('ball.shot.tick', s.tick, 0);
   K.numMin('ball.shot.after', s.after, 0);
+  if (s.style !== null) K.oneOf('ball.shot.style', s.style, SHOT_STYLES.split('|'));
+  K.bool('ball.shot.knuckle', s.knuckle);
+  K.range('ball.shot.wobble', s.wobble, 0, 1);
 }
 
 function checkSpecialBall(K, sp) {
@@ -643,7 +671,11 @@ function checkBall(K, m) {
     K.pid('ball.pass.to', b.pass.to);
     K.str('ball.pass.kind', b.pass.kind);
     K.int('ball.pass.tick', b.pass.tick, 0);
+    K.nums('ball.pass', b.pass, ['kickX', 'kickZ']);
+    K.int('ball.pass.kickTick', b.pass.kickTick, 0);
   }
+  if (b.wob !== null && K.obj('ball.wob', b.wob)) K.nums('ball.wob', b.wob, ['t0', 'A0', 'p1', 'p2', 'p3']);
+  K.numMin('ball.settle', b.settle, 0);
   if (b.shot !== null) checkShot(K, b.shot);
   if (b.sp !== null) checkSpecialBall(K, b.sp);
   if ((b.mode === 'special') !== (b.sp !== null && b.sp !== undefined)) K.fail('ball.sp', b.sp, `mode '${b.mode}' 와 맞지 않음 (sp 는 mode 'special' 인 동안만)`);

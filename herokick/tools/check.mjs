@@ -264,7 +264,9 @@ function layerVerdict(from, to) {
 
 // ── 대상 파일 ─────────────────────────────────────────────────────────────────
 
-const DATA_FILES = new Set(['src/data/roster.json', 'src/data/balance.js', 'src/data/pitches.js']);
+// FOOTBALL2_SPEC 9.2절 0단계: balance.js 를 balance.js + balance_shot.js + balance_ai.js 로 나눴다 — 셋이 함께 BALANCE 하나이므로
+// 17.4절의 "데이터 세 파일"(roster · balance · pitches) 예산에 같이 센다.
+const DATA_FILES = new Set(['src/data/roster.json', 'src/data/balance.js', 'src/data/balance_shot.js', 'src/data/balance_ai.js', 'src/data/pitches.js']);
 const LAB_SCENES = new Set(['viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview'].map((s) => `src/scenes/${s}.js`));
 const DYNAMIC_OK = new Set(['src/core/scenes.js', 'src/scenes/boot.js', 'src/data/index.js']);
 const XML_NS = ['http://www.w3.org/2000/svg', 'http://www.w3.org/1999/xhtml', 'http://www.w3.org/1999/xlink'];

@@ -168,7 +168,7 @@ function tickNormalSave(match, R, gk) {
   const speed = Math.hypot(b.vx, b.vy, b.vz);
   b.shot = null;
   gkCatch(match, gk, 'special');
-  emit(match, 'save', { gk: gk.id, kind: 'special', by: shot.by, special: null, x: b.x, y: b.y, z: b.z, speed });
+  emit(match, 'save', { gk: gk.id, kind: 'special', by: shot.by, special: null, x: b.x, y: b.y, z: b.z, speed, super: false });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
   if (!shot.onTarget) { shot.onTarget = true; match.teams[shot.team].stats.onTarget += 1; }

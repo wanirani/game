@@ -21,6 +21,7 @@
 
 import { BALANCE, getTeam, getHero, heroSpecials, listTeams, resolveTeam } from '../data/index.js';
 import { cleanSetting } from '../core/save.js';
+import { fromLine, lineX, midX, wideZ } from '../data/fieldmap.js';
 
 const PR = BALANCE.modes.practice;
 /** 공 되돌리기 · 과제 장면을 다시 놓기까지의 틱 (GDD 16.1 "공 되돌리기(30틱)") */
@@ -30,10 +31,11 @@ const PI2 = Math.PI / 2;
 const NONE = -1;
 
 // 선수 자리 (월드 좌표, 사람 팀이 +X 로 공격한다). 과제에 끼지 않는 선수를 비켜 세우는 곳
-const PARK0 = [[-14, 12], [-18, 7], [-14, -12], [-18, -7]];
-const PARK1 = [[17, 13], [20, 8], [17, -13], [20, -8]];
-const GK0 = [-20.5, 0];
-const GK1 = [20.5, 0];
+// 44 × 28 기준 자리를 지금 경기장 크기로 옮긴다 (FOOTBALL2 1.3: 골 가까이는 선 기준, 중원은 비례, 측면은 폭 비례)
+const PARK0 = [[midX(-14), wideZ(12)], [lineX(-18), wideZ(7)], [midX(-14), wideZ(-12)], [lineX(-18), wideZ(-7)]];
+const PARK1 = [[lineX(17), wideZ(13)], [lineX(20), wideZ(8)], [lineX(17), wideZ(-13)], [lineX(20), wideZ(-8)]];
+const GK0 = [lineX(-20.5), 0];
+const GK1 = [lineX(20.5), 0];
 
 // ── 과제 데이터 ─────────────────────────────────────────────────────────────────
 
@@ -325,7 +327,7 @@ const RULES = {
       run.mem.dctrl = id; run.mem.x = p.x; run.mem.z = p.z;
     },
     serve(run, m, actor) {
-      return { scenarios: [...parkAll(m, [actor]), place(actor, -10, 0, PI2), give(actor)], done: true };
+      return { scenarios: [...parkAll(m, [actor]), place(actor, midX(-10), 0, PI2), give(actor)], done: true };
     },
     again() { return false; },
   },
@@ -366,7 +368,7 @@ const RULES = {
     },
     serve(run, m, actor) {
       const z = [0, -3, 3][run.served % 3];
-      return { scenarios: [...parkAll(m, [actor]), place(actor, 8, z, PI2), give(actor)], done: true };
+      return { scenarios: [...parkAll(m, [actor]), place(actor, midX(8), z, PI2), give(actor)], done: true };
     },
     again(run, m) {
       const shot = run.mem.shot && run.mem.shot.t >= run.mem.servedAt;
@@ -386,7 +388,7 @@ const RULES = {
     },
     serve(run, m, actor) {
       const z = run.served % 2 === 0 ? -5 : 5;
-      return { scenarios: [...parkAll(m, [actor]), place(actor, 9, z, PI2), give(actor)], done: true };
+      return { scenarios: [...parkAll(m, [actor]), place(actor, midX(9), z, PI2), give(actor)], done: true };
     },
     again(run, m) { return RULES.shot.again(run, m); },
   },
@@ -403,8 +405,8 @@ const RULES = {
       // 낮은 크로스는 발리, 높은 크로스는 헤딩 (GDD 6.6: 1.2 m 아래는 발리). 남은 목표에 맞춰 띄운다
       const high = !unmet(run, 'volley') && unmet(run, 'header') ? true : unmet(run, 'volley') ? false : run.served % 2 === 1;
       run.mem.cross = high ? 'high' : 'low';
-      const ball = high ? { type: 'ball', x: 11.4, y: 0.8, z: -9, vx: 0, vy: 9, vz: 11 } : { type: 'ball', x: 11.4, y: 0.8, z: -9, vx: 0, vy: 7, vz: 10 };
-      return { scenarios: [...parkAll(m, [actor]), place(actor, 11, 0, PI2), ball], done: true };
+      const ball = high ? { type: 'ball', x: midX(11.4), y: 0.8, z: wideZ(-9), vx: 0, vy: 9, vz: 11 } : { type: 'ball', x: midX(11.4), y: 0.8, z: wideZ(-9), vx: 0, vy: 7, vz: 10 };
+      return { scenarios: [...parkAll(m, [actor]), place(actor, midX(11), 0, PI2), ball], done: true };
     },
     again(run, m) {
       const shot = run.mem.shot && run.mem.shot.t >= run.mem.servedAt;
@@ -510,7 +512,7 @@ const RULES = {
       if (who !== actor) return { scenarios: [give(who)], done: false };   // 공을 주면 자동 전환이 그 선수로 바꾼다
       run.mem.used = false;
       run.mem.done = false;
-      if (kind === 'shot') return { scenarios: [...parkAll(m, [actor]), place(actor, 6, 0, PI2), give(actor)], done: true };
+      if (kind === 'shot') return { scenarios: [...parkAll(m, [actor]), place(actor, midX(6), 0, PI2), give(actor)], done: true };
       if (kind === 'dribble') return { scenarios: [...parkAll(m, [actor, 7]), place(actor, -6, 0, PI2), place(7, 2, 0, -PI2), give(actor)], done: true };
       const c = 7;
       run.mem.victim = c;
@@ -707,7 +709,7 @@ export function createDemo(drillId) {
         if (me.hasBall && st.hold < 42) {
           // 완벽한 슛 구간(40-46틱)에 떼도록 42틱 누른다
           st.hold += 1;
-          if (drillId === 'curve') { c.mx = 0.857; c.mz = -0.514; } else steer(c, me, 22, 0);
+          if (drillId === 'curve') { c.mx = 0.857; c.mz = -0.514; } else steer(c, me, fromLine(0), 0);
           c.b = true;
         } else if (st.hold >= 42 && drillId === 'curve' && st.hold < 42 + 16) {
           st.hold += 1;

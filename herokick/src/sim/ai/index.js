@@ -9,8 +9,8 @@
 // teams[0].ai.n (thinkAI 가 불린 수) — headless 와 화면 있는 실행이 같은 세계 틱에서 같은 값을 가진다 (8.3절).
 
 import { BALANCE } from '../../data/index.js';
-import { neutral, driveButtons, predictCheap, diffOf, dummyOf } from './util.js';
-import { analyzeTeam, computeEtas, initTeamMemory, prepTeams } from './team.js';
+import { neutral, driveButtons, predictCheap, diffOf, dummyOf, ROLE } from './util.js';
+import { analyzeTeam, computeEtas, initTeamMemory, prepTeams, ROLE_OF, NOPP } from './team.js';
 import { thinkField } from './field.js';
 import { thinkGK, gkSpecialDecision } from './gk.js';
 
@@ -42,6 +42,7 @@ export function thinkAI(match) {
   prepTeams(match);
   const C0 = analyzeTeam(match, 0, diffOf(match, 0));
   const C1 = analyzeTeam(match, 1, diffOf(match, 1));
+  updateCalls(match);
   // 킥오프 직후 첫 틱: 골 · 하프타임 전에 예약해 둔 누름(슛 충전 등)과 계획을 버린다 — 센터 서클에서 묵은 슛이 나가지 않게
   const fresh = match.phaseTick === 0;
   for (const p of match.players) {
@@ -56,6 +57,33 @@ export function thinkAI(match) {
     if (p.isGK) thinkGK(match, p, C, D, n);
     else thinkField(match, p, C, D, n, dummy);
     driveButtons(p);
+  }
+}
+
+// football-2 0단계 C (FEEL F-14): 빈 동료 신호 p.call — 0 없음 · 1 비었음 · 2 침투(ai.run). 이미 계산한 ROLE_OF · NOPP 만 옮긴다.
+// 난수를 쓰지 않고 아무도 읽지 않는 상태 칸이라 결과가 바뀌지 않는다(그림 · HUD 용).
+const CALL = { minDist: 8, maxDist: 22, cone: 50 * Math.PI / 180, freeRadius: 4 };
+function updateCalls(match) {
+  const b = match.ball;
+  const c = (b.mode === 'owned' || b.mode === 'held') && b.owner >= 0 ? match.players[b.owner] : null;
+  const human = c && c.ctrl >= 0 ? c : null;
+  let ax = 0; let az = 0;
+  if (human) {
+    const m = Math.hypot(human.cmd.mx, human.cmd.mz);
+    if (m > 0.2) { ax = human.cmd.mx / m; az = human.cmd.mz / m; } else { ax = Math.sin(human.yaw); az = Math.cos(human.yaw); }
+  }
+  const cosCone = Math.cos(CALL.cone);
+  for (const p of match.players) {
+    let call = 0;
+    if (human && p.team === human.team && p !== human && !p.isGK && p.state !== 'out') {
+      if (ROLE_OF[p.id] === ROLE.RUN) call = 2;
+      else if (NOPP[p.id] > CALL.freeRadius) {
+        const dx = p.x - human.x; const dz = p.z - human.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= CALL.minDist && d <= CALL.maxDist && (dx * ax + dz * az) / d >= cosCone) call = 1;
+      }
+    }
+    p.call = call;
   }
 }
 

@@ -98,7 +98,7 @@ export function applyHit(match, hit) {
   if (v.state === 'charge' && v.sub === 'special') modsOf(match).specials.interruptSpecial(match, v, 'hit');
   // GDD 6.5: 충전 중이나 발동 5틱 안에 맞으면 슛은 취소된다 (공은 아래의 pop 으로 튄다)
   if ((v.state === 'charge' && v.sub === 'shot') || (v.state === 'kick' && v.sub === 'shot' && v.act && !v.act.done)) {
-    emit(match, 'shotCharged', { by: v.id, stage: 'cancel' });
+    emit(match, 'shotCharged', { by: v.id, stage: 'cancel', pf: v.pf, pt: v.pt });
   }
 
   const dmg = hit.poise * (v.isGK && inOwnArea(v) ? C.poise.gkAreaScale : 1);
@@ -322,7 +322,7 @@ function slideBall(match, a) {
     }
     ballFree(match, { x: b.x, y: ballRadius(b), z: b.z, vx: act.dx * v, vy: S.ballUp, vz: act.dz * v }, a.id);
     a.reacq = Math.max(a.reacq, BALANCE.dribble.reacquire.kickerTicks);
-    emit(match, 'kick', { by: a.id, team: a.team, kind: 'slide', foot: 'R', x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed: Math.hypot(b.vx, b.vy, b.vz), cls: null, mag: null });
+    emit(match, 'kick', { by: a.id, team: a.team, kind: 'slide', foot: 'R', x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed: Math.hypot(b.vx, b.vy, b.vz), cls: null, mag: null, band: null });
   }
   addKi(match, a, KI.slideBall, 'slideBall');
 }

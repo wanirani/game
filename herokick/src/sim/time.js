@@ -16,6 +16,15 @@ import { modsOf } from './events.js';
 
 const FEEL = BALANCE.feel;
 const SLOW_TAGS = { heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'goal' };
+/**
+ * requestSlow · clearSlow 의 tag 이름 전부 (match.time.slows[i].tag). 같은 tag 의 요청은 하나로 덮인다.
+ * 'save' · 'edge' · 'aerial' · 'buzzer' 는 football-2 0단계 C 에서 이름만 만든 것 — S6(FEEL S5)이 건다.
+ * FEEL 1.3: 한 슛에 예고 슬로 하나, 우선순위 aerial > save > edge.
+ */
+export const SLOW_TAG = Object.freeze({
+  heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'goal', launch: 'launch', prompt: 'prompt', dodge: 'dodge',
+  save: 'save', edge: 'edge', aerial: 'aerial', buzzer: 'buzzer',
+});
 
 /** match.core.req 의 빈 모양 (createMatch · resetTime 이 쓴다). */
 export function emptyTimeRequests() {
@@ -55,7 +64,8 @@ function offscreen(match, id) {
   const cx = clamp(b.x * T.ballWeight + lead.x * T.playerWeight, -T.clampX, T.clampX);
   const cz = clamp(b.z * T.ballWeight + lead.z * T.playerWeight, -T.clampZ, T.clampZ);
   const o = id === -1 ? b : match.players[id];
-  return Math.abs(o.x - cx) > 17 || Math.abs(o.z - cz) > 11;
+  const F = BALANCE.field; // 44 × 28 에서 17 · 11 (FOOTBALL2 1.4: L − 5, W − 3)
+  return Math.abs(o.x - cx) > F.halfLength - 5 || Math.abs(o.z - cz) > F.halfWidth - 3;
 }
 
 function feelHitStop(def, mag) {

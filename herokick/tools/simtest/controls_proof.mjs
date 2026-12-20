@@ -13,6 +13,7 @@
 
 import { pathToFileURL } from 'node:url';
 import { loadData, BALANCE } from '../../src/data/index.js';
+import { lineX, midX, wideZ } from '../../src/data/fieldmap.js'; // 44 × 28 기준 자리 → 지금 크기 (FOOTBALL2 1.3, 기준 크기에선 값 그대로)
 import { makeSim } from '../../src/sim/core.js';
 import * as realAI from '../../src/sim/ai/index.js';
 import * as specials from '../../src/sim/specials/index.js';
@@ -81,7 +82,7 @@ function park(sim, m, ids) {
   for (const id of ids) {
     const p = m.players[id];
     const k = id % 5;
-    place(sim, m, id, p.team === 0 ? -19 + k * 0.5 : 19 - k * 0.5, (p.team === 0 ? -12.5 : 12.5) + (k - 2) * 0.1, 0);
+    place(sim, m, id, lineX(p.team === 0 ? -19 + k * 0.5 : 19 - k * 0.5), wideZ((p.team === 0 ? -12.5 : 12.5) + (k - 2) * 0.1), 0);
   }
 }
 function settle(sim, m, n = 2) { for (let i = 0; i < n; i++) sim.step(m, [N]); }
@@ -381,9 +382,9 @@ function paSweep(R) {
   const { idle } = sims();
   const m0 = newMatch(idle, { autoSwitch: 'off', seed: 11 });
   // 표 P1: 패서 2 (−4, 0) 가 +x 를 본다. 동료: 골키퍼 0 (−20, 0), 1 (−12, 5), 3 (6, −3), 4 (3, 9). 상대는 길 옆에 넷.
-  place(idle, m0, 0, -20, 0); place(idle, m0, 1, -12, 5); place(idle, m0, 3, 6, -3); place(idle, m0, 4, 3, 9);
+  place(idle, m0, 0, lineX(-20), 0); place(idle, m0, 1, -12, 5); place(idle, m0, 3, 6, -3); place(idle, m0, 4, 3, 9);
   place(idle, m0, 2, -4, 0);
-  place(idle, m0, 5, 20, 0); place(idle, m0, 6, 1, -6); place(idle, m0, 7, 0, 5); place(idle, m0, 8, -9, -6); place(idle, m0, 9, 9, 6);
+  place(idle, m0, 5, lineX(20), 0); place(idle, m0, 6, 1, -6); place(idle, m0, 7, 0, 5); place(idle, m0, 8, -9, -6); place(idle, m0, 9, 9, 6);
   idle.debugScenario(m0, { type: 'give', player: 2 });
   settle(idle, m0);
   const snap = idle.serialize(m0);
@@ -470,7 +471,7 @@ function crossOnce({ x, z, stick, stat = null, seed = 21, mates = null, sw = 'of
   const m = newMatch(S, { autoSwitch: sw, seed });
   park(S, m, [1, 3, 4, 6, 7, 8, 9]);
   if (mates) for (const [id, mx, mz] of mates) place(S, m, id, mx, mz, -Math.PI / 2);
-  place(S, m, 2, x, z, z > 0 ? Math.PI * 0.75 : Math.PI * 0.25);
+  place(S, m, 2, midX(x), wideZ(z), z > 0 ? Math.PI * 0.75 : Math.PI * 0.25);
   S.debugScenario(m, { type: 'give', player: 2 });
   settle(S, m);
   if (stat !== null) {
@@ -495,7 +496,7 @@ function crossOnce({ x, z, stick, stat = null, seed = 21, mates = null, sw = 'of
 }
 
 function toward(x, z, tx, tz, rot = 0) {
-  const a = yawOf(tx - x, tz - z) + rot;
+  const a = yawOf(midX(tx) - midX(x), wideZ(tz) - wideZ(z)) + rot;
   return { x: Math.sin(a), z: Math.cos(a) };
 }
 
@@ -581,9 +582,9 @@ function crLive(R, o) {
     const side = t % 2 ? -1 : 1;
     const x = 12 + (t % 5); const z = side * (10.5 + (t % 3) * 0.7);
     // 우리: 2 = 패서, 3 · 4 = 상자의 공격수, 1 = 뒤. 상대: 진짜 AI 가 곧바로 움직인다 (골키퍼 · 수비 둘은 상자 근처).
-    place(real, m, 2, x, z, side > 0 ? Math.PI * 0.75 : Math.PI * 0.25);
-    place(real, m, 3, 16.5, -side * 2.5, Math.PI / 2); place(real, m, 4, 15.0, side * 1.0, Math.PI / 2); place(real, m, 1, 0, 0);
-    place(real, m, 5, 20.8, 0, -Math.PI / 2); place(real, m, 6, 17.0, side * 0.5, -Math.PI / 2); place(real, m, 7, 14.0, -side * 4.0, -Math.PI / 2);
+    place(real, m, 2, midX(x), wideZ(z), side > 0 ? Math.PI * 0.75 : Math.PI * 0.25);
+    place(real, m, 3, lineX(16.5), -side * 2.5, Math.PI / 2); place(real, m, 4, lineX(15.0), side * 1.0, Math.PI / 2); place(real, m, 1, 0, 0);
+    place(real, m, 5, lineX(20.8), 0, -Math.PI / 2); place(real, m, 6, lineX(17.0), side * 0.5, -Math.PI / 2); place(real, m, 7, lineX(14.0), -side * 4.0, -Math.PI / 2);
     place(real, m, 8, x - 4, z * 0.8, -Math.PI / 2); place(real, m, 9, 4, -side * 5, -Math.PI / 2);
     real.debugScenario(m, { type: 'give', player: 2 });
     let ev = null; let pb = null; let kickT = -1; let first = null; let shot = null; let goal = false; let pressed = false;
@@ -779,7 +780,7 @@ function tkBarge(R) {
       if (!shift && spd !== 5) continue;
       const m = newMatch(idle, { autoSwitch: 'off', seed: 80 + spd });
       park(idle, m, [0, 1, 3, 5, 6, 8, 9]);
-      place(idle, m, 4, -16, -12); idle.debugScenario(m, { type: 'give', player: 4 });
+      place(idle, m, 4, lineX(-16), wideZ(-12)); idle.debugScenario(m, { type: 'give', player: 4 });
       place(idle, m, 2, -8, 6, Math.PI / 2);
       place(idle, m, 7, -8 + 2.5 * Math.cos(30 * DEG), 6 + 2.5 * Math.sin(30 * DEG), -Math.PI / 2);
       settle(idle, m);
@@ -835,7 +836,7 @@ function tkTouch(R) {
   const { idle } = sims();
   const m = newMatch(idle, { autoSwitch: 'off', seed: 95 });
   park(idle, m, [0, 1, 3, 5, 6, 7, 8, 9]);
-  place(idle, m, 4, -16, -12); idle.debugScenario(m, { type: 'give', player: 4 });
+  place(idle, m, 4, lineX(-16), wideZ(-12)); idle.debugScenario(m, { type: 'give', player: 4 });
   place(idle, m, 2, -8, 6, Math.PI / 2);
   settle(idle, m);
   let sw = null;
