@@ -139,7 +139,7 @@ function nearestOppDist(match, team, x, z) {
 
 /**
  * 패스 길의 위험 (GAMEPLAY_SPEC §3.1): 1 = 상대가 길(p → (tx,tz)) 옆 laneHalfWidth 안 · 0.8·거리 앞, 0.5 = 상대가 공보다 먼저 길에 닿는다, 0 = 빔.
- * ballSpeed 는 공의 대략 평균 빠르기.
+ * ballSpeed 는 공의 대략 평균 빠르기. 차는 선수 곁(trap.intercept.nearKicker.radius)의 상대는 세지 않는다 — 그 패스를 건드리지 못한다(nearLock).
  */
 function laneRisk(match, p, tx, tz, ballSpeed) {
   const dx = tx - p.x; const dz = tz - p.z;
@@ -149,6 +149,7 @@ function laneRisk(match, p, tx, tz, ballSpeed) {
   for (const o of match.players) {
     if (o.team === p.team || o.state === 'out') continue;
     const rx = o.x - p.x; const rz = o.z - p.z;
+    if (Math.hypot(rx, rz) <= IC.nearKicker.radius) continue;
     const along = rx * ux + rz * uz;
     if (along <= 0.3 || along >= len) continue;
     const lat = Math.abs(rx * uz - rz * ux);
@@ -187,6 +188,7 @@ function dinkBlock(match, team, bx, bz, tx, tz) {
   for (const o of match.players) {
     if (o.team === team || o.state === 'out' || o.state === 'down' || o.state === 'getup' || o.state === 'launched') continue;
     const rx = o.x - bx; const rz = o.z - bz;
+    if (Math.hypot(rx, rz) <= IC.nearKicker.radius) continue;       // 곁에 붙은 상대는 이 패스를 못 건드린다 (nearLock) — 땅볼 그대로
     const along = rx * ux + rz * uz;
     if (along < DK.minAlong || along > lim) continue;
     if (Math.abs(rx * uz - rz * ux) > DK.laneHalf) continue;
@@ -199,9 +201,11 @@ function dinkBlock(match, team, bx, bz, tx, tz) {
  * 받는 선수 고르기 (사람, GAMEPLAY_SPEC §3.1 · FOOTBALL2 2.10 · 부록 B.2). AI 는 cmd.passTo 를 쓴다. o = { cone, coneMax, minDist, maxDist, air } (없으면 pass.target).
  * 스틱(중립이면 몸 방향)에서 coneMax 를 넘는 동료는 고르지 않는다. 스틱 ±snapAngle 안의 동료가 있으면 그중 각 + snapDistWeight·거리가 가장 작은 선수.
  * 아니면 각 · 거리 · 길 위험 · 붙은 상대 · 상대가 먼저 닿음(reachWeight)의 점수가 가장 낮은 선수 — 길이 열린 동료가 먼저다.
- * 고른 동료의 길이 막혔고(위험 > widenRisk[0]) 스틱 ±widenCone 안에 길이 빈(위험 < widenRisk[1]) · widenMinDist m 넘는 동료가 있으면 그쪽
- * (스틱이 똑바로 가리킨 동료는 띄워 넘길 수 있으면 그대로 — releasePass 의 dink). 우리 골키퍼는 우리 진영에서 스틱이 뚜렷이 뒤를 향할 때만.
- * 없으면 null (빈 곳 패스).
+ * 고른 동료의 길에 상대가 먼저 닿을 수 있고(위험 > widenRisk[1]) 스틱 ±widenCone 안에 길이 빈(위험 < widenRisk[1]) · widenMinDist m 넘는 동료가
+ * 있으면 그쪽. 길에 상대가 서 있으면(위험 > widenRisk[0]) ±fallbackCone 안의 길이 빈 동료, 없으면 길에 선 상대가 없는 동료까지 본다
+ * (아무도 없을 때만 releasePass 의 dink 가 띄워 넘긴다). 우리 골키퍼는 우리 진영에서 스틱이 뚜렷이 뒤를 향할 때만.
+ * coneMax 안에 아무도 없으면 ±fallbackCone 안에서 점수가 가장 낮은 동료 (땅볼 · 강한 패스만 — 띄우는 공 · 원뿔을 준 호출은 그대로).
+ * 그도 없으면 null (빈 곳 패스).
  */
 export function pickReceiver(match, p, o) {
   const forced = validPassTo(match, p);
@@ -215,11 +219,14 @@ export function pickReceiver(match, p, o) {
   const air = !!(o && o.air);
   const laneW = air ? PT.laneWeightAir : PT.laneWeight;
   const widen = !air && !(o && o.coneMax !== undefined);
-  const wide = widen ? Math.max(coneMax, PT.widenCone) : coneMax;
+  const wide = widen ? Math.max(coneMax, PT.widenCone, PT.fallbackCone) : coneMax;
   const gkOk = p.x * dirOf(p.team) < 0 && a.x * dirOf(p.team) <= -PT.gkStickBack;
   let best = null; let bestScore = Infinity; let bestRisk = 0;
   let snap = null; let snapScore = Infinity; let snapRisk = 0;
-  let alt = null; let altScore = Infinity;
+  let alt = null; let altScore = Infinity;       // 길이 빈 동료 (위험 < widenRisk[1]) — ±widenCone 안
+  let alt2 = null; let alt2Score = Infinity;     // 길이 빈 동료 — ±fallbackCone 안
+  let alt3 = null; let alt3Score = Infinity;     // 길에 선 상대는 없는 동료 (위험 ≤ widenRisk[0]) — ±fallbackCone 안
+  let far = null; let farScore = Infinity;
   let gk = null; let gkScore = Infinity;
   let inCone = false;
   for (const q of match.players) {
@@ -231,7 +238,7 @@ export function pickReceiver(match, p, o) {
     const ang = Math.abs(wrapAngle(yawOf(px - p.x, pz - p.z) - ay));
     if (ang > wide) continue;
     const d = Math.hypot(px - p.x, pz - p.z);
-    const risk = laneRisk(match, p, px, pz, 14);
+    const risk = laneRisk(match, p, px, pz, PT.reachBallSpeed);
     const mark = Math.max(0, (PT.markRadius - nearestOppDist(match, p.team, px, pz)) / PT.markRadius);
     // 받는 발밑에 상대가 공보다 safeMargin 초 넘게 늦지 않으면 감점 (늦을수록 줄어든다)
     const reach = air ? 0 : PT.reachWeight * clamp(1 - (oppArrive(match, p.team, px, pz) - d / PT.reachBallSpeed) / PT.safeMargin, 0, 1);
@@ -241,8 +248,18 @@ export function pickReceiver(match, p, o) {
       if (ang <= PT.gkBackCone && gkOk) { gk = q; gkScore = score; }
       continue;
     }
-    if (widen && risk < PT.widenRisk[1] && d >= PT.widenMinDist && (score < altScore - 1e-9 || (Math.abs(score - altScore) <= 1e-9 && q.id < alt.id))) { alt = q; altScore = score; }
-    if (ang > coneMax) continue;
+    if (widen && risk <= PT.widenRisk[0] && d >= PT.widenMinDist) {
+      if (risk < PT.widenRisk[1]) {
+        if (ang <= PT.widenCone && (score < altScore - 1e-9 || (Math.abs(score - altScore) <= 1e-9 && q.id < alt.id))) { alt = q; altScore = score; }
+        if (score < alt2Score - 1e-9 || (Math.abs(score - alt2Score) <= 1e-9 && q.id < alt2.id)) { alt2 = q; alt2Score = score; }
+      }
+      if (score < alt3Score - 1e-9 || (Math.abs(score - alt3Score) <= 1e-9 && q.id < alt3.id)) { alt3 = q; alt3Score = score; }
+    }
+    if (ang > coneMax) {
+      // 원뿔 밖(±fallbackCone 까지): 원뿔 안에 아무도 없을 때만 쓰는 후보 — 빈 곳으로 차는 것보다 가장 가까운 방향의 동료에게
+      if (score < farScore - 1e-9 || (Math.abs(score - farScore) <= 1e-9 && q.id < far.id)) { far = q; farScore = score; }
+      continue;
+    }
     if (ang <= cone) inCone = true;
     // 스틱 ±snapAngle 안: 각 + snapDistWeight·거리가 가장 작은 선수 (한 줄에 선 두 동료면 앞의 동료 — 차는 동안 몇 걸음 걸어도 가까운 동료의 각만 크게 바뀐다)
     const ss = ang + PT.snapDistWeight * d;
@@ -254,9 +271,11 @@ export function pickReceiver(match, p, o) {
     if (gk && !inCone && gkScore < bestScore) return gk;
     pick = best; risk = bestRisk;
   }
-  if (pick && alt && alt !== pick && risk > PT.widenRisk[0]) {
-    if (!(pick === snap && dinkBlock(match, p.team, p.x, p.z, pick.x, pick.z) > 0)) return alt;
-  }
+  if (!pick) return far;
+  // 상대가 먼저 닿을 수 있는 길(위험 > widenRisk[1]): ±widenCone 안의 길이 빈 동료에게.
+  // 상대가 서 있는 길(위험 > widenRisk[0]): 그도 없으면 ±fallbackCone 안의 길이 빈 동료, 그도 없으면 길에 선 상대가 없는 동료에게.
+  if (risk > PT.widenRisk[1] && alt && alt !== pick) return alt;
+  if (risk > PT.widenRisk[0]) { const open = alt2 || alt3; if (open && open !== pick) return open; }
   return pick;
 }
 
@@ -553,7 +572,17 @@ function startPass(match, p, holdTicks) {
   setState(match, p, 'kick', { sub: plan.kind, len: PS.startupTicks + PS.recoveryTicks, act });
 }
 
-/** 찬 순간 (x, z) 의 nearKicker.radius 안에 있는 상대의 비트 (선수 id 자리) — 그 상대는 nearKicker.ticks 틱 동안 이 공을 받지 못한다 (2.6절). */
+/**
+ * 지금 이 패스를 건드리지 못하는 선수의 비트 (2.6절): 찬 순간 차는 선수 곁(nearKicker.radius)에 있던 상대는 공이 그 원을 nearKicker.clear m 넘게
+ * 벗어날 때까지(길어야 nearKicker.ticks 틱) 받지도 몸으로 막지도 못한다 — 붙은 수비는 패스를 끊지 못하고, 패스 길은 떨어져 있는 수비가 끊는다.
+ */
+function nearLock(match, b) {
+  const pass = b.pass;
+  if (!pass || !pass.near || match.simTick - pass.kickTick >= IC.nearKicker.ticks) return 0;
+  return Math.hypot(b.x - pass.kickX, b.z - pass.kickZ) < IC.nearKicker.radius + IC.nearKicker.clear ? pass.near : 0;
+}
+
+/** 찬 순간 (x, z) 의 nearKicker.radius 안에 있는 상대의 비트 (선수 id 자리) — nearLock 이 읽는다. */
 function nearMask(match, team, x, z) {
   let m = 0;
   for (const o of match.players) {
@@ -570,15 +599,17 @@ function groundArrive(d) {
 
 /**
  * 띄워 넘기는 패스의 각 (2.10절의 2번): 공에서 sb m 앞의 상대 위를 dink.clearY 넘게 지나 d m 앞에 떨어지는 가장 낮은 각. 넘길 수 없으면 0.
+ * b = 공(또는 { y } — 고르는 단계의 어림).
  */
 function dinkAngle(match, b, sb, d) {
   const pitch = pitchOf(match);
   const g = pitch.gravity; const k = pitch.airDrag;
   const y0 = Math.max(b.y, ballRadius(b));
+  const se = Math.max(0.1, sb - PL.radius - ballRadius(b));      // 공이 그 상대의 몸(원기둥)에 닿기 시작하는 자리 — 여기서 이미 머리 위여야 한다
   for (let th = DK.angleMin; th <= DK.angleMax + 1e-9; th += DK.step) {
     const v = lobPassSpeed(match, d, th);
     const c = Math.cos(th);
-    const y = y0 + sb * Math.tan(th) - (g * sb * sb) / (2 * v * v * c * c) * (1 + 0.3 * k * sb);
+    const y = y0 + se * Math.tan(th) - (g * se * se) / (2 * v * v * c * c) * (1 + 0.3 * k * se);
     if (y >= DK.clearY) return th;
   }
   return 0;
@@ -950,7 +981,8 @@ function startFromFree(match, p) {
   }
   if (armedStep(match, p)) return;
   if (buf.b > 0 || buf.a > 0) {
-    const meet = aerialMeet(match, p);
+    // 찬 순간 차는 선수 곁에 있던 상대는 그 패스를 머리로도 건드리지 못한다 (nearLock — 띄워 넘기는 패스가 바로 앞에서 끊기지 않게)
+    const meet = nearLock(match, match.ball) & (1 << p.id) ? null : aerialMeet(match, p);
     if (meet) { const shoot = buf.b > 0; buf.a = 0; buf.b = 0; disarm(pl); startAerial(match, p, meet, shoot); return; }
     // 날아오는 동료 크로스: 미리 누른 A · B 는 "준비" (GAMEPLAY_SPEC §3.6)
     if (mateCross(match, p) && armPoint(match, p)) {
@@ -967,7 +999,8 @@ function startFromFree(match, p) {
   // 헤딩 · 발리 안내를 보던 중(또는 꺼진 직후 lateTicks 안)에 누른 K · J 가 공중 경합이 먼저 끝나 쓸 데가 없어졌다: 늦은 헤딩 누름이다 —
   // 허공으로 슬라이딩 · 잽을 하지 않고 버린다 (사람 조종 선수만)
   if (p.ctrl >= 0) dropLateAerial(match, pl, buf);
-  if (buf.b > 0) { buf.b = 0; startSlide(match, p); return; }
+  // 헛친 슬라이딩 뒤 whiffLockTicks 동안은 다시 미끄러지지 못한다 (FOOTBALL2 2.9) — 그 누름은 버린다
+  if (buf.b > 0) { buf.b = 0; if (pl.slideLock > 0) return; startSlide(match, p); return; }
   if (buf.a > 0) {
     buf.a = 0;
     if (wantsBarge(p)) startBarge(match, p);
@@ -1004,8 +1037,10 @@ function expectingBall(match, p) {
 }
 
 /**
- * 패스를 받는 선수의 자동 접근 (GDD 6.3): 찬 뒤 20틱 동안 공의 경로 쪽으로 최대 1.2 m.
- * 스틱을 경로와 반대로 밀면 그 패스 동안은 풀린다.
+ * 패스를 받는 선수의 마중 (GDD 6.3, FOOTBALL2 부록 B.2): 내게 오는 패스면 공 길 위의 만나는 자리(띄운 공은 떨어지는 자리)로 제 발로 간다 —
+ * 자리를 끌어 옮기지 않고 목표 속도를 준다(다리가 움직인다).
+ *   스틱을 밀지 않은 선수 (조종을 막 넘겨받은 사람 · 명령 없는 AI): 찬 뒤 meet.ticks 틱 안, 가장 멀리 meet.maxStep m, 달리기 × meet.speedScale.
+ *   스틱을 민 선수: 그 움직임에 공 길 쪽 옆걸음을 보탠다 (assistTicks 틱 · assistMaxStep m 까지). 스틱을 길과 반대로 밀면 그 패스 동안은 풀린다.
  */
 function receiverAssist(match, p) {
   const b = match.ball;
@@ -1014,21 +1049,35 @@ function receiverAssist(match, p) {
   if (pass.kind === 'cross') return;   // 크로스는 준비(armSteer)가 다가간다
   const pl = match.core.pl[p.id];
   if (pl.assistTick !== pass.tick) { pl.assistTick = pass.tick; pl.assist = 0; pl.assistOff = false; }
-  if (pl.assistOff || pl.assist >= TR.assistMaxStep - 1e-6 || match.simTick - pass.tick > TR.assistTicks) return;
+  if (pl.assistOff) return;
   const sp2 = b.vx * b.vx + b.vz * b.vz;
   if (sp2 < 0.25) return;
-  const rx = p.x - b.x; const rz = p.z - b.z;
-  const t = Math.max(0, (rx * b.vx + rz * b.vz) / sp2);
-  const dx = b.x + b.vx * t - p.x; const dz = b.z + b.vz * t - p.z;
+  let mx; let mz;
+  if (!b.grounded && b.y > TR.footMaxY && ballLanding(match, SIM)) { mx = SIM.x; mz = SIM.z; } else {
+    const rx = p.x - b.x; const rz = p.z - b.z;
+    const t = Math.max(0, (rx * b.vx + rz * b.vz) / sp2);
+    mx = b.x + b.vx * t; mz = b.z + b.vz * t;
+  }
+  const dx = mx - p.x; const dz = mz - p.z;
   const d = Math.hypot(dx, dz);
-  if (d < 0.05) return;
+  if (d < MT.near) return;
   const ux = dx / d; const uz = dz / d;
   const s = stickOf(p);
-  if (s.m > 0 && (s.x * ux + s.z * uz) / s.m < -0.5) { pl.assistOff = true; return; }
-  const rate = TR.assistMaxStep / TR.assistTicks;                    // m / 틱
-  const step = Math.min(rate * p.ts, TR.assistMaxStep - pl.assist, d);
-  p.x += ux * step; p.z += uz * step;
-  pl.assist += step;
+  const age = match.simTick - pass.tick;
+  if (s.m > 0) {
+    if (pl.assist >= TR.assistMaxStep - 1e-6 || age > TR.assistTicks) return;
+    if ((s.x * ux + s.z * uz) / s.m < -0.5) { pl.assistOff = true; return; }
+    const v = Math.min((TR.assistMaxStep / TR.assistTicks) * 60, d * MT.gain);
+    pl.tvx += ux * v; pl.tvz += uz * v;
+    pl.assist += (v * p.ts) / 60;
+    return;
+  }
+  if (pl.assist >= MT.maxStep - 1e-6 || age > MT.ticks) return;
+  const v = Math.min(p.d.runSpeed * MT.speedScale, d * MT.gain);
+  pl.tvx = ux * v; pl.tvz = uz * v;
+  pl.tyaw = yawOf(b.x - p.x, b.z - p.z); pl.turn = PL.turn.run;       // 공을 보며 다가간다
+  pl.assist += (v * p.ts) / 60;
+  if (p.state === 'idle') setState(match, p, 'move');
 }
 
 function tickKick(match, p, prev) {
@@ -1052,13 +1101,25 @@ function tickStrike(match, p, prev) {
   const lungeT = a.startup + a.active;
   if (p.stateTick <= lungeT) setVel(p, Math.sin(p.yaw), Math.cos(p.yaw), (def.lunge / lungeT) * 60);
   else { p.vx *= 0.6; p.vz *= 0.6; }
-  if (!a.hit && crossed(prev, p.stateTick, lungeT)) emit(match, 'whiff', { by: p.id, kind: p.sub, x: p.x + Math.sin(p.yaw) * def.range, y: p.y + 1.2, z: p.z + Math.cos(p.yaw) * def.range });
+  if (!a.hit && crossed(prev, p.stateTick, lungeT)) {
+    emit(match, 'whiff', { by: p.id, kind: p.sub, x: p.x + Math.sin(p.yaw) * def.range, y: p.y + 1.2, z: p.z + Math.cos(p.yaw) * def.range });
+    // 헛친 타격은 회복이 whiffExtra 틱 길다 (FOOTBALL2 2.9). 연타의 이음 창은 그대로.
+    p.stateLen += CB.strike.whiffExtra; if (p.chainExpire > 0) p.chainExpire += CB.strike.whiffExtra;
+  }
   if (a.hit && p.buf.s > 0 && BALANCE.special.hitCancel) { p.buf.s = 0; specialPress(match, p, false); if (p.state !== 'strike') return; }
   if (p.buf.a > 0 && a.chain < 3 && p.stateTick >= a.cancelFrom) { p.buf.a = 0; startStrike(match, p, a.chain); return; }
   if (p.stateTick >= p.stateLen) toFree(match, p);
 }
 
-function tickBarge(match, p) {
+/** 헛친 태클 · 어깨치기를 버텨 낸 공 가진 상대에게 보호 (FOOTBALL2 2.9): 공 가진 상대가 survivedRadius 안에 있었으면 survivedTicks. */
+function survived(match, p) {
+  const b = match.ball;
+  if (b.mode !== 'owned' || b.owner < 0) return;
+  const c = match.players[b.owner];
+  if (c.team !== p.team && Math.hypot(c.x - p.x, c.z - p.z) <= PRT.survivedRadius) c.protect = Math.max(c.protect, PRT.survivedTicks);
+}
+
+function tickBarge(match, p, prev) {
   const a = p.act;
   const B = CB.barge;
   const dash = Number.isFinite(a.dash) ? a.dash : B.dash;
@@ -1071,6 +1132,13 @@ function tickBarge(match, p) {
     if (Number.isFinite(a.turn)) p.yaw = wrapAngle(a.yaw0 + a.turn);
     setVel(p, a.dx, a.dz, Math.max(a.s0, (dash / a.active) * 60));
   } else { p.vx *= 0.8; p.vz *= 0.8; }
+  if (!a.hit && crossed(prev, p.stateTick, a.startup + a.active)) {
+    // 헛친 어깨치기 (FOOTBALL2 2.9): 회복 whiffRecovery 틱, 일어선 뒤 whiffSlow.ticks 틱 동안 빠르기 × whiffSlow.scale
+    const pl = match.core.pl[p.id];
+    p.stateLen += Math.max(0, B.whiffRecovery - a.recovery);
+    pl.slow2T = Math.max(pl.slow2T, p.stateLen - p.stateTick + B.whiffSlow.ticks); pl.slow2 = B.whiffSlow.scale;
+    survived(match, p);
+  }
   if (p.stateTick >= p.stateLen) toFree(match, p);
 }
 
@@ -1103,6 +1171,8 @@ function tickSlide(match, p, prev) {
   if (crossed(prev, p.stateTick, a.startup + a.active) && a.got === 'none') {
     emit(match, 'tackle', { by: p.id, result: 'whiff', victim: -1, x: p.x, z: p.z });
     p.stateLen += S.whiffRecovery - S.recovery;
+    match.core.pl[p.id].slideLock = p.stateLen - p.stateTick + S.whiffLockTicks;     // 일어선 뒤 whiffLockTicks 동안 다시 슬라이딩 불가 (2.9절)
+    survived(match, p);
   }
   a.phase = slidePhase(a, p, S);
   if (p.stateTick >= p.stateLen) toFree(match, p);
@@ -1125,7 +1195,7 @@ function tickDodge(match, p) {
   }
   if (p.stateTick >= p.stateLen) {
     if (p.state === 'dodge') p.cdDodge = CB.dodge.cooldown;
-    else { p.yaw = Math.atan2(a.dx, a.dz); if (p.hasBall) match.ball.exposed = Math.max(match.ball.exposed, DR.exposed.spinRecoveryTicks); }
+    else { p.yaw = Math.atan2(a.dx, a.dz); if (p.hasBall) { match.ball.exposed = Math.max(match.ball.exposed, DR.exposed.spinRecoveryTicks); p.protect = 0; } }
     toFree(match, p);
   }
 }
@@ -1202,6 +1272,11 @@ function tickTimers(match, p) {
   else if (p.poise < p.d.poiseMax) p.poise = Math.min(p.d.poiseMax, p.poise + CB.poise.regenPerSec * ts / 60);
   const pl = match.core.pl[p.id];
   if (pl.slowT > 0) pl.slowT = Math.max(0, pl.slowT - ts);
+  // 받기 보호 · 싸움에서 진 쪽의 비용 (FOOTBALL2 2.3 · 2.9)
+  if (p.protect > 0) p.protect = p.hasBall ? Math.max(0, p.protect - ts) : 0;
+  if (pl.beatenT > 0) pl.beatenT = Math.max(0, pl.beatenT - ts);
+  if (pl.slideLock > 0) pl.slideLock = Math.max(0, pl.slideLock - ts);
+  if (pl.slow2T > 0) pl.slow2T = Math.max(0, pl.slow2T - ts);
 }
 
 const FREE = { idle: 1, move: 1 };
@@ -1215,7 +1290,12 @@ function stepPlayer(match, p) {
   if (p.isGK && keeperStep(match, p)) { advance(p); pl.relA = 0; pl.relB = 0; pl.relS = 0; return; }
   if (FREE[p.state]) {
     if (!p.scripted) startFromFree(match, p);
-    if (FREE[p.state]) { drive(match, p, 1, 1); if (!p.scripted) { receiverAssist(match, p); armSteer(match, p); } }
+    if (FREE[p.state]) {
+      drive(match, p, 1, 1);
+      if (pl.slow2T > 0) { pl.tvx *= pl.slow2; pl.tvz *= pl.slow2; }                 // 다툼에 짐 · 헛친 어깨치기 (2.9절)
+      if (p.protect > 0 && p.cutback === PL.turn.cutbackTicks) p.protect = 0;         // 이 틱에 급정지 턴(스스로 노출): 보호 끝
+      if (!p.scripted) { receiverAssist(match, p); armSteer(match, p); }
+    }
   }
   if (pl.aerArm && !FREE[p.state]) disarm(pl);
   const prev = p.stateTick;
@@ -1225,7 +1305,7 @@ function stepPlayer(match, p) {
     case 'kick': tickKick(match, p, prev); break;
     case 'aerial': tickAerial(match, p, prev); break;
     case 'strike': tickStrike(match, p, prev); break;
-    case 'barge': tickBarge(match, p); break;
+    case 'barge': tickBarge(match, p, prev); break;
     case 'slide': tickSlide(match, p, prev); break;
     case 'dodge': case 'spin': tickDodge(match, p); break;
     case 'stagger': tickStagger(match, p); break;
@@ -1269,6 +1349,7 @@ function trapBall(match, p, b, touch) {
   const fromMate = pass && pass.from >= 0 && pass.from !== p.id && match.players[pass.from].team === p.team;
   const fromOpp = (pass && pass.from >= 0 && match.players[pass.from].team !== p.team) || (shot && shot.team !== p.team);
   const at = { x: b.x, y: b.y, z: b.z };
+  const target = !!pass && pass.to === p.id;
   const prevAssist = match.core.assist; // 원투 감지(사건만): 받기 전의 '마지막으로 받은 패스'
   if (fromOpp) ballGive(match, p, 'intercept', pass ? 'intercept' : null);
   else ballGive(match, p, fromMate ? 'trap' : 'loose');
@@ -1277,11 +1358,16 @@ function trapBall(match, p, b, touch) {
     // 치고 나간다), 스틱이 없으면 공이 오던 방향 그대로(발에 맞고 힘이 죽어 발밑으로 굴러온다). 명세는 '몸 방향' 이지만 받는 선수는 공을 보고
     // 서므로 그러면 공이 찬 사람 쪽으로 되튀어 나간다 → 오던 방향으로 바꿨다. 오던 속도가 거의 없으면 몸 방향.
     // 노출은 무거운 터치(받을 수 있는 가장 빠른 공의 heavyRel 배를 넘음)에만 — 보통 받기는 뺏기지 않는다.
+    // 방향 퍼스트터치 (FOOTBALL2 2.11): 스틱 ≥ firstTouch.stickMin 이면 공을 그 방향 firstTouch.dist m 로 받는다.
+    // 받기 보호 (2.3절): 깨끗한 받기(속도 차 ≤ cleanRel · trapMax)면 내게 온 패스는 protect.ticks, 그 밖(가로챔 · 흐른 공)은 interceptTicks.
     const st = stickOf(p);
     const inM = Math.hypot(inX, inZ);
     let dx = Math.sin(p.yaw); let dz = Math.cos(p.yaw);
-    if (st.m >= TR.cushion.stickMin) { dx = st.x / st.m; dz = st.z / st.m; } else if (inM > TR.cushion.min) { dx = inX / inM; dz = inZ / inM; }
-    ballCushion(match, p, rel, dx, dz, rel > TR.cushion.heavyRel * p.d.trapMax, inX, inZ);
+    const steer = st.m >= FT.stickMin;
+    if (steer) { dx = st.x / st.m; dz = st.z / st.m; } else if (inM > TR.cushion.min) { dx = inX / inM; dz = inZ / inM; }
+    const heavy = rel > TR.cushion.heavyRel * p.d.trapMax;
+    ballCushion(match, p, rel, dx, dz, heavy, inX, inZ, steer ? FT.dist : 0);
+    p.protect = !heavy && rel <= PRT.cleanRel * p.d.trapMax ? (target ? PRT.ticks : PRT.interceptTicks) : 0;
     emit(match, 'trap', { by: p.id, kind, x: at.x, y: at.y, z: at.z, speed, cls: 'trap' });
     applyFeel(match, 'trap', { attacker: p.id, ball: true });
   }
@@ -1306,10 +1392,14 @@ function trapBall(match, p, b, touch) {
 /** 원터치 (GDD 6.3 · 6.4): 받은 틱에 kick 으로 들어가 다음 틱에 찬다. A = 패스(×1.1, 오차 +2°), B = 슛. */
 function startOneTouch(match, p, touch) {
   const pl = match.core.pl[p.id];
+  // 완벽 원터치 (FOOTBALL2 2.11): 공이 닿기 perfect.window 틱 안에 누른 A — 빠르기 × perfect.speed, 오차 × perfect.error
+  const perfect = touch === 'a' && PS.oneTouch.bufferTicks - (pl.otA || 0) <= PS.oneTouch.perfect.window;
   pl.otA = 0; pl.otB = 0; p.buf.a = 0; p.buf.b = 0;
   if (touch === 'b') { startShotKick(match, p, ONE_TOUCH_SHOT_HOLD, false, true); return; }
   const plan = planPass(match, p, p.hold.a);
-  setState(match, p, 'kick', { sub: plan.kind, len: 1 + PS.recoveryTicks, act: passAct(p, plan, 1, true) });
+  const act = passAct(p, plan, 1, true);
+  act.otPerfect = perfect;
+  setState(match, p, 'kick', { sub: plan.kind, len: 1 + PS.recoveryTicks, act });
 }
 
 /** 원터치로 들어온 A · B (창이 더 최근에 열린 쪽). 없으면 null. 머리 높이 공(가슴 받기)은 원터치가 없다. */
@@ -1326,14 +1416,24 @@ function capture(match) {
   if (keeperCapture(match)) return true;
   const r = ballRadius(b);
   if (b.y > TR.chestMaxY + r) return false;
+  // 가로채기 (FOOTBALL2 2.6): 날아가는 패스 · 슛을 대상이 아닌 선수가 받는 반경은 공이 빠를수록 작고(radiusSlow → radiusFast), 받을 수 있는
+  // 속도 차는 trapMax × trapScale. fastFrom 이상의 공은 fastFootMaxY 아래(발)에서만. 찬 순간 차는 선수 곁(nearKicker.radius)에 있던 상대는
+  // 공이 그 곁을 벗어날 때까지 못 받는다(nearLock). 패스 대상은 지금처럼 radiusTarget · trapMax. 흐른 공은 trap.radius.
+  const pass = b.pass;
+  const live = !!(pass || b.shot);
+  const v = Math.hypot(b.vx, b.vy, b.vz);
+  const rFree = live ? IC.radiusSlow + (IC.radiusFast - IC.radiusSlow) * clamp((v - IC.speedSlow) / (IC.speedFast - IC.speedSlow), 0, 1) : TR.radius;
+  const tooHigh = live && v >= IC.fastFrom && b.y > IC.fastFootMaxY;
+  const lock = nearLock(match, b);
   let best = null; let bestD = Infinity; let ties = 0;
   for (const p of match.players) {
     if (!canTrap(match, p)) continue;
+    const target = !!pass && pass.to === p.id;
+    if (!target && (tooHigh || (lock & (1 << p.id)))) continue;
     const d = Math.hypot(b.x - p.x, b.z - p.z);
-    const radius = b.pass && b.pass.to === p.id ? TR.radiusTarget : TR.radius;
-    if (d > radius) continue;
+    if (d > (target ? TR.radiusTarget : rFree)) continue;
     const rel = Math.hypot(b.vx - p.vx, b.vy, b.vz - p.vz);
-    if (rel > p.d.trapMax) continue;
+    if (rel > p.d.trapMax * (target || !live ? 1 : IC.trapScale)) continue;
     if (d < bestD - 1e-6) { best = p; bestD = d; ties = 1; }
     else if (Math.abs(d - bestD) <= 1e-6) { ties += 1; if (rand(match.rng.sim) * ties < 1) best = p; }
   }
@@ -1349,9 +1449,11 @@ function bodies(match) {
   if (speed < 2) return;
   const r = ballRadius(b);
   const Bd = BALANCE.ball.body;
+  const lock = nearLock(match, b);
   for (const p of match.players) {
     const s = p.state;
     if (s === 'out' || s === 'down' || s === 'getup' || s === 'launched') continue;
+    if (lock & (1 << p.id)) continue;
     if (p.id === b.lastTouch && p.reacq > 0) continue;
     if (b.y > p.y + PL.height + r || b.y < p.y - r) continue;
     const dx = b.x - p.x; const dz = b.z - p.z;
@@ -1365,9 +1467,10 @@ function bodies(match) {
     b.vx *= 0.8; b.vz *= 0.8;
     b.x = p.x + nx * (R + 0.01); b.z = p.z + nz * (R + 0.01);
     const block = !!(b.shot && b.shot.team !== p.team);
-    emit(match, 'ballBody', { victim: p.id, by: b.lastTouch, x: b.x, y: b.y, z: b.z, speed, block, cls: block ? 'body_block' : null });
+    // 골키퍼의 몸에 맞은 슛은 keeper.gkBlock 이 save{cls:'gk_block'} 과 그 시간을 건다 — 여기서는 등급을 싣지 않는다 (두 번 울리지 않게)
+    emit(match, 'ballBody', { victim: p.id, by: b.lastTouch, x: b.x, y: b.y, z: b.z, speed, block, cls: block && !p.isGK ? 'body_block' : null });
     if (block) {
-      applyFeel(match, 'body_block', { victim: p.id, ball: true });
+      if (!p.isGK) applyFeel(match, 'body_block', { victim: p.id, ball: true });
       addKi(match, p, KI.shotBlock, 'shotBlock');
       b.shot = null;
     }

@@ -41,6 +41,7 @@ export const PARAM_SPEC = Object.freeze({
   dummy: e(['still', 'defend', 'attack'], 'still'),
   hazards: { type: 'bool', def: BALANCE.modes.options.hazards },
   cutin: e(['full', 'short', 'off'], null),
+  replay: e(['off', 'goal', 'goalSave'], null),
   intro: { type: 'bool', def: false },
   golden: { type: 'bool', def: true },
   kispeed: e(['normal', 'fast'], 'normal'),
@@ -422,6 +423,7 @@ export function matchIntentFromParams(params, settings, save) {
       kiSpeed: p.kispeed ?? 'normal',
       kiStartFull: p.kifull ?? opt.kiStartFull,
       cutin: p.cutin ?? s.cutin ?? opt.cutin,
+      replay: p.replay ?? (['off', 'goal', 'goalSave'].includes(s.replay) ? s.replay : 'goal'),   // 다시 보기 (FEEL F-12)
       autoSwitch: p.autoswitch ?? (s.autoSwitch === 'on' ? 'always' : s.autoSwitch) ?? opt.autoSwitch,
       golden: p.golden ?? true,
       intro: p.intro ?? false,

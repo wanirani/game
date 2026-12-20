@@ -7,6 +7,7 @@
 
 import { t, clean } from '../text.js';
 import * as D from '../dreamteam.js';
+import * as K from '../kitart.js';
 import { pickMatch } from '../flow.js';
 
 const STATS = ['speed', 'power', 'shot', 'pass', 'defense', 'tech'];
@@ -170,6 +171,7 @@ function renderHero(kit, box, ui, c, slotIndex) {
     if (!s) continue;
     const row = kit.el('div', 'ui-sp-row', sp);
     kit.el('span', 'ui-sp-kind', row, t('cutin.kind.' + k));
+    if (s.element) K.elem(ui.ctx, s.element, row);
     kit.el('span', 'ui-sp-name', row, clean(s.name));
   }
   if (!c.ok) kit.el('div', 'ui-dream-msg ui-bad', box, t('dream.err.' + c.code, { slot: SLOT_LABEL[slotIndex] }));

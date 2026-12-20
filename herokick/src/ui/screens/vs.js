@@ -1,5 +1,5 @@
 // src/ui/screens/vs.js — VS 화면 (GDD 16.1 "옵션 → VS → 경기"). 담당 ui.
-// 두 팀의 이름 · 다섯 영웅(초상 · 역할 · 주장) · 경기장 · 난이도 · 경기 시간. 잠시 뒤 저절로 시작한다(막대가 줄어든다).
+// 팀 색 두 쪽 위에 두 팀의 문장 · 이름 · 주장 흉상 · 다섯 영웅(초상 · 역할 · 주장), 아래에 경기장 · 난이도 · 경기 시간. 잠시 뒤 저절로 시작한다(막대가 줄어든다).
 // params = { intent, auto = true, n, total } → 'go' | '' (뒤로: 경기 설정으로)
 
 import { t, clean as cleanText } from '../text.js';
@@ -19,24 +19,27 @@ export function sideOf(data, side) {
   }
 }
 
-function teamPanel(kit, parent, ui, info, tag, right) {
+/** 한 팀: 주장 흉상(금박 틀) · 문장 · 이름 판 · 주장 이름(붓글씨 — 영웅은 금박) · 다섯 영웅. id = 나라 id | null (드림팀) */
+function teamPanel(kit, parent, ui, info, tag, right, id) {
+  const K = ui.kx;
   const box = kit.el('div', 'ui-vs-team' + (right ? ' ui-vs-right' : ''), parent);
-  box.style.borderColor = info.colors.primary;
-  const head = kit.el('div', 'ui-vs-head', box);
+  const top = kit.el('div', 'ui-vs-top', box);
+  if (K) K.bust(ui, info.captain, info.colors, top);
+  const idBox = kit.el('div', 'ui-vs-id', top);
+  if (K) K.crest(ui.ctx, id, info.colors, idBox, true);
+  const head = kit.el('div', 'ui-vs-head', idBox);
   kit.el('span', 'ui-vs-name', head, info.name);
   if (tag) kit.el('span', 'ui-tag', head, tag);
-  const band = kit.el('div', 'ui-vs-band', box);
-  band.style.background = `linear-gradient(90deg, ${info.colors.primary} 0 70%, ${info.colors.secondary} 70% 90%, ${info.colors.accent} 90%)`;
+  const nameOf = (hid) => { try { return cleanText(ui.ctx.data.getHero(hid).name); } catch { return hid; } };
+  if (info.captain) kit.el('div', 'ui-vs-cap', idBox, nameOf(info.captain));
   const row = kit.el('div', 'ui-vs-heroes', box);
-  info.lineup.forEach((id, i) => {
+  info.lineup.forEach((hid, i) => {
     const cell = kit.el('div', 'ui-vs-hero', row);
-    cell.appendChild(ui.portrait(id, 64, { colors: info.colors }, ROLES[i]));
-    let name = id;
-    try { name = cleanText(ui.ctx.data.getHero(id).name); } catch { name = id; }
-    kit.el('div', 'ui-vs-hname', cell, name);
+    cell.appendChild(ui.portrait(hid, 56, { colors: info.colors }, ROLES[i]));
+    kit.el('div', 'ui-vs-hname', cell, nameOf(hid));
     const tags = kit.el('div', 'ui-vs-tags', cell);
     kit.el('span', 'ui-tag ui-tag-role', tags, t('role.' + ROLES[i]));
-    if (id === info.captain) kit.el('span', 'ui-tag ui-tag-captain', tags, t('team.captain'));
+    if (hid === info.captain) kit.el('span', 'ui-tag ui-tag-captain', tags, t('team.captain'));
   });
 }
 
@@ -55,16 +58,20 @@ export default function vs(ui, params = {}) {
   let raf = 0;
   const spec = {
     name: 'vs',
-    cls: 'ui-wide ui-vs',
+    cls: 'ui-vs',
     step: params.n ? t('pick.step', { n: params.n, total: params.total || params.n }) : null,
     back: '',
     focusKey: 'go',
   };
   spec.build = (panel, kit) => {
+    // 뒤: ui/bg_vs.webp 위에 팀 색 두 쪽 (번개를 따라 62% → 38% 로 비스듬히 가른다 — css)
+    if (ui.kx) ui.kx.art(ui.ctx, kit.root, 'vs');
+    for (const [i, s] of [home, away].entries()) kit.el('div', 'ui-vs-half' + (i ? ' ui-vs-half-r' : ''), kit.root).style.setProperty('--c1', s.colors.primary);
+    const idOf = (v) => (typeof v === 'string' ? v : null);
     const stage = kit.el('div', 'ui-vs-stage', panel);
-    teamPanel(kit, stage, ui, home, tagOf(0), false);
+    teamPanel(kit, stage, ui, home, tagOf(0), false, idOf(cfg.home));
     kit.el('div', 'ui-vs-mark', stage, 'VS');
-    teamPanel(kit, stage, ui, away, tagOf(1), true);
+    teamPanel(kit, stage, ui, away, tagOf(1), true, idOf(cfg.away));
     const info = kit.el('div', 'ui-vs-info', panel);
     kit.el('span', 'ui-chip', info, t('vs.pitch', { name: pitchName }));
     if (humanTeams.length) kit.el('span', 'ui-chip', info, t('vs.diff', { name: diffName }));

@@ -62,6 +62,7 @@ export class UI {
     this._half = null;
     this._bg = null;
     this._bgCheck = 0;
+    this.kx = null;                  // 스포츠풍 메뉴의 그림 놓기 (kitart.js) — 타이틀 뒤 첫 화면에서 받는다
     if (ctx.bus) ctx.bus.on('menu:nav', (ev) => this._nav(ev && ev.dir));
     // 마우스가 가만히 있는데 새 화면의 칸이 그 밑에 깔리면 브라우저가 pointerenter 를 낸다 — 그것으로 고르면
     // 키보드로 고른 칸을 빼앗는다(경기 설정에서 Enter 가 "다음" 대신 그 줄을 바꾼다). 마지막 포인터 자리를 기억해 두고
@@ -95,7 +96,9 @@ export class UI {
   /** → Promise<값>. 화면 하나를 띄우고 닫힐 때 값을 준다. 모르는 화면은 첫 화면. 모드 화면은 처음에 받아 온다 */
   async show(screen, params) {
     this._close(null);
-    const fn = await screenFn(screen);
+    // kitart.js 는 타이틀까지의 양에 넣지 않는다. 못 받아도 화면은 CSS 만으로 뜬다 (화면들은 ui.kx 가 없을 때를 견딘다)
+    const [fn, kx] = await Promise.all([screenFn(screen), this.kx || screen === 'title' ? this.kx : import('./kitart.js').catch(() => null)]);
+    if (kx) this.kx = kx;
     this._close(null);
     return fn(this, params || {});
   }
@@ -222,6 +225,7 @@ export class UI {
     if (this._load) { this._load.finish(); this._load = null; }
     const root = el('div', 'ui-screen ' + (spec.cls || '') + (spec.overlay ? ' ui-overlay' : ''), host);
     root.dataset.screen = spec.name || '';
+    if (spec.title) root.classList.add('ui-titled');     // 패널 위의 파란 제목 띠 (css/ui.css)
     const panel = el('div', 'ui-panel', root);
     if (spec.step) el('div', 'ui-step', panel, spec.step);
     if (spec.title) el('div', 'ui-head', panel, spec.title);
@@ -243,6 +247,8 @@ export class UI {
       for (const r of spec.rows) this._row(cur, list, r);
     }
     if (spec.foot) el('div', 'ui-foot', panel, spec.foot);
+    // 아래 안내 띠: 패널을 쓰는 화면에만 (타이틀 · 로딩은 패널을 떼어 낸다). 경기 위의 조용한 덮개(일시정지)에는 없다
+    if (this.kx && panel.parentNode === root && !spec.silent) this.kx.hint(this, root, cur);
     this._bgShow(!spec.overlay);
     return new Promise((resolve) => {
       cur.done = resolve;

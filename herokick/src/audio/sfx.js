@@ -9,6 +9,7 @@ export const SURFACES = Object.freeze(['grass', 'dirt', 'sand', 'dust', 'ice', '
 export const IMPACTS = Object.freeze(['flash', 'shock', 'crack', 'burst', 'freeze']);
 
 export const P = (k) => (k && k.pitch) || 1;
+const BEAT = (k, d) => (k && k.beat > 0 ? k.beat : d);   // 찍히는 때(초). 없으면 d
 const LAG = 0.008;      // 날(클릭)이 먼저 들리고 낮은 붐은 이만큼 뒤에 (F-06)
 
 // ── 원소의 색 (sp_launch · sp_hit 의 셋째 겹) ────────────────────────────────
@@ -202,23 +203,39 @@ export const RECIPES = {
   denied: (ac, out, t, k) => Math.max(
     tone(ac, out, t, { type: 'square', f0: 220, decay: 0.07, gain: 0.12, filter: { type: 'lowpass', f: 1200 }, pitch: P(k) }),
     tone(ac, out, t + 0.09, { type: 'square', f0: 180, decay: 0.1, gain: 0.12, filter: { type: 'lowpass', f: 1200 }, pitch: P(k) })),
-  cutin_in: (ac, out, t, k) => Math.max(whoosh(ac, out, t, { f0: 400, f1: 4000, decay: 0.35, gain: 0.28, pitch: P(k), attack: 0.08 }), tone(ac, out, t, { f0: 200, f1: 800, decay: 0.3, gain: 0.1, pitch: P(k) }), noise(ac, out, t + 0.3, { filter: 'bandpass', f0: 1500, attack: 0.001, decay: 0.06, gain: 0.3, pitch: P(k) })),
+  // 컷인 셋: 휙 → 찍힘. 찍히는 때(k.beat 초)는 화면의 이름이 찍히는 박자 — matchfx 가 feel.cutin.beat 로 넘긴다 (data/cutin_rule.js).
+  // 박자가 당겨지면 휙도 그만큼 짧아진다. k.beat 가 없으면 기준 길이의 박자
+  cutin_in: (ac, out, t, k) => {
+    const b = BEAT(k, 0.18);
+    const s = Math.min(1, b / 0.3);
+    // 휙이 차오르다가 이름이 찍히는 때에 날(2.6 kHz) + 딱(1.5 kHz) + 몸통(120 → 60 Hz). 좁은 띠(박자가 이르다)는 몸통이 가볍다
+    return Math.max(
+      whoosh(ac, out, t, { f0: 400, f1: 4000, attack: 0.75 * b, decay: 0.07 + 0.3 * b, gain: 0.28, pitch: P(k) }),
+      tone(ac, out, t, { f0: 200, f1: 800, attack: 0.5 * b, decay: 0.05 + 0.5 * b, gain: 0.1, pitch: P(k) }),
+      noise(ac, out, t + b, { filter: 'bandpass', f0: 1500, attack: 0.001, decay: 0.06, gain: 0.3, pitch: P(k) }),
+      noise(ac, out, t + b, { filter: 'highpass', f0: 2600, attack: 0.001, decay: 0.04, gain: 0.2, pitch: P(k) }),
+      boom(ac, out, t + b + LAG, { f0: 120, f1: 60, decay: 0.14 + 0.08 * s, gain: 0.14 + 0.2 * s, pitch: P(k) }));
+  },
   cutin_ult: (ac, out, t, k) => {
     const o = bus(ac, out, 0.85);
+    const b = BEAT(k, 0.32);
+    const s = Math.min(1, b / 0.45);
     return Math.max(
-      whoosh(ac, o, t, { f0: 300, f1: 3500, decay: 0.5, gain: 0.25, pitch: P(k), attack: 0.1 }),
-      boom(ac, o, t + 0.45, { f0: 50, f1: 32, decay: 1.0, gain: 0.42, pitch: P(k) }),
-      bell(ac, o, t + 0.45, { freqs: [110, 233, 371, 524], decay: 1.6, gain: 0.28, pitch: P(k) }));
+      whoosh(ac, o, t, { f0: 300, f1: 3500, decay: 0.05 + 0.45 * s, gain: 0.25, pitch: P(k), attack: 0.1 * s }),
+      boom(ac, o, t + b, { f0: 50, f1: 32, decay: 1.0, gain: 0.42, pitch: P(k) }),
+      bell(ac, o, t + b, { freqs: [110, 233, 371, 524], decay: 1.6, gain: 0.28, pitch: P(k) }));
   },
   // 격돌 컷인 (필살 세이브가 날아오는 필살 슛에 맞선다): 양쪽에서 휙 → 쇠 부딪침 + 낮은 붐
   cutin_clash: (ac, out, t, k) => {
     const o = bus(ac, out, 0.85);
+    const b = BEAT(k, 0.12);
+    const s = Math.min(1, b / 0.3);
     return Math.max(
-      whoosh(ac, o, t, { f0: 300, f1: 3200, decay: 0.3, gain: 0.22, pitch: P(k), attack: 0.07 }),
-      whoosh(ac, o, t + 0.06, { f0: 3600, f1: 500, decay: 0.3, gain: 0.2, pitch: P(k), attack: 0.07 }),
-      bell(ac, o, t + 0.3, { freqs: [620, 1480, 2350, 3900], decay: 0.9, gain: 0.2, pitch: P(k) }),
-      boom(ac, o, t + 0.3, { f0: 60, f1: 34, decay: 0.8, gain: 0.4, pitch: P(k) }),
-      noise(ac, o, t + 0.3, { filter: 'highpass', f0: 2200, attack: 0.001, decay: 0.15, gain: 0.25, pitch: P(k) }));
+      whoosh(ac, o, t, { f0: 300, f1: 3200, decay: 0.05 + 0.25 * s, gain: 0.22, pitch: P(k), attack: 0.07 * s }),
+      whoosh(ac, o, t + 0.06 * s, { f0: 3600, f1: 500, decay: 0.05 + 0.25 * s, gain: 0.2, pitch: P(k), attack: 0.07 * s }),
+      bell(ac, o, t + b, { freqs: [620, 1480, 2350, 3900], decay: 0.9, gain: 0.2, pitch: P(k) }),
+      boom(ac, o, t + b, { f0: 60, f1: 34, decay: 0.8, gain: 0.4, pitch: P(k) }),
+      noise(ac, o, t + b, { filter: 'highpass', f0: 2200, attack: 0.001, decay: 0.15, gain: 0.25, pitch: P(k) }));
   },
   sp_windup: (ac, out, t, k) => Math.max(noise(ac, out, t, { filter: 'bandpass', f0: 300, f1: 2500, q: 1.2, attack: 0.6, decay: 0.15, gain: 0.3, pitch: P(k) }), tone(ac, out, t, { f0: 100, f1: 400, attack: 0.6, decay: 0.15, gain: 0.12, pitch: P(k) })),
   summon_appear: (ac, out, t, k) => Math.max(noise(ac, out, t, { filter: 'lowpass', f0: 300, f1: 1500, attack: 0.4, decay: 0.15, gain: 0.3, pitch: P(k) }), bell(ac, out, t + 0.4, { freqs: [110, 262, 415], decay: 1.4, gain: 0.3, pitch: P(k) })),

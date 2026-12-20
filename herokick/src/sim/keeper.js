@@ -455,7 +455,9 @@ export function shotOnGoal(match, team, out) {
   if (Math.abs(CROSS.z) > F.goal.halfWidth || CROSS.y > F.goal.height) return false;
   // 세게 맞은 땅 슛은 늦게 읽힌다 (FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 찬 자리에서 골라인까지의 gk.read[단계] 를 날아온 뒤에야
   // 골키퍼의 반응 시계가 돈다. 가까울수록 막기 어렵고 멀수록 막을 시간이 남는다 (정해진 규칙, 확률 아님).
-  const rf = s.band && s.kx !== undefined ? GK.read[s.band] : 0;
+  // 오버헤드는 등을 돌린 채 차서 읽기 어렵다: 타이밍 등급 gk.readAir.overhead[grade] 만큼 (정확할수록 늦게 읽힌다)
+  const air = !s.band && GK.readAir[s.kind];
+  const rf = s.kx === undefined ? 0 : s.band ? GK.read[s.band] : air ? air[s.grade] || 0 : 0;
   if (rf > 0) {
     const gx = -L * dirOf(team);
     if (Math.abs(gx - b.x) > (1 - rf) * Math.abs(gx - s.kx)) return false;

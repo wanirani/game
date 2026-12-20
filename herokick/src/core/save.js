@@ -24,6 +24,7 @@ export function defaultSettings() {
     ballTrail: 'auto',            // 'auto' | 'off' — 휘는 공 꼬리
     introVideo: true,             // 타이틀의 인트로 영상 (끄면 로고 등장만 — ui/screens/title.js)
     reduceFlash: false,           // 번쩍임 줄이기 (FEEL F-27): 전체 화면 섬광을 절반으로, 흰 섬광은 가장자리만 (gfx/fx)
+    replay: 'goal',               // 다시 보기 (FEEL F-12): 'off' | 'goal' 골만 | 'goalSave' 골과 선방 (경기 설정 options.replay · gfx/replay.js)
     touch: { size: 1, opacity: BALANCE.touch.opacity },
     keys: null,
     pad: null,
@@ -68,6 +69,7 @@ const RULES = Object.freeze({
   ballTrail: oneOf(['auto', 'off']),
   introVideo: bool,
   reduceFlash: bool,
+  replay: oneOf(['off', 'goal', 'goalSave']),
   'touch.size': num(BALANCE.touch.sizeScale[0], BALANCE.touch.sizeScale[1]),
   'touch.opacity': num(0.2, 1),
   keys: objOrNull,

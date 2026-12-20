@@ -8,6 +8,7 @@
 //
 // 뗌의 "누른 길이"는 match.core.pl[i].relA/relB/relS 에 두었다가 6단계가 쓴다.
 // 사람 i 의 직전 버튼 비트(건너뛰기 · 타이밍 버튼의 가장자리)는 match.core.hprev[i], 동시 누름 대기는 match.core.chord[i].
+// F-37 (FEEL_SPEC): 선입력 · 원터치 창은 그 선수의 개체 시간(inputDt: 정지 0 · 슬로 배율)만큼 줄고, 정지 틱에는 누른 길이 hold · ha · hl 이 늘지 않는다.
 //
 // 조작 방식 (FOOTBALL2_SPEC 부록 B.5): 입력 기록의 단추는 a · b · c · s · ult · sprint · switch 에 lob · through · mod1 · mod2 를 더한 것이다.
 // 선수의 cmd(6단계가 읽는 말)는 예전 그대로 a · b · c · s · ult 이고, 여기서 프리셋 match.cfg.controlScheme 과 누른 틱의 상황으로 푼다.
@@ -80,36 +81,65 @@ function copyCmd(dst, src) {
   if (dst.passTo !== undefined) dst.passTo = -1;
 }
 
-/** 6.2절: 누름 · 누르고 있음 · 뗌 · 선입력. 선입력의 남은 틱은 실제 틱으로 준다. */
-export function latch(match, p, cmd) {
+/**
+ * FEEL F-37: 이번 틱에 선수 p 가 움직일 개체 시간 — 정지(전역 히트스톱 · 컷인 · 그 선수의 국소 정지) 0, 슬로는 배율, 평소 1.
+ * 입력 단계(7장 1단계)는 시간 단계(2 · 3단계)보다 앞이라 이번 틱에 걸릴 값을 time.js 와 같은 규칙으로 미리 본다 (상태만 읽는다 — 결정적).
+ */
+export function inputDt(match, p) {
+  const c = match.cine;
+  if (c && (c.t < c.len || match.cineQ.length > 0)) return 0;
+  const time = match.time;
+  if (time.hitStop > 0 || p.hitStop > 0) return 0;
+  let ts = 1;
+  const slows = time.slows;
+  for (let i = 0; i < slows.length; i++) {
+    const s = slows[i];
+    if (s.ticks > 0 && s.except !== p.id && s.scale < ts) ts = s.scale;
+  }
+  return ts;
+}
+
+/** 격돌 연출의 연타는 정지 중에도 hold 로 센다 (F-37 3번의 예외 — specials/clash.js 가 hold === 1 을 누름으로 센다) */
+function clashCine(match) { const c = match.cine; return !!(c && c.kind === 'clash'); }
+
+/**
+ * 6.2절: 누름 · 누르고 있음 · 뗌 · 선입력.
+ * F-37: 선입력 · 원터치 창의 남은 틱은 그 선수의 개체 시간 dt 만큼 준다 (정지 0 · 슬로 배율 — 소수는 그대로 쌓인다).
+ * grow 가 거짓(정지 틱)이면 누르고 있는 길이 hold 가 늘지 않는다. 누름(0 → 1) · 뗌(→ 0, relA 등)은 그 틱에 그대로 기록하고,
+ * 정지 중에 뗀 길이 relA · relB · relS 는 6단계가 도는 첫 틱(정지가 풀린 틱)까지 남는다 (actions.stepPlayer 가 ts 0 이면 지우지 않는다).
+ */
+export function latch(match, p, cmd, dt = 1, grow = true) {
   const pl = match.core.pl[p.id];
   const bits = bitsOf(cmd);
   const pressed = bits & ~p.prev;
   const released = p.prev & ~bits;
   const buf = p.buf;
-  if (buf.a > 0) buf.a -= 1;
-  if (buf.b > 0) buf.b -= 1;
-  if (buf.c > 0) buf.c -= 1;
-  if (buf.s > 0) buf.s -= 1;
-  if (buf.ult > 0) buf.ult -= 1;
+  if (dt > 0) {
+    if (buf.a > 0) buf.a = buf.a > dt ? buf.a - dt : 0;
+    if (buf.b > 0) buf.b = buf.b > dt ? buf.b - dt : 0;
+    if (buf.c > 0) buf.c = buf.c > dt ? buf.c - dt : 0;
+    if (buf.s > 0) buf.s = buf.s > dt ? buf.s - dt : 0;
+    if (buf.ult > 0) buf.ult = buf.ult > dt ? buf.ult - dt : 0;
+    // 원터치 창 (GDD 6.3: 받기 직전 12틱 안의 A · B) — 선입력(10틱)과 길이가 달라 따로 센다
+    if (pl.otA > 0) pl.otA = pl.otA > dt ? pl.otA - dt : 0;
+    if (pl.otB > 0) pl.otB = pl.otB > dt ? pl.otB - dt : 0;
+  }
   if (pressed & BITS.a) buf.a = IN.bufferTicks;
   if (pressed & BITS.b) buf.b = IN.bufferTicks;
   if (pressed & BITS.c) buf.c = IN.bufferTicks;
   if (pressed & BITS.s) buf.s = IN.bufferTicks;
   if (pressed & BITS.ult) buf.ult = IN.bufferTicks;
-  // 원터치 창 (GDD 6.3: 받기 직전 12틱 안의 A · B) — 선입력(10틱)과 길이가 달라 따로 센다
-  if (pl.otA > 0) pl.otA -= 1;
-  if (pl.otB > 0) pl.otB -= 1;
   if (pressed & BITS.a) pl.otA = OT_TICKS;
   // 상대가 공을 가진 동안 누른 B 는 태클이다: 공이 그 틱에 풀려 굴러와도 원터치 슛 창을 열지 않는다 (하프라인 원터치 슛 방지)
   if (pressed & BITS.b) { const b = match.ball; pl.otB = b.mode === 'owned' && b.owner >= 0 && match.players[b.owner].team !== p.team ? 0 : OT_TICKS; }
   if (released & BITS.a) pl.relA = p.hold.a;
   if (released & BITS.b) pl.relB = p.hold.b;
   if (released & BITS.s) pl.relS = p.hold.s;
-  p.hold.a = cmd.a ? p.hold.a + 1 : 0;
-  p.hold.b = cmd.b ? p.hold.b + 1 : 0;
-  p.hold.c = cmd.c ? p.hold.c + 1 : 0;
-  p.hold.s = cmd.s ? p.hold.s + 1 : 0;
+  const hold = p.hold;
+  hold.a = cmd.a ? (grow || hold.a === 0 ? hold.a + 1 : hold.a) : 0;
+  hold.b = cmd.b ? (grow || hold.b === 0 ? hold.b + 1 : hold.b) : 0;
+  hold.c = cmd.c ? (grow || hold.c === 0 ? hold.c + 1 : hold.c) : 0;
+  hold.s = cmd.s ? (grow || hold.s === 0 ? hold.s + 1 : hold.s) : 0;
   p.prev = bits;
   const m = Math.hypot(cmd.mx, cmd.mz);
   if (m >= IN.aimNeutral) { p.aimX = cmd.mx / m; p.aimZ = cmd.mz / m; pl.aimT = match.simTick; }
@@ -244,8 +274,9 @@ function requestPass(match, pl, kind, hold) {
 /**
  * 단추를 푼다: cmd.a · cmd.b 를 classic 뜻으로 고쳐 쓰고, 전용 패스의 요청 · 전환 요청을 낸다. 돌려주는 값 = 잠금(latch) 뒤에 조종 선수에게
  * 넣어 줄 것(POST_*). football = 축구게임식(a · b · mod2 의 뜻까지), 아니면 lob · through 만. used = 이 틱에 골키퍼 던지기 · 차기로 쓴 단추.
+ * grow = 조종 선수의 시간이 흐르는 틱인가 (F-37: 거짓이면 누른 길이 ha · hl 이 늘지 않는다).
  */
-function resolveButtons(match, T, p, cmd, bits, pressed, x, football, used) {
+function resolveButtons(match, T, p, cmd, bits, pressed, x, football, used, grow) {
   let post = 0;
   if (used) {
     if (used & BITS.a) x.a = M_USED;
@@ -266,7 +297,7 @@ function resolveButtons(match, T, p, cmd, bits, pressed, x, football, used) {
     }
     if (x.a === M_ACT) {
       if (bits & BITS.a) {
-        x.ha += 1;
+        if (grow) x.ha += 1;            // F-37: 정지 틱에는 누른 길이가 늘지 않는다 (정지 중에 잠깐 누른 패스가 센 패스로 바뀌지 않게)
         if (x.ha >= IN.passHoldTicks && p && p.hasBall) { requestPass(match, pl, 'firm', x.ha); x.a = M_USED; }
       } else {
         if (p && feet) requestPass(match, pl, 'ground', x.ha);
@@ -292,7 +323,7 @@ function resolveButtons(match, T, p, cmd, bits, pressed, x, football, used) {
   }
   if (x.lob === M_ACT) {
     if (bits & BITS.lob) {
-      x.hl += 1;
+      if (grow) x.hl += 1;
       if (x.hl >= PB.lob.hold[1] && p && p.hasBall) { requestPass(match, pl, 'lob', x.hl); x.lob = M_USED; }
     } else {
       if (p && feet) requestPass(match, pl, 'lob', x.hl);
@@ -359,6 +390,8 @@ export function routeInputs(match, inputs) {
     // 5. 단추의 뜻 (머리말). 사람의 단추 기록은 조종 선수가 바뀌면 버린다
     const x = humanRec(core, i);
     const pid = p ? p.id : -1;
+    const dtP = p ? inputDt(match, p) : 1;
+    const growP = dtP > 0 || clashCine(match);
     if (x.pid !== pid) {
       x.pid = pid; x.ha = 0; x.hl = 0; x.inj = 0;
       if (x.a) x.a = M_USED;
@@ -376,10 +409,10 @@ export function routeInputs(match, inputs) {
       cmd.shotMod = 'chip'; cmd.a = false; pressed &= ~BITS.a; x.eat = BITS.a;
     }
     let post = 0;
-    if (football) post = resolveButtons(match, T, p, cmd, x.eat ? bits & ~BITS.a : bits, pressed, x, true, used);
+    if (football) post = resolveButtons(match, T, p, cmd, x.eat ? bits & ~BITS.a : bits, pressed, x, true, used, growP);
     else {
       chord(match, i, team, cmd, pressed);
-      if ((bits & (BITS.lob | BITS.through)) || x.lob) post = resolveButtons(match, T, p, cmd, bits, pressed, x, false, used);
+      if ((bits & (BITS.lob | BITS.through)) || x.lob) post = resolveButtons(match, T, p, cmd, bits, pressed, x, false, used, growP);
     }
     // 6. 조종 선수의 상태 기계로. 전환은 세계가 도는 틱에만.
     // 전환 누름은 쿨다운 · 연출 정지(히트스톱) 동안 잠깐 맡아 두었다가 풀리는 틱에 쓴다 — 누름이 사라지지 않는다
@@ -390,11 +423,15 @@ export function routeInputs(match, inputs) {
     const q = T.ctrl >= 0 ? match.players[T.ctrl] : p;
     if (!q) continue;
     copyCmd(q.cmd, cmd);
-    latch(match, q, q.cmd);
+    const dtQ = q === p ? dtP : inputDt(match, q);
+    const growQ = q === p ? growP : dtQ > 0 || clashCine(match);
+    latch(match, q, q.cmd, dtQ, growQ);
     // 격돌 정지의 연타(쏜 쪽 A · 골키퍼 쪽 S)는 specials 가 hold 로 센다. 선입력으로는 쌓지 않는다 —
     // 쌓으면 격돌이 끝난 틱에 마지막 연타가 조종 선수의 패스 · 필살기로 새어 나간다(기력을 모르는 새 쓴다).
     if (c && c.kind === 'clash') { q.buf.a = 0; q.buf.s = 0; }
     const plq = core.pl[q.id];
+    // F-37: 정지 틱에는 전용 패스 요청(fbT 까지 남음)도 줄지 않는다 — 정지 중에 누른 스루 · 로빙이 풀리기 전에 사라지지 않게
+    if (!growQ && plq.fbK) plq.fbT += 1;
     const charging = q.state === 'charge' && q.sub === 'shot';
     if (q.cmd.shotMod && !charging) q.cmd.shotMod = null;
     // 보조 단추 (mod2 = 칩, mod1 = 감아차기): 누르고 있는 동안 — 칸은 처음 쓸 때 만든다
@@ -414,6 +451,7 @@ export function routeInputs(match, inputs) {
 export function latchAI(match) {
   for (const p of match.players) {
     if (p.ctrl >= 0) continue;
-    latch(match, p, p.cmd);
+    // 이 자리는 시간 단계 뒤라 p.ts 가 이번 틱의 값이다 (F-37 4번: AI 도 같은 규칙)
+    latch(match, p, p.cmd, p.ts, p.ts > 0 || clashCine(match));
   }
 }

@@ -333,9 +333,10 @@ function makeBot(kind, seed, B, team) {
     c.sprint = d > 5;
     if (own && own.team !== team && !own.isGK && st.tackleCd === 0) {
       const dc = hyp(own.x - p.x, own.z - p.z);
-      if (dc < 2.4 && dc > 1.0 && rnd() < 0.05) { c.b = true; c.mx = (b.x - p.x) / (dc || 1); c.mz = (b.z - p.z) / (dc || 1); st.tackleCd = 80; }
-      else if (dc < 3.0 && p.speed > 5.5 && rnd() < 0.03) { c.a = true; c.sprint = true; st.tackleCd = 80; }
-      else if (dc < 1.3 && rnd() < 0.02) { c.a = true; c.sprint = false; st.tackleCd = 50; }
+      // classic: B = 슬라이딩, 달리며 A = 어깨치기, 서서 A = 타격.  football(key): lob = 슬라이딩, 달리며 B = 어깨치기, 서서 B = 타격
+      if (dc < 2.4 && dc > 1.0 && rnd() < 0.05) { if (key8) c.lob = true; else c.b = true; c.mx = (b.x - p.x) / (dc || 1); c.mz = (b.z - p.z) / (dc || 1); st.tackleCd = 80; }
+      else if (dc < 3.0 && p.speed > 5.5 && rnd() < 0.03) { if (key8) c.b = true; else c.a = true; c.sprint = true; st.tackleCd = 80; }
+      else if (dc < 1.3 && rnd() < 0.02) { if (key8) c.b = true; else c.a = true; c.sprint = false; st.tackleCd = 50; }
     }
     return out(c);
   }
@@ -362,6 +363,7 @@ function runBlock(G, o, lists, kind, n) {
     if (human) { cfg.humans = [{ team: 0, device: 'script' }]; cfg.difficulty = 'normal'; cfg.options.autoSwitch = 'assist'; cfg.seed = o.seed + 500 + i; } else { cfg.humans = []; cfg.difficulty = lists.diff === 'all' ? 'normal' : lists.diff.slice(); }
     try {
       const m = G.sim.createMatch(cfg);
+      if (kind === 'key') m.cfg.controlScheme = 'football';   // 부록 B.5 의 기본 조작 (A = 패스 · 길게 = 센 패스, B = 슛 · 타격, lob = 슬라이딩)
       const bot = human ? makeBot(kind, cfg.seed, G.B, 0) : null;
       const tr = makeTracker(m, A, (t) => (human && t === 0 ? 'human' : 'ai'));
       const inp = [N];
@@ -569,9 +571,11 @@ function labs(ctx, G) {
   // PR3: 3 m 앞의 수비 위로 띄워 넘기는 패스 (dink)
   {
     let lobbed = 0; let over = 0; let done = 0; let minY = 9; const n = 6;
+    const DKX = -0.45;
     for (let sd = 1; sd <= n; sd++) {
       const m = lab(sd);
-      place(m, 2, -4, 0, Math.PI / 2); place(m, 3, 7, 0, -Math.PI / 2); place(m, 7, -1, 0.15, -Math.PI / 2);
+      // 수비는 공(차는 선수 0.5 m 앞)에서 3 m 앞 — 공에서 trap.intercept.nearKicker.radius 안의 수비는 이 패스를 건드리지 못하므로 띄우지 않는다
+      place(m, 2, -4, 0, Math.PI / 2); place(m, 3, 7, 0, -Math.PI / 2); place(m, 7, DKX, 0.15, -Math.PI / 2);
       sim.debugScenario(m, { type: 'give', player: 2 });
       for (let i = 0; i < 20; i++) step(m);
       step(m, { ...N, mx: 1, a: true }); step(m, { ...N, mx: 1 });
@@ -581,7 +585,7 @@ function labs(ctx, G) {
         step(m);
         const pe = has(m, 'pass'); if (pe && (pe.kind === 'lob' || pe.style === 'dink')) lobbed++;
         if (has(m, 'ballBody') || m.ball.owner === 7) blocked = true;
-        if (yAt === null && px < -1 && m.ball.x >= -1) yAt = m.ball.y;
+        if (yAt === null && px < DKX && m.ball.x >= DKX) yAt = m.ball.y;
         if (m.ball.owner === 3) { done++; break; }
       }
       if (yAt !== null && !blocked && yAt >= B.pass.dink.clearY - 0.15) over++;

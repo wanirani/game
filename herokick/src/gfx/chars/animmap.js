@@ -433,7 +433,10 @@ function emoteRow(o, p, view) {
     if (!lead || CELEBRATE[i] === 'cheer') { o.phase0 = lead ? 0 : p.id * 0.37; return set(o, 'cheer', 'loop'); }
     // 넣은 선수는 공이 그물에 박히는 동안(골망 카메라) 지켜보다가, 카메라가 넘어오는 박자에 축하를 시작한다 (FEEL F-11 · F-12)
     if (view.s < CELEBRATE_WAIT) return set(o, 'ready', 'loop');
-    return onceThen(o, view, CELEBRATE[i], 'cheer', 'loop', -(CELEBRATE_WAIT / 60) * view.speed(CELEBRATE[i]));
+    const D = view.dur(CELEBRATE[i]), end = CELEBRATE_WAIT + (D / (view.speed(CELEBRATE[i]) || 1)) * 60;
+    if (view.s >= end) return set(o, 'cheer', 'loop');
+    set(o, CELEBRATE[i], 'seg');
+    return segOf(o, [CELEBRATE_WAIT, end], [0, D]);
   }
   if (sub.startsWith('defeat')) {
     const i = clamp((Number(sub.slice(6)) || 1) - 1, 0, 2);

@@ -345,21 +345,22 @@ function slideBall(match, a) {
   const victim = b.mode === 'owned' ? b.owner : -1;
   // 각도 (2.5절): 공 가진 선수의 몸 방향 기준 태클이 들어온 쪽 θ — 깨끗한 탈취 확률 × angleScale(θ). 받기 보호 중에는 정면 ±frontArc 밖의
   // 슬라이딩이 공을 따내지 못한다(2.3절 — 몸에 맞으면 넘어지고 공은 흐른다). 노출된 공에 닿으면 바로 내 공(완벽 태클, 2.11절).
-  let p = a.d.cleanSteal;
+  let p = a.d.cleanSteal; let perfect = false;
   if (victim >= 0) {
     const vp = match.players[victim];
     const th = bodyAngle(vp, a.x, a.z);
     if (vp.protect > 0 && th > PRT.frontArc) return;
     const sc = angleScaleOf(S.angleScale, th);
-    p = b.exposed > 0 && sc > 0 ? 1 : p * sc;
+    perfect = b.exposed > 0 && sc > 0;
+    p = perfect ? 1 : p * sc;
   }
   if (rand(match.rng.sim) < p) {
     act.got = 'clean';
-    emit(match, 'tackle', { by: a.id, result: 'clean', victim, x: a.x, z: a.z, cls: 'tackle_clean' });
+    emit(match, 'tackle', { by: a.id, result: 'clean', victim, x: a.x, z: a.z, perfect });
     ballGive(match, a, 'steal', 'slide');       // steal{how:'slide', cls:'tackle_clean'} + 그 등급의 시간 (physics.ballGive)
   } else {
     act.got = 'ball';
-    emit(match, 'tackle', { by: a.id, result: 'ball', victim, x: a.x, z: a.z, cls: 'tackle_clean' });
+    emit(match, 'tackle', { by: a.id, result: 'ball', victim, x: a.x, z: a.z, perfect: false });
     applyFeel(match, 'tackle_clean', { attacker: a.id, victim, ball: true });
     const sp = Math.hypot(a.vx, a.vz);
     const v = S.ballKick + S.ballKickInherit * sp;

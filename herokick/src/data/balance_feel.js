@@ -62,6 +62,7 @@ export const BALANCE_FEEL = {
   goalSeq: {
     freezePxPerM: 52, // 정지 프레임에서 공 자리의 1 m 가 화면 몇 px 인가 (720p 기준 — 공 지름 0.22 m ≈ 11 px, R6 은 8 px 이상)
     freezeNetBias: 0.35, // 정지 프레임이 보는 점: 공 → 골망 한가운데 쪽으로 이만큼
+    netCamHeight: 0.8, netCamFov: 52, // 골망 카메라: 그물 안 뒤쪽 구석의 높이(m) · 시야각
     followTicks: 20, // 축하 앞, 넣은 선수의 마무리를 잡는 틱
     followDist: 6.2, celebDist: 3.5, celebHeight: 1.4, celebFov: 35, celebArcDeg: 14, // 축하: 정면 거리 · 높이 · 시야각 · 도는 각
     join: { count: 2, speed: 4, stop: 1.5, within: 34 }, // 달려와 합류하는 동료 수 · 빠르기(m/s) · 멈추는 거리(m) · 이 거리 안의 동료만 (보기 전용)
@@ -72,8 +73,8 @@ export const BALANCE_FEEL = {
     ringTicks: 330, // 되감아 둘 세계 틱 (5.5초)
     recordAfter: 46, // 골 단계의 이 틱까지 담는다 (그물에 박힌 뒤 몇 걸음까지)
     barsFrac: 0.08, barsInSec: 0.15, // 위아래 띠의 높이(화면 높이 비율) · 들어오는 시간
-    a: { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10 }, // 각도 A: 슈터 뒤 낮게, 킥 −30f → +10f
-    b: { before: 12, speed: 0.35, freeze: 12, behind: 2.6, side: 1.9, height: 1.35, fov: 40 }, // 각도 B: 골문 뒤 반대 각, 골 −12f 부터. 그물 접촉에 12f 멈춤 + 공 궤적
+    a: { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10, maxGap: 200 }, // 각도 A: 슈터 뒤 낮게, 킥 −30f → +10f
+    b: { before: 12, speed: 0.35, freeze: 12, behind: 1.9, side: 1.6, height: 1.3, fov: 36, track: 0.8 }, // 각도 B: 골문 뒤 반대 각, 골 −12f 부터. 그물 접촉에 12f 멈춤 + 공 궤적
     outTicks: 8, // 끝에서 띠가 걷히는 틱
     path: { width: 0.1, color: '#FFD23C' }, // 공 궤적 선
   },
@@ -153,6 +154,7 @@ export const BALANCE_FEEL = {
     lead: { big: 7, ult: 9, clash: 5 }, // 정지가 풀리기 이만큼 전부터 글자 · 그림이 빠지고 어둠이 걷힌다 (ref 길이 기준)
     ref: { big: 42, ult: 84, clash: 30 }, // 들어오는 박자의 기준 길이(틱). 정지가 이보다 짧으면 박자를 그만큼 줄인다
     kMin: 0.5, // 박자를 줄이는 아래 끝
+    beat: { big: 11, ult: 19, clash: 7, band: 6.5 }, // 이름이 찍히는 틱(ref 길이 기준, 좁은 띠는 그대로): 띠가 떨리고 소리의 '쾅'이 여기에 온다 (data/cutin_rule.js)
     flash: { big: 0.32, ult: 0.55, clash: 0.5 }, // 뜨는 순간의 전체 화면 섬광 (fx.screenFlash 를 지난다: flashCap · 초당 횟수 · '번쩍임 줄이기')
     dim: { big: 0.52, ult: 0.8, clash: 0.62, band: 0, strip: 0 }, // 옻칠 어둠의 세기
     tilt: { big: -7, ult: -8, clash: -6, band: -3.5, strip: -3 }, // 띠의 기울기(도, 오른쪽이 올라간다)

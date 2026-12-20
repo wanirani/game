@@ -8,6 +8,7 @@
 import { t, clean } from '../text.js';
 import { BALANCE } from '../../data/index.js';
 import * as T from '../tournament.js';
+import * as K from '../kitart.js';
 import { runFlow, freshSeed, humanDevice, matchPrefs, recordResult, HALF_OPTIONS, DIFFICULTIES } from '../flow.js';
 import { halfLabel } from './pitchselect.js';
 
@@ -20,13 +21,14 @@ function teamName(data, id) { try { return clean(data.getTeam(id).name); } catch
 
 // ── 대진표 ──────────────────────────────────────────────────────────────────
 
-function fixtureBox(kit, parent, f) {
-  const box = kit.el('div', 'ui-fx' + (f.human ? ' ui-fx-human' : '') + (f.played ? ' ui-fx-played' : ''), parent);
+/** 대진 한 칸. ui-tie 가 그 라운드 높이를 고르게 나눠 가져서, 다음 라운드로 가는 선(css)이 칸 가운데에서 만난다 */
+function fixtureBox(kit, parent, f, ctx) {
+  const box = kit.el('div', 'ui-fx' + (f.human ? ' ui-fx-human' : '') + (f.played ? ' ui-fx-played' : ''), kit.el('div', 'ui-tie', parent));
   for (let k = 0; k < 2; k++) {
     const side = k === 0 ? f.a : f.b;
     const row = kit.el('div', 'ui-fx-row', box);
-    const chip = kit.el('span', 'ui-fx-chip', row);
-    if (side) chip.style.background = side.colors.primary;
+    if (side) K.crest(ctx, side.id, side.colors, row);
+    else kit.el('span', 'ui-fx-chip', row);
     const name = kit.el('span', 'ui-fx-name', row, side ? clean(side.name) : t('cup.tbd'));
     if (side && side.human) name.classList.add('ui-fx-you');
     if (f.played) {
@@ -60,7 +62,7 @@ function bracketScreen(ui, cup, params) {
   } else line = t('cup.status.' + (status === 'won' ? 'won' : status));
   return ui.screen({
     name: 'cup',
-    cls: 'ui-wide ui-cup',
+    cls: 'ui-cup ui-split',
     title: t('cup.title'),
     back: params.back !== undefined ? params.back : 'menu',
     build: (panel, kit) => {
@@ -72,18 +74,20 @@ function bracketScreen(ui, cup, params) {
         };
         window.addEventListener('storage', onStorage);
       }
+      // 오른쪽: 대진표 그림(ui/bg_bracket.webp) 위에 우승컵. 왼쪽 판: 대진표(선으로 이은 세 라운드) → 다음 경기 → 할 일
+      K.art(ui.ctx, kit.root, 'bracket');
+      K.img(ui.ctx, 'ui/trophy.webp', 'ui-cup-trophy', kit.el('div', 'ui-cup-prize', kit.root));
       kit.el('div', 'ui-cup-status', panel, line);
-      const cols = kit.el('div', 'ui-cols ui-cup-cols', panel);
-      const tree = kit.el('div', 'ui-bracket', cols);
+      const tree = kit.el('div', 'ui-bracket', panel);
       for (const r of view) {
         const col = kit.el('div', 'ui-round' + (r.current ? ' ui-round-now' : ''), tree);
         const head = kit.el('div', 'ui-round-head', col);
         kit.el('span', 'ui-round-name', head, r.name);
         kit.el('span', 'ui-round-pitch', head, pitchName(data, r.pitch));
         const list = kit.el('div', 'ui-round-list', col);
-        for (const f of r.fixtures) fixtureBox(kit, list, f);
+        for (const f of r.fixtures) fixtureBox(kit, list, f, ui.ctx);
       }
-      const side = kit.el('div', 'ui-detail ui-cup-side', cols);
+      const side = kit.el('div', 'ui-cup-side', panel);
       if (status === 'human' && hf && round) {
         kit.el('div', 'ui-detail-label', side, t('cup.next'));
         const vs = kit.el('div', 'ui-cup-vs', side);
@@ -91,6 +95,7 @@ function bracketScreen(ui, cup, params) {
           const team = data.getTeam(id);
           const chip = kit.el('span', 'ui-chip', vs, clean(team.name));
           chip.style.borderColor = team.colors.primary;
+          chip.prepend(K.crest(ui.ctx, id, team.colors, null));
           if (i === 0) kit.el('span', 'ui-matchup-vs', vs, 'VS');
         }
         kit.el('div', 'ui-cup-info', side, t('cup.pitch', { name: pitchName(data, round.pitch) }));
@@ -101,7 +106,7 @@ function bracketScreen(ui, cup, params) {
         kit.el('div', 'ui-cup-info', side, teamName(data, cup.human));
         kit.el('div', 'ui-cup-info', side, t('cup.diff', { name: diffName(cup.difficulty) }));
       }
-      const list = kit.el('div', 'ui-list ui-cup-actions', side);
+      const list = kit.el('div', 'ui-btnrow ui-cup-actions', panel);
       for (const a of actions) kit.row(list, { kind: 'button', label: a.label, value: a.value, main: a.main, sfx: a.sfx, cls: a.cls });
     },
   });
@@ -114,7 +119,7 @@ function setupScreen(ui, params) {
   const pick = params.pick || { human: 'kor', difficulty: 'normal', halfSeconds: 120, hazards: true };
   return ui.screen({
     name: 'cup',
-    cls: 'ui-cup-setup',
+    cls: 'ui-cup-setup ui-split',
     step: t('pick.step', { n: 2, total: 2 }),
     title: t('cup.setupTitle'),
     back: '',
@@ -123,6 +128,8 @@ function setupScreen(ui, params) {
       const head = kit.el('div', 'ui-matchup', panel);
       const chip = kit.el('span', 'ui-chip', head, clean(team.name));
       chip.style.borderColor = team.colors.primary;
+      chip.prepend(K.crest(ui.ctx, team.id, team.colors, null));
+      K.art(ui.ctx, kit.root, 'cup');
       kit.el('div', 'ui-desc', panel, t('menu.desc.cup'));
       const list = kit.el('div', 'ui-list ui-optlist', panel);
       kit.row(list, {
@@ -228,11 +235,14 @@ function championScreen(ui, cup, params) {
   const cups = params.cups ?? ((T.loadRecords(ui.ctx.save)[cup.champion] || {}).cups | 0);
   return ui.screen({
     name: 'cup',
-    cls: 'ui-cup-champ' + (won ? ' ui-cup-won' : ''),
+    cls: 'ui-cup-champ ui-split' + (won ? ' ui-cup-won' : ''),
     title: t('cup.championTitle', { team: clean(champ.name) }),
     back: 'menu',
     build: (panel, kit) => {
+      // 우승은 영웅의 순간: 시상식 그림(ui/bg_hero_ceremony.webp)과 금 우승컵. 그림이 없으면 CSS 로 그린 컵
+      K.art(ui.ctx, kit.root, 'hero_ceremony');
       const art = kit.el('div', 'ui-trophy', panel);
+      K.img(ui.ctx, 'ui/trophy.webp', 'ui-trophy-img', art);
       kit.el('div', 'ui-trophy-cup', art);
       kit.el('div', 'ui-trophy-stem', art);
       kit.el('div', 'ui-trophy-base', art);

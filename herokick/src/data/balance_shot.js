@@ -171,8 +171,9 @@ export const BALANCE_SHOT = {
     // 공중 슛(B)의 종류는 shoot.startAerial 이 위에서부터 고른다 (FOOTBALL2 5.3): 오버헤드 → 다이빙 헤딩 → 가위차기 → 헤딩 → 발리.
     volley: { yMin: 0.4, yMax: 1.2, speedScale: 1.08, errorScale: 1.4, reach: 1.2 }, // reach = 만나는 자리까지의 수평 거리(m) — 넘으면 높이에 맞는 헤딩(달려들어 머리로)
     header: { yMin: 1.2, yMax: 2.5, speedScale: 0.85, errorScale: 1.2 },
-    // 오버헤드: 공 yMin–yMax m, 골문을 facingAway(100°) 넘게 등졌거나 스틱을 골문 반대로 pullAway(120°) 넘게 당기면서 minAway(70°) 넘게 등졌을 때
-    overhead: { yMin: 0.9, yMax: 2.2, facingAway: 1.7453, pullAway: 2.0944, minAway: 1.2217, speedScale: 1.12, errorScale: 1.8 },
+    // 오버헤드: 공 yMin–yMax m, 골문을 facingAway(100°) 넘게 등졌거나 스틱을 골문 반대로 pullAway(120°) 넘게 당기면서 minAway(70°) 넘게 등졌을 때.
+    // 겨냥은 골키퍼 반대쪽 aimZ m (오차 ×1.8 이라 구석 shot.aim.autoSide 보다 안쪽). '돌아서 차는' 오차(error.offBalance)는 오버헤드에 붙지 않는다.
+    overhead: { yMin: 0.9, yMax: 2.2, facingAway: 1.7453, pullAway: 2.0944, minAway: 1.2217, speedScale: 1.12, errorScale: 1.8, aimZ: 1.4 },
     // 다이빙 헤딩: 공 yMin–yMax m, 만나는 자리까지 reachMin–reachMax m, 선수 빠르기 ≥ minSpeed, 몸 방향과 공 쪽 ±cone. 찬 뒤 downTicks 틱 엎드렸다 getupTicks 틱 일어난다(넉다운 아님)
     diving: { yMin: 0.4, yMax: 1.0, reachMin: 1.2, reachMax: 2.4, minSpeed: 4, cone: 1.0472, speedScale: 0.95, errorScale: 1.3, downTicks: 40, getupTicks: 18, lungeSpeed: 12 },
     // 가위차기(옆 발리): 공 yMin–yMax m, 공이 오는 길과 몸 방향의 각 ≥ sideAngle(60°), 만나는 자리까지 ≤ reach m
@@ -220,6 +221,8 @@ export const BALANCE_SHOT = {
     // 슛 읽기(FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 땅 슛은 찬 자리–골라인 거리의 이 비율을 날아온 뒤에야 골키퍼가 읽기 시작한다
     // (keeper.shotOnGoal — 그 뒤에 반응 시간 reactionTicks 가 돈다). 세게 맞은 공일수록 늦게 읽힌다. 단계 shot.band 별, 확률 아님.
     read: { tap: 0, half: 0, full: 0.3, perfect: 0.6, over: 0 },
+    // 공중 슛의 읽기: 종류 shot.kind → 타이밍 등급(perfect · ok · sloppy)별 같은 비율. 오버헤드만 — 등을 돌린 채 차는 공은 정확히 맞을수록 늦게 읽힌다.
+    readAir: { overhead: { perfect: 0.5, ok: 0.3, sloppy: 0 } },
     // 슈퍼세이브(FEEL F-08): 퍼펙트 · 오버헤드 · 발리 · 정확 헤딩 · minDist m 밖에서 찬 빠르기 ≥ speed 의 풀차지를 막았거나 손끝 세이브면 save.super.
     // 쳐낸 슈퍼세이브에는 결과 슬로 scale × ticks (태그 'save')
     superSave: { speed: 27, minDist: 12, scale: 0.4, ticks: 12 },

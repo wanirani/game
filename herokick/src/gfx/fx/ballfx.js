@@ -10,6 +10,9 @@ import { FXB, col, rnd, brush, specialColors } from './elements.js';
 import { SHAPE } from './particles.js';
 import { Trail } from './trails.js';
 import { archetypeLook, trailSeconds, flightFrame, launchFrame } from './archetypes.js';
+import { BALANCE } from '../../data/index.js';
+
+const FEEL = BALANCE.feel || {};
 
 const MODE = Object.freeze({ none: 0, streak: 1, flame: 2, special: 3, launch: 4, clash: 5 });
 const HALO_PER_M = 0.09;       // 빛무리 반지름의 상한 = 카메라 거리(m) × 이 값 (5 m 에서 0.45 m)
@@ -21,6 +24,12 @@ const BAND_TRAIL = Object.freeze({
   perfect: { sec: 0.8, len: 1.6, w: 0.2, c1: '#FFD23C', c2: '#FFFFFF', flick: 0.15, halo: 0.6, after: 3 },
 });
 const BOOST_MIN_SPEED = 6;     // 이보다 느려지면 단계 꼬리를 끈다 (m/s)
+// 선방에 쳐낸 공의 꼬리 (F-08): 쳐낸 뒤 parryStreakTicks 틱
+const PARRY_TRAIL = Object.freeze({ sec: ((FEEL.save && FEEL.save.parryStreakTicks) || 20) / 60, len: 1.1, w: 0.11, c1: '#FFFFFF', c2: '#CFE6FF', flick: 0.2, halo: 0.3, after: 0 });
+// 슛 종류의 꼬리 (F-31): ball.shot.style → 말씨. 상태에서 그린다 (resync 뒤에도 같다)
+//   curl 감아차기 = 공 둘레를 도는 나선 줄 · knuckle 무회전 = 좌우로 떠는 줄 · chip 칩슛 = 가늘고 긴 포물선 · low 깔아차기 = 낮게 깔린 줄
+const STYLE_TRAIL = FEEL.styleTrail || {};
+const STYLE_MIN_SPEED = 4;
 const GHOST_GAP = 0.035;       // 잔상 사이 (세계 시간 초)
 
 export class BallFx {
@@ -40,9 +49,20 @@ export class BallFx {
     this.boostUntil = 0;
     this.ghosts = 0;
     this.ghostAt = 0;
+    this.trail2 = new Trail(72);   // 슛 종류의 둘째 줄 (나선 · 떨림)
+    this.style = null;             // STYLE_TRAIL 의 한 줄 (지금 공의 shot.style)
+    this.style2 = false;
   }
 
-  reset() { this.trail.reset(); this.mode = MODE.none; this.spId = null; this.st.acc = 0; this.boost = null; this.ghosts = 0; }
+  reset() { this.trail.reset(); this.trail2.reset(); this.style = null; this.style2 = false; this.mode = MODE.none; this.spId = null; this.st.acc = 0; this.boost = null; this.ghosts = 0; }
+
+  /** parry 사건: 쳐낸 공이 흰 꼬리를 끈다 (F-08) */
+  parry(wtime) {
+    this.boost = PARRY_TRAIL;
+    this.boostUntil = wtime + PARRY_TRAIL.sec;
+    this.ghosts = 0;
+    this.trail.reset();
+  }
 
   /** kick 사건: 슛 단계(kick.band · kick_perfect)면 그 색의 꼬리와 잔상을 켠다. 다른 킥은 끈다 */
   kick(ev, wtime) {
@@ -68,6 +88,10 @@ export class BallFx {
     this.vx = b.vx || 0; this.vy = b.vy || 0; this.vz = b.vz || 0;
     const sp = b.sp;
     let mode = MODE.none;
+    // 슛 종류 (F-31): 날아가는 슛의 style 이 바뀌면 둘째 줄을 새로 긋는다
+    const sty = !sp && b.mode === 'free' && !b.hidden && b.shot && b.shot.style ? STYLE_TRAIL[b.shot.style] || null : null;
+    if (sty !== this.style) { this.style = sty; this.trail2.reset(); }
+    this.style2 = false;
     if (sp) {
       if (this.spId !== sp.id) {
         const c = specialColors(sp.id, sp.element);
@@ -102,6 +126,10 @@ export class BallFx {
           this.trail.style(FXB.trailLength.normalShot * B.len, B.w, B.c1, B.c2, false, B.flick);
           this.c1 = this.trail.c1; this.c2 = this.trail.c2;
           this.halo = B.halo;
+        } else if (this.style && speed >= STYLE_MIN_SPEED) {
+          const S = this.style;
+          mode = MODE.streak;
+          this.trail.style(S.sec, S.w, S.c1, S.c2, false, 0);
         } else if (speed >= FXB.trailSpeed.flame) {
           mode = MODE.flame;
           const t = m.teams && m.teams[b.lastTouchTeam];
@@ -116,12 +144,30 @@ export class BallFx {
     }
     this.mode = mode;
     if (mode !== MODE.none && !(sp && b.hidden)) this.trail.push(this.bx, this.by, this.bz, wtime);
+    // 둘째 줄: 감아차기의 나선 · 무회전의 떨림 (슛 단계 꼬리 위에도 얹는다)
+    const S = this.style;
+    if (S && (S.helix || S.wobble)) {
+      const v = Math.hypot(this.vx, this.vy, this.vz);
+      if (v >= STYLE_MIN_SPEED) {
+        // 날아가는 방향에 수직인 두 축: 옆(수평) · 위
+        const h = Math.hypot(this.vx, this.vz) || 1;
+        const sx = -this.vz / h, sz = this.vx / h;
+        const ux = (-this.vy * this.vx) / (v * h), uy = h / v, uz = (-this.vy * this.vz) / (v * h);
+        let a = 0, c = 0;
+        if (S.helix) { const ph = wtime * ((S.turns || 3) * Math.PI * 2) / Math.max(0.1, S.sec); a = Math.cos(ph) * S.helix; c = Math.sin(ph) * S.helix; }
+        else { a = Math.sin(wtime * Math.PI * 2 * (S.hz || 9)) * S.wobble; c = Math.sin(wtime * Math.PI * 2 * (S.hz || 9) * 0.63 + 1.3) * S.wobble * 0.5; }
+        this.trail2.style(S.sec, S.w * 0.55, S.c2 || S.c1, S.c1, false, 0);
+        this.trail2.push(this.bx + sx * a + ux * c, this.by + uy * c, this.bz + sz * a + uz * c, wtime);
+        this.style2 = true;
+      }
+    }
   }
 
   /** update 안 (풀을 비운 뒤): 꼬리 · 빛무리 · 원형의 무늬 */
   draw(fx, wtime, wdt) {
     const hidden = this.st.hidden && this.mode >= MODE.special;
     if (this.mode !== MODE.none) this.trail.draw(fx.streak, fx._cam, wtime, hidden ? NaN : this.bx, this.by, this.bz);
+    if (this.style2 || (this.style && this.trail2.count > 0)) this.trail2.draw(fx.streak, fx._cam, wtime, NaN, NaN, NaN);
     // 공 잔상 (F-03): 찬 뒤 몇 프레임, 공이 지나간 자리에 옅은 공 하나씩
     if (this.ghosts > 0 && this.boost && wtime >= this.ghostAt) {
       this.ghosts -= 1;

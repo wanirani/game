@@ -5,6 +5,7 @@
 // 여기의 메서드는 모두 AudioSys 의 것이다 (this = AudioSys). 걸리기 전의 AudioSys 는 사건을 흘려보낸다.
 
 import { BALANCE, getSpecial } from '../data/index.js';
+import { cutinVariant, cutinBeat } from '../data/cutin_rule.js';
 import { ELEMENTS, SURFACES } from './sfx.js';
 import { clamp } from './mixer.js';
 import { Reactions } from './reactions.js';
@@ -439,6 +440,23 @@ class MatchFx {
     else if (ev.bar === 1 || ev.bar === 2) this.play('ki_bar', { gain });
   }
 
+  /** 컷인 소리의 '쾅'이 올 때(초) = 화면의 이름이 찍히는 박자. 갈래를 고르는 식 · 되풀이 기억은 ui/cutin_frame.js 와 같다 (data/cutin_rule.js) */
+  _cutinBeat(ev, match, incoming) {
+    const F = BALANCE.feel.cutin;
+    const tick = match ? match.tick | 0 : 0;
+    const used = this._cutUsed || (this._cutUsed = new Map());
+    if (this._cutOf !== match || tick < this._cutTick) { used.clear(); this._cutOf = match; }
+    this._cutTick = tick;
+    const last = used.get(ev.id);
+    used.set(ev.id, tick);
+    const repeat = last !== undefined && tick - last < F.repeatSec * 60;
+    const len = ev.len > 0 ? ev.len : (match && match.cine && match.cine.len) || 0;
+    const opt = match && match.cfg && match.cfg.options ? match.cfg.options.cutin : null;
+    const sp = ev.kind ? null : getSpecial(ev.id);
+    const v = cutinVariant(F, BALANCE.special.cutin, ev, opt, ev.kind || (sp && sp.kind), len, repeat, incoming);
+    return cutinBeat(F, v, len) / 60;
+  }
+
   _special(ev, match) {
     if (ev.phase === 'cutin') {
       // 날아오는 상대의 필살 슛을 막는 필살 세이브의 컷인은 격돌 컷인(양쪽 띠 — cutin.js) — 맞부딪치는 소리로
@@ -446,7 +464,7 @@ class MatchFx {
       const shooter = b && b.sp && match.players ? match.players[b.sp.by] : null;
       const caster = match && match.players ? match.players[ev.by] : null;
       const versus = ev.kind === 'save' && shooter && caster && shooter.team !== caster.team;
-      this.play(ev.ultimate ? 'cutin_ult' : versus ? 'cutin_clash' : 'cutin_in', { ui: true });
+      this.play(ev.ultimate ? 'cutin_ult' : versus ? 'cutin_clash' : 'cutin_in', { ui: true, beat: this._cutinBeat(ev, match, !!versus) });
       const len = Number.isFinite(ev.len) && ev.len > 0 ? ev.len / 60 : 0.8;
       this.duck(DUCK.cutin, len + 0.2);
       this._voice(ev.by, 'shout', 0.12, ev.id);

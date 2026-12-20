@@ -49,6 +49,7 @@ export default async function settings(ui) {
       choice('lang', t('set.lang'), 'ko', [{ value: 'ko', label: t('set.lang.ko') }], null),
       onOff('introVideo'),
       onOff('reduceFlash'),
+      choice('replay', t('set.replay'), ['off', 'goal', 'goalSave'].includes(S.replay) ? S.replay : 'goal', opts('set.replay', ['goal', 'goalSave', 'off']), (v) => set('replay', v)),
     ];
     const v = await ui.screen({
       name: 'settings',

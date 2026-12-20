@@ -198,6 +198,7 @@ function createSession(ctx, driver) {
     } else {
       deliver(match.events, match);
     }
+    if (ctx.fx.replayTick) ctx.fx.replayTick(match);   // 다시 보기 버퍼 (FEEL F-12 — gfx/replay.js: 읽기만 한다)
     ctx.debug.sampleTick((perfNow() - t0) * 1000, 1);
     if (driver.ended()) finish(driver.summary());
   }
@@ -217,7 +218,12 @@ function createSession(ctx, driver) {
     if (s.done || s.reloading) return;
     const match = driver.match;
     f.worldDt = f.dt * match.time.vis;
-    for (const m of frameOrder) m.sync(match, f.alpha, f);
+    // 다시 보기 · 골 축하: chars · fx · camera 만 '보기 전용 경기'를 본다 (FEEL F-12 — sim 은 그대로, HUD · 소리 · 경기장은 진짜 경기)
+    const rv = ctx.fx.replayView ? ctx.fx.replayView(match, f) : null;
+    for (const m of frameOrder) {
+      if (rv && (m === ctx.chars || m === ctx.fx || m === ctx.camera)) m.sync(rv.match, rv.alpha, f);
+      else m.sync(match, f.alpha, f);
+    }
     for (const m of frameOrder) m.update(f.dt, f);
     ctx.stage.render(f);
     if (f.rawDt > 0 && !f.paused) ctx.debug.sampleFrame(f.rawDt * 1000);

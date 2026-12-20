@@ -11,8 +11,11 @@ const TIPS = 6;
 let tipTurn = Math.floor(Math.random() * TIPS);
 
 function build(ui, root, params) {
-  const panel = el('div', 'ui-panel', root);
+  const K = ui.kx;     // 그림 놓기 (kitart.js) — 메뉴를 거치지 않고 바로 경기로 들어오면 없다: 글자와 CSS 판만으로 뜬다
   const cfg = params.intent && params.intent.config;
+  // 경기 앞의 입장 그림 (영웅의 순간). 메뉴 장면의 로딩에는 사선 무늬만
+  if (K) K.art(ui.ctx, root, cfg ? 'hero_walkout' : '');
+  const panel = el('div', 'ui-panel', root);
   if (cfg) {
     const data = ui.ctx.data;
     const line = el('div', 'ui-load-match', panel);
@@ -20,6 +23,7 @@ function build(ui, root, params) {
       const info = sideOf(data, side);
       const chip = el('span', 'ui-load-team', line, info.name);
       chip.style.borderColor = info.colors.primary;
+      if (K) chip.prepend(K.crest(ui.ctx, typeof side === 'string' ? side : null, info.colors, null));
       if (i === 0) el('span', 'ui-matchup-vs', line, 'VS');
     }
     let pitch = '';

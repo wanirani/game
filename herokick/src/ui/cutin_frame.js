@@ -16,6 +16,7 @@
 // 값: 박자 · 세기 = BALANCE.feel.cutin, 자리 · 크기 = 아래 LOOK. 매 프레임 쓰는 것은 transform · opacity 뿐이다.
 
 import { BALANCE } from '../data/index.js';
+import { cutinVariant, cutinPace } from '../data/cutin_rule.js';
 import { t } from './text.js';
 import { cleanText, drawnKit } from './hud.js';
 import { artNow, preloadArt, warmSilhouette, textures } from './cutin_art.js';
@@ -354,16 +355,7 @@ export class CutinFrame {
   /** 어느 갈래로 띄울까 (F-02). → 'big' | 'ult' | 'clash' | 'band' | 'strip' | null(띄우지 않는다) */
   _variant(ev, match, L, len, repeat, incoming) {
     const opt = match && match.cfg && match.cfg.options ? match.cfg.options.cutin : null;
-    if (opt === 'off' || (len > 0 && len <= CUT.off)) return null;
-    if (opt === 'short' || (opt !== 'full' && len > 0 && len <= CUT.short)) return 'strip';
-    const kind = ev.kind || L.kind;
-    let v = 'big';
-    if (ev.ultimate || kind === 'ultimate') v = 'ult';
-    else if (kind === 'save' && incoming) v = 'clash';
-    else if (kind === 'dribble' || kind === 'defense') v = 'band';
-    if (v !== 'clash' && (repeat || (ev.order || 1) > F.stackFull)) v = 'band';   // 30초 안의 되풀이 · 셋째부터
-    if (v !== 'band' && len > 0 && len < F.minBig) v = 'band';
-    return v;
+    return cutinVariant(F, CUT, ev, opt, ev.kind || L.kind, len, repeat, incoming);   // 소리(audio/matchfx.js)와 같은 식
   }
 
   // ── 12.6절: hud.onEvent 가 special{cutin} 에 부른다 ──
@@ -392,10 +384,9 @@ export class CutinFrame {
     const low = q === 'low';
     const soft = !!(this.ctx.settings && this.ctx.settings.reduceFlash);
     const r = this.run;
-    const ref = F.ref[v] || 0;
     r.on = true; r.v = v; r.id = ev.id; r.by = ev.by;
     r.len = r.len0 = Math.max(1, len);
-    r.k = ref ? clamp(r.len / ref, F.kMin, 1) : 1;
+    r.k = cutinPace(F, v, r.len);
     r.lead = Math.min((F.lead[v] || 0) * r.k, r.len * 0.3);
     r.tail = v === 'band' ? clamp(F.flow.total - r.len, F.flow.minTail, F.flow.maxTail) : (F.handoff[v] || 0);
     r.total = r.len + r.tail;
@@ -601,7 +592,7 @@ export class CutinFrame {
     const close = io(seg(o, 0.1, 0.94));
     const open = (0.05 + 0.95 * back(seg(T, 1, 7))) * (1 - close);
     const x = (1 - out3(seg(T, 0, 5))) * 104 - in2(seg(o, 0.55, 1)) * 26;
-    s.setBand(x, r.dy * io(seg(o, 0.12, 0.94)) + this._shake(T, 11, 7, r.shake), open, 1 - 0.6 * seg(o, 0.3, 0.9));
+    s.setBand(x, r.dy * io(seg(o, 0.12, 0.94)) + this._shake(T, F.beat.big, 7, r.shake), open, 1 - 0.6 * seg(o, 0.3, 0.9));
     s.setBandA(1 - seg(o, 0.9, 1));
     s.setSweep(out3(seg(T, 0.5, 7)), out3(seg(T, 2.5, 10)));
     const hold = tt / r.len;
@@ -622,7 +613,7 @@ export class CutinFrame {
     const T = tt / r.k;
     const o = seg(tt, r.len - r.lead, r.len + r.tail);
     this._handoff(o, match);
-    const land = 20;                                  // 제목이 찍히는 박자
+    const land = F.beat.ult + 1;                      // 제목이 찍히는 박자 (한 틱 앞에서 띠가 떨리고 소리가 터진다)
     const sh = this._shake(T, land - 1, 9, r.shake);
     const tOut = seg(o, 0, 0.3);
     const hold = tt / r.len;
@@ -659,7 +650,7 @@ export class CutinFrame {
     const r = this.run, a = this.slots[0], b = this.slots[1];
     const T = tt / r.k;
     const o = seg(tt, r.len - r.lead, r.len + r.tail);
-    const hit = 7;                                    // 맞부딪는 박자
+    const hit = F.beat.clash;                         // 맞부딪는 박자
     if (!r.hit && T >= hit) { r.hit = true; this._flash('#FFFFFF', F.flash.clash, 3); }
     const sh = this._shake(T, hit, 8, r.shake);
     const push = T > hit ? Math.sin((T - hit) * 1.7) * 0.45 * (1 - seg(T, hit, hit + 16)) : 0;   // 서로 미는 떨림
@@ -700,7 +691,7 @@ export class CutinFrame {
     const o = seg(tt, total - r.outN, total);
     const flow = seg(tt, inN, total) * r.drift / BAND_W;          // 경기 위로 천천히 흐른다
     const x = (1 - out3(seg(tt, 0, inN))) * 104 - flow - in2(o) * 112;
-    s.setBand(x, this._shake(tt, 6.5, 6, r.shake), 0.08 + 0.92 * back(seg(tt, 0, inN + 1.5)), 1);
+    s.setBand(x, this._shake(tt, F.beat.band, 6, r.shake), 0.08 + 0.92 * back(seg(tt, 0, inN + 1.5)), 1);
     s.setBandA(1 - seg(o, 0.5, 1));
     s.setSweep(out3(seg(tt, 0, inN + 2)), out3(seg(tt, 1.5, inN + 4)));
     s.setArt((1 - out3(seg(tt, 1, inN + 4))) * 30 - seg(tt, 0, total) * 1.2, seg(tt, 1, 2.6), 5 + (1 - out3(seg(tt, 1, inN + 8))) * 24);

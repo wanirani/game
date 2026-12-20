@@ -784,14 +784,14 @@ function knuckleRun(sim, seed, d, shot) {
  * 돌려주는 값: sub · 접촉 틱 · 상태 길이 · 끝난 틱 · kick · shot · 슬로(태그 aerial) · 접촉 높이 · 만나는 거리 · 누를 때 빠르기 · 넉다운 여부.
  */
 function airRun(sim, seed, o) {
-  const m = scene(sim, seed, { keeper: false, settle: 0 });
+  const m = scene(sim, seed, { keeper: !!o.keeper, settle: 0, shot: o.shot, def: o.def });
   const x = L - 10;
   sim.debugScenario(m, { type: 'place', player: ME, x, z: 0, yaw: Math.atan2(L - x, 0) + (o.back || 0) * DEG });
   sim.debugScenario(m, { type: 'ball', x: -L + 3, y: R, z: 10, vx: 0, vy: 0, vz: 0 });
   sim.step(m, [o.stick ? press(o.stick) : NEUTRAL]);
   for (let i = 0; i < (o.run || 0); i++) sim.step(m, [press(o.stick || {})]);
   const me = m.players[ME];
-  const out = { sub: '', started: -1, contact: -1, len: 0, end: -1, kick: null, shot: null, pass: false, slow: null, y: NaN, dist: NaN, sp0: me.speed, down: false, hs: 0 };
+  const out = { sub: '', started: -1, contact: -1, len: 0, end: -1, kick: null, shot: null, pass: false, slow: null, y: NaN, dist: NaN, sp0: me.speed, down: false, hs: 0, goal: false, save: false, kickAt: -1 };
   sim.debugScenario(m, { type: 'ball', ...o.ball(me) });
   for (let i = 0; i < 160; i++) {
     let inp = o.stick && o.run ? press(o.stick) : NEUTRAL;
@@ -804,11 +804,13 @@ function airRun(sim, seed, o) {
     if (p.state === 'down') out.down = true;
     for (const s of m.time.slows) if (s.tag === SLOW_TAG.aerial && !out.slow) out.slow = { k: i + 1, scale: s.scale, ticks: s.ticks };
     for (const e of m.events) {
-      if (e.type === 'kick' && e.by === ME && !out.kick) { out.kick = e; out.y = by; out.hs = m.time.hitStop; if (o.stopBall) { m.ball.vx = 0; m.ball.vz = 0; } }
+      if (e.type === 'kick' && e.by === ME && !out.kick) { out.kick = e; out.y = by; out.hs = m.time.hitStop; out.kickAt = i; if (o.stopBall) { m.ball.vx = 0; m.ball.vz = 0; } }
       if (e.type === 'shot' && !out.shot) out.shot = e;
+      if (e.type === 'goal') out.goal = true;
+      if (e.type === 'save') out.save = true;
       if (e.type === 'pass') out.pass = true;
     }
-    if (out.end >= 0 && out.kick) break;
+    if (out.end >= 0 && out.kick && (!o.follow || out.goal || out.save || i >= out.kickAt + o.follow)) break;
   }
   return out;
 }
@@ -1003,6 +1005,33 @@ function suiteTypes(ctx, idle, keeper, seed) {
     const ok = a.r.shot && b.r.shot && c.r.shot && a.r.shot.style === 'low' && a.r.shot.band === 'full' && b.r.shot.style === 'drive' && c.r.shot.style === 'drive'
       && Math.abs(a.r.shot.speed - b.r.shot.speed) < 0.6 && !!a.r.cross && a.r.cross.y <= SH.lowHeight[1] + 0.3 && a.top <= 1.2 && a.top <= b.top * 0.6;
     ctx.check('type.lowPull', ok ? 'PASS' : 'FAIL', a.r.shot ? a.r.shot.style : null, 'low', `I7 축구게임식에서 뗄 때 스틱을 골문 반대로(≥ ${SH.low.pullDeg}°): ${a.r.shot ? `${a.r.shot.style}/${a.r.shot.band} ${fmt(a.r.shot.speed, 1)} m/s · 가장 높이 ${fmt(a.top)} m · 골라인에서 ${a.r.cross ? fmt(a.r.cross.y) : '-'} m (목표 ${SH.lowHeight[0]}–${SH.lowHeight[1]})` : '슛 없음'} · 스틱 없음 ${b.r.shot ? `${b.r.shot.style} ${fmt(b.r.shot.speed, 1)} m/s · ${fmt(b.top)} m` : '-'} · WASD 이동식에서 같은 입력 ${c.r.shot ? c.r.shot.style : '-'}`);
+  }
+  // I9 오버헤드의 정확도와 읽기: 등진 자세는 '돌아서 차는' 오차를 받지 않고, 타이밍이 정확할수록 골키퍼가 늦게 읽는다 (gk.readAir.overhead)
+  {
+    const N = 30; const o0 = { back: 120, ball: fromBehind(1.5), shot: 5 };
+    let at = { perfect: -1, sloppy: -1 };
+    for (let k = 0; k <= 22 && (at.perfect < 0 || at.sloppy < 0); k++) {
+      const a = airRun(idle, seed + 8000, { ...o0, pressAt: k });
+      if (a.sub === 'overhead' && a.shot && at[a.shot.grade] < 0) at[a.shot.grade] = k;
+    }
+    const tally = (sim, grade, keeperOn) => {
+      const r = { n: 0, on: 0, goal: 0, save: 0, v: 0 };
+      if (at[grade] < 0) return r;
+      for (let i = 0; i < N; i++) {
+        const a = airRun(sim, seed + 8001 + i, { ...o0, pressAt: at[grade], keeper: keeperOn, def: keeperOn ? 5 : undefined, follow: keeperOn ? 150 : 0 });
+        if (a.sub !== 'overhead' || !a.shot || a.shot.grade !== grade) continue;
+        r.n++; r.v += a.shot.speed; if (a.shot.onTarget) r.on++; if (a.goal) r.goal++; if (a.save) r.save++;
+      }
+      return r;
+    };
+    const fp = tally(idle, 'perfect', false); const fs = tally(idle, 'sloppy', false);
+    const kp = tally(keeper, 'perfect', true); const ks = tally(keeper, 'sloppy', true);
+    const rate = fp.n ? fp.on / fp.n : 0;
+    ctx.check('type.overheadAim', fp.n >= N * 0.8 && rate >= 0.75 && fp.on >= fs.on ? 'PASS' : 'FAIL', Math.round(rate * 100), 75,
+      `I9 오버헤드(슛 5, 10 m, 골키퍼 없음, ${N}번): 정확한 타이밍 유효 ${fp.on}/${fp.n} (${Math.round(rate * 100)}%, 목표 ≥ 75%) · ${fmt(fp.n ? fp.v / fp.n : 0, 1)} m/s · 늦은 타이밍 유효 ${fs.on}/${fs.n} — 등을 돌린 자세에 error.offBalance 가 붙지 않는다 · 겨냥 z ±${AE.overhead.aimZ} m`);
+    const RA = GK.readAir.overhead;
+    ctx.check('type.overheadKeeper', kp.n && kp.goal > ks.goal && kp.goal >= N * 0.1 ? 'PASS' : 'WARN', kp.goal, Math.ceil(N * 0.1),
+      `I9 오버헤드 vs 골키퍼(슛 5 vs 수비 5, 10 m): 정확한 타이밍 골 ${kp.goal}/${kp.n} · 선방 ${kp.save} | 늦은 타이밍 골 ${ks.goal}/${ks.n} · 선방 ${ks.save} (읽기 늦춤 gk.readAir.overhead 정확 ${RA.perfect} · 보통 ${RA.ok} · 늦음 ${RA.sloppy}; 골키퍼 AI 는 A 단계 몫이라 어긋나면 경고)`);
   }
   // I8 결정론: 감아차기 · 칩슛 · 무회전을 같은 씨앗으로 두 번
   {

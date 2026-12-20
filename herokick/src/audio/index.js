@@ -216,7 +216,7 @@ export class AudioSys {
       end = t + file.duration / pitch;
       if (opts.low > 0) renderSfx(ac, out, 'sub_thump', t, { pitch: 1, power: opts.power });   // 파일에도 키보드의 낮은 층 (F-28)
     } else {
-      end = renderSfx(ac, out, name, t, { pitch, power: opts.power, body: opts.body, low: opts.low });
+      end = renderSfx(ac, out, name, t, { pitch, power: opts.power, body: opts.body, low: opts.low, beat: opts.beat });
     }
     const voice = { name, end, out, rank, stop: () => this._stopVoice(voice) };
     this._voices.push(voice);

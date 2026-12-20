@@ -29,7 +29,14 @@ const MAX_FLOOR_SCALE = 3;                // 크기 하한으로 키우는 배�
 export const ONO_RANK = Object.freeze({
   light: 1, medium: 2, heavy: 3, counter: 4, kick_perfect: 3, post: 3,
   special_hit: 5, special_release: 5, clash: 6,
+  // 큰 순간의 말 (v2 — F-08 · F-09 · F-13): 선방 · 아까운 슛 · 공중 마무리
+  gk_catch: 3, gk_parry: 3, gk_block: 3, near_miss: 3, overhead: 4, header_shot: 3, volley: 3,
 });
+
+/** 등급 → 글자 열쇠 (ono.<cls> 와 다를 때만). 공중 슛은 kind 로 갈린다 — 그냥 헤딩슛 · 발리는 말이 없다 (B 등급) */
+const SAVE_CLS = Object.freeze({ gk_catch: true, gk_parry: true, gk_block: true });
+const AERIAL_WORD = Object.freeze({ overhead: 'ono.overhead', diving: 'ono.diving', scissor: 'ono.scissor' });
+const SAVE_WORD_SPEED = 13;               // 이보다 느린 공을 주운 것은 선방이라 부르지 않는다 (m/s)
 
 /** 등급 → 불꽃 묶음 (Fx 의 프리셋 이름). 9.9절의 24 등급 + 0단계 계약의 새 등급 7 */
 export const FEEL_FX = Object.freeze({
@@ -70,7 +77,7 @@ export const FEEL_FX = Object.freeze({
 export const BAND_FX = Object.freeze({ tap: 'shot_tap', half: 'shot_half', full: 'shot_full', over: 'shot_over' });
 
 /** 의성어의 색 (없으면 기본 금빛 종이색) */
-const ONO_COLOR = Object.freeze({ kick_perfect: '#FFD23C', post: '#E8F4FF', counter: '#FF6A4A' });
+const ONO_COLOR = Object.freeze({ kick_perfect: '#FFD23C', post: '#E8F4FF', counter: '#FF6A4A', gk_catch: '#DFF6FF', gk_parry: '#DFF6FF', gk_block: '#DFF6FF', near_miss: '#F3E9D2', overhead: '#FFD23C' });
 
 /** 불꽃 묶음의 대략 크기(m, scale 1) — 크기 하한을 잴 때 쓴다 */
 const NOMINAL_M = Object.freeze({
@@ -169,13 +176,15 @@ export function createFeel(fx, ctx) {
   const P = {
     on: false, score: -1, cls: '', tier: 'C', px: 0, sec: 0, x: 0, y: 0, z: 0, defer: false,
     zoom: null, zoomDeg: 0, zoomOk: false, zoomHold: 0, ride: false, add: false, cine: false, free: false, kick: 0, kdx: 0, kdz: 0,
-    flash: null, flashColor: WHITE, hap: 0, hapStrong: false, ono: '', onoColor: null, onoRank: 0,
+    flash: null, flashColor: WHITE, hap: 0, hapStrong: false, ono: '', onoColor: null, onoRank: 0, onoTier: '',
   };
   const onoAt = { x: 0, y: 0, z: 0 };
   const onoOpts = { color: null, tier: 'B', rank: 0 };
   const shakeAt = { x: 0, y: 0, z: 0 };
   const shakeOpts = { tier: 'B', freq: 1 };
   const zoomOpts = { cine: false, free: false, hold: 0, ride: false, add: false };
+  let quiet = false;                              // 다시 보기: 불꽃 · 먼지만 내고 화면 전체 반응(흔들림 · 줌 · 섬광 · 진동 · 글자)은 내지 않는다
+  const SAVE_LOOK = FEEL.save || { floorPx: 48, superColor: '#FFD23C' };
   let riding = false;                             // 내 슛의 줌이 공을 타고 가는 중
   let rideEnd = false;                            // 이번 틱에 슛의 결과가 났다 (flush 가 줌을 놓는다)
   // 맞은 쪽 떨림 (F-25): 히트스톱 동안 ±victimJitter.amp, hz 로
@@ -259,8 +268,57 @@ export function createFeel(fx, ctx) {
     slot.dx = l > 1e-3 ? ev.dx / l : 1; slot.dz = l > 1e-3 ? ev.dz / l : 0;
   }
 
+  /** 불꽃 · 먼지 · 고리 (화면 크기 하한까지 키운다). 선방의 글러브 불꽃은 save.floorPx 까지 (F-08) */
+  function spark(cls, r, ev, match, p, mag, colors) {
+    const name = (cls === 'kick_shot' && ev.band && BAND_FX[ev.band]) || FEEL_FX[cls];
+    if (!name) return;
+    const o = fx.opts();
+    const base = sparkScale(cls, mag);
+    const nominal = (NOMINAL_M[cls] || 1) * base;
+    let floor = FLOOR_PX[r.tier] || 16;
+    if (SAVE_CLS[cls] && !(typeof ev.speed === 'number' && ev.speed < SAVE_WORD_SPEED)) floor = Math.max(floor, SAVE_LOOK.floorPx || 48);
+    const floorK = Math.min(MAX_FLOOR_SCALE, Math.max(1, floor / (nominal * pxPerM(p))));
+    o.scale = base * floorK;
+    o.floorK = floorK;
+    o.mag = mag;
+    setDir(o, ev);
+    o.cls = cls;
+    o.ev = ev;
+    o.match = match;
+    o.look = r.look;
+    o.by = typeof ev.by === 'number' ? ev.by : -1;
+    if (colors) { o.color = colors.c1; o.color2 = colors.c2; o.element = colors.element; }
+    else if (cls === 'goal' || cls === 'steal' || cls === 'tackle_clean' || cls === 'steal_light') o.color = flashColor({ color: 'team' }, teamOf(ev, match), match, null);
+    else if (SAVE_CLS[cls] && (ev.super || ev.strong)) o.color = SAVE_LOOK.superColor || '#FFD23C';
+    fx.burst(name, p.x, p.y, p.z, o);
+  }
+
+  /** 다시 보기의 사건: 접촉 자리의 불꽃만 */
+  function quietEvent(ev, match) {
+    const cls = ev.cls, c = cls && CLASSES[cls];
+    if (!c || ev.type === 'hazard') return;
+    const p = where(ev, match, at);
+    if (!p) return;
+    const mag = typeof ev.mag === 'number' ? clamp01(ev.mag) : 1;
+    const isSp = cls === 'special_hit' || cls === 'special_release' || cls === 'clash';
+    spark(cls, recipe(cls, c, ev, mag), ev, match, p, mag, isSp ? specialColors(ev.specialId || ev.id || ev.shotId, ev.element) : null);
+  }
+
+  /** 큰 순간의 말: 선방(막았다 · 쳐냈다 · 슈퍼세이브) · 아까운 슛 · 공중 마무리 → 글자 열쇠 ('' = 말 없음). P.onoTier · P.onoColor 도 정한다 */
+  function momentWord(cls, ev) {
+    P.onoTier = '';
+    if (SAVE_CLS[cls]) {
+      if (typeof ev.speed === 'number' && ev.speed < SAVE_WORD_SPEED && !ev.super && !ev.strong) return '';
+      if (ev.super || ev.strong) { P.onoTier = 'A'; P.onoColor = SAVE_LOOK.superColor || '#FFD23C'; return 'ono.gk_super'; }
+      return 'ono.' + cls;
+    }
+    if (cls === 'overhead' || cls === 'header_shot' || cls === 'volley') return AERIAL_WORD[ev.kind] || (cls === 'overhead' ? 'ono.overhead' : '');
+    return 'ono.' + cls;
+  }
+
   function onEvent(ev, match) {
     if (!ev) return;
+    if (quiet) { quietEvent(ev, match); return; }
     if (ev.type === 'getup') { getup(ev, match); return; }
     if (ev.type === 'tackle' && !ev.cls) {
       // 슬라이딩이 공만 따냄 (tackle.result 'clean' · 'ball') = tackle_clean (FEEL F-15). 공 자리에서 낸다
@@ -332,24 +390,11 @@ export function createFeel(fx, ctx) {
     if (ev.type === 'hit' && typeof ev.victim === 'number') jitter(ev.victim, feelValue(c.hitStop, mag, isRangeClass(c)), ev);
 
     // ── 대상별 반응: 불꽃 · 먼지 · 고리 (화면 크기 하한까지 키운다) ──
-    const name = (cls === 'kick_shot' && ev.band && BAND_FX[ev.band]) || FEEL_FX[cls];
-    if (name) {
-      const o = fx.opts();
-      const base = sparkScale(cls, mag);
-      const nominal = (NOMINAL_M[cls] || 1) * base;
-      const floorK = Math.min(MAX_FLOOR_SCALE, Math.max(1, (FLOOR_PX[r.tier] || 16) / (nominal * pxPerM(p))));
-      o.scale = base * floorK;
-      o.floorK = floorK;
-      o.mag = mag;
-      setDir(o, ev);
-      o.cls = cls;
-      o.ev = ev;
-      o.match = match;
-      o.look = r.look;
-      o.by = typeof ev.by === 'number' ? ev.by : -1;
-      if (colors) { o.color = colors.c1; o.color2 = colors.c2; o.element = colors.element; }
-      else if (cls === 'goal' || cls === 'steal' || cls === 'tackle_clean' || cls === 'steal_light') o.color = flashColor({ color: 'team' }, teamOf(ev, match), match, null);
-      fx.burst(name, p.x, p.y, p.z, o);
+    spark(cls, r, ev, match, p, mag, colors);
+    // 선방: 카메라가 보는 점을 골키퍼 쪽으로 조금 당긴다 (F-08 — 골키퍼가 주인공인 30f)
+    if (SAVE_CLS[cls] && ctx.camera && typeof ctx.camera.pull === 'function' && !(typeof ev.speed === 'number' && ev.speed < SAVE_WORD_SPEED)) {
+      const gk = match && match.players ? match.players[typeof ev.gk === 'number' ? ev.gk : ev.by] : null;
+      if (gk) ctx.camera.pull(gk.x, gk.z);
     }
 
     // ── 화면 전체 반응: 후보로 올린다 (flush 가 가장 높은 등급 하나만 낸다) ──
@@ -383,9 +428,10 @@ export function createFeel(fx, ctx) {
     const orank = ONO_RANK[cls];
     P.ono = '';
     if (orank !== undefined && orank >= popRank && ctx.ui && typeof ctx.ui.t === 'function') {
-      const key = 'ono.' + cls;
-      const text = ctx.ui.t(key);
-      if (text && text !== key) { P.ono = text; P.onoColor = colors ? colors.c1 : ONO_COLOR[cls] || null; P.onoRank = orank; }
+      P.onoColor = colors ? colors.c1 : ONO_COLOR[cls] || null;
+      const key = momentWord(cls, ev);
+      const text = key ? ctx.ui.t(key) : '';
+      if (text && text !== key) { P.ono = text; P.onoRank = orank; }
     }
   }
 
@@ -432,7 +478,7 @@ export function createFeel(fx, ctx) {
       // 몸을 가리지 않게 머리 위에, 힘이 가는 쪽의 반대로 조금 물려서 (접촉 점 · 공 · 획이 보이게)
       const kl = Math.hypot(P.kdx, P.kdz), back = kl > 1e-3 ? ONO_BACK / kl : 0;
       onoAt.x = P.x - P.kdx * back; onoAt.y = Math.max(P.y + 0.6, ONO_UP); onoAt.z = P.z - P.kdz * back;
-      onoOpts.color = P.onoColor; onoOpts.tier = P.tier === 'C' ? 'B' : P.tier; onoOpts.rank = P.onoRank;
+      onoOpts.color = P.onoColor; onoOpts.tier = P.onoTier || (P.tier === 'C' ? 'B' : P.tier); onoOpts.rank = P.onoRank;
       fx.onomatopoeia(P.ono, onoAt, onoOpts);
     }
   }
@@ -458,7 +504,9 @@ export function createFeel(fx, ctx) {
 
   return {
     onEvent, flush, shiver,
-    reset() { P.on = false; P.score = -1; for (const j of jits) j.id = -1; shot.tick = -9999; lastShot = -9999; bigAt = -9; tackleTick = -9; nearTick = -9999; riding = false; rideEnd = false; },
+    /** 다시 보기 동안: 접촉 자리의 불꽃만 낸다 (gfx/replay.js) */
+    setQuiet(on) { quiet = !!on; if (quiet) { P.on = false; P.score = -1; } },
+    reset() { quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; shot.tick = -9999; lastShot = -9999; bigAt = -9; tackleTick = -9; nearTick = -9999; riding = false; rideEnd = false; },
   };
 }
 

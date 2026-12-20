@@ -267,11 +267,12 @@ export const BALANCE = {
     assistMaxStep: 1.2, // 자동 접근 최대 거리(m)
     // 받는 선수의 마중 (부록 B.2): 내게 오는 패스면 스틱을 밀지 않은 선수(조종을 막 넘겨받은 사람 · 명령 없는 AI)는 공 길 위의 만나는 자리로
     // 제 발로 걸어간다 — 찬 뒤 ticks 틱 안, 가장 멀리 maxStep m (1–2걸음), 달리기 빠르기 × speedScale. 스틱을 밀면 그 선수가 직접 움직인다.
-    meet: { ticks: 50, maxStep: 2.2, speedScale: 0.85, near: 0.12 },
+    meet: { ticks: 50, maxStep: 2.2, speedScale: 0.85, near: 0.12, gain: 6 }, // gain: 만나는 자리 가까이에서 속도 = 거리 × gain (1/s) — 지나치지 않는다
     // 가로채기 (FOOTBALL2 2.6): 패스 대상이 아닌 선수의 받기 반경은 공이 빠를수록 작다 — lerp(radiusSlow, radiusFast, (v − speedSlow) / (speedFast − speedSlow)),
     // 받을 수 있는 속도 차 = trapMax × trapScale. 공이 fastFrom 이상이면 높이 fastFootMaxY 아래(발)에서만. 찬 순간 차는 선수의 nearKicker.radius 안에
-    // 있던 상대는 nearKicker.ticks 틱 동안 그 공을 받지 못한다(다리가 나가는 시간 — 몸에 맞는 굴절은 된다).
-    intercept: { radiusSlow: 0.9, radiusFast: 0.55, speedSlow: 9, speedFast: 20, fastFootMaxY: 0.55, fastFrom: 14, trapScale: 0.8, nearKicker: { radius: 2.8, ticks: 15 } },
+    // 있던 상대는 공이 그 원을 nearKicker.clear m 넘게 벗어날 때까지(길어야 nearKicker.ticks 틱) 그 공을 받지도 몸으로 막지도 못한다
+    // (명세는 5틱 · 몸 굴절은 됨 — 사람 봇의 패스 손실 대부분이 붙은 수비의 발 · 몸이어서 넓혔다, 부록 B.2 가 먼저다).
+    intercept: { radiusSlow: 0.9, radiusFast: 0.5, speedSlow: 6, speedFast: 12, fastFootMaxY: 0.55, fastFrom: 14, trapScale: 0.7, nearKicker: { radius: 2.8, ticks: 30, clear: 0.6 } },
     // 방향 퍼스트터치 (FOOTBALL2 2.11): 받는 순간 스틱 ≥ stickMin 이면 공을 그 방향 dist m 로 받는다. 무거운 터치면 노출 exposed 틱.
     firstTouch: { stickMin: 0.5, dist: 0.6, exposed: 4 },
   },
@@ -296,6 +297,7 @@ export const BALANCE = {
       // FOOTBALL2 2.10: 받는 발밑에 상대((거리 − trap.radius) / oppRunSpeed)가 공(거리 / reachBallSpeed)보다 safeMargin 초 넘게 늦지 않으면 감점 reachWeight
       // (늦을수록 0 으로). 고른 후보의 길 위험이 widenRisk[0] 을 넘고 스틱 ±widenCone 안에 위험 widenRisk[1] 아래 · widenMinDist m 넘는 후보가 있으면 그쪽.
       reachWeight: 1.2, safeMargin: 0.25, reachBallSpeed: 12, widenCone: 0.9599, widenRisk: [0.5, 0.25], widenMinDist: 6,
+      fallbackCone: 1.7453, // 80°: coneMax 안에 동료가 없으면 이 안에서 점수가 가장 낮은 동료에게 (빈 곳 패스는 그 밖에도 없을 때만 — 부록 B.2)
     },
     // 받을 동료가 스틱 ±coneMax 안에 없으면 스틱 쪽 빈 곳으로: 짧게 = 땅볼 shortDist m (도착 shortArrive m/s), 길게 = 스루 longDist m
     space: { shortDist: 10, shortArrive: 3.5, longDist: 16, longArrive: 4.0, edgeMargin: 2.5 },
@@ -330,11 +332,11 @@ export const BALANCE = {
       lift: { lateral: 2.2, endGap: 3.0, reachScale: 0.9, height: 2.65, minEnter: 1.1, step: 0.08, maxSteps: 10, extraMax: 0.5 },
     },
     ground: {
-      arriveSpeed: 7.5, // 받는 발밑 도착 속도 (가까운 패스 — 아래 arriveFar 와 거리로 섞는다)
-      firmArriveSpeed: 9.5, // 길게 눌렀는데 로빙·스루 조건이 아니면 "강한 패스"
+      arriveSpeed: 5.5, // 받는 발밑 도착 속도 (가까운 패스 — 아래 arriveFar 와 거리로 섞는다. 부록 B.2: 7.5 → 5.5)
+      firmArriveSpeed: 8.0, // 길게 눌렀는데 로빙·스루 조건이 아니면 "강한 패스"
       // 패스 무게 (부록 B.2: 받는 선수에게 5–9 m/s): 겨냥 거리 arriveNearDist → arriveFarDist m 에서 도착 빠르기 arriveSpeed → arriveFar.
       // 받는 선수가 마중 나와 겨냥점보다 앞에서 받으므로(그 자리의 공이 더 빠르다) 겨냥점 값은 낮게 잡는다.
-      arriveFar: 7.5, arriveNearDist: 6, arriveFarDist: 20,
+      arriveFar: 6.5, arriveNearDist: 6, arriveFarDist: 20,
       spaceSpeed: 12, // 받을 동료가 없을 때 스틱 방향 빈 곳으로
       dragDecel: 1.3, // 공기저항 보정(등가 감속, × airDrag / airDragStd)
       speedMin: 8,
@@ -369,7 +371,7 @@ export const BALANCE = {
     oneTouch: { bufferTicks: 12, speedScale: 1.1, errorAdd: 0.0349, perfect: { window: 4, speed: 1.1, error: 0.6 } }, // +2°. perfect (FOOTBALL2 2.11): 공이 닿기 window 틱 안에 누른 원터치 — 빠르기 × speed, 오차 × error
     // 띄워 넘기는 패스 (FOOTBALL2 2.10): 땅볼 패스 줄 laneHalf m 안 · 차는 선수 pressRadius m 안에 상대가 서 있으면(받는 동료가 minDist–maxDist m)
     // 그 상대 위를 clearY m 넘게 지나는 낮은 로빙으로 바꾼다 (pass.kind 'lob', style 'dink'). 각은 angleMin 에서 step 씩 angleMax 까지.
-    dink: { pressRadius: 3.5, laneHalf: 1.0, clearY: 2.05, maxDist: 22, minDist: 5, angleMin: 0.5236, angleMax: 1.0472, step: 0.0524, backspin: 8, minAlong: 0.9, lead: 0.6 },
+    dink: { pressRadius: 3.5, laneHalf: 1.0, clearY: 2.0, maxDist: 22, minDist: 5, angleMin: 0.5236, angleMax: 1.0472, step: 0.0524, backspin: 8, minAlong: 0.9, lead: 0.6 },
     // 길게 누른 스루 · 로빙의 거리 조절 (FOOTBALL2 2.10 의 5번): 누른 틱 from → to 에서 목표 거리 × min → max. 땅볼에는 없다.
     holdDistScale: { from: 12, to: 30, min: 0.9, max: 1.1 },
     error: {

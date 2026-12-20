@@ -464,7 +464,12 @@ export class CameraDirector {
     if (ev.phase === 'intro') { this._start('intro', EXTRA_SHOTS.intro, {}, len, { blend: 0 }); return; }
     if (ev.phase === 'halftime' || ev.phase === 'fulltime') { this._start('wide', EXTRA_SHOTS.wide, {}, len, { blend: 0.6, endless: true }); return; }
     if (ev.phase === 'kickoff' || ev.phase === 'play') {
-      if (this._cur && (this._cur.name === 'intro' || this._cur.name === 'wide' || GOAL_SHOTS[this._cur.name])) this._return(this._cur.name === 'replay' ? 0 : 0.6);
+      if (this._cur && (this._cur.name === 'intro' || this._cur.name === 'wide' || GOAL_SHOTS[this._cur.name])) {
+        const cut = this._cur.name === 'replay';             // 다시 보기에서는 끊어 돌아온다 (추적 카메라도 지금 자리로 바로)
+        if (cut && match) this._follow.snap(match, this._followOpts());
+        this._return(cut ? 0 : 0.6);
+        if (cut) this._blend.t = 1;
+      }
     }
   }
 

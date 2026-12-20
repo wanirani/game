@@ -63,26 +63,7 @@ function mirror(dst, src, depth, top) {
   return dst;
 }
 
-const CSS = `
-.rp-root{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--font-title, serif);--rp-k:0}
-.rp-bar{position:absolute;left:0;width:100%;height:calc(var(--rp-h, 8%) * var(--rp-k));background:linear-gradient(180deg,#0b0806,#15100b);display:flex;align-items:center;overflow:hidden}
-.rp-top{top:0;border-bottom:calc(1px * var(--hk-scale,1)) solid #c9a24a;box-shadow:0 calc(3px * var(--hk-scale,1)) 0 rgba(201,162,74,.22)}
-.rp-bot{bottom:0;border-top:calc(1px * var(--hk-scale,1)) solid #c9a24a;box-shadow:0 calc(-3px * var(--hk-scale,1)) 0 rgba(201,162,74,.22);justify-content:center}
-.rp-label{margin-left:2.2%;display:flex;align-items:center;gap:.5em;color:#f1d78a;font-weight:900;font-size:clamp(13px, 3.4vh, 30px);letter-spacing:.14em;white-space:nowrap;text-shadow:0 2px 0 #000}
-.rp-seal{width:.72em;height:.72em;background:#b3261e;transform:rotate(45deg);box-shadow:0 0 0 1px #f1d78a inset}
-.rp-angle{margin-left:1.1em;color:#8f7a45;font-size:.62em;letter-spacing:.2em}
-.rp-info{display:flex;align-items:center;color:#f4ecd8;font-weight:800;font-size:clamp(12px, 3.1vh, 27px);letter-spacing:.06em;white-space:nowrap;text-shadow:0 2px 0 #000}
-.rp-info span{padding:0 1.05em;border-left:1px solid rgba(201,162,74,.75)}
-.rp-info span:first-child{border-left:0;color:#f1d78a}
-.rp-info .rp-kmh{color:#fff;font-variant-numeric:tabular-nums}
-.rp-skip{position:absolute;right:2.2%;color:#a8976a;font-family:var(--font-body, sans-serif);font-size:clamp(10px, 2vh, 16px);letter-spacing:.04em;opacity:0;transition:opacity .2s}
-.rp-skip.rp-on{opacity:1}
-.rp-stroke{position:absolute;left:-4%;top:calc(var(--rp-h, 8%) * var(--rp-k) - 1px);width:34%;height:calc(5px * var(--hk-scale,1));background:linear-gradient(90deg,#f1d78a 0%,#c9a24a 55%,rgba(201,162,74,0) 100%);clip-path:polygon(0 50%,6% 0,70% 12%,100% 46%,72% 70%,10% 100%);opacity:calc(var(--rp-k))}
-.rp-tag{position:absolute;left:50%;top:17%;transform:translate(-50%,-50%) rotate(-4deg) scale(var(--rp-s,1));padding:.12em .7em .16em;color:#f7e3a1;font-weight:900;font-size:clamp(26px, 9.4vh, 84px);letter-spacing:.06em;white-space:nowrap;display:none;
- background:linear-gradient(90deg,rgba(10,7,5,0) 0%,rgba(10,7,5,.86) 14%,rgba(10,7,5,.86) 86%,rgba(10,7,5,0) 100%);border-top:1px solid rgba(201,162,74,.8);border-bottom:1px solid rgba(201,162,74,.8);-webkit-text-stroke:calc(1.5px * var(--hk-scale,1)) #1a0f06;text-shadow:0 .06em 0 #000}
-.rp-tag.rp-lead{color:#ffd23c}
-.hk-replaying #hk-hud,.hk-replaying #hk-touch{opacity:0 !important}
-`;
+const CSS_HREF = 'css/replay.css';      // 모양 (rp- 머리말). 경기 장면에서 처음 쓸 때 붙인다 — 타이틀의 받기에 들지 않게
 
 function el(parent, cls, tag = 'div') {
   const e = document.createElement(tag);
@@ -115,7 +96,7 @@ export class Replay {
     this.pathOn = false;
     this.pathNow = 0;
     this.join = { n: 0, ids: [-1, -1], sx: [0, 0], sz: [0, 0], tx: [0, 0], tz: [0, 0], d: [0, 0], scorer: -1, players: null, proxies: [null, null], view: null };
-    this.tag = { until: -1, shown: false };
+    this.tag = { from: -1, until: -1, shown: false };
     this.dom = null;
     this.hintOn = false;
     this._k = -1;
@@ -128,9 +109,10 @@ export class Replay {
     const root = this.ctx.dom && this.ctx.dom.fx2d;
     if (!root || typeof document === 'undefined') return;
     if (!document.getElementById('rp-style')) {
-      const st = document.createElement('style');
+      const st = document.createElement('link');
       st.id = 'rp-style';
-      st.textContent = CSS;
+      st.rel = 'stylesheet';
+      st.href = CSS_HREF;
       document.head.appendChild(st);
     }
     const d = {};
@@ -181,7 +163,7 @@ export class Replay {
     this._leave(match, true);
     this.abs = 0; this.lastSim = -1; this.lastTick = -1; this.segAbs = 0; this.wt = 0;
     this._clearMarks();
-    this.tag.until = -1; this.tag.shown = false;
+    this.tag.from = -1; this.tag.until = -1; this.tag.shown = false;
     if (this.dom) this.dom.tag.style.display = 'none';
     if (!this.frames && match && match.players) {
       // 고리 버퍼를 미리 채워 둔다 (경기 중에 객체를 만들지 않게)
@@ -440,7 +422,7 @@ export class Replay {
     // 각도 A: 킥 −before → +after (필살 슛은 발동 −specialLead 부터). 킥이 버퍼에 없으면 A 를 건너뛴다
     let a0 = -1, a1 = -1;
     const k = m.rel >= oldest && m.rel <= m.goal ? m.rel : m.kick;
-    if (k >= oldest && k < m.goal) {
+    if (k >= oldest && k < m.goal && m.goal - k <= (A.maxGap ?? 200)) {    // 한참 전의 킥(튕겨 나온 공을 밀어 넣은 골 …)은 A 를 건너뛴다
       const lead = k === m.rel ? A.specialLead ?? 10 : A.before;
       a0 = Math.max(oldest, k - lead);
       a1 = Math.min(m.goal - 1, k + A.after + (k === m.rel ? 20 : 0));
@@ -632,7 +614,8 @@ export class Replay {
       c.pos.y = B.height;
       c.pos.z = s.cz;
       const mx = s.side * (F.halfLength - 2.2);
-      c.look.x = lerp(mx, bx, 0.72); c.look.y = lerp(1.0, clamp(by, 0.2, 2.6), 0.72); c.look.z = lerp(s.bz * 0.5, bz, 0.72);
+      const tr = B.track ?? 0.8;
+      c.look.x = lerp(mx, bx, tr); c.look.y = lerp(1.0, clamp(by, 0.2, 2.6), tr); c.look.z = lerp(s.bz * 0.5, bz, tr);
       c.fov = B.fov;
     }
   }

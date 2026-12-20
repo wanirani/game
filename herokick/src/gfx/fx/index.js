@@ -27,10 +27,11 @@ export { col };
 
 const DEFAULT_Q = { particleScale: 1, maxParticles: 3000, maxTrails: 32 };
 const FLASH_CAP = BALANCE.feel.flashCap || { alpha: 0.6, perSec: 3, reduceScale: 0.5 };   // 전체 화면 섬광 상한 (F-27)
+const FEEL_LOOK = BALANCE.feel || {};                                                       // 드리블 터치 먼지 · 질주 줄기 (F-31 — balance_feel.js)
 const WHITE_RE = /^#(?:fff|ffffff)$/i;
 const CONTINUOUS = ['aura', 'smoke', 'trail', 'embers', 'stun_freeze', 'stun_shock', 'stun_burn', 'stun_dizzy'];
 /** load 전의 빈 타격감 다리 (타이틀 · 메뉴에서는 사건이 오지 않는다) */
-const NO_FEEL = Object.freeze({ onEvent() {}, flush() {}, shiver() {}, reset() {} });
+const NO_FEEL = Object.freeze({ onEvent() {}, flush() {}, shiver() {}, reset() {}, setQuiet() {} });
 const STUN_STYLE = { freeze: 'stun_freeze', shock: 'stun_shock', burn: 'stun_burn', dizzy: 'stun_dizzy' };
 
 // ── 이름 붙은 이펙트 (presets) ───────────────────────────────────────────────
@@ -129,6 +130,7 @@ const PRESETS = {
   },
   charge_perfect: (fx, x, y, z, o) => { groundRing(fx, x, z, 1.1, 0.3, 0.25, '#FFE27A', 1); star(fx, x, 0.9, z, 0.8, '#FFE27A'); },
   step_dust: (fx, x, y, z, o) => puff(fx, x, z, 1.5, fx.dustHex, 0.2, 0.8, 0.15, 0.4, 0.4, o),
+  touch_puff: (fx, x, y, z, o) => puff(fx, x, z, 3 * o.scale, fx.dustHex, 0.25, 0.9 * o.scale, 0.12, 0.34 * o.scale, 0.32, o),
   cutback: (fx, x, y, z, o) => puff(fx, x, z, 5, fx.dustHex, 0.8, 2.2, 0.2, 0.6, 0.45, o),
   land: (fx, x, y, z, o) => { puff(fx, x, z, 4, fx.dustHex, 0.6, 1.6, 0.2, 0.5, 0.4, o); groundRing(fx, x, z, 0.2, 0.8, 0.25, fx.dustHex, 0.6); },
   land_hard: (fx, x, y, z, o) => { puff(fx, x, z, 9, fx.dustHex, 1, 3, 0.3, 0.9, 0.55, o); groundRing(fx, x, z, 0.3, 1.6, 0.35, fx.dustHex, 0.8); },
@@ -154,6 +156,8 @@ export class Fx {
     this.root.add(this.decals.group, this.dust.points, this.glow.points, this.rings.mesh, this.streak.mesh, this.entViews.group);
     this.screen = new Screen2D(ctx.dom && ctx.dom.fx2d);
     this.feel = NO_FEEL;                        // 타격감 다리는 경기를 고른 뒤 load 에서 받는다 (타이틀 예산 밖)
+    this.replay = null;                         // 다시 보기 (load 에서 받는다)
+    this.backNet = null;                        // 골대 뒤 그물 (load 에서 받는다)
     this._ctx = ctx;
     this.emitters = [];
     this.pending = [];
@@ -195,6 +199,13 @@ export class Fx {
       this.root.remove(this.entViews.group); this.root.add(views.group);
       this.entViews = views;
       this.feel = feel.createFeel(this, this._ctx);
+      // 큰 순간 (v2): 다시 보기 · 골 축하의 보기 전용 경기 (gfx/replay.js) + 골대 뒤 높은 그물 (F-09)
+      try {
+        const [rp, bn] = await Promise.all([import('../replay.js'), import('./backnet.js')]);
+        this.replay = new rp.Replay(this._ctx, this);
+        this.backNet = new bn.BackNet(this._ctx.quality);
+        this.root.add(this.backNet.group);
+      } catch (err) { this._warnOnce('load:moments', err); }
     }
     try {
       const kick = info && info.pitch && info.pitch.look && info.pitch.look.kickUp;
@@ -217,7 +228,15 @@ export class Fx {
     this.match = match;
     this._clearAll();
     this._rescale();
+    if (this.replay) this.replay.begin(match);
+    if (this.backNet) this.backNet.reset();
   }
+
+  /** 장면의 tick 끝 (사건이 나간 뒤): 다시 보기 버퍼에 이번 틱을 담는다 — 읽기만 한다 */
+  replayTick(match) { if (this.replay) this.replay.record(match); }
+
+  /** 장면의 frame 앞: 이번 프레임에 chars · fx · camera 가 볼 '보기 전용 경기' → { match, alpha } 또는 null (진짜 경기 그대로) */
+  replayView(match, frame) { return this.replay ? this.replay.view(match, frame) : null; }
 
   resync(match) {
     this.match = match;
@@ -229,6 +248,8 @@ export class Fx {
     try {
       this.feel.onEvent(ev, match);
       this._event(ev, match);
+      if (this.replay) this.replay.onEvent(ev, match);
+      if (this.backNet) this.backNet.onEvent(ev);
     } catch (err) {
       this._warnOnce('event:' + ev.type, err);
     }
@@ -238,6 +259,7 @@ export class Fx {
     this.match = match;
     this.alpha = alpha;
     this.feel.flush();                           // 이번 틱의 화면 전체 반응 하나 (카메라 sync 앞)
+    if (this.replay) this.replay.record(match);  // 장면의 tick 연결이 없을 때의 대신 담기 (같은 틱은 한 번만)
     this.entViews.sync(match, alpha);
     this.ballFx.sync(match, alpha, this.wtime);
   }
@@ -264,7 +286,10 @@ export class Fx {
       this.ballFx.draw(this, this.wtime, wdt);
       this.entViews.draw(this, m, this.alpha, this.wtime);
       this.hazardFx.draw(this, m, wdt);
+      this._sprintStreaks(m);
+      if (this.replay) this.replay.draw(this);
     }
+    if (this.backNet) this.backNet.update(wdt);
     this.streak.commit();
     this.rings.commit();
     this._rescale();
@@ -272,6 +297,7 @@ export class Fx {
   }
 
   end() {
+    if (this.replay) this.replay.end();
     this._clearAll();
     this.match = null;
   }
@@ -281,6 +307,7 @@ export class Fx {
     if (this.root.parent) this.root.parent.remove(this.root);
     this.glow.dispose(); this.dust.dispose(); this.streak.dispose(); this.rings.dispose(); this.decals.dispose();
     this.screen.dispose();
+    if (this.backNet) this.backNet.dispose();
   }
 
   setQuality(q) {
@@ -455,6 +482,30 @@ export class Fx {
     this.dust.setScale(h, st.camera);
   }
 
+  /** 질주 줄기 (F-31): 내가 조종하는 선수 · 공을 가진 선수가 빠르게 달릴 때 등 뒤로 가는 바람 줄 둘. 상태에서 그린다 */
+  _sprintStreaks(m) {
+    const S = FEEL_LOOK.sprintStreak;
+    if (!S || !m.players || this.scaleK < 0.5) return;
+    const a = this.alpha, cam = this._cam;
+    for (let i = 0; i < m.players.length; i++) {
+      const p = m.players[i];
+      if (!p.sprinting || !(p.ctrl >= 0 || p.hasBall) || p.state !== 'move') continue;
+      const v = Math.hypot(p.vx || 0, p.vz || 0);
+      if (v < S.minSpeed) continue;
+      const ux = p.vx / v, uz = p.vz / v;
+      const x = (p.px ?? p.x) + (p.x - (p.px ?? p.x)) * a, z = (p.pz ?? p.z) + (p.z - (p.pz ?? p.z)) * a;
+      const k = Math.min(1, (v - S.minSpeed) / 2 + 0.35) * 0.5;
+      const ph = (this.wtime * 9 + i * 0.37) % 1;                    // 줄이 뒤로 흘러 빠진다
+      for (let j = 0; j < 2; j++) {
+        const side = j ? 0.34 : -0.3, y = j ? 0.75 : 1.25;
+        const b0 = 0.35 + ph * 0.5, b1 = b0 + S.len * (0.6 + 0.4 * (1 - ph));
+        const ox = -uz * side, oz = ux * side;
+        const f = k * (1 - ph);
+        this.streak.segment(x - ux * b0 + ox, y, z - uz * b0 + oz, x - ux * b1 + ox, y, z - uz * b1 + oz, 0.035, f, f, f, cam);
+      }
+    }
+  }
+
   _clearAll() {
     this.glow.clear(); this.dust.clear(); this.streak.clear(); this.rings.clear(); this.decals.clear();
     this.entViews.clear();
@@ -501,6 +552,14 @@ export class Fx {
       case 'tackle': if (ev.result !== 'whiff') PRESETS.slide_dust(this, ev.x, 0, ev.z, o); break;
       case 'dropBall': PRESETS.ring(this, ev.x, 0, ev.z, o); break;
       case 'kick': this.ballFx.kick(ev, this.wtime); break;   // 슛 단계의 공 꼬리 · 잔상 (F-03)
+      case 'parry': this.ballFx.parry(this.wtime); break;      // 쳐낸 공의 꼬리 (F-08)
+      case 'touch': {
+        // 드리블 터치의 먼지 (F-31): 공을 민 자리에서 발끝만큼. 질주는 조금 크게
+        const T = FEEL_LOOK.touchPuff || { scale: 0.55, sprintScale: 0.8 };
+        o.scale = ev.sprint ? T.sprintScale : T.scale;
+        PRESETS.touch_puff(this, ev.x, 0, ev.z, o);
+        break;
+      }
       case 'shotCharged': {
         const p = this._player(m, ev.by);
         if (p && ev.stage === 'perfect') PRESETS.charge_perfect(this, p.x, 0, p.z, o);

@@ -123,14 +123,15 @@ export const EXTRA_SHOTS = Object.freeze({
     const bz = Math.max(-gw, Math.min(gw, s.ball.z || 0));
     // 공의 반대쪽 구석이라 들어오는 공이 화면 안에 남는다. camera.js 가 선수가 붙은 쪽을 피해 cornerZ 를 정해 준다
     const corner = Number.isFinite(s.cornerZ) ? s.cornerZ : -(Math.sign(bz) || 1) * gw * 0.45;
-    pos.set(side * (F.halfLength + G.depth - 0.35), Math.min(G.height - 0.45, 1.95), corner);
-    _a.set(side * (F.halfLength - 3.2), 0.9, bz * 0.6);                              // 골문 앞 (넣은 선수 쪽)
+    // 낮게 (무릎 높이): 공과 그물 뒤로 경기장과 넣은 선수가 보인다 — 높이 두면 바닥만 내려다본다
+    pos.set(side * (F.halfLength + G.depth - 0.3), GSEQ.netCamHeight ?? 0.8, corner);
+    _a.set(side * (F.halfLength - 3.2), 1.0, bz * 0.6);                              // 골문 앞 (넣은 선수 쪽)
     // 공이 카메라 곁을 스쳐 지나가도 고개가 홱 돌지 않게: 공이 카메라에서 이만큼은 떨어져 있다고 보고 본다
     const dx = s.ball.x - pos.x, dz = s.ball.z - pos.z, d = Math.hypot(dx, dz);
     const kk = d < 1.1 ? 1.1 / Math.max(0.05, d) : 1;
     _b.set(pos.x + dx * kk, Math.max(0.25, Math.min(G.height, s.ball.y || 0.5)), pos.z + dz * kk);
-    look.copy(_a).lerp(_b, 0.5 + 0.5 * smooth01(k * 2.5));
-    return 54;
+    look.copy(_a).lerp(_b, 0.45 + 0.4 * smooth01(k * 2.5));
+    return GSEQ.netCamFov ?? 52;
   },
   /** 다른 모듈이 놓는 카메라 (골의 정지 프레임 · 다시 보기 — gfx/replay.js): s = { pos, look, fov } 를 그대로 쓴다 */
   driven(k, s, pos, look) {

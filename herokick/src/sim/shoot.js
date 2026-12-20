@@ -1190,7 +1190,7 @@ export function releaseAerial(match, p, duelDone = false) {
   const aim = shotAim(match, p, true);
   let tx = aim.tx; let tz = aim.tz;
   // 오버헤드는 골문을 등지고(스틱도 골문 반대로 당긴 채) 찬다: 스틱으로 구석을 고르지 않고 골키퍼 반대쪽 (5.3 — 공중 슛도 4.3 의 자동 조준)
-  if (p.sub === 'overhead') { tx = attackGoalX(p); tz = autoSide(match, p) * SH.aim.autoSide; }
+  if (p.sub === 'overhead') { tx = attackGoalX(p); tz = autoSide(match, p) * AE.overhead.aimZ; }
   let ux = tx - b.x; let uz = tz - b.z;
   const d = Math.hypot(ux, uz) || 1;
   ux /= d; uz /= d;
@@ -1198,7 +1198,9 @@ export function releaseAerial(match, p, duelDone = false) {
   const AA = AE.aim;
   // 공이 뜬 자리에서 골라인의 aim.height 로 — 땅 슛과 같은 할선법 (FOOTBALL2 4.3: 모든 슛의 발사각)
   const th = solveElevation(match, b.x, b.y, b.z, ux, uz, d, v, 0, AA.height, AA.elMin, AA.solveMax);
-  const err = shotError(match, p, ux, uz, false, false, def.errorScale * tErr);
+  // 오버헤드는 등진 자세가 바른 자세다: '돌아서 차는' 오차(error.offBalance)를 받지 않는다 — 어려움은 aerial.overhead.errorScale 이 맡는다
+  const oh = p.sub === 'overhead';
+  const err = shotError(match, p, oh ? Math.sin(p.yaw) : ux, oh ? Math.cos(p.yaw) : uz, false, false, def.errorScale * tErr);
   const ang = yawOf(ux, uz) + err.h;
   const el = clamp(th + err.v, AA.elMin, AA.elMax);
   ux = Math.sin(ang); uz = Math.cos(ang);
