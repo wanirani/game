@@ -1,5 +1,5 @@
 // FX lane (2026-12-22) — A HIT'S LIGHT MUST NOT HIDE WHO WAS STRUCK. How much of the struck body's own pixels the effect covers, frame by frame after the blow.
-//   node tools/v2/fx_cover.mjs [--rows bat_c1,ghost_c3,...] [--device fold_open] [--res 0.5] [--tier mid] [--out /tmp/claude-0/v3d/fx/cover] [--limit 20] [--split]
+//   node tools/v2/fx_cover.mjs [--rows bat_c1,ghost_c3,...] [--device fold_open] [--res 0.5] [--tier mid] [--out /tmp/claude-0/v3d/fx/cover] [--limit 20] [--split] [--whipback]
 // One browser, scene v2g without the story; the hero is put, the enemy stands asleep where it was put, the attack goes in through the pad's own pointer handlers
 // (whip_lib). From the tick of the contact on, every tick (60 Hz; the world stands in the hit-stop) is drawn four times and read from the frame buffer:
 //   A = the game's picture · B = the same tick with nothing of the effects (no particles, quads, meshes, rings, effect lights, white of the hit) · M = the body's own pixels
@@ -42,6 +42,8 @@ function install2() {
     fx.draw = dr; fx.particles.draw = pd; fx.quads.draw = qd; R.live = n0; R.g[3] = g3; if (F.flash) F.flash[3] = fl; L.col = col; act.draw = ad; act.hitAge = ha; act.opt.flash = hf; if (sc.wr) sc.wr.draw = wd;
     return f;
   };
+  /** --whipback: what the numbers would be if the whip's own ring and flash of a hit (src/v2/whip/fxlink.js 'crack', the WHIP lane's file) stood behind the body as the hit presets' do */
+  C.whipback = () => { const Lk = sc.whipLink, o = Lk.onEvent; Lk.onEvent = (n, e) => { if (n !== 'crack' || e.kind !== 'hit') return o(n, e); const F = sc.fx.cam.fwd, l = Math.hypot(F[0], F[2]) || 1, x = e.x, z = e.z; e.x += (F[0] / l) * 96; e.z += (F[2] / l) * 96; const r = o(n, e); e.x = x; e.z = z; return r; }; };
   const CROP = (F, x0, y0, w, h, Z, cx, X, Y) => { const id = cx.createImageData(w * Z, h * Z), D = id.data; for (let y = 0; y < h * Z; y++) for (let x = 0; x < w * Z; x++) { const yy = y0 + h - 1 - Math.floor(y / Z), xx = x0 + Math.floor(x / Z), o = (y * w * Z + x) * 4; if (yy < 0 || xx < 0 || yy >= F.h || xx >= F.w) { D[o + 3] = 255; continue; } const s = (yy * F.w + xx) * 4; D[o] = F.a[s]; D[o + 1] = F.a[s + 1]; D[o + 2] = F.a[s + 2]; D[o + 3] = 255; } cx.putImageData(id, X, Y); };
   C.run = async (P) => {
     const sim = sc.sim, h = sim.hero, S = C.ST, { ATTACKS } = await import('/src/v2/play/enemies.js');
@@ -77,7 +79,7 @@ function install2() {
   };
 }
 const L = await launch(OUT), p = await L.page(DEV); let bad = 0; const all = {};
-await L.open(p, String(args.area || 'ossuary_now'), `&v2res=${RES}&v2tier=${TIER}`); await p.evaluate(install2);
+await L.open(p, String(args.area || 'ossuary_now'), `&v2res=${RES}&v2tier=${TIER}`); await p.evaluate(install2); if (args.whipback) await p.evaluate(() => window.__C.whipback());
 for (const id of WANT) {
   const P = ROWS[id]; if (!P) { console.log('no row ' + id); bad++; continue; }
   let r = null; try { r = await p.evaluate((q) => window.__C.run(q), { ...P, frames: 14, split: !!args.split }); } catch (e) { console.log(`FAIL ${id}: ${String(e.message).slice(0, 300)}`); bad++; continue; }
