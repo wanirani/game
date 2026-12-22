@@ -25,7 +25,8 @@ const TS = F.tension || {};
 const TK = NT.ticks || { T1: 105, T2: 60, T3: 48, T4: 48 };
 const QUEUE = NT.queueTicks ?? 48;
 
-const AERIAL = { volley: 'banner.volley', header: 'banner.header', diving: 'banner.diving', scissor: 'banner.scissor', overhead: 'banner.overhead' };
+// 오버헤드 · 다이빙 헤딩 · 가위차기 · '아깝다!' 는 그 자리의 붓글씨가 말한다 (gfx/fx/feel.js AERIAL_WORD · near_miss). 여기서 또 내면 같은 말이 둘 겹친다
+const AERIAL = { volley: 'banner.volley', header: 'banner.header' };
 const STYLE = { curl: 'banner.curl', knuckle: 'banner.knuckle', chip: 'banner.chip' };
 const CLASH_SAVE = { catch: 'banner.catch', parry: 'banner.parry', reflect: 'banner.reflect', perfectReflect: 'banner.perfectReflect', deadDrop: 'banner.deadDrop' };
 const DENY = { ki: 1, zone: 1, range: 1 };
@@ -215,7 +216,6 @@ function classify(ev, match, st) {
       const sp = Number(ev.speed) || 0;
       let key = null; let cls = 'B'; let pk = null; let speed = false;
       if (ev.perfect) { key = 'banner.perfect'; cls = 'A'; pk = 'perfect'; speed = true; }
-      else if (ev.kind === 'overhead') { key = AERIAL.overhead; cls = 'A'; pk = 'overhead'; speed = true; }
       else if (ev.onTarget && AERIAL[ev.kind]) { key = AERIAL[ev.kind]; pk = 'aerial'; speed = true; }
       else if (ev.onTarget && STYLE[ev.style]) { key = STYLE[ev.style]; pk = 'style'; }
       else if (ev.onTarget && ev.band === 'full' && sp >= (PR.powerSpeed ?? 27)) { key = 'banner.perfectShot'; pk = 'power'; speed = true; }
@@ -231,7 +231,6 @@ function classify(ev, match, st) {
       const tm = (match.tick | 0) - ls.tick < 180 ? ls.team : (match.ball ? match.ball.lastTouchTeam : -1);
       return tm >= 0 ? { tier: 3, key: 'banner.post', team: tm, cls: 'A', pk: 'post' } : null;
     }
-    case 'nearMiss': return { tier: 3, key: 'banner.nearMiss', team: teamOf(match, ev.by), cls: 'A', pk: 'nearMiss', at: ev.by };
     case 'oneTwo': return { tier: 3, key: 'banner.oneTwo', team: teamOf(match, ev.a), cls: 'B', pk: 'oneTwo', at: ev.a };
     case 'beat': return { tier: 3, key: 'banner.beat', team: teamOf(match, ev.by), cls: 'B', pk: 'beat', at: ev.by };
     case 'tackle': {

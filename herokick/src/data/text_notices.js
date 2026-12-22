@@ -8,7 +8,6 @@ export const NOTICE_TEXT = Object.freeze({
   'banner.superSave': '슈퍼세이브!',
   'banner.smother': '덮쳤다!',
   'banner.post': '골대!',
-  'banner.nearMiss': '아깝다!',
   'banner.niceTackle': '깔끔한 태클!',
   'banner.perfectTackle': '완벽한 태클!',
   'banner.steal.strike': '공을 뺏었다!',

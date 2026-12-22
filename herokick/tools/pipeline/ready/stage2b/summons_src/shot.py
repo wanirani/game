@@ -9,7 +9,7 @@ from mathutils import Vector, Matrix, Euler, Quaternion
 ap = argparse.ArgumentParser(); ap.add_argument('inp'); ap.add_argument('out')
 for k, d in (('--yaws', '0,45,90,135,180,270'), ('--pose', '{}'), ('--move', '{}'), ('--tint', '{}'), ('--poses', ''), ('--moves', ''), ('--aim', ''), ('--extra', '')): ap.add_argument(k, default=d)
 ap.add_argument('--elev', type=float, default=12); ap.add_argument('--size', type=int, default=420); ap.add_argument('--samples', type=int, default=14); ap.add_argument('--zoom', type=float, default=1); ap.add_argument('--cols', type=int, default=4)
-ap.add_argument('--figure', action='store_true'); ap.add_argument('--ground', action='store_true'); ap.add_argument('--aspect', type=float, default=1); ap.add_argument('--persp', action='store_true'); ap.add_argument('--bg', default='.46,.48,.52')
+ap.add_argument('--figure', action='store_true'); ap.add_argument('--ground', action='store_true'); ap.add_argument('--aspect', type=float, default=1); ap.add_argument('--sun', type=float, default=2.2); ap.add_argument('--persp', action='store_true'); ap.add_argument('--bg', default='.46,.48,.52')
 a = ap.parse_args()
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=a.inp); sc = bpy.context.scene
 C = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))                    # glTF (x,y,z) → Blender (x,-z,y)
@@ -61,8 +61,8 @@ if a.ground:
     bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, 0)); bpy.context.object.data.materials.append(mat('gr', (.09, .28, .09)))
 ctr = (lo + hi) / 2; R = (hi - lo).length / 2
 if a.aim: ctr = g2b([float(x) for x in a.aim.split(',')])
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (*[float(x) for x in a.bg.split(',')], 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
-su = bpy.data.lights.new('s', 'SUN'); su.energy = 3; su.angle = .1; so = bpy.data.objects.new('s', su); sc.collection.objects.link(so)
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (*[float(x) for x in a.bg.split(',')], 1); w.node_tree.nodes['Background'].inputs[1].default_value = .8
+su = bpy.data.lights.new('s', 'SUN'); su.energy = a.sun; su.angle = .1; so = bpy.data.objects.new('s', su); sc.collection.objects.link(so)
 cam = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', cam); sc.collection.objects.link(co); sc.camera = co
 if not a.persp: cam.type = 'ORTHO'; cam.ortho_scale = R * 2.05 / a.zoom * max(1, a.aspect ** .5 if a.aspect > 1 else 1)
 else: cam.lens = 50

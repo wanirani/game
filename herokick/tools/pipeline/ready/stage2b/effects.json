@@ -1,0 +1,755 @@
+{
+ "part": "effects",
+ "date": "2026-12-22",
+ "cap": 32,
+ "credits": 25.0,
+ "ledger": [
+  "L0189",
+  "L0216",
+  "L0253",
+  "L0270",
+  "L0281"
+ ],
+ "transactions": "20 x GPT Image 2.6 at 1.25 = 25.00, equal to the ledger",
+ "params": {
+  "model": "gpt_image_2_6",
+  "use_case": "illustration",
+  "aspect_ratio": "1:1",
+  "quality": "high",
+  "resolution": "1k",
+  "background": "opaque",
+  "output_format": "gif",
+  "size": "512x512",
+  "frame_count": 16,
+  "frame_duration_ms": 40
+ },
+ "references": "none",
+ "finisher": "tools/pipeline/.work/inbox/stage2b/effects/build_flipbooks.py + choice.json (calls img_finish.py flipbook)",
+ "flipbooksJson": {
+  "file": "assets/tex/fx/flipbooks.json",
+  "carries": [
+   "dust",
+   "fire_burst",
+   "imp_shock"
+  ],
+  "note": "the three live entries are unchanged; their webp files stay in the live assets and are not copied here"
+ },
+ "memory": {
+  "maxSheets": 12,
+  "korFraWithoutImpBurst": 12,
+  "korFraWithImpBurst": 13,
+  "gpuMBWithoutImpBurst": 62.9,
+  "gpuMBWithImpBurst": 67.1,
+  "laneTexturesMB": 9.8,
+  "note": "wind, steel, thunder, imp_burst and hit_spark have 12 frames in 4x3 (1024x768) because their last raw frames were nearly black. imp_burst would be sheet 13 in 6+ pairings, so its entry is held back here."
+ },
+ "heldEntry": {
+  "imp_burst": {
+   "file": "tex/fx/imp_burst_sheet.webp",
+   "cols": 4,
+   "rows": 3,
+   "frames": 12,
+   "fps": 25.0,
+   "frame": [
+    256,
+    256
+   ],
+   "additive": true,
+   "loop": false,
+   "blend": "additive",
+   "src": "imp_burst",
+   "srcFrames": 12,
+   "srcFps": null,
+   "bytes": 42564
+  }
+ },
+ "preview": [
+  "preview/effects_black.webp",
+  "preview/effects_grass.webp"
+ ],
+ "previewNote": "offline copy of the shader maths, not a browser picture; tint colours are examples; tone mapping of the two normal-blend sheets is not included",
+ "files": [
+  {
+   "id": "water_burst",
+   "file": "assets/tex/fx/water_burst_sheet.webp",
+   "listed": true,
+   "chosen": "a",
+   "why": "first take: thrown crown with curling tongues, then separate drops; raw tongues touch the frame edge f6-f12, rounded off in finishing",
+   "retries": 0,
+   "credits": 1.25,
+   "finish": {},
+   "grid": "4x4",
+   "frames": 16,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     0.8,
+     10.2,
+     25.9,
+     41.8,
+     60.8,
+     74.8,
+     62.8,
+     44.8,
+     33.2,
+     17.0,
+     8.0,
+     3.2,
+     1.2,
+     0.2,
+     0.0,
+     0.0
+    ],
+    "peakFrame": 6,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 82472,
+    "gpuMB": 5.59
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "bac0f852-d5eb-4adc-8981-977d0aea82d4",
+     "ledger": "L0189",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one WATER-burst impact splash, round and radial (looking straight down into the splash, so there is no up and no down), centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no pool, no haze filling the frame). Frame 1: a tiny white-blue point in the centre. Frames 2-4: water is punched outward into a ring-shaped splash crown, thick glossy pointed water fingers shooting out in all directions, white foam core, one thin bright ripple ring. Frames 5-7, the peak: a big bold crown of curling royal-blue water tongues with white foam edges and pale cyan highlights, fat round droplets flying off every tip, filling about 75 percent of the frame. Frames 8-11: the crown opens in the middle and tears apart into separate round drops and short curved water strips flying outward. Frames 12-15: only a few shrinking round drops, fading. Frame 16: completely black, nothing left. Every drop stays inside the frame with an empty black margin on all four sides in every frame. Same camera, same centre, smooth continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges and black gaps between them, very bright high-contrast royal blue, cyan and white. No people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/water_burst_a.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "wind_burst",
+   "file": "assets/tex/fx/wind_burst_sheet.webp",
+   "listed": true,
+   "chosen": "b",
+   "why": "painterly spiral blades; raw take pale on grass, so mid tones and green were raised (lift 0.72, sat 1.35)",
+   "retries": 1,
+   "credits": 2.5,
+   "finish": {
+    "lift": 0.72,
+    "sat": 1.35,
+    "keep": 12
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     1.4,
+     3.8,
+     13.1,
+     30.6,
+     45.1,
+     50.5,
+     45.3,
+     32.7,
+     21.7,
+     10.0,
+     5.5,
+     0.0
+    ],
+    "peakFrame": 6,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 55074,
+    "gpuMB": 4.19
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "dd419d3a-2449-4f1f-b659-873998b6f29c",
+     "ledger": "L0189",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one WIND-burst impact, a spinning pinwheel of curved wind blades seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a tiny white point in the centre. Frames 2-4: five sharp crescent-shaped wind blades whip out of the centre in a tight spiral, rotating clockwise. Frames 5-7, the peak: a big bold pinwheel of long sickle-shaped crescent blades, each one thick in the middle and needle-thin at both ends like a single ink-brush stroke, white-hot cutting edge and bright mint-green body, a hollow black eye in the middle, thin speed lines following the same spiral and a few small torn leaves carried along, filling about 75 percent of the frame. Frames 8-11: the blades keep rotating, fly outward, get thinner and break into short curved slivers. Frames 12-15: only a few thin curved slivers, fading. Frame 16: completely black, nothing left. Everything stays inside the frame with an empty black margin on all four sides in every frame. Same camera, same centre, smooth continuous clockwise rotation between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges and black gaps between them, very bright high-contrast white and mint green. No fire, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/wind_burst_a.gif",
+     "rejected": "flat, leaves look like clip art"
+    },
+    {
+     "take": "b",
+     "job": "a2c61710-6fab-4569-a8e1-926436de23c1",
+     "ledger": "L0281",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one WIND-burst impact, a violent whirlwind of cutting wind blades seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a small white flash in the centre. Frames 2-3: long crescent-shaped wind blades whip out of the centre in a tight spiral, spinning clockwise. Frames 4-7, the peak: a big bold whirlwind of about nine overlapping sickle-shaped wind blades of clearly different lengths and widths, two layers deep, each one a single dry ink-brush stroke with visible bristle streaks, razor-sharp solid white cutting edge, pale jade and mint-green body, needle-thin ends; long thin speed lines curve along with them, small torn green leaf scraps and tiny bright dust specks are dragged around, a hollow black eye in the middle; the blades clearly turn from frame to frame; the whole effect is about 65 percent of the frame width with a wide empty black margin around it. Frames 8-11: the blades fly outward while still turning, get thinner and break into short curved slivers. Frames 12-15: only a few thin curved slivers and one or two leaf scraps, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, fast smooth clockwise rotation between frames. Hand-painted stylised arcade fighting-game effect, painterly ink-brush shapes with crisp edges and black gaps between them, very bright high-contrast white, pale jade and mint green. No fire, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/wind_burst_b.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "thunder_burst",
+   "file": "assets/tex/fx/thunder_burst_sheet.webp",
+   "listed": true,
+   "chosen": "c",
+   "why": "true forked, uneven lightning inside the frame; bolts thickened with a yellow body and violet rim (bolt 3/6 px) because the drawn ones were too thin on grass",
+   "retries": 2,
+   "credits": 3.75,
+   "finish": {
+    "bolt": [
+     3,
+     6
+    ],
+    "keep": 12
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     7.9,
+     12.2,
+     20.6,
+     31.1,
+     45.7,
+     52.1,
+     40.1,
+     25.7,
+     16.0,
+     6.8,
+     3.6,
+     0.0
+    ],
+    "peakFrame": 6,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 43074,
+    "gpuMB": 4.19
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "6a582606-7ea0-4fbc-a736-c7243635a65c",
+     "ledger": "L0189",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one THUNDER-burst impact, jagged lightning bolts exploding from one point, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no clouds, no haze filling the frame). Frame 1: a small white-hot point in the centre. Frames 2-4: seven thick zigzag lightning bolts stab outward in all directions from a white-hot core, hard angular corners. Frames 5-7, the peak: big bold branching bolts, each forking into two or three thinner zigzag branches, white core, bright yellow body and a thin violet edge glow, short angular sparks between them, filling about 75 percent of the frame. Frames 8-11: the core goes dark, the bolts jump to new zigzag paths, become thinner and break into separate angular pieces. Frames 12-15: only a few tiny zigzag sparks in violet and yellow, fading. Frame 16: completely black, nothing left. Every bolt ends inside the frame with an empty black margin on all four sides in every frame. Same camera, same centre, continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges and black gaps between them, very bright high-contrast white, electric yellow and violet. No flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/thunder_burst_a.gif",
+     "rejected": "top bolt cut flat by the frame edge"
+    },
+    {
+     "take": "b",
+     "job": "97acc972-eeb7-4400-b08d-18dd2de24656",
+     "ledger": "L0270",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one THUNDER-burst impact, jagged lightning bolts exploding from one point, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no clouds, no haze filling the frame). Frame 1: a small white-hot point in the centre. Frames 2-4: eight thick zigzag lightning bolts stab outward in all directions from a white-hot core, hard angular corners. Frames 5-7, the peak: big bold branching bolts of clearly different lengths, each one forking into two or three thinner zigzag branches, thick white-hot core lines, electric yellow body painted with ink-brush strokes, violet glow along the edges, short angular sparks between them; the whole effect is about 60 percent of the frame width with a wide empty black margin around it. Frames 8-11: the core goes dark, the bolts jump to new zigzag paths, become thinner and break into separate angular pieces. Frames 12-15: only a few tiny zigzag sparks in violet and yellow, fading. Frame 16: completely black, nothing left. Every bolt ends in a sharp point well inside the frame, nothing ever comes near the frame edge, in any frame. Same camera, same centre, continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges and black gaps between them, very bright high-contrast white, electric yellow and violet. No flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/thunder_burst_b.gif",
+     "rejected": "even rays all round, reads as a sun"
+    },
+    {
+     "take": "c",
+     "job": "64b3befb-e411-4447-8a30-538573bc21d1",
+     "ledger": "L0281",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one THUNDER-burst impact, forked lightning exploding from one point, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no clouds, no haze filling the frame). Frame 1: a white-hot flash in the centre. Frames 2-3: six lightning bolts of very different lengths crack outward from the centre in uneven directions, every bolt a chain of straight segments with hard sharp corners. Frames 4-7, the peak: big violent forked lightning like the branches of a bare tree, thick trunk at the centre splitting again and again into thinner jagged branches with sharp points, white-hot core line, electric yellow body, a crisp violet outline, a few detached angular sparks, large black gaps between the branches, irregular and asymmetric; the lightning flickers and takes a slightly different jagged path in every frame; the whole effect is about 60 percent of the frame width with a wide empty black margin around it. Frames 8-10: the centre goes dark, thinner broken branches flash once more further out. Frames 11-15: only a few small jagged violet and yellow sparks, fading. Frame 16: completely black, nothing left. Every branch ends in a sharp point well inside the frame, nothing ever comes near the frame edge, in any frame. Not a sun, not a star, no evenly spaced rays, no wavy rays. Same camera, same centre, fast continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges, very bright high-contrast white, electric yellow and violet. No flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/thunder_burst_c.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "earth_burst",
+   "file": "assets/tex/fx/earth_burst_sheet.webp",
+   "listed": true,
+   "chosen": "a",
+   "why": "first take: slabs thrown out from a glowing core plus dust. Drawn with alpha and normal blend: additive made the rock see-through and lost the ink lines",
+   "retries": 0,
+   "credits": 1.25,
+   "finish": {
+    "matte": 3,
+    "median": 5
+   },
+   "grid": "4x4",
+   "frames": 16,
+   "fps": 25.0,
+   "blend": "normal",
+   "measured": {
+    "meanPerFrame": [
+     0.9,
+     13.6,
+     37.7,
+     69.5,
+     116.6,
+     138.4,
+     127.1,
+     98.6,
+     74.1,
+     47.1,
+     27.7,
+     13.6,
+     5.6,
+     1.0,
+     0.1,
+     0.0
+    ],
+    "peakFrame": 6,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 204712,
+    "gpuMB": 5.59
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "ac6fc0ee-c86f-4d63-bb88-89d33cd959bb",
+     "ledger": "L0189",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one EARTH-burst impact, heavy rock slabs bursting out of one point in all directions, round and radial (looking straight down onto the eruption, so there is no up and no down), centred, on a pure solid black background in every frame (black stays black, no vignette, no ground plane, no haze filling the frame). Frame 1: a small bright golden point in the centre. Frames 2-4: thick angular wedge-shaped rock slabs punch outward from the centre like the petals of a stone flower. Frames 5-7, the peak: a big bold star of eight or nine chunky faceted rock slabs of different sizes thrusting outward, flat sunlit sandstone faces in bright ochre and pale cream with hard dark ink cracks, glowing gold light in the gaps at their roots, small square stone chips flying and round puffs of pale tan dust between the slabs, filling about 75 percent of the frame. Frames 8-11: the slabs break into smaller tumbling angular stone blocks flying outward, dust puffs spread. Frames 12-15: only a few small stone chips and thin dust, fading. Frame 16: completely black, nothing left. Every rock stays inside the frame with an empty black margin on all four sides in every frame. Same camera, same centre, smooth continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges, very bright high-contrast ochre, cream and gold. No flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/earth_burst_a.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "light_burst",
+   "file": "assets/tex/fx/light_burst_sheet.webp",
+   "listed": true,
+   "chosen": "b",
+   "why": "bold star with a thick gold halo",
+   "retries": 1,
+   "credits": 2.5,
+   "finish": {},
+   "grid": "4x4",
+   "frames": 16,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     1.3,
+     9.9,
+     27.5,
+     46.8,
+     73.1,
+     81.4,
+     72.8,
+     46.8,
+     38.0,
+     15.4,
+     7.2,
+     2.9,
+     1.4,
+     0.6,
+     0.1,
+     0.0
+    ],
+    "peakFrame": 6,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 72672,
+    "gpuMB": 5.59
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "df31a574-24d0-40a7-b2ec-f19f4ed2fdda",
+     "ledger": "L0216",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one LIGHT-burst impact, a blinding star flash with a halo ring, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a small white-hot star point in the centre. Frames 2-4: straight needle-sharp light rays stab outward in all directions, eight long ones and eight short ones, from a white-hot core, and one crisp thin golden halo ring opens around it. Frames 5-7, the peak: a big bold sixteen-point star of tapering rays, white in the middle and warm gold at the tips, the halo ring now wide and bright with small diamond-shaped glints sitting on it, black gaps between the rays, the whole effect about 60 percent of the frame width with a wide empty black margin around it. Frames 8-11: the core goes dark, the rays detach and fly outward as separate thin golden needles, the halo ring gets thinner and breaks into arcs. Frames 12-15: only a few small four-point twinkles, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, smooth continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges, very bright high-contrast white, pale cream and gold leaf. No flames, no smoke, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/light_burst_a.gif",
+     "rejected": "halo and rays too thin on grass, looks like a compass"
+    },
+    {
+     "take": "b",
+     "job": "cc1c94cd-e5d2-4fd5-bb91-d481c7548c1d",
+     "ledger": "L0270",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one LIGHT-burst impact, a blinding star flash with a thick golden halo ring, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a white-hot star point in the centre. Frames 2-4: thick tapering light rays stab outward in all directions from a round white-hot core, and one broad golden halo ring opens around it. Frames 5-7, the peak: a big bold star of about eighteen tapering rays of clearly uneven length and thickness, wide at the core and needle-sharp at the tip, solid white inside and warm gold along the edges, breaking through a broad glowing gold halo ring painted with one wide brush stroke, and a second thin ring outside it; many small square flakes of gold leaf and slim feather-shaped light shards fly outward between the rays; black gaps between the rays; the whole effect is about 65 percent of the frame width with a wide empty black margin around it. Frames 8-9: the core shrinks, the rays detach and fly outward, still bright and thick, the halo ring widens. Frames 10-12: the halo ring breaks into arcs, the rays shrink to short gold needles, flakes and light feathers drift outward. Frames 13-15: only a few gold flakes and four-point twinkles, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, smooth continuous motion between frames. Hand-painted stylised arcade fighting-game effect, big bold ink-brush shapes with crisp edges, very bright high-contrast white, pale cream and gold leaf. No red, no compass, no sun face, no stripes. No flames, no smoke, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/light_burst_b.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "spirit_burst",
+   "file": "assets/tex/fx/spirit_burst_sheet.webp",
+   "listed": true,
+   "chosen": "c",
+   "why": "one brush stroke closes to a ring, ink drops fly off, wisps inside; the only take that cannot be mistaken for the wind",
+   "retries": 2,
+   "credits": 3.75,
+   "finish": {},
+   "grid": "4x4",
+   "frames": 16,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     0.2,
+     11.5,
+     27.1,
+     43.8,
+     53.6,
+     48.1,
+     31.7,
+     16.6,
+     12.4,
+     6.7,
+     3.0,
+     1.7,
+     0.7,
+     0.2,
+     0.0,
+     0.0
+    ],
+    "peakFrame": 5,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 65048,
+    "gpuMB": 5.59
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "e169966e-7027-4bf7-8e49-b76943a8ce59",
+     "ledger": "L0216",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one SPIRIT-burst impact, long flowing brush-stroke ribbons of glowing energy bursting from one point, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a small white point in the centre. Frames 2-4: six ribbons shoot out of the centre in all directions, each one a single sweeping stroke of a wide dry calligraphy brush, with visible bristle streaks. Frames 5-7, the peak: big bold S-curved ribbons of light that swell and taper and curl over at their ends, white-hot along the middle, glowing turquoise body, violet split bristle ends, crossing over each other, with a few round floating wisp lights between them, black gaps between the strokes, the whole effect about 60 percent of the frame width with a wide empty black margin around it. Frames 8-11: the ribbons drift outward and unravel into separate thin bristle lines, the centre goes dark. Frames 12-15: only a few small round wisp lights and short thin strokes, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, smooth continuous motion between frames. Hand-painted stylised arcade fighting-game effect, abstract ink-brush strokes made of light with crisp dry-brush edges, very bright high-contrast white, turquoise and violet. The strokes are pure abstract motion, not writing. No flames, no faces, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/spirit_burst_a.gif",
+     "rejected": "same pinwheel shape as the wind"
+    },
+    {
+     "take": "b",
+     "job": "60efd1dd-5932-4cb7-8226-ec75d1598d63",
+     "ledger": "L0270",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one SPIRIT-burst impact, a great round brush stroke of glowing energy with long wavy ribbon tails, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a small white point in the centre. Frames 2-4: one wide dry ink brush made of light sweeps around the centre in one fast stroke and paints a thick open ring, with visible bristle streaks and a torn split end. Frames 5-7, the peak: the big bold brush ring glows turquoise with a white-hot spine and violet frayed bristle edges; four long silk-like ribbons with several gentle waves in them, like rippling banners, stream straight outward through the ring, and five round will-o'-wisp lights with short teardrop tails float around it; the middle of the ring is empty and black; the whole effect is about 65 percent of the frame width with a wide empty black margin around it. Frames 8-11: the ring opens and unravels into separate thin bristle lines, the ribbons drift outward and get thinner, the wisp lights float away. Frames 12-15: only a few small round wisp lights, fading. Frame 16: completely black, nothing left. It is a ring with waves, not a pinwheel, not a spiral, not a flower. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, smooth continuous motion between frames. Hand-painted stylised arcade fighting-game effect, abstract ink-brush strokes made of light with crisp dry-brush edges, very bright high-contrast white, turquoise and violet. The strokes are pure abstract motion, not writing. No flames, no faces, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/spirit_burst_b.gif",
+     "rejected": "side ribbons too weak, touches the frame edge"
+    },
+    {
+     "take": "c",
+     "job": "1a0507c8-12a7-4bcb-9dad-37ed0c83061b",
+     "ledger": "L0281",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one SPIRIT-burst impact, a great round ink-brush ring of glowing energy that bursts open, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a small white-hot point in the centre. Frames 2-3: one very wide dry ink brush made of light sweeps around the centre in one fast stroke and paints a thick open ring with visible bristle streaks and a torn split end. Frames 4-7, the peak: the big bold brush ring glows turquoise with a white-hot spine and violet frayed bristle edges, and all around its outer rim wet ink is thrown outward in every direction as about sixteen bold tapered brush flicks and round ink drops made of turquoise and violet light, evenly spread around the whole circle; six bright round will-o'-wisp lights with short curved tails circle inside the ring; the whole effect is about 60 percent of the frame width with a wide empty black margin around it. Frames 8-11: the ring widens and unravels into separate thin bristle lines, the brush flicks and drops fly further out and shrink, the wisp lights float. Frames 12-15: only a few small round wisp lights and drops, fading. Frame 16: completely black, nothing left. It is a round ring with thrown ink, not a pinwheel, not a flower, no long ribbons, no lines reaching the sides. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, smooth continuous motion between frames. Hand-painted stylised arcade fighting-game effect, abstract ink-brush strokes made of light with crisp dry-brush edges, very bright high-contrast white, turquoise and violet. The strokes are pure abstract motion, not writing. No flames, no faces, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/spirit_burst_c.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "steel_burst",
+   "file": "assets/tex/fx/steel_burst_sheet.webp",
+   "listed": true,
+   "chosen": "b",
+   "why": "two heavy crossing cuts, orange sparks, metal chips",
+   "retries": 1,
+   "credits": 2.5,
+   "finish": {
+    "keep": 12
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     9.2,
+     16.6,
+     28.5,
+     47.9,
+     62.7,
+     60.7,
+     46.3,
+     29.2,
+     21.9,
+     12.3,
+     5.6,
+     0.0
+    ],
+    "peakFrame": 5,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 67326,
+    "gpuMB": 4.19
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "d134bcea-dd8c-4a67-af28-3c9c24005a11",
+     "ledger": "L0216",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one STEEL-burst impact, two razor-sharp blade slashes crossing in a big X with a shower of metal sparks, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a small white-hot point in the centre. Frames 2-3: the first long, almost straight slash arc cuts diagonally through the centre. Frame 4: the second slash cuts across it the other way, making an X. Frames 5-7, the peak: the big bold X of two silver-white slash strokes, each one thick in the middle and needle-thin at both ends, cold steel-blue edges, a white-hot flash where they cross, and dozens of short straight bright orange sparks spraying outward in all directions from the crossing point together with a few small angular silver metal splinters, black gaps between everything, the whole effect about 60 percent of the frame width with a wide empty black margin around it. Frames 8-11: the slashes shrink to thin lines and split along their length, the orange sparks fly further out and get shorter. Frames 12-15: only a few small orange spark dashes, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges, very bright high-contrast white, silver, steel blue and orange. No swords, no weapons visible, only the light trails. No flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/steel_burst_a.gif",
+     "rejected": "cuts too thin on grass"
+    },
+    {
+     "take": "b",
+     "job": "2a6bcbed-5b6a-4648-99c9-649e41907d8a",
+     "ledger": "L0270",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one STEEL-burst impact, two huge thick blade slashes crossing in a big X with a heavy shower of metal sparks, seen from the front, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a white-hot flash in the centre. Frame 2: the first huge slash cuts diagonally through the centre. Frame 3: the second slash cuts across it the other way. Frames 4-7, the peak: a massive bold X of two broad crescent-edged slash strokes, each one very thick and solid in the middle, almost one sixth of the frame wide, tapering to needle points at both ends, solid white body with polished silver and steel-blue brush-stroke edges, a big white-hot flash where they cross, and about forty thick straight glowing orange spark streaks spraying outward in all directions like metal on a grindstone, plus eight chunky angular silver steel splinters, black gaps between everything; the whole effect is about 65 percent of the frame width with a wide empty black margin around it. Frames 8-11: both slashes split along their length into silver slivers and shrink, the orange sparks fly further out and get shorter. Frames 12-15: only a few orange spark dashes, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, continuous motion between frames. Hand-painted stylised arcade fighting-game effect, big heavy ink-brush shapes with crisp edges, very bright high-contrast white, silver, steel blue and bright orange. No thin hairlines. No swords, no weapons visible, only the light trails. No flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/steel_burst_b.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "ice_burst",
+   "file": "assets/tex/fx/ice_burst_sheet.webp",
+   "listed": true,
+   "chosen": "a",
+   "why": "first take: crystal star grows, cracks at f8, shatters",
+   "retries": 0,
+   "credits": 1.25,
+   "finish": {},
+   "grid": "4x4",
+   "frames": 16,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     0.3,
+     4.1,
+     11.4,
+     24.1,
+     38.3,
+     52.0,
+     60.5,
+     63.3,
+     46.6,
+     30.2,
+     12.0,
+     3.7,
+     1.3,
+     0.2,
+     0.0,
+     0.0
+    ],
+    "peakFrame": 8,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 67316,
+    "gpuMB": 5.59
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "0098386b-4284-45a0-b43c-1a4a989bffac",
+     "ledger": "L0216",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one ICE-burst impact, sharp ice crystals growing out of one point and then shattering, round and radial with no up and no down, centred, on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a small white-blue point in the centre. Frames 2-4: thick six-sided ice crystal spikes stab outward from the centre in all directions, growing longer. Frames 5-7, the peak: a big bold star of ten chunky faceted ice crystals of different lengths, hard flat facets in white, pale cyan and clear light blue, sharp pointed tips, bright white edge lines, frost needles between them, black gaps between the crystals, the whole effect about 60 percent of the frame width with a wide empty black margin around it. Frame 8: white crack lines run through all crystals. Frames 9-11: the crystals shatter into many separate angular glassy shards flying outward with glittering snow dust, the centre goes dark. Frames 12-15: only a few small shards and snow specks, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, smooth continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges, very bright high-contrast white, pale cyan and ice blue. No flames, no water drops, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/ice_burst_a.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "imp_burst",
+   "file": "assets/tex/fx/imp_burst_sheet.webp",
+   "listed": false,
+   "chosen": "a",
+   "why": "first take: white shock star that opens in the middle; mid tones raised (lift 0.78). NOT listed in flipbooks.json, see memory",
+   "retries": 0,
+   "credits": 1.25,
+   "finish": {
+    "grey": true,
+    "lift": 0.78,
+    "keep": 12
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     0.9,
+     5.2,
+     15.8,
+     29.5,
+     39.2,
+     37.4,
+     26.7,
+     14.8,
+     11.7,
+     5.6,
+     2.1,
+     0.0
+    ],
+    "peakFrame": 5,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 42564,
+    "gpuMB": 4.19
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "776b12b9-10ad-426c-ae29-fee110bd9a61",
+     "ledger": "L0253",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one heavy arcade IMPACT shock burst with a hollow centre, seen from the front, centred, strictly greyscale (only white and greys, no colour at all), on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). Frame 1: a small white flash in the centre. Frames 2-3: the flash snaps open into a thick jagged ring. Frames 4-6, the peak: a big bold hollow crown of about twenty chunky tapered impact spikes pointing outward, uneven in length and width, thick at the inner end and needle-sharp at the tip, white on their inner edge and light grey along the body like dry ink-brush strokes, with one thin perfectly round shock ring just outside them; the whole middle is empty and black; the effect is about 65 percent of the frame width with a wide empty black margin around it. Frames 7-10: the spikes detach from the ring, fly outward, get thinner and darker grey, a few small angular chips fly with them, the shock ring gets thin. Frames 11-15: only thin grey slivers and tiny chips, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera, same centre, fast punchy continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges and black gaps. No colour, no flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/imp_burst_a.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "imp_crack",
+   "file": "assets/tex/fx/imp_crack_sheet.webp",
+   "listed": true,
+   "chosen": "b",
+   "why": "broken plates with light in the cracks; alpha and normal blend so that the plates stay solid, mid tones raised (lift 0.68)",
+   "retries": 1,
+   "credits": 2.5,
+   "finish": {
+    "grey": true,
+    "fps": 20,
+    "matte": 3,
+    "lift": 0.68
+   },
+   "grid": "4x4",
+   "frames": 16,
+   "fps": 20.0,
+   "blend": "normal",
+   "measured": {
+    "meanPerFrame": [
+     12.3,
+     17.7,
+     30.5,
+     51.2,
+     67.6,
+     83.3,
+     90.1,
+     79.0,
+     67.9,
+     42.6,
+     19.3,
+     3.7,
+     1.2,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "peakFrame": 7,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 153498,
+    "gpuMB": 5.59
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "3c545698-8563-4746-b3ee-b76bcde24338",
+     "ledger": "L0253",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one GROUND-CRACK impact seen from straight above, glowing cracks splitting the ground outward from one point, centred, strictly greyscale (only white and greys, no colour at all), on a pure solid black background in every frame (the ground itself is not drawn, black stays black, no vignette, no haze filling the frame). Frame 1: a small white flash in the centre. Frames 2-4: nine thick jagged cracks tear outward from the centre in all directions, sharp angular corners, wide at the centre and thin at the end. Frames 5-7, the peak: a big bold web of branching cracks, white-hot light inside the wide cracks and light grey glow at their edges, thinner side cracks linking them into broken plates, a ring of angular broken stone plates with light grey edges around the centre, small stone chips thrown out; the effect is about 65 percent of the frame width with a wide empty black margin around it. Frames 8-12: the light inside the cracks cools from white to grey from the outside in, the cracks get thinner, chips settle. Frames 13-15: only faint thin grey crack lines near the centre, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera straight above, same centre, continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges and black gaps. No colour, no lightning, no flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/imp_crack_a.gif",
+     "rejected": "thin branching lines, reads as a neuron and not as broken ground"
+    },
+    {
+     "take": "b",
+     "job": "da7d3183-f512-4f2d-ba6e-0e8180d5e52a",
+     "ledger": "L0281",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one GROUND-SMASH impact seen from straight above, a stone floor shattering outward from one point, centred, strictly greyscale (only white and greys, no colour at all), on a pure solid black background in every frame (the unbroken floor is not drawn, black stays black, no vignette, no haze filling the frame). Frame 1: a white flash in the centre. Frames 2-3: the floor breaks: a small ring of angular stone plates appears around the centre with white light shining up through wide straight gaps between them. Frames 4-7, the peak: a big bold round crater of about twenty-five heavy angular broken stone plates, small ones near the centre and large ones further out, each plate a flat light-grey polygon with a brighter chipped edge, tilted up and pushed outward, wide jagged gaps between the plates filled with white-hot light, a few sharp cracks reaching out past the crater, square stone chips thrown outward; the whole effect is about 65 percent of the frame width with a wide empty black margin around it. Frames 8-11: the light in the gaps cools from white to dark grey, the plates sink back and get darker. Frames 12-15: only faint grey plate outlines and a few chips, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera straight above, same centre, continuous motion between frames. Hand-painted stylised arcade fighting-game effect, heavy bold ink-brush shapes with crisp edges. No colour, no lightning, no thin branching lines, no flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/imp_crack_b.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "imp_freeze",
+   "file": "assets/tex/fx/imp_freeze_sheet.webp",
+   "listed": true,
+   "chosen": "a",
+   "why": "first take: ring of frost ferns that breaks up",
+   "retries": 0,
+   "credits": 1.25,
+   "finish": {
+    "grey": true,
+    "fps": 20
+   },
+   "grid": "4x4",
+   "frames": 16,
+   "fps": 20.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     1.0,
+     4.3,
+     9.6,
+     18.2,
+     26.0,
+     33.2,
+     35.4,
+     36.1,
+     35.3,
+     34.1,
+     26.7,
+     16.3,
+     8.5,
+     2.0,
+     0.2,
+     0.0
+    ],
+    "peakFrame": 8,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 83940,
+    "gpuMB": 5.59
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "e3db1594-8ce0-496a-b649-e5c1ddfa1c49",
+     "ledger": "L0253",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one TIME-FREEZE shockwave spreading over the ground, seen from straight above, a ring of frost growing outward, centred, strictly greyscale (only white and greys, no colour at all), on a pure solid black background in every frame (the ground itself is not drawn, black stays black, no vignette, no haze filling the frame). Frame 1: a small white flash in the centre. Frames 2-4: a crisp bright circle opens around the centre and feathery frost needles grow outward from it like fern leaves. Frames 5-7, the peak: a big bold round frost wreath, a wide bright ring made of branching angular frost feathers pointing outward, white along their spines and light grey on their side needles, with a few thin straight shards standing inside, the middle mostly empty and black; the effect is about 65 percent of the frame width with a wide empty black margin around it. Frames 8-10: everything stands still for a moment, fine white crack lines jump across the wreath. Frames 11-13: the wreath breaks into many small angular pieces and snow dust drifting outward, getting darker grey. Frames 14-15: only a few tiny specks, fading. Frame 16: completely black, nothing left. Nothing ever comes near the frame edge, in any frame. Same camera straight above, same centre, continuous motion between frames. Hand-painted stylised arcade fighting-game effect, bold ink-brush shapes with crisp edges and black gaps. No colour, no flames, no people, no animals, no numbers, no clock, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/imp_freeze_a.gif",
+     "chosen": true
+    }
+   ]
+  },
+  {
+   "id": "hit_spark",
+   "file": "assets/tex/fx/hit_spark_sheet.webp",
+   "listed": true,
+   "chosen": "a",
+   "why": "first take: jagged star, already large in frame 1, because the particle shrinks and fades early",
+   "retries": 0,
+   "credits": 1.25,
+   "finish": {
+    "grey": true,
+    "keep": 12
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 25.0,
+   "blend": "additive",
+   "measured": {
+    "meanPerFrame": [
+     29.0,
+     51.1,
+     63.5,
+     44.0,
+     39.5,
+     25.5,
+     16.7,
+     10.6,
+     7.0,
+     2.9,
+     0.9,
+     0.0
+    ],
+    "peakFrame": 3,
+    "lastFrameMean": 0.0,
+    "edgeTouchPctMax": 0.0,
+    "bytes": 28056,
+    "gpuMB": 4.19
+   },
+   "takes": [
+    {
+     "take": "a",
+     "job": "6c92ce5b-0f60-4e5c-b4b4-3e9eb732091b",
+     "ledger": "L0253",
+     "credits": 1.25,
+     "prompt": "Game visual effect sprite animation, 16 frames, one classic arcade fighting-game HIT SPARK for a punch or a kick, seen from the front, centred, strictly greyscale (only white and greys, no colour at all), on a pure solid black background in every frame (black stays black, no vignette, no ground, no haze filling the frame). It must hit at once: Frame 1 already shows a big solid white eight-point impact star with uneven chunky points, about half of the frame width. Frames 2-3, the peak: the star snaps out to its full size, about 65 percent of the frame width, with a solid white heart, thick wedge-shaped points of clearly different lengths and light grey brush-stroke tips. Frames 4-6: a star-shaped black hole opens in the middle so that only a jagged hollow star outline is left, and short thick spark dashes shoot outward from every point. Frames 7-10: the outline breaks into separate wedge slivers flying outward, the dashes get shorter. Frames 11-15: only a few small grey dashes, fading. Frame 16: completely black, nothing left. A wide empty black margin stays around the effect, nothing ever comes near the frame edge, in any frame. Same camera, same centre, very fast punchy continuous motion between frames. Hand-painted stylised arcade effect, simple bold ink-brush shapes that stay readable when drawn very small, crisp edges. No colour, no thin hairlines, no flames, no people, no animals, no text, no letters, no symbols, no logo, no watermark.",
+     "raw": "tools/pipeline/.work/inbox/stage2b/effects/hit_spark_a.gif",
+     "chosen": true
+    }
+   ]
+  }
+ ]
+}

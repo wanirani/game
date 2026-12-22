@@ -321,7 +321,7 @@ export function paintGeneric(g, uv, o) {
   const drape = (x, y, w, h, back) => {
     soft(x, y + h * 0.55, 22, h * 0.6, fLo, 0.36 * fA); soft(x + w, y + h * 0.55, 22, h * 0.6, fLo, 0.36 * fA);
     if (back) { for (const m of [0.27, 0.73]) soft(x + w * m, y + h * 0.26, 24, 22, WHITE, 0.17 * sun); soft(x + w * 0.5, y + h * 0.42, 7, 46, fLo, 0.22); soft(x + w * 0.5, y + h * 0.72, 34, 13, fLo, 0.18); }
-    else { soft(x + w * 0.32, y + h * 0.29, 24, 20, WHITE, 0.22 * sun); soft(x + w * 0.68, y + h * 0.29, 22, 18, WHITE, 0.17 * sun); soft(x + w * 0.5, y + h * 0.36, 5, 20, fLo, 0.18); for (const m of [0.3, 0.7]) soft(x + w * m, y + h * 0.42, 24, 6, fLo, 0.22); }
+    else { soft(x + w * 0.32, y + h * 0.29, 24, 20, WHITE, 0.22 * sun); soft(x + w * 0.68, y + h * 0.29, 22, 18, WHITE, 0.17 * sun); soft(x + w * 0.5, y + h * 0.32, 8, 15, fLo, 0.09); for (const m of [-1, 1]) soft(x + w * (0.5 + m * 0.24), y + h * 0.415, 18, 6, fLo, 0.17, m * -0.2); }      // 가운데 골과 가슴 밑이 만나면 흰 옷에 십자가 보인다
     const X = (t, s) => (s ? x + w * (1 - t) : x + w * t), Y = (t) => y + h * t;
     for (const s of [0, 1]) {
       const g1 = s ? -1 : 1;

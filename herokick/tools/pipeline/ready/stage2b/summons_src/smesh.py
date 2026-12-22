@@ -4,7 +4,8 @@ import json, struct
 import numpy as np
 
 class Part:
-    def __init__(s, name, pivot=(0, 0, 0), parent=None):
+    def __init__(s, name, pivot=(0, 0, 0), parent=None, share=None):
+        s.share = share                              # 다른 Part 의 이름: 그 메시를 같이 쓴다 (자리만 다르다)
         s.name, s.pivot, s.parent = name, np.array(pivot, float), parent
         s.P, s.UV, s.M, s.S = [], [], [], []       # 삼각형마다: 세 점(월드) · 세 uv · 재질 · 부드럽게 할 각(도)
         s.N = []                                    # 삼각형마다: 미리 정한 법선 세 개 또는 None
@@ -50,6 +51,7 @@ def write_glb(path, parts, mats, image=None, root='root'):
         nd = {'name': p.name}
         if np.abs(t).max() > 1e-9: nd['translation'] = [round(float(x), 5) for x in t]
         N.append(nd); (N[names[p.parent]] if par is not None else N[0]).setdefault('children', []).append(names[p.name])
+        if p.share: nd['mesh'] = ('share', p.share); continue
         if not p.P: continue
         P = np.array(p.P); UV = np.array(p.UV, float); S = np.array(p.S, float); nr = corner_normals(P, S)
         for i, n in enumerate(p.N):
@@ -59,12 +61,14 @@ def write_glb(path, parts, mats, image=None, root='root'):
             sel = np.array([x == m for x in p.M])
             if not sel.any(): continue
             pos = (P[sel].reshape(-1, 3) - p.pivot); uv = UV[sel].reshape(-1, 2); n = nr[sel].reshape(-1, 3)
-            key = np.concatenate([np.round(pos * 1e5), np.round(uv * 16384), np.round(n * 100)], 1).astype(np.int64)
+            key = np.concatenate([np.round(pos * 1e5), np.round(uv * 16384), np.round(n * 40)], 1).astype(np.int64)
             _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
             at = {'POSITION': add(pos[first].astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': add(n[first].astype('<f4'), 5126, 'VEC3', 34962)}
             if mats[m].get('tex'): at['TEXCOORD_0'] = add(uv[first].astype('<f4'), 5126, 'VEC2', 34962)
             prims.append({'attributes': at, 'indices': add(inv.astype('<u4').reshape(-1), 5125, 'SCALAR', 34963), 'material': order.index(m)})
         M.append({'name': p.name, 'primitives': prims}); nd['mesh'] = len(M) - 1
+    for n in N:
+        if isinstance(n.get('mesh'), tuple): n['mesh'] = N[names[n['mesh'][1]]]['mesh']
     mat = []
     for k in order:
         o = mats[k]; q = {'metallicFactor': 0, 'roughnessFactor': o.get('rough', .85)}

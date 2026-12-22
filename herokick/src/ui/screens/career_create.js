@@ -76,6 +76,7 @@ function startScreen(ui, seed) {
         const x = randomDraft(`${seed}.${i}`);
         row.appendChild(figure(x.look, kitOf(null), { h: x.h, build: buildOf(x.h, x.w), ruler: false }));
       });
+      for (const v of row.children) v.setAttribute('viewBox', '34 0 140 420');      // 세 사람이 카드의 너비에 모두 들게 옆의 빈자리를 자른다
       const tx = el('div', 'cr-start-text', own);
       el('div', 'cr-start-title', tx, t('career.make.free'));
       el('div', 'cr-start-desc', tx, t('career.make.free.note'));
@@ -403,7 +404,8 @@ export function lookRows(ui, kit, main, look, onChange) {
 function lookStep(ui, d) {
   return step(ui, 5, d, t('career.make.s5'), ({ kit, main, draw, next, note }) => {
     note.textContent = t('career.make.look.note');
-    lookRows(ui, kit, main, d.look, () => draw(d));
+    lookRows(ui, kit, main, d.look, (key) => draw(d, undefined, key !== 'boots'));      // 얼굴과 머리는 가까이에서, 축구화는 온몸으로 본다
+    draw(d, undefined, true);
     next();
   }, { focus: 'skin' });
 }
@@ -512,6 +514,7 @@ function clubStep(ui, d, clubs, pick) {
       frame(ui, kit, { title: t('career.make.club'), sub: LEAGUES[0].ko });
       const body = el('div', 'cr-make-body', panel);
       const main = plate(body, 'cr-make-main cr-clubs');
+      let now = pick;
       const draw = stage(body, d, getClub(pick));
       clubs.forEach((c) => {
         const club = getClub(c.id);
@@ -523,10 +526,12 @@ function clubStep(ui, d, clubs, pick) {
         el('div', 'cr-clubcard-nick', tx, club.nick);
         const ln = el('div', 'cr-clubcard-line', tx);
         chip(ln, 'rank', t('career.offer.rank', { n: c.rank }));
-        kit.item(b, { key: 'c.' + c.id, onFocus: () => draw(d, club), onActivate: () => ({ go: 'next', club: c.id }), sfx: 'ui_start' });
+        // 손가락은 첫 누름에 그 팀의 옷을 입어 보고, 두 번째 누름이나 아래의 단추로 정한다 (팀 고르기 카드와 같다)
+        kit.item(b, { key: 'c.' + c.id, tapFirst: true, onFocus: () => { now = c.id; draw(d, club); }, onActivate: () => ({ go: 'next', club: c.id }), sfx: 'ui_start' });
       });
       const foot = el('div', 'cr-foot', panel);
       el('div', 'cr-foot-note', foot, t('career.make.club.note'));
+      button(kit, foot, t('career.make.club.go'), { key: 'go', main: true, onActivate: () => ({ go: 'next', club: now }), sfx: 'ui_start' });
     },
   });
 }

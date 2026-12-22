@@ -12,7 +12,7 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 225 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 225 · 어긋남 0` 이다.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 226 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 226 · 어긋남 0` 이다.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
@@ -2169,7 +2169,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 
 ### 넣은 뒤에 보는 것 (G)
 
-`hookup_check.mjs --apply` 의 수는 지금 모두 **225** 이다(G5 까지. 아래 표들의 118 · 139 · 211 · 217 은 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
+`hookup_check.mjs --apply` 의 수는 지금 모두 **226** 이다(G6 까지. 아래 표들의 118 · 139 · 211 · 217 · 225 는 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
 `generic_shots.mjs` 는 이제 열 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
 
 | 무엇 | 명령 | 사본에서 잰 값 |
@@ -3029,8 +3029,8 @@ function live(ui, svg, p, club, what, build, prev) {
   return svg;
 }
 const buildFor = (p) => p.build || buildOf(p.h, p.w);
-/** 선수의 흉상: 경기의 그 몸으로. p = { look, h, w, role, no, name, nameEn } 또는 PlayerDef, club = 구단 | null */
-export function face(ui, p, club) { const b = buildFor(p); return live(ui, bust(p.look, kitOf(club), { build: b }), p, club, 'bust', b); }
+/** 선수의 흉상: 경기의 그 몸으로. p = { look, h, w, role, no, name, nameEn } 또는 PlayerDef, club = 구단 | null, prev = 앞에 있던 흉상 */
+export function face(ui, p, club, { prev = null } = {}) { const b = buildFor(p); return live(ui, bust(p.look, kitOf(club), { build: b }), p, club, 'bust', b, prev); }
 /** 선수의 온몸. opts = { ruler, prev: 앞에 있던 그림 } */
 export function person(ui, p, club, { ruler = true, prev = null } = {}) { const b = buildFor(p); return live(ui, figure(p.look, kitOf(club), { h: p.h, build: b, ruler }), p, club, 'body', b, prev); }
 
@@ -3340,16 +3340,21 @@ function stage(ui, parent, d, club) {
 
 ### G3-48 `src/ui/screens/career_create.js` `stage` 의 `draw`
 
-왜: 위와 같다.
+왜: 위와 같다. 외형을 고르는 걸음에서는 얼굴과 머리가 보이게 흉상으로 당겨 세운다(`near`). 온몸에서는 얼굴이 손톱만 해서 무엇이 바뀌었는지 보이지 않았다. 축구화를 고르면 온몸으로 돌아온다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
 
 ```js 지금
+  const draw = (x, c = club) => {
     fig.textContent = '';
     fig.appendChild(figure(x.look, kitOf(c), { h: x.h, build: buildOf(x.h, x.w) }));
 ```
 
 ```js 바꿈
-    fig.replaceChildren(person(ui, { ...x, look: { ...x.look } }, c, { prev: fig.firstChild }));
+  const draw = (x, c = club, near = false) => {
+    const me = { ...x, look: { ...x.look } }, prev = fig.classList.contains('cr-stage-near') === near ? fig.firstChild : null;
+    fig.classList.toggle('cr-stage-near', near);
+    fig.replaceChildren(near ? faceOf(ui, me, c, { prev }) : person(ui, me, c, { prev }));
+    if (near) fig.firstChild.setAttribute('preserveAspectRatio', 'xMidYMax meet');
 ```
 
 ### G3-49 `src/ui/screens/career_create.js` `step`
@@ -3983,3 +3988,25 @@ const MARGIN_CODE = 50 * KB;
 하지 않은 것: V2 – V7. 줄이 없는 단계는 지금의 흙 구장이다. T2 의 구경꾼(50–500명)은 아래쪽이 T1 보다 적다. V2 를 만들 때 다시 정한다. 태블릿에서 초당 화면 수는 재지 않았다.
 
 <!-- generic-ground 끝 -->
+
+<!-- finish-look 시작 -->
+
+## G6. 손가락으로 끝까지 돌며 고친 것
+
+담당: finish-look. G5 다음에 넣는다. 토막 1개다. 나머지는 도전 모드의 파일을 바로 고쳤거나 앞 절의 토막(G3-25 · G3-48)을 다시 썼다.
+
+### G6-01 `src/ui/screens/loading.js` `build` 의 배경 그림
+
+왜: '둔산동 학교 운동장' 이라고 적힌 로딩 화면 뒤에 조명이 켜진 만원 경기장 그림이 있었다. 구장에 줄이 있는 도전 모드 경기는 동네 운동장 그림(`ui/bg_career.webp`)을 쓴다. 허브와 경기 앞 화면이 이미 쓰는 그림이라 더 받지 않는다. 영웅 경기는 지금 그대로다.
+시험: 로딩 그림, `hooked_proof.mjs play`.
+
+```js 지금
+  if (K) K.art(ui.ctx, root, cfg ? 'hero_walkout' : '');
+```
+
+```js 바꿈
+  const at = cfg && params.intent.context && params.intent.context.venue;
+  if (K) K.art(ui.ctx, root, !cfg ? '' : at && at.name ? 'career' : 'hero_walkout');
+```
+
+<!-- finish-look 끝 -->

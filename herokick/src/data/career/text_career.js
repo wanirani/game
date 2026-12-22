@@ -38,7 +38,7 @@ export const TEXT_CAREER = {
   'career.make.max': '한 능력치에 15점까지 줄 수 있고, 시작할 때는 60이 최고입니다',
   'career.make.src.role': '포지션', 'career.make.src.height': '키', 'career.make.src.weight': '몸무게', 'career.make.src.foot': '주발',
   'career.make.done': '이 선수로 시작', 'career.make.edit': '더 고치기',
-  'career.make.club': '첫 팀을 고르세요', 'career.make.club.note': '전국 여덟 동네 팀이 겨루는 조기축구 리그입니다',
+  'career.make.club': '첫 팀을 고르세요', 'career.make.club.note': '전국 여덟 동네 팀이 겨루는 조기축구 리그입니다', 'career.make.club.go': '이 팀으로 시작',
   'career.make.quit': '만들던 선수를 버릴까요?',
 
   'career.look.skin': '피부 톤', 'career.look.skin.n': '피부 톤 {n}', 'career.look.hair': '머리 모양', 'career.look.hairCol': '머리 색', 'career.look.boots': '축구화',

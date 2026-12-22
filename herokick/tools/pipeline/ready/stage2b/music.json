@@ -1,0 +1,469 @@
+{
+ "part": "music",
+ "date": "2026-12-22",
+ "cap": 42,
+ "credits": 21.08,
+ "ledger": [
+  "L0186",
+  "L0187",
+  "L0188",
+  "L0193",
+  "L0194",
+  "L0229",
+  "L0230"
+ ],
+ "engineTest": {
+  "prompt": "Hot-blooded instrumental theme for an arcade fighting soccer video game match. 140 BPM, 4/4, A minor pentatonic. Full energy from the very first beat, no intro, no fade in. Punchy live rock drum kit with heavy kick and snare, big deep Korean buk drum accents, distorted electric guitar power chords and a driving picked electric bass in steady eighth notes. The lead melody is played by Korean traditional instruments: a bright reedy taepyeongso horn and a daegeum bamboo flute in short heroic call and response phrases, answered by plucked gayageum riffs. Gaps between the phrases, warm punchy mix, few cymbals, no crash wash, no shaker. Constant tempo, steady loopable groove, no breakdown, no fade out. Purely instrumental, no vocals, no choir, no chant.",
+  "params": {
+   "duration": 20
+  },
+  "quotes90s": {
+   "sonilo_music": 5.63,
+   "elevenlabs_music_v2": 5.76,
+   "elevenlabs_music_v2_5": 13.08
+  },
+  "rows": [
+   {
+    "model": "sonilo_music",
+    "job": "c2b6ce57-ca86-4c46-bf6c-b0e6f77bc80e",
+    "credits": 1.25,
+    "ledger": "L0186",
+    "raw": "tools/pipeline/.work/inbox/stage2b/music/test_match_a_sonilo.m4a",
+    "seen": "clear lead line 500-1000 Hz with bent pitches; own intro and ending (cut away later); 0-120 Hz -4.1 dB of the total, like the synth track -4.3"
+   },
+   {
+    "model": "elevenlabs_music_v2",
+    "job": "d977e51c-ebb3-46c7-96bd-7d0d31e889c3",
+    "credits": 1.28,
+    "ledger": "L0187",
+    "raw": "tools/pipeline/.work/inbox/stage2b/music/test_match_a_el2.mp3",
+    "params": {
+     "force_instrumental": true
+    },
+    "seen": "no visible lead melody, 0-120 Hz -1.6 dB of the total (sits on the body of the hit sounds)"
+   },
+   {
+    "model": "elevenlabs_music_v2_5",
+    "job": "c6e0cce1-8943-4ca3-9663-ca7846bd694c",
+    "credits": 2.91,
+    "ledger": "L0188",
+    "raw": "tools/pipeline/.work/inbox/stage2b/music/test_match_a_el25.mp3",
+    "params": {
+     "force_instrumental": true
+    },
+    "seen": "flat level wall (LRA 0.6), weak lead line, more than twice the price"
+   }
+  ],
+  "chosen": "sonilo_music"
+ },
+ "files": [
+  {
+   "file": "audio/music/match_a.mp3",
+   "bytes": 806400,
+   "sha1": "dff09e2da93873fe50ae18383794d1cf9aa71488",
+   "finish": {
+    "kbps": 80,
+    "sec": 80.571,
+    "target": -21.3,
+    "after": -21.3,
+    "peakDb": -7.3,
+    "limitDb": 0.0
+   },
+   "model": "sonilo_music",
+   "params": {
+    "duration": 110
+   },
+   "prompt": "Hot-blooded instrumental theme for an arcade fighting soccer video game match. 140 BPM, 4/4, A minor pentatonic. The full band hits together on the very first beat with the main riff, no intro, no build-up. Punchy live rock drum kit with heavy kick and snare, big deep Korean buk drum accents, tight electric guitar power chord riffs and a driving picked electric bass in steady eighth notes. The lead melody is played by Korean traditional instruments: a bright reedy taepyeongso horn and a daegeum bamboo flute in short heroic call and response phrases with expressive pitch bends, answered by plucked gayageum riffs. The band keeps the same driving energy all the way through in clear eight bar sections, always moving, no breakdown, no pause, no slow part. Warm punchy mix, tight closed hi-hat, very few cymbals. Purely instrumental, no vocals, no choir, no chant.",
+   "job": "452d0075-7483-497f-9944-d8ee0e45826a",
+   "credits": 6.88,
+   "ledger": "L0193",
+   "take": "1 of 1",
+   "raw": "tools/pipeline/.work/inbox/stage2b/music/match_a_t1_sonilo.m4a",
+   "bpm": 140,
+   "bars": 47,
+   "key": "E minor pentatonic (asked for A minor)",
+   "edit": {
+    "bar0": 0.0832,
+    "bars": "8-49,3-7",
+    "post": "highpass=f=32,equalizer=f=2400:t=q:w=0.7:g=-4,highshelf=f=7000:g=-4:t=q:w=0.7",
+    "overlap": "250,0.9,0.8"
+   },
+   "why": "tempo exactly 140, full band without a hole for 47 bars, lead reed from the first bar; own intro (3 bars) and ending (from bar 50) cut away",
+   "seam": {
+    "sec": 80.5714,
+    "samples": 3553200,
+    "expected": 3553200,
+    "tempo": [
+     140.0,
+     1.0
+    ],
+    "LUFS_LRA_TP": [
+     -21.3,
+     4.5,
+     -7.3
+    ],
+    "wrap": {
+     "max_step": 0.0255,
+     "step_99_9": 0.0549,
+     "preseam_hf_percentile": 61,
+     "rms_before": -24.2,
+     "rms_after": -24.2,
+     "band_jump": 3.53,
+     "band_jump_percentile": 93,
+     "band_diff": [
+      -0.7,
+      -2.3,
+      2.9,
+      10.9,
+      -3.6,
+      -0.8
+     ]
+    },
+    "wrap_onset_ms(±4 beats)": [
+     27.0,
+     0.1,
+     4.0,
+     18.9,
+     27.9,
+     0.4,
+     26.3,
+     19.2,
+     8.7
+    ],
+    "onset_ms_all_med/p90": [
+     4.3,
+     23.3
+    ],
+    "splice1@72.00s": {
+     "max_step": 0.0142,
+     "step_99_9": 0.0549,
+     "preseam_hf_percentile": 31,
+     "rms_before": -22.9,
+     "rms_after": -23.7,
+     "band_jump": 2.38,
+     "band_jump_percentile": 81,
+     "band_diff": [
+      -1.9,
+      0.8,
+      -2.7,
+      -3.6,
+      -3.5,
+      -1.8
+     ]
+    },
+    "bands": {
+     "0-120": -4.5,
+     "120-400": -5.2,
+     "400-1000": -8.2,
+     "1000-2500": -8.7,
+     "2500-4000": -14.5,
+     "4000-6000": -18.6,
+     "6000-10000": -22.0,
+     "10000-22050": -32.4
+    },
+    "first1s_vs_all": 0.2
+   }
+  },
+  {
+   "file": "audio/music/menu.mp3",
+   "bytes": 907755,
+   "sha1": "238655cc1bbdf2f2f784f8044d397290d5e9b65e",
+   "finish": {
+    "kbps": 80,
+    "sec": 90.709,
+    "target": -18.6,
+    "after": -19.0,
+    "peakDb": -6.6,
+    "limitDb": 0.0
+   },
+   "model": "sonilo_music",
+   "params": {
+    "duration": 110
+   },
+   "prompt": "Grand and energetic East Asian orchestral theme for the title and menu screens of a sports video game, with the drive of a live sports broadcast opening. 126 BPM, 4/4, D major pentatonic. The full ensemble hits together on the very first beat with the main theme, no intro, no build-up. A large group of deep Korean war drums and a punchy modern drum kit push a steady four on the floor pulse, strings play a fast eighth note ostinato, bold brass answers with short bright fanfare stabs, electric bass drives underneath. The heroic main melody is shared by a daegeum bamboo flute, a haegeum fiddle and French horns, with sparkling plucked gayageum runs between the phrases. Bright, confident, proud, festive, always moving forward in clear eight bar sections with steady energy, no breakdown, no pause, no slow part. Clean wide mix. Purely instrumental, no vocals, no choir, no chant.",
+   "job": "3deaf9b5-0ef0-4deb-8fe0-2b363c278c4d",
+   "credits": 6.88,
+   "ledger": "L0194",
+   "take": "1 of 1",
+   "raw": "tools/pipeline/.work/inbox/stage2b/music/menu_t1_sonilo.m4a",
+   "bpm": 127,
+   "bars": 48,
+   "key": "D major pentatonic",
+   "edit": {
+    "bar0": 0.432,
+    "bars": "16-47,0-15",
+    "post": "highpass=f=30",
+    "overlap": "150,2.4,0.9"
+   },
+   "why": "clean 8-bar sections; rotated so that the file starts with the full theme, not with the sparse drum opening (that now comes at 60 s)",
+   "seam": {
+    "sec": 90.7087,
+    "samples": 4000252,
+    "expected": 4000252,
+    "tempo": [
+     127.0,
+     1.0
+    ],
+    "LUFS_LRA_TP": [
+     -19.0,
+     4.3,
+     -6.6
+    ],
+    "wrap": {
+     "max_step": 0.0556,
+     "step_99_9": 0.0757,
+     "preseam_hf_percentile": 93,
+     "rms_before": -21.2,
+     "rms_after": -21.4,
+     "band_jump": 1.96,
+     "band_jump_percentile": 59,
+     "band_diff": [
+      4.7,
+      -0.2,
+      -5.5,
+      -0.9,
+      -0.1,
+      -0.3
+     ]
+    },
+    "wrap_onset_ms(±4 beats)": [
+     15.7,
+     -8.8,
+     12.7,
+     15.6,
+     -7.9,
+     9.6
+    ],
+    "onset_ms_all_med/p90": [
+     8.9,
+     18.9
+    ],
+    "splice1@60.47s": {
+     "max_step": 0.0502,
+     "step_99_9": 0.0757,
+     "preseam_hf_percentile": 94,
+     "rms_before": -20.7,
+     "rms_after": -25.5,
+     "band_jump": 7.88,
+     "band_jump_percentile": 95,
+     "band_diff": [
+      -14.8,
+      -5.4,
+      -4.9,
+      -9.6,
+      -7.3,
+      -5.4
+     ]
+    },
+    "bands": {
+     "0-120": -5.1,
+     "120-400": -6.5,
+     "400-1000": -5.6,
+     "1000-2500": -8.9,
+     "2500-4000": -13.7,
+     "4000-6000": -19.5,
+     "6000-10000": -21.1,
+     "10000-22050": -28.1
+    },
+    "first1s_vs_all": 1.4
+   }
+  },
+  {
+   "file": "audio/music/golden.mp3",
+   "bytes": 480443,
+   "sha1": "5479f0ffceb6d37aa06bc71cbde8d5c754b7e2f4",
+   "finish": {
+    "kbps": 64,
+    "sec": 60.0,
+    "target": -17.8,
+    "after": -17.8,
+    "peakDb": -4.1,
+    "limitDb": 0.0
+   },
+   "model": "none (local edit of match_a take 1)",
+   "params": {
+    "pitch": "+1 semitone by resampling",
+    "tempo": "140 to 156 bpm (rubberband for the rest)"
+   },
+   "prompt": null,
+   "job": null,
+   "credits": 0,
+   "ledger": null,
+   "take": "-",
+   "raw": "tools/pipeline/.work/inbox/stage2b/music/match_a_t1_sonilo.m4a",
+   "bpm": 156,
+   "bars": 39,
+   "key": "F minor pentatonic",
+   "edit": {
+    "script": "music_src/music_golden.py",
+    "bars": "33-49,3-23,32"
+   },
+   "why": "only the loud sections of match_a (the quiet verse is left out), starts with the chorus",
+   "seam": {
+    "sec": 60.0,
+    "samples": 2646000,
+    "expected": 2646000,
+    "tempo": [
+     156.0,
+     1.0
+    ],
+    "LUFS_LRA_TP": [
+     -17.8,
+     3.3,
+     -4.1
+    ],
+    "wrap": {
+     "max_step": 0.0357,
+     "step_99_9": 0.0827,
+     "preseam_hf_percentile": 18,
+     "rms_before": -20.3,
+     "rms_after": -21.0,
+     "band_jump": 4.24,
+     "band_jump_percentile": 94,
+     "band_diff": [
+      0.9,
+      -2.8,
+      3.3,
+      5.1,
+      5.2,
+      8.1
+     ]
+    },
+    "wrap_onset_ms(±4 beats)": [
+     4.6,
+     -1.4,
+     -0.9,
+     27.5,
+     -0.4,
+     25.1,
+     15.1,
+     -1.9,
+     4.1
+    ],
+    "onset_ms_all_med/p90": [
+     1.9,
+     23.9
+    ],
+    "splice1@26.15s": {
+     "max_step": 0.0222,
+     "step_99_9": 0.0827,
+     "preseam_hf_percentile": 41,
+     "rms_before": -19.8,
+     "rms_after": -21.3,
+     "band_jump": 2.32,
+     "band_jump_percentile": 71,
+     "band_diff": [
+      -1.5,
+      0.1,
+      -3.3,
+      -2.8,
+      -4.4,
+      -1.8
+     ]
+    },
+    "splice2@58.46s": {
+     "max_step": 0.0398,
+     "step_99_9": 0.0827,
+     "preseam_hf_percentile": 82,
+     "rms_before": -19.6,
+     "rms_after": -20.3,
+     "band_jump": 3.83,
+     "band_jump_percentile": 89,
+     "band_diff": [
+      0.0,
+      2.6,
+      -0.8,
+      -8.8,
+      -4.9,
+      -5.9
+     ]
+    },
+    "bands": {
+     "0-120": -4.9,
+     "120-400": -5.8,
+     "400-1000": -8.0,
+     "1000-2500": -7.3,
+     "2500-4000": -13.7,
+     "4000-6000": -16.8,
+     "6000-10000": -21.3,
+     "10000-22050": -36.5
+    },
+    "first1s_vs_all": -0.0
+   }
+  },
+  {
+   "file": "audio/music/victory.mp3",
+   "bytes": 118908,
+   "sha1": "5354e56b8b88632327b0abe213c2b4535d2a8ca5",
+   "finish": {
+    "kbps": 64,
+    "sec": 14.791,
+    "target": -18.5,
+    "after": -18.9,
+    "peakDb": -8.3,
+    "limitDb": 0.0
+   },
+   "model": "sonilo_music",
+   "params": {
+    "duration": 15
+   },
+   "prompt": "Short triumphant victory fanfare for the result screen of a sports video game, 127 BPM, D major pentatonic. It starts instantly on the first beat with a huge hit of deep Korean buk drums, a gong and full brass. Bright heroic brass and strings play a rising fanfare melody, a reedy taepyeongso horn joins on top with a joyful answer, fast festive Korean drum patterns push underneath with electric bass and drum kit. It climbs to one big final chord hit exactly at the end with a short natural ring-out. Proud, festive, celebratory. No intro, no silence at the start. Purely instrumental, no vocals, no choir, no crowd noise.",
+   "job": "bc80b1ca-adc4-4322-ae9e-e4902f997f95",
+   "credits": 0.94,
+   "ledger": "L0229",
+   "take": "1 of 1",
+   "raw": "tools/pipeline/.work/inbox/stage2b/music/victory_t1_sonilo.m4a",
+   "key": "D major pentatonic (same as menu, which follows it)",
+   "edit": {
+    "ffmpeg": "-ss 0.03, highpass 30, fade out 13.4-14.9 s"
+   },
+   "why": "starts on the hit, final chord at 11.3 s and rings out"
+  },
+  {
+   "file": "audio/music/defeat.mp3",
+   "bytes": 112221,
+   "sha1": "eace7f0daae83b0c36a723536b64ecdd0a5b29de",
+   "finish": {
+    "kbps": 64,
+    "sec": 13.968,
+    "target": -18.5,
+    "after": -18.5,
+    "peakDb": -7.1,
+    "limitDb": 0.0
+   },
+   "model": "sonilo_music",
+   "params": {
+    "duration": 15
+   },
+   "prompt": "Short result screen cue for a lost match in a sports video game, 80 BPM, E minor pentatonic. It starts immediately on the first beat with one deep soft Korean buk drum hit and low strings. A solo haegeum fiddle plays a brief expressive falling melody with gentle pitch bends, a daegeum bamboo flute answers with a short phrase, plucked gayageum notes underneath. Dignified, wistful but with a little hope, not gloomy, not scary. The last note settles on a warm quiet chord with a natural ring-out. No intro, no silence at the start. Purely instrumental, no vocals, no choir.",
+   "job": "cab57013-bb6f-4fcb-9733-7f32227938e9",
+   "credits": 0.94,
+   "ledger": "L0230",
+   "take": "1 of 1",
+   "raw": "tools/pipeline/.work/inbox/stage2b/music/defeat_t1_sonilo.m4a",
+   "key": "E minor pentatonic",
+   "edit": {
+    "ffmpeg": "-ss 0.80 (hesitant first note cut), fade out 12.95-14.15 s"
+   },
+   "why": "bowed solo line and plucked answer; --target -18.5 (= victory) and not the synth value -15.3, else the quiet cue is 3 dB louder than the fanfare"
+  }
+ ],
+ "previews": {
+  "golden_seam.mp3": "preview/golden_seam.mp3",
+  "golden_splice1.mp3": "preview/golden_splice1.mp3",
+  "golden_splice2.mp3": "preview/golden_splice2.mp3",
+  "match_a_seam.mp3": "preview/match_a_seam.mp3",
+  "match_a_splice1.mp3": "preview/match_a_splice1.mp3",
+  "menu_seam.mp3": "preview/menu_seam.mp3",
+  "menu_splice1.mp3": "preview/menu_splice1.mp3"
+ },
+ "rebuild": [
+  "python3 tools/pipeline/ready/stage2b/music_src/music_edit.py <raw> <out.wav> <bpm> <bar0> <bars> --post \"<post>\" --ov <overlap>",
+  "python3 tools/pipeline/ready/stage2b/music_src/music_golden.py <raw match_a> <out.wav>",
+  "python3 tools/pipeline/audio_finish.py loop <out.wav> --key audio/music/<id>.mp3 --bpm <bpm> --bars <bars> --kbps 80 (golden 64) --assets tools/pipeline/ready/stage2b/assets"
+ ],
+ "notes": [
+  "the 0.4 s tail of the edited WAV is shaped so that the equal-power overlap of audio_finish.py gives back the head unchanged; the loop point is a place that was continuous in the source",
+  "raw downloads are in .work (not in git)"
+ ]
+}

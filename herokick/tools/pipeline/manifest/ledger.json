@@ -4236,6 +4236,781 @@
    ],
    "hero": null,
    "job_id": "1a0507c8-12a7-4bcb-9dad-37ed0c83061b,64b3befb-e411-4447-8a30-538573bc21d1,a2c61710-6fab-4569-a8e1-926436de23c1,da7d3183-f512-4f2d-ba6e-0e8180d5e52a"
+  },
+  {
+   "id": "L0282",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: yi_sunsin_shout R1 x2 takes (Harrison)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/yi_sunsin_shout.mp3"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "60b680fc-1d3d-4505-a942-503f3cf79b2b,88555295-7b13-4785-a268-dc0abec6a201"
+  },
+  {
+   "id": "L0283",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gwanggaeto_shout R1 x2 takes (Barrett)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gwanggaeto_shout.mp3"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "c29224fd-3ea7-40a0-b193-d2987d8bd4c8,53fe7b8d-cf87-4d5f-aae2-c3878608e8f6"
+  },
+  {
+   "id": "L0284",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gang_gamchan_shout R1 x2 takes (Grady)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gang_gamchan_shout.mp3"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "40f3dd4a-3a70-4d9b-82d2-c01c887a2c92,3c2e970d-defb-4471-9d85-0c1f38afd1ea"
+  },
+  {
+   "id": "L0285",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sejong_shout R1 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sejong_shout.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "4c70a5bb-04f4-4f9c-9686-4bec46e13b9d,891f791b-9561-48bd-961b-e1b5499589f0"
+  },
+  {
+   "id": "L0286",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: seondeok_shout R1 x2 takes (Imogen)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/seondeok_shout.mp3"
+   ],
+   "hero": "seondeok",
+   "job_id": "1ce30d67-78ec-4a91-a011-7ab2b17854f0,c5046170-0820-47c6-908a-f9aea1da37e0"
+  },
+  {
+   "id": "L0287",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: charlemagne_shout R1 x2 takes (Alistair)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/charlemagne_shout.mp3"
+   ],
+   "hero": "charlemagne",
+   "job_id": "22a98774-d0b2-43de-bd06-9b71a14d7c90,d766bc11-1122-4680-916f-ba1bdf4d7ec4"
+  },
+  {
+   "id": "L0288",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: roland_shout R1 x2 takes (Ian)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/roland_shout.mp3"
+   ],
+   "hero": "roland",
+   "job_id": "fd167356-f92b-44cb-9de8-e99425d3d4ce,37a376a0-e3dd-455f-9c25-9e63b2365155"
+  },
+  {
+   "id": "L0289",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: jeanne_darc_shout R1 x2 takes (Hana)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/jeanne_darc_shout.mp3"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "6f98b8d8-5b91-47bd-8abf-d917c2126c3b,1bc92f33-38d0-455f-b743-9fd64c115ef5"
+  },
+  {
+   "id": "L0290",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: napoleon_shout R1 x2 takes (Luc)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/napoleon_shout.mp3"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "4f134315-cc91-4c87-b369-ad7a7e044c72,a3cb2ba5-c264-428b-94ee-a3c082b0a4b5"
+  },
+  {
+   "id": "L0291",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: dartagnan_shout R1 x2 takes (Andre)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/dartagnan_shout.mp3"
+   ],
+   "hero": "dartagnan",
+   "job_id": "69b14139-e026-4137-8142-895de730303e,065ac896-61b4-4f92-b390-421dae203090"
+  },
+  {
+   "id": "L0292",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: yi_sunsin_shout R2 x2 takes (Harrison)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/yi_sunsin_shout.mp3"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "3341f65f-b266-4393-ab24-a58a0df4da76,d40f0786-711a-40be-b6df-3c8c41de7aa6"
+  },
+  {
+   "id": "L0293",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gwanggaeto_shout R2 x2 takes (Barrett)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gwanggaeto_shout.mp3"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "26b26903-e2fe-47a0-b6b1-d89be31801a4,b810b508-942f-4e0c-8f5c-9e0636ddf307"
+  },
+  {
+   "id": "L0294",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: napoleon_shout R2 x1 takes (Luc)",
+   "quoted": 0.08,
+   "charged": 0.08,
+   "keys": [
+    "audio/voice/napoleon_shout.mp3"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "7d7d3873-0eb1-474c-a5d0-3cd8a6b7a3a0"
+  },
+  {
+   "id": "L0295",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: dartagnan_shout R2 x1 takes (Andre)",
+   "quoted": 0.08,
+   "charged": 0.08,
+   "keys": [
+    "audio/voice/dartagnan_shout.mp3"
+   ],
+   "hero": "dartagnan",
+   "job_id": "9a58dd84-f1c4-4209-955a-d244adfe928d"
+  },
+  {
+   "id": "L0296",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "mirelo_text_to_audio",
+   "args": "stage2b sounds: stun_dizzy_r1 2s",
+   "quoted": 0.5,
+   "charged": 0.5,
+   "keys": [],
+   "hero": null,
+   "job_id": "2090aedd-37b5-4b62-a714-873b0dab7ea6"
+  },
+  {
+   "id": "L0297",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "mirelo_text_to_audio",
+   "args": "stage2b sounds: summon_appear_r1 2s",
+   "quoted": 0.5,
+   "charged": 0.5,
+   "keys": [],
+   "hero": null,
+   "job_id": "5fa13946-64e7-4477-8b7a-d5cf1fe2a514"
+  },
+  {
+   "id": "L0298",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: yi_sunsin_goal R1 x2 takes (Harrison)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/yi_sunsin_goal.mp3"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "c6010e49-4e15-41fb-b51b-47795d986191,10414360-e656-4632-a5c4-d7f6e7381fb7"
+  },
+  {
+   "id": "L0299",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: yi_sunsin_hit R1 x2 takes (Harrison)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/yi_sunsin_hit.mp3"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "6620b0e7-737c-48f7-9b93-c08e3270cb61,5c46af0d-c82b-4b47-8e54-b701a5bc26c5"
+  },
+  {
+   "id": "L0300",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_uldolmok_whirlpool R1 x2 takes (Harrison)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sp_uldolmok_whirlpool.mp3"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "3373eb46-3061-4d98-895a-3495fd8d1599,7c721c75-be40-4381-a458-5a207d7d5bff"
+  },
+  {
+   "id": "L0301",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_turtle_ship_charge R1 x2 takes (Harrison)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sp_turtle_ship_charge.mp3"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "e9c5e0b0-09a8-49ad-99b7-8691f2f1c13b,fc0555c7-a15b-4c5c-a4b1-7d0414671670"
+  },
+  {
+   "id": "L0302",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: yi_sunsin_shout R3 x2 takes (Harrison)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/yi_sunsin_shout.mp3"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "f8707b38-1885-4fa1-80be-43376f3f2a00,4b2c2f15-bf59-4e43-9b65-a982b205f8c1"
+  },
+  {
+   "id": "L0303",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gwanggaeto_shout R3 x2 takes (Barrett)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gwanggaeto_shout.mp3"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "7fc04ec6-cdfa-4a56-b912-bb4adf31c0ca,501855f7-6592-4e2f-bc28-4cc7f6d0bef0"
+  },
+  {
+   "id": "L0304",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: napoleon_shout R3 x1 takes (Luc)",
+   "quoted": 0.08,
+   "charged": 0.08,
+   "keys": [
+    "audio/voice/napoleon_shout.mp3"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "adab8c7e-2927-4b61-99e0-a7c34cab20d2"
+  },
+  {
+   "id": "L0305",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gwanggaeto_goal R1 x2 takes (Barrett)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gwanggaeto_goal.mp3"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "0d172657-9e0c-4a23-88c3-f77a25d60468,82bbc16c-1cb2-4e25-8483-8fb8e5cd053d"
+  },
+  {
+   "id": "L0306",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gwanggaeto_hit R1 x2 takes (Barrett)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gwanggaeto_hit.mp3"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "fe018906-6f4f-447d-91ab-9a4ef1b41e5f,7487aa13-ba9a-4e6f-a0fb-9cdea1bea313"
+  },
+  {
+   "id": "L0307",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_earth_cleaver R1 x2 takes (Barrett)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sp_earth_cleaver.mp3"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "08646e59-cc59-45a1-9ced-1ad451f34d5b,ed2a4411-c4fb-49f3-9a0a-1ac4a2805658"
+  },
+  {
+   "id": "L0308",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gang_gamchan_goal R1 x2 takes (Grady)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gang_gamchan_goal.mp3"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "ce9011f0-841e-44c4-ae07-ab1f44df3572,69c93d1b-7b7d-4003-ae38-22650bb4f056"
+  },
+  {
+   "id": "L0309",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gang_gamchan_hit R1 x2 takes (Grady)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gang_gamchan_hit.mp3"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "0cfaa500-8a49-4f9d-93ae-5f38c5d748b4,e6307191-cdfc-42a6-a7ef-56b3d1938b3b"
+  },
+  {
+   "id": "L0310",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sejong_goal R1 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sejong_goal.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "f9c3b928-0bbd-4bd2-bd29-6053c2533f22,72929cf7-87fa-4fdd-a843-8ad42bbb501c"
+  },
+  {
+   "id": "L0311",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sejong_hit R1 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sejong_hit.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "2163d1ac-2493-447f-89b5-fa74c28797dc,4c9fc108-09d4-4379-9a8e-673db32979fe"
+  },
+  {
+   "id": "L0312",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_hunmin_28 R1 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sp_hunmin_28.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "dab8966c-215c-4d98-9fbf-7ec84962c70a,7b304317-3fa8-4bd6-956e-3846dded9f04"
+  },
+  {
+   "id": "L0313",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: seondeok_goal R1 x2 takes (Imogen)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/seondeok_goal.mp3"
+   ],
+   "hero": "seondeok",
+   "job_id": "92c76e43-0d44-4a3d-b4c5-3c6ad3a1f30e,7a8ecadd-d505-4e8f-9b53-fa56b239115d"
+  },
+  {
+   "id": "L0314",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: seondeok_hit R1 x2 takes (Imogen)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/seondeok_hit.mp3"
+   ],
+   "hero": "seondeok",
+   "job_id": "269de512-8df5-43ac-ab3d-00b470c94931,03d008f2-ed11-4024-8ece-925747ae12b7"
+  },
+  {
+   "id": "L0315",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_cheomseongdae_meteor R1 x2 takes (Imogen)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sp_cheomseongdae_meteor.mp3"
+   ],
+   "hero": "seondeok",
+   "job_id": "635807ba-dd68-41c3-b731-b34a997908c8,f712fcc2-5251-48ff-b721-a471e0ec3738"
+  },
+  {
+   "id": "L0316",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: charlemagne_goal R1 x2 takes (Alistair)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/charlemagne_goal.mp3"
+   ],
+   "hero": "charlemagne",
+   "job_id": "f4fa13b2-c435-4b4d-b974-aaf354ea2364,5ec41447-7900-44f5-8019-c788754722f1"
+  },
+  {
+   "id": "L0317",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: charlemagne_hit R1 x2 takes (Alistair)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/charlemagne_hit.mp3"
+   ],
+   "hero": "charlemagne",
+   "job_id": "019fdb50-32ca-4d31-b0e4-8ed8f8ab14d1,28300cc4-30d3-4793-8be5-310d718eb29c"
+  },
+  {
+   "id": "L0318",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: roland_goal R1 x2 takes (Ian)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/roland_goal.mp3"
+   ],
+   "hero": "roland",
+   "job_id": "00324a55-fb4e-423d-8322-61e4d9bbf418,310e34a5-dc6f-4506-accc-9e16d7b2d650"
+  },
+  {
+   "id": "L0319",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: roland_hit R1 x2 takes (Ian)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/roland_hit.mp3"
+   ],
+   "hero": "roland",
+   "job_id": "21a0fa95-b7f8-4f8f-adfe-052c27cd62a7,1da12302-168d-4f13-80f5-77187366b502"
+  },
+  {
+   "id": "L0320",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_rolands_breach R1 x2 takes (Ian)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/sp_rolands_breach.mp3"
+   ],
+   "hero": "roland",
+   "job_id": "855aa463-994f-488f-95b3-f735c3983e1a,14303118-a6bd-4899-a27c-dd09057cd1b8"
+  },
+  {
+   "id": "L0321",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: jeanne_darc_goal R1 x2 takes (Hana)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/jeanne_darc_goal.mp3"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "080d41e0-b8de-4700-a978-d1c99d270e33,785efac5-aa6a-4993-b991-93f123e50879"
+  },
+  {
+   "id": "L0322",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: jeanne_darc_hit R1 x2 takes (Hana)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/jeanne_darc_hit.mp3"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "0970b98e-c03b-4ad8-ac3f-95fcaf001d86,4314939b-2800-4a60-b9f1-292823142f17"
+  },
+  {
+   "id": "L0323",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_orleans_dawn R1 x2 takes (Hana)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/sp_orleans_dawn.mp3"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "fbe7ffdf-9f8f-4abb-8a94-a9416881b529,6520f1a6-795c-4091-94ce-339258afa19d"
+  },
+  {
+   "id": "L0324",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: napoleon_goal R1 x2 takes (Luc)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/napoleon_goal.mp3"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "284aec84-bd08-410a-bc85-d4b2109e9bf5,22a3ad98-44a1-42ae-98b0-4084b4610d60"
+  },
+  {
+   "id": "L0325",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: napoleon_hit R1 x2 takes (Luc)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/napoleon_hit.mp3"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "adeacc91-af99-4d4c-b762-17cfacfb8ddc,287057b2-d193-44ec-93c4-2712a7850e12"
+  },
+  {
+   "id": "L0326",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_toulon_cannonade R1 x2 takes (Luc)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sp_toulon_cannonade.mp3"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "577abbeb-2af8-4e6d-8de6-7383d02c3a95,54aa3dc8-b10b-423d-ad98-1f2414a975d5"
+  },
+  {
+   "id": "L0327",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_emperors_battery R1 x2 takes (Luc)",
+   "quoted": 0.48,
+   "charged": 0.48,
+   "keys": [
+    "audio/voice/sp_emperors_battery.mp3"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "25506811-1f3c-4ba0-8cb1-cacf7bc6f1c0,a80c8750-2c9b-4d54-b176-8e24f39b10e4"
+  },
+  {
+   "id": "L0328",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: dartagnan_goal R1 x2 takes (Andre)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/dartagnan_goal.mp3"
+   ],
+   "hero": "dartagnan",
+   "job_id": "2c3ec6a3-c325-4b0b-8fbe-5e1492d9e31b,a6be4e79-d4d5-476a-8180-90d1b006ee8d"
+  },
+  {
+   "id": "L0329",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: dartagnan_hit R1 x2 takes (Andre)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/dartagnan_hit.mp3"
+   ],
+   "hero": "dartagnan",
+   "job_id": "9380d482-06d3-4df7-a9aa-63f047d92528,6a957870-1456-4633-b8d1-d105d164c513"
+  },
+  {
+   "id": "L0330",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_musketeer_lunge R1 x2 takes (Andre)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/sp_musketeer_lunge.mp3"
+   ],
+   "hero": "dartagnan",
+   "job_id": "18e901fa-8b75-4f38-ada2-bd15e694b710,252828a0-a2ed-4530-bf0b-6411a8377530"
+  },
+  {
+   "id": "L0331",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sejong_shout R3 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sejong_shout.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "9ecaf869-39a7-408d-84aa-3af075afbefa,26944614-79b4-4399-a356-b765849e9820"
+  },
+  {
+   "id": "L0332",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: dartagnan_shout R3 x1 takes (Andre)",
+   "quoted": 0.08,
+   "charged": 0.08,
+   "keys": [
+    "audio/voice/dartagnan_shout.mp3"
+   ],
+   "hero": "dartagnan",
+   "job_id": "5a222b43-7eda-4577-b539-57985d375343"
   }
  ]
 }
