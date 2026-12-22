@@ -12,3 +12,4 @@
 - 22:47 item 7 meter runs: 16 rows ALL OK; ambient (mist) of the graveyard is 1.3-2.2 of 2.5-3.9 mean screens, magic 0.04-0.07, hits 0.01
 - 23:01 checks: fx_link ok, fx_check ok, sound ok, magic_cost ALL OK (particle ring worst 25-35 %), whip_feel ALL OK, p0_entry PASS; docs FX 17, SOUND_FEEL 19, ENGINE_API written
 - 23:25 cross_edge ALL OK; game_check alloc RED on today's merged tree (fight median 37-41 KB over shell, limit 32768; standing 6.9 KB ok); with every fx file of today put back to the morning's it is as red (46 KB) = not this lane's work of today; APK 15's tree on the same machine 24 KB. Next: phone posts, sheets, chapter bot
+- 23:29 phone2 posts looked at: four rings at a glance. chapter bot running (/tmp/claude-0/v3d/fx/bot)
