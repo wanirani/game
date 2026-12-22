@@ -76,7 +76,11 @@ try { CFG = JSON.parse(fs.readFileSync(path.join(tmp, 'assets/app/apk.json'), 'u
 check('assets/app/apk.json (앱 설정)', CFG && typeof CFG === 'object', CFG ? `assets=${CFG.assets}, api=${CFG.api?.origin}, 빠진 원본 ${CFG.dropped ?? 0}개${CFG.modified ? `, 줄인 파일 ${CFG.modified.length}개` : ''}` : '없음/형식 오류');
 CFG ||= {};
 const LITE = String(CFG.assets || 'full').startsWith('lo');
-const P3D = PROFILE_ARG ? PROFILE_ARG === '3d' : CFG.app?.variant === '3d';   // 3D 앱 검사 (머리말 --profile 3d)
+const P3D = PROFILE_ARG ? PROFILE_ARG === '3d' : /3d$/.test(CFG.app?.variant || '');   // 3D 앱 검사 (머리말 --profile 3d)
+// 3D 앱은 둘: 원래 것(3d)과 나란히 설치되는 개선판(plus3d, 2026-12-22)
+const APP3 = CFG.app?.variant === 'plus3d'
+  ? { variant: 'plus3d', id: 'com.bloodnocturne.plus3d', label: '블러드 녹턴 3D 개선판', latest: 'downloads/latest3dplus.json', apk: '/apk3dplus' }
+  : { variant: '3d', id: 'com.bloodnocturne.game3d', label: '블러드 녹턴 3D', latest: 'downloads/latest3d.json', apk: '/apk3d' };
 if (P3D && !opt('--web') && !process.env.WEB_DIR) webDir = path.join(ROOT, 'dist/web3d');
 if (P3D) console.log('  검사 묶음: 3D 앱 (--profile 3d)');
 check('계정 서버 주소 형식 (https://호스트)', /^https:\/\/[a-z0-9.-]+(:\d+)?$/.test(CFG.api?.origin || ''), CFG.api?.origin);
@@ -212,8 +216,8 @@ check('head_inject: CSP = 웹 CSP (netlify.toml, frame-ancestors 제외)', !!met
 // ── 2b. 3D 앱 (--profile 3d): 패키지·이름·첫 장면 설정, 2D 판 그림 없음 ──
 if (P3D) {
   section('3D 앱 (패키지 · 내용물)');
-  check('apk.json: app.variant 3d · app.id com.bloodnocturne.game3d', CFG.app?.variant === '3d' && CFG.app?.id === 'com.bloodnocturne.game3d', JSON.stringify(CFG.app || null));
-  check('apk.json: 새 버전 확인은 3D 앱 것 (downloads/latest3d.json · /apk3d)', CFG.update?.latest === 'downloads/latest3d.json' && CFG.update?.apk === '/apk3d', JSON.stringify(CFG.update || null));
+  check(`apk.json: app.variant ${APP3.variant} · app.id ${APP3.id}`, CFG.app?.variant === APP3.variant && CFG.app?.id === APP3.id, JSON.stringify(CFG.app || null));
+  check(`apk.json: 새 버전 확인은 3D 앱 것 (${APP3.latest} · ${APP3.apk})`, CFG.update?.latest === APP3.latest && CFG.update?.apk === APP3.apk, JSON.stringify(CFG.update || null));
   let bi3 = null;
   try { bi3 = JSON.parse(/window\.__BN_BUILD\s*=\s*(\{.*\})\s*;/s.exec(fs.readFileSync(path.join(WWW, 'build-info.js'), 'utf8'))[1]); } catch { bi3 = null; }
   check('웹 빌드 대상 3d (build-info.js target — 첫 장면 v2pick)', bi3?.target === '3d', `target=${bi3?.target}`);
@@ -228,7 +232,7 @@ if (P3D) {
     let badging = '';
     try { badging = execFileSync(aapt2, ['dump', 'badging', apkPath], { encoding: 'utf8', maxBuffer: 16 << 20 }); } catch (e) { badging = String(e.stdout || ''); }
     const pkg = /package: name='([^']+)'/.exec(badging)?.[1], label = /application-label:'([^']*)'/.exec(badging)?.[1], act = /launchable-activity: name='([^']+)'/.exec(badging)?.[1];
-    check('패키지 com.bloodnocturne.game3d · 이름 「블러드 녹턴 3D」 · 액티비티 com.bloodnocturne.game.MainActivity (aapt2 dump badging)', pkg === 'com.bloodnocturne.game3d' && label === '블러드 녹턴 3D' && act === 'com.bloodnocturne.game.MainActivity', `${pkg} · ${label} · ${act}`);
+    check(`패키지 ${APP3.id} · 이름 「${APP3.label}」 · 액티비티 com.bloodnocturne.game.MainActivity (aapt2 dump badging)`, pkg === APP3.id && label === APP3.label && act === 'com.bloodnocturne.game.MainActivity', `${pkg} · ${label} · ${act}`);
   } else check('aapt2 dump badging (패키지·이름)', false, `${aapt2} 없음`);
 }
 

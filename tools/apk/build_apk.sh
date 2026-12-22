@@ -63,6 +63,8 @@
 #    APP_LABEL      런처 이름 (값을 주면 res/values 를 고치지 않고 작업 폴더의 덮어쓰기 리소스로: app_name · exit_message · update_message)
 #                   plus   2D 개선판 「블러드 녹턴 개선판」 com.bloodnocturne.plus → dist/BloodNocturnePlus.apk, 웹은 2D 와 같은 dist/web, 키는
 #                          tools/android/plus/ (원래 앱과 다른 키), 지문 tools/apk/release_cert_plus.sha256, 새 버전 확인 downloads/latestplus.json
+#                   plus3d 3D 개선판 「블러드 녹턴 3D 개선판」 com.bloodnocturne.plus3d → dist/BloodNocturne3DPlus.apk, 웹은 dist/web3d, 키는 plus 와 같은 것,
+#                          새 버전 확인 downloads/latest3dplus.json · /apk3dplus, 검증 --profile 3d
 #    APK_NAME       결과 파일 이름 (확장자 없이, 기본 BloodNocturne · 3d 는 BloodNocturne3D) → dist/<APK_NAME>.apk · dist/<APK_NAME>.apk.sha256.txt
 #    ICON_MARK      런처 아이콘 표식 글자 (3d 기본 '3D', 비우면 표식 없음 — tools/apk/make_icons.py --mark)
 #    APK_BUDGET_MB  APK 크기 예산 (기본 95)                APK_ASSETS  auto(기본) | full | lo | lo+td (단계 강제)
@@ -112,7 +114,17 @@ case "$APP_VARIANT" in
     KEYSTORE="${KEYSTORE:-$ROOT/tools/android/plus/release.keystore}"; KEYSTORE_PROPS="${KEYSTORE_PROPS:-$ROOT/tools/android/plus/keystore.properties}"
     RELEASE_CERT_FILE="${RELEASE_CERT_FILE:-$ROOT/tools/apk/release_cert_plus.sha256}"
     B="$OUT/apk-build-plus" ;;
-  *) printf '오류: APP_VARIANT 는 비우거나 3d · plus 입니다: %s\n' "$APP_VARIANT" >&2; exit 1 ;;
+  plus3d)
+    # 3D 개선판 (2026-12-22, 소유자: 「이번엔 3d버전 완성하자 · 5.6으로 개선판으로 완성해」): 원래 3D 앱도 같은 키를 잃었다 → 나란히 설치되는 별도 앱. 키는 2D 개선판과 같다
+    APP_ID="${APP_ID:-com.bloodnocturne.plus3d}"; APP_LABEL="${APP_LABEL:-블러드 녹턴 3D 개선판}"; APK_NAME="${APK_NAME:-BloodNocturne3DPlus}"
+    DEF_WEB="$ROOT/dist/web3d"; ICON_MARK="${ICON_MARK-3D+}"
+    UPDATE_LATEST="downloads/latest3dplus.json"; UPDATE_APK="/apk3dplus"; VERIFY_PROFILE="3d"
+    EXIT_MSG="블러드 녹턴 3D를 종료할까요?"
+    UPDATE_MSG="블러드 녹턴 3D 개선판 %1\$s 버전을 받을 수 있습니다.\n브라우저에서 내려받아 설치하면 지금 세이브는 그대로 이어집니다."
+    KEYSTORE="${KEYSTORE:-$ROOT/tools/android/plus/release.keystore}"; KEYSTORE_PROPS="${KEYSTORE_PROPS:-$ROOT/tools/android/plus/keystore.properties}"
+    RELEASE_CERT_FILE="${RELEASE_CERT_FILE:-$ROOT/tools/apk/release_cert_plus.sha256}"
+    B="$OUT/apk-build-3dplus" ;;
+  *) printf '오류: APP_VARIANT 는 비우거나 3d · plus · plus3d 입니다: %s\n' "$APP_VARIANT" >&2; exit 1 ;;
 esac
 APP_LABEL="${APP_LABEL:-}"
 [[ "$APP_ID" =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]] || { printf '오류: APP_ID 형식이 틀렸습니다: %s\n' "$APP_ID" >&2; exit 1; }
