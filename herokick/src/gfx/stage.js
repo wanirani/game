@@ -317,6 +317,12 @@ export class Stage {
 
   // ── 그리기 ────────────────────────────────────────────────────────────────
 
+  /** object 의 재질을 처음 그리기 전에 짜 둔다 (끊김 방지). 못 짜면 처음 그릴 때 만들어진다 */
+  precompile(object) {
+    if (this._lost) return;
+    try { this.post.compile(object); } catch { /* 처음 그릴 때 만든다 */ }
+  }
+
   render() {
     if (this._lost) return;
     const r = this.renderer;
@@ -328,6 +334,8 @@ export class Stage {
       uncull = this._uncull || (this._uncull = []);
       uncull.length = 0;
       this.active.root.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.frustumCulled) { o.frustumCulled = false; uncull.push(o); } });
+      // effects that stay hidden until their first kick or goal (userData.prewarm) are compiled here as well
+      this.scene.traverse((o) => { if (o.userData.prewarm) this.precompile(o); });
     }
     r.info.reset();
     this.post.render();

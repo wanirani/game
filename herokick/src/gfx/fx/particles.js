@@ -296,6 +296,7 @@ function additiveBasic(vertexColors) {
   return new THREE.MeshBasicMaterial({
     color: 0xffffff, vertexColors, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false,
+    forceSinglePass: true, // 더하기 섞기라 순서가 상관없다: 뒷면 · 앞면으로 나눠 그리면 프로그램과 그리기 호출이 두 배
   });
 }
 

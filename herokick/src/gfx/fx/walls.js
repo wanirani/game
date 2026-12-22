@@ -198,7 +198,7 @@ const BODY = `
 const GREY = '\nfloat hkL = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(hkL * 0.75 + 0.05), uGrey);\n';
 
 function propMaterial(opts, U) {
-  const m = new THREE.MeshBasicMaterial({ transparent: true, ...opts });
+  const m = new THREE.MeshBasicMaterial({ transparent: true, forceSinglePass: true, ...opts });   // 두 면을 한 번에: 나눠 그리면 프로그램과 그리기 호출이 두 배
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = HEAD + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + BODY);

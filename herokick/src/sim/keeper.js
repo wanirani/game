@@ -80,6 +80,17 @@ export function shotFx(match) {
 }
 
 /**
+ * 느린 화면의 간격(edge · save · shot · defense)을 비운다 — 킥오프 정렬(rules.alignKickoff)에서. time.heavySlowCd 와 같다.
+ * 간격은 simTick 으로 재는데 골 연출의 길이가 판마다 다르다(화면 없는 실행은 22틱, 보통은 375틱). 비우지 않으면 골을 사이에 둔 두 슬로가
+ * 한쪽에서만 걸려, 같은 씨앗의 경기가 컷인 설정에 따라 갈라진다 (simtest equiv).
+ */
+export function resetSlowGaps(match) {
+  const fx = match.core.shotFx;
+  if (fx) { fx.edgeT = -99999; fx.slowT = -99999; fx.shotT = -99999; }
+  if (match.spx) match.spx.defSlow = -99999;
+}
+
+/**
  * 막으면 슈퍼세이브가 되는 슛인가 (FEEL F-08 의 A 티어). s = ball.shot.
  * 땅 슛: 퍼펙트, 또는 superSave.minDist m 밖에서 찬 빠르기 ≥ superSave.speed 의 풀차지. 헤딩: 정확 타이밍. 오버헤드 · 발리 · 가위차기: 언제나.
  */

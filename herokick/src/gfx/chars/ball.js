@@ -142,6 +142,7 @@ export class BallView {
     // 줄무늬 껍질: 무늬 대신 회전축 둘레의 띠 (공과 함께 늘어나게 squashGroup 아래, 무늬처럼 돌지는 않는다)
     this.streak = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * VIS.streakScale, 16, 12), new THREE.MeshLambertMaterial({ map: streakTexture(PATTERN.dark), transparent: true, opacity: 0, depthWrite: false }));
     this.streak.name = 'ball_streak';
+    this.streak.userData.prewarm = true;      // 첫 슛에 끊기지 않게 stage 가 미리 짠다
     this.streak.visible = false;
     this.streakFor = 'classic';
     this.squashGroup.add(this.streak);

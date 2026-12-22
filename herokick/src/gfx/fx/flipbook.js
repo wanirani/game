@@ -416,11 +416,10 @@ export class FlipbookPlayer {
   /** 셰이더를 처음 쓰기 전에 만든다 (17.3절: 처음 쓰는 필살기에서 끊기지 않게). 더하기 / 보통 섞기 하나씩 */
   _warm(sh) {
     const st = this.fx.ctx && this.fx.ctx.stage;
-    const r = st && st.renderer, k = sh.e.additive ? 1 : 0;
-    if (this.warmed[k] || !r || !st.camera || !st.scene || typeof r.compile !== 'function') return;
+    const k = sh.e.additive ? 1 : 0;
+    if (this.warmed[k] || !st || typeof st.precompile !== 'function') return;
     this.warmed[k] = true;
-    try { sh.mesh.visible = true; r.compile(sh.mesh, st.camera, st.scene); } catch { /* 처음 그릴 때 만든다 */ }
-    sh.mesh.visible = sh.n > 0;
+    st.precompile(sh.mesh);
   }
 
   /** 그림판이 MAX_SHEETS 를 넘으면 지금 경기가 안 쓰고 오래 안 쓴 것부터 치운다 */

@@ -456,13 +456,13 @@ export class DefenseFx {
   /** 셰이더를 미리 짜 둔다 (첫 발동에 끊기지 않게). 재질을 버리면 프로그램도 버려지므로 견본 하나를 계속 들고 있는다 */
   _warm() {
     const st = this.fx.ctx.stage;
-    if (this.warm || !st || !st.renderer || !st.scene || typeof st.renderer.compile !== 'function') return;
+    if (this.warm || !st || typeof st.precompile !== 'function') return;
     const t = new Tell(), p = new Prop(bakedOf('warm', () => bake([['box', [1, 1, 1], null, null, 'a'], ['box', [1, 1, 1], null, null, '!a'], ['quad', [1, 1, 0, 0, 1, 1], null, null, '#T']], '#FFFFFF', '#FFFFFF')), { map: MAPS.dial() });
     this.warm = new THREE.Group();
     t.mesh.visible = true;
     this.warm.add(t.mesh, p.obj);
     this.warm.visible = false;
-    try { st.renderer.compile(this.warm, st.camera, st.scene); } catch { /* 첫 발동에 짠다 */ }
+    st.precompile(this.warm);
   }
 
   _free(a) {

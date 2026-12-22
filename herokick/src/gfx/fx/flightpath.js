@@ -223,6 +223,7 @@ class Ribbons {
     const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, premultipliedAlpha: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.name = 'flight_paths';
+    this.mesh.userData.prewarm = true;            // 첫 슛에 끊기지 않게 stage 가 미리 짠다
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 9;                    // 먼지 · 빛 입자(10–13)와 공(30)의 아래
     this.v = 0; this.i = 0;

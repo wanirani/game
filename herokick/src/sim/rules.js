@@ -16,7 +16,7 @@ import { applyFeel, resetTime, clearSlow } from './time.js';
 import { setState, addKi, addKiRaw, kickoffSpot, kickoffTaker, makePlayerCore, seatOut } from './players.js';
 import { ballGive, ballFree, placeBall, inGoalMouth, goalOf } from './physics.js';
 import { quietHazards } from './hazards.js';
-import { dropHeldBall } from './keeper.js';
+import { dropHeldBall, resetSlowGaps } from './keeper.js';
 import { clearAllInputs } from './input.js';
 import { autoSwitch } from './switching.js';
 import { wantsBarge, crossArmable, crossArrive, passTargetId } from './actions.js';
@@ -146,6 +146,7 @@ function alignKickoff(match) {
   clearAllInputs(match);
   placeBall(match);
   resetTime(match);
+  resetSlowGaps(match);
   endAllEnts(match, null);
   quietHazards(match);
   core.assist = { from: -1, team: -1, at: -1 };
