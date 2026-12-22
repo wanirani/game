@@ -99,7 +99,7 @@ def('bran_paladin', { charId: 'bran', tier: 1, parent: 'bran_knight', name: '성
   look: { primary: '#e8e4d8', secondary: '#2a4a8a', trim: '#e8c872', armor: 'holy', armorColor: '#d8dce8', headgear: 'helm', cape: { color: '#2a4a8a', color2: '#e8c872', len: 1.0 } } });
 def('bran_guardian', { charId: 'bran', tier: 2, parent: 'bran_paladin', name: '수호성기사', eng: 'GUARDIAN', reqLevel: 25,
   desc: '결코 쓰러지지 않는 성벽.', perk: '받는 피해 -10%, HP +40%. 8초 동안 피해를 받지 않으면 최대 HP 12%의 결계가 생겨 피해를 먼저 막는다.',
-  mult: { hp: 1.4, def: 1.05, atk: 1.08 }, flat: { dmgReduce: 10, hpRegen: 2 },   // def 1.5→1.05 · 감소 25→10 (체력은 그대로 — 옛 세이브가 HP 를 잃지 않게), 대신 atk 1.08
+  mult: { hp: 1.4, atk: 1.08 }, flat: { dmgReduce: 10, hpRegen: 2 },   // def 1.5→1 · 감소 25→10 (체력은 그대로 — 옛 세이브가 HP 를 잃지 않게), 대신 atk 1.08
   look: { primary: '#f0ece0', secondary: '#1a3a7a', trim: '#ffd84a', armor: 'holy', armorColor: '#f0f0f8', headgear: 'helm', halo: true, aura: { color: '#fff2b0', type: 'holy' }, cape: { color: '#1a3a7a', color2: '#ffd84a', len: 1.2 } } });
 def('bran_crusader', { charId: 'bran', tier: 2, parent: 'bran_paladin', name: '십자군 총사령', eng: 'CRUSADER LORD', reqLevel: 25,
   desc: '성전의 선봉. 대검에 성광을 두른다.', perk: '마무리 공격 때 성광 충격파, 신성 피해 +35%',

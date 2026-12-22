@@ -25,14 +25,14 @@ export const BOSSES_C = {
     desc: '세계를 붙드는 닻의 사슬을 벼리던 대장장이 신. 공허에 물든 뒤로는 세계를 끌어내리는 사슬을 벼린다. 배 속 화로에는 녹지 못한 영혼들이 갇혀 있다.',
   },
   b_dagon: {
-    id: 'b_dagon', name: '다곤', title: '가라앉은 성소의 사제왕', hp: 2600, hpMul: 1.3, atk: 47, def: 20, res: 18, exp: 2520, score: 290000,
+    id: 'b_dagon', name: '다곤', title: '가라앉은 성소의 사제왕', hp: 2600, hpMul: 1.3, atk: 44.5, def: 20, res: 18, exp: 2520, score: 290000,
     size: { w: 180, h: 240 }, flying: true, contact: 0.8, material: 'flesh', weak: ['thunder'], resist: ['ice', 'fire', 'dark'], phases: [0.6, 0.3],
     music: 'boss3', portrait: 'portraits/b_dagon', stageId: 's16', drops: ['u_dagon', 'k_heart_3'], light: { r: 280, color: '#3ad0c8', i: 0.75 },
     intro: '빛… 수면 위의 빛을… 본 지가 언제였던가.',
     desc: '조수의 수호자였던 사제왕. 공허를 피해 도시를 바다 밑으로 가라앉혔지만, 빛이 닿지 않는 곳에서 빛을 잊었다.',
   },
   b_ziz: {
-    id: 'b_ziz', name: '지즈', title: '폭풍을 부르는 거신조', hp: 2700, hpMul: 1.35, atk: 45, def: 18, res: 18, exp: 2730, score: 310000,
+    id: 'b_ziz', name: '지즈', title: '폭풍을 부르는 거신조', hp: 2700, hpMul: 1.35, atk: 43.5, def: 18, res: 18, exp: 2730, score: 310000,
     size: { w: 260, h: 200 }, flying: true, contact: 0.9, material: 'flesh', weak: ['ice', 'dark'], resist: ['thunder', 'fire'], phases: [0.65, 0.3],
     music: 'boss4', portrait: 'portraits/b_ziz', stageId: 's17', drops: ['u_ziz', 'u_ziz2', 'k_heart_4'], light: { r: 300, color: '#bfe0ff', i: 0.85 },
     intro: '(하늘 전체가 날개가 되어 태양을 가린다.)',

@@ -46,7 +46,7 @@ const url = await page.evaluate((o) => {
     p.x += x0 - p.cx; p.y += floor - (air ? 95 : 0) - p.bottom; p.vx = p.vy = 0; p.facing = 1; p.hp = 1e6; p.iframes = 0; p.blinkT = 0; p.onGround = !air; p.stats.crit = o.crit ? 100 : 0;
     for (let i = 0; i < 2; i++) { popS(); window.__qaStep(1, false); }
     const dx = kind === 'down' ? b.x + b.w * 0.55 : o.dx != null ? Math.max(30, b.x + b.w * o.dx) : 66;
-    const e = w.spawnEnemy(o.enemy, p.cx + dx, floor - 2, { facing: -1 }); e.ai = { update() {}, init() {} };
+    const e = w.spawnEnemy(o.enemy, p.cx + dx, floor - 2, { facing: -1 }); e.ai = { update() {}, init() {} }; e.harmless = true;
     e.hp = e.maxHp = o.kill ? 1 : 1e7; e.x += p.cx + dx - e.cx; const hp0 = e.hp;
     p.startMove(w, mv, kind);
     const shots = []; let hit = -1;

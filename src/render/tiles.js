@@ -461,15 +461,7 @@ export class TileRenderer {
           ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 1.2;
           ctx.beginPath(); ctx.moveTo(x + 12, y + 8); ctx.lineTo(x + 20, y + 22); ctx.lineTo(x + 16, y + 34); ctx.moveTo(x + 20, y + 22); ctx.lineTo(x + 32, y + 26); ctx.stroke();
         }
-      } else if (t === T.SPIKE) {
-        ctx.fillStyle = '#8a8a96';
-        for (let i = 0; i < 4; i++) {
-          ctx.beginPath(); ctx.moveTo(x + i * 12, y + S); ctx.lineTo(x + i * 12 + 6, y + S - 26); ctx.lineTo(x + i * 12 + 12, y + S); ctx.fill();
-        }
-        ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        for (let i = 0; i < 4; i++) ctx.fillRect(x + i * 12 + 5, y + S - 24, 1.5, 12);
-        ctx.fillStyle = '#3a3a44'; ctx.fillRect(x, y + S - 5, S, 5);
-      }
+      } else if (t === T.SPIKE) world(() => E.spikes(ctx, tx, ty));
     });
     world(() => E.ledges(ctx, r));
     if (!atmosLegacy()) this.bakeSeating(ctx, tx0, ty0);

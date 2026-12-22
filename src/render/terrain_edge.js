@@ -47,13 +47,15 @@ const SPEC = {
   throne:    { cap: 'stone', ledge: 'slab',  prof: ['block', 48, 2], hang: null, trim: '#d8a850', joint: 1 },
   abyss:     { cap: 'rock',  ledge: 'shard', prof: ['rough', 13, 4], hang: 'spur', rim: '#b04cff' },
   mirror:    { cap: 'stone', ledge: 'slab',  prof: ['block', 31, 2.2], hang: null, trim: '#c4d6ea' },
-  forge:     { cap: 'plate', ledge: 'grate', prof: ['block', 48, 1.4], hang: null, metal: '#8a5a44', hot: '#ff7a2a' },
+  forge:     { cap: 'plate', ledge: 'grate', prof: ['block', 48, 1.4], hang: null, metal: '#9a7460', hot: '#ff7a2a', lit: '#ffdcb4' },
   sunken:    { cap: 'stone', ledge: 'coral', prof: ['round', 16, 3.6], hang: 'weed' },
   sky:       { cap: 'stone', ledge: 'cloud', prof: ['block', 48, 2], hang: null, trim: '#d8ac50' },
   nightmare: { cap: 'flesh', ledge: 'flesh', prof: ['round', 22, 4], hang: 'sinew' },
   blight:    { cap: 'bark',  ledge: 'root',  prof: ['rough', 15, 4], hang: 'root' },
   void:      { cap: 'rock',  ledge: 'shard', prof: ['rough', 14, 4], hang: 'spur', rim: '#c4b4ff' },
 };
+// 결을 섞는 법: 숫자 = 이음매 격자(px) — 8 타일마다 격자의 배수만큼 밀어 쓴다 (경계가 돌 이음매에 놓인다) · 0 = 그대로 (해골·산호처럼 거울이 티 나는 것) · 없음 = 좌우 거울
+const GRID = { 'tex/tex_castle_stone': 96, 'tex/tex_lab': 96, 'tex/tex_ice': 96, 'tex/tex_brass': 96, 'tex/tex_mirror': 128, 'tex/tex_sky_marble': 192, 'tex/tex_bone': 0, 'tex/tex_coral': 0 };
 const FLIP_Y = new Set(['tex/tex_marble', 'tex/tex_blood_marble', 'tex/tex_void', 'tex/tex_abyss']);   // 위아래가 없는 결
 const OVER = { stone: 4, turf: 5, beam: 5, bone: 5, plate: 3, snow: 5, rock: 4, flesh: 5, bark: 6 };   // 갓이 옆으로 나오는 폭
 const CAP_H = { stone: 14, turf: 11, beam: 15, bone: 13, plate: 11, snow: 9, rock: 10, flesh: 12, bark: 12 };
@@ -63,7 +65,7 @@ export class TerrainEdge {
     this.tr = tr;
     this.spec = SPEC[tr.stage.theme] ?? SPEC.gate;
     const st = tr.style;
-    this.lit = mix(st.top, '#ffffff', 0.28);      // 딛는 선의 빛
+    this.lit = this.spec.lit ?? mix(st.top, '#ffffff', 0.28);      // 딛는 선의 빛
     this.face = mix(st.base, st.top, 0.45);       // 갓·발판의 바탕 물감
     this.dark = mix(st.edge, '#000000', 0.35);
     this.edge = st.edge;
@@ -174,9 +176,9 @@ export class TerrainEdge {
         if (pat) {
           // 기둥(세로 8 타일)마다 좌우를, 위아래가 없는 결은 줄마다 위아래도 바꾼다 — 거울로 맞닿은 자리는 같은 픽셀이라 이음매가 없다
           // 큰 돌 이음새가 있는 테마(joint)는 거울 대신 칸마다 다른 자리의 결을 쓴다 (경계는 이음새 줄이 덮는다 — 거울 무늬가 나비처럼 보이지 않게)
-          const shift = !!this.jointed(a) && !this.low;
-          const fx = !shift && eh(cx, 3, this.seed) < 0.5, fy = !shift && FLIP_Y.has(keys[a]) && eh(cy, 5, this.seed) < 0.5;
-          const sx = shift ? Math.floor(eh(cx, cy, 6) * CELL) : 0, sy = shift ? Math.floor(eh(cx, cy, 7) * CELL) : 0;
+          const grid = GRID[keys[a]], shift = grid === undefined && !!this.jointed(a) && !this.low, q = shift ? 1 : grid || 0;
+          const mir = grid === undefined && !shift, fx = mir && eh(cx, 3, this.seed) < 0.5, fy = mir && FLIP_Y.has(keys[a]) && eh(cy, 5, this.seed) < 0.5;
+          const sx = q ? Math.floor(eh(cx, cy, 6) * CELL / q) * q : 0, sy = q ? Math.floor(eh(cx, cy, 7) * CELL / q) * q : 0;
           pat.setTransform?.(new DOMMatrix([fx ? -0.75 : 0.75, 0, 0, fy ? -0.75 : 0.75, (fx ? cx + 1 : cx) * CELL + sx, (fy ? cy + 1 : cy) * CELL + sy]));
           ctx.fillStyle = pat; ctx.fill();
           ctx.fillStyle = rgba(st.base, 0.42); ctx.fill();
@@ -420,7 +422,8 @@ export class TerrainEdge {
   /** 나무 보: 긴 널 몇 장 + 못 + 끝 단면 */
   boards(ctx, x0, x1, y, H, ty, W, endL, endR) {
     ctx.beginPath(); ctx.rect(x0, y, x1 - x0, H - 1);
-    this.tex(ctx, this.tr._bpat1, 0.5, this.face, 0.5, 0, y - 12);
+    const t = this.tr.stage, wood = !/wood/.test(t.tex) && /wood/.test(t.tex2 ?? '') ? this.tr._bpat2 : this.tr._bpat1;
+    this.tex(ctx, wood, 0.5, this.face, 0.42, eh(ty, 7, 73) * 300, y - 12);
     this.bandLight(ctx, x0, x1, y, H);
     for (let k = Math.floor(x0 / W); k * W < x1; k++) {
       const j = k * W + eh(k, ty, 71) * W * 0.6;
@@ -611,7 +614,7 @@ export class TerrainEdge {
     for (let k = Math.ceil((x0 + 5) / 9); k * 9 < x1 - 4; k++) {
       const h = eh(k, ty, 118); if (h > 0.72) continue;
       const rr = 2.4 + h * 4.4, c = ['#6a8a86', '#c07a86', '#9a8a48', '#4a9a94'][Math.floor(eh(k, ty, 119) * 4)];
-      ctx.fillStyle = mix(c, this.edge, 0.25); ctx.beginPath(); ctx.arc(k * 9, y + rr * 0.3, rr, 0, TAU); ctx.fill();
+      ctx.fillStyle = mix(c, this.edge, 0.48); ctx.beginPath(); ctx.arc(k * 9, y + rr * 0.3, rr, 0, TAU); ctx.fill();
       ctx.fillStyle = rgba('#e8fff8', 0.25); ctx.beginPath(); ctx.arc(k * 9 - rr * 0.3, y - rr * 0.1, rr * 0.4, 0, TAU); ctx.fill();
     }
   }
@@ -630,7 +633,7 @@ export class TerrainEdge {
   grate(ctx, x0, x1, y, a, b, ty, endL, endR, props) {
     const M = this.spec.metal, hot = this.spec.hot, hi = mix(M, '#ffffff', 0.4), lo = mix(M, '#000000', 0.62);
     const hung = this.chains(ctx, a, b, ty, endL, endR);
-    ctx.fillStyle = rgba('#050407', 0.55); ctx.fillRect(x0 + 1, y + 3, x1 - x0 - 2, 11);
+    ctx.fillStyle = rgba('#050407', 0.74); ctx.fillRect(x0 + 1, y + 3, x1 - x0 - 2, 11);
     ctx.beginPath();
     for (let k = Math.floor(x0 / 12); k * 12 < x1; k++) { const x = k * 12; if (x < x0 || x + 12 > x1) continue; ctx.moveTo(x, y + 13); ctx.lineTo(x + 6, y + 4); ctx.lineTo(x + 12, y + 13); }
     ctx.strokeStyle = lo; ctx.lineWidth = 3.4; ctx.stroke(); ctx.strokeStyle = mix(M, '#000000', 0.2); ctx.lineWidth = 1.7; ctx.stroke();
@@ -690,13 +693,13 @@ export class TerrainEdge {
   }
   /** 살·뿌리·바위 조각: 윗선은 곧고 아래는 제멋대로 */
   organic(ctx, kind, x0, x1, y, ty, endL, endR) {
-    const step = kind === 'shard' ? 19 : kind === 'root' ? 24 : 26, base = kind === 'shard' ? 9 : 10, amp = kind === 'shard' ? 17 : 7;
+    const step = kind === 'shard' ? 34 : kind === 'root' ? 24 : 26, base = kind === 'shard' ? 17 : 10, amp = kind === 'shard' ? 15 : 7;
     const dep = (k) => base + eh(k, ty, 141) * amp;
     const under = () => {
       for (let k = Math.floor((x1 - 2) / step); k * step > x0 + 3; k--) {
         const x = k * step, d = dep(k), e = Math.min(1, Math.min(x1 - x, x - x0) / 30);
         const f = (endL && x - x0 < 30) || (endR && x1 - x < 30) ? 0.45 + 0.55 * e : 1;
-        if (kind === 'shard') { ctx.lineTo(x + step * 0.42, y + d * f); ctx.lineTo(x, y + (6 + eh(k, ty, 142) * 5) * f); }
+        if (kind === 'shard') { ctx.lineTo(x + step * 0.7, y + (12 + eh(k, ty, 144) * 4) * f); ctx.lineTo(x + step * (0.3 + eh(k, ty, 145) * 0.25), y + d * f); ctx.lineTo(x, y + (11 + eh(k, ty, 142) * 5) * f); }
         else ctx.quadraticCurveTo(x + step * 0.5, y + d * 1.4 * f, x, y + d * 0.75 * f);
       }
     };
@@ -711,8 +714,8 @@ export class TerrainEdge {
     ctx.fillStyle = rgba(this.dark, 0.4); ctx.fillRect(x0, y + 9, x1 - x0, 24);
     ctx.restore();
     const rim = this.spec.rim;
-    if (rim) { ctx.strokeStyle = rgba(rim, 0.22); ctx.lineWidth = 4; ctx.stroke(); }
-    ctx.strokeStyle = rim ? rgba(rim, 0.6) : rgba(this.dark, 0.9); ctx.lineWidth = rim ? 1.1 : 1.6; ctx.stroke();
+    if (rim) { ctx.strokeStyle = rgba(this.dark, 0.8); ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.strokeStyle = rim ? rgba(rim, 0.34) : rgba(this.dark, 0.9); ctx.lineWidth = rim ? 1.1 : 1.6; ctx.stroke();
     if (this.low) return;
     for (let k = Math.ceil((x0 + 10) / 41); k * 41 < x1 - 10; k++) {
       const h = eh(k, ty, 143), x = k * 41 + h * 10;
@@ -722,8 +725,26 @@ export class TerrainEdge {
       } else if (kind === 'flesh') {
         ctx.strokeStyle = 'rgba(28,8,14,0.85)'; ctx.lineWidth = 1.3; ctx.beginPath(); for (let q = 0; q < 4; q++) { ctx.moveTo(x + q * 5, y + 5); ctx.lineTo(x + q * 5 + 1, y + 11); } ctx.moveTo(x - 2, y + 8); ctx.lineTo(x + 18, y + 8); ctx.stroke();
         if (h < 0.4) { ctx.strokeStyle = '#5a1c30'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.quadraticCurveTo(x + 3, y + 20, x, y + 22 + h * 14); ctx.stroke(); }
-      } else if (h < 0.5) { ctx.fillStyle = rgba(rim, 0.55); ctx.beginPath(); ctx.moveTo(x, y + 26 + h * 10); ctx.lineTo(x + 2.6, y + 31 + h * 10); ctx.lineTo(x, y + 37 + h * 10); ctx.lineTo(x - 2.6, y + 31 + h * 10); ctx.closePath(); ctx.fill(); }
+      } else if (h < 0.2) { ctx.fillStyle = rgba(rim, 0.5); ctx.beginPath(); ctx.moveTo(x, y + 26 + h * 10); ctx.lineTo(x + 2.6, y + 31 + h * 10); ctx.lineTo(x, y + 37 + h * 10); ctx.lineTo(x - 2.6, y + 31 + h * 10); ctx.closePath(); ctx.fill(); }
     }
+  }
+
+  /** 가시 한 칸: 뒤쪽 어두운 줄 + 앞쪽 밝은 줄 (높이는 예전과 같은 26 px 안팎 — 판정 그대로) */
+  spikes(ctx, tx, ty) {
+    const x = tx * S, Y = ty * S + S;
+    const tip = (k) => 24 + eh(tx * 4 + k, ty, 151) * 5;
+    ctx.fillStyle = '#34343e'; ctx.beginPath();
+    for (let k = 0; k < 4; k++) { const c = x + k * 12 + 12; if (k === 3) continue; ctx.moveTo(c - 5, Y); ctx.lineTo(c, Y - tip(k) + 6); ctx.lineTo(c + 5, Y); }
+    ctx.fill();
+    for (let k = 0; k < 4; k++) {
+      const c = x + k * 12 + 6, h = tip(k), l = (eh(tx * 4 + k, ty, 152) - 0.5) * 3;
+      ctx.fillStyle = '#9fa0ae'; ctx.beginPath(); ctx.moveTo(c - 5.6, Y); ctx.lineTo(c + l, Y - h); ctx.lineTo(c + 0.6, Y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#54545f'; ctx.beginPath(); ctx.moveTo(c + 0.4, Y); ctx.lineTo(c + l, Y - h); ctx.lineTo(c + 5.6, Y); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(8,6,12,0.8)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(c - 5.8, Y); ctx.lineTo(c + l, Y - h - 0.5); ctx.lineTo(c + 5.8, Y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(245,246,255,0.75)'; ctx.beginPath(); ctx.moveTo(c - 2.6, Y - h * 0.45); ctx.lineTo(c + l - 0.4, Y - h + 1.5); ctx.stroke();
+    }
+    ctx.fillStyle = '#2c2a34'; ctx.fillRect(x, Y - 5, S, 5); ctx.fillStyle = 'rgba(200,200,220,0.28)'; ctx.fillRect(x, Y - 5, S, 1.2);
+    ctx.fillStyle = '#14121a'; ctx.fillRect(x + 11, Y - 3, 2, 2); ctx.fillRect(x + 35, Y - 3, 2, 2);
   }
 
   // ───────────────────────── 뒤 그림에 떨어지는 그림자 ─────────────────────────

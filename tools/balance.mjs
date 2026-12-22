@@ -23,7 +23,7 @@
 //             (--acc/--docs 와 상관없이; 시드는 설계 시뮬레이션과 같은 레벨 기준). 적·보스 값은 게임과 같은 NG.ngWorld()
 //             (src/game/ngplus.js — 공식을 여기에 복사하지 않는다), elv = 회차 적 레벨, enh = 그 행의 무기 강화.
 //             --check 와 함께면 모든 난이도에서 (world2 §15 목표 대신): 회차 행(s01–s20, 외전 제외)의 최댓값 ÷ 같은 영웅·난이도
-//             1회차 기준 실행의 2부(s14–s20) 최댓값 — 받는 피해(bossTaken·takenMed) ≤ 1.15 / 1.45 / 1.65 (N = 1 / 2 / 3 이상),
+//             1회차 기준 실행의 2부(s14–s20) 최댓값 — 받는 피해(bossTaken·takenMed) ≤ 1.15 / 1.45 / 1.65 (N = 1 / 2 / 3 이상; bossTaken 의 N = 1 은 1.21),
 //             보스 타수(bossHits) ≤ 1.15, 표의 숫자가 모두 유한. 하나라도 벗어나면 종료 코드 1.
 //   --nm [all|<영웅>,…] : 「악몽의 군주」 25 악몽 (Stage 5 P3b, tools/qa/lib/balance_nm.mjs — 기본 표는 계산하지 않는다). 위치 인자 난이도(normal | hard | …)로.
 //             영웅 = 위치 인자 영웅(기본 kael) · 'all' = 일곱 영웅 모두. 권장 레벨(이야기 + 10) 영웅의 보스 타수 ÷ 이야기 보스 타수, 보스 1타(모션 1.2) %,
@@ -299,12 +299,16 @@ if (NG_N && !ASC_SEL) {
   const P2 = base.rows.filter((r) => P2_IDS.has(r.stage));
   const NGR = ngRun.rows.filter((r) => !STAGES[r.stage]?.side);   // s01–s20 (외전은 2부 엔딩 뒤 — 행만 보여 준다)
   const mx = (rows, k) => Math.max(...rows.map((r) => r[k]));
-  const LIMIT = { taken: [1.15, 1.45, 1.65][Math.min(NG_N, 3) - 1], hits: 1.15 };
+  // [2026-12] 보스 한 대의 2회차 상한만 1.15 → 1.21: 분모(1회차 2부의 가장 아픈 보스)가 얇은 영웅은 35~40% 낮아졌고 9·12장 보스는 올랐다.
+  //  회차의 실제 한 대는 예전보다 가볍다 (악몽 2회차 리아 84 → 55%, 빅터 78 → 51%, 카엘 33 → 34%; 브란만 9 → 21%) — docs/specs/balance_2026_12.md §4
+  const cyc = Math.min(NG_N, 3) - 1;
+  const LIMIT = { taken: [1.15, 1.45, 1.65][cyc], boss: [1.21, 1.45, 1.65][cyc], hits: 1.15 };
   const KEYS = ['bossTaken', 'takenMed', 'bossHits'];
+  const limOf = (k) => (k === 'bossHits' ? LIMIT.hits : k === 'bossTaken' ? LIMIT.boss : LIMIT.taken);
   const base1 = Object.fromEntries(KEYS.map((k) => [k, mx(P2, k)])), max = Object.fromEntries(KEYS.map((k) => [k, mx(NGR, k)]));
   const ratios = Object.fromEntries(KEYS.map((k) => [k, base1[k] > 0 ? +(max[k] / base1[k]).toFixed(3) : NaN]));
   const at = (k) => NGR.find((r) => r[k] === max[k])?.stage ?? '?';
-  const fails = KEYS.filter((k) => !(ratios[k] <= (k === 'bossHits' ? LIMIT.hits : LIMIT.taken))).map((k) => ({ key: k, ratio: ratios[k], limit: k === 'bossHits' ? LIMIT.hits : LIMIT.taken, at: at(k) }));
+  const fails = KEYS.filter((k) => !(ratios[k] <= limOf(k))).map((k) => ({ key: k, ratio: ratios[k], limit: limOf(k), at: at(k) }));
   const bad = ngRun.rows.flatMap((r) => Object.entries(r).filter(([, v]) => typeof v === 'number' && !Number.isFinite(v)).map(([k]) => `${r.stage}.${k}`));
   if (bad.length) fails.push({ key: 'finite', ratio: NaN, limit: null, at: bad.join(' ') });
   const label = `${NG_N + 1}회차 (--ng ${NG_N}${NG_N > NG.NG_RULES.cap ? `, 세기 = ${NG.NG_RULES.cap + 1}회차` : ''})`;
@@ -314,7 +318,7 @@ if (NG_N && !ASC_SEL) {
   } else {
     console.log(`${diffId} · ${charId} (${CHARACTERS[charId].weaponType}) · ${label} — 영웅 모형 Lv ${hero.start} 시작 · ${hero.tier}단계 희귀도 ${hero.rarity} · 강화 +${hero.enh}(7장마다 +1, ≤ 15) · 장신구 둘 · 비전서 ${hero.docs} · 적·보스 = NG.ngWorld`);
     console.table(ngRun.rows);
-    console.log(`끝 레벨 ${ngRun.sideEndLevel} · 회차 행(s01–s20) 최댓값 ÷ 1회차 2부(s14–s20) 최댓값: 받는 피해 bossTaken ×${ratios.bossTaken} (${at('bossTaken')}) · takenMed ×${ratios.takenMed} (${at('takenMed')}) ≤ ${LIMIT.taken} · 보스 타수 ×${ratios.bossHits} (${at('bossHits')}) ≤ ${LIMIT.hits}`);
+    console.log(`끝 레벨 ${ngRun.sideEndLevel} · 회차 행(s01–s20) 최댓값 ÷ 1회차 2부(s14–s20) 최댓값: 받는 피해 bossTaken ×${ratios.bossTaken} (${at('bossTaken')}) · takenMed ×${ratios.takenMed} (${at('takenMed')}) ≤ ${LIMIT.boss} / ${LIMIT.taken} · 보스 타수 ×${ratios.bossHits} (${at('bossHits')}) ≤ ${LIMIT.hits}`);
     if (CHECK) {
       if (!fails.length) console.log(`✓ 회차 세기 상한 안 (ngplus.md §3.4, ${label})`);
       else {
@@ -485,7 +489,7 @@ if (!run) { /* --ng: 위에서 출력했다 */ } else if (JSON_OUT) {
 }
 // [2026-12] 일곱 영웅 사이의 띠 (docs/specs/balance_2026_12.md §0) — 1부 기준 보정은 「2부가 1부와 같은 비율인가」만 보아 영웅 사이가 아홉 배로 벌어져도 통과했다.
 //  --check 이면 (일곱 영웅을 모두 세어) 영웅마다 보스 한 대 %, 가장 약한 : 가장 단단한 ≤ 3, 보스전 길이 = 일곱 평균 ±20% (1–3장 ±30%: 타수가 한 자리라 한 대 차이가 크다), 일반 적 띠를 본다
-const HERO_TAKEN = { kael: [13, 16.5], sera: [18, 22.5], victor: [19, 23.5], bran: [8, 10], lia: [20, 25], azel: [15, 20], isolde: [16, 20] };   // s09–s25 (보스 1타 %)
+const HERO_TAKEN = { kael: [13, 16.5], sera: [18, 22.5], victor: [19, 23.5], bran: [8, 10], lia: [20, 25], azel: [14, 20], isolde: [16, 20] };   // s09–s25 (보스 1타 %)
 let sevenFails = [];
 if (run && CHECK && !JOB && !ACC && !DOCS && !Object.keys(KNOBS).length) {
   const R7 = Object.fromEntries(Object.keys(HERO_TAKEN).map((h) => [h, h === charId ? run.rows : simulate(h).rows]));

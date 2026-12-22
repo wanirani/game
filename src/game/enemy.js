@@ -83,7 +83,7 @@ const damp = (k, dt) => Math.pow(k, dt * 60);
 /** AI 가 몸을 직접 연출하는 상태 (ai*.js): 이때 맞으면 띄우지 않는다 (applyReaction) */
 const SCRIPTED_STATES = new Set(['rise', 'sink', 'under', 'burrow', 'statue', 'disguise', 'collapse', 'pile', 'reform', 'appear', 'hidden', 'vanish']);
 /** [hit] 등급별 맞은 그림의 크기 (젖힘·밀림·눌림 배율) */
-const HIT_K = { L: 0.8, M: 1.1, H: 1.55, F: 2.0 };
+const HIT_K = { L: 0.8, M: 1.1, H: 1.4, F: 1.7 };
 function sfxIf(name, o) { if (audio.has ? audio.has(name) : true) audio.sfx(name, o); }
 function callout(world, x, y, text, color) {
   if (typeof IM.callout === 'function') IM.callout(world, x, y, text, { color });

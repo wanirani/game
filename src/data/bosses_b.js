@@ -14,7 +14,7 @@ export const BOSSES_B = {
   },
   b_colossus: {
     id: 'b_colossus', name: '태엽 거신', title: '멈추지 않는 황동의 파수꾼',
-    hp: 1400, atk: 35.5, def: 18, res: 10, exp: 1700, score: 35000,
+    hp: 1400, atk: 33.5, def: 18, res: 10, exp: 1700, score: 35000,
     size: { w: 200, h: 360 }, flying: true, material: 'metal', contact: 0,
     weak: ['thunder'], resist: ['fire', 'dark'], phases: [0.65, 0.3],
     music: 'boss2', portrait: 'portraits/b_colossus', stageId: 's09', drops: ['u_colossus'],

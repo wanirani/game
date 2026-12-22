@@ -415,7 +415,7 @@ const AK = {
   // 장검
   slash_down: { R: { a1: -2.15, r1: 0.9, w1: -2.35, lean: -0.1, a2: 0.6, r2: 0.7, f1x: 8, f2x: -10 }, E: { a1: 0.85, r1: 1, w1: 1.05, lean: 0.32, a2: 2.4, r2: 0.85, py: -36, f1x: 15, f2x: -12 }, trail: 1 },
   slash_up: { R: { a1: 1.35, r1: 0.9, w1: 2.0, lean: 0.25, py: -37, a2: -0.2 }, E: { a1: -1.35, r1: 1, w1: -1.55, lean: -0.1, py: -40, a2: 2.3, f1x: 12, f2x: -11 }, trail: 1 },
-  thrust: { R: { a1: 2.5, r1: 0.42, w1: 0.08, lean: -0.12, a2: 0.4, r2: 0.7, f1x: 7, f2x: -10 }, E: { a1: -0.04, r1: 1, w1: -0.02, lean: 0.36, a2: 2.6, r2: 0.95, py: -35, f1x: 21, f2x: -14 }, trail: 1, streak: 1 },
+  thrust: { R: { a1: 2.5, r1: 0.42, w1: 0.16, lean: -0.12, a2: 0.4, r2: 0.7, f1x: 7, f2x: -10 }, E: { a1: 0.24, r1: 1, w1: 0.17, lean: 0.36, a2: 2.6, r2: 0.95, py: -35, f1x: 21, f2x: -14 }, trail: 1, streak: 1 },
   slash_wide: { R: { a1: -2.7, r1: 0.95, w1: -2.95, lean: -0.22, a2: 0.8, py: -40 }, E: { a1: 1.55, r1: 1, w1: 2.35, lean: 0.42, a2: 2.6, py: -33, f1x: 18, f2x: -14 }, trail: 1 },
   spin_blade: { spin: 'blade' },
   uppercut: { R: { a1: 2.0, r1: 0.9, w1: 2.45, py: -31, lean: 0.35, a2: 0.3 }, E: { a1: -1.42, r1: 1, w1: -1.5, py: -42, lean: -0.15, a2: 2.2, f1x: 6, f1y: -9, hd: -0.3 }, trail: 1 },
@@ -448,7 +448,7 @@ const AK = {
 // 창 (이졸데): 같은 자세 이름을 양손 자세로 덮는다 (movesets.js 의 anim 은 기존 이름 그대로 — 채색 퍼펫도 이 자세를 쓴다).
 // 찌르기는 칼 궤적 없이 찌르기 섬광만, 휘두르기는 양손 궤적. rise(위로 찌르기)·rehit(연속 찌르기)·drill(회전 드릴)은 attackPose 가 더한다
 const SPEAR_AK = {
-  thrust: { two: 1, R: { a1: 2.7, r1: 0.42, w1: 0.06, lean: -0.16, py: -40, f1x: 7, f2x: -11 }, E: { a1: -0.02, r1: 1, w1: -0.02, lean: 0.4, py: -35, f1x: 22, f2x: -15 }, streak: 1 },
+  thrust: { two: 1, R: { a1: 2.7, r1: 0.42, w1: 0.12, lean: -0.16, py: -40, f1x: 7, f2x: -11 }, E: { a1: 0.2, r1: 1, w1: 0.13, lean: 0.4, py: -35, f1x: 22, f2x: -15 }, streak: 1 },
   crouch_stab: { two: 1, base: 'crouch', R: { a1: 2.6, r1: 0.45, w1: 0.1 }, E: { a1: 0.1, r1: 1, w1: 0.05, lean: 0.45 }, streak: 1 },
   slash_wide: { two: 1, R: { a1: -2.6, r1: 0.9, w1: -2.75, lean: -0.22, py: -40 }, E: { a1: 1.25, r1: 1, w1: 1.95, lean: 0.42, py: -34, f1x: 18, f2x: -14 }, trail: 1 },
   slash_down: { two: 1, R: { a1: -2.0, r1: 0.9, w1: -2.3, lean: -0.1 }, E: { a1: 0.9, r1: 1, w1: 1.1, lean: 0.3 }, trail: 1 },
@@ -487,7 +487,7 @@ function leadOf(mv, wt) {
     const def = (wt === 'spear' && SPEAR_AK[mv.anim]) || AK[mv.anim];
     let k = 0.95;                                                   // 찌르기·채찍·내려찍기: 끝까지 뻗은 자세
     // 베기: 칼날이 앞을 가리키는 진행률 · 띄우기: 앞 아래에서 퍼 올리는 순간
-    if (def?.R && def.E && (!def.lash || def.lash === 2) && !def.streak) k = clamp(((mv.launch ? 0.75 : CONTACT_W) - def.R.w1) / ((def.E.w1 - def.R.w1) || 1), 0.4, 0.9);
+    if (def?.R && def.E && (!def.lash || def.lash === 2) && !def.streak) k = clamp(((mv.launch ? (mv.vy < 0 ? 1.05 : 0.75) : CONTACT_W) - def.R.w1) / ((def.E.w1 - def.R.w1) || 1), 0.4, 0.9);
     L = { h: Math.min(LEAD[wt], mv.hit[0] * 0.5), uc: 1 - Math.sqrt(Math.sqrt(1 - k)) };
     LEADS.set(key, L);
   }
@@ -553,7 +553,7 @@ function attackPose(P, S, p, K, mv, t) {
   const def = (spear && SPEAR_AK[mv.anim]) || AK[mv.anim] || (K.W.type === 'whip' ? AK.lash : K.W.type === 'gun' ? AK.shoot : AK.slash_down);
   const air = p.onGround === false;
   const ph = phaseAt(mv, t, K.W.type);
-  S.atk = def; S.mv = mv; S.ph = ph.ph; S.u = ph.u; S.t = t; S.air = air;
+  S.atk = def; S.mv = mv; S.ph = ph.ph; S.u = ph.u; S.t = t; S.air = air; S.uc = ph.uc;
   const kind = def.base === 'crouch' ? 'crouch' : air ? 'air' : 'stance';
   if (def.spin) return spinPose(P, S, p, K, ph, def.spin, air);
   if (def.plunge) return plungePose(P, S, p, K, ph);
@@ -1888,10 +1888,11 @@ function drawTrail(E, K, p, mv, which) {
     const reach = 1 + ((p.stats?.reach ?? 0) / 100);
     const bx = (mv.box.x + mv.box.w * (mv.box.x >= 0 ? reach : 1)) / E.hs, by = (mv.box.y + mv.box.h * 0.5) / E.hs;
     const need = Math.hypot(bx - SK.s1x, by - SK.s1y) * 0.97;
-    ext = clamp(need - (K.ua + K.fa + L), 0, mv.finisher ? 120 : 72);
+    ext = clamp(need - (K.ua + K.fa + L), 0, mv.finisher ? 90 : K.W.type === 'spear' ? 34 : 48);
   }
   const Ro = L + ext;
   const wmax = clamp(Ro * (K.W.type === 'greatsword' ? 0.6 : K.W.type === 'dagger' ? 0.7 : K.W.type === 'spear' ? 0.38 : 0.52), 9, 50) * (mv.finisher ? 1.15 : 1);
+  const wband = Math.max(wmax, ext * 1.12);   // 궤적의 안쪽이 칼끝에 닿게 (판정까지 늘인 만큼 떨어진 초승달이 되지 않게)
   const n = TN;
   for (let k = 0; k < n; k++) {
     const u = k / (n - 1), tk = lerp(tStart, tEnd, u);
@@ -1899,7 +1900,7 @@ function drawTrail(E, K, p, mv, which) {
     solveUpper(PT, K, SK2);
     const hx = which === 2 ? SK2.h2x : SK2.h1x, hy = which === 2 ? SK2.h2y : SK2.h1y, w = which === 2 ? PT.w2 : PT.w1;
     const cw = Math.cos(w), sw = Math.sin(w);
-    const wk = wmax * Math.pow(u, 1.3);
+    const wk = wband * Math.pow(u, 1.3);
     tx0(PT, hx + cw * Ro, hy + sw * Ro); TRX1[k] = TX; TRY1[k] = TY;
     tx0(PT, hx + cw * (Ro - wk * 0.12), hy + sw * (Ro - wk * 0.12)); TRXE[k] = TX; TRYE[k] = TY;
     tx0(PT, hx + cw * (Ro - wk * 0.42), hy + sw * (Ro - wk * 0.42)); TRXM[k] = TX; TRYM[k] = TY;
@@ -1951,8 +1952,8 @@ function drawStreak(E, K, p, mv, which) {
   const k = 1 - ST.u * 0.7, tc = trailColor(K, mv), hw = mv.finisher || mv.lunge > 300 ? 4.2 : 3;
   const c = G.c;
   c.save(); c.globalCompositeOperation = 'lighter';
-  if (mv.rise) {   // 위로 찌르기(창): 섬광을 판정 상자 가운데로 기울인다 (아래 그리기는 x0 → x1 가로 기준 그대로)
-    const y1 = (mv.box.y + mv.box.h * lerp(0.95, 0.4, ST.u)) / E.hs, len = Math.hypot(x1 - x0, y1 - y0);
+  {   // 섬광은 무기가 가리키는 쪽으로 기울인다 (아래 그리기는 x0 → x1 가로 기준 그대로)
+    const y1 = y0 + (x1 - x0) * clamp(Math.tan(w), -0.8, 0.5), len = Math.hypot(x1 - x0, y1 - y0);
     c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0));
     x0 = 0; y0 = 0; x1 = len;
   }
@@ -2530,8 +2531,8 @@ export function drawHero(ctx, p, world, opts = {}) {
       c.restore();
     }
     drawLash(W, LASH, n);
-    if (ST.ph === 1 && ST.u > (PH.uc || 0.35) && G.fx) { // 채찍 끝 파열음 섬광
-      const e = (n - 1) * 2, k = 1 - (ST.u - (PH.uc || 0.35)) / (1 - (PH.uc || 0.35)), x = LASH[e], y = LASH[e + 1];
+    if (ST.ph === 1 && ST.u > (ST.uc || 0.35) && G.fx) { // 채찍 끝 파열음 섬광
+      const e = (n - 1) * 2, k = 1 - (ST.u - (ST.uc || 0.35)) / (1 - (ST.uc || 0.35)), x = LASH[e], y = LASH[e + 1];
       glow(x, y, 16, W.glowC || '#fff4d0', 0.85 * k);
       c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ra('#ffffff', 0.9 * k); c.lineWidth = 1;
       c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + ST.t * 9, r0 = 3, r1 = 7 + 5 * k; c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); } c.stroke();
@@ -2871,7 +2872,8 @@ function motionFx(c, E, K, p, mv, world, tt, hsK) {
     m.x = ox + f * hs * lx; m.y = oy + hs * ly; m.hx = ox + f * hs * hx; m.hy = oy + hs * hy;
     m.ang = Math.atan2(ly - hy, (lx - hx) * f);
     if (W.type === 'gun') { const gl = L * 0.38; tx0(P, s.h1x + cw * gl + sw * 2.5, s.h1y + sw * gl - cw * 2.5); m.gx = ox + f * hs * TX; m.gy = oy + hs * TY; }   // 약실(손잡이에서 총열 쪽으로 38%, 위로 2.5px) — 탄피가 여기서 튄다
-    m.ph = mv && ST.atk ? ST.ph : -1; m.u = ST.u; m.mvN = rig.mvN || 0; m.wt = W.type; m.anim = mv?.anim ?? null; m.fin = !!mv?.finisher;
+    m.ph = mv && ST.atk ? (ST.ph === 1 && ST.u < (ST.uc || 0) ? 0 : ST.ph) : -1;   // 앞당긴 구간은 아직 예비로 적는다: 불꽃·찌르기 고리는 닿는 틱부터
+    m.u = ST.u; m.mvN = rig.mvN || 0; m.wt = W.type; m.anim = mv?.anim ?? null; m.fin = !!mv?.finisher;
     m.col = mv ? trailColor(K, mv) : K.trailC; m.ground = ly > -8 && E.p.onGround !== false;
     m.t = tt; m.seq++;
   }

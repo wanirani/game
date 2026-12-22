@@ -475,7 +475,7 @@ function lastFoeAccent(world, target, px, py) {
 }
 
 function hitVisuals(world, attack, target, info, cls, px, py, dir) {
-  if (!info.prop && target.kind === 'enemy' && attack.tags?.includes('melee')) px += dir * 6;   // [hit] 맞은 몸은 그 틱에 타격 방향으로 밀려 그려진다 (enemy.js react.push) → 불꽃도 함께
+  if (!info.prop && target.kind === 'enemy' && attack.tags?.includes('melee')) px += dir * ([5, 7, 11, 14][SIZE_I[cls] ?? 0]);   // [hit] 맞은 몸은 그 틱에 타격 방향으로 밀려 그려진다 (enemy.js react.push) → 불꽃도 함께
   const fx = world.fx;
   const q = qualityKey(world), qk = (BUDGET[q]?.perHit ?? 28) / 28;
   const el = attack.element && attack.element !== 'none' ? attack.element : null;

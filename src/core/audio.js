@@ -1403,6 +1403,11 @@ export class Engine {
     for (const x of this.live) if (x.name === name && x.end > now) this.steal(x, now);
     delete this.lastT[name]; // 멈춘 직후 다시 부르면 gap 에 막히지 않게 (홀드 취소 → 곧바로 다시 홀드)
   }
+  /** 방금(0.03초 안) 시작한 같은 이름의 소리를 작게 — 맞는 순간 휘두르는 바람 소리가 타격음을 덮지 않게 (impact.js hitSounds) */
+  soften(name, k) {
+    const now = this.ctx.currentTime;
+    for (const x of this.live) if (x.name === name && !x.stolen && now - x.st < 0.03) x.out.gain.setValueAtTime(k, now);
+  }
   prune(now) {
     let j = 0;
     for (let i = 0; i < this.live.length; i++) {
@@ -1664,6 +1669,8 @@ class AudioSystem {
   setQuality(q) { this._quality = HAS.call(FEEL_CAP, q) ? q : null; }
   /** 이름이 prefix 로 시작하는, 지금 울리는 효과음 수 (예: liveCount('hit')) */
   liveCount(prefix = '') { return this.eng && this.ctx.state === 'running' ? this.eng.liveCount(prefix) : 0; }
+  /** 방금 시작한 같은 이름의 효과음 음량을 k 배로 (타격이 난 휘두르기 소리) */
+  softenSfx(name, k = 0.5) { if (this.eng) { try { this.eng.soften(name, k); } catch { /* 무시 */ } } }
   /** 울리는 같은 이름의 효과음을 멈춘다 (예: 각성 홀드 취소 시 stopSfx('awaken_hold')) */
   stopSfx(name) { if (this.eng) { try { this.eng.stopName(name); } catch { /* 무시 */ } } }
   /** 등록된 효과음 이름인가 (모르는 이름은 _default 로 재생된다) */
