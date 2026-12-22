@@ -124,7 +124,7 @@
 .hud-passhint[data-kind='firm'] { color: #ffb36b; }
 
 /* ── 받을 동료: 머리 위 파란 표시(크기는 JS) · 화면 밖 화살표와 거리 ── */
-.hud-recv { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0.72; pointer-events: none; }
+.hud-recv { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0.72; pointer-events: none; z-index: -1; }   /* 글자와 판의 뒤: 옮기지 못하는 표시라서 겹치면 글자가 위에 온다 */
 .hud-recv-tri { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
 .hud-recv-tri::before, .hud-recv-tri::after { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .hud-recv-tri::before { inset: -2px -4px -4px; background: #08222e; }

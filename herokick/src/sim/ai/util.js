@@ -8,7 +8,7 @@ import { BALANCE, statLerp } from '../../data/index.js';
 import { rand } from '../../core/rng.js';
 import { clamp } from '../../core/math.js';
 import { pitchOf } from '../hazards.js';
-import { ballDrag } from '../physics.js';
+import { ballDrag, predictPath } from '../physics.js';
 import { modsOf } from '../events.js';
 
 export const F = BALANCE.field;
@@ -337,6 +337,36 @@ const PZ = new Float64Array(PRED_N);
 const PY = new Float64Array(PRED_N);
 /** 틱마다 predictCheap 이 다시 채우는 임시 값: k 번째 = k·PRED_STEP 틱 뒤의 공. */
 export const PRED = { x: PX, z: PZ, y: PY };
+
+// ── 뜬 공의 정확한 길 ─────────────────────────────────────────────────────────────
+
+/** 이번 AI 틱의 뜬 공이 지날 길: k 번째 = k + 1 틱 뒤 (flightPath 가 채운다). */
+export const FLIGHT = [];
+const FLIGHT_KEY = { match: null, n: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, len: 0 };
+const CROSS_MAX = 84;                                       // 크로스는 땅에 닿을 때까지, 길어도 이만큼 앞까지 본다
+const CROSS_MIN = BALANCE.pass.cross.arm.windowTicks;       // 받을 동료의 준비 창
+
+/**
+ * FLIGHT 에 적어도 need 틱의 길을 채우고 채운 길이를 돌려준다. 크로스가 나는 동안에는 골키퍼(잡기) · 받을 동료(준비) · 헤딩 판단이 같은 길을 나눠 쓴다
+ * (PLAY3 2.10: 따로 세 번 예측하면 AI 시간의 1/6 이 여기서 든다). 같은 경기 · 같은 AI 틱 · 같은 공 상태일 때만 다시 쓴다 — 틱을 넘기지 않는다.
+ */
+export function flightPath(match, need) {
+  const b = match.ball;
+  const k = FLIGHT_KEY;
+  const n = match.teams[0].ai.n;
+  if (k.match === match && k.n === n && k.len >= need && k.x === b.x && k.y === b.y && k.z === b.z && k.vx === b.vx && k.vy === b.vy && k.vz === b.vz) return k.len;
+  k.match = match; k.n = n; k.x = b.x; k.y = b.y; k.z = b.z; k.vx = b.vx; k.vy = b.vy; k.vz = b.vz;
+  k.len = predictPath(match, b.pass && b.pass.kind === 'cross' ? Math.max(need, crossTicks(match)) : need, 1, FLIGHT);
+  return k.len;
+}
+
+/** 크로스를 볼 길이: 땅에 닿을 때까지 (튄 뒤의 공은 튄 다음에 새로 본다). */
+function crossTicks(match) {
+  const b = match.ball;
+  const g = pitchOf(match).gravity;
+  const land = (b.vy + Math.sqrt(b.vy * b.vy + 2 * g * Math.max(0, b.y))) / g;
+  return clamp(Math.ceil(land * 60) + 3, CROSS_MIN, CROSS_MAX);
+}
 
 /**
  * 공의 앞날을 싼 식으로 (포물선 + 바운스 한 번의 감속 + 구름 마찰). 벽은 자르기만 한다.

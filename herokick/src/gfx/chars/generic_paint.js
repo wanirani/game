@@ -62,16 +62,19 @@ const BLACK = '#000000', WHITE = PAINT.white;
 /** 정수 → 0…1 (붓 자국을 흩는 데 쓴다. 늘 같은 값) */
 const grain = (i) => { const x = Math.imul(i ^ (i >>> 15), 0x2C1B3C6D) >>> 0; return ((x ^ (x >>> 12)) >>> 0) % 1000 / 1000; };
 
+/** 천의 색: 흰 천은 #E6E7EA 까지, 밝은 색은 밝기에 따라 그만큼씩 낮춘다. 한낮의 해가 닿아도 천이 하얗게 타거나 빛이 번지지 않는다 */
+const cloth = (c) => { const x = Math.max(0, Math.min(1, (luma(c) - 0.55) / 0.4)), t = x * x * (3 - 2 * x), p = rgb(c); return hex([0.902, 0.906, 0.918].map((k, i) => p[i] * (1 - (1 - k) * t))); };
+
 /** 옷 한 벌의 색. 골키퍼는 무늬가 없다: kit.keeper(data/index.js 가 고른 골키퍼 색)가 있으면 그 색의 한 벌, 없으면 윗옷과 바지를 맞바꾼다(placeholder.js kitColors 와 같다). trim = 옷 위에서 보이는 둘째 색, ink = 번호 색 */
 export function kitPaint(kit, gk) {
   const k = kit || {};
-  const c1 = fullHex(k.primary, '#3A6FD8'), c2 = fullHex(k.secondary, '#F2F2F2');
-  const own = gk ? fullHex(k.keeper, null) : null;
+  const r1 = fullHex(k.primary, '#3A6FD8'), r2 = fullHex(k.secondary, '#F2F2F2'), c1 = cloth(r1), c2 = cloth(r2);
+  const o0 = gk ? fullHex(k.keeper, null) : null, own = o0 && cloth(o0);
   const P = own || (gk ? c2 : c1), S = own ? keeperShorts(own) : gk ? c1 : c2;
   const pattern = gk ? 0 : int(k.pattern, 0, 0, 3);
   const trim = far(P, S) > 60 ? S : (luma(P) > 0.5 ? mix(P, BLACK, 0.45) : mix(P, WHITE, 0.6));
   const ink = !own && Math.abs(luma(S) - luma(P)) > 0.32 ? S : (luma(P) > 0.55 ? PAINT.ink : WHITE);
-  return { P, S, trim, ink, pattern, crest: k.crest || null, c1, c2 };
+  return { P, S, trim, ink, pattern, crest: k.crest || null, c1: r1, c2: r2 };
 }
 
 /** 골키퍼 윗옷에 맞는 바지: 같은 색을 어둡게, 검은 옷이면 밝은 회색 */
@@ -122,7 +125,8 @@ export function paintGeneric(g, uv, o) {
       soft(cx + s * 25, ey - 4, 19, 11, sh, 0.62);
       soft(cx + s * 11, ey - 1, 7, 12, sh, 0.45);
     }
-    soft(cx, Y + H, 62, 15, sh, 0.7);
+    // 턱 밑: 턱선을 따라 목의 그늘과 같은 짙기로 내려간다. 질감에서 턱선은 가운데가 낮고 귀 쪽이 높다
+    for (const s of [-1, 1]) for (const [dx, y0, a] of [[6, 146, 0.5], [18, 145, 0.5], [31, 141, 0.5], [44, 137, 0.42], [57, 136, 0.42], [67, 135, 0.4]]) soft(cx + s * dx, Y + y0, 13, 9, sh, a);
     // 코: 한쪽 그늘과 코끝의 빛
     const nw = F.nose[0], side = deepSkin ? mix(sh, '#7a2c1c', 0.45) : sh;
     soft(cx - 1, ny - 16, 4.4 + 0.8 * nw, 26, hi, 0.62 * (deepSkin ? 1.4 : 1));
@@ -213,7 +217,7 @@ export function paintGeneric(g, uv, o) {
   });
 
   clip('ear', (x, y, w, h) => { soft(x + w * 0.5, y + h * 0.5, w * 0.7, h * 0.6, warm, 0.6); soft(x + w * 0.46, y + h * 0.4, 6.5, 9.5, dp, 0.55); });
-  grad('neck', [[0, mix(skin, sh, 0.62)], [0.3, mix(skin, sh, 0.2)], [0.62, mix(skin, sh, 0.12)], [1, mix(skin, sh, 0.34)]]);
+  grad('neck', [[0, mix(skin, sh, 0.5)], [0.16, mix(skin, sh, 0.52)], [0.42, mix(skin, sh, 0.2)], [0.66, mix(skin, sh, 0.12)], [1, mix(skin, sh, 0.34)]]);
   // 뒷목의 까슬한 자리: 머리 조각의 끝이 살로 스민다. 목 칸에서 뒤통수의 가운데는 14/16 자리, 두피 칸에서는 한가운데다
   const nape = mix(hair, skin, look.hair === 1 ? 0.62 : 0.42), long = look.hair === 8;
   clip('neck', (x, y, w, h) => {
@@ -222,7 +226,18 @@ export function paintGeneric(g, uv, o) {
   });
   clip('scalp', (x, y, w, h) => { soft(x + w / 2, y, w * 0.6, h * 0.8, mix(hair, skin, 0.45), 0.5); if (!long) soft(x + w / 2, y + h, w * 0.46, h * 0.95, nape, 0.9); });
   grad('arm', [[0, mix(skin, sh, 0.42)], [0.22, skin], [0.44, mix(skin, hi, 0.35)], [0.58, mix(skin, sh, 0.2)], [0.78, skin], [1, mix(skin, warm, 0.25)]]);
-  grad('leg', [[0, mix(skin, sh, 0.5)], [0.32, skin], [0.5, mix(skin, hi, 0.4)], [0.6, mix(skin, warm, 0.5)], [0.72, mix(skin, sh, 0.25)], [1, mix(skin, sh, 0.42)]]);
+  // 다리: 칸의 x 는 안쪽(0) → 앞(0.25) → 바깥(0.5) → 뒤(0.75) → 안쪽, y 의 0.52 가 무릎뼈. 무릎은 띠를 두르지 않고 앞에만 넓고 부드럽게 붉힌다
+  grad('leg', [[0, mix(skin, sh, 0.5)], [0.26, mix(skin, sh, 0.06)], [0.78, mix(skin, sh, 0.08)], [1, mix(skin, sh, 0.4)]]);
+  clip('leg', (x, y, w, h) => {
+    const fx = x + 2 + (w - 4) * 0.25, bx = x + 2 + (w - 4) * 0.75, ky = y + 2 + (h - 4) * 0.52;
+    soft(bx, y + h * 0.5, 17, 40, sh, 0.32); soft(bx, ky - 1, 8, 8, sh, 0.34);                    // 뒤쪽의 그늘과 오금
+    soft(fx, y + h * 0.24, 10, 17, hi, 0.42);                                                    // 허벅지 앞
+    soft(fx, ky - 2, 14, 19, warm, 0.36);                                                        // 무릎의 붉은 기운
+    soft(fx, ky + 7.5, 7.5, 3.6, sh, 0.5);                                                       // 무릎뼈 아래
+    soft(fx - 0.5, ky - 1, 5.6, 6.4, hi, 0.62);                                                  // 무릎뼈
+    for (const s of [-1, 1]) stroke(mix(sh, dp, 0.2), 1.5, 0.3, (q) => { q.moveTo(fx + s * 6.6, ky - 5); q.quadraticCurveTo(fx + s * 7.6, ky + 2, fx + s * 3.6, ky + 6.4); });
+    soft(fx, y + h * 0.88, 4.5, 11, hi, 0.4);                                                    // 정강이
+  });
   clip('hand', (x, y, w, h) => {
     const at = (b, i) => x + 2 + (b + 0.46 * i / 4) * (w - 4);
     for (const b of [0.02, 0.52]) {
@@ -246,6 +261,12 @@ export function paintGeneric(g, uv, o) {
         stroke(a > 0.56 ? up : down, 0.8 + b, 0.16 + 0.26 * c, (q) => { q.moveTo(px, y0); q.quadraticCurveTo(px + dx * 0.4, (y0 + y1) / 2, px + dx, y1); });
       }
       // 넓은 결 몇 가닥: 멀리서도 뒤통수가 새까만 알로 보이지 않는다
+      if (k === 'lock') for (const [u, ww, a] of [[0.10, 5, 0.3], [0.26, 6, 0.4], [0.47, 5, 0.34], [0.66, 6.5, 0.4], [0.88, 5, 0.32]]) {
+        const px = x + w * u;
+        stroke(hHi, ww, a * 0.45, (q) => { q.moveTo(px, y + h * 0.12); q.quadraticCurveTo(px + 3, y + h * 0.5, px, y + h * 0.9); });
+        stroke(hHi, ww * 0.4, a, (q) => { q.moveTo(px - 0.6, y + h * 0.16); q.quadraticCurveTo(px + 2.4, y + h * 0.5, px - 0.8, y + h * 0.82); });
+        stroke(hLo, 1.3, 0.5, (q) => { q.moveTo(px + ww * 0.6, y + h * 0.05); q.quadraticCurveTo(px + ww * 0.6 + 3, y + h * 0.5, px + ww * 0.55, y + h * 0.96); });
+      }
       if (k === 'hair') for (const [u, ww, v1, a] of [[0.08, 6, 0.62, 0.42], [0.31, 7, 0.78, 0.36], [0.55, 6.5, 0.7, 0.4], [0.72, 5, 0.9, 0.3], [0.93, 7.5, 0.82, 0.42]]) {
         const px = x + w * u;
         stroke(hHi, ww, a * 0.5, (q) => { q.moveTo(px, y + 3); q.quadraticCurveTo(px + 3, y + h * v1 * 0.5, px - 1, y + h * v1); });
@@ -277,7 +298,7 @@ export function paintGeneric(g, uv, o) {
 
   // ── 경기복 ──
   const { P, S, trim, ink, pattern } = K;
-  const lo = mix(P, luma(P) > 0.8 ? '#5a6478' : BLACK, luma(P) > 0.8 ? 0.42 : 0.4), lit = mix(P, WHITE, 0.3);
+  const lo = mix(P, luma(P) > 0.8 ? '#5a6478' : BLACK, luma(P) > 0.8 ? 0.42 : 0.4), lit = mix(P, WHITE, luma(P) > 0.8 ? 0.12 : 0.3), sun = luma(P) > 0.8 ? 0.45 : 1;     // sun: 밝은 천에는 흰빛을 덜 얹는다
   /** 무늬: career_art.js cloth() 와 같은 비율 (세로 줄 넷 · 가로 줄 다섯 · 어깨띠). x, w = 옷판의 자리, y, h = 무늬의 높이 */
   const weave = (x, y, w, h, back) => {
     g.fillStyle = S;
@@ -294,13 +315,13 @@ export function paintGeneric(g, uv, o) {
     const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l, ny = (x1 - x0) / l;
     const leaf = (c, al, d, w2) => shape(c, al, (q) => { q.moveTo(x0 + nx * d, y0 + ny * d); q.quadraticCurveTo(mx + nx * (n + d + w2), my + ny * (n + d + w2), x1 + nx * d, y1 + ny * d); q.quadraticCurveTo(mx + nx * (n + d - w2), my + ny * (n + d - w2), x0 + nx * d, y0 + ny * d); });
     soft(mx + nx * n * 0.5, my + ny * n * 0.5, l * 0.55, wd * 2.2, fLo, 0.17 * a * fA, Math.atan2(y1 - y0, x1 - x0));
-    leaf(fLo, 0.2 * a * fA, 0, wd); leaf(WHITE, 0.2 * a, -wd * 1.15, wd * 0.6);
+    leaf(fLo, 0.2 * a * fA, 0, wd); leaf(WHITE, 0.2 * a * sun, -wd * 1.15, wd * 0.6);
   };
   /** 옷감: 옆구리는 짙게, 가슴은 밝게. 겨드랑이 → 가슴, 허리, 등허리에 주름이 진다. s = -1 이면 그림을 좌우로 뒤집는다 */
   const drape = (x, y, w, h, back) => {
     soft(x, y + h * 0.55, 22, h * 0.6, fLo, 0.36 * fA); soft(x + w, y + h * 0.55, 22, h * 0.6, fLo, 0.36 * fA);
-    if (back) { for (const m of [0.27, 0.73]) soft(x + w * m, y + h * 0.26, 24, 22, WHITE, 0.17); soft(x + w * 0.5, y + h * 0.42, 7, 46, fLo, 0.22); soft(x + w * 0.5, y + h * 0.72, 34, 13, fLo, 0.18); }
-    else { soft(x + w * 0.32, y + h * 0.29, 24, 20, WHITE, 0.22); soft(x + w * 0.68, y + h * 0.29, 22, 18, WHITE, 0.17); soft(x + w * 0.5, y + h * 0.36, 5, 20, fLo, 0.18); for (const m of [0.3, 0.7]) soft(x + w * m, y + h * 0.42, 24, 6, fLo, 0.22); }
+    if (back) { for (const m of [0.27, 0.73]) soft(x + w * m, y + h * 0.26, 24, 22, WHITE, 0.17 * sun); soft(x + w * 0.5, y + h * 0.42, 7, 46, fLo, 0.22); soft(x + w * 0.5, y + h * 0.72, 34, 13, fLo, 0.18); }
+    else { soft(x + w * 0.32, y + h * 0.29, 24, 20, WHITE, 0.22 * sun); soft(x + w * 0.68, y + h * 0.29, 22, 18, WHITE, 0.17 * sun); soft(x + w * 0.5, y + h * 0.36, 5, 20, fLo, 0.18); for (const m of [0.3, 0.7]) soft(x + w * m, y + h * 0.42, 24, 6, fLo, 0.22); }
     const X = (t, s) => (s ? x + w * (1 - t) : x + w * t), Y = (t) => y + h * t;
     for (const s of [0, 1]) {
       const g1 = s ? -1 : 1;
@@ -313,6 +334,7 @@ export function paintGeneric(g, uv, o) {
     else { fold(X(0.40, 0), Y(0.80), X(0.55, 0), Y(0.94), 3, 1.9, 0.7); fold(X(0.62, 0), Y(0.93), X(0.68, 0), Y(0.79), 3, 1.7, 0.6); }
     soft(x + w * 0.5, y + (back ? 2 : h * 0.07), 26, back ? 7 : 9, fLo, 0.42);                      // 옷깃 밑의 그늘
     soft(x + w * 0.5, y + h * 0.95, w * 0.5, 7, fLo, 0.24);
+    for (const s of [0, 1]) for (const [t, v, a] of [[0.0, 0.31, 0.5], [0.015, 0.25, 0.42], [0.05, 0.18, 0.26]]) soft(X(t, s), Y(v), 9, 11, fLo, a * fA);     // 진동 둘레: 소매가 붙는 솔기의 그늘. 겨드랑이가 가장 짙다
   };
   const panel = (k) => {
     fill(k, P);
@@ -362,6 +384,7 @@ export function paintGeneric(g, uv, o) {
     if (pattern === 2) { g.fillStyle = S; g.fillRect(x, y + h * 0.36, w, h * 0.24); }
     soft(x + w * 0.5, y + h * 0.3, 20, 16, lit, 0.45); soft(x, y + h * 0.6, 14, 26, lo, 0.6); soft(x + w, y + h * 0.6, 14, 26, lo, 0.6);
     fold(x + w * 0.05, y + h * 0.40, x + w * 0.36, y + h * 0.62, 3, 1.8, 0.9); fold(x + w * 0.95, y + h * 0.36, x + w * 0.62, y + h * 0.60, -3, 1.8, 0.85); fold(x + w * 0.40, y + h * 0.74, x + w * 0.62, y + h * 0.70, 2, 1.4, 0.6);
+    for (const e of [0, 1]) for (const [t, v, a] of [[0.0, 0.0, 0.62], [0.12, 0.02, 0.5], [0.24, 0.03, 0.3]]) soft(x + w * (e ? 1 - t : t), y + h * v, 11, 12, fLo, a * fA);     // 솔기 쪽: 겨드랑이의 그늘이 몸판에서 소매로 이어진다
     g.fillStyle = trim; g.fillRect(x, y + h - 8, w, 5.4);
   });
   if (o.gk || look.acc === ACC.longSleeve) {                              // 긴 소매 (gk_sleeves 조각이 팔 칸을 쓴다)
@@ -369,10 +392,10 @@ export function paintGeneric(g, uv, o) {
     clip('arm', (x, y, w, h) => { for (let i = 0; i < 4; i++) soft(x + w * (0.25 + 0.17 * i), y + h * (0.5 + 0.09 * (i % 2)), 13, 2.2, lo, 0.6, 0.3 * (i % 2 ? 1 : -1)); g.fillStyle = trim; g.fillRect(x, y + h - 7, w, 7); });
   } else if (look.acc === ACC.wristband) clip('arm', (x, y, w, h) => { g.fillStyle = trim; g.fillRect(x, y + h * 0.84, w, h * 0.13); g.fillStyle = mix(trim, BLACK, 0.25); g.fillRect(x, y + h * 0.955, w, 1.2); });
   fill('collar', trim); clip('collar', (x, y, w, h) => { g.fillStyle = mix(trim, BLACK, 0.25); g.fillRect(x, y + h - 2, w, 1.4); });
-  fill('lining', mix(P, BLACK, 0.55));
+  fill('lining', mix(P, BLACK, 0.55)); clip('lining', (x, y, w, h) => { g.fillStyle = mix(S, BLACK, 0.55); g.fillRect(x + w / 2, y, w / 2, h); });      // 왼쪽 반은 윗옷, 오른쪽 반은 바지의 안감
   fill('headband', far(trim, hair) > 90 ? trim : WHITE); fill('tie', far(trim, hair) > 90 ? trim : '#c9372c');
 
-  const s2 = far(S, P) > 60 ? P : trim, sLo = mix(S, luma(S) > 0.8 ? '#5a6478' : BLACK, luma(S) > 0.8 ? 0.4 : 0.38), sLit = mix(S, WHITE, 0.26);
+  const s2 = far(S, P) > 60 ? P : trim, sLo = mix(S, luma(S) > 0.8 ? '#5a6478' : BLACK, luma(S) > 0.8 ? 0.4 : 0.38), sLit = mix(S, WHITE, luma(S) > 0.8 ? 0.12 : 0.26);
   fill('shorts', S);
   clip('shorts', (x, y, w, h) => {
     soft(x + 4, y + h * 0.5, 17, 30, sLo, 0.6); soft(x + w - 4, y + h * 0.5, 17, 30, sLo, 0.6); soft(x + w * 0.24, y + h * 0.55, 18, 26, sLit, 0.5); soft(x + w * 0.76, y + h * 0.4, 18, 22, sLit, 0.4);
@@ -404,7 +427,7 @@ export function paintGeneric(g, uv, o) {
     }
   });
   fill('sole', mix(bd, '#707880', 0.35));
-  fill('glove', '#f1f1ec');
+  fill('glove', '#e6e7e6');
   clip('glove', (x, y, w, h) => {
     const gc = far(S, '#f1f1ec') > 90 ? S : far(P, '#f1f1ec') > 90 ? P : '#2a3040';
     g.fillStyle = gc; g.fillRect(x, y, w, h * 0.2); g.beginPath(); g.roundRect(x + 3, y + h * 0.27, w * 0.5 - 6, h * 0.25, 4); g.fill();

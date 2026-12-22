@@ -16,14 +16,12 @@ import { clamp } from '../../core/math.js';
 import { rand } from '../../core/rng.js';
 import { gkArcPoint, gkInOwnArea, shotOnGoal } from '../keeper.js';
 import { pitchOf } from '../hazards.js';
-import { predictPath } from '../physics.js';
-import { AI, L, PR, GOAL_HALF, dirOf, diffOf, gkReaction, rndInt, steer, dist, hash01, laneBlocked, ROLE } from './util.js';
+import { AI, L, PR, GOAL_HALF, dirOf, diffOf, gkReaction, rndInt, steer, dist, hash01, laneBlocked, flightPath, FLIGHT, ROLE } from './util.js';
 import { ETA, EX, EZ, ROLE_OF } from './team.js';
 import { gkFeet } from './field.js';
 
 const GK = BALANCE.gk;
 const AG = AI.gk;
-const CPATH = [];
 const F = BALANCE.field;
 const AREA_DEPTH = F.goalArea.depth;
 const AREA_HALF = F.goalArea.halfWidth;
@@ -145,10 +143,10 @@ function claimCross(match, p) {
   if (match.players[pass.from].team === p.team) return false;
   const dir = dirOf(p.team);
   const gx = -L * dir;
-  const n = predictPath(match, 84, 2, CPATH);
+  const n = flightPath(match, 2);
   const react = gkReaction(match, p);
-  for (let k = 0; k < n; k++) {
-    const q = CPATH[k];
+  for (let k = 1; k < n; k += 2) {
+    const q = FLIGHT[k];
     if (q.t < 2 || q.y < 0.4 || q.y > GK.reachY) continue;
     if ((q.x - gx) * dir > AG.claimLine || Math.abs(q.z) > AREA_HALF) continue;
     const d = dist(p.x, p.z, q.x, q.z);

@@ -15,12 +15,11 @@
 import { BALANCE, getSpecial } from '../../data/index.js';
 import { fromLine, lineX, midX, wideZ } from '../../data/fieldmap.js';
 import { clamp, wrapAngle } from '../../core/math.js';
-import { predictPath } from '../physics.js';
 import { groundPassSpeed } from '../actions.js';
 import { pitchOf } from '../hazards.js';
 import {
   AI, L, W, PR, GOAL_HALF, PLAN, ROLE, dirOf, rnd, roll, rndInt, press, pressing, canSprint, steer, stickDir,
-  dist, openGoal, specialReady, mercyTicks, defSpecialChance, gkReaction, fakeFor,
+  dist, openGoal, specialReady, mercyTicks, defSpecialChance, gkReaction, fakeFor, flightPath, FLIGHT,
 } from './util.js';
 import { ROLE_OF, TX, TZ, ARR, SPR, WALK, NOPP, idleTicks } from './team.js';
 import { SPU, specialGoalOdds, goalCos, carrierDanger, canAfford } from './spuse.js';
@@ -114,7 +113,6 @@ const ASSIST_ZONE_X = fromLine(14); // (44 m: 8) 팀 좌표: 이보다 앞의 �
 const ASSIST_BONUS = 0.4;
 const MARKED_DIST = 3.0;         // 이보다 가까이 상대가 붙은 동료는 (받는 6틱 노출에 발 뻗기로 빼앗기는 것이 소유 전환의 큰 몫)
 const MARKED_PENALTY = 0.35;     //   이만큼까지 덜 고른다
-const PATH = [];
 const MEET = { t: 0, x: 0, y: 0, z: 0 };
 // §5.6 · GDD 11.5: 공에서 이만큼(m) 넘게 떨어진 곳에서는 싸움(선제 타격 · 반격 · 분신 치기)을 걸지 않는다 — 6.5 m 밖에 떨어지는 타격을 없앤다
 const FIGHT_BALL = 4.5;
@@ -982,27 +980,18 @@ function kicking(match, p) {
 
 // ── 공중 공 · 받기 ─────────────────────────────────────────────────────────────
 
-// 이번 AI 틱의 공 궤적 (공중 공 근처의 선수 여럿이 같은 틱에 같은 것을 묻는다). 같은 경기 · 같은 AI 틱 · 같은 공 상태일 때만 다시 쓴다.
-const PATH_KEY = { match: null, n: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, len: 0 };
-
-function aerialPath(match) {
-  const b = match.ball;
-  const k = PATH_KEY;
-  const n = match.teams[0].ai.n;
-  if (k.match === match && k.n === n && k.x === b.x && k.y === b.y && k.z === b.z && k.vx === b.vx && k.vy === b.vy && k.vz === b.vz) return k.len;
-  k.match = match; k.n = n; k.x = b.x; k.y = b.y; k.z = b.z; k.vx = b.vx; k.vy = b.vy; k.vz = b.vz;
-  k.len = predictPath(match, AE.windowTicks, 1, PATH);
-  return k.len;
-}
-
+const AERIAL_SEC = AE.windowTicks / 60;
 /** actions 의 aerialMeet 과 같은 계산 (같은 틱의 같은 상태에서 같은 답이 나오게). */
 function aerialMeetAI(match, p) {
   const b = match.ball;
   if (b.mode !== 'free' || b.grounded || b.y < AE.minBallY) return null;
-  const n = aerialPath(match);
+  // 정확한 예측은 비싸다: 창 안에 이 선수에게 올 수 없거나 줄곧 머리 위로 지나는 공은 셈하지 않는다
+  if (dist(p.x, p.z, b.x, b.z) > AE.reach + Math.sqrt(b.vx * b.vx + b.vz * b.vz) * AERIAL_SEC + 0.5) return null;
+  if (b.y > AE.header.yMax + 0.4 && b.y + b.vy * AERIAL_SEC - 0.5 * pitchOf(match).gravity * AERIAL_SEC * AERIAL_SEC > AE.header.yMax + 0.4) return null;
+  const n = Math.min(flightPath(match, AE.windowTicks), AE.windowTicks);
   let best = null; let bestD = Infinity;
   for (let k = 0; k < n; k++) {
-    const q = PATH[k];
+    const q = FLIGHT[k];
     if (q.t < 2 || q.y < AE.minBallY || q.y > AE.header.yMax) continue;
     const d = Math.sqrt((q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z));
     if (d <= AE.reach && d < bestD - 1e-6) { best = q; bestD = d; }
@@ -1076,18 +1065,6 @@ function aerialHold(match, p, C) {
   } else aimStick(p, pickAim(match, p));
 }
 
-const ARMP = [];
-// 이번 AI 틱의 크로스 궤적 (받을 동료 여럿이 같은 틱에 묻는다) — aerialPath 와 같은 열쇠
-const ARM_KEY = { match: null, n: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, len: 0 };
-function armPath(match) {
-  const b = match.ball;
-  const k = ARM_KEY;
-  const n = match.teams[0].ai.n;
-  if (k.match === match && k.n === n && k.x === b.x && k.y === b.y && k.z === b.z && k.vx === b.vx && k.vy === b.vy && k.vz === b.vz) return k.len;
-  k.match = match; k.n = n; k.x = b.x; k.y = b.y; k.z = b.z; k.vx = b.vx; k.vy = b.vy; k.vz = b.vz;
-  k.len = predictPath(match, CR.arm.windowTicks, 2, ARMP);
-  return k.len;
-}
 const AERIAL_LEAD = Math.round(AE.windowTicks / 2);
 
 /**
@@ -1104,10 +1081,10 @@ function tryArmCross(match, p, C, D) {
   if (match.players[pass.from].team !== p.team) return false;
   if (ai.armK === pass.tick) { p.cmd.mx = 0; p.cmd.mz = 0; return true; }
   if (dist(p.x, p.z, b.x, b.z) > 30) return false;
-  const n = armPath(match);
+  const n = Math.min(flightPath(match, CR.arm.windowTicks), CR.arm.windowTicks);
   let best = null; let bd = 1e9;
-  for (let k = 0; k < n; k++) {
-    const q = ARMP[k];
+  for (let k = 1; k < n; k += 2) {
+    const q = FLIGHT[k];
     if (q.t < 2 || q.y < AE.minBallY || q.y > AE.header.yMax) continue;
     const d = dist(q.x, q.z, p.x, p.z);
     if (d < bd) { bd = d; best = q; }

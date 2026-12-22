@@ -256,6 +256,7 @@ def tie(m, c, d, r, h=0.010):
     d = G.unit(d); x = G.unit(np.cross(d, [1.0, 0.0, 0.0])); y = np.cross(d, x); rows = []
     for s, k in ((-h, 0.86), (0.0, 1.08), (h, 0.86)):
         rows.append([m.add(same(np.asarray(c) + d * s + (x * math.cos(a) + y * math.sin(a)) * r * k), W) for a in (2 * math.pi * i / 8 for i in range(8))])
+    m.line.update({v: 0.2 for q in rows for v in q})                   # it lies on hair all round
     for k in range(2):
         m.strip(rows[k], [G.uvr('tie', i / 8, k / 2) for i in range(9)], rows[k + 1], [G.uvr('tie', i / 8, (k + 1) / 2) for i in range(9)], wrap=True)
 
@@ -270,10 +271,15 @@ def pulled(m, top=0.0105):
 def h_pony(m):
     """6: ponytail."""
     pulled(m)
-    r = np.array([0, 1.7420, -0.1080])
-    tie(m, r + np.array([0, 0.006, -0.012]), [0, 0.40, -1], 0.0205)
-    p = [r + np.array([0, 0.000, 0.004]), r + np.array([0, 0.013, -0.028]), r + np.array([0, 0.002, -0.062]), r + np.array([0, -0.045, -0.084]), r + np.array([0, -0.105, -0.080]), r + np.array([0.004, -0.172, -0.058])]
-    bar(m, p, [0.0150, 0.0210, 0.0320, 0.0345, 0.0260, 0], 0.80, up=lambda k: np.array([0, 1.0, -0.2]) if k < 2 else np.array([0, 0.5, -1.0]), sides=7, v0=0.05)
+    # the knot points back and a little down, so that the tie sits on top of the tail and is seen from behind too
+    r = np.array([0, 1.7470, -0.1010])
+    tie(m, r + np.array([0, -0.0050, -0.0225]), [0, -0.62, -1.0], 0.0230, 0.0095)
+    up = lambda k: np.array([0, 1.0, -0.5]) if k < 2 else np.array([0, 0.25, -1.0])
+    p = [r, r + np.array([0, -0.0160, -0.0400]), r + np.array([0, -0.0470, -0.0590]), r + np.array([0.0015, -0.1000, -0.0600]), r + np.array([0.0030, -0.1500, -0.0470]), r + np.array([0.0090, -0.2020, -0.0300])]
+    bar(m, p, [0.0150, 0.0170, 0.0300, 0.0310, 0.0225, 0], 0.80, up=up, sides=7, v0=0.02, line=0.4)
+    #  one lock comes loose at the side: the end of the tail is not a single leaf
+    q = [r + np.array([-0.0110, -0.0560, -0.0640]), r + np.array([-0.0190, -0.1080, -0.0660]), r + np.array([-0.0170, -0.1500, -0.0520]), r + np.array([-0.0190, -0.1830, -0.0400])]
+    bar(m, q, [0.0110, 0.0150, 0.0120, 0], 0.80, up=up, sides=4, v0=0.2, line=0.4)
 
 
 def h_bun(m):
@@ -307,6 +313,7 @@ def h_long(m):
     uv = lambda i, v: G.uvr('lock', i / (n - 1), v)
     out = [[m.add(same(pt(k, i)), W) for i in range(n)] for k in range(4)]
     inn = [[m.add(same(pt(k, i, 0.0200, 0.010 if k == 3 else 0.0)), W) for i in range(n)] for k in (1, 3)]
+    m.line.update({v: 0.4 for v in out[3]}); m.line.update({v: 0.0 for q in inn for v in q}); m.line.update({q[e]: 0.4 for q in out for e in (0, n - 1)})   # where the ends touch the collar the line broke into spikes
     vs = (0.05, 0.35, 0.65, 0.98)
     for k in range(3):
         m.strip(out[k], [uv(i, vs[k]) for i in range(n)], out[k + 1], [uv(i, vs[k + 1]) for i in range(n)])
@@ -382,7 +389,7 @@ def beard_short(head):
             return None
         if (rn, c) not in made:
             i = names.index(rn) * ncol + cols.index(c); up = h[k] * 0.001 if h[k] > 0 else -0.0012
-            made[rn, c] = m.add([P[i, b] + N[i, b] * up for b in range(3)], W); m.line[made[rn, c]] = 1.0 if rn == 'j0' or (rn == 'j1' and k >= 4) else 0.0
+            made[rn, c] = m.add([P[i, b] + N[i, b] * up for b in range(3)], W); m.line[made[rn, c]] = 0.5 if rn == 'j1' and k >= 5 else 0.15 if rn in ('j0', 'j1') and k < 3 else 0.0
         return made[rn, c]
     seq = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]; rn = ['j0', 'j1', 'm0', 'm1', 'm2', 'b0', 'b1']
     uv = lambda r, c: G.uvr('beard', 0.5 + c / 12.5, 1 - r / 6)

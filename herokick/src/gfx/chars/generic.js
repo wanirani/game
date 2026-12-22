@@ -161,7 +161,9 @@ export function buildGeneric(look, kit, role, opts = {}) {
   }
   const [w, h] = kitOfParts.uv.size;
   const map = canvasTexture(w, h, (g) => paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name, mark: opts.mark || 0 }));
-  const skinned = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ map, vertexColors: true, metalness: 0, roughness: 0.85 }));
+  const mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, metalness: 0, roughness: 1 });
+  mat.userData.matte = true;                       // 무광 천: outline.js 가 테두리 빛을 천의 색으로 물들이고, 밝은 천이 빛번짐으로 타지 않게 누른다
+  const skinned = new THREE.SkinnedMesh(geo, mat);
   skinned.name = 'generic_body';
   skinned.frustumCulled = false;
   scene.add(skinned);

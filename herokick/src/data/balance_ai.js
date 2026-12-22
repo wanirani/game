@@ -140,9 +140,10 @@ export const BALANCE_AI = {
     // PLAY3: passReact = 상대가 찬 패스를 알아채기까지의 틱 (2.1). tackle.aiWin = 닿은 태클이 확정 탈취가 되는 비율,
     // chargeReact · chargeScale = 슛을 모으는 사람에게 달려들기 전의 반응(틱)과 그때의 태클 확률 배율 (2.3).
     // wary = 사람이 조종하는 상대가 이 거리(m) 안이면 압박받는 것으로 보고 일찍 내준다 (0 = 보지 않는다, 2.10).
-    // SIM-4: 사람 봇이 보통에서 승점의 90% 를 가져가 보통의 마무리와 골키퍼를 어려움 쪽으로 옮겼다 — aimError · passError 1.0 → .75 · .85,
-    // chargeSkill .3 → .5, specialUse .7 → .9, gkRead .4 → .5, gkSpecialUse .6 → .75, gkTiming · mash 조금, humanKiGainScale 1.0 → .95(어려움도). 뺏는 힘은 올리지 않는다:
-    // 사람이 몰다 뺏긴 횟수(G-M7)가 한도에 가까워 aiWin 은 오히려 .55 → .50.
+    // SIM-4: 사람 봇이 보통에서 승점의 90% 를 가져가 보통의 마무리와 골키퍼를 어려움 쪽으로 옮겼다 — aimError · passError 1.0 → .75,
+    // chargeSkill .3 → .5, specialUse .7 → .9, gkRead .4 → .5, gkSpecialUse .6 → .85, gkTiming [.1 .4 .5] → [.2 .5 .3], mash .5 → .7, humanKiGainScale 1.0 → .95(어려움도). 뺏는 힘은 올리지 않는다:
+    // 사람이 몰다 뺏긴 횟수(G-M7)가 한도에 가까워 aiWin 은 오히려 .55 → .45 (명세 4.5 의 조정 순서).
+    // wary 5 → 9: 보통은 판단이 느려 5 m 에서 알아채면 이미 늦다. 9 m 로 넓히니 컴퓨터의 슛이 경기당 4.5 → 5.6번, 골이 1.8 → 2.2 로 늘었다 (72경기씩). 판단이 빠른 어려움 · 전설은 5 그대로
     // gkReactionAdd 도 0 그대로 둔다: −1 이면 구석을 노린 퍼펙트 슛의 61.7%, −2 이면 66.7% 를 막아 한도 60% 를 넘는다 (simtest shots C1, 0 은 56.7%)
     difficulty: {
       easy: {
@@ -154,12 +155,12 @@ export const BALANCE_AI = {
         markDist: 2.0, pressers: 1, passReact: 26, wary: 0, tackle: { aiWin: 0.35, chargeReact: 36, chargeScale: 0.5 },
       },
       normal: {
-        name: '보통', reactionTicks: 15, decisionTicks: 18, aimError: 0.75, passError: 0.85, noise: 0.15,
+        name: '보통', reactionTicks: 15, decisionTicks: 18, aimError: 0.75, passError: 0.75, noise: 0.15,
         chargeSkill: 0.5, tackleChance: 0.45, comboMax: 2, aggressionPerSec: 0.15,
         dodgeChance: 0.2, perfectDodgeShare: 0.25, specialUse: 0.9, defSpecialUse: 0.7,
-        gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.75, gkTiming: [0.15, 0.45, 0.4], mash: 0.6,
+        gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.85, gkTiming: [0.2, 0.5, 0.3], mash: 0.7,
         fooled: 0.7, speedScale: 1.0, kiGainScale: 1.0, humanKiGainScale: 0.95, leadMercyTicks: 4,
-        markDist: 1.5, pressers: 1, passReact: 18, wary: 5, tackle: { aiWin: 0.50, chargeReact: 28, chargeScale: 0.5 },
+        markDist: 1.5, pressers: 1, passReact: 18, wary: 9, tackle: { aiWin: 0.45, chargeReact: 28, chargeScale: 0.5 },
       },
       hard: {
         name: '어려움', reactionTicks: 9, decisionTicks: 10, aimError: 0.7, passError: 0.7, noise: 0.08,

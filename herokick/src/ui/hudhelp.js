@@ -267,13 +267,13 @@ export class HudHelp {
     noteTouchPass(m, !!(tp && tp.btn && tp.btn.a && tp.btn.a.el && tp.btn.a.el.classList.contains('tp-held')));
     this._hints(m, p, play);
     const head = this._header(m, p, alpha);
-    this._denied(m, p, alpha);
+    this._denied(m, p, alpha, play);
     this._charge(m, p, alpha);
     this._tackle(m, alpha);
     this._tips(m, play);
     this._passHint(m, p, alpha, play);
     this._target(m, p, alpha, head);
-    this._far(m);
+    this._far(m, play);
     this._stamina(m, p, alpha, play);
   }
 
@@ -776,9 +776,9 @@ export class HudHelp {
     if (far) S.dist = h.dDist;
   }
 
-  _denied(m, p, alpha) {
+  _denied(m, p, alpha, play) {
     const age = m.tick - this.deny.tick;
-    const s = p && age >= 0 && age < C.special.deniedTicks ? this._at(p, 0, alpha, this._dn || (this._dn = {})) : null;
+    const s = play && p && age >= 0 && age < C.special.deniedTicks ? this._at(p, 0, alpha, this._dn || (this._dn = {})) : null;
     const on = !!s && s.on && this._grant();
     toggle(this.denyEl, 'hud-hidden', !on);
     if (!on) return;
@@ -789,9 +789,9 @@ export class HudHelp {
   }
 
   /** 필살 수비의 기력은 있는데 상대가 멀다: 필살기 단추 곁에 거리와 '더 가까이' */
-  _far(m) {
+  _far(m, play) {
     const B = this.sBox;
-    const on = this.sp.far >= C.special.farDelay && !!B && m.tick - this.deny.tick >= C.special.deniedTicks && this._grant();
+    const on = play && this.sp.far >= C.special.farDelay && !!B && m.tick - this.deny.tick >= C.special.deniedTicks && this._grant();
     toggle(this.farEl, 'hud-hidden', !on);
     if (!on) return;
     setText(this.farEl, t('cue.far', { n: Math.round(this.sp.dist) }));

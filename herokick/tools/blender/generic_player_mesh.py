@@ -314,8 +314,8 @@ HEAD_ROWS = [
     # name, kind, y (front), x of columns 1-4, y of columns 5-8, v of the face region (None = scalp / neck)
     ('n0', 'rad', 1.4600), ('n1', 'rad', 1.5030), ('n2', 'rad', 1.5325),
     ('j0', 'tilt', (1.5800, 0.0120, -43.0)),
-    ('j1', 'plan', 1.5535, (0.0100, 0.0200, 0.0320, 0.0430), (1.5690, 1.5890, 1.5980, 1.6000)),
-    ('m0', 'plan', 1.5685, (0.0090, 0.0190, 0.0330, 0.0465), (1.5860, 1.6050, 1.6160, 1.6170)),
+    ('j1', 'plan', 1.5535, (0.0100, 0.0200, 0.0320, 0.0430), (1.5760, 1.5905, 1.5980, 1.6000)),
+    ('m0', 'plan', 1.5685, (0.0090, 0.0190, 0.0330, 0.0465), (1.5890, 1.6055, 1.6160, 1.6170)),
     ('m1', 'plan', 1.5846, (0.0085, 0.0225, 0.0365, 0.0500), (1.6010, 1.6200, 1.6320, 1.6340)),
     ('m2', 'plan', 1.5970, (0.0060, 0.0185, 0.0370, 0.0525), (1.6130, 1.6330, 1.6470, 1.6500)),
     ('b0', 'plan', 1.6078, (0.0125, 0.0225, 0.0385, 0.0540), (1.6250, 1.6450, 1.6620, 1.6660)),
@@ -328,8 +328,9 @@ HEAD_ROWS = [
 ]
 #   outline weight in columns 0-6: nothing beside the nose, in the eye sockets and round the mouth, full on the outer line of the head
 _IN = (0, 0, 0, 0, 0.3, 1, 1)
-LINE = {'j0': (0.7, 0.7, 0.7, 0.8, 1, 1, 1), 'j1': (0.45, 0.35, 0.3, 0.4, 0.7, 1, 1), 'm0': _IN, 'm1': _IN, 'm2': _IN, 'b0': (0.2, 0, 0, 0, 0.3, 1, 1), 'b1': _IN, 'e0': _IN, 'e1': _IN, 'br': (0.4, 0.2, 0.2, 0.3, 0.5, 1, 1)}
-JAW_LIFT = {'j1': (0, 0, 0.0008, 0.0045, 0.0100), 'j0': (0,) * 5}         # the jaw line rises towards the ear
+#   thin where chin and neck meet: the two outline copies stood out of each other there as spikes beside the neck
+LINE = {'n2': (0.6, 0.6, 0.6, 0.4, 0.45, 0.6, 0.85), 'j0': (0.2, 0.2, 0.15, 0.0, 0.05, 0.4, 0.8), 'j1': (0.45, 0.35, 0.25, 0.1, 0.15, 0.55, 1), 'm0': _IN, 'm1': _IN, 'm2': _IN, 'b0': (0.2, 0, 0, 0, 0.3, 1, 1), 'b1': _IN, 'e0': _IN, 'e1': _IN, 'br': (0.4, 0.2, 0.2, 0.3, 0.5, 1, 1)}
+JAW_LIFT = {'j1': (0, 0.0002, 0.0024, 0.0078, 0.0150), 'm0': (0, 0, 0.0006, 0.0034, 0.0076), 'j0': (0,) * 5}         # the jaw line rises towards the ear
 FACE_K = 770.0                       # face pixels per metre across the front
 FACE_Y = (1.7620, 1.5300)            # heights at the top and the bottom of the face region
 FACE_U = {5: 56.5, 6: 66.0}
@@ -542,12 +543,18 @@ def armhole_pt(i, b):
     c = np.array([0.1730 + 0.0300 * w - 0.0150 * s, 1.3890, -0.0330 - 0.0060 * w]); ax = unit([0.90, -0.43, -0.06])
     up = unit(np.array([0, 1.0, 0]) - ax * ax[1]); fr = np.cross(up, ax); fr = fr if fr[2] > 0 else -fr
     a = 2 * math.pi * i / 10; g = 1 + 0.13 * w - 0.09 * s
-    return c + fr * math.sin(a) * (0.0700 if math.sin(a) > 0 else 0.0600) * g - up * math.cos(a) * (0.0880 if math.cos(a) > 0 else 0.0755) * g
+    return c + fr * math.sin(a) * (0.0700 if math.sin(a) > 0 else 0.0600) * g - up * math.cos(a) * (0.0760 if math.cos(a) > 0 else 0.0755) * g
 
 
 def hole_k(i):
     """0 at the armpit, 1 on top of the shoulder."""
     return (1 - math.cos(2 * math.pi * i / 10)) / 2
+
+
+#   outline weight round the armhole, 0 = armpit, forward and up: none in the fold (the copy of the sleeve stood out of the chest as dark wedges)
+#   how far the normal of the cloth in that fold is turned to the look of the sleeve below it (generic_player.py verify() is the limit)
+FOLD_TURN = (0.65, 0.65, 0.60, 0.50, 0.40, 0.30, 0.40, 0.50, 0.60, 0.65)
+HOLE_LINE = (0.0, 0.0, 0.0, 0.0, 0.2, 0.5, 0.2, 0.0, 0.0, 0.0)
 
 
 def shirt_mesh():
@@ -602,13 +609,16 @@ def shirt_mesh():
         jj = j if j <= 10 else 20 - j; sx = 1 if j <= 10 else -1
         p3 = [torso_pt(1, 2 * math.pi * jj / TC, b, wave(0, jj) - 0.013) * np.array([sx, 1, 1]) - np.array([0, 0.022 + SAG[jj] * 0.8, 0]) for b in BUILDS]
         h.append(m.add(p3, torso_w(p3[0])))
-    lu = lambda v: [uvr('lining', j / TC, v, 1.0) for j in range(TC + 1)]
+    lu = lambda v: [uvr('lining', 0.44 * j / TC, v, 1.0) for j in range(TC + 1)]            # left half of the strip = shirt, right half = shorts
     m.strip(h, lu(0.0), ring(0), lu(1.0), wrap=True); m.inner |= set(h)
+    for (r, jj), f in {(4, 4): 0.4, (4, 5): 0.35, (4, 6): 0.4, (5, 3): 0.5, (5, 7): 0.5, (6, 3): 0.6, (7, 3): 0.6, (6, 7): 0.6, (7, 7): 0.6}.items():
+        m.line[ids[r, jj]] = m.line[ids[r, 20 - jj]] = f            # the cloth beside the armhole folds when the arm goes up
     # sleeves: the armhole loop goes on as a tube of ten
+    seam = []
     for side in (1, -1):
         loop = [ids[r, j if side > 0 else (20 - j) % 20] for r, j in LOOP]
         rows = [loop]
-        for t, rad, fl in ((0.020, (0.0650, 0.0620, 0.0465, 0.0730), 0.0), (0.072, (0.0665, 0.0650, 0.0560, 0.0660), 0.0008), (0.142, (0.0680, 0.0680, 0.0625, 0.0640), 0.0034), (0.112, (0.0575, 0.0575, 0.0530, 0.0550), 0.0)):
+        for t, rad, fl in ((0.020, (0.0665, 0.0635, 0.0465, 0.0690), 0.0), (0.072, (0.0665, 0.0650, 0.0560, 0.0660), 0.0008), (0.142, (0.0680, 0.0680, 0.0625, 0.0640), 0.0034), (0.112, (0.0575, 0.0575, 0.0530, 0.0550), 0.0)):
             row = []
             for i in range(10):
                 p3 = []
@@ -621,12 +631,23 @@ def shirt_mesh():
                 w = torso_w(p3[0], lerp(0.46, 0.84, hole_k(i)) if t < 0.05 else lerp(0.84, 1.0, hole_k(i))) if t < 0.09 else {('Left' if side > 0 else 'Right') + k[4:]: v for k, v in arm_w(q).items()}
                 row.append(m.add(p3, w))
             rows.append(row)
+        for k in (0, 1):
+            for i, v in enumerate(rows[k]):
+                m.line[v] = HOLE_LINE[i]
+        seam.append(rows)
+        for i, v in enumerate(rows[2]):                                # half way down the sleeve the line is back, on the inner side it stays thin
+            m.line[v] = 0.35 + 0.65 * float(sstep(0.1, 0.6, hole_k(i)))
         vs = (0.0, 0.22, 0.60, 1.0)
         su = lambda v: [uvr('sleeve', i / 10, v) for i in range(11)]
         for k in range(3):
             m.strip(rows[k], su(vs[k]), rows[k + 1], su(vs[k + 1]), wrap=True, flip=side > 0)
-        lu2 = lambda v: [uvr('lining', i / 10, v, 1.0) for i in range(11)]
+        lu2 = lambda v: [uvr('lining', 0.44 * i / 10, v, 1.0) for i in range(11)]
         m.strip(rows[3], lu2(1.0), rows[4], lu2(0.0), wrap=True, flip=side > 0); m.inner |= set(rows[4])
+    # the cloth sinks into the armpit fold; shaded by that steep face it caught the light of the ground. Let it look out like the sleeve below it
+    N = m.normals()
+    for rows in seam:
+        for i, v in enumerate(rows[1]):
+            k = FOLD_TURN[i]; m.nor[v] = np.array([unit(N[v, b] * (1 - k) + N[rows[2][i], b] * k) for b in range(3)])
     return m
 
 
@@ -834,7 +855,7 @@ def shorts_mesh():
                 else:
                     q = [(rows[k][i], ua[i]), (rows[k][j], ua[i + 1]), (rows[k + 1][j], ub[i + 1]), (rows[k + 1][i], ub[i])]
                 m.face(*(q if side < 0 else q[::-1]))
-        lin = lambda v: [uvr('lining', i / 12, v, 1.0) for i in range(13)]
+        lin = lambda v: [uvr('lining', 0.56 + 0.44 * i / 12, v, 1.0) for i in range(13)]
         m.strip(rows[3], lin(1.0), rows[4], lin(0.0), wrap=True, flip=side > 0); m.inner |= set(rows[4])
     return m
 
@@ -853,7 +874,11 @@ def leg_mesh():
         (on_shin(0.230), D_SHIN, (0.0460, 0.0530, 0.0480, 0.0470), 1.00),
     ]
     st = [lambda b, c=c, d=d, r=r: (c, d, tuple(x * lerp(1.0, g(b), 1.0 if c[1] > 0.66 else 0.75) for x in r), 2.15, None) for c, d, r, v in K]
-    tube(m, st, 8, math.pi, 'leg', [k[3] for k in K], leg_w, order=-1)
+    rows, _ = tube(m, st, 8, math.pi, 'leg', [k[3] for k in K], leg_w, order=-1)
+    # columns: 0 inner, 2 front, 4 outer, 6 back. In a sharp bend calf and thigh sink into each other and the outline copy showed as a dark sliver in the fold
+    for k, (side, back) in enumerate(((1.0, 0.5), (0.65, 0.1), (0.25, 0.0), (0.2, 0.0), (0.2, 0.0), (0.45, 0.2))):
+        for i in (0, 4, 5, 6, 7):
+            m.line[rows[k][i]] = side if i in (0, 4) else back
     return m
 
 
@@ -872,6 +897,9 @@ def sock_mesh():
     ]
     st = [lambda b, t=t, r=r: (on_shin(t) + np.array([0, 0, 0.018 * float(sstep(0.9, 1.2, t))]), D_SHIN if t < 0.95 else unit(D_SHIN + np.array([-0.06, -0.8, 0.16])), tuple(x * lerp(1.0, g(b), 1.0 - float(sstep(0.55, 0.95, t))) for x in r), 2.15, None) for t, r, v in K]
     rows, _ = tube(m, st, 10, math.pi, 'sock', [k[2] for k in K], leg_w, order=-1)
+    for k in range(4):                                                 # the cuff presses into the thigh when the leg folds
+        for i in range(10):
+            m.line[rows[k][i]] = 0.0 if k == 0 else 0.25 if i in (6, 7, 8, 9) else 0.7
     m.inner |= set(rows[0])
     return m
 
