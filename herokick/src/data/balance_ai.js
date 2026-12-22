@@ -142,6 +142,7 @@ export const BALANCE_AI = {
     ally: { defSpecialUse: 0.35 }, // 사람 팀의 AI 동료(나머지는 normal 값)
     // PLAY3: passReact = 상대가 찬 패스를 알아채기까지의 틱 (2.1). tackle.aiWin = 닿은 태클이 확정 탈취가 되는 비율,
     // chargeReact · chargeScale = 슛을 모으는 사람에게 달려들기 전의 반응(틱)과 그때의 태클 확률 배율 (2.3).
+    // INT: 보통의 passReact 18 → 22 (명세 4.5 의 1). 슛까지 가는 공격이 늘어 3번 이상 이어진 소유가 simtest possession 의 하한 35% 아래로 내려갔다: 34.5 → 36.0% (여덟 씨앗, 저마다 36경기)
     // wary = 사람이 조종하는 상대가 이 거리(m) 안이면 압박받는 것으로 보고 일찍 내준다 (0 = 보지 않는다, 2.10).
     // SIM-4: 사람 봇이 보통에서 승점의 90% 를 가져가 보통의 마무리와 골키퍼를 어려움 쪽으로 옮겼다 — aimError · passError 1.0 → .75,
     // chargeSkill .3 → .5, specialUse .7 → .9, gkRead .4 → .5, gkSpecialUse .6 → .85, gkTiming [.1 .4 .5] → [.2 .5 .3], mash .5 → .7, humanKiGainScale 1.0 → .95(어려움도). 뺏는 힘은 올리지 않는다:
@@ -164,7 +165,7 @@ export const BALANCE_AI = {
         dodgeChance: 0.2, perfectDodgeShare: 0.25, specialUse: 0.9, defSpecialUse: 0.7,
         gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.85, gkTiming: [0.2, 0.5, 0.3], mash: 0.7,
         fooled: 0.7, speedScale: 1.0, kiGainScale: 1.0, humanKiGainScale: 0.95, leadMercyTicks: 4,
-        markDist: 1.5, pressers: 1, passReact: 18, wary: 9, tackle: { aiWin: 0.45, chargeReact: 28, chargeScale: 0.5 },
+        markDist: 1.5, pressers: 1, passReact: 22, wary: 9, tackle: { aiWin: 0.45, chargeReact: 28, chargeScale: 0.5 },
       },
       hard: {
         name: '어려움', reactionTicks: 9, decisionTicks: 10, aimError: 0.7, passError: 0.7, noise: 0.08,
