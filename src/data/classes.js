@@ -70,7 +70,7 @@ def('victor_deadeye', { charId: 'victor', tier: 1, parent: 'victor_gunslinger', 
   mult: { atk: 1.25, hp: 1.15 }, flat: { crit: 10, critDmg: 25 },   // atk 1.15→1.25, 팬텀 1.35→1.2: 1차가 약하고 2차에서 껑충 뛰던 화력을 고르게 (두 단계 곱 1.55→1.5)
   look: { primary: '#3a3a44', secondary: '#1a1a20', trim: '#c8ccd4', scarf: { color: '#2a2a3a' }, eyes: '#ff4040', eyeGlow: true } });
 def('victor_phantom', { charId: 'victor', tier: 2, parent: 'victor_deadeye', name: '팬텀 스나이퍼', eng: 'PHANTOM', reqLevel: 25,
-  desc: '유령처럼 사라지는 저격수.', perk: '관통 탄환, 대시 후 1초간 피해 2배',
+  desc: '유령처럼 사라지는 저격수.', perk: '관통 탄환, 대시 후 1초간 피해 2배 (끝나고 0.6초 뒤 다시)',
   mult: { atk: 1.2, agi: 1.2, hp: 1.2, def: 1.15, res: 1.15 }, flat: { crit: 12, critDmg: 40, reach: 20 },
   look: { primary: '#141418', secondary: '#4a4a6a', trim: '#9ab0ff', headgear: 'hood', aura: { color: '#9ab0ff', type: 'ice' }, cape: { color: '#141418', color2: '#4a4a6a', len: 1.1 } } });
 def('victor_executioner', { charId: 'victor', tier: 2, parent: 'victor_deadeye', name: '처형인', eng: 'EXECUTIONER', reqLevel: 25,

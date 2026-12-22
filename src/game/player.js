@@ -1,7 +1,7 @@
 // 플레이어 컨트롤러: 이동(가속/코요테/점프버퍼/이단점프/벽차기/대시), 콤보 공격, 모아베기, 보조무기, 스킬, 필살기, 피격/사망
 import { Entity } from './entity.js';
 import { input } from '../core/input.js';
-import { moveBody, touchesType, T, VerletChain, isSolidType, GRAVITY, MAX_FALL } from '../core/physics.js';
+import { moveBody, lineOfSight, touchesType, T, VerletChain, isSolidType, GRAVITY, MAX_FALL } from '../core/physics.js';
 import { TILE } from '../core/game.js';
 import { approach, clamp, rand, TAU } from '../core/math.js';
 import { audio } from '../core/audio.js';
@@ -11,14 +11,14 @@ import { MOVESETS } from '../data/movesets.js';
 import { SUBWEAPONS } from '../data/subweapons.js';
 import { POWERUPS } from '../data/powerups.js';
 import { computeStats, composeLook, addStats } from './stats.js';
-import { playerStrike } from './combat.js';
+import { playerStrike, GHOST } from './combat.js';
 import { castSkill, castUltimate, castTechnique, SKILL_IMPL } from './skills.js';
 import { SKILLS } from '../data/skills.js';
 import { DOCS } from '../data/lore.js';
 import { drawHero } from '../render/hero.js';
 import { Hitbox } from './projectiles.js';
 import { initFeel, updateGait, onJump, onLand, dashFx, squashSpring, chaseJump, takeChaseStall, pivotCommit, resetMoveFeel } from './feel_move.js';   // [hook:feel]
-import { SPRINT, PACE, PRESS, DASH, DASH_ATK, GAIT } from '../data/feel_move.js';
+import { SPRINT, PACE, PRESS, DASH, DASH_ATK, DASH_TURN, STEP_IN, GAIT } from '../data/feel_move.js';
 import { handleUltInput } from './awaken.js';   // [hook:awaken]
 import { perksOf, firePerks, perkMul, perkAny, perkHurt, perkPound } from './class_perks.js';   // 직업 특성 훅 (classes_t3 §3.4)
 
@@ -76,6 +76,7 @@ export class Player extends Entity {
     //  awakenHoldK: 각성 길게 누르기 진행도 0..1 (awaken.js) · lastDashEnd: 대시가 자연 종료된 this.t (대시 연계 질주)
     this.faceRing = []; this.faceNoted = this.facing; this.faceHoldT = 0;   // [hook:plat] 방향 전환 기록 (facingAt) · 커맨드 기술로 돌아선 뒤 방향 유지 시간
     this.dashAtkT = -99; this.comboNext = 0; this.comboTill = -99; this.comboByDash = false; this.dashLink = false;   // [FIX4] 대시 공격이 시작된 this.t · 대시 중에 누르면 이어질 콤보 타와 그 기한 · 대시 공격이 연 콤보인가 · 지금 대시가 그 콤보를 끊었나
+    this.dashX0 = 0; this.dashDir = 0; this.dashSeen = -99; this.hitFoe = null; this.hitFoeT = -99; this.stepFoe = null; this.stepLeft = 0; this.stepOn = false;   // [FIX4] 대시를 시작한 cx·방향·마지막으로 대시 중이던 this.t (turnBack) · 근접 콤보로 마지막에 맞힌 적과 그때, 지금 따라붙는 적과 남은 px (stepIn)
     this.lockAt = -99; this.lockSeen = -99; this.moveAir = false;   // [MOVE] 동작·경직이 시작된 시각 / 마지막으로 걸려 있던 시각 (input.time) · 공중에서 시작한 동작인가
     this.apexY = undefined;   // [hook:feel] 공중 최고점 y (착지 시 낙하 거리 fallPx)
     initFeel?.(this); this.mount = null; this.superArmor = 0; this.awakenHoldK = 0; this.lastDashEnd = -9;   // [hook:feel] [hook:cmp] [hook:awaken]
@@ -229,7 +230,7 @@ export class Player extends Entity {
       if (inp && input.pressed('dash')) { this.mount.tryCharge(world, this, ax, input.axisY); input.consume('dash'); }   // [hook:cmp] (내린 뒤 대시로 다시 나가지 않게)
       if (this.mount.chargeT > 0) this.mount.updateCharge(dt, world, this);   // [hook:cmp]
     } else if (this.dashT > 0) {
-      this.dashT -= dt;
+      this.dashT -= dt; this.dashSeen = this.t;
       this.vx = this.facing * this.dashVel();
       this.vy = this.dashAir ? 0 : this.vy;
       dashFx?.(this, world, 'step');   // [hook:feel] 잔상(0.035초, 품질별 상한)·속도선은 feel_move.js
@@ -260,6 +261,7 @@ export class Player extends Entity {
       } else {
         // 공격 중: 전진(lunge) 감속
         this.vx = approach(this.vx, 0, (onGround ? 2600 : 500) * dt);
+        if (this.stepFoe) this.stepIn(dt, world, ax);   // [FIX4] 밀려난 적에게 따라붙는 걸음
       }
     }
     this.faceLock(world, ax);   // [auto] 대상 고정: 좌우를 누르지 않고 서 있으면 대상 쪽으로
@@ -402,8 +404,10 @@ export class Player extends Entity {
 
   startDash(ax, world) {
     this.lastDashT = this.t;
+    if (this.t - (this.ghostT ?? -99) >= GHOST.t + GHOST.rest) this.ghostT = this.t;   // [FIX4] 팬텀 스나이퍼의 2배 (combat.js)
     this.dashLink = !!this.move && this.chainKind === 'ground' && this.comboByDash && this.comboNext > 1;   // [FIX4]
     if (ax) this.facing = ax;
+    this.dashX0 = this.cx; this.dashDir = this.facing; this.dashSeen = this.t;   // [FIX4] turnBack()
     const type = this.ch.move.dash;
     this.dashT = this.dashDur = type === 'blink' ? 0.14 : type === 'mist' ? 0.24 : 0.2;
     this.dashSpeed = (this.ch.move.dashSpeed ?? 650) * (type === 'blink' ? 1.3 : 1) * (this.buffs.haste ? 1.2 : 1);
@@ -543,6 +547,7 @@ export class Player extends Entity {
         this.took('attack');
         this.chain++;
         if (ax && ax !== this.facing && !(this.faceHoldT > 0) && !this.mount?.riding) this.facing = ax;   // [MOVE] 반대쪽을 누르고 있으면 돌아서며 잇는다
+        else if (!ax) this.turnBack(world, ms[this.chainKind][this.chain]);   // [FIX4]
         this.startMove(world, ms[this.chainKind][this.chain], this.chainKind);
       }
       return;
@@ -554,6 +559,9 @@ export class Player extends Entity {
     // ↓+공격이 초당 10번 넘게 충격파를 내 보스에게 지상 콤보의 5~8배 피해 (POLISH-1 측정). 한 번 내리꽂기의 피해·연출·착지 뒤 행동은 그대로
     if (!this.onGround && down && ms.down?.groundPound && this.t - (this.poundT ?? -9) < POUND_REDIVE && !this.dashAtkReady() && !this.mount?.riding) return;
     this.took('attack');
+    // [FIX4] 대시 중에 누른 공격: 누른 방향 쪽으로, 방향이 없으면 앞이 비었을 때 방금 지나친 적 쪽으로
+    if (ax && this.dashT > 0 && !(this.faceHoldT > 0) && !this.mount?.riding) this.facing = ax;
+    else if (!ax) this.turnBack(world, this.dashAtkReady() ? ms.dash : !this.onGround ? (down && ms.down) || (up && ms.up) || ms.air[0] : ms.ground[0]);
     if (this.dashAtkReady()) { this.dashT = 0; this.startMove(world, ms.dash.mvRe && this.t - this.dashAtkT < DASH_ATK.fresh ? { ...ms.dash, mv: ms.dash.mvRe, again: true } : ms.dash, 'dash'); return; }   // [hook:feel] [hook:cmp] 질주 공격 = 대시 공격 (땅 위에서만: 질주 점프 중엔 공중 공격·내려찍기)
     // [FIX4] 방금 대시 공격을 했다: 대시를 끊고 콤보의 다음 타로 (공중이면 아래 공중 공격의 다음 타)
     const follow = !this.mount?.riding && (this.dashT > 0 || this.sprintAtk());
@@ -643,11 +651,63 @@ export class Player extends Entity {
     if (mv.lunge) this.vx = this.facing * mv.lunge * (this.onGround ? 1 : 0.6);
     if (mv.vy) { this.vy = mv.vy; this.jumpCut = true; }
     if (mv.vx) this.vx = this.facing * mv.vx * (mv.vy && !this.mount?.riding ? PACE.k : 1);   // [MOVE] 비스듬히 내리꽂는 각도 그대로
+    this.aimStep(world, mv, kind);   // [FIX4]
     this.setAnim(mv.anim);
     if (mv.finisher) { world.camera.punchZoom(1.05, 0.2); }
     this.shotsFired = 0;
   }
-  endMove() { this.move = null; this.moveT = 0; }
+  endMove() { this.move = null; this.moveT = 0; this.stepFoe = null; }
+
+  /** [FIX4] 대시로 스쳐 지난 적에게 돌아서기 (DASH_TURN). 좌우를 누르지 않은 공격만, 이 기술이 앞에서 닿을 적이 없을 때만 부른다 */
+  turnBack(world, mv) {
+    if (!mv || this.t - this.dashSeen > DASH_TURN.win || this.facing !== this.dashDir || this.faceHoldT > 0 || this.mount?.riding || this.lockOn(world)) return;
+    const f = this.facing, reach = mv.box ? this.boxReach(mv.box) + 10 : DASH_TURN.gun;
+    let back = false;
+    for (const e of world.enemies()) {
+      if (e.invuln || Math.abs(e.cy - this.cy) > (e.h + this.h) / 2 + 20) continue;
+      const near = (e.cx - this.cx) * f - e.w / 2, far = near + e.w;   // 앞(+)으로 잰 몸의 가까운 끝·먼 끝
+      if (far > 6 && near < reach) return;
+      if (far <= 6 && (e.cx - this.dashX0) * f > -DASH_TURN.slack) back = true;
+    }
+    if (back) this.facing = -f;
+  }
+  /** 근접 판정의 앞 끝이 발 가운데에서 몇 px 인가 (updateMove 와 같은 셈) */
+  boxReach(b) { return b.x + b.w * (b.x >= 0 ? 1 + (this.stats.reach ?? 0) / 100 : 1); }
+  /** [FIX4] 지금 기술의 판정이 e 의 몸에 bite 만큼 들어가려면 몇 px 더 가야 하나 (이미 닿으면 0 이하). 높이가 어긋나면 null */
+  stepNeed(e, mv) {
+    const hb = e.hurtbox ? e.hurtbox() : e, y = this.bottom + mv.box.y;
+    if (y >= hb.y + hb.h || y + mv.box.h <= hb.y) return null;
+    return (this.facing > 0 ? hb.x - this.cx : this.cx - hb.x - hb.w) + STEP_IN.bite - this.boxReach(mv.box);
+  }
+  /** [FIX4] 이번 틱에 맞힌 적 가운데 앞에서 가장 가까운 것 (combat 이 lastImpact.t 를 적는다) */
+  noteHitFoe(world) {
+    let best = null, bd = 1e9;
+    for (const e of world.enemies()) { const d = (e.cx - this.cx) * this.facing; if (e.lastImpact?.t === world.time && d > 0 && d < bd) { bd = d; best = e; } }
+    if (best) { this.hitFoe = best; this.hitFoeT = this.t; }
+  }
+  /** [FIX4] 콤보의 다음 타를 시작할 때: 방금 맞힌 적이 앞에서 조금 모자라게 밀려나 있으면 따라붙는다 */
+  aimStep(world, mv, kind) {
+    this.stepFoe = null; this.stepOn = false;
+    const e = this.hitFoe;
+    if (kind !== 'ground' || !mv.box || !e || e.dead || e.dying > 0 || e.hidden || !this.onGround || this.mount?.riding || this.t - this.hitFoeT > STEP_IN.mem) return;
+    if ((e.cx - this.cx) * this.facing <= 0 || input.axisX === -this.facing) return;
+    const need = this.stepNeed(e, mv);
+    if (need !== null && need > STEP_IN.gap || !lineOfSight(world.map, this.cx, this.cy, e.cx, e.cy)) return;
+    this.stepFoe = e; this.stepLeft = STEP_IN.max;
+  }
+  /** [FIX4] 따라붙는 걸음 한 틱: 판정이 끝나기 전, 아직 못 맞혔을 때만. 빠르기 = 그 무기의 대시 공격이 내딛는 빠르기 */
+  stepIn(dt, world, ax) {
+    const e = this.stepFoe, mv = this.move, f = this.facing;
+    const need = !mv?.box || this.moveHits > 0 || this.moveT * this.atkSpeedMul > mv.hit[1] || e.dead || ax === -f || !this.onGround ? 0 : this.stepNeed(e, mv);
+    const d = Math.min(need ?? 0, this.stepLeft, (this.moveSet.dash?.lunge ?? 400) * dt);
+    if (d > 0.5 && d > this.vx * f * dt) {
+      const x = f > 0 ? this.x + this.w + d + 6 : this.x - d - 6, t = world.map.typeAt(Math.floor(x / TILE), Math.floor((this.bottom + 2) / TILE));
+      if (isSolidType(t) || t === T.ONEWAY) { this.vx = f * d / dt; this.stepLeft -= d; this.stepOn = true; return; }
+      this.stepFoe = null;
+    }
+    if (this.stepOn) { this.vx = f * clamp(this.vx * f, 0, 60); this.stepOn = false; }   // 다 왔으면 미끄러지지 않고 선다
+    if (this.stepLeft <= 0.5 || this.moveHits > 0) this.stepFoe = null;
+  }
 
   updateMove(dt, world) {
     const mv = this.move;
@@ -687,6 +747,7 @@ export class Player extends Entity {
       const n = playerStrike(world, rect, atk);
       if (n > 0) {
         this.moveHits += n;
+        if (this.chainKind === 'ground') this.noteHitFoe(world);   // [FIX4]
         if (mv.pogo) { this.vy = -mv.pogo; this.airJumpsLeft = Math.max(this.airJumpsLeft, 1); this.airDashUsed = false; if (mv.vy > 0) this.pogoT = this.t; if (!mv.rehit) this.endMove(); return; }
       }
       if (world.game.debug) world.debugRects.push(rect);
@@ -718,10 +779,11 @@ export class Player extends Entity {
       const a = Math.atan2(lk.cy - oy, Math.abs(lk.cx - ox)), k = Math.max(-0.61, Math.min(0.61, a));
       base = this.facing > 0 ? k : Math.PI - k;
     }
+    const bx = P.angle === undefined && !this.mount?.riding ? this.pointBlank(world, ox, oy, P) : ox;   // [FIX4]
     for (let i = 0; i < n; i++) {
       const a = base + (i - (n - 1) / 2) * (P.spread ?? 0) + (n > 1 ? rand(-0.03, 0.03) : 0);
       world.spawnProjectile({
-        x: ox, y: oy, vx: Math.cos(a) * P.speed, vy: Math.sin(a) * P.speed, w: P.w ?? 14, h: P.h ?? 8,
+        x: bx, y: oy, vx: Math.cos(a) * P.speed, vy: Math.sin(a) * P.speed, w: P.w ?? 14, h: P.h ?? 8,
         render: P.render ?? 'bullet', color: P.color ?? '#fff0b0', life: P.life ?? 0.6, pierce: P.pierce ?? 1, scale: P.scale ?? 1,
         behavior: P.homing ? 'homing' : P.behavior ?? 'straight', speed: P.speed, homingTurn: 5, trail: P.trail ?? null,
         owner: this, light: P.render === 'bullet' ? null : { r: 70, color: P.color ?? '#fff', i: 0.7 },
@@ -736,6 +798,22 @@ export class Player extends Entity {
       this.muzzleT = 0.06;
       world.camera.shake(1.5, 0.05);
     }
+  }
+
+  /** [FIX4] 몸이 닿을 만큼 붙은 적은 총구(offX)보다 안쪽에 있어 탄이 그 너머에서 생겨 빗나갔다 → 그런 적이 있으면 첫 틱에 그 몸을 지나도록 뒤에서 쏜다 */
+  pointBlank(world, ox, oy, P) {
+    const f = this.facing, step = P.speed / 60, hw = (P.w ?? 14) / 2, hh = (P.h ?? 8) / 2;
+    let x = ox;
+    for (const e of world.hittables()) {
+      if (e.invuln || e.hitParts) continue;
+      const hb = e.hurtbox ? e.hurtbox() : e;
+      if (oy + hh <= hb.y || oy - hh >= hb.y + hb.h) continue;
+      const near = f > 0 ? hb.x : hb.x + hb.w, far = f > 0 ? hb.x + hb.w : hb.x;
+      if ((far - this.cx) * f <= 0 || (ox + f * (step - hw) - far) * f < 0) continue;   // 등 뒤이거나, 총구에서 쏴도 닿는다
+      const c = (near - this.cx) * f > 0 ? near : this.cx, s = c - f * step;
+      if ((s - x) * f < 0) x = s;
+    }
+    return x;
   }
 
   spawnMoveFx(world, mv) {

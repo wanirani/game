@@ -177,6 +177,18 @@ export const DASH = { k0: 1.38, k1: 0.88, exit: 0.5 };
 export const DASH_ATK = { again: 0.7, fresh: 2 };   // fresh: 앞의 대시 공격이 시작되고 이 초가 지나야 다시 온 힘 (그 전에는 movesets.js 의 mvRe)
 
 /**
+ * 스쳐 지난 적에게 돌아서기 (FIX4-MASH2 2026-12, feel §3.9). 대시 중이나 끝난 뒤 win 초 안에 '방향을 누르지 않고' 누른 공격: 앞에 닿는 적이 없으면 방금 지나친 적 쪽으로 친다.
+ *  gun: 총·마법이 '앞에 적이 있다' 고 보는 거리 · slack: 대시를 시작한 자리에서 이만큼 뒤까지도 '지나친' 적 (그 사이 적도 걷는다). 누른 방향이 늘 먼저다.
+ */
+export const DASH_TURN = { win: 0.35, gun: 480, slack: 20 };
+
+/**
+ * 따라붙는 걸음 (feel §3.9). 콤보로 맞힌 적이 밀려나 다음 타가 gap px 안에서 모자라면 그 타의 내딛는 걸음이 늘어난다 (max px 까지, 그 무기의 대시 공격이 내딛는 빠르기로).
+ *  mem: 맞힌 지 이 초 안 · bite: 판정이 몸에 이만큼 들어가게. 땅 위에서 휘두르는 타만 (총·마법 탄은 아니다). 낭떠러지·벽·반대로 누른 방향 앞에서는 걷지 않는다.
+ */
+export const STEP_IN = { gap: 60, max: 50, mem: 0.6, bite: 8 };
+
+/**
  * 대시 연출 (feel §3.5). type: dash(카엘·브란·리아) · blink(세라) · roll(빅터) · mist(아젤)
  * ghostEvery 잔상 간격, ghosts 'trail' | 'ends'(시작·끝 두 장) | 0, lineEvery 속도선 간격, lines 한 번에 몇 줄
  */

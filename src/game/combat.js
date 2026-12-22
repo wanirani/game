@@ -22,6 +22,9 @@ import { bus } from '../core/events.js';
 import { preImpact, modDamage, hitInfo, impact, ELEMENT_COLORS, ELEMENT_NAMES } from './impact.js';
 import { perkAttack } from './class_perks.js';   // 직업 특성 onAttack (classes_t3 §3.4; 순환 import — 함수 안에서만 쓴다)
 
+/** 팬텀 스나이퍼의 '대시 뒤 2배': t 초 이어지고, 끝난 뒤 rest 초를 쉬어야 다시 켜진다 (대시·공격 연타로 늘 켜 두지 못하게, FIX4 2026-12) */
+export const GHOST = { t: 1.2, rest: 0.6 };
+
 export { ELEMENT_COLORS, ELEMENT_NAMES };
 
 /** 순수 데미지 계산 */
@@ -134,8 +137,8 @@ function classPerkAttack(attack, target, world) {
   const hpRatio = (target.hp ?? 1) / (ts.maxHp ?? target.hp ?? 1);
   // 처형인: 체력 25% 이하 적에게 +60%
   if (cls === 'victor_executioner' && hpRatio < 0.25) mult *= 1.6;
-  // 팬텀: 대시 후 1초간(대시 0.25초 포함 1.2초) 피해 2배
-  if (cls === 'victor_phantom' && p.lastDashT !== undefined && p.t - p.lastDashT < 1.2) mult *= 2;
+  // 팬텀: 대시 후 1초간(대시 0.25초 포함 1.2초) 피해 2배. 켜진 동안의 대시는 늘리지 않고, 끝난 뒤 0.6초가 지나야 다시 켜진다 (player.startDash 가 ghostT 를 적는다)
+  if (cls === 'victor_phantom' && p.t - (p.ghostT ?? -99) < GHOST.t) mult *= 2;
   // 나이트 레이븐: 공중 공격 +30%
   if (cls === 'kael_nightraven' && !p.onGround) mult *= 1.3;
   // 워로드: 콤보 10마다 +5% (최대 +50%)
