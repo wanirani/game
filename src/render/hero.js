@@ -2535,9 +2535,14 @@ export function drawHero(ctx, p, world, opts = {}) {
     rig.bt = (rig.bt || 0) + dt;
     if (rig.from && rig.bt < rig.bd) {
       const k = ease.outQuad(rig.bt / rig.bd), d1 = Math.abs(P.f1x - rig.from.f1x), d2 = Math.abs(P.f2x - rig.from.f2x);
+      const step = anim === 'idle' && p.onGround !== false && d1 + d2 > 3, x1 = P.f1x, y1 = P.f1y, x2 = P.f2x, y2 = P.f2y;
       blendPose(P, rig.from, k);
-      // 멈춰 설 때 벌린 발은 바닥을 끌지 않고 한 발 떼어 모은다
-      if (anim === 'idle' && p.onGround !== false) { const e = Math.sin(PI * k); if (d1 > 3) P.f1y -= Math.min(1.7, d1 * 0.2) * e; if (d2 > 3) P.f2y -= Math.min(3.5, d2 * 0.32) * e; }
+      // 멈춰 설 때 벌린 발은 바닥을 끌지 않고 한 발씩 떼어 모은다: 멀리 옮길 발이 먼저(앞 60 %), 다른 발은 그동안 디디고 있다가 나중에(뒤 60 %)
+      if (step) {
+        const u = rig.bt / rig.bd, A = rig.from, ua = clamp(u / 0.6, 0, 1), ub = clamp((u - 0.4) / 0.6, 0, 1), u1 = d1 >= d2 ? ua : ub, u2 = d1 >= d2 ? ub : ua;
+        P.f1x = lerp(A.f1x, x1, ease.inOutQuad(u1)); P.f1y = lerp(A.f1y, y1, u1) - Math.min(3.6, d1 * 0.5) * Math.sin(PI * u1);
+        P.f2x = lerp(A.f2x, x2, ease.inOutQuad(u2)); P.f2y = lerp(A.f2y, y2, u2) - Math.min(3.6, d2 * 0.5) * Math.sin(PI * u2);
+      }
     }
     copyPose(rig.last || (rig.last = newPose()), P);
   }
