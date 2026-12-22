@@ -2,6 +2,9 @@
 
 도구마다 `--help` 가 있다. 큰 흐름은 docs/PIPELINE.md.
 
+
+> **허용 창을 띄우지 않는다 (소유자, 2026-12-22)**: Higgsfield 의 `sandbox_exec` 는 부를 때마다 소유자 화면에 허용 창이 뜬다. 쓰지 않는다. 소리 · 그림 · 3D 를 재고 고치는 일은 모두 이 컴퓨터에서 한다(ffmpeg, numpy, Blender). 녹음한 대사의 낱말 확인은 `tools/pipeline/asr_check.py` (지금 세션의 venv: `/tmp/claude-0/s/784790624879/scratchpad/asr/bin/python`, `HF_HOME=/tmp/claude-0/s/784790624879/scratchpad/asr/hf`; 없으면 파일 머리의 두 줄로 새로 깐다), `nice -n 19` 로 돌린다.
+
 ## 무기 · 상징 소품 (FABLE_PLAN 5.1 의 12번 — 모델 + 데이터)
 
 8종: sword(칼집 든 칼) · spear(언월도형 창) · bow(활 + 화살통) · fan(쥘부채) · staff(고리 지팡이) · brush(큰 붓) · axe(큰 도끼) · shield(둥근 방패).

@@ -15,7 +15,12 @@ def row(u, k=1.0):
     for s, sg in (('l', 1), ('r', -1)):
         P['oars_' + s] = [0, 0, sg * (8 - 9 * math.cos(f)) * k]
         for i in range(1, 6): P[f'oar_{s}{i}'] = [0, sg * 24 * math.sin(f - .12 * (i - 3)) * k, 0]
-    P['root'] = [2.2 * math.sin(f), 0, 1.6 * math.sin(f * .5)]; P['head'] = [-5 * math.sin(f), 0, 0]; P['flag'] = [0, 14 * math.sin(f * 2), 0]; return P, {}
+    P['rock'] = [2.2 * math.sin(f), 0, 1.6 * math.sin(f * .5)]; P['head'] = [-5 * math.sin(f), 0, 0]; P['flag'] = [0, 14 * math.sin(f * 2), 0]; return P, {}
+def recoil(t):
+    """쏜 뒤 t 초: 포신이 먼저 밀리고(0.06 s) 포가가 튀며 물러났다가(0.12 s) 돌아온다"""
+    e = lambda a, b: max(0, min(1, (t - a) / (b - a))); out = lambda x: 1 - (1 - x) ** 3; sm = lambda x: x * x * (3 - 2 * x)
+    b = out(e(0, .06)) * (1 - sm(e(.10, .42))); c = out(e(.02, .16)) * (1 - sm(e(.30, .85))); hop = math.sin(math.pi * e(.02, .26))
+    back = .55 * c; w = -back / .75 * D; return {'root': [-7 * hop, 0, 0], 'wheel_l': [w, 0, 0], 'wheel_r': [w, 0, 0]}, {'barrel': [0, -.06 * b, -.42 * b], 'root': [0, .10 * hop, -back]}
 if __name__ == '__main__':
-    fn = {'gallop': gallop, 'row': row}[sys.argv[1]]; n = int(sys.argv[2]); r = [fn(i / n) for i in range(n)]
+    fn = {'gallop': gallop, 'row': row, 'recoil': recoil}[sys.argv[1]]; n = sys.argv[2]; r = [fn(float(x)) for x in n.split(',')] if ',' in n else [fn(i / int(n)) for i in range(int(n))]
     print(json.dumps([a for a, _ in r])); print(json.dumps([b for _, b in r]))

@@ -102,5 +102,6 @@ for n, (q, pv, par) in parts.items():
     p = smesh.Part(n, np.asarray(pv) * K, par)
     for t in range(len(q['P'])): p.tri(*(q['P'][t] * K), *q['U'][t], mat=q['M'][t], n=q['N'][t] / np.maximum(np.linalg.norm(q['N'][t], axis=1, keepdims=True), 1e-9))
     ps.append(p)
+st = body['P'].reshape(-1, 3); st = st[(np.abs(st[:, 0]) < .10) & (st[:, 2] > -.20) & (st[:, 2] < .02)]; seat = smesh.Part('seat', np.array([0, float(np.median(np.sort(st[:, 1])[-6:])), -.09]) * K, 'body'); ps.append(seat)      # 빈 노드: 기수의 엉덩이 자리
 MATS = {'coat': {'tex': True, 'rough': .8, 'color': [1, 1, 1, 1]}, 'gear': {'tex': True, 'rough': .55}, 'team': {'tex': True, 'rough': .9, 'color': [1, 1, 1, 1]}}
 print('TRIS', smesh.write_glb(out, ps, MATS, tmp + '/h_paint.png'), 'pivots', {p.name: p.pivot.round(3).tolist() for p in ps})

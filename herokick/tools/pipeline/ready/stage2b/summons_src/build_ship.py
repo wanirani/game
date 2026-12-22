@@ -92,12 +92,12 @@ for v, i, j in cand:
     p = H[i, j][0]
     if all(np.linalg.norm(p - q[0]) > .30 for q in pick): pick.append(H[i, j])
 print('spikes', len(pick))
-hp = smesh.Part('hull')
+rock = smesh.Part('rock', [0, .35, 0]); hp = smesh.Part('hull', parent='rock')          # rock = 물결에 흔들리는 전부(물보라 띠만 빼고)
 def addsoup(part, q):
     for t in range(len(q['P'])): part.tri(*q['P'][t], *q['U'][t], mat=q['M'][t], n=q['N'][t])
 addsoup(hp, hull)
 for p, n, _ in pick:
-    n = n / np.linalg.norm(n); a = np.cross(n, [0, 0, 1.0]); a /= np.linalg.norm(a); b = np.cross(n, a); h_ = .27; r_ = .078; ring = [p - n * .015 + (a * np.cos(t) + b * np.sin(t)) * r_ for t in np.arange(5) * 2 * np.pi / 5]; tip = p + n * h_
+    n = n / np.linalg.norm(n); a = np.cross(n, [0, 0, 1.0]); a /= np.linalg.norm(a); b = np.cross(n, a); h_ = .25; r_ = .076; ring = [p - n * .015 + (a * np.cos(t) + b * np.sin(t)) * r_ for t in np.arange(5) * 2 * np.pi / 5]; tip = p + n * h_
     for i in range(5):
         q, w_ = ring[i], ring[(i + 1) % 5]; tri = (q, w_, tip) if np.cross(w_ - q, tip - q) @ (q - p) > 0 else (w_, q, tip); hp.tri(*tri, U('spike', .2, 1), U('spike', .8, 1), U('spike', .5, 0), mat='ship', smooth=20)
 def tube(part, P0, P1, r0, r1, n, key, cap=True, smooth=70):
@@ -111,7 +111,7 @@ def tube(part, P0, P1, r0, r1, n, key, cap=True, smooth=70):
 
 # 5) 깃대 · 깃발 (뒤로 나부낀다)
 top = ray((0, 4, -3.05), (0, -1, 0)); base = top[0] if top else np.array([0, 1.6, -3.05]); FP = np.array([0, base[1] - .05, base[2]]); FH = 3.45
-tube(hp, FP, [0, FH, base[2] - .10], .055, .040, 6, 'pole'); flag = smesh.Part('flag', [0, (FH + FH - .86) / 2, base[2] - .085]); n = 7; W, HH = 1.35, .86
+tube(hp, FP, [0, FH, base[2] - .10], .055, .040, 6, 'pole'); flag = smesh.Part('flag', [0, (FH + FH - .86) / 2, base[2] - .085], 'rock'); n = 7; W, HH = 1.35, .86
 wv = lambda t: np.array([.11 * np.sin(t * 6.3) * t ** .6, -.10 * t * t, 0]); L_ = [np.array([0, FH - .04, base[2] - .10 - .02]) + wv(i / n) + [0, -.06 * i / n, -W * i / n] for i in range(n + 1)]; Lb = [p - [0, HH * (1 - .16 * i / n), 0] for i, p in enumerate(L_)]
 for i in range(n):
     f = [L_[i], L_[i + 1], Lb[i + 1], Lb[i]]; uv = [U('flag', i / n, 0), U('flag', (i + 1) / n, 0), U('flag', (i + 1) / n, 1), U('flag', i / n, 1)]
@@ -132,7 +132,7 @@ def oar(part, o, sg):
             part.quad(*f, *uv, mat='ship', smooth=20)
     a, w_, h_ = st[2]; f = [o + dr * a + zz * w_ * sz + up * h_ * su for sz, su in ((-1, 1), (1, 1), (1, -1), (-1, -1))]; f = f if np.cross(f[1] - f[0], f[2] - f[0]) @ dr > 0 else f[::-1]; part.quad(*f, *[U('blade', .95, .5)] * 4, mat='ship', smooth=20)
 for sd, sg in (('l', 1), ('r', -1)):
-    parts.append(smesh.Part('oars_' + sd, [sg * mx, OY, 0]))
+    parts.append(smesh.Part('oars_' + sd, [sg * mx, OY, 0], 'rock'))
     for i, z in enumerate(OZ):
         o = [sg * lock[i], OY, z]; q = smesh.Part(f'oar_{sd}{i + 1}', o, 'oars_' + sd, None if i == 0 else f'oar_{sd}1'); parts.append(q)
         if i == 0: oar(q, o, sg)
@@ -157,7 +157,7 @@ for li in range(3):
         j = (k + 1) % N_; f = [V_[li][k], V_[li][j], V_[li + 1][j], V_[li + 1][k]]; f = f if np.cross(f[1] - f[0], f[2] - f[0])[1] > 0 else f[::-1]; wake.quad(*f, mat='foam', smooth=80)
 
 # 8) 포문 속 불빛: 켜고 끄는 노드
-ports = smesh.Part('ports'); PZ = [1.82, 1.125, .41, -.27, -.95, -1.68]; np_ = 0
+ports = smesh.Part('ports', parent='rock'); PZ = [1.82, 1.125, .41, -.27, -.95, -1.68]; np_ = 0
 for sg in (1, -1):
     for z in PZ:
         c_ = None
@@ -166,6 +166,6 @@ for sg in (1, -1):
             if r is not None and all(g): c_ = (r[0], np.array([sg, 0, -sg * (abs(g[1][0][0]) - abs(g[0][0][0])) / .4])); break
         if c_ is None: continue
         o, n_ = c_; n_ /= np.linalg.norm(n_); tz = np.cross([0, 1, 0], n_); o = o + n_ * .055; f = [o + tz * a * .088 + np.array([0, b * .088, 0]) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; f = f if np.cross(f[1] - f[0], f[2] - f[0]) @ n_ > 0 else f[::-1]; ports.quad(*f, mat='glow'); np_ += 1
-dp = smesh.Part('head', HP); addsoup(dp, head); parts += [dp, flag, wake, ports]; print('ports', np_, 'lock x', [round(float(v), 2) for v in lock], 'flag base', base.round(2).tolist())
+dp = smesh.Part('head', HP, 'rock'); addsoup(dp, head); g_ = head['P'][head['M'] == 'glow'].reshape(-1, 3); mouth = smesh.Part('mouth', [0, float(np.median(g_[:, 1])), float(g_[:, 2].max()) + .05], 'head'); parts = [rock] + parts + [dp, mouth, flag, wake, ports]; print('ports', np_, 'lock x', [round(float(v), 2) for v in lock], 'flag base', base.round(2).tolist())
 MATS = {'ship': {'tex': True, 'rough': .7}, 'glow': {'color': [1, .42, .10, 1], 'emissive': [1, .36, .06], 'rough': 1}, 'foam': {'color': [.93, .97, 1, 1], 'emissive': [.30, .34, .38], 'rough': 1}}
 print('TRIS', smesh.write_glb(out, parts, MATS, tmp + '/t_paint.png'), 'pivots', {p.name: p.pivot.round(3).tolist() for p in parts if p.name[:4] != 'oar_'})
