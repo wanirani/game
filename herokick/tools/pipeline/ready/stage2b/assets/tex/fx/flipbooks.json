@@ -23,9 +23,9 @@
   "earth_burst": {
    "file": "tex/fx/earth_burst_sheet.webp",
    "cols": 4,
-   "rows": 4,
-   "frames": 16,
-   "fps": 25.0,
+   "rows": 3,
+   "frames": 10,
+   "fps": 18.0,
    "frame": [
     256,
     256
@@ -34,9 +34,9 @@
    "loop": false,
    "blend": "normal",
    "src": "earth_burst",
-   "srcFrames": 16,
+   "srcFrames": 10,
    "srcFps": null,
-   "bytes": 204712
+   "bytes": 183954
   },
   "fire_burst": {
    "file": "tex/fx/fire_burst_sheet.webp",
@@ -77,9 +77,9 @@
   "ice_burst": {
    "file": "tex/fx/ice_burst_sheet.webp",
    "cols": 4,
-   "rows": 4,
-   "frames": 16,
-   "fps": 25.0,
+   "rows": 3,
+   "frames": 12,
+   "fps": 22.0,
    "frame": [
     256,
     256
@@ -88,16 +88,34 @@
    "loop": false,
    "blend": "additive",
    "src": "ice_burst",
-   "srcFrames": 16,
+   "srcFrames": 12,
    "srcFps": null,
-   "bytes": 67316
+   "bytes": 83312
+  },
+  "imp_burst": {
+   "file": "tex/fx/imp_burst_sheet.webp",
+   "cols": 4,
+   "rows": 3,
+   "frames": 12,
+   "fps": 22.0,
+   "frame": [
+    256,
+    256
+   ],
+   "additive": true,
+   "loop": false,
+   "blend": "additive",
+   "src": "imp_burst",
+   "srcFrames": 12,
+   "srcFps": null,
+   "bytes": 59174
   },
   "imp_crack": {
    "file": "tex/fx/imp_crack_sheet.webp",
    "cols": 4,
-   "rows": 4,
-   "frames": 16,
-   "fps": 20.0,
+   "rows": 3,
+   "frames": 12,
+   "fps": 18.0,
    "frame": [
     256,
     256
@@ -106,16 +124,16 @@
    "loop": false,
    "blend": "normal",
    "src": "imp_crack",
-   "srcFrames": 16,
+   "srcFrames": 12,
    "srcFps": null,
-   "bytes": 153498
+   "bytes": 180758
   },
   "imp_freeze": {
    "file": "tex/fx/imp_freeze_sheet.webp",
    "cols": 4,
-   "rows": 4,
-   "frames": 16,
-   "fps": 20.0,
+   "rows": 3,
+   "frames": 12,
+   "fps": 18.0,
    "frame": [
     256,
     256
@@ -124,9 +142,11 @@
    "loop": false,
    "blend": "additive",
    "src": "imp_freeze",
-   "srcFrames": 16,
+   "srcFrames": 12,
    "srcFps": null,
-   "bytes": 83940
+   "bytes": 92636,
+   "size": 10.4,
+   "occlude": 0.8
   },
   "imp_shock": {
    "file": "tex/fx/imp_shock_sheet.webp",
@@ -149,9 +169,9 @@
   "light_burst": {
    "file": "tex/fx/light_burst_sheet.webp",
    "cols": 4,
-   "rows": 4,
-   "frames": 16,
-   "fps": 25.0,
+   "rows": 3,
+   "frames": 12,
+   "fps": 22.0,
    "frame": [
     256,
     256
@@ -160,16 +180,16 @@
    "loop": false,
    "blend": "additive",
    "src": "light_burst",
-   "srcFrames": 16,
+   "srcFrames": 12,
    "srcFps": null,
-   "bytes": 72672
+   "bytes": 86506
   },
   "spirit_burst": {
    "file": "tex/fx/spirit_burst_sheet.webp",
    "cols": 4,
-   "rows": 4,
-   "frames": 16,
-   "fps": 25.0,
+   "rows": 3,
+   "frames": 12,
+   "fps": 22.0,
    "frame": [
     256,
     256
@@ -178,16 +198,16 @@
    "loop": false,
    "blend": "additive",
    "src": "spirit_burst",
-   "srcFrames": 16,
+   "srcFrames": 12,
    "srcFps": null,
-   "bytes": 65048
+   "bytes": 85496
   },
   "steel_burst": {
    "file": "tex/fx/steel_burst_sheet.webp",
    "cols": 4,
    "rows": 3,
    "frames": 12,
-   "fps": 25.0,
+   "fps": 22.0,
    "frame": [
     256,
     256
@@ -198,14 +218,14 @@
    "src": "steel_burst",
    "srcFrames": 12,
    "srcFps": null,
-   "bytes": 67326
+   "bytes": 85752
   },
   "thunder_burst": {
    "file": "tex/fx/thunder_burst_sheet.webp",
    "cols": 4,
    "rows": 3,
    "frames": 12,
-   "fps": 25.0,
+   "fps": 24.0,
    "frame": [
     256,
     256
@@ -216,14 +236,14 @@
    "src": "thunder_burst",
    "srcFrames": 12,
    "srcFps": null,
-   "bytes": 43074
+   "bytes": 48808
   },
   "water_burst": {
    "file": "tex/fx/water_burst_sheet.webp",
    "cols": 4,
-   "rows": 4,
-   "frames": 16,
-   "fps": 25.0,
+   "rows": 3,
+   "frames": 12,
+   "fps": 22.0,
    "frame": [
     256,
     256
@@ -232,16 +252,16 @@
    "loop": false,
    "blend": "additive",
    "src": "water_burst",
-   "srcFrames": 16,
+   "srcFrames": 12,
    "srcFps": null,
-   "bytes": 82472
+   "bytes": 97456
   },
   "wind_burst": {
    "file": "tex/fx/wind_burst_sheet.webp",
    "cols": 4,
    "rows": 3,
    "frames": 12,
-   "fps": 25.0,
+   "fps": 22.0,
    "frame": [
     256,
     256
@@ -252,7 +272,8 @@
    "src": "wind_burst",
    "srcFrames": 12,
    "srcFps": null,
-   "bytes": 55074
+   "bytes": 67598,
+   "occlude": 0.85
   }
  }
 }

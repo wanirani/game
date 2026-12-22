@@ -9,10 +9,12 @@ class Part:
         s.name, s.pivot, s.parent = name, np.array(pivot, float), parent
         s.P, s.UV, s.M, s.S = [], [], [], []       # 삼각형마다: 세 점(월드) · 세 uv · 재질 · 부드럽게 할 각(도)
         s.N = []                                    # 삼각형마다: 미리 정한 법선 세 개 또는 None
-    def tri(s, a, b, c, ua=(0, 0), ub=(0, 0), uc=(0, 0), mat='body', smooth=30, n=None):
-        s.P.append((np.asarray(a, float), np.asarray(b, float), np.asarray(c, float))); s.UV.append((ua, ub, uc)); s.M.append(mat); s.S.append(smooth); s.N.append(n)
+        s.C = []                                    # 삼각형마다: 꼭짓점 투명도 세 개 (0..1) 또는 None → COLOR_0 (흰색 + 투명도)
+    def tri(s, a, b, c, ua=(0, 0), ub=(0, 0), uc=(0, 0), mat='body', smooth=30, n=None, al=None):
+        s.P.append((np.asarray(a, float), np.asarray(b, float), np.asarray(c, float))); s.UV.append((ua, ub, uc)); s.M.append(mat); s.S.append(smooth); s.N.append(n); s.C.append(al)
     def quad(s, a, b, c, d, ua=(0, 0), ub=(0, 0), uc=(0, 0), ud=(0, 0), **k):
-        s.tri(a, b, c, ua, ub, uc, **k); s.tri(a, c, d, ua, uc, ud, **k)
+        al = k.pop('al', None)                       # 네 꼭짓점의 투명도
+        s.tri(a, b, c, ua, ub, uc, al=al and (al[0], al[1], al[2]), **k); s.tri(a, c, d, ua, uc, ud, al=al and (al[0], al[2], al[3]), **k)
     def box(s, lo, hi, uv, skip='', **k):
         """uv = (u0, v0, u1, v1) 조각을 여섯 면에 같이 바른다. skip 예: '-y+x'"""
         x0, y0, z0 = lo; x1, y1, z1 = hi; u0, v0, u1, v1 = uv; q = ((u0, v1), (u1, v1), (u1, v0), (u0, v0))
@@ -62,10 +64,12 @@ def write_glb(path, parts, mats, image=None, root='root'):
             sel &= np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) > 1e-8      # 넓이 없는 조각은 버린다
             if not sel.any(): continue
             pos = (P[sel].reshape(-1, 3) - p.pivot); uv = UV[sel].reshape(-1, 2); n = nr[sel].reshape(-1, 3)
-            key = np.concatenate([np.round(pos * 1e5), np.round(uv * 16384), np.round(n * 40)], 1).astype(np.int64)
+            al = np.array([c if c is not None else (1, 1, 1) for c, q in zip(p.C, sel) if q], float).reshape(-1, 1)
+            key = np.concatenate([np.round(pos * 1e5), np.round(uv * 16384), np.round(n * 40), np.round(al * 255)], 1).astype(np.int64)
             _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
             at = {'POSITION': add(pos[first].astype('<f4'), 5126, 'VEC3', 34962, True), 'NORMAL': add(n[first].astype('<f4'), 5126, 'VEC3', 34962)}
             if mats[m].get('tex'): at['TEXCOORD_0'] = add(uv[first].astype('<f4'), 5126, 'VEC2', 34962)
+            if any(c is not None for c, q in zip(p.C, sel) if q): at['COLOR_0'] = add(np.concatenate([np.ones((len(first), 3)), al[first]], 1).astype('<f4'), 5126, 'VEC4', 34962)
             prims.append({'attributes': at, 'indices': add(inv.astype('<u4').reshape(-1), 5125, 'SCALAR', 34963), 'material': order.index(m)})
         M.append({'name': p.name, 'primitives': prims}); nd['mesh'] = len(M) - 1
     for n in N:
@@ -78,6 +82,7 @@ def write_glb(path, parts, mats, image=None, root='root'):
         d = {'name': k, 'pbrMetallicRoughness': q}
         if o.get('emissive'): d['emissiveFactor'] = list(o['emissive'])
         if o.get('double'): d['doubleSided'] = True
+        if o.get('blend'): d['alphaMode'] = 'BLEND'
         mat.append(d)
     J = {'asset': {'version': '2.0', 'generator': 'smesh'}, 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': N, 'meshes': M, 'materials': mat}
     if image:

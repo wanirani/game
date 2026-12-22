@@ -47,7 +47,11 @@ for L in open_loops(hull): c0 = np.mean([x[0] for x in L], 0); hull = ml.cat(hul
 head['M'][:] = 'ship'; hull['M'][:] = 'ship'
 def cls_mouth(uv, p):
     h, sa, v = hsv(tex(uv)); return ((h < 27) & (sa > .62) & (v > .30) & (np.abs(p[:, 0]) < .36) & (p[:, 2] > 2.70) & (p[:, 2] < 3.30) & (p[:, 1] > 1.18) & (p[:, 1] < 1.76)).astype(int)
-head, lab = ml.color_split(head, cls_mouth, 2, .03); lab = ml.drop_islands(head['P'], ml.smooth_labels(head['P'], lab.copy(), 2), 1, .004); head['M'] = np.array(['ship', 'glow'], object)[lab]; print('mouth tris', int(lab.sum()))
+head, lab = ml.color_split(head, cls_mouth, 2, .03); lab = ml.drop_islands(head['P'], ml.smooth_labels(head['P'], lab.copy(), 2), 1, .004)
+_n = np.cross(head['P'][:, 1] - head['P'][:, 0], head['P'][:, 2] - head['P'][:, 0]); _n /= np.maximum(np.linalg.norm(_n, axis=1, keepdims=True), 1e-9); _c = head['P'].mean(1)      # 턱 바깥으로 삐져나온 불빛은 뺀다: 옆 · 아래를 보는 면 (검수 SUM-2)
+lab[((_n[:, 0] * np.sign(_c[:, 0]) > .30) & (np.abs(_c[:, 0]) > .12)) | ((_n[:, 1] < -.35) & (_c[:, 1] < 1.26))] = 0
+_g = np.nonzero(lab == 1)[0]; _k = ml.comps(head['P'][_g]); _a = np.linalg.norm(np.cross(head['P'][_g][:, 1] - head['P'][_g][:, 0], head['P'][_g][:, 2] - head['P'][_g][:, 0]), axis=1); lab[_g[_k != np.argmax(np.bincount(_k, weights=_a))]] = 0      # 가장 큰 덩이 = 입속만 남긴다 (목 앞의 조각은 입이 아니다)
+head['M'] = np.array(['ship', 'glow'], object)[lab]; print('mouth tris', int(lab.sum()))
 
 # 2) 크기: 길이 7 · 너비 2.6 · 높이 2.4. 용머리는 너비를 덜 줄인다
 SX, SY, HX = 2.6 / 3.33, 2.4 / 2.519, .90
@@ -145,16 +149,16 @@ sup = np.array([[dr[0], dr[1], m] for _, dr, m in ring]); wake = smesh.Part('wak
 for k in range(N_):                                                    # 지지선 → 볼록 테두리의 점
     a1, b1, m1 = sup[k]; a2, b2, m2 = sup[(k + 1) % N_]; q = np.linalg.solve([[a1, b1], [a2, b2]], [m1, m2]) if abs(a1 * b2 - a2 * b1) > 1e-6 else np.array([a1, b1]) * m1; A.append(q)
 A = np.array(A); A = np.array([(A[k - 1] + A[k] + A[(k + 1) % N_]) / 3 for k in range(N_)]); nr = A / np.linalg.norm(A * [1, .4], axis=1, keepdims=True) * [1, .4]; nr /= np.linalg.norm(nr, axis=1, keepdims=True)
-lay = [(-.10, .15), (.10, .19), (.30, .07), (.0, .015)]; V_ = []
+lay = [(-.10, .15), (.10, .19), (.30, .07), (.0, .015)]; V_ = []; AL = (1, .85, .45, 0)      # AL = 투명도: 선체 쪽 1 → 바깥 가장자리 0 (검수 SUM-2)
 for li, (o, yv) in enumerate(lay):
     row = []
     for k in range(N_):
-        g = o if li < 3 else .46 + .16 * (1 if k % 2 else -.35) + .16 * max(0, A[k][1] / 3)
+        g = o if li < 3 else .62 + .07 * np.sin(k * 2.1) + .05 * np.sin(k * 5.3) + .22 * max(0, A[k][1] / 3)      # 들쭉날쭉한 별 모양 대신 부드러운 물결
         p = A[k] + nr[k] * g; row.append(np.array([p[0], yv, p[1]]))
     V_.append(row)
 for li in range(3):
     for k in range(N_):
-        j = (k + 1) % N_; f = [V_[li][k], V_[li][j], V_[li + 1][j], V_[li + 1][k]]; f = f if np.cross(f[1] - f[0], f[2] - f[0])[1] > 0 else f[::-1]; wake.quad(*f, mat='foam', smooth=80)
+        j = (k + 1) % N_; f = [V_[li][k], V_[li][j], V_[li + 1][j], V_[li + 1][k]]; al = [AL[li], AL[li], AL[li + 1], AL[li + 1]]; up = np.cross(f[1] - f[0], f[2] - f[0])[1] > 0; wake.quad(*(f if up else f[::-1]), mat='foam', smooth=80, al=al if up else al[::-1])
 
 # 8) 포문 속 불빛: 켜고 끄는 노드
 ports = smesh.Part('ports', parent='rock'); PZ = [1.82, 1.125, .41, -.27, -.95, -1.68]; np_ = 0
@@ -167,5 +171,5 @@ for sg in (1, -1):
         if c_ is None: continue
         o, n_ = c_; n_ /= np.linalg.norm(n_); tz = np.cross([0, 1, 0], n_); o = o + n_ * .055; f = [o + tz * a * .088 + np.array([0, b * .088, 0]) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; f = f if np.cross(f[1] - f[0], f[2] - f[0]) @ n_ > 0 else f[::-1]; ports.quad(*f, mat='glow'); np_ += 1
 dp = smesh.Part('head', HP, 'rock'); addsoup(dp, head); g_ = head['P'][head['M'] == 'glow'].reshape(-1, 3); mouth = smesh.Part('mouth', [0, float(np.median(g_[:, 1])), float(g_[:, 2].max()) + .05], 'head'); parts = [rock] + parts + [dp, mouth, flag, wake, ports]; print('ports', np_, 'lock x', [round(float(v), 2) for v in lock], 'flag base', base.round(2).tolist())
-MATS = {'ship': {'tex': True, 'rough': .7}, 'glow': {'color': [1, .42, .10, 1], 'emissive': [1, .36, .06], 'rough': 1}, 'foam': {'color': [.93, .97, 1, 1], 'emissive': [.30, .34, .38], 'rough': 1}}
+MATS = {'ship': {'tex': True, 'rough': .7}, 'glow': {'color': [1, .42, .10, 1], 'emissive': [1, .36, .06], 'rough': 1}, 'foam': {'color': [.52, .79, .91, .45], 'emissive': [.10, .16, .20], 'rough': 1, 'blend': True}}
 print('TRIS', smesh.write_glb(out, parts, MATS, tmp + '/t_paint.png'), 'pivots', {p.name: p.pivot.round(3).tolist() for p in parts if p.name[:4] != 'oar_'})

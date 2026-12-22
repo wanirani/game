@@ -90,7 +90,7 @@ export function rigSummon(id, clone, { glow = '#FF6A1F', team = '#C8102E', coat 
     if (!m) {
       const nm = o.material.name;
       if (nm === 'glow') m = new THREE.MeshBasicMaterial({ name: nm, color: new THREE.Color(glow).multiplyScalar(GLOW_K), toneMapped: false });
-      else if (nm === 'foam') m = new THREE.MeshBasicMaterial({ name: nm, color: '#EAF6FF', transparent: true, opacity: 0.85, depthWrite: false });
+      else if (nm === 'foam') m = new THREE.MeshBasicMaterial({ name: nm, color: '#BFE6F5', transparent: true, opacity: 0.45, depthWrite: false, vertexColors: true });   // 꼭짓점 투명도: 선체 쪽 1 → 바깥 0 (잔디로 스며든다)
       else {
         m = o.material.clone();
         if (nm === 'team') m.color.set(team);

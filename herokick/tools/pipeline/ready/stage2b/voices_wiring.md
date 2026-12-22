@@ -1,10 +1,10 @@
-# 목소리 40줄을 게임에 넣을 때 (코드를 읽고 적은 것, 아직 시험하지 않음)
+# 목소리 40줄을 게임에 넣을 때
 
-1. mp3 40개를 `assets/audio/voice/` 로 옮기고 `node tools/manifest.mjs`. 이름 · 찾기 · 미리 받기는 이미 맞는다. `roster.json` 은 그대로.
-2. `src/audio/matchfx.js` `_special`(537행 근처): 목소리를 먼저 부르고 그 끝 시각까지 낮춘다. `const end = this._voice(ev.by,'shout',0.12,ev.id); this.duck(DUCK.cutin, Math.max(len + 0.2, end ? end - this.ac.currentTime + 0.1 : 0));` 줄은 2.35초까지, 컷인은 더 짧은 것이 많다.
-3. `src/audio/voice.js` `_playFile`(239행 근처): 영웅마다 지금 나는 소리를 들고 있다가 골 · 필살기 줄이 시작되면 0.06초에 줄이고, 긴 줄이 나는 동안 맞는 소리는 건너뛴다(HERO_GAP 0.4초라 겹칠 수 있다).
-4. 한국어 자막이 화면에 거의 없다: `special.quote` 는 30틱 이상의 큰 컷인에만, `hero.voice.{shout,goal,hit}` 은 어디에도 없다. 목소리 파일이 날 때 영웅 이름 + 대사를 `src/ui/notices.js` 의 자막 칸(`_say`)에 띄운다. 해설 설정과 따로.
-5. 크기: 경기 소리 묶음이 이 379 KB 를 빼고도 3457 KB 로 한도 3072 KB 를 넘었다(대부분 음악). 음악 비트레이트나 길이를 줄여야 한다.
-6. `asset_specs.json` 의 voice 는 종류 셋에 maxSec 하나(2.5)라 기합 · 맞음의 1.5초를 도구가 막지 못한다. `voice_goal` 을 나누면 된다.
+전체 순서는 `README.md` 의 "게임에 넣는 순서"를 따른다. 여기에는 목소리에만 해당하는 내용을 적는다.
 
-값: 12.16 크레딧, 녹음 108개 + 엔진 시험 6개. 배역 · 고른 까닭은 `voices.json`, 귀로 확인할 줄은 `preview/voices_list.txt` 의 ? 표시.
+1. mp3 40개를 `assets/audio/voice/` 로 복사하고 `node tools/manifest.mjs` 를 실행한다. `voice.js` 의 `hero()` 가 `voice/sp_<필살기 id>` 와 `voice/<영웅 id>_<종류>` 를 이미 찾으므로 이름과 `roster.json` 은 바꾸지 않는다.
+2. `code/audio_files.patch` 가 두 가지를 처리한다. 필살기 대사와 골 대사가 나는 동안에는 음악이 4 dB 낮아진다(`matchfx.js` `_voice`). 같은 영웅의 앞 소리는 골 대사나 필살기 대사가 시작될 때 지워지고, 긴 대사가 나는 동안에는 맞는 소리를 내지 않는다(`voice.js` `_heroFile`).
+3. 아직 하지 않은 일: 한국어 자막이 화면에 거의 나오지 않는다. `special.quote` 는 큰 컷인에만 나오고 `hero.voice` 의 대사는 어디에도 나오지 않는다. 목소리 파일이 날 때 영웅 이름과 대사를 `src/ui/notices.js` 의 `_say` 로 띄우면 프랑스어 대사의 뜻이 전달된다.
+4. 아직 하지 않은 일: `tools/pipeline/asset_specs.json` 의 voice 는 길이 한도가 하나(2.5초)뿐이어서 기합과 맞음의 한도 1.5초를 도구가 검사하지 못한다. `voice_goal` 을 따로 두면 된다.
+
+크레딧은 12.80이다. 처음 제작에 12.16, 검수 뒤 강감찬 재녹음에 0.64가 들었다. 배역과 고른 까닭은 `voices.json` 에, 귀로 확인할 대사는 `preview/voices_list.txt` 에 ? 표시로 적었다.

@@ -59,14 +59,14 @@
  "files": [
   {
    "file": "audio/music/match_a.mp3",
-   "bytes": 806400,
-   "sha1": "dff09e2da93873fe50ae18383794d1cf9aa71488",
+   "bytes": 789159,
+   "sha1": "5dc246d7bbbb2a6d64e2b7723e62ef6488a6a695",
    "finish": {
     "kbps": 80,
-    "sec": 80.571,
-    "target": -21.3,
-    "after": -21.3,
-    "peakDb": -7.3,
+    "sec": 78.857,
+    "target": -21.1,
+    "after": -21.5,
+    "peakDb": -9.0,
     "limitDb": 0.0
    },
    "model": "sonilo_music",
@@ -80,28 +80,91 @@
    "take": "1 of 1",
    "raw": "tools/pipeline/.work/inbox/stage2b/music/match_a_t1_sonilo.m4a",
    "bpm": 140,
-   "bars": 47,
+   "bars": 46,
    "key": "E minor pentatonic (asked for A minor)",
    "edit": {
     "bar0": 0.0832,
-    "bars": "8-49,3-7",
+    "bars": "8-49,4-7",
     "post": "highpass=f=32,equalizer=f=2400:t=q:w=0.7:g=-4,highshelf=f=7000:g=-4:t=q:w=0.7",
     "overlap": "250,0.9,0.8"
    },
    "why": "tempo exactly 140, full band without a hole for 47 bars, lead reed from the first bar; own intro (3 bars) and ending (from bar 50) cut away",
    "seam": {
-    "sec": 80.5714,
-    "samples": 3553200,
-    "expected": 3553200,
+    "sec": 78.8571,
+    "samples": 3477600,
+    "expected": 3477600,
     "tempo": [
      140.0,
      1.0
     ],
     "LUFS_LRA_TP": [
-     -21.3,
+     -21.5,
      4.5,
-     -7.3
+     -9.0
     ],
+    "wrap": {
+     "max_step": 0.0227,
+     "step_99_9": 0.0533,
+     "preseam_hf_percentile": 59,
+     "rms_before": -24.4,
+     "rms_after": -24.5,
+     "band_jump": 3.49,
+     "band_jump_percentile": 90,
+     "band_diff": [
+      -0.8,
+      -2.3,
+      2.8,
+      10.8,
+      -3.4,
+      -0.9
+     ]
+    },
+    "wrap_onset_ms(±4 beats)": [
+     27.2,
+     0.2,
+     4.2,
+     0.1,
+     28.0,
+     0.1,
+     26.5,
+     19.4,
+     8.4
+    ],
+    "onset_ms_all_med/p90": [
+     4.2,
+     23.4
+    ],
+    "splice1@72.00s": {
+     "max_step": 0.0255,
+     "step_99_9": 0.0533,
+     "preseam_hf_percentile": 58,
+     "rms_before": -23.1,
+     "rms_after": -25.2,
+     "band_jump": 4.72,
+     "band_jump_percentile": 93,
+     "band_diff": [
+      -1.2,
+      -3.0,
+      -4.8,
+      -8.0,
+      -6.8,
+      -4.4
+     ]
+    },
+    "bands": {
+     "0-120": -4.5,
+     "120-400": -5.3,
+     "400-1000": -8.1,
+     "1000-2500": -8.6,
+     "2500-4000": -14.5,
+     "4000-6000": -18.6,
+     "6000-10000": -22.0,
+     "10000-22050": -32.4
+    },
+    "first1s_vs_all": 0.2
+   },
+   "reviewChange": "MUS-3: the riff section was 5 bars (3-7), now 4 (4-7); 47 → 46 bars, 80.57 → 78.86 s. The rest is the composed form 8+9+8+9+8 (each chorus has one landing bar), so it is not a multiple of 8 on purpose",
+   "seamBefore": {
     "wrap": {
      "max_step": 0.0255,
      "step_99_9": 0.0549,
@@ -119,49 +182,11 @@
       -0.8
      ]
     },
-    "wrap_onset_ms(±4 beats)": [
-     27.0,
-     0.1,
-     4.0,
-     18.9,
-     27.9,
-     0.4,
-     26.3,
-     19.2,
-     8.7
-    ],
-    "onset_ms_all_med/p90": [
-     4.3,
-     23.3
-    ],
-    "splice1@72.00s": {
-     "max_step": 0.0142,
-     "step_99_9": 0.0549,
-     "preseam_hf_percentile": 31,
-     "rms_before": -22.9,
-     "rms_after": -23.7,
-     "band_jump": 2.38,
-     "band_jump_percentile": 81,
-     "band_diff": [
-      -1.9,
-      0.8,
-      -2.7,
-      -3.6,
-      -3.5,
-      -1.8
-     ]
-    },
-    "bands": {
-     "0-120": -4.5,
-     "120-400": -5.2,
-     "400-1000": -8.2,
-     "1000-2500": -8.7,
-     "2500-4000": -14.5,
-     "4000-6000": -18.6,
-     "6000-10000": -22.0,
-     "10000-22050": -32.4
-    },
-    "first1s_vs_all": 0.2
+    "sec": 80.5714
+   },
+   "stingerKey": {
+    "root": 40,
+    "scale": "gyemyeon"
    }
   },
   {
@@ -266,18 +291,22 @@
      "10000-22050": -28.1
     },
     "first1s_vs_all": 1.4
+   },
+   "stingerKey": {
+    "root": 50,
+    "scale": "gung"
    }
   },
   {
    "file": "audio/music/golden.mp3",
-   "bytes": 480443,
-   "sha1": "5479f0ffceb6d37aa06bc71cbde8d5c754b7e2f4",
+   "bytes": 468113,
+   "sha1": "c8936ed46ee2ec4e1c32fdd61da14ea7e201c9b2",
    "finish": {
     "kbps": 64,
-    "sec": 60.0,
-    "target": -17.8,
-    "after": -17.8,
-    "peakDb": -4.1,
+    "sec": 58.462,
+    "target": -19.1,
+    "after": -19.5,
+    "peakDb": -6.8,
     "limitDb": 0.0
    },
    "model": "none (local edit of match_a take 1)",
@@ -292,26 +321,106 @@
    "take": "-",
    "raw": "tools/pipeline/.work/inbox/stage2b/music/match_a_t1_sonilo.m4a",
    "bpm": 156,
-   "bars": 39,
+   "bars": 38,
    "key": "F minor pentatonic",
    "edit": {
     "script": "music_src/music_golden.py",
-    "bars": "33-49,3-23,32"
+    "bars": "33-49,4-23,32"
    },
    "why": "only the loud sections of match_a (the quiet verse is left out), starts with the chorus",
    "seam": {
-    "sec": 60.0,
-    "samples": 2646000,
-    "expected": 2646000,
+    "sec": 58.4615,
+    "samples": 2578154,
+    "expected": 2578154,
     "tempo": [
      156.0,
      1.0
     ],
     "LUFS_LRA_TP": [
-     -17.8,
-     3.3,
-     -4.1
+     -19.5,
+     3.2,
+     -6.8
     ],
+    "wrap": {
+     "max_step": 0.0338,
+     "step_99_9": 0.0676,
+     "preseam_hf_percentile": 17,
+     "rms_before": -22.0,
+     "rms_after": -22.9,
+     "band_jump": 4.17,
+     "band_jump_percentile": 91,
+     "band_diff": [
+      0.5,
+      -3.3,
+      2.8,
+      5.1,
+      5.3,
+      8.1
+     ]
+    },
+    "wrap_onset_ms(±4 beats)": [
+     4.5,
+     -1.5,
+     -1.0,
+     27.5,
+     -0.4,
+     25.0,
+     15.0,
+     -1.9,
+     4.1
+    ],
+    "onset_ms_all_med/p90": [
+     4.2,
+     21.1
+    ],
+    "splice1@26.15s": {
+     "max_step": 0.0245,
+     "step_99_9": 0.0676,
+     "preseam_hf_percentile": 53,
+     "rms_before": -21.6,
+     "rms_after": -23.6,
+     "band_jump": 4.61,
+     "band_jump_percentile": 94,
+     "band_diff": [
+      -0.2,
+      -3.4,
+      -4.7,
+      -7.8,
+      -7.3,
+      -4.3
+     ]
+    },
+    "splice2@56.92s": {
+     "max_step": 0.0282,
+     "step_99_9": 0.0676,
+     "preseam_hf_percentile": 84,
+     "rms_before": -21.4,
+     "rms_after": -22.0,
+     "band_jump": 3.76,
+     "band_jump_percentile": 85,
+     "band_diff": [
+      0.2,
+      2.7,
+      -0.2,
+      -8.5,
+      -4.8,
+      -6.2
+     ]
+    },
+    "bands": {
+     "0-120": -4.9,
+     "120-400": -5.8,
+     "400-1000": -8.0,
+     "1000-2500": -7.3,
+     "2500-4000": -13.6,
+     "4000-6000": -16.8,
+     "6000-10000": -21.3,
+     "10000-22050": -36.7
+    },
+    "first1s_vs_all": -0.1
+   },
+   "reviewChange": "MUS-3: 39 → 38 bars (same 4-bar riff) and 1.7 dB quieter, so that passes and taps are not covered",
+   "seamBefore": {
     "wrap": {
      "max_step": 0.0357,
      "step_99_9": 0.0827,
@@ -329,66 +438,11 @@
       8.1
      ]
     },
-    "wrap_onset_ms(±4 beats)": [
-     4.6,
-     -1.4,
-     -0.9,
-     27.5,
-     -0.4,
-     25.1,
-     15.1,
-     -1.9,
-     4.1
-    ],
-    "onset_ms_all_med/p90": [
-     1.9,
-     23.9
-    ],
-    "splice1@26.15s": {
-     "max_step": 0.0222,
-     "step_99_9": 0.0827,
-     "preseam_hf_percentile": 41,
-     "rms_before": -19.8,
-     "rms_after": -21.3,
-     "band_jump": 2.32,
-     "band_jump_percentile": 71,
-     "band_diff": [
-      -1.5,
-      0.1,
-      -3.3,
-      -2.8,
-      -4.4,
-      -1.8
-     ]
-    },
-    "splice2@58.46s": {
-     "max_step": 0.0398,
-     "step_99_9": 0.0827,
-     "preseam_hf_percentile": 82,
-     "rms_before": -19.6,
-     "rms_after": -20.3,
-     "band_jump": 3.83,
-     "band_jump_percentile": 89,
-     "band_diff": [
-      0.0,
-      2.6,
-      -0.8,
-      -8.8,
-      -4.9,
-      -5.9
-     ]
-    },
-    "bands": {
-     "0-120": -4.9,
-     "120-400": -5.8,
-     "400-1000": -8.0,
-     "1000-2500": -7.3,
-     "2500-4000": -13.7,
-     "4000-6000": -16.8,
-     "6000-10000": -21.3,
-     "10000-22050": -36.5
-    },
-    "first1s_vs_all": -0.0
+    "sec": 60.0
+   },
+   "stingerKey": {
+    "root": 41,
+    "scale": "gyemyeon"
    }
   },
   {
@@ -417,7 +471,11 @@
    "edit": {
     "ffmpeg": "-ss 0.03, highpass 30, fade out 13.4-14.9 s"
    },
-   "why": "starts on the hit, final chord at 11.3 s and rings out"
+   "why": "starts on the hit, final chord at 11.3 s and rings out",
+   "stingerKey": {
+    "root": 50,
+    "scale": "gung"
+   }
   },
   {
    "file": "audio/music/defeat.mp3",
@@ -445,17 +503,16 @@
    "edit": {
     "ffmpeg": "-ss 0.80 (hesitant first note cut), fade out 12.95-14.15 s"
    },
-   "why": "bowed solo line and plucked answer; --target -18.5 (= victory) and not the synth value -15.3, else the quiet cue is 3 dB louder than the fanfare"
+   "why": "bowed solo line and plucked answer; --target -18.5 (= victory) and not the synth value -15.3, else the quiet cue is 3 dB louder than the fanfare",
+   "stingerKey": {
+    "root": 40,
+    "scale": "gyemyeon"
+   }
   }
  ],
  "previews": {
-  "golden_seam.mp3": "preview/golden_seam.mp3",
-  "golden_splice1.mp3": "preview/golden_splice1.mp3",
-  "golden_splice2.mp3": "preview/golden_splice2.mp3",
-  "match_a_seam.mp3": "preview/match_a_seam.mp3",
-  "match_a_splice1.mp3": "preview/match_a_splice1.mp3",
-  "menu_seam.mp3": "preview/menu_seam.mp3",
-  "menu_splice1.mp3": "preview/menu_splice1.mp3"
+  "music_match.mp3": "45 s: 22.5 s before and after the loop point of match_a",
+  "music_menu.mp3": "the same for menu"
  },
  "rebuild": [
   "python3 tools/pipeline/ready/stage2b/music_src/music_edit.py <raw> <out.wav> <bpm> <bar0> <bars> --post \"<post>\" --ov <overlap>",

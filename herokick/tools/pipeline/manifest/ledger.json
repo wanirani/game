@@ -5116,6 +5116,66 @@
    ],
    "hero": "sejong",
    "job_id": "ed8f17fd-2f45-4fc8-8fe5-e41d0f0de92a,83c6fffd-a8a5-411d-87fa-90ce5d79747c"
+  },
+  {
+   "id": "L0340",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gang_gamchan_shout R2 x2 takes (Gideon, Fraser · low old general, pitch -4; review VOI-2) → audio/voice/gang_gamchan_shout.mp3",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gang_gamchan_shout.mp3"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "785fd747-f125-42b3-9392-a1447a4dd20c,e32120ec-d2f3-4ebb-b80d-b23123c1b346"
+  },
+  {
+   "id": "L0341",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gang_gamchan_goal R2 x2 takes (Gideon, Fraser · low old general, pitch -4; review VOI-2) → audio/voice/gang_gamchan_goal.mp3",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gang_gamchan_goal.mp3"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "3968659a-685c-4b02-acac-2260e10b1825,b4a0fa98-1140-4657-b1fc-6d17825f89ea"
+  },
+  {
+   "id": "L0342",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gang_gamchan_hit R2 x2 takes (Gideon, Fraser · low old general, pitch -4; review VOI-2) → audio/voice/gang_gamchan_hit.mp3",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gang_gamchan_hit.mp3"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "15ad9bb5-8baa-4fd4-9624-a9048882ced7,3965524b-f3f1-48d1-97be-35a6d29f27ed"
+  },
+  {
+   "id": "L0343",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: gang_gamchan_hit R3 x2 takes (Gideon · low falling grumble, pitch -6 and -8; review VOI-2) → audio/voice/gang_gamchan_hit.mp3",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/gang_gamchan_hit.mp3"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "96f7ce88-8486-410c-8117-6345f96ffce8,69eef670-c73e-4feb-83db-5f4ba48443bc"
   }
  ]
 }

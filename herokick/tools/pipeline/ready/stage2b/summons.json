@@ -16,20 +16,20 @@
  "transactions": "6 x Seedream 5.5 at 1.5 + 2 x Tripo H3.1 Multiview at 9 = 27.0, equal to the ledger",
  "rebuild": "bash tools/pipeline/ready/stage2b/summons_src/build_all.sh (needs the raw files in .work, which git ignores; the job ids fetch them again)",
  "check": "python3 -I summons_src/check.py assets/props",
- "preview": "summons_proof/*.webp (Blender renders)",
+ "preview": "preview/summons.jpg, summons_proof/*.webp (the ship pictures there show the foam and mouth before the review fix)",
  "files": [
   {
    "id": "turtle_ship",
    "file": "assets/props/turtle_ship.glb",
    "status": "good",
-   "bytes": 275792,
+   "bytes": 275672,
    "credits": 12.0,
    "retries": 0,
    "chosen": "first take of every call",
    "why": "sheet gave a clean side, front and back; the mesh had a clean hull and dome; no retry needed",
-   "finish": "summons_src/build_ship.py: scale to 7.0 m hull length, dragon head cut off as its own node, mouth faces -> glow; oars, spikes, port glow, flag and foam ring modelled in Blender (free)",
+   "finish": "summons_src/build_ship.py: scale to 7.0 m hull length, dragon head cut off as its own node, mouth faces -> glow; oars, spikes, port glow, flag and foam ring modelled in Blender (free); review SUM-2: foam ring with vertex alpha (1 at the hull, 0 at the outer edge) and a soft wavy border, only the real inside of the mouth glows (stray pieces on the chin and the neck removed)",
    "measured": {
-    "trisDrawn": 8577,
+    "trisDrawn": 8337,
     "meshes": 16,
     "hullLength_m": 7.0,
     "hullWidth_m": 2.6,
@@ -313,7 +313,50 @@
    "file": "code/summonrig.js",
    "status": "usable",
    "credits": 0,
-   "why": "colours and motion of the three models in one module, to be moved to src/gfx/fx/summonrig.js; checked in node against the packed files with the vendored three.js, not in the running game"
+   "why": "colours and motion of the three models in one module, to be moved to src/gfx/fx/summonrig.js; checked in node against the packed files with the vendored three.js, not in the running game",
+   "bytes": 7337
   }
- ]
+ ],
+ "wiring": {
+  "order": [
+   "copy code/summonrig.js to src/gfx/fx/summonrig.js",
+   "apply code/summons.patch (src/gfx/fx/summons.js, src/gfx/fx/ents.js)",
+   "copy the three GLBs to assets/props/ and rebuild assets/manifest.json",
+   "node code/test_summon.mjs <herokick> assets/props"
+  ],
+  "rule": "Never copy the GLBs without the first two steps: loadSummonTemplates() loads props/<summonId>.glb by itself, and the old GLB branch gives no team colour, no fade and no movement.",
+  "inThePatch": [
+   "buildSummon(): GLB branch calls rigSummon(), returns rig.mats (camera fade and disposal work for GLB summons)",
+   "EntViews._make(): passes team = teams[e.team].colors.primary and specialId (HORSE_COAT), keeps v.rig and v.act",
+   "EntViews.tick(): v.rig.tick(rdt, v.stage, v.st, speed); speed is read from the distance of the last tick, so it is right for sweepers and for mounts",
+   "IMPORTANT 1 act pose: SUMMON_ACT per summon (war_horse lunge 0, pulse 0, always 0.15 m ahead; grand_cannon lunge 0, pulse 0.04; turtle_ship lunge 1.4, pulse 0.08)",
+   "IMPORTANT 2 cannon: the sweeper is drawn as a ball of light with its trail; the standing cannon gets stage fire for 0.85 s, recoils in place, then leaves",
+   "IMPORTANT 3 sweep: sweepers with a summon start with stage act (their act event comes before the view exists)",
+   "IMPORTANT 4 double ship: the standing ship is dropped at once when the charging one appears"
+  ],
+  "materials": {
+   "team": "team primary",
+   "coat": "HORSE_COAT[specialId]",
+   "glow": "MeshBasic, effect colour c1 x 2.2, no tone mapping",
+   "foam": "#BFE6F5, opacity 0.45, vertex alpha, no depth write",
+   "ship, body, gear": "own clone, never tinted"
+  },
+  "horseCoat": {
+   "gaemamusa_sally": "#6A5648",
+   "thousand_li_ride": "#A8402A",
+   "alps_crossing": "#FFFFFF",
+   "bucephalus": "#3A3532"
+  },
+  "motion": {
+   "horse": "gallop(): f = 2*pi*u, u += dt*speed/5.4; leg.x = k*(A*cos t - 3), shin.x = k*(K*max(0, sin t) + 4), phase/A/K bl 0/36/48, br .12/36/48, fl .45/38/72, fr .57/38/72",
+   "ship": "row() stroke 1.2/s standing, 2.4/s charging; roar() head snaps to -18 degrees in 0.10 s and thrusts to +12 by 0.20 s",
+   "cannon": "recoil() barrel back 0.42 m within 0.06 s and home at 0.42 s, carriage back 0.55 m by 0.16 s and home at 0.85 s; roll() when speed > 1, capped at 11 rad/s"
+  },
+  "notInThePatch": [
+   "the rider: hero stands or sits on the saddle and follows the horse root height (character code, owner decides the pose)",
+   "SUMMON_LENGTH = 4.0 in src/sim/specials/ultimate.js against the real 7 m of the ship: check how far the bow reaches",
+   "frame time on the low quality level: ship 16, horse 14, cannon 5 draw calls"
+  ],
+  "tested": "code/test_summon.mjs: 19 checks pass in node with the real node and material names; never seen in a browser"
+ }
 }

@@ -2,7 +2,7 @@
  "part": "voices",
  "date": "2026-12-22",
  "cap": 25,
- "credits": 12.16,
+ "credits": 12.8,
  "ledger": [
   "L0234",
   "L0237",
@@ -65,9 +65,13 @@
   "L0336",
   "L0337",
   "L0338",
-  "L0339"
+  "L0339",
+  "L0340",
+  "L0341",
+  "L0342",
+  "L0343"
  ],
- "ledgerCheck": "108 recording jobs + 6 engine trials = 114 jobs, each in exactly one charged ledger line of phase 2, charged = quoted. The provider list of transactions was compared only for the six trials (0.64); the rest was not compared again because this part ran without any provider call.",
+ "ledgerCheck": "116 recording jobs + 6 engine trials = 122 jobs x 0.08/0.16 = 12.80 (maker 12.16, review redo 0.64: L0340-L0343), charged = quoted; compared with the provider transactions at the end of the run",
  "engineTest": [
   {
    "take": "trial T1 ko admiral shout",
@@ -139,16 +143,21 @@
    "medianPitchHz": 283
   },
   "gang_gamchan": {
-   "preset": "Grady",
-   "voiceId": "e2a2d2e6-9ed2-59cd-82af-feaa27f8a678",
+   "preset": "Gideon (shout), Fraser (goal, hit)",
+   "voiceId": [
+    "1ad38ba4-9cc4-4f2f-9fde-b0fefdf67ae5",
+    "6705e465-7b52-5915-a1d8-b1222885e01d"
+   ],
    "pitchRate": [
-    0
+    -4
    ],
    "speechRate": [
     0,
     10
    ],
-   "medianPitchHz": 383
+   "medianPitchHz": 242,
+   "was": "Grady e2a2d2e6-9ed2-59cd-82af-feaa27f8a678, 383 Hz",
+   "freeTryFirst": "pitch shift of the old lines by -4, -5 and -6 semitones (rubberband, formants kept): medians 245 to 315 Hz and an unsteady pitch track, so not used"
   },
   "sejong": {
    "preset": "Arthur",
@@ -251,17 +260,35 @@
   }
  ],
  "build": [
-  "prep.py: stereo to mono, pauses inside a line longer than 0.20 s shortened to 0.18 s (6 lines), nothing else removed, no time-stretch",
-  "audio_finish.py one <wav> --key audio/voice/<name>.mp3 --assets tools/pipeline/ready/stage2b/assets --target -25.6",
-  "build.py: previews, list and this file"
+  "prep.py: stereo to mono, pauses inside a line longer than 0.20 s shortened to 0.18 s (6 lines), nothing else removed, no time-stretch; review: gang_gamchan_hit starts 0.49 s later and runs 7 % faster; review: gang_gamchan_hit starts 0.49 s later and runs 7 % faster",
+  "audio_finish.py one <wav> --key audio/voice/<name>.mp3 --assets tools/pipeline/ready/stage2b/assets --target -20.5",
+  "previews: preview_src/make_previews.py"
  ],
  "loudness": {
-  "target": -25.6,
+  "target": -20.5,
+  "was": -25.6,
   "unit": "LUFS-M max",
-  "spread": 0.5
+  "range": [
+   -20.9,
+   -20.3
+  ],
+  "peakMaxDb": -5.5,
+  "overMusic_300_4000Hz_dB": {
+   "shout": 8.6,
+   "goal": 7.2,
+   "hit": 8.9,
+   "special": 7.3
+  },
+  "overMusicBefore_dB": {
+   "shout": 3.3,
+   "goal": 2.2,
+   "hit": 3.6,
+   "special": 2.1
+  },
+  "why": "review VOI-1: lines were hardly louder than the music"
  },
  "totalSec": 61.9,
- "totalKB": 378.9,
+ "totalKB": 378.7,
  "speechCheck": "rawTurbo = large-v3-turbo on the raw take (earlier session), finalSmall = small model on the finished mp3 (this computer). Number words may come back as digits; cor and corps sound the same in French.",
  "files": [
   {
@@ -332,8 +359,8 @@
    ],
    "sec": 1.317,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -15.4,
+   "lufsM": -20.9,
+   "peakDb": -10.3,
    "kbps": 48,
    "bytes": 8332,
    "medianPitchHz": 263,
@@ -342,11 +369,7 @@
     "rawTurbo": "물러서지 마라!",
     "finalSmall": "물러서지 마라!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 0.3
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/yi_sunsin_goal.mp3",
@@ -384,8 +407,8 @@
    ],
    "sec": 1.846,
    "limitSec": 2.5,
-   "lufsM": -25.5,
-   "peakDb": -14.6,
+   "lufsM": -20.9,
+   "peakDb": -10.1,
    "kbps": 48,
    "bytes": 11467,
    "medianPitchHz": 248,
@@ -394,11 +417,7 @@
     "rawTurbo": "바다는 우리가 지킨다!",
     "finalSmall": "바다는 우리가 지킨다."
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 2.22
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/yi_sunsin_hit.mp3",
@@ -434,10 +453,10 @@
      "pitchRate": -3
     }
    ],
-   "sec": 1.203,
+   "sec": 1.202,
    "limitSec": 1.5,
-   "lufsM": -25.8,
-   "peakDb": -12.4,
+   "lufsM": -20.9,
+   "peakDb": -8.0,
    "kbps": 48,
    "bytes": 7705,
    "medianPitchHz": 186,
@@ -446,11 +465,7 @@
     "rawTurbo": "이쯤은 견딘다!",
     "finalSmall": "이쯤은 견딘다!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 4.66
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_uldolmok_whirlpool.mp3",
@@ -489,8 +504,8 @@
    ],
    "sec": 2.215,
    "limitSec": 2.5,
-   "lufsM": -25.6,
-   "peakDb": -13.5,
+   "lufsM": -20.9,
+   "peakDb": -9.1,
    "kbps": 48,
    "bytes": 13661,
    "medianPitchHz": 255,
@@ -499,11 +514,7 @@
     "rawTurbo": "아직 12척의 배가 있다!",
     "finalSmall": "아직 열두척의 배가 있다!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 6.47
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_turtle_ship_charge.mp3",
@@ -542,8 +553,8 @@
    ],
    "sec": 2.15,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -13.6,
+   "lufsM": -20.4,
+   "peakDb": -8.1,
    "kbps": 48,
    "bytes": 13347,
    "medianPitchHz": 292,
@@ -559,11 +570,7 @@
     "finalSmall": "피사직생 거북선 출진!"
    },
    "status": "check by ear",
-   "ear": "The small model misheard the first word on the finished file; the large model heard it correctly.",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 9.28
-   }
+   "ear": "The small model misheard the first word on the finished file; the large model heard it correctly."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gwanggaeto_shout.mp3",
@@ -633,8 +640,8 @@
    ],
    "sec": 1.484,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -17.8,
+   "lufsM": -20.5,
+   "peakDb": -12.5,
    "kbps": 48,
    "bytes": 9272,
    "medianPitchHz": 317,
@@ -644,11 +651,7 @@
     "finalSmall": "달려라 고구려!"
    },
    "status": "check by ear",
-   "ear": "1.48 s, almost at the limit; higher than his goal line (317 against 256 Hz).",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 12.03
-   }
+   "ear": "1.48 s, almost at the limit; higher than his goal line (317 against 256 Hz)."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gwanggaeto_goal.mp3",
@@ -686,8 +689,8 @@
    ],
    "sec": 1.906,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -16.6,
+   "lufsM": -20.5,
+   "peakDb": -11.2,
    "kbps": 48,
    "bytes": 11780,
    "medianPitchHz": 256,
@@ -696,11 +699,7 @@
     "rawTurbo": "고구려의 기상을 보았느냐?",
     "finalSmall": "고구려의 기상을 보았느냐!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 14.12
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gwanggaeto_hit.mp3",
@@ -738,8 +737,8 @@
    ],
    "sec": 1.427,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -16.7,
+   "lufsM": -20.9,
+   "peakDb": -11.5,
    "kbps": 48,
    "bytes": 8959,
    "medianPitchHz": 296,
@@ -748,11 +747,7 @@
     "rawTurbo": "제법이로구나!",
     "finalSmall": "제법이로구나!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 16.62
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_earth_cleaver.mp3",
@@ -791,8 +786,8 @@
    ],
    "sec": 2.075,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -17.7,
+   "lufsM": -20.9,
+   "peakDb": -13.2,
    "kbps": 48,
    "bytes": 12877,
    "medianPitchHz": 271,
@@ -801,11 +796,7 @@
     "rawTurbo": "대지를 갈라 길을 열어라!",
     "finalSmall": "대지를 갈라 길을 열어라!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 18.65
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gang_gamchan_shout.mp3",
@@ -820,18 +811,37 @@
     "format": "wav",
     "sample_rate": 44100,
     "voice_type": "preset",
-    "voice_id": "e2a2d2e6-9ed2-59cd-82af-feaa27f8a678",
-    "voice_style": "Korean commander in his seventies. Old, dry, slightly raspy voice with a kindly twinkle that snaps into steel. Sudden battlefield call, eyes lighting up, sharp and loud. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "voice_id": "1ad38ba4-9cc4-4f2f-9fde-b0fefdf67ae5",
+    "voice_style": "Old Korean general in his seventies. Low, gravelly chest voice of an old general, dry and weathered, speaks low, never high. Sudden battlefield warning growled with full authority, eyes lighting up. Native Korean pronunciation. One single breath, no pauses, short arcade fighting-game line, strong but deep and rough, never high, thin or strained, not narration.",
     "speech_rate": 0,
-    "pitch_rate": 0
+    "pitch_rate": -4
    },
-   "job": "40f3dd4a-3a70-4d9b-82d2-c01c887a2c92",
+   "job": "785fd747-f125-42b3-9392-a1447a4dd20c",
    "credits": 0.08,
-   "ledger": "L0284",
-   "take": 90,
-   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/090.wav",
-   "why": "Both right with the large model and almost equal in the measures; median pitch 368 Hz is nearer to his other lines than 340.",
+   "ledger": "L0340",
+   "take": 92,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/092.wav",
+   "why": "lowest take that was heard right; deep preset voice, pitch -4 (review VOI-2: the old takes were 345 to 387 Hz)",
    "otherTakes": [
+    {
+     "take": 93,
+     "job": "e32120ec-d2f3-4ebb-b80d-b23123c1b346",
+     "credits": 0.08,
+     "ledger": "L0340",
+     "voiceId": "6705e465-7b52-5915-a1d8-b1222885e01d",
+     "speechRate": 0,
+     "pitchRate": -4,
+     "note": "269 Hz, misheard"
+    },
+    {
+     "take": 90,
+     "job": "40f3dd4a-3a70-4d9b-82d2-c01c887a2c92",
+     "credits": 0.08,
+     "ledger": "L0284",
+     "speechRate": 0,
+     "pitchRate": 0,
+     "note": "first choice of the maker, 368 Hz: too high for a man of seventy"
+    },
     {
      "take": 91,
      "job": "3c2e970d-defb-4471-9d85-0c1f38afd1ea",
@@ -841,24 +851,19 @@
      "pitchRate": 0
     }
    ],
-   "sec": 1.212,
+   "sec": 1.296,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -15.2,
+   "lufsM": -20.4,
+   "peakDb": -7.7,
    "kbps": 48,
-   "bytes": 7705,
-   "medianPitchHz": 368,
+   "bytes": 8175,
+   "medianPitchHz": 242,
    "pausesShortened": [],
    "heard": {
-    "rawTurbo": "바람이 바뀐다!",
-    "finalSmall": "바람이 바꾼다!"
+    "finalSmall": "바람이 바뀐다!"
    },
    "status": "check by ear",
-   "ear": "The small model heard another verb form on the finished file; pitch 368 Hz is high for an old man.",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 21.32
-   }
+   "ear": "New voice: does he sound like an old general?"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gang_gamchan_goal.mp3",
@@ -873,18 +878,37 @@
     "format": "wav",
     "sample_rate": 44100,
     "voice_type": "preset",
-    "voice_id": "e2a2d2e6-9ed2-59cd-82af-feaa27f8a678",
-    "voice_style": "Korean commander in his seventies. Old, dry, slightly raspy voice with a kindly twinkle that snaps into steel. Delighted old man's triumphant cry, a smile under the words. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "voice_id": "6705e465-7b52-5915-a1d8-b1222885e01d",
+    "voice_style": "Old Korean general in his seventies. Low, gravelly chest voice of an old general, dry and weathered, speaks low, never high. Delighted old man's triumphant cry, a smile under the words. Native Korean pronunciation. One single breath, no pauses, short arcade fighting-game line, strong but deep and rough, never high, thin or strained, not narration.",
     "speech_rate": 0,
-    "pitch_rate": 0
+    "pitch_rate": -4
    },
-   "job": "ce9011f0-841e-44c4-ae07-ab1f44df3572",
+   "job": "b4a0fa98-1140-4657-b1fc-6d17825f89ea",
    "credits": 0.08,
-   "ledger": "L0308",
-   "take": 100,
-   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/100.wav",
-   "why": "Both right and no real difference in the measures; the first take was kept.",
+   "ledger": "L0341",
+   "take": 103,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/103.wav",
+   "why": "both takes heard right; this one is lower and its long-term spectrum is nearest to the chosen shout (2.1 dB) and hit (2.9 dB), so the three lines sound like one man",
    "otherTakes": [
+    {
+     "take": 102,
+     "job": "3968659a-685c-4b02-acac-2260e10b1825",
+     "credits": 0.08,
+     "ledger": "L0341",
+     "voiceId": "1ad38ba4-9cc4-4f2f-9fde-b0fefdf67ae5",
+     "speechRate": 0,
+     "pitchRate": -4,
+     "note": "248 Hz, heard right"
+    },
+    {
+     "take": 100,
+     "job": "ce9011f0-841e-44c4-ae07-ab1f44df3572",
+     "credits": 0.08,
+     "ledger": "L0308",
+     "speechRate": 0,
+     "pitchRate": 0,
+     "note": "first choice of the maker, 389 Hz: too high for a man of seventy"
+    },
     {
      "take": 101,
      "job": "69c93d1b-7b7d-4003-ae38-22650bb4f056",
@@ -894,24 +918,19 @@
      "pitchRate": 0
     }
    ],
-   "sec": 2.14,
+   "sec": 1.986,
    "limitSec": 2.5,
-   "lufsM": -25.6,
-   "peakDb": -14.4,
+   "lufsM": -20.9,
+   "peakDb": -10.1,
    "kbps": 48,
-   "bytes": 13191,
-   "medianPitchHz": 389,
+   "bytes": 12407,
+   "medianPitchHz": 237,
    "pausesShortened": [],
    "heard": {
-    "rawTurbo": "별이 떨어진 자리로구나!",
     "finalSmall": "별이 떨어진 자리로구나!"
    },
    "status": "check by ear",
-   "ear": "Pitch 389 Hz is high for an old man.",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 23.14
-   }
+   "ear": "New voice: old man's joy?"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gang_gamchan_hit.mp3",
@@ -926,18 +945,57 @@
     "format": "wav",
     "sample_rate": 44100,
     "voice_type": "preset",
-    "voice_id": "e2a2d2e6-9ed2-59cd-82af-feaa27f8a678",
-    "voice_style": "Korean commander in his seventies. Old, dry, slightly raspy voice with a kindly twinkle that snaps into steel. Comic old-man grumble, surprised and funny, never real pain. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "voice_id": "6705e465-7b52-5915-a1d8-b1222885e01d",
+    "voice_style": "Old Korean general in his seventies. Low, gravelly chest voice of an old general, dry and weathered, speaks low, never high. Comic old-man grumble, surprised and funny, never real pain. Native Korean pronunciation. One single breath, no pauses, short arcade fighting-game line, strong but deep and rough, never high, thin or strained, not narration.",
     "speech_rate": 10,
-    "pitch_rate": 0
+    "pitch_rate": -4
    },
-   "job": "0cfaa500-8a49-4f9d-93ae-5f38c5d748b4",
+   "job": "3965524b-f3f1-48d1-97be-35a6d29f27ed",
    "credits": 0.08,
-   "ledger": "L0309",
-   "take": 110,
-   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/110.wav",
-   "why": "Take 111 was misheard at the first syllable by the large model; this one was right. 1.46 s, inside the limit.",
+   "ledger": "L0342",
+   "take": 113,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/113.wav",
+   "why": "the only take of four that was heard right and does not shoot up at the end; 0.49 s of breath cut from the start and played 7 % faster (rubberband, pitch kept) to fit 1.5 s. The target of 260 Hz was not reached: a comic yelp goes up. Two retry rounds used, so no more paid takes",
    "otherTakes": [
+    {
+     "take": 112,
+     "job": "15ad9bb5-8baa-4fd4-9624-a9048882ced7",
+     "credits": 0.08,
+     "ledger": "L0342",
+     "voiceId": "1ad38ba4-9cc4-4f2f-9fde-b0fefdf67ae5",
+     "speechRate": 10,
+     "pitchRate": -4,
+     "note": "356 Hz, rises at the end, heard right"
+    },
+    {
+     "take": 114,
+     "job": "96f7ce88-8486-410c-8117-6345f96ffce8",
+     "credits": 0.08,
+     "ledger": "L0343",
+     "voiceId": "1ad38ba4-9cc4-4f2f-9fde-b0fefdf67ae5",
+     "speechRate": 10,
+     "pitchRate": -6,
+     "note": "296 Hz, misheard"
+    },
+    {
+     "take": 115,
+     "job": "69eef670-c73e-4feb-83db-5f4ba48443bc",
+     "credits": 0.08,
+     "ledger": "L0343",
+     "voiceId": "1ad38ba4-9cc4-4f2f-9fde-b0fefdf67ae5",
+     "speechRate": 10,
+     "pitchRate": -8,
+     "note": "266 Hz, only the first sound heard"
+    },
+    {
+     "take": 110,
+     "job": "0cfaa500-8a49-4f9d-93ae-5f38c5d748b4",
+     "credits": 0.08,
+     "ledger": "L0309",
+     "speechRate": 10,
+     "pitchRate": 0,
+     "note": "first choice of the maker, 383 Hz: too high for a man of seventy"
+    },
     {
      "take": 111,
      "job": "e6307191-cdfc-42a6-a7ef-56b3d1938b3b",
@@ -947,24 +1005,20 @@
      "pitchRate": 0
     }
    ],
-   "sec": 1.459,
+   "sec": 1.487,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -15.5,
+   "lufsM": -20.8,
+   "peakDb": -7.3,
    "kbps": 48,
-   "bytes": 9116,
-   "medianPitchHz": 383,
+   "bytes": 9272,
+   "medianPitchHz": 294,
    "pausesShortened": [],
    "heard": {
-    "rawTurbo": "어이쿠 허리야!",
-    "finalSmall": "어이쿠하리야!"
+    "finalSmall": "어이쿠 허리야!"
    },
    "status": "check by ear",
-   "ear": "Pitch 383 Hz is high for an old man; the joke lives from the tone, which measures do not show.",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 25.88
-   }
+   "ear": "Is the joke funny? 294 Hz is still high for him, lower than the 383 Hz before.",
+   "edit": "-ss 0.49, rubberband=tempo=1.07:formant=preserved:pitchq=quality:transients=mixed (voices_src/prep.py FIX)"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sejong_shout.mp3",
@@ -1034,8 +1088,8 @@
    ],
    "sec": 1.337,
    "limitSec": 1.5,
-   "lufsM": -25.6,
-   "peakDb": -16.1,
+   "lufsM": -20.5,
+   "peakDb": -11.1,
    "kbps": 48,
    "bytes": 8489,
    "medianPitchHz": 290,
@@ -1044,11 +1098,7 @@
     "rawTurbo": "백성을 위하여!",
     "finalSmall": "백성을 위하여"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 27.94
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sejong_goal.mp3",
@@ -1118,8 +1168,8 @@
    ],
    "sec": 2.137,
    "limitSec": 2.5,
-   "lufsM": -25.5,
-   "peakDb": -15.9,
+   "lufsM": -20.4,
+   "peakDb": -10.7,
    "kbps": 48,
    "bytes": 13191,
    "medianPitchHz": 290,
@@ -1129,11 +1179,7 @@
     "finalSmall": "온 백성과 나눌 기쁨이로다."
    },
    "status": "check by ear",
-   "ear": "Recorded one pitch step higher (-1) than his other three lines (-2) and faster.",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 29.87
-   }
+   "ear": "Recorded one pitch step higher (-1) than his other three lines (-2) and faster."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sejong_hit.mp3",
@@ -1187,8 +1233,8 @@
    ],
    "sec": 1.297,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -15.4,
+   "lufsM": -20.9,
+   "peakDb": -10.2,
    "kbps": 48,
    "bytes": 8175,
    "medianPitchHz": 331,
@@ -1197,11 +1243,7 @@
     "rawTurbo": null,
     "finalSmall": "방심하였구나!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 32.61
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_hunmin_28.mp3",
@@ -1256,8 +1298,8 @@
    ],
    "sec": 1.991,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -14.1,
+   "lufsM": -20.9,
+   "peakDb": -9.4,
    "kbps": 48,
    "bytes": 12407,
    "medianPitchHz": 244,
@@ -1266,11 +1308,7 @@
     "rawTurbo": null,
     "finalSmall": "28자를 만드노니."
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 34.51
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/seondeok_shout.mp3",
@@ -1308,8 +1346,8 @@
    ],
    "sec": 1.472,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -16.5,
+   "lufsM": -20.9,
+   "peakDb": -11.1,
    "kbps": 48,
    "bytes": 9272,
    "medianPitchHz": 459,
@@ -1319,11 +1357,7 @@
     "finalSmall": "별빛을 따르라!"
    },
    "status": "check by ear",
-   "ear": "Highest line of the Korean team (median 459 Hz, peaks near 570).",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 37.1
-   }
+   "ear": "Highest line of the Korean team (median 459 Hz, peaks near 570)."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/seondeok_goal.mp3",
@@ -1377,8 +1411,8 @@
    ],
    "sec": 1.896,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -14.3,
+   "lufsM": -20.8,
+   "peakDb": -9.6,
    "kbps": 48,
    "bytes": 11780,
    "medianPitchHz": 383,
@@ -1388,11 +1422,7 @@
     "finalSmall": "하늘이 알려준 꼬린이라"
    },
    "status": "check by ear",
-   "ear": "The small model misheard the last word on the finished file.",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 39.17
-   }
+   "ear": "The small model misheard the last word on the finished file."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/seondeok_hit.mp3",
@@ -1430,8 +1460,8 @@
    ],
    "sec": 1.182,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -15.1,
+   "lufsM": -20.4,
+   "peakDb": -9.6,
    "kbps": 48,
    "bytes": 7548,
    "medianPitchHz": 390,
@@ -1440,11 +1470,7 @@
     "rawTurbo": "별이 흔들렸네.",
     "finalSmall": "별이 흔들렸네!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 41.66
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_cheomseongdae_meteor.mp3",
@@ -1483,8 +1509,8 @@
    ],
    "sec": 2.35,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -15.6,
+   "lufsM": -20.9,
+   "peakDb": -10.1,
    "kbps": 48,
    "bytes": 14445,
    "medianPitchHz": 347,
@@ -1500,11 +1526,7 @@
     "finalSmall": "별똥별이요. 길을 밝혀라!"
    },
    "status": "check by ear",
-   "ear": "2.35 s, the longest file (limit 2.5).",
-   "preview": {
-    "file": "voices_kor.mp3",
-    "at": 43.45
-   }
+   "ear": "2.35 s, the longest file (limit 2.5)."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/charlemagne_shout.mp3",
@@ -1542,8 +1564,8 @@
    ],
    "sec": 1.352,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -15.7,
+   "lufsM": -20.9,
+   "peakDb": -9.6,
    "kbps": 48,
    "bytes": 8489,
    "medianPitchHz": 266,
@@ -1553,11 +1575,7 @@
     "finalSmall": "Levez les boucliers !"
    },
    "status": "check by ear",
-   "ear": "Wanted as a bass; his shout and goal lie near 265 Hz.",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 0.3
-   }
+   "ear": "Wanted as a bass; his shout and goal lie near 265 Hz."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/charlemagne_goal.mp3",
@@ -1595,8 +1613,8 @@
    ],
    "sec": 1.591,
    "limitSec": 2.5,
-   "lufsM": -25.9,
-   "peakDb": -13.8,
+   "lufsM": -20.9,
+   "peakDb": -8.7,
    "kbps": 48,
    "bytes": 9899,
    "medianPitchHz": 270,
@@ -1605,11 +1623,7 @@
     "rawTurbo": "Le Royaume tient bon !",
     "finalSmall": "Le royaume tient bon !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 2.25
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/charlemagne_hit.mp3",
@@ -1647,8 +1661,8 @@
    ],
    "sec": 1.292,
    "limitSec": 1.5,
-   "lufsM": -25.6,
-   "peakDb": -12.7,
+   "lufsM": -20.9,
+   "peakDb": -8.2,
    "kbps": 48,
    "bytes": 8175,
    "medianPitchHz": 195,
@@ -1657,11 +1671,7 @@
     "rawTurbo": "À mon âge, vraiment.",
     "finalSmall": "À mon âge, vraiment !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 4.44
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/roland_shout.mp3",
@@ -1699,8 +1709,8 @@
    ],
    "sec": 1.053,
    "limitSec": 1.5,
-   "lufsM": -25.9,
-   "peakDb": -13.1,
+   "lufsM": -20.9,
+   "peakDb": -7.7,
    "kbps": 48,
    "bytes": 6765,
    "medianPitchHz": 272,
@@ -1710,11 +1720,7 @@
     "finalSmall": "Du Randall, frappe!"
    },
    "status": "check by ear",
-   "ear": "The sword name is rare; the small model did not know it.",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 6.34
-   }
+   "ear": "The sword name is rare; the small model did not know it."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/roland_goal.mp3",
@@ -1752,8 +1758,8 @@
    ],
    "sec": 1.881,
    "limitSec": 2.5,
-   "lufsM": -25.6,
-   "peakDb": -12.5,
+   "lufsM": -20.5,
+   "peakDb": -7.5,
    "kbps": 48,
    "bytes": 11623,
    "medianPitchHz": 261,
@@ -1768,11 +1774,7 @@
     "rawTurbo": "Sire, ce but est pour vous!",
     "finalSmall": "Cyr, ce but est pour vous !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 7.99
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/roland_hit.mp3",
@@ -1810,8 +1812,8 @@
    ],
    "sec": 1.258,
    "limitSec": 1.5,
-   "lufsM": -25.5,
-   "peakDb": -11.9,
+   "lufsM": -20.4,
+   "peakDb": -7.1,
    "kbps": 48,
    "bytes": 8018,
    "medianPitchHz": 328,
@@ -1820,11 +1822,7 @@
     "rawTurbo": "Pas encore le corps !",
     "finalSmall": "pas encore le corps"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 10.47
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_rolands_breach.mp3",
@@ -1863,8 +1861,8 @@
    ],
    "sec": 1.467,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -10.7,
+   "lufsM": -20.9,
+   "peakDb": -5.5,
    "kbps": 48,
    "bytes": 9272,
    "medianPitchHz": 297,
@@ -1873,11 +1871,7 @@
     "rawTurbo": "Je fends la montagne!",
     "finalSmall": "Je fends la montagne !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 12.33
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/jeanne_darc_shout.mp3",
@@ -1915,8 +1909,8 @@
    ],
    "sec": 1.402,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -15.3,
+   "lufsM": -20.3,
+   "peakDb": -9.9,
    "kbps": 48,
    "bytes": 8802,
    "medianPitchHz": 384,
@@ -1926,11 +1920,7 @@
     "finalSmall": "En avance, sans peur !"
    },
    "status": "check by ear",
-   "ear": "The small model heard \"avance\" for \"avant\" on the finished file; the large model was right.",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 14.39
-   }
+   "ear": "The small model heard \"avance\" for \"avant\" on the finished file; the large model was right."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/jeanne_darc_goal.mp3",
@@ -1968,8 +1958,8 @@
    ],
    "sec": 1.691,
    "limitSec": 2.5,
-   "lufsM": -25.5,
-   "peakDb": -14.1,
+   "lufsM": -20.9,
+   "peakDb": -9.2,
    "kbps": 48,
    "bytes": 10526,
    "medianPitchHz": 371,
@@ -1978,11 +1968,7 @@
     "rawTurbo": "C'est notre courage à tous!",
     "finalSmall": "C'est notre courage à tous !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 16.4
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/jeanne_darc_hit.mp3",
@@ -2020,8 +2006,8 @@
    ],
    "sec": 0.958,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -14.9,
+   "lufsM": -20.9,
+   "peakDb": -9.8,
    "kbps": 48,
    "bytes": 6138,
    "medianPitchHz": 394,
@@ -2030,11 +2016,7 @@
     "rawTurbo": "Je me relève!",
     "finalSmall": "Je me relève !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 18.69
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_orleans_dawn.mp3",
@@ -2073,8 +2055,8 @@
    ],
    "sec": 1.382,
    "limitSec": 2.5,
-   "lufsM": -25.5,
-   "peakDb": -12.9,
+   "lufsM": -20.9,
+   "peakDb": -8.6,
    "kbps": 48,
    "bytes": 8645,
    "medianPitchHz": 394,
@@ -2083,11 +2065,7 @@
     "rawTurbo": "L'aube chasse la nuit!",
     "finalSmall": "L'aube chasse la nuit !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 20.25
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/napoleon_shout.mp3",
@@ -2141,8 +2119,8 @@
    ],
    "sec": 0.854,
    "limitSec": 1.5,
-   "lufsM": -25.9,
-   "peakDb": -14.2,
+   "lufsM": -20.9,
+   "peakDb": -8.8,
    "kbps": 48,
    "bytes": 5511,
    "medianPitchHz": 254,
@@ -2151,11 +2129,7 @@
     "rawTurbo": "À l'attaque!",
     "finalSmall": "à l'attaque"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 22.23
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/napoleon_goal.mp3",
@@ -2193,8 +2167,8 @@
    ],
    "sec": 1.656,
    "limitSec": 2.5,
-   "lufsM": -25.9,
-   "peakDb": -14.9,
+   "lufsM": -20.9,
+   "peakDb": -9.8,
    "kbps": 48,
    "bytes": 10370,
    "medianPitchHz": 234,
@@ -2203,11 +2177,7 @@
     "rawTurbo": "La victoire aux plus tenaces !",
     "finalSmall": "La victoire au plus tenace !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 23.68
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/napoleon_hit.mp3",
@@ -2243,10 +2213,10 @@
      "pitchRate": -3
     }
    ],
-   "sec": 0.994,
+   "sec": 0.993,
    "limitSec": 1.5,
-   "lufsM": -25.5,
-   "peakDb": -14.0,
+   "lufsM": -20.8,
+   "peakDb": -9.4,
    "kbps": 48,
    "bytes": 6451,
    "medianPitchHz": 208,
@@ -2256,11 +2226,7 @@
     "finalSmall": "S'enjouent de plat !"
    },
    "status": "check by ear",
-   "ear": "The small model did not understand the finished file; the large model was right on the raw take.",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 25.94
-   }
+   "ear": "The small model did not understand the finished file; the large model was right on the raw take."
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_toulon_cannonade.mp3",
@@ -2299,8 +2265,8 @@
    ],
    "sec": 1.273,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -14.9,
+   "lufsM": -20.9,
+   "peakDb": -9.5,
    "kbps": 48,
    "bytes": 8018,
    "medianPitchHz": 239,
@@ -2315,11 +2281,7 @@
     "rawTurbo": "Pointez feu !",
     "finalSmall": "pointez feu!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 27.53
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_emperors_battery.mp3",
@@ -2358,8 +2320,8 @@
    ],
    "sec": 1.603,
    "limitSec": 2.5,
-   "lufsM": -26.0,
-   "peakDb": -14.8,
+   "lufsM": -20.4,
+   "peakDb": -8.9,
    "kbps": 48,
    "bytes": 10056,
    "medianPitchHz": 212,
@@ -2368,11 +2330,7 @@
     "rawTurbo": "Impossible n'est pas français !",
     "finalSmall": "Impossible, n'est pas français !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 29.4
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/dartagnan_shout.mp3",
@@ -2426,8 +2384,8 @@
    ],
    "sec": 0.928,
    "limitSec": 1.5,
-   "lufsM": -25.5,
-   "peakDb": -14.6,
+   "lufsM": -20.9,
+   "peakDb": -9.8,
    "kbps": 48,
    "bytes": 5981,
    "medianPitchHz": 325,
@@ -2436,11 +2394,7 @@
     "rawTurbo": "En garde!",
     "finalSmall": "En garde!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 31.61
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/dartagnan_goal.mp3",
@@ -2478,8 +2432,8 @@
    ],
    "sec": 1.676,
    "limitSec": 2.5,
-   "lufsM": -25.6,
-   "peakDb": -12.7,
+   "lufsM": -20.9,
+   "peakDb": -8.0,
    "kbps": 48,
    "bytes": 10526,
    "medianPitchHz": 301,
@@ -2494,11 +2448,7 @@
     "rawTurbo": "Touché ! Un point pour moi !",
     "finalSmall": "Touché! Un point pour moi!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 33.14
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/dartagnan_hit.mp3",
@@ -2536,8 +2486,8 @@
    ],
    "sec": 1.362,
    "limitSec": 1.5,
-   "lufsM": -26.0,
-   "peakDb": -13.8,
+   "lufsM": -20.9,
+   "peakDb": -8.6,
    "kbps": 48,
    "bytes": 8645,
    "medianPitchHz": 311,
@@ -2546,11 +2496,7 @@
     "rawTurbo": "Oh, mon chapeau !",
     "finalSmall": "Oh mon chapeau !"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 35.41
-   }
+   "status": "good"
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_musketeer_lunge.mp3",
@@ -2605,8 +2551,8 @@
    ],
    "sec": 2.15,
    "limitSec": 2.5,
-   "lufsM": -25.6,
-   "peakDb": -12.8,
+   "lufsM": -20.5,
+   "peakDb": -7.7,
    "kbps": 48,
    "bytes": 13347,
    "medianPitchHz": 411,
@@ -2631,11 +2577,7 @@
     "rawTurbo": "1, 2, 3, touche !",
     "finalSmall": "Un, deux, trois, touche!"
    },
-   "status": "good",
-   "preview": {
-    "file": "voices_fra.mp3",
-    "at": 37.37
-   }
+   "status": "good"
   }
  ],
  "wiring": {
@@ -2646,6 +2588,7 @@
    "src/audio/voice.js _playFile: remember the running source per hero; fade it out (0.06 s) when a goal or special line of the same hero starts, and skip a hit line while a longer line runs. HERO_GAP is 0.4 s and files last up to 2.35 s.",
    "src/ui: hero.voice[kind] is shown nowhere and special.quote only in big and ult cut-ins of 30 ticks or more, so the French shout, goal and hit lines and the band and clash specials have no Korean subtitle on screen. Show one line with the hero name when _voice plays a file (for example through the F-18 caption box in src/ui/notices.js, independent of the commentary setting)."
   ],
-  "notTested": "Nothing was played in the game; these points come from reading the code."
+  "notTested": "Nothing was played in the game; these points come from reading the code.",
+  "code_done": "code/audio_files.patch holds points 2 and 3 of voices_wiring.md"
  }
 }

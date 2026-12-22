@@ -24,7 +24,7 @@
   "frame_duration_ms": 40
  },
  "references": "none",
- "finisher": "tools/pipeline/.work/inbox/stage2b/effects/build_flipbooks.py + choice.json (calls img_finish.py flipbook)",
+ "finisher": "tools/pipeline/ready/stage2b/effects_src/build_flipbooks.py + choice.json (reads the raw GIFs in .work, calls img_finish.py flipbook)",
  "flipbooksJson": {
   "file": "assets/tex/fx/flipbooks.json",
   "carries": [
@@ -36,36 +36,13 @@
  },
  "memory": {
   "maxSheets": 12,
-  "korFraWithoutImpBurst": 12,
-  "korFraWithImpBurst": 13,
-  "gpuMBWithoutImpBurst": 62.9,
-  "gpuMBWithImpBurst": 67.1,
-  "laneTexturesMB": 9.8,
-  "note": "wind, steel, thunder, imp_burst and hit_spark have 12 frames in 4x3 (1024x768) because their last raw frames were nearly black. imp_burst would be sheet 13 in 6+ pairings, so its entry is held back here."
- },
- "heldEntry": {
-  "imp_burst": {
-   "file": "tex/fx/imp_burst_sheet.webp",
-   "cols": 4,
-   "rows": 3,
-   "frames": 12,
-   "fps": 25.0,
-   "frame": [
-    256,
-    256
-   ],
-   "additive": true,
-   "loop": false,
-   "blend": "additive",
-   "src": "imp_burst",
-   "srcFrames": 12,
-   "srcFps": null,
-   "bytes": 42564
-  }
+  "korFraSheets": 13,
+  "gpuMB": 57,
+  "note": "all sheets a Korea v France match needs, the older fire_burst and imp_shock included; 13 sheets, so set MAX_SHEETS to 13. _trim never evicts a sheet that the match needs, so nothing breaks at 12",
+  "gpuMBBefore": 62.9
  },
  "preview": [
-  "preview/effects_black.webp",
-  "preview/effects_grass.webp"
+  "preview/effects.jpg"
  ],
  "previewNote": "offline copy of the shader maths, not a browser picture; tint colours are examples; tone mapping of the two normal-blend sheets is not included",
  "files": [
@@ -77,35 +54,35 @@
    "why": "first take: thrown crown with curling tongues, then separate drops; raw tongues touch the frame edge f6-f12, rounded off in finishing",
    "retries": 0,
    "credits": 1.25,
-   "finish": {},
-   "grid": "4x4",
-   "frames": 16,
-   "fps": 25.0,
+   "finish": {
+    "gif": "water_burst_a.gif",
+    "order": [
+     2,
+     4,
+     5,
+     5.5,
+     6,
+     6.5,
+     7,
+     8,
+     8.5,
+     9,
+     10,
+     -1
+    ],
+    "fps": 22
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 22.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     0.8,
-     10.2,
-     25.9,
-     41.8,
-     60.8,
-     74.8,
-     62.8,
-     44.8,
-     33.2,
-     17.0,
-     8.0,
-     3.2,
-     1.2,
-     0.2,
-     0.0,
-     0.0
-    ],
-    "peakFrame": 6,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 82472,
-    "gpuMB": 5.59
+    "bytes": 97456,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     45,
+     98
+    ]
    },
    "takes": [
     {
@@ -128,34 +105,47 @@
    "retries": 1,
    "credits": 2.5,
    "finish": {
-    "lift": 0.72,
-    "sat": 1.35,
-    "keep": 12
+    "gif": "wind_burst_b.gif",
+    "lift": 0.68,
+    "sat": 1.2,
+    "toward": [
+     [
+      216,
+      255,
+      240
+     ],
+     0.5
+    ],
+    "order": [
+     2,
+     4,
+     5,
+     5.5,
+     6,
+     6.5,
+     7,
+     8,
+     8.5,
+     9,
+     10,
+     -1
+    ],
+    "fps": 22,
+    "entry": {
+     "occlude": 0.85
+    }
    },
    "grid": "4x3",
    "frames": 12,
-   "fps": 25.0,
+   "fps": 22.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     1.4,
-     3.8,
-     13.1,
-     30.6,
-     45.1,
-     50.5,
-     45.3,
-     32.7,
-     21.7,
-     10.0,
-     5.5,
-     0.0
-    ],
-    "peakFrame": 6,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 55074,
-    "gpuMB": 4.19
+    "bytes": 67598,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     43,
+     97
+    ]
    },
    "takes": [
     {
@@ -187,36 +177,38 @@
    "retries": 2,
    "credits": 3.75,
    "finish": {
+    "gif": "thunder_burst_c.gif",
     "bolt": [
      3,
      6
     ],
-    "keep": 12
+    "order": [
+     3,
+     4,
+     5,
+     5.5,
+     6,
+     6.5,
+     7,
+     8,
+     9,
+     10,
+     11,
+     -1
+    ],
+    "fps": 24
    },
    "grid": "4x3",
    "frames": 12,
-   "fps": 25.0,
+   "fps": 24.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     7.9,
-     12.2,
-     20.6,
-     31.1,
-     45.7,
-     52.1,
-     40.1,
-     25.7,
-     16.0,
-     6.8,
-     3.6,
-     0.0
-    ],
-    "peakFrame": 6,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 43074,
-    "gpuMB": 4.19
+    "bytes": 48808,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     null,
+     89
+    ]
    },
    "takes": [
     {
@@ -257,37 +249,34 @@
    "retries": 0,
    "credits": 1.25,
    "finish": {
+    "gif": "earth_burst_a.gif",
     "matte": 3,
-    "median": 5
+    "median": 5,
+    "order": [
+     2,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     -1
+    ],
+    "fps": 18
    },
-   "grid": "4x4",
-   "frames": 16,
-   "fps": 25.0,
+   "grid": "4x3",
+   "frames": 10,
+   "fps": 18.0,
    "blend": "normal",
    "measured": {
-    "meanPerFrame": [
-     0.9,
-     13.6,
-     37.7,
-     69.5,
-     116.6,
-     138.4,
-     127.1,
-     98.6,
-     74.1,
-     47.1,
-     27.7,
-     13.6,
-     5.6,
-     1.0,
-     0.1,
-     0.0
-    ],
-    "peakFrame": 6,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 204712,
-    "gpuMB": 5.59
+    "bytes": 183954,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     36,
+     94
+    ]
    },
    "takes": [
     {
@@ -309,35 +298,35 @@
    "why": "bold star with a thick gold halo",
    "retries": 1,
    "credits": 2.5,
-   "finish": {},
-   "grid": "4x4",
-   "frames": 16,
-   "fps": 25.0,
+   "finish": {
+    "gif": "light_burst_b.gif",
+    "order": [
+     2,
+     4,
+     5,
+     5.5,
+     6,
+     6.5,
+     7,
+     8,
+     8.5,
+     9,
+     10,
+     -1
+    ],
+    "fps": 22
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 22.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     1.3,
-     9.9,
-     27.5,
-     46.8,
-     73.1,
-     81.4,
-     72.8,
-     46.8,
-     38.0,
-     15.4,
-     7.2,
-     2.9,
-     1.4,
-     0.6,
-     0.1,
-     0.0
-    ],
-    "peakFrame": 6,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 72672,
-    "gpuMB": 5.59
+    "bytes": 86506,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     46,
+     99
+    ]
    },
    "takes": [
     {
@@ -368,35 +357,35 @@
    "why": "one brush stroke closes to a ring, ink drops fly off, wisps inside; the only take that cannot be mistaken for the wind",
    "retries": 2,
    "credits": 3.75,
-   "finish": {},
-   "grid": "4x4",
-   "frames": 16,
-   "fps": 25.0,
+   "finish": {
+    "gif": "spirit_burst_c.gif",
+    "order": [
+     2,
+     3,
+     4,
+     4.5,
+     5,
+     5.5,
+     6,
+     6.5,
+     7,
+     8,
+     9,
+     -1
+    ],
+    "fps": 22
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 22.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     0.2,
-     11.5,
-     27.1,
-     43.8,
-     53.6,
-     48.1,
-     31.7,
-     16.6,
-     12.4,
-     6.7,
-     3.0,
-     1.7,
-     0.7,
-     0.2,
-     0.0,
-     0.0
-    ],
-    "peakFrame": 5,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 65048,
-    "gpuMB": 5.59
+    "bytes": 85496,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     null,
+     99
+    ]
    },
    "takes": [
     {
@@ -437,32 +426,34 @@
    "retries": 1,
    "credits": 2.5,
    "finish": {
-    "keep": 12
+    "gif": "steel_burst_b.gif",
+    "order": [
+     2,
+     3,
+     4,
+     4.5,
+     5,
+     5.5,
+     6,
+     6.5,
+     7,
+     8,
+     9,
+     -1
+    ],
+    "fps": 22
    },
    "grid": "4x3",
    "frames": 12,
-   "fps": 25.0,
+   "fps": 22.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     9.2,
-     16.6,
-     28.5,
-     47.9,
-     62.7,
-     60.7,
-     46.3,
-     29.2,
-     21.9,
-     12.3,
-     5.6,
-     0.0
-    ],
-    "peakFrame": 5,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 67326,
-    "gpuMB": 4.19
+    "bytes": 85752,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     null,
+     99
+    ]
    },
    "takes": [
     {
@@ -493,35 +484,35 @@
    "why": "first take: crystal star grows, cracks at f8, shatters",
    "retries": 0,
    "credits": 1.25,
-   "finish": {},
-   "grid": "4x4",
-   "frames": 16,
-   "fps": 25.0,
+   "finish": {
+    "gif": "ice_burst_a.gif",
+    "order": [
+     3,
+     5,
+     6,
+     7,
+     7.5,
+     8,
+     8.5,
+     9,
+     9.5,
+     10,
+     11,
+     -1
+    ],
+    "fps": 22
+   },
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 22.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     0.3,
-     4.1,
-     11.4,
-     24.1,
-     38.3,
-     52.0,
-     60.5,
-     63.3,
-     46.6,
-     30.2,
-     12.0,
-     3.7,
-     1.3,
-     0.2,
-     0.0,
-     0.0
-    ],
-    "peakFrame": 8,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 67316,
-    "gpuMB": 5.59
+    "bytes": 83312,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     28,
+     95
+    ]
    },
    "takes": [
     {
@@ -538,40 +529,42 @@
   {
    "id": "imp_burst",
    "file": "assets/tex/fx/imp_burst_sheet.webp",
-   "listed": false,
+   "listed": true,
    "chosen": "a",
    "why": "first take: white shock star that opens in the middle; mid tones raised (lift 0.78). NOT listed in flipbooks.json, see memory",
    "retries": 0,
    "credits": 1.25,
    "finish": {
+    "gif": "imp_burst_a.gif",
     "grey": true,
     "lift": 0.78,
-    "keep": 12
+    "order": [
+     2,
+     3,
+     4,
+     4.5,
+     5,
+     5.5,
+     6,
+     6.5,
+     7,
+     8,
+     9,
+     -1
+    ],
+    "fps": 22
    },
    "grid": "4x3",
    "frames": 12,
-   "fps": 25.0,
+   "fps": 22.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     0.9,
-     5.2,
-     15.8,
-     29.5,
-     39.2,
-     37.4,
-     26.7,
-     14.8,
-     11.7,
-     5.6,
-     2.1,
-     0.0
-    ],
-    "peakFrame": 5,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 42564,
-    "gpuMB": 4.19
+    "bytes": 59174,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     null,
+     98
+    ]
    },
    "takes": [
     {
@@ -594,39 +587,37 @@
    "retries": 1,
    "credits": 2.5,
    "finish": {
+    "gif": "imp_crack_b.gif",
     "grey": true,
-    "fps": 20,
     "matte": 3,
-    "lift": 0.68
+    "lift": 0.68,
+    "order": [
+     2,
+     4,
+     5,
+     6,
+     6.5,
+     7,
+     7.5,
+     8,
+     8.5,
+     9,
+     10,
+     -1
+    ],
+    "fps": 18
    },
-   "grid": "4x4",
-   "frames": 16,
-   "fps": 20.0,
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 18.0,
    "blend": "normal",
    "measured": {
-    "meanPerFrame": [
-     12.3,
-     17.7,
-     30.5,
-     51.2,
-     67.6,
-     83.3,
-     90.1,
-     79.0,
-     67.9,
-     42.6,
-     19.3,
-     3.7,
-     1.2,
-     0.0,
-     0.0,
-     0.0
-    ],
-    "peakFrame": 7,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 153498,
-    "gpuMB": 5.59
+    "bytes": 180758,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     34,
+     86
+    ]
    },
    "takes": [
     {
@@ -658,37 +649,40 @@
    "retries": 0,
    "credits": 1.25,
    "finish": {
+    "gif": "imp_freeze_a.gif",
     "grey": true,
-    "fps": 20
+    "lift": 0.72,
+    "order": [
+     3,
+     5,
+     6,
+     7,
+     8,
+     9,
+     9.5,
+     10,
+     10.5,
+     11,
+     12,
+     -1
+    ],
+    "fps": 18,
+    "entry": {
+     "size": 10.4,
+     "occlude": 0.8
+    }
    },
-   "grid": "4x4",
-   "frames": 16,
-   "fps": 20.0,
+   "grid": "4x3",
+   "frames": 12,
+   "fps": 18.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     1.0,
-     4.3,
-     9.6,
-     18.2,
-     26.0,
-     33.2,
-     35.4,
-     36.1,
-     35.3,
-     34.1,
-     26.7,
-     16.3,
-     8.5,
-     2.0,
-     0.2,
-     0.0
-    ],
-    "peakFrame": 8,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
-    "bytes": 83940,
-    "gpuMB": 5.59
+    "bytes": 92636,
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     27,
+     94
+    ]
    },
    "takes": [
     {
@@ -711,33 +705,22 @@
    "retries": 0,
    "credits": 1.25,
    "finish": {
+    "gif": "hit_spark_a.gif",
     "grey": true,
-    "keep": 12
+    "keep": 12,
+    "fps": 25
    },
    "grid": "4x3",
    "frames": 12,
    "fps": 25.0,
    "blend": "additive",
    "measured": {
-    "meanPerFrame": [
-     29.0,
-     51.1,
-     63.5,
-     44.0,
-     39.5,
-     25.5,
-     16.7,
-     10.6,
-     7.0,
-     2.9,
-     0.9,
-     0.0
-    ],
-    "peakFrame": 3,
-    "lastFrameMean": 0.0,
-    "edgeTouchPctMax": 0.0,
     "bytes": 28056,
-    "gpuMB": 4.19
+    "gpuMB": 4.0,
+    "lightAt100ms_pctOfPeak": [
+     null,
+     85
+    ]
    },
    "takes": [
     {
@@ -751,5 +734,11 @@
     }
    ]
   }
- ]
+ ],
+ "review": {
+  "FX-1": "cells re-ordered so that the peak comes at 67 to 150 ms; lightAt100ms_pctOfPeak = [before (reviewer), after]",
+  "FX-2": "imp_burst is now in flipbooks.json (13 sheets); all sheets are 4x3, so memory is lower than with 12 sheets before",
+  "FX-3": "wind baked towards #D8FFF0 with occlude 0.85; imp_freeze lifted, occlude 0.8, size 10.4. A tint colour cannot be set in flipbooks.json (tint is only true/false), so the colour is in the picture",
+  "credits": 0
+ }
 }

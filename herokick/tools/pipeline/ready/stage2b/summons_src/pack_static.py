@@ -56,6 +56,8 @@ for m in js['meshes']:
                 out['TEXCOORD_0'] = add(bufferView=view(np.round(uv * 65535).astype('<u2').tobytes(), target=34962), componentType=5123, normalized=True, count=nv, type='VEC2')
             else:
                 out['TEXCOORD_0'] = add(bufferView=view(uv.astype('<f4').tobytes(), target=34962), componentType=5126, count=nv, type='VEC2')
+        if 'COLOR_0' in at:                                             # 꼭짓점 색 · 투명도 (물보라 띠의 바깥 가장자리)
+            out['COLOR_0'] = add(bufferView=view(np.round(np.clip(acc(at['COLOR_0']).astype(float), 0, 1) * 255).astype('u1').tobytes(), target=34962), componentType=5121, normalized=True, count=nv, type='VEC4')
         ix = acc(p['indices']).ravel(); big = nv > 65535
         idx = add(bufferView=view(ix.astype('<u4' if big else '<u2').tobytes(), target=34963), componentType=5125 if big else 5123, count=len(ix), type='SCALAR')
         prims.append({'attributes': out, 'indices': idx, 'material': p['material']})
@@ -83,6 +85,7 @@ for m in js['materials']:
     o = {'name': m['name'], 'pbrMetallicRoughness': q}
     if m.get('emissiveFactor') and max(m['emissiveFactor']) > 0: o['emissiveFactor'] = [round(x, 4) for x in m['emissiveFactor']]
     if m.get('doubleSided'): o['doubleSided'] = True
+    if m.get('alphaMode'): o['alphaMode'] = m['alphaMode']
     mats.append(o)
 nodes = []
 for n in js['nodes']:

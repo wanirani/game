@@ -1,0 +1,115 @@
+타격음·킥·필살기 소리 미리 듣기: hits.mp3
+게임에 들어갈 파일을 크기 그대로 이어 붙였다. 소리 사이는 0.5초, 묶음 사이는 1.5초다.
+* 표시는 검수 뒤에 다시 섞은 소리다. 모든 소리는 추가 비용 없이 다시 섞을 수 있다.
+
+
+[몸싸움: 약한 것부터 센 것까지]
+  1  0:00.3    약한 타격(잽)  (hit_light)
+  2  0:01.0  * 중간 타격(훅)  (hit_mid)
+  3  0:01.9  * 센 타격  (hit_heavy)
+  4  0:02.9  * 반격 타격  (hit_counter)
+  5  0:04.3    몸으로 막기  (block_thud)
+  6  0:05.2    넘어져 땅에 부딪힘  (body_fall)
+
+[슛과 킥]
+  7  0:07.2  * 살짝 찬 슛  (shot_tap)
+  8  0:08.0  * 반 힘 슛  (shot_half)
+  9  0:08.9  * 꽉 찬 슛  (shot_full)
+ 10  0:09.9  * 완벽한 슛  (kick_perfect)
+ 11  0:11.2    힘이 넘친 슛  (shot_over)
+ 12  0:12.2  * 발리  (kick_volley)
+ 13  0:13.1    오버헤드 킥  (kick_overhead)
+ 14  0:14.3    걷어내기  (kick_clear)
+ 15  0:15.1    헤딩 슛  (head_shot)
+ 16  0:15.9    옛 이름: 약한 킥(지금 경기에서는 쓰지 않음)  (kick_soft)
+ 17  0:16.6    옛 이름: 센 킥(지금 경기에서는 쓰지 않음)  (kick_hard)
+
+[패스와 공 다루기]
+ 18  0:18.6    땅볼 패스  (pass_ground)
+ 19  0:19.2    센 패스  (pass_firm)
+ 20  0:20.0    스루 패스  (pass_through)
+ 21  0:20.8    띄운 패스  (pass_lob)
+ 22  0:21.8    크로스  (pass_cross)
+ 23  0:22.8    칩  (chip)
+ 24  0:23.5    헤더  (head)
+ 25  0:24.2    공 받기  (trap)
+
+[태클과 휘두르기]
+ 26  0:25.9    공 빼앗기  (steal)
+ 27  0:26.7    가볍게 빼앗기  (steal_light)
+ 28  0:27.4    깨끗한 태클  (tackle_clean)
+ 29  0:28.4    태클 성공 알림  (tackle_win)
+ 30  0:29.3    가벼운 휘두름  (swing_light)
+ 31  0:30.0    센 휘두름  (swing_heavy)
+ 32  0:30.7    미끄러짐  (swing_slide)
+ 33  0:31.5    헛침  (whiff)
+
+[골대와 골키퍼]
+ 34  0:33.2    골키퍼 막기  (gk_block)
+ 35  0:34.1    공 잡기  (catch_thump)
+ 36  0:34.9    쳐내기  (parry_slap)
+ 37  0:35.8    몸으로 덮기  (smother)
+ 38  0:36.7    골대 맞음  (post_clang)
+ 39  0:38.1    골: 그물  (goal_net)
+ 40  0:39.4    그물 스침  (net_swish)
+ 41  0:40.5    철망  (fence)
+
+[필살기 발동: 열 가지 원소]
+ 42  0:42.4  * 발동: 불  (sp_launch_fire)
+ 43  0:43.6  * 발동: 물  (sp_launch_water)
+ 44  0:45.1  * 발동: 바람  (sp_launch_wind)
+ 45  0:46.2  * 발동: 땅  (sp_launch_earth)
+ 46  0:47.3  * 발동: 천둥  (sp_launch_thunder)
+ 47  0:48.7  * 발동: 빛  (sp_launch_light)
+ 48  0:50.2  * 발동: 어둠  (sp_launch_dark)
+ 49  0:51.4  * 발동: 얼음  (sp_launch_ice)
+ 50  0:52.6  * 발동: 강철  (sp_launch_steel)
+ 51  0:53.8  * 발동: 기백  (sp_launch_spirit)
+
+[필살기 적중: 열 가지 원소]
+ 52  0:56.4  * 적중: 불  (sp_hit_fire)
+ 53  0:57.4  * 적중: 물  (sp_hit_water)
+ 54  0:58.5  * 적중: 바람  (sp_hit_wind)
+ 55  0:59.4  * 적중: 땅  (sp_hit_earth)
+ 56  1:00.3  * 적중: 천둥  (sp_hit_thunder)
+ 57  1:01.3  * 적중: 빛  (sp_hit_light)
+ 58  1:02.5  * 적중: 어둠  (sp_hit_dark)
+ 59  1:03.4  * 적중: 얼음  (sp_hit_ice)
+ 60  1:04.4  * 적중: 강철  (sp_hit_steel)
+ 61  1:05.5  * 적중: 기백  (sp_hit_spirit)
+
+[필살기 준비와 충격]
+ 62  1:07.6    기 모으기  (sp_windup)
+ 63  1:08.8    충격: 섬광  (sp_imp_flash)
+ 64  1:10.0    충격: 충격파  (sp_imp_shock)
+ 65  1:11.1    충격: 땅 갈라짐  (sp_imp_crack)
+ 66  1:12.2    충격: 폭발  (sp_imp_burst)
+ 67  1:13.6    충격: 얼어붙음  (sp_imp_freeze)
+
+[컷인과 격돌]
+ 68  1:15.9    필살기 컷인  (cutin_in)
+ 69  1:16.9    궁극기 컷인  (cutin_ult)
+ 70  1:19.2    격돌 컷인  (cutin_clash)
+ 71  1:20.6    격돌 시작  (clash_start)
+ 72  1:21.7    연타  (clash_mash)
+ 73  1:22.3    격돌 폭발  (clash)
+
+[소환물과 장애물]
+ 74  1:24.9    소환물 등장  (summon_appear)
+ 75  1:27.2    소환물 타격  (summon_act)
+ 76  1:28.4    소환물 퇴장  (summon_leave)
+ 77  1:29.5    벽 솟음  (ent_wall)
+ 78  1:30.8    얼음 장애물  (ent_freeze)
+ 79  1:32.1    전기 장애물  (ent_shock)
+ 80  1:32.9    장애물 깨짐  (ent_break)
+
+[상태와 신호]
+ 81  1:35.0    얼음 상태  (stun_freeze)
+ 82  1:36.0    감전 상태  (stun_shock)
+ 83  1:37.1    불 상태  (stun_burn)
+ 84  1:38.2    어지러움  (stun_dizzy)
+ 85  1:39.6    상태 풀림  (stun_break)
+ 86  1:40.5    크로스가 떨어짐  (cross_drop)
+ 87  1:41.5    지금 헤딩 신호  (head_now)
+ 88  1:42.2    선방 박자  (save_beat)
+ 89  1:42.9    지금 선방 신호  (save_now)
