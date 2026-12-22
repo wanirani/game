@@ -108,6 +108,7 @@ async function runHero(char) {
       const F = [];
       let air = 0;
       for (let i = 0; i < 100; i++) {
+        if (gt === 'run' && p.fm) p.fm.runHeldT = 0;   // 달리기만 본다 (0.4초 계속 달리면 저절로 질주가 된다: SPRINT.holdAfter)
         const px = p.x; const q = step(); q.dx = p.x - px; q.anim = p.anim; q.gait = p.gait;
         if (i === 3 && o) shot(o, ns++, NST + 2, 'start+4');
         if (i >= 30 && Math.abs(p.vx) > 40 && p.onGround) { F.push(q); if (o && ns < NST + 2 && i >= 36 && (i - 36) % 2 === 0) shot(o, ns++, NST + 2, gt + ' +' + (i - 36)); }

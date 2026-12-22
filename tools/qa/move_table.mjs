@@ -73,7 +73,7 @@ async function pageRun({ char, INPUT }) {
   { const x0 = p.x; K.right = false; tick(40); num.sprintStopPx = r1(p.x - x0); }
   // 돌아서기: 반대로 눌러 속도가 반대쪽 95% 가 될 때까지, 같은 시간 곧장 달린 거리와의 차이 = 잃은 시간
   for (const spr of [0, 1]) {
-    reset(fl.x0 + 30); K.right = true; if (spr) { tick(4); K.right = false; tick(4); K.right = true; } tick(20);
+    reset(fl.x0 + 260); K.right = true; if (spr) { tick(4); K.right = false; tick(4); K.right = true; } tick(20);
     K.right = false; K.left = true; let rev = 0, face = 0, zero = 0; const x0 = p.x;
     tick(30, (i) => { if (!face && p.facing < 0) face = i + 1; if (!zero && p.vx < 0) zero = i + 1; if (!rev && p.vx <= -B * 0.95) rev = i + 1; });
     const lost = 30 / 60 - (x0 - p.x) / B; num[spr ? 'turnSprint' : 'turn'] = { face: r2(face / 60), zero: r2(zero / 60), full: r2(rev / 60), lost: r2(lost) };
@@ -117,6 +117,8 @@ async function pageRun({ char, INPUT }) {
     let again = 0; reset(fl.x0 + 200); K.dash = true; tick(2); K.dash = false; for (let i = 3; i < 60 && !again; i++) { K.dash = i % 2 === 0; const a = p.lastDashT; tick(1); if (p.lastDashT !== a) again = i; }
     return { px: r1(xs[xs.length - 1]), in5: r1(xs[4]), firstMove: first, stopT: r2(stop / 60), inv: r2(inv / 60), dashN: n, cycle: r2((again - 1) / 60) };
   };
+  // 달려 뛰어 꼭짓점에서 공중 대시하고 내려앉을 때까지 (가장 넓은 틈)
+  { reset(fl.x0 + 60); K.right = true; tick(14); const x0 = p.x; let done = 0; K.jump = true; tick(140, (i) => { if (!done && p.vy >= 0 && i > 3) { done = 1; K.dash = true; } else if (done === 1) { done = 2; K.dash = false; } return !(p.onGround && i > 4); }); num.dashReach = r1(p.x - x0); }
   num.dash = dash(false); num.airDash = dash(true).px;
   if (!INPUT) return out;
 
@@ -185,7 +187,7 @@ await browser.close(); srv.close?.();
 for (const r of res) {
   const n = r.num, o = (x) => JSON.stringify(x).replace(/"/g, '');
   console.log(`${r.char.padEnd(7)} run ${n.run} t95 ${n.t95} full ${n.tFull} | sprint ${n.sprint} after ${n.sprintAt} | stop ${n.stopPx}px ${n.stopT}s spr ${n.sprintStopPx} | turn ${o(n.turn)} spr ${o(n.turnSprint)}`);
-  console.log(`        apex ${n.apex} air ${n.airT} | hop ${n.hopApex}/${n.hopT} | reach ${n.reach} up2 ${n.reachUp2} | multi ${n.multiApex}/${n.multiReach}/${n.multiT} | wall ${o(n.wall ?? '-')} pogo ${o(n.pogo ?? '-')} up ${o(n.upMove ?? '-')} | dash ${o(n.dash)} air ${n.airDash}`);
+  console.log(`        apex ${n.apex} air ${n.airT} | hop ${n.hopApex}/${n.hopT} | reach ${n.reach} up2 ${n.reachUp2} | multi ${n.multiApex}/${n.multiReach}/${n.multiT} | wall ${o(n.wall ?? '-')} pogo ${o(n.pogo ?? '-')} up ${o(n.upMove ?? '-')} | dash ${o(n.dash)} air ${n.airDash} jump+airdash ${n.dashReach}`);
   if (r.sum) {
     console.log(`        input ${r.sum.n} pairs: lost ${r.sum.lost} (pressed ≤0.16 s early: ${r.sum.lost016}), later than 2 ticks ${r.sum.late}, worst ${r.sum.worst}`);
     if (flag('rows')) for (const x of r.rows) if (x.ans < 0 || x.late > 2) console.log(`          ${x.ctx} + ${x.act}: ${x.ans < 0 ? 'LOST' + (x.early ? ' (>0.16 s early)' : '') : `late ${x.late}`} (allowed ${x.first}, answer ${x.ans})`);

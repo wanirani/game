@@ -1,6 +1,7 @@
 // 플레이어블 캐릭터 7인 (CHAR_ORDER = 선택 화면·파티·아케이드·서버 목록 순서)
 // base: Lv1 능력치, growth: 레벨당 성장치
 // move: speed(px/s), jump(초기 점프 속도), airJumps(기본 공중 점프 수), dash('dash'|'mist'|'roll'|'blink'), dashSpeed
+//   [2026-12 MOVE] 달리기 1.125배 (떠 있는 시간은 1/1.125 — data/feel_move.js PACE; 점프 높이와 달려 뛰는 거리는 그대로)
 // size: 피격 판정 크기 / look: 외형 (render/hero.js 가 해석) / weaponType: 기본 무기 계열
 // unlock: null 이면 처음부터 사용 가능. { type:'story', flag, text, hint? } — flag 가 세이브에 켜지면 합류 (game/state.js storyJoinedChars), hint 는 잠긴 선택 화면 둘째 줄
 // [2026-12] 첫 세 장의 보스전 길이를 평균 ±20% 안팎으로: 카엘 atk 14→13, 세라피나 mag 16→20, 빅터 atk 12→25 (레벨당 2.1→1.9 — Lv 67 에서는 예전과 같다).
@@ -12,7 +13,7 @@ export const CHARACTERS = {
     weaponType: 'whip', weaponTypes: ['whip'],
     base: { hp: 130, mp: 40, atk: 13, mag: 7, def: 8, res: 6, agi: 10, luck: 6, crit: 5 },
     growth: { hp: 15, mp: 3.5, atk: 2.4, mag: 0.9, def: 1.3, res: 0.9, agi: 0.6, luck: 0.4 },
-    move: { speed: 275, jump: 790, airJumps: 1, dash: 'dash', dashSpeed: 650 },
+    move: { speed: 309, jump: 790, airJumps: 1, dash: 'dash', dashSpeed: 650 },
     size: { w: 30, h: 82 },
     look: {
       build: 'normal', height: 1.0, skin: '#e8c2a0', hair: '#4a2c1c', hairStyle: 'ponytail', eyes: '#e0a040',
@@ -30,7 +31,7 @@ export const CHARACTERS = {
     weaponType: 'staff', weaponTypes: ['staff'],
     base: { hp: 95, mp: 90, atk: 8, mag: 20, def: 5, res: 12, agi: 9, luck: 8, crit: 4 },
     growth: { hp: 10.5, mp: 7, atk: 1.0, mag: 2.7, def: 1.0, res: 1.6, agi: 0.5, luck: 0.5 },
-    move: { speed: 255, jump: 770, airJumps: 1, dash: 'blink', dashSpeed: 720 },
+    move: { speed: 287, jump: 770, airJumps: 1, dash: 'blink', dashSpeed: 720 },
     size: { w: 28, h: 78 },
     look: {
       build: 'slim', height: 0.96, skin: '#f2d6c4', hair: '#e8e8f0', hairStyle: 'long', eyes: '#5aa8ff',
@@ -48,7 +49,7 @@ export const CHARACTERS = {
     weaponType: 'gun', weaponTypes: ['gun'],
     base: { hp: 105, mp: 45, atk: 25, mag: 6, def: 6, res: 6, agi: 14, luck: 10, crit: 10 },
     growth: { hp: 12, mp: 3.5, atk: 1.9, mag: 0.7, def: 0.9, res: 1.1, agi: 0.9, luck: 0.7 },
-    move: { speed: 285, jump: 780, airJumps: 1, dash: 'roll', dashSpeed: 620 },
+    move: { speed: 321, jump: 780, airJumps: 1, dash: 'roll', dashSpeed: 620 },
     size: { w: 30, h: 82 },
     look: {
       build: 'normal', height: 1.02, skin: '#d8b090', hair: '#2a2220', hairStyle: 'short', eyes: '#9ab0c0',
@@ -66,7 +67,7 @@ export const CHARACTERS = {
     weaponType: 'greatsword', weaponTypes: ['greatsword'],
     base: { hp: 175, mp: 30, atk: 18, mag: 4, def: 12, res: 7, agi: 6, luck: 5, crit: 6 },   // def 14→12 · 레벨당 2.0→1.7: 전직·장비가 곱해지면 혼자 맷집이 따로 놀았다 (HP 는 그대로)
     growth: { hp: 21, mp: 2.5, atk: 2.8, mag: 0.5, def: 1.7, res: 1.0, agi: 0.35, luck: 0.3 },
-    move: { speed: 245, jump: 760, airJumps: 1, dash: 'dash', dashSpeed: 560 },
+    move: { speed: 276, jump: 760, airJumps: 1, dash: 'dash', dashSpeed: 560 },
     size: { w: 36, h: 88 },
     look: {
       build: 'huge', height: 1.08, skin: '#e0b894', hair: '#a8421c', hairStyle: 'short', eyes: '#6a8a5a',
@@ -85,7 +86,7 @@ export const CHARACTERS = {
     weaponType: 'dagger', weaponTypes: ['dagger'],
     base: { hp: 100, mp: 50, atk: 12, mag: 8, def: 6, res: 7, agi: 18, luck: 12, crit: 15 },
     growth: { hp: 11, mp: 4, atk: 2.1, mag: 1.0, def: 0.8, res: 1.2, agi: 1.1, luck: 0.8 },
-    move: { speed: 305, jump: 800, airJumps: 2, dash: 'dash', dashSpeed: 720, wallJump: true },
+    move: { speed: 343, jump: 800, airJumps: 2, dash: 'dash', dashSpeed: 720, wallJump: true },
     size: { w: 26, h: 76 },
     look: {
       build: 'slim', height: 0.94, skin: '#f0d0b8', hair: '#141018', hairStyle: 'bob', eyes: '#d02a3a',
@@ -103,7 +104,7 @@ export const CHARACTERS = {
     weaponType: 'sword', weaponTypes: ['sword'],
     base: { hp: 140, mp: 70, atk: 16, mag: 13, def: 10, res: 11, agi: 13, luck: 8, crit: 8, lifesteal: 2 },
     growth: { hp: 16, mp: 5.5, atk: 2.5, mag: 2.0, def: 1.4, res: 1.4, agi: 0.8, luck: 0.5 },
-    move: { speed: 290, jump: 800, airJumps: 1, dash: 'mist', dashSpeed: 700 },
+    move: { speed: 326, jump: 800, airJumps: 1, dash: 'mist', dashSpeed: 700 },
     size: { w: 30, h: 84 },
     look: {
       build: 'slim', height: 1.04, skin: '#f4e4dc', hair: '#e8e4f0', hairStyle: 'flowing', eyes: '#ffc83a', eyeGlow: true,
@@ -122,7 +123,7 @@ export const CHARACTERS = {
     weaponType: 'spear', weaponTypes: ['spear'],
     base: { hp: 125, mp: 55, atk: 15, mag: 8, def: 9, res: 8, agi: 12, luck: 7, crit: 7 },
     growth: { hp: 15.5, mp: 4.2, atk: 2.45, mag: 1.2, def: 1.35, res: 1.1, agi: 0.7, luck: 0.45 },
-    move: { speed: 280, jump: 880, airJumps: 1, dash: 'dash', dashSpeed: 680 },
+    move: { speed: 315, jump: 880, airJumps: 1, dash: 'dash', dashSpeed: 680 },
     size: { w: 30, h: 84 },
     look: {
       build: 'normal', height: 1.02, skin: '#f2dccc', hair: '#dfe2ec', hairStyle: 'braid', eyes: '#3ad8c8',

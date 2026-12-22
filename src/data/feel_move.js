@@ -9,6 +9,20 @@
 //    '접지 직후' 로만 재면 0.2 를 넘는 스텝이 생긴다; 가장 가까운 스텝이면 오차 ≤ 0.14 rad).
 
 /**
+ * 몸놀림의 빠르기 (MOVE 2026-12, feel §3.8). 2026-09 의 수치에서 '같은 길을 k 배 빠르게' 지나가게 한다:
+ *  걸어 다닐 때(탈것 제외) 세로 속도 k 배 · 중력 k² 배 · 최고 낙하 k 배 → 꼭짓점 높이는 그대로, 떠 있는 시간은 1/k.
+ *  달리기 속도(data/characters.js speed)와 공중 가속(GAIT.air)도 같은 k · k² 배 → 달려 뛰는 거리도 그대로 (발판·계단·턱은 그 거리로 지었다).
+ * p.vy 의 단위는 예전 그대로다 (점프 790, 포고 560, 스킬 도약 -1050 …): player.physics 가 moveBody 앞뒤에서만 바꾼다. 그래서 스킬·기믹·탈것의 수치는 고치지 않았다.
+ */
+export const PACE = { k: 1.125 };
+
+/**
+ * 입력 지키기 (MOVE 2026-12, feel §3.9). buf 초 먼저 누른 것은 지켰다가 할 수 있는 첫 틱에 한다. 동작·피격 경직 중에 누른 것은 그 동작이 놓아줄 때까지.
+ *  chargeHold: 공격을 이만큼 넘게 누르고 있으면 '모으기' — 동작 끝에 한 번 더 휘두르지 않는다
+ */
+export const PRESS = { buf: 0.16, chargeHold: 0.28 };
+
+/**
  * 걸음새 (feel §3.1, §3.3.2). mul = 기본 속도 B 배율. 그림(render/hero_gait.js locomote)의 값 — 길이는 자세 단위(다리 39.8), 각은 rad:
  *  duty 한 걸음 중 땅에 닿아 있는 거리의 비(1 보다 작으면 두 발이 뜬다, 1 보다 크면 두 발이 함께 닿는다) · Smax 디딤 길이 상한 · ahead 엉덩이 앞에 닿는 몫
  *  H 엉덩이 관절의 평균 높이 · bob 상하(±) · Hp 가장 낮은 때(fly: 디딤의 비율, 아니면 걸음의 비율) · rise 느릴 때 더 서는 양
@@ -21,20 +35,20 @@ export const GAIT = {
   contactPh: Math.PI / 2 - 0.45,   // 접지 위상 (render/hero_gait.js 와 같은 규약)
   walkMax: 0.55,                   // 아날로그 기울기가 이보다 작으면 걷기 (키보드는 늘 ±1 → 걷기 없음)
   moveMin: 30,                     // 이 속도(px/s) 이하면 멈춰 선 것으로 본다 (예전 'run' 판정과 같다)
-  walk: { mul: 0.5, accel: 2200, decel: 2600,
+  walk: { mul: 0.5, accel: 2800, decel: 3200,
     duty: 1.2, clear: 1.5, Smax: 36, ahead: 0.38, H: 41.3, bob: 0.75, Hp: 0.1, fly: false, rise: 0.4, t0: -0.24, flat: 0.18, heelUp: 0.5, tEnd: 0.55, push: 0.993,
     W: [0, 0.22, 0.45, 0.7, 0.88, 1], TH: [-0.12, 0.18, 0.42, 0.42], KN: [0.75, 1.1, 0.55, 0.15], FT: [0.3, 0.12, 0, -0.08],
     lean: 0.05, leanBob: 0.01, hd: -0.02, twist: 0.8, arm: 0.42, armUp: 0.12, reach: 0.86, reachBob: 0.03 },
-  run: { mul: 1, accel: 3200, decel: 3600,
+  run: { mul: 1, accel: 5000, accelB: 16, decel: 4500,   // accelB: 가속 ≥ B × 이 값 → 1/16 초(4틱)에 최고 속도
     duty: 0.7, clear: 1.6, Smax: 33, ahead: 0.3, H: 40.6, bob: 1.5, Hp: 0.3, fly: true, rise: 1.2, t0: -0.1, flat: 0.12, heelUp: 0.35, tEnd: 0.6, push: 0.985,
     W: [0, 0.2, 0.42, 0.68, 0.88, 1], TH: [-0.25, 0.2, 0.85, 0.68], KN: [1.35, 1.95, 1.55, 0.75], FT: [0.45, 0.35, 0.05, -0.12],
     lean: 0.17, leanBob: 0.025, hd: -0.05, twist: 1.3, arm: 0.8, armUp: 0.5, reach: 0.66, reachBob: 0.07 },
-  sprint: { mul: 1.32, accel: 2600, decel: 3600,
+  sprint: { mul: 1.32, accel: 3300, decel: 4500,
     duty: 0.66, clear: 1.6, Smax: 35, ahead: 0.27, H: 40.3, bob: 1.7, Hp: 0.3, fly: true, rise: 1.2, t0: -0.04, flat: 0.1, heelUp: 0.3, tEnd: 0.65, push: 0.988,
     W: [0, 0.2, 0.42, 0.68, 0.88, 1], TH: [-0.25, 0.3, 1.0, 0.78], KN: [1.5, 2.15, 1.65, 0.75], FT: [0.5, 0.4, 0.08, -0.08],
     lean: 0.22, leanBob: 0.025, hd: -0.12, twist: 1.6, arm: 1.0, armUp: 0.6, reach: 0.64, reachBob: 0.07,
     ninja: { a1: 2.45, a2: 2.7, r: 0.94, lean: 0.06 } },   // 리아·아젤 '닌자 질주' (두 팔을 뒤로)
-  air: { accel: 2200, decel: 900 },
+  air: { accel: 2784, decel: 1139 },   // 2200 · 900 의 k² 배 (PACE)
 };
 
 /** 걸음 박자 (걸음/초), r = |vx| / B 에 대해 구간 선형 (feel §3.3.1) */
@@ -44,17 +58,18 @@ export const CADENCE = { r: [0, 0.5, 1.0, 1.32], steps: [2.0, 3.3, 4.6, 5.1] };
  * 영웅별 걸음 성격 (feel §3.3.2 표). cad 박자 · A 보폭 · bob 상하 · lean 기울기 · vol 발소리 · dust 먼지 · arm 팔 흔들기
  * sprintK 질주 배율 (feel §3.1) · skidDecel 미끄러짐 감속 (feel §3.2 은 1800, 브란 1500, 리아 2200 — 느린 세라·브란은
  *   60Hz 적분에서 미끄러짐이 M4 범위(달리기 17–26px, 질주 30–44px) 아래로 떨어져 1600·1300 으로 낮췄다) · ninja 닌자 질주 자세 · sprintKick 질주 발걸음 화면 반동 ·
+ *   (MOVE 2026-12: 달리기가 1.125배 빨라져 모두 1.27배 — 미끄러지는 거리는 그대로, 멈추는 시간은 짧게)
  * knee 무릎 드는 정도 · low 낮게 달리는 양 · twist 어깨 비틀기 (모두 없으면 1·0·1) · sprintGravel 질주 발걸음 자갈 · sprintMist 질주 두 걸음마다 붉은 안개 · airFx 공중 점프 장식 · dashCol 대시 잔상 첫 색(없으면 필살기 색)
  */
 export const PERSONALITY = {
-  kael:   { cad: 1.0,  A: 1.0,  bob: 1.0, lean: 1.0, vol: 1.0, dust: 1.0, arm: 1.0, sprintK: 1.32, skidDecel: 1800, airFx: 'holy' },
-  sera:   { cad: 1.08, A: 0.85, bob: 0.9, lean: 0.8, vol: 0.8, dust: 0.8, arm: 1.0, sprintK: 1.32, skidDecel: 1600, airFx: 'feather_w', knee: 0.9, twist: 0.7 },
-  victor: { cad: 1.0,  A: 1.0,  bob: 1.0, lean: 0.9, vol: 1.0, dust: 1.0, arm: 0.8, sprintK: 1.32, skidDecel: 1800, airFx: 'smoke' },
-  bran:   { cad: 0.9,  A: 1.1,  bob: 1.3, lean: 1.0, vol: 1.4, dust: 1.5, arm: 1.0, sprintK: 1.25, skidDecel: 1300, airFx: null, sprintKick: 0.8, sprintGravel: 1 },
-  lia:    { cad: 1.1,  A: 1.0,  bob: 0.8, lean: 1.1, vol: 0.7, dust: 0.7, arm: 1.0, sprintK: 1.38, skidDecel: 2200, airFx: 'feather', ninja: true, low: 0.8 },
-  azel:   { cad: 1.0,  A: 1.0,  bob: 0.6, lean: 1.0, vol: 0.8, dust: 0.5, arm: 1.0, sprintK: 1.32, skidDecel: 1800, airFx: 'bats', ninja: true, sprintMist: true },
-  isolde: { cad: 0.97, A: 1.06, bob: 0.9, lean: 1.0, vol: 1.15, dust: 1.0, arm: 0.85, sprintK: 1.3, skidDecel: 1700, airFx: 'feather_w' },   // 판금 기사: 보폭 크고 발소리 무겁게, 공중 점프엔 날개 투구의 흰 깃
-  _default: { cad: 1.0, A: 1.0, bob: 1.0, lean: 1.0, vol: 1.0, dust: 1.0, arm: 1.0, sprintK: 1.32, skidDecel: 1800, airFx: null },
+  kael:   { cad: 1.0,  A: 1.0,  bob: 1.0, lean: 1.0, vol: 1.0, dust: 1.0, arm: 1.0, sprintK: 1.32, skidDecel: 2280, airFx: 'holy' },
+  sera:   { cad: 1.08, A: 0.85, bob: 0.9, lean: 0.8, vol: 0.8, dust: 0.8, arm: 1.0, sprintK: 1.32, skidDecel: 2030, airFx: 'feather_w', knee: 0.9, twist: 0.7 },
+  victor: { cad: 1.0,  A: 1.0,  bob: 1.0, lean: 0.9, vol: 1.0, dust: 1.0, arm: 0.8, sprintK: 1.32, skidDecel: 2280, airFx: 'smoke' },
+  bran:   { cad: 0.9,  A: 1.1,  bob: 1.3, lean: 1.0, vol: 1.4, dust: 1.5, arm: 1.0, sprintK: 1.25, skidDecel: 1650, airFx: null, sprintKick: 0.8, sprintGravel: 1 },
+  lia:    { cad: 1.1,  A: 1.0,  bob: 0.8, lean: 1.1, vol: 0.7, dust: 0.7, arm: 1.0, sprintK: 1.38, skidDecel: 2790, airFx: 'feather', ninja: true, low: 0.8 },
+  azel:   { cad: 1.0,  A: 1.0,  bob: 0.6, lean: 1.0, vol: 0.8, dust: 0.5, arm: 1.0, sprintK: 1.32, skidDecel: 2280, airFx: 'bats', ninja: true, sprintMist: true },
+  isolde: { cad: 0.97, A: 1.06, bob: 0.9, lean: 1.0, vol: 1.15, dust: 1.0, arm: 0.85, sprintK: 1.3, skidDecel: 2150, airFx: 'feather_w' },   // 판금 기사: 보폭 크고 발소리 무겁게, 공중 점프엔 날개 투구의 흰 깃
+  _default: { cad: 1.0, A: 1.0, bob: 1.0, lean: 1.0, vol: 1.0, dust: 1.0, arm: 1.0, sprintK: 1.32, skidDecel: 2280, airFx: null },
 };
 
 /**
@@ -98,9 +113,11 @@ export const SPRINT = {
   tapMax: 0.3,           // 첫 누름이 이보다 길면 '톡' 이 아니다 (달리다 잠깐 뗐다 다시 누른 것은 질주가 아님)
   landGrace: 0.2,        // 공중에서 두 번 톡 → 이 시간 안에 착지하면 질주로 시작
   chainWindow: 0.1,      // 지상 대시가 끝나고 이 시간 안에 같은 방향을 누르고 있으면 질주 (대시 연계)
-  autoAfter: 0.35,       // 설정 autoSprint: 이만큼 계속 달리면 질주
+  autoAfter: 0.2,        // 설정 '자동 달리기'(autoSprint) 켬: 이만큼 계속 달리면 질주
+  holdAfter: 0.4,        // 설정과 상관없이 이만큼 계속 달리면 질주 (MOVE 2026-12, 소유자: 속도감이 없다). AUTO 의 이동은 빼고.
+                         //   이렇게 저절로 시작한 질주의 공격은 질주 공격이 아니라 보통 콤보다 (총잡이가 적에게 미끄러져 들어가지 않게)
   touchHint: true,       // 터치 스틱 바깥 고리(input.sprintHint) → 질주
-  rampAccel: 2600,       // B 에서 k·B 로 올라가는 가속
+  rampAccel: 3300,       // B 에서 k·B 로 올라가는 가속
   decayT: 0.35,          // 질주가 끝난 속도가 B 로 줄어드는 시간 (공중에서 놓았다가 다시 누르고 착지)
   arenaMinTiles: 16,     // 이보다 좁은 보스 경기장에서는 질주 없음
   cmdWindow: 0.25,       // →→ 뒤 이 시간 안의 공격만 수룡참(→→+공격) 후보, 그 뒤는 늘 질주 공격 (MASTER_PLAN §1.4)
@@ -122,7 +139,7 @@ export const SKID = {
   puffEvery: 0.03,       // 앞발 먼지 간격
   sparkSurfaces: ['metal', 'stone'],
   pivotMin: 0.7,         // 반대 방향 입력 시 |vx| ≥ 0.7·B 면 방향 전환 동작
-  pivotT: 0.10, pivotAccel: 5000,
+  pivotT: 0.08, pivotAccel: 5000, pivotB: 33,   // 돌아서기 가속 = B × pivotB (≥ pivotAccel) → 달리기에서 돌아서는 데 잃는 시간 ≤ 0.08초
   pivotDust: 6,
   runStartT: 0.08, runStartDust: 3, runStartVol: 0.12,
   rollSkidT: 0.1,        // 빅터 구르기 끝의 짧은 미끄러짐 (모습만; 대시 거리는 그대로)
@@ -146,6 +163,12 @@ export const SQUASH = {
   wallLean: 0.3, leanDecay: 6,
   accLeanDiv: 9000, accLeanMin: -0.12, accLeanMax: 0.2, accLeanTau: 0.08,
 };
+
+/**
+ * 대시의 속도 곡선 (feel §3.8): 대시 속도 × (k0 → k1, 남은 시간에 비례해 줄어듦). 누른 틱에 바로 튀어 나간다.
+ *  exit: 끝날 때 남는 속도 비율 (방향을 누르고 있으면 달리기 속도까지는 깎지 않는다)
+ */
+export const DASH = { k0: 1.38, k1: 0.88, exit: 0.5 };
 
 /**
  * 대시 연출 (feel §3.5). type: dash(카엘·브란·리아) · blink(세라) · roll(빅터) · mist(아젤)

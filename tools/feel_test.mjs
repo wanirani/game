@@ -72,9 +72,10 @@ const wantAny = (...ids) => ids.some(want);
 
 // ───────────────────────── spec tables (feel §1 baseline, §3, §4, §8) ─────────────────────────
 const BASE = {
-  run: { kael: 275, sera: 255, victor: 285, bran: 245, lia: 305, azel: 290, isolde: 280 },
+  // MOVE 2026-12 (owner: "no speediness, moving feels slow"): run ×1.125, dash ≈ ×1.165; the apex stays (feel.md §3.8)
+  run: { kael: 309, sera: 287, victor: 321, bran: 276, lia: 343, azel: 326, isolde: 315 },
   apex: { kael: 135, sera: 128, victor: 132, bran: 125, lia: 138, azel: 139, isolde: 169 },
-  dash: { kael: 142, sera: 151, victor: 135, bran: 121, lia: 159, azel: 178, isolde: 149 },
+  dash: { kael: 166, sera: 176, victor: 158, bran: 142, lia: 185, azel: 207, isolde: 174 },
   ult: { kael: 1.97, sera: 2.17, victor: 1.90, bran: 2.42, lia: 2.08, azel: 2.13, isolde: 2.45 },
 };
 const CLASS_PICK = {   // tier 0 · one tier 1 · one tier 2 (the tier-2 child of that tier-1)
@@ -356,8 +357,10 @@ async function pM1({ hero }) {
   const B = p.ch.move.speed * p.speedMul;
   Q.reset(Q.fl.x0 + 30);
   let maxV = 0;
-  Q.key('right'); Q.step(70, () => { maxV = Math.max(maxV, Math.abs(p.vx)); }); Q.key('right', false);
-  const sprintSeen = p.sprinting;
+  // the plain run is judged over the first 0.37 s; a hold of 0.4 s turns into a sprint by itself (SPRINT.holdAfter, MOVE 2026-12)
+  let sprintSeen = false, sprintAt = null;
+  Q.key('right'); Q.step(22, () => { maxV = Math.max(maxV, Math.abs(p.vx)); sprintSeen ||= p.sprinting; });
+  Q.step(20, (i) => { if (sprintAt == null && p.sprinting) sprintAt = +((23 + i) / 60).toFixed(3); }); Q.key('right', false);
   Q.reset();
   const y0 = p.bottom; let minB = y0;
   Q.key('jump'); Q.step(90, (i) => { if (i === 60) Q.key('jump', false); minB = Math.min(minB, p.bottom); }); Q.key('jump', false);
@@ -367,7 +370,7 @@ async function pM1({ hero }) {
   Q.key('dash'); Q.step(2); Q.key('dash', false); Q.step(38);
   const dash = p.x - x0;
   w.transitioning = false;
-  return { B, maxV, sprintSeen, apex, dash, speedMul: p.speedMul };
+  return { B, maxV, sprintSeen, sprintAt, apex, dash, speedMul: p.speedMul };
 }
 
 async function pM2({ raw }) {
@@ -413,7 +416,7 @@ async function pM3({ hero }) {
   Q.reset(Q.fl.x0 + 30);
   Q.key('right'); Q.step(4); Q.key('right', false); Q.step(16); Q.key('right');
   let any = false;
-  Q.step(30, () => { any ||= p.sprinting; });
+  Q.step(20, () => { any ||= p.sprinting; });   // before SPRINT.holdAfter, when a plain hold sprints anyway
   out.late = { sprinted: any };
   Q.key('right', false);
   w.transitioning = false;
@@ -427,7 +430,7 @@ async function pM4({ hero }) {
   const slide = (sprint) => {
     Q.reset(Q.fl.x0 + 30);
     if (sprint) { Q.key('right'); Q.step(4); Q.key('right', false); Q.step(5); Q.key('right'); Q.step(30); }
-    else { Q.key('right'); Q.step(45); }
+    else { Q.key('right'); Q.step(20); }   // shorter than SPRINT.holdAfter: a run, not a sprint
     const wasSprint = p.sprinting, v0 = Math.abs(p.vx);
     Q.key('right', false);
     const x0 = p.x; let skidN = 0, stopAt = -1;
@@ -464,9 +467,11 @@ async function pM5({ hero }) {
     Q.reset(dir > 0 ? Q.fl.x0 + 30 : Q.fl.x1 - 30 - p.w);
     const key = dir > 0 ? 'right' : 'left';
     Q.key(key);
-    Q.step(24);   // warm-up (full speed after ≈ 0.1 s)
+    const run = () => { p.fm.runHeldT = 0; };   // keep it a run (a hold of SPRINT.holdAfter turns into a sprint): the table is judged at r = 1
+    Q.step(24, run);   // warm-up (full speed after ≈ 0.07 s)
     last = p.feel?.lastStep ?? null;
     Q.step(400, () => {
+      run();
       const ls = p.feel?.lastStep;
       if (ls && ls !== last && Math.abs(p.vx) >= 0.97 * B && p.onGround) events.push({ s: Q.steps, ph: ls.ph, gait: ls.gait, surface: ls.surface });
       last = ls;
@@ -1565,9 +1570,9 @@ async function heroSuite(hero, { onlyIds = null } = {}) {
   }
   // ── movement ──
   if (want('M1')) await run(P, 'M1', ctx, pM1, { hero }, (r) => {
-    const okRun = Math.abs(r.maxV - r.B) <= 2 && Math.abs(r.B - BASE.run[hero]) <= 2 && !r.sprintSeen;
+    const okRun = Math.abs(r.maxV - r.B) <= 2 && Math.abs(r.B - BASE.run[hero]) <= 2 && !r.sprintSeen && r.sprintAt != null && r.sprintAt <= 0.47;
     const okApex = Math.abs(r.apex - BASE.apex[hero]) <= 4, okDash = Math.abs(r.dash - BASE.dash[hero]) <= 6;
-    rec('M1', ctx, okRun && okApex && okDash ? 'pass' : 'fail', `run max ${round(r.maxV)} (B ${round(r.B)}, today ${BASE.run[hero]}), apex ${round(r.apex)} px (today ${BASE.apex[hero]} ±4), dash ${round(r.dash)} px (today ${BASE.dash[hero]} ±6)${r.sprintSeen ? ', sprint engaged by a plain hold' : ''}`, r);
+    rec('M1', ctx, okRun && okApex && okDash ? 'pass' : 'fail', `run max ${round(r.maxV)} (B ${round(r.B)}, today ${BASE.run[hero]}), apex ${round(r.apex)} px (today ${BASE.apex[hero]} ±4), dash ${round(r.dash)} px (today ${BASE.dash[hero]} ±6)${r.sprintSeen ? ', sprint engaged too early' : ''}, held run sprints after ${r.sprintAt ?? 'never'} s (≤ 0.47)`, r);
   });
   if (want('M2')) await run(P, 'M2', ctx, pM2, { raw: 0.52 }, (r) => {
     const ok = Math.abs(r.avg - 0.5 * r.B) <= 3 && Math.abs(r.max - 0.5 * r.B) <= 3 && r.gaits.length === 1 && r.gaits[0] === 'walk' && r.anims.length === 1 && r.anims[0] === 'walk';

@@ -1,7 +1,7 @@
 // 플레이어 컨트롤러: 이동(가속/코요테/점프버퍼/이단점프/벽차기/대시), 콤보 공격, 모아베기, 보조무기, 스킬, 필살기, 피격/사망
 import { Entity } from './entity.js';
 import { input } from '../core/input.js';
-import { moveBody, touchesType, T, VerletChain, isSolidType } from '../core/physics.js';
+import { moveBody, touchesType, T, VerletChain, isSolidType, GRAVITY, MAX_FALL } from '../core/physics.js';
 import { TILE } from '../core/game.js';
 import { approach, clamp, rand, TAU } from '../core/math.js';
 import { audio } from '../core/audio.js';
@@ -18,11 +18,12 @@ import { DOCS } from '../data/lore.js';
 import { drawHero } from '../render/hero.js';
 import { Hitbox } from './projectiles.js';
 import { initFeel, updateGait, onJump, onLand, dashFx, squashSpring, chaseJump, takeChaseStall, pivotCommit, resetMoveFeel } from './feel_move.js';   // [hook:feel]
-import { SPRINT } from '../data/feel_move.js';
+import { SPRINT, PACE, PRESS, DASH, GAIT } from '../data/feel_move.js';
 import { handleUltInput } from './awaken.js';   // [hook:awaken]
 import { perksOf, firePerks, perkMul, perkAny, perkHurt, perkPound } from './class_perks.js';   // 직업 특성 훅 (classes_t3 §3.4)
 
-const COYOTE = 0.1, JUMP_BUF = 0.13, ATK_BUF = 0.16;
+const COYOTE = 0.1;
+const PRESSES = ['attack', 'jump', 'dash'];
 /** 착지 충격파(groundPound) 내려찍기 뒤 다시 내리꽂기까지 (초) — handleAttackInput 의 재급강하 막기 */
 const POUND_REDIVE = 0.35;
 const ZERO = Object.freeze({ dx: 0, dy: 0 });   // [hook:cmp] 탑승하지 않을 때의 공격 판정 보정 (riderLift)
@@ -67,6 +68,7 @@ export class Player extends Entity {
     //  mount: MountRider | null (CompanionSystem 이 붙임) · superArmor > 0: 피해는 받되 경직·넉백 없음 (설정한 쪽이 해제)
     //  awakenHoldK: 각성 길게 누르기 진행도 0..1 (awaken.js) · lastDashEnd: 대시가 자연 종료된 this.t (대시 연계 질주)
     this.faceRing = []; this.faceNoted = this.facing; this.faceHoldT = 0;   // [hook:plat] 방향 전환 기록 (facingAt) · 커맨드 기술로 돌아선 뒤 방향 유지 시간
+    this.lockAt = -99; this.lockSeen = -99; this.moveAir = false;   // [MOVE] 동작·경직이 시작된 시각 / 마지막으로 걸려 있던 시각 (input.time) · 공중에서 시작한 동작인가
     this.apexY = undefined;   // [hook:feel] 공중 최고점 y (착지 시 낙하 거리 fallPx)
     initFeel?.(this); this.mount = null; this.superArmor = 0; this.awakenHoldK = 0; this.lastDashEnd = -9;   // [hook:feel] [hook:cmp] [hook:awaken]
   }
@@ -119,7 +121,7 @@ export class Player extends Entity {
     return {
       speed: B * (gait?.mul ?? 1) * (this.world?.gimmick?.speedMul ?? 1),   // [hook:feel] [hook:gimmick]
       accel: gait?.accel ?? 3200, decel: gait?.decel ?? 3600,
-      airAccel: gait?.airAccel ?? 2200, airDecel: gait?.airDecel ?? 900,
+      airAccel: gait?.airAccel ?? GAIT.air.accel, airDecel: gait?.airDecel ?? GAIT.air.decel,
       jump: this.jumpVel(), airJumps: this.maxAirJumps(), wallJump: !!this.ch.move.wallJump,
     };
   }
@@ -148,6 +150,37 @@ export class Player extends Entity {
     return f;
   }
 
+  // ── 누름 지키기 (MOVE, docs/specs/feel.md §3.9) ──
+  /**
+   * 아직 답하지 않은 누름이 있나: PRESS.buf 초 안(히트스톱으로 멈춘 만큼 연장)에 누른 것, 또는 지금(방금 끝난) 동작·피격 경직 중에 누른 것.
+   * 공격을 누른 채 있으면(모으기) 동작 중에 누른 것도 buf 초만 지킨다.
+   */
+  wants(world, a) {
+    if (input.buffered(a, bufWin(world, PRESS.buf))) return true;
+    if (input.consumed[a] || this.mount?.riding || input.time - this.lockSeen > 0.03) return false;
+    if (a === 'attack' && input.heldFor(a) > PRESS.chargeHold) return false;
+    return input.pressTime[a] >= this.lockAt - 1e-6;
+  }
+  /** 이 누름에 답했다: 그보다 먼저 누른 다른 누름은 버린다 (가장 새 누름이 이긴다). 나중에 누른 것은 남는다 */
+  took(a) {
+    input.consume(a);
+    if (this.mount?.riding) return;
+    for (const b of PRESSES) if (b !== a && !input.consumed[b] && input.pressTime[b] < input.pressTime[a] - 1e-6) input.consume(b);
+  }
+  /** a 보다 나중에 누른 b 를 아직 지키고 있나 */
+  newer(world, b, a) { return input.pressTime[b] > input.pressTime[a] + 1e-6 && this.wants(world, b); }
+  /** 휘두르기의 판정이 끝났나 (이번 틱에는 더 맞히지 않는다) → 대시·점프가 남은 회수를 끊는다. 스킬 자세는 제 cancel 을 따른다 */
+  recovered(dt = 0) {
+    const mv = this.move;
+    return !!mv && !mv.skill && this.moveHitDone && (this.moveT + dt) * this.atkSpeedMul > mv.hit[1];
+  }
+  /** 지금 공격을 누르면 나가나 (대시와 점프 중 무엇을 먼저 할지 정할 때) */
+  canAttack() {
+    if (!this.move) return true;
+    return !!this.chainKind && !this.move.finisher && !!this.moveSet[this.chainKind]?.[this.chain + 1] && this.moveT * this.atkSpeedMul >= (this.move.cancel ?? this.move.dur);
+  }
+  canJump() { return this.onGround || this.coyote > 0 || this.airJumpsLeft > 0; }
+
   // ── 메인 업데이트 ──
   update(dt, world) {
     this.t += dt; this.animT += dt;
@@ -155,6 +188,7 @@ export class Player extends Entity {
     const inp = world.cutscene || world.inputLock ? null : input;
     this.tickTimers(dt, world);
     this.mount?.tick(dt, world, this, inp);   // [hook:cmp] 소환/하차 입력, 타이머, 자동 재탑승
+    if (this.move || this.hurtT > 0) this.lockSeen = input.time;   // [MOVE] wants()
     const onGround = this.onGround;
     if (onGround) { this.coyote = COYOTE; this.airJumpsLeft = this.maxAirJumps(); this.airDashUsed = false; }
     else this.coyote -= dt;
@@ -176,15 +210,17 @@ export class Player extends Entity {
     // ── 대시 ── (탑승 중에는 탈것 돌진이 대신한다)
     if (this.mount?.riding) {   // [hook:cmp]
       this.dashT = 0;
-      if (inp && input.pressed('dash')) this.mount.tryCharge(world, this, ax, input.axisY);   // [hook:cmp]
+      if (inp && input.pressed('dash')) { this.mount.tryCharge(world, this, ax, input.axisY); input.consume('dash'); }   // [hook:cmp] (내린 뒤 대시로 다시 나가지 않게)
       if (this.mount.chargeT > 0) this.mount.updateCharge(dt, world, this);   // [hook:cmp]
     } else if (this.dashT > 0) {
       this.dashT -= dt;
-      this.vx = this.facing * this.dashSpeed;
+      this.vx = this.facing * this.dashVel();
       this.vy = this.dashAir ? 0 : this.vy;
       dashFx?.(this, world, 'step');   // [hook:feel] 잔상(0.035초, 품질별 상한)·속도선은 feel_move.js
-      if (this.dashT <= 0) { this.vx *= 0.5; this.lastDashEnd = this.t; dashFx?.(this, world, 'end'); if (this.perks?.onDashEnd) firePerks(this.perks.onDashEnd, this, world); }   // [hook:feel]
-    } else if (inp && input.pressed('dash') && this.dashCool <= 0 && (onGround || !this.airDashUsed) && !this.moveLocked()) {
+      if (this.dashT <= 0) { this.endDashVel(ax); this.lastDashEnd = this.t; dashFx?.(this, world, 'end'); if (this.perks?.onDashEnd) firePerks(this.perks.onDashEnd, this, world); }   // [hook:feel]
+    } else if (inp && this.dashCool <= 0 && (onGround || !this.airDashUsed) && this.wants(world, 'dash') && (!this.moveLocked() || this.recovered(dt))
+      && !(this.canAttack() && this.newer(world, 'attack', 'dash')) && !(this.canJump() && this.newer(world, 'jump', 'dash'))) {
+      this.took('dash');
       this.startDash(ax, world);
     }
 
@@ -279,11 +315,26 @@ export class Player extends Entity {
     if (this.perks?.tick) firePerks(this.perks.tick, this, world, dt);
   }
 
+  /**
+   * moveBody 를 세로로 k 배 빠르게 (data/feel_move.js PACE): 속도 k · 중력 k² · 최고 낙하 k 배로 옮기고 되돌린다 → 같은 포물선을 1/k 의 시간에.
+   * fix: 60Hz 로 끊어 더하는 방식은 빠를수록 꼭짓점이 조금(약 0.8px) 낮아진다 → 그 몫을 더해 2026-09 와 같은 높이로 만든다.
+   * 탈것·중력 없는 연출(noGravity)은 그대로.
+   */
+  moveScaled(dt, world) {
+    const k = this.mount?.riding || this.noGravity ? 1 : PACE.k;
+    if (k === 1) { moveBody(this, dt, world.map, world.platforms); return; }
+    const g0 = this.gravity, mf0 = this.maxFall, fix = GRAVITY * (g0 ?? 1) * k * (k - 1) * dt * 0.5;
+    this.gravity = (g0 ?? 1) * k * k; this.maxFall = (mf0 ?? MAX_FALL) * k; this.vy = this.vy * k - fix;
+    moveBody(this, dt, world.map, world.platforms);
+    this.gravity = g0; this.maxFall = mf0;
+    if (this.vy !== 0) this.vy = Math.min(mf0 ?? MAX_FALL, (this.vy + fix) / k);
+  }
+
   physics(dt, world) {
     world.gimmick?.prePhysics?.(this, dt);   // [hook:gimmick]
-    const vxBefore = this.vx, vyBefore = this.vy;
+    const vyBefore = this.vy;
     if (!(Math.abs(this.y - (this.physY ?? this.y)) <= 64)) this.apexY = this.y;   // [hook:feel] 방 이동·낙사 복귀·순간이동 뒤엔 예전 최고점을 버린다 (fallPx)
-    moveBody(this, dt, world.map, world.platforms);
+    this.moveScaled(dt, world);
     this.physY = this.y;   // [hook:feel]
     this.hitWallDir = this.hitWall;
     this.mount?.afterPhysics(dt, world, this, vyBefore);   // [hook:cmp] 착지 충격, 끼임 해소, 천장 제한
@@ -337,14 +388,15 @@ export class Player extends Entity {
     this.lastDashT = this.t;
     if (ax) this.facing = ax;
     const type = this.ch.move.dash;
-    this.dashT = type === 'blink' ? 0.14 : type === 'mist' ? 0.24 : 0.2;
+    this.dashT = this.dashDur = type === 'blink' ? 0.14 : type === 'mist' ? 0.24 : 0.2;
     this.dashSpeed = (this.ch.move.dashSpeed ?? 650) * (type === 'blink' ? 1.3 : 1) * (this.buffs.haste ? 1.2 : 1);
     if (this.perks?.dashMul) this.dashSpeed *= perkMul(this.perks.dashMul, this);
     this.dashAir = !this.onGround;
     if (this.dashAir) this.airDashUsed = true;
     this.dashCool = 0.34;
     this.dashInvuln = type !== 'dash' || true;
-    if (this.move && this.moveT > (this.move.cancel ?? 0) * 0.6) this.endMove();
+    if (this.move) this.endMove();   // [MOVE] 회수를 끊고 나간다
+    this.vx = this.facing * this.dashVel(); if (this.dashAir) this.vy = 0;   // [MOVE] 누른 틱에 바로
     audio.sfx(type === 'mist' ? 'mist' : 'dash', { vol: 0.6 });
     world.fx.burst('dust', this.cx, this.bottom, 8, { angle: this.facing > 0 ? Math.PI : 0, spread: 0.6, speed: 160 });
     if (type === 'mist') world.fx.burst('dark', this.cx, this.cy, 12, { speed: 100, color: '#8a0a1e' });
@@ -353,34 +405,51 @@ export class Player extends Entity {
     if (this.perks?.onDash) firePerks(this.perks.onDash, this, world);
   }
 
+  /** 대시의 지금 속도: 처음이 가장 빠르고 끝으로 갈수록 준다 (DASH.k0 → k1) */
+  dashVel() { return this.dashSpeed * (DASH.k1 + (DASH.k0 - DASH.k1) * clamp(this.dashT / this.dashDur, 0, 1)); }
+  /** 대시 끝: 속도를 절반으로. 가던 쪽을 누르고 있으면 달리기 속도까지만 (끊기지 않고 달리기·질주로 이어진다) */
+  endDashVel(ax) {
+    const v = Math.abs(this.vx), keep = ax === this.facing ? Math.min(v, this.ch.move.speed * this.speedMul) : 0;
+    this.vx = this.facing * Math.max(v * DASH.exit, keep);
+  }
+
   handleJump(dt, world, { down, ax, wallJump = this.ch.move.wallJump }) {
     if (this.mount?.riding && this.mount.handleJump(world, this, dt)) return;   // [hook:cmp] 탈것 점프·비행·활공
     if (world.gimmick?.onJumpInput?.(this)) return;   // [hook:gimmick] 깊은 물: 헤엄치기
     const onGround = this.onGround;
-    if (input.buffered('jump', bufWin(world, JUMP_BUF))) {   // [hook:feel] 히트스톱 보정
+    if (this.wants(world, 'jump')) {   // [hook:feel] 히트스톱 보정 · [MOVE] 동작 중에 누른 것도 지킨다
       if (onGround && down && this.onOneWay(world)) {
-        this.dropThrough = true; this.y += 2; input.consume('jump');
+        this.cutForJump(dt);
+        this.dropThrough = true; this.y += 2; this.took('jump');
       } else if (onGround || this.coyote > 0) {
+        this.cutForJump(dt);
         if (!chaseJump?.(this, world)) this.doJump(world, false);   // [hook:feel] 띄우기 적중 0.35초 안이면 추격 점프 '추격!'
-        input.consume('jump');
+        this.took('jump');
       } else if (this.wallSlide || (wallJump && this.hitWallDir && !onGround)) {   // [hook:cmp] moveProfile().wallJump
         const dir = -(this.wallSlide || this.hitWallDir);
-        this.vx = dir * 420; this.facing = dir;
+        this.cutForJump(dt);
+        this.vx = dir * 420 * PACE.k; this.facing = dir;
         this.vy = -this.jumpVel() * 0.92; this.jumpCut = true;
         this.airJumpsLeft = Math.max(this.airJumpsLeft, 1);
-        audio.sfx('jump'); input.consume('jump');
+        audio.sfx('jump'); this.took('jump');
         world.fx.burst('dust', this.cx - dir * 14, this.cy, 8, { speed: 90 });
         onJump?.(this, world, 'wall');   // [hook:feel] air: false | true | 'wall'
         if (this.perks?.onJump) firePerks(this.perks.onJump, this, world, 'wall');
       } else if (this.airJumpsLeft > 0) {
         this.airJumpsLeft--;
-        this.doJump(world, true); input.consume('jump');
+        this.cutForJump(dt);
+        this.doJump(world, true); this.took('jump');
       }
     }
     // 가변 점프
     if (!input.down('jump') && this.vy < 0 && !this.jumpCut && !this.move?.vy) {
       this.vy *= 0.5; this.jumpCut = true;
     }
+  }
+  /** [MOVE] 점프가 끊는 것: 판정이 끝난 휘두르기의 회수, 공중 대시 (대시가 세로 속도를 0 으로 눌러 점프를 삼키지 않게) */
+  cutForJump(dt) {
+    if (this.recovered(dt)) this.endMove();
+    if (this.dashT > 0 && this.dashAir) { this.dashT = 0; this.vx = this.facing * Math.min(Math.abs(this.vx), this.ch.move.speed * this.speedMul); }
   }
   jumpVel() { return this.ch.move.jump * (1 + (this.stats.jumpPow ?? 0) / 100); }
   doJump(world, air) {
@@ -434,7 +503,8 @@ export class Player extends Entity {
       if (before < 0.55 && this.charging >= 0.55) { audio.sfx('charge_ready'); world.fx.ring(this.cx, this.cy, { color: '#fff', r0: 50, r1: 8, life: 0.25 }); }
       if (Math.random() < 0.5) world.fx.emit('magic', this.cx + rand(-30, 30), this.cy + rand(-30, 30), { speed: 40, color: this.charging >= 0.55 ? '#fff2b0' : '#8ac8ff' });
     }
-    if (!input.buffered('attack', bufWin(world, ATK_BUF))) return;   // [hook:feel] 히트스톱 보정
+    if (!this.wants(world, 'attack')) return;   // [hook:feel] 히트스톱 보정 · [MOVE] 동작 중에 누른 것도 지킨다
+    if (this.canAttack() && this.canJump() && !this.mount?.riding && this.newer(world, 'jump', 'attack')) { input.consume('attack'); return; }   // [MOVE] 나중에 누른 점프가 이긴다
     // 비전서 커맨드 기술 — f/b 는 커맨드 첫 방향을 넣던 순간의 방향 기준 (MASTER_PLAN §1.21)
     // faceFn: 새 input.command(seq, facingAt, within) → {ok, facing} 에는 함수로, 구 버전(숫자 facing) 에는 valueOf 로 현재 방향을 준다
     const faceFn = (this._faceFn ??= Object.assign((t) => this.facingAt(t), { valueOf: () => this.facing }));   // [hook:plat]
@@ -453,8 +523,9 @@ export class Player extends Entity {
       // 콤보 연결
       const t = this.moveT * this.atkSpeedMul;
       if (t >= (this.move.cancel ?? this.move.dur) && this.chainKind && ms[this.chainKind]?.[this.chain + 1] && !this.move.finisher) {
-        input.consume('attack');
+        this.took('attack');
         this.chain++;
+        if (ax && ax !== this.facing && !(this.faceHoldT > 0) && !this.mount?.riding) this.facing = ax;   // [MOVE] 반대쪽을 누르고 있으면 돌아서며 잇는다
         this.startMove(world, ms[this.chainKind][this.chain], this.chainKind);
       }
       return;
@@ -465,8 +536,8 @@ export class Player extends Entity {
     // 착지 충격파 내려찍기(대검·지팡이·창)도 착지 뒤 POUND_REDIVE 초 안에는 다시 내리꽂지 않는다 (입력은 버퍼에 남는다). 막지 않으면 제자리 점프 →
     // ↓+공격이 초당 10번 넘게 충격파를 내 보스에게 지상 콤보의 5~8배 피해 (POLISH-1 측정). 한 번 내리꽂기의 피해·연출·착지 뒤 행동은 그대로
     if (!this.onGround && down && ms.down?.groundPound && this.t - (this.poundT ?? -9) < POUND_REDIVE && !(this.dashT > 0) && !this.mount?.riding) return;
-    input.consume('attack');
-    if ((this.dashT > 0 || (this.sprinting && this.onGround)) && ms.dash && !this.mount?.riding) { this.dashT = 0; this.startMove(world, ms.dash, 'dash'); return; }   // [hook:feel] [hook:cmp] 질주 공격 = 대시 공격 (땅 위에서만: 질주 점프 중엔 공중 공격·내려찍기)
+    this.took('attack');
+    if ((this.dashT > 0 || (this.sprinting && this.onGround && this.fm?.sprintBy !== 'hold')) && ms.dash && !this.mount?.riding) { this.dashT = 0; this.startMove(world, ms.dash, 'dash'); return; }   // [hook:feel] [hook:cmp] 질주 공격 = 대시 공격 (땅 위에서만: 질주 점프 중엔 공중 공격·내려찍기)
     if (!this.onGround) {
       if (down && ms.down && !this.mount?.riding) { this.startMove(world, ms.down, 'down'); return; }   // [hook:cmp]
       if (up && ms.up && !this.usedAirUp) { this.usedAirUp = true; this.startMove(world, ms.up, 'up'); return; }
@@ -538,12 +609,13 @@ export class Player extends Entity {
     this.moveStall = takeChaseStall?.(this) ?? 0;   // [hook:feel]
     this.move = mv; this.moveT = 0; this.moveHitDone = false; this.moveHits = 0;
     this.chainKind = kind === 'ground' || kind === 'air' ? kind : null;
+    this.lockAt = this.lockSeen = input.time; this.moveAir = !this.onGround && !mv.skill && kind !== 'charge';   // [MOVE]
     if (kind === 'air') { this.lastAirChain = this.chain; this.lastAirT = this.t; }
     this.hitId++;
     this.curHitId = 'pl' + this.hitId;
     if (mv.lunge) this.vx = this.facing * mv.lunge * (this.onGround ? 1 : 0.6);
     if (mv.vy) { this.vy = mv.vy; this.jumpCut = true; }
-    if (mv.vx) this.vx = this.facing * mv.vx;
+    if (mv.vx) this.vx = this.facing * mv.vx * (mv.vy && !this.mount?.riding ? PACE.k : 1);   // [MOVE] 비스듬히 내리꽂는 각도 그대로
     this.setAnim(mv.anim);
     if (mv.finisher) { world.camera.punchZoom(1.05, 0.2); }
     this.shotsFired = 0;
@@ -592,7 +664,8 @@ export class Player extends Entity {
       }
       if (world.game.debug) world.debugRects.push(rect);
     }
-    if (t >= mv.dur) this.endMove();
+    // [MOVE] 공중에서 휘두른 채 내려앉으면 판정이 끝난 동작은 거기서 끝난다 (착지가 공격·달리기를 막지 않게)
+    if (t >= mv.dur || (this.moveAir && this.onGround && t > h1 && !this.mount?.riding)) this.endMove();
   }
 
   makeAttack(mv, extra = {}) {
@@ -759,7 +832,7 @@ export class Player extends Entity {
       this.iframes = 0.6;   // [hook:awaken] [hook:cmp]
     } else {
       this.iframes = heavyMounted ? 1.0 : 1.1;
-      this.hurtT = heavyMounted ? 0.2 : 0.28;
+      this.hurtT = heavyMounted ? 0.2 : 0.28; this.lockAt = this.lockSeen = input.time;   // [MOVE] 경직 중에 누른 것은 끝나는 틱에
       this.endMove(); this.dashT = 0; this.charging = 0; this.holdT = 0;
       resetMoveFeel?.(this, world);   // [hook:feel] 경직: 질주·미끄러짐 끝
       const dir = attack.dir || (Math.sign(this.cx - (attack.owner?.cx ?? this.cx)) || -this.facing);

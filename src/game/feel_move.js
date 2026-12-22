@@ -19,13 +19,13 @@
 //   p.moveFxT 경과 초 · p.sprinting · p.feel {sq, sqV, accLean, leanKick, stepK, steps, lastStep} · p.fm (내부 상태)
 // 발소리 이벤트: 접지 위상 GAIT.contactPh + kπ 를 지날 때 (render/hero.js poseRun 의 발 접지와 같은 순간) —
 //   audio 'step_<지면>' + 먼지. 기록: p.feel.steps (누적), p.feel.lastStep {t, ph, surface, gait}.
-// 기본 달리기 속도·점프 높이·대시 거리는 바꾸지 않는다 (feel M1): 달리기 = B, 대시 뒤 방향을 놓으면 예전 감속 그대로.
+// 달리기 = B (data/characters.js speed), 점프 높이는 2026-09 그대로 (feel M1). 빠르기의 규칙은 data/feel_move.js PACE, 누름 지키기는 player.js wants().
 import { input } from '../core/input.js';
 import { audio } from '../core/audio.js';
 import { TILE } from '../core/game.js';
 import { T, isSolidType } from '../core/physics.js';
 import { clamp, rand, mix } from '../core/math.js';
-import { GAIT, CADENCE, PERSONALITY, SURFACE, SURFACES, STEP, SPRINT, SKID, LAND, SQUASH, DASH_FX, CHASE } from '../data/feel_move.js';
+import { GAIT, CADENCE, PERSONALITY, SURFACE, SURFACES, STEP, SPRINT, SKID, LAND, SQUASH, DASH_FX, CHASE, PACE } from '../data/feel_move.js';
 import * as FH from '../data/feel_hit.js';
 import * as HFX from '../render/hitfx.js';
 import * as IMP from './impact.js';
@@ -107,7 +107,7 @@ export function initFeel(p) {
     prevAx: 0, holdT: 0, prevHold: 0, prevGait: 'idle',
     seenPress: { left: pt.left ?? -99, right: pt.right ?? -99 }, lastPress: { left: -99, right: -99 },
     tapAt: -99, tapDir: 0,
-    sprintDir: 0, sprintAt: -9, sprintT: 0, runHeldT: 0, chainSeen: -9,
+    sprintDir: 0, sprintAt: -9, sprintT: 0, sprintBy: null, runHeldT: 0, chainSeen: -9,
     fxDur: 0, fxPhys: true, puffT: 0, pivotDir: 0,
     chaseT: 0, chaseNext: false, chaseUsed: -99, momT: 0, airMom: false,
     dash: null, ghostEnd: [],
@@ -257,8 +257,9 @@ export function updateGait(p, world, dt, inp) {
     else if (chain) sprintStart = 'dash';
     else if (SPRINT.touchHint && input.sprintHint) sprintStart = 'touch';
     else if (world?.game?.settings?.autoSprint && fm.runHeldT >= SPRINT.autoAfter) sprintStart = 'auto';
+    else if (fm.runHeldT >= SPRINT.holdAfter && !input.pressedByAuto?.(ax < 0 ? 'left' : 'right')) sprintStart = 'hold';
     if (sprintStart) {
-      p.sprinting = true; fm.sprintDir = ax; fm.sprintAt = input.time; fm.sprintT = 0; fm.tapAt = -99;
+      p.sprinting = true; fm.sprintBy = sprintStart; fm.sprintDir = ax; fm.sprintAt = input.time; fm.sprintT = 0; fm.tapAt = -99;
       if (sprintStart === 'dash') fm.chainSeen = p.lastDashEnd;
       if (p.moveFx === 'skid' || p.moveFx === 'pivot') endFx(p);
     }
@@ -296,11 +297,13 @@ export function updateGait(p, world, dt, inp) {
   // ── 이동 수치 (player.moveProfile 이 읽는다) ──
   const o = fm.out;
   o.mul = 1; o.accel = undefined; o.decel = undefined; o.airAccel = undefined; o.airDecel = undefined; o.holdFace = false;
+  const runA = Math.max(GAIT.run.accel, B * GAIT.run.accelB);   // 빠른 영웅·이동 속도 장비도 같은 틱 수에 최고 속도
+  o.accel = runA; o.decel = GAIT.run.decel;
   if (gait === 'walk' && ax !== 0) { o.mul = GAIT.walk.mul; o.accel = GAIT.walk.accel; }
-  else if (p.sprinting) { o.mul = k; o.accel = avx < B ? GAIT.run.accel : SPRINT.rampAccel; }
+  else if (p.sprinting) { o.mul = k; o.accel = avx < B ? runA : SPRINT.rampAccel; }
   if (ax === 0 && prevGait === 'walk') o.decel = GAIT.walk.decel;
   if (p.moveFx === 'skid' && fm.fxPhys) o.decel = pers.skidDecel ?? SKID.decel;
-  if (p.moveFx === 'pivot') { o.accel = SKID.pivotAccel; o.holdFace = p.moveFxT < fm.fxDur * 0.5; }
+  if (p.moveFx === 'pivot') { o.accel = Math.max(SKID.pivotAccel, B * SKID.pivotB); o.holdFace = p.moveFxT < fm.fxDur * 0.5; }
   // 공중: 질주(또는 추격 점프)로 얻은 속도는 k·B 까지 유지 (앞으로 누르고 있으면 B 로 깎이지 않는다).
   // 질주가 아닌 빠른 공중 속도(벽차기 420, 공중 대시 끝, 넉백)는 예전처럼 B 로 줄어든다 (feel M1: 발판 거리 그대로)
   if (onGround) fm.airMom = false; else if (p.sprinting || fm.chaseT > 0) fm.airMom = true;
@@ -314,7 +317,8 @@ export function updateGait(p, world, dt, inp) {
   if (p.moveFx === 'skid') skidTick(p, world, dt);
 
   // ── 자동 달리기 시간 ──
-  fm.runHeldT = onGround && ax !== 0 && !walkTilt && !busy ? fm.runHeldT + dt : (ax !== 0 ? fm.runHeldT : 0);
+  // 돌아서거나 휘두르면 처음부터 다시 (싸우며 한 발 다가설 때 저절로 질주하지 않게). 뛰거나 대시하는 동안은 그대로 둔다
+  fm.runHeldT = ax === 0 || busy || ax !== fm.prevAx ? 0 : onGround && !walkTilt ? fm.runHeldT + dt : fm.runHeldT;
 
   // ── 발 접지 위상 · 발소리 ──
   const loco = onGround && !busy && !dashing && !p.crouch && avx > GAIT.moveMin && p.moveFx !== 'skid' && p.moveFx !== 'pivot' && p.moveFx !== 'land_heavy';
@@ -538,7 +542,7 @@ export function chaseJump(p, world) {
   p.doJump(world, false);
   const vy0 = p.jumpVel() * (J.chaseVyK ?? CHASE.vyK);
   p.vy = -vy0; p.jumpCut = true;   // 가변 점프(버튼을 떼면 반감)로 깎이지 않게
-  const tA = vy0 / 2200;
+  const tA = vy0 / 2200 / PACE.k;   // 오르는 시간 (걸을 때의 빠르기 k)
   const side = Math.sign(tg.cx - p.cx) || p.facing || 1;
   const gx = tg.cx + (tg.vx || 0) * tA * 0.5 - side * (J.chaseLead ?? CHASE.lead);
   const vmax = baseSpeed(p, world) * CHASE.maxVxK;
