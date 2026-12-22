@@ -2,6 +2,7 @@
 // 열쇠에는 'herokick.' 이 붙고, 값은 { v: 1, … } 의 JSON. 쓸 수 없으면 메모리에만 둔다. 던지지 않는다.
 
 import { BALANCE } from '../data/index.js';
+import { RECV_ASSISTS, FLIGHT_SLOWS } from '../data/enums.js';
 
 export const SAVE_PREFIX = 'herokick.';
 export const SAVE_VERSION = 1;
@@ -25,6 +26,8 @@ export function defaultSettings() {
     introVideo: true,             // 타이틀의 인트로 영상 (끄면 로고 등장만 — ui/screens/title.js)
     reduceFlash: false,           // 번쩍임 줄이기 (FEEL F-27): 전체 화면 섬광을 절반으로, 흰 섬광은 가장자리만 (gfx/fx)
     replay: 'goal',               // 다시 보기 (FEEL F-12): 'off' | 'goal' 골만 | 'goalSave' 골과 선방 (경기 설정 options.replay · gfx/replay.js)
+    recvAssist: o.recvAssist,     // 받기 도움 (PLAY3 2.1): 'full' 켬 | 'soft' 약하게 | 'off' 끔 (경기 설정 options.recvAssist)
+    flightSlow: o.flightSlow,     // 필살 슛 보여 주기 (PLAY3 2.7): 'long' 길게 | 'normal' 보통 | 'short' 짧게 (경기 설정 options.flightSlow)
     popupSize: 'normal',          // 칭찬 팝업 · 알림 글자 크기 (FEEL F-17 · F-33): 'small' | 'normal' | 'big' (ui/notices.js)
     commentary: false,            // 해설 자막 띠 (FEEL F-18, 기본 꺼짐): 켜면 화면 아래에 해설 한 줄 (ui/notices.js)
     touch: { size: 1, opacity: BALANCE.touch.opacity },
@@ -80,6 +83,8 @@ const RULES = Object.freeze({
   introVideo: bool,
   reduceFlash: bool,
   replay: oneOf(['off', 'goal', 'goalSave']),
+  recvAssist: oneOf(RECV_ASSISTS),
+  flightSlow: oneOf(FLIGHT_SLOWS),
   popupSize: oneOf(['small', 'normal', 'big']),
   commentary: bool,
   'touch.size': num(BALANCE.touch.sizeScale[0], BALANCE.touch.sizeScale[1]),

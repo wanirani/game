@@ -187,17 +187,11 @@ export const IMPACT_PRESETS = Object.freeze({
   imp_freeze: impFreeze,
 });
 
-/** 임팩트의 기준점: 슛 · 궁극기는 사건의 P(공), 돌파 · 수비는 시전자 자리 (20.9절) */
+/** 임팩트의 기준점: 슛 · 궁극기는 사건의 P(공), 돌파는 시전자 자리 (20.9절).
+ *  수비 필살기와 특수 세이브는 여기를 지나지 않는다 — 맞은 상대에게 그리는 defensefx.js 의 몫 (PLAY3_SPEC 2.8) */
 export function impactPoint(ev, m, out) {
   const p = m && m.players && ev.by >= 0 ? m.players[ev.by] : null;
-  if ((ev.kind === 'dribble' || ev.kind === 'defense') && p) { out.x = p.x; out.y = 1.0; out.z = p.z; return out; }
+  if (ev.kind === 'dribble' && p) { out.x = p.x; out.y = 1.0; out.z = p.z; return out; }
   out.x = ev.x ?? (p ? p.x : 0); out.y = Math.max(0.3, ev.y ?? 1); out.z = ev.z ?? (p ? p.z : 0);
   return out;
 }
-
-/** 세이브의 임팩트를 낼 골키퍼 이펙트 기준점 (14.5절 (라): 손 높이 앞) */
-export function saveImpactPoint(gk, dirX, out) {
-  out.x = gk.x + (dirX || 0) * 0.5; out.y = 1.3; out.z = gk.z;
-  return out;
-}
-

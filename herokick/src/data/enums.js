@@ -69,7 +69,7 @@ export const ENT_TYPES = freezeList(['wall', 'saveWall', 'shock', 'pull', 'freez
 export const PROMPT_GRADES = freezeList(['perfect', 'good', 'ok', 'miss']);
 export const CLASH_STAGES = freezeList(['struggle', 'quick', 'result']);
 export const CLASH_RESULTS = freezeList(['goal', 'parry', 'catch', 'deadDrop', 'reflect', 'perfectReflect']);
-export const CINE_KINDS = freezeList(['cutin', 'clash', 'timestop']);
+export const CINE_KINDS = freezeList(['cutin', 'clash', 'timestop', 'replay']);
 // 9.6절: special 사건의 phase
 export const SPECIAL_PHASES = freezeList(['cutin', 'windup', 'release', 'impact', 'end']);
 // 4.2절 Hint

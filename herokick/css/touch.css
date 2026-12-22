@@ -1,10 +1,11 @@
 /* css/touch.css — 주인: ui (ARCHITECTURE 2.6 · 12.6 · 17.5 · 20.12절, GDD 17.2). 클래스 머리말 tp-.
-   터치 패드: 왼쪽 떠 있는 스틱 + 오른쪽 엄지 호의 단추. 자리 · 크기는 BALANCE.touch 의 720 기준 px 를 touch.js 가 변수로 넣고
-   여기서 --tp-k (= max(--hk-scale, 바닥) × 설정의 크기) 를 곱한다. #hk-touch 는 이미 안전 영역만큼 안으로 들어와 있다 (base.css). */
+   터치 패드: 왼쪽 떠 있는 스틱 + 오른쪽 엄지 호의 단추. 자리 · 크기는 touch.js 의 PAD (720 기준 px)를 변수로 받고
+   여기서 --tp-k (= max(--hk-scale, 바닥) × 설정의 크기, 가장 작은 단추가 56 px 아래로 줄지 않는 --tp-min 이상) 를 곱한다. #hk-touch 는 이미 안전 영역만큼 안으로 들어와 있다 (base.css). */
 
 .tp-root {
   --tp-size: 1;
   --tp-floor: 0.72;
+  --tp-min: 0.718;
   --tp-opacity: 0.7;
   --tp-press: 1.12;
   --tp-zone: 45%;
@@ -12,7 +13,7 @@
   --tp-home-l: 150;
   --tp-home-b: 196;
   --tp-team: #e8b84a;
-  --tp-k: calc(max(var(--hk-scale), var(--tp-floor)) * var(--tp-size));
+  --tp-k: max(calc(max(var(--hk-scale), var(--tp-floor)) * var(--tp-size)), var(--tp-min));
   position: absolute;
   inset: 0;
   pointer-events: none !important;   /* 빈 판은 아래(HUD 의 일시정지 단추)를 가리지 않는다. 받는 것은 두 구역뿐 */
@@ -161,8 +162,29 @@
 .tp-sw-a::after { right: 0; transform: translateY(-50%) rotate(45deg); }
 .tp-sw-b::after { left: 0; transform: translateY(-50%) rotate(-135deg); }
 .tp-btn-switch .tp-btn-label { font-size: max(11px, calc(11px * var(--tp-k))); }
-/* 가장 작은 단추(전환)도 44 px 아래로 줄지 않게 (GDD 17장 최소 크기) */
-.tp-btn { min-width: 44px; min-height: 44px; }
+/* 공을 가진 A 의 둘째 줄: 누르고 있으면 되는 것 (길게 로빙 · 길게 크로스) */
+.tp-btn-sub {
+  max-width: 96%;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: max(10px, calc(11.5px * var(--tp-k)));
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+  color: #bfe6ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.tp-btn-sub:empty { display: none; }
+.tp-btn-a.tp-two .tp-btn-letter { font-size: calc(var(--tp-d) * 0.3 * var(--tp-k) * 1px); }
+/* 누르는 동안 차오르는 고리: 다 차면 로빙이 나간다 */
+.tp-btn-a.tp-filling::after {
+  content: '';
+  position: absolute;
+  inset: calc(-9px * var(--tp-k));
+  border-radius: 50%;
+  background: conic-gradient(#ffffff calc(var(--tp-fill, 0) * 1turn), rgba(255, 255, 255, 0.16) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px * var(--tp-k)), #000 calc(100% - 5px * var(--tp-k)));
+  mask: radial-gradient(closest-side, transparent calc(100% - 6px * var(--tp-k)), #000 calc(100% - 5px * var(--tp-k)));
+}
 
 /* 누름: 12% 커지고 밝아진다 (GDD 17.2). 진동은 touch.js 가 input.rumble 로 */
 .tp-btn.tp-held { opacity: 1; }
@@ -178,6 +200,18 @@
 .tp-btn.tp-off .tp-btn-face { filter: saturate(0.35); }
 .tp-btn.tp-dim { opacity: calc(var(--tp-opacity) * 0.3); }
 .tp-btn.tp-gone { display: none; }
+.tp-btn.tp-far { opacity: var(--tp-opacity); }
+.tp-btn.tp-far .tp-btn-face { filter: none; }
+
+/* 닿는 태클 · 헤딩 때: 지금 누를 단추가 켜진다 (tp-soon = 다가가는 중 — 테두리만) */
+.tp-btn.tp-soon { opacity: 1; }
+.tp-btn.tp-now { opacity: 1; }
+.tp-btn.tp-now .tp-btn-face {
+  background: radial-gradient(circle at 50% 40%, #ffd23c 0%, #e88a12 58%, #a3480a 100%);
+  border-color: #fff6c8;
+  box-shadow: 0 0 0 calc(3px * var(--tp-k)) rgba(255, 210, 60, 0.55), 0 0 calc(22px * var(--tp-k)) rgba(255, 190, 40, 0.95);
+}
+.tp-btn.tp-now .tp-btn-letter, .tp-btn.tp-now .tp-btn-label { color: #fff; text-shadow: 0 0 calc(3px * var(--tp-k)) #5a2400, 0 calc(1px * var(--tp-k)) calc(3px * var(--tp-k)) #5a2400; }
 
 /* 격돌 연타: 맥박 (20.12절, touch.pressScale) */
 .tp-btn.tp-mash { opacity: 1; }
@@ -195,12 +229,16 @@
   margin-top: calc(2px * var(--tp-k));
 }
 .tp-ki-dot {
-  width: calc(6px * var(--tp-k));
-  height: calc(6px * var(--tp-k));
+  position: relative;
+  overflow: hidden;
+  width: calc(8px * var(--tp-k));
+  height: calc(8px * var(--tp-k));
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.22);
 }
-.tp-ki-dot.tp-on { background: var(--tp-hue); box-shadow: 0 0 calc(5px * var(--tp-k)) var(--tp-hue); }
+.tp-ki-fill { position: absolute; inset: 0; background: rgba(255, 255, 255, 0.6); transform: scaleY(0); transform-origin: 50% 100%; }
+.tp-ki-dot.tp-on { box-shadow: 0 0 calc(5px * var(--tp-k)) var(--tp-hue); }
+.tp-ki-dot.tp-on .tp-ki-fill { background: var(--tp-hue); }
 .tp-btn-s.tp-ready { opacity: 1; }
 .tp-btn-s.tp-ready .tp-btn-face {
   box-shadow: 0 0 calc(16px * var(--tp-k)) var(--tp-hue), inset 0 0 calc(14px * var(--tp-k)) color-mix(in srgb, var(--tp-hue) 45%, transparent);

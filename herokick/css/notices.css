@@ -49,6 +49,58 @@
   font-variant-numeric: tabular-nums;
 }
 .nt-pop.nt-best .nt-pop-s { color: #ffd45a; }
+/* ── 수비 필살기 · 특수 세이브의 결과: 점수판 바로 아래 가운데 (PLAY3 2.8). 성공은 영웅의 색을 두른 밝은 글자, 실패는 잿빛 ── */
+.nt-sp {
+  position: absolute;
+  left: 50%;
+  top: calc(66 * var(--u));
+  transform: translateX(-50%);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  --nt-c: #f6dc8a;
+  --nt-k: 1;
+}
+.nt-sp::before {
+  content: '';
+  position: absolute;
+  left: -14%; right: -14%; top: -4%; bottom: 2%;
+  background: linear-gradient(90deg, rgba(8, 6, 4, 0), rgba(8, 6, 4, 0.86) 16%, rgba(8, 6, 4, 0.86) 84%, rgba(8, 6, 4, 0));
+  border-top: calc(3 * var(--u)) solid var(--nt-c);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
+  z-index: -1;
+}
+.nt-sp-n {
+  font-family: var(--font-ui);
+  font-size: max(13px, calc(21 * var(--u) * var(--nt-k)));
+  line-height: 1.25;
+  padding-top: calc(3 * var(--u));
+  color: var(--nt-c);
+  -webkit-text-stroke: max(2px, calc(3 * var(--u))) rgba(6, 4, 2, 0.95);
+  paint-order: stroke fill;
+}
+.nt-sp-t {
+  font-family: var(--font-title);
+  font-size: max(24px, calc(60 * var(--u) * var(--nt-k)));
+  line-height: 1.12;
+  letter-spacing: 0.02em;
+  color: #fff3b8;
+  -webkit-text-stroke: max(2px, calc(4 * var(--u) * var(--nt-k))) rgba(10, 6, 2, 0.95);
+  paint-order: stroke fill;
+  text-shadow: 0 calc(4 * var(--u) * var(--nt-k)) 0 rgba(0, 0, 0, 0.6);
+}
+.nt-sp.nt-small { --nt-k: 0.62; }
+.nt-sp.nt-foe .nt-sp-t { color: #ff9a78; }
+.nt-sp.nt-fail { --nt-c: #a7abb2 !important; filter: grayscale(1); }
+.nt-sp.nt-fail .nt-sp-t { color: #b9bdc4; }
+.nt-sp.nt-on { opacity: 1; animation: nt-sp-in 0.2s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+.nt-sp.nt-fail.nt-on { animation: nt-sp-fail 0.35s ease-out both; }
+@keyframes nt-sp-in { from { transform: translateX(-50%) scale(1.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+@keyframes nt-sp-fail { from { transform: translateX(-50%) translateY(-22%); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+.nt-has-sp .nt-alert { visibility: hidden; }
+
 /* ── 상황 알림 (T4): 점수판 아래 작은 줄 ── */
 .nt-alert {
   position: absolute;
@@ -176,4 +228,4 @@
   .nt-pop { top: 50%; }
 }
 
-.hud-in-half .nt-pop, .hud-in-half .nt-alert, .hud-in-half .nt-comm, .hud-in-half .nt-chain { display: none !important; }
+.hud-in-half .nt-pop, .hud-in-half .nt-sp, .hud-in-half .nt-alert, .hud-in-half .nt-comm, .hud-in-half .nt-chain { display: none !important; }

@@ -223,6 +223,12 @@ function watchSteal(match, R) {
   decide(match, R, 'steal', true, victim, b.x, b.y, b.z);
 }
 
+/** 상대 c 가 sec 초 뒤에 있을 자리를 겨냥한다. */
+function aimAhead(D, p, c, sec) {
+  const dx = c.x + c.vx * sec - p.x; const dz = c.z + c.vz * sec - p.z; const d = Math.hypot(dx, dz);
+  if (d > 0.3) { D.fx = dx / d; D.fz = dz / d; }
+}
+
 function release(match, R, p) {
   const D = R.data;
   emitSpecial(match, R, 'release', { x: p.x, y: 1, z: p.z, dx: D.fx, dz: D.fz, power: R.power, cls: 'special_release' });
@@ -234,16 +240,19 @@ function release(match, R, p) {
       break;
     }
     case 'rush': {
-      // 정면 ±30° 의 공 가진 상대를 자동으로 겨냥
+      // 정면 ±30° 의 공 가진 상대를, 닿을 때 그가 가 있을 자리로 겨냥한다
       const c = carrierOf(match, R);
       if (c) {
-        const dx = c.x - p.x; const dz = c.z - p.z; const d = Math.hypot(dx, dz);
-        if (d > 1e-6 && d <= RUSH_AIM_RANGE && (dx * D.fx + dz * D.fz) / d >= Math.cos(DF.rush.aimArc)) { D.fx = dx / d; D.fz = dz / d; }
+        const d = Math.hypot(c.x - p.x, c.z - p.z);
+        if (d > 1e-6 && d <= RUSH_AIM_RANGE && ((c.x - p.x) * D.fx + (c.z - p.z) * D.fz) / d >= Math.cos(DF.rush.aimArc)) aimAhead(D, p, c, d / DF.rush.speed);
       }
       p.yaw = Math.atan2(D.fx, D.fz);
       break;
     }
     case 'pull': {
+      const c = carrierOf(match, R);
+      if (c && !D.stick && Math.hypot(c.x - p.x, c.z - p.z) <= DF.pull.range) aimAhead(D, p, c, DF.pull.carrierHoldTicks / 60 * DF.pull.carrierSlowScale);
+      p.yaw = Math.atan2(D.fx, D.fz);
       const e = spawnEnt(match, R, 'pull', { x: p.x, y: 1, z: p.z, yaw: p.yaw, sx: DF.pull.range, sy: 1, sz: DF.pull.halfAngle, life: 0, data: { target: -1, tx: p.x + D.fx * DF.pull.range, ty: 0.5, tz: p.z + D.fz * DF.pull.range } });
       D.pull = e.id; D.hold = {}; D.slowedShot = -1; D.spHit = -1;
       break;
@@ -285,6 +294,7 @@ function toRecovery(match, R, p, ticks) {
     }
     if (D.pull >= 0) endEnt(match, D.pull, 'done');
   }
+  if (R.phase === 'active' && D.vic === undefined && !D.ballHit) decide(match, R, 'miss', false, -1, p.x, 1, p.z);     // 아무것도 닿지 않았다
   R.phase = 'recovery';
   p.act.stage = 'recovery';
   p.act.inv = false;

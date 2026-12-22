@@ -2,6 +2,7 @@
 //
 // 규칙(티어 · 빈도 상한 · 칭찬 고르기 · 해설 고르기 · 찬스)은 순수 모듈 src/ui/tiers.js 에 있고, 여기는 그것을 그린다:
 //   T1 · T2  → hud.banner (가운데 띠, 기존 그대로)          T3 → 칭찬 팝업 (사람 팀 왼쪽 · 상대 오른쪽 A 만, 연타는 hud._combo)
+//   결과     → 수비 필살기 · 특수 세이브의 결과: 점수판 바로 아래에 필살기 이름 + 큰 글자 (PLAY3 2.8, .nt-sp)
 //   T4       → 점수판 아래 작은 알림 줄 (아이콘 + 글)       연계 → 레이더 위 '패스 ×n' 칩 (늘 때 음이 한 단씩)
 //   해설     → 화면 아래 자막 띠 (설정 '해설 자막') + audio.comment(목소리 자리)
 //   긴장     → 시계 주황(60초) · 맥박(30초), 골든골 배지 · 가장자리 어둡게, 찬스 · 1대1 → audio.tension
@@ -15,6 +16,7 @@ import { COMMENTARY } from '../data/commentary.js';
 import { t, keyDevice, KEY_NAMES, addText } from './text.js';
 import { NOTICE_TEXT } from '../data/text_notices.js';
 import { noticeTier, commentaryPick, CommentaryGate, chanceLevel, newNoticeState, humanTeamOf } from './tiers.js';
+import { RESULT_NOTICE } from './cuelook.js';
 
 addText(NOTICE_TEXT);
 
@@ -64,8 +66,8 @@ export class Notices {
     this.root = null;
     this.st = null;
     this.gate = new CommentaryGate();
-    this.pending = [null, null, null, null];       // 자리별 대기 (0 가운데 · 1 왼쪽 · 2 오른쪽 · 3 알림 줄)
-    this.life = [0, 0, 0, 0, 0];                   // 사라질 match.tick (… 4 해설 띠). 0 = 없음
+    this.pending = [null, null, null, null, null];       // 자리별 대기 (0 가운데 · 1 왼쪽 · 2 오른쪽 · 3 알림 줄)
+    this.life = [0, 0, 0, 0, 0, 0];                // 사라질 match.tick (… 4 해설 띠 · 5 필살기 결과). 0 = 없음
     this.bufPrev = new Int32Array(BUF_KEYS.length);
     this.flash = new Int8Array(BUF_KEYS.length);
     this.chance = { level: 0, cool: -1e9, said: 0 };
@@ -92,6 +94,8 @@ export class Notices {
     this.pops = [null, this._pop(R, 'nt-left'), this._pop(R, 'nt-right')];
     const al = el('div', 'nt-alert', R);
     this.alert = { box: al, icon: el('i', 'nt-alert-i', al), text: el('span', 'nt-alert-t', al) };
+    const sp = el('div', 'nt-sp', R);
+    this.sp = { box: sp, name: el('div', 'nt-sp-n', sp), text: el('div', 'nt-sp-t', sp) };
     this.chainEl = el('div', 'nt-chain', R);
     this.goldEl = el('div', 'nt-golden', R, t('banner.golden'));
     const cm = el('div', 'nt-comm', R);
@@ -134,6 +138,7 @@ export class Notices {
     for (let i = 1; i <= 2; i++) this.pops[i].box.style.display = 'none';
     toggle(this.alert.box, 'nt-on', false);
     toggle(this.comm.box, 'nt-on', false);
+    toggle(this.sp.box, 'nt-on', false);
     toggle(this.chainEl, 'nt-on', false);
   }
 
@@ -172,6 +177,7 @@ export class Notices {
   }
 
   _queue(n, match) {
+    if (n.side === 'result') { this._result(n, match); return; }
     const slot = n.tier <= 2 ? 0 : n.tier === 4 ? 3 : n.side === 'theirs' ? 2 : n.side === 'hit' ? -1 : 1;
     if (slot < 0) { this.hud._combo(n.vars ? n.vars.n : 3); return; }        // 연타는 맞은 쪽 옆 (기존 그림)
     if (n.delay > 0) { n.dueAt = (match.tick | 0) + n.delay; this.pending[slot] = n; return; }
@@ -200,6 +206,25 @@ export class Notices {
     let vars = n.vars;
     if (n.prompt) vars = { key: (KEY_NAMES[keyDevice(this.ctx)] || KEY_NAMES.kb).S };
     this.hud.banner(t(n.key, vars), { rank: n.tier === 1 ? 'big' : (n.key.startsWith('banner.golden') ? 'big' : RANK[n.tier]), color: n.color, ticks: n.ticks });
+  }
+
+  /** 수비 필살기 · 특수 세이브의 결과 (PLAY3 2.8): 필살기 이름 한 줄 + 결과 글자. 성공은 밝게, 실패는 잿빛, 상대에게 당한 것은 붉게, 30초 안에 되풀이되면 작게 */
+  _result(n, match) {
+    if (!this.root) return;
+    const S = this.sp;
+    let name = '', color = '#FFFFFF';
+    try { const sp = this.ctx.data.getSpecial(n.special); name = sp.name; color = (sp.fx && sp.fx.color) || color; } catch { name = ''; }
+    setText(S.name, n.foe && name ? t('banner.sp.foeName', { name }) : name);
+    setText(S.text, t(n.key));
+    setVar(S.box, '--nt-c', color);
+    S.box.className = 'nt-sp' + (n.good ? '' : n.foe ? ' nt-foe' : ' nt-fail') + (n.small ? ' nt-small' : '');
+    S.box['__c_nt-on'] = false;
+    void S.box.offsetWidth;                                            // 움직임을 처음부터
+    toggle(S.box, 'nt-on', true);
+    // 물러나는 컷인 띠가 글자를 덮는 동안은 보인 것으로 치지 않는다 (얼림은 띠가 남은 틱에 맞는다)
+    const len = n.ticks || 48;
+    this.life[5] = this._now() + Math.max(len, this._bandLeft() + RESULT_NOTICE.clear);
+    toggle(this.root, 'nt-has-sp', true);
   }
 
   _popup(slot, n, match) {
@@ -351,14 +376,21 @@ export class Notices {
   /** 지금 경기 틱 (알림의 길이는 경기 틱으로 잰다 — 정지 중에도 흐르고, 일시정지에는 멈춘다) */
   _now() { const m = this.hud.match; return m ? m.tick | 0 : 0; }
 
+  /** 컷인 띠가 화면에서 다 물러날 때까지 남은 틱 (없으면 0) */
+  _bandLeft() {
+    const c = this.hud.ui && this.hud.ui.cutin, r = c && c.impl && c.impl.run;
+    return r && r.on ? Math.max(0, Math.ceil(r.len + r.tail - r.tt)) : 0;
+  }
+
   update() {}
 
   _expire(tick) {
     const L = this.life;
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 5; i++) {
       if (L[i] <= 0 || tick < L[i]) continue;
       L[i] = 0;
       if (i <= 2) this.pops[i].box.style.display = 'none';
+      else if (i === 5) { toggle(this.sp.box, 'nt-on', false); toggle(this.root, 'nt-has-sp', false); }
       else if (i === 3) toggle(this.alert.box, 'nt-on', false);
       else toggle(this.comm.box, 'nt-on', false);
     }

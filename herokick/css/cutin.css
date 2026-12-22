@@ -237,10 +237,10 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
 /* ── 격돌 막대 ────────────────────────────────────────────────────────────── */
 
 .ci-clash {
-  position: absolute; left: 50%; top: 79%; width: calc(760 * var(--ci-u));
+  position: absolute; left: 50%; top: 79%; width: min(94vw, calc(980 * var(--ci-u)));
   transform: translate(-50%, -50%);
   transition: top 0.2s ease-out;   /* 자리(아래 79% · 위 20%)는 cutin.js 가 골키퍼 · 공을 가리지 않게 고른다 */
-  display: grid; grid-template-columns: calc(200 * var(--ci-u)) 1fr calc(200 * var(--ci-u)); align-items: center; gap: calc(12 * var(--ci-u));
+  display: grid; grid-template-columns: calc(300 * var(--ci-u)) 1fr calc(300 * var(--ci-u));   /* 이름 · 필살기 이름 · 두드린 수가 서로 겹치지 않는 폭 */ align-items: center; gap: calc(12 * var(--ci-u));
 }
 .ci-clash-side { display: flex; align-items: center; gap: calc(8 * var(--ci-u)); min-width: 0; }
 .ci-clash-r { flex-direction: row-reverse; text-align: right; grid-column: 3; grid-row: 1; }
@@ -248,7 +248,7 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
 .ci-clash-face { flex: none; width: calc(60 * var(--ci-u)); height: calc(60 * var(--ci-u)); border-radius: calc(8 * var(--ci-u)); overflow: hidden; box-shadow: 0 0 0 calc(3 * var(--ci-u)) var(--ci-a); }
 .ci-clash-r .ci-clash-face { box-shadow: 0 0 0 calc(3 * var(--ci-u)) var(--ci-b); }
 .ci-clash-face canvas { display: block; width: 100%; height: 100%; }
-.ci-clash-txt { display: flex; flex-direction: column; min-width: 0; text-shadow: 0 0 calc(6 * var(--ci-u)) #000, 0 0 calc(2 * var(--ci-u)) #000; }
+.ci-clash-txt { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; text-shadow: 0 0 calc(6 * var(--ci-u)) #000, 0 0 calc(2 * var(--ci-u)) #000; }
 .ci-clash-name { font-family: var(--font-ui); font-size: max(11px, calc(20 * var(--ci-u))); white-space: nowrap; }
 .ci-clash-sp { font-family: var(--font-title); font-size: max(11px, calc(18 * var(--ci-u))); color: var(--ci-a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ci-clash-r .ci-clash-sp { color: var(--ci-b); }
@@ -276,5 +276,5 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
 
 /* 좁은 화면(세로가 짧은 가로 모바일) */
 @media (max-height: 420px) {
-  .ci-clash { width: calc(680 * var(--ci-u)); }
+  .ci-clash { width: min(80vw, calc(1180 * var(--ci-u))); grid-template-columns: calc(390 * var(--ci-u)) 1fr calc(390 * var(--ci-u)); }
 }

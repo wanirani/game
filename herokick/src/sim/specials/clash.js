@@ -11,7 +11,8 @@ import { BALANCE } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
 import { rand, randRange } from '../../core/rng.js';
 import { emit, modsOf } from '../events.js';
-import { requestHold, startCine } from '../time.js';
+import { markSuperSave } from './saveview.js';
+import { requestHold, requestSlow, startCine, SLOW_TAG } from '../time.js';
 import { setState, refreshInv, launch, knockdown, addKiRaw } from '../players.js';
 import { ballFree, ballRadius } from '../physics.js';
 import { gkCatch, gkParry } from '../keeper.js';
@@ -271,9 +272,16 @@ export function onClashEnd(match, c) {
   // 시간 정지로 이어지면 결과의 멈춤은 그 정지가 끝날 때 건다 — 이어 붙은 정지 사이의 12단계가 요청을 먼저 적용하면
   // 화면 있는 실행과 없는 실행의 세계 틱이 하나 어긋난다 (16장 equiv)
   const chained = !!S && S.arch === 'time' && out.result === 'catch';
-  if (!chained) requestHold(match, RESULT_STOP);
+  if (!chained) resultPause(match, gk, S, out.result);
   match.spx.clashClear = match.simTick + RESULT_HOLD;
   applyOutcome(match, R, S, gk, out.result);
+}
+
+/** 결과를 멈춘 채 보여 준다. 사람 골키퍼의 완벽한 세이브면 그 뒤를 잠깐 느리게 (PLAY3 2.7 '골키퍼 특수 세이브의 답'). */
+function resultPause(match, gk, S, result) {
+  requestHold(match, RESULT_STOP);
+  const P = SP.flight.perfectSave;
+  if (S && S.grade === 'perfect' && result !== 'goal' && match.teams[gk.team].human >= 0) requestSlow(match, P.scale, P.ticks, SLOW_TAG.save, -1);
 }
 
 function clashWin(match, p) {
@@ -288,6 +296,7 @@ function saveEvent(match, gk, R, S, kind) {
   });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
+  markSuperSave(match, gk);
 }
 
 /** 골키퍼를 결과의 상태로 바꿀 수 있게 (special → gkHold 는 5.3절이 허락한다; 그 밖의 상태는 먼저 idle). */
@@ -483,7 +492,7 @@ export function onTimestopEnd(match, c) {
   gk.px = gk.x; gk.pz = gk.z; gk.tp = true;
   gk.vx = 0; gk.vz = 0;
   b.scale = 1; b.hidden = false;
-  requestHold(match, RESULT_STOP);
+  resultPause(match, gk, S, 'catch');
   readyGk(match, gk);
   saveEvent(match, gk, R, S, 'catch');
   gkCatch(match, gk, 'special');

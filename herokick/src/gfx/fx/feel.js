@@ -74,6 +74,9 @@ export const FEEL_FX = Object.freeze({
 });
 
 /** 슛 단계 → 불꽃 묶음 (shotfx.js). perfect 는 kick_perfect 등급이 맡는다 */
+/** 다이빙 뒤 이만큼의 틱 안에 막은 것이 '몸을 던진 선방'이다 */
+const SAVE_DIVE_TICKS = 60;
+
 export const BAND_FX = Object.freeze({ tap: 'shot_tap', half: 'shot_half', full: 'shot_full', over: 'shot_over' });
 
 /** 의성어의 색 (없으면 기본 금빛 종이색) */
@@ -167,6 +170,7 @@ export function createFeel(fx, ctx) {
   const QUIET = FEEL.quietAfterBig ?? 0.7;        // A · S 등급 뒤 이 시간(초) 동안 C 등급 흔들림을 재운다 (큰 순간을 흐리지 않게)
   let bigAt = -9;
   let tackleTick = -9;
+  const dive = { gk: -1, tick: -9999 };              // 마지막 다이빙 ('선방' 글자는 몸을 던진 선방에만)
   // 아까운 슛 (F-09): sim 의 nearMiss 사건이 먼저. 슛 표시가 없는 빠른 공(빗맞은 공 · 걷어낸 공)이 골문 곁으로 나가면 여기서 같은 반응을 낸다
   const NEAR = (FEEL.crowdFx && FEEL.crowdFx.nearMiss) || { wide: 1.5, over: 0.9 };
   const NEAR_SPEED = (FEEL.crowdFx && FEEL.crowdFx.freeBall && FEEL.crowdFx.freeBall.speed) || 14;
@@ -310,10 +314,16 @@ export function createFeel(fx, ctx) {
   /** 큰 순간의 말: 선방(막았다 · 쳐냈다 · 슈퍼세이브) · 아까운 슛 · 공중 마무리 → 글자 열쇠 ('' = 말 없음). P.onoTier · P.onoColor 도 정한다 */
   function momentWord(cls, ev) {
     P.onoTier = '';
+    // 수비 필살기 · 특수 세이브의 말은 화면 가운데 위의 결과 글자 하나다 (PLAY3 2.8 — ui/notices.js). 시전자 옆에 겹쳐 쓰지 않는다
+    if (cls === 'special_release' && (ev.kind === 'defense' || ev.kind === 'save')) return '';
+    if (cls === 'clash' && ev.saveId) return '';
     if (SAVE_CLS[cls]) {
-      if (typeof ev.speed === 'number' && ev.speed < SAVE_WORD_SPEED && !ev.super && !ev.strong) return '';
-      if (ev.super || ev.strong) { P.onoTier = 'A'; P.onoColor = SAVE_LOOK.superColor || '#FFD23C'; return 'ono.gk_super'; }
-      return 'ono.' + cls;
+      // '선방'은 몸을 던진 선방에만 (PLAY3 2.4): 서서 잡은 공은 불꽃과 소리뿐. 슈퍼세이브의 글자는 옆 띠의 칭찬 팝업(ui/tiers.js)이 낸다
+      const gk = typeof ev.gk === 'number' ? ev.gk : ev.by;
+      if (ev.super || ev.strong) return '';
+      if (typeof ev.speed === 'number' && ev.speed < SAVE_WORD_SPEED) return '';
+      const t = fx.match ? fx.match.tick : 0;
+      return dive.gk === gk && t >= dive.tick && t - dive.tick <= SAVE_DIVE_TICKS ? 'ono.' + cls : '';
     }
     if (cls === 'overhead' || cls === 'header_shot' || cls === 'volley') return AERIAL_WORD[ev.kind] || (cls === 'overhead' ? 'ono.overhead' : '');
     if (cls === 'near_miss') {
@@ -328,10 +338,11 @@ export function createFeel(fx, ctx) {
     if (!ev) return;
     if (quiet) { quietEvent(ev, match); return; }
     if (ev.type === 'getup') { getup(ev, match); return; }
+    if (ev.type === 'gkDive') { dive.gk = ev.gk; dive.tick = match ? match.tick : 0; }
     if (ev.type === 'tackle' && !ev.cls) {
       // 슬라이딩이 공만 따냄 (tackle.result 'clean' · 'ball') = tackle_clean (FEEL F-15). 공 자리에서 낸다
       if ((ev.result === 'clean' || ev.result === 'ball') && match && match.ball && match.tick !== tackleTick) {
-        tackleEv.by = ev.by; tackleEv.from = typeof ev.victim === 'number' ? ev.victim : -1;
+        tackleEv.by = ev.by; tackleEv.how = ev.how || 'slide'; tackleEv.from = typeof ev.victim === 'number' ? ev.victim : -1;
         tackleEv.x = match.ball.x; tackleEv.y = match.ball.y; tackleEv.z = match.ball.z;
         onEvent(tackleEv, match);
         tackleTick = match.tick;
@@ -524,7 +535,7 @@ export function createFeel(fx, ctx) {
     onEvent, flush, shiver,
     /** 다시 보기 동안: 접촉 자리의 불꽃만 낸다 (gfx/replay.js) */
     setQuiet(on) { quiet = !!on; if (quiet) { P.on = false; P.score = -1; } },
-    reset() { quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; shot.tick = -9999; lastShot = -9999; lastClear = -9999; lastSave = -9999; bigAt = -9; tackleTick = -9; nearTick = -9999; riding = false; rideEnd = false; },
+    reset() { quiet = false; P.on = false; P.score = -1; for (const j of jits) j.id = -1; shot.tick = -9999; lastShot = -9999; lastClear = -9999; lastSave = -9999; bigAt = -9; tackleTick = -9; dive.gk = -1; nearTick = -9999; riding = false; rideEnd = false; },
   };
 }
 

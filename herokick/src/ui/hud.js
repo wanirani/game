@@ -1,4 +1,5 @@
 // src/ui/hud.js — 경기 중 화면 글자와 표시 (ARCHITECTURE 12.6 · 20.8절, GDD 17장). 담당 ui.
+// 선수 조각과 카드의 얼굴은 assets/portraits/<id>.webp (경기에 들어갈 때만 받는다). 그림이 없는 영웅은 이름 첫 글자를 그린다.
 // 상태를 읽어 그린다(점수판 · 시계 · 팀 초상 줄 · 조종 선수 카드 · 버튼 안내 · 레이더 · 타이밍 고리 · 격돌 막대 · 화면 밖 공 화살표 · 충전 막대).
 // 알림 띠 · 연타 수 · 컷인 이름 띠는 사건에서 낸다. DOM 은 값이 바뀔 때만 고친다.
 // 크기는 모두 css/hud.css 에서 var(--hk-scale) 를 곱한다 (BALANCE.hud 의 720px 기준값).
@@ -11,6 +12,8 @@ const TICK = 1 / BALANCE.tickRate;
 const HL = BALANCE.field.halfLength;
 const HW = BALANCE.field.halfWidth;
 const BANNER_RANK = { small: 0, normal: 1, big: 2, goal: 3 };
+/** 초상 그림(512 정사각)에서 얼굴이 크게 보이게 잘라 쓸 몫: 작은 조각일수록 바짝. x 는 가운데, y 는 위에서부터 */
+const FACE_CROP = { small: { size: 0.72, y: 0.04 }, big: { size: 0.86, y: 0 } };
 
 // ── 작은 도우미 ──────────────────────────────────────────────────────────────
 
@@ -179,6 +182,7 @@ export class Hud {
     this.match = null;
     this.teamsLook = [null, null];
     this.portraitCache = new Map();
+    this.faces = new Map();              // 영웅 id → 받아 둔 초상 그림
     this.banners = { rank: -1, t: 0, life: 0 };
     this.combo = { t: 0, life: 0 };
     this.cutinState = { on: false, ev: null };
@@ -192,7 +196,9 @@ export class Hud {
 
   async load(info) {
     this.teamsLook = [info && info.home ? info.home : null, info && info.away ? info.away : null];
+    const faces = this._loadFaces(info && info.heroIds);
     if (this.ui && this.ui.cutin && typeof this.ui.cutin.load === 'function') await this.ui.cutin.load(info);
+    await faces;
     // 알림 티어 · 칭찬 팝업 · 해설 자막 · 긴장 (FEEL F-16–F-19, ui/notices.js) — 경기 길에서만 받는다. 못 받으면 아래 옛 띠로
     if (!this.notices) { try { const { Notices } = await import('./notices.js'); this.notices = new Notices(this); } catch { this.notices = null; } }
     // 슛 게이지 · 단추 안내 · 패스 꼬리표 · 체력 막대 · 첫 경기 안내 (FOOTBALL2 4.5 · 부록 B.4, ui/hudhelp.js) — 경기 길에서만 받는다
@@ -205,6 +211,15 @@ export class Hud {
         ]);
       }
     } catch { /* 글꼴이 늦으면 시스템 글꼴로 그린다 */ }
+  }
+
+  /** 두 팀의 초상 그림. 컷인이 받는 것과 같은 길 · 같은 캐시라 두 번 받지 않는다. 없으면 글자 조각으로 간다 */
+  async _loadFaces(ids) {
+    const A = this.ctx.assets;
+    if (!A || typeof A.image !== 'function' || !Array.isArray(ids)) return;
+    await Promise.all([...new Set(ids)].filter((id) => id && !this.faces.has(id)).map(async (id) => {
+      try { const img = await A.image(`portraits/${id}.webp`); if (img) this.faces.set(id, img); } catch { /* 글자로 */ }
+    }));
   }
 
   begin(match) {
@@ -231,6 +246,7 @@ export class Hud {
     if (this.help) this.help.onEvent(ev, match);
     if (this.notices) {                     // 티어 · 빈도 상한을 거친다 (ui/tiers.js · ui/notices.js)
       if (ev.type === 'special' && ev.phase === 'cutin' && this.ui && this.ui.cutin) this.ui.cutin.show(ev, match);
+      if (ev.type === 'specialDenied' && this.help) return;      // 필살기를 못 쓴 까닭은 선수 곁에 90틱 (ui/hudhelp.js, PLAY3 2.9) — 위의 알림 줄에 겹쳐 내지 않는다
       this.notices.onEvent(ev, match);
       return;
     }
@@ -396,6 +412,7 @@ export class Hud {
     this.cardCap = el('span', 'hud-card-cap', nameRow, t('hud.captain'));
     const ki = el('div', 'hud-card-ki', info);
     this.cardSegs = [0, 1, 2].map(() => el('div', 'hud-fill', el('div', 'hud-seg', ki)));
+    this.cardCost = el('i', 'hud-cost', ki);
     const sta = el('div', 'hud-card-sta', info);
     this.cardSta = el('div', 'hud-card-sta-fill', sta);
 
@@ -443,16 +460,35 @@ export class Hud {
 
   /** role: 띠에 쓸 역할 — 경기의 칸 역할(드림팀은 영웅의 본래 역할과 다를 수 있다). '' 이면 띠 없이 */
   _portrait(heroId, team, size, role) {
-    const key = heroId + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role;
+    const face = this.faces.get(heroId) || null;
+    const key = heroId + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role + (face ? '|img' : '');
     let c = this.portraitCache.get(key);
     if (!c) {
       c = el('canvas', 'hud-face');
       c.width = size; c.height = size;
-      const look = heroLook(this.ctx.data, heroId, team);
-      drawPortrait(c, look.hero ? { ...look.hero, id: heroId, role } : { id: heroId, name: '?', role }, look.team, look.elementColor);
+      if (face) this._drawFace(c, face, team);
+      else {
+        const look = heroLook(this.ctx.data, heroId, team);
+        drawPortrait(c, look.hero ? { ...look.hero, id: heroId, role } : { id: heroId, name: '?', role }, look.team, look.elementColor);
+      }
       this.portraitCache.set(key, c);
     }
     return c;
+  }
+
+  /** 초상 그림을 정사각 칸에: 얼굴 쪽으로 자르고 팀 색 테두리를 두른다 */
+  _drawFace(c, img, team) {
+    const g = c.getContext('2d');
+    if (!g) return;
+    const S = c.width, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const K = S > 120 ? FACE_CROP.big : FACE_CROP.small, side = Math.min(w, h) * K.size;
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, (w - side) / 2, h * K.y, side, side, 0, 0, S, S);
+    const line = Math.max(3, S * 0.055);
+    g.strokeStyle = (team && team.colors && team.colors.primary) || '#FFFFFF';
+    g.lineWidth = line;
+    g.strokeRect(line / 2, line / 2, S - line, S - line);
   }
 
   _teamLook(match, ti) {
@@ -480,7 +516,9 @@ export class Hud {
         face.getContext('2d').drawImage(src, 0, 0);
         box.appendChild(face);
         const kis = el('div', 'hud-mini-ki', box);
-        const dots = [0, 1, 2].map(() => el('i', 'hud-dot', kis));
+        const dots = [0, 1, 2].map(() => { const d = el('i', 'hud-dot', kis); d.fill = el('b', '', d); return d; });
+        // 필살 수비에 드는 기력의 눈금 (사람 팀만 — 컴퓨터가 쓰는 비용은 다르다)
+        if (match.teams[ti].human >= 0) { const cost = this._cost(match, ti); setStyle(el('i', 'hud-mini-cost', dots[Math.floor(cost)] || dots[0]), 'left', Math.round((cost % 1) * 100) + '%'); }
         if (p.isCaptain) el('span', 'hud-mini-cap', box, t('hud.captain'));
         this.minis[ti].push({ id: p.id, box, dots });
       }
@@ -513,9 +551,20 @@ export class Hud {
         if (!p) continue;
         toggle(mini.box, 'hud-down', p.state === 'down');
         toggle(mini.box, 'hud-ctrl', ctrl === p.id);
-        for (let k = 0; k < 3; k++) toggle(mini.dots[k], 'hud-on', p.ki >= k + 1);
+        for (let k = 0; k < 3; k++) {
+          const f = clamp(p.ki + 1e-6 - k, 0, 1);
+          setStyle(mini.dots[k].fill, 'transform', `scaleX(${f.toFixed(2)})`);
+          toggle(mini.dots[k], 'hud-on', f >= 1);
+        }
       }
     }
+  }
+
+  /** 필살 수비에 드는 기력 (hint.dCost — 규칙이 정한 값. 안내가 없으면 표의 값) */
+  _cost(m, ti) {
+    const h = m.teams[ti] && m.teams[ti].hint;
+    const c = h && h.dCost > 0 ? h.dCost : BALANCE.ki.cost.defenseSpecial;
+    return c > 0 && c < 3 ? c : 1;
   }
 
   /** 카드에 보일 선수: 사람 팀의 조종 선수, 사람이 없으면 공을 가진 선수 */
@@ -551,6 +600,9 @@ export class Hud {
       setStyle(this.cardSegs[k], 'transform', `scaleX(${f.toFixed(3)})`);
       toggle(this.cardSegs[k], 'hud-full', f >= 1);
     }
+    const cost = this._cost(m, p.team);
+    toggle(this.cardCost, 'hud-hidden', !(m.teams[p.team].human >= 0) || cost % 1 < 0.01);
+    if (this.cardCost.__cost !== cost) { this.cardCost.__cost = cost; this.cardCost.style.left = `calc(${(Math.floor(cost) * 58 + (cost % 1) * 54).toFixed(1)} * var(--u))`; }
     setStyle(this.cardSta, 'transform', `scaleX(${clamp((p.stamina ?? 100) / 100, 0, 1).toFixed(3)})`);
     toggle(this.cardSta, 'hud-tired', !!p.exhausted);
   }

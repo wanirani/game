@@ -101,6 +101,7 @@ function strongStop(match, cls) {
 function saveEvent(match, gk, kind, shot, speed, by = -1, sup = false) {
   const b = match.ball;
   emit(match, 'save', { gk: gk.id, kind, by: shot ? shot.by : by, special: null, x: b.x, y: b.y, z: b.z, speed, super: sup });
+  if (sup) match.core.superSave = { gk: gk.id, tick: match.tick, simTick: match.simTick };   // 다시 보기 창 (specials/saveview.js)
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
   shotFx(match).saveTick = match.simTick;
@@ -115,6 +116,7 @@ function saveEvent(match, gk, kind, shot, speed, by = -1, sup = false) {
 export function gkBlock(match, gk, fx) {
   const b = match.ball;
   emit(match, 'save', { gk: gk.id, kind: 'block', by: fx.by, special: null, x: b.x, y: b.y, z: b.z, speed: fx.sp, super: fx.sup, cls: 'gk_block' });
+  if (fx.sup) match.core.superSave = { gk: gk.id, tick: match.tick, simTick: match.simTick };
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
   fx.saveTick = match.simTick;
@@ -462,7 +464,7 @@ function readFrac(match, s) {
  * 상대의 일반 슛(ball.shot)이 team 의 골문 입구로 오는가. 그렇다면 out = { by, t(틱), z, y, speed } 를 채우고 true.
  * 지금 속도의 직선(중력만)으로 본다 — 찬 순간의 궤적을 보는 골키퍼와 같은 정보 (GDD 10.2).
  */
-export function shotOnGoal(match, team, out) {
+export function shotOnGoal(match, team, out, seen = false) {
   const b = match.ball;
   const s = b.shot;
   if (b.mode !== 'free' || !s || s.team === team) return false;
@@ -471,7 +473,8 @@ export function shotOnGoal(match, team, out) {
   // 세게 맞은 땅 슛은 늦게 읽힌다 (FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 찬 자리에서 골라인까지의 gk.read[단계] 를 날아온 뒤에야
   // 골키퍼의 반응 시계가 돈다. 가까울수록 막기 어렵고 멀수록 막을 시간이 남는다 (정해진 규칙, 확률 아님).
   // 공중 슛도 정확히 맞을수록 늦게 읽힌다: gk.readAir[종류][타이밍 등급] (PLAY3 2.4)
-  const rf = readFrac(match, s);
+  // seen: 사람에게 띄우는 "!" 는 골키퍼가 읽기를 기다리지 않는다 — 찬 순간부터 보인다 (PLAY3 2.8 세이브 버튼)
+  const rf = seen ? 0 : readFrac(match, s);
   if (rf > 0) {
     const gx = -L * dirOf(team);
     if (Math.abs(gx - b.x) > (1 - rf) * Math.abs(gx - s.kx)) return false;

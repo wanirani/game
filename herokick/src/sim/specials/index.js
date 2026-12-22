@@ -7,7 +7,7 @@
 //   commitSpecialRequests   6단계 끝: 목록을 늘어세워 컷인 정지 (20.4절)  ─┘
 //   interruptSpecial        맞음 ① · 단계 이탈 ③ · 골든골 (20.3절)
 //   updateSpecials          8단계: 기록마다 한 틱, 개체, 타이밍 버튼, 내부 요청
-//   onCineStart/Tick/End    연출 정지의 훅 (10.3절): 컷인 · 격돌 · 시간 정지
+//   onCineStart/Tick/End    연출 정지의 훅 (10.3절): 컷인 · 격돌 · 시간 정지 · 선방 다시 보기(saveview.js)
 //   promptPress             사람의 타이밍 버튼 (1단계)
 //
 // 모든 상태는 match 안(match.spx · match.ents · match.prompt · match.clash · ball.sp)에 있고, 결과를 가르는 난수는
@@ -23,6 +23,7 @@ import { gkOnShotWindup, pressPrompt, tickPrompts } from './prompt.js';
 import { startSaveWindup, tickSave } from './save.js';
 import { onClashStart, onClashTick, onClashEnd, onTimestopStart, onTimestopEnd } from './clash.js';
 import { startDribble, tickDribble, tickCloneEnt } from './dribble.js';
+import { tickSaveView, tickSaveCine } from './saveview.js';
 import { startDefense, tickDefense, tickFreezeEnt, tickWallEnt, tickDuty, endDuty } from './defense.js';
 
 export { specialKindFor, canUseSpecial, requestSpecial, commitSpecialRequests };
@@ -83,6 +84,7 @@ export function onCineTick(match, c) {
       break;
     }
     case 'clash': onClashTick(match, c); break;
+    case 'replay': tickSaveCine(match, c); break;
     default: break;
   }
 }
@@ -212,6 +214,7 @@ export function updateSpecials(match) {
   tickPrompts(match);
   if (match.clash && spx.clashClear >= 0 && match.simTick >= spx.clashClear) { match.clash = null; spx.clashClear = -1; }
   tickLock(match);
+  tickSaveView(match);
   if (spx.req.length) commitSpecialRequests(match);
 }
 

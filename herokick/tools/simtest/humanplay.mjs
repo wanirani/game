@@ -853,6 +853,8 @@ function secDEF() {
   gate('G-D1', '수비 필살기를 쓰면 2.5초 안에 우리 공이 됨', pc(tot.won, tot.n), 75, '>=', tot.n, true);
   gate('G-D2', '누르지 않았을 때보다 늘어난 몫(%p)', pc(tot.won, tot.n) - pc(tot.ctl, tot.n), 45, '>=', tot.n, true);
   const low = S.arch.map((a) => ({ k: a.key, v: pc(a.won, a.n) - pc(a.ctl, a.n), n: a.n })).sort((a, b) => a.v - b.v)[0]; gate('G-D3', `가장 약한 종류(${low.k})가 누르지 않았을 때보다 늘린 몫(%p)`, low.v, 40, '>=', low.n, true);
+  const weak = S.each.filter((e) => e.n < 24 || pc(e.won, e.n) < 60); const worst = S.each.map((e) => ({ id: e.id, v: pc(e.won, e.n), n: e.n })).sort((a, b) => a.v - b.v)[0];
+  gate('G-D4', `수비 필살기 하나하나가 60% 이상 (가장 낮은 것 ${worst.id} ${worst.v.toFixed(0)}%${weak.length ? `, 못 미친 것 ${weak.map((e) => `${e.id} ${pc(e.won, e.n)}%/${e.n}번`).join(' · ')}` : ''})`, S.each.length - weak.length, S.each.length, '>=', worst.n, true);
   const hs = S.saves[1]; gate('G-K1', '상대 필살 슛에 사람(±5틱)이 눌렀을 때 골을 먹힘', pc(hs.goal, hs.n), 45, '<=', hs.n, true);
   save();
 }

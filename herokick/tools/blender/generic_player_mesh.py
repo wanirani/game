@@ -117,6 +117,9 @@ class Mesh:
     def __init__(self, name):
         self.name = name
         self.pos = []; self.w = []; self.nor = {}; self.faces = []; self.inner = set()
+        self.lean = {}                                                 # vertex -> (direction, 0..1): shade it that much as if it faced there (locks lie on the round of the head)
+        self.like = {}                                                 # vertex -> vertex whose baked shade it takes over
+        self.line = {}                                                 # vertex -> 0..1, how far the outline copy stands off there (1 where nothing is said)
 
     def add(self, p3, w):
         self.pos.append(np.array(p3, float)); self.w.append(w)
@@ -153,12 +156,16 @@ class Mesh:
                 self.nor[i + n0] = self.nor[i] * np.array([-1, 1, 1])
             if i in self.inner:
                 self.inner.add(i + n0)
+            if i in self.line:
+                self.line[i + n0] = self.line[i]
+            assert i not in self.lean and i not in self.like
         self.faces += [[(v + n0, uv) for v, uv in f][::-1] for f in list(self.faces)]
 
     def merge(self, o):
         n0 = len(self.pos)
         self.pos += o.pos; self.w += o.w
-        self.nor.update({i + n0: v for i, v in o.nor.items()})
+        self.nor.update({i + n0: v for i, v in o.nor.items()}); self.line.update({i + n0: v for i, v in o.line.items()})
+        assert not o.lean and not o.like
         self.inner |= {i + n0 for i in o.inner}
         self.faces += [[(v + n0, uv) for v, uv in f] for f in o.faces]
 
@@ -195,6 +202,8 @@ class Mesh:
         N /= np.linalg.norm(N, axis=2)[:, :, None] + 1e-12
         for i, v in self.nor.items():
             N[i] = v
+        for i, (d, k) in self.lean.items():
+            q = N[i] * (1 - k) + np.asarray(d) * k; N[i] = q / (np.linalg.norm(q, axis=1)[:, None] + 1e-12)
         return N
 
 
@@ -317,6 +326,9 @@ HEAD_ROWS = [
     ('f0', 'plan', 1.7150, (0.0120, 0.0250, 0.0410, 0.0560), (1.7170, 1.7200, 1.7340, 1.7380)),
     ('f1', 'tilt', (1.7000, -0.0100, 27.0)), ('t0', 'tilt', (1.7000, -0.0100, 50.0)), ('t1', 'tilt', (1.7000, -0.0100, 71.0)),
 ]
+#   outline weight in columns 0-6: nothing beside the nose, in the eye sockets and round the mouth, full on the outer line of the head
+_IN = (0, 0, 0, 0, 0.3, 1, 1)
+LINE = {'j0': (0.7, 0.7, 0.7, 0.8, 1, 1, 1), 'j1': (0.45, 0.35, 0.3, 0.4, 0.7, 1, 1), 'm0': _IN, 'm1': _IN, 'm2': _IN, 'b0': (0.2, 0, 0, 0, 0.3, 1, 1), 'b1': _IN, 'e0': _IN, 'e1': _IN, 'br': (0.4, 0.2, 0.2, 0.3, 0.5, 1, 1)}
 JAW_LIFT = {'j1': (0, 0, 0.0008, 0.0045, 0.0100), 'j0': (0,) * 5}         # the jaw line rises towards the ear
 FACE_K = 770.0                       # face pixels per metre across the front
 FACE_Y = (1.7620, 1.5300)            # heights at the top and the bottom of the face region
@@ -430,6 +442,9 @@ def head_mesh():
         if abs(c) <= 4:
             q = m.nor[gid(ij0, c)]; q[:] = [unit([0.6 * v[0], -0.35, 0.85]) for v in q]
     settle(m, {gid(r, c) for r in range(ij0 + 1, names.index('br')) for c in range(-4, 5)})
+    for r, name in enumerate(names):                                   # no outline inside the face: it showed as a tear beside the nose
+        for c in range(-6, 7):
+            m.line[gid(r, c)] = LINE.get(name, (1,) * 7)[abs(c)]
     return m
 
 
@@ -470,6 +485,7 @@ def ear_mesh():
     m.fan(r1, u1, hole, U(0.007, 0.001))
     ub = [uvr('ear', i / 8, 0.76) for i in range(9)]; uc = [uvr('ear', i / 8, 0.99) for i in range(9)]
     m.strip(r0, uc, r1, ub, wrap=True)
+    m.line = {i: 0.35 for i in range(len(m.pos))}
     return m
 
 
@@ -484,9 +500,9 @@ TORSO = [
     (1.3040, 1.3060, 1.3060, 0.1760, 0.1210, -0.1200, 2.45),
     (1.3600, 1.3640, 1.3640, 0.1850, 0.1220, -0.1290, 2.45),
     (1.4200, 1.4160, 1.4240, 0.1810, 0.1060, -0.1290, 2.35),
-    (1.4700, 1.4500, 1.4690, 0.1500, 0.0840, -0.1150, 2.15),
-    (1.4890, 1.4640, 1.4930, 0.1080, 0.0670, -0.0970, 2.05),
-    (1.4990, 1.4700, 1.5080, 0.0720, 0.0520, -0.0760, 2.00),
+    (1.4770, 1.4520, 1.4740, 0.1500, 0.0840, -0.1150, 2.15),
+    (1.4990, 1.4680, 1.5010, 0.1080, 0.0670, -0.0970, 2.05),
+    (1.5090, 1.4750, 1.5160, 0.0720, 0.0520, -0.0760, 2.00),
 ]
 TC = 20
 HOLE = {(5, 4), (5, 5), (5, 6), (6, 6), (7, 6), (8, 6), (8, 5), (8, 4), (7, 4), (6, 4)}
@@ -494,7 +510,7 @@ LOOP = [(5, 5), (5, 4), (6, 4), (7, 4), (8, 4), (8, 5), (8, 6), (7, 6), (6, 6), 
 
 
 #   the hem hangs unevenly: metres down (+) at columns 0 (front middle) .. 10 (back middle)
-SAG = (0.004, -0.003, 0.006, 0.000, -0.006, -0.012, -0.004, 0.005, -0.002, 0.006, 0.002)
+SAG = (0.000, 0.001, 0.004, 0.003, -0.004, -0.009, -0.004, 0.003, 0.005, 0.002, -0.001)
 
 
 def muscle(ys, th):
@@ -592,7 +608,7 @@ def shirt_mesh():
     for side in (1, -1):
         loop = [ids[r, j if side > 0 else (20 - j) % 20] for r, j in LOOP]
         rows = [loop]
-        for t, rad, fl in ((0.020, (0.0660, 0.0630, 0.0510, 0.0730), 0.0), (0.072, (0.0665, 0.0650, 0.0585, 0.0660), 0.0008), (0.142, (0.0680, 0.0680, 0.0625, 0.0640), 0.0034), (0.112, (0.0575, 0.0575, 0.0530, 0.0550), 0.0)):
+        for t, rad, fl in ((0.020, (0.0650, 0.0620, 0.0465, 0.0730), 0.0), (0.072, (0.0665, 0.0650, 0.0560, 0.0660), 0.0008), (0.142, (0.0680, 0.0680, 0.0625, 0.0640), 0.0034), (0.112, (0.0575, 0.0575, 0.0530, 0.0550), 0.0)):
             row = []
             for i in range(10):
                 p3 = []

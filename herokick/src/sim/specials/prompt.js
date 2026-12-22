@@ -123,7 +123,7 @@ export function tickPrompts(match) {
           if (gkCanSave(match, gk)) requestInternal(match, gk, 'save', { shotRid: SR.rid, grade: 'ok', deny: false });
         } else if (!pr.slow && SR.phase === 'fly' && pr.ideal + PR.early - match.simTick <= PR.slowLastTicks) { slowNow(match, PR.slowScale, 'prompt'); pr.slow = true; }
       }
-    } else if (!shotOnGoal(match, pr.team, SOG)) expirePrompt(match);
+    } else if (!shotOnGoal(match, pr.team, SOG, true)) expirePrompt(match);
     else {
       if (!pr.lock) {
         pr.ideal = match.simTick + Math.round(touchEta(match, pr.gk) / Math.max(0.05, match.time.scale || 1));
@@ -152,7 +152,7 @@ function normalShotWatch(match) {
   const team = 1 - s.team;
   const key = s.tick * 16 + s.by;
   if (match.spx.normalShot === key) return;
-  if (!shotOnGoal(match, team, SOG)) return;
+  if (!shotOnGoal(match, team, SOG, isHumanTeam(match, team))) return;
   if (SOG.speed < PR.dangerIconSpeed || SOG.t > PR.dangerIconTicks) return;
   match.spx.normalShot = key;
   const gk = match.players[team * 5];

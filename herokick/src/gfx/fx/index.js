@@ -2,12 +2,13 @@
 // 이 파일은 사건을 나눠 주고 풀 넷(빛 · 먼지 · 띠 · 고리)과 바닥 자국을 돌린다. 그림의 말씨는 나눈 파일들에 있다:
 //   elements.js 원소 10종의 붓과 표 · archetypes.js 원형별 비행 모습과 준비 기운 · impacts.js 임팩트 다섯(20.9절)
 //   summons.js 소환물 · ents.js 개체 모습 · ballfx.js 공 꼬리 · hazardfx.js 해저드 · screen.js 화면 2D 층(css/fx2d.css)
+//   defensefx.js 수비 필살기 · 특수 세이브의 세 박자 · walls.js 방벽 일곱과 소품 굽기
 //   trails.js 꼬리 버퍼 · shock.js 고리 · decals.js 바닥 자국 · feel.js 타격감 다리(cls 24종)
 // 사건 → feel.onEvent(cls) + 아래 _event (필살기 4박자 · 소환 · 개체 · 격돌 · 해저드 …)
 // 상태 → 공 꼬리(ball.sp · 빠르기), 개체 모습(match.ents), 해저드 예고 원 — resync 뒤에도 같다
 
 import * as THREE from '../three.js';
-import { BALANCE, getSpecial } from '../../data/index.js';
+import { BALANCE } from '../../data/index.js';
 import { ParticlePool, StreakPool, RingPool, SHAPE } from './particles.js';
 import {
   TICK, col, rnd, clamp, makeOpts, resetOpts, brush, scatter, star, sparks, lines, puff, rays, elementBurst, elementLook, specialColors,
@@ -15,7 +16,7 @@ import {
 import { groundRing, vRing } from './shock.js';
 // impacts.js(필살 임팩트 다섯) · ents.js(개체 모습)는 경기 장면에서만 쓴다 — load() 가 처음 받는다 (타이틀까지의 받기에 들지 않게)
 const RELEASE_STOP = (BALANCE.feel.classes.special_release.hitStop || 12) * TICK;
-let IMPACT_PRESETS = null, impactPoint = null, saveImpactPoint = null;
+let IMPACT_PRESETS = null, impactPoint = null;
 let sprintStreaks = null;                    // 질주 줄기 (shotfx.js — load 에서 받는다)
 import { HAZARD_PRESETS, HazardFx, hazardEvent } from './hazardfx.js';
 import { auraFrame } from './archetypes.js';
@@ -85,8 +86,15 @@ const PRESETS = {
     brush(fx.glow, '#6FD6FF', 1, 0.5, 0.35, 0.05, SHAPE.dot, 1.5, 1.5, false);
     scatter(fx.glow, fx.n(16), x, 1, z, 0.5, 2, o, 1);
   },
-  release: (fx, x, y, z, o) => { elementBurst(fx, x, y, z, 40, o, 3, 9, 0.55); groundRing(fx, x, z, 0.3, 2.5, 0.4, o.color, 1); },
+  release: (fx, x, y, z, o) => {
+    // 수비 필살기의 그림은 상대에게 있다 (defensefx.js) — 시전자는 발밑의 고리만
+    if (o.ev && o.ev.kind === 'defense') { groundRing(fx, x, z, 0.3, 1.6, 0.3, o.color, 1); return; }
+    elementBurst(fx, x, y, z, 40, o, 3, 9, 0.55); groundRing(fx, x, z, 0.3, 2.5, 0.4, o.color, 1);
+  },
   clash: (fx, x, y, z, o) => {
+    // 잡아낸 공은 같은 틱에 골키퍼 손으로 옮겨진다 — 불꽃도 공을 따라간다 (격돌한 자리에 남으면 공에서 1.4 m 까지 떨어진다)
+    const b = fx.match && fx.match.ball;
+    if (b && b.mode === 'held' && Math.hypot(b.x - x, b.z - z) < 3) { x = b.x; y = Math.max(0.6, b.y); z = b.z; }
     star(fx, x, y, z, 2.2, '#FFFFFF', 0.2);
     elementBurst(fx, x, y, z, 50, o, 4, 11, 0.6);
     vRing(fx, x, y, z, 0.3, 3, 0.35, o.color, o);
@@ -159,6 +167,7 @@ export class Fx {
     this.feel = NO_FEEL;                        // 타격감 다리는 경기를 고른 뒤 load 에서 받는다 (타이틀 예산 밖)
     this.replay = null;                         // 다시 보기 (load 에서 받는다)
     this.backNet = null;                        // 골대 뒤 그물 (load 에서 받는다)
+    this.defense = null;                        // 수비 필살기 · 특수 세이브의 세 박자 (load 에서 받는다)
     this._ctx = ctx;
     this.emitters = [];
     this.pending = [];
@@ -191,15 +200,17 @@ export class Fx {
   async load(info) {
     if (this.feel === NO_FEEL) {
       // 타격감 다리와 접촉 그림은 경기 장면에서만 쓴다 — 여기서 처음 받는다 (타이틀까지의 받기에 들지 않게)
-      const [feel, shots, imp, ents] = await Promise.all([import('./feel.js'), import('./shotfx.js'), import('./impacts.js'), import('./ents.js')]);
+      const [feel, shots, imp, ents, dfx] = await Promise.all([import('./feel.js'), import('./shotfx.js'), import('./impacts.js'), import('./ents.js'), import('./defensefx.js')]);
       for (const k in shots.SHOT_PRESETS) PRESETS[k] = shots.SHOT_PRESETS[k];
       for (const k in imp.IMPACT_PRESETS) PRESETS[k] = imp.IMPACT_PRESETS[k];
-      IMPACT_PRESETS = imp.IMPACT_PRESETS; impactPoint = imp.impactPoint; saveImpactPoint = imp.saveImpactPoint;
+      IMPACT_PRESETS = imp.IMPACT_PRESETS; impactPoint = imp.impactPoint;
       sprintStreaks = shots.sprintStreaks || null;
       const views = new ents.EntViews();
       views.templates = this.entViews.templates;
       this.root.remove(this.entViews.group); this.root.add(views.group);
       this.entViews = views;
+      this.defense = new dfx.DefenseFx(this);
+      this.root.add(this.defense.group);
       this.feel = feel.createFeel(this, this._ctx);
       // 큰 순간 (v2): 다시 보기 · 골 축하의 보기 전용 경기 (gfx/replay.js) + 골대 뒤 높은 그물 (F-09)
       try {
@@ -230,6 +241,7 @@ export class Fx {
     this.match = match;
     this._clearAll();
     this._rescale();
+    if (this.defense) this.defense.begin(match);
     if (this.replay) this.replay.begin(match);
     if (this.backNet) this.backNet.reset();
   }
@@ -250,6 +262,7 @@ export class Fx {
     try {
       this.feel.onEvent(ev, match);
       this._event(ev, match);
+      if (this.defense) this.defense.onEvent(ev, match);
       if (this.replay) this.replay.onEvent(ev, match);
       if (this.backNet) this.backNet.onEvent(ev);
     } catch (err) {
@@ -287,6 +300,7 @@ export class Fx {
     if (m) {
       this.ballFx.draw(this, this.wtime, wdt);
       this.entViews.draw(this, m, this.alpha, this.wtime);
+      if (this.defense) this.defense.update(rdt, wdt, m, this.alpha);
       this.hazardFx.draw(this, m, wdt);
       if (sprintStreaks) sprintStreaks(this, m);
       if (this.replay) this.replay.draw(this);
@@ -310,6 +324,7 @@ export class Fx {
     this.glow.dispose(); this.dust.dispose(); this.streak.dispose(); this.rings.dispose(); this.decals.dispose();
     this.screen.dispose();
     if (this.backNet) this.backNet.dispose();
+    if (this.defense) this.defense.dispose();
   }
 
   setQuality(q) {
@@ -487,6 +502,7 @@ export class Fx {
   _clearAll() {
     this.glow.clear(); this.dust.clear(); this.streak.clear(); this.rings.clear(); this.decals.clear();
     this.entViews.clear();
+    if (this.defense) this.defense.clear();
     this.ballFx.reset();
     this.hazardFx.reset();
     this.emitters.length = 0;
@@ -527,7 +543,7 @@ export class Fx {
       case 'land': (ev.hard ? PRESETS.land_hard : PRESETS.land)(this, ev.x, 0, ev.z, o); break;
       case 'dodge': PRESETS.cutback(this, ev.x, 0, ev.z, o); break;
       case 'swing': if (ev.kind === 'slide') PRESETS.slide_dust(this, ev.x, 0, ev.z, o); break;
-      case 'tackle': if (ev.result !== 'whiff') PRESETS.slide_dust(this, ev.x, 0, ev.z, o); break;
+      case 'tackle': if (ev.result !== 'whiff' && (ev.how === undefined || ev.how === 'slide')) PRESETS.slide_dust(this, ev.x, 0, ev.z, o); break;
       case 'dropBall': PRESETS.ring(this, ev.x, 0, ev.z, o); break;
       case 'kick': this.ballFx.kick(ev, this.wtime); break;   // 슛 단계의 공 꼬리 · 잔상 (F-03)
       case 'parry': this.ballFx.parry(this.wtime); break;      // 쳐낸 공의 꼬리 (F-08)
@@ -602,14 +618,14 @@ export class Fx {
         e.kind = ev.ultimate ? 'ultimate' : ev.kind;
       }
     } else if (ev.phase === 'release') {
-      if (ev.kind !== 'save' && ev.impact && IMPACT_PRESETS && IMPACT_PRESETS['imp_' + ev.impact]) {
+      if (ev.kind !== 'save' && ev.kind !== 'defense' && ev.impact && IMPACT_PRESETS && IMPACT_PRESETS['imp_' + ev.impact]) {
         if (typeof ev.dx === 'number') { o.dx = ev.dx; o.dz = ev.dz; }
         o.ev = ev;
         const P = impactPoint(ev, m, this._q);
         this.burst('imp_' + ev.impact, P.x, P.y, P.z, o);
       }
     } else if (ev.phase === 'impact') {
-      if (ev.what !== 'player') PRESETS.sp_impact(this, ev.x, ev.y || 0.5, ev.z, o);
+      if (ev.what !== 'player' && ev.kind !== 'defense' && ev.kind !== 'save') PRESETS.sp_impact(this, ev.x, ev.y || 0.5, ev.z, o);
     } else if (ev.phase === 'end') {
       this._stopFollow(ev.by, 'aura');
     }
@@ -618,8 +634,8 @@ export class Fx {
   _entSpawn(ev, m, o) {
     this._paint(o, ev.specialId, ev.element);
     o.scale = 0.8;
-    PRESETS.ent_puff(this, ev.x, ev.y || 0, ev.z, o);
     const type = ev.entType || ev.kind;
+    if (type !== 'shock' && type !== 'pull' && type !== 'freeze') PRESETS.ent_puff(this, ev.x, ev.y || 0, ev.z, o);   // 이 셋은 예고 모양이 이미 자리를 보인다
     if (type === 'fissure') {
       const ent = m && m.ents ? m.ents.find((e) => e.id === ev.ent) : null;
       const d = ent && ent.data ? ent.data : null;
@@ -629,7 +645,6 @@ export class Fx {
       }
     } else if (type === 'wall' || type === 'saveWall') {
       puff(this, ev.x, ev.z, 12, this.dustHex, 1, 3, 0.4, 1.2, 0.8, o);
-      groundRing(this, ev.x, ev.z, 0.5, 4, 0.4, o.color, 1);
     }
   }
 
@@ -642,20 +657,7 @@ export class Fx {
     }
     if (ev.stage !== 'result') return;
     this.speedLines(false);
-    if (!ev.saveId) return;
-    let sp = null;
-    try { sp = getSpecial(ev.saveId); } catch { sp = null; }
-    const impact = sp && sp.choreo && sp.choreo.impact;
-    if (!impact || !IMPACT_PRESETS || !IMPACT_PRESETS['imp_' + impact]) return;
-    resetOpts(o);
-    o.match = m;
-    this._paint(o, ev.saveId, null);
-    o.by = ev.gk;
-    const gk = this._player(m, ev.gk);
-    const dirX = gk && m.teams && m.teams[gk.team] ? m.teams[gk.team].dir : 0;
-    o.dx = dirX; o.dz = 0;
-    const P = gk ? saveImpactPoint(gk, dirX, this._q) : { x: ev.x, y: 1.2, z: ev.z };
-    this.burst('imp_' + impact, P.x, P.y, P.z, o);
+    // 결과의 그림(막음 · 완벽 · 골)은 defensefx.js 가 같은 사건에서 낸다
   }
 
   /** 연타가 세질 때마다 공 자리에 그 쪽 색 불꽃 (쏜 쪽 = 슛 색, 막는 쪽 = 세이브 색 · 없으면 골키퍼 팀 색) */

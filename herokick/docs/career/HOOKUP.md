@@ -12,7 +12,7 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 97 · 어긋남 0`.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 207 · 어긋남 0`.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
@@ -781,12 +781,12 @@ function cutinPaths(heroId, ultimate) {
 시험: 일반 선수 화면 묶음의 HUD.
 
 ```js 지금
-    const key = heroId + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role;
+    const key = heroId + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role + (face ? '|img' : '');
 ```
 
 ```js 바꿈
     const id = heroId.id || heroId;
-    const key = id + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role;
+    const key = id + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role + (face ? '|img' : '');
 ```
 
 ### S1-28 `src/ui/hud.js` `_portrait` 의 그리기
@@ -1434,14 +1434,14 @@ summary.players[i].rec.spWins = 필살기로 넣은 골 + 필살기로 뺏은 �
 ```js 지금
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
-}
+  markSuperSave(match, gk);
 ```
 
 ```js 바꿈
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
   if (S) match.core.spWins[gk.id] += 1;
-}
+  markSuperSave(match, gk);
 ```
 
 ### S14-06 `src/sim/specials/save.js` `tickNormalSave`
@@ -1547,7 +1547,7 @@ rec: { ...p.rec, spWins: match.core.spWins[p.id] },
 
 ```js 바꿈
       const art = this.ui && this.ui.clubArt;       // 도전 모드: 구워 둔 얼굴
-      if (art) art.paint(c, heroId, look.team);
+      if (art) art.paint(c, heroId, team);
       this.portraitCache.set(key, c);
 ```
 
@@ -1800,9 +1800,9 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 
 | 파일 | 무엇 |
 |---|---|
-| `assets/chars/generic.glb` | 조각 25개, 뼈 22개, 셰이프 키 `slim` · `big`. 텍스처는 없다. 293,912 B |
+| `assets/chars/generic.glb` | 조각 25개, 뼈 22개, 셰이프 키 `slim` · `big`. 텍스처는 없다. 297,740 B |
 | `assets/chars/generic_uv.json` | 512×256 아틀라스의 칸, 번호 · 이름 · 문장 · 스폰서 자리, 눈 · 눈썹 · 코 · 입의 좌표, 조각 이름, 몸 너비 식 |
-| `tools/blender/generic_player.py` | 둘을 다시 만든다(약 25초). `--out <폴더>` 는 다른 곳에, `--sheet <폴더>` 는 돌려 본 그림까지 |
+| `tools/blender/generic_player.py` | 둘을 다시 만든다(약 35초). `--out <폴더>` 는 다른 곳에, `--sheet <폴더>` 는 돌려 본 그림까지 |
 | `tools/blender/generic_view/run.mjs` | 게임의 `loadGLB` · `Chars` · `Actor` 로 세워 재고 찍는다 |
 | `tools/blender/generic_view/view.js` `buildBody` · `paint.js` `paint` | 합치기와 칠하기의 본보기. 게임은 읽지 않는다 |
 
@@ -1810,13 +1810,13 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 
 1. 조각은 `parts.field` 또는 `parts.keeper` + `parts.hair[look.hair]` + `parts.beard[look.beard]` + (있으면) `parts.headband`. **머리 조각은 꼭 하나를 쓴다.** 빡빡머리도 1번 조각이다. 정수리의 살은 어느 조각에나 가려지므로 잘라 두었고, 조각이 없으면 구멍이 보인다.
 2. 몸 너비는 `build` < 1 이면 `slim` = (1 − build) / 0.14, > 1 이면 `big` = (build − 1) / 0.22. 위치와 법선을 함께 섞고 법선은 다시 길이 1 로 만든다. CPU 에서 한 번 섞어 메시 하나로 합치면 그리기 호출이 1(+ 외곽선 1)이다. 셰이프 키를 켠 채로 두면 조각마다 호출이 든다.
-3. 정점 색 `COLOR_0` 은 옷 주름과 턱 밑의 그늘이다. 재질에 `vertexColors: true` 가 있어야 한다. 텍스처는 `canvasTexture`(flipY 없음)라서 JSON 의 px 자리에 그대로 그린다.
+3. 정점 색 `COLOR_0` 은 옷 주름과 턱 밑의 그늘이고, 알파는 외곽선의 굵기(0 – 1)다. 눈 · 코 옆 · 입 · 수염 가장자리는 0 이다. 재질에 `vertexColors: true` 가 있어야 하고, 투명도로 쓰지 않는다. 텍스처는 `canvasTexture`(flipY 없음)라서 JSON 의 px 자리에 그대로 그린다.
 4. `mirrored: true` 인 칸은 좌우 몸이 나눠 쓴다. 글자와 숫자는 `areas` 의 자리(앞판 · 뒤판)에만 그린다.
 5. 골키퍼의 긴 소매는 `arm` 칸을 옷 색으로 칠한 `gk_sleeves`, 장갑은 `glove` 칸의 `gk_gloves` 다.
 6. 짧은 수염은 입 둘레의 `face` 칸에도 머리 색을 옅게 깔아야 살과 이어진다(`paint.js` 의 `beard === 1`).
 7. 뼈의 이름 · 차례 · 자리는 `buildPlaceholder` 와 같다. 키는 지금처럼 `Actor` 의 배율(키 / 1.8)이 맡는다.
 
-설계와 다른 점: 8.2 의 1,600 삼각형 대신 3,500 이하(가장 무거운 선수 3,327), 8.5 의 250 KB 대신 300 KB 이하, 텍스처는 256×128 대신 512×256. 텍스처 20장이면 GPU 에서 약 14 MB(밉맵 포함)로 8.2 의 셈(2.6 MB)보다 크다.
+설계와 다른 점: 8.2 의 1,600 삼각형 대신 3,500 이하(가장 무거운 선수 3,370), 8.5 의 250 KB 대신 300 KB 이하, 텍스처는 256×128 대신 512×256. 텍스처 20장이면 GPU 에서 약 14 MB(밉맵 포함)다. 설계서 8.2 의 표를 이 값으로 고쳤다.
 
 시험: `NODE_PATH=$(npm root -g) node tools/blender/generic_view/run.mjs` → `PASS`. 그림은 `.work/generic_body` 에 나온다.
 
@@ -1828,10 +1828,10 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 |---|---|
 | `src/gfx/chars/generic.js` | `generic.glb` 를 앱에 한 번 받아 두고, 선수마다 조각을 합쳐 메시 하나로 만든다. `buildGeneric` · `genericModel` · `genericKey` |
 | `src/gfx/chars/generic_paint.js` | 512×256 캔버스 한 장에 살 · 얼굴 여섯 · 머리 · 수염 · 유니폼(무늬 넷) · 번호 · 이름 · 문장 · 축구화를 칠한다 |
-| `src/gfx/portrait.js` | 경기의 그 몸을 경기의 렌더러로 화면 밖에 찍는다. 초상 256×256(12장까지), 컷인 512×512(8장까지) |
+| `src/gfx/portrait.js` | 경기의 그 몸을 경기의 렌더러로 화면 밖에 찍는다. 초상 256×256(12장까지), 컷인 512×512(8장까지), 커리어 화면의 큰 사진(12장까지) |
 
 세 파일 모두 `ext` 를 가진 선수가 나올 때 `import()` 로 들어온다. 영웅만 나오는 경기는 이 파일들도, `generic.glb` 도 받지 않는다.
-화면(`src/ui`)은 `src/gfx` 를 들일 수 없으므로 `ctx.portraits` 라는 문으로 부른다. `paint(canvas, def, team)` 은 찍어 둔 것이면 바로 그리고, 없으면 찍는 대로 덮어 그린다. 커리어 화면의 `bust()` 를 바꿀 때도 이 함수를 쓰면 된다: `paint(canvas, def)` 는 구단의 첫째 옷으로 찍는다.
+화면(`src/ui`)은 `src/gfx` 를 들일 수 없으므로 `ctx.portraits` 라는 문으로 부른다. `paint(canvas, def, team)` 은 찍어 둔 것이면 바로 그리고, 없으면 찍는 대로 덮어 그린다. 커리어 화면의 큰 사진은 `still(def, 'bust' | 'body')` 이 구단의 첫째 옷으로 찍는다(12장까지). 부르는 자리는 G3 에 있다.
 
 ### G-01 `src/gfx/chars/actor.js` `buildModel`
 
@@ -1869,15 +1869,15 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 
 ### G-03 `src/gfx/chars/actor.js` `_addOutline`
 
-왜: 얼굴의 코와 귀가 영웅보다 단순해서 외곽선이 같은 굵기이면 가까운 화면에서 검은 금이 간다. 0.65 배로 얇게 한다.
-시험: 다시 보기와 컷인의 가까운 그림.
+왜: 얼굴의 코와 귀가 영웅보다 단순해서 외곽선이 같은 굵기이면 가까운 화면에서 검은 금이 간다. 0.65 배로 얇게 하고, 눈 · 코 · 입 · 수염 가장자리에는 선을 긋지 않는다(정점 색의 알파가 선의 굵기다. G3-01 – G3-04).
+시험: 다시 보기와 컷인의 가까운 그림, 머리를 −45 · 0 · +45도에서 본 그림.
 
 ```js 지금
     this.outline = addOutline(this.skinned, this.model, this.uniforms);
 ```
 
 ```js 바꿈
-    this.outline = addOutline(this.skinned, this.model, this.uniforms);
+    this.outline = addOutline(this.skinned, this.model, this.uniforms, this.generic);
     if (this.generic) this.outline.material.userData.uThick.value *= 0.65;
 ```
 
@@ -1939,6 +1939,8 @@ function portraitDoor(ctx) {
     },
     cutNow: (def, special, team, mirror) => (P ? P.cutNow(def, special, team, mirror) : null),
     faceNow: (def, team) => (P ? P.faceNow(def, team) : null),
+    still: (def, what, wanted) => open().then((p) => p && p.still(def, what, wanted)),     // 커리어 화면의 큰 사진 → { href, box } | null
+    stillNow: (def, what) => (P ? P.stillNow(def, what) : null),
   };
 }
 
@@ -1961,7 +1963,7 @@ export class Chars {
 
 ### G-08 `src/gfx/chars.js` `load`
 
-왜: 경기에 나갈 배우 열 명으로 초상과 컷인을 미리 찍는다. 경기 중에는 찍지 않는다. `begin` 이 배우를 가져가면(`prepared` 가 비면) 찍기를 멈춘다.
+왜: 경기에 나갈 배우 열 명으로 초상과 컷인을 미리 찍는다. 차례는 내 선수의 초상과 컷인, 필살기를 가진 다른 선수, 나머지 초상이다. `begin` 이 배우를 가져가면(`prepared` 가 비면) 멈추고, 못 찍은 컷인은 공이 멈춘 때마다 한 장씩 잇는다(`portrait.js` `rest`).
 시험: `generic_shots.mjs`: 첫 HUD 에 3D 얼굴 열, 컷인에 3D 그림.
 
 ```js 지금
@@ -1987,7 +1989,7 @@ export class Chars {
 ```
 
 ```js 바꿈
-    const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club]) : '';
+    const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club, role === 'GK' ? colors.keeper : 0]) : '';
     const keyPh = this._poolKey(hero, colors, role, true) + body, keyGlb
 ```
 
@@ -2040,7 +2042,7 @@ export class Chars {
 ```
 
 ```js 바꿈
-      if (look.hero && look.hero.ext && this.ctx.portraits) this.ctx.portraits.paint(c, look.hero, look.team);   // 일반 선수: 경기의 그 몸
+      if (heroId.ext && this.ctx.portraits) this.ctx.portraits.paint(c, heroId, team);   // 일반 선수: 경기의 그 몸
       this.portraitCache.set(key, c);
 ```
 
@@ -2082,7 +2084,7 @@ export class Chars {
 
 ### G-16 `src/ui/cutin_art.js` `artNow`
 
-왜: 공용 필살기의 컷인. 실루엣 대신 그 선수가 자기 유니폼을 입고 차는(막는 · 달리는) 그림이 나온다. 찍어 둔 것이 없으면 지금처럼 실루엣이다.
+왜: 공용 필살기의 컷인. 실루엣 대신 그 선수가 자기 유니폼을 입고 차는(막는 · 달리는) 그림이 나온다. 그 자세를 아직 못 찍었으면 초상을 크게 놓고, 초상도 없을 때에만 지금처럼 실루엣이다.
 시험: `generic_shots.mjs` 의 컷인.
 
 ```js 지금
@@ -2166,8 +2168,8 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 
 ### 넣은 뒤에 보는 것 (G)
 
-`hookup_check.mjs --apply` 의 수는 97 이 아니라 G 까지 118, G2 까지 **139** 다(G 의 토막이 21). 아래 값은 139개를 모두 넣은 사본에서도 다시 쟀다.
-`generic_shots.mjs` 는 이제 여덟 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
+`hookup_check.mjs --apply` 의 수는 G 까지 118, G2 까지 139, G3 까지 **207** 이다. 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 의 표에 있다.
+`generic_shots.mjs` 는 이제 열 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
 
 | 무엇 | 명령 | 사본에서 잰 값 |
 |---|---|---|
@@ -2185,7 +2187,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 - 살빛 1 – 3 은 표(`look_paint.js` 의 `SKIN`)보다 붉고 짙게 칠한다. 경기의 해와 톤 매핑이 잿빛으로 날리기 때문이다. 표는 그대로다.
 - 외형 값에서 온 머리띠는 땋은 머리(10번)에 씌우지 않는다. 땋은 가닥이 띠를 덮어 고르지 않게 보인다.
 - 컷인은 필살기를 가진 선수만 미리 찍는다(8장까지). 나머지는 지금처럼 실루엣이다.
-- 커리어 화면의 `bust()`(그려 낸 흉상)는 바꾸지 않았다. 바꿀 때는 캔버스를 놓고 `ctx.portraits.paint(canvas, def)` 를 부른다.
+- 커리어 화면은 G3 의 토막이 들어가면 3D 사진을 쓴다. 그려 낸 `bust()` 는 사진이 올 때까지 서 있고, 외형을 고르는 작은 칸과 빈 칸의 그림자에는 그대로 남는다.
 - 8.6 의 장식 가운데 염색 셋(머리 색 8 – 10)과 축구화 6 – 11 은 `look_paint.js` 에 아직 색이 없어 기본 색으로 나온다.
 
 <!-- generic-code 끝 -->
@@ -2570,3 +2572,1054 @@ night, assets: this.ctx.assets, text: this._text, mood, venue }));
 ```
 
 <!-- generic-venue 끝 -->
+
+<!-- generic-fix 시작 -->
+
+## G3. 검수에서 나온 것 고치기 (GR-01 – GR-11)
+
+담당: generic-fix. G 와 G2 다음에 넣는다. G-03 · G-06 · G-08 · G-09 의 '바꿈' 도 함께 고쳤으니 그 위에서 맞는다. 토막 68개.
+
+| 검수 | 무엇이 바뀌나 | 토막 |
+|---|---|---|
+| GR-01 | 구단끼리는 윗옷이 0.21 보다 가까우면 원정이 둘째 옷을 입는다. 고리 · 미니맵 · HUD · VS 가 같은 색을 쓴다 | 옷 색 |
+| GR-02 | 일반 골키퍼는 두 필드 윗옷과 상대 골키퍼에서 모두 먼 제 색을 입는다 | 옷 색 |
+| GR-03 | 머리 열두 가지가 모두 나온다. 한 팀에 같은 머리 모양과 색이 둘 없다. 만들기 화면에서도 열두 가지를 고른다 | 머리 열둘 |
+| GR-07 | 커리어 화면의 흉상과 온몸이 경기의 그 3D 몸이다 | 커리어 화면의 사진 |
+| GR-08 | 얼굴에 외곽선이 비치지 않는다 | 외곽선 |
+| GR-10 | 컷인을 내 선수부터 찍고, 못 찍은 것은 경기가 쉬는 때에 잇는다 | G-06 · G-08 의 `portrait.js` |
+
+GR-04 · GR-05 · GR-06 · GR-09 · GR-11 은 몸과 칠에서 고쳤으므로(`generic_player*.py`, `generic_paint.js`, `generic.js`) 토막이 없다.
+
+### G3-01 `src/gfx/chars/outline.js` `makeOutlineMaterial`
+
+왜: 일반 선수의 몸은 정점 색의 알파에 선의 굵기(0 – 1)를 담았다. 눈 · 코 옆 · 입 · 콧수염은 0 이라서 얼굴에 선이 비치지 않는다. 영웅은 셋째 값을 주지 않으므로 셰이더 글까지 그대로다.
+시험: `generic_shots.mjs --only sheet` 와 머리를 −45 · 0 · +45도에서 본 그림, 영웅 경기의 화면이 넣기 전과 같음.
+
+```js 지금
+export function makeOutlineMaterial(thickLocal, uniforms) {
+```
+
+```js 바꿈
+export function makeOutlineMaterial(thickLocal, uniforms, byAlpha = false) {      // byAlpha: 정점 색의 알파가 선의 굵기다 (일반 선수의 몸)
+```
+
+### G3-02 `src/gfx/chars/outline.js` `makeOutlineMaterial` 의 셰이더
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only sheet` 와 머리를 −45 · 0 · +45도에서 본 그림, 영웅 경기의 화면이 넣기 전과 같음.
+
+```js 지금
+    shader.vertexShader = 'uniform float uThick;\n' + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick;');
+```
+
+```js 바꿈
+    shader.vertexShader = 'uniform float uThick;\n' + (byAlpha ? 'attribute vec4 color;\n' : '') + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick' + (byAlpha ? ' * color.a;' : ';'));
+```
+
+### G3-03 `src/gfx/chars/outline.js` `makeOutlineMaterial` 의 열쇠
+
+왜: 두 셰이더가 한 프로그램으로 묶이지 않게 한다.
+시험: `generic_shots.mjs --only sheet` 와 머리를 −45 · 0 · +45도에서 본 그림, 영웅 경기의 화면이 넣기 전과 같음.
+
+```js 지금
+  mat.customProgramCacheKey = () => PROGRAM_KEY + '-outline';
+```
+
+```js 바꿈
+  mat.customProgramCacheKey = () => PROGRAM_KEY + (byAlpha ? '-outline-a' : '-outline');
+```
+
+### G3-04 `src/gfx/chars/outline.js` `addOutline`
+
+왜: G-03 이 넷째 값을 준다.
+시험: `generic_shots.mjs --only sheet` 와 머리를 −45 · 0 · +45도에서 본 그림, 영웅 경기의 화면이 넣기 전과 같음.
+
+```js 지금
+export function addOutline(skinned, model, uniforms) {
+  const s = localToModelScale(skinned, model);
+  const mat = makeOutlineMaterial(OUTLINE_THICK / s, uniforms);
+```
+
+```js 바꿈
+export function addOutline(skinned, model, uniforms, byAlpha = false) {
+  const s = localToModelScale(skinned, model);
+  const mat = makeOutlineMaterial(OUTLINE_THICK / s, uniforms, byAlpha);
+```
+
+### G3-05 `src/data/index.js` `KIT_DARK`
+
+왜: 일반 구단끼리의 자와 골키퍼 색. 옛 자(0.16)로는 주말전사(#FF7043)와 통닭(#D84315)이 0.170 으로 빠져나가 두 팀이 같은 옷을 입는다. 골키퍼는 늘 구단의 둘째 색을 입어서 상대 필드의 윗옷과 같아질 수 있었다.
+시험: `node tools/career/kit_check.mjs` (구단 쌍 모두, 홈과 원정 두 차례).
+
+```js 지금
+const KIT_DARK = '#20242C';
+```
+
+```js 바꿈
+const KIT_DARK = '#20242C';
+const CLUB_MIN_DIST = 0.21;             // 일반 구단끼리의 윗옷. 영웅 팀이 낀 경기는 위의 0.16 그대로다
+const KEEPER_MIN_DIST = 0.22;           // 일반 골키퍼의 옷: 두 필드 윗옷 · 상대 골키퍼와 이만큼은 멀다
+const KEEPER_COLORS = ['#B4DC3A', '#8E56CC', '#E8488A', '#12B5C4', '#20242C'];
+```
+
+### G3-06 `src/data/index.js` `resolveKits`
+
+왜: 자를 고른다.
+시험: `node tools/career/kit_check.mjs` (구단 쌍 모두, 홈과 원정 두 차례).
+
+```js 지금
+export function resolveKits(home, away) {
+  const h = { ...home.colors };
+  let a = { ...away.colors };
+  if (kitDistance(h.primary, a.primary) < KIT_MIN_DIST) {
+    a = { ...a, primary: a.secondary, secondary: a.primary };
+    if (kitDistance(h.primary, a.primary) < KIT_MIN_DIST) {
+```
+
+```js 바꿈
+export function resolveKits(home, away) {
+  const h = { ...home.colors };
+  let a = { ...away.colors };
+  const min = isClub(home) && isClub(away) ? CLUB_MIN_DIST : KIT_MIN_DIST;
+  if (kitDistance(h.primary, a.primary) < min) {
+    a = { ...a, primary: a.secondary, secondary: a.primary };
+    if (kitDistance(h.primary, a.primary) < min) {
+```
+
+### G3-07 `src/data/index.js` `resolveKits` 의 끝
+
+왜: 일반 골키퍼의 색을 옷과 함께 돌려준다(`colors.keeper`). 몸 · 초상 · HUD 가 모두 이 값을 쓴다. 영웅 골키퍼에게는 칸이 생기지 않는다.
+시험: `node tools/career/kit_check.mjs` (구단 쌍 모두, 홈과 원정 두 차례).
+
+```js 지금
+  return [Object.freeze(h), Object.freeze(a)];
+}
+```
+
+```js 바꿈
+  const plain = (t) => !!t.slots && !!t.slots[0].def && t.slots[0].def.kind !== 'hero';      // 일반 골키퍼인가
+  if (plain(home)) h.keeper = keeperColor(home.id, [h.primary, a.primary], [h.secondary, a.secondary]);
+  if (plain(away)) a.keeper = keeperColor(away.id, [h.primary, a.primary, h.keeper], [h.secondary, a.secondary]);
+  return [Object.freeze(h), Object.freeze(a)];
+}
+const isClub = (t) => !!t.slots && t.slots.some((s) => s.def && s.def.club);
+
+/** 일반 골키퍼의 옷: avoid 의 색 모두와 먼 첫 색. 될 수 있으면 두 팀의 둘째 색(trims)과도 멀다. 구단마다 고르기 시작하는 자리가 달라서 제 색이 있다 */
+export function keeperColor(clubId, avoid, trims = []) {
+  const n = KEEPER_COLORS.length;
+  let at = 0;
+  for (const ch of String(clubId)) at = (at * 7 + ch.charCodeAt(0)) % n;
+  const list = KEEPER_COLORS.map((_, i) => KEEPER_COLORS[(at + i) % n]);
+  const gap = (c, from = avoid) => Math.min(9, ...from.filter(Boolean).map((o) => kitDistance(c, o)));
+  const far = list.filter((c) => gap(c) >= KEEPER_MIN_DIST);
+  return far.find((c) => gap(c, trims) >= 0.16) || far[0] || list.reduce((x, y) => (gap(y) > gap(x) ? y : x));
+}
+```
+
+### G3-08 `src/sim/match.js` `makeTeam`
+
+왜: 경기 상태의 팀 색에 골키퍼 색을 싣는다. 그림과 HUD 는 `match.teams[i].colors` 를 읽는다. 영웅 팀에는 칸이 생기지 않으므로 상태와 해시가 그대로다.
+시험: `playerdef_proof.mjs hash` 가 넣기 전과 같음.
+
+```js 지금
+    colors: { primary: colors.primary, secondary: colors.secondary, accent: colors.accent },
+```
+
+```js 바꿈
+    colors: { primary: colors.primary, secondary: colors.secondary, accent: colors.accent, ...(colors.keeper ? { keeper: colors.keeper } : null) },
+```
+
+### G3-09 `src/gfx/chars/placeholder.js` `kitColors`
+
+왜: 몸 파일이 없을 때 서는 대역 인형의 골키퍼도 같은 색을 입는다.
+시험: `generic_shots.mjs --only missing`.
+
+```js 지금
+  return slotRole === 'GK' ? { primary: c.secondary, secondary: c.primary, accent: c.accent } : c;
+```
+
+```js 바꿈
+  if (slotRole === 'GK' && c.keeper) return { primary: c.keeper, secondary: kitDistance(c.keeper, '#20242C') < 0.1 ? '#A3ABB6' : '#20242C', accent: c.accent };
+  return slotRole === 'GK' ? { primary: c.secondary, secondary: c.primary, accent: c.accent } : c;
+```
+
+### G3-10 `src/ui/screens/vs.js` `sideOf` 의 아래
+
+왜: VS 와 로딩 화면이 경기에서 실제로 입는 옷을 보인다. 지금은 늘 첫째 옷이라서, 원정이 둘째 옷으로 갈아입는 경기에서는 VS 의 얼굴과 경기의 선수가 다른 옷이다. 영웅 팀이 낀 경기는 그대로다.
+시험: `generic_shots.mjs --only vs`, 주말전사 대 통닭의 VS 그림.
+
+```js 지금
+export default function vs(
+```
+
+```js 바꿈
+/** 경기 설정의 [홈, 원정]. 구단끼리면 경기에서 실제로 입는 옷으로 */
+export function sidesOf(data, cfg) {
+  const two = [cfg.home, cfg.away].map((s) => sideOf(data, s));
+  if (two.every((x) => x.lineup.some((m) => m && m.club))) {
+    try { data.resolveKits(data.resolveTeam(cfg.home), data.resolveTeam(cfg.away)).forEach((c, i) => { two[i].colors = c; }); } catch { /* 첫째 옷 그대로 */ }
+  }
+  return two;
+}
+
+export default function vs(
+```
+
+### G3-11 `src/ui/screens/bodies.js` `vsScreen`
+
+왜: 위의 것을 쓴다.
+시험: 위와 같다.
+
+```js 지금
+  const home = sideOf(data, cfg.home);
+  const away = sideOf(data, cfg.away);
+```
+
+```js 바꿈
+  const [home, away] = sidesOf(data, cfg);
+```
+
+### G3-12 `src/ui/screens/bodies.js` `import`
+
+왜: 위와 같다.
+시험: 위와 같다.
+
+```js 지금
+import { sideOf } from './vs.js';
+```
+
+```js 바꿈
+import { sidesOf } from './vs.js';
+```
+
+### G3-13 `src/ui/screens/loading.js` `import`
+
+왜: 위와 같다.
+시험: 위와 같다.
+
+```js 지금
+import { sideOf } from './vs.js';
+```
+
+```js 바꿈
+import { sidesOf } from './vs.js';
+```
+
+### G3-14 `src/ui/screens/loading.js` `build` 의 두 팀
+
+왜: 위와 같다.
+시험: 위와 같다.
+
+```js 지금
+    for (const [i, side] of [cfg.home, cfg.away].entries()) {
+      const info = sideOf(data, side);
+```
+
+```js 바꿈
+    const sides = sidesOf(data, cfg);
+    for (const [i, side] of [cfg.home, cfg.away].entries()) {
+      const info = sides[i];
+```
+
+### G3-15 `src/data/career/career_balance.js` `create.look`
+
+왜: 만들기에서 머리 열두 가지를 모두 고를 수 있다. 3D 조각은 이미 열둘이다.
+시험: `career_proof.mjs`, 만들기 화면의 그림.
+
+```js 지금
+    look: { skin: [1, 5], hair: 6, hairCol: 8,
+```
+
+```js 바꿈
+    look: { skin: [1, 5], hair: 12, hairCol: 8,
+```
+
+### G3-16 `src/data/career/career_balance.js` `gen.look.hair`
+
+왜: 일반 선수도 열두 가지에서 뽑는다. 어느 칸도 0 이 아니다.
+시험: `node tools/career/gen_proof.mjs` (머리 열두 가지가 모두 2% 이상, 한 팀에 같은 머리 모양과 색이 둘 없음).
+
+```js 지금
+hair: [34, 10, 24, 8, 12, 12],
+```
+
+```js 바꿈
+hair: [16, 8, 12, 6, 8, 8, 7, 6, 8, 8, 6, 7],
+```
+
+### G3-17 `src/career/gen.js` `genPlayer`
+
+왜: 한 팀에 머리 모양과 머리 색이 모두 같은 둘이 없게 한다. 난수는 더 뽑지 않으므로 이름 · 키 · 번호 · 능력치는 그대로다.
+시험: `node tools/career/gen_proof.mjs` (머리 열두 가지가 모두 2% 이상, 한 팀에 같은 머리 모양과 색이 둘 없음).
+
+```js 지금
+  const look = genLook(r);
+  const H = G.height;
+```
+
+```js 바꿈
+  const look = genLook(r);
+  if (taken && taken.hairs) {                   // 같은 팀의 앞 선수와 머리 모양 · 색이 모두 같으면 다음 모양으로 (난수는 더 뽑지 않는다)
+    const key = () => look.hair + '.' + look.hairCol;
+    for (let i = 0; i < L.hair.length && taken.hairs.has(key()); i++) look.hair = (look.hair + 5) % L.hair.length;
+    taken.hairs.add(key());
+  }
+  const H = G.height;
+```
+
+### G3-18 `src/career/gen.js` `squadOf`
+
+왜: 위와 같다.
+시험: `node tools/career/gen_proof.mjs` (머리 열두 가지가 모두 2% 이상, 한 팀에 같은 머리 모양과 색이 둘 없음).
+
+```js 지금
+  const taken = { names: new Set(state.me ? [state.me.name] : []), nos: new Set() };
+```
+
+```js 바꿈
+  const taken = { names: new Set(state.me ? [state.me.name] : []), nos: new Set(), hairs: new Set() };
+```
+
+### G3-19 `tools/career/gen_proof.mjs` `hair`
+
+왜: 시험이 여섯 가지를 바라고 있었다.
+시험: `gen_proof.mjs` 스스로.
+
+```js 지금
+ok(Object.keys(look.hair).length === 6 &&
+```
+
+```js 바꿈
+ok(Object.keys(look.hair).length === 12 &&
+```
+
+### G3-20 `src/data/career/text_career.js` `career.look.hair`
+
+왜: 새 여섯 가지의 이름.
+시험: 만들기 화면의 그림.
+
+```js 지금
+'career.look.hair.4': '뾰족 세운 머리', 'career.look.hair.5': '바가지 머리',
+```
+
+```js 바꿈
+'career.look.hair.4': '뾰족 세운 머리', 'career.look.hair.5': '바가지 머리',
+  'career.look.hair.6': '묶은 머리', 'career.look.hair.7': '올림 머리', 'career.look.hair.8': '긴 머리', 'career.look.hair.9': '곱슬 둥근 머리',
+  'career.look.hair.10': '땋은 머리', 'career.look.hair.11': '옆을 민 긴 머리',
+```
+
+### G3-21 `src/ui/career_art.js` `HAIRS`
+
+왜: 그려 낸 그림에도 같은 여섯 가지를 더한다.
+시험: 만들기 화면의 그림.
+
+```js 지금
+    shine: 'M76 44C86 34 110 32 124 42',
+  },
+];
+```
+
+```js 바꿈
+    shine: 'M76 44C86 34 110 32 124 42',
+  },
+  { // 묶은 머리: 매끈하게 넘겨 뒤에서 묶었다
+    back: 'M128 46C146 40 158 58 155 84C153 104 147 116 138 122C141 104 140 88 130 74Z',
+    top: 'M65 75C60 48 74 26 100 26C126 26 140 48 135 75C133 63 127 54 119 50C108 45 92 45 81 50C73 54 67 63 65 75Z',
+    shine: 'M80 42C90 32 110 31 122 41 M88 46C94 40 104 39 111 43',
+  },
+  { // 올림 머리: 정수리에 동그랗게 말아 올렸다
+    back: 'M82 18C82 5 90 -2 100 -2C110 -2 118 5 118 18C118 28 110 34 100 34C90 34 82 28 82 18Z',
+    top: 'M65 75C60 48 74 26 100 26C126 26 140 48 135 75C133 63 127 54 119 50C108 45 92 45 81 50C73 54 67 63 65 75Z',
+    shine: 'M80 42C90 32 110 31 122 41 M91 14C95 9 104 8 109 13',
+  },
+  { // 긴 머리: 가운데 가르마, 어깨까지
+    back: 'M61 80C56 44 74 23 100 23C126 23 144 44 139 80C143 106 147 128 143 152C134 157 125 154 121 148L121 108L79 108L79 148C75 154 66 157 57 152C53 128 57 106 61 80Z',
+    top: 'M62 94C55 50 72 23 100 23C128 23 145 50 138 94C135 78 130 66 120 56C112 50 103 47 100 39C97 47 88 50 80 56C70 66 65 78 62 94Z',
+    shine: 'M74 48C80 38 88 32 95 30 M126 48C121 40 114 34 107 31',
+  },
+  { // 곱슬 둥근 머리
+    back: 'M58 90C46 84 42 68 48 56C44 40 54 24 68 20C76 6 94 3 102 6C116 1 132 9 136 21C151 27 158 42 153 56C160 70 154 85 142 90Z',
+    top: 'M61 82C52 72 53 54 61 45C63 30 78 21 90 24C100 17 117 20 124 28C139 31 148 48 141 62C143 70 141 77 139 82C136 71 132 63 126 59C118 62 112 55 104 57C94 60 86 55 77 61C70 65 64 73 61 82Z',
+    shine: 'M74 40C78 34 84 31 90 31 M104 28C111 27 118 29 122 34',
+  },
+  { // 땋은 머리: 앞에서 뒤로 촘촘한 줄, 목 뒤로 짧은 끝
+    back: 'M70 98C64 112 62 126 66 142L73 142C75 126 76 112 79 102Z M130 98C136 112 138 126 134 142L127 142C125 126 124 112 121 102Z M62 88C56 102 55 114 58 128L64 128C65 114 67 102 71 94Z M138 88C144 102 145 114 142 128L136 128C135 114 133 102 129 94Z',
+    top: 'M66 71C64 44 78 30 100 30C122 30 136 44 134 71C132 61 128 54 122 51C114 48 86 48 78 51C72 54 68 61 66 71Z', thin: 0.45,
+    rows: 'M69 62C68 48 76 37 88 32 M79 50C80 42 86 35 94 31 M90 47C91 40 95 34 99 30 M100 47C101 40 102 34 103 30 M110 47C110 40 108 34 106 31 M121 50C121 42 116 36 110 32 M131 62C132 49 125 38 114 33',
+  },
+  { // 옆을 민 긴 머리: 위를 한쪽으로 넘겼다
+    under: 'M66 72C64 46 78 32 100 32C122 32 136 46 134 72C131 60 127 54 121 51C113 48 87 48 79 51C73 54 69 60 66 72Z',
+    top: 'M72 56C64 40 76 18 104 18C128 18 142 34 138 60C134 52 128 48 118 48C104 49 90 50 83 58C80 62 75 61 72 56Z',
+    shine: 'M80 40C90 28 110 25 126 35 M86 48C96 40 110 38 122 42',
+  },
+];
+```
+
+### G3-22 `src/ui/career_art.js` `drawHead` 의 머리카락
+
+왜: 땋은 머리의 줄(`rows`).
+시험: 만들기 화면의 그림.
+
+```js 지금
+  if (h.fade) path(h.fade, mix(hair, skin, 0.42), g);
+```
+
+```js 바꿈
+  if (h.fade) path(h.fade, mix(hair, skin, 0.42), g);
+  if (h.rows) line(h.rows, hair, 4.6, g);
+```
+
+### G3-23 `src/ui/career_art.js` `import`
+
+왜: 아래의 `face` 가 쓴다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { getClub } from '../data/career/leagues.js';
+```
+
+```js 바꿈
+import { getClub } from '../data/career/leagues.js';
+import { buildOf } from '../career/attrs.js';
+```
+
+### G3-24 `src/ui/career_art.js` `figure` 의 몸
+
+왜: 사진을 앉힐 자리에 이름을 단다. 키 눈금과 그림자는 남는다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+  const g = s('g', { transform: `translate(104 400) scale(${k}) translate(-104 -400)` }, svg);
+```
+
+```js 바꿈
+  const g = s('g', { class: 'cr-art-body', transform: `translate(104 400) scale(${k}) translate(-104 -400)` }, svg);
+```
+
+### G3-25 `src/ui/career_art.js` `face` · `person`
+
+왜: 커리어 화면의 선수와 경기의 선수가 같은 사람으로 보이게 한다. 경기에 나오는 바로 그 3D 몸을 찍은 사진(`portrait.js` `still`)을 그려 낸 그림의 자리에 앉힌다. 사진이 될 때까지, 또 3D 를 쓸 수 없는 곳(`?ph=1`, 파일 없음)에서는 그려 낸 그림이 그대로 보인다. SVG 는 남기고 속만 바꾸므로 CSS 는 손대지 않는다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+// ── 서명: 한 획으로 긋는 낱자
+```
+
+```js 바꿈
+// ── 경기의 그 몸 ──────────────────────────────────────────────────────────────────
+/** 사진을 그려 낸 그림의 자리에 앉힌다 (온몸은 키 180 의 사진 한 장을 키에 맞춰 늘인다) */
+function seat(svg, shot, h) {
+  const old = svg.querySelector('.cr-art-body');
+  if (old) old.remove(); else svg.textContent = '';
+  const [x, y, w, high] = shot.box;
+  s('image', { class: 'cr-art-body cr-art-shot', href: shot.href, x, y, width: w, height: high, transform: old ? `translate(104 400) scale(${h / 180}) translate(-104 -400)` : null }, svg);
+}
+function live(ui, svg, p, club, what, build, prev) {
+  const P = ui && ui.ctx && ui.ctx.portraits;
+  if (!P || !P.still || !p.look) return svg;
+  const h = p.h || Math.round((p.height || 1.8) * 100);
+  const def = p.ext ? p : { id: 'me', kind: 'custom', ext: {}, look: p.look, build, height: h / 100, role: p.role || 'FW', no: p.no, name: p.name, nameEn: p.nameEn, club: club ? club.id : '' };
+  const now = P.stillNow(def, what);
+  if (now) { seat(svg, now, h); return svg; }
+  const was = prev && prev.querySelector('.cr-art-shot');                // 고르는 동안에는 앞의 사진을 새 사진이 될 때까지 둔다 (그린 그림과 번갈아 깜박이지 않게)
+  if (was) seat(svg, { href: was.getAttribute('href'), box: ['x', 'y', 'width', 'height'].map((k) => was.getAttribute(k)) }, h);
+  P.still(def, what, () => svg.isConnected).then((shot) => { if (shot) seat(svg, shot, h); }, () => {});
+  return svg;
+}
+const buildFor = (p) => p.build || buildOf(p.h, p.w);
+/** 선수의 흉상: 경기의 그 몸으로. p = { look, h, w, role, no, name, nameEn } 또는 PlayerDef, club = 구단 | null */
+export function face(ui, p, club) { const b = buildFor(p); return live(ui, bust(p.look, kitOf(club), { build: b }), p, club, 'bust', b); }
+/** 선수의 온몸. opts = { ruler, prev: 앞에 있던 그림 } */
+export function person(ui, p, club, { ruler = true, prev = null } = {}) { const b = buildFor(p); return live(ui, figure(p.look, kitOf(club), { h: p.h, build: b, ruler }), p, club, 'body', b, prev); }
+
+// ── 서명: 한 획으로 긋는 낱자
+```
+
+### G3-26 `src/ui/screens/career_sign.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, crest, kitOf, shirt, signature, s } from '../career_art.js';
+import { getClub, leagueOfTier } from '../../data/career/leagues.js';
+import { buildOf } from '../../career/attrs.js';
+```
+
+```js 바꿈
+import { face, crest, kitOf, shirt, signature, s } from '../career_art.js';
+import { getClub, leagueOfTier } from '../../data/career/leagues.js';
+```
+
+### G3-27 `src/ui/screens/career_sign.js` `build` 의 계약서 사진
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      pic.appendChild(bust(me.look, kitOf(null), { build: buildOf(me.h, me.w) }));
+```
+
+```js 바꿈
+      pic.appendChild(face(ui, me, null));
+```
+
+### G3-28 `src/ui/screens/career_sign.js` `build` 의 환영
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      fig.appendChild(bust(me.look, kitOf(null), { build: buildOf(me.h, me.w) }));
+```
+
+```js 바꿈
+      fig.appendChild(face(ui, me, null));
+```
+
+### G3-29 `src/ui/screens/career_player.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, kitOf, figure } from '../career_art.js';
+```
+
+```js 바꿈
+import { face as faceOf, person } from '../career_art.js';
+```
+
+### G3-30 `src/ui/screens/career_player.js` `import` 의 `buildOf`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { ATTRS, attrOrder, isLocked, buildOf, ovrOf } from '../../career/attrs.js';
+```
+
+```js 바꿈
+import { ATTRS, attrOrder, isLocked, ovrOf } from '../../career/attrs.js';
+```
+
+### G3-31 `src/ui/screens/career_player.js` `build` 의 얼굴
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      face.appendChild(bust(p.look, kitOf(club), { build: buildOf(p.h, p.w) }));
+```
+
+```js 바꿈
+      face.appendChild(faceOf(ui, p, club));
+```
+
+### G3-32 `src/ui/screens/career_player.js` `careerLook`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+        fig.textContent = '';
+        fig.appendChild(figure(look, kitOf(myClub(st)), { h: m.h, build: buildOf(m.h, m.w), ruler: false }));
+```
+
+```js 바꿈
+        fig.replaceChildren(person(ui, { ...m, look: { ...look } }, myClub(st), { ruler: false, prev: fig.firstChild }));
+```
+
+### G3-33 `src/ui/screens/career_hub.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, crest, kitOf } from '../career_art.js';
+```
+
+```js 바꿈
+import { face as faceOf, crest } from '../career_art.js';
+```
+
+### G3-34 `src/ui/screens/career_hub.js` `import` 의 `buildOf`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { getClub } from '../../data/career/leagues.js';
+import { buildOf } from '../../career/attrs.js';
+```
+
+```js 바꿈
+import { getClub } from '../../data/career/leagues.js';
+```
+
+### G3-35 `src/ui/screens/career_hub.js` `build` 의 내 선수
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      face.appendChild(bust(p.look, kitOf(me), { build: buildOf(p.h, p.w) }));
+```
+
+```js 바꿈
+      face.appendChild(faceOf(ui, p, me));
+```
+
+### G3-36 `src/ui/screens/career_news.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, crest, kitOf } from '../career_art.js';
+```
+
+```js 바꿈
+import { face, crest } from '../career_art.js';
+```
+
+### G3-37 `src/ui/screens/career_news.js` `photo`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { buildOf } from '../../career/attrs.js';
+
+const SHOW_MS = 4000;
+
+function photo(parent, me, club, cls) {
+  const p = paintClub(el('div', 'cr-photo ' + cls, parent), club);
+  p.appendChild(bust(me.look, kitOf(club), { build: buildOf(me.h, me.w) }));
+```
+
+```js 바꿈
+const SHOW_MS = 4000;
+
+function photo(ui, parent, me, club, cls) {
+  const p = paintClub(el('div', 'cr-photo ' + cls, parent), club);
+  p.appendChild(face(ui, me, club));
+```
+
+### G3-38 `src/ui/screens/career_news.js` `flyer`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+function flyer(host, a, me, club) {
+```
+
+```js 바꿈
+function flyer(ui, host, a, me, club) {
+```
+
+### G3-39 `src/ui/screens/career_news.js` `flyer` 의 사진
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+  photo(mid, me, club, 'cr-photo-copy');
+```
+
+```js 바꿈
+  photo(ui, mid, me, club, 'cr-photo-copy');
+```
+
+### G3-40 `src/ui/screens/career_news.js` `weekly`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+function weekly(host, a, me, club) {
+```
+
+```js 바꿈
+function weekly(ui, host, a, me, club) {
+```
+
+### G3-41 `src/ui/screens/career_news.js` `weekly` 의 사진
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+  photo(fig, me, club, 'cr-photo-dots');
+```
+
+```js 바꿈
+  photo(ui, fig, me, club, 'cr-photo-dots');
+```
+
+### G3-42 `src/ui/screens/career_news.js` `build`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      (a.fmt === 'N0' ? flyer : weekly)(desk, a, who, club);
+```
+
+```js 바꿈
+      (a.fmt === 'N0' ? flyer : weekly)(ui, desk, a, who, club);
+```
+
+### G3-43 `src/ui/screens/career_prematch.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, crest, kitOf, luma } from '../career_art.js';
+```
+
+```js 바꿈
+import { face, crest, luma } from '../career_art.js';
+```
+
+### G3-44 `src/ui/screens/career_prematch.js` `build` 의 다섯 얼굴
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+        c.appendChild(bust(d.look, kitOf(me), { build: d.build }));
+```
+
+```js 바꿈
+        c.appendChild(face(ui, d, me));
+```
+
+### G3-45 `src/ui/screens/career_create.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, figure, kitOf, crest, swatch, shirt, s } from '../career_art.js';
+```
+
+```js 바꿈
+import { bust, face as faceOf, person, kitOf, crest, swatch, shirt, s } from '../career_art.js';
+```
+
+### G3-46 `src/ui/screens/career_create.js` `import` 의 `buildOf`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+bodyId, buildOf, attrSources,
+```
+
+```js 바꿈
+bodyId, attrSources,
+```
+
+### G3-47 `src/ui/screens/career_create.js` `stage`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+function stage(parent, d, club) {
+```
+
+```js 바꿈
+function stage(ui, parent, d, club) {
+```
+
+### G3-48 `src/ui/screens/career_create.js` `stage` 의 `draw`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+    fig.textContent = '';
+    fig.appendChild(figure(x.look, kitOf(c), { h: x.h, build: buildOf(x.h, x.w) }));
+```
+
+```js 바꿈
+    fig.replaceChildren(person(ui, { ...x, look: { ...x.look } }, c, { prev: fig.firstChild }));
+```
+
+### G3-49 `src/ui/screens/career_create.js` `step`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      const draw = stage(body, d, opts.club);
+```
+
+```js 바꿈
+      const draw = stage(ui, body, d, opts.club);
+```
+
+### G3-50 `src/ui/screens/career_create.js` `startScreen` 의 세 사람
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+        row.appendChild(figure(x.look, kitOf(null), { h: x.h, build: buildOf(x.h, x.w), ruler: false }));
+```
+
+```js 바꿈
+        row.appendChild(person(ui, x, null, { ruler: false }));
+```
+
+### G3-51 `src/ui/screens/career_create.js` `startScreen` 의 빠른 시작
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+        c.appendChild(bust(p.look, kitOf(null), { build: buildOf(p.h, p.w) }));
+```
+
+```js 바꿈
+        c.appendChild(faceOf(ui, p, null));
+```
+
+### G3-52 `src/ui/screens/career_create.js` `playerCard`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+export function playerCard(parent, p) {
+```
+
+```js 바꿈
+export function playerCard(ui, parent, p) {
+```
+
+### G3-53 `src/ui/screens/career_create.js` `playerCard` 의 얼굴
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+  face.appendChild(bust(p.look, kitOf(p.club), { build: buildOf(p.h, p.w) }));
+```
+
+```js 바꿈
+  face.appendChild(faceOf(ui, p, p.club));
+```
+
+### G3-54 `src/ui/screens/career_create.js` `cardStep`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      playerCard(body, { ...d, attr,
+```
+
+```js 바꿈
+      playerCard(ui, body, { ...d, attr,
+```
+
+### G3-55 `src/ui/screens/career_create.js` `clubStep` 의 `stage`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      const draw = stage(body, d, getClub(pick));
+```
+
+```js 바꿈
+      const draw = stage(ui, body, d, getClub(pick));
+```
+
+### G3-56 `src/ui/screens/career_create.js` `lookRows` 의 머리
+
+왜: 고를 수 있는 머리가 열둘이다. 수는 표(create.look.hair)에서 읽는다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+  row('hair', t('career.look.hair'), list(6).map(
+```
+
+```js 바꿈
+  row('hair', t('career.look.hair'), list(CB.create.look.hair).map(
+```
+
+### G3-57 `src/ui/kitx.js` `swatches`
+
+왜: 고르는 칸이 아홉을 넘으면 두 줄로 놓는다. 한 줄에 열둘이면 태블릿에서 칸의 폭이 33 px 이라 손가락으로 누르기 좁다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+  const list = el('div', 'cr-sw-list', row);
+```
+
+```js 바꿈
+  if (options.length > 9) row.classList.add('cr-sw-two');
+  const list = el('div', 'cr-sw-list', row);
+```
+
+### G3-58 `css/career.css` `두 줄로 놓는 견본`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```css 지금
+.cr-sw-face svg { width: auto; height: 100%; flex: 0 0 auto; }
+```
+
+```css 바꿈
+.cr-sw-face svg { width: auto; height: 100%; flex: 0 0 auto; }
+.cr-sw-two { flex-grow: 1.75; }
+.cr-sw-two .cr-sw-list { display: grid; grid-template-columns: repeat(6, minmax(0, calc(86 * var(--u)))); gap: var(--s6) var(--s8); }
+.cr-sw-two .cr-sw-cell { height: calc(50 * var(--u)); }
+```
+
+### G3-59 `css/career.css` `두 줄로 놓는 견본 (손가락)`
+
+왜: 칸의 높이 42 px 규칙이 뒤에 있어서 두 줄이 넘친다. 폭이 60 px 을 넘으므로 높이를 조금 줄여도 누르기 쉽다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```css 지금
+  .cr-sw-cell, .cr-sw-color { height: 42px; }
+```
+
+```css 바꿈
+  .cr-sw-cell, .cr-sw-color { height: 42px; }
+  .cr-sw-two .cr-sw-cell { height: clamp(30px, 6.6vh, 42px); }
+```
+
+### G3-60 `src/ui/screens/career_post.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, crest, kitOf } from '../career_art.js';
+```
+
+```js 바꿈
+import { face as faceOf, crest } from '../career_art.js';
+```
+
+### G3-61 `src/ui/screens/career_post.js` `import` 의 `buildOf`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { buildOf } from '../../career/attrs.js';
+import { need } from
+```
+
+```js 바꿈
+import { need } from
+```
+
+### G3-62 `src/ui/screens/career_post.js` `build` 의 얼굴
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      face.appendChild(bust(st.me.look, kitOf(me), { build: buildOf(st.me.h, st.me.w) }));
+```
+
+```js 바꿈
+      face.appendChild(faceOf(ui, st.me, me));
+```
+
+### G3-63 `src/ui/screens/career_slots.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, kitOf, crest, figure } from '../career_art.js';
+```
+
+```js 바꿈
+import { face, kitOf, crest, figure } from '../career_art.js';
+```
+
+### G3-64 `src/ui/screens/career_slots.js` `import` 의 `buildOf`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { buildOf } from '../../career/attrs.js';
+import { defaultDraft }
+```
+
+```js 바꿈
+import { defaultDraft }
+```
+
+### G3-65 `src/ui/screens/career_slots.js` `build` 의 얼굴
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+          if (k) pic.appendChild(bust(k.look, kitOf(club), { build: buildOf(k.h, k.w) }));
+```
+
+```js 바꿈
+          if (k) pic.appendChild(face(ui, k, club));
+```
+
+### G3-66 `src/ui/screens/career_season_end.js` `import`
+
+왜: 사진이 앉는 흉상으로 바꾼다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { bust, crest, kitOf, PAINT, s } from '../career_art.js';
+```
+
+```js 바꿈
+import { face, crest, PAINT, s } from '../career_art.js';
+```
+
+### G3-67 `src/ui/screens/career_season_end.js` `import` 의 `buildOf`
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+import { buildOf } from '../../career/attrs.js';
+import { standings,
+```
+
+```js 바꿈
+import { standings,
+```
+
+### G3-68 `src/ui/screens/career_season_end.js` `build` 의 얼굴
+
+왜: 위와 같다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```js 지금
+      hero.appendChild(bust(st.me.look, kitOf(me), { build: buildOf(st.me.h, st.me.w) }));
+```
+
+```js 바꿈
+      hero.appendChild(face(ui, st.me, me));
+```
+
+### 넣은 뒤에 보는 것 (G3)
+
+TBD
+
+<!-- generic-fix 끝 -->

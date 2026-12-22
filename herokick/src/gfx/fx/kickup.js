@@ -82,7 +82,7 @@ export function kickUp(fx, ev, m, type, wetIn) {
   const t = ev.type;
   if (t !== 'step' && t !== 'jump' && t !== 'land' && t !== 'swing' && t !== 'tackle' && t !== 'kick' && t !== 'ballBounce') return;
   if (t === 'swing' && ev.kind !== 'slide') return;
-  if (t === 'tackle' && ev.result === 'whiff') return;
+  if (t === 'tackle' && (ev.result === 'whiff' || (ev.how !== undefined && ev.how !== 'slide'))) return;   // 서서 뺏기 · 어깨 싸움은 땅을 쓸지 않는다
   let wet;
   if (wetIn === 0 || wetIn === 1) wet = wetIn === 1;            // marks.onEvent already ran the band test (or the pitch has none)
   else { const stage = fx.ctx && fx.ctx.stage; wet = stage && typeof stage.surfaceAt === 'function' ? stage.surfaceAt(ev.x, ev.z) === 1 : false; }

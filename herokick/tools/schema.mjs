@@ -436,6 +436,7 @@ function checkCfg(K, cfg, mock) {
   if (K.obj('cfg.options', cfg.options)) {
     K.num('cfg.options.kiSpeed', cfg.options.kiSpeed);
     K.oneOf('cfg.options.replay', cfg.options.replay, ['off', 'goal', 'goalSave']);
+    if (cfg.options.saveReplay !== undefined || !mock) K.bool('cfg.options.saveReplay', cfg.options.saveReplay);
     if (cfg.options.recvAssist !== undefined || !mock) K.oneOf('cfg.options.recvAssist', cfg.options.recvAssist, RECV_ASSISTS);
     if (cfg.options.flightSlow !== undefined || !mock) K.oneOf('cfg.options.flightSlow', cfg.options.flightSlow, FLIGHT_SLOWS);
   }

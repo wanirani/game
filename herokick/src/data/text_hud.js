@@ -1,27 +1,50 @@
-// src/data/text_hud.js — 경기 HUD 의 단추 안내 · 패스 꼬리표 · 첫 경기 안내 글 (FOOTBALL2 부록 B.4, S5). ui/hudhelp.js 만 들여온다.
+// src/data/text_hud.js — 경기 HUD 의 단추 안내 · 패스 꼬리표 · 태클 · 필살기 안내 · 첫 경기 안내 글 (FOOTBALL2 부록 B.4, PLAY3 2.9). ui/hudhelp.js 만 들여온다.
 // 화면 글자는 보통 src/ui/text.js 에 두지만, 이 글자들은 타이틀에서 받지 않아도 되므로(17.4절 1.2 MB 예산) 쓰는 모듈이
 // 들여올 때 text.js 의 addText 로 더한다. 열쇠 · 쓰임은 text.js 와 같다 (t · tk 로 읽는다).
+// 첫 경기 안내의 차례는 ui/cuelook_hud.js 의 tips.order. 한 줄을 150틱(2.5초) 보이므로 짧게 쓴다.
 
 export const HUD_TEXT = Object.freeze({
   'hint.lob': '로빙',
   'hint.cross': '크로스',
-  'hint.through': '스루 패스',
-  'hint.firm': '센 패스',
+  'hint.through': '스루',
+  'hint.firm': '강한 패스',
   'hint.slide': '슬라이딩',
   'hint.run': '달리기',
   'hint.switch': '전환',
   'hint.ultReady': '궁극기',
   'hint.special': '필살기',
-  'tip.move': '{MOVE}로 움직입니다',
-  'tip.pass': '패스 {A}, 로빙 {LOB}, 스루 패스 {THR}',
-  'tip.pass.classic': '패스 {A} (길게 누르면 멀리), 로빙 {LOB}, 스루 패스 {THR}',
+
+  // 화면 밖의 받을 동료 · 필살 수비의 거리
+  'cue.dist': '{n} m',
+  'cue.far': '상대까지 {n} m, 더 가까이',
+  // 필살기가 나가지 않은 까닭 (DENY_REASONS)
+  'cue.deny.ki': '기력이 모자라요',
+  'cue.deny.range': '상대가 멀어요. 더 가까이',
+  'cue.deny.zone': '상대 진영에서 쓸 수 있어요',
+  'cue.deny.state': '지금 자세로는 못 써요',
+  'cue.deny.busy': '다른 필살기가 나가는 중',
+  'cue.deny.kickoff': '킥오프 직후에는 못 써요',
+  'cue.deny.none': '쓸 필살기가 없어요',
+
+  'tip.move': '움직이기: {MOVE}',
+  'tip.pass': '패스 {A}, 로빙 {LOB}, 스루 {THR}. 파란 표시가 받을 동료',
+  'tip.pass.classic': '패스 {A} (길게 누르면 로빙이나 스루). 파란 표시가 받을 동료',
   'tip.shoot': '슛 {B}: 누르고 있다가 금색 칸에서 떼면 강슛',
-  'tip.sprint': '달리기: {RUN} 달립니다. 체력이 줄어요',
+  'tip.cross': '골문 옆에서 {LOB}를 누르면 크로스, 고리가 금색일 때 {B}로 헤딩',
+  'tip.cross.classic': '골문 옆에서 {A}를 길게 누르면 크로스, 고리가 금색일 때 {B}로 헤딩',
+  'tip.tackle.football': '수비할 때 {LOB} 슬라이딩, {B} 타격. 붉은 반원이 진해지면 닿아요',
+  'tip.tackle': '수비할 때 {B} 슬라이딩, {A} 타격. 붉은 반원이 진해지면 닿아요',
+  'tip.special': '기력이 차면 {S}로 필살기. 수비할 때는 상대 가까이에서 쓰세요',
+  'tip.sprint': '{RUN} 달립니다. 달리면 체력이 줄어요',
   'tip.switch': '수비할 때 {SW}로 선수 바꾸기',
   'tip.switch.football': '수비할 때 {A} 또는 {SW}로 선수 바꾸기',
   'tip.move.touch': '왼쪽 화면을 밀어 움직입니다',
-  'tip.pass.touch': 'A를 톡 치면 패스, 길게 누르면 로빙, 위로 밀면 스루 패스',
+  'tip.pass.touch': 'A를 톡 치면 파란 표시 동료에게 패스, 길게 누르면 로빙',
   'tip.shoot.touch': 'B를 누르고 있다가 금색 칸에서 떼면 강슛',
+  'tip.cross.touch': '골문 옆에서 A를 길게 누르면 크로스, 고리가 금색일 때 B로 헤딩',
+  'tip.tackle.touch': '수비할 때 A 슬라이딩, B 타격. 붉은 반원이 진해지면 누르세요',
+  'tip.tackle.touch.classic': '수비할 때 B 슬라이딩, A 타격. 붉은 반원이 진해지면 누르세요',
+  'tip.special.touch': '기력이 차면 S로 필살기. 수비할 때는 상대 가까이에서 쓰세요',
   'tip.sprint.touch': '달리기 단추를 누르거나 스틱을 끝까지 밀면 달립니다',
   'tip.switch.touch': '전환 단추로 선수 바꾸기',
 });

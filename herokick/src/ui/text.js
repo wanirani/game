@@ -524,6 +524,8 @@ export const TEXT = Object.freeze({
   'set.scheme.football': '축구게임식',
   'set.scheme.classic': 'WASD 이동식',
   'touch.run': '달리기',
+  'touch.holdLob': '길게 로빙',
+  'touch.holdCross': '길게 크로스',
   'set.camera': '카메라 거리',
   'set.camera.near': '가까이',
   'set.camera.normal': '기본',

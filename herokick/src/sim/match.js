@@ -28,7 +28,7 @@ const OPT = BALANCE.modes.options;
 const KI = BALANCE.ki;
 // ball: 경기 공 id (FOOTBALL2 6.1 — 모르는 id 는 실패가 아니라 기본 공). controlScheme: 사람 단추를 푸는 방식 (부록 B.5 — 없으면 'classic')
 const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug', 'ball', 'controlScheme'];
-const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow'];
+const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay'];
 const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
 const MODES = ['quick', 'cup', 'practice', 'demo'];
 const CUTINS = ['full', 'short', 'off'];
@@ -115,6 +115,7 @@ function normOptions(o) {
     golden: bool(src.golden, true, 'options.golden'),
     intro: bool(src.intro, true, 'options.intro'),
     replay: pick(src.replay, REPLAYS, 'goal', 'options.replay'),
+    saveReplay: bool(src.saveReplay, false, 'options.saveReplay'),   // 슈퍼세이브 뒤의 다시 보기 창 (specials/saveview.js) — 그림이 틀 수 있을 때만 켠다
     recvAssist: pick(src.recvAssist, RECV_ASSISTS, OPT.recvAssist, 'options.recvAssist'),   // 받기 도움 (PLAY3 2.1)
     flightSlow: pick(src.flightSlow, FLIGHT_SLOWS, OPT.flightSlow, 'options.flightSlow'),   // 필살 슛 비행 길이 (PLAY3 2.7)
   };
@@ -191,6 +192,7 @@ function makeCore(cfg) {
     dbgHits: [],
     dbgSpecial: null,
     dbgSave: -1,
+    superSave: null, // 마지막 슈퍼세이브 { gk, tick, simTick } (specials/saveview.js 가 다시 보기 창을 열고 비운다)
     // 이 경기 공의 물리 성격 (FOOTBALL2 6.1 · 6.2): cfg.ball 의 phys 를 경기 시작 때 한 번 담는다. physics.js 가 읽는다 (envOf · massScale).
     // 상태라 얼리지 않은 복사본 (직렬화 · 되감기에 그대로 — 명세의 Object.freeze 대신 0단계 계약대로)
     ballPhys: { ...getBall(cfg.ball).phys },

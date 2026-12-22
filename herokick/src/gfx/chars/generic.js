@@ -10,7 +10,7 @@ import * as THREE from '../three.js';
 import { peekGLB, canvasTexture } from '../gltf.js';
 import { buildPlaceholder, loadLooks, PH_BONE } from './placeholder.js';
 import { getClub } from '../../data/career/leagues.js';
-import { paintGeneric, normLook, FACES, ACC, SHIRT_FONT } from './generic_paint.js';
+import { paintGeneric, normLook, markOf, FACES, ACC, SHIRT_FONT } from './generic_paint.js';
 
 export const GENERIC_GLB = 'chars/generic.glb';
 export const GENERIC_UV = 'chars/generic_uv.json';
@@ -89,12 +89,15 @@ export const genericReady = () => !!kitOfParts;
 
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const bell = (v, c, w) => Math.exp(-((v - c) * (v - c)) / (2 * w * w));
-/** 얼굴형: 광대 · 턱의 너비와 턱의 길이. 머리 · 머리카락 · 수염 · 머리띠에 똑같이 걸어 틈이 생기지 않는다. 목 아래와 정수리는 그대로 */
+/** 얼굴형: 광대 · 턱의 너비, 턱의 길이, 코. 머리 · 머리카락 · 수염 · 머리띠에 똑같이 걸어 틈이 생기지 않는다. 목 아래와 정수리는 그대로 */
 function faceShape(pos, from, n, F) {
+  const [nw, nl, no] = F.nose;
   for (let i = from * 3, end = (from + n) * 3; i < end; i += 3) {
-    const y = pos[i + 1], z = pos[i + 2];
-    pos[i] *= 1 + F.cheek * bell(y, 1.632, 0.03) + F.jaw * bell(y, 1.578, 0.026);
-    pos[i + 1] = y - F.chin * smooth(1.622, 1.562, y) * smooth(1.468, 1.54, y) * smooth(-0.03, 0.045, z);
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+    const nose = smooth(0.027, 0.012, Math.abs(x)) * bell(y, 1.614, 0.013) * smooth(0.075, 0.095, z);
+    pos[i] = x * (1 + F.cheek * bell(y, 1.632, 0.03) + F.jaw * bell(y, 1.578, 0.026)) * (1 + (nw - 1) * 0.8 * nose);
+    pos[i + 1] = y - F.chin * smooth(1.622, 1.562, y) * smooth(1.468, 1.54, y) * smooth(-0.03, 0.045, z) - nl * nose;
+    pos[i + 2] = z + no * nose;
   }
 }
 
@@ -141,8 +144,8 @@ function bodyGeometry(look, gk, build) {
 
 /**
  * 일반 선수의 몸 한 벌 → { scene, skinned: SkinnedMesh, bones: Map<정규 이름, Bone> } (buildPlaceholder 와 같은 모양, 키 1.8 m).
- * look = 외형 값(8.1), kit = { primary, secondary, accent, pattern 0–3, crest }, role = 'GK' | 'FIELD' (골키퍼는 긴 소매 · 장갑 · 색 맞바꿈),
- * opts = { build 0.86–1.22 또는 'slim' | 'normal' | 'big', number, name(등의 로마자 이름), def(파일이 없을 때 대역 인형에 넘길 선수) }
+ * look = 외형 값(8.1), kit = { primary, secondary, accent, keeper?, pattern 0–3, crest }, role = 'GK' | 'FIELD' (골키퍼는 긴 소매 · 장갑 · 제 색 keeper, 없으면 색 맞바꿈),
+ * opts = { build 0.86–1.22 또는 'slim' | 'normal' | 'big', number, name(등의 로마자 이름), mark(얼굴의 작은 표시), def(파일이 없을 때 대역 인형에 넘길 선수) }
  */
 export function buildGeneric(look, kit, role, opts = {}) {
   if (!kitOfParts) return buildPlaceholder(opts.def || { build: opts.build, name: opts.name }, kit, role);
@@ -157,7 +160,7 @@ export function buildGeneric(look, kit, role, opts = {}) {
     byName.set(name, b); list.push(b);
   }
   const [w, h] = kitOfParts.uv.size;
-  const map = canvasTexture(w, h, (g) => paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name }));
+  const map = canvasTexture(w, h, (g) => paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name, mark: opts.mark || 0 }));
   const skinned = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ map, vertexColors: true, metalness: 0, roughness: 0.85 }));
   skinned.name = 'generic_body';
   skinned.frustumCulled = false;
@@ -176,20 +179,22 @@ export function buildGeneric(look, kit, role, opts = {}) {
 export function kitFor(def, colors) {
   const club = def && def.club ? getClub(def.club) : null;
   const c = colors || (club ? { primary: club.colors[0], secondary: club.colors[1], accent: club.colors[1] } : null);
-  return { primary: '#F2F2F2', secondary: '#8FA3C8', ...(c || {}), pattern: club ? club.pattern : 0, crest: club ? club.crest : null };
+  // 둘째 옷(원정에서 색이 겹칠 때)은 무늬가 없다: 뒤집힌 줄무늬가 겹치던 색을 도로 데려오지 않게
+  const first = !!club && (!c || String(c.primary).toLowerCase() === club.colors[0].toLowerCase());
+  return { primary: '#F2F2F2', secondary: '#8FA3C8', ...(c || {}), pattern: first ? club.pattern : 0, crest: club ? club.crest : null };
 }
 
 /** 같은 몸 · 같은 옷인지 가르는 열쇠 (배우 묶음과 초상이 함께 쓴다) */
 export function genericKey(def, colors, role) {
   const l = normLook(def.look), k = kitFor(def, colors);
-  return JSON.stringify([l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, k.pattern, k.crest, def.no, def.nameEn]);
+  return JSON.stringify([l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, role === 'GK' ? k.keeper || 0 : 0, k.pattern, k.crest, def.no, def.nameEn, markOf(def)]);
 }
 
 /** 선수 정의 → buildModel 의 결과와 같은 모양. 파일이 없으면 null (부르는 쪽이 대역 인형으로 간다). opts = { assets, colors, slotRole, warn } */
 export async function genericModel(def, opts = {}) {
   if (!(await loadGeneric(opts.assets))) return null;
   await loadLooks();
-  const b = buildGeneric(def.look, kitFor(def, opts.colors), opts.slotRole, { build: def.build, number: def.no, name: def.nameEn, def });
+  const b = buildGeneric(def.look, kitFor(def, opts.colors), opts.slotRole, { build: def.build, number: def.no, name: def.nameEn, mark: markOf(def), def });
   const tris = b.skinned.geometry.index.count / 3;
   if (tris > TRI_LIMIT && opts.warn) opts.warn('generic body over budget: ' + tris);
   return { model: b.scene, skinned: b.skinned, placeholder: true, generic: true, bones: b.bones, tris, reason: null, colors: opts.colors };

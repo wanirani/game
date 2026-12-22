@@ -152,6 +152,7 @@ export function createInput(ctx) {
   let scriptTick = 0;
   let lastDevice = 'kb';
   let attached = false;
+  let gestured = false;               // 사람이 화면이나 키를 만진 적이 있는가 (navigator.userActivation 이 없는 브라우저의 진동용)
   let pollId = 0;
 
   /** 경기가 (다시) 돌기 시작한다: 멈춘 동안 메뉴를 고르느라 누른 단추(J = 정하기, Space = 정하기 …)가
@@ -203,6 +204,7 @@ export function createInput(ctx) {
   function nav(dir) { if (bus) bus.emit('menu:nav', { dir }); }
 
   function onKeyDown(ev) {
+    gestured = true;
     const action = codeToAction.get(ev.code);
     const typing = isTypingTarget(ev.target);
     if (!typing && (action || navKeys[ev.code])) setLastDevice('kb');
@@ -221,7 +223,7 @@ export function createInput(ctx) {
 
   function onKeyUp(ev) { held.delete(ev.code); stale.delete(ev.code); }
   function onBlur() { held.clear(); stale.clear(); }
-  function onPointerDown(ev) { if (ev.pointerType === 'touch' || ev.pointerType === 'pen') setLastDevice('touch'); }
+  function onPointerDown(ev) { gestured = true; if (ev.pointerType === 'touch' || ev.pointerType === 'pen') setLastDevice('touch'); }
 
   /** 탭이 가려짐: 눌린 것 · 걸쇠를 모두 비운다. 돌아와서도 가려지기 전에 눌린 단추는 뗄 때까지 무시한다 */
   function onVisibility() {
@@ -468,7 +470,11 @@ export function createInput(ctx) {
       }
       return;
     }
-    try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(pattern); } catch { /* 진동 없음 */ }
+    // 사람이 화면을 한 번도 만지지 않았으면 부르지 않는다: 브라우저가 막고 콘솔에 경고를 남긴다 (시연 경기 · 터치의 첫 누름은 손을 떼야 '만짐' 으로 친다)
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    const ua = navigator.userActivation;
+    if (ua ? !ua.hasBeenActive : !gestured) return;
+    try { navigator.vibrate(pattern); } catch { /* 진동 없음 */ }
   }
 
   function setBindings(b) {

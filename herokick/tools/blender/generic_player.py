@@ -11,7 +11,8 @@ Same input, same bytes: no clock, no random numbers. The shapes live in three he
 What is in the GLB: one skeleton of 22 bones (names, order, places = src/gfx/chars/placeholder.js, rest rotations identity) and one
 skinned mesh per part. All parts carry the same attributes, so the game picks the parts of one player, mixes the build
 ('slim' or 'big' shape key), and merges them into ONE geometry: one draw call, one 512 x 256 texture.
-COLOR_0 is baked shade (ambient occlusion); the kit painter only paints flat colours and patterns.
+COLOR_0.rgb is baked shade (ambient occlusion); the kit painter only paints flat colours and patterns. COLOR_0.a scales the
+outline copy: 0 inside the face, along the hairline and on the moustache, 1 on the outer line of the body.
 """
 import argparse
 import hashlib
@@ -73,6 +74,8 @@ def bake_shade(parts):
                 if dist is not None:
                     hit += w * (1 - (dist / 0.35) ** 0.5 * 0.6)
             a[i] = 1 - hit / tot
+        for i, j in m.like.items():
+            a[i] = a[j]
         out[name] = a
     return out
 
@@ -107,7 +110,7 @@ def pack(m, shade):
     i8 = lambda a: np.clip(np.round(a * 127), -127, 127).astype(np.int8)
     pad = lambda a: np.concatenate([a, np.zeros((len(a), 1), a.dtype)], 1)
     out = {'pos': P[vi, 0].astype('<f4'), 'nor': pad(i8(N[vi, 0])), 'uv': np.clip(np.round(uv * 65535), 0, 65535).astype('<u2'),
-           'col': np.concatenate([np.round(rgb * 255).astype(np.uint8), np.full((len(vi), 1), 255, np.uint8)], 1), 'joints': J, 'weights': W, 'idx': np.array(tri, '<u2')}
+           'col': np.concatenate([np.round(rgb * 255).astype(np.uint8), np.array([[round(255 * m.line.get(int(v), 1.0))] for v in vi], np.uint8)], 1), 'joints': J, 'weights': W, 'idx': np.array(tri, '<u2')}
     if np.abs(P[:, 1:] - P[:, :1]).max() > 1e-6:
         out['morph'] = [(pad(np.round((P[vi, b] - P[vi, 0]) * 32767).astype('<i2')), pad(i8(N[vi, b] - N[vi, 0]))) for b in (1, 2)]
     return out
@@ -221,7 +224,7 @@ def uv_doc(parts, packs):
             'tris': tris, 'tris_field': fixed(FIELD), 'tris_keeper': fixed(KEEPER),
             'note': '머리 조각은 꼭 하나 (1 = 빡빡머리). 정수리의 살은 잘려 있다. 머리띠는 짧은 머리 위에 겹쳐 쓴다',
         },
-        'vertex_color': 'COLOR_0 = 구운 그늘 (선형). 재질의 vertexColors 를 켠다. 질감에는 그늘을 다시 칠하지 않는다',
+        'vertex_color': 'COLOR_0 의 rgb = 구운 그늘 (선형). 재질의 vertexColors 를 켠다. 질감에는 그늘을 다시 칠하지 않는다. a = 외곽선 껍데기의 두께 배율 (얼굴 안쪽 · 머리선 · 콧수염은 0). 불투명 재질은 a 를 읽지 않는다',
     }
 
 
@@ -239,7 +242,7 @@ def verify(parts, packs):
         for b in range(3):
             bad = 0
             for t in m.tris():
-                if any(v[0] in m.inner for v in t):                    # linings: hem normals look outwards on purpose
+                if any(v[0] in m.inner or v[0] in m.lean for v in t):  # linings and locks: their normals look outwards on purpose
                     continue
                 a, c, d = (P[v[0], b] for v in t); n = np.cross(c - a, d - a); area = np.linalg.norm(n)
                 if area > 2e-7 and n @ (N[t[0][0], b] + N[t[1][0], b] + N[t[2][0], b]) / (3 * area) < -0.2:

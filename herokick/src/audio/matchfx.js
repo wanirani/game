@@ -105,9 +105,9 @@ class MatchFx {
     if (lv >= 1) this.crowd.swell((T.crowd ?? 0.55) * (lv >= 2 ? 1 : 0.6), T.crowdSec ?? 0.6);
     if (lv >= 2 && this._dir && this._dir.golden < 0) {
       const now = this.ac.currentTime;
-      const g = dB(T.heartDb ?? -18);
+      const g = dB(T.heartDb);
       const out = this.mix.input.sting;
-      const step = 1 / (T.heartHz ?? 1.6);
+      const step = 1 / T.heartHz;
       for (let i = 0; i < 2; i++) {
         const t = now + 0.04 + i * step;
         tone(this.ac, out, t, { f0: 66, f1: 46, glide: 0.08, attack: 0.008, decay: 0.14, gain: g });
@@ -405,6 +405,8 @@ class MatchFx {
       case 'gauge': this._gauge(ev); break;
       case 'specialDenied': if (this._humanTeam(this._teamOf(ev.by))) this.play('denied'); break;
       case 'special': this._special(ev, this.match); break;
+      case 'specialResult': this._result(ev); break;
+      case 'tackle': if ((ev.result === 'clean' || ev.result === 'ball') && this._humanTeam(this._teamOf(ev.by))) this.play('tackle_win', { ...at(), delay: 0.05 }); break;
       case 'summon': if (ev.stage) this.play('summon_' + ev.stage, at()); break;
       case 'clash': this._clash(ev); break;
       case 'clashMash': this.play('clash_mash', { gain: 0.7, pitch: 1 + clamp(ev.count || 0, 0, 30) * 0.01 }); break;
@@ -501,7 +503,7 @@ class MatchFx {
       this.duck(DUCK.cutin, len + 0.2);
       this._voice(ev.by, 'shout', 0.12, ev.id);
     } else if (ev.phase === 'windup') {
-      this.play('sp_windup', this._pos(ev));
+      this.play(ev.kind === 'defense' ? 'sp_tell' : 'sp_windup', this._pos(ev));
     } else if (ev.phase === 'impact' && (!ev.victims || ev.victims.length === 0) && ev.what !== 'player') {
       this.play(elementName('sp_hit', specialElement(ev)), { ...this._pos(ev), gain: 0.8 });
     }
@@ -516,6 +518,13 @@ class MatchFx {
     } else if (ev.stage === 'result' && CLASH_CALL[ev.result]) {
       this.voice.announce(CLASH_CALL[ev.result], { delay: 0.35, force: true });
     }
+  }
+
+  /** 수비 필살기 · 특수 세이브의 결과 (PLAY3 2.8): 사람에게 좋은 일이면 오르고 나쁜 일이면 처진다. 알림의 색(ui/cuelook.js resultLook 의 good)과 같은 갈래다 */
+  _result(ev) {
+    if (ev.kind !== 'defense' && ev.kind !== 'save') return;       // 공격 필살기의 끝은 골 · 선방의 소리가 말한다
+    const side = this._humanSide(), foe = side >= 0 && ev.team !== side;
+    this.play(foe === !!ev.ok ? 'sp_lose' : ev.kind === 'save' ? 'sp_save' : 'sp_win', { ui: true, gain: foe ? 0.7 : 1 });
   }
 
   _prompt(ev) {

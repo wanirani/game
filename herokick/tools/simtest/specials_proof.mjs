@@ -10,8 +10,11 @@
 //   E  격돌 감사 — 필살 슛 넷(blast · curve · vanish · drop)과 필살 세이브 여덟(punch · wall · catch · time 각 둘) × 상대 7팀 × 8번,
 //      경기마다 다른 시드: 모든 격돌의 G 를 9.7 · 9.8 의 식으로 다시 계산하고(위치 · 역동작은 공 · 골키퍼 · 가짜 자리의 z 에서),
 //      결과가 확률의 받침 안에 있는지(9.8 의 바꿔 쓰기 포함), 골 수가 Σ 골 확률과 통계적으로 맞는지
+//   F  필살 수비 규칙 (PLAY3 2.8) — 사람의 기력 비용 0.7 과 컴퓨터의 1, 범위 밖 거부(기력을 쓰지 않는다), 안내 칸 dOk · dCost · dWhy · dDist,
+//      방벽의 자리 · 탈취 · 결과, 끌어당김의 힘 비교 없음, 필살 슛 앞의 방벽(weaken)
 //
-// 식의 값은 문서의 숫자를 그대로 적었다(BALANCE 와 다르면 그 자체가 실패로 나온다).
+// 식의 값은 문서의 숫자를 그대로 적었다(BALANCE 와 다르면 그 자체가 실패로 나온다). PLAY3 가 바꾼 값(세이브 보너스 · 골 확률의 goalFrom ·
+// 컷인 길이 · 빠르기 상한 · 숨는 틱 · 결과의 멈춤)은 그 스펙 3.3 대로 BALANCE 에서 읽는다.
 
 import { loadData, listTeams, resolveTeam, heroSpecials, getSpecial, BALANCE } from '../../src/data/index.js';
 import { makeSim } from '../../src/sim/core.js';
@@ -89,7 +92,10 @@ function trace(id, { seed = 1, full = false, away = null, maxTicks = 1500, tail 
 
 /** GDD 9.7 의 위치 항: 공이 지나는 z 와 골키퍼 z 의 차. */
 function posBonus(dz) { return dz <= 0.9 ? 6 : dz <= 2.2 ? 0 : -10; }
-const TIMING = { perfect: 12, good: 5, ok: 0, miss: -10 };          // GDD 9.7 표
+const TIMING = BALANCE.special.gkPrompt.bonus;                     // PLAY3 2.8 (GDD 9.7 의 표를 바꿨다)
+const GOAL0 = BALANCE.special.clash.goalFrom;                      // PLAY3 2.10-4: −8 → −3
+const FLT = BALANCE.special.flight;                                // PLAY3 2.7: 빠르기 상한 · 숨는 틱 · 결과의 멈춤
+const CUTIN = BALANCE.special.cutin;
 const MATCHUP = {                                                  // GDD 9.8 표
   wall: { blast: 8, giant: 8, ground: 8, drop: -8, vanish: -8, curve: -8 },
   catch: { giant: -6 },
@@ -110,7 +116,7 @@ function resultAllowed(result, delta, saveArch, shotArch, ult) {
     const pg = clamp(delta / 20, 0, 1);
     return { ok: (result === 'goal' && pg > 0) || (result === 'parry' && pg < 1), pGoal: pg, pCatch: 0 };
   }
-  const pGoal = clamp((delta + 8) / 28, 0, 1);
+  const pGoal = clamp((delta - GOAL0) / 28, 0, 1);
   const pCatch = clamp((-delta - 2) / 18, 0, 1);
   const pParry = 1 - pGoal - pCatch;
   // 원래 결과 r 이 나올 수 있는가 → 고쳐 쓰는 규칙(9.7 · 9.8)을 거쳐 result 가 되는가
@@ -202,8 +208,8 @@ console.log('A  스파르타쿠스 「베수비오 분화탄」 vesuvius_bomb �
     const base = powerBase(66, d, shooter.stats.shot, 'blast', false, R ? R.charge : 0);
     check('위력 S = 66·f(d) + 1.5·(슛 − 5) + 기 모으기 ± 6 (GDD 9.2)', Math.abs(rel.power - base) <= 6 + 1e-9, `d ${f3(d)} m, 식 ${f3(base)}, S ${f3(rel.power)}`);
     check('목표점: 골라인 위, 높이 aimY 1.2, 골키퍼 반대쪽 |z| = 1.8 (GDD 9.2 중립 조준)', near(Math.abs(Tg.x), L) && near(Tg.y, 1.2) && near(Math.abs(Tg.z), 1.8));
-    // 4 비행: 직선 P(s) = p0 + (T − p0)s, 속도 34 + 0.1·66 = 40.6 m/s (세계 시간)
-    const v = 34 + 0.10 * 66;
+    // 4 비행: 직선 P(s) = p0 + (T − p0)s, 속도 34 + 0.1·66 = 40.6 → 상한 34 m/s (세계 시간)
+    const v = Math.min(34 + 0.10 * 66, FLT.cap);
     const len3 = Math.hypot(Tg.x - Pc.x, Tg.y - Pc.y, Tg.z - Pc.z);
     let t = 0; let maxPath = 0; let maxLine = 0; let n = 0;
     const dir = Math.sign(Tg.x);
@@ -219,7 +225,7 @@ console.log('A  스파르타쿠스 「베수비오 분화탄」 vesuvius_bomb �
       if (i < cs._row) { maxPath = Math.max(maxPath, Math.abs(along - s * len3)); n++; }
     }
     check('비행: 공은 언제나 Pc → T 직선 위 (blast, GDD 9.3)', maxLine < 1e-6, `직선에서 최대 ${maxLine.toExponential(2)} m`);
-    check('비행 속도: 개체 시간으로 40.6 m/s (34 + 0.10·power), 히트스톱 동안 멈춤', maxPath < 1e-6, `${n} 틱, 최대 오차 ${maxPath.toExponential(2)} m`);
+    check(`비행 속도: 개체 시간으로 ${v} m/s (34 + 0.10·power 를 상한 ${FLT.cap} 으로), 히트스톱 동안 멈춤`, maxPath < 1e-6, `${n} 틱, 최대 오차 ${maxPath.toExponential(2)} m`);
     const hitsP = T.evs.filter((e) => e.type === 'special' && e.id === 'vesuvius_bomb' && e.phase === 'impact' && e.what === 'player');
     let prev = rel.power; let lossOk = true;
     for (const e of hitsP) { if (!near(prev - e.powerLeft, 5, 1e-9)) lossOk = false; prev = e.powerLeft; }
@@ -252,7 +258,7 @@ console.log('A  스파르타쿠스 「베수비오 분화탄」 vesuvius_bomb �
         `수비 ${gk.stats.defense}, 위치 ${pos}, 난수 ${f3(P.noise)} → G ${f3(G)}`);
       const delta = Sc - G;
       const al = resultAllowed(cr.result, delta, cs.saveId ? getSpecial(cs.saveId).archetype : null, 'blast', false);
-      check('Δ = S − G 이고 결과가 확률의 받침 안 (골 clamp((Δ+8)/28) · 캐치 clamp((−Δ−2)/18))',
+      check('Δ = S − G 이고 결과가 확률의 받침 안 (골 clamp((Δ − goalFrom)/28) · 캐치 clamp((−Δ−2)/18))',
         near(cr.delta, delta, 1e-9) && al.ok, `S ${f3(Sc)} − G ${f3(G)} = Δ ${f3(delta)} → 골 ${(al.pGoal * 100).toFixed(0)}% · 캐치 ${(al.pCatch * 100).toFixed(0)}% → ${cr.result}`);
       const want = { catch: 'catch', goal: 'goal', parry: 'parry', deadDrop: 'catch', reflect: 'parry', perfectReflect: 'parry' }[cr.result];
       const follow = cr.result === 'goal' ? T.find((e) => e.type === 'goal' && e.special === 'vesuvius_bomb')
@@ -351,20 +357,21 @@ console.log('\nC  「트로이 목마의 선물」 trojan_horse_gift — vanish 
     const vEnd = { x: p0.x + ((Tg.x - p0.x) / fd) * visLen, z: p0.z + ((fake - p0.z) / fd) * visLen };
     const tVis = (visLen / 30) * 60;
     const Rp = { x: dir * (L - 5.5), z: fake * 0.5 };
-    const vB = 38 + 0.10 * 72;
+    const vB = Math.min(38 + 0.10 * 72, FLT.cap);
+    const HID = 10 + FLT.hidden;                          // 흐려짐 10 + 숨음
     let t = 0; let maxVis = 0; let hidOk = true; let maxFin = 0; let nVis = 0; let nHid = 0; let nFin = 0; let firstFin = null;
     for (let i = rel._row + 1; i < cs._row; i++) {
       const r = T.rows[i];
       t += r.ball.ts;
-      const hidExp = t >= tVis + 10 && t < tVis + 34;
+      const hidExp = t >= tVis + 10 && t < tVis + HID;
       if (r.ball.hidden !== hidExp) hidOk = false;
       if (hidExp) nHid++;
       if (t < tVis) {
         const k = t / tVis;
         maxVis = Math.max(maxVis, Math.hypot(r.ball.x - lerp(p0.x, vEnd.x, k), r.ball.z - lerp(p0.z, vEnd.z, k)));
         nVis++;
-      } else if (t >= tVis + 34) {
-        const dist = (vB * (t - tVis - 34)) / 60;
+      } else if (t >= tVis + HID) {
+        const dist = (vB * (t - tVis - HID)) / 60;
         const L3 = Math.hypot(Tg.x - Rp.x, Tg.y - 1, Tg.z - Rp.z);
         const k = dist / L3;
         const ex = lerp(Rp.x, Tg.x, k); const ey = lerp(1, Tg.y, k); const ez = lerp(Rp.z, Tg.z, k);
@@ -374,8 +381,8 @@ console.log('\nC  「트로이 목마의 선물」 trojan_horse_gift — vanish 
       }
     }
     check(`보이는 구간: 가짜 목표 z = ${fake} 쪽으로 max(0.3·d, 4 m) = ${f3(visLen)} m, 속도 30 m/s`, nVis > 0 && maxVis < 1e-6, `${nVis} 틱, 최대 오차 ${maxVis.toExponential(2)} m`);
-    check('사라짐 10 틱 → 숨음 24 틱: ball.hidden 이 정확히 비행 시간 [tVis + 10, tVis + 34) 에만 켜진다', hidOk && nHid >= 23 && nHid <= 25, `숨은 틱 ${nHid}`);
-    check(`나타나는 점: 골라인 5.5 m 앞 (x′ ${L - 5.5}), z = 가짜 z × 0.5 = ${fake * 0.5} 에서 T 까지 직선, 속도 38 + 0.1·72 = ${f3(vB)} m/s`,
+    check(`사라짐 10 틱 → 숨음 ${FLT.hidden} 틱: ball.hidden 이 정확히 비행 시간 [tVis + 10, tVis + ${HID}) 에만 켜진다`, hidOk && nHid >= FLT.hidden - 1 && nHid <= FLT.hidden + 1, `숨은 틱 ${nHid}`);
+    check(`나타나는 점: 골라인 5.5 m 앞 (x′ ${L - 5.5}), z = 가짜 z × 0.5 = ${fake * 0.5} 에서 T 까지 직선, 속도 38 + 0.1·72 를 상한으로 = ${f3(vB)} m/s`,
       nFin > 0 && maxFin < 1e-6, firstFin ? `처음 보인 틱 (${f3(firstFin.x)}, ${f3(firstFin.z)}), ${nFin} 틱, 최대 오차 ${maxFin.toExponential(2)} m` : '마지막 구간 없음');
     check(`임팩트 사건의 impact = 'freeze' (choreo.impact), 판정면에서 what = gk`, rel.impact === 'freeze' && impGk.impact === 'freeze' && impGk.tick === cs.tick);
     // 소환물: 준비 동작에 appear (C − f × 3.5), release 에 act, 끝에 leave (20.6)
@@ -425,8 +432,8 @@ console.log('\nD  「영원한 피라미드」 eternal_pyramid — save:time (cu
     seen[kind] = true;
     console.log(`  · 상대 ${away}: ${cs.shotId} 대 eternal_pyramid`);
     const shotCut = T.find((e) => e.type === 'special' && e.id === cs.shotId && e.phase === 'cutin');
-    check('양쪽 컷인이 차례로: 슛 컷인 54 → (준비 · 비행) → 세이브 컷인 42 → 연타 격돌 60 (10.3 · BRIEF 5.1)',
-      !!shotCut && !!cutS && shotCut.tick < cutS.tick && cutS.tick < cs.tick && cutS.len === 42 && cs.struggle === true && cs.len === 60,
+    check(`양쪽 컷인이 차례로: 슛 컷인 ${CUTIN.shot.first} → (준비 · 비행) → 세이브 컷인 ${CUTIN.save.first} → 연타 격돌 60 (10.3 · PLAY3 2.7)`,
+      !!shotCut && !!cutS && shotCut.len === CUTIN.shot.first && shotCut.tick < cutS.tick && cutS.tick < cs.tick && cutS.len === CUTIN.save.first && cs.struggle === true && cs.len === 60,
       `컷인 ${shotCut && shotCut.tick} / ${cutS && cutS.tick}, 격돌 ${cs.tick} len ${cs.len}`);
     const gk = T.m.players[cs.gk];
     const G = 72 + 2 * (gk.stats.defense - 5) + TIMING[S.grade] + P.mash[1] + P.noise;   // 위치 · 역동작 · 읽기 무시, 상성 없음 (9.8)
@@ -451,8 +458,8 @@ console.log('\nD  「영원한 피라미드」 eternal_pyramid — save:time (cu
         && shotEnd && shotEnd.reason === 'catch' && saveEnd && saveEnd.reason === 'done' && er.ball.owner === cs.gk && er.pl[cs.gk].state === 'gkHold');
       check('골키퍼는 정지 속을 걸어 공 앞까지 간다 (공과 0.6 m 안)', Math.hypot(er.pl[cs.gk].x - cs.x, er.pl[cs.gk].z - cs.z) < 0.6,
         `골키퍼 (${f3(er.pl[cs.gk].x)}, ${f3(er.pl[cs.gk].z)}), 공 (${f3(cs.x)}, ${f3(cs.z)})`);
-      check('격돌의 타격감(히트스톱 15)은 시간 정지가 끝난 뒤에 건다 (화면 있는 실행 = 없는 실행)',
-        T.rows.slice(endRow + 1, endRow + 16).every((r) => r.simTick === er.simTick) && T.rows[endRow + 16].simTick > er.simTick);
+      check(`결과를 멈춰 보여 주는 ${FLT.resultStop}틱은 시간 정지가 끝난 뒤에 건다 (화면 있는 실행 = 없는 실행)`,
+        T.rows.slice(endRow + 1, endRow + 1 + FLT.resultStop).every((r) => r.simTick === er.simTick) && T.rows[endRow + 1 + FLT.resultStop].simTick > er.simTick);
     } else {
       check('시간 정지는 캐치에만: 이 격돌 뒤에는 timestop 이 없다', !T.rows.slice(cr._row, cr._row + 50).some((r) => r.cine && r.cine.kind === 'timestop'));
     }
@@ -563,8 +570,117 @@ console.log('\nE  격돌 감사 — 필살기 12 × 상대 7팀 × 8번 (경기�
   check('위치 항 (0.9 m +6 / 2.2 m 0 / −10) 과 역동작 −8 이 공 · 골키퍼(또는 가짜 자리)의 z 와 맞다', posBad === 0, `틀림 ${posBad}`);
   check('모든 결과가 확률의 받침 안 (time: Δ ≤ 0 캐치, 그 밖: 골 · 캐치 · 쳐냄 + 9.8 의 바꿔 쓰기)', rBad === 0, `틀림 ${rBad}`);
   const sd = Math.sqrt(Math.max(varGoals, 1e-9));
-  check('골 수가 Σ clamp((Δ+8)/28) 와 통계적으로 맞다 (±3.5σ)', Math.abs(goals - expGoals) <= 3.5 * sd,
+  check(`골 수가 Σ clamp((Δ − ${GOAL0})/28) 와 통계적으로 맞다 (±3.5σ)`, Math.abs(goals - expGoals) <= 3.5 * sd,
     `시간 정지 아닌 격돌 ${nonTime} 번: 기대 ${expGoals.toFixed(1)} ± ${sd.toFixed(1)}, 실제 ${goals}`);
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+console.log('\nF  필살 수비 규칙 (PLAY3 2.8)');
+{
+  const DF = BALANCE.special.defense;
+  const COST = BALANCE.ki.cost.defenseSpecial;
+  /** 사람(human) 이 조종하는 시전자가 공 가진 상대에게서 dist m 떨어진 장면. s 를 press 번째 틱에 누른다. ki = 시전자의 기력 */
+  const scene = (id, { human = true, dist = 5, ki = 0.75, ticks = 200, stick = null, seed = 3, before = null } = {}) => {
+    const home = teamOf(id);
+    const away = TEAMS[(TEAMS.indexOf(home) + 1) % TEAMS.length];
+    const m = sim.createMatch({ home, away, pitch: 'grass', seed, headless: true, debug: true, humans: human ? [{ team: 0, device: 'script' }] : [{ team: 1, device: 'script' }], options: { autoSwitch: 'off' } });
+    const N = sim.neutralInput();
+    for (let i = 0; i < 400 && m.phase !== 'play'; i++) sim.step(m, [N]);
+    const p = m.players.find((q) => q.team === 0 && q.d.sp && q.d.sp.defense === id);
+    const c = m.players[8];
+    const spots = { 1: [-16, -8], 2: [-16, 8], 3: [-18, 4], 4: [-18, -4], 6: [12, -8], 7: [12, 8], 9: [14, 0] };
+    for (const k in spots) if (+k !== p.id) sim.debugScenario(m, { type: 'place', player: +k, x: spots[k][0], z: spots[k][1], yaw: 0 });
+    sim.debugScenario(m, { type: 'place', player: c.id, x: 2, z: 0, yaw: -Math.PI / 2 });
+    sim.debugScenario(m, { type: 'place', player: p.id, x: 2 - dist, z: 0, yaw: Math.PI / 2 });
+    sim.debugScenario(m, { type: 'give', player: c.id });
+    const T = m.teams[human ? 0 : 1];
+    for (const q of m.players) q.ctrl = -1;
+    const me = human ? p : c;
+    me.ctrl = T.human; T.ctrl = me.id;
+    sim.step(m, [N]);
+    for (const q of m.players) q.ki = 0;
+    p.ki = ki; m.protect = null;
+    if (before) before(m, p, c);
+    const out = { m, p, c, denied: [], res: [], evs: [], ki0: p.ki, hint: null };
+    for (let i = 0; i < ticks; i++) {
+      const cmd = sim.neutralInput();
+      if (human && i >= 1 && i < 4) cmd.s = true;
+      if (stick) { cmd.mx = stick[0]; cmd.mz = stick[1]; }
+      sim.step(m, [cmd]);
+      if (i === 0) out.hint = m.teams[0].hint ? { ...m.teams[0].hint } : null;
+      if (i === 4) out.ki1 = p.ki;
+      for (const e of m.events) {
+        out.evs.push({ ...e, at: i });
+        if (e.type === 'specialDenied' && e.by === p.id) out.denied.push(e.reason);
+        if (e.type === 'specialResult' && e.id === id) out.res.push({ ...e, at: i });
+      }
+    }
+    return out;
+  };
+  const ids = {};
+  for (const t of listTeams()) for (const sl of resolveTeam(t.id).slots) { const d = heroSpecials(sl.heroId).defense; if (d) (ids[d.archetype] ||= []).push(d.id); }
+  for (const arch of Object.keys(ids)) {
+    const id = ids[arch][0];
+    const a = scene(id);
+    check(`${arch} ${id}: 기력 0.75 의 사람이 5 m 앞의 상대에게 쓸 수 있다 (안내 dOk · dCost ${COST})`,
+      a.denied.length === 0 && a.res.length === 1 && a.hint && a.hint.s === 'spDefense' && a.hint.dOk === true && a.hint.dCost === COST && a.hint.dWhy === null && near(a.hint.dDist, 5, 0.6),
+      `거부 ${a.denied.join() || '없음'}, 결과 ${a.res.map((e) => e.result).join()}, 안내 ${a.hint && `${a.hint.s} ${a.hint.dOk} ${a.hint.dCost} ${a.hint.dWhy} ${f3(a.hint.dDist)}`}`);
+    check(`${arch}: 비용 ${COST} 만 쓴다`, near(a.ki0 - a.ki1, COST, 0.02), `${f3(a.ki0)} → ${f3(a.ki1)}`);
+    const poor = scene(id, { ki: 0.65, ticks: 20 });
+    check(`${arch}: 기력 0.65 면 거부 'ki'`, poor.denied.includes('ki') && poor.hint.dOk === false && poor.hint.dWhy === 'ki', `${poor.denied} / ${poor.hint && poor.hint.dWhy}`);
+    const far = scene(id, { dist: DF[arch].range + 3, ki: 1.5, ticks: 20 });
+    check(`${arch}: ${DF[arch].range + 3} m 밖이면 거부 'range', 기력은 그대로`, far.denied.includes('range') && far.ki1 >= far.ki0 - 1e-9 && far.hint.dWhy === 'range' && far.hint.dDist > DF[arch].range,
+      `${far.denied} ki ${f3(far.ki0)} → ${f3(far.ki1)}, dDist ${far.hint && f3(far.hint.dDist)}`);
+  }
+  // 컴퓨터는 1 칸 그대로
+  const aiM = scene(ids.freeze[0], { human: false, ki: 0.9, ticks: 1 });
+  const can = specials.canUseSpecial(aiM.m, aiM.p, 'defense');
+  check('컴퓨터가 조종하는 선수의 비용은 1 (기력 0.9 면 못 쓴다)', can.ok === false && can.reason === 'ki' && can.cost === 1, `${can.reason} ${can.cost}`);
+  // 끌어당김: 힘 10 의 상대, 수비 1 의 시전자
+  const pull = scene(ids.pull[0], { before: (m, p, c) => { c.stats.power = 10; p.stats.defense = 1; } });
+  check('pull: 힘 비교가 없다 (힘 10 대 수비 1 에서도 공을 뺏는다)', pull.res.length === 1 && pull.res[0].result === 'steal' && pull.res[0].victim === pull.c.id, pull.res.map((e) => e.result).join());
+  // 스틱을 반대쪽으로 밀고 써도 60° 안이면 상대를 겨냥한다
+  const slant = scene(ids.shock[0], { stick: [0.5, 0.86] });
+  check('스틱이 상대에게서 60° 벗어나도 상대를 겨냥한다', slant.res.length === 1 && slant.res[0].ok && slant.res[0].victim === slant.c.id, slant.res.map((e) => e.result).join());
+  // 방벽: 상대의 앞길에 서고, 닿은 상대는 넘어지고 공은 우리에게
+  const wall = scene(ids.wall[0]);
+  const w = wall.evs.find((e) => e.type === 'entSpawn' && e.entType === 'wall');
+  const r = wall.res[0];
+  const kd = wall.evs.find((e) => e.type === 'knockdown' && e.victim === wall.c.id);
+  check('wall: 상대와 시전자 사이에 서고, 닿은 상대가 넘어지고, 결과는 steal (victim = 그 상대) 하나', !!w && !!kd && wall.res.length === 1 && r.result === 'steal' && r.victim === wall.c.id,
+    `벽 ${w ? f3(w.x) : '-'} · 결과 ${wall.res.map((e) => `${e.result}@${e.at}`).join()}`);
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+console.log('\nG  슈퍼세이브 뒤의 다시 보기 창 (options.saveReplay, specials/saveview.js)');
+{
+  const V = BALANCE.special.saveReplay;
+  const run = (options, pressAt) => {
+    const m = sim.createMatch({ home: 'kor', away: 'fra', seed: 5, debug: true, humans: [{ team: 0, device: 'script' }], options });
+    const N = sim.neutralInput();
+    for (let i = 0; i < 900 && m.phase !== 'play'; i++) sim.step(m, [{ ...N, a: i % 30 === 0 }]);
+    for (let i = 0; i < 5; i++) sim.step(m, [N]);
+    const gk = m.players[5];
+    // 골키퍼 앞에 천천히 구르는 공 → 스스로 잡는다
+    for (const p of m.players) if (p !== gk) sim.debugScenario(m, { type: 'place', player: p.id, x: (p.team === 0 ? -1 : 1) * (4 + p.id), z: p.id % 2 ? 9 : -9, yaw: 0 });
+    sim.debugScenario(m, { type: 'ball', x: gk.x - 3 * m.teams[1].dir * -1, y: 0.11, z: gk.z, vx: -4 * m.teams[1].dir, vy: 0, vz: 0 });
+    for (let i = 0; i < 200 && gk.state !== 'gkHold'; i++) sim.step(m, [N]);
+    const held = gk.state;
+    m.core.superSave = { gk: gk.id, tick: m.tick, simTick: m.simTick };
+    let from = -1; let n = 0; let st0 = 0; let st1 = 0; const t0 = m.simTick;
+    for (let i = 0; i < 400; i++) {
+      const open = !!m.cine && m.cine.kind === 'replay';
+      sim.step(m, [{ ...N, a: open && m.cine.t + 1 === pressAt }]);
+      if (m.cine && m.cine.kind === 'replay' && m.cine.t > 0) { if (from < 0) { from = m.simTick - t0; st0 = m.simTick; } n++; st1 = m.simTick; }
+    }
+    return { held, from, n, still: st0 === st1 };
+  };
+  const on = run({ saveReplay: true }, -1);
+  check(`켬: 골키퍼가 공을 잡고 있으면 ${V.waitTicks}틱 뒤 ${V.ticks}틱의 창, 그동안 세계는 멈춘다`, on.held === 'gkHold' && on.from >= V.waitTicks && on.from <= V.waitTicks + 1 && on.n === V.ticks && on.still, JSON.stringify(on));
+  const sk = run({ saveReplay: true }, V.skipAfter + 5);
+  check(`${V.skipAfter}틱 뒤에 버튼을 누르면 끝난다`, sk.n === V.skipAfter + 5, `${sk.n} 틱`);
+  const off = run({}, -1);
+  check('기본(끔): 창이 없다', off.n === 0);
 }
 
 console.log(`\n${fail === 0 ? 'PASS' : 'FAIL'}  ${pass} 통과 / ${fail} 실패`);

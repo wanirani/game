@@ -50,7 +50,7 @@ async function doFlight() {
   const list = (v) => (v ? String(v).split(',') : null);
   const r = await runFlight({
     part: list(args.part), ids: list(args.ids), slow: args.slow || 'auto', seeds: +(args.seeds || 3), shotSeeds: +(args['shot-seeds'] || 5), root: args.root || null, size: args.size || null,
-    f9: args.f9 && args.f9 !== '0', f9Ids: list(args['f9-ids']), port: args.port ? +args.port : 0, out, quiet: !!args.quiet,
+    f9: args.f9 && args.f9 !== '0', f9Ids: list(args['f9-ids']), f14: args.f14 && args.f14 !== '0', f14Ids: list(args['f14-ids']), f14Seeds: +(args['f14-seeds'] || 1), port: args.port ? +args.port : 0, out, quiet: !!args.quiet,
   });
   sections.push({ mode: 'flight', title: 'flight — 날아가는 공의 화면 (PLAY3 3.2)', metrics: r.metrics, detail: r.detail, notes: r.notes, seconds: r.seconds, budgetSec: budget.flight });
 }

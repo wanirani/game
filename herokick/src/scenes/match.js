@@ -5,6 +5,7 @@
 import { createLoop } from '../core/loop.js';
 import { matchIntentFromParams, parseDoItem } from '../core/params.js';
 import { rotateStick } from '../core/input.js';
+import { cleanSetting } from '../core/save.js';
 import { loadSheets } from '../core/sheets.js';
 import { BALANCE } from '../data/index.js';
 
@@ -44,17 +45,20 @@ function infoOf(match, data) {
 }
 
 /**
- * 조작 방식 (FOOTBALL2 부록 B.5): 사람의 단추를 sim 이 어떤 뜻으로 풀지 cfg.controlScheme 에 넣는다 ('football' | 'classic').
- * 값은 장치 입력이 쓰는 방식(ctx.input.scheme = 주소 scheme= · 설정 controlScheme · 기본값)과 같다. 'script' 장치(수련의 시범)는
- * WASD 이동식 대본이라 'classic'. 계약과 다름: sim/match.js normalizeConfig 가 아직 이 칸을 받지 않아(모르는 칸은 Error)
- * createMatch 뒤 첫 step 전에 cfg 에 적는다 — sim 이 읽는 자리는 같다(시험 도구도 이렇게 쓴다). 이 칸을 받게 되면 config 로 넘기면 된다.
+ * 경기를 만들 설정에 이 기기의 것 셋을 얹는다.
+ *   controlScheme (FOOTBALL2 부록 B.5): 사람의 단추를 sim 이 어떤 뜻으로 풀지 ('football' | 'classic'). 장치 입력이 쓰는 방식(ctx.input.scheme =
+ *     주소 scheme= · 설정 · 기본값)과 늘 같아야 한다. 수련의 시범('script' 장치)도 같다 — 대본(ui/practice.js createDemo)이 경기의 방식을 보고 단추를 고른다.
+ *   options.recvAssist · flightSlow (PLAY3 2.1 · 2.7): 메뉴와 주소가 넣어 온다. 빠져 있으면(도전 모드처럼 의도를 스스로 만드는 곳) 설정에서 채운다.
  */
-function withScheme(match, ctx, intent) {
-  const humans = match.cfg && Array.isArray(match.cfg.humans) ? match.cfg.humans : [];
-  const scripted = humans.some((h) => h && h.device === 'script') || !!(intent && intent.context && intent.context.demo);
-  const scheme = scripted ? 'classic' : (ctx.input && ctx.input.scheme) || 'classic';
-  if (match.cfg && match.cfg.controlScheme !== scheme) match.cfg.controlScheme = scheme;
-  return match;
+function withScheme(config, ctx) {
+  const S = ctx.settings || {};
+  const o = config.options || {};
+  const from = (key) => o[key] ?? cleanSetting(key, S[key]) ?? BALANCE.modes.options[key];
+  return {
+    ...config,
+    controlScheme: (ctx.input && ctx.input.scheme) || config.controlScheme || 'classic',
+    options: { ...o, recvAssist: from('recvAssist'), flightSlow: from('flightSlow') },
+  };
 }
 
 /**
@@ -64,7 +68,7 @@ function withScheme(match, ctx, intent) {
  */
 function simDriver(ctx, sim, intent, hook = null) {
   let config = intent.config;
-  const make = () => withScheme(sim.createMatch(config), ctx, intent);
+  const make = () => sim.createMatch(withScheme(config, ctx));      // config 는 받은 그대로 둔다 — 다시 할 때 그때의 설정을 얹는다
   let match = make();
   if (hook) hook.begin(match);
   return {
@@ -413,7 +417,7 @@ function createSession(ctx, driver) {
     s.offs.push(ctx.bus.on('menu:nav', (ev) => { if (ev && ev.dir === 'pause') pauseFlow(); }));
     s.offs.push(ctx.bus.on('input:view', () => cycleView()));
     // 설정(일시정지 → 설정)에서 조작 방식을 바꾸면 이 경기의 단추 뜻도 바로 바꾼다 (장치 배치는 core/input.js 가 바꾼다)
-    s.offs.push(ctx.bus.on('input:scheme', () => { if (driver.kind === 'sim') withScheme(driver.match, ctx, driver.intent); }));
+    s.offs.push(ctx.bus.on('input:scheme', () => { if (driver.kind === 'sim') driver.match.cfg.controlScheme = ctx.input.scheme; }));
     s.loop = createLoop({
       tick, frame, fps: p.fps ?? 60,
       onError(err) { ctx.debug.fatal('core', err); },

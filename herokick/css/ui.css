@@ -153,9 +153,11 @@
 .ui-bust { --c1: var(--kit-blue); position: relative; flex: 0 0 auto; width: var(--s150); aspect-ratio: 342 / 512; }
 .ui-bust-win { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(135deg, var(--c1), var(--kit-ink)); box-shadow: inset 0 0 0 var(--s3) var(--kit-white); }
 .ui-bust.ui-got { background: linear-gradient(var(--kit-yellow) 0 0) 50% 91% / 86% 11% no-repeat; }
-.ui-bust.ui-got .ui-bust-win { inset: 5.4% 5% 20.3% 4.7%; box-shadow: none; }
+.ui-bust.ui-got .ui-bust-win { inset: 5.4% 5% 20.3% 4.7%; box-shadow: none; overflow: visible; }
 .ui-bust-win .ui-portrait { width: 100%; height: 100%; box-shadow: none; background: none; }
-.ui-bust-img, .ui-bust-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.ui-bust-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+/* 전신 그림(768x1024, 발이 그림의 아랫변)은 틀 앞에 선다: 발은 아래 막대 위에, 머리는 틀 위로 나온다 */
+.ui-bust-img { position: absolute; z-index: 1; left: -13%; bottom: -3.5%; width: 126%; aspect-ratio: 3 / 4; filter: drop-shadow(0 var(--s3) var(--s4) rgba(6, 10, 30, 0.55)); }
 .ui-bust-frame { pointer-events: none; }
 
 /* ── 로딩 · 막대 ── */
@@ -226,7 +228,7 @@
 .ui-ts-side::before { content: ""; position: absolute; inset: 0 var(--s40); z-index: -1; transform: skewX(var(--kit-skew)); background: linear-gradient(0deg, var(--kit-ink) calc(86 * var(--u)), var(--c1) 0); box-shadow: var(--kit-shadow-s); }
 .ui-ts-top { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 var(--s4) 0 var(--s12); }
 .ui-ts-right .ui-ts-top { flex-direction: row-reverse; padding: 0 var(--s12) 0 var(--s4); }
-.ui-ts .ui-bust { width: calc(142 * var(--u)); }
+.ui-ts .ui-bust { width: calc(148 * var(--u)); }
 .ui-ts .ui-crest-big { width: calc(124 * var(--u)); height: calc(124 * var(--u)); }
 .ui-ts-id { position: relative; z-index: 1; flex: 0 0 auto; margin-left: calc(-30 * var(--u)); display: flex; flex-direction: column; align-items: center; gap: var(--s5); }   /* 문장이 흉상 틀에 걸친다 */
 .ui-ts-right .ui-ts-id { margin: 0 calc(-30 * var(--u)) 0 0; }
@@ -487,7 +489,7 @@
   .ui-menu-list .ui-btn { width: auto; margin: 0; min-height: var(--mh-min); font-size: var(--s22); }
   .ui-menu-side { width: min(44%, calc(100% - 680 * var(--u))); bottom: calc(52 * var(--u)); padding-left: var(--s56); }
   .ui-menu-name { font-size: var(--s34); }
-  .ui-bust, .ui-ts .ui-bust { width: calc(120 * var(--u)); }
+  .ui-bust, .ui-ts .ui-bust { width: calc(106 * var(--u)); }
   .ui-crest-big, .ui-ts .ui-crest-big { width: calc(104 * var(--u)); height: calc(104 * var(--u)); }
   .ui-ts-name { font-size: calc(25 * var(--u)); }
   .ui-ts-id .ui-flag, .ui-lu-name { display: none; }     /* 낮은 화면: 국기와 영웅 이름을 접는다 (문장 · 팀 이름 · 역할은 남는다) */

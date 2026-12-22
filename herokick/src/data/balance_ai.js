@@ -62,10 +62,11 @@ export const BALANCE_AI = {
     // 상자 안으로 달려 들어가기 (§5.2 의 3): 공 가진 선수가 크로스 구역(x' ≥ triggerX, |z| ≥ triggerAbsZ) 또는 x' ≥ anyX.
     // 점은 팀 프레임 (z 는 공 쪽 = +). 공 가진 선수가 goX 앞이거나 크로스를 준비하면 달려 들어가고, 그 전에는 holdBack m 뒤에서 기다린다.
     box: {
-      triggerX: lineAt(0), triggerAbsZ: wideAt(6.5), anyX: lineAt(9), goX: lineAt(5), keepX: lineAt(-4), sideKeepZ: 3,
+      triggerX: lineAt(0), triggerAbsZ: wideAt(6.5), anyX: lineAt(9), goX: lineAt(3), keepX: lineAt(-4), sideKeepZ: 3,
       near: { x: lineAt(18.0), z: 1.2 }, far: { x: lineAt(17.8), z: -3.0 }, edge: { x: lineAt(16.2), z: -0.5 },
       holdBack: 1.0, jitter: 1.0, gapShift: 1.5, gapRadius: 1.0, refreshTicks: 15,
       bothPosts: true, // PLAY3 2.2: 뒤에 남는 선수가 있고 달려들 공격수가 둘이면 둘 다 골대로
+      crossKeep: 60, // PLAY3 2.2: 크로스가 땅에 닿거나 튕긴 뒤 이만큼(틱)은 누가 잡을 때까지 상자 배정을 바꾸지 않는다
     },
     // 뒷공간 침투 (§5.2 의 4): 공 가진 선수가 가운데 3분의 1 에서 freeRadius m 안에 상대가 없으면 먼 쪽 공격수가 마지막 수비 + behindLast 까지
     run: { freeRadius: 3, behindLast: 3, maxX: lineAt(19), maxTicks: 90, cooldownTicks: 120 },
@@ -128,7 +129,7 @@ export const BALANCE_AI = {
       // 상자 지키기를 압박보다 먼저 맡긴다: 공 가진 상대가 상자(x′ < −boxGuardX, |z| < boxGuardZ) 밖일 때. 접지가 lastSlowTraction 아래인
       // 경기장(얼음 · 달)에서는 공 x′ 가 lastTriggerX + lastSlowExtra 부터 (되돌아 뛰기가 느리다)
       boxGuardX: lineAt(12), boxGuardZ: wideAt(8), lastSlowTraction: 0.65, lastSlowExtra: 4, press2MaxTicks: 45,
-      special: { shockRadius: 3.5, rushRange: 7, rushArc: 0.4363, pullRange: 10, wallRange: 8, freezeRange: 8 },
+      special: { shockRadius: 3.5, rushRange: 7, rushArc: 0.4363, pullRange: 10, wallRange: 8, wallMinSpeed: 2, freezeRange: 8 },
     },
     // 골키퍼 (§5.7): 크로스 잡기(골라인 claimLine m · 골키퍼 claimRadius m 안 · claimMargin 틱 먼저), 뒷공간 공 줍기(sweepDist m · 공격수보다 sweepMargin 틱 먼저),
     // 던지기는 길이 비었을 때(throwLane m), punt 는 puntAfter 틱부터
@@ -186,13 +187,15 @@ export const BALANCE_AI = {
       off: 6,
     },
     // 필살 슛의 비행 (PLAY3 2.7): cap = 빠르기 상한 m/s, scale[설정 flightSlow] = 골라인 fastFrom m 앞까지의 세계 빠르기,
-    // hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱, graze = 스친 상대만 멈추는 틱(전체는 멈추지 않는다),
+    // hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱,
+    // slowMax = 느리게 나는 구간이 이 실제 틱(보통 설정)을 넘으면 그만큼 빠르게, graze = 스친 상대만 멈추는 틱(전체는 멈추지 않는다),
     // resultStop · resultShow = 결과를 멈춘 채 · 움직이며 보여 주는 실제 틱
-    flight: { cap: 34, scale: { long: 0.32, normal: 0.4, short: 0.6 }, fastFrom: 5, hidden: 12, riseTicks: 40, graze: 6, resultStop: 18, resultShow: 18,
+    flight: { cap: 34, scale: { long: 0.32, normal: 0.4, short: 0.6 }, fastFrom: 5, hidden: 12, riseTicks: 40, slowMax: 56, graze: 6, resultStop: 18, resultShow: 18,
       perfectSave: { scale: 0.35, ticks: 18 } }, // 완벽한 필살 세이브의 결과 뒤 느린 화면
     slowGap: 300, // 'defense' · 'shot' 느린 화면은 저마다 이 틱에 한 번만 (PLAY3 2.7)
     // 컴퓨터 팀의 필살 수비 간격 (PLAY3 2.8, 상대가 사람 팀일 때): 난이도별 초에 한 번. 사람이 공을 받은 지 freshTicks 틱이 안 되었으면 쓰지 않는다
-    ai: { defCap: { easy: 35, normal: 25, hard: 20, legend: 15 }, freshTicks: 45 },
+    // kickoffTicks: 킥오프 뒤 이만큼은 AI 가 필살기를 쓰지 않는다 (골키퍼의 세이브는 빼고, 2.10)
+    ai: { defCap: { easy: 35, normal: 25, hard: 20, legend: 15 }, freshTicks: 45, kickoffTicks: 180 },
     shotZoneMinX: 0, // 팀 프레임 x' > 0 (상대 진영)에서 S = 필살 슛
     ultimateMinX: lineAt(-15), // 궁극기는 자기 골 구역 밖에서만 (P6: 선 기준, 44 m 에서 −15)
     powerGuide: { shot: [60, 85], save: [65, 90], dribble: [50, 80], defense: [50, 80], ultimate: [95, 105] },
@@ -301,7 +304,7 @@ export const BALANCE_AI = {
         // 상대의 앞길에 선다: ahead 초 뒤의 자리에서 진행 방향으로 lead m (느리면 시전자 쪽), 상대 쪽으로 advSpeed m/s 로 advMax m 다가간다.
         // 닿은 상대는 쓰러지고(downTicks) 공은 시전자 쪽으로 ballSpeed m/s. missTicks 안에 아무 일도 없으면 빗나감
         // 필살 슛이 준비 · 비행 중이면 그 길 위, 시전자에게 가까운 자리(공에서 shotGap m 넘게)에 선다
-        ahead: 0.1, lead: 2.0, shotGap: 3, minSpeed: 2, advSpeed: 7, advMax: 3.5, ballSpeed: 14, ballUp: 1.5, downTicks: 60, reacqTicks: 60, missTicks: 80,
+        ahead: 0.1, lead: 2.0, shotGap: 3, minSpeed: 2, advSpeed: 7, advMax: 3.5, ballSpeed: 14, ballUp: 1.5, downTicks: 60, reacqTicks: 60, missTicks: 72,
       },
       freeze: {
         range: 11, windup: 14, recovery: 14, radius: 3.5, ahead: 5.0, autoAimRange: 11, autoAimArc: 0.6981, // 겨냥 거리 = range: 받아들인 필살기가 닿지 않는 일이 없게
@@ -349,6 +352,9 @@ export const BALANCE_AI = {
       goalCarryGkSpeed: 6.0, goalBallKeep: 0.6, // 골키퍼째 골문으로
       judgeDist: 1.2, // 골라인 앞 이 거리의 면에서 판정
     },
+    // 슈퍼세이브 뒤의 다시 보기 창 (options.saveReplay): 골키퍼가 공을 잡고 있으면 waitTicks 뒤(컴퓨터 골키퍼는
+    // gk.hold.minTicks 30 부터 던지므로 그보다 짧게), 늦어도 withinTicks 안. skipAfter 부터 아무 버튼이면 끝
+    saveReplay: { ticks: 110, waitTicks: 24, withinTicks: 120, skipAfter: 20 },
     gkPrompt: {
       // 사람 팀 골키퍼의 필살 세이브: 타이밍 버튼
       minWindowTicks: 36, slowScale: 0.5, slowLastTicks: 30,

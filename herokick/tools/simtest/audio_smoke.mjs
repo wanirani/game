@@ -318,7 +318,7 @@ function specialVariants() {
   const out = [];
   const PHASE_TYPES = {
     cutin: { len: 'int+', first: 'bool', order: 'int+', chainLen: 'int+' },
-    windup: { ticks: 'num+', slow: 'num+', tx: 'num', ty: 'num', tz: 'num' },
+    windup: { ticks: 'num+', slow: 'num+', tx: 'num', ty: 'num', tz: 'num', radius: 'num?', range: 'num?' },      // radius · range = PLAY3 C0 (바닥 예고의 크기)
     release: { x: 'num', y: 'num', z: 'num', dx: 'num', dz: 'num', power: 'num', cls: 'cls' },
     impact: { what: 'e:player|wall|ground|gk|ball', victims: 'ints', x: 'num', y: 'num', z: 'num', powerLeft: 'num' },
     end: { reason: 'e:goal|catch|parry|blocked|dead|expired|done|duel|interrupted', x: 'num', y: 'num', z: 'num' },
@@ -635,6 +635,8 @@ await guard('타격감 소리', async () => {
   if (audio.crowdState().kind !== 'goal' || seen.join(' ') !== 'hope:hope result:goal') fail('잠금 전: 관중 반응 버스가 hope → goal 이 아님: ' + seen.join(' '));
   if (audio.stinger('goal') !== -1) fail('잠금 전 stinger 가 −1 이 아님');
 
+  audio.comment('goal', '골!', { style: 'scream' });          // 잠금 전에는 기억만 한다
+  audio.tension(2); audio.tension(0);
   await audio.unlock();
   audio.begin(m0);
   const played = [];
@@ -683,6 +685,37 @@ await guard('타격감 소리', async () => {
   }
   send({ type: 'passAim', by: 8, to: 9, kind: 'ground' });     // 상대의 겨냥은 들리지 않는다
   if (played.length) fail('상대 팀의 passAim 에 소리가 남');
+
+  // 수비 필살기 · 특수 세이브 (PLAY3 2.8): 예고음 → 결과음. 성공과 실패의 소리는 다르고, 공격 필살기는 여기서 말하지 않는다
+  const spEv = (kind, archetype, result, ok, team = 0) => ({ type: 'specialResult', by: 2, team, kind, id: 'great_stele', archetype, element: 'earth', ok, result, victim: 7, x: 0, y: 0, z: 0 });
+  for (const [kind, arch, res, ok, want] of [['defense', 'shock', 'steal', true, 'sp_win'], ['defense', 'rush', 'down', true, 'sp_win'], ['defense', 'pull', 'stun', true, 'sp_win'], ['defense', 'freeze', 'freeze', true, 'sp_win'],
+    ['defense', 'wall', 'steal', true, 'sp_win'], ['defense', 'wall', 'block', true, 'sp_win'], ['defense', 'wall', 'weaken', true, 'sp_win'], ['defense', 'shock', 'miss', false, 'sp_lose'], ['defense', 'wall', 'expired', false, 'sp_lose'],
+    ['save', 'palm', 'save', true, 'sp_save'], ['save', 'palm', 'catch', true, 'sp_save'], ['save', 'palm', 'goal', false, 'sp_lose'], ['shot', 'x', 'goal', true, ''], ['dribble', 'x', 'steal', true, '']]) {
+    const got = send(spEv(kind, arch, res, ok)).filter((n) => n.startsWith('sp_')).join(',');
+    if (got !== want) fail(`필살기 결과음 ${kind} · ${arch} · ${res}: [${got}] ≠ [${want}]`);
+  }
+  if (!send(spEv('defense', 'shock', 'steal', true, 1)).includes('sp_lose')) fail('상대 필살기에 당했을 때 처지는 소리가 아님');
+  if (!send(spEv('defense', 'shock', 'miss', false, 1)).includes('sp_win')) fail('상대 필살기를 피했을 때 오르는 소리가 아님');
+  if (!send({ type: 'special', phase: 'windup', kind: 'defense', by: 2, team: 0, id: 'great_stele', x: 0, z: 0 }).includes('sp_tell')) fail('수비 필살기의 예고음이 없음');
+  if (!send({ type: 'special', phase: 'windup', kind: 'shot', by: 2, team: 0, id: 'x', x: 0, z: 0 }).includes('sp_windup')) fail('필살 슛의 준비음이 없음');
+  // 공을 따낸 소리 (PLAY3 2.2): 내 팀이 따냈을 때만
+  const tk = (by, victim, result, how) => send({ type: 'tackle', by, victim, result, how, x: 0, z: 0 }).includes('tackle_win');
+  for (const how of ['slide', 'strike', 'barge']) if (!tk(2, 7, 'clean', how)) fail('따낸 소리 없음: ' + how);
+  if (tk(7, 2, 'clean', 'strike') || tk(2, 7, 'whiff', 'strike')) fail('빼앗겼거나 헛친 태클에 따낸 소리가 남');
+
+  // 해설 자막의 목소리 자리 (F-18) · 찬스의 긴장 (F-19): 화면 알림(ui/notices.js)이 부른다
+  audio.comment('superSave', '저걸 막다니, 벽입니다!', { style: 'scream' });
+  audio.comment('no_such_line', '없는 줄');
+  audio.setMuted(true);
+  audio.comment('goal', '음소거 중의 큰 줄', { style: 'scream' });
+  audio.comment('superSave', '음소거 중의 줄');
+  if (!audio.voice.lastLine || audio.voice.lastLine.line !== '음소거 중의 줄') fail('음소거 중의 해설 줄을 기억하지 않음');
+  audio.setMuted(false);
+  const swells = []; const swell0 = audio.crowd.swell.bind(audio.crowd);
+  audio.crowd.swell = (a, b) => { swells.push(a); return swell0(a, b); };
+  for (const lv of [0, 1, 1, 2, 3, 0]) { audio.tension(lv); step(0.2); }
+  audio.crowd.swell = swell0;
+  if (swells.length !== 3 || !(swells[1] > swells[0])) fail('찬스 긴장: 단계가 오를 때만 관중이 부풀어야 함 [' + swells.join(',') + ']');
 
   // 슛 게이지: 시작 음 → pf 에 들어서는 바로 그 틱의 '칭' → 넘침 · 자동 · 취소
   const who = m0.teams[0].ctrl;
@@ -873,7 +906,7 @@ await session.post('Profiler.stopPreciseCoverage');
 session.disconnect();
 
 const HANDLERS = new Set(['onEvent', '_direct', '_event', '_feel', '_kickoff', '_golden', '_step', '_gauge', '_special', '_clash', '_prompt',
-  '_entSpawn', '_hazard', '_goal', '_matchEnd', '_voice', '_pos', '_humanTeam', '_teamOf', '_humanSide',
+  '_entSpawn', '_hazard', '_result', 'comment', 'tension', '_goal', '_matchEnd', '_voice', '_pos', '_humanTeam', '_teamOf', '_humanSide',
   // 타격감 소리 줄기 (FEEL_SPEC F-06 · F-10 · F-28 · F-32 · F-37)
   '_chargeEv', '_ching', '_crowdSink', '_watchCharge', '_watchPresses', '_watchLate', '_pace', '_heart', '_passKind', '_humanIn', '_humanCtrl', '_kb', '_cap', 'stinger', 'crowdState', '_onEvent', '_watch', '_arm']);
 // 이 시험에서 닿지 못하는 것 (이유와 함께)

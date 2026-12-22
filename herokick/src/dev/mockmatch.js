@@ -58,6 +58,15 @@ function buildCfg(o, seed) {
   };
 }
 
+/** 사람 팀 안내의 빈 값 — sim/rules.js clearHint 와 같은 칸 (PLAY3 4.2) */
+function emptyHint() {
+  return {
+    a: 'none', b: 'none', c: 'none', s: 'none', ult: false, sw: false, sId: null,
+    passTo: -1, rv: 0, rvX: 0, rvZ: 0, tk: 0, tkBy: null,
+    dOk: false, dCost: B.ki.cost.defenseSpecial, dWhy: null, dDist: -1, hd: -1, hdLo: 0, hdHi: 0,
+  };
+}
+
 function buildTeam(rt, ti, colors) {
   const capIdx = rt.slots.findIndex((s) => s.heroId === rt.captain);
   return {
@@ -69,7 +78,7 @@ function buildTeam(rt, ti, colors) {
     human: ti === 0 ? 0 : -1,
     ctrl: ti === 0 ? 2 : -1,
     switchCd: 0, autoSwitchCd: 0,
-    hint: ti === 0 ? { a: 'strike', b: 'tackle', c: 'dodge', s: 'none', ult: false, sw: true, sId: null } : null,
+    hint: ti === 0 ? { ...emptyHint(), a: 'strike', b: 'tackle', c: 'dodge', sw: true } : null,
     hasBall: false, lastHadBall: false,
     stats: zeros(TEAM_STATS),
     ai: {},
@@ -298,12 +307,23 @@ function removeEnt(m, id) {
   return i >= 0 ? m.ents.splice(i, 1)[0] : null;
 }
 
+const DEF_RANGE = 8;      // 필살 수비가 닿는 거리 어림 m (진짜 값은 필살기마다 다르다 — sim 의 canUseSpecial)
+
+function nearestMate(m, p) {
+  let best = -1; let bd = Infinity;
+  for (const q of m.players) {
+    const d = Math.hypot(q.x - p.x, q.z - p.z);
+    if (q.team === p.team && q.id !== p.id && !q.isGK && d < bd) { bd = d; best = q.id; }
+  }
+  return best;
+}
+
 function updateHints(m) {
   for (const t of m.teams) {
     if (t.human < 0) { t.hint = null; continue; }
     const p = m.players[t.ctrl];
     const cineKind = m.cine ? m.cine.kind : null;
-    const hint = { a: 'none', b: 'none', c: 'none', s: 'none', ult: false, sw: false, sId: null };
+    const hint = emptyHint();
     if (cineKind === 'clash' && m.clash && m.clash.stage === 'struggle') {
       const shooterTeam = teamOf(m, m.clash.shooter);
       if (shooterTeam === m.teams.indexOf(t)) hint.a = 'mash'; else hint.s = 'mash';
@@ -313,7 +333,19 @@ function updateHints(m) {
       hint.a = own ? 'pass' : 'strike';
       hint.b = own ? 'shoot' : 'tackle';
       hint.c = own ? 'spin' : 'dodge';
-      hint.s = spId && p.ki >= B.ki.cost.special ? (own ? (p.d.sp.shot ? 'spShot' : 'spDribble') : 'spDefense') : 'none';
+      if (own) {
+        hint.s = spId && p.ki >= B.ki.cost.special ? (p.d.sp.shot ? 'spShot' : 'spDribble') : 'none';
+        hint.passTo = nearestMate(m, p);
+      } else {
+        const foe = m.ball.owner >= 0 && m.players[m.ball.owner].team !== p.team ? m.players[m.ball.owner] : null;
+        const d = foe ? Math.hypot(foe.x - p.x, foe.z - p.z) : -1;
+        const R = B.combat.deliberate.reach;
+        if (foe && d <= R.near) { hint.tkBy = d <= R.strike ? 'strike' : 'slide'; hint.tk = d <= R[hint.tkBy] ? 2 : 1; }
+        hint.dDist = d;
+        hint.dWhy = !spId ? 'none' : p.ki < hint.dCost ? 'ki' : !foe || d > DEF_RANGE ? 'range' : null;
+        hint.dOk = !hint.dWhy;
+        if (hint.dOk) hint.s = 'spDefense';
+      }
       hint.sId = hint.s === 'none' ? null : spId;
       hint.ult = !!(t.ultimate && p.ki >= B.ki.cost.ultimate && p.d.sp.ultimate);
       hint.sw = t.switchCd <= 0;

@@ -268,8 +268,8 @@ export const BALANCE_SHOT = {
     },
     // PLAY3 2.4: jitterTicks = 반응 시간의 흔들림 ±틱, standTicks = 찬 뒤 이 틱 안에 다이빙 없이 서 있는 골키퍼는 몸에서 standReach m 안의 공만 막는다,
     // aiOnly = 두 팀 모두 사람이 없을 때 read 대신 쓰는 읽기 늦춤 (단계별 비율). 명세의 .25 / .20 / .35 로는 골이 경기당 7.5 (세 씨앗 120경기) 라
-    // 명세 4.5 의 3번대로 두 번(−.10) 내렸다: 6.9. 더 내려도 줄지 않는다 (남은 골의 63%는 필살 슛이다)
-    jitterTicks: 5, standTicks: 14, standReach: 0.1, aiOnly: { tap: 0.15, half: 0.10, full: 0.25 },
+    // 명세 4.5 의 3번대로 두 번(−.10) 내렸다: 6.9. SIM-3 에서 clash.goalFrom −3 으로 필살 골이 줄어(6.9 → 5.5) 한 번(+.05) 되돌렸다
+    jitterTicks: 5, standTicks: 14, standReach: 0.1, aiOnly: { tap: 0.20, half: 0.15, full: 0.30 },
     // 슈퍼세이브(FEEL F-08): 퍼펙트 · 오버헤드 · 발리 · 정확 헤딩 · minDist m 밖에서 찬 빠르기 ≥ speed 의 풀차지를 막았거나 손끝 세이브면 save.super.
     // 쳐낸 슈퍼세이브에는 결과 슬로 scale × ticks (태그 'save')
     superSave: { speed: 27, minDist: 12, scale: 0.4, ticks: 12 },

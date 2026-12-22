@@ -1,13 +1,14 @@
 // src/ui/screens/settings.js — 설정 (ARCHITECTURE 11.4 · 12.6절, GDD 16.3). 담당 ui.
 // 고른 값은 곧바로 save.setSetting 으로 저장하고(주소 매개변수의 덮개는 그때 벗겨진다 — 16.1절) bus 'settings' 로 알린다:
 // 음량은 audio 의 버스(mixer), 시점 · 카메라 거리는 camera, 그래픽은 stage, 터치 버튼은 touch 가 듣는다.
-// 줄 스물둘을 묶음 넷(조작 · 화면 · 소리 · 경기)의 탭으로 나눠 한 화면에 든다(tabs.js: Q / E · LB / RB · 탭 누르기 · 밀기). 좌우는 값을 바꾼다.
+// 줄 스물넷을 묶음 넷(조작 · 화면 · 소리 · 경기)의 탭으로 나눠 한 화면에 든다(tabs.js: Q / E · LB / RB · 탭 누르기 · 밀기). 좌우는 값을 바꾼다.
 // 고른 줄의 한 줄 설명은 아래에 나온다. 언어는 한국어 하나. "조작법 보기" 는 조작법 화면을 열고 돌아오면 다시 설정으로. → 'back'
 
 import { t, addText } from '../text.js';
 import { VIEWS } from './pause.js';
 import { SCHEMES } from '../../core/input.js';
 import { SET_TEXT } from '../../data/text_help.js';
+import { RECV_ASSISTS, FLIGHT_SLOWS } from '../../data/enums.js';
 import { tabBar, tabScreen, slide } from './tabs.js';
 
 addText(SET_TEXT);
@@ -30,7 +31,7 @@ export const GROUPS = Object.freeze([
   ['control', ['scheme', 'autoSwitch', 'stickFrame', 'haptics', 'touchSize', 'touchOpacity']],
   ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo', 'lang']],
   ['sound', ['vol.music', 'vol.sfx', 'vol.crowd', 'vol.voice']],
-  ['match', ['cutin', 'replay', 'radar', 'popupSize', 'commentary']],
+  ['match', ['recvAssist', 'flightSlow', 'cutin', 'replay', 'radar', 'popupSize', 'commentary']],
 ]);
 
 /** 줄 설명: 값마다 다르면 그것을, 아니면 줄의 설명을 */
@@ -86,6 +87,9 @@ export default async function settings(ui, params = {}) {
       onOff('introVideo'),
       row('lang', t('set.lang'), 'ko', [{ value: 'ko', label: t('set.lang.ko') }], () => {}),
       vol('music'), vol('sfx'), vol('crowd'), vol('voice'),
+      // 받기 도움 (PLAY3 2.1) · 필살 슛 보여 주기 (PLAY3 2.7): 다음 경기부터 (경기 설정 options 로 간다)
+      pick('recvAssist', RECV_ASSISTS, oneOf(RECV_ASSISTS, S.recvAssist, 'full')),
+      pick('flightSlow', FLIGHT_SLOWS, oneOf(FLIGHT_SLOWS, S.flightSlow, 'normal')),
       pick('cutin', ['full', 'short', 'off'], S.cutin || 'full'),
       pick('replay', ['goal', 'goalSave', 'off'], oneOf(['off', 'goal', 'goalSave'], S.replay, 'goal')),
       onOff('radar'),

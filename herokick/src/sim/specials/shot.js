@@ -8,8 +8,9 @@
 //   planeReal(match, R, k, last)      판정면까지 남은 실제 틱 (타이밍 버튼의 고리)
 //
 // 궤적의 정본은 GDD 9.3 의 식이다. 비행의 진행은 공의 개체 시간(ball.ts)으로 흐른다 — 히트스톱이면 서고 슬로면 느리다.
-// 비행을 눈으로 따라가게 (PLAY3 2.7, special.flight): 어느 구간도 cap m/s 를 넘지 않고, 골라인 fastFrom m 앞까지는 'flight' 슬로
-// (설정 flightSlow 의 빠르기)로 난다. 드롭이 오르는 동안과 사라짐이 숨은 동안은 느리게 하지 않는다 — 빈 화면을 오래 보지 않게.
+// 비행을 눈으로 따라가게 (PLAY3 2.7, special.flight): 길을 따라가는 빠르기는 cap m/s 를 넘지 않고(크게 휘는 길은 옆 흔들림 때문에
+// 순간 46 m/s 까지 나온다), 골라인 fastFrom m 앞까지는 'flight' 슬로(설정 flightSlow 의 빠르기)로 난다. 멀리서 느린 공을 차도 그 구간이
+// slowMax 실제 틱을 넘지 않게 빠르기를 올린다. 드롭이 오르는 동안과 사라짐이 숨은 동안은 느리게 하지 않는다.
 
 import { BALANCE } from '../../data/index.js';
 import { clamp, lerp } from '../../core/math.js';
@@ -182,12 +183,28 @@ function speedOf(arch, power) {
 function capped(v) { return Math.min(FL.cap, v); }
 
 /** 느린 비행의 세계 빠르기 (설정 '필살 슛 보여 주기'). */
-function slowScaleOf(match) { return FL.scale[match.cfg.options.flightSlow] || FL.scale.normal; }
+function slowScaleOf(match, worldTicks) {
+  const s = FL.scale[match.cfg.options.flightSlow] || FL.scale.normal;
+  return Math.min(1, Math.max(s, (worldTicks * s) / (FL.slowMax * FL.scale.normal)));
+}
 
-/** 비행 t 틱이 느리게 하지 않는 구간인가: 드롭의 오름 · 사라짐의 숨음. */
+/** 날기 시작하는 필살 공의 비행 슬로 배율: 느리게 나는 구간의 세계 틱을 세어 정한다. */
+function paceOf(match, R, sp) {
+  const dir = dirOf(R.team);
+  let n = 0;
+  for (let t = 0.5; t < sp.aux.tp; t += 1) {
+    if (noSlowAt(sp, t)) continue;
+    pathAt(sp, t, TMP2);
+    if (L - TMP2.x * dir < FL.fastFrom) break;
+    n += 1;
+  }
+  return slowScaleOf(match, n);
+}
+
+/** 비행 t 틱이 느리게 하지 않는 구간인가: 드롭의 오름과 꼭대기의 멈칫 · 사라짐의 숨음. */
 function noSlowAt(sp, t) {
   const a = sp.aux;
-  if (sp.archetype === 'drop') return t < a.rise;
+  if (sp.archetype === 'drop') return t < a.rise + a.hang;
   if (sp.archetype === 'vanish') return t >= a.tVis + a.tFade && t < a.tVis + a.tMid;
   return false;
 }
@@ -196,7 +213,12 @@ function noSlowAt(sp, t) {
 function setFlightSlow(match, R, on) {
   if (!!R.data.slowed === on) return;
   R.data.slowed = on;
-  if (on) slowNow(match, slowScaleOf(match), SLOW_TAG.flight); else clearSlow(match, SLOW_TAG.flight);
+  if (on) slowNow(match, R.data.pace, SLOW_TAG.flight); else clearSlow(match, SLOW_TAG.flight);
+}
+
+/** 드롭이 오르는 틱: riseTicks. 멀리 차서 첫 빠르기(감속하며 오르므로 평균의 두 배)가 상한을 넘으면 그만큼 길다. */
+function riseOf(a, p0) {
+  return Math.max(FL.riseTicks, (2 * Math.hypot(a.ax - p0.x, a.ay - p0.y, a.az - p0.z) * 60) / FL.cap);
 }
 
 /** 가까운 상대의 반대쪽 (curve · zigzag 의 σ) — 스틱이 옆을 가리키면 그쪽. */
@@ -245,7 +267,7 @@ function buildPath(match, R, p, sp) {
       const C = SH.drop;
       a.ax = p0.x + ux * C.apexAt * d; a.az = p0.z + uz * C.apexAt * d;
       a.ay = C.apexBase + C.apexPerPower * R.power;
-      a.rise = FL.riseTicks; a.hang = C.hangTicks;
+      a.rise = riseOf(a, p0); a.hang = C.hangTicks;
       const dl = Math.hypot(T.x - a.ax, T.y - a.ay, T.z - a.az);
       a.dive = Math.max(1, (dl / capped(C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
       a.phase = 'rise';
@@ -504,8 +526,8 @@ export function planeEta(match, R) {
  * 준비 동작 중이면 launch 슬로로 흐르는 준비의 남은 몫 + 어림한 비행. 멈춤(히트스톱 · 컷인)은 셀 수 없으므로 매 틱 다시 잰다. 없으면 −1.
  */
 export function planeReal(match, R, k, last) {
-  const slow = slowScaleOf(match);
   if (R.phase === 'fly') {
+    const slow = R.data.pace;
     const sp = ballOf(match, R);
     if (!sp || sp.stage === 'clash') return 0;
     const dir = dirOf(R.team);
@@ -526,9 +548,10 @@ export function planeReal(match, R, k, last) {
   const wind = Math.max(0, R.data.W - p.stateTick);
   const launchSlow = p.act ? Math.max(0.25, p.act.slow || 1) : 1;
   const fly = Math.max(0, eta - wind);
-  const exempt = R.arch === 'drop' ? FL.riseTicks : R.arch === 'vanish' ? FL.hidden : 0;
+  const exempt = R.arch === 'drop' ? FL.riseTicks + SH.drop.hangTicks : R.arch === 'vanish' ? FL.hidden : 0;
   const fast = Math.min(fly, ((FL.fastFrom - CL.judgeDist) / FL.cap) * 60);
-  return wind / launchSlow + Math.min(exempt, fly - fast) + Math.max(0, fly - fast - exempt) / slow + fast / Math.min(1, k);
+  const paced = Math.max(0, fly - fast - exempt);
+  return wind / launchSlow + Math.min(exempt, fly - fast) + paced / slowScaleOf(match, paced) + fast / Math.min(1, k);
 }
 
 /** 준비 동작 중의 비행 시간 어림 (차는 점 → 목표점을 실제 원형 식으로; split 은 가운데 공의 직선). */
@@ -558,7 +581,7 @@ function buildPathPure(sp, R) {
     case 'drop': {
       const C = SH.drop;
       a.ax = p0.x + a.ux * C.apexAt * d; a.az = p0.z + a.uz * C.apexAt * d; a.ay = C.apexBase + C.apexPerPower * R.power;
-      a.rise = FL.riseTicks; a.hang = C.hangTicks;
+      a.rise = riseOf(a, p0); a.hang = C.hangTicks;
       a.dive = Math.max(1, (Math.hypot(T.x - a.ax, T.y - a.ay, T.z - a.az) / capped(C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
       sp.dur = a.rise + a.hang + a.dive;
       break;
@@ -625,7 +648,8 @@ export function releaseShot(match, R, p) {
   p.rec.shots += 1;
   emitSpecial(match, R, 'release', { x: b.x, y: b.y, z: b.z, dx: dx / n, dz: dz / n, power: S, cls: 'special_release' });
   const slow = !noSlowAt(sp, 0) && L - b.x * dirOf(R.team) >= FL.fastFrom;
-  emitFlight(match, R, 'start', slow ? slowScaleOf(match) : 1);
+  R.data.pace = paceOf(match, R, sp);
+  emitFlight(match, R, 'start', slow ? R.data.pace : 1);
   setFlightSlow(match, R, slow);
   applyFeel(match, 'special_release', { attacker: p.id, ball: true });
   if (R.ult) ultRelease(match, R, sp);

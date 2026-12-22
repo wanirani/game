@@ -708,6 +708,23 @@ function contractCases(o, specialsIsFallback) {
       },
     },
     {
+      // PLAY3 2.8: 사람의 수비 필살기는 기력 0.7
+      name: '기력 0.75 · 공 없음 · 공 가진 상대 5 m 앞 · s 1틱 → 수비 필살기',
+      setup: (m) => {
+        m.__sim.debugScenario(m, { type: 'place', player: ME, x: -8, z: 0, yaw: Math.PI / 2 });
+        m.__sim.debugScenario(m, { type: 'place', player: 7, x: -3, z: 0, yaw: -Math.PI / 2 });
+        m.__sim.debugScenario(m, { type: 'give', player: 7 });
+        for (const p of m.players) if (p.team === 0) p.ki = 0.75;
+      },
+      seq: [press({ s: true })], extra: 40,
+      expect: (r) => {
+        const d = r.out.find((x) => x.ev.type === 'specialDenied' && x.ev.by === ME);
+        if (specialsIsFallback) return d && d.ev.reason === 'none' ? null : `specialDenied ${d ? d.ev.reason : '없음'}`;
+        const c = r.out.find((x) => x.ev.type === 'special' && x.ev.phase === 'cutin' && x.ev.by === ME);
+        return c && c.ev.kind === 'defense' ? null : `special cutin ${c ? c.ev.kind : '없음'}, 거부 ${d ? d.ev.reason : '없음'}`;
+      },
+    },
+    {
       name: '공 없음 · Shift+J 제자리 → 어깨치기',
       setup: (m) => {
         awayFrom(m);
@@ -1105,11 +1122,11 @@ function suitePhysics(R, S, o, L2) {
   if (S.specialsIsFallback) R.check('physics', 'specialTimes', 'SKIP', null, null, 'stub', '18.3 필살 슛 시간 — 필살기가 대역(FallbackSpecials)이라 건너뜀');
   else {
     const res = measureSpecialTimes(S.sim, G.specialTimes, o);
-    R.check('physics', 'specialTimes', res.bad.length ? 'WARN' : 'PASS', res.n - res.bad.length, res.n, res.bad.join(' · '), `18.3 필살 슛 시간 ${res.n - res.bad.length}/${res.n}${res.bad.length ? ` — ${res.bad.join(' · ')}` : ''}`);
+    R.check('physics', 'specialTimes', res.bad.length || res.n < Object.keys(G.specialTimes.ticks).length ? 'FAIL' : 'PASS', res.n - res.bad.length, res.n, res.bad.join(' · '), `18.3 필살 슛 시간 ${res.n - res.bad.length}/${res.n}${res.bad.length ? ` — ${res.bad.join(' · ')}` : ''}`);
   }
 }
 
-/** 원형마다 한 필살 슛: release 에서 공이 판정면(골라인)에 닿을 때까지의 틱을 표의 거리 보간과 견준다. */
+/** 원형마다 한 필살 슛: release 에서 공이 판정면(골라인)에 닿을 때까지의 실제 틱을 표의 거리 보간과 견준다 (±tolerance, PLAY3 3.3). */
 function measureSpecialTimes(sim, table, o) {
   const teams = listTeams().map((t) => t.id);
   const byArch = new Map();
@@ -1134,9 +1151,10 @@ function measureSpecialTimes(sim, table, o) {
     if (got === null) { bad.push(`${arch} 측정 못함`); continue; }
     const dist = L - Math.abs(relX);
     const D = table.distances; const T = table.ticks[arch];
-    const k = dist <= D[1] ? (dist - D[0]) / (D[1] - D[0]) : (dist - D[1]) / (D[2] - D[1]);
-    const exp = dist <= D[1] ? T[0] + (T[1] - T[0]) * k : T[1] + (T[2] - T[1]) * k;
-    if (Math.abs(got - exp) > 3) bad.push(`${arch} ${fmt(dist, 1)}m ${got}틱 (표 ${fmt(exp, 1)})`);
+    let i = 0;
+    while (i < D.length - 2 && dist > D[i + 1]) i++;
+    const exp = T[i] + ((T[i + 1] - T[i]) * (dist - D[i])) / (D[i + 1] - D[i]);
+    if (Math.abs(got - exp) > exp * table.tolerance) bad.push(`${arch} ${fmt(dist, 1)}m ${got}틱 (표 ${fmt(exp, 1)})`);
   }
   return { bad, n };
 }

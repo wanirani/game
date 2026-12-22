@@ -1,6 +1,7 @@
 // tools/feelprobe/flight.mjs — 날아가는 공이 화면에서 읽히는가 (PLAY3_SPEC 3.2 의 F5–F8 · F10 · F11 · F15, 그림에서 재는 F9). 담당 PRES.
 //   node tools/feelprobe.mjs --only flight [--slow auto|dev|off] [--seeds 3] [--shot-seeds 5] [--part special,shot,play] [--ids a,b] [--root 다른 트리] [--size 1000x609]
 //                                          [--f9 1 [--f9-ids a,b,c,d]]   ← 브라우저로 그림에서 잰다 (느리다)
+//                                          [--f14 1 [--f14-ids a,b] [--f14-seeds 1]]   ← 수비 필살기 32 · 특수 세이브 8 의 충격 자리 (PRES-2, 브라우저. 팀 둘씩 네 쪽)
 // 브라우저 없이 진짜 시뮬레이션 · 진짜 카메라(gfx/camera.js) · 진짜 공 크기(gfx/chars/ball.js fit) · 진짜 길(gfx/fx/flightpath.js)을
 // 1실제 틱 = 1프레임(60 fps)으로 돌려 1280×720 화면에 투영한다. 읽기만 한다.
 //
@@ -11,6 +12,9 @@
 //   카메라 바뀜  첫 비행 틱부터 격돌 · 골 · 죽은 틱 앞까지 director.shot 이 달라진 횟수 + 그동안 카메라의 자리가 0.5 m 넘게 움직였으면 1
 //                (공을 따라 도는 카메라는 이름이 그대로여도 '한 자리에서 본다'가 아니다)
 //   바닥 빠르기  골문 가운데(골라인 위의 점)가 한 틱에 화면에서 움직인 px — 옛 추적 카메라의 39 px 는 이쪽 값이다. detail 에만 적는다
+//   F14          경기 화면(?auto=match)에서 필살기를 걸고, 닿은 틱(special impact · 세이브는 clash result)에 fx 의 고리 · 줄기 풀(rings · streak)로 들어간
+//                모든 emit 의 자리를 적는다 (빗나간 판은 충격이 없으므로 다섯 판까지 다시 건다) — 어느 모듈이 그렸는지 가리지 않는다. 그 가운데 값(x · z 따로)과 sim 이 말하는 목표(victims[0] 의 선수 · 세이브는 공)의
+//                거리. atCaster = 목표에서 1 m 밖이면서 시전자 1 m 안에 그려진 몫
 //   길이 남은 틱 결과 사건 틱부터 줄의 진하기가 LINE_SEEN 이상인 마지막 틱까지
 // --slow auto: sim 이 느린 비행을 스스로 걸면 그대로 잰다. 아직이면 src/dev/flightslow.js 를 끼운다 (어느 쪽인지 notes 에 적는다).
 import path from 'node:path';
@@ -327,6 +331,60 @@ async function runF9(o, notes) {
   return out;
 }
 
+// ── F14 (브라우저): 수비 필살기 · 특수 세이브의 충격이 목표에 그려지는가 ─────────────────
+
+async function runF14(o, L, notes) {
+  const { createRequire } = await import('node:module');
+  const { startServer } = await import('../serve.mjs');
+  let pw; try { pw = createRequire(import.meta.url)('playwright'); } catch { pw = createRequire('/opt/node22/lib/node_modules/')('playwright'); }
+  const teams = L.data.listTeams().map((t) => t.id), srv = await startServer({ port: o.port || 0, quiet: true }), browser = await pw.chromium.launch(), out = [];
+  try {
+    for (let seed = 1; seed <= (o.f14Seeds || 1); seed++) for (let i = 0; i < teams.length; i += 2) {
+      const ctx = await browser.newContext({ viewport: { width: 640, height: 360 }, deviceScaleFactor: 1 }), page = await ctx.newPage();
+      page.on('pageerror', (e) => notes.push('F14 화면 오류: ' + e.message.slice(0, 160)));
+      await page.goto(srv.url + `?auto=match&human=none&home=${teams[i]}&away=${teams[i + 1]}&seed=${seed}&quality=${o.f14Quality || 'mid'}`);
+      await page.evaluate(() => window.__hk.ready);
+      const rows = await page.evaluate(async ({ want, seed }) => {
+        const hk = window.__hk, fx = hk.fx, buf = [], out = [];
+        hk.loop.stop();
+        for (const k of ['rings', 'streak']) { const p = fx[k], e0 = p.emit; p.emit = function (x, y, z, ...a) { buf.push([x, z]); return e0.call(this, x, y, z, ...a); }; }
+        const mid = (v) => { const s = v.slice().sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
+        const ids = hk.match.players.flatMap((p) => ['defense', 'save'].map((k) => p.d.sp[k]).filter(Boolean)).filter((id) => !want || want.includes(id));
+        for (const id of ids) {
+          let row = null;
+          for (let go = 1; go <= 5 && (!row || row.fail); go++) {                 // 빗나간 판에는 충격이 없다 — 닿을 때까지 다시 건다 (몇 번째인지 적는다)
+            await hk.stepUntil((m) => m.phase === 'play' && !m.cine && !m.clash && !m.spx.live.length, 1500);
+            if (go > 1) await hk.stepUntil(() => false, 40 * go);
+            hk.scenario({ type: 'ki', value: 0 }); hk.scenario({ type: 'special', id });
+            let r = null, res = null; buf.length = 0;
+            await hk.stepUntil((m, evs) => {
+              const re = evs.find((e) => e.type === 'specialResult' && e.id === id);
+              const im = evs.find((e) => (e.type === 'special' && e.id === id && e.kind !== 'save' && e.phase === 'impact' && ((e.what === 'player' && e.victims && e.victims.length) || e.what === 'ball')) || (e.type === 'clash' && e.stage === 'result' && e.saveId === id)) || (re && re.ok ? re : null);
+              // 벽이 패스를 되받아친 결과(block, y = 1)는 튄 지 72틱 뒤에 와서 닿은 틱이 아니다 — 재지 않고 다시 건다
+              if (im && !r && !(im.type === 'specialResult' && im.result === 'block' && im.y === 1)) {
+                const save = im.type === 'clash' || im.kind === 'save', vic = im.type === 'specialResult' ? im.victim : im.victims && im.victims[0];
+                const onBall = save || im.what === 'ball' || im.result === 'block' || im.result === 'weaken' || !(vic >= 0), t = onBall ? m.ball : m.players[vic], c = m.players[im.type === 'clash' ? im.gk : im.by];
+                const near = (p, q) => Math.hypot(p[0] - q.x, p[1] - q.z);
+                r = { id, seed, go, kind: save ? 'save' : im.archetype || '', on: onBall ? 'ball' : 'player', n: buf.length, d: buf.length ? +Math.hypot(mid(buf.map((p) => p[0])) - t.x, mid(buf.map((p) => p[1])) - t.z).toFixed(2) : null,
+                  atCaster: buf.length ? +(buf.filter((p) => near(p, t) > 1 && near(p, c) < 1).length / buf.length).toFixed(2) : 0, gap: +Math.hypot(t.x - c.x, t.z - c.z).toFixed(1) };
+              }
+              if (re && !res) res = re.result;
+              buf.length = 0;
+              return !!res;
+            }, 900);
+            row = { ...(r || { id, seed, go, fail: '닿은 틱이 없음' }), result: res };
+          }
+          out.push(row);
+        }
+        return out;
+      }, { want: o.f14Ids || null, seed });
+      for (const r of rows) out.push(r);
+      await ctx.close();
+    }
+  } finally { await browser.close(); if (srv.close) await srv.close(); }
+  return out;
+}
+
 // ── 모으기 ───────────────────────────────────────────────────────────────────
 
 export async function runFlight(o = {}) {
@@ -412,5 +470,12 @@ export async function runFlight(o = {}) {
     for (const r of f9) say(`F9 ${r.id.padEnd(22)} 가려진 틱 ${r.hidden}/${r.n} (글자 ${r.word})  몸에 가림 ${r.body} · 옛 셈 ${r.raw}  ${r.at.join(',')}`);
     metrics.push(judge('F9', TH.F9, f9.length ? Math.max(...f9.map((r) => r.hidden)) : null, { sample: f9.map((r) => r.id).join(',') }));
   } else if (parts.includes('special')) metrics.push(custom('F9', '발사 뒤 공이 효과에 가려진 틱', null, '≤4', 'n/a — needs --f9 1 (브라우저)'));
+  if (o.f14) {
+    const f14 = await runF14(o, L, notes), ok = f14.filter((r) => r.d !== undefined && r.d !== null), max = 1.0;
+    detail.f14 = f14;
+    for (const r of f14) say(`F14 ${r.id.padEnd(24)}#${r.seed} ${r.fail || `${r.kind} → ${r.on === 'ball' ? '공' : '선수'} 거리 ${r.d} m (시전자까지 ${r.gap} m · 시전자 자리에 그린 몫 ${r.atCaster} · emit ${r.n})`} → ${r.result}${r.go > 1 ? ` (${r.go}번째 판)` : ''}`);
+    const worst = ok.length ? Math.max(...ok.map((r) => r.d)) : null, over = ok.filter((r) => r.d > max), kinds = new Set(ok.map((r) => r.id)).size;
+    metrics.push(custom('F14', '수비 필살기 · 특수 세이브: 충격이 그려진 자리와 목표의 거리 (가장 먼 것)', worst, '≤1.0 m', worst !== null && !over.length && ok.length === f14.length ? 'PASS' : 'FAIL', { sample: `${kinds}종 ${ok.length}/${f14.length}번` + (over.length ? ' · 넘음 ' + over.map((r) => r.id).join(',') : '') }));
+  }
   return { metrics, detail, notes, seconds: (Date.now() - t0) / 1000 };
 }

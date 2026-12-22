@@ -10,13 +10,14 @@ import { col, clamp, OVER_PLAYERS, specialColors } from './elements.js';
 import { drawShockEnt, drawTrapRings } from './shock.js';
 import { buildSummon, summonPose, SUMMON_MOTION } from './summons.js';
 import { Trail } from './trails.js';
+import { buildWall, WALL_MOTION } from './walls.js';
 
 const BALL_R = BALANCE.ball.radius;
 
 /** 개체 종류 → 그리는 법. mesh: 만드는 모양, draw: 프레임마다 고리 · 줄기, trail: 꼬리 { len, w } */
 export const ENT_LOOK = Object.freeze({
-  wall: { mesh: 'slab' },
-  saveWall: { mesh: 'slab' },
+  wall: { mesh: 'wall' },
+  saveWall: { mesh: 'wall' },
   clone: { mesh: 'body', trail: { len: 0.35, w: 0.12 } },
   decoy: { mesh: 'ghost' },
   mount: { mesh: 'summonOr:mount' },
@@ -35,7 +36,6 @@ function geo(name) {
   if (GEO[name]) return GEO[name];
   let g;
   if (name === 'box') g = new THREE.BoxGeometry(1, 1, 1);
-  else if (name === 'edges') g = new THREE.EdgesGeometry(geo('box'));
   else if (name === 'sphere') g = new THREE.SphereGeometry(1, 16, 12);
   else if (name === 'body') g = new THREE.CylinderGeometry(0.3, 0.36, 1.3, 10).translate(0, 0.75, 0);
   else if (name === 'head') g = new THREE.SphereGeometry(0.22, 12, 10).translate(0, 1.6, 0);
@@ -48,7 +48,7 @@ const _pose = { s: 1, y: 0, fwd: 0, glow: 1 };
 
 /** 카메라를 가리는 큰 개체(소환물 · 탈것 · 벽)는 비쳐 보이게 한다 — 필살기 샷이 소환물 안이나 뒤에 서도 시전자 · 공이 보이게 */
 export const OCCLUDE = Object.freeze({
-  kinds: ['summon', 'mount', 'slab'],
+  kinds: ['summon', 'mount', 'wall'],
   alpha: 0.22,          // 가릴 때의 불투명도 배율
   inside: 0.9,          // 카메라가 반지름 × 이 안이면 가림
   ray: 0.8,             // 카메라 → 보는 점 선분이 중심에서 반지름 × 이 안을 지나면 가림
@@ -61,8 +61,11 @@ const _c = new THREE.Vector3();
 const _l = new THREE.Vector3();
 // 벽(wall · saveWall)은 길고 얇아 둘레 구가 맞지 않는다 — 6 m 성벽의 구 안에 격돌의 보는 점(공과 골키퍼 사이)이 들어가
 // "주인공" 으로 잡혀 비치지 않았고, 옆 샷이 벽 끝에 서서 판이 화면 가운데를 덮었다. 그래서 벽은 자기 상자(+ 여유)로 잰다.
-const SLAB_TYPES = Object.freeze(['wall', 'saveWall']);
-const SLAB_MARGIN = 1.0;              // m — 선분이 상자에서 이만큼 안을 지나면 가림
+const WALL_TYPES = Object.freeze(['wall', 'saveWall']);
+const WALL_MARGIN = Object.freeze({ wall: 0.1, saveWall: 1.0 });     // m — 선분이 상자에서 이만큼 안을 지나면 가림
+// 수비 벽은 '무엇이 막았나'가 보여야 한다: 정말로 공을 가릴 때만, 절반쯤만 비친다 (PLAY3 2.8). 세이브의 벽은 카메라가 바로 뒤에 서므로 더 비친다 — 그래도 성벽인 줄은 알게
+const WALL_ALPHA = Object.freeze({ wall: 0.6, saveWall: 0.42 });
+const HIDE_SUMMON = new Set(['ramesses_colossus']);     // 수비 필살기의 그림이 대신하는 소환물
 
 /**
  * 개체(중심 c, 반지름 r)가 카메라 cam 에서 보는 점 look 까지를 가리는가.
@@ -144,12 +147,12 @@ export class EntViews {
     if (kind.startsWith('summonOr:')) kind = e.summon ? 'summon' : kind.slice(9);
     if ((e.type === 'wall' || e.type === 'saveWall') && e.summon) kind = 'summon';
     switch (kind) {
-      case 'slab': {
-        obj = new THREE.Group();
-        obj.add(new THREE.Mesh(geo('box'), basic(v.c1, 0.42, false)));
-        const edge = new THREE.LineSegments(geo('edges'), new THREE.LineBasicMaterial({ color: v.c2, transparent: true, opacity: 0.9 }));
-        v.mats.push(edge.material);
-        obj.add(edge);
+      case 'wall': {
+        // 방벽 (PLAY3_SPEC 2.8): 필살기마다의 모습을 진짜 크기로 짓는다 (walls.js). 6틱에 솟고, 사라질 때 부서진다
+        v.wall = buildWall(e.specialId, e.sx || 7, e.sy || 3.2, c.c1, c.c2);
+        v.wt = 0;
+        v.wall.grow = 1;
+        obj = v.wall.obj;
         break;
       }
       case 'body': case 'ghost': {
@@ -184,7 +187,8 @@ export class EntViews {
       obj.updateMatrixWorld(true);
       _box.setFromObject(obj).getBoundingSphere(_sph);
       v.bs = { y: _sph.center.y, r: Math.max(0.5, _sph.radius) };
-      v.lbox = SLAB_TYPES.includes(e.type) ? _box.clone().applyMatrix4(_inv.copy(obj.matrixWorld).invert()) : null;
+      if (v.wall) { _box.min.set(-(e.sx || 7) / 2, 0, -0.5); _box.max.set((e.sx || 7) / 2, e.sy || 3.2, 0.5); v.wall.grow = 0; }
+      v.lbox = WALL_TYPES.includes(e.type) ? _box.clone().applyMatrix4(_inv.copy(obj.matrixWorld).invert()) : null;
     }
     this.group.add(obj);
     return v;
@@ -209,7 +213,7 @@ export class EntViews {
     o.rotation.y = v.yaw;
     const sx = e.sx || 1, sy = e.sy || 1, sz = e.sz || 1;
     switch (v.kind) {
-      case 'slab': o.position.set(x, y + sy * 0.5, z); o.scale.set(sx, sy, Math.max(0.1, sz)); break;
+      case 'wall': o.position.set(x, Math.max(0, y - (v.type === 'saveWall' ? sy * 0.5 : 0)), z); break;
       case 'body': case 'ghost': o.position.set(x, y, z); o.scale.setScalar(1); break;
       case 'summon': {
         summonPose(v.stage, v.st, _pose);
@@ -241,7 +245,9 @@ export class EntViews {
       if (v.mark === mark) continue;
       // 소환물은 퇴장 곡선을 마저 보인다
       if (v.kind === 'summon' && v.dying < 0) { v.dying = 0; if (v.stage !== 'leave') { v.stage = 'leave'; v.st = 0; } }
-      if (v.dying >= 0 && v.st < SUMMON_MOTION.leave.sec) { this._place(v, alpha); continue; }
+      if (v.wall && v.dying < 0) v.dying = 0;                       // 방벽: 조각이 흩어지는 동안
+      if (v.wall && v.dying < WALL_MOTION.shatter) { this._place(v, alpha); continue; }
+      if (!v.wall && v.dying >= 0 && v.st < SUMMON_MOTION.leave.sec) { this._place(v, alpha); continue; }
       this._drop(v);
       this.views.delete(id);
     }
@@ -251,7 +257,13 @@ export class EntViews {
   tick(rdt) {
     this.time += rdt;
     this.dt = rdt;
-    for (const v of this.views.values()) if (v.stage) v.st += rdt;
+    for (const v of this.views.values()) {
+      if (v.stage) v.st += rdt;
+      if (!v.wall) continue;
+      v.wt += rdt;
+      v.wall.grow = v.wt / WALL_MOTION.rise;
+      if (v.dying >= 0) { v.dying += rdt; v.wall.brk = v.dying; v.wall.alpha = v.fade * Math.min(1, 2 - (2 * v.dying) / WALL_MOTION.shatter); }
+    }
   }
 
   /** 고리 · 줄기로 바로 그리는 개체와 꼬리 (update 안, 풀을 비운 뒤) */
@@ -261,8 +273,10 @@ export class EntViews {
     const look = director && director.target && director.target.isVector3 ? director.target : null;
     const k = Math.min(1, this.dt * OCCLUDE.speed);
     for (const v of this.views.values()) {
-      if (v.bs && v.obj) this._occlusion(v, cam, look, k);
       const e = v.e;
+      // 거상 전체를 세우면 원 안의 상대가 다 가린다 (7 m). 내려찍는 발은 defensefx.js 가 상대 위에 그린다
+      if (v.obj && v.obj.visible && HIDE_SUMMON.has(e.summon) && fx.defense && fx.defense.owns(e)) v.obj.visible = false;
+      if (v.bs && v.obj && !(v.wall && v.dying >= 0)) this._occlusion(v, cam, look, k);
       const x = v.x, z = v.z;
       const c = v.c1;
       if (v.trail && v.dying < 0) {
@@ -270,6 +284,7 @@ export class EntViews {
         v.trail.push(x, ty, z, wtime);
         v.trail.draw(fx.streak, cam, wtime, x, ty, z);
       }
+      if (v.look.draw && fx.defense && fx.defense.owns(e)) continue;        // 수비 필살기의 원 · 덫 · 줄은 defensefx.js 가 그린다
       switch (v.look.draw) {
         case 'shock': drawShockEnt(fx, x, z, Math.max(0.2, e.sx || 1), c); break;
         case 'trap': drawTrapRings(fx, x, z, Math.max(0.3, e.sx || 1.5), c, !!(e.data && e.data.armed), this.time); break;
@@ -281,8 +296,7 @@ export class EntViews {
           if (d.target === 'ball' && m.ball) { tx = m.ball.x; ty = m.ball.y; tz = m.ball.z; }
           else if (typeof d.target === 'number' && m.players && m.players[d.target]) { const t = m.players[d.target]; tx = t.x; ty = 1; tz = t.z; }
           const fl = 0.7 + 0.3 * Math.sin(this.time * 30);
-          fx.streak.segment(ax, 1.2, az, tx, ty, tz, 0.07, c.r * fl, c.g * fl, c.b * fl, cam);
-          fx.streak.segment(ax, 1.2, az, tx, ty, tz, 0.2, c.r * 0.25, c.g * 0.25, c.b * 0.25, cam);
+          fx.streak.segment(ax, 1.2, az, tx, ty, tz, 0.25, c.r * fl, c.g * fl, c.b * fl, cam);
           break;
         }
         case 'fissure': {
@@ -304,9 +318,9 @@ export class EntViews {
   _occlusion(v, cam, look, k) {
     const o = v.obj;
     const sc = o.scale.y || 1;
-    const hit = v.lbox ? segHitsBox(o, v.lbox, cam, look, SLAB_MARGIN)
+    const hit = v.lbox ? segHitsBox(o, v.lbox, cam, look, WALL_MARGIN[v.type] ?? 1)
       : occludes(cam, look, o.position.x, o.position.y + v.bs.y * sc, o.position.z, v.bs.r * Math.max(o.scale.x, sc, o.scale.z));
-    const want = hit ? OCCLUDE.alpha : 1;
+    const want = hit ? (WALL_ALPHA[v.type] ?? OCCLUDE.alpha) : 1;
     if (Math.abs(v.fade - want) < 1e-3 && (want < 1 || !v.base)) return;
     v.fade += (want - v.fade) * k;
     if (Math.abs(v.fade - want) < 0.01) v.fade = want;
@@ -319,12 +333,14 @@ export class EntViews {
       mat.depthWrite = restore ? b.depthWrite : false;
       mat.opacity = b.opacity * v.fade;
     }
+    if (v.wall) v.wall.alpha = v.fade;
     if (restore) v.base = null;
   }
 
   _drop(v) {
     if (v.obj) this.group.remove(v.obj);
     for (const mat of v.mats) mat.dispose();
+    if (v.wall) v.wall.dispose();
   }
 
   get count() { return this.views.size; }

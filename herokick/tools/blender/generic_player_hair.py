@@ -18,7 +18,7 @@ import generic_player_sculpt as S
 W = {'Head': 1.0}
 O = np.array([0.0, 1.7000, -0.0120])
 PHI = [0, 22, 42, 58, 73, 92, 114, 144, 180]
-EDGE = [27, 26, 20, 3, -33, -9, -24, -50, -55]                         # natural hairline: elevation seen from O
+EDGE = [27, 26, 20, 3, -33, -9, -30, -60, -64]                         # natural hairline: elevation seen from O; level() sets the last three below
 
 
 def vec(phi, el):
@@ -35,9 +35,10 @@ def same(p):
     return [p, p, p]
 
 
-def cap(m, thick, edge=EDGE, ts=(0.0, 0.22, 0.45, 0.67, 0.86), shape=None, lip=0.35, tuck=0.0045):
+def cap(m, thick, edge=EDGE, ts=(0.0, 0.22, 0.45, 0.67, 0.86), shape=None, lip=0.35, tuck=0.0045, line=0.0, bare=False):
     """Shell over the skull. thick(phi, t) in metres, t = 0 at the hairline .. 1 at the crown. phi runs -180 .. 180.
-    shape(p, phi, t) may move a point. lip = part of the thickness that the cut edge already has."""
+    shape(p, phi, t) may move a point. lip = part of the thickness that the cut edge already has. line = outline weight of the
+    cut edge: 0 lets the hair run out on the skin, more draws a cut edge. bare = cropped to the skin: no baked shade at the edge."""
     cols = PHI + [-p for p in PHI[-2:0:-1]]; n = len(cols)
     el = lambda phi, t: G.lerp(edge[PHI.index(abs(phi))], 90.0, t)
     rows = []; uvs = []
@@ -56,6 +57,9 @@ def cap(m, thick, edge=EDGE, ts=(0.0, 0.22, 0.45, 0.67, 0.86), shape=None, lip=0
         row(t, lambda c, t=t: thick(c, t), 0.90 * (1 - t) + 0.02)
     # the cut edge lifts straight off the skull: its outline must not lean forward over the skin as a loose black line
     m.inner |= set(rows[0])
+    for v in rows[0] + rows[1]:
+        m.line[v] = line
+    m.like.update({v: rows[2 if bare else 1][i] for r in ((0, 1) if bare else (0,)) for i, v in enumerate(rows[r])})
     for c, v in zip(cols, rows[0]):
         m.nor[v] = np.array(same(vec(c, el(c, 0.0))))
     for a in range(len(rows) - 1):
@@ -68,9 +72,10 @@ def cap(m, thick, edge=EDGE, ts=(0.0, 0.22, 0.45, 0.67, 0.86), shape=None, lip=0
     return rows, top
 
 
-def bar(m, pts, half, flat=0.6, up=None, sides=4, tip=True, region='lock', v0=0.0, v1=1.0, root_cap=False):
-    """Tapered bar through pts. half = half width at each point (the last one is the tip if tip). up = the outside of the head there."""
-    pts = [np.asarray(p, float) for p in pts]; rows = []; uvs = []
+def bar(m, pts, half, flat=0.6, up=None, sides=4, tip=True, region='lock', v0=0.0, v1=1.0, root_cap=False, line=0.8, lean=0.35):
+    """Tapered bar through pts. half = half width at each point (the last one is the tip if tip). up = the outside of the head there.
+    line = outline weight, lean = how much it is shaded like the round of the head instead of like a stick."""
+    pts = [np.asarray(p, float) for p in pts]; rows = []; uvs = []; first = len(m.pos)
     n = len(pts) - (1 if tip else 0)
     for k in range(n):
         d = G.unit(pts[min(k + 1, len(pts) - 1)] - pts[max(k - 1, 0)])
@@ -94,6 +99,10 @@ def bar(m, pts, half, flat=0.6, up=None, sides=4, tip=True, region='lock', v0=0.
         m.fan(rows[-1], uvs[-1], c, G.uvr(region, 0.5, v1))
     if root_cap:
         c = m.add(same(pts[0]), W); m.fan(rows[0], uvs[0], c, G.uvr(region, 0.5, v0), flip=True)
+    for i in range(first, len(m.pos)):
+        m.line[i] = line
+        if lean:
+            m.lean[i] = (G.unit(m.pos[i][0] - O), lean)
     return rows
 
 
@@ -136,6 +145,21 @@ def orient(m):
     return m
 
 
+def level(phi, y):
+    """Elevation at which the skull has the height y."""
+    lo, hi = -76.0, 0.0
+    for _ in range(26):
+        mid = (lo + hi) / 2
+        if surf([vec(phi, mid)])[0][1] < y:
+            lo = mid
+        else:
+            hi = mid
+    return hi
+
+
+EDGE[6:] = [level(114, 1.6480), level(144, 1.5930), level(180, 1.5860)]
+
+
 def rim(phi, el, off):
     d = vec(phi, el)
     return surf([d])[0] + d * off
@@ -161,11 +185,16 @@ def h_short(m):
         bar(m, pts, [w * 0.55, w * 0.95, w, w * 0.80, 0], 0.50, sides=4)
     r = [rim(-6, 38, 0.012), rim(14, 30, 0.021), rim(30, 21, 0.018), rim(40, 13, 0.010)]
     bar(m, r, [0.012, 0.016, 0.012, 0], 0.5)                           # the short side of the parting
+    #  two staggered layers of tufts at the back and over the ears
+    for el0, el1, lift, w, row in ((40, -20, 0.0125, 0.0300, (-180, -143, -106, 106, 143)), (6, -57, 0.0095, 0.0270, (-162, -124, 124, 162))):
+        for i, phi in enumerate(row):
+            e = el1 + (22 if abs(phi) < 110 else 14 if abs(phi) < 130 else 0) + (3 if i % 2 else -3)
+            bar(m, [rim(phi, el0, lift - 0.008), rim(phi * 0.992, G.lerp(el0, e, 0.5), lift), rim(phi * 0.955, e, 0.0040)], [w * 0.70, w, 0], 0.28, line=0.0, lean=0.45)
 
 
 def h_shaved(m):
     """1: shaved: a skin-tight shell, only the hairline and a slight nap."""
-    cap(m, lambda phi, t: 0.0048, lip=0.6, tuck=0.003)
+    cap(m, lambda phi, t: G.lerp(0.0042, 0.0050, float(ss(0.0, 0.22, t))), lip=0.5, tuck=0.003, bare=True)
 
 
 def h_crew(m):
@@ -187,7 +216,7 @@ def h_crew(m):
 
 def h_mohawk(m):
     """3: shaved sides and a crest of broad tufts from the forehead to the nape."""
-    cap(m, lambda phi, t: 0.0040, lip=0.6, tuck=0.003)
+    cap(m, lambda phi, t: G.lerp(0.0040, 0.0044, float(ss(0.0, 0.22, t))), lip=0.5, tuck=0.003, bare=True)
     for i, (el, h, w) in enumerate(((30, 0.040, 0.0230), (47, 0.050, 0.0260), (66, 0.054, 0.0280), (86, 0.052, 0.0280), (106, 0.047, 0.0270), (127, 0.040, 0.0250), (148, 0.032, 0.0220), (168, 0.022, 0.0180))):
         a = math.radians(el); d = np.array([0, math.sin(a), math.cos(a)]); s0 = surf([d])[0]
         tan = np.array([0, math.cos(a), -math.sin(a)]); up = G.unit(d + tan * 0.42)
@@ -209,7 +238,7 @@ def h_spiky(m):
 
 def h_bowl(m):
     """5: bowl cut: one smooth helmet of hair with a straight edge just over the eyebrows and over the ears."""
-    edge = [7, 7, 5, -4, -21, -26, -30, -44, -48]
+    edge = [7, 7, 5, -4, -21, level(92, 1.6520), level(114, 1.6200), level(144, 1.5990), level(180, 1.5960)]   # over the ears, then level all the way round the back
     def th(phi, t):
         return G.lerp(0.0150, 0.0225, float(ss(0.0, 0.45, t))) + 0.004 * float(ss(60, 100, abs(phi))) * (1 - t)
     def sh(p, phi, t):
@@ -217,7 +246,7 @@ def h_bowl(m):
         if t < 0.3:
             q += (0.0030 * (1 - t / 0.3)) * np.array([math.sin(math.radians(phi)), 0, math.cos(math.radians(phi))]) + np.array([0, 0.0030 * (1 if i % 2 else -1) * (1 - t / 0.3), 0])
         return q
-    cap(m, th, edge=edge, shape=sh, lip=0.94, tuck=0.002)
+    cap(m, th, edge=edge, shape=sh, lip=0.94, tuck=0.002, line=0.55)
     # three broad locks give the fringe some thickness
     for a0, a1, w in ((-44, -26, 0.0190), (-16, 4, 0.0210), (24, 36, 0.0200)):
         bar(m, [rim(a0 * 0.5, 62, 0.0185), rim(G.lerp(a0, a1, 0.4), 40, 0.0265), rim(G.lerp(a0, a1, 0.75), 22, 0.0245), rim(a1, 5, 0.0165)], [w * 0.5, w, w, w * 0.8], 0.30, tip=False)
@@ -310,7 +339,7 @@ def h_curls(m):
 
 def h_braids(m):
     """10: braided rows from the forehead to the nape, their ends hanging behind."""
-    cap(m, lambda phi, t: 0.0036, lip=0.6, ts=(0.0, 0.30, 0.62), tuck=0.003)
+    cap(m, lambda phi, t: G.lerp(0.0038, 0.0040, float(ss(0.0, 0.28, t))), lip=0.5, ts=(0.0, 0.30, 0.62), tuck=0.003, bare=True)
     for i, x in enumerate((-0.0640, -0.0430, -0.0215, 0.0, 0.0215, 0.0430, 0.0640)):
         k = abs(x) / 0.0640; a0 = G.lerp(29, 26, k); a1 = G.lerp(205, 196, k); pts = []; wd = []
         N = 6
@@ -326,7 +355,7 @@ def h_braids(m):
 
 def h_under(m):
     """11: undercut: shaved sides, long top combed back over a lifted front."""
-    cap(m, lambda phi, t: 0.0040, lip=0.6, tuck=0.003)
+    cap(m, lambda phi, t: G.lerp(0.0040, 0.0044, float(ss(0.0, 0.22, t))), lip=0.5, tuck=0.003, bare=True)
     #  five long locks side by side from the forehead over the crown
     for x, w, h in ((-0.047, 0.0190, 0.000), (-0.0245, 0.0205, 0.006), (0.0, 0.0215, 0.009), (0.0245, 0.0205, 0.006), (0.047, 0.0190, 0.000)):
         z = -abs(x) * 0.34
@@ -353,7 +382,7 @@ def beard_short(head):
             return None
         if (rn, c) not in made:
             i = names.index(rn) * ncol + cols.index(c); up = h[k] * 0.001 if h[k] > 0 else -0.0012
-            made[rn, c] = m.add([P[i, b] + N[i, b] * up for b in range(3)], W)
+            made[rn, c] = m.add([P[i, b] + N[i, b] * up for b in range(3)], W); m.line[made[rn, c]] = 1.0 if rn == 'j0' or (rn == 'j1' and k >= 4) else 0.0
         return made[rn, c]
     seq = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]; rn = ['j0', 'j1', 'm0', 'm1', 'm2', 'b0', 'b1']
     uv = lambda r, c: G.uvr('beard', 0.5 + c / 12.5, 1 - r / 6)
@@ -375,6 +404,8 @@ def moustache(head):
     for sx in (1, -1):
         pts = [(0.0, 1.5985, 0.1010), (0.0110, 1.5985, 0.1005), (0.0215, 1.5950, 0.0935), (0.0330, 1.5905, 0.0810)]
         bar(m, [np.array([sx * p[0], p[1], p[2]]) for p in pts], [0.0042, 0.0058, 0.0050, 0], 0.62, up=[sx * 0.35, 0.1, 1.0], sides=6, region='beard', v0=0.2, v1=0.95, root_cap=True)
+    for i in range(len(m.pos)):                                        # flat, painted: no lit edges, no outline
+        m.line[i] = 0.0; m.lean[i] = (G.unit([0.55 * math.copysign(1, m.pos[i][0][0]), 0.05, 1.0]), 0.8)
     return m
 
 

@@ -108,6 +108,7 @@ function defaultAway(homeId) {
 /**
  * 수련 과제 경기의 createMatch 설정 (8.1절). opts = { home: teamId|Dream(toTeam), away, pitch: 'grass', device: 'kb', seed, cutin, ball }.
  * ball = 경기 공 id (FOOTBALL2 6.3 — 없거나 모르는 id 면 sim 이 기본 공으로. 시범은 넘기지 않는다).
+ * 설정의 다시 보기 · 받기 도움 · 필살 슛 보여 주기는 flow.js (withReplay) 가 options 에 넣는다.
  * 자동 전환은 'assist'(공을 가진 동료로만) 로 고정한다 — 과제 중에 조종 선수가 멋대로 바뀌지 않게.
  */
 export function drillConfig(drillId, opts = {}) {
@@ -187,15 +188,14 @@ function teamHasKind(home, kind) {
   return lineup.slice(1).some((h) => !!heroSpecials(h)[kind]);
 }
 
-/** 슬라이딩 단추가 없는 배치인가 (축구게임식 터치: 공 없을 때 A = 선수 바꾸기 · B = 타격) */
-export function lacksSlide(scheme, device) {
-  return scheme === 'football' && device === 'touch';
+/** 슬라이딩 단추가 없는 배치인가. PLAY3 부터는 터치(축구게임식)도 공 없을 때 A = 슬라이딩이라 모든 배치에 있다. screens/practice.js 가 부른다 */
+export function lacksSlide() {
+  return false;
 }
 
 /**
  * 새 진행 상태. opts = { home, scheme, device }. home = 수련할 팀(drillConfig 와 같은 것) — 팀에 없는 기술의 목표는 need 0 으로 둔다
- * (필살 돌파를 가진 영웅이 없는 드림팀의 ⑨ 과제). scheme · device = 사람의 조작 방식 · 장치 — 슬라이딩 단추가 없으면(lacksSlide)
- * ⑦ 은 때려서 공을 떨어뜨린 것을 빼앗은 것으로 친다.
+ * (필살 돌파를 가진 영웅이 없는 드림팀의 ⑨ 과제). scheme · device = 사람의 조작 방식 · 장치 (지금은 과제가 이것으로 갈리지 않는다).
  */
 export function createDrillRun(drillId, opts = {}) {
   const d = getDrill(drillId);
@@ -206,7 +206,7 @@ export function createDrillRun(drillId, opts = {}) {
     ticks: 0, limit: d.limitSec * TPS,
     goals,
     stage: 'serve', wait: 0, since: 0, served: 0, last: NONE,
-    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', victim: NONE, carrier: NONE, shooter: 0, servedAt: 0, noSlide: lacksSlide(opts.scheme, opts.device) },
+    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', victim: NONE, carrier: NONE, shooter: 0, servedAt: 0 },
   };
 }
 
@@ -388,7 +388,7 @@ const RULES = {
         scenarios: [
           ...parkAll(m, [actor, s, l]),
           place(actor, -8, 0, PI2), place(s, -1, 4, -PI2), place(l, 6, -9, -PI2),
-          ...[6, 7, 8, 9].map((id, i) => place(id, lineX(15 + 2.5 * i), wideZ(13), -PI2)),      // 먼 동료 뒤의 상대가 긴 패스를 끊지 않게
+          ...[6, 7, 8, 9].map((id, i) => place(id, lineX(14 + 2 * i), wideZ(13), -PI2)),      // 먼 동료 뒤의 상대가 긴 패스를 끊지 않게 (넷째도 골라인에서 2 m 안쪽)
           give(actor),
         ],
         done: true,
@@ -488,14 +488,13 @@ const RULES = {
   tackle: {
     keepAway: true,
     count(run, m, e, actor) {
-      if (e.type === 'tackle' && e.by === actor) {
+      // 공을 노린 태클은 셋 다 'tackle' 사건을 낸다 (PLAY3 2.3): how = 'slide' (없으면 슬라이딩) · 'strike' 발 뻗기 · 'barge' 어깨치기.
+      // 타격 · 어깨치기는 'hit' 도 함께 나므로 빼앗기는 'tackle' 로만, 어깨치기는 'hit' 로만 센다 (한 번을 두 번 세지 않게)
+      if (e.type === 'tackle' && e.by === actor && e.how !== 'barge') {
         if (e.result === 'clean' || e.result === 'ball') bump(run, 'tackle');
         run.mem.done = true;
-      } else if (e.type === 'hit' && e.attacker === actor) {
-        // 슬라이딩 단추가 없는 배치(축구게임식 터치): 때려서 공을 떨어뜨린 것을 빼앗은 것으로 친다
-        if (e.source === 'barge') bump(run, 'barge');
-        else if (e.source === 'strike' && e.hadBall && run.mem.noSlide) bump(run, 'tackle');
-        else return;
+      } else if (e.type === 'hit' && e.attacker === actor && e.source === 'barge') {
+        bump(run, 'barge');
         run.mem.done = true;
       }
     },
@@ -687,7 +686,6 @@ export function drillTick(run, match, sim) {
 export function restartDrill(run, opts = {}) {
   const next = createDrillRun(run.drill, opts);
   for (const g of next.goals) g.need = run.goals.find((x) => x.id === g.id).need;
-  next.mem.noSlide = run.mem.noSlide;
   return next;
 }
 
@@ -723,8 +721,7 @@ export function freeTick(run, match, sim) {
 // ── 시범 (자동 입력) ───────────────────────────────────────────────────────────
 
 const CB = BALANCE.combat;
-const LB = BALANCE.input.passButtons.lob;
-const AERIAL_LEAD = Math.round(AE.windowTicks / 2);      // 접촉까지 이만큼 남았을 때 누르면 정확 (sim/shoot.js 와 같은 식)
+const AERIAL_LEAD = Math.round(AE.windowTicks / 2);      // 접촉까지 이만큼 남았을 때 누르면 정확 (sim/shoot.js 와 같은 식). 동료의 크로스는 hint.hd 를 본다
 
 function cmd() {
   return { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false, lob: false, through: false, mod1: false, mod2: false, shotMod: null };
@@ -800,7 +797,7 @@ export function createDemo(drillId) {
           break;
         }
         if (!live || st.used) break;
-        // 짧게: 가장 가까운 동료에게 톡. 길게: 가장 먼 동료에게 로빙(누른 길이 = 거리), 그다음은 스루
+        // 짧게: 가장 가까운 동료에게 톡. 길게: 가장 먼 동료 쪽을 보고 로빙 한 번(누른 길이는 거리를 바꾸지 않는다 — PLAY3 2.1), 그다음은 스루
         const long = !unmet(run, 'short');
         let target = null; let best = long ? -1 : Infinity;
         for (const q of m.players) {
@@ -815,8 +812,7 @@ export function createDemo(drillId) {
         if (k <= 0) break;
         if (!long) { c.a = k <= 3; st.used = k > 3; break; }
         if (Math.floor(goal(run, 'long').n) % 2 === 1) { c.through = k <= 2; st.used = k > 2; break; }
-        const want = LB.hold[0] + (LB.hold[1] - LB.hold[0]) * Math.min(1, Math.max(0, (best - LB.dist[0]) / (LB.dist[1] - LB.dist[0])));
-        c.lob = k <= want; st.used = k > want;
+        c.lob = k <= 3; st.used = k > 3;
         break;
       }
       case 'shot': case 'curve': {
@@ -832,10 +828,11 @@ export function createDemo(drillId) {
         break;
       }
       case 'aerial': {
-        // 공이 닿기 AERIAL_LEAD 틱 앞에서 한 번
+        // 공이 닿기 AERIAL_LEAD 틱 앞에서 한 번. 동료의 크로스면 화면의 금색 띠(hint.hdLo … hdHi)의 한가운데에서
         if (!live || st.used || b.mode !== 'free' || b.y <= AE.minBallY) break;
-        const eta = etaTicks(b, me.x, me.z);
-        if (eta >= 0 && eta <= AERIAL_LEAD + 1) { c.b = true; st.used = true; }
+        const h = m.teams[0].hint;
+        const eta = h.hd >= 0 ? h.hd : etaTicks(b, me.x, me.z);
+        if (eta >= 0 && eta <= (h.hd >= 0 ? (h.hdLo + h.hdHi) / 2 : AERIAL_LEAD + 1)) { c.b = true; st.used = true; }
         break;
       }
       case 'combo': {
@@ -857,8 +854,7 @@ export function createDemo(drillId) {
         const d = steer(c, me, v.x, v.z);
         if (st.used) break;
         if (unmet(run, 'tackle')) {
-          const near = run.mem.noSlide ? CB.strikes[0].range : CB.slide.length + 1.1;
-          if (d < near) { c[run.mem.noSlide ? key.hit : key.slide] = true; st.used = true; }
+          if (d < CB.slide.length + 1.1) { c[key.slide] = true; st.used = true; }
         } else {
           c.sprint = true;
           if (me.sprinting && me.speed >= CB.barge.minSpeed && d < CB.barge.aim.range - 0.2) { c[key.hit] = true; st.used = true; }

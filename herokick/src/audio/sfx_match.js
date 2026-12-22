@@ -105,6 +105,28 @@ Object.assign(R, {
   beat: (ac, out, t, k) => Math.max(
     whoosh(ac, out, t, { f0: 900, f1: 3000, decay: 0.14, gain: 0.3, pitch: P(k) }),
     tone(ac, out, t + 0.09, { type: 'triangle', f0: 1320, f1: 1980, decay: 0.12, gain: 0.12, pitch: P(k) })),
+  // 필살기의 결과 (PLAY3 2.8): 성공은 오르는 네 음 + 종, 실패는 처지는 두 음. 특수 세이브는 금관처럼 굵은 두 음
+  sp_win: (ac, out, t, k) => Math.max(
+    boom(ac, out, t, { f0: 92, f1: 60, decay: 0.24, gain: 0.3, pitch: P(k) }),
+    arp(ac, out, t, { notes: [523, 659, 784, 1047], gap: 0.055, decay: 0.2, gain: 0.2, type: 'triangle', pitch: P(k) }),
+    bell(ac, out, t + 0.165, { freqs: [1047, 2094, 3140], decay: 0.5, gain: 0.15, pitch: P(k) })),
+  sp_save: (ac, out, t, k) => Math.max(
+    boom(ac, out, t, { f0: 80, f1: 46, decay: 0.34, gain: 0.36, pitch: P(k) }),
+    tone(ac, out, t, { type: 'sawtooth', f0: 392, attack: 0.01, hold: 0.06, decay: 0.08, gain: 0.09, filter: { type: 'lowpass', f: 2200 }, pitch: P(k) }),
+    tone(ac, out, t + 0.12, { type: 'sawtooth', f0: 587, attack: 0.01, hold: 0.16, decay: 0.26, gain: 0.11, filter: { type: 'lowpass', f: 2600 }, pitch: P(k) }),
+    bell(ac, out, t + 0.12, { freqs: [1174, 2350], decay: 0.55, gain: 0.13, pitch: P(k) })),
+  sp_lose: (ac, out, t, k) => Math.max(
+    tone(ac, out, t, { type: 'triangle', f0: 330, f1: 294, glide: 0.12, decay: 0.16, gain: 0.17, pitch: P(k) }),
+    tone(ac, out, t + 0.13, { type: 'triangle', f0: 247, f1: 165, glide: 0.3, attack: 0.01, decay: 0.36, gain: 0.18, pitch: P(k) }),
+    noise(ac, out, t + 0.13, { filter: 'lowpass', f0: 600, f1: 200, attack: 0.02, decay: 0.3, gain: 0.1, pitch: P(k) })),
+  // 수비 필살기의 예고 (PLAY3 2.8): 바닥 무늬가 그려지는 .25초 동안 빨라지는 북
+  sp_tell: (ac, out, t, k) => {
+    let end = t;
+    for (const [at, g] of [[0, 0.16], [0.11, 0.21], [0.19, 0.27]]) end = Math.max(end, tone(ac, out, t + at, { f0: 150 + at * 260, f1: 82, glide: 0.08, attack: 0.002, decay: 0.11, gain: g, pitch: P(k) }), noise(ac, out, t + at, { filter: 'bandpass', f0: 1900, q: 1, attack: 0.001, decay: 0.03, gain: g * 0.5, pitch: P(k) }));
+    return end;
+  },
+  // 공을 따냈다 (PLAY3 2.2): 서서 뺏기 · 어깨 싸움. 내 것일 때만 덧댄다
+  tackle_win: (ac, out, t, k) => arp(ac, out, t, { notes: [784, 1175], gap: 0.05, decay: 0.13, gain: 0.15, type: 'triangle', pitch: P(k) }),
   // 정지 중 누름의 딸깍 (F-37): −24 dB · 30 ms
   ui_freeze_tick: (ac, out, t, k) => tone(ac, out, t, { type: 'triangle', f0: 1500, attack: 0.001, decay: 0.03, gain: 0.063, pitch: P(k) }),
   // 관중의 두 단계 반응 (F-10)

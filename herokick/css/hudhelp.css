@@ -1,4 +1,5 @@
-/* css/hudhelp.css — 슛 게이지 · 단추 안내 · 패스 꼬리표 · 체력 막대 · 첫 경기 안내 · 터치 B 고리 (ui/hudhelp.js · ui/touch.js, FOOTBALL2 4.5 · 부록 B.4).
+/* css/hudhelp.css — 슛 게이지 · 단추 안내 · 받을 동료 · 패스 꼬리표 · 헤딩 창 · 태클 단추 · 필살기 까닭 · 체력 막대 · 첫 경기 안내 · 터치 B 고리
+   (ui/hudhelp.js · ui/touch.js, FOOTBALL2 4.5 · 부록 B.4 · PLAY3 2.9).
    경기 장면에서 붙인다(타이틀 길에 없음). 크기는 --u (720 기준 × 화면 배율) — 게이지 · 체력 막대의 폭 · 높이는 JS 가 px 로 준다. */
 
 /* ── 단추 안내 (두 줄, 오른쪽 아래) ── */
@@ -30,6 +31,10 @@
 .hud-hint.hud-mash { animation: hud-pulse 0.22s ease-in-out infinite alternate; }
 .hud-hint.hud-active { background: rgba(40, 120, 200, 0.78); box-shadow: 0 0 calc(8 * var(--u)) rgba(88, 192, 255, 0.7); }
 .hud-hint-ult.hud-ready { background: rgba(200, 70, 20, 0.85); }
+/* 필살기를 지금 쓸 수 있다: 금색, 켜지는 6틱 동안 부푼다 */
+.hud-hint-s { transform-origin: 100% 50%; transition: opacity 0.12s, transform 0.1s ease-out, background 0.1s; }
+.hud-hint-s.hud-ready { background: linear-gradient(180deg, #ffe27a, #e9a91f); color: #1d1200; box-shadow: 0 0 calc(10 * var(--u)) rgba(255, 200, 60, 0.75); }
+.hud-hint-s.hud-pop { transform: scale(1.3); box-shadow: 0 0 calc(20 * var(--u)) #ffd23c; }
 .hud-caps { display: flex; gap: calc(3 * var(--u)); }
 .hud-key {
   min-width: max(16px, calc(24 * var(--u)));
@@ -62,7 +67,7 @@
   background: rgba(10, 12, 18, 0.82);
   border-radius: 999px;
   overflow: hidden;
-  box-shadow: 0 0 0 max(1.5px, calc(2 * var(--u))) rgba(10, 12, 18, 0.9);
+  box-shadow: 0 0 0 max(2px, calc(2 * var(--u))) rgba(10, 12, 18, 0.92);
 }
 .hud-charge-zone {
   position: absolute; top: 0; bottom: 0;
@@ -70,10 +75,11 @@
   box-shadow: 0 0 0 1px rgba(255, 240, 180, 0.9) inset;
   opacity: 0.9;
 }
+.hud-charge-edge { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: solid #0b0d14; border-width: 0 max(1.5px, calc(2 * var(--u))); }
 .hud-charge-fill { position: absolute; inset: 0; background: #fff; transform-origin: 0 50%; opacity: 0.92; mix-blend-mode: normal; }
 .hud-charge-fill.hud-perfect { background: #ffd23c; opacity: 1; box-shadow: 0 0 6px #ffe27a; }
 .hud-charge-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.45); }
-.hud-charge-rel { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: #fff; box-shadow: 0 0 4px #fff; }
+.hud-charge-rel { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 0 1.5px #0b0d14; }
 .hud-charge-rel.hud-hidden { display: none; }
 /* 오버: 빨강 8 Hz 깜빡 + ±1 px 떨림 (소리는 feel-build) */
 .hud-charge.hud-over .hud-charge-bar { animation: hud-over-blink 0.125s steps(2, jump-none) infinite, hud-over-shake 0.125s linear infinite; }
@@ -100,15 +106,15 @@
 }
 .hud-charge-tip.hud-hidden { display: none; }
 
-/* ── 패스 꼬리표 · 받을 동료 ── */
-.hud-passhint {
+/* ── 패스 꼬리표 (자리는 JS) ── */
+.hud-passhint, .hud-deny, .hud-far, .hud-chip2 {
   position: absolute; left: 0; top: 0;
-  margin: calc(-14 * var(--u)) 0 0 calc(22 * var(--u));
-  padding: calc(1 * var(--u)) calc(8 * var(--u));
+  padding: calc(2 * var(--u)) calc(9 * var(--u));
   border-radius: calc(9 * var(--u));
-  background: rgba(10, 12, 18, 0.78);
+  background: rgba(10, 12, 18, 0.84);
   color: #fff;
-  font-size: max(11px, calc(15 * var(--u)));
+  font-size: max(12px, calc(16 * var(--u)));
+  line-height: 1.35;
   white-space: nowrap;
   pointer-events: none;
 }
@@ -116,17 +122,53 @@
 .hud-passhint[data-kind='cross'] { color: #ffd27a; }
 .hud-passhint[data-kind='through'] { color: #a6ff8f; }
 .hud-passhint[data-kind='firm'] { color: #ffb36b; }
-.hud-recv {
-  position: absolute; left: 0; top: 0;
-  width: calc(20 * var(--u)); height: calc(16 * var(--u));
-  margin: calc(-16 * var(--u)) 0 0 calc(-10 * var(--u));
-  background: currentColor;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #000);
-  animation: hud-bob 0.5s ease-in-out infinite alternate;
-  pointer-events: none;
-}
-@keyframes hud-bob { from { translate: 0 0; } to { translate: 0 calc(-5 * var(--u)); } }
+
+/* ── 받을 동료: 머리 위 파란 표시(크기는 JS) · 화면 밖 화살표와 거리 ── */
+.hud-recv { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0.72; pointer-events: none; }
+.hud-recv-tri { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); }
+.hud-recv-tri::before, .hud-recv-tri::after { content: ''; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.hud-recv-tri::before { inset: -2px -4px -4px; background: #08222e; }
+.hud-recv-tri::after { background: #6fd2ff; }
+.hud-recv.hud-strong { opacity: 1; }
+.hud-recv.hud-strong .hud-recv-tri { animation: hud-bob 0.3s ease-in-out infinite alternate; }
+.hud-recv.hud-strong .hud-recv-tri::before { background: #fff; }
+.hud-recv.hud-strong .hud-recv-tri::after { background: #29b4ff; }
+@keyframes hud-bob { from { translate: 0 0; } to { translate: 0 calc(-4 * var(--u)); } }
+.hud-edge { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0.8; pointer-events: none; }
+.hud-edge.hud-strong { opacity: 1; }
+.hud-edge-tri { position: absolute; left: 0; top: 0; width: max(20px, calc(26 * var(--u))); height: max(20px, calc(26 * var(--u))); }
+.hud-edge-tri::before, .hud-edge-tri::after { content: ''; position: absolute; clip-path: polygon(100% 50%, 0 0, 26% 50%, 0 100%); }
+.hud-edge-tri::before { inset: -3px -4px -3px -2px; background: #08222e; }
+.hud-edge-tri::after { inset: 0; background: #6fd2ff; }
+.hud-edge.hud-strong .hud-edge-tri { width: max(26px, calc(34 * var(--u))); height: max(26px, calc(34 * var(--u))); }
+.hud-edge.hud-strong .hud-edge-tri::after { background: #29b4ff; }
+.hud-edge-num { position: absolute; left: 0; top: 0; padding: 0 calc(6 * var(--u)); border-radius: calc(8 * var(--u)); background: rgba(10, 12, 18, 0.8); color: #bfeaff; font-size: max(12px, calc(15 * var(--u))); line-height: 1.35; white-space: nowrap; }
+
+/* ── 단추 이름 묶음 (태클 · 헤딩) ── */
+.hud-chip2 { display: flex; align-items: center; gap: calc(6 * var(--u)); padding: calc(3 * var(--u)) calc(8 * var(--u)) calc(3 * var(--u)) calc(4 * var(--u)); border-radius: 999px; }
+.hud-chip2-t:empty { display: none; }
+.hud-chip2:has(.hud-chip2-t:empty) { padding: calc(3 * var(--u)); }
+.hud-chip2 .hud-key { min-width: max(19px, calc(25 * var(--u))); height: max(19px, calc(25 * var(--u))); font-size: max(12px, calc(15 * var(--u))); }
+.hud-key.hud-tkey { border-radius: 50%; padding: 0; background: #14181f; font-family: var(--font-title); box-shadow: inset 0 0 0 max(2px, calc(2 * var(--u))) currentColor; }
+.hud-tkey-a { color: #63c8ff; }
+.hud-tkey-b { color: #ff7a5c; }
+/* 태클: 다가가는 중에는 옅게 단추만, 닿으면 붉은 판에 이름까지 */
+.hud-tack { opacity: 0.6; }
+.hud-tack.hud-now { opacity: 1; background: #d5281c; box-shadow: 0 0 0 max(1.5px, calc(2 * var(--u))) #fff, 0 0 calc(12 * var(--u)) rgba(255, 60, 40, 0.8); }
+.hud-headcap { opacity: 0.62; }
+.hud-headcap.hud-now { opacity: 1; background: linear-gradient(180deg, #ffe27a, #e9a91f); color: #1d1200; box-shadow: 0 0 0 max(1.5px, calc(2 * var(--u))) #fff, 0 0 calc(14 * var(--u)) #ffd23c; }
+
+/* ── 헤딩 창: 금색 띠(정확한 때) 로 줄어드는 흰 고리. 가운데는 비어 있어 공이 보인다 ── */
+.hud-head { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.hud-head-band, .hud-head-ring { position: absolute; left: 0; top: 0; box-sizing: border-box; border-radius: 50%; transform: translate(-50%, -50%); }
+.hud-head-band { border: 0 solid rgba(233, 180, 50, 0.7); box-shadow: 0 0 0 1px rgba(10, 12, 18, 0.7); }
+.hud-head-ring { border: max(2.5px, calc(3 * var(--u))) solid #fff; box-shadow: 0 0 0 1px rgba(10, 12, 18, 0.75), inset 0 0 0 1px rgba(10, 12, 18, 0.5); }
+.hud-head.hud-now .hud-head-band { border-color: #ffd23c; box-shadow: 0 0 calc(16 * var(--u)) #ffd23c, 0 0 0 1px rgba(10, 12, 18, 0.7); }
+
+/* ── 필살기를 못 쓴 까닭 (선수 곁 90틱) · 멀 때의 거리 (필살기 단추 곁) ── */
+.hud-deny { font-size: max(14px, calc(18 * var(--u))); background: rgba(58, 16, 16, 0.92); border: max(1px, calc(1.5 * var(--u))) solid #ff8a7a; color: #ffe1da; }
+.hud-deny.hud-shake { animation: hud-over-shake 0.1s linear 2; }
+.hud-far { border: max(1px, calc(1.5 * var(--u))) solid rgba(255, 210, 60, 0.7); color: #ffe27a; }
 
 /* ── 체력 막대 (조종 선수 발밑) ── */
 .hud-sta { position: absolute; left: 0; top: 0; background: rgba(10, 12, 18, 0.75); border-radius: 999px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); pointer-events: none; }
@@ -152,6 +194,7 @@
   pointer-events: none;
 }
 .hud-tip.hud-hidden { display: none; }
+.hud-tip.hud-up { bottom: calc(196 * var(--u)); }      /* 연계 칩 · 해설 자막이 아래에 있을 때 */
 .hud-tip.hud-tip-in { animation: hud-tip-in 0.25s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes hud-tip-in { from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.9); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
 
@@ -170,3 +213,22 @@
 }
 .tp-gauge.tp-off { display: none; }
 .tp-gauge.tp-over { animation: hud-pulse 0.0625s linear infinite alternate; }
+
+/* ── 세로 창 (390 × 844 처럼 폭이 좁을 때): 점수 → 선수 칸 → 일시정지, 아래는 선수 카드 · 레이더 → 단추 안내 ── */
+@media (max-aspect-ratio: 4/5) {
+  #hk-hud { --u: calc(100vw / 530); }
+  #hk-hud .hud-panel { top: calc(80 * var(--u)); }
+  #hk-hud .hud-pausebtn { top: calc(144 * var(--u)); }
+  #hk-hud .hud-hints { left: calc(10 * var(--u)); right: calc(10 * var(--u)); align-items: center; }
+  #hk-hud .hud-hint-line { justify-content: center; }
+  #hk-hud .hud-hint-s { transform-origin: 50% 50%; }
+  #hk-hud .hud-card { bottom: calc(90 * var(--u)); }
+  #hk-hud .hud-radar { left: auto; right: calc(14 * var(--u)); bottom: calc(90 * var(--u)); transform: none; }
+  #hk-hud .hud-tip { bottom: calc(214 * var(--u)); max-width: 92%; box-sizing: border-box; }
+  #hk-hud .hud-tip.hud-up { bottom: calc(276 * var(--u)); }
+  #hk-hud .nt-chain { bottom: calc(208 * var(--u)); }
+  #hk-hud .nt-comm { bottom: calc(240 * var(--u)); max-width: 84%; }
+  #hk-hud .nt-sp { top: calc(146 * var(--u)); }
+  #hk-hud .nt-alert { top: calc(152 * var(--u)); }
+  #hk-hud .nt-pop { left: 50%; top: 72%; }
+}

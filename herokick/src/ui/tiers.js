@@ -6,6 +6,7 @@
 //   noticeTier(ev, match, state)  → null | { tier 1…4, key, vars, team, side 'center'|'mine'|'theirs'|'hit', cls 'B'|'A'|'S', ticks, delay, … }
 //     T1 가운데 크게 (골 · 자책골 · 골든골 · 버저비터 · 경기 끝) · T2 위 가운데 (첫 킥오프 · 골든골 단계 · 맞대결 · GK 프롬프트)
 //     T3 칭찬 팝업 (F-17: 사람 팀은 왼쪽, 상대는 오른쪽에 A 등급만) · T4 상황 알림 (탈취 · 경기장 경고 첫 번째 · 기력 부족)
+//     수비 필살기 · 특수 세이브의 결과(specialResult)는 T2 지만 자리가 따로다(side 'result' — 점수판 바로 아래). 기다리지도 밀리지도 않는다.
 //     높은(같은) 티어가 떠 있으면 낮은 것은 대기열 1개에서 queueTicks 까지만 기다린다 → 더 기다려야 하면 null(버림), 아니면 delay.
 //     state 를 주지 않으면 경기마다 하나씩 스스로 만든다. 두 번째 인자로 { match, humanTeam } 를 줘도 된다(feelprobe).
 //   commentaryPick(ev, match, state) → null | { key, prio, interrupt, vars } — noticeTier 가 같은 사건을 먼저 본 뒤에 부른다.
@@ -14,6 +15,7 @@
 
 import { BALANCE } from '../data/index.js';
 import { BALANCE_HUD } from '../data/balance_hud.js';
+import { RESULT_NOTICE, STEAL_NOTICE, STEAL_TEXT, resultLook } from './cuelook.js';
 
 const F = BALANCE_HUD;
 const NT = F.notices || {};
@@ -26,7 +28,7 @@ const QUEUE = NT.queueTicks ?? 48;
 const AERIAL = { volley: 'banner.volley', header: 'banner.header', diving: 'banner.diving', scissor: 'banner.scissor', overhead: 'banner.overhead' };
 const STYLE = { curl: 'banner.curl', knuckle: 'banner.knuckle', chip: 'banner.chip' };
 const CLASH_SAVE = { catch: 'banner.catch', parry: 'banner.parry', reflect: 'banner.reflect', perfectReflect: 'banner.perfectReflect', deadDrop: 'banner.deadDrop' };
-const DENY = { ki: 1, zone: 1 };
+const DENY = { ki: 1, zone: 1, range: 1 };
 
 /** 사람 팀 번호 (없으면 −1). 둘 다 사람이면 앞 팀 */
 export function humanTeamOf(match) {
@@ -48,7 +50,11 @@ export function newNoticeState(humanTeam = -1) {
     keyLast: Object.create(null),
     kickoffShown: Object.create(null),
     hazardSeen: Object.create(null),
-    stealLast: -1e9,
+    stealLast: -1e9,                           // 상대에게 빼앗겼다는 알림의 틱
+    wonLast: -1e9,                             // 내가 따냈다는 알림의 틱
+    winTick: -1e9,                             // 태클로 따낸 알림을 낸 틱 (같은 틱의 steal 은 같은 일이다)
+    resultLast: Object.create(null),
+    grade: { tick: -1e9, team: -1, perfect: false },     // 골키퍼의 누름 등급
     deniedLast: -1e9,
     chain: { team: -1, n: 0 },
     chainMax: [0, 0],
@@ -108,6 +114,7 @@ function observe(st, ev, match) {
       if (s) { if (k > s.speed) s.speed = k; if (ev.perfect) s.perfect++; }
       break;
     }
+    case 'gkPrompt': if (ev.stage === 'press') { st.grade.tick = tick; st.grade.team = ev.team; st.grade.perfect = ev.grade === 'perfect'; } break;
     case 'save': if (ev.super) { const tm = teamOf(match, ev.gk); if (tm >= 0) st.stats[tm].superSaves++; } break;
     case 'clash': if (ev.stage === 'result' && ev.result && ev.result !== 'goal') { const tm = teamOf(match, ev.gk); if (tm >= 0) st.stats[tm].superSaves++; } break;
     case 'goal': {
@@ -123,6 +130,28 @@ function observe(st, ev, match) {
     }
     default: break;
   }
+}
+
+/** 이 선수의 수비 필살기 · 특수 세이브의 결과가 이 틱에 함께 나는가 (사건은 steal · save 가 먼저, specialResult 가 나중이다) */
+function saidByResult(match, by) {
+  const E = match.events || [];
+  for (const e of E) if (e.type === 'specialResult' && e.by === by && (e.kind === 'defense' || e.kind === 'save')) return true;
+  return false;
+}
+
+/** 공을 따냈다는 작은 알림 (T4). 사람 팀이 끼었을 때만, 내가 따낸 것은 거의 늘(1초에 한 번) 상대가 따낸 것은 stealGapTicks 에 한 번 */
+function stealNote(st, match, how, by, from) {
+  const hum = st.humanTeam;
+  if (hum < 0 || (by !== hum && from !== hum) || !STEAL_NOTICE.includes(how)) return null;
+  const t = match.tick | 0;
+  if (by === hum) {
+    if (t - st.wonLast < 60) return null;
+    st.wonLast = t;
+  } else {
+    if (t - st.stealLast < (NT.stealGapTicks ?? 480)) return null;
+    st.stealLast = t;
+  }
+  return { tier: 4, key: by === hum ? STEAL_TEXT[how] || 'banner.steal' : 'banner.steal.lost', team: by, cls: 'B', icon: 'steal', color: by === hum ? '#FFD23C' : '#FF8A6A' };
 }
 
 /** 사건 → 알림 후보 (빈도 상한 앞) */
@@ -155,14 +184,27 @@ function classify(ev, match, st) {
       if (!T || T.human < 0) return null;
       if (ev.stage === 'show') return { tier: 2, key: 'banner.prompt', side: 'center', cls: 'A', color: '#FFE27A', ticks: 50, prompt: true };
       if (ev.stage === 'press' && ev.grade) return { tier: 2, key: 'banner.grade.' + ev.grade, side: 'center', cls: 'A', ticks: 50 };
-      if (ev.stage === 'expire') return { tier: 2, key: 'banner.grade.miss', side: 'center', cls: 'A', ticks: 50 };
+      // 아무도 누르지 않았다. 골키퍼가 스스로 막으러 나서면(같은 틱의 세이브 컷인) 말하지 않는다 — 결과 글자가 말한다
+      if (ev.stage === 'expire' && (match.events || []).some((e) => e.type === 'special' && e.kind === 'save' && e.team === ev.team)) return null;
+      if (ev.stage === 'expire') return { tier: 2, key: 'banner.prompt.late', side: 'center', cls: 'A', ticks: 50 };
       return null;
     }
+    case 'specialResult': {
+      const t = match.tick | 0;
+      const G = st.grade;
+      const L = resultLook(ev, hum, G.perfect && G.team === ev.team && t - G.tick < 150);
+      if (!L) return null;
+      const last = st.resultLast[ev.id];
+      st.resultLast[ev.id] = t;
+      return { tier: 2, side: 'result', key: L.key, team: ev.team, ok: L.ok, good: L.good, foe: L.foe, special: ev.id, cls: 'A', small: last !== undefined && t - last < RESULT_NOTICE.again, ticks: RESULT_NOTICE.ticks };
+    }
     case 'clash': {
+      if (ev.saveId) return null;      // 특수 세이브의 결과는 specialResult 가 말한다
       if (ev.stage !== 'result' || !ev.result || ev.result === 'goal' || !CLASH_SAVE[ev.result]) return null;   // 시작은 컷인이 '격돌!' 을 찍는다
       return { tier: 3, key: CLASH_SAVE[ev.result], team: teamOf(match, ev.gk), cls: 'A', pk: 'clashSave', at: ev.gk };
     }
     case 'save': {
+      if (saidByResult(match, ev.gk)) return null;
       const tm = teamOf(match, ev.gk);
       if (ev.super || ev.kind === 'special') return { tier: 3, key: 'banner.superSave', team: tm, cls: 'A', pk: 'superSave', at: ev.gk };
       const key = ev.kind === 'smother' ? 'banner.smother' : 'banner.save';
@@ -192,10 +234,17 @@ function classify(ev, match, st) {
     case 'nearMiss': return { tier: 3, key: 'banner.nearMiss', team: teamOf(match, ev.by), cls: 'A', pk: 'nearMiss', at: ev.by };
     case 'oneTwo': return { tier: 3, key: 'banner.oneTwo', team: teamOf(match, ev.a), cls: 'B', pk: 'oneTwo', at: ev.a };
     case 'beat': return { tier: 3, key: 'banner.beat', team: teamOf(match, ev.by), cls: 'B', pk: 'beat', at: ev.by };
-    case 'tackle':
+    case 'tackle': {
+      // 서서 뺏기(strike) · 어깨 싸움(barge)도 tackle 로 온다. 같은 틱의 steal 보다 먼저 오므로 글자는 여기서 하나만 낸다
       if (ev.result !== 'clean' && ev.result !== 'ball') return null;
+      const how = ev.how || 'slide';
+      const t = match.tick | 0;
+      st.winTick = t;
+      // 사람 경기에서는 내가 따낼 때마다 알린다 (칭찬 팝업은 20초에 한 번이라 두 번째 태클부터 말이 없었다)
+      if (how !== 'slide' || (hum >= 0 && !ev.perfect)) return stealNote(st, match, how, teamOf(match, ev.by), teamOf(match, ev.victim));
       return ev.perfect ? { tier: 3, key: 'banner.perfectTackle', team: teamOf(match, ev.by), cls: 'A', pk: 'perfectTackle', at: ev.by }
         : { tier: 3, key: 'banner.niceTackle', team: teamOf(match, ev.by), cls: 'B', pk: 'tackle', at: ev.by };
+    }
     case 'pass': {
       if (!ev.oneTouch || !ev.perfect) return null;
       const tm = teamOf(match, ev.by);
@@ -204,14 +253,9 @@ function classify(ev, match, st) {
     case 'combo': return ev.count >= 3 ? { tier: 3, key: 'banner.combo', vars: { n: ev.count }, team: teamOf(match, ev.by), cls: ev.count >= 4 ? 'A' : 'B', pk: 'combo', side: 'hit', at: ev.victim } : null;
     case 'perfectDodge': return { tier: 3, key: 'banner.perfectDodge', team: teamOf(match, ev.by), cls: 'A', pk: 'dodge', at: ev.by, color: '#6FD6FF' };
     case 'steal': {
-      if (hum < 0) return null;
-      const by = teamOf(match, ev.by); const from = teamOf(match, ev.from);
-      if (by !== hum && from !== hum) return null;
-      if (!(NT.stealHow || []).includes(ev.how)) return null;
       const t = match.tick | 0;
-      if (t - st.stealLast < (NT.stealGapTicks ?? 480)) return null;
-      st.stealLast = t;
-      return { tier: 4, key: 'banner.steal', team: by, cls: 'B', icon: 'steal' };
+      if (st.winTick === t || (ev.how === 'special' && saidByResult(match, ev.by))) return null;                 // 같은 틱에 태클 · 필살기 결과가 말한다
+      return stealNote(st, match, ev.how, teamOf(match, ev.by), teamOf(match, ev.from));
     }
     case 'hazard': {
       if (ev.stage !== 'warn' || !['meteor', 'vent', 'tide', 'gust'].includes(ev.kind)) return null;
@@ -239,6 +283,7 @@ function admit(c, st, tick) {
   const cLeft = C.until - tick;
   c.ticks = c.ticks || TK['T' + c.tier] || 48;
   c.delay = 0;
+  if (c.side === 'result') return C.tier === 1 && cLeft > 0 ? null : c;     // 골 · 경기 끝의 큰 글자만 필살기 결과를 덮는다
   if (c.tier <= 2) {
     if (cLeft > 0 && !(c.force && c.tier <= C.tier) && !(c.tier < C.tier)) {
       if (cLeft > QUEUE) return null;

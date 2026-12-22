@@ -4,9 +4,11 @@
 //   우리 공   공 가진 선수(CARRY) · 남는 수비(OUTLET: DF, DF 가 공을 가지면 MF — 공 8 m 뒤, x' 4 를 넘지 않는다) ·
 //             받아 주기(SUPPORT: MF 먼저, 0.5초 뒤 공 자리에서 8–11 m 의 앞 대각선, 앞이 막히면 옆 · 뒤 대각선, 15틱마다) ·
 //             상자 안 달리기(BOX: 공이 측면 깊은 곳(x' ≥ 6, |z| ≥ 6.5) 이거나 x' ≥ 12 — 가까운 골대 · 먼 골대 · 상자 앞) ·
-//             뒷공간 침투(RUN: 가운데 3분의 1 의 빈 공 가진 선수 — 먼 쪽 공격수가 마지막 수비 + 3 m 까지 90틱) · 나머지는 공격 대형(FORM)
+//             뒷공간 침투(RUN: 가운데 3분의 1 의 빈 공 가진 선수 — 먼 쪽 공격수가 마지막 수비 + 3 m 까지 90틱) · 나머지는 공격 대형(FORM).
+//             사람 팀에서는 남는 하나가 둘째 받아 주기(SUPPORT, OFFER-2 — PLAY3 2.2). 크로스를 찬 뒤에는 공이 끝날 때까지 상자 배정을 바꾸지 않는다
 //   상대 공   압박(PRESS: 닿는 시간 1순위, 골문 쪽에서 바깥으로 몰기 · 덫에서만 어려움 · 전설 둘) · 안쪽 커버(COVER: 4–6 m 뒤 가운데로) ·
-//             상자 지키기(LAST: 공이 우리 3분의 1 이면 가장 깊은 선수) · 위험도 순 대인(MARK) · 공 5 m 안에는 압박 · 커버만 (뭉침 상한)
+//             상자 지키기(LAST: 공이 우리 3분의 1 이면 가장 깊은 선수) · 위험도 순 대인(MARK) · 공 5 m 안에는 압박 · 커버만 (뭉침 상한).
+//             상대가 공을 두고 가만히 서 있으면(press.idle) 압박이 붙고, 더 길면 둘째도 붙는다 (PLAY3 2.10)
 //   흐른 공   가장 먼저 닿는 하나가 쫓고(CHASE, 우리 패스면 받는 선수 RECEIVE), 우리 3분의 1 에서 상대가 먼저면 둘째가 골문 쪽(SECOND).
 //             상대 크로스는 도착점에 가장 먼저 닿는 수비가 머리로(AIR). 우리 패스 · 크로스가 날아가는 동안은 받는 선수를 중심으로 공격 역할.
 // 결과는 모듈의 형식 배열에 둔다 — 같은 틱 안에서만 쓰는 임시 값이다. 틱을 넘는 기억(받아 주기 자리 · 상자 배정 · 침투 · 대인 짝 ·
@@ -24,6 +26,8 @@ const MV = AI.move;
 const SUP = AI.support;
 const BOX = AI.box;
 const RUN = AI.run;
+const S2 = AI.support2;
+const IDLE = AI.press.idle;
 const DEF = AI.defend;
 const THIRD = L / 3;               // 7.33: 팀 좌표에서 3분의 1 의 경계
 const AREA_X = L - 7;              // 15: 골 구역의 앞 (팀 좌표 |x'|)
@@ -57,6 +61,9 @@ export const CTX = [makeCtx(0), makeCtx(1)];
 
 const SPOT = { x: 0, z: 0 };
 const SIDE_ANG = [1.31, 1.92];     // 75° – 110°
+const S2_OUTLET = 0.6;             // 둘째 받아 주기의 방위가 남는 선수와 이만큼(34°) 안이면 감점
+const S2_NEAR = 5;                 // 첫째 받아 주기의 자리와 이만큼(m) 안이면 감점
+const S2_KEEP = 3;                 // 먼저 고른 자리와 이만큼(m) 안이면 덤
 const EP = { x: 0, z: 0 };
 const U = { x: 0, z: 0 };
 
@@ -67,8 +74,11 @@ export function initTeamMemory(T) {
     poss: 0, had: 0,      // 소유 번호 (필살 슛은 한 번의 소유에 한 번)
     dfPoss: -1, dfT: 0,   // 필살 수비: 마지막으로 굴린 상대 소유 번호 · 다음에 굴릴 수 있는 틱 (field.defenseSpecial)
     supId: -1, supC: -1, supAt: -999, supX: 0, supZ: 0,           // 받아 주기 자리
+    s2Id: -1, s2C: -1, s2At: -999, s2X: 0, s2Z: 0,                // 둘째 받아 주기 자리 (PLAY3 2.2)
+    idC: -1, idT: 0,                                              // 우리 선수가 공을 두고 가만히 선 틱 (PLAY3 2.10 — 상대의 압박이 읽는다)
     runId: -1, runAt: -999, runZ: 0, runCd: 0,                    // 뒷공간 침투
     bxOn: 0, bxSide: 1, bxC: -1, bxAt: -999, bxPoss: -1, bxN: -1, bxF: -1, bxE: -1,   // 상자 안 달리기 배정
+    bxCr: -999,           // 우리 크로스가 마지막으로 날고 있던 틱 (공이 끝날 때까지 상자 배정을 지킨다)
     jNx: 0, jNz: 0, jFx: 0, jFz: 0, jEx: 0, jEz: 0,
     humSlack: 0,          // 사람이 1순위인데 압박하지 않은 틱 (§5.8)
     mkAt: -999,           // 대인 짝을 마지막으로 맞춘 틱
@@ -226,6 +236,21 @@ function readBall(match, C, T) {
   else if (C.theirs) T.ai.had = 0;
 }
 
+/** 우리 선수가 공을 두고 가만히 선 틱을 센다 (PLAY3 2.10): 빠르기 ≤ IDLE.slow 면 늘고 > IDLE.reset 이면 0. 골키퍼와 슛을 모으거나 차는 중에는 멈춘다. */
+function countIdle(match, C, T) {
+  const c = match.players[C.carrier];
+  const mem = T.ai;
+  if (mem.idC !== c.id) { mem.idC = c.id; mem.idT = 0; }
+  if (c.isGK || c.state === 'charge' || c.state === 'kick') return;
+  if (c.speed <= IDLE.slow) mem.idT += 1; else if (c.speed > IDLE.reset) mem.idT = 0;
+}
+
+/** 공 가진 선수 c 가 가만히 선 틱 (countIdle 이 센 것). */
+export function idleTicks(match, c) {
+  const A = match.teams[c.team].ai;
+  return A.idC === c.id ? A.idT : 0;
+}
+
 /** 팀의 슬롯별 선수 (DF · MF · FW1 · FW2). 없으면 null. */
 function bySlot(match, team, slot) {
   for (let i = team * 5; i < team * 5 + 5; i++) if (match.players[i].slot === slot) return match.players[i];
@@ -277,13 +302,64 @@ function supportSpot(match, C, T, c, q, n) {
   }
 }
 
+/**
+ * 둘째 받아 주기 (PLAY3 2.2, OFFER-2 — 사람 팀에만): 공 가진 선수의 0.5초 뒤 자리에서 방위 S2.bearings 개 × S2.dist m 의 후보 가운데, 상대에게서 멀고
+ * 길이 열려 있고 앞쪽 · 넓은 쪽이며 첫째 받아 주기 · 남는 선수와 방위가 다른 자리. S2.every 틱마다 다시 고른다.
+ */
+function offer2Spot(match, C, T, c, q, outlet, n) {
+  const mem = T.ai;
+  const same = mem.s2Id === q.id && mem.s2C === c.id;
+  if (same && n - mem.s2At < S2.every) return;
+  mem.s2Id = q.id; mem.s2C = c.id; mem.s2At = n;
+  const dir = C.dir;
+  const team = C.team;
+  const px = clamp(c.x + c.vx * SUP.predictSec, -L + 2, L - 2);
+  const pz = clamp(c.z + c.vz * SUP.predictSec, -W + 1.5, W - 1.5);
+  const o1x = mem.supX; const o1z = mem.supZ;
+  // 첫째 · 남는 선수 쪽의 단위 벡터 (방위 차이는 cos 으로 견준다)
+  const l1 = dist(px, pz, o1x, o1z) || 1e-6;
+  const u1x = (o1x - px) / l1; const u1z = (o1z - pz) / l1;
+  let u2x = 0; let u2z = 0;
+  if (outlet) {
+    const l2 = dist(px, pz, outlet.x, outlet.z) || 1e-6;
+    u2x = (outlet.x - px) / l2; u2z = (outlet.z - pz) / l2;
+  }
+  const cos1 = Math.cos(S2.minBearing); const cos2 = Math.cos(S2_OUTLET);
+  let best = -1e9; let bx = q.x; let bz = q.z;
+  for (let k = 0; k < S2.bearings; k++) {
+    const a = (k * 2 * Math.PI) / S2.bearings;
+    const ux = Math.cos(a); const uz = Math.sin(a);
+    let ang = ux * dir;
+    if (ux * u1x + uz * u1z > cos1) ang -= 3;
+    if (outlet && ux * u2x + uz * u2z > cos2) ang -= 1.5;
+    for (const d of S2.dist) {
+      const x = px + ux * d; const z = pz + uz * d;
+      if (Math.abs(x) > L - 2 || Math.abs(z) > W - 1.5) continue;
+      let sc = ang + S2.wideW * Math.abs(z) - 0.08 * dist(q.x, q.z, x, z);
+      if (dist(x, z, o1x, o1z) < S2_NEAR) sc -= 2;
+      if (same && dist(x, z, mem.s2X, mem.s2Z) < S2_KEEP) sc += S2.keepBonus;
+      if (sc + 6 + S2.laneScore <= best) continue;       // 남은 두 항을 다 받아도 못 이긴다 (thinkAI 시간)
+      sc += Math.min(nearestOppDist(match, team, x, z), 6);
+      if (sc + S2.laneScore <= best) continue;
+      if (!laneBusy(match, team, c.x, c.z, x, z, S2.lane)) sc += S2.laneScore;
+      if (sc > best) { best = sc; bx = x; bz = z; }
+    }
+  }
+  mem.s2X = bx; mem.s2Z = bz;
+}
+
+/** 우리 크로스가 방금까지 날고 있었고 아직 아무도 공을 갖지 않았다 (PLAY3 2.2: 공이 끝날 때까지 상자 배정을 지킨다). */
+function crossLive(mem, n) {
+  return n - mem.bxCr <= BOX.crossKeep;
+}
+
 /** 상자 안 달리기 배정 (§5.2 의 3): 가까운 골대 · 먼 골대 먼저, 셋째(되도록 MF)는 상자 앞. 돌려줌: 이번 틱 달려 들어가는가. */
 function assignBox(match, C, T, c, outlet, n) {
   const mem = T.ai;
   // 공 쪽 (가운데 언저리에서는 지난 쪽을 그대로 — sideKeepZ m 넘게 반대쪽으로 가야 바꾼다)
-  const s = (mem.bxOn && mem.bxPoss === mem.poss && Math.abs(c.z) < BOX.sideKeepZ) ? mem.bxSide : (c.z >= 0 ? 1 : -1);
+  const s = (mem.bxOn && mem.bxPoss === mem.poss && (Math.abs(c.z) < BOX.sideKeepZ || crossLive(mem, n))) ? mem.bxSide : (c.z >= 0 ? 1 : -1);
   const fresh = !mem.bxOn || mem.bxPoss !== mem.poss || mem.bxSide !== s;
-  if (fresh || mem.bxC !== c.id || n - mem.bxAt >= BOX.refreshTicks) {
+  if (fresh || (!crossLive(mem, n) && (mem.bxC !== c.id || n - mem.bxAt >= BOX.refreshTicks))) {
     if (fresh) {
       mem.bxPoss = mem.poss;
       const j = BOX.jitter;
@@ -303,6 +379,8 @@ function assignBox(match, C, T, c, outlet, n) {
     // MF 가 상자 앞(EDGE, 늦게 닿아도 되는 자리) — 공격수가 골대 (MF 가 없고 셋이면 셋째가 EDGE)
     let mi = cands.findIndex((q) => q.slot === 'MF');
     if (mi < 0 && cands.length >= 3) mi = 2;
+    // 뒤에 남는 선수가 있고 달려들 선수가 둘이면 둘 다 골대로 (PLAY3 2.2)
+    if (BOX.bothPosts && outlet && cands.length === 2) mi = -1;
     if (mi >= 0 && cands.length >= 2) {
       m3 = cands[mi];
       cands.splice(mi, 1);
@@ -479,6 +557,12 @@ function analyzeAttack(match, C, T, D, c, mode) {
     if (q === run) {
       const x = Math.min(lastDefenderX(match, C) + RUN.behindLast, RUN.maxX);
       setRole(q, ROLE.RUN, x * dir, mem.runZ, MV.run);
+      continue;
+    }
+    // 둘째 받아 주기: 사람 팀의 남는 하나 (골키퍼가 가졌거나 상자로 달려드는 때가 아니면). 컴퓨터 팀은 지금까지의 대형 — 둘 다 받쳐 주면 폭이 좁아진다
+    if (sup && !boxOn && (!S2.humanOnly || match.teams[C.team].human >= 0) && dist(q.x, q.z, c.x, c.z) <= S2.maxFromCarrier) {
+      offer2Spot(match, C, T, c, q, outlet, n);
+      setRole(q, ROLE.SUPPORT, mem.s2X, mem.s2Z, MV.support);
       continue;
     }
     setForm(q, c.x, c.z, true);
@@ -831,6 +915,8 @@ function analyzeDefend(match, C, T, D) {
   const ux = U.x; const uz = U.z;
   // 둘째 압박은 곧 닿을 때만 (멀리서 공으로 달려드는 둘째는 뭉침 · 빈자리만 만든다) — 늦으면 커버로
   while (nPress > 1 && RANK_T[nPress - 1] > DEF.press2MaxTicks) nPress--;
+  // 공을 두고 IDLE.second 틱 넘게 가만히 서 있으면 둘째도 붙는다 (PLAY3 2.10)
+  if (nPress === 1 && k > 1 && idleTicks(match, c) >= IDLE.second) nPress = 2;
   for (let r = 0; r < nPress; r++) {
     const q = match.players[RANK_ID[r]];
     const lead = Math.min(RANK_T[r] / 60, 0.5);
@@ -912,6 +998,7 @@ function analyzeLoose(match, C, T, D) {
   // 우리 크로스가 나는 중: 상자 배정 그대로 달려 들어가고 받는 선수는 도착점으로
   if (cross && mine) {
     const passer = match.players[pass.from];
+    T.ai.bxCr = match.teams[0].ai.n;
     if (!passer.isGK) analyzeAttack(match, C, T, D, passer, 2);
     if (recv >= 0) {
       const q = match.players[recv];
@@ -935,7 +1022,8 @@ function analyzeLoose(match, C, T, D) {
   const sweep = gk.state !== 'out' && inArea && gkT <= opp - AI.gk.sweepMargin && gkT < bestT && dist(ex, ez, -L * dir, 0) <= AI.gk.sweepDist;
   C.gkTakes = gk.state !== 'out' && ((gkT + 10 < bestT && inArea) || sweep);
   C.chaser = C.gkTakes ? -1 : best;
-  const attack = C.attack || (bestT + 6 < opp);
+  // 우리 크로스에서 흐른 공: 상자에 든 선수는 공이 끝날 때까지 남는다 (상대가 확실히 먼저가 아니면)
+  const attack = C.attack || (bestT + 6 < opp) || (crossLive(T.ai, match.teams[0].ai.n) && bestT < opp + 20);
   if (attack) {
     if (C.chaser >= 0) {
       analyzeAttack(match, C, T, D, match.players[C.chaser], 1);
@@ -984,6 +1072,8 @@ export function analyzeTeam(match, t, D) {
     const p = match.players[i];
     TX[i] = p.x; TZ[i] = p.z; ARR[i] = MV.form[0]; WALK[i] = MV.form[1]; SPR[i] = MV.form[2];
   }
+  if (match.ball.mode !== 'free') T.ai.bxCr = -999;        // 누가 잡았거나 필살 슛이 되었다: 크로스는 끝났다
+  if (C.ours) countIdle(match, C, T);
   if (C.ours) analyzeAttack(match, C, T, D, match.players[C.carrier], 0);
   else if (C.theirs) analyzeDefend(match, C, T, D);
   else if (!lateRead(match, C, T, D)) analyzeLoose(match, C, T, D);

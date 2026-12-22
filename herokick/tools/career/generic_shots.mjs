@@ -1,5 +1,5 @@
 // tools/career/generic_shots.mjs — 일반 선수 열 명의 경기를 진짜 화면으로 보는 묶음 (docs/career/HOOKUP.md S-1 과 G 의 증명). 담당 tools.
-//   node tools/career/generic_shots.mjs [--root <폴더>] [--out .work/generic] [--only vs,match,sheet,reuse,memory,perf,hero,missing]
+//   node tools/career/generic_shots.mjs [--root <폴더>] [--out .work/generic] [--only vs,match,sheet,reuse,memory,perf,hero,missing,late,career]
 // S-1 이 들어온 나무에서만 돈다(없으면 SKIP). G 가 아직 없으면 몸 · 얼굴 검사는 건너뛴다. 커리어 규칙이 만든 진짜 경기 의도에 공용 필살기를 달아 연다.
 //   vs       VS 화면의 열 얼굴                                                → vs
 //   match    HUD · 컷인(두 팀) · 골 · 전광판 · 다시 보기 · 결과 · 격돌, 몸의 삼각형 · 그리기 호출   → hud · cutin · cutin_away · goal · jumbo · replay · result · clash
@@ -9,6 +9,8 @@
 //   perf     같은 장면을 대역 인형으로 그릴 때와의 시간 (소프트웨어 렌더링의 값이다. 기기의 값이 아니다)
 //   hero     영웅만 나오는 경기는 일반 선수의 파일을 하나도 받지 않는가
 //   missing  몸 파일이 없으면 대역 인형으로 도는가
+//   late     초상을 다 못 찍고 시작한 경기: 내 컷인은 실루엣이 아니고, 못 찍은 컷인은 공이 멈출 때마다 이어 찍는가   → late_first
+//   career   커리어 화면(만들기 · 서명 · 기사 · 경기 전 · 허브 · 선수 · 외형)의 선수가 경기의 그 몸인가. 손가락 화면, 태블릿 크기 1000×609 (--view 844x390 처럼 바꾼다), 두 배 화소  → career_*
 // PASS 는 "깨지지 않았다"는 뜻일 뿐이니 찍은 그림은 사람이 연다.
 
 import fs from 'node:fs';
@@ -87,7 +89,7 @@ async function play() {
 }
 /** 내 선수의 배우 번호 (같은 몸이면 같은 번호) */
 const myActor = () => page.evaluate(() => { const a = window.__hk.chars.actors[3]; const L = window.__A || (window.__A = []); if (!L.includes(a)) L.push(a); return L.indexOf(a); });
-const leave = async (change) => { await page.evaluate((c) => { window.__hk.ctx.scenes.go('uilab').catch(() => {}); if (c) Object.assign(window.__it.config.home.lineup[3].look, c); }, change || null); await page.waitForTimeout(1500); };
+const leave = async (change) => { await page.evaluate((c) => { window.__hk.ctx.scenes.go('uilab').catch(() => {}); if (c) Object.assign(window.__it.config.home.lineup[3].look, c); }, change || null); await page.waitForFunction(() => !window.__hk.match, null, { timeout: 60000 }); await page.waitForTimeout(1500); };
 
 
 /** 전광판의 판 (512×288 캔버스) */
@@ -344,9 +346,92 @@ const SETS = {
     bad = [];
     await page.unroute('**/chars/generic.glb');
   },
+
+  async late() {
+    // 기다리는 한도를 6초에서 0초로 줄인 chars.js 를 준다: 느린 기기에서 시간이 다 된 것과 같다
+    await page.route('**/src/gfx/chars.js', async (r) => { const a = await r.fetch(); const t = await a.text(); if (!/FACE_WAIT_MS = \d+/.test(t)) throw new Error('FACE_WAIT_MS 가 없다'); await r.fulfill({ response: a, body: t.replace(/FACE_WAIT_MS = \d+/, 'FACE_WAIT_MS = 0') }); });
+    await boot('scene=uilab&quality=low&seed=1');
+    // 필살기를 가진 선수를 다섯으로: 컷인 다섯 장 가운데 몇 장은 경기가 시작한 뒤로 밀린다
+    await page.evaluate(() => { const c = window.__it.config; for (const m of [c.home.lineup[1], c.away.lineup[1], c.away.lineup[3]]) Object.assign(m.specials, { shot: 'c_shot_blast@ice' }); c.home.lineup[0].specials.save = 'c_save_wall@fire'; });
+    await play();
+    const info = () => page.evaluate(async () => (await window.__hk.ctx.portraits.open()).info());
+    const a = await info();
+    ok('경기가 초상보다 먼저 시작했고 못 찍은 컷인이 줄을 섰다', a.cuts < 5 && a.todo > 0, JSON.stringify(a));
+    const special = async (name) => {
+      await page.evaluate(() => window.__hk.stepUntil((m) => m.phase === 'play' && !m.cine, 3000));
+      await page.evaluate(() => window.__hk.scenario({ type: 'special', id: 'c_shot_blast@fire' }));
+      const n = await page.evaluate(() => window.__hk.stepUntil((m) => m.cine && m.cine.kind === 'cutin' && m.cine.t >= m.cine.len / 2, 600));
+      await page.waitForTimeout(400); await shot(name);
+      return n > 0 && await page.evaluate(() => { const c = document.querySelector('canvas.ci-f-art'); return !!c && !c.classList.contains('ci-f-gen') && c.width === 512; });
+    };
+    ok('내 선수의 컷인은 실루엣이 아니다', await special('late_first'));
+    // 공이 멈출 때마다 한 장: 경기를 멈춤에서 멈춤으로 넘기며 센다
+    const grown = [a.cuts];
+    for (let i = 0; i < 6 && grown[grown.length - 1] < 5; i++) {
+      await page.evaluate(() => window.__hk.stepUntil((m) => m.phase === 'play', 3000));
+      await page.waitForTimeout(700);
+      await page.evaluate(() => window.__hk.stepUntil((m) => m.phase !== 'play', 9000));
+      await page.waitForTimeout(2500);
+      grown.push((await info()).cuts);
+    }
+    const b = await info();
+    ok('공이 멈춘 사이마다 컷인을 이어 찍었다', b.cuts === 5 && b.todo === 0 && !b.open, grown.join(' → ') + ' ' + JSON.stringify(b));
+    quiet('늦은 초상');
+    await page.unroute('**/src/gfx/chars.js');
+  },
+
+  async career() {
+    const [width, height] = opt('--view', '1000x609').split('x').map(Number);
+    const box = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const p = await box.newPage();
+    p.on('console', (m) => { if (m.type() === 'error') bad.push('콘솔 ' + m.text().slice(0, 200)); });
+    p.on('pageerror', (e) => bad.push('예외 ' + e.message.slice(0, 200)));
+    p.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url().slice(base.length)}`); });
+    try {
+      await p.goto(`${base}/?screen=career&seed=7&quality=low`, { waitUntil: 'load' });
+      await p.waitForFunction(() => window.__hk && document.documentElement.dataset.hk === 'ready', null, { timeout: 90000 });
+      const name = () => p.evaluate(() => { const c = window.__hk.ctx.ui.cur; return c ? c.name : ''; });
+      const until = async (want, rest = 500) => {
+        await p.waitForFunction((n) => { const c = window.__hk.ctx.ui.cur; return c && c.name === n; }, want, { timeout: 40000 }).catch(async () => { throw new Error(`${want} 화면이 오지 않는다 (지금 ${await name()})`); });
+        await p.waitForTimeout(rest);
+      };
+      const key = async (k, rest = 450) => { await p.keyboard.press(k); await p.waitForTimeout(rest); };
+      const focus = (k) => p.evaluate((x) => { const u = window.__hk.ctx.ui, i = u.cur.items.findIndex((it) => it.key === x); if (i >= 0) u._focus(i, true); return i; }, k);
+      const press = async (k, rest) => { if ((await focus(k)) < 0) throw new Error(k + ' 단추가 없다'); await key('Enter', rest); };
+      /** 화면의 흉상 · 온몸이 모두 사진으로 바뀔 때까지 (고르는 칸의 작은 그림과 빈 칸의 그림자는 그린 그림이다) */
+      const seen = async (label) => {
+        const t0 = Date.now();
+        const count = () => p.evaluate(() => { const L = [...document.querySelectorAll('.cr-art-bust, .cr-art-fig')].filter((e) => !e.closest('.cr-sw-cell') && !e.classList.contains('cr-ghost')); return [L.length, L.filter((e) => e.querySelector('.cr-art-shot')).length]; });
+        let n = await count();
+        while (n[0] !== n[1] && Date.now() - t0 < 30000) { await p.waitForTimeout(100); n = await count(); }
+        await p.waitForTimeout(100);
+        await p.screenshot({ path: path.join(OUT, 'career_' + label + '.png') });
+        ok(`커리어 ${label}: 선수 ${n[0]}명이 모두 경기의 그 몸`, n[0] > 0 && n[0] === n[1], `${n[1]}/${n[0]}`);
+      };
+      await until('career_slots'); await key('Enter'); await until('career_create'); await seen('start');
+      await press('free', 900);
+      for (let i = 1; i < 5; i++) {
+        if (i === 2) await p.evaluate(() => { const f = [...document.querySelectorAll('.cr-field input')]; f.forEach((e, k) => { if (!e.value) { e.value = k ? 'HANGAON' : '한가온'; e.dispatchEvent(new Event('input', { bubbles: true })); } }); });
+        await key('KeyE', 700);
+      }
+      await seen('look');
+      await focus('skin'); await key('ArrowRight'); await focus('hair'); for (let i = 0; i < 8; i++) await key('ArrowRight', 60);
+      await p.waitForTimeout(2500); await seen('look_long');
+      await key('KeyE', 700); await key('KeyE', 800); await seen('card');
+      await press('done', 900); await key('Enter', 100);
+      await until('career_sign', 1200); await seen('sign');
+      await until('career_news', 0); await seen('news');
+      if ((await name()) === 'career_news') await key('Enter', 0);      // 기사는 저절로도 넘어간다
+      await until('career_prematch', 700); await seen('prematch');
+      await key('Escape'); await until('career_hub', 700); await seen('hub');
+      await key('KeyE'); await until('career_player', 700); await seen('player');
+      ok('커리어: 사진을 찍은 뒤 사진관은 닫혔다', await p.evaluate(async () => { const P = await window.__hk.ctx.portraits.open(); await new Promise((r) => setTimeout(r, 300)); window.__cinfo = P.info(); return !window.__cinfo.open; }), JSON.stringify(await p.evaluate(() => window.__cinfo)));
+      quiet('커리어 화면');
+    } finally { await p.screenshot({ path: path.join(OUT, 'career_last.png') }).catch(() => {}); await box.close(); }
+  },
 };
 
-for (const [name, needsG] of [['vs'], ['match'], ['sheet', true], ['reuse'], ['memory', true], ['perf', true], ['hero'], ['missing', true]]) {
+for (const [name, needsG] of [['vs'], ['match'], ['sheet', true], ['reuse'], ['memory', true], ['perf', true], ['hero'], ['missing', true], ['late', true], ['career', true]]) {
   if (!on(name, needsG)) continue;
   try { await SETS[name](); } catch (e) {
     ok(name + ': 끝까지 돌았다', false, String(e && e.message).slice(0, 300));

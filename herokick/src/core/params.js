@@ -6,7 +6,7 @@ import {
   BALANCE, PITCH_DEFAULT, dataReady, listTeams, getTeam, getHero, getSpecial, listPitches, getPitch,
   resolveTeam,
 } from '../data/index.js';
-import { QUALITIES, DEVICES, ELEMENTS, DIFFICULTIES } from '../data/enums.js';
+import { QUALITIES, DEVICES, ELEMENTS, DIFFICULTIES, RECV_ASSISTS, FLIGHT_SLOWS } from '../data/enums.js';
 import { makeRng, randPick } from './rng.js';
 import { createSave } from './save.js';
 
@@ -43,6 +43,8 @@ export const PARAM_SPEC = Object.freeze({
   hazards: { type: 'bool', def: BALANCE.modes.options.hazards },
   cutin: e(['full', 'short', 'off'], null),
   replay: e(['off', 'goal', 'goalSave'], null),
+  recv: e(RECV_ASSISTS.slice(), null),       // 받기 도움 full | soft | off (PLAY3 2.1)
+  flight: e(FLIGHT_SLOWS.slice(), null),     // 필살 슛 보여 주기 long | normal | short (PLAY3 2.7)
   intro: { type: 'bool', def: false },
   golden: { type: 'bool', def: true },
   kispeed: e(['normal', 'fast'], 'normal'),
@@ -427,6 +429,8 @@ export function matchIntentFromParams(params, settings, save) {
       kiStartFull: p.kifull ?? opt.kiStartFull,
       cutin: p.cutin ?? s.cutin ?? opt.cutin,
       replay: p.replay ?? (['off', 'goal', 'goalSave'].includes(s.replay) ? s.replay : 'goal'),   // 다시 보기 (FEEL F-12)
+      recvAssist: p.recv ?? (RECV_ASSISTS.includes(s.recvAssist) ? s.recvAssist : opt.recvAssist),       // 받기 도움 (PLAY3 2.1)
+      flightSlow: p.flight ?? (FLIGHT_SLOWS.includes(s.flightSlow) ? s.flightSlow : opt.flightSlow),     // 필살 슛 보여 주기 (PLAY3 2.7)
       autoSwitch: p.autoswitch ?? (s.autoSwitch === 'on' ? 'always' : s.autoSwitch) ?? opt.autoSwitch,
       golden: p.golden ?? true,
       intro: p.intro ?? false,
@@ -441,8 +445,8 @@ export function matchIntentFromParams(params, settings, save) {
 
 // ── 설정 보기 ─────────────────────────────────────────────────────────────────
 
-/** 주소 이름 → 설정 열쇠 (withOverrides 가 덮는 넷) */
-export const OVERRIDE_KEYS = Object.freeze({ quality: 'quality', cutin: 'cutin', camdist: 'camera', autoswitch: 'autoSwitch', scheme: 'controlScheme' });
+/** 주소 이름 → 설정 열쇠 (withOverrides 가 덮는 것들) */
+export const OVERRIDE_KEYS = Object.freeze({ quality: 'quality', cutin: 'cutin', camdist: 'camera', autoswitch: 'autoSwitch', scheme: 'controlScheme', recv: 'recvAssist', flight: 'flightSlow' });
 
 /**
  * → 설정 보기. 읽기는 URL 값이 먼저, setSetting 이 그 열쇠를 바꾸면(bus 'settings') URL 값을 버린다.
