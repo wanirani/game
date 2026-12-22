@@ -155,7 +155,7 @@ export class Camera {
   get vh() { return this.h / this._zoom; }
   /** [LOOK] 가까운 구도 배율: 스테이지에서만, 보스 경기장(floorY·boss)·마을은 1. zoomTarget 의 뜻(1 = 보통, <1 = 물러남)은 그대로고 여기서 곱한다 */
   nearK() {
-    if (!CAM_FLAGS.near || this.floorY != null || this.boss || game.world?.mode === 'town') return 1;
+    if (!CAM_FLAGS.near || this.floorY != null || this.boss || game.world?.room?.boss || game.world?.mode === 'town') return 1;
     return 1 + NEAR_MAX * clamp((this.h - NEAR_H0) / (NEAR_H1 - NEAR_H0), 0, 1);
   }
   get cineActive() { return !!this._cine; }
@@ -273,8 +273,10 @@ export class Camera {
       else this.gy = clamp(this.gy, cy - 40, cy + vhB * 0.18);
       ty = this.gy;
     } else this.gy = cy;
-    const wantLookY = t.onGround ? -40 : ((t.vy || 0) > 300 ? 40 + nk * 200 : nk > 0 ? -40 : -20);
-    this.lookY = snap ? wantLookY : lerp(this.lookY, wantLookY, 1 - Math.pow(0.1, dt));
+    // 디뎠던 높이보다 한 칸 넘게 떨어지는 중(제자리 뜀은 아님): 가까운 구도에서도 착지할 곳이 예전만큼 일찍 보이게 더 빨리, 더 아래를 본다 (VERIFY-1)
+    const drop = nk > 0 && !t.onGround && (t.vy || 0) > 300 && cy - this.gy > 39;
+    const wantLookY = t.onGround ? -40 : ((t.vy || 0) > 300 ? 40 + nk * (drop ? 700 : 200) : nk > 0 ? -40 : -20);
+    this.lookY = snap ? wantLookY : lerp(this.lookY, wantLookY, 1 - Math.pow(drop ? 0.01 : 0.1, dt));
     let fx = cx + this.lookX, fy = ty + this.lookY;
     const B = this.boss;
     if (B && !B.dead && !B.hidden) {
