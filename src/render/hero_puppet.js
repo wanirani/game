@@ -881,19 +881,21 @@ function drawPonyPup(c, E, K, s) {
   headPt(s, K, pt.pivot[0], pt.pivot[1]); const T = toT0(E.P, Q[0], Q[1]);
   const seg = (st.len * R.PS) / (N - 1);
   const C = H.chain('hair', E, T[0], T[1], N, seg, cfg, T[0] + 1.5);
-  const bandL = st.len / (N - 1);
+  const bandL = st.len / (N - 1), LM = bandL * R.PS;
+  let qx = C[0], qy = C[1];   // 그리는 마디 시작점: 빠른 낙하·대시로 사슬이 늘어나도 앞 마디 끝에 이어 붙인다 (늘어난 자리에 그대로 그리면 땋은 머리·베일이 토막 난다)
   for (let i = 0; i < N - 1; i++) {
     let dx = C[i * 2 + 2] - C[i * 2], dy = C[i * 2 + 3] - C[i * 2 + 1];
     const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
-    const k = clamp(L / (bandL * R.PS), 0.8, 1.25);
+    const k = clamp(L / LM, 0.8, 1.12);
     const a = dy * R.PS, b = -dx * R.PS, cc = dx * k * R.PS, dd = dy * k * R.PS;
     const yi = i * bandL;
     const ya = i === 0 ? st.oy : yi, yb = i === N - 2 ? st.oy + pt.h : yi + bandL;
     c.save();
-    c.transform(a, b, cc, dd, C[i * 2] - cc * yi, C[i * 2 + 1] - dd * yi);
+    c.transform(a, b, cc, dd, qx - cc * yi, qy - dd * yi);
     const sy = (ya - st.oy) * ls, shh = Math.min(rc[3] - sy, (yb - ya) * ls + 1.2);
     if (shh > 0.5) c.drawImage(IMG, rc[0], rc[1] + sy, rc[2], shh, st.ox, ya, pt.w, shh / ls);
     c.restore();
+    qx += dx * k * LM; qy += dy * k * LM;
   }
 }
 function drawBandPup(c, E, K, s) {
