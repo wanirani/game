@@ -15,9 +15,9 @@ import { TOWN_NPCS } from '../data/town.js';
 import { PUPPETS } from './puppet_manifest.js';
 import { APP_3D } from '../core/build_target.js';   // 3D 앱에는 2D 영웅 퍼펫이 시범판 A·B 의 카엘 기본 직업뿐 — 미리 받기를 하지 않는다
 import { ASCENSIONS } from '../data/ascensions.js';   // 초월·비전: 원화는 2차 것을 쓴다 (classes_t3 §2.7)
-import { G, sh, ra, fillGrad, ribbonPath, WS, drawWeapon, drawWing, glow, drawHalo, weaponReach } from './hero_parts.js';
+import { G, sh, ra, lum, fillGrad, ribbonPath, WS, drawWeapon, drawWing, glow, drawHalo, weaponReach } from './hero_parts.js';
 import { drawSkinned, spring, stateOf, meshOverride } from './puppet_mesh.js';
-import { PUPPET_FIX } from './puppet_fix.js';
+import { PUPPET_FIX, PUPPET_PATCH } from './puppet_fix.js';
 
 const PI = Math.PI, HP = PI / 2, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -561,7 +561,7 @@ function useLevel(I, c) {
     DARK = lt.dark || (lt.dark = bakeDark(lt.cv));
     return true;
   }
-  if (PUPPET_FIX[E.key] && typeof document !== 'undefined') {   // 저품질: 찌꺼기를 지운 캔버스를 어두운 판과 같은 곳에 둔다 (함께 내려간다)
+  if ((PUPPET_FIX[E.key] || PUPPET_PATCH[E.key]) && typeof document !== 'undefined') {   // 저품질: 찌꺼기를 지운 캔버스를 어두운 판과 같은 곳에 둔다 (함께 내려간다)
     const k = LV.name + '#c';
     if (!dk[k] || dk[k].srcImg !== img) { recycle(dk[k]); recycle(dk[LV.name]); dk[LV.name] = null; dk[k] = cleaned(E, LV, img); dk[k].srcImg = img; }
     img = dk[k];
@@ -600,8 +600,8 @@ function eraseJoints(c, E, L) {
 }
 /** 원화 찌꺼기(puppet_fix.js)를 지운 사본. 지울 것이 없으면 src 그대로 */
 function cleaned(E, L, src) {
-  const F = PUPPET_FIX[E.key];
-  if (!F) return src;
+  const F = PUPPET_FIX[E.key] || [], M = PUPPET_PATCH[E.key] || [];
+  if (!F.length && !M.length) return src;
   const cv = spareCanvas(src.naturalWidth || src.width, src.naturalHeight || src.height), c = cv.getContext('2d');
   c.drawImage(src, 0, 0);
   c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
@@ -612,6 +612,17 @@ function cleaned(E, L, src) {
     c.save(); c.beginPath(); c.rect(rc[0], rc[1], rc[2], rc[3]); c.clip(); c.beginPath();
     for (let i = 1; i < q.length; i += 2) { const x = rc[0] + (q[i] - pt.x0) * kx, y = rc[1] + (q[i + 1] - pt.y0) * ky; if (i > 1) c.lineTo(x, y); else c.moveTo(x, y); }
     c.closePath(); c.fill(); c.restore();
+  }
+  c.globalCompositeOperation = 'source-atop';
+  for (const q of M) {   // 얼룩 덮기: 같은 부위의 다른 곳 무늬로 (모양은 그대로, 원래 있던 자리에만)
+    const pt = E.parts[q[0]], rc = L.rects[q[0]];
+    if (!pt || !rc || !(pt.w > 0)) continue;
+    const kx = rc[2] / pt.w, ky = rc[3] / pt.h, dx = q[1] * kx, dy = q[2] * ky;
+    c.save(); c.beginPath();
+    for (let i = 3; i < q.length; i += 2) { const x = rc[0] + (q[i] - pt.x0) * kx, y = rc[1] + (q[i + 1] - pt.y0) * ky; if (i > 3) c.lineTo(x, y); else c.moveTo(x, y); }
+    c.closePath();
+    if (typeof q[1] === 'string') { c.fillStyle = q[1]; c.fill(); } else { c.clip(); c.drawImage(src, rc[0], rc[1], rc[2], rc[3], rc[0] - dx, rc[1] - dy, rc[2], rc[3]); }
+    c.restore();
   }
   c.restore();
   return cv;
@@ -752,7 +763,7 @@ function openPup(c, K, ex, ey, hx, hy, dark) {
 // 각은 아래(0)에서 뒤로(+). 멈추면 관성으로 앞으로 넘어왔다가 늘어지고, 떨어지면 위로 뜬다. 바닥 아래로는 가지 않는다.
 // 상태는 rig 에 (잔상·스냅샷은 rig 가 없어 그 순간의 목표 모양 그대로). 저장·판정과 무관
 const CLN = 7, CLA = new Float32Array(CLN);
-const SK_CL = { k: 210, kt: 90, d: 15, dt: 9, wind: 0.17, tip: 0.5, wave: 0.2, jerk: 0.010, rest: 0.08, lean: 0.45, min: -0.4 };
+const SK_CL = { k: 210, kt: 90, d: 15, dt: 8, wind: 0.12, tip: 0.42, wave: 0.34, jerk: 0.010, rest: 0.08, lean: 0.45, min: -0.4 };
 const CP_CL = { k: 150, kt: 62, d: 12, dt: 7.5, wind: 0.3, tip: 0.55, wave: 0.24, jerk: 0.012, rest: 0.07, lean: 0.5, min: -0.02 };
 /** 마디 각을 한 프레임 진행하고 CLA 에 쓴다 (n 마디) */
 function clothAngles(key, E, n, o, rest) {
@@ -986,7 +997,7 @@ function drawCapePup(c, E, K, s) {
   }
   // 안감
   capePath(c, n, 1, 0, gy, flow);
-  c.fillStyle = G.tint || sh(cp.c2, -0.25); c.fill();
+  c.fillStyle = G.tint || sh(cp.c2, lum(cp.c2) > lum(cp.c) + 0.2 ? -0.62 : -0.25); c.fill();   // 겉감보다 훨씬 밝은 안감은 그늘 색으로 (허리 뒤에서 형광 띠처럼 번쩍였다)
   // 겉감: 뒤로 비켜 조금 좁게
   capePath(c, n, 0.9, -2.6, gy, flow);
   const cv = G.tint ? null : capeCanvas(cp.c), e = n - 1;
@@ -1132,7 +1143,7 @@ function swingSmear(c, E, K, P, W, s, ST, hasMain, tt) {
 const SMEAR3 = [0.33, 0.67], SMEAR1 = [0.5];   // 높음 2장 · 보통 1장 (덧그림마다 팔·무기 한 벌 — 휴대폰 예산)
 
 /** 채찍 똬리에서 늘어진 끈 끝 (스프링 체인) — T0 좌표에서 그린다 */
-const STRAP_CFG = { g: 900, d: 0.86, push: 200, rest: 0.9, curl: 0.04, flut: 18 };
+const STRAP_CFG = { g: 1500, d: 0.9, push: 90, rest: 0.25, curl: 0.04, flut: 40, ix: 0.82, iy: 0.6, up: 1 };   // 달릴 때 막대처럼 뻗지 않고 늘어져 흔들린다
 function coilStrap(c, E, K, s, T0M) {
   const pt = R.parts.coil;
   if (!pt || !T0M || G.tint) return;

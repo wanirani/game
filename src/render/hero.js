@@ -844,6 +844,10 @@ function chain(key, E, ax, ay, n, seg, cfg, lim) {
       const kx = cfg.ix ?? 0.3, ky = cfg.iy ?? 0.72, mx0 = (wx - ch.lx) * kx, my0 = (wy - ch.ly) * ky;
       for (let i = 1; i < n; i++) { const q = ch.pts[i]; q.x += mx0; q.px += mx0; q.y += my0; q.py += my0; }
     }
+    if (dt > 0 && cfg.brake !== undefined && ch.lx !== undefined) {   // 급정지(대시 끝): 앞으로 쏟아지는 속도를 꺾어 몸 앞에서 접히지 않고 그 자리에서 떨어지게
+      const da = (wx - ch.lx) * fac, M = cfg.brake * hs;
+      for (let i = 1; i < n; i++) { const q = ch.pts[i], v = (q.x - q.px) * fac - da; if (v > M) q.px = q.x - fac * (da + M + (v - M) * 0.45); }
+    }
     ch.lx = wx; ch.ly = wy;
     // 발 딛음 반동 (feel.md §3.3.2 'special'): feel_move 가 발이 닿을 때마다 p.feel.steps 를 올린다 → 자락·머리카락 끝에
     // 작은 위·뒤 방향 튕김 (끝으로 갈수록 크게). 잔상 스냅샷은 rig 가 없어 영향 없음
@@ -1640,11 +1644,11 @@ const CC_HAIR2 = { g: 1200, d: 0.88, push: 240, rest: 0.5, curl: 0.12, flut: 120
 const CC_VEIL = { g: 1400, d: 0.9, push: 150, rest: 0.3, curl: 0.06, flut: 60 };
 const CC_VHAIR = { g: 1400, d: 0.9, push: 150, rest: 0.22, curl: 0.05 };
 const CC_SCARF = { g: 1100, d: 0.9, push: 250, rest: 0.5, curl: 0.03, flut: 150 };
-const CC_SCARF_L = { g: 1100, d: 0.9, push: 400, rest: 0.9, curl: 0.03, flut: 200, still: 0.25, up: 4, back: 1.05 };   // still: 서 있을 때 뒤로 미는 힘의 비율 (곧게 늘어진다)
+const CC_SCARF_L = { g: 1100, d: 0.9, push: 400, rest: 0.9, curl: 0.03, flut: 200, still: 0.25, up: 4, back: 1.05, brake: 3 };   // still: 서 있을 때 뒤로 미는 힘의 비율 (곧게 늘어진다)
 // up: 망토 점이 앵커(어깨) 위로 올라갈 수 있는 한계(로컬 단위) — chain() 참고
 const CC_CAPE = { g: 1500, d: 0.93, push: 90, rest: 0.12, curl: 0.04, flut: 110, up: 3 };
-const CC_BAND = { g: 1000, d: 0.88, push: 360, rest: 0.95, curl: 0.12, flut: 200, still: 0.35, up: 0.8 };   // 매듭 위로 서지 않는다 (정수리 위 더듬이 방지)
-const CC_BAND2 = { g: 1000, d: 0.88, push: 360, rest: 1.2, curl: 0.12, flut: 200, still: 0.55, up: 1.2 };
+const CC_BAND = { g: 1000, d: 0.88, push: 360, rest: 0.95, curl: 0.12, flut: 80, still: 0.35, up: 0.8 };   // 매듭 위로 서지 않는다 (정수리 위 더듬이 방지)
+const CC_BAND2 = { g: 1000, d: 0.88, push: 360, rest: 1.2, curl: 0.12, flut: 90, still: 0.55, up: 1.2 };
 const HAIR_CFG = {
   ponytail: { n: 7, seg: 4.4, w0: 3.0, w1: 0.6, ax: -7.6, ay: -3.6, cfg: { g: 1150, d: 0.88, push: 260, rest: 0.75, curl: 0.1 } },
   long: { n: 6, seg: 4.6, w0: 4.2, w1: 2.4, ax: -4.6, ay: 1.5, cfg: { g: 1500, d: 0.9, push: 120, rest: 0.18, curl: 0.03 } },
