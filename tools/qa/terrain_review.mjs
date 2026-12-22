@@ -57,6 +57,7 @@ for (const j of jobs) {
       const isO = (x, y) => x >= 0 && y >= 0 && x < W && y < H && T[y * W + x] === K.ONEWAY;
       void sol;
       if (bake) {
+        for (let k = 0; k < 60; k++) { pop(); window.__qaStep(1, k % 6 === 5); await new Promise((r) => setTimeout(r, 40)); }   // 뒤에서 도는 받기·굽기가 끝난 뒤에
         const tr = w.tiles, all = [];
         for (let cy = 0; cy <= Math.floor((H - 1) / 16); cy++) for (let cx = 0; cx <= Math.floor((W - 1) / 16); cx++) all.push([cx, cy]);
         const runs = [], use = all.slice(0, 8);
