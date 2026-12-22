@@ -33,7 +33,7 @@ export const PRACTICE_TEXT = Object.freeze({
   'practice.how.pass.long.touch': '먼 동료 쪽을 보고 {A}를 길게 누르거나 위로 미세요',
 
   'practice.drill.shot': '슛 게이지와 강슛',
-  'practice.drill.shot.desc': '{B}를 누르고 있으면 힘이 모입니다. 금색 칸에서 떼면 강슛이 되고, 지나치면 공이 뜹니다.',
+  'practice.drill.shot.desc': '{B}를 누르고 있으면 힘이 모입니다. 금색 칸에서 떼면 강슛이 되어 앞을 막은 수비수도 뚫습니다. 지나치면 공이 뜹니다.',
   'practice.goal.shot.charged': '힘을 모은 슛',
   'practice.goal.shot.perfect': '강슛',
   'practice.goal.shot.goal': '골',

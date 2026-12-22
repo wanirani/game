@@ -2049,7 +2049,7 @@ export function drawCutin(canvas, hero, team, special)    // 그려 낸 컷인
 
 | `summonId` | 대역 도형 (가로 × 높이 × 길이 m) |
 |---|---|
-| `turtle_ship` | 긴 상자 선체 2.6 × 1.2 × 7 + 반원통 지붕(높이 2.4 까지) + 앞에 빛나는 원뿔 머리 |
+| `turtle_ship` | `src/gfx/fx/ship.js` 가 따로 짓는다(경기와 함께 받는 파일): 뾰족한 배 바닥 + 못이 박힌 둥근 지붕 + 뱃머리의 금빛 용머리 + 붉은 노와 깃발. 첫 틱부터 배로 보인다 (20.17절) |
 | `oar_sword` | 납작한 긴 상자 0.9 × 0.25 × 9 + 둥근 손잡이, 가장자리 발광 |
 | `dragon_blade` | 원기둥 자루 5.5 + 초승달 판 날 2.5 × 1.1 (전체 8) |
 | `grand_cannon` | 원뿔대 포신(길이 3.2) + 원통 바퀴 둘(지름 1.5), 포구 발광 |
@@ -4208,11 +4208,34 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 |---|---|---|
 | 묶인 동안의 패스 | `sim/input.js holdRequest()` · `core.pl[i]` 의 `fbN` `rqA` `lkA` `lkB` · `actions.startFromFree` | 공을 가진 채 `slide` · `strike` · `barge` · `special` · `spin` · `stagger` 인 동안 전용 패스의 요청(`fbK` · `fbH` · `fbT`)과 스틱의 기억(`aimT`)이 늙지 않는다. `classic` 의 A 는 누른 길이를 `rqA` 에 맡긴다. 뒤에 누른 B · C · S · 궁극기가 지운다. 공을 잃으면 다 지운다 |
 | 퍼펙트 슛의 뚫기 | `sim/actions.js shotThrough()` · `BALANCE.shot.through` · `ball.shot.thru`(뚫은 몸의 비트) · `thruN` | `band === 'perfect'` 이고 골대를 맞지 않은(`posted` 가 거짓) 슛만. `isGK`, `special` 상태, `isHittable` 이 아닌 몸은 옛 규칙 그대로 막는다 |
+| 가까운 퍼펙트의 읽기 | `sim/keeper.js readFrac()` · `BALANCE.gk.readNear` | 사람이 있는 경기의 `band === 'perfect'` 만: 찬 거리 `shot.dist` 가 `from` 안이면 `gk.read.perfect − cut`, `to` 부터는 그대로 |
 | 상대 슛의 헤딩 | `sim/ai/field.js tryAerial()` | 땅에서 찬 상대의 게이지 슛(`shot.band` 가 있고 칩이 아님)에는 공중 동작을 시작하지 않는다 |
 | 끝난 크로스 | `sim/shoot.js mateCross()` · `releaseAerial()` · `sim/specials/defense.js` 의 벽 | `ball.lastTouch !== ball.pass.from` 이면 동료의 크로스로 보지 않는다. 공중 슛과 방벽에 튄 공은 `ball.pass` 를 비운다 |
 | 이른 헤딩 누름 | `sim/shoot.js armable()` · `armLife()` | 우리 크로스의 받을 선수는 비행 내내 `hint.a` · `hint.b` 가 헤딩의 글자이고 누름이 준비가 된다. 고리(`hint.hd`)는 지금처럼 닿기 40틱 앞부터 |
 | 얕은 측면의 크로스 | `sim/shoot.js planButtonPass()` · `sim/actions.js crossPlan()` | 크로스 자리에서 앞으로 누른 로빙은 상자에 동료가 없어도 크로스 |
-| 컴퓨터의 마무리 | `sim/ai/field.js finishOf()` · `BALANCE.ai.difficulty.*.finish` · `BALANCE.ai.finishOnly` | `corner` 구석을 지키는 비율 · `free` 퍼펙트를 모으는 빈 거리(m) · `range` 보통 슛을 차는 거리(m). 사람이 없는 경기는 `finishOnly` |
+| 컴퓨터의 마무리 | `sim/ai/field.js finishOf()` · `BALANCE.ai.difficulty.*.finish` · `BALANCE.ai.finishOnly` | `perfect` 퍼펙트를 노리는 비율 · `corner` 구석을 지키는 비율 · `free` 퍼펙트를 모으는 빈 거리(m) · `range` 보통 슛을 차는 거리(m). 사람이 없는 경기는 `finishOnly` 와 `chargeSkill`. 퍼펙트를 모을 틈이 있으면 `shotValue()` 의 열린 골문 비율 바닥이 `perfect × utility.shoot.pierce` 로 오른다 |
+| 서서 뺏기의 정지 | `sim/physics.js ballGive()` · `BALANCE.combat.deliberate.strikeStop` | 사람이 누른 서서 뺏기(`how: 'strike'`, `deliberate`)가 성공한 틱에 전체 정지 6틱 (예전 4틱. 슬라이딩은 5틱, 어깨치기와 몸에 닿은 슬라이딩은 8틱). 컴퓨터끼리의 경기는 바뀌지 않는다 |
+| 골 뒤의 정지 | `sim/rules.js leavePlay()` · `acthelp.hold()` | 축하 자세로 바뀔 때 `core.pl[i].tvx` · `tvz` 를 비운다. 선수가 축하하는 동안 달려가지 않는다 |
 | 골대를 맞은 슛 | `sim/physics.js postEvent()` | `ballPost` 를 낼 때 `shot.posted` 를 먼저 적는다. 같은 틱에 골키퍼가 잡은 공을 슈퍼세이브로 세지 않는다 |
 
 검사: `controls_proof` 의 C-CR-1c · C-CR-2c · C-CR-2d · P3-7 · P3-7b · P3-8, `humanplay` 의 G-P6 · G-P6n · G-S7 · G-C6. `shots` 와 `possession` 은 씨앗 셋을 모아 판정한다.
+
+### 20.17 PLAY3 검수 뒤의 그림 · 화면 · 소리 고침 (2026-12)
+
+| 무엇 | 자리 | 계약 |
+|---|---|---|
+| 지나온 길은 하나 | `gfx/fx/flightpath.js` `sync()` · `rid` | 필살 슛의 길은 `phase === 'play'` 일 때, 필살 하나에 한 번만 연다. 골 뒤에 공에 남은 필살 상태로 다시 열지 않는다 |
+| 흙 · 빛 필살의 공 | `flightpath.js` `furrow()` · `headStar()` · `shed.out`, `chars/ball.js` `INK_WIDE` | 흙은 파편과 흙기둥을 길의 양옆으로 보내고 공 뒤에 흙 물결을 세운다. 빛은 공 뒤에 짙은 테의 금빛 별을 단다. 두 원소의 공은 짙은 테가 더 두껍다 |
+| 카메라 앞의 벽 | `gfx/fx/ents.js` `WALL_CLEAR` · `_wallWant()` | 벽이 카메라에서 8 m 안이거나 비행 시점에서 공보다 앞에 있으면 진하기 0.13, 공 · 조종 선수를 가리면 0.4. 공이 2.2 m 안에 들면(막는 순간) 온전한 벽 |
+| 큰 수비 소품 | `gfx/fx/defensefx.js` `LOOK.clear` · `_hides()` · `_clear()` | 맞은 뒤에는 옅어지고, 공이나 조종 선수를 가리는 동안에도 옅다. 격돌의 가까운 화면에서는 골키퍼의 가슴 아래로 내려간다 |
+| 거북선 | `gfx/fx/ship.js` · `camera/shots.js` `SHIP_BACK` · `EXTRA_SHOTS.ship` | 배를 시전자의 뒤로 `SHIP_BACK` 만큼 물리고 준비 동작을 제 카메라로 잡는다. 돌진하는 배가 공을 가리면 0.35 로 비친다 |
+| 몸을 뚫은 퍼펙트 슛 | 사건 `shotThrough` → `BALANCE.feel.shotThrough` · `fx/feel.js` · `shotfx.js` `shot_through` · `audio/matchfx.js` `_through()` | 등급표(`feel.classes`, 31줄)의 밖에 있는 조리표다. 정지는 sim 이 `body_block` 으로 건다. 줌이 없고(슛의 줌이 공을 타고 있다) 꼬리 · 길 · 관중의 기대를 끊지 않는다. 글자 '뚫었다!'는 사람 팀의 슛에만 |
+| 서서 뺏기 | `fx/feel.js` `strikeEv` · `feel.audio.stealUnder` | `steal` 의 `how` 가 `strike` 면 `heavy` 의 그림 · 글자 · 흔들림과 `hit_heavy` 소리를 한 번 더 낸다. 규칙의 등급은 그대로다 |
+| 골 장면 | `camera/goalseq.js` · `replay.js` `_pickJoiners()` · `feel.goalSeq` · `ui/hud.js` `hud-aside` | 그물 카메라는 공을 본다. 축하 카메라는 넣은 선수의 지금 자리를 따른다. 함께 기뻐하는 동료는 카메라에서 본 좌우 뒤쪽에 선다. 축하가 시작되면 골 글자가 왼쪽으로 비킨다 |
+| 다시 보기의 이름 | `replay.js` `spBy` · `_dropSpecial()` | 필살기를 낸 선수가 아닌 선수가 차면 필살기 이름을 버린다 |
+| 터치 단추의 자리 | `ui/touch.js` `corner()` · `camera/follow.js` `clearCorner()` · `feel.touchCorner` | 단추 묶음(화면의 몫)에 공 · 조종 선수 · 크로스를 받을 선수가 들면 보는 점을 옆이나 앞으로 5.5 m 까지 옮긴다. 우리가 크로스 자리에 서면 먼 쪽 골대 앞을 미리 비운다. 터치가 아니면 아무 일도 없다 |
+| 터치 단추의 글자 | `ui/touch.js` `_acts()` · `_offName()` · `.tp-btn-up` | 넘어졌거나 떠 있는 동안에도 A 는 슬라이딩, B 는 타격 · 어깨치기. 공을 가지면 A 위에 '▲ 스루' |
+| 컷인 띠 | `ui/cutin_frame.js` | 터치에서는 좁은 띠를 늘 위에 둔다. 누를 때를 알리는 안내가 뜨면 아래의 띠는 물러난다 |
+| 뚫린 세이브의 알림 | `ui/notices.js` `_yieldGoal()` · `.nt-under` | 골이 나면 작아져 득점자 이름 아래로 내려가고 곧 사라진다 |
+| 골키퍼의 방패 | `tools/pipeline/weapons.json` · `gfx/chars/weapons.js` | 작고 어두운 민무늬. 경기 카메라에서 공으로 보이지 않는다 |
+| 정적 검사의 복사본 | `tools/static_check.mjs` `makeCopy()` | 링크를 풀어 내용만 베끼고 `--out` 안에만 쓴다. 저장소의 `assets/manifest.json` 은 건드리지 않는다 |

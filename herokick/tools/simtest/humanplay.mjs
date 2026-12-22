@@ -471,9 +471,9 @@ function secSHOT() {
   S.front = [];
   for (const [nm, h] of [['톡 4–10', (r) => r.i(4, 10)], [HL, halfHold], [GL, relHuman]]) { const s = sumShot(runShot(N(300), { hold: h, front: true })); s.key = nm; S.front.push(s); say(`    ${nm.padEnd(12)} ${shotText(s)}`); } save();
   head(`SHOT — 자리 격자: 사람처럼 뗌(${GC} ± ${HUMAN.gaugeSd}틱) / 급하게 톡(4–10틱), 앞은 열림, 상대 5 m 옆 · 뒤`);
-  S.grid = [];
+  S.grid = [];      // 관문 G-S2 · G-S6 의 두 줄(정면 8 · 14 m 게이지)은 세 배로 모은다: 300번이면 씨앗에 따라 7%p 까지 벌어진다 (N7)
   for (const [nm, ang] of [['정면', 0], ['반측면 25°', 25], ['측면 45°', 45]]) for (const d of [8, 14, 20]) for (const mode of ['게이지', '톡']) {
-    const s = sumShot(runShot(N(200), { dist: d, ang, hold: mode === '게이지' ? relHuman : (r) => r.i(...HUMAN.tap) })); s.key = `${nm} ${d}m ${mode}`; S.grid.push(s); say(`    ${s.key.padEnd(18)} ${shotText(s)}`);
+    const s = sumShot(runShot(N(ang === 0 && d < 20 && mode === '게이지' ? 600 : 200), { dist: d, ang, hold: mode === '게이지' ? relHuman : (r) => r.i(...HUMAN.tap) })); s.key = `${nm} ${d}m ${mode}`; S.grid.push(s); say(`    ${s.key.padEnd(18)} ${shotText(s)}`);
   } save();
   head('SHOT — 가벼운 압박: 상대 2 m (옆 · 뒤), 정면 14 m');
   S.press = [];

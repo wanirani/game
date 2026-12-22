@@ -441,7 +441,7 @@ function keeperFactor(match, p, margin, hold) {
   return clamp(base, floor, 1);
 }
 
-function shotValue(match, p, x, z) {
+function shotValue(match, p, x, z, floor = OPEN_FLOOR) {
   const dir = dirOf(p.team);
   const gx = L * dir;
   const d = dist(x, z, gx, 0);
@@ -456,7 +456,7 @@ function shotValue(match, p, x, z) {
   const cosA = ((gx - x) * dir) / Math.max(d, 1e-6);
   const k = keeperFactor(match, p, bestAim(match, p, x, z, TYPICAL_HOLD).margin, TYPICAL_HOLD);
   // 막힌 슛도 몸에 맞고 흐르는 공 · 리바운드가 생기므로 열린 비율은 OPEN_FLOOR 부터 센다
-  const openW = OPEN_FLOOR + (1 - OPEN_FLOOR) * open;
+  const openW = floor + (1 - floor) * open;
   return clamp(1 - (d - S.nearDist) / S.falloff, 0, 1) * openW * (1 + S.perShotStat * (p.stats.shot - 5)) * cosA * k;
 }
 
@@ -466,7 +466,7 @@ const finishOf = (match, D) => (match.cfg.humans.length ? D.finish : AI.finishOn
 /** 충전 길이: 주변이 비어 있을수록 길게, 완벽 구간(perfectFrom–perfectTo)은 가장 가까운 상대가 난이도의 finish.free m 보다 멀 때 finish.perfect (사람이 없는 경기는 chargeSkill) 의 확률로. 힘 c 로 정하고 게이지 길이(chargeMaxTicks)를 곱한다. */
 function shotHold(match, p, D, free, dGoal) {
   const F = finishOf(match, D);
-  if (free >= F.free && roll(match, F.perfect === undefined ? D.chargeSkill : F.perfect)) return rndInt(match, SH.perfectFrom + 1, SH.perfectTo - 1);
+  if (free >= F.free && roll(match, match.cfg.humans.length ? F.perfect : D.chargeSkill)) return rndInt(match, SH.perfectFrom + 1, SH.perfectTo - 1);
   const C = SH.chargeMaxTicks;
   if (free < 1.3) return rndInt(match, Math.round(C * 0.375), Math.round(C * 0.5));
   const want = C * (0.54 + dGoal * 0.0125 + (free - 1.3) * 0.0625);
@@ -736,14 +736,15 @@ function decideCarrier(match, p, C, D, dummy) {
   // 슛 (§5.9: 우리 진영 · 24 m 넘게서는 일반 슛을 하지 않는다)
   if (attackAllowed && xr >= UT.shoot.minX && dGoal <= UT.shoot.maxDist) {
     const S = UT.shoot;
-    let v = shotValue(match, p, p.x, p.z);
+    const F = finishOf(match, D);
+    // 퍼펙트를 모을 틈이 있으면 앞을 막은 몸을 덜 두려워한다: 그 슛은 몸을 뚫는다 (shot.through · N2)
+    let v = shotValue(match, p, p.x, p.z, near >= F.free ? Math.max(OPEN_FLOOR, F.perfect * S.pierce) : OPEN_FLOOR);
     let thr = S.threshold;
     // 중거리 (§5.3): 12–22 m · 골문이 넉넉히 열려 있고 슛 스탯이 좋으면 문턱을 낮추고 덤
     if (dGoal >= S.longMin && dGoal <= S.longMax && p.stats.shot >= S.longStat && LAST_OPEN.v >= S.longOpen) { thr = S.longThreshold; v += S.longBonus; }
     // 먼 슛을 몸에 붙은 수비 앞에서 차지 않는다 (막히거나 크게 빗나간다 — AI-R7): 더 몰거나 내준다
     if (dGoal >= S.longPressedFrom && near < S.longPressed) v = -1;
     // 솜씨에 맞는 거리: finish.range m 밖에서는 퍼펙트를 모을 틈(finish.free)이 있을 때만 rangeFree m 더 멀리서 찬다. 멀리서 찬 풀 슛은 거의 다 잡힌다 (N4)
-    const F = finishOf(match, D);
     if (dGoal > F.range + (near >= F.free ? S.rangeFree : 0)) v = -1;
     // 계약과 다름: 골문 9 m 안에서는 더 몰고 들어갈 자리가 거의 없다 — 조금이라도 기회가 있으면 슛 값에 덤
     if (dGoal <= CLOSE_SHOT_DIST && v >= CLOSE_SHOT_MIN) v += CLOSE_SHOT_BONUS;

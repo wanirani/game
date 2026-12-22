@@ -103,8 +103,9 @@ export const BALANCE_SHOT = {
     // 연습에서는 practiceMax 번째까지. 한 슛에 예고 슬로는 하나라, 이것이 걸린 슛에는 save · edge 를 걸지 않는다
     slow: { scale: 0.5, ticks: 16, maxDist: 24, cooldown: 300, practiceMax: 4 },
     // 뚫는 슛 (N2): 퍼펙트 게이지 슛은 길을 막은 필드 선수의 몸을 휘청이게 하고(hitstun 틱, push m/s 로 밀림) 빠르기 × keep 으로 그대로 날아간다. 한 슛에 max 명까지,
-    // 두 팀이 같다. 골키퍼 · 필살기 중인 몸 · 무적인 몸은 지금처럼 막는다. 퍼펙트가 아닌 슛(반 · 톡 · 센 슛 · 오버차지)은 몸에 튄다 (ball.body)
-    through: { keep: 0.75, max: 2, hitstun: 16, push: 2.5 },
+    // 두 팀이 같다. 골키퍼 · 필살기 중인 몸 · 무적인 몸은 지금처럼 막는다. 퍼펙트가 아닌 슛(반 · 톡 · 센 슛 · 오버차지)은 몸에 튄다 (ball.body).
+    // deflect: 몸 가장자리에 스치면 그쪽으로 꺾이는 최대 각(rad, 약 4.6°). 0 이면 정면 8 m 의 퍼펙트가 91–93% 골이라 기준 90% 를 넘고, .08 이면 82% 다 (humanplay G-S6)
+    through: { keep: 0.75, max: 2, hitstun: 16, push: 2.5, deflect: 0.08 },
     startupTicks: 5,
     recoveryTicks: 14,
     speedMin: 15,
@@ -260,6 +261,9 @@ export const BALANCE_SHOT = {
     // PLAY3 2.4: 톡 · 반도 읽는 데 시간이 걸린다. 두 팀 모두 사람이 없는 경기는 tap · half · full 을 아래 aiOnly 로 바꿔 읽는다.
     // perfect .58: 명세의 .50 으로는 16–20 m 구석을 노린 퍼펙트의 69%가 막혔다 (simtest shots C1 의 기준 25–60%, 정면 14 m 게이지 골 35–65% 와 함께 맞춘 값)
     read: { tap: 0.35, half: 0.30, full: 0.40, perfect: 0.58, over: 0 },
+    // 가까이에서 찬 퍼펙트는 조금 일찍 읽는다: 거리 from m 안이면 perfect − cut, to m 부터는 그대로 (사이는 고르게). 그냥 .58 이면 정면 14 m 의 골이 66–69% 로 기준 65% 를
+    // 넘고(humanplay G-S2), 모두 .55 로 낮추면 16–20 m 구석의 선방이 64% 로 기준 60% 를 넘는다(simtest shots C1)
+    readNear: { from: 14, to: 16, cut: 0.05 },
     // 칩슛: 이 비율을 날아올 때까지 골키퍼는 발이 묶여 공을 올려다본다 (물러나지 않는다) — 나와 있던 골키퍼의 머리 위를 넘기고, 골라인의 골키퍼는 그 뒤에 잡는다
     readChip: 0.6,
     // 공중 슛의 읽기: 종류 shot.kind → 타이밍 등급(perfect · ok · sloppy)별 같은 비율. 정확히 맞을수록 늦게 읽힌다.

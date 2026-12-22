@@ -683,6 +683,11 @@ await guard('타격감 소리', async () => {
     const names = send(ev);
     if (!names.length && !reacts.length) fail('A3: ' + k + ' 사건에 소리가 없음');
   }
+  // 서서 뺏기는 다른 두 태클만큼 무겁게 들리고(E18), 몸을 뚫은 퍼펙트 슛은 제 소리가 난다(N2)
+  audio.ac.advance(1.5);
+  if (!send({ type: 'steal', by: 2, from: 7, how: 'strike', x: 0, y: 0.1, z: 0, cls: 'steal' }).includes('hit_heavy')) fail('A3: 서서 뺏기에 hit_heavy 가 없음');
+  audio.ac.advance(1.5);
+  if (!send({ type: 'shotThrough', by: 2, body: 7, x: 0, y: 1, z: 0, speed: 24, cls: 'body_block' }).includes('shot_through')) fail('A3: shotThrough 에 shot_through 가 없음');
   send({ type: 'passAim', by: 8, to: 9, kind: 'ground' });     // 상대의 겨냥은 들리지 않는다
   if (played.length) fail('상대 팀의 passAim 에 소리가 남');
 

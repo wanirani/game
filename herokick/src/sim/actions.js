@@ -1807,7 +1807,10 @@ function shotThrough(match, b, p) {
   if ((s.thruN || 0) >= TH.max || p.state === 'special' || !isHittable(match, p)) return false;
   s.thru = done | (1 << p.id); s.thruN = (s.thruN || 0) + 1;
   const v = Math.hypot(b.vx, b.vz) || 1; const ux = b.vx / v; const uz = b.vz / v;
-  b.vx *= TH.keep; b.vy *= TH.keep; b.vz *= TH.keep;
+  // 몸 한가운데에서 비켜 맞은 만큼 그쪽으로 조금 꺾인다 (끝에 스치면 TH.deflect rad)
+  const off = clamp(((b.x - p.x) * uz - (b.z - p.z) * ux) / (PL.radius + ballRadius(b)), -1, 1) * TH.deflect;
+  const ca = Math.cos(off) * TH.keep; const sa = Math.sin(off) * TH.keep; const vx = b.vx;
+  b.vx = vx * ca + b.vz * sa; b.vy *= TH.keep; b.vz = b.vz * ca - vx * sa;
   s.speed *= TH.keep;
   if (p.state !== 'launched') {
     p.poise = Math.max(0, p.poise - BALANCE.ball.body.blockPoise);

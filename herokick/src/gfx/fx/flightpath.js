@@ -75,13 +75,14 @@ function hash(a, b = 0) { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
 // strand  몸통 띠(0.45 m + 흰 심 0.18 m) 위에 얹는 모양 — 그리는 법은 아래 STRANDS
 //         tongue 불꽃 혀 · wave 물결 띠 · helix 나선 줄 · pillar 흙기둥 · kink 꺾인 줄 · rays 곧은 빛살 · smoke 연기 · shard 얼음 조각 · scratch 은빛 선 · rings 겹고리
 // solid   몸통이 바닥을 덮는 몫 (0 = 빛만 더함 · 1 = 칠함). 밝은 바닥에서도 띠가 보이게 0 으로 두지 않는다
-// shed    공 둘레 · 지나온 길에서 떨어지는 입자 { shape, life, s0, s1, drag, grav, up 위로 튀는 빠르기, v 흩어지는 빠르기, dust 먼지 풀인가, c 색(없으면 필살기 색), a }
+// shed    공 둘레 · 지나온 길에서 떨어지는 입자 { shape, life, s0, s1, drag, grav, up 위로 튀는 빠르기, v 흩어지는 빠르기, dust 먼지 풀인가, c 색(없으면 필살기 색), a,
+//                out 길의 옆으로 비켜 난 자리(m) · outV 옆으로 튀는 빠르기 — 공과 길을 덮지 않고 양옆으로 갈라진다 }
 // mark    땅 자국 { w 폭, c 색 | 'c1' | 'c2', a 진하기, solid, jag 들쭉날쭉(m), dash [칠, 띄움](m), two 두 줄 사이(m), core 가운데 밝은 줄의 진하기 }
 export const FLIGHT_ELEMENT = Object.freeze({
   fire: { strand: 'tongue', solid: 0.5, shed: { shape: SHAPE.dot, life: 0.8, s0: 0.2, s1: 0.03, drag: 1.4, grav: 2.6, up: 1.4, v: 0.9 }, mark: { w: 0.6, c: '#1E0E08', a: 0.62, solid: 1, jag: 0.06, core: 0.75 } },
   water: { strand: 'wave', solid: 0.62, shed: { shape: SHAPE.dot, life: 0.6, s0: 0.13, s1: 0.06, drag: 0.5, grav: -11, up: 2.4, v: 1.2 }, mark: { w: 0.7, c: '#0E3350', a: 0.5, solid: 1, jag: 0.03, core: 0.4 } },
   wind: { strand: 'helix', solid: 0.35, shed: { shape: SHAPE.shard, life: 1.3, s0: 0.2, s1: 0.12, drag: 2.2, grav: -1.4, up: 1.2, v: 1.8 }, mark: { w: 0.28, c: 'c1', a: 0.5, solid: 0.5, jag: 0.12, dash: [0.35, 0.5] } },
-  earth: { strand: 'pillar', solid: 0.75, shed: { shape: SHAPE.shard, life: 0.8, s0: 0.2, s1: 0.14, drag: 0.4, grav: -14, up: 4.5, v: 1.4, c: '#8A6C4C' }, mark: { w: 0.3, c: '#1A120C', a: 0.8, solid: 1, jag: 0.24 } },
+  earth: { strand: 'pillar', solid: 0.75, shed: { shape: SHAPE.shard, life: 0.8, s0: 0.2, s1: 0.14, drag: 0.4, grav: -14, up: 4.2, v: 0.7, c: '#8A6C4C', out: 0.55, outV: 3.4 }, mark: { w: 0.3, c: '#1A120C', a: 0.8, solid: 1, jag: 0.24 } },
   thunder: { strand: 'kink', solid: 0.3, shed: { shape: SHAPE.star, life: 0.35, s0: 0.26, s1: 0.05, drag: 3, grav: 0, up: 0, v: 3.2 }, mark: { w: 0.14, c: 'c1', a: 0.75, solid: 0.4, jag: 0.3 } },
   light: { strand: 'rays', solid: 0.45, shed: { shape: SHAPE.shard, life: 1.5, s0: 0.2, s1: 0.12, drag: 2.8, grav: -0.9, up: 0.9, v: 0.8, c: '#FFE9A8' }, mark: { w: 0.55, c: 'c1', a: 0.42, solid: 0.25, core: 0.8 } },
   dark: { strand: 'smoke', solid: 0.95, shed: { shape: SHAPE.dot, life: 1.2, s0: 0.35, s1: 0.95, drag: 2.4, grav: 0.7, up: 0.3, v: 0.4, dust: true, a: 0.42 }, mark: { w: 0.95, c: '#12061E', a: 0.6, solid: 1 } },
@@ -106,13 +107,13 @@ function flightColors(p, a, b, element) {
 export function flightElement(element) { return FLIGHT_ELEMENT[element] || FLIGHT_ELEMENT.light; }
 
 /** 날아가는 필살 공에서 떨어지는 입자 하나 (x,y,z = 지나온 길의 한 점) */
-export function flightShed(fx, element, x, y, z, c1, c2, scale = 1) {
+export function flightShed(fx, element, x, y, z, c1, c2, scale = 1, lx = 0, lz = 0) {
   const S = flightElement(element).shed;
   const pool = S.dust ? fx.dust : fx.glow;
   const c = S.c || (Math.random() < 0.55 ? c2 : c1);
   brush(pool, c, S.dust ? 0.8 : 1.15, S.life, S.s0 * scale, S.s1 * scale, S.shape, S.drag, S.grav, true, true, S.a || 1);
-  const r = 0.16 * scale;
-  pool.emit(x + rnd(-r, r), y + rnd(-r, r), z + rnd(-r, r), rnd(-S.v, S.v), S.up * rnd(0.6, 1.2) + rnd(-0.2, 0.2) * S.v, rnd(-S.v, S.v));
+  const r = 0.16 * scale, sg = S.out ? (Math.random() < 0.5 ? -1 : 1) : 0, o = sg * (S.out || 0) * scale, ov = sg * (S.outV || 0) * rnd(0.6, 1.2);
+  pool.emit(x + lx * o + rnd(-r, r), y + rnd(-r, r), z + lz * o + rnd(-r, r), lx * ov + rnd(-S.v, S.v), S.up * rnd(0.6, 1.2) + rnd(-0.2, 0.2) * S.v, lz * ov + rnd(-S.v, S.v));
 }
 
 const _d = { x: 0, y: 0, z: 0 };
@@ -298,6 +299,39 @@ class Ribbons {
 const WHITE = col('#FFFFFF'), CORE = col('#F4F6FA');
 const INK = col('#05060C');
 
+/** 흙: 공이 땅을 가르며 양옆으로 넘기는 흙 물결 — 낮게 깔린 공이 어디쯤인지 멀리서도 보인다 */
+function furrow(R, o) {
+  const dx = Q.lz[0], dz = -Q.lx[0], pale = col('#F2D08A'), dark = col('#7A5534');      // 나아가는 쪽 (옆 방향을 90° 돌린 것)
+  for (let j = 0; j < 2; j++) {
+    const sg = j ? -1 : 1;
+    for (let k = 0; k < 5; k++) {
+      const u = k / 4, back = 0.1 + 1.7 * u, side = sg * (0.28 + 0.85 * u) * o.sc;
+      P.x[k] = Q.x[0] - dx * back + Q.lx[0] * side; P.z[k] = Q.z[0] - dz * back + Q.lz[0] * side;
+      P.y[k] = 0.06 + (0.48 * Math.sin(Math.PI * Math.min(1, 0.18 + u * 0.82)) + 0.08 * Math.sin(o.now * 0.9 + k * 2 + j)) * o.sc;
+      P.w[k] = 0.35 + 0.65 * Math.sin(Math.PI * (0.15 + 0.8 * u)); P.a[k] = 1 - u * 0.9; P.m[k] = u;
+    }
+    R.strip(5, { w: 0.34 * o.sc, px: 4, c1: pale, c2: dark, a: o.k, solid: 1, edge: 0.45, pull: 0.2 });
+  }
+}
+/** 빛: 공 뒤에 뜬 금빛 별 (네 갈래). 옅은 하늘 앞에서 흰 공이 묻히지 않게 짙은 테를 둔 칠한 별이다 */
+function headStar(R, o) {
+  const x = Q.x[0], y = Q.y[0], z = Q.z[0];
+  let vx = R.cx - x, vy = R.cy - y, vz = R.cz - z;
+  const d = Math.hypot(vx, vy, vz) || 1; vx /= d; vy /= d; vz /= d;
+  const l = Math.hypot(vx, vz) || 1, rx = vz / l, rz = -vx / l;                    // 화면의 오른쪽 (수평)
+  const ux = vy * rz, uy = vz * rx - vx * rz, uz = -vy * rx;                       // 화면의 위 = v × r
+  const spin = o.now * 0.05, big = (1.15 + 0.12 * Math.sin(o.now * 0.5)) * o.sc, gold = col('#FF8F0A'), pale = col('#FFC43A');
+  for (let j = 0; j < 4; j++) {
+    const a = spin + (j * Math.PI) / 4, len = big * (j % 2 ? 0.6 : 1), c = Math.cos(a) * len, s = Math.sin(a) * len;
+    for (let k = 0; k < 5; k++) {
+      const t = k / 2 - 1;
+      P.x[k] = x + (rx * c + ux * s) * t; P.y[k] = y + uy * s * t; P.z[k] = z + (rz * c + uz * s) * t;
+      P.w[k] = 1 - Math.abs(t) * 0.96; P.a[k] = 1; P.m[k] = 1 - Math.abs(t);
+    }
+    R.strip(5, { w: 0.42 * o.sc, px: 6, c1: gold, c2: pale, a: 0.95 * o.k, solid: 1, edge: 0.7, pull: 0.02 });
+  }
+}
+
 /** 원소의 모양: Q 의 구간(공 → 뒤)을 읽어 띠를 얹는다. o = { c1, c2, sc 공 크기 배율, now 틱, k 전체 진하기, few 낮은 화질 } */
 const STRANDS = {
   /** 불: 뒤로 갈수록 위로 솟는 불꽃 혀 셋 */
@@ -341,6 +375,7 @@ const STRANDS = {
   },
   /** 땅: 지나간 자리에서 솟았다 가라앉는 흙기둥 */
   pillar(R, o) {
+    if (o.head) furrow(R, o);
     let last = -1;
     const gap = o.few ? 2 : 1.25, brown = col('#A9845A'), dark = col('#5A412B');
     for (let i = 0; i < Q.n; i++) {
@@ -349,7 +384,7 @@ const STRANDS = {
       last = c;
       const age = Q.u[i] * o.len, up = clamp(age / 6, 0, 1) * clamp((o.len * 0.75 - age) / 24, 0, 1);
       if (up <= 0.02) continue;
-      const h = (0.55 + 0.75 * hash(c, 3)) * o.sc * up, side = (hash(c, 7) - 0.5) * 0.7;
+      const h = (0.55 + 0.75 * hash(c, 3)) * o.sc * up, side = (c % 2 ? 1 : -1) * (0.42 + 0.3 * hash(c, 7));   // 길의 양옆에 번갈아: 공 앞뒤를 가리지 않는다
       const bx = Q.x[i] + Q.lx[i] * side, bz = Q.z[i] + Q.lz[i] * side;
       for (let k = 0; k < 4; k++) { P.x[k] = bx + Q.lx[i] * 0.1 * k * (hash(c, 9) - 0.5); P.y[k] = 0.02 + (h * k) / 3; P.z[k] = bz + Q.lz[i] * 0.1 * k * (hash(c, 9) - 0.5); P.w[k] = 1 - k * 0.27; P.a[k] = 0.95; P.m[k] = k / 3; }
       R.strip(4, { w: 0.38 * o.sc, px: 3, c1: dark, c2: brown, a: o.k, solid: 1, edge: 0.4, pull: 0.1 });
@@ -375,6 +410,7 @@ const STRANDS = {
   },
   /** 빛: 길과 나란한 곧은 빛살 */
   rays(R, o) {
+    if (o.head) headStar(R, o);
     const off = [[0.36, 0], [-0.36, 0], [0.18, 0.34], [-0.18, 0.34]];
     for (let j = 0; j < (o.few ? 2 : 4); j++) {
       for (let i = 0; i < Q.n; i++) {
@@ -810,7 +846,7 @@ export class FlightPath {
       return;
     }
     const E = flightElement(p.element);
-    const o = { c1: p.c1, c2: p.c2, sc: p.sc * wk, now, k: fade, few: this.q === 'low', len: L.len };
+    const o = { c1: p.c1, c2: p.c2, sc: p.sc * wk, now, k: fade, few: this.q === 'low', len: L.len, head: head && p.clash < 0 && !Q.h[0] };
     if (E.strand === 'smoke') STRANDS.smoke(R, o);
     // 흰 심은 바닥을 다 덮는다(solid 1): 빛을 더하면 번짐 문턱(1.0)을 넘어 띠도 공도 흰 덩어리가 된다
     body(L.w * p.sc, L.px, p.c1, p.c1, 0.95, Math.max(0.7, E.solid), -0.35, 0.5);
@@ -830,7 +866,7 @@ export class FlightPath {
     while (p.shed >= 1 && guard-- > 0) {
       p.shed -= 1;
       const i = Math.min(n - 1, 1 + Math.floor(Math.pow(Math.random(), 1.6) * (n - 1)));
-      if (!Q.h[i]) flightShed(fx, p.element, Q.x[i], Q.y[i], Q.z[i], p.c1, p.c2, Math.min(1.6, p.sc));
+      if (!Q.h[i]) flightShed(fx, p.element, Q.x[i], Q.y[i], Q.z[i], p.c1, p.c2, Math.min(1.6, p.sc), Q.lx[i], Q.lz[i]);
     }
     if (p.shed > 2) p.shed = 2;
   }

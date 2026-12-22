@@ -537,6 +537,7 @@ export const BALANCE = {
     deliberate: {
       ballReach: 1.0, lateral: 0.2, winArc: 1.9199, backWin: 0.7, softKick: 3.5, softPop: { speed: 3, up: 1 }, victimReacq: 45,
       strikeExtra: 0.25, lunge: [0.5, 1.6], lungeGap: 0.9, lungeTurn: 0.6981, bargeCone: 0.8727, slideDown: 60,
+      strikeStop: 6, // 서서 뺏은 순간의 전체 정지(틱). 예전 4. 슬라이딩은 5 · 어깨치기는 8 (E18)
       reach: { near: 4.2, slide: 3.3, strike: 2.2, barge: 2.6 }, // hint.tk: 4.2 m 안이면 1, 권하는 단추가 지금 누르면 닿는 거리면 2
     },
     popLoose: { inheritCarrier: 0.5, yawJitter: 0.4363, specialDefault: { speed: 6.0, up: 4.0 } }, // ±25°

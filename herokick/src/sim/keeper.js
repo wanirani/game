@@ -465,7 +465,9 @@ function readFrac(match, s) {
   if (s.band) {
     const bots = match.teams[0].human < 0 && match.teams[1].human < 0;
     const only = bots ? GK.aiOnly[s.band] : undefined;
-    return only === undefined ? GK.read[s.band] : only;
+    if (only !== undefined) return only;
+    const N = GK.readNear;                                   // 가까운 퍼펙트는 조금 일찍 읽힌다
+    return GK.read[s.band] - (s.band === 'perfect' ? N.cut * clamp((N.to - s.dist) / (N.to - N.from), 0, 1) : 0);
   }
   const air = GK.readAir[s.kind];
   return air ? air[s.grade] || 0 : 0;

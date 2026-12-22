@@ -21,7 +21,7 @@ import { BALANCE } from '../data/index.js';
 import { clamp, wrapAngle, approachAngle } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit } from './events.js';
-import { applyFeel } from './time.js';
+import { applyFeel, requestHitStop } from './time.js';
 import { surfaceAt, pitchOf, pitchHazard, hazardIndex } from './hazards.js';
 
 const B = BALANCE.ball;
@@ -184,6 +184,7 @@ export function ballGive(match, p, how, stealHow, deliberate) {
     if (deliberate !== undefined) ev.deliberate = deliberate;          // 태클로 따낸 공: 사람이 단추를 눌렀는가 (PLAY3 4.2)
     emit(match, 'steal', ev);
     applyFeel(match, stealCls(sHow), { attacker: p.id, victim, ball: true });
+    if (sHow === 'strike' && deliberate) requestHitStop(match, BALANCE.combat.deliberate.strikeStop, 'global');
     match.teams[p.team].stats.steals += 1;
     p.rec.steals += 1;
   }

@@ -75,20 +75,43 @@ async function committedManifest() {
   return { exists: true, fresh: JSON.stringify(saved.files) === JSON.stringify(built.files), count: Object.keys(built.files).length };
 }
 
+/** 링크를 모두 푼 진짜 자리 (아직 없으면 있는 데까지 풀고 나머지를 붙인다) */
+function realOf(p) {
+  let dir = path.resolve(p); const rest = [];
+  while (!fs.existsSync(dir)) { rest.unshift(path.basename(dir)); const up = path.dirname(dir); if (up === dir) break; dir = up; }
+  return path.join(fs.realpathSync(dir), ...rest);
+}
+const inside = (child, parent) => child === parent || child.startsWith(parent + path.sep);
+
+/**
+ * 검사할 복사본을 out 에 만든다. **쓰는 곳은 out 안뿐이다**: 저장소의 assets 가 링크인 나무(시험용으로 떼어 놓은 사본)에서 돌리면
+ * cpSync 가 링크째 베껴서, 여기서 쓰는 manifest.json 이 링크를 따라 진짜 assets/manifest.json 을 덮어썼다(--no-manifest 면 지웠다).
+ * 그래서 링크를 풀어 내용만 베끼고(dereference), 쓰기 전에 그 자리가 정말 out 안인지 다시 본다.
+ */
 async function makeCopy(out, withManifest = true, asIs = false) {
+  const home = realOf(out);
+  for (const name of COPY) {
+    const from = path.join(ROOT, name);
+    if (!fs.existsSync(from)) continue;
+    const real = fs.realpathSync(from);
+    if (inside(real, home) || inside(home, real)) throw new Error(`--out ${out} 이 ${name} 과 겹침 — 다른 폴더를 고르세요`);
+  }
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
   for (const name of COPY) {
     const from = path.join(ROOT, name);
     if (!fs.existsSync(from)) continue;
-    fs.cpSync(from, path.join(out, name), { recursive: true, filter: (src) => !path.basename(src).startsWith('.') });
+    fs.cpSync(fs.realpathSync(from), path.join(out, name), { recursive: true, dereference: true, filter: (src) => !path.basename(src).startsWith('.') });
   }
+  const file = path.join(out, 'assets', 'manifest.json');
   if (asIs) {
-    try { return Object.keys(JSON.parse(fs.readFileSync(path.join(out, 'assets', 'manifest.json'), 'utf8')).files || {}).length; } catch { return 0; }
+    try { return Object.keys(JSON.parse(fs.readFileSync(file, 'utf8')).files || {}).length; } catch { return 0; }
   }
+  if (!inside(fs.realpathSync(path.join(out, 'assets')), fs.realpathSync(out))) throw new Error('복사본의 assets 가 --out 밖을 가리킴 — 아무것도 쓰지 않고 멈춤');
   const manifest = await buildManifest(path.join(out, 'assets'));
-  if (!withManifest) { fs.rmSync(path.join(out, 'assets', 'manifest.json'), { force: true }); return 0; }
-  fs.writeFileSync(path.join(out, 'assets', 'manifest.json'), JSON.stringify(manifest));
+  fs.rmSync(file, { force: true });            // 파일이 링크로 베껴졌더라도 링크만 지우고 새 파일로 쓴다
+  if (!withManifest) return 0;
+  fs.writeFileSync(file, JSON.stringify(manifest), { flag: 'wx' });
   return Object.keys(manifest.files).length;
 }
 

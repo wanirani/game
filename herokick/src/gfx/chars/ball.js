@@ -17,6 +17,8 @@ import { BALL_LOOK, ballScaleFor, easeScale, isShotLook, landingOf, lookKey } fr
 const SQ = BALANCE.feel.ballSquash;          // { kick, bounce, frames, stretchMax, stretchSpeedRef }
 const MARK = BALANCE.hud.ballMarker;         // { heightLineFromY }
 const RADIUS = BALANCE.ball.radius;          // 0.11
+// 짙은 테를 더 두껍게 두르는 원소: 옅은 하늘 · 흙먼지 앞에서 공이 묻힌다 (ink 껍질의 배율)
+const INK_WIDE = Object.freeze({ light: 1.16, earth: 1.16 });
 const VIS = BALANCE.ball.visual;             // { stepMax, easeSec, streakFrom, streakTo, streakAlpha, streakScale }
 const PATTERN = Object.freeze({ light: '#f4f4f0', dark: '#1d1f26' });   // 기본 공의 두 색 (그린 공 · 줄무늬 껍질)
 // 줄무늬 껍질의 띠: [위도 0…1, 반폭, 세기] — 무늬가 한 바퀴 도는 동안 위도마다 어두운 조각이 지나가는 몫을 흉내 낸 것
@@ -363,6 +365,7 @@ export class BallView {
     this.spinGroup.visible = !hidden;
     this.shimmer.visible = hidden;
     this.ink.visible = !hidden && (this.shot || this.special);
+    this.ink.scale.setScalar(this.special && INK_WIDE[element] ? INK_WIDE[element] : 1);
     if (hidden) { this.shimmer.material.opacity = 0.1 + 0.08 * Math.sin(this.time * 9); }
     // 원소 공
     const want = element && ELEMENT_BALL[element] && this.models.has(ELEMENT_BALL[element]) ? ELEMENT_BALL[element] : null;
