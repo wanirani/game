@@ -22,7 +22,7 @@ export const GAIT = {
   walkMax: 0.55,                   // 아날로그 기울기가 이보다 작으면 걷기 (키보드는 늘 ±1 → 걷기 없음)
   moveMin: 30,                     // 이 속도(px/s) 이하면 멈춰 선 것으로 본다 (예전 'run' 판정과 같다)
   walk: { mul: 0.5, accel: 2200, decel: 2600,
-    duty: 1.2, clear: 1.5, Smax: 36, ahead: 0.42, H: 41.3, bob: 0.75, Hp: 0.1, fly: false, rise: 0.4, t0: -0.24, flat: 0.18, heelUp: 0.5, tEnd: 0.55, push: 0.993,
+    duty: 1.2, clear: 1.5, Smax: 36, ahead: 0.38, H: 41.3, bob: 0.75, Hp: 0.1, fly: false, rise: 0.4, t0: -0.24, flat: 0.18, heelUp: 0.5, tEnd: 0.55, push: 0.993,
     W: [0, 0.22, 0.45, 0.7, 0.88, 1], TH: [-0.12, 0.18, 0.42, 0.42], KN: [0.75, 1.1, 0.55, 0.15], FT: [0.3, 0.12, 0, -0.08],
     lean: 0.05, leanBob: 0.01, hd: -0.02, twist: 0.8, arm: 0.42, armUp: 0.12, reach: 0.86, reachBob: 0.03 },
   run: { mul: 1, accel: 3200, decel: 3600,

@@ -721,60 +721,99 @@ function openPup(c, K, ex, ey, hx, hy, dark) {
   return true;
 }
 
-// ── 코트 자락: 허리 피벗 회전 + 가로 띠 전단 (띠 경계에서 연속이라 틈이 없다) ──
-const SKN = 6, SK_B = new Float32Array(SKN + 2), SK_SL = new Float32Array(SKN + 1), SK_OFF = new Float32Array(SKN + 2);
-const SKS = { ax: 0, ay: 0, rot: 0, v: 1, on: false };
-const SKIRT_K = [150, 10];
+// ── 천 (BODY): 코트 자락·망토. 마디마다 각도 스프링 — 위 마디가 먼저, 아래 마디가 늦게 따라와 굽고, 달리면 물결이 끝으로 흘러간다 ──
+// 각은 아래(0)에서 뒤로(+). 멈추면 관성으로 앞으로 넘어왔다가 늘어지고, 떨어지면 위로 뜬다. 바닥 아래로는 가지 않는다.
+// 상태는 rig 에 (잔상·스냅샷은 rig 가 없어 그 순간의 목표 모양 그대로). 저장·판정과 무관
+const CLN = 7, CLA = new Float32Array(CLN);
+const SK_CL = { k: 210, kt: 90, d: 15, dt: 9, wind: 0.17, tip: 0.5, wave: 0.2, jerk: 0.010, rest: 0.08, lean: 0.45, min: -0.4 };
+const CP_CL = { k: 150, kt: 62, d: 12, dt: 7.5, wind: 0.3, tip: 0.55, wave: 0.24, jerk: 0.012, rest: 0.07, lean: 0.5, min: -0.02 };
+/** 마디 각을 한 프레임 진행하고 CLA 에 쓴다 (n 마디) */
+function clothAngles(key, E, n, o, rest) {
+  const { p, rig, fac, dt, P } = E;
+  const vx = (p.vx || 0) * fac, vy = p.onGround === false ? p.vy || 0 : 0;
+  const W = clamp(vx / 290, -0.7, 1.45), up = clamp(vy / 900, -0.55, 1), ph = 2 * (p.gaitPh ?? G.t * 7), run = Math.abs(W);
+  const tgt = (i) => {
+    const u = i / (n - 1);
+    return rest + P.lean * o.lean * (1 - 0.6 * u) + W * (o.wind + o.tip * u * (1.3 - 0.55 * u)) + (up > 0 ? up * (0.25 + 0.95 * u) : up * 0.12);
+  };
+  // 물결은 걸음에 맞춰 어깨(허리)에서 끝으로 흘러간다 — 스프링을 거치면 너무 느려 사라지므로 마지막에 얹는다
+  const wav = (i) => { const u = i / (n - 1); return o.wave * (0.14 * Math.sin(G.t * 1.9 - i * 0.7) + Math.min(1, run) * Math.sin(ph - i * 0.95)) * (0.15 + 1.05 * u); };
+  const S = rig ? ((rig.cloth || (rig.cloth = {}))[key] || (rig.cloth[key] = { a: new Float32Array(n), v: new Float32Array(n), on: false, vx: 0, fac, st: p.feel?.steps })) : null;
+  if (!S) { for (let i = 0; i < n; i++) CLA[i] = clamp(tgt(i) + wav(i), o.min, 1.5); return; }
+  if (!S.on || S.a.length !== n) { S.on = true; for (let i = 0; i < n; i++) { S.a[i] = tgt(i); S.v[i] = 0; } S.vx = p.vx || 0; }
+  if (S.fac !== fac) { for (let i = 0; i < n; i++) { S.a[i] *= -0.55; S.v[i] *= -0.4; } S.fac = fac; }   // 돌아서면 천은 잠깐 몸 앞쪽에 남았다가 넘어온다
+  if (dt > 0) {
+    const dv = clamp(((p.vx || 0) - S.vx) * fac, -240, 240), stp = p.feel?.steps, kick = stp !== undefined && S.st !== undefined && stp !== S.st ? 0.9 : 0;
+    S.vx = p.vx || 0; S.st = stp;
+    const m = dt > 0.022 ? 2 : 1, h = dt / m;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), k = lerp(o.k, o.kt, u), d = lerp(o.d, o.dt, u);
+      let a = S.a[i], v = S.v[i] + dv * o.jerk * (0.4 + 0.9 * u) + kick * u;
+      const T = tgt(i) + (i ? 0.45 * (S.a[i - 1] - tgt(i - 1)) : 0);
+      for (let j = 0; j < m; j++) { v += (k * (T - a) - d * v) * h; a += v * h; }
+      if (a < o.min) { a = o.min; if (v < 0) v = 0; } else if (a > 1.5) { a = 1.5; if (v > 0) v = 0; }
+      if (!(Math.abs(a) < 9)) { a = T; v = 0; }
+      S.a[i] = a; S.v[i] = v;
+    }
+  }
+  for (let i = 0; i < n; i++) CLA[i] = Math.max(o.min, S.a[i] + wav(i));
+}
+/** 각 → 점 (T0 좌표, 발 중앙 기준). 바닥(gy)에 닿으면 눕는다. minBack = 위쪽 마디의 최소 각(뒤로 뻗은 허벅지가 민다) */
+function clothPts(out, ax, ay, n, len, gy, minBack) {
+  const seg = len / n; let x = ax, y = ay;
+  out[0] = x; out[1] = y;
+  for (let i = 0; i < n; i++) {
+    let a = CLA[i];
+    if (minBack > -9) a = Math.max(a, minBack * (1 - 0.75 * i / (n - 1)));
+    CLA[i] = a;
+    let dx = -Math.sin(a) * seg, dy = Math.cos(a) * seg;
+    if (y + dy > gy) { dy = Math.max(0, gy - y); dx = -Math.sqrt(Math.max(0, seg * seg - dy * dy)) * 0.75; }
+    x += dx; y += dy; out[i * 2 + 2] = x; out[i * 2 + 3] = y;
+  }
+}
+
+// ── 코트 자락: 허리에 매달린 천 띠. 가운데 선이 굽고, 가로 줄은 절반만 따라 돌아 밑단이 바닥과 나란한 쪽으로 처진다 ──
+const SKB = 10;                       // 그리는 띠 수 (마디 7개를 곡선으로 이어 나눔)
+const SKP = new Float32Array(CLN * 2 + 2), SKQ = new Float32Array(SKB * 2 + 2), SKA = new Float32Array(SKB + 1);
+const SKS = { rot: 0, v: 1, on: false, top: 0, len: 1, flow: 0 };
+function crPt(P, n, t, o) {           // 점 n+1 개의 캣멀롬 곡선 (t 0~n)
+  const i = Math.min(n - 1, Math.floor(t)), f = t - i, a = Math.max(0, i - 1) * 2, b = i * 2, c = b + 2, d = Math.min(n, i + 2) * 2, f2 = f * f, f3 = f2 * f;
+  for (let k = 0; k < 2; k++) o[k] = 0.5 * (2 * P[b + k] + (P[c + k] - P[a + k]) * f + (2 * P[a + k] - 5 * P[b + k] + 4 * P[c + k] - P[d + k]) * f2 + (3 * P[b + k] - P[a + k] - 3 * P[c + k] + P[d + k]) * f3);
+}
 function skirtSetup(K, s, P) {
   const pt = R.parts.skirt;
   SKS.on = !!(pt && pt.strip);
   if (!SKS.on) return;
-  const st = pt.strip, SW = H.SW;
-  SKS.ax = s.px + s.ux * K.pSk[0] + s.fx * K.pSk[1]; SKS.ay = s.py + s.uy * K.pSk[0] + s.fy * K.pSk[1];
-  const run = clamp(SW.tr / 9, -0.6, 1.2), lift = clamp(SW.lift / 6, -0.6, 1.2);
-  const kneeFwd = clamp(((s.k1x - s.hp1x) + (s.k2x - s.hp2x)) * 0.5 / (K.thigh || 20), -1, 1);
-  // 쉴 때는 거의 수직(약간 뒤로), 몸 기울기 절반 + 달리면 뒤로 흩날림 + 무릎이 앞자락을 밀어냄
-  SKS.rot = 0.1 + P.lean * 0.45 + clamp(run, 0, 1.2) * 0.26 + lift * 0.2 - kneeFwd * 0.22 - (R.opts.skirtRest ?? 0);
-  if (P.rot) SKS.rot += 0;
-  // 2차 움직임: 코트 자락이 몸을 늦게 따라오고 넘쳐 흔들림 (리그 runtime.skirtSpring = [강성, 감쇠] 로 조절). 범위를 묶어 순간이동·공중제비에도 터지지 않게
-  const ks = R.opts.skirtSpring || SKIRT_K;
-  if (MOT) SKS.rot = spring(AE.p, 'skirtRot', SKS.rot, AE.dt, ks[0], ks[1], -0.7, 1.5);
-  // 전단: 아래로 갈수록 뒤로 굽음(+펄럭임). 띠 좌표 = 스트립 v (피벗 기준, 축 방향)
-  const v0 = st.oy, v1 = st.oy + pt.h, top = Math.max(0, v0);
-  let bend = -(0.04 + run * 0.22 + lift * 0.28 + SW.fl * 0.04) + kneeFwd * 0.08;
-  if (MOT) bend = spring(AE.p, 'skirtBend', bend, AE.dt, ks[0] * 0.6, ks[1] * 0.7, -0.9, 0.5);
-  SK_B[0] = v0; SK_OFF[0] = 0; SK_SL[0] = 0;
-  SK_B[1] = top; SK_OFF[1] = 0;
-  for (let i = 1; i <= SKN; i++) {
-    const u = (i - 0.5) / SKN;
-    SK_SL[i] = bend * Math.pow(u, 1.4) + Math.sin(G.t * 7.3 - i * 0.9) * 0.025 * (0.3 + Math.abs(run)) * u;
-    SK_B[i + 1] = top + (v1 - top) * i / SKN;
-    SK_OFF[i + 1] = SK_OFF[i] + SK_SL[i] * (SK_B[i + 1] - SK_B[i]);
+  const st = pt.strip, ax = s.px + s.ux * K.pSk[0] + s.fx * K.pSk[1], ay = s.py + s.uy * K.pSk[0] + s.fy * K.pSk[1];
+  SKS.top = Math.max(0, st.oy); SKS.len = st.oy + pt.h - SKS.top;
+  clothAngles('skirt', AE, CLN, SK_CL, SK_CL.rest - (R.opts.skirtRest ?? 0));
+  const back = Math.atan2(s.hp1x - s.k1x, s.k1y - s.hp1y) * 0.85 - 0.1;   // 뒤로 뻗은 가까운 허벅지가 자락을 밀어낸다
+  clothPts(SKP, ax, ay, CLN, SKS.len * R.PS, AE.p.onGround === false ? 40 : -1.6, P.rot ? -10 : back);
+  SKS.rot = (CLA[0] + CLA[1] + CLA[2]) / 3 + 0.05; SKS.v = 1;
+  SKS.flow = clamp(Math.abs((AE.p.vx || 0) / 290), 0, 1.3);
+  for (let i = 0; i <= SKB; i++) {
+    const t = (i / SKB) * CLN; crPt(SKP, CLN, t, Q); SKQ[i * 2] = Q[0]; SKQ[i * 2 + 1] = Q[1];
+    const j = Math.min(CLN - 1, Math.max(0, t - 0.5)), j0 = Math.floor(j), j1 = Math.min(CLN - 1, j0 + 1);
+    SKA[i] = lerp(CLA[j0], CLA[j1], j - j0) * lerp(0.95, 0.5, i / SKB);
   }
-  // 땅 아래로 파고들지 않게 세로 압축 (T1 근사)
-  const hemY = SKS.ay + Math.cos(SKS.rot) * (v1) * R.PS;
-  SKS.v = hemY > -0.4 ? clamp((-0.4 - SKS.ay) / (hemY - SKS.ay), 0.4, 1) : 1;
 }
 function drawSkirtPup(c, dark) {
   if (!SKS.on) return;
   const pt = R.parts.skirt, st = pt.strip, rc = LV.rects.skirt, ls = LV.scale;
   if (!rc) return;
-  const img = dark ? DARK : IMG;
-  c.save();
-  c.translate(SKS.ax, SKS.ay); c.rotate(SKS.rot); c.scale(R.PS, R.PS * SKS.v);
-  for (let i = 0; i <= SKN; i++) {
-    const ya = SK_B[i], yb = SK_B[i + 1];
-    if (yb <= ya) continue;
-    const sl = SK_SL[i], off = SK_OFF[i];
+  const img = dark ? DARK : IMG, dv = SKS.len / SKB, ov = 1.6 / ls;
+  for (let i = -1; i < SKB; i++) {
+    const j = Math.max(0, i), ya = i < 0 ? st.oy : SKS.top + i * dv, yb = SKS.top + (i + 1) * dv;
+    if (yb <= ya + 0.01) continue;
+    const an = (SKA[j] + SKA[j + 1]) / 2, w = R.PS * (1 + 0.1 * SKS.flow * (j / SKB)), a = Math.cos(an) * w, b = Math.sin(an) * w;
+    const cc = (SKQ[j * 2 + 2] - SKQ[j * 2]) / dv, dd = (SKQ[j * 2 + 3] - SKQ[j * 2 + 1]) / dv, y0 = SKS.top + j * dv;
+    const sy = (ya - st.oy) * ls, shh = Math.min(rc[3] - sy, (yb - ya + (i < SKB - 1 ? ov : 0)) * ls);
+    if (!(shh > 0.5)) continue;
     c.save();
-    // x' = x + off + sl·(y - ya)
-    c.transform(1, 0, sl, 1, off - sl * ya, 0);
-    const ov = i < SKN ? 1.6 / ls : 0;                          // 띠 겹침 1.6 아틀라스 px (이음매 방지)
-    const sy = (ya - st.oy) * ls, shh = Math.min(rc[3] - sy, (yb - ya) * ls + ov * ls);
-    if (shh > 0.5) c.drawImage(img, rc[0], rc[1] + sy, rc[2], shh, st.ox, ya, pt.w, shh / ls);
+    c.transform(a, b, cc, dd, SKQ[j * 2] - cc * y0, SKQ[j * 2 + 1] - dd * y0);
+    c.drawImage(img, rc[0], rc[1] + sy, rc[2], shh, st.ox, ya, pt.w, shh / ls);
     c.restore();
   }
-  c.restore();
 }
 /** 안쪽 자락(skirtFar): 몸통 좌표계 + 바깥 자락 회전의 일부만 따라감 */
 function drawSkirtFar(c, s, K, dark) {
@@ -861,19 +900,18 @@ function patXf(pat, x, y, r, k) {
   PXF.a = cs; PXF.b = sn; PXF.c = -sn; PXF.d = cs; PXF.e = x; PXF.f = y;
   pat.setTransform(PXF);
 }
-const CAPE_OFF = new Float32Array(32), FOLD = new Float32Array(32);
-/** 망토 주름: 띠 중심선을 따라 폭 방향으로 비킨 세로 주름 3줄(그늘 + 옆 반사광). 밝은 망토(성기사 흰 망토)도 평평한 판처럼 보이지 않게 */
-function capeFolds(c, off, n, col) {
+const FOLD = new Float32Array(32);
+/** 망토 주름: 어깨에서 밑단으로 벌어지는 골 4줄 (그늘 + 옆 반사광). 골마다 조금 다른 박자로 물결쳐 부챗살처럼 곧지 않다 */
+const CAPE_F = [[-0.62, 0.2, 0.4], [-0.2, 0.26, 2.1], [0.22, 0.22, 3.9], [0.62, 0.18, 5.4]];
+function capeFolds(c, n, col, flow) {
   const light = lumOf(...(hexRgb(col) || [80, 60, 60])) > 150;
   c.save(); c.clip();
-  for (const [f, a] of [[-0.55, 0.22], [0.05, 0.26], [0.5, 0.2]]) {
+  for (const [f, a, q] of CAPE_F) {
     for (let i = 0; i < n; i++) {
-      const i0 = i > 0 ? i - 1 : 0, i1 = i < n - 1 ? i + 1 : n - 1;
-      const tx = off[i1 * 2] - off[i0 * 2], ty = off[i1 * 2 + 1] - off[i0 * 2 + 1], d = Math.hypot(tx, ty) || 1;
-      const u = i / (n - 1), k = f * WS[i] * (0.35 + 0.65 * u) + Math.sin(i * 1.7 + f * 5) * 0.4;
-      FOLD[i * 2] = off[i * 2] + (-ty / d) * k; FOLD[i * 2 + 1] = off[i * 2 + 1] + (tx / d) * k;
+      const u = i / (n - 1), k = f + (0.05 + 0.13 * flow) * u * Math.sin(G.t * 6.1 + q - i * 0.95) + 0.06 * Math.sin(q * 3 + i * 0.8) * u;
+      FOLD[i * 2] = CPX[i] + CDX[i] * k; FOLD[i * 2 + 1] = CPY[i] + CDY[i] * k;
     }
-    for (let i = 0; i < n; i++) WS[16 + i] = 0.35 + 2.1 * Math.pow(i / (n - 1), 0.8);
+    for (let i = 0; i < n; i++) WS[16 + i] = 0.3 + 1.7 * Math.pow(i / (n - 1), 0.9);
     ribbonPath(c, FOLD, n, WS.subarray(16), false);
     c.fillStyle = ra(light ? '#3a3020' : '#050208', a * (light ? 1.15 : 1)); c.fill();
     for (let i = 0; i < n; i++) FOLD[i * 2] += 1.3;
@@ -883,47 +921,64 @@ function capeFolds(c, off, n, col) {
   }
   c.restore();
 }
+const CPN = CLN + 1, CPP = new Float32Array(CPN * 2), CPX = new Float32Array(CPN), CPY = new Float32Array(CPN), CDX = new Float32Array(CPN), CDY = new Float32Array(CPN);
+const CEX = new Float32Array(CPN * 2), CEY = new Float32Array(CPN * 2);
+/** 망토 윤곽: 뒤 가장자리 → 물결치는 밑단 → 앞 가장자리. k 폭 배율, sh 앞으로 비킴, gy 바닥 */
+function capePath(c, n, k, sh, gy, flow) {
+  const cl = (y) => (y > gy ? gy : y);
+  for (let i = 0; i < n; i++) {
+    CEX[i] = CPX[i] - CDX[i] * k + sh * i / (n - 1); CEY[i] = cl(CPY[i] - CDY[i] * k);
+    CEX[n + i] = CPX[i] + CDX[i] * k + sh * i / (n - 1); CEY[n + i] = cl(CPY[i] + CDY[i] * k);
+  }
+  c.beginPath(); c.moveTo(CEX[0], CEY[0]);
+  for (let i = 1; i < n - 1; i++) c.quadraticCurveTo(CEX[i], CEY[i], (CEX[i] + CEX[i + 1]) / 2, (CEY[i] + CEY[i + 1]) / 2);
+  const e = n - 1, x0 = CEX[e], y0 = CEY[e], x1 = CEX[n + e], y1 = CEY[n + e], tx = CPX[e] - CPX[e - 1], ty = CPY[e] - CPY[e - 1], d = Math.hypot(tx, ty) || 1;
+  c.lineTo(x0, y0);
+  for (let j = 0; j < 4; j++) {   // 밑단: 주름마다 살짝 처지는 물결
+    const f0 = (j + 0.5) / 4, f1 = (j + 1) / 4, q = 1.5 + 0.9 * flow * Math.sin(G.t * 6.1 + j * 1.7);
+    c.quadraticCurveTo(lerp(x0, x1, f0) + (tx / d) * q, cl(lerp(y0, y1, f0) + (ty / d) * q), lerp(x0, x1, f1), cl(lerp(y0, y1, f1)));
+  }
+  for (let i = n - 2; i > 0; i--) c.quadraticCurveTo(CEX[n + i], CEY[n + i], (CEX[n + i] + CEX[n + i - 1]) / 2, (CEY[n + i] + CEY[n + i - 1]) / 2);
+  c.lineTo(CEX[n], CEY[n]); c.closePath();
+}
 function drawCapePup(c, E, K, s) {
   const cp = K.cape; if (!cp) return;
   const a = K.pCape;
   const T = toT0(E.P, s.nx + s.ux * a[0] + s.fx * a[1], s.ny + s.uy * a[0] + s.fy * a[1]);
-  const n = 7, len = 58 * cp.len;
-  const pts = H.chain('cape', E, T[0], T[1], n, len / (n - 1), H.CC.CAPE, T[0] - 0.5);
-  for (let i = 0; i < n; i++) WS[i] = lerp(4.2, 11 + cp.len * 2.6, Math.pow(i / (n - 1), 0.7));
-  // 안감
-  ribbonPath(c, pts, n, WS, false);
-  c.fillStyle = G.tint || sh(cp.c2, -0.25); c.fill();
-  // 겉감: 안감 쪽으로 비켜 조금 좁게
-  const off = CAPE_OFF;
+  const n = CPN, ax = T[0], ay = T[1], len = Math.min(58 * cp.len, 0.9 * (K.torso + 42 * K.ls));   // 서 있을 때 밑단이 바닥에 닿지 않는 길이까지
+  const gy = E.p.onGround === false ? 60 : -0.8, flow = clamp(Math.abs((E.p.vx || 0) / 290), 0, 1.2);
+  clothAngles('cape', E, CLN, CP_CL, CP_CL.rest);
+  clothPts(CPP, ax, ay, CLN, len, gy - 1.2, -10);
+  const w1 = 9.5 + cp.len * 2.4 + 2.2 * flow;
   for (let i = 0; i < n; i++) {
-    const i0 = i > 0 ? i - 1 : 0, i1 = i < n - 1 ? i + 1 : n - 1;
-    const tx = pts[i1 * 2] - pts[i0 * 2], ty = pts[i1 * 2 + 1] - pts[i0 * 2 + 1], d = Math.hypot(tx, ty) || 1;
-    const k = 3.2 * (i / (n - 1));
-    off[i * 2] = pts[i * 2] + (-ty / d) * k; off[i * 2 + 1] = pts[i * 2 + 1] + (tx / d) * k;
-    WS[i] *= 0.9;
+    const u = i / (n - 1), w = lerp(4.2, w1, Math.pow(u, 0.7)), j = clamp(i - 0.5, 0, CLN - 1), j0 = Math.floor(j), an = lerp(CLA[j0], CLA[Math.min(CLN - 1, j0 + 1)], j - j0) * lerp(0.95, 0.62, u);
+    CPX[i] = CPP[i * 2]; CPY[i] = CPP[i * 2 + 1]; CDX[i] = Math.cos(an) * w; CDY[i] = Math.sin(an) * w;
   }
-  ribbonPath(c, off, n, WS, false);
-  const cv = G.tint ? null : capeCanvas(cp.c);
+  // 안감
+  capePath(c, n, 1, 0, gy, flow);
+  c.fillStyle = G.tint || sh(cp.c2, -0.25); c.fill();
+  // 겉감: 뒤로 비켜 조금 좁게
+  capePath(c, n, 0.9, -2.6, gy, flow);
+  const cv = G.tint ? null : capeCanvas(cp.c), e = n - 1;
   if (cv) {
     const pat = capePattern(c, cv);
-    const e = (n - 1) * 2, ang = Math.atan2(off[e + 1] - off[1], off[e] - off[0]);
+    const ang = Math.atan2(CPY[e] - CPY[0], CPX[e] - CPX[0]);
     if (pat) {
-      patXf(pat, off[0], off[1], ang + 0.95, 0.16);
+      patXf(pat, CPX[0], CPY[0], ang + 0.95, 0.16);
       c.fillStyle = pat; c.fill();
     } else { c.fillStyle = cp.c; c.fill(); }
     // 부피감: 뒤쪽 가장자리 어둡게 + 윤곽
     // (fillGrad: 망토 끝·어깨가 매 프레임 움직여도 새 그라디언트를 만들지 않는다 — 달릴 때 프레임마다 1개였다, #341)
-    c.save(); c.globalAlpha = 0.35; fillGrad(off[0] - 8, off[1], off[e] + 8, off[e + 1], sh(cp.c, -0.2), 1); c.restore();
+    c.save(); c.globalAlpha = 0.35; fillGrad(CPX[0] - 8, CPY[0], CPX[e] + 8, CPY[e], sh(cp.c, -0.2), 1); c.restore();
     c.strokeStyle = ra('#0a0306', 0.55); c.lineWidth = 0.5; c.stroke();
-    capeFolds(c, off, n, cp.c);                            // (현재 경로 = 망토 겉감 → 그 안으로 잘라 그림)
+    capeFolds(c, n, cp.c, flow);                            // (현재 경로 = 망토 겉감 → 그 안으로 잘라 그림)
     if (cp.style === 'royal' || cp.style === 'tattered') {
-      const tx = off[e] - off[e - 2], ty = off[e + 1] - off[e - 1], d = Math.hypot(tx, ty) || 1, w = WS[n - 1];
       c.strokeStyle = cp.style === 'royal' ? '#e8c872' : ra(sh(cp.c2, 0.2), 0.9); c.lineWidth = 0.9;
-      c.beginPath(); c.moveTo(off[e] + (-ty / d) * w, off[e + 1] + (tx / d) * w); c.lineTo(off[e] - (-ty / d) * w, off[e + 1] - (tx / d) * w); c.stroke();
+      c.beginPath(); c.moveTo(CEX[e], CEY[e]); c.lineTo(CEX[n + e], CEY[n + e]); c.stroke();
     }
   } else {
     c.fillStyle = G.tint || cp.c; c.fill();
-    if (!G.tint) { c.strokeStyle = ra('#0a0306', 0.55); c.lineWidth = 0.5; c.stroke(); capeFolds(c, off, n, cp.c); }  // 결 텍스처 로드 전에도 주름
+    if (!G.tint) { c.strokeStyle = ra('#0a0306', 0.55); c.lineWidth = 0.5; c.stroke(); capeFolds(c, n, cp.c, flow); }  // 결 텍스처 로드 전에도 주름
   }
 }
 
@@ -1100,6 +1155,7 @@ export function drawLayers(c, E, K, P, W, tt) {
   const s = H.SK, ST = H.ST, J = R.J;
   MOT = !!E.rig && G.fx && !G.tint && !G.lowq;   // 살아 있는 퍼펫(잔상·스냅샷 아님) + 보통·높음 화질
   MESH = !!E.rig && !G.tint && !G.lowq && G.main && !!R.mo;   // 메시 관절: 조종 중인 영웅만 (파티·NPC·메뉴·잔상은 판)
+  AE = E;
   let T0M = null;
   if (MOT) { motionBegin(c, E, P, s, ST, tt); if (ST.coil || R.opts.chains) T0M = c.getTransform(); AE_MV = ST.mv || null; }
   if (R.opts.cape !== false) drawCapePup(c, E, K, s);   // NPC 원화에 이미 자락·숄이 그려진 경우 runtime.cape=false (카밀라: look.cape 데이터와 겹침)

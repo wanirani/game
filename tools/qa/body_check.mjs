@@ -2,6 +2,7 @@
 // node tools/qa/body_check.mjs [--heroes kael,bran,…] [--root TREE] [--json FILE] [--strip DIR] [--gaits run,sprint,walk] [--cls id] [--h 726]
 //   골격은 render/hero.js 의 BODY_PROBE 에서 읽는다 (화면이 아니라 그 프레임에 실제로 그린 관절). 게임을 1/60초씩 진행하며 진짜 입력으로 달린다.
 //   --strip DIR: 달리기 한 주기의 그림을 단색 배경에 크게 저장한다 (DIR/<hero>_<gait>.png, 12장 + 선 자세 2장)
+//   --seq stop,turn,air,land,dash,stance,idle: 그 동작의 프레임 띠도 저장한다 (--strip 과 함께)
 // 기준(끝 코드 1): 서기 무게 다리 무릎 < 18°, 서기 95% 이상, 등신 6.7~7.4, 달리기 접지 미끄러짐 < 2px(정속), 두 발이 뜬 프레임 ≥ 2/걸음, 미는 다리 ≥ 22°
 import path from 'node:path';
 import fs from 'node:fs';
@@ -13,6 +14,7 @@ const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i
 const ROOT = path.resolve(String(opt('root', path.resolve(import.meta.dirname, '../..'))));
 const HEROES = String(opt('heroes', 'kael,sera,victor,bran,lia,azel,isolde')).split(',');
 const GAITS = String(opt('gaits', 'run,sprint,walk')).split(',');
+const SEQ = String(opt('seq', '')).split(',').filter(Boolean);
 const STRIP = opt('strip', null), JOBS = Number(opt('jobs', 2)), CLS = String(opt('cls', '')), Z = Number(opt('zoom', 3.2)), NST = Number(opt('n', 12));
 // 턱 끝(원화에서 잰 값: 맨 위에서 몇 단위 아래, 키 90 기준) — 등신 = 선 키 ÷ (정수리~턱 × 머리 배율)
 const CHIN = { kael: 12.0, sera: 14.5, victor: 13.2, bran: 11.8, lia: 12.7, azel: 12.0, isolde: 12.3 };
@@ -45,7 +47,7 @@ async function runHero(char) {
     await page.waitForTimeout(100);
   }
   await freeze(page);
-  const res = await page.evaluate(([char, GAITS, strip, Z, NST, chin]) => {
+  const res = await page.evaluate(([char, GAITS, strip, Z, NST, chin, SEQ]) => {
     const g = window.__game, w = g.world, p = w.player, H = window.__hero;
     const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64; const oc = cv.getContext('2d');
     const pop = () => { for (let k = 0; k < 4 && /^(dialogue|bossIntro|story|document|companionJoin|tutorial)$/.test(g.top?.name ?? ''); k++) g.pop(); w.cutscene = false; w.inputLock = false; };
@@ -116,8 +118,8 @@ async function runHero(char) {
       if (gt === 'walk') { if (ox && ox.configurable !== false) { delete inp.analogX; if (!('analogX' in inp) || ox.value !== undefined) inp.analogX = 0; } }
       if (o) out.shots[gt] = o.toDataURL('image/png');
       for (let i = 0; i < 40; i++) step();
-      // 접지 = 발볼이나 뒤꿈치가 바닥에서 1.4px 안. 미끄러짐 = 두 프레임 모두 닿은 점 중 가장 적게 움직인 것의 합 (한 접지마다)
-      const slips = [], T0 = 1.4, cons = [];
+      // 접지 = 발볼이나 뒤꿈치가 바닥에서 0.8px 안. 미끄러짐 = 두 프레임 모두 닿은 점 중 가장 적게 움직인 것의 합 (한 접지마다)
+      const slips = [], T0 = 0.8, cons = [];
       let fl = 0, flights = [], pushA = 0, pushK = [], maxTh = 0, foldK = 0; const mid = [];
       for (let k = 0; k < 2; k++) {
         let acc = 0, n = 0, sx = null, whole = false;
@@ -134,10 +136,25 @@ async function runHero(char) {
       out.gaits[gt] = { n: F.length, anim: [...new Set(F.map((q) => q.anim))].join('/'), v: r1(mean(F.map((q) => q.dx * 60))), slipMax: slips.length ? r1(Math.max(...slips)) : null, slipAvg: slips.length ? r1(mean(slips)) : null, contactF: r1(mean(cons) ?? 0), flightMin: flights.length ? Math.min(...flights) : 0, flightAvg: r1(mean(flights) ?? 0),
         push: r1(pushA), pushKnee: r1(mean(pushK) ?? 0), midKnee: r1(mean(mid) ?? 0), thighFwd: r1(maxTh), fold: r1(foldK), bob: r1(Math.max(...hy) - Math.min(...hy)), lean: r1(mean(F.map((q) => q.lean))), elbow: r1(180 - mean(F.map((q) => q.el))) };
     }
-    // 전투 자세
-    const HP = p.stats.hp; void HP; void B; void LIM;
+    // 동작 띠: [키, 프레임, n 마다 한 장(0 = 안 찍음)]
+    const RT = 'ArrowRight', LF = 'ArrowLeft', JP = 'KeyZ', DS = 'KeyC', AT = 'KeyX';
+    const SQ = { stop: [[RT, 40, 0], [RT, 2, 2], [null, 26, 2]], turn: [[RT, 40, 0], [RT, 2, 2], [LF, 26, 2]], start: [[null, 2, 2], [RT, 26, 2]], air: [[null, 2, 2], [JP, 14, 2], [null, 24, 4]], land: [[JP, 14, 0], [null, 21, 0], [null, 28, 2]],
+      runjump: [[RT, 36, 0], [RT, 2, 2], [JP, 14, 2, RT], [RT, 28, 4]], dash: [[RT, 20, 0], [DS, 2, 2], [null, 26, 2]], stance: [[null, 4, 4], [AT, 2, 2], [null, 36, 3]], idle: [[null, 112, 8]] };
+    for (const q of strip ? SEQ : []) {
+      const o = document.createElement('canvas'), S = SQ[q]; let ns = 0; if (!S) continue;
+      p.x = x0; p.vx = 0; p.facing = 1; for (let i = 0; i < 40; i++) step();
+      const tot = 14; let f = 0; const log = [];
+      for (const [k, n, ev, k2] of S) {
+        if (k) key(k, true); if (k2) key(k2, true);
+        for (let i = 0; i < n; i++) { step(); f++; if (ev && i % ev === ev - 1 && ns < tot) shot(o, ns++, tot, q + ' ' + f + ' ' + p.anim); log.push(p.anim); }
+        if (k) key(k, false);
+      }
+      for (const k of [RT, LF, JP]) key(k, false);
+      out.shots[q] = o.toDataURL('image/png'); for (let i = 0; i < 60; i++) step();
+    }
+    void B; void LIM;
     return out;
-  }, [char, GAITS, !!STRIP, Z, NST, CHIN[char] ?? 12.5]);
+  }, [char, GAITS, !!STRIP, Z, NST, CHIN[char] ?? 12.5, SEQ]);
   if (STRIP) for (const [k, u] of Object.entries(res.shots)) fs.writeFileSync(path.join(STRIP, `${char}_${k}.png`), Buffer.from(u.split(',')[1], 'base64'));
   delete res.shots; delete res.cv; res.errs = errs.slice(0, 5);
   await ctx.close();
