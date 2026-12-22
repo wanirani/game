@@ -133,6 +133,27 @@ export class Rig {
       for (let c = 0; c < 16; c++) jw[b + c] = W[a + c];
     }
   }
+  /**
+   * 두 틱 사이의 그림 (화면 120 Hz · 규칙 60 Hz): 장면이 몸의 자리를 두 틱 사이로 옮겨 그리므로 자세와 방향도 같은 만큼 옮겨야 디딘 발이 그 자리에 있다
+   * (자세만 새 틱의 것이면 달리는 발이 프레임마다 3 px 앞뒤로 떨렸다). keep = 틱마다 한 번(자세를 입힌 뒤, 새 자세가 없어도), blend = 그리기 직전 (k 0…1).
+   */
+  keep(dx, dz) {
+    let K = this._k; const n = this.jm.length;
+    if (!K) { const h = this.key.get('handR'); K = this._k = { a: new Float32Array(n), b: new Float32Array(n), ha: new Float32Array(16), hb: new Float32Array(16), h: h == null ? -1 : h * 16, n: -1, xa: dx, za: dz, xb: dx, zb: dz, x: dx, z: dz, first: true }; }
+    K.a.set(K.b); K.xa = K.xb; K.za = K.zb; K.ha.set(K.hb); K.xb = dx; K.zb = dz;
+    if (K.n !== this.poseN) { K.n = this.poseN; K.b.set(this.jm); if (K.h >= 0) for (let i = 0; i < 16; i++) K.hb[i] = this.world[K.h + i]; }
+    if (K.first) { K.first = false; K.a.set(K.b); K.ha.set(K.hb); }
+  }
+  /** 갖고 있던 앞 틱의 자세를 버린다 (자리가 크게 옮겨졌을 때 · 못에서 꺼낸 몸) */
+  cut() { if (this._k) this._k.first = true; }
+  blend(k) {
+    const K = this._k; if (!K) return false; const J = this.jm, A = K.a, B = K.b, W = this.world, h = K.h, u = 1 - k;
+    if (K.n !== this.poseN) return false;   // (누가 그사이 자세를 새로 입혔다: 그것을 그대로 그린다)
+    for (let i = 0; i < J.length; i++) J[i] = A[i] * u + B[i] * k;
+    if (h >= 0) for (let i = 0; i < 16; i++) W[h + i] = K.ha[i] * u + K.hb[i] * k;
+    const x = K.xa * u + K.xb * k, z = K.za * u + K.zb * k, l = Math.sqrt(x * x + z * z); if (l > 0.2) { K.x = x / l; K.z = z / l; } else { K.x = K.xb; K.z = K.zb; }
+    return true;
+  }
   /** 뼈(정규 이름)의 세계 행렬 16칸 (모델 공간). 없으면 null */
   boneWorld(key) { const j = this.key.get(key); return j == null ? null : this.world.subarray(j * 16, j * 16 + 16); }
 }

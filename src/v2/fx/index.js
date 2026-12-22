@@ -14,12 +14,12 @@
 // 남의 GL 컨텍스트에 얹힌다: draw/post 는 자기 VAO·프로그램을 쓰고 끝나면 VAO = null, 섞기 = (ONE, ONE_MINUS_SRC_ALPHA),
 // 깊이 쓰기 켬, 뒷면 제거 끔, 텍스처 단위 0 으로 돌려놓는다. 프로그램·ARRAY_BUFFER 는 부른 쪽이 다시 잡는다 (glr 은 그릴 때마다 잡는다).
 import { makeTextures, Particles, Quads, Ribbons, Meshes, Lights, Q, MAX_LIGHTS, FX_LIGHT_GLSL } from './engine.js';
-import { Feel, hurtFlash, hurtShake, dissolveK, FX_DISSOLVE_GLSL } from './feel.js';
+import { Feel, hurtFlash, HURT_RIM_T, hurtShake, dissolveK, FX_DISSOLVE_GLSL } from './feel.js';
 import { Post } from './post.js';
 import { PRESETS, PRESET_IDS, PRESET_LIST, Seqs } from './presets.js';
 import { WorldRings, RG, MAX_RINGS } from './worldrings.js';
 
-export { FX_LIGHT_GLSL, FX_DISSOLVE_GLSL, hurtFlash, hurtShake, dissolveK, PRESETS, PRESET_LIST, PRESET_IDS, MAX_LIGHTS, RG, MAX_RINGS };
+export { FX_LIGHT_GLSL, FX_DISSOLVE_GLSL, hurtFlash, HURT_RIM_T, hurtShake, dissolveK, PRESETS, PRESET_LIST, PRESET_IDS, MAX_LIGHTS, RG, MAX_RINGS };
 
 /** 품질 단계별 고정 상한. 버퍼는 high 크기로 한 번만 잡고, 단계는 쓰는 양만 줄인다 (단계를 바꿔도 다시 할당하지 않는다). */
 export const TIERS = {

@@ -4,6 +4,7 @@
 import { E, RB, Q } from '../fx/engine.js';
 import { SPR, DECAL } from '../fx/sprites.js';
 import { PRESET_IDS, KNELL_T, KNELL_LEN } from '../fx/presets.js';
+import { hurtFlash } from '../fx/feel.js';
 import { feel } from '../feel/index.js';
 import { TUNE } from '../play/index.js';
 
@@ -61,12 +62,17 @@ export function shotDetach(fx, s) {
   fx.quads.kill(s._bb); fx.quads.kill(s._bc); fx.lights.kill(s._lt);
   s._rb = s._bb = s._bc = s._lt = -1;
 }
-/** burst where a shot hit something (or was cut) */
+/** FX (2026-12-22): the element of the shot that has just ended at (x, y, z) - the rules' spark hook says where, not which. (Before, every bolt burst in the violet of 'shadow': the mage's red bolt too.) */
+export function shotElement(sim, x, y, z) {
+  const S = sim.shots; for (let i = 0; i < S.length; i++) { const s = S[i]; if (s.dead && Math.abs(s.x - x) < 1 && Math.abs(s.y - y) < 1 && Math.abs(s.z - z) < 1) return elementOf(s, null); }
+  return EL.shadow;
+}
+/** burst where a shot hit something (or was cut). Its glow and ring stand BEHIND who was struck (FX.md 17.8), the pieces fly at the contact point */
 export function shotImpact(fx, el, x, y, z, gy) {
-  const P = fx.particles; fx.source(5);
+  const P = fx.particles, F = fx.cam.fwd, l = Math.sqrt(F[0] * F[0] + F[2] * F[2]) || 1, bx = x + (F[0] / l) * 62, bz = z + (F[2] / l) * 62; fx.source(5);
   P.emit(el.burst, x, y, z, 0, 1, 0, 1, gy); P.emit(el.mist, x, y, z, 0, 1, 0, 1, gy);
-  fx.quads.billboard(Q.RING, x, y, z, 84, 0.26, el.ring, 0.2, 1, 0);
-  fx.quads.billboard(Q.GLOW, x, y, z, 120, 0.2, el.glow, 1, 1.5, 0);
+  fx.quads.billboard(Q.RING, bx, y, bz, 84, 0.26, el.ring, 0.2, 1, 0);
+  fx.quads.billboard(Q.GLOW, bx, y, bz, 104, 0.2, el.glow, 1, 1.5, 0);
   fx.quads.ground(Q.RING, x, gy, z, 110, 110, 0, 0.4, el.ring, 0.2, 1, 0, 0, 1, 0, 0, 0);
   fx.light(x, y, z, 330, el.light, 1.4, 0.35, 0, 0); fx.source(0);
 }
@@ -92,6 +98,7 @@ export class Magic {
     this.posts = new Int32Array([-1, -1, -1, -1]); this.postArea = ''; this.postBits = 0; this.postSeen = false;
     this.stats = { echoes: 0, found: 0, flares: 0, casts: 0, deaths: 0, arrivals: 0 };
     // FX3: the staff point of a casting mage · the clock of its motes · where the lights of the hung bell posts stand (x, y, z each) · the clocks of their beam and of the beat along them
+    this.hh = new Float64Array([0, 9]);   // the hero's white of a blow: h.flash a tick ago, how long ago he was struck (_heroHit)
     this._p3 = new Float32Array(3); this.castT = 0.5; this.castT = 0; this.postAt = new Float32Array(12); this.beamT = 0.5; this.beamT = 0; this.beatT = 0.5; this.beatT = 0; this.beatN = -1;
   }
   play(name, x, y, z, dx, dz, pow, tx, ty, tz) { const fx = this.sc.fx, id = PRESET_IDS[name]; if (fx && id !== undefined) { try { fx.playAt(id, x, y, z, dx, dz, pow, tx ?? x, ty ?? y, tz ?? z); } catch { /* effect */ } } }
@@ -197,12 +204,20 @@ export class Magic {
     else return false;
     this.stats.deaths++; return true;
   }
+  /** FX (2026-12-22, FX.md 17.8) - the hero who is struck: white for the tick of the blow only, then his colours come back while the hit-stop still holds (the scene keeps the white of h.flash for
+   *  the whole freeze: 66 % of his pixels covered for eight frames). Runs after _sync, on the same value it wrote; the slow blink of his untouchable time is left as it is. */
+  _heroHit(fdt) {
+    const sc = this.sc, h = sc.sim.hero, H = this.hh, o = sc.heroA ? sc.heroA.opt : null; if (!o) return;
+    if (h.flash > H[0] + 0.05) H[1] = 0; else H[1] += fdt; H[0] = h.flash;
+    if (h.flash > 0 && H[1] > 0.0075) { const k = 0.3 * hurtFlash(H[1]) / 0.24; if (o.flash > k) o.flash = k; }
+  }
   /** FX3 - a ghost the queen has called (the rules' event `summon`: q = she, g = the ghost) is seen rising out of its circle on the floor */
   summon(q, g) { if (g) { this.stats.arrivals++; this.play('ghost.rise', g.x, g.gy ?? g.y - (g.hover ?? 0), g.z, g.dirX ?? 1, g.dirZ ?? 0, 1); } }
   /** every tick of the scene, after the rules and the scene's own sync. fdt = the effect clock's step */
   tick(fdt) {
     const sc = this.sc, sim = sc.sim, fx = sc.fx; if (!fx || !sim || !sc.area) return;
     this._casts(fdt);
+    this._heroHit(fdt);
     if (sc.area.era !== this.era) { this.era = sc.area.era; sc.bridge.bellPitch = this.era === 'past' ? 0.84 : 1; }
     const now = fx.fr[0], P = this.pend, E = sim.enemies, Ls = sim.lights;   // (the effect clock, read from the engine's frame values: a getter's result would be a boxed number)
     for (let j = 0; j < P.length; j++) { const p = P[j]; if (!p.on || now < this.pendAt[j]) continue; p.on = false; const e = p.e; p.e = null; e._mk.wait = false; if (e.dead || e.state === 'dead') continue; e._mk.rim[5] = 1; this.play('bell.found', e.x, e.gy ?? e.y, e.z, 1, 0, p.n); }

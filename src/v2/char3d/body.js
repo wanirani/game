@@ -36,6 +36,7 @@ export const ASK = {
   shiftZ: 0.01, shiftY: 0.01,   // the pelvis moved (model units)
   swing: 0.5,      // > 0: a gait - a foot that travels forward is in the air even when the clip drags it over the floor
   lift: 0.05,      // how high the small steps go (model units)
+  stretch: 1.01,   // a gait's stride as a share of the clip's (a person walked faster than her clip's step)
   drag: 0,         // 1 = the right foot is not lifted in a gait: it is dragged after him
   gL: 0.01, gR: 0.01,           // floor under each foot, model units over the body's own floor
 };
@@ -95,7 +96,7 @@ function plant(B, F, G) {
   const g = F === B.L ? A.gL : A.gR, wy = low <= 0 ? -low : low < UP && A.lock > 0 ? -low * (1 - low / UP) : 0;
   F.oy = A.lock < 0 ? 0 : wy + F.sl + g + (A.drag && F === B.R ? 0 : F.up * A.lift * 0.8);   // (lock < 0: in the air - there is no floor)
 }
-ASK.free = 14.5;   // how fast the correction fades while the foot is in the air (1/s)
+ASK.stretch = 1; ASK.free = 14.5;   // how fast the correction fades while the foot is in the air (1/s)
 /** lift this foot now and carry it with the body for t seconds (the front foot of a lunge). side 0 = the one in front, 1 = the one behind */
 export function stepFoot(ch, side, t) { const B = bodyOf(ch); if (!B.ok) return; const front = B.L.tz > B.R.tz ? B.L : B.R, F = side ? (front === B.L ? B.R : B.L) : front; F.st = F.sd = t; F.sx = F.ox; F.sz = F.oz; F.on = 0; }
 const SOFT = { a: 0.985 };
@@ -134,9 +135,10 @@ export function bodyStep(ch) {
     const v = ((BP.x - B.x) * ch.dx + (BP.z - B.z) * ch.dz) / dt; B.ax += (((v - B.v) / dt) - B.ax) * Math.min(1, dt * 30); B.v = v; }
   B.x = BP.x; B.z = BP.z;
   rig.poseW(); soles(rig, L); soles(rig, R);
+  let xl = 0, xr = 0; if (A.stretch > 1.02) { const m = (L.hz + L.bz + R.hz + R.bz) * 0.25, k = A.stretch - 1; xl = ((L.hz + L.bz) * 0.5 - m) * k; xr = ((R.hz + R.bz) * 0.5 - m) * k; L.hz += xl; L.bz += xl; R.hz += xr; R.bz += xr; }
   plant(B, L, R); plant(B, R, L);
   // the ankles' places in model space (offset turned from the world into the body)
-  for (let i = 0; i < 2; i++) { const F = i ? R : L, a = F.f * 16; F.tx = W[a + 12] + (-C.dz * F.ox + C.dx * F.oz) / s; F.ty = W[a + 13] + F.oy; F.tz = W[a + 14] + (C.dx * F.ox + C.dz * F.oz) / s; }
+  for (let i = 0; i < 2; i++) { const F = i ? R : L, a = F.f * 16; F.tx = W[a + 12] + (-C.dz * F.ox + C.dx * F.oz) / s; F.ty = W[a + 13] + F.oy; F.tz = W[a + 14] + (C.dx * F.ox + C.dz * F.oz) / s + (i ? xr : xl); }
   if (A.narrow < 0.999) { const mx = (L.tx + R.tx) * 0.5, mz = (L.tz + R.tz) * 0.5; L.tx = mx + (L.tx - mx) * A.narrow; R.tx = mx + (R.tx - mx) * A.narrow; L.tz = mz + (L.tz - mz) * A.narrow; R.tz = mz + (R.tz - mz) * A.narrow; }
   // the pelvis: turned and shifted first (the feet do not follow), then up or down to what the legs can reach
   const h = B.hips, k = 1 / (rig.restWS[h] || 1); let moved = false;

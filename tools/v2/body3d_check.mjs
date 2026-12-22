@@ -18,7 +18,8 @@ export async function loadTree(root) {
   const asset = (id, hero = false) => { const k = id + hero; if (cache.has(k)) return cache.get(k); const model = glb.buildModel(rd(path.join(DIR, id + '.glb'))); glb.addCloth?.(model, id); const rig = new skel.Rig(model), hand = clips.buildClips(rig, model.anims), c = {}; Object.assign(c, hero ? hand : {}, lib);
     const A = { attack: 'atk2_fore', cast: 'cast_quick', hurt: 'hit_light', death: 'death_back', dash: 'roll', fall: 'air' }; for (const a in A) if (!c[a] && c[A[a]]) c[a] = c[A[a]];
     const as = { id, model, clips: c, gpu: { tris: 0 }, height: rig.maxY - rig.minY, joints: 24, tris: 0 }; cache.set(k, as); return as; };
-  return { ...P, Actor3D: cast.Actor3D, Rig: skel.Rig, asset, lib };
+  const mo = await imp('src/v2/play/motion.js');
+  return { ...P, drivePerson: mo.drivePerson, Actor3D: cast.Actor3D, Rig: skel.Rig, asset, lib };
 }
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
@@ -32,7 +33,7 @@ if (isMain) {
   if (!only || only === 'enemies') for (const k of Object.keys(B.ENEMY)) { if (!want(k)) continue; const K = X.KINDS[k], as = X.asset(K.model), r = B.enemyRun(X, as, null, k), pb = B.probe(r.ch); if (!pb.P.length) { continue; } const L = [], st = []; while (r.step()) { const e = r.e; if (!e) break; L.push(pb.snap(e.x, e.y, e.z)); st.push(e.anim === 'walk' && e.state !== 'attack' ? 'walk' : e.state === 'attack' ? 'attack' : 'idle'); }
       for (const m of ['walk', 'attack', 'idle']) { let a = -1, best = null; for (let i = 0; i <= st.length; i++) { if (st[i] === m && a < 0) a = i; else if (st[i] !== m && a >= 0) { if (!best || i - a > best[1] - best[0]) best = [a, i]; a = -1; } } if (best && best[1] - best[0] > 12) row(k + ' ' + m, B.measure(L.slice(best[0] + (m === 'walk' ? 12 : 0), best[1]))); } row(k + ' all', B.measure(L)); }
   if (!only || only === 'people') for (const k of ['alberto', 'elise', 'lotte', 'sera', 'marta', 'hadwin', 'edmund', 'rook', 'villager_f', 'villager_m']) { if (!want(k)) continue; const as = X.asset(k), ch = new X.Actor3D(as, null, {}), pb = B.probe(ch), r = new X.Rig(as.model), heads = (r.maxY - r.minY) / (r.maxY - r.world[r.key.get('head') * 16 + 13]);
-    for (const c of ['idle', 'talk1', 'walk']) { const L = []; ch.anim.play(c, { fade: 0, restart: true }); let x = 0; const v = c === 'walk' ? 62 : 0; for (let i = 0; i < 200; i++) { if (X.drivePerson) X.drivePerson(ch, { x, y: 0, z: 0, clip: c, speed: v }, B.DT); else ch.anim.update(B.DT); x += v * B.DT; ch.dx = 1; ch.dz = 0; L.push(pb.snap(x, 0, 0)); } row(k + ' ' + c, B.measure(L.slice(20)), `· ${f(heads, 1)} heads`); } }
+    for (const c of ['idle', 'talk1', 'walk']) { const L = []; ch.anim.play(c, { fade: 0, restart: true }); let x = 0; const v = c === 'walk' ? +opt('pv', 130) : 0; for (let i = 0; i < 200; i++) { ch.anim.update(B.DT); ch.dx = 1; ch.dz = 0; X.drivePerson?.(ch, { x, y: 0, z: 0 }, B.DT); L.push(pb.snap(x, 0, 0)); x += v * B.DT; } row(k + ' ' + c, B.measure(L.slice(20)), `· ${f(heads, 1)} heads`); } }
   if (opt('json', '')) fs.writeFileSync(opt('json', ''), JSON.stringify(out));
   void miss;
 }

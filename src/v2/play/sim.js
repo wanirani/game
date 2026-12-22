@@ -75,7 +75,7 @@ export class Sim {
     const h = {
       x: sx, z: sz, y: sy, vx: 0, vz: 0, vy: 0, r: 14, h: 92, facing: 1, dirX: 1, dirZ: 0, onGround: true, coyote: 0,
       hp: T.heroHp, hpMax: T.heroHp, ifr: 0, hurtT: 0, dead: false, deadT: 0, flash: 0,
-      dashT: 0, rollCd: 0, dashCd: 0, dvx: 0, dvz: 0, roll: { t: 0, dur: T.rollT, dx: 1, dz: 0, v0: 0 }, sweepWin: 0, sweepQ: false, dodged: false, heavyHurt: false,
+      dashT: 0, rollCd: 0, dashCd: 0, dvx: 0, dvz: 0, roll: { t: 0, dur: T.rollT, dx: 1, dz: 0, v0: 0 }, sweepWin: 0, sweepQ: false, rollN: 0, rollNT: 0, dodged: false, heavyHurt: false,
       guard: false, guardT: 0, guardTap: 0, parryT: 0, parryCd: 0, parryOk: 0, blockT: 0,
       move: null, moveT: 0, combo: 0, hitIds: new Set(), assist: null, queued: 0, bufD: 0, bufDX: 0, bufDZ: 0, bufJ: 0, bufS: 0, bufSH: 0, swung: false, stepDist: 0, airAtk: false, plungeLand: null, plungeEta: 1,
       lock: null, lockT: 0, lockHold: 0, lockX: 0, lockY: 0, lockZ: 0, cutOn: 0,
@@ -261,9 +261,14 @@ export class Sim {
         const R = h.roll; R.t += dt; h.dashT -= dt;
         const u = clamp(R.t / R.dur, 0, 1), v = R.v0 * (1 - 0.65 * u);
         h.vx = R.dx * v; h.vz = R.dz * v * 0.82;
-        if (h.dashT <= 0) {
+        // MASH (WHIP, 2026-12-22, PLAY_API 1.1): ROLL AND ATTACK HAMMERED TOGETHER ARE A COMBO, NOT A ROW OF SWEEPS. The first attack out of a roll is the sweep, as ever. When the next roll with an
+        // attack follows it within T.rollChain and an enemy stands within reach, the attack is the combo's next hit - the second, then the third - and it comes out of the roll at T.rollCut of its
+        // length, on his feet again; what is left of the roll's untouchable time goes with the rest of the roll. No enemy in reach, or no sweep before: the whole roll and the sweep
+        if (h.sweepQ && h.onGround && h.dashT > 0 && h.rollN > 0 && this.time < h.rollNT && R.t >= R.dur * T.rollCut - 1e-9 && this._inReach(h)) {
+          const nx = COMBO[h.rollN]; h.dashT = 0; h.sweepQ = false; h.ifr = Math.min(h.ifr, 0.05); this._startMove(h, nx, ux, uz, moving); h.rollN = nx.n < 2 ? nx.n + 1 : 0; h.rollNT = this.time + T.rollChain;
+        } else if (h.dashT <= 0) {
           h.dashT = 0; h.sweepWin = T.rollSweep;
-          if (h.sweepQ && h.onGround) { h.sweepQ = false; this._startMove(h, MOVES.sweep, ux, uz, moving); }
+          if (h.sweepQ && h.onGround) { h.sweepQ = false; h.rollN = 1; h.rollNT = this.time + T.rollChain; this._startMove(h, MOVES.sweep, ux, uz, moving); }
           else if (h.bufS > 0 && h.onGround && this._skillGo(h, this._hk, true)) { h.vx = 0; h.vz = 0; h.sweepWin = 0; }   // WHIP2: a skill carried through the roll goes on the tick the roll ends, as the sweep does (he comes up out of the roll throwing the hook)
           h.sweepQ = false;
         }
@@ -639,6 +644,12 @@ export class Sim {
     let best = null, bs = 1e9;
     for (const e of this.enemies) { const s = fit(e, lim, 190); if (s >= 0 && s < bs) { bs = s; best = e; } }
     return best;
+  }
+  /** MASH: is an enemy near enough for a combo hit begun now (the hit's reach and the step it may take)? */
+  _inReach(h) {
+    const E = this.enemies, R = MOVES.c2.box.f1 * 0.62 + TUNE.lungeMax;
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead' || e.buried || !e.solid || Math.abs(e.y - h.y) > 80) continue; const dx = e.x - h.x, dz = e.z - h.z, d = R + e.r; if (dx * dx + dz * dz < d * d) return true; }
+    return false;
   }
   _startMove(h, mv, ux, uz, stick) {
     if (!mv) return;

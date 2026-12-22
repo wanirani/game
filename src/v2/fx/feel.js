@@ -107,8 +107,12 @@ export class Feel {
   reset() { this.stop = 0; this.slowT = 0; this.slowScale = 1; this.trauma = 0; this.kx = this.ky = this.kz = this.kvx = this.kvy = this.kvz = 0; this.zoom = 0; this.zoomHold = 0; this.zoomTarget = 0; this.screen.flash[3] = 0; this.screen.vig[3] = 0; this.screen.desat = 0; this.screen.dark = 0; this._log.fill(0); this._flashLog.fill(0); }
 }
 
-/** 맞은 캐릭터의 흰 번쩍임 세기 (0..1). age = 맞은 뒤 흐른 초. 캐릭터 셰이더의 '번쩍임' 값에 그대로 넣는다 */
-export function hurtFlash(age) { return age < 0 ? 0 : age < 0.05 ? 1 : age < 0.14 ? 1 - (age - 0.05) / 0.09 : 0; }
+/** 맞은 캐릭터의 흰 번쩍임 세기 (0..1). age = 맞은 뒤 흐른 초(효과 시계 — 멈춤 중에는 0.3배라 한 틱에 0.005). 캐릭터 셰이더의 '번쩍임' 값에 그대로 넣는다.
+ *  FX (2026-12-22, docs/v2/FX.md 17.8): 하얀 몸은 닿은 틱 하나뿐이고, 둘째 틱부터는 몸의 무늬가 다시 보인다 — 예전에는 멈춤이 끝날 때까지(7–11틱) 온몸이 하얘서 맞은 적이 가려졌다.
+ *  멈춤의 나머지 동안 맞은 몸을 알리는 것은 밝은 테두리(hurtRim)와 몸 뒤의 빛이다. */
+export function hurtFlash(age) { return age < 0 ? 0 : age < 0.0075 ? 1 : age < 0.0125 ? 0.32 : age < 0.09 ? 0.24 * (1 - (age - 0.0125) / 0.0775) : 0; }
+/** 맞은 몸이 밝은 테두리를 두르는 동안인가 (멈춤 + 0.1초쯤) */
+export const HURT_RIM_T = 0.13;
 /** 맞은 캐릭터의 떨림 (단위). age = 맞은 뒤 흐른 초, stop = 그 타격의 멈춤 시간, amp = 진폭 */
 export function hurtShake(age, stop, amp = 3) { return age >= 0 && age < stop ? ((Math.floor(age * 60) & 1) ? amp : -amp) : 0; }
 /** 재로 흩어지는 죽음의 분해 정도 (0..1). 캐릭터 셰이더의 분해 값에 넣는다 */

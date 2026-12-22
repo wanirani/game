@@ -4,3 +4,4 @@
 - 22:13 item 1: all pairs 0 pixels (graveyard + hall, fold mid/high, phone mid/high), low identical; switch v2ringaa=0 gives 2.04 % / 0.24 % (the old picture). Echo reach 260/262, five ghost beats, knell table as before (ring pass 227 ticks, tolls 2/76/133)
 - 22:15 item 6 (bell posts) looked at: fold_open 300 px in front, four silver rings on the floor + beams, told apart from the gold lamps at a glance
 - 22:20 sheets looked at: mage cast / break / death mid-cast, deaths of six kinds, ghost rising / gathering / thinning: all there and working. To cure: sweep burst bleaches queen + hero for 6 ticks; blow of a kill and a shot's impact bleach the struck body (measure next)
+- 22:27 new tool tools/v2/fx_cover.mjs (struck body's own pixels covered, frame by frame). BEFORE: from the 3rd frame on 94 % bat c1, 96 % bat c3, 80 / 86 % soldier, 30 % ghost c3, 73 % hero by a bolt - nearly all of it the flat white of the hit held through the freeze

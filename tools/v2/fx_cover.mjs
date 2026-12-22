@@ -19,7 +19,8 @@ for (const k of ['bat', 'ghost', 'soldier', 'mage', 'corpse', 'armor']) { ROWS[k
 ROWS.soldier_whip = { kind: K.soldier, ev: CHG, d: 170, want: 'whip' }; ROWS.soldier_plunge = { kind: K.soldier, ev: PL, d: 46, want: 'plunge' }; ROWS.ghost_whip = { kind: K.ghost, ev: CHG, d: 170, want: 'whip' };
 // the hero struck: by the mage's bolt, by a sword
 ROWS.hero_shot = { kind: K.mage, d: 200, hero: true, awake: true, n: 260 }; ROWS.hero_sword = { kind: K.soldier, d: 70, hero: true, awake: true, n: 200 };
-const DEF = 'bat_c1,bat_c3,bat_kill,bat_finish,ghost_c1,ghost_c3,ghost_kill,soldier_c1,soldier_c3,soldier_finish,hero_shot,hero_sword';
+for (const [n, A] of [['sweep', 'Q_SWEEP'], ['scream', 'Q_SCREAM']]) { ROWS['hero_' + n] = { kind: 'banshee_queen', d: 130, hero: true, atk: A, n: 120 }; ROWS['queen_' + n] = { kind: 'banshee_queen', d: 130, self: true, hero: true, atk: A, n: 120 }; }   // (the hero in her voice · the queen herself in it)
+const DEF = 'bat_c1,bat_c3,bat_kill,bat_finish,ghost_c1,ghost_c3,ghost_kill,soldier_c1,soldier_c3,soldier_finish,hero_shot,hero_sword,hero_sweep,queen_sweep';
 const WANT = args.rows === 'all' ? Object.keys(ROWS) : String(args.rows || DEF).split(',');
 
 function install2() {
@@ -49,7 +50,8 @@ function install2() {
     if (P.kind === 'bat' && !P.hero) { e.y = (e.gy ?? 0) + 60; }
     if (!P.hero) W.tick(6);
     let hit = -1; const H = sim.hooks, k0 = H.hit, hh = H.heroHurt; H.hit = function (q, dmg, mv, ...r) { if (hit < 0 && q === e && (!P.want || mv.id === P.want)) hit = 1; return k0.call(this, q, dmg, mv, ...r); }; H.heroHurt = function (...r) { if (hit < 0 && P.hero) hit = 1; return hh.apply(this, r); };
-    const rows = [], cells = []; let act = P.hero ? sc.heroA : e._a3, n = 0;
+    if (P.atk) { e.active = true; e.cd = 0; e.solid = true; e.dirX = -S.dx; e.dirZ = -S.dz; e.lastAtk = ATTACKS[P.atk].id; sim.startAttack(e, ATTACKS[P.atk]); }
+    const rows = [], cells = []; let act = P.hero && !P.self ? sc.heroA : e._a3, n = 0;
     if (P.hero) W.keepHp = true;
     for (let i = 0; i < (P.n || 130) && n < P.frames; i++) {
       for (const [t, w, b] of P.ev || []) if (t === i) W[w](b);
@@ -66,7 +68,7 @@ function install2() {
       if (n <= 10) { const cx = body ? (X0 + X1) >> 1 : A.w >> 1, cy = body ? (Y0 + Y1) >> 1 : A.h >> 1; cells.push([A, B, cx, cy]); }
     }
     H.hit = k0; H.heroHurt = hh; W.up('attack'); W.up('jump'); e.dead = true; e.state = 'dead'; W.tick(150);
-    const w = 90, hh2 = 90, Z = 2, cv = document.createElement('canvas'); cv.width = cells.length * (w * Z + 4); cv.height = (hh2 * Z + 4) * 2; const cx = cv.getContext('2d'); cells.forEach(([A, B, x, y], i) => { CROP(A, x - w / 2, y - hh2 / 2, w, hh2, Z, cx, i * (w * Z + 4), 0); CROP(B, x - w / 2, y - hh2 / 2, w, hh2, Z, cx, i * (w * Z + 4), hh2 * Z + 4); });
+    const w = P.self ? 140 : 90, hh2 = P.self ? 140 : 90, Z = 2, cv = document.createElement('canvas'); cv.width = cells.length * (w * Z + 4); cv.height = (hh2 * Z + 4) * 2; const cx = cv.getContext('2d'); cells.forEach(([A, B, x, y], i) => { CROP(A, x - w / 2, y - hh2 / 2, w, hh2, Z, cx, i * (w * Z + 4), 0); CROP(B, x - w / 2, y - hh2 / 2, w, hh2, Z, cx, i * (w * Z + 4), hh2 * Z + 4); });
     return { rows, png: cells.length ? cv.toDataURL('image/png') : null };
   };
 }
