@@ -1,0 +1,43 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>body3d view</title></head><body style="margin:0;background:#111"><canvas id="cv"></canvas>
+<script type="module">
+// BODY: strips of the people of the 3D game (one or two trees side by side), driven by tools/v2/body3d_shot.mjs. The real renderer, cast and drive functions of the game.
+import * as B from './body3d_lib.mjs';
+const api = (window.__b = { ready: false }), cv = document.getElementById('cv'), gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
+const trees = {};
+async function tree(root) {
+  if (trees[root]) return trees[root];
+  const imp = (p) => import(root + p);
+  const P = await imp('/src/v2/play/index.js'), cast = await imp('/src/v2/game/cast.js'), charr = await imp('/src/v2/game/charr.js'), skel = await imp('/src/v2/char3d/skel.js'), rd = await imp('/src/v2/char3d/render.js'), glb = await imp('/src/v2/char3d/glb.js'), al = await imp('/src/v2/play/animlib.js'), clips = await imp('/src/v2/char3d/clips.js');
+  const cr = new charr.CharRenderer(gl, { maxJoints: 32 }), D = root + '/assets/v2/char3d/', lib = await al.loadAnimLib(D + 'clips/index.json'); P.usePlayClips(lib.clips);
+  const cache = new Map(), boxes = []; for (let i = -14; i <= 14; i++) { boxes.push({ min: [i * 58 - 0.5, -0.3, -500], max: [i * 58 + 0.5, 0, 500], color: [0.42, 0.46, 0.55] }); boxes.push({ min: [-820, -0.3, i * 58 - 0.5], max: [820, 0, i * 58 + 0.5], color: [0.42, 0.46, 0.55] }); }
+  const T = { ...P, Actor3D: cast.Actor3D, Rig: skel.Rig, cr, lib: lib.clips, grid: cr.add(rd.boxModel(boxes), { mip: false }), floor: cr.add(rd.boxModel([{ min: [-4000, -2, -4000], max: [4000, -0.8, 4000], color: [0.2, 0.22, 0.28] }]), { mip: false }), GRIPS: cast.GRIPS,
+    async asset(id, hero) { const k = id + !!hero; if (cache.has(k)) return cache.get(k); const model = await glb.loadGLB(D + id + '.glb'), rig = new skel.Rig(model), hand = clips.buildClips(rig, model.anims), c = {}; Object.assign(c, hero ? hand : {}, lib.clips); const gpu = cr.add(model, { maxTex: 1024 }), a = { id, model, clips: c, gpu, height: rig.maxY - rig.minY }; cache.set(k, a); return a; },
+    async weapon(id) { if (!id) return null; if (cache.has(id)) return cache.get(id); const w = { id, gpu: cr.add(await glb.loadGLB(D + id + '.glb'), { maxTex: 512 }), grip: cast.GRIPS[id] ?? cast.GRIPS.blade }; cache.set(id, w); return w; } };
+  trees[root] = T; return T;
+}
+const vp = new Float32Array(16), eye = [0, 0, 0], GM = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+function camera(C, tx, ty, tz, w, h, ppu) {   // ppu = picture px per world unit at the target
+  const cp = Math.cos(C.pitch), sp = Math.sin(C.pitch), fx = Math.sin(C.yaw) * cp, fy = -sp, fz = Math.cos(C.yaw) * cp, rl = Math.hypot(fz, fx), rx = fz / rl, rz = -fx / rl, ux = fy * rz, uy = fz * rx - fx * rz, uz = -fy * rx, D = 800, px = tx - fx * D, py = ty - fy * D, pz = tz - fz * D;
+  eye[0] = px; eye[1] = py; eye[2] = pz; const F = ppu * D, sx = F / (w / 2), sy = F / (h / 2), N = 40, Z = 9000, A = (Z + N) / (Z - N), Bq = -2 * Z * N / (Z - N), rd = -(rx * px + rz * pz), ud = -(ux * px + uy * py + uz * pz), fd = -(fx * px + fy * py + fz * pz), m = vp;
+  m[0] = sx * rx; m[4] = 0; m[8] = sx * rz; m[12] = sx * rd; m[1] = sy * ux; m[5] = sy * uy; m[9] = sy * uz; m[13] = sy * ud; m[2] = A * fx; m[6] = A * fy; m[10] = A * fz; m[14] = A * fd + Bq; m[3] = fx; m[7] = fy; m[11] = fz; m[15] = fd;
+}
+const CAMS = { game: { yaw: 0, pitch: 0.35 }, side: { yaw: 0, pitch: 0.06 }, front: { yaw: 1.5708 * -1, pitch: 0.1 }, back: { yaw: 1.5708, pitch: 0.15 }, q: { yaw: 0.75, pitch: 0.2 } };
+const sheet = document.createElement('canvas'), g = sheet.getContext('2d');
+/** rows: [{ root, who: 'hero'|enemy kind|person id, scene, ticks:[...], cam, label, fix }]; o: { cw, ch, ppu, cols } → jpeg/png data URL */
+api.sheet = async (rows, o) => {
+  const { cw, ch } = o, cols = Math.max(...rows.map((r) => r.ticks.length)); cv.width = cw; cv.height = ch; sheet.width = cols * cw; sheet.height = rows.length * ch; g.fillStyle = '#0c0e14'; g.fillRect(0, 0, sheet.width, sheet.height);
+  for (let ri = 0; ri < rows.length; ri++) { const r = rows[ri], X = await tree(r.root), C = CAMS[r.cam ?? 'game'], ppu = r.ppu ?? o.ppu ?? (ch * 0.74) / 104; let run, isHero = r.who === 'hero', pos, extra = null;
+    if (isHero) { run = B.heroRun(X, await X.asset('kael', true), r.scene); pos = () => run.sim.hero; }
+    else if (X.KINDS[r.who]) { const K = X.KINDS[r.who]; run = B.enemyRun(X, await X.asset(K.model), await X.weapon(K.weapon), r.who, { x: r.x }); pos = () => run.e; }
+    else { const as = await X.asset(r.who), c = new X.Actor3D(as, null, {}), p = { x: 0, y: 0, z: 0, t: 0 }, sc = r.scene ?? 'idle', v = sc === 'walk' ? 62 : 0; c.dx = r.dx ?? 0.35; c.dz = r.dz ?? -0.94; if (v) { c.dx = 1; c.dz = 0; } c.anim.play(sc, { fade: 0, restart: true });
+      run = { ch: c, tick: 0, step() { if (X.drivePerson) X.drivePerson(c, { x: p.x, y: 0, z: 0, clip: sc, speed: v }, B.DT); else c.anim.update(B.DT); p.x += v * B.DT; run.tick++; } }; pos = () => p; }
+    for (let k = 0; k < r.ticks.length; k++) { while (run.tick < r.ticks[k]) if (run.step() === false) break; const p = pos(); if (!p) break;
+      const fx = r.fix ?? p.x; camera(C, r.fix != null ? r.fix : p.x, (r.ty ?? 50) + (r.follow ? p.y : 0), p.z, cw, ch, ppu); gl.viewport(0, 0, cw, ch); gl.depthMask(true); gl.clearColor(0.16, 0.18, 0.24, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      X.cr.begin({ vp, eye, fog: { near: 3000, far: 9000, max: 0, color: [0.1, 0.1, 0.1] }, sunDir: [-0.35, 0.8, -0.5], sun: [0.75, 0.73, 0.7], amb: [0.62, 0.64, 0.7] });
+      GM[12] = 0; GM[14] = 0; X.cr.draw(X.floor, null, GM, null); GM[12] = Math.round(p.x / 58) * 58; GM[14] = Math.round(p.z / 58) * 58; X.cr.draw(X.grid, null, GM, null); void fx;
+      run.ch.draw(X.cr, run.ch.place(p.x, p.y, p.z)); X.cr.end?.();
+      g.drawImage(cv, k * cw, ri * ch); g.fillStyle = '#ffe8c0'; g.font = '13px sans-serif'; g.fillText(`${k ? '' : (r.label ?? r.who + ' ' + (r.scene ?? '')) + '  '}${r.ticks[k]} ${run.ch.anim.cur?.name ?? ''}`, k * cw + 4, ri * ch + 14); } }
+  return sheet.toDataURL(o.type ?? 'image/jpeg', 0.9);
+};
+api.ready = true;
+</script></body></html>
