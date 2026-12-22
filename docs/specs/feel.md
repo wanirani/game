@@ -7,7 +7,7 @@ Engine facts: logical view height 540, width 960 to 1280, `TILE=48`, fixed 60 Hz
 Design pillars:
 1. **Arcade punch.** Every hit must *freeze, shake, spark, sound and number* in the same frame. Every step must have a foot contact, dust and a sound.
 2. **Dungeon & Fighter readability.** Launch, air juggle, down hit (OTG) and wake-up follow a clear loop. Wall and ground bounces are rewards. Callouts name what just happened.
-3. **Platforming precision stays.** The base run speed, jump height and dash distance of every hero are **unchanged**, so every existing map stays beatable. Walking is slower and sprinting is faster, and both are opt-in.
+3. **Platforming precision stays.** Jump height and the reach of a running jump of every hero are **unchanged**, so every existing map stays beatable (since 2026-12 he covers the same path 1.125 times faster, 3.8). Walking is slower and sprinting is faster, and both are opt-in.
 4. **Mobile-safe.** Effects come from cached sprites. The spec sets hard caps on particles, gradients, full-screen passes and hero redraws (section 8).
 
 ---
@@ -118,20 +118,22 @@ Order: start **WP1, WP2, WP6 and WP7** in parallel. Start **WP3 and WP4** once t
 
 ## 3. Movement feel (request #5)
 
+> **2026-12-22 (MOVE): faster in every way.** The owner: "the motion is good but there is no speediness, it feels slow, moving too". Sections 3.8 (pace, dash) and 3.9 (presses) hold the rules that replaced "speeds unchanged"; the tables below carry today's numbers. The base speed is still the one the maps are walked with, and no place a hero could reach was lost (3.8).
+
 ### 3.1 Gaits and speeds
 
-The base speed `B = ch.move.speed × speedMul` is unchanged. The **run gait is the default**, so maps are unaffected.
+The base speed is `B = ch.move.speed × speedMul` (×1.125 since 2026-12, see 3.8). The **run gait is the default**.
 
 | gait | how it starts | speed | accel / decel (px/s²) | per-hero speed (kael / sera / victor / bran / lia / azel) |
 |---|---|---|---|---|
-| **walk** | analog tilt `0 < abs(analogX) < 0.55` (pad or touch stick); never from the keyboard | `0.5·B` | 2200 / 2600 | 138 / 128 / 143 / 123 / 153 / 145 |
-| **run** | any direction input (full tilt, or keyboard) | `B` (as now) | 3200 / see skid | 275 / 255 / 285 / 245 / 305 / 290 |
-| **sprint** (DNF "대시 달리기") | (a) double-tap a direction: second press within **0.24 s** of releasing the first press of the same direction. (b) Ground dash ends while the same direction is still held. (c) Touch: stick pushed past **1.15×** the ring radius (the outer ring). (d) Setting `autoSprint` makes every run a sprint after 0.35 s of holding. | `k·B`: k = 1.32 (bran 1.25, lia 1.38) | 2600 while ramping from B | 363 / 337 / 376 / 306 / 421 / 383 |
+| **walk** | analog tilt `0 < abs(analogX) < 0.55` (pad or touch stick); never from the keyboard | `0.5·B` | 2800 / 3200 | 155 / 144 / 161 / 138 / 172 / 163 |
+| **run** | any direction input (full tilt, or keyboard) | `B` | max(5000, 16·B) = full speed in 4 ticks / see skid | 309 / 287 / 321 / 276 / 343 / 326 (isolde 315) |
+| **sprint** (DNF "대시 달리기") | (a) double-tap a direction: second press within **0.24 s** of releasing the first press of the same direction. (b) Ground dash ends while the same direction is still held. (c) Touch: stick pushed past **1.15×** the ring radius (the outer ring). (d) A run held for **0.40 s** (`SPRINT.holdAfter`; not the moves of AUTO) becomes a sprint by itself; with the setting `autoSprint` after 0.20 s. Turning round or swinging starts the count again. | `k·B`: k = 1.32 (bran 1.25, lia 1.38) | 3300 while ramping from B | 408 / 379 / 424 / 345 / 473 / 430 (isolde 410) |
 
 Sprint rules:
 - Sprint lasts while the direction is held, on the ground or in the air. In the air, horizontal speed is kept up to `k·B`. After landing it decays to `B` over 0.35 s unless the direction is still held.
 - Jump height is unchanged. A sprint jump only goes farther.
-- Attack pressed while sprinting performs the moveset's `dash` move (the existing dash attack), exactly like `dashT > 0` today.
+- Attack pressed while sprinting performs the moveset's `dash` move (the existing dash attack), exactly like `dashT > 0` today. A sprint that began by itself (0.40 s hold, setting off) keeps the normal combo: a gunner must not slide into the enemy because he had been running.
 - Sprint ends on releasing the direction (enters **skid**), reversing (enters **pivot**), crouching, being hurt, dashing, entering a cutscene, or entering water (`inLiquid`).
 - Sprint is disabled inside boss arenas when `world.arena` is set and the arena is narrower than 16 tiles (the camera cannot show it).
 
@@ -142,8 +144,8 @@ State lives on the player as `p.gait ∈ {'idle','walk','run','sprint'}`, `p.mov
 | event | trigger | duration | physics | animation name (`p.anim`) | effects |
 |---|---|---|---|---|---|
 | run start | idle → direction on the ground | 0.08 s (cosmetic, **no input lock**) | acceleration unchanged | `run_start` | 3 dust puffs behind the heel (`dust`, speed 60, angle away from the direction); `step_push` SFX vol 0.12 |
-| skid | release direction with `abs(vx) ≥ 0.9·B` (run) or while sprinting | run 0.16 s, sprint 0.22 s | decel 1800 (bran 1500, lia 2200). Slide ≈ `v²/2a`: run 21 px, sprint 37 px. **Edge guard**: if there is no solid ground 6 px ahead, set `vx = 0` | `skid` | dust stream at the front foot (1 puff every 0.03 s), `skid` SFX, heel sparks on `metal` and `stone` surfaces |
-| pivot | reverse direction with `abs(vx) ≥ 0.7·B` on the ground | 0.10 s | decel 5000 toward the new direction; facing flips at 50% of the time | `pivot` | a 6-particle dust fan behind; `pivot` SFX |
+| skid | release direction with `abs(vx) ≥ 0.9·B` (run) or while sprinting | run 0.16 s, sprint 0.22 s | decel 2280 (sera 2030, bran 1650, lia 2790, isolde 2150). Slide ≈ `v²/2a`: run 18–21 px, sprint 32–37 px (as before the faster run). **Edge guard**: if there is no solid ground 6 px ahead, set `vx = 0` | `skid` | dust stream at the front foot (1 puff every 0.03 s), `skid` SFX, heel sparks on `metal` and `stone` surfaces |
+| pivot | reverse direction with `abs(vx) ≥ 0.7·B` on the ground | 0.08 s | decel max(5000, 33·B) toward the new direction (a turn costs 0.03 s, from a sprint 0.05 s); facing flips at 50% of the time | `pivot` | a 6-particle dust fan behind; `pivot` SFX |
 | walk → run → sprint | speed crossing thresholds | blended by gait weight (3.3.2) | as in the table | `walk` / `run` / `sprint` | see 3.4 |
 | heavy landing | landing with `vyBefore ≥ 900` **or** falling more than 4 tiles (192 px) since the apex, and no plunge or ground-pound move active | 0.18 s cosmetic; input stays live | none | `land_heavy` | ground ellipse ring (w 90, h 14, `#d8c8b0`), 8 gravel particles, `land_heavy` SFX, camera kick (0, +5), rumble 0.4/0.2/100 ms |
 | normal landing | any other landing | 0.12 s | none | `land` | 6 dust particles (existing), `land` SFX |
@@ -270,8 +272,43 @@ A damped spring drives `p.feel.sq` toward `sqTarget`, with ω = 30 rad/s and ζ 
 ### 3.7 Camera for movement (uses the WP2 camera API)
 
 - Look-ahead: run ±130 (as now); sprint ±170 plus facing·40; dash +60 on top.
-- Sprint zoom: `zoomTarget = 0.96` after 0.4 s of sprinting, eased back to 1.0 over 0.5 s after the sprint ends. Disabled in boss arenas and in rooms whose `bounds.w < vw/0.96`.
+- Sprint zoom: `zoomTarget = 0.96` after 0.8 s of sprinting (0.4 before 2026-12, when a sprint was always asked for), eased back to 1.0 over 0.5 s after the sprint ends. Disabled in boss arenas and in rooms whose `bounds.w < vw/0.96`.
 - The heavy-landing camera kick is in 3.2.
+- 2026-12 (MOVE): when he turns at more than 240 px/s the look-ahead crosses over faster (`camera.js turned`). Check: `tools/qa/move_camera.mjs` (sprint: 63–74 % of the view ahead of him; right after a turn never less than 24 %).
+
+### 3.8 Pace: the same path, 1.125 times faster (`PACE`, `DASH` in `data/feel_move.js`)
+
+On foot everything runs along the same path in 1/k of the time, k = 1.125:
+
+- run speed ×k (`characters.js speed`), air acceleration ×k² (`GAIT.air`), wall jump push ×k;
+- vertical speed ×k, gravity ×k², fastest fall ×k: `player.moveScaled` around `moveBody`. **`p.vy` keeps its old unit** (jump 790, pogo 560, skill leaps −1050 …), so skills, gimmicks and thresholds (heavy landing 900) were not touched. A small upward correction cancels the lower apex of a 60 Hz sum at higher speed.
+- Not scaled: mounts, `noGravity` directors, the player's death, every enemy, projectile and platform.
+
+| hero | run | in the air (full jump) | apex | reach of a running jump | dash |
+|---|---|---|---|---|---|
+| kael | 275 → 309 | 0.717 → 0.633 s | 135.3 → 135.3 | 197 → 196 px | 142 → 166 px |
+| sera | 255 → 287 | 0.683 → 0.617 | 128.3 → 128.4 | 174 → 177 | 151 → 176 |
+| victor | 285 → 321 | 0.700 → 0.617 | 131.8 → 131.8 | 200 → 198 | 135 → 158 |
+| bran | 245 → 276 | 0.683 → 0.600 | 125.0 → 125.0 | 167 → 166 | 121 → 142 |
+| lia | 305 → 343 | 0.717 → 0.633 | 138.8 → 138.9 | 219 → 217 | 159 → 185 |
+| azel | 290 → 326 | 0.717 → 0.633 | 138.8 → 138.9 | 208 → 207 | 178 → 207 |
+| isolde | 280 → 315 | 0.800 → 0.700 | 168.7 → 168.7 | 224 → 221 | 149 → 174 |
+
+Dash: it moves on the tick of the press (before: one tick later) and is fastest at the start (`dashSpeed` × 1.38 → 0.88). Untouchable time (0.217 s; sera 0.150, azel 0.250) and the 0.35 s from dash to dash are unchanged. At its end half of the speed stays; while the direction is held never less than the run speed, so it flows into the run or sprint.
+
+Checks: `tools/qa/move_table.mjs` (all numbers above, `--root` for another tree) and `tools/qa/move_reach.mjs --old TREE` (every place that can be stood on, from the entrance of every room of the 27 stages, seven heroes at level 1: about 22 000 per hero, none lost; 149 exits, doors and arenas, none lost).
+
+### 3.9 Presses: no dead ticks, none lost (`PRESS`, `player.wants / took / recovered`)
+
+- **Dash and jump cut the recovery** of any ground or air attack from the first tick after its hit window (skill poses keep their own `cancel`). A jump during the swing itself works as before (he jumps with the swing).
+- **An attack cuts a dash** at any tick (dash attack). A jump cuts an air dash (before, the dash swallowed it).
+- **Landing blocks nothing**: an air attack whose hit window is over ends when he lands.
+- **A press is kept** for 0.16 s (longer by the length of a hit-stop), and a press made during an attack or while he is hurt until that attack or the hurt time lets go. Attack held for more than 0.28 s is a charge and is not kept.
+- **The newest press wins**: answering a press drops every older one. A newer press that is not possible yet stays.
+- A direction held against the facing turns the next hit of a combo round.
+- Presses that are still dropped: a dash more than 0.16 s before the dash rest is over.
+
+`move_table.mjs --rows` presses attack, jump, dash and back in about 38 situations per hero: before, 32–39 of 128–160 presses were lost (13–24 of them made at most 0.16 s early); now 6 (all of them a second dash during a dash, more than 0.16 s early) and no answer comes later than 2 ticks after the first tick the rules allow.
 
 ---
 

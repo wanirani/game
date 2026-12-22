@@ -189,6 +189,7 @@ export class Player extends Entity {
     this.tickTimers(dt, world);
     this.mount?.tick(dt, world, this, inp);   // [hook:cmp] 소환/하차 입력, 타이머, 자동 재탑승
     if (this.move || this.hurtT > 0) this.lockSeen = input.time;   // [MOVE] wants()
+    if (!inp) this.lockAt = input.time;   // 연출·입력 잠금 중에 누른 것은 끝난 뒤에 나가지 않는다
     const onGround = this.onGround;
     if (onGround) { this.coyote = COYOTE; this.airJumpsLeft = this.maxAirJumps(); this.airDashUsed = false; }
     else this.coyote -= dt;

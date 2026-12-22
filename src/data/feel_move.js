@@ -123,8 +123,8 @@ export const SPRINT = {
   cmdWindow: 0.25,       // →→ 뒤 이 시간 안의 공격만 수룡참(→→+공격) 후보, 그 뒤는 늘 질주 공격 (MASTER_PLAN §1.4)
   lean: 0.1,             // 질주 중 기울기 덧셈 (applyFeelOverlay; 자세표의 0.36 위에 — 달리기와 확실히 달라 보이게)
   airLean: 0.06,         // 공중 질주는 조금 더
-  // 카메라 (feel §3.7): 질주 룩어헤드 추가, 0.4초 뒤 줌 0.96, 끝나면 1.0 으로
-  lookBoost: 50, zoom: 0.96, zoomAfter: 0.4,
+  // 카메라 (feel §3.7): 질주 룩어헤드 추가, 0.8초 뒤 줌 0.96, 끝나면 1.0 으로
+  lookBoost: 50, zoom: 0.96, zoomAfter: 0.8,   // 0.4 → 0.8: 저절로 질주하게 되어 짧은 달리기마다 화면이 들고나지 않게
   // 화면 가장자리 속도선 (feel §3.5): 0.4초 이상 질주 → 0.1초마다 2줄, 알파 0.22, low 품질에선 끔
   edgeAfter: 0.4, edgeEvery: 0.1, edgeN: 2, edgeAlpha: 0.22,
 };
