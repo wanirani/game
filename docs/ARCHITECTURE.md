@@ -481,6 +481,7 @@ rAF ─▶ input.pollFrame() (패드 읽기·진동 정리) ─▶ (세로 잠�
 - `src/render/background.js`: `VEIL`(테마별 원경 누름, 화면 아래쪽 절반이 세다) · `haloAlpha`(몸 뒤 원경 밝기로 정하는 어둠 원; 어림에 테마별 `BACK_GAIN`, 원경 자리는 `placeFar`) · `foeBacking`(적 뒤 어둠 원 + 발밑 그림자, 영웅 받침과 같은 때 한꺼번에).
 - `src/core/camera.js` `nearK()`: 논리 높이 560 → 700 에서 기본 줌 ×1 → ×1.2 (폴드 펼침·태블릿의 스테이지만; 보스 경기장·마을·연출 구도·휴대폰은 그대로). `zoomTarget` 의 뜻은 그대로다. `CAM_FLAGS.near = false` 로 끈다 (QA).
 - 도구 `tools/qa/terrain_review.mjs`: 방마다 같은 자리 정지 그림 · `--contrast`(적 없이 영웅/뒤 밝기 비) · `--bake`(청크 굽는 ms) · `--root <예전 트리>` 로 전후 비교.
+- 검증 뒤 고친 것 (VERIFY-1): `HALO_CAP` 이 독안개·붉은 달·번개 하늘 테마의 어둠 원 천장을 낮춘다. 보스 방(`room.boss`)은 등장 대화부터 가까운 구도를 쓰지 않는다. 한 칸 넘게 떨어지는 중(`drop`)에는 더 빨리 아래를 본다. 움직이는·무너지는 발판은 `TerrainEdge.mover` 가 그린다 (world.drawPlatform).
 
 ## 13. 배포 (웹 · 서비스 워커 · 아티팩트 · APK)
 

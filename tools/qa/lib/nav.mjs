@@ -57,14 +57,16 @@ function jumpMacro(d, H, j2, S, R, tag) {
 }
 function buildMacros() {
   const M = [];
-  const J = [[3, null], [8, null], [40, null], [14, 16], [22, 24], [32, 34]];
+  // 프레임 수는 2026-09 의 몸놀림에 맞춘 값: 떠 있는 시간이 1/k 가 되었으니 같은 비율로 (PACE.k)
+  const q = (f) => (f == null ? null : Math.max(1, Math.round(f / PACE.k)));
+  const J = [[3, null], [8, null], [40, null], [14, 16], [22, 24], [32, 34]].map(([a, b]) => [q(a), b == null ? null : Math.max(q(a) + 2, q(b))]);
   for (const d of [-1, 1]) {
-    for (const [H, j2] of J) for (const S of [0, 12]) for (const R of [null, 8, 16, 26]) {
+    for (const [H, j2] of J) for (const S of [0, q(12)]) for (const R of [null, q(8), q(16), q(26)]) {
       if (R != null && R <= S) continue;
       M.push(jumpMacro(d, H, j2, S, R, `j${d > 0 ? 'R' : 'L'}${H}${j2 ? '+' + j2 : ''}s${S}r${R ?? '-'}`));
     }
     // 걸어서 떨어지기: 방향을 R 프레임 누름
-    for (const R of [10, 20, null]) {
+    for (const R of [q(10), q(20), null]) {
       const dk = d > 0 ? 'right' : 'left';
       const events = [{ f: 0, k: { [dk]: true } }];
       if (R != null) events.push({ f: R, k: { [dk]: false } });
