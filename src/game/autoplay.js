@@ -50,7 +50,7 @@ export const K = Object.freeze({
   FLY_UP: 210,         // 날아다니는 적: 발 위 이만큼까지면 다가간다 (공격 높이 안)
   ATK_EVERY: 2,        // 공격 탭 간격 (스텝): 누름 → 뗌 → 누름 (길게 눌러 모아베기 안 함)
   SKILL_GAP: 0.35, SWAP_GAP: 1.5, ULT_GAP: 2, GUARD_GAP: 2, POTION_GAP: 4,
-  TELE_NEAR: 230, TELE_NEAR_BOSS: 300, TELE_STATE_T: 0.6, DODGE_DASH: 130, BACK_ROOM: 90, DASH_ROOM: 170, RETREAT_T: 0.6,
+  TELE_NEAR: 230, TELE_NEAR_BOSS: 300, TELE_STATE_T: 0.6, DODGE_DASH: 130, BACK_ROOM: 90, DASH_ROOM: 215, RETREAT_T: 0.6,
   ULT_RANGE: 520, ULT_CROWD: 3, ULT_CROWD_R: 360,
   PICK_R: 300, SAFE_R: 400, SAFE_T: 0.8,
   GUARD_R: 300,

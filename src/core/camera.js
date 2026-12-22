@@ -265,7 +265,9 @@ export class Camera {
     const touchBias = input.touchMode && ahead ? sg * (vwB * TOUCH_BIAS + (tsR ? (sg > 0 ? tsR.r : tsR.l) / (this.baseZoom || 1) * TOUCH_AHEAD_K : 0)) : 0;   // [hook:plat]
     let wantLook = clamp((t.vx || 0) * 0.28, -130, 130) + f * (40 + nk * 200 * Math.min(1, Math.abs(t.vx || 0) / 240) + (this.lookBoost || 0)) + touchBias;   // [hook:feel] [hook:plat]
     if (tsR) wantLook = sg > 0 ? Math.min(wantLook, vwB * TOUCH_AHEAD_MAX) : Math.max(wantLook, -vwB * TOUCH_AHEAD_MAX);
-    this.lookX = snap ? wantLook : lerp(this.lookX, wantLook, 1 - Math.pow(0.04, dt));
+    // [MOVE] 빨리 달리다 돌아서면 앞보기가 더 빨리 넘어간다 (새로 가는 쪽 화면이 좁은 채로 달려 들어가지 않게)
+    const turned = wantLook * this.lookX < 0 && Math.abs(t.vx || 0) > 240 && Math.sign(t.vx) === f;
+    this.lookX = snap ? wantLook : lerp(this.lookX, wantLook, 1 - Math.pow(turned ? 0.004 : 0.04, dt));
     // [LOOK] 가까운 구도: 제자리 뜀마다 화면이 위아래로 따라 뛰지 않게, 공중에서는 디뎠던 높이를 기준으로 잡고 위로 화면 18 %·아래로 한 칸을 벗어날 때만 따라간다
     let ty = cy;
     if (nk > 0) {
