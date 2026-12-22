@@ -5,7 +5,7 @@
 //   · 공격 클립은 "칼이 빠르게 지나가는 구간(strike)"이 규칙의 판정 구간(hit)과 겹치게 시간을 접는다
 //   · 클립은 공용 라이브러리(assets/v2/char3d/clips/)를 처음 불릴 때 스스로 받아 붙인다. 받기 전에는 시범판의 클립으로 돈다
 import { Rig, clipFromAnim, qmul, qconj, sampleClip, applyPose, CPose } from '../char3d/skel.js';
-import { ASK, BP, CARRY, bodyOf, bodyStep, carryWeapon, stepFoot } from '../char3d/body.js';
+import { ASK, BP, CARRY, bodyOf, bodyStep, carryWeapon, stepFoot, worldQuat } from '../char3d/body.js';
 import { driveHero as driveHeroProto } from '../char3d/hero3d.js';
 import { loadAnimLib } from './animlib.js';
 import { TUNE } from './tune.js';
@@ -166,24 +166,24 @@ function pinLegs(rig) {   // 떠다니는 적: 다리 뼈를 쉬는 자세로 �
   rig.pose();
 }
 const _q = [0, 0, 0, 1], _a = [0, 0, 0, 1], _b = [0, 0, 0, 1], _c = [0, 0, 0, 1], _p = [0, 0, 0, 1], _r = [0, 0, 0, 1];
-/** 노드의 지금 세계 회전(모델 공간)을 사원수로. 크기는 버린다 */
-function worldQuat(rig, n, o) {
-  if (n < 0) { o[0] = o[1] = o[2] = 0; o[3] = 1; return o; }
-  const W = rig.world, k = n * 16;
-  const sx = 1 / (hyp3(W[k], W[k + 1], W[k + 2]) || 1), sy = 1 / (hyp3(W[k + 4], W[k + 5], W[k + 6]) || 1), sz = 1 / (hyp3(W[k + 8], W[k + 9], W[k + 10]) || 1);
-  const m00 = W[k] * sx, m10 = W[k + 1] * sx, m20 = W[k + 2] * sx, m01 = W[k + 4] * sy, m11 = W[k + 5] * sy, m21 = W[k + 6] * sy, m02 = W[k + 8] * sz, m12 = W[k + 9] * sz, m22 = W[k + 10] * sz, t = m00 + m11 + m22;
-  if (t > 0) { const r = Math.sqrt(t + 1) * 2; o[3] = r / 4; o[0] = (m21 - m12) / r; o[1] = (m02 - m20) / r; o[2] = (m10 - m01) / r; }
-  else if (m00 > m11 && m00 > m22) { const r = Math.sqrt(1 + m00 - m11 - m22) * 2; o[3] = (m21 - m12) / r; o[0] = r / 4; o[1] = (m01 + m10) / r; o[2] = (m02 + m20) / r; }
-  else if (m11 > m22) { const r = Math.sqrt(1 + m11 - m00 - m22) * 2; o[3] = (m02 - m20) / r; o[0] = (m01 + m10) / r; o[1] = r / 4; o[2] = (m12 + m21) / r; }
-  else { const r = Math.sqrt(1 + m22 - m00 - m11) * 2; o[3] = (m10 - m01) / r; o[0] = (m02 + m20) / r; o[1] = (m12 + m21) / r; o[2] = r / 4; }
-  return o;
-}
 /**
  * 뼈 하나를 모델 공간의 축으로 deg 만큼 더 돌린다. axis 0 = 옆 축(X: + 는 앞으로 숙임), 1 = 세로 축(Y: + 는 왼쪽으로 돌림), 2 = 앞 축(Z: + 는 오른쪽으로 기울임).
  * 자세를 입힌 뒤(Animator.update 뒤)에 부르고, 끝에 rig.pose() 를 한 번 부른다. 부모의 "지금" 세계 회전으로 옮겨 넣으므로 어떤 자세에서도 축이 맞는다
  */
 function pitchBone(rig, key, deg, axis = 0) { PB.deg = deg; pitchBoneS(rig, key, axis); }
+// 등 · 목 · 머리의 돌림은 모아 두었다가 뼈마다 한 번에 넣는다 (bendFlush — 한 틱에 열두 번이던 셈이 네 번 이하가 된다)
+const BK = ['spine', 'spine2', 'neck', 'head'], BA = new Float32Array(12), BF = { on: 0 };
+function bendFlush(rig) {
+  if (!BF.on) return; BF.on = 0;
+  for (let i = 0; i < 4; i++) {
+    const o = i * 3, x = BA[o] * 0.0087266, y = BA[o + 1] * 0.0087266, z = BA[o + 2] * 0.0087266; BA[o] = BA[o + 1] = BA[o + 2] = 0; if (x * x + y * y + z * z < 1e-7) continue;
+    const j = rig.key.get(BK[i]); if (j == null) continue; const sy = Math.sin(y), cy = Math.cos(y), P = worldQuat(rig, rig.parent[j], _p), R = rig.R, k = j * 4;
+    _q[0] = cy * x + sy * z; _q[1] = sy; _q[2] = cy * z - sy * x; _q[3] = cy; _r[0] = R[k]; _r[1] = R[k + 1]; _r[2] = R[k + 2]; _r[3] = R[k + 3];
+    qmul(qconj(P, _a), _q, _b); qmul(_b, P, _c); qmul(_c, _r, _a); qnorm(_a); R[k] = _a[0]; R[k + 1] = _a[1]; R[k + 2] = _a[2]; R[k + 3] = _a[3];
+  }
+}
 function pitchBoneS(rig, key, axis) {   // PB.deg 만큼
+  const n = key === 'spine' ? 0 : key === 'spine2' ? 1 : key === 'neck' ? 2 : key === 'head' ? 3 : -1; if (n >= 0) { BA[n * 3 + axis] += PB.deg; BF.on = 1; return; }
   const j = rig.key.get(key); if (j == null) return;
   const h = (PB.deg * Math.PI) / 360, P = worldQuat(rig, rig.parent[j], _p), R = rig.R, o = j * 4;
   _q[0] = 0; _q[1] = 0; _q[2] = 0; _q[axis] = Math.sin(h); _q[3] = Math.cos(h);
@@ -321,7 +321,7 @@ function heroBody(ch, h, S, st, dt, T, w) {
     b.gl += ((gl - y0) / s - b.gl) * q; b.gr += ((gr - y0) / s - b.gr) * q; } else { b.gl *= 0.7; b.gr *= 0.7; }
   if (b.gl * b.gl < 1e-10) b.gl = 0; if (b.gr * b.gr < 1e-10) b.gr = 0;
   A.gL = Math.abs(b.gl) > 0.003 ? b.gl : 0; A.gR = Math.abs(b.gr) > 0.003 ? b.gr : 0;
-  B.soft = 26.5; BP.x = h.x; BP.y = h.y; BP.z = h.z; BP.dt = dt; bodyStep(ch);
+  bendFlush(ch.rig); B.soft = 26.5; BP.x = h.x; BP.y = h.y; BP.z = h.z; BP.dt = dt; bodyStep(ch);
 }
 
 /** 적의 걸음 시각: 규칙의 걸음 주기를 따르되, 뒤로 물러나는 동안은 걸음도 거꾸로 간다 (예전에는 앞으로 걷는 다리로 뒤로 밀려났다). → _oT.time */
@@ -368,6 +368,7 @@ export function driveActor(ch, e, dt) {
   if (S.pitch > 0.5 && e.state !== 'dead') { PB.deg = S.pitch; pitchBoneS(ch.rig, 'hips', 0); }
   S.bow = (S.bow ?? 0) + ((e.kneel > 0 && e.state !== 'dead' ? 1 : 0) - (S.bow ?? 0)) * Math.min(1, dt * 5);   // 무릎 꿇음: 윗몸을 깊이 숙인다 (자락은 그대로 드리운 채)
   if (S.bow > 0.02) { pitchBone(ch.rig, 'spine', 24 * S.bow); pitchBone(ch.rig, 'spine2', 20 * S.bow); pitchBone(ch.rig, 'neck', 12 * S.bow); }
+  if (D.floats || D.fly) bendFlush(ch.rig);
   if (D.floats) pinLegs(ch.rig); else if (D.fly) { if (S.pitch > 0.5 && e.state !== 'dead') ch.rig.pose(); } else actorBody(ch, e, S, D, atk, dt);
   // 비침: 유령의 흐림 · 또렷함을 장면의 그리기 옵션에 바로 적는다 (장면이 e.alpha 를 스스로 읽으면 그 값이 이긴다 — 같은 값이다)
   if (ch.opt && (D.fade != null || D.boss)) ch.opt.alpha = e.state === 'dead' ? 1 : clamp(e.alpha ?? 1, 0.05, 1);
@@ -399,6 +400,7 @@ function actorBody(ch, e, S, D, atk, dt) {
   if (Math.abs(b.yaw) > 0.5) { PB.deg = -b.yaw; pitchBoneS(rig, 'spine', 1); }
   if (!down) { if (Math.abs(b.back) > 0.05) { PB.deg = b.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = b.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -b.back * 0.6; pitchBoneS(rig, 'neck', 0); }
     if (Math.abs(b.rat) > 0.05) { PB.deg = b.rat * 0.5; pitchBoneS(rig, 'spine2', 2); PB.deg = -b.rat; pitchBoneS(rig, 'head', 2); PB.deg = b.rat * 1.3; pitchBoneS(rig, 'armL', 0); } }
+  bendFlush(rig);
   if (V.carry) { b.car += ((down || atk || e.state === 'stagger' ? 0 : 1) - b.car) * Math.min(1, dt * (atk ? 15 : 8));   // 걷고 서 있을 때 무기를 드는 법: 칼끝은 앞 아래로, 지팡이는 곧게 (클립의 빈손 걸음은 칼을 등 뒤로, 지팡이를 눕혀 들었다)
     if (b.car > 0.02) { PB.deg = V.arm[0] * b.car; pitchBoneS(rig, 'armR', 0); PB.deg = V.arm[1] * b.car; pitchBoneS(rig, 'forearmR', 0); } }
   // 찌르기: 뻗는 동안 날(삽날)이 표적을 본다 (맨손으로 뜬 클립이라 칼끝이 땅을 보고 있었다)
@@ -427,7 +429,7 @@ export function drivePerson(ch, p, dt, near = null) {
   const k = Math.min(1, t * 9); S.back += ((up ?? 0) - S.back) * k; S.reach += ((up === undefined ? 0 : walk ? 0.6 : 0.999) - S.reach) * k;
   if (Math.abs(S.back) > 0.05) { PB.deg = S.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = S.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -S.back * 0.9; pitchBoneS(rig, 'neck', 0); }
   const A = ASK, s = ch.scale / 58; A.lock = up === undefined ? 0 : 1; A.max = (walk ? 26.5 : 34.5) * s; A.settle = up === undefined || walk ? 0 : 1; A.reach = S.reach; A.straight = walk ? 0.992 : 0.9975; A.narrow = 1; A.pitch = 0; A.yaw = 0; A.shiftZ = 0; A.shiftY = 0; A.swing = walk ? 1 : 0; A.lift = 0.045; A.free = 14.5; A.drag = 0; A.stretch = st; A.gL = 0; A.gR = 0;
-  B.soft = 14.5; BP.x = p.x; BP.y = p.y; BP.z = p.z; BP.dt = t; bodyStep(ch);
+  bendFlush(rig); B.soft = 14.5; BP.x = p.x; BP.y = p.y; BP.z = p.z; BP.dt = t; bodyStep(ch);
 }
 
 /**
