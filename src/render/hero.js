@@ -2006,8 +2006,8 @@ function lashTarget(E, p, mv, ph, reach) {
       if ((e.kind !== 'enemy' && e.kind !== 'boss') || e.dead || e.invuln || e.hidden || !(e.w > 0)) continue;
       const near = (e.cx - p.cx) * f - e.w / 2, far = near + e.w;
       if (far < x0 + 6 || near > x1 || e.y > y1 || e.y + e.h < y0) continue;
-      const tx = clamp(Math.min(near + e.w / 2 + 6, near + 46), x0 + 24, x1);
-      if (tx > best) { best = tx; L.on = true; L.x = tx; L.y = clamp((y0 + y1) / 2, e.y + e.h * 0.25, e.y + e.h * 0.7) - p.bottom; }
+      const tx = clamp(Math.min(near + e.w / 2 + 14, near + 50), x0 + 24, x1);
+      if (tx > best) { best = tx; L.on = true; L.x = tx; L.y = clamp((y0 + y1) / 2, e.y + e.h * 0.25, e.y + e.h * 0.58) - p.bottom; }
     }
     if (best < 0) L.on = false;
     if (ph.t >= ph.hit0) L.lock = true;
