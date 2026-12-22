@@ -3995,6 +3995,16 @@ const MARGIN_CODE = 50 * KB;
 
 담당: finish-look. G5 다음에 넣는다. 토막 2개다. 나머지는 도전 모드의 파일을 바로 고쳤거나 앞 절의 토막(G3-25 · G3-48)을 다시 썼다.
 
+| 1000×609 에서 손가락으로 해 보니 | 고친 것 | 어디 |
+|---|---|---|
+| 능력치 줄을 누르면 − · + 단추가 부풀어 막대와 숫자를 덮었다 | 초점의 색만 바꾼다 | `css/career.css` |
+| '하나하나 직접 만들기' 카드에서 왼쪽 선수가 잘렸다 | 세 사람이 카드의 너비에 맞춰 줄어든다 | `css/career.css`, `career_create.js` |
+| 외형을 고르는 걸음에 온몸만 나와 얼굴과 머리의 차이가 보이지 않았다 | 흉상으로 당겨 보이고, 축구화를 고르면 온몸으로 돌아온다 | `career_create.js`, `css/career.css`, G3-25 · G3-48 |
+| 첫 팀 카드를 한 번 누르면 바로 계약으로 넘어가 그 팀의 옷을 볼 수 없었다 | 첫 누름은 입어 보기, 두 번째 누름이나 '이 팀으로 시작' 이 결정이다. 키보드와 패드는 그대로 한 번이다 | `career_create.js`, `text_career.js` |
+| 학교 운동장을 여는데 로딩 그림이 만원 경기장이었다 | 동네 운동장 그림 | G6-01, `css/career.css` |
+| 골 장면에서 열 명이 깜박이고 흰 옷에 빛무리가 졌다 | 일반 선수는 골 장면에서 깜박이지 않는다 | G6-02 |
+| 흰 윗옷의 가슴에 옅은 십자 자국이 있었다 | 가슴의 그늘 두 개를 옅게 하고 떼어 놓았다 | `generic_paint.js` |
+
 ### G6-01 `src/ui/screens/loading.js` `build` 의 배경 그림
 
 왜: '둔산동 학교 운동장' 이라고 적힌 로딩 화면 뒤에 조명이 켜진 만원 경기장 그림이 있었다. 구장에 줄이 있는 도전 모드 경기는 동네 운동장 그림(`ui/bg_career.webp`)을 쓴다. 허브와 경기 앞 화면이 이미 쓰는 그림이라 더 받지 않는다. 영웅 경기는 지금 그대로다.
@@ -4021,5 +4031,23 @@ const MARGIN_CODE = 50 * KB;
 ```js 바꿈
     a.setInvBlink(!!p.inv && !(a.generic && (p.state === 'emote' || match.phase === 'goal')), this.time);
 ```
+
+### 넣은 뒤에 본 것 (G6)
+
+토막 227개를 모두 넣은 새 사본에서 2026-12-22 에 쟀다. 그림은 `docs/img/career/generic_players.jpg` 와 `venues_v0_v1.jpg` 다.
+
+| 명령이나 그림 | 결과 |
+|---|---|
+| `hookup_check.mjs` | 227개, 어긋남 0. 두 번째에는 모두 '이미 들어감' |
+| 흰 새벽회의 골 장면 (높음, V0) | 열 명의 `uRim` 이 1.36 에서 0.17 로. 어깨와 흰 축구화의 빛무리가 없다 |
+| `flow_proof.mjs` | `start manual touch shots` 32 통과(두 크기), `auto` 4 통과, `points names tabs pad season reopen` 44 통과(844×390) |
+| `hooked_proof.mjs play` | 6 통과 |
+| `generic_shots.mjs --only vs` · `--only match` | 5 통과 · 21 통과 |
+| `career_proof` · `store_proof` · `kit_check` · `venue_check --pure` · `gen_proof` | 실패 0. `gen_proof` 의 실제 선수 이름 부분은 저장소 밖의 목록이 없어 건너뛰었다 |
+| `playerdef_proof.mjs hash --n 24` | 넣기 전과 뒤가 `84148945` 로 같다 |
+| 영웅 열 명 × 보통 · 깜박임의 정지 화면 | 스무 장의 화소가 넣기 전과 같다. 가장 큰 차이 0 |
+| `check.mjs` | FAIL 0. 타이틀까지의 여유 62.2 → 51.5 KB |
+
+알아 둘 것: 영웅은 골 장면에서 지금도 깜박인다(`emote` 가 무적이기 때문이다). 고치려면 G6-02 의 조건에서 `a.generic` 을 빼면 된다. 영웅 경기의 그림이 바뀌므로 여기서는 하지 않았다.
 
 <!-- finish-look 끝 -->
