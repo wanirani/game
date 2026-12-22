@@ -68,7 +68,7 @@ export class Player extends Entity {
     //  mount: MountRider | null (CompanionSystem 이 붙임) · superArmor > 0: 피해는 받되 경직·넉백 없음 (설정한 쪽이 해제)
     //  awakenHoldK: 각성 길게 누르기 진행도 0..1 (awaken.js) · lastDashEnd: 대시가 자연 종료된 this.t (대시 연계 질주)
     this.faceRing = []; this.faceNoted = this.facing; this.faceHoldT = 0;   // [hook:plat] 방향 전환 기록 (facingAt) · 커맨드 기술로 돌아선 뒤 방향 유지 시간
-    this.dashAtkT = -99; this.comboNext = 0; this.comboTill = -99;   // [FIX4] 대시 공격이 시작된 this.t · 대시 중에 누르면 이어질 콤보 타와 그 기한
+    this.dashAtkT = -99; this.comboNext = 0; this.comboTill = -99; this.comboByDash = false; this.dashLink = false;   // [FIX4] 대시 공격이 시작된 this.t · 대시 중에 누르면 이어질 콤보 타와 그 기한 · 대시 공격이 연 콤보인가 · 지금 대시가 그 콤보를 끊었나
     this.lockAt = -99; this.lockSeen = -99; this.moveAir = false;   // [MOVE] 동작·경직이 시작된 시각 / 마지막으로 걸려 있던 시각 (input.time) · 공중에서 시작한 동작인가
     this.apexY = undefined;   // [hook:feel] 공중 최고점 y (착지 시 낙하 거리 fallPx)
     initFeel?.(this); this.mount = null; this.superArmor = 0; this.awakenHoldK = 0; this.lastDashEnd = -9;   // [hook:feel] [hook:cmp] [hook:awaken]
@@ -180,8 +180,13 @@ export class Player extends Entity {
     if (!this.move) return true;
     return !!this.chainKind && !this.move.finisher && !!this.moveSet[this.chainKind]?.[this.chain + 1] && this.moveT * this.atkSpeedMul >= (this.move.cancel ?? this.move.dur);
   }
-  /** [FIX4] 지금 대시·질주에서 누른 공격이 대시 공격인가 (DASH_ATK.again 초에 한 번) */
-  dashAtkReady() { return (this.dashT > 0 || (this.sprinting && this.onGround && this.fm?.sprintBy !== 'hold')) && !!this.moveSet.dash && !this.mount?.riding && this.t - this.dashAtkT >= DASH_ATK.again; }
+  /** 질주 공격이 되는 질주인가 (땅 위에서만, 오래 달려 저절로 시작한 질주는 아니다) */
+  sprintAtk() { return this.sprinting && this.onGround && this.fm?.sprintBy !== 'hold'; }
+  /** [FIX4] 지금 대시·질주에서 누른 공격이 대시 공격인가: DASH_ATK.again 초에 한 번. 대시 공격이 연 콤보를 이 대시가 끊었으면 그 콤보를 마저 잇는다 */
+  dashAtkReady() {
+    if (!(this.dashT > 0 || this.sprintAtk()) || !this.moveSet.dash || this.mount?.riding || this.t - this.dashAtkT < DASH_ATK.again) return false;
+    return !(this.dashT > 0 && this.dashLink && this.t <= this.comboTill);
+  }
   canJump() { return this.onGround || this.coyote > 0 || this.airJumpsLeft > 0; }
 
   // ── 메인 업데이트 ──
@@ -390,6 +395,7 @@ export class Player extends Entity {
 
   startDash(ax, world) {
     this.lastDashT = this.t;
+    this.dashLink = !!this.move && this.chainKind === 'ground' && this.comboByDash && this.comboNext > 1;   // [FIX4]
     if (ax) this.facing = ax;
     const type = this.ch.move.dash;
     this.dashT = this.dashDur = type === 'blink' ? 0.14 : type === 'mist' ? 0.24 : 0.2;
@@ -543,7 +549,7 @@ export class Player extends Entity {
     this.took('attack');
     if (this.dashAtkReady()) { this.dashT = 0; this.startMove(world, ms.dash, 'dash'); return; }   // [hook:feel] [hook:cmp] 질주 공격 = 대시 공격 (땅 위에서만: 질주 점프 중엔 공중 공격·내려찍기)
     // [FIX4] 방금 대시 공격을 했다: 대시를 끊고 콤보의 다음 타로 (공중이면 아래 공중 공격의 다음 타)
-    const follow = !this.mount?.riding && (this.dashT > 0 || (this.sprinting && this.onGround && this.fm?.sprintBy !== 'hold'));
+    const follow = !this.mount?.riding && (this.dashT > 0 || this.sprintAtk());
     if (follow) { this.dashT = 0; this.vx = this.facing * Math.min(Math.abs(this.vx), this.ch.move.speed * this.speedMul); }
     if (!this.onGround) {
       if (down && ms.down && !this.mount?.riding) { this.startMove(world, ms.down, 'down'); return; }   // [hook:cmp]
@@ -619,7 +625,7 @@ export class Player extends Entity {
     { const lk = input.axisX === 0 ? this.lockOn(world) : null; if (lk && Math.abs(lk.cx - this.cx) > 12) this.facing = lk.cx > this.cx ? 1 : -1; }   // [auto] 고정 대상 쪽으로 휘두른다 (좌우를 누르고 있으면 그 방향)
     this.moveStall = takeChaseStall?.(this) ?? 0;   // [hook:feel]
     this.move = mv; this.moveT = 0; this.moveHitDone = false; this.moveHits = 0;
-    if (kind === 'dash') { this.dashAtkT = this.t; this.chain = 0; }   // [FIX4] 대시 공격 = 콤보의 1타: 2타로 이어지고, again 초 동안 다시 나오지 않는다
+    if (kind === 'dash') { this.dashAtkT = this.t; this.chain = 0; this.comboByDash = true; } else if (kind !== 'ground' || this.chain === 0) this.comboByDash = false;   // [FIX4] 대시 공격 = 콤보의 1타: 2타로 이어지고, again 초 동안 다시 나오지 않는다
     this.chainKind = kind === 'ground' || kind === 'air' ? kind : kind === 'dash' ? (this.onGround ? 'ground' : 'air') : null;
     // 대시가 끊은 콤보는 대시 없이 이어 칠 수 있던 동안만 이어진다 (늦으면 여느 때처럼 1타부터). 대시 공격 다음의 2타는 again 초 내내
     if (this.chainKind === 'ground') { this.comboNext = mv.finisher ? 0 : this.chain + 1; this.comboTill = this.t + (kind === 'dash' ? DASH_ATK.again : mv.dur / this.atkSpeedMul); }

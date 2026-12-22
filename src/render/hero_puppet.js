@@ -890,18 +890,20 @@ function drawSkirtPup(c, dark) {
 // 그리기: 줄 사이 칸마다 원화 조각을 아핀으로 (클립 없음). 먼 쪽 자락(같은 그림의 어두운 판)은 두 다리 뒤에서 반 걸음 어긋나 따로 흔들린다.
 const COAT = {
   kael: { x: [0, 0.32, 0.6, 0.82], rest: [0.12, 0.06, 0.01, -0.03], wave: 1, far: true },
+  victor: { x: [0, 0.35, 0.62, 0.85], rest: [0.1, 0.05, 0.01, -0.02], wave: 0.85, far: false },
+  azel: { x: [0, 0.35, 0.65, 0.93], rest: [0.1, 0.05, 0.01, -0.02], wave: 0.85, far: false },
 };
 const CTR = 9, CTL = 4;               // 그리는 띠 수 · 줄 수
 const CT = { on: null, far: false, P: [], F: [], top: 0, len: 1, x: new Float32Array(CTL), th: new Float32Array(10) };
 for (let j = 0; j < CTL; j++) { CT.P.push(new Float32Array(CTR * 2 + 2)); CT.F.push(new Float32Array(CTR * 2 + 2)); }
 /** QA (body_check): 이번에 그린 코트의 허리·밑단 각과 밑단 위치 — 네 줄의 평균 (도, T1 논리 px) */
 export const COAT_PROBE = { on: false, belt: 0, hem: 0, x: 0, y: 0, front: 0, back: 0 };
-const CTK = { k: 130, kt: 58, d: 9.5, dt: 4.4, wind: 0.15, tip: 0.36, jerk: 0.011, lean: 0.45, min: -0.42 };
+const CTK = { k: 130, kt: 58, d: 9, dt: 3.5, wind: 0.15, tip: 0.36, jerk: 0.016, lean: 0.45, min: -0.42 };
 /** 줄 하나의 마디 각 → CLA. j 줄(0 뒤 ~ 3 앞), th 허벅지가 앞으로 나간 각(최근 것부터), sh 걸음 위상 차 */
 function coatLine(E, key, C, j, th, sh) {
   const { p, rig, fac, dt, P } = E, o = CTK, n = CLN, f = j / (CTL - 1), air = p.onGround === false;
   const vx = (p.vx || 0) * fac, vy = air ? p.vy || 0 : 0;
-  const W = clamp(vx / 290, -0.7, 1.5), up = clamp(vy / 520, -0.5, 1.25), run = air ? 0 : Math.min(1.25, Math.abs(W)), ph = 2 * (p.gaitPh ?? G.t * 7) + sh;
+  const W = clamp(vx / 290, -0.7, 1.85), up = clamp(vy / 520, -0.5, 1.25), run = air ? 0 : Math.min(1.25, Math.abs(W)), ph = 2 * (p.gaitPh ?? G.t * 7) + sh;
   const bk = 1.12 - 0.3 * f, spr = clamp((Math.abs(W) - 1.12) * 3.2, 0, 1) + Math.max(0, up - 0.3) * 0.8;
   const tgt = (i) => {
     const u = i / (n - 1);
