@@ -237,11 +237,11 @@ export async function presetJobs(name) {
       const { PARAM_SPEC } = await import('../src/core/params.js');
       const qs = PARAM_SPEC.screen.values.filter((s) => s !== 'title').map((s) => `scene=uilab&screen=${s}`)
         .concat(['cup.setup', 'cup.champion', 'dream.pick', 'practice.result', 'confirm'].map((i) => `scene=uilab&item=${i}`));
-      // 조작법의 쪽 · 설정의 탭은 저마다 한 장씩 (0 번째는 위의 screen=help · settings 가 찍는다)
+      // 조작법의 쪽 · 설정의 탭은 저마다 한 장씩 (0 번째는 위의 screen=help · settings). 폰은 탭을 눌러야 마지막 장치가 터치가 되어 터치 단추 이름이 나온다
       const { PAGES } = await import('../src/ui/screens/help_body.js');
       const { GROUPS } = await import('../src/ui/screens/settings.js');
       const views = [
-        ...qs.map((q) => ({ q, name: fileNameFor(q) })),
+        ...qs.map((q) => ({ q, name: fileNameFor(q), ...(/screen=(help|settings)$/.test(q) ? { tab: 0 } : {}) })),
         ...[['help', PAGES], ['settings', GROUPS]].flatMap(([scr, tabs]) => tabs.map((x, tab) => ({ q: `scene=uilab&screen=${scr}`, name: `uilab_${scr}_tab${tab + 1}`, tab })).slice(1)),
         { q: 'scene=uilab&screen=result', name: 'uilab_result_records', before: RESULT_RECORDS },
       ];
@@ -960,7 +960,7 @@ async function shootOne(browser, base, job, opts, chromiumVersion) {
       if (steps) await page.evaluate((n) => window.__hk.step(n), steps);
       if (until) untilResult = await page.evaluate('__hk.stepUntil((m, ev) => (' + until + '), ' + opts.maxTicks + ')');
       if (job.before) await page.evaluate(job.before);
-      if (job.tab) { const bad = await openTab(page, job.tab, !!mobile); if (bad) extra.push(bad); }
+      if (job.tab !== undefined) { const bad = await openTab(page, job.tab, !!mobile); if (bad) extra.push(bad); }
       await takeScreenshot(page, file, !isOn(paramValue(query, 'hud') ?? '1'));
       if (job.checkViewer || opts.checkViewer) shot.viewer = await page.evaluate(() => window.__hk.viewer.check());
       if (opts.contextLoss) shot.context = await contextLossCheck(page, path.join(opts.outDir, job.fileName + '_restored.png'), !isOn(paramValue(query, 'hud') ?? '1'));

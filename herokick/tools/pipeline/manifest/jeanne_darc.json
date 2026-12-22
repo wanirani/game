@@ -36,28 +36,14 @@
     "budgetKB": 600,
     "tris": 13556,
     "candidate": "tools/pipeline/.work/jeanne_darc/jeanne_darc.packed.glb",
-    "result": "replaced"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/jeanne_darc/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 1,
-  "replaced": [
-   {
-    "key": "heroes/jeanne_darc.glb",
-    "old": {
-     "sha": "0def9d5aefbe",
-     "bytes": 457244,
-     "backup": "tools/pipeline/.work/_replaced/heroes/jeanne_darc.2026-12-22T0019.glb"
-    },
-    "new": {
-     "sha": "243e43c468ab",
-     "bytes": 457244
-    },
-    "why": "이 도구가 지난번에 쓴 것"
-   }
-  ],
+  "replaced": [],
   "kept": [],
   "albedo": {
    "before": 0,

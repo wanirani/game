@@ -1427,3 +1427,296 @@ rec: { ...p.rec, spWins: match.core.spWins[p.id] },
     goals: match.core.goals.map((g) => ({ ...g })),
     mvp: r ? r.mvp : pickMvp(match, winner),
 ```
+
+---
+
+## U. 도전 모드의 화면을 잇기
+
+담당: ui. 도전 모드의 화면은 이미 있다. 여는 문은 `src/ui/screens/career.js` 하나이고 흐름은 `src/ui/career.js`, 화면은 `src/ui/screens/career_*.js`, 키트는 `src/ui/kitx.js`, 그림은 `src/ui/career_art.js`, 글자는 `src/data/career/text_screens.js`, 모양은 `css/career.css` 다. `flow.js` 의 모드 표와 메뉴 줄은 **M 절**(M-01 – M-10)에 있으니 여기서 다시 적지 않는다. M 절이 기다리던 `career.js` 는 이제 있다.
+
+**넣는 차례**: S-1 → S-14 → S0-01 → M → I → V → U. I · V · U 는 M 없이 먼저 넣어도 게임이 그대로 돈다.
+
+**`career.js` 와의 약속**
+
+| 부르는 곳 | 하는 일 | 돌려주는 것 |
+|---|---|---|
+| `runFlow` 의 `next === 'career'` | `runCareer(ui)` | 경기 Intent, 또는 `null`(메뉴로) |
+| `afterMatch` 의 `mode === 'career'` | `afterCareer(ui, summary, intent)`. `summary` 가 `null` 이면 기권(0:3 패) | 늘 Intent. 도전 모드를 떠나면 안에서 `runFlow(ui, 'menu')` 로 넘어가 그 답을 준다 |
+
+- `afterCareer` 는 결과를 저장한 다음에 화면을 띄운다. 경기 장면은 요약을 넘기기만 한다.
+- `summary` 는 `mode: 'career'` 의 `summarize()` 값이고, S-14 의 `goals` 와 선수의 `spWins` 가 있으면 쓴다. 없어도 돈다(골 넣은 시간만 빠진다).
+- 다시 하기는 없다. M-09 · M-10 이 일시정지의 줄과 기권 글을 바꾼다.
+- 결정 횟수: 경기 뒤 → 다음 킥오프 2번, 시즌 끝 → 새 시즌 킥오프 2번. `flow_proof.mjs` 가 센다. VS 화면은 없다: 컵과 마찬가지로 Intent 가 나가면 바로 로딩 화면과 입장 연출이다.
+
+**증명**
+
+| 무엇 | 명령 | 통과 |
+|---|---|---|
+| 새 선수 → 킥오프 9번 이하, 한 시즌, 이적, 기사, 다음 리그 첫 경기, 닫고 다시 열기, 저장 칸 | `node tools/career/flow_proof.mjs --size 1280x720`, 같은 것을 `--size 844x390` | `실패 0`. 한 묶음씩 돌리면 저마다 1분 안에 끝난다 |
+| 사람이 눌러 보기 | `node tools/serve.mjs 8123` 다음 `http://127.0.0.1:8123/tools/career/harness.html` | 경기는 결과 모델이 대신한다 |
+| 이 문서의 토막을 모두 넣은 나무에서 메뉴 → 도전 모드 → 진짜 경기 → 기록 → 다음 경기 | `node tools/career/hooked_proof.mjs --root <폴더>` | `실패 0`. 토막이 없는 나무에서는 SKIP |
+| 타이틀 길 | `node tools/check.mjs` | FAIL 이 늘지 않는다 |
+
+**스타일시트는 잇지 않아도 된다.** `kitx.js` 의 `careerSheet()` 가 도전 모드를 처음 열 때 `css/career.css` 를 스스로 건다(`cr-style`). `core/sheets.js` 는 자기 표에 없는 시트를 늘 맨 뒤로 치므로, 나중에 경기의 시트를 받아도 겹침의 차례가 그대로다. `ORDER` 에만 적으면 `check.mjs` 가 묶음에도 넣으라고 막는다.
+
+### U-01 `src/ui/hud.js` `begin`
+
+왜: HUD 의 초상 캐시는 게임을 켠 동안 남는다. 구단 선수의 id 는 자리 번호(`kr6_mangwon.1`)라 시즌이 바뀌면 같은 id 에 다른 사람이 온다. 도전 모드를 연 뒤에는 경기마다 비운다. 영웅만 뛰는 실행에서는 아무 일도 없다.
+시험: `hooked_proof.mjs` 의 HUD 얼굴.
+
+```js 지금
+  begin(match) {
+    this.match = match;
+    this._build(match);
+```
+
+```js 바꿈
+  begin(match) {
+    this.match = match;
+    if (this.ui && this.ui.clubArt) this.portraitCache.clear();
+    this._build(match);
+```
+
+### U-02 `src/ui/hud.js` `_portrait`
+
+왜: 경기의 얼굴 칸에 이름 첫 글자 대신 만든 외형의 흉상이 나온다. `career.js` 가 킥오프 때 열 사람의 흉상을 구워 두고 `ui.clubArt` 로 건다. 그 전에는 없으므로 영웅 경기의 HUD 는 그대로다. `heroId` 자리에 정의가 와야 하니 S1-27 · S1-28 과 함께 일한다.
+시험: `hooked_proof.mjs` 의 HUD 얼굴.
+
+```js 지금
+      this.portraitCache.set(key, c);
+```
+
+```js 바꿈
+      const art = this.ui && this.ui.clubArt;       // 도전 모드: 구워 둔 얼굴
+      if (art) art.paint(c, heroId, look.team);
+      this.portraitCache.set(key, c);
+```
+
+### U-03 `src/ui/screens/loading.js` `build`
+
+왜: 로딩 화면의 팀 이름 앞에 구단 문장을 그린다. 도전 모드는 VS 화면을 거치지 않으므로(경기 전 화면이 그 일을 한다) 경기 앞에서 구단이 보이는 곳은 여기뿐이다.
+시험: `hooked_proof.mjs` 의 로딩.
+
+```js 지금
+      if (K) chip.prepend(K.crest(ui.ctx, typeof side === 'string' ? side : null, info.colors, null));
+```
+
+```js 바꿈
+      if (!(ui.clubArt && side && ui.clubArt.crest(side.id, chip)) && K) chip.prepend(K.crest(ui.ctx, typeof side === 'string' ? side : null, info.colors, null));
+```
+
+### U-04 `src/audio/sfx.js` `RECIPES` 의 `ui_switch` 뒤
+
+왜: 지금은 있는 소리를 빌려 쓴다(펜은 `swing_light`, 도장은 `land_hard`, 종이는 `whiff`). 경기의 소리라 조금 거칠다. 전용 소리 다섯을 넣고 U-05 로 표를 바꾼다. 파일은 늘지 않는다.
+시험: `hooked_proof.mjs` 의 소리(다섯 모두 소리가 나고 꼭대기 값이 1 아래). 귀로는 아직 듣지 않았다.
+
+```js 지금
+  ui_switch: (ac, out, t, k) => arp(ac, out, t, { notes: [1100, 1650], gap: 0.03, decay: 0.05, gain: 0.16, pitch: P(k) }),
+```
+
+```js 바꿈
+  ui_switch: (ac, out, t, k) => arp(ac, out, t, { notes: [1100, 1650], gap: 0.03, decay: 0.05, gain: 0.16, pitch: P(k) }),
+  // 도전 모드: 펜 획 · 도장 · 종이 · 레벨 · 등장
+  ui_pen: (ac, out, t, k) => noise(ac, out, t, { filter: 'bandpass', f0: 3200, f1: 2400, q: 2.5, attack: 0.02, hold: 0.05, decay: 0.09, gain: 0.12, pitch: P(k) }),
+  ui_stamp: (ac, out, t, k) => Math.max(tone(ac, out, t, { f0: 130, f1: 55, decay: 0.16, gain: 0.55, pitch: P(k) }), noise(ac, out, t, { filter: 'lowpass', f0: 900, attack: 0.001, decay: 0.07, gain: 0.4, pitch: P(k) })),
+  ui_paper: (ac, out, t, k) => noise(ac, out, t, { filter: 'highpass', f0: 2200, f1: 4200, attack: 0.05, hold: 0.04, decay: 0.16, gain: 0.16, pitch: P(k) }),
+  ui_levelup: (ac, out, t, k) => arp(ac, out, t, { notes: [784, 988, 1175, 1568], gap: 0.06, decay: 0.3, gain: 0.2, pitch: P(k) }),
+  ui_reveal: (ac, out, t, k) => arp(ac, out, t, { notes: [587, 880], gap: 0.05, decay: 0.16, gain: 0.18, pitch: P(k) }),
+```
+
+### U-05 `src/ui/kitx.js` `CUES`
+
+왜: U-04 의 소리를 쓴다. U-04 와 함께 넣는다.
+시험: 위와 같다.
+
+```js 지금
+  tick: 'count_tick', total: 'count_zero', level: 'ki_full', reveal: 'summon_appear', pen: 'swing_light', stamp: 'land_hard', paper: 'whiff',
+```
+
+```js 바꿈
+  tick: 'count_tick', total: 'count_zero', level: 'ui_levelup', reveal: 'ui_reveal', pen: 'ui_pen', stamp: 'ui_stamp', paper: 'ui_paper',
+```
+
+### U-06 `src/ui/screens/pause.js` 기권 줄의 이름
+
+왜: 지금 이름은 "기권하고 메뉴로" 인데 도전 모드의 기권은 메뉴가 아니라 경기 기록으로 간다. 글자는 `text_screens.js` 에 있다. M-09 와 함께 넣는다.
+시험: `hooked_proof.mjs quit`.
+
+```js 지금
+label: t(cup ? 'pause.forfeit' : 'pause.quit'), value: 'quit'
+```
+
+```js 바꿈
+label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forfeit') : 'pause.quit'), value: 'quit'
+```
+
+### 경기 안의 몸과 얼굴 (남은 일)
+
+- **3D 몸** `buildGeneric`(CA1, `src/gfx/chars/**`): 색은 `src/data/career/look_paint.js` 의 `SKIN[look.skin]` · `HAIR[look.hairCol]` · `BOOTS[look.boots]` 를, 옷은 `getClub(def.club)` 의 `colors` 와 `pattern`(0 민무늬 · 1 세로줄 · 2 가로줄 · 3 어깨띠)을 그대로 읽는다. 같은 표를 읽어야 화면의 흉상과 경기의 선수가 같은 사람으로 보인다. 머리 모양의 번호는 `career_art.js` 의 흉상이 쓰는 차례와 같다.
+- **3D 초상** `src/gfx/portrait.js`(CA1): 생기면 `career_art.js` 의 `bust()` 안을 `<img>` 로 바꾼다. 부르는 쪽은 모두 `bust(look, kitOf(club), { build })` 꼴이고 크기는 CSS 가 정한다(그림 비율 200:220, 가슴 위). HUD 는 `clubArt.warm` 이 굽는 그림을 3D 초상으로 바꾸면 된다.
+- **컷인 · 전광판 · 격돌 막대의 얼굴**: S-1 이 정한 대로 실루엣과 이름 첫 글자다. 3D 초상이 생길 때 함께 바꾼다.
+- **결과 화면**: 도전 모드는 `result` 대신 자기 기록 화면(`career_post`)을 띄운다. 결과 박자(`resultfx`)와 골 다시 보기는 경기 장면의 것이라 그대로 나온다.
+
+## V. 설정의 '저장' 탭
+
+담당: ui. 탭의 내용은 새 파일 `src/ui/screens/career_save.js` 가 만든다: 저장하는 곳 한 줄, 칸 셋. 칸을 고르면 코드로 내보내기 · 코드로 가져오기 · 칸 비우기가 뜬다. 같은 창을 도전 모드의 칸 화면(Tab · Y)도 쓴다. 다섯 토막을 **함께** 넣는다.
+
+- 경기를 멈추고 연 설정에는 이 탭이 없다. 경기 중에는 저장소가 쉬고, 지금 뛰는 칸을 바꾸면 경기 결과가 갈 곳을 잃는다.
+- 저장소가 0.7초 안에 열리지 않으면 탭 없이 뜬다. 다음에 열 때 다시 본다.
+- 설정을 처음 열 때 받는 글이 약 110 KB 늘어난다. 타이틀 길에는 들지 않는다.
+- 파일로 내려받기는 없다(호스트의 `downloads` 기능. CA4).
+
+### V-01 `src/ui/screens/settings.js` 돌기의 첫머리
+
+왜: 탭을 그릴 때마다 칸의 요약을 새로 읽는다. 탭이 사라졌는데 그 번호에 머물러 있으면 빈 판이 되므로 처음으로 돌린다.
+시험: `hooked_proof.mjs` 의 설정.
+
+```js 지금
+  for (;;) {
+    const S = ctx.settings || {};
+```
+
+```js 바꿈
+  for (;;) {
+    // 도전 모드의 저장 칸. 경기를 멈추고 연 설정에는 두지 않는다 (경기 중에는 저장소가 쉰다)
+    const saves = ctx.match ? null : await import('./career_save.js').then((m) => m.saveTab(ui)).catch(() => null);
+    const groups = saves ? [...GROUPS, ['save', saves.keys]] : GROUPS;
+    if (tab >= groups.length) { tab = 0; focusKey = 'scheme'; }
+    const S = ctx.settings || {};
+```
+
+### V-02 `src/ui/screens/settings.js` `rows` 의 끝
+
+왜: 탭의 줄. 고르면 탭 줄에서 내려오고 아래에 설명이 나온다(다른 줄과 같다).
+시험: 위와 같다.
+
+```js 지금
+      onOff('commentary', S.commentary === true),
+    ];
+```
+
+```js 바꿈
+      onOff('commentary', S.commentary === true),
+      ...(saves ? saves.rows.map((r) => ({ ...r, onFocus: () => { if (bar) bar.leave(); describe(r.key); } })) : []),
+    ];
+```
+
+### V-03 `src/ui/screens/settings.js` 탭 줄
+
+왜: 탭 이름은 `set.tab.save`(`text_screens.js`) 다.
+시험: 위와 같다.
+
+```js 지금
+          tabs: GROUPS.map(([id]) => ({ id, label: t('set.tab.' + id) })),
+```
+
+```js 바꿈
+          tabs: groups.map(([id]) => ({ id, label: t('set.tab.' + id) })),
+```
+
+### V-04 `src/ui/screens/settings.js` 묶음 그리기
+
+왜: 위와 같다.
+시험: 위와 같다.
+
+```js 지금
+        for (const [, keys] of GROUPS) {
+```
+
+```js 바꿈
+        for (const [, keys] of groups) {
+```
+
+### V-05 `src/ui/screens/settings.js` 고른 값
+
+왜: 칸의 창을 닫으면 같은 탭의 같은 줄로 돌아온다.
+시험: 위와 같다.
+
+```js 지금
+    if (v !== 'help') return 'back';
+```
+
+```js 바꿈
+    if (saves && await saves.open(v)) { focusKey = v; continue; }
+    if (v !== 'help') return 'back';
+```
+
+## I. 입력: `prev` · `next` · `alt`
+
+담당: core. 도전 모드의 화면은 `menu:nav` 의 `prev` · `next`(탭 · 앞뒤 걸음 · 구단 넘기기)와 `alt`(화면마다 다른 보조 기능: 아무 이름이나, 추천대로 나누기, 선택지, 저장 관리)를 듣는다. 모두 화면 안의 단추로도 할 수 있으므로 이 절이 없어도 막히는 곳은 없다. 다만 안내 띠가 Q · E · Tab 을 보여 주므로 M 과 함께 넣는다.
+
+| 방향 | 키보드 | 패드 |
+|---|---|---|
+| `prev` | Q, PageUp | LB (4) |
+| `next` | E, PageDown | RB (5) |
+| `alt` | Tab | Y (3) |
+
+- 두 조작 방식(축구게임식 · WASD 이동식)이 같다. 경기 중에는 내지 않는다(`matchRunning`). Q · E 는 경기에서 지금 하던 일을 그대로 한다.
+- 되풀이하지 않는다: 누르고 있어도 한 번이다.
+- `ui/index.js` 의 `_nav` 는 모르는 방향을 버리므로 다른 화면에는 아무 일도 없다. 설정과 조작법의 탭(`tabs.js`)은 Q · E 와 LB · RB 를 스스로 듣는다. 그 길은 그대로 두어도 두 번 넘어가지 않는다(`menu:nav` 의 `prev` · `next` 를 듣지 않는다).
+- 글 상자에 쓰는 동안에는 `onKeyDown` 이 앞에서 돌아가므로 Tab 도 글 상자의 것이다. 도전 모드의 글 상자는 Tab 으로 다음 칸에 간다.
+- 타이틀의 "아무 단추나" 는 LB · RB · Y 에도 넘어간다. 지금은 A · B · 십자 단추만 듣는다.
+- 시험대(`tools/career/harness.js`)는 `NAV_DIRS` 가 있으면 자기 다리를 놓지 않는다. 이 절을 넣은 뒤 `flow_proof.mjs pad` 와 `manual` 이 그대로 통과하면 이어진 것이다.
+
+### I-01 `src/core/input.js` `NAV_KEYS_CLASSIC`
+
+왜: 두 방식이 함께 쓰는 표와, 새 방향이 있다는 표시.
+시험: `flow_proof.mjs manual pad`, `controls_proof.mjs --quick`.
+
+```js 지금
+const NAV_KEYS_CLASSIC = Object.freeze({
+```
+
+```js 바꿈
+/** 이동 · 정하기 · 뒤로 말고 화면이 골라 듣는 방향: 앞 · 뒤로 넘기기와 보조 기능 */
+export const NAV_DIRS = Object.freeze(['prev', 'next', 'alt']);
+const NAV_MORE = Object.freeze({ KeyQ: 'prev', PageUp: 'prev', KeyE: 'next', PageDown: 'next', Tab: 'alt' });
+const NAV_KEYS_CLASSIC = Object.freeze({
+  ...NAV_MORE,
+```
+
+### I-02 `src/core/input.js` `NAV_KEYS_FOOTBALL`
+
+왜: 위와 같다.
+시험: 위와 같다.
+
+```js 지금
+const NAV_KEYS_FOOTBALL = Object.freeze({
+```
+
+```js 바꿈
+const NAV_KEYS_FOOTBALL = Object.freeze({
+  ...NAV_MORE,
+```
+
+### I-03 `src/core/input.js` `PAD_NAV`
+
+왜: 어깨 단추와 Y.
+시험: `flow_proof.mjs pad`.
+
+```js 지금
+const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 8: 'back', 9: 'pause' };
+```
+
+```js 바꿈
+const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 3: 'alt', 4: 'prev', 5: 'next', 8: 'back', 9: 'pause' };
+```
+
+### I-04 `src/core/input.js` `onKeyDown`
+
+왜: 메뉴에서 Tab 이 브라우저의 초점을 옮기지 않게 한다. Ctrl · Alt · Cmd 와 함께 누른 것은 브라우저의 단축키이므로 건드리지 않는다.
+시험: `flow_proof.mjs manual`.
+
+```js 지금
+    const dir = navKeys[ev.code];
+    if (dir && (!ev.repeat || ['up', 'down', 'left', 'right'].includes(dir))) nav(dir);
+```
+
+```js 바꿈
+    const dir = navKeys[ev.code];
+    if (NAV_MORE[ev.code]) {
+      if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      ev.preventDefault();
+    }
+    if (dir && (!ev.repeat || ['up', 'down', 'left', 'right'].includes(dir))) nav(dir);
+```

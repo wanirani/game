@@ -3,7 +3,7 @@
 // 다음 걸음은 [다음] 단추 또는 next(E · RB), 앞 걸음은 뒤로 또는 prev(Q · LB). 저장은 여기서 하지 않는다: 첫 팀까지 고르면 초안을 돌려준다.
 
 import { t, keyDevice } from '../text.js';
-import { el, frame, plate, soft, hints, navKeys, button, chip, segments, slider, swatches, statRow, clubLine, clubName, paintClub, cue, toast, press } from '../kitx.js';
+import { el, frame, plate, soft, hints, navKeys, button, chip, segments, slider, swatches, statRow, paintClub, cue, toast, press } from '../kitx.js';
 import { bust, figure, kitOf, crest, swatch, shirt, s } from '../career_art.js';
 import { keysScreen } from '../career_keys.js';
 import { CB } from '../../data/career/career_balance.js';
@@ -250,7 +250,9 @@ function roleStep(ui, d) {
       el('div', 'cr-role-name', c, t('career.role.' + r));
       el('div', 'cr-role-desc', c, t(`career.role.${r}.d`));
       cards[r] = c;
-      kit.item(c, { key: 'r.' + r, main: r === d.role, onFocus: () => { d.role = r; paint(); draw(d); }, onActivate: () => ({ go: 'next' }) });
+      // 손가락 · 마우스로 누르면 고르기만 한다(주발도 골라야 하니까). 키보드 · 패드의 결정은 다음 걸음으로
+      c.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); if (r !== d.role) cue(ui, 'move'); kit.focus(at); }, true);
+      const at = kit.item(c, { key: 'r.' + r, main: r === d.role, onFocus: () => { d.role = r; paint(); draw(d); }, onActivate: () => ({ go: 'next' }) });
     }
     segments(ui, kit, main, { key: 'foot', label: t('career.make.foot'), value: d.foot, options: ['L', 'B', 'R'].map((f) => ({ value: f, label: t('career.foot.' + f) })), cls: 'cr-seg-big', onChange: (f) => { d.foot = f; note.textContent = t(`career.foot.${f}.d`); } });
     paint();
@@ -269,11 +271,22 @@ function bodyStep(ui, d) {
       const src = attrSources(d);
       const sum = src.map((x, i) => [ATTRS[i], x.height + x.weight]).filter((x) => x[1]);
       pros.textContent = '';
+      if (!sum.length) {
+        // 치우치지 않은 몸: 무엇을 바꾸면 무엇이 좋아지는지
+        const g = d.role === 'GK' ? 'g' : 'f';
+        const top = (m) => Object.entries(m).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => t('career.attr.' + x[0])).join(', ');
+        const Hs = CB.create.height, Ws = CB.create.weight;
+        for (const [k, m] of [['tall', Hs[Hs.length - 1][g]], ['short', Hs[0][g]], ['heavy', Ws[Ws.length - 1].m], ['light', Ws[0].m]]) {
+          const c = el('div', 'cr-body-col cr-body-tip', pros);
+          el('div', 'cr-body-title', c, t('career.make.tip.' + k));
+          el('div', 'cr-body-tipv', c, top(m));
+        }
+      }
       const col = (cls, title, list) => {
+        if (!list.length) return;
         const c = el('div', 'cr-body-col ' + cls, pros);
         el('div', 'cr-body-title', c, title);
         const l = el('div', 'cr-body-items', c);
-        if (!list.length) el('span', 'cr-body-none', l, t(cls === 'cr-good' ? 'career.make.tip.h' : 'career.make.tip.w'));
         for (const [a, v] of list) { const n = el('span', 'cr-body-item', l); el('span', null, n, t('career.attr.' + a)); el('b', null, n, (v > 0 ? '+' : '-') + Math.abs(v)); }
       };
       col('cr-good', t('career.make.good'), sum.filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 6));

@@ -4,14 +4,14 @@
 
 export const TEXT_SCREENS = {
   // 저장 칸
-  'career.slot.note': '칸마다 선수를 한 명씩 키웁니다', 'career.slot.delete.btn': '칸 비우기',
+  'career.slot.note': '칸마다 선수를 한 명씩 키웁니다', 'career.slot.more': '저장 관리',
 
   // 만들기
   'career.make.how': '어떻게 시작할까요?', 'career.make.free.note': '나라와 이름, 포지션, 몸, 얼굴, 능력치까지 여섯 단계로 직접 정합니다',
   'career.make.start.note': '빠른 시작으로 고른 선수도 나중에 고칠 수 있습니다', 'career.make.dice': '아무나 한 명',
   'career.make.hint.step': '이전, 다음', 'career.make.hint.conf': '다음 대륙', 'career.make.noname': '이름을 정해 주세요',
   'career.make.foot': '주발', 'career.make.look.note': '외형은 능력에 영향을 주지 않습니다', 'career.look.face': '얼굴', 'career.look.face.n': '얼굴 {n}',
-  'career.make.tip.h': '키가 크면 헤딩과 힘이 좋고, 작으면 속도와 드리블이 좋습니다', 'career.make.tip.w': '몸이 무거우면 덜 밀리고, 가벼우면 더 오래 뜁니다',
+  'career.make.tip.tall': '키가 크면', 'career.make.tip.short': '키가 작으면', 'career.make.tip.heavy': '몸이 무거우면', 'career.make.tip.light': '몸이 가벼우면',
   'career.make.leftWord': '남은 포인트', 'career.make.base': '기본 {n}', 'career.make.check': '고친 몸에 맞춰 포인트를 다시 나눠 주세요',
   'career.make.card.sub': '이대로 시작할까요?', 'career.make.card.note': '이름과 외형은 시작한 뒤에도 바꿀 수 있습니다',
   'career.make.quit.yes': '버리기', 'career.make.quit.no': '계속 만들기',
@@ -44,7 +44,8 @@ export const TEXT_SCREENS = {
   'career.news.next': '첫 경기 준비하러 가기', 'career.news.notice': '알림', 'career.news.from': '{club} 총무 드림',
   'career.news.issue': '제{n}호', 'career.news.weekly': '매주 토요일 발행', 'career.news.kicker': '동네 스포츠', 'career.news.town': '동네 소식',
   'career.news.caption': '새 유니폼을 입은 {name} 선수. 등 번호는 {no}번이다.', 'career.news.by': '글과 사진, 동네 기자단',
-  'career.news.ad.0': '자세한 내용은 게시판을 보세요', 'career.news.ad.1': '누구나 오세요', 'career.news.come': '{nick} 홈 경기, 구경은 공짜',
+  'career.news.facts': '새 선수 한눈에 보기', 'career.news.f.role': '포지션', 'career.news.f.foot': '주발', 'career.news.f.body': '키와 몸무게', 'career.news.f.no': '등 번호',
+  'career.news.ad.0': '자세한 소식은 3면에', 'career.news.ad.1': '이어지는 소식은 4면에', 'career.news.come': '{nick} 홈 경기, 구경은 공짜',
 
   // 저장
   'career.save.ing': '저장 중', 'career.save.done': '저장됨', 'career.save.blocked': '저장하지 못했습니다',
@@ -57,5 +58,11 @@ export const TEXT_SCREENS = {
   'career.save.mine': '이 기기', 'career.save.theirs': '다른 기기', 'career.save.useMine': '이 기기 것으로', 'career.save.useTheirs': '다른 기기 것으로',
   'career.save.brief': '{name}, {season}시즌, 레벨 {lv}', 'career.save.retry': '다시 시도', 'career.save.later': '나중에', 'career.save.local': '이 기기에만 저장',
   'career.save.clear': '칸 비우기', 'career.save.clear.body': '깨진 저장을 지우고 빈칸으로 만듭니다. 되돌릴 수 없습니다.',
+  'career.forfeit': '기권하기', 'career.save.slot': '{n}번 칸', 'career.save.at': '저장하는 곳', 'career.save.at.db': '내 계정', 'career.save.at.local': '이 기기', 'career.save.at.memory': '저장되지 않음',
+  'career.save.in': '코드로 가져오기', 'career.save.in.note': '복사해 둔 코드를 처음부터 끝까지 붙여 넣어 주세요', 'career.save.in.go': '가져오기', 'career.save.in.done': '{name} 선수가 {n}번 칸에 들어왔습니다',
+  'career.save.in.over': '{n}번 칸에 덮어쓸까요?', 'career.save.in.now': '지금 칸', 'career.save.in.new': '가져올 선수', 'career.save.in.swap': '덮어쓰기',
+  'career.save.err.cut': '코드가 잘렸거나 틀립니다. 처음부터 끝까지 다시 복사해 주세요', 'career.save.err.format': '도전 모드의 코드가 아닙니다', 'career.save.err.newer': '더 새로운 게임에서 만든 코드입니다',
+  'set.tab.save': '저장', 'set.desc.saveAt': '도전 모드의 선수가 저장되는 곳입니다',
+  'set.desc.save.1': '코드로 내보내기, 가져오기, 칸 비우기', 'set.desc.save.2': '코드로 내보내기, 가져오기, 칸 비우기', 'set.desc.save.3': '코드로 내보내기, 가져오기, 칸 비우기',
   'career.save.code': '코드로 내보내기', 'career.save.code.note': '아래 글을 모두 복사해 두면 다른 기기에서 이어 할 수 있습니다', 'career.save.copy': '복사하기', 'career.save.copied': '복사했습니다',
 };

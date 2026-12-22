@@ -19,6 +19,7 @@ import { spendAp, resetAp, setDrill, buyTraining, buyBoots } from '../career/gro
 import { seasonOver, initLeagues } from '../career/season.js';
 import { hash } from '../career/rng.js';
 import { attrName } from './career_view.js';
+import { clubArt } from './career_art.js';
 import careerSlots from './screens/career_slots.js';
 import careerCreate from './screens/career_create.js';
 import careerHub, { careerOptions } from './screens/career_hub.js';
@@ -29,8 +30,10 @@ import careerLeague from './screens/career_league.js';
 import careerSeasonEnd from './screens/career_season_end.js';
 import careerSign from './screens/career_sign.js';
 import careerNews from './screens/career_news.js';
+import { ask, codeScreen, briefLine, slotMenu } from './screens/career_save.js';
 
 const idOf = (slot) => 'career.' + slot;
+const FACE_MS = 400;                               // HUD 의 얼굴을 굽느라 킥오프를 붙잡는 가장 긴 시간
 const envs = new WeakMap();                        // ctx → 이 실행의 도전 모드 { store, slot, state, live }
 
 /** 화면을 그리기 전에 필요한 것을 모두 받는다. 두 번째부터는 바로 돌아온다 */
@@ -46,6 +49,7 @@ async function open(ui) {
     store.on('status', (s) => { if (env.live) saveSign(ui, s); });
     envs.set(ui.ctx, env);
   }
+  ui.clubArt = clubArt;                                  // 로딩 화면의 구단 문장과 HUD 의 얼굴
   env.live = true;
   return env;
 }
@@ -53,40 +57,6 @@ async function open(ui) {
 function leave(ui, env) { env.live = false; clearLayer(ui); }
 
 // ── 저장 ─────────────────────────────────────────────────────────────────────
-
-/** 단추 몇 개로 묻는 창 → 고른 값. 뒤로는 back 값(없으면 뒤로가 없다) */
-function ask(ui, { title, body, rows, back = null }) {
-  return ui.screen({
-    name: 'career_ask', cls: 'ui-confirm cr-ask', title, sub: body, back,
-    rows: rows.map(([value, key, main, danger], i) => ({ kind: 'button', key: value, label: t(key), value, main: !!main || (i === 0 && !rows.some((r) => r[2])), cls: danger ? 'ui-btn-danger' : '' })),
-  });
-}
-
-/** 코드를 글 상자에 보인다: 복사하기 · 닫기 */
-function codeScreen(ui, text) {
-  return ui.screen({
-    name: 'career_code', cls: 'ui-confirm cr-ask', title: t('career.save.code'), sub: t('career.save.code.note'), back: 'close',
-    build(panel, kit) {
-      const box = kit.el('textarea', 'cr-code', panel);
-      box.readOnly = true; box.value = text; box.tabIndex = -1;
-      box.setAttribute('aria-label', t('career.save.code'));
-      box.addEventListener('focus', () => box.select());
-      const row = kit.el('div', 'ui-btnrow ui-btnrow-center', panel);
-      kit.row(row, {
-        kind: 'button', key: 'copy', main: true, label: t('career.save.copy'),
-        onActivate: () => {
-          const ok = () => toast(ui, t('career.save.copied'), 'good');
-          box.select();
-          try { navigator.clipboard.writeText(text).then(ok, () => box.focus()); } catch { box.focus(); }
-          return undefined;
-        },
-      });
-      kit.row(row, { kind: 'button', key: 'close', label: t('common.back'), value: 'close', sfx: 'ui_back' });
-    },
-  });
-}
-
-const briefLine = (b) => (b ? t('career.save.brief', { name: b.name || '', season: b.season || 1, lv: b.lv || 1 }) : t('career.slot.empty'));
 
 /** 저장이 막혔을 때의 창 (HOOKUP.md S-0 의 표). → { ok, doc } */
 async function trouble(ui, env, id, r, retry) {
@@ -203,6 +173,7 @@ async function play(ui, env, at) {
       if (w === 'moved') { at = 'hub'; continue; }
       k.intent.context.career.slot = env.slot;
       if (k.intent.config.options) k.intent.config.options.replay = prefs.replay;
+      await Promise.race([clubArt.warm(k.intent.config), new Promise((done) => { setTimeout(done, FACE_MS); })]);
       leave(ui, env);
       return k.intent;
     } else if (at === 'player') {
@@ -263,14 +234,10 @@ export async function runCareer(ui, { seed = null } = {}) {
       if (r.ok && r.doc && r.doc.me) looks[n] = { look: r.doc.me.look, h: r.doc.me.h, w: r.doc.me.w };
     }
     const first = [1, 2, 3].find((n) => slots[n]) || 1;
-    const v = await careerSlots(ui, { slots, looks, backend: env.store.backend, focus: env.slot && slots[env.slot] ? env.slot : first });
+    const v = await careerSlots(ui, { slots, looks, backend: env.store.backend, focus: env.slot || first });
     if (!v || v.act === 'back') { leave(ui, env); return null; }
     let at = 'hub';
-    if (v.act === 'delete') {
-      const yes = await ui.confirm({ title: t('career.slot.delete'), body: t('career.slot.delete.body', { name: slots[v.slot].name }), yes: t('career.slot.delete.yes'), no: t('career.slot.delete.no') });
-      if (yes) await env.store.remove(idOf(v.slot));
-      continue;
-    }
+    if (v.act === 'more') { env.slot = v.slot; await slotMenu(ui, env.store, v.slot); continue; }
     if (v.act === 'new') { if (!(await create(ui, env, v.slot, seed))) continue; at = 'pre'; } else if (!(await load(ui, env, v.slot))) continue;
     const intent = await play(ui, env, at);
     if (intent) return intent;

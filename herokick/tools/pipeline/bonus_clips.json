@@ -26,6 +26,11 @@
     { "actionId": 49, "src": "Motivational_Cheer", "for": "celebrate (주장)", "why": "2026-12-21 아트 2단계 yi_sunsin 리깅의 덤으로 받음. 원본 .work/inbox/kor/yi_sunsin/rigged.glb, 꺼낸 것 .work/_clips/49/raw.json (assign.yi_sunsin 참고)" },
     { "actionId": 419, "src": "Jump_to_Catch_and_Fall", "for": "gk_catch_high, gk_dive (키퍼)", "why": "2026-12-21 아트 2단계 gang_gamchan 리깅의 덤으로 받음. 원본 .work/inbox/kor/gang_gamchan/rigged.glb, 꺼낸 것 .work/_clips/419/raw.json (assign.gang_gamchan 참고)" },
     { "actionId": 316, "src": "Headache_Relief", "for": "react_miss (후보)", "why": "2026-12-21 아트 2단계 sejong 리깅의 덤으로 받음. 원본 .work/inbox/kor/sejong/rigged.glb, 꺼낸 것 .work/_clips/316/raw.json (assign.sejong 참고)" },
-    { "actionId": 417, "src": "Hop_with_Arms_Raised", "for": "celebrate (후보)", "why": "2026-12-21 아트 2단계 seondeok 리깅의 덤으로 받음. 원본 .work/inbox/kor/seondeok/rigged.glb, 꺼낸 것 .work/_clips/417/raw.json (assign.seondeok 참고)" }
+    { "actionId": 417, "src": "Hop_with_Arms_Raised", "for": "celebrate (후보)", "why": "2026-12-21 아트 2단계 seondeok 리깅의 덤으로 받음. 원본 .work/inbox/kor/seondeok/rigged.glb, 꺼낸 것 .work/_clips/417/raw.json (assign.seondeok 참고)" },
+    { "actionId": 403, "src": "Victory_Fist_Pump", "for": "celebrate (후보)", "why": "2026-12-21 아트 2단계 napoleon 리깅의 덤으로 받음. 원본 .work/inbox/fra/napoleon/rigged.glb, 꺼낸 것 .work/_clips/403/raw.json (assign.napoleon 참고)" },
+    { "actionId": 283, "src": "Pull_Radish", "for": "gk_scoop (키퍼)", "why": "2026-12-22 아트 2단계 charlemagne 리깅의 덤으로 받음. 원본 .work/inbox/fra/charlemagne/rigged.glb, 꺼낸 것 .work/_clips/283/raw.json (assign.charlemagne 참고)" },
+    { "actionId": 5, "src": "BackLeft_run", "for": "jockey (후보, 수비)", "why": "2026-12-22 아트 2단계 roland 리깅의 덤으로 받음. 원본 .work/inbox/fra/roland/rigged.glb, 꺼낸 것 .work/_clips/5/raw.json (assign.roland 참고)" },
+    { "actionId": 460, "src": "Jump_with_Arms_Open", "for": "celebrate (후보)", "why": "2026-12-22 아트 2단계 jeanne_darc 리깅의 덤으로 받음. 원본 .work/inbox/fra/jeanne_darc/rigged.glb, 꺼낸 것 .work/_clips/460/raw.json (assign.jeanne_darc 참고)" },
+    { "actionId": 581, "src": "Run_Sharp_Turn_Right", "for": "cut (후보, 드리블)", "why": "2026-12-22 아트 2단계 dartagnan 리깅의 덤으로 받음. 원본 .work/inbox/fra/dartagnan/rigged.glb, 꺼낸 것 .work/_clips/581/raw.json (assign.dartagnan 참고)" }
   ]
 }

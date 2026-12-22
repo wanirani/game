@@ -36,7 +36,7 @@
     "budgetKB": 600,
     "tris": 13830,
     "candidate": "tools/pipeline/.work/dartagnan/dartagnan.packed.glb",
-    "result": "new"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/dartagnan/views4.png"
   },

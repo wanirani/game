@@ -36,7 +36,7 @@
     "budgetKB": 600,
     "tris": 13916,
     "candidate": "tools/pipeline/.work/roland/roland.packed.glb",
-    "result": "new"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/roland/views4.png"
   },

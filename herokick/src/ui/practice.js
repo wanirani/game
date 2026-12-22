@@ -4,7 +4,7 @@
 // drillTick 은 match 의 상태와 그 틱의 match.events 만 읽어 과제의 셈을 올리고, 과제 장면(선수 자리 · 공)을 놓을 때는
 // 계약의 sim.debugScenario(8.7절) 만 쓴다. run 이 'passed' 나 'failed' 가 되면 장면이 경기를 닫고 recordDrill 로 저장한다.
 //
-//   Drill { id, n, dummy, difficulty, infiniteKi, limitSec, goals: [{ id, need, unit }] }   글자는 text.js 의 practice.* 열쇠
+//   Drill { id, n, dummy, difficulty, infiniteKi, limitSec, goals: [{ id, need, unit }] }   글자는 data/text_practice.js
 //   DrillRun (평범한 객체 — 화면이 그대로 그린다)
 //     { v: 1, drill, status: 'running'|'passed'|'failed', ticks, limit, goals: [{ id, need, n }],
 //       stage: 'serve'|'live'|'reset', wait, since, served, last, mem }
@@ -19,7 +19,7 @@
 // 계약과 다름: 2.2절은 practice.js 가 src/sim/index.js 를 들여와도 된다고 하지만, 화면이 이 파일을 정적으로 들여오면
 // 시뮬레이션 전체가 타이틀 예산에 세어진다. 그래서 tournament.js 처럼 주입받는다.
 
-import { BALANCE, getTeam, getHero, heroSpecials, listTeams, resolveTeam } from '../data/index.js';
+import { BALANCE, getTeam, getHero, getPitch, heroSpecials, listTeams, resolveTeam } from '../data/index.js';
 import { cleanSetting } from '../core/save.js';
 import { fromLine, lineX, midX, wideZ } from '../data/fieldmap.js';
 
@@ -34,6 +34,12 @@ const NONE = -1;
 // 44 × 28 기준 자리를 지금 경기장 크기로 옮긴다 (FOOTBALL2 1.3: 골 가까이는 선 기준, 중원은 비례, 측면은 폭 비례)
 const PARK0 = [[midX(-14), wideZ(12)], [lineX(-18), wideZ(7)], [midX(-14), wideZ(-12)], [lineX(-18), wideZ(-7)]];
 const PARK1 = [[lineX(17), wideZ(13)], [lineX(20), wideZ(8)], [lineX(17), wideZ(-13)], [lineX(20), wideZ(-8)]];
+// 띄워 주는 공 (⑤): 지나가는 높이 m — low 는 가위차기 구간의 위 끝까지 모두 발로 차는 높이의 가운데, high 는 그 위(발로 차는 구간이 끝난 곳)부터
+// 헤딩 위 끝까지의 가운데. speed = 수평 빠르기 m/s (사람이 보고 누를 틈이 나게 크로스보다 느리다)
+const AE = BALANCE.aerial;
+const FOOT_TOP = Math.max(AE.header.yMin, AE.scissor.yMax);
+const TOSS = Object.freeze({ low: (AE.minBallY + FOOT_TOP) / 2, high: (FOOT_TOP + AE.header.yMax) / 2, speed: 9 });
+const DODGE_GAP = 6;        // ⑧ 덤비는 상대가 달려 나오는 거리 m: 보고 피할 틈이 나면서 덤비기 전에 빠르기가 붙는다
 const GK0 = [lineX(-20.5), 0];
 const GK1 = [lineX(20.5), 0];
 
@@ -53,7 +59,8 @@ function drill(id, n, o) {
 /**
  * 수련 과제 10개 (GDD 16.1 의 차례). dummy · difficulty 는 상대(팀 1) 허수아비, infiniteKi 는 기력 무한.
  * goals 의 need 를 모두 채우면 통과, limitSec 초(진행 시간)가 지나면 실패. unit 'm' 는 거리(미터).
- * 이름 · 설명 · 목표 글자: text.js 의 'practice.drill.<id>' · 'practice.drill.<id>.desc' · 'practice.goal.<id>.<goal>'.
+ * 이름 · 설명 · 목표 · 한 줄 안내 글자: data/text_practice.js 의 'practice.drill.<id>' · 'practice.drill.<id>.desc' ·
+ * 'practice.goal.<id>.<goal>' · 'practice.how.<id>.<goal>' (단추 이름은 화면이 지금 배치로 채운다).
  */
 export const DRILLS = Object.freeze([
   drill('move', 1, { limitSec: 60, goals: [['run', 40, 'm'], ['sprint', 15, 'm'], ['cutback', 2]] }),
@@ -75,12 +82,12 @@ export function getDrill(id) {
   return d;
 }
 
-/** 과제의 text.js 열쇠 → { name, desc, goals: { [goalId]: key } } */
+/** 과제의 글자 열쇠 → { name, desc, goals: { [goalId]: key }, how: { [goalId]: key } } */
 export function drillKeys(id) {
   const d = getDrill(id);
-  const goals = {};
-  for (const g of d.goals) goals[g.id] = 'practice.goal.' + d.id + '.' + g.id;
-  return { name: 'practice.drill.' + d.id, desc: 'practice.drill.' + d.id + '.desc', goals };
+  const goals = {}; const how = {};
+  for (const g of d.goals) { goals[g.id] = 'practice.goal.' + d.id + '.' + g.id; how[g.id] = 'practice.how.' + d.id + '.' + g.id; }
+  return { name: 'practice.drill.' + d.id, desc: 'practice.drill.' + d.id + '.desc', goals, how };
 }
 
 // ── 경기 설정 ──────────────────────────────────────────────────────────────────
@@ -180,9 +187,15 @@ function teamHasKind(home, kind) {
   return lineup.slice(1).some((h) => !!heroSpecials(h)[kind]);
 }
 
+/** 슬라이딩 단추가 없는 배치인가 (축구게임식 터치: 공 없을 때 A = 선수 바꾸기 · B = 타격) */
+export function lacksSlide(scheme, device) {
+  return scheme === 'football' && device === 'touch';
+}
+
 /**
- * 새 진행 상태. opts = { home } — 수련할 팀(drillConfig 와 같은 것). 팀에 없는 기술의 목표는 need 0 으로 둔다
- * (필살 돌파를 가진 영웅이 없는 드림팀의 ⑨ 과제).
+ * 새 진행 상태. opts = { home, scheme, device }. home = 수련할 팀(drillConfig 와 같은 것) — 팀에 없는 기술의 목표는 need 0 으로 둔다
+ * (필살 돌파를 가진 영웅이 없는 드림팀의 ⑨ 과제). scheme · device = 사람의 조작 방식 · 장치 — 슬라이딩 단추가 없으면(lacksSlide)
+ * ⑦ 은 때려서 공을 떨어뜨린 것을 빼앗은 것으로 친다.
  */
 export function createDrillRun(drillId, opts = {}) {
   const d = getDrill(drillId);
@@ -193,7 +206,7 @@ export function createDrillRun(drillId, opts = {}) {
     ticks: 0, limit: d.limitSec * TPS,
     goals,
     stage: 'serve', wait: 0, since: 0, served: 0, last: NONE,
-    mem: { actor: NONE, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', victim: NONE, carrier: NONE, shooter: 0, servedAt: 0 },
+    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', victim: NONE, carrier: NONE, shooter: 0, servedAt: 0, noSlide: lacksSlide(opts.scheme, opts.device) },
   };
 }
 
@@ -229,8 +242,8 @@ function unmet(run, id) {
   return !!g && g.n < g.need;
 }
 
-/** 아직 남은 목표 중 첫째 id (없으면 null) */
-function nextGoal(run) {
+/** 아직 남은 목표 중 첫째 id (없으면 null) — 경기 위의 판이 이 목표의 한 줄 안내를 보인다 */
+export function nextGoal(run) {
   const g = run.goals.find((x) => x.n < x.need);
   return g ? g.id : null;
 }
@@ -278,6 +291,30 @@ function nextOpponent(m, run, prefer = [9, 8, 7, 6]) {
 const place = (id, x, z, yaw) => ({ type: 'place', player: id, x, z, yaw });
 const give = (id) => ({ type: 'give', player: id });
 
+/**
+ * 띄워 주는 공 (⑤): from {x, y, z} 에서 to {x, z} 쪽으로 수평 speed m/s 로 떠나 to 위를 높이 h m 로 지나가는 'ball' 장면.
+ * 위쪽 빠르기는 그 경기장의 중력 · 공기 저항으로 푼다 — 값이 바뀌어도 발리 · 헤딩 높이가 그대로다.
+ */
+function toss(m, from, to, h, speed) {
+  const ph = getPitch(m.cfg.pitch).physics;
+  const dx = to.x - from.x; const dz = to.z - from.z; const d = Math.hypot(dx, dz) || 1;
+  const over = (vy0) => {
+    let s = 0; let y = from.y; let vh = speed; let vy = vy0;
+    for (let i = 0; i < 4 * TPS && s < d; i++) {
+      const k = ph.airDrag * Math.hypot(vh, vy) / TPS;
+      vh -= vh * k; vy -= vy * k + ph.gravity / TPS;
+      s += vh / TPS; y += vy / TPS;
+    }
+    return y;
+  };
+  let v0 = 0; let y0 = over(v0); let v1 = 12; let y1 = over(v1);
+  for (let i = 0; i < 4 && Math.abs(y1 - h) > 0.01 && y1 !== y0; i++) {
+    const v = v1 + (h - y1) * (v1 - v0) / (y1 - y0);
+    v0 = v1; y0 = y1; v1 = v; y1 = over(v);
+  }
+  return { type: 'ball', x: from.x, y: from.y, z: from.z, vx: dx / d * speed, vy: v1, vz: dz / d * speed };
+}
+
 /** 과제에 끼지 않는 선수를 비켜 세운다. keep = 그대로 둘 id 들 */
 function parkAll(m, keep) {
   const out = [];
@@ -313,7 +350,8 @@ function capable(m, actor, kind) {
   return NONE;
 }
 
-// 과제마다: count(run, m, e, actor) — 사건 하나를 센다 · serve(run, m, actor) → { scenarios, done } · again(run, m) → 다시 놓을 때인가
+// 과제마다: count(run, m, e, actor) — 사건 하나를 센다 · serve(run, m, actor) → { scenarios, done } · again(run, m) → 다시 놓을 때인가 ·
+// live(run, m, actor) → 진행 중에 더 놓을 장면 (없으면 null)
 const RULES = {
   move: {
     count(run, m, e, actor) {
@@ -339,7 +377,8 @@ const RULES = {
     count(run, m, e, actor) {
       if (e.type === 'pass' && e.by === actor) run.mem.pass = { by: e.by, t: m.tick };
       else if (e.type === 'passDone' && run.mem.pass && e.by === run.mem.pass.by) {
-        bump(run, e.kind === 'ground' && !e.long ? 'short' : 'long');
+        // 띄운 공 · 크로스 · 스루 · 20 m 넘는 패스 = long, 땅볼과 센 땅볼 = short
+        bump(run, e.long || e.kind === 'lob' || e.kind === 'cross' || e.kind === 'through' ? 'long' : 'short');
         run.mem.pass = { ...run.mem.pass, done: true };
       }
     },
@@ -348,7 +387,8 @@ const RULES = {
       return {
         scenarios: [
           ...parkAll(m, [actor, s, l]),
-          place(actor, -8, 0, PI2), place(s, -1, 4, -PI2), place(l, 7, -8, -PI2),
+          place(actor, -8, 0, PI2), place(s, -1, 4, -PI2), place(l, 6, -9, -PI2),
+          ...[6, 7, 8, 9].map((id, i) => place(id, lineX(15 + 2.5 * i), wideZ(13), -PI2)),      // 먼 동료 뒤의 상대가 긴 패스를 끊지 않게
           give(actor),
         ],
         done: true,
@@ -356,7 +396,7 @@ const RULES = {
     },
     again(run, m) {
       if (run.mem.pass && run.mem.pass.done) return true;
-      if (run.mem.pass && m.tick - run.mem.pass.t > 240) return true;
+      if (run.mem.pass && m.tick - run.mem.pass.t > 200) return true;          // 빗나간 공을 오래 기다리지 않는다 (긴 로빙을 쫓아가 받아도 3초면 된다)
       return attemptOver(m, run) || run.mem.lost > 60;
     },
   },
@@ -400,20 +440,24 @@ const RULES = {
     count(run, m, e, actor) {
       if (e.type === 'shot' && e.by === actor) {
         run.mem.shot = { by: e.by, t: m.tick };
-        if (e.kind === 'volley' || e.kind === 'overhead') bump(run, 'volley');
-        else if (e.kind === 'header') bump(run, 'header');
+        // 종류는 sim 이 공의 높이와 몸 방향으로 고른다: 발로 찬 것(발리 · 가위차기 · 오버헤드)과 머리로 받은 것(헤딩 · 다이빙 헤딩)
+        if (e.kind === 'volley' || e.kind === 'scissor' || e.kind === 'overhead') bump(run, 'volley');
+        else if (e.kind === 'header' || e.kind === 'diving') bump(run, 'header');
       }
     },
     serve(run, m, actor) {
-      // 낮은 크로스는 발리, 높은 크로스는 헤딩 (GDD 6.6: 1.2 m 아래는 발리). 남은 목표에 맞춰 띄운다
+      // 옆줄 쪽에서 띄운 공. 낮게 오면 발리, 높게 오면 헤딩 — 남은 목표에 맞춰 띄운다
       const high = !unmet(run, 'volley') && unmet(run, 'header') ? true : unmet(run, 'volley') ? false : run.served % 2 === 1;
       run.mem.cross = high ? 'high' : 'low';
-      const ball = high ? { type: 'ball', x: midX(11.4), y: 0.8, z: wideZ(-9), vx: 0, vy: 9, vz: 11 } : { type: 'ball', x: midX(11.4), y: 0.8, z: wideZ(-9), vx: 0, vy: 7, vz: 10 };
-      return { scenarios: [...parkAll(m, [actor]), place(actor, midX(11), 0, PI2), ball], done: true };
+      const to = { x: midX(11), z: 0 };
+      const from = { x: midX(11.4), y: 0.8, z: wideZ(-9.5) };
+      const ball = toss(m, from, to, high ? TOSS.high : TOSS.low, TOSS.speed);
+      const mate = mates(m, actor)[0];
+      return { scenarios: [...parkAll(m, [actor, mate]), place(actor, to.x, to.z, PI2), place(mate, from.x, from.z - 1.5, 0), ball], done: true };
     },
     again(run, m) {
       const shot = run.mem.shot && run.mem.shot.t >= run.mem.servedAt;
-      if (shot) return attemptOver(m, run);
+      if (shot) return RULES.shot.again(run, m);              // 골대를 맞고 우리 발밑으로 온 공에서 멈추지 않게 (찬 뒤의 규칙은 ③ 과 같다)
       return run.since > 150;
     },
   },
@@ -428,7 +472,10 @@ const RULES = {
       if (v === NONE) return null;
       run.mem.victim = v;
       run.mem.done = false;
-      return { scenarios: [...parkAll(m, [actor, v]), place(actor, -2, 0, PI2), place(v, -0.4, 0, -PI2), give(v)], done: true };
+      // 공은 맞지 않을 다른 상대에게 준다: 맞는 상대가 공을 가지면 첫 타에 공이 떠서 다음 누름이 슛 · 패스가 된다.
+      // 카메라가 공을 따라가므로 그 상대는 주먹이 닿지 않으면서 싸움과 한 화면에 드는 자리에 세운다.
+      const h = [6, 7, 8, 9].find((id) => id !== v && pl(m, id).state !== 'out');
+      return { scenarios: [...parkAll(m, [actor, v, h]), place(actor, -2, 0, PI2), place(v, -0.4, 0, -PI2), place(h, 3.5, -4, -PI2), give(h)], done: true };
     },
     again(run, m) {
       if (run.mem.done) return true;
@@ -444,7 +491,13 @@ const RULES = {
       if (e.type === 'tackle' && e.by === actor) {
         if (e.result === 'clean' || e.result === 'ball') bump(run, 'tackle');
         run.mem.done = true;
-      } else if (e.type === 'hit' && e.attacker === actor && e.kind === 'barge') { bump(run, 'barge'); run.mem.done = true; }
+      } else if (e.type === 'hit' && e.attacker === actor) {
+        // 슬라이딩 단추가 없는 배치(축구게임식 터치): 때려서 공을 떨어뜨린 것을 빼앗은 것으로 친다
+        if (e.source === 'barge') bump(run, 'barge');
+        else if (e.source === 'strike' && e.hadBall && run.mem.noSlide) bump(run, 'tackle');
+        else return;
+        run.mem.done = true;
+      }
     },
     serve(run, m, actor) {
       const c = nextOpponent(m, run, [7, 8, 9, 6]);
@@ -463,37 +516,53 @@ const RULES = {
   },
 
   dodge: {
+    // 공을 가진 선수에게 앞에서 상대 하나가 달려들어 슬라이딩 · 어깨치기를 건다 — 멀리서부터 보이므로 사람이 보고 피할 수 있다.
+    // AI 는 달려드는 동안에만 가끔 덤비고 붙으면 지키고 선다. 그러면 그 상대만 앞으로 물려 다시 달려들게 한다: 사람은 옮기지 않고
+    // 공을 잃었을 때만 발밑에 돌려준다 (통째로 다시 놓으면 화면이 2초마다 튄다).
     keepAway: true,
     count(run, m, e, actor) {
       if (e.type === 'dodge' && e.by === actor && (e.kind === 'roll' || e.kind === 'spin')) bump(run, 'dodge');
-      else if (e.type === 'perfectDodge' && e.by === actor) bump(run, 'perfect');
-      else if (e.type === 'hit' && e.attacker === actor && e.counter) bump(run, 'counter');
+      else if (e.type === 'perfectDodge' && e.by === actor) {
+        bump(run, 'perfect');
+        run.mem.drop = unmet(run, 'counter');
+        run.mem.until = run.since + BALANCE.combat.perfectDodge.counterTicks;
+      } else if (e.type === 'hit' && e.attacker === actor && (e.counter || run.since <= run.mem.until)) {
+        // 첫 주먹이 빗나가도 반격 시간 안에 맞히면 친다 (sim 의 반격 보너스는 첫 타격에만 붙는다)
+        bump(run, 'counter');
+        run.mem.until = NONE; run.mem.done = true;
+      }
+      else if (e.type === 'swing' && e.by === run.mem.victim) run.mem.swing = run.since;
+    },
+    /** 절묘한 회피를 해냈는데 반격이 남았으면 공을 옆으로 흘린다: 공을 가지면 타격 단추가 패스 · 슛이라 반격이 안 된다 */
+    live(run, m, actor) {
+      if (!run.mem.drop) return null;
+      run.mem.drop = false;
+      const me = pl(m, actor);
+      if (!me.hasBall) return null;
+      const side = me.z > 0 ? -1 : 1;
+      return [{ type: 'ball', x: me.x, y: 0.12, z: me.z + side * 1.2, vx: 0, vy: 0, vz: side * 11 }];
     },
     serve(run, m, actor) {
-      // 두 단계. (1) 공을 가지고 수비 허수아비 사이로 — 공 가진 선수는 자주 맞으므로 회피(L, 공이 있으면 스핀 무브)와
-      // 절묘한 회피를 익힌다. (2) 절묘한 회피를 해냈으면 공 없이 공 가진 상대 곁으로 — 곁의 수비가 덤빌 때 구르기로 피하고
-      // 반격(J)한다 (공을 가지면 J 는 패스라 반격이 안 된다).
-      const c = nextOpponent(m, run, [7, 8, 9, 6]);
+      const s = pl(m, actor).state;
+      if (s !== 'idle' && s !== 'move') return null;          // 맞고 쓰러졌으면 일어난 뒤에
+      const me = pl(m, actor);
+      const x = me.x + Math.sin(me.yaw) * DODGE_GAP; const z = me.z + Math.cos(me.yaw) * DODGE_GAP;
+      const stay = run.served > 0 && Math.abs(x) < BALANCE.field.halfLength - 2 && Math.abs(z) < BALANCE.field.halfWidth - 2;
+      const v = run.mem.victim >= 0 ? pl(m, run.mem.victim) : null;
+      const c = stay && v && (v.state === 'idle' || v.state === 'move') ? v.id : nextOpponent(m, run, [7, 8, 9, 6]);
       if (c === NONE) return null;
       run.mem.victim = c;
-      run.mem.phase = unmet(run, 'perfect') || unmet(run, 'dodge') ? 'ball' : 'counter';
-      if (run.mem.phase === 'ball') {
-        const d = [8, 9, 6, 7][[7, 8, 9, 6].indexOf(c)];
-        return { scenarios: [place(actor, -6, 0, PI2), give(actor), place(c, -3, 1, -PI2), place(d, -3, -1, -PI2)], done: true };
-      }
-      // 수비 셋을 바로 곁(앞 양옆 · 뒤)에 세운다 (수비 허수아비는 공 5 m 안에서 1.4 m 안의 공 없는 상대를 먼저 때린다).
-      // 곁에 머무는 것은 잠깐이라 again 이 2초마다 다시 세운다
-      const [d1, d2, d3] = [7, 8, 9, 6].filter((id) => id !== c);
-      return {
-        scenarios: [place(actor, -6, 0, PI2), place(c, -3, 0, -PI2), give(c), place(d1, -5.1, 0.9, -PI2), place(d2, -5.1, -0.9, -PI2), place(d3, -7, 0.3, PI2)],
-        done: true,
-      };
+      run.mem.done = false; run.mem.drop = false; run.mem.swing = NONE; run.mem.until = NONE; run.mem.held = 0;
+      if (stay) return { scenarios: [...parkAll(m, [0, 1, 2, 3, 4, c]), place(c, x, z, me.yaw + Math.PI), ...(me.hasBall ? [] : [give(actor)])], done: true };
+      return { scenarios: [...parkAll(m, [actor, c]), place(actor, -8, 0, PI2), place(c, -8 + DODGE_GAP, 0, -PI2), give(actor)], done: true };
     },
     again(run, m) {
-      if (run.mem.phase === 'ball') return run.mem.lost > 120 || run.mem.free > 90 || run.since > 900;
-      if (pl(m, m.teams[0].ctrl).counter > 0) return false;   // 반격할 틈은 끊지 않는다
-      if (ownerTeam(m) === 0 && run.since > 90) return true;
-      return run.since > 120 || run.mem.free > 90;
+      if (run.mem.done) return true;
+      if (run.since <= run.mem.until) return false;           // 반격할 틈은 끊지 않는다
+      if (run.mem.swing >= 0) return run.since - run.mem.swing > 50;
+      const v = pl(m, run.mem.victim); const me = pl(m, m.teams[0].ctrl);
+      run.mem.held = dist(v, me.x, me.z) < BALANCE.ai.defend.contain[1] ? run.mem.held + 1 : 0;      // 붙어서 지키고만 서 있다
+      return run.mem.lost > 20 || run.mem.free > 45 || run.mem.held > 8 || run.since > 180;
     },
   },
 
@@ -594,6 +663,7 @@ export function drillTick(run, match, sim) {
     if (R.keepAway && sim && m.tick % 15 === 0 && m.phase === 'play' && ownerTeam(m) !== 0) {
       for (const sc of keepAway(m, T0.ctrl)) sim.debugScenario(m, sc);
     }
+    if (R.live && sim) for (const sc of R.live(run, m, actor) || []) sim.debugScenario(m, sc);
     if (run.since > 3 && R.again(run, m)) { run.stage = 'reset'; run.wait = RESET_TICKS; }
   } else if (run.stage === 'reset') {
     if (live) run.wait -= 1;
@@ -617,6 +687,7 @@ export function drillTick(run, match, sim) {
 export function restartDrill(run, opts = {}) {
   const next = createDrillRun(run.drill, opts);
   for (const g of next.goals) g.need = run.goals.find((x) => x.id === g.id).need;
+  next.mem.noSlide = run.mem.noSlide;
   return next;
 }
 
@@ -651,8 +722,12 @@ export function freeTick(run, match, sim) {
 
 // ── 시범 (자동 입력) ───────────────────────────────────────────────────────────
 
+const CB = BALANCE.combat;
+const LB = BALANCE.input.passButtons.lob;
+const AERIAL_LEAD = Math.round(AE.windowTicks / 2);      // 접촉까지 이만큼 남았을 때 누르면 정확 (sim/shoot.js 와 같은 식)
+
 function cmd() {
-  return { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false };
+  return { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: false, sprint: false, switch: false, lob: false, through: false, mod1: false, mod2: false, shotMod: null };
 }
 
 function steer(c, from, x, z, scale = 1) {
@@ -661,13 +736,42 @@ function steer(c, from, x, z, scale = 1) {
   return d;
 }
 
+/** 공 없을 때의 단추: 조작 방식(cfg.controlScheme)마다 다르다. hit = 타격(달리면서 = 어깨치기 · 반격), slide = 슬라이딩 */
+export function groundButtons(m) {
+  return m.cfg.controlScheme === 'football' ? { hit: 'b', slide: 'lob' } : { hit: 'a', slide: 'b' };
+}
+
+/** 덤비는 상대 o 의 공격이 me 에게 닿기까지의 틱 어림. 공격 중이 아니거나 이미 지나갔으면 -1 */
+function threatTicks(o, me) {
+  const A = o.state === 'strike' ? CB.strikes.find((x) => x.id === o.sub) : o.state === 'slide' ? CB.slide : o.state === 'barge' ? CB.barge : null;
+  if (!A || o.stateTick >= A.startup + A.active) return -1;
+  const d = dist(o, me.x, me.z);
+  if (d > 5) return -1;
+  const pre = Math.max(0, A.startup - o.stateTick);
+  if (o.state === 'strike') return d <= A.range + 0.6 ? pre : -1;
+  const speed = o.state === 'slide' ? A.speedStart : Math.max(o.speed, A.minSpeed);
+  return pre + Math.max(0, d - (A.length || A.radius)) / speed * TPS;
+}
+
+/** 자유 공이 (x, z) 에 가장 가까워지기까지의 틱 (수평 직선 어림). 멀어지는 중이면 -1 */
+function etaTicks(b, x, z) {
+  const v2 = b.vx * b.vx + b.vz * b.vz;
+  if (v2 < 1) return -1;
+  const t = ((x - b.x) * b.vx + (z - b.z) * b.vz) / v2;
+  return t <= 0 ? -1 : t * TPS;
+}
+
 /**
  * 과제의 시범: 상태를 가진 함수 (match, run) → Command (8.2절의 입력 하나)를 돌려준다. match · run 은 읽기만 한다.
  * 화면의 "시범 보기"는 'script' 장치에 이어 준다: input.setScript(() => demo(ctx.match, run)). 시험(modes_proof)도 이것으로 통과를 보인다.
+ * 단추는 그 경기의 조작 방식(groundButtons)을 따르고, 누르는 때는 정해 둔 틱이 아니라 sim 의 상태(게이지 · 공까지 남은 틱 · 상대의 휘두름)와
+ * BALANCE 값으로 정한다 — 값이 바뀌어도 시범이 그대로 통한다.
  */
 export function createDemo(drillId) {
   getDrill(drillId);
-  const st = { t: 0, hold: 0, phase: 0, served: -1, press: -1, pendingC: -1, used: -1, lastOwner: NONE, att: NONE };
+  const st = { t: 0, hold: 0, leg: 1, served: -1, used: false, was: false, foe: NONE };
+  /** 새 누름: 조건이 이어지면 한 틱 걸러 다시 누른다 (누른 채로 있으면 sim 은 한 번만 친다) */
+  const tap = (want) => { st.was = !!want && !st.was; return st.was; };
   return function demo(m, run) {
     const c = cmd();
     st.t += 1;
@@ -677,12 +781,15 @@ export function createDemo(drillId) {
     const me = pl(m, id);
     const b = m.ball;
     const live = run.stage === 'live' && run.since >= 2;
-    if (run.served !== st.served) { st.served = run.served; st.hold = 0; st.press = -1; st.used = -1; }
+    const key = groundButtons(m);
+    if (run.served !== st.served) { st.served = run.served; st.hold = 0; st.used = false; st.was = false; }
     switch (drillId) {
       case 'move': {
-        const leg = Math.floor(st.t / 70) % 2;
-        c.mx = leg ? -1 : 1;
-        c.sprint = st.t > 140 && !me.exhausted;
+        // 빠르기가 오르면 반대로 꺾는다 (급회전). 지치면 걸음을 늦춰 체력을 채운다
+        if (me.sprinting && me.speed > me.d.runSpeed * 1.02 && Math.sign(me.vx) === st.leg) st.hold += 1; else st.hold = 0;
+        if (st.hold > 20 || me.x * st.leg > midX(12)) { st.leg = -st.leg; st.hold = 0; }
+        c.mx = st.leg;
+        c.sprint = !me.exhausted;
         break;
       }
       case 'pass': {
@@ -692,9 +799,9 @@ export function createDemo(drillId) {
           if (live && b.mode === 'free') steer(c, me, b.x + b.vx * 0.25, b.z + b.vz * 0.25);
           break;
         }
-        if (!live) { st.hold = 0; break; }
-        const long = !unmet(run, 'short') && unmet(run, 'long');
-        // 짧게: 가장 가까운 동료, 길게: 가장 먼 동료
+        if (!live || st.used) break;
+        // 짧게: 가장 가까운 동료에게 톡. 길게: 가장 먼 동료에게 로빙(누른 길이 = 거리), 그다음은 스루
+        const long = !unmet(run, 'short');
         let target = null; let best = long ? -1 : Infinity;
         for (const q of m.players) {
           if (q.team !== 0 || q.isGK || q.id === id) continue;
@@ -704,96 +811,97 @@ export function createDemo(drillId) {
         if (!target) break;
         st.hold += 1;
         steer(c, me, target.x, target.z);
-        c.a = st.hold > 4 && st.hold <= 4 + (long ? 16 : 3);
+        const k = st.hold - 4;                             // 먼저 몸을 돌리고
+        if (k <= 0) break;
+        if (!long) { c.a = k <= 3; st.used = k > 3; break; }
+        if (Math.floor(goal(run, 'long').n) % 2 === 1) { c.through = k <= 2; st.used = k > 2; break; }
+        const want = LB.hold[0] + (LB.hold[1] - LB.hold[0]) * Math.min(1, Math.max(0, (best - LB.dist[0]) / (LB.dist[1] - LB.dist[0])));
+        c.lob = k <= want; st.used = k > want;
         break;
       }
       case 'shot': case 'curve': {
-        if (!live) { st.hold = 0; break; }
-        if (me.hasBall && st.hold < 42) {
-          // 완벽한 슛 구간(40-46틱)에 떼도록 42틱 누른다
-          st.hold += 1;
-          if (drillId === 'curve') { c.mx = 0.857; c.mz = -0.514; } else steer(c, me, fromLine(0), 0);
-          c.b = true;
-        } else if (st.hold >= 42 && drillId === 'curve' && st.hold < 42 + 16) {
-          st.hold += 1;
-          c.mz = -1;   // 감아차기: 찬 뒤 스틱을 옆으로 (휘는 공이 골키퍼를 돌아 들어간다)
-        }
+        if (!live || st.used) break;
+        // 막대가 금빛 구간 [pf, pt] 에 들면: 슛은 뗀다, 감아차기는 누른 채 C
+        const gauge = me.state === 'charge' && me.sub === 'shot';
+        const sweet = gauge && me.stateTick >= me.pf + 1;
+        if (!gauge && !me.hasBall) break;
+        if (drillId === 'shot') steer(c, me, fromLine(0), 0);
+        c.b = !sweet || drillId === 'curve';
+        c.c = sweet && drillId === 'curve';
+        st.used = sweet;
         break;
       }
       case 'aerial': {
-        if (!live) break;
-        const near = Math.hypot(b.x - me.x, b.z - me.z);
-        const reach = run.mem.cross === 'high' ? 4.5 : 3.5;
-        if (st.press < 0 && b.mode === 'free' && b.y > 0.4 && near < reach) st.press = st.t;
-        c.b = st.press >= 0 && st.t - st.press < 2;
+        // 공이 닿기 AERIAL_LEAD 틱 앞에서 한 번
+        if (!live || st.used || b.mode !== 'free' || b.y <= AE.minBallY) break;
+        const eta = etaTicks(b, me.x, me.z);
+        if (eta >= 0 && eta <= AERIAL_LEAD + 1) { c.b = true; st.used = true; }
         break;
       }
       case 'combo': {
         if (!live) break;
         const v = pl(m, run.mem.victim);
         const d = dist(v, me.x, me.z);
-        if (st.press < 0) {
-          if (d > 1.1) steer(c, me, v.x, v.z);
-          else st.press = st.t;
-        }
-        if (st.press >= 0) {
-          const k = st.t - st.press;
-          c.a = k < 24 && k % 8 < 2;
-          if (k > 60) st.press = -1;
-        }
+        if (me.state === 'strike') {
+          // 앞 타가 맞았으면 이어 칠 수 있는 때(cancelFrom)에 다음 타
+          const a = me.act;
+          steer(c, me, v.x, v.z);
+          c[key.hit] = tap(a && a.hit && a.chain < CB.strikes.length && me.stateTick >= (a.cancelFrom || 0) - 3);
+        } else if (d > CB.strikes[0].range * 0.9) { steer(c, me, v.x, v.z); st.was = false; }
+        else { steer(c, me, v.x, v.z, 0.4); c[key.hit] = tap(v.state !== 'down' && v.state !== 'getup' && v.state !== 'launched'); }
         break;
       }
       case 'tackle': {
         if (!live) break;
         const v = pl(m, run.mem.victim);
         const d = steer(c, me, v.x, v.z);
+        if (st.used) break;
         if (unmet(run, 'tackle')) {
-          if (st.press < 0 && d < 2.2) st.press = st.t;
-          c.b = st.press >= 0 && st.t - st.press < 2;
+          const near = run.mem.noSlide ? CB.strikes[0].range : CB.slide.length + 1.1;
+          if (d < near) { c[run.mem.noSlide ? key.hit : key.slide] = true; st.used = true; }
         } else {
           c.sprint = true;
-          if (st.press < 0 && me.speed >= 6.2 && d < 3) st.press = st.t;
-          c.a = st.press >= 0 && st.t - st.press < 2;
+          if (me.sprinting && me.speed >= CB.barge.minSpeed && d < CB.barge.aim.range - 0.2) { c[key.hit] = true; st.used = true; }
         }
         break;
       }
       case 'dodge': {
-        // 상대가 휘두르면 맞기 직전(맞는 틱 2-3틱 전)에 피한다(L). 공이 있으면 스핀 무브, 없으면 구르기.
-        // 절묘한 회피 뒤 반격 시간(counter) 안에 그 상대에게 다가가 때린다(J). 공이 있을 때는 수비 사이를 이리저리 몬다
-        for (const e of m.events) {
-          if (e.type === 'swing' && pl(m, e.by).team === 1 && dist(pl(m, e.by), me.x, me.z) < (me.hasBall ? 4 : 3) && st.pendingC < st.t) {
-            const startup = { jab: 4, hook: 5, roundhouse: 7, barge: 3, slide: 5 }[e.kind] || 4;
-            st.pendingC = me.hasBall ? st.t : st.t + Math.max(0, startup - 3);
-            st.att = e.by;
-          }
-          if (e.type === 'perfectDodge' && e.by === id) st.lastOwner = e.against;
-        }
-        // 그 상대 쪽으로 피한다 — 피하지 않았으면 맞았을 공격이어야 절묘한 회피다 (멀어지는 쪽으로 구르면 그냥 빗나간다)
-        if (st.pendingC >= 0 && st.t >= st.pendingC && st.t - st.pendingC <= 1) { c.c = true; if (st.att >= 0) steer(c, me, pl(m, st.att).x, pl(m, st.att).z); break; }
-        if (st.pendingC >= 0 && st.t - st.pendingC > 1) st.pendingC = -1;
-        if (me.counter > 0 && st.lastOwner >= 0 && !me.hasBall) {
+        // 덮치는 상대가 닿기 직전에 그쪽으로 피한다: 회피를 시작한 뒤 perfectDodge.windowStart … windowEnd 틱 사이에 맞았어야 할 공격이면 절묘한
+        // 회피다 (멀어지는 쪽으로 구르면 그냥 빗나간다). 공이 있으면 스핀 무브, 없으면 구르기.
+        for (const e of m.events) if (e.type === 'perfectDodge' && e.by === id) st.foe = e.against;
+        let near = null; let eta = Infinity;
+        for (const o of m.players) { if (o.team !== 1) continue; const k = threatTicks(o, me); if (k >= 0 && k < eta) { eta = k; near = o; } }
+        // 창의 한가운데를 노리되, 못 해냈으면 다음 공격은 한두 틱 이르게 · 늦게 눌러 본다 (어림이 한쪽으로 치우쳐도 같은 실수를 되풀이하지 않게)
+        const lead = (CB.perfectDodge.windowStart + CB.perfectDodge.windowEnd) / 2 + [0, 1, -1, 2, -2][(run.served - 1) % 5];
+        if (near && run.since > run.mem.until && eta <= lead) { steer(c, me, near.x, near.z); c.c = tap(true); break; }
+        if (run.since <= run.mem.until && st.foe >= 0 && !me.hasBall) {
           // 반격은 누구에게든 된다: 피한 상대가 멀어졌으면 가장 가까운 상대에게
-          let tgt = pl(m, st.lastOwner); let bd = dist(tgt, me.x, me.z);
+          let tgt = pl(m, st.foe); let bd = dist(tgt, me.x, me.z);
           for (let k = 5; k < 10; k++) { const o = pl(m, k); const dk = dist(o, me.x, me.z); if (!o.isGK && o.state !== 'down' && o.state !== 'out' && dk < bd - 0.3) { tgt = o; bd = dk; } }
           const d = steer(c, me, tgt.x, tgt.z);
-          c.a = d < 1.1 && st.t % 3 === 0;
+          // 회피가 끝나고 몸이 그쪽을 본 뒤에 때린다
+          const off = Math.abs(Math.atan2(tgt.x - me.x, tgt.z - me.z) - me.yaw) % (2 * Math.PI);
+          const free = me.state === 'idle' || me.state === 'move';
+          c[key.hit] = tap(free && d < CB.strikes[0].range && Math.min(off, 2 * Math.PI - off) < CB.strikes[0].arc * 0.7);
         } else if (me.hasBall) {
-          c.mx = 0.5 * Math.sign(Math.sin(st.t / 50)); c.mz = 0.4 * Math.cos(st.t / 35);
+          // 공을 지키고 서서 기다린다: 서 있는 상대에게 AI 가 가장 자주 덤빈다
         } else if (Math.hypot(b.x - me.x, b.z - me.z) > 1.5) steer(c, me, b.x, b.z, 0.6);
         break;
       }
       case 'special': {
-        if (!live || st.used >= 0) { if (st.used >= 0 && st.t - st.used < 10) { c.s = true; c.mx = 1; } break; }
+        // 필살기가 나갈 때까지 S 를 눌렀다 뗐다 한다 (앞으로 밀며)
+        if (!live || run.mem.used || me.state === 'special') break;
         const want = nextGoal(run);
-        if (want === 'spDefense' && !me.hasBall && run.since >= 3) st.used = st.t;
-        else if ((want === 'spShot' || want === 'spDribble') && me.hasBall) st.used = st.t;
-        if (st.used >= 0) { c.s = true; c.mx = want === 'spDefense' ? 0 : 1; }
+        if ((want === 'spDefense') === me.hasBall) break;
+        c.mx = want === 'spDefense' ? 0 : 1;
+        c.s = tap(me.state !== 'charge');
         break;
       }
       case 'clash': {
+        // 고리가 맞는 틱(prompt.ideal)에 S, 격돌이 되면 연타
         const pr = m.prompt;
-        if (pr && pr.team === 0 && pr.pressed < 0 && pr.ideal - m.simTick <= 1) c.s = true;
-        if (m.clash && m.clash.stage === 'struggle') c.s = st.t % 2 === 0;
+        if (pr && pr.team === 0 && pr.pressed < 0) c.s = pr.ideal - m.simTick <= 1;
+        else if (m.clash && m.clash.stage === 'struggle') c.s = tap(true);
         break;
       }
       default: break;

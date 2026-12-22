@@ -3,6 +3,7 @@
 // 색은 모두 데이터(src/data/career/look_paint.js · leagues.js)에서 오고 여기서는 섞기만 한다. 그림은 모두 SVG 라 어느 크기에서도 또렷하다.
 
 import { SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
+import { getClub } from '../data/career/leagues.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 let serial = 0;                                    // 오려 내기(clipPath) id — 한 문서 안에서 겹치지 않게
@@ -269,10 +270,10 @@ export function figure(look, kit, { h = 178, build = 1, ruler = true, cls = '' }
     const g = s('g', { opacity: 0.85 }, svg);
     for (let cm = 100; cm <= 200; cm += 10) {
       const y = 400 - cm * CM;
-      line(`M${cm % 50 ? 226 : 214} ${y}H236`, PAINT.ghost, cm % 50 ? 1.5 : 2.6, g);
-      if (cm >= 150 && cm % 10 === 0) { const x = s('text', { x: 210, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: PAINT.ghost, class: 'cr-art-tick' }, g); x.textContent = String(cm); }
+      line(`M${cm % 50 ? 226 : 214} ${y}H236`, PAINT.white, cm % 50 ? 1.5 : 2.6, g);
+      if (cm >= 150 && cm % 10 === 0) { const x = s('text', { x: 210, y: y + 4, 'text-anchor': 'end', 'font-size': 11, fill: PAINT.white, class: 'cr-art-tick' }, g); x.textContent = String(cm); }
     }
-    line('M236 26V400', PAINT.ghost, 2, g);
+    line('M236 26V400', PAINT.white, 2, g);
   }
   s('ellipse', { cx: 104, cy: 402, rx: 62 * build, ry: 9, fill: PAINT.ink, opacity: 0.3 }, svg);
   const k = (h * CM) / 360;                                        // 몸은 360 단위로 그리고 키만큼 늘인다
@@ -299,6 +300,7 @@ export function figure(look, kit, { h = 178, build = 1, ruler = true, cls = '' }
   line(`M${X(42)} 118C${X(60)} 140 ${X(66)} 156 ${X(62)} 168C${X(56)} 184 ${X(46)} 194 ${X(36)} 200`, low, 15 * Math.sqrt(w), up);
   // 몸통
   const torso = `M${X(-13)} 96C${X(-30)} 99 ${X(-46)} 102 ${X(-50)} 118L${X(-61)} 146L${X(-43)} 156L${X(-37)} 142C${X(-35)} 172 ${X(-36)} 196 ${X(-36)} 216Q${X(0)} 224 ${X(36)} 216C${X(36)} 196 ${X(35)} 172 ${X(37)} 142L${X(43)} 156L${X(61)} 146L${X(50)} 118C${X(46)} 102 ${X(30)} 99 ${X(13)} 96L${X(0)} 112Z`;
+  path(`M${X(-15)} 92L${X(0)} 115L${X(15)} 92Z`, low, up);
   const f = cloth(up, torso, kit, [X(-40), 96, 80 * w, 124], `crf${id}`);
   path(`M${X(14)} 96C${X(24)} 130 ${X(24)} 180 ${X(16)} 224L${X(64)} 224L${X(64)} 96Z`, PAINT.ink, f, { opacity: 0.16 });
   line(`M${X(-13)} 96L${X(0)} 113L${X(13)} 96`, c2, 4, up);
@@ -393,3 +395,50 @@ export function signature(name) {
 /** 색 견본에 쓰는 색 */
 export const swatch = { skin: (i) => SKIN[i], hairCol: (i) => HAIR[i], boots: (i) => BOOTS[i] };
 export { PAINT };
+
+/**
+ * 경기 쪽(로딩 화면 · HUD)이 구단의 문장과 일반 선수의 얼굴을 그리는 이음매. career.js 가 ui.clubArt 로 건다 (docs/career/HOOKUP.md U절).
+ * HUD 의 얼굴 칸은 캔버스라 SVG 를 바로 그리지 못한다: 킥오프 때 열 사람의 흉상을 그림으로 구워 두고(warm) 칸에 옮겨 그린다(paint).
+ */
+const faces = new Map();                           // 선수 id → 구운 흉상
+export const clubArt = Object.freeze({
+  /** 구단 id → 문장을 부모의 맨 앞에 단다. 구단이 아니면 거짓 */
+  crest(id, parent) {
+    const c = getClub(id);
+    if (c) parent.prepend(crest(c, 'cr-load-crest'));
+    return !!c;
+  },
+  /** 경기 설정의 열 사람. 앞 경기의 것은 버린다 → Promise (실패한 얼굴은 빠질 뿐이다) */
+  warm(config) {
+    faces.clear();
+    const jobs = [];
+    for (const side of [config.home, config.away]) {
+      const kit = kitOf(getClub(side.id));
+      for (const def of side.lineup) {
+        if (!def.look) continue;
+        const svg = bust(def.look, kit, { build: def.build });
+        svg.setAttribute('width', '240');
+        svg.setAttribute('height', '264');
+        const im = new Image();
+        im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+        jobs.push(im.decode().then(() => faces.set(def.id, im), () => {}));
+      }
+    }
+    return Promise.all(jobs);
+  },
+  /** 정의의 얼굴을 캔버스에 그린다 (팀 색 바탕 + 흉상 + 테). 구워 둔 것이 없으면 아무것도 하지 않는다 */
+  paint(canvas, def, team) {
+    const im = def && faces.get(def.id);
+    const g = im && canvas.getContext('2d');
+    if (!g) return;
+    const { width: W, height: H } = canvas;
+    const c = (team && team.colors) || {};
+    const c1 = c.primary || PAINT.ghost;
+    g.fillStyle = mix(c1, luma(c1) > 0.6 ? PAINT.ink : PAINT.white, 0.35);     // 옷과 바탕이 같은 색이 되지 않게
+    g.fillRect(0, 0, W, H);
+    g.drawImage(im, W * -0.05, H * 0.02, W * 1.1, W * 1.21);
+    g.strokeStyle = c1;
+    g.lineWidth = Math.max(2, W * 0.05);
+    g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);
+  },
+});

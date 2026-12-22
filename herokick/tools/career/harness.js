@@ -130,6 +130,7 @@ function match(intent) {
   }).then((v) => v || null);
 }
 
+cr.slots = async () => (await (await import('../../src/core/store_wire.js')).gameStore(ctx)).store.slots();
 let stateNow = null;
 const { loadCareer } = await import('../../src/ui/career.js').then((m) => ({ loadCareer: m.careerState }));
 cr.stateOf = () => { stateNow = loadCareer(ctx); return stateNow; };

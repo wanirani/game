@@ -1,10 +1,10 @@
 // src/ui/screens/career_league.js — '리그' 탭: 순위표, 일정, 득점 · 도움, 스카우트 보고서, 지난 기사 (docs/CAREER_SPEC.md 14장). 담당 ui.
 // 왼쪽 쪽 이름에 머물면 오른쪽이 바로 바뀐다(결정이 필요 없다). params = { state, page } → 'back' | 'tab.*' | { act: 'news', index }
 
-import { t } from '../text.js';
+import { t, clean } from '../text.js';
 import { el, frame, plate, hints, meter } from '../kitx.js';
 import { crest } from '../career_art.js';
-import { getClub } from '../../data/career/leagues.js';
+import { getClub, leagueOfTier, clubsOf } from '../../data/career/leagues.js';
 import { standings, calendar, leaders } from '../../career/season.js';
 import { scoutReport } from '../../career/transfer.js';
 import { renderArticle } from '../../career/news.js';
@@ -66,6 +66,10 @@ function scout(box, st) {
   if (s.open) {
     row(t('career.scout.rep'), s.rep, s.repNeed, s.ready);
     row(t('career.scout.pop'), s.pop, s.popNeed, true);
+    // 지켜보는 팀들
+    const up = leagueOfTier(st.club.tier + 1)[0];
+    const rowBox = el('div', 'cr-scout-clubs', w);
+    for (const id of clubsOf(up.id)) { const c = getClub(id); const x = el('div', 'cr-scout-club', rowBox); x.appendChild(crest(c, 'cr-scout-crest')); el('span', null, x, c.nick); }
     const tips = el('div', 'cr-scout-tips', w);
     if (!s.ready) el('div', null, tips, t('career.scout.early'));
     el('div', null, tips, t('career.scout.title'));
@@ -103,7 +107,7 @@ export default function careerLeague(ui, { state: st, page = 'table' }) {
         const b = el('button', 'cr-clip-i cr-clip-' + r.fmt.toLowerCase(), list);
         b.type = 'button';
         el('span', 'cr-clip-p', b, `${r.paper}, ${t('career.hub.season', { n: r.season })}`);
-        el('span', 'cr-clip-h', b, r.head);
+        el('span', 'cr-clip-h', b, clean(r.head));
         kit.item(b, { key: 'n.' + index, value: { act: 'news', index } });
       }
       show(page);

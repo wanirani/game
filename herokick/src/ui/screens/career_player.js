@@ -112,7 +112,7 @@ export function careerLook(ui, { state: st }) {
   const m = st.me;
   const look = { ...m.look };
   return ui.screen({
-    name: 'career_look', cls: 'cr-scr cr-make cr-make-5 cr-soft-in', back: null, focusKey: 'skin',
+    name: 'career_look', cls: 'cr-scr cr-make cr-make-5 cr-soft-in', back: false, focusKey: 'skin',
     build(panel, kit) {
       frame(ui, kit, { title: t('career.me.look'), sub: m.name, chips: [['coin', num(st.wallet.coin)]] });
       const body = el('div', 'cr-make-body', panel);
@@ -133,7 +133,7 @@ export function careerLook(ui, { state: st }) {
       button(kit, foot, t('common.back'), { key: 'cancel', value: false, sfx: 'ui_back' });
       const done = () => { if (cost() > st.wallet.coin) { cue(ui, 'bad'); return undefined; } return { look }; };
       button(kit, foot, t('career.me.look.ok'), { key: 'done', main: true, onActivate: done, sfx: 'ui_start' });
-      navKeys(ui, kit, { back: () => { cue(ui, 'move'); kit.close(false); }, next: () => { const v = done(); if (v) { cue(ui, 'ok'); kit.close(v); } } });
+      navKeys(ui, kit, { next: () => { const v = done(); if (v) { cue(ui, 'ok'); kit.close(v); } } });
       paint();
     },
   }).then((v) => v || null);

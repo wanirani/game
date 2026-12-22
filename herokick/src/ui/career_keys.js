@@ -4,7 +4,7 @@
 
 import { el } from './hud.js';
 import { t } from './text.js';
-import { cue } from './kitx.js';
+import { cue, navKeys, hints } from './kitx.js';
 
 const LEAD = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 const VOW = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
@@ -109,7 +109,8 @@ export function keysScreen(ui, { value = '', title, max = 8, latin = false, only
         b.type = 'button';
         kit.item(b, { key, onActivate: () => { act(); return undefined; } });
       }
-      // 진짜 키보드로도 적을 수 있다 (영문만 — 한글은 이름 칸의 입력기로)
+      navKeys(ui, kit, { alt: erase });
+      hints(ui, kit, [['alt', t('career.keys.erase')]]);
       paint();
     },
   }).then((v) => (v && typeof v === 'object' ? v.text : null));

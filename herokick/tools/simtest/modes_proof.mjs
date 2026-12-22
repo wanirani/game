@@ -4,7 +4,8 @@
 //       새 저장 객체로 다시 읽어(새로 고침 흉내) 같은지, 다시 읽은 컵으로 이어 가는지. 같은 시드면 같은 대진 · 같은 결과.
 //   (2) 드림팀: 올바른 편성 하나와 틀린 편성(같은 영웅 둘 · 골키퍼 둘 · 주장 없음 …)의 막는 이유, 저장 · 읽기 · 지우기,
 //       드림팀으로 화면 없는 경기 한 판.
-//   (3) 수련: 과제 10개마다 장면을 놓고, 시범 입력(createDemo)으로 통과 · 아무것도 안 하면 실패. 기록 저장.
+//   (3) 수련: 과제 10개마다 장면을 놓고, 시범 입력(createDemo)으로 두 조작 방식 모두 통과 · 아무것도 안 하면 실패. 기록 저장.
+//       글(data/text_practice.js)은 방식 · 장치마다 단추 칩이 비지 않는지. 사람 흉내(반응 0.2~0.3초, 때와 방향의 오차)로 과제를 깰 수 있는지.
 // --quick 은 (1)의 같은 시드 다시 돌리기를 결과 비교 대신 대진 비교만 한다.
 import { loadData, listTeams, getTeam, BALANCE } from '../../src/data/index.js';
 import { checkMatch, checkEvent } from '../schema.mjs';
@@ -16,6 +17,8 @@ const T = await import('../../src/ui/tournament.js');
 const D = await import('../../src/ui/dreamteam.js');
 const P = await import('../../src/ui/practice.js');
 const { TEXT } = await import('../../src/ui/text.js');
+const { PRACTICE_TEXT } = await import('../../src/data/text_practice.js');
+const { capTable } = await import('../../src/ui/screens/help_body.js');
 
 const args = process.argv.slice(2);
 const QUICK = args.includes('--quick');
@@ -225,9 +228,12 @@ check('dream: delete', D.deleteDream(dsave, 1) && D.loadDream(createSave({ stora
 function runDrill(id, mode, opts = {}) {
   const home = opts.home || 'kor';
   // 경기와 같은 설정으로 돈다. opts.debug 면 cfg.debug 의 틱마다 불변식 검사(위반이면 step 이 던진다)도 켠다
+  // 시범은 사람이 고른 조작 방식으로 논다 (screens/practice.js drillSession) — opts.scheme 'football'(기본값) | 'classic'
+  const scheme = opts.scheme || 'football';
   const cfg = { ...P.drillConfig(id, { home, device: 'script', seed: opts.seed || 1 }), debug: !!opts.debug };
   const m = sim.createMatch(cfg);
-  const run = P.createDrillRun(id, { home });
+  m.cfg.controlScheme = scheme;
+  const run = P.createDrillRun(id, { home, scheme, device: opts.device || 'kb' });
   const demo = P.createDemo(id);
   let steps = 0; let schemaErr = 0;
   while (run.status === 'running' && steps < 80000) {
@@ -240,11 +246,29 @@ function runDrill(id, mode, opts = {}) {
   return { run, m, steps, schemaErr };
 }
 
+const SCHEMES = ['football', 'classic'];
+const DEVICES = ['kb', 'pad', 'touch'];
+/** 과제의 글: 이름 · 설명 · 목표 · 한 줄 안내가 있고, 그 방식 · 장치에 없는 단추를 누르라고 하지 않는가 → 틀린 것들 */
+function drillTextProblems(id) {
+  const keys = P.drillKeys(id);
+  const bad = [];
+  for (const scheme of SCHEMES) for (const device of DEVICES) {
+    const caps = capTable(scheme, device);
+    caps.CMOD = device === 'kb' ? caps.CURL.slice(1) : [];      // screens/practice.js handsOf 와 같다
+    for (const k of [keys.name, keys.desc, ...Object.values(keys.goals), ...Object.values(keys.how)]) {
+      const s = [`${k}.${device}.${scheme}`, `${k}.${device}`, `${k}.${scheme}`, k].map((x) => PRACTICE_TEXT[x]).find((x) => typeof x === 'string');
+      if (!s) { bad.push(`${k} 없음`); continue; }
+      for (const [, name] of s.matchAll(/\{(\w+)\}/g)) if (!(caps[name] || [])[0] || caps[name][0] === '-') bad.push(`${scheme}/${device} ${k} {${name}}`);
+    }
+  }
+  return bad;
+}
+
 const psave = createSave({ storage: memStorage() });
 for (const d of P.DRILLS) {
-  const keys = P.drillKeys(d.id);
-  const textOk = [keys.name, keys.desc, ...Object.values(keys.goals)].every((k) => typeof TEXT[k] === 'string');
+  const textBad = drillTextProblems(d.id);
   const pass = runDrill(d.id, 'demo');
+  const classic = runDrill(d.id, 'demo', { scheme: 'classic' });
   const idle = runDrill(d.id, 'idle');
   let dbg;
   try { dbg = runDrill(d.id, 'demo', { debug: true }).run.status; } catch (e) { dbg = 'threw ' + e.message; }
@@ -253,8 +277,8 @@ for (const d of P.DRILLS) {
   const rec = P.recordDrill(psave, pass.run);
   P.recordDrill(psave, idle.run);
   check(`practice ${String(d.n).padStart(2)} ${d.id.padEnd(7)}: demo passes, idle fails`,
-    pass.run.status === 'passed' && idle.run.status === 'failed' && textOk && rec.newBest && pass.schemaErr + idle.schemaErr === 0 && idle.run.ticks >= idle.run.limit && dbg === 'passed',
-    `demo ${(pass.run.ticks / 60).toFixed(1)}s (debug ${dbg}) [${pg.goals.map((g) => g.id + ' ' + g.shown + '/' + g.need).join(', ')}]  idle ${ig.done}/${ig.total} goals at ${(idle.run.ticks / 60).toFixed(0)}s, served ${idle.run.served}`);
+    pass.run.status === 'passed' && classic.run.status === 'passed' && idle.run.status === 'failed' && textBad.length === 0 && rec.newBest && pass.schemaErr + idle.schemaErr === 0 && idle.run.ticks >= idle.run.limit && dbg === 'passed',
+    `${textBad.slice(0, 3).join(', ')}demo football ${(pass.run.ticks / 60).toFixed(1)}s, classic ${classic.run.status === 'passed' ? (classic.run.ticks / 60).toFixed(1) + 's' : 'failed'} (debug ${dbg}) [${pg.goals.map((g) => g.id + ' ' + g.shown + '/' + g.need).join(', ')}]  idle ${ig.done}/${ig.total} goals at ${(idle.run.ticks / 60).toFixed(0)}s, served ${idle.run.served}`);
 }
 {
   const recs = P.loadPracticeRecords(psave);
@@ -274,15 +298,232 @@ for (const d of P.DRILLS) {
   const r2 = runDrill('shot', 'demo', { home: D.toTeam(valid) });
   check('practice: drill with a dream team', r2.run.status === 'passed');
 }
-// 다른 나라 팀으로도 시범이 통한다 (시드 2)
+// 다른 나라 팀으로도 시범이 통한다 (시드 2, 두 조작 방식)
 {
   const bad = [];
   for (const t of listTeams()) {
     if (t.id === 'kor') continue;
-    for (const d of P.DRILLS) { const r = runDrill(d.id, 'demo', { home: t.id, seed: 2 }); if (r.run.status !== 'passed') bad.push(t.id + ':' + d.id); }
+    for (const scheme of SCHEMES) for (const d of P.DRILLS) {
+      const r = runDrill(d.id, 'demo', { home: t.id, seed: 2, scheme });
+      if (r.run.status !== 'passed') bad.push(`${t.id}:${d.id}/${scheme}`);
+    }
   }
-  check('practice: demos pass for all 8 national teams', bad.length === 0, bad.join(' '));
+  check('practice: demos pass for all 8 national teams in both schemes', bad.length === 0, bad.join(' '));
+  const slide = runDrill('tackle', 'demo', { device: 'touch' });
+  check('practice: tackle demo without a slide button (football touch)', slide.run.status === 'passed', `${(slide.run.ticks / 60).toFixed(1)}s`);
 }
+
+// 사람 흉내: 시범처럼 딱 맞게 누르지 않는다. 장면을 보고 0.2~0.3초 뒤에 움직이고, 누르는 때는 3~6틱(표준편차) 어긋나고, 키보드는 화면의
+// 8방향으로만 민다. 화면의 한 줄 안내(practice.how.*)가 시키는 것만 한다. 손마다 시드 넷 중 셋은 제한 시간 안에 깨야 한다.
+{
+  const HANDS = [['football', 'kb'], ['football', 'touch'], ['classic', 'kb'], ['classic', 'pad']];
+  const SEEDS = 4;
+  const YAW = ((BALANCE.camera.views.diagonal.yawDeg || 0) * Math.PI) / 180;
+  const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+  function randomOf(seed) {
+    let s = seed >>> 0;
+    const u = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    return { u, i: (a, b) => a + Math.floor(u() * (b - a + 1)), g: (sd) => sd * Math.sqrt(-2 * Math.log(Math.max(1e-9, u()))) * Math.cos(2 * Math.PI * u()) };
+  }
+
+  /** 두 손: press(단추, 틱) · stick(세계 방향) → 그 방식 · 장치의 입력 기록 */
+  function handsOf(scheme, device, r) {
+    const fb = scheme === 'football';
+    const keys = { A: 'a', B: 'b', C: 'c', S: 's', LOB: 'lob', THR: 'through', HIT: fb ? 'b' : 'a', SLIDE: fb ? 'lob' : 'b' };
+    const caps = capTable(scheme, device);
+    const down = new Map();
+    let mx = 0; let mz = 0; let sprint = false; let mod = null;
+    return {
+      device,
+      has: (n) => (n === 'LOB' || n === 'THR' ? device !== 'touch' : true) && caps[n].length > 0,     // 터치의 로빙은 A 를 길게
+      press(n, ticks) { const k = keys[n]; if (!down.has(k)) down.set(k, ticks); },
+      release(n) { down.delete(keys[n]); },
+      swipe() { mod = 'curl'; },
+      stick(x, z, run = false) {
+        sprint = run;
+        if (!x && !z) { mx = 0; mz = 0; return; }
+        let a = Math.atan2(z, x) - YAW;
+        a = device === 'kb' ? Math.round(a / (Math.PI / 4)) * (Math.PI / 4) : a + r.g(0.09);
+        const len = device === 'touch' && !run ? 0.8 : 1;
+        mx = Math.cos(a + YAW) * len; mz = Math.sin(a + YAW) * len;
+      },
+      input() {
+        const c = { ...sim.neutralInput(), mx, mz, sprint, shotMod: mod };
+        mod = null;
+        for (const [k, n] of [...down]) { c[k] = true; if (n <= 1) down.delete(k); else down.set(k, n - 1); }
+        return c;
+      },
+    };
+  }
+
+  const wait = function* (n) { for (let i = 0; i < n; i++) yield; };
+  const go = (h, me, t, run) => h.stick(t.x - me.x, t.z - me.z, run);
+  /** 패스하면 받는 동료를 조종하게 된다: 반응한 뒤 공이 떨어질 자리(뜬 공) · 공 바로 앞(구르는 공)으로 간다 */
+  const meetBall = function* (s, h, r) {
+    yield* wait(r.i(12, 18));
+    for (let i = 0, next = 0; i < 200 && s.live() && s.m.ball.mode === 'free'; i++) {
+      if (i >= next) {
+        next = i + r.i(6, 10);
+        const b = s.m.ball; const me = s.me();
+        const fall = b.y > 0.6 ? (b.vy + Math.sqrt(b.vy * b.vy + 19.6 * b.y)) / 9.8 : 0.15;
+        const at = { x: b.x + b.vx * fall * 0.93 + r.g(0.5), z: b.z + b.vz * fall * 0.93 + r.g(0.5) };
+        if (far(at, me) < 0.7) h.stick(0, 0); else go(h, me, at, far(at, me) > 3);
+      }
+      yield;
+    }
+    h.stick(0, 0);
+  };
+  /** 과제마다 사람의 순서 (yield 한 번 = 한 틱). s = { m, run, me(), foe(), live(), done(목표) } */
+  const PLAY = {
+    *move(s, h, r) { let d = 1; for (;;) { h.stick(d, 0, true); yield* wait(r.i(55, 95)); d = -d; } },
+    *pass(s, h, r) {
+      for (let k = 0; ; k++) {
+        while (!s.live() || !s.me().hasBall) yield;
+        yield* wait(r.i(12, 18));
+        const me = s.me();
+        if (!me.hasBall) continue;
+        const long = s.done('short');
+        const to = s.m.players.filter((p) => p.team === 0 && !p.isGK && p.id !== me.id).sort((a, b) => far(a, me) - far(b, me))[long ? 2 : 0];
+        go(h, me, to);
+        yield* wait(r.i(5, 12));
+        const n = !long || (h.has('THR') && k % 2) ? r.i(4, 10) : r.i(15, 40);
+        if (long && h.device === 'touch') { yield* wait(BALANCE.input.touch.lobHoldTicks); h.press('LOB', n - BALANCE.input.touch.lobHoldTicks + 1); }      // A 를 길게 = 로빙 (ui/touch.js)
+        else h.press(!long ? 'A' : h.has('THR') && k % 2 ? 'THR' : h.has('LOB') ? 'LOB' : 'A', n);
+        yield* wait(n + r.i(6, 16));
+        h.stick(0, 0);
+        yield* meetBall(s, h, r);
+        yield* wait(12);
+      }
+    },
+    *shot(s, h, r, curl = false) {
+      for (;;) {
+        while (!s.live() || !s.me().hasBall) yield;
+        yield* wait(r.i(12, 18));
+        if (!s.me().hasBall) continue;
+        h.press('B', 1e9);
+        for (let i = 0; i < 30 && s.me().state !== 'charge'; i++) yield;
+        const at = Math.max(8, Math.round((s.me().pf + s.me().pt) / 2 + r.g(curl ? 4 : 3)));      // 금빛 구간의 한가운데를 노린다
+        for (let i = 0; i < 70 && s.me().state === 'charge' && s.me().stateTick < at; i++) yield;
+        if (curl) { if (h.device === 'touch') h.swipe(); else h.press('C', r.i(4, 8)); yield* wait(6); }
+        h.release('B');
+        yield* wait(60);
+      }
+    },
+    *curve(s, h, r) { yield* PLAY.shot(s, h, r, true); },
+    *aerial(s, h, r) {
+      let served = -1;
+      for (;;) {
+        while (!s.live() || s.run.served === served) yield;
+        served = s.run.served;
+        const lead = 10 + r.g(6);
+        for (let i = 0; i < 200 && s.live() && s.run.served === served && s.m.ball.mode === 'free'; i++) {
+          const b = s.m.ball; const me = s.me();
+          const v2 = b.vx * b.vx + b.vz * b.vz;
+          const eta = v2 > 1 ? (((me.x - b.x) * b.vx + (me.z - b.z) * b.vz) / v2) * 60 : -1;
+          if (eta >= 0 && eta <= lead) { h.press('B', r.i(4, 9)); break; }
+          yield;
+        }
+        yield* wait(20);
+      }
+    },
+    *combo(s, h, r) {
+      for (;;) {
+        while (!s.live()) yield;
+        yield* wait(r.i(12, 18));
+        for (let i = 0; i < 40 && s.live() && far(s.foe(), s.me()) > 1.35; i++) { go(h, s.me(), s.foe()); yield* wait(r.i(5, 9)); }
+        const beat = r.i(9, 14);
+        for (let i = 0; i < 4 && s.live(); i++) { go(h, s.me(), s.foe()); h.press('HIT', r.i(3, 6)); yield* wait(beat + r.i(-2, 2)); }
+        h.stick(0, 0);
+        yield* wait(r.i(15, 30));
+      }
+    },
+    *tackle(s, h, r) {
+      for (;;) {
+        while (!s.live()) yield;
+        yield* wait(r.i(12, 18));
+        const { served } = s.run;
+        const barge = s.done('tackle');
+        const key = !barge && h.has('SLIDE') ? 'SLIDE' : 'HIT';
+        const near = barge ? 1.6 + 1.4 * r.u() : key === 'SLIDE' ? 1.8 + 1.4 * r.u() : 0.9 + 0.5 * r.u();
+        for (let i = 0; i < 400 && s.live() && s.run.served === served; i++) {
+          if (i % 9 === 0) go(h, s.me(), s.foe(), barge);
+          if (far(s.foe(), s.me()) < near) { h.press(key, r.i(4, 9)); break; }
+          yield;
+        }
+        yield* wait(r.i(30, 50));
+        h.stick(0, 0);
+        yield* wait(20);
+      }
+    },
+    *dodge(s, h, r) {
+      let served = -1; let near = 0; let used = false; let until = -1; let cool = 0;
+      for (;;) {
+        yield;
+        const me = s.me();
+        for (const e of s.m.events) if (e.type === 'perfectDodge' && e.by === me.id) { until = s.m.tick + BALANCE.combat.perfectDodge.counterTicks; cool = r.i(12, 18); }
+        cool -= 1;
+        if (s.m.tick < until && !me.hasBall) {
+          const foe = s.m.players.filter((p) => p.team === 1 && !p.isGK && p.state !== 'down').sort((a, b) => far(a, me) - far(b, me))[0];
+          if (cool <= 0) { go(h, me, foe); if (far(foe, me) < 1.5) { h.press('HIT', 4); cool = r.i(8, 12); } }
+          continue;
+        }
+        if (!s.live()) continue;
+        if (s.run.served !== served) { served = s.run.served; near = 2.3 + r.g(0.45); used = false; h.stick(0, 0); }
+        if (!used && far(s.foe(), me) < near) { h.press('C', r.i(4, 9)); used = true; }
+      }
+    },
+    *special(s, h, r) {
+      for (;;) {
+        while (!s.live()) yield;
+        yield* wait(r.i(12, 18));
+        h.stick(P.nextGoal(s.run) === 'spDefense' ? 0 : 1, 0);
+        yield* wait(5);
+        h.press('S', r.i(4, 10));
+        yield* wait(r.i(70, 120));
+      }
+    },
+    *clash(s, h, r) {
+      let ring = null; let off = 0; let gap = 0;
+      for (;;) {
+        yield;
+        const pr = s.m.prompt;
+        if (pr && pr.team === 0 && pr.pressed < 0) {
+          if (ring !== pr.start) { ring = pr.start; off = r.g(5); }
+          if (pr.ideal - s.m.simTick <= 1 + off) h.press('S', 5);
+        } else if (s.m.clash && s.m.clash.stage === 'struggle' && (gap -= 1) <= 0) { h.press('S', 3); gap = r.i(6, 9); }
+      }
+    },
+  };
+
+  function humanRun(id, scheme, device, seed) {
+    const m = sim.createMatch(P.drillConfig(id, { home: 'kor', device: device === 'touch' ? 'touch' : 'kb', seed }));
+    m.cfg.controlScheme = scheme;
+    const run = P.createDrillRun(id, { home: 'kor', scheme, device });
+    const r = randomOf(seed * 7919 + 13);
+    const h = handsOf(scheme, device, r);
+    const s = {
+      m, run, me: () => m.players[m.teams[0].ctrl], foe: () => m.players[run.mem.victim],
+      live: () => run.stage === 'live' && m.phase === 'play' && run.since > 1,
+      done: (g) => { const x = run.goals.find((y) => y.id === g); return x.n >= x.need; },
+    };
+    const play = PLAY[id](s, h, r);
+    for (let k = 0; run.status === 'running' && k < 40000; k++) { play.next(); sim.step(m, [h.input()]); P.drillTick(run, m, sim); }
+    return run;
+  }
+
+  for (const d of P.DRILLS) {
+    const parts = []; let ok = true;
+    for (const [scheme, device] of HANDS) {
+      const runs = Array.from({ length: SEEDS }, (_, i) => humanRun(d.id, scheme, device, i + 1));
+      const n = runs.filter((x) => x.status === 'passed').length;
+      if (n < SEEDS - 1) ok = false;
+      parts.push(`${scheme}/${device} ${n}/${SEEDS} max ${Math.round(Math.max(...runs.map((x) => x.ticks)) / 60)}s`);
+    }
+    check(`practice ${String(d.n).padStart(2)} ${d.id.padEnd(7)}: a person can clear it (limit ${d.limitSec}s)`, ok, parts.join(', '));
+  }
+}
+
 // 자유 연습: 허수아비가 공을 가지면 30틱 뒤 사람에게 돌려준다
 {
   const m = sim.createMatch({ ...P.practiceConfig({ dummy: 'still', device: 'script' }), debug: true });

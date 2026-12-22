@@ -40,6 +40,8 @@ export default function careerSign(ui, { me, sign, canBack = true, stop = false,
       const ht = el('div', 'cr-contract-ht', head);
       el('div', 'cr-contract-club', ht, clubName(club));
       el('div', 'cr-contract-title', ht, t('career.sign.' + sign.kind));
+      const pic = paintClub(el('div', 'cr-contract-pic', head), club);
+      pic.appendChild(bust(me.look, kitOf(null), { build: buildOf(me.h, me.w) }));
       const terms = el('div', 'cr-terms', paper);
       const rows = [
         ['career.sign.wage', t('career.sign.wage.v', { n: num(sign.wage * sign.games), w: num(sign.wage) })],

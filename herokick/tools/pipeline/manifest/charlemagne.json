@@ -36,7 +36,7 @@
     "budgetKB": 600,
     "tris": 13746,
     "candidate": "tools/pipeline/.work/charlemagne/charlemagne.packed.glb",
-    "result": "new"
+    "result": "same"
    },
    "views4": "tools/pipeline/.work/charlemagne/views4.png"
   },

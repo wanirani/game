@@ -3,15 +3,19 @@
 //   runPractice(ui)           : 과제 10개 + 자유 연습 목록 → 설명 · 목표 · 최고 기록 → 시작 | 시범 보기 → Intent | null
 //   afterPractice(ui, s, it)  : 과제 결과(통과 · 시간 초과 · 새 최고 기록) → 다시 하기 | 다음 과제 | 과제 목록 → Intent
 //   drillSession(ui, it, sim) : 경기 장면의 고리(ui.matchHook) — 매 sim.step 뒤 drillTick · freeTick, 끝나면 경기를 닫는다.
-//                               경기 위의 과제 판(남은 시간 · 목표 셈)을 #hk-hud 에 그린다.
+//                               경기 위의 과제 판(남은 시간 · 목표 셈 · 지금 할 일 한 줄)을 #hk-hud 에 그린다.
 //   default(ui, params)       : 한 화면. params.mode = 'list' (기본) | 'result'
 
-import { t, tk, keyDevice, clean } from '../text.js';
+import { t, addText, keyDevice, clean } from '../text.js';
 import * as P from '../practice.js';
 import * as D from '../dreamteam.js';
 import { el } from '../hud.js';
 import { humanDevice, dreamSlotOf, runFlow } from '../flow.js';
 import { ballRow } from './ballpick.js';
+import { capTable } from './help_body.js';
+import { PRACTICE_TEXT } from '../../data/text_practice.js';
+
+addText(PRACTICE_TEXT);
 
 const END_DELAY_TICKS = 90;           // 통과 · 실패 알림을 보여 주고 경기를 닫기까지
 const DUMMIES = ['still', 'defend', 'attack'];
@@ -28,8 +32,60 @@ function teamValue(ctx, value) {
   try { ctx.data.getTeam(value); return value; } catch { return 'kor'; }
 }
 
-function goalText(g) {
-  const name = t(g.key);
+// ── 과제의 글: 지금 조작 방식 · 장치의 단추로 ─────────────────────────────────────
+
+/** 지금 사람이 쥔 것 → { scheme, device, caps }. 단추 이름은 늘 쓰고 있는 배치에서 온다 (바꾼 단추도 그대로) */
+function handsOf(ctx) {
+  const input = ctx.input || {};
+  const scheme = input.scheme === 'football' ? 'football' : 'classic';
+  const device = humanDevice(ctx) === 'touch' ? 'touch' : keyDevice(ctx);
+  const caps = capTable(scheme, device, input.bindings);
+  caps.CMOD = device === 'kb' ? caps.CURL.slice(1) : [];      // 슛 단추와 함께 누르는 감아차기 단추 (있는 배치만)
+  return { scheme, device, caps };
+}
+
+/** 열쇠.<장치>.<방식> → .<장치> → .<방식> → 열쇠 가운데 처음 있는 글 (data/text_practice.js 머리말) */
+function pick(key, hands) {
+  for (const k of [`${key}.${hands.device}.${hands.scheme}`, `${key}.${hands.device}`, `${key}.${hands.scheme}`, key]) { const s = t(k); if (s !== k) return s; }
+  return key;
+}
+
+const JOSA = [['을', '를'], ['은', '는'], ['이나', '나'], ['으로', '로']];
+const JOSA_AT = /^(을|를|은|는|이나|나|으로|로)(?=[\s,.]|$)/;
+
+/** 이름의 끝소리에 맞는 조사 (L을 · A를 · 방향키로 · 왼쪽 스틱으로). 글자 · 숫자는 한국어로 읽은 소리를 따른다 */
+function josa(name, word) {
+  const pair = JOSA.find((x) => x.includes(word));
+  const ch = String(name).slice(-1);
+  const code = ch.charCodeAt(0) - 0xAC00;
+  let tail = 0;                                  // 0 받침 없음 · 1 ㄹ · 2 그 밖
+  if (code >= 0 && code < 11172) { const k = code % 28; tail = k === 0 ? 0 : k === 8 ? 1 : 2; }
+  else if (String(name).length === 1 || /^(Num |[A-Z]+$)/.test(name)) tail = 'LR178'.includes(ch) ? 1 : 'MN036'.includes(ch) ? 2 : 0;
+  return pair[tail === 0 || (tail === 1 && pair[1] === '로') ? 1 : 0];
+}
+
+// 글줄 속의 칩: 크기는 둘레 글자를 따른다 (kit.css 의 .ui-cap 은 아래 안내 띠의 크기라 글줄에서는 줄 높이를 벌린다)
+const CAP_INLINE = 'height:1.45em;min-width:1.45em;padding:0 .4em;margin:0 .15em 0 0;font-size:.95em;vertical-align:baseline;box-shadow:0 .12em 0 var(--kit-sky);';
+
+/** 글을 box 에 쓴다: {이름} 은 단추 칩, 칩 뒤의 조사는 그 단추 이름에 맞춘다. look = 칩의 덧 꾸밈 (밝은 판 위에서는 어두운 칩) */
+function writeKeys(box, text, hands, look = '') {
+  box.textContent = '';
+  let last = '';
+  for (const part of text.split(/(\{\w+\})/)) {
+    const m = /^\{(\w+)\}$/.exec(part);
+    if (m) {
+      last = (hands.caps[m[1]] || [])[0] || '';
+      const cap = el('span', 'ui-cap', box, last || '-');
+      cap.style.cssText = CAP_INLINE + look;
+    } else if (part) {
+      box.append(last ? part.replace(JOSA_AT, (w) => josa(last, w)) : part);
+      last = '';
+    }
+  }
+}
+
+function goalText(g, hands) {
+  const name = pick(g.key, hands);
   if (g.need <= 0) return { name, count: t('practice.skip') };
   return { name, count: t(g.unit === 'm' ? 'practice.countM' : 'practice.count', { n: g.shown, need: g.need }) };
 }
@@ -41,19 +97,21 @@ function drillTitle(id) {
 
 // ── 목록 ─────────────────────────────────────────────────────────────────────
 
-function renderDrill(kit, box, id, records, device) {
+function renderDrill(kit, box, id, records, hands) {
   box.textContent = '';
   const d = P.getDrill(id);
   const keys = P.drillKeys(id);
   const head = kit.el('div', 'ui-detail-head', box);
   kit.el('span', 'ui-detail-name', head, t(keys.name));
   kit.el('span', 'ui-tag', head, t('practice.limit', { s: d.limitSec }));
-  kit.el('div', 'ui-detail-desc', box, tk(keys.desc, device));
+  const desc = kit.el('div', 'ui-detail-desc', box);
+  desc.style.lineHeight = '1.7';
+  writeKeys(desc, pick(keys.desc, hands), hands, 'background:var(--kit-ink);color:var(--kit-white);box-shadow:none;');
   kit.el('div', 'ui-detail-label', box, t('practice.goals'));
   const goals = kit.el('div', 'ui-goal-list', box);
   for (const g of d.goals) {
     const row = kit.el('div', 'ui-goal', goals);
-    kit.el('span', 'ui-goal-name', row, t(keys.goals[g.id]));
+    kit.el('span', 'ui-goal-name', row, pick(keys.goals[g.id], hands));
     kit.el('span', 'ui-goal-count', row, t(g.unit === 'm' ? 'practice.countM' : 'practice.count', { n: 0, need: g.need }));
   }
   const line = P.recordLine(records[id]);
@@ -90,7 +148,7 @@ function listScreen(ui, params) {
   const showSel = (kit) => {
     if (!detail) return;
     if (sel === 'free') { renderFree(kit, detail, ui, teamValue(ctx, prefs.home)); freeBox.classList.remove('ui-hidden'); }
-    else { renderDrill(kit, detail, sel, records, keyDevice(ctx)); freeBox.classList.add('ui-hidden'); }
+    else { renderDrill(kit, detail, sel, records, handsOf(ctx)); freeBox.classList.add('ui-hidden'); }
     // 자유 연습에는 시범이 없다: 단추를 흐리게 (누르면 그 까닭을 알린다)
     if (demoBtn) demoBtn.classList.toggle('ui-dim', sel === 'free');
   };
@@ -140,6 +198,7 @@ function listScreen(ui, params) {
 function resultScreen(ui, params) {
   const run = params.run || P.createDrillRun(params.lesson || 'move');
   const prog = P.drillProgress(run);
+  const hands = handsOf(ui.ctx);
   const passed = run.status === 'passed';
   const idx = P.DRILLS.findIndex((d) => d.id === run.drill);
   const next = P.DRILLS[idx + 1];
@@ -163,7 +222,7 @@ function resultScreen(ui, params) {
       const goals = kit.el('div', 'ui-goal-list ui-goal-big', panel);
       for (const g of prog.goals) {
         const row = kit.el('div', 'ui-goal' + (g.done ? ' ui-goal-done' : ''), goals);
-        const gt = goalText(g);
+        const gt = goalText(g, hands);
         kit.el('span', 'ui-goal-name', row, gt.name);
         kit.el('span', 'ui-goal-count', row, gt.count);
       }
@@ -176,12 +235,12 @@ function resultScreen(ui, params) {
 
 // ── 경기 위의 과제 판 ────────────────────────────────────────────────────────
 
-function mountPanel(host, session, device) {
+function mountPanel(host, session, hands) {
   const root = el('div', 'ui-drill', host);
   const head = el('div', 'ui-drill-head', root);
   const title = el('span', 'ui-drill-title', head, session.lesson ? drillTitle(session.lesson) : t('practice.free'));
   if (session.demo) el('span', 'ui-tag ui-tag-captain', head, t('practice.hudDemo'));
-  const v = { root, title, rows: [], time: null, fill: null, foot: null };
+  const v = { root, title, rows: [], time: null, fill: null, how: null, foot: null };
   if (session.lesson) {
     v.time = el('div', 'ui-drill-time', root);
     v.fill = el('div', 'ui-bar-fill', el('div', 'ui-bar ui-drill-bar', root));
@@ -190,11 +249,15 @@ function mountPanel(host, session, device) {
       const row = el('div', 'ui-drill-goal', list);
       v.rows.push({ row, name: el('span', 'ui-goal-name', row, ''), count: el('span', 'ui-goal-count', row, '') });
     }
+    // 지금 할 일 한 줄: 아직 남은 첫 목표를 어느 단추로 이루는가
+    v.how = el('div', 'ui-drill-how', root);
+    v.how.style.cssText = 'padding-top:var(--s6);border-top:1px solid rgba(255,255,255,.28);font-size:var(--f15);line-height:1.6;word-break:keep-all;';
   } else {
     const dummy = (session.config.practice && session.config.practice.dummy) || 'still';
     v.time = el('div', 'ui-drill-time', root, t('practice.hudFree', { dummy: t('practice.dummy.' + dummy) }));
   }
-  v.foot = el('div', 'ui-drill-foot', root, tk('practice.hudQuit', device));
+  v.foot = el('div', 'ui-drill-foot', root);
+  writeKeys(v.foot, pick('practice.hudQuit', hands), hands);
   return v;
 }
 
@@ -202,6 +265,8 @@ function mountPanel(host, session, device) {
  * 수련 경기의 고리 (ui.matchHook 이 부른다) → { begin, step, ended, dispose, paint, unpaint }.
  * 과제: 매 sim.step 뒤 drillTick(run, match, sim). 통과 · 실패가 나면 알림 띠를 띄우고 END_DELAY_TICKS 뒤 경기를 닫는다.
  * 자유 연습: freeTick (공 되돌리기). 끝나지 않는다 — 일시정지의 "메뉴로" 로 나간다. 시범: 'script' 장치에 createDemo 를 잇는다.
+ * 시범의 경기는 장면이 늘 'classic' 으로 연다(scenes/match.js withScheme). 대본(createDemo)은 cfg.controlScheme 을 보고 단추를 고르므로 어느
+ * 방식이든 되고, 과제 판의 한 줄은 사람이 고른 방식 · 장치의 단추로 쓴다 — 화면은 match 에 쓰지 않는다 (20.13절).
  */
 export function drillSession(ui, intent, sim) {
   const ctx = ui.ctx;
@@ -212,11 +277,25 @@ export function drillSession(ui, intent, sim) {
   let endAt = -1;
   let view = null;
   let painted = '';
-  const fresh = () => (lesson ? P.createDrillRun(lesson, { home }) : P.createFreeRun());
+  let hands = handsOf(ctx);
+  let bound = ctx.input && ctx.input.bindings;
+  const fresh = () => (lesson ? P.createDrillRun(lesson, { home, scheme: hands.scheme, device: hands.device }) : P.createFreeRun());
+  /** 조작 방식 · 장치 · 단추를 도중에 바꾸면(일시정지의 설정, 패드 잡기) 글과 판정을 맞춘다 */
+  const sync = () => {
+    const input = ctx.input || {};
+    const device = humanDevice(ctx) === 'touch' ? 'touch' : keyDevice(ctx);
+    if (device !== hands.device || (input.scheme === 'football') !== (hands.scheme === 'football') || input.bindings !== bound) {
+      hands = handsOf(ctx);
+      bound = input.bindings;
+      if (lesson) s.run.mem.noSlide = P.lacksSlide(hands.scheme, hands.device);
+      if (view) { view.root.remove(); view = null; }
+    }
+  };
   const s = {
     lesson, demo, config: intent.config, run: fresh(),
     begin(m) {
       match = m;
+      sync();
       s.run = fresh();
       endAt = -1;
       painted = '';
@@ -227,6 +306,7 @@ export function drillSession(ui, intent, sim) {
     },
     step(m) {
       match = m;
+      sync();
       if (!lesson) { P.freeTick(s.run, m, sim); return; }
       P.drillTick(s.run, m, sim);
       if (s.run.status !== 'running' && endAt < 0) {
@@ -243,7 +323,7 @@ export function drillSession(ui, intent, sim) {
       if (ui.drill === s) ui.drill = null;
     },
     paint(m, host) {
-      if (!view) { view = mountPanel(host, s, keyDevice(ctx)); painted = ''; }
+      if (!view) { view = mountPanel(host, s, hands); painted = ''; }
       if (!lesson) return;
       const p = P.drillProgress(s.run);
       const key = `${p.secondsLeft}|${p.goals.map((g) => g.shown).join(',')}`;
@@ -254,11 +334,14 @@ export function drillSession(ui, intent, sim) {
       p.goals.forEach((g, i) => {
         const r = view.rows[i];
         if (!r) return;
-        const gt = goalText(g);
+        const gt = goalText(g, hands);
         r.name.textContent = gt.name;
         r.count.textContent = gt.count;
         r.row.classList.toggle('ui-goal-done', g.done);
       });
+      const now = P.nextGoal(s.run);
+      view.how.hidden = !now;
+      if (now) writeKeys(view.how, pick(P.drillKeys(lesson).how[now], hands), hands);
     },
     unpaint() { if (view) { view.root.remove(); view = null; } },
   };

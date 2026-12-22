@@ -16,8 +16,6 @@ export function cue(ui, name) { const n = CUES[name]; if (n && ui.ctx.bus) ui.ct
 
 /** 움직임 줄이기 */
 export const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** 손가락으로 하는 사람인가 (안내 띠가 없다) */
-export const onTouch = (ui) => keyDevice(ui.ctx) === 'touch' || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches && keyDevice(ui.ctx) !== 'pad');
 
 /** css/career.css 를 한 번 건다 (sheets.js 의 묶음에 들어가면 이미 걸려 있어 그냥 지나간다) → Promise */
 let sheet = null;
@@ -53,14 +51,14 @@ export function navKeys(ui, kit, on) {
   const off = bus.on('menu:nav', (ev) => {
     if (!kit.root.isConnected) { off(); return; }
     if (!kit.alive()) return;
-    const dir = ev && ev.dir;
+    const dir = ev && (ev.dir === 'pause' ? 'back' : ev.dir);          // Esc 는 'pause' 로 온다 = 뒤로
     if (on.any && on.any(dir) === true) return;
     if (on[dir]) on[dir]();
   });
   return off;
 }
 
-const CAPS = { kb: { prev: 'Q', next: 'E', alt: 'Tab' }, pad: { prev: 'LB', next: 'RB', alt: 'Y' } };
+const CAPS = { kb: { prev: 'Q', next: 'E', alt: 'Tab', back: 'Esc' }, pad: { prev: 'LB', next: 'RB', alt: 'Y', back: 'B' } };
 /** 이 장치의 글쇠 이름 (터치는 null) */
 export function capOf(ui, dir) { const d = keyDevice(ui.ctx); return d === 'touch' ? null : (CAPS[d] || CAPS.kb)[dir] || null; }
 
@@ -70,7 +68,7 @@ export function soft(ui, parent, dir, label, cls) {
   b.type = 'button';
   b.tabIndex = -1;
   const cap = capOf(ui, dir);
-  if (cap) el('span', 'ui-cap' + (cap === 'Y' ? ' ui-cap-pad' : ''), b, cap);
+  if (cap) el('span', 'ui-cap' + (cap === 'Y' || cap === 'B' ? ' ui-cap-pad' : ''), b, cap);
   el('span', 'cr-soft-label', b, label);
   b.addEventListener('click', () => press(ui, dir));
   return b;
@@ -148,13 +146,6 @@ export function plate(parent, cls, title) {
 export function paintClub(node, club) {
   if (club) { node.style.setProperty('--c1', club.colors[0]); node.style.setProperty('--c2', club.colors[1]); node.style.setProperty('--ci', inkOn(club.colors[0])); }
   return node;
-}
-/** 문장 + 이름 */
-export function clubLine(parent, club, label, cls) {
-  const box = el('span', 'cr-club ' + (cls || ''), parent);
-  box.appendChild(crest(club, 'cr-club-crest'));
-  el('span', 'cr-club-name', box, label);
-  return box;
 }
 export const clubName = (c) => `${c.city} ${c.nick}`;
 

@@ -60,6 +60,9 @@ function weekly(host, a, me, club) {
   const tx = el('div', 'cr-weekly-body', row);
   for (const line of clean(a.body).split(/(?<=[.다"])\s+(?=[가-힣"])/).reduce((o, x) => { if (o.length && (o[o.length - 1] + x).length < 60) o[o.length - 1] += ' ' + x; else o.push(x); return o; }, [])) el('p', null, tx, line);
   el('p', 'cr-weekly-by', tx, t('career.news.by'));
+  const facts = el('div', 'cr-weekly-facts', tx);
+  el('b', null, facts, t('career.news.facts'));
+  for (const [k, v] of [['role', t('career.role.' + me.role)], ['foot', t('career.foot.' + me.foot)], ['body', `${me.h}cm ${me.w}kg`], ['no', t('career.sign.no.v', { n: me.no })]]) { const r = el('div', null, facts); el('span', null, r, t('career.news.f.' + k)); el('span', null, r, v); }
   const side = el('div', 'cr-weekly-side', grid);
   el('div', 'cr-weekly-sideh', side, t('career.news.town'));
   for (const [i, x] of a.side.entries()) { const ad = el('div', 'cr-ad cr-ad-' + i, side); el('b', null, ad, clean(x)); el('span', null, ad, t('career.news.ad.' + i)); }

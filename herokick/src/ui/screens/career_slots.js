@@ -1,8 +1,8 @@
 // src/ui/screens/career_slots.js — 도전 모드의 문: 저장 칸 셋 (docs/CAREER_SPEC.md 13.5 · 14장). 담당 ui.
-// params = { slots: { 1: 요약 | null, … }, looks: { 1: { look, kitClub, h, w } }, backend, focus } → { act: 'open' | 'new' | 'delete', slot } | null
+// params = { slots: { 1: 요약 | null, … }, looks: { 1: { look, kitClub, h, w } }, backend, focus } → { act: 'open' | 'new' | 'more'(그 칸의 저장 관리), slot } | null
 
 import { t } from '../text.js';
-import { el, frame, plate, hints, navKeys, clubName, paintClub, soft } from '../kitx.js';
+import { el, frame, hints, navKeys, clubName, paintClub, soft } from '../kitx.js';
 import { bust, kitOf, crest, figure } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { buildOf } from '../../career/attrs.js';
@@ -48,16 +48,13 @@ export default function careerSlots(ui, { slots = {}, looks = {}, backend = 'loc
           el('div', 'cr-slot-club', box, t('career.desc'));
           el('div', 'cr-slot-go', c, t('career.slot.new'));
         }
-        kit.item(c, { key: 's' + n, onFocus: () => { at = n; kit.root.classList.toggle('cr-has', !!x); }, value: { act: x ? 'open' : 'new', slot: n }, sfx: x ? 'ui_ok' : 'ui_start' });
+        kit.item(c, { key: 's' + n, onFocus: () => { at = n; }, value: { act: x ? 'open' : 'new', slot: n }, sfx: x ? 'ui_ok' : 'ui_start' });
       }
       const foot = el('div', 'cr-foot cr-foot-clear', panel);
       el('div', 'cr-foot-note', foot, t('career.slot.note'));
-      const any = Object.values(slots).some(Boolean);
-      if (any) {
-        soft(ui, foot, 'alt', t('career.slot.delete.btn'), 'cr-soft-del');
-        navKeys(ui, kit, { alt: () => { if (slots[at]) kit.close({ act: 'delete', slot: at }); } });
-        hints(ui, kit, [['alt', t('career.slot.delete.btn')]]);
-      }
+      soft(ui, foot, 'alt', t('career.slot.more'));
+      navKeys(ui, kit, { alt: () => kit.close({ act: 'more', slot: at }) });
+      hints(ui, kit, [['alt', t('career.slot.more')]]);
     },
   });
 }
