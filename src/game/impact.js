@@ -471,7 +471,7 @@ function lastFoeAccent(world, target, px, py) {
   for (const e of world.entities ?? []) if (e !== target && e.kind === 'enemy' && !e.dead && !(e.dying > 0) && Math.abs(e.cx - target.cx) < 620 && Math.abs(e.cy - target.cy) < 320) return;
   world._lastFoeT = now;
   world.camera?.zoomPulse?.(1.045, 0.05, 0.08, 0.2);
-  world.fx.ring?.(px, py, { color: '#ffd8b0', r0: 14, r1: 96, life: 0.28, width: 2.5 });
+  world.fx.flash?.(px, py, { color: '#ff9a5a', size: 74, life: 0.16 });
 }
 
 function hitVisuals(world, attack, target, info, cls, px, py, dir) {
@@ -509,7 +509,7 @@ function hitVisuals(world, attack, target, info, cls, px, py, dir) {
     };
     const thinRing = (r1, col, width = 2, life = 0.16) => { if (typeof fx.ring === 'function' && n < cap) { fx.ring(px, py, { color: col, r0: 6, r1, life, width }); n++; } };
     if (heavy && !info.killed) lines(fin ? Math.round(7 * qk) : Math.round(4 * qk), tint, fin ? 62 : 44, fin ? 1.7 : 1.1);
-    if (fin) {   // 마무리: 얇은 충격 고리 + 땅에 선 대상이면 발밑 타원
+    if (fin && !info.killed) {   // 마무리: 얇은 충격 고리 + 땅에 선 대상이면 발밑 타원
       thinRing(size * 0.5, tint);
       if (target.onGround && typeof fx.ering === 'function' && n < cap) { fx.ering(px, target.bottom ?? py, { color: tint, r0: 8, r1: size * 0.5, ry: 0.22, life: 0.18, width: 2 }); n++; }
     }
@@ -575,7 +575,7 @@ function legacyVisuals(world, fx, attack, info, cls, px, py, dir, mat, rim, el, 
 }
 
 /** [hit] 등급별 음량: main 몸통 · snap 무거운 타격에 얹는 첫소리 · mat 재질 · swing 맞은 틱의 휘두르기 소리에 남길 몫 (측정: tools/qa/hit_mix.mjs) */
-const HIT_VOL = { L: { main: 1.0, snap: 0, mat: 0.4, swing: 0.45 }, M: { main: 1.1, snap: 0, mat: 0.6, swing: 0.45 }, H: { main: 1.75, snap: 0.6, mat: 0.8, swing: 0.6 }, F: { main: 1.65, snap: 0.55, mat: 0.5, swing: 0.5, layer: 1.2 }, S: { main: 0.9, snap: 0, mat: 0, swing: 1 }, A: { main: 0.9, snap: 0, mat: 0, swing: 1 } };
+const HIT_VOL = { L: { main: 1.0, snap: 0, mat: 0.4, swing: 0.45 }, M: { main: 1.1, snap: 0, mat: 0.6, swing: 0.45 }, H: { main: 1.75, snap: 0.6, mat: 0.8, swing: 0.6 }, F: { main: 1.75, snap: 0.35, mat: 0.45, swing: 0.45, layer: 1.0 }, S: { main: 0.9, snap: 0, mat: 0, swing: 1 }, A: { main: 0.9, snap: 0, mat: 0, swing: 1 } };
 /** 무기 무게 → 타격음 높이 (가벼운 무기는 높고 짧게, 대검은 낮게) */
 const HIT_PITCH = { dagger: 1.16, whip: 1.08, spear: 1.03, sword: 1, staff: 0.94, greatsword: 0.84 };
 function hitSounds(world, attack, target, info, cls, cmp) {

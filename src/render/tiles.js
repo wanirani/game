@@ -448,7 +448,8 @@ export class TileRenderer {
     const world = (fn) => { ctx.save(); ctx.translate(-tx0 * S, -ty0 * S); fn(); ctx.restore(); };
     world(() => E.body(ctx, r));
     if (st.extra) this.eachTile(tx0, ty0, (tx, ty, x, y) => { if (this.isSolid(tx, ty)) this.extraFace(ctx, x, y, st.extra, rng); });
-    this.bakeDepth(ctx, tx0, ty0);
+    const dm = this.depthMap(tx0, ty0);
+    world(() => E.shade(ctx, r, dm, OPEN_SKY_THEMES.has(this.stage.theme)));
     world(() => E.edges(ctx, r));
     this.eachTile(tx0, ty0, (tx, ty, x, y, t) => {
       if (this.isSolid(tx, ty)) {
@@ -465,7 +466,6 @@ export class TileRenderer {
     });
     world(() => E.ledges(ctx, r));
     if (!atmosLegacy()) this.bakeSeating(ctx, tx0, ty0);
-    world(() => E.shadow(ctx, r, OPEN_SKY_THEMES.has(this.stage.theme)));
   }
   /** 청크 안의 방 타일마다 fn(tx, ty, 청크 안 x, y, 타일 종류) — 위상 타일은 건너뛴다 (drawPhase 가 현재 상태로 그림) */
   eachTile(tx0, ty0, fn) {
@@ -585,10 +585,10 @@ export class TileRenderer {
   }
   /**
    * 깊이 음영: 가장 가까운 빈칸까지의 거리로 벽 안쪽을 점점 어둡게.
-   * 타일당 1픽셀 알파맵(청크 + 테두리 1칸)을 만들어 부드럽게(쌍선형) 확대하고, 벽 타일 영역으로만 잘라 그린다.
+   * 타일당 1픽셀 알파맵(청크 + 테두리 1칸)을 돌려준다 (없으면 null) — terrain_edge.shade 가 뒤 그림자와 함께 한 번에 확대해 칠한다.
    * → 타일 단위의 딱딱한 검은 사각형(구멍·격자처럼 보이던 문제) 대신 매끄러운 그라데이션.
    */
-  bakeDepth(ctx, tx0, ty0) {
+  depthMap(tx0, ty0) {
     const m = this.map, S = TILE, R = DEPTH_R, N = CHUNK + 2;
     if (!this.depthCtx) {
       const c = document.createElement('canvas'); c.width = N; c.height = N;
@@ -618,14 +618,8 @@ export class TileRenderer {
         if (a > 0) { img.data[(j * N + i) * 4 + 3] = Math.round(a * 255); any = true; }
       }
     }
-    if (!any) return;
-    g.putImageData(img, 0, 0);
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-atop';   // 이때 청크에는 벽 몸통만 있다 → 벽에만 (칸마다 자르기 경로를 만들지 않는다)
-    ctx.imageSmoothingEnabled = true;
-    // 알파맵 픽셀 i 의 중심 = 타일 (tx0 + i - 1) 의 중심
-    ctx.drawImage(g.canvas, 1, 1, CHUNK, CHUNK, 0, 0, CHUNK * S, CHUNK * S);
-    ctx.restore();
+    if (any) g.putImageData(img, 0, 0);
+    return any ? g.canvas : null;
   }
   topDeco(ctx, x, y, kind, rng) {
     switch (kind) {

@@ -1,6 +1,6 @@
 // 지형 그림 검토 (LOOK): 스테이지마다 방 몇 곳을 같은 자리에서 찍고, 청크 굽는 시간을 잰다 — 고치기 전/후 트리를 나란히 보려고.
 //   node tools/qa/terrain_review.mjs --out DIR [--root TREE] [--jobs s01:r1,s04:r2:12:9] [--stages s01,s02] [--vp fold_open] [--dpr 1]
-//        [--tier medium|high|low] [--zoom 1] [--hud] [--ents] [--bake] [--hero kael]
+//        [--tier medium|high|low] [--zoom 1] [--hud] [--ents] [--bake] [--mover] [--hero kael]
 // 일감 = 스테이지:방[:타일x:타일y]. 자리를 안 주면 지형의 모서리(발판·벽 끝)가 가장 많이 보이는 설 자리를 고른다 (맵만 보고 정하므로 두 트리에서 같다).
 // --stages 는 스테이지마다 r1 과 발판이 가장 많은 방 하나. --hud 가 없으면 HUD·터치 버튼을 숨긴다. --ents 가 없으면 적을 치운다.
 // --bake: 그림 대신 그 방의 모든 청크를 다시 굽는 시간(ms, 5번 중앙값)을 잰다.
@@ -45,7 +45,7 @@ for (const j of jobs) {
       if (await page.evaluate(async () => { const w = window.__game.world, { assets } = await import('/src/core/assets.js'); return [w.stage.tex, w.stage.tex2, w.room.bg ?? w.stage.bg].every((k) => !k || !!assets.get(k)); })) break;
       await page.waitForTimeout(60);
     }
-    const info = await page.evaluate(async ({ tx, ty, tier, zoom, hud, ents, bake }) => {
+    const info = await page.evaluate(async ({ tx, ty, tier, zoom, hud, ents, bake, mover }) => {
       const g = window.__game, now = () => g.__qaRealNow();
       g.autoQualityOn = () => false; g._tier = tier; g.quality = tier; try { g.world.applyQuality(); } catch { /* */ }
       const pop = () => { for (let i = 0; i < 6 && /^(dialogue|bossIntro|story|document|companionJoin|tutorial)$/.test(g.top?.name ?? ''); i++) g.pop(); const w = g.world; if (w) { w.cutscene = false; w.inputLock = false; } };
@@ -89,10 +89,11 @@ for (const j of jobs) {
       p.buffs.invincible = 0; p.iframes = 0; w.banner = null;
       w.tiles.invalidate();
       if (!hud) { w.hudHidden = true; const c = document.getElementById('tpadcv'); if (c) c.style.visibility = 'hidden'; }
+      if (mover) { const W = w.constructor.prototype, o = W.drawPlatform; if (!o.__mv) { W.drawPlatform = function (c, q, cr) { if (!this.tiles?.edge?.mover?.(c, q, cr)) o.call(this, c, q, cr); }; W.drawPlatform.__mv = 1; } }
       if (zoom) { w.camera.zoomTarget = zoom; w.camera.zoom = zoom; w.camera.follow(p, 1 / 60, true); }
       window.__qaStep(1, true); window.__qaStep(1, true);
       return { at: [bx, by], room: w.roomId, tier: g._tier, zoom: +w.camera.zoom.toFixed(3) };
-    }, { tx, ty, tier: String(args.tier ?? 'medium'), zoom: args.zoom ? Number(args.zoom) : 0, hud: !!args.hud, ents: !!args.ents, bake: !!args.bake });
+    }, { tx, ty, tier: String(args.tier ?? 'medium'), zoom: args.zoom ? Number(args.zoom) : 0, hud: !!args.hud, ents: !!args.ents, bake: !!args.bake, mover: !!args.mover });
     if (!args.bake) await page.screenshot({ path: path.join(out, `${stage}_${room}.png`) });
     rows.push({ stage, room, ...info });
     console.log(j, JSON.stringify(info));

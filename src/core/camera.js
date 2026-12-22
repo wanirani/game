@@ -7,6 +7,8 @@
 //  shake(mag, time)             옛 API → addTrauma(mag/16) + time 동안 최소값 유지. mag ≥ 8 이면 bus 'shake' {mag} (진동)
 //  punchZoom(z, t)              순간 줌 (배율, 기본 줌에 곱함) → t 유지 후 ease.outCubic 0.18초로 복귀
 //  zoomPulse(z, tin, hold, tout) 모양 있는 줌 (필살기·처치 슬로모션)
+//  가까운 구도 [LOOK] (nearK)    세로로 넉넉한 화면(논리 높이 > 560: 폴드 펼침·태블릿)의 스테이지는 기본 줌에 ×1.2 까지 곱한다 (영웅이 20 % 크게).
+//                               보스 경기장·마을·연출 구도(절대 줌)·휴대폰(540)은 예전 그대로. zoomTarget 에는 드러나지 않는다 (1 = 보통)
 //  roll                         화면 기울기(rad, ±0.03), 뷰 중심 기준 회전. 필살기·각성 마무리 전용 (low 품질·동작 줄이기에선 끔)
 //  cine(x, y, zoom, t) / cine(entity, zoom, t)   연출 구도로 t초 동안 부드럽게 전환 (zoom 은 절대값)
 //  cineEnd(t)                   연출 구도 해제 (t초에 걸쳐 추적 구도로 복귀)
@@ -47,6 +49,11 @@ const OVER_PAD = 10;                   // 넘겨 보기 폭에 더하는 여유 
 const OVER_LOOK = 64;                  // [matrix] 바라보는 쪽이면 영웅 앞 이만큼(한 칸 남짓)도 버튼 묶음 밖에 (넘겨 보기 폭 계산)
 const TOUCH_AHEAD_K = 0.35;            // [matrix] 터치 · 오른쪽을 볼 때 버튼 묶음 폭의 이만큼을 앞쪽으로 더 본다 (가시·적이 묶음 밑에 숨지 않게)
 const TOUCH_AHEAD_MAX = 0.3;           // [matrix] 룩어헤드 상한 (화면 폭 비율) — 영웅이 화면 왼쪽 끝으로 밀리지 않게
+
+const NEAR_MAX = 0.2;                  // [LOOK] 세로로 넉넉한 화면(폴드 펼침·태블릿): 기본 줌을 이만큼 더 가까이 (가로 시야 960 / 1.2 = 800 px ≥ 780)
+const NEAR_H0 = 560, NEAR_H1 = 700;    // 논리 높이 이 사이에서 0 → NEAR_MAX (16:9 이상 휴대폰 = 540 은 그대로)
+/** [s-LOOK] QA 전후 비교용: near = 가까운 구도 (기본 켬) */
+CAM_FLAGS.near = true;
 
 // 값 노이즈 (흰 잡음 대신 부드럽게 흔들린다): 정수 격자 해시를 smoothstep 으로 보간, -1..1
 function hash(n) {
@@ -146,6 +153,11 @@ export class Camera {
   set zoom(v) { this.baseZoom = v; this._zoom = v; this.punch = null; this.pulse = null; }
   get vw() { return this.w / this._zoom; }
   get vh() { return this.h / this._zoom; }
+  /** [LOOK] 가까운 구도 배율: 스테이지에서만, 보스 경기장(floorY·boss)·마을은 1. zoomTarget 의 뜻(1 = 보통, <1 = 물러남)은 그대로고 여기서 곱한다 */
+  nearK() {
+    if (!CAM_FLAGS.near || this.floorY != null || this.boss || game.world?.mode === 'town') return 1;
+    return 1 + NEAR_MAX * clamp((this.h - NEAR_H0) / (NEAR_H1 - NEAR_H0), 0, 1);
+  }
   get cineActive() { return !!this._cine; }
 
   /** 방 로딩: 줌·연출·흔들림을 모두 초기화 */
@@ -242,7 +254,8 @@ export class Camera {
   follow(t, dt, snap = false, fxDt = dt) {
     const cx = t.x + t.w / 2, cy = t.y + t.h / 2;
     if (!(Number.isFinite(cx) && Number.isFinite(cy))) { this.tick(fxDt); return; }   // 잘못된 좌표 한 프레임이 추적 중심을 영구히 NaN 으로 만들지 않게
-    const f = t.facing || 1;
+    const f = t.facing || 1, near = this.nearK(), nk = near - 1;
+    if (snap) this.baseZoom = this.zoomTarget * near;
     const vwB = this.w / this.baseZoom, vhB = this.h / this.baseZoom;
     // 룩어헤드: 이동 방향 앞쪽을 더 보여줌 (+질주·대시 추가, +터치 모드 오른쪽 바이어스)
     // [matrix] 터치(게임 화면 위 버튼 묶음): 오른쪽을 볼 때 묶음 폭의 35 % 를 더 앞으로 — 앞의 가시·적이 묶음 밑에 숨지 않게 (replay f23)
@@ -250,12 +263,19 @@ export class Camera {
     const sg = game.settings?.touchLeftHanded ? -1 : 1, ahead = sg > 0 ? f > 0 : f < 0;
     const tsR = input.touchMode && ahead && game.world?.mode !== 'town' ? touchSides(this.w, this.h) : null;
     const touchBias = input.touchMode && ahead ? sg * (vwB * TOUCH_BIAS + (tsR ? (sg > 0 ? tsR.r : tsR.l) / (this.baseZoom || 1) * TOUCH_AHEAD_K : 0)) : 0;   // [hook:plat]
-    let wantLook = clamp((t.vx || 0) * 0.28, -130, 130) + f * (40 + (this.lookBoost || 0)) + touchBias;   // [hook:feel] [hook:plat]
+    let wantLook = clamp((t.vx || 0) * 0.28, -130, 130) + f * (40 + nk * 160 + (this.lookBoost || 0)) + touchBias;   // [hook:feel] [hook:plat]
     if (tsR) wantLook = sg > 0 ? Math.min(wantLook, vwB * TOUCH_AHEAD_MAX) : Math.max(wantLook, -vwB * TOUCH_AHEAD_MAX);
     this.lookX = snap ? wantLook : lerp(this.lookX, wantLook, 1 - Math.pow(0.04, dt));
-    const wantLookY = t.onGround ? -40 : ((t.vy || 0) > 300 ? 40 : -20);
+    // [LOOK] 가까운 구도: 제자리 뜀마다 화면이 위아래로 따라 뛰지 않게, 공중에서는 디뎠던 높이를 기준으로 잡고 위로 화면 18 %·아래로 한 칸을 벗어날 때만 따라간다
+    let ty = cy;
+    if (nk > 0) {
+      if (snap || t.onGround || !Number.isFinite(this.gy)) this.gy = cy;
+      else this.gy = clamp(this.gy, cy - 40, cy + vhB * 0.18);
+      ty = this.gy;
+    } else this.gy = cy;
+    const wantLookY = t.onGround ? -40 : ((t.vy || 0) > 300 ? 40 + nk * 200 : nk > 0 ? -40 : -20);
     this.lookY = snap ? wantLookY : lerp(this.lookY, wantLookY, 1 - Math.pow(0.1, dt));
-    let fx = cx + this.lookX, fy = cy + this.lookY;
+    let fx = cx + this.lookX, fy = ty + this.lookY;
     const B = this.boss;
     if (B && !B.dead && !B.hidden) {
       // 보스 경기장 구도 (R1-RUN-BOSSFRAME): 영웅(0.6)과 보스 몸통 중심(0.4)의 가중점을 겨누되, 영웅은 화면 가로 15% 안쪽에 둔다.
@@ -284,7 +304,7 @@ export class Camera {
       if (this.focus.t <= 0) this.focus = null;
     }
     // 기본 줌 복귀 (보스 경기장 줌아웃·질주 줌)
-    this.baseZoom = lerp(this.baseZoom, this.zoomTarget, 1 - Math.pow(0.02, dt));
+    if (!snap) this.baseZoom = lerp(this.baseZoom, this.zoomTarget * near, 1 - Math.pow(0.02, dt));
     // [P05] 가로 넘겨 보기: 바라보는 쪽 끝에서만 (방 시작에서 오른쪽을 보고 서 있으면 왼쪽으로는 넘기지 않는다)
     const sides = game.world?.mode === 'town' ? null : touchSides(this.w, this.h), zk = 1 / (this.baseZoom || 1);   // 마을은 넘겨 보지 않는다
     // 오른쪽 묶음은 크다(화면 폭 ~37 %): 오른쪽 벽 가까이에서 왼쪽을 보고 싸울 때도(보스 경기장에서 흔하다 — PLAY P05 의 L18·L19)

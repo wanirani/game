@@ -11,7 +11,6 @@ console.log(st, JSON.stringify(await s.page.evaluate(async (rm) => {
   for (let cy=0; cy<=Math.floor((m.h-1)/16); cy++) for (let cx=0; cx<=Math.floor((m.w-1)/16); cx++) if (use.length<8) use.push([cx,cy]);
   const run = () => { const R=[]; for (let k=0;k<5;k++){ tr.invalidate(); const t=now(); for (const [a,b] of use) tr.chunk(a,b).getContext('2d').getImageData(0,0,1,1); R.push((now()-t)/use.length);} R.sort((a,b)=>a-b); return +R[2].toFixed(2); };
   const out = { all: run() };
-  for (const [C, k] of [[E,'body'],[E,'joints'],[E,'edges'],[E,'caps'],[E,'feet'],[E,'hang'],[E,'ledges'],[E,'shadow'],[TR,'bakeDepth'],[TR,'bakeSeating'],[TR,'extraFace']]) { const o=C.prototype[k]; C.prototype[k]=()=>{}; out['-'+k]=run(); C.prototype[k]=o; }
-  const b0 = tr.edge.blots; const DI = CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage = function(i,...a){ if (b0.includes(i)) return; return DI.call(this,i,...a); }; out['-blots']=run(); CanvasRenderingContext2D.prototype.drawImage=DI;
+  for (const [C, k] of [[E,'body'],[E,'joints'],[E,'edges'],[E,'caps'],[E,'feet'],[E,'hang'],[E,'ledges'],[E,'shade'],[TR,'depthMap'],[TR,'bakeSeating'],[TR,'extraFace']]) { const o=C.prototype[k]; C.prototype[k]=()=>{}; out['-'+k]=run(); C.prototype[k]=o; }
   out.all2 = run(); return out; }, rm))); await s.close(); }
 await env.close();

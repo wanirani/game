@@ -5,7 +5,8 @@
 //   E.body(ctx, r)                      벽 몸통 (스테이지 텍스처; 384 px 기둥마다 좌우를 바꿔 반복 티를 줄인다) + 튀어나온 돌
 //   E.edges(ctx, r)                     깎인 윤곽 · 경사면 빛/그늘 · 갓돌 · 기둥 밑동 · 아래로 늘어진 것
 //   E.ledges(ctx, r)                    한 방향 발판
-//   E.shadow(ctx, r)                    뒤 그림에 떨어지는 부드러운 그림자 (맨 뒤에 깐다)
+//   E.shade(ctx, r, depth, open)        뒤 그림에 떨어지는 부드러운 그림자 + 벽 안쪽 깊이 (한 번에)
+//   E.spikes(ctx, tx, ty)               가시 한 칸
 //   r = 굽는 타일 범위 { x0, y0, x1, y1 } (끝 제외). ctx 는 세계 좌표로 옮겨 둔 상태.
 //
 // 규칙
@@ -203,7 +204,7 @@ export class TerrainEdge {
     ctx.strokeStyle = rgba(this.dark, 0.72); ctx.lineWidth = 1.8; ctx.stroke();
   }
 
-  /** 벽 면의 큰 얼룩 0..0.2: 세계 좌표의 부드러운 잡음 (tiles.bakeDepth 의 타일당 1 px 어둠 지도에 더한다 → 같은 돌이 이어져 보이지 않게, 굽는 비용 0) */
+  /** 벽 면의 큰 얼룩 0..0.2: 세계 좌표의 부드러운 잡음 (tiles.depthMap 의 타일당 1 px 어둠 지도에 더한다 → 같은 돌이 이어져 보이지 않게, 굽는 비용 0) */
   stain(tx, ty) {
     const u = tx / 3.4, v = ty / 2.6, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, sm = (t) => t * t * (3 - 2 * t);
     const h = (a, b) => eh(a, b, this.seed + 9), x = sm(f), y = sm(g);
@@ -226,13 +227,13 @@ export class TerrainEdge {
     // 면의 빛과 그늘 (벽 픽셀에만)
     ctx.save(); ctx.globalCompositeOperation = 'source-atop';
     const P = this.strips;
-    for (let i = 0; i < L.length; i += 2) ctx.drawImage(P, 0, 0, S, S, L[i] * S - 4, L[i + 1] * S, S, S);
-    for (let i = 0; i < R.length; i += 2) ctx.drawImage(P, S, 0, S, S, R[i] * S + 4, R[i + 1] * S, S, S);
-    for (let i = 0; i < B.length; i += 2) ctx.drawImage(P, S * 2, 0, S, S, B[i] * S, B[i + 1] * S + 4, S, S);
+    for (let i = 0; i < L.length; i += 2) ctx.drawImage(P, 0, 0, S, S, L[i] * S, L[i + 1] * S, S, S);
+    for (let i = 0; i < R.length; i += 2) ctx.drawImage(P, S, 0, S, S, R[i] * S, R[i + 1] * S, S, S);
+    for (let i = 0; i < B.length; i += 2) ctx.drawImage(P, S * 2, 0, S, S, B[i] * S, B[i + 1] * S, S, S);
     // 벽이 바닥과 만나는 안쪽 구석: 바닥 쪽 18 px 를 어둡게 (벽 면) — 덩어리가 땅에 박혀 보이게
     for (const [A, d] of [[L, -1], [R, 1]]) for (let i = 0; i < A.length; i += 2) {
       const tx = A[i], ty = A[i + 1];
-      if (this.sol(tx + d, ty + 1) && ty + 1 < m.h) ctx.drawImage(P, S * 2, 0, S, S, tx * S - 4, ty * S, S + 8, S);
+      if (this.sol(tx + d, ty + 1) && ty + 1 < m.h) ctx.drawImage(P, S * 2, 0, S, S, tx * S, ty * S, S, S);
     }
     ctx.restore();
     // 깎인 자리 (뒤 그림이 비친다)
@@ -349,7 +350,7 @@ export class TerrainEdge {
     const x0 = a * S - (endL ? over + pil : 0), x1 = b * S + S + (endR ? over + pil : 0);
     // 갓 밑 그림자 (벽 면에)
     ctx.save(); ctx.globalCompositeOperation = 'source-atop';
-    ctx.drawImage(this.strips, S * 3, 0, S, S, a * S - 3, y + H - 1, (b - a + 1) * S + 6, S);
+    ctx.drawImage(this.strips, S * 3, 0, S, S, a * S, y + H - 1, (b - a + 1) * S, S);
     ctx.restore();
     const col = this.tr._bpat1;
     switch (kind) {
@@ -502,7 +503,7 @@ export class TerrainEdge {
 
   // ───────────────────────── 발판 ─────────────────────────
   ledges(ctx, r) {
-    const m = this.tr.map, up = this.spec.ledge === 'grate' ? 8 : 1;
+    const m = this.tr.map, up = this.spec.ledge === 'grate' ? 7 : 1;
     this.warm();
     for (let ty = Math.max(0, r.y0 - 1); ty < Math.min(m.h, r.y1 + up); ty++) {
       for (let tx = Math.max(0, r.x0 - 2); tx < Math.min(m.w, r.x1 + 2); tx++) {
@@ -639,15 +640,24 @@ export class TerrainEdge {
       if (!hung) { ctx.fillStyle = lo; ctx.beginPath(); ctx.moveTo(x - 5, y + 17); ctx.lineTo(x + 5, y + 17); ctx.lineTo(x + 1.5, y + 27); ctx.lineTo(x - 1.5, y + 27); ctx.closePath(); ctx.fill(); }
     }
   }
-  /** 격자 발판을 매단 사슬: 위로 8 칸 안에 천장·벽이 있으면 거기까지 (없으면 false → 버팀대) */
+  /** 격자 발판을 매단 사슬: 트인 끝마다 위로 7 칸 안에 천장·벽·발판이 있어야 매단다 (한쪽만 매달린 발판은 없다 → false = 버팀대) */
   chains(ctx, a, b, ty, endL, endR) {
-    let any = false;
-    for (const [on, tx, x] of [[endL, a, a * S + 13], [endR, b, b * S + S - 13]]) {
-      if (!on) continue;
-      let t = ty - 1; while (t > ty - 9 && t >= 0 && !this.sol(tx, t) && !this.one(tx, t)) t--;
-      if (t <= ty - 9 || (t < 0)) continue;
-      const y0 = this.one(tx, t) && !this.sol(tx, t) ? t * S + 15 : t * S + S - 3, y1 = ty * S;
-      any = true;
+    if (this._mover) return false;
+    const m = this.tr.map, C = [];
+    let A = a, B = b;
+    while (this.one(A - 1, ty)) A--;
+    while (B < m.w - 1 && this.one(B + 1, ty)) B++;
+    for (const [tx, side] of [[A, -1], [B, 1]]) {
+      if (this.sol(tx + side, ty)) continue;   // 벽에 물린 끝
+      let t = ty - 1; while (t > ty - 8 && t >= 0 && !this.sol(tx, t) && !this.one(tx, t)) t--;
+      if (t <= ty - 8 || t < 0) return false;
+      C.push(side < 0 ? tx * S + 13 : tx * S + S - 13, this.one(tx, t) && !this.sol(tx, t) ? t * S + 15 : t * S + S - 3);
+    }
+    void endL; void endR;
+    const y1 = ty * S;
+    for (let i = 0; i < C.length; i += 2) {
+      const x = C[i], y0 = C[i + 1];
+      if (x < a * S - 4 || x > b * S + S + 4) continue;   // 이 조각 밖 (다른 청크가 그린다)
       ctx.lineWidth = 2.2; ctx.strokeStyle = mix(this.spec.metal, '#000000', 0.68);
       ctx.beginPath();
       for (let y = y0, k = 0; y < y1 - 3; y += 8, k++) { if (k % 2) { ctx.moveTo(x, y); ctx.lineTo(x, Math.min(y1, y + 9)); } else { ctx.moveTo(x + 2.6, y + 4.5); ctx.ellipse(x, y + 4.5, 2.6, 5, 0, 0, TAU); } }
@@ -655,7 +665,22 @@ export class TerrainEdge {
       ctx.lineWidth = 0.9; ctx.strokeStyle = rgba(mix(this.spec.metal, '#ffffff', 0.15), 0.6);
       ctx.beginPath(); for (let y = y0; y < y1 - 3; y += 16) { ctx.moveTo(x - 2, y + 7); ctx.lineTo(x - 2, y + 2); } ctx.stroke();
     }
-    return any;
+    return C.length > 0;
+  }
+  /**
+   * 움직이는·무너지는 발판(world.drawPlatform)을 테마 발판과 같은 모양으로. 폭이 타일의 배수일 때만 그리고 true (아니면 false → 옛 그림).
+   * 매 프레임 불러도 되게 그라데이션·캔버스를 만들지 않는다. p = { x, y, w, h }
+   */
+  mover(ctx, p, crumble = false) {
+    const n = Math.round(p.w / S);
+    if (!this.strips || n < 1 || Math.abs(p.w - n * S) > 1) return false;
+    const seed = this.seed; this._mover = true; this.seed = seed + 5;
+    ctx.save(); ctx.translate(p.x, p.y);
+    try {
+      this.ledge(ctx, 0, n - 1, 0, true, true, false, false, { y1: 9 });
+      if (crumble) { ctx.strokeStyle = 'rgba(0,0,0,0.72)'; ctx.lineWidth = 1.6; ctx.beginPath(); for (let k = 0; k < n; k++) { const x = k * S; ctx.moveTo(x + 13, 0); ctx.lineTo(x + 18, 6); ctx.lineTo(x + 15, 14); ctx.moveTo(x + 34, 0); ctx.lineTo(x + 29, 7); ctx.lineTo(x + 32, 14); } ctx.stroke(); }
+    } finally { ctx.restore(); this._mover = false; this.seed = seed; }
+    return true;
   }
   /** 긴 뼈 한 줄 */
   bones(ctx, x0, x1, y, rr, ty, row, lit) {
@@ -739,26 +764,36 @@ export class TerrainEdge {
     ctx.fillStyle = '#14121a'; ctx.fillRect(x + 11, Y - 3, 2, 2); ctx.fillRect(x + 35, Y - 3, 2, 2);
   }
 
-  // ───────────────────────── 뒤 그림에 떨어지는 그림자 ─────────────────────────
-  /** 벽·발판의 본을 타일당 4 px 로 그려 비스듬히(오른쪽 아래로) 몇 겹 깐다 — 이미 그린 것의 뒤(destination-over)라 벽은 그대로 */
-  shadow(ctx, r, open) {
-    const g = this.shCtx, tr = this.tr, m = tr.map; if (!g) return;
-    const k = 4, x0 = r.x0 - 2, y0 = r.y0 - 2, N = g.canvas.width;
-    g.clearRect(0, 0, N, N);
-    g.fillStyle = mix(this.edge, '#000000', 0.55);
+  // ───────────────────────── 뒤 그림에 떨어지는 그림자 + 벽 안쪽 깊이 ─────────────────────────
+  /**
+   * 빈칸에는 벽·발판의 그림자(오른쪽 아래로 세 겹 번짐), 벽 칸에는 깊이 음영(depth: 타일당 1 px 알파맵, 둘레 1 칸)을 타일당 4 px 짜리
+   * 작은 캔버스 하나에 모아 청크에 한 번만 늘여 칠한다 (큰 캔버스에 겹마다 깔면 굽는 시간의 절반이 그림자였다). 몸통 다음 · 윤곽 앞에 부른다.
+   */
+  shade(ctx, r, depth, open) {
+    this.warm();
+    const g = this.shCtx, q = this.shCtx2, tr = this.tr, m = tr.map; if (!g) return;
+    const k = 4, x0 = r.x0 - 2, y0 = r.y0 - 2, N = g.canvas.width, n = N / k, wall = [], air = [];
+    g.clearRect(0, 0, N, N); q.clearRect(0, 0, N, N);
+    g.fillStyle = mix(this.edge, '#000000', 0.6);
     let any = false;
-    for (let ty = y0; ty < y0 + N / k; ty++) for (let tx = x0; tx < x0 + N / k; tx++) {
-      if (tx < 0 || tx >= m.w || ty < 0 || ty >= m.h) continue;
-      if (tr.isSolid(tx, ty)) { g.fillRect((tx - x0) * k, (ty - y0) * k, k, k); any = true; }
-      else if (this.one(tx, ty)) { g.fillRect((tx - x0) * k, (ty - y0) * k, k, 1.4); any = true; }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const tx = x0 + i, ty = y0 + j;
+      if (tx < 0 || tx >= m.w || ty < 0 || ty >= m.h) { air.push(i, j); continue; }
+      if (tr.isSolid(tx, ty)) { g.fillRect(i * k, j * k, k, k); wall.push(i, j); any = true; }
+      else { air.push(i, j); if (this.one(tx, ty)) { g.fillRect(i * k, j * k, k, 1.4); any = true; } }
     }
     if (!any) return;
-    // 겹치기는 작은 캔버스에서 하고 청크에는 한 번만 늘여 붙인다 (큰 캔버스에 세 번 깔면 굽는 시간의 절반이 그림자였다)
-    const q = this.shCtx2, a = open ? 0.17 : 0.27;
-    q.clearRect(0, 0, N, N); q.imageSmoothingEnabled = true;
+    const a = open ? 0.17 : 0.27;
+    q.imageSmoothingEnabled = true; g.imageSmoothingEnabled = true;
     for (const [dx, dy] of this.low ? [[7, 9]] : [[3, 4], [9, 12], [17, 23]]) { q.globalAlpha = this.low ? a * 1.6 : a; q.drawImage(g.canvas, dx * k / S, dy * k / S); }
-    ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(q.canvas, 2 * k, 2 * k, 16 * k, 16 * k, r.x0 * S, r.y0 * S, 16 * S, 16 * S);
-    ctx.restore();
+    q.globalAlpha = 1;
+    for (let i = 0; i < wall.length; i += 2) q.clearRect(wall[i] * k, wall[i + 1] * k, k, k);
+    if (depth) {
+      g.clearRect(0, 0, N, N); g.drawImage(depth, k, k, depth.width * k, depth.height * k);
+      for (let i = 0; i < air.length; i += 2) g.clearRect(air[i] * k, air[i + 1] * k, k, k);
+      q.drawImage(g.canvas, 0, 0);
+    }
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(q.canvas, 2 * k - 1, 2 * k - 1, 16 * k + 2, 16 * k + 2, r.x0 * S - S / k, r.y0 * S - S / k, 16 * S + 2 * S / k, 16 * S + 2 * S / k);   // 둘레 1 px 까지 (이음매에서 보간이 끊기지 않게)
   }
 }
