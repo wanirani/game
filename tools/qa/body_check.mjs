@@ -3,7 +3,7 @@
 //   골격은 render/hero.js 의 BODY_PROBE 에서 읽는다 (화면이 아니라 그 프레임에 실제로 그린 관절). 게임을 1/60초씩 진행하며 진짜 입력으로 달린다.
 //   --strip DIR: 달리기 한 주기의 그림을 단색 배경에 크게 저장한다 (DIR/<hero>_<gait>.png, 12장 + 선 자세 2장)
 //   --seq stop,turn,air,land,dash,stance,idle: 그 동작의 프레임 띠도 저장한다 (--strip 과 함께)
-// 기준(끝 코드 1): 서기 무게 다리 무릎 < 18°, 서기 95% 이상, 등신 6.7~7.4, 달리기 접지 미끄러짐 < 2px(정속), 두 발이 뜬 프레임 ≥ 2/걸음, 미는 다리 ≥ 22°
+// 기준(끝 코드 1): 서기 무게 다리 무릎 < 18°, 서기 95% 이상, 등신 6.7~7.4, 카엘 코트 굽음 ≥ 25°·밑단 늦음 3~5프레임·멈춘 뒤 2~4번 흔들림, 달리기 접지 미끄러짐 < 2px(정속), 두 발이 뜬 프레임 ≥ 2/걸음, 미는 다리 ≥ 22°
 import path from 'node:path';
 import fs from 'node:fs';
 import { launchBrowser, startStatic } from './lib/server.mjs';
@@ -33,6 +33,7 @@ async function runHero(char) {
     const g = window.__game; g.autoQualityOn = () => false; g._tier = 'high'; g.world.applyQuality?.();
     window.__hero = await import('/src/render/hero.js');
     window.__fmd = await import('/src/data/feel_move.js');
+    window.__hp = await import('/src/render/hero_puppet.js');
     if (cls) { const pl = g.world.player; pl.hero.classId = cls; const st = await import('/src/game/stats.js'); pl.look = st.composeLook(pl.state, pl.hero); }
   }, CLS);
   for (let k = 0; k < 160; k++) {
@@ -83,6 +84,29 @@ async function runHero(char) {
     };
     const step = () => { window.__qaStep(1, false); pop(); return draw(); };
     const out = { char, gaits: {}, shots: {} };
+    // 코트 자락: 달리기에서 허리·밑단 각의 차(굽음)와 밑단이 늦는 프레임, 멈춘 뒤 흔들리는 횟수, 낙하·착지에서 뜨는 높이 (hero_puppet.js COAT_PROBE)
+    const CP = window.__hp?.COAT_PROBE, coatOf = () => (CP?.on ? { b: CP.belt, h: CP.hem, x: CP.x, y: CP.y, f: CP.front, k: CP.back } : null);
+    const coat = () => {
+      const go = (gt) => {
+        p.x = x0; p.vx = 0; p.facing = 1; for (let i = 0; i < 40; i++) step();
+        key('ArrowRight', true); const A = [];
+        for (let i = 0; i < 100; i++) { if (gt === 'run' && p.fm) p.fm.runHeldT = 0; step(); const q = coatOf(); if (!q) break; if (i >= 32) A.push(q); }
+        key('ArrowRight', false); return A;
+      };
+      const A = go('run'); if (A.length < 60) return null;
+      const m = (k) => A.reduce((a, q) => a + q[k], 0) / A.length, mb = m('b'), mh = m('h'), rng = (k, L = A) => Math.max(...L.map((q) => q[k])) - Math.min(...L.map((q) => q[k]));
+      let lag = 0, bc = -1e9; for (let g = 0; g <= 9; g++) { let c = 0; for (let i = 0; i + g < A.length && i < A.length - 10; i++) c += (A[i].b - mb) * (A[i + g].h - mh); if (c > bc) { bc = c; lag = g; } }
+      const r = { bend: r1(Math.max(...A.map((q) => Math.abs(q.h - q.b)))), lag, hemTravel: r1(Math.hypot(rng('x'), rng('y'))), flaps: r1(Math.max(...A.map((q) => Math.abs((q.k - q.f) - (m('k') - m('f')))))) };
+      // 멈춤: 멈춘 뒤 밑단이 앞뒤로 바뀌는 횟수 (1.2px 넘게 움직인 것만)
+      const S = []; for (let i = 0; i < 150; i++) { step(); S.push({ ...coatOf(), v: Math.abs(p.vx) }); }
+      const T = S.slice(S.findIndex((q) => q.v < 12)); let dir = 0, ext = T[0].x; const sw = [];
+      for (const q of T) { if (dir >= 0 && q.x < ext - 1.2) { if (dir) sw.push(1); dir = -1; ext = q.x; } else if (dir <= 0 && q.x > ext + 1.2) { if (dir) sw.push(1); dir = 1; ext = q.x; } else if (dir > 0 ? q.x > ext : q.x < ext) ext = q.x; }
+      r.swings = sw.length;
+      p.x = x0; p.vx = 0; for (let i = 0; i < 40; i++) step();
+      const y0 = coatOf().y; key('KeyZ', true); for (let i = 0; i < 14; i++) step(); key('KeyZ', false);
+      let up = 0, lift = 0, ld = 0, G = null; for (let i = 0; i < 90 && ld < 40; i++) { step(); const q = coatOf(); if (!p.onGround) up = Math.max(up, y0 - q.y); else { ld++; G ??= q.y; lift = Math.max(lift, G - q.y); } }
+      r.flare = r1(up); r.landLift = r1(lift); return r;
+    };
     // 서기
     p.facing = 1; let s; for (let i = 0; i < 50; i++) s = step();
     const idle = []; for (let i = 0; i < 90; i++) idle.push(step());
@@ -153,6 +177,7 @@ async function runHero(char) {
       for (const k of [RT, LF, JP]) key(k, false);
       out.shots[q] = o.toDataURL('image/png'); for (let i = 0; i < 60; i++) step();
     }
+    out.coat = coat();
     void B; void LIM;
     return out;
   }, [char, GAITS, !!STRIP, Z, NST, CHIN[char] ?? 12.5, SEQ]);
@@ -173,6 +198,10 @@ for (const r of all) {
   for (const [k, g] of Object.entries(r.gaits)) {
     if (g.slipMax === null || g.slipMax >= 2) f.push(k + ' 미끄러짐'); if (k !== 'walk' && g.flightMin < 2) f.push(k + ' 뜬 프레임'); if (k !== 'walk' && g.push < 22) f.push(k + ' 밀기');
     console.log(`   ${k.padEnd(6)} v ${g.v} [${g.anim}] 미끄러짐 ${g.slipAvg}/${g.slipMax}px 접지 ${g.contactF}f 뜸 ${g.flightAvg}f(최소 ${g.flightMin}) 밀기 ${g.push}° 무릎(밀기 ${g.pushKnee} 가운데 ${g.midKnee} 접기 ${g.fold}) 허벅지 앞 ${g.thighFwd}° 상하 ${g.bob}px 기울기 ${g.lean}° 팔꿈치 ${g.elbow}°`);
+  }
+  if (r.coat) {
+    const q = r.coat; console.log(`   자락   굽음 ${q.bend}° 밑단 늦음 ${q.lag}f 밑단 폭 ${q.hemTravel}px 앞뒤 엇갈림 ${q.flaps}° 멈춘 뒤 ${q.swings}번 흔들림 낙하 ${q.flare}px 착지 ${q.landLift}px`);
+    if (r.char === 'kael' && (q.bend < 25 || q.lag < 3 || q.lag > 5 || q.swings < 2 || q.swings > 4)) f.push('코트 (굽음 ≥ 25°, 늦음 3~5f, 흔들림 2~4번)');
   }
   if (r.errs.length) { f.push('오류'); console.log('   errs', r.errs); }
   if (f.length) { bad++; console.log('   ✗', f.join(', ')); }

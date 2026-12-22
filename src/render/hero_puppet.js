@@ -17,7 +17,7 @@ import { APP_3D } from '../core/build_target.js';   // 3D 앱에는 2D 영웅 �
 import { ASCENSIONS } from '../data/ascensions.js';   // 초월·비전: 원화는 2차 것을 쓴다 (classes_t3 §2.7)
 import { G, sh, ra, lum, fillGrad, ribbonPath, WS, drawWeapon, drawWing, glow, drawHalo, weaponReach } from './hero_parts.js';
 import { drawSkinned, spring, stateOf, meshOverride } from './puppet_mesh.js';
-import { PUPPET_FIX, PUPPET_PATCH } from './puppet_fix.js';
+import { PUPPET_FIX, PUPPET_PATCH, PUPPET_FOLD } from './puppet_fix.js';
 
 const PI = Math.PI, HP = PI / 2, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -561,7 +561,7 @@ function useLevel(I, c) {
     DARK = lt.dark || (lt.dark = bakeDark(lt.cv));
     return true;
   }
-  if ((PUPPET_FIX[E.key] || PUPPET_PATCH[E.key]) && typeof document !== 'undefined') {   // 저품질: 찌꺼기를 지운 캔버스를 어두운 판과 같은 곳에 둔다 (함께 내려간다)
+  if ((PUPPET_FIX[E.key] || PUPPET_PATCH[E.key] || PUPPET_FOLD[E.cid]) && typeof document !== 'undefined') {   // 저품질: 찌꺼기를 지운 캔버스를 어두운 판과 같은 곳에 둔다 (함께 내려간다)
     const k = LV.name + '#c';
     if (!dk[k] || dk[k].srcImg !== img) { recycle(dk[k]); recycle(dk[LV.name]); dk[LV.name] = null; dk[k] = cleaned(E, LV, img); dk[k].srcImg = img; }
     img = dk[k];
@@ -600,8 +600,8 @@ function eraseJoints(c, E, L) {
 }
 /** 원화 찌꺼기(puppet_fix.js)를 지운 사본. 지울 것이 없으면 src 그대로 */
 function cleaned(E, L, src) {
-  const F = PUPPET_FIX[E.key] || [], M = PUPPET_PATCH[E.key] || [];
-  if (!F.length && !M.length) return src;
+  const F = PUPPET_FIX[E.key] || [], M = PUPPET_PATCH[E.key] || [], W = PUPPET_FOLD[E.cid];
+  if (!F.length && !M.length && !W) return src;
   const cv = spareCanvas(src.naturalWidth || src.width, src.naturalHeight || src.height), c = cv.getContext('2d');
   c.drawImage(src, 0, 0);
   c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
@@ -624,8 +624,32 @@ function cleaned(E, L, src) {
     if (typeof q[1] === 'string') { c.fillStyle = q[1]; c.fill(); } else { c.clip(); c.drawImage(src, rc[0], rc[1], rc[2], rc[3], rc[0] - dx, rc[1] - dy, rc[2], rc[3]); }
     c.restore();
   }
+  if (W) bakeFolds(c, E, L, W);
   c.restore();
   return cv;
+}
+/** 코트 주름 굽기: 골(그늘)과 그 앞 등성이(빛)를 폭을 줄여 가며 겹쳐 칠해 부드럽게. 합성은 source-atop — 모양은 그대로 */
+function bakeFolds(c, E, L, W) {
+  const pt = E.parts[W[0]], rc = L.rects[W[0]];
+  if (!pt || !rc || !(pt.w > 0)) return;
+  const N = 10;
+  c.save(); c.beginPath(); c.rect(rc[0], rc[1], rc[2], rc[3]); c.clip();
+  c.translate(rc[0], rc[1]); c.scale(rc[2] / pt.w, rc[3] / pt.h);
+  const band = (f, off, k, a, col) => {
+    c.beginPath();
+    for (let d = 0; d < 2; d++) for (let i = 0; i <= N; i++) {
+      const u = (d ? N - i : i) / N, v = 1 - u, w = lerp(f[6], f[7], u), x = v * v * f[0] + 2 * u * v * f[2] + u * u * f[4] + off * w, y = v * v * f[1] + 2 * u * v * f[3] + u * u * f[5];
+      const e = Math.min(1, u * 5) * w * 0.5 * k * (d ? 1 : -1);
+      if (d || i) c.lineTo(x + e, y); else c.moveTo(x + e, y);
+    }
+    c.closePath(); c.globalAlpha = a; c.fillStyle = col; c.fill();
+  };
+  for (let q = 1; q < W.length; q++) {
+    const f = W[q];
+    for (const k of [1.5, 1.15, 0.8, 0.5, 0.25]) band(f, 0, k, f[8] * 0.26, '#080405');
+    for (const k of [1.0, 0.7, 0.42, 0.2]) band(f, 0.95, k, f[9] * 0.28, '#ffe6cc');
+  }
+  c.restore();
 }
 function bakeLit(E, L, src, rim) {
   const W = src.naturalWidth || src.width, Hh = src.naturalHeight || src.height;
@@ -836,6 +860,9 @@ function skirtSetup(K, s, P) {
     const j = Math.min(CLN - 1, Math.max(0, t - 0.5)), j0 = Math.floor(j), j1 = Math.min(CLN - 1, j0 + 1);
     SKA[i] = lerp(CLA[j0], CLA[j1], j - j0) * lerp(0.95, 0.5, i / SKB);
   }
+  const D = 180 / PI, z = SKB * 2, B = COAT_PROBE;
+  B.on = true; B.belt = Math.atan2(SKQ[0] - SKQ[4], SKQ[5] - SKQ[1]) * D; B.hem = Math.atan2(SKQ[z - 4] - SKQ[z], SKQ[z + 1] - SKQ[z - 3]) * D; B.x = SKQ[z]; B.y = SKQ[z + 1];
+  B.front = B.back = Math.atan2(SKQ[0] - SKQ[z], SKQ[z + 1] - SKQ[1]) * D;
 }
 function drawSkirtPup(c, dark) {
   if (!SKS.on) return;
@@ -855,6 +882,124 @@ function drawSkirtPup(c, dark) {
     c.transform(a, b, cc, dd, SKQ[j * 2] - cc * y0, SKQ[j * 2 + 1] - dd * y0);
     c.drawImage(img, rc[0], rc[1] + sy, rc[2], shh, st.ox, ya, pt.w, shh / ls);
     c.restore();
+  }
+}
+// ── 가죽 코트 (COAT): 자락 하나를 세로 줄 네 개(뒤 → 앞)로 나눈 천 그물. 줄마다 마디 사슬이 따로 돈다 ──
+// 한 장의 판이 아니라 뒤 폭·가운데·앞섶이 제 박자로 움직인다: 앞섶은 가까운 허벅지가 밀고(한 걸음 건너 한 번), 뒤 폭은 걸음마다 늦게 넘실댄다.
+// 물결은 허리에서 밑단까지 약 4프레임에 걸쳐 내려간다(예전 물결은 한 마디 건너 반대로 굽어 겉모양이 거의 변하지 않았다).
+// 그리기: 줄 사이 칸마다 원화 조각을 아핀으로 (클립 없음). 먼 쪽 자락(같은 그림의 어두운 판)은 두 다리 뒤에서 반 걸음 어긋나 따로 흔들린다.
+const COAT = {
+  kael: { x: [0, 0.32, 0.6, 0.82], rest: [0.12, 0.06, 0.01, -0.03], wave: 1, far: true },
+};
+const CTR = 9, CTL = 4;               // 그리는 띠 수 · 줄 수
+const CT = { on: null, far: false, P: [], F: [], top: 0, len: 1, x: new Float32Array(CTL), th: new Float32Array(10) };
+for (let j = 0; j < CTL; j++) { CT.P.push(new Float32Array(CTR * 2 + 2)); CT.F.push(new Float32Array(CTR * 2 + 2)); }
+/** QA (body_check): 이번에 그린 코트의 허리·밑단 각과 밑단 위치 — 네 줄의 평균 (도, T1 논리 px) */
+export const COAT_PROBE = { on: false, belt: 0, hem: 0, x: 0, y: 0, front: 0, back: 0 };
+const CTK = { k: 130, kt: 58, d: 9.5, dt: 4.4, wind: 0.15, tip: 0.36, jerk: 0.011, lean: 0.45, min: -0.42 };
+/** 줄 하나의 마디 각 → CLA. j 줄(0 뒤 ~ 3 앞), th 허벅지가 앞으로 나간 각(최근 것부터), sh 걸음 위상 차 */
+function coatLine(E, key, C, j, th, sh) {
+  const { p, rig, fac, dt, P } = E, o = CTK, n = CLN, f = j / (CTL - 1), air = p.onGround === false;
+  const vx = (p.vx || 0) * fac, vy = air ? p.vy || 0 : 0;
+  const W = clamp(vx / 290, -0.7, 1.5), up = clamp(vy / 520, -0.5, 1.25), run = air ? 0 : Math.min(1.25, Math.abs(W)), ph = 2 * (p.gaitPh ?? G.t * 7) + sh;
+  const bk = 1.12 - 0.3 * f, spr = clamp((Math.abs(W) - 1.12) * 3.2, 0, 1) + Math.max(0, up - 0.3) * 0.8;
+  const tgt = (i) => {
+    const u = i / (n - 1);
+    return C.rest[j] * (0.5 + 0.7 * u) + P.lean * o.lean * (1 - 0.6 * u) + W * bk * (o.wind + o.tip * u * (1.3 - 0.5 * u)) + (up > 0 ? up * (0.2 + 1.0 * u) * (1.3 - 0.75 * f) : up * 0.14);
+  };
+  const wav = (i) => {
+    const u = i / (n - 1), q = ph - i * 0.37 - (1 - f) * 0.8;
+    return C.wave * (run * bk * (0.09 + 0.4 * u) * (Math.sin(q) + 0.22 * Math.sin(2 * q + 0.9))
+      + 0.035 * (0.2 + u) * Math.sin(G.t * 1.7 - i * 0.45 - j * 0.7)
+      + spr * 0.15 * u * u * Math.sin(G.t * 47 - i * 1.05 - j * 0.9))
+      - 0.3 * f * f * Math.max(0, th[Math.min(CT.th.length - 1, i + 1)]) * Math.sin(Math.min(1, u * 1.5 + 0.12) * HP) * (1 - 0.35 * u);
+  };
+  const S = rig ? ((rig.cloth || (rig.cloth = {}))[key] || (rig.cloth[key] = { a: new Float32Array(n), v: new Float32Array(n), on: false, vx: 0, vy: 0, air: false, fac, st: p.feel?.steps })) : null;
+  if (!S) { for (let i = 0; i < n; i++) CLA[i] = clamp(tgt(i) + wav(i), o.min, 1.55); return; }
+  if (!S.on) { S.on = true; for (let i = 0; i < n; i++) { S.a[i] = tgt(i); S.v[i] = 0; } S.vx = p.vx || 0; }
+  if (S.fac !== fac) { for (let i = 0; i < n; i++) { S.a[i] *= -0.6; S.v[i] *= -0.4; } S.fac = fac; }
+  if (dt > 0) {
+    const dv = clamp(((p.vx || 0) - S.vx) * fac, -240, 240), land = S.air && !air ? clamp((S.vy - 150) / 700, 0, 1) : 0;
+    S.vx = p.vx || 0; S.air = air; S.vy = vy;
+    const m = dt > 0.022 ? 2 : 1, h = dt / m;
+    let pd = 0;                                                      // 윗마디가 목표에서 벗어난 만큼 아랫마디를 끌고 간다 (허리 → 밑단 순서로 늦게)
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1), ak = up > 0 ? 1 + 1.6 * up : 1, k = lerp(o.k, o.kt, u) * ak, d = lerp(o.d, o.dt, u) * Math.sqrt(ak), t0 = tgt(i), T = t0 + 0.62 * pd;
+      let a = S.a[i], v = S.v[i] + dv * o.jerk * (0.35 + 0.95 * u) + land * (1 + 3 * u) * (1.2 - 0.7 * f);
+      for (let q = 0; q < m; q++) { v += (k * (T - a) * (1 + 0.9 * Math.max(0, a - T)) - d * v) * h; a += v * h; }   // 많이 들린 가죽은 무게로 빨리 떨어진다
+      if (a < o.min) { a = o.min; if (v < 0) v *= -0.2; } else if (a > 1.55) { a = 1.55; if (v > 0) v = 0; }
+      if (!(Math.abs(a) < 9)) { a = T; v = 0; }
+      S.a[i] = a; S.v[i] = v; pd = a - t0;
+    }
+  }
+  for (let i = 0; i < n; i++) CLA[i] = clamp(S.a[i] + wav(i), o.min, 1.6);
+}
+/** 한쪽 자락(네 줄)의 띠 점을 out[j] 에 쓴다. (hx,hy)-(kx,ky) = 그 자락을 미는 허벅지 */
+function coatSide(E, P, key, C, out, ax, ay, hx, hy, kx, ky, sh) {
+  const th = Math.atan2(kx - hx, ky - hy), rig = E.rig, NH = CT.th.length;
+  // 허벅지 각의 최근 기록 — 밑마디일수록 예전 각을 본다 (앞섶이 늦게 따라온다)
+  const Hs = rig ? ((rig.cloth || (rig.cloth = {}))[key + 'h'] || (rig.cloth[key + 'h'] = new Float32Array(NH).fill(th))) : CT.th.fill(th);
+  if (rig && E.dt > 0) { for (let i = NH - 1; i > 0; i--) Hs[i] = Hs[i - 1]; Hs[0] = th; }
+  const min = P.rot ? -10 : -th * 0.85 - 0.12, gy = E.p.onGround === false ? airFloor(E, 40) - 1.6 : -1.6, len = CT.len * R.PS;
+  let cs = 1, sn = 0;
+  for (let j = CTL - 1; j >= 0; j--) {
+    coatLine(E, key + j, C, j, Hs, sh);
+    if (j === CTL - 1) { const tr = clamp(Math.max(CLA[0], min) * 0.6 + 0.05, -0.2, 0.75); cs = Math.cos(tr); sn = Math.sin(tr); }   // 허리 줄의 기울기
+    const x = CT.x[j] * R.PS;
+    clothPts(SKP, ax + cs * x, ay + sn * x, CLN, len, gy, P.rot ? -10 : min * (j > 1 ? 1 : 0.85));
+    const o = out[j];
+    for (let i = 0; i <= CTR; i++) { crPt(SKP, CLN, (i / CTR) * CLN, Q); o[i * 2] = Q[0]; o[i * 2 + 1] = Q[1]; }
+    if (j < CTL - 1) {   // 줄 사이 폭: 접혀도 0.55배, 벌어져도 1.4배까지 — 뒤집히거나 찢어지지 않게
+      const q = out[j + 1], w = (CT.x[j + 1] - CT.x[j]) * R.PS;
+      for (let i = 1; i <= CTR; i++) {
+        let dx = o[i * 2] - q[i * 2], dy = o[i * 2 + 1] - q[i * 2 + 1];
+        if (dx > -0.25 * w) dx = -0.25 * w;
+        const L = Math.hypot(dx, dy) || 1, k = clamp(L, w * 0.55, w * 1.4) / L;
+        o[i * 2] = q[i * 2] + dx * k; o[i * 2 + 1] = Math.min(gy + 0.6, q[i * 2 + 1] + dy * k);
+      }
+    }
+  }
+}
+function coatSetup(K, s, P) {
+  const pt = R.parts.skirt, C = (CT.on = pt?.strip ? COAT[R.cid] || null : null);
+  COAT_PROBE.on = !!C;
+  if (!C) return false;
+  const st = pt.strip, ax = s.px + s.ux * K.pSk[0] + s.fx * K.pSk[1], ay = s.py + s.uy * K.pSk[0] + s.fy * K.pSk[1];
+  CT.top = Math.max(0, st.oy); CT.len = st.oy + pt.h - CT.top;
+  for (let j = 0; j < CTL; j++) CT.x[j] = st.ox + pt.w * C.x[j];
+  CT.far = C.far && !G.lowq && LV.rects.skirt;
+  if (CT.far) coatSide(AE, P, 'coatB', C, CT.F, ax + 1.2, ay, s.hp2x, s.hp2y, s.k2x, s.k2y, 0.9);
+  coatSide(AE, P, 'coat', C, CT.P, ax, ay, s.hp1x, s.hp1y, s.k1x, s.k1y, 0);
+  // 잰 값: 네 줄 평균의 허리 각·밑단 각·밑단 자리
+  let bx = 0, by = 0, hx = 0, hy = 0, ex = 0, ey = 0; const z = CTR * 2;
+  for (const q of CT.P) { bx += q[4] - q[0]; by += q[5] - q[1]; hx += q[z] - q[z - 4]; hy += q[z + 1] - q[z - 3]; ex += q[z] / CTL; ey += q[z + 1] / CTL; }
+  const D = 180 / PI, B = COAT_PROBE; B.belt = Math.atan2(-bx, by) * D; B.hem = Math.atan2(-hx, hy) * D; B.x = ex; B.y = ey;
+  const a = CT.P[0], b = CT.P[CTL - 1]; B.back = Math.atan2(a[0] - a[z], a[z + 1] - a[1]) * D; B.front = Math.atan2(b[0] - b[z], b[z + 1] - b[1]) * D;
+  SKS.rot = B.front / D; SKS.v = 1;
+  return true;
+}
+/** 그물 그리기: 칸마다 마주 보는 두 변의 평균으로 만든 아핀. 이웃 칸 밑으로 조금씩 깔아 실금이 없다 */
+function drawCoat(c, L, dark, one) {
+  const pt = R.parts.skirt, st = pt.strip, rc = LV.rects.skirt, ls = LV.scale;
+  if (!rc) return;
+  const img = dark ? DARK : IMG, dv = CT.len / CTR, x0 = st.ox, x1 = st.ox + pt.w, cols = one ? 1 : CTL - 1;
+  for (let r = -1; r < CTR; r++) {
+    const i = Math.max(0, r), ya = r < 0 ? st.oy : CT.top + r * dv, yb = CT.top + (r + 1) * dv;
+    if (yb <= ya + 0.01) continue;
+    for (let k = 0; k < cols; k++) {
+      if (k === 0 && !one && yb < st.oy + pt.h * 0.28) continue;      // 뒤 폭 위쪽은 빈 그림
+      const A = L[one ? 0 : k], B = L[one ? CTL - 1 : k + 1], xa = CT.x[one ? 0 : k], xb = CT.x[one ? CTL - 1 : k + 1], t = i * 2, w = xb - xa;
+      const ux = B[t] - A[t], uy = B[t + 1] - A[t + 1], vx = B[t + 2] - A[t + 2], vy = B[t + 3] - A[t + 3];
+      const a = (ux + vx) / 2 / w, b = (uy + vy) / 2 / w, cc = (A[t + 2] - A[t] + B[t + 2] - B[t]) / 2 / dv, dd = (A[t + 3] - A[t + 1] + B[t + 3] - B[t + 1]) / 2 / dv;
+      const mx = (A[t] + B[t] + A[t + 2] + B[t + 2]) / 4, my = (A[t + 1] + B[t + 1] + A[t + 3] + B[t + 3]) / 4, sx = (xa + xb) / 2, sy = CT.top + (i + 0.5) * dv;
+      const ov = 1.2 / ls + (Math.abs(vx - ux) + Math.abs(vy - uy)) / 2 / R.PS;      // 사다리꼴로 벌어진 만큼 더 깐다
+      const l = Math.max(x0, k ? xa - ov * 0.5 : x0), q = Math.min(x1, k < cols - 1 ? xb + ov * 0.5 : x1), yo = Math.min(st.oy + pt.h, yb + (r < CTR - 1 ? ov : 0));
+      if (q - l < 0.5 || yo - ya < 0.5) continue;
+      c.save();
+      c.transform(a, b, cc, dd, mx - a * sx - cc * sy, my - b * sx - dd * sy);
+      c.drawImage(img, rc[0] + (l - x0) * ls, rc[1] + (ya - st.oy) * ls, (q - l) * ls, (yo - ya) * ls, l, ya, q - l, yo - ya);
+      c.restore();
+    }
   }
 }
 /** 안쪽 자락(skirtFar): 몸통 좌표계 + 바깥 자락 회전의 일부만 따라감 */
@@ -1228,11 +1373,11 @@ export function drawLayers(c, E, K, P, W, tt) {
   if (K.halo && G.fx) { headPt(s, K, J.headPivot[0], (R.rig.artTop ?? R.rig.figTop) + 10); drawHalo(Q[0] - 0.5, Q[1] - 3 + Math.sin(G.t * 2) * 0.6, 6.8, K.aura?.color || '#ffe9a0'); }
   c.save(); headXf(c, s, K); blit(c, 'head'); c.restore();
   // ── 자락 · 다리 ──
-  skirtSetup(K, s, P);
-  drawSkirtFar(c, s, K, false);
+  if (coatSetup(K, s, P)) { SKS.on = false; if (CT.far) drawCoat(c, CT.F, true, true); } else skirtSetup(K, s, P);
+  if (!CT.on || !CT.far) drawSkirtFar(c, s, K, false);   // 코트는 어두운 먼 쪽 자락이 안쪽을 대신한다
   if (!E.skipFarLeg) legPup(c, K, s.hp2x, s.hp2y, s.k2x, s.k2y, s.a2x, s.a2y, P.t2, true);
   legPup(c, K, s.hp1x, s.hp1y, s.k1x, s.k1y, s.a1x, s.a1y, P.t1, false);
-  drawSkirtPup(c, false);
+  if (CT.on) drawCoat(c, CT.P, false, G.lowq); else drawSkirtPup(c, false);
   // ── 몸통 (+ 허리의 채찍 똬리) ──
   c.save(); boneXf(c, J.pelvis, J.neck, s.px, s.py, s.nx, s.ny); blit(c, 'torso'); if (ST.coil) blit(c, 'coil'); c.restore();
   if (MOT && ST.coil) coilStrap(c, E, K, s, T0M);

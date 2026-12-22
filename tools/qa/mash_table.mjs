@@ -1,10 +1,10 @@
 // 연타표 (owner: FIX4-RULES) — 대시와 공격을 함께 두드릴 때 피해가 공격만 두드릴 때의 몇 배인가, 공격 가운데 대시 공격이 몇 % 인가.
-//   node tools/qa/mash_table.mjs [--root TREE] [--heroes kael,lia] [--secs 10] [--seeds 3] [--rates 4,6,8] [--total] [--json FILE] [--check]
+//   node tools/qa/mash_table.mjs [--root TREE] [--heroes kael,lia] [--secs 10] [--seeds 3] [--rates 4,6,8] [--cls 2차직업] [--total] [--json FILE] [--check]
 //   브라우저 없이 Node 에서 진짜 Player.update · input · combat 을 1/60초씩 돌린다 (tools/qa/lib/asc_arena.mjs 의 가짜 월드, 약 30초).
 //   세기(rates) = 공격 단추를 1초에 누르는 수. 대시는 그 사이사이에 같은 수만큼 누른다 (두 엄지로 함께 두드리는 모양).
 //     --total: 두 단추를 합쳐 그 수만큼 누른다 (공격 누름이 절반 — 느리게 두드리면 누르지 않은 만큼 피해가 준다. 참고용)
 //   모양: turns = 공격·대시 번갈아 · random = 칸마다 둘 중 하나를 아무렇게나.
-//   과녁: near = 늘 닿는 곳 (보스처럼 밀리지 않는다) · away = 맞으면 밀려나고 띄워지는 좀비 (AI 없음), 영웅은 닿을 때까지 그쪽을 누른다.
+//   과녁: near = 늘 닿는 곳 (보스처럼 밀리지 않는다) · away = 맞으면 밀려나고 띄워지고, 서면 다시 걸어오는 좀비 (초당 90px). 영웅은 닿을 때까지 그쪽을 누르고, 닿지 않는 동안 공격은 누르지 않는다 (공격만 할 때도).
 //   열: 배율 = 피해 ÷ (같은 세기로 공격만) · 대% = 대시 공격 ÷ 모든 공격 · 초당 = 1초에 나간 공격
 //   --check: 배율이 0.9–1.1 밖이거나 대시 공격이 1/3 을 넘거나 대시 공격 사이가 0.7초보다 짧으면 끝 코드 1
 import path from 'node:path';
@@ -26,10 +26,12 @@ const { CHARACTERS } = await load('src/data/characters.js');
 const HEROES = String(opt('heroes', 'kael,sera,victor,bran,lia,azel,isolde')).split(',');
 const RATES = String(opt('rates', '4,6,8')).split(',').map(Number);
 const SECS = Number(opt('secs', 10)), SEEDS = Number(opt('seeds', 3)), TOTAL = flag('total');
+// 빅터 2차는 처형인: 팬텀 스나이퍼는 '대시 뒤 1초간 피해 2배' 라 대시를 섞기만 하면 배율이 2 가 넘는다 (--cls victor_phantom 으로 따로 본다)
 const T1 = { kael: 'kael_crusader', sera: 'sera_priestess', victor: 'victor_deadeye', bran: 'bran_paladin', lia: 'lia_ninja', azel: 'azel_vampire', isolde: 'isolde_dragoon' };
-const T2 = { kael: 'kael_templar', sera: 'sera_saint', victor: 'victor_phantom', bran: 'bran_guardian', lia: 'lia_bladedancer', azel: 'azel_nosferatu', isolde: 'isolde_stormlord' };
+const T2 = { kael: 'kael_templar', sera: 'sera_saint', victor: 'victor_executioner', bran: 'bran_guardian', lia: 'lia_bladedancer', azel: 'azel_nosferatu', isolde: 'isolde_stormlord' };
+if (opt('cls', null)) T2[opt('cls').split('_')[0]] = opt('cls');
 const REACH = { whip: 110, sword: 70, greatsword: 80, dagger: 45, gun: 300, spear: 120, staff: 90 };
-const DT = 1 / 60, TILE = 48;
+const DT = 1 / 60, TILE = 48, WALK = 90;
 
 function run({ char, cls, target, pattern, rate, seed }) {
   const real = Math.random;
@@ -47,6 +49,8 @@ function run({ char, cls, target, pattern, rate, seed }) {
     const e = new Enemy('zombie', p.x + p.w + gap + 20, A.FLOOR_Y, { level: 40, diff: w.diff, facing: -1 });
     e.stats.weak = []; e.stats.resist = []; e.stats.immune = []; e.harmless = true; e.onGround = true; e.awake = true;
     e.hp = e.stats.hp = e.stats.maxHp = 1e9;
+    // away: AI 대신 — 제 발로 설 수 있으면 영웅에게 걸어온다 (게임의 적처럼)
+    if (target === 'away') { const u = e.update.bind(e); e.update = (dt, ww) => { u(dt, ww); const d = p.cx - e.cx; if (e.onGround && !(e.stun > 0) && !(e.down > 0) && !(e.wakeInv > 0) && Math.abs(d) > reach * 0.7) e.x += Math.sign(d) * WALK * dt; }; }
     if (target === 'near') { e.wclass = 'FIXED'; e.update = function (dt) { this.t += dt; this.stun = 0; }; }
     w.add(e);
     let dmg = 0; const th = e.takeHit.bind(e);
@@ -57,12 +61,12 @@ function run({ char, cls, target, pattern, rate, seed }) {
     // 누름표: 한 칸 = 1/slots 초, 앞 절반 누르고 뒤 절반 뗀다
     const slots = pattern === 'attack' ? rate : TOTAL ? rate : rate * 2, per = 60 / slots, rnd = A.seeded(seed * 31 + rate * 7);
     const plan = Array.from({ length: Math.ceil(SECS * slots) + 1 }, (_, i) => (pattern === 'attack' ? 'attack' : pattern === 'turns' ? (i % 2 ? 'dash' : 'attack') : rnd() < 0.5 ? 'attack' : 'dash'));
-    const K = input.sources.key; for (const k in K) K[k] = false; input.update(DT); input.flush();
+    input.update(DT); for (const k in input.sources.key) input.sources.key[k] = false; input.update(DT); input.flush();   // (input 은 단추표를 읽으며 sources.key 를 새 객체로 바꾼다 → 틱마다 다시 집는다)
     for (const a of ['attack', 'dash', 'jump']) input.consumed[a] = true;
     for (let f = 0; f < SECS * 60; f++) {
-      const i = Math.floor(f / per), on = f - i * per < per / 2;
-      K.attack = on && plan[i] === 'attack'; K.dash = on && plan[i] === 'dash';
+      const K = input.sources.key, i = Math.floor(f / per), on = f - i * per < per / 2;
       const dx = e.cx - p.cx;
+      K.attack = on && plan[i] === 'attack' && !(target === 'away' && Math.abs(dx) > reach * 1.15); K.dash = on && plan[i] === 'dash';
       K.left = K.right = false;
       if (target === 'away' && (Math.abs(dx) > reach || dx * p.facing < 0)) K[dx > 0 ? 'right' : 'left'] = true;
       input.update(DT); w.rt += DT; w.game.time += DT;

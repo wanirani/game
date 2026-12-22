@@ -171,6 +171,12 @@ export const SQUASH = {
 export const DASH = { k0: 1.38, k1: 0.88, exit: 0.5 };
 
 /**
+ * 대시 공격은 여는 한 수다 (FIX4 2026-12, feel §3.9). 시작한 뒤 again 초 동안은 다시 나오지 않는다: 그 사이 대시·질주 중에 누른 공격은 대시를 끊고
+ * 바로 콤보의 다음 타로 나간다 (대시 공격 = 콤보의 1타 → 다음은 2타). 왜: 대시와 공격을 함께 연타하면 거의 대시 공격만 나와 빅터는 손해, 리아는 이득이었다.
+ */
+export const DASH_ATK = { again: 0.7 };
+
+/**
  * 대시 연출 (feel §3.5). type: dash(카엘·브란·리아) · blink(세라) · roll(빅터) · mist(아젤)
  * ghostEvery 잔상 간격, ghosts 'trail' | 'ends'(시작·끝 두 장) | 0, lineEvery 속도선 간격, lines 한 번에 몇 줄
  */
