@@ -270,7 +270,7 @@ function poseAirV(P, vy, anim, at) {
   const fk = clamp((vy - 200) / 420, 0, 1), fe = fk * fk * (3 - 2 * fk);
   if (fe > 0) {
     P.f1x = lerp(P.f1x, 6, fe); P.f1y = lerp(P.f1y, -3, fe); P.f2x = lerp(P.f2x, -6.5, fe); P.f2y = lerp(P.f2y, -5.2, fe); P.t1 = lerp(P.t1, 0.18, fe); P.t2 = lerp(P.t2, 0.42, fe);
-    P.a1 -= 0.22 * fe; P.a2 += 0.2 * fe; P.hd -= 0.06 * fe; P.lean += 0.03 * fe;
+    P.a1 -= 0.22 * fe; P.a2 += 0.2 * fe; P.hd -= 0.06 * fe; P.lean += 0.03 * fe; P.py -= 1.5 * fe;
   }
 }
 /** 자세가 읽는 세로 속도: 점프를 일찍 놓아 속도가 한 프레임에 잘려도 자세는 몇 프레임에 걸쳐 따라간다 */
@@ -313,7 +313,8 @@ function poseHurt(P, at, fwd = false, big = false) {
     P.a1 = lerp(HP, 2.5, k); P.r1 = 0.9; P.a2 = lerp(HP, 2.8, k); P.r2 = 0.9; P.sq = 1 - 0.05 * k;
   } else {
     P.py = -40; P.lean = -0.36 * k * snap; P.hd = -0.45 * k * snap; P.f1x = 10; P.f1y = -9; P.f2x = -4; P.f2y = -3; P.t1 = 0.5;
-    P.a1 = lerp(HP, -0.8, k); P.r1 = 0.85; P.a2 = lerp(HP, -2.1, k); P.r2 = 0.85; P.sq = 1 - 0.05 * k;
+    P.a1 = lerp(HP, -0.12, k); P.r1 = 0.8; P.a2 = lerp(HP, 0.42, k); P.r2 = 0.84;   // 몸이 뒤로 꺾이고 두 팔은 앞에 남는다 (손을 흔드는 듯 머리 위로 들지 않는다)
+    P.sq = 1 - 0.05 * k;
   }
   if (big) {
     const u = clamp(at / 0.3, 0, 1), r = Math.sin(PI * u) * (1 - 0.3 * u);
@@ -2511,6 +2512,7 @@ export function drawHero(ctx, p, world, opts = {}) {
       }
     }
   }
+  if (rig && p.onGround !== false) rig.floorY = p.bottom;   // 천이 닿을 마지막 바닥
   // 대시 끝 제동 (MOTION-FEEL): 대시가 공격 없이 끝나면 0.18초 동안 무릎을 굽혀 버티며 몸을 뒤로 세운다 (땅 위, 굴러 미끄러지는 빅터는 skid 가 맡음)
   if (rig) {
     if (anim === 'dash') rig.dashOut = -1;

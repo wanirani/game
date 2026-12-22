@@ -796,6 +796,8 @@ function clothAngles(key, E, n, o, rest) {
   }
   for (let i = 0; i < n; i++) CLA[i] = Math.max(o.min, S.a[i] + wav(i));
 }
+/** 공중에서 천이 닿을 바닥 높이 (T0): 방금 떠난 바닥 근처면 그 바닥, 더 내려갔거나 높이 떴으면 없음(far) */
+function airFloor(E, far) { const f = E.rig?.floorY; if (f === undefined) return far; const d = (f - E.p.bottom) / E.hs; return d < -1 || d > far ? far : d; }
 /** 각 → 점 (T0 좌표, 발 중앙 기준). 바닥(gy)에 닿으면 눕는다. minBack = 위쪽 마디의 최소 각(뒤로 뻗은 허벅지가 민다) */
 function clothPts(out, ax, ay, n, len, gy, minBack) {
   const seg = len / n; let x = ax, y = ay;
@@ -826,7 +828,7 @@ function skirtSetup(K, s, P) {
   SKS.top = Math.max(0, st.oy); SKS.len = st.oy + pt.h - SKS.top;
   clothAngles('skirt', AE, CLN, SK_CL, SK_CL.rest - (R.opts.skirtRest ?? 0));
   const back = Math.atan2(s.hp1x - s.k1x, s.k1y - s.hp1y) * 0.85 - 0.1;   // 뒤로 뻗은 가까운 허벅지가 자락을 밀어낸다
-  clothPts(SKP, ax, ay, CLN, SKS.len * R.PS, AE.p.onGround === false ? 40 : -1.6, P.rot ? -10 : back);
+  clothPts(SKP, ax, ay, CLN, SKS.len * R.PS, AE.p.onGround === false ? airFloor(AE, 40) - 1.6 : -1.6, P.rot ? -10 : back);
   SKS.rot = (CLA[0] + CLA[1] + CLA[2]) / 3 + 0.05; SKS.v = 1;
   SKS.flow = clamp(Math.abs((AE.p.vx || 0) / 290), 0, 1.3);
   for (let i = 0; i <= SKB; i++) {
@@ -987,7 +989,7 @@ function drawCapePup(c, E, K, s) {
   const a = K.pCape;
   const T = toT0(E.P, s.nx + s.ux * a[0] + s.fx * a[1], s.ny + s.uy * a[0] + s.fy * a[1]);
   const n = CPN, ax = T[0], ay = T[1], len = Math.min(58 * cp.len, 0.9 * (K.torso + 42 * K.ls));   // 서 있을 때 밑단이 바닥에 닿지 않는 길이까지
-  const gy = E.p.onGround === false ? 60 : -0.8, flow = clamp(Math.abs((E.p.vx || 0) / 290), 0, 1.2);
+  const gy = E.p.onGround === false ? airFloor(E, 60) - 0.8 : -0.8, flow = clamp(Math.abs((E.p.vx || 0) / 290), 0, 1.2);
   clothAngles('cape', E, CLN, CP_CL, CP_CL.rest);
   clothPts(CPP, ax, ay, CLN, len, gy - 1.2, -10);
   const w1 = 9.5 + cp.len * 2.4 + 2.2 * flow;
