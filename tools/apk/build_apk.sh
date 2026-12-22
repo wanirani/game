@@ -61,6 +61,8 @@
 #    APP_ID         안드로이드 패키지 (변형 기본값을 덮어쓴다). 기본 패키지가 아니면 aapt2 link --rename-manifest-package 로 바꾼다
 #                   (자바 패키지·R 클래스는 com.bloodnocturne.game 그대로: --custom-package; 액티비티 이름은 aapt2 가 원래 패키지로 완전한 이름을 만든다)
 #    APP_LABEL      런처 이름 (값을 주면 res/values 를 고치지 않고 작업 폴더의 덮어쓰기 리소스로: app_name · exit_message · update_message)
+#                   plus   2D 개선판 「블러드 녹턴 개선판」 com.bloodnocturne.plus → dist/BloodNocturnePlus.apk, 웹은 2D 와 같은 dist/web, 키는
+#                          tools/android/plus/ (원래 앱과 다른 키), 지문 tools/apk/release_cert_plus.sha256, 새 버전 확인 downloads/latestplus.json
 #    APK_NAME       결과 파일 이름 (확장자 없이, 기본 BloodNocturne · 3d 는 BloodNocturne3D) → dist/<APK_NAME>.apk · dist/<APK_NAME>.apk.sha256.txt
 #    ICON_MARK      런처 아이콘 표식 글자 (3d 기본 '3D', 비우면 표식 없음 — tools/apk/make_icons.py --mark)
 #    APK_BUDGET_MB  APK 크기 예산 (기본 95)                APK_ASSETS  auto(기본) | full | lo | lo+td (단계 강제)
@@ -99,7 +101,18 @@ case "$APP_VARIANT" in
     EXIT_MSG="블러드 녹턴 3D를 종료할까요?"
     UPDATE_MSG="블러드 녹턴 3D %1\$s 버전을 받을 수 있습니다.\n브라우저에서 내려받아 설치하면 지금 세이브는 그대로 이어집니다."
     B="$OUT/apk-build-3d" ;;
-  *) printf '오류: APP_VARIANT 는 비우거나 3d 입니다: %s\n' "$APP_VARIANT" >&2; exit 1 ;;
+  plus)
+    # 2D 개선판 (2026-12-22, 소유자 결정): 원래 2D 앱의 서명 키를 잃어 그 앱은 업데이트할 수 없다 → 나란히 설치되는 별도 앱으로 낸다.
+    # 키 · 지문 파일도 따로 둔다 (원래 키의 백업이 나오면 원래 앱은 APP_VARIANT 없이 그대로 다시 낼 수 있다)
+    APP_ID="${APP_ID:-com.bloodnocturne.plus}"; APP_LABEL="${APP_LABEL:-블러드 녹턴 개선판}"; APK_NAME="${APK_NAME:-BloodNocturnePlus}"
+    DEF_WEB="$ROOT/dist/web"; ICON_MARK="${ICON_MARK-+}"
+    UPDATE_LATEST="downloads/latestplus.json"; UPDATE_APK="/apkplus"; VERIFY_PROFILE="2d"
+    EXIT_MSG="블러드 녹턴을 종료할까요?"
+    UPDATE_MSG="블러드 녹턴 개선판 %1\$s 버전을 받을 수 있습니다.\n브라우저에서 내려받아 설치하면 지금 세이브는 그대로 이어집니다."
+    KEYSTORE="${KEYSTORE:-$ROOT/tools/android/plus/release.keystore}"; KEYSTORE_PROPS="${KEYSTORE_PROPS:-$ROOT/tools/android/plus/keystore.properties}"
+    RELEASE_CERT_FILE="${RELEASE_CERT_FILE:-$ROOT/tools/apk/release_cert_plus.sha256}"
+    B="$OUT/apk-build-plus" ;;
+  *) printf '오류: APP_VARIANT 는 비우거나 3d · plus 입니다: %s\n' "$APP_VARIANT" >&2; exit 1 ;;
 esac
 APP_LABEL="${APP_LABEL:-}"
 [[ "$APP_ID" =~ ^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$ ]] || { printf '오류: APP_ID 형식이 틀렸습니다: %s\n' "$APP_ID" >&2; exit 1; }
