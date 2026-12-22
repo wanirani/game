@@ -5,16 +5,17 @@
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"; APK="$1"; NAME="$2"; JSON="$3"; APPID="$4"; NOTE="$5"; OLD="${6:-0}"
 BT="${ANDROID_HOME:-/root/android-sdk}/build-tools/${BUILD_TOOLS:-34.0.0}"; W="$(mktemp -d /dev/shm/apkpub.XXXX)"; trap 'rm -rf "$W"' EXIT
-BADGE="$("$BT/aapt2" dump badging "$APK" | head -1)"
-ID="$(sed -n "s/.*name='\([^']*\)'.*/\1/p" <<<"$BADGE")"; VC="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<<"$BADGE")"; VN="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$BADGE")"
+BADGE="$("$BT/aapt2" dump badging "$APK" 2>/dev/null || true)"; BADGE="${BADGE%%$'\n'*}"   # (head 로 자르면 pipefail 에 걸린다)
+ID="$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$BADGE")"; VC="$(sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" <<<"$BADGE")"; VN="$(sed -n "s/.*versionName='\([^']*\)'.*/\1/p" <<<"$BADGE")"
 [[ "$ID" == "$APPID" ]] || { echo "패키지가 다르다: $ID"; exit 1; }
 (( VC > OLD )) || { echo "versionCode $VC 가 이미 낸 $OLD 보다 크지 않다"; exit 1; }
 SHA="$(sha256sum "$APK" | cut -d' ' -f1)"; SIZE="$(stat -c %s "$APK")"; (( SIZE < 100000000 )) || { echo "GitHub 한도(100 MB)를 넘는다: $SIZE"; exit 1; }
-CERT="$("$BT/apksigner" verify --print-certs "$APK" 2>/dev/null | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)"
+CERT="$("$BT/apksigner" verify --print-certs "$APK" 2>/dev/null | sed -n 's/.*certificate SHA-256 digest: //p')"; CERT="${CERT%%$'\n'*}"
 F="$NAME-$VN-$VC.apk"; echo "올릴 것: $F · $SIZE 바이트 · sha256 $SHA"
 URL="$(git -C "$REPO" remote get-url origin)"
 git clone -q --depth 1 --branch apk --no-checkout "$URL" "$W/r"; cd "$W/r"; git reset -q   # 색인만 (예전 APK 를 풀지 않는다)
 git read-tree HEAD
+git config user.name "$(git -C "$REPO" config user.name || echo Claude)"; git config user.email "$(git -C "$REPO" config user.email || echo noreply@anthropic.com)"
 cp "$APK" "$F" 2>/dev/null || cp "$REPO/$APK" "$F"; printf '%s  %s\n' "$SHA" "$F" >"$F.sha256.txt"
 VN="$VN" VC="$VC" SHA="$SHA" SIZE="$SIZE" CERT="$CERT" APPID="$APPID" F="$F" WEB="$REPO/dist/web/build-info.js" NOTE_FILE="$NOTE" python3 -I - "$JSON" <<'PY'
 import json,os,sys,re,datetime
