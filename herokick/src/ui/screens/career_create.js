@@ -76,7 +76,7 @@ function startScreen(ui, seed) {
         const x = randomDraft(`${seed}.${i}`);
         row.appendChild(figure(x.look, kitOf(null), { h: x.h, build: buildOf(x.h, x.w), ruler: false }));
       });
-      for (const v of row.children) v.setAttribute('viewBox', '34 0 140 420');      // 세 사람이 카드의 너비에 모두 들게 옆의 빈자리를 자른다
+      for (const v of row.children) v.setAttribute('viewBox', '28 0 152 420');      // 세 사람이 카드의 너비에 모두 들게 옆의 빈자리를 자른다
       const tx = el('div', 'cr-start-text', own);
       el('div', 'cr-start-title', tx, t('career.make.free'));
       el('div', 'cr-start-desc', tx, t('career.make.free.note'));

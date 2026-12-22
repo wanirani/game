@@ -232,7 +232,7 @@ function aimAhead(D, p, c, sec) {
 function release(match, R, p) {
   const D = R.data;
   emitSpecial(match, R, 'release', { x: p.x, y: 1, z: p.z, dx: D.fx, dz: D.fz, power: R.power, cls: 'special_release' });
-  applyFeel(match, 'special_release', { attacker: p.id });
+  applyFeel(match, 'special_release', { attacker: p.id, kind: 'defense' });
   switch (R.arch) {
     case 'shock': {
       const e = spawnEnt(match, R, 'shock', { x: p.x, y: 0, z: p.z, yaw: 0, sx: 0, sy: 0.6, sz: 0, life: D.A, data: { rMax: DF.shock.radius } });

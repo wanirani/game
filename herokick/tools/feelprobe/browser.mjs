@@ -38,21 +38,21 @@ function caseDefs(L) {
   const S = BALANCE.shot;
   const HOLD = { shot_tap: S.tapTicks, shot_half: Math.round((S.bands.tapTo + S.bands.halfTo) / 2), shot_perfect: S.sweet.centre, shot_full: Math.round((S.chargeMaxTicks + S.overchargeTicks) / 2), shot_over: S.overchargeTicks + 6 };
   for (const [n, hold] of Object.entries(HOLD)) {
-    C[n] = { setup: shotSetup, script: [{ t: 3, down: ['B'] }, { t: 3 + hold, up: ['B'] }], T: hold + 50, key: 'B', contact: { type: 'kick', kinds: ['shot'] }, charge: true };
+    C[n] = { setup: shotSetup, script: [{ t: 3, down: ['B'] }, { t: 3 + hold, up: ['B'] }], T: hold + 50, key: 'B', contact: { type: 'kick', kinds: ['shot'] }, charge: true, until: OUTCOME };
   }
-  C.header_shot = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 6, 0, R90] }), { type: 'ball', x: GL - 12, y: 2.0, z: 0, vx: 12, vy: 4.2, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['header'] }, until: 'goal' };   // 6 m 헤딩은 골이 된다: 골의 흔들림이 섞이지 않게 골 사건 앞까지만 잰다
+  C.header_shot = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 6, 0, R90] }), { type: 'ball', x: GL - 12, y: 2.0, z: 0, vx: 12, vy: 4.2, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['header'] }, until: OUTCOME };   // 슛의 조리표만 재도록 그 슛의 결과(골 · 골대 · 선방)가 나기 앞까지만 본다: 결과는 제 줌과 흔들림이 있다
   C.volley = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 7, 0, R90] }), { type: 'ball', x: GL - 13, y: 1.4, z: 0, vx: 12, vy: 3.4, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['volley'] } };
-  C.overhead = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 7, 0, -R90] }), { type: 'ball', x: GL - 13, y: 1.8, z: 0, vx: 12, vy: 3.6, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['overhead'] } };
+  C.overhead = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 7, 0, -R90] }), { type: 'ball', x: GL - 13, y: 1.8, z: 0, vx: 12, vy: 3.6, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['overhead'] }, until: OUTCOME };
   C.clear = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [-L + 8, 2, -R90] }), { type: 'give', player: h }], script: [{ t: 3, down: ['B'] }, { t: 20, up: ['B'] }], T: 60, key: 'B', contact: { type: 'kick', kinds: ['clear'] } };
   C.slide_clean = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [0, 0, R90], 7: [5.5, 0, -R90] }), { type: 'ball', x: 3, y: 0.11, z: 0, vx: -2, vy: 0, vz: 0 }], script: [{ t: 1, down: ['R'] }, { t: 2, down: ['B'] }, { t: 5, up: ['B'] }, { t: 10, up: ['R'] }], T: 70, key: 'B', contact: { type: 'tackle', results: ['clean', 'ball'] } };
   C.slide_hit = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [0, 0, R90], 7: [2.6, 0, -R90] }), { type: 'ball', x: -6, y: 0.11, z: 10 }], script: [{ t: 1, down: ['R'] }, { t: 2, down: ['B'] }, { t: 5, up: ['B'] }, { t: 10, up: ['R'] }], T: 70, key: 'B', contact: { type: 'hit', sources: ['slide'] } };
   C.barge = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [-6, 0, R90], 7: [1, 0, -R90] }), { type: 'give', player: 7 }], script: [{ t: 0, down: ['R', 'SPRINT'] }, { t: 22, down: ['A'] }, { t: 25, up: ['A'] }, { t: 40, up: ['R', 'SPRINT'] }], T: 80, key: 'A', keyAt: 22, contact: { type: 'hit', sources: ['barge'] } };
   C.combo3 = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [0, 0, R90], 7: [1.0, 0, -R90] }), { type: 'ball', x: 0, y: 0.11, z: 8 }], script: [{ t: 2, down: ['A'] }, { t: 4, up: ['A'] }, { t: 11, down: ['A'] }, { t: 13, up: ['A'] }, { t: 21, down: ['A'] }, { t: 23, up: ['A'] }], T: 110, key: 'A', contact: { type: 'hit', sources: ['strike'] }, recipeContact: { type: 'hit', sources: ['strike'], nth: 3 } };
-  C.gk_catch = { setup: () => [...place({ 1: [-14, -6, R90], 2: [-14, 2, R90], 3: [-14, 6, R90], 4: [-5, 6, R90], 7: [-L + 11, 1, -R90], 5: [L - 1, 0, -R90], 0: [-L + 1.5, 0, R90] }), { type: 'shot', player: 7, charge: 0.55 }], script: [], T: 70, pre: 1, contact: { type: 'catch' }, npc: true };
+  C.gk_catch = { setup: () => [...place({ 1: [-14, -6, R90], 2: [-14, 2, R90], 3: [-14, 6, R90], 4: [-5, 6, R90], 7: [-L + 11, 1, -R90], 5: [L - 1, 0, -R90], 0: [-L + 1.5, 2.4, R90] }), { type: 'shot', player: 7, charge: 0.6 }], script: [], T: 70, pre: 1, contact: { type: 'catch' }, npc: true };   // 몸을 던져 잡는 강한 슛 (21 m/s 넘게): 느린 공은 가볍게(soft), 서서 잡은 공은 글자 없이(PLAY3 2.4) 나가는 것이 규칙이다
   C.gk_parry = { setup: () => [...place({ 1: [-14, -6, R90], 2: [-14, 2, R90], 3: [-14, 6, R90], 4: [-5, 6, R90], 7: [-L + 10, -2, -R90], 5: [L - 1, 0, -R90], 0: [-L + 1.5, 0, R90] }), { type: 'shot', player: 7, charge: 0.72 }], script: [], T: 70, pre: 1, contact: { type: 'parry' }, npc: true };   // 슈퍼세이브(풀차지 · 퍼펙트를 막음)가 아닌 보통 쳐내기
   C.post = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 14, 6, R90], 5: [GL - 1, -2, -R90] }), { type: 'ball', x: GL - 8, y: 0.6, z: 2.75, vx: 26, vy: 1.5, vz: 0 }], script: [], T: 60, pre: 1, contact: { type: 'ballPost' }, npc: true };
   C.near_miss = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 14, 6, R90], 5: [GL - 1, -2, -R90] }), { type: 'ball', x: GL - 8, y: 0.6, z: 3.6, vx: 26, vy: 1.5, vz: 0 }], script: [], T: 60, pre: 1, contact: { type: 'nearMiss', plane: true }, npc: true };
-  C.goal = { setup: (h) => [...place({ ...mates(h), [h]: [GL - 10, 0, R90], 5: [GL - 1, 9, -R90], 6: [-18, -12, -R90], 7: [-18, 12, -R90], 8: [-20, -8, -R90], 9: [-20, 8, -R90] }), { type: 'give', player: h }], script: [{ t: 3, down: ['B'] }, { t: 27, up: ['B'] }], T: 160, key: 'B', contact: { type: 'goal' }, keyContact: { type: 'kick', kinds: ['shot'] } };
+  C.goal = { setup: (h) => [...place({ ...mates(h), [h]: [GL - 10, 0, R90], 5: [GL - 1, 9, -R90], 6: [-18, -12, -R90], 7: [-18, 12, -R90], 8: [-20, -8, -R90], 9: [-20, 8, -R90] }), { type: 'give', player: h }], script: [{ t: 3, down: ['B'] }, { t: 3 + HOLD.shot_half, up: ['B'] }], T: 160, key: 'B', contact: { type: 'goal' }, keyContact: { type: 'kick', kinds: ['shot'] } };
   C.special_shot = { setup: (h) => [{ type: 'ki', team: 0, value: 3 }, ...place({ ...mates(h), [h]: [GL - 14, 0, R90], 7: [-18, 12, -R90], 6: [-18, -12, -R90], 8: [-20, -8, -R90], 9: [-20, 8, -R90] }), { type: 'give', player: h }], script: [{ t: 3, down: ['S'] }, { t: 6, up: ['S'] }], T: 260, key: 'S', contact: { type: 'special', phases: ['release'] }, cutin: true };
   C.ultimate = { setup: (h) => [{ type: 'ki', team: 0, value: 3 }, ...place({ ...mates(h), [h]: [GL - 18, 0, R90], 7: [-18, 12, -R90], 6: [-18, -12, -R90], 8: [-20, -8, -R90], 9: [-20, 8, -R90] }), { type: 'give', player: h }], script: [{ t: 3, down: ['ULT'] }, { t: 6, up: ['ULT'] }], T: 360, key: 'ULT', human: 1, contact: { type: 'special', phases: ['release'], ult: true }, cutin: true };
   C.clash = { setup: () => [{ type: 'special', id: 'gwiju_whirlwind' }], script: [], T: 420, pre: 1, contact: { type: 'clash', stages: ['result'] }, npc: true };
@@ -67,6 +67,9 @@ function caseDefs(L) {
   C.result_flow = { flow: true };   // 따로 돈다 (runResultFlow): 주소로 연 경기 → 결과 화면 → 다시 하기 → 킥오프 휘슬
   return C;
 }
+
+/** 슛의 결과 사건: 슛의 조리표(R3)는 여기 앞까지만 잰다 — 결과는 제 줌과 흔들림이 있어서, 섞이면 그 슛이 막혔는지 들어갔는지에 따라 값이 달라진다 */
+const OUTCOME = ['goal', 'ballPost', 'catch', 'parry'];
 
 const ORDER = ['pass_tap', 'pass_long', 'cross', 'shot_tap', 'shot_half', 'shot_perfect', 'shot_full', 'shot_over', 'header_shot', 'volley', 'overhead', 'clear',
   'slide_clean', 'slide_hit', 'barge', 'combo3', 'gk_catch', 'gk_parry', 'gk_block', 'smother', 'post', 'near_miss', 'chip', 'freeze_tap', 'freeze_hold',
@@ -253,6 +256,7 @@ export async function runCase(page, name, def, L, dir, shots) {
   const h = def.human != null ? def.human : await ev(() => window.__hk.match.teams[0].ctrl);
   await ev((list) => list.map((one) => window.__hk.scenario(one)), def.setup(h));
   await ev((n) => window.__hk.step(n), def.pre != null ? def.pre : 4);
+  await ev(() => { const c = window.__hk.camera; if (c && c._resetPunch) c._resetPunch(); });   // 앞 케이스가 쓴 시야각 예산(2초에 두 번, R7)이 이 케이스의 줌을 막지 않게
   if (def.freeze) await ev((n) => { const m = window.__hk.match; m.time.hitStop = n; }, def.freeze);
   await ev(() => { window.__feelLog.length = 0; window.__rows = []; });
   const keyT = [...new Set(def.script.map((s) => s.t))];
@@ -389,8 +393,7 @@ function analyze(results, L, bot, flow) {
     if (!res.rows) { metrics.push(custom('R3 ' + id, '케이스 ' + res.name, null, '±20%', 'FAIL', { note: '실행 오류: ' + res.err })); continue; }
     const { h } = res.rows;
     const DEFS = caseDefs(L); const cd = DEFS[res.name];
-    const stopAt = cd.until ? res.rows.rows.findIndex((r) => r.evs.some((e) => e.type === cd.until)) : -1;
-    const rows = stopAt >= 0 ? res.rows.rows.slice(0, stopAt) : res.rows.rows;
+    const rows = res.rows.rows;
     const ct = findTick(rows, cd.contact, L);
     const rc = cd.recipeContact ? findTick(rows, cd.recipeContact, L, cd.recipeContact.nth || 1) : ct;
     const recipe = def.recipe ? TB.recipes[def.recipe] : null;
@@ -437,7 +440,9 @@ function analyze(results, L, bot, flow) {
     }
     // R3
     if (recipe) {
-      const r3 = r3Case(rows, rc >= 0 ? rc : ct, recipe, res.name);
+      const from = rc >= 0 ? rc : ct;
+      const stopAt = cd.until ? rows.findIndex((r) => r.t > from && r.evs.some((e) => cd.until.includes(e.type))) : -1;
+      const r3 = r3Case(stopAt >= 0 ? rows.slice(0, stopAt) : rows, from, recipe, res.name);
       pc.R3 = r3.measured;
       const ms = r3.measured;
       const val = `${ms.stop[0] || ''}${ms.stop[1]} · ${ms.shakePx}px · ${ms.zoom}° · 섬광 ${ms.flash ? ms.flash.a + '/' + ms.flash.f : '-'} · 소리 ${ms.layers}`;

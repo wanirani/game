@@ -953,7 +953,7 @@ G   = 1.5 × (반 길이 / 60) × aiMul        // aiMul: easy 0.8, normal 1.0, h
 
 ## 8. 일반 선수
 
-> **지금의 상태 (2026-12-22).** 8.5 의 Blender 몸을 CA9 가 아니라 지금 만들었다. `assets/chars/generic.glb` 의 조각(몸 둘 · 머리 열둘 · 수염 둘 · 머리띠)을 `src/gfx/chars/generic.js` 가 선수마다 메시 하나로 합치고, `generic_paint.js` 가 살 · 얼굴 여섯 · 옷 · 번호를 512×256 한 장에 칠한다. `src/gfx/portrait.js` 는 경기의 그 몸을 찍어 HUD · VS · 컷인 · 커리어 화면에 쓴다. 키 · 몸 너비 · 피부 톤 5 · 머리 12 가 모두 생성기와 만들기 화면에서 나온다. 골키퍼는 두 팀의 윗옷과 겹치지 않는 제 색을 입는다. 게임에 잇는 줄은 `docs/career/HOOKUP.md` 의 G · G2 · G3 에 토막으로 있고 **아직 진짜 소스에 넣지 않았다.** 태블릿에서 잰 값도 아직 없다. 남은 것은 8.6 의 염색 셋과 축구화 6 – 11 의 색이다. 그림: `docs/img/career/generic_players.jpg`.
+> **지금의 상태 (2026-12-22).** 8.5 의 Blender 몸을 CA9 가 아니라 지금 만들었다. `assets/chars/generic.glb` 의 조각(몸 둘 · 머리 열둘 · 수염 둘 · 머리띠)을 `src/gfx/chars/generic.js` 가 선수마다 메시 하나로 합치고, `generic_paint.js` 가 살 · 얼굴 여섯 · 옷 · 번호를 512×256 한 장에 칠한다. `src/gfx/portrait.js` 는 경기의 그 몸을 찍어 HUD · VS · 컷인 · 커리어 화면에 쓴다. 키 · 몸 너비 · 피부 톤 5 · 머리 12 가 모두 생성기와 만들기 화면에서 나온다. 골키퍼는 두 팀의 윗옷과 겹치지 않는 제 색을 입는다. 게임에 잇는 줄은 `docs/career/HOOKUP.md` 의 G – G6 에 토막으로 있고 **아직 진짜 소스에 넣지 않았다.** 태블릿에서 잰 값도 아직 없다. 남은 것은 8.6 의 염색 셋과 축구화 6 – 11 의 색이다. 그림: `docs/img/career/generic_players.jpg`.
 
 ### 8.1 매개변수
 

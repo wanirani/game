@@ -125,7 +125,7 @@ function release(match, R, p) {
   p.act.inv = R.arch !== 'clone';
   refreshInv(p);
   emitSpecial(match, R, 'release', { x: p.x, y: 1, z: p.z, dx: R.data.fx, dz: R.data.fz, power: R.power, cls: 'special_release' });
-  applyFeel(match, 'special_release', { attacker: p.id });
+  applyFeel(match, 'special_release', { attacker: p.id, kind: 'dribble' });
   switch (R.arch) {
     case 'ride': {
       const e = entById(match, R.data.mount);

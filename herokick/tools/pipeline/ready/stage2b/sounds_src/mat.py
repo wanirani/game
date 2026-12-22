@@ -25,10 +25,16 @@ def build(s):
         if r>1: x=filt(x,lp=SR/2/r*.95,order=8)
         if s.get('wob'):                      # wobble: playback speed swings by depth at hz (0-credit pitch vibrato)
             d,h=s['wob']; k=np.arange(int((len(x)-1)/r)); pos=np.cumsum(r*(1+d*np.sin(2*np.pi*h*k/SR))); pos=pos[pos<len(x)-1]
+        elif s.get('glide'):                  # glide: speed runs from rate to rate*glide[0] with time constant glide[1] (falling whoosh, 0 credits)
+            g,tc=s['glide']; k=np.arange(int(4*SR))/SR; pos=np.cumsum(r*(g+(1-g)*np.exp(-k/tc))); pos=pos[pos<len(x)-1]
         else: pos=np.arange(0,len(x)-1,r)
         x=np.interp(pos,np.arange(len(x)),x)
     if s.get('rev'): x=x[::-1].copy()
     if s.get('hp') or s.get('lp'): x=filt(x,s.get('hp',0),s.get('lp',0),s.get('order',2))
+    if s.get('eq'):                          # eq: [[Hz, dB, octaves], ...] wide bells, to give each element its own colour
+        n=len(x)+4096; X=np.fft.rfft(x,n); f=np.maximum(np.fft.rfftfreq(n,1/SR),1)
+        for hz,d,oc in s['eq']: X*=10**(d/20*np.exp(-.5*(np.log2(f/hz)/(oc/2))**2))
+        x=np.fft.irfft(X,n)[:len(x)]
     if s.get('snap') is not None:           # start at the attack: first point above (local peak - snap dB)
         e=env(x); w=int(s.get('snapwin',.12)*SR); p=e[:w].max(); i=int(np.argmax(e[:w]>p*10**(-s['snap']/20))); i=max(0,i-int(.0015*SR)); x=x[i:]
         f=int(.0015*SR); x[:f]*=np.linspace(0,1,f)

@@ -15,6 +15,7 @@ import { clamp, lerp, clamp01 } from '../core/math.js';
 import { modsOf } from './events.js';
 
 const FEEL = BALANCE.feel;
+const KIND_ROW = { dribble: 'move', defense: 'move', save: 'save' };
 const SLOW_TAGS = { heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'goal' };
 /**
  * requestSlow · clearSlow 의 tag 이름 전부 (match.time.slows[i].tag). 같은 tag 의 요청은 하나로 덮인다.
@@ -81,14 +82,15 @@ function feelHitStop(def, mag) {
 }
 
 /**
- * 타격감 표의 시간 부분 (10.2절). ctx = { attacker, victim, ball: bool, hadBall: bool, mag }.
+ * 타격감 표의 시간 부분 (10.2절). ctx = { attacker, victim, ball: bool, hadBall: bool, mag, kind: 필살기의 종류 }.
  * 연출 단계(play 밖)의 공 사건은 꾸밈이라 시간을 건드리지 않는다.
  */
 export function applyFeel(match, cls, ctx = {}) {
   if (!cls || match.phase !== 'play') return;
   const def = FEEL.classes[cls];
   if (!def) return;
-  const hs = feelHitStop(def, ctx.mag);
+  const sub = def.kinds && ctx.kind ? def.kinds[KIND_ROW[ctx.kind]] : null;   // 필살 발동의 단계: 돌파 · 수비는 'move' 줄 (그림은 gfx/fx/feel.js 가 같은 줄을 읽는다)
+  const hs = sub && sub.hitStop !== undefined ? sub.hitStop : feelHitStop(def, ctx.mag);
   // 필살 슛이 나는 동안의 다른 타격은 그 선수들만 멈춘다: 공이 섰다 갔다 하지 않게 (PLAY3 2.7). 발사 자체는 ctx.ball 이 참이다
   const flying = match.ball.mode === 'special' && match.ball.sp && match.ball.sp.stage === 'fly' && !ctx.ball;
   if (hs > 0) {
