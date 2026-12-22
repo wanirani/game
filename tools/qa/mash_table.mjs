@@ -27,7 +27,7 @@ const { CHARACTERS } = await load('src/data/characters.js');
 const HEROES = String(opt('heroes', 'kael,sera,victor,bran,lia,azel,isolde')).split(',');
 const RATES = String(opt('rates', '4,6,8')).split(',').map(Number);
 const SECS = Number(opt('secs', 10)), SEEDS = Number(opt('seeds', 3)), TOTAL = flag('total');
-// 빅터 2차는 처형인: 팬텀 스나이퍼는 '대시 뒤 1초간 피해 2배' 라 대시를 섞기만 하면 배율이 2 가 넘는다 (--cls victor_phantom 으로 따로 본다)
+// 빅터 2차는 처형인: 팬텀 스나이퍼는 '대시 뒤 1초간 피해 2배' 라 대시를 섞기만 해도 배율이 크다 (1.2–2.4; --cls victor_phantom 으로 따로 본다)
 const T1 = { kael: 'kael_crusader', sera: 'sera_priestess', victor: 'victor_deadeye', bran: 'bran_paladin', lia: 'lia_ninja', azel: 'azel_vampire', isolde: 'isolde_dragoon' };
 const T2 = { kael: 'kael_templar', sera: 'sera_saint', victor: 'victor_executioner', bran: 'bran_guardian', lia: 'lia_bladedancer', azel: 'azel_nosferatu', isolde: 'isolde_stormlord' };
 if (opt('cls', null)) T2[opt('cls').split('_')[0]] = opt('cls');

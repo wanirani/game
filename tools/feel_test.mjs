@@ -622,10 +622,10 @@ async function pM8() {
   out.free = turn(false, false); out.held = turn(true, false); out.front = turn(false, true);
   const melee = !!ms.ground[0].box && !!ms.ground[1].box;
   const step = (gap, ledge) => {
-    Q.clearDummies(); Q.reset(); p.facing = 1; const T = 48; p.x = Math.floor(p.x / T) * T + T - 12 - p.w; const e = Q.dummy('zombie', 0); e.wclass = 'FIXED'; Q.step(2);
+    Q.clearDummies(); Q.reset(); p.facing = 1; const T = 48; p.x = Math.floor(p.x / T) * T + T - 24 - p.w; const e = Q.dummy('zombie', 0); e.wclass = 'FIXED'; Q.step(2);
     const put = (mv, g) => { const hb = e.hurtbox(); e.x += p.cx + p.boxReach(mv.box) + g - hb.x; };
     put(ms.ground[0], -14); p.moveHits = 0; Q.key('attack'); Q.until(() => p.moveHits > 0, 40); Q.key('attack', false); Q.until(() => p.moveT * p.atkSpeedMul >= p.move.cancel, 60);
-    const m = w.map, ta = m.typeAt, edge = p.x + p.w + 12; if (ledge) m.typeAt = function (x, y) { return x * T >= edge && y * T >= p.bottom - 2 ? 0 : ta.call(this, x, y); };
+    const m = w.map, ta = m.typeAt, edge = Math.ceil((p.x + p.w) / T) * T; if (ledge) m.typeAt = function (x, y) { return x * T >= edge && y * T >= p.bottom - 2 ? 0 : ta.call(this, x, y); };
     p.vx = 0; put(ms.ground[1], gap); const x0 = p.x; let far = 0, fast = 0, last = p.x; Q.key('attack'); let hit = false;
     try { for (let i = 0; i < 40; i++) { Q.step(1); if (i === 2) Q.key('attack', false); far = Math.max(far, p.x - x0); fast = Math.max(fast, p.x - last); last = p.x; if (p.move?.id === ms.ground[1].id && p.moveHits > 0) hit = true; } } finally { delete m.typeAt; if (m.typeAt !== ta) m.typeAt = ta; }
     return { hit, far: +far.toFixed(1), fast: +fast.toFixed(1), over: p.x + p.w > edge + 0.5 };

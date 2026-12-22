@@ -315,19 +315,31 @@ Checks: `tools/qa/move_table.mjs` (all numbers above, `--root` for another tree)
 
 `move_table.mjs --rows` presses attack, jump, dash and back in about 38 situations per hero: before, 32–39 of 128–160 presses were lost (13–24 of them made at most 0.16 s early); now 6 (all of them a second dash during a dash, more than 0.16 s early) and no answer comes later than 2 ticks after the first tick the rules allow.
 
-**Mashing dash and attack together** (`node tools/qa/mash_table.mjs`: ten seconds, damage ÷ attack only at the same attack rate of 4, 6 and 8 a second, dashes pressed in between by turns or at random, tier 1 and tier 2 class):
+Contact while mashing (2026-12-22):
 
-| hero | near target, before | after | target knocked away, before → after | three live enemies, mean before → after | dash attacks of all attacks (near) |
+- **A dash past a foe** (`DASH_TURN`, `player.turnBack`): an attack pressed in a dash or up to 0.35 s after it, with no direction held, turns to the foe he has just passed when nothing in front is within the move's reach (guns and casts: 480 px). A held direction always rules, also for the dash attack itself; auto-play's target lock goes first.
+- **The step keeps contact** (`STEP_IN`, `player.aimStep / stepIn`): when the foe struck by the last melee hit of the ground chain (up to 0.6 s ago) was pushed at least 4 px away and stands up to 60 px out of the next hit's reach, that hit steps after it: at most 50 px, at the lunge speed of that weapon's dash attack (7–11 px a tick), until the blow lands or its hit window ends. Not over a ledge, not through a wall, not with the stick held away, not for guns and casts, not in the air. A foe that does not move (a boss, the still target) changes nothing.
+- **Point blank** (`player.pointBlank`): a bullet or cast bolt used to start at the muzzle, beyond a foe who touches the hero, and missed. It now starts far enough back to pass through that foe; of the five pellets of `gn4` the middle three do.
+
+**Mashing dash and attack together** (damage ÷ attack only at the same attack rate of 4, 6 and 8 a second, dashes pressed in between by turns or at random; mean [lowest–highest] of the six patterns). Still target: `node tools/qa/mash_table.mjs --seeds 10`, tier 1 / tier 2 class. Live: `node tools/qa/mash_live.mjs --seeds 8`, three stage enemies with their own AI, in the browser, start class. "Before" is the tree after the first round (`DASH_ATK`), measured with the same seeds:
+
+| hero | still, before | still, now | live, before | live, now | dash attacks (highest share) |
 |---|---|---|---|---|---|
-| kael | 0.99–1.15 (mean 1.10) | 0.98–1.10 (mean 1.06) | 0.58–1.00 → 0.75–1.24 | 0.81 → 1.08 | 70–96 % → 24–27 % |
-| sera | 0.40–0.46 (mean 0.43) | 0.68–0.94 (mean 0.85) | 0.16–0.56 → 0.69–1.31 | 0.45 → 0.90 | 49–96 % → 21–34 % |
-| victor | 0.57–1.56 (mean 0.91) | 0.77–1.52 (mean 1.14) | 0.20–0.67 → 0.62–2.16 | 0.41 → 0.84 | 51–85 % → 14–27 % |
-| bran | 1.61–2.19 (mean 1.94) | 1.02–1.25 (mean 1.15) | 1.63–2.08 → 1.19–1.55 | 1.74 → 1.16 | 79–95 % → 29–35 % |
-| lia | 1.01–2.65 (mean 1.49) | 0.87–1.52 (mean 1.11) | 0.91–1.50 → 0.83–1.82 | 1.94 → 1.41 | 27–54 % → 13–19 % |
-| azel | 0.83–0.97 (mean 0.90) | 0.89–1.19 (mean 1.06) | 0.73–1.21 → 0.97–1.45 | 0.96 → 1.09 | 49–70 % → 18–25 % |
-| isolde | 0.78–0.94 (mean 0.87) | 0.77–1.09 (mean 0.98) | 0.78–1.11 → 0.93–1.44 | 1.33 → 1.42 | 56–76 % → 24–27 % |
+| kael | 1.03 / 1.06 | 1.03 [0.93–1.08] / 1.06 [0.96–1.11] | 1.07 [0.82–1.25] | 0.91 [0.78–1.01] | 29 % |
+| sera | 0.85 / 0.84 | 0.85 [0.69–0.94] / 0.84 [0.66–0.95] | 0.86 [0.69–1.10] | 1.05 [0.87–1.37] | 32 % |
+| victor | 1.13 / 1.16 | 1.07 [0.79–1.30] / 1.09 [0.74–1.41] | 0.76 [0.45–1.13] | 1.10 [0.96–1.26] | 25 % |
+| bran | 1.16 / 1.15 | 1.13 [1.00–1.22] / 1.11 [1.01–1.19] | 1.23 [1.10–1.33] | 0.94 [0.89–1.04] | 35 % |
+| lia | 1.21 / 1.02 | 1.10 [0.89–1.36] / 0.98 [0.84–1.09] | 1.56 [0.81–2.00] | 1.07 [0.89–1.24] | 24 % |
+| azel | 1.03 / 1.06 | 1.03 [0.88–1.17] / 1.06 [0.91–1.19] | 1.14 [0.97–1.26] | 1.10 [0.89–1.19] | 29 % |
+| isolde | 0.97 / 0.97 | 0.97 [0.79–1.08] / 0.97 [0.81–1.07] | 1.38 [1.18–1.50] | 1.14 [1.01–1.25] | 28 % |
 
-A single dash attack keeps its full damage. One that starts within `DASH_ATK.fresh` = 2 s of the one before uses `mvRe` (`movesets.js`): `gsDash` 1.3 → 0.65 per hit (three hits), `dgDash` 0.7 → 0.35 per hit, `swDash` and `spDash` 1.5 → 1.2, `whipDash` 1.4 → 1.2; the ninja's three shuriken in it 0.4 → 0.25 (`skills.js`). Live enemies: `node tools/qa/mash_live.mjs` (three stage enemies with their own AI, in the browser). Still outside 0.9–1.1: a knocked-away target (a dash closes the gap, a hero who only attacks has to walk), 4 presses a second with fast weapons (attack only never gets past hit 1), and the phantom sniper, whose class trait doubles all damage for 1 s after a dash. Check: `feel_test` M7.
+Attack only on the still target is the same to the number (84 cells). Against live light enemies attack only became stronger, because its blows land (damage at 4 / 6 / 8 presses a second): lia +7 / +76 / +102 %, bran +36 / +33 / +23 %, isolde +25 / +32 / +29 %, kael +19 / +21 / +22 %, azel +22 / +13 / +8 %, sera and victor ±2 %. `tools/balance.mjs` computes from the tables and does not see this.
+
+A single dash attack keeps its full damage. One that starts within `DASH_ATK.fresh` = 2 s of the one before uses `mvRe` (`movesets.js`): `gsDash` 1.3 → 0.58 per hit (three hits), `dgDash` 0.7 → 0.25 per hit, `gnDash` 0.5 → 0.38 per shot (four), `swDash` and `spDash` 1.5 → 1.2, `whipDash` 1.4 → 1.2; the ninja's three shuriken in it 0.4 → 0.12 (`skills.js`).
+
+**Phantom sniper** (`GHOST` in `combat.js`): the doubled damage lasts 1.2 s from the dash, is not renewed while it runs, and opens again 0.6 s after its end. Mashing on the still target: 1.62–3.30 → 1.24–2.38 times attack only. It is still the class that gains most from dashing.
+
+Still outside 0.75–1.3: 4 presses a second (attack only never gets past hit 1 of a fast weapon: victor tier 2 1.35–1.41, lia tier 1 1.36; sera at random 0.66–0.69, her finisher is half her damage and random dashes break the chain), victor tier 2 at random 6 a second 0.74, sera live by turns at 8 a second 1.37, the phantom sniper, and a target that is knocked away and walks back (`away` rows, up to 2.0: a dash closes the gap). Checks: `feel_test` M7, M8.
 
 **Leaping skills** had lost reach with the shorter time in the air (`node tools/qa/skill_reach.mjs --old TREE`). Before the faster movement → after it → now, standing / direction held: 군주의 진격 107 / 123 → 103 / 110 → 112 / 118 px; 용추락 22 / 44 → 22 / 34 → 27 / 41; 승룡 (scroll) 55 / 168 → 54 / 149 → 59 / 154.
 
