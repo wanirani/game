@@ -8,7 +8,8 @@
 // 영웅 이동은 core/physics.js moveBody 를 그대로 쓰고, player.update 의 순서(접지 → 가속 → 점프 버퍼·이단점프·가변 점프 → 물리 →
 // 얕은 물 감속)를 따라 한 스텝씩 굴린다. 깊은 물(수영)·상승 기류는 gimmicks.js 의 수치로 흉내 낸다. 바람·적 넉백은 모델에 없다
 // (실행기가 닫힌 고리로 다시 계획한다).
-import { moveBody, T, isSolidType, touchesType } from '../../../src/core/physics.js';
+import { moveBody, T, isSolidType, touchesType, GRAVITY, MAX_FALL } from '../../../src/core/physics.js';
+import { GAIT, PACE } from '../../../src/data/feel_move.js';
 
 export const TILE = 48;
 export const DT = 1 / 60;
@@ -123,11 +124,11 @@ function simStep(s, hero, grid, plats, kin) {
   if (s.swimCd > 0) s.swimCd -= DT;
   const ax = (kin.right ? 1 : 0) - (kin.left ? 1 : 0);
   const maxSp = hero.speed * (wet ? 0.72 : 1);
-  if (ax) s.vx = approach(s.vx, ax * maxSp, (s.onGround ? 3200 : 2200) * DT);
-  else s.vx = approach(s.vx, 0, (s.onGround ? 3600 : 900) * DT);
-  // 점프 (버퍼 0.13초)
+  if (ax) s.vx = approach(s.vx, ax * maxSp, (s.onGround ? Math.max(GAIT.run.accel, hero.speed * GAIT.run.accelB) : GAIT.air.accel) * DT);
+  else s.vx = approach(s.vx, 0, (s.onGround ? GAIT.run.decel : GAIT.air.decel) * DT);
+  // 점프 (누름 지키기 0.16초: PRESS.buf)
   if (kin.jump && !s.keys.jump) { s.jt = 0; s.jc = false; }
-  const buffered = !s.jc && s.jt <= 0.13 + 1e-6;
+  const buffered = !s.jc && s.jt <= 0.16 + 1e-6;
   if (wet) {
     if (buffered) {
       // 수면 근처면 도약, 아니면 헤엄 (DeepGimmick.onJumpInput)
@@ -151,7 +152,12 @@ function simStep(s, hero, grid, plats, kin) {
   if (wet) { s.gravity = WATER_GRAV; s.maxFall = kin.down ? 260 : 150; s.air = hero.airJumps; if (kin.down) s.vy += 600 * DT; }
   else s.maxFall = undefined;
   if (grid.updraft.size && overlapsSet(s, grid)) { s.vy = approach(s.vy, -420, 2600 * DT); if (s.gravity > UPDRAFT_GRAV) s.gravity = UPDRAFT_GRAV; }
+  // player.moveScaled 와 같게: 세로는 k 배 빠르게 (data/feel_move.js PACE)
+  const k = PACE.k, g0 = s.gravity, mf0 = s.maxFall, fix = GRAVITY * g0 * k * (k - 1) * DT * 0.5;
+  s.gravity = g0 * k * k; s.maxFall = (mf0 ?? MAX_FALL) * k; s.vy = s.vy * k - fix;
   moveBody(s, DT, grid, plats);
+  s.gravity = g0; s.maxFall = mf0;
+  if (s.vy !== 0) s.vy = Math.min(mf0 ?? MAX_FALL, (s.vy + fix) / k);
   s.dropThrough = false;
   if (!deep && touchesType(s, grid, T.LIQUID, 10) && grid.liquid === 'water') { s.vx *= 0.9; if (s.vy > 180) s.vy = 180; }
 }

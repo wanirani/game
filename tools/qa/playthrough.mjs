@@ -150,6 +150,7 @@ function installHelper() {
       let i = 0;
       for (; i < n; i++) {
         P.refill();
+        if (g.world?.player?.fm) g.world.player.fm.runHeldT = 0;   // 계속 달리면 저절로 질주가 된다(SPRINT.holdAfter) — 길찾기 모델은 달리기 속도라서 막는다
         window.__qaStep(1, false);
         const w = g.world, p = w?.player;
         if (p) {
