@@ -208,7 +208,7 @@ export class Magic {
    *  the whole freeze: 66 % of his pixels covered for eight frames). Runs after _sync, on the same value it wrote; the slow blink of his untouchable time is left as it is. */
   _heroHit(fdt) {
     const sc = this.sc, h = sc.sim.hero, H = this.hh, o = sc.heroA ? sc.heroA.opt : null; if (!o) return;
-    if (h.flash > H[0] + 0.05) H[1] = 0; else H[1] += fdt; H[0] = h.flash;
+    if (h.flash > H[0] + 0.05) H[1] = fdt; else H[1] += fdt; H[0] = h.flash;
     if (h.flash > 0 && H[1] > 0.0075) { const k = 0.3 * hurtFlash(H[1]) / 0.24; if (o.flash > k) o.flash = k; }
   }
   /** FX3 - a ghost the queen has called (the rules' event `summon`: q = she, g = the ghost) is seen rising out of its circle on the floor */

@@ -25,9 +25,10 @@ export const MAX_RINGS = 8;
  *   r0 -> r1 in `dur` (ease 1 = it slows into r1, 0 = even speed), then it stands at r1 for `hold`; the light fades over the last `fade` seconds (-1 = over all of hold)
  *   col [r, g, b] · str strength · width half-width of the line · ky how much height counts (1 = a sphere, 0.35 = a tall shell: its foot on the floor is r)
  *   gap > 0 = a second, fainter ring `gap` px behind (gapStr) · fill > 0 = light inside the ring (a dome) · dim = how much it fades on its way out (0..1)
+ *   spare = 1: BODIES ARE SPARED (FX 2026-12-22, FX.md 17.8): the light is laid on the floor the ring was born over (y - base) and only a third of it on what stands higher - the people in it stay readable
  *   soft = 1: in the hold the line widens and sinks back a little (a ring that found nothing lets go) · rest = how strong the LINE stays once it stands (0.3 s after it
  *   has arrived; the fill keeps its strength): a dome that holds for seconds is a soft edge, not a drawn circle */
-export function RG(o) { return { r0: 0, r1: 300, dur: 0.4, hold: 0.2, fade: -1, col: [1, 1, 1], str: 1, width: 2.4, ky: 0.35, gap: 0, gapStr: 0.4, fill: 0, ease: 1, dim: 0, soft: 0, rest: 1, ...o }; }
+export function RG(o) { return { r0: 0, r1: 300, dur: 0.4, hold: 0.2, fade: -1, col: [1, 1, 1], str: 1, width: 2.4, ky: 0.35, gap: 0, gapStr: 0.4, fill: 0, ease: 1, dim: 0, soft: 0, rest: 1, spare: 0, base: 0, ...o }; }
 
 const VS = `#version 300 es
 out vec2 vUV;
@@ -42,6 +43,7 @@ uniform vec4 uC[${MAX_RINGS}];   // centre · radius
 uniform vec4 uP[${MAX_RINGS}];   // strength · ky · gap of the second ring · fill
 uniform vec4 uK[${MAX_RINGS}];   // colour · half-width
 uniform vec4 uS[${MAX_RINGS}];   // sector: dir x, dir z, cos(half angle) (-2 = all round) · strength of the second ring
+uniform vec2 uB[${MAX_RINGS}];   // spare: the floor's height · how much light is kept back from what stands higher (0 = nothing)
 uniform vec4 uGrade;             // the whole picture warms / cools: rgb multiplier · amount
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 void main() {
@@ -70,9 +72,9 @@ void main() {
     float second = uP[i].z > 0.0 && R > uP[i].z ? exp(-x2 * x2 / (wl * wl)) * uS[i].w : 0.0;
     float m = 1.0;
     if (uS[i].z > -1.5) { vec2 dir = q.xz / max(length(q.xz), 0.001); m = smoothstep(uS[i].z - 0.02, uS[i].z + 0.02, dot(dir, uS[i].xy)); }   // (FX3: the fan's edge within about a degree of the rules' angle - it was three)
-    float s = uP[i].x * m;
-    add += uK[i].rgb * ((rim * (1.0 + tw * 0.8) + halo + tail + second) * s);
-    fill += uK[i].rgb * (smoothstep(wd * 5.0, -wd * 5.0, x) * uP[i].w * min(1.0, s));
+    float s = uP[i].x * m, up = 1.0 - uB[i].y * smoothstep(5.0, 20.0, P.y - uB[i].x);
+    add += uK[i].rgb * ((rim * (1.0 + tw * 0.8) + halo + tail + second) * s * up);
+    fill += uK[i].rgb * (smoothstep(wd * 5.0, -wd * 5.0, x) * uP[i].w * min(1.0, s) * up);
   }
   c += fill * (c * 1.1 + 0.03) * land;                         // a dome lights what is there (it does not paint a disc)
   c += min(add, vec3(1.15)) * (1.0 - 0.5 * clamp(c, 0.0, 1.0)) * land;   // light on stone, never a flat white
@@ -84,7 +86,7 @@ export class WorldRings {
   constructor(gl) {
     this.gl = gl; this.max = MAX_RINGS; this.cap = MAX_RINGS; this.live = 0; this.fr = new Float64Array(4);
     this.r = []; for (let i = 0; i < MAX_RINGS; i++) this.r.push({ on: false, gen: 0, sp: null, t: 0.5, x: 0.5, y: 0.5, z: 0.5, k: 0.5, s: 0.5, R: 0.5, sx: 0.5, sz: 0.5, sc: -2.5, cut: -1.5, cutT: 0.5 });
-    this.uC = new Float32Array(MAX_RINGS * 4); this.uP = new Float32Array(MAX_RINGS * 4); this.uK = new Float32Array(MAX_RINGS * 4); this.uS = new Float32Array(MAX_RINGS * 4);
+    this.uC = new Float32Array(MAX_RINGS * 4); this.uP = new Float32Array(MAX_RINGS * 4); this.uK = new Float32Array(MAX_RINGS * 4); this.uS = new Float32Array(MAX_RINGS * 4); this.uB = new Float32Array(MAX_RINGS * 2);
     this.g = new Float32Array([1, 1, 1, 0]); this.gA = 0.5; this.gT = 0.5; this.gDur = 0;      // the grade: colour · amount now | its strength, clock and length
     this.gA = 0; this.gT = 0;
     this._v3 = new Float32Array(3); this._v2 = new Float32Array(2);
@@ -130,11 +132,11 @@ export class WorldRings {
       if (sp.soft && hk > 0) { R -= 14 * hk * hk; wd *= 1 + 2.2 * hk; st *= 0.7; }
       let fl = sp.fill; if (sp.rest < 1 && t > sp.dur) { const q = Math.min(1, (t - sp.dur) / 0.3), m = 1 - (1 - sp.rest) * q; if (fl > 0) fl /= m; st *= m; }   // (the shader multiplies the fill by min(1, strength): keep the dome's light, soften its line)
       r.R = R;
-      const o = n * 4; n++;
+      const o = n * 4, i2 = n * 2; n++;
       C[o] = r.x; C[o + 1] = r.y; C[o + 2] = r.z; C[o + 3] = R;
       P[o] = st; P[o + 1] = sp.ky; P[o + 2] = sp.gap; P[o + 3] = fl;
       K[o] = sp.col[0]; K[o + 1] = sp.col[1]; K[o + 2] = sp.col[2]; K[o + 3] = wd;
-      S[o] = r.sx; S[o + 1] = r.sz; S[o + 2] = r.sc; S[o + 3] = sp.gapStr;
+      S[o] = r.sx; S[o + 1] = r.sz; S[o + 2] = r.sc; S[o + 3] = sp.gapStr; this.uB[i2] = r.y - sp.base; this.uB[i2 + 1] = sp.spare * 0.68;
     }
     this.live = n;
     const g = this.g;
@@ -213,7 +215,7 @@ export class WorldRings {
     V3[0] = U[0] / sy; V3[1] = U[1] / sy; V3[2] = U[2] / sy; gl.uniform3fv(u.uU, V3); gl.uniform3fv(u.uF, F);
     V2[0] = A; V2[1] = B; gl.uniform2fv(u.uAB, V2); gl.uniform1f(u.uT, this.fr[0] % 1000);
     gl.uniform1i(u.uN, this.live);
-    if (this.live > 0) { gl.uniform4fv(u.uC, this.uC); gl.uniform4fv(u.uP, this.uP); gl.uniform4fv(u.uK, this.uK); gl.uniform4fv(u.uS, this.uS); }
+    if (this.live > 0) { gl.uniform4fv(u.uC, this.uC); gl.uniform4fv(u.uP, this.uP); gl.uniform4fv(u.uK, this.uK); gl.uniform4fv(u.uS, this.uS); gl.uniform2fv(u.uB, this.uB); }
     gl.uniform4fv(u.uGrade, this.g);
     gl.drawArrays(gl.TRIANGLES, 0, 3); this.passes++;
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);

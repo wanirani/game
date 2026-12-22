@@ -117,6 +117,15 @@ export class Rig {
       W[o + 12] = a0 * tx + a4 * ty + a8 * tz + W[q + 12]; W[o + 13] = a1 * tx + a5 * ty + a9 * tz + W[q + 13]; W[o + 14] = a2 * tx + a6 * ty + a10 * tz + W[q + 14]; W[o + 15] = 1;
     }
   }
+  /** 노드 하나의 세계 행렬만 (부모는 이미 맞다 — 천과 머리채의 뼈: cloth.js) */
+  poseNode(i) {
+    const W = this.world, T = this.T, R = this.R, S = this.restS, o = i * 16, x = R[i * 4], y = R[i * 4 + 1], z = R[i * 4 + 2], w = R[i * 4 + 3], q = this.parent[i] * 16; if (q < 0) return;
+    for (let c = 0; c < 3; c++) {
+      const s = S[i * 3 + c], a = (c === 0 ? 1 - 2 * (y * y + z * z) : c === 1 ? 2 * (x * y - z * w) : 2 * (x * z + y * w)) * s, b = (c === 0 ? 2 * (x * y + z * w) : c === 1 ? 1 - 2 * (x * x + z * z) : 2 * (y * z - x * w)) * s, d = (c === 0 ? 2 * (x * z - y * w) : c === 1 ? 2 * (y * z + x * w) : 1 - 2 * (x * x + y * y)) * s;
+      W[o + c * 4] = W[q] * a + W[q + 4] * b + W[q + 8] * d; W[o + c * 4 + 1] = W[q + 1] * a + W[q + 5] * b + W[q + 9] * d; W[o + c * 4 + 2] = W[q + 2] * a + W[q + 6] * b + W[q + 10] * d;
+    }
+    const a = T[i * 3], b = T[i * 3 + 1], d = T[i * 3 + 2]; W[o + 12] = W[q] * a + W[q + 4] * b + W[q + 8] * d + W[q + 12]; W[o + 13] = W[q + 1] * a + W[q + 5] * b + W[q + 9] * d + W[q + 13]; W[o + 14] = W[q + 2] * a + W[q + 6] * b + W[q + 10] * d + W[q + 14];
+  }
   /** 세계 행렬 → 뼈 행렬 (그림에 쓰는 것) */
   poseJ() {
     this.poseN++;

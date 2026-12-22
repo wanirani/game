@@ -5,3 +5,4 @@
 - 22:15 item 6 (bell posts) looked at: fold_open 300 px in front, four silver rings on the floor + beams, told apart from the gold lamps at a glance
 - 22:20 sheets looked at: mage cast / break / death mid-cast, deaths of six kinds, ghost rising / gathering / thinning: all there and working. To cure: sweep burst bleaches queen + hero for 6 ticks; blow of a kill and a shot's impact bleach the struck body (measure next)
 - 22:27 new tool tools/v2/fx_cover.mjs (struck body's own pixels covered, frame by frame). BEFORE: from the 3rd frame on 94 % bat c1, 96 % bat c3, 80 / 86 % soldier, 30 % ghost c3, 73 % hero by a bolt - nearly all of it the flat white of the hit held through the freeze
+- 22:33 cure A in (white body = 1 tick, warm edge, light of hits and bolts BEHIND the body, bolt bursts in its own colour - it was always violet). NOTE: 22:18-22:22 presets.js had a duplicate const (game did not load); fixed, every later edit is syntax-checked first

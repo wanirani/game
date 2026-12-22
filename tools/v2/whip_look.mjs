@@ -24,7 +24,7 @@ import { launch, argsOf } from './whip_lib.mjs';
 
 const args = argsOf(process.argv), TAG = String(args.tag || 'now'), DEV = String(args.device || 'fold_open'), OUT = String(args.out || '/tmp/claude-0/v2/whip2/look'), RES = String(args.res || '0.75');
 const AREAS = String(args.areas || 'graveyard_now,eshville_past').split(','), SHEET = !args.nosheet, BASE = args.base ? String(args.base) : null, BASEDIR = args['base-dir'] ? String(args['base-dir']) : null, CELL = Number(args.cell || 1), AROUND = args.around != null ? Number(args.around) : null;
-const ALL = ['c1', 'c1_side', 'c2', 'c3', 'c3_side', 'c3_three', 'sweep', 'sweep_side', 'whip', 'pull', 'plunge', 'plunge_side', 'plunge_behind', 'hook', 'hook_blow'], MOVES = args.moves ? String(args.moves).split(',') : ALL;
+const ALL = ['c1', 'c1_side', 'c2', 'c3', 'c3_side', 'c3_three', 'sweep', 'sweep_side', 'rollhit', 'whip', 'pull', 'plunge', 'plunge_side', 'plunge_behind', 'hook', 'hook_blow'], MOVES = args.moves ? String(args.moves).split(',') : ALL;
 const T0 = Date.now(), log = (m) => console.log(`[${((Date.now() - T0) / 1000).toFixed(0)}s] ${m}`);
 
 /** in the page: one sequence. S = { ev, stick, at: [[dx, dz], ...], move, from, n, after, skill } */
@@ -71,7 +71,7 @@ async function seq(S, o) {
     if (hitTick < 0) { const q = hits.find((x) => x.id === want); if (q) { hit0 = q; hitTick = i; endAt = i + (S.after ?? 7); } }
     if (S.skill && startTick >= 0 && endAt === S.n) endAt = startTick + (S.after ?? 16);
     if (h.act === 'hook' && (sc.heroA.opt.flash ?? 0) > blink) blink = sc.heroA.opt.flash; if (h.hurtT > 0) hurtSeen++;
-    const cap = startTick >= 0 && i >= startTick + (S.from ?? 0) && (S.move !== 'pull' || hitTick >= 0);
+    const cap = S.abs != null ? i >= S.abs : startTick >= 0 && i >= startTick + (S.from ?? 0) && (S.move !== 'pull' || hitTick >= 0);
     if (!cap) { if (i % 6 === 0) { g.alpha = 1; g.render(); } continue; }
     for (const al of [0.5, 1]) {
       const a = sc._hitSnap ? 1 : al;
@@ -128,6 +128,7 @@ const SEQ = {
   c3_side: { ev: [...TAP(2), ...TAP(13), ...TAP(26)], at: [[-10, 100]], move: 'c3', n: 100, from: 2, after: 9, note: 'nobody in front: the first two hits cut the air, the third only reaches the one beside and behind' },
   c3_three: { ev: [...TAP(2), ...TAP(13), ...TAP(26)], at: [[84, 0], [6, 92], [-30, -88]], move: 'c3', n: 100, from: 2, after: 9, note: 'front, right and left-behind in one third hit' },
   sweep: { ev: [...TAP(2, 'roll'), ...TAP(12)], stick: [1, 0, 30], at: [[250, 0]], move: 'sweep', n: 90, after: 7 },
+  rollhit: { ev: [...TAP(2, 'roll'), ...TAP(2), ...TAP(40, 'roll'), ...TAP(40)], stick: [1, 0, 52], at: [[250, 0]], move: 'c2', n: 110, abs: 40, after: 2, note: 'MASH 12-22: roll + attack twice - the second roll is cut half way by the second hit of the combo' },
   sweep_side: { ev: [...TAP(2, 'roll'), ...TAP(12)], stick: [1, 0, 30], at: [[178, -96]], move: 'sweep', n: 90, after: 7, note: 'the only target stands to the left of where the roll ends' },
   whip: { ev: [[2, 'down', 'attack'], [52, 'up', 'attack']], at: [[170, 0]], move: 'whip', n: 110, after: 5 },
   pull: { ev: [[2, 'down', 'attack'], [52, 'up', 'attack']], at: [[170, 0]], move: 'pull', n: 130, after: 19 },

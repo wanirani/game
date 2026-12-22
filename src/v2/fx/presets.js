@@ -15,6 +15,11 @@ const S = {
   cutL: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2500, size: 14, grow: 1.25, life: 0.11, c0: [3, 3, 3, 1], c1: [1.2, 1.8, 3, 0], pri: 1, min: 1 }),   // 베인 선: 길이 = 두께 × 11 (늘이기로 만든다)
   cutH: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2700, size: 20, grow: 1.3, life: 0.14, c0: [3.4, 3.2, 3, 1], c1: [2.2, 1.2, 0.5, 0], pri: 1, min: 1 }),
   cutF: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2900, size: 27, grow: 1.3, life: 0.2, c0: [4, 3.8, 3.4, 1], c1: [3, 0.8, 0.3, 0], pri: 1, min: 1 }),
+  // FX (2026-12-22): the same cuts IN FRONT of the body for the first two or three frames only (the effect clock runs at 0.3 in a hit-stop: 0.02 s = 4 ticks, the light halves by the third);
+  // the long-lived line lies behind the body (back(), FX.md 17.8)
+  cutLf: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2500, size: 14, grow: 1.05, life: 0.017, c0: [3, 3, 3, 1], c1: [1.2, 1.8, 3, 0], pri: 1, min: 1 }),
+  cutHf: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2700, size: 20, grow: 1.05, life: 0.018, c0: [3.4, 3.2, 3, 1], c1: [2.2, 1.2, 0.5, 0], pri: 1, min: 1 }),
+  cutFf: E({ sprite: SPR.STREAK, spread: 0, speed: 2, stretch: 2900, size: 27, grow: 1.05, life: 0.02, c0: [4, 3.8, 3.4, 1], c1: [3, 0.8, 0.3, 0], pri: 1, min: 1 }),
   flashL: E({ sprite: SPR.GLOW, size: 46, grow: 1.6, life: 0.08, c0: [1.5, 1.4, 1.3, 0.6], c1: [1.2, 0.8, 0.4, 0], pri: 1, min: 1 }),
   flashH: E({ sprite: SPR.GLOW, size: 66, grow: 1.6, life: 0.11, c0: [1.6, 1.4, 1.2, 0.7], c1: [1.6, 0.7, 0.25, 0], pri: 1, min: 1 }),
   flashF: E({ sprite: SPR.GLOW, size: 104, grow: 1.5, life: 0.16, c0: [1.7, 1.4, 1.1, 0.6], c1: [2, 0.5, 0.2, 0], pri: 1, min: 1 }),
@@ -183,13 +188,13 @@ const BH = new Float32Array(2), BACK = 62;
 function back(fx, x, z) { const F = fx.cam.fwd, l = Math.sqrt(F[0] * F[0] + F[2] * F[2]); if (l > 0.01) { BH[0] = x + (F[0] / l) * BACK; BH[1] = z + (F[2] / l) * BACK; } else { BH[0] = x; BH[1] = z; } }
 function hitSlashLight(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, ang = (dx >= 0 ? 0.55 : PI - 0.55) + (rnd() - 0.5) * 0.7;
-  back(fx, x, z); cut(fx, S.cutL, x, y, z, ang); P.emit(S.flashL, BH[0], y, BH[1], 0, 1, 0, 1, 0); sparkDir(fx, S.spark, x, y, z, dx, dz, 0.3, pow);
+  back(fx, x, z); cut(fx, S.cutLf, x, y, z, ang); cut(fx, S.cutL, BH[0], y, BH[1], ang); P.emit(S.flashL, BH[0], y, BH[1], 0, 1, 0, 1, 0); sparkDir(fx, S.spark, x, y, z, dx, dz, 0.3, pow);
   fx.light(x, y, z, 180, C.warm, 0.8, 0.12, 0, 0);
   feel(fx, 0.05, 3, 0.10, dx, dz); fx.sfx('hit.slash.light', x, y, z, 1);
 }
 function hitSlashHeavy(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, ang = (dx >= 0 ? 0.6 : PI - 0.6) + (rnd() - 0.5) * 0.4;
-  back(fx, x, z); cut(fx, S.cutH, x, y, z, ang); cut(fx, S.cutL, x, y, z, ang + 1.25); P.emit(S.flashH, BH[0], y, BH[1], 0, 1, 0, 1, 0);
+  back(fx, x, z); cut(fx, S.cutHf, x, y, z, ang); cut(fx, S.cutH, BH[0], y, BH[1], ang); cut(fx, S.cutL, BH[0], y, BH[1], ang + 1.25); P.emit(S.flashH, BH[0], y, BH[1], 0, 1, 0, 1, 0);
   sparkDir(fx, S.spark, x, y, z, dx, dz, 0.35, 1.6 * pow); sparkDir(fx, S.chip, x, y, z, dx, dz, 0.2, 0.5 * pow);
   bRing(fx, BH[0], y, BH[1], 78, 0.22, C.ringW);
   fx.light(x, y, z, 270, C.warm, 1.1, 0.16, 0, 0);
@@ -214,7 +219,7 @@ function hitPierce(fx, x, y, z, dx, dz, pow) {
 }
 function hitCrit(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles;
-  cut(fx, S.cutH, x, y, z, dx >= 0 ? 0.6 : PI - 0.6); back(fx, x, z); P.emit(S.starBig, BH[0], y, BH[1], 0, 1, 0, 1, 0); P.emit(S.flashH, BH[0], y, BH[1], 0, 1, 0, 1, 0);
+  back(fx, x, z); cut(fx, S.cutHf, x, y, z, dx >= 0 ? 0.6 : PI - 0.6); cut(fx, S.cutH, BH[0], y, BH[1], dx >= 0 ? 0.6 : PI - 0.6); P.emit(S.starBig, BH[0], y, BH[1], 0, 1, 0, 1, 0); P.emit(S.flashH, BH[0], y, BH[1], 0, 1, 0, 1, 0);
   P.emit(S.gold, x, y, z, 0, 1, 0, pow, fx.groundY);
   bRing(fx, BH[0], y, BH[1], 120, 0.28, C.ringGold);
   fx.light(x, y, z, 320, C.holyL, 1.3, 0.2, 0, 0);
@@ -231,8 +236,8 @@ function hitGuard(fx, x, y, z, dx, dz, pow) {
 }
 function hitFinisher(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, gy = fx.groundY, ang = dx >= 0 ? 0.5 : PI - 0.5;
-  cut(fx, S.cutF, x, y, z, ang); cut(fx, S.cutH, x, y, z, ang + 1.3);
-  back(fx, x, z); P.emit(S.starBig, BH[0], y, BH[1], 0, 1, 0, 1, 0); P.emit(S.flashF, BH[0], y, BH[1], 0, 1, 0, 1, 0);
+  back(fx, x, z); cut(fx, S.cutFf, x, y, z, ang); cut(fx, S.cutF, BH[0], y, BH[1], ang); cut(fx, S.cutH, BH[0], y, BH[1], ang + 1.3);
+  P.emit(S.starBig, BH[0], y, BH[1], 0, 1, 0, 1, 0); P.emit(S.flashF, BH[0], y, BH[1], 0, 1, 0, 1, 0);
   sparkDir(fx, S.spark, x, y, z, dx, dz, 0.4, 2.8 * pow); sparkDir(fx, S.chip, x, y, z, dx, dz, 0.4, 1.2 * pow); P.emit(S.puff, x, gy + 6, z, 0, 1, 0, 1.5, gy);
   bRing(fx, BH[0], y, BH[1], 150, 0.3, C.ringBig); gRing(fx, x, gy, z, 230, 0.5, C.ringBig); gRing(fx, x, gy, z, 140, 0.4, C.ringGold);
   crack(fx, x, gy, z, 120, 5, C.crackDk, 0); scorch(fx, x, gy, z, 90, 5, C.scorch, 0.4);
@@ -713,18 +718,18 @@ const MG = {
   tollSmall: RG({ r1: 300, dur: 0.5, hold: 0.25, col: [1.5, 1.08, 0.36], str: 0.9, width: 2.6, ky: 0.5, gap: 40, gapStr: 0.3 }),
   dome: RG({ r1: 190, dur: 0.5, hold: 4.5, fade: 0.5, col: [1.4, 0.8, 0.26], str: 0.8, width: 3.2, ky: 1, fill: 0.5, rest: 0.5 }),
   widen: RG({ r0: 40, r1: 1600, dur: 3.0, hold: 0.2, col: [1.55, 1.1, 0.36], str: 1.05, width: 3.0, ky: 0.85, ease: 0, dim: 0.72, fill: 0.3 }),   // (fill: what the ring has passed stays lit by the bell for as long as it runs)
-  sweep: RG({ r0: 24, r1: 205, dur: 0.2, hold: 0.14, col: [0.55, 0.85, 1.4], str: 1.1, width: 3, ky: 0.3, gap: 26, gapStr: 0.6, ease: 0 }),
-  scream: RG({ r0: 12, r1: 235, dur: 0.25, hold: 0.14, col: [0.6, 0.88, 1.4], str: 1.2, width: 3.4, ky: 0.7, gap: 34, gapStr: 0.7, ease: 0 }),
-  screamRed: RG({ r0: 4, r1: 235, dur: 0.27, hold: 0.1, col: [2.0, 0.3, 0.14], str: 0.85, width: 2.2, ky: 0.7, ease: 0 }),
+  sweep: RG({ r0: 24, r1: 205, dur: 0.2, hold: 0.14, col: [0.55, 0.85, 1.4], str: 1.1, width: 3, ky: 0.3, gap: 26, gapStr: 0.6, ease: 0, spare: 1, base: 40 }),
+  scream: RG({ r0: 12, r1: 235, dur: 0.25, hold: 0.14, col: [0.6, 0.88, 1.4], str: 1.2, width: 3.4, ky: 0.7, gap: 34, gapStr: 0.7, ease: 0, spare: 1, base: 118 }),
+  screamRed: RG({ r0: 4, r1: 235, dur: 0.27, hold: 0.1, col: [2.0, 0.3, 0.14], str: 0.85, width: 2.2, ky: 0.7, ease: 0, spare: 1, base: 118 }),
   // MAGICFIX: THE BURST - on the tick the scream hurts, her voice STANDS from her mouth to the reach: a shell that is at the reach at once (r0 = r1), cold light on everything
   // inside it (fill) and the danger colour in its edge, gone in a fifth of a second. The rings above run after it as its echo (they took 0.22 s to reach a hero at 170 px).
-  screamBurst: RG({ r0: 235, r1: 235, dur: 0.02, hold: 0.2, col: [0.62, 0.9, 1.45], str: 1.15, width: 3.6, ky: 0.7, fill: 0.8, ease: 0 }),
-  screamBurstRed: RG({ r0: 229, r1: 229, dur: 0.02, hold: 0.16, col: [2.0, 0.3, 0.14], str: 0.8, width: 2.2, ky: 0.7, ease: 0 }),
+  screamBurst: RG({ r0: 235, r1: 235, dur: 0.02, hold: 0.2, col: [0.62, 0.9, 1.45], str: 1.15, width: 3.6, ky: 0.7, fill: 0.8, ease: 0, spare: 1, base: 118 }),
+  screamBurstRed: RG({ r0: 229, r1: 229, dur: 0.02, hold: 0.16, col: [2.0, 0.3, 0.14], str: 0.8, width: 2.2, ky: 0.7, ease: 0, spare: 1, base: 118 }),
   tear: RG({ r0: 10, r1: 520, dur: 0.6, hold: 0.15, col: [0.6, 0.88, 1.4], str: 1.0, width: 3, ky: 0.5, gap: 40, gapStr: 0.4, dim: 0.5 }),
   // FX3: THE SWEEP'S BURST - the rules test the WHOLE fan on every strike tick (sim._atkHits), so a hero anywhere in it is hurt on the first one while the first crescent was
   // 37 px out (its light reached a hero at 150 px 0.17 s late). On the strike tick the whole fan lights at once: a shell that stands at the reach (r0 = r1), cut to the rules'
   // 210 degrees (fx.rings.sector), pale cold light on floor and bodies inside it (fill), gone with the strike window. The travelling crescents above are its afterglow.
-  sweepBurst: RG({ r0: 205, r1: 205, dur: 0.02, hold: 0.2, col: [0.58, 0.87, 1.42], str: 1.25, width: 3, ky: 0.3, fill: 0.9, ease: 0 }),
+  sweepBurst: RG({ r0: 205, r1: 205, dur: 0.02, hold: 0.2, col: [0.58, 0.87, 1.42], str: 1.25, width: 3, ky: 0.3, fill: 0.9, ease: 0, spare: 1, base: 40 }),
   // quads
   silverGlow: [0.5, 0.62, 0.85, 0.5], goldGlow: [1.4, 1.0, 0.35, 0.55], goldRing: [2.2, 1.6, 0.5, 0.9], white: [1.5, 1.4, 1.2, 0.6], postGlow: [0.5, 0.78, 1.5, 0.66], postCore: [1.3, 1.65, 2.3, 0.9],   // (FX3: the echo's silver-blue - they were the warm gold of the hall's own lamps and could not be told from them)
  

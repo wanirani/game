@@ -64,7 +64,7 @@ export function buildModel(g) {
   const J = g.json;
   const nodes = (J.nodes ?? []).map((n, i) => {
     const trs = n.matrix ? matToTRS(n.matrix) : { t: n.translation ?? [0, 0, 0], r: n.rotation ?? [0, 0, 0, 1], s: n.scale ?? [1, 1, 1] };
-    return { index: i, name: n.name ?? 'node' + i, parent: -1, children: n.children ?? [], t: [...trs.t], r: [...trs.r], s: [...trs.s], mesh: n.mesh ?? -1, skin: n.skin ?? -1 };
+    return { index: i, name: n.name ?? 'node' + i, parent: -1, children: n.children ?? [], t: [...trs.t], r: [...trs.r], s: [...trs.s], mesh: n.mesh ?? -1, skin: n.skin ?? -1, extras: n.extras ?? null };
   });
   for (const n of nodes) for (const c of n.children) nodes[c].parent = n.index;
   const order = [];

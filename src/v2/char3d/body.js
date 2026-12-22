@@ -3,9 +3,11 @@
 //   feet    a sole point (heel or ball, whichever carries) that is down stays at its place in the world until the clip lifts it; when the body has gone too far from it, the foot is lifted and
 //           set down again (a small step) - it is never dragged. What is left of the correction after a contact fades while the foot is in the air
 //   legs    two-bone solve with the foot kept level as the clip has it; `reach` lifts the pelvis until the carrying leg is as straight as asked (standing: about 8 degrees at the knee)
-//   weight  a small spring leans the body against its own acceleration (into a start, back on a stop) with the feet left where they are
+//   weight  the pelvis pitched, turned or lowered by the caller (the lean into a start, the give of a heavy step) with the feet left where they are
+//   cloth   hair and loose cloth that have bones of their own (cloth.js)
 // Nothing is allocated after the first call of a body. Model space: +Z = where he looks, +X = his left, +Y = up, 1 = 1 m; ch.scale = world px per unit; ch.dx, ch.dz = facing in the world.
 import { qmul, qconj } from './skel.js';
+import { clothOf, clothStep } from './cloth.js';
 
 const sqrt = Math.sqrt, hyp3 = (x, y, z) => sqrt(x * x + y * y + z * z), clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const Q0 = [0, 0, 0, 1], Q1 = [0, 0, 0, 1], Q2 = [0, 0, 0, 1], Q3 = [0, 0, 0, 1], QU = [0, 0, 0, 1], QK = [0, 0, 0, 1], QF = [0, 0, 0, 1], QP = [0, 0, 0, 1], QB = [0, 0, 0, 1], QT = [0, 0, 0, 1];
@@ -53,7 +55,7 @@ const inv = (W, o, x, y, z, out) => { const a = x - W[o + 12], b = y - W[o + 13]
 export class Body {
   constructor(rig) {
     this.L = new Foot(rig, 'L'); this.R = new Foot(rig, 'R'); this.hips = rig.key.get('hips') ?? -1; this.ok = this.L.ok && this.R.ok && this.hips >= 0;
-    this.dy = 0.001; this.ax = 0.01; this.v = 0.01; this.lean = 0.001; this.leanV = 0.001; this.x = 1e9; this.z = 1e9; this.poseN = -1; this.fresh = true; this.leg = 1.01; this.soft = 0.01;
+    this.dy = 0.001; this.x = 1e9; this.z = 1e9; this.poseN = -1; this.fresh = true; this.leg = 1.01; this.soft = 0.01; this.cl = undefined;
     if (!this.ok) return;
     const R = rig.R, T = rig.T, r0 = new Float32Array(R), t0 = new Float32Array(T); R.set(rig.restR); T.set(rig.restT); rig.poseW();
     const W = rig.world, floor = Math.min(rig.minY, 0.2);
@@ -62,7 +64,7 @@ export class Body {
     R.set(r0); T.set(t0); rig.poseW();
   }
   /** forget the places of the feet (a jump of the body, a new area, a new body from the pool) */
-  reset() { for (let i = 0; i < 2; i++) { const F = i ? this.R : this.L; F.on = 0; F.ox = F.oz = F.oy = 0; F.st = 0; F.pz = 1e3; } this.fresh = true; this.lean = this.leanV = 0; }
+  reset() { for (let i = 0; i < 2; i++) { const F = i ? this.R : this.L; F.on = 0; F.ox = F.oz = F.oy = 0; F.st = 0; F.pz = 1e3; } this.fresh = true; if (this.cl) this.cl.fresh = true; }
 }
 export const bodyOf = (ch) => (ch._bd ??= new Body(ch.rig));
 
@@ -131,8 +133,7 @@ export function bodyStep(ch) {
   const B = ch._bd ?? bodyOf(ch), rig = ch.rig, A = ASK; if (!B.ok) { rig.pose(); return; }
   const W = rig.world, L = B.L, R = B.R, s = ch.scale, dt = BP.dt;
   C.x = BP.x; C.y = BP.y; C.z = BP.z; C.dx = ch.dx; C.dz = ch.dz; C.s = s; C.dt = dt;
-  if (B.fresh || Math.abs(BP.x - B.x) + Math.abs(BP.z - B.z) > 60) { B.reset(); B.fresh = false; B.v = 0; } else if (dt > 0) {
-    const v = ((BP.x - B.x) * ch.dx + (BP.z - B.z) * ch.dz) / dt; B.ax += (((v - B.v) / dt) - B.ax) * Math.min(1, dt * 30); B.v = v; }
+  if (B.fresh || Math.abs(BP.x - B.x) + Math.abs(BP.z - B.z) > 60) { B.reset(); B.fresh = false; }
   B.x = BP.x; B.z = BP.z;
   rig.poseW(); soles(rig, L); soles(rig, R);
   let xl = 0, xr = 0; if (A.stretch > 1.02) { const m = (L.hz + L.bz + R.hz + R.bz) * 0.25, k = A.stretch - 1; xl = ((L.hz + L.bz) * 0.5 - m) * k; xr = ((R.hz + R.bz) * 0.5 - m) * k; L.hz += xl; L.bz += xl; R.hz += xr; R.bz += xr; }
@@ -154,7 +155,8 @@ export function bodyStep(ch) {
     const vy = B.dy * k, vz = sh * k, tx = 2 * (Q0[1] * vz - Q0[2] * vy), ty = 2 * (-Q0[0] * vz), tz = 2 * (Q0[0] * vy);
     T[h * 3] += Q0[3] * tx + Q0[1] * tz - Q0[2] * ty; T[h * 3 + 1] += vy + Q0[3] * ty + Q0[2] * tx - Q0[0] * tz; T[h * 3 + 2] += vz + Q0[3] * tz + Q0[0] * ty - Q0[1] * tx; rig.poseW(); }
   SOFT.a = A.settle > 0 && A.straight > 0.99 ? 0.9945 : 0.985; solve(rig, L); solve(rig, R);
-  rig.pose(); B.poseN = rig.poseN;
+  const cl = B.cl === undefined ? (B.cl = clothOf(rig)) : B.cl; if (cl === null) rig.pose(); else { rig.poseW(); clothStep(rig, cl, C); rig.poseJ(); }
+  B.poseN = rig.poseN;
 }
 
 /** which way a carried weapon points while its owner walks or stands (model space: +Z ahead, +Y up). The forearm rolls half of the way, the wrist the rest; w = how much of it */
