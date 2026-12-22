@@ -72,7 +72,7 @@ function lumaGrid(img) {
  * [LOOK] 몸 뒤 원경 밝기 L(0..255, 누름 반영) → 어둠 원의 알파. 뒤를 BACK_LUMA 까지 누르는 데 필요한 만큼만 (테마 halo 가 바닥값, HALO_MAX 가 천장).
  * 뒤가 몸보다 뚜렷이 밝으면(HALO_CUT 이상) 이미 어두운 실루엣으로 읽히므로 0 — 반쯤만 누르면 같은 밝기에서 만나 오히려 묻힌다
  */
-const BACK_LUMA = 20, HALO_MAX = 0.76, HALO_CUT = 86;
+const BACK_LUMA = 13, HALO_MAX = 0.82, HALO_CUT = 92;
 const haloAlpha = (L, base) => (L >= HALO_CUT + 10 ? 0 : clamp(1 - BACK_LUMA / Math.max(1, L), base, HALO_MAX) * (L <= HALO_CUT ? 1 : 1 - (L - HALO_CUT) / 10));
 /**
  * [LOOK] 원경 누름 (테마 → 화면 아래쪽, 인물이 서는 띠의 알파): 위쪽은 거의 그대로 두고 화면 절반부터 아래로 테마의 가장 어두운 하늘색으로 누른다.
@@ -83,7 +83,7 @@ const VEIL_MIN = 0.12;
 
 // halo  = 주인공 분리 (2026-10 벤치마크 1): 주인공 몸 뒤 원경에만 까는 옅은 어둠 원의 중심 알파 (없거나 0 = 끔; 마을 town 은 끔).
 //          실제 세기는 주인공 뒤 원경 그림의 밝기로 줄인다 (haloAlpha) — 원경이 주인공보다 한참 밝으면 이미 어두운 실루엣으로 읽히고,
-//          그때 누르면 둘이 같은 밝기에서 만나 오히려 묻힌다. 값은 바닥값이고 (없는 테마 = 0.25) 필요한 만큼 0.76 까지 진해진다 [LOOK].
+//          그때 누르면 둘이 같은 밝기에서 만나 오히려 묻힌다. 바닥값 = 이 값 + 0.2 (없는 테마 0.5), 필요한 만큼 0.82 까지 진해진다 [LOOK].
 // haze/hazeK = 대기 원근 (벤치마크 9): 화면 위쪽 띠(30–45 % 높이)에만 차가운 대기색 [r,g,b] 을 최대 알파 hazeK 로 깔고 50 % 에서 0,
 //          56 % 아래(주인공이 서는 줄)는 예전 12 % 누름 그대로. 원경 누름과 같은 한 번 칠하기라 칠하기 수는 늘지 않는다. 1부 바깥 테마만.
 export const THEMES = {
@@ -118,7 +118,7 @@ const STAR_COL = ['rgba(190,190,255,0.35)', 'rgba(225,225,255,0.6)', 'rgba(255,2
 export function createBackground(stage, map) {
   const theme = THEMES[stage.theme] || THEMES.hall;
   const rng = new RNG(hashStr(stage.id + (map?.w ?? 0)));
-  const base = theme.halo ?? 0.25, veil = VEIL[stage.theme] ?? VEIL_MIN, town = stage.theme === 'town';   // [LOOK]
+  const base = Math.min(0.68, (theme.halo ?? 0.3) + 0.2), veil = VEIL[stage.theme] ?? VEIL_MIN, town = stage.theme === 'town';   // [LOOK]
   const bg = {
     stage, theme, map, world: null,
     parts: [],
@@ -352,7 +352,7 @@ export function createBackground(stage, map) {
       if (e.kind !== 'enemy' || e.dead || e.dying > 0 || e.hidden || e.x > X1 || e.x + e.w < X0 || e.y > Y1 || e.y + e.h < Y0 || w.inUnrevealedFake?.(e)) continue;
       if (++n > 14) break;
       if (!low) {
-        const L = backLuma(w, e.cx, e.y, e.h), a = (L < 0 ? 0.2 : haloAlpha(L, 0.2)) * 0.72;
+        const L = backLuma(w, e.cx, e.y, e.h), a = (L < 0 ? 0.3 : haloAlpha(L, 0.3)) * 0.7;
         if (a > 0.02) { const r = Math.max(e.h, e.w * 0.8, 40) * 1.05; ctx.globalAlpha = a0 * a; ctx.drawImage(haloSprite(), e.cx - r * 0.85, e.cy - r, r * 1.7, r * 2); }
       }
       if (e.onGround) { ctx.globalAlpha = a0; ctx.beginPath(); ctx.ellipse(e.cx, e.bottom - 1, e.w * 0.68, 4.5, 0, 0, TAU); ctx.fill(); }
