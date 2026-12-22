@@ -166,7 +166,7 @@
 3. **사람이 이동하려고 누른 스틱이 필살기 방향이 되어 빗나간다.** `defense.js` headingFor.
 4. **결과 사건도, 알림도 없다.** `src/ui/tiers.js:210` 이 필살기의 뺏기를 거르고, `src/gfx/fx/impacts.js:193` 이 충격을 맞은 상대가 아니라 쓴 사람에게 그린다.
 5. **하늘색 상자는 임시 모양이다.** 소유자가 본 상자는 `src/gfx/fx/ents.js:18`, `:149` 의 slab 이다(학익진으로 재현, `docs/img/play3/wall_box.jpg`).
-6. **세이브 표시의 '딱 맞는 순간'이 골라인 기준이다.** 골키퍼는 그보다 1.3–1.4 m 앞에서 공을 건드리므로, 정답 시각보다 가운데 값 12틱 먼저 표시가 사라진다(내가 따로 측정한 19번 중 18번). `src/sim/specials/prompt.js:62` idealFor, `:142` normalShotWatch.
+6. **세이브 표시의 '딱 맞는 순간'이 골라인 기준이다.** 골키퍼는 골라인보다 1.0–1.5 m 앞에 서서 공을 건드리므로, 정답 시각보다 먼저 표시가 사라진다(따로 측정한 만료 19번 모두 6틱 이상, 가운데 값 12틱 먼저). `src/sim/specials/prompt.js:62` idealFor, `:142` normalShotWatch.
 7. **기력이 모자라다.** 수비 시간에 기력 1 이상인 몫은 22%다. `src/data/balance.js:520` ki.start 0.5, `:523` passivePerSec 0.006.
 
 ### 1.8 측정하지 못한 것과 누가 측정하는가
@@ -264,10 +264,12 @@
 | θ > 110° (뒤) | 70% 붙음, 30% 는 3.5 m/s 로 흐름 | 70% 붙음, 30% 는 3.0 m/s 로 흐름 | 같음 |
 | 흐른 공 | 태클한 선수는 곧바로, 뺏긴 선수는 **45틱** 뒤에 다시 잡을 수 있다 | 같음 | 같음 |
 
-- 슬라이딩이 공보다 몸에 먼저 닿아도 같은 규칙으로 공을 따낸다. 공 가진 상대의 몸에 닿으면 상대는 **60틱** 넘어진다. [검증: 넘어짐 +0.15/분]
+- 슬라이딩이 공보다 몸에 먼저 닿아도 같은 규칙으로 공을 따낸다. θ ≤ 110° 에서 공 가진 상대의 몸에 닿으면 상대는 **60틱** 넘어진다. [검증: 컴퓨터끼리 넘어짐 +0.15/분]
+- 사람이 **뒤에서**(θ > 110°) 건 슬라이딩은 상대를 넘어뜨리지 않고 지금의 경직만 준다. 뒤에서도 넘어뜨리면 흐른 공까지 태클한 쪽이 주워 성공이 97%가 되어, 뒤에서 거는 것이 가장 좋은 선택이 된다. [검증]
+- 컴퓨터의 슬라이딩은 컴퓨터를 상대로는 각과 관계없이 넘어뜨린다(원형의 넘어짐 3.99/분은 이 조건의 값이다). 사람이 조종하는 선수는 θ ≤ 110° 에서 맞았을 때만 넘어진다. [설계]
 - 공을 따낸 뒤 같은 슬라이딩이 몸에 닿아도 두 번째 강한 정지(G8)를 걸지 않는다(기존 요청 9번).
 - 헛친 회복은 바꾸지 않는다(슬라이딩 52틱). 마구 누르는 것이 이득이 되지 않게 하는 값이다.
-- 측정: 정면 / 옆 / 뒤에서 슬라이딩 100 / 81 / 79%, 발 뻗기 100 / 88 / 88%, 어깨 100 / 92 / 100%. 진짜 컴퓨터 공격수에게 80 / 89 / 89%. 온 경기 겨냥한 태클 72–77%.
+- 측정: 정면 / 옆에서 쫓음 / 뒤에서 쫓음 순서로 슬라이딩 100 / 74 / 73%, 발 뻗기 100 / 93 / 85%, 어깨 99 / 93 / 100%. 진짜 컴퓨터 공격수에게는 슬라이딩 79%, 발 뻗기 89%, 어깨 89%다(합계 86%, 396번). 온 경기에서 겨냥한 태클은 72–77%다. '옆에서 쫓음'의 실제 각은 약 150° 라서 뒤쪽 규칙(70%)이 적용된다.
 
 **받기 보호 · 몸으로 지키기 · slideLock 과의 관계**
 
@@ -275,7 +277,7 @@
 - 등지고 버티는 상대(shield)에게도 사람의 직접 태클은 뒤에서 70%로 성공한다. 단추 없는 발 뻗기와 다툼은 지금처럼 막는다.
 - slideLock(헛친 뒤 30틱)은 그대로 둔다.
 
-**단추 없는 뺏기**: 발 뻗기 거리 0.55 m, 다툼 확률 0.08–0.30, 지는 쪽 24틱 정지 등 지금 값을 모두 유지한다. 사람이 드리블 중 뺏기는 비율은 접촉 1초당 1.2–1.5%로 측정되었다.
+**단추 없는 뺏기**: 발 뻗기 거리 0.55 m, 다툼 확률 0.08–0.30, 지는 쪽 24틱 정지 등 지금 값을 모두 유지한다. 사람이 드리블 중 뺏기는 비율은 접촉 1초당 1.2%로 측정되었다(120번).
 
 **AI 수비수가 사람에게 하는 태클** [일부 검증]
 
@@ -393,7 +395,7 @@ td  = oppReachTime(자리) + 0.3
 
 ### 2.7 (g) 필살기 비행 보여 주기
 
-**시간표** (실제 틱) [검증]
+**시간표** (실제 틱). 느린 비행과 마지막 구간은 [검증], 궁극기 준비 24 · 결과 36 은 [설계] 다.
 
 | 구간 | 처음 | 다시 | 비고 |
 |---|---|---|---|
@@ -411,7 +413,7 @@ td  = oppReachTime(자리) + 0.3
 
 - 빠르기 상한 34 m/s 를 speedOf · 드롭의 내리꽂기 · 사라짐의 마지막 구간에 적용한다.
 - 발사 틱에 `slowNow(match, 0.4, 'flight')`. 공이 골라인 **5 m** 안에 들어오거나, 격돌 · 죽은 슛 · 막힘이면 `clearSlow('flight')`.
-- 드롭의 오르는 구간과 사라짐의 숨은 구간에는 걸지 않는다(그 구간까지 느리면 136틱이 된다). 숨은 시간 24 → **12**틱, 드롭의 오르는 시간 30 → **40**틱(오르는 빠르기 45 → 34 m/s).
+- 드롭의 오르는 구간과 사라짐의 숨은 구간에는 걸지 않는다(그 구간까지 느리면 136틱이 된다). 숨은 시간 24 → **12**틱, 드롭의 오르는 시간 30 → **40**틱(오르는 빠르기 45 → 34 m/s, 이 값만 [설계]).
 - 지그재그의 꺾임 멈춤 4 → **0**틱. 꺾인 자리에 별 표시를 60틱 남긴다.
 - 비행 중 스친 상대는 그 상대만 6틱 멈춘다(`localStop`). 전체 정지를 걸지 않는다.
 - 측정(필살 슛 96회 + 궁극기 24회): 보이며 움직이는 틱의 가운데 값 21 → **54**, 가장 길게 이어진 구간 18 → **45**, 멈춤 1–4 → **0**.
@@ -437,7 +439,7 @@ td  = oppReachTime(자리) + 0.3
 
 **골키퍼 특수 세이브의 답**: 세이브를 걸면 격돌 화면에서 골키퍼 앞에 방패 · 주먹 · 멈춤 문양이 나타난다. 결과 틱에 막음(하늘색 파동, 공이 튀는 방향으로 18틱 꼬리), 완벽 막음(금색, 0.35 × 18), 골(붉은 관통 줄기) 가운데 하나를 그린다. 결과 문구는 2.8 과 같은 자리다.
 
-**경기당 시간 한도**: 컴퓨터끼리 8경기에서 컷인 + 정지 + 느린 화면은 36초(279초 중 13%)였다. 고친 뒤에도 13%로 같았다. 한도는 16% 경고, 22% 실패다. 넘으면 다시 쓰는 컷인 30 → 24, 결과 36 → 24 순서로 줄인다.
+**경기당 시간 한도**: 컴퓨터끼리 8경기에서 컷인 + 정지 + 느린 화면은 지금 경기당 37초(305초 중 12%)이고, 느린 비행을 넣은 원형은 36–39초(279초 중 13–14%)다. 수비 필살기 효과(0.35 × 20틱)와 퍼펙트 슛(16틱)이 약 4초를 더하므로 15% 안팎을 예상한다. 한도는 16% 경고, 22% 실패다. 넘으면 다시 쓰는 컷인 30 → 24, 결과 36 → 24 순서로 줄인다.
 
 ### 2.8 (h) 수비 필살기 · 특수 세이브의 세 박자
 
@@ -449,7 +451,7 @@ td  = oppReachTime(자리) + 0.3
 | 2 효과 | 18–24 | 목표에게 닿는 틱에 0.35 × 20(tag `defense`, 필살기 하나에 한 번). **충격은 맞은 상대에게** 그린다 |
 | 3 결과 | 48 | 화면 가운데 위에 문구와 소리. 성공은 밝은 색과 상승음, 실패는 회색과 하강음 |
 
-준비 동작 길이: shock 16 · rush 12 · pull 14 · wall 14 · freeze 14.
+준비 동작 길이: shock 16 · rush 12 · pull 14 · wall 14 · freeze 14. [설계] 원형은 지금의 준비 길이로 측정했다. 길어진 준비 때문에 G-D1 이 80 아래로 내려가면 14 → 12 로 줄인다.
 
 **종류별 규칙** [검증]
 
@@ -462,9 +464,9 @@ td  = oppReachTime(자리) + 0.3
 | freeze | 지금 규칙 유지 | 상대가 묶임 | 상대 속박! |
 
 - **겨냥**: 사람의 스틱은 상대와 약 100° 넘게 어긋날 때만 방향을 정한다. 그 밖에는 공 가진 상대를 겨냥한다.
-- **받는 쪽의 멈칫함**: 사람이 쓴 필살기의 목표가 된 AI 는 준비 + 발동(pull 24, wall 30) + 6틱 동안 패스 단추를 누르지 않는다. 없으면 25틱 만에 공을 넘겨 rush 성공이 81% → 44%로 떨어진다. 사람이 목표일 때는 이 규칙이 없다.
-- **범위 밖**: shock · rush 10 m, pull 12 m, wall · freeze 11 m 안에 공 가진 상대가 없으면 쓰지 않는다. 기력도 쓰지 않고 거부 까닭 `range` 를 낸다. 필살 슛이 날아오는 동안의 wall · pull 은 공까지의 거리로 판정한다.
-- **기력** [검증]: 수비 필살기 비용 1 → **0.7**. 시작 기력과 자연 회복은 바꾸지 않는다(시작 기력을 올리면 쓸 수 있는 시간은 19%까지만 늘고 컴퓨터 골이 8.3으로 늘어난다).
+- **받는 쪽의 멈칫함**: 사람이 쓴 필살기의 목표가 된 AI 는 준비 + 발동(pull 24, wall 30) + 6틱 동안 패스 단추를 누르지 않는다. 이 규칙이 없던 중간 원형에서는 상대가 준비 동작 동안 공을 넘겨 rush 성공이 44%였고, 넣은 뒤 81%가 되었다. 사람이 목표일 때는 이 규칙이 없다.
+- **범위 밖** [설계]: shock · rush 10 m, pull 12 m, wall · freeze 11 m 안에 공 가진 상대가 없으면 쓰지 않는다. 기력도 쓰지 않고 거부 까닭 `range` 를 낸다. 필살 슛이 날아오는 동안의 wall · pull 은 공까지의 거리로 판정한다.
+- **기력** [검증]: 수비 필살기 비용 1 → **0.7**. 시작 기력과 자연 회복은 바꾸지 않는다(시작 기력 0.5 → 0.8 과 자연 회복 2배를 시험했더니 쓸 수 있는 시간은 19%까지만 늘고 컴퓨터끼리 골이 경기당 8.3으로 늘었다).
 - 측정: 우리 공이 되는 비율 freeze 99 · shock 90 · wall 87 · rush 81 · pull 78%, 쓸 수 있는 시간 15% → 24%.
 
 **하늘색 상자를 대신할 모양**: `ents.js` 의 slab 은 다음으로 바꾸고 임시 상자 코드는 지운다. 크기는 폭 7 × 높이 3.2 m 이고, 6틱에 걸쳐 바닥에서 솟았다가 사라질 때 부서진다. 원본의 도형만으로 만들며 새 모델을 사지 않는다.
@@ -500,7 +502,7 @@ td  = oppReachTime(자리) + 0.3
 | 태클 거리 | 닿으면 상대 발밑에 붉은 반원과 권장 단추(A · D · Shift+D). 4.2 m 안이면 옅게, 닿으면 진하게 |
 | 필살기 | 쓸 수 있으면 Space 칩이 금색으로 6틱 부풀고, 수비 때 범위 밖이면 거리와 '더 가까이'를 보인다. 거부되면 까닭을 90틱 보인다 |
 | 슛 게이지 | 폭 max(**120 px**, 화면 키 × 0.9), 높이 **15 px**, 테두리 2 px. 금색 칸 20 px 이상, 뗀 자리 표시 18틱 |
-| 첫 경기 안내 | `tips.order` 를 move, pass, shoot, cross, tackle, special, sprint, switch 로 늘린다. 한 줄 150틱 |
+| 첫 경기 안내 | 안내 순서(`cuelook.js`)를 move, pass, shoot, cross, tackle, special, sprint, switch 로 늘린다. 한 줄 150틱 |
 
 모든 px 은 720p 기준이며 화면 높이에 비례한다. 터치에서는 게이지 폭 140 px.
 
@@ -521,7 +523,7 @@ td  = oppReachTime(자리) + 0.3
 | `input.passHoldTicks` | 12 → 15 (있는 칸) | 2.1 |
 | `ai.difficulty.<d>.passReact` | 26 / 18 / 10 / 5 | 2.1 |
 | `ai.support2` | {dist [7, 13], minBearing 45, lane 1.6, keep 30, blocked 12, every 12} | 2.2 |
-| `combat.deliberate` | {ballReach 1.0, lateral .2, winArc 110, backWin .7, softKick 3.5, softPop {speed 3, up 1}, victimReacq 45, strikeExtra .25, lunge [.5, 1.6], lungeGap .9, lungeTurn 40, bargeCone 50, slideDown 60} | 2.3 |
+| `combat.deliberate` | {ballReach 1.0, lateral .2, winArc 110, backWin .7, softKick 3.5, softPop {speed 3, up 1}, victimReacq 45, strikeExtra .25, lunge [.5, 1.6], lungeGap .9, lungeTurn 40, bargeCone 50, slideDown 60 (θ ≤ winArc 일 때만)} | 2.3 |
 | `ai.difficulty.<d>.tackle` | {aiWin, chargeReact, chargeScale} | 2.3 |
 | `dribble.protect.humanTicks` | 30 | 2.3 |
 | `gk.jitterTicks` · `gk.standTicks` | 5 · 14 | 2.4 |
@@ -553,15 +555,15 @@ SIM-1 이 이 도구를 먼저 고친다: 게이지 틱을 박아 넣은 여섯 
 | G-V2 | 열린 동료 1명 이상 | 74 | ≥ 78 (목표 85) | 79.5 (규칙 전) | F, 85 미만 W |
 | G-V3 (새) | 열린 동료 2명 이상 | 43 | ≥ 55 | 44.6 (규칙 전) | W |
 | G-S1 | 정면 14 m 게이지 유효 | 66 | ≥ 60 | 89–92 | F |
-| G-S2 | 정면 14 m 게이지 골 | 33 | 35–65 | 43–50 | F |
+| G-S2 | 정면 14 m 게이지 골 | 33 | 35–65 | 43–46 | F |
 | G-S3 | 2 m 압박에서 차기 전 뺏김 | 10 | ≤ 15 | 0–2 | F |
 | G-S4 | 8 · 14 m 톡 슛 골 | 0 | ≥ 10 | 18 | F |
 | G-S5 | 정면 8 m 차기 전 뺏김 | 55 | ≤ 20 | 2–3 | F |
 | G-S6 (새) | 정면 8 m 게이지 골 | 8 | 50–90 | 74–83 | F |
 | G-T1 | 겨냥한 태클(2 m · 30°, 앞 · 옆) | 55 | ≥ 80 | 95–98 | F |
-| G-T2 | 단추 없이 내 공을 뺏김(접촉 1초당) | 1.7 | ≤ 3 | 1.2–1.5 | F |
-| G-T3 | 진짜 컴퓨터 공격수에게 태클 셋 | 22 | ≥ 65 | 86–88 | F |
-| G-T4 (새) | 뒤에서 슬라이딩 | 2 | 45–85 | 79 | F |
+| G-T2 | 단추 없이 내 공을 뺏김(접촉 1초당) | 1.7 | ≤ 3 | 1.2 | F |
+| G-T3 | 진짜 컴퓨터 공격수에게 태클 셋 | 22 | ≥ 65 | 86 | F |
+| G-T4 (새) | 뒤에서 슬라이딩 | 2 | 45–85 | 73 | F |
 | G-C1 | 크로스에 우리 편이 먼저 닿음 | 8 | ≥ 60 | 72 | F |
 | G-C2 | 도착 10틱 전 D 로 헤딩 · 발리 | 10 | ≥ 45 | 55 | F |
 | G-C3 | 표시를 보고 누름 | 54 | ≥ 75 | 90 | F |
@@ -611,20 +613,20 @@ F9 · F14 는 그림에서 판정한다. 그림 검사가 불안정하면 해당
 | `node tools/simtest.mjs data` · `inputs` · `equiv` · `determinism` · `physics` · `controls` · `pitchfit` · `ballphys` | 통과 | 그대로 통과(F) |
 | `node tools/simtest.mjs specials` | 통과 | 통과(F) |
 | `node tools/simtest.mjs matches --matches 40 --targets fail` | **실패**: 넘어짐 3.48/분, 패스 성공 0.69 | 골 [4, 7] · 소유 바뀜 [4, 7] · 패스 [.72, .86] 은 F. 팀당 필살기 목표를 [10, 14] → **[8, 14]**, 넘어짐 [4, 6] → **[3.6, 6]** 으로 바꾼다. 원형에서 골 6.8 · 필살기 10.0 · 소유 바뀜 6.0 · 넘어짐 3.99 · 패스 .72 |
-| `node tools/simtest.mjs realism` | **실패** 9개 | 새로 실패하는 항목이 없어야 하고(F), R4 · R10a · R10b · R14 · R16 은 지금보다 나빠지지 않아야 한다(F). 통과로 바꾸면 더 좋다(W) |
-| `node tools/simtest.mjs shots --matches 24` | 통과(경고 5) | 게이지 숫자를 BALANCE 에서 읽게 고친다. A1–A4 는 새 창, B1–B7 은 퍼펙트 틱 = 창 가운데, C1 '막힌 비율 35–55%' → **25–60%**, C6 순서(퍼펙트 > 풀 > 오버) 유지, 필살 골 비중 ≤ 50%(F) |
+| `node tools/simtest.mjs realism` | **실패** 9개 | 새로 실패하는 항목이 없어야 한다(F, 원형은 33/41 로 지금의 31/41 보다 좋음). 이미 실패하는 항목의 하한(F): R4 ≥ 13.0 m, R7a ≥ 1.20, R10a ≥ .85, R10b ≤ 41%, R14 ≤ 12.6%, R16 ≤ 47.6%. SIM-4 의 목표(W): R7a ≥ 1.30, R10a ≥ 1.20, R10b ≤ 25%. 원형은 13.4 · 1.24 · .87 · 39% · 10.4% · 44.9% |
+| `node tools/simtest.mjs shots --matches 24` | 통과(경고 5) | 원형에서 19개가 실패한다. 검사에 43 · 44 · 50틱이 박혀 있어 새 게이지에서는 오버차지가 되는 것이 주된 까닭으로 보이지만, 항목마다 확인하지는 않았다. SIM-2 가 A1–A4 · B1 · B2 · B6 · B7 · C1 · C2 · C5 · C6 · F1 · G4 · I1 · I3 · I4 의 틱을 BALANCE 에서 읽게 고친다. C1 '막힌 비율 35–55%' → **25–60%**. 틱을 고친 뒤에도 실패하는 항목은 기대값이 아니라 게임을 고친다. 필살 골 비중 ≤ 50%(F) |
 | `node tools/simtest.mjs possession --matches 24` | 통과(경고 8) | G-I1 의 값이 여기에도 나온다. 가만히 선 팀 가운데 값 ≤ 6초(F) |
 | `node tools/simtest.mjs perf --profile` | 경고: thinkAI 12.6 µs | 지금보다 15% 넘게 느려지지 않아야 한다(F). 목표 10 µs(W) |
 | `node tools/simtest/specials_proof.mjs` | 통과 63/0 | 세이브 보너스 · goalFrom −3 · 등급 창의 기대값을 BALANCE 에서 읽게 고친 뒤 0 실패(F) |
-| `node tools/simtest/controls_proof.mjs` | 통과 81/0 | C-TK-6(어깨 정면 탈취), SG4(스틱 조준), KB-F5(게이지 틱) 세 항목의 기대값을 새 규칙으로 고친 뒤 0 실패(F) |
-| `node tools/simtest/modes_proof.mjs` | — | 0 실패(F) |
-| `node tools/simtest/difficulty.mjs` | — | 난이도 순서(쉬움 < 보통 < 어려움 < 전설)가 유지(F) |
-| `node tools/simtest/audio_smoke.mjs` | 통과 | 새 사건에 소리가 있어야 한다(F) |
-| `node tools/check.mjs --require M4` | 실패 1(정리 작업 중인 `practice.js:291` 의 match 쓰기) · 경고 10 | 제작 시작 때 다시 측정한다. 이 작업이 **새 실패를 만들지 않는다**(F). 타이틀 예산 1.2 MB, 지금 1.11 MB |
-| `node tools/shot.mjs --preset smoke` · `pitches` · `specials` · `ui` · `mobile` | — | 0 실패(F) |
-| `node tools/feelprobe.mjs` · `node tools/stadium_check.mjs` · `node tools/static_check.mjs` | — | 0 실패(F) |
+| `node tools/simtest/controls_proof.mjs` | 통과 81/0 | C-TK-6(어깨 정면 탈취)의 기대값을 새 규칙으로 고치고, SG4 · KB-F5 에 박힌 누름 길이 30 · 25 · 43틱을 BALANCE 에서 읽게 한 뒤 0 실패(F) |
+| `node tools/simtest/modes_proof.mjs` | **실패** 4(연습의 감아차기 · 공중 시범, 기록 저장, 8개국 시범) | 원형에서는 슛 시범까지 6개가 실패한다. 연습 시범은 `src/ui/practice.js` 가 정하므로 PRES-3 이 시범 입력을 새 게이지에 맞춘 뒤 0 실패(통합 단계에서 F) |
+| `node tools/simtest/difficulty.mjs` | 통과(보통 상대 승점률: 쉬움 8% · 보통 54% · 어려움 79% · 전설 92%, 각 24경기) | 난이도 순서(쉬움 < 보통 < 어려움 < 전설)가 유지(F) |
+| `node tools/simtest/audio_smoke.mjs` | **실패** 2(`src/audio/matchfx.js` 의 comment · tension 함수가 한 번도 불리지 않음) | SIM-1 단계에서는 새 실패 0. PRES-2 가 두 함수의 연결을 확인하고 새 사건의 소리를 넣은 뒤 0 실패(F) |
+| `node tools/check.mjs --require M4` | 실제 트리에서 실패 0 · 경고 10 | 0 실패(F). 타이틀 예산 1.2 MB, 지금 1.11 MB |
+| `node tools/shot.mjs --preset smoke` · `pitches` · `specials` · `ui` · `mobile` | 이번에 돌리지 않음 | 0 실패(F) |
+| `node tools/feelprobe.mjs` · `node tools/stadium_check.mjs` · `node tools/static_check.mjs` | static_check 만 통과 확인, 앞의 둘은 이번에 돌리지 않음 | 제작 시작 때 먼저 돌려 기준을 적고, 새 실패 0(F) |
 
-목표 범위를 바꾸는 것은 기준을 느슨하게 만드는 일이므로 까닭을 분명히 한다. 넘어짐은 컴퓨터끼리 경기의 99%가 필살기에서 나오며, 겨냥한 태클이 늘어나는 사람 경기에서는 더 많다. 원형에서 3.99로 원래 기준 4에 거의 닿았으므로 SIM-4 는 압박을 넣은 뒤 4.0 을 다시 겨냥한다.
+목표 범위를 바꾸는 것은 기준을 느슨하게 만드는 일이므로 까닭을 분명히 한다. 컴퓨터끼리 경기에서는 넘어짐의 99%(203번 중 202번)가 필살기에서 나온다. 사람이 하는 경기의 넘어짐은 측정하지 않았다. 원형에서 3.99로 원래 기준 4에 거의 닿았으므로 SIM-4 는 압박을 넣은 뒤 4.0 을 다시 겨냥한다.
 
 ---
 
@@ -666,7 +668,7 @@ SIM-1 은 **처음 20분 안에** 4.2 의 계약(사건 이름 · 모양 · BALA
 
 **벽 개체**: `match.ents` 의 `type: 'wall'` 에 `specialId` 가 이미 있다. `data` 에 `adv`(앞으로 간 거리)와 `ax` · `az` 가 더해진다. 그림은 `specialId` 로 모양을 고르고, 모르는 id 면 원소 색의 돌벽을 그린다(상자는 쓰지 않는다).
 
-**BALANCE 의 그림 값**: `src/data/balance*.js` 는 SIM 의 파일이다. 대각 카메라 값과 `balance_hud.js` 의 `stealHow: ['slide','contest','barge','counter','strike','special']` 은 SIM-1 이 첫 20분에 넣는다. 그 밖의 그림 전용 수치는 PRES 가 새 파일 `src/gfx/flightlook.js` · `src/ui/cuelook.js` 에 둔다. PRES 는 BALANCE 를 고치지 않는다.
+**BALANCE 의 그림 값**: `src/data/balance*.js` 는 SIM 의 파일이다. SIM-1 이 첫 20분에 화면용 값 두 묶음을 넣는다. ① 대각 카메라(distance 24, near/far 21/28, pitch 41, fov 44). ② `input.hud.gauge` {minWidth 120, minWidthTouch 140, bodyFrac .9, height720 15, whiteTo 22}. 그 밖의 그림 전용 수치는 PRES 가 새 파일에 둔다. `src/gfx/flightlook.js`(PRES-1)는 비행 카메라 · 공 크기 · 꼬리 값을, `src/ui/cuelook.js`(PRES-2 가 만들고 PRES-3 이 더함)는 알림을 띄울 `steal.how` 목록(slide · strike · barge · contest · counter · special)과 처음 안내 순서를 가진다. `tiers.js` 와 `hudhelp.js` 는 BALANCE 의 `stealHow` · `tips.order` 대신 이 파일을 읽는다. 글이 아직 없는 이름이 먼저 들어와 화면이 깨지는 일을 막기 위해서다. PRES 는 BALANCE 를 고치지 않는다.
 
 **최소 발신**: SIM-1 은 `specials/common.js` 의 finish 에서 지금 결과로 `specialResult` 를 낸다(정확한 결과 종류는 SIM-3 이 채운다). PRES-2 는 이 최소 발신으로 화면을 확인할 수 있다.
 
@@ -700,14 +702,14 @@ SIM-1 은 **처음 20분 안에** 4.2 의 계약(사건 이름 · 모양 · BALA
 - 끝 조건: F5–F11(느린 화면은 SIM-3 뒤 다시 측정), 네 원소의 6칸 연속 그림에서 골문 · 전체 길 · 공이 보임, `stadium_check` 통과.
 
 **PRES-2 수비 필살기 · 세이브의 세 박자** (75–90분)
-- 파일: `src/gfx/fx/ents.js` · `src/gfx/fx/impacts.js` · `src/gfx/fx/index.js` · `src/gfx/fx/shock.js` · `src/gfx/fx/summons.js` · `src/gfx/fx/particles.js` · 새 `src/gfx/fx/walls.js` · 새 `src/gfx/fx/defensefx.js` · `src/ui/tiers.js` · `src/ui/notices.js` · `css/notices.css` · `src/data/text_notices.js` · `src/audio/matchfx.js` · `src/audio/sfx_match.js` · `src/audio/sfx.js`
+- 파일: `src/gfx/fx/ents.js` · `src/gfx/fx/impacts.js` · `src/gfx/fx/index.js` · `src/gfx/fx/shock.js` · `src/gfx/fx/summons.js` · `src/gfx/fx/particles.js` · 새 `src/gfx/fx/walls.js` · 새 `src/gfx/fx/defensefx.js` · `src/ui/tiers.js` · `src/ui/notices.js` · 새 `src/ui/cuelook.js` · `css/notices.css` · `src/data/text_notices.js` · `src/audio/matchfx.js` · `src/audio/sfx_match.js` · `src/audio/sfx.js`
 - 할 일: 2.8 의 예고 모양, 일곱 벽의 모양, 상대에게 그리는 충격, 결과 문구와 소리, 태클 성공 알림(`steal.how` 의 strike · barge · special).
-- 끝 조건: F13 · F14, 16종의 예고 · 효과 · 결과 그림, `audio_smoke` 통과. 하늘색 상자가 어떤 종류에서도 나오지 않음.
+- 끝 조건: F13 · F14, 16종의 예고 · 효과 · 결과 그림, `audio_smoke` 0 실패. 하늘색 상자가 어떤 종류에서도 나오지 않음.
 
 **PRES-3 화면 안내** (60–75분)
-- 파일: `src/ui/hudhelp.js` · `css/hudhelp.css` · `src/ui/hud.js` · `css/hud.css` · `src/gfx/chars/markers.js` · `src/ui/touch.js` · `css/touch.css` · `src/ui/keycaps.js` · 새 `src/ui/cuelook.js` · `src/data/text_hud.js` · `src/data/text_help.js` · `src/data/text_practice.js` · `src/ui/practice.js`(연습 시범의 게이지 길이)
+- 파일: `src/ui/hudhelp.js` · `css/hudhelp.css` · `src/ui/hud.js` · `css/hud.css` · `src/gfx/chars/markers.js` · `src/ui/touch.js` · `css/touch.css` · `src/ui/keycaps.js` · `src/ui/cuelook.js`(PRES-2 가 만든 것) · `src/data/text_hud.js` · `src/data/text_help.js` · `src/data/text_practice.js` · `src/ui/practice.js`(연습 시범의 게이지 길이)
 - 할 일: 2.9 전부. 받을 동료 · 태클 거리 · 헤딩 창 · 필살기 준비 · 게이지.
-- 끝 조건: 1280×720 · 1920×1080 · 390×844 에서 게이지 폭과 금색 칸 기준 통과, 겹침 없음, `shot --preset ui` · `mobile` 통과.
+- 끝 조건: `modes_proof` 의 연습 시범 통과, 1280×720 · 1920×1080 · 390×844 에서 게이지 폭과 금색 칸 기준 통과, 겹침 없음, `shot --preset ui` · `mobile` 통과.
 
 **PRES-4 소리와 다듬기** (60–75분)
 - 파일: `src/audio/index.js` · `src/audio/reactions.js` · `src/audio/layers.js` · `src/ui/cutin.js`(세이브 결과와 겹침) · `src/gfx/fx/screen.js` · `src/gfx/fx/feel.js` · `src/gfx/fx/decals.js` · `src/scenes/fxlab.js` · PRES-1–3 의 파일
@@ -779,9 +781,9 @@ SIM-1 은 **처음 20분 안에** 4.2 의 계약(사건 이름 · 모양 · BALA
 | 묶음 | 값 | 표본 |
 |---|---|---|
 | 받기 | 0 / 10 / 20 / 40 / 80틱 더 눌러 99 / 96 / 98 / 97 / 96% | 각 약 180 |
-| 반응 지연 끔 | 온 경기 짧은 패스 84.2%, 3번 이상 30.3% (켬: 92.3%, 36.8%) | 24경기 |
-| 태클(혼자 연습) | 슬라이딩 100 / 81 / 79, 발 뻗기 100 / 88 / 88, 어깨 100 / 92 / 100 (정면 / 옆 / 뒤) | 각 60 이상 |
-| 진짜 공격수 상대 | 80 / 89 / 89, 합계 86–88% | 396 |
+| 상대 반응 지연만 끔 | 온 경기 짧은 패스 84.2%, 3번 이상 30.3% (켬: 92.3%, 36.8%). 태클 · 슛을 고치기 전의 값 | 각 24경기 |
+| 태클(상대 한 명) | 슬라이딩 100 / 74 / 73, 발 뻗기 100 / 93 / 85, 어깨 99 / 93 / 100 (정면 / 옆에서 쫓음 / 뒤에서 쫓음) | 배율 0.5 |
+| 진짜 공격수 상대 | 79 / 89 / 89, 합계 86% | 396 |
 | 슛 | 2.4 의 표 | 자리마다 100, 최종 읽기 값은 60 |
 | 크로스 | 먼저 닿음 72%, 도착 10틱 전 55%, 표시 보고 90% | 372–461 |
 | 수비 필살기 | freeze 99 · shock 90 · wall 87 · rush 81 · pull 78 | 768 |
@@ -791,7 +793,7 @@ SIM-1 은 **처음 20분 안에** 4.2 의 계약(사건 이름 · 모양 · BALA
 | 가만히 선 팀 | 지킨 시간 81.5%(단추 없음 64%), 뺏기기까지 4.5초 / 8.5초 | 8경기 |
 | 사람 봇 대 컴퓨터 | 짧은 패스 93%, 3번 이상 24–37%, 겨냥 태클 72–77%, 되찾기 2.0초, 슛 7 : 2, 골 2.0 : 1.2–1.4 | 30경기 |
 
-원형 코드의 차이는 작업용 폴더의 `play3_sim_proto.patch` 에 있다. 참고만 하고 그대로 붙이지 않는다. 수치가 코드에 박혀 있고, 일부는 사람 팀 조건이 거칠다. 이 파일이 사라졌어도 명세와 부록 B 만으로 만들 수 있다.
+원형 코드의 차이는 작업용 폴더의 `play3_sim_proto.patch` 에 있다. 참고만 하고 그대로 붙이지 않는다. 수치가 코드에 박혀 있고, 일부는 사람 팀 조건이 거칠다. 뒤에서 건 슬라이딩이 상대를 넘어뜨리지 않는 규칙은 이 파일에 없고 이 명세에만 있다. 이 파일이 사라졌어도 명세와 부록 B 만으로 만들 수 있다.
 
 ## 부록 B. 핵심 알고리즘
 

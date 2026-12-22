@@ -1454,7 +1454,7 @@ rec: { ...p.rec, spWins: match.core.spWins[p.id] },
 |---|---|---|
 | 새 선수 → 킥오프 9번 이하, 한 시즌, 이적, 기사, 다음 리그 첫 경기, 닫고 다시 열기, 저장 칸 | `node tools/career/flow_proof.mjs --size 1280x720`, 같은 것을 `--size 844x390` | `실패 0`. 한 묶음씩 돌리면 저마다 1분 안에 끝난다 |
 | 사람이 눌러 보기 | `node tools/serve.mjs 8123` 다음 `http://127.0.0.1:8123/tools/career/harness.html` | 경기는 결과 모델이 대신한다 |
-| 이 문서의 토막을 모두 넣은 나무에서 메뉴 → 도전 모드 → 진짜 경기 → 기록 → 다음 경기 | `node tools/career/hooked_proof.mjs --root <폴더>` | `실패 0`. 토막이 없는 나무에서는 SKIP |
+| 이 문서의 토막을 모두 넣은 나무에서 메뉴 → 도전 모드 → 진짜 경기 → 기록, 기권 → 기록 → 허브 → 메뉴, 설정의 '저장' 탭, 새 소리 다섯 | `node tools/career/hooked_proof.mjs --root <폴더>` | `실패 0`. 토막이 없는 나무에서는 SKIP |
 | 타이틀 길 | `node tools/check.mjs` | FAIL 이 늘지 않는다 |
 
 **스타일시트는 잇지 않아도 된다.** `kitx.js` 의 `careerSheet()` 가 도전 모드를 처음 열 때 `css/career.css` 를 스스로 건다(`cr-style`). `core/sheets.js` 는 자기 표에 없는 시트를 늘 맨 뒤로 치므로, 나중에 경기의 시트를 받아도 겹침의 차례가 그대로다. `ORDER` 에만 적으면 `check.mjs` 가 묶음에도 넣으라고 막는다.

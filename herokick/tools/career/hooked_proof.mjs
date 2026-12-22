@@ -29,11 +29,16 @@ fs.mkdirSync(OUT, { recursive: true });
 const srv = await startServer({ port: 0, root: ROOT, quiet: true });
 const base = srv.url.replace(/\/$/, '');
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const bad = [];
-page.on('console', (m) => { if (m.type() === 'error') bad.push('콘솔 ' + m.text().slice(0, 200)); });
-page.on('pageerror', (e) => bad.push('예외 ' + e.message.slice(0, 200)));
-page.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url().slice(base.length)}`); });
+let page = null;
+/** 묶음마다 새 저장소에서 시작한다: 앞 묶음의 선수가 남아 있으면 '새로' 가 '이어 하기' 가 된다 */
+async function fresh() {
+  if (page) await page.context().close();
+  page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+  page.on('console', (m) => { if (m.type() === 'error') bad.push('콘솔 ' + m.text().slice(0, 200)); });
+  page.on('pageerror', (e) => bad.push('예외 ' + e.message.slice(0, 200)));
+  page.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url().slice(base.length)}`); });
+}
 
 let pass = 0; let fail = 0;
 const ok = (name, good, detail = '') => { if (good) pass += 1; else fail += 1; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : '  ' + detail}`); };
@@ -140,6 +145,7 @@ const RUN = {
 
 for (const p of parts) {
   const n = bad.length;
+  await fresh();
   try { await RUN[p](); } catch (e) { ok(`${p}: 끝까지 돌았다`, false, String((e && e.message) || e).slice(0, 300)); await shot('fail_' + p).catch(() => {}); }
   ok(`${p}: 콘솔 오류 · 예외 · 못 찾은 파일 0`, bad.length === n, [...new Set(bad.slice(n))].slice(0, 6).join(' | '));
 }
