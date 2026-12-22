@@ -498,11 +498,11 @@
     "channels": 1,
     "rate": 44100,
     "kbps": 48,
-    "maxSec": 1.5,
+    "maxSec": 2.5,
     "loudness": "M",
     "target": -25.6,
     "loop": false,
-    "src": "ARCH 13.1 (모노, 1.5초 이하)",
+    "src": "ARCH 13.1 (모노). 골 대사 2.5초, 기합(shout) · 맞는 소리(hit) 1.5초 — 줄마다의 한도는 voice_lines.json 의 limits. 넘으면 자르지 말고 다시 녹음한다",
     "measured": {
      "synthMedian": -25.6,
      "p10": -29.0,
@@ -517,11 +517,11 @@
     "channels": 1,
     "rate": 44100,
     "kbps": 48,
-    "maxSec": 2.0,
+    "maxSec": 2.5,
     "loudness": "M",
     "target": -25.6,
     "loop": false,
-    "src": "voice.js (필살기 이름 외침) · 길이는 plan-derived"
+    "src": "voice.js (필살기 이름 외침) · 슛 · 궁극기 대사 2.5초 (voice_lines.json 의 limits)"
    },
    "ann": {
     "key": "audio/voice/ann_{key}.mp3",

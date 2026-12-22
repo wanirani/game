@@ -87,7 +87,7 @@
  "loudness": "tools/pipeline/audio_ref.json names.sfx (current synth sounds, measured 2026-12-22)",
  "hitAt": {
   "cutin_in": 0.183,
-  "cutin_ult": 0.318,
+  "cutin_ult": 0.317,
   "cutin_clash": 0.116,
   "cross_drop": 0.39
  },
@@ -189,7 +189,8 @@
     "above4kHz": 7.0,
     "below120HzLevelDb": -28.6,
     "clickShare0_10ms": 0.36,
-    "bodyShare30_150ms": 0.9
+    "bodyShare30_150ms": 0.9,
+    "above150HzLevelDb": -20.7
    },
    "synth": {
     "sec": 0.29,
@@ -201,7 +202,8 @@
     "above4kHz": 6.8,
     "below120HzLevelDb": -58.5,
     "clickShare0_10ms": 0.35,
-    "bodyShare30_150ms": 0.4
+    "bodyShare30_150ms": 0.4,
+    "above150HzLevelDb": -17.8
    }
   },
   {
@@ -214,17 +216,17 @@
    "layers": [
     {
      "m": "body_punch",
-     "gain": 0,
+     "gain": -1,
      "offset": 0,
      "take": "body_punch",
      "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
-     "m": "body_light",
-     "gain": -6,
+     "m": "body_grit",
+     "gain": -3,
      "offset": 0,
-     "take": "body_punch",
-     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
      "m": "blade_snap",
@@ -235,14 +237,14 @@
     },
     {
      "m": "blade_click",
-     "gain": -6,
+     "gain": -5,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "blade_leather",
-     "gain": -8,
+     "gain": -6,
      "offset": 0,
      "take": "blade_leather",
      "job": "6f0ec42f-bf4d-46fd-8f91-1f4e256ee8e2"
@@ -267,6 +269,18 @@
      "credits": 0.5,
      "ledger": "L0206",
      "why": "only take asked for; measured fit"
+    },
+    {
+     "take": "body_heavy_r1",
+     "prompt": "Single heavy knockdown punch impact, arcade fighting game one-shot sound effect, deep 60 Hz bass thump, hard attack then quick decay to silence, loud, clean studio sound design",
+     "model": "mirelo_text_to_audio",
+     "params": {
+      "duration": 2
+     },
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b",
+     "credits": 0.5,
+     "ledger": "L0217",
+     "why": "takes measured: body_heavy, body_heavy_r1; this one had the cleanest single event or the wanted band for this layer"
     },
     {
      "take": "blade_snap",
@@ -306,16 +320,17 @@
     }
    ],
    "new": {
-    "sec": 0.32,
-    "lufsM": -24.2,
-    "peakDb": -3.3,
-    "attackMs": 3,
-    "above_minus30dB_ms": 230,
-    "below120HzPct": 43,
-    "above4kHz": 6.4,
-    "below120HzLevelDb": -25.9,
-    "clickShare0_10ms": 0.34,
-    "bodyShare30_150ms": 0.62
+    "sec": 0.33,
+    "lufsM": -25.0,
+    "peakDb": -3.1,
+    "attackMs": 2,
+    "above_minus30dB_ms": 290,
+    "below120HzPct": 37,
+    "above4kHz": 7.4,
+    "below120HzLevelDb": -27.7,
+    "clickShare0_10ms": 0.27,
+    "bodyShare30_150ms": 0.46,
+    "above150HzLevelDb": -19.6
    },
    "synth": {
     "sec": 0.34,
@@ -327,7 +342,8 @@
     "above4kHz": 1.8,
     "below120HzLevelDb": -50.2,
     "clickShare0_10ms": 0.27,
-    "bodyShare30_150ms": 0.66
+    "bodyShare30_150ms": 0.66,
+    "above150HzLevelDb": -16.0
    }
   },
   {
@@ -340,42 +356,49 @@
    "layers": [
     {
      "m": "body_heavy",
-     "gain": 4,
+     "gain": 8,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
-     "m": "body_punch",
-     "gain": -3,
+     "m": "body_grit",
+     "gain": 5,
+     "offset": 0,
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
+     "m": "body_smack",
+     "gain": 0,
      "offset": 0,
      "take": "body_punch",
      "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
      "m": "blade_snap",
-     "gain": -5,
+     "gain": -3,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "blade_click",
-     "gain": -5,
+     "gain": -2,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "blade_crack",
-     "gain": -6,
+     "gain": -3,
      "offset": 0,
      "take": "blade_crack_r2",
      "job": "da675efd-0ced-47cb-b6e8-afd3649a893b"
     },
     {
      "m": "tail_dust",
-     "gain": -8,
+     "gain": -6,
      "offset": 0.015,
      "take": "tail_dust",
      "job": "8350bb9a-4142-4564-9555-11301eb1a91d"
@@ -444,16 +467,17 @@
     }
    ],
    "new": {
-    "sec": 0.52,
-    "lufsM": -21.2,
-    "peakDb": -3.9,
+    "sec": 0.51,
+    "lufsM": -21.0,
+    "peakDb": -3.7,
     "attackMs": 3,
-    "above_minus30dB_ms": 480,
-    "below120HzPct": 86,
-    "above4kHz": 2.6,
-    "below120HzLevelDb": -20.4,
-    "clickShare0_10ms": 0.2,
-    "bodyShare30_150ms": 0.43
+    "above_minus30dB_ms": 460,
+    "below120HzPct": 80,
+    "above4kHz": 1.5,
+    "below120HzLevelDb": -20.7,
+    "clickShare0_10ms": 0.11,
+    "bodyShare30_150ms": 0.54,
+    "above150HzLevelDb": -18.8
    },
    "synth": {
     "sec": 0.59,
@@ -465,7 +489,8 @@
     "above4kHz": 2.1,
     "below120HzLevelDb": -21.2,
     "clickShare0_10ms": 0.24,
-    "bodyShare30_150ms": 0.83
+    "bodyShare30_150ms": 0.83,
+    "above150HzLevelDb": -20.6
    }
   },
   {
@@ -478,42 +503,49 @@
    "layers": [
     {
      "m": "body_heavy_long",
-     "gain": 5,
+     "gain": 9,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
-     "m": "body_kick_low",
+     "m": "body_grit",
+     "gain": 7,
+     "offset": 0,
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
+     "m": "body_smack",
      "gain": 2,
      "offset": 0,
-     "take": "body_kick_r1",
-     "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f"
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
      "m": "body_impact",
-     "gain": -1,
+     "gain": 0,
      "offset": 0,
      "take": "body_impact",
      "job": "b998ebba-a724-4083-9966-d73957567c68"
     },
     {
      "m": "blade_metal",
-     "gain": -5,
+     "gain": -4,
      "offset": 0,
      "take": "blade_metal",
      "job": "a31f8b0c-4b72-4a25-851d-3fcd7e39c18c"
     },
     {
      "m": "blade_click",
-     "gain": -6,
+     "gain": -1,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "tail_ring",
-     "gain": -4,
+     "gain": -2,
      "offset": 0.004,
      "take": "tail_ring_r2",
      "job": "0713faf5-af2e-4f75-9d48-22470ef1fa4c"
@@ -533,16 +565,16 @@
      "why": "takes measured: body_heavy, body_heavy_r1; this one had the cleanest single event or the wanted band for this layer"
     },
     {
-     "take": "body_kick_r1",
-     "prompt": "Punchy arcade fighting game kick impact, one-shot sound effect, deep heavy bass thump with a leather slap attack, loud, clean studio sound design",
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
      "model": "mirelo_text_to_audio",
      "params": {
       "duration": 2
      },
-     "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
      "credits": 0.5,
-     "ledger": "L0201",
-     "why": "takes measured: body_kick, body_kick_r1; this one had the cleanest single event or the wanted band for this layer"
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
     },
     {
      "take": "body_impact",
@@ -594,16 +626,17 @@
     }
    ],
    "new": {
-    "sec": 0.77,
-    "lufsM": -19.9,
-    "peakDb": -4.1,
-    "attackMs": 10,
+    "sec": 0.76,
+    "lufsM": -19.7,
+    "peakDb": -3.3,
+    "attackMs": 1,
     "above_minus30dB_ms": 620,
-    "below120HzPct": 85,
-    "above4kHz": 2.7,
-    "below120HzLevelDb": -20.6,
-    "clickShare0_10ms": 0.36,
-    "bodyShare30_150ms": 0.51
+    "below120HzPct": 73,
+    "above4kHz": 1.7,
+    "below120HzLevelDb": -21.6,
+    "clickShare0_10ms": 0.13,
+    "bodyShare30_150ms": 0.47,
+    "above150HzLevelDb": -16.7
    },
    "synth": {
     "sec": 1.2,
@@ -615,7 +648,8 @@
     "above4kHz": 1.2,
     "below120HzLevelDb": -23.4,
     "clickShare0_10ms": 0.3,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -17.9
    }
   },
   {
@@ -715,7 +749,8 @@
     "above4kHz": 4.5,
     "below120HzLevelDb": -26.7,
     "clickShare0_10ms": 0.43,
-    "bodyShare30_150ms": 0.64
+    "bodyShare30_150ms": 0.64,
+    "above150HzLevelDb": -22.5
    },
    "synth": {
     "sec": 0.18,
@@ -727,7 +762,8 @@
     "above4kHz": 0.5,
     "below120HzLevelDb": -63.4,
     "clickShare0_10ms": 0.06,
-    "bodyShare30_150ms": 1.0
+    "bodyShare30_150ms": 1.0,
+    "above150HzLevelDb": -17.2
    }
   },
   {
@@ -746,22 +782,22 @@
      "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f"
     },
     {
-     "m": "body_heavy",
-     "gain": -1,
+     "m": "body_grit",
+     "gain": 2,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
-     "m": "body_light",
-     "gain": -5,
+     "m": "body_smack",
+     "gain": 2,
      "offset": 0,
      "take": "body_punch",
      "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
      "m": "blade_leather",
-     "gain": -2,
+     "gain": 0,
      "offset": 0,
      "take": "blade_leather",
      "job": "6f0ec42f-bf4d-46fd-8f91-1f4e256ee8e2"
@@ -857,15 +893,16 @@
    ],
    "new": {
     "sec": 0.41,
-    "lufsM": -22.7,
-    "peakDb": -4.2,
-    "attackMs": 39,
-    "above_minus30dB_ms": 370,
-    "below120HzPct": 75,
-    "above4kHz": 2.1,
-    "below120HzLevelDb": -21.4,
+    "lufsM": -22.3,
+    "peakDb": -5.1,
+    "attackMs": 3,
+    "above_minus30dB_ms": 290,
+    "below120HzPct": 50,
+    "above4kHz": 2.0,
+    "below120HzLevelDb": -23.6,
     "clickShare0_10ms": 0.3,
-    "bodyShare30_150ms": 0.71
+    "bodyShare30_150ms": 0.74,
+    "above150HzLevelDb": -17.0
    },
    "synth": {
     "sec": 0.49,
@@ -877,62 +914,70 @@
     "above4kHz": 2.8,
     "below120HzLevelDb": -27.8,
     "clickShare0_10ms": 0.34,
-    "bodyShare30_150ms": 0.6
+    "bodyShare30_150ms": 0.6,
+    "above150HzLevelDb": -17.6
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/kick_perfect.mp3",
    "gamePath": "assets/audio/sfx/kick_perfect.mp3",
-   "bytes": 6686,
+   "bytes": 6477,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
     {
      "m": "body_heavy_long",
-     "gain": 6,
+     "gain": 8,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
-     "m": "body_kick_low",
-     "gain": 2,
+     "m": "body_grit",
+     "gain": 8,
      "offset": 0,
-     "take": "body_kick_r1",
-     "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f"
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
+     "m": "body_smack",
+     "gain": 4,
+     "offset": 0,
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
      "m": "blade_leather",
-     "gain": -3,
+     "gain": 0,
      "offset": 0,
      "take": "blade_leather",
      "job": "6f0ec42f-bf4d-46fd-8f91-1f4e256ee8e2"
     },
     {
      "m": "blade_click",
-     "gain": -5,
+     "gain": 1,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "blade_ping",
-     "gain": -1,
+     "gain": 2,
      "offset": 0.004,
      "take": "tail_ring_r2",
      "job": "0713faf5-af2e-4f75-9d48-22470ef1fa4c"
     },
     {
      "m": "tail_ring",
-     "gain": -9,
+     "gain": -6,
      "offset": 0.004,
      "take": "tail_ring_r2",
      "job": "0713faf5-af2e-4f75-9d48-22470ef1fa4c"
     },
     {
      "m": "blade_whoosh_short",
-     "gain": -7,
+     "gain": -5,
      "offset": 0.02,
      "take": "blade_whoosh",
      "job": "430138bb-af7b-4946-90ef-0f7a65ba7bad"
@@ -952,16 +997,16 @@
      "why": "takes measured: body_heavy, body_heavy_r1; this one had the cleanest single event or the wanted band for this layer"
     },
     {
-     "take": "body_kick_r1",
-     "prompt": "Punchy arcade fighting game kick impact, one-shot sound effect, deep heavy bass thump with a leather slap attack, loud, clean studio sound design",
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
      "model": "mirelo_text_to_audio",
      "params": {
       "duration": 2
      },
-     "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
      "credits": 0.5,
-     "ledger": "L0201",
-     "why": "takes measured: body_kick, body_kick_r1; this one had the cleanest single event or the wanted band for this layer"
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
     },
     {
      "take": "blade_leather",
@@ -1013,16 +1058,17 @@
     }
    ],
    "new": {
-    "sec": 0.77,
-    "lufsM": -20.4,
-    "peakDb": -4.6,
-    "attackMs": 12,
-    "above_minus30dB_ms": 610,
-    "below120HzPct": 87,
-    "above4kHz": 2.4,
-    "below120HzLevelDb": -21.1,
-    "clickShare0_10ms": 0.3,
-    "bodyShare30_150ms": 0.52
+    "sec": 0.74,
+    "lufsM": -20.1,
+    "peakDb": -3.7,
+    "attackMs": 3,
+    "above_minus30dB_ms": 600,
+    "below120HzPct": 67,
+    "above4kHz": 2.0,
+    "below120HzLevelDb": -22.5,
+    "clickShare0_10ms": 0.15,
+    "bodyShare30_150ms": 0.49,
+    "above150HzLevelDb": -16.6
    },
    "synth": {
     "sec": 0.86,
@@ -1034,55 +1080,63 @@
     "above4kHz": 4.4,
     "below120HzLevelDb": -23.0,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.76
+    "bodyShare30_150ms": 0.76,
+    "above150HzLevelDb": -19.1
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/kick_volley.mp3",
    "gamePath": "assets/audio/sfx/kick_volley.mp3",
-   "bytes": 5432,
+   "bytes": 4596,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
     {
      "m": "body_kick_low",
-     "gain": 3,
+     "gain": 2,
      "offset": 0,
      "take": "body_kick_r1",
      "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f"
     },
     {
      "m": "body_heavy",
-     "gain": 3,
+     "gain": 2,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
+     "m": "body_grit",
+     "gain": 5,
+     "offset": 0,
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
+     "m": "body_smack",
+     "gain": 1,
+     "offset": 0,
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
+    },
+    {
      "m": "blade_slap",
-     "gain": -4,
+     "gain": 0,
      "offset": 0,
      "take": "blade_slap",
      "job": "969a3958-5e1b-4b68-b780-8354ba85c482"
     },
     {
-     "m": "blade_snap",
-     "gain": -4,
-     "offset": 0,
-     "take": "blade_snap",
-     "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
-    },
-    {
      "m": "blade_click",
-     "gain": -3,
+     "gain": -4,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "blade_whoosh_short",
-     "gain": -7,
+     "gain": -6,
      "offset": 0.02,
      "take": "blade_whoosh",
      "job": "430138bb-af7b-4946-90ef-0f7a65ba7bad"
@@ -1112,6 +1166,18 @@
      "credits": 0.5,
      "ledger": "L0217",
      "why": "takes measured: body_heavy, body_heavy_r1; this one had the cleanest single event or the wanted band for this layer"
+    },
+    {
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
+     "model": "mirelo_text_to_audio",
+     "params": {
+      "duration": 2
+     },
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
+     "credits": 0.5,
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
     },
     {
      "take": "blade_slap",
@@ -1151,16 +1217,17 @@
     }
    ],
    "new": {
-    "sec": 0.62,
-    "lufsM": -21.9,
-    "peakDb": -4.0,
-    "attackMs": 11,
-    "above_minus30dB_ms": 460,
-    "below120HzPct": 78,
-    "above4kHz": 3.0,
-    "below120HzLevelDb": -22.0,
-    "clickShare0_10ms": 0.26,
-    "bodyShare30_150ms": 0.71
+    "sec": 0.51,
+    "lufsM": -21.5,
+    "peakDb": -3.9,
+    "attackMs": 10,
+    "above_minus30dB_ms": 370,
+    "below120HzPct": 60,
+    "above4kHz": 1.6,
+    "below120HzLevelDb": -22.7,
+    "clickShare0_10ms": 0.22,
+    "bodyShare30_150ms": 0.75,
+    "above150HzLevelDb": -16.9
    },
    "synth": {
     "sec": 0.59,
@@ -1172,7 +1239,8 @@
     "above4kHz": 4.3,
     "below120HzLevelDb": -22.9,
     "clickShare0_10ms": 0.3,
-    "bodyShare30_150ms": 0.75
+    "bodyShare30_150ms": 0.75,
+    "above150HzLevelDb": -21.6
    }
   },
   {
@@ -1272,7 +1340,8 @@
     "above4kHz": 5.5,
     "below120HzLevelDb": -25.4,
     "clickShare0_10ms": 0.37,
-    "bodyShare30_150ms": 0.73
+    "bodyShare30_150ms": 0.73,
+    "above150HzLevelDb": -20.0
    },
    "synth": {
     "sec": 0.34,
@@ -1284,7 +1353,8 @@
     "above4kHz": 1.9,
     "below120HzLevelDb": -53.6,
     "clickShare0_10ms": 0.25,
-    "bodyShare30_150ms": 0.66
+    "bodyShare30_150ms": 0.66,
+    "above150HzLevelDb": -15.9
    }
   },
   {
@@ -1303,22 +1373,22 @@
      "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f"
     },
     {
-     "m": "body_heavy",
-     "gain": -1,
+     "m": "body_grit",
+     "gain": 2,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
-     "m": "body_light",
-     "gain": -5,
+     "m": "body_smack",
+     "gain": 2,
      "offset": 0,
      "take": "body_punch",
      "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
      "m": "blade_leather",
-     "gain": -2,
+     "gain": 0,
      "offset": 0,
      "take": "blade_leather",
      "job": "6f0ec42f-bf4d-46fd-8f91-1f4e256ee8e2"
@@ -1414,15 +1484,16 @@
    ],
    "new": {
     "sec": 0.41,
-    "lufsM": -22.6,
-    "peakDb": -4.2,
-    "attackMs": 39,
-    "above_minus30dB_ms": 370,
-    "below120HzPct": 76,
-    "above4kHz": 2.6,
-    "below120HzLevelDb": -21.3,
-    "clickShare0_10ms": 0.33,
-    "bodyShare30_150ms": 0.7
+    "lufsM": -22.7,
+    "peakDb": -5.1,
+    "attackMs": 3,
+    "above_minus30dB_ms": 290,
+    "below120HzPct": 49,
+    "above4kHz": 2.0,
+    "below120HzLevelDb": -24.1,
+    "clickShare0_10ms": 0.27,
+    "bodyShare30_150ms": 0.74,
+    "above150HzLevelDb": -17.3
    },
    "synth": {
     "sec": 0.49,
@@ -1434,55 +1505,63 @@
     "above4kHz": 2.8,
     "below120HzLevelDb": -27.8,
     "clickShare0_10ms": 0.34,
-    "bodyShare30_150ms": 0.6
+    "bodyShare30_150ms": 0.6,
+    "above150HzLevelDb": -17.6
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/shot_full.mp3",
    "gamePath": "assets/audio/sfx/shot_full.mp3",
-   "bytes": 5432,
+   "bytes": 5014,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
     {
      "m": "body_heavy",
-     "gain": 4,
+     "gain": 6,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
-     "m": "body_kick_low",
-     "gain": 2,
+     "m": "body_grit",
+     "gain": 5,
      "offset": 0,
-     "take": "body_kick_r1",
-     "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f"
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
+     "m": "body_smack",
+     "gain": 3,
+     "offset": 0,
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
      "m": "blade_leather",
-     "gain": -2,
+     "gain": 1,
      "offset": 0,
      "take": "blade_leather",
      "job": "6f0ec42f-bf4d-46fd-8f91-1f4e256ee8e2"
     },
     {
      "m": "blade_click",
-     "gain": -4,
+     "gain": -2,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "blade_whoosh_short",
-     "gain": -7,
+     "gain": -6,
      "offset": 0.02,
      "take": "blade_whoosh",
      "job": "430138bb-af7b-4946-90ef-0f7a65ba7bad"
     },
     {
      "m": "tail_rush",
-     "gain": -14,
+     "gain": -12,
      "offset": 0.03,
      "take": "tail_rush",
      "job": "ace58b6b-78f2-4938-8a68-5f14e712eee7"
@@ -1502,16 +1581,16 @@
      "why": "takes measured: body_heavy, body_heavy_r1; this one had the cleanest single event or the wanted band for this layer"
     },
     {
-     "take": "body_kick_r1",
-     "prompt": "Punchy arcade fighting game kick impact, one-shot sound effect, deep heavy bass thump with a leather slap attack, loud, clean studio sound design",
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
      "model": "mirelo_text_to_audio",
      "params": {
       "duration": 2
      },
-     "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
      "credits": 0.5,
-     "ledger": "L0201",
-     "why": "takes measured: body_kick, body_kick_r1; this one had the cleanest single event or the wanted band for this layer"
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
     },
     {
      "take": "blade_leather",
@@ -1563,16 +1642,17 @@
     }
    ],
    "new": {
-    "sec": 0.6,
-    "lufsM": -21.3,
-    "peakDb": -3.5,
-    "attackMs": 13,
-    "above_minus30dB_ms": 470,
-    "below120HzPct": 83,
-    "above4kHz": 1.8,
-    "below120HzLevelDb": -21.0,
-    "clickShare0_10ms": 0.35,
-    "bodyShare30_150ms": 0.64
+    "sec": 0.56,
+    "lufsM": -21.1,
+    "peakDb": -3.4,
+    "attackMs": 3,
+    "above_minus30dB_ms": 430,
+    "below120HzPct": 68,
+    "above4kHz": 1.3,
+    "below120HzLevelDb": -22.2,
+    "clickShare0_10ms": 0.15,
+    "bodyShare30_150ms": 0.57,
+    "above150HzLevelDb": -17.4
    },
    "synth": {
     "sec": 0.64,
@@ -1584,7 +1664,8 @@
     "above4kHz": 2.9,
     "below120HzLevelDb": -22.7,
     "clickShare0_10ms": 0.36,
-    "bodyShare30_150ms": 0.8
+    "bodyShare30_150ms": 0.8,
+    "above150HzLevelDb": -21.1
    }
   },
   {
@@ -1610,15 +1691,15 @@
      "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f"
     },
     {
-     "m": "body_light",
-     "gain": -3,
+     "m": "body_grit",
+     "gain": 2,
      "offset": 0,
-     "take": "body_punch",
-     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
      "m": "blade_leather",
-     "gain": -1,
+     "gain": 0,
      "offset": 0,
      "take": "blade_leather",
      "job": "6f0ec42f-bf4d-46fd-8f91-1f4e256ee8e2"
@@ -1632,7 +1713,7 @@
     },
     {
      "m": "tail_dust",
-     "gain": -9,
+     "gain": -6,
      "offset": 0.02,
      "take": "tail_dust",
      "job": "8350bb9a-4142-4564-9555-11301eb1a91d"
@@ -1664,16 +1745,16 @@
      "why": "takes measured: body_kick, body_kick_r1; this one had the cleanest single event or the wanted band for this layer"
     },
     {
-     "take": "body_punch",
-     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
+     "take": "body_heavy_r1",
+     "prompt": "Single heavy knockdown punch impact, arcade fighting game one-shot sound effect, deep 60 Hz bass thump, hard attack then quick decay to silence, loud, clean studio sound design",
      "model": "mirelo_text_to_audio",
      "params": {
       "duration": 2
      },
-     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b",
      "credits": 0.5,
-     "ledger": "L0206",
-     "why": "only take asked for; measured fit"
+     "ledger": "L0217",
+     "why": "takes measured: body_heavy, body_heavy_r1; this one had the cleanest single event or the wanted band for this layer"
     },
     {
      "take": "blade_leather",
@@ -1714,15 +1795,16 @@
    ],
    "new": {
     "sec": 0.54,
-    "lufsM": -22.9,
-    "peakDb": -5.6,
-    "attackMs": 26,
+    "lufsM": -22.5,
+    "peakDb": -6.5,
+    "attackMs": 10,
     "above_minus30dB_ms": 460,
-    "below120HzPct": 69,
-    "above4kHz": 2.5,
-    "below120HzLevelDb": -23.5,
-    "clickShare0_10ms": 0.24,
-    "bodyShare30_150ms": 0.46
+    "below120HzPct": 56,
+    "above4kHz": 2.0,
+    "below120HzLevelDb": -24.3,
+    "clickShare0_10ms": 0.4,
+    "bodyShare30_150ms": 0.5,
+    "above150HzLevelDb": -18.6
    },
    "synth": {
     "sec": 0.54,
@@ -1734,7 +1816,8 @@
     "above4kHz": 0.9,
     "below120HzLevelDb": -23.9,
     "clickShare0_10ms": 0.41,
-    "bodyShare30_150ms": 0.82
+    "bodyShare30_150ms": 0.82,
+    "above150HzLevelDb": -20.7
    }
   },
   {
@@ -1853,7 +1936,8 @@
     "above4kHz": 4.3,
     "below120HzLevelDb": -23.0,
     "clickShare0_10ms": 0.29,
-    "bodyShare30_150ms": 0.79
+    "bodyShare30_150ms": 0.79,
+    "above150HzLevelDb": -18.9
    },
    "synth": {
     "sec": 0.39,
@@ -1865,7 +1949,8 @@
     "above4kHz": 0.6,
     "below120HzLevelDb": -47.2,
     "clickShare0_10ms": 0.13,
-    "bodyShare30_150ms": 0.89
+    "bodyShare30_150ms": 0.89,
+    "above150HzLevelDb": -16.4
    }
   },
   {
@@ -1878,42 +1963,49 @@
    "layers": [
     {
      "m": "body_heavy_long",
-     "gain": 5,
+     "gain": 7,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
-     "m": "body_kick_low",
-     "gain": 1,
+     "m": "body_grit",
+     "gain": 7,
      "offset": 0,
-     "take": "body_kick_r1",
-     "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f"
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
+     "m": "body_smack",
+     "gain": 2,
+     "offset": 0,
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
      "m": "blade_whoosh",
-     "gain": -3,
+     "gain": 0,
      "offset": 0,
      "take": "blade_whoosh",
      "job": "430138bb-af7b-4946-90ef-0f7a65ba7bad"
     },
     {
      "m": "blade_snap",
-     "gain": -5,
+     "gain": -4,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "blade_click",
-     "gain": -6,
+     "gain": -3,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "tail_whip",
-     "gain": -10,
+     "gain": -8,
      "offset": 0.0,
      "take": "cutin_whoosh",
      "job": "a276f455-fc2a-4237-9f03-16a7594181a7"
@@ -1933,16 +2025,16 @@
      "why": "takes measured: body_heavy, body_heavy_r1; this one had the cleanest single event or the wanted band for this layer"
     },
     {
-     "take": "body_kick_r1",
-     "prompt": "Punchy arcade fighting game kick impact, one-shot sound effect, deep heavy bass thump with a leather slap attack, loud, clean studio sound design",
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
      "model": "mirelo_text_to_audio",
      "params": {
       "duration": 2
      },
-     "job": "c88b97d5-3c17-4d75-8747-34c18f2e769f",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
      "credits": 0.5,
-     "ledger": "L0201",
-     "why": "takes measured: body_kick, body_kick_r1; this one had the cleanest single event or the wanted band for this layer"
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
     },
     {
      "take": "blade_whoosh",
@@ -1982,16 +2074,17 @@
     }
    ],
    "new": {
-    "sec": 0.75,
-    "lufsM": -20.4,
-    "peakDb": -4.1,
-    "attackMs": 11,
-    "above_minus30dB_ms": 620,
-    "below120HzPct": 88,
-    "above4kHz": 2.3,
-    "below120HzLevelDb": -20.8,
-    "clickShare0_10ms": 0.21,
-    "bodyShare30_150ms": 0.49
+    "sec": 0.74,
+    "lufsM": -20.7,
+    "peakDb": -3.1,
+    "attackMs": 1,
+    "above_minus30dB_ms": 600,
+    "below120HzPct": 68,
+    "above4kHz": 2.0,
+    "below120HzLevelDb": -23.0,
+    "clickShare0_10ms": 0.12,
+    "bodyShare30_150ms": 0.45,
+    "above150HzLevelDb": -17.7
    },
    "synth": {
     "sec": 0.79,
@@ -2003,7 +2096,8 @@
     "above4kHz": 4.7,
     "below120HzLevelDb": -22.8,
     "clickShare0_10ms": 0.34,
-    "bodyShare30_150ms": 0.8
+    "bodyShare30_150ms": 0.8,
+    "above150HzLevelDb": -19.2
    }
   },
   {
@@ -2084,7 +2178,8 @@
     "above4kHz": 4.4,
     "below120HzLevelDb": -26.0,
     "clickShare0_10ms": 0.36,
-    "bodyShare30_150ms": 0.62
+    "bodyShare30_150ms": 0.62,
+    "above150HzLevelDb": -22.2
    },
    "synth": {
     "sec": 0.18,
@@ -2096,7 +2191,8 @@
     "above4kHz": 0.5,
     "below120HzLevelDb": -63.4,
     "clickShare0_10ms": 0.06,
-    "bodyShare30_150ms": 1.0
+    "bodyShare30_150ms": 1.0,
+    "above150HzLevelDb": -17.2
    }
   },
   {
@@ -2196,7 +2292,8 @@
     "above4kHz": 4.9,
     "below120HzLevelDb": -26.1,
     "clickShare0_10ms": 0.36,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -20.8
    },
    "synth": {
     "sec": 0.29,
@@ -2208,7 +2305,8 @@
     "above4kHz": 0.7,
     "below120HzLevelDb": -56.6,
     "clickShare0_10ms": 0.11,
-    "bodyShare30_150ms": 0.93
+    "bodyShare30_150ms": 0.93,
+    "above150HzLevelDb": -16.1
    }
   },
   {
@@ -2308,7 +2406,8 @@
     "above4kHz": 5.4,
     "below120HzLevelDb": -29.1,
     "clickShare0_10ms": 0.41,
-    "bodyShare30_150ms": 0.64
+    "bodyShare30_150ms": 0.64,
+    "above150HzLevelDb": -21.9
    },
    "synth": {
     "sec": 0.44,
@@ -2320,7 +2419,8 @@
     "above4kHz": 1.6,
     "below120HzLevelDb": -59.5,
     "clickShare0_10ms": 0.06,
-    "bodyShare30_150ms": 0.07
+    "bodyShare30_150ms": 0.07,
+    "above150HzLevelDb": -17.2
    }
   },
   {
@@ -2420,7 +2520,8 @@
     "above4kHz": 5.1,
     "below120HzLevelDb": -28.8,
     "clickShare0_10ms": 0.36,
-    "bodyShare30_150ms": 0.68
+    "bodyShare30_150ms": 0.68,
+    "above150HzLevelDb": -20.6
    },
    "synth": {
     "sec": 0.49,
@@ -2432,7 +2533,8 @@
     "above4kHz": 0.6,
     "below120HzLevelDb": -55.1,
     "clickShare0_10ms": 0.07,
-    "bodyShare30_150ms": 0.53
+    "bodyShare30_150ms": 0.53,
+    "above150HzLevelDb": -16.1
    }
   },
   {
@@ -2551,7 +2653,8 @@
     "above4kHz": 4.0,
     "below120HzLevelDb": -26.2,
     "clickShare0_10ms": 0.33,
-    "bodyShare30_150ms": 0.78
+    "bodyShare30_150ms": 0.78,
+    "above150HzLevelDb": -19.4
    },
    "synth": {
     "sec": 0.59,
@@ -2563,7 +2666,8 @@
     "above4kHz": 1.1,
     "below120HzLevelDb": -36.6,
     "clickShare0_10ms": 0.15,
-    "bodyShare30_150ms": 0.71
+    "bodyShare30_150ms": 0.71,
+    "above150HzLevelDb": -17.4
    }
   },
   {
@@ -2663,7 +2767,8 @@
     "above4kHz": 3.0,
     "below120HzLevelDb": -32.4,
     "clickShare0_10ms": 0.08,
-    "bodyShare30_150ms": 0.66
+    "bodyShare30_150ms": 0.66,
+    "above150HzLevelDb": -21.2
    },
    "synth": {
     "sec": 0.39,
@@ -2675,7 +2780,8 @@
     "above4kHz": 0.4,
     "below120HzLevelDb": -62.2,
     "clickShare0_10ms": 0.02,
-    "bodyShare30_150ms": 0.4
+    "bodyShare30_150ms": 0.4,
+    "above150HzLevelDb": -19.4
    }
   },
   {
@@ -2694,15 +2800,22 @@
      "job": "e9b0c11b-f8cc-442c-b311-40dd6bd4814f"
     },
     {
-     "m": "body_light",
-     "gain": -6,
+     "m": "body_smack",
+     "gain": 1,
      "offset": 0,
      "take": "body_punch",
      "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
+     "m": "blade_leather",
+     "gain": -2,
+     "offset": 0,
+     "take": "blade_leather",
+     "job": "6f0ec42f-bf4d-46fd-8f91-1f4e256ee8e2"
+    },
+    {
      "m": "blade_click",
-     "gain": -12,
+     "gain": -8,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
@@ -2734,6 +2847,18 @@
      "why": "only take asked for; measured fit"
     },
     {
+     "take": "blade_leather",
+     "prompt": "Hard leather ball strike smack, arcade game one-shot sound effect, crisp bright slap transient, very short, loud, clean studio sound design",
+     "model": "mirelo_text_to_audio",
+     "params": {
+      "duration": 2
+     },
+     "job": "6f0ec42f-bf4d-46fd-8f91-1f4e256ee8e2",
+     "credits": 0.5,
+     "ledger": "L0213",
+     "why": "only take asked for; measured fit"
+    },
+    {
      "take": "blade_snap",
      "prompt": "Sharp whip-like hand slap, arcade fighting game one-shot sound effect, bright high snap transient, very short, loud, clean studio sound design",
      "model": "mirelo_text_to_audio",
@@ -2748,15 +2873,16 @@
    ],
    "new": {
     "sec": 0.18,
-    "lufsM": -28.3,
-    "peakDb": -10.0,
-    "attackMs": 17,
-    "above_minus30dB_ms": 130,
-    "below120HzPct": 26,
-    "above4kHz": 1.2,
-    "below120HzLevelDb": -29.4,
-    "clickShare0_10ms": 0.21,
-    "bodyShare30_150ms": 0.99
+    "lufsM": -28.9,
+    "peakDb": -11.5,
+    "attackMs": 4,
+    "above_minus30dB_ms": 150,
+    "below120HzPct": 12,
+    "above4kHz": 3.0,
+    "below120HzLevelDb": -34.2,
+    "clickShare0_10ms": 0.36,
+    "bodyShare30_150ms": 0.65,
+    "above150HzLevelDb": -22.6
    },
    "synth": {
     "sec": 0.2,
@@ -2768,7 +2894,8 @@
     "above4kHz": 0.3,
     "below120HzLevelDb": -66.9,
     "clickShare0_10ms": 0.04,
-    "bodyShare30_150ms": 0.98
+    "bodyShare30_150ms": 0.98,
+    "above150HzLevelDb": -18.8
    }
   },
   {
@@ -2887,7 +3014,8 @@
     "above4kHz": 1.2,
     "below120HzLevelDb": -21.1,
     "clickShare0_10ms": 0.26,
-    "bodyShare30_150ms": 0.81
+    "bodyShare30_150ms": 0.81,
+    "above150HzLevelDb": -19.4
    },
    "synth": {
     "sec": 0.51,
@@ -2899,7 +3027,8 @@
     "above4kHz": 1.5,
     "below120HzLevelDb": -22.8,
     "clickShare0_10ms": 0.24,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -22.4
    }
   },
   {
@@ -3025,7 +3154,8 @@
     "above4kHz": 4.5,
     "below120HzLevelDb": -21.4,
     "clickShare0_10ms": 0.42,
-    "bodyShare30_150ms": 0.65
+    "bodyShare30_150ms": 0.65,
+    "above150HzLevelDb": -16.6
    },
    "synth": {
     "sec": 0.49,
@@ -3037,7 +3167,8 @@
     "above4kHz": 2.6,
     "below120HzLevelDb": -27.1,
     "clickShare0_10ms": 0.26,
-    "bodyShare30_150ms": 0.48
+    "bodyShare30_150ms": 0.48,
+    "above150HzLevelDb": -16.6
    }
   },
   {
@@ -3137,7 +3268,8 @@
     "above4kHz": 5.4,
     "below120HzLevelDb": -37.2,
     "clickShare0_10ms": 0.12,
-    "bodyShare30_150ms": 0.55
+    "bodyShare30_150ms": 0.55,
+    "above150HzLevelDb": -21.1
    },
    "synth": {
     "sec": 0.34,
@@ -3149,7 +3281,8 @@
     "above4kHz": 1.9,
     "below120HzLevelDb": -60.5,
     "clickShare0_10ms": 0.29,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -20.2
    }
   },
   {
@@ -3249,7 +3382,8 @@
     "above4kHz": 8.8,
     "below120HzLevelDb": -23.6,
     "clickShare0_10ms": 0.3,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -18.6
    },
    "synth": {
     "sec": 0.51,
@@ -3261,7 +3395,8 @@
     "above4kHz": 3.9,
     "below120HzLevelDb": -23.1,
     "clickShare0_10ms": 0.38,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -19.0
    }
   },
   {
@@ -3380,7 +3515,8 @@
     "above4kHz": 1.3,
     "below120HzLevelDb": -21.2,
     "clickShare0_10ms": 0.13,
-    "bodyShare30_150ms": 0.78
+    "bodyShare30_150ms": 0.78,
+    "above150HzLevelDb": -18.8
    },
    "synth": {
     "sec": 0.51,
@@ -3392,7 +3528,8 @@
     "above4kHz": 1.1,
     "below120HzLevelDb": -24.1,
     "clickShare0_10ms": 0.21,
-    "bodyShare30_150ms": 0.66
+    "bodyShare30_150ms": 0.66,
+    "above150HzLevelDb": -18.7
    }
   },
   {
@@ -3511,7 +3648,8 @@
     "above4kHz": 1.9,
     "below120HzLevelDb": -18.7,
     "clickShare0_10ms": 0.2,
-    "bodyShare30_150ms": 0.66
+    "bodyShare30_150ms": 0.66,
+    "above150HzLevelDb": -19.1
    },
    "synth": {
     "sec": 0.51,
@@ -3523,13 +3661,14 @@
     "above4kHz": 1.3,
     "below120HzLevelDb": -22.5,
     "clickShare0_10ms": 0.25,
-    "bodyShare30_150ms": 0.69
+    "bodyShare30_150ms": 0.69,
+    "above150HzLevelDb": -19.9
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/body_fall.mp3",
    "gamePath": "assets/audio/sfx/body_fall.mp3",
-   "bytes": 5223,
+   "bytes": 5014,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
@@ -3633,16 +3772,17 @@
     }
    ],
    "new": {
-    "sec": 0.59,
-    "lufsM": -23.3,
+    "sec": 0.55,
+    "lufsM": -23.4,
     "peakDb": -5.7,
     "attackMs": 12,
-    "above_minus30dB_ms": 420,
+    "above_minus30dB_ms": 370,
     "below120HzPct": 80,
     "above4kHz": 1.1,
-    "below120HzLevelDb": -23.4,
+    "below120HzLevelDb": -23.2,
     "clickShare0_10ms": 0.12,
-    "bodyShare30_150ms": 0.65
+    "bodyShare30_150ms": 0.64,
+    "above150HzLevelDb": -22.6
    },
    "synth": {
     "sec": 0.44,
@@ -3654,7 +3794,8 @@
     "above4kHz": 0.1,
     "below120HzLevelDb": -21.5,
     "clickShare0_10ms": 0.06,
-    "bodyShare30_150ms": 0.92
+    "bodyShare30_150ms": 0.92,
+    "above150HzLevelDb": -28.4
    }
   },
   {
@@ -3742,7 +3883,8 @@
     "above4kHz": 10.0,
     "below120HzLevelDb": -23.1,
     "clickShare0_10ms": 0.34,
-    "bodyShare30_150ms": 0.54
+    "bodyShare30_150ms": 0.54,
+    "above150HzLevelDb": -16.8
    },
    "synth": {
     "sec": 2.12,
@@ -3754,7 +3896,8 @@
     "above4kHz": 2.3,
     "below120HzLevelDb": -26.9,
     "clickShare0_10ms": 0.36,
-    "bodyShare30_150ms": 0.52
+    "bodyShare30_150ms": 0.52,
+    "above150HzLevelDb": -14.9
    }
   },
   {
@@ -3873,7 +4016,8 @@
     "above4kHz": 1.1,
     "below120HzLevelDb": -19.7,
     "clickShare0_10ms": 0.1,
-    "bodyShare30_150ms": 0.68
+    "bodyShare30_150ms": 0.68,
+    "above150HzLevelDb": -20.5
    },
    "synth": {
     "sec": 0.54,
@@ -3885,7 +4029,8 @@
     "above4kHz": 1.1,
     "below120HzLevelDb": -24.5,
     "clickShare0_10ms": 0.29,
-    "bodyShare30_150ms": 0.82
+    "bodyShare30_150ms": 0.82,
+    "above150HzLevelDb": -19.0
    }
   },
   {
@@ -4011,7 +4156,8 @@
     "above4kHz": 3.6,
     "below120HzLevelDb": -21.7,
     "clickShare0_10ms": 0.18,
-    "bodyShare30_150ms": 0.65
+    "bodyShare30_150ms": 0.65,
+    "above150HzLevelDb": -19.4
    },
    "synth": {
     "sec": 0.59,
@@ -4023,7 +4169,8 @@
     "above4kHz": 3.1,
     "below120HzLevelDb": -25.6,
     "clickShare0_10ms": 0.31,
-    "bodyShare30_150ms": 0.51
+    "bodyShare30_150ms": 0.51,
+    "above150HzLevelDb": -20.5
    }
   },
   {
@@ -4123,7 +4270,8 @@
     "above4kHz": 0.7,
     "below120HzLevelDb": -21.5,
     "clickShare0_10ms": 0.05,
-    "bodyShare30_150ms": 0.72
+    "bodyShare30_150ms": 0.72,
+    "above150HzLevelDb": -22.3
    },
    "synth": {
     "sec": 0.41,
@@ -4135,7 +4283,8 @@
     "above4kHz": 0.2,
     "below120HzLevelDb": -22.5,
     "clickShare0_10ms": 0.1,
-    "bodyShare30_150ms": 0.9
+    "bodyShare30_150ms": 0.9,
+    "above150HzLevelDb": -23.1
    }
   },
   {
@@ -4254,7 +4403,8 @@
     "above4kHz": 2.6,
     "below120HzLevelDb": -20.9,
     "clickShare0_10ms": 0.12,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -17.4
    },
    "synth": {
     "sec": 0.76,
@@ -4266,7 +4416,8 @@
     "above4kHz": 13.0,
     "below120HzLevelDb": -21.6,
     "clickShare0_10ms": 0.08,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -19.6
    }
   },
   {
@@ -4404,7 +4555,8 @@
     "above4kHz": 15.4,
     "below120HzLevelDb": -31.0,
     "clickShare0_10ms": 0.31,
-    "bodyShare30_150ms": 0.58
+    "bodyShare30_150ms": 0.58,
+    "above150HzLevelDb": -14.8
    },
    "synth": {
     "sec": 0.54,
@@ -4416,7 +4568,8 @@
     "above4kHz": 35.5,
     "below120HzLevelDb": -27.2,
     "clickShare0_10ms": 0.32,
-    "bodyShare30_150ms": 0.07
+    "bodyShare30_150ms": 0.07,
+    "above150HzLevelDb": -19.6
    }
   },
   {
@@ -4478,7 +4631,8 @@
     "above4kHz": 0.5,
     "below120HzLevelDb": -36.5,
     "clickShare0_10ms": 0.03,
-    "bodyShare30_150ms": 0.81
+    "bodyShare30_150ms": 0.81,
+    "above150HzLevelDb": -21.9
    },
    "synth": {
     "sec": 0.15,
@@ -4490,7 +4644,8 @@
     "above4kHz": 0.2,
     "below120HzLevelDb": -71.3,
     "clickShare0_10ms": 0.02,
-    "bodyShare30_150ms": 0.59
+    "bodyShare30_150ms": 0.59,
+    "above150HzLevelDb": -21.2
    }
   },
   {
@@ -4566,7 +4721,8 @@
     "above4kHz": 1.6,
     "below120HzLevelDb": -45.2,
     "clickShare0_10ms": 0.17,
-    "bodyShare30_150ms": 0.16
+    "bodyShare30_150ms": 0.16,
+    "above150HzLevelDb": -28.2
    },
    "synth": {
     "sec": 0.35,
@@ -4578,7 +4734,8 @@
     "above4kHz": 0.6,
     "below120HzLevelDb": -33.8,
     "clickShare0_10ms": 0.06,
-    "bodyShare30_150ms": 0.02
+    "bodyShare30_150ms": 0.02,
+    "above150HzLevelDb": -30.9
    }
   },
   {
@@ -4711,7 +4868,8 @@
     "above4kHz": 7.2,
     "below120HzLevelDb": -24.6,
     "clickShare0_10ms": 0.23,
-    "bodyShare30_150ms": 0.46
+    "bodyShare30_150ms": 0.46,
+    "above150HzLevelDb": -21.8
    },
    "synth": {
     "sec": 0.96,
@@ -4723,7 +4881,8 @@
     "above4kHz": 3.1,
     "below120HzLevelDb": -22.8,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.23
+    "bodyShare30_150ms": 0.23,
+    "above150HzLevelDb": -21.3
    }
   },
   {
@@ -4842,7 +5001,8 @@
     "above4kHz": 4.1,
     "below120HzLevelDb": -24.1,
     "clickShare0_10ms": 0.28,
-    "bodyShare30_150ms": 0.33
+    "bodyShare30_150ms": 0.33,
+    "above150HzLevelDb": -20.2
    },
    "synth": {
     "sec": 0.96,
@@ -4854,7 +5014,8 @@
     "above4kHz": 4.6,
     "below120HzLevelDb": -22.9,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.22
+    "bodyShare30_150ms": 0.22,
+    "above150HzLevelDb": -21.5
    }
   },
   {
@@ -4980,7 +5141,8 @@
     "above4kHz": 3.8,
     "below120HzLevelDb": -23.9,
     "clickShare0_10ms": 0.24,
-    "bodyShare30_150ms": 0.46
+    "bodyShare30_150ms": 0.46,
+    "above150HzLevelDb": -19.6
    },
    "synth": {
     "sec": 0.96,
@@ -4992,7 +5154,8 @@
     "above4kHz": 2.8,
     "below120HzLevelDb": -22.9,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.21
+    "bodyShare30_150ms": 0.21,
+    "above150HzLevelDb": -20.9
    }
   },
   {
@@ -5099,7 +5262,8 @@
     "above4kHz": 0.8,
     "below120HzLevelDb": -22.4,
     "clickShare0_10ms": 0.3,
-    "bodyShare30_150ms": 0.42
+    "bodyShare30_150ms": 0.42,
+    "above150HzLevelDb": -16.6
    },
    "synth": {
     "sec": 1.06,
@@ -5111,7 +5275,8 @@
     "above4kHz": 2.0,
     "below120HzLevelDb": -21.6,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.25
+    "bodyShare30_150ms": 0.25,
+    "above150HzLevelDb": -21.3
    }
   },
   {
@@ -5237,7 +5402,8 @@
     "above4kHz": 6.7,
     "below120HzLevelDb": -24.4,
     "clickShare0_10ms": 0.41,
-    "bodyShare30_150ms": 0.28
+    "bodyShare30_150ms": 0.28,
+    "above150HzLevelDb": -20.3
    },
    "synth": {
     "sec": 0.96,
@@ -5249,7 +5415,8 @@
     "above4kHz": 6.5,
     "below120HzLevelDb": -22.9,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.23
+    "bodyShare30_150ms": 0.23,
+    "above150HzLevelDb": -18.9
    }
   },
   {
@@ -5387,7 +5554,8 @@
     "above4kHz": 4.1,
     "below120HzLevelDb": -25.3,
     "clickShare0_10ms": 0.23,
-    "bodyShare30_150ms": 0.6
+    "bodyShare30_150ms": 0.6,
+    "above150HzLevelDb": -21.1
    },
    "synth": {
     "sec": 1.08,
@@ -5399,7 +5567,8 @@
     "above4kHz": 2.8,
     "below120HzLevelDb": -23.4,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.21
+    "bodyShare30_150ms": 0.21,
+    "above150HzLevelDb": -20.9
    }
   },
   {
@@ -5506,7 +5675,8 @@
     "above4kHz": 0.5,
     "below120HzLevelDb": -20.7,
     "clickShare0_10ms": 0.26,
-    "bodyShare30_150ms": 0.21
+    "bodyShare30_150ms": 0.21,
+    "above150HzLevelDb": -20.5
    },
    "synth": {
     "sec": 0.96,
@@ -5518,7 +5688,8 @@
     "above4kHz": 2.2,
     "below120HzLevelDb": -21.6,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.21
+    "bodyShare30_150ms": 0.21,
+    "above150HzLevelDb": -21.5
    }
   },
   {
@@ -5625,7 +5796,8 @@
     "above4kHz": 9.8,
     "below120HzLevelDb": -24.6,
     "clickShare0_10ms": 0.43,
-    "bodyShare30_150ms": 0.57
+    "bodyShare30_150ms": 0.57,
+    "above150HzLevelDb": -19.6
    },
    "synth": {
     "sec": 0.96,
@@ -5637,7 +5809,8 @@
     "above4kHz": 6.4,
     "below120HzLevelDb": -22.9,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.23
+    "bodyShare30_150ms": 0.23,
+    "above150HzLevelDb": -19.0
    }
   },
   {
@@ -5755,15 +5928,16 @@
    ],
    "new": {
     "sec": 0.99,
-    "lufsM": -20.4,
-    "peakDb": -4.0,
-    "attackMs": 27,
+    "lufsM": -21.0,
+    "peakDb": -3.7,
+    "attackMs": 26,
     "above_minus30dB_ms": 560,
     "below120HzPct": 81,
-    "above4kHz": 6.6,
-    "below120HzLevelDb": -23.0,
-    "clickShare0_10ms": 0.37,
-    "bodyShare30_150ms": 0.27
+    "above4kHz": 6.5,
+    "below120HzLevelDb": -23.7,
+    "clickShare0_10ms": 0.36,
+    "bodyShare30_150ms": 0.23,
+    "above150HzLevelDb": -19.4
    },
    "synth": {
     "sec": 0.96,
@@ -5775,7 +5949,8 @@
     "above4kHz": 2.6,
     "below120HzLevelDb": -22.9,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.2
+    "bodyShare30_150ms": 0.2,
+    "above150HzLevelDb": -18.4
    }
   },
   {
@@ -5894,7 +6069,8 @@
     "above4kHz": 0.5,
     "below120HzLevelDb": -23.6,
     "clickShare0_10ms": 0.19,
-    "bodyShare30_150ms": 0.59
+    "bodyShare30_150ms": 0.59,
+    "above150HzLevelDb": -21.4
    },
    "synth": {
     "sec": 0.96,
@@ -5906,7 +6082,8 @@
     "above4kHz": 2.8,
     "below120HzLevelDb": -22.9,
     "clickShare0_10ms": 0.52,
-    "bodyShare30_150ms": 0.23
+    "bodyShare30_150ms": 0.23,
+    "above150HzLevelDb": -21.5
    }
   },
   {
@@ -5918,8 +6095,15 @@
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
     {
+     "m": "body_grit",
+     "gain": 3,
+     "offset": 0,
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
      "m": "body_heavy",
-     "gain": 6,
+     "gain": 7,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
@@ -5933,7 +6117,7 @@
     },
     {
      "m": "blade_click",
-     "gain": -4,
+     "gain": -1,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
@@ -6025,14 +6209,15 @@
    "new": {
     "sec": 0.52,
     "lufsM": -24.6,
-    "peakDb": -5.5,
-    "attackMs": 5,
-    "above_minus30dB_ms": 510,
+    "peakDb": -6.3,
+    "attackMs": 4,
+    "above_minus30dB_ms": 470,
     "below120HzPct": 72,
-    "above4kHz": 8.7,
-    "below120HzLevelDb": -25.8,
-    "clickShare0_10ms": 0.22,
-    "bodyShare30_150ms": 0.65
+    "above4kHz": 5.6,
+    "below120HzLevelDb": -25.6,
+    "clickShare0_10ms": 0.16,
+    "bodyShare30_150ms": 0.68,
+    "above150HzLevelDb": -22.8
    },
    "synth": {
     "sec": 0.41,
@@ -6044,7 +6229,8 @@
     "above4kHz": 2.7,
     "below120HzLevelDb": -23.8,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.96
+    "bodyShare30_150ms": 0.96,
+    "above150HzLevelDb": -22.5
    }
   },
   {
@@ -6144,7 +6330,8 @@
     "above4kHz": 4.0,
     "below120HzLevelDb": -24.8,
     "clickShare0_10ms": 0.2,
-    "bodyShare30_150ms": 0.5
+    "bodyShare30_150ms": 0.5,
+    "above150HzLevelDb": -23.0
    },
    "synth": {
     "sec": 0.5,
@@ -6156,7 +6343,8 @@
     "above4kHz": 4.9,
     "below120HzLevelDb": -24.6,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.72
+    "bodyShare30_150ms": 0.72,
+    "above150HzLevelDb": -22.6
    }
   },
   {
@@ -6275,7 +6463,8 @@
     "above4kHz": 7.2,
     "below120HzLevelDb": -24.9,
     "clickShare0_10ms": 0.13,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -22.0
    },
    "synth": {
     "sec": 0.49,
@@ -6287,7 +6476,8 @@
     "above4kHz": 2.1,
     "below120HzLevelDb": -24.5,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.52
+    "bodyShare30_150ms": 0.52,
+    "above150HzLevelDb": -21.8
    }
   },
   {
@@ -6405,15 +6595,16 @@
    ],
    "new": {
     "sec": 0.55,
-    "lufsM": -24.9,
-    "peakDb": -3.9,
+    "lufsM": -25.1,
+    "peakDb": -4.0,
     "attackMs": 6,
     "above_minus30dB_ms": 540,
-    "below120HzPct": 59,
+    "below120HzPct": 58,
     "above4kHz": 1.4,
-    "below120HzLevelDb": -26.3,
-    "clickShare0_10ms": 0.19,
-    "bodyShare30_150ms": 0.52
+    "below120HzLevelDb": -26.6,
+    "clickShare0_10ms": 0.15,
+    "bodyShare30_150ms": 0.49,
+    "above150HzLevelDb": -19.8
    },
    "synth": {
     "sec": 0.61,
@@ -6425,7 +6616,8 @@
     "above4kHz": 2.2,
     "below120HzLevelDb": -25.1,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.8
+    "bodyShare30_150ms": 0.8,
+    "above150HzLevelDb": -22.9
    }
   },
   {
@@ -6436,6 +6628,20 @@
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
+    {
+     "m": "body_grit",
+     "gain": 3,
+     "offset": 0,
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
+     "m": "body_smack",
+     "gain": 2,
+     "offset": 0,
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
+    },
     {
      "m": "body_heavy_long",
      "gain": 6,
@@ -6459,7 +6665,7 @@
     },
     {
      "m": "elem_thunder_zap",
-     "gain": -2,
+     "gain": 0,
      "offset": 0,
      "take": "elem_thunder_r1",
      "job": "09441991-344c-4ffa-865a-02ce9f91251b"
@@ -6473,7 +6679,7 @@
     },
     {
      "m": "blade_crackle",
-     "gain": -5,
+     "gain": -3,
      "offset": 0,
      "take": "stun_burn",
      "job": "b829fca0-7af2-4932-9e31-fb8e2b60c10e"
@@ -6491,6 +6697,18 @@
      "credits": 0.5,
      "ledger": "L0217",
      "why": "takes measured: body_heavy, body_heavy_r1; this one had the cleanest single event or the wanted band for this layer"
+    },
+    {
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
+     "model": "mirelo_text_to_audio",
+     "params": {
+      "duration": 2
+     },
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
+     "credits": 0.5,
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
     },
     {
      "take": "body_impact",
@@ -6543,15 +6761,16 @@
    ],
    "new": {
     "sec": 0.5,
-    "lufsM": -23.6,
-    "peakDb": -5.8,
-    "attackMs": 5,
-    "above_minus30dB_ms": 480,
-    "below120HzPct": 72,
-    "above4kHz": 6.0,
-    "below120HzLevelDb": -24.8,
-    "clickShare0_10ms": 0.32,
-    "bodyShare30_150ms": 0.36
+    "lufsM": -23.7,
+    "peakDb": -6.2,
+    "attackMs": 3,
+    "above_minus30dB_ms": 460,
+    "below120HzPct": 60,
+    "above4kHz": 5.4,
+    "below120HzLevelDb": -25.8,
+    "clickShare0_10ms": 0.19,
+    "bodyShare30_150ms": 0.39,
+    "above150HzLevelDb": -20.1
    },
    "synth": {
     "sec": 0.41,
@@ -6563,7 +6782,8 @@
     "above4kHz": 8.2,
     "below120HzLevelDb": -23.8,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.98
+    "bodyShare30_150ms": 0.98,
+    "above150HzLevelDb": -20.2
    }
   },
   {
@@ -6682,7 +6902,8 @@
     "above4kHz": 4.2,
     "below120HzLevelDb": -26.5,
     "clickShare0_10ms": 0.21,
-    "bodyShare30_150ms": 0.7
+    "bodyShare30_150ms": 0.7,
+    "above150HzLevelDb": -21.3
    },
    "synth": {
     "sec": 0.63,
@@ -6694,7 +6915,8 @@
     "above4kHz": 2.2,
     "below120HzLevelDb": -25.7,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.73
+    "bodyShare30_150ms": 0.73,
+    "above150HzLevelDb": -21.7
    }
   },
   {
@@ -6794,7 +7016,8 @@
     "above4kHz": 0.6,
     "below120HzLevelDb": -21.2,
     "clickShare0_10ms": 0.26,
-    "bodyShare30_150ms": 0.24
+    "bodyShare30_150ms": 0.24,
+    "above150HzLevelDb": -21.7
    },
    "synth": {
     "sec": 0.5,
@@ -6806,7 +7029,8 @@
     "above4kHz": 1.6,
     "below120HzLevelDb": -22.9,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.98
+    "bodyShare30_150ms": 0.98,
+    "above150HzLevelDb": -22.6
    }
   },
   {
@@ -6817,6 +7041,13 @@
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
+    {
+     "m": "body_smack",
+     "gain": 2,
+     "offset": 0,
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
+    },
     {
      "m": "body_kick_low",
      "gain": 6,
@@ -6847,6 +7078,18 @@
     }
    ],
    "takes": [
+    {
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
+     "model": "mirelo_text_to_audio",
+     "params": {
+      "duration": 2
+     },
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
+     "credits": 0.5,
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
+    },
     {
      "take": "body_kick_r1",
      "prompt": "Punchy arcade fighting game kick impact, one-shot sound effect, deep heavy bass thump with a leather slap attack, loud, clean studio sound design",
@@ -6897,16 +7140,17 @@
     }
    ],
    "new": {
-    "sec": 0.52,
-    "lufsM": -23.7,
-    "peakDb": -7.2,
+    "sec": 0.51,
+    "lufsM": -23.6,
+    "peakDb": -6.3,
     "attackMs": 13,
-    "above_minus30dB_ms": 430,
-    "below120HzPct": 77,
-    "above4kHz": 6.2,
-    "below120HzLevelDb": -23.4,
-    "clickShare0_10ms": 0.34,
-    "bodyShare30_150ms": 0.56
+    "above_minus30dB_ms": 400,
+    "below120HzPct": 71,
+    "above4kHz": 6.3,
+    "below120HzLevelDb": -23.9,
+    "clickShare0_10ms": 0.51,
+    "bodyShare30_150ms": 0.55,
+    "above150HzLevelDb": -20.7
    },
    "synth": {
     "sec": 0.41,
@@ -6918,17 +7162,25 @@
     "above4kHz": 7.3,
     "below120HzLevelDb": -23.8,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.96
+    "bodyShare30_150ms": 0.96,
+    "above150HzLevelDb": -20.3
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/sp_hit_steel.mp3",
    "gamePath": "assets/audio/sfx/sp_hit_steel.mp3",
-   "bytes": 5223,
+   "bytes": 5014,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
+    {
+     "m": "body_smack",
+     "gain": 2,
+     "offset": 0,
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
+    },
     {
      "m": "body_heavy",
      "gain": 5,
@@ -6966,6 +7218,18 @@
     }
    ],
    "takes": [
+    {
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
+     "model": "mirelo_text_to_audio",
+     "params": {
+      "duration": 2
+     },
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
+     "credits": 0.5,
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
+    },
     {
      "take": "body_heavy_r1",
      "prompt": "Single heavy knockdown punch impact, arcade fighting game one-shot sound effect, deep 60 Hz bass thump, hard attack then quick decay to silence, loud, clean studio sound design",
@@ -7016,16 +7280,17 @@
     }
    ],
    "new": {
-    "sec": 0.6,
-    "lufsM": -23.1,
-    "peakDb": -6.2,
-    "attackMs": 5,
-    "above_minus30dB_ms": 520,
-    "below120HzPct": 71,
-    "above4kHz": 8.8,
-    "below120HzLevelDb": -25.1,
-    "clickShare0_10ms": 0.41,
-    "bodyShare30_150ms": 0.6
+    "sec": 0.56,
+    "lufsM": -23.4,
+    "peakDb": -3.9,
+    "attackMs": 4,
+    "above_minus30dB_ms": 420,
+    "below120HzPct": 60,
+    "above4kHz": 7.6,
+    "below120HzLevelDb": -26.1,
+    "clickShare0_10ms": 0.26,
+    "bodyShare30_150ms": 0.58,
+    "above150HzLevelDb": -19.5
    },
    "synth": {
     "sec": 0.56,
@@ -7037,7 +7302,8 @@
     "above4kHz": 2.0,
     "below120HzLevelDb": -25.1,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.67
+    "bodyShare30_150ms": 0.67,
+    "above150HzLevelDb": -19.4
    }
   },
   {
@@ -7137,7 +7403,8 @@
     "above4kHz": 1.1,
     "below120HzLevelDb": -26.8,
     "clickShare0_10ms": 0.22,
-    "bodyShare30_150ms": 0.65
+    "bodyShare30_150ms": 0.65,
+    "above150HzLevelDb": -21.8
    },
    "synth": {
     "sec": 0.58,
@@ -7149,7 +7416,8 @@
     "above4kHz": 2.2,
     "below120HzLevelDb": -25.3,
     "clickShare0_10ms": 0.6,
-    "bodyShare30_150ms": 0.87
+    "bodyShare30_150ms": 0.87,
+    "above150HzLevelDb": -22.6
    }
   },
   {
@@ -7249,7 +7517,8 @@
     "above4kHz": 24.1,
     "below120HzLevelDb": -73.7,
     "clickShare0_10ms": 0.46,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -19.5
    },
    "synth": {
     "sec": 0.45,
@@ -7261,7 +7530,8 @@
     "above4kHz": 46.2,
     "below120HzLevelDb": -91.0,
     "clickShare0_10ms": 0.56,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -15.9
    }
   },
   {
@@ -7372,15 +7642,16 @@
    ],
    "new": {
     "sec": 0.65,
-    "lufsM": -21.1,
-    "peakDb": -4.9,
+    "lufsM": -21.5,
+    "peakDb": -5.1,
     "attackMs": 3,
     "above_minus30dB_ms": 610,
     "below120HzPct": 80,
     "above4kHz": 0.9,
-    "below120HzLevelDb": -21.0,
-    "clickShare0_10ms": 0.21,
-    "bodyShare30_150ms": 0.29
+    "below120HzLevelDb": -21.4,
+    "clickShare0_10ms": 0.22,
+    "bodyShare30_150ms": 0.28,
+    "above150HzLevelDb": -19.5
    },
    "synth": {
     "sec": 0.55,
@@ -7392,13 +7663,14 @@
     "above4kHz": 0.0,
     "below120HzLevelDb": -21.7,
     "clickShare0_10ms": 0.01,
-    "bodyShare30_150ms": 1.0
+    "bodyShare30_150ms": 1.0,
+    "above150HzLevelDb": -20.2
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/sp_imp_crack.mp3",
    "gamePath": "assets/audio/sfx/sp_imp_crack.mp3",
-   "bytes": 5014,
+   "bytes": 4596,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
@@ -7490,16 +7762,17 @@
     }
    ],
    "new": {
-    "sec": 0.56,
-    "lufsM": -24.7,
-    "peakDb": -6.4,
+    "sec": 0.51,
+    "lufsM": -24.4,
+    "peakDb": -6.0,
     "attackMs": 10,
-    "above_minus30dB_ms": 380,
+    "above_minus30dB_ms": 370,
     "below120HzPct": 77,
     "above4kHz": 1.0,
-    "below120HzLevelDb": -24.8,
-    "clickShare0_10ms": 0.08,
-    "bodyShare30_150ms": 0.56
+    "below120HzLevelDb": -24.1,
+    "clickShare0_10ms": 0.09,
+    "bodyShare30_150ms": 0.55,
+    "above150HzLevelDb": -20.8
    },
    "synth": {
     "sec": 0.5,
@@ -7511,7 +7784,8 @@
     "above4kHz": 0.2,
     "below120HzLevelDb": -22.5,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.94
+    "bodyShare30_150ms": 0.94,
+    "above150HzLevelDb": -31.0
    }
   },
   {
@@ -7642,14 +7916,15 @@
    "new": {
     "sec": 0.99,
     "lufsM": -22.9,
-    "peakDb": -3.8,
-    "attackMs": 5,
+    "peakDb": -3.3,
+    "attackMs": 4,
     "above_minus30dB_ms": 790,
-    "below120HzPct": 68,
-    "above4kHz": 3.3,
-    "below120HzLevelDb": -26.7,
-    "clickShare0_10ms": 0.33,
-    "bodyShare30_150ms": 0.73
+    "below120HzPct": 65,
+    "above4kHz": 3.7,
+    "below120HzLevelDb": -27.1,
+    "clickShare0_10ms": 0.3,
+    "bodyShare30_150ms": 0.74,
+    "above150HzLevelDb": -20.6
    },
    "synth": {
     "sec": 1.58,
@@ -7661,7 +7936,8 @@
     "above4kHz": 0.7,
     "below120HzLevelDb": -25.6,
     "clickShare0_10ms": 0.53,
-    "bodyShare30_150ms": 0.62
+    "bodyShare30_150ms": 0.62,
+    "above150HzLevelDb": -24.6
    }
   },
   {
@@ -7749,7 +8025,8 @@
     "above4kHz": 12.5,
     "below120HzLevelDb": -24.4,
     "clickShare0_10ms": 0.41,
-    "bodyShare30_150ms": 0.71
+    "bodyShare30_150ms": 0.71,
+    "above150HzLevelDb": -18.9
    },
    "synth": {
     "sec": 0.9,
@@ -7761,7 +8038,8 @@
     "above4kHz": 13.5,
     "below120HzLevelDb": -22.3,
     "clickShare0_10ms": 0.09,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -17.3
    }
   },
   {
@@ -7774,14 +8052,21 @@
    "layers": [
     {
      "m": "blade_clash",
-     "gain": 1,
+     "gain": 4,
      "offset": 0,
      "take": "blade_clash",
      "job": "df059cc0-8bc7-4fad-8d26-a9efb656736f"
     },
     {
+     "m": "body_grit",
+     "gain": 6,
+     "offset": 0,
+     "take": "body_heavy_r1",
+     "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
+    },
+    {
      "m": "body_heavy",
-     "gain": 7,
+     "gain": 9,
      "offset": 0,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
@@ -7795,28 +8080,28 @@
     },
     {
      "m": "blade_metal",
-     "gain": -6,
+     "gain": -5,
      "offset": 0,
      "take": "blade_metal",
      "job": "a31f8b0c-4b72-4a25-851d-3fcd7e39c18c"
     },
     {
      "m": "blade_click",
-     "gain": -5,
+     "gain": -4,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "tail_gong",
-     "gain": -6,
+     "gain": -4,
      "offset": 0,
      "take": "tail_ring_r2",
      "job": "0713faf5-af2e-4f75-9d48-22470ef1fa4c"
     },
     {
      "m": "tail_rumble",
-     "gain": -1,
+     "gain": 0,
      "offset": 0.05,
      "take": "elem_thunder",
      "job": "f56f28c2-9da5-4994-befe-484968e7024c"
@@ -7910,15 +8195,16 @@
    ],
    "new": {
     "sec": 1.13,
-    "lufsM": -20.3,
-    "peakDb": -3.2,
-    "attackMs": 5,
-    "above_minus30dB_ms": 970,
-    "below120HzPct": 77,
-    "above4kHz": 4.9,
-    "below120HzLevelDb": -23.8,
-    "clickShare0_10ms": 0.28,
-    "bodyShare30_150ms": 0.6
+    "lufsM": -20.4,
+    "peakDb": -4.4,
+    "attackMs": 4,
+    "above_minus30dB_ms": 820,
+    "below120HzPct": 76,
+    "above4kHz": 3.7,
+    "below120HzLevelDb": -24.1,
+    "clickShare0_10ms": 0.15,
+    "bodyShare30_150ms": 0.61,
+    "above150HzLevelDb": -19.2
    },
    "synth": {
     "sec": 1.25,
@@ -7930,7 +8216,8 @@
     "above4kHz": 5.2,
     "below120HzLevelDb": -23.1,
     "clickShare0_10ms": 0.24,
-    "bodyShare30_150ms": 0.51
+    "bodyShare30_150ms": 0.51,
+    "above150HzLevelDb": -18.5
    }
   },
   {
@@ -8068,7 +8355,8 @@
     "above4kHz": 3.5,
     "below120HzLevelDb": -24.6,
     "clickShare0_10ms": 0.35,
-    "bodyShare30_150ms": 0.43
+    "bodyShare30_150ms": 0.43,
+    "above150HzLevelDb": -22.0
    },
    "synth": {
     "sec": 0.45,
@@ -8080,7 +8368,8 @@
     "above4kHz": 0.2,
     "below120HzLevelDb": -22.5,
     "clickShare0_10ms": 0.01,
-    "bodyShare30_150ms": 0.9
+    "bodyShare30_150ms": 0.9,
+    "above150HzLevelDb": -23.8
    }
   },
   {
@@ -8123,7 +8412,8 @@
     "above4kHz": 24.7,
     "below120HzLevelDb": -57.6,
     "clickShare0_10ms": 0.29,
-    "bodyShare30_150ms": 0.02
+    "bodyShare30_150ms": 0.02,
+    "above150HzLevelDb": -31.8
    },
    "synth": {
     "sec": 0.1,
@@ -8135,7 +8425,8 @@
     "above4kHz": 0.1,
     "below120HzLevelDb": -74.3,
     "clickShare0_10ms": 0.01,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -30.1
    }
   },
   {
@@ -8185,7 +8476,8 @@
     "above4kHz": 36.9,
     "below120HzLevelDb": -59.9,
     "clickShare0_10ms": 0.36,
-    "bodyShare30_150ms": 0.05
+    "bodyShare30_150ms": 0.05,
+    "above150HzLevelDb": -29.9
    },
    "synth": {
     "sec": 0.18,
@@ -8197,19 +8489,20 @@
     "above4kHz": 12.7,
     "below120HzLevelDb": -71.6,
     "clickShare0_10ms": 0.28,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -28.9
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/swing_heavy.mp3",
    "gamePath": "assets/audio/sfx/swing_heavy.mp3",
-   "bytes": 3760,
+   "bytes": 2506,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
     {
-     "m": "blade_whoosh",
+     "m": "blade_whoosh_fast",
      "gain": 0,
      "offset": 0,
      "take": "blade_whoosh",
@@ -8217,8 +8510,8 @@
     },
     {
      "m": "blade_whoosh_short",
-     "gain": -3,
-     "offset": 0.02,
+     "gain": -7,
+     "offset": 0.0,
      "take": "blade_whoosh",
      "job": "430138bb-af7b-4946-90ef-0f7a65ba7bad"
     }
@@ -8238,16 +8531,17 @@
     }
    ],
    "new": {
-    "sec": 0.4,
-    "lufsM": -37.0,
-    "peakDb": -22.8,
-    "attackMs": 38,
-    "above_minus30dB_ms": 389,
-    "below120HzPct": 2,
-    "above4kHz": 13.0,
-    "below120HzLevelDb": -56.3,
-    "clickShare0_10ms": 0.04,
-    "bodyShare30_150ms": 0.26
+    "sec": 0.26,
+    "lufsM": -36.9,
+    "peakDb": -18.3,
+    "attackMs": 54,
+    "above_minus30dB_ms": 210,
+    "below120HzPct": 1,
+    "above4kHz": 13.9,
+    "below120HzLevelDb": -57.4,
+    "clickShare0_10ms": 0.02,
+    "bodyShare30_150ms": 0.13,
+    "above150HzLevelDb": -31.3
    },
    "synth": {
     "sec": 0.3,
@@ -8259,27 +8553,28 @@
     "above4kHz": 4.3,
     "below120HzLevelDb": -64.7,
     "clickShare0_10ms": 0.05,
-    "bodyShare30_150ms": 0.01
+    "bodyShare30_150ms": 0.01,
+    "above150HzLevelDb": -28.5
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/swing_slide.mp3",
    "gamePath": "assets/audio/sfx/swing_slide.mp3",
-   "bytes": 3969,
+   "bytes": 2506,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
     {
      "m": "blade_scrape",
-     "gain": -2,
+     "gain": 0,
      "offset": 0,
      "take": "swing_slide_r1",
      "job": "800d3055-2ae4-4055-9a05-5a8296442b1e"
     },
     {
      "m": "tail_dust",
-     "gain": -1,
+     "gain": -5,
      "offset": 0,
      "take": "tail_dust",
      "job": "8350bb9a-4142-4564-9555-11301eb1a91d"
@@ -8312,16 +8607,17 @@
     }
    ],
    "new": {
-    "sec": 0.42,
-    "lufsM": -36.3,
-    "peakDb": -20.5,
-    "attackMs": 28,
-    "above_minus30dB_ms": 390,
-    "below120HzPct": 13,
-    "above4kHz": 25.3,
-    "below120HzLevelDb": -46.7,
-    "clickShare0_10ms": 0.33,
-    "bodyShare30_150ms": 0.21
+    "sec": 0.26,
+    "lufsM": -36.1,
+    "peakDb": -18.6,
+    "attackMs": 29,
+    "above_minus30dB_ms": 220,
+    "below120HzPct": 10,
+    "above4kHz": 37.6,
+    "below120HzLevelDb": -46.3,
+    "clickShare0_10ms": 0.46,
+    "bodyShare30_150ms": 0.21,
+    "above150HzLevelDb": -31.0
    },
    "synth": {
     "sec": 0.42,
@@ -8333,19 +8629,20 @@
     "above4kHz": 2.7,
     "below120HzLevelDb": -47.7,
     "clickShare0_10ms": 0.05,
-    "bodyShare30_150ms": 0.13
+    "bodyShare30_150ms": 0.13,
+    "above150HzLevelDb": -28.3
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/whiff.mp3",
    "gamePath": "assets/audio/sfx/whiff.mp3",
-   "bytes": 2924,
+   "bytes": 2088,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
     {
-     "m": "tail_whip",
+     "m": "tail_whip_fast",
      "gain": 0,
      "offset": 0,
      "take": "cutin_whoosh",
@@ -8367,16 +8664,17 @@
     }
    ],
    "new": {
-    "sec": 0.3,
-    "lufsM": -36.3,
-    "peakDb": -23.4,
-    "attackMs": 77,
-    "above_minus30dB_ms": 280,
+    "sec": 0.2,
+    "lufsM": -36.0,
+    "peakDb": -21.0,
+    "attackMs": 41,
+    "above_minus30dB_ms": 190,
     "below120HzPct": 0,
-    "above4kHz": 64.8,
-    "below120HzLevelDb": -92.6,
-    "clickShare0_10ms": 0.97,
-    "bodyShare30_150ms": 0.0
+    "above4kHz": 81.1,
+    "below120HzLevelDb": -93.0,
+    "clickShare0_10ms": 0.61,
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -32.5
    },
    "synth": {
     "sec": 0.2,
@@ -8388,7 +8686,8 @@
     "above4kHz": 15.3,
     "below120HzLevelDb": -76.8,
     "clickShare0_10ms": 0.58,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -29.4
    }
   },
   {
@@ -8450,7 +8749,8 @@
     "above4kHz": 69.8,
     "below120HzLevelDb": -58.7,
     "clickShare0_10ms": 0.81,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -22.4
    },
    "synth": {
     "sec": 0.45,
@@ -8462,7 +8762,8 @@
     "above4kHz": 56.3,
     "below120HzLevelDb": -110.6,
     "clickShare0_10ms": 0.51,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -20.3
    }
   },
   {
@@ -8531,7 +8832,8 @@
     "above4kHz": 66.2,
     "below120HzLevelDb": -34.1,
     "clickShare0_10ms": 0.58,
-    "bodyShare30_150ms": 0.02
+    "bodyShare30_150ms": 0.02,
+    "above150HzLevelDb": -20.3
    },
    "synth": {
     "sec": 0.5,
@@ -8543,7 +8845,8 @@
     "above4kHz": 46.7,
     "below120HzLevelDb": -32.6,
     "clickShare0_10ms": 0.19,
-    "bodyShare30_150ms": 0.29
+    "bodyShare30_150ms": 0.29,
+    "above150HzLevelDb": -21.3
    }
   },
   {
@@ -8612,7 +8915,8 @@
     "above4kHz": 53.0,
     "below120HzLevelDb": -51.7,
     "clickShare0_10ms": 0.62,
-    "bodyShare30_150ms": 0.33
+    "bodyShare30_150ms": 0.33,
+    "above150HzLevelDb": -38.1
    },
    "synth": {
     "sec": 0.57,
@@ -8624,7 +8928,8 @@
     "above4kHz": 31.8,
     "below120HzLevelDb": -87.0,
     "clickShare0_10ms": 0.88,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -37.4
    }
   },
   {
@@ -8686,7 +8991,8 @@
     "above4kHz": 5.2,
     "below120HzLevelDb": -82.5,
     "clickShare0_10ms": 0.9,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -27.6
    },
    "synth": {
     "sec": 0.54,
@@ -8698,7 +9004,8 @@
     "above4kHz": 0.0,
     "below120HzLevelDb": -90.4,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -25.4
    }
   },
   {
@@ -8760,7 +9067,8 @@
     "above4kHz": 37.8,
     "below120HzLevelDb": -65.0,
     "clickShare0_10ms": 0.22,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -27.2
    },
    "synth": {
     "sec": 0.3,
@@ -8772,7 +9080,8 @@
     "above4kHz": 8.4,
     "below120HzLevelDb": -78.2,
     "clickShare0_10ms": 0.44,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -24.9
    }
   },
   {
@@ -8834,7 +9143,8 @@
     "above4kHz": 20.3,
     "below120HzLevelDb": -29.1,
     "clickShare0_10ms": 0.56,
-    "bodyShare30_150ms": 0.01
+    "bodyShare30_150ms": 0.01,
+    "above150HzLevelDb": -24.3
    },
    "synth": {
     "sec": 0.8,
@@ -8846,7 +9156,8 @@
     "above4kHz": 2.4,
     "below120HzLevelDb": -51.1,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.88
+    "bodyShare30_150ms": 0.88,
+    "above150HzLevelDb": -20.4
    }
   },
   {
@@ -8972,7 +9283,8 @@
     "above4kHz": 10.7,
     "below120HzLevelDb": -29.8,
     "clickShare0_10ms": 0.92,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -24.5
    },
    "synth": {
     "sec": 0.43,
@@ -8984,13 +9296,14 @@
     "above4kHz": 6.0,
     "below120HzLevelDb": -31.4,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -24.5
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/cutin_ult.mp3",
    "gamePath": "assets/audio/sfx/cutin_ult.mp3",
-   "bytes": 15254,
+   "bytes": 15045,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
@@ -9005,35 +9318,35 @@
     {
      "m": "body_boom",
      "gain": 5,
-     "offset": 0.362,
+     "offset": 0.381,
      "take": "body_boom",
      "job": "4c15a0f9-4f9b-495f-883b-f38574cccb58"
     },
     {
      "m": "body_heavy_long",
      "gain": 5,
-     "offset": 0.362,
+     "offset": 0.381,
      "take": "body_heavy_r1",
      "job": "9a2b0307-3392-4c26-ae1e-82cfbde2ee0b"
     },
     {
      "m": "blade_click",
      "gain": -4,
-     "offset": 0.362,
+     "offset": 0.381,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
     },
     {
      "m": "tail_gong",
      "gain": -1,
-     "offset": 0.362,
+     "offset": 0.381,
      "take": "tail_ring_r2",
      "job": "0713faf5-af2e-4f75-9d48-22470ef1fa4c"
     },
     {
      "m": "tail_gong_low",
      "gain": -1,
-     "offset": 0.362,
+     "offset": 0.381,
      "take": "elem_steel_r1",
      "job": "97cf3974-9045-41ef-988a-d8b5410074b2"
     }
@@ -9113,16 +9426,17 @@
     }
    ],
    "new": {
-    "sec": 1.84,
-    "lufsM": -23.2,
-    "peakDb": -6.8,
-    "attackMs": 171,
-    "above_minus30dB_ms": 1256,
-    "below120HzPct": 78,
+    "sec": 1.81,
+    "lufsM": -23.5,
+    "peakDb": -6.9,
+    "attackMs": 154,
+    "above_minus30dB_ms": 1244,
+    "below120HzPct": 79,
     "above4kHz": 1.0,
-    "below120HzLevelDb": -27.7,
-    "clickShare0_10ms": 0.43,
-    "bodyShare30_150ms": 0.0
+    "below120HzLevelDb": -28.0,
+    "clickShare0_10ms": 0.69,
+    "bodyShare30_150ms": 0.14,
+    "above150HzLevelDb": -23.3
    },
    "synth": {
     "sec": 1.97,
@@ -9134,13 +9448,14 @@
     "above4kHz": 0.0,
     "below120HzLevelDb": -26.5,
     "clickShare0_10ms": 0.03,
-    "bodyShare30_150ms": 0.02
+    "bodyShare30_150ms": 0.02,
+    "above150HzLevelDb": -23.7
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/cutin_clash.mp3",
    "gamePath": "assets/audio/sfx/cutin_clash.mp3",
-   "bytes": 7313,
+   "bytes": 7522,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
@@ -9251,16 +9566,17 @@
     }
    ],
    "new": {
-    "sec": 0.85,
-    "lufsM": -23.5,
-    "peakDb": -4.2,
-    "attackMs": 101,
-    "above_minus30dB_ms": 754,
+    "sec": 0.87,
+    "lufsM": -23.2,
+    "peakDb": -4.9,
+    "attackMs": 100,
+    "above_minus30dB_ms": 713,
     "below120HzPct": 77,
-    "above4kHz": 11.5,
+    "above4kHz": 11.6,
     "below120HzLevelDb": -26.6,
     "clickShare0_10ms": 0.96,
-    "bodyShare30_150ms": 0.5
+    "bodyShare30_150ms": 0.55,
+    "above150HzLevelDb": -21.7
    },
    "synth": {
     "sec": 1.07,
@@ -9272,7 +9588,8 @@
     "above4kHz": 4.2,
     "below120HzLevelDb": -25.7,
     "clickShare0_10ms": 0.16,
-    "bodyShare30_150ms": 0.59
+    "bodyShare30_150ms": 0.59,
+    "above150HzLevelDb": -21.9
    }
   },
   {
@@ -9379,7 +9696,8 @@
     "above4kHz": 7.4,
     "below120HzLevelDb": -31.8,
     "clickShare0_10ms": 0.1,
-    "bodyShare30_150ms": 0.16
+    "bodyShare30_150ms": 0.16,
+    "above150HzLevelDb": -22.3
    },
    "synth": {
     "sec": 1.85,
@@ -9391,7 +9709,8 @@
     "above4kHz": 0.0,
     "below120HzLevelDb": -31.8,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.26
+    "bodyShare30_150ms": 0.26,
+    "above150HzLevelDb": -20.2
    }
   },
   {
@@ -9472,7 +9791,8 @@
     "above4kHz": 1.7,
     "below120HzLevelDb": -26.9,
     "clickShare0_10ms": 0.03,
-    "bodyShare30_150ms": 0.83
+    "bodyShare30_150ms": 0.83,
+    "above150HzLevelDb": -27.6
    },
    "synth": {
     "sec": 0.6,
@@ -9484,45 +9804,34 @@
     "above4kHz": 0.0,
     "below120HzLevelDb": -28.1,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.77
+    "bodyShare30_150ms": 0.77,
+    "above150HzLevelDb": -24.6
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/summon_leave.mp3",
    "gamePath": "assets/audio/sfx/summon_leave.mp3",
-   "bytes": 6686,
+   "bytes": 5223,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
    "layers": [
-    {
-     "m": "tail_glitter",
-     "gain": 0,
-     "offset": 0,
-     "take": "summon_leave",
-     "job": "36abf0f6-8490-4d07-aa8a-fc35d9f12c26"
-    },
     {
      "m": "tail_smoke",
      "gain": 0,
      "offset": 0,
      "take": "elem_fire_r1",
      "job": "569e1c53-d020-4942-8b53-a6d4fb48cd13"
+    },
+    {
+     "m": "tail_glitter",
+     "gain": -3,
+     "offset": 0,
+     "take": "summon_leave",
+     "job": "36abf0f6-8490-4d07-aa8a-fc35d9f12c26"
     }
    ],
    "takes": [
-    {
-     "take": "summon_leave",
-     "prompt": "Magic spirit vanishing, fantasy arcade game one-shot sound effect, soft sparkling whoosh dissolving away into glitter, instant start, loud, clean studio sound design",
-     "model": "mirelo_text_to_audio",
-     "params": {
-      "duration": 2
-     },
-     "job": "36abf0f6-8490-4d07-aa8a-fc35d9f12c26",
-     "credits": 0.5,
-     "ledger": "L0279",
-     "why": "only take asked for; measured fit"
-    },
     {
      "take": "elem_fire_r1",
      "prompt": "Fire spell cast, one-shot game sound effect, explosive flame burst whoosh with sizzling crackle, loud, clean studio sound design",
@@ -9534,19 +9843,32 @@
      "credits": 0.5,
      "ledger": "L0203",
      "why": "takes measured: elem_fire, elem_fire_r1, elem_fire_r2; this one had the cleanest single event or the wanted band for this layer"
+    },
+    {
+     "take": "summon_leave",
+     "prompt": "Magic spirit vanishing, fantasy arcade game one-shot sound effect, soft sparkling whoosh dissolving away into glitter, instant start, loud, clean studio sound design",
+     "model": "mirelo_text_to_audio",
+     "params": {
+      "duration": 2
+     },
+     "job": "36abf0f6-8490-4d07-aa8a-fc35d9f12c26",
+     "credits": 0.5,
+     "ledger": "L0279",
+     "why": "only take asked for; measured fit"
     }
    ],
    "new": {
-    "sec": 0.78,
-    "lufsM": -28.9,
-    "peakDb": -15.9,
+    "sec": 0.6,
+    "lufsM": -29.0,
+    "peakDb": -14.1,
     "attackMs": 4,
-    "above_minus30dB_ms": 690,
+    "above_minus30dB_ms": 540,
     "below120HzPct": 0,
-    "above4kHz": 30.1,
-    "below120HzLevelDb": -62.7,
-    "clickShare0_10ms": 0.3,
-    "bodyShare30_150ms": 0.07
+    "above4kHz": 20.3,
+    "below120HzLevelDb": -61.6,
+    "clickShare0_10ms": 0.25,
+    "bodyShare30_150ms": 0.09,
+    "above150HzLevelDb": -24.8
    },
    "synth": {
     "sec": 0.65,
@@ -9558,7 +9880,8 @@
     "above4kHz": 0.3,
     "below120HzLevelDb": -49.8,
     "clickShare0_10ms": 0.05,
-    "bodyShare30_150ms": 0.42
+    "bodyShare30_150ms": 0.42,
+    "above150HzLevelDb": -20.8
    }
   },
   {
@@ -9639,7 +9962,8 @@
     "above4kHz": 0.7,
     "below120HzLevelDb": -27.2,
     "clickShare0_10ms": 0.06,
-    "bodyShare30_150ms": 0.81
+    "bodyShare30_150ms": 0.81,
+    "above150HzLevelDb": -25.9
    },
    "synth": {
     "sec": 0.47,
@@ -9651,7 +9975,8 @@
     "above4kHz": 0.0,
     "below120HzLevelDb": -23.8,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.92
+    "bodyShare30_150ms": 0.92,
+    "above150HzLevelDb": -32.0
    }
   },
   {
@@ -9713,7 +10038,8 @@
     "above4kHz": 74.7,
     "below120HzLevelDb": -59.0,
     "clickShare0_10ms": 0.84,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -22.3
    },
    "synth": {
     "sec": 0.57,
@@ -9725,13 +10051,14 @@
     "above4kHz": 62.8,
     "below120HzLevelDb": -114.4,
     "clickShare0_10ms": 0.93,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -20.1
    }
   },
   {
    "file": "tools/pipeline/ready/stage2b/assets/audio/sfx/ent_shock.mp3",
    "gamePath": "assets/audio/sfx/ent_shock.mp3",
-   "bytes": 4178,
+   "bytes": 2715,
    "kbps": 64,
    "credits": 0,
    "how": "mixed by audio_finish.py recipes from paid takes (credits are on the takes below)",
@@ -9752,7 +10079,7 @@
     },
     {
      "m": "blade_click",
-     "gain": -4,
+     "gain": -2,
      "offset": 0,
      "take": "blade_snap",
      "job": "ae9cadb8-0e8f-46dc-82da-ef6bd3693f00"
@@ -9797,16 +10124,17 @@
     }
    ],
    "new": {
-    "sec": 0.45,
-    "lufsM": -29.0,
-    "peakDb": -8.5,
-    "attackMs": 5,
-    "above_minus30dB_ms": 410,
+    "sec": 0.28,
+    "lufsM": -29.1,
+    "peakDb": -9.1,
+    "attackMs": 4,
+    "above_minus30dB_ms": 260,
     "below120HzPct": 8,
-    "above4kHz": 65.2,
-    "below120HzLevelDb": -43.4,
+    "above4kHz": 61.7,
+    "below120HzLevelDb": -41.6,
     "clickShare0_10ms": 0.48,
-    "bodyShare30_150ms": 0.02
+    "bodyShare30_150ms": 0.01,
+    "above150HzLevelDb": -26.4
    },
    "synth": {
     "sec": 0.3,
@@ -9818,7 +10146,8 @@
     "above4kHz": 54.2,
     "below120HzLevelDb": -80.5,
     "clickShare0_10ms": 0.28,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -22.8
    }
   },
   {
@@ -9925,7 +10254,8 @@
     "above4kHz": 1.8,
     "below120HzLevelDb": -29.2,
     "clickShare0_10ms": 0.12,
-    "bodyShare30_150ms": 0.77
+    "bodyShare30_150ms": 0.77,
+    "above150HzLevelDb": -22.8
    },
    "synth": {
     "sec": 0.3,
@@ -9937,7 +10267,8 @@
     "above4kHz": 0.3,
     "below120HzLevelDb": -23.7,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.75
+    "bodyShare30_150ms": 0.75,
+    "above150HzLevelDb": -32.5
    }
   },
   {
@@ -10006,7 +10337,8 @@
     "above4kHz": 2.8,
     "below120HzLevelDb": -29.1,
     "clickShare0_10ms": 0.14,
-    "bodyShare30_150ms": 0.58
+    "bodyShare30_150ms": 0.58,
+    "above150HzLevelDb": -26.3
    },
    "synth": {
     "sec": 0.31,
@@ -10018,7 +10350,8 @@
     "above4kHz": 0.1,
     "below120HzLevelDb": -33.8,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -23.4
    }
   },
   {
@@ -10061,7 +10394,8 @@
     "above4kHz": 3.3,
     "below120HzLevelDb": -54.8,
     "clickShare0_10ms": 0.07,
-    "bodyShare30_150ms": 0.01
+    "bodyShare30_150ms": 0.01,
+    "above150HzLevelDb": -21.6
    },
    "synth": {
     "sec": 0.47,
@@ -10073,7 +10407,8 @@
     "above4kHz": 4.3,
     "below120HzLevelDb": -70.6,
     "clickShare0_10ms": 0.42,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -22.1
    }
   },
   {
@@ -10123,7 +10458,8 @@
     "above4kHz": 13.8,
     "below120HzLevelDb": -76.6,
     "clickShare0_10ms": 0.64,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -24.7
    },
    "synth": {
     "sec": 0.18,
@@ -10135,7 +10471,8 @@
     "above4kHz": 0.8,
     "below120HzLevelDb": -84.9,
     "clickShare0_10ms": 0.01,
-    "bodyShare30_150ms": 0.0
+    "bodyShare30_150ms": 0.0,
+    "above150HzLevelDb": -22.0
    }
   },
   {
@@ -10152,6 +10489,13 @@
      "offset": 0,
      "take": "mat_drum",
      "job": "34ed773d-9c88-4bc4-8bcb-df1167f7b859"
+    },
+    {
+     "m": "body_smack",
+     "gain": 0,
+     "offset": 0,
+     "take": "body_punch",
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57"
     },
     {
      "m": "blade_tick",
@@ -10175,6 +10519,18 @@
      "why": "only take asked for; measured fit"
     },
     {
+     "take": "body_punch",
+     "prompt": "Meaty body punch impact, arcade fighting game one-shot sound effect, tight mid-low thud with a crisp smack attack, loud, clean studio sound design",
+     "model": "mirelo_text_to_audio",
+     "params": {
+      "duration": 2
+     },
+     "job": "17230a9c-cfcb-480f-99ff-685a019bfe57",
+     "credits": 0.5,
+     "ledger": "L0206",
+     "why": "only take asked for; measured fit"
+    },
+    {
      "take": "blade_slap",
      "prompt": "Leather glove slapping a ball away, arcade fighting game one-shot sound effect, wet bright smack, short, loud, clean studio sound design",
      "model": "mirelo_text_to_audio",
@@ -10190,14 +10546,15 @@
    "new": {
     "sec": 0.18,
     "lufsM": -32.5,
-    "peakDb": -12.1,
+    "peakDb": -13.0,
     "attackMs": 3,
-    "above_minus30dB_ms": 180,
-    "below120HzPct": 65,
-    "above4kHz": 3.2,
-    "below120HzLevelDb": -29.3,
-    "clickShare0_10ms": 0.17,
-    "bodyShare30_150ms": 0.83
+    "above_minus30dB_ms": 170,
+    "below120HzPct": 51,
+    "above4kHz": 2.7,
+    "below120HzLevelDb": -30.7,
+    "clickShare0_10ms": 0.19,
+    "bodyShare30_150ms": 0.85,
+    "above150HzLevelDb": -26.7
    },
    "synth": {
     "sec": 0.15,
@@ -10209,7 +10566,8 @@
     "above4kHz": 0.0,
     "below120HzLevelDb": -45.6,
     "clickShare0_10ms": 0.0,
-    "bodyShare30_150ms": 1.0
+    "bodyShare30_150ms": 1.0,
+    "above150HzLevelDb": -23.1
    }
   },
   {
@@ -10290,7 +10648,8 @@
     "above4kHz": 5.7,
     "below120HzLevelDb": -30.1,
     "clickShare0_10ms": 0.42,
-    "bodyShare30_150ms": 0.72
+    "bodyShare30_150ms": 0.72,
+    "above150HzLevelDb": -24.2
    },
    "synth": {
     "sec": 0.21,
@@ -10302,7 +10661,8 @@
     "above4kHz": 0.0,
     "below120HzLevelDb": -52.9,
     "clickShare0_10ms": 0.13,
-    "bodyShare30_150ms": 0.31
+    "bodyShare30_150ms": 0.31,
+    "above150HzLevelDb": -20.3
    }
   }
  ],
@@ -10433,7 +10793,8 @@
    "used": true,
    "materials": [
     "body_punch",
-    "body_light"
+    "body_light",
+    "body_smack"
    ]
   },
   "body_heavy": {
@@ -10582,7 +10943,8 @@
    "used": true,
    "materials": [
     "body_heavy",
-    "body_heavy_long"
+    "body_heavy_long",
+    "body_grit"
    ]
   },
   "body_glove_r1": {
@@ -10613,7 +10975,8 @@
    "used": true,
    "materials": [
     "blade_whoosh",
-    "blade_whoosh_short"
+    "blade_whoosh_short",
+    "blade_whoosh_fast"
    ]
   },
   "blade_metal": {
@@ -11344,7 +11707,8 @@
     "tail_whip",
     "tail_rise",
     "tail_whip_in",
-    "tail_whip_clash"
+    "tail_whip_clash",
+    "tail_whip_fast"
    ]
   },
   "stun_dizzy_r1": {

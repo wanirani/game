@@ -1,0 +1,2651 @@
+{
+ "part": "voices",
+ "date": "2026-12-22",
+ "cap": 25,
+ "credits": 12.16,
+ "ledger": [
+  "L0234",
+  "L0237",
+  "L0241",
+  "L0242",
+  "L0243",
+  "L0244",
+  "L0282",
+  "L0283",
+  "L0284",
+  "L0285",
+  "L0286",
+  "L0287",
+  "L0288",
+  "L0289",
+  "L0290",
+  "L0291",
+  "L0292",
+  "L0293",
+  "L0294",
+  "L0295",
+  "L0298",
+  "L0299",
+  "L0300",
+  "L0301",
+  "L0302",
+  "L0303",
+  "L0304",
+  "L0305",
+  "L0306",
+  "L0307",
+  "L0308",
+  "L0309",
+  "L0310",
+  "L0311",
+  "L0312",
+  "L0313",
+  "L0314",
+  "L0315",
+  "L0316",
+  "L0317",
+  "L0318",
+  "L0319",
+  "L0320",
+  "L0321",
+  "L0322",
+  "L0323",
+  "L0324",
+  "L0325",
+  "L0326",
+  "L0327",
+  "L0328",
+  "L0329",
+  "L0330",
+  "L0331",
+  "L0332",
+  "L0333",
+  "L0334",
+  "L0335",
+  "L0336",
+  "L0337",
+  "L0338",
+  "L0339"
+ ],
+ "ledgerCheck": "108 recording jobs + 6 engine trials = 114 jobs, each in exactly one charged ledger line of phase 2, charged = quoted. The provider list of transactions was compared only for the six trials (0.64); the rest was not compared again because this part ran without any provider call.",
+ "engineTest": [
+  {
+   "take": "trial T1 ko admiral shout",
+   "model": "seed_audio_1_5",
+   "job": "e4c4135f-beda-411a-b0dd-da5deebc4676",
+   "credits": 0.08,
+   "ledger": "L0234"
+  },
+  {
+   "take": "trial T2 fr musketeer shout",
+   "model": "seed_audio_1_5",
+   "job": "6f030da7-9ad6-449d-beba-7e0b1e27cfeb",
+   "credits": 0.08,
+   "ledger": "L0237"
+  },
+  {
+   "take": "trial T3 ko admiral shout",
+   "model": "elevenlabs_v4",
+   "job": "62e5915c-f2fc-4e07-89f1-cb1285c44e6a",
+   "credits": 0.23,
+   "ledger": "L0241"
+  },
+  {
+   "take": "trial T4 fr musketeer shout",
+   "model": "elevenlabs_v4",
+   "job": "6841a071-f65f-49f8-81da-dfb33fc17589",
+   "credits": 0.23,
+   "ledger": "L0242"
+  },
+  {
+   "take": "trial T5 ko admiral shout",
+   "model": "qwen_audio_tts",
+   "job": "f36b28ad-f1e8-4e1c-8d9a-e4c579817ed0",
+   "credits": 0.01,
+   "ledger": "L0243"
+  },
+  {
+   "take": "trial T6 fr musketeer shout",
+   "model": "qwen_audio_tts",
+   "job": "0de7b4ae-74b1-447b-9f50-56c5dc8ae4dd",
+   "credits": 0.01,
+   "ledger": "L0244"
+  }
+ ],
+ "engineWhy": "seed_audio_1_5: real shout energy, a style text per voice, 44.1 kHz wav, 0.08 per 15 letters; elevenlabs_v4 was equally clear but cost 3 times as much; qwen_audio_tts sounded flat by its pitch track and clipped 5 samples",
+ "casting": {
+  "yi_sunsin": {
+   "preset": "Harrison",
+   "voiceId": "573e5163-59b3-4926-aab1-951ef2985f81",
+   "pitchRate": [
+    -3
+   ],
+   "speechRate": [
+    0,
+    10
+   ],
+   "medianPitchHz": 255
+  },
+  "gwanggaeto": {
+   "preset": "Barrett",
+   "voiceId": "d603a8cd-3fe1-55e0-9245-617a2589131e",
+   "pitchRate": [
+    -4
+   ],
+   "speechRate": [
+    0,
+    10
+   ],
+   "medianPitchHz": 283
+  },
+  "gang_gamchan": {
+   "preset": "Grady",
+   "voiceId": "e2a2d2e6-9ed2-59cd-82af-feaa27f8a678",
+   "pitchRate": [
+    0
+   ],
+   "speechRate": [
+    0,
+    10
+   ],
+   "medianPitchHz": 383
+  },
+  "sejong": {
+   "preset": "Arthur",
+   "voiceId": "30fc8796-ceb6-4a66-b3a7-4a145ef7f346",
+   "pitchRate": [
+    -2,
+    -1
+   ],
+   "speechRate": [
+    0,
+    25
+   ],
+   "medianPitchHz": 290
+  },
+  "seondeok": {
+   "preset": "Imogen",
+   "voiceId": "3811e986-0891-47cf-a1f5-78a1d62a547a",
+   "pitchRate": [
+    0
+   ],
+   "speechRate": [
+    0,
+    5,
+    10
+   ],
+   "medianPitchHz": 386
+  },
+  "charlemagne": {
+   "preset": "Alistair",
+   "voiceId": "d9d5c263-f84e-4752-97b5-3750fcc6fd2f",
+   "pitchRate": [
+    0
+   ],
+   "speechRate": [
+    0,
+    10
+   ],
+   "medianPitchHz": 266
+  },
+  "roland": {
+   "preset": "Ian",
+   "voiceId": "472a562a-4c33-5114-8210-d6ffa1e4e2c5",
+   "pitchRate": [
+    0
+   ],
+   "speechRate": [
+    0,
+    10
+   ],
+   "medianPitchHz": 284
+  },
+  "jeanne_darc": {
+   "preset": "Hana",
+   "voiceId": "c25f78a0-714e-42af-8da3-a399cef94968",
+   "pitchRate": [
+    0
+   ],
+   "speechRate": [
+    0,
+    10
+   ],
+   "medianPitchHz": 389
+  },
+  "napoleon": {
+   "preset": "Luc",
+   "voiceId": "04e867c7-9e41-5cff-80d3-5284e74d7bd1",
+   "pitchRate": [
+    -3
+   ],
+   "speechRate": [
+    0,
+    10
+   ],
+   "medianPitchHz": 234
+  },
+  "dartagnan": {
+   "preset": "Andre",
+   "voiceId": "f1e8226e-2248-4d5f-b43c-0a79e9949dbf",
+   "pitchRate": [
+    2
+   ],
+   "speechRate": [
+    0,
+    10,
+    25
+   ],
+   "medianPitchHz": 318
+  }
+ },
+ "castingTried": [
+  {
+   "heroId": "yi_sunsin",
+   "preset": "Sterling",
+   "take": 3
+  },
+  {
+   "heroId": "gwanggaeto",
+   "preset": "Gideon",
+   "take": 53
+  }
+ ],
+ "build": [
+  "prep.py: stereo to mono, pauses inside a line longer than 0.20 s shortened to 0.18 s (6 lines), nothing else removed, no time-stretch",
+  "audio_finish.py one <wav> --key audio/voice/<name>.mp3 --assets tools/pipeline/ready/stage2b/assets --target -25.6",
+  "build.py: previews, list and this file"
+ ],
+ "loudness": {
+  "target": -25.6,
+  "unit": "LUFS-M max",
+  "spread": 0.5
+ },
+ "totalSec": 61.9,
+ "totalKB": 378.9,
+ "speechCheck": "rawTurbo = large-v3-turbo on the raw take (earlier session), finalSmall = small model on the finished mp3 (this computer). Number words may come back as digits; cor and corps sound the same in French.",
+ "files": [
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/yi_sunsin_shout.mp3",
+   "gamePath": "assets/audio/voice/yi_sunsin_shout.mp3",
+   "heroId": "yi_sunsin",
+   "kind": "shout",
+   "line": "물러서지 마라!",
+   "subtitle": "물러서지 마라!",
+   "prompt": "물러서지 마라!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "573e5163-59b3-4926-aab1-951ef2985f81",
+    "voice_style": "Korean naval commander in his early fifties. Low, dark, resonant chest voice with calm iron will; it carries across a ship's deck like a roar but stays deep, never shrill. Battle order thrown across the deck with full force, explosive first syllable. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -3
+   },
+   "job": "f8707b38-1885-4fa1-80be-43376f3f2a00",
+   "credits": 0.08,
+   "ledger": "L0302",
+   "take": 4,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/004.wav",
+   "why": "Lowest of six takes (median pitch 263 Hz against 301-365) and lowest spectral centre, every word right; take 2 was misheard, take 3 is another preset.",
+   "otherTakes": [
+    {
+     "take": 0,
+     "job": "60b680fc-1d3d-4505-a942-503f3cf79b2b",
+     "credits": 0.08,
+     "ledger": "L0282",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 1,
+     "job": "88555295-7b13-4785-a268-dc0abec6a201",
+     "credits": 0.08,
+     "ledger": "L0282",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 2,
+     "job": "3341f65f-b266-4393-ab24-a58a0df4da76",
+     "credits": 0.08,
+     "ledger": "L0292",
+     "speechRate": 0,
+     "pitchRate": -4
+    },
+    {
+     "take": 3,
+     "job": "d40f0786-711a-40be-b6df-3c8c41de7aa6",
+     "credits": 0.08,
+     "ledger": "L0292",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 5,
+     "job": "4b2c2f15-bf59-4e43-9b65-a982b205f8c1",
+     "credits": 0.08,
+     "ledger": "L0302",
+     "speechRate": 0,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 1.317,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -15.4,
+   "kbps": 48,
+   "bytes": 8332,
+   "medianPitchHz": 263,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "물러서지 마라!",
+    "finalSmall": "물러서지 마라!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 0.3
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/yi_sunsin_goal.mp3",
+   "gamePath": "assets/audio/voice/yi_sunsin_goal.mp3",
+   "heroId": "yi_sunsin",
+   "kind": "goal",
+   "line": "바다는 우리가 지킨다!",
+   "subtitle": "바다는 우리가 지킨다!",
+   "prompt": "바다는 우리가 지킨다!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "573e5163-59b3-4926-aab1-951ef2985f81",
+    "voice_style": "Korean naval commander in his early fifties. Low, dark, resonant chest voice with calm iron will; it carries across a ship's deck like a roar but stays deep, never shrill. Proud victory cry, steady and mighty, not boastful. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -3
+   },
+   "job": "c6010e49-4e15-41fb-b51b-47795d986191",
+   "credits": 0.08,
+   "ledger": "L0298",
+   "take": 10,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/010.wav",
+   "why": "Both takes were right; this one is a little lower (248 against 267 Hz) and shorter.",
+   "otherTakes": [
+    {
+     "take": 11,
+     "job": "10414360-e656-4632-a5c4-d7f6e7381fb7",
+     "credits": 0.08,
+     "ledger": "L0298",
+     "speechRate": 0,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 1.846,
+   "limitSec": 2.5,
+   "lufsM": -25.5,
+   "peakDb": -14.6,
+   "kbps": 48,
+   "bytes": 11467,
+   "medianPitchHz": 248,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "바다는 우리가 지킨다!",
+    "finalSmall": "바다는 우리가 지킨다."
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 2.22
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/yi_sunsin_hit.mp3",
+   "gamePath": "assets/audio/voice/yi_sunsin_hit.mp3",
+   "heroId": "yi_sunsin",
+   "kind": "hit",
+   "line": "이쯤은 견딘다!",
+   "subtitle": "이쯤은 견딘다!",
+   "prompt": "이쯤은 견딘다!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "573e5163-59b3-4926-aab1-951ef2985f81",
+    "voice_style": "Korean naval commander in his early fifties. Low, dark, resonant chest voice with calm iron will; it carries across a ship's deck like a roar but stays deep, never shrill. Growled defiantly through clenched teeth, short and tough. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": -3
+   },
+   "job": "6620b0e7-737c-48f7-9b93-c08e3270cb61",
+   "credits": 0.08,
+   "ledger": "L0299",
+   "take": 20,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/020.wav",
+   "why": "Both right; take 20 is shorter and lower (186 against 253 Hz).",
+   "otherTakes": [
+    {
+     "take": 21,
+     "job": "5c46af0d-c82b-4b47-8e54-b701a5bc26c5",
+     "credits": 0.08,
+     "ledger": "L0299",
+     "speechRate": 10,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 1.203,
+   "limitSec": 1.5,
+   "lufsM": -25.8,
+   "peakDb": -12.4,
+   "kbps": 48,
+   "bytes": 7705,
+   "medianPitchHz": 186,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "이쯤은 견딘다!",
+    "finalSmall": "이쯤은 견딘다!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 4.66
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_uldolmok_whirlpool.mp3",
+   "gamePath": "assets/audio/voice/sp_uldolmok_whirlpool.mp3",
+   "heroId": "yi_sunsin",
+   "kind": "shot",
+   "specialId": "uldolmok_whirlpool",
+   "line": "아직 열두 척의 배가 있다!",
+   "subtitle": "아직 열두 척의 배가 있다!",
+   "prompt": "아직 열두 척의 배가 있다!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "573e5163-59b3-4926-aab1-951ef2985f81",
+    "voice_style": "Korean naval commander in his early fifties. Low, dark, resonant chest voice with calm iron will; it carries across a ship's deck like a roar but stays deep, never shrill. Low and dangerous on the first word, then rising like a tidal wave into a full roar at the end. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -3
+   },
+   "job": "3373eb46-3061-4d98-895a-3495fd8d1599",
+   "credits": 0.08,
+   "ledger": "L0300",
+   "take": 30,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/030.wav",
+   "why": "Both right (the model writes 12 for the number word) and almost equal in the measures; median pitch 255 Hz is nearer to his shout and goal (263, 248) than 211.",
+   "otherTakes": [
+    {
+     "take": 31,
+     "job": "7c721c75-be40-4381-a458-5a207d7d5bff",
+     "credits": 0.08,
+     "ledger": "L0300",
+     "speechRate": 0,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 2.215,
+   "limitSec": 2.5,
+   "lufsM": -25.6,
+   "peakDb": -13.5,
+   "kbps": 48,
+   "bytes": 13661,
+   "medianPitchHz": 255,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "아직 12척의 배가 있다!",
+    "finalSmall": "아직 열두척의 배가 있다!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 6.47
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_turtle_ship_charge.mp3",
+   "gamePath": "assets/audio/voice/sp_turtle_ship_charge.mp3",
+   "heroId": "yi_sunsin",
+   "kind": "ultimate",
+   "specialId": "turtle_ship_charge",
+   "line": "필사즉생, 거북선 출진!",
+   "subtitle": "필사즉생, 거북선 출진!",
+   "prompt": "필사즉생, 거북선 출진!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "573e5163-59b3-4926-aab1-951ef2985f81",
+    "voice_style": "Korean naval commander in his early fifties. Low, dark, resonant chest voice with calm iron will; it carries across a ship's deck like a roar but stays deep, never shrill. Solemn vow, then at once a thunderous launch order, the last two words are the loudest. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -3
+   },
+   "job": "fc0555c7-a15b-4c5c-a4b1-7d0414671670",
+   "credits": 0.08,
+   "ledger": "L0301",
+   "take": 41,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/041.wav",
+   "why": "Take 40 was misheard; this one was right with the large model. Pause at the comma cut from 0.45 to 0.18 s.",
+   "otherTakes": [
+    {
+     "take": 40,
+     "job": "e9c5e0b0-09a8-49ad-99b7-8691f2f1c13b",
+     "credits": 0.08,
+     "ledger": "L0301",
+     "speechRate": 0,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 2.15,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -13.6,
+   "kbps": 48,
+   "bytes": 13347,
+   "medianPitchHz": 292,
+   "pausesShortened": [
+    [
+     0.88,
+     0.454,
+     0.18
+    ]
+   ],
+   "heard": {
+    "rawTurbo": "필사즉생 거북선 출진",
+    "finalSmall": "피사직생 거북선 출진!"
+   },
+   "status": "check by ear",
+   "ear": "The small model misheard the first word on the finished file; the large model heard it correctly.",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 9.28
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gwanggaeto_shout.mp3",
+   "gamePath": "assets/audio/voice/gwanggaeto_shout.mp3",
+   "heroId": "gwanggaeto",
+   "kind": "shout",
+   "line": "달려라 고구려!",
+   "subtitle": "달려라 고구려!",
+   "prompt": "달려라 고구려!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "d603a8cd-3fe1-55e0-9245-617a2589131e",
+    "voice_style": "Young Korean warrior king in his early thirties. Deep, huge, wide-chested voice with raw fire and cavalry-charge energy. Cavalry charge battle cry at full power. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -4
+   },
+   "job": "7fc04ec6-cdfa-4a56-b912-bb4adf31c0ca",
+   "credits": 0.08,
+   "ledger": "L0303",
+   "take": 54,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/054.wav",
+   "why": "Recorded with his fixed pitch setting -4 and inside the limit: 317 Hz against 376-380 in the first round. Take 52 is lower (291) but used setting -5; take 55 is lower but 1.55 s; take 53 is another preset.",
+   "otherTakes": [
+    {
+     "take": 50,
+     "job": "c29224fd-3ea7-40a0-b193-d2987d8bd4c8",
+     "credits": 0.08,
+     "ledger": "L0283",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 51,
+     "job": "53fe7b8d-cf87-4d5f-aae2-c3878608e8f6",
+     "credits": 0.08,
+     "ledger": "L0283",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 52,
+     "job": "26b26903-e2fe-47a0-b6b1-d89be31801a4",
+     "credits": 0.08,
+     "ledger": "L0293",
+     "speechRate": 0,
+     "pitchRate": -5
+    },
+    {
+     "take": 53,
+     "job": "b810b508-942f-4e0c-8f5c-9e0636ddf307",
+     "credits": 0.08,
+     "ledger": "L0293",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 55,
+     "job": "501855f7-6592-4e2f-bc28-4cc7f6d0bef0",
+     "credits": 0.08,
+     "ledger": "L0303",
+     "speechRate": 0,
+     "pitchRate": -4
+    }
+   ],
+   "sec": 1.484,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -17.8,
+   "kbps": 48,
+   "bytes": 9272,
+   "medianPitchHz": 317,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "달려라 고구려!",
+    "finalSmall": "달려라 고구려!"
+   },
+   "status": "check by ear",
+   "ear": "1.48 s, almost at the limit; higher than his goal line (317 against 256 Hz).",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 12.03
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gwanggaeto_goal.mp3",
+   "gamePath": "assets/audio/voice/gwanggaeto_goal.mp3",
+   "heroId": "gwanggaeto",
+   "kind": "goal",
+   "line": "고구려의 기상을 보았느냐!",
+   "subtitle": "고구려의 기상을 보았느냐!",
+   "prompt": "고구려의 기상을 보았느냐!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "d603a8cd-3fe1-55e0-9245-617a2589131e",
+    "voice_style": "Young Korean warrior king in his early thirties. Deep, huge, wide-chested voice with raw fire and cavalry-charge energy. Triumphant roar, chin up, fast and unstoppable. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -4
+   },
+   "job": "0d172657-9e0c-4a23-88c3-f77a25d60468",
+   "credits": 0.08,
+   "ledger": "L0305",
+   "take": 60,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/060.wav",
+   "why": "Both right; this one is lower (256 against 272 Hz) and shorter.",
+   "otherTakes": [
+    {
+     "take": 61,
+     "job": "82bbc16c-1cb2-4e25-8483-8fb8e5cd053d",
+     "credits": 0.08,
+     "ledger": "L0305",
+     "speechRate": 0,
+     "pitchRate": -4
+    }
+   ],
+   "sec": 1.906,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -16.6,
+   "kbps": 48,
+   "bytes": 11780,
+   "medianPitchHz": 256,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "고구려의 기상을 보았느냐?",
+    "finalSmall": "고구려의 기상을 보았느냐!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 14.12
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gwanggaeto_hit.mp3",
+   "gamePath": "assets/audio/voice/gwanggaeto_hit.mp3",
+   "heroId": "gwanggaeto",
+   "kind": "hit",
+   "line": "제법이로구나!",
+   "subtitle": "제법이로구나!",
+   "prompt": "제법이로구나!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "d603a8cd-3fe1-55e0-9245-617a2589131e",
+    "voice_style": "Young Korean warrior king in his early thirties. Deep, huge, wide-chested voice with raw fire and cavalry-charge energy. Bold half-laughing bark that respects a strong rival. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": -4
+   },
+   "job": "7487aa13-ba9a-4e6f-a0fb-9cdea1bea313",
+   "credits": 0.08,
+   "ledger": "L0306",
+   "take": 71,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/071.wav",
+   "why": "Take 70 was not understood by the speech check; this one was.",
+   "otherTakes": [
+    {
+     "take": 70,
+     "job": "fe018906-6f4f-447d-91ab-9a4ef1b41e5f",
+     "credits": 0.08,
+     "ledger": "L0306",
+     "speechRate": 10,
+     "pitchRate": -4
+    }
+   ],
+   "sec": 1.427,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -16.7,
+   "kbps": 48,
+   "bytes": 8959,
+   "medianPitchHz": 296,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "제법이로구나!",
+    "finalSmall": "제법이로구나!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 16.62
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_earth_cleaver.mp3",
+   "gamePath": "assets/audio/voice/sp_earth_cleaver.mp3",
+   "heroId": "gwanggaeto",
+   "kind": "shot",
+   "specialId": "earth_cleaver",
+   "line": "대지를 갈라 길을 열어라!",
+   "subtitle": "대지를 갈라 길을 열어라!",
+   "prompt": "대지를 갈라 길을 열어라!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "d603a8cd-3fe1-55e0-9245-617a2589131e",
+    "voice_style": "Young Korean warrior king in his early thirties. Deep, huge, wide-chested voice with raw fire and cavalry-charge energy. Colossal finishing-move roar, heavy accent on the first beat, power all the way to the end. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -4
+   },
+   "job": "08646e59-cc59-45a1-9ced-1ad451f34d5b",
+   "credits": 0.08,
+   "ledger": "L0307",
+   "take": 80,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/080.wav",
+   "why": "Both right and equal in pitch; this one is shorter (2.00 against 2.26 s spoken).",
+   "otherTakes": [
+    {
+     "take": 81,
+     "job": "ed2a4411-c4fb-49f3-9a0a-1ac4a2805658",
+     "credits": 0.08,
+     "ledger": "L0307",
+     "speechRate": 0,
+     "pitchRate": -4
+    }
+   ],
+   "sec": 2.075,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -17.7,
+   "kbps": 48,
+   "bytes": 12877,
+   "medianPitchHz": 271,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "대지를 갈라 길을 열어라!",
+    "finalSmall": "대지를 갈라 길을 열어라!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 18.65
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gang_gamchan_shout.mp3",
+   "gamePath": "assets/audio/voice/gang_gamchan_shout.mp3",
+   "heroId": "gang_gamchan",
+   "kind": "shout",
+   "line": "바람이 바뀐다!",
+   "subtitle": "바람이 바뀐다!",
+   "prompt": "바람이 바뀐다!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "e2a2d2e6-9ed2-59cd-82af-feaa27f8a678",
+    "voice_style": "Korean commander in his seventies. Old, dry, slightly raspy voice with a kindly twinkle that snaps into steel. Sudden battlefield call, eyes lighting up, sharp and loud. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "40f3dd4a-3a70-4d9b-82d2-c01c887a2c92",
+   "credits": 0.08,
+   "ledger": "L0284",
+   "take": 90,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/090.wav",
+   "why": "Both right with the large model and almost equal in the measures; median pitch 368 Hz is nearer to his other lines than 340.",
+   "otherTakes": [
+    {
+     "take": 91,
+     "job": "3c2e970d-defb-4471-9d85-0c1f38afd1ea",
+     "credits": 0.08,
+     "ledger": "L0284",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.212,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -15.2,
+   "kbps": 48,
+   "bytes": 7705,
+   "medianPitchHz": 368,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "바람이 바뀐다!",
+    "finalSmall": "바람이 바꾼다!"
+   },
+   "status": "check by ear",
+   "ear": "The small model heard another verb form on the finished file; pitch 368 Hz is high for an old man.",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 21.32
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gang_gamchan_goal.mp3",
+   "gamePath": "assets/audio/voice/gang_gamchan_goal.mp3",
+   "heroId": "gang_gamchan",
+   "kind": "goal",
+   "line": "별이 떨어진 자리로구나!",
+   "subtitle": "별이 떨어진 자리로구나!",
+   "prompt": "별이 떨어진 자리로구나!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "e2a2d2e6-9ed2-59cd-82af-feaa27f8a678",
+    "voice_style": "Korean commander in his seventies. Old, dry, slightly raspy voice with a kindly twinkle that snaps into steel. Delighted old man's triumphant cry, a smile under the words. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "ce9011f0-841e-44c4-ae07-ab1f44df3572",
+   "credits": 0.08,
+   "ledger": "L0308",
+   "take": 100,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/100.wav",
+   "why": "Both right and no real difference in the measures; the first take was kept.",
+   "otherTakes": [
+    {
+     "take": 101,
+     "job": "69c93d1b-7b7d-4003-ae38-22650bb4f056",
+     "credits": 0.08,
+     "ledger": "L0308",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 2.14,
+   "limitSec": 2.5,
+   "lufsM": -25.6,
+   "peakDb": -14.4,
+   "kbps": 48,
+   "bytes": 13191,
+   "medianPitchHz": 389,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "별이 떨어진 자리로구나!",
+    "finalSmall": "별이 떨어진 자리로구나!"
+   },
+   "status": "check by ear",
+   "ear": "Pitch 389 Hz is high for an old man.",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 23.14
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/gang_gamchan_hit.mp3",
+   "gamePath": "assets/audio/voice/gang_gamchan_hit.mp3",
+   "heroId": "gang_gamchan",
+   "kind": "hit",
+   "line": "어이쿠 허리야!",
+   "subtitle": "어이쿠 허리야!",
+   "prompt": "어이쿠 허리야!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "e2a2d2e6-9ed2-59cd-82af-feaa27f8a678",
+    "voice_style": "Korean commander in his seventies. Old, dry, slightly raspy voice with a kindly twinkle that snaps into steel. Comic old-man grumble, surprised and funny, never real pain. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": 0
+   },
+   "job": "0cfaa500-8a49-4f9d-93ae-5f38c5d748b4",
+   "credits": 0.08,
+   "ledger": "L0309",
+   "take": 110,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/110.wav",
+   "why": "Take 111 was misheard at the first syllable by the large model; this one was right. 1.46 s, inside the limit.",
+   "otherTakes": [
+    {
+     "take": 111,
+     "job": "e6307191-cdfc-42a6-a7ef-56b3d1938b3b",
+     "credits": 0.08,
+     "ledger": "L0309",
+     "speechRate": 10,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.459,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -15.5,
+   "kbps": 48,
+   "bytes": 9116,
+   "medianPitchHz": 383,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "어이쿠 허리야!",
+    "finalSmall": "어이쿠하리야!"
+   },
+   "status": "check by ear",
+   "ear": "Pitch 383 Hz is high for an old man; the joke lives from the tone, which measures do not show.",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 25.88
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sejong_shout.mp3",
+   "gamePath": "assets/audio/voice/sejong_shout.mp3",
+   "heroId": "sejong",
+   "kind": "shout",
+   "line": "백성을 위하여!",
+   "subtitle": "백성을 위하여!",
+   "prompt": "백성을 위하여!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "30fc8796-ceb6-4a66-b3a7-4a145ef7f346",
+    "voice_style": "Korean king in his forties. Warm, clear, bright baritone of a scholar, generous and firm. Bright resolute rallying cry at full voice. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout from a king: warm, round, full chest voice in a middle-low register, powerful but never high, thin or strained, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -2
+   },
+   "job": "12f44435-0fab-450e-b199-53bd6dfb92d7",
+   "credits": 0.08,
+   "ledger": "L0335",
+   "take": 126,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/126.wav",
+   "why": "First-round takes were too high and too close to Gang Gamchan; of the two lower takes this one is lower (290 against 334 Hz).",
+   "otherTakes": [
+    {
+     "take": 120,
+     "job": "4c70a5bb-04f4-4f9c-9686-4bec46e13b9d",
+     "credits": 0.08,
+     "ledger": "L0285",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 121,
+     "job": "891f791b-9561-48bd-961b-e1b5499589f0",
+     "credits": 0.08,
+     "ledger": "L0285",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 124,
+     "job": "9ecaf869-39a7-408d-84aa-3af075afbefa",
+     "credits": 0.08,
+     "ledger": "L0331",
+     "speechRate": 0,
+     "pitchRate": 1
+    },
+    {
+     "take": 125,
+     "job": "26944614-79b4-4399-a356-b765849e9820",
+     "credits": 0.08,
+     "ledger": "L0331",
+     "speechRate": 0,
+     "pitchRate": 1
+    },
+    {
+     "take": 127,
+     "job": "a6367ee8-896d-4690-940f-a8458e9c12b6",
+     "credits": 0.08,
+     "ledger": "L0335",
+     "speechRate": 0,
+     "pitchRate": -2
+    }
+   ],
+   "sec": 1.337,
+   "limitSec": 1.5,
+   "lufsM": -25.6,
+   "peakDb": -16.1,
+   "kbps": 48,
+   "bytes": 8489,
+   "medianPitchHz": 290,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "백성을 위하여!",
+    "finalSmall": "백성을 위하여"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 27.94
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sejong_goal.mp3",
+   "gamePath": "assets/audio/voice/sejong_goal.mp3",
+   "heroId": "sejong",
+   "kind": "goal",
+   "line": "온 백성과 나눌 기쁨이로다!",
+   "subtitle": "온 백성과 나눌 기쁨이로다!",
+   "prompt": "온 백성과 나눌 기쁨이로다!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "30fc8796-ceb6-4a66-b3a7-4a145ef7f346",
+    "voice_style": "Korean king in his forties. Warm, clear, bright baritone of a scholar, generous and firm. Open joyful proclamation to a full courtyard, fast and glowing. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout from a king: warm, round, full chest voice in a middle-low register, powerful but never high, thin or strained, not narration.",
+    "speech_rate": 25,
+    "pitch_rate": -1
+   },
+   "job": "83c6fffd-a8a5-411d-87fa-90ce5d79747c",
+   "credits": 0.08,
+   "ledger": "L0339",
+   "take": 139,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/139.wav",
+   "why": "Takes 136 and 137 were 3.1 and 2.75 s; at speed 25 this one fits, and it matches his other lines better than take 138.",
+   "otherTakes": [
+    {
+     "take": 130,
+     "job": "f9c3b928-0bbd-4bd2-bd29-6053c2533f22",
+     "credits": 0.08,
+     "ledger": "L0310",
+     "speechRate": 0,
+     "pitchRate": 1
+    },
+    {
+     "take": 131,
+     "job": "72929cf7-87fa-4fdd-a843-8ad42bbb501c",
+     "credits": 0.08,
+     "ledger": "L0310",
+     "speechRate": 0,
+     "pitchRate": 1
+    },
+    {
+     "take": 136,
+     "job": "a0f2ce33-5f0e-4473-b502-3015dabbc790",
+     "credits": 0.08,
+     "ledger": "L0336",
+     "speechRate": 0,
+     "pitchRate": -2
+    },
+    {
+     "take": 137,
+     "job": "0d47bae9-b01e-4a57-a381-fc84ecae4898",
+     "credits": 0.08,
+     "ledger": "L0336",
+     "speechRate": 0,
+     "pitchRate": -2
+    },
+    {
+     "take": 138,
+     "job": "ed8f17fd-2f45-4fc8-8fe5-e41d0f0de92a",
+     "credits": 0.08,
+     "ledger": "L0339",
+     "speechRate": 25,
+     "pitchRate": -1
+    }
+   ],
+   "sec": 2.137,
+   "limitSec": 2.5,
+   "lufsM": -25.5,
+   "peakDb": -15.9,
+   "kbps": 48,
+   "bytes": 13191,
+   "medianPitchHz": 290,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": null,
+    "finalSmall": "온 백성과 나눌 기쁨이로다."
+   },
+   "status": "check by ear",
+   "ear": "Recorded one pitch step higher (-1) than his other three lines (-2) and faster.",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 29.87
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sejong_hit.mp3",
+   "gamePath": "assets/audio/voice/sejong_hit.mp3",
+   "heroId": "sejong",
+   "kind": "hit",
+   "line": "방심하였구나!",
+   "subtitle": "방심하였구나!",
+   "prompt": "방심하였구나!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "30fc8796-ceb6-4a66-b3a7-4a145ef7f346",
+    "voice_style": "Korean king in his forties. Warm, clear, bright baritone of a scholar, generous and firm. Surprised exclamation, composed again right away. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout from a king: warm, round, full chest voice in a middle-low register, powerful but never high, thin or strained, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -2
+   },
+   "job": "c812a4de-ab87-4ec8-a3e0-9c260511cb70",
+   "credits": 0.08,
+   "ledger": "L0337",
+   "take": 147,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/147.wav",
+   "why": "Both low takes were right; this one lies closer to his other lines.",
+   "otherTakes": [
+    {
+     "take": 140,
+     "job": "2163d1ac-2493-447f-89b5-fa74c28797dc",
+     "credits": 0.08,
+     "ledger": "L0311",
+     "speechRate": 10,
+     "pitchRate": 1
+    },
+    {
+     "take": 141,
+     "job": "4c9fc108-09d4-4379-9a8e-673db32979fe",
+     "credits": 0.08,
+     "ledger": "L0311",
+     "speechRate": 10,
+     "pitchRate": 1
+    },
+    {
+     "take": 146,
+     "job": "5038c17c-9bf6-4238-a3f6-e7b2c0029bbb",
+     "credits": 0.08,
+     "ledger": "L0337",
+     "speechRate": 0,
+     "pitchRate": -2
+    }
+   ],
+   "sec": 1.297,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -15.4,
+   "kbps": 48,
+   "bytes": 8175,
+   "medianPitchHz": 331,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": null,
+    "finalSmall": "방심하였구나!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 32.61
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_hunmin_28.mp3",
+   "gamePath": "assets/audio/voice/sp_hunmin_28.mp3",
+   "heroId": "sejong",
+   "kind": "shot",
+   "specialId": "hunmin_28",
+   "line": "스물여덟 자를 만드노니!",
+   "subtitle": "스물여덟 자를 만드노니!",
+   "prompt": "스물여덟 자를 만드노니!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "30fc8796-ceb6-4a66-b3a7-4a145ef7f346",
+    "voice_style": "Korean king in his forties. Warm, clear, bright baritone of a scholar, generous and firm. Mighty ceremonial finishing-move call, each word struck like a drum, growing to a loud end. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout from a king: warm, round, full chest voice in a middle-low register, powerful but never high, thin or strained, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -2
+   },
+   "job": "8f40b2b0-8cc1-42a4-918d-c36aa0348d4c",
+   "credits": 0.08,
+   "ledger": "L0338",
+   "take": 156,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/156.wav",
+   "why": "Both low takes were right; this one lies closer to his other lines.",
+   "otherTakes": [
+    {
+     "take": 150,
+     "job": "dab8966c-215c-4d98-9fbf-7ec84962c70a",
+     "credits": 0.08,
+     "ledger": "L0312",
+     "speechRate": 0,
+     "pitchRate": 1
+    },
+    {
+     "take": 151,
+     "job": "7b304317-3fa8-4bd6-956e-3846dded9f04",
+     "credits": 0.08,
+     "ledger": "L0312",
+     "speechRate": 0,
+     "pitchRate": 1
+    },
+    {
+     "take": 157,
+     "job": "8e06be7a-c713-4b57-a6f4-d6702df8d65b",
+     "credits": 0.08,
+     "ledger": "L0338",
+     "speechRate": 0,
+     "pitchRate": -2
+    }
+   ],
+   "sec": 1.991,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -14.1,
+   "kbps": 48,
+   "bytes": 12407,
+   "medianPitchHz": 244,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": null,
+    "finalSmall": "28자를 만드노니."
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 34.51
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/seondeok_shout.mp3",
+   "gamePath": "assets/audio/voice/seondeok_shout.mp3",
+   "heroId": "seondeok",
+   "kind": "shout",
+   "line": "별빛을 따르라!",
+   "subtitle": "별빛을 따르라!",
+   "prompt": "별빛을 따르라!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "3811e986-0891-47cf-a1f5-78a1d62a547a",
+    "voice_style": "Korean queen in her forties. Serene, clear, mature voice with dignity and a bright steel edge, never girlish. Clear royal command carried upward at full voice. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "1ce30d67-78ec-4a91-a011-7ab2b17854f0",
+   "credits": 0.08,
+   "ledger": "L0286",
+   "take": 160,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/160.wav",
+   "why": "Take 161 was 1.75 s and misheard.",
+   "otherTakes": [
+    {
+     "take": 161,
+     "job": "c5046170-0820-47c6-908a-f9aea1da37e0",
+     "credits": 0.08,
+     "ledger": "L0286",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.472,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -16.5,
+   "kbps": 48,
+   "bytes": 9272,
+   "medianPitchHz": 459,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "별빛을 따르라!",
+    "finalSmall": "별빛을 따르라!"
+   },
+   "status": "check by ear",
+   "ear": "Highest line of the Korean team (median 459 Hz, peaks near 570).",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 37.1
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/seondeok_goal.mp3",
+   "gamePath": "assets/audio/voice/seondeok_goal.mp3",
+   "heroId": "seondeok",
+   "kind": "goal",
+   "line": "하늘이 알려 준 골이니라!",
+   "subtitle": "하늘이 알려 준 골이니라!",
+   "prompt": "하늘이 알려 준 골이니라!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "3811e986-0891-47cf-a1f5-78a1d62a547a",
+    "voice_style": "Korean queen in her forties. Serene, clear, mature voice with dignity and a bright steel edge, never girlish. Certain, radiant victory call with a small smile, strong projection. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 5,
+    "pitch_rate": 0
+   },
+   "job": "54b91177-ffa3-431c-a0cc-83766c1224a2",
+   "credits": 0.08,
+   "ledger": "L0333",
+   "take": 172,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/172.wav",
+   "why": "The only one of four takes in which the large model heard the last word correctly.",
+   "otherTakes": [
+    {
+     "take": 170,
+     "job": "92c76e43-0d44-4a3d-b4c5-3c6ad3a1f30e",
+     "credits": 0.08,
+     "ledger": "L0313",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 171,
+     "job": "7a8ecadd-d505-4e8f-9b53-fa56b239115d",
+     "credits": 0.08,
+     "ledger": "L0313",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 173,
+     "job": "93875d36-211e-46bd-8f2f-1baf7df71972",
+     "credits": 0.08,
+     "ledger": "L0333",
+     "speechRate": 5,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.896,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -14.3,
+   "kbps": 48,
+   "bytes": 11780,
+   "medianPitchHz": 383,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "하늘이 알려준 골이니라.",
+    "finalSmall": "하늘이 알려준 꼬린이라"
+   },
+   "status": "check by ear",
+   "ear": "The small model misheard the last word on the finished file.",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 39.17
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/seondeok_hit.mp3",
+   "gamePath": "assets/audio/voice/seondeok_hit.mp3",
+   "heroId": "seondeok",
+   "kind": "hit",
+   "line": "별이 흔들렸네!",
+   "subtitle": "별이 흔들렸네!",
+   "prompt": "별이 흔들렸네!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "3811e986-0891-47cf-a1f5-78a1d62a547a",
+    "voice_style": "Korean queen in her forties. Serene, clear, mature voice with dignity and a bright steel edge, never girlish. Startled exclamation, dignity kept. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": 0
+   },
+   "job": "269de512-8df5-43ac-ab3d-00b470c94931",
+   "credits": 0.08,
+   "ledger": "L0314",
+   "take": 180,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/180.wav",
+   "why": "Both right; lower (390 against 420 Hz) and shorter.",
+   "otherTakes": [
+    {
+     "take": 181,
+     "job": "03d008f2-ed11-4024-8ece-925747ae12b7",
+     "credits": 0.08,
+     "ledger": "L0314",
+     "speechRate": 10,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.182,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -15.1,
+   "kbps": 48,
+   "bytes": 7548,
+   "medianPitchHz": 390,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "별이 흔들렸네.",
+    "finalSmall": "별이 흔들렸네!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 41.66
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_cheomseongdae_meteor.mp3",
+   "gamePath": "assets/audio/voice/sp_cheomseongdae_meteor.mp3",
+   "heroId": "seondeok",
+   "kind": "shot",
+   "specialId": "cheomseongdae_meteor",
+   "line": "별똥별이여, 길을 밝혀라!",
+   "subtitle": "별똥별이여, 길을 밝혀라!",
+   "prompt": "별똥별이여, 길을 밝혀라!",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "3811e986-0891-47cf-a1f5-78a1d62a547a",
+    "voice_style": "Korean queen in her forties. Serene, clear, mature voice with dignity and a bright steel edge, never girlish. Finishing-move incantation: starts intense and low, bursts open into a powerful call on the last word. Native Korean pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "f712fcc2-5251-48ff-b721-a471e0ec3738",
+   "credits": 0.08,
+   "ledger": "L0315",
+   "take": 191,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/191.wav",
+   "why": "Both right; this one is slightly shorter. Pause cut from 0.26 to 0.18 s.",
+   "otherTakes": [
+    {
+     "take": 190,
+     "job": "635807ba-dd68-41c3-b731-b34a997908c8",
+     "credits": 0.08,
+     "ledger": "L0315",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 2.35,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -15.6,
+   "kbps": 48,
+   "bytes": 14445,
+   "medianPitchHz": 347,
+   "pausesShortened": [
+    [
+     1.01,
+     0.264,
+     0.18
+    ]
+   ],
+   "heard": {
+    "rawTurbo": "별똥별이여, 길을 밝혀라!",
+    "finalSmall": "별똥별이요. 길을 밝혀라!"
+   },
+   "status": "check by ear",
+   "ear": "2.35 s, the longest file (limit 2.5).",
+   "preview": {
+    "file": "voices_kor.mp3",
+    "at": 43.45
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/charlemagne_shout.mp3",
+   "gamePath": "assets/audio/voice/charlemagne_shout.mp3",
+   "heroId": "charlemagne",
+   "kind": "shout",
+   "line": "Levez les boucliers !",
+   "subtitle": "방패를 들라!",
+   "prompt": "Levez les boucliers !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "d9d5c263-f84e-4752-97b5-3750fcc6fd2f",
+    "voice_style": "Old French king in his sixties. Huge, fatherly, bell-like bass voice that fills a stone hall. Hall-filling battle order, booming. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "22a98774-d0b2-43de-bd06-9b71a14d7c90",
+   "credits": 0.16,
+   "ledger": "L0287",
+   "take": 200,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/200.wav",
+   "why": "First-round take: right and already lower than most (266 Hz), so no new take was bought; spectral centre lower than take 201.",
+   "otherTakes": [
+    {
+     "take": 201,
+     "job": "d766bc11-1122-4680-916f-ba1bdf4d7ec4",
+     "credits": 0.16,
+     "ledger": "L0287",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.352,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -15.7,
+   "kbps": 48,
+   "bytes": 8489,
+   "medianPitchHz": 266,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Levez les boucliers!",
+    "finalSmall": "Levez les boucliers !"
+   },
+   "status": "check by ear",
+   "ear": "Wanted as a bass; his shout and goal lie near 265 Hz.",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 0.3
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/charlemagne_goal.mp3",
+   "gamePath": "assets/audio/voice/charlemagne_goal.mp3",
+   "heroId": "charlemagne",
+   "kind": "goal",
+   "line": "Le royaume tient bon !",
+   "subtitle": "왕국이 든든하구나!",
+   "prompt": "Le royaume tient bon !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "d9d5c263-f84e-4752-97b5-3750fcc6fd2f",
+    "voice_style": "Old French king in his sixties. Huge, fatherly, bell-like bass voice that fills a stone hall. Hearty booming victory cry of a proud grandfather king. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "5ec41447-7900-44f5-8019-c788754722f1",
+   "credits": 0.16,
+   "ledger": "L0316",
+   "take": 211,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/211.wav",
+   "why": "Both right; lower peak against the average level, lower spectral centre, a little shorter.",
+   "otherTakes": [
+    {
+     "take": 210,
+     "job": "f4fa13b2-c435-4b4d-b974-aaf354ea2364",
+     "credits": 0.16,
+     "ledger": "L0316",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.591,
+   "limitSec": 2.5,
+   "lufsM": -25.9,
+   "peakDb": -13.8,
+   "kbps": 48,
+   "bytes": 9899,
+   "medianPitchHz": 270,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Le Royaume tient bon !",
+    "finalSmall": "Le royaume tient bon !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 2.25
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/charlemagne_hit.mp3",
+   "gamePath": "assets/audio/voice/charlemagne_hit.mp3",
+   "heroId": "charlemagne",
+   "kind": "hit",
+   "line": "À mon âge, vraiment !",
+   "subtitle": "이 나이에 이런!",
+   "prompt": "À mon âge, vraiment !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "d9d5c263-f84e-4752-97b5-3750fcc6fd2f",
+    "voice_style": "Old French king in his sixties. Huge, fatherly, bell-like bass voice that fills a stone hall. Loud humorous grumble, indignant. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game battle roar from the chest, loud but low-pitched, heavy and deep, never high or thin, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": 0
+   },
+   "job": "28300cc4-30d3-4793-8be5-310d718eb29c",
+   "credits": 0.16,
+   "ledger": "L0317",
+   "take": 221,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/221.wav",
+   "why": "Both right; shorter (1.23 against 1.46 s spoken).",
+   "otherTakes": [
+    {
+     "take": 220,
+     "job": "019fdb50-32ca-4d31-b0e4-8ed8f8ab14d1",
+     "credits": 0.16,
+     "ledger": "L0317",
+     "speechRate": 10,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.292,
+   "limitSec": 1.5,
+   "lufsM": -25.6,
+   "peakDb": -12.7,
+   "kbps": 48,
+   "bytes": 8175,
+   "medianPitchHz": 195,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "À mon âge, vraiment.",
+    "finalSmall": "À mon âge, vraiment !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 4.44
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/roland_shout.mp3",
+   "gamePath": "assets/audio/voice/roland_shout.mp3",
+   "heroId": "roland",
+   "kind": "shout",
+   "line": "Durandal, frappe !",
+   "subtitle": "뒤랑달, 내리쳐라!",
+   "prompt": "Durandal, frappe !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "472a562a-4c33-5114-8210-d6ffa1e4e2c5",
+    "voice_style": "Young French knight in his twenties. Ardent, noble, ringing voice burning with loyalty. Calls his sword by name like a thunderbolt, hard explosive finish. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "fd167356-f92b-44cb-9de8-e99425d3d4ce",
+   "credits": 0.16,
+   "ledger": "L0288",
+   "take": 230,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/230.wav",
+   "why": "Take 231 was misheard; this one was right with the large model.",
+   "otherTakes": [
+    {
+     "take": 231,
+     "job": "37a376a0-e3dd-455f-9c25-9e63b2365155",
+     "credits": 0.16,
+     "ledger": "L0288",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.053,
+   "limitSec": 1.5,
+   "lufsM": -25.9,
+   "peakDb": -13.1,
+   "kbps": 48,
+   "bytes": 6765,
+   "medianPitchHz": 272,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Durandal frappe !",
+    "finalSmall": "Du Randall, frappe!"
+   },
+   "status": "check by ear",
+   "ear": "The sword name is rare; the small model did not know it.",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 6.34
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/roland_goal.mp3",
+   "gamePath": "assets/audio/voice/roland_goal.mp3",
+   "heroId": "roland",
+   "kind": "goal",
+   "line": "Sire, ce but est pour vous !",
+   "subtitle": "폐하, 이 골을 바칩니다!",
+   "prompt": "Sire, ce but est pour vous !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "472a562a-4c33-5114-8210-d6ffa1e4e2c5",
+    "voice_style": "Young French knight in his twenties. Ardent, noble, ringing voice burning with loyalty. Glowing loyal victory cry, full voice. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "00324a55-fb4e-423d-8322-61e4d9bbf418",
+   "credits": 0.16,
+   "ledger": "L0318",
+   "take": 240,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/240.wav",
+   "why": "Same words in both; take 241 has a peak 2.5 dB higher at the same loudness. Pause cut from 0.35 to 0.18 s.",
+   "otherTakes": [
+    {
+     "take": 241,
+     "job": "310e34a5-dc6f-4506-accc-9e16d7b2d650",
+     "credits": 0.16,
+     "ledger": "L0318",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.881,
+   "limitSec": 2.5,
+   "lufsM": -25.6,
+   "peakDb": -12.5,
+   "kbps": 48,
+   "bytes": 11623,
+   "medianPitchHz": 261,
+   "pausesShortened": [
+    [
+     0.53,
+     0.349,
+     0.18
+    ]
+   ],
+   "heard": {
+    "rawTurbo": "Sire, ce but est pour vous!",
+    "finalSmall": "Cyr, ce but est pour vous !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 7.99
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/roland_hit.mp3",
+   "gamePath": "assets/audio/voice/roland_hit.mp3",
+   "heroId": "roland",
+   "kind": "hit",
+   "line": "Pas encore le cor !",
+   "subtitle": "나팔은 아직이다!",
+   "prompt": "Pas encore le cor !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "472a562a-4c33-5114-8210-d6ffa1e4e2c5",
+    "voice_style": "Young French knight in his twenties. Ardent, noble, ringing voice burning with loyalty. Stubborn defiant bark, short of breath but unbroken. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": 0
+   },
+   "job": "21a0fa95-b7f8-4f8f-adfe-052c27cd62a7",
+   "credits": 0.16,
+   "ledger": "L0319",
+   "take": 250,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/250.wav",
+   "why": "Both came back as \"corps\", which sounds the same as \"cor\", so the words are right; this one has no inner pauses.",
+   "otherTakes": [
+    {
+     "take": 251,
+     "job": "1da12302-168d-4f13-80f5-77187366b502",
+     "credits": 0.16,
+     "ledger": "L0319",
+     "speechRate": 10,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.258,
+   "limitSec": 1.5,
+   "lufsM": -25.5,
+   "peakDb": -11.9,
+   "kbps": 48,
+   "bytes": 8018,
+   "medianPitchHz": 328,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Pas encore le corps !",
+    "finalSmall": "pas encore le corps"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 10.47
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_rolands_breach.mp3",
+   "gamePath": "assets/audio/voice/sp_rolands_breach.mp3",
+   "heroId": "roland",
+   "kind": "shot",
+   "specialId": "rolands_breach",
+   "line": "Je fends la montagne !",
+   "subtitle": "산도 둘로 가른다!",
+   "prompt": "Je fends la montagne !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "472a562a-4c33-5114-8210-d6ffa1e4e2c5",
+    "voice_style": "Young French knight in his twenties. Ardent, noble, ringing voice burning with loyalty. Heroic finishing-move cry, one long rising line that lands like a sword blow. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "855aa463-994f-488f-95b3-f735c3983e1a",
+   "credits": 0.16,
+   "ledger": "L0320",
+   "take": 260,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/260.wav",
+   "why": "Both right; this one is shorter (1.42 against 1.55 s spoken).",
+   "otherTakes": [
+    {
+     "take": 261,
+     "job": "14303118-a6bd-4899-a27c-dd09057cd1b8",
+     "credits": 0.16,
+     "ledger": "L0320",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.467,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -10.7,
+   "kbps": 48,
+   "bytes": 9272,
+   "medianPitchHz": 297,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Je fends la montagne!",
+    "finalSmall": "Je fends la montagne !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 12.33
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/jeanne_darc_shout.mp3",
+   "gamePath": "assets/audio/voice/jeanne_darc_shout.mp3",
+   "heroId": "jeanne_darc",
+   "kind": "shout",
+   "line": "En avant, sans peur !",
+   "subtitle": "두려움 없이 앞으로!",
+   "prompt": "En avant, sans peur !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "c25f78a0-714e-42af-8da3-a399cef94968",
+    "voice_style": "French soldier girl, eighteen years old, leading from the front. Pure, brave, sincere, strong clear voice; honest and firm, not cute, not breathy. Leading the charge, bright fearless battle cry at full voice. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "1bc92f33-38d0-455f-b743-9fd64c115ef5",
+   "credits": 0.16,
+   "ledger": "L0289",
+   "take": 271,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/271.wav",
+   "why": "384 against 535 Hz, wanted brave and not shrill; take 270 was also heard as \"avance\".",
+   "otherTakes": [
+    {
+     "take": 270,
+     "job": "6f98b8d8-5b91-47bd-8abf-d917c2126c3b",
+     "credits": 0.16,
+     "ledger": "L0289",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.402,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -15.3,
+   "kbps": 48,
+   "bytes": 8802,
+   "medianPitchHz": 384,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "En avant, sans peur!",
+    "finalSmall": "En avance, sans peur !"
+   },
+   "status": "check by ear",
+   "ear": "The small model heard \"avance\" for \"avant\" on the finished file; the large model was right.",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 14.39
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/jeanne_darc_goal.mp3",
+   "gamePath": "assets/audio/voice/jeanne_darc_goal.mp3",
+   "heroId": "jeanne_darc",
+   "kind": "goal",
+   "line": "C'est notre courage à tous !",
+   "subtitle": "모두의 용기 덕분이에요!",
+   "prompt": "C'est notre courage à tous !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "c25f78a0-714e-42af-8da3-a399cef94968",
+    "voice_style": "French soldier girl, eighteen years old, leading from the front. Pure, brave, sincere, strong clear voice; honest and firm, not cute, not breathy. Grateful triumphant cry, voice full of heart. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "785efac5-aa6a-4993-b991-93f123e50879",
+   "credits": 0.16,
+   "ledger": "L0321",
+   "take": 281,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/281.wav",
+   "why": "Both right; lower (371 against 394 Hz), lower spectral centre, shorter.",
+   "otherTakes": [
+    {
+     "take": 280,
+     "job": "080d41e0-b8de-4700-a978-d1c99d270e33",
+     "credits": 0.16,
+     "ledger": "L0321",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.691,
+   "limitSec": 2.5,
+   "lufsM": -25.5,
+   "peakDb": -14.1,
+   "kbps": 48,
+   "bytes": 10526,
+   "medianPitchHz": 371,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "C'est notre courage à tous!",
+    "finalSmall": "C'est notre courage à tous !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 16.4
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/jeanne_darc_hit.mp3",
+   "gamePath": "assets/audio/voice/jeanne_darc_hit.mp3",
+   "heroId": "jeanne_darc",
+   "kind": "hit",
+   "line": "Je me relève !",
+   "subtitle": "다시 일어설게요!",
+   "prompt": "Je me relève !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "c25f78a0-714e-42af-8da3-a399cef94968",
+    "voice_style": "French soldier girl, eighteen years old, leading from the front. Pure, brave, sincere, strong clear voice; honest and firm, not cute, not breathy. Determined, getting back up, strong resolve. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": 0
+   },
+   "job": "4314939b-2800-4a60-b9f1-292823142f17",
+   "credits": 0.08,
+   "ledger": "L0322",
+   "take": 291,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/291.wav",
+   "why": "Both right; 394 against 514 Hz, wanted brave and not shrill.",
+   "otherTakes": [
+    {
+     "take": 290,
+     "job": "0970b98e-c03b-4ad8-ac3f-95fcaf001d86",
+     "credits": 0.08,
+     "ledger": "L0322",
+     "speechRate": 10,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 0.958,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -14.9,
+   "kbps": 48,
+   "bytes": 6138,
+   "medianPitchHz": 394,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Je me relève!",
+    "finalSmall": "Je me relève !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 18.69
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_orleans_dawn.mp3",
+   "gamePath": "assets/audio/voice/sp_orleans_dawn.mp3",
+   "heroId": "jeanne_darc",
+   "kind": "shot",
+   "specialId": "orleans_dawn",
+   "line": "L'aube chasse la nuit !",
+   "subtitle": "새벽이 밤을 몰아내요!",
+   "prompt": "L'aube chasse la nuit !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "c25f78a0-714e-42af-8da3-a399cef94968",
+    "voice_style": "French soldier girl, eighteen years old, leading from the front. Pure, brave, sincere, strong clear voice; honest and firm, not cute, not breathy. Finishing-move cry of hope growing louder word by word to a powerful end. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 0
+   },
+   "job": "fbe7ffdf-9f8f-4abb-8a94-a9416881b529",
+   "credits": 0.16,
+   "ledger": "L0323",
+   "take": 300,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/300.wav",
+   "why": "Both right; 394 against 484 Hz, wanted brave and not shrill.",
+   "otherTakes": [
+    {
+     "take": 301,
+     "job": "6520f1a6-795c-4091-94ce-339258afa19d",
+     "credits": 0.16,
+     "ledger": "L0323",
+     "speechRate": 0,
+     "pitchRate": 0
+    }
+   ],
+   "sec": 1.382,
+   "limitSec": 2.5,
+   "lufsM": -25.5,
+   "peakDb": -12.9,
+   "kbps": 48,
+   "bytes": 8645,
+   "medianPitchHz": 394,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "L'aube chasse la nuit!",
+    "finalSmall": "L'aube chasse la nuit !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 20.25
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/napoleon_shout.mp3",
+   "gamePath": "assets/audio/voice/napoleon_shout.mp3",
+   "heroId": "napoleon",
+   "kind": "shout",
+   "line": "À l'attaque !",
+   "subtitle": "총공격이다!",
+   "prompt": "À l'attaque !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "04e867c7-9e41-5cff-80d3-5284e74d7bd1",
+    "voice_style": "French general in his thirties. Clipped, brilliant, razor-sharp commanding voice with absolute certainty and hard consonants. Snapped attack order, instant, explosive. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -3
+   },
+   "job": "adab8c7e-2927-4b61-99e0-a7c34cab20d2",
+   "credits": 0.08,
+   "ledger": "L0304",
+   "take": 314,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/314.wav",
+   "why": "Lowest of four takes (254 Hz against 283-313) and right.",
+   "otherTakes": [
+    {
+     "take": 310,
+     "job": "4f134315-cc91-4c87-b369-ad7a7e044c72",
+     "credits": 0.08,
+     "ledger": "L0290",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 311,
+     "job": "a3cb2ba5-c264-428b-94ee-a3c082b0a4b5",
+     "credits": 0.08,
+     "ledger": "L0290",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 312,
+     "job": "7d7d3873-0eb1-474c-a5d0-3cd8a6b7a3a0",
+     "credits": 0.08,
+     "ledger": "L0294",
+     "speechRate": 0,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 0.854,
+   "limitSec": 1.5,
+   "lufsM": -25.9,
+   "peakDb": -14.2,
+   "kbps": 48,
+   "bytes": 5511,
+   "medianPitchHz": 254,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "À l'attaque!",
+    "finalSmall": "à l'attaque"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 22.23
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/napoleon_goal.mp3",
+   "gamePath": "assets/audio/voice/napoleon_goal.mp3",
+   "heroId": "napoleon",
+   "kind": "goal",
+   "line": "La victoire aux plus tenaces !",
+   "subtitle": "승리는 가장 끈질긴 자의 것!",
+   "prompt": "La victoire aux plus tenaces !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "04e867c7-9e41-5cff-80d3-5284e74d7bd1",
+    "voice_style": "French general in his thirties. Clipped, brilliant, razor-sharp commanding voice with absolute certainty and hard consonants. Cool imperious triumph, loud and proud. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -3
+   },
+   "job": "284aec84-bd08-410a-bc85-d4b2109e9bf5",
+   "credits": 0.16,
+   "ledger": "L0324",
+   "take": 320,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/320.wav",
+   "why": "Both right; shorter (1.60 against 1.78 s spoken).",
+   "otherTakes": [
+    {
+     "take": 321,
+     "job": "22a3ad98-44a1-42ae-98b0-4084b4610d60",
+     "credits": 0.16,
+     "ledger": "L0324",
+     "speechRate": 0,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 1.656,
+   "limitSec": 2.5,
+   "lufsM": -25.9,
+   "peakDb": -14.9,
+   "kbps": 48,
+   "bytes": 10370,
+   "medianPitchHz": 234,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "La victoire aux plus tenaces !",
+    "finalSmall": "La victoire au plus tenace !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 23.68
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/napoleon_hit.mp3",
+   "gamePath": "assets/audio/voice/napoleon_hit.mp3",
+   "heroId": "napoleon",
+   "kind": "hit",
+   "line": "Changeons de plan !",
+   "subtitle": "작전을 바꾼다!",
+   "prompt": "Changeons de plan !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "04e867c7-9e41-5cff-80d3-5284e74d7bd1",
+    "voice_style": "French general in his thirties. Clipped, brilliant, razor-sharp commanding voice with absolute certainty and hard consonants. Irritated sharp bark, already thinking ahead. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": -3
+   },
+   "job": "adeacc91-af99-4d4c-b762-17cfacfb8ddc",
+   "credits": 0.16,
+   "ledger": "L0325",
+   "take": 330,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/330.wav",
+   "why": "Both right with the large model; shorter, and the pitch (208 Hz) is nearer to his other lines than 150.",
+   "otherTakes": [
+    {
+     "take": 331,
+     "job": "287057b2-d193-44ec-93c4-2712a7850e12",
+     "credits": 0.16,
+     "ledger": "L0325",
+     "speechRate": 10,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 0.994,
+   "limitSec": 1.5,
+   "lufsM": -25.5,
+   "peakDb": -14.0,
+   "kbps": 48,
+   "bytes": 6451,
+   "medianPitchHz": 208,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Changeons de plan.",
+    "finalSmall": "S'enjouent de plat !"
+   },
+   "status": "check by ear",
+   "ear": "The small model did not understand the finished file; the large model was right on the raw take.",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 25.94
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_toulon_cannonade.mp3",
+   "gamePath": "assets/audio/voice/sp_toulon_cannonade.mp3",
+   "heroId": "napoleon",
+   "kind": "shot",
+   "specialId": "toulon_cannonade",
+   "line": "Pointez, feu !",
+   "subtitle": "조준하라, 발사!",
+   "prompt": "Pointez, feu !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "04e867c7-9e41-5cff-80d3-5284e74d7bd1",
+    "voice_style": "French general in his thirties. Clipped, brilliant, razor-sharp commanding voice with absolute certainty and hard consonants. Gun drill: tense clipped first word, then an explosive fire order. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -3
+   },
+   "job": "577abbeb-2af8-4e6d-8de6-7383d02c3a95",
+   "credits": 0.08,
+   "ledger": "L0326",
+   "take": 340,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/340.wav",
+   "why": "Both right; shorter, and the pitch (239 Hz) is nearer to his other lines than 164. Pause cut from 0.28 to 0.18 s.",
+   "otherTakes": [
+    {
+     "take": 341,
+     "job": "54aa3dc8-b10b-423d-ad98-1f2414a975d5",
+     "credits": 0.08,
+     "ledger": "L0326",
+     "speechRate": 0,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 1.273,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -14.9,
+   "kbps": 48,
+   "bytes": 8018,
+   "medianPitchHz": 239,
+   "pausesShortened": [
+    [
+     0.64,
+     0.284,
+     0.18
+    ]
+   ],
+   "heard": {
+    "rawTurbo": "Pointez feu !",
+    "finalSmall": "pointez feu!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 27.53
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_emperors_battery.mp3",
+   "gamePath": "assets/audio/voice/sp_emperors_battery.mp3",
+   "heroId": "napoleon",
+   "kind": "ultimate",
+   "specialId": "emperors_battery",
+   "line": "Impossible n'est pas français !",
+   "subtitle": "불가능은 프랑스어가 아니다!",
+   "prompt": "Impossible n'est pas français !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "04e867c7-9e41-5cff-80d3-5284e74d7bd1",
+    "voice_style": "French general in his thirties. Clipped, brilliant, razor-sharp commanding voice with absolute certainty and hard consonants. Grand finishing-move declaration, slow burn on the first word, then full imperial pride, thunderous end. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": -3
+   },
+   "job": "25506811-1f3c-4ba0-8cb1-cacf7bc6f1c0",
+   "credits": 0.24,
+   "ledger": "L0327",
+   "take": 350,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/350.wav",
+   "why": "Both right; shorter (1.56 against 1.81 s spoken).",
+   "otherTakes": [
+    {
+     "take": 351,
+     "job": "a80c8750-2c9b-4d54-b176-8e24f39b10e4",
+     "credits": 0.24,
+     "ledger": "L0327",
+     "speechRate": 0,
+     "pitchRate": -3
+    }
+   ],
+   "sec": 1.603,
+   "limitSec": 2.5,
+   "lufsM": -26.0,
+   "peakDb": -14.8,
+   "kbps": 48,
+   "bytes": 10056,
+   "medianPitchHz": 212,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Impossible n'est pas français !",
+    "finalSmall": "Impossible, n'est pas français !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 29.4
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/dartagnan_shout.mp3",
+   "gamePath": "assets/audio/voice/dartagnan_shout.mp3",
+   "heroId": "dartagnan",
+   "kind": "shout",
+   "line": "En garde !",
+   "subtitle": "앙 가르드!",
+   "prompt": "En garde !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "f1e8226e-2248-4d5f-b43c-0a79e9949dbf",
+    "voice_style": "French musketeer in his twenties. Swaggering, witty, agile voice with a grin, very high energy. Fencing challenge with playful bite, explosive. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 2
+   },
+   "job": "9a58dd84-f1c4-4209-955a-d244adfe928d",
+   "credits": 0.08,
+   "ledger": "L0295",
+   "take": 362,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/362.wav",
+   "why": "Pitch +2 was chosen in the second round for a younger voice; takes 362 and 364 were both right and almost equal, 362 is nearer in pitch to his other lines.",
+   "otherTakes": [
+    {
+     "take": 360,
+     "job": "69b14139-e026-4137-8142-895de730303e",
+     "credits": 0.08,
+     "ledger": "L0291",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 361,
+     "job": "065ac896-61b4-4f92-b390-421dae203090",
+     "credits": 0.08,
+     "ledger": "L0291",
+     "speechRate": 0,
+     "pitchRate": 0
+    },
+    {
+     "take": 364,
+     "job": "5a222b43-7eda-4577-b539-57985d375343",
+     "credits": 0.08,
+     "ledger": "L0332",
+     "speechRate": 0,
+     "pitchRate": 2
+    }
+   ],
+   "sec": 0.928,
+   "limitSec": 1.5,
+   "lufsM": -25.5,
+   "peakDb": -14.6,
+   "kbps": 48,
+   "bytes": 5981,
+   "medianPitchHz": 325,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "En garde!",
+    "finalSmall": "En garde!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 31.61
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/dartagnan_goal.mp3",
+   "gamePath": "assets/audio/voice/dartagnan_goal.mp3",
+   "heroId": "dartagnan",
+   "kind": "goal",
+   "line": "Touché, un point pour moi !",
+   "subtitle": "투셰, 한 점 따냈소!",
+   "prompt": "Touché, un point pour moi !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "f1e8226e-2248-4d5f-b43c-0a79e9949dbf",
+    "voice_style": "French musketeer in his twenties. Swaggering, witty, agile voice with a grin, very high energy. Flamboyant victory cry, a bow in the voice, quick. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 0,
+    "pitch_rate": 2
+   },
+   "job": "a6be4e79-d4d5-476a-8180-90d1b006ee8d",
+   "credits": 0.16,
+   "ledger": "L0328",
+   "take": 371,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/371.wav",
+   "why": "Both right; shorter than take 370. Pause cut from 0.30 to 0.18 s.",
+   "otherTakes": [
+    {
+     "take": 370,
+     "job": "2c3ec6a3-c325-4b0b-8fbe-5e1492d9e31b",
+     "credits": 0.16,
+     "ledger": "L0328",
+     "speechRate": 0,
+     "pitchRate": 2
+    }
+   ],
+   "sec": 1.676,
+   "limitSec": 2.5,
+   "lufsM": -25.6,
+   "peakDb": -12.7,
+   "kbps": 48,
+   "bytes": 10526,
+   "medianPitchHz": 301,
+   "pausesShortened": [
+    [
+     0.49,
+     0.299,
+     0.18
+    ]
+   ],
+   "heard": {
+    "rawTurbo": "Touché ! Un point pour moi !",
+    "finalSmall": "Touché! Un point pour moi!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 33.14
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/dartagnan_hit.mp3",
+   "gamePath": "assets/audio/voice/dartagnan_hit.mp3",
+   "heroId": "dartagnan",
+   "kind": "hit",
+   "line": "Oh, mon chapeau !",
+   "subtitle": "모자가 구겨졌소!",
+   "prompt": "Oh, mon chapeau !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "f1e8226e-2248-4d5f-b43c-0a79e9949dbf",
+    "voice_style": "French musketeer in his twenties. Swaggering, witty, agile voice with a grin, very high energy. Mock-tragic outcry over his hat, comic. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 10,
+    "pitch_rate": 2
+   },
+   "job": "9380d482-06d3-4df7-a9aa-63f047d92528",
+   "credits": 0.16,
+   "ledger": "L0329",
+   "take": 380,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/380.wav",
+   "why": "Both right; the pitch (311 Hz) is nearer to his other lines than 191.",
+   "otherTakes": [
+    {
+     "take": 381,
+     "job": "6a957870-1456-4633-b8d1-d105d164c513",
+     "credits": 0.16,
+     "ledger": "L0329",
+     "speechRate": 10,
+     "pitchRate": 2
+    }
+   ],
+   "sec": 1.362,
+   "limitSec": 1.5,
+   "lufsM": -26.0,
+   "peakDb": -13.8,
+   "kbps": 48,
+   "bytes": 8645,
+   "medianPitchHz": 311,
+   "pausesShortened": [],
+   "heard": {
+    "rawTurbo": "Oh, mon chapeau !",
+    "finalSmall": "Oh mon chapeau !"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 35.41
+   }
+  },
+  {
+   "file": "tools/pipeline/ready/stage2b/assets/audio/voice/sp_musketeer_lunge.mp3",
+   "gamePath": "assets/audio/voice/sp_musketeer_lunge.mp3",
+   "heroId": "dartagnan",
+   "kind": "shot",
+   "specialId": "musketeer_lunge",
+   "line": "Un, deux, trois, touche !",
+   "subtitle": "하나, 둘, 셋, 찌르기!",
+   "prompt": "Un, deux, trois, touche !",
+   "model": "seed_audio_1_5",
+   "params": {
+    "format": "wav",
+    "sample_rate": 44100,
+    "voice_type": "preset",
+    "voice_id": "f1e8226e-2248-4d5f-b43c-0a79e9949dbf",
+    "voice_style": "French musketeer in his twenties. Swaggering, witty, agile voice with a grin, very high energy. Rapid-fire fencing count, each word sharper and louder, the last one a strike. Native French pronunciation. One single breath, no pauses, punchy arcade fighting-game shout, loud and open-throated, not narration.",
+    "speech_rate": 25,
+    "pitch_rate": 2
+   },
+   "job": "a851d8f4-29c3-4a01-9728-1db0e1546b6c",
+   "credits": 0.16,
+   "ledger": "L0334",
+   "take": 392,
+   "raw": "tools/pipeline/.work/inbox/stage2b/voices/raw/392.wav",
+   "why": "Takes 390 and 391 were over 2.5 s, so it was recorded again at speed 25; slightly shorter and louder than take 393. Three pauses cut to 0.18 s. The model writes the numbers as digits.",
+   "otherTakes": [
+    {
+     "take": 390,
+     "job": "18e901fa-8b75-4f38-ada2-bd15e694b710",
+     "credits": 0.16,
+     "ledger": "L0330",
+     "speechRate": 0,
+     "pitchRate": 2
+    },
+    {
+     "take": 391,
+     "job": "252828a0-a2ed-4530-bf0b-6411a8377530",
+     "credits": 0.16,
+     "ledger": "L0330",
+     "speechRate": 0,
+     "pitchRate": 2
+    },
+    {
+     "take": 393,
+     "job": "3af1b374-0b74-456e-bd33-94a8b04e9bda",
+     "credits": 0.16,
+     "ledger": "L0334",
+     "speechRate": 25,
+     "pitchRate": 2
+    }
+   ],
+   "sec": 2.15,
+   "limitSec": 2.5,
+   "lufsM": -25.6,
+   "peakDb": -12.8,
+   "kbps": 48,
+   "bytes": 13347,
+   "medianPitchHz": 411,
+   "pausesShortened": [
+    [
+     0.32,
+     0.224,
+     0.18
+    ],
+    [
+     0.96,
+     0.21,
+     0.18
+    ],
+    [
+     1.6,
+     0.279,
+     0.18
+    ]
+   ],
+   "heard": {
+    "rawTurbo": "1, 2, 3, touche !",
+    "finalSmall": "Un, deux, trois, touche!"
+   },
+   "status": "good",
+   "preview": {
+    "file": "voices_fra.mp3",
+    "at": 37.37
+   }
+  }
+ ],
+ "wiring": {
+  "copy": "Copy ready/stage2b/assets/audio/voice/*.mp3 to assets/audio/voice/ and rebuild assets/manifest.json with node tools/manifest.mjs. src/audio/voice.js hero() already looks for voice/sp_<specialId> first and voice/<heroId>_<kind> next; src/audio/index.js already preloads both when assets.has() is true. No file name changes.",
+  "roster": "No change: hero.voice.{shout,goal,hit} and special.quote already equal the Korean subtitles (checked by validate_voice_lines.mjs).",
+  "code": [
+   "src/audio/matchfx.js _special: call _voice first and keep the music down until its returned end time, not only cut-in length + 0.2 s, because a line lasts up to 2.35 s and a cut-in 0.23-2.0 s.",
+   "src/audio/voice.js _playFile: remember the running source per hero; fade it out (0.06 s) when a goal or special line of the same hero starts, and skip a hit line while a longer line runs. HERO_GAP is 0.4 s and files last up to 2.35 s.",
+   "src/ui: hero.voice[kind] is shown nowhere and special.quote only in big and ult cut-ins of 30 ticks or more, so the French shout, goal and hit lines and the band and clash specials have no Korean subtitle on screen. Show one line with the hero name when _voice plays a file (for example through the F-18 caption box in src/ui/notices.js, independent of the commentary setting)."
+  ],
+  "notTested": "Nothing was played in the game; these points come from reading the code."
+ }
+}
