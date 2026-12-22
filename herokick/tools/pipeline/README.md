@@ -51,7 +51,7 @@ node tools/pipeline/proof_shot.mjs --page brush.html --q 'font=/cand/x.woff2' --
 
 ## 영웅 한 명 만들기 (확정 절차)
 
-2026-12-20 아트 시범(광개토대왕 `gwanggaeto`)에서 처음부터 끝까지 돌려 **한 번에 통과한 값만** 적었다. 같은 디자인으로 3D 를 두 가지(한 장 → 3D, 네 면 → 3D)로 만들어 견준 결과 **네 면 입력(`tripo_h3_1_multiview_to_3d`)을 추천**한다. 소유자 승인(C1) 전이라 `run_team.mjs` 의 기본은 아직 한 장 입력이고, 이 절차는 `--multiview` 로 본다. 견준 그림: `docs/img/artdir/trial/hero_3d_compare.jpg` · `hero_ingame.jpg`, 기록: `manifest/gwanggaeto.json` 의 `trial`.
+2026-12-20 아트 시범(광개토대왕 `gwanggaeto`)에서 처음부터 끝까지 돌려 **한 번에 통과한 값만** 적었다. 같은 디자인으로 3D 를 두 가지(한 장 → 3D, 네 면 → 3D)로 만들어 견준 결과 **네 면 입력(`tripo_h3_1_multiview_to_3d`)을 추천**한다. 2026-12-22 부터 `run_team.mjs` 의 기본도 네 면 입력이다(옛 한 장 입력은 `--single-view`). 견준 그림: `docs/img/artdir/trial/hero_3d_compare.jpg` · `hero_ingame.jpg`, 기록: `manifest/gwanggaeto.json` 의 `trial`.
 
 **영웅 한 명 = 20 크레딧, 호출 4번** (2D 초상 · 컷인은 따로, `prompts.json` 의 heroSteps).
 
@@ -64,7 +64,7 @@ node tools/pipeline/proof_shot.mjs --page brush.html --q 'font=/cand/x.woff2' --
 
 순서 (팀 `kor`, 영웅 `gwanggaeto` 로 적음 — 다른 영웅은 id 만 바꾼다):
 
-1. **부를 것 보기** — `node tools/pipeline/run_team.mjs kor --init` 뒤 `node tools/pipeline/run_team.mjs kor --hero gwanggaeto --dry-run --multiview --prompts`. 프롬프트는 `prompts.json` 의 틀 `design_front` · `turnaround_sheet` 에 `roster.json` 의 `lookPrompt` 가 들어간 것이다. 무기는 따로 붙으므로(`weapons.json`) 언제나 빈손.
+1. **부를 것 보기** — `node tools/pipeline/run_team.mjs kor --init` 뒤 `node tools/pipeline/run_team.mjs kor --hero gwanggaeto --dry-run --prompts`. 프롬프트는 `prompts.json` 의 틀 `design_front` · `turnaround_sheet` 에 `roster.json` 의 `lookPrompt` 가 들어간 것이다. 무기는 따로 붙으므로(`weapons.json`) 언제나 빈손.
 2. **호출마다 같은 차례**: 값 확인(`get_cost:true` 를 params 에 넣었는지 두 번 보고, 또는 `estimate_image_cost`) → `node tools/pipeline/ledger.mjs add --phase <단계> --model <모델> --tool <도구> --args "<요약>" --quoted <값> --hero <id>` → 생성 → `jobs_wait`(15초 이하로 되풀이) → `ledger.mjs charge <줄 번호> --charged <값> --job <job id>` → 결과를 `curl` 로 받은 함 `tools/pipeline/.work/inbox/<팀>/<id>/` 에.
 3. **디자인(1)** 을 받으면 눈으로 본다(아래 "다시 뽑는 기준"). 통과하면 그 job id 를 시트(2)의 참고로 쓴다.
 4. **시트(2) 자르기** — 받은 함에 `sheet.png` 를 넣고 `node tools/pipeline/run_team.mjs kor --hero gwanggaeto` 를 돌리면 `.work/<id>/upload/<id>_{front,left,back,right}.png` 가 생긴다 (`img_finish.py split`: 빈 틈으로 나누고, 네 덩이가 안 나오면 같은 너비로 나누면서 `equalSplit` 경고 — 그 경고가 나오면 시트를 다시 뽑는다). 네 장을 눈으로 보고(순서 · 팔이 잘리지 않았는지) 하나씩 올린다: `media_upload({filename})` → `curl -X PUT -H "Content-Type: image/png" -H "If-None-Match: *" --data-binary @<파일> '<upload_url>'` → `media_confirm({type:'image', media_id})`.
@@ -94,7 +94,22 @@ node tools/pipeline/proof_shot.mjs --page brush.html --q 'font=/cand/x.woff2' --
 
 시범에서 잰 값 (광개토대왕): 네 면 = 13,900 삼각형 · 474 KB(예산 600) · 뼈 24 · loadtest 132 클립 통과 · 어두운 텍셀 43.8% → 명도 올림 뒤 0.0% · `phVsHero` 0.069. 한 장 = 13,978 삼각형 · 441 KB · 어두운 텍셀 56.1% → 0.0% · `phVsHero` 0.126, 등에 디자인에 없던 붉은 두건과 늘어진 끈이 생겼다. 값은 둘 다 9 로 같아서 시트 1.5 만 더 든다(한 장 줄 18.5, 네 면 줄 20). 두 방법 모두 재시도 0.
 
-해 보지 않은 것: 디자인 1k(1.0 — 얼굴 · 비늘이 3D 에 얼마나 남는지 모름), `texture_quality:'detailed'`(12), `meshy_t2_image_to_3d`(리깅 포함 29.5 — 값 때문에 뺌), 치마가 긴 영웅 · 여성 영웅 · 뚱뚱한 체형.
+해 보지 않은 것: 디자인 1k(1.0 — 얼굴 · 비늘이 3D 에 얼마나 남는지 모름), `texture_quality:'detailed'`(12), `meshy_t2_image_to_3d`(리깅 포함 29.5 — 값 때문에 뺌).
+
+### 영웅 10명에서 배운 것 (2026-12-22, 대한민국 · 프랑스)
+
+전체 문장과 job id 는 `manifest/stage2_designs.json` · `stage2_pictures.json`, 전 · 후 그림은 `docs/img/artdir/stage2/`. 이번 묶음에서 영웅 한 명의 값은 그림까지 24 ~ 30(광개토대왕은 그림만 4), 합계 245.5.
+
+- **긴 옷(세종 · 강감찬 · 이순신)**: "ends above the knees" 만으로는 무릎까지 내려와 세종은 디자인과 시트를, 이순신은 시트를 다시 그렸다. 통한 문장: `ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both knees and both legs are fully visible and apart`. 이미 긴 그림은 새로 뽑지 말고 "Edit of the reference image … Change only this" 로 옷단만 고친다.
+- **여성(선덕 · 잔 다르크)**: 첫 안은 앞트임이 깊거나 깃이 열려 나왔다. `closed … two front panels cross over in a V … thin inner collar`, `modest and fully covered from neck to boots, no bare legs`, 갑옷은 `full plate armour, fully covered from neck to toe, practical modest battle armour with natural youthful proportions`. 잔머리 · 귀걸이는 시트에서 `no loose hair strands, no earrings` 로 뺀다.
+- **노인(강감찬 · 샤를마뉴)**: 나이와 주름을 말로 적는다(`in his early seventies, weathered kind face, deep smile lines, bushy white eyebrows`). 흰 수염은 `neat short` · `trimmed short` 로 적었고 가슴에 붙지 않고 나왔다.
+- **큰 체형(샤를마뉴)**: `very tall massive barrel-chested` 는 통했다. 헐렁한 짧은 덧소매는 3D 에서 겨드랑이가 몸통과 붙어 팔을 들 때 찢어진 듯 벌어졌다 → 프롬프트에 `sleeves fitted and closed to the wrist, no loose short over-sleeve`(아직 시험 전). 이미 붙었으면 `manifest/armpit_cut.py <rigged.glb> <out.glb>` 로 갈라 메운다(0 크레딧). 털깃은 `ends at the shoulder line, no fur hanging down the back`.
+- **정면**: 강감찬 · 달타냥은 몸이 비스듬히 나왔다. `strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, no three-quarter turn` 으로 세 번째에 통과. 시트 순서는 `(2) … the nose and toes point to the LEFT edge … (4) … RIGHT edge` 로 적는다.
+- **어두운 재질**: 낱말(`light chestnut-brown leather, clearly mid-value, not dark`)만으로는 모자라 시트의 가죽 · 강철만 `manifest/sheet_lift.py` 로 밝힌 뒤 3D 에 넣었다. 바탕 명암으로 split 이 어긋나면 `sheet_flatbg.py`, 네 사람이 가까우면 `sheet_respace.py` (모두 0 크레딧).
+- **리깅 뒤 로컬 고침**: 팔이 처진 채 나와 손이 땅에 파고들면(세종) `rest_arms.py --arm 61 --fore 41`, 뒤 옷판이 다리에 달라붙으면(잔 다르크) 골반 55% + 두 허벅지로 가중치를 나눈다(`manifest/skirt_weights.py`). 고친 것은 `meta.json` 의 `rig.localEdit` 에 적는다.
+- **Tripo 를 세 개 한꺼번에 부르니 셋 다 서비스 쪽에서 실패했다**(환불됨, 까닭은 모름). 같은 입력으로 한 번 더 부르니 모두 됐다 → 실패는 `transactions` 로 환불을 보고 다시 부른다.
+- **컷인 재시도 4번(선덕 2 · 세종 1 · 달타냥 1)** 은 모두 손 · 모자 · 깃털이 위에서 잘렸거나 팔이 하나 더 생긴 것. 통한 고침: 첫 그림과 디자인을 함께 참고로 주고 `Change only this: exactly TWO arms … Zoom out: about four fifths of its present size … a clear empty gap of one tenth of the frame height above the highest point`. 뒤로 든 손은 허리 높이로 내린다.
+- `phVsHero` 는 0.061 ~ 0.083 인 다섯 명도 눈으로는 괜찮았다(임시 선 0.10 유지). 검수는 달리기만 말고 **팔을 드는 자세**(`cheer`, `gk_catch_high`, `hit_heavy`, `overhead_kick`)로 한다.
 
 ## 페이블 받은 함 → 게임 (FABLE_PLAN 5.1 의 9 · 13번 — 영웅 · 그림 · 소리 다듬기)
 
@@ -106,7 +121,7 @@ node tools/pipeline/proof_shot.mjs --page brush.html --q 'font=/cand/x.woff2' --
 
 ```sh
 node tools/pipeline/run_team.mjs kor --init                       # 받은 함 폴더 + 영웅마다 _받을것.txt
-node tools/pipeline/run_team.mjs kor --dry-run [--prompts] [--multiview] [--json f]   # 영웅마다 아직 필요한 호출(모델 id · params · 틀 · 예상 크레딧 · 상한) — 부르지 않음
+node tools/pipeline/run_team.mjs kor --dry-run [--prompts] [--single-view] [--json f]   # 영웅마다 아직 필요한 호출(모델 id · params · 틀 · 예상 크레딧 · 상한) — 부르지 않음
 node tools/pipeline/run_team.mjs kor [--hero yi_sunsin] [--assets DIR] [--work DIR] [--inbox DIR] [--skip loadtest,preview] [--apply-clips] [--replace] [--force] [--json f]
 node tools/pipeline/run_team.mjs kor --standin yi_sunsin          # 시험용 대역 받은 함 (작업 폴더의 진짜 결과 + Blender 렌더)
 node tools/pipeline/run_team.mjs --help
@@ -116,7 +131,7 @@ node tools/pipeline/run_team.mjs --help
 - **작업 폴더 → 게임 열쇠** (`<work>/<id>/.outputs.json`): 새 열쇠는 그냥 쓴다. 이미 있으면 이 도구가 지난번에 쓴 그대로일 때만 바꾸고 `REPLACED` 줄 + `<work>/_replaced/<열쇠>.<시각>` 백업. 다른 데서 온 파일(지금의 `heroes/yi_sunsin.glb` 처럼)은 `--replace` 없이는 덮지 않고 `KEPT` 줄, 끝 코드 3. 싼 GLB 는 `<work>/<id>/<id>.packed.glb` 에 먼저 만들고 예산 · 검사 · loadtest 를 통과해야 옮긴다. 게임 자리에는 복사 후 이름 바꾸기로 쓴다(하드 링크를 덮지 않음).
 - **가두기**: `--work` · `--assets` 를 주면 모든 쓰기가 그 안에: 클립 캐시는 `<work>/_clips`(ANIMLIB_RAW), `--apply-clips` 의 묶음은 `<assets>/clips`(ANIMLIB_CLIPS, 처음에 진짜 assets/clips 를 복사), loadtest 의 임시 사본은 `.work/_lt-*`(끝나면 지움).
 - 끝 코드: 0 문제 없음 · 1 어느 영웅에 FAIL · 2 인자 오류(모르는 팀 · 영웅은 목록을 보여 줌) · 3 FAIL 은 없지만 KEPT.
-- `--dry-run`: 이미 있는 단계(받은 함 · 작업 폴더 · 게임에 있는 3D 면 시트)는 빼고, `prompts.json` 에 값이 `null` 인 단계가 있으면 합계를 `≥` 로 적고 상한 판단을 "보류"한다. 지금은 모두 값이 있다(`--multiview` 새 영웅: 모델 줄 20, 2026-12-20 시범에서 `tripo_h3_1_multiview_to_3d` 9 확인). `HK_PROMPTS=<파일>` 로 다른 틀 파일(시험용).
+- `--dry-run`: 이미 있는 단계(받은 함 · 작업 폴더 · 게임에 있는 3D 면 시트)는 빼고, `prompts.json` 에 값이 `null` 인 단계가 있으면 합계를 `≥` 로 적고 상한 판단을 "보류"한다. 지금은 모두 값이 있다(새 영웅: 모델 줄 20, 2026-12-20 시범에서 `tripo_h3_1_multiview_to_3d` 9 확인). `HK_PROMPTS=<파일>` 로 다른 틀 파일(시험용).
 
 받은 함 `tools/pipeline/.work/inbox/<teamId>/<heroId>/` (git 밖):
 

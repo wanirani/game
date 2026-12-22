@@ -32,18 +32,32 @@
    },
    "heroes/charlemagne.glb": {
     "path": "assets/heroes/charlemagne.glb",
-    "bytes": 453920,
+    "bytes": 457508,
     "budgetKB": 600,
-    "tris": 13746,
+    "tris": 13812,
     "candidate": "tools/pipeline/.work/charlemagne/charlemagne.packed.glb",
-    "result": "same"
+    "result": "replaced"
    },
    "views4": "tools/pipeline/.work/charlemagne/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
+  "replaced": [
+   {
+    "key": "heroes/charlemagne.glb",
+    "old": {
+     "sha": "896224d5a594",
+     "bytes": 453920,
+     "backup": "tools/pipeline/.work/_replaced/heroes/charlemagne.2026-12-22T0320.glb"
+    },
+    "new": {
+     "sha": "ba6fe06cb241",
+     "bytes": 457508
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
   "kept": [],
   "albedo": {
    "before": 0.0154,
@@ -59,6 +73,6 @@
  },
  "files": {
   "glb": "assets/heroes/charlemagne.glb",
-  "bytes": 453920
+  "bytes": 457508
  }
 }

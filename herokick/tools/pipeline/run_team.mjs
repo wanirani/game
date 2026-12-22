@@ -4,7 +4,7 @@
 // 모두 하고 게임이 읽는 열쇠(assets/…)에 쓴다. 영웅마다 무엇이 빠졌는지 알려 준다. 이 스크립트는 Higgsfield 를 부르지 않는다.
 //
 //   node tools/pipeline/run_team.mjs <teamId> [--hero a,b] [--inbox DIR] [--assets DIR] [--work DIR] [--skip loadtest,preview,clips] [--replace] [--force] [--json FILE]
-//   node tools/pipeline/run_team.mjs <teamId> --dry-run [--prompts] [--multiview] [--json FILE]    아직 필요한 Higgsfield 호출 목록 (부르지 않는다)
+//   node tools/pipeline/run_team.mjs <teamId> --dry-run [--prompts] [--single-view] [--json FILE]  아직 필요한 Higgsfield 호출 목록 (부르지 않는다)
 //   node tools/pipeline/run_team.mjs <teamId> --init                                              받은 함 폴더와 안내문 만들기
 //   node tools/pipeline/run_team.mjs <teamId> --standin <heroId>                                  기존 파일로 대역 받은 함 만들기 (시험용)
 //
@@ -35,7 +35,7 @@ function parseArgs(argv) {
     const a = argv[i];
     if (!a.startsWith('--')) { o._.push(a); continue; }
     const [k, v] = a.slice(2).split('=');
-    const flags = ['dry-run', 'prompts', 'multiview', 'init', 'force', 'help', 'apply-clips', 'quiet', 'record', 'replace'];
+    const flags = ['dry-run', 'prompts', 'multiview', 'single-view', 'init', 'force', 'help', 'apply-clips', 'quiet', 'record', 'replace'];
     if (v !== undefined) o[k] = v;
     else if (flags.includes(k)) o[k] = true;
     else o[k] = argv[++i];
@@ -43,11 +43,13 @@ function parseArgs(argv) {
   return o;
 }
 const opt = parseArgs(process.argv.slice(2));
+opt.multiview = !opt['single-view'];   // 네 면 입력이 기본 (2026-12-22 아트 2단계 확정). 옛 --multiview 는 받아 주되 하는 일이 없다
 const HELP = `쓰는 법: node tools/pipeline/run_team.mjs <teamId> [선택]
   (선택 없음)          받은 함의 파일로 로컬 단계를 모두 돌려 게임 열쇠에 쓴다
   --dry-run            영웅마다 아직 필요한 Higgsfield 호출(모델 id · params · 프롬프트 틀 · 예상 크레딧)만 적는다. 아무것도 부르지 않는다
      --prompts         틀을 채운 프롬프트 글까지 적는다
-     --multiview       C1 에서 다면 입력을 고른 경우로 (시트 + tripo_h3_1_multiview_to_3d)
+     (기본)            네 면 입력: 시트 + tripo_h3_1_multiview_to_3d (--multiview 는 적어도 되고 안 적어도 같다)
+     --single-view     옛 방식 한 장 입력으로 (시트 없이 tripo_h3_1_image_to_3d)
   --init               받은 함 폴더 <inbox>/<teamId>/<heroId>/ 와 안내문(_받을것.txt)을 만든다
   --standin <heroId>   기존 파일(.work/<id>/, assets/heroes/<id>.glb)과 Blender 렌더로 대역 받은 함을 만든다 (시험용)
   --hero a,b           그 영웅만
