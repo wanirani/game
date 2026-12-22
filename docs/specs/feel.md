@@ -938,6 +938,7 @@ Harness `tools/feel_test.mjs`, modeled on `tools/integration.mjs`:
 | C13 | kill slow-mo | killing the last of 3 enemies gives `slowmo > 0` with `slowmoScale 0.25`; a 2nd trigger within 1.5 s is ignored |
 | C14 | style and announcer | a scripted varied combo reaches rank B or higher with the "GREAT!" announcer; spamming one move stays at C or lower; taking a hit drops one rank |
 | C15 | flash policy | 5 `game.flash(…, 1)` calls within 1 s: `flashFx.a` ≤ 0.7, and later ones ≤ 0.3; `flashFx = 0` gives no flash |
+| C16 | contact picture (§12) | on the first hit and through the whole hit-stop the drawn weapon is ≤ 12 px from the body; the victim is white for ≤ 2 drawn frames, then a fading warm tint; victim shake 3–5 px, fading, 0 after the stop |
 | U1 | all ultimates × tiers | for each hero × `classId` in {tier 0, one tier 1, one tier 2}: a cast completes, `world.cutscene` lasts today's duration ± 10% (1), overlays clear afterwards, peak particles ≤ budget, the camera zoom returns to 1 ± 0.01 |
 | U2 | ultimate frame cost | the headless ratios in section 8 |
 | A1 | tier 0 locked | at tier 0 with `aw = 100, sp = 100`: pressing ult fires the **normal** ultimate immediately on press (no hold delay) and `awakenCutin` is never pushed, even when held 0.6 s |
@@ -968,3 +969,17 @@ Harness `tools/feel_test.mjs`, modeled on `tools/integration.mjs`:
 | Awakening trivializes bosses | 30% boss cap; both gauges are required; gauge gains tuned so a full gauge takes about 200 hits (plus the boss intro grant) |
 | Korean text overflows the band on 960-wide screens | Auto-wrap at the em dash or comma, size step-down to 34 px, V1 at both widths |
 | Awakening triggered in an unsafe state (room transition, dialogue, death) | The explicit blocked-state list (6.1); the director's `end()` always clears `cutscene`, `freezeEnemies`, `hudHidden` and the overlays, even when the world unloads (`loadRoom` clears them too) |
+
+---
+
+## 12. The contact picture (HIT lane, 2026-12-22)
+
+The rules strike on the first tick of `move.hit`; the picture used to start the swing on that same tick, so the hit-stop held the end of the wind-up. Nothing in the rules changed (hit windows, boxes, multipliers, hit-stop table); this is drawing only.
+
+- **Lead** (`render/hero.js` `leadOf`, `phaseAt`): the swing starts `LEAD[weapon]` seconds of move time before `hit[0]` (greatsword 0.06, spear and whip 0.05, sword and staff 0.045, dagger 0.04; never more than half of `hit[0]`), the wind-up is played that much faster. On the hit tick the swing is at `uc`, the contact pose: cuts = the blade pointing at the body, thrusts and lashes = fully out, launchers = low in front. The rest of the swing runs over the window. Pose, crescent trail, thrust streak, lash, spin and squash all read `phaseAt`. No lead: moves without a melee box (guns, casts), `pillar`, `nova`, skills.
+- Spins come round from behind and face the enemy on the first hit; whip and greatsword spins make 2 turns (was 1.5), so `rehit` finds the weapon in front again. Multi-thrusts (`rehit`) are fully out on each hit.
+- A `pogo` hit ends the move on the hit tick: during the hit-stop the renderer keeps the struck pose.
+- **Victim** (`game/hit_react.js`): full white for 2 drawn frames, then its own colours under a warm tint for about 7 (game clock, so it also fades during the stop); follow-up hits within 0.12 s start at the tint. Shake 3–5 px by class, fading over the stop, × 0.85 / 0.6 / 0.5 for MEDIUM / HEAVY / FIXED and bosses. Push, lean and squash scale with the class (`HIT_K`) and shrink with body height. Bosses: flash that fades during the stop and a small shake, no new stagger.
+- **Sparks** (`impact.js` `hitVisuals`): at the overlap of box and body, laid along the blow (`blowAngle`), tinted by weapon (`HIT_TINT`) or element. L/M = one cut; H = + light lines; F = + one thin ring and a ground ellipse; critical = gold star and crossing gold cut; kill = red ring and rays; last foe near by = short zoom and an ember flash (the 0.25× slow-mo of 4.9 stays for groups of 3+). The world arc of a hero's swing is thin and faint; the weapon trail carries the swing.
+- **Sound** (`impact.js` `hitSounds`): each hit = `hit` as the transient + body (pitch by weapon; `hit_heavy` for H/F) + material, and the swing's own whoosh is turned down on the tick it connects (`audio.softenSfx`). Measured with `tools/qa/hit_mix.mjs`: H and F about 4 dB above L, peak < 1.0.
+- Tools: `tools/qa/contact_check.mjs` (px between the drawn weapon and the body, every melee move of every hero), `tools/qa/hit_sheet.mjs` (frames around the hit), `tools/qa/hit_mix.mjs`.

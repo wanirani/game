@@ -3,7 +3,7 @@
 //
 //   node tools/feel_test.mjs                    all checks, 7 heroes = CHAR_ORDER (≈ 5–9 min; stepped, so load mostly stretches the timing checks)
 //   node tools/feel_test.mjs --quick            kael + lia only for the per-hero checks, one boss hero
-//   node tools/feel_test.mjs --only M,C5,A      run only these ids or groups (M1…M6 C1…C15 U1 U2 A1…A8 V1 X1…X3 I1 R183 T1)
+//   node tools/feel_test.mjs --only M,C5,A      run only these ids or groups (M1…M6 C1…C16 U1 U2 A1…A8 V1 X1…X3 I1 R183 T1)
 //   node tools/feel_test.mjs --heroes kael,bran --out /tmp/x
 //
 // Output: <out>/report.json (default /tmp/claude-0/qa_feel/report.json) and <out>/shots/*.png (V1 review set).
@@ -60,9 +60,9 @@ const SHOTS = path.join(OUT, 'shots');
 const ALL_HEROES = ['kael', 'sera', 'victor', 'bran', 'lia', 'azel', 'isolde'];   // = src/data/characters.js CHAR_ORDER (7번째 영웅 이졸데 포함)
 const HEROES = args.heroes && args.heroes !== true ? String(args.heroes).split(',').map((s) => s.trim()).filter(Boolean) : (args.quick ? ['kael', 'lia'] : ALL_HEROES);
 for (const h of HEROES) if (!ALL_HEROES.includes(h)) { console.error(`unknown hero ${h}`); process.exit(2); }
-const ALL_IDS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', ...Array.from({ length: 15 }, (_, i) => 'C' + (i + 1)), 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'V1', 'X1', 'X2', 'X3', 'I1', 'R183', 'T1'];
+const ALL_IDS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', ...Array.from({ length: 16 }, (_, i) => 'C' + (i + 1)), 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'V1', 'X1', 'X2', 'X3', 'I1', 'R183', 'T1'];
 const ONLY = args.only && args.only !== true ? String(args.only).split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : null;
-// an entry is an exact id (C2, R183) or a one-letter group (C = C1…C15); anything else (R18, C1X) would match no check and the
+// an entry is an exact id (C2, R183) or a one-letter group (C = C1…C16); anything else (R18, C1X) would match no check and the
 // run would open browsers, test nothing and exit 0 — so validation uses the same rule as WANT
 const onlyMatches = (o, id) => o === id || (o.length === 1 && id.startsWith(o));
 if (ONLY) for (const o of ONLY) if (!ALL_IDS.some((id) => onlyMatches(o, id))) { console.error(`--only: unknown id/group ${o} (ids: ${ALL_IDS.join(' ')}; groups: M C U A V X I R T)`); process.exit(2); }
@@ -102,6 +102,7 @@ const BUCKET = {
   C: 'FIX-ENGINE (src/game/impact.js, src/game/enemy.js, src/game/style.js, src/game/world.js, src/core/particles.js)',
   C11: 'FIX-RENDER (src/render/hitfx.js materialBurst) / FIX-ENGINE (src/core/particles.js)',
   C15: 'FIX-PLATFORM (src/core/game.js flash)',
+  C16: 'HIT (src/render/hero.js phaseAt lead, src/game/hit_react.js)',
   U: 'FIX-SYSTEMS (src/game/skills.js ULTS) / FIX-RENDER (src/render/ultfx.js)',
   A: 'FIX-ENGINE (src/game/awaken.js, src/game/awaken_directors*.js)',
   A3: 'FIX-SCENES-A (src/scenes/awaken_cutin.js)',
@@ -543,7 +544,7 @@ async function pM6({ hero }) {
   return out;
 }
 
-// ───────────────────────── combat (feel §4; C1–C15) ─────────────────────────
+// ───────────────────────── combat (feel §4; C1–C16) ─────────────────────────
 async function pC1C3() {
   const Q = window.__fq, w = Q.w(), p = Q.p(), H = Q.FH.HITSTOP;
   const ms = p.moveSet;
@@ -969,6 +970,34 @@ async function pC15() {
   const off = g.flashFx.a;
   g.settings.flashFx = f0; g._flashLog.length = 0; g.flashFx.a = 0;
   return { values: a, off };
+}
+
+/** C16 (feel §12): the picture held by the hit-stop is the CONTACT pose, and the victim reads: white ≤ 2 drawn frames, shake 3–5 px and fading */
+async function pC16() {
+  const Q = window.__fq, w = Q.w(), p = Q.p(), g = Q.g;
+  const { HERO_PROBE, drawHero } = await import('/src/render/hero.js'), { hitFlash, hitShakeX } = await import('/src/game/hit_react.js');
+  Q.reset(); p.facing = 1;
+  const d = Q.dummy('skeleton', 80, { facing: -1 });
+  Q.step(2);
+  const oc = document.createElement('canvas').getContext('2d'), n0 = Q.log.hits.length;
+  const gap = () => {
+    HERO_PROBE.on = true; HERO_PROBE.list.length = 0;
+    try { drawHero(oc, p, w, {}); } finally { HERO_PROBE.on = false; }
+    const R = d.hurtbox(); let m = 1e9;
+    for (const { pts } of HERO_PROBE.list) for (let i = 0; i + 3 < pts.length; i += 2) for (let k = 0; k <= 20; k++) { const x = pts[i] + (pts[i + 2] - pts[i]) * k / 20, y = pts[i + 1] + (pts[i + 3] - pts[i + 1]) * k / 20; m = Math.min(m, Math.hypot(Math.max(R.x - x, 0, x - R.x - R.w), Math.max(R.y - y, 0, y - R.y - R.h))); }
+    return m;
+  };
+  Q.press('attack', 1);
+  const at = Q.until(() => Q.log.hits.length > n0, 40);
+  const out = { at, move: p.move?.id, gaps: [], white: 0, tint: 0, shake: [] };
+  for (let i = 0; i < 20; i++) {
+    const f = hitFlash(d, w); if (f >= 0.99) out.white++; else if (f > 0) out.tint++;
+    if (w.hitstop > 0) { out.gaps.push(+gap().toFixed(1)); g.realTime = (g.realTime ?? 0) + 1e-4; out.shake.push(+Math.abs(hitShakeX(d, w)).toFixed(2)); }
+    Q.step(1);
+  }
+  out.after = hitShakeX(d, w);
+  d.dead = true; Q.step(2);
+  return out;
 }
 
 // ───────────────────────── ultimates (feel §5; U1, U2) ─────────────────────────
@@ -1518,7 +1547,7 @@ async function shot(P, name, note) {
 }
 
 // ───────────────────────── hero suite ─────────────────────────
-/** checks that run on one fixed hero's page whatever --heroes says: C1, C3–C15, A8 and I1 on kael, C2 on lia */
+/** checks that run on one fixed hero's page whatever --heroes says: C1, C3–C16, A8 and I1 on kael, C2 on lia */
 const KAEL_ONLY = ALL_IDS.filter((id) => (id[0] === 'C' && id !== 'C2') || id === 'A8' || id === 'I1');
 async function heroSuite(hero, { onlyIds = null } = {}) {
   const [c0, c1, c2] = CLASS_PICK[hero];
@@ -1615,6 +1644,10 @@ async function heroSuite(hero, { onlyIds = null } = {}) {
     if (want('C15')) await run(P, 'C15', ctx, pC15, {}, (r) => {
       const ok = r.values[0] <= 0.7 + 1e-9 && r.values.every((v) => v <= 0.7 + 1e-9) && r.values.slice(2).every((v) => v <= 0.3 + 1e-9) && r.off === 0;
       rec('C15', ctx, ok ? 'pass' : 'fail', `5 flashes at 1.0 within 1 s → ${r.values.join(', ')} (cap 0.7, later ≤ 0.3); flashFx 0 → ${r.off}`, r);
+    });
+    if (want('C16')) await run(P, 'C16', ctx, pC16, {}, (r) => {
+      const ok = r.at >= 0 && r.gaps.length >= 2 && Math.max(...r.gaps) <= 12 && r.white >= 1 && r.white <= 2 && r.tint >= 3 && r.tint <= 9 && Math.max(...r.shake) >= 2.5 && Math.max(...r.shake) <= 5 && r.shake[r.shake.length - 1] < r.shake[0] && r.after === 0;
+      rec('C16', ctx, ok ? 'pass' : 'fail', `${r.move}: weapon ↔ body through the hit-stop ${r.gaps.join('/')} px (≤ 12); white ${r.white} frames (≤ 2) then tint ${r.tint}; victim shake ${r.shake.join('/')} px (3–5, fading; 0 after)`, r);
     });
     if (want('I1')) await run(P, 'I1', ctx, pI1, {}, (r) => rec('I1', ctx, r.present && ['particles', 'dmgNums', 'ghosts', 'gradients', 'heroDraws', 'sfxStarts'].every((k) => r.keys.includes(k)) ? 'pass' : 'fail', r.present ? `window.__feelStats keys: ${r.keys.join(', ')}` : 'window.__feelStats is not defined with ?feelstats (feel §8 instrumentation missing)', r));
   }

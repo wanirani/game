@@ -1991,6 +1991,31 @@ function drawStreak(E, K, p, mv, which) {
 // 채찍 끈 점 계산 (T0 로컬)
 const LASH = new Float32Array(48);
 const LASH_N = 20;
+/** 앞으로 뻗는 채찍의 끝이 갈 자리: 판정 상자에 걸친 적 가운데 가장 먼 적의 몸 (없으면 null → 판정 끝까지). 판정 첫 틱까지만 고르고 그 뒤는 그 자리에 붙든다 */
+const LTGT = { x: 0, y: 0 };
+function lashTarget(E, p, mv, ph, reach) {
+  const w = E.world, rig = E.rig, b = mv.box;
+  if (!w?.entities || !rig || !b || !G.main) return null;
+  let L = rig.lashAt; const n = rig.mvN || 0;
+  if (!L) L = rig.lashAt = { n: -1, on: false, lock: false, x: 0, y: 0 };
+  if (L.n !== n) { L.n = n; L.on = false; L.lock = false; }
+  if (!L.lock) {
+    const f = E.fac, x0 = b.x, x1 = b.x + b.w * (b.x >= 0 ? reach : 1), y0 = p.bottom + b.y, y1 = y0 + b.h;
+    let best = -1;
+    for (const e of w.entities) {
+      if ((e.kind !== 'enemy' && e.kind !== 'boss') || e.dead || e.invuln || e.hidden || !(e.w > 0)) continue;
+      const near = (e.cx - p.cx) * f - e.w / 2, far = near + e.w;
+      if (far < x0 + 6 || near > x1 || e.y > y1 || e.y + e.h < y0) continue;
+      const tx = clamp(Math.min(near + e.w / 2 + 6, near + 46), x0 + 24, x1);
+      if (tx > best) { best = tx; L.on = true; L.x = tx; L.y = clamp((y0 + y1) / 2, e.y + e.h * 0.25, e.y + e.h * 0.7) - p.bottom; }
+    }
+    if (best < 0) L.on = false;
+    if (ph.t >= ph.hit0) L.lock = true;
+  }
+  if (!L.on) return null;
+  LTGT.x = L.x / E.hs; LTGT.y = L.y / E.hs;
+  return LTGT;
+}
 function lashPoints(E, K, p, mv, kind, tq, outBuf) {
   const P = E.P, s = SK;
   const W = K.W;
@@ -2024,7 +2049,7 @@ function lashPoints(E, K, p, mv, kind, tq, outBuf) {
     Tx = Hx + Math.cos(a) * len; Ty = Hy + Math.sin(a) * len;
   }
   else if (kind === 3) { Tx = (box.x + box.w * 0.5) / hs + Math.sin(tq * 30) * 10; Ty = (box.y + box.h) / hs; }
-  else { Tx = (box.x + box.w * (box.x >= 0 ? reach : 1)) / hs; Ty = (box.y + box.h * (ST.atk?.ty ?? 0.5)) / hs; }
+  else { Tx = (box.x + box.w * (box.x >= 0 ? reach : 1)) / hs; Ty = (box.y + box.h * (ST.atk?.ty ?? 0.5)) / hs; const T = kind === 1 ? lashTarget(E, p, mv, ph, reach) : null; if (T) { Tx = T.x; Ty = T.y; } }
   let dx = Tx - Hx, dy = Ty - Hy;
   const L = Math.max(30, Math.hypot(dx, dy));
   dx /= L; dy /= L;
@@ -2336,7 +2361,7 @@ export function drawHeroTurntable(ctx, look, yaw, x, y, height, t = 0, opts = {}
 }
 
 // ───────────────────────── 메인 ─────────────────────────
-const E0 = { p: null, rig: null, hs: 1, fac: 1, dt: 0, P: null, K: null, skipFarLeg: false };
+const E0 = { p: null, world: null, rig: null, hs: 1, fac: 1, dt: 0, P: null, K: null, skipFarLeg: false };
 const P_TMP = newPose(), P_FROM = newPose();
 
 export function drawHero(ctx, p, world, opts = {}) {
@@ -2457,7 +2482,7 @@ export function drawHero(ctx, p, world, opts = {}) {
   if (rig && !G.lowq && !ride) leanFollow(P, rig, dt, anim);
   solve(P, K, SK);
   LEG_T1 = P.t1; LEG_T2 = P.t2;
-  E0.p = ride ? rideProxy(p, ride) : p; E0.rig = rig; E0.hs = hs; E0.fac = fac; E0.dt = dt; E0.P = P; E0.K = K; E0.skipFarLeg = !!ride?.skipFarLeg;
+  E0.world = world || null; E0.p = ride ? rideProxy(p, ride) : p; E0.rig = rig; E0.hs = hs; E0.fac = fac; E0.dt = dt; E0.P = P; E0.K = K; E0.skipFarLeg = !!ride?.skipFarLeg;
   swingOf(E0);
   ST.coil = W.type === 'whip' && !mv && anim !== 'charge';
 
