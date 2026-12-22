@@ -301,7 +301,12 @@ Checks: `tools/qa/move_table.mjs` (all numbers above, `--root` for another tree)
 ### 3.9 Presses: no dead ticks, none lost (`PRESS`, `player.wants / took / recovered`)
 
 - **Dash and jump cut the recovery** of any ground or air attack from the first tick after its hit window (skill poses keep their own `cancel`). A jump during the swing itself works as before (he jumps with the swing).
-- **An attack cuts a dash** at any tick (dash attack). A jump cuts an air dash (before, the dash swallowed it).
+- **An attack cuts a dash** at any tick. It is the dash attack, but **an opener, not a machine gun** (2026-12-22, `DASH_ATK.again` = 0.7 s, `player.dashAtkReady`):
+  - after a dash attack has started, another cannot start for 0.7 s. An attack pressed in a dash or sprint inside that time cuts the dash and comes out on the same tick as the **next hit of the combo**, at no more than run speed;
+  - the dash attack is hit 1 of the combo: the next attack is hit 2 (from the `cancel` time of the dash move, or out of a dash);
+  - a dash that cuts a combo hit keeps the combo alive for as long as that hit would have lasted; later the combo starts at hit 1, as without a dash. A combo that a dash attack opened is finished before the next dash attack when each dash cuts one of its hits; a dash from standing or running gives the dash attack again as soon as 0.7 s have passed;
+  - in the air the same holds with the air combo; up / down attacks work out of such a dash.
+- A jump cuts an air dash (before, the dash swallowed it).
 - **Landing blocks nothing**: an air attack whose hit window is over ends when he lands.
 - **A press is kept** for 0.16 s (longer by the length of a hit-stop), and a press made during an attack or while he is hurt until that attack or the hurt time lets go. Attack held for more than 0.28 s is a charge and is not kept.
 - **The newest press wins**: answering a press drops every older one. A newer press that is not possible yet stays.
@@ -309,6 +314,22 @@ Checks: `tools/qa/move_table.mjs` (all numbers above, `--root` for another tree)
 - Presses that are still dropped: a dash more than 0.16 s before the dash rest is over.
 
 `move_table.mjs --rows` presses attack, jump, dash and back in about 38 situations per hero: before, 32–39 of 128–160 presses were lost (13–24 of them made at most 0.16 s early); now 6 (all of them a second dash during a dash, more than 0.16 s early) and no answer comes later than 2 ticks after the first tick the rules allow.
+
+**Mashing dash and attack together** (`node tools/qa/mash_table.mjs`: ten seconds, damage ÷ attack only at the same attack rate of 4, 6 and 8 a second, dashes pressed in between by turns or at random, tier 1 and tier 2 class):
+
+| hero | near target, before | after | target knocked away, before → after | dash attacks of all attacks |
+|---|---|---|---|---|
+| kael | 0.99–1.15 (mean 1.10) | 0.97–1.09 (mean 1.05) | 0.58–1.00 → 0.75–1.23 | 70–96 % → 24–27 % |
+| sera | 0.40–0.46 (mean 0.43) | 0.70–0.99 (mean 0.87) | 0.16–0.56 → 0.74–1.28 | 49–96 % → 23–34 % |
+| victor | 0.57–1.56 (mean 0.91) | 0.77–1.52 (mean 1.14) | 0.20–0.67 → 0.62–2.16 | 51–85 % → 14–27 % |
+| bran | 1.61–2.19 (mean 1.94) | 1.04–1.29 (mean 1.17) | 1.62–2.08 → 1.24–1.55 | 79–95 % → 29–35 % |
+| lia | 1.01–2.65 (mean 1.49) | 0.90–1.61 (mean 1.16) | 0.91–1.50 → 0.76–1.86 | 27–54 % → 13–19 % |
+| azel | 0.83–0.97 (mean 0.90) | 0.88–1.18 (mean 1.05) | 0.73–1.21 → 0.96–1.44 | 49–70 % → 18–24 % |
+| isolde | 0.78–0.94 (mean 0.87) | 0.82–1.14 (mean 1.02) | 0.78–1.11 → 0.94–1.51 | 56–76 % → 24–27 % |
+
+Dash moves trimmed so that they fit the place of hit 1 (`movesets.js`): `gsDash` 1.3 → 0.8 per hit (three hits), `dgDash` 0.7 → 0.5 per hit, `swDash` 1.5 → 1.2, `whipDash` 1.4 → 1.2; the ninja's three shuriken in it 0.4 → 0.25 (`skills.js`). Still outside 0.9–1.1: a knocked-away target (a dash closes the gap, a hero who only attacks has to walk), 4 presses a second with fast weapons (attack only never gets past hit 1), and the phantom sniper, whose class trait doubles all damage for 1 s after a dash. Check: `feel_test` M7.
+
+**Leaping skills** had lost reach with the shorter time in the air (`node tools/qa/skill_reach.mjs --old TREE`). Before the faster movement → after it → now, standing / direction held: 군주의 진격 107 / 123 → 103 / 110 → 112 / 118 px; 용추락 22 / 44 → 22 / 34 → 27 / 41; 승룡 (scroll) 55 / 168 → 54 / 149 → 59 / 154.
 
 ---
 
