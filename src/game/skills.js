@@ -4365,11 +4365,11 @@ SKILL_IMPL.__onSwing = (p, w, mv) => {
       }
       break;
     }
-    case 'lia_ninja': case 'lia_shadowmaster': case 'lia_kunoichi': {   // 대시 공격의 표창 셋: 0.4→0.25 (FIX4: 대시 표창과 겹쳐 연타가 콤보보다 셌다)
+    case 'lia_ninja': case 'lia_shadowmaster': case 'lia_kunoichi': {   // 대시 공격의 표창 셋: 연타로 다시 나온 대시 공격(mv.again)에서는 0.4→0.25 (FIX4: 대시 표창과 겹쳐 연타가 콤보보다 셌다)
       if (mv.id === 'dgDash' || mv.anim === 'thrust' && mv.lunge > 400) {
         for (let k = -1; k <= 1; k++) {
           const ang = (f > 0 ? 0 : Math.PI) + k * 0.15;
-          shoot(w, p, { x: p.cx + f * 20, y: p.bottom - 56, vx: Math.cos(ang) * 1000, vy: Math.sin(ang) * 1000, w: 18, h: 18, scale: 0.9, spin: 30, render: shurikenRender, life: 0.5, pierce: 2, attack: atk(p, { mv: 0.25, kb: [80, -40], hitstop: 0.02, shake: 0, tags: ['melee'] }) });
+          shoot(w, p, { x: p.cx + f * 20, y: p.bottom - 56, vx: Math.cos(ang) * 1000, vy: Math.sin(ang) * 1000, w: 18, h: 18, scale: 0.9, spin: 30, render: shurikenRender, life: 0.5, pierce: 2, attack: atk(p, { mv: mv.again ? 0.25 : 0.4, kb: [80, -40], hitstop: 0.02, shake: 0, tags: ['melee'] }) });
         }
       }
       if (c === 'lia_shadowmaster' && mv.box) {

@@ -554,7 +554,7 @@ export class Player extends Entity {
     // ↓+공격이 초당 10번 넘게 충격파를 내 보스에게 지상 콤보의 5~8배 피해 (POLISH-1 측정). 한 번 내리꽂기의 피해·연출·착지 뒤 행동은 그대로
     if (!this.onGround && down && ms.down?.groundPound && this.t - (this.poundT ?? -9) < POUND_REDIVE && !this.dashAtkReady() && !this.mount?.riding) return;
     this.took('attack');
-    if (this.dashAtkReady()) { this.dashT = 0; this.startMove(world, ms.dash, 'dash'); return; }   // [hook:feel] [hook:cmp] 질주 공격 = 대시 공격 (땅 위에서만: 질주 점프 중엔 공중 공격·내려찍기)
+    if (this.dashAtkReady()) { this.dashT = 0; this.startMove(world, ms.dash.mvRe && this.t - this.dashAtkT < DASH_ATK.fresh ? { ...ms.dash, mv: ms.dash.mvRe, again: true } : ms.dash, 'dash'); return; }   // [hook:feel] [hook:cmp] 질주 공격 = 대시 공격 (땅 위에서만: 질주 점프 중엔 공중 공격·내려찍기)
     // [FIX4] 방금 대시 공격을 했다: 대시를 끊고 콤보의 다음 타로 (공중이면 아래 공중 공격의 다음 타)
     const follow = !this.mount?.riding && (this.dashT > 0 || this.sprintAtk());
     if (follow) { this.dashT = 0; this.vx = this.facing * Math.min(Math.abs(this.vx), this.ch.move.speed * this.speedMul); }
