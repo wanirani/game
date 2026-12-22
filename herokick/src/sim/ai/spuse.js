@@ -21,7 +21,7 @@ const PRB = SP.gkPrompt.bonus;
 export const SPU = Object.freeze({
   // 필살 슛: 이 거리(m) 안 · 골문 정면과의 cos 이 이 값 이상 · 골 확률 어림이 shotOdds 이상일 때만 (한 소유에 한 번 굴림).
   // 거리 한계는 난이도 · 원형과 상관없이 shotMaxDist 다 (PLAY3 2.10 — 예전에는 18 + 16·잡음, 거인 슛은 + 5 m 였다)
-  // shotOdds · giantOdds 는 .40 · .28 이었다: clash.goalFrom 이 −8 에서 −3 이 되어 어림이 5/28 만큼 낮게 나오므로 절반쯤 따라 내렸다 (PLAY3 SIM-3)
+  // shotOdds · giantOdds 는 .40 · .28 이었다: clash.goalFrom 이 −8 에서 −3 이 되어 어림이 5/28 만큼 낮게 나오므로 절반쯤 따라 내렸다 (PLAY3 SIM-3).
   shotMaxDist: 18, shotCos: 0.45, shotOdds: 0.32,
   giantBonus: 0.25, giantOdds: 0.22,   // 거인 슛(위력 덤)은 문턱이 낮고 값에 덤이 있다
   // 궁극기: 3칸 · 자기 골 구역 밖(9.10) · 이 거리 안 · 이 cos 이상 · 골 확률 어림 ultOdds 이상
@@ -31,13 +31,14 @@ export const SPU = Object.freeze({
   // 필살 수비: 위험도(carrierDanger)가 이만큼일 때만, 팀마다 한 소유에 한 번, 팀의 필살 수비 사이 gap 틱
   dangerFar: 24, dangerNear: 11, defDanger: 0.8, defGap: 420,
   // 원형마다 위험도 문턱: 쓰러뜨리는 충격파 · 돌진은 일찍, 공만 빼앗는 끌어당김 · 속박은 골문 가까이에서만 (넉다운 목표 4–6/분),
-  // 방벽은 필살 슛 · 어깨치기에 맞서는 것이라 낮게
-  shockDanger: 0.8, rushDanger: 0.8, pullDanger: 1.2, freezeDanger: 1.2, wallDanger: 0.4,
+  // 방벽은 충격파와 같다 — 필살 슛을 모으는 상대는 위험도에 0.7 이 붙어 저절로 넘는다 (PLAY3 SIM-3 부터 방벽도 공을 따내므로 0.4 에서 올렸다)
+  shockDanger: 0.8, rushDanger: 0.8, pullDanger: 1.2, freezeDanger: 1.2, wallDanger: 0.8,
   // 궁극기를 가진 주장은 3칸을 모은다: 1칸 필살 수비는 이 위험도(골문 바로 앞 · 필살 슛 준비)에서만
   captainDefDanger: 1.4,
-  // 컴퓨터끼리의 경기에서만 쓰는 문턱 (PLAY3 SIM-3): 골 확률의 goalFrom −3 으로 필살 슛이 줄어 넘어짐이 분당 3.4 로 떨어졌다 (기준 3.6).
-  // 쓰러뜨리는 원형(충격파 · 돌진)을 더 일찍 쓴다. 사람을 상대할 때는 위의 값과 special.ai.defCap 그대로다
-  aiOnly: Object.freeze({ shockDanger: 0.3, rushDanger: 0.45, captainDefDanger: 1.0, defGap: 300 }),
+  // 컴퓨터끼리의 경기에서만 쓰는 문턱 (PLAY3 SIM-3 · SIM-4): 골 확률의 goalFrom −3 과 18 m 상한으로 필살 슛이 줄어 넘어짐이 분당 3.3 으로 떨어졌다 (기준 3.6).
+  // 쓰러뜨리는 원형(충격파 shockRadius m 안 · 돌진)과 필살 돌파(공을 빼앗기지 않고 넘어뜨린다)를 더 일찍 쓴다. 사람을 상대할 때는 위의 값과
+  // special.ai.defCap · balance_ai defend.special.shockRadius 그대로다
+  aiOnly: Object.freeze({ markDist: 3.5, passBelow: 0.8, shockRadius: 5, shockDanger: 0.3, rushDanger: 0.45, captainDefDanger: 1.0, defGap: 300 }),
 });
 
 /** 9.2 의 S (난수 0). charge 0…1 = 기 모으기 몫. */

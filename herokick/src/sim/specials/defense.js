@@ -601,7 +601,10 @@ export function tickWallEnt(match, e) {
   const d = dutyOf(match, e.id);
   if (d && b.lastTouchTeam === 1 - e.team) {
     if (b.shot) decide(match, d, 'block', true, b.shot.by, b.x, b.y, b.z);
-    else if (d.data.vic === undefined) d.data.vic = b.lastTouch;
+    else if (d.data.vic === undefined) {
+      d.data.vic = b.lastTouch;
+      emitSpecial(match, wallSource(match, e), 'impact', { what: 'ball', victims: [], x: b.x, y: b.y, z: b.z, powerLeft: e.data.power });   // 되받아친 패스 — 그 틱에 알린다. 결과(block, y = 1)는 끝날 때 나온다
+    }
   }
   const side = pn >= 0 ? 1 : -1;
   const vn = b.vx * fx + b.vz * fz;

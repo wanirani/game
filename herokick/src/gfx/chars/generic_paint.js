@@ -70,7 +70,7 @@ export function kitPaint(kit, gk) {
   const P = own || (gk ? c2 : c1), S = own ? keeperShorts(own) : gk ? c1 : c2;
   const pattern = gk ? 0 : int(k.pattern, 0, 0, 3);
   const trim = far(P, S) > 60 ? S : (luma(P) > 0.5 ? mix(P, BLACK, 0.45) : mix(P, WHITE, 0.6));
-  const ink = Math.abs(luma(S) - luma(P)) > 0.32 ? S : (luma(P) > 0.55 ? PAINT.ink : WHITE);
+  const ink = !own && Math.abs(luma(S) - luma(P)) > 0.32 ? S : (luma(P) > 0.55 ? PAINT.ink : WHITE);
   return { P, S, trim, ink, pattern, crest: k.crest || null, c1, c2 };
 }
 
@@ -95,7 +95,7 @@ export function paintGeneric(g, uv, o) {
 
   const base = SKIN[look.skin], hair = HAIR[look.hairCol], deepSkin = look.skin >= 4;
   // 경기의 밝은 해와 톤 매핑이 밝은 살을 잿빛으로 날린다. 질감에서는 표의 색보다 붉고 짙게 두어 옆에 선 영웅의 살과 어울리게 한다
-  const skin = [null, mix(base, '#c2683c', 0.26), mix(base, '#c2683c', 0.34), mix(base, '#c2683c', 0.3), mix(base, '#a85c34', 0.18), mix(base, '#a6603a', 0.42)][look.skin];
+  const skin = [null, mix(base, '#c2683c', 0.26), mix(base, '#c2683c', 0.34), mix(base, '#c2683c', 0.3), mix(base, '#a85c34', 0.18), mix(base, '#9c5a36', 0.22)][look.skin];
   const beardCol = mix(hair, luma(hair) < 0.25 ? '#8a6a56' : skin, 0.27);                    // 수염은 머리보다 한 단 밝다
   const sh = mix(skin, deepSkin ? '#33130c' : '#8a3a22', look.skin === 5 ? 0.33 : deepSkin ? 0.40 : 0.34);        // 그늘
   const dp = mix(skin, deepSkin ? '#1c0705' : '#2a0c08', deepSkin ? 0.80 : 0.66);           // 가장 짙은 선

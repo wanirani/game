@@ -1,7 +1,7 @@
 // src/ui/screens/help_body.js — 조작법 화면의 쪽 (FOOTBALL2 8.2 · 부록 B.5). 담당 ui (S5). screens/help.js 만 들여온다.
 // 한 쪽 = 이름 · 단추(칩) · 한 줄 설명의 줄 일곱 · 여덟. 1280 x 720 과 844 x 390 에서 굴리지 않고 한 화면에 든다.
 // 단추 이름은 core/input.js 의 배치에서 만든다 — 지금 방식은 쓰고 있는 배치(ctx.input.bindings), 다른 방식은 defaultBindings.
-// 그 방식 · 장치에 없는 단추를 쓰는 줄은 빠진다 (WASD 이동식 패드의 로빙 전용 단추, 축구게임식 터치의 슬라이딩).
+// 그 방식 · 장치에 없는 단추를 쓰는 줄은 빠진다 (WASD 이동식 패드의 로빙 전용 단추).
 
 import { t, addText } from '../text.js';
 import { defaultBindings } from '../../core/input.js';
@@ -28,7 +28,7 @@ export function capTable(scheme, device, bindings) {
   if (device === 'touch') {
     return {
       MOVE: [t('help.cap.stick')], RUN: [t('touch.run')], RUN1: [t('touch.run')], A: ['A'], B: ['B'], C: ['C'], S: ['S'], ULT: ['O'], LOB: ['A'], THR: ['A'],
-      SW: [t('hud.switch')], HIT: [fb ? 'B' : 'A'], SLIDE: fb ? [] : ['B'], CURL: ['B'], CHIP: ['B'], VIEW: ['-'], PAUSE: ['-'],
+      SW: [t('hud.switch')], HIT: [fb ? 'B' : 'A'], SLIDE: [fb ? 'A' : 'B'], CURL: ['B'], CHIP: ['B'], VIEW: ['-'], PAUSE: ['-'],
     };
   }
   const pad = device === 'pad';

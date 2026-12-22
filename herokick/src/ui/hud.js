@@ -311,10 +311,10 @@ export class Hud {
     this._prompt(match);
     this._clash(match);
     this._arrow(match);
-    if (this.help) this.help.sync(match, alpha);
     this._board(match);
     if (this.ui && this.ui.cutin) this.ui.cutin.sync(match, alpha);
     if (this.notices) this.notices.sync(match);
+    if (this.help) this.help.sync(match, alpha);          // 알림 뒤에: 이번 프레임에 뜬 글자까지 세어 둘을 넘기지 않는다
     this.radarAcc += frame && frame.rawDt !== undefined ? frame.rawDt : 1 / 60;
     if (this.radarAcc >= 1 / 30) { this.radarAcc = 0; this._radar(match); }
   }

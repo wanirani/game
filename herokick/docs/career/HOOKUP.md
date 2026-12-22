@@ -12,9 +12,9 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 207 · 어긋남 0`.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 211 · 어긋남 0`.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
-5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
+5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
 7. **문을 연다.** M 의 메뉴 줄이 들어간 순간부터 사람이 도전 모드를 볼 수 있다. G6 · G7 이 통과하지 않으면 M-05(메뉴 줄)만 빼 두고 나머지를 넣는다. `?screen=career` 로는 열린다.
 
@@ -2168,7 +2168,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 
 ### 넣은 뒤에 보는 것 (G)
 
-`hookup_check.mjs --apply` 의 수는 G 까지 118, G2 까지 139, G3 까지 **207** 이다. 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 의 표에 있다.
+`hookup_check.mjs --apply` 의 수는 G 까지 118, G2 까지 139, G3 까지 **211** 이다. 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 의 표에 있다.
 `generic_shots.mjs` 는 이제 열 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
 
 | 무엇 | 명령 | 사본에서 잰 값 |
@@ -2577,14 +2577,14 @@ night, assets: this.ctx.assets, text: this._text, mood, venue }));
 
 ## G3. 검수에서 나온 것 고치기 (GR-01 – GR-11)
 
-담당: generic-fix. G 와 G2 다음에 넣는다. G-03 · G-06 · G-08 · G-09 의 '바꿈' 도 함께 고쳤으니 그 위에서 맞는다. 토막 68개.
+담당: generic-fix. G 와 G2 다음에 넣는다. G-03 · G-06 · G-08 · G-09 의 '바꿈' 도 함께 고쳤으니 그 위에서 맞는다. 토막 72개.
 
 | 검수 | 무엇이 바뀌나 | 토막 |
 |---|---|---|
 | GR-01 | 구단끼리는 윗옷이 0.21 보다 가까우면 원정이 둘째 옷을 입는다. 고리 · 미니맵 · HUD · VS 가 같은 색을 쓴다 | 옷 색 |
 | GR-02 | 일반 골키퍼는 두 필드 윗옷과 상대 골키퍼에서 모두 먼 제 색을 입는다 | 옷 색 |
 | GR-03 | 머리 열두 가지가 모두 나온다. 한 팀에 같은 머리 모양과 색이 둘 없다. 만들기 화면에서도 열두 가지를 고른다 | 머리 열둘 |
-| GR-07 | 커리어 화면의 흉상과 온몸이 경기의 그 3D 몸이다 | 커리어 화면의 사진 |
+| GR-07 | 커리어 화면의 흉상과 온몸이 경기의 그 3D 몸이다. 그려 낸 얼굴과 고르는 칸의 살빛도 3D 에 맞췄다 | 커리어 화면의 사진, `SKIN_DRAWN` |
 | GR-08 | 얼굴에 외곽선이 비치지 않는다 | 외곽선 |
 | GR-10 | 컷인을 내 선수부터 찍고, 못 찍은 것은 경기가 쉬는 때에 잇는다 | G-06 · G-08 의 `portrait.js` |
 
@@ -3428,7 +3428,35 @@ export function playerCard(ui, parent, p) {
       playerCard(ui, body, { ...d, attr,
 ```
 
-### G3-55 `src/ui/screens/career_create.js` `clubStep` 의 `stage`
+### G3-55 `src/data/career/look_paint.js` `SKIN`
+
+왜: 그려 낸 얼굴과 고르는 칸의 살빛을 3D 사진에 맞춘다. 3D 의 바탕색 `SKIN` 은 그대로 두고, 사진관의 빛에서 잰 색에 가까운 표를 하나 더 둔다. 그대로면 칸에서 고른 색보다 옆에 선 선수가 어둡다.
+시험: `generic_shots.mjs --only career` 의 `career_look`.
+
+```js 지금
+export const SKIN = Object.freeze([null, '#F6D7C3', '#E8B896', '#C68B62', '#8D5A3B', '#5A3825']);
+```
+
+```js 바꿈
+export const SKIN = Object.freeze([null, '#F6D7C3', '#E8B896', '#C68B62', '#8D5A3B', '#5A3825']);
+/** 그려 낸 얼굴 · 고르는 칸의 살빛: 위의 색으로 칠한 3D 몸이 사진관의 빛에서 보이는 색 */
+export const SKIN_DRAWN = Object.freeze([null, '#E0B89F', '#D49F7A', '#BD815A', '#925D3E', '#6C4630']);
+```
+
+### G3-56 `src/ui/career_art.js` `import` 의 `SKIN`
+
+왜: 위와 같다.
+시험: 위와 같다.
+
+```js 지금
+import { SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
+```
+
+```js 바꿈
+import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
+```
+
+### G3-57 `src/ui/screens/career_create.js` `clubStep` 의 `stage`
 
 왜: 위와 같다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3441,7 +3469,7 @@ export function playerCard(ui, parent, p) {
       const draw = stage(ui, body, d, getClub(pick));
 ```
 
-### G3-56 `src/ui/screens/career_create.js` `lookRows` 의 머리
+### G3-58 `src/ui/screens/career_create.js` `lookRows` 의 머리
 
 왜: 고를 수 있는 머리가 열둘이다. 수는 표(create.look.hair)에서 읽는다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3454,7 +3482,7 @@ export function playerCard(ui, parent, p) {
   row('hair', t('career.look.hair'), list(CB.create.look.hair).map(
 ```
 
-### G3-57 `src/ui/kitx.js` `swatches`
+### G3-59 `src/ui/kitx.js` `swatches`
 
 왜: 고르는 칸이 아홉을 넘으면 두 줄로 놓는다. 한 줄에 열둘이면 태블릿에서 칸의 폭이 33 px 이라 손가락으로 누르기 좁다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3468,7 +3496,7 @@ export function playerCard(ui, parent, p) {
   const list = el('div', 'cr-sw-list', row);
 ```
 
-### G3-58 `css/career.css` `두 줄로 놓는 견본`
+### G3-60 `css/career.css` `두 줄로 놓는 견본`
 
 왜: 위와 같다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3484,7 +3512,7 @@ export function playerCard(ui, parent, p) {
 .cr-sw-two .cr-sw-cell { height: calc(50 * var(--u)); }
 ```
 
-### G3-59 `css/career.css` `두 줄로 놓는 견본 (손가락)`
+### G3-61 `css/career.css` `두 줄로 놓는 견본 (손가락)`
 
 왜: 칸의 높이 42 px 규칙이 뒤에 있어서 두 줄이 넘친다. 폭이 60 px 을 넘으므로 높이를 조금 줄여도 누르기 쉽다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3495,10 +3523,42 @@ export function playerCard(ui, parent, p) {
 
 ```css 바꿈
   .cr-sw-cell, .cr-sw-color { height: 42px; }
+  .cr-sw-two { padding-block: 0; }
+  .cr-sw-two .cr-sw-list { row-gap: var(--s2); }
   .cr-sw-two .cr-sw-cell { height: clamp(30px, 6.6vh, 42px); }
 ```
 
-### G3-60 `src/ui/screens/career_post.js` `import`
+### G3-62 `css/career.css` `능력치 줄 (손가락)`
+
+왜: 1000×609 의 태블릿에서 능력치 이름과 숫자가 겹쳤다. 비어 있는 더하기 칸이 이름의 자리를 먹기 때문이다. 더하기를 막대 옆으로 내린다.
+시험: `flow_proof.mjs touch points`.
+
+```css 지금
+  .cr-me-stats .cr-stat-step { grid-template-columns: minmax(0, 1fr) auto auto 44px 44px; column-gap: 4px; }
+```
+
+```css 바꿈
+  .cr-me-stats .cr-stat-step { grid-template-columns: minmax(0, 1fr) auto 44px 44px; grid-template-areas: "n v m p" "b a m p"; column-gap: clamp(4px, calc(1.2vw - 8px), 10px); padding: 0 var(--s4) 0 var(--s8); }
+  .cr-me-stats .cr-stat-step .cr-stat-add { min-width: 0; font-size: var(--s16); line-height: 0; text-align: right; }
+```
+
+### G3-63 `css/career.css` `능력치 줄의 표 (좁은 태블릿)`
+
+왜: 위와 같다. 낮은 화면에서 이미 감추는 작은 표를 폭이 좁은 태블릿에서도 감춘다.
+시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
+
+```css 지금
+@media (pointer: coarse) and (max-height: 500px) {
+  .cr-hello
+```
+
+```css 바꿈
+@media (pointer: coarse) and (max-width: 1400px) { .cr-me-stats .cr-tag { display: none; } }
+@media (pointer: coarse) and (max-height: 500px) {
+  .cr-hello
+```
+
+### G3-64 `src/ui/screens/career_post.js` `import`
 
 왜: 사진이 앉는 흉상으로 바꾼다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3511,7 +3571,7 @@ import { bust, crest, kitOf } from '../career_art.js';
 import { face as faceOf, crest } from '../career_art.js';
 ```
 
-### G3-61 `src/ui/screens/career_post.js` `import` 의 `buildOf`
+### G3-65 `src/ui/screens/career_post.js` `import` 의 `buildOf`
 
 왜: 위와 같다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3525,7 +3585,7 @@ import { need } from
 import { need } from
 ```
 
-### G3-62 `src/ui/screens/career_post.js` `build` 의 얼굴
+### G3-66 `src/ui/screens/career_post.js` `build` 의 얼굴
 
 왜: 위와 같다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3538,7 +3598,7 @@ import { need } from
       face.appendChild(faceOf(ui, st.me, me));
 ```
 
-### G3-63 `src/ui/screens/career_slots.js` `import`
+### G3-67 `src/ui/screens/career_slots.js` `import`
 
 왜: 사진이 앉는 흉상으로 바꾼다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3551,7 +3611,7 @@ import { bust, kitOf, crest, figure } from '../career_art.js';
 import { face, kitOf, crest, figure } from '../career_art.js';
 ```
 
-### G3-64 `src/ui/screens/career_slots.js` `import` 의 `buildOf`
+### G3-68 `src/ui/screens/career_slots.js` `import` 의 `buildOf`
 
 왜: 위와 같다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3565,7 +3625,7 @@ import { defaultDraft }
 import { defaultDraft }
 ```
 
-### G3-65 `src/ui/screens/career_slots.js` `build` 의 얼굴
+### G3-69 `src/ui/screens/career_slots.js` `build` 의 얼굴
 
 왜: 위와 같다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3578,7 +3638,7 @@ import { defaultDraft }
           if (k) pic.appendChild(face(ui, k, club));
 ```
 
-### G3-66 `src/ui/screens/career_season_end.js` `import`
+### G3-70 `src/ui/screens/career_season_end.js` `import`
 
 왜: 사진이 앉는 흉상으로 바꾼다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3591,7 +3651,7 @@ import { bust, crest, kitOf, PAINT, s } from '../career_art.js';
 import { face, crest, PAINT, s } from '../career_art.js';
 ```
 
-### G3-67 `src/ui/screens/career_season_end.js` `import` 의 `buildOf`
+### G3-71 `src/ui/screens/career_season_end.js` `import` 의 `buildOf`
 
 왜: 위와 같다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3605,7 +3665,7 @@ import { standings,
 import { standings,
 ```
 
-### G3-68 `src/ui/screens/career_season_end.js` `build` 의 얼굴
+### G3-72 `src/ui/screens/career_season_end.js` `build` 의 얼굴
 
 왜: 위와 같다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
@@ -3620,6 +3680,29 @@ import { standings,
 
 ### 넣은 뒤에 보는 것 (G3)
 
-TBD
+토막을 모두 넣은 새 사본에서 2026-12-22 에 쟀다. `playerdef_proof` · `hooked_proof` · 영웅 경기 한 장과 `flow_proof` 의 start · names · manual · season 은 207개일 때의 값이다. 그 뒤에 더한 넷은 그려 낸 살빛의 표와 능력치 줄의 CSS 라서 sim 과 경기에 닿지 않는다. 나머지는 211개에서 쟀다. 그림은 소프트웨어 렌더링이고 태블릿에서는 재지 않았다.
+
+| 명령 | 결과 |
+|---|---|
+| `hookup_check.mjs` | 211개, 어긋남 0 |
+| `kit_check.mjs` | 실패 0. 같은 리그 112쌍의 윗옷은 RGB 0.238 · OKLab 0.160 이상, 다른 리그 128쌍은 0.216 · 0.142 이상. 골키퍼의 옷은 두 윗옷과 상대 골키퍼에서 0.247 · 0.131 이상. 영웅 팀끼리는 240쌍 모두 옛 규칙 그대로 |
+| `gen_proof.mjs` | 모두 통과. 머리 열두 가지가 저마다 5.4 – 16 % 나온다 |
+| `playerdef_proof.mjs hash --n 24` | 넣기 전과 뒤가 같다(981cf682 · 9a93e687). 이 값은 sim 이 바뀌면 달라진다. 늘 같은 때의 두 사본을 견준다 |
+| `playerdef_proof.mjs fields sim common validate generic goals` | PASS 4613, FAIL 0 |
+| 영웅 경기 한 장 | 넣기 전과 뒤의 그림이 점 하나까지 같다. 받는 파일은 하나(`playerdef.js`), 바이트는 38 KB 늘어난다 |
+| `generic_shots.mjs` | 열 부분을 한 번에 돌려 PASS 54, FAIL 0. `late` 는 기다리는 한도를 0초로 줄인 경기다. 못 찍은 컷인이 공이 멈출 때마다 한 장씩 이어져 다섯 장이 된다. 격돌 막대는 이 시드에서 격돌이 나지 않아 보지 못했다(SKIP) |
+| `hooked_proof.mjs` | 18 통과 |
+| `flow_proof.mjs` | 844×390 과 1280×720 에서 돌린 묶음 모두 통과. 머리 칸을 두 줄로 놓은 뒤 844×390 에서 2 px 넘친 것은 고쳤다 |
+| `venue_check.mjs --pure` · `--sound` · `--hero` | 15 · 4 · 16 통과. 여덟 경기장 × high · low 의 지문이 넣기 전과 같다 |
+| `check.mjs` | FAIL 0. 타이틀까지 12.4 KB 늘어 여유가 25.0 KB 다. 60 KB 를 비워 두라는 WARN 은 넣기 전에도 있다(37.4 KB) |
+
+한 번은 기계가 바쁠 때 `reuse` 가 같은 외형의 몸을 새로 만들었다고 FAIL 을 냈다. 까닭은 찾지 못했다. 그 뒤 다섯 번은 모두 통과했다(같은 차례로 돌린 것 포함). 틀려도 몸을 한 번 더 만들 뿐 그림은 같다.
+
+알아 둘 것:
+
+- 골키퍼 색은 연두 · 보라 · 분홍 · 청록 · 검정이다. 회색은 새벽회와 새벽이슬의 경기에서 눈에 가까운 자(OKLab)로 0.109 까지 붙어서 분홍으로 바꿨다.
+- 만들기 화면의 작은 칸은 그려 낸 그림이다. 살빛은 `SKIN_DRAWN` 으로 3D 에 맞췄지만 이목구비는 그림마다 다르다. 옆의 온몸은 3D 다.
+- 선수 화면을 손가락으로 열면 1000×609 에서 능력치 이름과 숫자가 13줄 가운데 9줄에서 겹쳤다. 전부터 있던 것이고, 능력치 줄의 토막 둘이 고친다. `generic_shots.mjs --only career` 가 이제 이것도 본다.
+- 영웅 가운데 아직 제 모델이 없는 사람은 인형(약 1,400 삼각형)으로 나와서, 그 옆에서는 일반 선수가 더 좋아 보인다.
 
 <!-- generic-fix 끝 -->

@@ -569,6 +569,10 @@ export class HudHelp {
       const e = 1 - clamp(relAge / C.gauge.releaseMove, 0, 1);
       cy += (to - cy) * g.lift * (1 - e * e);
     }
+    // 공을 덮지 않는다: 모으는 동안은 공에서 먼 쪽으로 밀어 내고, 찬 공이 막대 자리를 지나는 동안은 막대를 비운다
+    const B = this.ballBox;
+    const hit = B.on && B.x0 < cx + w / 2 && B.x1 > cx - w / 2 && B.y0 < cy + hh / 2 && B.y1 > cy - hh / 2;
+    if (hit && charging) cy = clamp(g.side === 'down' ? B.y1 + hh / 2 : B.y0 - hh / 2, GA.edgePx + hh / 2, H - GA.edgePx - hh / 2);
     setStyle(this.chargeEl, 'width', px(w));
     setStyle(this.chargeEl, 'height', px(hh));
     setStyle(this.chargeEl, 'transform', `translate(${px(cx - w / 2)}, ${px(cy - hh / 2)})`);
@@ -598,7 +602,7 @@ export class HudHelp {
     if (relOn) {
       setStyle(this.chargeRel, 'left', (u * 100).toFixed(2) + '%');
       const fade = relAge <= C.gauge.releaseHold ? 1 : clamp(1 - (relAge - C.gauge.releaseHold) / C.gauge.releaseFade, 0, 1);
-      setStyle(this.chargeEl, 'opacity', fade.toFixed(2));
+      setStyle(this.chargeEl, 'opacity', hit ? '0' : fade.toFixed(2));
     } else setStyle(this.chargeEl, 'opacity', '1');
     const flash = relOn && relAge <= GA.flashTicks ? g.grade : '';
     for (const gr of GRADES) toggle(this.chargeEl, 'hud-g-' + gr, flash === gr);

@@ -38,7 +38,7 @@ export function defaultSettings() {
     controlScheme: BALANCE.input.schemeDefault,
     // 스틱 기준 (FOOTBALL2 8.1): 'camera' 화면 위 = 스틱 위(기본) | 'world' 경기장 좌표 그대로. scenes/match.js 가 장치 입력을 sim 에 넘기기 직전에 돌린다
     stickFrame: BALANCE.input.stickFrame,
-    // 첫 경기 안내 (부록 B.4 · 4.5): 본 것은 true. intro = 이동 · 패스 · 슛 · 달리기 · 전환 다섯 줄, gauge = 첫 차지의 '금색에서 떼면 강슛' (ui/hud.js).
+    // 첫 경기 안내 (부록 B.4 · 4.5): 본 것은 true. intro = 첫 경기의 안내 여덟 줄(ui/cuelook_hud.js CUE_HUD.tips.order), gauge = 첫 차지의 '금색에서 떼면 강슛' (ui/hudhelp.js).
     // 조작법 화면의 '안내 다시 보기' 가 둘 다 false 로 돌린다
     tips: { intro: false, gauge: false },
   };

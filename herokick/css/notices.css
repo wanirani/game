@@ -91,7 +91,9 @@
   paint-order: stroke fill;
   text-shadow: 0 calc(4 * var(--u) * var(--nt-k)) 0 rgba(0, 0, 0, 0.6);
 }
+.nt-sp.nt-big { --nt-k: 1.4; }
 .nt-sp.nt-small { --nt-k: 0.62; }
+.nt-sp.nt-big.nt-small { --nt-k: 1; }
 .nt-sp.nt-foe .nt-sp-t { color: #ff9a78; }
 .nt-sp.nt-fail { --nt-c: #a7abb2 !important; filter: grayscale(1); }
 .nt-sp.nt-fail .nt-sp-t { color: #b9bdc4; }

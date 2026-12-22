@@ -6,6 +6,8 @@
 //
 // 화면 없는 AI 대 AI 경기를 realism_probe.mjs 의 모으개로 돌리고 (팀 × 경기장 × 난이도 여덟 쌍을 돌려 가며), 아래 기준을 잰다.
 // R* 는 문(범위 밖이면 FAIL), W* 는 지켜보기(범위 밖이면 WARN). 시뮬레이션을 바꾸지 않는다 (읽기만 한다).
+// PLAY3 명세 3.3 의 표에 있는 항목(FLOOR 와 D*)은 두 단이다: F 를 넘기면 FAIL, 다음 목표(W)만 넘기면 WARN. 목표를 지킨 항목 수가
+// 41개 가운데 31개(PLAY3 전의 값) 아래로 줄어도 FAIL. 판정은 컴퓨터끼리 40경기(--matches 40)로 한다.
 
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
@@ -69,6 +71,24 @@ function gates() {
   ];
 }
 
+/**
+ * PLAY3 명세 3.3 의 표: 항목 → F 판정선 { lo, hi }. gates() 의 범위가 W(다음 목표)다. W 가 없는 항목(R3 의 아래쪽 · R8 · R11b)은 F 와 목표가 같다.
+ * extra 는 이 표에만 있는 새 항목이고 옛 41개의 수에 넣지 않는다.
+ */
+const FLOOR = {
+  R4: { lo: 13.0 }, R7a: { lo: 1.20 }, R10a: { lo: 0.85 }, R10b: { hi: 0.41 }, R14: { hi: 0.126 }, R16: { hi: 0.476 }, R19: { hi: 0.23 }, R23: { hi: 15 },
+  D3: { hi: Infinity }, D11: { lo: 0.28 },      // D3 은 값을 적고 목표만 본다. 자기 진영 슛(D4)은 R25a 와 같은 것이라 거기서 지금처럼 FAIL 로 판정한다
+};
+const KEEP_PASSED = 31;
+function extraGates() {
+  const C = (G) => G.C;
+  return [
+    ['R11b', 'crossBlocked', 'crosses blocked within 5 m (D11)', 'max', null, 0.25, '%', (G) => div(C(G).get('crossFirst:blocked'), C(G).get('crossFirst:n'))],
+    ['D11', 'crossMate', 'crosses first touched by our outfielder', 'min', 0.35, null, '%', (G) => div(C(G).get('crossFirst:mate'), C(G).get('crossFirst:n'))],
+    ['D3', 'standStill', 'standing still 3 s, >3 m from the role target, per team and match', 'max', null, 2, 'n', (G, nM) => C(G).get('standOffTarget3s') / nM / 2],
+  ];
+}
+
 function judge(kind, lo, hi, v) {
   if (!Number.isFinite(v)) return false;
   if (kind === 'max') return v <= hi + 1e-12;
@@ -101,16 +121,27 @@ export function runRealismSync(o = {}) {
   const G = probeData();
   const nM = G.matches.length;
   const checks = [];
-  let fail = 0; let warn = 0;
-  for (const [id, name, label, kind, lo, hi, f, get] of gates()) {
+  let fail = 0; let warn = 0; let passed = 0;
+  const old = gates();
+  for (const [id, name, label, kind, lo, hi, f, get] of [...old, ...extraGates()]) {
     const v = get(G, nM);
     const ok = judge(kind, lo, hi, v);
     const watch = id[0] === 'W';
-    const status = ok ? 'PASS' : watch ? 'WARN' : 'FAIL';
+    const fl = FLOOR[id];
+    const held = !ok && fl && Number.isFinite(v) && v >= (fl.lo ?? -Infinity) - 1e-12 && v <= (fl.hi ?? Infinity) + 1e-12;
+    const status = ok ? 'PASS' : watch || held ? 'WARN' : 'FAIL';
     if (status === 'FAIL') fail++;
     if (status === 'WARN') warn++;
+    if (ok && old.some((g) => g[0] === id)) passed++;
     const shown = f === '%' ? pct(v) : num(v);
-    checks.push({ id, name: `${id}.${name}`, status, value: Number.isFinite(v) ? Number(v.toFixed(4)) : null, target: bandText(kind, lo, hi, f), text: `${id} ${label}: ${shown} (${bandText(kind, lo, hi, f)})` });
+    const fm = (x) => (f === '%' ? pct(x) : num(x));
+    const floor = fl && (Number.isFinite(fl.lo) || Number.isFinite(fl.hi)) ? ` · F ${fl.lo !== undefined ? `>= ${fm(fl.lo)}` : `<= ${fm(fl.hi)}`}` : '';
+    checks.push({ id, name: `${id}.${name}`, status, value: Number.isFinite(v) ? Number(v.toFixed(4)) : null, target: bandText(kind, lo, hi, f) + floor, text: `${id} ${label}: ${shown} (${bandText(kind, lo, hi, f)}${floor})` });
+  }
+  {
+    const n = old.length; const ok = passed >= KEEP_PASSED;
+    if (!ok) fail++;
+    checks.push({ id: 'SUM', name: 'SUM.passed', status: ok ? 'PASS' : 'FAIL', value: passed, target: `>= ${KEEP_PASSED}`, text: `SUM 목표를 지킨 항목: ${passed}/${n} (>= ${KEEP_PASSED})` });
   }
   return { checks, fail, warn, seconds: (Date.now() - t0) / 1000, matches: nM, report: () => report(opt) };
 }

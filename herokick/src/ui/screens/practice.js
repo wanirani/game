@@ -265,8 +265,8 @@ function mountPanel(host, session, hands) {
  * 수련 경기의 고리 (ui.matchHook 이 부른다) → { begin, step, ended, dispose, paint, unpaint }.
  * 과제: 매 sim.step 뒤 drillTick(run, match, sim). 통과 · 실패가 나면 알림 띠를 띄우고 END_DELAY_TICKS 뒤 경기를 닫는다.
  * 자유 연습: freeTick (공 되돌리기). 끝나지 않는다 — 일시정지의 "메뉴로" 로 나간다. 시범: 'script' 장치에 createDemo 를 잇는다.
- * 시범의 경기는 장면이 늘 'classic' 으로 연다(scenes/match.js withScheme). 대본(createDemo)은 cfg.controlScheme 을 보고 단추를 고르므로 어느
- * 방식이든 되고, 과제 판의 한 줄은 사람이 고른 방식 · 장치의 단추로 쓴다 — 화면은 match 에 쓰지 않는다 (20.13절).
+ * 시범의 경기도 사람이 고른 조작 방식으로 연다(scenes/match.js withScheme). 대본(createDemo)은 cfg.controlScheme 을 보고 단추를 고르고,
+ * 과제 판의 한 줄은 그 방식 · 장치의 단추로 쓴다 — 화면은 match 에 쓰지 않는다 (20.13절).
  */
 export function drillSession(ui, intent, sim) {
   const ctx = ui.ctx;
@@ -287,7 +287,6 @@ export function drillSession(ui, intent, sim) {
     if (device !== hands.device || (input.scheme === 'football') !== (hands.scheme === 'football') || input.bindings !== bound) {
       hands = handsOf(ctx);
       bound = input.bindings;
-      if (lesson) s.run.mem.noSlide = P.lacksSlide(hands.scheme, hands.device);
       if (view) { view.root.remove(); view = null; }
     }
   };

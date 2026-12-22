@@ -629,6 +629,16 @@ function isCarrierBlockedFromSpecials(match, p) {
   return match.teams[p.team].human >= 0;   // GDD 11.6: 사람 팀의 AI 동료는 필살 슛 · 궁극기 · 돌파를 쓰지 않는다 (기력은 사람이 쓴다)
 }
 
+const DASH_ROOM = 3;
+/** 사람이 조종하는 상대 필드 선수 가운데 가장 가까운 거리 (없거나 쓰러져 있으면 99). */
+function humanNear(match, p) {
+  const id = match.teams[1 - p.team].ctrl;
+  if (id < 0) return 99;
+  const o = match.players[id];
+  if (o.isGK || (o.state !== 'idle' && o.state !== 'move')) return 99;
+  return dist(p.x, p.z, o.x, o.z);
+}
+
 /** 가장 빨리 p 에 닿는 상대(골키퍼 제외, 서 있는 선수)의 시간 (초, 몸 1 m 앞까지). */
 function pressEta(match, p) {
   let best = 9;
@@ -717,14 +727,17 @@ function decideCarrier(match, p, C, D, dummy) {
   const near = NOPP[p.id];
   const close = near <= DRU.pressureRadius;
   // §5.3: 2.5 m 안이거나 가장 가까운 상대가 0.8초 안에 닿으면 압박받는 것 (패스 판단) — 드리블 감점 · 걷어내기는 붙었을 때만
-  const pressured = close || pressEta(match, p) < UT.pressEta;
+  // 사람이 조종하는 상대가 D.wary m 안에 오면 압박받는 것으로 본다: 태클과 필살 수비가 확실히 통하므로 끌지 않고 일찍 내준다 (PLAY3 2.10 · G-M6)
+  const human = humanNear(match, p);
+  const wary = human <= D.wary;
+  const pressured = close || wary || pressEta(match, p) < UT.pressEta;
   const noise = D.noise;
   const attackAllowed = dummy !== 'defend';
   // 드리블
   dribbleDir(match, p, DRB);
   const ahead = spaceAhead(match, p, DRB.x, DRB.z);
   let bestPlan = PLAN.DRIBBLE;
-  let dv = DRU.base + DRU.space * clamp(ahead / DRU.spaceRef, 0, 1) + (close ? DRU.pressure : 0);
+  let dv = DRU.base + DRU.space * clamp(ahead / DRU.spaceRef, 0, 1) + (close ? DRU.pressure : wary ? DRU.wary : 0);
   // §5.3 · 5.9: DF 는 x' 2 를 넘어 몰고 가지 않는다 · 구석으로 몰지 않는다 · 오래 붙잡혀 있거나 구석에 갇히면 내준다 · 혼자 오래 몰지 않는다
   if (p.slot === 'DF' && xr > DRU.dfMaxX) dv += DRU.dfBeyond;
   if (xr > DRU.cornerX && Math.abs(p.z) > DRU.cornerAbsZ) dv += DRU.corner;
@@ -745,6 +758,8 @@ function decideCarrier(match, p, C, D, dummy) {
     // 계약과 다름: 골문 9 m 안에서는 더 몰고 들어갈 자리가 거의 없다 — 조금이라도 기회가 있으면 슛 값에 덤
     if (dGoal <= CLOSE_SHOT_DIST && v >= CLOSE_SHOT_MIN) v += CLOSE_SHOT_BONUS;
     if (facingGoal(p) > FACING_LIMIT - 0.2) v *= 0.5;
+    // 사람이 다가오면 더 몰지 않고 일찍 찬다 (PLAY3 2.10 · G-M6): 문턱을 낮추고 덤
+    if (wary && v > 0) { thr -= S.wary; v += S.wary; }
     if (v >= thr) {
       v += (rnd(match) * 2 - 1) * noise;
       if (v > bestV) { bestV = v; bestPlan = PLAN.SHOOT; }
@@ -812,7 +827,10 @@ function decideCarrier(match, p, C, D, dummy) {
   if (attackAllowed && spOk && !isCarrierBlockedFromSpecials(match, p) && !(p.d.sp && p.d.sp.ultimate) && xr <= 0 && ai.dsPoss !== T.ai.poss) {
     const S = UT.dribbleSpecial;
     const crowd = opponentsWithin(match, p, S.radius, dir, 0) >= S.minOpponentsAhead;
-    if ((crowd || (ahead < SPU.markDist && bestPass < SPU.passBelow)) && specialReady(match, p, false) === 'dribble') {
+    // 사람이 조종하는 상대가 다가오면 돌파로 벗어난다 (PLAY3 2.10 · G-M6: 기력을 쌓아 두고 뺏기기만 하지 않게).
+    // DASH_ROOM m 안에 이미 붙었으면 쓰지 않는다 — 준비하는 동안 공을 빼앗기고, 빼앗은 사람이 돌진에 치여 넘어지는 일이 잦았다 (G-M8)
+    const X = match.cfg.humans.length ? SPU : SPU.aiOnly;
+    if ((crowd || (wary && human > DASH_ROOM) || (ahead < X.markDist && bestPass < X.passBelow)) && specialReady(match, p, false) === 'dribble') {
       ai.dsPoss = T.ai.poss;
       if (roll(match, D.specialUse)) {
         const v = S.base + (rnd(match) * 2 - 1) * noise;
@@ -1237,7 +1255,8 @@ function defenseSpecialFits(match, p, c, archetype) {
   const S = DEF.special;
   if (!c || c.isGK) return false;
   const dc = dist(p.x, p.z, c.x, c.z);
-  if (dc > (DSP[archetype] ? DSP[archetype].range : S.shockRadius)) return false;
+  const shockR = match.cfg.humans.length ? S.shockRadius : SPU.aiOnly.shockRadius;
+  if (dc > (DSP[archetype] ? DSP[archetype].range : shockR)) return false;
   switch (archetype) {
     case 'rush': {
       const ang = Math.abs(wrapAngle(yawOf(c.x - p.x, c.z - p.z) - p.yaw));
@@ -1247,7 +1266,7 @@ function defenseSpecialFits(match, p, c, archetype) {
     // 방벽: 필살 슛을 모으는 상대, 또는 우리 골문 쪽으로 몰고 오는 상대의 앞을 막는다
     case 'wall': return dc <= S.wallRange && ((c.state === 'charge' && c.sub === 'special') || c.state === 'special' || -c.vx * dirOf(p.team) > S.wallMinSpeed);
     case 'freeze': return dc <= S.freezeRange;
-    default: return dc <= S.shockRadius;
+    default: return dc <= shockR;
   }
 }
 

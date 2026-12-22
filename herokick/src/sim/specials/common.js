@@ -126,8 +126,8 @@ export function emitFlight(match, R, phase, scale) {
 export function decide(match, src, result, ok, victim, x, y, z) {
   if (src.data.res) return false;
   src.data.res = result;
-  // 충격은 맞은 상대에게 그린다 (PLAY3 2.8): 성공한 수비는 상대의 자리
-  const v = ok && src.kind === 'defense' && victim >= 0 ? match.players[victim] : null;
+  // 충격은 맞은 상대에게 그린다 (PLAY3 2.8): 성공한 수비는 상대의 자리. 막거나 약하게 한 슛은 찬 선수가 아니라 막힌 공의 자리다
+  const v = ok && src.kind === 'defense' && victim >= 0 && result !== 'block' && result !== 'weaken' ? match.players[victim] : null;
   emit(match, 'specialResult', {
     by: src.by, team: src.team, kind: src.kind, id: src.id, archetype: src.arch, element: src.element, ok, result, victim,
     x: v ? v.x : x, y, z: v ? v.z : z,

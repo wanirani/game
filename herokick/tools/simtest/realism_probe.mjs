@@ -156,7 +156,7 @@ export function runMatch(cfg, o, snapOn) {
   const S = o.sample;
   const MC = new Cnt();                   // 이 경기의 셈 (검출기 · 사건)
   const MA = new Acc();                   // 이 경기의 값
-  const run = match.players.map(() => ({ idle: 0, far: 0, corner: 0, idleT: 0, farT: 0 }));
+  const run = match.players.map(() => ({ idle: 0, far: 0, corner: 0, idleT: 0, farT: 0, still: 0 }));
   const hog = { id: -1, t: 0, counted: false };
   let playTicks = 0;
   let sinceKick = 0;
@@ -165,6 +165,7 @@ export function runMatch(cfg, o, snapOn) {
   let chain = null;                       // { team, t0, passes, shots, how }
   let lastShot = [null, null];
   let lastCross = [null, null];
+  let air = null;                         // D11: 떠 있는 크로스 { by, team, t, x, z } — 처음 닿은 사람을 가른다
   const loftedCross = [null, null];       // 띄운 크로스(pass kind 'cross')의 틱 · 90틱 안에 슛이 나왔는가
   const snaps = snapOn ? makeSnapper(match) : null;
   let pressWatch = null;                  // { team, t0 } 새 소유: 상대가 2.5 m 안에 들 때까지
@@ -192,8 +193,20 @@ export function runMatch(cfg, o, snapOn) {
     pass = null;
   }
 
+  /** 크로스에 처음 닿은 사람 (PLAY3 3.3 의 D11): 5 m 안에서 상대 필드 선수 = 막힘, 그 뒤는 우리 필드 선수 · 골키퍼 · 상대 · 200틱 안에 아무도 없음. */
+  function crossFirst(ev) {
+    const late = match.simTick - air.t > 200;
+    const id = ev.type === 'possession' ? ev.player : ev.type === 'ballBody' ? ev.victim : ev.type === 'kick' ? ev.by : ev.type === 'catch' || ev.type === 'parry' ? ev.by : -1;
+    const q = id >= 0 ? match.players[id] : null;
+    if (!q || (ev.type === 'kick' && id === air.by && match.simTick - air.t < 2)) { if (late) { G.C.inc('crossFirst:none'); air = null; } return; }
+    const d = hyp(match.ball.x - air.x, match.ball.z - air.z);
+    G.C.inc(`crossFirst:${q.isGK ? 'gk' : q.team !== air.team ? (d < 5 ? 'blocked' : 'opp') : id !== air.by ? 'mate' : 'self'}`);
+    air = null;
+  }
+
   function onEvents() {
     for (const ev of match.events) {
+      if (ev.type === 'pass' && ev.kind === 'cross') { air = { by: ev.by, team: match.players[ev.by].team, t: match.simTick, x: ev.x, z: ev.z }; G.C.inc('crossFirst:n'); } else if (air) crossFirst(ev);
       switch (ev.type) {
         case 'kickoff': sinceKick = 0; closeChain('kickoff'); break;
         case 'pass': {
@@ -470,6 +483,9 @@ export function runMatch(cfg, o, snapOn) {
         const td = hyp(p.x - TX[p.id], p.z - TZ[p.id]);
         if (freeMove && p.speed < 0.5 && td > 6 && db > 6) r.idleT += S; else r.idleT = 0;
         if (r.idleT >= 180 && r.idleT < 180 + S) { MC.inc('idleFarFromTarget3s'); G.C.inc('idleFarFromTarget3s'); }
+        // D3 제자리 서 있기 (PLAY3 3.3): 역할의 자리에서 3 m 넘게 떨어진 채 3초 넘게 0.3 m/s 아래. 조종 선수는 뺀다
+        if (freeMove && p.ctrl === -1 && !p.hasBall && p.speed < 0.3 && td > 3) r.still += S; else r.still = 0;
+        if (r.still >= 180 && r.still < 180 + S) { MC.inc('standOffTarget3s'); G.C.inc('standOffTarget3s'); }
         if (td > 12 && role !== ROLE.PRESS && role !== ROLE.CHASE && role !== ROLE.CARRY && role !== ROLE.RECEIVE) r.farT += S; else r.farT = 0;
         if (r.farT >= 180 && r.farT < 180 + S) { MC.inc('outOfShapeT3s'); G.C.inc('outOfShapeT3s'); }
       }
@@ -842,7 +858,7 @@ export function report(o) {
     ['boxEmptySamples', 'samples: opp ball in our third, nobody in box'], ['gkFarOffLine', 'samples: GK >8 m off line, opp ball in our half'], ['noPressIn3s', 'possessions where no opponent got within 2.5 m in 3 s'],
     ['stuckInCorner2s', 'carrier stuck in corner 2 s'], ['hog6s', 'one carrier holding ball >6 s'], ['hitsAwayFromBall', 'strikes/barges/slides landing >6.5 m from ball (GDD 11.5)'],
     ['dropBalls', 'stall drop-balls'],
-    ['passToNobodyAI', 'AI passes with no receiver (not header clearances)'], ['idleFarFromTarget3s', 'player standing 3 s, >6 m from role target & ball'],
+    ['passToNobodyAI', 'AI passes with no receiver (not header clearances)'], ['idleFarFromTarget3s', 'player standing 3 s, >6 m from role target & ball'], ['standOffTarget3s', 'player still (<0.3 m/s) 3 s, >3 m from role target (D3)'],
     ['outOfShapeT3s', 'player >12 m from role target for 3 s (not press/chase/carry)'], ['loftedCrosses', 'lofted crosses (pass kind cross)'],
     ['aerialShots', 'header + volley + overhead shots'],
   ];

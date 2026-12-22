@@ -26,11 +26,18 @@ export const LOOK = Object.freeze({
   behind: 0.75,                     // 상대 뒤에 서는 모습까지 (m) — 상대와 공을 가리지 않는다
   hold: 48 / 60, out: 0.35,         // 결과를 보이는 동안 · 물러나는 동안 (초)
   missBreak: 0.55,
+  beat: 0.22,                       // 닿은 뒤 뺏은 쪽의 고리까지 (초)
   log: 48,
 });
 
 /** 색의 밝기 0–1 (선형). 옅은 색의 번쩍임은 몸을 하얗게 지우므로 약하게 낸다 */
 const lum = (c) => 0.21 * c.r + 0.72 * c.g + 0.07 * c.b;
+
+// 예고 장판과 맞은 자리는 "영웅의 색"이어야 읽힌다. 명단의 첫 색이 흰빛에 가까우면(강철 · 바람 · 빛) 둘째 색을 앞세우고,
+// 둘 다 옅은 셋은 영웅의 옷에서 고른다. 소품과 벽은 명단의 색 그대로다.
+const GROUND = { merry_snatch: ['#2FB45A', '#F7A8CF'], gascon_riposte: ['#3E7DEB', '#E3EAF2'], armored_car: ['#D08A2C', '#C9D3DE'] };
+const vivid = (h) => { const n = parseInt(h.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (Math.max(r, g, b) - Math.min(r, g, b)) / 255; };
+const groundPair = (id, c1, c2) => GROUND[id] || (vivid(c1) < 0.36 && vivid(c2) > vivid(c1) ? [c2, c1] : [c1, c2]);
 
 // ── 조각 묶음 (여러 모습이 같이 쓴다) ─────────────────────────────────────────
 
@@ -331,12 +338,12 @@ void main(){
   float full = step(s, uG);
   float front = smoothstep(uG - 0.07, uG - 0.01, s) * step(s, uG + 0.005) * step(uG, 0.985);
   float a = 0.2 + 0.26 * full + 0.2 * pat * (0.4 + 0.6 * full);
-  vec3 c = mix(uC1, uC2, clamp(pat * 0.65 + front, 0.0, 1.0));
+  vec3 c = mix(uC1, uC2, clamp(pat * 0.5 + front, 0.0, 1.0));
   if (uMapOn > 0.5) { vec4 t = texture2D(uMap, vP / (uR * 2.0) + 0.5); c = mix(c, uMapOn > 1.5 ? t.rgb : uC2, t.a); a = max(a, t.a * (0.35 + 0.6 * full)); }
   a = max(a, max(front * 0.9, edge));
   c = mix(c, mix(uC1, vec3(1.0), 0.55), edge * 0.8);
   c = mix(c, vec3(0.05, 0.03, 0.08), ink); a = max(a, ink * 0.55);
-  c = mix(c, vec3(1.0), uFire * 0.65); a = min(1.0, a + uFire * 0.3);
+  c = mix(c, mix(uC1, vec3(1.0), 0.45), uFire * 0.6); a = min(1.0, a + uFire * 0.3);
   float l = dot(c, vec3(0.3, 0.55, 0.15));
   c = mix(c, vec3(l * 0.7 + 0.12), uGrey);
   gl_FragColor = vec4(c, a * uA);
@@ -451,12 +458,12 @@ export class DefenseFx {
   _act(ev, match) {
     let sp = null;
     try { sp = getSpecial(ev.id); } catch { sp = null; }
-    const c = specialColors(ev.id, ev.element);
+    const c = specialColors(ev.id, ev.element), g = groundPair(ev.id, c.c1, c.c2);
     const p = match.players[ev.by];
     const dir = match.teams[ev.team] ? match.teams[ev.team].dir : 1;
     const a = {
       id: ev.id, by: ev.by, team: ev.team, kind: ev.kind, arch: ev.archetype, el: ev.element, sp, sig: SIGS[ev.id] || { props: [] },
-      h1: c.c1, h2: c.c2, c1: col(c.c1), c2: col(c.c2), W: Math.max(1, ev.ticks || 14) / 60, t: 0, rel: -1, hit: -1, hitR: -1, res: null, resR: 0, out: -1, dead: false,
+      p1: c.c1, p2: c.c2, h1: g[0], h2: g[1], c1: col(g[0]), c2: col(g[1]), W: Math.max(1, ev.ticks || 14) / 60, t: 0, rel: -1, hit: -1, hitR: -1, res: null, resR: 0, out: -1, dead: false,
       wyaw: 0,
       x: p ? p.x : 0, z: p ? p.z : 0, yaw: p ? p.yaw : 0, dx: dir, dz: 0, tx: ev.tx ?? 0, tz: ev.tz ?? 0, vic: -1, vx: ev.tx ?? 0, vz: ev.tz ?? 0, len: ev.range || 8,
       props: [], tell: null, trail: null, wave: 0, broken: 0, ent: -1, gkDir: dir, seed: 0,
@@ -468,7 +475,7 @@ export class DefenseFx {
   _find(id, by) { for (let i = this.acts.length - 1; i >= 0; i--) if (this.acts[i].id === id && this.acts[i].by === by && this.acts[i].out < 0) return this.acts[i]; return null; }
 
   _prop(a, s, n = 0) {
-    const baked = bakedOf('sig:' + a.id + ':' + s.k, () => bake(s.parts(), a.h1, a.h2));
+    const baked = bakedOf('sig:' + a.id + ':' + s.k, () => bake(s.parts(), a.p1, a.p2));
     const prop = new Prop(baked, { map: s.map ? MAPS[s.map]() : null, mapAlpha: s.paper ? 0.96 : 1, from: s.go === 'rise' ? [0, -3.6, 0] : [0, -0.6, 0], stagger: 0.7, top: 3 });
     prop.obj.visible = false;
     this.group.add(prop.obj);
@@ -573,9 +580,13 @@ export class DefenseFx {
     fx.rings.emit(X, 0.07, Z, 0.2, 2.0, 0.5, a.c1, 1);
     const c = this._at(match, a.by);
     if (ev.result === 'steal' && c) {                    // 공을 가져온 영웅의 발밑: 자기 색의 고리가 안으로 모인다
-      fx.rings.emit(c.x, 0.06, c.z, 2.4, 0.5, 0.35, a.c1, 1);
-      fx.rings.emit(c.x, 0.07, c.z, 0.3, 1.5, 0.45, a.c2, 1);
-      sparks(fx, c.x, 0.4, c.z, 16, a.h2, 2, 5, o, 1, 0.5, 0.16, 3, SHAPE.star);
+      const won = () => {
+        if (a.dead) return;
+        fx.rings.emit(c.x, 0.06, c.z, 2.4, 0.5, 0.35, a.c1, 1);
+        fx.rings.emit(c.x, 0.07, c.z, 0.3, 1.5, 0.45, a.c2, 1);
+        sparks(fx, c.x, 0.4, c.z, 16, a.h2, 2, 5, this._opts(a, match), 1, 0.5, 0.16, 3, SHAPE.star);
+      };
+      if (a.hitR < LOOK.beat) fx.later(LOOK.beat - a.hitR, won); else won();       // 닿은 틱에 바로 뺏었으면 상대의 충격을 먼저 보이고 뺏은 쪽은 한 박자 뒤에
     }
   }
 

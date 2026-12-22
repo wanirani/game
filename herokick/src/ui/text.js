@@ -375,9 +375,9 @@ export const TEXT = Object.freeze({
 
   // ── 로딩 ──
   'loading.percent': '{n}%',
-  'loading.tip.0': '공을 가진 상대 앞에서 {A}를 세 번 이으면 잽, 훅, 돌려차기로 공을 떨어뜨립니다.',
-  'loading.tip.1': '맞기 바로 전에 {C}로 피하면 절묘한 회피. 곧바로 {A}로 반격할 수 있습니다.',
-  'loading.tip.2': '슛을 누르고 있다가 게이지 끝의 빛나는 구간에서 떼면 완벽한 슛이 됩니다.',
+  'loading.tip.0': '공을 가진 상대에게 붙어 {HIT}를 누르면 공을 빼앗고, 세 번 이으면 3연타가 됩니다.',
+  'loading.tip.1': '맞기 바로 전에 {C}로 피하면 절묘한 회피. 곧바로 {HIT}로 반격할 수 있습니다.',
+  'loading.tip.2': '슛을 누르고 있다가 게이지의 금색 칸에서 떼면 강슛이 됩니다.',
   'loading.tip.3': '상대 필살 슛에는 고리가 맞을 때 {S}를 눌러 골키퍼 필살 세이브로 맞섭니다.',
   'loading.tip.4': '주장의 기력이 3칸이면 {ULT}로 궁극기를 씁니다.',
   'loading.tip.5': '경기장마다 공이 구르고 튀는 모습이 다릅니다. 달에서는 공이 높이, 오래 뜹니다.',
@@ -586,9 +586,10 @@ export function keyDevice(ctx) {
   return d === 'touch' || d === 'pad' ? d : 'kb';
 }
 
-/** t 와 같되 {A} {S} … 를 그 장치의 단추 이름으로 채운다 */
+/** t 와 같되 {A} {S} … 를 그 장치의 단추 이름으로 채운다. {HIT} = 공 없을 때의 타격 단추 (축구게임식 B 자리 · WASD 이동식 A 자리) */
 export function tk(key, device, vars) {
-  return t(key, vars ? { ...(KEY_NAMES[device] || KEY_NAMES.kb), ...vars } : (KEY_NAMES[device] || KEY_NAMES.kb));
+  const n = KEY_NAMES[device] || KEY_NAMES.kb;
+  return t(key, { ...n, HIT: keyScheme === 'football' ? n.B : n.A, ...vars });
 }
 
 /** 데이터 글자(이름 · 설명)를 화면 글꼴이 가진 글자로: 가운뎃점 · 줄표 · 말줄임 · 낫표를 ASCII 로 바꾼다 */

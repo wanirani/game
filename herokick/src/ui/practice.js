@@ -188,11 +188,6 @@ function teamHasKind(home, kind) {
   return lineup.slice(1).some((h) => !!heroSpecials(h)[kind]);
 }
 
-/** 슬라이딩 단추가 없는 배치인가. PLAY3 부터는 터치(축구게임식)도 공 없을 때 A = 슬라이딩이라 모든 배치에 있다. screens/practice.js 가 부른다 */
-export function lacksSlide() {
-  return false;
-}
-
 /**
  * 새 진행 상태. opts = { home, scheme, device }. home = 수련할 팀(drillConfig 와 같은 것) — 팀에 없는 기술의 목표는 need 0 으로 둔다
  * (필살 돌파를 가진 영웅이 없는 드림팀의 ⑨ 과제). scheme · device = 사람의 조작 방식 · 장치 (지금은 과제가 이것으로 갈리지 않는다).

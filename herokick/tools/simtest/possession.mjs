@@ -15,10 +15,10 @@
 //   부록 B.2 (key 봇): 짧은 땅볼 패스(땅볼 · 강한, 겨냥 거리 14 m 미만) 성공 ≥ 80% · 3번 이상 이어진 패스가 있는 소유 ≥ 35% · 소유 지속 p50 ≥ 3.5초
 //       '소유' = 그 팀이 공을 잡은 때부터 잃을 때(상대 소유 · 골 · 킥오프)까지. 3번 이상 비율의 분모는 1초 넘게 이어진 소유(맞고 튄 공을 잠깐 건드린
 //       것은 뺀다) — 전체 소유 기준 값도 같이 찍는다.
-//   부록 B.2 패스 무게: 받은 땅볼 패스의 도착 빠르기(받는 틱의 공 빠르기) 평균 5–9 m/s, 받는 선수의 마중(찬 틱 → 받는 틱에 공 쪽으로 간 거리)
+//   부록 B.2 패스 무게: 받은 땅볼 패스의 도착 빠르기(받는 틱의 공 빠르기) 평균 6.5–10.5 m/s (PLAY3 2.1 이 도착 빠르기를 1.5 올려 5–9 에서 옮김), 받는 선수의 마중(찬 틱 → 받는 틱에 공 쪽으로 간 거리)
 //   시나리오 PR1–PR5
 // WARN 만 (AI 쪽 목표 — A 단계가 맞춘다): 원인별 예산, 가운데 목표 4.5–6.0, 패스 성공 전체 72–86% · AI 75–86% · 사람 smart 72–84% · 차이 ≤ 8%p,
-//   공 가진 동안 패스 AI 2.2–3.8 · 사람 1.8–3.5, idle 점유 ≤ 45%, none 점유 ≤ 40%, 입력 없는 팀 공 잃기 중앙값 ≤ 6초 · p90 ≤ 10초.
+//   공 가진 동안 패스 AI 2.2–3.8 · 사람 1.8–3.5, idle 점유 ≤ 45%, none 점유 ≤ 40%, 입력 없는 팀 공 잃기 p90 ≤ 10초. 이 값은 PLAY3 3.1 의 G-I1 이기도 하다: 중앙값 > 6초 또는 p90 > 12초면 FAIL.
 //
 // 환경 변수 (simtest 본체는 모르는 옵션을 받지 않는다):
 //   FB2_FIELD=50x31   경기장 크기를 이 검사 안에서만 바꾼다 (pitchfit 과 같은 로더 훅 — 파일을 쓰지 않는다. 부록 B.3 의 50×31 실험)
@@ -426,11 +426,14 @@ function reportAI(ctx, A, size) {
   return { pc };
 }
 
+// 부록 B.2 의 5–9 는 arriveSpeed 5.5 · arriveFar 6.5 에 맞춘 범위다. PLAY3 2.1 이 둘을 1.5 씩 올렸으므로(7.0 · 8.0) 범위도 같이 1.5 옮긴다
+const ARRIVE_BAND = [6.5, 10.5];
 function arrival(ctx, A, name, gate) {
   if (!A.arrive.length) return;
   const m = mean(A.arrive); const w = A.arriveWS / Math.max(1e-9, A.arriveW);
-  const ok = inR(m, 5, 9) && inR(w, 5, 9);
-  ctx.check(`arrive.${name}`, ok ? 'PASS' : gate ? 'FAIL' : 'WARN', Number(fmt(w, 3)), [5, 9], `땅볼 패스 도착 빠르기 (${name}) 평균 ${fmt(m)} · 거리 가중 ${fmt(w)} m/s · p10 ${fmt(q(A.arrive, 0.1))} p90 ${fmt(q(A.arrive, 0.9))} (목표 5–9, n ${A.arrive.length})${A.arriveFirm.length ? ` · 센 패스(firm) 평균 ${fmt(mean(A.arriveFirm))} (n ${A.arriveFirm.length})` : ''}`);
+  const [lo, hi] = ARRIVE_BAND;
+  const ok = inR(m, lo, hi) && inR(w, lo, hi);
+  ctx.check(`arrive.${name}`, ok ? 'PASS' : gate ? 'FAIL' : 'WARN', Number(fmt(w, 3)), [lo, hi], `땅볼 패스 도착 빠르기 (${name}) 평균 ${fmt(m)} · 거리 가중 ${fmt(w)} m/s · p10 ${fmt(q(A.arrive, 0.1))} p90 ${fmt(q(A.arrive, 0.9))} (목표 ${lo}–${hi}, n ${A.arrive.length})${A.arriveFirm.length ? ` · 센 패스(firm) 평균 ${fmt(mean(A.arriveFirm))} (n ${A.arriveFirm.length})` : ''}`);
   if (A.meet.length) {
     const away = A.meet.filter((v) => v < -0.3).length / A.meet.length;
     ctx.check(`meet.${name}`, mean(A.meet) >= 0.3 && away <= 0.1 ? 'PASS' : gate ? 'FAIL' : 'WARN', Number(fmt(mean(A.meet), 3)), null, `받는 선수의 마중 (${name}) 평균 ${fmt(mean(A.meet))} m · p50 ${fmt(q(A.meet, 0.5))} · p90 ${fmt(q(A.meet, 0.9))} · 공에서 멀어짐(0.3 m 넘게) ${pct(away)} (n ${A.meet.length})`);
@@ -448,7 +451,8 @@ function reportBot(ctx, kind, A, aiPc) {
   if (kind === 'none') {
     ctx.check('none.share', share <= 0.40 ? 'PASS' : 'WARN', Number(fmt(share, 3)), 0.40, `none 팀 점유 ${pct(share)} (목표 ≤ 40%, A 단계 2.8절)`);
     const p50 = q(sg.dur, 0.5); const p90 = q(sg.dur, 0.9);
-    ctx.check('none.loss', p50 <= 6 && p90 <= 10 ? 'PASS' : 'WARN', Number(fmt(p50, 2)), 6, `입력 없는 팀 공 잃기 중앙값 ${fmt(p50)}s · p90 ${fmt(p90)}s (목표 ≤ 6 · ≤ 10, A 단계 2.8절)`);
+    // PLAY3 명세 3.1 의 G-I1 · 3.3: 가운데 6초 · 90% 12초를 넘으면 실패. 90% 10초는 다음 목표
+    ctx.check('none.loss', !(p50 <= 6 && p90 <= 12) ? 'FAIL' : p90 <= 10 ? 'PASS' : 'WARN', Number(fmt(p50, 2)), 6, `입력 없는 팀 공 잃기 중앙값 ${fmt(p50)}s · p90 ${fmt(p90)}s (G-I1: ≤ 6 · ≤ 12, 목표 p90 ≤ 10)`);
     return;
   }
   ctx.note(`  ${passLine(A, 'human')}`);

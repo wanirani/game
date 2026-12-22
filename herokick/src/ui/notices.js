@@ -212,12 +212,12 @@ export class Notices {
   _result(n, match) {
     if (!this.root) return;
     const S = this.sp;
-    let name = '', color = '#FFFFFF';
-    try { const sp = this.ctx.data.getSpecial(n.special); name = sp.name; color = (sp.fx && sp.fx.color) || color; } catch { name = ''; }
+    let name = '', color = '#FFFFFF', big = false;
+    try { const sp = this.ctx.data.getSpecial(n.special); name = sp.name.replace(' · ', ', '); big = sp.kind === 'save'; color = (sp.fx && sp.fx.color) || color; } catch { name = ''; }
     setText(S.name, n.foe && name ? t('banner.sp.foeName', { name }) : name);
     setText(S.text, t(n.key));
     setVar(S.box, '--nt-c', color);
-    S.box.className = 'nt-sp' + (n.good ? '' : n.foe ? ' nt-foe' : ' nt-fail') + (n.small ? ' nt-small' : '');
+    S.box.className = 'nt-sp' + (n.good ? '' : n.foe ? ' nt-foe' : ' nt-fail') + (big ? ' nt-big' : '') + (n.small ? ' nt-small' : '');      // 필살 슛과 붙은 세이브는 경기에서 가장 큰 순간이라 글자도 크다
     S.box['__c_nt-on'] = false;
     void S.box.offsetWidth;                                            // 움직임을 처음부터
     toggle(S.box, 'nt-on', true);

@@ -5,7 +5,7 @@
 // 진행은 상태에서 읽는다(막대 = clash.bar, 고리 = prompt.ideal − simTick). 떨림만 실제 시간이다.
 
 import { BALANCE } from '../data/index.js';
-import { t } from './text.js';
+import { t, keyDevice, keyNamesOf } from './text.js';
 import { cleanText, drawnKit } from './hud.js';
 import { portraitCanvas } from './portrait.js';
 
@@ -24,8 +24,6 @@ export const GAUGE_LAYOUT = Object.freeze({
   gradeSec: 0.7,               // 누른 뒤 등급 글자가 남는 실제 초
 });
 const LAYOUT = GAUGE_LAYOUT;
-
-const KEY_LABEL = { kb: 'U', pad: 'Y', touch: 'S' };
 
 function mk(tag, cls, parent, text) {
   const e = document.createElement(tag);
@@ -163,8 +161,10 @@ export class Gauges {
     setStyle(this.promptRing, 'transform', `translate(-50%, -50%) scale(${(1 + 1.8 * Math.max(0, k)).toFixed(3)})`);
     const winScale = 1 + 1.8 * (GKP.okTicks / span);
     setStyle(this.promptWin, 'transform', `translate(-50%, -50%) scale(${winScale.toFixed(3)})`);
-    const dev = this.ctx.input && this.ctx.input.lastDevice;
-    setText(this.promptKey, KEY_LABEL[dev] || KEY_LABEL.kb);
+    // 단추 이름은 지금 쓰는 조작 방식 · 장치의 것 (축구게임식 Space · RB, WASD 이동식 U · Y, 터치 S). 긴 이름은 납작한 판에 쓴다
+    const key = keyNamesOf(this.ctx.input && this.ctx.input.scheme, keyDevice(this.ctx)).S;
+    setText(this.promptKey, key);
+    setClass(this.promptKey, 'ci-prompt-key' + (key.length > 2 ? ' ci-key-long' : key.length > 1 ? ' ci-key-two' : ''));
     setClass(this.prompt, 'ci-prompt ci-z-' + zone);
   }
 

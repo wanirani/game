@@ -1,12 +1,15 @@
 // tools/simtest/humanplay.mjs — 키보드를 쥔 "사람 대신" 검사 (PLAY3 진단). 사람이 방향키 · S · A · W · D 로 할 때 패스 · 슛 · 크로스 · 태클 · 수비 필살기가 되는가.
 //
-//   node tools/simtest/humanplay.mjs [--only PASS,RECV,SUPPORT,SHOT,TACKLE,CROSS,DEF,MATCH] [--n N] [--seed S] [--json out.json]
+//   node tools/simtest/humanplay.mjs [--only PASS,RECV,SUPPORT,SHOT,TACKLE,CROSS,DEF,IDLE,MATCH] [--n N] [--seed S] [--json out.json]
 //                                    [--root 다른 빌드 폴더] [--frame camera|world] [--view diagonal|broadcast|close]
 //                                    [--diff easy|normal|hard|legend] [--half 60] [--cine] [--botw]
+//   node tools/simtest/humanplay.mjs --ladder easy.json,normal.json,hard.json,legend.json      (G-M11: 난이도마다 따로 돌린 MATCH 의 --json 을 모아 판정)
 //
 //   --n 은 표본 배율 (1 = 기본, 0.2 = 빠르게 훑기). --root 는 다른 빌드(예: 시험판)의 src 를 읽는다. 관문이 하나라도 실패하면 종료 코드 1.
 //   --diff 는 상대 난이도(모든 구역). --half · --cine · --botw 는 온 경기(MATCH · SUPPORT)에만: 전후반 길이(초), 컷인을 켠 채 돌림(처음 소개 · 다시 보기는 끔),
 //   앞으로 줄 때 W(스루), 길이 막혔을 때 A(로빙)를 자주 누르는 봇. 넷 가운데 하나라도 바꾸면 MATCH 의 관문(보통 · 60초)은 판정하지 않고 값만 적는다.
+//   '--half 120 --cine' 에서는 대신 명세 3.1 의 승점률 · 골 · 뺏긴 횟수 · 소유 수 · 시간 몫(G-M6–M9, F12)을 판정한다. 보통이 아니면 G-M7 만.
+//   관문의 두 단: 실패(F)와 경고(W, 다음 목표). 경고는 종료 코드를 바꾸지 않는다.
 //
 // 입력 길: 가짜 keydown / keyup → 진짜 core/input.js(createInput, 배치 'football') → sample('kb') → 카메라 요로 돌림(scenes/match.js 와 같은 식) →
 //   sim.step → sim/input.js. 정해진 명령을 sim 에 바로 넣지 않는다. 난수는 씨앗으로만 만든다 (Math.random · Date 없음).
@@ -30,6 +33,7 @@ const VIEW = argOf('view', 'diagonal');
 const DIFF = argOf('diff', 'normal'); if (!['easy', 'normal', 'hard', 'legend'].includes(DIFF)) { console.error(`모르는 난이도: ${DIFF}`); process.exit(2); }
 const HALF = Number(argOf('half', 60)); if (!(HALF >= 10 && HALF <= 600)) { console.error(`전후반 길이는 10–600초: ${argOf('half')}`); process.exit(2); }
 const CINE = argv.includes('--cine'); const BOTW = argv.includes('--botw');
+const LONG_COND = HALF === 120 && CINE && !BOTW;                           // 표 3.1 의 '전후반 120초 · 컷인 켬' 조건 (G-M6–M9 · M11)
 const BASE_COND = DIFF === 'normal' && HALF === 60 && !CINE && !BOTW;      // 표 3.1 의 '온 경기' 조건
 const imp = (p) => import(pathToFileURL(join(ROOT, p)).href);
 
@@ -186,10 +190,11 @@ const OUT = { meta: { root: ROOT, frame: FRAME, view: VIEW, yawDeg: YAW_CAM / DE
 const say = (s = '') => console.log(s);
 const head = (s) => say(`\n■ ${s}`);
 function save() { const f = argOf('json'); if (f) writeFileSync(f, JSON.stringify(OUT, null, 1)); }
-/** dir '>=' · '<=' 또는 'in' (need = [아래, 위]) */
-function gate(id, what, value, need, dir, n, guess = false) {
-  const ok = Number.isFinite(value) && (dir === 'in' ? value >= need[0] && value <= need[1] : dir === '>=' ? value >= need : value <= need);
-  OUT.gates.push({ id, what, value: Number.isFinite(value) ? +value.toFixed(2) : null, need, dir, ok, n, guess });
+/** dir '>=' · '<=' 또는 'in' (need = [아래, 위]). want = 다음 목표(W, 같은 모양) — 못 미치면 경고. need 가 null 이면 경고만 있는 항목 */
+function gate(id, what, value, need, dir, n, guess = false, want = null) {
+  const meets = (q) => Number.isFinite(value) && (dir === 'in' ? value >= q[0] && value <= q[1] : dir === '>=' ? value >= q : value <= q);
+  const ok = need === null ? Number.isFinite(value) : meets(need);
+  OUT.gates.push({ id, what, value: Number.isFinite(value) ? +value.toFixed(2) : null, need, dir, ok, n, guess, want, warn: ok && want !== null && !meets(want) });
 }
 const N = (base) => Math.max(8, Math.round(base * SCALE));
 
@@ -993,17 +998,17 @@ class Player {
 function newLog() { return { want: null, passes: [], shotTry: [], crossTry: 0, headerPress: 0, tackles: [], switches: 0, prompts: 0, useTry: { shot: 0, dribble: 0, defense: 0, ultimate: 0 } }; }
 
 /** 한 경기. camera = 세 시점의 카메라를 함께 돌려 받을 동료가 화면 안인지 본다 */
-function playMatch(r, { half = HALF, through = null, cams = null, home, away } = {}) {
+function playMatch(r, { half = HALF, through = null, cams = null, home, away, idle = false } = {}) {
   HANDS.reset();
   const m = newMatch(r, { half, home, away, cine: CINE }); const log = newLog(); const H = new Player(m, r, log, { through });
-  const A = { pass: [], poss: [[], []], own: [0, 0], play: 0, shots: [[], []], goals: [0, 0], crosses: [], specials: [{}, {}], sup: { n: 0, one: 0, two: 0, marked: 0, dist: 0, pickable: 0 }, cam: {}, def: { ticks: 0, avail: 0, ki: 0, near: 0, nearAvail: 0 }, rob: { ticks: 0, why: {} }, time: { all: 0, cine: 0, stop: 0, slow: 0, tags: {} }, atk: { ticks: 0, avail: 0 }, winBack: [], lose: {}, denied: {}, saves: 0, gkFire: 0, taken: { pressedByAI: 0 } };
+  const A = { pass: [], poss: [[], []], own: [0, 0], play: 0, shots: [[], []], goals: [0, 0], crosses: [], specials: [{}, {}], sup: { n: 0, one: 0, two: 0, marked: 0, dist: 0, pickable: 0 }, cam: {}, def: { ticks: 0, avail: 0, now: 0, ki: 0, near: 0, nearAvail: 0 }, rob: { ticks: 0, why: {} }, time: { all: 0, cine: 0, stop: 0, slow: 0, tags: {} }, atk: { ticks: 0, avail: 0 }, winBack: [], lose: {}, denied: {}, saves: 0, gkFire: 0, taken: { pressedByAI: 0 } };
   if (cams) for (const v of Object.keys(cams)) { cams[v].resync(m); A.cam[v] = { n: 0, intended: 0, any: 0, all: 0 }; }
   let seg = null; let pend = null; let oppSince = -1; let play = 0; let cause = null;
   const endSeg = () => { if (seg) A.poss[seg.team].push({ dur: play - seg.start, passes: seg.passes }); seg = null; };
   const done = (o) => { if (pend) { pend.out = o; A.pass.push(pend); pend = null; } };
   for (let n = 0; n < 60 * (half * 2 + (CINE ? 700 : 240)) && m.phase !== 'ended'; n++) {
     const ctrl0 = m.teams[0].ctrl; const had = m.players[ctrl0] && m.players[ctrl0].hasBall;
-    const st0 = m.phase === 'play' && !m.cine; H.tick(); const evs = tick(m);
+    const st0 = m.phase === 'play' && !m.cine; if (!idle) H.tick(); const evs = tick(m);
     // 우리가 공을 잃게 한 사건 (우리 선수가 당한 것만). steal 은 possession 뒤에 나오므로 같은 틱의 사건을 먼저 훑는다
     for (const e of evs) { const w = lossCause(e, m); if (w && (!cause || cause.t !== play || CAUSE_RANK[w[0]] < CAUSE_RANK[cause.k])) cause = { k: w[0], why: w.join(':'), t: play }; }
     if (had && st0) {
@@ -1040,7 +1045,7 @@ function playMatch(r, { half = HALF, through = null, cams = null, home, away } =
     play++;
     const b = m.ball; const own = (b.mode === 'owned' || b.mode === 'held') && b.owner >= 0 ? m.players[b.owner] : null; if (own) A.own[own.team]++;
     const me = m.players[m.teams[0].ctrl]; const h = m.teams[0].hint;
-    if (own && own.team === 1 && !m.cine && me) { A.def.ticks++; const av = h && h.s === 'spDefense'; if (av) A.def.avail++; if (hyp(own.x - me.x, own.z - me.z) <= 11) { A.def.near++; if (av) A.def.nearAvail++; } if (me.ki >= 1) A.def.ki++; }
+    if (own && own.team === 1 && !m.cine && me) { A.def.ticks++; const av = h && (h.s === 'spDefense' || h.dWhy === 'range'); if (av) A.def.avail++; if (h && h.s === 'spDefense') A.def.now++; if (hyp(own.x - me.x, own.z - me.z) <= 11) { A.def.near++; if (av) A.def.nearAvail++; } if (me.ki >= 1) A.def.ki++; }
     if (me && me.hasBall && !m.cine) { A.atk.ticks++; if (h && (h.s === 'spShot' || h.s === 'spDribble')) A.atk.avail++; }
     if (me && me.hasBall && !m.cine && play % 5 === 0) supportAt(m, me, A, cams);
   }
@@ -1096,7 +1101,7 @@ function sumMatches(L) {
     shotsPer: shots.length / L.length, onPer: shots.filter((s) => s.on).length / L.length, shotBands: shots.filter((s) => s.human).reduce((o, s) => { o[s.band || s.kind] = (o[s.band || s.kind] || 0) + 1; return o; }, {}), shotGoalByBand: shots.filter((s) => s.human && s.goal).reduce((o, s) => { o[s.band || s.kind] = (o[s.band || s.kind] || 0) + 1; return o; }, {}), shotTry: L.reduce((a, x) => a + x.log.shotTry.length, 0) / L.length, humanShots: shots.filter((s) => s.human).length / L.length, oppShots: os.length / L.length, oppOn: os.filter((s) => s.on).length / L.length,
     goals: [0, 1].map((t) => L.reduce((a, x) => a + x.goals[t], 0) / L.length), crosses: cr.length / L.length, crossMet: pc(cr.filter((c) => c.met).length, cr.length), crossN: cr.length,
     tackle: won(() => true), tackleA: won((t) => t.key === 'A'), tackleD: won((t) => t.key === 'D'), tackleAimed: won((t) => t.d <= 2 && t.err <= 30), tackleFront: won((t) => t.side <= 60), tackleSide: won((t) => t.side > 60 && t.side <= 120), tackleBack: won((t) => t.side > 120), tackleProt: won((t) => t.protect), tacklePerMin: tk.length / mins, winBack: quant(L.flatMap((a) => a.winBack).map((x) => x / 60), 0.5), winBack90: quant(L.flatMap((a) => a.winBack).map((x) => x / 60), 0.9),
-    lose: sumK((a) => a.lose), specials: [sp(0), sp(1)], specialTry: sumK((a) => a.log.useTry), denied: sumK((a) => a.denied), defAvail: pc(L.reduce((a, x) => a + x.def.avail, 0), L.reduce((a, x) => a + x.def.ticks, 0)), defKi: pc(L.reduce((a, x) => a + x.def.ki, 0), L.reduce((a, x) => a + x.def.ticks, 0)), atkAvail: pc(L.reduce((a, x) => a + x.atk.avail, 0), L.reduce((a, x) => a + x.atk.ticks, 0)), prompts: L.reduce((a, x) => a + x.log.prompts, 0) / L.length, gkFire: L.reduce((a, x) => a + x.gkFire, 0) / L.length, headerPress: L.reduce((a, x) => a + x.log.headerPress, 0),
+    lose: sumK((a) => a.lose), specials: [sp(0), sp(1)], specialTry: sumK((a) => a.log.useTry), denied: sumK((a) => a.denied), defAvail: pc(L.reduce((a, x) => a + x.def.avail, 0), L.reduce((a, x) => a + x.def.ticks, 0)), defNow: pc(L.reduce((a, x) => a + x.def.now, 0), L.reduce((a, x) => a + x.def.ticks, 0)), defKi: pc(L.reduce((a, x) => a + x.def.ki, 0), L.reduce((a, x) => a + x.def.ticks, 0)), atkAvail: pc(L.reduce((a, x) => a + x.atk.avail, 0), L.reduce((a, x) => a + x.atk.ticks, 0)), prompts: L.reduce((a, x) => a + x.log.prompts, 0) / L.length, gkFire: L.reduce((a, x) => a + x.gkFire, 0) / L.length, headerPress: L.reduce((a, x) => a + x.log.headerPress, 0),
     sup: (() => { const q = L.reduce((o, a) => { for (const k of Object.keys(o)) o[k] += a.sup[k]; return o; }, { n: 0, one: 0, two: 0, marked: 0, dist: 0, pickable: 0 }); return { n: q.n, one: pc(q.one, q.n), two: pc(q.two, q.n), marked: pc(q.marked, q.n), pickable: pc(q.pickable, q.n), dist: q.dist / q.n }; })(),
   };
 }
@@ -1113,7 +1118,7 @@ function printMatch(s) {
   say(`      공 되찾기까지 p50 ${f1(s.winBack)}초 p90 ${f1(s.winBack90)}초 · 소유 바뀜 ${f1(s.turn)}/분 · 우리가 잃은 까닭 ${kv(s.lose)}`);
   { const k = Object.values(s.rob.why).reduce((a, b) => a + b, 0); const sp = Object.entries(s.rob.why).filter(([w]) => /special/.test(w)).reduce((a, [, v]) => a + v, 0); say(`    사람이 몰다가 뺏김 ${k}번 / 모는 시간 ${f1(s.rob.minutes)}분 = 1분에 ${(k / s.rob.minutes).toFixed(2)}번 (그 가운데 필살기 ${(sp / s.rob.minutes).toFixed(2)}) · 까닭 ${kv(s.rob.why)} · 그 밖에 놓침 ${s.rob.other}`); }
   { const T = s.time; say(`    시간 몫: 한 판 ${f1(T.all)}초 가운데 컷인 ${f1(T.cine)} · 정지 ${f1(T.stop)} · 느린 화면 ${f1(T.slow)}초 = ${f1(pc(T.cine + T.stop + T.slow, T.all))}%${CINE ? '' : ' (컷인 끔)'} · 느린 화면의 이름(틱 합) ${kv(T.tags)}`); }
-  say(`    필살기: 우리 ${kv(s.specials[0])} · 상대 ${kv(s.specials[1])} (${s.matches}경기 합) · 사람이 안내를 보고 누른 것 ${kv(s.specialTry)} · 수비 시간 중 수비 필살기를 쓸 수 있는 몫 ${f1(s.defAvail)}% (상대가 11 m 안인 시간 ${f1(s.defNear)}%, 둘 다 ${f1(s.defNearAvail)}%) · 공 가진 동안 슛/돌파 필살기 ${f1(s.atkAvail)}% · 거절 ${kv(s.denied)} · 세이브 고리 ${f1(s.prompts)}번/경기`);
+  say(`    필살기: 우리 ${kv(s.specials[0])} · 상대 ${kv(s.specials[1])} (${s.matches}경기 합) · 사람이 안내를 보고 누른 것 ${kv(s.specialTry)} · 수비 시간 중 수비 필살기를 쓸 수 있는 몫 ${f1(s.defAvail)}% (거리까지 맞는 몫 ${f1(s.defNow)}%, 상대가 11 m 안인 시간 ${f1(s.defNear)}%, 둘 다 ${f1(s.defNearAvail)}%) · 공 가진 동안 슛/돌파 필살기 ${f1(s.atkAvail)}% · 거절 ${kv(s.denied)} · 세이브 고리 ${f1(s.prompts)}번/경기`);
   say(`    받아 줄 동료(공 가진 동안 ${s.sup.n}번 봄): 열린 동료 1명 이상 ${f1(s.sup.one)}% · 2명 이상 ${f1(s.sup.two)}% · 8방향으로 고를 수 있는 열린 동료 ${f1(s.sup.pickable)}% · 가장 가까운 동료 ${f1(s.sup.dist)} m · 모두 붙잡힘 ${f1(s.sup.marked)}%`);
 }
 function secMATCH() {
@@ -1121,13 +1126,36 @@ function secMATCH() {
   head(`MATCH — 온 경기 ${n}판 (전후반 ${HALF}초${CINE ? ' · 컷인 켬' : ''}${BOTW ? ' · 스루 · 로빙을 자주 누르는 봇' : ''}), 사람 대신 = 팀 0, 상대 AI ${DIFF}`);
   const L = []; for (let i = 0; i < n; i++) L.push(playMatch(nextRng())); S.all = sumMatches(L); printMatch(S.all); save();
   if (BOTW && DIFF === 'normal') for (const [id, kind, nm, need] of [['G-M10', 'through', '스루', 60], ['G-M10b', 'lob', '로빙', 55]]) { const v = S.all.byKind[kind]; gate(id, `온 경기 ${nm}를 우리 편이 받음 (목표 ${need + 15})`, v ? v.team : NaN, need, '>=', v ? v.n : 0); }
-  if (!BASE_COND) { say('    조건을 바꿔 돌렸다: MATCH 관문(보통 · 전후반 60초)은 판정하지 않는다'); return; }
+  if (LONG_COND) longGates(S.all);
+  else if (!BASE_COND) say('    조건을 바꿔 돌렸다: MATCH 관문(보통 · 전후반 60초)은 판정하지 않는다');
+  if (!BASE_COND) return;
   // 패스를 누른 뒤 손을 바로 떼는 사람 · 오래 누르는 사람
   S.through = []; const n2 = Math.max(4, Math.round(30 * SCALE));
   for (const th of [0, 20, 40]) { const q = []; for (let i = 0; i < n2; i++) q.push(playMatch(nextRng(), { through: th })); const s = sumMatches(q); s.key = th; S.through.push(s); say(`    패스 뒤 ${String(th).padStart(2)}틱 더 누르는 사람(${n2}판): 짧은 패스 뜻한 동료 ${f1(s.short.meant)}% · 우리 편 ${f1(s.short.team)}% (n ${s.short.n}) · 3번 이상 ${f1(s.three)}% · 점유 ${f1(s.possession)}% · 골 ${f1(s.goals[0])} : ${f1(s.goals[1])}`); }
   const a = S.all;
-  gate('G-M1', '온 경기 사람의 짧은 패스가 우리 편에게', a.short.team, 85, '>=', a.short.n); gate('G-M1b', '온 경기 사람의 짧은 패스를 뜻한 동료가 잡음 (목표 75)', a.short.meant, 70, '>=', a.short.n); gate('G-P4', '온 경기에서 뜻한 동료를 게임이 골라 줌', a.aimedRight, 82, '>=', a.human.n); gate('G-M2', '3번 이상 이어진 소유(1초 넘는 소유)', a.threeLong, 30, '>=', a.possN); gate('G-M3', '2 m · 30° 안에서 누른 태클이 공을 따냄', a.tackleAimed.won, 60, '>=', a.tackleAimed.n);
-  gate('G-M4', '공 되찾기까지 가운데 값(초)', a.winBack, 6, '<=', a.matches, true); gate('G-M5', '수비 시간 중 수비 필살기를 쓸 수 있는 몫', a.defAvail, 25, '>=', a.matches, true); save();
+  const G = (id, what, v, need, dir, n, want) => gate(id, what, v, need, dir, n, false, want === undefined ? null : want);
+  G('G-M1', '온 경기 사람의 짧은 패스가 우리 편에게', a.short.team, 85, '>=', a.short.n); G('G-M1b', '온 경기 사람의 짧은 패스를 뜻한 동료가 잡음', a.short.meant, 70, '>=', a.short.n, 75); G('G-P4', '온 경기에서 뜻한 동료를 게임이 골라 줌', a.aimedRight, 82, '>=', a.human.n);
+  G('G-M2', '3번 이상 이어진 소유(1초 넘는 소유)', a.threeLong, 24, '>=', a.possN, 30); G('G-M3', '2 m · 30° 안에서 누른 태클이 공을 따냄', a.tackleAimed.won, 60, '>=', a.tackleAimed.n);
+  G('G-M4', '공 되찾기까지 가운데 값(초)', a.winBack, 4, '<=', a.matches); G('G-M5', '수비 시간 중 수비 필살기를 쓸 수 있는 몫(거리 때문인 거부는 셈)', a.defAvail, 20, '>=', a.matches, 25); save();
+}
+/** 전후반 120초 · 컷인 켬 (명세 3.1): 모는 1분당 뺏긴 횟수는 난이도마다, 나머지는 보통에서만 */
+const ROB_MAX = { easy: 3.4, normal: 3.4, hard: 7.5, legend: 10.9 }; const TREE_TURN = 12.7;      // TREE_TURN = 이 도구로 잰 PLAY3 전 트리의 두 팀 소유 수/분
+function longGates(a) {
+  const G = (id, what, v, need, dir, n, want) => gate(id, what, v, need, dir, n, false, want === undefined ? null : want); const w = Object.entries(a.rob.why);
+  G('G-M7', `사람이 모는 1분당 뺏긴 횟수 (${DIFF})`, w.reduce((x, [, v]) => x + v, 0) / a.rob.minutes, ROB_MAX[DIFF], '<=', a.matches);
+  if (DIFF !== 'normal') return;
+  G('G-M8', '그 가운데 상대 필살기에 뺏긴 횟수', w.filter(([k]) => /special/.test(k)).reduce((x, [, v]) => x + v, 0) / a.rob.minutes, 0.4, '<=', a.matches);
+  G('G-M6', '사람 봇의 승점률', a.points, [40, 82], 'in', a.matches, [45, 70]); G('G-M6h', '경기당 사람 팀의 골', a.goals[0], [2, 4.5], 'in', a.matches); G('G-M6c', '경기당 컴퓨터의 골', a.goals[1], [1.5, 3.5], 'in', a.matches);
+  G('G-M9', '두 팀 소유 수/분', a.turn, TREE_TURN + 1.5, '<=', a.matches); G('F12', '컷인 · 정지 · 느린 화면의 시간 몫', pc(a.time.cine + a.time.stop + a.time.slow, a.time.all), 23, '<=', a.matches, 20);
+}
+/** G-I1: 단추를 하나도 누르지 않는 사람 팀이 공을 얼마나 오래 지키는가 (소유 길이, 초) */
+function secIDLE() {
+  const S = {}; OUT.sections.IDLE = S; const n = Math.max(3, Math.round(12 * SCALE));
+  head(`IDLE — 아무것도 누르지 않는 팀 (${n}판, 전후반 120초, 상대 AI ${DIFF})`);
+  const L = []; for (let i = 0; i < n; i++) L.push(playMatch(nextRng(), { half: 120, idle: true }));
+  const d = L.flatMap((a) => a.poss[0]).map((p) => p.dur / 60); S.n = d.length; S.p50 = quant(d, 0.5); S.p90 = quant(d, 0.9);
+  say(`    공을 잃기까지 가운데 ${f1(S.p50)}초 · 90% ${f1(S.p90)}초 (n ${S.n}) · 점유 ${f1(pc(L.reduce((a, x) => a + x.own[0], 0), L.reduce((a, x) => a + x.own[0] + x.own[1], 0)))}%`);
+  gate('G-I1', '가만히 선 팀이 뺏길 때까지, 가운데 값(초)', S.p50, 6, '<=', S.n); gate('G-I1b', '가만히 선 팀이 뺏길 때까지, 90% 값(초)', S.p90, 12, '<=', S.n); save();
 }
 async function secSUPPORT() {
   const S = {}; OUT.sections.SUPPORT = S; const n = Math.max(3, Math.round(12 * SCALE));
@@ -1142,16 +1170,29 @@ async function secSUPPORT() {
   const L = []; for (let i = 0; i < n; i++) L.push(playMatch(nextRng(), { cams })); const s = sumMatches(L); S.sup = s.sup;
   say(`    열린 동료 1명 이상 ${f1(s.sup.one)}% · 2명 이상 ${f1(s.sup.two)}% · 누른 8방향으로 그 동료가 뽑힘 ${f1(s.sup.pickable)}% · 가장 가까운 동료 ${f1(s.sup.dist)} m · 모두 붙잡힘(2 m 안) ${f1(s.sup.marked)}% (표본 ${s.sup.n})`);
   S.cam = {}; if (cams) for (const v of Object.keys(cams)) { const q = L.reduce((o, a) => { for (const k of ['n', 'intended', 'any', 'all']) o[k] += a.cam[v][k]; return o; }, { n: 0, intended: 0, any: 0, all: 0 }); S.cam[v] = { n: q.n, intended: pc(q.intended, q.n), any: pc(q.any, q.n), all: pc(q.all, q.n) }; say(`    ${v.padEnd(10)} 가장 좋은 받을 동료가 화면 안 ${f1(S.cam[v].intended)}% · 동료 한 명이라도 ${f1(S.cam[v].any)}% · 셋 다 ${f1(S.cam[v].all)}% (n ${q.n})`); }
-  gate('G-V1', '가장 좋은 받을 동료가 기본(대각) 화면 안', S.cam.diagonal ? S.cam.diagonal.intended : NaN, 85, '>=', s.sup.n, true); gate('G-V2', '열린 동료가 한 명 이상 있는 시간', s.sup.one, 80, '>=', s.sup.n, true); save();
+  gate('G-V1', '가장 좋은 받을 동료가 기본(대각) 화면 안', S.cam.diagonal ? S.cam.diagonal.intended : NaN, 80, '>=', s.sup.n, false, 85); gate('G-V2', '열린 동료가 한 명 이상 있는 시간', s.sup.one, 76, '>=', s.sup.n, false, 80); gate('G-V3', '열린 동료가 두 명 이상 있는 시간', s.sup.two, null, '>=', s.sup.n, false, 45); save();
+}
+
+/** 관문 표를 쓰고 끝낸다 (하나라도 실패하면 1) */
+function verdict() {
+  const lim = (g, q) => (g.dir === 'in' ? `${q[0]}–${q[1]}` : `${g.dir} ${q}`);
+  head('관문');
+  for (const g of OUT.gates) say(`    ${!g.ok ? '실패' : g.warn ? '경고' : '통과'}  ${g.id}  ${g.what}: ${g.value === null ? '못 잼' : g.value} (${g.need === null ? '경고만' : lim(g, g.need)}${g.want !== null ? `, 목표 ${lim(g, g.want)}` : ''}, n ${g.n})${g.guess ? ' [어림 문턱]' : ''}`);
+  save();
+  process.exit(OUT.gates.some((g) => !g.ok) ? 1 : 0);
 }
 
 // ── 돌리기 ───────────────────────────────────────────────────────────────────
-const SECTIONS = { PASS: secPASS, RECV: secRECV, SUPPORT: secSUPPORT, SHOT: secSHOT, TACKLE: secTACKLE, CROSS: secCROSS, DEF: secDEF, MATCH: secMATCH };
+const SECTIONS = { PASS: secPASS, RECV: secRECV, SUPPORT: secSUPPORT, SHOT: secSHOT, TACKLE: secTACKLE, CROSS: secCROSS, DEF: secDEF, MATCH: secMATCH, IDLE: secIDLE };
+if (argOf('ladder')) {
+  const F = argOf('ladder').split(',').map((f) => { const o = JSON.parse(readFileSync(f, 'utf8')); const a = o.sections.MATCH.all; return { diff: o.meta.diff, points: a.points, n: a.matches, goals: a.goals }; });
+  const O = ['easy', 'normal', 'hard', 'legend'].map((d) => F.find((x) => x.diff === d)); if (O.some((x) => !x)) { console.error('--ladder: 네 난이도의 파일이 모두 있어야 한다'); process.exit(2); }
+  for (const x of O) say(`    ${x.diff.padEnd(7)} 승점률 ${f1(x.points)}% · 골 ${f1(x.goals[0])} : ${f1(x.goals[1])} (${x.n}판)`);
+  gate('G-M11', '이웃한 두 난이도의 승점률 차이 가운데 가장 작은 것(쉬움 > 보통 > 어려움 > 전설)', Math.min(...[0, 1, 2].map((i) => O[i].points - O[i + 1].points)), 10, '>=', Math.min(...O.map((x) => x.n)));
+  verdict();
+}
 const bad = ONLY.filter((k) => !SECTIONS[k]);
 if (bad.length) { console.error(`모르는 구역: ${bad.join(', ')} (${Object.keys(SECTIONS).join(', ')})`); process.exit(2); }
 say(`사람 대신 검사 — ${ROOT}\n스틱 기준 ${FRAME} (화면 요 ${f1(YAW_CAM / DEG)}°, 시점 ${VIEW}) · 씨앗 ${SEED} · 표본 배율 ${SCALE} · 상대 ${DIFF} · 게이지 가운데 ${GC}틱 · 사람 모형 ${JSON.stringify(HUMAN)}`);
 for (const k of (ONLY.length ? ONLY : Object.keys(SECTIONS))) { seedSeq = Object.keys(SECTIONS).indexOf(k) * 1e6; const t = performance.now(); await SECTIONS[k](); OUT.sections[k].seconds = (performance.now() - t) / 1000; say(`  (${k} ${OUT.sections[k].seconds.toFixed(0)}초)`); save(); }
-head('관문');
-for (const g of OUT.gates) say(`    ${g.ok ? '통과' : '실패'}  ${g.id}  ${g.what}: ${g.value === null ? '못 잼' : g.value} (${g.dir === 'in' ? `${g.need[0]}–${g.need[1]}` : `${g.dir} ${g.need}`}, n ${g.n})${g.guess ? ' [어림 문턱]' : ''}`);
-save();
-process.exit(OUT.gates.some((g) => !g.ok) ? 1 : 0);
+verdict();

@@ -425,6 +425,13 @@ const SETS = {
       await until('career_prematch', 700); await seen('prematch');
       await key('Escape'); await until('career_hub', 700); await seen('hub');
       await key('KeyE'); await until('career_player', 700); await seen('player');
+      const rows = await p.evaluate(() => [...document.querySelectorAll('.cr-me-stats .cr-stat')].map((e) => {
+        const text = (c) => { const g = document.createRange(), n = e.querySelector(c); if (!n || !n.textContent) return null; g.selectNodeContents(n); return g.getBoundingClientRect(); };
+        const hit = (a, b) => !!a && !!b && a.width > 0 && b.width > 0 && a.right > b.left + 0.5 && b.right > a.left + 0.5 && a.bottom > b.top + 2 && b.bottom > a.top + 2;
+        const n = text('.cr-stat-name'), v = text('.cr-stat-val'), m = e.querySelector('.cr-stat-minus'), r = m.getBoundingClientRect(), pad = parseFloat(getComputedStyle(m).paddingLeft), b = new DOMRect(r.x + pad, r.y, r.width - 2 * pad, r.height);      // 둘레의 빈 자리는 손가락 몫이다
+        return [e.querySelector('.cr-stat-name').textContent, hit(n, v) || hit(n, b) || hit(v, b)];
+      }));
+      ok('커리어 player: 능력치의 이름 · 숫자 · 단추가 겹치지 않는다', rows.length > 0 && rows.every((r) => !r[1]), `${rows.length}줄 ${rows.filter((r) => r[1]).map((r) => r[0]).join(', ')}`);
       ok('커리어: 사진을 찍은 뒤 사진관은 닫혔다', await p.evaluate(async () => { const P = await window.__hk.ctx.portraits.open(); await new Promise((r) => setTimeout(r, 300)); window.__cinfo = P.info(); return !window.__cinfo.open; }), JSON.stringify(await p.evaluate(() => window.__cinfo)));
       quiet('커리어 화면');
     } finally { await p.screenshot({ path: path.join(OUT, 'career_last.png') }).catch(() => {}); await box.close(); }

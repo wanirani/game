@@ -55,7 +55,7 @@ export const NOTICE_TEXT = Object.freeze({
   'practice.earlySub': '조금 더 모아서',
   'practice.lateSub': '조금 일찍 떼기',
   'practice.perfect': '퍼펙트 {n}/10',
-  'practice.tip': '막대가 금빛일 때 떼면 강슛',
+  'practice.tip': '금색 칸에서 떼면 강슛',
 });
 
 export const RESULT_TEXT = Object.freeze({

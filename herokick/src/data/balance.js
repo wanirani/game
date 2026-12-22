@@ -239,7 +239,6 @@ export const BALANCE = {
       spinRecoveryTicks: 8, // 스핀 무브 끝
       cutbackTicks: 10, // 급정지 턴
     },
-    shieldArc: 2.0944, // 120°: 수비가 등 뒤 이 범위에 있으면 발 뻗기 불가 (옛 이름 — ai/field.js 가 읽는다. 규칙은 아래 shield.arc)
     // 몸으로 지키기 (FOOTBALL2 2.4). 각 θ = 공 가진 선수의 몸 방향과 수비 쪽 사이 (0 = 정면, π = 등 뒤).
     //   뒤쪽 arc(120°) 안의 수비(θ > 120°)는 찌르기 · 다툼 불가. 등진 쪽(90° < θ ≤ 120°)의 다툼은 × contestScale.
     //   버티기 자세(빠르기 ≤ stanceMaxSpeed, 스프린트 · 슛 모으기 아님, 상대가 radius m 안 → p.shield = 1): 막는 호가 stanceArc(180°),

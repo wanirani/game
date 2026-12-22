@@ -221,6 +221,8 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
   font-family: var(--font-title); font-size: calc(28 * var(--ci-u)); color: #111; background: #ffe27a;
   box-shadow: 0 0 0 calc(3 * var(--ci-u)) #111;
 }
+.ci-prompt-key.ci-key-two { font-size: calc(22 * var(--ci-u)); }      /* RB */
+.ci-prompt-key.ci-key-long { width: auto; padding: 0 calc(5 * var(--ci-u)); height: calc(28 * var(--ci-u)); line-height: calc(28 * var(--ci-u)); border-radius: calc(8 * var(--ci-u)); font-size: calc(14.5 * var(--ci-u)); }      /* Space: 다 줄어든 고리(안쪽 60)에 들어가는 폭 */
 .ci-z-ok .ci-prompt-ring { border-color: #c8ff7a; }
 .ci-z-good .ci-prompt-ring { border-color: #7cff7a; box-shadow: 0 0 calc(18 * var(--ci-u)) #7cff7a; }
 .ci-z-perfect .ci-prompt-ring { border-color: #ffe27a; box-shadow: 0 0 calc(26 * var(--ci-u)) #ffe27a, 0 0 calc(8 * var(--ci-u)) #fff; }
