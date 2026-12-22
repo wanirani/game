@@ -3,12 +3,14 @@
 // move: speed(px/s), jump(초기 점프 속도), airJumps(기본 공중 점프 수), dash('dash'|'mist'|'roll'|'blink'), dashSpeed
 // size: 피격 판정 크기 / look: 외형 (render/hero.js 가 해석) / weaponType: 기본 무기 계열
 // unlock: null 이면 처음부터 사용 가능. { type:'story', flag, text, hint? } — flag 가 세이브에 켜지면 합류 (game/state.js storyJoinedChars), hint 는 잠긴 선택 화면 둘째 줄
+// [2026-12] 첫 세 장의 보스전 길이를 평균 ±20% 안팎으로: 카엘 atk 14→13, 세라피나 mag 16→20, 빅터 atk 12→25 (레벨당 2.1→1.9 — Lv 67 에서는 예전과 같다).
+//   빅터·리아 res 성장 +0.3: 마법 한 방이 9장 뒤로 40–50% 였다. 세라피나 def·hp 성장 +25% · +5%: 마법 저항만 높고 주먹에는 가장 약했다 (docs/specs/balance_2026_12.md §2)
 export const CHARACTERS = {
   kael: {
     id: 'kael', name: '카엘 발크레인', eng: 'KAEL VALCRANE', title: '뱀파이어 헌터',
     desc: '대대로 흡혈귀를 사냥해 온 발크레인 가문의 후계자. 성스러운 가죽 채찍 "비질리아"를 휘두르며, 채찍의 긴 사거리와 균형 잡힌 능력치가 강점이다.',
     weaponType: 'whip', weaponTypes: ['whip'],
-    base: { hp: 130, mp: 40, atk: 14, mag: 7, def: 8, res: 6, agi: 10, luck: 6, crit: 5 },
+    base: { hp: 130, mp: 40, atk: 13, mag: 7, def: 8, res: 6, agi: 10, luck: 6, crit: 5 },
     growth: { hp: 15, mp: 3.5, atk: 2.4, mag: 0.9, def: 1.3, res: 0.9, agi: 0.6, luck: 0.4 },
     move: { speed: 275, jump: 790, airJumps: 1, dash: 'dash', dashSpeed: 650 },
     size: { w: 30, h: 82 },
@@ -26,8 +28,8 @@ export const CHARACTERS = {
     id: 'sera', name: '세라피나 룩스', eng: 'SERAPHINA LUX', title: '퇴마 수녀',
     desc: '성 루미나 수도원의 전투 수녀. 성서와 로사리오 지팡이로 신성 마법을 다룬다. 마력과 회복 능력이 뛰어나지만 체력이 낮다.',
     weaponType: 'staff', weaponTypes: ['staff'],
-    base: { hp: 95, mp: 90, atk: 8, mag: 16, def: 5, res: 12, agi: 9, luck: 8, crit: 4 },
-    growth: { hp: 10, mp: 7, atk: 1.0, mag: 2.6, def: 0.8, res: 1.6, agi: 0.5, luck: 0.5 },
+    base: { hp: 95, mp: 90, atk: 8, mag: 20, def: 5, res: 12, agi: 9, luck: 8, crit: 4 },
+    growth: { hp: 10.5, mp: 7, atk: 1.0, mag: 2.7, def: 1.0, res: 1.6, agi: 0.5, luck: 0.5 },
     move: { speed: 255, jump: 770, airJumps: 1, dash: 'blink', dashSpeed: 720 },
     size: { w: 28, h: 78 },
     look: {
@@ -44,8 +46,8 @@ export const CHARACTERS = {
     id: 'victor', name: '빅터 그림', eng: 'VICTOR GRIMM', title: '괴물 사냥 총잡이',
     desc: '은탄환을 장전한 쌍권총의 사냥꾼. 원거리에서 빠른 연사로 적을 제압한다. 공격 속도가 빠르지만 방어력이 약하다.',
     weaponType: 'gun', weaponTypes: ['gun'],
-    base: { hp: 105, mp: 45, atk: 12, mag: 6, def: 6, res: 6, agi: 14, luck: 10, crit: 10 },
-    growth: { hp: 12, mp: 3.5, atk: 2.1, mag: 0.7, def: 0.9, res: 0.8, agi: 0.9, luck: 0.7 },
+    base: { hp: 105, mp: 45, atk: 25, mag: 6, def: 6, res: 6, agi: 14, luck: 10, crit: 10 },
+    growth: { hp: 12, mp: 3.5, atk: 1.9, mag: 0.7, def: 0.9, res: 1.1, agi: 0.9, luck: 0.7 },
     move: { speed: 285, jump: 780, airJumps: 1, dash: 'roll', dashSpeed: 620 },
     size: { w: 30, h: 82 },
     look: {
@@ -62,8 +64,8 @@ export const CHARACTERS = {
     id: 'bran', name: '브란 아이언하트', eng: 'BRAN IRONHEART', title: '철심의 기사',
     desc: '멸망한 기사단의 마지막 생존자. 거대한 대검으로 적을 쪼개며, 압도적인 체력과 방어력으로 전선을 지킨다. 느리지만 한 방이 무겁다.',
     weaponType: 'greatsword', weaponTypes: ['greatsword'],
-    base: { hp: 175, mp: 30, atk: 18, mag: 4, def: 14, res: 7, agi: 6, luck: 5, crit: 6 },
-    growth: { hp: 21, mp: 2.5, atk: 2.8, mag: 0.5, def: 2.0, res: 1.0, agi: 0.35, luck: 0.3 },
+    base: { hp: 175, mp: 30, atk: 18, mag: 4, def: 12, res: 7, agi: 6, luck: 5, crit: 6 },   // def 14→12 · 레벨당 2.0→1.7: 전직·장비가 곱해지면 혼자 맷집이 따로 놀았다 (HP 는 그대로)
+    growth: { hp: 21, mp: 2.5, atk: 2.8, mag: 0.5, def: 1.7, res: 1.0, agi: 0.35, luck: 0.3 },
     move: { speed: 245, jump: 760, airJumps: 1, dash: 'dash', dashSpeed: 560 },
     size: { w: 36, h: 88 },
     look: {
@@ -82,7 +84,7 @@ export const CHARACTERS = {
     desc: '까마귀 결사의 암살자. 쌍단검과 삼단 점프, 벽 차기로 전장을 누빈다. 치명타에 특화되어 있으나 사거리가 짧다.',
     weaponType: 'dagger', weaponTypes: ['dagger'],
     base: { hp: 100, mp: 50, atk: 12, mag: 8, def: 6, res: 7, agi: 18, luck: 12, crit: 15 },
-    growth: { hp: 11, mp: 4, atk: 2.1, mag: 1.0, def: 0.8, res: 0.9, agi: 1.1, luck: 0.8 },
+    growth: { hp: 11, mp: 4, atk: 2.1, mag: 1.0, def: 0.8, res: 1.2, agi: 1.1, luck: 0.8 },
     move: { speed: 305, jump: 800, airJumps: 2, dash: 'dash', dashSpeed: 720, wallJump: true },
     size: { w: 26, h: 76 },
     look: {

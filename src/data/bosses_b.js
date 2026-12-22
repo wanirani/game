@@ -5,7 +5,7 @@
 export const BOSSES_B = {
   b_leviathan: {
     id: 'b_leviathan', name: '레비아탄', title: '검은 물의 심연룡',
-    hp: 1150, atk: 26, def: 10, res: 8, exp: 1500, score: 30000,
+    hp: 1150, atk: 25.5, def: 10, res: 8, exp: 1500, score: 30000,
     size: { w: 104, h: 72 }, flying: true, material: 'flesh', contact: 0.8,
     weak: ['thunder'], resist: ['ice', 'fire'], phases: [0.6, 0.3],
     music: 'boss2', portrait: 'portraits/b_leviathan', stageId: 's08', drops: ['u_leviathan'],
@@ -14,7 +14,7 @@ export const BOSSES_B = {
   },
   b_colossus: {
     id: 'b_colossus', name: '태엽 거신', title: '멈추지 않는 황동의 파수꾼',
-    hp: 1400, atk: 30, def: 18, res: 10, exp: 1700, score: 35000,
+    hp: 1400, atk: 35.5, def: 18, res: 10, exp: 1700, score: 35000,
     size: { w: 200, h: 360 }, flying: true, material: 'metal', contact: 0,
     weak: ['thunder'], resist: ['fire', 'dark'], phases: [0.65, 0.3],
     music: 'boss2', portrait: 'portraits/b_colossus', stageId: 's09', drops: ['u_colossus'],
@@ -23,7 +23,7 @@ export const BOSSES_B = {
   },
   b_frostqueen: {
     id: 'b_frostqueen', name: '서리 여왕 이자벨라', title: '얼어붙은 첨탑의 여왕',
-    hp: 1850, atk: 27, def: 9, res: 16, exp: 1800, score: 40000,
+    hp: 1850, atk: 30, def: 9, res: 11, exp: 1800, score: 40000,
     size: { w: 64, h: 136 }, flying: true, material: 'ice', contact: 0.6,
     weak: ['fire'], resist: ['ice'], phases: [0.6, 0.3],
     music: 'boss2', portrait: 'portraits/b_frostqueen', stageId: 's10', drops: ['u_frostqueen'],
@@ -32,7 +32,7 @@ export const BOSSES_B = {
   },
   b_death: {
     id: 'b_death', name: '사신 데스', title: '영혼을 거두는 자',
-    hp: 2050, atk: 30, def: 12, res: 14, exp: 2000, score: 50000,
+    hp: 2050, atk: 37, def: 12, res: 12, exp: 2000, score: 50000,
     size: { w: 84, h: 150 }, flying: true, material: 'bone', contact: 0.7,
     weak: ['holy'], resist: ['dark', 'ice'], phases: [0.75, 0.5, 0.2],
     music: 'boss2', portrait: 'portraits/b_death', stageId: 's11', drops: ['u_death'],
@@ -41,7 +41,7 @@ export const BOSSES_B = {
   },
   b_dracula: {
     id: 'b_dracula', name: '드라큘라 백작', title: '영원한 밤의 군주',
-    hp: 1500, hpMul: 1.8, atk: 32, def: 14, res: 16, exp: 3200, score: 100000,
+    hp: 1500, hpMul: 1.8, atk: 37.5, def: 14, res: 14, exp: 3200, score: 100000,
     size: { w: 56, h: 126 }, flying: true, material: 'flesh', contact: 0.7,
     weak: ['holy'], resist: ['dark', 'fire'], phases: [0.75, 0.5, 0.25],
     music: 'dracula', portrait: 'portraits/b_dracula', stageId: 's12', drops: ['u_dracula', 'u_dracula2'],
@@ -52,7 +52,7 @@ export const BOSSES_B = {
   },
   b_chaos: {
     id: 'b_chaos', name: '혼돈의 군주', title: '심연 너머의 무한한 눈',
-    hp: 2000, hpMul: 1.3, atk: 34, def: 16, res: 18, exp: 2500, score: 200000,
+    hp: 2000, hpMul: 1.3, atk: 33.5, def: 16, res: 15, exp: 2500, score: 200000,
     size: { w: 170, h: 190 }, flying: true, material: 'ghost', contact: 0.8,
     weak: ['holy'], resist: ['dark'], phases: [0.7, 0.4, 0.12],
     music: 'chaos', portrait: 'portraits/b_chaos', stageId: 's13', drops: ['u_chaos'],

@@ -167,7 +167,7 @@ async function buildRig(rig, spec) {
     const olK = B.outlineParts?.[name] ?? 1;
     const baseC = withOutline(raw, olr * olK);
     const vars = { base: baseC };
-    if (B.flash !== false && (!Array.isArray(B.flash) || B.flash.includes(name))) vars.flash = silhouette(baseC, B.flashColor ?? '#fff4ec');
+    if (B.flash !== false && (!Array.isArray(B.flash) || B.flash.includes(name))) vars.flash = silhouette(baseC, B.flashColor ?? '#ffd6a8');
     const dk = B.deep?.[name] ?? B.deep?.['*'];
     if (dk) vars.deep = darken(baseC, dk, B.deepTint);
     const gl = B.glow?.[name] ?? B.glow?.['*'];
@@ -213,7 +213,7 @@ export const rigMemMB = () => { let b = 0; for (const r of RIGS.values()) b += r
 // ─────────────────────────────────────────── drawing ───────────────────────────────────────────
 // Base matrix captured at the start of an enemy draw (camera · feet translate · facing flip · elite/bestiary scale).
 const M = new Float64Array(6);
-let CTX = null, RIG = null, FLASH = 0, VK = '';
+let CTX = null, RIG = null, FLASH = 0, VK = '', FADD = false;
 /** begin drawing parts of `rig`; flash 0..1 overlays the white silhouette; vk = variant prefix ('' | 'deep_' handled per call) */
 export function begin(ctx, rig, flash = 0) {
   const t = ctx.getTransform();
@@ -249,7 +249,10 @@ export function put(name, pv, x, y, rot = 0, sx = 1, sy = 1, alpha = 1, vn = 'ba
   const q = typeof pv === 'string' ? (p.piv[pv] ?? [p.w / 2, p.h / 2]) : pv;
   setT(q[0], q[1], x, y, rot, sx, sy);
   blit(variantOf(p, vn), alpha);
-  if (FLASH > 0 && p.v.flash) blit(p.v.flash, alpha * FLASH);
+  if (FLASH > 0 && p.v.flash) {
+    blit(p.v.flash, alpha * FLASH);
+    if (FADD) { const o = CTX.globalCompositeOperation; CTX.globalCompositeOperation = 'lighter'; blit(p.v.flash, alpha * 0.6); CTX.globalCompositeOperation = o; }
+  }
 }
 /** texel row t of a part → row in the stretched part (rows y0..y1 stretched by ext texels, rows below shifted) */
 export function stretchMap(t, st) {
@@ -670,7 +673,8 @@ export const deathK = (e) => (e.dying > 0 ? 1 - clamp(e.dying / (e.def.dieTime ?
 /** hit squash 0..1 (peaks on the frame the hit lands, decays over flashT) */
 export const squashK = (e) => (e.flashT > 0 ? clamp(e.flashT / 0.12, 0, 1) : 0);
 /** flash overlay strength for part blits */
-export const flashK = (e, o) => (o?.flash ? 0.82 : 0);
+// [hit] o.flashA (enemies.js, 0~1): 1 = 온통 하얀 섬광(가산으로 겹쳐 하얗게), 그 아래 = 제 색 위에 스러지는 따뜻한 빛(실루엣 색 그대로)
+export const flashK = (e, o) => { const a = o?.flashA ?? (o?.flash ? 1 : 0); FADD = a >= 0.99; return FADD ? 0.95 : a; };
 /** level of detail from the shared quality flag: 'low' halves warp strips and drops secondary glow passes */
 export const lod = () => (quality(game).name === 'low' ? 0 : quality(game).name === 'medium' ? 1 : 2);
 /** strip count for warps at the current LOD */

@@ -44,14 +44,15 @@ export function getDiff(id) { return DIFF[id] || DIFF.normal; }
 /**
  * 장마다의 적 보정 (stages.js FOE → stage.foe). 난이도 표의 적 배율에 곱한 복사본을 돌려준다 — 보정이 없으면 받은 그대로.
  *  hpFloor / atkFloor : 바탕 값이 이보다 낮은 적(1장의 까마귀가 22장에 다시 나올 때)을 그 차이의 80% 만큼 끌어올린다 (종류 사이의 순서는 남는다)
+ *  hpCeil             : 바탕 체력이 이보다 높은 적(골렘·거신조)을 그 차이의 80% 만큼 끌어내린다 (한 마리에 스무 번 넘게 때리지 않게)
  *  hp / atk           : 그 장의 모든 일반 적에 곱하는 배율
  * 보스는 자기 표의 값만 쓴다. 게임(world.js spawnEnemy)과 표(tools/balance.mjs)가 이 함수 하나를 함께 쓴다
  */
 export function foeDiff(diff, stage, def) {
   const f = stage?.foe;
   if (!f || !def || def.ai === 'spawner') return diff;
-  const lift = (v, floor) => (v > 0 && floor > v ? (v + (floor - v) * 0.8) / v : 1);
-  const hp = (f.hp ?? 1) * lift(def.hp, f.hpFloor), atk = (f.atk ?? 1) * lift(def.atk, f.atkFloor);
+  const pull = (v, lo, hi) => { const to = v < lo ? lo : v > hi ? hi : v; return v > 0 ? (v + (to - v) * 0.8) / v : 1; };
+  const hp = (f.hp ?? 1) * pull(def.hp, f.hpFloor ?? 0, f.hpCeil ?? Infinity), atk = (f.atk ?? 1) * pull(def.atk, f.atkFloor ?? 0, Infinity);
   return hp === 1 && atk === 1 ? diff : { ...diff, enemyHp: (diff?.enemyHp ?? 1) * hp, enemyAtk: (diff?.enemyAtk ?? 1) * atk };
 }
 /** [playb] 난이도 순서 (쉬움 0 → 지옥 4). 모르는 id 는 -1 */

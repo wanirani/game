@@ -70,6 +70,36 @@ const sideOf = (theme) => ({ mode: 'tiles', color: (PAD_THEMES[theme] ?? PAD_THE
 const S = (o) => ({ start: 'r1', parTime: 300, darkColor: '#06020c', liquid: 'water', docs: [], relic: null, unlocks: [], ...o, intro: o.intro ?? `${o.id}_intro`, outro: o.outro ?? `${o.id}_outro`,
   padTop: o.padTop ?? padOf(o.theme, 0), padBottom: o.padBottom ?? padOf(o.theme, 2), padSide: o.padSide ?? sideOf(o.theme) });
 
+/**
+ * 장마다의 일반 적 보정 (2026-12, docs/specs/balance_2026_12.md §3) — 읽는 곳은 difficulty.js foeDiff 하나 (world.js spawnEnemy · tools/balance.mjs).
+ * 적 표(enemies_*.js)는 여러 장이 함께 쓰므로 한 장을 고치려고 표를 바꾸면 다른 장이 움직인다. 그래서 장의 숫자는 여기 한 줄로 둔다.
+ * 맞춘 목표: 첫 방문 영웅의 기본기 중앙값 3–5타 (5장부터, 20장은 6타) · 가장 단단한 적 14타 이하 · 한 대 = 최대 HP 의 3–10%
+ */
+const FOE = {
+  s05: { hp: 1.23, atk: 1.09 },
+  s06: { hp: 1.56 },
+  s07: { hp: 1.59, hpCeil: 86, atk: 0.93 },   // 살점 골렘 26타 → 13타
+  s08: { hp: 1.44 },
+  s09: { hp: 1.7, hpCeil: 110, atk: 1.15 },   // 톱니 골렘
+  s10: { hp: 1.56, hpFloor: 40, hpCeil: 102, atk: 0.99 },   // 얼음 골렘 · 얼음 박쥐
+  s11: { hp: 1.28, hpCeil: 155, atk: 1.3 },
+  s12: { hp: 0.92, hpFloor: 40, hpCeil: 199, atk: 1.24 },
+  s13: { hp: 0.6, atk: 0.92 },   // 예전 중앙값 8타 → 5타
+  s14: { hp: 0.93, atk: 0.93 },
+  s15: { hp: 1.02, hpCeil: 182, atk: 0.9 },
+  s16: { hp: 1.1, atk: 1.38 },   // 7단계 갑옷을 갖추는 장 — 예전에는 여기서 갑자기 쉬워졌다
+  s17: { hp: 0.99, hpCeil: 234, atk: 0.97 },
+  s18: { hp: 0.65, atk: 0.95 },   // 예전 중앙값 8타 → 5타
+  s19: { hp: 1.1, hpCeil: 135, atk: 0.9 },
+  s20: { hp: 0.69, hpCeil: 218, atk: 0.83 },   // 끝 장만 6타까지
+  s21: { hp: 0.86, hpCeil: 199, atk: 0.84 },
+  s22: { hp: 1.19, hpFloor: 90, hpCeil: 122, atk: 1.19, atkFloor: 18 },   // 1·2장의 까마귀·혼불이 Lv 72 에 한 방이었다
+  s23: { hp: 1.06, hpFloor: 80, hpCeil: 128, atkFloor: 18 },
+  s24: { hp: 0.9, hpFloor: 80, atk: 1.05, atkFloor: 18 },
+  s25: { hp: 1.12, hpFloor: 90, hpCeil: 104, atk: 1.03, atkFloor: 18 },   // 1·2장의 적들이 Lv 78 에 한 방이었다
+  s26: { hp: 1.54, hpFloor: 45, hpCeil: 114, atk: 1.11 },
+  s27: { hp: 1.72, hpFloor: 40, atk: 1.44 },
+};
 export const STAGES = {
   s01: S({ id: 's01', chapter: 1, name: '불타는 마을', sub: '에슈빌 외곽', theme: 'village', bg: 'bg/s01_village', tex: 'tex/tex_wood', tex2: 'tex/tex_dirt', tileStyle: 'wood',
     music: 's01', level: 1, darkness: 0.3, boss: 'b_nightwing', rooms: S01, parTime: 240,
@@ -211,6 +241,7 @@ export const STAGES = {
     music: 'arena', level: 10, darkness: 0.3, boss: null, rooms: ARENA, parTime: 600, intro: null, outro: null,
     enemies: [], next: null, mapPos: { x: 0.3, y: 0.3 } }),
 };
+for (const id in FOE) STAGES[id].foe = FOE[id];
 /** 1부 스테이지 (월드맵 첫 쪽, 서바이벌 적 풀 등 1부만 쓰는 곳) */
 export const STAGE_ORDER_P1 = ['s01', 's02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12', 's13'];
 /** 2부 스테이지 중 STAGES 에 실제로 있는 것만 (맵이 한 묶음씩 들어와도 모든 소비처가 그대로 동작). 끝의 s21 … s27 은 외전 (side: true; s26 · s27 은 part 1 — 7장 · 10장 클리어로 열린다).

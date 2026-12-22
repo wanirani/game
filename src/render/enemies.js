@@ -9,6 +9,7 @@ import { TAU, clamp } from '../core/math.js';
 import { PAINTED_ENEMIES } from './painted/enemies/index.js';
 import { requestRig, refreshRig, releaseRigs } from './painted/enemy_kit.js';
 import { game } from '../core/game.js';
+import { hitFlash } from '../game/hit_react.js';
 import { ENEMIES } from '../data/enemies.js';
 import { STAGES } from '../data/stages.js';
 import { bus } from '../core/events.js';
@@ -104,7 +105,10 @@ export function drawEnemy(ctx, e, world) {
   ctx.translate(e.cx, e.bottom);
   ctx.scale(e.facing < 0 ? -1 : 1, 1);
   if (e.scale && e.scale !== 1) ctx.scale(e.scale, e.scale);
-  const flash = e.flashT > 0;
+  // [hit] 맞은 섬광: 두 프레임만 하얗고(flash) 그 뒤는 제 색에 따뜻한 빛이 스러진다(flashA). 맞은 시각이 없는 번쩍임(비틀·불꽃 등)은 flashT 로 옅게
+  const fr = e.hitT0 >= 0 ? hitFlash(e, world) : 0;
+  const flashA = fr > 0 ? fr : e.flashT > 0 && !(e.hitT0 >= 0 && (world?.game?.time ?? 0) - e.hitT0 < 0.6) ? 0.45 * Math.min(1, e.flashT / 0.12) : 0;
+  const flash = flashA >= 0.99;
   if (rig?.ready) {
     let k = 1;
     if (e._vecSeen) { const now = performance.now(); if (e._pT === undefined) e._pT = now; k = clamp((now - e._pT) / 300, 0, 1); if (k >= 1) e._vecSeen = false; }
@@ -114,7 +118,7 @@ export function drawEnemy(ctx, e, world) {
     try {
       if (k < 1) ctx.globalAlpha *= k;
       if (rig.scale !== 1) ctx.scale(rig.scale, rig.scale);     // spec.scale: painted figure sized to the logic rect
-      pm.draw(ctx, e, world, { flash, cam }, rig);
+      pm.draw(ctx, e, world, { flash, flashA, cam }, rig);
       unwindDone(ctx, m);
       // [s8:healthp] 죽음 분해가 아직 fx 로 넘어가지 않았다(다음 world.update 에서 등록) → 그 그림을 카메라 공간에 직접 (enemy_kit spawnDissolve)
       if (e._dsv && !e._dsv.done && cam) { ctx.save(); ctx.setTransform(cam); try { e._dsv.draw(ctx); } finally { ctx.restore(); } }

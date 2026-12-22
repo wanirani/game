@@ -12,6 +12,7 @@
 //             스테이지를 깨면 누구나 받는다 (game/quests.js check(), bal_audit.md §3).
 //             --ng 는 예외: ngplus.md §3.4 모형 그대로 회차 실행·1회차 기준 실행 모두 퀘스트 경험치 없이 (상한을 그 모형으로 맞췄다; --quests 로 넣는다).
 //   --job ID: 그 2차 직업의 길로 간 영웅 (기본은 10/25 레벨에서 첫 갈래)
+//   --foes  : (--json 과 함께) 줄마다 적 종류별 타수·받는 피해 foes: [{ id, n, hits(소수), taken }] — 장의 보정(stages.js FOE)을 맞출 때
 //   --seed N: 옵션(affix) 추첨 시드 (기본 1). 같은 데이터 → 같은 표.
 //   --k 'bexp=0.4,eatk=0.9,bexp.b_chaos=0.5' : 데이터 조정 가정(what-if) 배율. 이름만 쓰면 2부 스테이지(s14–s20)의
 //             모든 적/보스에, 이름.id 를 쓰면 그 적/보스 하나에(1부 포함) 적용. 이름: eexp ehp eatk (일반 적 경험치·체력·공격),
@@ -50,6 +51,7 @@
 //     (지팡이 기본기는 신성) 또는 무기 element, 배율 = (1 + 영웅 속성 %) × 보스 약점 1.6 / 저항 0.5 / 면역 0 (combat.js computeDamage 와 같다).
 //     el = 콤보의 속성(섞이면 a/b), elMul = 무속성 대비 콤보 피해 배율, bossSecEl = bossSec ÷ elMul. 실제 엔진에서는 속성이 싸움 길이를
 //     2배까지 바꾼다 (신성 채찍 카엘 하겐 31초 · 무속성 58초) — 보스를 맞출 때는 두 값을 함께 본다.
+//     bossTakenMag = 같은 한 방이 마법일 때 (방어력 대신 마법 저항)
 //     takenMed / bossTaken = 적 1타(보스는 모션 1.2) 피해가 최대 HP 에서 차지하는 %.
 import { STAGES, STAGE_ORDER } from '../src/data/stages.js';
 import { ENEMIES } from '../src/data/enemies.js';
@@ -74,7 +76,7 @@ const pos = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && ['--seed', '
 const diffId = pos[0] || 'normal', charId = pos[1] || 'kael';
 const CHECK = flag('check'), STRICT = flag('strict'), JSON_OUT = flag('json'), ACC = flag('acc'), DOCS = flag('docs');
 const SEED = Number(optv('seed', 1)) || 1;
-const SEEDS = 5;
+const SEEDS = 5, FOES = flag('foes');
 // --job <2차 직업 id>: 첫 갈래 대신 그 직업의 길로 간다 (직업마다의 맷집·화력 표 — docs/specs/balance_2026_12.md §3)
 const JOB = optv('job', null);
 if (JOB && !CLASSES[JOB]) { console.error(`알 수 없는 직업: ${JOB}`); process.exit(2); }
@@ -233,7 +235,7 @@ function simulate(cid, ng = 0) {
     const hits = es.map((e) => Math.ceil(e.s.maxHp / dmg(P, e.s, 1.0, mag)));
     const taken = es.map((e) => dmg(e.s, { def: P.def, dmgReduce: P.dmgReduce, crit: 0 }, 1.0) / P.hp * 100);
     const b = BOSSES[st.boss];
-    let bh = 0, bt = 0, bhp = 0, bsec = 0, bel = '-', belMul = 1;
+    let bh = 0, bt = 0, btm = 0, bhp = 0, bsec = 0, bel = '-', belMul = 1;
     if (b) {
       const bid = b.id ?? st.boss;
       const bs = enemyStats({ ...b, lv: st.level }, st.level, { ...D, enemyHp: D.bossHp ?? D.enemyHp }, false);
@@ -243,9 +245,15 @@ function simulate(cid, ng = 0) {
       bh = Math.ceil(bhp / d1);
       bsec = bhp / (d1 * combo.perSec);
       bt = dmg(bs, { def: P.def, dmgReduce: P.dmgReduce }, 1.2) / P.hp * 100;
+      btm = dmg(bs, { def: P.res, dmgReduce: P.dmgReduce }, 1.2) / P.hp * 100;   // 보스의 마법 공격(type: 'mag')은 마법 저항으로 막는다
       ({ el: bel, mul: belMul } = comboElem(combo, P, bs));   // 장착한 기준 무기의 속성 (보고용 — --check 는 무속성)
     }
-    rows.push({ stage: sid, elv: st.level, plv: at.level, cls: H.classId.replace(/^[a-z]+_/, ''), tier, ...(ng ? { enh } : {}), atk: Math.round(mag ? P.mag : P.atk), hp: Math.round(P.hp), def: Math.round(P.def), n: ids.length, eHP: med(es.map((e) => e.s.maxHp)), hitsMed: med(hits), hitsMax: Math.max(...hits, 0), takenMed: +med(taken).toFixed(1), bossHP: bhp, bossHits: bh, bossSec: Math.round(bsec), bossTaken: +bt.toFixed(1), el: bel, elMul: +belMul.toFixed(2), bossSecEl: belMul > 0 ? Math.round(bsec / belMul) : Infinity });
+    rows.push({ stage: sid, elv: st.level, plv: at.level, cls: H.classId.replace(/^[a-z]+_/, ''), tier, ...(ng ? { enh } : {}), atk: Math.round(mag ? P.mag : P.atk), hp: Math.round(P.hp), def: Math.round(P.def), n: ids.length, eHP: med(es.map((e) => e.s.maxHp)), hitsMed: med(hits), hitsMax: Math.max(...hits, 0), takenMed: +med(taken).toFixed(1), bossHP: bhp, bossHits: bh, bossSec: Math.round(bsec), bossTaken: +bt.toFixed(1), bossTakenMag: +btm.toFixed(1), el: bel, elMul: +belMul.toFixed(2), bossSecEl: belMul > 0 ? Math.round(bsec / belMul) : Infinity });
+    if (FOES) {
+      const by = {};
+      es.forEach((e, k) => { (by[e.id] ??= { id: e.id, n: 0, hits: +(e.s.maxHp / dmg(P, e.s, 1.0, mag)).toFixed(2), taken: +taken[k].toFixed(2) }).n++; });
+      rows[rows.length - 1].foes = Object.values(by).sort((x, y) => y.hits - x.hits);
+    }
     // 경험치 획득 (85% 처치 + 보스 [+ 메인 퀘스트])
     let gain = es.reduce((a, e) => a + e.s.exp, 0) * 0.85;
     if (b) gain += Math.round((b.exp ?? 400) * knob('bexp', b.id ?? st.boss, sid) * (1 + st.level * 0.35) * (D.exp ?? 1));

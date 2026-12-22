@@ -122,7 +122,7 @@ export const JOHAN_MV = Object.freeze({
 });
 export const BOSSES_E = {
   b_argen: {
-    id: 'b_argen', name: '아르겐', title: '공허에 물든 은룡', hp: 2900, hpMul: 1.2, atk: 45, def: 22, res: 22, exp: 3360, score: 420000,
+    id: 'b_argen', name: '아르겐', title: '공허에 물든 은룡', hp: 2900, hpMul: 1.2, atk: 39, def: 22, res: 22, exp: 3360, score: 420000,
     size: { w: 230, h: 120 }, flying: true, contact: 0.8, material: 'flesh', weak: ['holy'], resist: ['thunder', 'dark'], phases: [0.65, 0.3],
     music: 'boss4', portrait: 'portraits/b_argen', stageId: 's21', drops: ['u_argen', 'u_argen2'], light: { r: 300, color: '#d8e4ff', i: 0.8 },
     form2: { name: '아르겐', title: '은빛을 되찾는 용', portrait: 'portraits/b_argen' },
@@ -130,7 +130,7 @@ export const BOSSES_E = {
     desc: '하늘 기사단의 성소를 지키던 은룡이자 이졸데의 오랜 짝. 니힐이 스러진 뒤 흩어진 공허의 결정이 그 가슴에 박혀, 하늘 정원의 둥지가 검보라 결정으로 뒤덮였다.',
   },
   b_nemain: {
-    id: 'b_nemain', name: '둥지어미', title: '이름을 거두는 까마귀', hp: 2800, hpMul: 1.3, atk: 46, def: 21, res: 21, exp: 3500, score: 430000,
+    id: 'b_nemain', name: '둥지어미', title: '이름을 거두는 까마귀', hp: 2800, hpMul: 1.3, atk: 39, def: 21, res: 21, exp: 3500, score: 430000,
     size: { w: 64, h: 150 }, flying: false, contact: 0.5, material: 'flesh', weak: ['holy'], resist: ['dark'], phases: [0.5],
     music: 'boss3', portrait: 'portraits/b_nemain', stageId: 's22', drops: ['u_nemain'], light: { r: 220, color: '#ff4a6a', i: 0.6 },
     form2: { name: '네메인', title: '가면을 벗은 어미', portrait: 'portraits/b_nemain2' },
@@ -138,7 +138,7 @@ export const BOSSES_E = {
     desc: '까마귀 결사의 둥지를 서른 해 동안 지켜 온 여인. 이름 없는 아이들을 칼로 길러 냈고, 결사가 문을 닫던 날 모든 칼에게 이름을 반납하라는 소집령을 내렸다.',
   },
   b_hagen: {
-    id: 'b_hagen', name: '하겐', title: '늑대를 잡던 사냥꾼', hp: 2900, hpMul: 1.35, atk: 44, def: 22, res: 20, exp: 3600, score: 440000,
+    id: 'b_hagen', name: '하겐', title: '늑대를 잡던 사냥꾼', hp: 2900, hpMul: 1.35, atk: 35.5, def: 22, res: 20, exp: 3600, score: 440000,
     size: { w: 60, h: 146 }, flying: false, contact: 0.6, material: 'flesh', weak: ['holy'], resist: ['ice'], phases: [0.5],
     music: 'boss2', portrait: 'portraits/b_hagen', stageId: 's23', drops: [], light: { r: 200, color: '#ffcf6a', i: 0.55 },
     form2: { name: '은빛 늑대', title: '사냥꾼이었던 짐승', portrait: 'portraits/b_hagen2' },
@@ -146,7 +146,7 @@ export const BOSSES_E = {
     desc: '북쪽 설원에서 사십 년 동안 늑대를 사냥한 늙은 사냥꾼. 현상금 공고의 액수 칸을 늘 비워 두었고, 사냥꾼들 사이에서는 "은빛 늑대"라는 소문과 함께 이름이 오르내렸다.',
   },
   b_bride: {
-    id: 'b_bride', name: '엘제베트', title: '백작의 첫 신부', hp: 3000, hpMul: 1.3, atk: 45, def: 23, res: 22, exp: 3700, score: 450000,
+    id: 'b_bride', name: '엘제베트', title: '백작의 첫 신부', hp: 3000, hpMul: 1.3, atk: 37, def: 23, res: 22, exp: 3700, score: 450000,
     size: { w: 64, h: 150 }, flying: false, contact: 0.6, material: 'flesh', weak: ['holy', 'fire'], resist: ['dark'], phases: [0.5],
     music: 'dracula', portrait: 'portraits/b_bride', stageId: 's24', drops: [], light: { r: 220, color: '#ff6a8a', i: 0.6 },
     form2: { name: '시든 신부', title: '돌려받는 세월', portrait: 'portraits/b_bride2' },
@@ -154,7 +154,7 @@ export const BOSSES_E = {
     desc: '드라큘라 백작의 첫 신부. 백작이 재가 된 뒤 남쪽 기슭의 버려진 수녀원에 장미 정원을 가꾸었다. 밤마다 핏빛 욕조에 몸을 담근다는 소문이 돈다.',
   },
   b_charon: {
-    id: 'b_charon', name: '카론', title: '사신의 마부', hp: 3150, hpMul: 1.32, atk: 42, def: 23, res: 22, exp: 3800, score: 460000,
+    id: 'b_charon', name: '카론', title: '사신의 마부', hp: 3150, hpMul: 1.32, atk: 34.5, def: 23, res: 22, exp: 3800, score: 460000,
     size: { w: 200, h: 130 }, flying: false, contact: 0.6, material: 'bone', weak: ['holy'], resist: ['dark', 'ice'], phases: [0.5],
     music: 'boss', portrait: 'portraits/b_charon', stageId: 's25', drops: [], light: { r: 220, color: '#7dffb0', i: 0.55 },
     form2: { name: '카론', title: '말을 잃은 마부', portrait: 'portraits/b_charon' },
@@ -166,7 +166,7 @@ export const BOSSES_E = {
   // 모형 (balance.mjs 사본, s26 을 s09 뒤에 끼움, 보통): 카엘 Lv 28 106타 · 16초 · 한 대 15.2% / Lv 32 81타 · 9.4% (s07 직후 Lv 21 은 146타 · 36.9% — 권장 Lv 28).
   // [play-fix #2] 실제 패턴 피해는 PARACEL_MV (위) — 체력 · 공격력은 모형 값 그대로 (악몽 s26 줄도 그대로). balance.mjs normal --check 가 s26 줄을 본다.
   b_paracel: {
-    id: 'b_paracel', name: '파라켈 박사', title: '수은의 연금술사', hp: 1600, hpMul: 1.0, atk: 29, def: 11, res: 12, exp: 1600, score: 42000,
+    id: 'b_paracel', name: '파라켈 박사', title: '수은의 연금술사', hp: 1600, hpMul: 1.0, atk: 27, def: 11, res: 12, exp: 1600, score: 42000,
     size: { w: 84, h: 176 }, flying: false, contact: 0.6, material: 'flesh', weak: ['thunder', 'holy'], resist: ['fire'], phases: [0.5],
     music: 'boss2', portrait: 'portraits/b_paracel', stageId: 's26', drops: ['u_paracel'], light: { r: 200, color: '#c8d4e0', i: 0.55 },
     mv: PARACEL_MV,   // [play-fix #2] 패턴 피해 배율 (위 표) · 몸에 닿으면 0.6 (예전 0.5 — 2부 외전 보스 0.6–0.8)
@@ -178,7 +178,7 @@ export const BOSSES_E = {
   // 체급: 11–12장 보스(사신 · 드라큘라)의 손맛을 권장 하한 Lv 35 (11장 뒤)에서 (docs/specs/ex_s27.md §2.3). s27 레벨 37. 2페이즈 (50% 'breach' —
   // 앞 창이 터지고 검은 장어 · form2 이름 「검은 물」 칭호 「요한이었던 것」). 갑옷답게 단단하고(def 13) 한 방이 무겁다. 패턴 피해는 JOHAN_MV (위).
   b_johan: {
-    id: 'b_johan', name: '요한', title: '돌아오지 못한 수문지기', hp: 2100, hpMul: 1.0, atk: 31, def: 13, res: 13, exp: 2300, score: 50000,
+    id: 'b_johan', name: '요한', title: '돌아오지 못한 수문지기', hp: 2100, hpMul: 1.0, atk: 35.5, def: 13, res: 13, exp: 2300, score: 50000,
     size: { w: 104, h: 168 }, flying: false, contact: 0.7, material: 'metal', weak: ['thunder'], resist: ['fire'], phases: [0.5],
     music: 'boss2', portrait: 'portraits/b_johan', stageId: 's27', drops: ['u_johan'], light: { r: 160, color: '#ffc860', i: 0.6 },
     mv: JOHAN_MV,

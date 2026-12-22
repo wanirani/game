@@ -120,7 +120,8 @@ for (const a of A_LIST) {
     ok(chain <= 45, `${a.id} (${p}): 계보 받는 피해 감소 ${chain} ≤ 45`);
   }
 }
-ok([...classChain('bran_guardian'), ASCENSIONS.bran_bastion].reduce((s, c) => s + (c.flat?.dmgReduce ?? 0), 0) === 40, '성채 기사 계보 dmgReduce = 40');
+// 40 → 20 (2026-12, docs/specs/balance_2026_12.md §1): 성기사 10→5 · 수호성기사 25→10 — 브란만 보스를 스무 대 버티던 벽을 열두 대로 (초월 몫 5 는 그대로)
+ok([...classChain('bran_guardian'), ASCENSIONS.bran_bastion].reduce((s, c) => s + (c.flat?.dmgReduce ?? 0), 0) === 20, '성채 기사 계보 dmgReduce = 20');
 
 section('각성 덮개 ⊂ T3_BOOST (§7.2)');
 // ULT-AWAKEN 이 data/awaken.js 에 T3_BOOST 를 내면 그것으로, 아직이면 명세 §7.2 규칙으로 상한을 만든다

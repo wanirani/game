@@ -35,6 +35,7 @@ import { TILE } from '../core/game.js';
 import * as FH from '../data/feel_hit.js';
 import * as IM from './impact.js';
 import * as HFX from '../render/hitfx.js';
+import { hitShakeX } from './hit_react.js';
 
 // ───────────────────────── 반응 수치 (feel_hit.js 가 비어 있을 때의 기본값 = feel §4.2–4.5) ─────────────────────────
 const W_DEF = {
@@ -81,17 +82,8 @@ export function weightClassOf(def) {
 const damp = (k, dt) => Math.pow(k, dt * 60);
 /** AI 가 몸을 직접 연출하는 상태 (ai*.js): 이때 맞으면 띄우지 않는다 (applyReaction) */
 const SCRIPTED_STATES = new Set(['rise', 'sink', 'under', 'burrow', 'statue', 'disguise', 'collapse', 'pile', 'reform', 'appear', 'hidden', 'vanish']);
-let _vibRT = NaN, _vibN = 0;
-/**
- * 그린 프레임마다 번갈아 바뀌는 0/1 (히트스톱 떨림). game.frame 은 60Hz 틱 수라 30fps 로 그리면(틱 2번에 1번 그림)
- * 늘 같은 짝수·홀수 → 떨리지 않고 한쪽으로 밀려 보인다. rAF 마다 바뀌는 game.realTime 으로 뒤집는다.
- */
-function vibParity(g) {
-  const rt = g?.realTime;
-  if (typeof rt !== 'number') return (g?.frame ?? 0) & 1;
-  if (rt !== _vibRT) { _vibRT = rt; _vibN ^= 1; }
-  return _vibN;
-}
+/** [hit] 등급별 맞은 그림의 크기 (젖힘·밀림·눌림 배율) */
+const HIT_K = { L: 0.8, M: 1.1, H: 1.55, F: 2.0 };
 function sfxIf(name, o) { if (audio.has ? audio.has(name) : true) audio.sfx(name, o); }
 function callout(world, x, y, text, color) {
   if (typeof IM.callout === 'function') IM.callout(world, x, y, text, { color });
@@ -503,8 +495,11 @@ export class Enemy extends Entity {
     const explicit = (attack.stun ?? 0) * (1 - kbRes);
     const stunAdd = info.stunAdd ?? 0;
     // 그림: 뒤로 젖힘 + 찌그러짐
-    R.lean = Wc.leanT ?? 0.12; R.leanT = R.lean; R.leanA = dir * (Wc.lean ?? 0.1);
-    if (Wc.squash) { R.sq = Wc.squash[2] ?? 0.06; R.sqT = R.sq; R.sx = Wc.squash[0]; R.sy = Wc.squash[1]; }
+    // [hit] 세기(L·M·H·F)가 클수록 크게: 맞은 쪽에서 밀려나며(push) 가로로 눌렸다가 되돌아온다. 큰 몸은 덜 움직인다
+    const hk = (HIT_K[cls] ?? 1) * (info.cont ? 0.6 : 1), big = clamp(70 / Math.max(40, this.h), 0.55, 1.15);
+    R.lean = (Wc.leanT ?? 0.12) * (0.85 + 0.3 * hk); R.leanT = R.lean; R.leanA = dir * (Wc.lean ?? 0.1) * hk;
+    R.push = dir * (wc === 'HEAVY' ? 2 : wc === 'MEDIUM' ? 4 : 5) * hk * big;
+    if (Wc.squash) { R.sq = (Wc.squash[2] ?? 0.06) * (1 + 0.5 * hk); R.sqT = R.sq; R.sx = 1 - (Wc.squash[0] - 1) * hk; R.sy = 1 + (1 - Wc.squash[1]) * 0.6 * hk; }
     // 슈퍼아머: 비틀지 않은 HEAVY 가 자기 공격 동작 중에 맞으면 넉백·경직 없이 주황 테두리 번쩍
     if (wc === 'HEAVY' && (info.counter || IM.isCounterState?.(this))) {
       R.armor = Wc.armorFlash ?? 0.08;
@@ -638,10 +633,8 @@ export class Enemy extends Entity {
     const cx = this.cx, by = this.bottom, cy = by - this.h / 2;
     let any = false;
     if (this.hsShake > 0 && (world.hitstop ?? 0) > 0) {
-      const V = T.W.vib ?? { base: 2, perClass: 1 };
-      const amp = (V.base ?? 2) + (V.perClass ?? 1) * (this.hsCls ?? 0);
       if (!any) { this.camXf = ctx.getTransform(); any = true; }
-      ctx.translate(vibParity(world.game) ? amp : -amp, 0);
+      ctx.translate(hitShakeX(this, world), 0);   // [hit] 3~5px, 정지가 끝나 갈수록 잦아든다 (hit_react.js)
     }
     if (R.lie > 0.001) {
       if (!any) { this.camXf = ctx.getTransform(); any = true; }
@@ -649,6 +642,10 @@ export class Enemy extends Entity {
       ctx.translate(cx, ty);
       ctx.rotate(-this.facing * (Math.PI / 2) * (T.D.rotK ?? 0.9) * k);
       ctx.translate(-cx, -cy);
+    }
+    if (R.push && R.lean > 0 && R.leanT > 0) {   // 타격 방향으로 밀렸다 돌아옴 (젖힘과 같은 시계; 넉백 이동과 따로인 그림)
+      if (!any) { this.camXf = ctx.getTransform(); any = true; }
+      const u = R.lean / R.leanT; ctx.translate(R.push * u * u, 0);
     }
     let footRot = 0;
     if (R.lean > 0 && R.leanT > 0) { const u = R.lean / R.leanT; footRot += R.leanA * u * (2 - u); }   // 곧바로 젖혔다가 부드럽게 돌아온다

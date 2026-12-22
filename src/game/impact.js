@@ -360,6 +360,7 @@ export function impact(world, attack, target, info) {
     target.hsShake = Math.max(target.hsShake ?? 0, Math.max(info.hitstop, world.hitstop ?? 0));
     target.hsCls = CLASS_INDEX[cls] ?? 0;
   }
+  if (!info.prop && (attack.hitstop !== 0 || cls !== 'U')) markHit(target, world, info);   // 섬광 시계 (hit_react.js)
   // 2) 카메라
   camImpact(world, attack, info, info.prop ? 'prop' : cls, dir, cmp, guard);
   // 3) 전투 기록 (콤보·점수·SP·흡혈·스타일·각성 게이지)

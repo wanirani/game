@@ -18,6 +18,7 @@
 //
 // 끄기: URL ?painted=0 · window.__paintedOff = true · settings.painted === false  → 모든 개체가 벡터로 그려진다 (비교/문제 해결용)
 import { Entity } from '../../game/entity.js';
+import { hitShakeX } from '../../game/hit_react.js';   // [hit] 보스가 맞은 히트스톱 동안의 작은 떨림
 import { bus } from '../../core/events.js';
 import { quality, textureDensity, memoryBudgetMB, Particles, halo, puff, RenderRNG } from './kit.js';
 import { STAGES } from '../../data/stages.js';
@@ -189,6 +190,10 @@ class PaintedBody extends Entity {
     if (b.dying > 0 && !mod.ownsDeathFade) ctx.globalAlpha = Math.min(1, Math.max(0, b.dying / 2.4));
     if (k < 1) ctx.globalAlpha *= k;
     const nm = this.nm && world?.opts?.nightmare ? this.nm : null;   // [nightmare]
+    // [hit] 히트스톱 동안 작게 떨고, 섬광은 정지 중에도 식는다 (flashT 는 그림 전용 — 정지 중엔 update 가 돌지 않아 하얗게 굳어 보였다)
+    const hx = hitShakeX(b, world);
+    if (hx) ctx.translate(hx, 0);
+    if (b.flashT > 0 && world?.hitstop > 0 && b.hitT0 >= 0) b.flashT = Math.max(0.001, Math.min(b.flashT, 0.13 - ((world.game?.time ?? 0) - b.hitT0)));
     try {
       if (nm) nmUnder(ctx, this, nm, world);
       mod.draw(ctx, b, world, this.entry.rig, this.st);
