@@ -16,6 +16,7 @@
 //  · 저사양(tier low): 그림자 한 겹, 늘어진 것·이음새 없음.
 import { TILE, game } from '../core/game.js';
 import { T } from '../core/physics.js';
+import { assets } from '../core/assets.js';
 import { rgba, mix, hexToRgb, TAU } from '../core/math.js';
 
 const S = TILE, CELL = 8 * TILE;   // 텍스처 한 주기 = 512 px × 0.75 = 8 타일
@@ -61,6 +62,8 @@ const FLIP_Y = new Set(['tex/tex_marble', 'tex/tex_blood_marble', 'tex/tex_void'
 const OVER = { stone: 4, turf: 5, beam: 5, bone: 5, plate: 3, snow: 5, rock: 4, flesh: 5, bark: 6 };   // 갓이 옆으로 나오는 폭
 const CAP_H = { stone: 14, turf: 11, beam: 15, bone: 13, plate: 11, snow: 9, rock: 10, flesh: 12, bark: 12 };
 
+let TINT_CV = null;
+
 export class TerrainEdge {
   constructor(tr) {
     this.tr = tr;
@@ -70,6 +73,7 @@ export class TerrainEdge {
     this.face = mix(st.base, st.top, 0.45);       // 갓·발판의 바탕 물감
     this.dark = mix(st.edge, '#000000', 0.35);
     this.edge = st.edge;
+    this.tinted = [false, false]; this.tintP = [null, null];
     this.seed = eh(tr.stage.id?.charCodeAt?.(1) ?? 1, tr.stage.id?.charCodeAt?.(2) ?? 2, 77) * 1e5 | 0;
   }
   get low() { return game?.tier === 'low'; }
@@ -93,6 +97,7 @@ export class TerrainEdge {
     // [4]·[5] 벽 밑동 구석의 어둠 (왼 아래 · 오른 아래에서 둥글게)
     for (const [i, x] of [[4, 0], [5, S]]) { const gr = g.createRadialGradient(i * S + x, S, 0, i * S + x, S, 46); gr.addColorStop(0, rgba(D, 0.66)); gr.addColorStop(0.45, rgba(D, 0.3)); gr.addColorStop(1, rgba(D, 0)); g.fillStyle = gr; g.fillRect(i * S, 0, S, S); }
     this.strips = c;
+    this.tintCv = TINT_CV ??= [0, 1].map(() => { const b = document.createElement('canvas'); b.width = b.height = 0; return b; });   // 페이지에 두 장뿐 (방이 바뀌면 다시 칠한다)
     const m = document.createElement('canvas'); m.width = m.height = (16 + 4) * 4;   // 그림자 본: 타일당 4 px, 둘레 2 칸
     this.shCtx = m.getContext('2d', { willReadFrequently: true });
   }
@@ -120,10 +125,24 @@ export class TerrainEdge {
   }
 
   // ───────────────────────── 몸통 ─────────────────────────
+  /** 벽 몸통용 패턴: 물감을 미리 입힌 텍스처 사본 (방을 불러올 때 만든 캔버스에 한 번 — 타일마다 두 번 칠하지 않는다). 사본을 못 만들면 원래 패턴 */
+  wallPat(ctx, a) {
+    const raw = a ? this.tr._bpat2 : this.tr._bpat1, t = this.tr.stage, img = raw && assets.get(a ? t.tex2 || t.tex : t.tex);
+    this.tinted[a] = false;
+    if (!img || !this.tintCv) return raw;
+    const e = this.tintP[a];
+    if (e?.img === img) { this.tinted[a] = true; return e.pat; }
+    const c = this.tintCv[a]; c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.fillStyle = rgba(this.tr.style.base, 0.42); g.fillRect(0, 0, c.width, c.height);
+    const pat = ctx.createPattern(c, 'repeat');
+    if (!pat) return raw;
+    this.tintP[a] = { img, pat }; this.tinted[a] = true;
+    return pat;
+  }
   body(ctx, r) {
     this.warm();
     const { tr } = this, m = tr.map, st = tr.style;
-    const pats = [tr._bpat1, tr._bpat2], keys = [tr.stage.tex, tr.stage.tex2 || tr.stage.tex];
+    const pats = [this.wallPat(ctx, 0), this.wallPat(ctx, 1)], keys = [tr.stage.tex, tr.stage.tex2 || tr.stage.tex];
     const altAt = (tx, ty) => (m.alt[Math.min(m.h - 1, Math.max(0, ty)) * m.w + Math.min(m.w - 1, Math.max(0, tx))] ? 1 : 0);
     const prof = this.spec.prof, st0 = prof[1];
     for (let cy = Math.floor(r.y0 / 8); cy * 8 < r.y1; cy++) for (let cx = Math.floor(r.x0 / 8); cx * 8 < r.x1; cx++) {
@@ -176,7 +195,7 @@ export class TerrainEdge {
           const sx = q ? Math.floor(eh(cx, cy, 6) * CELL / q) * q : 0, sy = q ? Math.floor(eh(cx, cy, 7) * CELL / q) * q : 0;
           pat.setTransform?.(new DOMMatrix([fx ? -0.75 : 0.75, 0, 0, fy ? -0.75 : 0.75, (fx ? cx + 1 : cx) * CELL + sx, (fy ? cy + 1 : cy) * CELL + sy]));
           ctx.fillStyle = pat; ctx.fill();
-          ctx.fillStyle = rgba(st.base, 0.42); ctx.fill();
+          if (!this.tinted[a]) { ctx.fillStyle = rgba(st.base, 0.42); ctx.fill(); }
         } else { ctx.fillStyle = a ? mix(st.base, '#000000', 0.15) : st.base; ctx.fill(); }
       }
     }
@@ -227,9 +246,9 @@ export class TerrainEdge {
     // 면의 빛과 그늘 (벽 픽셀에만)
     ctx.save(); ctx.globalCompositeOperation = 'source-atop';
     const P = this.strips;
-    for (let i = 0; i < L.length; i += 2) ctx.drawImage(P, 0, 0, S, S, L[i] * S, L[i + 1] * S, S, S);
-    for (let i = 0; i < R.length; i += 2) ctx.drawImage(P, S, 0, S, S, R[i] * S, R[i + 1] * S, S, S);
-    for (let i = 0; i < B.length; i += 2) ctx.drawImage(P, S * 2, 0, S, S, B[i] * S, B[i + 1] * S, S, S);
+    for (let i = 0; i < L.length; i += 2) ctx.drawImage(P, 0, 0, 22, S, L[i] * S, L[i + 1] * S, 22, S);
+    for (let i = 0; i < R.length; i += 2) ctx.drawImage(P, S * 2 - 26, 0, 26, S, R[i] * S + S - 26, R[i + 1] * S, 26, S);
+    for (let i = 0; i < B.length; i += 2) ctx.drawImage(P, S * 2, S - 24, S, 24, B[i] * S, B[i + 1] * S + S - 24, S, 24);
     // 벽이 바닥과 만나는 안쪽 구석: 벽 면의 아래 구석을 둥글게 어둡게 — 덩어리가 땅에 박혀 보이게
     for (const [A, d] of [[L, -1], [R, 1]]) for (let i = 0; i < A.length; i += 2) {
       const tx = A[i], ty = A[i + 1];
@@ -350,7 +369,7 @@ export class TerrainEdge {
     const x0 = a * S - (endL ? over + pil : 0), x1 = b * S + S + (endR ? over + pil : 0);
     // 갓 밑 그림자 (벽 면에)
     ctx.save(); ctx.globalCompositeOperation = 'source-atop';
-    ctx.drawImage(this.strips, S * 3, 0, S, S, a * S, y + H - 1, (b - a + 1) * S, S);
+    ctx.drawImage(this.strips, S * 3, 0, S, 15, a * S, y + H - 1, (b - a + 1) * S, 15);
     ctx.restore();
     const col = this.tr._bpat1;
     switch (kind) {
@@ -798,6 +817,7 @@ export class TerrainEdge {
         F[t] = l ? F[t] * (1 - a * sum) : 1 - a * sum;
       }
     }
+    let X0 = N, X1 = 0, Y0 = N, Y1 = 0;   // 칠할 것이 있는 범위만 늘여 붙인다
     for (let y = e0; y < e1; y++) for (let x = e0, t = y * N + e0; x < e1; x++, t++) {
       let v = 0;
       if (M[t] > 1.5) {
@@ -806,10 +826,14 @@ export class TerrainEdge {
           v = (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + n1] * (1 - f) + A[o + n1 + 1] * f) * g;
         }
       } else v = 1 - F[t];
+      if (v > 0.002) { if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; }
       D32[t] = (((v * 255 + 0.5) | 0) << 24) | rgb;
     }
     q.putImageData(img, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(q.canvas, 2 * k - 1, 2 * k - 1, 16 * k + 2, 16 * k + 2, r.x0 * S - S / k, r.y0 * S - S / k, 16 * S + 2 * S / k, 16 * S + 2 * S / k);   // 둘레 1 px 까지 (이음매에서 보간이 끊기지 않게)
+    if (X1 < X0) return;
+    X0 = Math.max(e0, X0 - 1); Y0 = Math.max(e0, Y0 - 1); X1 = Math.min(e1, X1 + 2); Y1 = Math.min(e1, Y1 + 2);   // 둘레 1 px 까지 (이음매에서 보간이 끊기지 않게)
+    const u = S / k;
+    ctx.drawImage(q.canvas, X0, Y0, X1 - X0, Y1 - Y0, r.x0 * S + (X0 - 2 * k) * u, r.y0 * S + (Y0 - 2 * k) * u, (X1 - X0) * u, (Y1 - Y0) * u);
   }
 }

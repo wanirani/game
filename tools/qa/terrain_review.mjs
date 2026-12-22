@@ -4,7 +4,7 @@
 // 일감 = 스테이지:방[:타일x:타일y]. 자리를 안 주면 지형의 모서리(발판·벽 끝)가 가장 많이 보이는 설 자리를 고른다 (맵만 보고 정하므로 두 트리에서 같다).
 // --stages 는 스테이지마다 r1 과 발판이 가장 많은 방 하나. --hud 가 없으면 HUD·터치 버튼을 숨긴다. --ents 가 없으면 적을 치운다.
 // --contrast: 그림 대신 방마다 고른 자리 N 곳에서 적·피격 번쩍임 없이 영웅 몸과 그 뒤의 밝기 비를 잰다 (visual_review --contrast 와 같은 식).
-// --bake: 그림 대신 그 방의 모든 청크를 다시 굽는 시간(ms, 5번 중앙값)을 잰다.
+// --bake: 그림 대신 그 방의 모든 청크를 다시 굽는 시간(ms: 15번의 최솟값·중앙값·최댓값)을 잰다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -60,14 +60,14 @@ for (const j of jobs) {
         const tr = w.tiles, all = [];
         for (let cy = 0; cy <= Math.floor((H - 1) / 16); cy++) for (let cx = 0; cx <= Math.floor((W - 1) / 16); cx++) all.push([cx, cy]);
         const runs = [], use = all.slice(0, 8);
-        for (let r = 0; r < 6; r++) {
+        for (let r = 0; r < 16; r++) {
           tr.invalidate();
           const t0 = now();
           for (const [cx, cy] of use) { const c = tr.chunk(cx, cy); c.getContext('2d').getImageData(0, 0, 1, 1); }
           runs.push(now() - t0);
         }
         runs.shift(); runs.sort((a, b) => a - b);
-        return { chunks: use.length, ms: +(runs[2] / use.length).toFixed(2), max: +(runs[4] / use.length).toFixed(2) };
+        return { chunks: use.length, min: +(runs[0] / use.length).toFixed(2), ms: +(runs[7] / use.length).toFixed(2), max: +(runs[14] / use.length).toFixed(2) };
       }
       if (contrast) {
         const spots = [], cand = []; let shots = null;
