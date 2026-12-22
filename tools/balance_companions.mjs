@@ -30,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { STAGES, STAGE_ORDER } from '../src/data/stages.js';
 import { ENEMIES } from '../src/data/enemies.js';
-import { getDiff } from '../src/data/difficulty.js';
+import { getDiff, foeDiff } from '../src/data/difficulty.js';
 import { enemyStats } from '../src/game/enemy.js';
 import { computeStats } from '../src/game/stats.js';
 import { newHero } from '../src/game/progression.js';
@@ -105,7 +105,7 @@ function enemyDef(stageIdx) {
   const st = STAGES[STAGE_ORDER[stageIdx]];
   const ids = [];
   for (const room of Object.values(st.rooms)) for (const row of room.map) for (const c of row) if (c >= '1' && c <= '9') { const sp = room.enemies?.[c]; const id = typeof sp === 'string' ? sp : sp?.id; if (id && ENEMIES[id] && ENEMIES[id].ai !== 'spawner') ids.push(id); }
-  const es = ids.map((id) => enemyStats(ENEMIES[id], st.level, diff, false));
+  const es = ids.map((id) => enemyStats(ENEMIES[id], st.level, foeDiff(diff, st, ENEMIES[id]), false));
   EDEF[stageIdx] = { def: med(es.map((e) => e.def)), res: med(es.map((e) => e.res)), hp: med(es.map((e) => e.maxHp)), stage: st.id };
   return EDEF[stageIdx];
 }

@@ -41,7 +41,10 @@ for (const j of jobs) {
       if (ok && i > 4) break;
       await page.waitForTimeout(80);
     }
-    await page.waitForFunction(async () => { const w = window.__game.world; const { assets } = await import('/src/core/assets.js'); return !!assets.get(w.stage.tex) && !!assets.get(w.stage.tex2) && !!assets.get(w.stage.bg); }, null, { timeout: 15000 }).catch(() => {});
+    for (let i = 0; i < 100; i++) {   // 텍스처·원경이 다 온 뒤에 굽게
+      if (await page.evaluate(async () => { const w = window.__game.world, { assets } = await import('/src/core/assets.js'); return [w.stage.tex, w.stage.tex2, w.room.bg ?? w.stage.bg].every((k) => !k || !!assets.get(k)); })) break;
+      await page.waitForTimeout(60);
+    }
     const info = await page.evaluate(async ({ tx, ty, tier, zoom, hud, ents, bake }) => {
       const g = window.__game, now = () => g.__qaRealNow();
       g.autoQualityOn = () => false; g._tier = tier; g.quality = tier; try { g.world.applyQuality(); } catch { /* */ }
@@ -84,6 +87,7 @@ for (const j of jobs) {
       w.camera.follow(p, 1 / 60, true);
       for (let k = 0; k < 40; k++) { pop(); clear(); window.__qaStep(1, false); }
       p.buffs.invincible = 0; p.iframes = 0; w.banner = null;
+      w.tiles.invalidate();
       if (!hud) { w.hudHidden = true; const c = document.getElementById('tpadcv'); if (c) c.style.visibility = 'hidden'; }
       if (zoom) { w.camera.zoomTarget = zoom; w.camera.zoom = zoom; w.camera.follow(p, 1 / 60, true); }
       window.__qaStep(1, true); window.__qaStep(1, true);

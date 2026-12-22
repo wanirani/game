@@ -11,6 +11,7 @@
 //   --no-quests: 메인 퀘스트 보상 경험치를 빼고 잰다 (BAL-TUNE 전의 기준 실행). 기본은 더한다 — 메인 퀘스트 20개는 모두 auto 라
 //             스테이지를 깨면 누구나 받는다 (game/quests.js check(), bal_audit.md §3).
 //             --ng 는 예외: ngplus.md §3.4 모형 그대로 회차 실행·1회차 기준 실행 모두 퀘스트 경험치 없이 (상한을 그 모형으로 맞췄다; --quests 로 넣는다).
+//   --job ID: 그 2차 직업의 길로 간 영웅 (기본은 10/25 레벨에서 첫 갈래)
 //   --seed N: 옵션(affix) 추첨 시드 (기본 1). 같은 데이터 → 같은 표.
 //   --k 'bexp=0.4,eatk=0.9,bexp.b_chaos=0.5' : 데이터 조정 가정(what-if) 배율. 이름만 쓰면 2부 스테이지(s14–s20)의
 //             모든 적/보스에, 이름.id 를 쓰면 그 적/보스 하나에(1부 포함) 적용. 이름: eexp ehp eatk (일반 적 경험치·체력·공격),
@@ -54,7 +55,7 @@ import { STAGES, STAGE_ORDER } from '../src/data/stages.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { BOSSES } from '../src/data/bosses.js';
 import { QUESTS } from '../src/data/quests.js';
-import { getDiff, DIFF } from '../src/data/difficulty.js';
+import { getDiff, DIFF, foeDiff } from '../src/data/difficulty.js';
 import { enemyStats } from '../src/game/enemy.js';
 import { computeStats, expToNext } from '../src/game/stats.js';
 import { newHero } from '../src/game/progression.js';
@@ -69,11 +70,15 @@ import * as NG from '../src/game/ngplus.js';
 const argv = process.argv.slice(2);
 const flag = (n) => argv.includes('--' + n);
 const optv = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const pos = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && ['--seed', '--k', '--ng', '--asc', '--md', '--seeds', '--secs', '--modes', '--nm'].includes(argv[i - 1])));
+const pos = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && ['--seed', '--k', '--ng', '--asc', '--md', '--seeds', '--secs', '--modes', '--nm', '--job'].includes(argv[i - 1])));
 const diffId = pos[0] || 'normal', charId = pos[1] || 'kael';
 const CHECK = flag('check'), STRICT = flag('strict'), JSON_OUT = flag('json'), ACC = flag('acc'), DOCS = flag('docs');
 const SEED = Number(optv('seed', 1)) || 1;
 const SEEDS = 5;
+// --job <2차 직업 id>: 첫 갈래 대신 그 직업의 길로 간다 (직업마다의 맷집·화력 표 — docs/specs/balance_2026_12.md §3)
+const JOB = optv('job', null);
+if (JOB && !CLASSES[JOB]) { console.error(`알 수 없는 직업: ${JOB}`); process.exit(2); }
+const nextJob = (c) => c.next.find((n) => JOB && (n === JOB || CLASSES[n].next?.includes(JOB))) ?? c.next[0];
 const NG_N = flag('ng') ? Number(optv('ng', NaN)) : 0;   // 회차 (docs/specs/ngplus.md §3.4)
 // 메인 퀘스트 경험치: 1회차 표는 기본 포함 (BAL-TUNE). --ng 는 ngplus.md §3.4 모형 그대로(퀘스트 경험치 없음 — 상한 1.15/1.45/1.65 를 그 모형으로 맞췄다), --quests 로 넣는다
 const QUESTS_ON = NG_N ? flag('quests') : !flag('no-quests');
@@ -181,7 +186,7 @@ function simulate(cid, ng = 0) {
       const h = newHero(cid, level);
       // 직업: 10/25 레벨에서 첫 번째 갈래
       let c = CLASSES[h.classId];
-      while (c?.next?.length && level >= CLASSES[c.next[0]].reqLevel) { h.classId = c.next[0]; c = CLASSES[h.classId]; }
+      while (c?.next?.length && level >= CLASSES[c.next[0]].reqLevel) { h.classId = nextJob(c); c = CLASSES[h.classId]; }
       const tier = NG_HERO ? 7 : Math.min(7, tierForLevel(level));   // 요청 20: 2부 7단계 장비
       const rar = NG_HERO ? 4 : Math.min(4, 1 + Math.floor(stageIdx / 4));
       const enh = NG_HERO ? Math.min(15, NG_HERO.enh + Math.floor(stageIdx / 7)) : Math.min(12, Math.floor(stageIdx * 0.8));   // world2 §15 (1부 행은 최대 9 라서 예전과 같다)
@@ -221,7 +226,7 @@ function simulate(cid, ng = 0) {
     const { s: P, h: H, tier, enh } = heroAt(at.level, at.idx, at.docs);
     const ids = countEnemies(st);
     const es = ids.map((id) => {
-      const s = enemyStats(ENEMIES[id], st.level, D, false);
+      const s = enemyStats(ENEMIES[id], st.level, foeDiff(D, st, ENEMIES[id]), false);
       s.maxHp = Math.round(s.maxHp * knob('ehp', id, sid)); s.atk = Math.round(s.atk * knob('eatk', id, sid)); s.exp = Math.round(s.exp * knob('eexp', id, sid));
       return { id, s };
     });

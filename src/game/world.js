@@ -9,7 +9,7 @@ import { rand, randi, chance, clamp, overlap, TAU, pick, RNG, ease } from '../co
 import { audio, SFX } from '../core/audio.js';
 import { bus } from '../core/events.js';
 import { saves } from '../core/save.js';
-import { getDiff, diffAllows, diffRank } from '../data/difficulty.js';
+import { getDiff, diffAllows, diffRank, foeDiff } from '../data/difficulty.js';
 import { STAGES, chapterLabel, stageTitle } from '../data/stages.js';
 import { BOSSES } from '../data/bosses.js';
 import { NPCS } from '../data/npcs.js';
@@ -783,7 +783,7 @@ export class World {
   spawnEnemy(id, fx, fy, opts = {}) {
     const roll = this.rng ? this.rng.next() : Math.random();   // [hook:plat] 일일 도전 시드
     const elite = opts.elite ?? (roll < (this.diff.elite ?? 0) && id !== 'medusa_head' && ENEMIES[id]?.elite !== false);
-    const e = new Enemy(id, fx, fy, { level: opts.level ?? this.stage.level, elite, diff: this.diff, facing: opts.facing ?? -1, params: opts.params });
+    const e = new Enemy(id, fx, fy, { level: opts.level ?? this.stage.level, elite, diff: foeDiff(this.diff, this.stage, ENEMIES[id]), facing: opts.facing ?? -1, params: opts.params });
     this.roomFoes++;   // [hook:feel]
     this.guardSpawn(e);   // [playb] P12
     return this.add(e);
