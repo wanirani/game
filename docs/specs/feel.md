@@ -187,12 +187,16 @@ All values are in hero pose units (`P.*` fields as in `hero.js`: `py` hip height
 
 Standing (`standOn`): the weight leg uses 99 % of its length (knee about 13°), the other rests; fight stance 97 %. Coming to a stop the spread feet are lifted together, not dragged.
 Cloth (`hero_puppet.js clothAngles`): coat tails and capes are seven links on angle springs, the lower ones slower, with a wave timed to the steps; hems never go below the floor. Head scale per hero (`HEAD_K`) gives 6.7–7.0 heads.
+Breath: about 1.5 px at the neck in a 3 s cycle (`poseIdle` `sq`), hands late, slow weight shift. Fall: front leg reaches for the floor, hands stay below the shoulders. The pose reads a smoothed fall speed (`airVy`), so a jump cut short does not snap.
+Normal landing: the squash value 0.84 stays in the rules, but the picture gives way by at most 0.03 a frame at 60 Hz (`applyFeelOverlay`), so the body sinks about 11 px over three frames instead of 33 px in one; `land_heavy` stays fast and deep.
+Chains (`hero.js chain`): `still` (share of the backward push when standing), `up` (limit above the anchor), `back` (hangs behind the hip), `brake` (forward speed after a dash), and `unfoldChain` gives a folded chain its length back. Dash ghosts copy the live chain shape.
+Art repairs at bake time (`puppet_fix.js`): `PUPPET_FIX` erases, `PUPPET_PATCH` covers a smear with the same part's texture or one colour.
 Check: `node tools/qa/body_check.mjs` (numbers) and `--strip DIR --seq stop,turn,air,land` (pictures).
 
 | gait | feet | lift | hip | lean | head `hd` | arms | reach | notes |
 |---|---|---|---|---|---|---|---|---|
 | run_start | — | — | `py +3` | lean 0.34 → gait lean | −0.2 | back arm 1.4 | — | first 0.08 s, `ease.outQuad` |
-| skid | feet: front `f1x = 16, f1y = −2.8`, back `f2x = −6` | 0 | `py −4` (knees bent) | −0.22 (leaning back) | 0.2 | arms forward `a1 = −0.2, a2 = 0.3` | 0.9 | `sq = 0.96`; heels dig in: `t1 = −0.4` |
+| skid | the foot that was in front braces, 12.5 → 10 ahead of the hip, the other 9.5 → 8 behind | 0 | `standOn` the braced leg at 98.5 % (knee about 20°) | +0.02 → −0.11 in the middle → +0.02 at the end | 0.02 → 0.12 | low, spread: `HP − 0.55`, `HP + 0.25` | 0.8 | heel first (`t1 = −0.26`); blend in 0.085 s; the acceleration lean counts only a quarter (2026-12-22: he used to sit down and lean back after he had stopped) |
 | pivot | mirrors skid for the first 50%, then run_start | — | `py −3` | −0.15 → +0.3 | — | — | — | facing flips at 50% |
 | land_heavy | `f1x = 11, f2x = −10` | 0 | `py +9 · k` | 0.35·k | −0.3·k | arms out `a1 = 0.6, a2 = 2.6` | 0.9 | `k = 1 − t/0.18`; `sq` from 3.6 |
 
