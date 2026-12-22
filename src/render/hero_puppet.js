@@ -492,6 +492,8 @@ export function charDef(id) { return id ? CHARACTERS[id] || null : null; }
 export function hasPuppet(charId, classId) { return !!PUPPETS[charId]?.[artClass(charId, classId) ?? classId]; }
 
 // ───────────────────────── 골격 치수 ─────────────────────────
+// 머리 배율: 원화의 정수리~턱을 재서 어른 7인의 등신이 6.8~7.2 가 되게 (예전에는 모두 1.1 → 세라 5.7, 빅터 6.2, 리아 6.5 등신이라 아이처럼 보였다)
+const HEAD_K = { kael: 1.08, sera: 0.895, victor: 1.0, bran: 1.08, lia: 1.02, azel: 1.06, isolde: 1.05 };
 /** 벡터 spec(K)을 원화 비율로 덮어쓴다: 뼈 길이·어깨/엉덩이 위치·코트 피벗·망토 고정점 */
 export function applySpec(K, I) {
   const E = I.E, J = E.J, PS = E.PS;
@@ -507,7 +509,7 @@ export function applySpec(K, I) {
   K.pSk = rel(E.parts.skirt ? E.parts.skirt.pivot : J.pelvis, J.pelvis);
   K.pCape = rel(J.capeAnchor || J.shoulder, J.neck);
   K.footPivY = J.sole - (2.8 * K.ls) / PS;
-  K.pupHeadK = E.opts.headK ?? 1.1;
+  K.pupHeadK = HEAD_K[E.cid] ?? E.opts.headK ?? 1.1;
   const o = E.opts || {};
   K.band = o.band ? o.band.color : null;
   K.pupBandAt = o.band ? (J[o.band.anchor] || J.bandAnchor) : null;

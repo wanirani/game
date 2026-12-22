@@ -133,11 +133,11 @@ function specOf(look, p) {
 // ───────────────────────── 자세(pose) ─────────────────────────
 // a1/a2: 어깨→손 방향(캔버스 각도, 0=앞, HP=아래, -HP=위), r1/r2: 팔 뻗음(0~1), w1/w2: 무기 방향
 // f1/f2: 발목 목표 위치(가까운/먼 다리), rot: 몸 회전(공중제비), sx: 가로 배율(회전 베기), sq: 찌그러짐
-const PK = ['px', 'py', 'lean', 'hd', 'f1x', 'f1y', 'f2x', 'f2y', 't1', 't2', 'a1', 'r1', 'a2', 'r2', 'w1', 'w2', 'rot', 'sx', 'sq', 'ox'];
+const PK = ['px', 'py', 'lean', 'hd', 'f1x', 'f1y', 'f2x', 'f2y', 't1', 't2', 'a1', 'r1', 'a2', 'r2', 'w1', 'w2', 'rot', 'sx', 'sq', 'ox', 'tw'];
 const PANG = { lean: 1, hd: 1, a1: 1, a2: 1, w1: 1, w2: 1, rot: 1 };
 function resetPose(P) {
   P.px = 0; P.py = -41; P.lean = 0.03; P.hd = 0; P.f1x = 5.5; P.f1y = -2.8; P.f2x = -6; P.f2y = -2.8; P.t1 = 0; P.t2 = 0;
-  P.a1 = HP - 0.25; P.r1 = 0.88; P.a2 = HP + 0.2; P.r2 = 0.9; P.w1 = HP; P.w2 = HP; P.rot = 0; P.sx = 1; P.sq = 1; P.ox = 0;
+  P.a1 = HP - 0.25; P.r1 = 0.88; P.a2 = HP + 0.2; P.r2 = 0.9; P.w1 = HP; P.w2 = HP; P.rot = 0; P.sx = 1; P.sq = 1; P.ox = 0; P.tw = 0;
   P.pvy = -46; P.e1 = 1; P.e2 = 1; P.two = 0;
   return P;
 }
@@ -159,14 +159,15 @@ const ST = newST(), ST2 = newST();
 // ── 기본 자세들 ──
 function poseIdle(P, K, t, npc) {
   const br = Math.sin(t * 2.1), br2 = Math.sin(t * 0.37);
-  P.py = -41 + br * 0.35; P.lean = 0.035 + br * 0.01; P.hd = 0.02 - br * 0.012 + (npc ? br2 * 0.06 : 0);
+  P.lean = 0.02 + br * 0.008; P.hd = 0.02 - br * 0.012 + (npc ? br2 * 0.06 : 0);
   P.f1x = 5; P.f1y = -2.8; P.f2x = -6.5; P.f2y = -2.8;
   P.a1 = HP - 0.26 + br * 0.02; P.r1 = 0.88; P.a2 = HP + 0.22 - br * 0.02; P.r2 = 0.9;
-  if (K.fem) { P.f1x = 3.5; P.f2x = -4.5; P.a2 = HP + 0.12; }
-  if (K.B >= 1.25) { P.f1x = 7; P.f2x = -8.5; P.a1 = HP - 0.34; P.a2 = HP + 0.32; }
-  if (!npc) { // 플레이어: 무릎을 살짝 굽힌 전투 대기 자세
-    P.py += 0.9; P.f1x += 1.6; P.f2x -= 1.4; P.lean += 0.03; P.hd -= 0.03;
-  }
+  // 몸무게는 가까운 다리에 (거의 곧게), 먼 다리는 뒤꿈치를 살짝 든 채 쉰다. 어깨는 엉덩이와 반대로 조금 돌아 있다
+  P.f1x = 2.6; P.f2x = -5.4; P.t2 = 0.2; P.f2y = -4.1; P.px = 0.7; P.tw = 0.7;
+  if (K.fem) { P.f1x = 2; P.f2x = -4; P.a2 = HP + 0.12; }
+  if (K.B >= 1.25) { P.f1x = 5.6; P.f2x = -6.6; P.t2 = 0; P.f2y = -2.8; P.px = 0; P.a1 = HP - 0.34; P.a2 = HP + 0.32; }   // 거구: 두 발로 넓게 버텨 선다
+  GAIT.standOn(P, K, 1, 0.992 + br * 0.002);
+  if (!npc) { P.lean += 0.02; P.hd -= 0.02; }
 }
 // ── NPC 동작: talk(말하기)·gesture(손짓) — 마을·스토리 NPC (벡터·채색 퍼펫 공용). 대기 자세 위에 가중치 k 로 얹는다 ──
 const NPC_GEST = 1.6;                             // 손짓 한 번의 길이(초)
@@ -238,21 +239,9 @@ function idleLife(P, p, at, tt) {
   if (u < 1 && f) f(P, sstep(0, 0.22, u) * (1 - sstep(0.72, 1, u)), u);
 }
 function poseStance(P, K) {
-  P.py = -39.5; P.lean = 0.12; P.hd = -0.06; P.f1x = 8; P.f1y = -2.8; P.f2x = -9.5; P.f2y = -2.8;
+  P.lean = 0.1; P.hd = -0.05; P.f1x = 8; P.f1y = -2.8; P.f2x = -8.6; P.f2y = -3.6; P.t2 = 0.14; P.tw = 0.5;
   P.a1 = HP - 0.42; P.r1 = 0.8; P.a2 = HP + 0.08; P.r2 = 0.84;
-}
-function poseRun(P, K, ph, sp) {
-  const s1 = Math.sin(ph), c1 = Math.cos(ph), sp2 = clamp(sp, 0.35, 1.2);
-  // MOTION-FEEL: 속도에 비례해 더 숙이고(0.16+0.1 → 0.13+0.17), 엉덩이 상하 2.3, 머리는 반대로 버팀, 팔 반대 흔들기 1.15
-  P.py = -40 + 2.3 * Math.cos(2 * ph) * sp2 + 0.6;
-  P.lean = 0.13 + 0.17 * sp2 + 0.035 * Math.sin(2 * ph); P.hd = -0.12 - 0.05 * sp2 + 0.045 * Math.cos(2 * ph);
-  P.px = 0.6 * Math.sin(2 * ph - 0.6) * sp2;
-  const A = 14 * sp2, lift = 12 * sp2;
-  P.f1x = 2 + A * s1; P.f1y = -2.8 - Math.max(0, Math.cos(ph + 0.45)) * lift;
-  P.f2x = 2 - A * s1; P.f2y = -2.8 - Math.max(0, Math.cos(ph + PI + 0.45)) * lift;
-  P.t1 = Math.max(0, c1) * 0.7 + Math.max(0, -s1) * 0.35; P.t2 = Math.max(0, -c1) * 0.7 + Math.max(0, s1) * 0.35;
-  const arm = 1.15 * sp2;
-  P.a1 = HP - 0.22 + arm * s1; P.r1 = 0.68; P.a2 = HP - 0.22 - arm * s1; P.r2 = 0.68;
+  GAIT.standOn(P, K, 1, 0.974, 0.98);
 }
 function poseAir(P, vy) {
   const k = clamp((vy + 250) / 700, 0, 1);
@@ -363,6 +352,10 @@ function poseCharge(P, K, k, t) {
 /** 비공격 상태의 무기 쥐는 법 */
 function holdFor(P, K, mode) {
   const w = K.W.type;
+  if (mode === 'walk') {   // 걷기: 쌍단검은 팔을 내려 흔들며 걷는다 (뒤로 젖히는 건 달릴 때만), 나머지는 달리기와 같게 쥔다
+    if (w === 'dagger') { P.w1 = P.a1 + 1.0; P.w2 = P.a2 + 1.0; return; }
+    mode = 'run';
+  }
   if (w === 'sword') {
     if (mode === 'run') P.w1 = 2.45 + (P.a1 - HP) * 0.3;
     else if (mode === 'air') { P.a1 = -0.3; P.r1 = 0.86; P.w1 = -0.8; }
@@ -374,7 +367,7 @@ function holdFor(P, K, mode) {
     else if (mode === 'crouch') { P.a1 = 0.45; P.r1 = 0.62; P.w1 = -2.5; }
     else { P.a1 = 0.75; P.r1 = 0.4; P.w1 = -2.72; }
   } else if (w === 'dagger') {
-    if (mode === 'run' || mode === 'dash') { P.a1 = 2.35; P.r1 = 0.95; P.w1 = 2.95; P.a2 = 2.55; P.r2 = 0.95; P.w2 = 3.05; P.lean = Math.max(P.lean, 0.42); }
+    if (mode === 'run' || mode === 'dash') { P.a1 = 2.35; P.r1 = 0.95; P.w1 = 2.95; P.a2 = 2.55; P.r2 = 0.95; P.w2 = 3.05; if (mode === 'run') P.lean += 0.07; }
     else if (mode === 'air') { P.w1 = HP + 1.0; P.w2 = HP + 1.1; }
     else { P.a1 = HP - 0.6; P.r1 = 0.72; P.w1 = HP + 0.55; P.a2 = HP - 0.25; P.r2 = 0.74; P.w2 = HP + 0.6; }
   } else if (w === 'gun') {
@@ -459,6 +452,8 @@ const LEGK = ['px', 'py', 'f1x', 'f1y', 'f2x', 'f2y', 't1', 't2'];
 function keepLegs(P, B) { for (const k of LEGK) P[k] = B[k]; }
 
 // 검사용 기록 (tools/qa/contact_check.mjs): on 이면 이번 그리기의 무기·궤적·채찍 끈 꼭짓점을 화면 변환을 거친 좌표로 list 에 남긴다. 평소에는 꺼짐
+/** 검사용 (tools/qa/body_check.mjs): 마지막으로 그린 골격 */
+export const BODY_PROBE = { sk: () => SK, e: () => E0 };
 export const HERO_PROBE = { on: false, list: [] };
 function probePts(kind, xy) {
   const m = G.c.getTransform(), o = [];
@@ -717,8 +712,9 @@ function solveUpper(P, K, s) {
   s.nx = s.px + s.ux * K.torso; s.ny = s.py + s.uy * K.torso;
   if (K.pup) { // 채색 퍼펫: 원화에서 잰 어깨 위치(몸통 좌표계)
     const a = K.pS1, b = K.pS2;
-    s.s1x = s.nx + s.ux * a[0] + s.fx * a[1]; s.s1y = s.ny + s.uy * a[0] + s.fy * a[1];
-    s.s2x = s.nx + s.ux * b[0] + s.fx * b[1]; s.s2y = s.ny + s.uy * b[0] + s.fy * b[1];
+    const w = P.tw;   // 어깨 비틀기 (엉덩이는 solve 에서 반대로 — hero_gait.js hipOff 와 같은 식)
+    s.s1x = s.nx + s.ux * a[0] + s.fx * (a[1] + w); s.s1y = s.ny + s.uy * a[0] + s.fy * (a[1] + w);
+    s.s2x = s.nx + s.ux * b[0] + s.fx * (b[1] - w * 1.6); s.s2y = s.ny + s.uy * b[0] + s.fy * (b[1] - w * 1.6);
   } else {
     const sd = 2.9;
     s.s1x = s.nx - s.ux * sd + s.fx * 1.3 * K.hW; s.s1y = s.ny - s.uy * sd + s.fy * 1.3 * K.hW;
@@ -738,9 +734,9 @@ function solveUpper(P, K, s) {
 function solve(P, K, s) {
   solveUpper(P, K, s);
   if (K.pup) {
-    const a = K.pH1, b = K.pH2;
-    s.hp1x = s.px + s.ux * a[0] + s.fx * a[1]; s.hp1y = s.py + s.uy * a[0] + s.fy * a[1];
-    s.hp2x = s.px + s.ux * b[0] + s.fx * b[1]; s.hp2y = s.py + s.uy * b[0] + s.fy * b[1];
+    const a = K.pH1, b = K.pH2, w = P.tw * 0.8;
+    s.hp1x = s.px + s.ux * a[0] + s.fx * (a[1] - w); s.hp1y = s.py + s.uy * a[0] + s.fy * (a[1] - w);
+    s.hp2x = s.px + s.ux * b[0] + s.fx * (b[1] + w); s.hp2y = s.py + s.uy * b[0] + s.fy * (b[1] + w);
   } else {
     s.hp1x = s.px + s.fx * 1.0; s.hp1y = s.py + s.fy * 1.0 + 0.5;
     s.hp2x = s.px - s.fx * 1.4; s.hp2y = s.py - s.fy * 1.4 + 0.5;
@@ -2361,6 +2357,9 @@ export function drawHeroTurntable(ctx, look, yaw, x, y, height, t = 0, opts = {}
 }
 
 // ───────────────────────── 메인 ─────────────────────────
+const GC = { hs: 1, rig: null, stepPx: undefined }, RUN_R = 18;
+/** 걸음 자세(hero_gait.js)에 넘기는 화면 배율·발 자리 기억 */
+function gaitCtx(hs, rig) { GC.hs = hs; GC.rig = rig; GC.stepPx = undefined; return GC; }
 const E0 = { p: null, world: null, rig: null, hs: 1, fac: 1, dt: 0, P: null, K: null, skipFarLeg: false };
 const P_TMP = newPose(), P_FROM = newPose();
 
@@ -2404,10 +2403,11 @@ export function drawHero(ctx, p, world, opts = {}) {
     switch (anim) {
       case 'run': {
         const spd = Math.abs(p.vx || 0), sp0 = p.ch?.move?.speed || 275;
-        let ph;
+        let ph; const gc = gaitCtx(hs, rig);
         if (typeof p.gaitPh === 'number') ph = p.gaitPh;                       // WP1 보행 위상 (feel.md 3.3.1)
-        else if (rig) { rig.runPh = (rig.runPh || 0) + dt * Math.max(spd, 60) / 18; ph = rig.runPh; } else ph = tt * 15;
-        poseRun(P, K, ph, spd / sp0 || 0.8); holdFor(P, K, 'run');
+        else if (rig) { rig.runPh = (rig.runPh || 0) + dt * Math.max(spd, 60) / RUN_R; ph = rig.runPh; gc.stepPx = RUN_R * PI; }   // 동료: 한 걸음 = 속도와 관계없이 RUN_R·π px
+        else { ph = tt * 15; gc.stepPx = Math.max(spd, sp0 * 0.8) * PI / 15; }
+        GAIT.runPose(P, K, p, ph, gc); holdFor(P, K, 'run');
         break;
       }
       case 'jump': case 'fall': poseAirV(P, p.vy ?? 0, anim, at); holdFor(P, K, 'air'); break;
@@ -2445,7 +2445,7 @@ export function drawHero(ctx, p, world, opts = {}) {
       default: {
         // WP1 (feel.md 3.3.3): walk/sprint/run_start/skid/pivot/land_heavy → hero_gait.js (heroHooks 로 덮어쓸 수 있음)
         const gm = heroHooks.gaitAnims?.[anim] ?? GAIT.GAIT_ANIMS?.[anim];
-        if (gm) { (heroHooks.gait || GAIT.gaitPose)(P, K, anim, p, at); holdFor(P, K, typeof gm === 'string' ? gm : gm.hold || 'run'); break; }
+        if (gm) { (heroHooks.gait || GAIT.gaitPose)(P, K, anim, p, at, gaitCtx(hs, rig)); holdFor(P, K, typeof gm === 'string' ? gm : gm.hold || 'run'); break; }
         poseIdle(P, K, tt, !!p.npc); holdFor(P, K, 'idle');
         if (p.npc) npcLife(P, p, world, tt, rig, dt);   // 마을·스토리 NPC 대기: 자기 대사 중이면 말하기, 플레이어가 다가오면·가끔 손짓
         else if (rig && G.main && anim === 'idle') idleLife(P, p, at, tt);   // MOTION-FEEL: 몸무게 옮기기 + 영웅별 버릇

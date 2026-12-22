@@ -8,20 +8,37 @@
 //   (feel M5 판정: x = (gaitPh − GAIT.contactPh) mod π 일 때 min(x, π − x) < 0.2 — 60Hz 한 스텝의 위상이 달리기 0.22 rad 라
 //    '접지 직후' 로만 재면 0.2 를 넘는 스텝이 생긴다; 가장 가까운 스텝이면 오차 ≤ 0.14 rad).
 
-/** 걸음새 (feel §3.1, §3.3.2). mul = 기본 속도 B 배율, A = 보폭, lift = 발 들림, bob = 엉덩이 상하(2배 주기), arm = 팔 흔들기(rad), reach = 팔 뻗음 */
+/**
+ * 걸음새 (feel §3.1, §3.3.2). mul = 기본 속도 B 배율. 그림(render/hero_gait.js locomote)의 값 — 길이는 자세 단위(다리 39.8), 각은 rad:
+ *  duty 한 걸음 중 땅에 닿아 있는 거리의 비(1 보다 작으면 두 발이 뜬다, 1 보다 크면 두 발이 함께 닿는다) · Smax 디딤 길이 상한 · ahead 엉덩이 앞에 닿는 몫
+ *  H 엉덩이 관절의 평균 높이 · bob 상하(±) · Hp 가장 낮은 때(fly: 디딤의 비율, 아니면 걸음의 비율) · rise 느릴 때 더 서는 양
+ *  t0 닿을 때 발끝(−면 뒤꿈치부터) · flat/heelUp 발바닥이 다 닿는/뒤꿈치가 뜨는 때 · tEnd 밀 때 뒤꿈치 · push 밀 때 펴는 다리 길이
+ *  clear 휘두르는 발이 바닥에서 뜨는 최소 높이 · W 휘두름 매듭 · TH 허벅지(앞 +) · KN 무릎 굽힘 · FT 정강이에 대한 발끝
+ *  lean 기울기 · twist 어깨·엉덩이 비틀기 · arm 팔 흔들기, armUp 팔 중심(앞으로), reach 팔 뻗음(0.7 = 팔꿈치 90°)
+ * 보폭은 여기 없다: 한 걸음 = 속도 ÷ 박자(CADENCE) 이므로 속도를 바꿔도 발이 미끄러지지 않는다.
+ */
 export const GAIT = {
-  contactPh: Math.PI / 2 - 0.45,   // 접지 위상 (poseRun 과 같은 규약)
+  contactPh: Math.PI / 2 - 0.45,   // 접지 위상 (render/hero_gait.js 와 같은 규약)
   walkMax: 0.55,                   // 아날로그 기울기가 이보다 작으면 걷기 (키보드는 늘 ±1 → 걷기 없음)
   moveMin: 30,                     // 이 속도(px/s) 이하면 멈춰 선 것으로 본다 (예전 'run' 판정과 같다)
-  walk:   { mul: 0.5, accel: 2200, decel: 2600, A: 10, lift: 5, bob: 1.0, lean: 0.05, hd: -0.02, arm: 0.45, reach: 0.85, toe: 0.25 },
-  run:    { mul: 1, accel: 3200, decel: 3600, A: 15, lift: 12, bob: 2.0, lean: 0.18, hd: -0.12, arm: 1.0, reach: 0.7 },
-  sprint: { accel: 2600, decel: 3600, A: 19, lift: 16, bob: 2.6, lean: 0.36, hd: -0.22, arm: 1.25, reach: 0.6,
-    ninja: { a1: 2.45, a2: 2.7, r: 0.94, lean: 0.5 } },   // 리아·아젤 '닌자 질주' (두 팔을 뒤로)
+  walk: { mul: 0.5, accel: 2200, decel: 2600,
+    duty: 1.2, clear: 1.5, Smax: 36, ahead: 0.42, H: 41.3, bob: 0.75, Hp: 0.1, fly: false, rise: 0.4, t0: -0.24, flat: 0.18, heelUp: 0.5, tEnd: 0.55, push: 0.993,
+    W: [0, 0.22, 0.45, 0.7, 0.88, 1], TH: [-0.12, 0.18, 0.42, 0.42], KN: [0.75, 1.1, 0.55, 0.15], FT: [0.3, 0.12, 0, -0.08],
+    lean: 0.05, leanBob: 0.01, hd: -0.02, twist: 0.8, arm: 0.42, armUp: 0.12, reach: 0.86, reachBob: 0.03 },
+  run: { mul: 1, accel: 3200, decel: 3600,
+    duty: 0.7, clear: 1.6, Smax: 33, ahead: 0.3, H: 40.6, bob: 1.5, Hp: 0.3, fly: true, rise: 1.2, t0: -0.1, flat: 0.12, heelUp: 0.35, tEnd: 0.6, push: 0.985,
+    W: [0, 0.2, 0.42, 0.68, 0.88, 1], TH: [-0.25, 0.2, 0.85, 0.68], KN: [1.35, 1.95, 1.55, 0.75], FT: [0.45, 0.35, 0.05, -0.12],
+    lean: 0.17, leanBob: 0.025, hd: -0.05, twist: 1.3, arm: 0.8, armUp: 0.5, reach: 0.66, reachBob: 0.07 },
+  sprint: { mul: 1.32, accel: 2600, decel: 3600,
+    duty: 0.66, clear: 1.6, Smax: 35, ahead: 0.27, H: 40.3, bob: 1.7, Hp: 0.3, fly: true, rise: 1.2, t0: -0.04, flat: 0.1, heelUp: 0.3, tEnd: 0.65, push: 0.988,
+    W: [0, 0.2, 0.42, 0.68, 0.88, 1], TH: [-0.25, 0.3, 1.0, 0.78], KN: [1.5, 2.15, 1.65, 0.75], FT: [0.5, 0.4, 0.08, -0.08],
+    lean: 0.22, leanBob: 0.025, hd: -0.12, twist: 1.6, arm: 1.0, armUp: 0.6, reach: 0.64, reachBob: 0.07,
+    ninja: { a1: 2.45, a2: 2.7, r: 0.94, lean: 0.06 } },   // 리아·아젤 '닌자 질주' (두 팔을 뒤로)
   air: { accel: 2200, decel: 900 },
 };
 
 /** 걸음 박자 (걸음/초), r = |vx| / B 에 대해 구간 선형 (feel §3.3.1) */
-export const CADENCE = { r: [0, 0.5, 1.0, 1.32], steps: [1.6, 2.4, 4.2, 5.0] };
+export const CADENCE = { r: [0, 0.5, 1.0, 1.32], steps: [2.0, 3.3, 4.6, 5.1] };
 
 /**
  * 영웅별 걸음 성격 (feel §3.3.2 표). cad 박자 · A 보폭 · bob 상하 · lean 기울기 · vol 발소리 · dust 먼지 · arm 팔 흔들기
