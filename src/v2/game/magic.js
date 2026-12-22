@@ -69,7 +69,7 @@ export function shotElement(sim, x, y, z) {
 }
 /** burst where a shot hit something (or was cut). Its glow and ring stand BEHIND who was struck (FX.md 17.8), the pieces fly at the contact point */
 export function shotImpact(fx, el, x, y, z, gy) {
-  const P = fx.particles, F = fx.cam.fwd, l = Math.sqrt(F[0] * F[0] + F[2] * F[2]) || 1, bx = x + (F[0] / l) * 62, bz = z + (F[2] / l) * 62; fx.source(5);
+  const P = fx.particles, F = fx.cam.fwd, l = Math.sqrt(F[0] * F[0] + F[2] * F[2]) || 1, bx = x + (F[0] / l) * 96, bz = z + (F[2] / l) * 96; fx.source(5);
   P.emit(el.burst, x, y, z, 0, 1, 0, 1, gy); P.emit(el.mist, x, y, z, 0, 1, 0, 1, gy);
   fx.quads.billboard(Q.RING, bx, y, bz, 84, 0.26, el.ring, 0.2, 1, 0);
   fx.quads.billboard(Q.GLOW, bx, y, bz, 104, 0.2, el.glow, 1, 1.5, 0);

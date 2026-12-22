@@ -4,3 +4,4 @@
 22:18 people (drivePerson), 120 Hz pose blend (Rig.keep/blend), feet on steps, carried weapons, stab aim. Townspeople in story walks 25-30 px slide -> 0.5
 22:20 stab/thrust: blade at the target; play_motion_check updated 53/53, rules 208, whip_check 82, world_check fold ALL OK
 22:23 cloth.js + cloth_bake.py: kael ponytail (2 bones) + 2 sash ends, sera veil (2 bones); kael.glb 827008->830116, sera.glb 844816->847064, 24->28/26 joints (renderer max 32)
+22:29 weapon swing rate-limited (no roll flips); hero drive +3 us, soldier +6 us a tick

@@ -35,5 +35,15 @@ if (isMain) {
   if (!only || only === 'people') for (const k of ['alberto', 'elise', 'lotte', 'sera', 'marta', 'hadwin', 'edmund', 'rook', 'villager_f', 'villager_m']) { if (!want(k)) continue; const as = X.asset(k), ch = new X.Actor3D(as, null, {}), pb = B.probe(ch), r = new X.Rig(as.model), heads = (r.maxY - r.minY) / (r.maxY - r.world[r.key.get('head') * 16 + 13]);
     for (const c of ['idle', 'talk1', 'walk']) { const L = []; ch.anim.play(c, { fade: 0, restart: true }); let x = 0; const v = c === 'walk' ? +opt('pv', 130) : 0; for (let i = 0; i < 200; i++) { ch.anim.update(B.DT); ch.dx = 1; ch.dz = 0; X.drivePerson?.(ch, { x, y: 0, z: 0 }, B.DT); L.push(pb.snap(x, 0, 0)); x += v * B.DT; } row(k + ' ' + c, B.measure(L.slice(20)), `· ${f(heads, 1)} heads`); } }
   if (opt('json', '')) fs.writeFileSync(opt('json', ''), JSON.stringify(out));
-  void miss;
+  // the aims (docs/v2/ANIM_LIBRARY.md 11): judged on this tree only
+  if (root === here || argv.includes('--judge')) {
+    const need = (id, k, max, what) => { const v = out[id]?.[k]; if (v !== undefined && !(v <= max)) miss.push(`${id}: ${what} ${typeof v === 'number' ? v.toFixed(1) : v} > ${max}`); };
+    need('idle', 'kneeMean', 13, 'knee standing'); need('ready', 'kneeMean', 32, 'knee in the ready stance');
+    for (const id of ['walk', 'runX', 'runZ', 'runDiag', 'runHalf', 'stop', 'stopWalk', 'turn90', 'turn180']) { need(id, 'slideMax', 3, 'slide in a contact'); need(id, 'pop', 23, 'pop'); }
+    for (const id of ['start', 'roll', 'jump', 'jumpRun', 'guard', 'hurt', 'combo']) need(id, 'slideMean', 4, 'mean slide in a contact');
+    for (const id of ['skeleton_soldier walk', 'skeleton_mage walk', 'gravekeeper_armor walk']) need(id, 'slideMean', 2.5, 'mean slide in a contact');
+    for (const id in out) { if (/ (idle|talk1)$/.test(id) && !/skeleton|corpse|armor|ghost/.test(id)) need(id, 'kneeMean', 24, 'knee standing'); if (/^(alberto|elise|lotte|sera|marta|hadwin|edmund|rook|villager_.) walk$/.test(id)) need(id, 'slideMax', 3, 'slide in a contact'); if (out[id].low < -0.6 && !/ghost/.test(id)) miss.push(`${id}: a sole ${out[id].low.toFixed(1)} px under the floor`);
+      if (out[id].answer && +out[id].answer.split('/')[0] > 3) miss.push(`${id}: the first visible answer after ${out[id].answer} ticks`); }
+    console.log(miss.length ? 'MISSED ' + miss.length + '\n  ' + miss.join('\n  ') : 'ALL AIMS MET (' + Object.keys(out).length + ' rows)'); process.exitCode = miss.length ? 1 : 0;
+  }
 }

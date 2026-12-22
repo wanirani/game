@@ -292,7 +292,7 @@ const FEET = (o) => ({ lock: 1, max: 20.5, settle: 0, reach: 0.01, straight: 0.9
 const FT = {
   idle: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.9975, back: 5.5 }),              // 서 있기: 무릎을 편다 · 등을 세운다
   ready: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.972, narrow: 0.7, back: -7.5 }), // 준비 자세: 낮추되 앉지 않는다
-  run: FEET({ max: 26.5 }), walk: FEET({ max: 22.5, reach: 0.6, straight: 0.992 }), turn: FEET({ max: 24.5 }),
+  run: FEET({ max: 26.5, lift: 0.068 }), walk: FEET({ max: 22.5, reach: 0.6, straight: 0.992 }), turn: FEET({ max: 24.5 }),
   attack: FEET({ max: 48.5 }), guard: FEET({ settle: 1, max: 40.5, reach: 0.6, straight: 0.98 }), land: FEET({ max: 40.5 }), hurt: FEET({ max: 34.5 }), act: FEET({ settle: 1, max: 40.5 }),
   roll: FEET({ lock: 0 }), dead: FEET({ lock: 0 }), air: FEET({ lock: -1 }),
 };
@@ -400,10 +400,11 @@ function actorBody(ch, e, S, D, atk, dt) {
   if (!down) { if (Math.abs(b.back) > 0.05) { PB.deg = b.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = b.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -b.back * 0.6; pitchBoneS(rig, 'neck', 0); }
     if (Math.abs(b.rat) > 0.05) { PB.deg = b.rat * 0.5; pitchBoneS(rig, 'spine2', 2); PB.deg = -b.rat; pitchBoneS(rig, 'head', 2); PB.deg = b.rat * 1.3; pitchBoneS(rig, 'armL', 0); } }
   if (V.carry) { b.car += ((down || atk || e.state === 'stagger' ? 0 : 1) - b.car) * Math.min(1, dt * (atk ? 15 : 8));   // 걷고 서 있을 때 무기를 드는 법: 칼끝은 앞 아래로, 지팡이는 곧게 (클립의 빈손 걸음은 칼을 등 뒤로, 지팡이를 눕혀 들었다)
-    if (b.car > 0.02) { PB.deg = V.arm[0] * b.car; pitchBoneS(rig, 'armR', 0); PB.deg = V.arm[1] * b.car; pitchBoneS(rig, 'forearmR', 0); CARRY.x = V.carry[0]; CARRY.y = V.carry[1]; CARRY.z = V.carry[2]; CARRY.w = b.car; CARRY.wrist = 0.9; carryWeapon(ch); } }
+    if (b.car > 0.02) { PB.deg = V.arm[0] * b.car; pitchBoneS(rig, 'armR', 0); PB.deg = V.arm[1] * b.car; pitchBoneS(rig, 'forearmR', 0); } }
   // 찌르기: 뻗는 동안 날(삽날)이 표적을 본다 (맨손으로 뜬 클립이라 칼끝이 땅을 보고 있었다)
   { const on = atk && (atk.clip === 'stab' || atk.clip === 'thrust') && (e.phase === 'strike' || (e.phase === 'windup' && e.stateT > atk.windup - 0.1) || e.phase === 'recover') ? 1 : 0; b.aim += (on - b.aim) * Math.min(1, dt * (on ? 20 : 9));
-    if (b.aim > 0.02) { CARRY.x = 0.02; CARRY.y = -0.06; CARRY.z = 0.99; CARRY.w = b.aim; CARRY.wrist = 1.45; carryWeapon(ch); } }
+    const cw = b.car > b.aim ? b.car : b.aim;
+    if (cw > 0.02) { const q = V.carry && b.car > 0.02 ? b.aim / (b.aim + b.car) : 1, r = 1 - q; CARRY.x = 0.02 * q + (r > 0 ? V.carry[0] * r : 0); CARRY.y = -0.06 * q + (r > 0 ? V.carry[1] * r : 0); CARRY.z = 0.99 * q + (r > 0 ? V.carry[2] * r : 0); CARRY.w = cw; CARRY.wrist = 0.9 + 0.55 * q; CARRY.rate = dt * (on ? 30 : 11); carryWeapon(ch); } else if (ch._cr) ch._cr = ch._cx = ch._cy = ch._cz = 0; }
   const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = 0; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
   if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);

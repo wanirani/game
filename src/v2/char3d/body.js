@@ -93,7 +93,7 @@ function plant(B, F, G) {
     if (d > A.max || (A.settle > 0 && d > 5 && F.wait > 0.1 && G.st <= 0)) { F.sd = F.st = d > A.max ? 0.12 : 0.17; F.sx = F.ox; F.sz = F.oz; if (d > 60) { F.ox = F.oz = 0; F.st = 0; } }
   } else { F.on = 0; F.sl = 0; const k = Math.exp(-dt * A.free); F.ox *= k; F.oz *= k; if (F.ox * F.ox + F.oz * F.oz < 1e-6) F.ox = F.oz = 0; }
   F.pv = pv;
-  F.up += ((A.swing > 0 && !down && A.lock > 0 && low < UP ? 1 : 0) - F.up) * Math.min(1, dt * 15);   // a foot that travels forward clears the floor, also where the clip scuffs it
+  F.up += ((A.swing > 0 && !down && A.lock > 0 && low < UP ? 1 : 0) - F.up) * Math.min(1, dt * 24);   // a foot that travels forward clears the floor, also where the clip scuffs it
   // up and down: a carrying sole is on the floor exactly; none is ever under it
   const g = F === B.L ? A.gL : A.gR, wy = low <= 0 ? -low : low < UP && A.lock > 0 ? -low * (1 - low / UP) : 0;
   F.oy = A.lock < 0 ? 0 : wy + F.sl + g + (A.drag && F === B.R ? 0 : F.up * A.lift * 0.8);   // (lock < 0: in the air - there is no floor)
@@ -160,17 +160,20 @@ export function bodyStep(ch) {
 }
 
 /** which way a carried weapon points while its owner walks or stands (model space: +Z ahead, +Y up). The forearm rolls half of the way, the wrist the rest; w = how much of it */
-export const CARRY = { x: 0.01, y: 0.99, z: 0.01, w: 0.5, wrist: 0.9 };   // wrist = the most the wrist adds (radians)
+export const CARRY = { x: 0.01, y: 0.99, z: 0.01, w: 0.5, wrist: 0.9, rate: 0.2 };   // wrist = the most the wrist adds · rate = the most either changes in this tick (radians): the weapon swings to its place, it does not jump
 export function carryWeapon(ch) {
   const rig = ch.rig, jf = rig.key.get('forearmR'), jh = rig.key.get('handR'), g = ch._g, w = CARRY.w; if (jf === undefined || jh === undefined || !g || (g[5] === 0 && g[4] === 0 && g[6] === 0) || w < 0.01) return;
   rig.poseW(); const W = rig.world, h = jh * 16, f = jf * 16; let bx = W[h] * g[4] + W[h + 4] * g[5] + W[h + 8] * g[6], by = W[h + 1] * g[4] + W[h + 5] * g[5] + W[h + 9] * g[6], bz = W[h + 2] * g[4] + W[h + 6] * g[5] + W[h + 10] * g[6]; { const l = hyp3(bx, by, bz) || 1; bx /= l; by /= l; bz /= l; }
   let ax = W[h + 12] - W[f + 12], ay = W[h + 13] - W[f + 13], az = W[h + 14] - W[f + 14]; { const l = hyp3(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; }
   const D = CARRY, bd = bx * ax + by * ay + bz * az, dd = D.x * ax + D.y * ay + D.z * az;   // both seen along the forearm: the roll between them
   const px = bx - ax * bd, py = by - ay * bd, pz = bz - az * bd, qx = D.x - ax * dd, qy = D.y - ay * dd, qz = D.z - az * dd, c = px * qx + py * qy + pz * qz, sn = ax * (py * qz - pz * qy) + ay * (pz * qx - px * qz) + az * (px * qy - py * qx);
-  let roll = Math.atan2(sn, c) * w; if (ch._cr === undefined) ch._cr = 0.001; const r0 = ch._cr; if (roll - r0 > 3.2) roll -= 6.2832; else if (roll - r0 < -3.2) roll += 6.2832; ch._cr = roll; { const q = hyp3(qx, qy, qz) * 1.6; roll = clamp(roll, -2.8, 2.8) * (q < 1 ? q : 1); }   // (a weapon wanted along the forearm has no roll)
+  if (ch._cr === undefined) { ch._cr = 0.001; ch._cx = 0.001; ch._cy = 0.001; ch._cz = 0.001; }
+  const r0 = ch._cr, rt = D.rate, ql = sqrt(qx * qx + qy * qy + qz * qz) * 1.6; let roll = Math.atan2(sn, c); if (roll - r0 > 3.6) roll -= 6.2832; else if (roll - r0 < -3.6) roll += 6.2832;
+  roll *= w * (ql < 1 ? ql : 1); roll = roll > 2.9 ? 2.9 : roll < -2.9 ? -2.9 : roll; if (roll > r0 + rt) roll = r0 + rt; else if (roll < r0 - rt) roll = r0 - rt; ch._cr = roll;   // (a weapon wanted along the forearm has no roll)
   { const a = roll * 0.25, k = Math.sin(a); QB[0] = ax * k; QB[1] = ay * k; QB[2] = az * k; QB[3] = Math.cos(a); turnBone(rig, jf, QB); rig.poseNode(jf); rig.poseNode(jh); turnBone(rig, jh, QB); rig.poseNode(jh); }
   // what is left (CARRY.wrist at most): the wrist
   bx = W[h] * g[4] + W[h + 4] * g[5] + W[h + 8] * g[6]; by = W[h + 1] * g[4] + W[h + 5] * g[5] + W[h + 9] * g[6]; bz = W[h + 2] * g[4] + W[h + 6] * g[5] + W[h + 10] * g[6]; { const l = hyp3(bx, by, bz) || 1; bx /= l; by /= l; bz /= l; }
-  let nx = by * D.z - bz * D.y, ny = bz * D.x - bx * D.z, nz = bx * D.y - by * D.x; const nl = hyp3(nx, ny, nz); if (nl < 1e-3) return; nx /= nl; ny /= nl; nz /= nl;
-  let an = Math.atan2(nl, bx * D.x + by * D.y + bz * D.z) * w; if (an > CARRY.wrist) an = CARRY.wrist; const k = Math.sin(an * 0.5); QB[0] = nx * k; QB[1] = ny * k; QB[2] = nz * k; QB[3] = Math.cos(an * 0.5); turnBone(rig, jh, QB);
+  let nx = by * D.z - bz * D.y, ny = bz * D.x - bx * D.z, nz = bx * D.y - by * D.x; const nl = sqrt(nx * nx + ny * ny + nz * nz) || 1e-6; let an = Math.atan2(nl, bx * D.x + by * D.y + bz * D.z) * w; if (an > D.wrist) an = D.wrist;
+  nx *= an / nl; ny *= an / nl; nz *= an / nl; let ux = nx - ch._cx, uy = ny - ch._cy, uz = nz - ch._cz; const ul = sqrt(ux * ux + uy * uy + uz * uz), m = ul > rt ? rt / ul : 1; ch._cx += ux * m; ch._cy += uy * m; ch._cz += uz * m;
+  nx = ch._cx; ny = ch._cy; nz = ch._cz; an = sqrt(nx * nx + ny * ny + nz * nz); if (an < 1e-3) return; const k = Math.sin(an * 0.5) / an; QB[0] = nx * k; QB[1] = ny * k; QB[2] = nz * k; QB[3] = Math.cos(an * 0.5); turnBone(rig, jh, QB);
 }

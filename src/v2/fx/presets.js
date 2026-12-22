@@ -184,7 +184,7 @@ function cut(fx, spec, x, y, z, ang) { const Cm = fx.cam, c = Math.cos(ang), s =
 function sparkDir(fx, spec, x, y, z, dx, dz, up, k) { const l = 1 / Math.hypot(dx, up, dz); fx.particles.emit(spec, x, y, z, dx * l, up * l, dz * l, k, fx.groundY); }
 // FX (2026-12-22, docs/v2/FX.md 17.8): A HIT'S LIGHT STANDS BEHIND WHO WAS STRUCK. The glow, the star and the ring of a blow lie BACK px further from the camera than the contact point: the body
 // is drawn over them (depth test) and stands out against the light; the cut and the sparks stay in front, at the contact point. BH = [x, z] of that place (one buffer, nothing allocated).
-const BH = new Float32Array(2), BACK = 62;
+const BH = new Float32Array(2), BACK = 96;
 function back(fx, x, z) { const F = fx.cam.fwd, l = Math.sqrt(F[0] * F[0] + F[2] * F[2]); if (l > 0.01) { BH[0] = x + (F[0] / l) * BACK; BH[1] = z + (F[2] / l) * BACK; } else { BH[0] = x; BH[1] = z; } }
 function hitSlashLight(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, ang = (dx >= 0 ? 0.55 : PI - 0.55) + (rnd() - 0.5) * 0.7;
@@ -867,7 +867,7 @@ function queenScream(fx, x, y, z, dx, dz, pow) {
   fx.rings.play(MG.scream, x, y + 118, z, k, 1); fx.rings.play(MG.screamRed, x, y + 118, z, k, 1); if (fx.tier !== 'low') fx.rings.play(MG.screamBurstRed, x, y + 118, z, k, 1);
   if (s) { s.a = 1; s.b = k; }
   fx.particles.emit(MG.shriek, x, y + 118, z, 0, 1, 0, 1, y); if (fx.tier !== 'low') fx.particles.emit(MG.chill, x, y + 10, z, 0, 1, 0, 1, y);
-  bRing(fx, x, y + 118, z, 90, 0.3, MG.coldRing);
+  back(fx, x, z); bRing(fx, BH[0], y + 118, BH[1], 90, 0.3, MG.coldRing);
   fx.light(x, y + 120, z, 640, MG.coldL, 1.6, 0.45, 0, 0);
   fx.sfx('magic.queen.scream', x, y + 118, z, 1);
 }
