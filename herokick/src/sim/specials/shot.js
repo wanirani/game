@@ -5,19 +5,22 @@
 //   tickFlight(match, R)              날아가는 공 한 틱: 궤적 · 맞음 · 방벽 · 위력 · 판정면(→ clash.startClash)
 //   pathAt(sp, t, out)                비행 t 틱(세계 시간) 뒤의 공 자리 — 원형마다 정해진 식 (난수 없음)
 //   planeEta(match, R)                판정면까지 남은 세계 틱 (타이밍 버튼 · 골키퍼 AI 가 쓴다)
+//   planeReal(match, R, k, last)      판정면까지 남은 실제 틱 (타이밍 버튼의 고리)
 //
 // 궤적의 정본은 GDD 9.3 의 식이다. 비행의 진행은 공의 개체 시간(ball.ts)으로 흐른다 — 히트스톱이면 서고 슬로면 느리다.
+// 비행을 눈으로 따라가게 (PLAY3 2.7, special.flight): 어느 구간도 cap m/s 를 넘지 않고, 골라인 fastFrom m 앞까지는 'flight' 슬로
+// (설정 flightSlow 의 빠르기)로 난다. 드롭이 오르는 동안과 사라짐이 숨은 동안은 느리게 하지 않는다 — 빈 화면을 오래 보지 않게.
 
 import { BALANCE } from '../../data/index.js';
 import { clamp, lerp } from '../../core/math.js';
 import { rand } from '../../core/rng.js';
 import { emit } from '../events.js';
-import { applyFeel, requestSlow } from '../time.js';
+import { applyFeel, requestSlow, clearSlow, SLOW_TAG } from '../time.js';
 import { setState, refreshInv, stun } from '../players.js';
 import { ballSpecial, ballFree, ballRadius } from '../physics.js';
 import {
   SP, L, W, G, BR, dirOf, emitSpecial, impact, spawnEnt, endEnt, entById, finish, specialHit, isOpponent, segDist,
-  addOnce, swingActive, clampBallPos, setSummonEnt, summonEvent, recById, emitFlight,
+  addOnce, swingActive, clampBallPos, setSummonEnt, summonEvent, recById, emitFlight, dutyOf, decide,
 } from './common.js';
 import { launchSetup, launchPose } from './choreo.js';
 import { ultSummonAppear, ultRelease, tickSweeper, ultLoss } from './ultimate.js';
@@ -26,6 +29,7 @@ const SH = SP.shot;
 const PW = SP.power;
 const AIM = SP.aim;
 const CL = SP.clash;
+const FL = SP.flight;
 const PLANE = L - CL.judgeDist;
 const TAU = Math.PI * 2;
 const SHOT_RECOVERY = 16;          // 공을 찬 뒤 시전자의 마무리 동작 (세계 틱)
@@ -171,7 +175,28 @@ export function shotPower(match, R, p, d) {
 
 function speedOf(arch, power) {
   const a = SH[arch];
-  return (a.speedBase || 30) + (a.speedPerPower || 0) * power;
+  return capped((a.speedBase || 30) + (a.speedPerPower || 0) * power);
+}
+
+/** 비행의 빠르기 상한 (PLAY3 2.7). */
+function capped(v) { return Math.min(FL.cap, v); }
+
+/** 느린 비행의 세계 빠르기 (설정 '필살 슛 보여 주기'). */
+function slowScaleOf(match) { return FL.scale[match.cfg.options.flightSlow] || FL.scale.normal; }
+
+/** 비행 t 틱이 느리게 하지 않는 구간인가: 드롭의 오름 · 사라짐의 숨음. */
+function noSlowAt(sp, t) {
+  const a = sp.aux;
+  if (sp.archetype === 'drop') return t < a.rise;
+  if (sp.archetype === 'vanish') return t >= a.tVis + a.tFade && t < a.tVis + a.tMid;
+  return false;
+}
+
+/** 비행 슬로를 걸거나 푼다 (바뀔 때만). */
+function setFlightSlow(match, R, on) {
+  if (!!R.data.slowed === on) return;
+  R.data.slowed = on;
+  if (on) slowNow(match, slowScaleOf(match), SLOW_TAG.flight); else clearSlow(match, SLOW_TAG.flight);
 }
 
 /** 가까운 상대의 반대쪽 (curve · zigzag 의 σ) — 스틱이 옆을 가리키면 그쪽. */
@@ -220,9 +245,9 @@ function buildPath(match, R, p, sp) {
       const C = SH.drop;
       a.ax = p0.x + ux * C.apexAt * d; a.az = p0.z + uz * C.apexAt * d;
       a.ay = C.apexBase + C.apexPerPower * R.power;
-      a.rise = C.riseTicks; a.hang = C.hangTicks;
+      a.rise = FL.riseTicks; a.hang = C.hangTicks;
       const dl = Math.hypot(T.x - a.ax, T.y - a.ay, T.z - a.az);
-      a.dive = Math.max(1, (dl / (C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
+      a.dive = Math.max(1, (dl / capped(C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
       a.phase = 'rise';
       sp.dur = a.rise + a.hang + a.dive;
       break;
@@ -315,14 +340,14 @@ function buildPath(match, R, p, sp) {
       const fd = Math.hypot(fdx, fdz) || 1;
       const visLen = Math.min(fd * 0.9, Math.max(C.visibleFrac * d, C.visibleMin));
       a.vx = p0.x + (fdx / fd) * visLen; a.vz = p0.z + (fdz / fd) * visLen;
-      a.tVis = Math.max(1, (visLen / C.speedA) * 60);
+      a.tVis = Math.max(1, (visLen / capped(C.speedA)) * 60);
       // 나타나는 점: 골라인 5.5 m 앞, z = 가짜 목표 z × 0.5 (보이는 구간 끝보다 뒤면 조금 앞으로)
       let rx = (L - C.reappearDist) * dir;
       if (rx * dir < a.vx * dir + 0.5) rx = Math.min(a.vx * dir + 0.5, L - 2.5) * dir;
       a.rx = rx; a.rz = fzT * C.reappearZFactor;
-      a.tMid = C.fadeTicks + C.hiddenTicks;
+      a.tMid = C.fadeTicks + FL.hidden;
       a.tFade = C.fadeTicks;
-      const vb = C.speedBBase + C.speedBPerPower * R.power;
+      const vb = capped(C.speedBBase + C.speedBPerPower * R.power);
       a.tFin = Math.max(1, (Math.hypot(T.x - a.rx, T.y - 1, T.z - a.rz) / vb) * 60);
       sp.dur = a.tVis + a.tMid + a.tFin;
       break;
@@ -474,6 +499,38 @@ export function planeEta(match, R) {
   return -1;
 }
 
+/**
+ * 판정면까지 남은 실제 틱: 구간마다 그때의 세계 빠르기로 나눈다. 끝의 last 실제 틱은 타이밍 버튼의 슬로 k 도 걸린다(더 느린 쪽이 이긴다).
+ * 준비 동작 중이면 launch 슬로로 흐르는 준비의 남은 몫 + 어림한 비행. 멈춤(히트스톱 · 컷인)은 셀 수 없으므로 매 틱 다시 잰다. 없으면 −1.
+ */
+export function planeReal(match, R, k, last) {
+  const slow = slowScaleOf(match);
+  if (R.phase === 'fly') {
+    const sp = ballOf(match, R);
+    if (!sp || sp.stage === 'clash') return 0;
+    const dir = dirOf(R.team);
+    let acc = 0;
+    for (let t = sp.aux.tp; t > sp.t; t -= 1) {          // 끝에서부터 거슬러 센다 (마지막 last 틱을 알 수 있게)
+      const len = Math.min(1, t - sp.t);
+      const at = t - len / 2;
+      pathAt(sp, at, TMP2);
+      let s = noSlowAt(sp, at) || L - TMP2.x * dir < FL.fastFrom ? 1 : slow;
+      if (acc < last && k < s) s = k;
+      acc += len / s;
+    }
+    return acc;
+  }
+  const eta = planeEta(match, R);
+  if (eta < 0 || R.phase !== 'windup') return eta < 0 ? -1 : 0;
+  const p = match.players[R.by];
+  const wind = Math.max(0, R.data.W - p.stateTick);
+  const launchSlow = p.act ? Math.max(0.25, p.act.slow || 1) : 1;
+  const fly = Math.max(0, eta - wind);
+  const exempt = R.arch === 'drop' ? FL.riseTicks : R.arch === 'vanish' ? FL.hidden : 0;
+  const fast = Math.min(fly, ((FL.fastFrom - CL.judgeDist) / FL.cap) * 60);
+  return wind / launchSlow + Math.min(exempt, fly - fast) + Math.max(0, fly - fast - exempt) / slow + fast / Math.min(1, k);
+}
+
 /** 준비 동작 중의 비행 시간 어림 (차는 점 → 목표점을 실제 원형 식으로; split 은 가운데 공의 직선). */
 function estimateFlight(R) {
   const st = R.data.st;
@@ -501,8 +558,8 @@ function buildPathPure(sp, R) {
     case 'drop': {
       const C = SH.drop;
       a.ax = p0.x + a.ux * C.apexAt * d; a.az = p0.z + a.uz * C.apexAt * d; a.ay = C.apexBase + C.apexPerPower * R.power;
-      a.rise = C.riseTicks; a.hang = C.hangTicks;
-      a.dive = Math.max(1, (Math.hypot(T.x - a.ax, T.y - a.ay, T.z - a.az) / (C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
+      a.rise = FL.riseTicks; a.hang = C.hangTicks;
+      a.dive = Math.max(1, (Math.hypot(T.x - a.ax, T.y - a.ay, T.z - a.az) / capped(C.diveSpeedBase + C.diveSpeedPerPower * R.power)) * 60);
       sp.dur = a.rise + a.hang + a.dive;
       break;
     }
@@ -523,8 +580,8 @@ function buildPathPure(sp, R) {
     case 'vanish': {
       const C = SH.vanish;
       const visLen = Math.max(C.visibleFrac * d, C.visibleMin);
-      const tFin = ((C.reappearDist - CL.judgeDist) / (C.speedBBase + C.speedBPerPower * R.power)) * 60;
-      return (visLen / C.speedA) * 60 + C.fadeTicks + C.hiddenTicks + tFin;
+      const tFin = ((C.reappearDist - CL.judgeDist) / capped(C.speedBBase + C.speedBPerPower * R.power)) * 60;
+      return (visLen / capped(C.speedA)) * 60 + C.fadeTicks + FL.hidden + tFin;
     }
     default:
       if (R.arch === 'giant') { a.grow = SH.giant.growTicks; a.scaleMax = SH.giant.radius / BR; }
@@ -567,7 +624,9 @@ export function releaseShot(match, R, p) {
   match.teams[p.team].stats.onTarget += 1;
   p.rec.shots += 1;
   emitSpecial(match, R, 'release', { x: b.x, y: b.y, z: b.z, dx: dx / n, dz: dz / n, power: S, cls: 'special_release' });
-  emitFlight(match, R, 'start', 1);
+  const slow = !noSlowAt(sp, 0) && L - b.x * dirOf(R.team) >= FL.fastFrom;
+  emitFlight(match, R, 'start', slow ? slowScaleOf(match) : 1);
+  setFlightSlow(match, R, slow);
   applyFeel(match, 'special_release', { attacker: p.id, ball: true });
   if (R.ult) ultRelease(match, R, sp);
   else if (R.summon && R.summonEnt >= 0) summonEvent(match, R, 'act', entById(match, R.summonEnt));
@@ -627,6 +686,7 @@ export function tickFlight(match, R) {
   sp.s = clamp(sp.t / Math.max(1e-6, sp.dur), 0, 1);
   // 판정면을 넘는 틱: 판정면의 자리에 세우고 격돌
   const reach = sp.t >= a.tp;
+  flightPace(match, R, sp);
   pathAt(sp, reach ? a.tp : sp.t, TMP);
   b.x = TMP.x; b.y = TMP.y; b.z = TMP.z;
   const dt = (reach ? Math.max(1e-3, a.tp - t0) : ts) / 60;
@@ -644,7 +704,16 @@ export function tickFlight(match, R) {
   if (R.phase !== 'fly') return;
   if (sp.power < PW.stopBelow) { shotDead(match, R); return; }
   if (R.ult) tickSweeper(match, R, sp);
-  if (reach || judgeAt(R.team, b.x, b.y, b.z)) startClashHook(match, R);
+  if (reach || judgeAt(R.team, b.x, b.y, b.z)) { setFlightSlow(match, R, false); startClashHook(match, R); }
+}
+
+/** 느린 비행과 골라인 앞의 제 속도 (PLAY3 2.7 · 부록 B.3). 공이 이번 틱에 움직이기 전의 자리로 판정한다. */
+function flightPace(match, R, sp) {
+  const b = match.ball;
+  if (noSlowAt(sp, sp.t)) { setFlightSlow(match, R, false); return; }
+  if (L - b.x * dirOf(R.team) >= FL.fastFrom && !R.data.fast) { setFlightSlow(match, R, true); return; }
+  setFlightSlow(match, R, false);
+  if (!R.data.fast) { R.data.fast = true; emitFlight(match, R, 'fast', 1); }
 }
 
 let clashHook = null;
@@ -678,8 +747,8 @@ function archetypeTick(match, R, sp, t0) {
       break;
     }
     case 'zigzag': {
-      // 꺾이는 점에서 멈춘 4틱: 타격 · 태클이 공에 닿으면 차단 (S −15)
-      if (inZigPause(a, sp.t)) strikesOnBall(match, R, sp);
+      // 꺾이는 점 앞뒤 ZIG_CORNER 틱: 타격 · 태클이 공에 닿으면 차단 (S −15)
+      if (nearZigCorner(a, sp.t)) strikesOnBall(match, R, sp);
       a.seg = zigSeg(a, sp.t);
       break;
     }
@@ -694,9 +763,15 @@ function zigSeg(a, t) {
   return 3;
 }
 
-function inZigPause(a, t) {
-  const s = zigSeg(a, t);
-  return s % 1 !== 0;
+const ZIG_CORNER = 2;               // 멈추지 않고 꺾는다(PLAY3 2.7) — 꺾이는 점 앞뒤 이만큼의 세계 틱은 여전히 끊을 수 있다
+function nearZigCorner(a, t) {
+  let at = 0;
+  for (let k = 0; k < 3; k++) {
+    at += a.segT[k];
+    if (t >= at - ZIG_CORNER && t <= at + a.pause + ZIG_CORNER) return true;
+    at += a.pause;
+  }
+  return false;
 }
 
 function tickSplit(match, R, sp) {
@@ -813,6 +888,8 @@ function wallHits(match, R, sp, ox, oz) {
     const wp = (e.data && e.data.power) || 60;
     sp.power -= wp * SP.defense.wall.shotLossFactor * ultLoss(R, 'wall');
     impact(match, R, 'wall', [], b.x, b.y, b.z, sp.power);
+    const d = dutyOf(match, e.id);
+    if (d) decide(match, d, sp.power < PW.stopBelow ? 'block' : 'weaken', true, R.by, b.x, b.y, b.z);
     endEnt(match, e.id, 'broken');
     if (sp.power < PW.stopBelow) { shotDead(match, R); return; }
   }
@@ -823,6 +900,7 @@ export function shotDead(match, R) {
   const b = match.ball;
   if (R.phase !== 'fly') return;
   const k = PW.stopSpeedKeep;
+  setFlightSlow(match, R, false);
   b.scale = 1; b.hidden = false;
   ballFree(match, { x: b.x, y: b.y, z: b.z, vx: b.vx * k, vy: b.vy * k, vz: b.vz * k, wx: 0, wy: 0, wz: 0 }, -1);
   emit(match, 'loose', { by: R.by, cause: 'special', x: b.x, y: b.y, z: b.z });
@@ -849,6 +927,7 @@ export function startPost(match, R, keep) {
   const a = sp.aux;
   sp.stage = 'fly';
   R.phase = 'fly';
+  setFlightSlow(match, R, false);
   b.hidden = false;
   b.scale = 1;
   let vx = b.vx; let vy = b.vy; let vz = b.vz;

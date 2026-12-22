@@ -1,7 +1,8 @@
 // src/sim/specials/request.js — 필살기의 요청 · 받아들임 · 줄 (GDD 9.1, ARCHITECTURE 8.6 · 20.4절).
 //
 //   specialKindFor(match, p, wantUlt)    GDD 9.1 의 표 (공 · 진영 · 주장)
-//   canUseSpecial(match, p, kind)        { ok, id, reason } — 순서: none → ki → state → zone → busy. 상태를 고치지 않는다
+//   canUseSpecial(match, p, kind)        { ok, id, reason, cost, dist } — 순서: none → ki → state → zone → range → busy. 상태를 고치지 않는다.
+//                                        cost = 그 선수가 낼 기력(cost.js), dist = 필살 수비가 노리는 것까지의 거리(없으면 −1)
 //   requestSpecial(match, p, kind, ch)   받아들이면 기력을 쓰고 이 틱의 목록에. 아니면 specialDenied
 //   requestInternal(match, p, kind, o)   sim-specials 안에서 거는 요청 (골키퍼의 세이브)
 //   commitSpecialRequests(match)         목록을 queuePriority · 공까지의 거리 · rng.sim(피셔–예이츠) 순으로 startCine
@@ -38,7 +39,23 @@ export function specialKindFor(match, p, wantUlt) {
   return has('defense') ? 'defense' : null;
 }
 
-const NO = (id, reason) => ({ ok: false, id, reason });
+const NO = (id, reason, cost = 0, dist = -1) => ({ ok: false, id, reason, cost, dist });
+
+/**
+ * 필살 수비가 노리는 것까지의 거리 (PLAY3 2.8): 공 가진 상대 필드 선수. 상대의 필살 슛이 준비 · 비행 중이면 방벽 · 끌어당김만 공까지.
+ * 없으면 −1.
+ */
+export function defenseDist(match, p, arch) {
+  const b = match.ball;
+  if (b.mode === 'special') {
+    if (!b.sp || b.sp.team === p.team || b.sp.stage === 'clash' || (arch !== 'wall' && arch !== 'pull')) return -1;
+    return Math.hypot(b.x - p.x, b.z - p.z);
+  }
+  if (b.mode !== 'owned' || b.owner < 0) return -1;
+  const c = match.players[b.owner];
+  if (c.team === p.team || c.isGK || c.state === 'out') return -1;
+  return Math.hypot(c.x - p.x, c.z - p.z);
+}
 
 function shotBusy(match) {
   for (const R of match.spx.live) if ((R.kind === 'shot' || R.kind === 'ultimate') && R.phase !== 'done') return true;
@@ -85,16 +102,20 @@ export function canUseSpecial(match, p, kind, internal = false) {
   const sp = getSpecial(id);
   if (!sp) return NO(null, 'none');
   const infinite = match.cfg.practice && match.cfg.practice.infiniteKi;
-  if (!infinite && p.ki + 1e-9 < costOf(sp)) return NO(id, 'ki');
-  if (!stateOk(match, p, kind)) return NO(id, 'state');
+  const cost = costOf(sp, p);
+  const dist = kind === 'defense' ? defenseDist(match, p, sp.archetype) : -1;
+  if (!infinite && p.ki + 1e-9 < cost) return NO(id, 'ki', cost, dist);
+  if (!stateOk(match, p, kind)) return NO(id, 'state', cost, dist);
   const xr = p.x * dirOf(p.team);
-  if (kind === 'shot' && xr <= SP.shotZoneMinX && specialIdOf(p, 'dribble')) return NO(id, 'zone');
-  if (kind === 'ultimate' && xr <= SP.ultimateMinX) return NO(id, 'zone');
-  if (p.state === 'special' || casterRec(match, p.id) || hasQueued(match, p.id)) return NO(id, 'busy');
-  if ((kind === 'shot' || kind === 'ultimate') && shotBusy(match)) return NO(id, 'busy');
-  if (match.cineQ.length + match.spx.req.length >= QUEUE_MAX) return NO(id, 'busy');
-  if (locked(match, p, internal)) return NO(id, 'busy');
-  return { ok: true, id, reason: 'ok' };
+  if (kind === 'shot' && xr <= SP.shotZoneMinX && specialIdOf(p, 'dribble')) return NO(id, 'zone', cost);
+  if (kind === 'ultimate' && xr <= SP.ultimateMinX) return NO(id, 'zone', cost);
+  // 노릴 상대가 가까이 없으면 쓰지 않는다 — 기력도 쓰지 않는다 (PLAY3 2.8)
+  if (kind === 'defense' && (dist < 0 || dist > SP.defense[sp.archetype].range)) return NO(id, 'range', cost, dist);
+  if (p.state === 'special' || casterRec(match, p.id) || hasQueued(match, p.id)) return NO(id, 'busy', cost, dist);
+  if ((kind === 'shot' || kind === 'ultimate') && shotBusy(match)) return NO(id, 'busy', cost);
+  if (match.cineQ.length + match.spx.req.length >= QUEUE_MAX) return NO(id, 'busy', cost, dist);
+  if (locked(match, p, internal)) return NO(id, 'busy', cost, dist);
+  return { ok: true, id, reason: 'ok', cost, dist };
 }
 
 function pushReq(match, p, kind, id, o) {
@@ -102,7 +123,7 @@ function pushReq(match, p, kind, id, o) {
   const m = Math.hypot(cmd.mx || 0, cmd.mz || 0);
   const human = p.ctrl >= 0;
   match.spx.req.push({
-    by: p.id, kind, id, charge: clamp(o.charge || 0, 0, SP.power.chargeMaxTicks),
+    by: p.id, kind, id, cost: o.cost, charge: clamp(o.charge || 0, 0, SP.power.chargeMaxTicks),
     aimX: human && m >= IN_AIM ? cmd.mx / m : 0, aimZ: human && m >= IN_AIM ? cmd.mz / m : 0,
     shotRid: o.shotRid == null ? -1 : o.shotRid, grade: o.grade || null, internal: !!o.internal,
     eta: o.eta || 0, z: Number.isFinite(o.z) ? o.z : null,
@@ -117,9 +138,9 @@ export function requestSpecial(match, p, kind, chargeTicks) {
     if (!dup && !locked(match, p, false)) emit(match, 'specialDenied', { by: p.id, kind: kind || null, reason: can.reason });
     return false;
   }
-  const sp = getSpecial(can.id);
-  spendKi(match, p, costOf(sp), 'special');
-  pushReq(match, p, kind, can.id, { charge: chargeTicks || 0 });
+  const cost = can.cost;                              // 낸 값을 요청에 적어 둔다: 컷인 동안 조종이 바뀌어도 돌려줄 때 같은 값이다
+  spendKi(match, p, cost, 'special');
+  pushReq(match, p, kind, can.id, { charge: chargeTicks || 0, cost });
   if (match.cfg.debug && p.tp && !match.spx.lock) startLock(match, p);
   return true;
 }
@@ -131,8 +152,9 @@ export function requestInternal(match, p, kind, o) {
     if (o.deny) emit(match, 'specialDenied', { by: p.id, kind, reason: can.reason });
     return false;
   }
-  spendKi(match, p, costOf(getSpecial(can.id)), 'special');
-  pushReq(match, p, kind, can.id, { shotRid: o.shotRid, grade: o.grade, internal: true, eta: o.eta, z: o.z });
+  const cost = can.cost;
+  spendKi(match, p, cost, 'special');
+  pushReq(match, p, kind, can.id, { cost, shotRid: o.shotRid, grade: o.grade, internal: true, eta: o.eta, z: o.z });
   return true;
 }
 
@@ -145,7 +167,7 @@ function startLock(match, p) {
     if (q.by === p.id || q.internal) continue;
     spx.req.splice(i, 1);
     const qp = match.players[q.by];
-    refund(match, qp, costOf(getSpecial(q.id)));
+    refund(match, qp, q.cost);
   }
 }
 

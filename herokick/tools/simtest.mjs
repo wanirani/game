@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // tools/simtest.mjs — 화면 없는 대량 검사 (ARCHITECTURE 16.6절).
 //
-//   node tools/simtest.mjs [suite…] [--matches 40] [--seed 1] [--half 120] [--teams all|kor,fra,…] [--pitch all|<id>,…]
+//   node tools/simtest.mjs [suite…] [--matches 40] [--seed 1] [--seeds 1,101,7000] [--half 120] [--teams all|kor,fra,…] [--pitch all|<id>,…]
 //                          [--diff normal|all|<팀0>,<팀1>] [--no-hazards] [--equiv 6] [--determinism 4] [--debug]
 //                          [--stub ai,specials] [--min-tps 15000] [--targets warn|fail] [--profile] [--json <파일>] [--quiet]
 //
+// --seeds: matches 묶음을 씨앗마다 --matches 경기씩 돌려 모두의 평균으로 판정한다 (PLAY3 3.3 — 40경기 한 번은 골이 6.3–7.2 로 흔들린다).
+//          판정: BALANCE.match.targets 밖 = --targets 의 값(warn|fail), 그 안이지만 match.goals 밖 = WARN
 // suite: data matches specials inputs equiv determinism physics perf controls realism pitchfit ballphys possession shots all  (적지 않으면 data matches equiv determinism)
 //        pitchfit · ballphys · possession · shots 는 tools/simtest/<이름>.mjs 를 부른다 (없으면 SKIP)
 // 끝 코드: FAIL 이 있으면 1, 인자 오류는 2.
@@ -41,13 +43,13 @@ const L = F.halfLength;
 // ── 인자 ───────────────────────────────────────────────────────────────────────
 
 function usage(msg) {
-  process.stderr.write(`simtest: ${msg}\n사용법: node tools/simtest.mjs [suite…] [--matches N] [--seed N] [--half S] [--teams all|ids] [--pitch all|ids] [--diff normal|all|a,b] [--no-hazards] [--equiv N] [--determinism N] [--debug] [--stub ai,specials] [--min-tps N] [--targets warn|fail] [--profile] [--json 파일] [--quiet]\n`);
+  process.stderr.write(`simtest: ${msg}\n사용법: node tools/simtest.mjs [suite…] [--matches N] [--seed N] [--seeds N,N,…] [--half S] [--teams all|ids] [--pitch all|ids] [--diff normal|all|a,b] [--no-hazards] [--equiv N] [--determinism N] [--debug] [--stub ai,specials] [--min-tps N] [--targets warn|fail] [--profile] [--json 파일] [--quiet]\n`);
   process.exit(2);
 }
 
 function parseArgs(argv) {
   const o = {
-    suites: [], matches: 40, seed: 1, half: 120, teams: 'all', pitch: 'all', diff: 'normal', hazards: true, equiv: 6, determinism: 4,
+    suites: [], matches: 40, seed: 1, seeds: null, half: 120, teams: 'all', pitch: 'all', diff: 'normal', hazards: true, equiv: 6, determinism: 4,
     debug: false, stub: [], minTps: 15000, targets: 'warn', profile: false, json: null, quiet: false,
   };
   const intArg = (i, name, min) => {
@@ -67,6 +69,11 @@ function parseArgs(argv) {
     switch (a) {
       case '--matches': o.matches = intArg(need(), a, 1); break;
       case '--seed': o.seed = intArg(need(), a, 0); break;
+      case '--seeds': {
+        o.seeds = argv[need()].split(',').map((x) => Number(x.trim()));
+        if (!o.seeds.length || o.seeds.some((x) => !Number.isInteger(x) || x < 0)) usage('--seeds 는 0 이상의 정수를 쉼표로');
+        break;
+      }
       case '--half': o.half = intArg(need(), a, 10); if (o.half > 600) usage('--half 는 10…600'); break;
       case '--teams': o.teams = argv[need()]; break;
       case '--pitch': o.pitch = argv[need()]; break;
@@ -167,7 +174,7 @@ const IdleAI = Object.freeze({
   aiGkSpecial: FallbackAI.aiGkSpecial,
 });
 
-function pairing(i, o, L2) {
+function pairing(i, o, L2, seed = o.seed) {
   const T = L2.teams; const n = T.length;
   const home = T[i % n];
   let away = T[(3 * i + 1) % n];
@@ -175,7 +182,7 @@ function pairing(i, o, L2) {
   const pitch = L2.pitches[i % L2.pitches.length];
   const difficulty = L2.diff === 'all' ? DIFFICULTIES[i % DIFFICULTIES.length] : L2.diff.slice();
   return {
-    home, away, pitch, seed: o.seed + i, difficulty, halfSeconds: o.half, headless: true, humans: [], debug: o.debug,
+    home, away, pitch, seed: seed + i, difficulty, halfSeconds: o.half, headless: true, humans: [], debug: o.debug,
     options: { hazards: o.hazards },
   };
 }
@@ -371,19 +378,24 @@ function archetypeUniverse() {
   return { names, ult };
 }
 
-function metricLine(R, o, name, value, range, scale) {
+/** 범위 밖 = --targets 의 값, 범위 안이지만 목표(goal, 있으면) 밖 = WARN. */
+function metricLine(R, o, name, value, range, scale, goal = null) {
   const lo = range[0] * scale; const hi = range[1] * scale;
   const ok = value >= lo && value <= hi;
-  const status = ok ? 'PASS' : (o.targets === 'fail' ? 'FAIL' : 'WARN');
-  R.check('matches', name, status, Number(fmt(value, 3)), [Number(fmt(lo, 2)), Number(fmt(hi, 2))], '', `${name} ${fmt(value, 2)} (목표 ${fmt(lo, 2)}–${fmt(hi, 2)})`);
+  const near = !goal || (value >= goal[0] * scale && value <= goal[1] * scale);
+  const status = ok ? (near ? 'PASS' : 'WARN') : (o.targets === 'fail' ? 'FAIL' : 'WARN');
+  R.check('matches', name, status, Number(fmt(value, 3)), [Number(fmt(lo, 2)), Number(fmt(hi, 2))], '', `${name} ${fmt(value, 2)} (기준 ${fmt(lo, 2)}–${fmt(hi, 2)}${goal ? `, 목표 ${fmt(goal[0] * scale, 2)}–${fmt(goal[1] * scale, 2)}` : ''})`);
 }
 
 function suiteMatches(R, S, o, L2) {
-  const n = o.matches;
+  const seeds = o.seeds || [o.seed];
+  const n = o.matches * seeds.length;
+  const per = seeds.map(() => ({ goals: 0, n: 0 }));
   const agg = { done: 0, goals: 0, specials: 0, poss: 0, possRaw: 0, kd: 0, passes: 0, passesDone: 0, playTicks: 0, nil: 0, releases: new Map(), fails: 0 };
   const counts = { nan: 0, bounds: 0, stuck: 0, stall: 0, ghost: 0 };
   for (let i = 0; i < n; i++) {
-    const cfg = pairing(i, o, L2);
+    const si = Math.floor(i / o.matches);
+    const cfg = pairing(i % o.matches, o, L2, seeds[si]);
     const res = runChecked(S.sim, cfg, o, null);
     const st = res.watch.st;
     for (const k of Object.keys(counts)) counts[k] += st.counts[k];
@@ -402,6 +414,7 @@ function suiteMatches(R, S, o, L2) {
       playTicks: st.playTicks,
     };
     agg.done++;
+    per[si].goals += metrics.goals; per[si].n++;
     agg.goals += metrics.goals; agg.specials += metrics.specialsPerTeam; agg.poss += metrics.possessionChangesPerMin; agg.possRaw += metrics.possessionChangesRawPerMin; agg.kd += metrics.knockdownsPerMin;
     agg.passes += metrics.passes; agg.passesDone += metrics.passesDone; agg.playTicks += st.playTicks;
     if (st.regScore[0] === 0 && st.regScore[1] === 0) agg.nil++;
@@ -413,15 +426,16 @@ function suiteMatches(R, S, o, L2) {
     `${agg.done}/${n} 끝남 · NaN ${counts.nan} · 경계 ${counts.bounds} · 끼임 ${counts.stuck} · 교착 ${counts.stall} · 유령 골 ${counts.ghost}`);
   if (!agg.done) return;
   const k = o.half / 120;
-  const T = M.targets;
-  metricLine(R, o, 'goalsPerMatch', agg.goals / agg.done, T.goalsPerMatch, k);
+  const T = M.targets; const G = M.goals;
+  metricLine(R, o, 'goalsPerMatch', agg.goals / agg.done, T.goalsPerMatch, k, G.goalsPerMatch);
+  if (seeds.length > 1) R.check('matches', 'goalsPerSeed', 'INFO', per.map((x) => Number(fmt(x.goals / (x.n || 1), 2))), null, '', `씨앗별 골 ${seeds.map((x, i) => `${x}: ${fmt(per[i].goals / (per[i].n || 1), 2)}`).join(' · ')}`);
   if (S.specialsIsFallback) R.check('matches', 'specialsPerTeam', 'SKIP', null, null, 'stub', `specialsPerTeam — 필살기가 대역(FallbackSpecials)이라 건너뜀`);
   else metricLine(R, o, 'specialsPerTeam', agg.specials / agg.done, T.specialsPerTeam, k);
   metricLine(R, o, 'possessionChangesPerMin', agg.poss / agg.done, T.possessionChangesPerMin, 1);
   { const raw = agg.possRaw / agg.done;   // 보조 지표 (FOOTBALL2 0.2): 판정하지 않고 기록만
     R.check('matches', 'possessionChangesRawPerMin', 'INFO', Number(fmt(raw, 3)), null, '', `possessionChangesRawPerMin ${fmt(raw, 2)} (보조 — 킥오프 · 드롭 포함, 판정 없음)`); }
-  metricLine(R, o, 'knockdownsPerMin', agg.kd / agg.done, T.knockdownsPerMin, 1);
-  metricLine(R, o, 'passCompletion', agg.passes > 0 ? agg.passesDone / agg.passes : 0, T.passCompletion, 1);
+  metricLine(R, o, 'knockdownsPerMin', agg.kd / agg.done, T.knockdownsPerMin, 1, G.knockdownsPerMin);
+  metricLine(R, o, 'passCompletion', agg.passes > 0 ? agg.passesDone / agg.passes : 0, T.passCompletion, 1, G.passCompletion);
   const nilRate = agg.nil / agg.done;
   R.check('matches', 'nilNil', nilRate > 0.25 ? 'WARN' : 'PASS', Number(fmt(nilRate, 3)), 0.25, '', `정규 시간 0 : 0 ${fmt(nilRate * 100, 1)}% (25% 이하)`);
   // 원형 덮기
@@ -1256,7 +1270,7 @@ async function main() {
   const S = buildSims(o);
   const R = makeReport(o);
   const t0 = process.hrtime.bigint();
-  process.stdout.write(`simtest  seed=${o.seed} matches=${o.matches} half=${o.half} suites=${o.suites.join(',')}  stub=${o.stub.length ? o.stub.join(',') : '-'}\n`);
+  process.stdout.write(`simtest  seed=${o.seeds ? o.seeds.join('/') : o.seed} matches=${o.matches} half=${o.half} suites=${o.suites.join(',')}  stub=${o.stub.length ? o.stub.join(',') : '-'}\n`);
   if (!o.stub.includes('ai') && S.aiIsFallback) R.note('ai 는 아직 첫날 자리 표시(FallbackAI)다');
   if (!o.stub.includes('specials') && S.specialsIsFallback) R.note('specials 는 아직 첫날 자리 표시(FallbackSpecials)다 — 원형 덮기 · specials suite 는 건너뛴다');
   const run = {

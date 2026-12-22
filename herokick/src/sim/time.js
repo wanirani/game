@@ -19,8 +19,9 @@ const SLOW_TAGS = { heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'g
 /**
  * requestSlow · clearSlow 의 tag 이름 전부 (match.time.slows[i].tag). 같은 tag 의 요청은 하나로 덮인다.
  * 'save' · 'edge' · 'aerial' · 'buzzer' 는 football-2 0단계 C 에서 이름만 만든 것 — S6(FEEL S5)이 건다.
- * FEEL 1.3: 한 슛에 예고 슬로 하나, 우선순위 aerial > save > edge.
- * 'flight'(필살 슛이 나는 동안) · 'defense'(필살 수비 성공) · 'shot'(퍼펙트 슛)은 PLAY3 C0 에서 이름만 만든 것 — SIM-2 · SIM-3 이 건다.
+ * FEEL 1.3 · PLAY3 2.6: 한 슛에 예고 슬로 하나(ball.shot.pre) — aerial > save > edge > shot, 먼저 걸린 것이 그 슛의 것이다.
+ * PLAY3 2.6 · 2.7: 'flight'(필살 슛이 나는 동안, specials/shot.js) · 'defense'(필살 수비가 닿은 틱, common.defenseSlow) · 'shot'(퍼펙트 슛, shoot.perfectSlow).
+ * 필살 슛이 나는 동안에는 heavy 를 걸지 않는다 — edge · save · aerial · shot 은 보통 슛에만 걸리므로 겹칠 수 없다.
  */
 export const SLOW_TAG = Object.freeze({
   heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'goal', launch: 'launch', prompt: 'prompt', dodge: 'dodge',
@@ -29,7 +30,7 @@ export const SLOW_TAG = Object.freeze({
 
 /** match.core.req 의 빈 모양 (createMatch · resetTime 이 쓴다). */
 export function emptyTimeRequests() {
-  return { hs: 0, local: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ball: 0, slows: [] };
+  return { hs: 0, hold: 0, local: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ball: 0, slows: [] };
 }
 
 export function requestHitStop(match, ticks, scope, ids) {
@@ -42,6 +43,11 @@ export function requestHitStop(match, ticks, scope, ids) {
     if (id === -1) req.ball = Math.max(req.ball, n);
     else if (id >= 0 && id < 10) req.local[id] = Math.max(req.local[id], n);
   }
+}
+
+/** 격돌의 결과를 멈춘 채 보여 준다 (PLAY3 2.7 resultStop): globalHitStopMax 를 넘을 수 있는 하나뿐인 전체 정지. */
+export function requestHold(match, ticks) {
+  match.core.req.hold = Math.max(match.core.req.hold, Math.round(ticks));
 }
 
 export function requestSlow(match, scale, ticks, tag, except = -1) {
@@ -83,8 +89,10 @@ export function applyFeel(match, cls, ctx = {}) {
   const def = FEEL.classes[cls];
   if (!def) return;
   const hs = feelHitStop(def, ctx.mag);
+  // 필살 슛이 나는 동안의 다른 타격은 그 선수들만 멈춘다: 공이 섰다 갔다 하지 않게 (PLAY3 2.7). 발사 자체는 ctx.ball 이 참이다
+  const flying = match.ball.mode === 'special' && match.ball.sp && match.ball.sp.stage === 'fly' && !ctx.ball;
   if (hs > 0) {
-    if (def.scope === 'global') requestHitStop(match, hs, 'global');
+    if (def.scope === 'global' && !flying) requestHitStop(match, hs, 'global');
     else {
       const ids = [];
       if (ctx.attacker != null && ctx.attacker >= 0) ids.push(ctx.attacker);
@@ -100,6 +108,7 @@ export function applyFeel(match, cls, ctx = {}) {
   const sm = def.slowmo;
   if (!tag || !sm) return;
   if (tag === 'heavy') {
+    if (match.ball.mode === 'special') return;
     if (sm.onlyIfCarrier && !ctx.hadBall) return;
     if (match.time.heavySlowCd > 0) return;
     match.time.heavySlowCd = FEEL.slowmoCooldownTicks;
@@ -186,8 +195,8 @@ export function stepTime(match) {
 export function finalizeTime(match) {
   const req = match.core.req;
   const time = match.time;
-  if (req.hs > 0 && !(match.cfg.headless && match.phase !== 'play')) {
-    time.hitStop = Math.min(FEEL.globalHitStopMax, Math.max(time.hitStop, req.hs));
+  if ((req.hs > 0 || req.hold > 0) && !(match.cfg.headless && match.phase !== 'play')) {
+    time.hitStop = Math.max(req.hold, Math.min(FEEL.globalHitStopMax, Math.max(time.hitStop, req.hs)));
   }
   for (let i = 0; i < 10; i++) {
     if (req.local[i] > 0) { const p = match.players[i]; p.hitStop = Math.max(p.hitStop, req.local[i]); req.local[i] = 0; }
@@ -197,7 +206,7 @@ export function finalizeTime(match) {
     const i = time.slows.findIndex((o) => o.tag === s.tag);
     if (i >= 0) time.slows[i] = s; else time.slows.push(s);
   }
-  req.hs = 0; req.ball = 0; req.slows = [];
+  req.hs = 0; req.hold = 0; req.ball = 0; req.slows = [];
 }
 
 /** 킥오프 정렬이 끝나는 틱 (4.1절): 시간을 맞춰 놓는다. */

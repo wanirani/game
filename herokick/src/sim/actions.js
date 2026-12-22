@@ -17,16 +17,16 @@ import { clamp, wrapAngle, crossed } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit, modsOf } from './events.js';
 import { setState, canAct, addKi, stagger, isHittable } from './players.js';
-import { ballGive, ballKick, ballRadius, simulateLaunch, ballCushion, ballLanding, ballDrag, massScale } from './physics.js';
+import { ballGive, ballKick, ballRadius, simulateLaunch, ballCushion, ballLanding, ballDrag, massScale, predictPath } from './physics.js';
 import { pitchOf, pitchHazard } from './hazards.js';
 import { applyFeel } from './time.js';
 import { strikeDef } from './combat.js';
 import { keeperStep, keeperCapture, releaseKeeperKick } from './keeper.js';
 import { onHumanPass, modeOf } from './switching.js';
-import { startShotCharge, startShotKick, releaseShot, aftertouch, aerialMeet, mateCross, armPoint, dropLateAerial, disarm, armedStep, armSteer, aerialNear, startAerial, tickCharge, tickAerial } from './shoot.js';
+import { startShotCharge, startShotKick, releaseShot, aftertouch, aerialMeet, mateCross, armable, dropLateAerial, disarm, armedStep, armSteer, aerialNear, startAerial, tickCharge, tickAerial } from './shoot.js';
 import { dirOf, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, aimLatched, spendStamina, footFor, drive, hold, setVel, toFree } from './acthelp.js';
 
-export { solveShot, forceShot, aerialTiming, crossArmable } from './shoot.js';
+export { solveShot, forceShot, aerialTiming, crossArmable, crossArrive } from './shoot.js';
 
 const PL = BALANCE.player;
 const PS = BALANCE.pass;
@@ -44,7 +44,7 @@ const IC = TR.intercept;
 const MT = TR.meet;
 const FT = TR.firstTouch;
 const L = F.halfLength;
-// 계약과 다름: GDD 6.3 은 원터치 슛의 세기를 정하지 않았다. 충전 0.5(24틱, "낮고 빠른 슛")로 둔다 —
+// 계약과 다름: GDD 6.3 은 원터치 슛의 세기를 정하지 않았다. 충전 0.5(chargeMaxTicks 의 절반, "낮고 빠른 슛")로 둔다 —
 // 충전 없이 최고 속도가 나오는 것은 발리 · 오버헤드뿐이라는 GDD 6.7 을 지킨다.
 const PASS_AIM_GAP = 4; // passAim 을 다시 낼 때의 최소 간격(틱)
 const ONE_TWO_TICKS = 120; // 원투 사건의 창(틱): 동료가 내 패스를 받은 뒤 2초 (FEEL 1.6)
@@ -502,7 +502,7 @@ function crossPoint(p, xp, zs) {
 /**
  * 길게 누른 패스가 크로스인가 (§3.3 의 1번). 맞으면 { q, zone, tx, tz } (q = 상자 안의 받는 동료 또는 null), 아니면 null.
  * AI(passTo)는 받는 동료가 상자 안일 때만. 사람은 스틱이 상자 가운데 쪽 ±aimCone 이거나 고른 동료가 상자 안일 때 —
- * 단 스틱이 상자 밖 동료를 똑바로(±snapAngle) 가리키면 그 동료에게 보통 긴 패스.
+ * 단 스틱이 상자 밖 동료를 똑바로(±snapAngle) 가리키면 그 동료에게 보통 긴 패스. 사람의 받는 동료는 bestCross 가 고른다.
  */
 function crossPlan(match, p, aim) {
   if (!inCrossZone(p)) return null;
@@ -514,13 +514,19 @@ function crossPlan(match, p, aim) {
   const c = crossPoint(p, CR.boxCentre.x, CR.boxCentre.z);
   const toBox = yawOf(c.x - p.x, c.z - p.z);
   const off = wrapAngle(yawOf(a.x, a.z) - toBox);
+  // PLAY3 2.5: 상자 안에 서 있는 동료가 있으면 스틱이 터치라인을 따라가도 크로스 (상자 밖 동료를 똑바로 가리킬 때만 아래의 긴 패스)
+  const at = !qIn && q && Math.abs(wrapAngle(yawOf(q.x - p.x, q.z - p.z) - yawOf(a.x, a.z))) <= PT.snapAngle;
+  const human = p.ctrl >= 0;
+  const h = human ? bestCross(match, p) : null;
+  const to = h ? h.q : qIn ? q : null;
+  if (human && !at && mateInBox(match, p)) return { q: to, off };
   // FOOTBALL2 2.10 의 4번: 크로스 구역에서 길게 누르고 스틱이 골문 쪽 ±goalCone 안이면 언제나 크로스 (줄에 선 동료에게 땅볼 스루가 나가지 않는다)
-  if (aim && aim.stick && Math.abs(wrapAngle(yawOf(a.x, a.z) - yawOf(L * dirOf(p.team) - p.x, -p.z))) <= CR.goalCone) return { q: qIn ? q : null, off };
+  if (aim && aim.stick && Math.abs(wrapAngle(yawOf(a.x, a.z) - yawOf(L * dirOf(p.team) - p.x, -p.z))) <= CR.goalCone) return { q: to, off };
   if (!qIn) {
     if (Math.abs(off) > CR.aimCone) return null;
-    if (q && Math.abs(wrapAngle(yawOf(q.x - p.x, q.z - p.z) - yawOf(a.x, a.z))) <= PT.snapAngle) return null;
+    if (at) return null;
   }
-  return { q: qIn ? q : null, off };
+  return { q: to, off };
 }
 
 /** 받는 동료가 없을 때의 떨어지는 구역: 스틱 (상자 가운데 방향 기준 골라인 쪽 = 가까운 골대, 반대 = 페널티 지점), 중립이면 빈 구역. */
@@ -568,12 +574,81 @@ function oppReachTime(match, team, x, z) {
 
 const CROSS_ZONES = ['near', 'far', 'spot'];
 
+/** 서 있는 필드 동료인가 (나갔거나 쓰러지거나 떠 있거나 일어나는 중이면 아니다). */
+function standingMate(p, q) {
+  return q.team === p.team && q.id !== p.id && !q.isGK && q.state !== 'out' && q.state !== 'down' && q.state !== 'getup' && q.state !== 'launched';
+}
+
+/** 상자 안에 서 있는 동료가 있는가: 사람은 스틱이 터치라인을 따라가고 있어도 크로스가 된다 (PLAY3 2.5). */
+export function mateInBox(match, p) {
+  for (const q of match.players) if (standingMate(p, q) && inBoxArea(q)) return true;
+  return false;
+}
+
+/**
+ * 사람의 크로스 (PLAY3 2.5, 부록 B.2): 받을 동료와 떨어질 자리를 함께 고른다. 후보 = 서 있는 필드 동료 × (그가 달려가는 자리 · 가까운 골대 · 먼 골대 · 페널티 지점).
+ * 동료가 공보다 먼저, 상대보다 먼저 닿는 여유가 가장 큰 짝 { q, x, z }. 제때 닿을 짝이 하나도 없으면 null (그때만 옛 구역 규칙).
+ */
+export function bestCross(match, p) {
+  const b = match.ball;
+  const P = CR.pick; const H = CR.human.best;
+  const g = Math.sqrt(BALANCE.ball.gravityStd / Math.max(1, pitchOf(match).gravity));
+  const gx = L * dirOf(p.team);
+  let best = null; let bestS = -Infinity;
+  for (const q of match.players) {
+    if (!standingMate(p, q)) continue;
+    for (let k = -1; k < CROSS_ZONES.length; k++) {
+      let c;
+      if (k < 0) c = clampCross(p, q.x + q.vx * H.lead, q.z + q.vz * H.lead);
+      else { const t = CR.targets[CROSS_ZONES[k]]; const w = crossPoint(p, t.x, t.z); c = clampCross(p, w.x, w.z); }
+      const d = Math.hypot(c.x - b.x, c.z - b.z);
+      if (d < H.minDist) continue;
+      const T = clamp(CR.flight.base + CR.flight.perM * d, CR.flight.min, CR.flight.max) * g;
+      const tq = Math.max(0, Math.hypot(q.x - c.x, q.z - c.z) - P.headReach) / Math.max(1, q.d.runSpeed) + H.react;
+      if (tq > T + H.late) continue;
+      const td = oppReachTime(match, p.team, c.x, c.z) + H.oppReact;
+      const sc = Math.min(T - tq + P.ballSlack, td - tq, H.cap) - H.farCost * Math.max(0, Math.hypot(gx - c.x, c.z) - H.farFrom);
+      if (sc > bestS + 1e-9) { bestS = sc; best = { q, x: c.x, z: c.z }; }
+    }
+  }
+  return best;
+}
+
+const AIR_PATH = [];
+const AIR_KEY = { match: null, tick: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, n: 0 };
+
+/**
+ * 날아오는 크로스를 p 가 만날 자리 (PLAY3 2.5): 내려오는 공이 머리 높이(human.meet.yMax) 아래로 온 뒤, 뛰어가서 spare 틱 먼저 닿는 첫 자리.
+ * 그런 자리가 없으면 가장 덜 늦는 자리. { t(틱), x, y, z } 또는 null (공이 이미 땅에 가깝다).
+ */
+export function airMeet(match, p) {
+  const b = match.ball; const M = CR.human.meet; const K = AIR_KEY;
+  if (!(K.match === match && K.tick === match.simTick && K.x === b.x && K.y === b.y && K.z === b.z && K.vx === b.vx && K.vy === b.vy && K.vz === b.vz)) {
+    K.match = match; K.tick = match.simTick; K.x = b.x; K.y = b.y; K.z = b.z; K.vx = b.vx; K.vy = b.vy; K.vz = b.vz;
+    K.n = predictPath(match, M.ticks, 2, AIR_PATH);
+  }
+  let best = null; let bestL = Infinity; let falling = b.vy <= 0; let py = b.y;
+  for (let k = 0; k < K.n; k++) {
+    const q = AIR_PATH[k];
+    if (q.y < py) falling = true;
+    py = q.y;
+    if (!falling || q.y > M.yMax) continue;
+    if (q.y < M.yMin) break;
+    const late = (Math.max(0, Math.hypot(q.x - p.x, q.z - p.z) - M.slack) / p.d.sprintSpeed) * 60 + M.spare - q.t;
+    if (late < bestL) { bestL = late; best = q; }
+    if (late <= 0) break;
+  }
+  return best ? { t: best.t, x: best.x, y: best.y, z: best.z } : null;
+}
+
 /**
  * 크로스의 떨어지는 점 (차는 틱의 계산). 받는 동료가 있으면 그의 달리는 자리(사람이 조종을 넘겨받으면 거의 멈추므로 짧은 앞섬)와
  * 세 구역 가운데 "동료가 공보다 먼저, 상대보다 먼저" 닿는 여유가 가장 큰 곳 (§3.5 의 1번에 수비를 넣었다).
  */
 function crossTarget(match, p, a) {
   const b = match.ball;
+  // 사람: 차는 틱의 자리로 받을 동료와 자리를 다시 함께 고른다 (PLAY3 2.5)
+  if (a.human) { const c = bestCross(match, p); if (c) { a.to = c.q.id; return c; } }
   if (a.to >= 0) {
     const q = match.players[a.to];
     const P = CR.pick;
@@ -1173,7 +1248,7 @@ function startFromFree(match, p) {
     const meet = nearLock(match, match.ball) & (1 << p.id) ? null : aerialMeet(match, p);
     if (meet) { const shoot = buf.b > 0; buf.a = 0; buf.b = 0; disarm(pl); startAerial(match, p, meet, shoot); return; }
     // 날아오는 동료 크로스: 미리 누른 A · B 는 "준비" (GAMEPLAY_SPEC §3.6)
-    if (mateCross(match, p) && armPoint(match, p)) {
+    if (mateCross(match, p) && armable(match, p)) {
       pl.aerArm = buf.b > 0 ? 'b' : 'a'; pl.aerArmT = match.simTick; pl.aerX = p.x; pl.aerZ = p.z; pl.aerOff = false;
       buf.a = 0; buf.b = 0;
       return;
@@ -1253,14 +1328,13 @@ function meetPoint(match, p) {
  *   기억한 방향(조종을 받은 틱에 누르고 있던 스틱) ±sameDeg 는 "아직 놓지 않은 방향" — 도움이 전부 이끈다.
  *   벗어난 방향을 newTicks 틱 누르면: 만날 자리 쪽이면 그대로 돕고, 아니면 스틱을 sideMix 만큼 섞고, 등진 채 outTicks 틱이면 도움을 끈다.
  * match.cfg.options.recvAssist: 'full' 위 규칙 · 'soft' 새 방향을 newTicks 틱 누르면 바로 끔 · 'off' 도움 없음.
- * 단추(원터치 · 슛 · 회피)는 언제나 startFromFree 가 먼저 듣는다. 크로스는 준비(armSteer)가 다가간다 — 공중 만남 자리는 SIM-2 (2.5).
+ * 단추(원터치 · 슛 · 회피)는 언제나 startFromFree 가 먼저 듣는다. 크로스는 공중 만남 자리(airMeet)로 달려간다 (2.5).
  */
 function receiveSteer(match, p) {
   const opt = match.cfg.options.recvAssist;
   const b = match.ball;
   const pass = b.pass;
   if (opt === 'off' || p.ctrl < 0 || b.mode !== 'free' || !pass || pass.to !== p.id || pass.from < 0 || match.players[pass.from].team !== p.team) return false;
-  if (pass.kind === 'cross') return false;
   const pl = match.core.pl[p.id];
   const s = stickOf(p);
   if (pl.assistTick !== pass.tick || pl.rvC !== p.ctrl) {
@@ -1270,7 +1344,9 @@ function receiveSteer(match, p) {
   if (pl.assistOff) return false;
   if (b.vx * b.vx + b.vz * b.vz < 0.25) return false;
   const air = !b.grounded && b.y > TR.footMaxY;
-  if (air && ballLanding(match, SIM)) { MEET.x = SIM.x; MEET.z = SIM.z; } else meetPoint(match, p);
+  const head = pass.kind === 'cross' && !b.grounded ? airMeet(match, p) : null;
+  if (head) { MEET.x = head.x; MEET.z = head.z; }
+  else if (air && ballLanding(match, SIM)) { MEET.x = SIM.x; MEET.z = SIM.z; } else meetPoint(match, p);
   const dx = MEET.x - p.x; const dz = MEET.z - p.z;
   const d = Math.hypot(dx, dz);
   let w = 0;
@@ -1290,7 +1366,7 @@ function receiveSteer(match, p) {
   if (pl.assist >= RV.maxStep) return false;
   const k = d > 1e-3 ? Math.min(1, (d * MT.gain) / p.d.runSpeed) / d : 0;
   p.cmd.mx = dx * k * (1 - w) + s.x * w; p.cmd.mz = dz * k * (1 - w) + s.z * w;
-  if (air && d > PS.lob.human.sprintFrom) p.cmd.sprint = true;
+  if (air && d > (head ? CR.human.meet.sprintFrom : PS.lob.human.sprintFrom)) p.cmd.sprint = true;
   pl.assist += (p.speed * p.ts) / 60;
   pl.rvT = match.simTick; pl.rvTX = MEET.x; pl.rvTZ = MEET.z;          // hint.rv 가 읽는다
   return true;
@@ -1727,6 +1803,8 @@ function bodies(match) {
   for (const p of match.players) {
     const s = p.state;
     if (s === 'out' || s === 'down' || s === 'getup' || s === 'launched') continue;
+    // 머리 · 발을 대러 뛰어오른 선수의 몸은 접촉 틱 전까지 그 공을 막지 않는다 (PLAY3 2.5) — 제 몸에 먼저 맞아 헤딩이 사라지지 않게
+    if (s === 'aerial' && p.act && !p.act.done) continue;
     if (lock & (1 << p.id)) continue;
     if (p.id === b.lastTouch && p.reacq > 0) continue;
     if (b.y > p.y + PL.height + r || b.y < p.y - r) continue;

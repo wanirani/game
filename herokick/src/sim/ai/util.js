@@ -8,6 +8,7 @@ import { BALANCE, statLerp } from '../../data/index.js';
 import { rand } from '../../core/rng.js';
 import { clamp } from '../../core/math.js';
 import { pitchOf } from '../hazards.js';
+import { ballDrag } from '../physics.js';
 import { modsOf } from '../events.js';
 
 export const F = BALANCE.field;
@@ -146,6 +147,8 @@ export function press(p, btn, ticks) {
 /** 예약된 누름을 이번 틱의 cmd 에 싣는다 (thinkAI 의 끝). */
 export function driveButtons(p) {
   const ai = p.ai;
+  // 사람이 쓴 필살 수비의 목표가 된 동안(specials/defense.js 가 건다)에는 패스로 달아나지 못한다 (PLAY3 2.8)
+  if (ai.daze > 0) { ai.daze -= 1; if (p.hasBall && ai.btn === 'a') ai.hold = 0; }
   if (ai.hold > 0) {
     p.cmd[ai.btn] = true;
     // 공 없이 A 를 누르는 첫 틱: sim 은 "스프린트 + A" 를 어깨치기로 읽는다 (GAMEPLAY_SPEC §4.3). 달리던 김에 타격 · 헤딩 패스가
@@ -343,7 +346,7 @@ export function predictCheap(match) {
   const b = match.ball;
   const pitch = pitchOf(match);
   const g = pitch.gravity;
-  const mu = pitch.ballFriction + BALANCE.pass.ground.dragDecel * (pitch.airDrag / BALANCE.ball.airDragStd);
+  const mu = pitch.ballFriction + BALANCE.pass.ground.dragDecel * (ballDrag(match) / BALANCE.ball.airDragStd);
   const r = BALANCE.ball.radius * (b.scale || 1);
   let x = b.x; let y = b.y; let z = b.z;
   let vx = b.vx; let vy = b.vy; let vz = b.vz;

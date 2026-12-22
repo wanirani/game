@@ -10,7 +10,7 @@ import { rand } from '../../core/rng.js';
 import { emit } from '../events.js';
 import { stagger, setState, refreshInv } from '../players.js';
 import { ballGive, ballFree } from '../physics.js';
-import { SP, finish, specialHit, endEnt, impact } from './common.js';
+import { SP, finish, specialHit, endEnt, impact, dutyOf, decide } from './common.js';
 
 const DU = SP.duel;
 const DR = SP.dribble;
@@ -70,10 +70,16 @@ export function resolveDuel(match, A, D, wall) {
     finish(match, A, defArch === 'wall' ? 'blocked' : 'duel', atk.x, 1, atk.z);
     stagger(match, atk, { ticks, kx: -fx * 2, kz: -fz * 2, by: def.id, sub: 'heavy', from: 'front' });
     if (D) impact(match, D, 'player', [atk.id], atk.x, 1, atk.z, D.power);
+    const d = wall ? dutyOf(match, wall.id) : null;
+    if (d) d.data.vic = atk.id;                          // 방벽이 돌파를 멈췄다: 우리 공이 되면 steal, 아니면 block
     return 'def';
   }
   // 돌파 승
-  if (wall) endEnt(match, wall.id, 'broken');
+  if (wall) {
+    const d = dutyOf(match, wall.id);
+    if (d) decide(match, d, 'miss', false, -1, wall.x, 1, wall.z);
+    endEnt(match, wall.id, 'broken');
+  }
   if (A.arch === 'dash') A.data.cut = (A.data.cut || 0) + DU.dashCutTicks;
   impact(match, A, wall ? 'wall' : 'player', wall ? [] : [def.id], wall ? atk.x : def.x, 1, wall ? atk.z : def.z, A.power);
   if (D) {

@@ -177,17 +177,19 @@ export const BALANCE_AI = {
   special: {
     // 컷인 정지(틱). first = 그 경기에서 처음, repeat = 두 번째부터. 설정 '짧게' = short, '끔' = off.
     cutin: {
-      shot: { first: 54, repeat: 30 },
-      dribble: { first: 36, repeat: 20 },
-      defense: { first: 36, repeat: 20 },
-      save: { first: 42, repeat: 24 },
-      ultimate: { first: 132, repeat: 72 },
+      shot: { first: 54, repeat: 24 },
+      dribble: { first: 24, repeat: 14 },
+      defense: { first: 24, repeat: 14 },
+      save: { first: 30, repeat: 18 },
+      ultimate: { first: 120, repeat: 60 },
       short: 20,
       off: 6,
     },
     // 필살 슛의 비행 (PLAY3 2.7): cap = 빠르기 상한 m/s, scale[설정 flightSlow] = 골라인 fastFrom m 앞까지의 세계 빠르기,
-    // hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱, resultStop · resultShow = 결과를 멈춘 채 · 움직이며 보여 주는 실제 틱
-    flight: { cap: 34, scale: { long: 0.32, normal: 0.4, short: 0.6 }, fastFrom: 5, hidden: 12, riseTicks: 40, resultStop: 18, resultShow: 18 },
+    // hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱, graze = 스친 상대만 멈추는 틱(전체는 멈추지 않는다),
+    // resultStop · resultShow = 결과를 멈춘 채 · 움직이며 보여 주는 실제 틱
+    flight: { cap: 34, scale: { long: 0.32, normal: 0.4, short: 0.6 }, fastFrom: 5, hidden: 12, riseTicks: 40, graze: 6, resultStop: 18, resultShow: 18,
+      perfectSave: { scale: 0.35, ticks: 18 } }, // 완벽한 필살 세이브의 결과 뒤 느린 화면
     slowGap: 300, // 'defense' · 'shot' 느린 화면은 저마다 이 틱에 한 번만 (PLAY3 2.7)
     // 컴퓨터 팀의 필살 수비 간격 (PLAY3 2.8, 상대가 사람 팀일 때): 난이도별 초에 한 번. 사람이 공을 받은 지 freshTicks 틱이 안 되었으면 쓰지 않는다
     ai: { defCap: { easy: 35, normal: 25, hard: 20, legend: 15 }, freshTicks: 45 },
@@ -221,7 +223,7 @@ export const BALANCE_AI = {
         hitRadius: 0.45, poise: 40, powerLossPerHit: 10, readFactor: 1.0,
       },
       drop: {
-        windup: 24, riseTicks: 30, hangTicks: 8,
+        windup: 24, hangTicks: 8, // 오르는 틱은 flight.riseTicks
         apexBase: 9, apexPerPower: 0.03, apexAt: 0.45,
         diveSpeedBase: 40, diveSpeedPerPower: 0.12, targetY: 0.5,
         powerBonus: 6, impactRadius: 2.5, impactPoise: 50, wallBlockDist: 2.5,
@@ -238,7 +240,7 @@ export const BALANCE_AI = {
       },
       zigzag: {
         windup: 18, segments: 4, speedBase: 44, speedPerPower: 0.1,
-        ampFactor: 0.16, ampMin: 2.0, ampMax: 4.5, pauseTicks: 4, y: 1.0,
+        ampFactor: 0.16, ampMin: 2.0, ampMax: 4.5, pauseTicks: 0, y: 1.0,
         hitRadius: 0.7, stunTicks: 40, poise: 30, powerLossPerHit: 3, interceptLoss: 15, readFactor: 0.9,
       },
       giant: {
@@ -247,7 +249,7 @@ export const BALANCE_AI = {
         strikeLoss: { jab: 4, hook: 5, roundhouse: 8, slide: 8, barge: 6 }, specialLossFactor: 0.4,
       },
       vanish: {
-        windup: 20, visibleFrac: 0.3, visibleMin: 4.0, speedA: 30, fadeTicks: 10, hiddenTicks: 24,
+        windup: 20, visibleFrac: 0.3, visibleMin: 4.0, speedA: 30, fadeTicks: 10, // 숨는 틱은 flight.hidden
         minAimZ: 1.2, fakeZ: 2.0, reappearDist: 5.5, reappearZFactor: 0.5, speedBBase: 38, speedBPerPower: 0.1,
         hitRadius: 0.4, powerLossPerHit: 10, readFactor: 0.7,
       },
@@ -273,28 +275,36 @@ export const BALANCE_AI = {
         windup: 8, count: 2, spread: 0.6109, ticks: 90, speedScale: 1.15, recovery: 4, whiffPenaltyTicks: 20,
       },
     },
-    // range = 공 가진 상대가 이 거리(m) 안에 있어야 쓴다 (PLAY3 2.8). pull 의 range 는 전부터 있던 끌어당기는 거리와 같은 값이다
+    // 필살 수비 (PLAY3 2.8). range = 공 가진 상대가 이 거리(m) 안에 있어야 쓴다 — 없으면 기력을 쓰지 않고 거절한다.
+    //   아무 데나 눌러도 되게: 사람의 스틱이 상대 쪽에서 stickArc 넘게 벗어났을 때만 스틱을 따른다.
+    //   takeDist = 끌려온 공을 시전자가 갖는 거리, slow = 성공한 틱의 느린 화면(태그 'defense', slowGap 틱에 한 번),
+    //   daze = 컴퓨터인 상대가 필살기가 닿을 때까지 패스 단추를 누르지 못하는 덤 틱 (준비 + 발동 뒤)
     defense: {
+      stickArc: 1.7453, takeDist: 1.4, slow: { scale: 0.35, ticks: 16 }, daze: { pull: 24, wall: 30, extra: 6 },
       shock: {
-        range: 10, windup: 14, active: 6, recovery: 18, radius: 4.5, expandPerTick: 0.75,
+        range: 10, windup: 16, active: 6, recovery: 18, radius: 4.5, approach: 20, approachTo: 2, expandPerTick: 0.75,
         poise: 100, launchUp: 5.5, launchOut: 4.0, airborneImmuneY: 0.6, ballHomeSpeed: 14,
       },
       rush: {
-        range: 10, windup: 8, active: 24, recovery: 16, hitRecovery: 6, speed: 20, hitRadius: 1.1, aimArc: 0.5236,
+        range: 10, windup: 12, active: 24, recovery: 16, hitRecovery: 6, speed: 20, hitRadius: 1.1, aimArc: 0.5236,
         poiseCarrier: 100, poiseOther: 60, knockback: 6.0,
       },
       pull: {
-        windup: 12, active: 36, recovery: 14, range: 12, halfAngle: 0.4363,
-        carrierHoldTicks: 12, powerMargin: 3, carrierSlowScale: 0.5,
+        windup: 14, active: 36, recovery: 14, range: 12, halfAngle: 0.4363,
+        carrierHoldTicks: 12, carrierSlowScale: 0.5,
         ballAccel: 30, ballMaxSpeed: 18, playerDragSpeed: 5, endStaggerRadius: 2.0, endStaggerTicks: 30,
         shotSlowScale: 0.7, specialShotLoss: 8,
       },
       wall: {
-        range: 11, windup: 10, recovery: 12, distance: 3.0, width: 7.0, height: 3.2, thickness: 0.6, ticks: 150,
+        range: 11, windup: 14, recovery: 12, distance: 3.0, width: 7.0, height: 3.2, thickness: 0.6, ticks: 150,
         ballRestitution: 0.5, shotLossFactor: 0.5,
+        // 상대의 앞길에 선다: ahead 초 뒤의 자리에서 진행 방향으로 lead m (느리면 시전자 쪽), 상대 쪽으로 advSpeed m/s 로 advMax m 다가간다.
+        // 닿은 상대는 쓰러지고(downTicks) 공은 시전자 쪽으로 ballSpeed m/s. missTicks 안에 아무 일도 없으면 빗나감
+        // 필살 슛이 준비 · 비행 중이면 그 길 위, 시전자에게 가까운 자리(공에서 shotGap m 넘게)에 선다
+        ahead: 0.1, lead: 2.0, shotGap: 3, minSpeed: 2, advSpeed: 7, advMax: 3.5, ballSpeed: 14, ballUp: 1.5, downTicks: 60, reacqTicks: 60, missTicks: 80,
       },
       freeze: {
-        range: 11, windup: 12, recovery: 14, radius: 3.5, ahead: 5.0, autoAimRange: 9, autoAimArc: 0.6981,
+        range: 11, windup: 14, recovery: 14, radius: 3.5, ahead: 5.0, autoAimRange: 11, autoAimArc: 0.6981, // 겨냥 거리 = range: 받아들인 필살기가 닿지 않는 일이 없게
         bindTicks: 90, bindMinTicks: 45, mashCutTicks: 4, fieldTicks: 60, fieldMoveScale: 0.5,
       },
     },
@@ -308,7 +318,7 @@ export const BALANCE_AI = {
     // 발동 동작(BRIEF 5.1 의 2박자). lead = 화면에서 걸리는 실제 틱(0.6–1.2초), at = 차는 점 [왼쪽+ · 위 · 앞] m,
     // advance = 선수가 나아가는 거리 m, pre = 앞 동작이 차지하는 비율, pop = 공 띄우기 모양 (ARCHITECTURE 14.5)
     choreo: {
-      ultPre: 48, // 궁극기: 발동 동작 앞에 붙는 소환 준비의 실제 틱
+      ultPre: 24, // 궁극기: 발동 동작 앞에 붙는 소환 준비의 실제 틱
       launch: {
         overhead: { lead: 42, at: [0.32, 2.02, -0.28], advance: 0, pre: 0, pop: 'lob' },
         volley: { lead: 42, at: [-0.45, 1.5, 0.65], advance: 0, pre: 0, pop: 'lob' },
@@ -329,7 +339,7 @@ export const BALANCE_AI = {
     },
     // 격돌: Δ = S - G
     clash: {
-      goalFrom: -8, goalSpan: 28, // pGoal  = clamp((Δ - goalFrom) / goalSpan, 0, 1)
+      goalFrom: -3, goalSpan: 28, // pGoal  = clamp((Δ - goalFrom) / goalSpan, 0, 1)
       catchFrom: -2, catchSpan: 18, // pCatch = clamp((catchFrom - Δ) / catchSpan, 0, 1);  pParry = 나머지
       struggleTicks: 60, // 필살 슛 대 필살 세이브: 연타 격돌 시간
       quickTicks: 20, // 골키퍼가 필살기 없이 버틸 때의 짧은 정지
@@ -342,8 +352,13 @@ export const BALANCE_AI = {
     gkPrompt: {
       // 사람 팀 골키퍼의 필살 세이브: 타이밍 버튼
       minWindowTicks: 36, slowScale: 0.5, slowLastTicks: 30,
-      perfectTicks: 3, goodTicks: 8, okTicks: 14,
-      bonus: { perfect: 12, good: 5, ok: 0, miss: -10 },
+      perfectTicks: 5, goodTicks: 10, okTicks: 16,
+      bonus: { perfect: 14, good: 9, ok: 4, miss: -4 },
+      // 누를 때 (PLAY3 2.8): 공이 골키퍼 앞 reach m 의 면에 닿는 틱. 필살 슛은 화면에서 공이 커 보이므로 early 틱 앞당긴다.
+      // 남은 틱이 lock 이하면 고정한다 (고리가 다시 커지지 않게)
+      reach: 1.5, early: 8, lock: 4,
+      // 사람이 누르지 않으면 골키퍼가 판정면 eta 틱 앞에서 'ok' 등급으로 스스로 막는 확률 (기력이 있을 때, 상대 난이도별)
+      auto: { easy: 0.6, normal: 0.35, hard: 0.15, legend: 0, eta: 3 },
       splitRead: { perfect: 1.0, good: 0.6 }, // split 에서 진짜를 고를 확률
       dangerIconSpeed: 20, dangerIconTicks: 30, // 일반 슛에도 필살 세이브를 쓸 수 있는 경고 표시
     },

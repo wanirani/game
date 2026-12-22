@@ -222,6 +222,7 @@ function swRun({ autoSwitch, seeds, ticks, press = 0, team = 0, mode, practice }
         }
       }
       const ctrlBefore = T.ctrl;   // 받을 동료가 있는 패스는 찬 틱에 조종이 넘어간다 — 사람 패스는 그 틱 앞의 조종 선수로 센다 (p-possession-pass)
+      const st0 = m.players.map((q) => q.state);   // 누른 순간의 상태: 넘어간 바로 그 틱에 맞아 쓰러진 선수는 고르기의 잘못이 아니다
       real.step(m, [cmd]);
       schemaErrors(m, S.schema);
       for (const ev of m.events) {
@@ -250,8 +251,7 @@ function swRun({ autoSwitch, seeds, ticks, press = 0, team = 0, mode, practice }
         if (curRank1) S.pressFromBest++;
         else { S.pressImprove++; if (T.ctrl !== before && dNew > dOld + 0.5 && newT > curT) S.pressFar++; }
         const q = m.players[T.ctrl];
-        if (q.isGK || q.state === 'down' || q.state === 'getup' || q.state === 'launched') S.pressBad++;
-
+        if (q.isGK || st0[q.id] === 'down' || st0[q.id] === 'getup' || st0[q.id] === 'launched') S.pressBad++;
       }
       if (m.phase !== 'play' || m.cine || T.ctrl < 0) continue;
       S.ticks++;
@@ -991,7 +991,7 @@ function sgGauge(R) {
   const w0 = width(false); const w1 = width(true);
   R.check('SG3', `압박(상대 ${SHB.sweet.pressRadius} m 안)에서 모으기 시작하면 창 폭 −${SHB.sweet.pressCut}`, w0 - w1 === SHB.sweet.pressCut, `폭 ${w0} → ${w1} 틱 (슛 5)`);
   // SG4 정면 스틱 = 골키퍼 반대쪽
-  const aim = (gkZ) => { const r = runSeq(idle, shotScene(idle, { d: 18, gkZ }), hb(30, { mx: 1 })); const s = evOf(r, 'shot'); return s ? s.tz : NaN; };
+  const aim = (gkZ) => { const r = runSeq(idle, shotScene(idle, { d: 18, gkZ }), hb(SHB.bands.halfTo - 3, { mx: 1 })); const s = evOf(r, 'shot'); return s ? s.tz : NaN; };
   const a1 = aim(0.8); const a2 = aim(-0.8);
   R.check('SG4', `정면 스틱의 조준 = 골키퍼 반대쪽 ±${SHB.aim.autoSide}`, Math.abs(a1 + SHB.aim.autoSide) < 1e-6 && Math.abs(a2 - SHB.aim.autoSide) < 1e-6, `골키퍼 +0.8 → 겨냥 z ${f2(a1)} · 골키퍼 −0.8 → ${f2(a2)}`);
   // SG5 일반 슛은 옆 애프터터치 0 — 찬 뒤 스틱을 공이 가는 방향의 옆(수직)으로 끝까지 민다: 옆 회전(wy)은 그대로, 길도 그대로
@@ -1331,10 +1331,11 @@ function kbFootball(R) {
   }
   // F5 슛: 모았다 떼기 · 임팩트 = 강슛
   {
-    const a = evOf(runSeq(idle, shotScene(idle, { d: 18, scheme: 'football' }), hb(25 - off)), 'shot');
+    const tHalf = SHB.bands.halfTo - 3;                               // 노랑 칸(반 단계)의 끝 무렵 — 게이지의 틱은 BALANCE 에서 읽는다 (PLAY3 3.3)
+    const a = evOf(runSeq(idle, shotScene(idle, { d: 18, scheme: 'football' }), hb(tHalf - off)), 'shot');
     const b = evOf(runSeq(idle, shotScene(idle, { d: 18, scheme: 'football' }), hb(centre - off)), 'shot');
     R.check('KB-F5', '공격: 슛 단추 — 모았다 떼면 슛(노랑 칸 = 깔아차기), 창에서 떼면 퍼펙트(18 m = 무회전)', !!a && a.style === 'low' && a.band === 'half' && !!b && b.grade === 'perfect' && b.style === 'knuckle',
-      `25틱: ${a ? `${a.style}/${a.band}` : '슛 없음'} | ${centre}틱: ${b ? `${b.style}/${b.grade}` : '슛 없음'}`);
+      `${tHalf}틱: ${a ? `${a.style}/${a.band}` : '슛 없음'} | ${centre}틱: ${b ? `${b.style}/${b.grade}` : '슛 없음'}`);
   }
   // F6 감아차기: 보조 단추(mod1)를 누른 채 슛 · 모으는 중 회피 단추
   {

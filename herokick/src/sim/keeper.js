@@ -71,11 +71,12 @@ function shotAgainst(match, gk) {
 /**
  * 슛 연출의 경기 상태 (match.core.shotFx — 처음 쓸 때 만든다. 숫자 · 불린뿐이라 직렬화 그대로).
  *   live · tick · by · team · on · sup · sp   shoot.watchShot 이 지켜보는 슛의 사본 (슛이 사라진 틱에 몸막기를 가리려고)
- *   saveTick   save 사건을 낸 마지막 simTick        edgeT · slowT   테두리 예고 · 결정 순간 슬로를 건 마지막 simTick
+ *   saveTick   save 사건을 낸 마지막 simTick        edgeT · slowT · shotT   테두리 예고 · 결정 순간 · 퍼펙트 슬로를 건 마지막 simTick
+ *   shotN      연습에서 퍼펙트 슬로를 걸 수 있었던 슛의 수
  */
 export function shotFx(match) {
   const c = match.core;
-  return c.shotFx || (c.shotFx = { live: false, tick: -1, by: -1, team: -1, on: false, sup: false, sp: 0, saveTick: -1, edgeT: -99999, slowT: -99999 });
+  return c.shotFx || (c.shotFx = { live: false, tick: -1, by: -1, team: -1, on: false, sup: false, sp: 0, saveTick: -1, edgeT: -99999, slowT: -99999, shotT: -99999, shotN: 0 });
 }
 
 /**
@@ -447,6 +448,7 @@ const CROSS = { t: 0, z: 0, y: 0 };
 /** 찬 자리–골라인 거리의 이 비율을 날아온 뒤에야 슛이 읽힌다. 땅 슛은 단계(두 팀 모두 컴퓨터면 gk.aiOnly 가 먼저), 공중 슛은 종류 · 타이밍 등급. */
 function readFrac(match, s) {
   if (s.kx === undefined) return 0;
+  if (s.style === 'chip') return GK.readChip;
   if (s.band) {
     const bots = match.teams[0].human < 0 && match.teams[1].human < 0;
     const only = bots ? GK.aiOnly[s.band] : undefined;

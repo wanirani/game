@@ -249,7 +249,9 @@ export function applyHit(match, hit) {
     a.rec.hits += 1;
   }
   addKi(match, v, KI.gotHit, 'gotHit');
-  if (hit.source !== 'hazard') applyFeel(match, hit.cls, { attacker: by, victim: v.id, ball: false, hadBall });
+  // localStop: 필살 슛이 날며 스친 상대는 그 선수만 멈춘다 — 공은 서지 않는다 (PLAY3 2.7)
+  if (hit.localStop) requestHitStop(match, hit.localStop, 'local', [v.id]);
+  else if (hit.source !== 'hazard') applyFeel(match, hit.cls, { attacker: by, victim: v.id, ball: false, hadBall });
   if (a && combo === 3 && hit.source === 'strike' && hit.cls === 'heavy' && THIRD) requestHitStop(match, THIRD.hitStop, 'global');
   return res;
 }

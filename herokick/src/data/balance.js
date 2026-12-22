@@ -84,13 +84,15 @@ export const BALANCE = {
     assistWindowTicks: 300, // 이 안에 받은 패스의 주인이 도움
     mvp: { goal: 3, assist: 2, steal: 1, knockdown: 0.5, save: 1.5, perfectDodge: 1, clashWin: 2 },
     // 튜닝 목표(시뮬 테스트가 확인하는 범위, 2분×2 기준)
+    // 두 팀 모두 컴퓨터인 경기의 기준 (PLAY3 3.3: 세 씨앗 120경기의 평균, simtest matches --seeds 1,101,7000). targets 밖 = 실패, goals 밖 = 경고
     targets: {
       goalsPerMatch: [4, 7],
-      specialsPerTeam: [10, 14],
+      specialsPerTeam: [8, 14],
       possessionChangesPerMin: [4, 7], // FOOTBALL2 2.1 (공식 바뀜: 킥오프 · 드롭 제외)
-      knockdownsPerMin: [4, 6],
-      passCompletion: [0.72, 0.86], // FOOTBALL2 2.1
+      knockdownsPerMin: [3.6, 6],
+      passCompletion: [0.70, 0.86],
     },
+    goals: { goalsPerMatch: [4, 6.7], knockdownsPerMin: [4, 6], passCompletion: [0.72, 0.86] },
   },
 
   // ───────────────────────────────────────────────────────── 입력 해석
@@ -342,7 +344,14 @@ export const BALANCE = {
       // 가까우면(코앞의 수비) 넘기지 않는다. 비행 시간은 중력이 낮으면 √(20/g) 배 (달: 높고 둥실 뜬 크로스).
       lift: { lateral: 2.2, endGap: 3.0, reachScale: 0.9, height: 2.65, minEnter: 1.1, step: 0.08, maxSteps: 10, extraMax: 0.5 },
       // 사람 팀의 크로스에 대한 수비의 반응 (PLAY3 2.5): 찬 뒤 react 틱 동안 헤딩을 시작하지 못하고, 그 뒤 clear[난이도] 확률로만 걷어 내려 한다. lob = 로빙에도 쓰는가
-      human: { react: 24, clear: { easy: 0.3, normal: 0.5, hard: 0.75, legend: 0.9 }, lob: false },
+      // best = 사람의 크로스가 받을 동료와 자리를 함께 고르는 값 (actions.bestCross, 부록 B.2): 달려가는 자리의 앞섬 lead 초, 거리 minDist m 이상,
+      //   동료 반응 react 초 · 늦어도 되는 여유 late 초, 상대 반응 oppReact 초, 여유의 위 끝 cap 초, 골문에서 farFrom m 넘는 자리는 m 당 farCost 씩 깎는다
+      // meet = 조종하는 선수가 달려가는 공중 만남 자리 (actions.airMeet): 내려오는 공의 높이 yMin–yMax m, 몸이 닿는 여유 slack m, 도착 여유 spare 틱, 예측 ticks 틱, sprintFrom m 넘으면 스프린트
+      human: {
+        react: 24, clear: { easy: 0.3, normal: 0.5, hard: 0.75, legend: 0.9 }, lob: false,
+        best: { lead: 0.6, minDist: 5, react: 0.15, late: 0.2, oppReact: 0.3, cap: 0.9, farFrom: 9, farCost: 0.1 },
+        meet: { yMin: 0.3, yMax: 2.1, slack: 0.5, spare: 4, ticks: 110, sprintFrom: 1.5 },
+      },
     },
     ground: {
       arriveSpeed: 7.0, // 받는 발밑 도착 속도 (가까운 패스 — 아래 arriveFar 와 거리로 섞는다. 7.5 → 5.5 → 7.0: PLAY3 2.1, 굴러가는 동안 끊기지 않게)

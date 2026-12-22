@@ -23,7 +23,7 @@ import {
   dist, openGoal, specialReady, mercyTicks, defSpecialChance, gkReaction, fakeFor,
 } from './util.js';
 import { ROLE_OF, TX, TZ, ARR, SPR, WALK, NOPP } from './team.js';
-import { SPU, specialGoalOdds, goalCos, carrierDanger } from './spuse.js';
+import { SPU, specialGoalOdds, goalCos, carrierDanger, canAfford } from './spuse.js';
 
 const SH = BALANCE.shot;
 const PS = BALANCE.pass;
@@ -51,7 +51,7 @@ const AIM_SAFE = 1.8;            // 이보다 바깥 겨냥은 오차로 빗나�
 const AIM_EDGE_COST = 0.1;
 const KEEPER_FREE = 3;           // 골키퍼가 없거나 쓰러져 있으면 이 여유로 본다
 const OPEN_FLOOR = 0.35;         // 슛 값에서 열린 골문 비율의 바닥 (막힌 슛도 흐른 공이 남는다)
-const TYPICAL_HOLD = 32;         // 슛 값을 매길 때 가정하는 충전 (틱)
+const TYPICAL_HOLD = Math.round(SH.chargeMaxTicks * 0.667);   // 슛 값을 매길 때 가정하는 충전 (틱) — 힘 c 로 적어 게이지 길이가 바뀌어도 같은 힘이다 (PLAY3 2.4)
 const AIM_CORNER = 2.1;          // 겨냥하는 구석 (골문 가운데에서 m, 기둥은 2.75)
 const AIM_INNER = 1.2;           // 감아찰 때 처음 겨냥 (안쪽) — 뒤에 바깥으로 휜다
 const CURVE_STOP = 1.9;          // 골라인에서 지날 자리가 이만큼 바깥이면 그만 감는다
@@ -86,7 +86,7 @@ const ONE_TOUCH_PASS_MIN = 0.4;
 const ONE_TOUCH_NEAR = 2.2;          // 원터치 패스를 고르는 상대와의 거리 (m)
 const LOOSE_OT_MIN_SPEED2 = 2.25;    // 흐른 공 원터치: 공이 1.5 m/s 넘게 굴러 올 때
 const LOOSE_OT_RADIUS = 0.75;        //   받는 반경의 이만큼 안을 지날 때만 (sim 은 1.0 안이면 원터치로 읽는다)
-const ONE_TOUCH_HOLD = 24;           // sim-core 의 원터치 슛 충전 (0.5)
+const ONE_TOUCH_HOLD = Math.round(SH.chargeMaxTicks * 0.5);   // sim-core 의 원터치 슛 충전 (0.5)
 const STRIKE_SCALE = 0.04;         // 공 가진 선수를 치는 것은 더 드물게 (맞으면 공이 튄다 — 소유 전환이 너무 잦아진다)
 const STRIKE_BALL_SLACK = 0.5;     // 등으로 막힌 공까지 이만큼(m, 발 뻗기 거리 밖) 안이면 친다
 const CONTAIN_ZONE = 2.6;        // 압박 수비가 이 안(등 뒤 120° 밖)에 들면 지키기 · 발 뻗기를 고른다
@@ -459,12 +459,13 @@ function shotValue(match, p, x, z) {
   return clamp(1 - (d - S.nearDist) / S.falloff, 0, 1) * openW * (1 + S.perShotStat * (p.stats.shot - 5)) * cosA * k;
 }
 
-/** 충전 길이: 주변이 비어 있을수록 길게, 완벽 구간(40–46)은 난이도의 확률로. */
+/** 충전 길이: 주변이 비어 있을수록 길게, 완벽 구간(perfectFrom–perfectTo)은 난이도의 확률로. 힘 c 로 정하고 게이지 길이(chargeMaxTicks)를 곱한다. */
 function shotHold(match, p, D, free, dGoal) {
   if (free >= UT.specialShot.chargeFreeRadius && roll(match, D.chargeSkill)) return rndInt(match, SH.perfectFrom + 1, SH.perfectTo - 1);
-  if (free < 1.3) return rndInt(match, 18, 24);
-  const want = 26 + dGoal * 0.6 + (free - 1.3) * 3;
-  return clamp(Math.round(want + rnd(match) * 6 - 3), 20, SH.perfectFrom - 2);
+  const C = SH.chargeMaxTicks;
+  if (free < 1.3) return rndInt(match, Math.round(C * 0.375), Math.round(C * 0.5));
+  const want = C * (0.54 + dGoal * 0.0125 + (free - 1.3) * 0.0625);
+  return clamp(Math.round(want + (rnd(match) - 0.5) * C * 0.125), Math.round(C * 0.42), SH.perfectFrom - 2);
 }
 
 /** 겨냥 z: 이 충전으로 찼을 때 골키퍼가 가장 닿기 어려운 자리 (후보 ±2.1 · ±1.4 · ±0.6). */
@@ -752,7 +753,7 @@ function decideCarrier(match, p, C, D, dummy) {
       if (roll(match, D.specialUse)) {
         const oppGk = match.players[(1 - p.team) * 5];
         const trailing = match.score[p.team] < match.score[1 - p.team] ? 1 : 0;
-        const v = S.base + S.perExtraKi * (p.ki - 1) + S.trailing * trailing + (oppGk.state !== 'out' && oppGk.ki >= 1 ? S.gkHasKi : 0) + (longSpecialExtra(p) > 0 ? SPU.giantBonus : 0) + (rnd(match) * 2 - 1) * noise;
+        const v = S.base + S.perExtraKi * (p.ki - 1) + S.trailing * trailing + (oppGk.state !== 'out' && canAfford(oppGk, 'save') ? S.gkHasKi : 0) + (longSpecialExtra(p) > 0 ? SPU.giantBonus : 0) + (rnd(match) * 2 - 1) * noise;
         if (v > bestV) { bestV = v; bestPlan = PLAN.SP_SHOT; spFull = charge; }
       }
     }
@@ -975,6 +976,25 @@ function aerialMeetAI(match, p) {
 }
 
 /**
+ * 사람 팀의 크로스에 머리를 대지 않는가 (PLAY3 2.5): 찬 뒤 react 틱은 아무도, 그 뒤에도 크로스 하나마다 팀이 한 번 굴려 clear[난이도] 확률로만
+ * 걷어 내기를 시도한다 (선수마다 굴리면 상자 안의 둘 가운데 하나는 거의 언제나 뛴다). 결과는 그 크로스 동안 그대로다. 골키퍼의 크로스 잡기(gk.claimCross)와 상대 팀에 사람이 없는 경기는 그대로다.
+ */
+function crossHeld(match, p) {
+  const H = CR.human;
+  const pass = match.ball.pass;
+  if (!pass || pass.from < 0 || (pass.kind !== 'cross' && !(H.lob && pass.kind === 'lob'))) return false;
+  const team = match.players[pass.from].team;
+  if (team === p.team || match.teams[team].human < 0) return false;
+  if (match.simTick - pass.tick < H.react) return true;
+  const ai = match.teams[p.team].ai;
+  if (ai.crT !== pass.tick) {
+    ai.crT = pass.tick;
+    ai.crNo = !roll(match, H.clear[match.teams[p.team].human >= 0 ? 'normal' : match.cfg.difficulty[p.team]] ?? H.clear.normal);
+  }
+  return ai.crNo;
+}
+
+/**
  * 공중 공을 발리 · 헤딩 · 헤딩 패스로. 눌렀으면 true.
  * 슛 자리가 아니면 받을 수 있는 높이(가슴 1.5 m 까지)의 공은 그냥 받고, 그보다 높은 공도 상대가 붙어 있거나
  * 우리 진영 깊은 곳일 때만 머리로 걷어낸다 (헤딩 패스끼리 핑퐁이 되지 않게).
@@ -982,6 +1002,7 @@ function aerialMeetAI(match, p) {
 function tryAerial(match, p, C, D) {
   const b = match.ball;
   if (b.mode !== 'free' || b.grounded || b.y < AE.minBallY) return false;
+  if (crossHeld(match, p)) return false;
   const dxy = dist(p.x, p.z, b.x, b.z);
   const sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
   if (dxy > AE.reach + (sp * AE.windowTicks) / 60) return false;
@@ -1204,12 +1225,15 @@ function defenseSpecialFits(match, p, c, archetype) {
  * 필살 수비 (GDD 11.4 의 조건 + 난이도 확률). 계약과 다름: GDD 는 선수마다 상대 소유에 한 번 굴리는데, 그러면 수비 넷이
  * 상대가 공을 잡을 때마다 굴려 필살 수비가 팀당 경기에 17번 넘게 나간다. 그래서 위험한 공 가진 선수(spuse.carrierDanger)에게만,
  * 팀마다 상대 소유에 한 번 · 팀의 필살 수비 사이 SPU.defGap 틱을 둔다. 방벽은 필살 슛 준비에 맞서는 것이라 위험도가 저절로 넘는다.
+ * 상대가 사람 팀이면 사이를 난이도별 special.ai.defCap 초로 넓히고, 사람이 막 받았거나 슛을 모으고 차는 동안에는 쓰지 않는다 —
+ * 단추로 피할 수 없는 손실이라 (PLAY3 2.8).
  */
 function defenseSpecial(match, p, c, D, n) {
   const TM = match.teams[p.team].ai;
   const oppPoss = match.teams[1 - p.team].ai.poss;
-  // 싼 거름 먼저 (specialReady 는 specials 모듈을 부른다): 수비 필살기가 없거나 기력 1칸 미만이면 볼 것도 없다
-  if (!p.d.sp || !p.d.sp.defense || p.ki < BALANCE.ki.cost.special) return false;
+  // 싼 거름 먼저 (specialReady 는 specials 모듈을 부른다): 수비 필살기가 없거나 기력이 모자라면 볼 것도 없다
+  if (!canAfford(p, 'defense')) return false;
+  if (c && c.ctrl >= 0 && (n - p.ai.cAt < BALANCE.special.ai.freshTicks || c.state === 'charge' || c.state === 'kick')) return false;
   if (TM.dfPoss === oppPoss || n < TM.dfT || specialReady(match, p, false) !== 'defense') return false;
   const spDef = p.d.sp && p.d.sp.defense ? getSpecial(p.d.sp.defense) : null;
   if (!spDef || !defenseSpecialFits(match, p, c, spDef.archetype)) return false;
@@ -1218,7 +1242,8 @@ function defenseSpecial(match, p, c, D, n) {
   const need = Math.max(SPU[spDef.archetype + 'Danger'] ?? SPU.defDanger, p.d.sp.ultimate ? SPU.captainDefDanger : 0);
   if (danger < need) return false;
   TM.dfPoss = oppPoss;
-  TM.dfT = n + SPU.defGap;
+  const vsHuman = match.teams[1 - p.team].human >= 0;
+  TM.dfT = n + (vsHuman ? BALANCE.special.ai.defCap[match.cfg.difficulty[p.team]] * 60 : SPU.defGap);
   if (!roll(match, defSpecialChance(match, p.team))) return false;
   p.ai.dDec = n + D.decisionTicks;
   return press(p, 's', 1);
@@ -1239,7 +1264,7 @@ function defend(match, p, C, D, n, dummy) {
   const human = !!c && c.ctrl >= 0;          // 사람이 조종하는 상대: 슛을 모을 때의 반응과 태클 확률을 난이도의 tackle 표에서 읽는다 (PLAY3 2.3)
   if (ai.chg >= 0 && n - ai.chgAt < (human ? D.tackle.chargeReact : react)) return false;
   const dc = c ? dist(p.x, p.z, c.x, c.z) : 99;
-  if (p.ki >= 1 && defenseSpecial(match, p, c, D, n)) return true;
+  if (defenseSpecial(match, p, c, D, n)) return true;
   if (!c || n - ai.cAt < react) return false;
   // 몸으로 덤비는 것은 압박하는 선수와 바로 곁(2 m)의 선수만 — 대인 · 커버는 자리를 지킨다
   if (ROLE_OF[p.id] !== ROLE.PRESS && dc > ENGAGE_DIST) return false;

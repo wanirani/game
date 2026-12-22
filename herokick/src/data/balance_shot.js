@@ -99,6 +99,9 @@ export const BALANCE_SHOT = {
     sweet: { centre: 31, base: 7, perStat: 4, pressRadius: 1.5, pressCut: 2, tiredStamina: 30, tiredCut: 1, min: 4 },
     overchargeTicks: 42, // 이 틱부터 오버차지(힘이 들어간 슛)
     autoReleaseTicks: 54,
+    // 퍼펙트 슛이 발을 떠나는 순간의 느린 화면 (PLAY3 2.6, 태그 'shot'): 공격 진영 · 골문까지 maxDist m 안 · 예측이 골문 안일 때만. cooldown 틱에 한 번,
+    // 연습에서는 practiceMax 번째까지. 한 슛에 예고 슬로는 하나라, 이것이 걸린 슛에는 save · edge 를 걸지 않는다
+    slow: { scale: 0.5, ticks: 16, maxDist: 24, cooldown: 300, practiceMax: 4 },
     startupTicks: 5,
     recoveryTicks: 14,
     speedMin: 15,
@@ -222,7 +225,7 @@ export const BALANCE_SHOT = {
     recoveryTicks: 16,
     // 사람이 받는 동료 크로스 (PLAY3 2.5 · B.6): 남은 틱이 press 안이면 머리를 댄다(적어도 ok), perfect 안이면 정확. 골문 쪽으로 틱마다 turnPerTick(18°)
     // 까지 돌린다. 스틱 중립이고 공이 |z| > nearPostZ m 이면 가까운 골대를 겨냥한다
-    human: { press: [5, 40], perfect: [8, 16], turnPerTick: 0.3142, nearPostZ: 2.5 },
+    human: { press: [5, 40], perfect: [8, 16], turnPerTick: 0.3142, nearPostZ: 2.5, armExtra: 20 }, // armExtra = 준비가 풀리기까지 press 의 끝에 더 기다리는 틱
   },
 
   // ───────────────────────────────────────────────────────── 골키퍼
@@ -252,16 +255,21 @@ export const BALANCE_SHOT = {
     // 슛 읽기(FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 땅 슛은 찬 자리–골라인 거리의 이 비율을 날아온 뒤에야 골키퍼가 읽기 시작한다
     // (keeper.shotOnGoal — 그 뒤에 반응 시간 reactionTicks 가 돈다). 세게 맞은 공일수록 늦게 읽힌다. 단계 shot.band 별, 확률 아님.
     // PLAY3 2.4: 톡 · 반도 읽는 데 시간이 걸린다. 두 팀 모두 사람이 없는 경기는 tap · half · full 을 아래 aiOnly 로 바꿔 읽는다.
-    read: { tap: 0.35, half: 0.30, full: 0.40, perfect: 0.50, over: 0 },
+    // perfect .58: 명세의 .50 으로는 16–20 m 구석을 노린 퍼펙트의 69%가 막혔다 (simtest shots C1 의 기준 25–60%, 정면 14 m 게이지 골 35–65% 와 함께 맞춘 값)
+    read: { tap: 0.35, half: 0.30, full: 0.40, perfect: 0.58, over: 0 },
+    // 칩슛: 이 비율을 날아올 때까지 골키퍼는 발이 묶여 공을 올려다본다 (물러나지 않는다) — 나와 있던 골키퍼의 머리 위를 넘기고, 골라인의 골키퍼는 그 뒤에 잡는다
+    readChip: 0.6,
     // 공중 슛의 읽기: 종류 shot.kind → 타이밍 등급(perfect · ok · sloppy)별 같은 비율. 정확히 맞을수록 늦게 읽힌다.
-    // 헤딩은 .5 / .4 로 두면 온 경기 헤딩의 62%가 골이 된다 (PLAY3 2.5) — 조정 범위 ±0.10. 가위차기는 지금대로 바로 읽힌다.
+    // 헤딩은 .5 / .4 로 두면 온 경기 헤딩의 62%가 골이 된다 (PLAY3 2.5). 명세의 .25 / .15 / .1 에서 조정 범위 끝(−0.10)까지 내렸다: 그 값으로는
+    // controls_proof C-CR-3 의 장면에서 크로스의 61%가 골이었다 (기준 60%). 가위차기는 지금대로 바로 읽힌다.
     readAir: {
-      overhead: { perfect: 0.5, ok: 0.3, sloppy: 0 }, header: { perfect: 0.25, ok: 0.15, sloppy: 0.1 },
+      overhead: { perfect: 0.5, ok: 0.3, sloppy: 0 }, header: { perfect: 0.15, ok: 0.05, sloppy: 0 },
       volley: { perfect: 0.5, ok: 0.4, sloppy: 0.15 }, diving: { perfect: 0.5, ok: 0.4, sloppy: 0.15 },
     },
     // PLAY3 2.4: jitterTicks = 반응 시간의 흔들림 ±틱, standTicks = 찬 뒤 이 틱 안에 다이빙 없이 서 있는 골키퍼는 몸에서 standReach m 안의 공만 막는다,
-    // aiOnly = 두 팀 모두 사람이 없을 때 read 대신 쓰는 읽기 늦춤 (단계별 비율)
-    jitterTicks: 5, standTicks: 14, standReach: 0.1, aiOnly: { tap: 0.25, half: 0.20, full: 0.35 },
+    // aiOnly = 두 팀 모두 사람이 없을 때 read 대신 쓰는 읽기 늦춤 (단계별 비율). 명세의 .25 / .20 / .35 로는 골이 경기당 7.5 (세 씨앗 120경기) 라
+    // 명세 4.5 의 3번대로 두 번(−.10) 내렸다: 6.9. 더 내려도 줄지 않는다 (남은 골의 63%는 필살 슛이다)
+    jitterTicks: 5, standTicks: 14, standReach: 0.1, aiOnly: { tap: 0.15, half: 0.10, full: 0.25 },
     // 슈퍼세이브(FEEL F-08): 퍼펙트 · 오버헤드 · 발리 · 정확 헤딩 · minDist m 밖에서 찬 빠르기 ≥ speed 의 풀차지를 막았거나 손끝 세이브면 save.super.
     // 쳐낸 슈퍼세이브에는 결과 슬로 scale × ticks (태그 'save')
     superSave: { speed: 27, minDist: 12, scale: 0.4, ticks: 12 },

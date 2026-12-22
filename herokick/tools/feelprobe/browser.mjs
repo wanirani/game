@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { THRESHOLDS, ROOT, judge, custom, q } from './lib.mjs';
+import { BALANCE } from '../../src/data/balance.js';
 
 const TB = THRESHOLDS.browser;
 const TOL = TB.tolerance;
@@ -33,7 +34,10 @@ function caseDefs(L) {
   C.pass_tap = { setup: (h) => { const mt = h === 1 ? 2 : 1; return [...place({ ...clearOpp, ...mates(h), [h]: [0, 0, R90], [mt]: [8, 0, -R90] }), { type: 'give', player: h }]; }, script: [{ t: 2, down: ['R'] }, { t: 5, down: ['A'] }, { t: 8, up: ['A'] }], T: 50, key: 'A', contact: { type: 'kick', kinds: ['ground', 'firm', 'through', 'lob'] } };
   C.pass_long = { setup: (h) => { const mt = h === 1 ? 2 : 1; return [...place({ ...clearOpp, ...mates(h), [h]: [-6, 0, R90], [mt]: [14, 4, -R90], 6: [4, 2, -R90] }), { type: 'give', player: h }]; }, script: [{ t: 2, down: ['R'] }, { t: 5, down: ['A'] }, { t: 23, up: ['A'] }], T: 70, key: 'A', contact: { type: 'kick', kinds: ['ground', 'firm', 'through', 'lob', 'chip'] } };
   C.cross = { setup: (h) => { const mt = h === 1 ? 2 : 1; return [...place({ ...clearOpp, ...mates(h), [h]: [GL - 8, 10, R90], [mt]: [GL - 6, -2, R90] }), { type: 'give', player: h }]; }, script: [{ t: 2, down: ['R'] }, { t: 4, down: ['U'] }, { t: 5, down: ['A'] }, { t: 25, up: ['A', 'U'] }], T: 70, key: 'A', contact: { type: 'kick', kinds: ['ground', 'firm', 'through', 'lob', 'chip'] } };
-  for (const [n, hold] of [['shot_tap', 6], ['shot_half', 24], ['shot_perfect', 43], ['shot_full', 50], ['shot_over', 60]]) {
+  // 누르는 길이는 게이지(BALANCE.shot)에서 읽는다: 게이지가 바뀌어도 톡 · 하프 · 퍼펙트 · 풀 · 오버의 뜻이 그대로다 (PLAY3_SPEC 2.4)
+  const S = BALANCE.shot;
+  const HOLD = { shot_tap: S.tapTicks, shot_half: Math.round((S.bands.tapTo + S.bands.halfTo) / 2), shot_perfect: S.sweet.centre, shot_full: Math.round((S.chargeMaxTicks + S.overchargeTicks) / 2), shot_over: S.overchargeTicks + 6 };
+  for (const [n, hold] of Object.entries(HOLD)) {
     C[n] = { setup: shotSetup, script: [{ t: 3, down: ['B'] }, { t: 3 + hold, up: ['B'] }], T: hold + 50, key: 'B', contact: { type: 'kick', kinds: ['shot'] }, charge: true };
   }
   C.header_shot = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 6, 0, R90] }), { type: 'ball', x: GL - 12, y: 2.0, z: 0, vx: 12, vy: 4.2, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['header'] } };
@@ -128,7 +132,7 @@ export function instrument() {
     return {
       tick: m.tick, sim: m.simTick, ph: m.phase, st: p.state, sub: p.sub || '', hs: m.time.hitStop, lhs: localHs, sc: +m.time.scale.toFixed(3),
       cine: m.cine ? m.cine.kind : '', bx: +b.x.toFixed(2), by: +b.y.toFixed(2), bz: +b.z.toFixed(2), bm: b.mode,
-      anim: cur ? cur.name : null, fov: cam ? +cam.fov.toFixed(3) : null, shakePx: +shakePx.toFixed(2), blend: !!(camO && camO._blend && camO._blend.t < 1),
+      anim: cur ? cur.name : null, fov: cam ? +cam.fov.toFixed(3) : null, shot: camO ? camO.shot : null, fovBase: camO && Number.isFinite(camO._fovBase) ? +camO._fovBase.toFixed(3) : null, shakePx: +shakePx.toFixed(2), blend: !!(camO && camO._blend && camO._blend.t < 1),
       onoH: +onoH.toFixed(1), banH: +banH.toFixed(1), charge, fxCount,
       ball: bp ? { x: +bp.x.toFixed(1), y: +bp.y.toFixed(1), px: bp2 ? +Math.abs(bp.y - bp2.y).toFixed(1) : 0 } : null,
       net: net ? { x: +net.x.toFixed(1), y: +net.y.toFixed(1) } : null, netO: netO ? { x: +netO.x.toFixed(1), y: +netO.y.toFixed(1) } : null,
@@ -613,7 +617,7 @@ async function runBot(browser, base, sec) {
     const nearOpp = Math.min(...opp.map((p) => Math.hypot(p.x - me.x, p.z - me.z)));
     if (mine) {
       const gx = 22 - me.x; const gz = -me.z;
-      if (me.state === 'charge') { dirKeys(gx, gz); if (me.st >= 41) { await setKeys(want); await page.keyboard.up('KeyK'); held.delete('KeyK'); } else { want.add('KeyK'); await setKeys(want); } await page.waitForTimeout(16); continue; }
+      if (me.state === 'charge') { dirKeys(gx, gz); if (me.st >= BALANCE.shot.sweet.centre - 2) { await setKeys(want); await page.keyboard.up('KeyK'); held.delete('KeyK'); } else { want.add('KeyK'); await setKeys(want); } await page.waitForTimeout(16); continue; }
       if (Math.hypot(gx, gz) < 14 && me.x > 8) { dirKeys(gx, gz); want.add('KeyK'); await setKeys(want); await page.waitForTimeout(30); continue; }
       if (nearOpp < 2.2 && mates.length) {
         const best = mates.filter((p) => p.x > me.x - 2).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0] || mates[0];

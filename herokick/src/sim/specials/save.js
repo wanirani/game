@@ -165,6 +165,7 @@ function tickNormalSave(match, R, gk) {
   refreshInv(gk);
   emitSpecial(match, R, 'release', { x: gk.x, y: 1, z: gk.z, dx: d, dz: 0, power: R.power, cls: 'special_release' });
   const shot = b.shot;
+  R.data.shooter = shot.by;
   const speed = Math.hypot(b.vx, b.vy, b.vz);
   b.shot = null;
   gkCatch(match, gk, 'special');

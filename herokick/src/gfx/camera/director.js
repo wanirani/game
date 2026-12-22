@@ -205,16 +205,19 @@ export class SpecialDirector {
       const side = this.clashScene(match, ev);
       const saveCam = this.saveCam.get(ev.gk);
       const quick = !ev.struggle && (ev.len || 0) <= QUICK_CLASH;
-      const blend = cam.shot === 'flight' ? FLIGHT_CAM.blendOut * TICK : BLEND_IN;
+      const fly = cam.shot === 'flight', blend = fly ? FLIGHT_CAM.blendOut * TICK : BLEND_IN;
       if (saveCam && SHOTS[saveCam] && !quick) {
         const sv = { C: side.G.clone(), f: side.f.clone(), l: side.l.clone(), Pc: side.Pc.clone(), advance: 0, ball: side.ball.clone(), G: side.G };
         const shot = saveCam === 'low' ? EXTRA_SHOTS.saveLow : SHOTS[saveCam];   // low 는 골키퍼용 자세로 (하늘이 아니라 골키퍼와 공)
         fieldSide(shot, sv);
-        cam._start(saveCam, shot, sv, len * SAVE_SHARE, { by: ev.gk, blend });
+        // 비행에서 바로 왔으면 세이브 샷도 격돌 샷의 화각으로 (50 → 46 → 42 로 두 번 끊지 않고 한 번에 밀고 들어간다)
+        const fn = fly ? (k, o, p, l) => { shot(k, o, p, l); return FLIGHT_CAM.clashFov; } : shot;
+        cam._start(saveCam, fn, sv, len * SAVE_SHARE, { by: ev.gk, blend });
         cam._queueShot('gkClash', EXTRA_SHOTS.gkClash, side, len * (1 - SAVE_SHARE), { by: ev.gk, roll: DUTCH, blend: 0.15, hold: 0.25 });
       } else {
         cam._start('gkClash', EXTRA_SHOTS.gkClash, side, len, { by: ev.gk, roll: DUTCH, blend, hold: 0.25 });
       }
+      if (fly) cam._fb.dur = FLIGHT_CAM.clashFovIn * TICK;
       this.saveCam.delete(ev.gk);
       return;
     }

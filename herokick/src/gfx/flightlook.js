@@ -84,7 +84,8 @@ export const isShotLook = (key) => key === 'tap' || key === 'half' || key === 'f
  */
 export const FLIGHT_CAM = Object.freeze({
   back: 7, side: 4, height: 4, fov: 50, lookY: 1.2,
-  hold: 4, blendIn: 6, blendOut: 6, top: 0.7, liftEase: 10, linger: 20,
+  hold: 4, blendIn: 6, blendOut: 6, top: 0.7, liftEase: 5, linger: 20,
+  clashFov: 42, clashFovIn: 22,   // 격돌이 서면 화각이 이 값까지 이 틱 동안 한 번에 좁아진다. 격돌의 줌 펀치(20틱)보다 길어야 도중에 되튀지 않는다 (R7)
   minDist: 5,            // 골라인까지 이보다 가까우면 비행 카메라로 갈아타지 않는다 (몇 틱짜리 샷이 번쩍 끼어든다)
   resume: 2,             // 비행 중의 컷인이 끝났을 때 골라인까지 이만큼(m) 넘게 남았으면 비행 카메라로 돌아온다
   margin: 0.3,           // 자기 골라인 뒤로 넘어가지 않게

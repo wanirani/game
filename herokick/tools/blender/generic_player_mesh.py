@@ -476,14 +476,14 @@ def ear_mesh():
 # ---------------------------------------------------------------- shirt
 #        y side, front, back   half width  front z  back z   n
 TORSO = [
-    (0.9240, 0.9080, 0.9120, 0.1720, 0.1160, -0.1260, 2.35),
-    (0.9860, 0.9800, 0.9820, 0.1660, 0.1110, -0.1220, 2.35),
-    (1.0600, 1.0580, 1.0580, 0.1560, 0.1060, -0.1070, 2.35),
-    (1.1400, 1.1400, 1.1400, 0.1520, 0.1060, -0.0980, 2.35),
-    (1.2250, 1.2250, 1.2250, 0.1610, 0.1130, -0.1050, 2.40),
-    (1.3040, 1.3060, 1.3060, 0.1740, 0.1220, -0.1190, 2.45),
-    (1.3600, 1.3640, 1.3640, 0.1830, 0.1230, -0.1270, 2.45),
-    (1.4200, 1.4160, 1.4240, 0.1800, 0.1080, -0.1280, 2.35),
+    (0.9240, 0.9080, 0.9120, 0.1740, 0.1110, -0.1270, 2.35),
+    (0.9860, 0.9800, 0.9820, 0.1660, 0.1050, -0.1210, 2.35),
+    (1.0600, 1.0580, 1.0580, 0.1545, 0.0980, -0.1040, 2.35),
+    (1.1400, 1.1400, 1.1400, 0.1500, 0.0985, -0.0930, 2.35),
+    (1.2250, 1.2250, 1.2250, 0.1610, 0.1090, -0.1030, 2.40),
+    (1.3040, 1.3060, 1.3060, 0.1760, 0.1210, -0.1200, 2.45),
+    (1.3600, 1.3640, 1.3640, 0.1850, 0.1220, -0.1290, 2.45),
+    (1.4200, 1.4160, 1.4240, 0.1810, 0.1060, -0.1290, 2.35),
     (1.4700, 1.4500, 1.4690, 0.1500, 0.0840, -0.1150, 2.15),
     (1.4890, 1.4640, 1.4930, 0.1080, 0.0670, -0.0970, 2.05),
     (1.4990, 1.4700, 1.5080, 0.0720, 0.0520, -0.0760, 2.00),
@@ -491,6 +491,18 @@ TORSO = [
 TC = 20
 HOLE = {(5, 4), (5, 5), (5, 6), (6, 6), (7, 6), (8, 6), (8, 5), (8, 4), (7, 4), (6, 4)}
 LOOP = [(5, 5), (5, 4), (6, 4), (7, 4), (8, 4), (8, 5), (8, 6), (7, 6), (6, 6), (5, 6)]   # bottom, front, top, back
+
+
+#   the hem hangs unevenly: metres down (+) at columns 0 (front middle) .. 10 (back middle)
+SAG = (0.004, -0.003, 0.006, 0.000, -0.006, -0.012, -0.004, 0.005, -0.002, 0.006, 0.002)
+
+
+def muscle(ys, th):
+    """Chest, shoulder blades and spine under the cloth: metres out along z (front +, back -)."""
+    a = abs(math.degrees(math.atan2(math.sin(th), math.cos(th)))); g = lambda v, c, w: math.exp(-((v - c) / w) ** 2)
+    front = 0.0085 * g(a, 33, 17) * g(ys, 1.335, 0.055) - 0.0050 * g(a, 0, 12) * g(ys, 1.320, 0.080)
+    back = 0.0075 * g(a, 145, 17) * g(ys, 1.370, 0.060) - 0.0080 * g(a, 180, 13) * g(ys, 1.260, 0.130)
+    return front - back
 
 
 def torso_pt(row, th, b, grow=0.0):
@@ -505,7 +517,7 @@ def torso_pt(row, th, b, grow=0.0):
     e = 2.0 / n; sx = spow(math.sin(th), e); cz = spow(math.cos(th), e)
     y = ys + (yf - ys) * max(math.cos(th), 0) ** 1.5 + (yb - ys) * max(-math.cos(th), 0) ** 1.5
     z = -0.006 + (zf + 0.006) * cz if cz >= 0 else -0.006 - (zb + 0.006) * cz
-    return np.array([wx * sx, y, z])
+    return np.array([wx * sx, y, z + muscle(ys, th)])
 
 
 def armhole_pt(i, b):
@@ -524,14 +536,14 @@ def hole_k(i):
 
 def shirt_mesh():
     m = Mesh('shirt'); ids = {}
-    wave = lambda r, j: {0: 0.0050, 1: 0.0032, 2: 0.0012}.get(r, 0.0) * (1 if j % 2 else -1)
+    wave = lambda r, j: {0: 0.0062, 1: 0.0044, 2: 0.0020}.get(r, 0.0) * (1 if j % 2 else -1)
     for r in range(len(TORSO)):
         for j in range(TC):
             jj = j if j <= 10 else 20 - j; sx = 1 if j <= 10 else -1
             if (r, jj) in HOLE:
                 p3 = [armhole_pt(LOOP.index((r, jj)), b) for b in BUILDS]
             else:
-                p3 = [torso_pt(r, 2 * math.pi * jj / TC, b, wave(r, jj)) for b in BUILDS]
+                p3 = [torso_pt(r, 2 * math.pi * jj / TC, b, wave(r, jj)) - np.array([0, SAG[jj] * (1.0, 0.45)[r] if r < 2 else 0.0, 0]) for b in BUILDS]
             p3 = [p * np.array([sx, 1, 1]) for p in p3]
             ids[r, j] = m.add(p3, torso_w(p3[0], lerp(0.14, 0.48, hole_k(LOOP.index((r, jj)))) if (r, jj) in HOLE else None))
     # uv: front = columns -5 .. 5, back = 5 .. 15, by the way around at a middle row, height by y
@@ -572,7 +584,7 @@ def shirt_mesh():
     h = []
     for j in range(TC):
         jj = j if j <= 10 else 20 - j; sx = 1 if j <= 10 else -1
-        p3 = [torso_pt(1, 2 * math.pi * jj / TC, b, wave(0, jj) - 0.013) * np.array([sx, 1, 1]) - np.array([0, 0.022, 0]) for b in BUILDS]
+        p3 = [torso_pt(1, 2 * math.pi * jj / TC, b, wave(0, jj) - 0.013) * np.array([sx, 1, 1]) - np.array([0, 0.022 + SAG[jj] * 0.8, 0]) for b in BUILDS]
         h.append(m.add(p3, torso_w(p3[0])))
     lu = lambda v: [uvr('lining', j / TC, v, 1.0) for j in range(TC + 1)]
     m.strip(h, lu(0.0), ring(0), lu(1.0), wrap=True); m.inner |= set(h)
@@ -580,7 +592,7 @@ def shirt_mesh():
     for side in (1, -1):
         loop = [ids[r, j if side > 0 else (20 - j) % 20] for r, j in LOOP]
         rows = [loop]
-        for t, rad, fl in ((0.026, (0.0640, 0.0610, 0.0480, 0.0720), 0.0), (0.082, (0.0630, 0.0630, 0.0535, 0.0640), 0.0008), (0.142, (0.0640, 0.0640, 0.0590, 0.0610), 0.0026), (0.112, (0.0540, 0.0540, 0.0500, 0.0520), 0.0)):
+        for t, rad, fl in ((0.020, (0.0660, 0.0630, 0.0510, 0.0730), 0.0), (0.072, (0.0665, 0.0650, 0.0585, 0.0660), 0.0008), (0.142, (0.0680, 0.0680, 0.0625, 0.0640), 0.0034), (0.112, (0.0575, 0.0575, 0.0530, 0.0550), 0.0)):
             row = []
             for i in range(10):
                 p3 = []
@@ -618,13 +630,13 @@ def arm_mesh():
     m = Mesh('arms')
     g = lambda b: bw(b, 0.28, 0.16)
     K = [  # centre, direction, radii front back outer inner, v
-        (on_uarm(0.088), D_UARM, (0.0500, 0.0475, 0.0460, 0.0460), 0.00),
-        (on_uarm(0.160), D_UARM, (0.0495, 0.0465, 0.0450, 0.0450), 0.20),
-        (on_uarm(L_UARM - 0.004), D_ELB, (0.0425, 0.0445, 0.0435, 0.0410), 0.38),
-        (on_farm(0.052), D_FARM, (0.0470, 0.0440, 0.0440, 0.0415), 0.54),
-        (on_farm(0.125), D_FARM, (0.0405, 0.0380, 0.0370, 0.0350), 0.73),
-        (on_farm(0.205), D_FARM, (0.0305, 0.0295, 0.0245, 0.0240), 0.91),
-        (on_farm(L_FARM + 0.004), D_FARM, (0.0290, 0.0280, 0.0212, 0.0212), 1.00),
+        (on_uarm(0.088), D_UARM, (0.0525, 0.0505, 0.0490, 0.0480), 0.00),
+        (on_uarm(0.150), D_UARM, (0.0540, 0.0500, 0.0480, 0.0470), 0.20),
+        (on_uarm(L_UARM - 0.004), D_ELB, (0.0445, 0.0465, 0.0460, 0.0430), 0.38),
+        (on_farm(0.052), D_FARM, (0.0530, 0.0480, 0.0510, 0.0455), 0.54),
+        (on_farm(0.125), D_FARM, (0.0460, 0.0425, 0.0435, 0.0390), 0.73),
+        (on_farm(0.205), D_FARM, (0.0340, 0.0320, 0.0285, 0.0265), 0.91),
+        (on_farm(L_FARM + 0.004), D_FARM, (0.0305, 0.0295, 0.0225, 0.0222), 1.00),
     ]
     st = [lambda b, c=c, d=d, r=r: (c, d, tuple(x * (g(b) if k < 5 else lerp(g(b), 1.0, 0.5)) for x in r), 2.1, None) for k, (c, d, r, v) in enumerate(K)]
     tube(m, st, 8, math.pi, 'arm', [k[3] for k in K], arm_w, order=-1)
@@ -713,11 +725,11 @@ def long_sleeve_mesh():
     """Keeper: the cloth goes on from inside the short sleeve to the wrist, with a few soft folds."""
     m = Mesh('gk_sleeves'); g = lambda b: bw(b, 0.27, 0.15)
     K = [
-        (on_uarm(0.085), D_UARM, (0.0540, 0.0530, 0.0500, 0.0500), 0.0010, 0.00),
-        (on_uarm(0.165), D_UARM, (0.0535, 0.0520, 0.0490, 0.0490), 0.0020, 0.20),
-        (on_uarm(L_UARM), D_ELB, (0.0490, 0.0510, 0.0490, 0.0470), 0.0032, 0.38),
-        (on_farm(0.055), D_FARM, (0.0505, 0.0485, 0.0475, 0.0455), 0.0024, 0.54),
-        (on_farm(0.130), D_FARM, (0.0450, 0.0430, 0.0410, 0.0400), 0.0020, 0.73),
+        (on_uarm(0.085), D_UARM, (0.0560, 0.0550, 0.0520, 0.0520), 0.0010, 0.00),
+        (on_uarm(0.160), D_UARM, (0.0565, 0.0540, 0.0510, 0.0505), 0.0022, 0.20),
+        (on_uarm(L_UARM), D_ELB, (0.0500, 0.0525, 0.0510, 0.0485), 0.0036, 0.38),
+        (on_farm(0.055), D_FARM, (0.0555, 0.0515, 0.0530, 0.0485), 0.0028, 0.54),
+        (on_farm(0.130), D_FARM, (0.0490, 0.0460, 0.0455, 0.0425), 0.0024, 0.73),
         (on_farm(0.205), D_FARM, (0.0385, 0.0375, 0.0320, 0.0320), 0.0010, 0.91),
         (on_farm(L_FARM - 0.012), D_FARM, (0.0345, 0.0335, 0.0270, 0.0270), 0.0, 1.00),
     ]
@@ -728,7 +740,7 @@ def long_sleeve_mesh():
 
 # ---------------------------------------------------------------- shorts, legs, socks, boots
 #        y, half width, front z, back z, n
-PELVIS = [(1.0050, 0.1450, 0.0950, -0.1060, 2.3), (0.9440, 0.1590, 0.1010, -0.1170, 2.35), (0.8860, 0.1720, 0.1050, -0.1220, 2.4)]
+PELVIS = [(1.0050, 0.1430, 0.0860, -0.1030, 2.3), (0.9440, 0.1580, 0.0940, -0.1160, 2.35), (0.8860, 0.1720, 0.1010, -0.1220, 2.4)]
 
 
 def pelvis_pt(k, th, b):

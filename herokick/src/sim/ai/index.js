@@ -19,7 +19,7 @@ function playerMemory() {
   return {
     btn: '', hold: 0,                // 버튼 예약 (util.press)
     plan: 0, tgt: -1, aimZ: 0, curve: 0, spT: 0, foolEnt: -1, foolUntil: 0, foolDecoy: -1, foolClone: -1, dec: 0, had: 0, clearT: 0,
-    spPoss: -1, dsPoss: -1, dDec: 0, chg: -1, chgAt: 0, cSeen: -1, cAt: 0, lunge: 0,
+    spPoss: -1, dsPoss: -1, dDec: 0, chg: -1, chgAt: 0, cSeen: -1, cAt: 0, lunge: 0, daze: 0,
     thr: -1, thrAt: 0, thrDo: 0,     // 반사: 지금 보고 있는 공격자 · 처음 본 틱 · 굴린 결과
     lastChain: 0, tech: 0, aerDo: 0, otDo: 0, otWait: 0, mk: -1,
     holdT: 0, cornT: 0, armK: -1, barge: false, ptx: 0, ptz: 0, pRole: -1,   // 공을 가진 틱 · 구석 틱 · 준비한 크로스(pass.tick) · 어깨치기 누름 (GAMEPLAY_SPEC §5.3 · 5.6)

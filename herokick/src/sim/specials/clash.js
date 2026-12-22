@@ -11,7 +11,7 @@ import { BALANCE } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
 import { rand, randRange } from '../../core/rng.js';
 import { emit, modsOf } from '../events.js';
-import { applyFeel, startCine } from '../time.js';
+import { requestHold, startCine } from '../time.js';
 import { setState, refreshInv, launch, knockdown, addKiRaw } from '../players.js';
 import { ballFree, ballRadius } from '../physics.js';
 import { gkCatch, gkParry } from '../keeper.js';
@@ -25,7 +25,9 @@ const PRB = SP.gkPrompt.bonus;
 const SV = SP.save;
 const GKB = BALANCE.gk;
 const PARRY = GKB.parry;
-const RESULT_HOLD = 30;            // 결과가 난 뒤 match.clash 를 남겨 두는 세계 틱 (막대가 결과를 보여 주는 동안)
+// 결과가 난 뒤 (PLAY3 2.7): resultStop 틱 멈춘 채, 그 뒤 resultShow 틱은 움직이며 조종하면서 본다 — match.clash 는 그동안 남는다
+const RESULT_STOP = SP.flight.resultStop;
+const RESULT_HOLD = SP.flight.resultShow + 12;      // + 막대가 사라지는 틱
 const GK_PARRY_DOWN = 20;          // 쳐낸 골키퍼가 누워 있는 틱 (GDD 9.7) — 일어서기는 knockdown.getupTicks 가 더한다
 const DEAD_DROP_UP = 2;
 
@@ -266,10 +268,10 @@ export function onClashEnd(match, c) {
     stage: 'result', shooter: R.by, gk: gk.id, shotId: R.id, saveId: S ? S.id : null, struggle: !!c.data.struggle && !!S,
     len: c.len, result: out.result, delta: out.delta, mash: [C.mash[0], C.mash[1]], x: b.x, y: b.y, z: b.z, cls: 'clash',
   });
-  // 시간 정지로 이어지면 타격감은 그 정지가 끝날 때 건다 — 이어 붙은 정지 사이의 12단계가 요청을 먼저 적용하면
+  // 시간 정지로 이어지면 결과의 멈춤은 그 정지가 끝날 때 건다 — 이어 붙은 정지 사이의 12단계가 요청을 먼저 적용하면
   // 화면 있는 실행과 없는 실행의 세계 틱이 하나 어긋난다 (16장 equiv)
   const chained = !!S && S.arch === 'time' && out.result === 'catch';
-  if (!chained) applyFeel(match, 'clash', { attacker: R.by, victim: gk.id, ball: true });
+  if (!chained) requestHold(match, RESULT_STOP);
   match.spx.clashClear = match.simTick + RESULT_HOLD;
   applyOutcome(match, R, S, gk, out.result);
 }
@@ -282,7 +284,7 @@ function clashWin(match, p) {
 function saveEvent(match, gk, R, S, kind) {
   const b = match.ball;
   emit(match, 'save', {
-    gk: gk.id, kind: S ? 'special' : kind, by: R.by, special: R.id, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz), super: false,
+    gk: gk.id, kind: S ? 'special' : kind, by: R.by, special: R.id, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz), super: true,
   });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
@@ -481,7 +483,7 @@ export function onTimestopEnd(match, c) {
   gk.px = gk.x; gk.pz = gk.z; gk.tp = true;
   gk.vx = 0; gk.vz = 0;
   b.scale = 1; b.hidden = false;
-  applyFeel(match, 'clash', { attacker: R.by, victim: gk.id, ball: true });
+  requestHold(match, RESULT_STOP);
   readyGk(match, gk);
   saveEvent(match, gk, R, S, 'catch');
   gkCatch(match, gk, 'special');

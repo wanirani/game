@@ -257,12 +257,14 @@ function specialIds(data) {
 // ── F9: 그림에서 — 공이 이펙트에 가렸는가 ──────────────────────────────────────
 
 const F9_IDS = ['iceni_wildfire', 'great_wave', 'issus_lightning', 'excalibur_flash'];
-const F9 = { ticks: 40, patch: 9, diff: 60, flash: 0.45 };
+const F9 = { ticks: 40, patch: 9, diff: 60, flash: 0.45, ball: 12, seen: 0.3, word: 0.5 };
 
 /**
  * 실험실(fxlab)에서 필살 슛을 쏘고, 발사 뒤 ticks 틱마다 같은 틱을 두 번 그린다: 있는 그대로(A)와 이펙트 · 길을 끈 것(B).
  * 공 자리 9 × 9 px 의 색이 채널마다 평균 diff 넘게 다르거나, 화면 번쩍임(DOM)의 진하기가 flash 를 넘으면 '가려진 틱'.
- * 공이 화면 밖이거나 숨은(사라짐) 틱은 세지 않는다.
+ * 어느 점이 정말 공인지는 공을 끈 그림(C)과 B 를 견줘 찾는다: 그런 점이 seen 보다 적으면 선수의 몸이 공을 가린 틱이라 이펙트 탓으로 세지 않고
+ * 따로 센다(body). 견주는 색은 공의 점에서만 잰다. 이 구분을 하지 않은 옛 셈(9 × 9 px 전부)도 raw 로 함께 낸다.
+ * 의성어 · 문구(DOM)가 공 자리를 덮은 틱도 가려진 틱이다. 공이 화면 밖이거나 숨은(사라짐) 틱은 세지 않는다.
  */
 async function runF9(o, notes) {
   const { createRequire } = await import('node:module');
@@ -294,18 +296,30 @@ async function runF9(o, notes) {
           const A = grab(sx, sy);
           hide(true); hk.loop.stepOnce(0);
           const B = grab(sx, sy);
-          hide(false);
+          hk.chars.ball.visible = false; hk.loop.stepOnce(0);
+          const C = grab(sx, sy);
+          hk.chars.ball.visible = true; hide(false);
+          let on = 0, dm = 0;
+          for (let j = 0; j < A.length; j += 4) {
+            if (Math.abs(B[j] - C[j]) + Math.abs(B[j + 1] - C[j + 1]) + Math.abs(B[j + 2] - C[j + 2]) < F.ball * 3) continue;
+            on += 1; dm += (Math.abs(A[j] - B[j]) + Math.abs(A[j + 1] - B[j + 1]) + Math.abs(A[j + 2] - B[j + 2])) / 3;
+          }
+          const word = [...document.querySelectorAll('.fx2d-ono')].some((e) => {
+            const c = getComputedStyle(e); if (c.display === 'none' || Number(c.opacity) < F.word || !e.textContent) return false;
+            const q = e.getBoundingClientRect(); return sx > q.left && sx < q.right && sy > q.top && sy < q.bottom;
+          });
           let d = 0; for (let j = 0; j < A.length; j += 4) d += Math.abs(A[j] - B[j]) + Math.abs(A[j + 1] - B[j + 1]) + Math.abs(A[j + 2] - B[j + 2]);
           d /= (A.length / 4) * 3;
           const f = hk.fx.screen && hk.fx.screen.flashEl, vis = f && getComputedStyle(f).display !== 'none', fl = vis && !/edge/.test(f.className) ? Number(getComputedStyle(f).opacity) : 0;
-          rows.push({ i, d: Math.round(d), fl: +fl.toFixed(2), hs: m.time.hitStop });
+          rows.push({ i, d: Math.round(d), ball: +(on / (A.length / 4)).toFixed(2), db: on ? Math.round(dm / on) : 0, word, fl: +fl.toFixed(2), hs: m.time.hitStop });
         }
         return { rows };
       }, { id, F: F9 });
       if (r.fail) notes.push('F9 ' + id + ': ' + r.fail);
       else {
-        const seen = r.rows.filter((x) => !x.skip), hid = seen.filter((x) => x.d > F9.diff || x.fl > F9.flash);
-        out.push({ id, hidden: hid.length, n: seen.length, at: hid.map((x) => x.i), rows: r.rows });
+        const seen = r.rows.filter((x) => !x.skip), body = seen.filter((x) => x.ball < F9.seen && x.fl <= F9.flash && !x.word);
+        const hid = seen.filter((x) => x.fl > F9.flash || x.word || (x.ball >= F9.seen && x.db > F9.diff)), raw = seen.filter((x) => x.d > F9.diff || x.fl > F9.flash);
+        out.push({ id, hidden: hid.length, n: seen.length, at: hid.map((x) => x.i), word: hid.filter((x) => x.word).length, body: body.length, raw: raw.length, rows: r.rows });
       }
       await ctx.close();
     }
@@ -395,7 +409,7 @@ export async function runFlight(o = {}) {
   if (o.f9) {
     const f9 = await runF9(o, notes);
     detail.f9 = f9;
-    for (const r of f9) say(`F9 ${r.id.padEnd(22)} 가려진 틱 ${r.hidden}/${r.n}  ${r.at.join(',')}`);
+    for (const r of f9) say(`F9 ${r.id.padEnd(22)} 가려진 틱 ${r.hidden}/${r.n} (글자 ${r.word})  몸에 가림 ${r.body} · 옛 셈 ${r.raw}  ${r.at.join(',')}`);
     metrics.push(judge('F9', TH.F9, f9.length ? Math.max(...f9.map((r) => r.hidden)) : null, { sample: f9.map((r) => r.id).join(',') }));
   } else if (parts.includes('special')) metrics.push(custom('F9', '발사 뒤 공이 효과에 가려진 틱', null, '≤4', 'n/a — needs --f9 1 (브라우저)'));
   return { metrics, detail, notes, seconds: (Date.now() - t0) / 1000 };

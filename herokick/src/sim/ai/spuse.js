@@ -8,6 +8,7 @@
 
 import { BALANCE, getSpecial } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
+import { costOf } from '../specials/cost.js';
 import { L, dirOf, dist, diffOf } from './util.js';
 
 const SP = BALANCE.special;
@@ -82,13 +83,19 @@ export function goalCos(team, x, z) {
   return d > 1e-6 ? ((gx - x) * dirOf(team)) / d : 1;
 }
 
+/** 그 선수가 kind 필살기를 갖고 있고 기력이 되는가 (비용은 specials/cost.js 한 자리에서만 읽는다). */
+export function canAfford(p, kind) {
+  const id = p.d.sp ? p.d.sp[kind] : null;
+  return !!id && p.ki + 1e-9 >= costOf(getSpecial(id), p);
+}
+
 /** 상대 c 가 우리 팀(team) 골문에 얼마나 위험한가 (0 … 약 2). */
 export function carrierDanger(match, team, c) {
   const d = dist(c.x, c.z, -L * dirOf(team), 0);
   let v = clamp((SPU.dangerFar - d) / (SPU.dangerFar - SPU.dangerNear), 0, 1);
   if (c.state === 'charge') v += c.sub === 'special' ? 0.7 : 0.35;
   else if (c.state === 'special') v += 0.7;
-  if (c.ki >= 1) v += 0.1;
+  if (c.d && canAfford(c, 'shot')) v += 0.1;                   // 공 가진 선수가 없으면 c 는 공이다
   if (c.isCaptain && c.ki >= BALANCE.ki.cost.ultimate) v += 0.2;
   return v;
 }

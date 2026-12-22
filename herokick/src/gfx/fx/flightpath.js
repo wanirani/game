@@ -56,6 +56,8 @@ const NEAR_FADE = [1.2, 3.2];          // 카메라 코앞의 띠는 옅게 (화
 const MAX_WIDTH = 0.045;
 /** 필살의 결과가 난 뒤 굵은 꼬리가 사라지는 틱. 가는 길(PATH_LINE)은 KICK_LOOK.keep 까지 남는다 */
 const TRAIL_OUT = 30;
+/** 필살 비행 중 화면 번짐의 배율 · 낮추기 시작하는 틱(발사 뒤) · 되돌리는 초 */
+const FLY_BLOOM = Object.freeze({ scale: 0.15, after: 2, back: 0.1 });
 const MARK_Y = 0.03;
 const STAR_TICKS = 60;                 // 꺾인 자리의 별이 남는 틱
 const STAR_TURN = 0.8;                 // 이보다 크게(rad) 꺾이면 별
@@ -206,6 +208,9 @@ const P = { x: new Float32Array(SCR), y: new Float32Array(SCR), z: new Float32Ar
 /** 지금 그리는 구간의 점: 자리 · 나이 비율 u(0 공 … 1 끝) · 지난 거리 s · 옆 방향(수평) · 틱 */
 const Q = { x: new Float32Array(SCR), y: new Float32Array(SCR), z: new Float32Array(SCR), u: new Float32Array(SCR), s: new Float32Array(SCR), lx: new Float32Array(SCR), lz: new Float32Array(SCR), t: new Float64Array(SCR), h: new Uint8Array(SCR), n: 0 };
 
+const CAP_LUM = 0.78, CAP_SOLID = 0.88;
+const dim = (c) => Math.min(1, CAP_LUM / Math.max(1e-3, 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b));
+
 class Ribbons {
   constructor() {
     const g = new THREE.BufferGeometry();
@@ -221,7 +226,7 @@ class Ribbons {
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 9;                    // 먼지 · 빛 입자(10–13)와 공(30)의 아래
     this.v = 0; this.i = 0;
-    this.cx = 0; this.cy = 0; this.cz = 0; this.k = 1; this.maxHw = 20;
+    this.cx = 0; this.cy = 0; this.cz = 0; this.k = 1; this.maxHw = 20; this.cap = false;
   }
 
   /** 프레임 시작. px1 = 거리 1 m 에서 1 m 가 몇 px 인가. H 화면 높이 — 띠는 그 MAX_WIDTH 배보다 굵어지지 않는다 */
@@ -234,7 +239,9 @@ class Ribbons {
   strip(n, o) {
     if (n < 2 || this.v + n * 2 > CAP_V || this.i + n * 6 > CAP_I) return;
     const { pos, rgb, aux, idx } = this;
-    const c1 = o.c1, c2 = o.c2 || c1, solid = o.solid ?? 0.5, edge = o.edge || 0, pull = o.pull ?? 0.5;
+    const c1 = o.c1, c2 = o.c2 || c1, edge = o.edge || 0, pull = o.pull ?? 0.5;
+    // 필살의 띠는 여러 겹이 겹친다: 합이 번짐 문턱(1.0)을 넘으면 공까지 하얗게 씻기므로 밝기를 자르고 바닥을 덮는다
+    const solid = this.cap ? Math.max(CAP_SOLID, o.solid ?? 0.5) : o.solid ?? 0.5, k1 = this.cap ? dim(c1) : 1, k2 = this.cap ? dim(c2) : 1;
     let prev = -1;
     let sx = 0, sy = 0, sz = 0;
     for (let i = 0; i < n; i++) {
@@ -256,7 +263,7 @@ class Ribbons {
       const q = 1 - Math.min(0.5, pull / d);                             // 화면 자리는 그대로, 깊이만 카메라 쪽으로
       const bx = this.cx - vx * d * q, by = this.cy - vy * d * q, bz = this.cz - vz * d * q;
       const mix = P.m[i];
-      const r = c1.r + (c2.r - c1.r) * mix, g = c1.g + (c2.g - c1.g) * mix, b = c1.b + (c2.b - c1.b) * mix;
+      const w1 = (1 - mix) * k1, w2 = mix * k2, r = c1.r * w1 + c2.r * w2, g = c1.g * w1 + c2.g * w2, b = c1.b * w1 + c2.b * w2;
       const v = this.v;
       for (let s = 0; s < 2; s++) {
         const k = s ? 1 : -1, v3 = (v + s) * 3, v4 = (v + s) * 4;
@@ -470,7 +477,7 @@ export class FlightPath {
     this.head = new THREE.Vector3();
     this.headOk = false;
     this.q = 'high';
-    this.lowFps = false;
+    this.lowFps = false; this.dimmed = false;
     this.ticks = 0;                     // 이번 프레임에 지난 틱 (입자 수)
     this._cam = new THREE.Vector3();
   }
@@ -482,6 +489,7 @@ export class FlightPath {
   reset() {
     for (const p of this.paths) p.clear();
     this.cur = null; this.match = null; this.last = -1; this.ticks = 0; this.headOk = false;
+    this._bloom();                              // 비행 도중에 끊겨도 낮춘 번짐이 남지 않게
     this.rib.v = 0; this.rib.i = 0; this.rib.end();
   }
 
@@ -663,6 +671,7 @@ export class FlightPath {
   /** 카메라가 자리를 정한 뒤 (Chars.update). H = 화면 높이(CSS px) */
   update(camera, H, lowFps) {
     this.lowFps = !!lowFps;
+    this._bloom();
     if (!camera) return;
     camera.getWorldPosition(this._cam);
     const R = this.rib;
@@ -672,8 +681,19 @@ export class FlightPath {
     this.ticks = 0;
   }
 
+  /** 필살 공이 나는 동안 화면의 번짐을 낮춘다: 발사 · 스침의 빛 더미가 공 위로 번져 공이 사라지지 않게. 첫 FLY_BLOOM.after 틱은 번쩍임 그대로 */
+  _bloom() {
+    const st = this.ctx.stage, p = this.cur;
+    if (!st || typeof st.setBloom !== 'function') return;
+    const on = !!(p && p.live && p.look.special && p.clash < 0 && p.end < 0 && this.now - p.t0 >= FLY_BLOOM.after);
+    if (on) st.setBloom(FLY_BLOOM.scale, 0);
+    else if (this.dimmed) st.setBloom(1, FLY_BLOOM.back);
+    this.dimmed = on;
+  }
+
   _draw(p, R) {
     const L = p.look, now = this.now, wk = this.lowFps ? BALL_LOOK.lowFps : 1;
+    R.cap = !!L.special;
     p.lineA = 0; p.trailPx = 0;
     if (p.n < 1) return;
     const after = p.end >= 0 ? now - p.end : -1;

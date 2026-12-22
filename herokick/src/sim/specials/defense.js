@@ -1,32 +1,37 @@
 // src/sim/specials/defense.js — 필살 수비 다섯 가지 (GDD 9.5, ARCHITECTURE 14.5 (마) · 20.3 · 20.6절).
 //
-//   shock  지면 충격파   반경이 틱당 0.75 m 씩 4.5 m 까지. 닿은 상대 균형 100 · 위 5.5 · 바깥 4 (0.6 m 넘게 뜨면 면제).
-//                         범위 안의 공(가진 선수의 것도)은 14 m/s 로 시전자에게 — 1 m 안에 오면 시전자가 갖는다
-//   rush   직선 돌진 태클 20 m/s · 24틱. 정면 ±30° 의 공 가진 선수 자동 조준. 공 가진 선수 = 넉다운 + 공은 시전자, 회복 6틱
-//   pull   끌어당김       정면 부채꼴 12 m · 반각 25°. 자유 공은 30 m/s² (최고 18)로, 공 가진 선수는 0.5배로 느려지고 12틱 뒤
-//                         `힘 < 수비 + 3` 이면 공을 빼앗긴다. 상대는 5 m/s 로 끌려오고 끝날 때 2 m 안이면 30틱 휘청.
-//                         지나는 일반 슛 속도 ×0.7, 필살 슛 S −8 (각각 한 번)
-//   wall   방벽           3 m 앞, 폭 7 · 높이 3.2 · 두께 0.6, 150틱. 상대 선수와 공을 막는다 (반발 0.5). 필살 슛은 shot.js 가 깎는다
-//   freeze 범위 속박      5 m 앞(9 m · ±40° 안의 공 가진 선수가 있으면 그 발밑)에 반경 3.5 m 예고 원 → 12틱 뒤 90틱 속박(최소 45),
+//   shock  지면 충격파   준비 동안 공 가진 상대에게 20 m/s 로 다가간 뒤 터진다. 반경이 틱당 0.75 m 씩 4.5 m 까지. 닿은 상대
+//                         균형 100 · 위 5.5 · 바깥 4 (0.6 m 넘게 뜨면 면제). 범위 안의 공(가진 선수의 것도)은 14 m/s 로 시전자에게
+//   rush   직선 돌진 태클 준비 동안 상대를 계속 겨냥하고 20 m/s · 24틱. 공 가진 선수 = 넉다운 + 공은 시전자, 회복 6틱
+//   pull   끌어당김       정면 부채꼴 12 m · 반각 25°. 자유 공은 30 m/s² (최고 18)로, 공 가진 선수는 0.5배로 느려지고 12틱 뒤 공을
+//                         빼앗긴다. 상대는 5 m/s 로 끌려오고 끝날 때 2 m 안이면 30틱 휘청. 지나는 일반 슛 속도 ×0.7, 필살 슛 S −8
+//   wall   방벽           공 가진 상대가 가는 길 2 m 앞에 서서 다가간다 (필살 슛이 오면 그 길 위). 폭 7 · 높이 3.2 · 두께 0.6, 150틱.
+//                         닿은 공 가진 상대는 쓰러지고 공은 시전자에게. 공도 막는다 (반발 0.5). 필살 슛은 shot.js 가 깎는다
+//   freeze 범위 속박      공 가진 상대의 발밑(없으면 5 m 앞)에 반경 3.5 m 예고 원 → 준비가 끝나면 90틱 속박(최소 45),
 //                         그 뒤 60틱 상대만 0.5배로 느려지는 장판
+//
+// 아무 데나 눌러도 되게 (PLAY3 2.8): 사람의 스틱은 상대 쪽에서 stickArc 넘게 벗어났을 때만 방향을 정한다. 결과(specialResult)는
+// 우리 공이 된 틱의 steal 이 먼저이고, 끝까지 그렇지 않으면 맞은 상대의 넘어짐 · 휘청이다 (common.js 의 '결과').
 //
 // 돌파와의 힘겨루기는 돌파 쪽(dribble.js)이 판정한다 — 여기서는 겨루는 중인 돌파 시전자를 건드리지 않는다.
 
-import { BALANCE } from '../../data/index.js';
+import { BALANCE, getSpecial } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
 import { emit } from '../events.js';
 import { applyFeel } from '../time.js';
-import { setState, refreshInv, stagger, stun, isHittable } from '../players.js';
+import { setState, refreshInv, stagger, stun, knockdown, isHittable } from '../players.js';
 import { ballGive, ballFree, ballRadius } from '../physics.js';
 import {
   SP, L, W, PR, BR, emitSpecial, finish, spawnEnt, endEnt, entById, specialHit, isOpponent, segDist, clampPlayer,
-  impact, spawnSummonProp, summonEvent,
+  impact, spawnSummonProp, summonEvent, decide, dutyOf, defenseSlow,
 } from './common.js';
 import { DUEL_DRIBBLE } from './duel.js';
 import { ultLoss } from './ultimate.js';
 
 const DF = SP.defense;
-const TAKE_DIST = 1.0;            // 끌려온 공을 시전자가 갖는 거리 (m)
+const TAKE_DIST = DF.takeDist;    // 끌려온 공을 시전자가 갖는 거리 (m)
+const STICK_COS = Math.cos(DF.stickArc);
+const AIM_KEEP = 14;              // 준비 동안 다시 겨냥하는 거리 (m) — 쓸 수 있는 거리보다 조금 넓게
 const PULL_STOP = 1.2;            // 끌려오는 상대가 멈추는 시전자와의 거리 (m)
 const SHOCK_BALL_MAX_Y = 1.5;     // 충격파가 끌어오는 공의 최고 높이 (m)
 const RUSH_AIM_RANGE = 10;        // 돌진 태클이 자동 조준하는 거리 (8 m 돌진 + 반경)
@@ -40,16 +45,16 @@ function timing(arch) {
   }
 }
 
-/** 수비 시전자의 겨냥: 사람은 컷인 끝의 스틱, 아니면 공 가진 상대 · 공 쪽, 그것도 없으면 바라보는 쪽. */
+/** 수비 시전자의 겨냥: 공 가진 상대 · 공 쪽. 사람의 스틱이 그쪽에서 크게 벗어났으면 스틱(stick 참). 아무것도 없으면 바라보는 쪽. */
 function headingFor(match, R, p) {
-  const m = Math.hypot(R.aimX, R.aimZ);
-  if (p.ctrl >= 0 && m > 0.2) return { x: R.aimX / m, z: R.aimZ / m };
   const b = match.ball;
   let tx = b.x; let tz = b.z;
   if (b.mode === 'owned' && b.owner >= 0) { const c = match.players[b.owner]; tx = c.x; tz = c.z; }
   const dx = tx - p.x; const dz = tz - p.z; const n = Math.hypot(dx, dz);
-  if (n > 0.3) return { x: dx / n, z: dz / n };
-  return { x: Math.sin(p.yaw), z: Math.cos(p.yaw) };
+  const m = Math.hypot(R.aimX, R.aimZ);
+  if (p.ctrl >= 0 && m > 0.2 && (n <= 0.3 || (dx * R.aimX + dz * R.aimZ) / (n * m) < STICK_COS)) return { x: R.aimX / m, z: R.aimZ / m, stick: true };
+  if (n > 0.3) return { x: dx / n, z: dz / n, stick: false };
+  return { x: Math.sin(p.yaw), z: Math.cos(p.yaw), stick: false };
 }
 
 /** 지금 공을 가진 상대 선수 (없으면 null). */
@@ -76,6 +81,7 @@ export function startDefense(match, R) {
   R.phase = 'windup';
   R.data.W = T.W; R.data.A = T.A; R.data.Rc = T.Rc;
   R.data.fx = f.x; R.data.fz = f.z;
+  R.data.stick = f.stick;
   R.data.hits = [];
   R.data.n = 0;
   p.vx = 0; p.vz = 0;
@@ -87,16 +93,20 @@ export function startDefense(match, R) {
       inv: false, launch: null, guard: null, slow: 1, pre: 0, ultPre: 0, data: { rid: R.rid, solo: false },
     },
   });
+  // 사람이 쓴 필살기의 목표가 된 컴퓨터는 닿을 때까지 패스로 달아나지 못한다 (PLAY3 2.8). 사람이 목표일 때는 없다
+  const c = carrierOf(match, R);
+  if (c && p.ctrl >= 0 && c.ctrl < 0) c.ai.daze = T.W + (DF.daze[R.arch] || T.A) + DF.daze.extra;
   let tx = p.x; let tz = p.z;
+  let size;                                              // 예고 모양의 크기 (m, PLAY3 4.2)
   switch (R.arch) {
-    case 'rush': tx += f.x * DF.rush.speed * T.A / 60; tz += f.z * DF.rush.speed * T.A / 60; break;
-    case 'pull': tx += f.x * DF.pull.range; tz += f.z * DF.pull.range; break;
-    case 'wall': tx += f.x * DF.wall.distance; tz += f.z * DF.wall.distance; break;
-    case 'freeze': { const c = freezeCenter(match, R, p, f); tx = c.x; tz = c.z; break; }
-    default: break;
+    case 'rush': size = { radius: DF.rush.hitRadius, range: DF.rush.speed * T.A / 60 }; tx += f.x * DF.rush.speed * T.A / 60; tz += f.z * DF.rush.speed * T.A / 60; break;
+    case 'pull': size = { range: DF.pull.range }; tx += f.x * DF.pull.range; tz += f.z * DF.pull.range; break;
+    case 'wall': { size = { radius: DF.wall.width / 2 }; const w = wallPlace(match, R, p); tx = w.x; tz = w.z; break; }
+    case 'freeze': { size = { radius: DF.freeze.radius }; const o = freezeCenter(match, R, p, f); tx = o.x; tz = o.z; break; }
+    default: size = { radius: DF.shock.radius }; break;
   }
   tx = clamp(tx, -(L - PR), L - PR); tz = clamp(tz, -(W - PR), W - PR);
-  emitSpecial(match, R, 'windup', { ticks: T.W, slow: 1, tx, ty: 0, tz });
+  emitSpecial(match, R, 'windup', { ticks: T.W, slow: 1, tx, ty: 0, tz, ...size });
   // 20.6절: 수비(rush · shock)의 소환물은 준비 동작 첫 틱에 C + l × 1.5
   if (R.summon) {
     const lx = f.z; const lz = -f.x;
@@ -109,7 +119,33 @@ export function startDefense(match, R) {
   }
 }
 
-/** 속박 원의 가운데: 9 m · ±40° 안의 공 가진 상대의 발밑, 아니면 5 m 앞. */
+/**
+ * 방벽이 설 자리 (PLAY3 부록 B.4). 공 가진 상대가 가까우면 그가 가는 길 lead m 앞에 그를 보며 서서 다가간다(ax, az).
+ * 필살 슛이 준비 · 비행 중이면 그 길 위에서 시전자에게 가까운 자리. 그 밖에는 시전자 앞 distance m.
+ */
+function wallPlace(match, R, p) {
+  const WL = DF.wall; const D = R.data; const b = match.ball;
+  const at = (x, z, ux, uz, adv) => ({
+    x: clamp(x, -(L - 0.3), L - 0.3), z: clamp(z, -W, W), yaw: Math.atan2(-ux, -uz), ax: adv ? -ux : 0, az: adv ? -uz : 0,
+  });
+  const c = carrierOf(match, R);
+  if (c && !c.isGK && !D.stick && Math.hypot(c.x - p.x, c.z - p.z) <= AIM_KEEP) {
+    const v = Math.hypot(c.vx, c.vz);
+    let ux = c.vx; let uz = c.vz; let n = v;
+    if (v <= WL.minSpeed) { ux = p.x - c.x; uz = p.z - c.z; n = Math.hypot(ux, uz) || 1; }
+    ux /= n; uz /= n;
+    return at(c.x + c.vx * WL.ahead + ux * WL.lead, c.z + c.vz * WL.ahead + uz * WL.lead, ux, uz, true);
+  }
+  if (b.mode === 'special' && b.sp && b.sp.team !== R.team && !D.stick) {
+    let ux = b.sp.target.x - b.x; let uz = b.sp.target.z - b.z; const n = Math.hypot(ux, uz) || 1;
+    ux /= n; uz /= n;
+    const k = clamp((p.x - b.x) * ux + (p.z - b.z) * uz, WL.shotGap, Math.max(WL.shotGap, n - WL.shotGap));
+    return at(b.x + ux * k, b.z + uz * k, ux, uz, false);
+  }
+  return at(p.x + D.fx * WL.distance, p.z + D.fz * WL.distance, -D.fx, -D.fz, false);
+}
+
+/** 속박 원의 가운데: autoAimRange · ±40° 안의 공 가진 상대의 발밑, 아니면 5 m 앞. */
 function freezeCenter(match, R, p, f) {
   const FZ = DF.freeze;
   const c = carrierOf(match, R);
@@ -130,12 +166,14 @@ export function tickDefense(match, R) {
   const D = R.data;
   if (R.phase === 'windup') {
     p.vx = 0; p.vz = 0;
+    followTarget(match, R, p);
     if (p.stateTick < D.W - 1e-9) return;
     release(match, R, p);
     if (R.phase !== 'active') return;
   }
   if (R.phase === 'active') {
     activeTick(match, R, p);
+    watchSteal(match, R);
     if (R.phase !== 'active') return;
     if (p.stateTick >= D.W + D.A - 1e-9) toRecovery(match, R, p, D.Rc);
     return;
@@ -143,11 +181,46 @@ export function tickDefense(match, R) {
   if (R.phase === 'recovery') {
     p.vx *= 0.7; p.vz *= 0.7;
     homeBall(match, R, p);
+    watchSteal(match, R);
     if (p.stateTick >= D.recEnd - 1e-9) {
+      if (R.arch === 'pull' && !D.stag) decide(match, R, 'miss', false, -1, p.x, 1, p.z);     // 붙잡기만 하고 공도 휘청임도 얻지 못했다
       finish(match, R, 'done', p.x, 1, p.z);
       setState(match, p, 'idle');
     }
   }
+}
+
+/** 준비 동안: 공 가진 상대를 계속 바라보고(스틱이 다른 쪽을 골랐으면 그대로), 충격파는 다가간다. */
+function followTarget(match, R, p) {
+  const D = R.data;
+  const c = carrierOf(match, R);
+  if (!c || c.isGK || D.stick || R.arch === 'freeze') return;
+  const dx = c.x - p.x; const dz = c.z - p.z; const d = Math.hypot(dx, dz);
+  if (d < 1e-6 || d > AIM_KEEP) return;
+  D.fx = dx / d; D.fz = dz / d;
+  p.yaw = Math.atan2(D.fx, D.fz);
+  const S = DF.shock;
+  if (R.arch !== 'shock' || d <= S.approachTo || d > S.range + PR) return;
+  p.vx = D.fx * S.approach; p.vz = D.fz * S.approach;
+  besideCaster(R, p, R.summonEnt >= 0 ? entById(match, R.summonEnt) : null);
+}
+
+/** 소환물이 시전자의 왼쪽에서 나란히 간다 (돌진 · 다가가는 충격파). */
+function besideCaster(R, p, e) {
+  if (!e) return;
+  const D = R.data;
+  e.px = e.x; e.pz = e.z;
+  e.x = clamp(p.x + D.fz * 1.5, -(L + 1), L + 1); e.z = clamp(p.z - D.fx * 1.5, -W, W); e.yaw = p.yaw;
+  D.sumPos = [e.x, e.y, e.z, e.yaw];
+}
+
+/** 상대를 맞히거나 공을 붙잡은 뒤 공이 우리 것이 된 틱: 결과는 공 탈취. */
+function watchSteal(match, R) {
+  const D = R.data;
+  const b = match.ball;
+  if (D.res || (D.vic === undefined && !D.ballHit) || b.mode !== 'owned' || match.players[b.owner].team !== R.team) return;
+  const victim = D.from === undefined ? (D.vic === undefined ? -1 : D.vic) : D.from;
+  decide(match, R, 'steal', true, victim, b.x, b.y, b.z);
 }
 
 function release(match, R, p) {
@@ -177,9 +250,14 @@ function release(match, R, p) {
     }
     case 'wall': {
       const WL = DF.wall;
-      const x = clamp(p.x + D.fx * WL.distance, -(L - 0.3), L - 0.3);
-      const z = clamp(p.z + D.fz * WL.distance, -W, W);
-      spawnEnt(match, R, 'wall', { x, y: 0, z, yaw: p.yaw, sx: WL.width, sy: WL.height, sz: WL.thickness, life: WL.ticks, data: { power: R.power } });
+      const w = wallPlace(match, R, p);
+      const e = spawnEnt(match, R, 'wall', {
+        x: w.x, y: 0, z: w.z, yaw: w.yaw, sx: WL.width, sy: WL.height, sz: WL.thickness, life: WL.ticks,
+        data: { power: R.power, adv: 0, ax: w.ax, az: w.az },
+      });
+      // 방벽은 기록이 끝난 뒤에도 서 있다 — 결과는 여기서부터 tickDuty 의 몫
+      D.duty = true;
+      match.spx.duty.push({ ent: e.id, by: R.by, team: R.team, kind: R.kind, id: R.id, arch: R.arch, element: R.element, t: 0, data: { ball: -1 } });
       break;
     }
     case 'freeze': armFreeze(match, R, p); break;
@@ -203,6 +281,7 @@ function toRecovery(match, R, p, ticks) {
       if (!isOpponent(R, q) || q.isGK || HIT_STATES.includes(q.state) || q.inv || !isHittable(match, q)) continue;
       if (Math.hypot(q.x - p.x, q.z - p.z) > PL.endStaggerRadius + PR) continue;
       stagger(match, q, { ticks: PL.endStaggerTicks, kx: 0, kz: 0, by: p.id, sub: 'heavy', from: 'front' });
+      D.vic = q.id; D.stag = true;
     }
     if (D.pull >= 0) endEnt(match, D.pull, 'done');
   }
@@ -241,13 +320,18 @@ function shockTick(match, R, p) {
     if (d > r + PR) continue;
     D.hits.push(q.id);
     if (q.y > S.airborneImmuneY) continue;
+    if (q.hasBall) D.from = q.id;
     const n = d > 1e-6 ? d : 1;
     const ux = d > 1e-6 ? dx / n : D.fx; const uz = d > 1e-6 ? dz / n : D.fz;
     const res = specialHit(match, R, q.id, { poise: S.poise, launch: { x: ux * S.launchOut, y: S.launchUp, z: uz * S.launchOut }, point: { x: q.x, y: 0.5, z: q.z }, dir: { x: ux, z: uz } });
-    if (res.hit) victims.push(q.id);
+    if (res.hit) { victims.push(q.id); if (res.down || res.launched) D.fell = true; }
   }
   breakClones(match, R, p.x, p.z, r);
-  if (victims.length) impact(match, R, 'player', victims, p.x, 0, p.z, R.power);
+  if (victims.length) {
+    if (victims.includes(D.from)) { victims.splice(victims.indexOf(D.from), 1); victims.unshift(D.from); }      // 공 가졌던 상대가 먼저
+    impact(match, R, 'player', victims, p.x, 0, p.z, R.power);
+    defenseSlow(match);
+  }
   // 범위 안의 자유 공은 시전자에게 날아온다 (맞은 선수가 흘린 공도)
   const b = match.ball;
   if (!D.homing && b.mode === 'free' && b.y <= SHOCK_BALL_MAX_Y && Math.hypot(b.x - p.x, b.z - p.z) <= r + BR) {
@@ -281,6 +365,7 @@ function homeBall(match, R, p) {
 function takeBall(match, R, p) {
   const b = match.ball;
   const fromOpp = b.lastTouchTeam >= 0 && b.lastTouchTeam !== p.team;
+  if (R.data.from === undefined && fromOpp) R.data.from = b.lastTouch;
   ballGive(match, p, 'special', fromOpp ? 'special' : undefined);
 }
 
@@ -292,12 +377,7 @@ function rushTick(match, R, p) {
   p.vx = D.fx * RU.speed; p.vz = D.fz * RU.speed;
   p.yaw = Math.atan2(D.fx, D.fz);
   const e = R.summonEnt >= 0 ? entById(match, R.summonEnt) : null;
-  if (e) {
-    // 소환한 전차가 나란히 달린다
-    e.px = e.x; e.pz = e.z;
-    e.x = clamp(p.x + D.fz * 1.5, -(L + 1), L + 1); e.z = clamp(p.z - D.fx * 1.5, -W, W); e.yaw = p.yaw;
-    R.data.sumPos = [e.x, e.y, e.z, e.yaw];
-  }
+  besideCaster(R, p, e);                                // 소환한 전차가 나란히 달린다
   breakClones(match, R, p.x, p.z, RU.hitRadius + PR);
   for (const q of match.players) {
     if (!isOpponent(R, q) || D.hits.includes(q.id) || dueling(match, q)) continue;
@@ -308,16 +388,21 @@ function rushTick(match, R, p) {
     const dir = { x: D.fx, z: D.fz };
     if (q.hasBall && !q.inv && isHittable(match, q)) {
       // 공 가진 선수: 공은 시전자 소유, 넉다운 (균형을 넘는 값)
+      D.from = q.id;
       ballGive(match, p, 'steal', 'special');
-      const res = specialHit(match, R, q.id, { poise: Math.max(RU.poiseCarrier, q.poise + 1), launch: { x: D.fx * RU.knockback, y: 3, z: D.fz * RU.knockback }, point, dir, pop: 0 });
+      specialHit(match, R, q.id, { poise: Math.max(RU.poiseCarrier, q.poise + 1), launch: { x: D.fx * RU.knockback, y: 3, z: D.fz * RU.knockback }, point, dir, pop: 0 });
       impact(match, R, 'player', [q.id], q.x, 1, q.z, R.power);
-      void res;
+      defenseSlow(match);
       toRecovery(match, R, p, RU.hitRecovery);
       p.vx *= 0.3; p.vz *= 0.3;
       return;
     }
     const res = specialHit(match, R, q.id, { poise: RU.poiseOther, hitstun: 20, knock: { x: D.fx * RU.knockback, z: D.fz * RU.knockback }, point, dir });
-    if (res.hit) impact(match, R, 'player', [q.id], q.x, 1, q.z, R.power);
+    if (res.hit) {
+      impact(match, R, 'player', [q.id], q.x, 1, q.z, R.power);
+      if (res.down || res.launched) D.fell = true;
+      defenseSlow(match);
+    }
   }
 }
 
@@ -349,6 +434,7 @@ function pullTick(match, R, p) {
         D.slowedShot = key;
         b.vx *= PL.shotSlowScale; b.vy *= PL.shotSlowScale; b.vz *= PL.shotSlowScale;
         impact(match, R, 'ball', [], b.x, b.y, b.z, R.power);
+        decide(match, R, 'weaken', true, shot.by, b.x, b.y, b.z);
       }
     } else {
       const dx = p.x - b.x; const dz = p.z - b.z; const n = Math.hypot(dx, dz) || 1;
@@ -366,9 +452,10 @@ function pullTick(match, R, p) {
       D.spHit = b.sp.aux.rid;
       b.sp.power -= PL.specialShotLoss * (SR ? ultLoss(SR, 'blocker') : 1);
       impact(match, R, 'ball', [], b.x, b.y, b.z, b.sp.power);
+      decide(match, R, 'weaken', true, b.sp.by, b.x, b.y, b.z);
     }
   }
-  // 공 가진 상대: 느려지고, 12틱 넘게 범위 안이면 힘 < 수비 + 3 일 때 빼앗긴다
+  // 공 가진 상대: 느려지고, 12틱 넘게 범위 안이면 빼앗긴다 (힘 비교는 PLAY3 2.8 에서 없앴다)
   const c = carrierOf(match, R);
   for (const q of match.players) {
     if (!isOpponent(R, q) || q.isGK || dueling(match, q)) continue;
@@ -378,7 +465,7 @@ function pullTick(match, R, p) {
       clampPlayer(q);
       D.hold[q.id] = (D.hold[q.id] || 0) + match.time.scale;
       if (target === -1) { target = q.id; tx = q.x; ty = 1; tz = q.z; }
-      if (D.hold[q.id] >= PL.carrierHoldTicks && q.stats.power < match.players[R.by].stats.defense + PL.powerMargin && !q.inv) {
+      if (D.hold[q.id] >= PL.carrierHoldTicks && !q.inv) {
         pullSteal(match, R, p, q);
       }
       continue;
@@ -410,6 +497,8 @@ function pullTick(match, R, p) {
  * 'lost' 로 놓쳤다 — 공이 순간이동처럼 보이고 빼앗기가 대개 실패했다.)
  */
 function pullSteal(match, R, p, q) {
+  R.data.from = q.id;
+  defenseSlow(match);
   const b = match.ball;
   const dx = p.x - b.x; const dz = p.z - b.z; const n = Math.hypot(dx, dz);
   if (n <= TAKE_DIST + PR) { ballGive(match, p, 'steal', 'special'); return; }
@@ -439,11 +528,12 @@ function armFreeze(match, R, p) {
     if (Math.hypot(q.x - e.x, q.z - e.z) > FZ.radius) continue;
     q.vx = 0; q.vz = 0;
     stun(match, q, { ticks: FZ.bindTicks, by: p.id, sub: 'freeze' });
-    if (q.hasBall) match.ball.exposed = Math.max(match.ball.exposed, FZ.bindTicks);
-    victims.push(q.id);
+    if (q.hasBall) { match.ball.exposed = Math.max(match.ball.exposed, FZ.bindTicks); victims.unshift(q.id); }
+    else victims.push(q.id);
   }
   breakClones(match, R, e.x, e.z, FZ.radius);
   impact(match, R, victims.length ? 'player' : 'ground', victims, e.x, 0, e.z, R.power);
+  if (victims.length) { decide(match, R, 'freeze', true, victims[0], e.x, 0, e.z); defenseSlow(match); } else decide(match, R, 'miss', false, -1, e.x, 0, e.z);
 }
 
 /** 속박 장판 한 틱 (ents 의 진행에서): 상대만 0.5배 · 속박 최소 45틱. */
@@ -462,10 +552,17 @@ export function tickFreezeEnt(match, e) {
 
 // ── 방벽 ─────────────────────────────────────────────────────────────────────
 
-/** 방벽 한 틱 (ents 의 진행에서): 상대 선수를 밀어내고 자유 공을 튕긴다. 동료는 지나간다. */
+/** 방벽 한 틱 (ents 의 진행에서): 상대 쪽으로 다가가며 상대 선수를 밀어내고 자유 공을 튕긴다. 동료는 지나간다. */
 export function tickWallEnt(match, e) {
   const fx = Math.sin(e.yaw); const fz = Math.cos(e.yaw);
   const hw = e.sx / 2; const ht = e.sz / 2;
+  const WL = DF.wall;
+  e.px = e.x; e.pz = e.z;
+  if ((e.data.ax || e.data.az) && e.data.adv < WL.advMax) {
+    const s = Math.min(WL.advMax - e.data.adv, (WL.advSpeed * match.time.scale) / 60);
+    e.x = clamp(e.x + e.data.ax * s, -(L - 0.3), L - 0.3); e.z = clamp(e.z + e.data.az * s, -W, W);
+    e.data.adv += s;
+  }
   for (const q of match.players) {
     if (q.team === e.team || q.state === 'out' || q.y > e.sy) continue;
     const dn = (q.x - e.x) * fx + (q.z - e.z) * fz;
@@ -478,10 +575,11 @@ export function tickWallEnt(match, e) {
     q.x += fx * push; q.z += fz * push;
     const vn = q.vx * fx + q.vz * fz;
     if (vn * side < 0) { q.vx -= fx * vn; q.vz -= fz * vn; }
+    if (q.hasBall && !q.isGK && !q.inv && isHittable(match, q)) wallTake(match, e, q);
     clampPlayer(q);
   }
   const b = match.ball;
-  if (b.mode !== 'free') return;
+  if (b.mode !== 'free' || (e.data.ball === b.lastTouchTick && b.lastTouch === e.data.from)) return;   // 방벽이 떼어 낸 공은 시전자에게 지나간다
   const r = ballRadius(b);
   if (b.y - r > e.sy) return;
   const dn = (b.x - e.x) * fx + (b.z - e.z) * fz;
@@ -490,6 +588,11 @@ export function tickWallEnt(match, e) {
   const pn = (b.px - e.x) * fx + (b.pz - e.z) * fz;
   const crossed = (pn > ht + r && dn <= ht + r) || (pn < -(ht + r) && dn >= -(ht + r)) || Math.abs(dn) < ht + r;
   if (!crossed) return;
+  const d = dutyOf(match, e.id);
+  if (d && b.lastTouchTeam === 1 - e.team) {
+    if (b.shot) decide(match, d, 'block', true, b.shot.by, b.x, b.y, b.z);
+    else if (d.data.vic === undefined) d.data.vic = b.lastTouch;
+  }
   const side = pn >= 0 ? 1 : -1;
   const vn = b.vx * fx + b.vz * fz;
   const push = side * (ht + r + 0.01) - dn;
@@ -498,6 +601,65 @@ export function tickWallEnt(match, e) {
     const k = 1 + DF.wall.ballRestitution;
     b.vx -= fx * vn * k; b.vz -= fz * vn * k;
   }
+}
+
+/** 방벽에 닿은 공 가진 상대: 공은 시전자에게 날아가고 상대는 쓰러진다 (PLAY3 2.8). */
+function wallTake(match, e, q) {
+  const WL = DF.wall;
+  const b = match.ball; const p = match.players[e.owner];
+  const dx = p.x - b.x; const dz = p.z - b.z; const n = Math.hypot(dx, dz) || 1;
+  ballFree(match, { x: b.x, y: ballRadius(b), z: b.z, vx: (dx / n) * WL.ballSpeed, vy: WL.ballUp, vz: (dz / n) * WL.ballSpeed }, q.id);
+  q.reacq = Math.max(q.reacq || 0, WL.reacqTicks);
+  p.reacq = 0;
+  emit(match, 'loose', { by: q.id, cause: 'special', x: b.x, y: b.y, z: b.z });
+  emitSpecial(match, wallSource(match, e), 'impact', { what: 'player', victims: [q.id], x: q.x, y: 1, z: q.z, powerLeft: e.data.power });
+  knockdown(match, q, { ticks: WL.downTicks, by: e.owner, cause: 'special' });
+  e.data.adv = WL.advMax;
+  e.data.ball = b.lastTouchTick; e.data.from = q.id;
+  const d = dutyOf(match, e.id);
+  if (d) { d.data.vic = q.id; d.data.fell = true; d.data.ball = b.lastTouchTick; }
+  defenseSlow(match);
+}
+
+/** 개체만 남은 방벽의 special 사건 공통 칸 (기록이 끝났을 수 있다). */
+function wallSource(match, e) {
+  const S = getSpecial(e.specialId); const ch = S.choreo || {};
+  return {
+    id: S.id, by: e.owner, team: e.team, kind: S.kind, arch: S.archetype, element: S.element, ult: false, summon: S.summon || null,
+    launch: ch.launch || null, guard: ch.guard || null, impact: ch.impact || null, camera: ch.camera || null,
+  };
+}
+
+/**
+ * 서 있는 방벽의 결과 (8단계, 개체 다음). 떼어 낸 공은 시전자를 따라가고 takeDist 안에 오면 시전자가 갖는다. 우리 공이 되면 steal,
+ * missTicks 안에 그렇지 않으면 닿은 상대의 넘어짐 · 막은 패스 · 빗나감. 상대의 필살 슛이 살아 있으면 끝까지 기다린다.
+ */
+export function tickDuty(match) {
+  const spx = match.spx;
+  if (!spx.duty.length) return;
+  const b = match.ball;
+  for (const d of spx.duty) {
+    const D = d.data;
+    const p = match.players[d.by];
+    if (D.ball >= 0) {
+      if (b.mode !== 'free' || b.lastTouchTick !== D.ball || HIT_STATES.includes(p.state)) D.ball = -1;
+      else if (Math.hypot(b.x - p.x, b.z - p.z) <= TAKE_DIST + PR && b.y <= 2) { D.ball = -1; ballGive(match, p, 'special', 'special'); }
+      else { const vy = b.vy; aimBallAt(b, p, DF.wall.ballSpeed); b.vy = vy; }
+    }
+    if (D.res) continue;
+    d.t += match.time.scale;
+    if (D.vic !== undefined && b.mode === 'owned' && match.players[b.owner].team === d.team) decide(match, d, 'steal', true, D.vic, b.x, b.y, b.z);
+    else if (d.t >= DF.wall.missTicks && !(b.mode === 'special' && b.sp && b.sp.team !== d.team && entById(match, d.ent))) endDuty(match, d);
+  }
+  spx.duty = spx.duty.filter((d) => !d.data.res || d.data.ball >= 0);
+}
+
+/** 정해지지 않은 방벽의 결과를 끝낸다 (cut = 단계 이탈). */
+export function endDuty(match, d, cut) {
+  const D = d.data; const e = entById(match, d.ent); const p = match.players[d.by];
+  const x = e ? e.x : p.x; const z = e ? e.z : p.z;
+  if (D.vic !== undefined) decide(match, d, D.fell ? 'down' : 'block', true, D.vic, x, 1, z);
+  else decide(match, d, cut ? 'expired' : 'miss', false, -1, x, 1, z);
 }
 
 // ── 분신 깨기 (충격파 · 속박 · 돌진 태클) ─────────────────────────────────────

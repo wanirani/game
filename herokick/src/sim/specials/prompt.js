@@ -6,14 +6,16 @@
 //                               빠른 일반 슛의 "!" (사람 버튼 · AI 판단).
 //   pressPrompt(match, team)    사람의 S → 등급 · gkPrompt{press} · 세이브 요청.
 //
-// 이상적인 틱 = 공이 판정면에 닿는 실제 틱. 준비 동작은 launch 슬로(act.slow)로, 비행의 마지막 slowLastTicks 실제 틱은
-// prompt 슬로(slowScale)로 흐른다고 보고 남은 세계 틱을 실제 틱으로 바꾼다. 매 틱 다시 재므로 어림이 점점 맞아 간다.
+// 딱 맞는 순간(ideal, PLAY3 2.8): 필살 슛은 공이 판정면에 닿기 early 틱 앞(공이 커 보이는 때), 일반 슛은 골키퍼 앞 reach m —
+// 손이 닿는 면 — 에 공이 오는 틱. 남은 세계 틱은 슬로를 구간마다 따져 실제 틱으로 바꾼다(shot.planeReal). 매 틱 다시 재고,
+// 남은 틱이 lock 이하이면 고정한다. 사람이 끝까지 누르지 않으면 골키퍼가 상대 난이도의 확률(auto)로 '보통' 등급의 세이브를 건다.
 
+import { rand } from '../../core/rng.js';
 import { emit, modsOf } from '../events.js';
 import { clearSlow } from '../time.js';
 import { shotOnGoal } from '../keeper.js';
 import { SP, KI, specialIdOf, expirePrompt, recById } from './common.js';
-import { defGk, planeEta, slowNow } from './shot.js';
+import { defGk, planeEta, planeReal, slowNow } from './shot.js';
 import { gkBlocked } from './save.js';
 import { requestInternal } from './request.js';
 
@@ -43,7 +45,8 @@ export function gkOnShotWindup(match, SR) {
   if (isHumanTeam(match, gk.team) && !forced) {
     if (match.prompt) expirePrompt(match);
     const ideal = match.simTick + idealFor(match, SR);
-    match.prompt = { team: gk.team, gk: gk.id, kind: 'special', by: SR.by, shotId: SR.id, start: match.simTick, ideal, pressed: -1, grade: null, slow: false };
+    SR.data.auto = match.teams[SR.team].human < 0 && rand(match.rng.sim) < PR.auto[match.cfg.difficulty[SR.team]];
+    match.prompt = { team: gk.team, gk: gk.id, kind: 'special', by: SR.by, shotId: SR.id, start: match.simTick, ideal, pressed: -1, grade: null, slow: false, lock: false };
     SR.data.promptRid = SR.rid;
     emit(match, 'gkPrompt', { stage: 'show', team: gk.team, gk: gk.id, kind: 'special', by: SR.by, ideal, grade: null });
     return;
@@ -58,23 +61,16 @@ export function gkOnShotWindup(match, SR) {
   if (dec.use) SR.data.aiSave = { gk: gk.id, grade: dec.grade || 'ok', asked: false };
 }
 
-/** 지금부터 판정면까지의 실제 틱 어림. */
+/** 지금부터 필살 슛을 막기 딱 맞는 순간까지의 실제 틱. */
 function idealFor(match, SR) {
-  const etaW = planeEta(match, SR);
-  if (etaW < 0) return 0;
-  let windRem = 0;
-  if (SR.phase === 'windup') {
-    const p = match.players[SR.by];
-    windRem = Math.max(0, SR.data.W - p.stateTick);
-  }
-  const fly = Math.max(0, etaW - windRem);
-  const slowLaunch = SR.phase === 'windup' && match.players[SR.by].act ? Math.max(0.25, match.players[SR.by].act.slow || 1) : 1;
-  const k = PR.slowScale;
-  const lastW = PR.slowLastTicks * k;               // 마지막 구간의 세계 틱
-  const flyReal = fly >= lastW ? (fly - lastW) + PR.slowLastTicks : fly / k;
-  let real = windRem / slowLaunch + flyReal;
-  if (real < PR.minWindowTicks && match.prompt && match.simTick === match.prompt.start) real = Math.max(real, Math.min(PR.minWindowTicks, etaW / k));
-  return Math.max(0, Math.round(real));
+  return Math.max(0, Math.round(planeReal(match, SR, PR.slowScale, PR.slowLastTicks)) - PR.early);
+}
+
+/** 일반 슛이 골키퍼의 손이 닿는 면에 오기까지의 세계 틱 (SOG 를 채운 뒤에 부른다). */
+function touchEta(match, gkId) {
+  const b = match.ball;
+  const d = Math.abs(match.players[gkId].x - b.x) - PR.reach;
+  return Math.max(0, Math.min(SOG.t, (d / Math.max(1, Math.abs(b.vx))) * 60));
 }
 
 export function pressPrompt(match, team) {
@@ -84,7 +80,7 @@ export function pressPrompt(match, team) {
   const diff = Math.abs(pr.pressed - pr.ideal);
   const grade = diff <= PR.perfectTicks ? 'perfect' : diff <= PR.goodTicks ? 'good' : diff <= PR.okTicks ? 'ok' : 'miss';
   pr.grade = grade;
-  emit(match, 'gkPrompt', { stage: 'press', team: pr.team, gk: pr.gk, kind: pr.kind, by: pr.by, ideal: pr.ideal | 0, grade });
+  emit(match, 'gkPrompt', { stage: 'press', team: pr.team, gk: pr.gk, kind: pr.kind, by: pr.by, ideal: pr.ideal | 0, grade, lock: !!pr.lock });
   clearSlow(match, 'prompt');
   pr.slow = false;
   const gk = match.players[pr.gk];
@@ -116,13 +112,23 @@ export function tickPrompts(match) {
       const SR = findShot(match, pr);
       if (!SR) expirePrompt(match);
       else {
-        pr.ideal = match.simTick + idealFor(match, SR);
-        const rem = pr.ideal - match.simTick;
-        if (!pr.slow && SR.phase === 'fly' && rem <= PR.slowLastTicks) { slowNow(match, PR.slowScale, 'prompt'); pr.slow = true; }
+        if (!pr.lock) {
+          pr.ideal = match.simTick + idealFor(match, SR);
+          pr.lock = SR.phase === 'fly' && pr.ideal - match.simTick <= PR.lock;
+        }
+        if (SR.data.auto && SR.phase === 'fly' && planeEta(match, SR) <= PR.auto.eta) {
+          // 누르지 않았다: 골키퍼가 스스로 막아 본다
+          expirePrompt(match);
+          const gk = match.players[pr.gk];
+          if (gkCanSave(match, gk)) requestInternal(match, gk, 'save', { shotRid: SR.rid, grade: 'ok', deny: false });
+        } else if (!pr.slow && SR.phase === 'fly' && pr.ideal + PR.early - match.simTick <= PR.slowLastTicks) { slowNow(match, PR.slowScale, 'prompt'); pr.slow = true; }
       }
     } else if (!shotOnGoal(match, pr.team, SOG)) expirePrompt(match);
     else {
-      pr.ideal = match.simTick + Math.round(SOG.t / Math.max(0.05, match.time.scale || 1));
+      if (!pr.lock) {
+        pr.ideal = match.simTick + Math.round(touchEta(match, pr.gk) / Math.max(0.05, match.time.scale || 1));
+        pr.lock = pr.ideal - match.simTick <= PR.lock;
+      }
       match.spx.nEta = SOG.t; match.spx.nZ = SOG.z;
     }
   }
@@ -153,9 +159,10 @@ function normalShotWatch(match) {
   if (!gkCanSave(match, gk)) return;
   if (isHumanTeam(match, team)) {
     if (match.prompt) return;
-    const scale = Math.max(0.25, Math.min(PR.slowScale, SOG.t / PR.minWindowTicks));
-    const ideal = match.simTick + Math.round(SOG.t / scale);
-    match.prompt = { team, gk: gk.id, kind: 'normal', by: s.by, shotId: null, start: match.simTick, ideal, pressed: -1, grade: null, slow: true };
+    const eta = touchEta(match, gk.id);
+    const scale = Math.max(0.25, Math.min(PR.slowScale, eta / PR.minWindowTicks));
+    const ideal = match.simTick + Math.round(eta / scale);
+    match.prompt = { team, gk: gk.id, kind: 'normal', by: s.by, shotId: null, start: match.simTick, ideal, pressed: -1, grade: null, slow: true, lock: false };
     match.spx.nEta = SOG.t; match.spx.nZ = SOG.z;
     slowNow(match, scale, 'prompt');
     emit(match, 'gkPrompt', { stage: 'show', team, gk: gk.id, kind: 'normal', by: s.by, ideal, grade: null });

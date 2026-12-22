@@ -23,7 +23,7 @@ import { gkOnShotWindup, pressPrompt, tickPrompts } from './prompt.js';
 import { startSaveWindup, tickSave } from './save.js';
 import { onClashStart, onClashTick, onClashEnd, onTimestopStart, onTimestopEnd } from './clash.js';
 import { startDribble, tickDribble, tickCloneEnt } from './dribble.js';
-import { startDefense, tickDefense, tickFreezeEnt, tickWallEnt } from './defense.js';
+import { startDefense, tickDefense, tickFreezeEnt, tickWallEnt, tickDuty, endDuty } from './defense.js';
 
 export { specialKindFor, canUseSpecial, requestSpecial, commitSpecialRequests };
 
@@ -165,6 +165,8 @@ function leaveCleanup(match) {
     finish(match, R, reason, at.x, flying ? b.y : 1, at.z, { phaseLeave: true, doneSpecial: g && g.tick === match.simTick ? goalSp : (scored ? R.id : null) });
     if (p.state === 'special' && p.act && p.act.data && p.act.data.rid === R.rid && match.phase === 'play') setState(match, p, 'idle');
   }
+  for (const d of spx.duty) endDuty(match, d, true);
+  spx.duty = [];
   spx.req = [];     // 받아들여졌지만 정지가 서기 전에 단계가 넘어간 요청 — 기력은 돌려주지 않는다 (③)
   dropCutins(match, () => true);
   if (b.mode === 'special') {
@@ -184,7 +186,7 @@ function leaveCleanup(match) {
 export function updateSpecials(match) {
   const spx = match.spx;
   if (match.phase !== 'play') {
-    if (spx.live.length || match.ball.mode === 'special' || match.prompt || match.clash || spx.req.length) leaveCleanup(match);
+    if (spx.live.length || match.ball.mode === 'special' || match.prompt || match.clash || spx.req.length || spx.duty.length) leaveCleanup(match);
     if (match.ball.scale !== 1 && match.ball.mode !== 'special') match.ball.scale = 1;
     return;
   }
@@ -206,6 +208,7 @@ export function updateSpecials(match) {
   }
   soloRecovery(match);
   tickEnts(match);
+  tickDuty(match);
   tickPrompts(match);
   if (match.clash && spx.clashClear >= 0 && match.simTick >= spx.clashClear) { match.clash = null; spx.clashClear = -1; }
   tickLock(match);

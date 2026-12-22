@@ -220,6 +220,8 @@ export function thinkGK(match, p, C, D, n) {
   if ((p.hasBall && match.ball.mode === 'owned') || p.state === 'charge' || p.state === 'kick') { gkFeet(match, p, C, D, n); return; }
   if (p.state !== 'idle' && p.state !== 'move') { ai.seen = -1; return; }
   if (reactToShot(match, p, ai)) return;
+  const b = match.ball;
+  if (b.mode === 'free' && b.shot && b.shot.style === 'chip' && b.shot.team !== p.team) return;   // 아직 읽지 못한 칩슛: 제자리에서 올려다본다 (gk.readChip)
   if (claimCross(match, p)) return;
   if (rush(match, p)) return;
   if (collect(match, p, C)) return;

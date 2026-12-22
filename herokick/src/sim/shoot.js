@@ -67,7 +67,7 @@ import { requestHitStop, requestSlow, SLOW_TAG } from './time.js';
 import { shotFx, strongShot, gkBlock, gkReach } from './keeper.js';
 import { surfaceAt, pitchOf } from './hazards.js';
 import { onHumanPass } from './switching.js';
-import { groundPassSpeed, lobPassSpeed, pickReceiver, lobReceiver, lockReceiver, lockedReceiver, startDodge, startSpin } from './actions.js';
+import { groundPassSpeed, lobPassSpeed, pickReceiver, lobReceiver, lockReceiver, lockedReceiver, startDodge, startSpin, bestCross, mateInBox, airMeet } from './actions.js';
 import { dirOf, attackGoalX, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, footFor, drive, setVel, toFree, cineFor, aimLatched } from './acthelp.js';
 
 const PL = BALANCE.player;
@@ -90,6 +90,7 @@ const OH = AE.overhead;
 const DV = AE.diving;
 const SC = AE.scissor;
 const PB = IN.passButtons;
+const HC = AE.human;
 const TWO_PI = Math.PI * 2;
 
 // ── 슛 (GDD 6.5 · 6.6) ─────────────────────────────────────────────────────────
@@ -495,6 +496,18 @@ function predictOnTarget(match, sgn) {
   return false;
 }
 
+/** 퍼펙트 땅볼 슛의 느린 화면 (PLAY3 2.6, balance.shot.slow). 걷어내기 · 공중 슛 · 우리 진영에서 찬 공에는 없다. */
+function perfectSlow(match, p) {
+  const S = SH.slow; const b = match.ball; const s = b.shot; const dir = dirOf(p.team);
+  if (match.phase !== 'play' || s.pre || !s.onTarget || b.x * dir <= 0 || Math.hypot(L * dir - b.x, b.z) > S.maxDist) return;
+  const fx = shotFx(match);
+  if (match.simTick - fx.shotT < S.cooldown || match.time.slows.some((q) => q.tag === SLOW_TAG.flight)) return;
+  if (match.cfg.mode === 'practice' && (fx.shotN += 1) > S.practiceMax) return;
+  requestSlow(match, S.scale, S.ticks, SLOW_TAG.shot, -1);
+  s.pre = 'shot';
+  fx.shotT = match.simTick;
+}
+
 /** x = { style, grade, band, t, pre } (사건 계약의 칸 · pre = 이미 건 예고 슬로). */
 export function finishShot(match, p, kind, c, perfect, over, v, tx, ty, tz, x) {
   const b = match.ball;
@@ -516,6 +529,7 @@ export function finishShot(match, p, kind, c, perfect, over, v, tx, ty, tz, x) {
     style, grade: x ? x.grade : null, band: ground ? x.band : null, t: ground ? x.t : null,
     pf: ground ? p.pf : null, pt: ground ? p.pt : null, power: v / p.d.shotMax,
   });
+  if (ground && perfect) perfectSlow(match, p);
 }
 
 export function releaseShot(match, p) {
@@ -776,6 +790,16 @@ export function armPath(match) {
   return k.n;
 }
 
+/** 사람이 조종하는 p 가 동료의 크로스를 받는 중인가 — 머리를 대는 규칙(PLAY3 2.5 · B.6)은 이때만 쓴다. */
+function humanCross(match, p) {
+  return p.ctrl >= 0 && mateCross(match, p);
+}
+
+/** 누른 틱에서 접촉까지 lead 틱 남았을 때의 등급 (사람 · 동료 크로스): 8–16 정확, 5–40 좋음, 5 안은 늦음. */
+function crossTiming(lead) {
+  return lead >= HC.perfect[0] && lead <= HC.perfect[1] ? 'perfect' : lead >= HC.press[0] ? 'ok' : 'sloppy';
+}
+
 /** 지금 공이 p 의 동료가 찬, 날아가는 크로스인가. */
 export function mateCross(match, p) {
   const b = match.ball;
@@ -805,7 +829,28 @@ export function armPoint(match, p) {
 export function crossArmable(match, p) {
   if (p.hasBall || !mateCross(match, p)) return false;
   if (match.core.pl[p.id].aerArm) return true;
-  return !!armPoint(match, p);
+  return armable(match, p);
+}
+
+/**
+ * 지금 A · B 를 누르면 준비가 되는가: 공의 길이 arm.radius 안을 지나거나, 사람이 받을 크로스가 press 의 끝(40틱) 안에 만남 자리에 온다 —
+ * 아직 그 자리로 달려가는 중이라 길에서 멀어도 누름이 버려지지 않는다 (PLAY3 2.5).
+ */
+export function armable(match, p) {
+  if (armPoint(match, p)) return true;
+  if (p.ctrl < 0 || match.ball.pass.to !== p.id) return false;
+  const m = airMeet(match, p);
+  return !!m && m.t <= HC.press[1];
+}
+
+/** 조종하는 선수가 받을 동료의 크로스가 머리에 닿기까지 남은 틱 (hint.hd). press 의 끝보다 멀거나 받는 중이 아니면 −1. */
+export function crossArrive(match, p) {
+  if (p.hasBall || !humanCross(match, p)) return -1;
+  if (p.state === 'aerial') return p.act && !p.act.done ? Math.max(0, Math.round(p.act.contact - p.stateTick)) : -1;
+  const near = armPoint(match, p);
+  if (!near && match.ball.pass.to !== p.id) return -1;
+  const m = aerialMeet(match, p) || (match.ball.pass.to === p.id ? airMeet(match, p) : null) || near;
+  return m && m.t <= HC.press[1] ? Math.round(m.t) : -1;
 }
 
 /**
@@ -823,9 +868,10 @@ export function disarm(pl) {
   pl.aerArm = ''; pl.aerArmT = -1; pl.aerOff = false;
 }
 
-/** 준비한 누름의 타이밍: 누른 틱에서 접촉 틱까지가 AERIAL_LEAD ±perfectTicks 면 'perfect', 아니면 'ok'. */
-export function armTiming(match, pl, meet) {
+/** 준비한 누름의 타이밍: 누른 틱에서 접촉 틱까지가 AERIAL_LEAD ±perfectTicks 면 'perfect', 아니면 'ok'. 사람은 crossTiming. */
+export function armTiming(match, pl, meet, human = false) {
   const lead = match.simTick + meet.t - pl.aerArmT;
+  if (human) return crossTiming(lead);
   return Math.abs(lead - AERIAL_LEAD) <= AE.timing.perfectTicks ? 'perfect' : 'ok';
 }
 
@@ -833,33 +879,41 @@ export function armTiming(match, pl, meet) {
 export function armedStep(match, p) {
   const pl = match.core.pl[p.id];
   if (!pl.aerArm) return false;
-  if (p.hasBall || !mateCross(match, p) || match.simTick - pl.aerArmT > ARM.windowTicks) { disarm(pl); return false; }
+  if (p.hasBall || !mateCross(match, p) || match.simTick - pl.aerArmT > (p.ctrl >= 0 ? HC.press[1] + HC.armExtra : ARM.windowTicks)) { disarm(pl); return false; }
   const meet = aerialMeet(match, p);
   if (!meet) return false;
   const shoot = pl.aerArm === 'b';
-  const timing = armTiming(match, pl, meet);
+  const timing = armTiming(match, pl, meet, p.ctrl >= 0);
   disarm(pl);
   startAerial(match, p, meet, shoot, timing);
   return true;
 }
 
-/** 준비한 선수의 자동 다가가기 (drive 뒤): 만나는 자리 쪽으로 (준비한 자리에서 maxStep m 까지). 스틱을 90° 넘게 반대로 밀면 그 크로스 동안 풀린다. */
+/**
+ * 준비한 선수의 자동 다가가기 (drive 뒤): 만나는 자리 쪽으로 (준비한 자리에서 maxStep m 까지). 스틱을 90° 넘게 반대로 밀면 그 크로스 동안 풀린다.
+ * 사람이 받을 크로스는 공중 만남 자리(actions.airMeet)까지 걸음 제한 없이 가고, 멀면 전력으로 뛴다 (PLAY3 2.5).
+ */
 export function armSteer(match, p) {
   const pl = match.core.pl[p.id];
   if ((pl.fbK || pl.fbP) && buttonPass(match, p, pl)) return;
   if (!pl.aerArm) return;
   if (p.hasBall || !mateCross(match, p)) { disarm(pl); return; }
   if (pl.aerOff) return;
-  const t = armPoint(match, p);
+  const own = p.ctrl >= 0 && match.ball.pass.to === p.id ? airMeet(match, p) : null;
+  const t = own || armPoint(match, p);
   if (!t) return;
   const dx = t.x - p.x; const dz = t.z - p.z;
   const d = Math.hypot(dx, dz);
-  if (d < 0.15) { pl.tvx = 0; pl.tvz = 0; return; }
+  if (d < 0.15) {
+    pl.tvx = 0; pl.tvz = 0;
+    if (own && pl.aerArm === 'b') { pl.tyaw = yawOf(attackGoalX(p) - p.x, -p.z); pl.turn = PL.turn.run; }
+    return;
+  }
   const ux = dx / d; const uz = dz / d;
   const s = stickOf(p);
   if (s.m >= IN.aimNeutral && (s.x * ux + s.z * uz) / s.m < 0) { pl.aerOff = true; return; }
-  if (Math.hypot(p.x - pl.aerX, p.z - pl.aerZ) >= ARM.maxStep) { pl.tvx = 0; pl.tvz = 0; return; }
-  const need = (d / Math.max(1, t.t)) * 60;
+  if (!own && Math.hypot(p.x - pl.aerX, p.z - pl.aerZ) >= ARM.maxStep) { pl.tvx = 0; pl.tvz = 0; return; }
+  const need = own && d > CR.human.meet.sprintFrom ? p.d.sprintSpeed : (d / Math.max(1, t.t)) * 60;
   const speed = Math.min(Math.max(need, p.d.runSpeed * 0.6), p.d.sprintSpeed) * surfaceAt(match, p.x, p.z).moveScale;
   pl.tvx = ux * speed; pl.tvz = uz * speed;
   pl.alongYaw = false;
@@ -936,8 +990,8 @@ const PLAN = { q: null, sub: 'ground', cross: false, zone: '', space: false, dis
  * 단추 패스의 계획을 PLAN 에: 받을 동료 q · 킥 sub · 크로스(구역) · 빈 곳 로빙(space, dist).
  *   ground · firm  누른 틱에 고른 동료(잠금), 없으면 actions.pickReceiver (스틱이 먼저). 그도 없으면 스틱 쪽 빈 곳(짧게 · 길게).
  *   through        throughReceiver — 언제나 스루. 스틱 ±60° 안에 동료가 없을 때만 pickReceiver 의 동료(없으면 빈 곳)에게 센 패스이고 종류도 'firm' 이다.
- *   lob            크로스 구역이고 (받을 동료가 상자 안이거나 스틱이 상자 쪽 ±cross.aimCone · 중립)이면 크로스 — 동료가 상자 안에 없으면 누른 길이로
- *                  구역(가까운 골대 → 페널티 지점 → 먼 골대). 아니면 누른 틱의 동료(잠금) → actions.lobReceiver → 모든 거리의 동료, 그래도 없으면
+ *   lob            크로스 구역이고 (상자 안에 서 있는 동료가 있거나 스틱이 상자 쪽 ±cross.aimCone · 중립)이면 크로스 — 누른 길이와 상관없이 받을 동료와
+ *                  자리를 actions.bestCross 가 함께 고른다. 제때 닿을 동료가 하나도 없을 때만 누른 길이로 구역(가까운 골대 → 페널티 지점 → 먼 골대). 아니면 누른 틱의 동료(잠금) → actions.lobReceiver → 모든 거리의 동료, 그래도 없으면
  *                  누른 길이 = 거리의 빈 곳으로 띄운다.
  */
 function planButtonPass(match, p, kind, hold, aim) {
@@ -957,9 +1011,11 @@ function planButtonPass(match, p, kind, hold, aim) {
     const qIn = !!q && !q.isGK && inCrossBox(q);
     const dir = dirOf(p.team);
     const toBox = yawOf(CR.boxCentre.x * dir - p.x, CR.boxCentre.z * (p.z >= 0 ? 1 : -1) - p.z);
-    if (qIn || !aim.stick || Math.abs(wrapAngle(yawOf(aim.x, aim.z) - toBox)) <= CR.aimCone) {
-      o.cross = true; o.q = qIn ? q : null;
-      if (!qIn) o.zone = hold < PB.cross.zoneHold[0] ? 'near' : hold < PB.cross.zoneHold[1] ? 'spot' : 'far';
+    // 상자 안에 서 있는 동료가 있으면 스틱이 터치라인을 따라가도 크로스 (PLAY3 2.5)
+    if (qIn || !aim.stick || mateInBox(match, p) || Math.abs(wrapAngle(yawOf(aim.x, aim.z) - toBox)) <= CR.aimCone) {
+      const h = bestCross(match, p);
+      o.cross = true; o.q = h ? h.q : qIn ? q : null;
+      if (!o.q) o.zone = hold < PB.cross.zoneHold[0] ? 'near' : hold < PB.cross.zoneHold[1] ? 'spot' : 'far';
       return o;
     }
   }
@@ -1049,6 +1105,7 @@ export function aerialNear(match, p) {
  *   5 발리       그 밖의 낮은 공 (volley.reach 안이 보통 — 밖이면 발을 뻗어 맞힌다)
  */
 export function aerialKind(match, p, meet) {
+  if (humanCross(match, p)) return crossKind(p, meet);
   const gx = attackGoalX(p) - p.x;
   const away = Math.abs(wrapAngle(yawOf(gx, -p.z) - p.yaw));
   const dx = meet.x - p.x; const dz = meet.z - p.z;
@@ -1075,14 +1132,31 @@ export function aerialKind(match, p, meet) {
   return meet.y >= AE.header.yMin ? 'header' : 'volley';
 }
 
+/**
+ * 사람이 동료의 크로스에 머리를 댈 때의 종류 (PLAY3 2.5): 골문을 보고 있는 것으로 친다. 오버헤드는 스틱을 골문 반대로 당기고 있을 때만,
+ * 달리는 중에 거리가 맞는 낮은 공이면 다이빙 헤딩, header.yMin 위는 헤딩, 그 밖은 발리.
+ */
+function crossKind(p, meet) {
+  if (meet.y >= OH.yMin && meet.y <= OH.yMax) {
+    const s = stickOf(p);
+    const gx = attackGoalX(p) - p.x;
+    if (s.m >= IN.aimNeutral && (s.x * gx - s.z * p.z) / ((Math.hypot(gx, p.z) || 1) * s.m) <= Math.cos(OH.pullAway)) return 'overhead';
+  }
+  const dist = Math.hypot(meet.x - p.x, meet.z - p.z);
+  if (meet.y >= DV.yMin && meet.y <= DV.yMax && dist >= DV.reachMin && dist <= DV.reachMax && p.speed >= DV.minSpeed) return 'diving';
+  return meet.y >= AE.header.yMin ? 'header' : 'volley';
+}
+
 export function startAerial(match, p, meet, shoot, timingOverride) {
+  const cross = humanCross(match, p);
   const sub = shoot ? aerialKind(match, p, meet) : 'headerPass';
-  const timing = timingOverride || aerialTiming(meet.t);
+  const timing = timingOverride || (cross ? crossTiming(meet.t) : aerialTiming(meet.t));
   const jump = meet.y > AE.header.yMin;
   const dive = sub === 'diving';
   // 다이빙 헤딩은 찬 뒤 엎드렸다 일어난다 (넉다운이 아니다 — 상태는 aerial 그대로, 그동안 움직이지 못한다)
   const len = meet.t + (dive ? DV.downTicks + DV.getupTicks : AE.recoveryTicks);
   setState(match, p, 'aerial', { sub, len, act: { foot: jump || dive ? 'head' : 'R', contact: meet.t, done: false, timing, jump, mx: meet.x, mz: meet.z } });
+  if (cross && shoot && sub !== 'overhead') p.act.face = true;      // 접촉까지 골문 쪽으로 몸을 돌린다 (tickAerial)
   const dx = meet.x - p.x; const dz = meet.z - p.z;
   const dist = Math.hypot(dx, dz);
   if (dist > 0.05) setVel(p, dx / dist, dz / dist, Math.min(dive ? DV.lungeSpeed : AE.lungeSpeed, (dist / meet.t) * 60));
@@ -1205,6 +1279,8 @@ export function releaseAerial(match, p, duelDone = false) {
   // shotError 의 offBalance 가 오차를 더한다). 걷어내기처럼 보는 방향으로 날리지 않는다
   const aim = shotAim(match, p, true);
   let tx = aim.tx; let tz = aim.tz;
+  // 옆에서 온 크로스를 스틱 없이 머리에 대면 가까운 골대로 (PLAY3 2.5): 골키퍼는 공을 따라 가까운 골대 쪽에 와 있어도, 먼 골대는 몸을 다 돌려야 하는 각이다
+  if (humanCross(match, p) && Math.abs(b.z) > HC.nearPostZ && stickOf(p).m < IN.aimNeutral) tz = Math.sign(b.z) * SH.aim.autoSide;
   // 오버헤드는 골문을 등지고(스틱도 골문 반대로 당긴 채) 찬다: 스틱으로 구석을 고르지 않고 골키퍼 반대쪽 (5.3 — 공중 슛도 4.3 의 자동 조준)
   if (p.sub === 'overhead') { tx = attackGoalX(p); tz = autoSide(match, p) * AE.overhead.aimZ; }
   let ux = tx - b.x; let uz = tz - b.z;
@@ -1294,6 +1370,11 @@ function aerialSlow(match, p, a) {
 
 export function tickAerial(match, p, prev) {
   const a = p.act;
+  if (a.face && !a.done) {
+    const m = HC.turnPerTick * p.ts;
+    p.yaw = wrapAngle(p.yaw + clamp(wrapAngle(yawOf(attackGoalX(p) - p.x, -p.z) - p.yaw), -m, m));
+    match.core.pl[p.id].tyaw = p.yaw;
+  }
   if (!a.done && !a.slow) aerialSlow(match, p, a);
   if (!a.done && crossed(prev, p.stateTick, a.contact)) { a.done = true; releaseAerial(match, p); }
   if (a.done && p.grounded) { p.vx *= 0.8; p.vz *= 0.8; }
