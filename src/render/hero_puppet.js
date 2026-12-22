@@ -893,7 +893,7 @@ const COAT = {
   victor: { x: [0, 0.35, 0.62, 0.85], rest: [0.1, 0.05, 0.01, -0.02], wave: 0.85, far: false },
   azel: { x: [0, 0.35, 0.65, 0.93], rest: [0.1, 0.05, 0.01, -0.02], wave: 0.85, far: false },
 };
-const CTR = 9, CTL = 4;               // 그리는 띠 수 · 줄 수
+const CTR = 8, CTL = 4;               // 그리는 띠 수 · 줄 수
 const CT = { on: null, far: false, P: [], F: [], top: 0, len: 1, x: new Float32Array(CTL), th: new Float32Array(10) };
 for (let j = 0; j < CTL; j++) { CT.P.push(new Float32Array(CTR * 2 + 2)); CT.F.push(new Float32Array(CTR * 2 + 2)); }
 /** QA (body_check): 이번에 그린 코트의 허리·밑단 각과 밑단 위치 — 네 줄의 평균 (도, T1 논리 px) */
@@ -984,7 +984,7 @@ function coatSetup(K, s, P) {
 function drawCoat(c, L, dark, one) {
   const pt = R.parts.skirt, st = pt.strip, rc = LV.rects.skirt, ls = LV.scale;
   if (!rc) return;
-  const img = dark ? DARK : IMG, dv = CT.len / CTR, x0 = st.ox, x1 = st.ox + pt.w, cols = one ? 1 : CTL - 1;
+  const img = dark ? DARK : IMG, dv = CT.len / CTR, x0 = st.ox, x1 = st.ox + pt.w, cols = one ? 1 : CTL - 1, M = c.getTransform();
   for (let r = -1; r < CTR; r++) {
     const i = Math.max(0, r), ya = r < 0 ? st.oy : CT.top + r * dv, yb = CT.top + (r + 1) * dv;
     if (yb <= ya + 0.01) continue;
@@ -997,12 +997,12 @@ function drawCoat(c, L, dark, one) {
       const ov = 1.2 / ls + (Math.abs(vx - ux) + Math.abs(vy - uy)) / 2 / R.PS;      // 사다리꼴로 벌어진 만큼 더 깐다
       const l = Math.max(x0, k ? xa - ov * 0.5 : x0), q = Math.min(x1, k < cols - 1 ? xb + ov * 0.5 : x1), yo = Math.min(st.oy + pt.h, yb + (r < CTR - 1 ? ov : 0));
       if (q - l < 0.5 || yo - ya < 0.5) continue;
-      c.save();
-      c.transform(a, b, cc, dd, mx - a * sx - cc * sy, my - b * sx - dd * sy);
+      const e = mx - a * sx - cc * sy, f = my - b * sx - dd * sy;      // 칸마다 save/restore 대신 바깥 변환을 직접 곱해 건다
+      c.setTransform(M.a * a + M.c * b, M.b * a + M.d * b, M.a * cc + M.c * dd, M.b * cc + M.d * dd, M.a * e + M.c * f + M.e, M.b * e + M.d * f + M.f);
       c.drawImage(img, rc[0] + (l - x0) * ls, rc[1] + (ya - st.oy) * ls, (q - l) * ls, (yo - ya) * ls, l, ya, q - l, yo - ya);
-      c.restore();
     }
   }
+  c.setTransform(M);
 }
 /** 안쪽 자락(skirtFar): 몸통 좌표계 + 바깥 자락 회전의 일부만 따라감 */
 function drawSkirtFar(c, s, K, dark) {
