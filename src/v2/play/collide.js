@@ -206,6 +206,42 @@ export function freeSpotS(W, e, S, sec) {
   }
   return false;
 }
+/**
+ * H1 (WHIP3, 2026-12-22): THE WAY OUT PAST A SECOND SOLID - for the hero, when none of the four places straight out is one (a corner between two things: carryS gives 2).
+ * The nearest place round body e (rings of 10 px out to CARRY.way) that he may be CARRIED to, a few pixels a tick, instead of being put back where he jumped from:
+ *   it is free at his height now and at the height he will stand at · its ground is on the level of the ground under him (never higher than a step over it - this can never
+ *   lift him; with S.cdrop a lower floor, not below S.cpit, when there is no level one) · he can walk on from there (opensS: open ground first, then a slot with a way on) ·
+ *   and the straight line to it crosses no solid higher than a jump (C_WALL over the ground under him) that he is not inside already - a wall is never passed.
+ * -> true and S.qx, S.qz = the place | false. sec: its section ({x0, x1, z0, z1}) or null.
+ */
+const C_WAY = 120, C_WALL = 131, C_SIN = new Float64Array(84), C_COS = new Float64Array(84); for (let k = 0; k < 84; k++) { C_SIN[k] = Math.sin((k / 84) * 6.283185307179586); C_COS[k] = Math.cos((k / 84) * 6.283185307179586); }
+export function wayOutS(W, e, S, sec) {
+  const x = +e.x, z = +e.z, y = +e.y, r = +e.r, feet = y + STEP_UP; let slot = 0, sx = 0, sz = 0;
+  S.qx = x; S.qz = z; S.qy = feet; groundAtS(W, S); const gRef = S.g > -1e9 ? S.g : y, passes = S.cdrop ? 2 : 1;
+  for (let pass = 0; pass < passes; pass++) {
+    for (let d = 10; d <= C_WAY; d += 10) for (let k = 0; k < 84; k += d < 30 ? 6 : d < 60 ? 3 : 2) {
+      const px = x + C_SIN[k] * d, pz = z - C_COS[k] * d;
+      if (sec !== null && (px - r < sec.x0 || px + r > sec.x1 || pz - r < sec.z0 || pz + r > sec.z1)) continue;
+      S.qx = px; S.qz = pz; if (!fitsS(W, e, S)) continue;
+      S.qy = feet; groundAtS(W, S); const g = S.g; if (!(g <= gRef + STEP_UP) || (pass === 0 ? !(g >= gRef - STEP_DOWN) : !(g >= S.cpit && g < gRef - STEP_DOWN))) continue;
+      e.y = g; S.cg = g; S.qx = px; S.qz = pz; const op = fitsS(W, e, S) ? opensS(W, e, S) : 0; e.y = y; if (op === 0 || (op === 1 && slot === 1)) continue;
+      if (crossesS(W, e, px, pz, gRef + C_WALL)) continue;
+      if (op === 2) { S.qx = px; S.qz = pz; return true; }
+      slot = 1; sx = px; sz = pz;   // (the nearest slot is kept: it is taken when no open ground is within reach)
+    }
+    if (slot === 1) { S.qx = sx; S.qz = sz; return true; }
+  }
+  return false;
+}
+/** does the straight way of body e to (px, pz) cross a solid whose top is over wall, one it is not inside now? (samples every 6 px; for wayOutS only: it runs once, when the way out is looked for) */
+function crossesS(W, e, px, pz, wall) {
+  const B = W.boxes, r = +e.r - C_EPS, x = +e.x, z = +e.z, y = +e.y, top = y + (e.h === undefined ? 80 : +e.h), n = Math.ceil(Math.sqrt((px - x) * (px - x) + (pz - z) * (pz - z)) / 6);
+  for (let i = 0; i < B.length; i++) {
+    const b = B[i]; if (!b.solid || b.y1 <= wall || b.y0 >= top || (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1)) continue;
+    for (let j = 1; j <= n; j++) { const qx = x + (px - x) * (j / n), qz = z + (pz - z) * (j / n); if (qx + r > b.x0 && qx - r < b.x1 && qz + r > b.z0 && qz - r < b.z1) return true; }
+  }
+  return false;
+}
 export function sectionAt(W, x, z) {
   const S = W.sections; if (!S) return null;
   for (const s of S) if (x >= s.x0 && x < s.x1 && z >= s.z0 && z < s.z1) return s;

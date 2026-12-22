@@ -91,6 +91,7 @@ export class Rig {
     this.nj = joints.length || 1;
     this.jm = new Float32Array(this.nj * 12);  // 뼈 행렬 (3×4 행 우선) — 셰이더 uniform
     this.jw = new Float32Array(this.nj * 16);  // 뼈 세계 행렬 (모델 공간) — 무기 붙이기용
+    this.poseN = 0;                            // 자세를 새로 입힌 횟수 (덧입히는 쪽이 새 자세인지 안다)
     this.pose(); this.restHipY = this.key.has('hips') ? this.world[this.key.get('hips') * 16 + 13] : 1;
     // 쉬는 자세의 키 (머리 끝 ~ 발)
     let lo = 1e9, hi = -1e9;
@@ -98,7 +99,9 @@ export class Rig {
     this.minY = lo; this.maxY = hi;
   }
   /** 지금의 T·R(로컬) → 세계 행렬 → 뼈 행렬 */
-  pose() {
+  pose() { this.poseW(); this.poseJ(); }
+  /** 세계 행렬만 (자세를 더 고칠 때 — body.js) */
+  poseW() {
     const W = this.world, T = this.T, R = this.R, S = this.restS;
     for (const i of this.order) {
       const o = i * 16, x = R[i * 4], y = R[i * 4 + 1], z = R[i * 4 + 2], w = R[i * 4 + 3], sx = S[i * 3], sy = S[i * 3 + 1], sz = S[i * 3 + 2];
@@ -113,7 +116,11 @@ export class Rig {
       W[o + 8] = a0 * m8 + a4 * m9 + a8 * m10; W[o + 9] = a1 * m8 + a5 * m9 + a9 * m10; W[o + 10] = a2 * m8 + a6 * m9 + a10 * m10; W[o + 11] = 0;
       W[o + 12] = a0 * tx + a4 * ty + a8 * tz + W[q + 12]; W[o + 13] = a1 * tx + a5 * ty + a9 * tz + W[q + 13]; W[o + 14] = a2 * tx + a6 * ty + a10 * tz + W[q + 14]; W[o + 15] = 1;
     }
-    const sk = this.model.skin, jm = this.jm, jw = this.jw;
+  }
+  /** 세계 행렬 → 뼈 행렬 (그림에 쓰는 것) */
+  poseJ() {
+    this.poseN++;
+    const W = this.world, sk = this.model.skin, jm = this.jm, jw = this.jw;
     if (!sk) { jm.fill(0); jm[0] = jm[5] = jm[10] = 1; return; }
     for (let k = 0; k < sk.joints.length; k++) {
       const a = sk.joints[k] * 16, b = k * 16, I = sk.ibm, o = k * 12;

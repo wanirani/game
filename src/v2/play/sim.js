@@ -3,7 +3,7 @@
 //   영웅 = 연타 3 (셋째는 넓게) · 점프 중 내려베기 · 구르기(짧은 무적) · 구른 직후 훑기 · 막기 / 튕겨내기 · 부드러운 락온
 //   적   = 종류표(enemies.js)의 자료와 행동. 공격은 예고(windup) → 판정(strike) → 틈(recover), 판정은 보는 방향 기준 상자
 //   사건 = hooks 로 내보낸다 (발소리 · 휘두름 · 닿음 · 튕겨냄 · 착지 · 구르기 …). 모든 사건은 hooks.event(name, …) 로도 한 번씩 간다
-import { bindWorld, groundAtS, moveXZs, sectionOf, carryS, insideS, fitsS, freeSpotS, CARRY, STEP_UP, STEP_DOWN } from './collide.js';
+import { bindWorld, groundAtS, moveXZs, sectionOf, carryS, insideS, fitsS, freeSpotS, wayOutS, CARRY, STEP_UP, STEP_DOWN } from './collide.js';
 import { TUNE } from './tune.js';
 import { MOVES, COMBO } from './moves.js';
 import { AI, kindOf, kindId, rnd } from './enemies.js';
@@ -39,7 +39,7 @@ export class Sim {
     this.W = W; this.hooks = hooks; this.w = bindWorld(W); this.deaths = 0;
     this.qx = 0.5; this.qz = 0.5; this.qy = 0.5; this.g = 0.5; this.ex = 0.5; this.ez = 0.5; this._sx = 0.5; this._sz = 0.5; this._sv = 0.5; this._tx = 0.5; this._tz = 0.5; this._tr = 0.5; this._hx = 0.5; this._hz = 0.5; this._sc = 0.5;   // 숫자를 주고받는 칸 (인자 · 반환값으로 실수를 넘기면 상자가 생긴다 — collide.js groundAtS)
     this._cg = typeof W.groundAt === 'function'; this._cm = typeof W.moveXZ === 'function'; this._cs = typeof W.sectionAt === 'function'; this._ra = 0.5;
-    this.cmx = 0.5; this.cmz = 0.5; this.cstep = 0.5; this.cpit = 0.5; this.cx = 0.5; this.cz = 0.5; this.cax = 0.5; this.caz = 0.5; this.cg = 0.5; this.cdrop = 0; this._bx = 0.5; this._bz = 0.5; this.carryN = 0; this.carryMax = 0.5; this.carryMax = 0;   // HOPFIX: the numbers of the carry (collide.js carryS) go through fields too · carryN = ticks a body was carried, carryMax = the largest carry of one tick (px) - for the tools
+    this.cmx = 0.5; this.cmz = 0.5; this.cstep = 0.5; this.cpit = 0.5; this.cx = 0.5; this.cz = 0.5; this.cax = 0.5; this.caz = 0.5; this.cg = 0.5; this.cdrop = 0; this._bx = 0.5; this._bz = 0.5; this.carryN = 0; this.carryMax = 0.5; this.carryMax = 0; this.cway = 0; this.cwx = 0.5; this.cwz = 0.5;   // HOPFIX: the numbers of the carry (collide.js carryS) go through fields too · carryN = ticks a body was carried, carryMax = the largest carry of one tick (px) - for the tools · cway = 1: the hero is on his way to (cwx, cwz), past a second solid (H1)
     this.ldt = 1 / 60; this._pvb = new Float32Array(4);   // WHIP3: the dt of the last tick that ran (strikePreview asks "has the window been tested yet") · scratch of strikePreview
     this.freezeSection = true; this.rest = null; this.here = null;
     this.hold = false;   // CHAPTER: set by the scene while the story holds the hero (a dialogue, a camera shot, a crossing) - enemies wait (_wait)
@@ -547,7 +547,7 @@ export class Sim {
    */
   _carry(o, dt, hero) {
     const W = this.W; if (W.boxes === undefined) return 0;
-    if (insideS(W, o) === 0) { this.cx = 0; this.cz = 0; return 0; }   // H2 (WHIP3): it stands free - nearly every body on nearly every tick. The carry's numbers below are laid out only for a body that is inside something
+    if (insideS(W, o) === 0) { this.cx = 0; this.cz = 0; if (hero === 1) this.cway = 0; return 0; }   // H2 (WHIP3): it stands free - nearly every body on nearly every tick. The carry's numbers below are laid out only for a body that is inside something
     this.cmx = o.x - this._bx; this.cmz = o.z - this._bz; this.cstep = CARRY.v * dt < CARRY.max ? CARRY.v * dt : CARRY.max; this.cdrop = hero; this.cpit = TUNE.pitY;
     if (hero === 1) { this.cax = o.safe.x; this.caz = o.safe.z; } else { this.cax = o.homeX; this.caz = o.homeZ; }   // where it came from (the pocket test: a nook it is carried into must lead back there, or be no nook)
     const c = carryS(W, o, this); if (c === 0) return 0;
@@ -561,6 +561,9 @@ export class Sim {
       // HOPFIX-VERIFY (11-29): a hero in the air with no ground above the pit line under him is FALLING INTO A PIT, not resting in a solid - the pit rule takes him, with its
       // price (TUNE.pitDmg, back at the safe place). Without this line the fallback put a body that went off a pit's edge slowly back at once, for nothing, again and again
       if (!o.onGround) { this.qx = o.x; this.qz = o.z; this.qy = o.y + STEP_UP; this._gq(); if (!(this.g >= TUNE.pitY)) return 3; }
+      // H1 (WHIP3, 2026-12-22): ... and a hero over a corner between two things is not put back where he jumped from (a jump undone, 44 to 311 px in one tick): he is carried on, past the
+      // second thing, to the nearest place he can stand (collide.js wayOutS), as far a tick as any carry. The place is kept until he is there, or it is taken, or a way straight out opens
+      if (this._wayOut(W, o)) return 1;
       const p = this._probe, s = o.safe; p.x = s.x; p.z = s.z; p.y = s.y; p.r = o.r; p.h = o.h; this.qx = s.x; this.qz = s.z;
       if (fitsS(W, p, this)) { o.x = s.x; o.z = s.z; o.y = s.y; o.vx = 0; o.vz = 0; o.vy = 0; o.onGround = true; this.emit('unstuck', o, 'safe'); return 2; }
     }
@@ -583,6 +586,15 @@ export class Sim {
     if (h.dashT > 0) { h.sweepQ = true; h.queued = 0; }
     else if (!mv) { const nx = !h.onGround ? (h.airAtk ? null : MOVES.plunge) : h.sweepWin > 0 ? MOVES.sweep : COMBO[0]; if (nx) { h.guard = false; h.guardTap = 0; this._startMove(h, nx, ux, uz, moving); } }
     else if (mv.kind === 'combo' && h.moveT >= mv.cancel && h.onGround && mv.n < 2) this._startMove(h, COMBO[mv.n + 1], ux, uz, moving);
+  }
+  /** H1: one tick of the hero's way out past a second solid. -> 1 = he was moved | 0 = there is no such place. His own move of this tick counts only as far as it goes that way */
+  _wayOut(W, o) {
+    if (this.cway === 1) { this.qx = this.cwx; this.qz = this.cwz; if (!fitsS(W, o, this)) this.cway = 0; }
+    if (this.cway === 0) { if (!wayOutS(W, o, this, sectionOf(W, o))) return 0; this.cwx = this.qx; this.cwz = this.qz; this.cway = 1; }
+    const x = o.x - this.cmx, z = o.z - this.cmz, dx = this.cwx - x, dz = this.cwz - z, d = Math.sqrt(dx * dx + dz * dz); if (!(d > 0.01)) { this.cway = 0; return 0; }
+    const ux = dx / d, uz = dz / d, own = Math.max(0, this.cmx * ux + this.cmz * uz), go = Math.min(d, own + this.cstep), c = Math.min(go, this.cstep);
+    o.x = x + ux * go; o.z = z + uz * go; this.cx = ux * c; this.cz = uz * c; if (c > this.carryMax) this.carryMax = c;
+    return 1;
   }
   /** 들고 있는 눌림을 모두 버린다. 장면이 영웅을 붙드는 동안(대화 · 건넘 · 일시정지 · 쓰러짐) 틱마다 부른다 — 그 전에 누른 것이 뒤늦게 나가면 안 된다 (ENGINE_API §12.3) */
   dropPresses() { const B = this._buf, h = this.hero; B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = false; h.queued = 0; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.guardTap = 0; }
