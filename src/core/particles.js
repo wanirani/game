@@ -17,7 +17,7 @@
 //   숫자 기둥은 살아 있는 이웃 기둥과 숫자 폭만큼 비켜 서고, 판정 문구는 겹치는 기둥·문구 위 줄로 올라간다 (R1-REQ-331/358)
 // update(dt, map) 는 그대로 (히트스톱 중에는 world 가 0.3배 dt 로 부른다)
 import { rand, TAU, clamp } from './math.js';
-import { TILE } from './game.js';
+import { TILE, game } from './game.js';
 import { isSolidType } from './physics.js';
 import * as HFX from '../render/hitfx.js';
 import * as FH from '../data/feel_hit.js';
@@ -70,6 +70,8 @@ const qKey = (q) => (q >= 0.95 ? 'high' : q >= 0.7 ? 'medium' : 'low');
 export const PROC_GAP = 1 / 3;
 /** QA: proc 숫자 통계 { shown(새로 띄움), merged(합침) } */
 export const PROC_STATS = { shown: 0, merged: 0 };
+/** 맞은 몸 앞에 머무는 시간 (초, game.time = 히트스톱에도 흐르는 시계): 그린 프레임 두 장. 그 뒤로는 몸 뒤에서 빛난다 (coverFrom) */
+const COVER_T = 1.8 / 60;
 const DMG_CAP = { high: 24, medium: 16, low: 10 };
 
 export class Particles {
@@ -543,12 +545,27 @@ export class Particles {
     }
   }
 
+  /**
+   * 타격 빛이 맞은 적을 가리지 않게: i0 번째부터 새로 생긴 가산 빛(별·섬광·칼자국·불티)은 두 프레임만 몸 앞에 있고 그 뒤에는 '뒤' 층에서 그린다.
+   * (x, y, r) 를 주면 그 전부터 떠 있던 영웅의 휘두르기 원호·커지는 고리도 함께 (얇은 고리 width ≤ 3 은 앞에 둔다)
+   */
+  coverFrom(i0, x, y, r = 0) {
+    const L = this.list, now = game.time ?? 0;
+    for (let i = r > 0 ? Math.max(0, i0 - 160) : Math.max(0, i0); i < L.length; i++) {
+      const p = L[i];
+      if (p.layer !== 'front' || !p.add || p.cover !== undefined) continue;
+      if (p.shape === 'ering' || (p.shape === 'ring' && !(p.width > 3))) continue;
+      if (i < i0 && !(p.shape === 'slash' || p.shape === 'ring') || i < i0 && Math.hypot(p.x - x, p.y - y) > r) continue;
+      p.cover = now + COVER_T;
+    }
+  }
   draw(ctx, layer = 'front') {
+    const now = game.time ?? 0;
     if (layer === 'back') this.drawDecals(ctx);
     if (layer === 'top') this.layoutCallouts();
     let capD = -1;   // 'sprite' 최대 그리기 크기 (월드 단위, 처음 필요할 때 계산): 0.9 × √(캔버스 넓이) (요청 #414)
     for (const p of this.list) {
-      if (p.layer !== layer) continue;
+      if ((p.cover < now ? 'back' : p.layer) !== layer) continue;   // (cover 없음 = undefined < now = 거짓)
       const t = 1 - p.life / p.max; // 0→1
       // 깜빡임은 그리기 전용 값 (수명·위치로 만든 잡음): 게임 진행용 Math.random 을 소비하지 않는다 (렌더 빈도가 보스 AI 난수를 바꾸지 않게)
       const a = clamp((p.alpha ?? 1) * (p.life / p.max) * 1.4, 0, 1) * (p.flicker ? 0.8 + 0.2 * Math.sin(p.life * 57 + (p.x + p.y) * 0.31) : 1);

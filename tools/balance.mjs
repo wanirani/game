@@ -52,11 +52,14 @@
 //     (지팡이 기본기는 신성) 또는 무기 element, 배율 = (1 + 영웅 속성 %) × 보스 약점 1.6 / 저항 0.5 / 면역 0 (combat.js computeDamage 와 같다).
 //     el = 콤보의 속성(섞이면 a/b), elMul = 무속성 대비 콤보 피해 배율, bossSecEl = bossSec ÷ elMul. 실제 엔진에서는 속성이 싸움 길이를
 //     2배까지 바꾼다 (신성 채찍 카엘 하겐 31초 · 무속성 58초) — 보스를 맞출 때는 두 값을 함께 본다.
-//     bossTakenMag = 같은 한 방이 마법일 때 (방어력 대신 마법 저항)
+//     bossTakenMag = 같은 세기의 보스 술법 한 번. 1~7장 보스(bosses_a.js)의 술법만 type 'mag' 라 마법 저항으로 막고, 8장 뒤 보스의 술법은 모두 방어력으로 막는다
+//       (tools/qa/boss_hits.mjs 로 스물다섯 장을 돌려 확인) × 보스의 spell.k. 2026-12-22 까지는 모든 보스를 마법 저항으로 세어 11·12장에 실제로는 없는 혹(리아 29·30%)이 보였다.
+//       그 옛 값(정말 마법이라면)은 --json 의 ifRes 에 남긴다. --check: 9~25장 ≤ 25% · 11·12장 ≤ 10·13장 평균 × 1.15 (일곱 영웅 모두)
 //     takenMed / bossTaken = 적 1타(보스는 모션 1.2) 피해가 최대 HP 에서 차지하는 %.
 import { STAGES, STAGE_ORDER } from '../src/data/stages.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { BOSSES } from '../src/data/bosses.js';
+import { BOSSES_A } from '../src/data/bosses_a.js';
 import { QUESTS } from '../src/data/quests.js';
 import { getDiff, DIFF, foeDiff } from '../src/data/difficulty.js';
 import { enemyStats } from '../src/game/enemy.js';
@@ -238,7 +241,7 @@ function simulate(cid, ng = 0) {
     const hits = es.map((e) => Math.ceil(e.s.maxHp / dmg(P, e.s, 1.0, mag)));
     const taken = es.map((e) => dmg(e.s, { def: P.def, dmgReduce: P.dmgReduce, crit: 0 }, 1.0) / P.hp * 100);
     const b = BOSSES[st.boss];
-    let bh = 0, bt = 0, btm = 0, bhp = 0, bsec = 0, bel = '-', belMul = 1;
+    let bh = 0, bt = 0, btm = 0, btr = 0, bhp = 0, bsec = 0, bel = '-', belMul = 1;
     if (b) {
       const bid = b.id ?? st.boss;
       const bs = enemyStats({ ...b, lv: st.level }, st.level, { ...D, enemyHp: D.bossHp ?? D.enemyHp }, false);
@@ -248,10 +251,11 @@ function simulate(cid, ng = 0) {
       bh = Math.ceil(bhp / d1);
       bsec = bhp / (d1 * combo.perSec);
       bt = dmg(bs, { def: P.def, dmgReduce: P.dmgReduce }, 1.2) / P.hp * 100;
-      btm = dmg(bs, { def: P.res, dmgReduce: P.dmgReduce }, 1.2) / P.hp * 100;   // 보스의 마법 공격(type: 'mag')은 마법 저항으로 막는다
+      btr = dmg(bs, { def: P.res, dmgReduce: P.dmgReduce }, 1.2) / P.hp * 100;   // 마법 공격(type: 'mag')은 마법 저항으로 막는다
+      btm = BOSSES_A[bid] ? btr : bt * (b.spell?.k ?? 1);
       ({ el: bel, mul: belMul } = comboElem(combo, P, bs));   // 장착한 기준 무기의 속성 (보고용 — --check 는 무속성)
     }
-    rows.push({ stage: sid, elv: st.level, plv: at.level, cls: H.classId.replace(/^[a-z]+_/, ''), tier, ...(ng ? { enh } : {}), atk: Math.round(mag ? P.mag : P.atk), hp: Math.round(P.hp), def: Math.round(P.def), n: ids.length, eHP: med(es.map((e) => e.s.maxHp)), hitsMed: med(hits), hitsMax: Math.max(...hits, 0), takenMed: +med(taken).toFixed(1), bossHP: bhp, bossHits: bh, bossSec: Math.round(bsec), bossTaken: +bt.toFixed(1), bossTakenMag: +btm.toFixed(1), el: bel, elMul: +belMul.toFixed(2), bossSecEl: belMul > 0 ? Math.round(bsec / belMul) : Infinity });
+    rows.push({ stage: sid, elv: st.level, plv: at.level, cls: H.classId.replace(/^[a-z]+_/, ''), tier, ...(ng ? { enh } : {}), atk: Math.round(mag ? P.mag : P.atk), hp: Math.round(P.hp), def: Math.round(P.def), n: ids.length, eHP: med(es.map((e) => e.s.maxHp)), hitsMed: med(hits), hitsMax: Math.max(...hits, 0), takenMed: +med(taken).toFixed(1), bossHP: bhp, bossHits: bh, bossSec: Math.round(bsec), bossTaken: +bt.toFixed(1), bossTakenMag: +btm.toFixed(1), ...(JSON_OUT ? { ifRes: +btr.toFixed(1) } : {}), el: bel, elMul: +belMul.toFixed(2), bossSecEl: belMul > 0 ? Math.round(bsec / belMul) : Infinity });
     if (FOES) {
       const by = {};
       es.forEach((e, k) => { (by[e.id] ??= { id: e.id, n: 0, hits: +(e.s.maxHp / dmg(P, e.s, 1.0, mag)).toFixed(2), taken: +taken[k].toFixed(2) }).n++; });
@@ -503,6 +507,11 @@ if (run && CHECK && !JOB && !ACC && !DOCS && !Object.keys(KNOBS).length) {
       if (r.bossTaken < lo || r.bossTaken > hi) bad(sid, `${h} bossTaken ${r.bossTaken} (${lo}–${hi})`);
       const w = n <= 3 ? 0.3 : 0.2, d = r.bossSec / mean - 1;
       if (Math.abs(d) > w + 0.5 / mean) bad(sid, `${h} bossSec ${r.bossSec} = 평균 ${mean.toFixed(1)} 의 ${d > 0 ? '+' : ''}${Math.round(d * 100)}%`);   // 0.5초 = 표의 반올림 몫
+      if (n >= 9 && n <= 25 && r.bossTakenMag > 25) bad(sid, `${h} bossTakenMag ${r.bossTakenMag} > 25`);   // [FIX4] 보스 술법 한 번
+      if (sid === 's11' || sid === 's12') {
+        const at = (x) => R7[h].find((q) => q.stage === x)?.bossTakenMag ?? NaN, lim = (at('s10') + at('s13')) / 2 * 1.15;
+        if (r.bossTakenMag > lim) bad(sid, `${h} bossTakenMag ${r.bossTakenMag} > 10·13장 평균 × 1.15 = ${lim.toFixed(1)}`);
+      }
       if (r.takenMed < 3 || r.takenMed > 10) bad(sid, `${h} takenMed ${r.takenMed} (3–10)`);
       if (r.hitsMax > 14) bad(sid, `${h} hitsMax ${r.hitsMax} > 14`);
       if (n >= 5 && (r.hitsMed < 3 || r.hitsMed > (sid === 's20' ? 6 : 5))) bad(sid, `${h} hitsMed ${r.hitsMed} (3–${sid === 's20' ? 6 : 5})`);

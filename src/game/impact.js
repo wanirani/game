@@ -368,7 +368,13 @@ export function impact(world, attack, target, info) {
   world.onPlayerHit?.(target, info, attack);
   // 4) 시각 효과
   if (fx) {
+    const n0 = fx.list?.length ?? 0;
     try { hitVisuals(world, attack, target, info, cls, px, py, dir); } catch (e) { console.warn('hitVisuals', e); }
+    // [hit] 빛은 두 프레임만 맞은 몸 앞에, 그 뒤에는 몸 뒤에서 — 경직 동안 작은 적의 젖혀진 자세가 읽히게 (particles.coverFrom). 꿰뚫고 가는 탄도 몸 뒤로
+    if (!info.prop) {
+      fx.coverFrom?.(n0, target.cx, target.cy, attack.owner?.kind === 'player' ? 170 : 0);
+      if (hasTag(attack, 'projectile') && attack.hitId != null) for (const e of world.entities ?? []) if (e.kind === 'projectile' && e.attack?.hitId === attack.hitId && e.z >= (target.z ?? 3)) e.z = (target.z ?? 3) - 0.5;
+    }
   }
   // 5) 숫자와 판정 문구
   if (!info.prop) {
@@ -483,7 +489,10 @@ function hitVisuals(world, attack, target, info, cls, px, py, dir) {
   const mat = info.prop ? 'prop' : (info.part?.armor ? 'metal' : target.def?.material ?? 'flesh');
   const ci = SIZE_I[cls] ?? 0, typ = info.fxType ?? 'cut';
   const theta = dir > 0 ? 0 : Math.PI;
-  const small = cls === 'U' || info.cont;
+  // 마법: 거의 같은 순간에 겹쳐 맞은 탄(지팡이 3타 = 세 발)은 빛무리·고리·줄기를 다시 얹지 않는다 (겹친 흰 공이 되던 것)
+  const gNow = world.game?.time ?? world.time ?? 0, dup = typ === 'glow' && gNow - (target._glowT ?? -9) < 0.07;
+  if (typ === 'glow' && !dup) target._glowT = gNow;
+  const small = cls === 'U' || info.cont || dup;
   const sk = small ? 0.75 : cls === 'S' || cls === 'A' ? 1.3 : 1;
   const spr = HIT_SPRITE[typ] ?? HIT_SPRITE.cut;
   const size = (spr.size[ci] ?? spr.size[0]) * sk;
@@ -497,7 +506,15 @@ function hitVisuals(world, attack, target, info, cls, px, py, dir) {
     const cap = BUDGET[q]?.perHit ?? 28;
     let n = 0;
     if (typ === 'bullet') n += emitSprite(fx, HFX.star('#fff0b0'), px, py, size, rand(0, Math.PI), spr.life);
-    else if (typ === 'glow') n += emitSprite(fx, HFX.glow(rim), px, py, size, 0, spr.life);
+    else if (typ === 'glow') {
+      // 마법: 넓은 빛은 처음부터 몸 뒤에, 몸 앞에는 작은 빛살 별이 두 프레임만
+      if (!dup) {
+        if (typeof fx.sprite === 'function') {
+          if (fx.sprite(HFX.glow(rim), px, py, { size: size * (fin ? 1.9 : heavy ? 1.6 : 1.3), life: spr.life * 1.15, s0: 0.75, s1: 1.1, alpha: 0.95, layer: 'back' })) n++;
+          if (fx.sprite(HFX.star(rim), px, py, { size: size * (fin ? 0.8 : 0.66), angle: fin ? 0 : rand(-0.3, 0.3), life: spr.life, s0: 0.85, s1: 1.1 })) n++;
+        } else n += emitSprite(fx, HFX.glow(rim), px, py, size, 0, spr.life);
+      }
+    }
     else if (typ === 'streak') n += emitSprite(fx, HFX.streak(tint), px, py, size, down, spr.life);
     else {
       n += emitSprite(fx, HFX.cut(tint), px, py, size, down + rand(-0.12, 0.12), spr.life, typ === 'star' ? 0.9 : 1);

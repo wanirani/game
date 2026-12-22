@@ -32,6 +32,13 @@ const SHADOW_FADE = 200;   // 발밑 그림자: 이 높이(px) 위로 뛰면 사
 /** 히트스톱으로 멈춰 있던 시간만큼 입력 버퍼를 늘린다 (최대 0.3초; world.frozenRecent 는 WORLD-CAM) */
 const bufWin = (world, base) => base + Math.min(0.3, world.frozenRecent ?? 0);   // [hook:feel]
 
+/** [FIX4] 보스 술법의 피해 배율 (data/bosses_*.js spell { k, mv }): 속성이 있거나 날아가는 공격, 또는 배율이 mv 에 있는 지대. 접촉·베기와 spell 이 없는 보스는 1 */
+export function spellMul(attack) {
+  const sp = attack?.owner?.def?.spell;
+  if (!sp || attack.flat || attack.tags?.includes('contact')) return 1;
+  return attack.element || attack.tags?.includes('projectile') || sp.mv?.includes(attack.mv) ? sp.k : 1;
+}
+
 export class Player extends Entity {
   constructor(world, state, hero) {
     const ch = CHARACTERS[hero.charId];
@@ -834,6 +841,7 @@ export class Player extends Entity {
   // ── 피격 ──
   takeHit(dmg, attack, world, info) {
     if (this.invuln) return false;
+    { const k = spellMul(attack); if (k !== 1) dmg = Math.max(1, Math.round(dmg * k)); }   // [FIX4] 11·12장 보스의 술법 (data/bosses_b.js spell)
     let armorPk = false; const ph = this.perks?.onHurt ? perkHurt(this.perks.onHurt, this, dmg, attack, world) : null; if (ph === false) return false; if (ph) { dmg = ph.dmg; armorPk = !!ph.armor; }
     // 환영 회피 (카게로우)
     if (this.hero.classId === 'lia_kunoichi' && Math.random() < 0.25) {
