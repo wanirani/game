@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__sandbox_exec",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__jobs_wait",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__balance",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__transactions",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__models_explore",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__get_memory",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__get_preset_instructions",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__list_voices",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__animation_actions",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__estimate_image_cost",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__estimate_audio_cost",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__estimate_video_cost",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__generate_image",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__generate_image_batch",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__generate_audio",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__generate_audio_batch",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__generate_3d",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__remove_background",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__media_upload",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__media_confirm",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__show_generation_by_ids",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__show_generations",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__job_display",
+      "mcp__059c3459-8a16-4f9a-84d0-008cf204d39d__search_sound_effects"
+    ]
+  }
+}
