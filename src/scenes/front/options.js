@@ -167,7 +167,7 @@ function buildRows(sc) {
       { id: 'keyRemap', label: '키보드 키 지정', type: 'link', value: () => (sc.s.keyMap ? '사용자 지정' : '기본'), run: () => sc.openSub('keyRemap'), note: '행동마다 키보드 키를 바꿉니다. 이미 쓰는 키를 고르면 서로 바뀝니다.' },
       { id: 'ctrlDeadzone', label: '스틱 데드존', type: 'slider', min: 0.1, max: 0.4, step: 0.05, fmt: pct, note: '스틱을 살짝 기울였을 때 무시하는 범위입니다. 캐릭터가 저절로 움직이면 올리세요.', live: 'stick' },
       { id: 'ctrlRumble', label: '게임패드 진동 세기', type: 'slider', min: 0, max: 1, step: 0.1, fmt: offPct, note: '타격·피격 때 게임패드가 떨리는 세기입니다.' },
-      { id: 'autoSprint', label: '자동 달리기', type: 'bool', note: '같은 방향으로 계속 달리면 두 번 누르지 않아도 질주합니다.' },
+      { id: 'autoSprint', label: '자동 달리기', type: 'bool', note: '켜면 0.2초만 달려도 질주합니다. 꺼도 같은 방향으로 0.4초 계속 달리면 저절로 질주합니다.' },
       { id: 'guide', label: '조작 안내', type: 'link', value: () => '', run: () => sc.openSub('guide'), note: '지금 배치로 만든 키보드·게임패드·터치 조작표를 봅니다 (탈것·수호신·각성기 포함).' },
     ],
     touch: [
