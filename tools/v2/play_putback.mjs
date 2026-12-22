@@ -7,7 +7,7 @@
 //          released half way · a jump off the thing's far side. 50 px before the face. Then he is left alone for 90 ticks.
 //   MIX    per low solid --mix (default 120) seeded flights from anywhere within 150 px of it: a jump on tick 0 and then a stick that turns every 5 ... 20 ticks, a second
 //          jump, a roll, an attack, a blow, at any time - the flights a hand makes that no script thought of.
-//   GOT UP = he rests more than a jump (113 px) over the ground he started from without a stair: printed (with the stair of the graveyard broken it must be 0).
+//   GOT UP = he rests more than a jump (113 px) over the ground he started from without a stair: printed (in the graveyard's base states - the stair broken - it must be 0).
 //   Judged: at rest inside a solid 0 · not on the ground 0 · put back in the air 0 · the largest move of one tick outside the fallback, printed.
 //   node tools/v2/play_putback.mjs [--areas a,b] [--tree <an older tree>] [--v] [--max 80]          exit 1 on any failure
 import fs from 'node:fs';
@@ -38,7 +38,7 @@ const SC = {
 const MIX = Number(arg('mix', 120)), rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const LIST = String(arg('areas', Object.keys(AREAS).filter((a) => a !== 'slice0').join(','))).split(','); let bad = 0; const T0 = Date.now(), tot = { things: 0, hops: 0, inside: 0, air: 0, ground: 0, off: 0, up: 0 };
 for (const id of LIST) {
-  const seen = new Set(), geos = new Set(), A = { states: 0, things: 0, hops: 0, inside: 0, off: 0, air: 0, ground: 0, up: 0, move: 0 }, rows = new Map();
+  const seen = new Set(), geos = new Set(), A = { states: 0, things: 0, hops: 0, inside: 0, off: 0, air: 0, ground: 0, up: 0, upAt: {}, move: 0 }, rows = new Map();
   for (const flags of areaStates(id)) {
     const a = await AREAS[id](flags), W0 = compileEnv(a.stage), W = { ...W0, boxes: W0.boxes.map((b) => ({ ...b })), spawns: [], hookPoints: [], breakables: a.breakables ?? [] };
     const geo = W.boxes.map((b) => [b.x0, b.x1, b.z0, b.z1, b.y0, b.y1, +b.solid, +b.walk].join(',')).join('|') + JSON.stringify(a.breakables ?? []); if (geos.has(geo)) continue; geos.add(geo); A.states++;
@@ -56,7 +56,7 @@ for (const id of LIST) {
         for (let t = 0; t < n; t++) { REC.tick = t; const x = h.x, z = h.z, hp = h.hp, np = REC.puts.length; sim.update(DT, f(t, sim)); sim.stop = 0; const m = Math.hypot(h.x - x, h.z - z); if (np === REC.puts.length && h.hp >= hp - 2 && m > A.move) A.move = m; }
         REC.on = false; A.hops++;
         if (inSolid(B, h.x, h.z, h.y)) { A.inside++; console.log(`   INSIDE ${id} @${stateName(flags)} ${s} pre ${pre} from (${sx.toFixed(0)}, ${sz.toFixed(0)}) dir (${dx.toFixed(1)}, ${dz.toFixed(1)}) rest (${h.x.toFixed(1)}, ${h.z.toFixed(1)}, y ${h.y.toFixed(1)})`); } if (!h.onGround) A.off++;
-        if (h.y > y0 + 113) { A.up++; if (V || A.up <= 3) console.log(`   GOT UP ${id} @${stateName(flags)} ${s} from (${sx.toFixed(0)}, ${sz.toFixed(0)}, y ${y0.toFixed(0)}) -> rest (${h.x.toFixed(0)}, ${h.z.toFixed(0)}, y ${h.y.toFixed(0)})`); }
+        if (h.y > y0 + 113) { A.up++; A.upAt[stateName(flags)] = (A.upAt[stateName(flags)] ?? 0) + 1; if (V || A.up <= 3) console.log(`   GOT UP ${id} @${stateName(flags)} ${s} from (${sx.toFixed(0)}, ${sz.toFixed(0)}, y ${y0.toFixed(0)}) -> rest (${h.x.toFixed(0)}, ${h.z.toFixed(0)}, y ${h.y.toFixed(0)})`); }
         for (const p of REC.puts) { if (p.air) A.air++; else A.ground++; const k = `${p.air ? 'AIR   ' : 'ground'} at the thing x ${b.x0.toFixed(0)}..${b.x1.toFixed(0)} z ${b.z0.toFixed(0)}..${b.z1.toFixed(0)} top ${b.y1.toFixed(0)}${b.part ? ' ' + (b.part.mesh ?? b.part.t) : ''}`; const r = rows.get(k) ?? { n: 0, max: 0, eg: '' }; r.n++; if (p.d > r.max) { r.max = p.d; r.eg = `@${stateName(flags)} ${s} run ${pre} from (${sx.toFixed(0)}, ${sz.toFixed(0)}) dir (${dx.toFixed(1)}, ${dz.toFixed(1)}) t${p.t}: (${p.x.toFixed(0)}, ${p.z.toFixed(0)}, y ${p.y.toFixed(0)}) -> (${p.tx.toFixed(0)}, ${p.tz.toFixed(0)})`; } rows.set(k, r); }
       };
       for (const [sx, sz, dx, dz] of starts) {
@@ -74,8 +74,9 @@ for (const id of LIST) {
       if (used) A.things++;
     }
   }
-  console.log(`[${id}] states ${A.states} · things ${A.things} · hops ${A.hops} · at rest inside ${A.inside} · not on the ground ${A.off} · got up ${A.up} · put back in one tick: in the AIR ${A.air}, on the ground ${A.ground} · largest move of a tick outside it ${A.move.toFixed(1)} px`);
+  console.log(`[${id}] states ${A.states} · things ${A.things} · hops ${A.hops} · at rest inside ${A.inside} · not on the ground ${A.off} · got up ${A.up}${A.up ? ' (' + Object.entries(A.upAt).map(([k, v]) => `@${k} ${v}`).join(' · ') + ')' : ''} · put back in one tick: in the AIR ${A.air}, on the ground ${A.ground} · largest move of a tick outside it ${A.move.toFixed(1)} px`);
   for (const [k, r] of [...rows].sort((p, q) => q[1].n - p[1].n).slice(0, V ? 1e9 : 8)) console.log(`   ${k}: ${r.n} time(s), up to ${r.max.toFixed(0)} px, ${r.eg}`);
-  for (const k in tot) tot[k] += A[k]; bad += A.inside + A.off + A.air;
+  for (const k in tot) tot[k] += A[k];
+  bad += A.inside + A.off + A.air + (id.startsWith('graveyard') ? A.upAt.base ?? 0 : 0);
 }
 console.log(`TOTAL things ${tot.things} · hops ${tot.hops} · at rest inside ${tot.inside} · not on the ground ${tot.off} · got up ${tot.up} · put back in the air ${tot.air} · on the ground ${tot.ground}   [${((Date.now() - T0) / 1000).toFixed(0)} s]\nplay_putback: ${bad ? 'FAIL' : 'PASS'}`); process.exit(bad ? 1 : 0);

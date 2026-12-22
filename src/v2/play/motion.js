@@ -5,7 +5,7 @@
 //   · 공격 클립은 "칼이 빠르게 지나가는 구간(strike)"이 규칙의 판정 구간(hit)과 겹치게 시간을 접는다
 //   · 클립은 공용 라이브러리(assets/v2/char3d/clips/)를 처음 불릴 때 스스로 받아 붙인다. 받기 전에는 시범판의 클립으로 돈다
 import { Rig, clipFromAnim, qmul, qconj, sampleClip, applyPose, CPose } from '../char3d/skel.js';
-import { ASK, BP, bodyOf, bodyStep, stepFoot } from '../char3d/body.js';
+import { ASK, BP, CARRY, bodyOf, bodyStep, carryWeapon, stepFoot } from '../char3d/body.js';
 import { driveHero as driveHeroProto } from '../char3d/hero3d.js';
 import { loadAnimLib } from './animlib.js';
 import { TUNE } from './tune.js';
@@ -285,8 +285,7 @@ export function driveHero(ch, h, dt, T = TUNE) {
     // 돌아서기: 달리던 것은 뒤로 버티며 낮게 미끄러지는 자세(run_stop 0.09–0.3초)로 멈추고, 반쯤 돌면 박차는 달리기 자세로 넘어간다. 걷던 것(walkBelow + 30 아래)은 제자리걸음으로 돈다
     const total = Math.max(0.08, ((h.pivotA ?? 3.1) - (T.pivotEnd ?? 45) * 0.01745) / (T.pivotRate ?? 14.8)), u = (h.pivotT ?? 0) / total;
     if ((h.pivotV ?? 275) < (T.walkBelow ?? 120) + 30 || !C.run_stop) { GT.g = (0.3 + (h.pivotT ?? 0) * 1.5) % 1; gaitPO(ch, C.walk); A.play('walk', POT(0.1)); }
-    else if (u < 0.55) { _oT.time = 0.09 + (h.pivotT ?? 0) * 1.7; A.play('run_stop', POT(0.075)); }
-    else { GT.g = h.pivotG ?? 0.86; gaitPO(ch, C.run); A.play('run', POT(0.09)); }   // 규칙이 고른 박차는 발 (sim: 마지막 발의 반대)
+    else { const g = (h.pivotG ?? 0.86) - 0.32 * (1 - clamp(u, 0, 1)); GT.g = g < 0 ? g + 1 : g; gaitPO(ch, C.run); _oT.restart = S.prev0 !== 'turn'; A.play('run', POT(0.1)); _oT.restart = false; }   // (BODY: one foot carries and turns under him while the other leg swings through to the push-off the rules chose - before, he sat back 30 degrees on two sliding feet)
   }
   else if (st === 'run' || st === 'walk') { GT.g = h.gait; gaitPO(ch, C[st]); A.play(st, POT(S.prev0 === 'turn' ? 0.06 : 0.14)); }
   else A.play(h.lock != null && C.idle_combat ? 'idle_combat' : 'idle', PO(0.2));
@@ -350,10 +349,18 @@ function heroBody(ch, h, S, st, dt, T, sp) {
   if (Math.abs(b.back + breath) > 0.05) { PB.deg = b.back * 0.6 + breath * 0.3; pitchBoneS(ch.rig, 'spine', 0); PB.deg = b.back * 0.4 + breath; pitchBoneS(ch.rig, 'spine2', 0); PB.deg = -b.back * 0.55 - breath * 1.1; pitchBoneS(ch.rig, 'neck', 0); }
   // 내딛기: 공격이 몸을 앞으로 옮기는 동안 앞발은 들어 옮기고 뒷발은 디딘 자리에 남아 민다
   if (st === 'attack' && h.move && h.move.step && h.move.kind !== 'plunge' && (h.stepDist ?? 0) > 6) { if (b.move !== h.move || h.moveT < b.mt) { b.move = h.move; stepFoot(ch, 0, h.move.step[1] - h.move.step[0] + 0.03); } b.mt = h.moveT; } else b.move = null;
-  A.lock = F.lock; A.max = F.max * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; b.pv += ((st === 'turn' && ch.anim.cur === ch.asset.clips.run_stop ? 15 : 0) - b.pv) * Math.min(1, dt * 24); A.pitch = b.lean + b.pv; A.yaw = 0; A.shiftZ = 0; A.shiftY = 0; A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
+  A.drag = 0; A.lock = F.lock; A.max = (st === 'attack' && h.move && h.move.clip === 'atk3' ? 24.5 : F.max) * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; { const tu = st === 'turn' && (h.pivotV ?? 275) > 150 ? 1 : 0; b.pv += (tu - b.pv) * Math.min(1, dt * 26); } A.pitch = b.lean; A.yaw = 0; A.shiftZ = 0; A.shiftY = -0.055 * b.pv; A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
   B.soft = 26.5; BP.x = h.x; BP.y = h.y; BP.z = h.z; BP.dt = dt; bodyStep(ch); void sp;
 }
 
+/** 적의 걸음 시각: 규칙의 걸음 주기를 따르되, 뒤로 물러나는 동안은 걸음도 거꾸로 간다 (예전에는 앞으로 걷는 다리로 뒤로 밀려났다). → _oT.time */
+function walkPhase(ch, e, S, c, dt) {
+  if (S.gx === undefined) { S.gx = e.x; S.gz = e.z; S.gp = e.gait; S.g0 = e.gait; S.rev = 0; }
+  const f = (e.x - S.gx) * ch.dx + (e.z - S.gz) * ch.dz, l = (e.z - S.gz) * ch.dx - (e.x - S.gx) * ch.dz; S.gx = e.x; S.gz = e.z;
+  if (dt > 0) { if (f < 0 && -f > Math.abs(l) * 0.7) S.rev = 1; else if (f > Math.abs(l) * 0.2 || f * f + l * l < 1e-6) S.rev = 0; }
+  let d = e.gait - S.g0; S.g0 = e.gait; if (d < -0.5) d += 1; S.gp = (S.gp + (S.rev ? -d : d) + 1) % 1; if (S.b) S.b.rev = S.rev;
+  _oT.time = ((S.gp + c._offR) % 1) * c.duration;
+}
 /**
  * 적 · 인물 상태 → 방향 · 클립. e 가 sim 의 적(e.def 또는 KINDS 에 있는 e.kind)이면 종류표의 클립 이름을 쓴다.
  * 그 밖의 것(말하는 인물 등)은 e.dirX/dirZ 를 보고, e.clip 또는 e.anim 과 같은 이름의 클립을 튼다(없으면 idle).
@@ -379,7 +386,7 @@ export function driveActor(ch, e, dt) {
   else if (e.state === 'stagger') { name = pick(C, e.staggerSide < 0 ? (K._staggerR ??= K.stagger + '_r') : null, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.06, Math.min(0.02 + e.animT * 1.15, C[name].duration - 0.02)); }
   else if (e.anim === 'hurt') { name = pick(C, K.hurt); if (name && !C[name].loop) o = PO(0.04, 0.02 + e.animT * 1.3); }
   else if (atk) { name = pick(C, atk.clip); if (name) { if (C[name].loop) o = PO(0.08, null, e.phase === 'strike' ? 1.7 : 1.2); else { WM.t = e.stateT; warpAttackPO(C[name], atk); o = POT(0.07); } } }
-  else if (e.anim === 'walk') { name = pick(C, K.walk); if (name && D.stride && !D.floats && !D.fly) { const c = C[name]; if (c._offR == null) footOff(c); _oT.time = ((e.gait + c._offR) % 1) * c.duration; o = POT(0.16); } }   // (적의 걸음은 stride 를 뼈대에서 재서 맞춰 두었다 — 표를 쓰지 않는다)
+  else if (e.anim === 'walk') { name = pick(C, K.walk); if (name && D.stride && !D.floats && !D.fly) { const c = C[name]; if (c._offR == null) footOff(c); walkPhase(ch, e, S, c, dt); o = POT(0.16); } }   // (적의 걸음은 stride 를 뼈대에서 재서 맞춰 두었다 — 표를 쓰지 않는다)
   if (!name) name = pick(C, K.idle, 'idle', 'run') ?? Object.keys(C)[0];
   A.play(name, o);
   if (!S.init) { S.init = true; if (!A.ext) A.t = (e.id * 0.37) % (C[name].duration || 1); }   // 떼로 나올 때 같은 박자로 움직이지 않게
@@ -390,11 +397,43 @@ export function driveActor(ch, e, dt) {
   if (S.pitch > 0.5 && e.state !== 'dead') { PB.deg = S.pitch; pitchBoneS(ch.rig, 'hips', 0); }
   S.bow = (S.bow ?? 0) + ((e.kneel > 0 && e.state !== 'dead' ? 1 : 0) - (S.bow ?? 0)) * Math.min(1, dt * 5);   // 무릎 꿇음: 윗몸을 깊이 숙인다 (자락은 그대로 드리운 채)
   if (S.bow > 0.02) { pitchBone(ch.rig, 'spine', 24 * S.bow); pitchBone(ch.rig, 'spine2', 20 * S.bow); pitchBone(ch.rig, 'neck', 12 * S.bow); }
-  if (D.floats) pinLegs(ch.rig); else if (S.pitch > 0.5 && e.state !== 'dead') ch.rig.pose();
+  if (D.floats) pinLegs(ch.rig); else if (D.fly) { if (S.pitch > 0.5 && e.state !== 'dead') ch.rig.pose(); } else actorBody(ch, e, S, D, atk, dt);
   // 비침: 유령의 흐림 · 또렷함을 장면의 그리기 옵션에 바로 적는다 (장면이 e.alpha 를 스스로 읽으면 그 값이 이긴다 — 같은 값이다)
   if (ch.opt && (D.fade != null || D.boss)) ch.opt.alpha = e.state === 'dead' ? 1 : clamp(e.alpha ?? 1, 0.05, 1);
 }
 
+/**
+ * 걷는 적의 몸: 발은 디딘 자리에, 다리는 가는 쪽으로(옆걸음 · 뒷걸음), 무게는 종류마다 다르게.
+ * walk.max = 발이 처지는 한도(px, 키 1.8 m 기준) · lift = 고쳐 딛는 발의 높이 · drop = 디딜 때마다 골반이 내려앉는 깊이(무거운 걸음) · drag = 오른발을 들지 않고 끈다(주검) · rattle = 걸음마다 뼈가 흔들리는 도(해골)
+ */
+const WT = {
+  skeleton_soldier: { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.97, narrow: 0.8, back: -5.5 }), walk: FEET({ max: 30.5, reach: 0.5, straight: 0.992 }), rattle: 3.2, drop: 0.012, carry: [0.12, -0.5, 0.86], arm: [-6, -22] },
+  skeleton_mage: { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.9965, back: 7.5 }), walk: FEET({ max: 30.5, reach: 0.5, straight: 0.992, back: 5.5 }), rattle: 2.4, drop: 0.008, carry: [0.1, 0.97, 0.2], arm: [-14, -62] },
+  plague_corpse: { stand: FEET({ settle: 1, max: 30.5, reach: 0.7, straight: 0.992, back: 9.5, lift: 0.015 }), walk: FEET({ max: 34.5, reach: 0.4, straight: 0.99, back: 6.5, lift: 0.045 }), rattle: 0, drop: 0.03, drag: 1 },
+  gravekeeper_armor: { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.972, narrow: 0.85, back: -6.5, lift: 0.06 }), walk: FEET({ max: 36.5, reach: 0.55, straight: 0.985, back: -4.5, lift: 0.06 }), rattle: 0, drop: 0.045 },
+};
+const WT0 = { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.99 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 }, W_ATK = FEET({ max: 44.5 }), W_HIT = FEET({ max: 30.5 }), W_DOWN = FEET({ lock: 0 });
+function actorBody(ch, e, S, D, atk, dt) {
+  const V = WT[D.model] ?? WT0, dead = e.state === 'dead' || e.dead, down = dead || e.anim === 'buried' || e.state === 'rise', walk = e.anim === 'walk' && !atk && !down, F = down ? W_DOWN : atk ? W_ATK : e.state === 'stagger' || e.anim === 'hurt' ? W_HIT : walk ? V.walk : V.stand, A = ASK, B = bodyOf(ch), rig = ch.rig;
+  if (S.b === undefined) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, yaw: 0.001, rev: 0, drop: 0.001, dropV: 0.001, rat: 0.001, ratV: 0.001, x: e.x, z: e.z, onL: 0, onR: 0, atk: null, car: V.carry ? 1.001 : 0, vf: 0.001 };
+  const b = S.b, k = Math.min(1, dt * 11);
+  b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k;
+  // 옆으로 · 비스듬히 갈 때: 골반과 다리를 가는 쪽으로 튼다 (가슴은 영웅을 본다)
+  let yw = 0; if (walk && dt > 0) { const vx = (e.x - b.x) / dt, vz = (e.z - b.z) / dt, f = vx * ch.dx + vz * ch.dz, l = vz * ch.dx - vx * ch.dz; if (vx * vx + vz * vz > 60) { yw = Math.atan2(b.rev ? -l : l, b.rev ? -f : f) * 57.3; yw = yw > 90 ? 90 : yw < -90 ? -90 : yw; yw *= 0.72; } }
+  b.x = e.x; b.z = e.z; b.yaw += (yw - b.yaw) * Math.min(1, dt * 9);
+  // 디디는 순간: 무게가 내려앉고(갑주 · 주검) 뼈가 흔들린다(해골)
+  const L = B.L.on, R = B.R.on, hit = walk && ((L && !b.onL) || (R && !b.onR)); b.onL = L; b.onR = R;
+  if (hit) { b.dropV -= V.drop * 26; b.ratV += V.rattle * (L ? 24 : -24); } if (e.anim === 'hurt' && e.animT < dt * 1.5) b.ratV += V.rattle * 60;
+  if (dt > 0) { const h = dt > 0.034 ? 0.034 : dt; b.dropV += (-b.drop * 260 - b.dropV * 20) * h; b.drop += b.dropV * h; b.ratV += (-b.rat * 1500 - b.ratV * 13) * h; b.rat += b.ratV * h; b.rat = clamp(b.rat, -7, 7); }
+  if (Math.abs(b.yaw) > 0.5) { PB.deg = -b.yaw; pitchBoneS(rig, 'spine', 1); }
+  if (!down) { if (Math.abs(b.back) > 0.05) { PB.deg = b.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = b.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -b.back * 0.6; pitchBoneS(rig, 'neck', 0); }
+    if (Math.abs(b.rat) > 0.05) { PB.deg = b.rat * 0.5; pitchBoneS(rig, 'spine2', 2); PB.deg = -b.rat; pitchBoneS(rig, 'head', 2); PB.deg = b.rat * 1.3; pitchBoneS(rig, 'armL', 0); } }
+  if (V.carry) { b.car += ((down || atk || e.state === 'stagger' ? 0 : 1) - b.car) * Math.min(1, dt * (atk ? 15 : 8));   // 걷고 서 있을 때 무기를 드는 법: 칼끝은 앞 아래로, 지팡이는 곧게 (클립의 빈손 걸음은 칼을 등 뒤로, 지팡이를 눕혀 들었다)
+    if (b.car > 0.02) { PB.deg = V.arm[0] * b.car; pitchBoneS(rig, 'armR', 0); PB.deg = V.arm[1] * b.car; pitchBoneS(rig, 'forearmR', 0); CARRY.x = V.carry[0]; CARRY.y = V.carry[1]; CARRY.z = V.carry[2]; CARRY.w = b.car; carryWeapon(ch); } }
+  const s = ch.scale / 58; A.drag = V.drag ? 1 : 0; A.lock = F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = 0; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
+  if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
+  B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
+}
 /**
  * 놓기: ch.place(e.x, e.y, e.z) 와 같다 (옛 이름을 남겨 둔다). 박쥐의 숙임은 driveActor 가 골반 뼈에 넣으므로 장면은 그냥 ch.place 를 써도 된다.
  */

@@ -1,2 +1,3 @@
 22:05 BODY start: read brief, motion.js, skel.js, cast.js, play_motion_check
 22:08 tools: body3d_lib / body3d_check / body3d_view / body3d_shot; first measure in /tmp/claude-0/v3d/body/before.txt (old tree /dev/shm/body_old = 55d6664): idle knee 14 mean 22 max, ready 53, run slide 1.7-2.8 mean 4.4 max, stop 48, roll 29, combo 15, corpse walk 11, armour 15
+22:15 char3d/body.js (feet stay, pelvis up, small steps, lean) + motion.js hero + walking enemies: hero idle knee 14->11 mean, ready 53->28, stop slide 48->0.2, turn180 pop 25->17, run 1.7->0.5, soldier walk 2.4->0.3, armour walk 14.9->1.5, corpse walk 10.7->9.0 (still)
