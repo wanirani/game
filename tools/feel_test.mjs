@@ -3,7 +3,7 @@
 //
 //   node tools/feel_test.mjs                    all checks, 7 heroes = CHAR_ORDER (≈ 5–9 min; stepped, so load mostly stretches the timing checks)
 //   node tools/feel_test.mjs --quick            kael + lia only for the per-hero checks, one boss hero
-//   node tools/feel_test.mjs --only M,C5,A      run only these ids or groups (M1…M7 C1…C16 U1 U2 A1…A8 V1 X1…X3 I1 R183 T1)
+//   node tools/feel_test.mjs --only M,C5,A      run only these ids or groups (M1…M8 C1…C16 U1 U2 A1…A8 V1 X1…X3 I1 R183 T1)
 //   node tools/feel_test.mjs --heroes kael,bran --out /tmp/x
 //
 // Output: <out>/report.json (default /tmp/claude-0/qa_feel/report.json) and <out>/shots/*.png (V1 review set).
@@ -60,7 +60,7 @@ const SHOTS = path.join(OUT, 'shots');
 const ALL_HEROES = ['kael', 'sera', 'victor', 'bran', 'lia', 'azel', 'isolde'];   // = src/data/characters.js CHAR_ORDER (7번째 영웅 이졸데 포함)
 const HEROES = args.heroes && args.heroes !== true ? String(args.heroes).split(',').map((s) => s.trim()).filter(Boolean) : (args.quick ? ['kael', 'lia'] : ALL_HEROES);
 for (const h of HEROES) if (!ALL_HEROES.includes(h)) { console.error(`unknown hero ${h}`); process.exit(2); }
-const ALL_IDS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', ...Array.from({ length: 16 }, (_, i) => 'C' + (i + 1)), 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'V1', 'X1', 'X2', 'X3', 'I1', 'R183', 'T1'];
+const ALL_IDS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', ...Array.from({ length: 16 }, (_, i) => 'C' + (i + 1)), 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'V1', 'X1', 'X2', 'X3', 'I1', 'R183', 'T1'];
 const ONLY = args.only && args.only !== true ? String(args.only).split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : null;
 // an entry is an exact id (C2, R183) or a one-letter group (C = C1…C16); anything else (R18, C1X) would match no check and the
 // run would open browsers, test nothing and exit 0 — so validation uses the same rule as WANT
@@ -350,7 +350,7 @@ async function pageLib() {
   return 'ok';
 }
 
-// ───────────────────────── movement (feel §3; M1–M7) ─────────────────────────
+// ───────────────────────── movement (feel §3; M1–M8) ─────────────────────────
 async function pM1({ hero }) {
   const Q = window.__fq, w = Q.w(), p = Q.p();
   w.transitioning = true;
@@ -607,6 +607,35 @@ async function pM7() {
   };
   let r; try { r = run(); } finally { delete p.startMove; Q.release(); Q.step(30); }
   return { ...r, dash: ms.dash.id, two: ms.ground[1].id, gapB: +(r.b.t - r.a.t).toFixed(3), gapC: +(r.c.t - r.a.t).toFixed(3) };
+}
+
+// M8: contact in the mash (feel 3.9): an attack without a direction right after a dash turns to the foe just passed (not with a direction held, not with a foe in front);
+//     a melee chain hit steps after a foe that was pushed just out of reach, at most STEP_IN.max px, never over a ledge; the phantom sniper's window is not renewed while it runs
+async function pM8() {
+  const Q = window.__fq, w = Q.w(), p = Q.p(), ms = p.moveSet, K = await import('/src/data/feel_move.js'), out = {};
+  const turn = (held, front) => {
+    Q.clearDummies(); Q.reset(); p.facing = 1; p.dashAtkT = -99; const d = Q.dummy('zombie', 50); let f = null; if (front) f = Q.dummy('zombie', 300);
+    Q.step(1); if (held) Q.key('right'); Q.press('dash', 1); Q.until(() => p.dashT <= 0 && p.cx > d.cx + d.w / 2 + 8, 40);
+    if (f) f.x = p.cx + 30; if (held) Q.step(1);
+    Q.key('attack'); Q.until(() => p.move, 4); const r = { turned: p.facing < 0, move: p.move?.id ?? null }; Q.release(); Q.step(20); return r;
+  };
+  out.free = turn(false, false); out.held = turn(true, false); out.front = turn(false, true);
+  const melee = !!ms.ground[0].box && !!ms.ground[1].box;
+  const step = (gap, ledge) => {
+    Q.clearDummies(); Q.reset(); p.facing = 1; const T = 48; p.x = Math.floor(p.x / T) * T + T - 12 - p.w; const e = Q.dummy('zombie', 0); e.wclass = 'FIXED'; Q.step(2);
+    const put = (mv, g) => { const hb = e.hurtbox(); e.x += p.cx + p.boxReach(mv.box) + g - hb.x; };
+    put(ms.ground[0], -14); p.moveHits = 0; Q.key('attack'); Q.until(() => p.moveHits > 0, 40); Q.key('attack', false); Q.until(() => p.moveT * p.atkSpeedMul >= p.move.cancel, 60);
+    const m = w.map, ta = m.typeAt, edge = p.x + p.w + 12; if (ledge) m.typeAt = function (x, y) { return x * T >= edge && y * T >= p.bottom - 2 ? 0 : ta.call(this, x, y); };
+    p.vx = 0; put(ms.ground[1], gap); const x0 = p.x; let far = 0, fast = 0, last = p.x; Q.key('attack'); let hit = false;
+    try { for (let i = 0; i < 40; i++) { Q.step(1); if (i === 2) Q.key('attack', false); far = Math.max(far, p.x - x0); fast = Math.max(fast, p.x - last); last = p.x; if (p.move?.id === ms.ground[1].id && p.moveHits > 0) hit = true; } } finally { delete m.typeAt; if (m.typeAt !== ta) m.typeAt = ta; }
+    return { hit, far: +far.toFixed(1), fast: +fast.toFixed(1), over: p.x + p.w > edge + 0.5 };
+  };
+  if (melee) { out.near = step(30, false); out.farOff = step(90, false); out.ledge = step(30, true); }
+  out.max = K.STEP_IN.max; out.lunge = ms.ground[1].lunge ?? 0;
+  Q.clearDummies(); Q.reset(); p.ghostT = -99; const g = []; const t0 = p.t; let seen = null;
+  for (let i = 0; i < 150; i++) { Q.key('dash', i % 6 < 3); Q.step(1); if (p.ghostT !== seen) { seen = p.ghostT; g.push(+(p.t - t0).toFixed(2)); } }
+  Q.release(); Q.step(30); Q.clearDummies(); out.ghost = g;
+  return out;
 }
 
 async function pC2() {
@@ -1581,7 +1610,7 @@ async function heroSuite(hero, { onlyIds = null } = {}) {
   const [c0, c1, c2] = CLASS_PICK[hero];
   const c3 = ASC_PICK[hero];   // tier 3 (classes_t3 §11.2): the ascension of c2
   const want = onlyIds ? (id) => onlyIds.includes(id) && WANT(id) : WANT, wantAny = (...ids) => ids.some(want);
-  const needPage = wantAny('M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A6', 'V1') || (hero === 'kael' && (ALL_IDS.some((id) => id[0] === 'C' && id !== 'C2' && want(id)) || wantAny('A8', 'I1'))) || (hero === 'lia' && want('C2')) || (!!c3 && want('C1'));
+  const needPage = wantAny('M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A6', 'V1') || (hero === 'kael' && (ALL_IDS.some((id) => id[0] === 'C' && id !== 'C2' && want(id)) || wantAny('A8', 'I1'))) || (hero === 'lia' && want('C2')) || (!!c3 && want('C1'));
   if (!needPage) return;
   const P = await openPage('hero_' + hero, `index.html?scene=stage&stage=s04&char=${hero}${hero === 'kael' ? '&feelstats' : ''}`, { pad: true });
   const ctx = { hero };
@@ -1615,6 +1644,11 @@ async function heroSuite(hero, { onlyIds = null } = {}) {
   if (want('M5')) await run(P, 'M5', ctx, pM5, { hero }, (r) => {
     const ok = r.rate != null && Math.abs(r.rate - r.expected) <= 0.2 && r.phMax != null && r.phMax < 0.2 && r.legacyFootstep === 0 && r.stepT === undefined && r.stepSfx > 0;
     rec('M5', ctx, ok ? 'pass' : 'fail', `${round(r.rate, 2)} steps/s vs ${r.base}×${r.cad} = ${round(r.expected, 2)} ±0.2 over ${r.events} events, max phase error ${round(r.phMax, 3)} rad (< 0.2), step SFX ${r.stepSfx} (${r.surfaces.join('/')}), legacy footstep ${r.legacyFootstep}, p.stepT ${r.stepT === undefined ? 'gone' : r.stepT}`, r);
+  });
+  if (want('M8')) await run(P, 'M8', ctx, pM8, {}, (r) => {
+    const t = r.free.turned && !r.held.turned && !r.front.turned, gh = r.ghost.length === 2 && r.ghost[1] - r.ghost[0] >= 1.78;
+    const s = !r.near || (r.near.hit && r.near.far <= r.max + 12 && !r.farOff.hit && !r.ledge.over);
+    rec('M8', ctx, t && s && gh ? 'pass' : 'fail', `attack after a dash past a foe: no direction → turns ${r.free.turned} (${r.free.move}), direction held → ${r.held.turned}, foe in front → ${r.front.turned}; pushed 30 px out of reach: ${r.near ? `next hit lands ${r.near.hit}, step ${r.near.far} px (fastest tick ${r.near.fast}), 90 px: lands ${r.farOff.hit}, over a ledge ${r.ledge.over}` : 'ranged'}; phantom window opens at ${r.ghost.join(' / ')} s of mashed dashes`, r);
   });
   if (want('M7')) await run(P, 'M7', ctx, pM7, {}, (r) => {
     const ok = r.a.id === r.dash && r.c.id === r.dash && r.b.id === r.two && r.gapB < 0.7 && [r.a, r.b, r.c].every((x) => x.ticks >= 0 && x.ticks <= 2);
