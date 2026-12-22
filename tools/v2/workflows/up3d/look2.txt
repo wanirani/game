@@ -1,0 +1,6 @@
+YOUR LANE: LOOK2 - an art director who has not seen the work before, then the second pass. Time box: 70 minutes. LIGHT and GROUND have ended; their reports are below. Their files are yours now.
+1. Take at least 30 stills from the game's camera (tools/v2/spot_shot.mjs, game_shot.mjs, chapter bot stills), fold_open, both nights, all five areas, with people moving, fighting, talking; and a strip of 6 frames of the hero running past a lamp. Look at each large. Write the list of what looks wrong, cheap or foreign in a finished 3D game: shadows that swim, hang or point the wrong way, light without a source, edges, z-fighting, flicker, too dark, too noisy, people lost against the ground, faces unlit in talks, things floating, repetition, empty places. Rank by how often the player sees it.
+2. Repair from the top as far as the box goes, each repair looked at before and after.
+3. The list of the first round's verifier (ten worst things) is in tools/v2/workflows/up3d/logs/verify1.md if it has ended: take what concerns the picture.
+4. Owner sheet: six places, "이전" (from /tmp/claude-0/v3d/rel1, the state before round 2) and "지금".
+CHECKS as in light.txt and ground.txt, in parts, on your final tree.
