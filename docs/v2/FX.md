@@ -675,3 +675,10 @@ From the **third drawn frame** of a blow on, at most about 20 % of the struck bo
 
 ### 17.9 Pieces that bounce come to rest (fault of the engine since its first day, found and cured 2026-12-22)
 A particle with `floor: 2` (bones, plates, chips, shards, embers: 23 specs) mirrored its fall below the floor upward x 0.32 for the rest of its life: it landed and then rose into the air again, faster and faster - bones hung 200 px over the graves. The vertex shader now reads the moment and the speed of the landing back from the free fall: one low bounce (0.32 of the speed), then the piece lies still **on** the floor (its middle 0.3 of its size above it, so the floor does not cut it), no sliding, no turning. No cost worth a number (a dozen operations a vertex, only for landed pieces).
+
+### 17.10 Open after FX3
+
+- **`game_check --only alloc --devices fold_open` was RED three times in three runs (2026-12-22, merged tree of three lanes)**: a fight allocates about 37–41 KB a window over the shell, the limit is 32,768 bytes; standing is fine (about 7 KB of 12,288). APK 15's tree on the same machine: 24.1 KB, green. With that day's edits of `presets.js`, `worldrings.js`, `feel.js`, `fx/index.js` and `magic.js` taken back it stayed red (one run, about 46 KB); `game/index.js` and the FX3 code of November were not excluded. The series falls to 20–35 KB in its last windows, so warm-up is a guess, not a finding.
+- `fire2verify --mode presets` (picture hashes) did not finish in 285 s, on this tree or on APK 15's: no result.
+- The soldier's third hit is still covered 29 %, his finisher 27 % (aim about 20): the rest is the whip's own ring and flash (`whip/fxlink.js`, `crack`), which want the same 96 px behind the body.
+- The cost of the multisampled ring copy on a real phone is not known (switch: `v2ringaa=0`).

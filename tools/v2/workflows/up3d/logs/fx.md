@@ -16,3 +16,4 @@
 - 23:34 chapter bot clean save -> ev_ending_home: 84 rows, beats failed 0, helps 0, page errors 0
 - 23:35 FOUND while looking at the armour's plates: every bouncing piece (floor: 2 - bones, plates, chips, shards, embers) rises again without end after it lands (engine.js: mirrored fall x 0.32). Fixing in the particle shader
 - 23:37 bounce cured (looked at: bones and plates lie in the dust); final checks running
+- 23:55 closing: owner sheet rebuilt on the final tree (deaths recaptured, strips from cover9); whip_feel ALL OK and p0_entry PASS after the bounce fix; preset picture hashes (fire2verify presets) ran out of 285 s on both trees: NO result; alloc gate still open (red 3 of 3, see FX.md 17)
