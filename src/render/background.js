@@ -75,7 +75,7 @@ function lumaGrid(img) {
 const BACK_LUMA = 13, HALO_MAX = 0.82, HALO_CUT = 92;
 const haloAlpha = (L, base, max = HALO_MAX) => (L >= HALO_CUT + 6 ? 0 : clamp(1 - BACK_LUMA / Math.max(1, L), Math.min(base, max), max) * (L <= HALO_CUT ? 1 : 1 - (L - HALO_CUT) / 6));
 /** 천장을 낮추는 테마: 독안개(s19)·붉은 달(s12)·번개 하늘(s17·s21) 앞에서는 0.82 가 검은 알처럼 보였다 (VERIFY-1) */
-const HALO_CAP = { blight: 0.42, throne: 0.55, sky: 0.58 };
+const HALO_CAP = { blight: 0.6, throne: 0.6, sky: 0.7 };
 /**
  * [LOOK] 원경 누름 (테마 → 화면 아래쪽, 인물이 서는 띠의 알파): 위쪽은 거의 그대로 두고 화면 절반부터 아래로 테마의 가장 어두운 하늘색으로 누른다.
  * 그림이 영웅·적과 비슷한 밝기인 곳(묘지·수로·심해·연구소·용광로·심연)이 가장 세다. visual_review --contrast 로 맞춤
