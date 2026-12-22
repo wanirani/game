@@ -317,17 +317,17 @@ Checks: `tools/qa/move_table.mjs` (all numbers above, `--root` for another tree)
 
 **Mashing dash and attack together** (`node tools/qa/mash_table.mjs`: ten seconds, damage ÷ attack only at the same attack rate of 4, 6 and 8 a second, dashes pressed in between by turns or at random, tier 1 and tier 2 class):
 
-| hero | near target, before | after | target knocked away, before → after | dash attacks of all attacks |
-|---|---|---|---|---|
-| kael | 0.99–1.15 (mean 1.10) | 0.97–1.09 (mean 1.05) | 0.58–1.00 → 0.75–1.23 | 70–96 % → 24–27 % |
-| sera | 0.40–0.46 (mean 0.43) | 0.70–0.99 (mean 0.87) | 0.16–0.56 → 0.74–1.28 | 49–96 % → 23–34 % |
-| victor | 0.57–1.56 (mean 0.91) | 0.77–1.52 (mean 1.14) | 0.20–0.67 → 0.62–2.16 | 51–85 % → 14–27 % |
-| bran | 1.61–2.19 (mean 1.94) | 1.04–1.29 (mean 1.17) | 1.62–2.08 → 1.24–1.55 | 79–95 % → 29–35 % |
-| lia | 1.01–2.65 (mean 1.49) | 0.90–1.61 (mean 1.16) | 0.91–1.50 → 0.76–1.86 | 27–54 % → 13–19 % |
-| azel | 0.83–0.97 (mean 0.90) | 0.88–1.18 (mean 1.05) | 0.73–1.21 → 0.96–1.44 | 49–70 % → 18–24 % |
-| isolde | 0.78–0.94 (mean 0.87) | 0.82–1.14 (mean 1.02) | 0.78–1.11 → 0.94–1.51 | 56–76 % → 24–27 % |
+| hero | near target, before | after | target knocked away, before → after | three live enemies, mean before → after | dash attacks of all attacks (near) |
+|---|---|---|---|---|---|
+| kael | 0.99–1.15 (mean 1.10) | 0.98–1.10 (mean 1.06) | 0.58–1.00 → 0.75–1.24 | 0.81 → 1.08 | 70–96 % → 24–27 % |
+| sera | 0.40–0.46 (mean 0.43) | 0.68–0.94 (mean 0.85) | 0.16–0.56 → 0.69–1.31 | 0.45 → 0.90 | 49–96 % → 21–34 % |
+| victor | 0.57–1.56 (mean 0.91) | 0.77–1.52 (mean 1.14) | 0.20–0.67 → 0.62–2.16 | 0.41 → 0.84 | 51–85 % → 14–27 % |
+| bran | 1.61–2.19 (mean 1.94) | 1.02–1.25 (mean 1.15) | 1.63–2.08 → 1.19–1.55 | 1.74 → 1.16 | 79–95 % → 29–35 % |
+| lia | 1.01–2.65 (mean 1.49) | 0.87–1.52 (mean 1.11) | 0.91–1.50 → 0.83–1.82 | 1.94 → 1.41 | 27–54 % → 13–19 % |
+| azel | 0.83–0.97 (mean 0.90) | 0.89–1.19 (mean 1.06) | 0.73–1.21 → 0.97–1.45 | 0.96 → 1.09 | 49–70 % → 18–25 % |
+| isolde | 0.78–0.94 (mean 0.87) | 0.77–1.09 (mean 0.98) | 0.78–1.11 → 0.93–1.44 | 1.33 → 1.42 | 56–76 % → 24–27 % |
 
-Dash moves trimmed so that they fit the place of hit 1 (`movesets.js`): `gsDash` 1.3 → 0.8 per hit (three hits), `dgDash` 0.7 → 0.5 per hit, `swDash` 1.5 → 1.2, `whipDash` 1.4 → 1.2; the ninja's three shuriken in it 0.4 → 0.25 (`skills.js`). Still outside 0.9–1.1: a knocked-away target (a dash closes the gap, a hero who only attacks has to walk), 4 presses a second with fast weapons (attack only never gets past hit 1), and the phantom sniper, whose class trait doubles all damage for 1 s after a dash. Check: `feel_test` M7.
+A single dash attack keeps its full damage. One that starts within `DASH_ATK.fresh` = 2 s of the one before uses `mvRe` (`movesets.js`): `gsDash` 1.3 → 0.65 per hit (three hits), `dgDash` 0.7 → 0.35 per hit, `swDash` and `spDash` 1.5 → 1.2, `whipDash` 1.4 → 1.2; the ninja's three shuriken in it 0.4 → 0.25 (`skills.js`). Live enemies: `node tools/qa/mash_live.mjs` (three stage enemies with their own AI, in the browser). Still outside 0.9–1.1: a knocked-away target (a dash closes the gap, a hero who only attacks has to walk), 4 presses a second with fast weapons (attack only never gets past hit 1), and the phantom sniper, whose class trait doubles all damage for 1 s after a dash. Check: `feel_test` M7.
 
 **Leaping skills** had lost reach with the shorter time in the air (`node tools/qa/skill_reach.mjs --old TREE`). Before the faster movement → after it → now, standing / direction held: 군주의 진격 107 / 123 → 103 / 110 → 112 / 118 px; 용추락 22 / 44 → 22 / 34 → 27 / 41; 승룡 (scroll) 55 / 168 → 54 / 149 → 59 / 154.
 
