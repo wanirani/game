@@ -20,6 +20,7 @@ import { Entity } from './entity.js';
 import { playerStrike, hitTarget, aimPointOf } from './combat.js';
 import { SKILLS, skillVal } from '../data/skills.js';
 import { CHARACTERS } from '../data/characters.js';
+import { PACE } from '../data/feel_move.js';
 import { CLASSES } from '../data/classes.js';   // [hook:feel] ultimateCast 의 tier
 import { ASCENSIONS, ascOf, heroTier, classNameOf, ascListOf } from '../data/ascensions.js';   // 필살기 단계 3 = 초월·비전 (classes_t3 §7.1)
 import { drawHero } from '../render/hero.js';
@@ -1788,9 +1789,11 @@ SKILL_IMPL.bran_warcry = (p, w, lv) => {
 };
 function setTimeoutFx(w, delay, fn) { fx(w, { delay, life: 0.01, start: (e, ww) => fn(ww) }); }
 
+// [FIX4] 도약 기술의 가로 속도: 떠 있는 시간이 1/PACE.k 로 짧아져 덜 나아가던 것을 예전 거리로 돌린다 — 군주의 진격 300→309 · 내리꽂기 180×k, 용추락 140×k · 60×k, 승룡 120→130.
+//   (공중 마찰이 줄어든 몫이 있어 모두 k 배는 아니다. 서서 쓸 때와 앞을 누를 때의 가운데로 맞췄다: tools/qa/skill_reach.mjs --old TREE)
 SKILL_IMPL.bran_warlord_leap = (p, w, lv) => {
   const id = 'bran_warlord_leap', r = V(id, 'r', lv), mv = MV(id, lv), f = p.facing;
-  p.vy = -1050; p.vx = f * 300; p.onGround = false; p.jumpCut = true;
+  p.vy = -1050; p.vx = f * 309; p.onGround = false; p.jumpCut = true;
   pose(p, w, 'heavy_up', 0.34, { h0: 0.05, sfx: 'jump' });
   w.fx.burst('dust', p.cx, p.bottom, 14, { speed: 240 });
   audio.sfx('jump', { pitch: 0.7 });
@@ -1798,7 +1801,7 @@ SKILL_IMPL.bran_warlord_leap = (p, w, lv) => {
     life: 1.6, z: 12, d: { dive: false, done: false },
     tick(e, ww) {
       holdInvuln(p);
-      if (!e.d.dive && p.vy > -120) { e.d.dive = true; pose(p, ww, 'plunge', 1.2, { h0: 0.02, hw: 1.1, sfx: 'dash' }); p.vy = 1300; p.vx = f * 180; }
+      if (!e.d.dive && p.vy > -120) { e.d.dive = true; pose(p, ww, 'plunge', 1.2, { h0: 0.02, hw: 1.1, sfx: 'dash' }); p.vy = 1300; p.vx = f * 180 * PACE.k; }
       if (e.d.dive) { p.vy = Math.max(p.vy, 1300); afterimage(ww, p, '#ff9a3a', 0.15); }
       if (e.d.dive && p.onGround && !e.d.done) {
         e.d.done = true;
@@ -2542,7 +2545,7 @@ SKILL_IMPL.isolde_piercing_gale = (p, w, lv) => {
 SKILL_IMPL.isolde_dragon_dive = (p, w, lv) => {
   const id = 'isolde_dragon_dive', r = V(id, 'r', lv), mv = MV(id, lv), f = p.facing, air = !p.onGround;
   if (!air) {
-    p.vy = -1020; p.vx = f * 140; p.onGround = false; p.jumpCut = true;
+    p.vy = -1020; p.vx = f * 140 * PACE.k; p.onGround = false; p.jumpCut = true;
     pose(p, w, 'launch', 0.32, { h0: 0.05, sfx: 'jump' });
     w.fx.burst('dust', p.cx, p.bottom, 12, { speed: 220 });
     audio.sfx('jump', { pitch: 0.8 });
@@ -2554,7 +2557,7 @@ SKILL_IMPL.isolde_dragon_dive = (p, w, lv) => {
       if (!e.d.dive && (air || p.vy > -160 || e.lt > 0.5)) {
         e.d.dive = true;
         pose(p, ww, 'plunge', 1.3, { h0: 0.02, hw: 1.2, sfx: 'dash' });
-        p.vy = 980; p.vx = f * 60;
+        p.vy = 980; p.vx = f * 60 * PACE.k;
         audio.sfx('dash_burst', { pitch: 0.9 });
       }
       if (e.d.dive && !e.d.done) {
@@ -3964,7 +3967,7 @@ SKILL_IMPL.tech_shoryu = (p, w) => {
     atk: tatk(p, { mv: 0.9, rehit: 0.08, kb: [60, -760], launch: true, hitstop: 0.05, shake: 3 }), win: [0, 0.9],
     follow(e) { e.x = p.cx - 70; e.y = p.y - 70; e.w = 140; e.h = p.h + 80; },
     rect() { return { x: p.cx - 26 + f * 18, y: p.y - 50, w: 52, h: p.h + 50 }; },
-    tick(e, ww) { holdInvuln(p); p.vx = f * 120; if ((e.d.g++ & 1) === 0) afterimage(ww, p, c, 0.2); ww.fx.emit('fire', p.cx + rand(-20, 20), p.cy + rand(-30, 30), { color: c, color2: '#ffffff', speed: 60 }); },
+    tick(e, ww) { holdInvuln(p); p.vx = f * 130; if ((e.d.g++ & 1) === 0) afterimage(ww, p, c, 0.2); ww.fx.emit('fire', p.cx + rand(-20, 20), p.cy + rand(-30, 30), { color: c, color2: '#ffffff', speed: 60 }); },
     draw(ctx, e) {
       const a = 1 - e.k;
       ctx.globalCompositeOperation = ADD; ctx.lineCap = 'round';

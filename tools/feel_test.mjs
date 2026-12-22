@@ -3,7 +3,7 @@
 //
 //   node tools/feel_test.mjs                    all checks, 7 heroes = CHAR_ORDER (≈ 5–9 min; stepped, so load mostly stretches the timing checks)
 //   node tools/feel_test.mjs --quick            kael + lia only for the per-hero checks, one boss hero
-//   node tools/feel_test.mjs --only M,C5,A      run only these ids or groups (M1…M6 C1…C16 U1 U2 A1…A8 V1 X1…X3 I1 R183 T1)
+//   node tools/feel_test.mjs --only M,C5,A      run only these ids or groups (M1…M7 C1…C16 U1 U2 A1…A8 V1 X1…X3 I1 R183 T1)
 //   node tools/feel_test.mjs --heroes kael,bran --out /tmp/x
 //
 // Output: <out>/report.json (default /tmp/claude-0/qa_feel/report.json) and <out>/shots/*.png (V1 review set).
@@ -60,7 +60,7 @@ const SHOTS = path.join(OUT, 'shots');
 const ALL_HEROES = ['kael', 'sera', 'victor', 'bran', 'lia', 'azel', 'isolde'];   // = src/data/characters.js CHAR_ORDER (7번째 영웅 이졸데 포함)
 const HEROES = args.heroes && args.heroes !== true ? String(args.heroes).split(',').map((s) => s.trim()).filter(Boolean) : (args.quick ? ['kael', 'lia'] : ALL_HEROES);
 for (const h of HEROES) if (!ALL_HEROES.includes(h)) { console.error(`unknown hero ${h}`); process.exit(2); }
-const ALL_IDS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', ...Array.from({ length: 16 }, (_, i) => 'C' + (i + 1)), 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'V1', 'X1', 'X2', 'X3', 'I1', 'R183', 'T1'];
+const ALL_IDS = ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', ...Array.from({ length: 16 }, (_, i) => 'C' + (i + 1)), 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'V1', 'X1', 'X2', 'X3', 'I1', 'R183', 'T1'];
 const ONLY = args.only && args.only !== true ? String(args.only).split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : null;
 // an entry is an exact id (C2, R183) or a one-letter group (C = C1…C16); anything else (R18, C1X) would match no check and the
 // run would open browsers, test nothing and exit 0 — so validation uses the same rule as WANT
@@ -350,7 +350,7 @@ async function pageLib() {
   return 'ok';
 }
 
-// ───────────────────────── movement (feel §3; M1–M6) ─────────────────────────
+// ───────────────────────── movement (feel §3; M1–M7) ─────────────────────────
 async function pM1({ hero }) {
   const Q = window.__fq, w = Q.w(), p = Q.p();
   w.transitioning = true;
@@ -585,6 +585,28 @@ async function pC1C3() {
   }
   } finally { Math.random = R0; }
   return out;
+}
+
+// M7: a dash attack is an opener (feel 3.9, DASH_ATK.again): dash + attack = dash attack; the next dash + attack inside 0.7 s = hit 2 of the combo at once; after 0.7 s a fresh dash attacks again
+async function pM7() {
+  const Q = window.__fq, w = Q.w(), p = Q.p(), ms = p.moveSet, moves = [], sm = p.startMove;
+  p.startMove = function (ww, mv, kind) { if (mv) moves.push({ id: mv.id, t: p.t }); return sm.call(this, ww, mv, kind); };
+  const dashAtk = () => {   // dash, three ticks later attack: which move, how many ticks after the press
+    Q.press('dash', 1); Q.step(2); const n = moves.length; Q.key('attack', true); let k = 0;
+    while (moves.length === n && k < 12) { Q.step(1); k++; if (k === 2) Q.key('attack', false); }
+    Q.key('attack', false); return { id: moves[n]?.id ?? null, ticks: moves.length > n ? k : -1, t: p.t };
+  };
+  const run = () => {
+    Q.reset(); p.facing = 1; p.dashCool = 0; p.dashAtkT = -99; moves.length = 0;
+    const a = dashAtk();
+    Q.until(() => p.dashCool <= 0 && (!p.move || p.recovered(1 / 60)), 60);
+    const b = dashAtk();
+    Q.until(() => !p.move && p.dashCool <= 0 && p.t - a.t >= 0.72, 120);
+    const c = dashAtk();
+    return { a, b, c };
+  };
+  let r; try { r = run(); } finally { delete p.startMove; Q.release(); Q.step(30); }
+  return { ...r, dash: ms.dash.id, two: ms.ground[1].id, gapB: +(r.b.t - r.a.t).toFixed(3), gapC: +(r.c.t - r.a.t).toFixed(3) };
 }
 
 async function pC2() {
@@ -1559,7 +1581,7 @@ async function heroSuite(hero, { onlyIds = null } = {}) {
   const [c0, c1, c2] = CLASS_PICK[hero];
   const c3 = ASC_PICK[hero];   // tier 3 (classes_t3 §11.2): the ascension of c2
   const want = onlyIds ? (id) => onlyIds.includes(id) && WANT(id) : WANT, wantAny = (...ids) => ids.some(want);
-  const needPage = wantAny('M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A6', 'V1') || (hero === 'kael' && (ALL_IDS.some((id) => id[0] === 'C' && id !== 'C2' && want(id)) || wantAny('A8', 'I1'))) || (hero === 'lia' && want('C2')) || (!!c3 && want('C1'));
+  const needPage = wantAny('M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'U1', 'U2', 'A1', 'A2', 'A3', 'A4', 'A6', 'V1') || (hero === 'kael' && (ALL_IDS.some((id) => id[0] === 'C' && id !== 'C2' && want(id)) || wantAny('A8', 'I1'))) || (hero === 'lia' && want('C2')) || (!!c3 && want('C1'));
   if (!needPage) return;
   const P = await openPage('hero_' + hero, `index.html?scene=stage&stage=s04&char=${hero}${hero === 'kael' ? '&feelstats' : ''}`, { pad: true });
   const ctx = { hero };
@@ -1593,6 +1615,10 @@ async function heroSuite(hero, { onlyIds = null } = {}) {
   if (want('M5')) await run(P, 'M5', ctx, pM5, { hero }, (r) => {
     const ok = r.rate != null && Math.abs(r.rate - r.expected) <= 0.2 && r.phMax != null && r.phMax < 0.2 && r.legacyFootstep === 0 && r.stepT === undefined && r.stepSfx > 0;
     rec('M5', ctx, ok ? 'pass' : 'fail', `${round(r.rate, 2)} steps/s vs ${r.base}×${r.cad} = ${round(r.expected, 2)} ±0.2 over ${r.events} events, max phase error ${round(r.phMax, 3)} rad (< 0.2), step SFX ${r.stepSfx} (${r.surfaces.join('/')}), legacy footstep ${r.legacyFootstep}, p.stepT ${r.stepT === undefined ? 'gone' : r.stepT}`, r);
+  });
+  if (want('M7')) await run(P, 'M7', ctx, pM7, {}, (r) => {
+    const ok = r.a.id === r.dash && r.c.id === r.dash && r.b.id === r.two && r.gapB < 0.7 && [r.a, r.b, r.c].every((x) => x.ticks >= 0 && x.ticks <= 2);
+    rec('M7', ctx, ok ? 'pass' : 'fail', `dash + attack → ${r.a.id} (${r.a.ticks} ticks); again after ${r.gapB} s → ${r.b.id} (want ${r.two}, ${r.b.ticks} ticks); after ${r.gapC} s → ${r.c.id} (want ${r.dash}, ${r.c.ticks} ticks)`, r);
   });
   if (want('M6')) await run(P, 'M6', ctx, pM6, { hero }, (r) => {
     const okTake = r.jump.sqTake >= 1.12, okLand = r.jump.sqLand <= 0.86 && !r.jump.heavy;

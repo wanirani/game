@@ -542,7 +542,7 @@ function hitVisuals(world, attack, target, info, cls, px, py, dir) {
     }
     // (2) 재질 파편 (hitfx 가 예산 안에서 방출; 소품은 불꽃 몇 개)
     if (mat === 'prop') n += emitN(fx, 'spark', px, py, Math.min(4 * qk, Math.max(0, cap - n)), { color: MATERIAL.prop.color });
-    else if (!small || Math.random() < 0.5) n += HFX.materialBurst(fx, mat, px, py, dir, small ? 'L' : (cls === 'S' || cls === 'A') ? 'F' : cls, el ? rim : null) || 0;   // hitfx 표는 L/M/H/F
+    else if (!dup && (!small || Math.random() < 0.5)) n += HFX.materialBurst(fx, mat, px, py, dir, small ? 'L' : (cls === 'S' || cls === 'A') ? 'F' : cls, el ? rim : null) || 0;   // hitfx 표는 L/M/H/F
     // (3) 속성 강조 (남은 예산 안에서)
     if (el && EL_PRESET[el]) emitN(fx, EL_PRESET[el], px, py, Math.min((small ? 3 : 6) * qk, Math.max(0, cap - n)), {});
     // (4) 자국

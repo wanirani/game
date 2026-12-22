@@ -1918,14 +1918,14 @@ function trailColor(K, mv) {
   const el = mv.element || K.W.element;
   return mv.slash?.color || (el ? EL_COL[el] : K.trailC);
 }
-/** 맞은 뒤 궤적의 세기: 경직의 첫 두 프레임은 그대로, 그다음 두 프레임에 0.38 까지 옅어져 그 기술이 끝날 때까지 — 멈춰 선 흰 띠가 맞은 적을 가리지 않게 */
+/** 맞은 뒤 궤적의 세기: 경직의 첫 프레임은 그대로, 셋째 프레임까지 0.3 으로 옅어져 그 기술이 끝날 때까지 — 멈춰 선 흰 띠가 맞은 적을 가리지 않게 */
 function trailHold(E, mv) {
   const r = E.rig, w = E.world, now = w?.game?.time;
   if (!r || !G.main || typeof now !== 'number') return 1;
   if (r.thMv !== mv || !(ST.t >= (r.thAt ?? 0) - 1e-4)) { r.thMv = mv; r.thT = -1; }   // 새 휘두르기
   r.thAt = ST.t;
   if (r.thT < 0) { if (!(w.hitstop > 0)) return 1; r.thT = now; }
-  return 1 - 0.62 * clamp((now - r.thT - 1.2 / 60) / (2 / 60), 0, 1);
+  return 1 - 0.7 * clamp((now - r.thT - 0.6 / 60) / (1.2 / 60), 0, 1);
 }
 /** 무기 궤적: 과거 시점 자세를 다시 풀어 칼끝이 쓸고 간 초승달(최신일수록 두껍게)을 그린다. 판정 상자까지 닿도록 연장 */
 function drawTrail(E, K, p, mv, which) {

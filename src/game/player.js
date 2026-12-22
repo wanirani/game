@@ -840,8 +840,8 @@ export class Player extends Entity {
 
   // ── 피격 ──
   takeHit(dmg, attack, world, info) {
-    if (this.invuln) return false;
     { const k = spellMul(attack); if (k !== 1) dmg = Math.max(1, Math.round(dmg * k)); }   // [FIX4] 11·12장 보스의 술법 (data/bosses_b.js spell)
+    if (this.invuln) return false;
     let armorPk = false; const ph = this.perks?.onHurt ? perkHurt(this.perks.onHurt, this, dmg, attack, world) : null; if (ph === false) return false; if (ph) { dmg = ph.dmg; armorPk = !!ph.armor; }
     // 환영 회피 (카게로우)
     if (this.hero.classId === 'lia_kunoichi' && Math.random() < 0.25) {
