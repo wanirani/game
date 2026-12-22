@@ -138,7 +138,7 @@ function layerBones(rig, P, keys, w) {
     R[o] = _l2[0]; R[o + 1] = _l2[1]; R[o + 2] = _l2[2]; R[o + 3] = _l2[3];
   }
 }
-const READY_ARM = ['shoulderR', 'armR', 'forearmR', 'handR'], STEP_LEGS = ['uplegL', 'uplegR', 'legL', 'legR', 'footL', 'footR'], _legP = new CPose();
+const READY_ARM = ['shoulderR', 'armR', 'forearmR', 'handR'];
 
 /** 영웅 기술: 규칙 시간 t → 클립 시각. 클립의 strike 구간이 판정 구간 [h0,h1] 과 겹친다 */
 export function warpMove(clip, t, mv) { WM.t = t; warpMovePO(clip, mv); return _oT.time; }
@@ -191,39 +191,6 @@ function pitchBoneS(rig, key, axis) {   // PB.deg 만큼
   qmul(qconj(P, _a), _q, _b); qmul(_b, P, _c); qmul(_c, _r, _a); qnorm(_a);   // R' = P⁻¹ · q · P · R
   R[o] = _a[0]; R[o + 1] = _a[1]; R[o + 2] = _a[2]; R[o + 3] = _a[3];
 }
-/** 뼈 하나(번호 j)를 모델 공간의 회전 q 만큼 더 돌린다 (R' = P⁻¹ · q · P · R — P 는 부모의 지금 세계 회전). 부른 뒤 rig.pose() */
-function rotBone(rig, j, q) {
-  const P = worldQuat(rig, rig.parent[j], _p), R = rig.R, o = j * 4;
-  _r[0] = R[o]; _r[1] = R[o + 1]; _r[2] = R[o + 2]; _r[3] = R[o + 3];
-  qmul(qconj(P, _a), q, _b); qmul(_b, P, _c); qmul(_c, _r, _a); qnorm(_a);
-  R[o] = _a[0]; R[o + 1] = _a[1]; R[o + 2] = _a[2]; R[o + 3] = _a[3];
-}
-const _ikq = [0, 0, 0, 1];
-/**
- * 다리 하나를 두 마디 IK 로 편다: 발목이 모델 공간의 (tx, ty, tz) 에 오도록 무릎 각을 맞추고 넓적다리를 돌린다. w = 섞는 비율(0…1; 목표를 지금 발목 자리와 섞는다).
- * 닿지 않는 거리면 다리를 곧게 뻗어 그쪽을 향한다(발이 끌려온다). 자세를 입힌 뒤에 부른다 — 안에서 rig.pose() 를 두 번 부른다 (영웅의 내딛기에서만 쓴다)
- */
-function legIK(rig, side, tx, ty, tz, w) {
-  const ju = rig.key.get('upleg' + side), jk = rig.key.get('leg' + side), jf = rig.key.get('foot' + side); if (ju == null || jk == null || jf == null) return;
-  const W = rig.world, hx = W[ju * 16 + 12], hy = W[ju * 16 + 13], hz = W[ju * 16 + 14], kx = W[jk * 16 + 12], ky = W[jk * 16 + 13], kz = W[jk * 16 + 14];
-  let ax = W[jf * 16 + 12], ay = W[jf * 16 + 13], az = W[jf * 16 + 14];
-  tx = ax + (tx - ax) * w; ty = ay + (ty - ay) * w; tz = az + (tz - az) * w;
-  const ux = hx - kx, uy = hy - ky, uz = hz - kz, vx = ax - kx, vy = ay - ky, vz = az - kz, l1 = hyp3(ux, uy, uz), l2 = hyp3(vx, vy, vz); if (l1 < 1e-4 || l2 < 1e-4) return;
-  const d = clamp(hyp3(tx - hx, ty - hy, tz - hz), 0.05, l1 + l2 - 0.003);
-  const th0 = Math.acos(clamp((ux * vx + uy * vy + uz * vz) / (l1 * l2), -1, 1)), th1 = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
-  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const nl = hyp3(nx, ny, nz);
-  if (nl > 1e-4) { nx /= nl; ny /= nl; nz /= nl; } else { nx = 1; ny = 0; nz = 0; }   // 곧게 편 다리: 무릎 축 = 옆 축
-  const hd = (th1 - th0) / 2, sn = Math.sin(hd);
-  _ikq[0] = nx * sn; _ikq[1] = ny * sn; _ikq[2] = nz * sn; _ikq[3] = Math.cos(hd);
-  rotBone(rig, jk, _ikq); rig.pose();
-  ax = W[jf * 16 + 12]; ay = W[jf * 16 + 13]; az = W[jf * 16 + 14];
-  // 넓적다리: (발목 − 골반 관절) 을 (목표 − 골반 관절) 쪽으로 돌린다 (가장 짧은 호)
-  let fx = ax - hx, fy = ay - hy, fz = az - hz, gx = tx - hx, gy = ty - hy, gz = tz - hz; const fl = hyp3(fx, fy, fz), gl = hyp3(gx, gy, gz); if (fl < 1e-4 || gl < 1e-4) return;
-  fx /= fl; fy /= fl; fz /= fl; gx /= gl; gy /= gl; gz /= gl;
-  const cx = fy * gz - fz * gy, cy = fz * gx - fx * gz, cz = fx * gy - fy * gx, dt = fx * gx + fy * gy + fz * gz;
-  _ikq[0] = cx; _ikq[1] = cy; _ikq[2] = cz; _ikq[3] = 1 + dt; qnorm(_ikq);
-  rotBone(rig, ju, _ikq); rig.pose();
-}
 const _o = { fade: 0.12, time: null, speed: 1, restart: false };
 /** Animator.play 에 줄 옵션 (틱마다 새 객체를 만들지 않게 하나를 돌려 쓴다) */
 const PO = (fade, time = null, speed = 1, restart = false) => { _o.fade = fade; _o.time = time; _o.speed = speed; _o.restart = restart; return _o; };
@@ -253,12 +220,6 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   S.wasDead = !!h.dead;
   if (st === 'land' && S.prev !== 'land') S.landC = 0;
   if (S.landC != null) { S.landC += dt; if ((st !== 'land' && st !== 'idle') || S.landC > 0.3) S.landC = null; }
-  // 달리다 스틱을 놓으면: 뒤로 버티며 미끄러져 서는 동작 (run_stop 의 앞 0.55초를 TUNE.stopSkidT 초에). 다시 밀거나 다른 동작이 오면 바로 끊긴다
-  const sp = hyp(h.vx, h.vz), ground = h.onGround && !h.move && h.dashT <= 0 && (st === 'run' || st === 'walk' || st === 'idle');
-  if (S.wasPush && !h.pushed && ground && sp > (T.stopSkidAbove ?? 190) && C.run_stop) S.stopC = 0;
-  const skT = T.stopSkidT ?? 0.3;   // 미끄러져 서는 길이 (그림만)
-  if (S.stopC != null) { S.stopC += dt; if (h.pushed || !ground || S.stopC > skT) S.stopC = null; }
-  S.wasPush = !!h.pushed;
   S.prev = st;
   if (h.dead) A.play(pick(C, 'knockdown', 'death'), PO(0.08, Math.min((h.deadT ?? h.animT) * 1.3, 2.45)));
   else if (st === 'hurt') A.play(h.heavyHurt && C.hit_heavy ? 'hit_heavy' : 'hit_light', PO(0.04, 0.02 + h.animT * 1.3));
@@ -280,11 +241,10 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   else if (st === 'jump') A.play('jump', PO(0.05, 0.1 + h.animT));
   else if (st === 'fall') A.play('air', PO(0.14));
   else if (S.landC != null) A.play('land', PO(0.04, 0.04 + S.landC * 1.5));
-  else if (S.stopC != null) A.play(h.lock != null && C.idle_combat ? 'idle_combat' : 'idle', PO(0.2));   // (BODY: run_stop leaned him 40 degrees back with both feet sliding - the body stops in five ticks. Now the carrying foot stays, the weight rocks back and forward (heroBody) and the other foot comes home by a step)
   else if (st === 'turn') {
-    // 돌아서기: 달리던 것은 뒤로 버티며 낮게 미끄러지는 자세(run_stop 0.09–0.3초)로 멈추고, 반쯤 돌면 박차는 달리기 자세로 넘어간다. 걷던 것(walkBelow + 30 아래)은 제자리걸음으로 돈다
+    // 돌아서기: 달리던 것은 디딘 한 발로 돌며 다른 다리를 박차는 자세까지 당겨 온다. 걷던 것(walkBelow + 30 아래)은 제자리걸음으로 돈다. (달리다 멈추기는 따로 동작이 없다: 서 있기로 섞이는 동안 디딘 발이 남고 무게가 뒤로 갔다 온다 — heroBody)
     const total = Math.max(0.08, ((h.pivotA ?? 3.1) - (T.pivotEnd ?? 45) * 0.01745) / (T.pivotRate ?? 14.8)), u = (h.pivotT ?? 0) / total;
-    if ((h.pivotV ?? 275) < (T.walkBelow ?? 120) + 30 || !C.run_stop) { GT.g = (0.3 + (h.pivotT ?? 0) * 1.5) % 1; gaitPO(ch, C.walk); A.play('walk', POT(0.1)); }
+    if ((h.pivotV ?? 275) < (T.walkBelow ?? 120) + 30) { GT.g = (0.3 + (h.pivotT ?? 0) * 1.5) % 1; gaitPO(ch, C.walk); A.play('walk', POT(0.1)); }
     else { const g = (h.pivotG ?? 0.86) - 0.32 * (1 - clamp(u, 0, 1)); GT.g = g < 0 ? g + 1 : g; gaitPO(ch, C.run); _oT.restart = S.prev0 !== 'turn'; A.play('run', POT(0.1)); _oT.restart = false; }   // (BODY: one foot carries and turns under him while the other leg swings through to the push-off the rules chose - before, he sat back 30 degrees on two sliding feet)
   }
   else if (st === 'run' || st === 'walk') { GT.g = h.gait; gaitPO(ch, C[st]); A.play(st, POT(S.prev0 === 'turn' ? 0.06 : 0.14)); }
@@ -298,11 +258,8 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   if (readyOn) layerBones(ch.rig, (ch.asset._readyPose ??= sampleClip(C.block, 0.42, new CPose())), READY_ARM, S.ready);
   // 달릴 때 윗몸을 조금 세운다: 달리기 클립은 26° 숙어 있어 위에서 비스듬히 보는 카메라에 얼굴이 묻힌다 → 골반–머리 선으로 19° 쯤
   S.lean = (S.lean ?? 0) + ((st === 'run' && !h.dead ? 1 : 0) - (S.lean ?? 0)) * Math.min(1, dt * 9);
-  // 돌아서며 버티는 자세(run_stop)는 이미 19° 뒤로 젖어 있다 → 그동안에는 위의 "세우기"를 얹지 않고 오히려 조금 앞으로 당긴다 (젖힌 채 넘어갈 듯 보이지 않게)
-  const brace = st === 'turn' && A.cur === C.run_stop && !T.legacyTurn ? 1 : 0;
-  S.brace = (S.brace ?? 0) + (brace - (S.brace ?? 0)) * Math.min(1, dt * (brace ? 30 : 12));
-  if (S.lean > 0.02 || S.brace > 0.02) {
-    const up = (T.pivotLean ?? 9) * S.brace - (T.runLeanFix ?? 12) * S.lean * (1 - S.brace);   // + = 앞으로 숙임
+  if (S.lean > 0.02) {
+    const up = -(T.runLeanFix ?? 12) * S.lean;   // + = 앞으로 숙임
     PB.deg = up * 0.55; pitchBoneS(ch.rig, 'spine', 0); PB.deg = up * 0.45; pitchBoneS(ch.rig, 'spine2', 0);
     const bank = clamp(-(S.angV ?? 0) * (T.runBank ?? 1.1), -11, 11) * S.lean;   // 돌 때 도는 쪽으로 몸을 기울인다 (달리는 동안만)
     if (Math.abs(bank) > 0.3) { PB.deg = bank * 0.5; pitchBoneS(ch.rig, 'hips', 2); pitchBoneS(ch.rig, 'spine', 2); }
@@ -439,10 +396,10 @@ function actorBody(ch, e, S, D, atk, dt) {
   if (!down) { if (Math.abs(b.back) > 0.05) { PB.deg = b.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = b.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -b.back * 0.6; pitchBoneS(rig, 'neck', 0); }
     if (Math.abs(b.rat) > 0.05) { PB.deg = b.rat * 0.5; pitchBoneS(rig, 'spine2', 2); PB.deg = -b.rat; pitchBoneS(rig, 'head', 2); PB.deg = b.rat * 1.3; pitchBoneS(rig, 'armL', 0); } }
   if (V.carry) { b.car += ((down || atk || e.state === 'stagger' ? 0 : 1) - b.car) * Math.min(1, dt * (atk ? 15 : 8));   // 걷고 서 있을 때 무기를 드는 법: 칼끝은 앞 아래로, 지팡이는 곧게 (클립의 빈손 걸음은 칼을 등 뒤로, 지팡이를 눕혀 들었다)
-    if (b.car > 0.02) { PB.deg = V.arm[0] * b.car; pitchBoneS(rig, 'armR', 0); PB.deg = V.arm[1] * b.car; pitchBoneS(rig, 'forearmR', 0); CARRY.x = V.carry[0]; CARRY.y = V.carry[1]; CARRY.z = V.carry[2]; CARRY.w = b.car; carryWeapon(ch); } }
+    if (b.car > 0.02) { PB.deg = V.arm[0] * b.car; pitchBoneS(rig, 'armR', 0); PB.deg = V.arm[1] * b.car; pitchBoneS(rig, 'forearmR', 0); CARRY.x = V.carry[0]; CARRY.y = V.carry[1]; CARRY.z = V.carry[2]; CARRY.w = b.car; CARRY.wrist = 0.9; carryWeapon(ch); } }
   // 찌르기: 뻗는 동안 날(삽날)이 표적을 본다 (맨손으로 뜬 클립이라 칼끝이 땅을 보고 있었다)
-  { const on = atk && (atk.clip === 'stab' || atk.clip === 'thrust') && (e.phase === 'strike' || (e.phase === 'windup' && e.stateT > atk.windup - 0.1) || (e.phase === 'recover' && e.stateT < atk.windup + atk.strike + 0.22)) ? 1 : 0; b.aim += (on - b.aim) * Math.min(1, dt * (on ? 20 : 9));
-    if (b.aim > 0.02) { CARRY.x = 0.02; CARRY.y = -0.06; CARRY.z = 0.99; CARRY.w = b.aim; carryWeapon(ch); } }
+  { const on = atk && (atk.clip === 'stab' || atk.clip === 'thrust') && (e.phase === 'strike' || (e.phase === 'windup' && e.stateT > atk.windup - 0.1) || e.phase === 'recover') ? 1 : 0; b.aim += (on - b.aim) * Math.min(1, dt * (on ? 20 : 9));
+    if (b.aim > 0.02) { CARRY.x = 0.02; CARRY.y = -0.06; CARRY.z = 0.99; CARRY.w = b.aim; CARRY.wrist = 1.45; carryWeapon(ch); } }
   const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = 0; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
   if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
@@ -455,7 +412,7 @@ const P_STAND = { idle: 5, talk1: 3, talk2: 3, talk3: 2, look_around: 4, lantern
 export function drivePerson(ch, p, dt, near = null) {
   const B = bodyOf(ch), rig = ch.rig, c = ch.anim.cur; if (!c || !B.ok) return;
   const S = (ch._pp ??= { x: p.x, z: p.z, v: 0.001, look: 0.001, acc: 0.001, back: 3.001, reach: 0.9 });
-  S.acc += dt; { const dx = p.x - S.x, dz = p.z - S.z, d = Math.sqrt(dx * dx + dz * dz); S.x = p.x; S.z = p.z; if (dt > 0) S.v += ((d < 60 ? d / dt : 0) - S.v) * Math.min(1, dt * 10); }
+  S.acc += dt; { const dx = p.x - S.x, dz = p.z - S.z, d = Math.sqrt(dx * dx + dz * dz); S.x = p.x; S.z = p.z; if (dt > 0) S.v += ((d < 60 ? d / dt : 0) - S.v) * Math.min(1, dt * 28); }
   if (rig.poseN === B.poseN) return;
   const t = S.acc > 0.1 ? 0.1 : S.acc; S.acc = 0;
   const up = P_STAND[c.name], walk = c.name === 'walk', nat = 63.2 * ch.scale / 58 * (rig.restHipY / 1.05); let st = 1;
@@ -464,7 +421,7 @@ export function drivePerson(ch, p, dt, near = null) {
   S.look += (look - S.look) * Math.min(1, t * 6); if (Math.abs(S.look) > 0.5) { PB.deg = S.look * 0.42; pitchBoneS(rig, 'neck', 1); PB.deg = S.look * 0.48; pitchBoneS(rig, 'head', 1); }
   const k = Math.min(1, t * 9); S.back += ((up ?? 0) - S.back) * k; S.reach += ((up === undefined ? 0 : walk ? 0.6 : 0.999) - S.reach) * k;
   if (Math.abs(S.back) > 0.05) { PB.deg = S.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = S.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -S.back * 0.9; pitchBoneS(rig, 'neck', 0); }
-  const A = ASK, s = ch.scale / 58; A.lock = up === undefined ? 0 : 1; A.max = 34.5 * s; A.settle = up === undefined || walk ? 0 : 1; A.reach = S.reach; A.straight = walk ? 0.992 : 0.9975; A.narrow = 1; A.pitch = 0; A.yaw = 0; A.shiftZ = 0; A.shiftY = 0; A.swing = walk ? 1 : 0; A.lift = 0.045; A.free = 14.5; A.drag = 0; A.stretch = st; A.gL = 0; A.gR = 0;
+  const A = ASK, s = ch.scale / 58; A.lock = up === undefined ? 0 : 1; A.max = (walk ? 26.5 : 34.5) * s; A.settle = up === undefined || walk ? 0 : 1; A.reach = S.reach; A.straight = walk ? 0.992 : 0.9975; A.narrow = 1; A.pitch = 0; A.yaw = 0; A.shiftZ = 0; A.shiftY = 0; A.swing = walk ? 1 : 0; A.lift = 0.045; A.free = 14.5; A.drag = 0; A.stretch = st; A.gL = 0; A.gR = 0;
   B.soft = 14.5; BP.x = p.x; BP.y = p.y; BP.z = p.z; BP.dt = t; bodyStep(ch);
 }
 

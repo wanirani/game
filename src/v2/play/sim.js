@@ -645,10 +645,10 @@ export class Sim {
     for (const e of this.enemies) { const s = fit(e, lim, 190); if (s >= 0 && s < bs) { bs = s; best = e; } }
     return best;
   }
-  /** MASH: is an enemy near enough for a combo hit begun now (the hit's reach and the step it may take)? */
+  /** MASH: is an enemy near enough for a combo hit begun now (the hit's reach and the step it may take) - and, with the stick pushed, on the side it points to (a roll away from him is a whole roll)? */
   _inReach(h) {
     const E = this.enemies, R = MOVES.c2.box.f1 * 0.62 + TUNE.lungeMax;
-    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead' || e.buried || !e.solid || Math.abs(e.y - h.y) > 80) continue; const dx = e.x - h.x, dz = e.z - h.z, d = R + e.r; if (dx * dx + dz * dz < d * d) return true; }
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead' || e.buried || !e.solid || Math.abs(e.y - h.y) > 80) continue; const dx = e.x - h.x, dz = e.z - h.z, d = R + e.r; if (dx * dx + dz * dz < d * d && !(h.ux * dx + h.uz * dz < 0)) return true; }
     return false;
   }
   _startMove(h, mv, ux, uz, stick) {

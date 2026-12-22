@@ -158,17 +158,17 @@ export function bodyStep(ch) {
 }
 
 /** which way a carried weapon points while its owner walks or stands (model space: +Z ahead, +Y up). The forearm rolls half of the way, the wrist the rest; w = how much of it */
-export const CARRY = { x: 0.01, y: 0.99, z: 0.01, w: 0.5 };
+export const CARRY = { x: 0.01, y: 0.99, z: 0.01, w: 0.5, wrist: 0.9 };   // wrist = the most the wrist adds (radians)
 export function carryWeapon(ch) {
   const rig = ch.rig, jf = rig.key.get('forearmR'), jh = rig.key.get('handR'), g = ch._g, w = CARRY.w; if (jf === undefined || jh === undefined || !g || (g[5] === 0 && g[4] === 0 && g[6] === 0) || w < 0.01) return;
   rig.poseW(); const W = rig.world, h = jh * 16, f = jf * 16; let bx = W[h] * g[4] + W[h + 4] * g[5] + W[h + 8] * g[6], by = W[h + 1] * g[4] + W[h + 5] * g[5] + W[h + 9] * g[6], bz = W[h + 2] * g[4] + W[h + 6] * g[5] + W[h + 10] * g[6]; { const l = hyp3(bx, by, bz) || 1; bx /= l; by /= l; bz /= l; }
   let ax = W[h + 12] - W[f + 12], ay = W[h + 13] - W[f + 13], az = W[h + 14] - W[f + 14]; { const l = hyp3(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; }
   const D = CARRY, bd = bx * ax + by * ay + bz * az, dd = D.x * ax + D.y * ay + D.z * az;   // both seen along the forearm: the roll between them
   const px = bx - ax * bd, py = by - ay * bd, pz = bz - az * bd, qx = D.x - ax * dd, qy = D.y - ay * dd, qz = D.z - az * dd, c = px * qx + py * qy + pz * qz, sn = ax * (py * qz - pz * qy) + ay * (pz * qx - px * qz) + az * (px * qy - py * qx);
-  let roll = Math.atan2(sn, c) * w; if (ch._cr === undefined) ch._cr = 0.001; const r0 = ch._cr; if (roll - r0 > 3.2) roll -= 6.2832; else if (roll - r0 < -3.2) roll += 6.2832; roll = clamp(roll, -2.8, 2.8); ch._cr = roll;
+  let roll = Math.atan2(sn, c) * w; if (ch._cr === undefined) ch._cr = 0.001; const r0 = ch._cr; if (roll - r0 > 3.2) roll -= 6.2832; else if (roll - r0 < -3.2) roll += 6.2832; ch._cr = roll; { const q = hyp3(qx, qy, qz) * 1.6; roll = clamp(roll, -2.8, 2.8) * (q < 1 ? q : 1); }   // (a weapon wanted along the forearm has no roll)
   { const a = roll * 0.25, k = Math.sin(a); QB[0] = ax * k; QB[1] = ay * k; QB[2] = az * k; QB[3] = Math.cos(a); turnBone(rig, jf, QB); rig.poseW(); turnBone(rig, jh, QB); rig.poseW(); }
-  // what is left (at most 45 degrees): the wrist
+  // what is left (CARRY.wrist at most): the wrist
   bx = W[h] * g[4] + W[h + 4] * g[5] + W[h + 8] * g[6]; by = W[h + 1] * g[4] + W[h + 5] * g[5] + W[h + 9] * g[6]; bz = W[h + 2] * g[4] + W[h + 6] * g[5] + W[h + 10] * g[6]; { const l = hyp3(bx, by, bz) || 1; bx /= l; by /= l; bz /= l; }
   let nx = by * D.z - bz * D.y, ny = bz * D.x - bx * D.z, nz = bx * D.y - by * D.x; const nl = hyp3(nx, ny, nz); if (nl < 1e-3) return; nx /= nl; ny /= nl; nz /= nl;
-  let an = Math.atan2(nl, bx * D.x + by * D.y + bz * D.z) * w; if (an > 0.9) an = 0.9; const k = Math.sin(an * 0.5); QB[0] = nx * k; QB[1] = ny * k; QB[2] = nz * k; QB[3] = Math.cos(an * 0.5); turnBone(rig, jh, QB);
+  let an = Math.atan2(nl, bx * D.x + by * D.y + bz * D.z) * w; if (an > CARRY.wrist) an = CARRY.wrist; const k = Math.sin(an * 0.5); QB[0] = nx * k; QB[1] = ny * k; QB[2] = nz * k; QB[3] = Math.cos(an * 0.5); turnBone(rig, jh, QB);
 }

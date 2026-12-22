@@ -623,6 +623,17 @@ try {
   ok('WHIP3 strikePreview changes nothing: the Sim, the hero and the enemies are the same before and after every call', same && lastPast >= 8);
 }
 
+// ── MASH (2026-12-22): roll and attack hammered together are a combo, not a row of sweeps (PLAY_API 1.1; the damage table: node tools/v2/play_presses.mjs --part mash) ──
+{
+  const go = (foe, away) => { const s = mk(foe ? [{ kind: 'dummy', x: 60, z: 0, active: true }] : []), h = s.hero, out = []; if (foe) s.enemies[0].hp = s.enemies[0].hpMax = 1e6; let id = null, roll = -1, was = 0;
+    for (let t = 0; t < 170; t++) { const e = s.enemies[0]; let mx = 1; if (foe) { mx = Math.sign(e.x - h.x) || 1; if (away && s.rollsSeen >= 1) mx = -mx; } const r0 = h.dashT; s.update(DT, { mx, mz: 0, attack: t % 4 === 0, dash: t % 4 === 0 }); s.stop = 0; if (h.dashT > r0) { roll = t; s.rollsSeen = (s.rollsSeen ?? 0) + 1; } if (h.move && (h.move.id !== id || h.moveT < was) && roll >= 0) out.push([h.move.id, t - roll, h.ifr]); id = h.move?.id ?? null; was = h.moveT; }
+    return out; };
+  const near = go(true, false), none = go(false, false), away = go(true, true), full = Math.round(TUNE.rollT / DT), S = (o) => o.map((q) => q[0] + '@' + q[1]).join(' ');
+  ok('MASH roll + attack on one tick again and again at an enemy: the first is the sweep out of the whole roll, as ever; then the second and the third hit of the combo come out of the roll half way, and the sweep only after them', near.length >= 4 && near[0][0] === 'sweep' && near[0][1] >= full - 1 && near[1][0] === 'c2' && near[1][1] <= Math.ceil(full * TUNE.rollCut) + 1 && near.some((q) => q[0] === 'c3') && near.filter((q, i) => i && q[0] === 'sweep' && near[i - 1][0] === 'sweep').length === 0, S(near));
+  ok('MASH ... and the untouchable time of a roll that is cut ends with it', near.filter((q) => q[0] !== 'sweep' && q[1] <= full * TUNE.rollCut + 1).every((q) => q[2] <= 0.05 + 1e-9), near.map((q) => q[2].toFixed(2)).join(' '));
+  ok('MASH nobody in reach, or a roll away from him: the whole roll and the sweep, every time', none.length >= 3 && none.every((q) => q[0] === 'sweep' && q[1] >= full - 1) && away.slice(1).filter((q) => q[1] < full - 1 && q[0] !== 'c3' && q[0] !== 'c1').length === 0, `${S(none)} | away ${S(away)}`);
+}
+
 // ── WHIP3 W5 (2026-11-29): attack and jump on one tick = the hit; the jump press of that tick is spent (PLAY_API 1.1) ──
 {
   const T1 = (s, inp) => s.update(DT, inp), CH = { attack: true, jump: true, jumpHeld: true };

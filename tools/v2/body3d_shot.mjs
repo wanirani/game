@@ -15,6 +15,6 @@ let code = 0; try {
   const pg = await br.newPage(); pg.on('pageerror', (e) => { console.log('[pageerror]', e.message); code = 1; }); pg.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/ReadPixels/.test(m.text()))) console.log('[' + m.type() + ']', m.text()); });
   await pg.goto(`http://localhost:${port}/tools/v2/body3d_view.html`); await pg.waitForFunction(() => window.__b?.ready, null, { timeout: 30000 });
   const rows = []; for (const r of opt('rows', 'hero:runX:60-92/2:game').split(';')) { const [who, scene, t, cam, fix, ppu] = r.split(':'), m = t.match(/(\d+)-(\d+)\/(\d+)/), ticks = []; if (m) for (let i = +m[1]; i <= +m[2]; i += +m[3]) ticks.push(i); else ticks.push(...t.split(',').map(Number)); const o = { who, scene, ticks, cam: cam || 'game', fix: fix ? +fix : undefined, ppu: ppu ? +ppu : undefined }; if (old) rows.push({ ...o, root: '/old', label: 'OLD ' + scene }); rows.push({ ...o, root: '', label: 'NEW ' + who + ' ' + scene }); }
-  const url = await pg.evaluate(([rows, o]) => window.__b.sheet(rows, o), [rows, { cw, ch, type: /png$/.test(out) ? 'image/png' : 'image/jpeg' }]);
+  const url = await pg.evaluate(([rows, o]) => window.__b.sheet(rows, o), [rows, { cw, ch, ty: +opt('ty', 50), type: /png$/.test(out) ? 'image/png' : 'image/jpeg' }]);
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', out);
 } catch (e) { console.log('[exception]', e.message); code = 1; } await br.close(); srv.close(); process.exit(code);

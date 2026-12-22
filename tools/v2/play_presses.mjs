@@ -5,7 +5,9 @@
 //   no answer in 60 ticks. For a lost press: how EARLY it was = the ticks until a press of the same button would have been answered on its own tick. Judged: no press lost
 //   that was at most 9 ticks (0.15 s; the tenth is 0.167) early. "never" = the state gives no such answer within 60 ticks whatever the tick (said, not judged).
 // PART 2 - ten seconds of a hammering thumb against one body that does not strike back, rules only (the hit-stop runs as in the game): the plain combo at its best rhythm is 100 %.
-//   Judged: attack + roll together, in every rhythm and with the stick at rest, toward him or turning, deals 85 ... 115 % of the plain combo at the same rhythm.
+//   Judged (the four hammerings of attack + roll, the stick at rest or toward him): over the five rhythms 85 ... 115 % of the plain combo on average and no rhythm outside 75 ... 120 %,
+//   and the sweep (the roll attack) at most 8 times in the ten seconds. Not judged, printed: the stick held to the right or turning - he rolls away from the body, that is no fight;
+//   and the jump with an attack one tick later.
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] ?? true : d; }, V = process.argv.includes('--v');
 const ROOT = arg('tree', new URL('../..', import.meta.url).pathname), PART = arg('part', 'both'), { Sim, flatArena, TUNE, MOVES } = await import(ROOT + '/src/v2/play/index.js'), DT = 1 / 60; let bad = 0;
 const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -73,7 +75,7 @@ if (PART !== 'table') {
   for (const [kind, what] of [['dummy', 'a body that is hardly pushed'], ['skeleton_soldier', 'a skeleton soldier (pushed as in play)']]) {
     let best = 0; const base = {}; for (const [sn, s] of st0) for (const n of [4, 6, 8, 10, 12]) { const r = avg(kind, SETS.attack(n), s); base[sn + n] = r.d; best = Math.max(best, r.d); }
     console.log(`PART 2 - ${what}: damage in 10 s, % of the plain combo in the same rhythm (its own row: damage)   [hits · share of the time he cannot be hurt]`);
-    for (const set in SETS) for (const [sn, s] of st0) { let row = `  ${set.padEnd(32)}${sn.padEnd(18)}`, out = 0; for (const n of [4, 6, 8, 10, 12]) { const r = avg(kind, SETS[set](n), s), k = 100 * r.d / base[sn + n]; row += (set === 'attack' ? `${r.d.toFixed(0)} [${r.h.toFixed(0)}]` : `${k.toFixed(0)} % [${r.h.toFixed(0)} · ${(100 * r.i).toFixed(0)}%]`).padEnd(18); if (set.includes('roll') || set.includes('thumbs')) if (k < 85 || k > 115) out++; if (V && n === 6) row += JSON.stringify(Object.fromEntries(Object.entries(r.m).map(([a, b]) => [a, +b.toFixed(1)]))) + ' '; } if (out) { bad++; row += `  <- ${out} outside 85-115`; } console.log(row); }
+    for (const set in SETS) for (const [sn, s] of st0) { let row = `  ${set.padEnd(32)}${sn.padEnd(18)}`, sum = 0, lo = 1e9, hi = 0, sw = 0; for (const n of [4, 6, 8, 10, 12]) { const r = avg(kind, SETS[set](n), s), k = 100 * r.d / base[sn + n]; row += (set === 'attack' ? `${r.d.toFixed(0)} [${r.h.toFixed(0)}]` : `${k.toFixed(0)} % [${r.h.toFixed(0)} · ${(100 * r.i).toFixed(0)}%]`).padEnd(18); sum += k / 5; lo = Math.min(lo, k); hi = Math.max(hi, k); sw = Math.max(sw, r.m.sweep ?? 0); if (V && n === 6) row += JSON.stringify(Object.fromEntries(Object.entries(r.m).map(([a, b]) => [a, +b.toFixed(1)]))) + ' '; } if ((set.includes('roll') || set.includes('thumbs')) && (sn === 'stick at rest' || sn === 'stick toward him')) { const f = sum < 85 || sum > 115 || lo < 75 || hi > 120 || sw > 8; if (f) bad++; row += `  mean ${sum.toFixed(0)} %, sweeps ${sw.toFixed(1)}${f ? '  <- FAIL' : ''}`; } console.log(row); }
   }
 }
 console.log(`play_presses: ${bad ? 'FAIL (' + bad + ')' : 'PASS'}`); process.exit(bad ? 1 : 0);

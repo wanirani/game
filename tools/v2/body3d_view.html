@@ -32,7 +32,7 @@ api.sheet = async (rows, o) => {
     else { const as = await X.asset(r.who), c = new X.Actor3D(as, null, {}), p = { x: 0, y: 0, z: 0, t: 0 }, sc = r.scene ?? 'idle', v = sc === 'walk' ? 130 : 0; c.dx = r.dx ?? 0.35; c.dz = r.dz ?? -0.94; if (v) { c.dx = 1; c.dz = 0; } c.anim.play(sc, { fade: 0, restart: true });
       run = { ch: c, tick: 0, step() { p.x += v * B.DT; c.anim.update(B.DT); X.drivePerson?.(c, p, B.DT, r.near ?? null); run.tick++; } }; pos = () => p; }
     for (let k = 0; k < r.ticks.length; k++) { while (run.tick < r.ticks[k]) if (run.step() === false) break; const p = pos(); if (!p) break;
-      const fx = r.fix ?? p.x; camera(C, r.fix != null ? r.fix : p.x, (r.ty ?? 50) + (r.follow ? p.y : 0), p.z, cw, ch, ppu); gl.viewport(0, 0, cw, ch); gl.depthMask(true); gl.clearColor(0.16, 0.18, 0.24, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const fx = r.fix ?? p.x; camera(C, r.fix != null ? r.fix : p.x, (r.ty ?? o.ty ?? 50) + (r.follow ? p.y : 0), p.z, cw, ch, ppu); gl.viewport(0, 0, cw, ch); gl.depthMask(true); gl.clearColor(0.16, 0.18, 0.24, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       X.cr.begin({ vp, eye, fog: { near: 3000, far: 9000, max: 0, color: [0.1, 0.1, 0.1] }, sunDir: [-0.35, 0.8, -0.5], sun: [0.75, 0.73, 0.7], amb: [0.62, 0.64, 0.7] });
       GM[12] = 0; GM[14] = 0; X.cr.draw(X.floor, null, GM, null); GM[12] = Math.round(p.x / 58) * 58; GM[14] = Math.round(p.z / 58) * 58; X.cr.draw(X.grid, null, GM, null); void fx;
       run.ch.draw(X.cr, run.ch.place(p.x, p.y, p.z)); X.cr.end?.();

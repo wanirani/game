@@ -12,6 +12,7 @@ import { Rig, Animator } from '../../src/v2/char3d/skel.js';
 import { buildClips } from '../../src/v2/char3d/clips.js';
 import { Char3D, GRIP } from '../../src/v2/char3d/hero3d.js';
 import { clipsFromGroup } from '../../src/v2/play/animlib.js';
+import { probe } from './body3d_lib.mjs';
 
 const P = await import(process.env.PLAY_ENTRY || '../../src/v2/play/index.js');
 const { Sim, TUNE, KINDS, MOVES, COMBO, flatArena, driveHero, driveActor, usePlayClips, UNIT } = P;
@@ -88,22 +89,13 @@ for (const mv of [...COMBO, MOVES.sweep]) {
     `lunge ${a.sd.toFixed(0)} px at ${a.body.toFixed(0)} px/s · foot on the ground ${a.slip.toFixed(0)} px/s (${Math.round((a.slip / a.body) * 100)}% of body speed; ${a.n} of ${a.tot} ticks with a foot down, ${a.air} with both lifted) · without the step overlay ${b.slip.toFixed(0)} px/s (${Math.round((b.slip / b.body) * 100)}%, ${b.n} of ${b.tot} ticks)`); }
 
 // ── ② 발 미끄러짐 ──
-function slip(mode, speedPx, stride) {
-  const ch = mkChar('kael'), clip = ch.asset.clips[mode], h = { anim: mode, gait: 0, dirX: 0, dirZ: 1, onGround: true, vx: 0, vz: speedPx, lock: null };
-  const N = 96, F = ['footL', 'footR'], pos = { footL: [], footR: [] };
-  for (let i = 0; i <= N; i++) {
-    h.gait = (i / N) % 1; ch.anim.fadeT = 9; driveHero(ch, h, 1, TUNE); driveHero(ch, h, 1, TUNE);   // 섞임 없이 그 시각의 자세
-    for (const f of F) { const W = ch.rig.boneWorld(f); pos[f].push([W[12], W[13], W[14]]); }
-  }
-  const cyc = stride / speedPx, dt = cyc / N, v = speedPx / UNIT; let sum = 0, n = 0, lat = 0;   // 한 주기 시간(초) · 표본 간격 · 몸 속도(m/초)
-  for (const f of F) {
-    const ymin = Math.min(...pos[f].map((p) => p[1]));
-    for (let i = 0; i < N; i++) {
-      if (pos[f][i][1] > ymin + 0.035 || pos[f][i + 1][1] > ymin + 0.035) continue;   // 땅에 닿아 있는 동안만
-      sum += Math.abs((pos[f][i + 1][2] - pos[f][i][2]) / dt + v); lat += Math.abs(pos[f][i + 1][0] - pos[f][i][0]) / dt; n++;
-    }
-  }
-  return { slip: n ? sum / n : 9, lat: n ? lat / n : 9, n, v };
+function slip(mode, speedPx, stride) {   // (BODY: the soles - heel and ball - over the floor he really moves on; before: the ankles of a body that stood still, which also counted the roll from heel to ball)
+  const ch = mkChar('kael'), h = { anim: mode, gait: 0, dirX: 0, dirZ: 1, onGround: true, vx: 0, vz: speedPx, lock: null, x: 0, y: 0, z: 0 }, N = 96, tick = stride / speedPx / N, pb = probe(ch), L = [];
+  ch.dx = 0; ch.dz = 1;
+  for (let i = -N; i <= N; i++) { h.gait = ((i + N) / N) % 1; h.z = i * tick * speedPx; ch.anim.fadeT = 9; driveHero(ch, h, tick, TUNE); if (i >= 0) L.push(pb.snap(h.x, h.y, h.z).pts); }
+  let sum = 0, lat = 0, n = 0;
+  for (let i = 1; i < L.length; i++) for (let k = 0; k < 4; k++) { const p = L[i][k], q = L[i - 1][k]; if (p[1] > 1.2 || q[1] > 1.2) continue; sum += Math.abs(p[2] - q[2]) / UNIT / tick; lat += Math.abs(p[0] - q[0]) / UNIT / tick; n++; }
+  return { slip: n ? sum / n : 9, lat: n ? lat / n : 9, n, v: speedPx / UNIT };
 }
 if (process.argv.includes('--stride')) {
   for (const [mode, sp] of [['run', TUNE.runX], ['run', TUNE.runZ], ['walk', 96]]) {
@@ -220,19 +212,17 @@ slideCase('walk speed reversal (half stick)', (i) => (i < 60 ? [0.38, 0] : [-0.3
   const base = headFwd({ kind: 'melee', x: 200, z: 0, active: true }), fl = rel(base, headFwd({ kind: 'melee', x: 120, z: 160, active: true })), fr = rel(base, headFwd({ kind: 'melee', x: 120, z: -160, active: true })), fb = rel(base, headFwd({ kind: 'melee', x: -200, z: 10, active: true }));
   const yaw = (f) => (Math.atan2(f[0], f[2]) * 180) / Math.PI;
   ok('lock-on: the head turns to look at the locked enemy (left / right), level, and not at one behind', yaw(fl) > 30 && yaw(fr) < -30 && Math.abs(fl[1]) < 0.08 && Math.abs(fr[1]) < 0.08 && Math.abs(yaw(fb)) < 3, `left ${yaw(fl).toFixed(0)}° · right ${yaw(fr).toFixed(0)}° · behind ${yaw(fb).toFixed(0)}° · tilt ${fl[1].toFixed(2)} / ${fr[1].toFixed(2)}`); }
-{ const sim = new Sim(flatArena(3000, 3000, []), {}), ch = mkChar('kael'), seen = [];
+// (BODY 2026-12-22: the skid clip run_stop is gone from stop and reversal - it sat him back 30-40 degrees on two sliding feet while the body stopped within five ticks)
+const line = (ch) => { const hd = ch.rig.boneWorld('head'), hp = ch.rig.boneWorld('hips'); return (Math.atan2(hd[14] - hp[14], hd[13] - hp[13]) * 180) / Math.PI; };
+{ const sim = new Sim(flatArena(3000, 3000, []), {}), ch = mkChar('kael'), h = sim.hero; let lo = 99, bad = 0, end = 0; const P0 = {}; let drift = 0;
+  for (let i = 0; i < 60; i++) { sim.update(DT, { mx: 1, mz: 0 }); driveHero(ch, h, DT, TUNE); }
+  for (let i = 0; i < 60; i++) { sim.update(DT, {}); driveHero(ch, h, DT, TUNE); if (!finiteRig(ch)) bad++; lo = Math.min(lo, line(ch)); end = line(ch);
+    for (const s of ['L', 'R']) { const F = ch._bd[s], W = ch.rig.boneWorld('foot' + s), x = h.x + W[14] * UNIT; if (F.on && F.pv === P0['p' + s] && P0[s] !== undefined) drift = Math.max(drift, Math.abs(x - P0[s])); P0[s] = F.on ? x : undefined; P0['p' + s] = F.pv; } }
+  ok('letting go of the stick at run speed: stands within a second, never leans back more than 14 degrees, a planted foot does not slide (under 2.5 px a tick at the ankle)', bad === 0 && lo > -14 && Math.abs(end) < 6 && ch.anim.cur?.name === 'idle' && drift < 2.5, `leans back at most ${lo.toFixed(1)}° · ends at ${end.toFixed(1)}° · ankle over a planted sole ${drift.toFixed(1)} px`); }
+{ const sim = new Sim(flatArena(3000, 3000, []), {}), ch = mkChar('kael'); let lo = 99, n = 0, bad = 0;
   for (let i = 0; i < 60; i++) { sim.update(DT, { mx: 1, mz: 0 }); driveHero(ch, sim.hero, DT, TUNE); }
-  for (let i = 0; i < 40; i++) { sim.update(DT, {}); driveHero(ch, sim.hero, DT, TUNE); seen.push(ch.anim.cur?.name); }
-  const n = seen.filter((c) => c === 'run_stop').length;
-  for (let i = 0; i < 20; i++) { sim.update(DT, { mx: 0.4, mz: 0 }); driveHero(ch, sim.hero, DT, TUNE); } let slow = 0; for (let i = 0; i < 30; i++) { sim.update(DT, {}); driveHero(ch, sim.hero, DT, TUNE); if (ch.anim.cur?.name === 'run_stop') slow++; }
-  ok('letting go of the stick at run speed: brakes with the skid clip (about 0.3 s), then stands; not after a walk', seen[0] === 'run_stop' && n >= 14 && n <= 20 && /^idle/.test(seen[seen.length - 1]) && slow === 0 && finiteRig(ch), `run_stop for ${n} ticks, then ${seen[seen.length - 1]} · after a walk ${slow}`); }
-{ // 돌아서며 버티는 자세: 미끄러지는 클립(run_stop)만으로도 뒤로 젖어 있다 — 달리기의 "세우기"가 겹치지 않고, 윗몸을 조금 앞으로 당긴다 (TUNE.pivotLean)
-  const brace = (pl) => { const T = { ...TUNE, pivotLean: pl }, sim = new Sim(flatArena(3000, 3000, []), {}), ch = mkChar('kael'); let worst = 0, n = 0;
-    for (let i = 0; i < 60; i++) { sim.update(DT, { mx: 1, mz: 0 }); driveHero(ch, sim.hero, DT, T); }
-    for (let i = 0; i < 20; i++) { sim.update(DT, { mx: -1, mz: 0 }); driveHero(ch, sim.hero, DT, T); if (ch.anim.cur?.name === 'run_stop') { const hd = ch.rig.boneWorld('head'), hp = ch.rig.boneWorld('hips'); worst = Math.min(worst, (Math.atan2(hd[14] - hp[14], hd[13] - hp[13]) * 180) / Math.PI); n++; } }
-    return [worst, n, finiteRig(ch)]; };
-  const [now, n, fin] = brace(TUNE.pivotLean), [clipOnly] = brace(0);
-  ok('reversal brace: the torso is pulled forward from the skid clip (leans back less than the clip alone, and less than 20°)', n >= 2 && fin && now > clipOnly + 3 && now > -20 && now < 2, `brace ticks ${n} · hips→head line ${now.toFixed(1)}° (clip alone ${clipOnly.toFixed(1)}°; − = back)`); }
+  for (let i = 0; i < 20; i++) { sim.update(DT, { mx: -1, mz: 0 }); driveHero(ch, sim.hero, DT, TUNE); if (!finiteRig(ch)) bad++; if (sim.hero.anim === 'turn') { n++; lo = Math.min(lo, line(ch)); } }
+  ok('reversal: he turns over one foot, upright (never leans back more than 8 degrees)', n >= 4 && bad === 0 && lo > -8, `turning for ${n} ticks · hips→head line at least ${lo.toFixed(1)}° (− = back)`); }
 { const D = KINDS.bat, ch = mkChar(D.model), e = { def: D, kind: 'bat', id: 0, state: 'chase', anim: 'walk', animT: 0, dirX: 1, dirZ: 0, gait: 0, stateT: 0, moved: 100, alpha: 1 };
   for (let i = 0; i < 60; i++) driveActor(ch, e, DT);
   const W = ch.rig.boneWorld('hips'), up = [W[4], W[5], W[6]], l = Math.hypot(...up), tilt = (Math.atan2(up[2] / l, up[1] / l) * 180) / Math.PI;
