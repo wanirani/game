@@ -80,8 +80,8 @@ const haloAlpha = (L, base) => (L >= HALO_CUT + 6 ? 0 : clamp(1 - BACK_LUMA / Ma
  */
 const VEIL = { graveyard: 0.3, waterway: 0.34, sunken: 0.32, alchemy: 0.3, forge: 0.32, abyss: 0.3, nightmare: 0.2, library: 0.26, village: 0.24, gate: 0.24, catacombs: 0.24, clock: 0.2, hall: 0.18, chapel: 0.2, throne: 0.18, void: 0.14, blight: 0.14 };
 const VEIL_MIN = 0.12;
-/** 안개·번개·눈보라처럼 원경 위에 더해지는 빛이 큰 테마: 그림만 보고 어림한 밝기에 곱한다 (낮게 어림하면 밝은 원경을 반쯤 눌러 영웅과 같은 밝기로 만든다) */
-const BACK_GAIN = { blight: 1.35, sky: 1.2, nightmare: 1.15, spire: 1.2, mirror: 1.1 };
+/** 안개·번개·달무리처럼 원경 위에 더해지는 빛이 큰 테마: 그림만 보고 어림한 밝기에 곱한다 (낮게 어림하면 밝은 원경을 반쯤 눌러 영웅과 같은 밝기로 만든다) */
+const BACK_GAIN = { graveyard: 1.4, gate: 1.3, blight: 1.35, sky: 1.2, nightmare: 1.15, spire: 1.2, mirror: 1.1 };
 
 // halo  = 주인공 분리 (2026-10 벤치마크 1): 주인공 몸 뒤 원경에만 까는 옅은 어둠 원의 중심 알파 (없거나 0 = 끔; 마을 town 은 끔).
 //          실제 세기는 주인공 뒤 원경 그림의 밝기로 줄인다 (haloAlpha) — 원경이 주인공보다 한참 밝으면 이미 어두운 실루엣으로 읽히고,
