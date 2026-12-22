@@ -15,6 +15,11 @@ let code = 0; try {
   const pg = await br.newPage(); pg.on('pageerror', (e) => { console.log('[pageerror]', e.message); code = 1; }); pg.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/ReadPixels/.test(m.text()))) console.log('[' + m.type() + ']', m.text()); });
   await pg.goto(`http://localhost:${port}/tools/v2/body3d_view.html`); await pg.waitForFunction(() => window.__b?.ready, null, { timeout: 30000 });
   const rows = []; for (const r of opt('rows', 'hero:runX:60-92/2:game').split(';')) { const [who, scene, t, cam, fix, ppu] = r.split(':'), m = t.match(/(\d+)-(\d+)\/(\d+)/), ticks = []; if (m) for (let i = +m[1]; i <= +m[2]; i += +m[3]) ticks.push(i); else ticks.push(...t.split(',').map(Number)); const o = { who, scene, ticks, cam: cam || 'game', fix: fix ? +fix : undefined, ppu: ppu ? +ppu : undefined }; if (old) rows.push({ ...o, root: '/old', label: 'OLD ' + scene }); rows.push({ ...o, root: '', label: 'NEW ' + who + ' ' + scene }); }
+  if (opt('frames', '')) {   // --frames <dir>: the rows' ticks in sheets of 12 columns (a gif is cut from them: body3d_owner.py)
+    const dir = opt('frames'), n = Math.max(...rows.map((r) => r.ticks.length)); fs.mkdirSync(dir, { recursive: true });
+    for (let i = 0; i < n; i += 12) { const u = await pg.evaluate(([rows, o]) => window.__b.sheet(rows, o), [rows.map((r) => ({ ...r, ticks: r.ticks.slice(i, i + 12) })), { cw, ch, ty: +opt('ty', 50), bare: true, type: 'image/png' }]); fs.writeFileSync(path.join(dir, `s${String(i).padStart(4, '0')}.png`), Buffer.from(u.split(',')[1], 'base64')); }
+    console.log('wrote', dir, n); await br.close(); srv.close(); process.exit(code);
+  }
   const url = await pg.evaluate(([rows, o]) => window.__b.sheet(rows, o), [rows, { cw, ch, ty: +opt('ty', 50), type: /png$/.test(out) ? 'image/png' : 'image/jpeg' }]);
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, Buffer.from(url.split(',')[1], 'base64')); console.log('wrote', out);
 } catch (e) { console.log('[exception]', e.message); code = 1; } await br.close(); srv.close(); process.exit(code);

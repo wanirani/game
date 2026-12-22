@@ -7,6 +7,7 @@ const S = (sec, inp, press) => ({ n: Math.round(sec * 60), inp: inp ?? {}, press
 const DUMMY = (x, z = 0) => ({ kind: 'skeleton_soldier', x, z, active: true });
 /** hero scenarios: seq of { n ticks, inp, press }; from = first tick that is measured */
 export const HERO = {
+  owner: { seq: [S(0.8), S(0.95, st(1, 0)), S(0.95), S(0.55, st(-1, 0)), S(0.5, st(1, 0)), S(0.45, st(-1, 0)), S(1.0)], from: 0, show: true },
   idle: { seq: [S(3)], from: 20 },
   ready: { seq: [S(2.4)], spawns: [DUMMY(150)], hold: true, from: 50 },
   walk: { seq: [S(0.4), S(3, st(0.36, 0))], from: 60 },
@@ -26,7 +27,7 @@ export const HERO = {
   hurt: { seq: [S(0.5), S(1.0)], from: 28, hurtAt: 30 },
   combo: { seq: [S(0.5), S(0.27, {}, 'attack'), S(0.27, {}, 'attack'), S(1.2, {}, 'attack')], spawns: [DUMMY(110)], hold: true, from: 28 },
 };
-export const HERO_IDS = Object.keys(HERO);
+export const HERO_IDS = Object.keys(HERO).filter((k) => !HERO[k].show);
 export const ENEMY = {
   skeleton_soldier: { x: 420 }, skeleton_mage: { x: 560 }, plague_corpse: { x: 330 }, grave_ghost: { x: 360 }, gravekeeper_armor: { x: 400 }, bat: { x: 340 },
 };

@@ -36,7 +36,7 @@ api.sheet = async (rows, o) => {
       X.cr.begin({ vp, eye, fog: { near: 3000, far: 9000, max: 0, color: [0.1, 0.1, 0.1] }, sunDir: [-0.35, 0.8, -0.5], sun: [0.75, 0.73, 0.7], amb: [0.62, 0.64, 0.7] });
       GM[12] = 0; GM[14] = 0; X.cr.draw(X.floor, null, GM, null); GM[12] = Math.round(p.x / 58) * 58; GM[14] = Math.round(p.z / 58) * 58; X.cr.draw(X.grid, null, GM, null); void fx;
       run.ch.draw(X.cr, run.ch.place(p.x, p.y, p.z)); X.cr.end?.();
-      g.drawImage(cv, k * cw, ri * ch); g.fillStyle = '#ffe8c0'; g.font = '13px sans-serif'; g.fillText(`${k ? '' : (r.label ?? r.who + ' ' + (r.scene ?? '')) + '  '}${r.ticks[k]} ${run.ch.anim.cur?.name ?? ''}`, k * cw + 4, ri * ch + 14); } }
+      g.drawImage(cv, k * cw, ri * ch); if (!o.bare) g.fillStyle = '#ffe8c0', g.font = '13px sans-serif', g.fillText(`${k ? '' : (r.label ?? r.who + ' ' + (r.scene ?? '')) + '  '}${r.ticks[k]} ${run.ch.anim.cur?.name ?? ''}`, k * cw + 4, ri * ch + 14); } }
   return sheet.toDataURL(o.type ?? 'image/jpeg', 0.9);
 };
 api.ready = true;
