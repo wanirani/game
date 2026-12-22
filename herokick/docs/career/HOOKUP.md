@@ -12,7 +12,7 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 226 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 226 · 어긋남 0` 이다.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 227 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 227 · 어긋남 0` 이다.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
@@ -2169,7 +2169,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 
 ### 넣은 뒤에 보는 것 (G)
 
-`hookup_check.mjs --apply` 의 수는 지금 모두 **226** 이다(G6 까지. 아래 표들의 118 · 139 · 211 · 217 · 225 는 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
+`hookup_check.mjs --apply` 의 수는 지금 모두 **227** 이다(G6 까지. 아래 표들의 118 · 139 · 211 · 217 · 225 는 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
 `generic_shots.mjs` 는 이제 열 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
 
 | 무엇 | 명령 | 사본에서 잰 값 |
@@ -3993,7 +3993,7 @@ const MARGIN_CODE = 50 * KB;
 
 ## G6. 손가락으로 끝까지 돌며 고친 것
 
-담당: finish-look. G5 다음에 넣는다. 토막 1개다. 나머지는 도전 모드의 파일을 바로 고쳤거나 앞 절의 토막(G3-25 · G3-48)을 다시 썼다.
+담당: finish-look. G5 다음에 넣는다. 토막 2개다. 나머지는 도전 모드의 파일을 바로 고쳤거나 앞 절의 토막(G3-25 · G3-48)을 다시 썼다.
 
 ### G6-01 `src/ui/screens/loading.js` `build` 의 배경 그림
 
@@ -4007,6 +4007,19 @@ const MARGIN_CODE = 50 * KB;
 ```js 바꿈
   const at = cfg && params.intent.context && params.intent.context.venue;
   if (K) K.art(ui.ctx, root, !cfg ? '' : at && at.name ? 'career' : 'hero_walkout');
+```
+
+### G6-02 `src/gfx/chars.js` 배우에게 넘기는 무적 깜박임
+
+왜: 골 장면의 상태 `emote` 는 규칙에서 무적이다. 그래서 골이 나면 열 명이 모두 1초에 15번 테두리 빛으로 깜박였고, 그 순간에는 밝은 천의 상한(G4-02)도 풀려 흰 옷과 흰 축구화에 빛무리가 졌다(GR-12 의 남은 자리). 일반 선수는 축하하는 동안 깜박이지 않는다. 영웅은 지금 그대로다.
+시험: 흰 새벽회의 골 장면을 높음 품질로 찍는다. 배우의 `uRim` 이 0.17 이다.
+
+```js 지금
+    a.setInvBlink(!!p.inv, this.time);
+```
+
+```js 바꿈
+    a.setInvBlink(!!p.inv && !(a.generic && p.state === 'emote'), this.time);
 ```
 
 <!-- finish-look 끝 -->

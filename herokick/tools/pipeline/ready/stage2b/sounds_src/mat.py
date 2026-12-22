@@ -39,6 +39,8 @@ def build(s):
     if s.get('sw'): k=min(n,int(s['sw']*SR)); x[:k]*=s.get('swf',0)+(1-s.get('swf',0))*(np.arange(k)/k)**s.get('swp',1.5)
     fo=int(s.get('fo',.03)*SR); x[-fo:]*=np.linspace(1,0,fo)
     if s.get('drive'): p=np.abs(x).max(); x=np.tanh(x/p*s['drive'])
+    if s.get('hp2') or s.get('lp2'):        # after the drive: keep only the overtones a small speaker can play
+        x=filt(x,s.get('hp2',0),s.get('lp2',0),2); f=int(.001*SR); x[:f]*=np.linspace(0,1,f); x[-f:]*=np.linspace(1,0,f)
     x=x/np.abs(x).max()*.89
     l,_=AF.loudness(x[:,None].astype(np.float32),'M')
     x=x*10**((-16-l)/20)                    # equal loudness for all, so that recipe gains mean something (save() takes 12 dB more off: -28 LUFS-M)

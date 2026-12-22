@@ -5011,6 +5011,111 @@
    ],
    "hero": "dartagnan",
    "job_id": "5a222b43-7eda-4577-b539-57985d375343"
+  },
+  {
+   "id": "L0333",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: seondeok_goal R2 x2 takes (Imogen)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/seondeok_goal.mp3"
+   ],
+   "hero": "seondeok",
+   "job_id": "54b91177-ffa3-431c-a0cc-83766c1224a2,93875d36-211e-46bd-8f2f-1baf7df71972"
+  },
+  {
+   "id": "L0334",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_musketeer_lunge R2 x2 takes (Andre)",
+   "quoted": 0.32,
+   "charged": 0.32,
+   "keys": [
+    "audio/voice/sp_musketeer_lunge.mp3"
+   ],
+   "hero": "dartagnan",
+   "job_id": "a851d8f4-29c3-4a01-9728-1db0e1546b6c,3af1b374-0b74-456e-bd33-94a8b04e9bda"
+  },
+  {
+   "id": "L0335",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sejong_shout R4 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sejong_shout.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "12f44435-0fab-450e-b199-53bd6dfb92d7,a6367ee8-896d-4690-940f-a8458e9c12b6"
+  },
+  {
+   "id": "L0336",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sejong_goal R4 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sejong_goal.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "a0f2ce33-5f0e-4473-b502-3015dabbc790,0d47bae9-b01e-4a57-a381-fc84ecae4898"
+  },
+  {
+   "id": "L0337",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sejong_hit R4 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sejong_hit.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "5038c17c-9bf6-4238-a3f6-e7b2c0029bbb,c812a4de-ab87-4ec8-a3e0-9c260511cb70"
+  },
+  {
+   "id": "L0338",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sp_hunmin_28 R4 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sp_hunmin_28.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "8f40b2b0-8cc1-42a4-918d-c36aa0348d4c,8e06be7a-c713-4b57-a6f4-d6702df8d65b"
+  },
+  {
+   "id": "L0339",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_audio_batch",
+   "model": "seed_audio_1_5",
+   "args": "stage2b voices: sejong_goal R5 x2 takes (Arthur)",
+   "quoted": 0.16,
+   "charged": 0.16,
+   "keys": [
+    "audio/voice/sejong_goal.mp3"
+   ],
+   "hero": "sejong",
+   "job_id": "ed8f17fd-2f45-4fc8-8fe5-e41d0f0de92a,83c6fffd-a8a5-411d-87fa-90ce5d79747c"
   }
  ]
 }

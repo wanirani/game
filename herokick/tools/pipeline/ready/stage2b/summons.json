@@ -1,0 +1,319 @@
+{
+ "part": "summons",
+ "date": "2026-12-22",
+ "cap": 45,
+ "credits": 27.0,
+ "ledger": [
+  "L0190",
+  "L0191",
+  "L0192",
+  "L0198",
+  "L0199",
+  "L0200",
+  "L0271",
+  "L0273"
+ ],
+ "transactions": "6 x Seedream 5.5 at 1.5 + 2 x Tripo H3.1 Multiview at 9 = 27.0, equal to the ledger",
+ "rebuild": "bash tools/pipeline/ready/stage2b/summons_src/build_all.sh (needs the raw files in .work, which git ignores; the job ids fetch them again)",
+ "check": "python3 -I summons_src/check.py assets/props",
+ "preview": "summons_proof/*.webp (Blender renders)",
+ "files": [
+  {
+   "id": "turtle_ship",
+   "file": "assets/props/turtle_ship.glb",
+   "status": "good",
+   "bytes": 275792,
+   "credits": 12.0,
+   "retries": 0,
+   "chosen": "first take of every call",
+   "why": "sheet gave a clean side, front and back; the mesh had a clean hull and dome; no retry needed",
+   "finish": "summons_src/build_ship.py: scale to 7.0 m hull length, dragon head cut off as its own node, mouth faces -> glow; oars, spikes, port glow, flag and foam ring modelled in Blender (free)",
+   "measured": {
+    "trisDrawn": 8577,
+    "meshes": 16,
+    "hullLength_m": 7.0,
+    "hullWidth_m": 2.6,
+    "widthWithOars_m": 5.04,
+    "roofHeight_m": 2.4,
+    "heightWithFlag_m": 3.45,
+    "lengthWithHeadAndFlag_m": 8.02,
+    "texels_V_below_0.2": 0.0,
+    "texels_white": 0.0
+   },
+   "nodes": "root > rock > (hull, oars_l > oar_l1..5, oars_r > oar_r1..5, head > mouth, flag, ports); root > wake",
+   "materials": [
+    "ship",
+    "glow",
+    "foam"
+   ],
+   "calls": [
+    {
+     "step": "design picture",
+     "ledger": "L0190",
+     "job": "1690414a-c79c-481c-8f4b-a4ea29b03fb2",
+     "credits": 1.5,
+     "model": "seedream_5_5",
+     "params": {
+      "resolution": "2k",
+      "aspect_ratio": "4:3",
+      "use_case": "product",
+      "background": "opaque"
+     },
+     "prompt": "Game prop design image of ONE stylized 16th century Korean turtle ship, a short chunky armoured wooden warship, front three-quarter view from slightly above, bow toward the lower left, the whole ship fully inside the frame with an empty margin all round. Proportions: length about 2.7 times its width, height almost equal to its width. Hull: broad planks of warm chestnut-brown timber, clearly mid-value, not dark, flat bottom, gently raised bow and stern, one thick red-painted rail along each side. Roof: a smooth high rounded tortoise-shell dome that covers the whole deck, made of large raised hexagonal plates in mid-tone slate-blue iron with antique gold seams between the plates, smooth plates without spikes. Bow: one big golden dragon head on a short thick neck, looking straight ahead, jaws wide open, deep empty mouth glowing orange inside, two short thick horns, bold simple shapes, nothing thin or dangling. Each side wall: one row of six square gun ports framed in red. Stern: plain flat plank wall with a red beam. No oars, no flag, no mast, no sails, no ropes, no people, no water, no emblem. Colour values: every dark material stays clearly readable as a mid-tone colour, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game prop, stylized chunky proportions, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views.",
+     "reference": null,
+     "raw": "tools/pipeline/.work/inbox/stage2b/summons/turtle_ship_design.png",
+     "take": "1 of 1",
+     "use": "look reference for the sheet"
+    },
+    {
+     "step": "views / parts sheet",
+     "ledger": "L0198",
+     "job": "fc76cf9e-2311-4232-8a0a-d795fa785f75",
+     "credits": 1.5,
+     "model": "seedream_5_5",
+     "params": {
+      "resolution": "2k",
+      "aspect_ratio": "4:3",
+      "use_case": "product",
+      "background": "opaque",
+      "medias": [
+       {
+        "value": "1690414a-c79c-481c-8f4b-a4ea29b03fb2",
+        "role": "image_references"
+       }
+      ]
+     },
+     "prompt": "Orthographic model sheet of the SAME turtle ship as the reference image, exactly THREE separate views at the same scale, with clear empty gaps between them, no perspective at all. Top row, wide and large, centred: LEFT SIDE view seen exactly from the side, the golden dragon head and bow pointing to the LEFT edge of the picture, stern at the right, the bottom of the hull horizontal. Bottom row, left: FRONT view seen exactly from the front, the dragon head in the centre facing the camera, perfectly symmetric. Bottom row, right: BACK view seen exactly from behind, the plain flat plank stern wall with its red beams, perfectly symmetric. Identical ship in all views: warm chestnut-brown plank hull, red rails and posts, high rounded dome of large slate-blue hexagonal plates with antique gold seams reaching from the bow to the stern wall, golden dragon head with wide open jaws, orange glow inside the mouth and two short thick horns. The side wall shows one row of exactly six square gun ports framed in red. Smooth plates without spikes. No oars, no flag, no mast, no ropes, no people, no water, no emblem. Every dark material clearly readable as a mid-tone colour, no pure black, no pure white. Style: premium hand-painted heroic fighting-game prop, stylized chunky proportions, rich saturated colours, soft painted shading without cast shadows, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no arrows, no border.",
+     "reference": "the design picture (job in params.medias)",
+     "raw": "tools/pipeline/.work/inbox/stage2b/summons/turtle_ship_views.png",
+     "take": "1 of 1",
+     "use": "cut into views/turtle_ship_{front,left,back,right}.png by prep_views.py (right = mirrored left)"
+    },
+    {
+     "step": "3D",
+     "ledger": "L0271",
+     "job": "b803d2ef-38a6-463b-9e01-2419d7d7e0e3",
+     "credits": 9,
+     "model": "tripo_h3_1_multiview_to_3d",
+     "params": {
+      "face_limit": 8000,
+      "texture": true,
+      "pbr": false,
+      "texture_quality": "standard",
+      "geometry_quality": "standard",
+      "medias": [
+       {
+        "value": "1cf49641-277a-4137-9ead-32e0c04669b8",
+        "role": "image_references"
+       },
+       {
+        "value": "fa36e03c-a8c7-482f-89f9-4f34ae3641b1",
+        "role": "image_references"
+       },
+       {
+        "value": "35cc5efc-de51-461f-b718-40f6fcc2cc58",
+        "role": "image_references"
+       },
+       {
+        "value": "eeed2d06-3189-4ff0-b21f-efa2bf7d6e7b",
+        "role": "image_references"
+       }
+      ]
+     },
+     "prompt": "multi-view 3D takes pictures only; no text prompt",
+     "reference": "front, left, back, right",
+     "raw": "tools/pipeline/.work/inbox/stage2b/summons/turtle_ship_tripo.glb",
+     "take": "1 of 1",
+     "use": "hull, dome, head and texture"
+    }
+   ]
+  },
+  {
+   "id": "grand_cannon",
+   "file": "assets/props/grand_cannon.glb",
+   "status": "good",
+   "bytes": 136696,
+   "credits": 3.0,
+   "retries": 0,
+   "chosen": "first take of both pictures; no 3D generation",
+   "why": "a turned barrel, two round wheels and a carriage are cleaner modelled in Blender than cut out of a generated lump; the painted parts sheet is the texture; saved 9 credits",
+   "finish": "summons_src/build_cannon.py: lathe barrel, extruded carriage, one 12-spoke wheel mesh shared by both sides, 64 laurel leaves, UVs onto the parts sheet; darkest shadows lifted to V >= 0.2",
+   "measured": {
+    "trisDrawn": 4008,
+    "meshes": 5,
+    "barrel_m": 3.2,
+    "height_m": 1.75,
+    "length_m": 3.97,
+    "width_m": 1.66,
+    "wheel_m": 1.5,
+    "barrelElevation_deg": 8,
+    "texels_V_below_0.2": 0.0,
+    "recoilLowestY_m": 0.0
+   },
+   "nodes": "root > carriage, barrel > muzzle, wheel_l, wheel_r",
+   "materials": [
+    "body",
+    "glow"
+   ],
+   "calls": [
+    {
+     "step": "design picture",
+     "ledger": "L0191",
+     "job": "f390ec38-3393-4863-bfdf-e058d0d35ae7",
+     "credits": 1.5,
+     "model": "seedream_5_5",
+     "params": {
+      "resolution": "2k",
+      "aspect_ratio": "4:3",
+      "use_case": "product",
+      "background": "opaque"
+     },
+     "prompt": "Game prop design image of ONE stylized grand field cannon of the early 19th century, front three-quarter view from slightly above, muzzle toward the lower left, the whole cannon fully inside the frame with an empty margin all round. Barrel: very long and heavy, golden brass, thick at the rear and slimmer toward the front, exactly three raised decorative bands, a flared muzzle ring with a wide round bore glowing orange inside, a round knob at the rear end, two short round trunnions, polished painted highlights. Carriage: two thick side cheeks of mid-tone olive-green painted wood that run back into one single heavy trail resting on the ground, bronze straps and big round bolts. Two very large sturdy spoked wheels, each with exactly twelve thick wooden spokes, olive-green spokes, warm brown rim, bronze hub and bronze tyre, wheel height nearly as tall as the whole cannon. On the outer face of the carriage cheek one plain round golden laurel wreath ring, empty in the middle, no eagle, no crown, no letters, no emblem. No ropes, no tools, no people, no cannonballs. Colour values: every dark material stays clearly readable as a mid-tone colour, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game prop, stylized chunky proportions, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views.",
+     "reference": null,
+     "raw": "tools/pipeline/.work/inbox/stage2b/summons/grand_cannon_design.png",
+     "take": "1 of 1",
+     "use": "look reference for the sheet and the proportions"
+    },
+    {
+     "step": "views / parts sheet",
+     "ledger": "L0199",
+     "job": "0ccc957b-814a-4eaa-bdd8-ef35589a1ad7",
+     "credits": 1.5,
+     "model": "seedream_5_5",
+     "params": {
+      "resolution": "2k",
+      "aspect_ratio": "4:3",
+      "use_case": "product",
+      "background": "opaque",
+      "medias": [
+       {
+        "value": "f390ec38-3393-4863-bfdf-e058d0d35ae7",
+        "role": "image_references"
+       }
+      ]
+     },
+     "prompt": "Flat parts sheet of the SAME field cannon as the reference image, taken apart into exactly THREE separate parts, each part drawn as a strictly flat orthographic side elevation without any perspective, with wide empty gaps between the parts. Top, across the full width: the golden brass BARREL alone, perfectly horizontal, seen exactly from the side, muzzle at the LEFT end, thick breech and round knob at the RIGHT end, three raised bands, flared muzzle, smooth painted brass highlights, without trunnions, without carriage. Bottom left: the olive-green wooden CARRIAGE alone, seen exactly from the side, front end at the LEFT, the single heavy trail sloping down to the ground at the RIGHT, bronze straps with big bolts, one plain round golden laurel wreath ring on its rear half, a shallow notch on the top edge for the barrel, no wheels, no axle, no barrel. Bottom right: ONE WHEEL alone, seen exactly face-on as a perfect circle, exactly twelve straight thick olive-green spokes evenly spaced, warm brown wooden rim with bronze plates, bronze hub in the centre, light grey background visible between the spokes. Same colours and painted style as the reference: premium hand-painted heroic fighting-game prop, rich saturated colours, soft painted shading, clean edges, every dark material clearly readable as a mid-tone colour, no pure black, no pure white. Even soft studio lighting, plain flat light grey background, no cast shadows, no eagle, no crown, no letters, no emblem, no text, no labels, no arrows, no border.",
+     "reference": "the design picture (job in params.medias)",
+     "raw": "tools/pipeline/.work/inbox/stage2b/summons/grand_cannon_parts.png",
+     "take": "1 of 1",
+     "use": "texture source"
+    }
+   ]
+  },
+  {
+   "id": "war_horse",
+   "file": "assets/props/war_horse.glb",
+   "status": "good",
+   "bytes": 347012,
+   "credits": 12.0,
+   "retries": 0,
+   "chosen": "first take of every call",
+   "why": "legs stood apart in all views, so they could be cut cleanly; the sheet had one wrong detail, repaired by horse_sheet_fix.py for free",
+   "finish": "summons_src/build_horse.py: four legs cut at shoulder/hip and knee/hock with rounded plugs, head+neck and tail cut, texture split into coat / gear / team, coat greyed so a tint colours it, decimated with the source normals kept",
+   "measured": {
+    "tris": 8763,
+    "meshes": 14,
+    "withers_m": 1.7,
+    "heightEars_m": 2.32,
+    "lengthWithTail_m": 2.67,
+    "coat_V_median": 0.749,
+    "gallopLowestY_m": 0.008,
+    "texels_V_below_0.2": 0.0003
+   },
+   "nodes": "root > body > seat; head; tail; leg_fl > shin_fl; leg_fr > shin_fr; leg_bl > shin_bl; leg_br > shin_br",
+   "materials": [
+    "coat",
+    "gear",
+    "team"
+   ],
+   "calls": [
+    {
+     "step": "design picture",
+     "ledger": "L0192",
+     "job": "5dae613c-0c1c-47b6-ab4b-0b4c38c59638",
+     "credits": 1.5,
+     "model": "seedream_5_5",
+     "params": {
+      "resolution": "2k",
+      "aspect_ratio": "4:3",
+      "use_case": "nature_animals",
+      "background": "opaque"
+     },
+     "prompt": "Game character design image of ONE stylized armoured war horse without a rider, front three-quarter view, facing the lower left, the whole horse from ears to hooves fully inside the frame with an empty margin all round. Pose: standing still and square, all four legs straight, vertical and wide apart with clear empty air between every leg, neck raised proudly at about 50 degrees, head level, mouth closed, tail hanging slightly away from the body. Build: powerful heavy charger, thick neck, broad chest, strong legs with big hooves. Coat: plain pale warm grey, one even colour, no spots. Mane and tail: thick simple solid chunks in mid grey, no loose hair strands. Armour: a steel face mask with gold trim on the head, a chest armour of large overlapping steel plates with gold trim that hangs over the chest and both shoulders and covers the tops of the front legs, a matching steel plate rump armour that covers the hips and the tops of the hind legs. Saddle: one brown leather saddle with a raised front and back, on top of a plain solid vivid red saddle cloth that hangs down on both sides to just above the knees, flat single red colour with one narrow gold hem, no pattern. No reins, no stirrups, no ropes, no tassels, no flags, no emblem, no letters. Colour values: every dark material stays clearly readable as a mid-tone colour, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views.",
+     "reference": null,
+     "raw": "tools/pipeline/.work/inbox/stage2b/summons/war_horse_design.png",
+     "take": "1 of 1",
+     "use": "look reference for the sheet"
+    },
+    {
+     "step": "views / parts sheet",
+     "ledger": "L0200",
+     "job": "3e8d7a3b-5679-4c8d-a72c-f6a0fe903f2a",
+     "credits": 1.5,
+     "model": "seedream_5_5",
+     "params": {
+      "resolution": "2k",
+      "aspect_ratio": "16:9",
+      "use_case": "nature_animals",
+      "background": "opaque",
+      "medias": [
+       {
+        "value": "5dae613c-0c1c-47b6-ab4b-0b4c38c59638",
+        "role": "image_references"
+       }
+      ]
+     },
+     "prompt": "Orthographic model sheet of the SAME armoured war horse as the reference image, exactly THREE full-body views side by side in one row at the same scale, with clear empty gaps between them, no perspective, in this exact order from left to right: (1) FRONT view seen exactly from the front, symmetric, the head facing the camera; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose points to the LEFT edge of the picture; (3) BACK view seen exactly from behind, symmetric. The same calm square standing pose in every view: neck raised at about 50 degrees, all four legs straight and vertical with the hooves flat on one ground line; in the front view and the back view the left and right legs stand wide apart with clear empty air between them; in the side view there is a wide empty space between the front legs and the hind legs. The tail is one thick simple solid chunk that hangs down behind the body, clearly away from the hind legs. Identical horse in all views: pale warm grey plain coat, mid grey mane in thick solid chunks, steel face mask with gold trim, steel chest armour with gold trim hanging over the shoulders and the tops of the front legs, steel plate rump armour over the hips, brown leather saddle, plain solid vivid red saddle cloth with one narrow gold hem hanging to just above the knees on both sides. No rider, no reins, no stirrups, no ropes, no tassels, no flags, no emblem, no letters. Every dark material clearly readable as a mid-tone colour, no pure black, no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions, rich saturated colours, soft painted shading without cast shadows, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border.",
+     "reference": "the design picture (job in params.medias)",
+     "raw": "tools/pipeline/.work/inbox/stage2b/summons/war_horse_views.png",
+     "take": "1 of 1",
+     "use": "repaired copy war_horse_views_fixed.png, cut into views/war_horse_*.png"
+    },
+    {
+     "step": "3D",
+     "ledger": "L0273",
+     "job": "c32e5c59-e2b2-4168-b1b3-607813f27614",
+     "credits": 9,
+     "model": "tripo_h3_1_multiview_to_3d",
+     "params": {
+      "face_limit": 8000,
+      "texture": true,
+      "pbr": false,
+      "texture_quality": "standard",
+      "geometry_quality": "standard",
+      "medias": [
+       {
+        "value": "6379637e-66f2-4e11-bbe0-ea510c18f269",
+        "role": "image_references"
+       },
+       {
+        "value": "c62cea3d-c9fb-4da6-bd33-4697917ea3eb",
+        "role": "image_references"
+       },
+       {
+        "value": "4459ebd5-7766-4e37-964f-17f989a194ef",
+        "role": "image_references"
+       },
+       {
+        "value": "01d7a8d3-605e-491b-8bf9-0cbc469889b4",
+        "role": "image_references"
+       }
+      ]
+     },
+     "prompt": "multi-view 3D takes pictures only; no text prompt",
+     "reference": "front, left, back, right",
+     "raw": "tools/pipeline/.work/inbox/stage2b/summons/war_horse_tripo.glb",
+     "take": "1 of 1",
+     "use": "whole horse and texture"
+    }
+   ]
+  },
+  {
+   "id": "summonrig",
+   "file": "code/summonrig.js",
+   "status": "usable",
+   "credits": 0,
+   "why": "colours and motion of the three models in one module, to be moved to src/gfx/fx/summonrig.js; checked in node against the packed files with the vendored three.js, not in the running game"
+  }
+ ]
+}

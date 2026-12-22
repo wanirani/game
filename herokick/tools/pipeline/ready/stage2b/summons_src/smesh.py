@@ -59,6 +59,7 @@ def write_glb(path, parts, mats, image=None, root='root'):
         prims = []
         for m in order:
             sel = np.array([x == m for x in p.M])
+            sel &= np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1) > 1e-8      # 넓이 없는 조각은 버린다
             if not sel.any(): continue
             pos = (P[sel].reshape(-1, 3) - p.pivot); uv = UV[sel].reshape(-1, 2); n = nr[sel].reshape(-1, 3)
             key = np.concatenate([np.round(pos * 1e5), np.round(uv * 16384), np.round(n * 40)], 1).astype(np.int64)

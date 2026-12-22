@@ -21,7 +21,7 @@ def sw(k, y, c0, c1, h=60):                                           # 가로 �
     for q in range(26):                                                # 나뭇결 · 붓 자국
         yy = y + int(rng.integers(4, h - 4)); x0 = int(rng.integers(0, 1100)); D.line((x0, yy, x0 + int(rng.integers(60, 420)), yy + int(rng.integers(-2, 3))), fill=lerp(lerp(c0, c1, (yy - y) / h), (30, 26, 20) if q % 3 else (255, 240, 190), .16), width=2)
     SW[k] = (y + 5, h - 10)
-sw('green', 1000, (98, 116, 56), (56, 72, 34)); sw('brown', 1070, (150, 98, 58), (96, 58, 36)); sw('bronze', 1140, (196, 130, 58), (104, 62, 34)); sw('gold', 1210, (246, 204, 96), (158, 98, 28)); sw('dark', 1280, (74, 54, 34), (46, 34, 26))
+sw('green', 1000, (98, 116, 56), (56, 72, 34)); sw('brown', 1070, (150, 98, 58), (96, 58, 36)); sw('bronze', 1140, (196, 130, 58), (104, 62, 34)); sw('gold', 1210, (246, 204, 96), (158, 98, 28)); sw('dark', 1280, (104, 66, 34), (62, 42, 30))
 S = lambda k, v, u=.3: (u * 1200 / TS, (SW[k][0] + np.clip(v, 0, 1) * SW[k][1]) / TS)
 # 배경 회색이 가장자리로 새지 않게: 회색 자리는 가까운 물체 색으로 메운다
 a = np.asarray(at).astype(float); bg = (np.ptp(a, axis=2) < 16) & (a.mean(2) > 150); bg[990:] = False
@@ -29,7 +29,8 @@ bgm = np.asarray(Image.fromarray(bg.astype(np.uint8) * 255).filter(ImageFilter.M
 fill = a.copy(); W = (~bgm).astype(float); A_ = Image.fromarray((fill * W[..., None]).astype(np.uint8))
 for r in (4, 10, 24, 60, 140):
     n = np.asarray(Image.fromarray((fill * W[..., None]).clip(0, 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r))).astype(float); q = np.asarray(Image.fromarray((W * 255).astype(np.uint8)).filter(ImageFilter.BoxBlur(r))).astype(float) / 255; ok = (W == 0) & (q > .04); fill[ok] = (n[ok] / q[ok][:, None]).clip(0, 255); W[ok] = 1
-at = Image.fromarray(fill.astype(np.uint8)); at.save(tmp + '/c_paint.png')
+v_ = fill.max(2, keepdims=True); up = np.where(v_ < 92, 92 * (np.maximum(v_, 1) / 92) ** .45, v_); fill = fill * up / np.maximum(v_, 1)      # 그늘을 살짝 든다 (V 0.2 밑이 3 % 를 넘지 않게)
+at = Image.fromarray(fill.clip(0, 255).astype(np.uint8)); at.save(tmp + '/c_paint.png')
 
 KB, KC = 611.0, 422.0                                                  # px/m: 포신 · 포가
 ZT, YT = .26, (1445 - 905) / KC; EL = np.radians(8); RK = 1.13          # 포이(축)의 자리 · 고각 · 굵기 배율
