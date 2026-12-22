@@ -73,13 +73,14 @@ const leave = async (change) => { await page.evaluate((c) => { window.__hk.ctx.s
 
 try {
   await boot('auto=match&human=none&seed=1&quality=low');
-  await page.evaluate(() => { window.__hk.ctx.ui.show('vs', { intent: window.__it, n: 5, total: 5 }); });
+  await page.evaluate(() => { window.__hk.ctx.ui.show('vs', { intent: window.__it, n: 5, total: 5, auto: false }); });   // auto: false = 5초 뒤에 저절로 닫히지 않는다
   await page.waitForSelector('.ui-vs-hname', { timeout: 20000 });
   await page.waitForTimeout(1200);
   await shot('vs');
   const vs = await page.evaluate(() => ({ names: [...document.querySelectorAll('.ui-vs-hname, .ui-vs-cap')].map((e) => e.textContent.trim()), none: document.querySelectorAll('.ui-bust-none').length }));
   ok('VS 의 이름 열둘이 모두 있고 물음표 칸이 없다', vs.names.length === 12 && vs.names.every(Boolean) && !vs.none, vs.names.join(' '));
-  ok('VS 의 빈 초상 0', await blankCount('.ui-vs canvas') === 0);
+  const vsFaces = await page.evaluate(() => document.querySelectorAll('.ui-vs canvas').length);
+  ok('VS 의 빈 초상 0', vsFaces >= 10 && await blankCount('.ui-vs canvas') === 0, `초상 ${vsFaces}`);
 
   await boot('scene=uilab&quality=low&seed=1');
   await play();

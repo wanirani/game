@@ -273,7 +273,7 @@ G8 은 `rate.tune` 을 **이 기록에 맞춘 뒤** 같은 기록으로 센 값�
 - 그 뒤로는 `save.js` 에서 바뀐 열쇠만 `profile` 로 보낸다. 설정을 바꾼 때는 0.4초 모아서 쓰고, 기록은 장면이 바뀔 때와 창이 가려질 때 쓴다.
 - 경기가 시작되면 쓰기를 멈추고, 경기가 끝나거나 경기 장면을 떠나면 다시 쓴다(13.4 의 8).
 
-증명: `node tools/career/store_proof.mjs`(묶음 여덟, FAIL 0). 호스트의 `db` 는 가짜로 시험했다.
+증명: `node tools/career/store_proof.mjs`(묶음 아홉, FAIL 0). 호스트의 `db` 는 가짜로 시험했다.
 
 ### S0-01 `src/ui/flow.js` `runFlow` 의 타이틀
 
@@ -368,7 +368,7 @@ await store.writeSeason('career.1', state);            // 첫 서명 · 세 경�
 - `playerdef_proof` 전체: PASS 4617 FAIL 0. 넣기 전에도 도는 묶음은 PASS 4525 FAIL 0 이다.
 - `simtest determinism equiv` 의 세계 해시 넷이 넣기 전과 같고 통과한다. `modes_proof` 79 · 0, `specials_proof` 63 · 0, `controls_proof` 81 · 0 도 넣기 전과 뒤가 같다(통과 · 실패).
 - `simtest determinism` 이 찍는 `summaryHash` 는 S-14 가 요약에 칸을 더하므로 바뀐다. 세계 해시는 바뀌지 않는다.
-- 타이틀까지 받는 양은 2,033바이트 늘었다. 이 절의 몫만으로 상한 2 KB(2,048)에 거의 찬다. 경기를 고른 뒤 받는 양은 약 23 KB 늘었다(`playerdef.js`).
+- 타이틀까지 받는 양은 이 절(S-1)만 넣으면 2,030바이트, 토막 97개를 모두 넣으면 4,327바이트(1,167,878 → 1,172,205) 늘었다. **설계서 18장 CA0 의 상한 2 KB(2,048)를 모두 넣은 값은 넘는다.** 전체 예산 1.2 MB 까지는 84.1 KB 남아 `check.mjs` 는 FAIL 0 이다. 상한을 4.5 KB 로 고칠지, 타이틀 길의 몫을 더 늦게 받을지는 넣는 사람이 소유자와 정한다. 경기를 고른 뒤 받는 양은 약 23 KB 늘었다(`playerdef.js`).
 - 네 대진(40명)에서 영웅의 몸 삼각형 수가 넣기 전과 같다. 영웅의 3D 가 그대로 나온다는 뜻이다.
 
 ### S1-01 `src/data/index.js` `getHero` · `getSpecial` · `heroSpecials`
