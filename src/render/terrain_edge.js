@@ -16,7 +16,7 @@
 //  · 저사양(tier low): 그림자 한 겹, 늘어진 것·이음새 없음.
 import { TILE, game } from '../core/game.js';
 import { T } from '../core/physics.js';
-import { rgba, mix, TAU } from '../core/math.js';
+import { rgba, mix, hexToRgb, TAU } from '../core/math.js';
 
 const S = TILE, CELL = 8 * TILE;   // 텍스처 한 주기 = 512 px × 0.75 = 8 타일
 /** 0..1 해시 (세계 타일·칸 번호 → 늘 같은 값) */
@@ -78,7 +78,7 @@ export class TerrainEdge {
   warm() {
     if (this.strips || typeof document === 'undefined') return;
     // 음영 띠: [0] 왼면 빛 (→ 옅어짐) · [1] 오른면 그늘 (← 짙음) · [2] 아랫면 그늘 (아래로 짙음) · [3] 갓 밑 그림자 (위에서 아래로 옅음)
-    const c = document.createElement('canvas'); c.width = S * 4; c.height = S;
+    const c = document.createElement('canvas'); c.width = S * 6; c.height = S;
     const g = c.getContext('2d');
     const lin = (i, x0, y0, x1, y1, stops) => {
       const gr = g.createLinearGradient(i * S + x0, y0, i * S + x1, y1);
@@ -90,11 +90,11 @@ export class TerrainEdge {
     lin(1, S, 0, S - 26, 0, [[0, rgba(D, 0.62)], [0.4, rgba(D, 0.3)], [1, rgba(D, 0)]]);
     lin(2, 0, S, 0, S - 24, [[0, rgba(D, 0.72)], [0.45, rgba(D, 0.32)], [1, rgba(D, 0)]]);
     lin(3, 0, 0, 0, 15, [[0, rgba(D, 0.62)], [1, rgba(D, 0)]]);
+    // [4]·[5] 벽 밑동 구석의 어둠 (왼 아래 · 오른 아래에서 둥글게)
+    for (const [i, x] of [[4, 0], [5, S]]) { const gr = g.createRadialGradient(i * S + x, S, 0, i * S + x, S, 46); gr.addColorStop(0, rgba(D, 0.66)); gr.addColorStop(0.45, rgba(D, 0.3)); gr.addColorStop(1, rgba(D, 0)); g.fillStyle = gr; g.fillRect(i * S, 0, S, S); }
     this.strips = c;
     const m = document.createElement('canvas'); m.width = m.height = (16 + 4) * 4;   // 그림자 본: 타일당 4 px, 둘레 2 칸
-    this.shCtx = m.getContext('2d');
-    const m2 = document.createElement('canvas'); m2.width = m2.height = m.width;   // 겹쳐 번지게 한 그림자
-    this.shCtx2 = m2.getContext('2d');
+    this.shCtx = m.getContext('2d', { willReadFrequently: true });
   }
 
   // ───────────────────────── 도우미 ─────────────────────────
@@ -230,10 +230,10 @@ export class TerrainEdge {
     for (let i = 0; i < L.length; i += 2) ctx.drawImage(P, 0, 0, S, S, L[i] * S, L[i + 1] * S, S, S);
     for (let i = 0; i < R.length; i += 2) ctx.drawImage(P, S, 0, S, S, R[i] * S, R[i + 1] * S, S, S);
     for (let i = 0; i < B.length; i += 2) ctx.drawImage(P, S * 2, 0, S, S, B[i] * S, B[i + 1] * S, S, S);
-    // 벽이 바닥과 만나는 안쪽 구석: 바닥 쪽 18 px 를 어둡게 (벽 면) — 덩어리가 땅에 박혀 보이게
+    // 벽이 바닥과 만나는 안쪽 구석: 벽 면의 아래 구석을 둥글게 어둡게 — 덩어리가 땅에 박혀 보이게
     for (const [A, d] of [[L, -1], [R, 1]]) for (let i = 0; i < A.length; i += 2) {
       const tx = A[i], ty = A[i + 1];
-      if (this.sol(tx + d, ty + 1) && ty + 1 < m.h) ctx.drawImage(P, S * 2, 0, S, S, tx * S, ty * S, S, S);
+      if (this.sol(tx + d, ty + 1) && ty + 1 < m.h) ctx.drawImage(P, S * (d < 0 ? 4 : 5), 0, S, S, tx * S, ty * S, S, S);
     }
     ctx.restore();
     // 깎인 자리 (뒤 그림이 비친다)
@@ -767,32 +767,48 @@ export class TerrainEdge {
   // ───────────────────────── 뒤 그림에 떨어지는 그림자 + 벽 안쪽 깊이 ─────────────────────────
   /**
    * 빈칸에는 벽·발판의 그림자(오른쪽 아래로 세 겹 번짐), 벽 칸에는 깊이 음영(depth: 타일당 1 px 알파맵, 둘레 1 칸)을 타일당 4 px 짜리
-   * 작은 캔버스 하나에 모아 청크에 한 번만 늘여 칠한다 (큰 캔버스에 겹마다 깔면 굽는 시간의 절반이 그림자였다). 몸통 다음 · 윤곽 앞에 부른다.
+   * 배열에서 섞어 작은 캔버스 하나로 만들고 청크에 한 번만 늘여 칠한다 (큰 캔버스에 겹마다 깔면 굽는 시간의 절반이 그림자였다). 몸통 다음 · 윤곽 앞에 부른다.
    */
   shade(ctx, r, depth, open) {
     this.warm();
-    const g = this.shCtx, q = this.shCtx2, tr = this.tr, m = tr.map; if (!g) return;
-    const k = 4, x0 = r.x0 - 2, y0 = r.y0 - 2, N = g.canvas.width, n = N / k, wall = [], air = [];
-    g.clearRect(0, 0, N, N); q.clearRect(0, 0, N, N);
-    g.fillStyle = mix(this.edge, '#000000', 0.6);
+    const q = this.shCtx, tr = this.tr, m = tr.map; if (!q) return;
+    const k = 4, N = q.canvas.width, n = N / k, x0 = r.x0 - 2, y0 = r.y0 - 2;
+    const M = (this._shM ??= new Float32Array(N * N)), F = (this._shF ??= new Float32Array(N * N)), img = (this._shI ??= q.createImageData(N, N)), D = img.data, D32 = (this._sh32 ??= new Uint32Array(D.buffer));
+    M.fill(0);
     let any = false;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const tx = x0 + i, ty = y0 + j;
-      if (tx < 0 || tx >= m.w || ty < 0 || ty >= m.h) { air.push(i, j); continue; }
-      if (tr.isSolid(tx, ty)) { g.fillRect(i * k, j * k, k, k); wall.push(i, j); any = true; }
-      else { air.push(i, j); if (this.one(tx, ty)) { g.fillRect(i * k, j * k, k, 1.4); any = true; } }
+      if (tx < 0 || tx >= m.w || ty < 0 || ty >= m.h) continue;
+      const wall = tr.isSolid(tx, ty);
+      if (!wall && !this.one(tx, ty)) continue;
+      any = true;
+      for (let b = 0; b < (wall ? k : 2); b++) { const o = (j * k + b) * N + i * k; M.fill(wall ? 2 : b ? 0.4 : 1, o, o + k); }   // 2 = 벽 (그 칸에는 깊이 음영을 넣는다)
     }
     if (!any) return;
-    const a = open ? 0.17 : 0.27;
-    q.imageSmoothingEnabled = true; g.imageSmoothingEnabled = true;
-    for (const [dx, dy] of this.low ? [[7, 9]] : [[3, 4], [9, 12], [17, 23]]) { q.globalAlpha = this.low ? a * 1.6 : a; q.drawImage(g.canvas, dx * k / S, dy * k / S); }
-    q.globalAlpha = 1;
-    for (let i = 0; i < wall.length; i += 2) q.clearRect(wall[i] * k, wall[i + 1] * k, k, k);
-    if (depth) {
-      g.clearRect(0, 0, N, N); g.drawImage(depth, k, k, depth.width * k, depth.height * k);
-      for (let i = 0; i < air.length; i += 2) g.clearRect(air[i] * k, air[i + 1] * k, k, k);
-      q.drawImage(g.canvas, 0, 0);
+    const a = (open ? 0.17 : 0.27) * (this.low ? 1.6 : 1), OFF = this.low ? [[0.6, 0.75]] : [[0.25, 0.34], [0.75, 1], [1.42, 1.92]];   // 벗어남 (작은 px = 12 세계 px)
+    const c = hexToRgb(mix(this.edge, '#000000', 0.6)), rgb = (Math.round(c[2]) << 16) | (Math.round(c[1]) << 8) | Math.round(c[0]);
+    // 벗어남이 정수 px 이 아니므로 네 점을 고정 무게로 섞는다 (겹마다 무게가 같다). 청크에 쓰이는 안쪽(둘레 1 px 포함)만 계산한다
+    const e0 = 2 * k - 1, e1 = N - e0, W = OFF.map(([dx, dy]) => { const i = Math.ceil(dx), j = Math.ceil(dy), f = i - dx, g = j - dy; return [-(j * N + i), (1 - f) * (1 - g), f * (1 - g), (1 - f) * g, f * g]; });
+    for (let l = 0; l < W.length; l++) {
+      const [o, p, qx, qy, qq] = W[l];
+      for (let y = e0; y < e1; y++) for (let x = e0, t = y * N + e0; x < e1; x++, t++) {
+        if (M[t] > 1.5) continue;
+        const u = t + o, v = M[u] > 1 ? 1 : M[u], v1 = M[u + 1] > 1 ? 1 : M[u + 1], v2 = M[u + N] > 1 ? 1 : M[u + N], v3 = M[u + N + 1] > 1 ? 1 : M[u + N + 1];
+        const sum = v * p + v1 * qx + v2 * qy + v3 * qq;
+        F[t] = l ? F[t] * (1 - a * sum) : 1 - a * sum;
+      }
     }
+    for (let y = e0; y < e1; y++) for (let x = e0, t = y * N + e0; x < e1; x++, t++) {
+      let v = 0;
+      if (M[t] > 1.5) {
+        if (depth) {   // 타일 가운데끼리 부드럽게 이은 깊이 (depth 의 원점 = 한 칸 안쪽)
+          const n1 = depth.n, u = Math.max(0, Math.min(n1 - 1.001, (x + 0.5) / k - 1.5)), w = Math.max(0, Math.min(n1 - 1.001, (y + 0.5) / k - 1.5)), i = u | 0, j = w | 0, f = u - i, g = w - j, A = depth.a, o = j * n1 + i;
+          v = (A[o] * (1 - f) + A[o + 1] * f) * (1 - g) + (A[o + n1] * (1 - f) + A[o + n1 + 1] * f) * g;
+        }
+      } else v = 1 - F[t];
+      D32[t] = (((v * 255 + 0.5) | 0) << 24) | rgb;
+    }
+    q.putImageData(img, 0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(q.canvas, 2 * k - 1, 2 * k - 1, 16 * k + 2, 16 * k + 2, r.x0 * S - S / k, r.y0 * S - S / k, 16 * S + 2 * S / k, 16 * S + 2 * S / k);   // 둘레 1 px 까지 (이음매에서 보간이 끊기지 않게)
   }

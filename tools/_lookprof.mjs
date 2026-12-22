@@ -10,10 +10,11 @@ console.log(st, JSON.stringify(await s.page.evaluate(async (rm) => {
   const tr = g.world.tiles, m = g.world.map, use = [];
   for (let cy=0; cy<=Math.floor((m.h-1)/16); cy++) for (let cx=0; cx<=Math.floor((m.w-1)/16); cx++) if (use.length<8) use.push([cx,cy]);
   const run = () => { const R=[]; for (let k=0;k<9;k++){ tr.invalidate(); const t=now(); for (const [a,b] of use) tr.chunk(a,b).getContext('2d').getImageData(0,0,1,1); R.push((now()-t)/use.length);} R.sort((a,b)=>a-b); return +R[4].toFixed(2); };
-  const out = { all: run() }, add = (n) => { out[n] = run(); };
-  const P = CanvasRenderingContext2D.prototype;
-  for (const k of ['body','edges','caps','ledges','shade','stones','soft','tex','walkLine']) { const o=E.prototype[k]; E.prototype[k]=()=>{}; add('-'+k); E.prototype[k]=o; }
-  for (const k of ['stroke','fillRect','drawImage','fill']) { const o=P[k]; P[k]=()=>{}; add('no '+k); P[k]=o; }
-  { const o=E.prototype; const sv={}; for (const k of ['body','edges','ledges','shade']) { sv[k]=o[k]; o[k]=()=>{}; } add('none'); Object.assign(o,sv); }
+  const out = { all: run() }, T = {}; const fl = (c) => c.getImageData(0,0,1,1);
+  const W = [[E,'body'],[E,'edges'],[E,'ledges'],[E,'shade'],[TR,'depthMap'],[TR,'bakeSeating'],[TR,'eachTile'],[TR,'bake'],[CanvasRenderingContext2D,'putImageData']], sv = [];
+  for (const [C,k] of W) { const o=C.prototype[k]; if (!o||k==='putImageData') continue; T[k]=0; sv.push([C,k,o]); C.prototype[k]=function(...a){ const c = a[0]?.fill ? a[0] : null; if (c) fl(c); const t=now(); const r=o.apply(this,a); if (c) fl(c); T[k]+=now()-t; return r; }; }
+  for (let k=0;k<6;k++){ tr.invalidate(); for (const [a,b] of use) tr.chunk(a,b); }
+  { const o=E.prototype.shade; let x=0; const D=CanvasRenderingContext2D.prototype.drawImage; CanvasRenderingContext2D.prototype.drawImage=function(...a){ if (this===tr.edge.shCtx) return; if (a[0]===tr.edge.shCtx?.canvas) return; return D.apply(this,a); }; T.shade_noblit=0; const s0=T['shade']; T['shade']=0; for (let k=0;k<6;k++){ tr.invalidate(); for (const [a,b] of use) tr.chunk(a,b); } out['~shade_noblit']=+(T['shade']/6/use.length).toFixed(2); T['shade']=s0; CanvasRenderingContext2D.prototype.drawImage=D; }
+  for (const [C,k,o] of sv) { C.prototype[k]=o; out['~'+k] = +(T[k]/6/use.length).toFixed(2); }
   out.all2 = run(); return out; }, rm))); await s.close(); }
 await env.close();

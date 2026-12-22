@@ -161,7 +161,6 @@ export class TileRenderer {
     while (this.pool.length < this.poolCap) { const c = document.createElement('canvas'); c.width = 0; c.height = 0; this.pool.push(c); }
     this.topStrip(); this.edge.warm();
     if (!atmosLegacy()) this.aoStrip();   // 바닥 안착 어둠 띠 (Stage 5 P2)
-    if (!this.depthCtx) { const c = document.createElement('canvas'); c.width = CHUNK + 2; c.height = CHUNK + 2; this.depthCtx = c.getContext('2d'); }
     const decor = m.decor || [];
     if (!OPEN_SKY_THEMES.has(this.stage.theme) && decor.some((d) => d.ch === 'W')) this.windowSprites();
     if (decor.some((d) => d.ch === '|')) this.pillarSprite();
@@ -585,17 +584,12 @@ export class TileRenderer {
   }
   /**
    * 깊이 음영: 가장 가까운 빈칸까지의 거리로 벽 안쪽을 점점 어둡게.
-   * 타일당 1픽셀 알파맵(청크 + 테두리 1칸)을 돌려준다 (없으면 null) — terrain_edge.shade 가 뒤 그림자와 함께 한 번에 확대해 칠한다.
+   * 타일당 한 값의 알파맵 { a, n } (청크 + 테두리 1칸)을 돌려준다 (없으면 null) — terrain_edge.shade 가 뒤 그림자와 함께 한 번에 확대해 칠한다.
    * → 타일 단위의 딱딱한 검은 사각형(구멍·격자처럼 보이던 문제) 대신 매끄러운 그라데이션.
    */
   depthMap(tx0, ty0) {
     const m = this.map, S = TILE, R = DEPTH_R, N = CHUNK + 2;
-    if (!this.depthCtx) {
-      const c = document.createElement('canvas'); c.width = N; c.height = N;
-      this.depthCtx = c.getContext('2d');
-    }
-    const g = this.depthCtx;
-    const img = g.createImageData(N, N);
+    const A = (this.depthA ??= new Float32Array(N * N)); A.fill(0);
     let any = false;
     for (let j = 0; j < N; j++) {
       for (let i = 0; i < N; i++) {
@@ -604,7 +598,7 @@ export class TileRenderer {
         // 상하좌우에 빈칸이 있으면 표면 타일 → 음영 없음
         const st = this.edge.stain(tx, ty);
         if (!this.depthSolid(tx + 1, ty) || !this.depthSolid(tx - 1, ty) || !this.depthSolid(tx, ty + 1) || !this.depthSolid(tx, ty - 1)) {
-          if (st > 0) { img.data[(j * N + i) * 4 + 3] = Math.round(st * 255); any = true; }
+          if (st > 0) { A[j * N + i] = st; any = true; }
           continue;
         }
         let q = (R + 1) * (R + 1);
@@ -615,11 +609,10 @@ export class TileRenderer {
           }
         }
         const a = Math.min(0.56, Math.min(0.5, (Math.sqrt(q) - 1) * 0.18) + st);
-        if (a > 0) { img.data[(j * N + i) * 4 + 3] = Math.round(a * 255); any = true; }
+        if (a > 0) { A[j * N + i] = a; any = true; }
       }
     }
-    if (any) g.putImageData(img, 0, 0);
-    return any ? g.canvas : null;
+    return any ? { a: A, n: N } : null;
   }
   topDeco(ctx, x, y, kind, rng) {
     switch (kind) {
