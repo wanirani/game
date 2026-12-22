@@ -1,0 +1,300 @@
+// src/gfx/portrait.js — 일반 선수의 초상과 컷인 그림 (docs/CAREER_SPEC.md 8.4 · 15.4, docs/career/HOOKUP.md G). 담당 gfx-chars.
+//   createPortraits(ctx) → { bust, cut, paint, paintNow, faceNow, cutNow, warm, info, clear }     앱에 하나. 화면(ui)은 chars.js 가 거는 ctx.portraits 로 부른다
+//   faceNow(def) → 찍어 둔 초상 | null      ctx 를 모르는 전광판(stage/jumbo.js)이 쓴다
+// 경기에 나오는 바로 그 몸(chars/generic.js)을 경기의 렌더러로 화면 밖 렌더 타깃에 찍어 2D 캔버스로 돌려준다. 그림 파일은 없다.
+//   초상 256×256 (머리와 가슴, 바탕은 비침) — 외형 · 옷 열쇠로 12장까지 기억. HUD · VS · 결과 · 전광판이 쓰고, 나중에 커리어 화면의 bust() 자리도 쓴다.
+//   컷인 512×512 (필살기 종류에 맞는 자세, 왼쪽을 본다) — 8장까지. 경기를 읽어 들일 때 필살기를 가진 선수의 것만 미리 찍는다.
+// 이 파일도 `ext` 를 가진 선수를 처음 그릴 때에만 import() 로 들어온다. 영웅만 나오는 경기는 받지도 만들지도 않는다.
+// 렌더러의 상태(렌더 타깃 · 지우는 색 · 그림자 · 통계)는 찍은 뒤 모두 되돌린다.
+
+import * as THREE from './three.js';
+import { getClub } from '../data/career/leagues.js';
+import { genericModel, genericKey } from './chars/generic.js';
+import { mix, luma } from './chars/generic_paint.js';
+
+export const BUST_SIZE = 256, CUT_SIZE = 512;
+export const BUST_KEEP = 12, CUT_KEEP = 8;
+const INK = '#0C101C', NONE = '#8FA3C8';
+const DEG = Math.PI / 180;
+
+/**
+ * 필살기 종류 → 자세. at = 클립의 몇 할, yaw = 몸을 돌리는 각(음수 = 화면 왼쪽), look = 얼굴이 보는 [왼쪽 각, 숙임, 갸웃]도 — 얼굴은 언제나 보이게 카메라 쪽으로 돌린다,
+ * pitch = 카메라의 높낮이 각(음수 = 올려다본다), h = 화면에 담는 높이(m), up · side = 가운데의 치우침(m)
+ */
+export const CUT_POSES = Object.freeze({
+  shot: { clip: 'volley', at: 0.2, yaw: -50, look: [-38, 4, 0], pitch: -8, h: 1.3, up: 0.03, side: -0.09 },
+  dribble: { clip: 'sprint', at: 0.4, yaw: -45, look: [-40, 2, 0], pitch: -6, h: 1.25, up: 0.03, side: 0 },
+  defense: { clip: 'guard_walk', at: 0.7, yaw: 10, look: [-40, 6, -4], pitch: -6, h: 1.2, up: 0.05, side: -0.03 },
+  save: { clip: 'gk_catch_high', at: 0.4, yaw: -22, look: [-38, -12, 0], pitch: -10, h: 1.42, up: 0.2, side: -0.04 },
+  ultimate: { clip: 'roar', at: 0.4, yaw: -40, look: [-38, 0, 0], pitch: -10, h: 1.25, up: 0.08, side: 0 },
+});
+const poseKind = (kind) => (CUT_POSES[kind] ? kind : 'shot');           // 모르는 종류는 차는 자세
+
+const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+const pause = () => new Promise((r) => setTimeout(r, 0));
+function canvasOf(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+/** 쓴 차례로 버리는 작은 창고 */
+function shelf(max) {
+  const m = new Map();
+  return {
+    get(k) { const v = m.get(k); if (v !== undefined) { m.delete(k); m.set(k, v); } return v; },
+    set(k, v) { m.delete(k); m.set(k, v); while (m.size > max) m.delete(m.keys().next().value); return v; },
+    has: (k) => m.has(k), clear: () => m.clear(), get size() { return m.size; },
+  };
+}
+
+let live = null;                        // 앱의 하나뿐인 사진첩 (전광판이 묻는다)
+export const faceNow = (def) => (live ? live.faceNow(def) : null);
+
+export function createPortraits(ctx) {
+  const busts = shelf(BUST_KEEP), cuts = shelf(CUT_KEEP);
+  const worn = new Map();                // 선수 id → { look, colors, role } : 이 경기에서 실제로 입은 옷
+  const stat = { shots: 0, ms: 0, bodies: 0 };
+  let studio = null, chain = Promise.resolve();
+
+  const warn = (m) => { const d = ctx.debug; if (d && d.warn) d.warn('chars', m); else console.warn('[hk:chars] ' + m); };
+  const renderer = () => (ctx.stage && ctx.stage.renderer) || null;
+
+  /** 옷: 이 경기에서 입은 것 → 부르는 쪽이 준 팀 색과 맞는 구단의 옷 → 구단의 첫째 옷 */
+  function outfit(def, team, role) {
+    const tp = team && team.colors ? team.colors.primary : null, w = worn.get(def.id);
+    if (w && w.look === JSON.stringify(def.look) && (!tp || same(tp, w.colors.primary))) return w;
+    const club = def.club ? getClub(def.club) : null;
+    let colors = team && team.colors ? team.colors : { primary: '#F2F2F2', secondary: NONE };
+    if (club) {
+      const [a, b] = club.colors;
+      colors = !tp || same(tp, a) ? { primary: a, secondary: b, accent: b } : same(tp, b) ? { primary: b, secondary: a, accent: a } : { primary: tp, secondary: same(tp, a) ? b : a, accent: b };
+    }
+    return { look: JSON.stringify(def.look), colors, role: role || (def.role === 'GK' ? 'GK' : 'FIELD') };
+  }
+
+  // ── 사진관 ──
+
+  function open() {
+    if (studio) return studio;
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30);
+    const key = new THREE.DirectionalLight(0xfff1de, 2.15), back = new THREE.DirectionalLight(0xcfe0ff, 1.5), sky = new THREE.HemisphereLight(0xeaf1ff, 0x8a7a70, 1.35);
+    key.position.set(-1.6, 2.4, 3.2); back.position.set(2.2, 1.9, -2.6);
+    scene.add(key, key.target, back, back.target, sky);
+    // SRGB8 렌더 타깃: 셰이더는 선형으로 쓰고 하드웨어가 sRGB 로 바꾼다. 톤 매핑은 렌더 타깃에는 걸리지 않는다
+    const rt = new THREE.WebGLRenderTarget(CUT_SIZE, CUT_SIZE, { samples: 4, colorSpace: THREE.SRGBColorSpace, generateMipmaps: false });
+    const px = new Uint8Array(CUT_SIZE * CUT_SIZE * 4), raw = canvasOf(CUT_SIZE, CUT_SIZE), ink = canvasOf(CUT_SIZE, CUT_SIZE);
+    studio = { scene, cam, rt, px, raw, ink, lit: { uRim: { value: 0.12 }, uRimColor: { value: new THREE.Color(1, 1, 1) } } };
+    return studio;
+  }
+  /** 쉬는 동안 렌더 타깃(GPU 약 9 MB)과 작업 버퍼를 들고 있지 않는다 */
+  function close() { if (studio) { studio.rt.dispose(); studio = null; } }
+
+  /** 배우 하나를 S.scene 에서 찍어 S.raw 에 옮긴다 (가장자리는 비침) */
+  function expose(S, r, root) {
+    const old = { rt: r.getRenderTarget(), c: r.getClearColor(new THREE.Color()), a: r.getClearAlpha(), auto: r.autoClear, sh: r.shadowMap.autoUpdate, info: { ...r.info.render } };
+    S.scene.add(root);
+    root.updateMatrixWorld(true);
+    r.shadowMap.autoUpdate = false; r.autoClear = true;
+    r.setClearColor(0x000000, 0);
+    r.setRenderTarget(S.rt);
+    r.clear();
+    r.render(S.scene, S.cam);
+    r.readRenderTargetPixels(S.rt, 0, 0, CUT_SIZE, CUT_SIZE, S.px);
+    r.setRenderTarget(old.rt);
+    r.setClearColor(old.c, old.a); r.autoClear = old.auto; r.shadowMap.autoUpdate = old.sh;
+    Object.assign(r.info.render, old.info);
+    S.scene.remove(root);
+    const g = S.raw.getContext('2d'), img = g.createImageData(CUT_SIZE, CUT_SIZE), W = CUT_SIZE * 4;
+    for (let y = 0; y < CUT_SIZE; y++) img.data.set(S.px.subarray((CUT_SIZE - 1 - y) * W, (CUT_SIZE - y) * W), y * W);
+    g.putImageData(img, 0, 0);
+  }
+
+  /** 그림의 오른쪽 · 아래 끝에서 잘린 몸인가 (컷인 틀이 그쪽 끝을 화면 밖으로 민다). 왼쪽 · 위는 자세가 끝에 닿지 않게 잡아 둔다 */
+  function edges(S, mirror) {
+    const N = CUT_SIZE, a = (x, y) => S.px[(y * N + x) * 4 + 3] > 40;
+    const out = { bleedL: false, bleedT: false, bleedR: false, bleedB: false };
+    for (let i = 0; i < N; i++) { if (a(0, i)) out.bleedL = true; if (a(N - 1, i)) out.bleedR = true; if (a(i, 0)) out.bleedB = true; if (a(i, N - 1)) out.bleedT = true; }
+    if (mirror) [out.bleedL, out.bleedR] = [out.bleedR, out.bleedL];
+    return out;
+  }
+
+  /** S.raw → 먹색 테를 두른 size×size 캔버스 */
+  function develop(S, size, line, mirror = false) {
+    const k = S.ink.getContext('2d');
+    k.globalCompositeOperation = 'copy'; k.drawImage(S.raw, 0, 0);
+    k.globalCompositeOperation = 'source-in'; k.fillStyle = INK; k.fillRect(0, 0, CUT_SIZE, CUT_SIZE);
+    const out = canvasOf(size, size), g = out.getContext('2d');
+    g.imageSmoothingQuality = 'high';
+    if (mirror) { g.translate(size, 0); g.scale(-1, 1); }
+    for (const [n, d] of [[20, line], [10, line * 0.5]]) for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; g.drawImage(S.ink, Math.cos(a) * d, Math.sin(a) * d, size, size); }
+    g.drawImage(S.raw, 0, 0, size, size);
+    return out;
+  }
+
+  /**
+   * 배우를 세워 한 장 찍는다. what = 'bust' 또는 컷인 종류. 배우는 처음 자세 · 처음 자리로 돌려놓는다 → { el, focus }
+   * mirror: 컷인 틀은 왼쪽 팀(0)의 칸을 통째로 뒤집는다. 그 팀은 오른쪽을 보는 자세로 찍어 그림을 뒤집어 둔다 — 화면에서는 번호가 바로 읽힌다
+   */
+  function shoot(actor, what, mirror = false) {
+    const S = open(), r = renderer(), t0 = performance.now();
+    const root = actor.root, home = root.parent, vis = root.visible, pos = root.position.clone(), rot = root.rotation.clone(), sc = root.scale.clone();
+    const u = actor.uniforms, rim = u.uRim.value, rimC = u.uRimColor.value.clone(), line = actor.outline && actor.outline.visible, blob = actor.blob && actor.blob.visible;
+    u.uRim.value = S.lit.uRim.value; u.uRimColor.value.copy(S.lit.uRimColor.value);
+    if (actor.outline) actor.outline.visible = false;
+    if (actor.blob) actor.blob.visible = false;
+    root.visible = true; root.position.set(0, 0, 0); root.scale.setScalar(1);
+    const bone = (k) => actor.bones.get(k), eye = new THREE.Vector3(), at = new THREE.Vector3();
+    const place = (cx, cy, cz, high, pitch) => {
+      const d = high / 2 / Math.tan(S.cam.fov / 2 * DEG);
+      S.cam.position.set(cx, cy + Math.sin(pitch) * d, cz + Math.cos(pitch) * d);
+      S.cam.lookAt(cx, cy, cz); S.cam.updateMatrixWorld(true);
+    };
+    const skel = actor.skinned.skeleton;
+    let el, focus, bleed = null;
+    if (what === 'bust') {
+      skel.pose();
+      root.rotation.set(0, -20 * DEG, 0);
+      for (const [k, s] of [['armL', -1], ['armR', 1]]) { const b = bone(k); if (b) b.rotation.z = s * 0.5; }
+      const nk = bone('neck'), hd = bone('head');
+      if (nk) nk.rotation.set(0.02, 6 * DEG, 0);
+      if (hd) hd.rotation.set(-0.02, 7 * DEG, 0.02);
+      place(0, 1.6, 0, 0.56, 2 * DEG);
+      expose(S, r, root);
+      el = develop(S, BUST_SIZE, 2.6); focus = [0.5, 0.4];
+    } else {
+      const P = CUT_POSES[poseKind(what)], sg = mirror ? -1 : 1;
+      const dur = actor.animator.src.dur ? actor.animator.src.dur(P.clip) : 1;
+      actor.animator.pose(P.clip, P.at * dur);
+      root.rotation.set(0, sg * P.yaw * DEG, 0);
+      S.scene.add(root); root.updateMatrixWorld(true);
+      const [ly, lp, lr] = P.look || [-38, 4, 0], hd = bone('head');
+      if (hd && hd.parent) {
+        hd.quaternion.copy(hd.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(lp * DEG, sg * ly * DEG, sg * lr * DEG, 'YXZ'))));
+        root.updateMatrixWorld(true);
+      }
+      bone('hips').getWorldPosition(at); bone('head').getWorldPosition(eye);
+      place((at.x + eye.x) / 2 + sg * P.side, (at.y + eye.y) / 2 + P.up, (at.z + eye.z) / 2, P.h, P.pitch * DEG);
+      expose(S, r, root);
+      eye.y += 0.09; eye.project(S.cam);
+      el = develop(S, CUT_SIZE, 5, mirror); el.className = 'ci-f-art';
+      focus = [(1 + sg * eye.x) / 2, (1 - eye.y) / 2]; bleed = edges(S, mirror);
+      if (actor.animator.reset) actor.animator.reset();
+    }
+    skel.pose();
+    root.position.copy(pos); root.rotation.copy(rot); root.scale.copy(sc); root.visible = vis;
+    if (home) home.add(root);
+    u.uRim.value = rim; u.uRimColor.value.copy(rimC);
+    if (actor.outline) actor.outline.visible = line;
+    if (actor.blob) actor.blob.visible = blob;
+    stat.shots += 1; stat.ms += performance.now() - t0;
+    return { el, focus, ...bleed, ghost: null, pop: true, src: 'body', path: '', w: el.width, h: el.height };   // cutin_art.js 의 그림 한 장과 같은 모양
+  }
+
+  const usable = () => { const r = renderer(); return !!r && typeof document !== 'undefined' && !r.getContext().isContextLost(); };
+
+  /** 찍는 일은 한 줄로 선다 (렌더 타깃 하나를 나눠 쓴다) */
+  function queue(job) {
+    const p = chain.then(job).catch((e) => { warn('portrait failed: ' + (e && e.message ? e.message : e)); return null; });
+    chain = p;
+    p.then(() => { if (chain === p) close(); });
+    return p;
+  }
+
+  /** 경기 배우가 없을 때: 몸을 하나 만들어 찍고 바로 치운다 */
+  async function withBody(def, w, fn) {
+    const chars = ctx.chars;
+    if (!usable() || !chars) return null;
+    await chars.ensureLib();
+    const built = await genericModel(def, { assets: ctx.assets, colors: w.colors, slotRole: w.role, warn });
+    if (!built) return null;
+    const actor = chars._makeActor(built, def, w.colors, -1);
+    stat.bodies += 1;
+    try { return fn(actor); } finally { actor.dispose(); }
+  }
+
+  const keyOf = (def, w) => genericKey(def, w.colors, w.role);
+  const cutKey = (def, w, kind, mirror) => kind + (mirror ? '<' : '>') + keyOf(def, w);
+
+  /** → Promise<256×256 캔버스 | null>. 바탕은 비친다. team = { colors } (없으면 구단의 옷) */
+  function bust(def, team, role) {
+    const w = outfit(def, team, role), k = keyOf(def, w), hit = busts.get(k);
+    if (hit) return Promise.resolve(hit);
+    return queue(async () => busts.get(k) || withBody(def, w, (a) => busts.set(k, shoot(a, 'bust').el)));
+  }
+  /** → Promise<컷인 그림 | null> = { el: 512×512 캔버스, focus: [x, y], bleedR, bleedB, … } */
+  function cut(def, kind, team, mirror = false, role) {
+    const w = outfit(def, team, role), pk = poseKind(kind), k = cutKey(def, w, pk, mirror), hit = cuts.get(k);
+    if (hit) return Promise.resolve(hit);
+    return queue(async () => cuts.get(k) || withBody(def, w, (a) => cuts.set(k, shoot(a, pk, mirror))));
+  }
+  /** 찍어 둔 것만 (기다리지 않는다) */
+  const faceNow = (def, team) => (def && def.ext ? busts.get(keyOf(def, outfit(def, team))) || null : null);
+  /** special = 필살기 id. 컷인이 뜨는 틱에 부른다 */
+  function cutNow(def, special, team, mirror = false) {
+    if (!def || !def.ext) return null;
+    let kind = 'shot';
+    try { kind = ctx.data.getSpecial(special).kind; } catch { /* 모르는 필살기: 차는 자세 */ }
+    return cuts.get(cutKey(def, outfit(def, team), poseKind(kind), mirror)) || null;
+  }
+
+  /** 팀 색 바탕 + 초상 + 테 (career_art.js clubArt.paint 와 같은 짜임). 작은 칸은 얼굴을 당긴다 */
+  function compose(canvas, img, w) {
+    const g = canvas.getContext('2d'), { width: W, height: H } = canvas, side = w.colors.primary;
+    const bg = mix(side, luma(side) > 0.6 ? '#0B1838' : '#FFFFFF', luma(side) > 0.6 ? 0.42 : 0.3);
+    const l = g.createRadialGradient(W * 0.5, H * 0.36, 0, W * 0.5, H * 0.45, H * 0.8);
+    l.addColorStop(0, mix(bg, '#FFFFFF', 0.42)); l.addColorStop(1, mix(bg, '#0B1838', 0.28));
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    g.fillStyle = l; g.fillRect(0, 0, W, H);
+    const z = W <= 130 ? 1.3 : 1.06;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, W * (0.5 - 0.5 * z), H * (W <= 130 ? -0.03 : 0), W * z, H * z);
+    g.strokeStyle = side; g.lineWidth = Math.max(2, W * 0.05);
+    g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);
+    return true;
+  }
+  function paintNow(canvas, def, team) {
+    const img = faceNow(def, team);
+    return img ? compose(canvas, img, outfit(def, team)) : false;
+  }
+  async function paint(canvas, def, team, role) {
+    if (!def || !def.ext) return false;
+    const img = await bust(def, team, role);
+    return img ? compose(canvas, img, outfit(def, team, role)) : false;
+  }
+
+  /**
+   * 경기를 읽어 들일 때 (Chars.load). list = [{ def, colors, role, team, actor }] 열 명. 이미 만든 배우로 초상을 찍고,
+   * 필살기를 가진 선수는 그 종류의 컷인도 찍는다: 내 선수 → 나머지 차례로 모두 8장까지. alive() 가 거짓이면 멈춘다 (배우가 경기에 나갔다)
+   */
+  function warm(list, alive = () => true) {
+    const men = list.filter((m) => m.def && m.def.ext && m.actor && m.actor.generic);
+    worn.clear();
+    for (const m of men) worn.set(m.def.id, { look: JSON.stringify(m.def.look), colors: { ...m.colors }, role: m.role });
+    return queue(async () => {
+      if (!usable()) return null;
+      for (const m of men) {
+        const k = keyOf(m.def, worn.get(m.def.id));
+        if (busts.get(k)) continue;
+        busts.set(k, shoot(m.actor, 'bust').el);
+        await pause();
+        if (!alive()) return null;
+      }
+      let left = CUT_KEEP;
+      for (const m of [...men].sort((a, b) => (b.def.kind === 'custom') - (a.def.kind === 'custom'))) {
+        for (const kind of new Set(Object.entries(m.def.specials || {}).filter(([, id]) => id).map(([kd]) => poseKind(kd)))) {
+          if (left-- <= 0) return null;
+          const mirror = m.team !== 1, k = cutKey(m.def, worn.get(m.def.id), kind, mirror);
+          if (cuts.get(k)) continue;
+          cuts.set(k, shoot(m.actor, kind, mirror));
+          await pause();
+          if (!alive()) return null;
+        }
+      }
+      return null;
+    });
+  }
+
+  live = {
+    bust, cut, paint, paintNow, faceNow, cutNow, warm,
+    info: () => ({ busts: busts.size, cuts: cuts.size, ...stat, open: !!studio }),
+    clear() { busts.clear(); cuts.clear(); worn.clear(); close(); },
+  };
+  return live;
+}

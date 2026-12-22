@@ -43,7 +43,7 @@ def add(sc, m, b=0):
     N = m.normals()[:, b]; T = m.tris(); P = np.array(m.pos)[:, b]; me = bpy.data.meshes.new(m.name)
     me.from_pydata([(p[0], -p[2], p[1]) for p in P], [], [[c[0] for c in t] for t in T]); regs = []
     for i, t in enumerate(T):
-        r = region(np.mean([c[1] for c in t], 0))
+        r = region(np.mean([c[1] for c in t], 0)); r = 'sleeve' if m.name == 'gk_sleeves' else r      # long sleeves are painted cloth
         if r not in regs:
             regs.append(r); mt = bpy.data.materials.get(r)
             if not mt:

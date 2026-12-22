@@ -1,0 +1,185 @@
+// src/gfx/chars/generic.js — 일반 선수의 몸 (docs/CAREER_SPEC.md 8.1 · 8.4, docs/career/HOOKUP.md G). 담당 gfx-chars.
+//   loadGeneric(assets) → Promise<boolean>            assets/chars/generic.glb 와 generic_uv.json 을 한 번만 받는다. 없으면 false
+//   buildGeneric(look, kit, role, opts) → { scene, skinned, bones }    buildPlaceholder 와 같은 모양. 아직 못 받았거나 파일이 없으면 대역 인형
+//   genericModel(def, opts) → buildModel 의 결과와 같은 모양 | null      actor.js 의 buildModel 이 부르는 자리
+// 이 파일은 `ext` 를 가진 선수가 있을 때에만 import() 로 들어온다 — 영웅만 나오는 경기와 타이틀 길은 한 바이트도 더 받지 않는다.
+// 몸 = 조각 열 개쯤을 CPU 에서 섞어(몸 너비 셰이프 키 + 얼굴형) 메시 하나로 합친 것. 그리기 호출 1(+ 외곽선 1), 질감 1장.
+// 키는 여기서 만지지 않는다: Actor 가 선수 정의의 height / 1.8 로 몸 전체를 키운다. 뼈의 이름 · 차례 · 자리는 대역 인형과 같다.
+
+import * as THREE from '../three.js';
+import { peekGLB, canvasTexture } from '../gltf.js';
+import { buildPlaceholder, loadLooks, PH_BONE } from './placeholder.js';
+import { getClub } from '../../data/career/leagues.js';
+import { paintGeneric, normLook, FACES, ACC, SHIRT_FONT } from './generic_paint.js';
+
+export const GENERIC_GLB = 'chars/generic.glb';
+export const GENERIC_UV = 'chars/generic_uv.json';
+/** 한 선수의 삼각형 상한 (머리 · 수염 · 머리띠 포함) */
+export const TRI_LIMIT = 3500;
+/** 몸 너비: 0.86–1.22. 옛 문자열도 받는다 (placeholder.js 의 BUILD 와 같은 뜻) */
+const BUILD_WORD = Object.freeze({ slim: 0.88, normal: 1, big: 1.18 });
+const BUILD_RANGE = Object.freeze([0.86, 1.22]);
+const FONT_WAIT_MS = 1500;
+const GLYPHS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ -\'.';
+
+let promise = null;                 // loadGeneric 은 앱에 한 번
+let kitOfParts = null;              // { uv, parts: Map<이름, { n, pos, nor, morph: [{ pos, nor }], share: { uv, color, skinIndex, skinWeight }, index }>, joints: [[이름, 부모, Vector3]] }
+
+export function buildOf(v) {
+  const n = typeof v === 'string' ? BUILD_WORD[v] : Number(v);
+  return Number.isFinite(n) ? Math.max(BUILD_RANGE[0], Math.min(BUILD_RANGE[1], n)) : 1;
+}
+
+/** 받은 도형을 합치기 좋은 배열로 푼다 (몸을 만들 때마다 접근자를 지나지 않게) */
+function unpack(glb, uv) {
+  const parts = new Map(), skins = new Map();
+  glb.scene.traverse((o) => { if (o.isMesh) skins.set(o.name, o); });
+  const flat = (attr) => { const out = new Float32Array(attr.count * 3); for (let i = 0; i < attr.count; i++) { out[i * 3] = attr.getX(i); out[i * 3 + 1] = attr.getY(i); out[i * 3 + 2] = attr.getZ(i); } return out; };
+  const want = new Set([...uv.parts.field, ...uv.parts.keeper, ...uv.parts.hair, ...uv.parts.beard, uv.parts.headband].filter(Boolean));
+  for (const name of want) {
+    const mesh = skins.get(name);
+    if (!mesh) throw new Error('part missing: ' + name);
+    const a = mesh.geometry.attributes, m = mesh.geometry.morphAttributes;
+    const share = {};
+    for (const k of ['uv', 'color', 'skinIndex', 'skinWeight']) share[k] = a[k];
+    const morph = [];
+    for (let i = 0; m.position && i < m.position.length; i++) morph.push({ pos: flat(m.position[i]), nor: flat(m.normal[i]) });
+    parts.set(name, { n: a.position.count, pos: flat(a.position), nor: flat(a.normal), morph, share, index: mesh.geometry.index.array });
+  }
+  const joints = uv.skeleton.bones.map((name) => {
+    const b = glb.scene.getObjectByName(name);
+    if (!b) throw new Error('bone missing: ' + name);
+    return [name, b.parent && b.parent.isBone ? b.parent.name : null, b.position.clone()];
+  });
+  return { uv, parts, joints };
+}
+
+/** 번호와 이름의 글꼴. 실패하거나 늦으면 시스템 글꼴로 그린다 */
+async function shirtFont() {
+  try {
+    if (typeof document === 'undefined' || !document.fonts || !document.fonts.load) return;
+    await Promise.race([document.fonts.load('400 48px ' + SHIRT_FONT.split(',')[0], GLYPHS), new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
+  } catch { /* 시스템 글꼴 */ }
+}
+
+export function loadGeneric(assets) {
+  if (!promise) {
+    if (!assets) return Promise.resolve(false);
+    promise = (async () => {
+      const [glb, uv] = await Promise.all([peekGLB(GENERIC_GLB), assets.json(GENERIC_UV), shirtFont()]);
+      if (!glb || !uv) return false;
+      kitOfParts = unpack(glb, uv);
+      return true;
+    })().catch((e) => { console.warn('[hk:chars] generic body unusable - dolls instead (' + (e && e.message ? e.message : e) + ')'); return false; });
+  }
+  return promise;
+}
+export const genericReady = () => !!kitOfParts;
+
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const bell = (v, c, w) => Math.exp(-((v - c) * (v - c)) / (2 * w * w));
+/** 얼굴형: 광대 · 턱의 너비와 턱의 길이. 머리 · 머리카락 · 수염 · 머리띠에 똑같이 걸어 틈이 생기지 않는다. 목 아래와 정수리는 그대로 */
+function faceShape(pos, from, n, F) {
+  for (let i = from * 3, end = (from + n) * 3; i < end; i += 3) {
+    const y = pos[i + 1], z = pos[i + 2];
+    pos[i] *= 1 + F.cheek * bell(y, 1.632, 0.03) + F.jaw * bell(y, 1.578, 0.026);
+    pos[i + 1] = y - F.chin * smooth(1.622, 1.562, y) * smooth(1.468, 1.54, y) * smooth(-0.03, 0.045, z);
+  }
+}
+
+/** 외형 → 합친 도형 */
+function bodyGeometry(look, gk, build) {
+  const { parts, uv } = kitOfParts, P = uv.parts, F = FACES[look.face];
+  let names = [...(gk ? P.keeper : P.field)];
+  if (!gk && look.acc === ACC.longSleeve) names = names.map((n) => (n === 'arms' ? 'gk_sleeves' : n));
+  // 머리 조각은 꼭 하나다 (빡빡머리도 1번 조각): 정수리의 살은 어느 조각에나 가려지므로 몸에 없다
+  names.push(P.hair[look.hair], P.beard[look.beard], look.acc === ACC.headband ? P.headband : null);
+  const list = names.filter(Boolean).map((n) => [n, parts.get(n)]);
+  const onHead = new Set(['head', ...P.hair, ...P.beard, P.headband]);
+  const mix = [build < 1 ? (1 - build) / (1 - BUILD_RANGE[0]) : 0, build > 1 ? (build - 1) / (BUILD_RANGE[1] - 1) : 0];   // slim · big
+  let nv = 0, ni = 0;
+  for (const [, p] of list) { nv += p.n; ni += p.index.length; }
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), index = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const first = list[0][1].share, share = {};
+  for (const k of Object.keys(first)) share[k] = new first[k].array.constructor(nv * first[k].itemSize);
+  let v0 = 0, i0 = 0;
+  for (const [name, p] of list) {
+    pos.set(p.pos, v0 * 3); nor.set(p.nor, v0 * 3);
+    p.morph.forEach((m, j) => {
+      const k = mix[j];
+      if (!k) return;
+      for (let i = 0; i < p.n * 3; i++) { pos[v0 * 3 + i] += m.pos[i] * k; nor[v0 * 3 + i] += m.nor[i] * k; }
+    });
+    if (onHead.has(name)) faceShape(pos, v0, p.n, F);
+    for (const k of Object.keys(share)) {
+      const a = p.share[k], w = a.itemSize;
+      if (a.isInterleavedBufferAttribute || a.array.length !== p.n * w) for (let i = 0; i < p.n; i++) for (let c = 0; c < w; c++) share[k][(v0 + i) * w + c] = a.isInterleavedBufferAttribute ? a.data.array[i * a.data.stride + a.offset + c] : a.array[i * w + c];
+      else share[k].set(a.array, v0 * w);
+    }
+    for (let i = 0; i < p.index.length; i++) index[i0 + i] = p.index[i] + v0;
+    v0 += p.n; i0 += p.index.length;
+  }
+  for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  for (const k of Object.keys(share)) geo.setAttribute(k, new THREE.BufferAttribute(share[k], first[k].itemSize, first[k].normalized));
+  geo.setIndex(new THREE.BufferAttribute(index, 1));
+  return geo;
+}
+
+/**
+ * 일반 선수의 몸 한 벌 → { scene, skinned: SkinnedMesh, bones: Map<정규 이름, Bone> } (buildPlaceholder 와 같은 모양, 키 1.8 m).
+ * look = 외형 값(8.1), kit = { primary, secondary, accent, pattern 0–3, crest }, role = 'GK' | 'FIELD' (골키퍼는 긴 소매 · 장갑 · 색 맞바꿈),
+ * opts = { build 0.86–1.22 또는 'slim' | 'normal' | 'big', number, name(등의 로마자 이름), def(파일이 없을 때 대역 인형에 넘길 선수) }
+ */
+export function buildGeneric(look, kit, role, opts = {}) {
+  if (!kitOfParts) return buildPlaceholder(opts.def || { build: opts.build, name: opts.name }, kit, role);
+  const L = normLook(look), gk = role === 'GK';
+  const geo = bodyGeometry(L, gk, buildOf(opts.build));
+  const scene = new THREE.Group(), byName = new Map(), list = [];
+  scene.name = 'generic';
+  for (const [name, parent, p] of kitOfParts.joints) {
+    const b = new THREE.Bone();
+    b.name = name; b.position.copy(p);
+    (parent ? byName.get(parent) : scene).add(b);
+    byName.set(name, b); list.push(b);
+  }
+  const [w, h] = kitOfParts.uv.size;
+  const map = canvasTexture(w, h, (g) => paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name }));
+  const skinned = new THREE.SkinnedMesh(geo, new THREE.MeshStandardMaterial({ map, vertexColors: true, metalness: 0, roughness: 0.85 }));
+  skinned.name = 'generic_body';
+  skinned.frustumCulled = false;
+  scene.add(skinned);
+  scene.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(list);
+  skinned.bind(skeleton);
+  geo.addEventListener('dispose', () => skeleton.dispose());     // 뼈 질감은 도형과 함께 치운다 (disposeObject 는 도형 · 재질 · 질감만 안다)
+  const bones = new Map();
+  for (const [k, n] of Object.entries(PH_BONE)) bones.set(k, byName.get(n));
+  scene.userData.headTop = 1.786;
+  return { scene, skinned, bones };
+}
+
+/** 이 선수가 입을 옷: 색은 이 경기의 것(없으면 구단의 것), 무늬와 문장은 구단의 것 */
+export function kitFor(def, colors) {
+  const club = def && def.club ? getClub(def.club) : null;
+  const c = colors || (club ? { primary: club.colors[0], secondary: club.colors[1], accent: club.colors[1] } : null);
+  return { primary: '#F2F2F2', secondary: '#8FA3C8', ...(c || {}), pattern: club ? club.pattern : 0, crest: club ? club.crest : null };
+}
+
+/** 같은 몸 · 같은 옷인지 가르는 열쇠 (배우 묶음과 초상이 함께 쓴다) */
+export function genericKey(def, colors, role) {
+  const l = normLook(def.look), k = kitFor(def, colors);
+  return JSON.stringify([l.skin, l.hair, l.hairCol, l.face, l.beard, l.boots, l.acc, buildOf(def.build), role === 'GK' ? 1 : 0, k.primary, k.secondary, k.pattern, k.crest, def.no, def.nameEn]);
+}
+
+/** 선수 정의 → buildModel 의 결과와 같은 모양. 파일이 없으면 null (부르는 쪽이 대역 인형으로 간다). opts = { assets, colors, slotRole, warn } */
+export async function genericModel(def, opts = {}) {
+  if (!(await loadGeneric(opts.assets))) return null;
+  await loadLooks();
+  const b = buildGeneric(def.look, kitFor(def, opts.colors), opts.slotRole, { build: def.build, number: def.no, name: def.nameEn, def });
+  const tris = b.skinned.geometry.index.count / 3;
+  if (tris > TRI_LIMIT && opts.warn) opts.warn('generic body over budget: ' + tris);
+  return { model: b.scene, skinned: b.skinned, placeholder: true, generic: true, bones: b.bones, tris, reason: null, colors: opts.colors };
+}

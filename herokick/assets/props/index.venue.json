@@ -1,0 +1,857 @@
+{
+ "set": "venue",
+ "props": [
+  {
+   "id": "venue_bags",
+   "file": "assets/props/venue_bags.glb",
+   "tris": 550,
+   "size": [
+    1.5348,
+    0.4676,
+    0.9487
+   ],
+   "theme": "venue",
+   "desc": "team heap: two sports bags, school bag, bottles, ball",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 640,
+   "bbox": {
+    "min": [
+     -0.7254,
+     -0.0148,
+     -0.5387
+    ],
+    "max": [
+     0.8094,
+     0.4528,
+     0.41
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_bag",
+   "file": "assets/props/venue_bag.glb",
+   "tris": 244,
+   "size": [
+    0.8631,
+    0.4676,
+    0.4537
+   ],
+   "theme": "venue",
+   "desc": "school bag and a sports bag",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 300,
+   "bbox": {
+    "min": [
+     -0.155,
+     -0.0148,
+     -0.1854
+    ],
+    "max": [
+     0.7081,
+     0.4528,
+     0.2683
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_bicycle",
+   "file": "assets/props/venue_bicycle.glb",
+   "tris": 770,
+   "size": [
+    1.68,
+    1.0281,
+    0.5744
+   ],
+   "theme": "venue",
+   "desc": "town bicycle with a basket, on its stand",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 800,
+   "bbox": {
+    "min": [
+     -0.84,
+     -0.0182,
+     -0.203
+    ],
+    "max": [
+     0.84,
+     1.0099,
+     0.3714
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_bicycle_b",
+   "file": "assets/props/venue_bicycle_b.glb",
+   "tris": 750,
+   "size": [
+    1.68,
+    1.0281,
+    0.5744
+   ],
+   "theme": "venue",
+   "desc": "red bicycle without a basket",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 780,
+   "bbox": {
+    "min": [
+     -0.84,
+     -0.0182,
+     -0.203
+    ],
+    "max": [
+     0.84,
+     1.0099,
+     0.3714
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_table",
+   "file": "assets/props/venue_table.glb",
+   "tris": 878,
+   "size": [
+    1.8,
+    1.1753,
+    0.635
+   ],
+   "theme": "venue",
+   "desc": "folding table: water jug, cups, kettle, orange quarters, towels",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 900,
+   "bbox": {
+    "min": [
+     -0.9,
+     -0.0082,
+     -0.31
+    ],
+    "max": [
+     0.9,
+     1.1671,
+     0.325
+    ]
+   },
+   "meta": {
+    "height": 0.72
+   }
+  },
+  {
+   "id": "venue_bench",
+   "file": "assets/props/venue_bench.glb",
+   "tris": 104,
+   "size": [
+    1.9,
+    0.8468,
+    0.5403
+   ],
+   "theme": "venue",
+   "desc": "park bench, three seats",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 140,
+   "bbox": {
+    "min": [
+     -0.95,
+     0,
+     -0.3553
+    ],
+    "max": [
+     0.95,
+     0.8468,
+     0.185
+    ]
+   },
+   "meta": {
+    "seatY": 0.445,
+    "seats": 3,
+    "length": 1.9
+   }
+  },
+  {
+   "id": "venue_stool",
+   "file": "assets/props/venue_stool.glb",
+   "tris": 79,
+   "size": [
+    0.3348,
+    0.45,
+    0.3297
+   ],
+   "theme": "venue",
+   "desc": "blue plastic stool",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 100,
+   "bbox": {
+    "min": [
+     -0.1674,
+     0,
+     -0.1597
+    ],
+    "max": [
+     0.1674,
+     0.45,
+     0.17
+    ]
+   },
+   "meta": {
+    "seatY": 0.45
+   }
+  },
+  {
+   "id": "venue_tyres",
+   "file": "assets/props/venue_tyres.glb",
+   "tris": 420,
+   "size": [
+    4.0027,
+    0.4199,
+    0.2134
+   ],
+   "theme": "venue",
+   "desc": "row of half buried painted tyres, 4 m: the edge of the V0 pitch",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 460,
+   "bbox": {
+    "min": [
+     -2.0031,
+     -0.038,
+     -0.1067
+    ],
+    "max": [
+     1.9997,
+     0.382,
+     0.1067
+    ]
+   },
+   "meta": {
+    "length": 4.0,
+    "height": 0.355
+   }
+  },
+  {
+   "id": "venue_rail",
+   "file": "assets/props/venue_rail.glb",
+   "tris": 100,
+   "size": [
+    4.05,
+    0.992,
+    0.14
+   ],
+   "theme": "venue",
+   "desc": "white pipe railing, 4 m: the edge of the V1 pitch",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 140,
+   "bbox": {
+    "min": [
+     -2.05,
+     0,
+     -0.07
+    ],
+    "max": [
+     2,
+     0.992,
+     0.07
+    ]
+   },
+   "meta": {
+    "length": 4.0,
+    "height": 1.0
+   }
+  },
+  {
+   "id": "venue_goal",
+   "file": "assets/props/venue_goal.glb",
+   "tris": 304,
+   "size": [
+    6.0928,
+    2.5108,
+    2.1218
+   ],
+   "theme": "venue",
+   "desc": "plain pipe goal, same net volume as goal.glb",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 420,
+   "bbox": {
+    "min": [
+     -3.0464,
+     0,
+     -2.071
+    ],
+    "max": [
+     3.0464,
+     2.5108,
+     0.0508
+    ]
+   },
+   "meta": {
+    "mouth": {
+     "width": 5.5,
+     "height": 2.4,
+     "depth": 2.0
+    },
+    "postCentreX": 2.81,
+    "crossbarCentreY": 2.46
+   }
+  },
+  {
+   "id": "venue_poles",
+   "file": "assets/props/venue_poles.glb",
+   "tris": 304,
+   "size": [
+    7.2283,
+    2.7555,
+    1.73
+   ],
+   "theme": "venue",
+   "desc": "bamboo poles and ropes for the cloth banner",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 320,
+   "bbox": {
+    "min": [
+     -3.6141,
+     -0.005,
+     -0.915
+    ],
+    "max": [
+     3.6141,
+     2.7504,
+     0.815
+    ]
+   },
+   "meta": {
+    "panel": {
+     "centre": [
+      0,
+      2.1,
+      0.01
+     ],
+     "size": [
+      4.84,
+      0.8
+     ]
+    }
+   }
+  },
+  {
+   "id": "venue_chinup",
+   "file": "assets/props/venue_chinup.glb",
+   "tris": 212,
+   "size": [
+    5.034,
+    2.15,
+    0.2281
+   ],
+   "theme": "venue",
+   "desc": "three pull-up bars",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 240,
+   "bbox": {
+    "min": [
+     -2.517,
+     0,
+     -0.12
+    ],
+    "max": [
+     2.517,
+     2.15,
+     0.1081
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_platform",
+   "file": "assets/props/venue_platform.glb",
+   "tris": 376,
+   "size": [
+    9.36,
+    3.75,
+    3.5
+   ],
+   "theme": "venue",
+   "desc": "school assembly platform with a canopy",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 460,
+   "bbox": {
+    "min": [
+     -4.68,
+     0,
+     -1.97
+    ],
+    "max": [
+     4.68,
+     3.75,
+     1.53
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_school",
+   "file": "assets/props/venue_school.glb",
+   "tris": 980,
+   "size": [
+    42.4,
+    12.9,
+    12.1
+   ],
+   "theme": "venue",
+   "desc": "three storey school building (backdrop)",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 1500,
+   "bbox": {
+    "min": [
+     -21.2,
+     0,
+     -9
+    ],
+    "max": [
+     21.2,
+     12.9,
+     3.1
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_town",
+   "file": "assets/props/venue_town.glb",
+   "tris": 390,
+   "size": [
+    104,
+    26.6,
+    13.75
+   ],
+   "theme": "venue",
+   "desc": "hill, houses and apartment blocks (backdrop)",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 1000,
+   "bbox": {
+    "min": [
+     -52,
+     0,
+     -16
+    ],
+    "max": [
+     52,
+     26.6,
+     -2.25
+    ]
+   },
+   "meta": {
+    "seenFrom": "+z"
+   }
+  },
+  {
+   "id": "venue_stand",
+   "file": "assets/props/venue_stand.glb",
+   "tris": 479,
+   "size": [
+    12,
+    3.2038,
+    3.53
+   ],
+   "theme": "venue",
+   "desc": "low open stand, four rows, 12 m",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 640,
+   "bbox": {
+    "min": [
+     -6,
+     0,
+     -3.93
+    ],
+    "max": [
+     6,
+     3.2038,
+     -0.4
+    ]
+   },
+   "meta": {
+    "seatRows": [
+     {
+      "y": 0.95,
+      "z": -0.98,
+      "floor": 0.55
+     },
+     {
+      "y": 1.37,
+      "z": -1.8,
+      "floor": 0.97
+     },
+     {
+      "y": 1.79,
+      "z": -2.62,
+      "floor": 1.39
+     },
+     {
+      "y": 2.21,
+      "z": -3.44,
+      "floor": 1.81
+     }
+    ],
+    "half": 6.0,
+    "aisle": 0.55,
+    "length": 12.0
+   }
+  },
+  {
+   "id": "venue_shopboard",
+   "file": "assets/props/venue_shopboard.glb",
+   "tris": 80,
+   "size": [
+    5.12,
+    1.1948,
+    0.8401
+   ],
+   "theme": "venue",
+   "desc": "advertising board frame, 5 m",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 120,
+   "bbox": {
+    "min": [
+     -2.56,
+     -0.0148,
+     -0.7701
+    ],
+    "max": [
+     2.56,
+     1.18,
+     0.07
+    ]
+   },
+   "meta": {
+    "panel": {
+     "centre": [
+      0,
+      0.62,
+      0.056
+     ],
+     "size": [
+      4.92,
+      0.94
+     ]
+    }
+   }
+  },
+  {
+   "id": "venue_postboard",
+   "file": "assets/props/venue_postboard.glb",
+   "tris": 194,
+   "size": [
+    3.9,
+    4.62,
+    1.3656
+   ],
+   "theme": "venue",
+   "desc": "scoreboard on two posts",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 300,
+   "bbox": {
+    "min": [
+     -1.95,
+     0,
+     -1.0256
+    ],
+    "max": [
+     1.95,
+     4.62,
+     0.34
+    ]
+   },
+   "meta": {
+    "panel": {
+     "centre": [
+      0,
+      3.4,
+      0.066
+     ],
+     "size": [
+      3.44,
+      1.84
+     ]
+    }
+   }
+  },
+  {
+   "id": "venue_tent",
+   "file": "assets/props/venue_tent.glb",
+   "tris": 272,
+   "size": [
+    3.24,
+    3.25,
+    3.24
+   ],
+   "theme": "venue",
+   "desc": "event canopy 3 x 3 m",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 320,
+   "bbox": {
+    "min": [
+     -1.62,
+     0,
+     -1.62
+    ],
+    "max": [
+     1.62,
+     3.25,
+     1.62
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_lamp",
+   "file": "assets/props/venue_lamp.glb",
+   "tris": 68,
+   "size": [
+    1.68,
+    8.6465,
+    0.6565
+   ],
+   "theme": "venue",
+   "desc": "light pole",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 160,
+   "bbox": {
+    "min": [
+     -0.84,
+     0,
+     -0.3
+    ],
+    "max": [
+     0.84,
+     8.6465,
+     0.3565
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_cones",
+   "file": "assets/props/venue_cones.glb",
+   "tris": 742,
+   "size": [
+    1.8146,
+    0.45,
+    0.54
+   ],
+   "theme": "venue",
+   "desc": "cones and balls",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 900,
+   "bbox": {
+    "min": [
+     -0.8846,
+     0,
+     -0.31
+    ],
+    "max": [
+     0.93,
+     0.45,
+     0.23
+    ]
+   },
+   "meta": {}
+  },
+  {
+   "id": "venue_people",
+   "file": "assets/props/venue_people.glb",
+   "tris": 14683,
+   "size": [
+    0,
+    0,
+    0
+   ],
+   "theme": "venue",
+   "desc": "spectators: one node per figure, morphs cheer / clap, COLOR_0.a = part",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "meta": {
+    "figures": {
+     "man_fold": {
+      "tris": 786,
+      "stance": "stand",
+      "kid": false
+     },
+     "man_fold_lo": {
+      "tris": 242,
+      "stance": "stand",
+      "kid": false
+     },
+     "man_fold_xs": {
+      "tris": 144,
+      "stance": "stand",
+      "kid": false
+     },
+     "woman_front": {
+      "tris": 786,
+      "stance": "stand",
+      "kid": false
+     },
+     "woman_front_lo": {
+      "tris": 242,
+      "stance": "stand",
+      "kid": false
+     },
+     "woman_front_xs": {
+      "tris": 144,
+      "stance": "stand",
+      "kid": false
+     },
+     "man_hips": {
+      "tris": 832,
+      "stance": "stand",
+      "kid": false
+     },
+     "man_hips_lo": {
+      "tris": 266,
+      "stance": "stand",
+      "kid": false
+     },
+     "girl_pony": {
+      "tris": 826,
+      "stance": "stand",
+      "kid": false
+     },
+     "girl_pony_lo": {
+      "tris": 242,
+      "stance": "stand",
+      "kid": false
+     },
+     "elder_back": {
+      "tris": 868,
+      "stance": "stand",
+      "kid": false
+     },
+     "elder_back_lo": {
+      "tris": 286,
+      "stance": "stand",
+      "kid": false
+     },
+     "woman_skirt": {
+      "tris": 770,
+      "stance": "stand",
+      "kid": false
+     },
+     "man_tee": {
+      "tris": 770,
+      "stance": "stand",
+      "kid": false
+     },
+     "man_tee_lo": {
+      "tris": 262,
+      "stance": "stand",
+      "kid": false
+     },
+     "man_tee_xs": {
+      "tris": 158,
+      "stance": "stand",
+      "kid": false
+     },
+     "kid_stand": {
+      "tris": 752,
+      "stance": "stand",
+      "kid": true
+     },
+     "kid_stand_lo": {
+      "tris": 288,
+      "stance": "stand",
+      "kid": true
+     },
+     "kid_girl": {
+      "tris": 786,
+      "stance": "stand",
+      "kid": true
+     },
+     "sit_man": {
+      "tris": 786,
+      "stance": "chair",
+      "kid": false
+     },
+     "sit_man_lo": {
+      "tris": 242,
+      "stance": "chair",
+      "kid": false
+     },
+     "sit_man_xs": {
+      "tris": 144,
+      "stance": "chair",
+      "kid": false
+     },
+     "sit_granny": {
+      "tris": 814,
+      "stance": "chair",
+      "kid": false
+     },
+     "sit_granny_lo": {
+      "tris": 258,
+      "stance": "chair",
+      "kid": false
+     },
+     "sit_granny_xs": {
+      "tris": 169,
+      "stance": "chair",
+      "kid": false
+     },
+     "sit_cap": {
+      "tris": 832,
+      "stance": "chair",
+      "kid": false
+     },
+     "sit_cap_lo": {
+      "tris": 266,
+      "stance": "chair",
+      "kid": false
+     },
+     "sit_cap_xs": {
+      "tris": 166,
+      "stance": "chair",
+      "kid": false
+     },
+     "floor_man": {
+      "tris": 770,
+      "stance": "floor",
+      "kid": false
+     },
+     "floor_kid": {
+      "tris": 786,
+      "stance": "hug",
+      "kid": true
+     }
+    },
+    "channels": [
+     "skin",
+     "hair",
+     "top",
+     "bottom",
+     "shoes",
+     "hat",
+     "eyes"
+    ],
+    "chairSeatY": 0.45
+   }
+  }
+ ]
+}

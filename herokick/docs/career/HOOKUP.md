@@ -1791,3 +1791,31 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
     }
     if (dir && (!ev.repeat || ['up', 'down', 'left', 'right'].includes(dir))) nav(dir);
 ```
+
+## G. 일반 선수의 3D 몸
+
+### 몸 에셋 (토막 없음)
+
+담당: generic-body. 새 파일만 더했다. 지금 있는 파일에서 바꿀 것은 없다. `buildGeneric` 을 만드는 사람이 읽는 약속이다.
+
+| 파일 | 무엇 |
+|---|---|
+| `assets/chars/generic.glb` | 조각 25개, 뼈 22개, 셰이프 키 `slim` · `big`. 텍스처는 없다. 293,912 B |
+| `assets/chars/generic_uv.json` | 512×256 아틀라스의 칸, 번호 · 이름 · 문장 · 스폰서 자리, 눈 · 눈썹 · 코 · 입의 좌표, 조각 이름, 몸 너비 식 |
+| `tools/blender/generic_player.py` | 둘을 다시 만든다(약 25초). `--out <폴더>` 는 다른 곳에, `--sheet <폴더>` 는 돌려 본 그림까지 |
+| `tools/blender/generic_view/run.mjs` | 게임의 `loadGLB` · `Chars` · `Actor` 로 세워 재고 찍는다 |
+| `tools/blender/generic_view/view.js` `buildBody` · `paint.js` `paint` | 합치기와 칠하기의 본보기. 게임은 읽지 않는다 |
+
+지킬 것:
+
+1. 조각은 `parts.field` 또는 `parts.keeper` + `parts.hair[look.hair]` + `parts.beard[look.beard]` + (있으면) `parts.headband`. **머리 조각은 꼭 하나를 쓴다.** 빡빡머리도 1번 조각이다. 정수리의 살은 어느 조각에나 가려지므로 잘라 두었고, 조각이 없으면 구멍이 보인다.
+2. 몸 너비는 `build` < 1 이면 `slim` = (1 − build) / 0.14, > 1 이면 `big` = (build − 1) / 0.22. 위치와 법선을 함께 섞고 법선은 다시 길이 1 로 만든다. CPU 에서 한 번 섞어 메시 하나로 합치면 그리기 호출이 1(+ 외곽선 1)이다. 셰이프 키를 켠 채로 두면 조각마다 호출이 든다.
+3. 정점 색 `COLOR_0` 은 옷 주름과 턱 밑의 그늘이다. 재질에 `vertexColors: true` 가 있어야 한다. 텍스처는 `canvasTexture`(flipY 없음)라서 JSON 의 px 자리에 그대로 그린다.
+4. `mirrored: true` 인 칸은 좌우 몸이 나눠 쓴다. 글자와 숫자는 `areas` 의 자리(앞판 · 뒤판)에만 그린다.
+5. 골키퍼의 긴 소매는 `arm` 칸을 옷 색으로 칠한 `gk_sleeves`, 장갑은 `glove` 칸의 `gk_gloves` 다.
+6. 짧은 수염은 입 둘레의 `face` 칸에도 머리 색을 옅게 깔아야 살과 이어진다(`paint.js` 의 `beard === 1`).
+7. 뼈의 이름 · 차례 · 자리는 `buildPlaceholder` 와 같다. 키는 지금처럼 `Actor` 의 배율(키 / 1.8)이 맡는다.
+
+설계와 다른 점: 8.2 의 1,600 삼각형 대신 3,500 이하(가장 무거운 선수 3,327), 8.5 의 250 KB 대신 300 KB 이하, 텍스처는 256×128 대신 512×256. 텍스처 20장이면 GPU 에서 약 14 MB(밉맵 포함)로 8.2 의 셈(2.6 MB)보다 크다.
+
+시험: `NODE_PATH=$(npm root -g) node tools/blender/generic_view/run.mjs` → `PASS`. 그림은 `.work/generic_body` 에 나온다.
