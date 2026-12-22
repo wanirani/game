@@ -15,7 +15,7 @@ const norm = (a) => { const l = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2] + a
 /** a node's present world rotation (model space) as a quaternion, scale dropped */
 export function worldQuat(rig, n, o) {
   if (n < 0) { o[0] = o[1] = o[2] = 0; o[3] = 1; return o; }
-  const W = rig.world, k = n * 16, sx = 1 / (hyp3(W[k], W[k + 1], W[k + 2]) || 1), sy = 1 / (hyp3(W[k + 4], W[k + 5], W[k + 6]) || 1), sz = 1 / (hyp3(W[k + 8], W[k + 9], W[k + 10]) || 1);
+  const W = rig.world, k = n * 16, sx = 1 / (sqrt(W[k] * W[k] + W[k + 1] * W[k + 1] + W[k + 2] * W[k + 2]) || 1), sy = 1 / (sqrt(W[k + 4] * W[k + 4] + W[k + 5] * W[k + 5] + W[k + 6] * W[k + 6]) || 1), sz = 1 / (sqrt(W[k + 8] * W[k + 8] + W[k + 9] * W[k + 9] + W[k + 10] * W[k + 10]) || 1);
   const m00 = W[k] * sx, m10 = W[k + 1] * sx, m20 = W[k + 2] * sx, m01 = W[k + 4] * sy, m11 = W[k + 5] * sy, m21 = W[k + 6] * sy, m02 = W[k + 8] * sz, m12 = W[k + 9] * sz, m22 = W[k + 10] * sz, t = m00 + m11 + m22;
   if (t > 0) { const r = sqrt(t + 1) * 2; o[3] = r / 4; o[0] = (m21 - m12) / r; o[1] = (m02 - m20) / r; o[2] = (m10 - m01) / r; }
   else if (m00 > m11 && m00 > m22) { const r = sqrt(1 + m00 - m11 - m22) * 2; o[3] = (m21 - m12) / r; o[0] = r / 4; o[1] = (m01 + m10) / r; o[2] = (m02 + m20) / r; }
@@ -85,13 +85,13 @@ function plant(B, F, G) {
   if (A.lock <= 0) down = false;
   F.wait = down ? F.wait + dt : 0;
   if (F.st > 0) {   // a small step: from the place it had to the clip's place, over the floor in a low arc
-    F.st -= dt; const u = clamp(1 - F.st / F.sd, 0, 1), k = 1 - u * u * (3 - 2 * u); F.ox = F.sx * k; F.oz = F.sz * k; F.sl = down ? Math.sin(u * 3.1416) * A.lift : 0; F.on = 0; if (F.st <= 0) { F.st = 0; F.sl = 0; }
+    F.st -= dt; let u = 1 - F.st / F.sd; u = u < 0 ? 0 : u > 1 ? 1 : u; const k = 1 - u * u * (3 - 2 * u); F.ox = F.sx * k; F.oz = F.sz * k; F.sl = down ? Math.sin(u * 3.1416) * A.lift : 0; F.on = 0; if (F.st <= 0) { F.st = 0; F.sl = 0; }
   } else if (down) {
     F.sl = 0;
     if (!F.on || pv !== pv0) { F.ax = wx + F.ox; F.az = wz + F.oz; F.on = 1; }   // it comes down (or rolls over from the heel to the ball): from here on this point stays
     F.ox = F.ax - wx; F.oz = F.az - wz; const d = sqrt(F.ox * F.ox + F.oz * F.oz);
     if (d > A.max || (A.settle > 0 && d > 5 && F.wait > 0.1 && G.st <= 0)) { F.sd = F.st = d > A.max ? 0.12 : 0.17; F.sx = F.ox; F.sz = F.oz; if (d > 60) { F.ox = F.oz = 0; F.st = 0; } }
-  } else { F.on = 0; F.sl = 0; const k = Math.exp(-dt * A.free); F.ox *= k; F.oz *= k; }
+  } else { F.on = 0; F.sl = 0; const k = Math.exp(-dt * A.free); F.ox *= k; F.oz *= k; if (F.ox * F.ox + F.oz * F.oz < 1e-6) F.ox = F.oz = 0; }
   F.pv = pv;
   F.up += ((A.swing > 0 && !down && A.lock > 0 && low < UP ? 1 : 0) - F.up) * Math.min(1, dt * 15);   // a foot that travels forward clears the floor, also where the clip scuffs it
   // up and down: a carrying sole is on the floor exactly; none is ever under it
@@ -105,19 +105,19 @@ const SOFT = { a: 0.985 };
 /** two-bone solve: the ankle of F to (F.tx, F.ty, F.tz), the foot keeps its present turn in the world. rig.world must hold the present pose */
 function solve(rig, F) {
   const W = rig.world, u = F.u * 16, k = F.k * 16, f = F.f * 16, hx = W[u + 12], hy = W[u + 13], hz = W[u + 14], kx = W[k + 12], ky = W[k + 13], kz = W[k + 14], ax = W[f + 12], ay = W[f + 13], az = W[f + 14];
-  const ux = hx - kx, uy = hy - ky, uz = hz - kz, vx = ax - kx, vy = ay - ky, vz = az - kz, l1 = hyp3(ux, uy, uz), l2 = hyp3(vx, vy, vz); if (l1 < 1e-4 || l2 < 1e-4) return;
-  let gx = F.tx - hx, gy = F.ty - hy, gz = F.tz - hz; const gl = hyp3(gx, gy, gz) || 1, full = l1 + l2, soft = SOFT.a;
+  const ux = hx - kx, uy = hy - ky, uz = hz - kz, vx = ax - kx, vy = ay - ky, vz = az - kz, l1 = sqrt(ux * ux + uy * uy + uz * uz), l2 = sqrt(vx * vx + vy * vy + vz * vz); if (l1 < 1e-4 || l2 < 1e-4) return;
+  let gx = F.tx - hx, gy = F.ty - hy, gz = F.tz - hz; const gl = sqrt(gx * gx + gy * gy + gz * gz) || 1, full = l1 + l2, soft = SOFT.a;
   let d = gl < 0.06 ? 0.06 : gl; { const q = d / full - soft; if (q > 0) { const m = 0.9988 - soft; d = full * (soft + m * (1 - Math.exp(-q / m))); } }   // the last few percent of a leg close softly: a knee that snaps straight is a pop
-  const th0 = Math.acos(clamp((ux * vx + uy * vy + uz * vz) / (l1 * l2), -1, 1)), th1 = Math.acos(clamp((l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2), -1, 1));
+  let c0 = (ux * vx + uy * vy + uz * vz) / (l1 * l2), c1 = (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2); c0 = c0 > 1 ? 1 : c0 < -1 ? -1 : c0; c1 = c1 > 1 ? 1 : c1 < -1 ? -1 : c1; const th0 = Math.acos(c0), th1 = Math.acos(c1);
   worldQuat(rig, F.u, QU); worldQuat(rig, F.k, QK); worldQuat(rig, F.f, QF); worldQuat(rig, rig.parent[F.u], QP);
   // the knee's axis: the bend the clip has; a straight leg takes the thigh's own side axis, so that it never folds sideways or backwards
-  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const e = l1 * l2 * 0.1, sx = -W[u + 0] , sy = -W[u + 1], sz = -W[u + 2], sl = hyp3(sx, sy, sz) || 1; let ex = sx / sl, ey = sy / sl, ez = sz / sl; if (ex > 0) { ex = -ex; ey = -ey; ez = -ez; }
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const e = l1 * l2 * 0.1, sx = -W[u + 0] , sy = -W[u + 1], sz = -W[u + 2], sl = sqrt(sx * sx + sy * sy + sz * sz) || 1; let ex = sx / sl, ey = sy / sl, ez = sz / sl; if (ex > 0) { ex = -ex; ey = -ey; ez = -ez; }
   if (ex > -0.4) { ex = -1; ey = 0; ez = 0; }
-  nx += ex * e; ny += ey * e; nz += ez * e; { const nl = hyp3(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; }
+  nx += ex * e; ny += ey * e; nz += ez * e; { const nl = sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl; }
   const hd = (th1 - th0) * 0.5, sn = Math.sin(hd); QB[0] = nx * sn; QB[1] = ny * sn; QB[2] = nz * sn; QB[3] = Math.cos(hd);
   // the ankle after the bend, then the shortest turn of the whole leg onto the target
   const c2 = QB[3] * 2 * sn, s2 = 2 * sn * sn, cx = ny * vz - nz * vy, cy = nz * vx - nx * vz, cz = nx * vy - ny * vx, nd = (nx * vx + ny * vy + nz * vz) * s2;
-  let fx = vx * (1 - s2) + cx * c2 + nx * nd - ux, fy = vy * (1 - s2) + cy * c2 + ny * nd - uy, fz = vz * (1 - s2) + cz * c2 + nz * nd - uz; const fl = hyp3(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl; gx /= gl; gy /= gl; gz /= gl;
+  let fx = vx * (1 - s2) + cx * c2 + nx * nd - ux, fy = vy * (1 - s2) + cy * c2 + ny * nd - uy, fz = vz * (1 - s2) + cz * c2 + nz * nd - uz; const fl = sqrt(fx * fx + fy * fy + fz * fz) || 1; fx /= fl; fy /= fl; fz /= fl; gx /= gl; gy /= gl; gz /= gl;
   QT[0] = fy * gz - fz * gy; QT[1] = fz * gx - fx * gz; QT[2] = fx * gy - fy * gx; QT[3] = 1 + fx * gx + fy * gy + fz * gz; norm(QT);
   qmul(QT, QU, Q0); norm(Q0); qmul(QB, QK, Q1); qmul(QT, Q1, Q2); norm(Q2);   // Q0 = the thigh, Q2 = the shin (world)
   setR(rig, F.u, norm(qmul(qconj(QP, Q3), Q0, Q1))); setR(rig, F.k, norm(qmul(qconj(Q0, Q3), Q2, Q1))); setR(rig, F.f, norm(qmul(qconj(Q2, Q3), QF, Q1)));
@@ -168,7 +168,7 @@ export function carryWeapon(ch) {
   const D = CARRY, bd = bx * ax + by * ay + bz * az, dd = D.x * ax + D.y * ay + D.z * az;   // both seen along the forearm: the roll between them
   const px = bx - ax * bd, py = by - ay * bd, pz = bz - az * bd, qx = D.x - ax * dd, qy = D.y - ay * dd, qz = D.z - az * dd, c = px * qx + py * qy + pz * qz, sn = ax * (py * qz - pz * qy) + ay * (pz * qx - px * qz) + az * (px * qy - py * qx);
   let roll = Math.atan2(sn, c) * w; if (ch._cr === undefined) ch._cr = 0.001; const r0 = ch._cr; if (roll - r0 > 3.2) roll -= 6.2832; else if (roll - r0 < -3.2) roll += 6.2832; ch._cr = roll; { const q = hyp3(qx, qy, qz) * 1.6; roll = clamp(roll, -2.8, 2.8) * (q < 1 ? q : 1); }   // (a weapon wanted along the forearm has no roll)
-  { const a = roll * 0.25, k = Math.sin(a); QB[0] = ax * k; QB[1] = ay * k; QB[2] = az * k; QB[3] = Math.cos(a); turnBone(rig, jf, QB); rig.poseW(); turnBone(rig, jh, QB); rig.poseW(); }
+  { const a = roll * 0.25, k = Math.sin(a); QB[0] = ax * k; QB[1] = ay * k; QB[2] = az * k; QB[3] = Math.cos(a); turnBone(rig, jf, QB); rig.poseNode(jf); rig.poseNode(jh); turnBone(rig, jh, QB); rig.poseNode(jh); }
   // what is left (CARRY.wrist at most): the wrist
   bx = W[h] * g[4] + W[h + 4] * g[5] + W[h + 8] * g[6]; by = W[h + 1] * g[4] + W[h + 5] * g[5] + W[h + 9] * g[6]; bz = W[h + 2] * g[4] + W[h + 6] * g[5] + W[h + 10] * g[6]; { const l = hyp3(bx, by, bz) || 1; bx /= l; by /= l; bz /= l; }
   let nx = by * D.z - bz * D.y, ny = bz * D.x - bx * D.z, nz = bx * D.y - by * D.x; const nl = hyp3(nx, ny, nz); if (nl < 1e-3) return; nx /= nl; ny /= nl; nz /= nl;

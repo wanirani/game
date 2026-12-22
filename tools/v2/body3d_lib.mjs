@@ -51,7 +51,7 @@ export function heroRun(X, asset, id, o = {}) {
       if (def.hold) for (const e of sim.enemies) { e.cd = 99; e.x = def.spawns[0].x; e.z = def.spawns[0].z; e.hp = e.hpMax; if (e.state === 'attack') e.state = 'chase'; }
       sim.update(DT, inp); sim.stop = 0;
       if (def.hurtAt === R.tick) { h.hurtT = X.TUNE.hurtT; h.vx = -180; h.vz = 0; h.anim = 'hurt'; h.animT = 0; h.heavyHurt = false; }
-      const a0 = Math.atan2(ch.dz, ch.dx); X.driveHero(ch, h, DT, X.TUNE, sim.w); sceneTurn(tn, ch, h, a0, DT); R.tick++; return true;
+      const a0 = Math.atan2(ch.dz, ch.dx); X.driveHero(ch, h, DT, X.TUNE, sim); sceneTurn(tn, ch, h, a0, DT); R.tick++; return true;
     } };
   return R;
 }

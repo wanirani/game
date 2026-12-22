@@ -75,7 +75,7 @@ export class Sim {
     const h = {
       x: sx, z: sz, y: sy, vx: 0, vz: 0, vy: 0, r: 14, h: 92, facing: 1, dirX: 1, dirZ: 0, onGround: true, coyote: 0,
       hp: T.heroHp, hpMax: T.heroHp, ifr: 0, hurtT: 0, dead: false, deadT: 0, flash: 0,
-      dashT: 0, rollCd: 0, dashCd: 0, dvx: 0, dvz: 0, roll: { t: 0, dur: T.rollT, dx: 1, dz: 0, v0: 0 }, sweepWin: 0, sweepQ: false, rollN: 0, rollNT: 0, dodged: false, heavyHurt: false,
+      dashT: 0, rollCd: 0, dashCd: 0, dvx: 0, dvz: 0, roll: { t: 0, dur: T.rollT, dx: 1, dz: 0, v0: 0 }, sweepWin: 0, sweepQ: false, rollN: 0, rollNT: 0, rollB: false, rollI: 0, dodged: false, heavyHurt: false,
       guard: false, guardT: 0, guardTap: 0, parryT: 0, parryCd: 0, parryOk: 0, blockT: 0,
       move: null, moveT: 0, combo: 0, hitIds: new Set(), assist: null, queued: 0, bufD: 0, bufDX: 0, bufDZ: 0, bufJ: 0, bufS: 0, bufSH: 0, swung: false, stepDist: 0, airAtk: false, plungeLand: null, plungeEta: 1,
       lock: null, lockT: 0, lockHold: 0, lockX: 0, lockY: 0, lockZ: 0, cutOn: 0,
@@ -255,17 +255,19 @@ export class Sim {
       } else if (!canGuard && h.guard) h.guard = false;
       if (h.guard) h.guardT += dt;
       // 공격: 연타 3 · 공중 내려베기 · 구른 직후 훑기
-      if (pAttack && h.dashT > 0) { h.sweepQ = true; h.queued = 0; }   // 구르는 중에(구르기와 같은 틱에도) 누른 공격 = 구른 뒤 훑기
+      if (pAttack && h.dashT > 0) { h.sweepQ = true; h.queued = 0; if (h.roll.t < 0.02) h.rollB = true; }   // 구르는 중에(구르기와 같은 틱에도) 누른 공격 = 구른 뒤 훑기
       else if (h.queued > 0) this._attackNow(h, ux, uz, moving);       // 들고 있는 공격 눌림: 지금 쓸 수 있으면 쓴다 (아니면 남은 시간 동안 더 들고 있는다)
       if (h.dashT > 0) {   // 구르는 중: 정해진 방향으로, 처음이 빠르고 끝이 느리게
         const R = h.roll; R.t += dt; h.dashT -= dt;
         const u = clamp(R.t / R.dur, 0, 1), v = R.v0 * (1 - 0.65 * u);
         h.vx = R.dx * v; h.vz = R.dz * v * 0.82;
         // MASH (WHIP, 2026-12-22, PLAY_API 1.1): ROLL AND ATTACK HAMMERED TOGETHER ARE A COMBO, NOT A ROW OF SWEEPS. The first attack out of a roll is the sweep, as ever. When the next roll with an
-        // attack follows it within T.rollChain and an enemy stands within reach, the attack is the combo's next hit - the second, then the third - and it comes out of the roll at T.rollCut of its
-        // length, on his feet again; what is left of the roll's untouchable time goes with the rest of the roll. No enemy in reach, or no sweep before: the whole roll and the sweep
-        if (h.sweepQ && h.onGround && h.dashT > 0 && h.rollN > 0 && this.time < h.rollNT && R.t >= R.dur * T.rollCut - 1e-9 && this._inReach(h)) {
-          const nx = COMBO[h.rollN]; h.dashT = 0; h.sweepQ = false; h.ifr = Math.min(h.ifr, 0.05); this._startMove(h, nx, ux, uz, moving); h.rollN = nx.n < 2 ? nx.n + 1 : 0; h.rollNT = this.time + T.rollChain;
+        // attack follows it within T.rollChain and an enemy stands within reach, the attack is the combo's next hit - the second, then the third. It comes out of the roll only while he is on his
+        // feet, never out of the tumble: pressed TOGETHER with the roll (h.rollB: the same tick or the next) it comes T.rollIn seconds in - he leans into it, a lunge and the hit; pressed later (a
+        // dodge under a hammering thumb must stay a dodge) from T.rollUp of its length on, when he is up again. What is left of the roll's
+        // untouchable time goes with the rest of the roll - not what he had before it (h.rollI: the time after a blow). No enemy in reach, a roll away from him, or no sweep before: the whole roll and the sweep
+        if (h.sweepQ && h.onGround && h.dashT > 0 && h.rollN > 0 && this.time < h.rollNT && ((h.rollB && R.t >= T.rollIn && R.t < T.rollIn + 0.03) || R.t >= R.dur * T.rollUp) && this._inReach(h)) {
+          const nx = COMBO[h.rollN]; h.dashT = 0; h.sweepQ = false; h.ifr = Math.min(h.ifr, Math.max(0, h.rollI - R.t)); this._startMove(h, nx, ux, uz, moving); h.rollN = nx.n < 2 ? nx.n + 1 : 0; h.rollNT = this.time + T.rollChain;
         } else if (h.dashT <= 0) {
           h.dashT = 0; h.sweepWin = T.rollSweep;
           if (h.sweepQ && h.onGround) { h.sweepQ = false; h.rollN = 1; h.rollNT = this.time + T.rollChain; this._startMove(h, MOVES.sweep, ux, uz, moving); }
@@ -604,10 +606,10 @@ export class Sim {
   /** 들고 있는 눌림을 모두 버린다. 장면이 영웅을 붙드는 동안(대화 · 건넘 · 일시정지 · 쓰러짐) 틱마다 부른다 — 그 전에 누른 것이 뒤늦게 나가면 안 된다 (ENGINE_API §12.3) */
   dropPresses() { const B = this._buf, h = this.hero; B.attack = B.dash = B.jump = B.lockNext = B.skill = B.bell = false; h.queued = 0; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0; h.bufJ = 0; h.bufS = 0; h.bufSH = 0; h.sweepQ = false; h.guardTap = 0; }
   _startRoll(h, ux, uz) {
-    const T = TUNE; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0;
+    const T = TUNE, both = h.queued > 0 && h.bufD > 0 && h.onGround; h.bufD = 0; h.bufDX = 0; h.bufDZ = 0;   // both (MASH): the attack pressed on the SAME tick as this roll is still carried (a later press of either forgets the other): the roll had to wait for a hit's window - the attack comes out of it like one pressed in it. It used to be lost
     { const R = h.roll; R.t = 0; R.dur = T.rollT; R.dx = ux; R.dz = uz; R.v0 = T.rollDist / (T.rollT * 0.675); }   // (한 객체를 다시 쓴다)
-    h.dashT = T.rollT; h.rollCd = T.rollCd; h.dvx = ux * h.roll.v0; h.dvz = uz * h.roll.v0 * 0.82; h.ifr = Math.max(h.ifr, T.rollIfr);
-    h.move = null; h.combo = 0; h.queued = 0; h.guard = false; h.guardTap = 0; h.parryOk = 0; h.blockT = 0; h.sweepQ = false; h.plungeLand = null;
+    h.dashT = T.rollT; h.rollCd = T.rollCd; h.dvx = ux * h.roll.v0; h.dvz = uz * h.roll.v0 * 0.82; h.rollI = h.ifr; h.ifr = Math.max(h.ifr, T.rollIfr);
+    h.move = null; h.combo = 0; h.queued = 0; h.guard = false; h.guardTap = 0; h.parryOk = 0; h.blockT = 0; h.sweepQ = both; h.rollB = both; h.plungeLand = null;
     this._face(h, ux, uz); if (h.vy < 0) h.vy = 0;
     this.emit('roll', ux, uz, h); this.hooks.sfx?.('dash'); this.hooks.spark?.(h.x, h.y + 6, h.z, 'dust');
   }

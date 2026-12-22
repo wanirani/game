@@ -195,7 +195,7 @@ function hitSlashLight(fx, x, y, z, dx, dz, pow) {
 function hitSlashHeavy(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, ang = (dx >= 0 ? 0.6 : PI - 0.6) + (rnd() - 0.5) * 0.4;
   back(fx, x, z); cut(fx, S.cutHf, x, y, z, ang); cut(fx, S.cutH, BH[0], y, BH[1], ang); cut(fx, S.cutL, BH[0], y, BH[1], ang + 1.25); P.emit(S.flashH, BH[0], y, BH[1], 0, 1, 0, 1, 0);
-  sparkDir(fx, S.spark, x, y, z, dx, dz, 0.35, 1.6 * pow); sparkDir(fx, S.chip, x, y, z, dx, dz, 0.2, 0.5 * pow);
+  sparkDir(fx, S.spark, x, y, z, dx, dz, 0.35, 0.6 * pow); sparkDir(fx, S.spark, BH[0], y, BH[1], dx, dz, 0.35, pow); sparkDir(fx, S.chip, BH[0], y, BH[1], dx, dz, 0.2, 0.5 * pow);   // (most of the sparks fly behind the body, a few in front of it at the contact point)
   bRing(fx, BH[0], y, BH[1], 78, 0.22, C.ringW);
   fx.light(x, y, z, 270, C.warm, 1.1, 0.16, 0, 0);
   feel(fx, 0.10, 8, 0.24, dx, dz); fx.sfx('hit.slash.heavy', x, y, z, 1);
@@ -238,7 +238,7 @@ function hitFinisher(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, gy = fx.groundY, ang = dx >= 0 ? 0.5 : PI - 0.5;
   back(fx, x, z); cut(fx, S.cutFf, x, y, z, ang); cut(fx, S.cutF, BH[0], y, BH[1], ang); cut(fx, S.cutH, BH[0], y, BH[1], ang + 1.3);
   P.emit(S.starBig, BH[0], y, BH[1], 0, 1, 0, 1, 0); P.emit(S.flashF, BH[0], y, BH[1], 0, 1, 0, 1, 0);
-  sparkDir(fx, S.spark, x, y, z, dx, dz, 0.4, 2.8 * pow); sparkDir(fx, S.chip, x, y, z, dx, dz, 0.4, 1.2 * pow); P.emit(S.puff, x, gy + 6, z, 0, 1, 0, 1.5, gy);
+  sparkDir(fx, S.spark, x, y, z, dx, dz, 0.4, 0.8 * pow); sparkDir(fx, S.spark, BH[0], y, BH[1], dx, dz, 0.4, 2 * pow); sparkDir(fx, S.chip, BH[0], y, BH[1], dx, dz, 0.4, 1.2 * pow); P.emit(S.puff, x, gy + 6, z, 0, 1, 0, 1.5, gy);
   bRing(fx, BH[0], y, BH[1], 150, 0.3, C.ringBig); gRing(fx, x, gy, z, 230, 0.5, C.ringBig); gRing(fx, x, gy, z, 140, 0.4, C.ringGold);
   crack(fx, x, gy, z, 120, 5, C.crackDk, 0); scorch(fx, x, gy, z, 90, 5, C.scorch, 0.4);
   fx.light(x, y, z, 460, C.warm, 1.6, 0.35, 0, 0);
@@ -856,8 +856,8 @@ function queenSweep(fx, x, y, z, dx, dz, pow) {
   const h = fx.rings.play(MG.sweep, x, y + 40, z, k, 1); fx.rings.sector(h, dx, dz, 1.8326);
   if (s) { s.a = 0; s.b = k; }
   sparkDir(fx, MG.voice, x + dx * 20, y + 96, z + dz * 20, dx, dz, 0.05, 1);
-  fx.quads.billboard(Q.GLOW, x + dx * 14, y + 104, z + dz * 14, 60, 0.3, MG.coldGlow, 0.6, 1.6, 0.02);
-  fx.light(x + dx * 60, y + 80, z + dz * 60, 520, MG.coldL, 1.3, 0.4, 0, 0);
+  back(fx, x, z); fx.quads.billboard(Q.GLOW, BH[0], y + 104, BH[1], 60, 0.3, MG.coldGlow, 0.6, 1.6, 0.02);   // (FX: behind her - she is seen against it)
+  fx.light(x + dx * 60, y + 80, z + dz * 60, 520, MG.coldL, 0.7, 0.4, 0, 0);
   feel(fx, 0, 0, 0.14, dx, dz); fx.sfx('magic.queen.sweep', x, y + 90, z, 1);
 }
 /** 비명: her voice stands from her mouth to the reach on the tick it hurts (the burst), then rings run out after it - cold, with the danger colour inside every one (it cannot be guarded). pow = the reach of the rules / 235 */

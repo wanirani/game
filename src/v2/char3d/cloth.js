@@ -23,21 +23,21 @@ export function clothStep(rig, cl, C) {
   for (let i = 0; i < cl.L.length; i++) {
     const b = cl.L[i], K = b.K, o = b.j * 16; if (i && b.chain) rig.poseNode(b.j);
     // the stick as the body alone would hold it: from its root (ax, ay, az) to (gx, gy, gz), model space
-    const ax = W[o + 12], ay = W[o + 13], az = W[o + 14], gx = W[o] * b.tx + W[o + 4] * b.ty + W[o + 8] * b.tz + ax, gy = W[o + 1] * b.tx + W[o + 5] * b.ty + W[o + 9] * b.tz + ay, gz = W[o + 2] * b.tx + W[o + 6] * b.ty + W[o + 10] * b.tz + az, len = hyp3(gx - ax, gy - ay, gz - az);
+    const ax = W[o + 12], ay = W[o + 13], az = W[o + 14], gx = W[o] * b.tx + W[o + 4] * b.ty + W[o + 8] * b.tz + ax, gy = W[o + 1] * b.tx + W[o + 5] * b.ty + W[o + 9] * b.tz + ay, gz = W[o + 2] * b.tx + W[o + 6] * b.ty + W[o + 10] * b.tz + az, len = Math.sqrt((gx - ax) * (gx - ax) + (gy - ay) * (gy - ay) + (gz - az) * (gz - az));
     const wx = C.x + (C.dx * gz - C.dz * gx) * s, wy = C.y + gy * s, wz = C.z + (C.dz * gz + C.dx * gx) * s;
     if (cl.fresh) { b.x = wx; b.y = wy; b.z = wz; b.vx = b.vy = b.vz = 0; }
     const x0 = b.x, y0 = b.y, z0 = b.z;
     if (dt > 0) {
-      const k = 1 - (1 - K.stiff) ** n, a = (1 - K.air) ** n; b.vx *= a; b.vy = b.vy * a - K.g * dt; b.vz *= a;
+      const k = n > 1.5 ? 1 - Math.pow(1 - K.stiff, n) : K.stiff * n, a = n > 1.5 ? Math.pow(1 - K.air, n) : 1 - K.air * n; b.vx *= a; b.vy = b.vy * a - K.g * dt; b.vz *= a;
       b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.x += (wx - b.x) * k; b.y += (wy - b.y) * k; b.z += (wz - b.z) * k;
     }
     // back into the body's space: the length, then the body's surface
-    let ex = (b.x - C.x) / s, ez = (b.z - C.z) / s, px = -C.dz * ex + C.dx * ez - ax, py = (b.y - C.y) / s - ay, pz = C.dx * ex + C.dz * ez - az, l = hyp3(px, py, pz) || 1; px *= len / l; py *= len / l; pz *= len / l;
+    let ex = (b.x - C.x) / s, ez = (b.z - C.z) / s, px = -C.dz * ex + C.dx * ez - ax, py = (b.y - C.y) / s - ay, pz = C.dx * ex + C.dz * ez - az, l = Math.sqrt(px * px + py * py + pz * pz) || 1; px *= len / l; py *= len / l; pz *= len / l;
     if (K.side < 0) { const c = cl.chest * 16; if (cl.chest >= 0) { const h = ay + py - W[c + 13], zb = W[c + 14] - K.gap + (h < 0 ? h * -0.05 : h * 0.12) - az; if (pz > zb && h < 0.2) pz = zb; } }
     else if (b.thigh >= 0) { const u = b.thigh * 16, q = b.knee * 16, h = W[u + 13] - W[q + 13], t = h > 0.05 ? (W[u + 13] - ay - py) / h : (ay + py < W[u + 13] ? 1 : 0), v = t < 0 ? 0 : t > 1 ? 1 : t, zf = W[u + 14] + (W[q + 14] - W[u + 14]) * v + K.gap - az; if (pz < zf) pz = zf; }
-    l = hyp3(px, py, pz) || 1; px *= len / l; py *= len / l; pz *= len / l;
+    l = Math.sqrt(px * px + py * py + pz * pz) || 1; px *= len / l; py *= len / l; pz *= len / l;
     { const mx = ax + px, mz = az + pz; b.x = C.x + (C.dx * mz - C.dz * mx) * s; b.y = C.y + (ay + py) * s; b.z = C.z + (C.dz * mz + C.dx * mx) * s; }
-    if (dt > 0) { b.vx = (b.x - x0) / dt; b.vy = (b.y - y0) / dt; b.vz = (b.z - z0) / dt; const v = hyp3(b.vx, b.vy, b.vz); if (v > 1500) { b.vx *= 1500 / v; b.vy *= 1500 / v; b.vz *= 1500 / v; } }
+    if (dt > 0) { b.vx = (b.x - x0) / dt; b.vy = (b.y - y0) / dt; b.vz = (b.z - z0) / dt; const v = Math.sqrt(b.vx * b.vx + b.vy * b.vy + b.vz * b.vz); if (v > 1500) { b.vx *= 1500 / v; b.vy *= 1500 / v; b.vz *= 1500 / v; } }
     // the bone onto the stick: the shortest turn, in the parent's frame
     const fx = (gx - ax) / len, fy = (gy - ay) / len, fz = (gz - az) / len; px /= len; py /= len; pz /= len;
     Q[0] = fy * pz - fz * py; Q[1] = fz * px - fx * pz; Q[2] = fx * py - fy * px; Q[3] = 1 + fx * px + fy * py + fz * pz; let q = Math.sqrt(Q[0] * Q[0] + Q[1] * Q[1] + Q[2] * Q[2] + Q[3] * Q[3]); if (q < 1e-3) continue; Q[0] /= q; Q[1] /= q; Q[2] /= q; Q[3] /= q;
@@ -48,7 +48,7 @@ export function clothStep(rig, cl, C) {
   cl.fresh = false;
 }
 function parentQuat(rig, n) {
-  const W = rig.world, k = n * 16, sx = 1 / hyp3(W[k], W[k + 1], W[k + 2]), sy = 1 / hyp3(W[k + 4], W[k + 5], W[k + 6]), sz = 1 / hyp3(W[k + 8], W[k + 9], W[k + 10]);
+  const W = rig.world, k = n * 16, sx = 1 / Math.sqrt(W[k] * W[k] + W[k + 1] * W[k + 1] + W[k + 2] * W[k + 2]), sy = 1 / Math.sqrt(W[k + 4] * W[k + 4] + W[k + 5] * W[k + 5] + W[k + 6] * W[k + 6]), sz = 1 / Math.sqrt(W[k + 8] * W[k + 8] + W[k + 9] * W[k + 9] + W[k + 10] * W[k + 10]);
   const a = W[k] * sx, b = W[k + 1] * sx, c = W[k + 2] * sx, d = W[k + 4] * sy, e = W[k + 5] * sy, f = W[k + 6] * sy, g = W[k + 8] * sz, h = W[k + 9] * sz, i = W[k + 10] * sz, t = a + e + i;
   if (t > 0) { const r = Math.sqrt(t + 1) * 2; P[3] = r / 4; P[0] = (f - h) / r; P[1] = (g - c) / r; P[2] = (b - d) / r; }
   else if (a > e && a > i) { const r = Math.sqrt(1 + a - e - i) * 2; P[3] = (f - h) / r; P[0] = r / 4; P[1] = (d + b) / r; P[2] = (g + c) / r; }

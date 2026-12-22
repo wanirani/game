@@ -128,7 +128,7 @@ const SEQ = {
   c3_side: { ev: [...TAP(2), ...TAP(13), ...TAP(26)], at: [[-10, 100]], move: 'c3', n: 100, from: 2, after: 9, note: 'nobody in front: the first two hits cut the air, the third only reaches the one beside and behind' },
   c3_three: { ev: [...TAP(2), ...TAP(13), ...TAP(26)], at: [[84, 0], [6, 92], [-30, -88]], move: 'c3', n: 100, from: 2, after: 9, note: 'front, right and left-behind in one third hit' },
   sweep: { ev: [...TAP(2, 'roll'), ...TAP(12)], stick: [1, 0, 30], at: [[250, 0]], move: 'sweep', n: 90, after: 7 },
-  rollhit: { ev: [...TAP(2, 'roll'), ...TAP(2), ...TAP(40, 'roll'), ...TAP(40)], stick: [1, 0, 52], at: [[250, 0]], move: 'c2', n: 110, abs: 40, after: 2, note: 'MASH 12-22: roll + attack twice - the second roll is cut half way by the second hit of the combo' },
+  rollhit: { ev: [...TAP(2, 'roll'), ...TAP(2), ...TAP(40, 'roll'), ...TAP(40)], stick: [1, 0, 46], at: [[285, 0]], move: 'c2', n: 110, abs: 40, after: 2, note: 'MASH 12-22: roll + attack twice - the second roll is cut half way by the second hit of the combo' },
   sweep_side: { ev: [...TAP(2, 'roll'), ...TAP(12)], stick: [1, 0, 30], at: [[178, -96]], move: 'sweep', n: 90, after: 7, note: 'the only target stands to the left of where the roll ends' },
   whip: { ev: [[2, 'down', 'attack'], [52, 'up', 'attack']], at: [[170, 0]], move: 'whip', n: 110, after: 5 },
   pull: { ev: [[2, 'down', 'attack'], [52, 'up', 'attack']], at: [[170, 0]], move: 'pull', n: 130, after: 19 },

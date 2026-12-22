@@ -297,25 +297,29 @@ const FT = {
   roll: FEET({ lock: 0 }), dead: FEET({ lock: 0 }), air: FEET({ lock: -1 }),
 };
 const FT_OF = { idle: 'idle', run: 'run', walk: 'walk', turn: 'turn', attack: 'attack', guard: 'guard', block: 'guard', parry: 'guard', land: 'land', hurt: 'hurt', roll: 'roll', jump: 'air', fall: 'air', hook: 'air' };
-const floorAt = (w, h, x, z) => { const g = w.ground(x, z, h.y + 18); return g > h.y - 20 && g < h.y + 19 ? g : h.y; };
+const FL = { x: 0.5, z: 0.5, y: 0.5 };
+/** 발밑의 바닥 (FL.x, FL.z → FL.y): 몸이 선 높이에서 한 턱(18–20px) 안쪽만, 아니면 몸의 높이. w = 규칙(Sim — 상자를 만들지 않는 물음) 또는 { ground(x, z, y) } */
+function floorAt(w, h) { let g; if (w._gq) { w.qx = FL.x; w.qz = FL.z; w.qy = h.y + 18; w._gq(); g = w.g; } else g = w.ground(FL.x, FL.z, h.y + 18); FL.y = g > h.y - 20 && g < h.y + 19 ? g : h.y; }
 function heroBody(ch, h, S, st, dt, T, w) {
   const air = !h.onGround && st !== 'roll' && !h.dead, F = h.dead ? FT.dead : air ? FT.air : FT[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
-  if (S.b === undefined) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, move: null };
+  if (S.b === undefined) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null };
   const b = S.b, k = Math.min(1, dt * 13);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k;
   // 무게: 빨라지면 앞으로, 멈추면 뒤로 기울었다가 돌아온다 (발은 그 자리) — 속도가 바뀐 만큼 밀리는 용수철
-  const v = h.vx * ch.dx + h.vz * ch.dz, dv = b.v === undefined || air || st === 'roll' || st === 'hurt' || h.dead ? 0 : clamp(v - b.v, -80, 80); b.v = v;
-  if (dt > 0) { b.leanV += dv * (T.leanKick ?? 0.62); b.leanV += (-b.lean * 340 - b.leanV * 23) * dt; b.lean += b.leanV * dt; b.lean = clamp(b.lean, -14, 12); }
+  const v = h.vx * ch.dx + h.vz * ch.dz; let dv = air || st === 'roll' || st === 'hurt' || h.dead ? 0 : v - b.v; dv = dv > 80 ? 80 : dv < -80 ? -80 : dv; b.v = v;
+  if (dt > 0) { b.leanV += dv * (T.leanKick ?? 0.62); b.leanV += (-b.lean * 340 - b.leanV * 23) * dt; const ln = b.lean + b.leanV * dt; b.lean = ln < -14 ? -14 : ln > 12 ? 12 : ln; }
   b.br = (b.br + dt * (st === 'idle' ? 1.75 : 2.6)) % 6.2832; const breath = Math.sin(b.br) * (st === 'idle' ? 0.9 : 0);
   if (Math.abs(b.back + breath) > 0.05) { PB.deg = b.back * 0.6 + breath * 0.3; pitchBoneS(ch.rig, 'spine', 0); PB.deg = b.back * 0.4 + breath; pitchBoneS(ch.rig, 'spine2', 0); PB.deg = -b.back * 0.55 - breath * 1.1; pitchBoneS(ch.rig, 'neck', 0); }
   // 내딛기: 공격이 몸을 앞으로 옮기는 동안 앞발은 들어 옮기고 뒷발은 디딘 자리에 남아 민다
   if (st === 'attack' && h.move && h.move.step && h.move.kind !== 'plunge' && (h.stepDist ?? 0) > 6) { if (b.move !== h.move || h.moveT < b.mt) { b.move = h.move; stepFoot(ch, 0, h.move.step[1] - h.move.step[0] + 0.03); } b.mt = h.moveT; } else b.move = null;
-  A.stretch = 1; A.drag = 0; A.lock = F.lock; A.max = (st === 'attack' && h.move && h.move.clip === 'atk3' ? 24.5 : F.max) * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; { const tu = st === 'turn' && (h.pivotV ?? 275) > 150 ? 1 : 0; b.pv += (tu - b.pv) * Math.min(1, dt * 26); } A.pitch = b.lean; A.yaw = 0; A.shiftZ = 0; A.shiftY = -0.055 * b.pv; A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
+  A.stretch = 1; A.drag = 0; A.lock = F.lock; A.max = (st === 'attack' && h.move && h.move.clip === 'atk3' ? 24.5 : F.max) * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; { const tu = st === 'turn' && (h.pivotV ?? 275) > 150 ? 1 : 0; b.pv += (tu - b.pv) * Math.min(1, dt * 26); if (b.pv < 1e-4) b.pv = 0; } A.pitch = b.lean; A.yaw = 0; A.shiftZ = 0; A.shiftY = -0.055 * b.pv; A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
   // 층계 · 턱: 발마다 그 발밑의 바닥에 놓는다 (장면은 몸을 부드럽게 올려 그린다: ch.footY = 그림의 발바닥 높이)
   const y0 = ch.footY !== undefined && Math.abs(ch.footY - h.y) < 40 ? ch.footY : h.y;
   if (w && h.onGround && F.lock > 0) {
-    const s = ch.scale, gl = floorAt(w, h, h.x + (ch.dx * B.L.tz - ch.dz * B.L.tx) * s, h.z + (ch.dz * B.L.tz + ch.dx * B.L.tx) * s), gr = floorAt(w, h, h.x + (ch.dx * B.R.tz - ch.dz * B.R.tx) * s, h.z + (ch.dz * B.R.tz + ch.dx * B.R.tx) * s), q = Math.min(1, dt * 24);
+    const s = ch.scale, q = Math.min(1, dt * 24); FL.x = h.x + (ch.dx * B.L.tz - ch.dz * B.L.tx) * s; FL.z = h.z + (ch.dz * B.L.tz + ch.dx * B.L.tx) * s; floorAt(w, h); const gl = FL.y;
+    FL.x = h.x + (ch.dx * B.R.tz - ch.dz * B.R.tx) * s; FL.z = h.z + (ch.dz * B.R.tz + ch.dx * B.R.tx) * s; floorAt(w, h); const gr = FL.y;
     b.gl += ((gl - y0) / s - b.gl) * q; b.gr += ((gr - y0) / s - b.gr) * q; } else { b.gl *= 0.7; b.gr *= 0.7; }
+  if (b.gl * b.gl < 1e-10) b.gl = 0; if (b.gr * b.gr < 1e-10) b.gr = 0;
   A.gL = Math.abs(b.gl) > 0.003 ? b.gl : 0; A.gR = Math.abs(b.gr) > 0.003 ? b.gr : 0;
   B.soft = 26.5; BP.x = h.x; BP.y = h.y; BP.z = h.z; BP.dt = dt; bodyStep(ch);
 }
@@ -391,7 +395,7 @@ function actorBody(ch, e, S, D, atk, dt) {
   // 디디는 순간: 무게가 내려앉고(갑주 · 주검) 뼈가 흔들린다(해골)
   const L = B.L.on, R = B.R.on, hit = walk && ((L && !b.onL) || (R && !b.onR)); b.onL = L; b.onR = R;
   if (hit) { b.dropV -= V.drop * 26; b.ratV += V.rattle * (L ? 24 : -24); } if (e.anim === 'hurt' && e.animT < dt * 1.5) b.ratV += V.rattle * 60;
-  if (dt > 0) { const h = dt > 0.034 ? 0.034 : dt; b.dropV += (-b.drop * 260 - b.dropV * 20) * h; b.drop += b.dropV * h; b.ratV += (-b.rat * 1500 - b.ratV * 13) * h; b.rat += b.ratV * h; b.rat = clamp(b.rat, -7, 7); }
+  if (dt > 0) { const h = dt > 0.034 ? 0.034 : dt; b.dropV += (-b.drop * 260 - b.dropV * 20) * h; b.drop += b.dropV * h; b.ratV += (-b.rat * 1500 - b.ratV * 13) * h; const rt = b.rat + b.ratV * h; b.rat = rt < -7 ? -7 : rt > 7 ? 7 : rt; }
   if (Math.abs(b.yaw) > 0.5) { PB.deg = -b.yaw; pitchBoneS(rig, 'spine', 1); }
   if (!down) { if (Math.abs(b.back) > 0.05) { PB.deg = b.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = b.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -b.back * 0.6; pitchBoneS(rig, 'neck', 0); }
     if (Math.abs(b.rat) > 0.05) { PB.deg = b.rat * 0.5; pitchBoneS(rig, 'spine2', 2); PB.deg = -b.rat; pitchBoneS(rig, 'head', 2); PB.deg = b.rat * 1.3; pitchBoneS(rig, 'armL', 0); } }
