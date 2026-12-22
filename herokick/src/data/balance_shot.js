@@ -253,7 +253,7 @@ export const BALANCE_SHOT = {
     read: { tap: 0, half: 0, full: 0.3, perfect: 0.6, over: 0 },
     // 공중 슛의 읽기: 종류 shot.kind → 타이밍 등급(perfect · ok · sloppy)별 같은 비율. 오버헤드만 — 등을 돌린 채 차는 공은 정확히 맞을수록 늦게 읽힌다.
     readAir: { overhead: { perfect: 0.5, ok: 0.3, sloppy: 0 } },
-    // PLAY3 2.4: jitterTicks = 반응 시간의 흔들림 ±틱, standTicks = 다이빙 전에 두 발로 버티는 틱,
+    // PLAY3 2.4: jitterTicks = 반응 시간의 흔들림 ±틱, standTicks = 찬 뒤 이 틱 안에 다이빙 없이 서 있는 골키퍼는 몸에 거의 닿는 공만 막는다,
     // aiOnly = 두 팀 모두 사람이 없을 때 read 대신 쓰는 읽기 늦춤 (단계별 비율)
     // 헤딩의 읽기 늦춤 readAir.header { perfect .25, ok .15, sloppy .1 } 는 넣지 않았다: keeper.shotOnGoal 이 readAir[종류] 를 그대로 읽어
     // 넣는 순간 규칙이 바뀐다 — 헤딩 규칙을 만드는 SIM-2 가 함께 넣는다.

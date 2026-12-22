@@ -80,13 +80,21 @@ export function settingsDiff(stored, current) {
 
 // ── 칸 요약 (13.2) ────────────────────────────────────────────────────────────
 
-/** 커리어 문서 → 칸 요약 { rev, updatedAt, name, club, tier, season, round, lv, playMin } */
+/** 커리어 문서 → 칸 요약 { rev, updatedAt, name, club, tier, season, round, lv, playMin, look, h, w }. 칸 화면은 이것만으로 그린다 */
 export function slotSummary(doc) {
   const at = (o, k) => (isObj(o) && o[k] != null ? o[k] : null);
   return {
     rev: doc.rev, updatedAt: doc.updatedAt, name: at(doc.me, 'name'), club: at(doc.club, 'id'), tier: at(doc.club, 'tier'),
     season: at(doc.season, 'n'), round: at(doc.season, 'round'), lv: at(doc.me, 'lv'), playMin: Math.round(doc.playMin || 0),
+    look: isObj(doc.me) && isObj(doc.me.look) ? { ...doc.me.look } : null, h: at(doc.me, 'h'), w: at(doc.me, 'w'),
   };
+}
+
+/** 칸을 그리기에 모자람이 없는 요약인가. 아니면(없음 · 옛 모양 · 엉뚱한 것) 커리어 문서를 직접 본다 */
+export function goodSummary(s) {
+  return isObj(s) && typeof s.name === 'string' && s.name !== '' && typeof s.club === 'string'
+    && ['rev', 'tier', 'season', 'round', 'lv', 'playMin', 'h', 'w'].every((k) => Number.isInteger(s[k]))
+    && isObj(s.look) && Object.values(s.look).every((v) => Number.isInteger(v));
 }
 
 /** 고르기 대화 상자의 한 줄 (13.4 의 5 · 10). 커리어는 칸 요약, 나머지는 rev 와 때만 */

@@ -253,12 +253,12 @@ async function play(ui, env, at, then = null) {
 export async function runCareer(ui, { seed = null } = {}) {
   const env = await open(ui);
   for (;;) {
-    const seen = await env.store.survey();                    // 칸은 문서를 직접 보고 그린다: 요약이 사라졌어도 선수는 그대로 있다
+    const seen = await env.store.survey({ quick: true });     // 온전한 요약이 있으면 그것으로, 없거나 이상하면 문서를 직접 보고 그린다: 요약이 사라졌어도 선수는 그대로 있다
     const slots = {}, looks = {}, bad = {};
     for (const n of [1, 2, 3]) {
-      const { sum, doc, err } = seen[n];
+      const { sum, err } = seen[n];
       slots[n] = sum;
-      if (doc && doc.me && doc.me.look) looks[n] = { look: doc.me.look, h: doc.me.h, w: doc.me.w };
+      if (sum && sum.look) looks[n] = { look: sum.look, h: sum.h, w: sum.w };
       if (!sum && err) bad[n] = err;
     }
     const first = [1, 2, 3].find((n) => slots[n] || bad[n]) || 1;

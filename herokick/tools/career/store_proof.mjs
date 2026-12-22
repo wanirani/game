@@ -100,7 +100,7 @@ function career(round = 4, extra = {}) {
   }
   return {
     seed: 482913377, rng: { gen: 91822, sim: 7731, shop: 5120, offer: 311, news: 87 }, playMin: 133.4,
-    me: { name: '한결', nameEn: 'HANGYEOL', no: 10, nation: 'kor', role: 'FW', lv: 14, attr: [61, 30, 48, 66, 58, 41, 33, 55, 37, 22, 40, 10, 39] },
+    me: { name: '한결', nameEn: 'HANGYEOL', no: 10, nation: 'kor', role: 'FW', h: 178, w: 72, look: { skin: 2, face: 0, hair: 1, hairCol: 0, beard: 0, boots: 0 }, lv: 14, attr: [61, 30, 48, 66, 58, 41, 33, 55, 37, 22, 40, 10, 39] },
     club: { id: 'kr4_jinju', tier: 2 }, season: { n: 3, round, tries: 0, my: { rateSum: 29.6 }, tables }, leagues,
     news: Array.from({ length: 60 }, (_, i) => ({ fmt: 'N1', tpl: i % 7, s: 2, slots: { from: 'kr6_mangwon', club: 'kr5_mapo', stat: `${i}경기 6골`, line: '골목에서 자란 공격수가 새 유니폼을 입었다.' } })),
     history: [{ s: 1, club: 'kr6_mangwon', tier: 0, rank: 2, m: 7, g: 6, a: 3, rate: 7.2 }], ...extra,
@@ -574,6 +574,23 @@ const parts = {
         if (name === '잘렸을 때') check(`lost(${kind}): 깨진 profile 은 원본을 남기고 다시 만든다`, G.box.linked.ok && G.box.linked.repaired && x.raw('profile.broken') && !faultOf('profile', kind === 'db' ? JSON.parse(JSON.parse(x.raw('profile')).json) : JSON.parse(x.raw('profile')).doc), JSON.stringify(G.box.linked));
         if (name === '잘렸을 때' && kind === 'local') check('lost(local): 설정과 기록은 save.js 에서 돌아온다', (await G.store.read('profile')).doc.records.wins === 6);
       }
+      // 칸 화면(13.2): 요약이 온전하면 커리어 문서를 읽지 않는다. 빈 칸과 모자란 요약만 문서로 확인한다
+      const q = await make();
+      const Q = await q.again();
+      const quick = await Q.store.survey({ quick: true });
+      check(`lost(${kind}): 온전한 요약이면 문서를 읽지 않고 얼굴까지 그린다`, quick[1].sum.name === '한결' && quick[1].sum.look && quick[1].sum.h === 178 && !quick[1].doc && !quick[3].doc && Q.store.state('career.1').state === 'unread' && Q.store.state('career.3').state === 'unread' && Q.store.state('career.2').state === 'ready' && !quick[2].sum && !quick[2].err, JSON.stringify(quick[1].sum));
+      const old = await make();
+      { const v = JSON.parse(old.raw('profile')); const d = kind === 'db' ? JSON.parse(v.json) : v.doc; delete d.slots[1].look; const e = seal('profile', d, 1, d.rev, d.updatedAt); old.put('profile', JSON.stringify(kind === 'db' ? { ...v, json: JSON.stringify(e) } : { v: 1, doc: e })); }
+      const O = await old.again();
+      const part = await O.store.survey({ quick: true });
+      check(`lost(${kind}): 얼굴이 없는 옛 요약은 문서로 확인하고 다시 적는다`, part[1].doc && part[1].sum.look && !part[3].doc && O.store.slots()[1].look, JSON.stringify(O.store.slots()[1]));
+      const gone = await make();
+      gone.put('career.1', null); gone.put('career.1.bak', null);
+      const Z = await gone.again();
+      const z1 = (await Z.store.survey({ quick: true }))[1].sum;
+      const zr = await Z.store.read('career.1');
+      const z2 = await Z.store.survey({ quick: true });
+      check(`lost(${kind}): 요약만 남은 칸은 여는 순간 빈 칸이 된다`, z1 && zr.ok && !zr.doc && !z2[1].sum && !z2[1].err);
       const x = await make();
       x.cut('career.1', 400); x.put('career.1.bak', null); x.put('profile', null);
       const seen = await (await x.again()).store.survey();

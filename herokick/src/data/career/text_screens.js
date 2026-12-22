@@ -25,7 +25,7 @@ export const TEXT_SCREENS = {
 
   // 경기 전 · 뒤
   'career.pre.picked': '선택', 'career.pre.hard': '도전', 'career.pre.mission.pick': '미션 바꾸기', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
-  'career.post.grow': '성장', 'career.post.first': '첫 순위', 'career.post.apLeft': '쓰지 않은 포인트가 {n}개 있습니다',
+  'career.post.grow': '성장', 'career.post.train': '훈련', 'career.post.train.bar': '막대가 차면 +1', 'career.post.first': '첫 순위', 'career.post.apLeft': '쓰지 않은 포인트가 {n}개 있습니다',
 
   // 순위표
   'career.table.rank': '순위', 'career.table.club': '팀', 'career.table.p': '경기', 'career.table.w': '승', 'career.table.d': '무', 'career.table.l': '패', 'career.table.gd': '득실', 'career.table.pts': '승점',

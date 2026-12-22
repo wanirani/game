@@ -67,6 +67,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       const gain = el('span', 'cr-xp-gain', xpRow, t('career.post.xp', { n: 0 }));
       const lvUp = el('div', 'cr-lvup cr-hold', M);
       const tr = el('div', 'cr-post-train cr-hold', M);
+      if (r.train.length) { const cap = el('div', 'cr-train-cap', tr); el('b', null, cap, t('career.post.train')); el('span', null, cap, t('career.post.train.bar')); }
       for (const x of r.train) {
         const c = el('div', 'cr-gain' + (x.up ? ' cr-gain-up' : ''), tr);
         el('span', 'cr-gain-n', c, attrName(x.attr));

@@ -501,10 +501,18 @@ const PARTS = {
     await r.until('title', 60); await r.key('Enter'); await r.until('menu', 60); await r.key('Enter'); await r.until('career_slots'); await r.key('Enter');
     await r.until('career_create'); await r.focus('own'); await r.key('Enter'); await r.wait(400);
     await r.look('nation'); for (let i = 0; i < 6; i++) { await r.key('Tab'); await r.wait(60); await r.look('nation' + i); }
-    await r.key('ArrowDown'); await r.key('Enter'); await r.wait(400);
+    await r.key('ArrowDown'); await r.focus('n.kor'); await r.key('Enter'); await r.wait(400);
     // 이름
-    await r.pg.evaluate(() => window.__cr.ui.cur.el.querySelector('input').focus());
-    await r.pg.keyboard.type('김하늘별빛'); await r.key('Enter'); await r.wait(200); await r.look('name');
+    const given = await r.pg.evaluate(() => [...window.__cr.ui.cur.el.querySelectorAll('input')].map((x) => x.value));
+    ok(`${r.tag}: 이름 칸은 비어 있지 않고 초점이 이름에 있다`, /^[가-힣]{2,5}$/.test(given[0]) && /^[A-Z]+$/.test(given[1]) && (await r.focused()) === 'name', given.join(' '));
+    await r.key('Enter'); await r.wait(100); await r.pg.keyboard.type('김하늘별빛'); await r.key('Enter'); await r.wait(200); await r.look('name');
+    // 등 번호: 길게 누르면 10씩 (자판은 되풀이 입력, 단추는 누르고 있기)
+    await r.focus('no'); const no = () => r.pg.evaluate(() => Number(window.__cr.ui.cur.el.querySelector('.cr-numpick-v').textContent));
+    const n0 = await no(); await r.pg.keyboard.down('ArrowRight'); for (let i = 0; i < 90 && (await no()) < 70; i++) { await r.wait(30); await r.pg.keyboard.down('ArrowRight'); } await r.pg.keyboard.up('ArrowRight'); const n1 = await no();
+    const box = await r.pg.evaluate(() => { const b = window.__cr.ui.cur.el.querySelector('.cr-numpick .cr-stat-minus').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+    await r.pg.mouse.move(...box); await r.pg.mouse.down(); await r.wait(1700); await r.pg.mouse.up(); await r.wait(80); const n2 = await no();
+    await r.pg.mouse.click(...box); const n3 = await no(); await r.wait(200); await r.look('name.no');
+    ok(`${r.tag}: 등 번호는 길게 누르면 10씩 가고, 한 번 누르면 하나씩 간다`, n0 < 12 && n1 >= 70 && n1 <= 99 && n2 <= n1 - 20 && n3 === (n2 === 1 ? 99 : n2 - 1), `${n0} → ${n1} → ${n2} → ${n3}`);
     const n = await r.pg.evaluate(() => [...window.__cr.ui.cur.el.querySelectorAll('input')].map((x) => x.value));
     await r.focus('next'); await r.key('Enter'); await r.wait(400);
     // 포지션과 주발
@@ -672,6 +680,8 @@ const PARTS = {
     await r.key('Enter'); await r.until('career_prematch', 600); await shot('05_prematch_region');
     await r.key('Escape'); await r.until('career_hub', 500); await shot('07_hub_region'); await r.key('KeyE'); await r.until('career_player', 400);
     await r.focus('name'); await r.key('Enter'); await r.until('career_create', 500); await shot('08_player_rename');
+    // 저장 칸으로 돌아와 선수가 있는 칸
+    await r.key('Escape'); await r.until('career_player', 400); await r.key('Escape'); await r.until('career_hub', 400); await r.key('Escape'); await r.until('career_slots', 500); await shot('01_slots_player');
     ok(`${r.tag}: 열 화면을 찍었다`, ['slots', 'create', 'sign', 'news', 'prematch', 'post', 'hub', 'player', 'league', 'season_end'].every((n) => r.screens.has('career_' + n)), OUT);
     await r.done();
   },

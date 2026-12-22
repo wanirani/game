@@ -156,6 +156,7 @@
 .cr-field-back .cr-field-input { font-family: var(--font-title); letter-spacing: 0.06em; }
 .cr-numpick { display: flex; align-items: center; gap: var(--s14); }
 .cr-numpick .cr-stat-btn { width: var(--s46); height: var(--s40); }
+.cr-numpick-tip { font-size: var(--f17); opacity: 0.8; }
 .cr-numpick-v { min-width: 1.6em; text-align: center; font-family: var(--font-title); font-weight: 400; font-size: var(--s40); line-height: 1; }
 
 /* ── 저장 칸 ── */
@@ -419,6 +420,8 @@
 .cr-lvup { display: flex; align-items: center; justify-content: center; gap: var(--s16); padding: var(--s6) 0; background: linear-gradient(90deg, transparent, var(--kit-yellow) 18% 82%, transparent); font-size: var(--s20); }
 .cr-lvup b { font-family: var(--font-title); font-weight: 400; font-size: var(--s28); }
 .cr-post-train { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; gap: var(--s8); align-content: center; }
+.cr-train-cap { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; font-size: var(--s19); }
+.cr-train-cap span { font-size: var(--f17); opacity: 0.8; }
 .cr-gain { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--s4) var(--s8); padding: var(--s8) var(--s12); background: var(--kit-tint); font-size: var(--s19); }
 .cr-gain-v { font-family: var(--font-title); font-weight: 400; font-size: var(--s26); line-height: 1; }
 .cr-gain .cr-meter { grid-column: 1 / -1; }

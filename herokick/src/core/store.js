@@ -7,7 +7,7 @@
 //   store.writeSeason(id, doc)                  '.bak' 먼저, 그다음 본문 (첫 서명 · 세 경기마다 · 시즌 넘김)
 //   store.resolve(id, 'mine'|'theirs')          충돌 · 고르기 대화 상자의 답
 //   store.keepLocal(id)                         읽기 실패 대화 상자의 '이 기기에만 저장'
-//   store.survey()                              커리어 칸 셋을 문서에서 직접 본다 → { 1: { sum, doc, err }, … } (칸 요약이 없거나 깨졌어도)
+//   store.survey({ quick })                     커리어 칸 셋 → { 1: { sum, doc, err }, … }. 문서를 직접 본다. quick = 칸 요약이 온전한 칸은 요약만 쓴다
 //   store.remove · list · slots · exportText · importText · on('status', fn) · hold · flush · idle · migrateFrom(save)
 //
 // 규칙 (13.4): 읽기 전에는 쓰지 않는다. 문서마다 한 번에 한 쓰기, 기다리는 것은 마지막 하나. 쓰기 전에 저장된 것을 다시 읽어
@@ -22,7 +22,7 @@
 import { SAVE_PREFIX } from './save.js';
 import { hashSeed } from './rng.js';
 import { DOC_IDS, isDocId, kindOf, isObj, plain, canonical, seal, faultOf, encodeText, decodeText } from './store_code.js';
-import { SCHEMA, EMPTY_SLOTS, migrateDoc, profileFromSave, cupFromSave, slotSummary, briefOf } from './store_migrate.js';
+import { SCHEMA, EMPTY_SLOTS, migrateDoc, profileFromSave, cupFromSave, slotSummary, goodSummary, briefOf } from './store_migrate.js';
 
 const READ_MS = 8000;
 const SOON_MS = 400;
@@ -391,13 +391,15 @@ export async function openStore(opts = {}) {
   }
 
   /**
-   * 칸 고르기 화면이 쓰는 것: 세 커리어 문서를 모두 읽는다. profile 의 요약은 문서를 못 읽을 때만 쓴다 — 요약이 사라졌다고 선수가 사라진 것으로 보이면 안 된다.
+   * 세 칸을 본다. 요약이 사라졌다고 선수가 사라진 것으로 보이면 안 되므로, 요약이 없는 칸은 언제나 커리어 문서를 읽어 확인한다.
+   * quick(칸 고르기 화면, 13.2)은 요약이 온전한 칸의 문서를 읽지 않는다. 요약이 문서보다 뒤처졌으면 칸을 여는 때 문서가 이긴다. quick 이 아니면 셋을 모두 읽는다.
    * 읽힌 문서의 요약은 accept 가 profile 에 다시 적는다. sum 이 null 인데 err 가 있으면 '열 수 없는 저장이 있다' 는 뜻이지 빈 칸이 아니다
    */
-  async function survey() {
+  async function survey({ quick = false } = {}) {
     const all = await Promise.all([1, 2, 3].map(async (n) => {
-      const r = await read('career.' + n);
       const known = () => { const d = latest(recOf('profile')); return (d && d.slots && d.slots[n]) || null; };
+      if (quick && goodSummary(known())) return { sum: plain(known()), doc: null, err: null };
+      const r = await read('career.' + n);
       const sum = r.doc ? slotSummary(r.doc) : r.err ? r.mine || r.theirs || r.mirror || known() : null;
       return { sum: sum ? plain(sum) : null, doc: r.doc || null, err: r.err || null };
     }));

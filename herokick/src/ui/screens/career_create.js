@@ -14,6 +14,8 @@ import { ATTRS, ROLES, weightRange, weightBase, bodyId, buildOf, attrSources, st
 import { checkName, checkBackName, backName, familyBack } from '../../career/names.js';
 
 const STEPS = 6;
+const HOLD_GAP = 150, HOLD_ONES = 4, HOLD_TEN = 170;      // 등 번호를 길게 누를 때: 이 사이(ms)로 이어지면 누르고 있는 것, 하나씩 가는 횟수, 10씩 가는 빠르기(ms)
+const HOLD_WAIT = 380, HOLD_EVERY = 110;                  // + − 단추를 손가락 · 마우스로 누르고 있을 때
 const copy = (d) => ({ ...d, look: { ...d.look }, pts: [...d.pts] });
 
 // ── 오른쪽 무대 ──────────────────────────────────────────────────────────────────
@@ -91,7 +93,7 @@ function startScreen(ui, seed) {
         const info = el('div', 'cr-pre-info', c);
         el('div', 'cr-pre-name', info, t('career.preset.' + id));
         el('div', 'cr-pre-desc', info, t(`career.preset.${id}.d`));
-        const top = draftAttrs(p).map((v, i) => [v, ATTRS[i]]).sort((a, b) => b[0] - a[0]).slice(0, 2);
+        const top = draftAttrs(p).map((v, i) => [v, ATTRS[i]]).filter((x, i) => !isLocked(i)).sort((a, b) => b[0] - a[0]).slice(0, 2);
         const line = el('div', 'cr-pre-top', info);
         for (const [v, a] of top) el('span', 'cr-pre-stat', line, `${t('career.attr.' + a)} ${v}`);
         kit.item(c, { key: 'p.' + id, value: { act: 'preset', id }, sfx: 'ui_start' });
@@ -228,9 +230,30 @@ function nameStep(ui, d, env, o = {}) {
     const minus = el('button', 'cr-stat-btn cr-stat-minus', ctl);
     const val = el('b', 'cr-numpick-v', ctl, String(d.no));
     const plus = el('button', 'cr-stat-btn cr-stat-plus', ctl);
-    const turn = (k) => { do { d.no = ((d.no - 1 + k + 99) % 99) + 1; } while (o.taken && o.taken.includes(d.no)); val.textContent = String(d.no); draw(d); wear(); cue(ui, 'move'); };
+    el('span', 'cr-numpick-tip', ctl, t('career.make.no.tip'));
+    const free = (n) => !(o.taken && o.taken.includes(n));
+    const put = (n) => { d.no = n; val.textContent = String(n); draw(d); wear(); cue(ui, 'move'); };
+    const one = (k) => { let n = d.no; do { n = ((n - 1 + k + 99) % 99) + 1; } while (!free(n)); put(n); };
+    /** 길게 누르는 동안: 처음 몇 번은 하나씩, 그다음은 10, 20, 30 … 으로 건너뛴다. 끝(1 · 99)에서 멈춘다 */
+    const ten = (k) => { let n = k > 0 ? Math.min(99, d.no + 10 - (d.no % 10)) : Math.max(1, d.no - (d.no % 10 || 10)); while (n >= 1 && n <= 99 && !free(n)) n += k; if (n >= 1 && n <= 99 && n !== d.no) put(n); };
+    const hold = { at: 0, way: 0, n: 0, jump: 0 };
+    const turn = (k) => {
+      const now = performance.now();
+      hold.n = k === hold.way && now - hold.at < HOLD_GAP ? hold.n + 1 : 0;
+      hold.at = now; hold.way = k;
+      if (hold.n < HOLD_ONES) { one(k); return; }
+      if (now - hold.jump >= HOLD_TEN) { hold.jump = now; ten(k); }
+    };
     const noAt = kit.item(no, { key: 'no', change: turn });
-    [[minus, -1], [plus, 1]].forEach(([b, k]) => { b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', t('career.make.no') + (k > 0 ? ' +1' : ' -1')); b.addEventListener('click', (ev) => { ev.stopPropagation(); kit.focus(noAt); turn(k); }); });
+    for (const [b, k] of [[minus, -1], [plus, 1]]) {
+      b.type = 'button'; b.tabIndex = -1;
+      b.setAttribute('aria-label', t('career.make.no') + (k > 0 ? ' +1' : ' -1'));
+      let timer = 0, held = false;
+      const stop = () => { clearTimeout(timer); clearInterval(timer); timer = 0; };
+      b.addEventListener('pointerdown', () => { stop(); held = false; timer = setTimeout(() => { held = true; kit.focus(noAt); timer = setInterval(() => { if (b.isConnected) turn(k); else stop(); }, HOLD_EVERY); }, HOLD_WAIT); });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); if (held) { held = false; return; } kit.focus(noAt); one(k); });
+    }
     main.appendChild(back);
     wear();
     const pool = !!suggestName(d.nation, 0);
@@ -247,7 +270,7 @@ function nameStep(ui, d, env, o = {}) {
     if (pool && !o.locked) soft(ui, foot, 'alt', t('career.make.random'));
     ref.fam = button(kit, foot, t('career.name.family'), { key: 'family', cls: 'cr-btn-small ui-hidden', onActivate: () => { d.nameEn = familyBack(d.name); backIn.value = d.nameEn; env.kept = null; change(); cue(ui, 'ok'); kit.focus(ref.next.at); return undefined; } });
     ref.next = next();
-  }, { focus: o.solo ? (o.locked ? 'no' : 'name') : d.name ? 'next' : 'name', check, alt: () => { if (!o.locked) ref.dice(); }, altLabel: !o.locked && suggestName(d.nation, 0) ? t('career.make.random') : null, solo: o.solo, club: o.club });
+  }, { focus: o.solo ? (o.locked ? 'no' : 'name') : d.name && !env.given ? 'next' : 'name', check, alt: () => { if (!o.locked) ref.dice(); }, altLabel: !o.locked && suggestName(d.nation, 0) ? t('career.make.random') : null, solo: o.solo, club: o.club });
 }
 
 /** 시작한 뒤에 이름과 등 번호를 고친다 (만들기의 둘째 걸음을 그대로 쓴다). open = 이름도 바꿀 수 있는 때인가 → { name, nameEn, no } | null */
@@ -514,7 +537,7 @@ function clubStep(ui, d, clubs, pick) {
  * 만들기 전체 → { draft, club, quick(빠른 시작으로 골랐다) } | null(그만둠). params = { seed, clubs: [{ id, rank }] (지난 시즌 순위), from: 앞의 답 }
  */
 export default async function careerCreate(ui, { seed, clubs = null, from = null }) {
-  const env = { seed: String(seed), kept: null, dice: 0, club: from ? from.club : null };
+  const env = { seed: String(seed), kept: null, dice: 0, given: false, club: from ? from.club : null };
   const list = clubs || clubsOf(LEAGUES[0].id).map((id, i) => ({ id, rank: i + 1 }));
   let d = from ? copy(from.draft) : defaultDraft();
   let at = from ? 8 : 0;                                              // from = 서명에서 물러 나온 초안: 첫 팀부터 다시
@@ -536,7 +559,13 @@ export default async function careerCreate(ui, { seed, clubs = null, from = null
       continue;
     }
     if (at === 1) v = await nationStep(ui, d);
-    else if (at === 2) v = await nameStep(ui, d, env);
+    else if (at === 2) {
+      // 직접 만드는 선수도 빈칸 둘로 시작하지 않는다: 추천 이름을 적어 두고 초점은 이름 칸에 둔다 (Enter 를 누르면 통째로 골라져 바로 자기 이름을 적는다)
+      const x = d.name ? null : suggestName(d.nation, `${env.seed}.first`);
+      if (x) { d.name = x.name; d.nameEn = x.nameEn; env.given = true; }
+      v = await nameStep(ui, d, env);
+      env.given = false;
+    }
     else if (at === 3) v = await roleStep(ui, d);
     else if (at === 4) v = await bodyStep(ui, d);
     else if (at === 5) v = await lookStep(ui, d);

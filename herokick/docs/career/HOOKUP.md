@@ -296,7 +296,8 @@ G8 은 `rate.tune` 을 **이 기록에 맞춘 뒤** 같은 기록으로 센 값�
 
 ```js 예
 const { store } = await gameStore(ui.ctx);
-const seen = await store.survey();                     // 저장 칸 셋을 문서에서 직접 본다 { 1: { sum, doc, err }, … }. 칸 화면은 이것으로 그린다
+const seen = await store.survey({ quick: true });      // 저장 칸 셋 { 1: { sum, doc, err }, … }. 요약이 온전하면 요약만, 없거나 모자라면 문서를 읽는다. 칸 화면은 이것으로 그린다
+const all = await store.survey();                      // 세 문서를 모두 읽어 확인한다. 저장 관리(내보내기 · 가져오기 · 비우기)와 설정의 '저장' 탭이 쓴다
 store.slots();                                         // profile 에 적힌 요약만 { 1: {…}|null, … }. 빠르지만 profile 이 깨지면 비어 보인다
 const got = await store.read('career.1');              // 읽은 뒤에만 쓸 수 있다
 const w = await store.write('career.1', state);        // 결과 계산 → 쓰기 → 화면. w.ok 가 거짓이면 아래 표의 대화 상자
@@ -306,7 +307,7 @@ await store.writeSeason('career.1', state);            // 첫 서명 · 세 경�
 
 - `rev` · `updatedAt` · `sum` 은 저장소가 넣는다. `state` 를 고치지 않는다.
 - **칸이 비었는지는 `survey()` 로만 정한다.** 문서가 있는데 `profile` 이 없거나 깨진 때 빈 칸으로 보이면 새 선수가 옛 선수를 덮는다. `gameStore` 는 깨진 `profile` 을 만나면 남은 문서로 다시 짓는다(`gameStore(ctx).linked.repaired`). 새로 만들기 앞에서도 `read(id)` 의 `doc` 이 있으면 덮지 않고 묻는다.
-- 칸 요약(`profile.slots`)은 `career.N` 을 쓰거나 읽을 때 저장소가 맞춘다. 화면은 `profile` 의 `slots` 를 쓰지 않는다.
+- 칸 요약(`profile.slots`)은 `career.N` 을 쓰거나 읽을 때 저장소가 맞춘다. 칸 화면이 얼굴까지 그릴 수 있게 `look` · `h` · `w` 도 들어 있다. 화면은 `profile` 의 `slots` 를 고치지 않는다. 요약이 문서보다 뒤처졌으면 칸을 여는 때 문서가 이긴다.
 - 진행 문서를 경기 도중에 다시 읽지 않는다. 다른 탭이 쓴 것은 다음 `write` 가 알아낸다.
 - 오른쪽 위의 저장 표시는 `store.on('status', fn)` 이다. `saving` 은 디스크, `saved` 는 체크, `blocked` 와 `conflict` 는 남는 빨간 표시다. 두 번째 인자에 `docId` 와 `err` 가 온다.
 
@@ -328,7 +329,7 @@ await store.writeSeason('career.1', state);            // 첫 서명 · 세 경�
 | 줄 | 내용 |
 |---|---|
 | 저장하는 곳 | `store.backend`: `db` 는 "내 계정", `local` 은 "이 기기", `memory` 는 "저장되지 않음(창을 닫으면 사라집니다)" |
-| 칸 셋 | `store.slots()` 의 요약. 확인을 누르면 코드로 내보내기 |
+| 칸 셋 | `store.survey()` 의 요약. 확인을 누르면 그 칸의 창(코드로 내보내기 · 코드로 가져오기 · 칸 비우기) |
 | 코드로 내보내기 | `await store.read(id)` 다음에 `store.exportText(id)`. 글 상자에 보이고 복사 단추를 둔다. 클립보드가 막혀 있을 수 있으니 글을 고를 수 있게 둔다 |
 | 코드로 들여오기 | `store.importText(글)` 은 풀기만 하고 쓰지 않는다. 담을 칸을 고르게 하고, 칸이 차 있으면 두 요약을 보여 주고 한 번 더 묻고, `read(칸)` 다음에 `write(칸, 답.doc)` 를 부른다. 답의 `err` 가 `cut` · `sum` · `shape` 면 "코드가 잘렸거나 틀립니다. 처음부터 끝까지 다시 복사해 주세요.", `empty` · `format` 이면 "이 게임의 코드가 아닙니다.", `newer` 면 "더 새로운 게임에서 만든 코드입니다." 를 보인다 |
 
@@ -361,11 +362,11 @@ await store.writeSeason('career.1', state);            // 첫 서명 · 세 경�
 
 아래에서 '일반 선수 화면 묶음' 은 마지막 줄의 `generic_shots.mjs` 다.
 
-2026-12-21 의 소스를 사본에 옮겨 S-1 과 S-14 를 모두 넣고 잰 값은 다음과 같다. 진짜 소스에는 아직 넣지 않았다.
+2026-12-22 에 PLAY3 앞의 소스를 사본에 옮겨 토막 97개를 모두 넣고 잰 값은 다음과 같다. 진짜 소스에는 아직 넣지 않았다.
 
 - `playerdef_proof hash --n 24`(영웅 경기 24판, 218,956틱, 견준 자리 376곳): 넣기 전과 뒤가 모두 `7fb3462f` 다.
 - `playerdef_proof` 전체: PASS 4617 FAIL 0. 넣기 전에도 도는 묶음은 PASS 4525 FAIL 0 이다.
-- `simtest` 네 묶음과 `specials_proof` 는 통과했다. `modes_proof`(실패 4) · `controls_proof`(실패 1) · `audio_smoke`(실패 2)는 넣기 전 사본에서도 같은 이름으로 실패한다.
+- `simtest determinism equiv` 의 세계 해시 넷이 넣기 전과 같고 통과한다. `modes_proof` 79 · 0, `specials_proof` 63 · 0, `controls_proof` 81 · 0 도 넣기 전과 뒤가 같다(통과 · 실패).
 - `simtest determinism` 이 찍는 `summaryHash` 는 S-14 가 요약에 칸을 더하므로 바뀐다. 세계 해시는 바뀌지 않는다.
 - 타이틀까지 받는 양은 2,033바이트 늘었다. 이 절의 몫만으로 상한 2 KB(2,048)에 거의 찬다. 경기를 고른 뒤 받는 양은 약 23 KB 늘었다(`playerdef.js`).
 - 네 대진(40명)에서 영웅의 몸 삼각형 수가 넣기 전과 같다. 영웅의 3D 가 그대로 나온다는 뜻이다.
@@ -1613,6 +1614,7 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 - **3D 몸** `buildGeneric`(CA1, `src/gfx/chars/**`): 색은 `src/data/career/look_paint.js` 의 `SKIN[look.skin]` · `HAIR[look.hairCol]` · `BOOTS[look.boots]` 를, 옷은 `getClub(def.club)` 의 `colors` 와 `pattern`(0 민무늬 · 1 세로줄 · 2 가로줄 · 3 어깨띠)을 그대로 읽는다. 같은 표를 읽어야 화면의 흉상과 경기의 선수가 같은 사람으로 보인다. 머리 모양의 번호는 `career_art.js` 의 흉상이 쓰는 차례와 같다.
 - **3D 초상** `src/gfx/portrait.js`(CA1): 생기면 `career_art.js` 의 `bust()` 안을 `<img>` 로 바꾼다. 부르는 쪽은 모두 `bust(look, kitOf(club), { build })` 꼴이고 크기는 CSS 가 정한다(그림 비율 200:220, 가슴 위). HUD 는 `clubArt.warm` 이 굽는 그림을 3D 초상으로 바꾸면 된다.
 - **컷인 · 전광판 · 격돌 막대의 얼굴**: S-1 이 정한 대로 실루엣과 이름 첫 글자다. 3D 초상이 생길 때 함께 바꾼다.
+- **구경꾼 수**(CA1, 11.1 의 `crowdScale`): 아직 없다. 경기 앞 화면은 '예상 구경꾼 18명' 이라고 하는데 지금의 흙 구장은 담장까지 구경꾼이 찬 채로 나온다. 수는 `intent.context.venue.crowd` 에 이미 들어 있다. 넣을 자리는 `src/gfx/stage/arena.js` `buildArena` 가 `buildCrowd` 에 주는 `density` 와 `src/gfx/stage.js` `_arenaFor` 의 `key`(구장 id 로 캐시하므로 구경꾼 수도 열쇠에 넣어야 한다)이고, 관중 소리의 크기(`src/audio/crowd.js`)도 같은 값으로 줄인다. 경기 작업과 같은 파일이라 토막으로 적지 않았다.
 - **결과 화면**: 도전 모드는 `result` 대신 자기 기록 화면(`career_post`)을 띄운다. 결과 박자(`resultfx`)와 골 다시 보기는 경기 장면의 것이라 그대로 나온다.
 
 ### 첫 조각에서 하지 않은 것
@@ -1712,7 +1714,7 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 
 ## I. 입력: `prev` · `next` · `alt`
 
-담당: core. 도전 모드의 화면은 `menu:nav` 의 `prev` · `next`(탭 · 앞뒤 걸음 · 구단 넘기기)와 `alt`(화면마다 다른 보조 기능: 아무 이름이나, 추천대로 나누기, 선택지, 저장 관리)를 듣는다. 모두 화면 안의 단추로도 할 수 있으므로 이 절이 없어도 막히는 곳은 없다. 다만 안내 띠가 Q · E · Tab 을 보여 주므로 M 과 함께 넣는다.
+담당: core. 도전 모드의 화면은 `menu:nav` 의 `prev` · `next`(탭 · 앞뒤 걸음 · 구단 넘기기)와 `alt`(화면마다 다른 보조 기능: 다른 이름, 추천대로 나누기, 선택지, 저장 관리)를 듣는다. 모두 화면 안의 단추로도 할 수 있으므로 이 절이 없어도 막히는 곳은 없다. 다만 안내 띠가 Q · E · Tab 을 보여 주므로 M 과 함께 넣는다.
 
 | 방향 | 키보드 | 패드 |
 |---|---|---|
