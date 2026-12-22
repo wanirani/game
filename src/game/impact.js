@@ -574,26 +574,33 @@ function legacyVisuals(world, fx, attack, info, cls, px, py, dir, mat, rim, el, 
   if ((cls === 'F' || cls === 'S' || cls === 'A') && !small) fx.ring(px, py, { color: rim, r0: 10, r1: size * 0.7, life: 0.3, width: 6 });
 }
 
+/** [hit] 등급별 음량: main 몸통 · snap 무거운 타격에 얹는 첫소리 · mat 재질 · swing 맞은 틱의 휘두르기 소리에 남길 몫 (측정: tools/qa/hit_mix.mjs) */
+const HIT_VOL = { L: { main: 1.0, snap: 0, mat: 0.4, swing: 0.45 }, M: { main: 1.1, snap: 0, mat: 0.6, swing: 0.45 }, H: { main: 1.75, snap: 0.6, mat: 0.8, swing: 0.6 }, F: { main: 1.65, snap: 0.55, mat: 0.5, swing: 0.5, layer: 1.2 }, S: { main: 0.9, snap: 0, mat: 0, swing: 1 }, A: { main: 0.9, snap: 0, mat: 0, swing: 1 } };
+/** 무기 무게 → 타격음 높이 (가벼운 무기는 높고 짧게, 대검은 낮게) */
+const HIT_PITCH = { dagger: 1.16, whip: 1.08, spear: 1.03, sword: 1, staff: 0.94, greatsword: 0.84 };
 function hitSounds(world, attack, target, info, cls, cmp) {
   const pitch = rand(0.92, 1.08);
   const x = target?.cx ?? (Number.isFinite(target?.x) ? target.x + (target.w || 0) / 2 : undefined);   // v2 효과음 좌우 (화면 위치 · audio._v2Opts)
   if (info.prop) { sfxPlay('hit', { vol: 0.5, pitch, x }); return; }
   if (cls === 'U') { if (!info.cont) sfxPlay(info.crit ? 'crit' : 'hit', { vol: 0.35, pitch, x }); return; }
+  // [hit] 타격 = 짧고 또렷한 첫소리(hit, 모든 등급) + 무기 무게의 몸통(음높이·hit_heavy) + 재질. 휘두르는 바람 소리는 맞은 틱에 물러난다
   const L = HIT_SFX[cls] ?? HIT_SFX.L;
   const main = (n) => (sfxHas(n) ? n : 'hit_heavy');   // ult_impact·awaken_boom 이 아직 없으면 기존 소리로
-  const vol = cmp ? 0.55 : info.cont ? 0.6 : 0.9;
-  sfxPlay(info.crit ? 'crit' : L[0] ? main(L[0]) : 'hit', { vol, pitch, x });
-  if (info.crit && L[0] && L[0] !== 'hit') sfxPlay(main(L[0]), { vol: vol * 0.7, pitch, x });
+  const V = HIT_VOL[cls] ?? HIT_VOL.L, wp = HIT_PITCH[info.wt] ?? 1, big = cls === 'H' || cls === 'F';
+  const vol = cmp ? 0.55 : info.cont ? 0.62 : V.main;
+  if (!cmp && !info.cont && attack.tags?.includes('melee')) {
+    const mv = info.moveId ? moveIndex().get(info.moveId)?.mv : null;
+    if (mv?.sfx) audio.softenSfx?.(mv.sfx, V.swing);
+  }
+  if (info.crit) sfxPlay('crit', { vol: cmp || info.cont ? vol : Math.max(0.9, vol * 0.95), pitch: pitch * wp, x });
+  if (!info.crit || (L[0] && L[0] !== 'hit')) sfxPlay(L[0] ? main(L[0]) : 'hit', { vol: info.crit ? vol * 0.7 : vol, pitch: pitch * wp, x });
   if (info.cont || cmp) return;
+  if (big) sfxPlay('hit', { vol: V.snap, pitch: pitch * 1.12, x });   // 무거운 타격의 첫소리
   const mat = info.part?.armor ? 'metal' : target.def?.material ?? 'flesh';
   const M = MATERIAL[mat];
-  for (const layer of L.slice(1)) {
-    if (layer === 'mat') {
-      if (M?.sfx) sfxPlay(M.sfx, { vol: 0.6, pitch, x });
-      const w = weightOf(target);
-      if (M?.clang && (w === 'HEAVY' || w === 'FIXED')) sfxPlay('clang', { vol: 0.45, pitch, x });
-    } else sfxPlay(layer, { vol: 0.8, pitch, x });
-  }
+  if (M?.sfx && V.mat > 0) sfxPlay(M.sfx, { vol: V.mat, pitch, x });
+  if (M?.clang && L.includes('mat')) { const w = weightOf(target); if (w === 'HEAVY' || w === 'FIXED') sfxPlay('clang', { vol: 0.45, pitch, x }); }
+  for (const layer of L.slice(1)) if (layer !== 'mat') sfxPlay(layer, { vol: V.layer ?? 0.8, pitch, x });
   if (info.counter) sfxPlay(COUNTER.sfx, { vol: 0.9, x });
   if (info.back) sfxPlay(BACK.sfx, { vol: 0.7, x });
 }

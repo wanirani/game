@@ -241,7 +241,7 @@ export const STAGES = {
     music: 'arena', level: 10, darkness: 0.3, boss: null, rooms: ARENA, parTime: 600, intro: null, outro: null,
     enemies: [], next: null, mapPos: { x: 0.3, y: 0.3 } }),
 };
-for (const id in FOE) STAGES[id].foe = FOE[id];
+for (const id in FOE) STAGES[id].foe = { ...FOE[id], stage: id };   // stage: 이 장의 이름표를 단 월드에만 걸린다 (foeDiff)
 /** 1부 스테이지 (월드맵 첫 쪽, 서바이벌 적 풀 등 1부만 쓰는 곳) */
 export const STAGE_ORDER_P1 = ['s01', 's02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12', 's13'];
 /** 2부 스테이지 중 STAGES 에 실제로 있는 것만 (맵이 한 묶음씩 들어와도 모든 소비처가 그대로 동작). 끝의 s21 … s27 은 외전 (side: true; s26 · s27 은 part 1 — 7장 · 10장 클리어로 열린다).

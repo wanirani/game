@@ -41,7 +41,7 @@ export const DIFFICULTIES = [
 ];
 export const DIFF = Object.fromEntries(DIFFICULTIES.map((d) => [d.id, d]));
 export function getDiff(id) { return DIFF[id] || DIFF.normal; }
-const NG_FOE_ATK = 0.9;   // 회차에서 장의 적 공격 보정이 넘지 못하는 값 (tools/balance.mjs --ng 의 받는 피해 상한 1.15 / 1.45 / 1.65)
+const NG_FOE_ATK = 0.9;   // 회차에서 장의 적 공격 보정이 넘지 못하는 값 (docs/specs/balance_2026_12.md §4, tools/balance.mjs --ng 의 받는 피해 상한 1.15 / 1.45 / 1.65)
 /**
  * 장마다의 적 보정 (stages.js FOE → stage.foe). 난이도 표의 적 배율에 곱한 복사본을 돌려준다 — 보정이 없으면 받은 그대로.
  *  hpFloor / atkFloor : 바탕 값이 이보다 낮은 적(1장의 까마귀가 22장에 다시 나올 때)을 그 차이의 80% 만큼 끌어올린다 (종류 사이의 순서는 남는다)
@@ -52,7 +52,7 @@ const NG_FOE_ATK = 0.9;   // 회차에서 장의 적 공격 보정이 넘지 못
  */
 export function foeDiff(diff, stage, def) {
   const ng = stage?.ngFrom != null, f = stage?.foe ?? (ng ? {} : null);
-  if (!f || !def || def.ai === 'spawner') return diff;
+  if (!f || !def || def.ai === 'spawner' || (f.stage && f.stage !== stage.id)) return diff;   // 탑은 이 장의 방만 빌려 간 복사본(id 'tower') — 탑의 곡선 그대로
   const pull = (v, lo, hi) => { const to = v < lo ? lo : v > hi ? hi : v; return v > 0 ? (v + (to - v) * 0.8) / v : 1; };
   const hp = (f.hp ?? 1) * pull(def.hp, f.hpFloor ?? 0, f.hpCeil ?? Infinity), atk = Math.min(f.atk ?? 1, ng ? NG_FOE_ATK : Infinity) * pull(def.atk, f.atkFloor ?? 0, Infinity);
   return hp === 1 && atk === 1 ? diff : { ...diff, enemyHp: (diff?.enemyHp ?? 1) * hp, enemyAtk: (diff?.enemyAtk ?? 1) * atk };

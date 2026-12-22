@@ -602,7 +602,11 @@ export class TileRenderer {
         const tx = tx0 + i - 1, ty = ty0 + j - 1;
         if (!this.depthSolid(tx, ty)) continue;
         // 상하좌우에 빈칸이 있으면 표면 타일 → 음영 없음
-        if (!this.depthSolid(tx + 1, ty) || !this.depthSolid(tx - 1, ty) || !this.depthSolid(tx, ty + 1) || !this.depthSolid(tx, ty - 1)) continue;
+        const st = this.edge.stain(tx, ty);
+        if (!this.depthSolid(tx + 1, ty) || !this.depthSolid(tx - 1, ty) || !this.depthSolid(tx, ty + 1) || !this.depthSolid(tx, ty - 1)) {
+          if (st > 0) { img.data[(j * N + i) * 4 + 3] = Math.round(st * 255); any = true; }
+          continue;
+        }
         let q = (R + 1) * (R + 1);
         for (let dy = -R; dy <= R; dy++) {
           for (let dx = -R; dx <= R; dx++) {
@@ -610,23 +614,17 @@ export class TileRenderer {
             if (d < q && !this.depthSolid(tx + dx, ty + dy)) q = d;
           }
         }
-        const a = Math.min(0.5, (Math.sqrt(q) - 1) * 0.18);
+        const a = Math.min(0.56, Math.min(0.5, (Math.sqrt(q) - 1) * 0.18) + st);
         if (a > 0) { img.data[(j * N + i) * 4 + 3] = Math.round(a * 255); any = true; }
       }
     }
     if (!any) return;
     g.putImageData(img, 0, 0);
     ctx.save();
-    ctx.beginPath();
-    for (let ty = Math.max(0, ty0); ty < Math.min(m.h, ty0 + CHUNK); ty++) {
-      for (let tx = Math.max(0, tx0); tx < Math.min(m.w, tx0 + CHUNK); tx++) {
-        if (this.isSolid(tx, ty)) ctx.rect((tx - tx0) * S, (ty - ty0) * S, S, S);
-      }
-    }
-    ctx.clip();
+    ctx.globalCompositeOperation = 'source-atop';   // 이때 청크에는 벽 몸통만 있다 → 벽에만 (칸마다 자르기 경로를 만들지 않는다)
     ctx.imageSmoothingEnabled = true;
     // 알파맵 픽셀 i 의 중심 = 타일 (tx0 + i - 1) 의 중심
-    ctx.drawImage(g.canvas, -S, -S, N * S, N * S);
+    ctx.drawImage(g.canvas, 1, 1, CHUNK, CHUNK, 0, 0, CHUNK * S, CHUNK * S);
     ctx.restore();
   }
   topDeco(ctx, x, y, kind, rng) {

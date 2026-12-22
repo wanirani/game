@@ -90,16 +90,10 @@ export class TerrainEdge {
     lin(2, 0, S, 0, S - 24, [[0, rgba(D, 0.72)], [0.45, rgba(D, 0.32)], [1, rgba(D, 0)]]);
     lin(3, 0, 0, 0, 15, [[0, rgba(D, 0.62)], [1, rgba(D, 0)]]);
     this.strips = c;
-    // 벽 면의 큰 얼룩: 어둠 · 빛
-    this.blots = [rgba(D, 1), rgba(L, 0.42)].map((col) => {
-      const b = document.createElement('canvas'); b.width = b.height = 48;
-      const q = b.getContext('2d'), gr = q.createRadialGradient(24, 24, 0, 24, 24, 24);
-      gr.addColorStop(0, col); gr.addColorStop(0.5, col.replace(/[\d.]+\)$/, (v) => parseFloat(v) * 0.5 + ')')); gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)'));
-      q.fillStyle = gr; q.fillRect(0, 0, 48, 48);
-      return b;
-    });
     const m = document.createElement('canvas'); m.width = m.height = (16 + 4) * 4;   // 그림자 본: 타일당 4 px, 둘레 2 칸
     this.shCtx = m.getContext('2d');
+    const m2 = document.createElement('canvas'); m2.width = m2.height = m.width;   // 겹쳐 번지게 한 그림자
+    this.shCtx2 = m2.getContext('2d');
   }
 
   // ───────────────────────── 도우미 ─────────────────────────
@@ -186,16 +180,6 @@ export class TerrainEdge {
       }
     }
     if (this.low) return;
-    // 큰 얼룩: 세계 좌표에 흩어진 넓은 밝기 차이 → 같은 돌이 이어져 보이지 않게 (벽 픽셀에만)
-    ctx.save(); ctx.globalCompositeOperation = 'source-atop';
-    for (let j = Math.floor(r.y0 / 3) - 1; j * 3 < r.y1 + 2; j++) for (let i = Math.floor(r.x0 / 4) - 1; i * 4 < r.x1 + 2; i++) {
-      const h = eh(i, j, this.seed + 9);
-      if (h > 0.6) continue;
-      const w = 150 + eh(i, j, 11) * 150, hh = 90 + eh(i, j, 12) * 90;
-      ctx.globalAlpha = h < 0.36 ? 0.34 : 0.2;
-      ctx.drawImage(h < 0.36 ? this.blots[0] : this.blots[1], i * 4 * S + eh(i, j, 13) * 120 - w / 2, j * 3 * S + eh(i, j, 14) * 90 - hh / 2, w, hh);
-    }
-    ctx.restore();
     // 큰 돌 이음새 (결만 있는 텍스처: 대리석·묘지 돌)
     if (this.spec.joint) this.joints(ctx, r);
   }
@@ -217,6 +201,14 @@ export class TerrainEdge {
     ctx.beginPath();
     for (let i = 0; i < seg.length; i += 4) { ctx.moveTo(seg[i], seg[i + 1]); ctx.lineTo(seg[i + 2], seg[i + 3]); }
     ctx.strokeStyle = rgba(this.dark, 0.72); ctx.lineWidth = 1.8; ctx.stroke();
+  }
+
+  /** 벽 면의 큰 얼룩 0..0.2: 세계 좌표의 부드러운 잡음 (tiles.bakeDepth 의 타일당 1 px 어둠 지도에 더한다 → 같은 돌이 이어져 보이지 않게, 굽는 비용 0) */
+  stain(tx, ty) {
+    const u = tx / 3.4, v = ty / 2.6, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, sm = (t) => t * t * (3 - 2 * t);
+    const h = (a, b) => eh(a, b, this.seed + 9), x = sm(f), y = sm(g);
+    const n = (h(i, j) * (1 - x) + h(i + 1, j) * x) * (1 - y) + (h(i, j + 1) * (1 - x) + h(i + 1, j + 1) * x) * y;
+    return Math.max(0, n - 0.35) * 0.42;
   }
 
   // ───────────────────────── 윤곽 ─────────────────────────
@@ -761,9 +753,12 @@ export class TerrainEdge {
       else if (this.one(tx, ty)) { g.fillRect((tx - x0) * k, (ty - y0) * k, k, 1.4); any = true; }
     }
     if (!any) return;
+    // 겹치기는 작은 캔버스에서 하고 청크에는 한 번만 늘여 붙인다 (큰 캔버스에 세 번 깔면 굽는 시간의 절반이 그림자였다)
+    const q = this.shCtx2, a = open ? 0.17 : 0.27;
+    q.clearRect(0, 0, N, N); q.imageSmoothingEnabled = true;
+    for (const [dx, dy] of this.low ? [[7, 9]] : [[3, 4], [9, 12], [17, 23]]) { q.globalAlpha = this.low ? a * 1.6 : a; q.drawImage(g.canvas, dx * k / S, dy * k / S); }
     ctx.save(); ctx.globalCompositeOperation = 'destination-over'; ctx.imageSmoothingEnabled = true;
-    const W = N / k * S, a = open ? 0.15 : 0.24;
-    for (const [dx, dy] of this.low ? [[7, 9]] : [[3, 4], [9, 12], [17, 23]]) { ctx.globalAlpha = this.low ? a * 1.6 : a; ctx.drawImage(g.canvas, x0 * S + dx, y0 * S + dy, W, W); }
+    ctx.drawImage(q.canvas, 2 * k, 2 * k, 16 * k, 16 * k, r.x0 * S, r.y0 * S, 16 * S, 16 * S);
     ctx.restore();
   }
 }
