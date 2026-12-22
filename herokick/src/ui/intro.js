@@ -28,6 +28,16 @@ const coarse = () => typeof matchMedia === 'function' && (navigator.maxTouchPoin
 const blocked = () => document.hidden || (coarse() && matchMedia('(orientation: portrait)').matches);
 const lcg = (seed) => { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); };
 
+let padHeld = 0;          // 마지막으로 받은 패드 누름을 아직 놓지 않았다 (놓았는지 보는 타이머)
+/** 어느 패드든 단추(스틱 포함, only 면 단추만)를 누르고 있는가 */
+function padDown(only) {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (let i = 0; i < pads.length; i++) {
+    if (pads[i] && (pads[i].buttons.some((b) => b.pressed) || (!only && pads[i].axes.slice(0, 2).some((a) => Math.abs(a) > 0.5)))) return true;
+  }
+  return false;
+}
+
 /** 안내 글자를 고를 장치: 'kb' | 'touch' | 'pad' */
 export function device(ctx) {
   const forced = ctx.params && ctx.params.device;
@@ -41,6 +51,12 @@ export function device(ctx) {
  * 패드는 입력 층이 내는 menu:nav 로 듣는다(같은 누름이 다음 화면까지 넘어가지 않게). poll 이면 경기 중에도 듣게 직접 훑는다.
  */
 export function anyInput(ctx, fn, poll) {
+  // 패드의 menu:nav 는 누르고 있는 동안 되풀이된다: 손을 뗄 때까지는 한 번의 누름이다 (다음 듣는 이에게 넘어가도 — padHeld 는 모듈의 것)
+  const nav = () => {
+    if (!ctx.input || ctx.input.lastDevice !== 'pad' || padHeld) return;
+    padHeld = setInterval(() => { if (!padDown()) { clearInterval(padHeld); padHeld = 0; } }, 40);
+    fn('pad');
+  };
   const key = (ev) => {
     if (ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || /^(Backquote|F\d|Tab|Shift|Control|Alt|Meta|OS)/.test(ev.code)) return;
     fn('kb');
@@ -48,13 +64,11 @@ export function anyInput(ctx, fn, poll) {
   const ptr = (ev) => { if (!ev.button) fn(ev.pointerType === 'touch' ? 'touch' : 'kb'); };
   let held = true;
   const id = poll ? setInterval(() => {
-    let down = false;
-    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
-    for (let i = 0; i < pads.length; i++) if (pads[i]) for (const b of pads[i].buttons) if (b.pressed) down = true;
+    const down = padDown(true);
     if (down && !held) fn('pad');
     held = down;
   }, 90) : 0;
-  const offNav = !poll && ctx.bus ? ctx.bus.on('menu:nav', () => { if (ctx.input && ctx.input.lastDevice === 'pad') fn('pad'); }) : null;
+  const offNav = !poll && ctx.bus ? ctx.bus.on('menu:nav', nav) : null;
   window.addEventListener('keydown', key, true);
   window.addEventListener('pointerdown', ptr, true);
   return () => {
@@ -567,7 +581,6 @@ export function mount(ctx, root, p) {
   };
   let unwatch = null;       // 영상이 맞는 순간에 가까워지기를 지켜보는 것을 그만두는 함수
   let skipNow = null;       // 영상이 도는 동안의 누름 = 건너뛰기
-  let hold = false;         // 영상에서 로고가 떨어지기 직전: 건너뛰려던 누름으로 보고 삼킨다 (출전으로 넘기지 않는다)
   const unit = () => (innerWidth < innerHeight ? innerWidth / 620 : Math.min(innerWidth / 1280, innerHeight / 720));
   const shake = (delay, k, n) => {
     const u = unit() * k;
@@ -604,8 +617,6 @@ export function mount(ctx, root, p) {
       const stop = (Number(V.meta.freezeAt) || 0) - (Number(V.meta.impactAt) || 0);
       if (stop > 0) at(LAND + stop * 1000, () => { if (V.film.isConnected) v.pause(); });
       A(shade, [{ opacity: 0 }, { opacity: 1 }], 120, T);
-      hold = true;
-      at(LAND, () => { hold = false; });
       A(bg, [{ transform: small }, { transform: 'none' }], LAND - T, T, 'ease-in');       // 멈춘 그림으로 밀고 들어간다
       bg.style.transform = '';
       fx.start();
@@ -642,7 +653,7 @@ export function mount(ctx, root, p) {
         { transform: 'rotate(-3deg) scale(0.94)', offset: 0.7 },
         { transform: 'rotate(-3deg) scale(1)' },
       ], 170, LAND + 330);
-      at(LAND, () => { fx.burst(0.5, lockY() + 0.04, 60); if (ctx.settings && ctx.settings.haptics && navigator.vibrate) { try { navigator.vibrate(40); } catch { /* 없어도 된다 */ } } });
+      at(LAND, () => { fx.burst(0.5, lockY() + 0.04, 60); if (ctx.settings && ctx.settings.haptics && navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) { try { navigator.vibrate(40); } catch { /* 없어도 된다 */ } } });
     }
     A(tag, [{ opacity: 0, letterSpacing: '1.3em' }, { opacity: 1, letterSpacing: '0.5em' }], 280, LAND + 470, 'ease-out');
     A(go, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'none' }], 140, LAND + 690, 'ease-out');
@@ -655,7 +666,8 @@ export function mount(ctx, root, p) {
     play(ctx, 'slam', LAND / 1000, 0, big ? 0.44 : 0.3);      // 날것의 꼭대기 1.9 → 버스 앞에서 0.84 (오프라인 렌더로 잼)
     play(ctx, 'seal', (soft ? LAND + 330 : SEAL) / 1000, 0, 0.4);
     if (big && ctx.audio && ctx.audio.music) at(LAND, () => ctx.audio.music('menu', { fade: 0.4 }));
-    return new Promise((res) => at(LAND + 180, res));
+    // 영상이 스스로 끝났으면 안내가 뜬 뒤에야 누름을 받는다: 영상을 건너뛰려고 조금 늦게 누른 것이 출전으로 넘어가지 않게
+    return new Promise((res) => at(LAND + (V ? 690 : 180), res));
   }
 
   return {
@@ -717,13 +729,8 @@ export function mount(ctx, root, p) {
       });
     },
 
-    /** 영상이 도는 동안이면 건너뛴다 → 건너뛰었는가 */
-    skip() {
-      if (hold) return true;
-      if (!skipNow || blocked()) return false;
-      skipNow();
-      return true;
-    },
+    /** 영상이 도는 동안이면 건너뛴다. 등장이 시작된 뒤에는 아무 일도 없다 */
+    skip() { if (skipNow) skipNow(); },
 
     go() {
       if (!p.live) return;
@@ -751,18 +758,30 @@ export function mount(ctx, root, p) {
 
 // ── 시작 문 · 인트로 영상 ─────────────────────────────────────────────────────
 
+const running = (ctx) => !!(ctx.audio && ctx.audio.ac && ctx.audio.ac.state === 'running');
+/** 지금 누름으로 소리를 풀어 본다 → 풀렸는가 (0.24초까지 기다린다). 소리를 낼 수 없는 브라우저면 물을 것이 없으니 true */
+async function unlocked(ctx) {
+  if (running(ctx) || !ctx.audio || !ctx.audio.unlock) return true;
+  const got = ctx.audio.unlock();
+  for (let i = 0; i < 12 && ctx.audio.ac && !running(ctx); i++) await later(20);
+  if (!running(ctx)) return !ctx.audio.ac;
+  got.then((ok) => { if (ok && ctx.bus) ctx.bus.emit('audio:unlocked', {}); });
+  return true;
+}
+
 /**
  * 타이틀 앞의 차례를 돈다. pre = screens/title.js 가 이미 띄운 .ti-pre (p.gate 면 그 안에 문의 글자 줄).
  * 문: 아무 누름(→ 소리 있는 인트로) | 8초 뒤 스스로(→ 소리 없는 인트로). 영상: n 번째 편, 아무 누름은 건너뛰기.
- * → { from: 'clip' | 'skip' | 'gate', vid, free() 영상을 놓는다 }. pre 가 떼어졌으면(다른 화면이 떴다) 곧 끝난다.
+ * → { from: 'clip' | 'skip' | 'gate', vid, free() 영상을 놓는다, calm 이때까지의 누름은 흘린다 }. pre 가 떼어졌으면(다른 화면이 떴다) 곧 끝난다.
  * 'clip' 은 영상이 돌기 시작하자마자 돌아온다: vid = { v, film, meta } 는 문 뒤에서 보이지 않게 돌고 있고, 타이틀의 slam() 이 이어받는다.
  */
 export async function preRoll(ctx, pre, p, n, early) {
   const sp = pace(ctx);
   const alive = () => pre.isConnected;
-  let pressed = !!early;
+  let pressed = early ? 'kb' : null;      // 누른 장치
   let wake = null;
-  const off = anyInput(ctx, () => { if (blocked()) return; pressed = true; if (wake) wake(); });
+  const out = { from: 'gate', vid: null, free: null, calm: 0 };
+  const off = anyInput(ctx, (d) => { if (blocked() || performance.now() < out.calm) return; pressed = d; if (wake) wake(); });
   /** ms (가려진 동안은 세지 않는다)를 기다린다. 눌리면 바로 → true */
   const wait = (ms, onPress) => new Promise((res) => {
     let left = ms;
@@ -773,7 +792,7 @@ export async function preRoll(ctx, pre, p, n, early) {
     }, 50);
     wake = onPress ? () => fin(true) : null;
   });
-  const out = { from: 'gate', vid: null, free: null };
+  let self = false;                       // 문이 스스로 열렸다
   let vid = null;
   const opening = p.clip ? loadClip(ctx, n).then((c) => (c && alive() ? openVideo(pre, c) : null), () => null).then((x) => { vid = x; return x; }) : null;
   if (ctx.audio && ctx.audio.music) ctx.audio.music(null, { fade: 0.3 });
@@ -781,14 +800,24 @@ export async function preRoll(ctx, pre, p, n, early) {
     if (p.gate) {
       const gate = pre.querySelector('.ti-gate');
       preload(ctx).font.then(() => { if (alive() && gate) gate.insertBefore(place(sealArt(t('title.name'), true), 'ti-gseal', gate), gate.firstChild); });
-      const sound = pressed || await wait(8000 / sp, true);
+      // 패드의 누름으로는 소리가 풀리지 않는 브라우저가 많다: 처음 한 번은 문에 머물며 화면을 누르라고 알린다. 다시 누르면 소리 없이 간다
+      let sound = pressed || await wait(8000 / sp, true);
+      if (sound && pressed === 'pad' && !(await unlocked(ctx)) && alive()) {
+        gate.querySelector('.ti-gline b').textContent = t('title.gate.pad');
+        el('div', 'ti-gsound', gate, t('title.gate.sound'));
+        pressed = null;
+        sound = await wait(8000 / sp, true) && pressed !== 'pad';
+      }
+      // 문을 연 누름(두 글쇠를 한꺼번에 누르기도 한다)과, 스스로 열리는 문을 보고 누른 것이 영상까지 건너뛰지 않게 잠깐 귀를 닫는다
+      self = !pressed;
+      out.calm = performance.now() + (self ? 450 : 150);
       pre.classList.add('ti-open');
       if (sound) {
-        for (let i = 0; i < 12 && !(ctx.audio && ctx.audio.ac && ctx.audio.ac.state === 'running'); i++) await later(20);
+        for (let i = 0; i < 12 && !running(ctx); i++) await later(20);
         play(ctx, 'seal', 0, 0, 0.5);
       }
     }
-    pressed = false;
+    pressed = null;
     if (!opening || !alive()) return out;
     // 영상: 쓸 때부터 1.5초 안에 첫 그림이 돌지 않으면 그냥 로고로 간다
     const dead = performance.now() + 1500;
@@ -805,6 +834,7 @@ export async function preRoll(ctx, pre, p, n, early) {
     ]);
     if (!started || !alive()) return out;
     if (pressed) { v.pause(); out.from = 'skip'; return out; }
+    if (self) out.calm = performance.now() + 450;
     out.from = 'clip';
     out.vid = vid;
     return out;
@@ -819,11 +849,12 @@ export async function preRoll(ctx, pre, p, n, early) {
 /**
  * 타이틀 화면의 본체. screens/title.js 가 문(pre)을 띄우고 이 모듈을 받은 뒤 부른다 → Promise<'menu' | 'attract'>.
  * p = 그쪽의 plan(), early = 모듈이 오기 전에 이미 눌렸는가, S = 그쪽의 세션 상태 { seen, n }, stale() = 그사이 다른 화면이 떴는가.
+ * onReady() = 누름을 받기 시작할 때.
  */
-export async function title(ui, p, pre, early, S, stale) {
+export async function title(ui, p, pre, early, S, stale, onReady = () => {}) {
   const ctx = ui.ctx;
   const loading = preload(ctx);
-  let roll = { from: 'cold', vid: null, free: null };
+  let roll = { from: 'cold', vid: null, free: null, calm: 0 };
   if (pre) roll = await preRoll(ctx, pre, p, S.n, early);
   else if (!loading.ready) await Promise.race([Promise.all([loading.font, loading.art]), later(p.live ? 500 : 3000)]);
   // 그사이 다른 화면이 떴으면(타이틀을 다시 불렀거나 장면이 바뀌었다) 이 호출은 끝나지 않은 채로 둔다 — 옛 흐름이 새 화면을 덮지 않게
@@ -840,7 +871,6 @@ export async function title(ui, p, pre, early, S, stale) {
       panel.remove();                // 글자 틀은 쓰지 않는다 — 화면 전체가 그림이다
       m = mount(ctx, kit.root, p);
       let armed = !p.live;
-      let queued = false;
       let gone = false;
       const fire = () => {
         if (gone || !kit.alive()) return;
@@ -850,14 +880,15 @@ export async function title(ui, p, pre, early, S, stale) {
         // 바로 닫지 않는다: 같은 누름(menu:nav 의 ok)이 새로 뜬 메뉴의 첫 칸까지 넘어가지 않게, 번쩍이는 동안 기다린다
         setTimeout(() => kit.close('menu'), p.live ? (p.soft ? 120 : 180) : 0);
       };
-      off = anyInput(ctx, () => { if (armed) fire(); else if (!m.skip()) queued = true; });
-      if (!p.live) { m.settle(); return; }
+      // 누름 하나에 한 걸음: 문 → 영상 → 타이틀 → 메뉴. 로고가 떨어지는 동안의 누름은 모아 두지 않는다 (모아 두면 영상과 타이틀이 함께 넘어간다)
+      off = anyInput(ctx, () => { if (blocked() || performance.now() < roll.calm) return; if (armed) fire(); else m.skip(); });
+      if (!p.live) { m.settle(); onReady(); return; }
       // 화면의 이름(data-screen)은 시작 누름을 받을 때부터 'title' 이다: 그 이름을 기다렸다가 누르는 자동 시험이 영상을 건너뛰기만 하고 멈추지 않게
       kit.root.dataset.screen = 'intro';
       m.slam({ from: roll.from, pre, vid: roll.vid, free: roll.free }).then(() => {
         kit.root.dataset.screen = 'title';
         armed = true;
-        if (queued) fire();
+        onReady();
         // 로고가 선 뒤로 가만히 두면 시연으로. 탭이 가려진 동안은 세지 않는다
         let left = IDLE_MS / pace(ctx);
         idle = setInterval(() => {

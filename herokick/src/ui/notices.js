@@ -30,8 +30,6 @@ const CHAIN_NOTES = PR.chainNotes || [1, 1.26, 1.5, 2];
 const ICON = { steal: '奪', hazard: '!', ki: '氣', tip: '力' };
 const RANK = { 1: 'big', 2: 'normal' };
 
-let firstChargeTipShown = false;
-
 // 칭찬 팝업의 움직임 (들어감 .1 · 머묾 .5 · 나감 .2 — 0.8초 기준). 경기 틱으로 JS 가 고른다(CSS 애니메이션은 쓰지 않는다:
 // 시험 도구의 step 과 정지 중에도 같은 모습). 문자열은 미리 만든 표에서 — 프레임마다 만들지 않는다.
 const POP_STEPS = 24;
@@ -298,7 +296,7 @@ export class Notices {
     this.life[4] = this._now() + (CM.lineTicks ?? 150);
   }
 
-  // ── 수련 · 첫 차지 안내 (F-30 · F-04) ──
+  // ── 수련 안내 (F-30) ──
 
   _human(id, match) {
     const p = match.players && match.players[id];
@@ -307,10 +305,7 @@ export class Notices {
 
   _chargeTip(ev, match) {
     if (!this._human(ev.by, match)) return;
-    const practice = !!(match.cfg && match.cfg.mode === 'practice');
-    if (firstChargeTipShown && !practice) return;
-    if (practice && this.practice.shots > 0) return;
-    firstChargeTipShown = true;
+    if (!(match.cfg && match.cfg.mode === 'practice') || this.practice.shots > 0) return;      // 경기의 첫 게이지 안내는 hudhelp.js 가 한다
     this._alertShow(t('practice.tip'), 'tip', '#F3D27A', 120);
   }
 

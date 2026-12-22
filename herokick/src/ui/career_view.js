@@ -1,0 +1,47 @@
+// src/ui/career_view.js — 도전 모드 화면들이 함께 쓰는 읽기 함수 (커리어 문서 → 보일 것). 담당 ui.
+// 규칙은 src/career/** 에 있다. 여기는 그 값을 화면의 말로 옮길 뿐이고 문서를 바꾸지 않는다.
+
+import { t } from './text.js';
+import { num } from './kitx.js';
+import { getClub } from '../data/career/leagues.js';
+import { CB } from '../data/career/career_balance.js';
+import { ATTRS, ovrOf } from '../career/attrs.js';
+import { need, levelCap } from '../career/growth.js';
+import { myLeague, standings, roundCount } from '../career/season.js';
+
+export const roundCountOf = (tier) => (CB.tiers[tier] || CB.tiers[0]).n;
+export const myClub = (st) => getClub(st.club.id);
+export const attrName = (id) => t('career.attr.' + id);
+
+/** 위 띠에 넣을 것: 구단 · 리그 · 시즌 · 칩 */
+export function headOf(st, tab) {
+  const chips = [['lv', t('career.hub.lv', { n: st.me.lv })]];
+  if (st.me.ap > 0) chips.push(['ap', t('career.hub.ap', { n: st.me.ap })]);
+  chips.push(['coin', num(st.wallet.coin)]);
+  const c = myClub(st);
+  return { title: `${c.city} ${c.nick}`, sub: `${myLeague(st).ko}, ${t('career.hub.season', { n: st.season.n })}`, club: c, tab, chips };
+}
+
+/** 내 선수 카드에 넣을 값 */
+export function cardOf(st, full = true) {
+  const m = st.me;
+  return { look: m.look, club: myClub(st), ovr: Math.round(ovrOf(m.attr, m.role)), role: m.role, foot: m.foot, name: m.name, nameEn: m.nameEn, no: m.no, nation: m.nation, h: m.h, w: m.w, attr: full ? m.attr : null };
+}
+
+/** 경험치 막대: { v, max, capped } */
+export function xpOf(st) {
+  const capped = st.me.lv >= levelCap(st);
+  return { v: capped ? 1 : st.me.xp, max: capped ? 1 : need(st.me.lv), capped };
+}
+
+/** 순위표에서 내 둘레 n 줄 (내 줄이 늘 보이게) */
+export function around(st, n = 5) {
+  const all = standings(st);
+  const at = all.findIndex((x) => x.club === st.club.id);
+  const from = Math.max(0, Math.min(all.length - n, at - Math.floor(n / 2)));
+  return all.slice(from, from + n);
+}
+
+export const signed = (v) => (v > 0 ? '+' + v : String(v));
+export const rounds = (st) => roundCount(st);
+export { ATTRS };

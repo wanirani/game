@@ -6,6 +6,7 @@
 
 import { t, keyDevice } from '../text.js';
 import { el } from '../hud.js';
+import { loadSheets } from '../../core/sheets.js';
 
 const S = { seen: false, n: 0, run: 0 };       // 이 세션: 타이틀을 봤는가 · 다음에 틀 영상 번호 · 지금 살아 있는 호출
 const AUTO = ['auto', 'scene', 'demo', 'screen', 'mock', 'dev'];
@@ -31,14 +32,16 @@ export function plan(ctx, cue) {
   };
 }
 
-function plain(ui) {
+async function plain(ui) {
+  await loadSheets('menu');                         // 글자뿐인 타이틀은 메뉴의 판을 쓴다
   return ui.screen({
     name: 'title', cls: 'ui-title', title: t('title.name'), sub: t('title.sub'), back: null,
     rows: [{ kind: 'button', label: t('title.start'), value: 'menu', main: true, sfx: 'ui_start' }],
   });
 }
 
-export default async function title(ui) {
+/** params.onReady() = 누름을 받기 시작할 때 부른다 (flow.js 가 메뉴 · 경기의 화면과 스타일시트를 미리 받는다) */
+export default async function title(ui, params = {}) {
   const ctx = ui.ctx;
   const host = ctx.dom && ctx.dom.screens;
   const cue = ui.titleCue || null;
@@ -51,7 +54,7 @@ export default async function title(ui) {
   // 시작 문 · 영상의 바탕(검은 옻칠)은 모듈을 기다리지 않고 바로 띄운다
   let pre = null;
   let early = false;
-  const onEarly = () => { early = true; };
+  const onEarly = (ev) => { if (!ev.repeat && !(ev.ctrlKey || ev.altKey || ev.metaKey)) early = true; };      // 앞 화면(새로 고침)에서 누른 채인 글쇠는 누름이 아니다
   if (p.gate || p.clip) {
     for (const old of host.querySelectorAll('.ti-pre')) old.remove();
     pre = el('div', 'ti-pre', host);
@@ -68,7 +71,7 @@ export default async function title(ui) {
   if (!I) try { I = M = await import('../intro.js'); } catch (err) { if (ctx.debug && ctx.debug.error) ctx.debug.error('ui', err); }
   window.removeEventListener('keydown', onEarly, true);
   window.removeEventListener('pointerdown', onEarly, true);
-  if (I) return I.title(ui, p, pre, early, S, stale);
+  if (I) return I.title(ui, p, pre, early, S, stale, params.onReady);
   if (pre) pre.remove();
   return stale() ? new Promise(() => {}) : plain(ui);
 }

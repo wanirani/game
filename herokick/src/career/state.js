@@ -1,0 +1,174 @@
+// src/career/state.js — 커리어 문서 (CAREER_SPEC 13.6). 담당 career.
+// 문서는 평범한 JSON 객체다. 쓰고 읽는 일과 rev · updatedAt · sum 은 store.js 의 몫이다(여기는 0 · 0 · '' 로 둔다).
+//
+//   defaultDraft() · presetDraft(id) · randomDraft(seed)      만들기 화면의 초안
+//   checkDraft(draft)   → { ok, errors: [{ step, code }] }
+//   createCareer(draft, seed) → state (아직 구단이 없다. transfer.js 의 joinClub 으로 들어간다)
+//   validateCareer(doc) → { ok, errors }     migrate(doc) → { ok, doc, from, code }
+// 저장 칸 요약(profile.slots)은 core/store_migrate.js 의 slotSummary 가 문서에서 만든다
+
+import { CB, ATTRS, ROLES } from '../data/career/career_balance.js';
+import { getNation } from '../data/career/nations.js';
+import { getClub, getLeague, LEAGUES } from '../data/career/leagues.js';
+import { initStreams, hashRng, hash, rand, randInt } from './rng.js';
+import { zeros, clamp, draftAttrs, checkPoints, recommendPoints, pointsFrom, weightRange, weightBase } from './attrs.js';
+import { checkName, checkBackName, backName, genName, hasPool } from './names.js';
+import { genLook } from './gen.js';
+import { initLeagues, roundCount, seasonOver } from './season.js';
+
+export const FORMAT = 'herokick-career';
+export const VERSION = 1;
+const C = CB.create;
+
+const baseLook = () => ({ skin: 2, hair: 0, hairCol: 0, face: 0, beard: 0, boots: 0, acc: 0, cele: 0, voice: 1 });
+
+export function defaultDraft() {
+  return { nation: 'kor', name: '', nameEn: '', no: 10, role: 'FW', foot: 'R', h: 178, w: 72, look: baseLook(), pts: zeros() };
+}
+
+export const presetIds = () => C.presets.map((p) => p.id);
+
+/** 빠른 시작: 프리셋 → 초안 (이름만 비어 있다) */
+export function presetDraft(id) {
+  const p = C.presets.find((x) => x.id === id);
+  if (!p) return defaultDraft();
+  return { ...defaultDraft(), role: p.role, foot: p.foot, h: p.h, w: p.w, no: C.no[p.role], look: { ...baseLook(), ...p.look }, pts: pointsFrom(p.pts) };
+}
+
+/** 그 나라의 이름 추천 (CA1 은 한국 풀만. 없으면 null) */
+export function suggestName(nation, seed) {
+  const n = getNation(nation);
+  if (!n || !hasPool(n.pool)) return null;
+  const x = genName(hashRng('suggest', seed), {});
+  return { name: x.name, nameEn: x.nameEn };
+}
+
+/** 무작위 초안. 같은 seed 면 같은 선수 */
+export function randomDraft(seed, nation = 'kor') {
+  const r = hashRng('draft', seed);
+  const d = defaultDraft();
+  d.nation = nation;
+  d.role = ROLES[Math.floor(rand(r) * ROLES.length)];
+  const R = C.random;
+  d.foot = R.foot[Math.floor(rand(r) * R.foot.length)];
+  d.h = randInt(r, ...(d.role === 'GK' ? R.hGK : R.h));
+  d.w = clamp(Math.round(weightBase(d.h) + randInt(r, ...R.w)), ...weightRange(d.h));
+  d.no = randInt(r, ...R.no);
+  d.look = { ...baseLook(), ...genLook(r), face: 0, beard: 0 };
+  d.pts = recommendPoints(d);
+  const n = suggestName(nation, `${seed}.name`);
+  if (n) { d.name = n.name; d.nameEn = n.nameEn; }
+  return d;
+}
+
+/** 초안 검사. step 은 만들기 화면의 걸음(1 … 6). 이름의 soft(실존 선수) 경고는 막지 않는다: 화면이 한 번 보여 준다 */
+export function checkDraft(d) {
+  const errors = [];
+  const bad = (step, code) => errors.push({ step, code });
+  if (!getNation(d.nation)) bad(1, 'nation');
+  const n = checkName(d.name);
+  if (!n.ok && !n.soft) bad(2, n.code);
+  const b = checkBackName(d.nameEn);
+  if (!b.ok && !b.soft) bad(2, b.code);
+  if (!Number.isInteger(d.no) || d.no < 1 || d.no > 99) bad(2, 'no');
+  if (!ROLES.includes(d.role)) bad(3, 'role');
+  if (!C.foot[d.foot]) bad(3, 'foot');
+  const okH = Number.isInteger(d.h) && d.h >= C.h[0] && d.h <= C.h[1];
+  if (!okH) bad(4, 'height');
+  else { const [lo, hi] = weightRange(d.h); if (!Number.isInteger(d.w) || d.w < lo || d.w > hi) bad(4, 'weight'); }
+  const L = C.look;
+  const k = d.look || {};
+  const inRange = (v, n0, from = 0) => Number.isInteger(v) && v >= from && v < from + n0;
+  if (!inRange(k.skin, L.skin[1], 1) || !inRange(k.hair, L.hair) || !inRange(k.hairCol, L.hairCol) || !inRange(k.boots, L.boots) || !inRange(k.face, L.face) || !inRange(k.beard, L.beard)) bad(5, 'look');
+  if (!errors.length && !checkPoints(d).ok) bad(6, 'points');
+  return { ok: errors.length === 0, errors };
+}
+
+/** 확인을 누른 초안 → 커리어 문서. 구단은 아직 없다 */
+export function createCareer(draft, seed) {
+  const chk = checkDraft(draft);
+  if (!chk.ok) throw new Error('career: bad draft ' + JSON.stringify(chk.errors));
+  const sd = hash('career', seed);
+  const left = checkPoints(draft).left;
+  return {
+    fmt: FORMAT, v: VERSION, rev: 0, updatedAt: 0, sum: '', seed: sd, rng: initStreams(sd),
+    opts: { difficulty: 0, lengthMul: 1, lock: false, autoAp: false, stopNews: false },
+    me: {
+      name: checkName(draft.name).name, nameEn: checkBackName(draft.nameEn || backName(draft.name)).name, no: draft.no, nation: draft.nation, age: C.ageStart, role: draft.role, foot: draft.foot,
+      h: draft.h, w: draft.w, look: { ...baseLook(), ...draft.look }, ownBoots: [draft.look.boots], rebuild: 0,
+      attr: draftAttrs(draft), gauge: zeros(), apUsed: zeros(), lv: 1, xp: 0, bank: 0, ap: left, pop: 0, caps: 0, captain: false, freeReset: false,
+      sp: { slots: {}, known: {} },
+    },
+    club: null, season: null, leagues: initLeagues(sd), train: { chances: 0, last: CB.train.first[draft.role], paid: false },
+    wallet: { coin: 0, ticket: 0, stamp: 0, token: 0, scroll: 0 }, scout: { count: 0, sinceHero: 0 }, heroes: [], mats: 0, masters: [], story: [],
+    nt: { qual: [], called: false }, news: [], history: [], playMin: 0,
+  };
+}
+
+// ── 읽기: 버전 올리기와 검사 (13.4 의 7) ─────────────────────────────────────
+
+/** 버전 v 의 문서를 v+1 로 올리는 함수들. 지금은 첫 버전이라 비어 있다 */
+export const MIGRATE = {};
+
+/** → { ok, doc, from, code: null | 'format' | 'newer' | 'broken' }. 새 버전의 문서는 고치지 않고 'newer' 를 돌려준다(읽기만) */
+export function migrate(doc) {
+  if (!doc || typeof doc !== 'object' || doc.fmt !== FORMAT || !Number.isInteger(doc.v)) return { ok: false, doc, from: 0, code: 'format' };
+  if (doc.v > VERSION) return { ok: false, doc, from: doc.v, code: 'newer' };
+  let d = JSON.parse(JSON.stringify(doc));
+  for (let v = doc.v; v < VERSION; v++) { d = MIGRATE[v] ? MIGRATE[v](d) : d; d.v = v + 1; }
+  const chk = validateCareer(d);
+  return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors };
+}
+
+const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v));
+
+/** 문서가 규칙 모듈이 다룰 수 있는 모양인가 */
+export function validateCareer(d) {
+  const errors = [];
+  const need = (ok, what) => { if (!ok) errors.push(what); };
+  need(isObj(d) && d.fmt === FORMAT && d.v === VERSION, 'fmt');
+  if (errors.length) return { ok: false, errors };
+  need(Number.isInteger(d.seed), 'seed');
+  need(isObj(d.rng) && ['gen', 'sim', 'shop', 'offer', 'news'].every((k) => Number.isInteger(d.rng[k])), 'rng');
+  const m = d.me;
+  need(isObj(m) && typeof m.name === 'string' && m.name.length > 0 && ROLES.includes(m.role) && isObj(m.look) && Array.isArray(m.ownBoots), 'me');
+  if (isObj(m)) {
+    for (const k of ['attr', 'gauge', 'apUsed']) need(nums(m[k], ATTRS.length), `me.${k}`);
+    need(Number.isInteger(m.lv) && m.lv >= 1 && m.lv <= CB.xp.maxLv, 'me.lv');
+    need(['xp', 'bank', 'ap', 'pop'].every((k) => Number.isFinite(m[k]) && m[k] >= 0), 'me.xp');
+    need(!!getNation(m.nation), 'me.nation');
+  }
+  need(isObj(d.opts) && isObj(d.train) && isObj(d.wallet) && Number.isFinite(d.wallet.coin) && d.wallet.coin >= 0, 'wallet');
+  need(Array.isArray(d.news) && Array.isArray(d.history), 'news');
+  need(isObj(d.leagues) && LEAGUES.every((l) => isObj(d.leagues[l.id])), 'leagues');
+  if (isObj(d.leagues)) {
+    const seen = new Set();
+    for (const lid of Object.keys(d.leagues)) {
+      const lg = d.leagues[lid];
+      need(!!getLeague(lid) && Array.isArray(lg.clubs) && nums(lg.drift, lg.clubs.length) && Array.isArray(lg.last), `leagues.${lid}`);
+      for (const c of lg.clubs || []) { need(!!getClub(c) && !seen.has(c), `club ${c}`); seen.add(c); }
+    }
+  }
+  need((d.club === null) === (d.season === null), 'club');
+  if (isObj(d.club) && isObj(d.season) && !errors.length) {
+    const s = d.season;
+    need(!!getClub(d.club.id) && Number.isInteger(d.club.tier) && !!CB.tiers[d.club.tier] && Number.isFinite(d.club.wage), 'club.id');
+    need(Number.isInteger(s.n) && Number.isInteger(s.round) && s.round >= 0 && Number.isInteger(s.tries), 'season.n');
+    need(isObj(s.tables) && isObj(s.scores) && isObj(s.my) && Array.isArray(s.results) && isObj(s.missions), 'season');
+    for (const lid of Object.keys(d.leagues)) {
+      const n = d.leagues[lid].clubs.length;
+      need(Array.isArray((s.tables || {})[lid]) && s.tables[lid].length === n && s.tables[lid].every((row) => nums(row, 5)), `season.tables.${lid}`);
+      need(Array.isArray((s.scores || {})[lid]), `season.scores.${lid}`);
+    }
+    if (!errors.length) { need(s.round <= roundCount(d), 'season.round'); need(!seasonOver(d) || isObj(s.end), 'season.end'); }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+/** 외형을 고친다 (축구화 색은 growth.js 의 buyBoots) */
+export function setLook(state, look) {
+  const s = JSON.parse(JSON.stringify(state));
+  for (const k of Object.keys(baseLook())) if (k !== 'boots' && Number.isInteger(look[k])) s.me.look[k] = look[k];
+  return s;
+}

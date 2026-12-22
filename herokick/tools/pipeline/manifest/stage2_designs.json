@@ -1,0 +1,346 @@
+{
+ "v": 1,
+ "_doc": "아트 2단계 designs: 새 영웅 7명 정면 디자인(확정 절차 1번) 기록. 받은 함(.work)은 git 밖이라 job id·프롬프트·고름을 여기 남긴다. 그림은 docs/img/artdir/stage2/designs.jpg.",
+ "date": "2026-12-21",
+ "credits": 24,
+ "ledger": [
+  "L0109",
+  "L0110",
+  "L0111",
+  "L0112",
+  "L0113",
+  "L0114",
+  "L0115",
+  "L0116",
+  "L0117"
+ ],
+ "heroes": {
+  "gang_gamchan": {
+   "job_id": "d8a379f8-cb7e-42a3-ab2e-ac132c28adc8",
+   "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, the left and right halves of the body mirror each other, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: short stocky elderly Korean scholar-general in his early seventies with a weathered kind face, deep smile lines, bushy white eyebrows, bright sharp eyes, a white moustache and a neat short white beard, small stiff slate-grey official cap with a thin gold band and two short stubby rounded side wings pointing straight out to the left and right, clear plum-purple official tunic with a crimson red collar and wide crimson red cuffs, narrow wrist-length sleeves, plain smooth tunic front without any pendant or medallion, broad crimson red cloth sash tied at the waist with short ends, loose cream trousers tucked into mid-brown leather boots, thick padded tan leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a clear mid-tone plum purple, the cap is slate grey with soft highlights, the gloves are light tan and the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": null,
+   "date": "2026-12-21",
+   "stage": "아트 2단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0109",
+    "L0116"
+   ],
+   "pick": "C",
+   "pickWhy": "다시 뽑은 C. 정면이 반듯하고 양옆 날개 달린 관모라 120px 에서도 알아본다. A 는 가슴 메달에 글자 같은 무늬, B 는 몸이 비스듬히 돌아가 둘 다 규칙 위반.",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "965c1adb-d7a9-4e08-9e87-397d9b5732a1",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: short stocky elderly Korean scholar-general in his early seventies with a weathered kind face, deep smile lines, bushy white eyebrows, bright sharp eyes, a white moustache and a neat short white beard, small stiff slate-grey official cap fitted close to the head, clear plum-purple official tunic with a crimson red collar and wide crimson red cuffs, narrow wrist-length sleeves, broad crimson red cloth sash tied at the waist with short ends, loose cream trousers tucked into mid-brown leather boots, thick padded tan leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a clear mid-tone plum purple, the cap is slate grey with soft highlights, the gloves are light tan and the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "B",
+     "job_id": "ed72fcc5-82a2-4046-9891-4a6ff0522d6c",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/B.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: short stocky elderly Korean scholar-general in his early seventies with a weathered kind face, deep smile lines, bushy white eyebrows, bright sharp eyes, a white moustache and a neat short white beard, small stiff slate-grey official cap with a thin gold band and two short stubby rounded side wings pointing straight out to the left and right, clear plum-purple official tunic with a crimson red collar and wide crimson red cuffs, narrow wrist-length sleeves, broad crimson red cloth sash tied at the waist with short ends, loose cream trousers tucked into mid-brown leather boots, thick padded tan leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a clear mid-tone plum purple, the cap is slate grey with soft highlights, the gloves are light tan and the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "C",
+     "job_id": "d8a379f8-cb7e-42a3-ab2e-ac132c28adc8",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/C.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, the left and right halves of the body mirror each other, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: short stocky elderly Korean scholar-general in his early seventies with a weathered kind face, deep smile lines, bushy white eyebrows, bright sharp eyes, a white moustache and a neat short white beard, small stiff slate-grey official cap with a thin gold band and two short stubby rounded side wings pointing straight out to the left and right, clear plum-purple official tunic with a crimson red collar and wide crimson red cuffs, narrow wrist-length sleeves, plain smooth tunic front without any pendant or medallion, broad crimson red cloth sash tied at the waist with short ends, loose cream trousers tucked into mid-brown leather boots, thick padded tan leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a clear mid-tone plum purple, the cap is slate grey with soft highlights, the gloves are light tan and the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    }
+   ],
+   "creditsAllCandidates": 4.5,
+   "next": "2단계: 이 job_id 를 image_references 로 네 면 시트(README 확정 절차 2번). 네 면 시트 때: 관모 앞 작은 짙은 장식은 없애고(글자처럼 보이지 않게) 부츠는 mid-brown 으로 밝게."
+  },
+  "sejong": {
+   "job_id": "cb2e806e-058b-4403-beab-54d4ade22266",
+   "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man: same face, slate-grey cap with two small rounded wings, dark brown beard, scarlet red royal tunic with the round gold medallion on the chest and the gold shoulder medallions, indigo blue belt with gold buckle, cream trousers, slate-grey boots, same plain flat light grey background. Change only this: (1) the red tunic is much SHORTER, the hem ends at mid-thigh, a full hand width ABOVE the knees, level all the way round and equally short at the back, split at the front centre from just below the belt, so both knees and the cream trousers around them are completely visible and the legs are clearly apart; (2) the sleeves are narrow and close neatly around the wrists, no wide sleeve openings; (3) both arms are straight and lowered to about 40 degrees away from the body, empty open hands with palms to the front and separated fingers; (4) a calm, gentle closed-mouth smile on a full round dignified face; (5) soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading. Nothing darker than dark grey and no pure white. No cape, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": "job 08f3b98b-e679-4de2-aad5-361fb0d689a9 (고쳐 그리기)",
+   "date": "2026-12-21",
+   "stage": "아트 2단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0110",
+    "L0120"
+   ],
+   "pick": "C",
+   "pickWhy": "디자인 점검 지시대로 A 를 고친 그림: 옷단 22% → 31% (허벅지 중간), 두 무릎 보임, 팔 약 40도, 소매 좁힘, 입 다문 미소. 얼굴 칠은 아직 조금 평평함",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "08f3b98b-e679-4de2-aad5-361fb0d689a9",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, calm heroic expression with a warm gentle smile. Character: gentle wise Korean king in his forties with a softly rounded sturdy build, a full round friendly face, smiling eyes, a thin moustache and a short tidy dark beard, low slate-grey royal cap with two small upright rounded wings standing up at the back of the cap, bright scarlet red royal tunic with a round gold embroidered dragon medallion on the chest and a smaller round gold medallion on each shoulder, cream inner collar, narrow wrist-length sleeves, mid-tone indigo blue belt with a gold buckle and gold plaques, cream trousers tucked into slate-grey felt boots, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a bright clear scarlet red, the cap and boots are slate grey with soft highlights, the belt is mid-tone indigo blue, the beard is dark brown with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "B",
+     "job_id": "a532ef37-b882-4ef5-a936-cd2d682dd3d5",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/B.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, calm heroic expression with a warm gentle smile. Character: gentle wise Korean king in his forties with a softly rounded sturdy build, a full round friendly face, smiling eyes, a thin moustache and a short tidy dark beard, two-stepped slate-grey silk royal cap with a gold band and two upright leaf-shaped wings clearly rising above the top of the cap, bright scarlet red royal tunic with a round gold embroidered dragon medallion on the chest and a smaller round gold medallion on each shoulder, cream inner collar, narrow wrist-length sleeves, mid-tone indigo blue belt with a gold buckle and gold plaques, cream trousers tucked into slate-grey felt boots, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a bright clear scarlet red, the cap and boots are slate grey with soft highlights, the belt is mid-tone indigo blue, the beard is dark brown with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "C",
+     "job_id": "cb2e806e-058b-4403-beab-54d4ade22266",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/C.png",
+     "reference": "job 08f3b98b-e679-4de2-aad5-361fb0d689a9 (image_references)",
+     "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man: same face, slate-grey cap with two small rounded wings, dark brown beard, scarlet red royal tunic with the round gold medallion on the chest and the gold shoulder medallions, indigo blue belt with gold buckle, cream trousers, slate-grey boots, same plain flat light grey background. Change only this: (1) the red tunic is much SHORTER, the hem ends at mid-thigh, a full hand width ABOVE the knees, level all the way round and equally short at the back, split at the front centre from just below the belt, so both knees and the cream trousers around them are completely visible and the legs are clearly apart; (2) the sleeves are narrow and close neatly around the wrists, no wide sleeve openings; (3) both arms are straight and lowered to about 40 degrees away from the body, empty open hands with palms to the front and separated fingers; (4) a calm, gentle closed-mouth smile on a full round dignified face; (5) soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading. Nothing darker than dark grey and no pure white. No cape, no hanging straps, no weapon, no text, no border, no extra views, no props."
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": "2단계: 이 job_id 를 image_references 로 네 면 시트(README 확정 절차 2번). 네 면 시트 때: 두루마기 앞트임을 넓혀 두 다리가 무릎 위부터 보이게. 가슴 용 무늬는 단순한 금 원형으로 유지.",
+   "previous": {
+    "job_id": "08f3b98b-e679-4de2-aad5-361fb0d689a9",
+    "pick": "A"
+   }
+  },
+  "seondeok": {
+   "job_id": "f4f76e5c-9e6e-453f-9123-ba743f81a6fb",
+   "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME woman: same face, high round bun, low gold headband crown with one tree-branch ornament, same pose, same open empty hands, same narrow cream sleeves with crimson cuffs, same crimson sash with the small green comma-shaped jade charm, same short cream and crimson tunic skirt ending at mid-thigh, same loose cream trousers and tan gold-trimmed boots, same plain flat light grey background. Change only the upper garment: replace the open waistcoat with a CLOSED crimson red waist-length sleeveless over-jacket in ancient Korean court style, its two front panels crossing over each other in a V at the chest, the left panel of the wearer lying over the right, edged with one wide smooth gold band that follows the crossed collar, a thin cream inner collar showing at the neck, tucked into the crimson sash. No lapels, no turned-out collar, no open front, no split western neckline, no earrings, no loose hair strands beside the face. Modest and dignified, fully covered from neck to boots, no bare legs. Bright crimson, warm ivory cream, nothing darker than dark grey and no pure white. No cape, no hanging sleeves, no weapon, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": "job 9127ee62-a975-41ae-954f-9c5884ebc6f1 (고쳐 그리기)",
+   "date": "2026-12-21",
+   "stage": "아트 2단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0111",
+    "L0121"
+   ],
+   "pick": "C",
+   "pickWhy": "디자인 점검 지시대로 B 를 고친 그림: 열린 조끼 → 여민 깃(왼섶이 위)의 진홍 덧저고리 + 넓은 금선, 귀걸이 없음. 얼굴 옆 잔머리는 남아 있어 시트에서 뺀다",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "1ae93cd7-35dd-4177-a248-2d3c4ceabcc9",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: intelligent athletic Korean queen about thirty years old with an oval face, bright observant eyes and a confident composed look, dark brown-black hair tied up in a high round bun, low gold headband crown with one tree-branch shaped gold ornament rising at the front, warm ivory cream tunic with wide gold trim, a crimson red collar and wide crimson red cuffs, narrow wrist-length sleeves, broad crimson red cloth sash tied at the waist with a small green jade charm shaped like a comma, loose cream trousers tucked into short gold-trimmed tan leather boots, modest fully covered costume, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the cloth is warm ivory cream and never pure white, the red parts are bright crimson, the hair is dark brown-black with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "B",
+     "job_id": "9127ee62-a975-41ae-954f-9c5884ebc6f1",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/B.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: intelligent athletic Korean queen about thirty years old with an oval face, bright observant eyes and a confident composed look, dark brown-black hair tied up in a high round bun, low gold headband crown with one tree-branch shaped gold ornament rising at the front, warm ivory cream tunic with wide gold trim and narrow wrist-length sleeves, worn under a fitted waist-length crimson red sleeveless vest with gold edging, crimson red cuffs, broad crimson red cloth sash tied at the waist with a small green jade charm shaped like a comma, loose cream trousers tucked into short gold-trimmed tan leather boots, modest fully covered costume, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the cloth is warm ivory cream and never pure white, the red parts are bright crimson, the hair is dark brown-black with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "C",
+     "job_id": "f4f76e5c-9e6e-453f-9123-ba743f81a6fb",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/C.png",
+     "reference": "job 9127ee62-a975-41ae-954f-9c5884ebc6f1 (image_references)",
+     "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME woman: same face, high round bun, low gold headband crown with one tree-branch ornament, same pose, same open empty hands, same narrow cream sleeves with crimson cuffs, same crimson sash with the small green comma-shaped jade charm, same short cream and crimson tunic skirt ending at mid-thigh, same loose cream trousers and tan gold-trimmed boots, same plain flat light grey background. Change only the upper garment: replace the open waistcoat with a CLOSED crimson red waist-length sleeveless over-jacket in ancient Korean court style, its two front panels crossing over each other in a V at the chest, the left panel of the wearer lying over the right, edged with one wide smooth gold band that follows the crossed collar, a thin cream inner collar showing at the neck, tucked into the crimson sash. No lapels, no turned-out collar, no open front, no split western neckline, no earrings, no loose hair strands beside the face. Modest and dignified, fully covered from neck to boots, no bare legs. Bright crimson, warm ivory cream, nothing darker than dark grey and no pure white. No cape, no hanging sleeves, no weapon, no text, no border, no extra views, no props."
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": "2단계: 이 job_id 를 image_references 로 네 면 시트(README 확정 절차 2번). 네 면 시트 때: 붉은 조끼의 열린 깃을 겹쳐 여민 깃(cross-over collar)으로. 허리띠의 작은 초록 곡옥은 그대로.",
+   "previous": {
+    "job_id": "9127ee62-a975-41ae-954f-9c5884ebc6f1",
+    "pick": "B"
+   }
+  },
+  "charlemagne": {
+   "job_id": "5afa5a87-a543-4a18-b3a6-504169db9568",
+   "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: very tall massive barrel-chested elderly Frankish king about sixty-five years old with a broad square face, a strong nose, long silver hair to the jaw and a full rounded silver-white beard trimmed short, low plain gold band crown, bright royal blue tunic with wide gold trim at the collar, hem and cuffs, and a short thick grey-brown fur collar resting only on the shoulders, narrow wrist-length sleeves, wide tan leather belt with a big gold buckle, cream trousers with criss-crossed tan leather leg bindings tucked into mid-brown leather boots, thick padded brown leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a bright mid-tone royal blue, the leather is mid-brown and tan, the beard and hair are silver grey, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": null,
+   "date": "2026-12-21",
+   "stage": "아트 2단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0112"
+   ],
+   "pick": "B",
+   "pickWhy": "어깨 털깃 때문에 팀에서 가장 큰 덩치로 읽히고 장갑이 손끝까지 온전하다. A 는 손가락 끝만 살색이고 허리 주머니가 허벅지에 붙을 위험.",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "26af1bbb-4516-40a8-b1d5-078d168a61c5",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: very tall massive barrel-chested elderly Frankish king about sixty-five years old with a broad square face, a strong nose, long silver hair to the jaw and a full rounded silver-white beard trimmed short, low plain gold band crown, bright royal blue tunic with wide gold trim at the collar, hem and cuffs, narrow wrist-length sleeves, wide tan leather belt with a big gold buckle, cream trousers with criss-crossed tan leather leg bindings tucked into mid-brown leather boots, thick padded brown leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a bright mid-tone royal blue, the leather is mid-brown and tan, the beard and hair are silver grey, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "B",
+     "job_id": "5afa5a87-a543-4a18-b3a6-504169db9568",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/B.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: very tall massive barrel-chested elderly Frankish king about sixty-five years old with a broad square face, a strong nose, long silver hair to the jaw and a full rounded silver-white beard trimmed short, low plain gold band crown, bright royal blue tunic with wide gold trim at the collar, hem and cuffs, and a short thick grey-brown fur collar resting only on the shoulders, narrow wrist-length sleeves, wide tan leather belt with a big gold buckle, cream trousers with criss-crossed tan leather leg bindings tucked into mid-brown leather boots, thick padded brown leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a bright mid-tone royal blue, the leather is mid-brown and tan, the beard and hair are silver grey, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": "2단계: 이 job_id 를 image_references 로 네 면 시트(README 확정 절차 2번). 네 면 시트 때: 털깃은 어깨에서 짧고 납작하게(등에는 방패가 붙는다), 가슴 앞 트임은 좁게."
+  },
+  "roland": {
+   "job_id": "fa989168-f9d6-4d95-b074-baa947d35b5c",
+   "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: earnest young Frankish knight in his early twenties, clean-shaven with a long face, a straight nose, steady blue eyes and short curly golden blond hair showing below the helmet, small rounded polished steel helmet with a gold rim and a short nose guard that leaves the face visible, thigh-length light silver-grey chain mail shirt with fitted mail sleeves, short royal blue sleeveless surcoat with one broad cream band across the chest worn over the mail, round polished steel shoulder guards with gold rims, brown leather forearm guards, brown leather belt with one small ivory-coloured curved horn strapped flat against the side of the hip, slate-blue trousers tucked into knee-high mid-brown leather boots, empty hands, legs clearly separated, no cape, no long skirt. The surcoat and mail shirt end at mid-thigh and are split at the front centre so both legs are fully visible and apart. Colour values: the surcoat is a bright mid-tone royal blue, the mail and helmet are light silver-grey steel, the trousers are mid-tone slate blue, the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": null,
+   "date": "2026-12-21",
+   "stage": "아트 2단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0113"
+   ],
+   "pick": "B",
+   "pickWhy": "손바닥이 앞을 보고 활짝 펴짐, 어깨 갑옷으로 실루엣이 뚜렷함, 옷단이 A 보다 짧다. A 도 규칙은 지킴.",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "49fea0a1-ce4b-4a64-99d0-be113ee909f7",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: earnest young Frankish knight in his early twenties, clean-shaven with a long face, a straight nose, steady blue eyes and short curly golden blond hair showing below the helmet, small rounded polished steel helmet with a gold rim and a short nose guard that leaves the face visible, thigh-length light silver-grey chain mail shirt with fitted mail sleeves, short royal blue sleeveless surcoat with one broad cream band across the chest worn over the mail, brown leather belt with one small ivory-coloured curved horn strapped flat against the side of the hip, slate-blue trousers tucked into knee-high mid-brown leather boots, empty hands, legs clearly separated, no cape, no long skirt. The surcoat and mail shirt end at mid-thigh and are split at the front centre so both legs are fully visible and apart. Colour values: the surcoat is a bright mid-tone royal blue, the mail and helmet are light silver-grey steel, the trousers are mid-tone slate blue, the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "B",
+     "job_id": "fa989168-f9d6-4d95-b074-baa947d35b5c",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/B.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: earnest young Frankish knight in his early twenties, clean-shaven with a long face, a straight nose, steady blue eyes and short curly golden blond hair showing below the helmet, small rounded polished steel helmet with a gold rim and a short nose guard that leaves the face visible, thigh-length light silver-grey chain mail shirt with fitted mail sleeves, short royal blue sleeveless surcoat with one broad cream band across the chest worn over the mail, round polished steel shoulder guards with gold rims, brown leather forearm guards, brown leather belt with one small ivory-coloured curved horn strapped flat against the side of the hip, slate-blue trousers tucked into knee-high mid-brown leather boots, empty hands, legs clearly separated, no cape, no long skirt. The surcoat and mail shirt end at mid-thigh and are split at the front centre so both legs are fully visible and apart. Colour values: the surcoat is a bright mid-tone royal blue, the mail and helmet are light silver-grey steel, the trousers are mid-tone slate blue, the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": "2단계: 이 job_id 를 image_references 로 네 면 시트(README 확정 절차 2번). 네 면 시트 때: 사슬 갑옷은 mid-grey 로 밝게(어두운 화소 13%). 뿔나팔은 왼쪽 엉덩이에 납작하게."
+  },
+  "jeanne_darc": {
+   "job_id": "c5b1d0e6-db15-4204-a21c-d1f21314ea81",
+   "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, calm brave determined expression. Character: brave teenage French girl knight in full plate armour, fully covered from neck to toe, with a youthful round face, clear resolute hazel eyes and a straight chestnut brown bob haircut cut at ear length with a short fringe, no helmet, polished light silver breastplate and rounded silver shoulder plates with thin gold rims, fitted silver arm armour, a short ivory cream sleeveless surcoat with a wide royal blue border and one gold lily-flower ornament on the chest worn over the armour, thick royal blue scarf wrapped once around the neck with no loose ends, broad royal blue cloth sash tied at the waist, padded royal blue trousers, silver knee guards and silver armoured boots, practical modest battle armour with natural youthful proportions, empty hands, legs clearly separated, no cape, no long skirt. The surcoat ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the armour is light silver steel, the surcoat is warm ivory cream and never pure white, the blue parts are bright mid-tone royal blue, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": null,
+   "date": "2026-12-21",
+   "stage": "아트 2단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0114"
+   ],
+   "pick": "B",
+   "pickWhy": "가슴·어깨·팔·다리를 모두 갑옷으로 덮은 완전 무장, 앞이 닫힌 짧은 겉옷, 파랑이 더 많다. A 는 앞트임이 허리까지 올라가고 가슴 갑옷이 가려짐.",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "a82a359a-5f06-4f7c-b1ed-17a5ede17a80",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, calm brave determined expression. Character: brave teenage French girl knight in full plate armour, fully covered from neck to toe, with a youthful round face, clear resolute hazel eyes and a straight chestnut brown bob haircut cut at ear length with a short fringe, no helmet, polished light silver breastplate and rounded silver shoulder plates with thin gold rims, fitted silver arm armour, a short ivory cream sleeveless surcoat with a few small gold lily-flower ornaments worn over the armour, padded royal blue collar, broad royal blue cloth sash tied at the waist, padded royal blue trousers, silver knee guards and silver armoured boots, practical modest battle armour with natural youthful proportions, empty hands, legs clearly separated, no cape, no long skirt. The surcoat ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the armour is light silver steel, the surcoat is warm ivory cream and never pure white, the blue parts are bright mid-tone royal blue, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "B",
+     "job_id": "c5b1d0e6-db15-4204-a21c-d1f21314ea81",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/B.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, calm brave determined expression. Character: brave teenage French girl knight in full plate armour, fully covered from neck to toe, with a youthful round face, clear resolute hazel eyes and a straight chestnut brown bob haircut cut at ear length with a short fringe, no helmet, polished light silver breastplate and rounded silver shoulder plates with thin gold rims, fitted silver arm armour, a short ivory cream sleeveless surcoat with a wide royal blue border and one gold lily-flower ornament on the chest worn over the armour, thick royal blue scarf wrapped once around the neck with no loose ends, broad royal blue cloth sash tied at the waist, padded royal blue trousers, silver knee guards and silver armoured boots, practical modest battle armour with natural youthful proportions, empty hands, legs clearly separated, no cape, no long skirt. The surcoat ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the armour is light silver steel, the surcoat is warm ivory cream and never pure white, the blue parts are bright mid-tone royal blue, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    }
+   ],
+   "creditsAllCandidates": 3.0,
+   "next": "2단계: 이 job_id 를 image_references 로 네 면 시트(README 확정 절차 2번). 네 면 시트 때: 턱을 내려 얼굴 정면(B 는 고개가 조금 들림), 건틀릿과 팔꿈치 틈은 mid-grey 로 밝게."
+  },
+  "dartagnan": {
+   "job_id": "d56350a8-bd16-40f3-bfb1-0178fb310809",
+   "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, the left and right halves of the body mirror each other, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, confident heroic expression with a slight smile. Character: dashing lean French musketeer about thirty years old with a narrow face, high cheekbones, playful brown eyes, chin-length curly brown hair, an upturned moustache and a small pointed goatee, wide-brimmed warm grey-brown felt hat worn level with one side of the brim pinned up and one full cream feather curving along the brim, hip-length sleeveless bright royal blue tabard with silver edging and one silver lily-flower ornament on the chest worn over a cream shirt with a wide flat cream collar and full sleeves gathered at the wrist, tan leather gloves, brown leather belt, mid-grey breeches tucked into light brown bucket-top boots with folded wide tops, empty hands, legs clearly separated, no cape, no long skirt. The tabard ends at the hips so both legs are fully visible and apart. Colour values: the tabard is a bright mid-tone royal blue, the hat is warm grey-brown, the breeches are mid-grey, the boots and gloves are light brown leather, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+   "credits": 1.5,
+   "model": "seedream_5_5",
+   "params": {
+    "resolution": "2k",
+    "aspect_ratio": "3:4",
+    "use_case": "characters",
+    "background": "opaque"
+   },
+   "reference": null,
+   "date": "2026-12-21",
+   "stage": "아트 2단계 designs (확정 절차 1번)",
+   "ledger": [
+    "L0115",
+    "L0117"
+   ],
+   "pick": "C",
+   "pickWhy": "다시 뽑은 C. 정면, 넓은 모자와 깃털로 실루엣이 가장 뚜렷함. A 는 몸이 비스듬하고 허리 밑이 비대칭, B 는 옆으로 돌아서서 둘 다 규칙 위반.",
+   "candidates": [
+    {
+     "id": "A",
+     "job_id": "0850e532-58bd-4852-b0f7-5a91202ee1d7",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/A.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, confident heroic expression with a slight smile. Character: dashing lean French musketeer about thirty years old with a narrow face, high cheekbones, playful brown eyes, chin-length curly brown hair, an upturned moustache and a small pointed goatee, small warm grey-brown felt hat with one side of the brim pinned up and a single short cream feather, hip-length sleeveless bright royal blue tabard with silver edging and one silver lily-flower ornament on the chest worn over a cream shirt with a wide flat cream collar and full sleeves gathered at the wrist, tan leather gloves, brown leather belt, mid-grey breeches tucked into light brown bucket-top boots with folded wide tops, empty hands, legs clearly separated, no cape, no long skirt. The tabard ends at the hips so both legs are fully visible and apart. Colour values: the tabard is a bright mid-tone royal blue, the hat is warm grey-brown, the breeches are mid-grey, the boots and gloves are light brown leather, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "B",
+     "job_id": "3d92f3f3-b9c3-4d36-90f9-34044372795a",
+     "credits": 1.5,
+     "picked": false,
+     "file": "design_candidates/B.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, confident heroic expression with a slight smile. Character: dashing lean French musketeer about thirty years old with a narrow face, high cheekbones, playful brown eyes, chin-length curly brown hair, an upturned moustache and a small pointed goatee, wide-brimmed warm grey-brown felt hat tilted to one side with one side of the brim pinned up and one full cream feather curving along the brim, hip-length sleeveless bright royal blue tabard with silver edging and one silver lily-flower ornament on the chest worn over a cream shirt with a wide flat cream collar and full sleeves gathered at the wrist, tan leather gloves, brown leather belt, mid-grey breeches tucked into light brown bucket-top boots with folded wide tops, empty hands, legs clearly separated, no cape, no long skirt. The tabard ends at the hips so both legs are fully visible and apart. Colour values: the tabard is a bright mid-tone royal blue, the hat is warm grey-brown, the breeches are mid-grey, the boots and gloves are light brown leather, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    },
+    {
+     "id": "C",
+     "job_id": "d56350a8-bd16-40f3-bfb1-0178fb310809",
+     "credits": 1.5,
+     "picked": true,
+     "file": "design_candidates/C.png",
+     "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, the left and right halves of the body mirror each other, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, confident heroic expression with a slight smile. Character: dashing lean French musketeer about thirty years old with a narrow face, high cheekbones, playful brown eyes, chin-length curly brown hair, an upturned moustache and a small pointed goatee, wide-brimmed warm grey-brown felt hat worn level with one side of the brim pinned up and one full cream feather curving along the brim, hip-length sleeveless bright royal blue tabard with silver edging and one silver lily-flower ornament on the chest worn over a cream shirt with a wide flat cream collar and full sleeves gathered at the wrist, tan leather gloves, brown leather belt, mid-grey breeches tucked into light brown bucket-top boots with folded wide tops, empty hands, legs clearly separated, no cape, no long skirt. The tabard ends at the hips so both legs are fully visible and apart. Colour values: the tabard is a bright mid-tone royal blue, the hat is warm grey-brown, the breeches are mid-grey, the boots and gloves are light brown leather, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props."
+    }
+   ],
+   "creditsAllCandidates": 4.5,
+   "next": "2단계: 이 job_id 를 image_references 로 네 면 시트(README 확정 절차 2번). 네 면 시트 때: 바지와 부츠 사이 맨살은 크림색 긴 양말로 덮기. 등 쪽 천은 앞과 같은 길이."
+  }
+ },
+ "note_2026_12_21_3d_kor": "sejong · seondeok 는 디자인 점검에서 다시 그리기로 정해져 C(고쳐 그린 그림, L0120 · L0121, 각 1.5)를 쓴다. credits/ledger 맨 위 값은 1차 묶음(A · B · C 안)만의 값"
+}

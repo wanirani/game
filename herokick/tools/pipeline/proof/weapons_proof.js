@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { buildPlaceholder } from '../../../src/gfx/chars/placeholder.js';
+import { buildPlaceholder, loadLooks } from '../../../src/gfx/chars/placeholder.js';
 import { attachWeapon, tintWeapon, tintColor } from '../lib/weapon_attach.js';
 
 const Q = new URLSearchParams(location.search);
@@ -60,6 +60,7 @@ async function buildHero(hero, team, spec, { real = true, kinds, specOverride } 
   if (!model) {
     // 무기가 붙으면 대역 인형의 'sword' 칼집 상자는 뺀다(겹친다) — 통합 때 placeholder.js 에서 같은 처리 필요 (openIssues)
     const h = { ...hero, atkStyle: hero.atkStyle === 'sword' && spec && spec.kind ? null : hero.atkStyle };
+    await loadLooks();
     const ph = buildPlaceholder(h, hexToTeamColors(team), hero.role);
     model = ph.scene;
     body = ph.skinned.geometry;

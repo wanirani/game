@@ -52,7 +52,8 @@ export function arcadeRows(ctx) {
 }
 
 /**
- * 결과 화면의 박자. opts = { head (제목 요소), score (점수 요소), final [a, b], mvp (요소 | null), rows (요소들), win (bool | null) }
+ * 결과 화면의 박자. opts = { head (제목 요소), score (점수 요소), final [a, b], mvp (요소 | null), rows (요소들), win (bool | null),
+ *   host (화면), sealText, plate (점수판) — 도장 }
  * → { running(), finish() }
  */
 export function resultBeats(ctx, opts) {
@@ -68,13 +69,29 @@ export function resultBeats(ctx, opts) {
   let done = false, raf = 0, t0 = -1, shown = 0, mvpIn = false, rowsIn = 0, stamped = false, counted = false;
   const rows = opts.rows || [];
   if (opts.head) { opts.head.classList.add('rf-head'); opts.head.style.setProperty('--rf-from', String(R.stampFrom ?? 1.4)); }
-  // 큰 도장 (화면 높이 10% 이상): 패널 오른쪽 위에 붉은 인장으로 찍힌다
+  // 큰 도장 (화면 높이 10%): 점수판과 기록 칸의 오른쪽 바깥, 판 가장자리에 붉은 인장으로 찍힌다
   const seal = opts.host && opts.sealText ? el('div', 'rf-seal rf-wait' + (opts.win === false ? ' rf-lose' : ''), opts.host, opts.sealText) : null;
-  if (seal) seal.style.setProperty('--rf-from', String(R.stampFrom ?? 1.4));
+  if (seal) {
+    seal.style.setProperty('--rf-from', String(R.stampFrom ?? 1.4));
+    place();
+    window.addEventListener('resize', onResize);
+  }
   if (opts.score) opts.score.textContent = '0 : 0';
   if (opts.mvp) opts.mvp.classList.add('rf-wait');
   for (const r of rows) r.classList.add('rf-wait');
 
+  /** 도장 자리: 가로는 점수판(opts.plate) 오른쪽 끝 바깥 — 숫자가 오지 않는 자리 — 이고 창이 좁으면 창 안으로 당긴다. 세로는 최우수 선수 줄의 가운데 */
+  function place() {
+    const plate = opts.plate;
+    const panel = plate && plate.offsetParent;
+    if (!seal || !panel) return;
+    const row = opts.mvp || plate;
+    const gap = seal.offsetHeight * 0.22;                 // 8도 기운 도장이 옆으로 더 차지하는 만큼
+    const x = Math.min(panel.offsetLeft + plate.offsetLeft + plate.offsetWidth + gap, opts.host.clientWidth - seal.offsetWidth - gap);
+    seal.style.left = `${Math.round(x)}px`;
+    seal.style.top = `${Math.round(panel.offsetTop + row.offsetTop + (row.offsetHeight - seal.offsetHeight) / 2)}px`;
+  }
+  function onResize() { if (seal.isConnected) place(); else window.removeEventListener('resize', onResize); }
   const setScore = (n) => {
     // 한 칸씩: 먼저 홈 점수, 그다음 원정 점수
     const a = Math.min(fa, n), b = Math.max(0, Math.min(fb, n - fa));
@@ -87,7 +104,7 @@ export function resultBeats(ctx, opts) {
     if (!stamped && tick >= st[0]) {
       stamped = true;
       opts.head && opts.head.classList.add('rf-stamp');
-      if (seal) { seal.classList.remove('rf-wait'); seal.classList.add('rf-stamp'); }
+      if (seal) { place(); seal.classList.remove('rf-wait'); seal.classList.add('rf-stamp'); }
       if (opts.win === true) { if (au && typeof au.stinger === 'function') au.stinger('goal', 1); play('ui_start'); }
       else if (opts.win === false) play('hit_heavy', { pitch: 0.6 });
       else play('ui_start');
@@ -119,7 +136,7 @@ export function resultBeats(ctx, opts) {
     if (raf) cancelAnimationFrame(raf);
     // 건너뛰기: 움직임 없이 끝 모습으로
     if (opts.head) opts.head.classList.remove('rf-head');
-    if (seal) { seal.classList.remove('rf-wait', 'rf-stamp'); }
+    if (seal) { place(); seal.classList.remove('rf-wait', 'rf-stamp'); }
     setScore(fa + fb);
     if (opts.mvp) opts.mvp.classList.remove('rf-wait', 'rf-slide');
     for (const r of rows) r.classList.remove('rf-wait', 'rf-in');
@@ -129,7 +146,7 @@ export function resultBeats(ctx, opts) {
   return { running: () => !done, finish };
 }
 
-/** 아케이드 기록 4칸 (2 × 2) → 칸 요소들 */
+/** 아케이드 기록 4칸 (2 × 2, 폰은 한 줄) → 칸 요소들 */
 export function buildArcade(panel, rows) {
   if (!rows.length) return [];
   const box = el('div', 'rf-arcade', panel);
@@ -137,8 +154,8 @@ export function buildArcade(panel, rows) {
   for (const r of rows) {
     const c = el('div', 'rf-cell' + (r.best ? ' rf-best' : ''), box);
     el('span', 'rf-label', c, t(LABEL[r.key]));
+    if (r.best) el('span', 'rf-new', c, t('result.best'));     // 숫자 앞에 (폰에서는 칸 오른쪽 아래)
     el('span', 'rf-value', c, r.key === 'speed' ? t('result.arcade.kmh', { v: r.value }) : String(r.value));
-    if (r.best) el('span', 'rf-new', c, t('result.best'));
     out.push(c);
   }
   return out;

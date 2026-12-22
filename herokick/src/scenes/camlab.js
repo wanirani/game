@@ -8,6 +8,7 @@
 // 조작판 글자는 만드는 사람용이라 한국어로 직접 쓴다 (16.2절의 예외).
 
 import { createLoop } from '../core/loop.js';
+import { loadSheets } from '../core/sheets.js';
 import { VIEWS } from '../gfx/camera.js';
 
 const TICK = 1 / 60;
@@ -446,6 +447,7 @@ export default {
   id: 'camlab',
   async enter(ctx) {
     if (!ctx.stage || !ctx.stage.renderer) throw new Error('camlab: needs the real Stage (gfx/stage.js)');
+    await loadSheets('match');      // HUD · 컷인 · 화면 이펙트의 스타일시트는 타이틀에서 받지 않는다 (core/sheets.js)
     const mine = createSession(ctx);
     session = mine;
     return mine.run();

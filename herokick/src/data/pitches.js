@@ -24,7 +24,8 @@
 //   vent       분출구가 차례로 터진다                         bumper    돌 등(석등)이 공을 튕겨 낸다
 //   gust       모래바람이 공을 민다
 //
-// look: 색은 '#RRGGBB'. sky.sun.dir 는 장면에서 빛을 향하는 단위 벡터에 가까운 값 [x, y, z].
+// look: 색은 '#RRGGBB'. sky.sun.dir 는 장면에서 빛을 향하는 단위 벡터에 가까운 값 [x, y, z] — 하늘에 보이는 해.
+//       key 는 선수를 비추는 빛 { dir, intensity(없으면 해의 세기) }. 카메라 쪽(+Z)에서 와야 화면에 보이는 앞면이 밝다. 해 쪽의 역광은 rim 이 맡는다.
 // music: 경기 음악 트랙 키 (match_a 정통 열혈 · match_b 거친 타악 · match_c 경쾌 · match_d 신비).
 
 import { FL, FW } from './fieldsize.js';
@@ -64,6 +65,7 @@ export const PITCHES = [
         sun: { dir: [-0.45, 0.62, -0.64], color: '#FFE2B0', intensity: 2.6 },
         stars: false, clouds: 0.35,
       },
+      key: { dir: [-0.45, 0.62, 0.64] },
       ground: { type: 'grass', colors: ['#3FA34D', '#2F8F45'], stripes: 10, outer: '#2A7A3C', detail: '잔디 줄무늬(깎은 결)' },
       lineColor: '#FFFFFF',
       fog: { color: '#FFD9A8', near: 60, far: 180 },
@@ -99,6 +101,7 @@ export const PITCHES = [
         sun: { dir: [0.35, 0.8, -0.48], color: '#FFF0C8', intensity: 2.9 },
         stars: false, clouds: 0.2,
       },
+      key: { dir: [0.4, 0.76, 0.5] },
       ground: { type: 'dirt', colors: ['#B98852', '#A6763F'], stripes: 0, outer: '#8E6A3A', detail: '발자국·바퀴 자국, 군데군데 잔돌' },
       lineColor: '#F3EBD8',
       fog: { color: '#E9CFA0', near: 45, far: 140 },
@@ -142,6 +145,7 @@ export const PITCHES = [
         sun: { dir: [0.1, 0.28, -0.95], color: '#FFC58A', intensity: 2.4 },
         stars: false, clouds: 0.45,
       },
+      key: { dir: [0.35, 0.5, 0.79] },
       ground: { type: 'sand', colors: ['#F0D9A2', '#E4C987'], stripes: 0, outer: '#D9BC78', detail: '물결 무늬 모래, 먼 쪽은 젖은 모래와 바다' },
       lineColor: '#FFFFFF',
       fog: { color: '#FFD2A6', near: 55, far: 170 },
@@ -184,6 +188,7 @@ export const PITCHES = [
         sun: { dir: [-0.7, 0.5, 0.5], color: '#FFFFFF', intensity: 3.2 },
         stars: true, clouds: 0, earth: { dir: [0.42, 0.2, -0.88], size: 0.16 },
       },
+      key: { dir: [-0.5, 0.3, 0.81] },
       ground: { type: 'regolith', colors: ['#9A9CA6', '#7F828D'], stripes: 0, outer: '#62656F', detail: '고운 회색 흙, 얕은 크레이터 무늬, 발자국이 남는다' },
       lineColor: '#7DF9FF',
       fog: { color: '#05060F', near: 90, far: 260 },
@@ -219,6 +224,7 @@ export const PITCHES = [
         sun: { dir: [0.5, 0.35, -0.79], color: '#DDF1FF', intensity: 2.2 },
         stars: true, clouds: 0.15, aurora: { colors: ['#4FFFB0', '#7A6BFF'], intensity: 0.6 },
       },
+      key: { dir: [0.5, 0.5, 0.7] },
       ground: { type: 'ice', colors: ['#BFE9F7', '#9AD4EC'], stripes: 0, outer: '#E8F6FF', detail: '비치는 얼음, 금 간 무늬, 스케이트 자국, 둘레는 눈 더미' },
       lineColor: '#1C4FA8',
       fog: { color: '#CFE9FF', near: 50, far: 150 },
@@ -262,6 +268,7 @@ export const PITCHES = [
         sun: { dir: [0.2, 0.55, -0.81], color: '#FF9A5A', intensity: 2.0 },
         stars: false, clouds: 0.7, ashClouds: true,
       },
+      key: { dir: [0.25, 0.75, 0.61], intensity: 2.3 },
       ground: { type: 'basalt', colors: ['#3A3238', '#2B2529'], stripes: 0, outer: '#1E1A1D', detail: '육각 현무암 판, 틈새로 붉은 빛, 둘레는 용암 강' },
       lineColor: '#FFB347',
       fog: { color: '#5A1E12', near: 40, far: 130 },
@@ -301,6 +308,7 @@ export const PITCHES = [
         sun: { dir: [-0.6, 0.38, -0.7], color: '#FFD09A', intensity: 2.5 },
         stars: false, clouds: 0.3,
       },
+      key: { dir: [-0.55, 0.55, 0.62] },
       ground: { type: 'stone', colors: ['#B9B2A4', '#A39C8E'], stripes: 0, outer: '#8C8576', detail: '크기가 제각각인 박석, 이음새에 이끼' },
       lineColor: '#FDF6E3',
       fog: { color: '#F3C79A', near: 55, far: 160 },
@@ -343,6 +351,7 @@ export const PITCHES = [
         sun: { dir: [0.15, 0.9, -0.41], color: '#FFF2C2', intensity: 3.1 },
         stars: false, clouds: 0.05,
       },
+      key: { dir: [0.35, 0.78, 0.52] },
       ground: { type: 'dune', colors: ['#E6C27A', '#D4AC60'], stripes: 0, outer: '#C2994E', detail: '바람 무늬 모래, 반쯤 묻힌 돌판' },
       lineColor: '#26C6B8',
       fog: { color: '#EFCB86', near: 40, far: 125 },

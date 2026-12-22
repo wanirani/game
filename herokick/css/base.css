@@ -146,6 +146,12 @@ html, body {
   padding: calc(10px * var(--hk-scale)) calc(28px * var(--hk-scale));
   cursor: pointer;
 }
+/* 첫 메뉴 화면 전에 난 오류: ui.css 는 아직 받지 않았다(core/sheets.js). 무게가 0 이라 ui.css 의 .ui-error 가 오면 진다 */
+:where([data-hk="error"] #hk-system > div:not([class^="hk-"], [class^="ti-"])) {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, 92%);
+  padding: 18px 24px; background: #fff; border-top: 10px solid var(--hk-danger); color: #14100a; font: 17px/1.6 var(--font-body); white-space: pre-wrap;
+}
+
 .hk-overlay-button:focus-visible { outline: 2px solid var(--hk-ink); outline-offset: 3px; }
 
 /* ── 오류 화면 (ui 가 없을 때 core 가 쓴다 — 16.3절) ─────────────────────── */

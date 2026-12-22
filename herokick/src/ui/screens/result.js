@@ -104,13 +104,12 @@ export default async function result(ui, params = {}) {
       }
       if (fxm && summary) {
         const head = (panel.parentElement && panel.parentElement.querySelector('.ui-head')) || panel.querySelector('.ui-head');
-        fx = fxm.resultBeats(ui.ctx, { head, host: head ? head.parentElement : panel, sealText: head ? head.textContent : '', score: num, final: s.score, mvp: panel.querySelector('.ui-mvp'), rows: arc.concat(trs), win: humanTeam === null || summary.winner < 0 ? null : !lost });
+        fx = fxm.resultBeats(ui.ctx, { head, host: kit.root, plate: sc, sealText: t(resultKey(summary, humanTeam), { team: '' }).trim(), score: num, final: s.score, mvp: panel.querySelector('.ui-mvp'), rows: arc.concat(trs), win: humanTeam === null || summary.winner < 0 ? null : !lost });
       }
     },
-    // 한 판 더 (F-38 5): 박자가 도는 동안의 첫 누름은 끝까지 건너뛰기, 그다음 누름이 고른다(≤ 2번). 다시 하기는 입장 없이 킥오프로
+    // 한 판 더 (F-38 5): 박자가 도는 동안의 첫 누름은 끝까지 건너뛰기, 그다음 누름이 고른다(≤ 2번). 다시 하기는 입장 없이 킥오프로 (flow.js 의 afterMatch)
     rows: actions.map((a) => ({ kind: 'button', label: a.label, value: a.value, main: !!a.main, sfx: a.sfx, onActivate: () => {
       if (fx && fx.running()) { fx.finish(); return undefined; }
-      if (a.value === 'again' && intent && intent.config && intent.config.options) intent.config.options.intro = false;
       return a.value;
     } })),
   });

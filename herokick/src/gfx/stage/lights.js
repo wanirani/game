@@ -40,12 +40,13 @@ export function tuneLight(v, t) {
 /** look(·night · 경기장 id) → 빛 값. 순수 함수 */
 export function lightValues(look, night = false, pitchId = null) {
   const s = look.sky.sun;
-  const dir = new THREE.Vector3().fromArray(s.dir).normalize();
-  if (dir.y < 0.25) { dir.y = 0.25; dir.normalize(); }               // 해가 낮아도 그림자가 경기장을 덮지 않게
+  // 비추는 방향은 look.key 가 정한다: 하늘의 해는 대개 먼 쪽(-Z)에 떠 있어 그대로 비추면 카메라가 보는 앞면이 모두 그늘이다
+  const key = look.key || s;
+  const dir = new THREE.Vector3().fromArray(key.dir).normalize();
   const v = {
     sunDir: dir,
     sunColor: col(s.color).lerp(col(look.lightColor), 0.35),
-    sunIntensity: s.intensity * LIGHT_K.sun,
+    sunIntensity: (key.intensity || s.intensity) * LIGHT_K.sun,
     ambientSky: col(look.ambient.sky),
     ambientGround: col(look.ambient.ground),
     ambientIntensity: look.ambient.intensity * LIGHT_K.ambient,

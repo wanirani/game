@@ -32,6 +32,7 @@ export const PARAM_SPEC = Object.freeze({
   home: { type: 'id', def: 'kor' },
   away: { type: 'id', def: 'fra' },
   pitch: { type: 'id', def: PITCH_DEFAULT },
+  ball: { type: 'id', def: null }, // 경기 공 (data/balls.js 의 id. 모르는 id 는 시뮬레이션이 기본 공으로 바꾼다. 시연 경기에는 쓰지 않는다)
   seed: { type: 'intstr', def: 1 },
   half: { type: 'int', min: 10, max: 600, def: BALANCE.match.halfSeconds },
   diff: { type: 'diff', values: DIFFICULTIES.slice(), def: 'normal' },
@@ -434,6 +435,7 @@ export function matchIntentFromParams(params, settings, save) {
     headless: false,
     debug: p.debug ?? false,
   };
+  if (p.ball !== undefined && mode !== 'demo') config.ball = p.ball;
   return { type: 'match', config, context: { mode, cup: null, lesson: null, fromParams: true } };
 }
 

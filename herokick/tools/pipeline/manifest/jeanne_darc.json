@@ -1,0 +1,78 @@
+{
+ "id": "jeanne_darc",
+ "design": {
+  "job_id": "c5b1d0e6-db15-4204-a21c-d1f21314ea81",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, calm brave determined expression. Character: brave teenage French girl knight in full plate armour, fully covered from neck to toe, with a youthful round face, clear resolute hazel eyes and a straight chestnut brown bob haircut cut at ear length with a short fringe, no helmet, polished light silver breastplate and rounded silver shoulder plates with thin gold rims, fitted silver arm armour, a short ivory cream sleeveless surcoat with a wide royal blue border and one gold lily-flower ornament on the chest worn over the armour, thick royal blue scarf wrapped once around the neck with no loose ends, broad royal blue cloth sash tied at the waist, padded royal blue trousers, silver knee guards and silver armoured boots, practical modest battle armour with natural youthful proportions, empty hands, legs clearly separated, no cape, no long skirt. The surcoat ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the armour is light silver steel, the surcoat is warm ivory cream and never pure white, the blue parts are bright mid-tone royal blue, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "73a9310a-1f0c-4cd5-b976-1adda07758cd",
+  "credits": 9,
+  "tris": 13556,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "5e97726a-7d00-4f05-b65b-d729da685389",
+  "credits": 8,
+  "clipId": 460,
+  "clipName": "Jump_with_Arms_Open"
+ },
+ "local": {
+  "date": "2026-12-22",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/jeanne_darc/upload/jeanne_darc_front.png",
+    "tools/pipeline/.work/jeanne_darc/upload/jeanne_darc_left.png",
+    "tools/pipeline/.work/jeanne_darc/upload/jeanne_darc_back.png",
+    "tools/pipeline/.work/jeanne_darc/upload/jeanne_darc_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/jeanne_darc/upload/jeanne_darc_oriented.glb",
+    "bytes": 2139728
+   },
+   "heroes/jeanne_darc.glb": {
+    "path": "assets/heroes/jeanne_darc.glb",
+    "bytes": 457244,
+    "budgetKB": 600,
+    "tris": 13556,
+    "candidate": "tools/pipeline/.work/jeanne_darc/jeanne_darc.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/jeanne_darc/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 1,
+  "replaced": [
+   {
+    "key": "heroes/jeanne_darc.glb",
+    "old": {
+     "sha": "0def9d5aefbe",
+     "bytes": 457244,
+     "backup": "tools/pipeline/.work/_replaced/heroes/jeanne_darc.2026-12-22T0019.glb"
+    },
+    "new": {
+     "sha": "243e43c468ab",
+     "bytes": 457244
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "b4216874-741c-4223-82bd-94716aff5bac",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: brave teenage French girl knight in full plate armour, fully covered from neck to toe, with a youthful round face, clear resolute hazel eyes, the chin level and the face looking straight ahead, a straight chestnut brown bob haircut cut at ear length with a short fringe, no helmet, polished light silver breastplate and rounded silver shoulder plates with thin gold rims, fitted silver arm armour and light silver gauntlets with all gaps at the elbows and fingers in mid-grey, never black, a short ivory cream sleeveless surcoat with a wide royal blue border and one small gold lily-flower ornament on the chest worn with the armour, thick royal blue scarf wrapped once around the neck with no loose ends, broad royal blue cloth sash tied at the waist with only a short knot, padded royal blue trousers, silver knee guards and silver armoured boots, practical modest battle armour with natural youthful proportions. The surcoat ends at mid-thigh, well above the knees, the same length at the back, split at the front centre and at the back centre so both legs are fully visible and apart in every view. On the back the ivory surcoat with its royal blue border continues plain, the sash runs round once with no knot and no ends, the scarf lies flat round the neck, no emblem on the back, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "assets/heroes/jeanne_darc.glb",
+  "bytes": 457244
+ }
+}

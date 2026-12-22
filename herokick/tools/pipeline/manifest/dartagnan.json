@@ -1,0 +1,64 @@
+{
+ "id": "dartagnan",
+ "design": {
+  "job_id": "d56350a8-bd16-40f3-bfb1-0178fb310809",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, the left and right halves of the body mirror each other, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, confident heroic expression with a slight smile. Character: dashing lean French musketeer about thirty years old with a narrow face, high cheekbones, playful brown eyes, chin-length curly brown hair, an upturned moustache and a small pointed goatee, wide-brimmed warm grey-brown felt hat worn level with one side of the brim pinned up and one full cream feather curving along the brim, hip-length sleeveless bright royal blue tabard with silver edging and one silver lily-flower ornament on the chest worn over a cream shirt with a wide flat cream collar and full sleeves gathered at the wrist, tan leather gloves, brown leather belt, mid-grey breeches tucked into light brown bucket-top boots with folded wide tops, empty hands, legs clearly separated, no cape, no long skirt. The tabard ends at the hips so both legs are fully visible and apart. Colour values: the tabard is a bright mid-tone royal blue, the hat is warm grey-brown, the breeches are mid-grey, the boots and gloves are light brown leather, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "b4f2fd74-e1c8-4841-9507-333e6f7ff471",
+  "credits": 9,
+  "tris": 13830,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "151c7b8f-0275-43fd-a822-2320327ded91",
+  "credits": 8,
+  "clipId": 581,
+  "clipName": "Run_Sharp_Turn_Right"
+ },
+ "local": {
+  "date": "2026-12-22",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/dartagnan/upload/dartagnan_front.png",
+    "tools/pipeline/.work/dartagnan/upload/dartagnan_left.png",
+    "tools/pipeline/.work/dartagnan/upload/dartagnan_back.png",
+    "tools/pipeline/.work/dartagnan/upload/dartagnan_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/dartagnan/upload/dartagnan_oriented.glb",
+    "bytes": 1101152
+   },
+   "heroes/dartagnan.glb": {
+    "path": "assets/heroes/dartagnan.glb",
+    "bytes": 423384,
+    "budgetKB": 600,
+    "tris": 13830,
+    "candidate": "tools/pipeline/.work/dartagnan/dartagnan.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/dartagnan/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0247,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "11948dd3-7273-412e-acc1-e0524c868595",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: dashing lean French musketeer about thirty years old with a narrow face, high cheekbones, playful brown eyes, chin-length curly brown hair, an upturned moustache and a small pointed goatee, wide-brimmed warm grey-brown felt hat worn level with one side of the brim pinned up and one full cream feather lying close along the brim, the feather is thick and short and does not stick out behind the hat, hip-length sleeveless bright royal blue tabard with silver edging and one silver lily-flower ornament on the chest worn over a cream shirt with a wide flat cream collar and full sleeves gathered at the wrist, tan leather gloves, brown leather belt, mid-grey breeches to the knee, thick cream stockings that completely cover the leg between breeches and boots so no bare skin shows, light brown bucket-top boots with folded wide tops. The tabard ends at the hips, the same length at the back, split at the front centre and at the back centre so both legs are fully visible and apart in every view. On the back the tabard is plain royal blue cloth with the same silver edging and the belt running round once, no emblem on the back, no cape, no cloak, no weapon, no sword belt, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "assets/heroes/dartagnan.glb",
+  "bytes": 423384
+ }
+}

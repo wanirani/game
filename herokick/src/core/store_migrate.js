@@ -1,0 +1,96 @@
+// src/core/store_migrate.js — 문서 버전 올리기와 지금 저장(save.js)에서 옮기기 (docs/CAREER_SPEC.md 13.4 의 7 · 13.7). 담당 core.
+//
+// save.js 의 열쇠는 읽기만 한다. 지우지도 고치지도 않는다. 옮긴 뒤에도 타이틀은 save.js 를 동기로 읽는다.
+
+import { fmtOf, isObj, plain } from './store_code.js';
+
+/** 문서 종류마다 지금 버전 v 와 한 칸 올리는 함수 steps[옛 버전](doc) → 새 doc. 모양을 바꿀 때 여기에 더한다 */
+export const SCHEMA = {
+  profile: { v: 1, steps: {} },
+  career: { v: 1, steps: {} },
+  league: { v: 1, steps: {} },
+  cup: { v: 1, steps: {} },
+  worldcup: { v: 1, steps: {} },
+  edit: { v: 1, steps: {} },
+};
+
+/** 문서를 지금 버전까지 차례로 올린다 → { doc, from, err }. err: 'newer' 게임보다 새 문서(그대로 돌려준다) · 'migrate' 올릴 수 없음 */
+export function migrateDoc(kind, doc, schema = SCHEMA) {
+  const S = schema[kind];
+  const from = doc.v;
+  if (from > S.v) return { doc, from, err: 'newer' };
+  let cur = doc;
+  for (let v = from; v < S.v; v++) {
+    const step = S.steps[v];
+    if (typeof step !== 'function') return { doc, from, err: 'migrate' };
+    try { cur = { ...step(plain(cur)), v: v + 1 }; } catch { return { doc, from, err: 'migrate' }; }
+  }
+  return { doc: cur, from, err: null };
+}
+
+// ── save.js → 문서 (13.7) ─────────────────────────────────────────────────────
+
+/** 같은 이름의 칸으로 옮기는 열쇠. arcade(개인 최고 기록)는 13.7 의 표에 없지만 지금 게임이 쓰고 있어 같이 옮긴다 */
+export const PROFILE_KEYS = Object.freeze(['last', 'records', 'practice', 'autoTier', 'arcade']);
+export const EMPTY_SLOTS = Object.freeze({ 1: null, 2: null, 3: null });
+
+/** 빈 profile 의 내용 (겉봉은 store.js 가 씌운다) */
+export function emptyProfile() {
+  return { settings: null, last: null, records: null, practice: null, autoTier: null, arcade: null, dream: [null, null, null], slots: { ...EMPTY_SLOTS } };
+}
+
+/** 지금 저장 → profile 의 내용. 없는 열쇠는 null */
+export function profileFromSave(save) {
+  const out = emptyProfile();
+  const read = (key) => { const v = save.get(key, null); return isObj(v) ? plain(v) : null; };
+  out.settings = isObj(save.settings) ? plain(save.settings) : read('settings');
+  for (const k of PROFILE_KEYS) out[k] = read(k);
+  out.dream = [0, 1, 2].map((i) => read('dream.' + i));
+  return out;
+}
+
+/** 지금의 컵 → 'cup' 문서의 내용. 대진 모양은 { size, set, … 지금 칸 그대로 }. 컵이 없거나 깨졌으면 null */
+export function cupFromSave(save) {
+  const c = save.get('cup', null);
+  if (!isObj(c) || c.kind !== 'cup' || !Array.isArray(c.teams) || c.teams.length !== 8 || !Array.isArray(c.rounds) || !Number.isInteger(c.round)) return null;
+  const { v, ...rest } = plain(c);
+  return { bracket: { size: rest.teams.length, set: 'heroes', ...rest } };
+}
+
+/** 'cup' 문서 → 지금 tournament.js 가 읽는 Cup. cupFromSave 의 반대 */
+export function cupToLegacy(doc) {
+  const { size, set, ...rest } = plain(doc.bracket);
+  return size === 8 && set === 'heroes' ? { v: 1, ...rest } : null;
+}
+
+/** 저장된 설정 가운데 지금 설정과 다른 것 → [[열쇠, 값]]. 그대로 save.setSetting(열쇠, 값) 에 넣는다 ('volume.music' 꼴) */
+export function settingsDiff(stored, current) {
+  const out = [];
+  if (!isObj(stored) || !isObj(current)) return out;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  for (const k of Object.keys(current)) {
+    if (k === 'v' || !(k in stored)) continue;
+    const nested = isObj(current[k]) && k !== 'keys' && k !== 'pad';
+    if (!nested) { if (!same(stored[k], current[k])) out.push([k, stored[k]]); continue; }
+    if (!isObj(stored[k])) continue;
+    for (const kk of Object.keys(current[k])) if (kk in stored[k] && !same(stored[k][kk], current[k][kk])) out.push([k + '.' + kk, stored[k][kk]]);
+  }
+  return out;
+}
+
+// ── 칸 요약 (13.2) ────────────────────────────────────────────────────────────
+
+/** 커리어 문서 → 칸 요약 { rev, updatedAt, name, club, tier, season, round, lv, playMin } */
+export function slotSummary(doc) {
+  const at = (o, k) => (isObj(o) && o[k] != null ? o[k] : null);
+  return {
+    rev: doc.rev, updatedAt: doc.updatedAt, name: at(doc.me, 'name'), club: at(doc.club, 'id'), tier: at(doc.club, 'tier'),
+    season: at(doc.season, 'n'), round: at(doc.season, 'round'), lv: at(doc.me, 'lv'), playMin: Math.round(doc.playMin || 0),
+  };
+}
+
+/** 고르기 대화 상자의 한 줄 (13.4 의 5 · 10). 커리어는 칸 요약, 나머지는 rev 와 때만 */
+export function briefOf(doc) {
+  if (!doc) return null;
+  return doc.fmt === fmtOf('career.1') ? slotSummary(doc) : { rev: doc.rev, updatedAt: doc.updatedAt };
+}

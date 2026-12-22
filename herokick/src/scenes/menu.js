@@ -9,6 +9,7 @@
 
 import { matchIntentFromParams, warnParam } from '../core/params.js';
 import { makeRng, randPick } from '../core/rng.js';
+import { loadSheets } from '../core/sheets.js';
 
 const NOT_STARTABLE = ['vs', 'loading', 'pause', 'halftime', 'result'];
 const ATTRACT_MS = 40000;  // 시연 경기를 보여 주는 시간 (경기가 실제로 도는 동안만 센다)
@@ -79,6 +80,7 @@ function provideSim(ctx) {
 /** 경기를 열기 전: 로딩 화면을 띄우고 시뮬레이션 모듈을 미리 받는다 (실패하면 경기 장면이 다시 받으며 오류를 낸다) */
 async function prepareMatch(ctx) {
   if (ctx.params.mock) return;
+  await loadSheets('menu');       // 타이틀에서 바로 시연으로 오면 로딩 화면의 스타일시트가 아직 없을 수 있다 (core/sheets.js)
   ctx.ui.loading(0.02, ctx.ui.t('loading.match'));
   try { await ctx.loadSim(); } catch { /* 경기 장면이 같은 import 로 다시 받는다 */ }
   ctx.ui.loading(0.3, ctx.ui.t('loading.match'));

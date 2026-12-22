@@ -1,19 +1,17 @@
 // src/gfx/chars/outline.js — 배우의 재질 · 외곽선 · 림 · 번쩍임 · 색조 · 투명도 (ARCHITECTURE 12.3 · 13.3절). 담당 gfx-chars.
 // 재질: 받은 baseColorTexture 를 그대로 쓰는 MeshStandardMaterial(금속 0, 거칠기 0.85) 에 onBeforeCompile 로
-// uRim uRimColor uFlash uFlashColor uTint uTintAmount uGhost uAlbedoGain uTeam uTeamAmount 를 얹는다.
-// 외곽선은 뒤집은 껍데기(두께 0.012 m × 키 비율, #101018).
-// 영웅 GLB 의 질감이 너무 어두우면(이미지→3D 의 짙은 갑옷 등) 경기 거리에서 검은 덩어리로 보인다: albedoLiftGain 이 질감의
-// 평균 밝기(선형)를 재어 목표에 닿을 만큼의 부드러운 들어올림(soft-knee, 흰색은 흰색으로 남는다)을 고른다.
-// 팀 물들임(uTeam · uTeamAmount): 질감의 어두운 부분만 팀 색 쪽으로 옮긴다 (피부 · 밝은 무늬는 그대로) — 영웅 모델도 팀이 읽힌다.
-// setTint(상태 색조) 와는 따로 논다.
+// uRim uRimColor uFlash uFlashColor uTint uTintAmount uGhost uAlbedoGain uSat uTeam uTeamAmount 를 얹는다.
+// 외곽선은 뒤집은 껍데기(두께 0.012 m × 키 비율). 영웅 GLB 는 짙은 팀 색, 대역 인형은 먹색.
+// 영웅 GLB 의 짙은 질감은 휘도만 들어 올린다(soft-knee). 채널마다 들어 올리면 짙은 갑옷이 잿빛으로 탁해진다 — 색상과 채도는 지킨다.
+// 팀 물들임(uTeam · uTeamAmount)은 어두운 부분에 옅게만. 팀은 외곽선 · 발밑 고리 · 무기 색이 맡는다.
 
 import * as THREE from '../three.js';
 
 export const OUTLINE_COLOR = 0x101018;
 export const OUTLINE_THICK = 0.012;   // m (모델 공간 — root.scale 이 키 비율을 곱한다)
-const PROGRAM_KEY = 'hk-char-v3';
-/** 질감 밝기 들어올림의 목표 (선형 휘도 평균) · 한도 — 대역 인형의 유니폼 색은 0.15–0.3 쯤이다 */
-export const ALBEDO_LIFT = Object.freeze({ target: 0.2, maxGain: 10.0, sample: 32 });
+const PROGRAM_KEY = 'hk-char-v4';
+/** 질감 밝기 들어올림의 목표 (선형 휘도 평균) · 한도 · 채도 */
+export const ALBEDO_LIFT = Object.freeze({ target: 0.13, maxGain: 4, sat: 1.15, sample: 32 });
 /** 팀 물들임: 어두운 질감(휘도 < knee)일수록 세게, 팀 색 × level 쪽으로 */
 export const TEAM_WASH = Object.freeze({ knee: 0.3, level: 0.55 });
 
@@ -28,6 +26,7 @@ export function createCharUniforms() {
     uTintAmount: { value: 0 },
     uGhost: { value: 1 },
     uAlbedoGain: { value: 1 },
+    uSat: { value: 1 },
     uTeam: { value: new THREE.Color(1, 1, 1) },
     uTeamAmount: { value: 0 },
   };
@@ -75,8 +74,14 @@ export function albedoLiftGain(map, opts = {}) {
 
 const FRAG_COLOR = `#include <color_fragment>
   {
-    diffuseColor.rgb = diffuseColor.rgb * uAlbedoGain / (1.0 + diffuseColor.rgb * (uAlbedoGain - 1.0));
     float hkLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    if (uAlbedoGain > 1.0) {
+      float hkL2 = hkLum * uAlbedoGain / (1.0 + hkLum * (uAlbedoGain - 1.0));
+      vec3 hkC = max(mix(vec3(hkL2), diffuseColor.rgb * (hkL2 / max(hkLum, 1e-4)), uSat), 0.0);
+      float hkM = max(hkC.r, max(hkC.g, hkC.b));
+      diffuseColor.rgb = mix(vec3(hkL2), hkC, min(1.0, (1.0 - hkL2) / max(hkM - hkL2, 1e-4)));
+      hkLum = hkL2;
+    }
     float hkWash = uTeamAmount * (1.0 - smoothstep(0.0, ${TEAM_WASH.knee.toFixed(3)}, hkLum));
     diffuseColor.rgb = mix(diffuseColor.rgb, uTeam * (${TEAM_WASH.level.toFixed(3)} * (0.4 + 2.0 * hkLum)), hkWash);
     hkLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -98,6 +103,7 @@ uniform vec3 uTint;
 uniform float uTintAmount;
 uniform float uGhost;
 uniform float uAlbedoGain;
+uniform float uSat;
 uniform vec3 uTeam;
 uniform float uTeamAmount;
 `;

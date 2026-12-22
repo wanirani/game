@@ -329,8 +329,71 @@
    "trim": "alpha",
    "src": "src/gfx/stage/crowd.js crowdArt (1024×256 띠 여섯 장: 1–3 앉은 관중 · 4–6 환호, 투명 틈으로 사람을 나눈다) · FABLE 3.3 (선택)",
    "note": "관중 카드는 여섯 장이 모두 있어야 쓰인다 (crowd.js 는 manifest 에 1–6 이 다 있을 때만 받는다). 사람 사이는 투명하게 띄울 것"
+  },
+  {
+   "key": "balls/{ballId}_h.webp",
+   "w": 512,
+   "h": 256,
+   "fit": "exact",
+   "alpha": false,
+   "budgetKB": 8,
+   "src": "src/data/balls.js 머리말 · tools/blender/balls.py 가 굽는다 (높이 → bumpMap). 색 + 높이 합은 40 KB 안 (balls.py BUDGET)",
+   "note": "공 그림은 손으로 다듬지 않는다 — tools/blender/balls.py 로 다시 굽는다. {ballId} 가 balls.js 에 있는 id 인지는 img_finish.py 가 아직 보지 않는다"
+  },
+  {
+   "key": "balls/{ballId}_icon.webp",
+   "w": 128,
+   "h": 128,
+   "fit": "exact",
+   "alpha": true,
+   "budgetKB": 8,
+   "src": "src/data/balls.js 머리말 · tools/blender/balls.py (128 미리보기, 투명 배경). 기본 공 classic 은 이것만 있다"
+  },
+  {
+   "key": "balls/{ballId}.webp",
+   "maxSide": 1024,
+   "fit": "free",
+   "alpha": false,
+   "budgetKB": 40,
+   "src": "src/data/balls.js 머리말 · tools/blender/balls.py (등장방형 1024×512, 높이와 합쳐 40 KB 를 넘으면 768×384 — 지금 lattice_1990 · stars_1998 · swirl_2002 가 768)"
+  },
+  {
+   "key": "video/{clip}_last.webp",
+   "w": 1280,
+   "h": 720,
+   "fit": "cover",
+   "gravity": "center",
+   "alpha": false,
+   "budgetKB": 100,
+   "src": "인트로 영상의 끝 정지 그림 (src/ui/intro.js · assets/video/intro.json 의 last). 1280×720 은 영상과 같은 크기, 100 KB 는 지금 파일(96 KB)에서 정한 상한"
   }
  ],
+ "video": {
+  "_doc": [
+   "인트로 영상 (assets/video/intro.json 의 clips, src/ui/intro.js 가 읽는다). 아래 상한은 지금 있는 한 편(5.04 초)의 크기에서 정했다 — 계약(ARCH 17.4)에 영상 줄은 없다.",
+   "이 칸을 검사하는 도구는 아직 없다: img_finish.py check 는 .webp 만 본다 (끝 정지 그림은 위 images 의 video/{clip}_last.webp)."
+  ],
+  "files": [
+   {
+    "key": "video/{clip}.mp4",
+    "w": 1280,
+    "h": 720,
+    "fps": 24,
+    "audio": false,
+    "maxSec": 6,
+    "budgetKB": 1300
+   },
+   {
+    "key": "video/{clip}_s.mp4",
+    "w": 854,
+    "h": 480,
+    "fps": 24,
+    "audio": false,
+    "maxSec": 6,
+    "budgetKB": 600
+   }
+  ]
+ },
  "flipbook": {
   "_doc": "GIF → 한 장 아틀라스. 칸은 정사각 frame × frame, 아틀라스 한 변은 2048 이하. 검은 바탕 + 더하기 섞기(additive)가 기본 (FABLE 3.3 플립북 주의).",
   "frame": 256,

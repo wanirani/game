@@ -288,6 +288,7 @@ export class Hud {
     if (!this.root) return;
     // 하프타임 판(ui 의 덮개)이 떠 있는 동안 HUD 의 알림 띠 · 판은 숨긴다 (두 판이 겹쳐 비치지 않게)
     toggle(this.root, 'hud-in-half', match.phase === 'halftime' && !!this.ui);
+    toggle(this.root, 'hud-in-goal', match.phase === 'goal');      // 세리머니 · 다시보기: 왼쪽 아래 판과 작은 지도가 득점자를 가리지 않게
     this._score(match);
     this._teams(match);
     this._card(match);

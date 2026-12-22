@@ -1,0 +1,64 @@
+{
+ "id": "charlemagne",
+ "design": {
+  "job_id": "5afa5a87-a543-4a18-b3a6-504169db9568",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: very tall massive barrel-chested elderly Frankish king about sixty-five years old with a broad square face, a strong nose, long silver hair to the jaw and a full rounded silver-white beard trimmed short, low plain gold band crown, bright royal blue tunic with wide gold trim at the collar, hem and cuffs, and a short thick grey-brown fur collar resting only on the shoulders, narrow wrist-length sleeves, wide tan leather belt with a big gold buckle, cream trousers with criss-crossed tan leather leg bindings tucked into mid-brown leather boots, thick padded brown leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a bright mid-tone royal blue, the leather is mid-brown and tan, the beard and hair are silver grey, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "e451f658-9c56-495a-aecb-93b58bc7d32f",
+  "credits": 9,
+  "tris": 13746,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "25822a9a-1beb-4f60-b5ab-9aa641c3d16f",
+  "credits": 8,
+  "clipId": 283,
+  "clipName": "Pull_Radish"
+ },
+ "local": {
+  "date": "2026-12-22",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/charlemagne/upload/charlemagne_front.png",
+    "tools/pipeline/.work/charlemagne/upload/charlemagne_left.png",
+    "tools/pipeline/.work/charlemagne/upload/charlemagne_back.png",
+    "tools/pipeline/.work/charlemagne/upload/charlemagne_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/charlemagne/upload/charlemagne_oriented.glb",
+    "bytes": 1192000
+   },
+   "heroes/charlemagne.glb": {
+    "path": "assets/heroes/charlemagne.glb",
+    "bytes": 453920,
+    "budgetKB": 600,
+    "tris": 13746,
+    "candidate": "tools/pipeline/.work/charlemagne/charlemagne.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/charlemagne/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0154,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "9a0e4781-13cb-447c-9ac1-d09bf9d9972c",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: very tall massive barrel-chested elderly Frankish king about sixty-five years old with a broad square face, a strong nose, long silver hair to the jaw and a full rounded silver-white beard trimmed short, low plain gold band crown, bright royal blue tunic with wide gold trim at the collar, hem and cuffs, narrow wrist-length sleeves, wide tan leather belt with a big gold buckle, cream trousers with criss-crossed tan leather leg bindings tucked into light chestnut-brown leather boots, thick padded leather goalkeeper gloves in light chestnut brown, clearly mid-value, not dark, no pouch on the belt. A short thick grey-brown fur collar lies flat on the shoulders only; on the back it ends at the shoulder line as a smooth low band, no cape and no fur hanging down the back; the opening at the neck is narrow. The tunic ends at mid-thigh, well above the knees, the same length at the back, split at the front centre and at the back centre so both legs are fully visible and apart in every view. On the back the tunic is plain royal blue cloth with the belt running round and the same gold hem, no emblem, no cape, no weapon, no shield, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "assets/heroes/charlemagne.glb",
+  "bytes": 453920
+ }
+}

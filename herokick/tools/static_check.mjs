@@ -9,6 +9,8 @@
 //      돌아온다(빠른 대전 · 컵 대회 · 드림팀 · 수련 · 관전 · 설정 · 조작법). 빠른 대전은 경기까지 들어가 몇 초 돈 뒤 일시정지 →
 //      메뉴로 나온다(--no-match 면 건너뜀). 화면마다 <out>/../static_shots/*.png 를 찍는다.
 //   4) 콘솔 오류 · 잡히지 않은 예외 · 400 이상의 응답 · 끊긴 요청 · 다른 호스트로 가는 요청이 하나라도 있으면 FAIL.
+//   5) 타이틀이 누름을 받기 전까지 브라우저가 정말 받은 src + css 를 자원 기록(Resource Timing)으로 재서 17.4절의 예산(1.2 MB)과,
+//      tools/check.mjs 가 센 타이틀 묶음과 견준다. 예산을 넘거나 두 목록이 다르면 FAIL. css/*.css 가 끝까지 하나도 빠짐없이 받아졌는지도 본다.
 //   --no-manifest: manifest.mjs 를 돌리지 않고 올린 경우를 흉내 낸다(assets/manifest.json 없음 → assets.js 의 "모름" 모드).
 //      그 한 파일의 404 와 그에 따른 콘솔 줄 하나만 봐주고, 나머지는 같은 기준으로 본다.
 //   --as-is: 폴더를 손대지 않고 그대로 올린 경우(저장소에 들어 있는 assets/manifest.json 을 그대로 쓴다). 그 목록이 assets 폴더와
@@ -22,6 +24,7 @@ import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { buildManifest } from './manifest.mjs';
+import { titleBudget } from './check.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -146,9 +149,29 @@ async function main() {
   const snap = async (name) => { await page.screenshot({ path: path.join(shots, name + '.png') }); steps.push(name); };
 
   let failed = null;
+  await page.addInitScript(() => {
+    performance.setResourceTimingBufferSize(5000);
+    const mo = new MutationObserver(() => { if (document.querySelector('.ui-screen[data-screen="title"]')) { window.__titleAt = performance.now(); mo.disconnect(); } });
+    mo.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-screen'] });
+  });
+  const got = () => page.evaluate(() => ({ at: window.__titleAt, list: performance.getEntriesByType('resource').map((e) => [new URL(e.name).pathname.slice(1), e.startTime]) }));
   try {
     await page.goto(base);
     await waitTop('title', 90000);
+    {
+      // 누름을 받는 순간의 같은 작업에서 메뉴 · 경기의 것을 미리 받기 시작한다(ui/flow.js 의 warmScreens) → 그 직전까지만 센다
+      const g = await got();
+      const budget = await titleBudget();
+      const have = new Set(g.list.filter((x) => x[1] < g.at - 50 && /^(src|css)\//.test(x[0]) && !budget.isData(x[0])).map((x) => x[0]));
+      const bytes = [...have].reduce((n, f) => n + fs.statSync(path.join(ROOT, f)).size, 0);
+      const kb = (n) => (n / 1024).toFixed(1) + ' KB';
+      console.log(`타이틀까지 받은 src+css ${have.size}개 · ${bytes.toLocaleString('en')} 바이트 (예산 1.2 MB, 여유 ${kb(budget.limit - bytes)}) · check.mjs 의 셈 ${budget.bytes.toLocaleString('en')} 바이트`);
+      if (bytes > budget.limit) problems.push(`타이틀까지 받은 src+css 가 예산을 넘음: ${bytes} 바이트`);
+      const more = [...have].filter((f) => !budget.files.includes(f));
+      const less = budget.files.filter((f) => !have.has(f));
+      if (more.length) problems.push('check.mjs 의 타이틀 묶음에 없는데 브라우저는 타이틀 앞에서 받음: ' + more.join(' '));
+      if (less.length) problems.push('check.mjs 의 타이틀 묶음에 있는데 브라우저는 받지 않음: ' + less.join(' '));
+    }
     await snap('01_title');
     await press('Enter');
     await waitTop('menu');
@@ -186,6 +209,9 @@ async function main() {
       await waitTop('menu', 60000);
       await snap('22_menu_after');
     }
+    const names = new Set((await got()).list.map((x) => x[0]));
+    const lost = fs.readdirSync(path.join(ROOT, 'css')).filter((f) => f.endsWith('.css') && (!names.has('css/' + f) || !fs.existsSync(path.join(opts.out, 'css', f))));
+    if (opts.match && lost.length) problems.push('경기까지 돌았는데 받지 않은 스타일시트: ' + lost.map((f) => 'css/' + f).join(' '));
   } catch (e) {
     failed = String(e && e.message || e);
     try { await snap('99_error'); } catch { /* 찍지 못해도 */ }

@@ -5,6 +5,7 @@
 import { createLoop } from '../core/loop.js';
 import { matchIntentFromParams, parseDoItem } from '../core/params.js';
 import { rotateStick } from '../core/input.js';
+import { loadSheets } from '../core/sheets.js';
 import { BALANCE } from '../data/index.js';
 
 const EVENT_RING = 600;
@@ -432,7 +433,8 @@ function createSession(ctx, driver) {
 export default {
   id: 'match',
   async enter(ctx, arg) {
-    const driver = await makeDriver(ctx, arg);
+    // 경기의 스타일시트는 타이틀에서 받지 않는다 — 로딩 화면 · HUD 가 뜨기 전에 다 받는다 (core/sheets.js)
+    const [driver] = await Promise.all([makeDriver(ctx, arg), loadSheets('match')]);
     const mine = createSession(ctx, driver);
     session = mine;
     return mine.run();

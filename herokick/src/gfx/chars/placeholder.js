@@ -2,6 +2,7 @@
 // 영웅 GLB 가 없을 때의 몸. 진짜 영웅과 같은 뼈 이름(Meshy) · 같은 A 자세 · 같은 키(1.8 m)라서
 // 애니메이터 · 이펙트 · 카메라가 둘을 구별하지 않는다. 쉬는 회전이 모두 단위라 정규 클립이 L = D 로 그대로 맞는다.
 // 몸은 뼈마다 도형 하나 → 스킨 메시 하나(드로 콜 1). 이름 첫 글자 판까지 한 장의 작은 캔버스 질감에 담는다.
+// 영웅마다 다른 머리 · 수염 · 머리쓰개 · 옷자락은 dolls.js 가 입힌다 (loadLooks 로 늦게 읽는다. 없으면 민머리 인형).
 
 import * as THREE from '../three.js';
 import { BufferGeometryUtils } from '../three.js';
@@ -39,10 +40,17 @@ export const PH_BONE = Object.freeze({
 });
 
 const SKIN = '#E8B98F';
+const CLOTH_MAX = 0.72;                // 흰 옷의 밝기 끝(선형): 햇빛 아래에서 하얗게 타거나 번지지 않게
 const SHOE = '#22222A';
 const BANDAGE = '#F1E9D2';
-const SHEATH = '#4A2E1C';
-const BUILD = Object.freeze({ slim: { w: 0.88, sh: 1 }, normal: { w: 1, sh: 1 }, big: { w: 1.18, sh: 1.08 } });
+/** 덩치: w 몸 굵기, sh 어깨, limb 팔다리 굵기 */
+const BUILD = Object.freeze({ slim: { w: 0.86, sh: 0.96, limb: 0.92 }, normal: { w: 1.02, sh: 1.02, limb: 1.06 }, big: { w: 1.28, sh: 1.1, limb: 1.34 } });
+
+let looks = null;
+/** 생김새 묶음(dolls.js)을 받아 둔다. 실패해도 기본 인형으로 돈다 */
+export async function loadLooks() {
+  if (!looks) { try { looks = await import('./dolls.js'); } catch { looks = null; } }
+}
 
 // 질감 한 장: 왼쪽 절반은 흰 칸(몸 — 꼭짓점 색만 보인다), 오른쪽 절반은 이름 첫 글자 판
 const TEX_W = 128, TEX_H = 64;
@@ -92,14 +100,9 @@ function capsule(a, b, r, seg = 6) {
   return g;
 }
 
-/** 가운데 c, 크기 (w, h, dz) 인 상자. top 은 위 면 폭 배율(몸통의 넓은 어깨) */
-function box(c, w, h, dz, top = 1) {
+/** 가운데 c, 크기 (w, h, dz) 인 상자 */
+function box(c, w, h, dz) {
   const g = new THREE.BoxGeometry(w, h, dz);
-  if (top !== 1) {
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) if (pos.getY(i) > 0) pos.setX(i, pos.getX(i) * top);
-    g.computeVertexNormals();
-  }
   g.translate(c.x, c.y, c.z);
   return g;
 }
@@ -114,8 +117,8 @@ function boxAlong(a, b, w, h, pad = 0) {
   return g;
 }
 
-function sphere(c, r, ws = 8, hs = 6, phiLen = Math.PI) {
-  const g = new THREE.SphereGeometry(r, ws, hs, 0, Math.PI * 2, 0, phiLen);
+function sphere(c, r, ws = 8, hs = 6) {
+  const g = new THREE.SphereGeometry(r, ws, hs);
   g.translate(c.x, c.y, c.z);
   return g;
 }
@@ -125,6 +128,8 @@ function paint(geo, color, boneIndex, uv = null) {
   const n = geo.attributes.position.count;
   const col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), uvs = new Float32Array(n * 2);
   const c = new THREE.Color(color);
+  const top = Math.max(c.r, c.g, c.b);
+  if (top > CLOTH_MAX && !uv) c.multiplyScalar(CLOTH_MAX / top);
   const src = geo.attributes.uv;
   for (let i = 0; i < n; i++) {
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
@@ -221,71 +226,67 @@ export function kitColors(colors, slotRole) {
 export function buildPlaceholder(hero, colors, slotRole) {
   const kit = kitColors(colors, slotRole);
   const build = BUILD[hero && hero.build] || BUILD.normal;
-  const W = build.w;
+  const L = looks ? looks.lookOf(hero) : { skin: SKIN };
+  const W = build.w * (L.f ? 0.92 : 1), LB = build.limb * (L.f ? 0.9 : 1), skin = L.skin;
   const { root, list, byName } = buildBones();
   const bi = new Map(list.map((b, i) => [b.name, i]));
   const P = (n) => TABLE.get(n).p;
   const parts = [];
   const add = (g, color, bone, uv) => parts.push(paint(g, color, bi.get(bone), uv));
 
-  // 몸통: 척추 세 마디에 하나씩, 위로 갈수록 넓게
-  const chestW = 0.34 * W * build.sh, waistW = 0.27 * W, depth = 0.19 * W;
-  add(box(new THREE.Vector3(0, 1.10, 0.005), 0.30 * W, 0.17, 0.20 * W), kit.secondary, 'Hips');
-  add(box(new THREE.Vector3(0, 1.225, 0.01), waistW, 0.13, depth * 0.95, 1.08), kit.primary, 'Spine02');
-  add(box(new THREE.Vector3(0, 1.335, 0.015), waistW * 1.08, 0.12, depth, chestW / (waistW * 1.08)), kit.primary, 'Spine01');
-  add(box(new THREE.Vector3(0, 1.425, 0.005), chestW, 0.075, depth * 0.92, 0.92), kit.primary, 'Spine');
-  // 목 · 머리 · 투구 · 눈
-  add(capsule(P('neck'), P('Head'), 0.045), SKIN, 'neck');
-  const hc = new THREE.Vector3(0, P('Head').y + 0.115, 0.01);
-  add(sphere(hc, 0.115), SKIN, 'Head');
-  add(sphere(new THREE.Vector3(hc.x, hc.y + 0.012, hc.z - 0.005), 0.124, 8, 3, Math.PI / 2), kit.secondary, 'Head');
-  for (const s of [1, -1]) add(box(new THREE.Vector3(0.042 * s, hc.y + 0.005, hc.z + 0.104), 0.032, 0.022, 0.02), '#15151c', 'Head');
-  // 팔: 어깨 · 위팔 · 소매 끝 · 아래팔 · 손
+  // 몸통: 척추 세 마디에 하나씩, 위로 갈수록 넓은 타원 기둥
+  const chestW = 0.37 * W * build.sh, waistW = 0.29 * W, depth = 0.21 * W;
+  const drum = (y, h, top, bot, color, bone) => {
+    const g = new THREE.CylinderGeometry(top / 2, bot / 2, h, 9, 1);
+    g.scale(1, 1, depth / waistW);
+    g.translate(0, y, 0.008);
+    add(g, color, bone);
+  };
+  drum(1.09, 0.17, 0.26 * W, 0.27 * W, kit.secondary, 'Hips');
+  drum(1.225, 0.14, waistW * 1.1, waistW, kit.primary, 'Spine02');
+  drum(1.34, 0.13, chestW, waistW * 1.1, kit.primary, 'Spine01');
+  drum(1.435, 0.075, chestW * 0.74, chestW, kit.primary, 'Spine');
+  // 목 · 머리 · 눈
+  add(capsule(P('neck'), P('Head'), 0.05 * W), skin, 'neck');
+  const R = looks ? looks.HEAD_R : 0.125;
+  const hc = new THREE.Vector3(0, P('Head').y + 0.122, 0.012);
+  add(sphere(hc, R, 9, 7), skin, 'Head');
+  for (const s of [1, -1]) add(box(new THREE.Vector3(0.047 * s, hc.y - 0.002, hc.z + R - 0.014), 0.034, 0.026, 0.02), '#15151c', 'Head');
+  // 팔: 어깨 · 위팔 · 소매 끝 · 아래팔 · 손 (골키퍼는 두툼한 장갑)
+  const fist = hero && hero.atkStyle === 'fist', gk = slotRole === 'GK', big = fist || gk;
   for (const S of ['Left', 'Right']) {
     const sh = P(S + 'Shoulder'), arm = P(S + 'Arm'), fa = P(S + 'ForeArm'), hand = P(S + 'Hand');
     const tip = new THREE.Vector3(FINGER_TIP[0] * (S === 'Left' ? 1 : -1), FINGER_TIP[1], FINGER_TIP[2]);
-    add(capsule(sh.clone().lerp(arm, 0.3), arm, 0.06 * W * build.sh), kit.primary, S + 'Shoulder');
-    add(capsule(arm, fa, 0.05 * W), kit.primary, S + 'Arm');
-    add(capsule(arm.clone().lerp(fa, 0.72), fa, 0.054 * W, 6), kit.secondary, S + 'Arm');
-    add(capsule(fa, hand, 0.042 * W), SKIN, S + 'ForeArm');
-    const fist = hero && hero.atkStyle === 'fist';
-    add(boxAlong(hand, tip, fist ? 0.085 : 0.065, fist ? 0.075 : 0.05, fist ? 0.01 : -0.02), fist ? BANDAGE : SKIN, S + 'Hand');
+    add(capsule(sh.clone().lerp(arm, 0.3), arm, 0.064 * LB * build.sh), kit.primary, S + 'Shoulder');
+    add(capsule(arm, fa, 0.054 * LB), kit.primary, S + 'Arm');
+    add(capsule(arm.clone().lerp(fa, 0.72), fa, 0.059 * LB, 6), kit.accent, S + 'Arm');
+    add(capsule(fa, hand, 0.045 * LB), skin, S + 'ForeArm');
+    add(boxAlong(hand, tip, big ? 0.092 : 0.07, big ? 0.085 : 0.055, big ? 0.015 : -0.02), gk ? kit.accent : fist ? BANDAGE : skin, S + 'Hand');
   }
   // 다리: 허벅지 · 정강이 · 발 · 발끝
   for (const S of ['Left', 'Right']) {
     const up = P(S + 'UpLeg'), leg = P(S + 'Leg'), foot = P(S + 'Foot'), toe = P(S + 'ToeBase');
     const tip = new THREE.Vector3(TOE_TIP[0] * (S === 'Left' ? 1 : -1), TOE_TIP[1] + 0.02, TOE_TIP[2]);
-    add(capsule(up.clone().add(new THREE.Vector3(0, 0.05, 0)), leg, 0.075 * W), kit.secondary, S + 'UpLeg');
-    add(capsule(leg, foot, 0.055 * W), kit.secondary, S + 'Leg');
+    add(capsule(up.clone().add(new THREE.Vector3(0, 0.05, 0)), leg, 0.082 * LB), kit.secondary, S + 'UpLeg');
+    add(capsule(leg, foot, 0.06 * LB), kit.secondary, S + 'Leg');
+    add(capsule(leg.clone().lerp(foot, 0.55), foot, 0.066 * LB), SHOE, S + 'Leg');
     const heel = new THREE.Vector3(foot.x, 0.065, foot.z - 0.07);
-    add(boxAlong(heel, new THREE.Vector3(toe.x, 0.065, toe.z), 0.095, 0.13, 0.02), SHOE, S + 'Foot');
-    add(boxAlong(new THREE.Vector3(toe.x, 0.035, toe.z - 0.01), tip, 0.09, 0.07, 0.0), SHOE, S + 'ToeBase');
+    add(boxAlong(heel, new THREE.Vector3(toe.x, 0.065, toe.z), 0.1, 0.13, 0.02), SHOE, S + 'Foot');
+    add(boxAlong(new THREE.Vector3(toe.x, 0.035, toe.z - 0.01), tip, 0.095, 0.07, 0.0), SHOE, S + 'ToeBase');
   }
-  // 공격 방식 표시 (실루엣으로 구별된다)
-  const style = hero && hero.atkStyle;
-  if (style === 'sword') {
-    const g = boxAlong(new THREE.Vector3(0.16, 1.48, -0.13), new THREE.Vector3(-0.17, 1.02, -0.15), 0.05, 0.06);
-    add(g, SHEATH, 'Spine01');
-  } else if (style === 'heavy') {
-    for (const S of ['Left', 'Right']) add(sphere(P(S + 'Arm').clone().add(new THREE.Vector3(0, 0.03, 0)), 0.085 * W, 8, 4, Math.PI / 2), '#8A8F9A', S + 'Shoulder');
-  } else if (style === 'magic') {
-    const g = new THREE.ConeGeometry(0.12, 0.26, 8, 1);
-    g.translate(hc.x, hc.y + 0.2, hc.z - 0.01);
-    add(g, kit.secondary, 'Head');
-  } else if (style === 'kick') {
-    const g = new THREE.CylinderGeometry(0.121, 0.121, 0.035, 10, 1, true);
-    g.translate(hc.x, hc.y + 0.035, hc.z);
-    add(g, '#D7262E', 'Head');
-  }
-  // 이름 첫 글자 판: 가슴 앞과 등
-  const plateUv = [PLATE_U0, 0, PLATE_U1];
-  const front = new THREE.PlaneGeometry(0.2, 0.2);
-  front.translate(0, 1.33, 0.015 + depth / 2 + 0.004);
-  add(front, '#ffffff', 'Spine01', plateUv);
-  const back = new THREE.PlaneGeometry(0.22, 0.22);
-  back.rotateY(Math.PI);
-  back.translate(0, 1.34, 0.015 - depth / 2 - 0.004);
-  add(back, '#ffffff', 'Spine01', plateUv);
+  if (looks) looks.dress(L, { add, hc, P, W, chestW, kit });
+  // 이름 첫 글자 판: 가슴 앞과 등 (몸통의 둥근 면을 따라 휜다)
+  const plate = (side) => {
+    const g = new THREE.PlaneGeometry(0.165, 0.165, 4, 1), q = g.attributes.position;
+    for (let i = 0; i < q.count; i++) {
+      const w = q.getY(i) > 0 ? chestW : waistW * 1.07;
+      q.setZ(i, (w * depth) / waistW / 2 * Math.sqrt(1 - Math.min(0.9, (2 * q.getX(i) / w) ** 2)) + 0.007);
+    }
+    if (side < 0) g.rotateY(Math.PI);
+    g.translate(0, 1.335, 0.008);
+    add(g, '#ffffff', 'Spine01', [PLATE_U0, 0, PLATE_U1]);
+  };
+  plate(1); plate(-1);
 
   const merged = BufferGeometryUtils.mergeGeometries(parts, false);
   for (const g of parts) g.dispose();

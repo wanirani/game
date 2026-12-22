@@ -223,7 +223,7 @@
 /* ── 팀 고르기: 두 팀을 나란히 (팀 색 판 위의 흉상 · 국기 · 문장) · 가운데 능력치 · 아래 문장 띠 ── */
 .ui-ts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1fr); gap: var(--s8); }
 .ui-ts-side { --c1: var(--kit-off-ink); position: relative; isolation: isolate; display: flex; flex-direction: column; gap: var(--s5); min-width: 0; padding: var(--s10) var(--s56) var(--s8); color: var(--kit-white); }   /* 양옆 56 = 기운 판이 삐져나올 40 + 안쪽 16 */
-.ui-ts-side::before { content: ""; position: absolute; inset: 0 var(--s40); z-index: -1; transform: skewX(var(--kit-skew)); background: linear-gradient(0deg, var(--kit-ink) calc(70 * var(--u)), var(--c1) 0); box-shadow: var(--kit-shadow-s); }
+.ui-ts-side::before { content: ""; position: absolute; inset: 0 var(--s40); z-index: -1; transform: skewX(var(--kit-skew)); background: linear-gradient(0deg, var(--kit-ink) calc(86 * var(--u)), var(--c1) 0); box-shadow: var(--kit-shadow-s); }
 .ui-ts-top { flex: 1 1 auto; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 var(--s4) 0 var(--s12); }
 .ui-ts-right .ui-ts-top { flex-direction: row-reverse; padding: 0 var(--s12) 0 var(--s4); }
 .ui-ts .ui-bust { width: calc(142 * var(--u)); }
@@ -233,8 +233,9 @@
 .ui-ts-cap { max-width: calc(124 * var(--u)); padding: var(--s2) var(--s8); background: var(--kit-plate); font-size: var(--f16); line-height: 1.15; text-align: center; }
 .ui-ts-name { display: flex; align-items: center; gap: var(--s8); font-family: var(--font-title); font-style: italic; font-size: calc(29 * var(--u)); line-height: 1.15; white-space: nowrap; }
 .ui-ts-name .ui-tag { background: var(--kit-yellow); color: var(--kit-ink); }
-.ui-ts-rate { display: flex; align-items: center; gap: var(--s10); min-height: var(--s22); }
-.ui-ts-en { font-size: var(--f13); letter-spacing: 0.08em; }
+.ui-ts-rate { display: flex; align-items: center; gap: var(--s14); min-height: var(--s36); }
+.ui-ts-grade { display: flex; flex-direction: column; gap: var(--s2); font-size: var(--f14); line-height: 1.1; white-space: nowrap; }
+.ui-ts-en { font-family: var(--font-ui); font-style: normal; font-size: var(--f13); letter-spacing: 0.08em; }
 .ui-ts-mid { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s8); min-width: 0; margin: 0 calc(-16 * var(--u)); }   /* 팀 판의 빈 귀퉁이까지 쓴다 */
 .ui-cmp { display: flex; flex-direction: column; gap: var(--s6); }
 .ui-cmp-row { display: grid; grid-template-columns: 2.1em minmax(0, 1fr) var(--s46) minmax(0, 1fr) 2.1em; align-items: center; gap: var(--s8); font-size: var(--s19); }
@@ -250,7 +251,7 @@
 .ui-strip { display: flex; justify-content: center; gap: var(--s9); margin-top: var(--s4); }
 .ui-strip-chip { flex: 0 1 calc(112 * var(--u)); min-width: 0; align-items: center; gap: var(--s3); padding-top: var(--s4); }
 .ui-strip-chip .ui-crest { width: var(--s44); height: var(--s44); }
-.ui-strip-chip .ui-card-name { align-self: stretch; font-size: var(--f14); padding-left: 0; padding-right: 0; }
+.ui-strip-chip .ui-card-name { flex: 1 0 auto; align-self: stretch; font-size: var(--f14); padding-left: 0; padding-right: 0; }
 
 /* ── 메인 메뉴: 왼쪽에 세로 목록 하나 (줄이 늘면 낮아지고, 더 늘면 굴러간다), 오른쪽에 고른 모드의 그림과 설명 ──
    줄은 판의 기울기를 따라 한 줄씩 왼쪽으로 물러난다: --n 줄 수 · --i 차례 (screens/bodies.js), --run 은 첫 줄과 끝 줄의 어긋남 */
@@ -436,18 +437,44 @@
 .ui-practice-result .ui-list .ui-btn { flex-basis: calc(170 * var(--u)); font-size: var(--s21); }
 .ui-newbest { margin-left: var(--s10); vertical-align: middle; }
 
-/* ── 설정 · 조작법 ── */
-.ui-set-cols { gap: var(--s24); }
-.ui-set-list { flex: 1 1 0; min-width: 0; gap: var(--s4); }
-.ui-set-list .ui-row { font-size: var(--s18); min-height: var(--s36); }
-.ui-set-list .ui-row-value { min-width: calc(110 * var(--u)); }
+/* ── 설정 · 조작법: 제목 띠 안의 탭 줄 (screens/tabs.js) · 한 화면에 드는 쪽 ── */
+.ui-tabbar { position: absolute; top: 0; right: calc(var(--pxx) + var(--s8)); left: calc(var(--pxx) + var(--tabs-x, calc(150 * var(--u)))); height: var(--band); display: flex; align-items: center; justify-content: flex-end; gap: var(--s10); }
+.ui-tabbar .ui-tabs { height: 100%; align-items: center; padding: 0 var(--s7); }
+.ui-tabbar .ui-tab { border: 0; margin: 0; height: var(--tab-h, var(--s36)); min-width: calc(104 * var(--u)); padding: 0 var(--s16); background: var(--kit-shade); color: var(--kit-white); font-family: var(--font-title); font-size: var(--s20); line-height: 1; white-space: nowrap; cursor: pointer; }
+.ui-tabbar .ui-tab-label { display: inline-block; transform: skewX(var(--kit-unskew)); }
+.ui-tabbar .ui-tab-on { background: var(--kit-white); color: var(--kit-ink); }
+.ui-tabs.ui-focus .ui-tab-on { background: var(--kit-yellow); box-shadow: 0 0 0 var(--s3) var(--kit-ink); }
+.ui-tabcap { flex: 0 0 auto; border: 0; cursor: pointer; }
+.ui-pagetop { display: flex; align-items: center; justify-content: space-between; gap: var(--s16); min-height: var(--s24); padding: 0 var(--s18) 0 var(--s28); font-family: var(--font-body); font-size: var(--f16); color: var(--kit-mute); }
+.ui-pagesub.ui-ok { color: var(--kit-ok); font-weight: 700; }
+.ui-dots { display: flex; align-items: center; gap: var(--s6); }
+.ui-dot { width: var(--s14); height: var(--s6); transform: skewX(var(--kit-skew)); background: var(--kit-off); transition: width var(--kit-t-row); }
+.ui-dot-on { width: var(--s34); background: var(--kit-blue); }
+.ui-help .ui-panel { --px: calc(52 * var(--u)); --w: calc(1120 * var(--u)); gap: var(--s7); }
+.ui-hpage { display: grid; grid-auto-rows: minmax(var(--hrow, var(--s44)), auto); gap: var(--s3); min-height: calc(8 * var(--hrow, var(--s44)) + 7 * var(--s3)); }
+.ui-hrow { display: grid; grid-template-columns: 24% 30% 1fr; align-items: center; gap: var(--s14); padding: 0 var(--s18) 0 var(--s28); background: linear-gradient(var(--kit-stripe), transparent var(--s7), var(--kit-tint) calc(7.5 * var(--u))); }
+.ui-hrow:nth-child(even) { background: linear-gradient(var(--kit-stripe), transparent var(--s7), var(--kit-tint2) calc(7.5 * var(--u))); }
+.ui-hkeys, .ui-hdesc { display: flex; align-items: center; flex-wrap: nowrap; gap: var(--s6); white-space: nowrap; }
+.ui-hkeys { font-family: var(--font-body); font-size: var(--s18); }
+.ui-hkeys .ui-cap { min-width: var(--s34); height: var(--s30); font-size: var(--s19); background: var(--kit-ink); color: var(--kit-white); box-shadow: 0 var(--s3) 0 var(--kit-sky); }
+.ui-hname { font-family: var(--font-title); font-size: var(--s22); line-height: 1; padding-top: var(--s2); white-space: nowrap; }
+.ui-hdesc { font-family: var(--font-body); font-size: var(--s18); }
+.ui-hdesc .ui-cap { height: var(--s22); background: var(--kit-ink); color: var(--kit-white); box-shadow: none; }
+.ui-hrow .ui-cap-pad { width: var(--s30); min-width: 0; font-size: var(--s18); }
+.ui-hdesc .ui-cap-pad { width: var(--s22); font-size: var(--f14); }
+.ui-hrow .ui-cap-a { background: #2f9a2d; }
+.ui-hrow .ui-cap-b { background: #d8413a; }
+.ui-hrow .ui-cap-x { background: #2f75d6; }
+.ui-hrow .ui-cap-y { background: #e0ab16; color: var(--kit-ink); }
+.ui-help-foot { justify-content: space-between; }
+.ui-help-view { flex: 1 1 auto; font-size: var(--s18); min-height: var(--kit-row); }
+.ui-help-view .ui-row-value { min-width: calc(220 * var(--u)); }
+.ui-settings .ui-panel { --w: calc(980 * var(--u)); }
+.ui-set-list { gap: var(--s5); align-content: start; min-height: calc(7 * var(--kit-row) + 6 * var(--s5)); }
+.ui-set-list .ui-row { font-size: var(--s20); }
+.ui-set-list .ui-row > .ui-sb { flex: 1 1 auto; margin-left: auto; max-width: calc(330 * var(--u)); --c: var(--kit-blue); }
+.ui-set-desc { display: flex; align-items: center; justify-content: center; min-height: var(--s34); padding: 0 var(--s18); background: var(--kit-plate); color: var(--kit-white); font-family: var(--font-body); font-size: var(--s18); line-height: 1.25; text-align: center; }
 .ui-settings .ui-btnrow .ui-btn { flex-basis: calc(220 * var(--u)); }
-.ui-help .ui-panel { --px: var(--s30); --kx: var(--s16); --w: calc(940 * var(--u)); }
-.ui-help .ui-panel::before { transform: none; }     /* 조작법은 길어서 굴린다: 굴리는 긴 판은 기울이지 않는다 */
-/* 조작법 표: 단추 열 셋(키보드 · 게임패드 · 터치)이 칸을 넘지 않도록 설명 칸과 긴 단추 이름은 줄을 바꾼다 */
-.ui-help .ui-table { font-size: var(--f17); }
-.ui-help .ui-tcell { flex-basis: calc(118 * var(--u)); white-space: normal; line-height: 1.2; }
-.ui-help .ui-tcell-wide { min-width: 0; }
 
 /* 낮은 화면(폰 가로)에서 세로 틈을 줄인다. 메뉴 목록은 두 줄로 (줄 맞춤 어긋남 없이) */
 @media (max-height: 500px) {
@@ -471,8 +498,11 @@
   .ui-drill-row { white-space: normal; line-height: 1.1; padding-right: var(--s16); }
   .ui-practice-detail { min-height: 0; gap: var(--s3); padding-top: var(--s6); padding-bottom: var(--s6); }
   .ui-practice-detail .ui-detail-label { display: none; }
-  /* 설정은 줄이 많아 굴려야 한다: 굴리는 긴 판은 기울이지 않는다 (기울면 위아래 끝에서 줄이 판 밖으로 나간다) */
-  .ui-settings .ui-panel::before { transform: none; }
+  /* 조작법 · 설정: 한 쪽이 굴리지 않고 들도록 줄을 낮춘다 */
+  .ui-help .ui-panel { --hrow: calc(38 * var(--u)); gap: var(--s4); }
+  .ui-hdesc, .ui-hkeys { font-size: var(--f17); }
+  .ui-set-list { min-height: calc(7 * var(--s36) + 6 * var(--s4)); gap: var(--s4); }
+  .ui-set-list .ui-row { min-height: var(--s36); }
   .ui-options-screen .ui-row-value { min-width: calc(136 * var(--u)); }
   /* 결과: 기록 여덟 줄을 두 줄로 접어 한 화면에 든다 */
   .ui-result .ui-panel { --w: calc(900 * var(--u)); }
@@ -495,9 +525,18 @@
   .ui-row-ctl { gap: 2px; padding: 0 6px; }
   .ui-list, .ui-options, .ui-set-list, .ui-optlist { gap: 4px; }
   .ui-drill-list { gap: 3px; }
+  .ui-tabbed > .ui-panel { --band: 46px; --tab-h: 44px; }
   .ui-dream-top { grid-template-columns: 1.1fr 1.2fr 1fr; gap: var(--s8); }
   .ui-dream-top .ui-row, .ui-dream-top .ui-row.ui-focus { padding: 0 var(--s9) 0 var(--s16); gap: var(--s5); }
   .ui-dream-top .ui-row-value { min-width: var(--s56); }
   .ui-dream-top .ui-input { width: calc(112 * var(--u)); }
   .ui-hint:not(.ui-hint-pad) { display: none; }     /* 손가락으로 누르는 화면에는 키 안내 띠를 두지 않는다 (패드를 잡으면 뜬다) */
+}
+
+/* 폰 가로: 누르는 줄이 44 px 이라 설정 묶음을 두 줄로 접는다 */
+@media (pointer: coarse) and (max-height: 500px) {
+  .ui-settings .ui-panel { --w: calc(1160 * var(--u)); }
+  .ui-set-list { display: grid; grid-template-columns: 1fr 1fr; gap: 4px var(--s12); min-height: 188px; }
+  .ui-set-list .ui-row-value { min-width: calc(104 * var(--u)); }
+  .ui-set-list .ui-row > .ui-sb { display: none; }
 }

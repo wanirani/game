@@ -22,8 +22,8 @@ const HELP = `쓰는 법: node tools/pipeline/selftest.mjs [--only ${CASES.join(
   ledger   ledger.mjs (임시 장부): 수가 아닌 값 · 음수 · 모르는 영웅 → 2 · 상한 넘는 add/charge → 3 · check → 1 · 주장 상한은 roster 에서
   garbled  run_team.mjs: 잘린 rigged.glb · 깨진 그림/meta/클립 → 영웅마다 FAIL 하고 다음 영웅으로 · 다시 받은 파일이 작업 폴더를 바꿈(.bak)
   guard    run_team.mjs: 다른 데서 온 게임 GLB 는 KEPT(끝 코드 3) · --replace 는 REPLACED + 백업 · 기록 꼴(rig.clipId · model.tris)
-  dryrun   run_team.mjs --dry-run --multiview: 가격 미확인은 "판단 보류" · 모르는 팀 → 2
-  weapons  validate_weapons.mjs (+ --install 거절은 0 이 아님)
+  dryrun   run_team.mjs --dry-run --multiview (GLB 가 아직 없는 팀, 빈 받은 함): 가격 미확인은 "판단 보류" · 모르는 팀 → 2
+  weapons  validate_weapons.mjs (+ 틀린 자료의 --install 은 거절하고 0 이 아님)
   checks   img_finish.py check · ledger check · validate_clip_plan · names.mjs
 모든 쓰기는 임시 폴더(기본 tools/pipeline/.work/_selftest-*) 아래. 끝에 assets/{heroes,clips,tex/fx,portraits,cutins} · tools/pipeline/{manifest,.work/_clips} 의 sha 를 처음과 견준다.`;
 
@@ -156,8 +156,9 @@ if (want('audio')) {
 // ───────────────────────── ledger ─────────────────────────
 if (want('ledger')) {
   cur = 'ledger'; console.log('\n[ledger] ledger.mjs (임시 장부)');
+  // 빈 장부로 시작한다: 진짜 장부를 베끼면 그 영웅 · 단계에 이미 쓴 만큼 상한 시험의 답이 달라진다
   const LF = path.join(T, 'ledger.json');
-  fs.copyFileSync(path.join(PIPE, 'manifest/ledger.json'), LF);
+  fs.writeFileSync(LF, JSON.stringify({ v: 1, caps: { 0: 100, 1: 310 }, warnAt: 0.8, entries: [] }));
   const L = (...a) => run(NODE, [path.join(PIPE, 'ledger.mjs'), ...a], { env: { HK_LEDGER: LF } });
   const n0 = JSON.parse(fs.readFileSync(LF, 'utf8')).entries.length;
   ok('--quoted abc → 2, 적지 않음', L('add', '--phase', '0', '--model', 'm', '--quoted', 'abc').code === 2);
@@ -260,10 +261,18 @@ if (want('dryrun')) {
   pjUnknown.heroSteps.find((st) => st.step === 'model').alt.unit = null;
   const pjFile = path.join(mk(path.join(T, 'dryrun')), 'prompts_unknown.json');
   fs.writeFileSync(pjFile, JSON.stringify(pjUnknown));
-  let r = run(NODE, [RT, 'kor', '--dry-run', '--multiview'], { env: { HK_PROMPTS: pjFile } });
+  // 다면 입력은 모델을 새로 만들 영웅에게만 나온다: 아직 GLB 가 없는 영웅이 있는 팀을 골라 빈 받은 함 · 작업 폴더로 돌린다
+  const empty = ['--inbox', mk(path.join(T, 'dryrun/inbox')), '--work', mk(path.join(T, 'dryrun/work'))];
+  const teams = JSON.parse(fs.readFileSync(path.join(HK, 'src/data/roster.json'), 'utf8')).teams;
+  const todo = teams.find((t) => t.lineup.some((id) => !exists(path.join(HK, `assets/heroes/${id}.glb`))));
+  let r;
+  if (!todo) console.log('  (건너뜀: 모든 팀의 영웅 GLB 가 있어 모델 견적 줄이 나오지 않는다)');
+  else {
+  r = run(NODE, [RT, todo.id, '--dry-run', '--multiview', ...empty], { env: { HK_PROMPTS: pjFile } });
   ok('다면 입력 가격 미확인 → 합계 "≥" · 판단 보류 (RT-DRYRUN-PRICE)', r.code === 0 && /가격 미확인/.test(r.out) && /판단 보류/.test(r.out) && /≥/.test(r.out), tail(r.out));
-  r = run(NODE, [RT, 'kor', '--dry-run', '--multiview']);
+  r = run(NODE, [RT, todo.id, '--dry-run', '--multiview', ...empty]);
   ok('다면 입력 단가가 적힌 진짜 틀 → 가격 미확인 없음 · 합계가 정해짐', r.code === 0 && !/가격 미확인/.test(r.out) && !/판단 보류/.test(r.out) && /tripo_h3_1_multiview_to_3d/.test(r.out), tail(r.out));
+  }
   r = run(NODE, [RT, 'xyz', '--dry-run']);
   ok('모르는 팀 → 2 + 목록', r.code === 2 && /kor/.test(r.out), tail(r.out));
 }
@@ -273,11 +282,17 @@ if (want('weapons')) {
   cur = 'weapons'; console.log('\n[weapons] validate_weapons.mjs');
   let r = run(NODE, [path.join(PIPE, 'validate_weapons.mjs'), '--quiet']);
   ok('무기 데이터 + GLB FAIL 0', r.code === 0 && /FAIL 0/.test(r.out), tail(r.out));
-  const checkSrc = fs.readFileSync(path.join(HK, 'tools/check.mjs'), 'utf8');
-  if (!/DATA_FILES = new Set\([^)]*src\/data\/weapons\.json/.test(checkSrc) && !exists(path.join(HK, 'src/data/weapons.json'))) {
-    r = run(NODE, [path.join(PIPE, 'validate_weapons.mjs'), '--install', '--quiet']);
-    ok('--install 거절(DATA_FILES 없음) → 0 이 아닌 끝 코드 (WPN-INSTALL-EXIT)', r.code !== 0 && !exists(path.join(HK, 'src/data/weapons.json')), tail(r.out));
-  } else console.log('  (건너뜀: check.mjs DATA_FILES 에 이미 weapons.json 이 있다 — --install 이 진짜로 복사하므로 시험하지 않음)');
+  // --install 은 게임이 읽는 src/gfx/chars/weapon_data.js 를 새로 쓴다: 시험에서는 틀린 자료로만 불러 거절하는지 본다 (진짜 자료로는 부르지 않는다)
+  const real = path.join(HK, 'src/gfx/chars/weapon_data.js');
+  const was = fs.readFileSync(real);
+  const bad = JSON.parse(fs.readFileSync(path.join(PIPE, 'weapons.json'), 'utf8'));
+  delete bad.heroes[Object.keys(bad.heroes)[0]];
+  const badF = path.join(mk(path.join(T, 'weapons')), 'weapons_bad.json');
+  fs.writeFileSync(badF, JSON.stringify(bad));
+  r = run(NODE, [path.join(PIPE, 'validate_weapons.mjs'), '--file', badF, '--install', '--quiet']);
+  const same = fs.readFileSync(real).equals(was);
+  if (!same) fs.writeFileSync(real, was);
+  ok('틀린 자료의 --install 거절 → 0 이 아닌 끝 코드, weapon_data.js 그대로 (WPN-INSTALL-EXIT)', r.code === 1 && same && /FAIL/.test(r.out) && !/새로 씀/.test(r.out), tail(r.out));
 }
 
 // ───────────────────────── checks ─────────────────────────

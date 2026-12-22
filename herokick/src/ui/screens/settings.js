@@ -1,11 +1,16 @@
 // src/ui/screens/settings.js — 설정 (ARCHITECTURE 11.4 · 12.6절, GDD 16.3). 담당 ui.
 // 고른 값은 곧바로 save.setSetting 으로 저장하고(주소 매개변수의 덮개는 그때 벗겨진다 — 16.1절) bus 'settings' 로 알린다:
 // 음량은 audio 의 버스(mixer), 시점 · 카메라 거리는 camera, 그래픽은 stage, 터치 버튼은 touch 가 듣는다.
-// 언어는 한국어 하나. "조작법 보기" 는 조작법 화면을 열고 돌아오면 다시 설정으로. → 'back'
+// 줄 스물둘을 묶음 넷(조작 · 화면 · 소리 · 경기)의 탭으로 나눠 한 화면에 든다(tabs.js: Q / E · LB / RB · 탭 누르기 · 밀기). 좌우는 값을 바꾼다.
+// 고른 줄의 한 줄 설명은 아래에 나온다. 언어는 한국어 하나. "조작법 보기" 는 조작법 화면을 열고 돌아오면 다시 설정으로. → 'back'
 
-import { t } from '../text.js';
+import { t, addText } from '../text.js';
 import { VIEWS } from './pause.js';
 import { SCHEMES } from '../../core/input.js';
+import { SET_TEXT } from '../../data/text_help.js';
+import { tabBar, tabScreen, slide } from './tabs.js';
+
+addText(SET_TEXT);
 
 const VOLUME_STEPS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
 const SHAKES = [0, 0.5, 1, 1.5];
@@ -19,67 +24,119 @@ export function nearest(list, v) {
 }
 
 const pct = (v) => `${Math.round(v * 100)}%`;
-const DESC = { scheme: 'set.desc.scheme', autoSwitch: 'set.desc.autoSwitch', stickFrame: 'set.desc.stickFrame' };
 
-export default async function settings(ui) {
+/** 묶음 → 줄 이름 (차례대로). 여기 없는 줄은 화면에 나오지 않으므로 줄을 더하면 반드시 한 묶음에 넣는다 */
+export const GROUPS = Object.freeze([
+  ['control', ['scheme', 'autoSwitch', 'stickFrame', 'haptics', 'touchSize', 'touchOpacity']],
+  ['screen', ['quality', 'view', 'camera', 'shake', 'reduceFlash', 'introVideo', 'lang']],
+  ['sound', ['vol.music', 'vol.sfx', 'vol.crowd', 'vol.voice']],
+  ['match', ['cutin', 'replay', 'radar', 'popupSize', 'commentary']],
+]);
+
+/** 줄 설명: 값마다 다르면 그것을, 아니면 줄의 설명을 */
+function descOf(key, value) {
+  for (const k of [`set.desc.${key}.${value}`, `set.desc.${key}`]) { const s = t(k); if (s !== k) return s; }
+  return '';
+}
+
+export default async function settings(ui, params = {}) {
   const ctx = ui.ctx;
   let focusKey = 'scheme';
+  let tab = params && params.tab ? params.tab | 0 : 0;
+  if (tab) focusKey = GROUPS[tab][1][0];
   for (;;) {
     const S = ctx.settings || {};
     const set = (key, v) => { if (ctx.save) ctx.save.setSetting(key, v); };
     const opts = (prefix, values) => values.map((v) => ({ value: v, label: t(`${prefix}.${v}`) }));
-    let descEl = null;
-    // 설명이 있는 줄(조작 방식 · 선수 전환 · 스틱 기준)에 머물면 아래에 한 줄 설명을 보인다
-    const describe = (key) => () => { if (descEl) descEl.textContent = DESC[key] ? t(DESC[key]) : ''; };
-    const choice = (key, label, value, options, onChange) => ({ kind: 'choice', key, label, value, options, onChange, onFocus: describe(key) });
-    const vol = (key) => choice('vol.' + key, t('set.' + key), nearest(VOLUME_STEPS, S.volume ? S.volume[key] : 1),
+    const oneOf = (list, v, def) => (list.includes(v) ? v : def);
+    const onOff = (key, v = S[key] !== false) => row(key, t('set.' + key), v,
+      [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], (x) => set(key, x));
+    const vol = (key) => row('vol.' + key, t('set.' + key), nearest(VOLUME_STEPS, S.volume ? S.volume[key] : 1),
       VOLUME_STEPS.map((v) => ({ value: v, label: pct(v) })), (v) => set('volume.' + key, v));
-    const onOff = (key) => choice(key, t('set.' + key), S[key] !== false,
-      [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], (v) => set(key, v));
+    const steps = (key, list, v, save) => row(key, t('set.' + key), nearest(list, v), list.map((x) => ({ value: x, label: pct(x) })), (x) => set(save, x));
+    const pick = (key, values, v, save = key) => row(key, t('set.' + key), v, opts('set.' + key, values), (x) => set(save, x));
+    const now = {};                     // 줄 이름 → 지금 값 (설명을 고르는 데 쓴다)
+    let bar = null;
+    let descEl = null;
+    const describe = (key) => { if (descEl) descEl.textContent = key ? descOf(key, now[key]) : ''; };
+    const row = (key, label, value, options, save) => {
+      now[key] = value;
+      return {
+        kind: 'choice', key, label, value, options,
+        onChange: (v) => { now[key] = v; save(v); describe(key); if (gauge[key]) gauge[key](v); },
+        onFocus: () => { if (bar) bar.leave(); describe(key); },
+      };
+    };
+    const gauge = {};
     const touch = S.touch || {};
-    const left = [
+    const rows = [
       // 조작 방식 (FOOTBALL2 부록 B.5): 고르면 곧바로 키보드 · 패드 배치가 바뀐다 (core/input.js 가 bus 'settings' 를 듣는다)
-      choice('scheme', t('set.scheme'), SCHEMES.includes(S.controlScheme) ? S.controlScheme : SCHEMES[0], opts('set.scheme', SCHEMES), (v) => set('controlScheme', v)),
-      choice('cutin', t('set.cutin'), S.cutin || 'full', opts('set.cutin', ['full', 'short', 'off']), (v) => set('cutin', v)),
-      choice('shake', t('set.shake'), nearest(SHAKES, S.shakeScale ?? 1), opts('set.shake', SHAKES), (v) => set('shakeScale', v)),
-      choice('quality', t('set.quality'), S.quality || 'auto', opts('set.quality', ['auto', 'low', 'mid', 'high', 'ultra']), (v) => set('quality', v)),
-      choice('view', t('set.view'), VIEWS.includes(S.cameraView) ? S.cameraView : 'diagonal', opts('set.view', VIEWS), (v) => set('cameraView', v)),
+      pick('scheme', SCHEMES, oneOf(SCHEMES, S.controlScheme, SCHEMES[0]), 'controlScheme'),
+      pick('autoSwitch', ['always', 'assist', 'off'], S.autoSwitch === 'on' ? 'always' : (S.autoSwitch || 'assist')),
       // 스틱 기준 (FOOTBALL2 8.1): 화면 = 대각 · 가까이 시점에서도 스틱 위가 화면 위 (scenes/match.js 가 돌린다)
-      choice('stickFrame', t('set.stickFrame'), S.stickFrame === 'world' ? 'world' : 'camera', opts('set.stickFrame', ['camera', 'world']), (v) => set('stickFrame', v)),
-      choice('camera', t('set.camera'), ['near', 'normal', 'far'].includes(S.camera) ? S.camera : 'normal', opts('set.camera', ['near', 'normal', 'far']), (v) => set('camera', v)),
-      choice('autoSwitch', t('set.autoSwitch'), S.autoSwitch === 'on' ? 'always' : (S.autoSwitch || 'assist'), opts('set.autoSwitch', ['always', 'assist', 'off']), (v) => set('autoSwitch', v)),
-      onOff('radar'),
+      pick('stickFrame', ['camera', 'world'], S.stickFrame === 'world' ? 'world' : 'camera'),
       onOff('haptics'),
-      choice('popupSize', t('set.popupSize'), ['small', 'normal', 'big'].includes(S.popupSize) ? S.popupSize : 'normal', opts('set.popupSize', ['small', 'normal', 'big']), (v) => set('popupSize', v)),
-    ];
-    const right = [
-      vol('music'), vol('sfx'), vol('crowd'), vol('voice'),
-      choice('touchSize', t('set.touchSize'), nearest(TOUCH_SIZES, touch.size ?? 1), TOUCH_SIZES.map((v) => ({ value: v, label: pct(v) })), (v) => set('touch.size', v)),
-      choice('touchOpacity', t('set.touchOpacity'), nearest(TOUCH_ALPHA, touch.opacity ?? 0.7), TOUCH_ALPHA.map((v) => ({ value: v, label: pct(v) })), (v) => set('touch.opacity', v)),
-      choice('lang', t('set.lang'), 'ko', [{ value: 'ko', label: t('set.lang.ko') }], null),
-      onOff('introVideo'),
+      steps('touchSize', TOUCH_SIZES, touch.size ?? 1, 'touch.size'),
+      steps('touchOpacity', TOUCH_ALPHA, touch.opacity ?? 0.7, 'touch.opacity'),
+      pick('quality', ['auto', 'low', 'mid', 'high', 'ultra'], S.quality || 'auto'),
+      pick('view', VIEWS, oneOf(VIEWS, S.cameraView, 'diagonal'), 'cameraView'),
+      pick('camera', ['near', 'normal', 'far'], oneOf(['near', 'normal', 'far'], S.camera, 'normal')),
+      pick('shake', SHAKES, nearest(SHAKES, S.shakeScale ?? 1), 'shakeScale'),
       onOff('reduceFlash'),
-      choice('replay', t('set.replay'), ['off', 'goal', 'goalSave'].includes(S.replay) ? S.replay : 'goal', opts('set.replay', ['goal', 'goalSave', 'off']), (v) => set('replay', v)),
-      choice('commentary', t('set.commentary'), S.commentary === true, [{ value: true, label: t('common.on') }, { value: false, label: t('common.off') }], (v) => set('commentary', v)),
+      onOff('introVideo'),
+      row('lang', t('set.lang'), 'ko', [{ value: 'ko', label: t('set.lang.ko') }], () => {}),
+      vol('music'), vol('sfx'), vol('crowd'), vol('voice'),
+      pick('cutin', ['full', 'short', 'off'], S.cutin || 'full'),
+      pick('replay', ['goal', 'goalSave', 'off'], oneOf(['off', 'goal', 'goalSave'], S.replay, 'goal')),
+      onOff('radar'),
+      pick('popupSize', ['small', 'normal', 'big'], oneOf(['small', 'normal', 'big'], S.popupSize, 'normal')),
+      onOff('commentary', S.commentary === true),
     ];
-    const v = await ui.screen({
+    const byKey = new Map(rows.map((r) => [r.key, r]));
+    const v = await tabScreen(ui, {
       name: 'settings',
       cls: 'ui-wide ui-settings',
       title: t('set.title'),
       back: 'back',
       focusKey,
       build: (panel, kit) => {
-        const cols = kit.el('div', 'ui-cols ui-set-cols', panel);
-        for (const rows of [left, right]) {
-          const list = kit.el('div', 'ui-list ui-set-list', cols);
-          for (const r of rows) kit.row(list, r);
+        const lists = [];
+        const first = [];
+        const showTab = (i) => lists.forEach((l, k) => { l.hidden = k !== i; });
+        bar = tabBar(ui, kit, {
+          tabs: GROUPS.map(([id]) => ({ id, label: t('set.tab.' + id) })),
+          index: tab,
+          hint: t('set.turnTab'),
+          onStrip: () => describe(null),
+          onTab: (i, dir, onStrip) => {
+            tab = i;
+            showTab(i);
+            slide(lists[i], dir);
+            if (!onStrip && !(kit.focused() >= foot)) kit.focus(first[i]);     // 가려진 줄에 머물면 위아래가 움직이지 않는다
+          },
+        });
+        for (const [, keys] of GROUPS) {
+          const list = kit.el('div', 'ui-list ui-set-list', panel);
+          keys.forEach((key, n) => {
+            const i = kit.row(list, byKey.get(key));
+            if (!n) first.push(i);
+            if (key.startsWith('vol.')) {
+              const g = kit.el('span', 'ui-sb', null);
+              list.lastChild.insertBefore(g, list.lastChild.lastChild);
+              gauge[key] = (x) => g.style.setProperty('--v', String(Math.round(x * 10)));
+              gauge[key](now[key]);
+            }
+          });
+          lists.push(list);
         }
-        descEl = kit.el('div', 'ui-tip ui-set-desc', panel, '');
+        descEl = kit.el('div', 'ui-set-desc', panel, '');
         const buttons = kit.el('div', 'ui-btnrow ui-btnrow-center', panel);
-        kit.row(buttons, { kind: 'button', key: 'help', label: t('set.controls'), value: 'help' });
-        kit.row(buttons, { kind: 'button', key: 'back', label: t('common.back'), value: 'back', sfx: 'ui_back' });
+        const off = () => { if (bar) bar.leave(); describe(null); };
+        const foot = kit.row(buttons, { kind: 'button', key: 'help', label: t('set.controls'), value: 'help', onFocus: off });
+        kit.row(buttons, { kind: 'button', key: 'back', label: t('common.back'), value: 'back', sfx: 'ui_back', onFocus: off });
+        showTab(tab);
       },
-    });
+    }, () => bar);
     if (v !== 'help') return 'back';
     focusKey = 'help';
     await ui.show('help');

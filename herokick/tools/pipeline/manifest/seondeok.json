@@ -1,0 +1,64 @@
+{
+ "id": "seondeok",
+ "design": {
+  "job_id": "f4f76e5c-9e6e-453f-9123-ba743f81a6fb",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME woman: same face, high round bun, low gold headband crown with one tree-branch ornament, same pose, same open empty hands, same narrow cream sleeves with crimson cuffs, same crimson sash with the small green comma-shaped jade charm, same short cream and crimson tunic skirt ending at mid-thigh, same loose cream trousers and tan gold-trimmed boots, same plain flat light grey background. Change only the upper garment: replace the open waistcoat with a CLOSED crimson red waist-length sleeveless over-jacket in ancient Korean court style, its two front panels crossing over each other in a V at the chest, the left panel of the wearer lying over the right, edged with one wide smooth gold band that follows the crossed collar, a thin cream inner collar showing at the neck, tucked into the crimson sash. No lapels, no turned-out collar, no open front, no split western neckline, no earrings, no loose hair strands beside the face. Modest and dignified, fully covered from neck to boots, no bare legs. Bright crimson, warm ivory cream, nothing darker than dark grey and no pure white. No cape, no hanging sleeves, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "62ed6d8c-e4d4-46bf-a30d-13b1077da4d8",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: intelligent athletic Korean queen about thirty years old with an oval face, bright observant eyes and a calm confident look, dark brown hair combed back smoothly and tied up in one high round bun, no loose hair strands, no earrings, low gold headband crown with one tree-branch shaped gold ornament at the front, closed crimson red waist-length sleeveless over-jacket whose two front panels cross over in a V at the chest with one wide smooth gold collar band and a thin cream inner collar, narrow warm ivory cream sleeves with crimson red cuffs edged in gold, broad crimson red cloth sash tied at the waist with two short ends and one small green jade charm at the front only, short tunic skirt in warm ivory cream over crimson red with gold edging that ends at mid-thigh, loose warm ivory cream trousers tucked into tan leather boots with gold trim, modest and fully covered from neck to boots. The skirt is level all the way round and equally short at the back, split at the front centre and at both sides, so both knees and both legs are fully visible and apart. On the back the over-jacket is plain smooth crimson red with a thin gold edge, the sash is a plain band with no knot and no ends, the skirt shows the same cream and crimson layers, no emblem, no cape, no weapon, no quiver, nothing hanging. Colour values: the cloth is warm ivory cream, the red is bright crimson, the hair is dark brown with soft highlights, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "8d16edc5-6cb7-4ec7-aef1-9ea2f97c61b7",
+  "credits": 9,
+  "tris": 13790,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "f22e33bd-f9f0-4f69-8995-3ec0ef139d50",
+  "credits": 8,
+  "clipId": 417,
+  "clipName": "Hop_with_Arms_Raised"
+ },
+ "local": {
+  "date": "2026-12-21",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/seondeok/upload/seondeok_front.png",
+    "tools/pipeline/.work/seondeok/upload/seondeok_left.png",
+    "tools/pipeline/.work/seondeok/upload/seondeok_back.png",
+    "tools/pipeline/.work/seondeok/upload/seondeok_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/seondeok/upload/seondeok_oriented.glb",
+    "bytes": 1954976
+   },
+   "heroes/seondeok.glb": {
+    "path": "assets/heroes/seondeok.glb",
+    "bytes": 441056,
+    "budgetKB": 600,
+    "tris": 13790,
+    "candidate": "tools/pipeline/.work/seondeok/seondeok.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/seondeok/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 1,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "files": {
+  "glb": "assets/heroes/seondeok.glb",
+  "bytes": 441056
+ }
+}

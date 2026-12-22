@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko" data-hk="loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>도전 모드 시험대</title>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/intro.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/addons/":"/vendor/three/addons/","node:path":"/tools/career/harness_node.js","node:url":"/tools/career/harness_node.js"}}</script>
+  <script type="module" src="/tools/career/harness.js"></script>
+</head>
+<body>
+  <!-- 게임이 아니다: 도전 모드의 화면만 진짜 UI 위에서 돌리고, 경기는 결과 모델(bot.mjs)이 대신한다. 여는 법은 harness.js 머리말 -->
+  <div id="hk-root">
+    <canvas id="hk-canvas"></canvas>
+    <div id="hk-fx2d"></div>
+    <div id="hk-hud"></div>
+    <div id="hk-cutin"></div>
+    <div id="hk-touch"></div>
+    <div id="hk-screens"></div>
+    <div id="hk-system"></div>
+  </div>
+</body>
+</html>

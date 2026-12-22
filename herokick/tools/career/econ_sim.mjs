@@ -1,0 +1,171 @@
+#!/usr/bin/env node
+// tools/career/econ_sim.mjs — 16장의 표를 career_balance.js 와 규칙 모듈의 식으로 다시 계산한다 (CAREER_SPEC 15.5 · G8).
+//   node tools/career/econ_sim.mjs [--part a|b|c|e|g] [--base measured.json]
+// 바탕: docs/career/econ_sim.draft.mjs. 그 초안의 식을 여기서는 src/career/{rating,growth,quicksim}.js 가 한다 — 게임과 같은 코드를 잰다.
+// --base: measure_matches.mjs --json 을 포지션마다 한 줄씩 모은 파일. 지금 sim 의 기록으로 포지션 균형을 다시 본다(통과 판정은 하지 않고 보여 주기만).
+// 파견 · 합성(16.2)은 CA5 에서 숫자가 들어온 뒤에 더한다.
+import fs from 'node:fs';
+import { load, BASE as BASE0 } from './bot.mjs';
+
+const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
+const part = arg('part', null);
+const { CB } = await load('src/data/career/career_balance.js');
+const { ratingOf, contribOf } = await load('src/career/rating.js');
+const { rankScore } = await load('src/career/transfer.js');
+const { need, apFor } = await load('src/career/growth.js');
+const Q = await load('src/career/quicksim.js');
+const { rand, poisson } = await load('src/career/rng.js');
+const r = { s: 20261220 };
+const R = () => rand(r);
+const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+const pct = (a, q) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * q)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+let BASE = JSON.parse(JSON.stringify(BASE0));
+BASE.DF.g = 0;
+const measured = arg('base', null);
+let concK = 1;                                        // 잰 팀 실점 ÷ 6.2 의 1.49
+if (measured) {
+  const seen = [];
+  for (const line of fs.readFileSync(measured, 'utf8').split('\n').filter(Boolean)) {
+    const m = JSON.parse(line);
+    const k = 60 / m.half;
+    const x = m.me;
+    seen.push(((m.goals[0] + m.goals[1]) / 2) * k);
+    BASE[m.role] = { g: x.goals * k, a: x.assists * k, sh: x.shots * k, p: x.passes * k, st: x.steals * k, kd: x.knockdowns * k, sv: x.saves * k, cl: x.clashWins * k };
+  }
+  concK = mean(seen) / 1.49;
+}
+// 사람 실력의 가정 (16.6): 기록 배수 · 승 · 무 · 실점 · 미션 · 최우수 선수 · 필살기 · 순위 확률
+const SK = {
+  weak: { mul: 0.85, w: 0.30, d: 0.20, conc: 1.8, mis: 0.25, mvp: 0.06, sp: 0.15, rank: [0.05, 0.10, 0.15, 0.20], season: 0.8 },
+  normal: { mul: 1.15, w: 0.45, d: 0.20, conc: 1.5, mis: 0.40, mvp: 0.12, sp: 0.30, rank: [0.15, 0.15, 0.20, 0.15], season: 1.5 },
+  good: { mul: 1.8, w: 0.65, d: 0.15, conc: 1.0, mis: 0.70, mvp: 0.35, sp: 0.50, rank: [0.40, 0.25, 0.15, 0.10], season: 2.4 },
+};
+const POS = ['FW', 'MF', 'DF', 'GK'];
+const T = CB.tiers;
+
+function match(pos, sk, t) {
+  const S = SK[sk];
+  const len = T[t].half / 60;
+  const c = {};
+  for (const [k, v] of Object.entries(BASE[pos])) c[k] = poisson(r, v * (pos === 'GK' ? 1 : S.mul) * len) / len;
+  if (pos === 'GK') c.sv = poisson(r, BASE.GK.sv * len * { weak: 0.9, normal: 1.05, good: 1.25 }[sk]) / len;
+  c.conc = poisson(r, S.conc * concK * len) / len;
+  c.sh = Math.max(c.sh, c.g);
+  c.dodge = 0;
+  const u = R();
+  const res = u < S.w ? 'W' : u < S.w + S.d ? 'D' : 'L';
+  const rt = ratingOf(pos, c, res);
+  const co = contribOf(pos, c);
+  const mis = R() < S.mis ? 1 : 0;
+  const mvp = R() < S.mvp ? 1 : 0;
+  const sp = R() < S.sp ? 1 : 0;
+  const X = CB.xp; const P = CB.pay; const O = CB.pop;
+  return {
+    c, rt, co, mis,
+    xp: T[t].xf * (X.base + X.rate * clamp(rt - X.rateFrom, 0, X.rateMax) + X.contrib * co + (res === 'W' ? X.win : res === 'D' ? X.draw : 0) + X.mission * mis),
+    coin: T[t].W * (1 + (res === 'W' ? P.win : res === 'D' ? P.draw : 0) + Math.min(P.contribMax, P.contrib * co) + P.mvp * mvp + P.mission * mis),
+    pop: O.contrib * co + O.mvp * mvp + (res === 'W' ? O.win : 0) + O.special * sp + O.mission * mis,
+  };
+}
+
+function season(pos, sk, t) {
+  const S = SK[sk];
+  const n = T[t].n + T[t].cup;
+  const ms = [];
+  const agg = {};
+  for (let i = 0; i < n; i++) { const m = match(pos, sk, t); ms.push(m); for (const k of Object.keys(m.c)) agg[k] = (agg[k] || 0) + m.c[k] / n; }
+  const u = R();
+  let rank = 8; let s = 0;
+  for (let k = 0; k < 4; k++) { s += S.rank[k]; if (u < s) { rank = k + 1; break; } }
+  const rt = mean(ms.map((m) => m.rt));
+  const rep = clamp((rt - CB.rep.rateFrom) * CB.rep.rateMul + contribOf(pos, agg) + rankScore(rank, 8) + Math.min(CB.rep.missionMax, (ms.reduce((a, m) => a + m.mis, 0) + S.season) * CB.rep.missionMul), 0, 100);
+  return { rep, rank, ms };
+}
+
+const checks = [];
+const check = (ok, what) => { checks.push([ok, what]); };
+const near = (v, want, tol, what) => check(Math.abs(v / want - 1) <= tol, `${what}: ${Math.round(v * 100) / 100} against ${want} (+-${Math.round(tol * 100)}%)`);
+const spread = (a) => (Math.max(...a) - Math.min(...a)) / mean(a);
+
+if (!part || part === 'a') {
+  console.log(`== A. position balance${measured ? ' (records measured from the current simulation)' : ''}: per match, season reputation at tier 2`);
+  const box = {};
+  for (const sk of ['weak', 'normal', 'good']) for (const pos of POS) {
+    const ms = Array.from({ length: 5000 }, () => match(pos, sk, 2));
+    const ss = Array.from({ length: 2500 }, () => season(pos, sk, 2));
+    const reps = ss.map((x) => x.rep);
+    const o = { rt: mean(ms.map((m) => m.rt)), co: mean(ms.map((m) => m.co)), xp: mean(ms.map((m) => m.xp)) / T[2].xf, coin: mean(ms.map((m) => m.coin)) / T[2].W, pop: mean(ms.map((m) => m.pop)), rep: mean(reps) };
+    (box[sk] = box[sk] || {})[pos] = o;
+    console.log(`${sk.padEnd(6)} ${pos} rating ${o.rt.toFixed(2)} contribution ${o.co.toFixed(1)} xp/xf ${o.xp.toFixed(1)} coin/W ${o.coin.toFixed(2)} popularity ${o.pop.toFixed(2)} | reputation ${o.rep.toFixed(1)} (${pct(reps, 0.1).toFixed(0)}-${pct(reps, 0.9).toFixed(0)}), offers from above ${Math.round((100 * reps.filter((x) => x >= CB.rep.up).length) / reps.length)}%`);
+  }
+  for (const sk of ['normal', 'good']) for (const k of ['rep', 'pop', 'xp', 'coin']) {
+    const v = spread(POS.map((p) => box[sk][p][k]));
+    if (measured) console.log(`   ${sk} ${k}: spread between roles ${(100 * v).toFixed(1)}%`); else check(v <= 0.15, `${sk} ${k}: spread between roles ${(100 * v).toFixed(1)}% (at most 15%)`);
+  }
+  if (!measured) { const want = { normal: [47, 48, 45, 44], good: [68, 70, 69, 64] }; for (const sk of Object.keys(want)) POS.forEach((p, i) => near(box[sk][p].rep, want[sk][i], 0.05, `reputation ${sk} ${p}`)); }
+}
+
+if (!part || part === 'c') {
+  console.log('== C. per tier (forward, normal / good)');
+  const wantXp = [[67, 83], [80, 100], [97, 120], [117, 147], [141, 175], [168, 210], [198, 246], [224, 279], [257, 320]];
+  const wantCoin = [[47, 56], [70, 84], [109, 131], [156, 188], [234, 281], [375, 450], [594, 716], [816, 978], [1251, 1504]];
+  for (let t = 0; t < T.length; t++) {
+    const v = ['normal', 'good'].map((sk) => { const ms = Array.from({ length: 4000 }, () => match('FW', sk, t)); return [mean(ms.map((m) => m.xp)), mean(ms.map((m) => m.coin))]; });
+    const min = (T[t].half * 2 * CB.clock.play + CB.clock.extra) / 60;
+    console.log(`T${t} matches ${T[t].n + T[t].cup}, ${min.toFixed(1)} min each, xp ${v[0][0].toFixed(0)} / ${v[1][0].toFixed(0)}, coins ${v[0][1].toFixed(0)} / ${v[1][1].toFixed(0)}`);
+    for (const i of [0, 1]) { near(v[i][0], wantXp[t][i], 0.05, `T${t} xp ${i ? 'good' : 'normal'}`); near(v[i][1], wantCoin[t][i], 0.05, `T${t} coins ${i ? 'good' : 'normal'}`); }
+  }
+}
+
+if (!part || part === 'b') {
+  const want = {
+    normal: [[7, 415], [12, 1045], [17, 2229], [22, 3936], [30, 7400], [36, 12940], [41, 19602], [46, 28535], [51, 42163], [56, 55790]],
+    good: [[8, 569], [13, 1421], [20, 2994], [25, 5263], [33, 9792], [40, 17120], [46, 25715], [51, 37564], [57, 55817], [60, 74069]],
+  };
+  console.log('== B. one tier per season (forward): level and coins. "CA1" = this slice: no season missions, but the signing fee of 6.4 (the table of chapter 16 did not count the fee)');
+  for (const sk of ['normal', 'good']) {
+    let L = 1; let xp = 0; let coin = 0; let coin1 = 0; let P = 0; const out = [];
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 8].forEach((t, i) => {
+      const ms = Array.from({ length: 500 }, () => match('FW', sk, t));
+      const q = { xp: mean(ms.map((m) => m.xp)), coin: mean(ms.map((m) => m.coin)), pop: mean(ms.map((m) => m.pop)) };
+      for (let k = 0; k < T[t].n + T[t].cup; k++) {
+        xp += q.xp; coin += q.coin; coin1 += q.coin; P += q.pop * T[t].g * (P >= T[t].pcap ? CB.pop.over : 1);
+        while (xp >= need(L)) { if (L >= T[t].lvCap) { xp = Math.min(xp, need(L)); break; } xp -= need(L); L += 1; }
+      }
+      const S = SK[sk];
+      const prize = CB.pay.rank.reduce((a, v, k) => a + v * S.rank[k], 0) * T[t].W;
+      coin += prize + (S.season / 3) * 4 * T[t].W * 0.4;
+      coin1 += prize + (i > 0 ? CB.pay.sign * T[t].W : 0);
+      P += S.rank[0] * CB.pop.title;
+      out.push({ season: i + 1, tier: 'T' + t, level: L, coins: Math.round(coin), coinsCA1: Math.round(coin1), popularity: Math.round(P * 10) / 10 });
+      check(Math.abs(L - want[sk][i][0]) <= 1, `season ${i + 1} ${sk} level ${L} against ${want[sk][i][0]} (+-1)`);
+      near(coin, want[sk][i][1], 0.05, `season ${i + 1} ${sk} coins`);
+    });
+    console.log(sk); for (const o of out) console.log('  ', JSON.stringify(o));
+  }
+  let ap = 0; let all = 0; for (let l = 1; l < CB.xp.maxLv; l++) { ap += apFor(l + 1); all += need(l); }
+  check(ap === 272 && all === 17334, `points ${ap}, experience ${all}`);
+}
+
+if (!part || part === 'e') {
+  console.log('== E. quick results: win / draw / loss of the home side');
+  const want = { '60easy': [[39, 28, 33], [50, 26, 24], [58, 23, 18], [75, 17, 8]], '60normal': [[41, 24, 35], [53, 22, 24], [62, 20, 18], [80, 13, 8]], '90normal': [[44, 19, 37], [59, 17, 24], [69, 15, 16], [88, 7, 5]], '90hard': [[41, 25, 35], [53, 23, 24], [61, 21, 19], [79, 13, 8]], '120hard': [[43, 21, 36], [57, 19, 24], [66, 17, 17], [85, 9, 6]], '120legend': [[42, 22, 36], [56, 20, 24], [65, 18, 17], [83, 10, 7]] };
+  for (const [key, rows] of Object.entries(want)) {
+    const half = parseInt(key, 10); const ai = key.replace(/^\d+/, '');
+    const line = [0, 6, 10, 20].map((d, i) => {
+      const n = 12000; let w = 0; let e = 0;
+      for (let k = 0; k < n; k++) { const [a, b] = Q.quickResult(r, 50 + d, 50, half, ai); if (a > b) w += 1; else if (a === b) e += 1; }
+      const v = [w, e, n - w - e].map((x) => (100 * x) / n);
+      check(v.every((x, j) => Math.abs(x - rows[i][j]) <= 3), `${key} gap ${d}: ${v.map((x) => x.toFixed(0)).join('/')} against ${rows[i].join('/')} (+-3 points)`);
+      return `gap ${d}: ${v.map((x) => x.toFixed(0)).join('/')}`;
+    });
+    console.log(`${key.padEnd(10)} ${line.join('   ')}`);
+  }
+}
+
+const bad = checks.filter((c) => !c[0]);
+for (const [, what] of bad) console.log('  FAIL ' + what);
+console.log(`econ_sim${part ? ' part ' + part : ''}: ${checks.length - bad.length} of ${checks.length} within bounds`);
+process.exit(bad.length ? 1 : 0);

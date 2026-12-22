@@ -191,7 +191,16 @@ function contactClips() {
   }
 }
 
-/** → Job[]. Job = { q, name?, until?, steps?, mobile?, size?, checkViewer? } */
+/** 결과 화면을 새 기록이 있는 판으로 다시 띄운다 (기록 칸의 노란 '신기록!' 과 도장이 함께 나오는 모습) */
+const RESULT_RECORDS = `(async () => {
+  const hk = window.__hk;
+  while (!hk.uilab) await new Promise((r) => setTimeout(r, 30));
+  hk.ctx.arcade = { team: 0, human: true, speed: 128, perfect: 2, superSaves: 1, chain: 9, goals: 2 };
+  if (hk.ctx.save.set) hk.ctx.save.set('arcade', { v: 1, speed: 140, perfect: 1, superSaves: 1, chain: 6 });
+  await hk.uilab.show('result');
+})()`;
+
+/** → Job[]. Job = { q, name?, until?, steps?, mobile?, size?, checkViewer?, before? (화면이 뜬 뒤 돌릴 식), tab? (넘길 탭 번호 — openTab) } */
 export async function presetJobs(name) {
   switch (name) {
     case 'smoke': return SMOKE.map((q) => ({ q }));
@@ -228,7 +237,15 @@ export async function presetJobs(name) {
       const { PARAM_SPEC } = await import('../src/core/params.js');
       const qs = PARAM_SPEC.screen.values.filter((s) => s !== 'title').map((s) => `scene=uilab&screen=${s}`)
         .concat(['cup.setup', 'cup.champion', 'dream.pick', 'practice.result', 'confirm'].map((i) => `scene=uilab&item=${i}`));
-      return qs.flatMap((q) => [{ q }, { q: q + '&touch=1', name: fileNameFor(q) + '_phone', mobile: true, size: { width: 844, height: 390 } }]);
+      // 조작법의 쪽 · 설정의 탭은 저마다 한 장씩 (0 번째는 위의 screen=help · settings 가 찍는다)
+      const { PAGES } = await import('../src/ui/screens/help_body.js');
+      const { GROUPS } = await import('../src/ui/screens/settings.js');
+      const views = [
+        ...qs.map((q) => ({ q, name: fileNameFor(q) })),
+        ...[['help', PAGES], ['settings', GROUPS]].flatMap(([scr, tabs]) => tabs.map((x, tab) => ({ q: `scene=uilab&screen=${scr}`, name: `uilab_${scr}_tab${tab + 1}`, tab })).slice(1)),
+        { q: 'scene=uilab&screen=result', name: 'uilab_result_records', before: RESULT_RECORDS },
+      ];
+      return views.flatMap((v) => [v, { ...v, q: v.q + '&touch=1', name: v.name + '_phone', mobile: true, size: { width: 844, height: 390 } }]);
     }
     case 'mobile':
       return [
@@ -332,11 +349,25 @@ async function hkSnapshot(page) {
   }).catch(() => null);
 }
 
+/** 탭이 있는 메뉴 화면(ui/screens/tabs.js)의 n 번째 탭으로 간다: 데스크톱은 E 키로 한 칸씩, 폰은 탭을 눌러서 → 실패 까닭 | null */
+async function openTab(page, n, touch) {
+  if (touch) await page.locator('.ui-tab').nth(n).tap({ timeout: 5000 });
+  else for (let i = 0; i < n; i++) await page.keyboard.press('KeyE');
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  return page.evaluate((want) => {
+    const on = [...document.querySelectorAll('.ui-tab')].findIndex((e) => e.classList.contains('ui-tab-on'));
+    const scr = document.querySelector('.ui-screen');
+    if (on !== want) return `탭 ${want + 1} 로 가지 않음 (지금 ${on + 1})`;
+    if (scr.scrollHeight > scr.clientHeight + 1) return `탭 ${want + 1} 이 한 화면에 들지 않음 (${scr.scrollHeight} > ${scr.clientHeight})`;
+    return null;
+  }, n);
+}
+
 async function takeScreenshot(page, file, hideHud) {
   await page.evaluate((h) => window.__hk.shot.prepare({ hideHud: h }), hideHud);
   // 결과 화면의 박자(ui/resultfx.js: 점수 · 최우수 선수 · 기록이 2.5초에 걸쳐 나온다)가 다 나온 뒤에 찍는다
   await page.waitForFunction(() => !document.querySelector('#hk-screens .rf-wait'), null, { timeout: 4000 }).catch(() => {});
-  // 메뉴 화면의 넘김(흰 사선 0.3초 · 미끄러짐 0.15초 — css/kit.css)이 끝난 뒤에 찍는다. 끝이 없는 움직임(돌아가는 표시)은 기다리지 않는다
+  // 메뉴 화면의 넘김(흰 사선 0.18초 · 미끄러짐 0.15초 — css/kit.css)이 끝난 뒤에 찍는다. 끝이 없는 움직임(돌아가는 표시)은 기다리지 않는다
   await page.evaluate(() => Promise.all(document.getAnimations()
     .filter((a) => a.effect && a.effect.target && a.effect.target.closest('#hk-screens') && a.effect.getComputedTiming().endTime <= 1000)
     .map((a) => a.finished.catch(() => {}))));
@@ -928,6 +959,8 @@ async function shootOne(browser, base, job, opts, chromiumVersion) {
       const until = job.until ?? opts.until;
       if (steps) await page.evaluate((n) => window.__hk.step(n), steps);
       if (until) untilResult = await page.evaluate('__hk.stepUntil((m, ev) => (' + until + '), ' + opts.maxTicks + ')');
+      if (job.before) await page.evaluate(job.before);
+      if (job.tab) { const bad = await openTab(page, job.tab, !!mobile); if (bad) extra.push(bad); }
       await takeScreenshot(page, file, !isOn(paramValue(query, 'hud') ?? '1'));
       if (job.checkViewer || opts.checkViewer) shot.viewer = await page.evaluate(() => window.__hk.viewer.check());
       if (opts.contextLoss) shot.context = await contextLossCheck(page, path.join(opts.outDir, job.fileName + '_restored.png'), !isOn(paramValue(query, 'hud') ?? '1'));

@@ -2,16 +2,30 @@
   "v": 1,
   "_doc": "리깅 덤 클립 배정표 (FABLE_PLAN 6.1). meshy_rigging 한 번마다 animation_action_id 하나를 덤으로 받는다(추가 크레딧 0). assign = 영웅별 확정(C1 뒤 소유자 OK), queue = 아직 안 정한 영웅에게 차례로 가배정하는 후보. run_team.mjs --dry-run 이 이 표를 읽어 rig 호출의 animation_action_id 를 채운다. 번호와 이름은 meshy_actions.json. 받은 클립은 run_team 이 tools/animlib/extract.mjs --id=<번호> 로 꺼내고, --apply-clips 일 때만 assets/clips 에 짓는다. owned = 이미 받아서 차례(queue)에서 뺀 번호(누구의 리깅에서 받았는지 · 원본이 어디 있는지) — 클립은 표준 뼈대로 옮겨 모든 영웅이 함께 쓰므로 같은 번호를 두 번 받지 않는다.",
   "assign": {
-    "yi_sunsin": { "actionId": 410, "src": "Kick_a_Soccer_Ball", "for": "shot, shot_l", "why": "2026-12-17 리깅 때 이미 받음 (clip_plan owned)" },
-    "gwanggaeto": { "actionId": 59, "src": "Victory_Cheer", "for": "celebrate (후보)", "why": "2026-12-20 아트 시범 리깅(네 면 → 3D) 때 이미 받음 — assets/heroes/gwanggaeto.glb 에 들어 있고 .work/_clips/59/raw.json 으로 꺼내 둠" }
+    "yi_sunsin": { "actionId": 49, "src": "Motivational_Cheer", "for": "celebrate (주장 — 팔을 휘둘러 동료를 북돋우고 두 팔을 치켜듦, 9.0초라 앞뒤를 잘라 쓴다)", "why": "아트 2단계 배정(2026-12-21). 게임에 주장다운 세리머니가 없다. 전에 받은 410 은 owned 로 옮김" },
+    "gwanggaeto": { "actionId": 59, "src": "Victory_Cheer", "for": "celebrate (후보)", "why": "2026-12-20 아트 시범 리깅(네 면 → 3D) 때 이미 받음 — assets/heroes/gwanggaeto.glb 에 들어 있고 .work/_clips/59/raw.json 으로 꺼내 둠" },
+    "gang_gamchan": { "actionId": 419, "src": "Jump_to_Catch_and_Fall", "for": "gk_catch_high, gk_dive (키퍼 — 뛰어올라 두 손으로 잡고 바닥에 떨어져 누움, 4.0초)", "why": "아트 2단계 배정(2026-12-21). 높은 공 잡기는 gk_dive_r 과 같은 원본(Leap_Right_and_Catch)을 나눠 쓰고 있다" },
+    "sejong": { "actionId": 316, "src": "Headache_Relief", "for": "react_miss (후보 — 두 손으로 머리를 감싸 쥠, 4.7초의 앞 2.5초)", "why": "아트 2단계 배정(2026-12-21). 슛이 빗나갔을 때의 아쉬워하는 동작이 게임에 하나도 없다" },
+    "seondeok": { "actionId": 417, "src": "Hop_with_Arms_Raised", "for": "celebrate (후보 — 두 팔 들고 폴짝, 2.3초)", "why": "아트 2단계 배정(2026-12-21). 짧고 가벼운 세리머니. 지금은 뒤공중제비·근육 자랑·만세·무릎 미끄럼뿐" },
+    "charlemagne": { "actionId": 283, "src": "Pull_Radish", "for": "gk_scoop (키퍼 — 다리를 벌리고 두 손을 땅까지 내려 들어 올림, 4.6초의 앞 2.5초)", "why": "아트 2단계 배정(2026-12-21). 지금 gk_scoop 은 한쪽으로 쪼그려 던지는 동작을 잘라 쓴 것이라 약하다" },
+    "roland": { "actionId": 5, "src": "BackLeft_run", "for": "jockey (후보, 수비 — 공을 보며 비스듬히 뒤로 뛰기, 0.8초 순환, 거울상으로 오른쪽)", "why": "아트 2단계 배정(2026-12-21). 물러나며 막는 뜀걸음이 없어 걷는 backpedal 과 낮은 strafe 로 때우고 있다" },
+    "jeanne_darc": { "actionId": 460, "src": "Jump_with_Arms_Open", "for": "celebrate (후보 — 크게 뛰어올라 두 팔을 벌림, 3.6초)", "why": "아트 2단계 배정(2026-12-21). 골 순간에 쓸 큰 도약 세리머니가 없다" },
+    "napoleon": { "actionId": 403, "src": "Victory_Fist_Pump", "for": "celebrate (후보 — 짧은 주먹 불끈, 1.5초)", "why": "아트 2단계 배정(2026-12-21). 태클 성공·선방 뒤에도 쓸 수 있는 가장 짧은 기쁨 동작" },
+    "dartagnan": { "actionId": 581, "src": "Run_Sharp_Turn_Right", "for": "cut (후보, 드리블 — 달리다 한 발로 버티고 날카롭게 꺾기, 1.2초, 거울상으로 왼쪽)", "why": "아트 2단계 배정(2026-12-21). 달리는 중에 방향을 꺾는 클립이 없고 run_stop(급정지)만 있다" }
   },
   "queue": [
-    { "actionId": 303, "src": "Cheer_with_Both_Hands", "for": "celebrate (후보)", "why": "FABLE 6.1 세리머니 후보" },
     { "actionId": 41, "src": "Formal_Bow", "for": "celebrate (후보, 점잖은 영웅)", "why": "FABLE 6.1 세리머니 후보" },
-    { "actionId": 49, "src": "Motivational_Cheer", "for": "celebrate (후보, 주장)", "why": "FABLE 6.1 세리머니 후보" }
+    { "actionId": 571, "src": "Run_Turn_Left", "for": "cut (후보, 달리다 뒤로 돌아서기)", "why": "아트 2단계에서 남긴 축구 후보" },
+    { "actionId": 298, "src": "Cheer_with_Both_Hands_Up", "for": "celebrate (후보, 두 손 번쩍)", "why": "아트 2단계에서 남긴 세리머니 후보 — 이미 있는 cheer(303)와 비슷해 뒤로 미룸" }
   ],
   "owned": [
+    { "actionId": 410, "src": "Kick_a_Soccer_Ball", "for": "shot, shot_l", "why": "2026-12-17 yi_sunsin 첫 리깅 때 이미 받음 — 게임 클립 shot 으로 쓰는 중 (yi_sunsin 은 새 디자인 D 로 다시 리깅하므로 새 번호를 배정)" },
+    { "actionId": 303, "src": "Cheer_with_Both_Hands", "for": "cheer", "why": "이미 게임에 있음(assets/clips cheer) — queue 에 잘못 올라 있던 것을 뺌" },
     { "actionId": 466, "src": "Regular_Jump", "for": "header", "why": "2026-12-20 아트 시범에서 견주기용 리깅(한 장 → 3D, 게임에 넣지 않은 모델)의 덤으로 이미 받음. 원본 .work/gwanggaeto/trial/inbox_a/kor/gwanggaeto/rigged.glb, 꺼낸 것 .work/_clips/466/raw.json — 다시 사지 않는다 (clip_plan.json 에 줄을 더하면 build.mjs 가 짓는다)" },
-    { "actionId": 59, "src": "Victory_Cheer", "for": "celebrate (후보)", "why": "assign.gwanggaeto 참고" }
+    { "actionId": 59, "src": "Victory_Cheer", "for": "celebrate (후보)", "why": "assign.gwanggaeto 참고" },
+    { "actionId": 49, "src": "Motivational_Cheer", "for": "celebrate (주장)", "why": "2026-12-21 아트 2단계 yi_sunsin 리깅의 덤으로 받음. 원본 .work/inbox/kor/yi_sunsin/rigged.glb, 꺼낸 것 .work/_clips/49/raw.json (assign.yi_sunsin 참고)" },
+    { "actionId": 419, "src": "Jump_to_Catch_and_Fall", "for": "gk_catch_high, gk_dive (키퍼)", "why": "2026-12-21 아트 2단계 gang_gamchan 리깅의 덤으로 받음. 원본 .work/inbox/kor/gang_gamchan/rigged.glb, 꺼낸 것 .work/_clips/419/raw.json (assign.gang_gamchan 참고)" },
+    { "actionId": 316, "src": "Headache_Relief", "for": "react_miss (후보)", "why": "2026-12-21 아트 2단계 sejong 리깅의 덤으로 받음. 원본 .work/inbox/kor/sejong/rigged.glb, 꺼낸 것 .work/_clips/316/raw.json (assign.sejong 참고)" },
+    { "actionId": 417, "src": "Hop_with_Arms_Raised", "for": "celebrate (후보)", "why": "2026-12-21 아트 2단계 seondeok 리깅의 덤으로 받음. 원본 .work/inbox/kor/seondeok/rigged.glb, 꺼낸 것 .work/_clips/417/raw.json (assign.seondeok 참고)" }
   ]
 }

@@ -1,0 +1,64 @@
+{
+ "id": "sejong",
+ "design": {
+  "job_id": "cb2e806e-058b-4403-beab-54d4ade22266",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man: same face, slate-grey cap with two small rounded wings, dark brown beard, scarlet red royal tunic with the round gold medallion on the chest and the gold shoulder medallions, indigo blue belt with gold buckle, cream trousers, slate-grey boots, same plain flat light grey background. Change only this: (1) the red tunic is much SHORTER, the hem ends at mid-thigh, a full hand width ABOVE the knees, level all the way round and equally short at the back, split at the front centre from just below the belt, so both knees and the cream trousers around them are completely visible and the legs are clearly apart; (2) the sleeves are narrow and close neatly around the wrists, no wide sleeve openings; (3) both arms are straight and lowered to about 40 degrees away from the body, empty open hands with palms to the front and separated fingers; (4) a calm, gentle closed-mouth smile on a full round dignified face; (5) soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading. Nothing darker than dark grey and no pure white. No cape, no hanging straps, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "86f8e61e-5762-4d33-8be4-0fe9ed17c0b3",
+  "prompt": "Edit of the FIRST reference image, a character turnaround model sheet with four full-body views of the SAME man in this exact order from left to right: front view, left side profile view with the nose pointing to the left edge, back view, right side profile view with the nose pointing to the right edge. The SECOND reference image shows the correct SHORT tunic of the same man. Keep everything the same as the first image: the four poses and their positions, the same face and beard, slate-grey cap with two small upright rounded wings, scarlet red tunic with the round gold medallions on chest and shoulders, cream collar and cuffs, indigo blue belt with gold plaques, slate-grey boots, open empty hands, the same height and foot line in every view, plain flat light grey background. Change only this, identically in all four views: the scarlet red tunic is cut off much SHORTER, exactly as short as in the second reference image, its hem ends at mid-thigh just below the finger tips, a full hand width ABOVE the knees, level all the way round, with a wide open split at the front centre and a split at the back centre, so the loose cream trousers are completely visible from mid-thigh down over both knees to the boot tops, and the two legs are clearly apart with background visible between them. The four figures do not touch or overlap, clear empty gaps between them. Nothing darker than dark grey and no pure white. No cape, no weapon, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 3
+ },
+ "model": {
+  "job_id": "b4e1e2b6-d086-42e6-bae9-34b3f8cbd909",
+  "credits": 9,
+  "tris": 13960,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "ab5b6c65-2165-4f4c-8087-94e2e118543c",
+  "credits": 8,
+  "clipId": 316,
+  "clipName": "Headache_Relief"
+ },
+ "local": {
+  "date": "2026-12-22",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/sejong/upload/sejong_front.png",
+    "tools/pipeline/.work/sejong/upload/sejong_left.png",
+    "tools/pipeline/.work/sejong/upload/sejong_back.png",
+    "tools/pipeline/.work/sejong/upload/sejong_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/sejong/upload/sejong_oriented.glb",
+    "bytes": 1098504
+   },
+   "heroes/sejong.glb": {
+    "path": "assets/heroes/sejong.glb",
+    "bytes": 444904,
+    "budgetKB": 600,
+    "tris": 13960,
+    "candidate": "tools/pipeline/.work/sejong/sejong.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/sejong/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.025,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 21.5,
+ "files": {
+  "glb": "assets/heroes/sejong.glb",
+  "bytes": 444904
+ }
+}

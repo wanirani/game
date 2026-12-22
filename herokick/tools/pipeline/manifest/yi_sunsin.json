@@ -1,0 +1,79 @@
+{
+ "id": "yi_sunsin",
+ "design": {
+  "job_id": "fce28812-e7a2-4cfe-bff0-05fafd21595d",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: tall dignified Korean admiral in his fifties with a short neat black beard and a calm stern face, rounded steel helmet with a short red tassel on top and a short neck guard, clear cobalt blue (a mid-tone, not navy) armored coat studded with rows of small brass rivets ending just above the knees, short elbow-length sleeves over fitted light polished steel arm guards with brass rivets, small light polished steel shoulder plates with brass rivets, crimson red sash tied at the waist, crimson red inner sleeves and collar lining clearly visible, cream trousers tucked into mid-brown leather boots, empty hands, legs clearly separated, no cape, no long skirt. The armored coat ends just above the knees and is split at the front centre so both legs are fully visible and apart. Colour values: the coat is clear cobalt blue, a mid-tone, not navy, the helmet and armour plates are light polished steel with brass rivets, the beard and hair are dark brown-black with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props. Even studio light, mid-tone values everywhere, no area darker than dark grey.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "7eb1810a-5bdb-4f1b-a367-0d2ba2db1dbb",
+  "prompt": "Edit of the reference image, a character turnaround model sheet with four full-body views of the SAME man in this exact order from left to right: front view, left side profile view with the nose pointing to the left edge, back view, right side profile view with the nose pointing to the right edge. Keep everything the same: the four poses and their positions, the same face and beard, steel helmet with red tassel, blue neck guard, steel shoulder plates and forearm guards, crimson red inner sleeves, crimson red sash, brass rivets, cream trousers, mid-brown boots, open empty hands, the same height and foot line in every view, the same plain flat light grey background. Change only this, identically in all four views: (1) the cobalt blue armored coat is much SHORTER, its hem ends at mid-thigh, a full hand width ABOVE the knees, level all the way round, keeping the same splits at the front centre, back centre and both sides, so both knees and the cream trousers around them are completely visible and the two legs are clearly apart; (2) the two hanging ends of the red sash at the front are short and end well above the new hem. The four figures do not touch or overlap, clear empty gaps between them. Nothing darker than dark grey and no pure white. No cape, no weapon, no emblem, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 3
+ },
+ "model": {
+  "job_id": "786183b8-21a0-4c7d-807f-a39abdff9f58",
+  "credits": 9,
+  "tris": 13878,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "5907f723-b236-4a2b-9efa-fc1d588f10db",
+  "credits": 8,
+  "clipId": 49,
+  "clipName": "Motivational_Cheer"
+ },
+ "notes": "받은 함의 cutin_ult.png, full.png 은 대역(Blender 렌더)",
+ "local": {
+  "date": "2026-12-21",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/yi_sunsin/upload/yi_sunsin_front.png",
+    "tools/pipeline/.work/yi_sunsin/upload/yi_sunsin_left.png",
+    "tools/pipeline/.work/yi_sunsin/upload/yi_sunsin_back.png",
+    "tools/pipeline/.work/yi_sunsin/upload/yi_sunsin_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/yi_sunsin/upload/yi_sunsin_oriented.glb",
+    "bytes": 1890124
+   },
+   "heroes/yi_sunsin.glb": {
+    "path": "assets/heroes/yi_sunsin.glb",
+    "bytes": 475844,
+    "budgetKB": 600,
+    "tris": 13878,
+    "candidate": "tools/pipeline/.work/yi_sunsin/yi_sunsin.packed.glb",
+    "result": "replaced"
+   },
+   "views4": "tools/pipeline/.work/yi_sunsin/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 1,
+  "replaced": [
+   {
+    "key": "heroes/yi_sunsin.glb",
+    "old": {
+     "sha": "ff550b3d21ba",
+     "bytes": 450576,
+     "backup": "tools/pipeline/.work/_replaced/heroes/yi_sunsin.2026-12-21T2343.glb"
+    },
+    "new": {
+     "sha": "75f21417b82e",
+     "bytes": 475844
+    },
+    "why": "--replace"
+   }
+  ],
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 21.5,
+ "files": {
+  "glb": "assets/heroes/yi_sunsin.glb",
+  "bytes": 475844
+ }
+}

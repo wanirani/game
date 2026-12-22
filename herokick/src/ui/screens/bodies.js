@@ -102,6 +102,13 @@ export async function menuScreen(ui, params = {}) {
 // ── 팀 고르기 ───────────────────────────────────────────────────────────────
 // 두 팀을 나란히: 왼쪽 = 먼저 고르는 쪽, 오른쪽 = 상대(아직 고르지 않았으면 물음표). 가운데에 능력치 여섯 줄(등 맞대어 견줌)과 다섯 영웅, 아래에 문장 띠.
 
+/** 팀 판의 별 세 갈래: [글자 열쇠, 능력치 평균 → 값] */
+const GRADES = [
+  ['team.grade.attack', (s) => (s.shot + s.power) / 2],
+  ['hero.stat.defense', (s) => s.defense],
+  ['hero.stat.speed', (s) => s.speed],
+];
+
 export function teamScreen(ui, params = {}) {
   const data = ui.ctx.data;
   const side = params.side === 1 ? 1 : 0;
@@ -140,9 +147,28 @@ export function teamScreen(ui, params = {}) {
       s[mine] = K.teamSide(ui, boxes[mine], info, isTaken ? takenLabel : null);
       s[1 - mine] = K.teamSide(ui, boxes[1 - mine], other, other ? takenLabel : null);
       const oc = (other && other.colors && other.colors.primary) || undefined;
+      grade(boxes[mine], s[mine]);
+      grade(boxes[1 - mine], s[1 - mine]);
       K.compare(cmp, s[0], s[1], mine === 0 ? c.primary : oc, mine === 1 ? c.primary : oc);
       if (info.kind === 'random') kit.el('div', 'ui-detail-desc', five, t('team.randomDesc'));
       else K.lineup(ui, five, lineupOf(data, info), c);
+    };
+    // 별: 공격(슛과 힘) · 수비 · 속도를 여덟 나라 가운데에서 견준 등급 1-3. 여섯 능력치를 다 더한 평균은 나라마다 6.83-6.93 으로 거의 같아
+    // 별 한 줄로는 모두 3.5 였다. 실제 수는 가운데 막대에 그대로 있다
+    const nations = data.listTeams().map((x) => K.teamStats(data, data.getTeam(x.id).lineup));
+    const grade = (box, st) => {
+      const rate = box.querySelector('.ui-ts-rate');
+      if (!st || !rate) return;
+      const en = rate.querySelector('.ui-ts-en');
+      if (en) box.querySelector('.ui-ts-name').appendChild(en);
+      rate.textContent = '';
+      for (const [key, of] of GRADES) {
+        const all = nations.map(of);
+        const lo = Math.min(...all), hi = Math.max(...all);
+        const v = Math.min(3, Math.max(1, 1 + (2 * (of(st) - lo)) / Math.max(0.01, hi - lo)));
+        const cell = kit.el('span', 'ui-ts-grade', rate, t(key));
+        kit.el('i', 'ui-stars3', cell).style.setProperty('--v', String(Math.round(v * 2) / 2));
+      }
     };
     const strip = kit.el('div', 'ui-strip', panel);
     for (const info of infos) {

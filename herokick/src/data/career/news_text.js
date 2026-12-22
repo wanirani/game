@@ -1,0 +1,88 @@
+// src/data/career/news_text.js — 기사 틀 (CAREER_SPEC 6.8). 담당 career. 첫 조각(CA1)은 N0 아파트 게시판 전단과 N1 지역 주간지다.
+// 자리: {name} {club} {city} {nick} {dong} {pos} {age} {nation} {league} {from} {stat} {no} {wage} {rank} {m}
+// 조사는 {name|을} 처럼 적는다. news.js 가 받침을 보고 을/를 · 이/가 · 은/는 · 과/와 · 으로/로 를 고른다.
+// 칸: t 글 · roles 이 포지션만 · kin 'home'(한국 선수만) 'abroad'(다른 나라 선수만) · kind 쓰는 때(없으면 join: 새 구단에 들어감)
+//   climb: 아랫단계에서 올라온 이적에만
+//   kind: join 가입 · 이적 / up 승격 · 재계약 / stay 잔류
+
+export const PAPERS = {
+  N0: ['{dong} 주민 게시판', '{dong} 알림판'],
+  N1: ['{city} 주간 소식', '우리 고장 신문'],
+};
+
+export const HEADLINES = {
+  N0: [
+    { t: '{club} 새 회원 {name} 님을 환영합니다' },
+    { t: '일요일 아침 6시, 새 얼굴 {name} 첫 경기!' },
+    { t: '{nick}에 젊은 피! {pos} {name}({age})' },
+    { t: '{name} 님 가입 기념, 경기 뒤 국밥 한 그릇 합시다' },
+    { t: '신입 회원 환영 떡 돌립니다. {club} 총무' },
+    { t: '우리 동네에 {nation}에서 온 유망주가!', kin: 'abroad' },
+    { t: '우리 팀에도 드디어 골 넣을 사람이 왔습니다', roles: ['FW'] },
+    { t: '패스 잘하는 청년 {name}, {nick} 합류', roles: ['MF'] },
+    { t: '{nick}의 새 살림꾼, 등 번호 {no}번 {name}', roles: ['MF'] },
+    { t: '뒷문 걱정 끝! 수비수 {name} 입단', roles: ['DF'] },
+    { t: '{dong} 철벽 {name}, 이번 주부터 뜁니다', roles: ['DF'] },
+    { t: '드디어 골키퍼 구했습니다! {name} 님 가입', roles: ['GK'] },
+    { t: '{nick} 수문장은 이제 {name}입니다', roles: ['GK'] },
+    { t: '{name} 님, 올해도 우리와 함께 뜁니다', kind: 'stay' },
+    { t: '{nick|은} 그대로! {name} 재등록 완료', kind: 'stay' },
+  ],
+  N1: [
+    { t: '{from}의 골잡이 {name}, {club} 유니폼 입는다', roles: ['FW'] },
+    { t: '{city} {nick}, {pos} {name} 영입… 지난 시즌 {stat}' },
+    { t: '[우리 동네 스포츠] {name} "{city}에서 한 단계 더"', climb: true },
+    { t: '{club} 새 식구 맞이, {name} 등 번호 {no}번' },
+    { t: '조기축구에서 권역 리그로, {name}의 도전', climb: true },
+    { t: '{city} 축구 팬 주목! 신예 {name} 온다' },
+    { t: '{from} 살림꾼 {name}, {city}로 무대 옮긴다', roles: ['MF'] },
+    { t: '{club}, 중원의 열쇠로 {name} 낙점', roles: ['MF'] },
+    { t: '{from} 철벽 {name}, {club|과} 손잡다', roles: ['DF'] },
+    { t: '{nick} 수비에 {name} 합류, "쉽게 안 내준다"', roles: ['DF'] },
+    { t: '{from} 수문장 {name}, {city} 골문 지킨다', roles: ['GK'] },
+    { t: '{club} 새 골키퍼에 {name}… 지난 시즌 {stat}', roles: ['GK'] },
+    { t: '{club}, 동네 리그 평정하고 권역 리그로', kind: 'up' },
+    { t: '{name|과} 함께 올라간 {nick}, "다음 목표도 우승"', kind: 'up' },
+    { t: '{city} 잔치 분위기… {club} 승격, {name} 재계약', kind: 'up' },
+    { t: '{name}, {club|과} 한 시즌 더', kind: 'stay' },
+    { t: '{nick} 잔류 택한 {name} "끝낼 일이 남았다"', kind: 'stay' },
+  ],
+};
+
+export const BODIES = {
+  N0: [
+    { t: '{age}살 {pos} {name} 님이 우리 팀에 들어왔습니다. 등 번호는 {no}번입니다. 운동장에서 보시면 인사 나눠 주세요.' },
+    { t: '이번 일요일 아침에 첫 경기를 뜁니다. 응원 오시는 분께는 따뜻한 보리차를 드립니다.' },
+    { t: '지난 시즌 {rank}위였던 {nick|이} 새 회원을 맞았습니다. 올해는 더 위를 보겠습니다. 구경은 언제나 공짜입니다.' },
+    { t: '{nation}에서 축구를 배우러 온 {name} 님입니다. 동네 길이 아직 낯서니 만나면 반갑게 맞아 주세요.', kin: 'abroad' },
+    { t: '{dong}에서 공 좀 찬다는 {name} 님, 소문 듣고 모셔 왔습니다. 이번 주부터 바로 뜁니다.', kin: 'home' },
+    { t: '{name} 님이 한 시즌 더 함께합니다. 지난 시즌 기록은 {stat}. 올해도 잘 부탁드립니다.', kind: 'stay' },
+    { t: '정든 얼굴 그대로 새 시즌을 시작합니다. 첫 경기는 이번 일요일 아침입니다.', kind: 'stay' },
+  ],
+  N1: [
+    { t: '{club|이} {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 구단은 다음 경기부터 바로 내보낼 계획이다.' },
+    { t: '지난 시즌 {rank}위 {club|이} 전력 보강에 나섰다. 새 얼굴 {name|은} {from}에서 {stat|을} 남겼다.' },
+    { t: '{name|은} 등 번호 {no}번을 받았다. "{from}에서 배운 대로 뛰겠다"는 말로 각오를 대신했다.' },
+    { t: '{from} 운동장에서 새벽마다 공을 차던 {name|이} {league|으로} 올라왔다. {nick} 팬들은 첫 경기를 손꼽아 기다린다.', climb: true },
+    { t: '{club|이} 우승과 함께 한 단계 위 무대로 올라간다. {name|은} {stat|으로} 힘을 보탰고 재계약에도 서명했다.', kind: 'up' },
+    { t: '승격이 정해진 날, {dong}에는 늦게까지 불이 켜져 있었다. {name|은} "이 팀으로 더 올라가고 싶다"고 했다.', kind: 'up' },
+    { t: '{name|이} {club}에 남는다. 지난 시즌 {stat|을} 남긴 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
+    { t: '{nick|이} {name|과} 재계약했다. 지난 시즌 순위는 {rank}위. 이번에는 더 높은 곳을 본다.', kind: 'stay' },
+  ],
+};
+
+/** 기사 옆에 붙는 작은 글 (지어낸 동네 이야기. 실제 상호 없음) */
+export const SIDES = {
+  N0: ['배드민턴 함께 치실 분', '자전거 고쳐 드립니다', '분리수거는 목요일', '강아지 산책 모임 모집', '텃밭 상추 나눠 가요', '줄넘기 교실 새 학기'],
+  N1: ['이번 주 날씨: 맑고 바람 조금', '도서관 이야기 교실 열려', '새벽 시장 수박 풍년', '하천 산책길 새로 단장', '어린이 연날리기 대회', '골목 화분 가꾸기 모집'],
+};
+
+/** 지난 시즌 기록 한 줄. {m} 경기 수 */
+export const STATS = {
+  FW: '{m}경기 {n}골', MF: '{m}경기 도움 {n}개', DF: '{m}경기 공 뺏기 {n}번', GK: '{m}경기 선방 {n}번', none: '{m}경기 출전',
+};
+
+export const POS = { FW: '공격수', MF: '미드필더', DF: '수비수', GK: '골키퍼' };
+
+// 조사 짝 [받침 있음, 없음, ㄹ 받침을 없는 것으로 읽는가]
+export const JOSA = { 을: ['을', '를'], 이: ['이', '가'], 은: ['은', '는'], 과: ['과', '와'], 으로: ['으로', '로', true] };

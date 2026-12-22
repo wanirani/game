@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // tools/pipeline/validate_weapons.mjs — 무기·상징 데이터(weapons.json)와 무기 GLB 를 검사한다 (FABLE_PLAN 5.1 의 12번).
+// 게임이 읽는 src/gfx/chars/weapon_data.js 가 weapons.json 과 같은지도 본다. --install 이 그 파일을 새로 쓴다.
 // 사용:  node tools/pipeline/validate_weapons.mjs [--file <json>] [--install] [--quiet] [--help]
 // 실패(FAIL)가 하나라도 있으면 종료 코드 1.
 import fs from 'node:fs';
@@ -11,12 +12,10 @@ const HELP = `validate_weapons.mjs — 무기 데이터 + 무기 GLB 검사
 
   node tools/pipeline/validate_weapons.mjs                 기본 파일을 검사
   node tools/pipeline/validate_weapons.mjs --file <json>   다른 파일을 검사
-  node tools/pipeline/validate_weapons.mjs --install       검사가 통과하면 src/data/weapons.json 으로 복사
-                                                           (먼저 tools/check.mjs 의 DATA_FILES 에 'src/data/weapons.json' 을
-                                                            넣어야 check.mjs 의 names 규칙이 FAIL 을 내지 않는다)
+  node tools/pipeline/validate_weapons.mjs --install       검사가 통과하면 게임 데이터(src/gfx/chars/weapon_data.js)를 새로 쓴다
   --quiet   팀별 표를 찍지 않는다
 
-기본 파일: src/data/weapons.json 이 있으면 그것, 없으면 tools/pipeline/weapons.json.
+기본 파일: tools/pipeline/weapons.json.
 
 검사하는 것
   · roster.json 의 영웅 40명이 모두 있고 그 밖의 id 가 없는지
@@ -27,6 +26,8 @@ const HELP = `validate_weapons.mjs — 무기 데이터 + 무기 GLB 검사
   · 이순신 GLB(assets/heroes/yi_sunsin.glb, 실제 Meshy 24뼈)에 실제로 붙여 본 자리:
     뼈 이름이 리그에 있는지, 무기의 가장 낮은 점이 땅에 끌리지 않는지(y ≥ 0.12 m), 너무 높지 않은지(y ≤ 3.0 m),
     등 무기가 몸 안으로 파고들지 않는지(z ≤ 등 표면), 허리 무기가 몸 안으로 들어가지 않는지
+  · 게임 데이터 weapon_data.js 가 이 파일에서 뽑은 것과 같은지 (손에 드는 자리는 쓰지 않는다: hand-idle 은 stow 자리로 들어간다),
+    assets/heroes 에 있는 영웅 GLB 마다 자기 무기를 자기 몸에 붙여 본 자리 (위와 같은 기준)
   · 같은 팀 안에서 같은 kind 를 같은 자리에 쓰면 INFO (실루엣이 겹친다)`;
 
 const args = process.argv.slice(2);
@@ -34,9 +35,9 @@ if (args.includes('--help') || args.includes('-h')) { console.log(HELP); process
 const argVal = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const QUIET = args.includes('--quiet');
 const INSTALL = args.includes('--install');
-const SRC_DATA = path.join(ROOT, 'src/data/weapons.json');
+const RUNTIME = path.join(ROOT, 'src/gfx/chars/weapon_data.js');
 const STAGED = path.join(ROOT, 'tools/pipeline/weapons.json');
-const FILE = argVal('--file') ? path.resolve(argVal('--file')) : (fs.existsSync(SRC_DATA) ? SRC_DATA : STAGED);
+const FILE = argVal('--file') ? path.resolve(argVal('--file')) : STAGED;
 
 const THREE = await import(pathToFileURL(path.join(ROOT, 'vendor/three/three.module.js')).href);
 const { SLOTS, SNAPS, TINTS, socketOf, modelMatrix, sampleSurface } = await import(pathToFileURL(path.join(ROOT, 'tools/pipeline/lib/weapon_attach.js')).href);
@@ -232,10 +233,10 @@ function checkPlacement(where, spec) {
   if (spec.gap !== undefined && !(isNum(spec.gap) && spec.gap >= 0 && spec.gap <= 0.1)) report('FAIL', where, 'gap 은 0~0.1 m');
 }
 /** 이순신 GLB 에 붙였을 때의 무기 꼭짓점 범위 */
-function tryOnRig(where, spec, kind) {
-  if (!rig || !kindInfo[kind] || !rig.bones.has(spec.bone) || !isVec3(spec.offset)) return null;
-  const bp = new THREE.Vector3().setFromMatrixPosition(rig.bones.get(spec.bone));
-  const socket = socketOf(spec, [bp.x, bp.y, bp.z], rig.body);
+function tryOnRig(where, spec, kind, rg = rig) {
+  if (!rg || !kindInfo[kind] || !rg.bones.has(spec.bone) || !isVec3(spec.offset)) return null;
+  const bp = new THREE.Vector3().setFromMatrixPosition(rg.bones.get(spec.bone));
+  const socket = socketOf(spec, [bp.x, bp.y, bp.z], rg.body);
   const M = modelMatrix(THREE, spec, socket);
   const V = kindInfo[kind].verts, v = new THREE.Vector3();
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
@@ -248,7 +249,7 @@ function tryOnRig(where, spec, kind) {
   else if (lo[1] < 0.3) report('INFO', where, `가장 낮은 점 y = ${lo[1].toFixed(2)} m (정강이 아래)`);
   if (hi[1] > 3.0) report('FAIL', where, `가장 높은 점 y = ${hi[1].toFixed(2)} m — 너무 높다`);
   if (spec.slot === 'back') {   // snap 이 없어도 등 표면과 견준다
-    const surf = sampleSurface(rig.body, 'back', socket);
+    const surf = sampleSurface(rg.body, 'back', socket);
     if (surf !== null && hi[2] > surf + 0.008) report('FAIL', where, `등 무기가 몸 안으로 파고듦: 무기 앞 z ${hi[2].toFixed(3)} > 등 표면 ${surf.toFixed(3)}`);
   }
   if (spec.snap === 'hipL' && lo[0] < socket[0] - 0.02) report('FAIL', where, `허리 무기가 몸 안으로 들어감: x ${lo[0].toFixed(3)} < ${socket[0].toFixed(3)}`);
@@ -281,6 +282,17 @@ for (const h of roster.heroes) {
   }
 }
 
+// 진짜 모델이 있는 영웅: 자기 몸에 붙여 본다
+const heroDir = path.join(ROOT, 'assets/heroes');
+for (const f of fs.existsSync(heroDir) ? fs.readdirSync(heroDir).filter((n) => n.endsWith('.glb')) : []) {
+  const id = f.slice(0, -4), src = heroes[id];
+  if (!src || !src.kind) continue;
+  const spec = src.slot === 'hand-idle' ? { ...src, ...src.stow } : src, rg = readRig(path.join(heroDir, f)), where = `heroes/${f}`;
+  if (!rg.bones.has(spec.bone)) { report('FAIL', where, `메는 뼈 '${spec.bone}' 이 이 모델에 없음`); continue; }
+  const r = tryOnRig(where, spec, spec.kind, rg);
+  if (r && !QUIET) console.log(`실제 모델 ${id}: ${spec.kind} y ${r.lo[1].toFixed(2)}~${r.hi[1].toFixed(2)} m, 등에서 ${(-r.lo[2]).toFixed(2)} m 까지`);
+}
+
 // 팀별 표 + 같은 팀 안 겹침
 for (const team of roster.teams) {
   const members = roster.heroes.filter((h) => h.team === team.id);
@@ -299,6 +311,26 @@ for (const team of roster.teams) {
   for (const [k, list] of seen) if (list.length > 1) report('INFO', `team ${team.id}`, `${k} 를 ${list.join(', ')} 가 같이 씀 — 실루엣이 겹친다`);
 }
 
+// 게임이 읽는 데이터: 손은 늘 비어 있으므로 hand-idle 은 stow 자리로 바꾸고, 도구에만 쓰는 값(why · slot)은 뺀다
+function runtimeSource() {
+  const K = ['kind', 'bone', 'offset', 'snap', 'gap', 'pivot', 'rotation', 'scale', 'tint'];
+  const files = Object.entries(kinds).map(([k, v]) => `  ${k}: '${v.file}',`).join('\n');
+  const rows = roster.heroes.filter((h) => heroes[h.id] && heroes[h.id].kind).map((h) => {
+    const src = heroes[h.id], spec = src.slot === 'hand-idle' ? { ...src, ...src.stow } : src;
+    const body = K.filter((k) => spec[k] !== undefined).map((k) => `${k}: ${JSON.stringify(spec[k]).replace(/"/g, "'").replace(/,/g, ', ')}`).join(', ');
+    return `  ${h.id}: { ${body} },`;
+  }).join('\n');
+  return `// src/gfx/chars/weapon_data.js — 영웅마다 메는 무기와 자리. 손으로 고치지 않는다:
+// tools/pipeline/weapons.json 을 고친 뒤 node tools/pipeline/validate_weapons.mjs --install 이 새로 쓴다. 수의 뜻은 weapon_fit.js 머리말.
+
+export const WEAPON_FILES = Object.freeze({\n${files}\n});\n
+export const HERO_WEAPONS = Object.freeze({\n${rows}\n});\n`;
+}
+if (!INSTALL && !argVal('--file')) {
+  const now = fs.existsSync(RUNTIME) ? fs.readFileSync(RUNTIME, 'utf8') : '';
+  if (now !== runtimeSource()) report('FAIL', 'runtime', `${rel(RUNTIME)} 이 weapons.json 과 다름 — --install 로 새로 쓴다`);
+}
+
 if (!QUIET) {
   console.log('\nkinds');
   for (const [k, v] of Object.entries(kindInfo)) if (v) console.log(`  ${k.padEnd(7)} 삼각형 ${String(v.tris).padStart(4)}  가장 어두운 sRGB ${v.darkest.toFixed(2)}  ${(v.size / 1024).toFixed(1)} KB`);
@@ -309,12 +341,6 @@ console.log(`\nweapons: 영웅 ${nHeroes} · 종류 ${nk} · FAIL ${out.FAIL.len
 if (out.FAIL.length) process.exit(1);
 
 if (INSTALL) {
-  if (path.resolve(FILE) === SRC_DATA) { console.log('이미 src/data/weapons.json 이다'); process.exit(0); }
-  const checkSrc = fs.readFileSync(path.join(ROOT, 'tools/check.mjs'), 'utf8');
-  if (!/DATA_FILES = new Set\([^)]*src\/data\/weapons\.json/.test(checkSrc)) {
-    console.log("주의: tools/check.mjs 의 DATA_FILES 에 'src/data/weapons.json' 이 없다 — 넣지 않으면 check.mjs 가 names FAIL 을 낸다. 복사하지 않음.");
-    process.exit(1);
-  }
-  fs.copyFileSync(FILE, SRC_DATA);
-  console.log(`복사: ${rel(FILE)} → ${rel(SRC_DATA)}`);
+  fs.writeFileSync(RUNTIME, runtimeSource());
+  console.log(`새로 씀: ${rel(RUNTIME)}`);
 }

@@ -1,0 +1,64 @@
+{
+ "id": "napoleon",
+ "design": {
+  "job_id": "c3185fdd-7a7f-4946-bbfd-e5eb28de9d62",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: compact sturdy French emperor of short average height with sharp grey eyes, short dark brown hair and a firm mouth, slate-grey bicorne hat worn sideways with a small round blue, cream and red cockade, waist-length royal blue military coat with gold epaulettes, gold buttons, cream lapels and fitted sleeves with red cuffs, cream waistcoat, fitted cream riding breeches, knee-high dark brown riding boots, empty hands, legs clearly separated, no cape, no long coat tails. The coat ends at the waist so both legs are fully visible and apart. Colour values: the coat is a bright mid-tone royal blue, the hat is slate grey with soft highlights, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "ab8430f5-ba06-4d85-bd31-c91f1585c426",
+  "credits": 9,
+  "tris": 13748,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "089de9b5-bc51-425a-b195-7aa9c9ebaea6",
+  "credits": 8,
+  "clipId": 403,
+  "clipName": "Victory_Fist_Pump"
+ },
+ "local": {
+  "date": "2026-12-21",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/napoleon/upload/napoleon_front.png",
+    "tools/pipeline/.work/napoleon/upload/napoleon_left.png",
+    "tools/pipeline/.work/napoleon/upload/napoleon_back.png",
+    "tools/pipeline/.work/napoleon/upload/napoleon_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/napoleon/upload/napoleon_oriented.glb",
+    "bytes": 1934164
+   },
+   "heroes/napoleon.glb": {
+    "path": "assets/heroes/napoleon.glb",
+    "bytes": 429720,
+    "budgetKB": 600,
+    "tris": 13748,
+    "candidate": "tools/pipeline/.work/napoleon/napoleon.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/napoleon/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 1,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.0001,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "2a3f1e40-c26e-40b3-b735-fdc80d0f6082",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: compact sturdy French emperor of short average height, clean-shaven with a firm mouth, sharp grey eyes and short dark brown hair, mid-tone slate-grey bicorne hat worn sideways so its two points reach out to the left and right of the head, a small round blue, cream and red cockade on the front of the hat, short royal blue military coat with red standing collar, gold epaulettes, gold buttons, cream lapels and fitted sleeves with red cuffs, cream waistcoat, fitted cream riding breeches, knee-high riding boots of clearly mid-value chestnut brown leather, not dark. The coat is cut at the waist in front; at the back it has only two short flat coat tails lying close against the body and ending at the upper thigh, well above the knees, with a gap between them, so both legs are fully visible and apart in every view. The side views show the hat as a narrow upright shape seen edge-on. On the back the coat is plain royal blue cloth with one centre seam and two gold buttons at the waist, no emblem, no cape, no weapon, no belt, no straps, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "assets/heroes/napoleon.glb",
+  "bytes": 429720
+ }
+}

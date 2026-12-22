@@ -6,34 +6,50 @@
 import { BALANCE } from '../data/index.js';
 import { makeRng, randPick } from '../core/rng.js';
 import { cleanSetting } from '../core/save.js';
+import { loadSheets } from '../core/sheets.js';
 import title from './screens/title.js';
 import menu from './screens/menu.js';
-import teamselect from './screens/teamselect.js';
-import pitchselect from './screens/pitchselect.js';
-import matchoptions from './screens/matchoptions.js';
 import vs from './screens/vs.js';
 import loading from './screens/loading.js';
 import halftime from './screens/halftime.js';
-import result from './screens/result.js';
-import pause from './screens/pause.js';
-import help from './screens/help.js';
-import settings from './screens/settings.js';
 
-/** 모드 화면: 처음 열 때 받는다 (타이틀까지 받는 양을 줄인다 — 17.4절) */
+/** 타이틀 뒤에 받는 화면 (타이틀까지 받는 양을 줄인다 — 17.4절): 모드 화면은 처음 열 때, 나머지는 warmScreens 가 미리 */
 const LAZY = Object.freeze({
   cup: () => import('./screens/cup.js'),
   dream: () => import('./screens/dream.js'),
   practice: () => import('./screens/practice.js'),
+  teamselect: () => import('./screens/teamselect.js'),
+  pitchselect: () => import('./screens/pitchselect.js'),
+  matchoptions: () => import('./screens/matchoptions.js'),
+  result: () => import('./screens/result.js'),
+  pause: () => import('./screens/pause.js'),
+  help: () => import('./screens/help.js'),
+  settings: () => import('./screens/settings.js'),
 });
 
-/** ui.show(name) 가 바로 부르는 화면들 (cup · dream · practice 는 screenFn 이 받아 온다) */
-export const SCREENS = Object.freeze({ title, menu, teamselect, pitchselect, matchoptions, vs, loading, halftime, result, pause, help, settings });
+/** 타이틀까지의 길에 있는 화면들 (나머지는 screenFn 이 받아 온다) */
+export const SCREENS = Object.freeze({ title, menu, vs, loading, halftime });
 
-/** 화면 이름 → Promise<(ui, params) => Promise>. 모르는 이름은 title */
+/**
+ * 화면 이름 → Promise<(ui, params) => Promise>. 모르는 이름은 title.
+ * 타이틀 말고는 메뉴의 스타일시트(core/sheets.js)까지 다 받은 뒤에 준다 — 맨 글자가 번쩍이지 않는다.
+ */
 export async function screenFn(name) {
-  if (SCREENS[name]) return SCREENS[name];
-  if (LAZY[name]) return (await LAZY[name]()).default;
+  if (name !== 'title' && (SCREENS[name] || LAZY[name])) {
+    warmScreens();
+    const [mod] = await Promise.all([SCREENS[name] ? null : LAZY[name](), loadSheets('menu')]);
+    return mod ? mod.default : SCREENS[name];
+  }
   return SCREENS.title;
+}
+
+let warmed = null;
+/** 메뉴 · 경기에서 쓸 화면과 스타일시트를 미리 받는다 (한 번). 타이틀이 누름을 받기 시작할 때 부른다 — 못 받은 것은 그 화면을 열 때 다시 받는다 */
+export function warmScreens() {
+  if (warmed || typeof document === 'undefined') return;
+  warmed = loadSheets('menu')
+    .then(() => Promise.all([import('./screens/bodies.js'), LAZY.teamselect(), LAZY.pitchselect(), LAZY.matchoptions(), LAZY.settings(), LAZY.help(), LAZY.pause(), LAZY.result()]))
+    .then(() => loadSheets('match')).catch(() => { warmed = null; });
 }
 
 /** 모드 화면 모듈 (runCup · afterCup · runDream · runPractice · afterPractice …) */
@@ -49,8 +65,8 @@ export function humanDevice(ctx) {
 }
 
 /**
- * 설정에서 경기 설정으로 가는 두 값(8.1절의 options.cutin · autoSwitch). 저장소나 주소에서 온 값이 틀려도(모르는 글자)
- * 경기를 막지 않게 기본값으로 바꾼다 → { cutin, autoSwitch }
+ * 설정에서 경기 설정으로 가는 값(8.1절의 options.cutin · autoSwitch · replay). 저장소나 주소에서 온 값이 틀려도(모르는 글자)
+ * 경기를 막지 않게 기본값으로 바꾼다 → { cutin, autoSwitch, replay }
  */
 export function matchPrefs(settings) {
   const S = settings || {};
@@ -58,7 +74,15 @@ export function matchPrefs(settings) {
   return {
     cutin: cleanSetting('cutin', S.cutin) || opt.cutin,
     autoSwitch: cleanSetting('autoSwitch', S.autoSwitch) || opt.autoSwitch,
+    replay: cleanSetting('replay', S.replay) || 'goal',     // 다시 보기 (FEEL F-12). 'off' 면 골 뒤의 다시보기 창(150틱)도 없다
   };
+}
+
+/** 컵 · 드림팀 · 수련이 만든 Intent 에도 '다시 보기' 설정을 넣는다 (그쪽이 정했으면 그대로) */
+function withReplay(ui, intent) {
+  const c = intent && intent.type === 'match' && intent.config;
+  if (!c || (c.options && c.options.replay)) return intent;
+  return { ...intent, config: { ...c, options: { ...c.options, replay: matchPrefs(ui.ctx.settings).replay } } };
 }
 
 /** 경기 시드: 메뉴에서 연 경기는 그때의 시계로 (같은 시드 → 같은 경기는 시험이 주소의 seed 로 본다) */
@@ -128,6 +152,7 @@ export function buildQuickIntent(ctx, pick, seed, dream) {
       kiStartFull: !!pick.kiFull,
       cutin: prefs.cutin,
       autoSwitch: prefs.autoSwitch,
+      replay: prefs.replay,
       golden: true,
       intro: true,
     },
@@ -204,7 +229,7 @@ export async function runFlow(ui, start = 'title') {
       const mod = await modeModule(next);
       const run = next === 'cup' ? mod.runCup : next === 'dream' ? mod.runDream : mod.runPractice;
       const intent = await run(ui);
-      if (intent) return intent;
+      if (intent) return withReplay(ui, intent);
       next = 'menu';
     } else if (next === 'settings' || next === 'help') {
       await ui.show(next);
@@ -213,7 +238,7 @@ export async function runFlow(ui, start = 'title') {
       next = (await ui.show('menu', { focus: last })) || 'menu';
     } else {
       // 타이틀을 가만히 두면 'attract': 메뉴 장면이 시연 경기를 틀고, 끝나면 타이틀을 다시 연다 (scenes/menu.js)
-      if ((await ui.show('title')) === 'attract') return { type: 'attract' };
+      if ((await ui.show('title', { onReady: warmScreens })) === 'attract') return { type: 'attract' };
       next = 'menu';
     }
   }
@@ -243,12 +268,13 @@ export function recordResult(save, summary, intent) {
 export async function afterMatch(ui, summary, intent) {
   const mode = (intent && intent.context && intent.context.mode) || (intent && intent.config && intent.config.mode) || 'quick';
   if (summary) recordResult(ui.ctx.save, summary, intent);
-  if (mode === 'cup' && intent.context && intent.context.cup) return (await modeModule('cup')).afterCup(ui, summary, intent);
-  if (mode === 'practice') return (await modeModule('practice')).afterPractice(ui, summary, intent);
+  if (mode === 'cup' && intent.context && intent.context.cup) return withReplay(ui, await (await modeModule('cup')).afterCup(ui, summary, intent));
+  if (mode === 'practice') return withReplay(ui, await (await modeModule('practice')).afterPractice(ui, summary, intent));
   if (!summary) return runFlow(ui, 'menu');
   const choice = await ui.show('result', { summary, intent });
   if (choice === 'again' && intent && intent.config) {
-    const config = { ...intent.config, seed: ((intent.config.seed | 0) + 1) >>> 0 };
+    // 한 판 더 (F-38): 입장 없이 바로 킥오프
+    const config = { ...intent.config, seed: ((intent.config.seed | 0) + 1) >>> 0, options: { ...intent.config.options, intro: false } };
     return { type: 'match', config, context: intent.context || { mode: config.mode, cup: null, lesson: null } };
   }
   return runFlow(ui, 'menu');

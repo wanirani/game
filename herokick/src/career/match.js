@@ -1,0 +1,248 @@
+// src/career/match.js — 커리어 → 경기 의도, 경기 요약 → 커리어 (CAREER_SPEC 6 · 13.4 · 15.1). 담당 career.
+//
+//   preview(state)                 경기 전 화면에 쓸 것 (상대 · 다섯 칸 · 막대 · 미션 셋 · 구경꾼)
+//   setMission(state, i)           미션 고르기
+//   kickoff(state, opts)           → { state, intent }   season.tries 를 1 올린다. 새 state 를 저장한 뒤 intent 를 연다 (13.4 의 8)
+//   applySummary(state, summary, ctx) → { ok, state, report }   ctx = intent.context.career
+//   applyForfeit(state, ctx)       → 같은 모양 (0 대 3)
+//
+// 내 팀은 언제나 sim 의 0번 팀(왼쪽)이다. 일정의 홈 · 원정은 context.career.home 에만 있다.
+// 요약은 지금의 summarize(match)(8.7절)를 그대로 받는다. S-14 의 goals[] 와 rec.spWins 는 있으면 쓰고 없으면 0 으로 센다.
+
+import { CB } from '../data/career/career_balance.js';
+import { getClub } from '../data/career/leagues.js';
+import { DIFFICULTIES } from '../data/enums.js';
+import { hash } from './rng.js';
+import { clamp, teamBars } from './attrs.js';
+import { clone, _addXp, _grant, levelCap } from './growth.js';
+import { countsOf, ratingOf, contribOf } from './rating.js';
+import { SLOT_ROLES, MY_SLOT, mySquad, squadOf, teamOvr } from './gen.js';
+import { currentFixture, rankOf, crowdAt, lastRank, _playRound, seasonOver } from './season.js';
+import { offerMissions, missionInfo, judgeMission } from './missions.js';
+import { _closeSeason } from './transfer.js';
+
+export const MODE = 'career';
+
+/** 이 판의 반 길이(초): 단계의 길이 × 선택지, 10초 단위 */
+export function halfOf(state) {
+  const O = CB.opts;
+  const raw = CB.tiers[state.club.tier].half * (O.lengths.includes(state.opts.lengthMul) ? state.opts.lengthMul : 1);
+  return Math.max(O.minHalf, Math.round(raw / O.lengthStep) * O.lengthStep);
+}
+
+/** 상대 AI (난이도 선택지만큼 한 칸 옮긴다) */
+export function aiOf(state) {
+  const i = DIFFICULTIES.indexOf(CB.tiers[state.club.tier].ai) + state.opts.difficulty;
+  return DIFFICULTIES[clamp(i, 0, DIFFICULTIES.length - 1)];
+}
+
+const boostOf = (state) => state.opts.difficulty * CB.opts.diffOvr;
+
+/** 난이도 · 길이 · 편의 선택지를 바꾼다. 모르는 값은 버린다 */
+export function setOption(state, key, value) {
+  const ok = { difficulty: [-1, 0, 1], lengthMul: CB.opts.lengths, lock: [true, false], autoAp: [true, false], stopNews: [true, false] }[key];
+  if (!ok || !ok.includes(value)) return state;
+  const s = clone(state);
+  s.opts[key] = value;
+  return s;
+}
+
+function sideOf(clubId, lineup) {
+  const c = getClub(clubId);
+  return { id: clubId, name: `${c.city} ${c.nick}`, short: c.short, colors: { primary: c.colors[0], secondary: c.colors[1], accent: c.colors[1] }, lineup, captain: null };
+}
+
+/** 경기 전 화면의 값. 시즌이 끝났으면 null */
+export function preview(state) {
+  const f = currentFixture(state);
+  if (!f) return null;
+  const mine = mySquad(state);
+  const opp = squadOf(state, f.opp, boostOf(state));
+  const half = halfOf(state);
+  const T = CB.tiers[state.club.tier];
+  return {
+    season: state.season.n, round: f.round, home: f.home, rival: f.rival, opp: f.opp, half, ai: aiOf(state), pitch: CB.venue.pitch, crowd: crowdAt(state, f.round),
+    ranks: state.season.round ? [rankOf(state, state.club.id), rankOf(state, f.opp)] : [lastRank(state, state.club.id), lastRank(state, f.opp)],
+    squads: [mine, opp], mySlot: MY_SLOT[state.me.role], bars: [teamBars(mine), teamBars(opp)], ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
+    missions: offerMissions().map((id) => missionInfo(id, state.me.role, half)), pick: state.season.missions.pick,
+    reward: { xp: Math.round(CB.xp.mission * T.xf), coin: Math.round(CB.pay.mission * state.club.wage) },
+  };
+}
+
+export function setMission(state, i) {
+  const s = clone(state);
+  const n = s.season.missions.match.length;
+  s.season.missions.pick = ((i % n) + n) % n;
+  return s;
+}
+
+/**
+ * 킥오프: tries 를 올린 새 state 와 경기 의도. opts = { device, cutin, autoSwitch, ball, intro, controlScheme } (설정에서 온 값, 없으면 뺀다)
+ * config.lineup 에는 선수 정의 객체가 들어 있다 (S-1). options.mySlot 은 S-11 이 들어온 뒤 withSlot = true 로 켠다.
+ */
+export function kickoff(state, opts = {}) {
+  const f = currentFixture(state);
+  if (!f) throw new Error('career: the season is over');
+  const s = clone(state);
+  s.season.tries += 1;
+  const p = preview(s);
+  const options = { hazards: false, golden: false, intro: opts.intro !== false };
+  if (opts.cutin) options.cutin = opts.cutin;
+  if (opts.autoSwitch) options.autoSwitch = opts.autoSwitch;
+  if (opts.withSlot) { options.mySlot = p.mySlot; if (s.opts.lock) options.lockSlot = p.mySlot; }
+  const config = {
+    home: sideOf(s.club.id, p.squads[0]), away: sideOf(f.opp, p.squads[1]), pitch: p.pitch, halfSeconds: p.half, difficulty: [p.ai, p.ai],
+    seed: hash(s.seed, s.season.n, f.round, s.season.tries), humans: [{ team: 0, device: opts.device || 'kb' }], mode: MODE, options,
+  };
+  if (opts.ball) config.ball = opts.ball;
+  if (opts.controlScheme) config.controlScheme = opts.controlScheme;
+  const career = { seed: s.seed, season: s.season.n, round: f.round, tries: s.season.tries, half: p.half, mission: s.season.missions.match[s.season.missions.pick], mySlot: p.mySlot, home: f.home, opp: f.opp };
+  return { state: s, intent: { type: 'match', config, context: { mode: MODE, cup: null, lesson: null, career, venue: { tier: s.club.tier, crowd: p.crowd, club: f.home ? s.club.id : f.opp } } } };
+}
+
+// ── 결과 적용 ─────────────────────────────────────────────────────────────────
+
+const stale = (state, ctx) => !state.club || !state.season || seasonOver(state) || !ctx || ctx.seed !== state.seed || ctx.season !== state.season.n || ctx.round !== state.season.round;
+
+/** 열 명의 평점 [{ id, team, slot, rate }] 과 경기 최우수 선수의 id (평점이 같으면 이긴 팀, 그다음 앞 번호) */
+export function rateAll(summary, half) {
+  const s = summary.score;
+  const list = summary.players.map((p) => {
+    const slot = p.id % 5;
+    const res = s[p.team] > s[1 - p.team] ? 'W' : s[p.team] < s[1 - p.team] ? 'L' : 'D';
+    return { id: p.id, team: p.team, slot, res, rate: ratingOf(SLOT_ROLES[slot], countsOf(p.rec, s[1 - p.team], half), res) };
+  });
+  const order = { W: 0, D: 1, L: 2 };
+  const best = list.slice().sort((a, b) => b.rate - a.rate || order[a.res] - order[b.res] || a.id - b.id)[0];
+  return { list, mvp: best ? best.id : -1 };
+}
+
+function payOf(state, res, contrib, mvp, done) {
+  const P = CB.pay;
+  const W = state.club.wage;
+  const parts = [['base', W]];
+  if (res === 'W') parts.push(['result', Math.round(W * P.win)]);
+  if (res === 'D') parts.push(['draw', Math.round(W * P.draw)]);
+  parts.push(['contrib', Math.round(W * Math.min(P.contribMax, contrib * P.contrib))]);
+  if (mvp) parts.push(['mvp', Math.round(W * P.mvp)]);
+  if (done) parts.push(['mission', Math.round(W * P.mission)]);
+  const list = parts.filter((x) => x[1] > 0);
+  return { total: list.reduce((a, x) => a + x[1], 0), parts: list };
+}
+
+function _addPop(state, base) {
+  const T = CB.tiers[state.club.tier];
+  const from = state.me.pop;
+  const gain = base * T.g * (from >= T.pcap ? CB.pop.over : 1);
+  state.me.pop = Math.min(CB.pop.max, Math.round((from + gain) * 100) / 100);
+  return { from, to: state.me.pop, gain: Math.round((state.me.pop - from) * 100) / 100 };
+}
+
+/** 내 선수가 넣은 골의 목록 (S-14 가 있을 때만). 칸 이름은 HOOKUP.md 의 goals[] */
+function myGoals(summary, id) {
+  if (!Array.isArray(summary.goals)) return null;
+  return summary.goals.filter((g) => g && (g.by === id || g.assist === id)).map((g) => ({ tick: g.tick, half: g.half, kind: g.kind || 'normal', foot: g.foot || null, assist: g.assist === id }));
+}
+
+const COUNT = ['g', 'a', 'p', 'st', 'kd', 'sv', 'cl', 'conc'];
+
+/** 경기 요약을 넣는다. 이미 넣은 경기거나 다른 저장의 경기면 { ok: false, state } — 두 번 불러도 안전하다 */
+export function applySummary(state, summary, ctx) {
+  if (stale(state, ctx) || !summary || !Array.isArray(summary.score) || !Array.isArray(summary.players)) return { ok: false, state, report: null };
+  const s = clone(state);
+  const half = ctx.half;
+  const T = CB.tiers[s.club.tier];
+  const f = currentFixture(s);
+  const [gf, ga] = summary.score;
+  const res = gf > ga ? 'W' : gf < ga ? 'L' : 'D';
+  const myId = MY_SLOT[s.me.role];
+  const mine = summary.players.find((p) => p.id === myId) || { rec: {} };
+  const rec = mine.rec || {};
+  const c = countsOf(rec, ga, half);
+  const rated = rateAll(summary, half);
+  const rate = ratingOf(s.me.role, c, res);
+  const contrib = contribOf(s.me.role, c);
+  const mvp = rated.mvp === myId;
+  const spWins = Number.isFinite(rec.spWins) ? rec.spWins : 0;
+  const raw = { g: rec.goals | 0, a: rec.assists | 0, p: rec.passes | 0, st: rec.steals | 0, kd: rec.knockdowns | 0, sv: rec.saves | 0 };
+  const mission = judgeMission(ctx.mission, { role: s.me.role, half, rec: raw, res, conc: ga });
+  const rankFrom = s.season.round ? rankOf(s, s.club.id) : 0;
+  const firstWin = res === 'W' && !s.season.results.some((x) => x[0] === 'W') && s.history.length === 0;
+
+  // 성장 (4.3): 경험치 → 훈련 기회
+  const X = CB.xp;
+  const xpBase = X.base + X.rate * clamp(rate - X.rateFrom, 0, X.rateMax) + X.contrib * contrib + (res === 'W' ? X.win : res === 'D' ? X.draw : 0) + (mission.done ? X.mission : 0);
+  const hadCap = s.me.lv >= levelCap(s);
+  const xp = _addXp(s, T.xf * xpBase);
+  const train = _grant(s, 1 + (mission.done ? 1 : 0));
+
+  // 수입과 인기도 (6.1 · 6.4)
+  const coin = payOf(s, res, contrib, mvp, mission.done);
+  s.wallet.coin += coin.total;
+  const P = CB.pop;
+  const pop = _addPop(s, P.contrib * contrib + (mvp ? P.mvp : 0) + (res === 'W' ? P.win : 0) + (spWins > 0 ? P.special : 0) + (mission.done ? P.mission : 0));
+
+  // 시즌 기록
+  const my = s.season.my;
+  my.m += 1;
+  for (const k of COUNT) my[k] = Math.round((my[k] + c[k]) * 1000) / 1000;
+  my.mvp += mvp ? 1 : 0;
+  my.rateSum = Math.round((my.rateSum + rate) * 100) / 100;
+  my.done += mission.done ? 1 : 0;
+  my.raw.m += 1;
+  for (const k of Object.keys(raw)) my.raw[k] += raw[k];
+  for (const p of summary.players) if (p.team === 0 && p.id !== myId) { s.season.mates[p.id][0] += p.rec.goals | 0; s.season.mates[p.id][1] += p.rec.assists | 0; }
+  s.season.results.push(`${res}${gf}-${ga}`);
+  s.season.log.push({ r: f.round, opp: f.opp, g: raw.g, a: raw.a, rate, mvp, mis: mission.done ? ctx.mission : null });
+  s.me.freeReset = false;
+  s.train.paid = false;
+  s.playMin = Math.round((s.playMin + (half * 2 * CB.clock.play + CB.clock.extra) / 60) * 10) / 10;
+
+  const others = _playRound(s, [gf, ga]);
+  const report = {
+    season: ctx.season, round: f.round, res, score: [gf, ga], home: f.home, opp: f.opp, forfeit: false, rate, contrib, mvp, mvpId: rated.mvp,
+    players: rated.list.map(({ id, rate: v }) => ({ id, rate: v })), rec: raw, mission, xp, train, coin, pop, rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others,
+    goals: myGoals(summary, myId), notes: [], ended: false,
+  };
+  return finish(s, report, { firstWin, hadCap });
+}
+
+/** 경기 포기: 0 대 3. 경험치 · 수당 · 인기도 · 훈련 기회가 없고 평점은 바닥이다 (13.4 의 9) */
+export function applyForfeit(state, ctx) {
+  if (stale(state, ctx)) return { ok: false, state, report: null };
+  const s = clone(state);
+  const f = currentFixture(s);
+  const F = CB.forfeit;
+  const rankFrom = s.season.round ? rankOf(s, s.club.id) : 0;
+  const my = s.season.my;
+  my.m += 1;
+  my.conc = Math.round((my.conc + F.goals * CB.quick.halfRef / ctx.half) * 1000) / 1000;
+  my.rateSum = Math.round((my.rateSum + F.rate) * 100) / 100;
+  my.raw.m += 1;
+  s.season.results.push(`L0-${F.goals}`);
+  s.season.log.push({ r: f.round, opp: f.opp, g: 0, a: 0, rate: F.rate, mvp: false, mis: null });
+  s.train.paid = false;
+  const others = _playRound(s, [0, F.goals]);
+  const same = { lv: s.me.lv, xp: s.me.xp };
+  const report = {
+    season: ctx.season, round: f.round, res: 'L', score: [0, F.goals], home: f.home, opp: f.opp, forfeit: true, rate: F.rate, contrib: 0, mvp: false, mvpId: -1, players: [],
+    rec: { g: 0, a: 0, p: 0, st: 0, kd: 0, sv: 0 }, mission: { id: ctx.mission, done: false, have: 0, need: 0 },
+    xp: { gain: 0, from: same, to: same, levels: [], banked: 0, capped: false }, train: [], coin: { total: 0, parts: [] }, pop: { from: s.me.pop, to: s.me.pop, gain: 0 },
+    rank: { from: rankFrom, to: rankOf(s, s.club.id) }, others, goals: null, notes: [], ended: false,
+  };
+  return finish(s, report, {});
+}
+
+/** 알림 띠에 쓸 쪽지(코드)를 모으고, 마지막 라운드였으면 시즌을 닫는다 */
+function finish(s, report, { firstWin = false, hadCap = false }) {
+  const note = (key, vars) => report.notes.push({ key: `career.note.${key}`, vars: vars || {} });
+  if (firstWin) note('first');
+  if (report.xp.levels.length) note('lv', { n: s.me.lv, ap: report.xp.levels.reduce((a, x) => a + x.ap, 0) });
+  for (const t of report.train) if (t.up > 0) note('attr', { attr: t.attr });
+  if (report.xp.capped && !hadCap && !report.forfeit) note('cap');
+  const run = s.season.results.slice(-CB.opts.lossAdvice);
+  if (!s.season.advised && s.opts.difficulty > -1 && run.length === CB.opts.lossAdvice && run.every((x) => x[0] === 'L')) { s.season.advised = true; note('easier'); }
+  if (seasonOver(s)) { _closeSeason(s); report.ended = true; }
+  s.season.missions.match = offerMissions();
+  return { ok: true, state: s, report };
+}

@@ -1,7 +1,7 @@
 /* css/intro.css — 주인: ui. 타이틀 등장 연출과 시연 띠 (src/ui/intro.js · screens/title.js). 클래스 머리말은 ti-.
    --t = 1280 x 720 설계 칸 하나. 한 번뿐인 움직임(쾅 · 번쩍 · 흔들림)은 intro.js 의 Web Animations, 여기는 놓임새와 되풀이. */
 .ti-root, .ti-pre, .ti-demo { --t: min(calc(100vw / 1280), calc(var(--hk-scale, 1) * 1px)); font-family: var(--font-ui); color: #ffe9a8; overflow: hidden; }
-.ti-root { cursor: pointer; background: #07060a; }
+.ti-root { position: absolute; inset: 0; z-index: 1; cursor: pointer; background: #07060a; word-break: keep-all; }      /* 놓임새까지 스스로 갖는다: 타이틀은 ui.css 를 기다리지 않는다 (core/sheets.js) */
 .ti-root > div, .ti-stage > *, .ti-bg > *, .ti-lock > *, .ti-pre > *, .ti-demo > * { position: absolute; }
 .ti-stage, .ti-bg, .ti-shade, .ti-fx, .ti-flash, .ti-gate { inset: 0; width: 100%; height: 100%; }
 .ti-stage { will-change: transform; }
@@ -63,7 +63,8 @@
 .ti-gline { left: 0; right: 0; top: 61%; text-align: center; font-size: max(15px, calc(30 * var(--t))); letter-spacing: 0.14em; color: #ffe9a8; text-shadow: 0 0 calc(16 * var(--t)) rgba(255, 170, 50, 0.45); }
 .ti-gline b { animation: ti-pulse 1.1s ease-in-out infinite alternate; }
 @keyframes ti-pulse { to { opacity: 0.32; } }
-.ti-open .ti-gline { visibility: hidden; }
+.ti-gsound { left: 0; right: 0; top: 71%; text-align: center; font-size: max(14px, calc(23 * var(--t))); letter-spacing: 0.06em; color: #fff7dc; animation: ti-in 0.2s ease-out; }      /* 패드만 쓸 때: 소리가 아직 잠겨 있다 */
+.ti-open .ti-gline, .ti-open .ti-gsound { visibility: hidden; }
 .ti-open .ti-gseal { animation: ti-pulse 0.35s ease-in-out infinite alternate; }
 /* 영상의 틀: 영상 · 주사선과 알갱이(.ti-grn — 늘인 영상의 무른 데를 가린다) · 위아래 검은 띠와 가장자리 어둠(::after — 붓이 가를 때 intro.js 가 걷는다) */
 .ti-film { overflow: hidden; background: #000; }

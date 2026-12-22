@@ -1744,6 +1744,676 @@
    "keys": [],
    "hero": null,
    "job_id": "b032b2a6-e9db-4268-ba76-45c29960ddb9"
+  },
+  {
+   "id": "L0109",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs: gang_gamchan front design x2 (A,B) 2k 3:4 characters opaque no ref",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "heroes/gang_gamchan.glb"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "965c1adb,ed72fcc5"
+  },
+  {
+   "id": "L0110",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs: sejong front design x2 (A,B) 2k 3:4 characters opaque no ref",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "heroes/sejong.glb"
+   ],
+   "hero": "sejong",
+   "job_id": "08f3b98b,a532ef37"
+  },
+  {
+   "id": "L0111",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs: seondeok front design x2 (A,B) 2k 3:4 characters opaque no ref",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "heroes/seondeok.glb"
+   ],
+   "hero": "seondeok",
+   "job_id": "1ae93cd7,9127ee62"
+  },
+  {
+   "id": "L0112",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs: charlemagne front design x2 (A,B) 2k 3:4 characters opaque no ref",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "heroes/charlemagne.glb"
+   ],
+   "hero": "charlemagne",
+   "job_id": "26af1bbb,5afa5a87"
+  },
+  {
+   "id": "L0113",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs: roland front design x2 (A,B) 2k 3:4 characters opaque no ref",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "heroes/roland.glb"
+   ],
+   "hero": "roland",
+   "job_id": "49fea0a1,fa989168"
+  },
+  {
+   "id": "L0114",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs: jeanne_darc front design x2 (A,B) 2k 3:4 characters opaque no ref",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "heroes/jeanne_darc.glb"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "a82a359a,c5b1d0e6"
+  },
+  {
+   "id": "L0115",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs: dartagnan front design x2 (A,B) 2k 3:4 characters opaque no ref",
+   "quoted": 3,
+   "charged": 3,
+   "keys": [
+    "heroes/dartagnan.glb"
+   ],
+   "hero": "dartagnan",
+   "job_id": "0850e532,3d92f3f3"
+  },
+  {
+   "id": "L0116",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs retry 1: gang_gamchan front design C (stricter front view; A,B both fail a hard rule) 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/gang_gamchan.glb"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "d8a379f8"
+  },
+  {
+   "id": "L0117",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage2 designs retry 1: dartagnan front design C (stricter front view; A,B both fail a hard rule) 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/dartagnan.glb"
+   ],
+   "hero": "dartagnan",
+   "job_id": "d56350a8"
+  },
+  {
+   "id": "L0118",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "napoleon turnaround sheet 2k 16:9 (ref design B)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/napoleon.glb"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "2a3f1e40-c26e-40b3-b735-fdc80d0f6082",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0119",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "3d-kor: yi_sunsin four-view sheet 2k 16:9 characters opaque, ref design D (boots lifted) media 14794eff",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/yi_sunsin.glb"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "0789124a-5b55-4112-95fc-a4ad205e1557"
+  },
+  {
+   "id": "L0120",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "3d-kor: sejong design C = edit of A (hem to mid-thigh, narrow sleeves), design-check redo 1, 2k 3:4 characters opaque, ref job 08f3b98b",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/sejong.glb"
+   ],
+   "hero": "sejong",
+   "job_id": "cb2e806e-058b-4403-beab-54d4ade22266"
+  },
+  {
+   "id": "L0121",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "3d-kor: seondeok design C = edit of B (closed crossed collar), design-check redo 1, 2k 3:4 characters opaque, ref job 9127ee62",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/seondeok.glb"
+   ],
+   "hero": "seondeok",
+   "job_id": "f4f76e5c-9e6e-453f-9123-ba743f81a6fb"
+  },
+  {
+   "id": "L0122",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "3d-kor: yi_sunsin four-view sheet retry 1 = edit of sheet 0789124a (coat hem at the knee 23% -> mid-thigh), 2k 16:9 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/yi_sunsin.glb"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "7eb1810a-5bdb-4f1b-a367-0d2ba2db1dbb"
+  },
+  {
+   "id": "L0123",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "napoleon 4 views face_limit 14000 standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/napoleon.glb"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "ab8430f5-ba06-4d85-bd31-c91f1585c426",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0124",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "napoleon rig 1.8m + clip 403 Victory_Fist_Pump",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/napoleon.glb"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "089de9b5-bc51-425a-b195-7aa9c9ebaea6",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0125",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "3d-kor: yi_sunsin 4 views (front,left,back,right) face_limit 14000 texture standard, from sheet 7eb1810a",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/yi_sunsin.glb"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "786183b8-21a0-4c7d-807f-a39abdff9f58"
+  },
+  {
+   "id": "L0126",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "3d-kor: yi_sunsin rig 1.8 m + bonus clip 49 Motivational_Cheer",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/yi_sunsin.glb"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "5907f723-b236-4a2b-9efa-fc1d588f10db"
+  },
+  {
+   "id": "L0127",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "charlemagne turnaround sheet 2k 16:9 (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/charlemagne.glb"
+   ],
+   "hero": "charlemagne",
+   "job_id": "9a0e4781-13cb-447c-9ac1-d09bf9d9972c",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0128",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "roland turnaround sheet 2k 16:9 (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/roland.glb"
+   ],
+   "hero": "roland",
+   "job_id": "c44761bf-9f69-43b8-98e6-ffd68a0b0704",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0129",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "jeanne_darc turnaround sheet 2k 16:9 (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/jeanne_darc.glb"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "b4216874-741c-4223-82bd-94716aff5bac",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0130",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "dartagnan turnaround sheet 2k 16:9 (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/dartagnan.glb"
+   ],
+   "hero": "dartagnan",
+   "job_id": "11948dd3-7273-412e-acc1-e0524c868595",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0131",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "3d-kor: gang_gamchan turnaround sheet 2k 16:9, four views",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/gang_gamchan.glb"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "f36dcf40-6ef4-4707-8aa7-b4358e19b5fb"
+  },
+  {
+   "id": "L0132",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "3d-kor: sejong turnaround sheet 2k 16:9, four views",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/sejong.glb"
+   ],
+   "hero": "sejong",
+   "job_id": "8846545c-0480-4069-97a4-5806e7190931"
+  },
+  {
+   "id": "L0133",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "3d-kor: seondeok turnaround sheet 2k 16:9, four views",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/seondeok.glb"
+   ],
+   "hero": "seondeok",
+   "job_id": "62ed6d8c-e4d4-46bf-a30d-13b1077da4d8"
+  },
+  {
+   "id": "L0134",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "3d-kor: sejong sheet retry 1 (tunic to mid-thigh, sheet edit + design C)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/sejong.glb"
+   ],
+   "hero": "sejong",
+   "job_id": "86f8e61e-5762-4d33-8be4-0fe9ed17c0b3"
+  },
+  {
+   "id": "L0135",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "3d-kor: gang_gamchan multiview 3D, face_limit 14000, texture standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/gang_gamchan.glb"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "f8cdf947-f675-4cb8-b0b0-cbb900eae446"
+  },
+  {
+   "id": "L0136",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "3d-kor: seondeok multiview 3D, face_limit 14000, texture standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/seondeok.glb"
+   ],
+   "hero": "seondeok",
+   "job_id": "8d16edc5-6cb7-4ec7-aef1-9ea2f97c61b7"
+  },
+  {
+   "id": "L0137",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "charlemagne 4 views face_limit 14000 texture standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/charlemagne.glb"
+   ],
+   "hero": "charlemagne",
+   "job_id": "e451f658-9c56-495a-aecb-93b58bc7d32f",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0138",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "roland 4 views face_limit 14000 texture standard",
+   "quoted": 9,
+   "charged": 0,
+   "keys": [
+    "heroes/roland.glb"
+   ],
+   "hero": "roland",
+   "job_id": "d6bc32c8-bcef-43e0-aa8a-4e5b9fdd0517",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0139",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "jeanne_darc 4 views face_limit 14000 texture standard",
+   "quoted": 9,
+   "charged": 0,
+   "keys": [
+    "heroes/jeanne_darc.glb"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "99912d94-d180-4cac-b397-799e1b8fe991",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0140",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "dartagnan 4 views face_limit 14000 texture standard",
+   "quoted": 9,
+   "charged": 0,
+   "keys": [
+    "heroes/dartagnan.glb"
+   ],
+   "hero": "dartagnan",
+   "job_id": "46387d57-1c92-41b6-9878-fbc3f4c36e64",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0141",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "3d-kor: sejong multiview 3D, face_limit 14000, texture standard",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/sejong.glb"
+   ],
+   "hero": "sejong",
+   "job_id": "b4e1e2b6-d086-42e6-bae9-34b3f8cbd909"
+  },
+  {
+   "id": "L0142",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "3d-kor: gang_gamchan rig 1.8 m + bonus clip 419 Jump_to_Catch_and_Fall",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/gang_gamchan.glb"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "d7f96b8b-c670-4056-9573-c577aa68e79e"
+  },
+  {
+   "id": "L0143",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "3d-kor: seondeok rig 1.8 m + bonus clip 417 Hop_with_Arms_Raised",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/seondeok.glb"
+   ],
+   "hero": "seondeok",
+   "job_id": "f22e33bd-f9f0-4f69-8995-3ec0ef139d50"
+  },
+  {
+   "id": "L0144",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "roland 4 views face_limit 14000 texture standard (retry 1 after refunded failure)",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/roland.glb"
+   ],
+   "hero": "roland",
+   "job_id": "a6bc39f7-c9c6-4daa-b30d-a7ed53ea40eb",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0145",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "charlemagne height 1.8 action 283",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/charlemagne.glb"
+   ],
+   "hero": "charlemagne",
+   "job_id": "25822a9a-1beb-4f60-b5ab-9aa641c3d16f",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0146",
+   "date": "2026-12-21",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "3d-kor: sejong rig 1.8 m + bonus clip 316 Headache_Relief",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/sejong.glb"
+   ],
+   "hero": "sejong",
+   "job_id": "ab5b6c65-2165-4f4c-8087-94e2e118543c"
+  },
+  {
+   "id": "L0147",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "jeanne_darc 4 views face_limit 14000 texture standard (retry 1 after refunded failure)",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/jeanne_darc.glb"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "73a9310a-1f0c-4cd5-b976-1adda07758cd",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0148",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "roland height 1.8 action 5",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/roland.glb"
+   ],
+   "hero": "roland",
+   "job_id": "75189665-45f0-40dc-8711-9b16e9870be9",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0149",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "tripo_h3_1_multiview_to_3d",
+   "args": "dartagnan 4 views face_limit 14000 texture standard (retry 1 after refunded failure)",
+   "quoted": 9,
+   "charged": 9,
+   "keys": [
+    "heroes/dartagnan.glb"
+   ],
+   "hero": "dartagnan",
+   "job_id": "b4f2fd74-e1c8-4841-9507-333e6f7ff471",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0150",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "jeanne_darc height 1.8 action 460",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/jeanne_darc.glb"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "5e97726a-7d00-4f05-b65b-d729da685389",
+   "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0151",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_3d",
+   "model": "meshy_rigging",
+   "args": "dartagnan height 1.8 action 581",
+   "quoted": 8,
+   "charged": 8,
+   "keys": [
+    "heroes/dartagnan.glb"
+   ],
+   "hero": "dartagnan",
+   "job_id": "151c7b8f-0275-43fd-a822-2320327ded91",
+   "note": "art stage2 3d-fra"
   }
  ]
 }

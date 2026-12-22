@@ -236,11 +236,12 @@ const LAYER_ALLOW = {
   sim: ['sim', 'data'],
   core: ['core', 'data'],
   gfx: ['gfx', 'core', 'data'],
-  ui: ['ui', 'core', 'data'],
+  career: ['career', 'core', 'data'],     // 도전 모드의 순수 로직 (docs/CAREER_SPEC.md 15장)
+  ui: ['ui', 'core', 'data', 'career'],
   audio: ['audio', 'core', 'data'],
 };
-const KNOWN_LAYERS = new Set(['data', 'sim', 'core', 'gfx', 'ui', 'audio', 'scenes', 'main', 'dev']);
-const LAYER_NAME = { data: 'data', sim: 'sim', core: 'core', gfx: 'gfx', ui: 'ui', audio: 'audio', scenes: '장면', main: 'main', dev: 'dev', outside: 'src 밖', src: 'src 바로 아래' };
+const KNOWN_LAYERS = new Set(['data', 'sim', 'core', 'career', 'gfx', 'ui', 'audio', 'scenes', 'main', 'dev']);
+const LAYER_NAME = { data: 'data', sim: 'sim', core: 'core', career: 'career', gfx: 'gfx', ui: 'ui', audio: 'audio', scenes: '장면', main: 'main', dev: 'dev', outside: 'src 밖', src: 'src 바로 아래' };
 
 function layerVerdict(from, to) {
   const lf = layerOf(from);
@@ -445,7 +446,9 @@ function checkCssFile(r, text) {
 
 const HTML_IMPORT_MAP = { imports: { three: './vendor/three/three.module.js', 'three/addons/': './vendor/three/addons/' } };
 const HTML_IDS = ['hk-root', 'hk-canvas', 'hk-fx2d', 'hk-hud', 'hk-cutin', 'hk-touch', 'hk-screens', 'hk-system'];
-const HTML_CSS = ['fonts', 'base', 'fx2d', 'ui', 'hud', 'touch', 'cutin', 'intro'].map((n) => `css/${n}.css`);   // intro = 타이틀 등장 연출 (css/intro.css)
+// 계약과 다름: 2.6절의 일곱 가운데 타이틀이 쓰는 것만 index.html 에 건다. 나머지(fx2d · ui · hud · touch · cutin …)는 쓰는 화면 앞에서
+// src/core/sheets.js 가 같은 차례(ORDER)로 끼운다. intro = 타이틀 등장 연출.
+const HTML_CSS = ['fonts', 'base', 'intro'].map((n) => `css/${n}.css`);
 
 function deepEqual(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 
@@ -477,7 +480,7 @@ function checkHtml(r, text) {
   const links = [];
   const lre = /<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*>/gi;
   while ((m = lre.exec(clean)) !== null) { const h = /\bhref\s*=\s*["']([^"']+)["']/i.exec(m[0]); links.push(h ? h[1].replace(/^\.\//, '') : '?'); }
-  if (!deepEqual(links, HTML_CSS)) fail(1, `CSS 링크가 2.6절의 일곱 + intro 와 순서가 아님: ${links.join(' ')}`);
+  if (!deepEqual(links, HTML_CSS)) fail(1, `CSS 링크가 ${HTML_CSS.join(' ')} 와 순서가 아님: ${links.join(' ')} — 타이틀 뒤에 쓰는 것은 src/core/sheets.js 에 넣는다`);
   // ext-url · csp
   const urlRe = /https?:\/\/[^\s'"<>)]*/gi;
   while ((m = urlRe.exec(clean)) !== null) if (!XML_NS.some((ns) => m[0].startsWith(ns))) report('ext-url', 'FAIL', r, at(m.index), `'${m[0].slice(0, 60)}' — 바깥 주소를 쓰지 않는다 (2.1절)`);
@@ -491,6 +494,43 @@ function checkHtml(r, text) {
     if (/javascript:/i.test(tag)) report('csp', 'FAIL', r, at(m.index), `javascript: 주소: ${tag.slice(0, 60)} (2.1절)`);
     if (/^<style\b/i.test(tag)) report('csp', 'FAIL', r, at(m.index), '<style> 요소 (2.1절)');
   }
+}
+
+/**
+ * 스타일시트의 길: css 파일은 index.html · core/sheets.js 의 ORDER · 다른 css 의 @import · src 의 글자 'css/….css' 가운데 하나로 닿아야 한다.
+ * 타이틀까지 받는 것 = index.html 의 링크와 그 @import. 경기 · 메뉴 것은 sheets.js 의 GROUPS. → { title, menu, match } (Set)
+ */
+function cssImports(r) {
+  const out = [];
+  const re = /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g;
+  let m;
+  const text = stripCss(readText(r));
+  while ((m = re.exec(text)) !== null) out.push(path.posix.join(path.posix.dirname(r), m[1]));
+  return out;
+}
+
+function cssGroups(sheets) {
+  const close = (list) => { const s = new Set(); const todo = [...list]; while (todo.length) { const r = todo.pop(); if (s.has(r) || !exists(r)) continue; s.add(r); todo.push(...cssImports(r)); } return s; };
+  const title = close(HTML_CSS);
+  const minus = (a, ...b) => new Set([...a].filter((r) => !b.some((x) => x.has(r))));
+  const menu = minus(close(sheets.GROUPS.menu), title);
+  return { title, menu, match: minus(close(sheets.GROUPS.match), title, menu) };
+}
+
+function checkSheets(sheets) {
+  const F = 'src/core/sheets.js';
+  const fail = (file, msg) => report('html', 'FAIL', file, 0, msg);
+  const { ORDER, GROUPS } = sheets;
+  if (!deepEqual(ORDER.filter((r) => HTML_CSS.includes(r)), HTML_CSS)) fail(F, 'ORDER 의 차례가 index.html 의 CSS 링크와 다름');
+  for (const r of ORDER) if (!HTML_CSS.includes(r) && !GROUPS.match.includes(r)) fail(F, `${r} 이 어느 묶음에도 없음 — 경기에서 입혀지지 않는다`);
+  for (const [g, list] of Object.entries(GROUPS)) {
+    for (const r of list) if (!ORDER.includes(r)) fail(F, `묶음 ${g} 의 ${r} 이 ORDER 에 없음`);
+    if (g !== 'match') for (const r of list) if (!GROUPS.match.includes(r)) fail(F, `묶음 match 에 ${r} 이 없음 — 경기는 ${g} 의 것도 쓴다`);
+  }
+  const reached = new Set([...HTML_CSS, ...ORDER]);
+  for (const r of walkFiles('src')) if (r.endsWith('.js')) for (const m of readText(r).matchAll(/['"`](css\/[a-z0-9_]+\.css)['"`]/g)) { reached.add(m[1]); if (!exists(m[1])) fail(r, `${m[1]} 파일이 없음`); }
+  for (const r of walkFiles('css')) for (const t of cssImports(r)) { reached.add(t); if (!exists(t)) fail(r, `@import 한 ${t} 이 없음`); }
+  for (const r of walkFiles('css')) if (!reached.has(r)) report('html', 'WARN', r, 0, '아무도 걸지 않는 스타일시트 (index.html · src/core/sheets.js · @import · src 의 글자 어디에도 없음)');
 }
 
 // ── 18.4절: 이정표의 파일과 이름 ────────────────────────────────────────────────
@@ -664,21 +704,25 @@ function checkNodeLoad(required) {
 
 const KB = 1024;
 const BUDGET_CODE = 1.2 * 1024 * 1024;   // 17.4절: src/** + css/**
+const MARGIN_CODE = 60 * KB;             // 이만큼은 비워 둔다 (모자라면 WARN)
 const BUDGET_DATA = 0.35 * 1024 * 1024;  // 17.4절: 데이터 세 파일
 
 /** 보통 실행(메뉴 · 경기)에서는 받지 않는 파일: dev=1 · mock=1 의 받침과 주소로만 여는 실험실 장면 */
 function isDevOnly(r) { return r.startsWith('src/dev/') || LAB_SCENES.has(r); }
 
+/** 동적 import 도 타이틀 전에 받는 파일: boot.js 는 모듈 여섯을, 타이틀 화면은 등장 연출(ui/intro.js)을 바로 받는다 */
+const EAGER_DYNAMIC = new Set(['src/scenes/boot.js', 'src/ui/screens/title.js']);
+
 /**
  * 그 파일의 정적 import · export from · 글자 그대로의 동적 import 가 가리키는 src 파일.
- * staticOnly = 참이면 동적 import 는 따라가지 않는다 (boot.js 의 것만 예외 — boot 는 타이틀 전에 그것을 모두 받는다).
+ * staticOnly = 참이면 동적 import 는 따라가지 않는다 (EAGER_DYNAMIC 의 것만 예외).
  */
 function importTargets(r, staticOnly = false) {
   if (!r.endsWith('.js') || !exists(r)) return [];
   const out = [];
   for (const imp of findImports(scanJs(readText(r)))) {
     if (!imp.literal || !imp.spec || !imp.spec.startsWith('.')) continue;
-    if (staticOnly && imp.kind === 'dynamic' && r !== 'src/scenes/boot.js') continue;
+    if (staticOnly && imp.kind === 'dynamic' && !EAGER_DYNAMIC.has(r)) continue;
     const t = resolveSpec(r, imp.spec);
     if (t.startsWith('src/') && exists(t)) out.push(t);
   }
@@ -706,62 +750,54 @@ function reachable(starts, stop, staticOnly = false) {
 }
 
 /**
- * 타이틀 뒤 "그 화면을 열 때" 처음 받는 파일: 어디선가 글자 그대로의 동적 import 로만 닿고, 타이틀까지의 길(main.js · boot.js 와
- * 그 모듈 여섯 · 첫 장면 menu.js 의 정적 import)에서는 닿지 않는 것 — 모드 화면(컵 · 드림팀 · 수련)과 그 로직, 경기장 쇼처럼
- * 경기를 고른 뒤에 import() 로 받는 것. 경기 장면에서만 닿는 것(matchOnly)과 받침 · 실험실은 뺀다.
+ * 받는 때에 따라 src 파일을 가른다 (브라우저로 잰 받기와 맞는다 — tools/static_check.mjs 가 같은 묶음을 네트워크 기록과 견준다):
+ *   title  타이틀이 누름을 받기 전까지: main.js · boot.js 와 그 모듈 여섯 · 첫 장면 menu.js · 타이틀 화면의 정적 import 길
+ *   match  타이틀 뒤, 경기 장면(scenes/match.js)과 시뮬레이션(sim/index.js — menu.js 의 loadSim)의 정적 import 길
+ *   lazy   나머지 가운데 글자 그대로의 import() 로 닿는 것: 메뉴 화면 · 모드 화면 · 경기장 쇼 …
  */
-function lazyOnlySet(matchOnly) {
+export function codeGroups() {
   const scene = (r) => r.startsWith('src/scenes/') && r !== 'src/scenes/boot.js' && r !== 'src/scenes/menu.js';
-  const titleNow = reachable(['src/main.js', 'src/scenes/boot.js', 'src/scenes/menu.js'], (r) => scene(r) || isDevOnly(r), true);
-  const any = reachable(['src/main.js', 'src/scenes/boot.js', 'src/scenes/menu.js', 'src/scenes/match.js'], (r) => isDevOnly(r));
-  return new Set([...any].filter((r) => !titleNow.has(r) && !matchOnly.has(r)));
+  const T = ['src/main.js', 'src/scenes/boot.js', 'src/scenes/menu.js'];
+  const title = reachable(T, (r) => scene(r) || isDevOnly(r), true);
+  const all = reachable([...T, 'src/scenes/match.js'], (r) => isDevOnly(r));
+  const match = new Set([...reachable(['src/scenes/match.js', 'src/sim/index.js'], (r) => isDevOnly(r), true)].filter((r) => !title.has(r)));
+  return { title, match, lazy: new Set([...all].filter((r) => !title.has(r) && !match.has(r))) };
 }
 
-/**
- * 타이틀 뒤, 경기를 고를 때 처음 받는 파일: 경기 장면(src/scenes/match.js)에서 닿고 타이틀까지의 길(main.js · boot.js 가 받는
- * 모듈 여섯)에서는 닿지 않는 것 — 곧 시뮬레이션과 경기 장면. core/scenes.js 는 장면을 그 장면에 들어갈 때 받는다(11장).
- */
-function matchOnlySet() {
-  const scene = (r) => r.startsWith('src/scenes/') && r !== 'src/scenes/boot.js';
-  const title = reachable(['src/main.js', 'src/scenes/boot.js'], (r) => scene(r) || isDevOnly(r));
-  const match = reachable(['src/scenes/match.js'], (r) => isDevOnly(r));
-  return new Set([...match].filter((r) => !title.has(r)));
+/** 타이틀까지 받는 src + css (데이터 표는 빼고) → { files, bytes, limit } */
+export async function titleBudget() {
+  const css = cssGroups(await import(pathToFileURL(abs('src/core/sheets.js')).href));
+  const files = [...codeGroups().title, ...css.title].filter((r) => !DATA_FILES.has(r)).sort();
+  return { files, bytes: files.reduce((n, r) => n + fs.statSync(abs(r)).size, 0), limit: BUDGET_CODE, margin: MARGIN_CODE, isData: (r) => DATA_FILES.has(r) };
 }
 
-function checkNamesAndSize(files) {
-  let codeTotal = 0;
-  let matchTotal = 0;
-  let dataTotal = 0;
-  let devTotal = 0;
-  let lazyTotal = 0;
-  const matchOnly = matchOnlySet();
-  const lazyOnly = lazyOnlySet(matchOnly);
+function checkNamesAndSize(files, sheets) {
+  const sum = { title: 0, match: 0, lazy: 0, data: 0, dev: 0, none: 0 };
+  const code = codeGroups();
+  const css = sheets ? cssGroups(sheets) : { title: new Set(files.filter((r) => r.endsWith('.css'))), menu: new Set(), match: new Set() };
   for (const r of files) {
     if (r === 'index.html') continue;
     const base = r.split('/').pop();
     // 계약과 다름: roster.json 은 3장이 정한 데이터 파일이라 이름 규칙([a-z0-9_]+.(js|css))에서 뺀다.
     if (!DATA_FILES.has(r) && !/^[a-z0-9_]+\.(js|css)$/.test(base)) report('names', 'FAIL', r, 0, `파일 이름이 [a-z0-9_]+.(js|css) 가 아님 (2.4절)`);
     const size = fs.statSync(abs(r)).size;
-    if (DATA_FILES.has(r)) { dataTotal += size; continue; }
+    if (DATA_FILES.has(r)) { sum.data += size; continue; }
     if (size > 150 * KB) report('size', 'WARN', r, 0, `${(size / KB).toFixed(0)} KB — 파일 하나가 150 KB 를 넘음`);
-    // 계약과 다름: 17.4절의 1.2 MB 는 "타이틀까지의 합" 의 한 줄이다. 받침(src/dev/**)과 실험실 장면은 ?dev=1 · ?mock=1 · ?scene=<실험실>
-    // 로만 받고 보통 실행은 받지 않으므로 그 예산에서 빼고 따로 INFO 로 적는다.
-    if (isDevOnly(r)) { devTotal += size; continue; }
-    // 계약과 다름: 17.4절의 표에서 src/** + css/** 1.2 MB 는 "타이틀까지의 합" 묶음의 한 줄이다. 경기 장면과 시뮬레이션은
-    // 타이틀에서 받지 않고 경기를 고른 뒤 경기 장면의 load 와 함께 받으므로(core/scenes.js 의 import — 11장) "경기 하나를 시작하는 데
-    // 더 받는 합" 묶음에 넣어 따로 적는다. 어느 쪽인지 모르는 파일(경기 장면에서만 닿지 않는 것)은 모두 1.2 MB 쪽에 센다.
+    // 계약과 다름: 17.4절의 1.2 MB 는 "타이틀까지의 합" 의 한 줄이다 — 브라우저가 타이틀 앞에서 정말 받는 것만 센다. 경기를 고른 뒤 받는 것(시뮬레이션 ·
+    // 경기 장면 · HUD 의 스타일시트), 화면을 열 때 받는 것(메뉴 · 모드 화면 · 경기장 쇼), 받침(src/dev/**)과 실험실 장면은 따로 적는다.
     // 표의 글자 그대로(전부 합쳐 1.2 MB)를 넘으면 WARN 으로 남긴다 — 예산을 정하는 것은 주인의 몫이다.
-    if (matchOnly.has(r)) { matchTotal += size; continue; }
-    // 계약과 다름: 모드 화면 · 경기장 쇼처럼 import() 로만 닿고 타이틀까지의 정적 import 길에서 닿지 않는 파일은 타이틀에서 받지 않는다
-    // (브라우저로 잰 타이틀까지의 받기와 맞다). 그 화면을 열 때 받는 묶음으로 따로 적는다. 아무도 부르지 않는 파일은 여전히 1.2 MB 쪽에 센다.
-    if (lazyOnly.has(r)) { lazyTotal += size; continue; }
-    codeTotal += size;
+    const kind = isDevOnly(r) ? 'dev' : code.title.has(r) || css.title.has(r) ? 'title' : code.match.has(r) || css.match.has(r) ? 'match' : code.lazy.has(r) || css.menu.has(r) || r.endsWith('.css') ? 'lazy' : 'none';
+    sum[kind] += size;
   }
   // 계약과 다름: 데이터 세 파일은 17.4절에서 따로 0.35 MB 예산을 가지므로 src+css 1.2 MB 와 파일당 150 KB 에서 빼고 따로 잰다.
   const mb = (n, d = 3) => (n / 1048576).toFixed(d);
-  if (codeTotal > BUDGET_CODE) report('size', 'FAIL', 'src+css', 0, `타이틀까지 받는 src+css ${mb(codeTotal, 2)} MB — 17.4절의 예산 1.2 MB 를 넘음`);
-  else report('size', 'INFO', 'src+css', 0, `타이틀까지 ${mb(codeTotal)} MB / 1.2 MB · 경기를 고른 뒤 더 받는 시뮬레이션 · 경기 장면 ${mb(matchTotal)} MB · 그 화면을 열 때 받는 모드 화면 · 경기장 쇼 ${mb(lazyTotal)} MB (데이터 세 파일 ${mb(dataTotal)} MB / 0.35 MB, 받침 · 실험실 ${mb(devTotal)} MB 는 따로)`);
-  if (codeTotal + matchTotal + lazyTotal > BUDGET_CODE) report('size', 'WARN', 'src+css', 0, `보통 실행이 받는 src+css 전부 ${mb(codeTotal + matchTotal + lazyTotal, 2)} MB — 17.4절 표의 글자 그대로(src/** + css/** ≤ 1.2 MB)로는 넘음. 타이틀까지는 ${mb(codeTotal, 2)} MB (예산을 어떻게 읽을지는 주인 결정)`);
+  const all = sum.title + sum.match + sum.lazy;
+  const dataTotal = sum.data;
+  const room = BUDGET_CODE - sum.title;
+  if (room < 0) report('size', 'FAIL', 'src+css', 0, `타이틀까지 받는 src+css ${mb(sum.title, 2)} MB — 17.4절의 예산 1.2 MB 를 넘음`);
+  else report('size', 'INFO', 'src+css', 0, `타이틀까지 ${mb(sum.title)} MB / 1.2 MB (${sum.title.toLocaleString('en')} 바이트, 여유 ${(room / KB).toFixed(1)} KB) · 경기를 고른 뒤 더 받는 시뮬레이션 · 경기 장면 ${mb(sum.match)} MB · 그 화면을 열 때 받는 메뉴 · 모드 화면 · 경기장 쇼 ${mb(sum.lazy)} MB (데이터 세 파일 ${mb(dataTotal)} MB / 0.35 MB, 받침 · 실험실 ${mb(sum.dev)} MB${sum.none ? `, 아직 아무도 부르지 않는 파일 ${mb(sum.none)} MB` : ''} 는 따로)`);
+  if (room >= 0 && room < MARGIN_CODE) report('size', 'WARN', 'src+css', 0, `타이틀 예산의 여유가 ${(room / KB).toFixed(1)} KB — ${MARGIN_CODE / KB} KB 는 비워 둔다. 타이틀 뒤에 쓰는 것은 import() · src/core/sheets.js 로 미룬다`);
+  if (all > BUDGET_CODE) report('size', 'WARN', 'src+css', 0, `보통 실행이 받는 src+css 전부 ${mb(all, 2)} MB — 17.4절 표의 글자 그대로(src/** + css/** ≤ 1.2 MB)로는 넘음. 타이틀까지는 ${mb(sum.title, 2)} MB (예산을 어떻게 읽을지는 주인 결정)`);
   if (dataTotal > BUDGET_DATA) report('size', 'FAIL', 'src/data', 0, `데이터 세 파일 ${(dataTotal / 1048576).toFixed(2)} MB — 17.4절의 예산 0.35 MB 를 넘음`);
   for (const r of walkFiles('assets/heroes')) {
     if (!r.endsWith('.glb')) continue;
@@ -939,7 +975,10 @@ export async function runCheck({ require: required = null } = {}) {
   if (!exists('index.html')) report('html', required ? 'FAIL' : 'MISS', 'index.html', 0, `파일 없음 (담당 ${ownerOf('index.html')})`);
   safely('exports', '', () => checkExports(required));
   safely('node-load', '', () => checkNodeLoad(required));
-  safely('size', '', () => checkNamesAndSize(files));
+  let sheets = null;
+  try { sheets = await import(pathToFileURL(abs('src/core/sheets.js')).href); } catch (e) { report('check', 'FAIL', 'src/core/sheets.js', 0, `읽지 못함: ${e.message}`); }
+  if (sheets) safely('html', 'src/core/sheets.js', () => checkSheets(sheets));
+  safely('size', '', () => checkNamesAndSize(files, sheets));
   safely('json', '', () => checkJson());
   if (ENUMS) safely('choreo', '', () => checkChoreo(BALANCE, ENUMS));
 

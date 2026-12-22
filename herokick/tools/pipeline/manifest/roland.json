@@ -1,0 +1,64 @@
+{
+ "id": "roland",
+ "design": {
+  "job_id": "fa989168-f9d6-4d95-b074-baa947d35b5c",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: earnest young Frankish knight in his early twenties, clean-shaven with a long face, a straight nose, steady blue eyes and short curly golden blond hair showing below the helmet, small rounded polished steel helmet with a gold rim and a short nose guard that leaves the face visible, thigh-length light silver-grey chain mail shirt with fitted mail sleeves, short royal blue sleeveless surcoat with one broad cream band across the chest worn over the mail, round polished steel shoulder guards with gold rims, brown leather forearm guards, brown leather belt with one small ivory-coloured curved horn strapped flat against the side of the hip, slate-blue trousers tucked into knee-high mid-brown leather boots, empty hands, legs clearly separated, no cape, no long skirt. The surcoat and mail shirt end at mid-thigh and are split at the front centre so both legs are fully visible and apart. Colour values: the surcoat is a bright mid-tone royal blue, the mail and helmet are light silver-grey steel, the trousers are mid-tone slate blue, the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "a6bc39f7-c9c6-4daa-b30d-a7ed53ea40eb",
+  "credits": 9,
+  "tris": 13916,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "75189665-45f0-40dc-8711-9b16e9870be9",
+  "credits": 8,
+  "clipId": 5,
+  "clipName": "BackLeft_run"
+ },
+ "local": {
+  "date": "2026-12-22",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/roland/upload/roland_front.png",
+    "tools/pipeline/.work/roland/upload/roland_left.png",
+    "tools/pipeline/.work/roland/upload/roland_back.png",
+    "tools/pipeline/.work/roland/upload/roland_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/roland/upload/roland_oriented.glb",
+    "bytes": 2222972
+   },
+   "heroes/roland.glb": {
+    "path": "assets/heroes/roland.glb",
+    "bytes": 465160,
+    "budgetKB": 600,
+    "tris": 13916,
+    "candidate": "tools/pipeline/.work/roland/roland.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/roland/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 1,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "c44761bf-9f69-43b8-98e6-ffd68a0b0704",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: earnest young Frankish knight in his early twenties, clean-shaven with a long face, a straight nose, steady blue eyes and short curly golden blond hair showing below the helmet, small rounded polished steel helmet with a gold rim and a short nose guard that leaves the face visible, thigh-length chain mail shirt with fitted mail sleeves in clearly light silver-grey, bright and mid-value, not dark, short royal blue sleeveless surcoat with one broad cream band across the chest worn over the mail, round polished steel shoulder guards with gold rims, light chestnut-brown leather forearm guards, brown leather belt with one small ivory-coloured curved horn strapped flat and tight against the front of his left hip, slate-blue trousers tucked into knee-high light chestnut-brown leather boots. The surcoat and mail shirt end at mid-thigh, well above the knees, the same length at the back, split at the front centre and at the back centre so both legs are fully visible and apart in every view. On the back the surcoat is plain royal blue cloth without any band, the belt runs round once, the helmet back is smooth steel, no emblem, no cape, no hood, no weapon, no straps, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "assets/heroes/roland.glb",
+  "bytes": 465160
+ }
+}

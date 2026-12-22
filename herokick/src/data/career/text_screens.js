@@ -1,0 +1,61 @@
+// src/data/career/text_screens.js — 도전 모드 화면(src/ui/screens/career_*.js · kitx.js · career_keys.js)의 글자. 담당 ui.
+// text_career.js 는 규칙 쪽의 글자다. 여기는 화면을 지으며 더 필요해진 것만 있다. 쓰는 법은 같다: addText(TEXT_SCREENS) 뒤에 t('career.…').
+// 글꼴에 없는 글자(가운뎃점 · 화살표 · 별 · 줄표 · 말줄임표)는 쓰지 않는다. tools/career/flow_proof.mjs 가 글꼴 표와 견준다.
+
+export const TEXT_SCREENS = {
+  // 저장 칸
+  'career.slot.note': '칸마다 선수를 한 명씩 키웁니다', 'career.slot.delete.btn': '칸 비우기',
+
+  // 만들기
+  'career.make.how': '어떻게 시작할까요?', 'career.make.free.note': '나라와 이름, 포지션, 몸, 얼굴, 능력치까지 여섯 단계로 직접 정합니다',
+  'career.make.start.note': '빠른 시작으로 고른 선수도 나중에 고칠 수 있습니다', 'career.make.dice': '아무나 한 명',
+  'career.make.hint.step': '이전, 다음', 'career.make.hint.conf': '다음 대륙', 'career.make.noname': '이름을 정해 주세요',
+  'career.make.foot': '주발', 'career.make.look.note': '외형은 능력에 영향을 주지 않습니다', 'career.look.face': '얼굴', 'career.look.face.n': '얼굴 {n}',
+  'career.make.tip.h': '키가 크면 헤딩과 힘이 좋고, 작으면 속도와 드리블이 좋습니다', 'career.make.tip.w': '몸이 무거우면 덜 밀리고, 가벼우면 더 오래 뜁니다',
+  'career.make.leftWord': '남은 포인트', 'career.make.base': '기본 {n}', 'career.make.check': '고친 몸에 맞춰 포인트를 다시 나눠 주세요',
+  'career.make.card.sub': '이대로 시작할까요?', 'career.make.card.note': '이름과 외형은 시작한 뒤에도 바꿀 수 있습니다',
+  'career.make.quit.yes': '버리기', 'career.make.quit.no': '계속 만들기',
+  'career.keys.shift': '쌍자음', 'career.keys.erase': '지우기', 'career.keys.lang': '한글/영문', 'career.keys.space': '띄어쓰기',
+
+  // 허브
+  'career.hub.go': '준비하러 가기', 'career.hub.full': '가득 참', 'career.hint.tab': '탭',
+  'career.cal.home': '홈', 'career.cal.away': '원정', 'career.coin': '코인',
+  'career.opt.note': '난이도는 다음 경기부터 바뀝니다',
+
+  // 경기 전 · 뒤
+  'career.pre.picked': '도전', 'career.pre.rewardHead': '성공하면',
+  'career.post.grow': '성장', 'career.post.first': '첫 순위',
+
+  // 순위표
+  'career.table.rank': '순위', 'career.table.club': '팀', 'career.table.p': '경기', 'career.table.w': '승', 'career.table.d': '무', 'career.table.l': '패', 'career.table.gd': '득실', 'career.table.pts': '승점',
+  'career.league.lead': '득점과 도움', 'career.league.none': '아직 기록이 없습니다',
+
+  // 선수
+  'career.me.age': '{n}살', 'career.me.gauge': '훈련 {a} / {b}', 'career.me.drill.fx': '{a} 많이, {b} 조금 오릅니다',
+  'career.me.extra.note': '훈련을 한 번 더 합니다', 'career.me.trained': '훈련을 마쳤습니다',
+  'career.me.look': '외형 바꾸기', 'career.me.look.note': '머리와 얼굴은 무료입니다', 'career.me.look.free': '코인이 들지 않습니다', 'career.me.look.ok': '이대로 바꾸기',
+  'career.me.spent': '포인트 {n}개를 썼습니다', 'career.me.back': '포인트 {n}개를 돌려받았습니다', 'career.me.empty': '돌려받을 포인트가 없습니다',
+
+  // 시즌 끝
+  'career.end.place': '위', 'career.end.note': '한 시즌 계약입니다. 다음 시즌이 끝나면 다시 고를 수 있습니다', 'career.offer.nofee': '계약금 없음',
+
+  // 서명 · 기사
+  'career.sign.quick': '바로 서명하기', 'career.sign.toNews': '기사 보기',
+  'career.news.next': '첫 경기 준비하러 가기', 'career.news.notice': '알림', 'career.news.from': '{club} 총무 드림',
+  'career.news.issue': '제{n}호', 'career.news.weekly': '매주 토요일 발행', 'career.news.kicker': '동네 스포츠', 'career.news.town': '동네 소식',
+  'career.news.caption': '새 유니폼을 입은 {name} 선수. 등 번호는 {no}번이다.', 'career.news.by': '글과 사진, 동네 기자단',
+  'career.news.ad.0': '자세한 내용은 게시판을 보세요', 'career.news.ad.1': '누구나 오세요', 'career.news.come': '{nick} 홈 경기, 구경은 공짜',
+
+  // 저장
+  'career.save.ing': '저장 중', 'career.save.done': '저장됨', 'career.save.blocked': '저장하지 못했습니다',
+  'career.save.memory': '여기서는 저장이 되지 않습니다. 창을 닫으면 기록이 사라집니다', 'career.save.memory.short': '저장 안 됨',
+  'career.save.read': '저장을 불러오지 못했습니다. 저장한 것은 그대로 있습니다', 'career.save.write': '저장하지 못했습니다. 인터넷 연결을 확인해 주세요',
+  'career.save.space': '이 기기에 저장할 자리가 없습니다. 코드로 내보내 두면 이어서 할 수 있습니다', 'career.save.nolocal': '이 기기에는 저장할 수 없습니다',
+  'career.save.choose': '이 기기에 더 최근 기록이 있습니다. 어느 쪽으로 이어 할까요?', 'career.save.conflict': '다른 기기에서도 이 선수를 키웠습니다. 어느 쪽으로 이어 할까요?',
+  'career.save.broken': '이 칸의 저장이 깨져 열 수 없습니다', 'career.save.newer': '더 새로운 게임에서 저장한 기록입니다. 게임을 새로 고치면 열 수 있습니다',
+  'career.save.from.mirror': '저장이 깨져 있어 이 기기에 있던 사본으로 되살렸습니다', 'career.save.from.bak': '저장이 깨져 있어 지난 시즌이 끝난 때로 되돌렸습니다',
+  'career.save.mine': '이 기기', 'career.save.theirs': '다른 기기', 'career.save.useMine': '이 기기 것으로', 'career.save.useTheirs': '다른 기기 것으로',
+  'career.save.brief': '{name}, {season}시즌, 레벨 {lv}', 'career.save.retry': '다시 시도', 'career.save.later': '나중에', 'career.save.local': '이 기기에만 저장',
+  'career.save.clear': '칸 비우기', 'career.save.clear.body': '깨진 저장을 지우고 빈칸으로 만듭니다. 되돌릴 수 없습니다.',
+  'career.save.code': '코드로 내보내기', 'career.save.code.note': '아래 글을 모두 복사해 두면 다른 기기에서 이어 할 수 있습니다', 'career.save.copy': '복사하기', 'career.save.copied': '복사했습니다',
+};

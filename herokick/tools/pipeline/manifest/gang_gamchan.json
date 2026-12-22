@@ -1,0 +1,64 @@
+{
+ "id": "gang_gamchan",
+ "design": {
+  "job_id": "d8a379f8-cb7e-42a3-ab2e-ac132c28adc8",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, the left and right halves of the body mirror each other, no three-quarter turn, no tilt, standing upright in a relaxed symmetrical A-pose with both feet side by side on one line, with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: short stocky elderly Korean scholar-general in his early seventies with a weathered kind face, deep smile lines, bushy white eyebrows, bright sharp eyes, a white moustache and a neat short white beard, small stiff slate-grey official cap with a thin gold band and two short stubby rounded side wings pointing straight out to the left and right, clear plum-purple official tunic with a crimson red collar and wide crimson red cuffs, narrow wrist-length sleeves, plain smooth tunic front without any pendant or medallion, broad crimson red cloth sash tied at the waist with short ends, loose cream trousers tucked into mid-brown leather boots, thick padded tan leather gloves, empty hands, legs clearly separated, no cape, no long skirt. The tunic ends at mid-thigh and is split at the front centre so both legs are fully visible and apart. Colour values: the tunic is a clear mid-tone plum purple, the cap is slate grey with soft highlights, the gloves are light tan and the boots are mid-brown, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "sheet": {
+  "job_id": "f36dcf40-6ef4-4707-8aa7-b4358e19b5fb",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: short stocky elderly Korean scholar-general in his early seventies with a weathered kind face, deep smile lines, bushy white eyebrows, bright sharp eyes, a white moustache and a neat short white beard, plain smooth slate-grey cap with one thin gold band and no ornament on the front and two short stubby rounded side wings pointing straight out to the left and right, clear mid-tone plum-purple official tunic with a crimson red collar, crimson red side panels and wide crimson red cuffs, plain smooth tunic front without any pendant or medallion, broad crimson red cloth sash tied at the waist with two short ends at the front only, tan leather gloves that reach up under the red cuffs so no bare wrist shows, loose cream trousers tucked into light chestnut-brown leather boots, clearly mid-value, not dark. The tunic ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, and is split at the front centre and at the back centre so both knees and both legs are fully visible and apart. On the back the tunic is plain smooth plum purple with nothing hanging, the red sash is a plain band with no knot and no ends at the back, no emblem, no cape, no weapon, no quiver. Colour values: plum purple is a clear mid-tone, the cap is slate grey with soft highlights, nothing darker than dark grey and no pure white. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": "f8cdf947-f675-4cb8-b0b0-cbb900eae446",
+  "credits": 9,
+  "tris": 13630,
+  "model": "tripo_h3_1_multiview_to_3d"
+ },
+ "rig": {
+  "job_id": "d7f96b8b-c670-4056-9573-c577aa68e79e",
+  "credits": 8,
+  "clipId": 419,
+  "clipName": "Jump_to_Catch_and_Fall"
+ },
+ "local": {
+  "date": "2026-12-21",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/gang_gamchan/upload/gang_gamchan_front.png",
+    "tools/pipeline/.work/gang_gamchan/upload/gang_gamchan_left.png",
+    "tools/pipeline/.work/gang_gamchan/upload/gang_gamchan_back.png",
+    "tools/pipeline/.work/gang_gamchan/upload/gang_gamchan_right.png"
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/gang_gamchan/upload/gang_gamchan_oriented.glb",
+    "bytes": 1022576
+   },
+   "heroes/gang_gamchan.glb": {
+    "path": "assets/heroes/gang_gamchan.glb",
+    "bytes": 419784,
+    "budgetKB": 600,
+    "tris": 13630,
+    "candidate": "tools/pipeline/.work/gang_gamchan/gang_gamchan.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/gang_gamchan/views4.png"
+  },
+  "missing": [],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": [],
+  "albedo": {
+   "before": 0.028,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
+ },
+ "creditsTotal": 20,
+ "files": {
+  "glb": "assets/heroes/gang_gamchan.glb",
+  "bytes": 419784
+ }
+}
