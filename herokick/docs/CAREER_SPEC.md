@@ -1789,6 +1789,8 @@ CA1 에 들어오는 것은 이 가운데 작은 부분이다: `career_balance.j
 
 크기: S = 하루 안, M = 2–3일, L = 4–5일(작업 흐름의 날 수. 달력은 맨 아래).
 
+**지금 상태 (2026-12-22)**: CA0 과 CA1 가운데 **새 파일로 할 수 있는 것은 모두 있다.** 규칙(`src/career/**`), 데이터(`src/data/career/**`), 선수 정의(`playerdef.js`), 저장소(`store*.js`), 화면 열 개와 키트 블록(`src/ui/career.js` · `kitx.js` · `screens/career_*.js` · `css/career.css`), 증명 도구(`tools/career/**`)이다. 시험대 `tools/career/harness.html` 에서 만들기 → 한 시즌 → 이적 → 권역 리그 첫 경기까지 끝까지 돈다. **지금 있는 파일을 고쳐야 하는 것은 기다린다.** S-1 · S-14 · 모드 표와 메뉴 줄 · 설정의 '저장' 탭 · 입력 `prev` `next` `alt` 는 `docs/career/HOOKUP.md` 에 토막 97개로 있고, 경기 작업(PLAY3)이 끝난 뒤 '한 번에 넣기' 의 차례대로 넣는다. 그때까지 게임의 메뉴에는 도전 모드가 없다. `buildGeneric`(일반 선수의 3D 얼굴)과 시즌 끝의 포지션 바꾸기는 아직 없다. 수용 ⑤(G6 · G7)는 PLAY3 앞의 sim 에서 **통과하지 못했다**(동네 한 판 0.91골, 승률 44.5%, 무승부 41.5%). 도전 모드의 숫자만으로는 맞출 수 없어 PLAY3 뒤에 다시 잰다. 이 문을 넘기 전에는 메뉴 줄을 열지 않는다.
+
 **CA0 바탕** (크기 L, 4일)
 - 범위: S-1(선수 정의 싣기. 15.4 의 표에 있는 부르는 곳 전부. 이 단계의 큰 몫이다) · S-14, `store.js`(db · local · memory + 글자 코드로 내보내기 · 들여오기)와 옛 저장 옮기기, 설정의 '저장' 탭, `flow.js` 모드 표와 지연 로딩 규칙, `menu_late.js`, `check.mjs` 예산 줄, 새 키트 블록 가운데 CA1 이 쓰는 6개(`ui-meter` `ui-delta` `ui-stepper` `ui-swatch` `ui-sheet` `ui-toast`), 입력 `prev` `next` `alt`. 첫 일은 kit.css 담당과 타이틀 길 몫을 나누는 것이다.
 - 수용: G1 · G2 · G3. `store_proof` 통과. `check.mjs` FAIL 0 이고 **타이틀 길 증가 2 KB 이하, 남은 예산 5 KB 이상.** 일반 선수 10명으로 돌린 한 판의 화면 묶음(HUD · VS · 결과 · 전광판)에 빈 이름 · 빈 그림 0. Playwright 로 옛 설정 · 드림팀 · 컵 저장이 그대로 보인다.

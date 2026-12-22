@@ -69,9 +69,9 @@ export const BALANCE_SHOT = {
       // 슈터 머리 위 gapPx, 화면 가장자리에서 edgePx 안. 채움 색 단계: whiteTo 틱까지 흰색 → 노랑, 그 뒤 주황, over(sim) 부터 빨강.
       // 뗀 자리는 releaseHold 틱 보이고 releaseFade 틱에 걸쳐 사라진다. 등급 번쩍은 flashTicks.
       gauge: {
-        minWidth: 72, minWidthTouch: 96, bodyFrac: 0.8, bodyHeight: 1.8, headY: 2.0,
-        height720: 10, heightMin: 8, heightTouch: 12, gapPx: 8, edgePx: 8,
-        whiteTo: 35, releaseHold: 10, releaseFade: 15, flashTicks: 18, tipTicks: 150,
+        minWidth: 120, minWidthTouch: 140, bodyFrac: 0.9, bodyHeight: 1.8, headY: 2.0, // PLAY3 4.2: 72 · 96 · .8 → 120 · 140 · .9
+        height720: 15, heightMin: 8, heightTouch: 12, gapPx: 8, edgePx: 8,
+        whiteTo: 22, releaseHold: 10, releaseFade: 15, flashTicks: 18, tipTicks: 150,
         ring: { widthPx: 5 }, // 터치 B 단추 둘레 고리의 두께
       },
       // 패스 종류 꼬리표 (passAim · 누르고 있는 동안): 뗀 뒤 holdTicks 더 보인다. 받을 동료 표시는 머리 위 markY m
@@ -219,6 +219,9 @@ export const BALANCE_SHOT = {
     // 공중 경합: 같은 공을 ±tieTicks 안에 함께 노리면 점수 = perfectBonus·[정확] + powerWeight·힘 + defenderBonus·[자기 상자 안 수비] + noise·난수
     duel: { tieTicks: 2, radius: 1.4, powerWeight: 0.08, perfectBonus: 0.3, defenderBonus: 0.1, noise: 0.25 },
     recoveryTicks: 16,
+    // 사람이 받는 동료 크로스 (PLAY3 2.5 · B.6): 남은 틱이 press 안이면 머리를 댄다(적어도 ok), perfect 안이면 정확. 골문 쪽으로 틱마다 turnPerTick(18°)
+    // 까지 돌린다. 스틱 중립이고 공이 |z| > nearPostZ m 이면 가까운 골대를 겨냥한다
+    human: { press: [5, 40], perfect: [8, 16], turnPerTick: 0.3142, nearPostZ: 2.5 },
   },
 
   // ───────────────────────────────────────────────────────── 골키퍼
@@ -250,6 +253,11 @@ export const BALANCE_SHOT = {
     read: { tap: 0, half: 0, full: 0.3, perfect: 0.6, over: 0 },
     // 공중 슛의 읽기: 종류 shot.kind → 타이밍 등급(perfect · ok · sloppy)별 같은 비율. 오버헤드만 — 등을 돌린 채 차는 공은 정확히 맞을수록 늦게 읽힌다.
     readAir: { overhead: { perfect: 0.5, ok: 0.3, sloppy: 0 } },
+    // PLAY3 2.4: jitterTicks = 반응 시간의 흔들림 ±틱, standTicks = 다이빙 전에 두 발로 버티는 틱,
+    // aiOnly = 두 팀 모두 사람이 없을 때 read 대신 쓰는 읽기 늦춤 (단계별 비율)
+    // 헤딩의 읽기 늦춤 readAir.header { perfect .25, ok .15, sloppy .1 } 는 넣지 않았다: keeper.shotOnGoal 이 readAir[종류] 를 그대로 읽어
+    // 넣는 순간 규칙이 바뀐다 — 헤딩 규칙을 만드는 SIM-2 가 함께 넣는다.
+    jitterTicks: 5, standTicks: 14, aiOnly: { tap: 0.25, half: 0.20, full: 0.35 },
     // 슈퍼세이브(FEEL F-08): 퍼펙트 · 오버헤드 · 발리 · 정확 헤딩 · minDist m 밖에서 찬 빠르기 ≥ speed 의 풀차지를 막았거나 손끝 세이브면 save.super.
     // 쳐낸 슈퍼세이브에는 결과 슬로 scale × ticks (태그 'save')
     superSave: { speed: 27, minDist: 12, scale: 0.4, ticks: 12 },

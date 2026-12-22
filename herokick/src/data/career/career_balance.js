@@ -38,13 +38,13 @@ export const CB = {
       { to: 9, id: 'solid', m: { strength: 3, shotPower: 2, tackle: 1, stamina: -4, speed: -2 } },
       { to: 18, id: 'big', m: { strength: 6, shotPower: 3, tackle: 2, stamina: -7, speed: -4 } },
     ],
-    presets: [                                  // 3.8 빠른 시작
-      { id: 'striker', role: 'FW', foot: 'R', h: 182, w: 76, pts: { shotPower: 15, shotAcc: 15, speed: 10, heading: 10, dribble: 10 }, look: { skin: 2, hair: 2, hairCol: 0 } },
-      { id: 'winger', role: 'FW', foot: 'L', h: 168, w: 56, pts: { speed: 15, dribble: 15, shotAcc: 10, touch: 10, stamina: 10 }, look: { skin: 2, hair: 4, hairCol: 2 } },
-      { id: 'passer', role: 'MF', foot: 'R', h: 176, w: 70, pts: { pass: 15, touch: 15, stamina: 10, shotAcc: 10, footL: 10 }, look: { skin: 1, hair: 5, hairCol: 1 } },
-      { id: 'allround', role: 'MF', foot: 'B', h: 178, w: 73, pts: { pass: 10, dribble: 10, tackle: 10, stamina: 10, shotPower: 10, speed: 10 }, look: { skin: 3, hair: 0, hairCol: 0 } },
-      { id: 'stopper', role: 'DF', foot: 'R', h: 188, w: 88, pts: { tackle: 15, strength: 15, heading: 15, stamina: 10, speed: 5 }, look: { skin: 3, hair: 1, hairCol: 0 } },
-      { id: 'keeper', role: 'GK', foot: 'R', h: 192, w: 88, pts: { keeper: 15, pass: 15, strength: 10, heading: 10, speed: 10 }, look: { skin: 2, hair: 3, hairCol: 1 } },
+    presets: [                                  // 3.8 빠른 시작. 포인트는 지금 경기에 다 들어가는 능력치에만 준다 (soon 의 넷은 뺐다)
+      { id: 'striker', role: 'FW', foot: 'R', h: 182, w: 76, pts: { shotPower: 15, shotAcc: 15, speed: 10, dribble: 10, strength: 10 }, look: { skin: 2, hair: 2, hairCol: 0 } },
+      { id: 'winger', role: 'FW', foot: 'L', h: 168, w: 56, pts: { speed: 15, dribble: 15, shotAcc: 10, touch: 10, shotPower: 10 }, look: { skin: 2, hair: 4, hairCol: 2 } },
+      { id: 'passer', role: 'MF', foot: 'R', h: 176, w: 70, pts: { pass: 15, touch: 15, dribble: 10, shotAcc: 10, speed: 10 }, look: { skin: 1, hair: 5, hairCol: 1 } },
+      { id: 'allround', role: 'MF', foot: 'B', h: 178, w: 73, pts: { pass: 10, dribble: 10, tackle: 10, touch: 10, shotPower: 10, speed: 10 }, look: { skin: 3, hair: 0, hairCol: 0 } },
+      { id: 'stopper', role: 'DF', foot: 'R', h: 188, w: 88, pts: { tackle: 15, strength: 15, speed: 10, pass: 10, touch: 10 }, look: { skin: 3, hair: 1, hairCol: 0 } },
+      { id: 'keeper', role: 'GK', foot: 'R', h: 192, w: 88, pts: { keeper: 15, pass: 15, strength: 10, speed: 10, touch: 10 }, look: { skin: 2, hair: 3, hairCol: 1 } },
     ],
     look: { skin: [1, 5], hair: 6, hairCol: 8, face: 6, beard: 3, boots: 6 },   // CA1 이 여는 만큼 (8.1 의 표 순서. skin 만 1부터)
   },
@@ -66,7 +66,8 @@ export const CB = {
   // 15.4 S-15 '눌러 쓰는 눈금' s = 2 + 0.08a. 켜 두었다: 지금의 sim 에서 동네 경기의 슛이 영웅 경기(7.4)의 59% (끔, 4.4) → 70% (켬, 5.2), 한 판 골 0.7 → 1.1
   // (tools/career/measure_matches.mjs --n 112 --from 20 --ai normal,easy --soft 0|1, 2026-12-21). sim 이 바뀌면 다시 잰다.
   scale: { soft: true, softBase: 2, softMul: 0.08 },
-  soon: ['footR', 'footL', 'stamina', 'heading'],       // CA1 에서 다 들어가지 않는 능력치 ('곧 반영' 꼬리표, 4.2)
+  soon: ['footR', 'footL', 'stamina', 'heading'],       // CA1 에서 다 들어가지 않는 능력치 ('곧 반영' 꼬리표, 4.2). 화면에서는 맨 뒤에 놓는다
+  locked: ['footR', 'footL'],                   // 경기에 아직 하나도 쓰이지 않아 포인트를 줄 수 없는 능력치. S-4 가 들어오면(CA2) 비운다
 
   xp: {                                         // 4.3
     maxLv: 60, need: [45, 7.5, 0.02],
@@ -114,6 +115,12 @@ export const CB = {
       FW: { ga: 11, p: 1 / 3, st: 1, cl: 2 }, MF: { ga: 11, p: 1 / 3, st: 1.5 },
       DF: { st: 9, kd: 5, ga: 10, conc: 3 }, GK: { sv: 4.5, conc: 6, cl: 3 },
     },
+    // 단계마다의 보정: tune[단계][포지션] = [평점 바탕에 더하기, 기여에 곱하기]. 위의 계수는 영웅 경기의 기록으로 맞춘 것이라 능력치가 낮은 동네 · 권역에서는 포지션 넷이 고르지 않다.
+    // 값은 tools/career/real_sim.mjs --merge … --fit 이 알려 준다. sim 이 바뀌면 다시 잰다(HOOKUP.md '다시 재기'). 적지 않은 단계는 [0, 1]
+    tune: [
+      { FW: [0.6, 2.1], MF: [0.6, 2.0], DF: [0.6, 1.35], GK: [-0.7, 0.86] },
+      { FW: [0.42, 2.0], MF: [0.6, 1.9], DF: [0.5, 1.4], GK: [-0.65, 0.87] },
+    ],
   },
   pop: {                                        // 6.1
     contrib: 0.06, mvp: 1.0, win: 0.3, special: 0.3, mission: 0.5, over: 0.25, max: 100,
@@ -124,7 +131,7 @@ export const CB = {
     up: 38, skip: 66, same: 30, relief: 5, floor: 23, showFrom: 3, noSkipAbroad: [4, 5],
   },
   pay: {                                        // 6.4
-    win: 0.5, draw: 0.2, contrib: 0.005, contribMax: 0.10, mvp: 0.25, mission: 0.5,
+    win: 0.5, draw: 0.2, contrib: 0.005, contribMax: 0.10, mvp: 0.25, mission: 0.5, hard: 2,       // hard = '도전' 미션의 코인 배수
     sign: 4, rank: [8, 4, 2], loyal: 0.10, loyalMax: 2, topHalf: 0.10, feeMul: 40,
   },
   quick: {                                      // 5.3
@@ -154,6 +161,9 @@ export const CB = {
   clock: { play: 1.45, extra: 75 },             // 한 판에 걸리는 시간 어림 = 반 길이 × 2 × play + extra 초 (5.2)
   crowd: { pull: 0.6, wobble: 0.4, rival: 0.1 },            // 예상 관중: 상대 순위(pull)와 시드(wobble)로 단계 범위 안에서 고른다
   venue: { pitch: 'dirt' },                     // CA1 은 늘 지금의 흙 구장 (경기장 등급은 CA4)
+
+  // 15.4 의 문(G6 · G7 · G8)과 미션 달성률의 범위. tools/career/real_sim.mjs --gate 가 진짜 시뮬레이션에서 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판에 두 팀을 더한 값, 나머지는 %
+  gates: { min: 112, goals: [2, 5], draw: 35, onTarget: 70, win: [55, 75], diff: 2, spread: 0.15, mission: [20, 85] },
 };
 
 export default CB;

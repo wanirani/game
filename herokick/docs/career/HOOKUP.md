@@ -4,11 +4,25 @@
 
 토막의 꼴: `### <이름> \`<파일>\` <자리>` 아래에 까닭과 시험, 그리고 `지금` · `바꿈` 코드 한 쌍. `node tools/career/hookup_check.mjs` 가 '지금' 의 글이 그 파일에 꼭 한 번 나오는지 본다.
 
-넣는 차례: S-1 → S-14 → 화면 파일(`src/ui/screens/career.js`) → M.
+넣는 차례: S-1 → S-14 → S0-01 → M → I → V → U. 새 파일은 모두 있으므로 아래 '한 번에 넣기' 로 한꺼번에 넣어도 된다.
+
+## 한 번에 넣기 (경기 작업 PLAY3 이 들어온 뒤)
+
+모든 명령은 `herokick/` 에서 돌린다.
+
+1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
+2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 97 · 어긋남 0`.
+4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
+5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
+6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
+7. **문을 연다.** M 의 메뉴 줄이 들어간 순간부터 사람이 도전 모드를 볼 수 있다. G6 · G7 이 통과하지 않으면 M-05(메뉴 줄)만 빼 두고 나머지를 넣는다. `?screen=career` 로는 열린다.
+
+2026-12-22 에 PLAY3 앞의 소스를 복사한 나무에서 1–5 를 그대로 해 보았다. 값은 S-1 절과 '다시 재기' 에 있다.
 
 ## M. 규칙을 메뉴와 경기 흐름에 잇기
 
-담당: ui. 규칙(`src/career/**`)과 데이터(`src/data/career/**`)는 이미 있다. 이 절의 토막은 `src/ui/screens/career.js`(`runCareer` · `afterCareer` 를 내보내는 모듈)가 생긴 **뒤에** S-1 과 함께 넣는다. 그 파일이 없을 때 넣으면 `check.mjs` 의 `resolve` 가 막는다. S-1 이 없으면 경기가 열리지 않는다.
+담당: ui. 규칙(`src/career/**`), 데이터(`src/data/career/**`), 화면(`src/ui/screens/career.js` 가 `runCareer` · `afterCareer` 를 내보낸다)은 이미 있다. 이 절의 토막은 S-1 과 함께 넣는다. S-1 이 없으면 경기가 열리지 않는다.
 
 토막 확인과 넣기는 S-1 절과 같다: `node tools/career/hookup_check.mjs --only M`, `node tools/career/hookup_check.mjs --root . --only M --apply`.
 
@@ -22,7 +36,7 @@
 | 타이틀 길 증가 | `node tools/check.mjs` | FAIL 0. 이 절의 몫은 538바이트다(2026-12-21 사본에서 잼) |
 | 메뉴 → 도전 모드 → 경기 → 기권 → 결과가 규칙에 들어간다 | Playwright: 메뉴에서 도전 모드, 경기에서 Esc, 기권하기 | `season.results[0] === 'L0-3'` |
 
-2026-12-21 에 사본에서 S-1 과 이 절의 토막 10개를 넣고, 최소한의 `career.js`(만들기 없이 바로 킥오프하고 `afterCareer` 에서 규칙을 부르는 30줄)로 위의 마지막 줄까지 통과했다. 콘솔 오류 0. 진짜 화면으로는 아직 해 보지 않았다.
+마지막 줄은 `node tools/career/hooked_proof.mjs --root <폴더>` 가 진짜 화면으로 한다. 2026-12-22 에 토막을 모두 넣은 사본에서 통과했다.
 
 ### M-01 `src/ui/flow.js` `LAZY`
 
@@ -175,13 +189,14 @@ body: t(ctx.match.cfg.mode === 'career' ? 'pause.forfeitBodyCareer' : 'pause.for
 | 때 | 부르는 것 | 돌려받는 것 |
 |---|---|---|
 | 글자 등록 (한 번) | `addText(TEXT_CAREER)` | 열쇠는 모두 `career.` 으로 시작한다 |
-| 저장 문서를 읽은 뒤 | `migrate(doc)` | `{ ok, doc, code }`. `ok` 가 거짓이면 그 칸을 열지 않는다 |
+| 저장 문서를 읽은 뒤 | `migrate(doc)` | `{ ok, doc, code, fixed }`. `ok` 가 거짓이면 그 칸을 열지 않는다. 훈련 종목 · 이번 미션 · 기사 칸만 이상하면 처음 값으로 고치고 `fixed` 에 이름을 적는다 |
 | 만들기: 초안 | `defaultDraft()` `presetIds()` `presetDraft(id)` `randomDraft(seed)` `suggestName(nation, seed)` | 초안 `{ nation, name, nameEn, no, role, foot, h, w, look, pts }` |
 | 만들기: 능력치 단계 | `attrSources(draft)` `startAttrs(draft)` `roomFor(start, i)` `checkPoints(draft)` `recommendPoints(draft)` | 줄마다 값과 까닭(포지션 · 키 · 몸무게), 남은 포인트 |
 | 만들기: 확인 | `checkDraft(draft)` | `{ ok, errors: [{ step, code }] }`. `code` 의 글은 `career.name.err.<code>`. `real` 은 한 번 알리고 그대로 쓸 수 있다(`soft`) |
 | 만들기: 끝 | `createCareer(draft, seed)` → 구단을 고르면 `joinClub(state, clubId)` | `{ state, sign, article }`. `sign` 은 서명 화면, `article` 은 `renderArticle(article)` 로 그린다 |
 | 허브 | `preview(state)` `standings(state)` `calendar(state)` `leaders(state, 'g')` `scheduleOf` | 시즌이 끝났으면 `preview` 는 `null` 이고 `state.season.end` 가 있다 |
 | 미션 · 난이도 | `setMission(state, i)` `setOption(state, key, value)` | 새 `state` |
+| 이름과 등 번호 | `nameOpen(state)` `setName(state, name, nameEn)` `setNumber(state, no)` `takenNumbers(state)` | 이름은 시즌과 시즌 사이(마지막 경기 뒤부터 다음 시즌 첫 경기 앞까지), 등 번호는 언제든. 닫혀 있으면 `code: 'closed'` |
 | 성장 | `recommendAp` `spendAp(state, list)` `resetAp` `setDrill(state, id)` `buyTraining` `buyBoots(state, color)` | `{ ok, code, cost, state }`. 코인이 모자라면 `code: 'poor'` |
 | 킥오프 | `kickoff(state, { ...matchPrefs(settings), device, ball, controlScheme })` | `{ state, intent }`. 새 `state` 를 `store.write(id, state, { kickoff: true })` 로 쓴 뒤 `intent` 를 돌려준다. `tries` 가 올라 있으므로 창을 닫았다 열면 다른 시드로 다시 한다 |
 | 경기 뒤 | `applySummary(state, summary, intent.context.career)` | `{ ok, state, report }`. 같은 경기를 두 번 넣으면 `ok: false` 이고 아무것도 바뀌지 않는다 |
@@ -192,18 +207,59 @@ body: t(ctx.match.cfg.mode === 'career' ? 'pause.forfeitBodyCareer' : 'pause.for
 
 경기의 `config.options.mySlot` 과 `lockSlot`(S-11)은 CA2 의 일이다. 그때까지 `kickoff` 는 넣지 않는다. S-11 이 들어오면 `kickoff(state, { …, withSlot: true })` 로 켠다.
 
-### 지금의 sim 에서 잰 것 (이은 뒤 다시 잴 것)
+### 미션과 화면이 읽는 값
 
-사람 대신 AI 가 내 팀을 몰고 상대는 동네의 `easy` 다. 경기 작업(PLAY3)이 들어오면 숫자가 달라지므로 그때 같은 명령으로 다시 잰다.
+`preview(state).missions[i]` 는 `{ id, key, n, hard, reward: { xp, coin } }` 다. 상은 미션마다 다르다('도전' 은 코인이 `CB.pay.hard` 배). 전의 `preview().reward` 는 없앴다.
 
-| 무엇 | 명령 | 2026-12-21 의 값 | 바라는 값 |
+`CB.soon` 은 경기에 아직 다 들어가지 않는 능력치, `CB.locked` 는 그 가운데 전혀 들어가지 않아 포인트를 못 넣게 막은 것(오른발 · 왼발)이다. **CA2 에서 S-4(두 발)가 들어오면 `CB.locked` 를 비우고**, 헤딩 · 지구력까지 들어오면 `CB.soon` 도 비운다. 화면은 따로 고칠 것이 없다.
+
+## 다시 재기
+
+동네 리그가 재미있는 세기인지는 결과 모델이 아니라 진짜 시뮬레이션으로 잰다. 사람 대신 AI(`normal`)가 내 팀을 몰고, 규칙은 게임과 같은 코드다. **PLAY3 이 들어온 뒤 한 번, 이 문서의 토막을 넣은 뒤 한 번** 잰다(두 번째는 해시가 같으면 첫 번째의 기록을 다시 합치기만 해도 된다).
+
+```
+D=/tmp/career_tape; mkdir -p $D
+for r in FW MF DF GK; do nice -n 10 node tools/career/real_sim.mjs --role $r --careers 24 --tier 0 --out $D/t0.$r.jsonl; done    # 네 포지션 672판, 차례로 5분쯤
+for r in FW MF DF GK; do nice -n 10 node tools/career/real_sim.mjs --role $r --careers 16 --tier 1 --out $D/t1.$r.jsonl; done    # 448판, 3분쯤
+node tools/career/real_sim.mjs --merge $D/t0.*.jsonl $D/t1.*.jsonl --fit --gate-now     # 문을 보고, rate.tune 과 미션 횟수의 추천 값을 본다
+#   career_balance.js 의 rate.tune · missions.js 의 n 을 고치고 위 줄을 다시 돌린다. 경기를 다시 뛰지 않는다
+node tools/career/real_sim.mjs --merge $D/t0.*.jsonl $D/t1.*.jsonl --save               # 마지막에 한 번: tools/career/measured.json
+node tools/career/real_sim.mjs --gate; node tools/career/econ_sim.mjs; node tools/career/career_bot.mjs
+```
+
+순서가 중요하다. 먼저 골과 승률(G6 · G7)을 맞추고, 그다음에 `--fit` 으로 포지션 사이(G8)와 미션을 맞춘다. 골이 늘면 기록이 모두 달라지기 때문이다. `measured.json` 에는 잰 sim 과 숫자의 지문이 들어 있고, 하나라도 바뀌면 `--gate` 가 실패한다.
+
+**지금의 값** (2026-12-22, PLAY3 이 들어오기 **앞의** sim, 동네 672판 · 권역 448판. 02:24 부터 `src/sim` 이 바뀌기 시작했으므로 이 값은 이미 낡았다)
+
+| 문 | 바라는 값 | 동네 | 권역 | |
+|---|---|---|---|---|
+| G6 한 판 골(두 팀 합, 60초 반) | 2–5 | 0.91 | 1.00 | 실패 |
+| G6 무승부 | 35% 이하 | 41.5% | 45.1% | 실패 |
+| G6 유효 슛 | 70% 이상 | 82.4% | 83.5% | 통과 |
+| G7 승률 | 55–75% | 44.5% | (동네만 본다) | 실패 |
+| G7 평균 골 차 | 2 이하 | 0.7 | 0.7 | 통과 |
+| G8 시즌 평판의 포지션 차 | 15% 이하 | 7% | 6% | 통과 |
+| G8 인기도 · 경험치의 포지션 차 | 15% 이하 | 6% · 1% | 6% · 2% | 통과 |
+| 미션 달성률 | 20–85% | 29.8–70.2% | 30.4–65.2% | 통과 |
+| 첫 시즌 뒤 위에서 온 제안(24명 가운데) | | FW 20 · MF 22 · DF 20 · GK 21 | | |
+
+G8 은 `rate.tune` 을 **이 기록에 맞춘 뒤** 같은 기록으로 센 값이다. 새 시드로 재면 표본 오차만큼 벌어진다(포지션마다 112판이면 평판의 차가 20%대까지 나온 적이 있다). 다시 잴 때 포지션마다 160판 이상을 쓴다.
+
+**무엇을 돌리면 얼마나 움직이는가** (같은 sim, `--set` 으로 하나씩, 56–224판. 표본이 작으니 방향만 본다)
+
+| 돌린 것 | 승 · 무 · 패 | 골 | 0 대 0 |
 |---|---|---|---|
-| 동네 경기의 승 · 무 · 패 | `measure_matches.mjs --n 112 --from 20 --ai normal,easy` | 43 · 40 · 17% | 승 55–75% |
-| 한 판 골 | 같음 | 0.73 대 0.34 | 두 팀 합 2골 안팎(6장의 표가 잡은 값) |
-| 한 판 슛 (영웅 경기의 몇 %) | 같음, 영웅은 `--heroes` | 5.2 대 7.4 (70%) | 70% 이상. 지금은 문턱에 걸려 있다 |
-| 포지션마다 시즌 평판의 차 | 네 포지션을 `--json` 으로 모아 `econ_sim.mjs --part a --base <파일>` | 보통 47%, 잘함 22% | 15% 이하 |
+| 그대로 | 43 · 43 · 13 | 0.63 대 0.22 | 40% |
+| 상대 선수의 OVR 을 8 낮춤 | 52 · 46 · 2 | 0.77 대 0.09 | 41% |
+| 12 낮춤 | 49 · 42 · 9 | 0.72 대 0.18 | 38% |
+| 20 낮춤, 골키퍼 바닥 10 | 52 · 42 · 7 | 0.78 대 0.17 | 34% |
+| 골키퍼 바닥 35 → 5 | 45 · 50 · 5 | 0.61 대 0.16 | 41% |
+| 능력치를 막대로 바꾸는 식을 곧게(`scale.soft=false`) | 48 · 41 · 11 | 0.79 대 0.18 | 36% |
+| 상대 AI `normal` | 23 · 55 · 21 | 0.36 대 0.34 | 45% |
+| 반 길이 90초(`tiers.0.half=90`) | 54 · 38 · 9 | 60초로 고쳐 0.75 대 0.20 | 27% |
+| 반 길이 90초 + 상대 OVR 8 낮춤 | 57 · 27 · 16 | 60초로 고쳐 0.80 대 0.26 | 16% |
 
-골이 적으면 `ratingOf` 에서 골키퍼가 앞서고(실점이 적다) 공격수가 뒤진다. 고칠 곳은 `career_balance.js` 의 `rate` 와 `quick` 이고, 식은 그대로 둔다.
+읽는 법: 도전 모드의 숫자만으로는 한 판 골이 1골 안팎에서 움직이지 않는다. 능력치가 낮은 선수끼리는 슛 자체가 적기 때문이다(한 판 3.05 대 1.74). 그래서 PLAY3 이 슛과 득점을 늘린 뒤에 다시 재고, 그래도 모자라면 이 표에서 가장 잘 듣는 **반 길이 90초**부터 쓴다. 승 · 무는 그것만으로 문에 든다. 다만 한 판이 1분 길어지므로 소유자에게 먼저 묻는다.
 
 ## S-0. 저장소를 게임에 잇기
 
@@ -236,18 +292,20 @@ body: t(ctx.match.cfg.mode === 'career' ? 'pause.forfeitBodyCareer' : 'pause.for
 
 ### 도전 모드의 화면이 저장소를 쓰는 법
 
-화면(`src/ui/screens/career.js`)과 설정의 '저장' 탭은 아직 없다. 만들 때 아래를 따른다.
+화면(`src/ui/career.js`)과 설정의 '저장' 탭(`src/ui/screens/career_save.js`)은 이미 이렇게 쓴다. 뒤에 화면을 더할 때도 아래를 따른다.
 
 ```js 예
 const { store } = await gameStore(ui.ctx);
-store.slots();                                         // 저장 칸 셋의 요약 { 1: {…}|null, 2: …, 3: … }. 문서를 읽지 않고 칸 화면을 그린다
+const seen = await store.survey();                     // 저장 칸 셋을 문서에서 직접 본다 { 1: { sum, doc, err }, … }. 칸 화면은 이것으로 그린다
+store.slots();                                         // profile 에 적힌 요약만 { 1: {…}|null, … }. 빠르지만 profile 이 깨지면 비어 보인다
 const got = await store.read('career.1');              // 읽은 뒤에만 쓸 수 있다
 const w = await store.write('career.1', state);        // 결과 계산 → 쓰기 → 화면. w.ok 가 거짓이면 아래 표의 대화 상자
 await store.write('career.1', state, { kickoff: true });   // 경기 의도를 돌려주기 바로 전
-await store.writeSeason('career.1', state);            // 시즌을 넘길 때: '.bak' 을 먼저 쓴다
+await store.writeSeason('career.1', state);            // 첫 서명 · 세 경기마다 · 시즌을 넘길 때: '.bak' 을 먼저 쓴다
 ```
 
 - `rev` · `updatedAt` · `sum` 은 저장소가 넣는다. `state` 를 고치지 않는다.
+- **칸이 비었는지는 `survey()` 로만 정한다.** 문서가 있는데 `profile` 이 없거나 깨진 때 빈 칸으로 보이면 새 선수가 옛 선수를 덮는다. `gameStore` 는 깨진 `profile` 을 만나면 남은 문서로 다시 짓는다(`gameStore(ctx).linked.repaired`). 새로 만들기 앞에서도 `read(id)` 의 `doc` 이 있으면 덮지 않고 묻는다.
 - 칸 요약(`profile.slots`)은 `career.N` 을 쓰거나 읽을 때 저장소가 맞춘다. 화면은 `profile` 의 `slots` 를 쓰지 않는다.
 - 진행 문서를 경기 도중에 다시 읽지 않는다. 다른 탭이 쓴 것은 다음 `write` 가 알아낸다.
 - 오른쪽 위의 저장 표시는 `store.on('status', fn)` 이다. `saving` 은 디스크, `saved` 는 체크, `blocked` 와 `conflict` 는 남는 빨간 표시다. 두 번째 인자에 `docId` 와 `err` 가 온다.
@@ -259,11 +317,11 @@ await store.writeSeason('career.1', state);            // 시즌을 넘길 때: 
 | `space` | 저장 공간 부족 | 이 기기에 저장할 자리가 없습니다. 코드로 내보내 두면 이어서 할 수 있습니다. | 코드로 내보내기 / 다시 시도 |
 | `choose` | 이 기기의 저장이 더 앞섬 | 이 기기에 더 최근 기록이 있습니다. 어느 쪽으로 이어 할까요? | 이 기기 → `resolve(id, 'mine')` / 서버 → `resolve(id, 'theirs')` |
 | `conflict` | 그 사이 다른 곳에서 씀 | 다른 기기에서도 이 선수를 키웠습니다. 어느 쪽으로 이어 할까요? | 같음. 두 요약은 답의 `mine` · `theirs` 다 |
-| `broken` `migrate` | 살릴 수 없음 | 이 칸의 저장이 깨져 열 수 없습니다. | 코드로 들여오기 / 칸 비우기 → `remove(id)`(한 번 더 묻는다) |
+| `broken` `migrate` | 살릴 수 없음 | 이 칸의 저장이 깨져 열 수 없습니다. | 코드로 가져오기 → `takeIn(ui, store, n)`(`career_save.js`) / 칸 비우기 → `remove(id)`(한 번 더 묻는다) / 나중에 |
 | `newer` | 게임보다 새 문서 | 더 새로운 게임에서 저장한 기록입니다. 게임을 새로 고치면 열 수 있습니다. | 확인. 이때 `ok` 는 참이고 문서도 오지만 쓰기는 거절된다 |
 | `nolocal` | 이 기기의 저장소가 없음 | 이 기기에는 저장할 수 없습니다. | 코드로 내보내기 |
 
-`read` 의 답에 `recovered` 가 있으면 한 번 알린다. `'mirror'` 는 "저장이 깨져 있어 이 기기에 있던 사본으로 되살렸습니다.", `'bak'` 은 "저장이 깨져 있어 지난 시즌이 끝난 때로 되돌렸습니다." 이다. `unread` · `match` · `id` · `json` 은 화면의 잘못이니 사람에게 보이지 않고 콘솔에 남긴다.
+`read` 의 답에 `recovered` 가 있으면 한 번 알린다. `'mirror'` 는 "저장이 깨져 있어 이 기기에 있던 사본으로 되살렸습니다.", `'bak'` 은 "저장이 깨져 있어 남겨 둔 사본으로 되돌렸습니다. 최근 몇 경기는 다시 뛰어야 합니다." 이다. `unread` · `match` · `id` · `json` 은 화면의 잘못이니 사람에게 보이지 않고 콘솔에 남긴다.
 
 설정의 '저장' 탭에는 네 가지를 둔다.
 
@@ -1446,7 +1504,7 @@ rec: { ...p.rec, spWins: match.core.spWins[p.id] },
 - `afterCareer` 는 결과를 저장한 다음에 화면을 띄운다. 경기 장면은 요약을 넘기기만 한다.
 - `summary` 는 `mode: 'career'` 의 `summarize()` 값이고, S-14 의 `goals` 와 선수의 `spWins` 가 있으면 쓴다. 없어도 돈다(골 넣은 시간만 빠진다).
 - 다시 하기는 없다. M-09 · M-10 이 일시정지의 줄과 기권 글을 바꾼다.
-- 결정 횟수: 경기 뒤 → 다음 킥오프 2번, 시즌 끝 → 새 시즌 킥오프 2번. `flow_proof.mjs` 가 센다. VS 화면은 없다: 컵과 마찬가지로 Intent 가 나가면 바로 로딩 화면과 입장 연출이다.
+- 결정 횟수: 경기 뒤 → 다음 킥오프 2번, 시즌 끝 → 새 시즌 킥오프 2번. `flow_proof.mjs` 가 센다. 다만 첫 레벨이 오른 경기와, 쓰지 않은 포인트가 8개를 넘긴 채 또 오른 경기에서는 초점이 '포인트 쓰기' 에 있다(설계 2.6 과 다른 점. 포인트를 나누는 것이 이 모드의 핵심이라 그냥 지나치지 않게 했다). 다음 경기 단추는 바로 옆이고 자동으로 쓰기를 켜면 나오지 않는다. VS 화면은 없다: 컵과 마찬가지로 Intent 가 나가면 바로 로딩 화면과 입장 연출이다.
 
 **증명**
 
@@ -1556,6 +1614,17 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 - **3D 초상** `src/gfx/portrait.js`(CA1): 생기면 `career_art.js` 의 `bust()` 안을 `<img>` 로 바꾼다. 부르는 쪽은 모두 `bust(look, kitOf(club), { build })` 꼴이고 크기는 CSS 가 정한다(그림 비율 200:220, 가슴 위). HUD 는 `clubArt.warm` 이 굽는 그림을 3D 초상으로 바꾸면 된다.
 - **컷인 · 전광판 · 격돌 막대의 얼굴**: S-1 이 정한 대로 실루엣과 이름 첫 글자다. 3D 초상이 생길 때 함께 바꾼다.
 - **결과 화면**: 도전 모드는 `result` 대신 자기 기록 화면(`career_post`)을 띄운다. 결과 박자(`resultfx`)와 골 다시 보기는 경기 장면의 것이라 그대로 나온다.
+
+### 첫 조각에서 하지 않은 것
+
+| 무엇 | 설계 | 언제 |
+|---|---|---|
+| 시즌 끝의 포지션 바꾸기 | 3.1 · 4.7 | CA2. 규칙 함수도 화면도 없다. 지금 화면의 글은 이것을 약속하지 않는다 |
+| 몸 다시 정하기 | 4.2 | CA2 |
+| 발 · 헤딩 · 지구력이 경기에 다 들어가기 | 4.2 의 B | CA2. 발은 포인트를 받지 않고, 헤딩 · 지구력은 '조금만 반영' 이라고 적혀 있다 |
+| 내 선수 고정 | S-11 | CA2 |
+| 권역 리그 위의 무대 | 5장 | CA4. 권역의 시즌 끝에는 "지금 열린 무대의 끝까지 왔습니다" 가 나온다 |
+| 일반 선수의 3D 얼굴과 등 번호 | 8장 | 위의 `buildGeneric` |
 
 ## V. 설정의 '저장' 탭
 

@@ -14,7 +14,7 @@ import {
   PHASES, STATES, SLOTS, KINDS, ARCHETYPES, ELEMENTS, LAUNCHES, GUARDS, IMPACTS, CAMERAS, ATK_STYLES, EVENTS,
   HAZARD_TYPES, HAZARD_PASSIVE, HAZARD_STAGES, BALL_MODES, SHOT_KINDS, SP_STAGES, PROMPT_GRADES, CLASH_STAGES,
   CLASH_RESULTS, CINE_KINDS, SPECIAL_PHASES, HINT_A, HINT_B, HINT_C, HINT_S, BUILDS, STATE_SUBS, STATES_NO_ACT,
-  GK_ONLY_STATES, DIFFICULTIES,
+  GK_ONLY_STATES, DIFFICULTIES, TACKLE_HOW, DENY_REASONS, SPECIAL_RESULTS, FLIGHT_PHASES, RECV_ASSISTS, FLIGHT_SLOWS,
 } from '../src/data/enums.js';
 
 // ── 형 (작은 말) ───────────────────────────────────────────────────────────────
@@ -114,8 +114,9 @@ const EVENT_SPEC = {
   swing: `by:pid+ kind:e:${en(SWING_KINDS)} chain:int+ counter:bool ${XYZ} dx:num dz:num`,
   hit: `attacker:pid victim:pid+ source:e:${en(HIT_SOURCES)} kind:str? cls:cls ${XYZ} dx:num dz:num poise:num poiseLeft:num launched:bool down:bool counter:bool air:bool back:bool combo:int+ hadBall:bool specialId:str? element:str?`,
   whiff: `by:pid+ kind:str ${XYZ}`,
-  tackle: 'by:pid+ result:e:clean|ball|player|whiff victim:pid x:num z:num',
-  steal: `by:pid+ from:pid how:e:poke|contest|slide|counter|intercept|special|gk ${XYZ} cls:cls`,
+  // PLAY3 2.3: how = 무엇으로 땄는가, deliberate = 사람이 단추를 누른 태클(AI 의 aiWin 도 true), ang = 공 가진 선수의 몸 방향에서 들어온 쪽까지의 각 θ (rad, 0 = 정면)
+  tackle: `by:pid+ result:e:clean|ball|player|whiff victim:pid x:num z:num how:e:${en(TACKLE_HOW)}? deliberate:bool? ang:num?`,
+  steal: `by:pid+ from:pid how:e:poke|contest|slide|strike|barge|counter|intercept|special|gk ${XYZ} cls:cls deliberate:bool?`,
   dodge: 'by:pid+ kind:e:roll|spin|tech dx:num dz:num x:num z:num',
   perfectDodge: `by:pid+ against:pid source:str ${XYZ} ticks:num+ cls:cls`,
   combo: 'by:pid+ victim:pid+ count:int+',
@@ -127,10 +128,10 @@ const EVENT_SPEC = {
   // 9.6 기력 · 필살기 · 개체
   gauge: 'player:pid+ team:team ki:num+ delta:num reason:str bar:int+ spent:bool',
   special: `phase:e:${en(SPECIAL_PHASES)} id:str by:pid+ team:team kind:e:${en(KINDS)} archetype:str element:e:${en(ELEMENTS)} ultimate:bool summon:str? launch:e:${en(LAUNCHES)}? guard:e:${en(GUARDS)}? impact:e:${en(IMPACTS)}? camera:e:${en(CAMERAS)}?`,
-  specialDenied: `by:pid+ kind:e:${en(KINDS)}? reason:e:ki|state|zone|busy|none|kickoff`,
+  specialDenied: `by:pid+ kind:e:${en(KINDS)}? reason:e:${en(DENY_REASONS)}`,
   summon: `by:pid+ specialId:str summon:str stage:e:appear|act|leave ${XYZ} yaw:num ent:int`,
   duel: 'atk:pid+ def:pid+ atkId:str defId:str winner:e:atk|def x:num z:num',
-  gkPrompt: `stage:e:show|press|expire team:team gk:pid+ kind:e:special|normal by:pid ideal:int grade:e:${en(PROMPT_GRADES)}?`,
+  gkPrompt: `stage:e:show|press|expire team:team gk:pid+ kind:e:special|normal by:pid ideal:int grade:e:${en(PROMPT_GRADES)}? lock:bool?`,
   clash: `stage:e:start|result shooter:pid+ gk:pid+ shotId:str saveId:str? struggle:bool len:int+ result:e:${en(CLASH_RESULTS)}? delta:num? mash:pair? ${XYZ} cls:cls`,
   clashMash: 'side:e:atk|def count:int+ bar:num',
   entSpawn: `ent:int+ type:str owner:pid team:team specialId:str? element:str? summon:str? ${XYZ} yaw:num`,
@@ -149,12 +150,16 @@ const EVENT_SPEC = {
   nearMiss: `by:pid+ part:e:wide|over dist:num+ ${XYZ} cls:cls`,
   oneTwo: 'a:pid+ b:pid+ x:num z:num',
   beat: 'by:pid+ victim:pid+ how:str',
+  // PLAY3 4.2
+  specialResult: `by:pid+ team:team kind:e:${en(KINDS)} id:str archetype:str element:e:${en(ELEMENTS)} ok:bool result:e:${en(SPECIAL_RESULTS)} victim:pid ${XYZ}`,
+  flight: `phase:e:${en(FLIGHT_PHASES)} by:pid+ id:str archetype:str element:e:${en(ELEMENTS)} ultimate:bool ${XYZ} tx:num ty:num tz:num scale:num`,
+  crossAim: 'by:pid+ to:pid x:num z:num ticks:int+',
 };
 
 // special 의 phase 별로 덧붙는 칸 (9.6절의 둘째 표)
 const SPECIAL_PHASE_SPEC = {
   cutin: 'len:int+ first:bool order:int+ chainLen:int+',
-  windup: 'ticks:num+ slow:num+ tx:num ty:num tz:num',
+  windup: 'ticks:num+ slow:num+ tx:num ty:num tz:num radius:num? range:num?',
   release: `${XYZ} dx:num dz:num power:num cls:cls`,
   impact: `what:e:player|wall|ground|gk|ball victims:ints ${XYZ} powerLeft:num`,
   end: `reason:e:goal|catch|parry|blocked|dead|expired|done|duel|interrupted ${XYZ}`,
@@ -165,7 +170,12 @@ const OPTIONAL_FIELDS = {
   clash: new Set(['result', 'delta', 'cls', 'mash']),
   hazard: new Set(['cls']),
   hit: new Set(['cls']),
+  // PLAY3 4.2 의 선택 칸: 아는 자리에서만 붙인다
+  tackle: new Set(['how', 'deliberate', 'ang']),
+  steal: new Set(['deliberate']),
+  gkPrompt: new Set(['lock']),
 };
+const OPTIONAL_SPECIAL = { windup: new Set(['radius', 'range']) };   // 예고 모양을 그릴 크기 (m)
 
 const COMPILED = {};
 for (const [type, spec] of Object.entries(EVENT_SPEC)) COMPILED[type] = compileFields(spec);
@@ -274,7 +284,7 @@ export function checkEvent(ev, match) {
     }
   }
   checkFields(ev, COMPILED[ev.type], OPTIONAL_FIELDS[ev.type], out, label);
-  if (ev.type === 'special' && COMPILED_SP[ev.phase]) checkFields(ev, COMPILED_SP[ev.phase], null, out, `special{${ev.phase}}`);
+  if (ev.type === 'special' && COMPILED_SP[ev.phase]) checkFields(ev, COMPILED_SP[ev.phase], OPTIONAL_SPECIAL[ev.phase], out, `special{${ev.phase}}`);
   if (ev.type === 'clash') {
     if (ev.stage === 'start' && ((ev.result !== undefined && ev.result !== null) || (ev.delta !== undefined && ev.delta !== null))) {
       out.push('clash{start} 에 result · delta 가 있음 — 결과가 정해진 뒤(stage:\'result\')에만 싣는다');
@@ -300,6 +310,7 @@ function checkEventIds(ev, out) {
     case 'summon': add(dataId('special', ev.specialId, getSpecial)); add(dataId('summon', ev.summon, getSummon)); break;
     case 'duel': add(dataId('special', ev.atkId, getSpecial)); add(dataId('special', ev.defId, getSpecial)); break;
     case 'clash': add(dataId('special', ev.shotId, getSpecial)); add(dataId('special', ev.saveId, getSpecial)); break;
+    case 'specialResult': case 'flight': add(dataId('special', ev.id, getSpecial)); break;
     case 'entSpawn': add(dataId('special', ev.specialId, getSpecial)); add(dataId('summon', ev.summon, getSummon)); break;
     default: break;
   }
@@ -403,7 +414,7 @@ function checkTop(K, m) {
   }
 }
 
-function checkCfg(K, cfg) {
+function checkCfg(K, cfg, mock) {
   if (!K.obj('cfg', cfg)) return;
   for (const side of ['home', 'away']) {
     const t = cfg[side];
@@ -425,12 +436,17 @@ function checkCfg(K, cfg) {
   if (K.obj('cfg.options', cfg.options)) {
     K.num('cfg.options.kiSpeed', cfg.options.kiSpeed);
     K.oneOf('cfg.options.replay', cfg.options.replay, ['off', 'goal', 'goalSave']);
+    if (cfg.options.recvAssist !== undefined || !mock) K.oneOf('cfg.options.recvAssist', cfg.options.recvAssist, RECV_ASSISTS);
+    if (cfg.options.flightSlow !== undefined || !mock) K.oneOf('cfg.options.flightSlow', cfg.options.flightSlow, FLIGHT_SLOWS);
   }
   K.bool('cfg.headless', cfg.headless);
   K.bool('cfg.debug', cfg.debug);
 }
 
-function checkHint(K, path, h) {
+/** 그림 시험용 가짜 경기(src/dev/mockmatch.js)인가 — sim 이 만든 경기에만 core 가 있다. 가짜 경기는 PLAY3 의 새 칸을 아직 채우지 않아도 된다. */
+function isMock(m) { return !isObj(m.core); }
+
+function checkHint(K, path, h, mock) {
   if (!K.obj(path, h)) return;
   K.oneOf(`${path}.a`, h.a, HINT_A);
   K.oneOf(`${path}.b`, h.b, HINT_B);
@@ -439,6 +455,16 @@ function checkHint(K, path, h) {
   K.bool(`${path}.ult`, h.ult);
   K.bool(`${path}.sw`, h.sw);
   K.strOrNull(`${path}.sId`, h.sId);
+  // PLAY3 4.2
+  if (mock && h.passTo === undefined) return;
+  K.pid(`${path}.passTo`, h.passTo);
+  K.oneOf(`${path}.rv`, h.rv, [0, 1]);
+  K.oneOf(`${path}.tk`, h.tk, [0, 1, 2]);
+  if (h.tkBy !== null) K.oneOf(`${path}.tkBy`, h.tkBy, TACKLE_HOW);
+  if (h.tk !== 0 && h.tkBy === null) K.fail(`${path}.tkBy`, h.tkBy, 'tk 가 0 이 아니면 무엇이 닿는지 있어야 함');
+  K.bool(`${path}.dOk`, h.dOk);
+  if (h.dWhy !== null) K.oneOf(`${path}.dWhy`, h.dWhy, DENY_REASONS);
+  K.nums(path, h, ['rvX', 'rvZ', 'dCost', 'dDist', 'hd', 'hdLo', 'hdHi']);
 }
 
 function checkTeam(K, m, ti) {
@@ -460,7 +486,7 @@ function checkTeam(K, m, ti) {
   } else if (isInt(t.human)) {
     if (!(isInt(t.ctrl) && t.ctrl >= lo && t.ctrl < lo + 5)) K.fail(`${p}.ctrl`, t.ctrl, `사람 팀은 ${lo}…${lo + 4}`);
     else if (Array.isArray(m.players) && m.players[t.ctrl] && m.players[t.ctrl].isGK) K.fail(`${p}.ctrl`, t.ctrl, '골키퍼는 조종 선수가 되지 않는다');
-    if (t.hint !== null) checkHint(K, `${p}.hint`, t.hint);
+    if (t.hint !== null) checkHint(K, `${p}.hint`, t.hint, isMock(m));
   }
   K.numMin(`${p}.switchCd`, t.switchCd, 0);
   K.numMin(`${p}.autoSwitchCd`, t.autoSwitchCd, 0);
@@ -707,7 +733,10 @@ function checkEnts(K, m) {
     for (const k of ['specialId', 'element', 'summon']) K.strOrNull(`${p}.${k}`, e[k]);
     K.nums(p, e, ['x', 'y', 'z', 'px', 'py', 'pz', 'yaw']);
     for (const k of ['sx', 'sy', 'sz', 't', 'life']) K.numMin(`${p}.${k}`, e[k], 0);
-    K.obj(`${p}.data`, e.data);
+    if (K.obj(`${p}.data`, e.data) && e.type === 'wall') {
+      // PLAY3 2.8: 벽이 다가간 거리 adv 와 나아가는 방향 (ax, az)
+      for (const k of ['adv', 'ax', 'az']) if (e.data[k] !== undefined) K.num(`${p}.data.${k}`, e.data[k]);
+    }
   });
 }
 
@@ -779,6 +808,7 @@ function checkPromptClash(K, m) {
     K.int('prompt.pressed', pr.pressed, -1);
     if (pr.grade !== null) K.oneOf('prompt.grade', pr.grade, PROMPT_GRADES);
     K.bool('prompt.slow', pr.slow);
+    if (pr.lock !== undefined) K.bool('prompt.lock', pr.lock);   // 딱 맞는 순간을 고정함 (PLAY3 2.8)
   }
   const c = m.clash;
   if (c !== null && K.obj('clash', c)) {
@@ -844,7 +874,7 @@ export function checkMatch(match, opts = {}) {
   const out = [];
   if (!isObj(match)) return ['match 가 객체가 아님'];
   const K = makeChecker(out);
-  const steps = [checkTop, (k, m) => checkCfg(k, m.cfg), checkPlayers, checkBall, checkEnts, checkHazards, checkTime, checkPromptClash];
+  const steps = [checkTop, (k, m) => checkCfg(k, m.cfg, isMock(m)), checkPlayers, checkBall, checkEnts, checkHazards, checkTime, checkPromptClash];
   for (const fn of steps) {
     try { fn(K, match); } catch (e) { out.push(`검사 중 예외 (${fn.name || '단계'}): ${e && e.message}`); }
   }

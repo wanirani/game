@@ -2,6 +2,7 @@
 // tools/career/build_avoid.mjs — 실존 선수 이름 회피 목록을 해시(블룸 필터)로 바꾼다 (CAREER_SPEC 15.3).
 //   node tools/career/build_avoid.mjs <평문 목록 파일> [--dry]
 // 평문 목록은 저장소에 넣지 않는다. 한 줄에 한 사람: "한글 이름<TAB>로마자 표기(성 먼저, 없어도 됨)". '#' 줄은 건너뛴다.
+// '=' 로 시작하는 줄은 한 낱말로도 누구인지 아는 아주 유명한 외국 선수다: 탭으로 나눈 꼴을 적은 그대로 넣는다.
 // 쓰는 곳: src/data/career/avoid_hash.js (해시만. 이름은 되돌릴 수 없다). 게임과 같은 함수(names.js avoidForms · avoidSlots)를 쓴다.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,12 +16,11 @@ if (path.resolve(file).startsWith(ROOT + path.sep)) { console.error('the plain l
 if (!fs.existsSync(OUT)) fs.writeFileSync(OUT, 'export const AVOID = { m: 0, k: 0, n: 0, data: \'\' };\n');
 
 const N = await import(pathToFileURL(path.join(ROOT, 'src/career/names.js')).href);
-const { POOLS } = await import(pathToFileURL(path.join(ROOT, 'src/data/career/names.js')).href);
 
 export function readList(text) {
   const by = new Map();
   for (const line of text.split(/\r?\n/)) {
-    if (!line.trim() || line.startsWith('#')) continue;
+    if (!line.trim() || line.startsWith('#') || line.startsWith('=')) continue;
     const [ko, ...rest] = line.split('\t').map((s) => s.trim());
     const row = by.get(ko) || { ko, romans: [] };
     for (const r of rest) if (r && !row.romans.includes(r)) row.romans.push(r);
@@ -28,21 +28,15 @@ export function readList(text) {
   }
   return [...by.values()];
 }
+export const readSingles = (text) => text.split(/\r?\n/).filter((l) => l.startsWith('=')).flatMap((l) => l.slice(1).split('\t').map((s) => s.trim()).filter(Boolean));
 
-const people = readList(fs.readFileSync(file, 'utf8'));
-const pool = new Set((POOLS.ko.given.young + ' ' + POOLS.ko.given.senior).split(' '));
-const givenCount = new Map();
-for (const p of people) { const g = N.splitName(p.ko).given; givenCount.set(g, (givenCount.get(g) || 0) + 1); }
-
+const lines = fs.readFileSync(file, 'utf8');
+const people = readList(lines);
 const forms = new Set();
-let alone = 0;
-for (const p of people) {
-  const g = N.splitName(p.ko).given;
-  // 이름만으로도 넣는 것: 풀에 없고, 목록에서 한 사람뿐이고, 로마자 표기를 적어 둔 널리 알려진 사람
-  const distinct = g.length >= 2 && !pool.has(g) && givenCount.get(g) === 1 && p.romans.length > 0;
-  if (distinct) alone += 1;
-  for (const f of N.avoidForms(p.ko, p.romans, distinct)) forms.add(f);
-}
+// 한국 선수는 성과 이름을 다 쓴 꼴만 넣는다. 이름만(민재 · 강인 …) 막으면 흔한 이름 여섯에 하나가 걸린다
+for (const p of people) for (const f of N.avoidForms(p.ko, p.romans)) forms.add(f);
+const alone = readSingles(lines);
+for (const x of alone) forms.add(N.normalizeName(x));
 
 const FP = 0.001;                                     // 오탐 0.1%: 생성기가 이름마다 세 번 보므로 낮게
 const n = forms.size;
@@ -57,4 +51,4 @@ const text = `// src/data/career/avoid_hash.js — 실존 선수 이름 회피 �
 export const AVOID = { m: ${m}, k: ${k}, n: ${n}, data: '${data}' };
 `;
 if (!process.argv.includes('--dry')) fs.writeFileSync(OUT, text);
-console.log(`people ${people.length}, forms ${n}, given-only ${alone}, bits ${m}, k ${k}, file ${Buffer.byteLength(text)} bytes${process.argv.includes('--dry') ? ' (dry run)' : ''}`);
+console.log(`people ${people.length}, forms ${n}, one-word ${alone.length}, bits ${m}, k ${k}, file ${Buffer.byteLength(text)} bytes${process.argv.includes('--dry') ? ' (dry run)' : ''}`);

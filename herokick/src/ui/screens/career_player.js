@@ -1,13 +1,14 @@
 // src/ui/screens/career_player.js — '선수' 탭: 능력치와 포인트, 자동 훈련, 특별 훈련, 외형 (docs/CAREER_SPEC.md 14장). 담당 ui.
 // 포인트는 여기서 임시로 나누고 [이대로 올리기] 에서 한꺼번에 정한다. 문서를 바꾸는 것은 컨트롤러다.
-// params = { state, focus, onDrill(id): 훈련 종목은 화면을 닫지 않고 바로 저장한다 } → 'back' | 'tab.*' | { act: 'spend', pts } | { act: 'train' } | { act: 'reset' } | { act: 'look' }
+// params = { state, focus, onDrill(id): 훈련 종목은 화면을 닫지 않고 바로 저장한다 } → 'back' | 'tab.*' | { act: 'spend', pts } | { act: 'train' } | { act: 'reset' } | { act: 'look' } | { act: 'name' }
 
 import { t } from '../text.js';
 import { el, frame, plate, soft, hints, navKeys, button, cue, num, meter, statRow, paintClub, segments } from '../kitx.js';
 import { bust, kitOf, figure } from '../career_art.js';
 import { lookRows } from './career_create.js';
 import { CB } from '../../data/career/career_balance.js';
-import { ATTRS, buildOf, ovrOf } from '../../career/attrs.js';
+import { ATTRS, attrOrder, isLocked, buildOf, ovrOf } from '../../career/attrs.js';
+import { nameOpen } from '../../career/state.js';
 import { attrCap, recommendAp, canSpend, drills, trainPrice, resetCost, gaugeNeed } from '../../career/growth.js';
 import { getNation } from '../../data/career/nations.js';
 import { headOf, cardOf, xpOf, myClub, attrName } from '../career_view.js';
@@ -19,7 +20,7 @@ export default function careerPlayer(ui, { state: st, focus = null, onDrill = nu
   const can = m.ap > 0;
   const ref = {};
   return ui.screen({
-    name: 'career_player', cls: 'cr-scr cr-me', back: 'back', focusKey: focus || (can ? 'a.' + ATTRS[0] : 'drill'),
+    name: 'career_player', cls: 'cr-scr cr-me', back: 'back', focusKey: focus || (can ? 'a.' + ATTRS[attrOrder()[0]] : 'drill'),
     build(panel, kit) {
       frame(ui, kit, headOf(st, 'player'));
       const body = el('div', 'cr-me-body', panel);
@@ -54,21 +55,23 @@ export default function careerPlayer(ui, { state: st, focus = null, onDrill = nu
       const left = el('span', 'cr-pts-left', head);
       const note = el('span', 'cr-pts-note', head, t('career.attr.cap', { n: attrCap(m.lv) }));
       const grid = el('div', 'cr-pts', M);
-      const rows = ATTRS.map((a, i) => statRow(ui, kit, grid, {
-        key: 'a.' + a, label: attrName(a), value: m.attr[i], cap: attrCap(m.lv), max: 99, tag: CB.soon.includes(a) ? t('career.attr.soon') : null,
-        onFocus: () => { const g = m.gauge[i]; note.textContent = `${attrName(a)}: ${t('career.me.gauge', { a: Math.round(g), b: gaugeNeed(m.attr[i]) })}, ${t('career.attr.cap', { n: attrCap(m.lv) })}`; },
-        step: can ? (dir) => { add[i] += dir; if (add[i] < 0 || (dir > 0 && !canSpend(st, add))) { add[i] -= dir; return false; } paint(); return true; } : null,
-      }));
-      const mfoot = el('div', 'cr-me-foot', M);
-      if (can) {
-        ref.auto = soft(ui, mfoot, 'alt', t('career.me.auto'));
-        ref.ok = button(kit, mfoot, t('career.me.ok'), { key: 'spend', cls: 'cr-btn-go', onActivate: () => (spent() ? { act: 'spend', pts: [...add] } : undefined), sfx: 'ui_start' });
-      } else {
-        const free = m.freeReset;
-        const cost = resetCost(st);
-        const none = !m.apUsed.some((v) => v > 0);
-        button(kit, mfoot, free ? t('career.me.reset.free') : t('career.me.reset', { n: cost }), { key: 'reset', cls: 'cr-btn-small', disabled: none, value: { act: 'reset' } });
+      const rows = [];
+      for (const i of attrOrder()) {                          // 지금 경기에 쓰이는 능력치 먼저
+        const a = ATTRS[i];
+        rows[i] = statRow(ui, kit, grid, {
+          key: 'a.' + a, label: attrName(a), value: m.attr[i], cap: attrCap(m.lv), max: 99, locked: isLocked(i), tag: CB.soon.includes(a) ? t('career.attr.soon') : null,
+          onFocus: () => {
+            note.textContent = isLocked(i) ? t('career.attr.soon.note')
+              : `${attrName(a)}: ${t('career.me.gauge', { a: Math.round(m.gauge[i]), b: gaugeNeed(m.attr[i]) })}, ${CB.soon.includes(a) ? t('career.attr.part.note') : t('career.attr.cap', { n: attrCap(m.lv) })}`;
+          },
+          step: can ? (dir) => { add[i] += dir; if (add[i] < 0 || (dir > 0 && !canSpend(st, add))) { add[i] -= dir; return false; } paint(); return true; } : null,
+        });
       }
+      const mfoot = el('div', 'cr-me-foot', M);
+      if (can) ref.auto = soft(ui, mfoot, 'alt', t('career.me.auto'));
+      const used = m.apUsed.some((v) => v > 0);                // 남은 포인트가 있어도 늘 보인다: 시즌 첫 경기 전의 공짜 기회를 놓치지 않게
+      button(kit, mfoot, t('career.me.reset'), { key: 'reset', cls: 'cr-btn-small cr-btn-reset' + (used && m.freeReset ? ' cr-btn-free' : ''), note: used && m.freeReset ? t('career.me.reset.free') : t('career.me.reset.cost', { n: resetCost(st) }), disabled: !used, value: { act: 'reset' } });
+      if (can) ref.ok = button(kit, mfoot, t('career.me.ok'), { key: 'spend', cls: 'cr-btn-go', onActivate: () => (spent() ? { act: 'spend', pts: [...add] } : undefined), sfx: 'ui_start' });
       function paint() {
         left.textContent = '';
         el('span', null, left, t('career.make.leftWord'));
@@ -91,6 +94,7 @@ export default function careerPlayer(ui, { state: st, focus = null, onDrill = nu
       const poor = st.wallet.coin < price;
       button(kit, R, t('career.me.extra', { n: price }), { key: 'train', note: st.train.paid ? t('career.me.extra.done') : poor ? t('career.me.poor') : t('career.me.extra.note'), disabled: st.train.paid || poor, value: { act: 'train' }, sfx: 'ui_start' });
       button(kit, R, t('career.me.look'), { key: 'look', note: t('career.me.look.note'), value: { act: 'look' } });
+      button(kit, R, t('career.me.name'), { key: 'name', note: t(nameOpen(st) ? 'career.me.name.open' : 'career.me.name.no'), value: { act: 'name' } });
       navKeys(ui, kit, { alt: () => { if (!can) return; const r = recommendAp(st); r.forEach((v, i) => { add[i] = v; }); cue(ui, 'coin'); paint(); kit.focus(kitIndex(ui, 'spend')); } });
       hints(ui, kit, [...(can ? [['alt', t('career.me.auto')]] : []), [['prev', 'next'], t('career.hint.tab')]]);
     },

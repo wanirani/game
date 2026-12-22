@@ -1,0 +1,300 @@
+#!/usr/bin/env node
+// tools/career/real_sim.mjs — 도전 모드의 시즌을 진짜 시뮬레이션으로 뛰고 G6 · G7 · G8 과 미션 달성률을 잰다 (CAREER_SPEC 15.4 · 15.5). 담당 tools.
+//
+//   재기    node tools/career/real_sim.mjs --role FW [--careers 8] [--from 0] [--seasons 1] [--tier 0] [--drive normal] [--set tiers.0.half=60,…] --out a.jsonl
+//   모으기  node tools/career/real_sim.mjs --merge a.jsonl b.jsonl … [--save]        --save 는 tools/career/measured.json 에 쓴다.
+//           경기를 다시 뛰지 않고, 적어 둔 경기 요약을 지금의 규칙과 숫자에 다시 넣어 센다: rate · rep · missions 를 고친 효과가 바로 보인다
+//   맞추기  … --merge … --fit                                                         평점 바탕과 기여의 배수, 미션 횟수의 추천 값을 보인다
+//   문      node tools/career/real_sim.mjs --gate [--file measured.json]              범위를 벗어났거나, 잰 뒤에 sim · 데이터가 바뀌었으면 실패(1)
+//   다 하기 네 포지션을 따로 돌린다: HOOKUP.md 의 '다시 재기' 에 명령이 그대로 있다. 한 판에 0.5초쯤이다
+//
+// --drive 는 내 팀을 모는 AI 의 세기다. 사람을 재지는 못한다: 'normal' 을 "보통 실력인 사람" 의 대신으로 쓴다.
+// 선수 정의를 싣는 S-1 이 없어도 돈다: 자리만 잡아 둔 영웅 열 명의 능력치를 이 과정 안에서 판마다 바꿔 끼운다(파일은 고치지 않는다).
+// 규칙(kickoff · applySummary · spendAp · acceptOffer)은 게임과 같은 코드다.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
+const has = (name) => process.argv.includes('--' + name);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(arg('root', path.join(HERE, '../..')));
+const load = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
+const FILE = arg('file', path.join(HERE, 'measured.json'));
+const ROLES = ['FW', 'MF', 'DF', 'GK'];
+
+const { CB } = await load('src/data/career/career_balance.js');
+
+// ── 무엇을 쟀는가: 이 파일들이 바뀌면 잰 값은 낡은 것이다 ─────────────────────
+
+/** 경기를 정하는 파일들의 지문. sim 전체 · 경기 숫자 · 도전 모드의 숫자와 규칙 */
+function printOf() {
+  const h = crypto.createHash('sha1');
+  const out = {};
+  const walk = (dir) => fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []));
+  const sum = (files) => { const x = crypto.createHash('sha1'); for (const f of files) x.update(f).update(fs.readFileSync(path.join(ROOT, f))); return x.digest('hex').slice(0, 10); };
+  out.sim = sum([...walk('src/sim'), 'src/data/balance.js', 'src/data/pitches.js']);
+  out.career = sum(['src/data/career/career_balance.js', 'src/data/career/missions.js', 'src/career/attrs.js', 'src/career/gen.js', 'src/career/match.js', 'src/career/rating.js', 'src/career/missions.js']);
+  h.update(out.sim).update(out.career);
+  return { ...out, all: h.digest('hex').slice(0, 10) };
+}
+
+// ── 재기 ──────────────────────────────────────────────────────────────────────
+
+const PRESETS = { FW: ['striker', 'winger'], MF: ['passer', 'allround'], DF: ['stopper'], GK: ['keeper'] };
+
+for (const kv of String(arg('set', '')).split(',').filter(Boolean)) {            // 숫자를 바꿔 보며 고를 때: tiers.0.ai=normal
+  const [k, v] = kv.split('=');
+  const keys = k.split('.');
+  let o = CB;
+  for (const x of keys.slice(0, -1)) o = o[x];
+  o[keys[keys.length - 1]] = v === 'true' ? true : v === 'false' ? false : Number.isNaN(Number(v)) ? v : Number(v);
+}
+
+let DATA = null;
+async function ready() {
+  if (DATA) return DATA;
+  // 자리만 잡는 선수 열 명은 얼리지 않는다. 다른 것은 게임과 똑같이 얼린다
+  const freeze = Object.freeze;
+  Object.freeze = (o) => (o && o.__live ? o : freeze(o));
+  const roster = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/roster.json'), 'utf8').replace(/^\uFEFF/, ''));
+  const proto = roster.heroes[0];
+  for (let i = 0; i < 10; i++) roster.heroes.push({ ...proto, id: 'live_' + i, stats: { ...proto.stats, __live: 1 }, specials: {}, __live: 1 });
+  DATA = await load('src/data/index.js');
+  await DATA.loadData({ roster });
+  Object.freeze = freeze;
+  return DATA;
+}
+
+/** 한 포지션의 커리어들을 뛴다. tape 가 있으면 경기를 다시 뛰지 않고 그 요약을 쓴다 */
+async function play({ role, careers, seasons, drive, tier = 0, tape = null }) {
+  const data = await ready();
+  const hooked = typeof data.whoOf === 'function';
+  const sim = await load('src/sim/index.js');
+  const { playSeason } = await import('./bot.mjs');
+  const [S, T, M, GR, SE, G, R] = await Promise.all(['state', 'transfer', 'match', 'growth', 'season', 'gen', 'rng'].map((x) => load(`src/career/${x}.js`)));
+  const L = await load('src/data/career/leagues.js');
+  const clubs = L.clubsOf('kr_l6');
+  const out = [];
+
+  function run(cfg) {
+    let c = { ...cfg, humans: [], headless: true, difficulty: [drive, cfg.difficulty[1]] };
+    if (!hooked) {
+      const seat = (d, i) => {
+        const h = data.getHero('live_' + i);
+        Object.assign(h, { role: d.role, height: d.height, build: d.build, atkStyle: d.atkStyle });
+        Object.assign(h.stats, d.stats);
+        return h.id;
+      };
+      c = { ...c, mode: 'quick', home: { ...c.home, lineup: c.home.lineup.map(seat) }, away: { ...c.away, lineup: c.away.lineup.map((d, i) => seat(d, 5 + i)) } };
+    }
+    const m = sim.createMatch(c);
+    let guard = 0;
+    while (m.phase !== 'ended' && guard++ < 400000) sim.step(m, []);
+    return sim.summarize(m);
+  }
+
+  for (const k of careers) {
+    const d = S.presetDraft(PRESETS[role][k % PRESETS[role].length]);
+    d.name = '가온'; d.nameEn = 'GAON';
+    let s = T.joinClub(S.createCareer(d, `real.${role}.${k}`), clubs[k % clubs.length]).state;
+    for (let g = 0; tier > s.club.tier && g < 12; g++) {                       // 위 단계를 잴 때: 거기까지는 결과 모델 봇이 올려 준다
+      s = await playSeason(s, 'good', R.hashRng('real-climb', role, k, g), {});
+      s = T.acceptOffer(s, s.season.end.pick).state;
+    }
+    for (let n = 1; n <= seasons; n++) {
+      while (!SE.seasonOver(s)) {
+        const pre = M.preview(s);
+        const ko = M.kickoff(s);
+        const sum = tape ? tape.get(`${role}.${k}.${n}.${pre.round}`) : run(ko.intent.config);
+        if (!sum) throw new Error(`tape has no match ${role}.${k}.${n}.${pre.round}`);
+        const r = M.applySummary(ko.state, sum, ko.intent.context.career);
+        if (!r.ok) throw new Error('summary refused');
+        const P = r.report.pop;                                                  // 인기도는 단계의 배수와 상한 뒤의 깎기를 뺀 값으로 견준다
+        const TT = CB.tiers[s.club.tier];
+        const rec = sum.players[ko.intent.context.career.mySlot].rec;
+        out.push({
+          t: 'm', role, k, n, start: tier, r: pre.round, tier: s.club.tier, half: pre.half, ovr: pre.ovr, s: sum.score, sh: [sum.teams[0].shots, sum.teams[1].shots], on: sum.teams[0].onTarget + sum.teams[1].onTarget,
+          rec, sum: { score: sum.score, teams: sum.teams.map((t) => ({ shots: t.shots, onTarget: t.onTarget })), players: sum.players.map((p) => ({ id: p.id, team: p.team, rec: p.rec })) },
+          mis: r.report.mission.done, rate: r.report.rate, contrib: r.report.contrib, xp: r.report.xp.gain, pop: P.gain / (TT.g * (P.from >= TT.pcap ? CB.pop.over : 1)), coin: r.report.coin.total, lv: r.state.me.lv, myovr: Math.round(G.myDef(r.state).ovr),
+        });
+        s = r.state;
+        if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
+      }
+      const e = s.season.end;
+      out.push({ t: 's', role, k, n, start: tier, tier: s.club.tier, res: s.season.results, rank: e.rank, rep: e.rep, need: T.repNeed(s), pop: s.me.pop, popNeed: (CB.tiers[s.club.tier + 1] || {}).pneed, up: e.offers.some((o) => o.tier > s.club.tier), lv: s.me.lv, coin: s.wallet.coin });
+      if (n < seasons) s = T.acceptOffer(s, e.pick).state;
+    }
+  }
+  return out;
+}
+
+// ── 셈 ────────────────────────────────────────────────────────────────────────
+
+const { MATCH_MISSIONS } = await load('src/data/career/missions.js');
+const { judgeMission } = await load('src/career/missions.js');
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
+const f2 = (x) => Math.round(x * 100) / 100;
+const pct = (n, d) => (d ? Math.round((1000 * n) / d) / 10 : 0);
+
+function tally(rows) {
+  const ms = rows.filter((x) => x.t === 'm');
+  const ss = rows.filter((x) => x.t === 's');
+  const box = (list) => {
+    if (!list.length) return null;
+    const k = 60 / list[0].half;
+    const dif = list.map((m) => m.s[0] - m.s[1]);
+    return {
+      n: list.length, half: list[0].half, win: pct(dif.filter((x) => x > 0).length, list.length), draw: pct(dif.filter((x) => x === 0).length, list.length), loss: pct(dif.filter((x) => x < 0).length, list.length),
+      goals: [f2(mean(list.map((m) => m.s[0])) * k), f2(mean(list.map((m) => m.s[1])) * k)], shots: [f2(mean(list.map((m) => m.sh[0])) * k), f2(mean(list.map((m) => m.sh[1])) * k)],
+      onTarget: pct(list.reduce((a, m) => a + m.on, 0), list.reduce((a, m) => a + m.sh[0] + m.sh[1], 0)), zero: pct(list.filter((m) => !m.s[0] && !m.s[1]).length, list.length), absDiff: f2(mean(dif.map(Math.abs))),
+    };
+  };
+  const res = { tiers: {} };
+  for (const tier of [...new Set(ms.map((m) => m.tier))].sort()) {
+    const here = ms.filter((m) => m.tier === tier);
+    const T = { ...box(here), roles: {} };
+    res.tiers[tier] = T;
+    for (const role of ROLES) {
+      const mine = here.filter((m) => m.role === role && m.start === tier && m.n === 1);         // 그 단계의 첫 시즌만
+      const s1 = ss.filter((x) => x.role === role && x.start === tier && x.n === 1);
+      if (!mine.length) continue;
+      const k = 60 / mine[0].half;
+      const me = {};
+      for (const key of Object.keys(mine[0].rec)) me[key] = f2(mean(mine.map((m) => m.rec[key])) * k);
+      const missions = {};
+      for (const mi of MATCH_MISSIONS) {
+        const ok = mine.filter((m) => judgeMission(mi.id, {
+          role, half: m.half, res: m.s[0] > m.s[1] ? 'W' : m.s[0] < m.s[1] ? 'L' : 'D', conc: m.s[1],
+          rec: { g: m.rec.goals, a: m.rec.assists, sh: m.rec.shots, p: m.rec.passes, st: m.rec.steals, kd: m.rec.knockdowns, sv: m.rec.saves },
+        }).done).length;
+        missions[mi.id] = pct(ok, mine.length);
+      }
+      T.roles[role] = {
+        ...box(mine), me, missions, rate: f2(mean(mine.map((m) => m.rate))), contrib: f2(mean(mine.map((m) => m.contrib))), xp: f2(mean(mine.map((m) => m.xp))), pop: f2(mean(mine.map((m) => m.pop))),
+        rep: f2(mean(s1.map((x) => x.rep))), up: [s1.filter((x) => x.up).length, s1.length], rank: f2(mean(s1.map((x) => x.rank))), lv: f2(mean(s1.map((x) => x.lv))),
+      };
+    }
+  }
+  return res;
+}
+
+function show(x) {
+  for (const [t, b] of Object.entries(x.tiers)) {
+    console.log(`T${t} ${b.n}판 ${b.half}초: 승 ${b.win} 무 ${b.draw} 패 ${b.loss}% | 골 ${b.goals.join(' 대 ')} | 슛 ${b.shots.join(' 대 ')}, 유효 ${b.onTarget}% | 0 대 0 ${b.zero}%, 골 차 ${b.absDiff}`);
+    for (const [r, b] of Object.entries(x.tiers[t].roles)) {
+      console.log(`T${t} ${r} ${b.n}판: 승 ${b.win} 무 ${b.draw} 패 ${b.loss}% 골 ${b.goals.join(' 대 ')} | 평점 ${b.rate} 기여 ${b.contrib} 경험치 ${b.xp} 인기도 ${b.pop} | 평판 ${b.rep} 순위 ${b.rank} 레벨 ${b.lv} 윗단계 제안 ${b.up.join('/')} | 미션 ${Object.entries(b.missions).map(([k, v]) => `${k} ${v}%`).join(' ')}`);
+      console.log(`     한 판 기록 ${JSON.stringify(b.me)}`);
+    }
+  }
+}
+
+/** 숫자를 고를 때 보는 표: 네 포지션의 평균에 맞추려면 평점 바탕을 얼마 옮기고 기여를 몇 배로 할지, 그리고 횟수마다의 달성률 */
+function fit(rows) {
+  for (const tier of [...new Set(rows.map((x) => x.start))]) fitTier(tier, rows.filter((x) => x.t === 'm' && x.n === 1 && x.start === tier));
+}
+function fitTier(tier, ms) {
+  const by = (r) => ms.filter((m) => m.role === r);
+  const R = ROLES.filter((r) => by(r).length);
+  const [rate, con] = String(arg('goal', '6.85,11.5')).split(',').map(Number);         // 네 포지션이 닿아야 할 평균 평점과 기여 (6.2 의 표 '보통' 줄 근처)
+  const now = (r) => (CB.rate.tune[tier] && CB.rate.tune[tier][r]) || [0, 1];
+  const row = R.map((r) => { const l = by(r); return `${r}: [${f2(now(r)[0] + rate - mean(l.map((m) => m.rate)))}, ${f2((now(r)[1] * con) / mean(l.map((m) => m.contrib)))}]`; });
+  console.log(`rate.tune[${tier}] = { ${row.join(', ')} }     평점 ${rate}, 기여 ${con} 에 맞춘 값. 한 번 넣고 다시 --merge 하면 거의 맞는다`);
+  for (const r of R) {
+    const list = by(r);
+    console.log(`T${tier} ${r}`);
+    const v = { g: (m) => m.rec.goals, a: (m) => m.rec.assists, ga: (m) => m.rec.goals + m.rec.assists, sh: (m) => m.rec.shots, steal: (m) => m.rec.steals + m.rec.knockdowns, sv: (m) => m.rec.saves, p: (m) => m.rec.passes, 무실점: (m) => (m.s[1] ? 0 : 1), '무실점+이김': (m) => (!m.s[1] && m.s[0] ? 1 : 0), 안짐: (m) => (m.s[0] >= m.s[1] ? 1 : 0), 팀골: (m) => m.s[0], 상대슛: (m) => m.sh[1] };
+    for (const [k, fn] of Object.entries(v)) {
+      const seen = [];
+      for (let n = 1; n <= 20; n++) { const q = pct(list.filter((m) => fn(m) >= n).length, list.length); if (!q) break; seen.push(`${n}↑ ${q}`); }
+      if (seen.length) console.log(`   ${k}: ${seen.join(' | ')}`);
+    }
+  }
+}
+
+// ── 문 ────────────────────────────────────────────────────────────────────────
+
+const LIMITS = CB.gates;
+const spread = (a) => (Math.max(...a) - Math.min(...a)) / mean(a);
+
+/** 잰 값 → [[문, 통과, 말]]. 문 = G6 | G7 | G8 | 미션 */
+export function judge(x) {
+  const out = [];
+  const add = (gate, ok, what) => out.push([gate, ok, `${gate} ${what}`]);
+  const within = (v, [lo, hi]) => v >= lo && v <= hi;
+  const T0 = x.tiers[0];
+  if (!T0 || T0.n < LIMITS.min) { add('G6', false, `T0 에서 잰 판이 모자라다: ${T0 ? T0.n : 0} (${LIMITS.min} 이상)`); return out; }
+  add('G6', within(T0.goals[0] + T0.goals[1], LIMITS.goals), `동네 경기의 한 판 골 ${f2(T0.goals[0] + T0.goals[1])} (${LIMITS.goals.join('–')})`);
+  add('G6', T0.draw <= LIMITS.draw, `동네 경기의 무승부 ${T0.draw}% (${LIMITS.draw}% 이하)`);
+  add('G6', T0.onTarget >= LIMITS.onTarget, `동네 경기의 유효 슛 ${T0.onTarget}% (${LIMITS.onTarget}% 이상)`);
+  add('G7', within(T0.win, LIMITS.win), `동네 첫 시즌의 승률 ${T0.win}% (${LIMITS.win.join('–')}%)`);
+  add('G7', T0.absDiff <= LIMITS.diff, `평균 골 차 ${T0.absDiff} (${LIMITS.diff} 이하)`);
+  for (const [t, box] of Object.entries(x.tiers)) {
+    const R = ROLES.filter((r) => box.roles[r]);
+    if (!R.length) continue;
+    add('G8', R.length === 4, `T${t} 포지션 넷을 모두 쟀다 (${R.join(' ')})`);
+    for (const [k, name] of [['rep', '시즌 평판'], ['pop', '인기도'], ['xp', '경험치']]) {
+      const v = spread(R.map((r) => box.roles[r][k]));
+      add('G8', v <= LIMITS.spread, `T${t} 포지션 사이의 ${name} 차 ${Math.round(100 * v)}% (${100 * LIMITS.spread}% 이하): ${R.map((r) => `${r} ${box.roles[r][k]}`).join(', ')}`);
+    }
+    for (const r of R) for (const [id, v] of Object.entries(box.roles[r].missions)) add('미션', within(v, LIMITS.mission), `T${t} ${id} ${r} 달성률 ${v}% (${LIMITS.mission.join('–')}%)`);
+  }
+  return out;
+}
+
+/** measured.json 을 읽어 문을 통과하는지. want = 볼 문의 이름들 → { list: [[문, 통과, 말]], data } */
+export function gates(want = null, file = FILE) {
+  if (!fs.existsSync(file)) return { list: [['잰 값', false, '잰 값이 없다: ' + file]], data: null };
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const now = printOf();
+  const old = [];
+  if (data.print.sim !== now.sim) old.push('sim');
+  if (data.print.career !== now.career) old.push('도전 모드의 숫자나 규칙');
+  const list = judge(data).filter((c) => !want || want.includes(c[0]));
+  list.unshift(['잰 값', !old.length, old.length ? `${data.date} 에 잰 뒤로 바뀐 것이 있어 다시 재야 한다: ${old.join(', ')} (HOOKUP.md '다시 재기')` : `${data.date} 에 진짜 시뮬레이션으로 쟀고 그 뒤로 sim 과 숫자가 그대로다 (${now.all})`]);
+  return { list, data };
+}
+export function printGates(list) {
+  for (const [, ok, what] of list) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  return list.filter((c) => !c[1]).length;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  if (has('gate')) {
+    const { list, data } = gates();
+    if (data) show(data);
+    const bad = printGates(list);
+    console.log(`real_sim: ${list.length - bad} of ${list.length} gates`);
+    process.exit(bad ? 1 : 0);
+  }
+  const drive = arg('drive', 'normal');
+  let rows;
+  let simPrint = arg('sim-print', null) || printOf().sim;          // 이 기록이 돌아간 sim 의 지문. 기록 파일의 첫 줄에 적히고, 합칠 때는 거기 적힌 것을 쓴다
+  if (has('merge')) {
+    const files = [];
+    for (let i = process.argv.indexOf('--merge') + 1; i < process.argv.length && !process.argv[i].startsWith('--'); i++) files.push(process.argv[i]);
+    const old = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)));
+    const from = [...new Set(old.filter((x) => x.t === 'h').map((x) => x.sim))];
+    if (from.length > 1) { console.error(`서로 다른 sim 에서 잰 기록이 섞였다: ${from.join(', ')}`); process.exit(2); }
+    if (from.length) [simPrint] = from;
+    rows = [];
+    for (const tier of [0, 1, 2, 3, 4, 5, 6, 7, 8]) for (const role of ROLES) {
+      const mine = old.filter((x) => x.t === 's' && x.role === role && x.start === tier);
+      const tape = new Map(old.filter((x) => x.t === 'm' && x.role === role && x.start === tier).map((x) => [`${x.role}.${x.k}.${x.n}.${x.r}`, x.sum]));
+      if (mine.length) rows.push(...await play({ role, careers: [...new Set(mine.map((x) => x.k))], seasons: Math.max(...mine.map((x) => x.n)), drive, tier, tape }));
+    }
+  } else {
+    const from = Number(arg('from', 0));
+    rows = await play({ role: arg('role', 'FW'), careers: Array.from({ length: Number(arg('careers', 8)) }, (_, i) => from + i), seasons: Number(arg('seasons', 1)), drive, tier: Number(arg('tier', 0)) });
+    if (arg('out', null)) fs.writeFileSync(arg('out'), [{ t: 'h', sim: simPrint, drive }, ...rows].map((x) => JSON.stringify(x)).join('\n') + '\n');
+  }
+  const x = tally(rows);
+  show(x);
+  if (has('fit')) fit(rows);
+  if (has('gate-now')) printGates(judge(x));
+  if (has('save')) {
+    fs.writeFileSync(FILE, JSON.stringify({ date: new Date().toISOString().slice(0, 10), print: { sim: simPrint, career: printOf().career }, drive, ...x }, null, 1) + '\n');
+    console.log('썼다: ' + FILE);
+  }
+}

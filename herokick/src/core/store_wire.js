@@ -2,7 +2,7 @@
 //
 //   const box = await gameStore(ctx);           실행마다 하나. 두 번 불러도 같은 것이다. ctx = { bus, save }
 //   box.store                                    저장소
-//   box.link() → { ok, err, moved, restored }    옛 저장 옮기기 + 다른 기기에서 온 profile 을 save.js 에 되돌리기. 여는 때 한 번 불린다.
+//   box.link() → { ok, err, moved, restored, repaired }    옛 저장 옮기기 + 다른 기기에서 온 profile 을 save.js 에 되돌리기. 여는 때 한 번 불린다.
 //                                                 실패(막힘)했으면 대화 상자의 '다시 시도' 가 다시 부른다. 마지막 답은 box.linked
 //   box.sync()                                   save.js 에서 바뀐 열쇠만 profile 로 보낸다 (장면이 바뀔 때 · 설정을 바꿀 때 저절로)
 //
@@ -46,12 +46,18 @@ async function open(ctx, opts) {
     store,
     linked: null,
     async link() {
-      const m = await store.migrateFrom(save);
+      let m = await store.migrateFrom(save);
+      let repaired = false;
+      if (!m.ok && m.err === 'broken') {       // 깨진 profile 은 다시 만든다: 설정과 기록은 save.js 에서, 칸 요약은 커리어 문서에서(survey). 원본은 profile.broken 에 남아 있다
+        await store.remove('profile');
+        m = await store.migrateFrom(save);
+        repaired = m.ok;
+      }
       const p = m.ok ? await store.read('profile') : null;
       const ok = !!(p && p.ok);
       const fresh = ok && !!p.fresh && !!p.doc && p.err !== 'newer';
       if (fresh) restore(p.doc);
-      box.linked = { ok, err: p ? p.err : m.err, moved: m.moved, restored: fresh };
+      box.linked = { ok, err: p ? p.err : m.err, moved: m.moved, restored: fresh, repaired };
       // 거울이 뒤처지지 않았으면 save.js 가 더 새것이다: profile 에 없는 것을 마저 보낸다 (지난번에 모으다 창을 닫은 몫)
       if (ok) { base = p.doc || {}; box.sync(); }
       return box.linked;

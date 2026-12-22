@@ -6,7 +6,7 @@ import { BALANCE } from './balance.js';
 import { PITCHES, PITCH_DEFAULT } from './pitches.js';
 import {
   ROLES, KINDS, ARCHETYPES, ELEMENTS, LAUNCHES, GUARDS, IMPACTS, CAMERAS, ATK_STYLES,
-  DIFFICULTIES, HAZARD_TYPES, BUILDS,
+  DIFFICULTIES, HAZARD_TYPES, BUILDS, RECV_ASSISTS, FLIGHT_SLOWS,
 } from './enums.js';
 import { rosterSource } from './index.js';
 
@@ -455,6 +455,19 @@ function checkBalance(R, pitchIds) {
   const diff = BALANCE.ai && BALANCE.ai.difficulty;
   for (const d of DIFFICULTIES) if (!diff || !isObj(diff[d])) R.warn('balance', `BALANCE.ai.difficulty.${d} 가 없음`);
   for (const k of KINDS) if (!sp.cutin || !isObj(sp.cutin[k])) R.warn('balance', `BALANCE.special.cutin.${k} 가 없음`);
+  // PLAY3 의 새 칸: 이름이 늘 다 있어야 하는 표 (없으면 규칙이 조용히 undefined 로 돈다)
+  const num = (v) => typeof v === 'number' && Number.isFinite(v);
+  for (const d of DIFFICULTIES) {
+    const D = (diff && diff[d]) || {}; const T = D.tackle || {};
+    if (!num(D.passReact) || !num(T.aiWin) || !num(T.chargeReact) || !num(T.chargeScale)) R.err('balance', `BALANCE.ai.difficulty.${d} 의 passReact · tackle 이 모자람`);
+    if (!num(((BALANCE.pass.cross.human || {}).clear || {})[d])) R.err('balance', `BALANCE.pass.cross.human.clear.${d} 가 없음`);
+    if (!num(((sp.ai || {}).defCap || {})[d])) R.err('balance', `BALANCE.special.ai.defCap.${d} 가 없음`);
+  }
+  for (const a of ARCHETYPES.defense) if (!num(((sp.defense || {})[a] || {}).range)) R.err('balance', `BALANCE.special.defense.${a}.range 가 없음`);
+  for (const s of FLIGHT_SLOWS) if (!num(((sp.flight || {}).scale || {})[s])) R.err('balance', `BALANCE.special.flight.scale.${s} 가 없음`);
+  const opt = (BALANCE.modes || {}).options || {};
+  if (!RECV_ASSISTS.includes(opt.recvAssist)) R.err('balance', `modes.options.recvAssist 오류: ${opt.recvAssist}`);
+  if (!FLIGHT_SLOWS.includes(opt.flightSlow)) R.err('balance', `modes.options.flightSlow 오류: ${opt.flightSlow}`);
   const queue = sp.queuePriority;
   if (!Array.isArray(queue) || KINDS.some((k) => !queue.includes(k))) R.warn('balance', 'BALANCE.special.queuePriority 가 다섯 종류를 다 담지 않음');
   const modes = BALANCE.modes || {};

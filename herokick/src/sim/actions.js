@@ -543,6 +543,7 @@ function releaseCross(match, p) {
   ballKick(match, p, { x: ux * hz, y: vy + vyErr, z: uz * hz }, { x: 0, y: wy, z: 0 }, { kind: 'lob', foot, cls: 'kick_pass', mag: null });
   b.pass = { from: p.id, to: a.to, kind: 'cross', tick: match.simTick, oneTouch: false, tx: t.x, tz: t.z, ty: hStar, arrive: match.simTick + ticks, kickX: b.x, kickZ: b.z, kickTick: match.simTick, near: nearMask(match, p.team, b.x, b.z) };
   emit(match, 'pass', { by: p.id, to: a.to, kind: 'cross', x: b.x, y: b.y, z: b.z, tx: t.x, tz: t.z, speed: Math.hypot(b.vx, b.vy, b.vz), oneTouch: false });
+  emit(match, 'crossAim', { by: p.id, to: a.to, x: t.x, z: t.z, ticks });   // 떨어질 자리 표시 (PLAY3 4.2)
   match.teams[p.team].stats.passes += 1;
   p.rec.passes += 1;
   onHumanPass(match, p, a.to >= 0 ? match.players[a.to] : null, t.x, t.z);

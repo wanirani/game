@@ -48,6 +48,8 @@ export const EVENTS = freezeList([
   'hazard',
   // football-2 0단계 C (FEEL S0): 감지·연출용 사건. 규칙에 쓰지 않는다
   'touch', 'passAim', 'edge', 'nearMiss', 'oneTwo', 'beat',
+  // PLAY3 4.2: 화면이 읽는 사건. 규칙에 쓰지 않는다 — 필살기의 결과(하나에 한 번) · 필살 슛 비행의 구간 · 크로스가 떨어질 자리
+  'specialResult', 'flight', 'crossAim',
 ]);
 
 // ── 3.4절 밖의 덧붙인 목록 (계약 본문의 다른 곳에서 그대로 옮김) ──
@@ -75,6 +77,14 @@ export const HINT_A = freezeList(['pass', 'strike', 'barge', 'headerPass', 'gkTh
 export const HINT_B = freezeList(['shoot', 'tackle', 'volley', 'header', 'gkPunt', 'none']);
 export const HINT_C = freezeList(['spin', 'dodge', 'tech', 'none']);
 export const HINT_S = freezeList(['spShot', 'spDribble', 'spDefense', 'gkSave', 'mash', 'none']);
+// PLAY3 4.2: hint.tkBy · tackle.how (null = 없음), specialDenied.reason = hint.dWhy, specialResult.result, flight.phase
+export const TACKLE_HOW = freezeList(['slide', 'strike', 'barge']);
+export const DENY_REASONS = freezeList(['ki', 'state', 'zone', 'busy', 'none', 'kickoff', 'range']);
+export const SPECIAL_RESULTS = freezeList(['steal', 'down', 'stun', 'freeze', 'block', 'weaken', 'save', 'catch', 'goal', 'miss', 'expired']);
+export const FLIGHT_PHASES = freezeList(['start', 'fast', 'end']);
+// 경기 설정 cfg.options (PLAY3 2.1 · 2.7): 받기 도움 · 필살 슛 비행 길이
+export const RECV_ASSISTS = freezeList(['full', 'soft', 'off']);
+export const FLIGHT_SLOWS = freezeList(['long', 'normal', 'short']);
 // 3.2절 Hero.build
 export const BUILDS = freezeList(['slim', 'normal', 'big']);
 

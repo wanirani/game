@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // tools/career/econ_sim.mjs — 16장의 표를 career_balance.js 와 규칙 모듈의 식으로 다시 계산한다 (CAREER_SPEC 15.5 · G8).
-//   node tools/career/econ_sim.mjs [--part a|b|c|e|g] [--base measured.json]
+//   node tools/career/econ_sim.mjs [--part a|b|c|e|m] [--base measured.jsonl] [--model]
 // 바탕: docs/career/econ_sim.draft.mjs. 그 초안의 식을 여기서는 src/career/{rating,growth,quicksim}.js 가 한다 — 게임과 같은 코드를 잰다.
 // --base: measure_matches.mjs --json 을 포지션마다 한 줄씩 모은 파일. 지금 sim 의 기록으로 포지션 균형을 다시 본다(통과 판정은 하지 않고 보여 주기만).
+// 재어 둔 단계(T0 · T1)의 기록은 measured.json 에서 온다(bot.mjs 의 baseAt). m 부분은 G8 과 미션 달성률을 진짜 시뮬레이션에서 잰 값에 댄다: 범위 밖이면 실패한다. --model 은 이 부분을 뺀다.
 // 파견 · 합성(16.2)은 CA5 에서 숫자가 들어온 뒤에 더한다.
 import fs from 'node:fs';
-import { load, BASE as BASE0 } from './bot.mjs';
+import { load, BASE as BASE0, baseAt } from './bot.mjs';
+import { gates, printGates } from './real_sim.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
 const part = arg('part', null);
@@ -49,15 +51,16 @@ function match(pos, sk, t) {
   const S = SK[sk];
   const len = T[t].half / 60;
   const c = {};
-  for (const [k, v] of Object.entries(BASE[pos])) c[k] = poisson(r, v * (pos === 'GK' ? 1 : S.mul) * len) / len;
-  if (pos === 'GK') c.sv = poisson(r, BASE.GK.sv * len * { weak: 0.9, normal: 1.05, good: 1.25 }[sk]) / len;
+  const B = baseAt(t) === BASE0 ? BASE : baseAt(t);          // 잰 단계는 잰 기록으로
+  for (const [k, v] of Object.entries(B[pos])) c[k] = poisson(r, v * (pos === 'GK' ? 1 : S.mul) * len) / len;
+  if (pos === 'GK') c.sv = poisson(r, B.GK.sv * len * { weak: 0.9, normal: 1.05, good: 1.25 }[sk]) / len;
   c.conc = poisson(r, S.conc * concK * len) / len;
   c.sh = Math.max(c.sh, c.g);
   c.dodge = 0;
   const u = R();
   const res = u < S.w ? 'W' : u < S.w + S.d ? 'D' : 'L';
-  const rt = ratingOf(pos, c, res);
-  const co = contribOf(pos, c);
+  const rt = ratingOf(pos, c, res, t);
+  const co = contribOf(pos, c, t);
   const mis = R() < S.mis ? 1 : 0;
   const mvp = R() < S.mvp ? 1 : 0;
   const sp = R() < S.sp ? 1 : 0;
@@ -80,7 +83,7 @@ function season(pos, sk, t) {
   let rank = 8; let s = 0;
   for (let k = 0; k < 4; k++) { s += S.rank[k]; if (u < s) { rank = k + 1; break; } }
   const rt = mean(ms.map((m) => m.rt));
-  const rep = clamp((rt - CB.rep.rateFrom) * CB.rep.rateMul + contribOf(pos, agg) + rankScore(rank, 8) + Math.min(CB.rep.missionMax, (ms.reduce((a, m) => a + m.mis, 0) + S.season) * CB.rep.missionMul), 0, 100);
+  const rep = clamp((rt - CB.rep.rateFrom) * CB.rep.rateMul + contribOf(pos, agg, t) + rankScore(rank, 8) + Math.min(CB.rep.missionMax, (ms.reduce((a, m) => a + m.mis, 0) + S.season) * CB.rep.missionMul), 0, 100);
   return { rep, rank, ms };
 }
 
@@ -108,14 +111,14 @@ if (!part || part === 'a') {
 }
 
 if (!part || part === 'c') {
-  console.log('== C. per tier (forward, normal / good)');
+  console.log('== C. per tier (forward, normal / good). 기록을 잰 단계(T0 · T1)는 16.1 의 표와 10% 까지 다를 수 있다: 표는 영웅 경기의 기록으로 셈한 것');
   const wantXp = [[67, 83], [80, 100], [97, 120], [117, 147], [141, 175], [168, 210], [198, 246], [224, 279], [257, 320]];
   const wantCoin = [[47, 56], [70, 84], [109, 131], [156, 188], [234, 281], [375, 450], [594, 716], [816, 978], [1251, 1504]];
   for (let t = 0; t < T.length; t++) {
     const v = ['normal', 'good'].map((sk) => { const ms = Array.from({ length: 4000 }, () => match('FW', sk, t)); return [mean(ms.map((m) => m.xp)), mean(ms.map((m) => m.coin))]; });
     const min = (T[t].half * 2 * CB.clock.play + CB.clock.extra) / 60;
     console.log(`T${t} matches ${T[t].n + T[t].cup}, ${min.toFixed(1)} min each, xp ${v[0][0].toFixed(0)} / ${v[1][0].toFixed(0)}, coins ${v[0][1].toFixed(0)} / ${v[1][1].toFixed(0)}`);
-    for (const i of [0, 1]) { near(v[i][0], wantXp[t][i], 0.05, `T${t} xp ${i ? 'good' : 'normal'}`); near(v[i][1], wantCoin[t][i], 0.05, `T${t} coins ${i ? 'good' : 'normal'}`); }
+    for (const i of [0, 1]) { near(v[i][0], wantXp[t][i], baseAt(t) === BASE0 ? 0.05 : 0.1, `T${t} xp ${i ? 'good' : 'normal'}`); near(v[i][1], wantCoin[t][i], 0.05, `T${t} coins ${i ? 'good' : 'normal'}`); }
   }
 }
 
@@ -163,6 +166,13 @@ if (!part || part === 'e') {
     });
     console.log(`${key.padEnd(10)} ${line.join('   ')}`);
   }
+}
+
+if ((!part && !process.argv.includes('--model')) || part === 'm') {
+  console.log('== M. G8 and mission rates on the real simulation (measured.json)');
+  const { list } = gates(['G8', '미션']);
+  printGates(list);
+  for (const [, ok, what] of list) check(ok, what);
 }
 
 const bad = checks.filter((c) => !c[0]);

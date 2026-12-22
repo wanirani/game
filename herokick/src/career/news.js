@@ -3,7 +3,7 @@
 // slots 에는 구단 id 를 넣는다 — 편집으로 구단 이름이 바뀌면 옛 기사에도 새 이름이 보인다(의도한 것).
 
 import { CB } from '../data/career/career_balance.js';
-import { HEADLINES, BODIES, JOSA, PAPERS, SIDES, STATS, POS } from '../data/career/news_text.js';
+import { HEADLINES, BODIES, JOSA, PAPERS, SIDES, STATS, POS, CALL } from '../data/career/news_text.js';
 import { getClub, getLeague } from '../data/career/leagues.js';
 import { getNation } from '../data/career/nations.js';
 import { draw, rand } from './rng.js';
@@ -11,7 +11,7 @@ import { lastRank, myLeague } from './season.js';
 
 // ── 조사 ──────────────────────────────────────────────────────────────────────
 
-/** 마지막 글자의 받침: 0 없음 · 1 있음 · 2 ㄹ. 로마자는 l · m · n 으로 끝나면 받침으로 읽는다 */
+/** 마지막 글자의 받침: 0 없음 · 1 있음 · 2 ㄹ. 로마자는 소리로 어림한다: l · m · n · ng, 그리고 홀소리 뒤의 k · p · b · t · c (Jack 잭, Bob 밥. Mark 마크는 받침이 없다) */
 function tailOf(word) {
   const w = String(word).replace(/[\s"'.)\]]+$/, '');
   const ch = w[w.length - 1] || '';
@@ -19,7 +19,7 @@ function tailOf(word) {
   if (code >= 0xAC00 && code <= 0xD7A3) { const t = (code - 0xAC00) % 28; return t === 0 ? 0 : t === 8 ? 2 : 1; }
   if (/[0-9]/.test(ch)) return '178'.includes(ch) ? 2 : '036'.includes(ch) ? 1 : 0;
   if (/l/i.test(ch)) return 2;
-  return /[mn]/i.test(ch) ? 1 : 0;
+  return /([mn]|ng|[aeiou](ck|tt|[kpbtc]))$/i.test(w) ? 1 : 0;
 }
 
 /** josa('한결', '을') → '을' */
@@ -34,6 +34,7 @@ export function josa(word, kind) {
 export function fill(text, vars) {
   return text.replace(/\{(\w+)(?:\|([^}]+))?\}/g, (_, k, j) => {
     const v = vars[k] === undefined || vars[k] === null ? '' : String(vars[k]);
+    if (j && k === 'name' && /[A-Za-z0-9]$/.test(v)) return `${v} ${CALL}${josa(CALL, j)}`;     // 로마자 이름은 받침을 장담할 수 없다: 조사를 뒤에 붙인 말에 단다
     return j ? v + josa(v, j) : v;
   });
 }
@@ -45,7 +46,7 @@ export const formatOf = (tier) => (tier <= 0 ? 'N0' : 'N1');
 
 const usable = (list, { role, home, kind, from, stat, climb }) => list.map((x, i) => [x, i]).filter(([x]) => (x.kind || 'join') === kind
   && (!x.roles || x.roles.includes(role)) && (!x.kin || (x.kin === 'home') === home) && (!x.climb || climb)
-  && (from || !x.t.includes('{from')) && (stat || !x.t.includes('{stat'))).map(([, i]) => i);
+  && (from || !x.t.includes('{from')) && (stat || !x.t.includes('{stat')) && (!stat || stat[0] !== 'none' || !x.t.includes('{stat|'))).map(([, i]) => i);
 
 /**
  * 기사 하나를 뽑는다 (news 흐름). state.club 은 이미 새 구단이어야 한다.
@@ -79,6 +80,15 @@ export function _makeArticle(state, kind, { from = null, stat = null, climb = fa
 export function statOf(role, raw) {
   const n = { FW: raw.g, MF: raw.a, DF: raw.st + raw.kd, GK: raw.sv }[role] || 0;
   return [n > 0 ? role : 'none', raw.m, n];
+}
+
+/** 저장된 기사를 지금의 틀로 그릴 수 있는가 (state.js 의 고치기가 쓴다) */
+export function okArticle(a) {
+  const at = (list, i) => Array.isArray(list) && Number.isInteger(i) && i >= 0 && i < list.length;
+  if (!a || typeof a !== 'object' || !a.slots || typeof a.slots !== 'object') return false;
+  const { club, league, from, pos, stat, name } = a.slots;
+  return at(HEADLINES[a.fmt], a.tpl) && at(BODIES[a.fmt], a.body) && at(PAPERS[a.fmt], a.paper) && at(SIDES[a.fmt], a.side)
+    && !!getClub(club) && !!getLeague(league) && (from == null || !!getClub(from)) && typeof name === 'string' && !!POS[pos] && (stat == null || (Array.isArray(stat) && !!STATS[stat[0]]));
 }
 
 export const statText = (stat) => (stat ? fill(STATS[stat[0]], { m: stat[1], n: stat[2] }) : '');

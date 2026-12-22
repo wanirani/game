@@ -468,8 +468,24 @@ export function rulesPost(match) {
 
 const S_OF_KIND = { shot: 'spShot', dribble: 'spDribble', defense: 'spDefense', ultimate: 'spShot', save: 'gkSave' };
 
-function hintFor(match, team, T, hint) {
+/**
+ * 사람 팀 hint 의 처음 값 (hintFor 가 틱마다 여기서 다시 시작한다). PLAY3 4.2 의 칸은 C0 에서 처음 값만 넣었다 — 채우는 것은 SIM-1 · SIM-2 · SIM-3.
+ *   passTo  지금 스틱으로 S 를 누르면 갈 동료 id (−1 없음)          rv · rvX · rvZ  받기 도움이 이끄는 중(0 · 1)과 만날 자리
+ *   tk · tkBy  태클 거리 0 없음 · 1 4.2 m 안 · 2 지금 닿음, 'slide' | 'strike' | 'barge' | null
+ *   dOk · dCost · dWhy · dDist  필살 수비를 지금 쓸 수 있음 · 비용(costOf) · 못 쓰는 까닭(없으면 null) · 상대까지의 거리(−1 없음)
+ *   hd · hdLo · hdHi  헤딩까지 남은 틱(−1 없음)과 완벽 구간. 화면은 기력을 직접 비교하지 않고 이 칸만 읽는다
+ */
+function clearHint(hint) {
   hint.a = 'none'; hint.b = 'none'; hint.c = 'none'; hint.s = 'none'; hint.ult = false; hint.sw = false; hint.sId = null;
+  hint.passTo = -1; hint.rv = 0; hint.rvX = 0; hint.rvZ = 0;
+  hint.tk = 0; hint.tkBy = null;
+  hint.dOk = false; hint.dCost = KI.cost.special; hint.dWhy = null; hint.dDist = -1;
+  hint.hd = -1; hint.hdLo = 0; hint.hdHi = 0;
+  return hint;
+}
+
+function hintFor(match, team, T, hint) {
+  clearHint(hint);
   const c = match.cine;
   if (c) {
     const cl = match.clash;
@@ -513,7 +529,7 @@ export function updateHints(match) {
   for (let team = 0; team < 2; team++) {
     const T = match.teams[team];
     if (T.human < 0) { T.hint = null; continue; }
-    if (!T.hint) T.hint = { a: 'none', b: 'none', c: 'none', s: 'none', ult: false, sw: false, sId: null };
+    if (!T.hint) T.hint = clearHint({});
     hintFor(match, team, T, T.hint);
   }
 }

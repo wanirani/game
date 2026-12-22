@@ -17,7 +17,7 @@ import { setState, refreshInv, stun } from '../players.js';
 import { ballSpecial, ballFree, ballRadius } from '../physics.js';
 import {
   SP, L, W, G, BR, dirOf, emitSpecial, impact, spawnEnt, endEnt, entById, finish, specialHit, isOpponent, segDist,
-  addOnce, swingActive, clampBallPos, setSummonEnt, summonEvent, recById,
+  addOnce, swingActive, clampBallPos, setSummonEnt, summonEvent, recById, emitFlight,
 } from './common.js';
 import { launchSetup, launchPose } from './choreo.js';
 import { ultSummonAppear, ultRelease, tickSweeper, ultLoss } from './ultimate.js';
@@ -567,6 +567,7 @@ export function releaseShot(match, R, p) {
   match.teams[p.team].stats.onTarget += 1;
   p.rec.shots += 1;
   emitSpecial(match, R, 'release', { x: b.x, y: b.y, z: b.z, dx: dx / n, dz: dz / n, power: S, cls: 'special_release' });
+  emitFlight(match, R, 'start', 1);
   applyFeel(match, 'special_release', { attacker: p.id, ball: true });
   if (R.ult) ultRelease(match, R, sp);
   else if (R.summon && R.summonEnt >= 0) summonEvent(match, R, 'act', entById(match, R.summonEnt));
@@ -649,7 +650,12 @@ export function tickFlight(match, R) {
 let clashHook = null;
 /** clash.js 가 자기 startClash 를 건다 (shot ↔ clash 의 고리를 피하려고). */
 export function setClashHook(fn) { clashHook = fn; }
-function startClashHook(match, R) { if (clashHook) clashHook(match, R); }
+function startClashHook(match, R) {
+  if (clashHook) clashHook(match, R);
+  // 비행의 끝 (PLAY3 4.2): 격돌이 섰거나, 막을 골키퍼가 없어 그대로 골로 간다. 세이브의 컷인을 기다리는 틱에는 아직 난다
+  const sp = match.ball.sp;
+  if (R.phase === 'clash' || (sp && sp.aux.post)) emitFlight(match, R, 'end', 1);
+}
 
 /** 숨은 동안(vanish)과 공중(drop)은 필드 선수가 막을 수 없다. */
 function canBeTouched(sp) {

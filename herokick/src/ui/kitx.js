@@ -97,7 +97,7 @@ export const num = (n) => String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3
 
 /**
  * 위 띠: 뒤로 단추, 문장과 제목, (탭), 오른쪽의 칩. o = { title, sub, club, back(기본 true), tab, chips: [[종류, 글]] }
- * 탭이 있으면 prev · next 가 이웃 탭으로 화면을 닫는다: 값 'tab.home' | 'tab.player' | 'tab.league'
+ * 탭이 있으면 prev · next 가 이웃 탭으로 화면을 닫는다: 값 'tab.home' | 'tab.player' | 'tab.league'. badge = { player: 5 } 는 탭의 귀퉁이에 붙는 수
  */
 export function frame(ui, kit, o) {
   const top = el('div', 'cr-top', kit.panel);
@@ -118,11 +118,13 @@ export function frame(ui, kit, o) {
     const go = (i) => { const n = TABS[(i + TABS.length) % TABS.length][0]; if (n !== o.tab) { cue(ui, 'tab'); kit.close('tab.' + n); } };
     const cap = (d) => { const c = capOf(ui, d); if (c) el('span', 'ui-cap cr-tab-cap', box, c); };
     cap('prev');
-    TABS.forEach(([, key], i) => {
+    TABS.forEach(([id, key], i) => {
       const b = el('button', 'cr-tab' + (i === at ? ' cr-tab-on' : ''), box, t(key));
       b.type = 'button';
       b.tabIndex = -1;
       b.addEventListener('click', () => go(i));
+      const n = o.badge && o.badge[id];
+      if (n) el('span', 'cr-tab-badge', b, String(n));
     });
     cap('next');
     navKeys(ui, kit, { prev: () => go(at - 1), next: () => go(at + 1) });
@@ -335,9 +337,9 @@ export function segments(ui, kit, parent, { key, label, options, value, onChange
   paint();
 }
 
-/** 능력치 한 줄: 이름, 막대, 값, (늘리고 줄이는 단추). o = { key, label, value, cap, max, tag, step(dir) → 새 값 | false } → { set(값, 더한 만큼) } */
+/** 능력치 한 줄: 이름, 막대, 값, (늘리고 줄이는 단추). o = { key, label, value, cap, max, tag, locked(단추를 흐리게), step(dir) → 새 값 | false } → { set(값, 더한 만큼) } */
 export function statRow(ui, kit, parent, o) {
-  const row = el('div', 'cr-stat' + (o.step ? ' cr-stat-step' : ''), parent);
+  const row = el('div', 'cr-stat' + (o.step ? ' cr-stat-step' : '') + (o.locked ? ' cr-stat-locked' : ''), parent);
   const name = el('span', 'cr-stat-name', row, o.label);
   if (o.tag) el('span', 'cr-tag', name, o.tag);
   let me = -1;

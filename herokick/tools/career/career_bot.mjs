@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // tools/career/career_bot.mjs — 결과 모델 봇이 규칙 모듈로 커리어를 끝까지 돌린다 (CAREER_SPEC G7 · CA1 수용 ⑤).
-//   node tools/career/career_bot.mjs [--careers 50] [--seasons 6] [--skill normal]
-// T0 첫 시즌을 포지션마다 돌아가며 50번: 승률 55–75%, 평균 골 차 2 이하. 그 뒤로 권역 리그에 오르기까지의 시즌 수와 두 단계의 살림.
-// 경기는 bot.mjs 의 결과 모델이다(진짜 시뮬레이션이 아니다). 진짜 경기를 재는 것은 measure_matches.mjs.
+//   node tools/career/career_bot.mjs [--careers 50] [--seasons 6] [--skill normal] [--model]
+// 권역 리그에 오르기까지의 시즌 수, 두 단계의 살림, 막다른 길이 없는지. 경기는 bot.mjs 의 결과 모델이다(잰 단계는 measured.json 의 골과 기록으로 뽑는다).
+// 끝에 G6 · G7 을 진짜 시뮬레이션에서 잰 값(real_sim.mjs → measured.json)에 댄다: 범위 밖이거나 잰 뒤에 sim 이 바뀌었으면 실패(1)한다. --model 은 이 문을 빼고 규칙만 본다.
 import { load, playSeason } from './bot.mjs';
+import { gates, printGates } from './real_sim.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i < 0 ? def : process.argv[i + 1]; };
 const N = Number(arg('careers', 50));
@@ -63,8 +64,14 @@ async function run(skill) {
 const res = {};
 for (const k of only ? [only] : ['weak', 'normal', 'good']) res[k] = await run(k);
 const n = res.normal;
+let bad = 0;
 if (n) {
-  const checks = [[n.win >= 55 && n.win <= 75, `T0 win rate ${f1(n.win)}% in 55-75`], [n.gd <= 2 && n.abs <= 2, `average goal difference ${f2(n.gd)} (absolute ${f2(n.abs)}) at most 2`], [n.median <= 2, `median season of moving up ${n.median}`], [n.stuck === 0, 'no dead ends']];
-  for (const [ok, what] of checks) console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
-  process.exit(checks.every((c) => c[0]) ? 0 : 1);
+  const checks = [[n.gd <= 2 && n.abs <= 2, `average goal difference ${f2(n.gd)} (absolute ${f2(n.abs)}) at most 2`], [n.median <= 2, `median season of moving up ${n.median}`], [n.stuck === 0, 'no dead ends']];
+  for (const [ok, what] of checks) { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) bad += 1; }
 }
+if (!process.argv.includes('--model')) {
+  console.log('== G6, G7 on the real simulation (measured.json)');
+  bad += printGates(gates(['G6', 'G7']).list);
+}
+console.log(bad ? `career_bot: ${bad} failed` : 'career_bot ok');
+process.exit(bad ? 1 : 0);

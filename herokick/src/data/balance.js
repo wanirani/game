@@ -246,7 +246,8 @@ export const BALANCE = {
     // 받기 보호 (FOOTBALL2 2.3): 깨끗한 받기(내게 온 패스 · 공과의 속도 차 ≤ cleanRel · trapMax) 뒤 ticks 틱, 가로챈 공은 interceptTicks 틱,
     // 어깨치기 · 슬라이딩 · 다툼을 버텨 낸 뒤 survivedTicks 틱 (p.protect). 보호 중에는 찌르기 · 다툼이 없고, 슬라이딩은 몸 정면 ±frontArc 에서
     // 온 것만 공을 따낸다(밖에서 온 슬라이딩이 몸에 맞으면 넘어지고 공은 흐른다). 타격은 그대로. 스스로 길게 친 공(노출)은 보호가 끝난다.
-    protect: { ticks: 18, interceptTicks: 12, survivedTicks: 12, frontArc: 1.0472, cleanRel: 0.8, survivedRadius: 2.5 },
+    // humanTicks: 사람이 조종하는 선수가 받은 뒤 AI 의 달려들기에서 보호되는 틱 (PLAY3 2.3)
+    protect: { ticks: 18, humanTicks: 30, interceptTicks: 12, survivedTicks: 12, frontArc: 1.0472, cleanRel: 0.8, survivedRadius: 2.5 },
     reacquire: { kickerTicks: 14, victimTicks: 30, attackerTicks: 8 }, // 다시 잡을 수 있기까지
   },
 
@@ -275,6 +276,10 @@ export const BALANCE = {
     intercept: { radiusSlow: 0.9, radiusFast: 0.5, speedSlow: 6, speedFast: 12, fastFootMaxY: 0.55, fastFrom: 14, trapScale: 0.7, nearKicker: { radius: 2.8, ticks: 30, clear: 0.6 } },
     // 방향 퍼스트터치 (FOOTBALL2 2.11): 받는 순간 스틱 ≥ stickMin 이면 공을 그 방향 dist m 로 받는다. 무거운 터치면 노출 exposed 틱.
     firstTouch: { stickMin: 0.5, dist: 0.6, exposed: 4 },
+    // 받기 도움 (PLAY3 2.1 · B.1): 패스가 오는 동안 스틱이 찬 틱의 방향에서 sameDeg(라디안, 50°) 안이면 도움이 전부 이끈다. 벗어난 방향을 newTicks 틱
+    // 누르면 새 방향 — 만날 자리 쪽이면 그대로 돕고, 아니면 스틱을 sideMix 만큼 섞고, 내적 < outDot 이 outTicks 틱 이어지면 도움을 끈다. relTicks 틱 놓으면
+    // 기억한 방향을 지운다. maxStep = 도움으로 움직이는 거리의 위 끝(m), slack(m) · react(초) = 만날 자리의 여유, decel = 굴러오는 공의 예측 감속(m/s²)
+    rv: { sameDeg: 0.8727, newTicks: 6, relTicks: 4, maxStep: 9, sideMix: 0.35, outDot: -0.2, outTicks: 18, slack: 0.35, react: 0.05, decel: 3.0 },
   },
 
   // ───────────────────────────────────────────────────────── 패스
@@ -297,6 +302,10 @@ export const BALANCE = {
       // FOOTBALL2 2.10: 받는 발밑에 상대((거리 − trap.radius) / oppRunSpeed)가 공(거리 / reachBallSpeed)보다 safeMargin 초 넘게 늦지 않으면 감점 reachWeight
       // (늦을수록 0 으로). 고른 후보의 길 위험이 widenRisk[0] 을 넘고 스틱 ±widenCone 안에 위험 widenRisk[1] 아래 · widenMinDist m 넘는 후보가 있으면 그쪽.
       reachWeight: 1.2, safeMargin: 0.25, reachBallSpeed: 12, widenCone: 0.9599, widenRisk: [0.5, 0.25], widenMinDist: 6,
+      // 사람의 땅볼 패스 (PLAY3 2.1): 스틱 ±near(40°) 안에서 점수 = 각(도로 바꾼 값) + distW·거리 + laneW·길 위험 + [거리 < closeDist] closePenalty 가 가장 작은
+      // 동료. 그 길 위험이 wideRisk 를 넘으면 ±wide(55°) 안의 열린 동료. lead = 동료의 달리는 쪽을 미리 더하는 초. 누른 틱의 대상은 스틱이 lockTurn(34°)
+      // 넘게 돌아가기 전까지 그대로다
+      human: { near: 0.6981, distW: 0.5, laneW: 15, closeDist: 4, closePenalty: 15, wide: 0.9599, wideRisk: 0.5, lead: 0, lockTurn: 0.5934 },
       // fallbackCone 100°: coneMax 안에 동료가 없으면 이 안에서 점수가 가장 낮은 동료에게 (빈 곳 패스는 그 밖에도 없을 때만 — 부록 B.2).
       // 고른 동료의 길에 상대가 서 있을 때 길이 빈 동료를 찾는 범위이기도 하다 (80° 면 사람 봇의 짧은 패스 80% · 소유 2.9초, 100° 면 85% · 3.6초).
       fallbackCone: 1.7453,
@@ -332,6 +341,8 @@ export const BALANCE = {
       // 공이 들어가는 자리에서 height m 위가 될 때까지 비행 시간을 step 초씩(최대 maxSteps 번, flight.max + extraMax 까지) 늘린다. 그 자리가 minEnter m 보다
       // 가까우면(코앞의 수비) 넘기지 않는다. 비행 시간은 중력이 낮으면 √(20/g) 배 (달: 높고 둥실 뜬 크로스).
       lift: { lateral: 2.2, endGap: 3.0, reachScale: 0.9, height: 2.65, minEnter: 1.1, step: 0.08, maxSteps: 10, extraMax: 0.5 },
+      // 사람 팀의 크로스에 대한 수비의 반응 (PLAY3 2.5): 찬 뒤 react 틱 동안 헤딩을 시작하지 못하고, 그 뒤 clear[난이도] 확률로만 걷어 내려 한다. lob = 로빙에도 쓰는가
+      human: { react: 24, clear: { easy: 0.3, normal: 0.5, hard: 0.75, legend: 0.9 }, lob: false },
     },
     ground: {
       arriveSpeed: 5.5, // 받는 발밑 도착 속도 (가까운 패스 — 아래 arriveFar 와 거리로 섞는다. 부록 B.2: 7.5 → 5.5)
@@ -361,6 +372,9 @@ export const BALANCE = {
       speedMax: 26,
       leadFactor: 0.9,
       // 띄우는 킥 공통식: v0 = (1 + dragCompPerDist·airDrag·d) · sqrt(g·d / sin 2θ)
+      // 사람의 로빙 (PLAY3 2.1 · B.5): 스틱 ±cones[0](40°), 없으면 ±cones[1](70°) · dist m 안 동료의 떨어질 자리 일곱 곳에서 여유가 가장 큰 짝.
+      // reach(m) · slack · margin(초) = 동료와 상대의 여유, cap = 점수의 위 끝, angW = 각 1도마다 빼는 점수, sprintFrom m 넘게 떨어지면 달려가서 받는다
+      human: { cones: [0.6981, 1.2217], dist: [6, 30], reach: 0.6, slack: 0.3, margin: 0.2, cap: 0.9, angW: 0.02, sprintFrom: 2 },
     },
     through: {
       arriveSpeed: 5.5,
@@ -368,6 +382,9 @@ export const BALANCE = {
       leadFactor: 1.0,
       minForward: 3.0, // 받는 선수가 차는 선수보다 이만큼(팀 좌표 x') 앞일 때만 스루 — 뒤 · 옆 동료는 강한 패스(firm)
       runMinSpeed: 2.0, runMinDot: 0.3, // 받는 선수가 이 빠르기 넘게 앞쪽(달리는 방향 · 공격 방향 cos ≥ runMinDot)으로 달리면 앞 공간을 그 달리는 쪽에
+      // 사람의 스루 (PLAY3 2.1 · B.5): minForward m 넘게 앞의 동료, 없으면 스틱 ±cone(60°) · dist m 안. 동료 앞 ahead m 가운데 여유
+      // min(공 − 동료 + slack, 상대 + margin − 늦은 쪽, cap) − laneW·길 위험 + aheadW·앞 거리 가 가장 큰 곳
+      human: { minForward: 1.5, cone: 1.0472, dist: [3, 24], ahead: [7, 5.5, 4, 2.5, 1.2], slack: 0.15, margin: 0.3, cap: 0.45, laneW: 0.3, aheadW: 0.02 },
     },
     auto: { laneHalfWidth: 1.6, lobDistance: 16, throughSpace: 6 }, // 길게 누름의 자동 판단
     oneTouch: { bufferTicks: 12, speedScale: 1.1, errorAdd: 0.0349, perfect: { window: 4, speed: 1.1, error: 0.6 } }, // +2°. perfect (FOOTBALL2 2.11): 공이 닿기 window 틱 안에 누른 원터치 — 빠르기 × speed, 오차 × error
@@ -507,6 +524,14 @@ export const BALANCE = {
       // 공 가진 선수가 beatRadius m 안의 수비를 beatBy m 넘게 지나치면 beat 사건 (FEEL F-21).
       beaten: { ticks: 24, speedScale: 0.85, slowTicks: 20, beatRadius: 2.2, beatBy: 0.5, beatGapTicks: 60 },
     },
+    // 사람이 단추를 누른 태클 (PLAY3 2.3). θ = 공 가진 선수의 몸 방향에서 태클이 들어온 쪽까지의 각. θ ≤ winArc(110°)이면 공이 발에 붙고, 뒤에서는
+    // backWin 확률로 붙거나 softKick m/s(타격 · 어깨는 softPop)로 흐른다. 뺏긴 선수는 victimReacq 틱 뒤에 다시 잡는다. ballReach m · lateral m = 슬라이딩이
+    // 공 · 몸에 닿는 범위, strikeExtra m = 발 뻗기의 덧거리, lunge m = 달려들기(목표까지 − lungeGap, 최대 lungeTurn 40° 돌림), bargeCone 50° = 어깨의 조준,
+    // slideDown 틱 = θ ≤ winArc 에서 몸에 닿은 슬라이딩의 넘어짐
+    deliberate: {
+      ballReach: 1.0, lateral: 0.2, winArc: 1.9199, backWin: 0.7, softKick: 3.5, softPop: { speed: 3, up: 1 }, victimReacq: 45,
+      strikeExtra: 0.25, lunge: [0.5, 1.6], lungeGap: 0.9, lungeTurn: 0.6981, bargeCone: 0.8727, slideDown: 60,
+    },
     popLoose: { inheritCarrier: 0.5, yawJitter: 0.4363, specialDefault: { speed: 6.0, up: 4.0 } }, // ±25°
     bodyContest: {
       // 드리블 스프린트 몸싸움(힘 스탯 차)
@@ -534,7 +559,7 @@ export const BALANCE = {
       scaleByDeficit: [1.0, 1.25, 1.5, 1.75], // 0, 1, 2, 3점 이상 뒤질 때 획득 배율
       tricklePerSecAt3: 0.02, // 3점 이상 뒤지면 추가 자연 회복
     },
-    cost: { special: 1, ultimate: 3, saveSpecial: 1 },
+    cost: { special: 1, ultimate: 3, saveSpecial: 1, defenseSpecial: 0.7 }, // defenseSpecial: 사람이 조종하는 선수의 필살 수비만 (PLAY3 2.8)
     refund: { savedSpecialShot: 0.25, gkClashWin: 0.2 },
   },
 
@@ -569,8 +594,8 @@ export const BALANCE = {
     views: {
       diagonal: {
         label: '대각 시점',
-        pitchDeg: 37, yawDeg: 26, fovDeg: 40,
-        distance: 21, distanceNear: 18, distanceFar: 25, casterDistance: 18, distanceMax: 42,
+        pitchDeg: 41, yawDeg: 26, fovDeg: 44, // PLAY3 4.2: 37 · 40 · 21/18/25 → 41 · 44 · 24/21/28 (받을 동료가 화면에 들어오게)
+        distance: 24, distanceNear: 21, distanceFar: 28, casterDistance: 18, distanceMax: 42,
         heightStart: 4, perBallHeight: 0.4,
         clampX: { own: FL - 6.5, attack: FL - 7.5 }, clampZ: { near: FW - 7.5, far: FW - 7.5 },
         lookLift: { from: 2.5, k: 0.5, max: 9, pitchPerM: 1.2, pitchMax: 18 },
@@ -588,7 +613,7 @@ export const BALANCE = {
       },
       close: {
         label: '가까이 시점',
-        pitchDeg: 26, yawDeg: 20, fovDeg: 42, // 대각(37° · 21 m)보다 눈에 띄게 가깝고 낮게: 선수 키가 화면 높이의 약 16% (대각 10%)
+        pitchDeg: 26, yawDeg: 20, fovDeg: 42, // 대각(41° · 24 m)보다 눈에 띄게 가깝고 낮게: 선수 키가 화면 높이의 약 16% (대각 10%)
         distance: 13.5, distanceNear: 12.5, distanceFar: 16.5, casterDistance: 12.5, distanceMax: 36,
         heightStart: 3, perBallHeight: 0.4,
         clampX: { own: FL - 6, attack: FL - 7 }, clampZ: { near: FW - 7, far: FW - 8 },
@@ -663,6 +688,8 @@ export const BALANCE = {
       radar: true,
       camera: 'normal',
       cameraView: 'diagonal', // 'diagonal' | 'broadcast' | 'close' — camera.views
+      recvAssist: 'full', // 받기 도움 'full' | 'soft' | 'off' (PLAY3 2.1)
+      flightSlow: 'normal', // 필살 슛 보여 주기 'long' | 'normal' | 'short' (PLAY3 2.7 — special.flight.scale)
     },
   },
 

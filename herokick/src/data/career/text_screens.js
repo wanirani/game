@@ -4,16 +4,17 @@
 
 export const TEXT_SCREENS = {
   // 저장 칸
+  'career.slot.bad': '열리지 않는 저장', 'career.slot.bad.d': '선수의 기록이 남아 있지만 읽을 수 없습니다', 'career.slot.bad.go': '살펴보기', 'career.slot.found': '{n}번 칸에 이미 선수가 있습니다',
   'career.slot.note': '칸마다 선수를 한 명씩 키웁니다', 'career.slot.more': '저장 관리',
 
   // 만들기
   'career.make.how': '어떻게 시작할까요?', 'career.make.free.note': '나라와 이름, 포지션, 몸, 얼굴, 능력치까지 여섯 단계로 직접 정합니다',
-  'career.make.start.note': '빠른 시작으로 고른 선수도 나중에 고칠 수 있습니다', 'career.make.dice': '아무나 한 명',
+  'career.make.start.note': '빠른 시작으로 골라도 외형과 이름은 나중에 바꿀 수 있습니다', 'career.make.dice': '아무나 한 명',
   'career.make.hint.step': '이전, 다음', 'career.make.hint.conf': '다음 대륙', 'career.make.noname': '이름을 정해 주세요',
   'career.make.foot': '주발', 'career.make.look.note': '외형은 능력에 영향을 주지 않습니다', 'career.look.face': '얼굴', 'career.look.face.n': '얼굴 {n}',
   'career.make.tip.tall': '키가 크면', 'career.make.tip.short': '키가 작으면', 'career.make.tip.heavy': '몸이 무거우면', 'career.make.tip.light': '몸이 가벼우면',
   'career.make.leftWord': '남은 포인트', 'career.make.base': '기본 {n}', 'career.make.check': '고친 몸에 맞춰 포인트를 다시 나눠 주세요',
-  'career.make.card.sub': '이대로 시작할까요?', 'career.make.card.note': '이름과 외형은 시작한 뒤에도 바꿀 수 있습니다',
+  'career.make.card.sub': '이대로 시작할까요?', 'career.make.card.note': '외형과 등 번호는 언제든, 이름은 시즌이 끝나면 바꿀 수 있습니다',
   'career.make.quit.yes': '버리기', 'career.make.quit.no': '계속 만들기',
   'career.keys.shift': '쌍자음', 'career.keys.erase': '지우기', 'career.keys.lang': '한글/영문', 'career.keys.space': '띄어쓰기',
 
@@ -23,8 +24,8 @@ export const TEXT_SCREENS = {
   'career.opt.note': '난이도는 다음 경기부터 바뀝니다',
 
   // 경기 전 · 뒤
-  'career.pre.picked': '도전', 'career.pre.rewardHead': '성공하면',
-  'career.post.grow': '성장', 'career.post.first': '첫 순위',
+  'career.pre.picked': '선택', 'career.pre.hard': '도전', 'career.pre.mission.pick': '미션 바꾸기', 'career.pre.coin': '{n} 코인', 'career.pre.rewardHead': '성공하면',
+  'career.post.grow': '성장', 'career.post.first': '첫 순위', 'career.post.apLeft': '쓰지 않은 포인트가 {n}개 있습니다',
 
   // 순위표
   'career.table.rank': '순위', 'career.table.club': '팀', 'career.table.p': '경기', 'career.table.w': '승', 'career.table.d': '무', 'career.table.l': '패', 'career.table.gd': '득실', 'career.table.pts': '승점',
@@ -35,6 +36,8 @@ export const TEXT_SCREENS = {
   'career.me.extra.note': '훈련을 한 번 더 합니다', 'career.me.trained': '훈련을 마쳤습니다',
   'career.me.look': '외형 바꾸기', 'career.me.look.note': '머리와 얼굴은 무료입니다', 'career.me.look.free': '코인이 들지 않습니다', 'career.me.look.ok': '이대로 바꾸기',
   'career.me.spent': '포인트 {n}개를 썼습니다', 'career.me.back': '포인트 {n}개를 돌려받았습니다', 'career.me.empty': '돌려받을 포인트가 없습니다',
+  'career.me.name': '이름과 등 번호 바꾸기', 'career.me.name.open': '이름도 바꿀 수 있습니다', 'career.me.name.no': '지금은 등 번호만 됩니다', 'career.me.name.shut': '이름은 시즌이 끝나면 바꿀 수 있습니다', 'career.me.name.done': '이름표를 새로 달았습니다',
+  'career.me.how': '포인트를 어떻게 쓸까요?', 'career.me.how.body': '자동으로 쓰면 레벨이 오를 때마다 포지션에 맞게 나눠 줍니다. 도전 선택지에서 언제든 바꿀 수 있습니다', 'career.me.how.own': '직접 나누기', 'career.me.how.auto': '자동으로 쓰기',
 
   // 시즌 끝
   'career.end.place': '위', 'career.end.note': '한 시즌 계약입니다. 다음 시즌이 끝나면 다시 고를 수 있습니다', 'career.offer.nofee': '계약금 없음',
@@ -54,7 +57,7 @@ export const TEXT_SCREENS = {
   'career.save.space': '이 기기에 저장할 자리가 없습니다. 코드로 내보내 두면 이어서 할 수 있습니다', 'career.save.nolocal': '이 기기에는 저장할 수 없습니다',
   'career.save.choose': '이 기기에 더 최근 기록이 있습니다. 어느 쪽으로 이어 할까요?', 'career.save.conflict': '다른 기기에서도 이 선수를 키웠습니다. 어느 쪽으로 이어 할까요?',
   'career.save.broken': '이 칸의 저장이 깨져 열 수 없습니다', 'career.save.newer': '더 새로운 게임에서 저장한 기록입니다. 게임을 새로 고치면 열 수 있습니다',
-  'career.save.from.mirror': '저장이 깨져 있어 이 기기에 있던 사본으로 되살렸습니다', 'career.save.from.bak': '저장이 깨져 있어 지난 시즌이 끝난 때로 되돌렸습니다',
+  'career.save.from.mirror': '저장이 깨져 있어 이 기기에 있던 사본으로 되살렸습니다', 'career.save.from.bak': '저장이 깨져 있어 남겨 둔 사본으로 되돌렸습니다. 최근 몇 경기는 다시 뛰어야 합니다',
   'career.save.mine': '이 기기', 'career.save.theirs': '다른 기기', 'career.save.useMine': '이 기기 것으로', 'career.save.useTheirs': '다른 기기 것으로',
   'career.save.brief': '{name}, {season}시즌, 레벨 {lv}', 'career.save.retry': '다시 시도', 'career.save.later': '나중에', 'career.save.local': '이 기기에만 저장',
   'career.save.clear': '칸 비우기', 'career.save.clear.body': '깨진 저장을 지우고 빈칸으로 만듭니다. 되돌릴 수 없습니다.',

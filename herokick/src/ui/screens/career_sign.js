@@ -6,7 +6,7 @@
 import { t } from '../text.js';
 import { el, soft, clubName, paintClub, cue, num, timeline, gate, navKeys, still } from '../kitx.js';
 import { bust, crest, kitOf, shirt, signature, s } from '../career_art.js';
-import { getClub, getLeague } from '../../data/career/leagues.js';
+import { getClub, leagueOfTier } from '../../data/career/leagues.js';
 import { buildOf } from '../../career/attrs.js';
 
 /** 붉은 도장: 두 겹 테 안에 별명 */
@@ -22,7 +22,7 @@ export function seal(text) {
 
 export default function careerSign(ui, { me, sign, canBack = true, stop = false, onStamp }) {
   const club = getClub(sign.club);
-  const league = getLeague(club.league);
+  const league = leagueOfTier(sign.tier)[0];               // 구단 표의 리그는 처음 자리다. 승격한 팀은 계약서의 단계로 본다
   const open = gate(400);
   let stamped = false;
   let line = null;

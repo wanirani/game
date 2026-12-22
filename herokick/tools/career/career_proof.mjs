@@ -17,6 +17,7 @@ let pass = 0;
 const fails = [];
 const ok = (cond, what) => { if (cond) pass += 1; else fails.push(what); };
 const eq = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), `${what}: ${JSON.stringify(a)?.slice(0, 160)} != ${JSON.stringify(b)?.slice(0, 160)}`);
+const near = (a, b, tol, what) => ok(Math.abs(a - b) <= tol, `${what}: ${a} is not within ${tol} of ${b}`);
 const section = (name, fn) => { const p0 = pass; const f0 = fails.length; fn(); console.log(`${fails.length === f0 ? 'ok  ' : 'FAIL'} ${name} (${pass - p0} checks)`); };
 const later = async (name, fn) => { const p0 = pass; const f0 = fails.length; await fn(); console.log(`${fails.length === f0 ? 'ok  ' : 'FAIL'} ${name} (${pass - p0} checks)`); };
 const cp = (o) => JSON.parse(JSON.stringify(o));
@@ -68,9 +69,14 @@ section('names: checks, romanisation, back names', () => {
   const code = (x) => N ? NM.checkName(x).code : null;
   eq(['', '한결', 'A', 'Kim한', '가나다라마바사아자', '도담', '뷁', 'John Kim', 'J.Kim', '씨발놈', '이순신', '  한결  ', '노예림', '홍어진'].map(code), ['empty', null, 'short', 'mixed', 'long', null, 'chars', null, 'chars', 'word', 'hero', null, null, null], 'checkName codes');
   eq(['한결', '김한결', '남궁솔', '박서준', '솔'].map((x) => NM.backName(x)), ['HANGYEOL', 'HANGYEOL', 'NAMGOONG', 'SEOJUN', 'SOL'], 'back names');
+  eq(['김하늘별빛', '하늘별빛바다', '김 하늘별빛', '박하늘빛', '김솔'].map((x) => NM.backName(x)), ['KIMHANEUL', 'HANEUL', 'KIM', 'HANEULBIT', 'KIMSOL'], 'long back names end at a syllable, KIM stays KIM');
+  eq(['김한결', '이서연', '박도윤', '남궁솔', 'Kevin'].map((x) => NM.familyBack(x)), ['KIM', 'LEE', 'PARK', 'NAMGOONG', ''], 'family name on the shirt');
+  for (const x of ['민재', '강인', '이서연', '한지민']) { const a = NM.checkName(x); const b = NM.checkBackName(NM.backName(x)); ok(a.ok && b.ok, `an ordinary name passes: ${x} ${a.code} ${b.code}`); }
   eq(['HANGYEOL', 'han', 'ABCDEFGHIJK', 'A1'].map((x) => NM.checkBackName(x).code), [null, null, 'backLong', 'back'], 'checkBackName');
   for (const h of D.listHeroes()) { const c = NM.checkName(h.name); ok(!c.ok && !c.soft, `hero name ${h.name}`); }
-  eq([['한결', '을'], ['가온', '이'], ['서우', '과'], ['번개', '으로'], ['한별', '으로'], ['KEVIN', '은'], ['LEO', '을'], ['리그', '으로']].map(([w, j]) => N.josa(w, j)), ['을', '이', '와', '로', '로', '은', '를', '로'], 'particles');
+  eq([['한결', '을'], ['가온', '이'], ['서우', '과'], ['번개', '으로'], ['한별', '으로'], ['KEVIN', '은'], ['LEO', '을'], ['리그', '으로'], ['King', '을'], ['Jack', '은'], ['Bob', '과'], ['Kang', '으로'], ['Mark', '을']].map(([w, j]) => N.josa(w, j)), ['을', '이', '와', '로', '로', '은', '를', '로', '을', '은', '과', '으로', '를'], 'particles');
+  eq([N.fill('{name|을} 데려왔다', { name: 'Jack' }), N.fill('{name|은} 등 번호', { name: 'King' }), N.fill('{name|과} 함께', { name: '한결' }), N.fill('{name}, 골을 넣다', { name: 'Leo' }), N.fill('{city|으로}', { city: '노원' }), N.fill('{city|으로}', { city: '신림동' }), N.fill('{city|으로}', { city: '대구' })],
+    ['Jack 선수를 데려왔다', 'King 선수는 등 번호', '한결과 함께', 'Leo, 골을 넣다', '노원으로', '신림동으로', '대구로'], 'particles after Roman names go to the word behind them');
 });
 
 section('table order: points, difference, goals, head to head, lot', () => {
@@ -87,7 +93,15 @@ section('rating and contribution by role; seconds are normalised', () => {
   eq(RT.ratingOf('FW', RT.countsOf(twice, 2, 120), 'W'), 8.21, 'FW 120 s, twice the counts');
   eq(RT.contribOf('GK', { sv: 2, conc: 1 }), 15, 'GK contribution'); eq(RT.contribOf('DF', { st: 1, kd: 1, conc: 0 }), 20, 'DF contribution');
   eq(RT.ratingOf('GK', RT.countsOf({}, 9, 60), 'L'), 4, 'floor');
-  eq([60, 90, 120].map((h) => MI.missionInfo('M01', 'GK', h).n), [2, 3, 4], 'mission counts follow the half length');
+  eq([60, 90, 120].map((h) => MI.missionInfo('M01', 'GK', h).n), [1, 2, 2], 'mission counts follow the half length');
+  // 단계 보정: 단계를 주면 그 줄이 들어가고, 적지 않은 단계는 그대로다
+  const c = RT.countsOf({ ...rec, goals: 1 }, 1, 60);         // 어느 포지션도 위 끝(10)에 닿지 않는 기록
+  for (const role of CBM.ROLES) for (const tier of [0, 1]) {
+    const [base, mul] = CB.rate.tune[tier][role];
+    near(RT.ratingOf(role, c, 'W', tier), Math.min(CB.rate.max, Math.max(CB.rate.min, RT.ratingOf(role, c, 'W') + base)), 0.011, `${role} rating shift in tier ${tier}`);
+    near(RT.contribOf(role, c, tier), Math.min(CB.rate.contribMax, RT.contribOf(role, c) * mul), 0.2, `${role} contribution factor in tier ${tier}`);
+  }
+  eq([RT.ratingOf('FW', c, 'W', 5), RT.contribOf('FW', c, 5)], [RT.ratingOf('FW', c, 'W'), RT.contribOf('FW', c)], 'a tier without a row is left alone');
 });
 
 const POS = ['striker', 'passer', 'stopper', 'keeper'];
@@ -198,6 +212,62 @@ await later('match intent: shape, JSON round trip, seeds change with each kickof
   const h = M.kickoff(s).intent.config;
   eq([h.difficulty[0], h.halfSeconds], ['normal', 50], 'options'); eq(h.away.lineup.map((p) => p.name), c.away.lineup.map((p) => p.name), 'difficulty keeps the same people');
   eq(M.setOption(s, 'difficulty', 9), s, 'unknown option values are ignored');
+  // 미션 값: '도전' 은 코인이 갑절이고, 고른 미션의 값이 그대로 들어온다
+  const pv = M.preview(k.state).missions;
+  eq(pv.map((m) => m.hard), [false, true, false], 'the second mission is the hard one'); eq(pv[1].reward.coin, pv[0].reward.coin * CB.pay.hard, 'a hard mission pays double'); ok(pv.every((m) => m.reward.xp > 0), 'every mission has a reward');
+  const paid = (pick) => {
+    const z = M.kickoff(M.setMission(T.joinClub(S.createCareer({ ...d, pts: [...d.pts] }, 5), 'kr6_yeonsan').state, pick));
+    const g = cp(playBot(z.intent, pv, 'normal', R.hashRng('pay'))); g.score = [3, 0]; Object.assign(g.players[3].rec, { goals: 3, assists: 1, shots: 9, passes: 40, steals: 9 });
+    const y = M.applySummary(z.state, g, z.intent.context.career).report;
+    return [y.mission.done, (y.coin.parts.find((x) => x[0] === 'mission') || [])[1]];
+  };
+  eq([0, 1, 2].map(paid), pv.map((m) => [true, m.reward.coin]), 'the coins on the card are the coins that come in');
+});
+
+section('repair: an odd side field is put right instead of losing the career', () => {
+  const d = S.presetDraft('stopper'); d.name = '마루'; d.nameEn = 'MARU';
+  const s = T.joinClub(S.createCareer(d, 21), 'kr6_dunsan').state;
+  const bend = (what, fn, fixed) => {
+    const x = cp(s); fn(x);
+    const m = S.migrate(x);
+    ok(m.ok && m.fixed.includes(fixed), `${what}: ${m.code} ${m.errors} fixed ${m.fixed}`);
+    if (!m.ok) return;
+    ok(CB.train.drills.some((v) => v.id === m.doc.train.last), `${what}: a known drill`);
+    ok(M.preview(m.doc).missions.length === 3 && M.preview(m.doc).missions.every((v) => TXT.TEXT_CAREER[v.key]), `${what}: three missions`);
+    for (const a of m.doc.news) ok(!!N.renderArticle(a).head, `${what}: articles render`);
+    const k = M.kickoff(m.doc); ok(M.applySummary(k.state, playBot(k.intent, M.preview(m.doc), 'normal', R.hashRng('fix')), k.intent.context.career).ok, `${what}: a match can be played`);
+  };
+  eq(S.migrate(s).fixed, [], 'a sound save is left alone');
+  bend('unknown drill', (x) => { x.train.last = 'nothing'; }, 'train');
+  bend('no train block', (x) => { x.train = { last: null }; }, 'train');
+  bend('missions gone', (x) => { x.season.missions = null; }, 'season.missions');
+  bend('unknown mission', (x) => { x.season.missions.match = ['M01', 'M99', 'M03']; }, 'season.missions');
+  bend('pick outside', (x) => { x.season.missions.pick = 7; }, 'season.missions');
+  bend('null article', (x) => { x.news.push(null); }, 'news');
+  bend('article of an unknown club', (x) => { x.news[0].club = 'nowhere'; x.news[0].slots = null; }, 'news');
+  ok(!S.migrate({ ...cp(s), me: null }).ok, 'a save without a player is still refused');
+});
+
+section('names and numbers after the start: name between seasons, number any time', () => {
+  const d = S.presetDraft('winger'); d.name = '하람'; d.nameEn = 'HARAM';
+  const s = T.joinClub(S.createCareer(d, 8), 'kr6_guwol').state;
+  ok(S.nameOpen(s), 'open before the first match');
+  const a = S.setName(s, '김도윤', ''); eq([a.ok, a.state.me.name, a.state.me.nameEn, s.me.name], [true, '김도윤', NM.backName('김도윤'), '하람'], 'setName writes both names into a copy');
+  eq([S.setName(s, '뷁', '').code, S.setName(s, '이순신', '').code, S.setName(s, '하람', 'A1').code], ['chars', 'hero', 'back'], 'bad names are refused');
+  const k = M.kickoff(s); const one = M.applySummary(k.state, playBot(k.intent, M.preview(s), 'normal', R.hashRng('nm')), k.intent.context.career).state;
+  eq([S.nameOpen(one), S.setName(one, '가온', '').code], [false, 'closed'], 'closed after the first match');
+  const free = [...Array(99).keys()].map((i) => i + 1).find((n) => n !== one.me.no && !T.takenNumbers(one).includes(n));
+  ok(T.setNumber(one, free).ok && T.takenNumbers(one).length === 4 && !T.takenNumbers(one).includes(one.me.no), 'a free number can be taken in mid-season');
+});
+
+section('stats that do not count yet: last in the list, no points go in', () => {
+  const order = A.attrOrder().map((i) => ATTRS[i]);
+  eq([...order].sort(), [...ATTRS].sort(), 'every attribute once'); eq(order.slice(-CB.soon.length), ATTRS.filter((x) => CB.soon.includes(x)), 'the later ones come last');
+  for (const id of S.presetIds()) { const d = S.presetDraft(id); ok(CB.soon.every((x) => !d.pts[A.attrIndex(x)]), `preset ${id} spends on working stats`); }
+  const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
+  const s = T.joinClub(S.createCareer(d, 3), 'kr6_guwol').state; s.me.ap = 5;
+  for (const x of CB.locked) { const pts = A.zeros(); pts[A.attrIndex(x)] = 1; ok(!GR.spendAp(s, pts).ok, `${x} takes no points yet`); eq(A.roomFor(A.startAttrs(d), A.attrIndex(x)), 0, `${x} has no room at creation`); }
+  ok(CB.locked.every((x) => !GR.recommendAp(s)[A.attrIndex(x)]), 'the recommendation skips them');
 });
 
 section('signing: free number, stay, relegation, promotion, bank release', () => {
@@ -263,7 +333,10 @@ section('texts: every key the rules hand out exists; no stray marks', () => {
     const list = NT.HEADLINES[f].filter((x) => (x.kind || 'join') === kind && (!x.roles || x.roles.includes(role)));
     ok(list.length >= (kind === 'join' ? 6 : 2), `${f} ${kind} ${role} ${nation} headlines ${list.length}`);
   }
-  for (const f of ['N0', 'N1']) for (const x of [...NT.HEADLINES[f], ...NT.BODIES[f]]) ok(!/[·—]|월드컵/.test(x.t), `news ${x.t}`);
+  for (const f of ['N0', 'N1']) for (const x of [...NT.HEADLINES[f], ...NT.BODIES[f]]) {
+    ok(!/[·—]|월드컵/.test(x.t), `news ${x.t}`);
+    ok(!/\{\w+\}(으로|로|가|이|을|를|은|는|와|과)(?![가-힣])/.test(x.t), `news: a fixed particle after a slot, write {slot|…} instead: ${x.t}`);
+  }
 });
 
 section('purity: src/career has no DOM, clock, Math.random, Korean text or loose imports', () => {

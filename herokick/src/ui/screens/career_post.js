@@ -1,6 +1,6 @@
 // src/ui/screens/career_post.js — 경기 뒤 (docs/CAREER_SPEC.md 14장). 담당 ui.
 // 결과는 이미 저장돼 있다: 여기는 보여 주기만 한다. 숫자가 다 올라가기를 기다리지 않아도 결정 한 번에 다음 경기 전 화면으로 간다.
-// 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report } → 'next' | 'hub' | 'end'
+// 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기)
 
 import { t } from '../text.js';
 import { el, frame, plate, button, clubName, paintClub, cue, num, meter, delta, countUp, timeline, gate, chip, toast } from '../kitx.js';
@@ -15,6 +15,8 @@ import { attrName } from '../career_view.js';
 
 // 레벨과 능력치는 화면에 크게 보이므로 알림 띠로는 이 셋만 낸다
 const SAY = ['career.note.first', 'career.note.cap', 'career.note.easier'];
+/** 쓰지 않은 포인트가 이만큼 쌓였는데 레벨이 또 오르면 '포인트 쓰기' 에 초점을 둔다 */
+const HEAP = CB.xp.ap * 2;
 const WORD = { W: 'career.post.win', D: 'career.post.draw', L: 'career.post.loss' };
 
 export default function careerPost(ui, { state: st, report: r }) {
@@ -22,8 +24,12 @@ export default function careerPost(ui, { state: st, report: r }) {
   const opp = getClub(r.opp);
   const open = gate(400);
   const stops = [];
+  const ap = st.me.ap;
+  const grew = r.xp.levels.length > 0;
+  // 처음 레벨이 오른 날, 그리고 쌓아 두기만 할 때는 포인트 쓰기가 먼저다. 그 밖에는 결정 한 번에 다음 경기로 (2.6)
+  const nudge = ap > 0 && grew && !r.ended && (r.xp.from.lv === 1 || ap >= HEAP);
   return ui.screen({
-    name: 'career_post', cls: `cr-scr cr-post cr-post-${r.res.toLowerCase()}`, back: null, focusKey: 'next',
+    name: 'career_post', cls: `cr-scr cr-post cr-post-${r.res.toLowerCase()}`, back: null, focusKey: nudge ? 'spend' : 'next',
     build(panel, kit) {
       const last = r.round + 1 === roundCount(st);
       frame(ui, kit, { back: false, title: t('career.post.title'), sub: `${t('career.hub.season', { n: r.season })}, ${last ? t('career.hub.last') : t('career.hub.round', { n: r.round + 1 })}` });
@@ -98,10 +104,11 @@ export default function careerPost(ui, { state: st, report: r }) {
       }
 
       const foot = el('div', 'cr-foot', panel);
-      const note = r.xp.capped ? t('career.post.bank') : r.xp.levels.length ? t('career.post.ap', { n: r.xp.levels.reduce((a, x) => a + x.ap, 0) }) : '';
+      const note = r.xp.capped ? t('career.post.bank') : ap > 0 ? t('career.post.apLeft', { n: ap }) : '';
       el('div', 'cr-foot-note', foot, note);
       const act = (v) => () => (open() ? v : undefined);
       if (!r.ended) button(kit, foot, t('career.post.hub'), { key: 'hub', onActivate: act('hub') });
+      if (ap > 0) { const b = button(kit, foot, t('career.me.spend'), { key: 'spend', cls: 'cr-btn-spend', onActivate: act('spend') }); el('span', 'cr-btn-count', b.node, String(ap)); }
       button(kit, foot, r.ended ? t('career.hub.toEnd') : t('career.post.next'), { key: 'next', main: true, onActivate: act(r.ended ? 'end' : 'next') });
 
       // 흐름

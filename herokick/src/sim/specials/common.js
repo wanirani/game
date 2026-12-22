@@ -93,7 +93,65 @@ export function emitSpecial(match, R, phase, extra) {
 }
 
 export function impact(match, R, what, victims, x, y, z, powerLeft) {
+  if (victims.length) R.data.vic = victims[0];          // specialResult 의 victim: 마지막으로 맞은 선수
+  else if (what === 'ball') R.data.ballHit = true;
   emitSpecial(match, R, 'impact', { what, victims, x, y, z, powerLeft: Number.isFinite(powerLeft) ? powerLeft : R.power });
+}
+
+/**
+ * 필살 슛 비행의 구간 (PLAY3 4.2): start = 발사 틱, fast = 골라인 5 m (SIM-3 이 낸다), end = 격돌 · 죽음. (tx, ty, tz) = 겨냥한 점,
+ * scale = 그때부터의 세계 빠르기 (느린 비행을 걸기 전인 지금은 늘 1). end 는 start 하나에 한 번 — 늦어도 finish 가 낸다.
+ */
+export function emitFlight(match, R, phase, scale) {
+  const b = match.ball;
+  if (phase === 'start') { const T = b.sp.target; R.data.fly = [T.x, T.y, T.z]; }
+  const T = R.data.fly;
+  if (!T) return;
+  if (phase === 'end') R.data.fly = null;
+  emit(match, 'flight', {
+    phase, by: R.by, id: R.id, archetype: R.arch, element: R.element, ultimate: R.ult,
+    x: b.x, y: b.y, z: b.z, tx: T[0], ty: T[1], tz: T[2], scale,
+  });
+}
+
+/**
+ * 필살기의 결과 (PLAY3 4.2 specialResult, 하나에 정확히 한 번). C0 의 최소 발신: 기록이 끝나는 틱에 지금 아는 것만으로 정한다 —
+ * 결과가 정해진 틱과 정확한 종류(기절 · 약화 · 벽이 선 뒤의 막음 …)는 SIM-3 이 채운다.
+ *   슛 · 궁극기  goal(ok) · catch · save(쳐냄) · block(몸 · 벽에 막혀 죽음) · expired      victim = 골키퍼 또는 마지막으로 맞은 선수
+ *   세이브      catch(ok) · save(ok) · goal · expired                                    victim = 필살 슛을 찬 선수 (일반 슛이면 −1)
+ *   수비        steal(ok, 우리 공이 됨) · freeze(ok) · down(ok) · miss · expired          victim = 마지막으로 맞은 선수
+ *   돌파        ok = 공을 지키고 끝남. down(맞힌 상대가 있음) · miss(없음) · block(힘겨루기에서 짐) · expired
+ */
+function emitResult(match, R, reason, x, y, z) {
+  const D = R.data;
+  let ok = false; let result = 'expired';
+  let victim = D.vic === undefined ? -1 : D.vic;
+  if (reason !== 'expired' && reason !== 'interrupted') {
+    if (R.kind === 'shot' || R.kind === 'ultimate') {
+      ok = reason === 'goal';
+      result = ok ? 'goal' : reason === 'catch' ? 'catch' : reason === 'parry' ? 'save' : 'block';
+    } else if (R.kind === 'save') {
+      const C = match.clash && match.clash.gk === R.by && match.clash.saveId === R.id ? match.clash : null;
+      const r = C ? C.result : 'catch';                 // 격돌이 없으면 일반 슛 "!" 의 세이브 — 언제나 잡는다 (save.js)
+      ok = r !== 'goal';
+      result = r === 'goal' ? 'goal' : r === 'catch' || r === 'deadDrop' ? 'catch' : 'save';
+      victim = C ? C.shooter : -1;
+    } else if (R.kind === 'dribble') {
+      const won = reason === 'done';
+      ok = won && match.players[R.by].hasBall;
+      result = !won ? 'block' : victim >= 0 ? 'down' : 'miss';
+    } else if (reason === 'done') {
+      const got = match.teams[R.team].hasBall && (victim >= 0 || !!D.ballHit);
+      result = got ? 'steal' : victim < 0 ? 'miss' : R.arch === 'freeze' ? 'freeze' : 'down';
+      ok = result !== 'miss';
+    } else result = 'miss';                              // 돌파와의 힘겨루기에서 짐
+  }
+  // 충격은 맞은 상대에게 그린다 (PLAY3 2.8): 성공한 수비는 상대의 자리
+  const v = ok && R.kind === 'defense' && victim >= 0 ? match.players[victim] : null;
+  emit(match, 'specialResult', {
+    by: R.by, team: R.team, kind: R.kind, id: R.id, archetype: R.arch, element: R.element, ok, result, victim,
+    x: v ? v.x : x, y, z: v ? v.z : z,
+  });
 }
 
 // ── 개체 (4.5절) ──────────────────────────────────────────────────────────────
@@ -211,8 +269,10 @@ export function finish(match, R, reason, x, y, z, opts = {}) {
   const pr = match.prompt;
   if (pr && ((pr.shotId === R.id && pr.by === R.by) || (R.kind === 'save' && pr.gk === R.by && pr.pressed >= 0))) expirePrompt(match);
   if (opts.refund) refund(match, match.players[R.by], R.cost);
+  emitFlight(match, R, 'end', 1);          // 격돌 전에 끝난 비행 (죽은 슛 · 단계 이탈)
   R.phase = 'done';
   emitSpecial(match, R, 'end', { reason, x, y, z });
+  emitResult(match, R, reason, x, y, z);
 }
 
 /** 타이밍 버튼을 지운다 (gkPrompt{expire}, prompt 슬로 지움). */

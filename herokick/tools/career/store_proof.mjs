@@ -1,6 +1,6 @@
 // tools/career/store_proof.mjs — 저장(src/core/store.js)의 증명 (docs/CAREER_SPEC.md 13장 · 15.5). 담당 tools.
 //   node tools/career/store_proof.mjs            전부 (몇 초)
-//   node tools/career/store_proof.mjs rules      묶음 하나: code · backends · rules · conflict · recover · migrate · wire · fuzz
+//   node tools/career/store_proof.mjs rules      묶음 하나: code · backends · rules · conflict · recover · migrate · wire · lost · fuzz
 // 호스트 db 는 가짜다. 진짜 호스트가 돌려주는 모양은 배포 담당이 확인해야 한다 (docs/career/HOOKUP.md 의 저장 절).
 
 import { openStore } from '../../src/core/store.js';
@@ -536,6 +536,59 @@ const parts = {
     check('rule 7: 새 문서도 코드로 내보낼 수 있다', decodeText(v1.exportText('career.1')).ok);
     check('rule 7: 새 버전의 코드 들여오기는 거절 (newer)', (await v1.importText(v3.exportText('career.1'))).err === 'newer');
     check('rule 7: 걸음이 빠지면 막는다', migrateDoc('career', { v: 1 }, { career: { v: 3, steps: { 1: (d) => d } } }).err === 'migrate');
+  },
+
+  /** 커리어는 있는데 칸 요약(profile)이 없거나 깨졌을 때: 선수가 사라진 것으로 보이면 안 되고, 새 선수가 덮어도 안 된다 (13.2) */
+  async lost() {
+    const wait = () => new Promise((r) => { setTimeout(r, 450); });
+    const run = async (storage, claude) => {                                // 게임을 한 번 여는 것
+      const bus = createBus();
+      const save = createSave({ storage, bus });
+      const box = await gameStore({ bus, save }, { storage, claude });
+      return { save, box, store: box.store };
+    };
+    for (const kind of ['local', 'db']) {
+      const make = async () => {
+        const h = kind === 'db' ? fakeHost() : null;
+        const ls = kind === 'db' ? null : memStorage();
+        const G = await run(ls, h ? h.claude : null);
+        G.save.set('records', { played: 9, wins: 6 });
+        await G.store.read('career.1'); await G.store.writeSeason('career.1', career(1, { mark: 'mine' })); await G.store.read('career.3'); await G.store.write('career.3', career(6));
+        G.box.sync(); await wait(); await G.store.idle();
+        const raw = (id) => (h ? h.data.get(h.at(id)) : ls.getItem('herokick.doc.' + id));
+        const put = (id, v) => { if (h) { if (v == null) h.data.delete(h.at(id)); else h.data.set(h.at(id), v); } else if (v == null) ls.removeItem('herokick.doc.' + id); else ls.setItem('herokick.doc.' + id, v); };
+        const cut = (id, n) => { if (h) { const v = JSON.parse(raw(id)); put(id, JSON.stringify({ ...v, json: v.json.slice(0, n) })); } else put(id, raw(id).slice(0, n)); };
+        const empty = () => { const v = JSON.parse(raw('profile')); const d = h ? JSON.parse(v.json) : v.doc; const e = seal('profile', { ...d, slots: { 1: null, 2: null, 3: null } }, 1, d.rev, d.updatedAt); put('profile', JSON.stringify(h ? { ...v, json: JSON.stringify(e) } : { v: 1, doc: e })); };
+        return { h, ls, raw, put, cut, empty, again: () => run(ls, h ? h.claude : null) };
+      };
+      for (const [name, hurt] of [['없어졌을 때', (x) => x.put('profile', null)], ['잘렸을 때', (x) => x.cut('profile', 90)], ['요약만 비었을 때', (x) => x.empty()]]) {
+        const x = await make();
+        const before = x.raw('career.1');
+        hurt(x);
+        const G = await x.again();
+        const seen = await G.store.survey();
+        check(`lost(${kind}): profile 이 ${name} 칸이 선수를 그대로 보인다`, seen[1].sum && seen[1].sum.name === '한결' && seen[1].sum.season === 3 && seen[3].sum && seen[3].sum.round === 6 && !seen[2].sum && !seen[2].err && seen[1].doc.mark === 'mine');
+        await wait(); await G.store.idle();
+        const fixed = await (await x.again()).store;
+        check(`lost(${kind}): profile 이 ${name} 요약을 다시 적고 커리어는 건드리지 않는다`, G.store.state('profile').state === 'ready' && fixed.slots()[1] && fixed.slots()[1].name === '한결' && fixed.slots()[3] && x.raw('career.1') === before);
+        if (name === '잘렸을 때') check(`lost(${kind}): 깨진 profile 은 원본을 남기고 다시 만든다`, G.box.linked.ok && G.box.linked.repaired && x.raw('profile.broken') && !faultOf('profile', kind === 'db' ? JSON.parse(JSON.parse(x.raw('profile')).json) : JSON.parse(x.raw('profile')).doc), JSON.stringify(G.box.linked));
+        if (name === '잘렸을 때' && kind === 'local') check('lost(local): 설정과 기록은 save.js 에서 돌아온다', (await G.store.read('profile')).doc.records.wins === 6);
+      }
+      const x = await make();
+      x.cut('career.1', 400); x.put('career.1.bak', null); x.put('profile', null);
+      const seen = await (await x.again()).store.survey();
+      check(`lost(${kind}): 커리어와 요약이 모두 깨져도 빈 칸으로 보이지 않는다`, !seen[1].sum && seen[1].err === 'broken' && seen[3].sum);
+      const y = await make();
+      y.cut('career.1', 400);
+      const G = await y.again();
+      const s2 = await G.store.survey();
+      check(`lost(${kind}): 첫 시즌에 깨져도 서명 때의 사본(.bak)으로 이어진다`, s2[1].sum && s2[1].sum.round === 1 && !s2[1].err);
+    }
+    const h = fakeHost();
+    h.failGet = new Error('503');
+    const G = await run(memStorage(), h.claude);
+    const seen = await G.store.survey();
+    check('lost: 저장소를 못 읽으면 칸마다 까닭이 있다', [1, 2, 3].every((n) => seen[n].err === 'read' && !seen[n].sum) && h.sets.length === 0);
   },
 
   /** 게임에 잇는 줄(store_wire.js): 진짜 save.js · bus.js 와 함께. 기기 = localStorage 하나 */

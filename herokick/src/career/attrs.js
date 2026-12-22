@@ -57,8 +57,14 @@ export function startAttrs(body) {
   return attrSources(body).map((s) => Math.max(1, s.base + s.role + s.height + s.weight + s.foot));
 }
 
+/** 아직 포인트를 줄 수 없는 칸인가 (경기에 쓰이지 않는 발 능력, CB.locked) */
+export const isLocked = (i) => CB.locked.includes(ATTRS[i]);
+
+/** 화면에 놓는 차례: 지금 경기에 다 들어가는 능력치 먼저, '곧 반영' 은 뒤에 → 칸 번호 13개 */
+export const attrOrder = () => ATTRS.map((_, i) => i).sort((a, b) => CB.soon.includes(ATTRS[a]) - CB.soon.includes(ATTRS[b]) || a - b);
+
 /** 포인트를 줄 수 있는 한도 (한 능력치 +15, 만들 때 60 까지) */
-export function roomFor(start, i) { return Math.max(0, Math.min(C.perAttr, C.cap - start[i])); }
+export function roomFor(start, i) { return isLocked(i) ? 0 : Math.max(0, Math.min(C.perAttr, C.cap - start[i])); }
 
 /** 배분이 규칙에 맞는가 → { ok, left, over: [넘친 칸] } */
 export function checkPoints(draft) {

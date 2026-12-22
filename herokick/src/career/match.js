@@ -18,7 +18,7 @@ import { clone, _addXp, _grant, levelCap } from './growth.js';
 import { countsOf, ratingOf, contribOf } from './rating.js';
 import { SLOT_ROLES, MY_SLOT, mySquad, squadOf, teamOvr } from './gen.js';
 import { currentFixture, rankOf, crowdAt, lastRank, _playRound, seasonOver } from './season.js';
-import { offerMissions, missionInfo, judgeMission } from './missions.js';
+import { offerMissions, missionInfo, judgeMission, isHard } from './missions.js';
 import { _closeSeason } from './transfer.js';
 
 export const MODE = 'career';
@@ -64,8 +64,8 @@ export function preview(state) {
     season: state.season.n, round: f.round, home: f.home, rival: f.rival, opp: f.opp, half, ai: aiOf(state), pitch: CB.venue.pitch, crowd: crowdAt(state, f.round),
     ranks: state.season.round ? [rankOf(state, state.club.id), rankOf(state, f.opp)] : [lastRank(state, state.club.id), lastRank(state, f.opp)],
     squads: [mine, opp], mySlot: MY_SLOT[state.me.role], bars: [teamBars(mine), teamBars(opp)], ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
-    missions: offerMissions().map((id) => missionInfo(id, state.me.role, half)), pick: state.season.missions.pick,
-    reward: { xp: Math.round(CB.xp.mission * T.xf), coin: Math.round(CB.pay.mission * state.club.wage) },
+    missions: offerMissions().map((id) => ({ ...missionInfo(id, state.me.role, half), hard: isHard(id), reward: { xp: Math.round(CB.xp.mission * T.xf), coin: Math.round(missionPay(id) * state.club.wage) } })),
+    pick: state.season.missions.pick,
   };
 }
 
@@ -105,19 +105,22 @@ export function kickoff(state, opts = {}) {
 const stale = (state, ctx) => !state.club || !state.season || seasonOver(state) || !ctx || ctx.seed !== state.seed || ctx.season !== state.season.n || ctx.round !== state.season.round;
 
 /** 열 명의 평점 [{ id, team, slot, rate }] 과 경기 최우수 선수의 id (평점이 같으면 이긴 팀, 그다음 앞 번호) */
-export function rateAll(summary, half) {
+export function rateAll(summary, half, tier) {
   const s = summary.score;
   const list = summary.players.map((p) => {
     const slot = p.id % 5;
     const res = s[p.team] > s[1 - p.team] ? 'W' : s[p.team] < s[1 - p.team] ? 'L' : 'D';
-    return { id: p.id, team: p.team, slot, res, rate: ratingOf(SLOT_ROLES[slot], countsOf(p.rec, s[1 - p.team], half), res) };
+    return { id: p.id, team: p.team, slot, res, rate: ratingOf(SLOT_ROLES[slot], countsOf(p.rec, s[1 - p.team], half), res, tier) };
   });
   const order = { W: 0, D: 1, L: 2 };
   const best = list.slice().sort((a, b) => b.rate - a.rate || order[a.res] - order[b.res] || a.id - b.id)[0];
   return { list, mvp: best ? best.id : -1 };
 }
 
-function payOf(state, res, contrib, mvp, done) {
+/** 미션을 해냈을 때의 코인 (수당의 몇 배). 도전 미션은 더 준다 */
+const missionPay = (id) => CB.pay.mission * (isHard(id) ? CB.pay.hard : 1);
+
+function payOf(state, res, contrib, mvp, mission) {
   const P = CB.pay;
   const W = state.club.wage;
   const parts = [['base', W]];
@@ -125,7 +128,7 @@ function payOf(state, res, contrib, mvp, done) {
   if (res === 'D') parts.push(['draw', Math.round(W * P.draw)]);
   parts.push(['contrib', Math.round(W * Math.min(P.contribMax, contrib * P.contrib))]);
   if (mvp) parts.push(['mvp', Math.round(W * P.mvp)]);
-  if (done) parts.push(['mission', Math.round(W * P.mission)]);
+  if (mission.done) parts.push(['mission', Math.round(W * missionPay(mission.id))]);
   const list = parts.filter((x) => x[1] > 0);
   return { total: list.reduce((a, x) => a + x[1], 0), parts: list };
 }
@@ -159,13 +162,13 @@ export function applySummary(state, summary, ctx) {
   const mine = summary.players.find((p) => p.id === myId) || { rec: {} };
   const rec = mine.rec || {};
   const c = countsOf(rec, ga, half);
-  const rated = rateAll(summary, half);
-  const rate = ratingOf(s.me.role, c, res);
-  const contrib = contribOf(s.me.role, c);
+  const rated = rateAll(summary, half, s.club.tier);
+  const rate = ratingOf(s.me.role, c, res, s.club.tier);
+  const contrib = contribOf(s.me.role, c, s.club.tier);
   const mvp = rated.mvp === myId;
   const spWins = Number.isFinite(rec.spWins) ? rec.spWins : 0;
   const raw = { g: rec.goals | 0, a: rec.assists | 0, p: rec.passes | 0, st: rec.steals | 0, kd: rec.knockdowns | 0, sv: rec.saves | 0 };
-  const mission = judgeMission(ctx.mission, { role: s.me.role, half, rec: raw, res, conc: ga });
+  const mission = judgeMission(ctx.mission, { role: s.me.role, half, rec: { ...raw, sh: rec.shots | 0 }, res, conc: ga });
   const rankFrom = s.season.round ? rankOf(s, s.club.id) : 0;
   const firstWin = res === 'W' && !s.season.results.some((x) => x[0] === 'W') && s.history.length === 0;
 
@@ -177,7 +180,7 @@ export function applySummary(state, summary, ctx) {
   const train = _grant(s, 1 + (mission.done ? 1 : 0));
 
   // 수입과 인기도 (6.1 · 6.4)
-  const coin = payOf(s, res, contrib, mvp, mission.done);
+  const coin = payOf(s, res, contrib, mvp, mission);
   s.wallet.coin += coin.total;
   const P = CB.pop;
   const pop = _addPop(s, P.contrib * contrib + (mvp ? P.mvp : 0) + (res === 'W' ? P.win : 0) + (spWins > 0 ? P.special : 0) + (mission.done ? P.mission : 0));

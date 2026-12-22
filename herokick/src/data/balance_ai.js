@@ -65,9 +65,18 @@ export const BALANCE_AI = {
       triggerX: lineAt(0), triggerAbsZ: wideAt(6.5), anyX: lineAt(9), goX: lineAt(5), keepX: lineAt(-4), sideKeepZ: 3,
       near: { x: lineAt(18.0), z: 1.2 }, far: { x: lineAt(17.8), z: -3.0 }, edge: { x: lineAt(16.2), z: -0.5 },
       holdBack: 1.0, jitter: 1.0, gapShift: 1.5, gapRadius: 1.0, refreshTicks: 15,
+      bothPosts: true, // PLAY3 2.2: 뒤에 남는 선수가 있고 달려들 공격수가 둘이면 둘 다 골대로
     },
     // 뒷공간 침투 (§5.2 의 4): 공 가진 선수가 가운데 3분의 1 에서 freeRadius m 안에 상대가 없으면 먼 쪽 공격수가 마지막 수비 + behindLast 까지
     run: { freeRadius: 3, behindLast: 3, maxX: lineAt(19), maxTicks: 90, cooldownTicks: 120 },
+    // 둘째 받아 주기 OFFER-2 (PLAY3 2.2, 사람 팀에만): 공 가진 선수의 0.5초 뒤 자리에서 방위 bearings 개 × dist m 의 후보. 점수에 폭 lane m 의 길이
+    // 열려 있으면 +laneScore, +wideW·|z|, 먼저 고른 자리 근처면 +keepBonus. 첫째 받아 주기와 방위가 minBearing(45°) 안이면 감점. every 틱마다 다시 고른다
+    support2: { dist: [9, 12, 15], bearings: 12, minBearing: 0.7854, lane: 1.6, laneScore: 2.5, wideW: 0.15, keepBonus: 0.6, every: 15, maxFromCarrier: 24, humanOnly: true },
+    press: {
+      // 가만히 선 공 (PLAY3 2.10): 공 가진 선수의 빠르기가 slow m/s 이하인 틱을 센다(reset m/s 를 넘으면 0). from 틱부터 ramp 틱에 걸쳐 압박 거리를
+      // dist m 까지 좁히고, take 틱부터 공으로 곧장 가며, second 틱부터 둘째 수비도 붙는다
+      idle: { slow: 1.5, reset: 2.5, from: 75, ramp: 30, dist: 1.1, take: 105, second: 150 },
+    },
     utility: {
       // 계약과 다름 (GDD 11.3 의 maxDist 28): 24 m 넘게서는 일반 슛을 하지 않고 x' < minX(우리 진영)에서도 하지 않는다 (§5.9).
       // 중거리: longMin–longMax m · 열린 골문 ≥ longOpen · 슛 ≥ longStat 이면 문턱 longThreshold, 값 + longBonus
@@ -126,6 +135,8 @@ export const BALANCE_AI = {
     gk: { claimLine: 4.5, claimRadius: 3.0, claimMargin: 4, sweepDist: 12, sweepMargin: 8, throwLane: 1.2, puntAfter: 75 },
     fight: { brawlRadius: 6.0 },
     ally: { defSpecialUse: 0.35 }, // 사람 팀의 AI 동료(나머지는 normal 값)
+    // PLAY3: passReact = 상대가 찬 패스를 알아채기까지의 틱 (2.1). tackle.aiWin = 닿은 태클이 확정 탈취가 되는 비율,
+    // chargeReact · chargeScale = 슛을 모으는 사람에게 달려들기 전의 반응(틱)과 그때의 태클 확률 배율 (2.3)
     difficulty: {
       easy: {
         name: '쉬움', reactionTicks: 24, decisionTicks: 30, aimError: 1.6, passError: 1.5, noise: 0.25,
@@ -133,7 +144,7 @@ export const BALANCE_AI = {
         dodgeChance: 0.05, perfectDodgeShare: 0.1, specialUse: 0.4, defSpecialUse: 0.3,
         gkReactionAdd: 5, gkRead: 0.2, gkSpecialUse: 0.35, gkTiming: [0.0, 0.2, 0.8], mash: 0.25,
         fooled: 0.9, speedScale: 0.95, kiGainScale: 0.85, humanKiGainScale: 1.2, leadMercyTicks: 8,
-        markDist: 2.0, pressers: 1,
+        markDist: 2.0, pressers: 1, passReact: 26, tackle: { aiWin: 0.35, chargeReact: 36, chargeScale: 0.5 },
       },
       normal: {
         name: '보통', reactionTicks: 15, decisionTicks: 18, aimError: 1.0, passError: 1.0, noise: 0.15,
@@ -141,7 +152,7 @@ export const BALANCE_AI = {
         dodgeChance: 0.2, perfectDodgeShare: 0.25, specialUse: 0.7, defSpecialUse: 0.7,
         gkReactionAdd: 0, gkRead: 0.4, gkSpecialUse: 0.6, gkTiming: [0.1, 0.4, 0.5], mash: 0.5,
         fooled: 0.7, speedScale: 1.0, kiGainScale: 1.0, humanKiGainScale: 1.0, leadMercyTicks: 4,
-        markDist: 1.5, pressers: 1,
+        markDist: 1.5, pressers: 1, passReact: 18, tackle: { aiWin: 0.55, chargeReact: 28, chargeScale: 0.5 },
       },
       hard: {
         name: '어려움', reactionTicks: 9, decisionTicks: 10, aimError: 0.7, passError: 0.7, noise: 0.08,
@@ -149,7 +160,7 @@ export const BALANCE_AI = {
         dodgeChance: 0.45, perfectDodgeShare: 0.5, specialUse: 0.9, defSpecialUse: 0.85,
         gkReactionAdd: -2, gkRead: 0.65, gkSpecialUse: 0.85, gkTiming: [0.3, 0.5, 0.2], mash: 0.75,
         fooled: 0.45, speedScale: 1.0, kiGainScale: 1.1, humanKiGainScale: 1.0, leadMercyTicks: 0,
-        markDist: 1.1, pressers: 2,
+        markDist: 1.1, pressers: 2, passReact: 10, tackle: { aiWin: 0.65, chargeReact: 16, chargeScale: 0.8 },
       },
       legend: {
         name: '전설', reactionTicks: 5, decisionTicks: 6, aimError: 0.45, passError: 0.5, noise: 0.04,
@@ -157,7 +168,7 @@ export const BALANCE_AI = {
         dodgeChance: 0.7, perfectDodgeShare: 0.75, specialUse: 1.0, defSpecialUse: 1.0,
         gkReactionAdd: -3, gkRead: 0.85, gkSpecialUse: 1.0, gkTiming: [0.5, 0.45, 0.05], mash: 0.9,
         fooled: 0.25, speedScale: 1.03, kiGainScale: 1.2, humanKiGainScale: 0.9, leadMercyTicks: 0,
-        markDist: 0.9, pressers: 2,
+        markDist: 0.9, pressers: 2, passReact: 5, tackle: { aiWin: 0.75, chargeReact: 8, chargeScale: 1.0 },
       },
     },
   },
@@ -174,6 +185,12 @@ export const BALANCE_AI = {
       short: 20,
       off: 6,
     },
+    // 필살 슛의 비행 (PLAY3 2.7): cap = 빠르기 상한 m/s, scale[설정 flightSlow] = 골라인 fastFrom m 앞까지의 세계 빠르기,
+    // hidden = 사라짐(vanish)이 숨는 틱, riseTicks = 드롭이 오르는 틱, resultStop · resultShow = 결과를 멈춘 채 · 움직이며 보여 주는 실제 틱
+    flight: { cap: 34, scale: { long: 0.32, normal: 0.4, short: 0.6 }, fastFrom: 5, hidden: 12, riseTicks: 40, resultStop: 18, resultShow: 18 },
+    slowGap: 300, // 'defense' · 'shot' 느린 화면은 저마다 이 틱에 한 번만 (PLAY3 2.7)
+    // 컴퓨터 팀의 필살 수비 간격 (PLAY3 2.8, 상대가 사람 팀일 때): 난이도별 초에 한 번. 사람이 공을 받은 지 freshTicks 틱이 안 되었으면 쓰지 않는다
+    ai: { defCap: { easy: 35, normal: 25, hard: 20, legend: 15 }, freshTicks: 45 },
     shotZoneMinX: 0, // 팀 프레임 x' > 0 (상대 진영)에서 S = 필살 슛
     ultimateMinX: lineAt(-15), // 궁극기는 자기 골 구역 밖에서만 (P6: 선 기준, 44 m 에서 −15)
     powerGuide: { shot: [60, 85], save: [65, 90], dribble: [50, 80], defense: [50, 80], ultimate: [95, 105] },
@@ -256,13 +273,14 @@ export const BALANCE_AI = {
         windup: 8, count: 2, spread: 0.6109, ticks: 90, speedScale: 1.15, recovery: 4, whiffPenaltyTicks: 20,
       },
     },
+    // range = 공 가진 상대가 이 거리(m) 안에 있어야 쓴다 (PLAY3 2.8). pull 의 range 는 전부터 있던 끌어당기는 거리와 같은 값이다
     defense: {
       shock: {
-        windup: 14, active: 6, recovery: 18, radius: 4.5, expandPerTick: 0.75,
+        range: 10, windup: 14, active: 6, recovery: 18, radius: 4.5, expandPerTick: 0.75,
         poise: 100, launchUp: 5.5, launchOut: 4.0, airborneImmuneY: 0.6, ballHomeSpeed: 14,
       },
       rush: {
-        windup: 8, active: 24, recovery: 16, hitRecovery: 6, speed: 20, hitRadius: 1.1, aimArc: 0.5236,
+        range: 10, windup: 8, active: 24, recovery: 16, hitRecovery: 6, speed: 20, hitRadius: 1.1, aimArc: 0.5236,
         poiseCarrier: 100, poiseOther: 60, knockback: 6.0,
       },
       pull: {
@@ -272,11 +290,11 @@ export const BALANCE_AI = {
         shotSlowScale: 0.7, specialShotLoss: 8,
       },
       wall: {
-        windup: 10, recovery: 12, distance: 3.0, width: 7.0, height: 3.2, thickness: 0.6, ticks: 150,
+        range: 11, windup: 10, recovery: 12, distance: 3.0, width: 7.0, height: 3.2, thickness: 0.6, ticks: 150,
         ballRestitution: 0.5, shotLossFactor: 0.5,
       },
       freeze: {
-        windup: 12, recovery: 14, radius: 3.5, ahead: 5.0, autoAimRange: 9, autoAimArc: 0.6981,
+        range: 11, windup: 12, recovery: 14, radius: 3.5, ahead: 5.0, autoAimRange: 9, autoAimArc: 0.6981,
         bindTicks: 90, bindMinTicks: 45, mashCutTicks: 4, fieldTicks: 60, fieldMoveScale: 0.5,
       },
     },

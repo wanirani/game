@@ -10,8 +10,8 @@ import { CB } from '../../data/career/career_balance.js';
 import { CONTINENTS, NATIONS, getNation } from '../../data/career/nations.js';
 import { clubsOf, getClub, LEAGUES } from '../../data/career/leagues.js';
 import { defaultDraft, presetIds, presetDraft, suggestName, randomDraft, checkDraft } from '../../career/state.js';
-import { ATTRS, ROLES, weightRange, weightBase, bodyId, buildOf, attrSources, startAttrs, roomFor, checkPoints, draftAttrs, recommendPoints, ovrOf, zeros } from '../../career/attrs.js';
-import { checkName, checkBackName, backName } from '../../career/names.js';
+import { ATTRS, ROLES, weightRange, weightBase, bodyId, buildOf, attrSources, startAttrs, roomFor, attrOrder, isLocked, checkPoints, draftAttrs, recommendPoints, ovrOf, zeros } from '../../career/attrs.js';
+import { checkName, checkBackName, backName, familyBack } from '../../career/names.js';
 
 const STEPS = 6;
 const copy = (d) => ({ ...d, look: { ...d.look }, pts: [...d.pts] });
@@ -38,24 +38,23 @@ function stage(parent, d, club) {
   return draw;
 }
 
-/** 걸음 하나의 틀. fill({ kit, main, foot, draw, next, note }) → Promise<{ go, d }> */
+/** 걸음 하나의 틀. fill({ kit, main, foot, draw, next, note }) → Promise<{ go, d }>. opts.solo = 만들기 밖에서 이 걸음만 쓴다(이름 바꾸기): 걸음 표시가 없고 단추는 solo 의 글이다 */
 function step(ui, n, d, title, fill, opts = {}) {
   return ui.screen({
     name: 'career_create', cls: `cr-scr cr-make cr-make-${n} cr-soft-in`, back: { go: 'back' }, focusKey: opts.focus,
     build(panel, kit) {
-      frame(ui, kit, { title: t('career.make.title'), sub: title, chips: n <= STEPS ? [['step', t('career.make.step', { n, all: STEPS })]] : [] });
-      const bar = el('div', 'cr-steps', panel);
-      for (let i = 1; i <= STEPS; i++) el('span', 'cr-steps-i' + (i < n ? ' cr-steps-done' : i === n ? ' cr-steps-on' : ''), bar);
+      frame(ui, kit, { title: opts.solo ? title : t('career.make.title'), sub: opts.solo ? null : title, chips: opts.solo ? [] : [['step', t('career.make.step', { n, all: STEPS })]] });
+      if (!opts.solo) { const bar = el('div', 'cr-steps', panel); for (let i = 1; i <= STEPS; i++) el('span', 'cr-steps-i' + (i < n ? ' cr-steps-done' : i === n ? ' cr-steps-on' : ''), bar); }
       const body = el('div', 'cr-make-body', panel);
-      const main = plate(body, 'cr-make-main', title);
+      const main = plate(body, 'cr-make-main', opts.solo ? null : title);
       const draw = stage(body, d, opts.club);
       const foot = el('div', 'cr-foot', panel);
       const note = el('div', 'cr-foot-note', foot, opts.note || '');
       const go = (extra) => { const v = opts.check ? opts.check() : true; if (v !== true) { cue(ui, 'bad'); return undefined; } return { go: 'next', ...extra }; };
-      const next = () => button(kit, foot, t('common.next'), { key: 'next', main: true, onActivate: () => go() });
+      const next = () => button(kit, foot, opts.solo || t('common.next'), { key: 'next', main: true, onActivate: () => go() });
       fill({ kit, main, foot, draw, next, note });
       navKeys(ui, kit, { next: () => { const v = go(); if (v) { cue(ui, 'ok'); kit.close(v); } }, prev: () => press(ui, 'back'), ...(opts.alt ? { alt: () => opts.alt(kit) } : {}) });
-      hints(ui, kit, [...(opts.altLabel ? [['alt', opts.altLabel]] : []), [['prev', 'next'], t('career.make.hint.step')]]);
+      hints(ui, kit, [...(opts.altLabel ? [['alt', opts.altLabel]] : []), ...(opts.solo ? [] : [[['prev', 'next'], t('career.make.hint.step')]])]);
     },
   });
 }
@@ -145,24 +144,40 @@ function nationStep(ui, d) {
 
 // ── 2. 이름 ──────────────────────────────────────────────────────────────────────
 
-function nameStep(ui, d, env) {
+/** o = { solo: 단추 글(만들기 밖), club, locked: 이름은 못 바꾸고 번호만, taken: 이미 쓰는 번호들 } */
+function nameStep(ui, d, env, o = {}) {
   const ref = {};
   const auto = () => { d.nameEn = backName(d.name) || ''; };
   const err = (code) => t('career.name.err.' + code);
-  const check = () => {
+  const word = o.solo || t('common.next');
+  /** 지금 이름의 탈: null | { code, soft(한 번 묻고 받아 준다), back(유니폼 이름의 탈) }. 못 쓰는 것이 먼저, 실존 선수와 같은 것은 그다음 */
+  const fault = () => {
     const a = checkName(d.name);
-    if (!a.ok && !(a.soft && env.kept === d.name)) {
-      ref.say(err(a.code), a.soft ? 'soft' : 'bad');
-      if (a.soft) { env.kept = d.name; ref.next.label.textContent = t('career.name.keep'); }
-      return false;
-    }
+    if (!a.ok && !a.soft) return { code: a.code, soft: false };
     if (!d.nameEn) auto();
     const b = checkBackName(d.nameEn);
-    if (!b.ok) { ref.say(err(b.code), 'bad'); return false; }
-    return true;
+    if (!b.ok && !b.soft) return { code: b.code, soft: false, back: true };
+    if (!a.ok) return { code: a.code, soft: true };
+    if (b.ok) return null;
+    const fam = familyBack(d.name);
+    return { code: fam && fam !== d.nameEn ? 'realBack' : 'realBack0', soft: true, back: true };
   };
-  return step(ui, 2, d, t('career.make.s2'), ({ kit, main, foot, draw, next, note }) => {
-    ref.say = (text, tone) => { note.textContent = text || t('career.make.name.note'); note.className = 'cr-foot-note' + (tone ? ' cr-note-' + tone : ''); };
+  const sameAs = () => `${d.name}/${d.nameEn}`;
+  const show = (f) => {
+    ref.say(err(f.code), f.soft ? 'soft' : 'bad');
+    ref.fam.node.classList.toggle('ui-hidden', f.code !== 'realBack');
+    if (f.soft) { env.kept = sameAs(); ref.next.label.textContent = t('career.name.keep'); }      // 이 한 번으로 이름과 유니폼 이름을 함께 받는다
+  };
+  const check = () => {
+    if (o.locked) return true;
+    const f = fault();
+    if (!f || (f.soft && env.kept === sameAs())) return true;
+    show(f);
+    return false;
+  };
+  return step(ui, 2, d, o.solo ? t('career.me.name') : t('career.make.s2'), ({ kit, main, foot, draw, next, note }) => {
+    const idle = o.locked ? t('career.me.name.shut') : t('career.make.name.note');
+    ref.say = (text, tone) => { note.textContent = text || idle; note.className = 'cr-foot-note' + (tone ? ' cr-note-' + tone : ''); };
     ref.say('');
     const typed = () => keyDevice(ui.ctx) === 'kb';
     const field = (key, label, value, max, onSet) => {
@@ -171,6 +186,7 @@ function nameStep(ui, d, env) {
       const inp = el('input', 'cr-field-input', row);
       inp.type = 'text'; inp.value = value; inp.maxLength = max; inp.spellcheck = false; inp.autocomplete = 'off'; inp.tabIndex = -1;
       inp.setAttribute('aria-label', label);
+      if (o.locked) { row.classList.add('cr-field-shut'); inp.disabled = true; return inp; }
       const open = () => {
         if (typed()) { inp.readOnly = false; inp.focus(); inp.select(); return undefined; }
         return { go: 'keys', field: key };
@@ -187,8 +203,8 @@ function nameStep(ui, d, env) {
       return inp;
     };
     const back = el('div', 'cr-name-shirt', null);
-    const wear = () => { back.textContent = ''; back.appendChild(shirt(kitOf(null), { name: d.nameEn, no: d.no })); };
-    const change = () => { ref.say(''); ref.next.label.textContent = t('common.next'); draw(d); wear(); };
+    const wear = () => { back.textContent = ''; back.appendChild(shirt(kitOf(o.club || null), { name: d.nameEn, no: d.no })); };
+    const change = () => { ref.say(''); ref.next.label.textContent = word; ref.fam.node.classList.add('ui-hidden'); draw(d); wear(); };
     const nameIn = field('name', t('career.make.name'), d.name, 14, (v, end) => {
       const c = checkName(v);
       d.name = end ? c.name || v.trim() : v.trim();
@@ -199,14 +215,20 @@ function nameStep(ui, d, env) {
       change();
       if (v.trim() && !c.ok) ref.say(err(c.code), c.soft ? 'soft' : 'bad');
     });
-    const backIn = field('back', t('career.make.back'), d.nameEn, 10, (v, end) => { d.nameEn = v.toUpperCase().trim(); if (end) { if (!d.nameEn) auto(); backIn.value = d.nameEn; } change(); });
+    const backIn = field('back', t('career.make.back'), d.nameEn, 10, (v, end) => {
+      d.nameEn = v.toUpperCase().trim();
+      if (end) { if (!d.nameEn) auto(); backIn.value = d.nameEn; }
+      change();
+      const f = end && fault();
+      if (f && f.back) ref.say(err(f.code), f.soft ? 'soft' : 'bad');
+    });
     const no = el('div', 'cr-field cr-field-no', main);
     el('span', 'cr-field-label', no, t('career.make.no'));
     const ctl = el('div', 'cr-numpick', no);
     const minus = el('button', 'cr-stat-btn cr-stat-minus', ctl);
     const val = el('b', 'cr-numpick-v', ctl, String(d.no));
     const plus = el('button', 'cr-stat-btn cr-stat-plus', ctl);
-    const turn = (k) => { d.no = ((d.no - 1 + k + 99) % 99) + 1; val.textContent = String(d.no); draw(d); wear(); cue(ui, 'move'); };
+    const turn = (k) => { do { d.no = ((d.no - 1 + k + 99) % 99) + 1; } while (o.taken && o.taken.includes(d.no)); val.textContent = String(d.no); draw(d); wear(); cue(ui, 'move'); };
     const noAt = kit.item(no, { key: 'no', change: turn });
     [[minus, -1], [plus, 1]].forEach(([b, k]) => { b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', t('career.make.no') + (k > 0 ? ' +1' : ' -1')); b.addEventListener('click', (ev) => { ev.stopPropagation(); kit.focus(noAt); turn(k); }); });
     main.appendChild(back);
@@ -222,9 +244,32 @@ function nameStep(ui, d, env) {
       cue(ui, 'reveal');
     };
     ref.dice = dice;
-    if (pool) soft(ui, foot, 'alt', t('career.make.random'));
+    if (pool && !o.locked) soft(ui, foot, 'alt', t('career.make.random'));
+    ref.fam = button(kit, foot, t('career.name.family'), { key: 'family', cls: 'cr-btn-small ui-hidden', onActivate: () => { d.nameEn = familyBack(d.name); backIn.value = d.nameEn; env.kept = null; change(); cue(ui, 'ok'); kit.focus(ref.next.at); return undefined; } });
     ref.next = next();
-  }, { focus: d.name ? 'next' : 'name', check, alt: () => ref.dice(), altLabel: suggestName(d.nation, 0) ? t('career.make.random') : null });
+  }, { focus: o.solo ? (o.locked ? 'no' : 'name') : d.name ? 'next' : 'name', check, alt: () => { if (!o.locked) ref.dice(); }, altLabel: !o.locked && suggestName(d.nation, 0) ? t('career.make.random') : null, solo: o.solo, club: o.club });
+}
+
+/** 시작한 뒤에 이름과 등 번호를 고친다 (만들기의 둘째 걸음을 그대로 쓴다). open = 이름도 바꿀 수 있는 때인가 → { name, nameEn, no } | null */
+export async function careerName(ui, { state: st, club, open, taken }) {
+  const m = st.me;
+  const d = { nation: m.nation, name: m.name, nameEn: m.nameEn, no: m.no, role: m.role, foot: m.foot, h: m.h, w: m.w, look: { ...m.look }, pts: zeros() };
+  const env = { seed: `${st.seed}.${st.season.n}`, kept: `${m.name}/${m.nameEn}`, dice: 0 };
+  for (;;) {
+    const v = await nameStep(ui, d, env, { solo: t('career.me.look.ok'), club, locked: !open, taken });
+    if (!v || v.go === 'back') return null;
+    if (v.go !== 'keys') return { name: d.name, nameEn: d.nameEn, no: d.no };
+    await typeName(ui, d, env, v.field);
+  }
+}
+
+/** 글자판으로 이름을 적는다 (패드 · 터치) */
+async function typeName(ui, d, env, field) {
+  const back = field === 'back';
+  const text = await keysScreen(ui, { value: back ? d.nameEn : d.name, title: t(back ? 'career.make.back' : 'career.make.name'), max: back ? 10 : 8, only: back ? 'en' : null });
+  if (text === null) return;
+  if (back) d.nameEn = text; else { d.name = checkName(text).name || text; d.nameEn = backName(d.name) || ''; }
+  env.kept = null;
 }
 
 // ── 3. 포지션과 주발 ─────────────────────────────────────────────────────────────────
@@ -242,7 +287,8 @@ function roleStep(ui, d) {
   return step(ui, 3, d, t('career.make.s3'), ({ kit, main, draw, next, note }) => {
     const row = el('div', 'cr-roles', main);
     const cards = {};
-    const paint = () => { for (const r of ROLES) cards[r].classList.toggle('cr-role-on', r === d.role); note.textContent = t(`career.foot.${d.foot}.d`); };
+    const say = () => { note.textContent = `${t(`career.foot.${d.foot}.d`)}. ${t('career.foot.note')}`; };
+    const paint = () => { for (const r of ROLES) cards[r].classList.toggle('cr-role-on', r === d.role); say(); };
     for (const r of ['FW', 'MF', 'DF', 'GK']) {
       const c = el('button', 'cr-role', row);
       c.type = 'button';
@@ -254,7 +300,7 @@ function roleStep(ui, d) {
       c.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); if (r !== d.role) cue(ui, 'move'); kit.focus(at); }, true);
       const at = kit.item(c, { key: 'r.' + r, main: r === d.role, onFocus: () => { d.role = r; paint(); draw(d); }, onActivate: () => ({ go: 'next' }) });
     }
-    segments(ui, kit, main, { key: 'foot', label: t('career.make.foot'), value: d.foot, options: ['L', 'B', 'R'].map((f) => ({ value: f, label: t('career.foot.' + f) })), cls: 'cr-seg-big', onChange: (f) => { d.foot = f; note.textContent = t(`career.foot.${f}.d`); } });
+    segments(ui, kit, main, { key: 'foot', label: t('career.make.foot'), value: d.foot, options: ['L', 'B', 'R'].map((f) => ({ value: f, label: t('career.foot.' + f) })), cls: 'cr-seg-big', onChange: (f) => { d.foot = f; say(); } });
     paint();
     next();
   }, { focus: 'r.' + d.role });
@@ -353,8 +399,11 @@ function pointStep(ui, d) {
     const grid = el('div', 'cr-pts', main);
     const rows = [];
     const explain = (i) => {
+      const a = ATTRS[i];
+      const later = isLocked(i) ? '. ' + t('career.attr.soon.note') : CB.soon.includes(a) ? '. ' + t('career.attr.part.note') : '';
+      if (!src[i].base) { note.textContent = `${t('career.attr.' + a)} ${src[i].foot}${d.foot === 'B' || (a === 'footR') === (d.foot === 'R') ? ` (${t('career.make.foot')})` : ''}${later}`; return; }      // 발: 주발에서만 온다
       const parts = [['role', src[i].role], ['height', src[i].height], ['weight', src[i].weight], ['foot', src[i].foot]].filter((x) => x[1]).map(([k, v]) => `${t('career.make.src.' + k)} ${v > 0 ? '+' : '-'}${Math.abs(v)}`);
-      note.textContent = `${t('career.attr.' + ATTRS[i])}: ${t('career.make.base', { n: src[i].base })}${parts.length ? ', ' + parts.join(', ') : ''}${CB.soon.includes(ATTRS[i]) ? '. ' + t('career.attr.soon.note') : ''}`;
+      note.textContent = `${t('career.attr.' + a)}: ${t('career.make.base', { n: src[i].base })}${parts.length ? ', ' + parts.join(', ') : ''}${later}`;
     };
     const paint = () => {
       const now = draftAttrs(d);
@@ -366,9 +415,10 @@ function pointStep(ui, d) {
       ovr.textContent = `${t('career.ovr')} ${Math.round(ovrOf(now, d.role))}`;
       ref.auto.classList.toggle('cr-soft-off', c.left === 0);
     };
-    ATTRS.forEach((a, i) => {
-      rows.push(statRow(ui, kit, grid, {
-        key: 'a.' + a, label: t('career.attr.' + a), value: start[i], cap: CB.create.cap, max: 70, tag: CB.soon.includes(a) ? t('career.attr.soon') : null, onFocus: () => explain(i),
+    attrOrder().forEach((i) => {
+      const a = ATTRS[i];
+      rows[i] = statRow(ui, kit, grid, {
+        key: 'a.' + a, label: t('career.attr.' + a), value: start[i], cap: CB.create.cap, max: 70, locked: isLocked(i), tag: CB.soon.includes(a) ? t('career.attr.soon') : null, onFocus: () => explain(i),
         step(dir) {
           const c = checkPoints(d);
           if (dir > 0 ? c.left < 1 || d.pts[i] >= roomFor(start, i) : d.pts[i] < 1) return false;
@@ -376,14 +426,14 @@ function pointStep(ui, d) {
           paint();
           return true;
         },
-      }));
+      });
     });
     ref.auto = soft(ui, foot, 'alt', t('career.make.auto'));
     button(kit, foot, t('career.make.clear'), { key: 'clear', cls: 'cr-btn-small', onActivate: () => { d.pts = zeros(); cue(ui, 'move'); paint(); return undefined; } });
     next();
     ref.run = () => { d.pts = recommendPoints(d); cue(ui, 'coin'); paint(); };
     paint();
-  }, { focus: 'a.' + ATTRS[0], alt: () => ref.run(), altLabel: t('career.make.auto') });
+  }, { focus: 'a.' + ATTRS[attrOrder()[0]], alt: () => ref.run(), altLabel: t('career.make.auto') });
 }
 
 // ── 7. 선수 카드 ───────────────────────────────────────────────────────────────────
@@ -461,7 +511,7 @@ function clubStep(ui, d, clubs, pick) {
 // ── 흐름 ─────────────────────────────────────────────────────────────────────────
 
 /**
- * 만들기 전체 → { draft, club } | null(그만둠). params = { seed, clubs: [{ id, rank }] (지난 시즌 순위), from: 앞의 답 }
+ * 만들기 전체 → { draft, club, quick(빠른 시작으로 골랐다) } | null(그만둠). params = { seed, clubs: [{ id, rank }] (지난 시즌 순위), from: 앞의 답 }
  */
 export default async function careerCreate(ui, { seed, clubs = null, from = null }) {
   const env = { seed: String(seed), kept: null, dice: 0, club: from ? from.club : null };
@@ -494,13 +544,11 @@ export default async function careerCreate(ui, { seed, clubs = null, from = null
     else if (at === 7) v = await cardStep(ui, d);
     else {
       v = await clubStep(ui, d, list, env.club || list[0].id);
-      if (v.go === 'next') return { draft: copy(d), club: v.club };
+      if (v.go === 'next') return { draft: copy(d), club: v.club, quick };
     }
     if (v === null || v === undefined) return null;                    // 다른 화면이 끼어들었다 (메뉴 장면이 닫힘)
     if (v.go === 'keys') {
-      const back = v.field === 'back';
-      const text = await keysScreen(ui, { value: back ? d.nameEn : d.name, title: t(back ? 'career.make.back' : 'career.make.name'), max: back ? 10 : 8, only: back ? 'en' : null });
-      if (text !== null) { if (back) d.nameEn = text; else { d.name = checkName(text).name || text; d.nameEn = backName(d.name) || ''; env.kept = null; } }
+      await typeName(ui, d, env, v.field);
       continue;
     }
     if (v.go === 'edit') { quick = false; at = 1; continue; }

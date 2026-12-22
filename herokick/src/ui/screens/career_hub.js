@@ -10,7 +10,8 @@ import { buildOf } from '../../career/attrs.js';
 import { preview } from '../../career/match.js';
 import { fixtureAt, roundCount, seasonOver, rankOf } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
-import { headOf, cardOf, xpOf, around, signed } from '../career_view.js';
+import { scoutReport } from '../../career/transfer.js';
+import { headOf, cardOf, xpOf, around, signed, rankText } from '../career_view.js';
 
 /** 순위표 (줄이 적은 것 · 온 것 모두). cols: 보일 칸 */
 export function tableBox(parent, st, rows, full) {
@@ -21,11 +22,12 @@ export function tableBox(parent, st, rows, full) {
   el('span', 'cr-td-club', H, t('career.table.club'));
   const cols = full ? [['p', 'career.table.p'], ['w', 'career.table.w'], ['d', 'career.table.d'], ['l', 'career.table.l'], ['gd', 'career.table.gd'], ['pts', 'career.table.pts']] : [['p', 'career.table.p'], ['pts', 'career.table.pts']];
   for (const [, k] of cols) el('span', 'cr-td', H, t(k));
+  const begun = st.season.round > 0;                         // 아직 한 경기도 없으면 순위가 없다
   for (const r of rows) {
     const c = getClub(r.club);
     const mine = r.club === st.club.id;
     const L = line(mine ? 'cr-tr-me' : '');
-    el('span', 'cr-td-rank', L, String(r.rank));
+    el('span', 'cr-td-rank', L, begun ? String(r.rank) : '-');
     const n = el('span', 'cr-td-club', L);
     n.appendChild(crest(c, 'cr-td-crest'));
     el('span', 'cr-td-name', n, full ? clubName(c) : c.nick);
@@ -72,7 +74,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
         const opp = getClub(pre.opp);
         const vs = el('div', 'cr-next-vs', go);
         const side = (c, tag) => { const b = el('div', 'cr-next-side', vs); b.appendChild(crest(c, 'cr-next-crest')); el('div', 'cr-next-name', b, c.nick); el('div', 'cr-next-tag', b, tag); };
-        const rk = (i) => t('career.post.rank', { n: pre.ranks[i] });
+        const rk = (i) => rankText(st, pre.ranks[i]);
         const home = pre.home ? [me, opp] : [opp, me];
         side(home[0], rk(pre.home ? 0 : 1));
         el('div', 'cr-next-x', vs, 'VS');
@@ -107,6 +109,8 @@ export default function careerHub(ui, { state: st, memory = false }) {
       const bar = (label, v, max, right, cls) => { const r = el('div', 'cr-bar', bars); el('span', 'cr-bar-l', r, label); meter(r, v, max, cls); el('span', 'cr-bar-r', r, right); };
       bar(t('career.hub.lv', { n: st.me.lv }), x.v, x.max, x.capped ? t('career.hub.full') : `${num(x.v)} / ${num(x.max)}`, 'cr-meter-xp');
       bar(t('career.hub.pop'), st.me.pop, CB.pop.max, String(Math.floor(st.me.pop)), 'cr-meter-pop');
+      const sc = scoutReport(st);                              // 위에서 제안이 오려면: 지금 평판 / 필요한 평판
+      if (sc.open) bar(t('career.scout.rep'), sc.ready ? sc.rep : 0, sc.repNeed, sc.ready ? `${Math.floor(sc.rep)} / ${sc.repNeed}` : `- / ${sc.repNeed}`, 'cr-meter-rep');
       const raw = st.season.my.raw;
       const stat = el('div', 'cr-hub-stat', mid);
       const big = (n, label) => { const b = el('div', 'cr-mini', stat); el('b', null, b, String(n)); el('span', null, b, label); };

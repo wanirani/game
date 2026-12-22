@@ -24,7 +24,7 @@ export function repOf(state) {
   const mean = {};
   for (const k of ['g', 'a', 'p', 'st', 'kd', 'sv', 'cl', 'conc']) mean[k] = my[k] / my.m;
   const lid = myLeague(state).id;
-  const v = (avgRate(state) - R.rateFrom) * R.rateMul + contribOf(state.me.role, mean)
+  const v = (avgRate(state) - R.rateFrom) * R.rateMul + contribOf(state.me.role, mean, state.club.tier)
     + rankScore(rankOf(state, state.club.id, lid), state.leagues[lid].clubs.length) + Math.min(R.missionMax, my.done * R.missionMul);
   return Math.round(clamp(v, 0, 100) * 10) / 10;
 }
@@ -43,7 +43,7 @@ export function scoutReport(state) {
   const open = up ? leagueOfTier(tier + 1).length > 0 : false;
   return {
     ready: my.m >= R.showFrom, open, rep: repOf(state), repNeed: repNeed(state), pop: state.me.pop, popNeed: up ? up.pneed : null,
-    skipRep: R.skip, skipOpen: leagueOfTier(tier + 2).length > 0,
+    skipRep: R.skip, skipOpen: leagueOfTier(tier + 2).length > 0, early: R.showFrom,
   };
 }
 
@@ -155,6 +155,11 @@ export function setNumber(state, no) {
   const s = clone(state);
   s.me.no = no;
   return { ok: true, state: s };
+}
+
+/** 우리 팀에서 이미 쓰는 등 번호들 (나는 뺀다) */
+export function takenNumbers(state) {
+  return state.club ? squadOf(state, state.club.id).filter((_, i) => i !== MY_SLOT[state.me.role]).map((d) => d.no) : [];
 }
 
 const signInfo = (kind, state, fee) => ({ kind, club: state.club.id, tier: state.club.tier, wage: state.club.wage, games: CB.tiers[state.club.tier].n, no: state.me.no, fee });

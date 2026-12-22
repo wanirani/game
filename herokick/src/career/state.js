@@ -15,6 +15,8 @@ import { zeros, clamp, draftAttrs, checkPoints, recommendPoints, pointsFrom, wei
 import { checkName, checkBackName, backName, genName, hasPool } from './names.js';
 import { genLook } from './gen.js';
 import { initLeagues, roundCount, seasonOver } from './season.js';
+import { offerMissions } from './missions.js';
+import { okArticle } from './news.js';
 
 export const FORMAT = 'herokick-career';
 export const VERSION = 1;
@@ -116,8 +118,34 @@ export function migrate(doc) {
   if (doc.v > VERSION) return { ok: false, doc, from: doc.v, code: 'newer' };
   let d = JSON.parse(JSON.stringify(doc));
   for (let v = doc.v; v < VERSION; v++) { d = MIGRATE[v] ? MIGRATE[v](d) : d; d.v = v + 1; }
+  const fixed = repair(d);
   const chk = validateCareer(d);
-  return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors };
+  return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors, fixed };
+}
+
+/** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 기사. → 고친 칸의 이름들 (제자리에서 고친다) */
+function repair(d) {
+  const fixed = [];
+  if (isObj(d.me) && ROLES.includes(d.me.role)) {
+    const tr = isObj(d.train) ? d.train : {};
+    const ok = CB.train.drills.some((x) => x.id === tr.last) && Number.isInteger(tr.chances) && tr.chances >= 0 && tr.chances <= CB.train.stack && typeof tr.paid === 'boolean';
+    if (!ok) {
+      d.train = {
+        chances: Number.isInteger(tr.chances) ? clamp(tr.chances, 0, CB.train.stack) : 0, last: CB.train.drills.some((x) => x.id === tr.last) ? tr.last : CB.train.first[d.me.role], paid: tr.paid === true,
+      };
+      fixed.push('train');
+    }
+  }
+  if (isObj(d.season)) {
+    const ids = offerMissions();
+    const m = d.season.missions;
+    if (!isObj(m) || !Array.isArray(m.match) || m.match.length !== ids.length || !m.match.every((id) => ids.includes(id)) || !Number.isInteger(m.pick) || m.pick < 0 || m.pick >= ids.length) {
+      d.season.missions = { ...(isObj(m) ? m : {}), match: ids, pick: 0 };
+      fixed.push('season.missions');
+    }
+  }
+  if (Array.isArray(d.news) && !d.news.every(okArticle)) { d.news = d.news.filter(okArticle); fixed.push('news'); }
+  return fixed;
 }
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -164,6 +192,22 @@ export function validateCareer(d) {
     if (!errors.length) { need(s.round <= roundCount(d), 'season.round'); need(!seasonOver(d) || isObj(s.end), 'season.end'); }
   }
   return { ok: errors.length === 0, errors };
+}
+
+/** 이름을 고칠 수 있는 때인가 (3.1): 마지막 경기 뒤부터 다음 시즌의 첫 경기 앞까지 */
+export const nameOpen = (state) => !state.season || !!state.season.end || state.season.round === 0;
+
+/** 이름과 유니폼 이름을 고친다 → { ok, code: null | 'closed' | 이름 검사의 code, state }. 실존 선수와 같다는 알림(soft)은 화면이 물었으니 막지 않는다 */
+export function setName(state, name, nameEn) {
+  if (!nameOpen(state)) return { ok: false, code: 'closed', state };
+  const a = checkName(name);
+  if (!a.ok && !a.soft) return { ok: false, code: a.code, state };
+  const b = checkBackName(nameEn || backName(a.name));
+  if (!b.ok && !b.soft) return { ok: false, code: b.code, state };
+  const s = JSON.parse(JSON.stringify(state));
+  s.me.name = a.name;
+  s.me.nameEn = b.name;
+  return { ok: true, code: null, state: s };
 }
 
 /** 외형을 고친다 (축구화 색은 growth.js 의 buyBoots) */

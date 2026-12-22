@@ -8,6 +8,7 @@ import { CB } from '../data/career/career_balance.js';
 import { ATTRS, ovrOf } from '../career/attrs.js';
 import { need, levelCap } from '../career/growth.js';
 import { myLeague, standings, roundCount } from '../career/season.js';
+import { scoutReport } from '../career/transfer.js';
 
 export const roundCountOf = (tier) => (CB.tiers[tier] || CB.tiers[0]).n;
 export const myClub = (st) => getClub(st.club.id);
@@ -19,7 +20,7 @@ export function headOf(st, tab) {
   if (st.me.ap > 0) chips.push(['ap', t('career.hub.ap', { n: st.me.ap })]);
   chips.push(['coin', num(st.wallet.coin)]);
   const c = myClub(st);
-  return { title: `${c.city} ${c.nick}`, sub: `${myLeague(st).ko}, ${t('career.hub.season', { n: st.season.n })}`, club: c, tab, chips };
+  return { title: `${c.city} ${c.nick}`, sub: `${myLeague(st).ko}, ${t('career.hub.season', { n: st.season.n })}`, club: c, tab, chips, badge: { player: st.me.ap } };
 }
 
 /** 내 선수 카드에 넣을 값 */
@@ -32,6 +33,17 @@ export function cardOf(st, full = true) {
 export function xpOf(st) {
   const capped = st.me.lv >= levelCap(st);
   return { v: capped ? 1 : st.me.xp, max: capped ? 1 : need(st.me.lv), capped };
+}
+
+/** 경기 앞에 적는 순위: 아직 한 경기도 안 한 시즌이면 '지난 시즌 n위' */
+export const rankText = (st, n) => t(st.season.round ? 'career.post.rank' : 'career.offer.rank', { n });
+
+/** 위에서 제안이 오려면 무엇이 모자라는가 → 글 | null(위 무대가 없거나 이미 넉넉하다). rep = 시즌 끝의 평판 */
+export function needText(st, rep) {
+  const s = scoutReport(st);
+  if (!s.open) return null;
+  if (rep < s.repNeed) return t('career.end.need.rep', { n: s.repNeed, v: Math.floor(rep) });
+  return st.me.pop < s.popNeed ? t('career.end.need.pop', { n: s.popNeed, v: Math.floor(st.me.pop) }) : null;
 }
 
 /** 순위표에서 내 둘레 n 줄 (내 줄이 늘 보이게) */

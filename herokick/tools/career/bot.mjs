@@ -1,7 +1,8 @@
 // tools/career/bot.mjs — 증명 도구가 함께 쓰는 '결과 모델' 봇. 진짜 시뮬레이션 대신 경기 요약을 만든다 (summarize(match) 의 모양 그대로).
 // 가정(사람을 재지 못했다): 실력 = 팀 OVR 에 더하는 값(edge)과 내 선수 기록의 배수(mul). 보통 실력은 60초 normal 경기에서 팀이 비슷할 때 승 45% · 무 20% 쯤(16.6).
 // easy 의 +6 은 이 식에서 평균 골 차 +0.44 다. measure_matches.mjs 로 잰 'normal 대 easy' 와 'normal 대 normal' 의 차이는 +0.3 … +0.7 이다.
-// 주의: 이 식의 한 판은 2.4골이고, 2026-12-21 의 sim 에서 AI 끼리 뛴 동네 경기는 1골 안팎이라 무승부가 훨씬 많다(career_sim.mjs).
+// real_sim.mjs 가 잰 단계(measured.json 의 T0 · T1)에서는 그 값으로 골과 기록을 뽑는다. 잰 값이 없는 단계만 위의 식을 쓴다(한 판 2.4골).
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -23,6 +24,17 @@ export const BASE = {
   GK: { g: 0, a: 0, sh: 0, p: 0.75, st: 0.06, kd: 0, sv: 1.73, cl: 0.5 },
 };
 const ROLES = ['GK', 'DF', 'MF', 'FW', 'FW'];
+const FILE = path.join(ROOT, 'tools/career/measured.json');
+export const MEASURED = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : null;
+/** 그 단계에서 잰 값 { goals, roles } 또는 null */
+const seenAt = (tier) => (MEASURED && MEASURED.tiers[tier] && Object.keys(MEASURED.tiers[tier].roles).length === 4 ? MEASURED.tiers[tier] : null);
+/** 그 단계의 포지션별 기록. 재지 않은 단계는 영웅 경기의 기록 */
+export function baseAt(tier) {
+  const T = seenAt(tier);
+  if (!T) return BASE;
+  return Object.fromEntries(Object.entries(T.roles).map(([r, x]) => [r, { g: x.me.goals, a: x.me.assists, sh: x.me.shots, p: x.me.passes, st: x.me.steals, kd: x.me.knockdowns, sv: x.me.saves, cl: x.me.clashWins }]));
+}
+const GOAL_MUL = { weak: 0.8, normal: 1, good: 1.6 };      // 잰 단계에서 우리 골에 곱하고 상대 골은 이 값으로 나눈다. normal = 재 때의 AI 그대로
 
 const Q = await load('src/career/quicksim.js');
 const R = await load('src/career/rng.js');
@@ -36,14 +48,17 @@ export function playBot(intent, pre, skill, r, { s14 = false } = {}) {
   const role = ROLES[me];
   const len = pre.half / 60;
   const ovr = (list) => list.reduce((a, d) => a + d.ovr, 0) / 5;
-  const [gf, ga] = Q.quickResult(r, ovr(pre.squads[0]) + K.edge + AI_EDGE[pre.ai], ovr(pre.squads[1]), pre.half, pre.ai, true);
+  const tier = intent.context.venue.tier;
+  const T = seenAt(tier);
+  const base = baseAt(tier);
+  const [gf, ga] = T ? [R.poisson(r, T.goals[0] * len * GOAL_MUL[skill]), R.poisson(r, (T.goals[1] * len) / GOAL_MUL[skill])] : Q.quickResult(r, ovr(pre.squads[0]) + K.edge + AI_EDGE[pre.ai], ovr(pre.squads[1]), pre.half, pre.ai, true);
   const players = Array.from({ length: 10 }, (_, id) => ({ id, heroId: null, team: id < 5 ? 0 : 1, rec: blank(), mvp: 0 }));
   const goals = [];
   [gf, ga].forEach((n, team) => {
     for (let k = 0; k < n; k++) {
-      const w = ROLES.map((x, i) => (BASE[x].g + 0.01) * (team === 0 && i === me ? K.share * K.share : 1));
+      const w = ROLES.map((x, i) => (base[x].g + 0.01) * (team === 0 && i === me ? K.share * K.share : 1));
       const s = R.weighted(r, w);
-      const as = R.weighted(r, ROLES.map((x, i) => (i === s ? 0 : (BASE[x].a + 0.01) * (team === 0 && i === me ? K.share * K.share : 1))));
+      const as = R.weighted(r, ROLES.map((x, i) => (i === s ? 0 : (base[x].a + 0.01) * (team === 0 && i === me ? K.share * K.share : 1))));
       players[team * 5 + s].rec.goals += 1;
       players[team * 5 + s].rec.shots += 1;
       const helped = R.rand(r) < 0.7;
@@ -53,7 +68,7 @@ export function playBot(intent, pre, skill, r, { s14 = false } = {}) {
   });
   for (const p of players) {
     const rl = ROLES[p.id % 5];
-    const B = BASE[rl];
+    const B = base[rl];
     const mul = p.id === me && rl !== 'GK' ? K.mul : 1;
     const n = (v) => R.poisson(r, v * mul * len);
     p.rec.shots += n(Math.max(0, B.sh - B.g));

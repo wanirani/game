@@ -1,12 +1,13 @@
 // src/ui/screens/career_prematch.js — 경기 전 (docs/CAREER_SPEC.md 14장). 담당 ui.
-// 미션은 미리 골라져 있다: 킥오프까지 결정 한 번. params = { state } → { act: 'go' | 'back', mission }
+// 미션은 미리 골라져 있고 초점은 킥오프에 있다: 결정 한 번에 시작. 미션 줄의 결정은 고르기만 하고 초점을 킥오프로 돌려준다. params = { state } → { act: 'go' | 'back', mission }
 
 import { t } from '../text.js';
-import { el, frame, plate, navKeys, button, clubName, paintClub, cue, num } from '../kitx.js';
+import { el, frame, plate, navKeys, hints, button, clubName, paintClub, cue, num } from '../kitx.js';
 import { bust, crest, kitOf, luma } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { SLOT_ROLES } from '../../career/gen.js';
+import { rankText } from '../career_view.js';
 
 const BARS = ['attack', 'defense', 'speed', 'tech', 'special'];
 /** 흰 판 위의 막대 색: 너무 밝지 않은 구단 색. 상대가 비슷한 색이면 null → 스킨의 색 */
@@ -19,11 +20,11 @@ export default function careerPrematch(ui, { state: st }) {
   const opp = getClub(p.opp);
   let pick = p.pick;
   return ui.screen({
-    name: 'career_prematch', cls: 'cr-scr cr-prem', back: { act: 'back' }, focusKey: 'm' + pick,
+    name: 'career_prematch', cls: 'cr-scr cr-prem', back: { act: 'back' }, focusKey: 'go',
     build(panel, kit) {
       const pic = el('div', 'cr-prem-bg', null);
       kit.root.insertBefore(pic, kit.root.firstChild);
-      if (ui.kx) ui.kx.img(ui.ctx, `ui/pitch_${p.pitch}.webp`, 'cr-prem-img', pic);
+      if (ui.kx) ui.kx.img(ui.ctx, 'ui/bg_career.webp', 'cr-prem-img', pic);      // 동네 운동장 (허브와 같은 그림이라 더 받지 않는다). 구장 그림(pitch_*)은 옛 장터라 맞지 않는다
       const venueClub = p.home ? me : opp;
       frame(ui, kit, { title: t('career.hub.round', { n: p.round + 1 }), sub: st.club.tier ? t('career.pre.venue1', { city: venueClub.city }) : t('career.pre.venue', { dong: venueClub.dong }), chips: [...(p.rival ? [['hot', t('career.pre.rival')]] : []), ['crowd', p.crowd ? t('career.pre.crowd', { n: num(p.crowd) }) : t('career.pre.crowd0')]] });
 
@@ -34,7 +35,7 @@ export default function careerPrematch(ui, { state: st }) {
         const tx = el('div', 'cr-vs-text', b);
         el('div', 'cr-vs-name', tx, clubName(c));
         const ln = el('div', 'cr-vs-line', tx);
-        el('span', null, ln, t('career.post.rank', { n: p.ranks[i] }));
+        el('span', null, ln, rankText(st, p.ranks[i]));
         el('span', null, ln, `${t('career.ovr')} ${p.ovr[i]}`);
         el('span', null, ln, (i === 0) === p.home ? t('career.cal.home') : t('career.cal.away'));
       };
@@ -72,25 +73,28 @@ export default function careerPrematch(ui, { state: st }) {
       });
 
       const mis = plate(body, 'cr-mis', t('career.pre.mission'));
+      let go = null;
       const cards = p.missions.map((m, i) => {
         const b = el('button', 'cr-ticket', mis);
         b.type = 'button';
         el('span', 'cr-ticket-n', b, String(i + 1));
-        el('span', 'cr-ticket-text', b, t(m.key, { n: m.n }));
+        const tx = el('span', 'cr-ticket-text', b, t(m.key, { n: m.n }));
+        if (m.hard) el('span', 'cr-ticket-hard', tx, t('career.pre.hard'));
+        el('span', 'cr-ticket-pay', b, t('career.pre.coin', { n: m.reward.coin }));
         el('span', 'cr-ticket-on', b, t('career.pre.picked'));
-        // 손가락 · 마우스로 누르면 고르기만 한다 (시작은 큰 단추). 키보드 · 패드는 결정 한 번에 킥오프
-        b.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); if (pick !== i) cue(ui, 'move'); kit.focus(i); }, true);
-        kit.item(b, { key: 'm' + i, onFocus: () => { pick = i; paint(); }, onActivate: () => ({ act: 'go', mission: i }), sfx: 'ui_start' });
+        kit.item(b, { key: 'm' + i, onActivate: () => { choose(i); kit.focus(go.at); return undefined; }, sfx: null });
         return b;
       });
       const rw = el('div', 'cr-mis-reward', mis);
       el('span', 'cr-mis-rl', rw, t('career.pre.rewardHead'));
-      el('span', null, rw, t('career.pre.reward', { xp: p.reward.xp, coin: p.reward.coin }));
-      const paint = () => cards.forEach((c, i) => c.classList.toggle('cr-ticket-pick', i === pick));
+      const gain = el('span', null, rw);
+      const paint = () => { cards.forEach((c, i) => c.classList.toggle('cr-ticket-pick', i === pick)); gain.textContent = t('career.pre.reward', p.missions[pick].reward); };
+      function choose(i) { if (i !== pick) cue(ui, 'move'); pick = i; paint(); }
       paint();
-      button(kit, mis, t('career.pre.go'), { key: 'go', cls: 'cr-kick', onActivate: () => ({ act: 'go', mission: pick }), sfx: 'ui_start' });
+      go = button(kit, mis, t('career.pre.go'), { key: 'go', cls: 'cr-kick', onActivate: () => ({ act: 'go', mission: pick }), sfx: 'ui_start' });
+      const step = (k) => choose((pick + k + cards.length) % cards.length);
       navKeys(ui, kit, { prev: () => step(-1), next: () => step(1) });
-      function step(k) { kit.focus((pick + k + cards.length) % cards.length); cue(ui, 'move'); }
+      hints(ui, kit, [[['prev', 'next'], t('career.pre.mission.pick')]]);
     },
   });
 }

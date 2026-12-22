@@ -2,7 +2,7 @@
 // 이 파일에서 이름이 _ 로 시작하는 함수는 주어진 state 를 고친다(안에서만 쓴다). 나머지는 새 state 를 돌려준다.
 
 import { CB } from '../data/career/career_balance.js';
-import { ATTRS, attrIndex, spreadPoints, zeros } from './attrs.js';
+import { ATTRS, attrIndex, spreadPoints, isLocked, zeros } from './attrs.js';
 
 export const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -66,7 +66,7 @@ export function canSpend(state, pts) {
   let sum = 0;
   for (let i = 0; i < ATTRS.length; i++) {
     const v = pts[i] | 0;
-    if (v < 0 || (v > 0 && state.me.attr[i] + v > cap)) return false;
+    if (v < 0 || (v > 0 && (state.me.attr[i] + v > cap || isLocked(i)))) return false;
     sum += v;
   }
   return sum > 0 && sum <= state.me.ap;

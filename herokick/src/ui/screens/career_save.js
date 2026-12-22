@@ -1,6 +1,7 @@
 // src/ui/screens/career_save.js — 도전 모드의 저장 칸 돌보기 (docs/CAREER_SPEC.md 13.3 · 13.4, 14장 '저장 대화 상자'). 담당 ui.
 //   slotMenu(ui, store, n)   한 칸: 코드로 내보내기 · 코드로 가져오기 · 칸 비우기 → 바뀌었으면 true
 //   saveTab(ui)              설정의 '저장' 탭이 쓰는 줄 { rows, keys, open(value) } | null (저장소가 아직 열리지 않았으면 null)
+//   takeIn(ui, store, n)     코드의 선수를 그 칸에 넣기 → 넣었으면 true
 //   ask · codeScreen · briefLine   저장이 막혔을 때의 창도 같은 것을 쓴다 (../career.js)
 // 코드는 풀기만 해서는 쓰지 않는다. 차 있는 칸에 넣을 때는 두 선수를 보여 주고 한 번 더 묻는다.
 
@@ -85,11 +86,11 @@ function pasteScreen(ui, store) {
 const fail = (ui, err) => toast(ui, t('career.save.' + (['space', 'nolocal', 'newer'].includes(err) ? err : 'write')), 'bad');
 
 /** 코드의 선수를 n번 칸에 넣는다 → 넣었으면 true */
-async function takeIn(ui, store, n) {
+export async function takeIn(ui, store, n) {
   const doc = await pasteScreen(ui, store);
   if (!doc) return false;
   const id = idOf(n);
-  const mine = store.slots()[n];
+  const mine = (await store.survey())[n].sum;
   if (mine) {
     const yes = await ui.confirm({
       title: t('career.save.in.over', { n }), body: `${t('career.save.in.now')}: ${briefLine(mine)} / ${t('career.save.in.new')}: ${briefLine(slotSummary(doc))}`,
@@ -108,11 +109,11 @@ async function takeIn(ui, store, n) {
 export async function slotMenu(ui, store, n) {
   const id = idOf(n);
   for (;;) {
-    const x = store.slots()[n];
+    const { sum: x, err } = (await store.survey())[n];
     const rows = [['in', 'career.save.in']];
-    if (x) { rows.unshift(['out', 'career.save.code', true]); rows.push(['clear', 'career.save.clear', false, true]); }
+    if (x) { rows.unshift(['out', 'career.save.code', true]); rows.push(['clear', 'career.save.clear', false, true]); } else if (err) rows.push(['clear', 'career.save.clear', false, true]);
     rows.push(['back', 'common.back']);
-    const v = await ask(ui, { title: t('career.save.slot', { n }), body: briefLine(x), rows, back: 'back' });
+    const v = await ask(ui, { title: t('career.save.slot', { n }), body: x || !err ? briefLine(x) : t('career.slot.bad'), rows, back: 'back' });
     if (v === 'out') {
       const r = await store.read(id);
       const code = store.exportText(id);
@@ -120,7 +121,7 @@ export async function slotMenu(ui, store, n) {
     } else if (v === 'in') {
       if (await takeIn(ui, store, n)) return true;
     } else if (v === 'clear') {
-      const yes = await ui.confirm({ title: t('career.slot.delete'), body: t('career.slot.delete.body', { name: x.name }), yes: t('career.slot.delete.yes'), no: t('career.slot.delete.no') });
+      const yes = await ui.confirm({ title: t('career.slot.delete'), body: x ? t('career.slot.delete.body', { name: x.name }) : t('career.save.clear.body'), yes: t('career.slot.delete.yes'), no: t('career.slot.delete.no') });
       if (!yes) continue;
       let r = await store.read(id);
       r = await store.remove(id);
@@ -138,7 +139,8 @@ export async function saveTab(ui) {
   if (!box) return null;
   await careerSheet();
   const { store } = box;
-  const slots = store.slots();
+  const seen = await Promise.race([store.survey(), new Promise((done) => { setTimeout(done, WAIT_MS, null); })]);
+  const slots = seen ? { 1: seen[1].sum, 2: seen[2].sum, 3: seen[3].sum } : store.slots();
   const at = { kind: 'choice', key: 'saveAt', label: t('career.save.at'), value: 1, options: [{ value: 1, label: t('career.save.at.' + store.backend) }], onChange: () => {} };
   const rows = [at, ...[1, 2, 3].map((n) => ({ kind: 'button', key: 'save.' + n, cls: 'cr-set-slot', label: `${t('career.save.slot', { n })}: ${briefLine(slots[n])}`, value: 'save.' + n }))];
   return {

@@ -2414,6 +2414,522 @@
    "hero": "dartagnan",
    "job_id": "151c7b8f-0275-43fd-a822-2320327ded91",
    "note": "art stage2 3d-fra"
+  },
+  {
+   "id": "L0152",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: gang_gamchan portrait 1k 1:1  (ref design)",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/gang_gamchan.webp"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "dbee88b8-3d3d-46df-89f6-0b2109cbe869"
+  },
+  {
+   "id": "L0153",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: sejong portrait 1k 1:1  (ref design)",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/sejong.webp"
+   ],
+   "hero": "sejong",
+   "job_id": "a062d638-2ad0-4193-95cd-2bc9a2dc14ca"
+  },
+  {
+   "id": "L0154",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: gwanggaeto portrait 1k 1:1  (ref design)",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/gwanggaeto.webp"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "a2ced202-e3a8-4eed-bfde-75edc3bf59ae"
+  },
+  {
+   "id": "L0155",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: seondeok portrait 1k 1:1  (ref design)",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/seondeok.webp"
+   ],
+   "hero": "seondeok",
+   "job_id": "8bb1f798-d17b-4a6a-a880-c2024c5c50a1"
+  },
+  {
+   "id": "L0156",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: charlemagne portrait 1k 1:1  (ref design)",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/charlemagne.webp"
+   ],
+   "hero": "charlemagne",
+   "job_id": "926dfbd0-b3d8-4dde-b571-cb99eee56b63"
+  },
+  {
+   "id": "L0157",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: roland portrait 1k 1:1  (ref design)",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/roland.webp"
+   ],
+   "hero": "roland",
+   "job_id": "e28f2705-8f0f-4258-b2ba-ac2204a82cd2"
+  },
+  {
+   "id": "L0158",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: jeanne_darc portrait 1k 1:1  (ref design)",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/jeanne_darc.webp"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "2e0fdf46-bee7-4177-a1ab-462b9c4ac669"
+  },
+  {
+   "id": "L0159",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: dartagnan portrait 1k 1:1  (ref design)",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/dartagnan.webp"
+   ],
+   "hero": "dartagnan",
+   "job_id": "d88c8c1f-513a-4aec-b0b8-f73e9ef8ba8e"
+  },
+  {
+   "id": "L0160",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: gwanggaeto cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/gwanggaeto.webp"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "181033f9-d030-43de-add7-6c45010f0e8b"
+  },
+  {
+   "id": "L0161",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: napoleon cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/napoleon.webp"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "03029b04-d741-4469-bb7b-6d55d0087a20"
+  },
+  {
+   "id": "L0162",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: gang_gamchan cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/gang_gamchan.webp"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "74345775-8a94-402f-bd78-00a4d38f2ff7"
+  },
+  {
+   "id": "L0163",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: yi_sunsin cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/yi_sunsin.webp"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "9864518f-2cd4-4b38-ae7f-c2f38e112fb9"
+  },
+  {
+   "id": "L0164",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: sejong cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/sejong.webp"
+   ],
+   "hero": "sejong",
+   "job_id": "beb5b8f2-c899-48ac-ae7a-daf66755e6c5"
+  },
+  {
+   "id": "L0165",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: seondeok cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/seondeok.webp"
+   ],
+   "hero": "seondeok",
+   "job_id": "fbc0fbf5-e954-4afb-9ce5-a7d4c2a2f875"
+  },
+  {
+   "id": "L0166",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: charlemagne cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/charlemagne.webp"
+   ],
+   "hero": "charlemagne",
+   "job_id": "c228ef68-24b2-4285-900c-9a81bb1bbadc"
+  },
+  {
+   "id": "L0167",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: roland cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/roland.webp"
+   ],
+   "hero": "roland",
+   "job_id": "3e577786-a4e3-41b7-8091-4a1410f14a43"
+  },
+  {
+   "id": "L0168",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: jeanne_darc cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/jeanne_darc.webp"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "ae61e16a-25f4-4fb2-9144-44484eb2c87f"
+  },
+  {
+   "id": "L0169",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: dartagnan cutin 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/dartagnan.webp"
+   ],
+   "hero": "dartagnan",
+   "job_id": "c8d61438-7ce8-439d-9b85-7284072552cd"
+  },
+  {
+   "id": "L0170",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: sejong cutin retry1 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/sejong.webp"
+   ],
+   "hero": "sejong",
+   "job_id": "ea2a05c3-6ea1-46f3-952a-1f5035b65225"
+  },
+  {
+   "id": "L0171",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: seondeok cutin retry1 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/seondeok.webp"
+   ],
+   "hero": "seondeok",
+   "job_id": "9e7840d5-cfa3-4ae7-9d02-f8cd05736436"
+  },
+  {
+   "id": "L0172",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: dartagnan cutin retry1 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/dartagnan.webp"
+   ],
+   "hero": "dartagnan",
+   "job_id": "2af9ee10-6c4d-4eeb-aac6-2ac7b01c3dea"
+  },
+  {
+   "id": "L0173",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: yi_sunsin cutin_ult 4k 16:9 opaque (ref design)",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [
+    "cutins/yi_sunsin_ult.webp"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "1b02e6d2-0e21-4808-9c09-d8d4ecb4380d"
+  },
+  {
+   "id": "L0174",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: napoleon cutin_ult 4k 16:9 opaque (ref design)",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [
+    "cutins/napoleon_ult.webp"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "e6e5477f-6fb9-4448-8990-d3b1d0a9b129"
+  },
+  {
+   "id": "L0175",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: seondeok cutin retry2 2k 16:9 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/seondeok.webp"
+   ],
+   "hero": "seondeok",
+   "job_id": "3f0ec5b5-6c87-4ed7-86b2-9785fd3cd047"
+  },
+  {
+   "id": "L0176",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: gang_gamchan full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/gang_gamchan_full.webp"
+   ],
+   "hero": "gang_gamchan",
+   "job_id": "2faa7d11-833d-4e35-a627-37bdb482ecaa"
+  },
+  {
+   "id": "L0177",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: yi_sunsin full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/yi_sunsin_full.webp"
+   ],
+   "hero": "yi_sunsin",
+   "captain": true,
+   "job_id": "4745198d-db9c-440d-8da4-f20322435745"
+  },
+  {
+   "id": "L0178",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: sejong full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/sejong_full.webp"
+   ],
+   "hero": "sejong",
+   "job_id": "e83b3242-15dc-4101-a13b-499deb3c7fd9"
+  },
+  {
+   "id": "L0179",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: gwanggaeto full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/gwanggaeto_full.webp"
+   ],
+   "hero": "gwanggaeto",
+   "job_id": "8e6cbef0-a44f-4d44-80c8-e1813bf70285"
+  },
+  {
+   "id": "L0180",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: seondeok full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/seondeok_full.webp"
+   ],
+   "hero": "seondeok",
+   "job_id": "5e4d4a91-72de-44dc-9f9f-76181081c706"
+  },
+  {
+   "id": "L0181",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: charlemagne full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/charlemagne_full.webp"
+   ],
+   "hero": "charlemagne",
+   "job_id": "7aaf9afd-00b0-4162-8e8f-784df8c483b4"
+  },
+  {
+   "id": "L0182",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: roland full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/roland_full.webp"
+   ],
+   "hero": "roland",
+   "job_id": "bc63cf23-2cfc-45aa-9dba-48e1d76018a2"
+  },
+  {
+   "id": "L0183",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: jeanne_darc full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/jeanne_darc_full.webp"
+   ],
+   "hero": "jeanne_darc",
+   "job_id": "35eaa982-e091-4e04-ba67-9736dd1ca647"
+  },
+  {
+   "id": "L0184",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: napoleon full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/napoleon_full.webp"
+   ],
+   "hero": "napoleon",
+   "captain": true,
+   "job_id": "beb42c21-57f0-46df-a7f3-ac4f85383150"
+  },
+  {
+   "id": "L0185",
+   "date": "2026-12-22",
+   "phase": "2",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "pictures: dartagnan full 2k 3:4 transparent (ref design)",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/dartagnan_full.webp"
+   ],
+   "hero": "dartagnan",
+   "job_id": "dad3fa67-9ca2-4e91-8b0d-80abac9d2ec9"
   }
  ]
 }

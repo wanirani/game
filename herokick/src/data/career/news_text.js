@@ -35,7 +35,7 @@ export const HEADLINES = {
     { t: '{club} 새 식구 맞이, {name} 등 번호 {no}번' },
     { t: '조기축구에서 권역 리그로, {name}의 도전', climb: true },
     { t: '{city} 축구 팬 주목! 신예 {name} 온다' },
-    { t: '{from} 살림꾼 {name}, {city}로 무대 옮긴다', roles: ['MF'] },
+    { t: '{from} 살림꾼 {name}, {city|으로} 무대 옮긴다', roles: ['MF'] },
     { t: '{club}, 중원의 열쇠로 {name} 낙점', roles: ['MF'] },
     { t: '{from} 철벽 {name}, {club|과} 손잡다', roles: ['DF'] },
     { t: '{nick} 수비에 {name} 합류, "쉽게 안 내준다"', roles: ['DF'] },
@@ -61,12 +61,12 @@ export const BODIES = {
   ],
   N1: [
     { t: '{club|이} {from}에서 뛰던 {age}세 {pos} {name|을} 데려왔다. 지난 시즌 기록은 {stat}. 구단은 다음 경기부터 바로 내보낼 계획이다.' },
-    { t: '지난 시즌 {rank}위 {club|이} 전력 보강에 나섰다. 새 얼굴 {name|은} {from}에서 {stat|을} 남겼다.' },
+    { t: '지난 시즌 {rank}위 {club|이} 전력 보강에 나섰다. 새 얼굴 {name|은} {from}에서 {stat|을} 올렸다.' },
     { t: '{name|은} 등 번호 {no}번을 받았다. "{from}에서 배운 대로 뛰겠다"는 말로 각오를 대신했다.' },
     { t: '{from} 운동장에서 새벽마다 공을 차던 {name|이} {league|으로} 올라왔다. {nick} 팬들은 첫 경기를 손꼽아 기다린다.', climb: true },
     { t: '{club|이} 우승과 함께 한 단계 위 무대로 올라간다. {name|은} {stat|으로} 힘을 보탰고 재계약에도 서명했다.', kind: 'up' },
     { t: '승격이 정해진 날, {dong}에는 늦게까지 불이 켜져 있었다. {name|은} "이 팀으로 더 올라가고 싶다"고 했다.', kind: 'up' },
-    { t: '{name|이} {club}에 남는다. 지난 시즌 {stat|을} 남긴 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
+    { t: '{name|이} {club}에 남는다. 지난 시즌 {stat|을} 올린 {age}세 {pos|은} "아직 할 일이 있다"고 말했다.', kind: 'stay' },
     { t: '{nick|이} {name|과} 재계약했다. 지난 시즌 순위는 {rank}위. 이번에는 더 높은 곳을 본다.', kind: 'stay' },
   ],
 };
@@ -86,3 +86,6 @@ export const POS = { FW: '공격수', MF: '미드필더', DF: '수비수', GK: '
 
 // 조사 짝 [받침 있음, 없음, ㄹ 받침을 없는 것으로 읽는가]
 export const JOSA = { 을: ['을', '를'], 이: ['이', '가'], 은: ['은', '는'], 과: ['과', '와'], 으로: ['으로', '로', true] };
+
+/** 로마자 이름 뒤에 붙이는 말. 조사는 여기에 붙는다 (King 선수를) */
+export const CALL = '선수';

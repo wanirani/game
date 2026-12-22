@@ -20,10 +20,11 @@ const SLOW_TAGS = { heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'g
  * requestSlow · clearSlow 의 tag 이름 전부 (match.time.slows[i].tag). 같은 tag 의 요청은 하나로 덮인다.
  * 'save' · 'edge' · 'aerial' · 'buzzer' 는 football-2 0단계 C 에서 이름만 만든 것 — S6(FEEL S5)이 건다.
  * FEEL 1.3: 한 슛에 예고 슬로 하나, 우선순위 aerial > save > edge.
+ * 'flight'(필살 슛이 나는 동안) · 'defense'(필살 수비 성공) · 'shot'(퍼펙트 슛)은 PLAY3 C0 에서 이름만 만든 것 — SIM-2 · SIM-3 이 건다.
  */
 export const SLOW_TAG = Object.freeze({
   heavy: 'heavy', counter: 'counter', clash: 'clash', goal: 'goal', launch: 'launch', prompt: 'prompt', dodge: 'dodge',
-  save: 'save', edge: 'edge', aerial: 'aerial', buzzer: 'buzzer',
+  save: 'save', edge: 'edge', aerial: 'aerial', buzzer: 'buzzer', flight: 'flight', defense: 'defense', shot: 'shot',
 });
 
 /** match.core.req 의 빈 모양 (createMatch · resetTime 이 쓴다). */

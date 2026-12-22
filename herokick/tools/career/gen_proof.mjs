@@ -19,8 +19,10 @@ const f2 = (x) => Math.round(x * 100) / 100;
 // 1. 알려진 이름 100개: 한글과 로마자(게임의 표기 · 흔한 표기 두 차례)가 모두 걸리는가
 if (known && fs.existsSync(known)) {
   const by = new Map();
+  const single = [];                                   // '=' 줄: 한 낱말로 통하는 외국 선수
   for (const line of fs.readFileSync(known, 'utf8').split(/\r?\n/)) {
     if (!line.trim() || line[0] === '#') continue;
+    if (line[0] === '=') { single.push(...line.slice(1).split('\t').map((x) => x.trim()).filter(Boolean)); continue; }
     const [ko, en] = line.split('\t').map((x) => x.trim());
     if (!by.has(ko)) by.set(ko, []);
     if (en) by.get(ko).push(en);
@@ -39,9 +41,23 @@ if (known && fs.existsSync(known)) {
   ok(hang === 100 && rom === 100 && usual === 100 && swapped === 100, `known names caught: Hangul ${hang}/100, game romanisation ${rom}/100, usual romanisation ${usual}/100, given name first ${swapped}/100`);
   ok(soft === 100, `checkName warns once for all of them (${soft}/100)`);
   ok(all.every(([ko]) => NM.inAvoid(ko)), `every listed name is in the filter (${all.length})`);
+  ok(single.length > 0 && single.every((x) => { const c = NM.checkName(x); return NM.inAvoid(x) && (c.code === 'long' || (c.code === 'real' && c.soft)); }), `very famous foreign names get the notice (${single.length} spellings)`);
   const src = ['src/data/career/avoid_hash.js', 'src/data/career/names.js', 'src/data/career/name_rules.js', 'src/career/names.js', 'tools/career/gen_proof.mjs', 'tools/career/build_avoid.mjs', 'tools/career/career_proof.mjs'].map((f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8')).join('\n');
   ok(!all.some(([ko]) => ko.length >= 3 && src.includes(ko)), 'no listed name is written in the repository files of this feature');
 } else console.log('SKIP known names: give the plain list with --known <file> (it is kept outside the repository)');
+
+// 흔한 이름은 막지 않는다: 이름만 같은 것은 괜찮고, 성까지 같을 때만 한 번 알린다
+{
+  const G = ('민준 서준 도윤 예준 시우 하준 주원 지호 지후 준우 도현 준서 건우 현우 지훈 우진 선우 서진 유준 민재 현준 연우 은우 정우 승우 승현 시윤 준혁 지환 승민 지우 유찬 윤우 민성 준영 시후 진우 수현 재윤 한결 '
+    + '지안 강인 재현 태윤 동현 성민 태민 민규 승준 예성 서연 서윤 지유 서현 하윤 지민 수아 하은 민서 채원 윤서 예은 지원 소율 다은 예린 수빈 유나 시은 가은 지아 소윤 유진 은서 수민 예서 하린 나은 서영 민지').split(' ');
+  const F = P.POOLS.ko.family.slice(0, 10).map((x) => x[0]);
+  const alone = G.filter((g) => !NM.checkName(g).ok || !NM.checkBackName(NM.backName(g)).ok);
+  const full = F.flatMap((f) => G.map((g) => f + g));
+  const back = full.filter((x) => !NM.checkBackName(NM.backName(x)).ok);
+  const hit = full.filter((x) => !NM.checkName(x).ok);
+  ok(alone.length === 0 && back.length === 0, `common given names pass, alone and on the shirt (${G.length} names, ${alone.length} + ${back.length} stopped)`);
+  ok(hit.length / full.length < 0.05, `family + given: ${hit.length} of ${full.length} get the one-time notice (${f2((100 * hit.length) / full.length)}%, limit 5%)`);
+}
 
 // 2. 만 명: 다시 뽑는 비율, 겹침, 분포
 const t0 = performance.now();

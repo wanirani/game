@@ -1,5 +1,5 @@
 // src/ui/screens/career_slots.js — 도전 모드의 문: 저장 칸 셋 (docs/CAREER_SPEC.md 13.5 · 14장). 담당 ui.
-// params = { slots: { 1: 요약 | null, … }, looks: { 1: { look, kitClub, h, w } }, backend, focus } → { act: 'open' | 'new' | 'more'(그 칸의 저장 관리), slot } | null
+// params = { slots: { 1: 요약 | null, … }, looks: { 1: { look, kitClub, h, w } }, backend, focus, bad: { 1: err } } → { act: 'open' | 'new' | 'more'(그 칸의 저장 관리), slot } | null
 
 import { t } from '../text.js';
 import { el, frame, hints, navKeys, clubName, paintClub, soft } from '../kitx.js';
@@ -14,7 +14,7 @@ export function playTime(min) {
   return m >= 60 ? t('career.slot.time', { h: Math.floor(m / 60), m: m % 60 }) : t('career.slot.time0', { m });
 }
 
-export default function careerSlots(ui, { slots = {}, looks = {}, backend = 'local', focus = 1 } = {}) {
+export default function careerSlots(ui, { slots = {}, looks = {}, bad = {}, backend = 'local', focus = 1 } = {}) {
   return ui.screen({
     name: 'career_slots', cls: 'cr-scr cr-slots', back: { act: 'back' }, focusKey: 's' + focus,
     build(panel, kit) {
@@ -25,6 +25,7 @@ export default function careerSlots(ui, { slots = {}, looks = {}, backend = 'loc
       let at = focus;
       for (const n of [1, 2, 3]) {
         const x = slots[n];
+        const shut = !x && bad[n];                        // 저장이 있는데 열리지 않는다. 빈 칸이 아니다
         const c = el('button', 'cr-slot' + (x ? '' : ' cr-slot-empty'), row);
         c.type = 'button';
         el('span', 'cr-slot-n', c, String(n));
@@ -44,11 +45,11 @@ export default function careerSlots(ui, { slots = {}, looks = {}, backend = 'loc
         } else {
           const d = defaultDraft();
           pic.appendChild(figure(d.look, kitOf(null), { ruler: false, cls: 'cr-ghost' }));
-          el('div', 'cr-slot-name', box, t('career.slot.empty'));
-          el('div', 'cr-slot-club', box, t('career.desc'));
-          el('div', 'cr-slot-go', c, t('career.slot.new'));
+          el('div', 'cr-slot-name', box, t(shut ? 'career.slot.bad' : 'career.slot.empty'));
+          el('div', 'cr-slot-club', box, t(shut ? 'career.slot.bad.d' : 'career.desc'));
+          el('div', 'cr-slot-go', c, t(shut ? 'career.slot.bad.go' : 'career.slot.new'));
         }
-        kit.item(c, { key: 's' + n, onFocus: () => { at = n; }, value: { act: x ? 'open' : 'new', slot: n }, sfx: x ? 'ui_ok' : 'ui_start' });
+        kit.item(c, { key: 's' + n, onFocus: () => { at = n; }, value: { act: x || shut ? 'open' : 'new', slot: n }, sfx: x || shut ? 'ui_ok' : 'ui_start' });
       }
       const foot = el('div', 'cr-foot cr-foot-clear', panel);
       el('div', 'cr-foot-note', foot, t('career.slot.note'));

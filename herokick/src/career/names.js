@@ -16,6 +16,7 @@ import { rand, weighted } from './rng.js';
 const KO = POOLS.ko;
 const FAMILY = new Map(KO.family.map((f) => [f[0], f[1]]));
 for (const k of Object.keys(MORE_FAMILY)) if (!FAMILY.has(k)) FAMILY.set(k, MORE_FAMILY[k]);
+const COMMON = new Map(KO.family.slice(0, 3).map((f) => [f[0], f[1]]));         // 김 이 박
 
 const LEAD = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
 const VOWEL = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
@@ -32,10 +33,12 @@ function syllable(ch) {
   return LEAD[Math.floor(n / 588)] + VOWEL[Math.floor((n % 588) / 28)] + TAIL[n % 28];
 }
 
-/** 한글 이름 → { family, given }. 성을 모르면 family 는 '' */
+/** 한글 이름 → { family, given }. 성을 모르면 family 는 ''. 띄어 썼으면 띄어 쓴 대로 나눈다(김 하늘별빛) */
 export function splitName(ko) {
+  const cut = ko.trim().split(SEP);
+  if (cut.length === 2 && FAMILY.has(cut[0])) return { family: cut[0], given: cut[1] };
   const s = ko.replace(/ /g, '');
-  if (s.length >= 3 && FAMILY.has(s.slice(0, 2)) && s.slice(0, 2).length === 2) return { family: s.slice(0, 2), given: s.slice(2) };
+  if (s.length >= 3 && s.length <= 5 && FAMILY.has(s.slice(0, 2))) return { family: s.slice(0, 2), given: s.slice(2) };
   if (s.length >= 2 && s.length <= 4 && FAMILY.has(s[0])) return { family: s[0], given: s.slice(1) };
   return { family: '', given: s };
 }
@@ -46,7 +49,13 @@ export function romanize(ko, asName = true) {
   return ((family ? FAMILY.get(family) : '') + Array.from(given).map(syllable).join('')).toUpperCase();
 }
 
-/** 등 이름 제안: 한글은 이름만(두 글자 이하는 전부), 로마자는 마지막 낱말. 10자 이하 */
+/** 성의 로마자(KIM · LEE · PARK …). 성을 모르면 '' */
+export function familyBack(name) {
+  const { family } = splitName(String(name || ''));
+  return family ? FAMILY.get(family).slice(0, BACK_MAX) : '';
+}
+
+/** 등 이름 제안: 한글은 이름만(두 글자 이하는 전부), 로마자는 마지막 낱말. 10자를 넘으면 음절 사이에서 끊는다 */
 export function backName(name) {
   const text = String(name || '').trim();
   if (!Array.from(text).some(isHangul)) {
@@ -54,9 +63,15 @@ export function backName(name) {
     return (words[words.length - 1] || '').replace(/[^A-Za-z]/g, '').toUpperCase().slice(0, BACK_MAX);
   }
   const { family, given } = splitName(text);
-  const whole = given.length < 2 ? romanize(text) : romanize(given, false);
-  if (whole.length <= BACK_MAX) return whole;
-  return (family ? FAMILY.get(family) : whole).slice(0, BACK_MAX);
+  if (family) {
+    const whole = given.length < 2 ? romanize(text) : romanize(given, false);
+    return whole.length <= BACK_MAX ? whole : FAMILY.get(family);
+  }
+  const parts = Array.from(given).map(syllable);
+  if (given.length > 4 && COMMON.has(given[0])) parts[0] = COMMON.get(given[0]);   // 다섯 글자가 넘는 이름의 첫 글자가 흔한 성이면 성의 표기로 (김하늘별빛 → KIMHANEUL)
+  let out = '';
+  for (const p of parts) { if ((out + p).length > BACK_MAX) break; out += p; }
+  return out.toUpperCase();
 }
 
 // ── 회피 목록 (15.3) ──────────────────────────────────────────────────────────
@@ -87,7 +102,7 @@ export function avoidSlots(form, m, k) {
   return out.map((v) => ((v % m) + m) % m);
 }
 
-/** 잘 알려진 실존 선수의 이름(한글 · 로마자, 전체 또는 두드러진 이름)인가. 아주 드물게 멀쩡한 이름도 걸린다(0.1%) */
+/** 잘 알려진 실존 선수의 이름인가. 성과 이름이 모두 같을 때만 그렇다(민재 · 강인처럼 이름만 같은 것은 아니다). 한 낱말로 통하는 외국 선수 몇은 그 낱말로 본다. 아주 드물게 멀쩡한 이름도 걸린다(0.1%) */
 export function inAvoid(text) {
   const form = normalizeName(text);
   if (form.length < 2 || !AVOID.m) return false;
@@ -95,22 +110,19 @@ export function inAvoid(text) {
   return avoidSlots(form, AVOID.m, AVOID.k).every((v) => (b[Math.floor(v / 6)] >> (v % 6)) & 1);
 }
 
-/** 한 사람의 이름에서 필터에 넣을 꼴들. given = 이름만으로도 넣을지(두드러진 이름만) */
-export function avoidForms(ko, romans = [], given = false) {
+/** 한 사람의 이름에서 필터에 넣을 꼴들: 성과 이름을 다 쓴 것만 (한글, 게임의 로마자, 흔한 로마자, 이름이 앞인 것) */
+export function avoidForms(ko, romans = []) {
   const out = new Set();
   const add = (s) => { const f = normalizeName(s); if (f.length >= 2) out.add(f); };
   const sp = splitName(ko);
-  const g = romanize(sp.given, false);
   add(ko);
   add(romanize(ko));
-  if (sp.family) add(g + FAMILY.get(sp.family));
-  if (given) { add(sp.given); add(g); }
+  if (sp.family) add(romanize(sp.given, false) + FAMILY.get(sp.family));
   for (const r of romans) {
     const words = r.split(' ').filter(Boolean);
     if (words.length < 2) continue;
     add(words.join(''));
     add(words.slice(1).join('') + words[0]);
-    if (given) add(words.slice(1).join(''));
   }
   return [...out];
 }
