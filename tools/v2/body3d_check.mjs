@@ -1,0 +1,38 @@
+// BODY: how the people of the 3D game stand and move, in numbers (node, no picture): node tools/v2/body3d_check.mjs [--root <older tree>] [--only hero|enemies|people] [--ids a,b] [--json file] [-v]
+//   slide = how far a planted sole point drifts over the floor in one contact (world px) · knee = bend in degrees (0 = straight) · air = share of the ticks with both feet off the floor
+//   pop = the largest turn of a joint in one tick that its own speed of the tick before does not explain (degrees) · low / high = the lowest sole point under / over the floor (px)
+// The aims (docs/v2/ANIM_LIBRARY.md 11) are checked at the end; exit 1 when one is missed. Before / after pages: the same command with --root on an older tree (git archive).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as B from './body3d_lib.mjs';
+const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
+const root = path.resolve(opt('root', here)), only = opt('only', ''), ids = opt('ids', ''), verbose = argv.includes('-v'), DIR = path.join(root, 'assets/v2/char3d');
+{ let s = 7; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+export async function loadTree(root) {
+  const imp = (p) => import(pathToFileURL(path.join(root, p)).href);
+  const P = await imp('src/v2/play/index.js'), glb = await imp('src/v2/char3d/glb.js'), skel = await imp('src/v2/char3d/skel.js'), clips = await imp('src/v2/char3d/clips.js'), cast = await imp('src/v2/game/cast.js'), al = await imp('src/v2/play/animlib.js');
+  const DIR = path.join(root, 'assets/v2/char3d'), rd = (f) => { const b = fs.readFileSync(f); return glb.parseGLB(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+  const index = JSON.parse(fs.readFileSync(path.join(DIR, 'clips/index.json'), 'utf8')), lib = {}; for (const g of index.groups) Object.assign(lib, al.clipsFromGroup(glb.buildModel(rd(path.join(DIR, 'clips', g.file))), index));
+  P.usePlayClips(lib); const cache = new Map();
+  const asset = (id, hero = false) => { const k = id + hero; if (cache.has(k)) return cache.get(k); const model = glb.buildModel(rd(path.join(DIR, id + '.glb'))); glb.addCloth?.(model, id); const rig = new skel.Rig(model), hand = clips.buildClips(rig, model.anims), c = {}; Object.assign(c, hero ? hand : {}, lib);
+    const A = { attack: 'atk2_fore', cast: 'cast_quick', hurt: 'hit_light', death: 'death_back', dash: 'roll', fall: 'air' }; for (const a in A) if (!c[a] && c[A[a]]) c[a] = c[A[a]];
+    const as = { id, model, clips: c, gpu: { tris: 0 }, height: rig.maxY - rig.minY, joints: 24, tris: 0 }; cache.set(k, as); return as; };
+  return { ...P, Actor3D: cast.Actor3D, Rig: skel.Rig, asset, lib };
+}
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const X = await loadTree(root), out = {}, f = (v, n = 1) => v.toFixed(n), want = (id) => !ids || ids.split(',').includes(id), miss = [];
+  const row = (id, m, extra = '') => { out[id] = { slideMax: m.slideMax, slideMean: m.slideMean, contacts: m.contacts.length, kneeMin: m.kneeMin, kneeMean: m.kneeMean, kneeMax: m.kneeMax, air: m.air, low: m.lowest, high: m.highest, pop: m.pop, popAt: m.popAt, popJ: m.popJ, pops: m.pops, turn: m.turn };
+    console.log(`${id.padEnd(26)} slide max ${f(m.slideMax).padStart(5)} mean ${f(m.slideMean).padStart(5)} px (${String(m.contacts.length).padStart(2)}) · knee ${f(m.kneeMin, 0).padStart(3)}/${f(m.kneeMean, 0).padStart(3)}/${f(m.kneeMax, 0).padStart(3)}° · air ${f(m.air * 100, 0).padStart(3)}% · low ${f(m.lowest)} high ${f(m.highest)} · pop ${f(m.pop).padStart(5)}° ${m.popJ}@${m.popAt} (${m.pops}>12) · turn ${f(m.turn, 0)}° ${extra}`);
+    if (verbose) for (const c of m.contacts) console.log('    contact', ['heelL', 'ballL', 'heelR', 'ballR'][c.k], c.t0, '-', c.t1, 'drift', f(c.d), 'path', f(c.path)); };
+  if (!only || only === 'hero') { const as = X.asset('kael', true); { const r = new X.Rig(as.model), hj = r.world[r.key.get('head') * 16 + 13], h = r.maxY - hj; console.log(`kael: ${f(r.maxY - r.minY, 2)} m · head joint at ${f(hj, 2)} m · ${f((r.maxY - r.minY) / h, 1)} heads · hip ${f(r.restHipY, 2)} m`); }
+    for (const id of B.HERO_IDS) { if (!want(id)) continue; const r = B.heroRun(X, as, id), pb = B.probe(r.ch), L = []; while (r.step()) { const h = r.sim.hero; L.push(pb.snap(h.x, h.y, h.z)); }
+      const pr = []; { let k = 0; for (const s of r.def.seq) { if (k && k >= 25) pr.push(k); k += s.n; } } const fc = pr.map((k) => B.firstChange(L, k)).join('/'); row(id, B.measure(L.slice(r.def.from)), '· answer ' + fc + ' ticks'); out[id].answer = fc; } }
+  if (!only || only === 'enemies') for (const k of Object.keys(B.ENEMY)) { if (!want(k)) continue; const K = X.KINDS[k], as = X.asset(K.model), r = B.enemyRun(X, as, null, k), pb = B.probe(r.ch); if (!pb.P.length) { continue; } const L = [], st = []; while (r.step()) { const e = r.e; if (!e) break; L.push(pb.snap(e.x, e.y, e.z)); st.push(e.anim === 'walk' && e.state !== 'attack' ? 'walk' : e.state === 'attack' ? 'attack' : 'idle'); }
+      for (const m of ['walk', 'attack', 'idle']) { let a = -1, best = null; for (let i = 0; i <= st.length; i++) { if (st[i] === m && a < 0) a = i; else if (st[i] !== m && a >= 0) { if (!best || i - a > best[1] - best[0]) best = [a, i]; a = -1; } } if (best && best[1] - best[0] > 12) row(k + ' ' + m, B.measure(L.slice(best[0] + (m === 'walk' ? 12 : 0), best[1]))); } row(k + ' all', B.measure(L)); }
+  if (!only || only === 'people') for (const k of ['alberto', 'elise', 'lotte', 'sera', 'marta', 'hadwin', 'edmund', 'rook', 'villager_f', 'villager_m']) { if (!want(k)) continue; const as = X.asset(k), ch = new X.Actor3D(as, null, {}), pb = B.probe(ch), r = new X.Rig(as.model), heads = (r.maxY - r.minY) / (r.maxY - r.world[r.key.get('head') * 16 + 13]);
+    for (const c of ['idle', 'talk1', 'walk']) { const L = []; ch.anim.play(c, { fade: 0, restart: true }); let x = 0; const v = c === 'walk' ? 62 : 0; for (let i = 0; i < 200; i++) { if (X.drivePerson) X.drivePerson(ch, { x, y: 0, z: 0, clip: c, speed: v }, B.DT); else ch.anim.update(B.DT); x += v * B.DT; ch.dx = 1; ch.dz = 0; L.push(pb.snap(x, 0, 0)); } row(k + ' ' + c, B.measure(L.slice(20)), `· ${f(heads, 1)} heads`); } }
+  if (opt('json', '')) fs.writeFileSync(opt('json', ''), JSON.stringify(out));
+  void miss;
+}

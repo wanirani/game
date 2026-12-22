@@ -1,0 +1,6 @@
+YOUR LANE: VERIFY-3D-1. Three lanes (WHIP, FX, BODY) have worked on the same tree: judge the MERGED game, with your own runs. Progress log: /home/user/game/tools/v2/workflows/up3d/logs/verify1.md. Time box: 60 minutes. Small safe fixes allowed.
+1. Per lane: is each item of its brief really there (whip.txt, fx.txt, body.txt and the two older briefs they name)? Table: item, SOLVED / BETTER / NOT, your number or your picture.
+2. The game as a player meets it, fold_open: the first fifteen minutes and the queen's fight by the bot (node tools/v2/chapter_audit.mjs - read its head: from a clean save to ev_ending_home): beats failed 0, helps 0, page errors 0; look at twenty stills on the way: people, light, cloth, hits, magic, faces. What would still make the owner say "strange", "slow" or "foreign"? The ten worst things, the worst first, with picture, place and cause.
+3. The checks of tools/v2/release/pre_chain.sh in parts, side by side (read it, do not edit it): every red line compared with c7f8a8d. The saves of older apps (tools/v2/fixtures) load.
+4. Cost against c7f8a8d on fold_open: draw calls, triangles, texture bytes, the allocation line, frame work.
+Verdict per lane and for the whole (PASS / PASS-WITH-FIXES / FAIL), the list of the ten worst things, three plain Korean sentences for the owner.
