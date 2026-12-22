@@ -129,7 +129,7 @@ export function createBackground(stage, map) {
     q: 1, wv: null, flashK: 1,        // 입자 품질 배율, 그릴 날씨 입자(품질 반영), 화면 번쩍임 배율(settings.flashFx)
     shoot: null, shootT: rand(3, 6),  // stars: 떨어지는 별똥별 하나
     haloA: 0,                         // 지금 그리는 어둠 원 알파 (haloTarget 을 부드럽게 따라감, drawHalo)
-    far: { ox: 0, oy: 0, iw: 0, ih: 0 }, // 마지막 drawFar 의 원경 배치 (화면 px) — 주인공 뒤 원경 밝기 찾기
+    far: { ox: 0, oy: 0, iw: 0, ih: 0, tall: false }, // 마지막 drawFar 의 원경 배치 (화면 px) — 주인공 뒤 원경 밝기 찾기
   };
   if (!town) haloSprite();   // 스테이지 진입 때 굽는다 (진행 중에 캔버스를 만들지 않음)
   try { readCanvas(); } catch { /* DOM 없음 (node 시험) */ }   // 원경 읽기 캔버스도 진입 때 [s8:healthp]
@@ -187,9 +187,10 @@ export function createBackground(stage, map) {
   };
   /** 몸(위·가운데·아래 세 점) 뒤 원경 그림의 밝기, 누름 반영 (그림이 아직 없으면 −1) */
   const backLuma = (world, cx, y, h) => {
-    const cam = world.camera, img = assets.get(stage.bg), F = bg.far;
-    const L = img && F.iw > 0 ? lumaGrid(img) : null;
+    const cam = world.camera, img = assets.get(stage.bg);
+    const L = img ? lumaGrid(img) : null;
     if (!L) return -1;
+    const F = placeFar(cam, cam.w, cam.h, img);
     const z = cam.zoom || 1;
     let sx = (cx - cam.x) * z;
     if (world.gimmick?.bgFlip) sx = (cam.w || 0) - sx;   // [hook:gimmick] 거울 허상: 원경만 좌우로 뒤집혀 그려진다
@@ -233,6 +234,19 @@ export function createBackground(stage, map) {
     G.veil = g; G.veilH = vh;
     return g;
   };
+  /** 원경 그림의 화면 자리 (bg.far 에 적는다). 그리기와 어둠 원의 밝기 어림(backLuma)이 같이 쓴다 — 그리지 않은 스텝에도 지금 카메라 기준으로 맞게 */
+  const placeFar = (cam, vw, vh, img) => {
+    const scale = (vh * 1.08) / img.height, F = bg.far, iw = F.iw = img.width * scale, ih = F.ih = img.height * scale;
+    const roomW = map ? map.pxW : vw, roomH = map ? map.pxH : vh;
+    const spanX = Math.max(1, roomW - cam.vw), spanY = Math.max(1, roomH - cam.vh);
+    const px = clamp((cam.x - (cam.bounds?.x ?? 0)) / spanX, 0, 1), py = clamp((cam.y - (cam.bounds?.y ?? 0)) / spanY, 0, 1);
+    F.ox = iw < vw ? (vw - iw) / 2 : -(iw - vw) * px;
+    // 세로로 긴 방(화면 높이 2배 초과, 줌과 무관하게 판정): 같은 원경(지평선·바닥)이 층마다 반복되지 않도록
+    // 원경은 방 바닥 근처에만 두고, 위로 올라갈수록 느린 패럴랙스로 아래로 빠지며 윗부분은 하늘/어둠으로 녹아든다
+    F.tall = roomH > vh * 2;
+    F.oy = F.tall ? -(ih - vh) + spanY * (1 - py) * TALL_PARALLAX : -(ih - vh) * py;
+    return F;
+  };
   bg.drawFar = (ctx, cam, vw, vh, t) => {
     const img = assets.get(stage.bg);
     // 하늘 그라데이션: 불투명한 원경이 화면 전체를 덮으면(긴 방이 아니고 가로도 모자라지 않음) 가려지므로 칠하지 않는다 (전체 화면 칠하기 1번 절약)
@@ -240,25 +254,9 @@ export function createBackground(stage, map) {
     const covers = img && !(roomH0 > vh * 2) && img.width * ((vh * 1.08) / img.height) >= vw;
     if (!covers) { ctx.fillStyle = skyGrad(ctx, vh); ctx.fillRect(0, 0, vw, vh); }
     if (img) {
-      // 방 크기에 맞춰 원경이 끝에서 끝까지 이동하도록 패럴랙스 계수 산출
-      const scale = (vh * 1.08) / img.height;
-      const iw = img.width * scale, ih = img.height * scale;
-      const roomW = map ? map.pxW : vw, roomH = map ? map.pxH : vh;
-      const spanX = Math.max(1, roomW - cam.vw), spanY = Math.max(1, roomH - cam.vh);
-      const px = clamp((cam.x - (cam.bounds?.x ?? 0)) / spanX, 0, 1);
-      const py = clamp((cam.y - (cam.bounds?.y ?? 0)) / spanY, 0, 1);
-      let ox = -(iw - vw) * px;
-      if (iw < vw) ox = (vw - iw) / 2;
-      let oy = -(ih - vh) * py;
-      const F = bg.far;
-      F.iw = iw; F.ih = ih; F.ox = ox;
-      // 세로로 긴 방(화면 높이 2배 초과, 줌과 무관하게 판정): 같은 원경(지평선·바닥)이 층마다 반복되지 않도록
-      // 원경은 방 바닥 근처에만 두고, 위로 올라갈수록 느린 패럴랙스로 아래로 빠지며 윗부분은 하늘/어둠으로 녹아든다
-      const tall = roomH > vh * 2;
+      // 방 크기에 맞춰 원경이 끝에서 끝까지 이동하도록 패럴랙스 계수 산출 (자리 = placeFar)
+      const { iw, ih, ox, oy, tall } = placeFar(cam, vw, vh, img);
       if (tall) {
-        const up = spanY * (1 - py); // 카메라가 가장 낮은 위치에서 올라간 거리
-        oy = -(ih - vh) + up * TALL_PARALLAX;
-        F.oy = oy;
         const top = topColor(img, theme.sky[0]);
         const fadeH = ih * 0.25;
         if (oy > 0) {
@@ -285,7 +283,6 @@ export function createBackground(stage, map) {
           ctx.restore();
         }
       } else {
-        F.oy = oy;
         ctx.drawImage(img, ox, oy, iw, ih);
         if (iw < vw) { ctx.save(); ctx.scale(-1, 1); ctx.drawImage(img, -ox, oy, iw, ih); ctx.restore(); }
       }
