@@ -1037,6 +1037,7 @@ export class World {
     ctx.restore();
   }
   drawPlatform(ctx, p, crumble = false) {
+    if (this.tiles?.edge?.mover?.(ctx, p, crumble)) return;   // [LOOK] 테마 발판 모양 (폭이 타일 배수일 때); 아니면 아래 옛 막대
     // 세로 그라데이션은 (종류, 높이)마다 원점 기준 하나를 만들어 두고 옮겨 칠한다 (매 프레임 새로 만들지 않게, R1-REQ-341E)
     const PG = (World._platGrad ??= new Map()), key = (crumble ? 'c' : 'm') + p.h;
     let g = PG.get(key);

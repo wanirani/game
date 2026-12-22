@@ -73,7 +73,9 @@ function lumaGrid(img) {
  * 뒤가 몸보다 뚜렷이 밝으면(HALO_CUT 이상) 이미 어두운 실루엣으로 읽히므로 0 — 반쯤만 누르면 같은 밝기에서 만나 오히려 묻힌다
  */
 const BACK_LUMA = 13, HALO_MAX = 0.82, HALO_CUT = 92;
-const haloAlpha = (L, base) => (L >= HALO_CUT + 6 ? 0 : clamp(1 - BACK_LUMA / Math.max(1, L), base, HALO_MAX) * (L <= HALO_CUT ? 1 : 1 - (L - HALO_CUT) / 6));
+const haloAlpha = (L, base, max = HALO_MAX) => (L >= HALO_CUT + 6 ? 0 : clamp(1 - BACK_LUMA / Math.max(1, L), Math.min(base, max), max) * (L <= HALO_CUT ? 1 : 1 - (L - HALO_CUT) / 6));
+/** 천장을 낮추는 테마: 독안개(s19)·붉은 달(s12)·번개 하늘(s17·s21) 앞에서는 0.82 가 검은 알처럼 보였다 (VERIFY-1) */
+const HALO_CAP = { blight: 0.42, throne: 0.55, sky: 0.58 };
 /**
  * [LOOK] 원경 누름 (테마 → 화면 아래쪽, 인물이 서는 띠의 알파): 위쪽은 거의 그대로 두고 화면 절반부터 아래로 테마의 가장 어두운 하늘색으로 누른다.
  * 그림이 영웅·적과 비슷한 밝기인 곳(묘지·수로·심해·연구소·용광로·심연)이 가장 세다. visual_review --contrast 로 맞춤
@@ -120,7 +122,7 @@ const STAR_COL = ['rgba(190,190,255,0.35)', 'rgba(225,225,255,0.6)', 'rgba(255,2
 export function createBackground(stage, map) {
   const theme = THEMES[stage.theme] || THEMES.hall;
   const rng = new RNG(hashStr(stage.id + (map?.w ?? 0)));
-  const base = Math.min(0.68, (theme.halo ?? 0.3) + 0.2), veil = VEIL[stage.theme] ?? VEIL_MIN, gain = BACK_GAIN[stage.theme] ?? GAIN, town = stage.theme === 'town';   // [LOOK]
+  const base = Math.min(0.68, (theme.halo ?? 0.3) + 0.2), veil = VEIL[stage.theme] ?? VEIL_MIN, gain = BACK_GAIN[stage.theme] ?? GAIN, town = stage.theme === 'town', haloCap = HALO_CAP[stage.theme];   // [LOOK]
   const bg = {
     stage, theme, map, world: null,
     parts: [],
@@ -183,7 +185,7 @@ export function createBackground(stage, map) {
     const p = world.player, cam = world.camera;
     if (!p || p.hidden || !cam) return 0;
     const L = backLuma(world, p.cx, p.y, p.h);
-    return L < 0 ? base : haloAlpha(L, base);   // 원경 그림이 없으면 절차적 하늘(어두움)
+    return L < 0 ? base : haloAlpha(L, base, haloCap);   // 원경 그림이 없으면 절차적 하늘(어두움)
   };
   /** 몸(위·가운데·아래 세 점) 뒤 원경 그림의 밝기, 누름 반영 (그림이 아직 없으면 −1) */
   const backLuma = (world, cx, y, h) => {
@@ -351,7 +353,7 @@ export function createBackground(stage, map) {
       if (e.kind !== 'enemy' || e.dead || e.dying > 0 || e.hidden || e.x > X1 || e.x + e.w < X0 || e.y > Y1 || e.y + e.h < Y0 || w.inUnrevealedFake?.(e)) continue;
       if (++n > 14) break;
       if (!low) {
-        const L = backLuma(w, e.cx, e.y, e.h), a = (L < 0 ? 0.3 : haloAlpha(L, 0.3)) * 0.7;
+        const L = backLuma(w, e.cx, e.y, e.h), a = (L < 0 ? 0.3 : haloAlpha(L, 0.3, haloCap)) * 0.7;
         if (a > 0.02) { const r = Math.max(e.h, e.w * 0.8, 40) * 1.05; ctx.globalAlpha = a0 * a; ctx.drawImage(haloSprite(), e.cx - r * 0.85, e.cy - r, r * 1.7, r * 2); }
       }
       if (e.onGround) { ctx.globalAlpha = a0; ctx.beginPath(); ctx.ellipse(e.cx, e.bottom - 1, e.w * 0.68, 4.5, 0, 0, TAU); ctx.fill(); }
