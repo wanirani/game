@@ -6,3 +6,4 @@
 22:28 MASH final form: chord = lunge+hit at 0.05 s, later press = from 80 % of the roll (never out of the tumble); chord inside a hit window no longer loses the attack; 86-105 % of combo, sweeps 5, untouchable 28-39 %; rules 212/0
 22:29 MASH: time after a blow kept through a cut roll; rules 213/0; page checks running (whip_press first)
 22:34 page: whip_press ALL OK, whip_feel ALL OK
+22:44 page fold_open: whip_many, owner_fix, game_walk, break_check 18/0, game_check alloc all ok (standing 6449 over shell, fight 30353 of 32768). NEXT: chapter bot, rules' garbage in area fights (play_alloc 584->1201 B/tick), owner sheet

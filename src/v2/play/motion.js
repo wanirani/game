@@ -288,10 +288,10 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
 }
 
 /** 상태마다 몸이 땅에 어떻게 서는가 (char3d/body.js 에 묻는 값). reach · straight = 무릎을 펴는 정도, narrow = 두 발 사이, max = 발이 이만큼 처지면 한 발 옮긴다 */
-const FEET = (o) => ({ lock: 1, max: 20.5, settle: 0, reach: 0.01, straight: 0.99, narrow: 1.001, lift: 0.045, back: 0.01, free: 14.5, ...o });
+const FEET = (o) => ({ lock: 1, max: 20.5, settle: 0, reach: 0.01, straight: 0.99, narrow: 1.001, lift: 0.045, back: 0.01, head: 0.01, armL: 0.01, free: 14.5, ...o });
 const FT = {
   idle: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.9975, back: 5.5 }),              // 서 있기: 무릎을 편다 · 등을 세운다
-  ready: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.972, narrow: 0.7, back: -7.5 }), // 준비 자세: 낮추되 앉지 않는다
+  ready: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.972, narrow: 0.7, back: -13.5, head: -17.5, armL: 26.5 }), // 준비 자세: 낮추되 앉지 않는다 · 고개를 들어 적을 본다 · 앞손이 얼굴을 가리지 않는다
   run: FEET({ max: 26.5, lift: 0.068 }), walk: FEET({ max: 22.5, reach: 0.6, straight: 0.992 }), turn: FEET({ max: 24.5 }),
   attack: FEET({ max: 48.5 }), guard: FEET({ settle: 1, max: 40.5, reach: 0.6, straight: 0.98 }), land: FEET({ max: 40.5 }), hurt: FEET({ max: 34.5 }), act: FEET({ settle: 1, max: 40.5 }),
   roll: FEET({ lock: 0 }), dead: FEET({ lock: 0 }), air: FEET({ lock: -1 }),
@@ -302,14 +302,16 @@ const FL = { x: 0.5, z: 0.5, y: 0.5 };
 function floorAt(w, h) { let g; if (w._gq) { w.qx = FL.x; w.qz = FL.z; w.qy = h.y + 18; w._gq(); g = w.g; } else g = w.ground(FL.x, FL.z, h.y + 18); FL.y = g > h.y - 20 && g < h.y + 19 ? g : h.y; }
 function heroBody(ch, h, S, st, dt, T, w) {
   const air = !h.onGround && st !== 'roll' && !h.dead, F = h.dead ? FT.dead : air ? FT.air : FT[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
-  if (S.b === undefined) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null };
+  if (S.b === undefined) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, head: F.head, armL: F.armL, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null };
   const b = S.b, k = Math.min(1, dt * 13);
-  b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k;
+  b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k; b.head += (F.head - b.head) * k; b.armL += (F.armL - b.armL) * k;
   // 무게: 빨라지면 앞으로, 멈추면 뒤로 기울었다가 돌아온다 (발은 그 자리) — 속도가 바뀐 만큼 밀리는 용수철
   const v = h.vx * ch.dx + h.vz * ch.dz; let dv = air || st === 'roll' || st === 'hurt' || h.dead ? 0 : v - b.v; dv = dv > 80 ? 80 : dv < -80 ? -80 : dv; b.v = v;
   if (dt > 0) { b.leanV += dv * (T.leanKick ?? 0.62); b.leanV += (-b.lean * 340 - b.leanV * 23) * dt; const ln = b.lean + b.leanV * dt; b.lean = ln < -14 ? -14 : ln > 12 ? 12 : ln; }
   b.br = (b.br + dt * (st === 'idle' ? 1.75 : 2.6)) % 6.2832; const breath = Math.sin(b.br) * (st === 'idle' ? 0.9 : 0);
   if (Math.abs(b.back + breath) > 0.05) { PB.deg = b.back * 0.6 + breath * 0.3; pitchBoneS(ch.rig, 'spine', 0); PB.deg = b.back * 0.4 + breath; pitchBoneS(ch.rig, 'spine2', 0); PB.deg = -b.back * 0.55 - breath * 1.1; pitchBoneS(ch.rig, 'neck', 0); }
+  if (Math.abs(b.head) > 0.1) { PB.deg = b.head; pitchBoneS(ch.rig, 'head', 0); }
+  if (Math.abs(b.armL) > 0.1) { PB.deg = b.armL; pitchBoneS(ch.rig, 'armL', 0); }
   // 내딛기: 공격이 몸을 앞으로 옮기는 동안 앞발은 들어 옮기고 뒷발은 디딘 자리에 남아 민다
   if (st === 'attack' && h.move && h.move.step && h.move.kind !== 'plunge' && (h.stepDist ?? 0) > 6) { if (b.move !== h.move || h.moveT < b.mt) { b.move = h.move; stepFoot(ch, 0, h.move.step[1] - h.move.step[0] + 0.03); } b.mt = h.moveT; } else b.move = null;
   A.stretch = 1; A.drag = 0; A.lock = F.lock; A.max = (st === 'attack' && h.move && h.move.clip === 'atk3' ? 24.5 : F.max) * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; { const tu = st === 'turn' && (h.pivotV ?? 275) > 150 ? 1 : 0; b.pv += (tu - b.pv) * Math.min(1, dt * 26); if (b.pv < 1e-4) b.pv = 0; } A.pitch = b.lean; A.yaw = 0; A.shiftZ = 0; A.shiftY = -0.055 * b.pv; A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;

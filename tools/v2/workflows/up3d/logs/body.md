@@ -6,3 +6,4 @@
 22:23 cloth.js + cloth_bake.py: kael ponytail (2 bones) + 2 sash ends, sera veil (2 bones); kael.glb 827008->830116, sera.glb 844816->847064, 24->28/26 joints (renderer max 32)
 22:29 weapon swing rate-limited (no roll flips); hero drive +3 us, soldier +6 us a tick
 22:38 bend per bone once; in-game look OK (stairs, alberto, elise)
+22:44 ready stance: head up, front hand off the face; owner_body.gif/png made; alloc gate 28841 of 32768 (standing 6498 of 12288)
