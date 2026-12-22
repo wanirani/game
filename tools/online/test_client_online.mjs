@@ -435,11 +435,11 @@ test('오늘의 도전: 카드(스테이지·헌터·규칙·내 최고·TOP 3) 
       const st = await page.evaluate(async () => {
         const g = window.__game, w = g.world;
         const { enemyStats } = await import('/src/game/enemy.js');
-        const { getDiff } = await import('/src/data/difficulty.js');
+        const { getDiff, foeDiff } = await import('/src/data/difficulty.js');
         const { RNG } = await import('/src/core/math.js');
         const base = getDiff('normal');
         const e = w.enemies().find((x) => x.kind === 'enemy' && !x.elite);
-        const plain = e ? enemyStats(e.def, e.stats.level, base, false) : null;
+        const plain = e ? enemyStats(e.def, e.stats.level, foeDiff(base, w.stage, e.def), false) : null;   // 장의 적 보정(stages.js FOE)까지 같은 식
         const speed0 = e ? (e.def.speed ?? 80) * base.enemySpeed : null;
         // 물약 금지
         const inv = await import('/src/game/inventory.js');

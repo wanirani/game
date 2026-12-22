@@ -17,7 +17,7 @@
 // 다중 부위 대상: target.hitParts() → [{x,y,w,h, off?, defMul?, defAdd?, armor?, prio?, onHit?(part, dmg, attack, world)}]
 //   playerStrike 가 공격 판정과 겹치는 부위 중 가장 가까운(작은) 부위(prio 부위가 겹치면 그것)를 골라 target.hitPart 에 두고,
 //   부위 방어 배율(defMul/defAdd)을 target.stats.def/res 에 반영한다. onHit 은 대상의 takeHit 이 부르지 않았다면 여기서 부른다.
-import { clamp, overlap } from '../core/math.js';
+import { clamp, lerp, overlap } from '../core/math.js';
 import { bus } from '../core/events.js';
 import { preImpact, modDamage, hitInfo, impact, ELEMENT_COLORS, ELEMENT_NAMES } from './impact.js';
 import { perkAttack } from './class_perks.js';   // 직업 특성 onAttack (classes_t3 §3.4; 순환 import — 함수 안에서만 쓴다)
@@ -169,8 +169,11 @@ export function playerStrike(world, rect, attack) {
         e.stats.res = Math.round((e.baseRes ?? e.baseDef) * m + (hb.defAdd ?? 0));
       }
     }
-    const hx = clamp(attack.dir > 0 ? rect.x + rect.w * 0.7 : rect.x + rect.w * 0.3, hb.x, hb.x + hb.w);
-    const hy = clamp(rect.y + rect.h / 2, hb.y + 4, hb.y + hb.h - 4);
+    // [hit] 맞은 점 = 판정과 몸이 겹친 자리: 때린 쪽 앞면에서 안으로 조금, 높이는 겹친 부분의 가운데 (불꽃·파편·숫자가 여기서 난다)
+    const ox0 = Math.max(rect.x, hb.x), ox1 = Math.min(rect.x + rect.w, hb.x + hb.w), oy0 = Math.max(rect.y, hb.y), oy1 = Math.min(rect.y + rect.h, hb.y + hb.h);
+    const face = (attack.owner?.cx ?? (attack.dir > 0 ? -1e9 : 1e9)) <= hb.x + hb.w / 2 ? 0.45 : 0.55;
+    const hx = lerp(ox0, ox1, face);
+    const hy = clamp(lerp(oy0, oy1, 0.45), hb.y + 4, Math.max(hb.y + 4, hb.y + hb.h - 4));
     if (hitTarget(world, attack, e, hx, hy)) n++;
   }
   if (attack.breakWalls !== false) world.breakTilesIn(rect, attack);

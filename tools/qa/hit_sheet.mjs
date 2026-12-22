@@ -36,12 +36,14 @@ const url = await page.evaluate((o) => {
   const [CW, CH] = o.crop, S = 1, F = o.frames, back = 8;
   const cv = document.createElement('canvas'); cv.width = CW * F.length; cv.height = CH * ids.length; const oc = cv.getContext('2d');
   oc.font = 'bold 14px sans-serif';
+  w.entities = w.entities.filter((e) => e === p || !(e.kind === 'enemy' || e.kind === 'projectile'));
+  p.x += 190; for (let i = 0; i < 90; i++) { popS(); window.__qaStep(1, false); }
   const x0 = p.cx, floor = p.bottom;
   ids.forEach((id, row) => {
     const [mv, kind] = all[id], air = kind === 'air' || kind === 'down', b = mv.box ?? { x: 0, w: 160, y: -70, h: 30 };
     w.entities = w.entities.filter((e) => e === p || !(e.kind === 'enemy' || e.kind === 'projectile'));
     for (let i = 0; i < 40; i++) { p.move = null; p.vx = 0; popS(); window.__qaStep(1, false); }
-    p.x += x0 - p.cx; p.y += floor - (air ? 95 : 0) - p.bottom; p.vx = p.vy = 0; p.facing = 1; p.hp = 1e6; p.onGround = !air; p.stats.crit = o.crit ? 100 : 0;
+    p.x += x0 - p.cx; p.y += floor - (air ? 95 : 0) - p.bottom; p.vx = p.vy = 0; p.facing = 1; p.hp = 1e6; p.iframes = 0; p.blinkT = 0; p.onGround = !air; p.stats.crit = o.crit ? 100 : 0;
     for (let i = 0; i < 2; i++) { popS(); window.__qaStep(1, false); }
     const dx = kind === 'down' ? b.x + b.w * 0.55 : o.dx != null ? Math.max(30, b.x + b.w * o.dx) : 66;
     const e = w.spawnEnemy(o.enemy, p.cx + dx, floor - 2, { facing: -1 }); e.ai = { update() {}, init() {} };

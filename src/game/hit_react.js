@@ -3,7 +3,7 @@
 //   hitFlash(t, world) → 0~1     1 = 온통 하얀 섬광(그린 프레임 두 장), 그 뒤 0.5 → 0 으로 여섯 프레임쯤 따뜻한 빛이 스러진다
 //   hitShakeX(t, world) → px     히트스톱 동안만 좌우 떨림 (3~5px, 줄어듦). 때린 쪽은 떨지 않는다
 //   hitPush(t, world) → 0~1      타격 방향으로 밀린 정도: 맞은 틱에 1, 히트스톱이 풀리면 0.1초에 걸쳐 0
-const WHITE = 2.4 / 60, WARM = 7 / 60;
+const WHITE = 1.8 / 60, WARM = 7 / 60;
 let _rt = NaN, _n = 0;
 /** 그린 프레임마다 뒤집히는 ±1 (30fps 로 그려도 떨린다: game.realTime 은 rAF 마다 바뀐다) */
 function parity(g) {

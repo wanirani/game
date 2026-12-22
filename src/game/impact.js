@@ -33,6 +33,7 @@ import { input } from '../core/input.js';
 import { FONT } from '../core/ui.js';
 import * as HITFX_MOD from '../render/hitfx.js';
 import { MOVESETS } from '../data/movesets.js';
+import { markHit } from './hit_react.js';
 import {
   CLASS_INDEX, STRENGTH_RULES, FEEL_MOVE_OVERRIDES, HITSTOP, HS_CAP, HS_WINDOW, IMPACT_CAM, HIT_SFX, COUNTER, BACK, CALLOUT,
   MATERIAL, HIT_SPRITE, DMG_STYLE, RUMBLE, BUDGET, WEIGHT, DOWN, JUGGLE, MV_SCALE,
@@ -191,7 +192,7 @@ export function hitInfo(pi, res, hx, hy, target) {
     ...res, hx, hy,
     cls: pi.cls, counter: pi.counter, back: pi.back, air: pi.air, otg: pi.otg, otgStrong: pi.otgStrong, gb: pi.gb,
     stunAdd: pi.counter ? COUNTER.stunAdd : 0,
-    moveId: pi.moveId, cont: pi.cont, swing: pi.swing, fxType: pi.fxType, prop: pi.prop,
+    moveId: pi.moveId, wt: pi.wt, cont: pi.cont, swing: pi.swing, fxType: pi.fxType, prop: pi.prop,
     part: target?.hitParts ? (target.hitPart ?? null) : null,
     hpBefore: target?.hp ?? null,
   };
@@ -448,7 +449,33 @@ function camImpact(world, attack, info, cls, dir, cmp, guard) {
   }
 }
 
+/** [hit] 무기별 타격 빛깔 (속성이 있으면 속성 색) — hitfx.prewarm 이 같은 색을 미리 굽는다 */
+export const HIT_TINT = { whip: '#ffe2b0', sword: '#dfeaff', greatsword: '#ffcf98', dagger: '#e6d8ff', spear: '#d4f0ff', staff: '#fff2b0', gun: '#fff0b0' };
+/** 무기가 지나가는 방향 (오른쪽을 볼 때, 라디안: 0 = 앞, + = 아래, − = 위) */
+function blowAngle(mv, typ) {
+  if (!mv) return typ === 'streak' ? 0 : 0.35;
+  if (mv.launch) return -1.15;
+  if (mv.pogo || mv.groundPound) return 1.2;
+  if (mv.rise) return -0.35;
+  if (mv.fx === 'thrust') return 0;
+  if (mv.fx === 'whip') return mv.anim === 'lash_down' ? 0.6 : mv.anim === 'lash_up' ? 0.3 : 0.12;
+  const s = mv.slash;
+  if (!s) return 0.2;
+  return s.arc > 5 ? 0.05 : (s.dir === -1 ? -0.8 : 0.8);
+}
+/** 무리의 마지막 적: 깨어 있는 다른 적이 가까이 없으면 짧은 강조 (큰 무리의 0.25배 느린 화면은 world.onEnemyKilled 가 한다 — 그때는 겹치지 않는다) */
+function lastFoeAccent(world, target, px, py) {
+  if (target.kind !== 'enemy' || world.slowmo > 0 || world.boss || world.cutscene) return;
+  const now = world.time ?? 0;
+  if (now - (world._lastFoeT ?? -9) < 1.5) return;
+  for (const e of world.entities ?? []) if (e !== target && e.kind === 'enemy' && !e.dead && !(e.dying > 0) && Math.abs(e.cx - target.cx) < 620 && Math.abs(e.cy - target.cy) < 320) return;
+  world._lastFoeT = now;
+  world.camera?.zoomPulse?.(1.045, 0.05, 0.08, 0.2);
+  world.fx.ring?.(px, py, { color: '#ffd8b0', r0: 14, r1: 96, life: 0.28, width: 2.5 });
+}
+
 function hitVisuals(world, attack, target, info, cls, px, py, dir) {
+  if (!info.prop && target.kind === 'enemy' && attack.tags?.includes('melee')) px += dir * 6;   // [hit] 맞은 몸은 그 틱에 타격 방향으로 밀려 그려진다 (enemy.js react.push) → 불꽃도 함께
   const fx = world.fx;
   const q = qualityKey(world), qk = (BUDGET[q]?.perHit ?? 28) / 28;
   const el = attack.element && attack.element !== 'none' ? attack.element : null;
@@ -461,24 +488,41 @@ function hitVisuals(world, attack, target, info, cls, px, py, dir) {
   const spr = HIT_SPRITE[typ] ?? HIT_SPRITE.cut;
   const size = (spr.size[ci] ?? spr.size[0]) * sk;
   if (hitfxLive()) {
-    // (1) 무기 타격 스프라이트
-    let img = null, ang = 0;
-    const swing = info.moveId ? moveIndex().get(info.moveId)?.mv?.slash?.angle ?? 0 : 0;
-    if (typ === 'cut') { img = HFX.cut(rim); ang = (dir > 0 ? swing : Math.PI - swing) + rand(-0.3, 0.3); }
-    else if (typ === 'streak') { img = HFX.streak(rim); ang = theta; }
-    else if (typ === 'star') { img = HFX.star(rim); ang = rand(0, Math.PI); }
-    else if (typ === 'bullet') { img = HFX.star('#fff0b0'); ang = rand(0, Math.PI); }
-    else img = HFX.glow(rim);
+    // (1) 무기 타격 스프라이트 [hit]: 맞은 자리에, 무기가 지나간 방향으로 눕혀서. 적을 덮지 않게 얇고 짧게 — 등급 차이는 '줄기와 고리'로
+    const mv = info.moveId ? moveIndex().get(info.moveId)?.mv : null;
+    const tint = el ? rim : HIT_TINT[info.wt] ?? '#ffe8c8';
+    const ba = blowAngle(mv, typ), down = dir > 0 ? ba : Math.PI - ba;   // 0 = 앞, + = 아래로 (왼쪽을 볼 때는 거울)
+    const heavy = !small && ci >= 2, fin = !small && ci >= 3;
     // 한 타격의 파티클 합계 ≤ BUDGET[q].perHit (스프라이트·재질 파편·속성 강조 모두 포함; 재질 파편은 hitfx 가 perHit − 6 안에서)
     const cap = BUDGET[q]?.perHit ?? 28;
-    let n = emitSprite(fx, img, px, py, size, ang, spr.life);
-    if (typ === 'star' && !small) {
-      n += emitSprite(fx, HFX.ring(rim), px, py, size * 1.4, 0, spr.life * 1.4, 0.8);
-      // 둔기: 땅에 선 대상이면 발밑 타원 고리 (feel §4.7 (1))
-      if (target.onGround && typeof fx.ering === 'function' && n < cap) { fx.ering(px, target.bottom ?? py, { color: rim, r0: 8, r1: size * 0.55, ry: 0.28, life: 0.22, width: 3 }); n++; }
+    let n = 0;
+    if (typ === 'bullet') n += emitSprite(fx, HFX.star('#fff0b0'), px, py, size, rand(0, Math.PI), spr.life);
+    else if (typ === 'glow') n += emitSprite(fx, HFX.glow(rim), px, py, size, 0, spr.life);
+    else if (typ === 'streak') n += emitSprite(fx, HFX.streak(tint), px, py, size, down, spr.life);
+    else {
+      n += emitSprite(fx, HFX.cut(tint), px, py, size, down + rand(-0.12, 0.12), spr.life, typ === 'star' ? 0.9 : 1);
+      if (typ === 'star' && !small) n += emitSprite(fx, HFX.star(tint), px, py, size * 0.5, rand(0, 1), spr.life * 0.8, 0.9);   // 둔중한 칼: 맞은 점의 작은 불티
     }
-    if (info.counter) n += emitSprite(fx, HFX.star(COUNTER.color), px, py, 80, rand(0, 1), 0.16);
-    if (info.crit && !small) n += emitSprite(fx, HFX.star('#ffe080'), px, py, size * 0.9, rand(0, 1), 0.16, 0.9);
+    const lines = (k, col, len, spread, width = 2.2) => {   // 타격 방향으로 튀는 빛줄기
+      if (typeof fx.speedLine !== 'function') return;
+      for (let i = 0; i < k && n < cap; i++, n++) fx.speedLine(px, py, (dir > 0 ? ba * 0.6 : Math.PI - ba * 0.6) + (k > 1 ? (i / (k - 1) - 0.5) * spread : 0) + rand(-0.08, 0.08), { len: len * rand(0.7, 1.15), width, color: col, life: 0.13, speed: 520 });
+    };
+    const thinRing = (r1, col, width = 2, life = 0.16) => { if (typeof fx.ring === 'function' && n < cap) { fx.ring(px, py, { color: col, r0: 6, r1, life, width }); n++; } };
+    if (heavy && !info.killed) lines(fin ? Math.round(7 * qk) : Math.round(4 * qk), tint, fin ? 62 : 44, fin ? 1.7 : 1.1);
+    if (fin) {   // 마무리: 얇은 충격 고리 + 땅에 선 대상이면 발밑 타원
+      thinRing(size * 0.5, tint);
+      if (target.onGround && typeof fx.ering === 'function' && n < cap) { fx.ering(px, target.bottom ?? py, { color: tint, r0: 8, r1: size * 0.5, ry: 0.22, life: 0.18, width: 2 }); n++; }
+    }
+    if (info.counter) n += emitSprite(fx, HFX.star(COUNTER.color), px, py, 64, rand(0, 1), 0.14);
+    if (info.crit && !small) {   // 치명타: 금빛 별 + 엇갈린 금빛 칼자국 (흰 타격과 색으로 구별)
+      n += emitSprite(fx, HFX.star('#ffe080'), px, py, 36 + size * 0.28, 0, 0.13, 1);
+      n += emitSprite(fx, HFX.cut('#ffe080'), px, py, size * 0.82, down + 1.25, 0.11, 0.9);
+    }
+    if (info.killed && !small) {   // 처치: 붉은 고리 + 사방으로 뻗는 줄기
+      thinRing(34 + size * 0.35, '#ff5a48', 3, 0.22);
+      lines(Math.round(8 * qk), '#ffb090', 70, 5.4, 2.6);
+      lastFoeAccent(world, target, px, py);
+    }
     // (2) 재질 파편 (hitfx 가 예산 안에서 방출; 소품은 불꽃 몇 개)
     if (mat === 'prop') n += emitN(fx, 'spark', px, py, Math.min(4 * qk, Math.max(0, cap - n)), { color: MATERIAL.prop.color });
     else if (!small || Math.random() < 0.5) n += HFX.materialBurst(fx, mat, px, py, dir, small ? 'L' : (cls === 'S' || cls === 'A') ? 'F' : cls, el ? rim : null) || 0;   // hitfx 표는 L/M/H/F

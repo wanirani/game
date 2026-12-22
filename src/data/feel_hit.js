@@ -165,9 +165,9 @@ export const MATERIAL = {
 
 /** 무기 계열(동작 fx) → 타격 스프라이트 종류와 크기 (L/M/H/F px) — feel §4.7 (1) */
 export const HIT_SPRITE = {
-  cut: { size: [70, 90, 110, 140], life: 0.12 },
-  streak: { size: [90, 110, 130, 160], life: 0.12 },
-  star: { size: [50, 70, 90, 120], life: 0.12, ring: true },
+  cut: { size: [62, 80, 104, 132], life: 0.10 },
+  streak: { size: [80, 98, 120, 150], life: 0.10 },
+  star: { size: [66, 84, 108, 136], life: 0.10 },
   bullet: { size: [26, 32, 40, 60], life: 0.10 },
   glow: { size: [40, 55, 70, 90], life: 0.14 },
   byFx: { whip: 'cut', slash: 'cut', thrust: 'streak', pierce: 'streak', heavy: 'star', blunt: 'star', shot: 'bullet', bullet: 'bullet', magic: 'glow', fire: 'glow', ice: 'glow', holy: 'glow', dark: 'glow', thunder: 'glow' },

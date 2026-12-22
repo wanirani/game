@@ -152,8 +152,11 @@ export class Particles {
   flash(x, y, { color = '#fff', size = 60, life = 0.12 } = {}) {
     this.list.push({ shape: 'flash', x, y, vx: 0, vy: 0, size, life, max: life, color, add: true, layer: 'front', grav: 0, drag: 1 });
   }
-  slash(x, y, angle, { len = 90, width = 14, color = '#fff', life = 0.14, arc = 1.4, dir = 1, radius } = {}) {
-    this.list.push({ shape: 'slash', x, y, vx: 0, vy: 0, angle, len, width, color, life, max: life, arc, dir, radius: radius ?? len, add: true, layer: 'front', grav: 0, drag: 1 });
+  /** thin(0~1): 가는 정도. 생략 = 영웅의 기본 휘두르기(player.js spawnMoveFx: len 없이 radius, 수명 0.13·0.2)만 0.45, 나머지 1 */
+  slash(x, y, angle, { len = 90, width = 14, color = '#fff', life = 0.14, arc = 1.4, dir = 1, radius, thin } = {}) {
+    const th = thin ?? (radius !== undefined && len === 90 && (life === 0.13 || life === 0.2) ? 0.45 : 1);
+    if (th < 1 && arc > 5) return;   // 회전 베기는 무기의 가로 고리가 그린다 — 세로로 선 큰 원호를 겹치지 않는다
+    this.list.push({ shape: 'slash', x, y, vx: 0, vy: 0, angle, len, width, color, life, max: life, arc: th < 1 ? Math.min(arc, 2.6) : arc, dir, radius: radius ?? len, thin: th, add: true, layer: 'front', grav: 0, drag: 1 });
   }
   /** 잔상: draw(ctx, alpha) 콜백을 수명 동안 호출 */
   ghost(draw, life = 0.25, layer = 'back') {
@@ -658,7 +661,8 @@ export class Particles {
         case 'slash': {
           // 초승달 모양 궤적
           const k = 1 - t;
-          ctx.globalAlpha = k;
+          const thin = p.thin ?? 1;   // [hit] 영웅의 휘두르기는 무기 궤적(render/hero.js)이 이미 그린다 → 가늘고 옅은 공기의 결만 (적을 덮지 않게)
+          ctx.globalAlpha = k * (thin < 1 ? 0.42 : 1);
           ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle);
           const R = p.radius, half = p.arc / 2;
           const g = ctx.createLinearGradient(-R, 0, R, 0);
@@ -666,7 +670,7 @@ export class Particles {
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(0, 0, R, -half, half, false);
-          ctx.arc(p.width * k * 0.8, 0, R - p.width * k, half, -half, true);
+          ctx.arc(p.width * thin * k * 0.8, 0, R - p.width * thin * k, half, -half, true);
           ctx.closePath(); ctx.fill();
           ctx.restore();
           break;

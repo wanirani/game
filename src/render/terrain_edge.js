@@ -88,6 +88,14 @@ export class TerrainEdge {
     lin(2, 0, S, 0, S - 24, [[0, rgba(D, 0.72)], [0.45, rgba(D, 0.32)], [1, rgba(D, 0)]]);
     lin(3, 0, 0, 0, 15, [[0, rgba(D, 0.62)], [1, rgba(D, 0)]]);
     this.strips = c;
+    // 벽 면의 큰 얼룩: 어둠 · 빛
+    this.blots = [rgba(D, 1), rgba(L, 0.42)].map((col) => {
+      const b = document.createElement('canvas'); b.width = b.height = 48;
+      const q = b.getContext('2d'), gr = q.createRadialGradient(24, 24, 0, 24, 24, 24);
+      gr.addColorStop(0, col); gr.addColorStop(0.5, col.replace(/[\d.]+\)$/, (v) => parseFloat(v) * 0.5 + ')')); gr.addColorStop(1, col.replace(/[\d.]+\)$/, '0)'));
+      q.fillStyle = gr; q.fillRect(0, 0, 48, 48);
+      return b;
+    });
     const m = document.createElement('canvas'); m.width = m.height = (16 + 4) * 4;   // 그림자 본: 타일당 4 px, 둘레 2 칸
     this.shCtx = m.getContext('2d');
   }
@@ -116,6 +124,7 @@ export class TerrainEdge {
 
   // ───────────────────────── 몸통 ─────────────────────────
   body(ctx, r) {
+    this.warm();
     const { tr } = this, m = tr.map, st = tr.style;
     const pats = [tr._bpat1, tr._bpat2], keys = [tr.stage.tex, tr.stage.tex2 || tr.stage.tex];
     const altAt = (tx, ty) => (m.alt[Math.min(m.h - 1, Math.max(0, ty)) * m.w + Math.min(m.w - 1, Math.max(0, tx))] ? 1 : 0);
@@ -164,8 +173,11 @@ export class TerrainEdge {
         const pat = pats[a];
         if (pat) {
           // 기둥(세로 8 타일)마다 좌우를, 위아래가 없는 결은 줄마다 위아래도 바꾼다 — 거울로 맞닿은 자리는 같은 픽셀이라 이음매가 없다
-          const fx = eh(cx, 3, this.seed) < 0.5, fy = FLIP_Y.has(keys[a]) && eh(cy, 5, this.seed) < 0.5;
-          pat.setTransform?.(new DOMMatrix([fx ? -0.75 : 0.75, 0, 0, fy ? -0.75 : 0.75, fx ? (cx + 1) * CELL : cx * CELL, fy ? (cy + 1) * CELL : cy * CELL]));
+          // 큰 돌 이음새가 있는 테마(joint)는 거울 대신 칸마다 다른 자리의 결을 쓴다 (경계는 이음새 줄이 덮는다 — 거울 무늬가 나비처럼 보이지 않게)
+          const shift = !!this.jointed(a) && !this.low;
+          const fx = !shift && eh(cx, 3, this.seed) < 0.5, fy = !shift && FLIP_Y.has(keys[a]) && eh(cy, 5, this.seed) < 0.5;
+          const sx = shift ? Math.floor(eh(cx, cy, 6) * CELL) : 0, sy = shift ? Math.floor(eh(cx, cy, 7) * CELL) : 0;
+          pat.setTransform?.(new DOMMatrix([fx ? -0.75 : 0.75, 0, 0, fy ? -0.75 : 0.75, (fx ? cx + 1 : cx) * CELL + sx, (fy ? cy + 1 : cy) * CELL + sy]));
           ctx.fillStyle = pat; ctx.fill();
           ctx.fillStyle = rgba(st.base, 0.42); ctx.fill();
         } else { ctx.fillStyle = a ? mix(st.base, '#000000', 0.15) : st.base; ctx.fill(); }
@@ -179,22 +191,24 @@ export class TerrainEdge {
       if (h > 0.6) continue;
       const w = 150 + eh(i, j, 11) * 150, hh = 90 + eh(i, j, 12) * 90;
       ctx.globalAlpha = h < 0.36 ? 0.34 : 0.2;
-      ctx.drawImage(h < 0.36 ? tr.blot(0) : tr.blot(1), i * 4 * S + eh(i, j, 13) * 120 - w / 2, j * 3 * S + eh(i, j, 14) * 90 - hh / 2, w, hh);
+      ctx.drawImage(h < 0.36 ? this.blots[0] : this.blots[1], i * 4 * S + eh(i, j, 13) * 120 - w / 2, j * 3 * S + eh(i, j, 14) * 90 - hh / 2, w, hh);
     }
     ctx.restore();
     // 큰 돌 이음새 (결만 있는 텍스처: 대리석·묘지 돌)
     if (this.spec.joint) this.joints(ctx, r);
   }
+  /** 큰 돌 이음새를 넣는 결인가 (흙은 아니다). a = 보조 텍스처 */
+  jointed(a) { const t = this.tr.stage; return this.spec.joint && !/dirt|castle|wood/.test(a ? t.tex2 || t.tex : t.tex); }
   joints(ctx, r) {
     const tr = this.tr, m = tr.map;
     ctx.beginPath();
     const seg = [];
     for (let ty = Math.max(0, r.y0); ty < Math.min(m.h, r.y1); ty++) for (let tx = Math.max(0, r.x0); tx < Math.min(m.w, r.x1); tx++) {
-      if (!tr.isSolid(tx, ty)) continue;
+      if (!tr.isSolid(tx, ty) || !this.jointed(m.alt[ty * m.w + tx])) continue;
       const x = tx * S, y = ty * S;
       if (ty % 2 === 0 && this.sol(tx, ty - 1)) seg.push(x, y + (eh(tx, ty, 21) - 0.5), x + S, y + (eh(tx + 1, ty, 21) - 0.5));
       const row = Math.floor(ty / 2), jx = mod(tx + (row % 2) * 2 + Math.floor(eh(row, 1, 22) * 4), 3 + Math.floor(eh(row, 2, 23) * 2));
-      if (jx === 0 && this.sol(tx - 1, ty)) seg.push(x, y, x, y + S);
+      if ((jx === 0 || tx % 8 === 0) && this.sol(tx - 1, ty)) seg.push(x, y, x, y + S);
     }
     for (let i = 0; i < seg.length; i += 4) { ctx.moveTo(seg[i] + 1, seg[i + 1] + 1); ctx.lineTo(seg[i + 2] + 1, seg[i + 3] + 1); }
     ctx.strokeStyle = rgba(this.lit, 0.13); ctx.lineWidth = 1.2; ctx.stroke();

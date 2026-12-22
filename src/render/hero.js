@@ -404,7 +404,7 @@ function holdFor(P, K, mode) {
 // ── 공격 키포즈: R=예비동작 끝(판정 직전), E=판정 끝 ──
 // lash: 1=목표점까지 직선 채찍, 2=위로, 3=아래로 / trail: 1=가까운 손 무기 궤적, 2=먼 손 / streak: 찌르기 섬광
 const AK = {
-  lash: { R: { a1: -2.45, r1: 0.86, w1: -2.5, lean: -0.14, a2: 0.35, r2: 0.8, py: -41, f1x: 8, f2x: -9 }, E: { a1: -0.06, r1: 1, w1: 0.02, lean: 0.24, a2: 2.3, r2: 0.85, py: -38, f1x: 14, f2x: -12 }, lash: 1 },
+  lash: { R: { a1: -2.45, r1: 0.86, w1: -2.5, lean: -0.14, a2: 0.35, r2: 0.8, py: -41, f1x: 8, f2x: -9 }, E: { a1: -0.06, r1: 1, w1: 0.02, lean: 0.24, a2: 2.3, r2: 0.85, py: -38, f1x: 14, f2x: -12 }, lash: 1, ty: 0.95 },
   lash_up: { R: { a1: -2.45, r1: 0.86, w1: -2.5, lean: -0.14, a2: 0.35, r2: 0.8, py: -41 }, E: { a1: -0.62, r1: 1, w1: -0.64, lean: 0.1, a2: 2.4, r2: 0.85, py: -39, f1x: 12, f2x: -11 }, lash: 1, ty: 0.85 },
   lash_low: { R: { a1: -2.2, r1: 0.86, w1: -2.4, lean: -0.05, py: -38, a2: 0.4 }, E: { a1: 0.5, r1: 1, w1: 0.36, lean: 0.4, a2: 2.4, py: -33, f1x: 17, f2x: -12 }, lash: 1 },
   crouch_lash: { base: 'crouch', R: { a1: -2.1, r1: 0.8, w1: -2.3 }, E: { a1: 0.3, r1: 1, w1: 0.08, lean: 0.4, a2: 2.4 }, lash: 1 },
@@ -610,7 +610,8 @@ function spinPose(P, S, p, K, ph, kind, air) {
   S.spin = kind; S.lash = kind === 'whip' ? 4 : 0;
   if (ph.ph === 0) { lerpPose(P, PB, PR, ease.outCubic(ph.u)); S.th = 0; P.two = PR.two; return; }
   copyPose(PE, PR);
-  Object.assign(PE, { a1: -0.1, r1: 1, w1: kind === 'whip' ? -0.1 : 0.02, a2: 2.5, r2: 0.82, lean: 0.12, hd: -0.05 });
+  Object.assign(PE, { a1: kind === 'whip' ? -0.1 : 0.22, r1: 1, w1: kind === 'whip' ? -0.1 : 0.26,   // 칼은 허리 높이로 비스듬히 낮춰 돈다 (어깨 높이로 돌면 작은 적의 머리 위를 지나갔다)
+    a2: 2.5, r2: 0.82, lean: 0.12, hd: -0.05 });
   if (somer) Object.assign(PE, { f1x: 7, f1y: -25, f2x: 0, f2y: -20, t1: 0.7, t2: 0.7, lean: 0.4, a2: 1.0, r2: 0.6 });
   if (ph.ph === 1) {
     // 앞당긴 구간은 등 뒤(−2.4rad)에서 앞(0)까지 돌아 나와 첫 타격 틱에 무기가 적 쪽을 가리킨다
@@ -1879,7 +1880,7 @@ function drawTrail(E, K, p, mv, which) {
   const fade = t > h1 ? 1 - (t - h1) / Math.max(0.09, ftEnd + 0.05) : 1;
   if (t < h0 - 0.004 || fade <= 0) return;
   const win = mv.finisher ? 0.12 : 0.085;
-  const tEnd = Math.min(t, h1 + ftEnd), tStart = Math.max(h0 - 0.015, t - win);
+  const tEnd = Math.min(t, h1 + ftEnd), tStart = Math.max(ST.atk?.streak ? ph.hit0 - 0.012 : h0 - 0.015, t - win);   // 찌르기: 손을 뒤에서 앞으로 뻗는 길은 궤적이 아니다 (물결 모양 얼룩) → 닿은 뒤만
   if (tEnd <= tStart + 0.003) return;
   const L = weaponReach(K.W);
   let ext = 0;
@@ -2529,8 +2530,8 @@ export function drawHero(ctx, p, world, opts = {}) {
       c.restore();
     }
     drawLash(W, LASH, n);
-    if (ST.ph === 1 && ST.u > 0.35 && G.fx) { // 채찍 끝 파열음 섬광
-      const e = (n - 1) * 2, k = 1 - (ST.u - 0.35) / 0.65, x = LASH[e], y = LASH[e + 1];
+    if (ST.ph === 1 && ST.u > (PH.uc || 0.35) && G.fx) { // 채찍 끝 파열음 섬광
+      const e = (n - 1) * 2, k = 1 - (ST.u - (PH.uc || 0.35)) / (1 - (PH.uc || 0.35)), x = LASH[e], y = LASH[e + 1];
       glow(x, y, 16, W.glowC || '#fff4d0', 0.85 * k);
       c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = ra('#ffffff', 0.9 * k); c.lineWidth = 1;
       c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * 1.047 + ST.t * 9, r0 = 3, r1 = 7 + 5 * k; c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); } c.stroke();
@@ -2549,7 +2550,7 @@ export function drawHero(ctx, p, world, opts = {}) {
       let R = (K.ua + K.fa + weaponReach(W)) * 0.95;
       if (mv.box) R = Math.max(R, mv.box.w * 0.5 * (1 + ((p.stats?.reach ?? 0) / 100)) / hs * 0.92);
       drawSpinTrail(E, K, p, mv, R, (SK.s1y + SK.h1y) / 2);
-    } else if (A.trail || (ST.spin === 'blade' && ST.air)) drawTrail(E, K, p, mv, A.trail === 2 ? 2 : 1);
+    } else if ((A.trail && mv.fx !== 'thrust') || (ST.spin === 'blade' && ST.air)) drawTrail(E, K, p, mv, A.trail === 2 ? 2 : 1);
     if (A.streak) drawStreak(E, K, p, mv, A.streak);
     if (ST.plunge > 0 && G.fx) drawPlungeFx(K, ST.plunge, E, mv);
     if (ST.cast && ST.circle > 0 && G.fx) {

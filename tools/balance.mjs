@@ -12,6 +12,7 @@
 //             스테이지를 깨면 누구나 받는다 (game/quests.js check(), bal_audit.md §3).
 //             --ng 는 예외: ngplus.md §3.4 모형 그대로 회차 실행·1회차 기준 실행 모두 퀘스트 경험치 없이 (상한을 그 모형으로 맞췄다; --quests 로 넣는다).
 //   --job ID: 그 2차 직업의 길로 간 영웅 (기본은 10/25 레벨에서 첫 갈래)
+//   --money : 돈의 흐름 표 (팔지 않는 영웅의 장마다 수입 · 가게 한 벌 값 · 남는 돈)
 //   --foes  : (--json 과 함께) 줄마다 적 종류별 타수·받는 피해 foes: [{ id, n, hits(소수), taken }] — 장의 보정(stages.js FOE)을 맞출 때
 //   --seed N: 옵션(affix) 추첨 시드 (기본 1). 같은 데이터 → 같은 표.
 //   --k 'bexp=0.4,eatk=0.9,bexp.b_chaos=0.5' : 데이터 조정 가정(what-if) 배율. 이름만 쓰면 2부 스테이지(s14–s20)의
@@ -102,6 +103,8 @@ if (ASC_SEL) {
     });
   } catch (e) { console.error(String(e?.message ?? e)); process.exitCode = 2; }
 }
+// ── 돈의 흐름 (--money): 장마다 버는 골드와 그때 가게의 가장 좋은 한 벌 값 (tools/qa/lib/balance_money.mjs) ──
+if (flag('money')) { const { runMoney } = await import('./qa/lib/balance_money.mjs'); process.exit(runMoney({ diff, diffId, wtype: CHARACTERS[charId].weaponType, json: JSON_OUT })); }
 // ── 「악몽의 군주」 (--nm): 기본 표 대신 tools/qa/lib/balance_nm.mjs (악몽 목표는 난이도마다 같은 띠 — --check 를 모든 난이도에서 쓴다) ──
 const NM_SEL = flag('nm') ? optv('nm', '') || charId : null;
 // world2 §15 목표는 보통 난이도 기준 실행에만 있다 (MASTER_PLAN §5.1: hard/inferno 는 --check 없이 표만 검토)
@@ -274,15 +277,16 @@ function simulate(cid, ng = 0) {
 }
 
 // ── world2 §15 목표 (카엘 기준). plv = 메인 퀘스트 경험치를 받은 실제 진입 레벨 ±2 (BAL-TUNE, bal_audit.md 권고 4 — 예전 띠 39–43 … 60–65 는 퀘스트 경험치를 뺀 값)
+// [2026-12] hitsMed 5–9 → 4–6 · hitsMax 20/22 → 14 · takenMed 6–14 → 5–9: 잡몹 여덟 대·골렘 스물한 대는 느리게 느껴졌고(docs/specs/balance_2026_12.md §3),
+//   한 대 12–18% 인 영웅과 2% 인 영웅이 함께 있던 표를 3–10% 안으로 모았다. bossHits · bossTaken 띠는 그대로 (카엘은 그 안에 남는다)
 const T = {
-  s14: { plv: [44, 48], hitsMed: [5, 9], hitsMax: [0, 20], takenMed: [6, 12], bossHits: [110, 170], bossTaken: [12, 22] },
-  s15: { plv: [47, 51], hitsMed: [5, 9], hitsMax: [0, 20], takenMed: [6, 12], bossHits: [110, 170], bossTaken: [12, 22] },
-  s16: { plv: [51, 55], hitsMed: [4, 9], hitsMax: [0, 20], takenMed: [4, 12],   // 4: 퀘스트 경험치로 s16 진입이 Lv 53 → 7단계(Lv 50)가 한 장 일찍 온다 (BAL-TUNE)
-        bossHits: [110, 170], bossTaken: [12, 22] },
-  s17: { plv: [54, 58], hitsMed: [5, 9], hitsMax: [0, 20], takenMed: [6, 12], bossHits: [115, 175], bossTaken: [12, 22] },
-  s18: { plv: [58, 62], hitsMed: [5, 9], hitsMax: [0, 20], takenMed: [6, 13], bossHits: [120, 180], bossTaken: [13, 23] },
-  s19: { plv: [61, 65], hitsMed: [5, 10], hitsMax: [0, 22], takenMed: [6, 13], bossHits: [130, 190], bossTaken: [13, 23] },
-  s20: { plv: [65, 69], hitsMed: [5, 10], hitsMax: [0, 22], takenMed: [7, 14], bossHits: [180, 260], bossTaken: [14, 24] },
+  s14: { plv: [44, 48], hitsMed: [4, 6], hitsMax: [0, 14], takenMed: [5, 9], bossHits: [110, 170], bossTaken: [12, 22] },
+  s15: { plv: [47, 51], hitsMed: [4, 6], hitsMax: [0, 14], takenMed: [5, 9], bossHits: [110, 170], bossTaken: [12, 22] },
+  s16: { plv: [51, 55], hitsMed: [4, 6], hitsMax: [0, 14], takenMed: [5, 9], bossHits: [110, 170], bossTaken: [12, 22] },
+  s17: { plv: [54, 58], hitsMed: [4, 6], hitsMax: [0, 14], takenMed: [5, 9], bossHits: [115, 175], bossTaken: [12, 22] },
+  s18: { plv: [58, 62], hitsMed: [4, 6], hitsMax: [0, 14], takenMed: [5, 9], bossHits: [120, 180], bossTaken: [13, 23] },
+  s19: { plv: [61, 65], hitsMed: [4, 6], hitsMax: [0, 14], takenMed: [5, 9], bossHits: [130, 190], bossTaken: [13, 23] },
+  s20: { plv: [65, 69], hitsMed: [4, 7], hitsMax: [0, 14], takenMed: [5, 9], bossHits: [180, 260], bossTaken: [14, 24] },
 };
 const END_LV = [70, 74];   // s20 을 마친 뒤 레벨 (메인 퀘스트 경험치 포함 — BAL-TUNE 이 plv 띠와 함께 실제 레벨 ±2 로 옮김; --no-quests 실행은 plv 가 띠 밖)
 const ANCHOR = ['s11', 's12', 's13'];   // 1부 기준 보정 비율을 잴 스테이지
@@ -479,6 +483,32 @@ if (!run) { /* --ng: 위에서 출력했다 */ } else if (JSON_OUT) {
     }
   }
 }
+// [2026-12] 일곱 영웅 사이의 띠 (docs/specs/balance_2026_12.md §0) — 1부 기준 보정은 「2부가 1부와 같은 비율인가」만 보아 영웅 사이가 아홉 배로 벌어져도 통과했다.
+//  --check 이면 (일곱 영웅을 모두 세어) 영웅마다 보스 한 대 %, 가장 약한 : 가장 단단한 ≤ 3, 보스전 길이 = 일곱 평균 ±20% (1–3장 ±30%: 타수가 한 자리라 한 대 차이가 크다), 일반 적 띠를 본다
+const HERO_TAKEN = { kael: [13, 16.5], sera: [18, 22.5], victor: [19, 23.5], bran: [8, 10], lia: [20, 25], azel: [15, 20], isolde: [16, 20] };   // s09–s25 (보스 1타 %)
+let sevenFails = [];
+if (run && CHECK && !JOB && !ACC && !DOCS && !Object.keys(KNOBS).length) {
+  const R7 = Object.fromEntries(Object.keys(HERO_TAKEN).map((h) => [h, h === charId ? run.rows : simulate(h).rows]));
+  const bad = (sid, what) => sevenFails.push(`${sid} ${what}`);
+  run.rows.forEach((r0, i) => {
+    const sid = r0.stage, n = Number(sid.slice(1)), all = Object.keys(R7).map((h) => [h, R7[h][i]]);
+    const mean = all.reduce((a, [, r]) => a + r.bossSec, 0) / all.length, tk = all.map(([, r]) => r.bossTaken);
+    if (Math.max(...tk) / Math.min(...tk) > 3) bad(sid, `보스 1타 벌어짐 ${(Math.max(...tk) / Math.min(...tk)).toFixed(2)} > 3`);
+    for (const [h, r] of all) {
+      const [lo, hi] = n >= 9 ? HERO_TAKEN[h] : [9, 23];
+      if (r.bossTaken < lo || r.bossTaken > hi) bad(sid, `${h} bossTaken ${r.bossTaken} (${lo}–${hi})`);
+      const w = n <= 3 ? 0.3 : 0.2, d = r.bossSec / mean - 1;
+      if (Math.abs(d) > w + 0.5 / mean) bad(sid, `${h} bossSec ${r.bossSec} = 평균 ${mean.toFixed(1)} 의 ${d > 0 ? '+' : ''}${Math.round(d * 100)}%`);   // 0.5초 = 표의 반올림 몫
+      if (r.takenMed < 3 || r.takenMed > 10) bad(sid, `${h} takenMed ${r.takenMed} (3–10)`);
+      if (r.hitsMax > 14) bad(sid, `${h} hitsMax ${r.hitsMax} > 14`);
+      if (n >= 5 && (r.hitsMed < 3 || r.hitsMed > (sid === 's20' ? 6 : 5))) bad(sid, `${h} hitsMed ${r.hitsMed} (3–${sid === 's20' ? 6 : 5})`);
+    }
+  });
+  if (!JSON_OUT) {
+    if (!sevenFails.length) console.log(`✓ 일곱 영웅의 띠 안 (${run.rows.length}개 장 — 보스 1타 · 벌어짐 ≤ 3 · 보스전 ±20% · 일반 적 3–5타 · 3–10%)`);
+    else { console.log(`✗ 일곱 영웅의 띠 밖 ${sevenFails.length}칸:`); for (const f of sevenFails) console.log('   ' + f); }
+  }
+}
 // 「피의 유물」 세트 (Stage 6 — tools/qa/lib/balance_sets.mjs): 세트 한 벌 + 최대 보너스가 같은 단계 일반 장비의 사이드그레이드~업그레이드이고
 //  한 단계 위 일반 장비가 따라잡는지 (영웅·난이도와 무관한 장비 데이터 검사라 기본 표 --check 에서만 한 번)
 let setFails = [];
@@ -491,4 +521,4 @@ if (run && CHECK) {
     else { console.log(`✗ 「피의 유물」 세트 띠 밖 ${setFails.length}건:`); for (const f of setFails) console.log('   ' + f); }
   }
 }
-if (run && CHECK && (fails.length || sideFails.length || setFails.length)) process.exitCode = 1;
+if (run && CHECK && (fails.length || sideFails.length || setFails.length || sevenFails.length)) process.exitCode = 1;

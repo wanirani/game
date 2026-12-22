@@ -592,6 +592,8 @@ export function prewarm() {
   for (const c of WARM_COLORS) jobs.push(() => { C_CUT.get(c, true); C_GLOW.get(c, true); }, () => { C_STAR.get(c, true); C_STREAK.get(c, true); C_RING.get(c, true); });
   jobs.push(() => { for (const c of ['#aef0ff', '#ffe080', '#fff0b0']) C_STAR.get(c, true); for (const c of ['#ff9a30', '#ffb050']) C_GLOW.get(c, true); C_SOFT.get('rgba(255,40,70,0.35)', true); });
   for (const s of ['normal', 'crit', 'weak', 'resist', 'counter', 'ult', 'total', 'hurt', 'heal']) jobs.push(() => digitAtlas(s));
+  // [hit] 무기별 타격 빛깔 (impact.js HIT_TINT)·처치·치명타 칼자국
+  jobs.push(() => { for (const c of ['#ffe2b0', '#dfeaff', '#ffcf98', '#e6d8ff', '#d4f0ff']) { C_CUT.get(c, true); C_STAR.get(c, true); } C_CUT.get('#ffe080', true); C_STREAK.get('#d4f0ff', true); });
   // 연기·섬광 파티클 색 (particles 프리셋 + 속성 색 섬광)
   jobs.push(() => { for (const c of ['#8a8074', '#3a3440', '#ff7a1a', '#ffd070', '#5a1a7a', '#5a0610', '#bff4ff', '#fff', '#ffffff', '#ff2040']) C_SOFT.get(c, true); });
   jobs.push(() => { for (const c of WARM_COLORS) C_SOFT.get(c, true); });
