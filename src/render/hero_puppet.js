@@ -898,12 +898,15 @@ const CT = { on: null, far: false, P: [], F: [], top: 0, len: 1, x: new Float32A
 for (let j = 0; j < CTL; j++) { CT.P.push(new Float32Array(CTR * 2 + 2)); CT.F.push(new Float32Array(CTR * 2 + 2)); }
 /** QA (body_check): 이번에 그린 코트의 허리·밑단 각과 밑단 위치 — 네 줄의 평균 (도, T1 논리 px) */
 export const COAT_PROBE = { on: false, belt: 0, hem: 0, x: 0, y: 0, front: 0, back: 0 };
-const CTK = { k: 130, kt: 58, d: 9, dt: 3.5, wind: 0.15, tip: 0.36, jerk: 0.016, lean: 0.45, min: -0.42 };
+const CTK = { k: 130, kt: 58, d: 9, dt: 4.1, wind: 0.15, tip: 0.36, jerk: 0.016, lean: 0.45, min: -0.42 };
 /** 줄 하나의 마디 각 → CLA. j 줄(0 뒤 ~ 3 앞), th 허벅지가 앞으로 나간 각(최근 것부터), sh 걸음 위상 차 */
 function coatLine(E, key, C, j, th, sh) {
   const { p, rig, fac, dt, P } = E, o = CTK, n = CLN, f = j / (CTL - 1), air = p.onGround === false;
   const vx = (p.vx || 0) * fac, vy = air ? p.vy || 0 : 0;
-  const W = clamp(vx / 290, -0.7, 1.85), up = clamp(vy / 520, -0.5, 1.25), run = air ? 0 : Math.min(1.25, Math.abs(W)), ph = 2 * (p.gaitPh ?? G.t * 7) + sh;
+  const W = clamp(vx / 290, -0.7, 1.85), up = clamp(vy / 520, -0.5, 1.25), r0 = Math.min(1.25, Math.abs(W)) * (air ? 0.4 : 1);
+  const S = rig ? ((rig.cloth || (rig.cloth = {}))[key] || (rig.cloth[key] = { a: new Float32Array(n), v: new Float32Array(n), on: false, vx: 0, vy: 0, air: false, fac, run: r0, ap: 0 })) : null;
+  if (S && dt > 0) { S.run += (r0 - S.run) * Math.min(1, dt * 12); if (air) S.ap += dt * 13; else if (S.ap) { const z = Math.round(S.ap / TAU) * TAU; S.ap = Math.abs(z - S.ap) < 0.01 ? 0 : S.ap + (z - S.ap) * Math.min(1, dt * 5); } }   // 공중에서는 걸음이 멎으니 천의 물결만 느리게 이어진다
+  const run = S ? S.run : r0, ph = 2 * (p.gaitPh ?? G.t * 7) + sh + (S ? S.ap : 0);
   const bk = 1.12 - 0.3 * f, spr = clamp((Math.abs(W) - 1.12) * 3.2, 0, 1) + Math.max(0, up - 0.3) * 0.8;
   const tgt = (i) => {
     const u = i / (n - 1);
@@ -916,7 +919,6 @@ function coatLine(E, key, C, j, th, sh) {
       + spr * 0.15 * u * u * Math.sin(G.t * 47 - i * 1.05 - j * 0.9))
       - 0.3 * f * f * Math.max(0, th[Math.min(CT.th.length - 1, i + 1)]) * Math.sin(Math.min(1, u * 1.5 + 0.12) * HP) * (1 - 0.35 * u);
   };
-  const S = rig ? ((rig.cloth || (rig.cloth = {}))[key] || (rig.cloth[key] = { a: new Float32Array(n), v: new Float32Array(n), on: false, vx: 0, vy: 0, air: false, fac, st: p.feel?.steps })) : null;
   if (!S) { for (let i = 0; i < n; i++) CLA[i] = clamp(tgt(i) + wav(i), o.min, 1.55); return; }
   if (!S.on) { S.on = true; for (let i = 0; i < n; i++) { S.a[i] = tgt(i); S.v[i] = 0; } S.vx = p.vx || 0; }
   if (S.fac !== fac) { for (let i = 0; i < n; i++) { S.a[i] *= -0.6; S.v[i] *= -0.4; } S.fac = fac; }
