@@ -934,7 +934,7 @@ const F3 = {
   castShard: E({ sprite: SPR.SHARD, add: 0.6, n: 10, shape: 1, speed: [70, 210], vy: [60, 200], grav: 1100, drag: 0.6, life: [0.45, 0.8], size: [6, 11], spin: [-14, 14], c0: [2.6, 0.5, 0.5, 1], c1: [0.9, 0.05, 0.12, 0], floor: 2, pri: 1 }),
   castPuff: E({ sprite: SPR.SMOKE, add: 0, n: 2, shape: 1, speed: [10, 40], vy: [10, 40], drag: 2.4, life: [0.35, 0.6], size: [26, 40], grow: 1.6, c0: [0.2, 0.03, 0.06, 0.4], c1: [0.2, 0.03, 0.06, 0], fadeIn: 0.08 }),
   // skeletons: the rest of the bones drop where the body lies and bounce low; dust
-  boneDrop: E({ sprite: SPR.BONE, add: 0, n: 8, shape: 1, speed: [30, 130], vy: [40, 190], grav: 1500, drag: 0.4, life: [1.0, 1.4], size: [12, 20], spin: [-10, 10], c0: [0.93, 0.89, 0.8, 1], c1: [0.7, 0.66, 0.58, 1], cv: 0.25, floor: 2, pri: 1 }),
+  boneDrop: E({ sprite: SPR.BONE, add: 0, n: 8, shape: 1, speed: [50, 160], vy: [40, 190], grav: 1500, drag: 0.4, life: [2.0, 2.8], size: [12, 20], spin: [-10, 10], c0: [0.93, 0.89, 0.8, 1], c1: [0.7, 0.66, 0.58, 1], cv: 0.25, floor: 2, pri: 1 }),
   pileDust: E({ sprite: SPR.SMOKE, add: 0, n: 4, shape: 2, rad: 12, speed: [30, 90], vy: [6, 30], drag: 2.6, life: [0.7, 1.2], size: [40, 62], grow: 1.7, c0: [0.74, 0.72, 0.78, 0.36], c1: [0.6, 0.6, 0.68, 0], fadeIn: 0.1 }),
   crystal: E({ sprite: SPR.SHARD, add: 0.7, n: 8, shape: 1, speed: [90, 260], vy: [80, 240], grav: 1200, drag: 0.5, life: [0.5, 0.9], size: [10, 16], spin: [-14, 14], c0: [2.8, 0.45, 0.5, 1], c1: [1.0, 0.04, 0.12, 0], floor: 2, pri: 1 }),
   // the plague corpse: it sags into a sinking grey-green cloud, spores drift up (no red)
@@ -944,7 +944,7 @@ const F3 = {
   wispUp: E({ sprite: SPR.WISP_PALE, aspect: 2.4, n: 2, shape: 3, rad: 10, h: [20, 60], speed: [60, 110], vy: [40, 80], drag: 0.6, life: [0.7, 0.9], size: [34, 48], c0: [0.8, 0.95, 1.2, 0.8], c1: [0.5, 0.7, 1.1, 0], pri: 1, min: 1 }),
   ghostMote: E({ sprite: SPR.CORE, n: 14, shape: 3, rad: 22, h: [10, 110], speed: [20, 60], vy: [60, 150], grav: -60, drag: 0.6, life: [0.5, 0.95], size: [3, 6], c0: [1.5, 1.9, 2.6, 0.95], c1: [0.6, 0.9, 1.9, 0], fadeIn: 0.05 }),
   // the grave-keeper's armour: plates fall apart and bounce, sparks where they land, a blue flame leaves the helmet
-  plate: E({ sprite: SPR.SHARD, add: 0.22, n: 8, shape: 1, speed: [40, 120], vy: [60, 200], grav: 1700, drag: 0.5, life: [1.1, 1.5], size: [18, 30], spin: [-9, 9], c0: [0.66, 0.72, 0.86, 1], c1: [0.36, 0.4, 0.5, 1], cv: 0.3, floor: 2, pri: 1 }),
+  plate: E({ sprite: SPR.SHARD, add: 0.22, n: 8, shape: 1, speed: [90, 210], vy: [60, 200], grav: 1700, drag: 0.5, life: [1.8, 2.4], size: [18, 30], spin: [-9, 9], c0: [0.66, 0.72, 0.86, 1], c1: [0.36, 0.4, 0.5, 1], cv: 0.3, floor: 2, pri: 1 }),
   clatter: E({ sprite: SPR.STREAK, stretch: 2, n: 11, shape: 2, rad: 34, speed: [60, 200], vy: [60, 190], grav: 900, drag: 2, life: [0.14, 0.3], size: [5, 9], c0: [3, 2.4, 1.4, 1], c1: [1.8, 0.6, 0.15, 0] }),
   helmFlame: E({ sprite: SPR.WISP_PALE, aspect: 2.2, n: 1, shape: 3, rad: 4, h: [0, 8], speed: [70, 100], vy: [30, 50], drag: 0.5, life: [0.8, 1.0], size: [40, 52], c0: [0.7, 0.9, 1.3, 0.9], c1: [0.4, 0.6, 1.2, 0], pri: 1, min: 1 }),
   // the bat: a puff of dark tufts, a thump of dust where it drops

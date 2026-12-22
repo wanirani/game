@@ -14,3 +14,5 @@
 - 23:25 cross_edge ALL OK; game_check alloc RED on today's merged tree (fight median 37-41 KB over shell, limit 32768; standing 6.9 KB ok); with every fx file of today put back to the morning's it is as red (46 KB) = not this lane's work of today; APK 15's tree on the same machine 24 KB. Next: phone posts, sheets, chapter bot
 - 23:29 phone2 posts looked at: four rings at a glance. chapter bot running (/tmp/claude-0/v3d/fx/bot)
 - 23:34 chapter bot clean save -> ev_ending_home: 84 rows, beats failed 0, helps 0, page errors 0
+- 23:35 FOUND while looking at the armour's plates: every bouncing piece (floor: 2 - bones, plates, chips, shards, embers) rises again without end after it lands (engine.js: mirrored fall x 0.32). Fixing in the particle shader
+- 23:37 bounce cured (looked at: bones and plates lie in the dust); final checks running

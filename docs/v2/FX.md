@@ -672,3 +672,6 @@ From the **third drawn frame** of a blow on, at most about 20 % of the struck bo
 | hero: bolt / sword / sweep / scream | 73 -> 11 · 66 -> 0 · 95 -> 23 · - -> 25 |
 
 (before / after partly with and without the outline pixels: the first column counted them.) What keeps the third hit over 20 is the ring and flash the whip itself draws at the contact (`src/v2/whip/fxlink.js`, `crack`): with those behind the body every row is at or under 19 (`fx_cover.mjs --whipback`).
+
+### 17.9 Pieces that bounce come to rest (fault of the engine since its first day, found and cured 2026-12-22)
+A particle with `floor: 2` (bones, plates, chips, shards, embers: 23 specs) mirrored its fall below the floor upward x 0.32 for the rest of its life: it landed and then rose into the air again, faster and faster - bones hung 200 px over the graves. The vertex shader now reads the moment and the speed of the landing back from the free fall: one low bounce (0.32 of the speed), then the piece lies still **on** the floor (its middle 0.3 of its size above it, so the floor does not cut it), no sliding, no turning. No cost worth a number (a dozen operations a vertex, only for landed pieces).

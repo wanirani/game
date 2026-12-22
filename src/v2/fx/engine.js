@@ -62,7 +62,16 @@ void main() {
   float gq = d > 0.001 ? (age - e) / d : 0.5 * age * age;
   vec3 p = aP.xyz + aV.xyz * e; p.y -= aM.x * gq;
   vec3 vel = aV.xyz * ex; vel.y -= aM.x * e;
-  if (aF.w > 0.5) { float h = p.y - aF.y; if (h < 0.0) { p.y = aF.y - h * (aF.w > 1.5 ? 0.32 : 0.0); vel.y = 0.0; } }
+  float still = 0.0;   // seconds this piece has been lying still (it no longer turns)
+  if (aF.w > 1.5) {   // a piece that bounces once and lies (FX 2026-12-22). Its free fall is read back: how long ago it met the floor (ts) and how fast (vl); then one low bounce, then rest.
+    // (Before, the fall below the floor was mirrored upward x 0.32 for the rest of its life: bones, plates and shards landed and rose into the air again, 200 px and more within a second.)
+    float fl = aF.y + aS.x * 0.3, h = p.y - fl;   // (it lies ON the floor: a quad whose middle is at the floor is half cut away by it)
+    if (h < 0.0 && vel.y < 0.0) {
+      float g = max(aM.x, 1.0), vn = -vel.y, vl = sqrt(max(0.0, vn * vn + 2.0 * g * h)), ts = (vn - vl) / g, vb = vl * 0.32, tb = 2.0 * vb / g;
+      still = max(0.0, ts - tb); p.y = fl + max(0.0, vb * ts - 0.5 * g * ts * ts); vel.y = 0.0;
+      float back = d > 0.001 ? (exp(min(d * still, 6.0)) - 1.0) / d : still; p.xz -= vel.xz * back; if (still > 0.0) vel = vec3(0.0);
+    }
+  } else if (aF.w > 0.5 && p.y < aF.y) { p.y = aF.y; vel.y = 0.0; }
   float size = mix(aS.x, aS.y, 1.0 - (1.0 - k) * (1.0 - k));
   vec2 c = aCorner - 0.5; vec2 q; float si = aM.w;
   vTone = step(17.5, si); si -= 2.0 * vTone;   // DETAIL: sprites 18 / 19 = the flame flipbook (16 / 17) in its pale tone - the same frames, recoloured in the fragment shader. 0 for every other sprite
@@ -73,7 +82,7 @@ void main() {
     vec2 sv = vec2(dot(vel, uRight), dot(vel, uUp)); float sp = length(sv); vec2 ax = sp > 1.0 ? sv / sp : vec2(1.0, 0.0);
     q = ax * (c.x * size * (1.0 + aM.z * sp * 0.002)) + vec2(-ax.y, ax.x) * (c.y * size);
   } else {
-    float r = aS.z + aS.w * age; float cs = cos(r), sn = sin(r);
+    float r = aS.z + aS.w * (age - still); float cs = cos(r), sn = sin(r);
     q = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs) * size;
   }
   vec4 col = mix(aC0, aC1, k); col.rgb *= 4.0;
@@ -258,7 +267,7 @@ export class Particles {
       const i = (this.tail + j) % this.cap, o = i * PF, age = t - D[o + 3], k = age / D[o + 7]; if (k < 0 || k >= 1) continue;
       const d = D[o + 13], ex = Math.exp(-d * age), e = d > 0.001 ? (1 - ex) / d : age, gq = d > 0.001 ? (age - e) / d : 0.5 * age * age;
       const px = D[o] + D[o + 4] * e, pz = D[o + 2] + D[o + 6] * e; let py = D[o + 1] + D[o + 5] * e - D[o + 12] * gq;
-      if (D[o + 19] > 0.5 && py < D[o + 17]) py = D[o + 17] - (py - D[o + 17]) * (D[o + 19] > 1.5 ? 0.32 : 0);
+      if (D[o + 19] > 0.5 && py < D[o + 17]) py = D[o + 17];   // (landed: a bounce is a few px)
       const cw = vp[3] * px + vp[7] * py + vp[11] * pz + vp[15]; if (cw < 1) continue;
       const size = D[o + 8] + (D[o + 9] - D[o + 8]) * (1 - (1 - k) * (1 - k)); let hw = size * 0.5, hh = size * 0.5, cy = 0;
       if (D[o + 15] > 15.5) { hh = size * D[o + 14] * 0.5; cy = hh; }   // a flame of the flipbook: an upright quad standing on the particle
