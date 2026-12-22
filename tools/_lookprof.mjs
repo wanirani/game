@@ -9,8 +9,11 @@ console.log(st, JSON.stringify(await s.page.evaluate(async (rm) => {
   const { TerrainEdge: E } = await import('/src/render/terrain_edge.js'); const { TileRenderer: TR } = await import('/src/render/tiles.js');
   const tr = g.world.tiles, m = g.world.map, use = [];
   for (let cy=0; cy<=Math.floor((m.h-1)/16); cy++) for (let cx=0; cx<=Math.floor((m.w-1)/16); cx++) if (use.length<8) use.push([cx,cy]);
-  const run = () => { const R=[]; for (let k=0;k<5;k++){ tr.invalidate(); const t=now(); for (const [a,b] of use) tr.chunk(a,b).getContext('2d').getImageData(0,0,1,1); R.push((now()-t)/use.length);} R.sort((a,b)=>a-b); return +R[2].toFixed(2); };
-  const out = { all: run() };
-  for (const [C, k] of [[E,'body'],[E,'joints'],[E,'edges'],[E,'caps'],[E,'feet'],[E,'hang'],[E,'ledges'],[E,'shade'],[TR,'depthMap'],[TR,'bakeSeating'],[TR,'extraFace']]) { const o=C.prototype[k]; C.prototype[k]=()=>{}; out['-'+k]=run(); C.prototype[k]=o; }
+  const run = () => { const R=[]; for (let k=0;k<9;k++){ tr.invalidate(); const t=now(); for (const [a,b] of use) tr.chunk(a,b).getContext('2d').getImageData(0,0,1,1); R.push((now()-t)/use.length);} R.sort((a,b)=>a-b); return +R[4].toFixed(2); };
+  const out = { all: run() }, add = (n) => { out[n] = run(); };
+  const P = CanvasRenderingContext2D.prototype;
+  for (const k of ['body','edges','caps','ledges','shade','stones','soft','tex','walkLine']) { const o=E.prototype[k]; E.prototype[k]=()=>{}; add('-'+k); E.prototype[k]=o; }
+  for (const k of ['stroke','fillRect','drawImage','fill']) { const o=P[k]; P[k]=()=>{}; add('no '+k); P[k]=o; }
+  { const o=E.prototype; const sv={}; for (const k of ['body','edges','ledges','shade']) { sv[k]=o[k]; o[k]=()=>{}; } add('none'); Object.assign(o,sv); }
   out.all2 = run(); return out; }, rm))); await s.close(); }
 await env.close();
