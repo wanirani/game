@@ -702,8 +702,9 @@ export class Player extends Entity {
     const need = !mv?.box || this.moveHits > 0 || this.moveT * this.atkSpeedMul > mv.hit[1] || e.dead || ax === -f || !this.onGround ? 0 : this.stepNeed(e, mv);
     const d = Math.min(need ?? 0, this.stepLeft, (this.moveSet.dash?.lunge ?? 400) * dt);
     if (d > 0.5 && d > this.vx * f * dt) {
-      const x = f > 0 ? this.x + this.w + d + 6 : this.x - d - 6, t = world.map.typeAt(Math.floor(x / TILE), Math.floor((this.bottom + 2) / TILE));
-      if (isSolidType(t) || t === T.ONEWAY) { this.vx = f * d / dt; this.stepLeft -= d; this.stepOn = true; return; }
+      // 낭떠러지까지 한 칸은 남긴다 (끝까지 따라붙으면 다음 타의 여느 걸음이 그 너머로 데려갔다)
+      const ground = (m) => { const t = world.map.typeAt(Math.floor((f > 0 ? this.x + this.w + d + m : this.x - d - m) / TILE), Math.floor((this.bottom + 2) / TILE)); return isSolidType(t) || t === T.ONEWAY; };
+      if (ground(6) && ground(TILE)) { this.vx = f * d / dt; this.stepLeft -= d; this.stepOn = true; return; }
       this.stepFoe = null;
     }
     if (this.stepOn) { this.vx = f * clamp(this.vx * f, 0, 60); this.stepOn = false; }   // 다 왔으면 미끄러지지 않고 선다
