@@ -207,8 +207,8 @@ function classify(ev, match, st) {
       if (saidByResult(match, ev.gk)) return null;
       const tm = teamOf(match, ev.gk);
       if (ev.super || ev.kind === 'special') return { tier: 3, key: 'banner.superSave', team: tm, cls: 'A', pk: 'superSave', at: ev.gk };
-      const key = ev.kind === 'smother' ? 'banner.smother' : 'banner.save';
-      return { tier: 3, key, team: tm, cls: 'B', pk: 'save', at: ev.gk };
+      // 보통 선방의 '선방!' · '쳐냈다!' 는 골키퍼 옆의 붓글씨 하나다 (몸을 던졌을 때만 — gfx/fx/feel.js momentWord, PLAY3 2.4)
+      return ev.kind === 'smother' ? { tier: 3, key: 'banner.smother', team: tm, cls: 'B', pk: 'save', at: ev.gk } : null;
     }
     case 'shot': {
       const tm = ev.team;

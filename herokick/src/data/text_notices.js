@@ -5,7 +5,6 @@ export const NOTICE_TEXT = Object.freeze({
   'banner.perfect': '퍼펙트!',
   'banner.volley': '발리!',
   'banner.header': '헤딩!',
-  'banner.save': '선방!',
   'banner.superSave': '슈퍼세이브!',
   'banner.smother': '덮쳤다!',
   'banner.post': '골대!',

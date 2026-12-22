@@ -48,7 +48,7 @@ let pass = 0; let fail = 0;
 const ok = (name, good, detail = '') => { if (good) pass += 1; else fail += 1; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : '  ' + detail}`); };
 const save = (name, url) => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
 const quiet = (name) => { ok(name + ': 콘솔 오류 · 예외 · 못 찾은 파일 0', !bad.length, [...new Set(bad)].slice(0, 6).join(' | ')); bad = []; };
-const shot = (name) => page.screenshot({ path: path.join(OUT, name + '.png') });
+const shot = (name) => page.screenshot({ path: path.join(OUT, name + '.png'), timeout: 120000 });     // 다른 일로 바쁜 기계에서는 그림 한 장이 30초를 넘기도 한다
 const blankCount = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((c) => {
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
   for (let i = 3; i < d.length; i += 4) if (d[i]) return false;
@@ -378,7 +378,9 @@ const SETS = {
     await page.evaluate(() => { const c = window.__it.config; for (const m of [c.home.lineup[1], c.away.lineup[1], c.away.lineup[3]]) Object.assign(m.specials, { shot: 'c_shot_blast@ice' }); c.home.lineup[0].specials.save = 'c_save_wall@fire'; });
     await play();
     const info = () => page.evaluate(async () => (await window.__hk.ctx.portraits.open()).info());
-    const a = await info();
+    // 줄은 찍던 사진이 끝나고 쉼까지 지나야 선다 (위에서 1.5초로 늦췄다): 설 때까지 기다린다
+    let a = await info();
+    for (let i = 0; i < 60 && !a.todo && a.cuts < 5; i++) { await page.waitForTimeout(250); a = await info(); }
     ok('경기가 초상보다 먼저 시작했고 못 찍은 컷인이 줄을 섰다', a.cuts < 5 && a.todo > 0, JSON.stringify(a));
     const special = async (name) => {
       await page.evaluate(() => window.__hk.stepUntil((m) => m.phase === 'play' && !m.cine, 3000));

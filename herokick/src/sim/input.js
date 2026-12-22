@@ -31,7 +31,7 @@ import { BALANCE } from '../data/index.js';
 import { clamp } from '../core/math.js';
 import { emit, modsOf } from './events.js';
 import { pressSwitch } from './switching.js';
-import { aerialNear, crossArmable } from './shoot.js';
+import { aerialNear, aerialMeet, crossArmable } from './shoot.js';
 
 const IN = BALANCE.input;
 const PB = IN.passButtons;
@@ -263,7 +263,8 @@ function contextOf(match, p) {
   if (c && c.kind === 'clash') return CTX_RAW;
   if (p.hasBall) return CTX_BALL;
   if (p.state === 'down' || p.state === 'stun') return CTX_RAW;
-  if (p.state === 'aerial' || aerialNear(match, p) || crossArmable(match, p)) return CTX_AIR;
+  // aerialMeet: 상태 기계가 이 누름을 곧바로 공중 동작으로 바꿀 자리가 있다 — 이때 슛을 '타격' 으로 풀면 헤딩 슛 대신 헤딩 패스가 나갔다
+  if (p.state === 'aerial' || aerialNear(match, p) || crossArmable(match, p) || aerialMeet(match, p)) return CTX_AIR;
   return expecting(match, p) ? CTX_EXPECT : CTX_DEF;
 }
 

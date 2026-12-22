@@ -1403,6 +1403,10 @@ function kbFootball(R) {
     const a = airScene({ ball: sideBall(0.3, 1.9), pressAt: 13, scheme: 'football' });
     const b = airScene({ ball: sideBall(0.3, 1.9), pressAt: 13, btn: 'a', scheme: 'football' });
     R.check('KB-F12', '공중볼: 슛 단추 = 헤딩 슛, 패스 단추 = 헤딩 패스 (선수 바꾸기가 아니다)', a.sub === 'header' && !!a.shot && a.shot.kind === 'header' && b.sub === 'headerPass', `슛 단추: ${a.sub || '-'} ${a.shot ? a.shot.kind : ''} | 패스 단추: ${b.sub || '-'}`);
+    // 이른 누름: 공이 아직 안내 거리(3.6 m) 밖이지만 19틱 뒤 머리에 닿는다. 슛 단추가 '타격' 으로 풀려 헤딩 패스가 나가던 것 (PLAY3 INT)
+    const c = airScene({ ball: sideBall(0.3, 1.9), pressAt: 6, scheme: 'football' });
+    const d = airScene({ ball: sideBall(0.3, 1.9), pressAt: 6, btn: 'lob', scheme: 'football' });
+    R.check('KB-F12b', '공중볼에 이르게 누름(닿기 19틱 전): 슛 단추 = 헤딩 슛, 로빙 단추 = 헤딩 패스', c.sub === 'header' && !!c.shot && c.shot.kind === 'header' && d.sub === 'headerPass', `슛 단추: ${c.sub || '-'} ${c.shot ? c.shot.kind : ''} | 로빙 단추: ${d.sub || '-'}`);
   }
   // F13 우리 골키퍼가 공을 들었을 때: 패스 단추 = 던지기, 로빙 · 슛 단추 = 길게 차기
   {

@@ -15,7 +15,7 @@
 .nt-pop::before {           /* 옻칠 붓띠: 양 끝이 붓처럼 비스듬히 끊긴다 */
   content: '';
   position: absolute;
-  left: -0.6em; right: -0.6em; top: 16%; bottom: 10%;
+  left: -0.6em; right: -0.6em; top: 16%; bottom: 1%;
   background: linear-gradient(180deg, rgba(8, 6, 4, 0.86), rgba(20, 12, 6, 0.78));
   clip-path: polygon(4% 8%, 100% 0, 96% 92%, 0 100%);
   border-top: 2px solid rgba(214, 170, 84, 0.85);
@@ -33,10 +33,11 @@
   text-shadow: 0 calc(var(--nt-fs, 46px) * 0.06) 0 rgba(0, 0, 0, 0.55);
 }
 .nt-pop.nt-a .nt-pop-t {
-  background: linear-gradient(180deg, #fff6cf 0%, #f4cf68 46%, #c48a2a 100%);
+  background: linear-gradient(180deg, #fffbe6 0%, #ffdf80 48%, #e6a83a 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  text-shadow: none;        /* 글자색이 투명하면 그림자가 금박 위에 그려져 흙빛이 된다 */
 }
 .nt-pop[style*='--nt-c'] .nt-pop-t { background: none; color: var(--nt-c); }
 .nt-pop-s {

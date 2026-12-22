@@ -42,7 +42,8 @@ export class Screen2D {
     this.onos = [];
     this._scr = { x: 0, y: 0 };
     this._order = [];
-    this._placed = Array.from({ length: ONO_POOL }, () => ({ x: 0, y: 0 }));
+    this._placed = Array.from({ length: ONO_POOL }, () => ({ x: 0, y: 0, w: 0, h: 0 }));
+    this.placedN = 0;
     this.onoSeq = 0;
     this.ball = { on: false, special: false, x: 0, y: 0, z: 0, sx: 0, sy: 0, vx: 0, vy: 0, seen: false };   // 비켜 갈 공 (Fx.update 가 채운다)
     if (!this.root) return;
@@ -154,6 +155,16 @@ export class Screen2D {
 
   /** 지금 떠 있는 의성어의 수 (화면의 글자 수를 세는 ui 가 읽는다) */
   words() { let n = 0; for (const o of this.onos) if (o.life > 0) n++; return n; }
+
+  /** 상자에 닿는 의성어의 위쪽 끝 y (닿는 것이 없으면 Infinity). 뗀 슛 게이지가 '뻥!' 위로 비켜설 때 읽는다 (ui/hudhelp.js) */
+  wordTop(x0, x1, y0, y1) {
+    let top = Infinity;
+    for (let i = 0; i < this.placedN; i++) {
+      const p = this._placed[i], hh = p.h * 0.6;
+      if (p.x + p.w / 2 > x0 && p.x - p.w / 2 < x1 && p.y + hh > y0 && p.y - hh < y1) top = Math.min(top, p.y - hh);
+    }
+    return top;
+  }
 
   /** 비켜 갈 공의 화면 자리와 흐르는 방향 */
   _trackBall(stage) {
@@ -323,11 +334,12 @@ export class Screen2D {
       this._dodge(o, scr, w * 0.5, h * 0.5, W, H);
       x = Math.min(Math.max(scr.x, w * 0.5), W - w * 0.5);
       y = Math.min(Math.max(scr.y, h * 0.5), H - h * 0.5);
-      this._placed[placed].x = x; this._placed[placed].y = y; placed += 1;
+      const q = this._placed[placed]; q.x = x; q.y = y; q.w = w; q.h = h; placed += 1;
       show(o.el, true);
       set(o.el, 'opacity', (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3).toFixed(3));
       set(o.el, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${o.rot.toFixed(1)}deg) scale(${(pop * o.scale).toFixed(3)})`);
     }
+    this.placedN = placed;
   }
 
   dispose() {

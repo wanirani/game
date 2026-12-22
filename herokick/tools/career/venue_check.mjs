@@ -193,7 +193,7 @@ async function shots() {
     await page.waitForFunction(() => window.__err || (window.__hk.match && window.__hk.ctx.stage.active && window.__hk.ctx.stage.active.venue), null, { timeout: 90000 }).catch(() => {});
     const err = await page.evaluate(() => window.__err);
     ok(name + ' 경기가 열린다', !err, err || '');
-    const shot = async (tail, wait = 900) => { await page.waitForTimeout(wait); await page.screenshot({ path: path.join(OUT, `${name}_${tail}${quality === 'high' ? '' : '_' + quality}.png`) }); };
+    const shot = async (tail, wait = 900) => { await page.waitForTimeout(wait); await page.screenshot({ timeout: 120000, path: path.join(OUT, `${name}_${tail}${quality === 'high' ? '' : '_' + quality}.png`) }); };
     await shot('intro', 1400);
     for (let i = 0; i < 60; i++) { if (await page.evaluate(() => window.__hk.match.phase) === 'kickoff') break; await page.evaluate(() => window.__hk.ffwd(0.25)); }
     await shot('kickoff');

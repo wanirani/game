@@ -125,7 +125,7 @@ export class HudHelp {
     this.ctx.cueHud = CUES;                          // 바닥 표시(gfx/chars/markers.js)가 같은 셈을 쓴다
     this.root = null;
     // 공개: 지금 게이지 (소리 · 시험이 읽는다). enterTick = 막대가 금색 칸에 들어선 match.tick, overTick = 오버에 들어선 틱
-    this.gauge = { lift: -1, on: false, by: -1, t: 0, pf: 0, pt: 0, max: SH.autoReleaseTicks, enterTick: -1, overTick: -1, relTick: -1, relT: 0, grade: '' };
+    this.gauge = { lift: -1, wordY: Infinity, on: false, by: -1, t: 0, pf: 0, pt: 0, max: SH.autoReleaseTicks, enterTick: -1, overTick: -1, relTick: -1, relT: 0, grade: '' };
     this.pass = { by: -1, to: -1, kind: '', tick: -1 };
     this.sta = { lastBusy: -1e9 };
     this.tips = { on: false, clock: 0, last: -1, idx: -1, done: false };
@@ -574,12 +574,17 @@ export class HudHelp {
       g.side = a > 0 && this._goalCover(R) < a ? 'down' : 'up';
     }
     let cy = g.side === 'down' ? down : up;
-    if (charging) g.lift = -1;
+    if (charging) { g.lift = -1; g.wordY = Infinity; }
     else if (g.side === 'up') {                   // 뗀 뒤에는 머리 위의 의성어('뻥!')에 자리를 내주고 그 위로 비켜 뗀 자리를 보인다
       const to = cy - C.gauge.releaseLift * scale;
       if (g.lift < 0) g.lift = to - hh / 2 > 70 * scale && this._goalCover({ x0: cx - w / 2, x1: cx + w / 2, y0: to - hh / 2, y1: to + hh / 2 }) <= 0 ? 1 : 0;
       const e = 1 - clamp(relAge / C.gauge.releaseMove, 0, 1);
       cy += (to - cy) * g.lift * (1 - e * e);
+      // 글자가 크거나 선수가 멀리 있으면 정한 만큼 비켜도 겹친다: 글자의 위쪽 끝에 맞춰 더 올린다 (한 번 올리면 그 슛 동안 그대로)
+      const fx = this.ctx.fx && this.ctx.fx.screen;
+      const top = fx && fx.wordTop ? fx.wordTop(cx - w / 2, cx + w / 2, Math.min(cy, g.wordY) - hh / 2, cy + hh / 2) : Infinity;
+      if (top < Infinity && top - hh - 4 > 70 * scale) g.wordY = Math.min(g.wordY, top - hh / 2 - 4);
+      cy = Math.min(cy, g.wordY);
     }
     // 공을 덮지 않는다: 모으는 동안은 공에서 먼 쪽으로 밀어 내고, 찬 공이 막대 자리를 지나는 동안은 막대를 비운다
     const B = this.ballBox;

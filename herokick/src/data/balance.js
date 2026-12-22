@@ -247,8 +247,8 @@ export const BALANCE = {
     // 받기 보호 (FOOTBALL2 2.3): 깨끗한 받기(내게 온 패스 · 공과의 속도 차 ≤ cleanRel · trapMax) 뒤 ticks 틱, 가로챈 공은 interceptTicks 틱,
     // 어깨치기 · 슬라이딩 · 다툼을 버텨 낸 뒤 survivedTicks 틱 (p.protect). 보호 중에는 찌르기 · 다툼이 없고, 슬라이딩은 몸 정면 ±frontArc 에서
     // 온 것만 공을 따낸다(밖에서 온 슬라이딩이 몸에 맞으면 넘어지고 공은 흐른다). 타격은 그대로. 스스로 길게 친 공(노출)은 보호가 끝난다.
-    // humanTicks: 사람이 조종하는 선수가 받은 뒤 AI 의 달려들기에서 보호되는 틱 (PLAY3 2.3)
-    protect: { ticks: 18, humanTicks: 30, interceptTicks: 12, survivedTicks: 12, frontArc: 1.0472, cleanRel: 0.8, survivedRadius: 2.5 },
+    // humanTicks: 사람이 조종하는 선수가 받은 뒤 AI 의 달려들기에서 보호되는 틱 (PLAY3 2.3). 30 → 40: 보통의 G-M7 이 90판에서 분당 3.47 로 한도 3.4 를 넘어 명세 4.5 의 5번 둘째 단계를 썼다
+    protect: { ticks: 18, humanTicks: 40, interceptTicks: 12, survivedTicks: 12, frontArc: 1.0472, cleanRel: 0.8, survivedRadius: 2.5 },
     reacquire: { kickerTicks: 14, victimTicks: 30, attackerTicks: 8 }, // 다시 잡을 수 있기까지
   },
 

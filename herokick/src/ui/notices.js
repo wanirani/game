@@ -256,7 +256,6 @@ export class Notices {
     setVar(P.box, '--nt-fs', Math.max(14, Math.round((H * (HEIGHT[opts.cls || 'A'] ?? HEIGHT.A) * mul) / 1.12)) + 'px');
     setVar(P.box, '--nt-life', ((opts.ticks || 48) / 60).toFixed(2) + 's');
     const x = typeof opts.x === 'number' ? opts.x : slot === 2 ? 0.88 : 0.14;
-    setVar(P.box, '--nt-x', (x * 100).toFixed(1) + '%');
     setText(P.text, text);
     setText(P.sub, opts.sub || '');
     P.sub.style.display = opts.sub ? '' : 'none';
@@ -264,9 +263,25 @@ export class Notices {
     toggle(P.box, 'nt-a', opts.cls !== 'B');
     if (opts.color) P.box.style.setProperty('--nt-c', opts.color); else P.box.style.removeProperty('--nt-c');
     P.box.style.display = '';
+    setVar(P.box, '--nt-x', (this._clearX(P.box, slot, x, H) * 100).toFixed(1) + '%');
     P.t0 = this._now(); P.len = opts.ticks || 48; P.step = -1;
     this._animPop(P, slot, P.t0);
     this.life[slot] = P.t0 + P.len;
+  }
+
+  /** 팝업의 가운데 x(0…1): 화면 밖으로 나가지 않고, 터치면 엄지의 스틱(내 편)과 단추(상대 편)를 비켜선다 */
+  _clearX(box, slot, x, H) {
+    const W = (this.ctx.dom && this.ctx.dom.hud && this.ctx.dom.hud.clientWidth) || 1280;
+    const hw = box.offsetWidth / 2 + 14, r = box.getBoundingClientRect(), hh = box.offsetHeight / 2 + 8;
+    let lo = hw + 6, hi = W - hw - 6;
+    const touch = this.hud.ui && this.hud.ui.touch, I = touch && touch.info ? touch.info() : null;
+    if (I && I.visible && H > 0) {
+      const y = r.top + r.height / 2, hit = (o, rr) => Math.abs(o.y - y) < hh + rr;
+      const k = I.stick.r * 1.45;                                       // 손잡이가 밖으로 나가는 만큼 더
+      if (slot !== 2 && I.stick.r > 0 && hit(I.stick, k)) lo = Math.max(lo, I.stick.x + k + hw);
+      if (slot === 2) for (const b of Object.values(I.buttons)) if (b.r > 0 && hit(b, b.r)) hi = Math.min(hi, b.x - b.r - hw);
+    }
+    return Math.min(Math.max(x * W, lo), Math.max(hi, lo)) / W;
   }
 
   _alertShow(text, icon, color, ticks) {
