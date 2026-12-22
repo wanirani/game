@@ -7,3 +7,4 @@
 22:29 MASH: time after a blow kept through a cut roll; rules 213/0; page checks running (whip_press first)
 22:34 page: whip_press ALL OK, whip_feel ALL OK
 22:44 page fold_open: whip_many, owner_fix, game_walk, break_check 18/0, game_check alloc all ok (standing 6449 over shell, fight 30353 of 32768). NEXT: chapter bot, rules' garbage in area fights (play_alloc 584->1201 B/tick), owner sheet
+22:50 garbage: 4 MASH fields moved from hero to Sim (fight 1300 -> 700 B/tick as before)

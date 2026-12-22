@@ -7,3 +7,4 @@
 22:29 weapon swing rate-limited (no roll flips); hero drive +3 us, soldier +6 us a tick
 22:38 bend per bone once; in-game look OK (stairs, alberto, elise)
 22:44 ready stance: head up, front hand off the face; owner_body.gif/png made; alloc gate 28841 of 32768 (standing 6498 of 12288)
+22:47 120 Hz: planted sole jumps 4.3 -> 0.4 px between pictures; alloc old tree on this machine 41938 over shell (red), this tree 28841 (green) / 40096 under load; running whip_feel, world_check, smoke, game_check interp,turn,far

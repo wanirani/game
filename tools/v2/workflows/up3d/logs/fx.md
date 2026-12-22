@@ -9,3 +9,4 @@
 - 22:38 hit light cured: from the 3rd frame at most bat 13-18 %, ghost 11 %, soldier 14-26 %, armour 25 %, hero by bolt 11 %, by sword 0 %, sweep 23 %, scream 25 % (before 94-96 / 30 / 80-86 / - / 73 / 66 / 95). What is left of the third hit is the ring and flash of src/v2/whip/fxlink.js (WHIP's file): with them behind the body all rows <= 19 % (fx_cover --whipback)
 - 22:40 item 1 fallbacks proven (tools/v2/magic_ringaa.mjs: refused, GL error, resize while a ring lives, a minute of rings: ALL OK); sweep and scream still light the floor on the hurt tick after the body-sparing change
 - 22:43 items 2-5 looked at again after the cure (zoom 3): hero and queen readable in the sweep, bolt bursts red; plates now drop round the body, corpse cloud and bat tufts lighter
+- 22:47 item 7 meter runs: 16 rows ALL OK; ambient (mist) of the graveyard is 1.3-2.2 of 2.5-3.9 mean screens, magic 0.04-0.07, hits 0.01

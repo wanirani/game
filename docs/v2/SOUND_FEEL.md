@@ -472,3 +472,15 @@ New entries at the END of the table (`table.js` `MGX`, spread into `EVENTS` afte
 - **Living with the flurry rule (§17)**: the bell bus is `prio` (not counted by the engine's starts per 100 ms) and holds three voices — the echo's ring is on it; the pings and the knell's shimmer are on the magic bus (five voices, not budgeted) so that a ring, three pings and a toll never crowd one bus. `magic_cost.mjs`: six hit voices and an echo asked in ONE tick -> 6 asked, 6 started, on fold_open and phone2 at both tiers (after 2.5 s of real time: the tool's ticks run faster than the audio clock, so voices of earlier stretches must be let end first — measured without that pause the bell bus was full and the echo was refused, which is the bus doing its work, not the flurry).
 - **The rules' own golden toll** (`bell.toll` asked by the rules on a full long ring) is kept back when another toll answers in the same moment: while a crossing waits for the other night (it tolls itself when the answer is yes; a refusal has the dull toll alone — the late case of §17) and when a knell follows (its first toll is the answer). A crossing that succeeds therefore has ONE toll as its ring leaves the bell (it had two, 0.1 s apart) and the second toll on the far side.
 - Honest: nobody has heard any of these. `fx_sound_link.mjs` passes (every sound name of every preset is mapped).
+
+## 19. Three sounds for three new pictures (FX3, 2026-11-29 / 2026-12-22) — `node tools/v2/fx_sound_link.mjs`
+
+At the END of the table (`FX3X`), all on the magic bus, layered from the packs and the synth; nothing recorded or generated, no earlier entry changed.
+
+| entry | layers | when |
+|---|---|---|
+| `cast.break` | `clay_tinkle` x2.2 · `ring` x2.5 · `snap` | the ring of a mage's cast shatters (echo, or a blow) |
+| `death.armor` | `clang` x0.72 · `hoop_ring` x0.8 · `debris` | the keeper's plates are down, 0.3 s after the armour gives way |
+| `ghost.rise` | `wisp` x0.62 · `air` · `bell_high` x0.5 (high quality) | a ghost the queen calls rises |
+
+The other deaths, a ghost gathering or thinning and the posts' beat are silent on purpose. A bolt's burst now takes the sound of its own element (the mage's: `magic.blood.impact`; until 2026-12-22 every bolt used the scene's default, which is the same `blood` - so nothing changed to the ear there, only the queen's three cold shots now break as `ice`). Nobody has heard these.

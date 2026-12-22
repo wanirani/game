@@ -8,6 +8,10 @@ const DUMMY = (x, z = 0) => ({ kind: 'skeleton_soldier', x, z, active: true });
 /** hero scenarios: seq of { n ticks, inp, press }; from = first tick that is measured */
 export const HERO = {
   owner: { seq: [S(0.8), S(0.95, st(1, 0)), S(0.95), S(0.55, st(-1, 0)), S(0.5, st(1, 0)), S(0.45, st(-1, 0)), S(1.0)], from: 0, show: true },
+  charge: { seq: [S(0.5), S(0.9, { attackHeld: true }, 'attack'), S(0.9)], spawns: [DUMMY(190)], hold: true, from: 28, show: true },
+  bell: { seq: [S(0.5), S(0.1, { bellHeld: true }, 'bell'), S(1)], from: 28, show: true },
+  plunge: { seq: [S(0.5), S(0.25, { jumpHeld: true }, 'jump'), S(1, {}, 'attack')], from: 28, show: true },
+  sweep: { seq: [S(0.3), S(0.5, st(1, 0)), S(0.36, st(1, 0), 'dash'), S(0.9, {}, 'attack')], from: 44, show: true },
   idle: { seq: [S(3)], from: 20 },
   ready: { seq: [S(2.4)], spawns: [DUMMY(150)], hold: true, from: 50 },
   walk: { seq: [S(0.4), S(3, st(0.36, 0))], from: 60 },
