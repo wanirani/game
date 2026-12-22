@@ -10,3 +10,4 @@
 - 22:40 item 1 fallbacks proven (tools/v2/magic_ringaa.mjs: refused, GL error, resize while a ring lives, a minute of rings: ALL OK); sweep and scream still light the floor on the hurt tick after the body-sparing change
 - 22:43 items 2-5 looked at again after the cure (zoom 3): hero and queen readable in the sweep, bolt bursts red; plates now drop round the body, corpse cloud and bat tufts lighter
 - 22:47 item 7 meter runs: 16 rows ALL OK; ambient (mist) of the graveyard is 1.3-2.2 of 2.5-3.9 mean screens, magic 0.04-0.07, hits 0.01
+- 23:01 checks: fx_link ok, fx_check ok, sound ok, magic_cost ALL OK (particle ring worst 25-35 %), whip_feel ALL OK, p0_entry PASS; docs FX 17, SOUND_FEEL 19, ENGINE_API written
