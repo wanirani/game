@@ -19,6 +19,7 @@ import { quietHazards } from './hazards.js';
 import { dropHeldBall, resetSlowGaps } from './keeper.js';
 import { clearAllInputs } from './input.js';
 import { autoSwitch } from './switching.js';
+import { hold } from './acthelp.js';
 import { wantsBarge, crossArmable, crossArrive, passTargetId } from './actions.js';
 
 const M = BALANCE.match;
@@ -94,6 +95,7 @@ function leavePlay(match, scorerTeam, doneSpecial) {
     if (cheer) sub = p.team === scorerTeam ? `celebrate${cheer}` : `defeat${sad}`;
     const lead = match.goal ? match.goal.scorer === p.id : p.isCaptain;
     setState(match, p, 'emote', { sub, act: { lead } });
+    hold(match, p);      // 가려던 빠르기를 비운다: 남겨 두면 축하하는 내내 마지막 방향으로 달려 화면을 뚫고 지나갔다 (E8)
     p.scripted = false;
   }
   clearAllInputs(match);
@@ -223,10 +225,11 @@ export function mvpScore(rec) {
     + rec.saves * W.save + rec.perfectDodges * W.perfectDodge + rec.clashWins * W.clashWin;
 }
 
+/** 그 경기의 최고 선수: 점수가 가장 높은 선수. 이긴 팀은 mvp.winner 점을 얹는다 (E12) — 진 팀의 선수는 크게 앞설 때만 뽑힌다. 비기면 얹지 않는다. */
 export function pickMvp(match, winner) {
   let best = -1; let bestScore = -Infinity;
   for (const p of match.players) {
-    const s = mvpScore(p.rec) + (p.team === winner ? 0.001 : 0);
+    const s = mvpScore(p.rec) + (p.team === winner ? M.mvp.winner : 0);
     if (s > bestScore + 1e-9) { best = p.id; bestScore = s; }
   }
   return best;
@@ -537,7 +540,8 @@ function hintFor(match, team, T, hint) {
     if (pl.rvT === match.simTick) { hint.rv = 1; hint.rvX = pl.rvTX; hint.rvZ = pl.rvTZ; }
     tackleHint(match, p, hint);
     const b = match.ball;
-    const near = b.mode === 'free' && !b.grounded && b.y > BALANCE.aerial.minBallY && Math.hypot(b.x - p.x, b.z - p.z) < BALANCE.aerial.reach * 2;
+    const mine = b.lastTouch === p.id;                // 방금 내가 찬 공은 다시 머리에 대라고 권하지 않는다 (E13)
+    const near = !mine && b.mode === 'free' && !b.grounded && b.y > BALANCE.aerial.minBallY && Math.hypot(b.x - p.x, b.z - p.z) < BALANCE.aerial.reach * 2;
     if (near) { hint.a = 'headerPass'; hint.b = b.y > BALANCE.aerial.header.yMin ? 'header' : 'volley'; }
     else if (crossArmable(match, p)) { hint.a = 'headerPass'; hint.b = 'header'; }   // 동료 크로스가 오는 중: J · K 가 준비(헤딩 패스 · 헤딩 슛)
     else { hint.a = wantsBarge(p) ? 'barge' : 'strike'; hint.b = 'tackle'; }

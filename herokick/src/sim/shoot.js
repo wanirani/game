@@ -800,11 +800,11 @@ function crossTiming(lead) {
   return lead >= HC.perfect[0] && lead <= HC.perfect[1] ? 'perfect' : lead >= HC.press[0] ? 'ok' : 'sloppy';
 }
 
-/** 지금 공이 p 의 동료가 찬, 날아가는 크로스인가. */
+/** 지금 공이 p 의 동료가 찬, 날아가는 크로스인가. 그 뒤에 누가 머리 · 몸으로 건드렸으면 크로스는 끝났다 (E4 — 헤딩 고리가 남지 않게). */
 export function mateCross(match, p) {
   const b = match.ball;
   const pass = b.pass;
-  if (b.mode !== 'free' || b.grounded || !pass || pass.kind !== 'cross' || pass.from < 0 || pass.from === p.id) return false;
+  if (b.mode !== 'free' || b.grounded || !pass || pass.kind !== 'cross' || pass.from < 0 || pass.from === p.id || b.lastTouch !== pass.from) return false;
   return match.players[pass.from].team === p.team;
 }
 
@@ -833,14 +833,22 @@ export function crossArmable(match, p) {
 }
 
 /**
- * 지금 A · B 를 누르면 준비가 되는가: 공의 길이 arm.radius 안을 지나거나, 사람이 받을 크로스가 press 의 끝(40틱) 안에 만남 자리에 온다 —
- * 아직 그 자리로 달려가는 중이라 길에서 멀어도 누름이 버려지지 않는다 (PLAY3 2.5).
+ * 지금 A · B 를 누르면 준비가 되는가: 공의 길이 arm.radius 안을 지나거나, 사람이 받을 크로스에 만남 자리가 있다 —
+ * 아직 그 자리로 달려가는 중이라 길에서 멀어도, 공이 아직 멀어도 누름이 버려지지 않는다 (PLAY3 2.5 · N5: 크로스는 80틱쯤 나는데
+ * 도착 40틱 전부터만 받으니 앞쪽 절반에 한 번 누른 사람은 헤딩을 못 했다). 너무 이른 누름은 crossTiming 이 '좋음' 으로 매긴다.
  */
 export function armable(match, p) {
   if (armPoint(match, p)) return true;
   if (p.ctrl < 0 || match.ball.pass.to !== p.id) return false;
-  const m = airMeet(match, p);
-  return !!m && m.t <= HC.press[1];
+  return !!airMeet(match, p);
+}
+
+/** 준비가 풀리는 틱 수(누른 틱부터): 사람이 받을 크로스는 닿는 틱 + armExtra 까지, 아니면 press 의 끝 + armExtra. AI 는 arm.windowTicks. */
+function armLife(match, p, pl) {
+  if (p.ctrl < 0) return ARM.windowTicks;
+  const pass = match.ball.pass;
+  const far = pass && pass.to === p.id && Number.isFinite(pass.arrive) ? pass.arrive - pl.aerArmT : 0;
+  return Math.max(HC.press[1], far) + HC.armExtra;
 }
 
 /** 조종하는 선수가 받을 동료의 크로스가 머리에 닿기까지 남은 틱 (hint.hd). press 의 끝보다 멀거나 받는 중이 아니면 −1. */
@@ -879,7 +887,7 @@ export function armTiming(match, pl, meet, human = false) {
 export function armedStep(match, p) {
   const pl = match.core.pl[p.id];
   if (!pl.aerArm) return false;
-  if (p.hasBall || !mateCross(match, p) || match.simTick - pl.aerArmT > (p.ctrl >= 0 ? HC.press[1] + HC.armExtra : ARM.windowTicks)) { disarm(pl); return false; }
+  if (p.hasBall || !mateCross(match, p) || match.simTick - pl.aerArmT > armLife(match, p, pl)) { disarm(pl); return false; }
   const meet = aerialMeet(match, p);
   if (!meet) return false;
   const shoot = pl.aerArm === 'b';
@@ -1011,9 +1019,11 @@ function planButtonPass(match, p, kind, hold, aim) {
     const qIn = !!q && !q.isGK && inCrossBox(q);
     const dir = dirOf(p.team);
     const toBox = yawOf(CR.boxCentre.x * dir - p.x, CR.boxCentre.z * (p.z >= 0 ? 1 : -1) - p.z);
-    // 상자 안에 서 있는 동료가 있으면 스틱이 터치라인을 따라가도 크로스 (PLAY3 2.5)
-    if (qIn || !aim.stick || mateInBox(match, p) || Math.abs(wrapAngle(yawOf(aim.x, aim.z) - toBox)) <= CR.aimCone) {
-      const h = bestCross(match, p);
+    // 상자 안에 서 있는 동료가 있으면 스틱이 터치라인을 따라가도 크로스 (PLAY3 2.5). 아직 상자로 달려드는 중이어도 제때 닿을 동료가 있고
+    // 스틱이 앞쪽이면 크로스다 (N3: 골라인 13 m 에서 줄을 따라 달리며 톡 누른 A 의 절반이 로빙이 되어 상대에게 갔다). 뒤로 민 스틱은 지금처럼 로빙
+    const sure = qIn || !aim.stick || mateInBox(match, p) || Math.abs(wrapAngle(yawOf(aim.x, aim.z) - toBox)) <= CR.aimCone;
+    const h = sure || aim.x * dir > 0 ? bestCross(match, p) : null;
+    if (sure || h) {
       o.cross = true; o.q = h ? h.q : qIn ? q : null;
       if (!o.q) o.zone = hold < PB.cross.zoneHold[0] ? 'near' : hold < PB.cross.zoneHold[1] ? 'spot' : 'far';
       return o;
@@ -1304,6 +1314,7 @@ export function releaseAerial(match, p, duelDone = false) {
   VEL.x = ux * hz; VEL.y = v * Math.sin(el); VEL.z = uz * hz;
   ballKick(match, p, VEL, null, { kind: p.sub, foot: a.foot === 'head' ? 'head' : 'R', cls, mag: 1 });
   finishShot(match, p, p.sub, 1, perfect, false, v, tx, AA.height, tz, { style: null, grade: a.timing, band: null, t: null, pre: a.slow ? 'aerial' : '' });
+  b.pass = null;                                   // 골문으로 간 공은 더는 크로스 · 패스가 아니다 (E4: 헤딩 고리 · 받기 도움 · 패스 성공이 이 공을 따라가지 않게)
 }
 
 export function tickCharge(match, p, prev) {

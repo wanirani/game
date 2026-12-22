@@ -501,6 +501,7 @@ function posts(match, s, ctx) {
 }
 
 function postEvent(match, s, goal, part, speed) {
+  if (match.ball.shot) { match.ball.shot.posted = true; match.ball.shot.nm = true; }   // 같은 틱에 골키퍼가 잡아도 '골대에 맞고 나온 공'이다 (shoot.watchShot · keeper.strongShot)
   emit(match, 'ballPost', { x: s.x, y: s.y, z: s.z, goal, part, speed, cls: 'post' });
   applyFeel(match, 'post', { ball: true });
 }

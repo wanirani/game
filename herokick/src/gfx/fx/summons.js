@@ -16,12 +16,6 @@ const _c = new THREE.Color();
 // 모양: box [w,h,l] · cyl [rTop,rBot,h] · cone [r,h] · sphere [r] · ico [r] · torus [R,r] · half [r,l] (눕힌 반원통) · tri [w,l] (삼각 판)
 
 const SHAPES = Object.freeze({
-  turtle_ship: [
-    ['box', [2.6, 1.2, 7], [0, 0.6, 0], null, 'dark'],
-    ['half', [1.3, 6.4], [0, 1.2, -0.1], null, 'c1'],
-    ['cone', [0.45, 1.3], [0, 1.1, 3.9], [Math.PI / 2, 0, 0], 'glow'],
-    ['box', [2.8, 0.12, 6.4], [0, 1.25, 0], null, 'c2'],
-  ],
   oar_sword: [
     ['box', [0.9, 0.25, 9], [0, 0.6, 0.6], null, 'c1'],
     ['box', [1.0, 0.08, 8.6], [0, 0.6, 0.6], null, 'glow'],

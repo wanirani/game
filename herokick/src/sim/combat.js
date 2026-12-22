@@ -39,6 +39,12 @@ function shotPrep(v) {
   return v.ctrl >= 0 && v.hasBall && v.state === 'kick' && v.sub === 'shot' && !!v.act && !v.act.done;
 }
 
+/** 난이도 줄 (GDD 11.6): 상대 컴퓨터 팀은 고른 난이도, 사람 팀의 AI 동료는 언제나 '보통' (N8). ai/util.diffOf 와 같은 규칙. */
+function diffOf(match, team) {
+  const D = BALANCE.ai.difficulty;
+  return match.teams[team].human >= 0 ? D.normal : D[match.cfg.difficulty[team]] || D.normal;
+}
+
 /**
  * 태클이 공 가진 상대 v 의 공을 어떻게 하는가 (PLAY3 2.3). θ = bodyAngle(v, a) — v 의 몸 방향에서 태클이 들어온 쪽까지의 각.
  *   'win' 공이 a 의 발에 붙는다 · 'loose' 살짝 흐른다(a 는 바로, v 는 victimReacq 틱 뒤에 다시 잡는다) · '' 지금까지의 규칙.
@@ -50,7 +56,7 @@ function tackleOutcome(match, a, v, th) {
   if (!v.hasBall || (v.protect > 0 && th > PRT.frontArc)) return '';
   if (a.ctrl >= 0) return th <= DL.winArc || rand(match.rng.sim) < DL.backWin ? 'win' : 'loose';
   if (v.ctrl < 0 || th > DL.winArc) return '';
-  return rand(match.rng.sim) < BALANCE.ai.difficulty[match.cfg.difficulty[a.team]].tackle.aiWin ? 'win' : '';
+  return rand(match.rng.sim) < diffOf(match, a.team).tackle.aiWin ? 'win' : '';
 }
 
 /** 슛 준비 보호를 뚫지 못하는 태클인가: 차기 직전의 사람에게는 정면(θ ≤ frontArc)에서 따낸(win) 태클만 닿는다. */
@@ -468,7 +474,7 @@ function shieldStance(match) {
 /** 노출된 공을 이 수비가 찌를 수 있는가 (2.5절): 사람이 조종하면 바로, 아니면 노출된 지 ceil(reactionTicks / 3) 틱 뒤. */
 function pokeReady(match, d, exposedFor) {
   if (d.ctrl >= 0) return true;
-  return exposedFor >= Math.ceil(BALANCE.ai.difficulty[match.cfg.difficulty[d.team]].reactionTicks / 3);
+  return exposedFor >= Math.ceil(diffOf(match, d.team).reactionTicks / 3);
 }
 
 /**

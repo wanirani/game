@@ -16,7 +16,8 @@ import { haptic } from './haptics.js';
 export { specialColors };
 
 const FEEL = BALANCE.feel;
-const CLASSES = FEEL.classes;
+// shot_through 는 사건의 등급이 아니라 그림만의 줄이다 (사건의 cls 는 body_block — 정지는 sim 이 그 줄로 건다)
+const CLASSES = { ...FEEL.classes, ...(FEEL.shotThrough ? { shot_through: FEEL.shotThrough } : {}) };
 const SPARK = FEEL.spark;
 const WHITE = '#FFFFFF';
 const MAX_TEXTS = 2;                      // 한 화면의 글자
@@ -31,7 +32,7 @@ export const ONO_RANK = Object.freeze({
   light: 1, medium: 2, heavy: 3, counter: 4, kick_perfect: 3, post: 3,
   special_hit: 5, special_release: 5, clash: 6,
   // 큰 순간의 말 (v2 — F-08 · F-09 · F-13): 선방 · 아까운 슛 · 공중 마무리
-  gk_catch: 3, gk_parry: 3, gk_block: 3, near_miss: 3, overhead: 4, header_shot: 3, volley: 3,
+  gk_catch: 3, gk_parry: 3, gk_block: 3, near_miss: 3, overhead: 4, header_shot: 3, volley: 3, shot_through: 4,
 });
 
 /** 등급 → 글자 열쇠 (ono.<cls> 와 다를 때만). 공중 슛은 kind 로 갈린다 — 그냥 헤딩슛 · 발리는 말이 없다 (B 등급) */
@@ -54,6 +55,7 @@ export const FEEL_FX = Object.freeze({
   trap: 'trap',
   steal: 'steal',
   body_block: 'block',
+  shot_through: 'shot_through',
   post: 'metal',
   fence: 'fence',
   bounce: 'bounce',
@@ -81,13 +83,13 @@ const SAVE_DIVE_TICKS = 60;
 export const BAND_FX = Object.freeze({ tap: 'shot_tap', half: 'shot_half', full: 'shot_full', over: 'shot_over' });
 
 /** 의성어의 색 (없으면 기본 금빛 종이색) */
-const ONO_COLOR = Object.freeze({ kick_perfect: '#FFD23C', post: '#E8F4FF', counter: '#FF6A4A', gk_catch: '#DFF6FF', gk_parry: '#DFF6FF', gk_block: '#DFF6FF', near_miss: '#F3E9D2', overhead: '#FFD23C' });
+const ONO_COLOR = Object.freeze({ kick_perfect: '#FFD23C', post: '#E8F4FF', counter: '#FF6A4A', gk_catch: '#DFF6FF', gk_parry: '#DFF6FF', gk_block: '#DFF6FF', near_miss: '#F3E9D2', overhead: '#FFD23C', shot_through: '#FFD23C' });
 
 /** 불꽃 묶음의 대략 크기(m, scale 1) — 크기 하한을 잴 때 쓴다 */
 const NOMINAL_M = Object.freeze({
   kick_pass: 0.5, trap: 0.45, bounce: 0.5, fence: 0.6, header: 0.7, steal_light: 0.5, kick_clear: 0.6, knockdown: 1.8,
   gk_catch: 1.0, gk_parry: 1.1, gk_block: 1.0, steal: 0.9, tackle_clean: 1.2, body_block: 0.9, header_shot: 0.9, volley: 1.0,
-  kick_perfect: 2.0, overhead: 1.8, post: 1.1, near_miss: 1.0, special_release: 2.5, special_hit: 1.8, clash: 3, goal: 3.5,
+  shot_through: 2.0, kick_perfect: 2.0, overhead: 1.8, post: 1.1, near_miss: 1.0, special_release: 2.5, special_hit: 1.8, clash: 3, goal: 3.5,
 });
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -179,6 +181,9 @@ export function createFeel(fx, ctx) {
   let nearTick = -9999;
   const nearEv = { type: 'nearMiss', cls: 'near_miss', by: -1, part: 'wide', dist: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
   const tackleEv = { type: 'steal', cls: 'tackle_clean', by: -1, from: -1, how: 'slide', x: 0, y: 0, z: 0, team: undefined };
+  const throughEv = { type: 'shotThrough', cls: 'shot_through', by: -1, victim: -1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+  // 서서 뺏기: 슬라이딩 · 어깨치기와 같은 한 방으로 읽히게 heavy 줄로 한 번 더 낸다 (jab 자체는 light 라 글자도 고리도 없다)
+  const strikeEv = { type: 'steal', cls: 'heavy', by: -1, victim: -1, x: 0, y: 0, z: 0, dx: 0, dz: 0 };
   // 이번 틱(들)의 화면 전체 반응 후보 — 가장 높은 등급 하나
   const P = {
     on: false, score: -1, cls: '', tier: 'C', px: 0, sec: 0, x: 0, y: 0, z: 0, defer: false,
@@ -327,6 +332,11 @@ export function createFeel(fx, ctx) {
       return dive.gk === gk && t >= dive.tick && t - dive.tick <= SAVE_DIVE_TICKS ? 'ono.' + cls : '';
     }
     if (cls === 'overhead' || cls === 'header_shot' || cls === 'volley') return AERIAL_WORD[ev.kind] || (cls === 'overhead' ? 'ono.overhead' : '');
+    if (cls === 'shot_through') {
+      // '뚫었다!'는 우리 슛에만. 우리 수비가 뚫렸을 때는 그림과 소리로만
+      const m = fx.match, sh = m && m.players ? m.players[ev.by] : null;
+      return sh && anyHuman(m) && !(m.teams[sh.team] && m.teams[sh.team].human >= 0) ? '' : 'ono.shot_through';
+    }
     if (cls === 'near_miss') {
       // '아깝다!'는 우리 슛에만 (상대의 아까운 슛에 아깝다고 하지 않는다). 찬 선수를 모르거나 관전이면 낸다
       const m = fx.match, sh = m && m.players ? m.players[ev.by] : null;
@@ -374,6 +384,22 @@ export function createFeel(fx, ctx) {
       if (!quiet && EDGE_PULL.k > 0 && ctx.camera && typeof ctx.camera.pull === 'function' && typeof ev.x === 'number') ctx.camera.pull(ev.x, ev.z || 0, EDGE_PULL.k, EDGE_PULL.ticks);
       return;
     }
+    if (ev.type === 'shotThrough' && ev !== throughEv) {
+      const b = match && match.ball;
+      throughEv.by = ev.by; throughEv.victim = ev.body; throughEv.x = ev.x; throughEv.y = ev.y; throughEv.z = ev.z;
+      throughEv.vx = b ? b.vx : 0; throughEv.vy = b ? b.vy : 0; throughEv.vz = b ? b.vz : 0;
+      onEvent(throughEv, match);
+      return;
+    }
+    if (ev.type === 'steal' && ev.how === 'strike' && ev !== strikeEv && match && match.players) {
+      const a = match.players[ev.by], v = match.players[ev.from];
+      if (a && v) {
+        const dx = v.x - a.x, dz = v.z - a.z, l = Math.hypot(dx, dz) || 1;
+        strikeEv.by = ev.by; strikeEv.victim = ev.from; strikeEv.dx = dx / l; strikeEv.dz = dz / l;
+        strikeEv.x = v.x - (dx / l) * 0.3; strikeEv.y = 1.1; strikeEv.z = v.z - (dz / l) * 0.3;
+        onEvent(strikeEv, match);
+      }
+    }
     const cls = ev.cls;
     if (ev.type === 'kick' && (ev.kind === 'clear' || cls === 'kick_clear') && match) lastClear = match.tick;
     if ((ev.type === 'catch' || ev.type === 'parry' || ev.type === 'save') && match) lastSave = match.tick;
@@ -417,7 +443,7 @@ export function createFeel(fx, ctx) {
     if (c.rim && ctx.chars && typeof ev.by === 'number' && ev.by >= 0) ctx.chars.flash(ev.by, c.rim.color, c.rim.alpha, c.rim.frames);   // 퍼펙트: 슈터 금빛 테
 
     // ── 대상별 반응: 맞은 쪽 떨림 (정지 동안) ──
-    if (ev.type === 'hit' && typeof ev.victim === 'number') jitter(ev.victim, feelValue(c.hitStop, mag, isRangeClass(c)), ev);
+    if ((ev.type === 'hit' || ev === throughEv || ev === strikeEv) && typeof ev.victim === 'number') jitter(ev.victim, feelValue(c.hitStop, mag, isRangeClass(c)), ev);
 
     // ── 대상별 반응: 불꽃 · 먼지 · 고리 (화면 크기 하한까지 키운다) ──
     spark(cls, r, ev, match, p, mag, colors);

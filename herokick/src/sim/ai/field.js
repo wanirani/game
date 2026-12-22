@@ -57,10 +57,8 @@ const KEEPER_FREE = 3;           // 골키퍼가 없거나 쓰러져 있으면 �
 const OPEN_FLOOR = 0.35;         // 슛 값에서 열린 골문 비율의 바닥 (막힌 슛도 흐른 공이 남는다)
 const TYPICAL_HOLD = Math.round(SH.chargeMaxTicks * 0.667);   // 슛 값을 매길 때 가정하는 충전 (틱) — 힘 c 로 적어 게이지 길이가 바뀌어도 같은 힘이다 (PLAY3 2.4)
 const AIM_CORNER = 2.1;          // 겨냥하는 구석 (골문 가운데에서 m, 기둥은 2.75)
-const AIM_INNER = 1.2;           // 감아찰 때 처음 겨냥 (안쪽) — 뒤에 바깥으로 휜다
-const CURVE_STOP = 1.9;          // 골라인에서 지날 자리가 이만큼 바깥이면 그만 감는다
-const CURVE_MIN_DIST = 8;        // 이보다 가까우면 감을 틈이 없다
-const CURVE_CHANCE = 0.5;
+const AIM_INNER = 1.2;           // 안쪽으로 몰린 슛의 겨냥 (난이도의 finish.corner 가 모자랄 때)
+const INNER_MIN_DIST = 8;        // 이보다 가까우면 언제나 구석으로 찬다
 const AERIAL_SHOT_DIST = 18;     // 발리를 슛으로 쓰는 골문까지 거리 (m)
 const HEADER_SHOT_DIST = 11;     // 헤딩 슛 (m)
 const INTERCEPT_REACT = 8;       // 패스를 보고 상대가 움직이기 시작할 때까지 (틱)
@@ -176,7 +174,7 @@ function facingGoal(p) {
   return Math.abs(wrapAngle(yawOf(gx - p.x, -p.z) - p.yaw));
 }
 
-/** 이 선수가 찬 슛이 아직 감아차기 창에 있으면 스틱을 공의 진행 방향으로 (의도하지 않은 회전을 넣지 않고 따라간다). */
+/** 이 선수가 찬 슛이 아직 애프터터치 창에 있으면 스틱을 공의 진행 방향으로 (의도하지 않은 회전을 넣지 않고 따라간다). */
 function followShot(match, p) {
   const b = match.ball;
   const s = b.shot;
@@ -184,19 +182,6 @@ function followShot(match, p) {
   const sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
   if (sp < 1) return false;
   const ux = b.vx / sp; const uz = b.vz / sp;
-  const side = p.ai.curve;
-  if (side !== 0 && Math.abs(b.vx) > 1) {
-    // 감아차기 (GDD 6.6): 골키퍼가 찬 순간의 궤적을 읽은 뒤 바깥 구석으로 휘게 — 골라인에서 지날 자리가
-    // CURVE_STOP 을 넘으면 더 감지 않는다 (남은 회전이 마저 휜다)
-    const gx = L * dirOf(p.team);
-    const zc = b.z + (b.vz * (gx - b.x)) / b.vx;
-    if (zc * side < CURVE_STOP) {
-      let px = -uz; let pz = ux;
-      if (pz * side < 0) { px = -px; pz = -pz; }
-      p.cmd.mx = px; p.cmd.mz = pz;
-      return true;
-    }
-  }
   p.cmd.mx = ux;
   p.cmd.mz = uz;
   return true;
@@ -475,9 +460,13 @@ function shotValue(match, p, x, z) {
   return clamp(1 - (d - S.nearDist) / S.falloff, 0, 1) * openW * (1 + S.perShotStat * (p.stats.shot - 5)) * cosA * k;
 }
 
-/** 충전 길이: 주변이 비어 있을수록 길게, 완벽 구간(perfectFrom–perfectTo)은 난이도의 확률로. 힘 c 로 정하고 게이지 길이(chargeMaxTicks)를 곱한다. */
+/** 마무리 솜씨 (perfect · corner · free · range). 사람이 없는 경기는 난이도와 관계없이 AI.finishOnly — 컴퓨터끼리의 골 수는 그대로다 (N4). */
+const finishOf = (match, D) => (match.cfg.humans.length ? D.finish : AI.finishOnly);
+
+/** 충전 길이: 주변이 비어 있을수록 길게, 완벽 구간(perfectFrom–perfectTo)은 가장 가까운 상대가 난이도의 finish.free m 보다 멀 때 finish.perfect (사람이 없는 경기는 chargeSkill) 의 확률로. 힘 c 로 정하고 게이지 길이(chargeMaxTicks)를 곱한다. */
 function shotHold(match, p, D, free, dGoal) {
-  if (free >= UT.specialShot.chargeFreeRadius && roll(match, D.chargeSkill)) return rndInt(match, SH.perfectFrom + 1, SH.perfectTo - 1);
+  const F = finishOf(match, D);
+  if (free >= F.free && roll(match, F.perfect === undefined ? D.chargeSkill : F.perfect)) return rndInt(match, SH.perfectFrom + 1, SH.perfectTo - 1);
   const C = SH.chargeMaxTicks;
   if (free < 1.3) return rndInt(match, Math.round(C * 0.375), Math.round(C * 0.5));
   const want = C * (0.54 + dGoal * 0.0125 + (free - 1.3) * 0.0625);
@@ -753,6 +742,9 @@ function decideCarrier(match, p, C, D, dummy) {
     if (dGoal >= S.longMin && dGoal <= S.longMax && p.stats.shot >= S.longStat && LAST_OPEN.v >= S.longOpen) { thr = S.longThreshold; v += S.longBonus; }
     // 먼 슛을 몸에 붙은 수비 앞에서 차지 않는다 (막히거나 크게 빗나간다 — AI-R7): 더 몰거나 내준다
     if (dGoal >= S.longPressedFrom && near < S.longPressed) v = -1;
+    // 솜씨에 맞는 거리: finish.range m 밖에서는 퍼펙트를 모을 틈(finish.free)이 있을 때만 rangeFree m 더 멀리서 찬다. 멀리서 찬 풀 슛은 거의 다 잡힌다 (N4)
+    const F = finishOf(match, D);
+    if (dGoal > F.range + (near >= F.free ? S.rangeFree : 0)) v = -1;
     // 계약과 다름: 골문 9 m 안에서는 더 몰고 들어갈 자리가 거의 없다 — 조금이라도 기회가 있으면 슛 값에 덤
     if (dGoal <= CLOSE_SHOT_DIST && v >= CLOSE_SHOT_MIN) v += CLOSE_SHOT_BONUS;
     if (facingGoal(p) > FACING_LIMIT - 0.2) v *= 0.5;
@@ -846,8 +838,10 @@ function decideCarrier(match, p, C, D, dummy) {
   else if (bestPlan === PLAN.SHOOT) {
     const hold = shotHold(match, p, D, near, dGoal);
     ai.aimZ = pickAim(match, p, hold);
-    ai.curve = 0;
-    if (dGoal >= CURVE_MIN_DIST && Math.abs(ai.aimZ) > AIM_SAFE && roll(match, CURVE_CHANCE)) { ai.curve = Math.sign(ai.aimZ); ai.aimZ = ai.curve * AIM_INNER; }
+    // 솜씨가 모자라면 구석을 노린 슛이 안쪽으로 몰린다 (난이도의 finish.corner). 예전에는 여기서 안쪽을 겨누고 애프터터치로 바깥으로 감았는데,
+    // 보통 슛의 옆 애프터터치가 없어진 뒤로 (shot.aftertouch.sideMax) 그 절반이 휘지 않고 골키퍼 앞으로 갔다 (N4)
+    ai.inner = 0;
+    if (dGoal >= INNER_MIN_DIST && Math.abs(ai.aimZ) > AIM_SAFE && roll(match, 1 - finishOf(match, D).corner)) { ai.inner = 1; ai.aimZ = Math.sign(ai.aimZ) * AIM_INNER; }
     press(p, 'b', hold);
   }
   // GDD 9.2: AI 는 3 m 안에 상대가 없을 때만 끝까지 모은다 (모으는 동안은 무적이 아니다). 붙어 있으면 바로 뗀다
@@ -963,7 +957,7 @@ function charging(match, p) {
   const gx = L * dirOf(p.team);
   if (p.sub === 'shot' && ai.hold <= 1) {
     // 떼는 틱에 다시 겨냥한다: 모으는 동안 골키퍼가 호 위를 옮겨 간다
-    if (!ai.curve) ai.aimZ = pickAim(match, p, p.stateTick + 1);
+    if (!ai.inner) ai.aimZ = pickAim(match, p, p.stateTick + 1);
     aimStick(p, ai.aimZ);
     return;
   }
@@ -1028,6 +1022,8 @@ function crossHeld(match, p) {
 function tryAerial(match, p, C, D) {
   const b = match.ball;
   if (b.mode !== 'free' || b.grounded || b.y < AE.minBallY) return false;
+  // 상대가 땅에서 찬 게이지 슛은 머리로 받아 내주지 않는다 (N2) — 막는 것은 몸과 골키퍼다. 뜬 공의 헤딩 걷어내기(크로스 · 로빙 · 칩슛 · 헤딩과 발리로 온 공)는 그대로
+  if (b.shot && b.shot.team !== p.team && b.shot.band && b.shot.style !== 'chip') return false;
   if (crossHeld(match, p)) return false;
   const dxy = dist(p.x, p.z, b.x, b.z);
   const sp = Math.sqrt(b.vx * b.vx + b.vz * b.vz);

@@ -261,6 +261,7 @@ function activeTick(match, R, p, ts) {
       // 내리며 슛 (B) · 패스 (A) · 골라인 6 m 앞 자동 내림
       if (p.hasBall && p.buf.b > 0) { p.buf.b = 0; dismount(match, R, p, 'shot'); return; }
       if (p.hasBall && p.buf.a > 0) { p.buf.a = 0; dismount(match, R, p, 'pass'); return; }
+      if (p.hasBall && match.core.pl[p.id].fbK) { dismount(match, R, p, 'button'); return; }        // 전용 패스 단추(축구게임식의 패스 · 로빙 · 스루): 다음 틱에 shoot.buttonPass 가 찬다
       if (p.x * dirOf(p.team) >= L - C.autoDismountDist) D.dismount = true;
       break;
     }
@@ -309,7 +310,7 @@ function dismount(match, R, p, how) {
   if (how === 'shot') {
     // 내리며 슛: 일반 슛의 흐름(kick)으로 차고, 공이 떠나는 틱에 속도 × shotSpeedScale (updateSpecials 의 boostKick)
     if (forceShot(match, p, 0.6)) match.spx.boost = { by: p.id, scale: DR.ride.shotSpeedScale, until: match.simTick + 30 };
-  } else {
+  } else if (how === 'pass') {
     // 패스: 다음 틱의 행동 고르기가 A 를 뗀 것으로 받아 패스를 찬다
     match.core.pl[p.id].relA = Math.max(1, p.hold.a || 1);
   }

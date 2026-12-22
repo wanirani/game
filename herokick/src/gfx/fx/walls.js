@@ -32,6 +32,8 @@ const PATHS = {
   cloth: 'M -0.5 1 L 0.5 1 L 0.5 0.12 L 0 -0.12 L -0.5 0.12 L -0.5 1',
   // 꽃잎
   petal: 'M 0 0 C 0.3 0.1 0.42 0.5 0.26 0.86 C 0.18 1 0.08 0.94 0 0.86 C -0.08 0.94 -0.18 1 -0.26 0.86 C -0.42 0.5 -0.3 0.1 0 0',
+  // 위에서 본 배 (이물이 +y)
+  ship: 'M 0 0.5 C 0.2 0.42 0.44 0.26 0.48 0.04 C 0.5 -0.14 0.46 -0.36 0.36 -0.5 L -0.36 -0.5 C -0.46 -0.36 -0.5 -0.14 -0.48 0.04 C -0.44 0.26 -0.2 0.42 0 0.5',
   // 기어오르는 용 (옆모습)
   dragon: 'M -0.5 -0.9 C -0.1 -1 0.42 -0.86 0.42 -0.5 C 0.42 -0.2 -0.1 -0.2 -0.14 0.06 C -0.16 0.2 0 0.26 0.14 0.24 L 0.5 0.5 L 0.34 0.56 L 0.46 0.72 L 0.24 0.7 L 0.2 0.94 L 0.04 0.74 C -0.3 0.74 -0.5 0.4 -0.46 0.06 L -0.92 0.42 L -0.8 0.08 L -1 0 L -0.7 -0.12 L -0.74 -0.3 L -0.36 -0.2 C -0.2 -0.42 0.1 -0.42 0.1 -0.56 C 0.08 -0.7 -0.3 -0.66 -0.5 -0.9',
 };
@@ -331,16 +333,17 @@ function fujiScreen(w, h) {
   return { parts: L, stagger: 2.4, from: [-pw, -0.5, 0], map: paintTexture('fuji', 1024, 440, fujiPaint) };
 }
 
-/** 학익진: 가운데 학의 목과 머리, 양쪽으로 활짝 벌어지는 물결 깃 */
+/** 학익진: 가운데 학의 목과 머리, 양쪽으로 활짝 벌어지는 물결 깃. 두 날개를 앞으로 감싸 세워 옆에서 보아도 기둥이 아니라 날개로 보인다 */
 function craneWings(w, h) {
-  const L = [], n = 9;
+  const L = [], n = 9, SW = 0.42, cs = Math.cos(SW), sn = Math.sin(SW), BACK = 0.55;      // SW = 날개가 앞으로 꺾인 각
+  const at = (s, r, y, z) => [s * r * cs, y, r * sn - BACK + z];
   for (const s of [-1, 1]) {
     for (let j = 0; j < n; j++) {
-      const u = j / (n - 1), a = 1.42 - 1.24 * u, len = Math.min(w * 0.5, h * (0.86 + 0.32 * u));
-      L.push(['shp', ['feather', 2.5, len, 0.07], [s * (0.25 + 0.2 * u), 0.3 + 0.35 * (1 - u), -0.05 * j], [0, 0, -s * (Math.PI / 2 - a)], j >= n - 3 ? '#1F7FD6/#12305E' : '#2A9BF0/#FFFFFF', 0.12 + 0.7 * u]);
-      if (j % 2 === 0) L.push(['shp', ['feather', 2.1, len * 0.6, 0.07], [s * (0.25 + 0.2 * u), 0.26 + 0.25 * (1 - u), 0.2 - 0.03 * j], [0, 0, -s * (Math.PI / 2 - a)], '#0F6FCC/#9BE0FF', 0.05 + 0.7 * u]);
+      const u = j / (n - 1), a = 1.42 - 1.24 * u, len = Math.min(w * 0.5, h * (0.86 + 0.32 * u)), rot = [0, -s * SW, -s * (Math.PI / 2 - a)];
+      L.push(['shp', ['feather', 2.5, len, 0.07], at(s, 0.25 + 0.2 * u, 0.3 + 0.35 * (1 - u), -0.05 * j), rot, j >= n - 3 ? '#1F7FD6/#12305E' : '#2A9BF0/#FFFFFF', 0.12 + 0.7 * u]);
+      if (j % 2 === 0) L.push(['shp', ['feather', 2.1, len * 0.6, 0.07], at(s, 0.25 + 0.2 * u, 0.26 + 0.25 * (1 - u), 0.24 - 0.03 * j), rot, '#0F6FCC/#9BE0FF', 0.05 + 0.7 * u]);
     }
-    for (let i = 0; i < 5; i++) L.push(['tor', [0.34, 0.12, Math.PI * 1.25, 6, 12], [s * (0.55 + i * 0.68), 0.26, 0.34], [0, 0, s > 0 ? -0.3 : Math.PI * 0.05], i % 2 ? '#EAF8FF' : '#3BB6FF', i / 6]);
+    for (let i = 0; i < 5; i++) L.push(['tor', [0.34, 0.12, Math.PI * 1.25, 6, 12], at(s, 0.55 + i * 0.68, 0.26, 0.38), [0, -s * SW, s > 0 ? -0.3 : Math.PI * 0.05], i % 2 ? '#EAF8FF' : '#3BB6FF', i / 6]);
   }
   L.push(['rib', [0.13, [[0, 0.2, 0.2], [0.1, 1.0, 0.42], [-0.14, 1.8, 0.3], [0, 2.5, 0.42]], 18], [0, 0, 0.1], null, 'w/#26324A', 0]);
   L.push(['sph', [0.23], [0, 2.62, 0.56], null, 'w', 0], ['sph', [0.15], [0, 2.82, 0.54], null, 'r', 0], ['cone', [0.08, 0.62, 6], [0, 2.56, 1.02], [Math.PI / 2, 0, 0], '#E8B84A', 0]);
@@ -449,6 +452,8 @@ export function buildWall(id, w, h, c1, c2) {
   const make = WALLS[id] || stoneWall;
   const key = `wall:${WALLS[id] ? id : 'stone:' + c1}:${w.toFixed(1)}x${h.toFixed(1)}`;
   const spec = make(w, h);
+  // 벽이 선 줄을 땅에 긋는다: 끝에서 비스듬히 보면 벽이 기둥처럼 서므로, 바닥의 두 줄이 벽의 길이와 방향을 말해 준다
+  for (const z of [-0.72, 0.72]) spec.parts.push(['box', [w, 0.03, 0.13], [0, 0.03, z], null, 'a', 0.5]);
   const baked = bakedOf(key, () => bake(spec.parts, c1, c2));
   return new Prop(baked, { map: spec.map, mapAlpha: spec.mapAlpha, from: spec.from || [0, -h - 0.4, 0], stagger: spec.stagger, top: h });
 }

@@ -613,6 +613,7 @@ export function tickWallEnt(match, e) {
   if (vn * side < 0) {
     const k = 1 + DF.wall.ballRestitution;
     b.vx -= fx * vn * k; b.vz -= fz * vn * k;
+    if (b.pass) b.pass = null;                     // 되받아친 크로스 · 패스는 끝났다 (E4 — 끌어당김과 같다)
   }
 }
 

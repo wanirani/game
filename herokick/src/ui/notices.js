@@ -168,7 +168,8 @@ export class Notices {
     if (c) { const go = this.gate.offer(c, match.tick | 0); if (go) this._say(go, match); }
     switch (ev.type) {
       case 'passDone': this._chain(match); break;
-      case 'possession': case 'goal': case 'kickoff': if (this.st.chain.n < (PR.chainShow ?? 3)) this._chainOff(); break;
+      case 'goal': this._yieldGoal();   // falls through
+      case 'possession': case 'kickoff': if (this.st.chain.n < (PR.chainShow ?? 3)) this._chainOff(); break;
       case 'shotCharged': if (ev.stage === 'start') this._chargeTip(ev, match); break;
       case 'shot': this._practiceShot(ev, match); break;
       case 'matchEnd': this._stash(); break;
@@ -217,7 +218,7 @@ export class Notices {
     setText(S.name, n.foe && name ? t('banner.sp.foeName', { name }) : name);
     setText(S.text, t(n.key));
     setVar(S.box, '--nt-c', color);
-    S.box.className = 'nt-sp' + (n.good ? '' : n.foe ? ' nt-foe' : ' nt-fail') + (big ? ' nt-big' : '') + (n.small ? ' nt-small' : '');      // 필살 슛과 붙은 세이브는 경기에서 가장 큰 순간이라 글자도 크다
+    S.box.className = 'nt-sp' + (n.good ? '' : n.foe ? ' nt-foe' : ' nt-fail') + (big ? ' nt-big' : '') + (n.small ? ' nt-small' : '') + (match && match.phase === 'goal' ? ' nt-under' : '');      // 필살 슛과 붙은 세이브는 경기에서 가장 큰 순간이라 글자도 크다
     S.box['__c_nt-on'] = false;
     void S.box.offsetWidth;                                            // 움직임을 처음부터
     toggle(S.box, 'nt-on', true);
@@ -225,6 +226,13 @@ export class Notices {
     const len = n.ticks || 48;
     this.life[5] = this._now() + Math.max(len, this._bandLeft() + RESULT_NOTICE.clear);
     toggle(this.root, 'nt-has-sp', true);
+  }
+
+  /** 골이 났다: 떠 있던 수비 결과 글자는 '골!!' 밑으로 작게 물러나고, 축하 장면이 시작되면 끝난다 */
+  _yieldGoal() {
+    if (!this.sp || !(this.life[5] > 0)) return;
+    this.sp.box.classList.add('nt-under');
+    this.life[5] = Math.min(this.life[5], this._now() + 40);
   }
 
   _popup(slot, n, match) {

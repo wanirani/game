@@ -30,7 +30,7 @@ const SHOT_BANDS = {
 };
 // 필살 발동의 종류별 값 (1.3절). move = 돌파 · 수비. ultimate 는 shot 줄에 덮어쓴다. hitStop 은 sim 이 읽어야 걸린다 (요청 4번).
 const SPECIAL_KINDS = {
-  ultimate: { zoom: [-4.5, 0.06, 0.4], flash: { target: 'screen', alpha: 0.6, frames: 4, color: 'element' } },
+  ultimate: { zoom: [-4.5, 0.06, 0.4], flash: { target: 'screen', alpha: 0.35, frames: 4, color: 'element' } },
   move: { tier: 'B', hitStop: 5, shakePx: 9, shakeSec: 0.25, zoom: [-2, 0.05, 0.25], kick: 2, flash: { target: 'screen', alpha: 0.3, frames: 3, color: 'element' } },
   save: { tier: 'A', hitStop: 8, shakePx: 12, shakeSec: 0.3, zoom: [-3, 0.05, 0.3], kick: 3, flash: { target: 'screen', alpha: 0.4, frames: 4, color: 'element' } },
 };
@@ -64,10 +64,10 @@ export const BALANCE_FEEL = {
     freezeBallPx: 9.5, // 정지 프레임에서 공의 선 높이(세로 0.22 m)가 적어도 이 px — 내려다보는 시점(중계 52°)은 눌려 보여 그만큼 더 다가선다
     freezeNetBias: 0.35, // 정지 프레임이 보는 점: 공 → 골망 한가운데 쪽으로 이만큼
     freezeDrop: 0.09, // 정지 프레임에서 공을 화면 한가운데보다 이만큼(화면 높이 비율) 아래에 둔다 — 위쪽의 골 배너 · 이름 글자가 공을 덮지 않게
-    netCamHeight: 0.8, netCamFov: 52, // 골망 카메라: 그물 안 뒤쪽 구석의 높이(m) · 시야각
+    netCamHeight: 1.35, netCamFov: 52, netCamLook: [0.72, 0.9], netCamLookMax: 1.5, // 골망 카메라: 그물 안 뒤쪽 구석의 높이(m) · 시야각 · 보는 점이 공에 붙는 몫(첫 프레임, 그 뒤) · 보는 높이의 위 끝(m, 하늘만 보지 않게)
     followTicks: 20, // 축하 앞, 넣은 선수의 마무리를 잡는 틱
     followDist: 6.6, celebDist: 4.6, celebHeight: 1.3, celebLookY: 0.7, celebFov: 35, celebArcDeg: 14, // 축하: 정면 거리 · 높이 · 보는 높이 · 시야각 · 도는 각 (명세 3.5 m 는 무릎 슬라이딩 · 공중제비가 화면 밖으로 나가 4.6 으로)
-    join: { count: 2, speed: 4, stop: 1.5, within: 34 }, // 달려와 합류하는 동료 수 · 빠르기(m/s) · 멈추는 거리(m) · 이 거리 안의 동료만 (보기 전용)
+    join: { count: 2, speed: 4, stop: 1.5, within: 34, sideDeg: 108, behindDeg: 155 }, // 달려와 합류하는 동료 수 · 빠르기(m/s) · 멈추는 거리(m) · 이 거리 안의 동료만 · 서는 자리(축하 카메라 방향에서 벌린 각: 옆, 같은 쪽의 둘째는 등 뒤) (보기 전용)
     scoreTag: { ticks: 90 }, // '동점!' · '역전!' 꼬리표가 떠 있는 틱
   },
   // 다시 보기 (F-12 ④ — gfx/replay.js). 창 길이는 sim 의 match.goal.replayTicks. 여기는 그 안의 편집.
@@ -117,6 +117,7 @@ export const BALANCE_FEEL = {
     massBody: 0.5, // 공 질량 배율 1 에서 벗어난 만큼 × 이 값으로 킥 바디 주파수를 옮긴다 (무거운 공 = 낮게). ±massBodyMax 까지
     massBodyMax: 0.06,
     voiceCap: { low: 24, mid: 32, high: 40, ultra: 40 }, // 동시 소리 상한 (화질 등급별). 넘치면 C → B 의 오래된 것부터 끊고 A · S 는 끊지 않는다
+    stealUnder: { strike: 'hit_heavy' }, // 뺏는 소리 밑에 까는 타격음: 서서 뺏기는 몸의 타격이 약한 등급(jab)이라 슬라이딩 · 어깨치기만큼 묵직하게 채운다
     smallAfterBig: { db: -6, sec: 0.15 }, // 큰 순간(A · S) 뒤 이 시간 동안 C 등급 소리를 낮춘다
     duck: { A: [-6, 0.4], S: [-12, 1.8], clash: [-8, 1.2] }, // 음악 덕킹 [dB, 초] (F-32)
     kbSub: { from: 'B', db: 3 }, // 키보드에는 진동이 없다: 이 등급부터 50 Hz 낮은 층을 얹는다 (F-28)
@@ -165,6 +166,13 @@ export const BALANCE_FEEL = {
     shakePx: { big: 5, ult: 10, clash: 9, band: 2 }, // 이름이 찍히는 순간 띠의 떨림 (720p 기준 px)
     quoteMin: 30, // 정지가 이 틱 이상일 때만 대사 자막을 띄운다
   },
+  // 퍼펙트 슛이 몸을 뚫고 나간 순간 (사건 shotThrough). 정지는 sim 이 body_block 줄로 건다(4틱, 공과 맞은 선수만) — 여기는 그림 · 소리 · 진동뿐이다.
+  // 줌은 없다: 슛의 줌이 아직 공을 타고 있다. 넣은 쪽이 사람 팀이면 글자 하나('뚫었다!')
+  shotThrough: { tier: 'A', hitStop: 4, scope: 'local', shake: 0.28, shakePx: 14, shakeSec: 0.28, zoom: null, kick: 5, flash: { target: 'victim', alpha: 1.0, frames: 4 }, slowmo: null, sound: 'shot_through', haptic: 55 },
+  // 터치: 오른쪽 아래 단추 자리에 공 · 내 선수 · 크로스를 받을 선수가 들어가면 추적 카메라가 보는 점을 옮겨 비켜 준다.
+  // pad = 단추 묶음의 둘레에 더하는 여유(화면의 몫), max = 보는 점을 옮기는 가장 먼 거리(m), range = 공에서 이보다 먼 내 선수는 치지 않는다(m)
+  // farX · farZ = 크로스를 올리기 전에 비워 둘 먼 쪽 골대 앞자리 (골라인에서 · 가운데에서, m)
+  touchCorner: { padX: 0.02, padY: 0.03, max: 5.5, range: 18, bodyY: 0.9, farX: 1.8, farZ: 3.8 },
   // 알림 · 칭찬 · 해설 · 긴장 · 결과 화면 (F-16–F-19 · F-38) 숫자는 경기 쪽 파일 balance_hud.js 에 있다 (타이틀 예산)
   classes: {
     light: { tier: 'C', hitStop: 3, scope: 'local', shake: 0.06, shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'victim', alpha: 0.9, frames: 2 }, slowmo: null, sound: 'hit_light', haptic: 15 },

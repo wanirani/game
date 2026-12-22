@@ -70,8 +70,16 @@ class MatchFx {
     this._direct(ev);
     (this.react || this._arm()).onEvent(ev, this.match);
     if (!this._ready || this.muted) return;
-    if (ev.cls) this._feel(ev);
+    if (ev.type === 'shotThrough') this._through(ev);
+    else if (ev.cls) this._feel(ev);
     this._event(ev);
+  }
+
+  /** 퍼펙트 슛이 몸을 뚫었다: 막힌 소리가 아니라 뚫린 소리. 기대는 이어지므로 관중의 결과 반응은 아직 없다 ("우" 만) */
+  _through(ev) {
+    const c = BALANCE.feel.shotThrough;
+    this.play(c.sound, { ...this._pos(ev), tier: c.tier, power: 0.8, low: this._kb() ? 0.35 : 0 });
+    this.crowd.react('heavy');
   }
 
   _watch(match) {
@@ -352,6 +360,8 @@ class MatchFx {
     const from = CLS_RANK[BALANCE.feel.sound.crowdReactFrom] ?? 3;
     if ((CLS_RANK[ev.cls] ?? 0) >= from && (ev.type === 'hit' || ev.cls === 'special_hit')) this.crowd.react('heavy');
     if (ev.cls === 'kick_perfect') this.stinger('perfect');
+    // 서서 뺏기도 슬라이딩 · 어깨치기처럼 묵직하게: 뺏는 소리 밑에 큰 타격을 깐다
+    if (ev.type === 'steal') this.play(A.stealUnder[ev.how], { ...at, tier: 'B', power: 0.55 });
   }
 
   /** 패스의 종류: 크로스는 사건의 kind 가 'lob' 이고 공의 pass.kind 가 'cross' 다 */

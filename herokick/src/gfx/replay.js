@@ -22,7 +22,7 @@ const SKIP_AFTER = MG.skipAfter ?? 20;
 const FEEL = BALANCE.feel || {};
 const RP = FEEL.replay || {};
 const GS = FEEL.goalSeq || {};
-const JOIN = GS.join || { count: 2, speed: 4, stop: 1.5, within: 34 };
+const JOIN = { sideDeg: 108, behindDeg: 155, ...(GS.join || { count: 2, speed: 4, stop: 1.5, within: 34 }) };
 const A = RP.a || { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10 };
 const B = RP.b || { before: 12, speed: 0.35, freeze: 12, behind: 2.6, side: 1.9, height: 1.35, fov: 40 };
 // 선방의 각도 B: 골키퍼의 앞쪽 옆에서 낮게 올려다본다 (m, 골라인에서 out 만큼 앞). lead 는 선방 앞 몇 프레임부터인가
@@ -87,7 +87,7 @@ const CSS = `
 .rp-skip{position:absolute;right:2.2%;color:#a8976a;font-family:var(--font-body, sans-serif);font-size:clamp(10px, 2vh, 16px);letter-spacing:.04em;opacity:0;transition:opacity .2s}
 .rp-skip.rp-on{opacity:1}
 .rp-stroke{position:absolute;left:-4%;top:calc(var(--rp-h, 8%) * var(--rp-k) - 1px);width:34%;height:calc(5px * var(--hk-scale,1));background:linear-gradient(90deg,#f1d78a 0%,#c9a24a 55%,rgba(201,162,74,0) 100%);clip-path:polygon(0 50%,6% 0,70% 12%,100% 46%,72% 70%,10% 100%);opacity:calc(var(--rp-k))}
-.rp-tag{position:absolute;left:50%;top:19.5%;transform:translate(-50%,-50%) rotate(-4deg) scale(var(--rp-s,1));padding:.12em .7em .16em;color:#f7e3a1;font-weight:900;font-size:clamp(26px, 9.4vh, 84px);letter-spacing:.06em;white-space:nowrap;display:none;
+.rp-tag{position:absolute;left:21%;top:17%;transform:translate(-50%,-50%) rotate(-4deg) scale(var(--rp-s,1));padding:.12em .7em .16em;color:#f7e3a1;font-weight:900;font-size:clamp(26px, 9.4vh, 84px);letter-spacing:.06em;white-space:nowrap;display:none;
  background:linear-gradient(90deg,rgba(10,7,5,0) 0%,rgba(10,7,5,.86) 14%,rgba(10,7,5,.86) 86%,rgba(10,7,5,0) 100%);border-top:1px solid rgba(201,162,74,.8);border-bottom:1px solid rgba(201,162,74,.8);-webkit-text-stroke:calc(1.5px * var(--hk-scale,1)) #1a0f06;text-shadow:0 .06em 0 #000}
 .rp-tag.rp-lead{color:#ffd23c}
 .hk-replaying #hk-hud,.hk-replaying #hk-touch{opacity:0 !important}
@@ -127,7 +127,7 @@ export class Replay {
     this.lastTick = -1;
     this.segAbs = 0;              // 이번 플레이 구간의 첫 프레임
     this.wt = 0;                  // 쌓인 세계 시간 (틱)
-    this.mark = { kick: -1, kickBy: -1, kind: '', style: '', band: '', grade: '', special: null, rel: -1, goal: -1, net: -1, goalTick: -1, speed: 0 };
+    this.mark = { kick: -1, kickBy: -1, kind: '', style: '', band: '', grade: '', special: null, spBy: -1, rel: -1, goal: -1, net: -1, goalTick: -1, speed: 0 };
     this.mode = '';               // '' | 'celeb' | 'replay'
     this.ghost = null;
     this.ghostTime = { hitStop: 0, scale: 1, vis: 1, slows: EMPTY, heavySlowCd: 0 };
@@ -228,7 +228,7 @@ export class Replay {
 
   _clearMarks() {
     const m = this.mark;
-    m.kick = -1; m.kickBy = -1; m.kind = ''; m.style = ''; m.band = ''; m.grade = ''; m.special = null; m.rel = -1; m.goal = -1; m.net = -1; m.goalTick = -1; m.speed = 0;
+    m.kick = -1; m.kickBy = -1; m.kind = ''; m.style = ''; m.band = ''; m.grade = ''; m.special = null; m.spBy = -1; m.rel = -1; m.goal = -1; m.net = -1; m.goalTick = -1; m.speed = 0;
   }
 
   /** 다시 보기가 켜져 있는가 (설정 replay: 'off' | 'goal' | 'goalSave') */
@@ -273,15 +273,16 @@ export class Replay {
         case 'kick':
           if (ev.kind === 'shot' || ev.cls === 'volley' || ev.cls === 'overhead' || ev.cls === 'header_shot' || ev.cls === 'kick_perfect') {
             m.kick = at; m.kickBy = typeof ev.by === 'number' ? ev.by : -1; m.band = ev.band || ''; m.grade = ev.cls === 'kick_perfect' ? 'perfect' : '';
-            if (m.rel < at - 90) { m.rel = -1; m.special = null; }
+            if (m.rel < at - 90 || m.kickBy !== m.spBy) this._dropSpecial();       // 흘러나온 공을 다른 선수가 다시 찼다: 앞의 필살 슛은 이 골의 이름이 아니다
           }
           break;
         case 'shot':
           m.kick = at; m.kickBy = typeof ev.by === 'number' ? ev.by : m.kickBy; m.kind = ev.kind || ''; m.style = ev.style || '';
+          if (m.kickBy !== m.spBy) this._dropSpecial();
           if (ev.grade === 'perfect' || ev.band === 'perfect') m.grade = 'perfect';
           break;
         case 'special':
-          if (ev.phase === 'release' && (ev.kind === 'shot' || ev.ultimate)) { m.rel = at; m.special = ev.id || ev.specialId || null; }
+          if (ev.phase === 'release' && (ev.kind === 'shot' || ev.ultimate)) { m.rel = at; m.special = ev.id || ev.specialId || null; m.spBy = typeof ev.by === 'number' ? ev.by : -1; }
           break;
         case 'goal': m.goal = at; m.goalTick = match.tick; m.net = -1; m.speed = ev.speed > 0 ? ev.speed : 0; break;
         case 'net': if (m.goal >= 0 && m.net < 0) m.net = at; break;
@@ -289,6 +290,8 @@ export class Replay {
       }
     }
   }
+
+  _dropSpecial() { const m = this.mark; m.rel = -1; m.special = null; m.spBy = -1; }
 
   /** 진짜 사건 (Fx.onEvent 가 넘긴다): 골의 점수 꼬리표 */
   onEvent(ev, match) {
@@ -455,14 +458,24 @@ export class Replay {
     }
     const ids = [c0, c1];
     const want = Math.min(JOIN.count || 2, 2);
+    const cam = this.ctx.camera, cy = cam && Number.isFinite(cam.celebYaw) ? cam.celebYaw : NaN;
+    let taken = 0;                                                        // 먼저 온 동료가 선 쪽
     for (let i = 0; i < want; i++) {
       const id = ids[i];
       if (id < 0) continue;
       const p = match.players[id];
       const k = J.n;
-      // 넣은 선수 곁의 자리: 오는 쪽에서 좌우로 벌려 선다 (서로 겹치지 않게)
-      const ang = Math.atan2(p.x - sc.x, p.z - sc.z) + (k === 0 ? 0.55 : -0.55);
-      const tx = sc.x + Math.sin(ang) * JOIN.stop, tz = sc.z + Math.cos(ang) * JOIN.stop;
+      // 넣은 선수 곁의 자리: 카메라에서 본 그의 옆, 조금 뒤. 자기가 오던 쪽으로 서므로 카메라와 그 사이를 가로지르지 않는다.
+      // 둘이 같은 쪽에서 오면 나중 동료는 그의 등 뒤로 더 돌아가 선다
+      let ang = Math.atan2(p.x - sc.x, p.z - sc.z) + (k === 0 ? 0.55 : -0.55), stop = JOIN.stop;
+      if (Number.isFinite(cy)) {
+        const side = Math.sin(ang - (k === 0 ? 0.55 : -0.55) - cy) >= 0 ? 1 : -1;
+        const far = side === taken;
+        ang = cy + side * (far ? JOIN.behindDeg : JOIN.sideDeg) * Math.PI / 180;
+        if (far) stop += 0.5;
+        taken = side;
+      }
+      const tx = sc.x + Math.sin(ang) * stop, tz = sc.z + Math.cos(ang) * stop;
       J.ids[k] = id; J.sx[k] = p.x; J.sz[k] = p.z; J.tx[k] = tx; J.tz[k] = tz; J.d[k] = Math.hypot(tx - p.x, tz - p.z);
       J.proxies[k] = Object.create(p);
       J.n += 1;
@@ -576,10 +589,11 @@ export class Replay {
     const sc = match.players[gk >= 0 ? gk : g.scorer];
     if (sc) { try { who = this.ctx.data.getHero(sc.heroId).name; } catch { who = ''; } }
     let type = '';
+    const sid = m.special && (m.spBy < 0 || m.spBy === g.scorer) ? m.special : m.special ? null : this._ownSpecial(g.special, sc);
     if (gk >= 0) type = this._t('banner.superSave');
     else if (g.own) type = this._t('replay.type.own');
-    else if (m.special || g.special) {
-      try { type = this.ctx.data.getSpecial(m.special || g.special).name || ''; } catch { type = ''; }
+    else if (sid) {
+      try { type = this.ctx.data.getSpecial(sid).name || ''; } catch { type = ''; }
       if (!type) type = this._t('replay.type.special');
     } else {
       const key = (m.kind && m.kind !== 'normal' && TYPE_KEYS[m.kind]) || (m.style && TYPE_KEYS[m.style]) || (m.grade === 'perfect' ? 'replay.type.perfect' : 'replay.type.normal');
@@ -593,6 +607,12 @@ export class Replay {
     d.kmh.textContent = kmh > 0 ? this._t('replay.kmh', { v: kmh }) : '';
     d.kmh.style.display = kmh > 0 ? '' : 'none';
     d.skip.textContent = this._t('replay.skip');
+  }
+
+  /** 골에 적힌 필살기가 넣은 선수의 것이면 그 id */
+  _ownSpecial(id, sc) {
+    if (!id || !sc) return null;
+    try { return this.ctx.data.getSpecial(id).hero === sc.heroId ? id : null; } catch { return null; }
   }
 
   /** 막은 슛의 빠르기: 선방 바로 앞 몇 프레임에서 가장 빠른 값 */

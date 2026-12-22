@@ -20,6 +20,8 @@ const INK = new THREE.Color('#101018');
 
 /** 종류마다의 크기 배율 (weapon_data.js 의 scale 에 곱한다). 도끼 · 붓 · 지팡이는 사람보다 커서 경기 거리에서 몸을 가렸다 */
 const SIZE = Object.freeze({ axe: 0.78, brush: 0.78, staff: 0.82, spear: 0.9 });
+/** 방패의 면: 상아색 쐐기를 없애고 어두운 한 색으로 칠한다 (팀 색 × 이 값). 둥글고 흰 무늬가 있으면 골키퍼가 공을 안은 것처럼 보였다 */
+const SHIELD_FACE = 0.34;
 const PROGRAM_KEY = 'hk-weapon-v2';
 
 const parts = new Map();     // 종류 → Promise<합친 도형 조각 | null>
@@ -102,6 +104,10 @@ function geometryOf(kind, part, hex) {
     g.setIndex(part.index);
     const c = new THREE.Color(hex || '#ffffff'), k = [c.r, c.g, c.b], out = new Float32Array(part.col.length);
     for (let i = 0; i < out.length; i++) out[i] = part.col[i] * (part.tint[(i / 3) | 0] ? k[i % 3] : 1);
+    if (kind === 'shield') for (let i = 0; i < out.length; i += 3) {
+      const face = part.tint[(i / 3) | 0] || (part.col[i + 1] > 0.6 && part.col[i + 2] > 0.35);      // 물들이는 면 + 상아색 쐐기 (금속 테는 파랑이 낮다)
+      if (face) for (let a = 0; a < 3; a++) out[i + a] = k[a] * SHIELD_FACE;
+    }
     g.setAttribute('color', new THREE.BufferAttribute(out, 3));
     g.computeBoundingBox();
     g.computeBoundingSphere();

@@ -1109,7 +1109,7 @@ Summary {
   score: [int, int], winner: 0|1|−1, golden: bool, ticks: int
   teams: [Team.stats, Team.stats]            possession 은 possessionTicks 의 비율(0…1)로 더한다
   players: [{ id, heroId, team, rec, mvp: number }]     mvp = BALANCE.match.mvp 의 가중합
-  mvp: int
+  mvp: int                                             이긴 팀 선수는 mvp.winner 점을 얹어 고른다 (players[].mvp 에는 넣지 않는다)
 }
 
 Runner {                       // 대진표의 다른 경기, simtest
@@ -1186,6 +1186,7 @@ Event { type: string, tick: int, simTick: int, …type 별 칸 }
 | `ballWall` | `x, y, z, nx, nz, speed, part: 'fence'\|'upper'\|'roof', cls: 'fence'` | 펜스·보이지 않는 벽·골문 지붕에 맞음 |
 | `ballPost` | `x, y, z, goal, part: 'post'\|'bar', speed, cls: 'post'` | 골대·크로스바에 맞음 |
 | `ballBody` | `victim, by, x, y, z, speed, block, cls` | 날아가던 공이 몸에 맞음. `block` 이 참이면 슛을 막은 것이고 `cls: 'body_block'`, 아니면 `cls: null` |
+| `shotThrough` | `by, body, x, y, z, speed, cls` | 퍼펙트 게이지 슛이 길을 막은 필드 선수 `body` 를 휘청이게 하고 그대로 날아감 (20.16절). `speed` 는 뚫고 난 뒤의 공 빠르기, `cls: 'body_block'`. 그 틱에 `ballBody` · `hit` 는 나지 않고 `ball.shot` 은 살아 있다. 한 슛에 두 번까지 |
 | `net` | `goal, x, y, z, vx, vy, vz, speed` | 공이 그물에 닿은 틱 (그물이 출렁인다) |
 | `goal` | `team, scorer, assist, own, special, score, golden, period, x, y, z, speed, cls: 'goal'` | 골. `team` 은 넣은 팀, `special` 은 필살기 id 또는 `null` |
 
@@ -1277,7 +1278,7 @@ Event { type: string, tick: int, simTick: int, …type 별 칸 }
 | `kick_pass` `kick_shot` `kick_perfect` `volley` `header` | `kick` |
 | `trap` | `trap` |
 | `steal` | `steal` |
-| `body_block` | `ballBody` (`block: true`) |
+| `body_block` | `ballBody` (`block: true`) · `shotThrough` |
 | `post` · `fence` · `bounce` | `ballPost` · `ballWall` · `ballBounce` |
 | `gk_catch` · `gk_parry` | `catch` · `parry` |
 | `knockdown` | `knockdown` |
@@ -4198,3 +4199,20 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 - 스틱 회전(18번). 요청 그대로: core input 의 `sample()` 이 시뮬레이션에 넘기기 전에 θ = `camera.view.yawDeg`(`diagonal` 26, `broadcast` 0) × 쪽 만큼 `(mx, mz)` 를 돌린다 — 화면의 위가 월드에서 위로 보이는 쪽이 되게 부호를 고른다. 아니면 `modes.options.cameraView` 기본을 `broadcast` 로. 시뮬레이션의 `sanitize()` 는 월드 축 그대로 둔다.
 - 안내 글(19번). 키 · 문구는 ui 담당 요청에 적었다(조작 표는 GDD 17.3).
 - `realism` 의 FAIL 다섯(R4 공격 폭 12.8 m · R10a 상자 안 공격수 0.88 · R10b 상자 빈 비율 39% · R14 우리 상자 빈 비율 12% · R16 대인 없는 상대 46%)과 필살 슛 균형(20번). `thinkAI` 평균 8.4–8.9 µs (한도 10, 부하 4–5 에서 잰 값)로 여유가 적다.
+
+### 20.16 PLAY3 검수 뒤의 규칙 고침 (2026-12)
+
+규칙의 설명은 GDD 19장에 있다. 여기는 코드의 자리다. PLAY3 의 본 계약은 `tools/simtest/PLAY3_SPEC.md` 2장이다.
+
+| 무엇 | 자리 | 계약 |
+|---|---|---|
+| 묶인 동안의 패스 | `sim/input.js holdRequest()` · `core.pl[i]` 의 `fbN` `rqA` `lkA` `lkB` · `actions.startFromFree` | 공을 가진 채 `slide` · `strike` · `barge` · `special` · `spin` · `stagger` 인 동안 전용 패스의 요청(`fbK` · `fbH` · `fbT`)과 스틱의 기억(`aimT`)이 늙지 않는다. `classic` 의 A 는 누른 길이를 `rqA` 에 맡긴다. 뒤에 누른 B · C · S · 궁극기가 지운다. 공을 잃으면 다 지운다 |
+| 퍼펙트 슛의 뚫기 | `sim/actions.js shotThrough()` · `BALANCE.shot.through` · `ball.shot.thru`(뚫은 몸의 비트) · `thruN` | `band === 'perfect'` 이고 골대를 맞지 않은(`posted` 가 거짓) 슛만. `isGK`, `special` 상태, `isHittable` 이 아닌 몸은 옛 규칙 그대로 막는다 |
+| 상대 슛의 헤딩 | `sim/ai/field.js tryAerial()` | 땅에서 찬 상대의 게이지 슛(`shot.band` 가 있고 칩이 아님)에는 공중 동작을 시작하지 않는다 |
+| 끝난 크로스 | `sim/shoot.js mateCross()` · `releaseAerial()` · `sim/specials/defense.js` 의 벽 | `ball.lastTouch !== ball.pass.from` 이면 동료의 크로스로 보지 않는다. 공중 슛과 방벽에 튄 공은 `ball.pass` 를 비운다 |
+| 이른 헤딩 누름 | `sim/shoot.js armable()` · `armLife()` | 우리 크로스의 받을 선수는 비행 내내 `hint.a` · `hint.b` 가 헤딩의 글자이고 누름이 준비가 된다. 고리(`hint.hd`)는 지금처럼 닿기 40틱 앞부터 |
+| 얕은 측면의 크로스 | `sim/shoot.js planButtonPass()` · `sim/actions.js crossPlan()` | 크로스 자리에서 앞으로 누른 로빙은 상자에 동료가 없어도 크로스 |
+| 컴퓨터의 마무리 | `sim/ai/field.js finishOf()` · `BALANCE.ai.difficulty.*.finish` · `BALANCE.ai.finishOnly` | `corner` 구석을 지키는 비율 · `free` 퍼펙트를 모으는 빈 거리(m) · `range` 보통 슛을 차는 거리(m). 사람이 없는 경기는 `finishOnly` |
+| 골대를 맞은 슛 | `sim/physics.js postEvent()` | `ballPost` 를 낼 때 `shot.posted` 를 먼저 적는다. 같은 틱에 골키퍼가 잡은 공을 슈퍼세이브로 세지 않는다 |
+
+검사: `controls_proof` 의 C-CR-1c · C-CR-2c · C-CR-2d · P3-7 · P3-7b · P3-8, `humanplay` 의 G-P6 · G-P6n · G-S7 · G-C6. `shots` 와 `possession` 은 씨앗 셋을 모아 판정한다.

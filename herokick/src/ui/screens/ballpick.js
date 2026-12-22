@@ -50,7 +50,8 @@ export function ballRow(kit, list, ui, holder, onFocus, compact = false) {
   const words = box ? kit.el('div', 'ui-ball-words', box) : null;
   if (words) words.style.cssText = 'display:flex;flex-direction:column;gap:2px;min-width:0;';
   const desc = compact || !words ? null : kit.el('div', 'ui-ball-desc', words);
-  const note = words ? kit.el('div', 'ui-ball-note', words, t('opt.ball.next')) : null;
+  // '다음 경기부터'는 수련 화면에만: 경기 설정에서 고른 공은 바로 이 경기에 쓰인다
+  const note = words && compact ? kit.el('div', 'ui-ball-note', words, t('opt.ball.next')) : null;
   if (note) note.style.opacity = '0.7';
   function paint(id) {
     const b = getBall(id);

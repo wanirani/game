@@ -11,6 +11,7 @@ import { drawShockEnt, drawTrapRings } from './shock.js';
 import { buildSummon, summonPose, SUMMON_MOTION } from './summons.js';
 import { Trail } from './trails.js';
 import { buildWall, WALL_MOTION } from './walls.js';
+import { buildShip, SHIP_BOX } from './ship.js';
 
 const BALL_R = BALANCE.ball.radius;
 
@@ -59,12 +60,16 @@ const _sph = new THREE.Sphere();
 const _inv = new THREE.Matrix4();
 const _c = new THREE.Vector3();
 const _l = new THREE.Vector3();
+const _p = new THREE.Vector3();
 // 벽(wall · saveWall)은 길고 얇아 둘레 구가 맞지 않는다 — 6 m 성벽의 구 안에 격돌의 보는 점(공과 골키퍼 사이)이 들어가
 // "주인공" 으로 잡혀 비치지 않았고, 옆 샷이 벽 끝에 서서 판이 화면 가운데를 덮었다. 그래서 벽은 자기 상자(+ 여유)로 잰다.
 const WALL_TYPES = Object.freeze(['wall', 'saveWall']);
 const WALL_MARGIN = Object.freeze({ wall: 0.1, saveWall: 1.0 });     // m — 선분이 상자에서 이만큼 안을 지나면 가림
 // 수비 벽은 '무엇이 막았나'가 보여야 한다: 정말로 공을 가릴 때만, 절반쯤만 비친다 (PLAY3 2.8). 세이브의 벽은 카메라가 바로 뒤에 서므로 더 비친다 — 그래도 성벽인 줄은 알게
 const WALL_ALPHA = Object.freeze({ wall: 0.6, saveWall: 0.42 });
+// 화면을 막는 벽: 카메라에서 near m 안에 섰거나, 비행 카메라에서 공보다 앞에 있으면 거의 비친다(그 순간의 주인공은 날아가는 공이다).
+// 공이나 내가 조종하는 선수가 벽 뒤에 있으면 behind 까지 비친다. 공이 벽에 닿는 순간(touch m 안)은 벽이 주인공이라 그대로 둔다
+export const WALL_CLEAR = Object.freeze({ near: 8, screen: 0.13, behind: 0.4, touch: 2.2 });
 const HIDE_SUMMON = new Set(['ramesses_colossus']);     // 수비 필살기의 그림이 대신하는 소환물
 
 /**
@@ -108,6 +113,16 @@ export function segHitsBox(o, lb, cam, look, margin) {
     if (t0 > t1) return false;
   }
   return true;
+}
+
+/** 점 p 에서 o 의 지역 상자 lb 까지의 거리(m). 안이면 0. updateWorldMatrix 는 segHitsBox 와 같은 까닭으로 직접 부른다 */
+function boxDist(o, lb, p) {
+  o.updateWorldMatrix(true, false);
+  _inv.copy(o.matrixWorld).invert();
+  _c.copy(p).applyMatrix4(_inv);
+  const s = o.scale;
+  const dx = Math.max(lb.min.x - _c.x, 0, _c.x - lb.max.x) * Math.abs(s.x || 1), dy = Math.max(lb.min.y - _c.y, 0, _c.y - lb.max.y) * Math.abs(s.y || 1), dz = Math.max(lb.min.z - _c.z, 0, _c.z - lb.max.z) * Math.abs(s.z || 1);
+  return Math.hypot(dx, dy, dz);
 }
 
 export class EntViews {
@@ -166,8 +181,14 @@ export class EntViews {
         break;
       }
       case 'summon': {
-        const s = buildSummon(e.summon, c.c1, c.c2, this.templates);
         obj = new THREE.Group();
+        if (e.summon === 'turtle_ship' && !(this.templates && this.templates.get(e.summon))) {      // 모델이 들어오기 전의 거북선
+          v.prop = buildShip();
+          v.inner = v.prop.obj;
+          obj.add(v.inner);
+          break;
+        }
+        const s = buildSummon(e.summon, c.c1, c.c2, this.templates);
         obj.add(s.obj);
         v.inner = s.obj;
         for (const mat of s.mats) v.mats.push(mat);
@@ -277,7 +298,7 @@ export class EntViews {
       const e = v.e;
       // 거상 전체를 세우면 원 안의 상대가 다 가린다 (7 m). 내려찍는 발은 defensefx.js 가 상대 위에 그린다
       if (v.obj && v.obj.visible && HIDE_SUMMON.has(e.summon) && fx.defense && fx.defense.owns(e)) v.obj.visible = false;
-      if (v.bs && v.obj && !(v.wall && v.dying >= 0)) this._occlusion(v, cam, look, k);
+      if (v.bs && v.obj && !(v.wall && v.dying >= 0)) this._occlusion(v, cam, look, k, v.lbox ? this._wallWant(v, cam, look, m, director && director.shot === 'flight') : v.prop ? this._shipWant(v, cam, m) : -1);
       const x = v.x, z = v.z;
       const c = v.c1;
       if (v.trail && v.dying < 0) {
@@ -315,13 +336,35 @@ export class EntViews {
     }
   }
 
-  /** 카메라를 가리면 재질을 비치게, 아니면 되돌린다 (재질의 원래 값은 처음 비칠 때 적어 둔다) */
-  _occlusion(v, cam, look, k) {
+  /** 거북선: 카메라가 배에 바짝 붙었거나, 돌진하는 배 뒤로 공이 숨으면 비친다. 그 밖에는 온전한 배로 남는다 */
+  _shipWant(v, cam, m) {
+    const o = v.obj, b = m.ball;
+    if (boxDist(o, SHIP_BOX, cam) < 1.4) return OCCLUDE.alpha;
+    return v.type === 'sweeper' && b && !b.hidden && segHitsBox(o, SHIP_BOX, cam, _p.set(b.x, b.y, b.z), 0.1) ? 0.35 : 1;
+  }
+
+  /** 벽이 지금 얼마나 비쳐야 하는가 (1 = 그대로) */
+  _wallWant(v, cam, look, m, flight) {
+    const o = v.obj, b = m.ball;
+    const base = segHitsBox(o, v.lbox, cam, look, WALL_MARGIN[v.type] ?? 1) ? WALL_ALPHA[v.type] : 1;
+    const ball = b && !b.hidden ? _p.set(b.x, b.y, b.z) : null;
+    if (ball && boxDist(o, v.lbox, ball) < WALL_CLEAR.touch) return base;
+    const near = boxDist(o, v.lbox, cam);
+    if (near < WALL_CLEAR.near || (flight && ball && near < cam.distanceTo(ball) - 1)) return WALL_CLEAR.screen;
+    if (ball && segHitsBox(o, v.lbox, cam, ball, 0.15)) return Math.min(base, WALL_CLEAR.behind);
+    const hs = (m.cfg && m.cfg.humans) || [];
+    for (let i = 0; i < hs.length; i++) {
+      const T = m.teams[hs[i].team], p = T && T.ctrl >= 0 ? m.players[T.ctrl] : null;
+      if (p && segHitsBox(o, v.lbox, cam, _p.set(p.x, (p.y || 0) + 1, p.z), 0.15)) return Math.min(base, WALL_CLEAR.behind);
+    }
+    return base;
+  }
+
+  /** 카메라를 가리면 재질을 비치게, 아니면 되돌린다 (재질의 원래 값은 처음 비칠 때 적어 둔다). want ≥ 0 이면 그 진하기로 */
+  _occlusion(v, cam, look, k, want = -1) {
     const o = v.obj;
     const sc = o.scale.y || 1;
-    const hit = v.lbox ? segHitsBox(o, v.lbox, cam, look, WALL_MARGIN[v.type] ?? 1)
-      : occludes(cam, look, o.position.x, o.position.y + v.bs.y * sc, o.position.z, v.bs.r * Math.max(o.scale.x, sc, o.scale.z));
-    const want = hit ? (WALL_ALPHA[v.type] ?? OCCLUDE.alpha) : 1;
+    if (want < 0) want = occludes(cam, look, o.position.x, o.position.y + v.bs.y * sc, o.position.z, v.bs.r * Math.max(o.scale.x, sc, o.scale.z)) ? OCCLUDE.alpha : 1;
     if (Math.abs(v.fade - want) < 1e-3 && (want < 1 || !v.base)) return;
     v.fade += (want - v.fade) * k;
     if (Math.abs(v.fade - want) < 0.01) v.fade = want;
@@ -335,6 +378,7 @@ export class EntViews {
       mat.opacity = b.opacity * v.fade;
     }
     if (v.wall) v.wall.alpha = v.fade;
+    if (v.prop) v.prop.alpha = v.fade;
     if (restore) v.base = null;
   }
 
@@ -342,6 +386,7 @@ export class EntViews {
     if (v.obj) this.group.remove(v.obj);
     for (const mat of v.mats) mat.dispose();
     if (v.wall) v.wall.dispose();
+    if (v.prop) v.prop.dispose();
   }
 
   get count() { return this.views.size; }

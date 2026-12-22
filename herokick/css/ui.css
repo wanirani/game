@@ -506,6 +506,8 @@
   .ui-set-list { min-height: calc(7 * var(--s36) + 6 * var(--s4)); gap: var(--s4); }
   .ui-set-list .ui-row { min-height: var(--s36); }
   .ui-options-screen .ui-row-value { min-width: calc(136 * var(--u)); }
+  .ui-options-screen .ui-ball-icon { width: 44px !important; height: 44px !important; }   /* 판의 위아래가 화면 끝에 붙지 않게 */
+  .ui-options-screen .ui-ball-pick { margin: 0 !important; }
   /* 결과: 기록 여덟 줄을 두 줄로 접어 한 화면에 든다 */
   .ui-result .ui-panel { --w: calc(900 * var(--u)); }
   .ui-result .ui-stats { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s12); }
@@ -533,6 +535,14 @@
   .ui-dream-top .ui-row-value { min-width: var(--s56); }
   .ui-dream-top .ui-input { width: calc(112 * var(--u)); }
   .ui-hint:not(.ui-hint-pad) { display: none; }     /* 손가락으로 누르는 화면에는 키 안내 띠를 두지 않는다 (패드를 잡으면 뜬다) */
+}
+
+/* 낮은 태블릿 · 접는 폰(높이 501–640): 경기 설정의 일곱 줄이 44 px 씩이라 한 줄로 세우면 판이 화면의 위아래 끝에 닿는다 — 두 줄로 접고, 공 설명은 맨 아래 한 칸 */
+@media (pointer: coarse) and (min-height: 501px) and (max-height: 640px) {
+  .ui-options-screen .ui-panel { --w: calc(1120 * var(--u)); }
+  .ui-options-screen .ui-optlist { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s6) var(--s12); align-items: start; }
+  .ui-options-screen .ui-optlist .ui-ball-pick { grid-column: 1 / -1; order: 1; }
+  .ui-options-screen .ui-row-value { min-width: calc(150 * var(--u)); }
 }
 
 /* 폰 가로: 누르는 줄이 44 px 이라 설정 묶음을 두 줄로 접는다 */

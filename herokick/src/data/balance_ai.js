@@ -85,7 +85,7 @@ export const BALANCE_AI = {
       // 중거리: longMin–longMax m · 열린 골문 ≥ longOpen · 슛 ≥ longStat 이면 문턱 longThreshold, 값 + longBonus
       shoot: {
         nearDist: 6, falloff: 22, perShotStat: 0.05, threshold: 0.36, maxDist: 26, minX: midAt(2), blockerWidth: 0.8, // maxDist 24 → 26 (FOOTBALL2 1.4 · 7장, 48 × 30)
-        longMin: 12, longMax: 22, longOpen: 0.6, longStat: 7, longThreshold: 0.36, longBonus: 0.08, longPressed: 1.6, longPressedFrom: 14, // longPressedFrom m 넘는 슛은 longPressed m 안에 상대가 있으면 차지 않는다
+        longMin: 12, longMax: 22, longOpen: 0.6, longStat: 7, longThreshold: 0.36, longBonus: 0.08, longPressed: 1.6, longPressedFrom: 14, rangeFree: 3, // longPressedFrom m 넘는 슛은 longPressed m 안에 상대가 있으면 차지 않는다. rangeFree: 난이도의 finish.range 에 더하는 거리 (퍼펙트를 모을 틈이 있을 때)
         wary: 0.12, // 사람이 조종하는 상대가 difficulty.wary m 안이면 문턱을 이만큼 낮추고 값에 더한다 — 빼앗기기 전에 일찍 찬다 (PLAY3 2.10)
         aiErrPerM: 0.04, aiErrFrom: 10, // AI 가 찬 일반 슛의 오차 × (1 + aiErrPerM · max(0, 거리 − aiErrFrom)) — actions.shotError (§5.3)
       },
@@ -139,6 +139,7 @@ export const BALANCE_AI = {
     // 던지기는 길이 비었을 때(throwLane m), punt 는 puntAfter 틱부터
     gk: { claimLine: 4.5, claimRadius: 3.0, claimMargin: 4, sweepDist: 12, sweepMargin: 8, throwLane: 1.2, puntAfter: 75 },
     fight: { brawlRadius: 6.0 },
+    finishOnly: { corner: 0.5, free: 3.0, range: 26 }, // 사람이 없는 경기의 마무리 (아래 난이도의 finish 대신, 퍼펙트의 비율은 chargeSkill)
     ally: { defSpecialUse: 0.35 }, // 사람 팀의 AI 동료(나머지는 normal 값)
     // PLAY3: passReact = 상대가 찬 패스를 알아채기까지의 틱 (2.1). tackle.aiWin = 닿은 태클이 확정 탈취가 되는 비율,
     // chargeReact · chargeScale = 슛을 모으는 사람에게 달려들기 전의 반응(틱)과 그때의 태클 확률 배율 (2.3).
@@ -153,7 +154,7 @@ export const BALANCE_AI = {
     difficulty: {
       easy: {
         name: '쉬움', reactionTicks: 24, decisionTicks: 30, aimError: 1.6, passError: 1.5, noise: 0.25,
-        chargeSkill: 0.1, tackleChance: 0.25, comboMax: 1, aggressionPerSec: 0.05,
+        chargeSkill: 0.1, finish: { perfect: 0.1, corner: 0.5, free: 3.0, range: 26 }, tackleChance: 0.25, comboMax: 1, aggressionPerSec: 0.05,
         dodgeChance: 0.05, perfectDodgeShare: 0.1, specialUse: 0.4, defSpecialUse: 0.3,
         gkReactionAdd: 5, gkRead: 0.2, gkSpecialUse: 0.35, gkTiming: [0.0, 0.2, 0.8], mash: 0.25,
         fooled: 0.9, speedScale: 0.95, kiGainScale: 0.85, humanKiGainScale: 1.2, leadMercyTicks: 8,
@@ -161,23 +162,23 @@ export const BALANCE_AI = {
       },
       normal: {
         name: '보통', reactionTicks: 15, decisionTicks: 14, aimError: 0.75, passError: 0.75, noise: 0.1,
-        chargeSkill: 0.5, tackleChance: 0.45, comboMax: 2, aggressionPerSec: 0.15,
+        chargeSkill: 0.5, finish: { perfect: 0.7, corner: 1, free: 1.6, range: 12 }, tackleChance: 0.45, comboMax: 2, aggressionPerSec: 0.15,
         dodgeChance: 0.2, perfectDodgeShare: 0.25, specialUse: 0.9, defSpecialUse: 0.7,
-        gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.85, gkTiming: [0.2, 0.5, 0.3], mash: 0.7,
+        gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.95, gkTiming: [0.3, 0.5, 0.2], mash: 0.7,
         fooled: 0.7, speedScale: 1.0, kiGainScale: 1.0, humanKiGainScale: 0.95, leadMercyTicks: 4,
         markDist: 1.5, pressers: 1, passReact: 22, wary: 9, tackle: { aiWin: 0.45, chargeReact: 28, chargeScale: 0.5 },
       },
       hard: {
         name: '어려움', reactionTicks: 9, decisionTicks: 10, aimError: 0.7, passError: 0.7, noise: 0.08,
-        chargeSkill: 0.55, tackleChance: 0.65, comboMax: 3, aggressionPerSec: 0.3,
+        chargeSkill: 0.55, finish: { perfect: 0.75, corner: 1, free: 1.6, range: 12 }, tackleChance: 0.65, comboMax: 3, aggressionPerSec: 0.3,
         dodgeChance: 0.45, perfectDodgeShare: 0.5, specialUse: 0.9, defSpecialUse: 0.85,
-        gkReactionAdd: -2, gkRead: 0.65, gkSpecialUse: 0.85, gkTiming: [0.3, 0.5, 0.2], mash: 0.75,
+        gkReactionAdd: -2, gkRead: 0.65, gkSpecialUse: 0.95, gkTiming: [0.4, 0.45, 0.15], mash: 0.75,
         fooled: 0.45, speedScale: 1.0, kiGainScale: 1.1, humanKiGainScale: 0.95, leadMercyTicks: 0,
         markDist: 1.1, pressers: 2, passReact: 10, wary: 5, tackle: { aiWin: 0.65, chargeReact: 16, chargeScale: 0.8 },
       },
       legend: {
         name: '전설', reactionTicks: 5, decisionTicks: 6, aimError: 0.45, passError: 0.5, noise: 0.04,
-        chargeSkill: 0.8, tackleChance: 0.8, comboMax: 3, aggressionPerSec: 0.4,
+        chargeSkill: 0.8, finish: { perfect: 0.85, corner: 1, free: 1.4, range: 13 }, tackleChance: 0.8, comboMax: 3, aggressionPerSec: 0.4,
         dodgeChance: 0.7, perfectDodgeShare: 0.75, specialUse: 1.0, defSpecialUse: 1.0,
         gkReactionAdd: -3, gkRead: 0.85, gkSpecialUse: 1.0, gkTiming: [0.5, 0.45, 0.05], mash: 0.9,
         fooled: 0.25, speedScale: 1.03, kiGainScale: 1.2, humanKiGainScale: 0.9, leadMercyTicks: 0,

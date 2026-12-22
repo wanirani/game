@@ -143,6 +143,23 @@ export const SHOT_PRESETS = {
     turf(fx, x, z, 14, o, 6);
     puff(fx, x, z, 8, fx.dustHex, 1, 3, 0.25 * s, 0.8 * s, 0.5, o);
   },
+  /** 퍼펙트 슛이 몸을 뚫었다: 몸에서 터지는 금빛 별과 앞으로 열리는 세로 고리 셋, 뒤로 튀는 파편. 공과 꼬리는 그대로 나아간다 */
+  shot_through: (fx, x, y, z, o) => {
+    const s = o.scale, dx = o.dx || 0, dz = o.dz || 0;
+    orb(fx, x, y, z, '#FFFFFF', 1.6, 0.1, 0.4 * s, 1.7 * s);
+    star(fx, x, y, z, 3.4 * s, GOLD_ADD, 0.24);
+    star(fx, x, y, z, 2.0 * s, '#FFFFFF', 0.16);
+    vRing(fx, x, y, z, 0.2, 2.1 * s, 0.32, '#FFFFFF', o);
+    vRing(fx, x + dx * 0.9, y, z + dz * 0.9, 0.12, 1.5 * s, 0.36, GOLD_ADD, o);
+    vRing(fx, x + dx * 1.8, y, z + dz * 1.8, 0.1, 1.0 * s, 0.4, GOLD_LIGHT, o);
+    groundRing(fx, x, z, 0.3, 2.5 * s, 0.38, '#FFFFFF', 1);
+    rays(fx, x, y, z, 7, GOLD_ADD, 2.6 * s, o, 0.2);
+    lines(fx, x, y, z, 11, GOLD_LIGHT, o, 2.1 * s, 17);
+    sparks(fx, x, y, z, 20, GOLD_LIGHT, 5, 13, o, 0.9, 0.4, 0.12);
+    puff(fx, x, z, 11, fx.dustHex, 1.4, 4.2, 0.35 * s, 1.15 * s, 0.6, o);
+    turf(fx, x, z, 16, o, 7);
+    fx.bloom(1.4, 0.16);
+  },
   gk_block: (fx, x, y, z, o) => {
     const s = o.scale;
     star(fx, x, y, z, 1.0 * s, '#FFFFFF', 0.16);

@@ -26,6 +26,8 @@
 //   두 프리셋 공통 (5.2): 슛을 모으는 중의 A = 칩슛(cmd.shotMod 'chip' — 조합 지연 없이, 그 A 는 뗄 때까지 삼킨다), 입력 기록의 shotMod(터치 밀기)는 그대로 전한다.
 //     mod1 · mod2 를 누른 채면 core.pl[id].fbMod = 'curl' · 'chip' (뗄 때의 슛이 그 종류 — shoot.tickCharge).
 //   전용 패스의 요청은 core.pl[id].fbK · fbH · fbT (shoot.js 의 buttonPass 가 찬다), 사람 i 의 단추 기록은 core.hx[i].
+//   공을 가진 채 몸이 묶인 동안(슬라이딩 · 타격 · 어깨치기로 공을 딴 직후, 제 돌파 필살기 · 스핀)의 패스는 버리지 않는다 (N1): 요청은 묶인 동안 늙지 않고
+//     풀리는 첫 틱에 찬다. classic 의 A 는 뗀 길이를 rqA 에 맡긴다(actions.startFromFree 가 relA 처럼 쓴다). 나중에 누른 다른 단추가 앞의 요청을 지운다 — holdRequest().
 
 import { BALANCE } from '../data/index.js';
 import { clamp } from '../core/math.js';
@@ -158,6 +160,9 @@ function clearPlayerInput(match, p) {
   if (pl.fbK) pl.fbK = '';
   if (pl.fbP) pl.fbP = '';
   if (pl.fbMod) pl.fbMod = '';
+  if (pl.rqA) pl.rqA = 0;
+  if (pl.lkA) pl.lkA = false;
+  if (pl.lkB) pl.lkB = false;
 }
 
 const NEUTRAL = Object.freeze(neutralInput());
@@ -269,7 +274,7 @@ function contextOf(match, p) {
 }
 
 function requestPass(match, pl, kind, hold) {
-  pl.fbK = kind; pl.fbH = hold; pl.fbT = match.tick + PB.reqTicks;
+  pl.fbK = kind; pl.fbH = hold; pl.fbT = match.tick + PB.reqTicks; pl.fbN = 1;
 }
 
 /**
@@ -335,6 +340,38 @@ function resolveButtons(match, T, p, cmd, bits, pressed, x, football, used, grow
   // ── 스루 (through): 누른 틱에 요청
   if ((pressed & BITS.through) && feet) { requestPass(match, pl, 'through', 0); pl.fbP = 'through'; }
   return post;
+}
+
+/** 공을 가진 채 몸이 묶인 상태: 이 동안 누른 패스는 풀리는 틱까지 살아 있다 (N1). 차는 중 · 슛 모으는 중 · 얼음은 아니다. */
+const LOCKED = { slide: 1, strike: 1, barge: 1, special: 1, spin: 1, stagger: 1 };
+
+/**
+ * 묶인 동안의 단추 (N1). latch 뒤에 부른다. down = 이 틱에 눌린 선수 cmd 의 비트, grow = 시간이 흐르는 틱인가. fbN = 이 틱에 전용 패스의 요청이 새로 들어왔다.
+ *   전용 패스의 요청 fbK 는 늙지 않는다. classic 의 A 는 묶인 동안 누르고 뗀 것만 rqA(누른 길이)로 맡는다 — 공을 따기 전에 누른 연타의 A 는 패스가 아니다.
+ *   맡아 둔 동안 놓은 스틱의 방향도 늙지 않는다 (누를 때 밀고 있던 쪽으로 간다).
+ *   나중에 누른 다른 단추(슛 · 스핀 · 필살기)가 요청을 지운다. 묶인 동안 누른 채 있는 B 는 풀리는 틱에 슛을 모으기 시작한다(lkB). 공을 잃으면 다 지운다.
+ */
+function holdRequest(match, q, pl, down, grow) {
+  const req = pl.fbN === 1;
+  if (req) pl.fbN = 0;
+  const lock = q.hasBall && match.ball.mode === 'owned' && LOCKED[q.state] === 1;
+  if (!lock) {
+    if (!q.hasBall) { if (pl.rqA) pl.rqA = 0; if (pl.lkB) pl.lkB = false; }
+    if (pl.lkA && !(q.prev & BITS.a)) pl.lkA = false;
+    if (pl.lkB && !(q.prev & BITS.b)) pl.lkB = false;
+    // F-37: 정지 틱에는 전용 패스 요청(fbT 까지 남음)도 줄지 않는다 — 정지 중에 누른 스루 · 로빙이 풀리기 전에 사라지지 않게
+    if (!grow && pl.fbK) pl.fbT += 1;
+    return;
+  }
+  if (req) { pl.rqA = 0; pl.lkA = false; pl.lkB = false; }
+  else if (down & (BITS.b | BITS.c | BITS.s | BITS.ult)) { pl.fbK = ''; pl.rqA = 0; pl.lkA = false; pl.lkB = (down & BITS.b) !== 0; }
+  else if (down & BITS.a) { pl.lkA = true; pl.lkB = false; pl.rqA = 0; }
+  if (pl.lkA && !(q.prev & BITS.a)) { pl.rqA = Math.max(1, pl.relA); pl.lkA = false; pl.fbK = ''; }
+  if (pl.lkB && !(q.prev & BITS.b)) pl.lkB = false;
+  if (!pl.fbK && !pl.rqA) return;
+  if (pl.fbK) pl.fbT += 1;
+  const age = match.simTick - pl.aimT;
+  if (age > 0 && age <= Math.max(IN.aimLatchTicks, (pl.fbK ? pl.fbH : pl.rqA) + 1)) pl.aimT += 1;
 }
 
 /** 7장 1단계. */
@@ -426,13 +463,13 @@ export function routeInputs(match, inputs) {
     copyCmd(q.cmd, cmd);
     const dtQ = q === p ? dtP : inputDt(match, q);
     const growQ = q === p ? growP : dtQ > 0 || clashCine(match);
+    const before = q.prev;
     latch(match, q, q.cmd, dtQ, growQ);
     // 격돌 정지의 연타(쏜 쪽 A · 골키퍼 쪽 S)는 specials 가 hold 로 센다. 선입력으로는 쌓지 않는다 —
     // 쌓으면 격돌이 끝난 틱에 마지막 연타가 조종 선수의 패스 · 필살기로 새어 나간다(기력을 모르는 새 쓴다).
     if (c && c.kind === 'clash') { q.buf.a = 0; q.buf.s = 0; }
     const plq = core.pl[q.id];
-    // F-37: 정지 틱에는 전용 패스 요청(fbT 까지 남음)도 줄지 않는다 — 정지 중에 누른 스루 · 로빙이 풀리기 전에 사라지지 않게
-    if (!growQ && plq.fbK) plq.fbT += 1;
+    holdRequest(match, q, plq, q.prev & ~before, growQ);
     const charging = q.state === 'charge' && q.sub === 'shot';
     if (q.cmd.shotMod && !charging) q.cmd.shotMod = null;
     // 보조 단추 (mod2 = 칩, mod1 = 감아차기): 누르고 있는 동안 — 칸은 처음 쓸 때 만든다

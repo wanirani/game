@@ -29,6 +29,7 @@ import { pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 
 const KEY_MIN = 36;      // 관문 봇(key)의 최소 판수 — 머리말 2번
+const KEY_POOL = [0, 20011, 40013];  // 관문 봇(key)은 씨앗 셋을 모아 판정한다 (저마다 max(KEY_MIN, 판수)) — 한 씨앗으로는 3번 이상 이은 소유가 33–36% 로 기준(35%)의 양쪽에 걸렸다 (PLAY3 N7)
 
 const HOOKS = `
 import { readFileSync } from 'node:fs';
@@ -358,13 +359,13 @@ function pairing(i, o, lists) {
   return { home, away, pitch: lists.pitches[i % lists.pitches.length], seed: o.seed + i, halfSeconds: o.half, headless: true, options: { hazards: o.hazards } };
 }
 
-function runBlock(G, o, lists, kind, n) {
+function runBlock(G, o, lists, kind, n, pool = [0]) {
   const A = newAgg();
   let errors = 0;
-  for (let i = 0; i < n; i++) {
-    const cfg = pairing(i, o, lists);
+  for (const off of pool) for (let i = 0; i < n; i++) {
+    const cfg = pairing(i, off ? { ...o, seed: o.seed + off } : o, lists);
     const human = kind !== 'ai';
-    if (human) { cfg.humans = [{ team: 0, device: 'script' }]; cfg.difficulty = 'normal'; cfg.options.autoSwitch = 'assist'; cfg.seed = o.seed + 500 + i; } else { cfg.humans = []; cfg.difficulty = lists.diff === 'all' ? 'normal' : lists.diff.slice(); }
+    if (human) { cfg.humans = [{ team: 0, device: 'script' }]; cfg.difficulty = 'normal'; cfg.options.autoSwitch = 'assist'; cfg.seed = o.seed + off + 500 + i; } else { cfg.humans = []; cfg.difficulty = lists.diff === 'all' ? 'normal' : lists.diff.slice(); }
     try {
       const m = G.sim.createMatch(cfg);
       if (kind === 'key') m.cfg.controlScheme = 'football';   // 부록 B.5 의 기본 조작 (A = 패스 · 길게 = 센 패스, B = 슛 · 타격, lob = 슬라이딩)
@@ -379,7 +380,7 @@ function runBlock(G, o, lists, kind, n) {
       tr.done();
     } catch (e) { errors++; if (errors === 1) A.error = String(e && e.stack || e); }
   }
-  A.errors = errors; A.n = n;
+  A.errors = errors; A.n = n * pool.length;
   return A;
 }
 
@@ -685,7 +686,7 @@ export async function run(opts, ctx) {
   }
   for (const kind of ['key', 'smart', 'calm', 'gate', 'idle', 'none']) {
     if (!want(kind)) continue;
-    reportBot(ctx, kind, runBlock(G, opts, ctx.lists, kind, kind === 'key' ? Math.max(KEY_MIN, n) : nb), aiPc);
+    reportBot(ctx, kind, runBlock(G, opts, ctx.lists, kind, kind === 'key' ? Math.max(KEY_MIN, n) : nb, kind === 'key' ? KEY_POOL : undefined), aiPc);
   }
   if (want('lab') && !fitM) labs(ctx, G);
 }

@@ -102,6 +102,9 @@ export const BALANCE_SHOT = {
     // 퍼펙트 슛이 발을 떠나는 순간의 느린 화면 (PLAY3 2.6, 태그 'shot'): 공격 진영 · 골문까지 maxDist m 안 · 예측이 골문 안일 때만. cooldown 틱에 한 번,
     // 연습에서는 practiceMax 번째까지. 한 슛에 예고 슬로는 하나라, 이것이 걸린 슛에는 save · edge 를 걸지 않는다
     slow: { scale: 0.5, ticks: 16, maxDist: 24, cooldown: 300, practiceMax: 4 },
+    // 뚫는 슛 (N2): 퍼펙트 게이지 슛은 길을 막은 필드 선수의 몸을 휘청이게 하고(hitstun 틱, push m/s 로 밀림) 빠르기 × keep 으로 그대로 날아간다. 한 슛에 max 명까지,
+    // 두 팀이 같다. 골키퍼 · 필살기 중인 몸 · 무적인 몸은 지금처럼 막는다. 퍼펙트가 아닌 슛(반 · 톡 · 센 슛 · 오버차지)은 몸에 튄다 (ball.body)
+    through: { keep: 0.75, max: 2, hitstun: 16, push: 2.5 },
     startupTicks: 5,
     recoveryTicks: 14,
     speedMin: 15,

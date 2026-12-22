@@ -166,6 +166,10 @@
 }
 .hud-banner-big .hud-banner-text { font-size: calc(72 * var(--u)); }
 .hud-banner-goal .hud-banner-text { font-size: calc(116 * var(--u)); }
+/* 카메라가 넣은 선수에게 넘어가면 '골!!' 은 왼쪽 셋째 칸으로 비켜선다 (얼굴을 덮지 않게) */
+.hud-banner-goal .hud-banner-text, .hud-banner-goal .hud-banner-sub { transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.hud-banner-goal.hud-aside .hud-banner-text { transform: translateX(-29vw) scale(0.86); }
+.hud-banner-goal.hud-aside .hud-banner-sub { transform: translateX(-29vw); }
 .hud-banner-small { top: auto; bottom: calc(150 * var(--u)); }
 .hud-banner-small .hud-banner-text { font-size: calc(30 * var(--u)); }
 .hud-banner-sub { margin-top: calc(6 * var(--u)); font-size: max(13px, calc(26 * var(--u))); color: #fff; white-space: nowrap; -webkit-text-stroke: max(2px, calc(3 * var(--u))) rgba(0, 0, 0, 0.85); paint-order: stroke fill; text-shadow: 0 calc(2 * var(--u)) calc(4 * var(--u)) rgba(0, 0, 0, 0.8); }

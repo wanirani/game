@@ -315,6 +315,9 @@ export class Hud {
     if (this.ui && this.ui.cutin) this.ui.cutin.sync(match, alpha);
     if (this.notices) this.notices.sync(match);
     if (this.help) this.help.sync(match, alpha);          // 알림 뒤에: 이번 프레임에 뜬 글자까지 세어 둘을 넘기지 않는다
+    if (this.banners.life > 0 && this.banners.rank === BANNER_RANK.goal) {
+      toggle(this.bannerEl, 'hud-aside', match.phase === 'goal' && match.phaseTick >= (BALANCE.match.goal.netCamTicks || 40) && !(match.goal && match.goal.own));
+    }
     this.radarAcc += frame && frame.rawDt !== undefined ? frame.rawDt : 1 / 60;
     if (this.radarAcc >= 1 / 30) { this.radarAcc = 0; this._radar(match); }
   }
@@ -358,6 +361,7 @@ export class Hud {
     toggle(this.bannerSub, 'hud-hidden', !opts.sub);
     setStyle(this.bannerEl, 'color', opts.color || '#FFFFFF');
     this.bannerEl.className = 'hud-banner hud-banner-' + (opts.rank || 'normal');
+    this.bannerEl['__c_hud-aside'] = false;
     void this.bannerEl.offsetWidth;            // 애니메이션을 처음부터
     this.bannerEl.classList.add('hud-on');
     this.bannerEl['__c_hud-on'] = true;

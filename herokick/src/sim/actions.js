@@ -519,7 +519,8 @@ function crossPlan(match, p, aim) {
   const human = p.ctrl >= 0;
   const h = human ? bestCross(match, p) : null;
   const to = h ? h.q : qIn ? q : null;
-  if (human && !at && mateInBox(match, p)) return { q: to, off };
+  // N3: 상자로 달려드는 중이라도 제때 닿을 동료(h)가 있고 스틱이 앞쪽이면 같다
+  if (human && !at && (mateInBox(match, p) || (h && a.x * dirOf(p.team) > 0))) return { q: to, off };
   // FOOTBALL2 2.10 의 4번: 크로스 구역에서 길게 누르고 스틱이 골문 쪽 ±goalCone 안이면 언제나 크로스 (줄에 선 동료에게 땅볼 스루가 나가지 않는다)
   if (aim && aim.stick && Math.abs(wrapAngle(yawOf(a.x, a.z) - yawOf(L * dirOf(p.team) - p.x, -p.z))) <= CR.goalCone) return { q: to, off };
   if (!qIn) {
@@ -1236,9 +1237,9 @@ function startFromFree(match, p) {
   if (buf.s > 0) { buf.s = 0; specialPress(match, p, false); if (p.state !== 'idle' && p.state !== 'move') return; }
   if (p.hasBall) {
     if (buf.c > 0 && p.cdSpin <= 0) { buf.c = 0; startSpin(match, p); return; }
-    if (buf.b > 0) { buf.b = 0; startShotCharge(match, p); return; }
+    if (buf.b > 0 || (pl.lkB && p.cmd.b)) { buf.b = 0; pl.lkB = false; startShotCharge(match, p); return; }       // lkB: 묶인 동안 눌러 아직 쥐고 있는 B (input.holdRequest)
     passAimWatch(match, p, pl);
-    if (pl.relA > 0) { const h = pl.relA; pl.relA = 0; startPass(match, p, h); return; }
+    if (pl.relA > 0 || pl.rqA > 0) { const h = pl.relA || pl.rqA; pl.relA = 0; pl.rqA = 0; startPass(match, p, h); return; }   // rqA: 묶인 동안 누르고 뗀 classic 의 A (N1)
     if (p.hold.a >= 30) { buf.a = 0; startPass(match, p, p.hold.a); return; }
     return;
   }
@@ -1792,6 +1793,32 @@ function capture(match) {
   return true;
 }
 
+const TH = BALANCE.shot.through;
+
+/**
+ * 뚫는 슛 (N2): 퍼펙트 게이지 슛이 필드 선수의 몸에 맞았다 — 그 선수는 휘청이고 공은 빠르기 × through.keep 으로 그대로 날아간다. 했으면(또는 이미 뚫은 몸이면) true.
+ * 사건 shotThrough{by, body, x, y, z, speed} — ballBody 는 내지 않고 b.shot 은 살아 있다. shot.thru = 뚫은 몸의 비트. 골키퍼 · 필살기 중(수비 필살기는 막는다) · 무적인 몸은 아니다.
+ */
+function shotThrough(match, b, p) {
+  const s = b.shot;
+  if (!s || s.band !== 'perfect' || s.posted || p.isGK) return false;
+  const done = s.thru || 0;
+  if (done & (1 << p.id)) return true;
+  if ((s.thruN || 0) >= TH.max || p.state === 'special' || !isHittable(match, p)) return false;
+  s.thru = done | (1 << p.id); s.thruN = (s.thruN || 0) + 1;
+  const v = Math.hypot(b.vx, b.vz) || 1; const ux = b.vx / v; const uz = b.vz / v;
+  b.vx *= TH.keep; b.vy *= TH.keep; b.vz *= TH.keep;
+  s.speed *= TH.keep;
+  if (p.state !== 'launched') {
+    p.poise = Math.max(0, p.poise - BALANCE.ball.body.blockPoise);
+    p.poiseDelay = CB.poise.regenDelayTicks;
+    stagger(match, p, { ticks: TH.hitstun, kx: ux * TH.push, kz: uz * TH.push, by: s.by, sub: 'light', from: 'front' });
+  }
+  emit(match, 'shotThrough', { by: s.by, body: p.id, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vy, b.vz), cls: 'body_block' });
+  applyFeel(match, 'body_block', { victim: p.id, ball: true });
+  return true;
+}
+
 function bodies(match) {
   const b = match.ball;
   if (b.mode !== 'free') return;
@@ -1815,6 +1842,7 @@ function bodies(match) {
     const nx = d > 1e-6 ? dx / d : -Math.sign(b.vx || 1); const nz = d > 1e-6 ? dz / d : 0;
     const vn = b.vx * nx + b.vz * nz;
     if (vn >= 0) continue;
+    if (shotThrough(match, b, p)) return;
     b.vx -= (1 + Bd.restitution) * vn * nx; b.vz -= (1 + Bd.restitution) * vn * nz;
     const keep = 0.8 / massScale(match);         // 무거운 공은 몸에 맞고 덜 튄다 (FOOTBALL2 6.2 — 기본 공은 그대로 0.8)
     b.vx *= keep; b.vz *= keep;

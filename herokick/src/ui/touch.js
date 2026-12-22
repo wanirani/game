@@ -260,7 +260,11 @@ export class Touch {
       if (B.key === 'switch') { letter.classList.add('tp-btn-swicon'); el('i', 'tp-sw-a', letter); el('i', 'tp-sw-b', letter); }
       const label = el('span', 'tp-btn-label', face, t(B.fallback));
       const entry = { el: b, face, letter, label };
-      if (B.key === 'a') entry.sub = el('span', 'tp-btn-sub', face);   // 누르고 있으면 되는 것 (길게 로빙 · 길게 크로스)
+      if (B.key === 'a') {
+        entry.sub = el('span', 'tp-btn-sub', face);   // 누르고 있으면 되는 것 (길게 로빙 · 길게 크로스)
+        entry.up = el('div', 'tp-btn-up', b, t('touch.swipeThrough'));   // 밀면 되는 것: 단추 위의 화살표와 '스루'
+        entry.up.hidden = true;
+      }
       if (B.key === 's') {
         const dots = el('div', 'tp-ki', face);
         entry.dots = [0, 1, 2].map(() => { const d = el('i', 'tp-ki-dot', dots); el('i', 'tp-ki-fill', d); return d; });
@@ -367,6 +371,16 @@ export class Touch {
       if (!r || !(r.width > 0)) return { key: B.key, cx: 0, cy: 0, r: 0, live: false };
       return { key: B.key, cx: r.left + r.width / 2, cy: r.top + r.height / 2, r: r.width / 2, live: !e.el.classList.contains('tp-gone') };
     });
+    const W = window.innerWidth, H = window.innerHeight;
+    let x = Infinity, y = Infinity;
+    for (const r of this.rects) if (r.r > 0) { x = Math.min(x, r.cx - r.r); y = Math.min(y, r.cy - r.r); }
+    this._corner = x < Infinity && W > 0 && H > 0 ? { x: x / W, y: y / H } : null;
+  }
+
+  /** 오른쪽 아래 단추 묶음의 왼쪽 위 모서리 (화면의 몫 0–1) — 추적 카메라가 공과 선수를 이 안에 두지 않는다. 잴 수 없으면 null */
+  corner() {
+    this._measure();
+    return this._corner || null;
   }
 
   _stickRect() {
@@ -637,7 +651,7 @@ export class Touch {
       } else if (act) {
         const name = act[B.key] || 'none';
         off = name === 'none';
-        label = t(off ? (B.key === 's' && at !== 'ball' && at !== 'expect' ? 'hint.spDefense' : B.fallback) : 'hint.' + name);
+        label = t(off ? this._offName(B, at, m, ti) : 'hint.' + name);
         toggle(e.el, 'tp-mash', name === 'mash');
       } else {
         label = t(B.fallback);
@@ -661,7 +675,17 @@ export class Touch {
     else if (at === 'ball' && charging(p)) { o.a = 'chip'; o.c = 'curl'; }      // 슛을 모으는 중: A 칩슛 · C 감아차기 (두 방식 공통)
     else if (at === 'mate' && this._football(m)) { o.a = 'switch'; o.b = h.a; }
     else if (at === 'def' && this._football(m)) { o.a = h.b === 'none' ? 'none' : 'slide'; o.b = h.a; }
+    else if ((at === 'raw' || at === 'air') && h.b === 'tackle' && this._football(m)) { o.a = 'slide'; o.b = h.a; }   // 넘어졌거나 공중에 뜬 동안에도 A 는 슬라이딩, B 는 타격이다
     return o;
+  }
+
+  /** 지금 눌러도 아무 일이 없는 단추(컷인 · 연출 동안)에 적어 둘 이름: 상대가 공을 가졌으면 수비의 이름이다 */
+  _offName(B, at, m, ti) {
+    if (B.key === 's') return at !== 'ball' && at !== 'expect' ? 'hint.spDefense' : B.fallback;
+    const b = m.ball, own = b && b.owner >= 0 ? m.players[b.owner] : null;
+    if (!own || own.team === ti || (B.key !== 'a' && B.key !== 'b')) return B.fallback;
+    const fb = this._football(m);
+    return B.key === 'a' ? (fb ? 'hint.slide' : 'hint.strike') : (fb ? 'hint.strike' : 'hint.tackle');
   }
 
   /** 공을 가진 A: 작은 글자로 '길게 로빙' · '길게 크로스', 누르는 동안 차오르는 고리(로빙이 나가는 때), 나간 뒤 손을 떼기 전에는 그 이름 */
@@ -677,6 +701,7 @@ export class Touch {
     }
     if (sent) setText(e.label, t('hint.' + sent));
     setText(e.sub, feet && !sent ? t(this._crossSpot(m, p) ? 'touch.holdCross' : 'touch.holdLob') : '');
+    if (e.up.hidden === feet) e.up.hidden = !feet;                       // 위로 밀면 스루
     toggle(e.el, 'tp-two', feet && !sent);
     toggle(e.el, 'tp-filling', k > 0);
     if (k > 0) setVar(e.el, '--tp-fill', k.toFixed(2));

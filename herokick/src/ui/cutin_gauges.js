@@ -273,7 +273,7 @@ export class Gauges {
       this.mashSeen[i] = mash[i] || 0;
       this.pulse[i] = Math.max(0, this.pulse[i] - dt * 6);
       const side = this.clashSide[i];
-      setText(side.mash, String(mash[i] || 0));
+      setText(side.mash, mash[i] > 0 ? String(mash[i]) : '');                // 아직 두드리지 않은 쪽의 0 은 적지 않는다
       setStyle(side.mash, 'transform', `scale(${(1 + 0.45 * this.pulse[i]).toFixed(3)})`);
     }
     const shake = (0.6 + 2.4 * Math.abs(c.bar || 0)) * (c.stage === 'struggle' ? 1 : 0.3);

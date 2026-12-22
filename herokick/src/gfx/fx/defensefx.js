@@ -29,7 +29,24 @@ export const LOOK = Object.freeze({
   beat: 0.22,                       // 닿은 뒤 뺏은 쪽의 고리까지 (초)
   glare: 0.7,                       // 닿은 뒤 화면의 번짐을 낮춰 두는 동안 (초)
   log: 48,
+  // 모습이 비치는 정도: 맞고 after 초 뒤에는 뒤로 물러나고(rest — 상대 둘레의 것은 around), 공 · 내 선수 · 맞은 상대를 가리면 hide 까지.
+  // 격돌(연타) 동안 골키퍼 앞의 모습은 골키퍼나 공을 가릴 때 clash, 아니면 clashRest
+  clear: { after: 20 / 60, rest: 0.6, around: 0.5, hide: 0.38, clash: 0.3, clashRest: 0.75, speed: 9 },
 });
+
+const EXT = new Map();
+/** 구운 모습의 크기 { r 가운데에서 옆으로 (m), h 꼭대기 } — 한 번만 잰다 */
+function extOf(key, baked) {
+  let e = EXT.get(key);
+  if (e) return e;
+  e = { r: 0.3, h: 0.3 };
+  for (const g of [baked.solid, baked.tex, baked.glow]) {
+    const P = g && g.attributes.position;
+    if (P) for (let i = 0; i < P.count; i++) { const x = Math.abs(P.getX(i)), y = P.getY(i); if (x > e.r) e.r = x; if (y > e.h) e.h = y; }
+  }
+  EXT.set(key, e);
+  return e;
+}
 
 /** 색의 밝기 0–1 (선형). 옅은 색의 번쩍임은 몸을 하얗게 지우므로 약하게 낸다 */
 const lum = (c) => 0.21 * c.r + 0.72 * c.g + 0.07 * c.b;
@@ -121,7 +138,7 @@ function scrollPaint(c, w, h) {
 // ── 필살기마다의 모습 ─────────────────────────────────────────────────────────
 // at   자리: behind 상대 바로 뒤(카메라 반대쪽) · victim 상대 · caster 시전자 · back 시전자 뒤 · ride 시전자와 함께(앞을 봄) · path 돌진 띠 위 · keeper 골키퍼 앞
 // go   움직임: drop 하늘에서 떨어짐 · rise 맞는 순간 솟음 · stand 예고 동안 나타남 · sweep 한 바퀴 휘두름 · close 좁혀 듦 · burst 발동에 흩어짐 · mark 맞은 자리에 찍혔다 사라짐 · with 예고부터 끝까지
-// spin 초당 돌림 · a 진하기 · y 높이 · tilt 기울기
+// spin 초당 돌림 · a 진하기 · y 높이 · tilt 기울기 · back 격돌 동안 골키퍼 등 뒤로 물러서는 거리 (m)
 
 const P = (k, at, go, parts, more) => ({ k, at, go, parts, ...more });
 
@@ -245,7 +262,7 @@ export const SIGS = Object.freeze({
     for (let i = 0; i < 8; i++) L.push(['tor', [0.3 + i * 0.17, 0.1 + 0.012 * i, 4.9, 6, 20], [Math.sin(i * 1.3) * 0.12, 0.25 + i * 0.4, Math.cos(i * 1.3) * 0.12], [PI / 2 + 0.12, 0, i * 1.5], i % 2 ? '#C4F0DC' : '#3FC894', i / 9]);
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.6 + i * 0.13; L.push(['shp', ['feather', 1.2, 0.62, 0.05], [Math.sin(a) * r, 0.4 + i * 0.36, Math.cos(a) * r], [a, a * 0.7, a * 0.4], i % 2 ? '#B8D86A' : '#8AB84A', i / 9]); }
     return L;
-  }, { spin: 9, a: 0.85 })] },
+  }, { spin: 9, a: 0.85, back: 1.7 })] },
   eternal_pyramid: { save: 'time', props: [
     P('stopsand', 'keeper', 'stand', () => clockFace('#F2C94C', '#FFF6DC'), { a: 0.85 }),
     P('pyramid', 'gk', 'stand', () => {                                    // 골키퍼를 품은 작은 피라미드: 줄눈 네 단과 금빛 꼭대기 (소환된 큰 피라미드는 카메라 앞에서 비쳐 알아보기 어렵다)
@@ -256,7 +273,7 @@ export const SIGS = Object.freeze({
     }, { a: 0.5 })] },
   meditations_stillness: { save: 'time', props: [
     P('scroll', 'ball', 'stand', () => scrollBand(1.15, 0.72), { map: 'scroll', spin: 0.9 }),
-    P('stoic', 'keeper', 'stand', () => clockFace('#8A5AC8', '#EDE4FF'), { a: 0.7 })] },
+    P('stoic', 'keeper', 'stand', () => clockFace('#8A5AC8', '#EDE4FF'), { a: 0.7, back: 1.3 })] },
   great_wall_save: { save: 'shield', dust: 14, props: [P('rampart', 'keeper', 'stand', rampart, { a: 0.94 })] },     // 골키퍼 뒤로 솟는 성벽: 앞을 가리지 않아 골키퍼와 공이 그대로 보인다
   twelve_paladins: { save: 'shield', props: [] },
 });
@@ -491,11 +508,11 @@ export class DefenseFx {
   _find(id, by) { for (let i = this.acts.length - 1; i >= 0; i--) if (this.acts[i].id === id && this.acts[i].by === by && this.acts[i].out < 0) return this.acts[i]; return null; }
 
   _prop(a, s, n = 0) {
-    const baked = bakedOf('sig:' + a.id + ':' + s.k, () => bake(s.parts(), a.p1, a.p2));
+    const key = 'sig:' + a.id + ':' + s.k, baked = bakedOf(key, () => bake(s.parts(), a.p1, a.p2));
     const prop = new Prop(baked, { map: s.map ? MAPS[s.map]() : null, mapAlpha: s.paper ? 0.96 : 1, from: s.go === 'rise' ? [0, -3.6, 0] : [0, -0.6, 0], stagger: 0.7, top: 3 });
     prop.obj.visible = false;
     this.group.add(prop.obj);
-    a.props.push({ s, prop, n, base: s.a ?? 1, spin: 0, brk: -1 });
+    a.props.push({ s, prop, n, base: s.a ?? 1, spin: 0, brk: -1, ext: extOf(key, baked), clear: 1 });
   }
 
   // ── 사건 ──
@@ -772,6 +789,34 @@ export class DefenseFx {
     T.set(u, al, fire, a.fail ? 1 : 0, this.t);
   }
 
+  /** (x, z) 에 선 모습이 카메라에서 (X, Y, Z) 를 가리는가: 카메라 → 그 자리의 선분이 모습의 원통(반지름 r · 꼭대기 h) 앞쪽을 지나는가 */
+  _hides(x, z, r, h, X, Y, Z) {
+    const c = this.fx._cam, dx = X - c.x, dz = Z - c.z, L2 = dx * dx + dz * dz;
+    if (L2 < 1e-4) return false;
+    const t = clamp(((x - c.x) * dx + (z - c.z) * dz) / L2, 0, 1);
+    if (t < 0.02 || c.y + (Y - c.y) * t > h) return false;
+    return Math.hypot(c.x + dx * t - x, c.z + dz * t - z) < r && (t < 0.995 || Math.hypot(X - x, Z - z) < r * 0.6);
+  }
+
+  /** 모습이 지금 얼마나 비쳐야 하는가 (1 = 그대로): 한 번 보였으면 뒤로 물러나고, 공과 사람을 가리면 더 비친다 */
+  _clear(a, s, m, x, y, z, k) {
+    const S = s.s, C = LOOK.clear, b = m && m.ball;
+    if (!m || S.go === 'mark' || S.go === 'beam' || S.go === 'burst') return 1;
+    const r = s.ext.r * k, h = y + s.ext.h * k;
+    const hid = (X, Y, Z) => this._hides(x, z, r, h, X, Y, Z);
+    const ball = !!b && !b.hidden && hid(b.x, b.y, b.z);
+    if (a.kind === 'save') {
+      if (!m.clash) return 1;
+      return ball || hid(a.x, 1, a.z) ? (S.at === 'gk' ? 0.6 : C.clash) : C.clashRest;
+    }
+    if (a.hitR < 0) return 1;
+    const V = this._at(m, a.vic), hs = (m.cfg && m.cfg.humans) || [];
+    let hide = ball || !!(V && hid(V.x, 0.9, V.z));
+    for (let i = 0; i < hs.length && !hide; i++) { const T = m.teams[hs[i].team], p = T && this._at(m, T.ctrl); hide = !!p && hid(p.x, 0.9, p.z); }
+    if (a.hitR < C.after) return 1;
+    return hide ? C.hide : S.at === 'behind' || S.at === 'back' ? C.rest : C.around;
+  }
+
   _drawProp(a, s, m, wdt, rdt) {
     const S = s.s, o = s.prop.obj, prop = s.prop, cam = this.fx._cam;
     const u = clamp(a.t / a.W, 0, 1);
@@ -786,9 +831,16 @@ export class DefenseFx {
       case 'back': { const d = Math.hypot(a.x - cam.x, a.z - cam.z) || 1; x = a.x + (a.x - cam.x) / d * 1.1; z = a.z + (a.z - cam.z) / d * 1.1; yaw = face(x, z); break; }
       case 'ride': case 'caster': yaw = Math.atan2(a.dx, a.dz); break;
       case 'path': x = (a.x0 ?? a.x) + a.dx * s.n; z = (a.z0 ?? a.z) + a.dz * s.n; yaw = Math.atan2(a.dx, a.dz); break;
-      case 'keeper': x = a.x + a.gkDir * 1.0; yaw = a.gkDir > 0 ? PI / 2 : -PI / 2; break;
+      case 'keeper':
+        x = a.x + a.gkDir * 1.0; yaw = a.gkDir > 0 ? PI / 2 : -PI / 2;
+        if (S.back) {                                      // 격돌의 가까운 화면에서는 골키퍼 등 뒤로 돌아가 선다 — 골키퍼와 공이 앞에 보인다
+          a.cl = clamp((a.cl || 0) + (m && m.clash ? rdt : -rdt) / 0.15, 0, 1);
+          const d = Math.hypot(a.x - cam.x, a.z - cam.z) || 1, q = smooth(a.cl);
+          x += (a.x + (a.x - cam.x) / d * S.back - x) * q; z += (a.z - cam.z) / d * S.back * q;
+        }
+        break;
       case 'gk': break;
-      case 'ball': if (m && m.ball) { x = m.ball.x; y = m.ball.y; z = m.ball.z; } break;
+      case 'ball': if (m && m.ball) { x = m.ball.x; y = m.ball.y; z = m.ball.z; if (m.clash) { y = Math.min(y, 0.42); k *= 1.3; } } break;      // 격돌 동안은 무릎 높이로 내려간다
       default:
     }
     switch (S.go) {
@@ -843,6 +895,8 @@ export class DefenseFx {
       if (a.fail) { prop.grey = 1; prop.brk = Math.max(0.001, a.out * 1.1); alpha *= Math.max(0, 1 - Math.max(0, a.out - 0.25) / 0.3); }
       else { alpha *= Math.max(0, 1 - a.out / LOOK.out); y -= S.go === 'rise' || S.go === 'drop' || S.go === 'close' ? a.out * 2.5 : 0; }
     }
+    s.clear += (this._clear(a, s, m, x, y, z, k) - s.clear) * Math.min(1, rdt * LOOK.clear.speed);
+    alpha *= s.clear;
     o.visible = alpha > 0.02 && grow > 0.01;
     if (!o.visible) return;
     o.position.set(x, y, z);

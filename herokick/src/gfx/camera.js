@@ -271,6 +271,8 @@ export class CameraDirector {
     o.aspect = st && st.size ? st.size.w / Math.max(1, st.size.h) : this.camera.aspect;
     o.preset = this._preset;
     o.caster = this._pulled ? this._pulled.caster : -1;
+    const tp = this.ctx.ui && this.ctx.ui.touch;
+    o.corner = tp && tp.visible && typeof tp.corner === 'function' ? tp.corner() : null;    // 터치 단추의 자리 (follow.js clearCorner)
     return o;
   }
 

@@ -12,7 +12,7 @@
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
-import { SHOTS, EXTRA_SHOTS } from './shots.js';
+import { SHOTS, EXTRA_SHOTS, SHIP_BACK } from './shots.js';
 import { FLIGHT_CAM, flightPose } from '../flightlook.js';
 
 const CAM = BALANCE.camera;
@@ -144,6 +144,12 @@ export class SpecialDirector {
       if (pre > 0 && pre < 1) {
         const ent = (match.ents || []).find((e) => e.owner === by && e.summon);
         const s0 = { ...s, C: ent ? new THREE.Vector3(ent.x, ent.y || 0, ent.z) : s.C.clone() };
+        if (ent && ent.summon === 'turtle_ship') {
+          // 카메라는 중계와 같은 쪽(+z)에 선다 — 그쪽이 관중석에 막히면 반대쪽
+          const side = s.l.z >= 0 ? 1 : -1, room = s0.C.z + 9 < BALANCE.field.halfWidth + 5;
+          cam._start('ship', EXTRA_SHOTS.ship, { ...s, D: s0.C.clone().addScaledVector(s.f, -SHIP_BACK), n: s.l.clone().multiplyScalar(room ? side : -side), pre }, realSec, { by, hold: 1 });
+          return;
+        }
         cam._start('dolly', SHOTS.dolly, s0, realSec * pre, { by });
         cam._queueShot(name, SHOTS[name], s, realSec * (1 - pre), { by, blend: BLEND_IN, hold: 1 });
       } else {

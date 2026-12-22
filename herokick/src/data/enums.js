@@ -50,6 +50,8 @@ export const EVENTS = freezeList([
   'touch', 'passAim', 'edge', 'nearMiss', 'oneTwo', 'beat',
   // PLAY3 4.2: 화면이 읽는 사건. 규칙에 쓰지 않는다 — 필살기의 결과(하나에 한 번) · 필살 슛 비행의 구간 · 크로스가 떨어질 자리
   'specialResult', 'flight', 'crossAim',
+  // PLAY3 고침 N2: 퍼펙트 게이지 슛이 필드 선수의 몸을 뚫고 지나감
+  'shotThrough',
 ]);
 
 // ── 3.4절 밖의 덧붙인 목록 (계약 본문의 다른 곳에서 그대로 옮김) ──

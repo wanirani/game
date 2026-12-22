@@ -21,6 +21,9 @@ function rotY(v, a, out) {
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 
+/** 거북선이 소환물 개체의 자리보다 뒤에 서는 거리 (m): 배를 그리는 쪽(fx/ship.js)과 찍는 쪽이 함께 읽는다 */
+export const SHIP_BACK = 2.1;
+
 /** 20.10절 표의 다섯 */
 export const SHOTS = Object.freeze({
   orbit(k, s, pos, look) {
@@ -74,6 +77,20 @@ export const EXTRA_SHOTS = Object.freeze({
     look.copy(s.C); look.y += 1.0;
     pos.set(s.C.x, s.C.y + Math.sin(a) * d, s.C.z + Math.cos(a) * d);
     return CAM.fovDeg;
+  },
+  /** 큰 배를 부르는 궁극기 (거북선 돌격): 소환과 발동 동작을 한 번에 잇는다. 이물 앞 옆에서 용머리와 지붕을 보다가, 배의 옆을 따라
+   *  시전자 뒤쪽으로 돌아가 비행 카메라의 자리 가까이에서 끝난다. SHOTS.dolly 는 시전자 7 m 뒤, 곧 배 속에서 시작해 배가 판자로만 보였다.
+   *  s.D = 배 가운데, s.n = 카메라가 서는 옆, s.pre = 앞 구간의 몫 */
+  ship(k, s, pos, look) {
+    const pre = s.pre, a = smooth01(Math.min(1, k / Math.max(0.05, pre))), t = smooth01((k - pre) / Math.max(0.05, 1 - pre));
+    _a.copy(s.D).addScaledVector(s.f, 9.4 - 0.9 * a).addScaledVector(s.n, 6.2); _a.y = 2.5;
+    _b.copy(s.D).addScaledVector(s.f, -4.6).addScaledVector(s.n, 8.4); _b.y = 4.6;
+    const u = t * Math.PI / 2;                                             // 배를 가로지르지 않게 옆으로 부풀려 돈다
+    pos.copy(_a).lerp(_b, t).addScaledVector(s.n, 2.6 * Math.sin(2 * u));
+    _a.copy(s.D).addScaledVector(s.f, 1.3); _a.y = 1.5;
+    _b.copy(s.C).addScaledVector(s.f, 1.2); _b.y = 1.4;
+    look.copy(_a).lerp(_b, t);
+    return 46 + 2 * t;
   },
   /** 비행 추적: 공 뒤 */
   chase(k, s, pos, look) {

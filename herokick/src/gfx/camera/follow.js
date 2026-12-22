@@ -23,6 +23,8 @@ const DEG = Math.PI / 180;
 const LIFT_HALF_LIFE = 0.25;            // 보는 점 들어 올림의 반감기 (튀는 공마다 화면이 출렁이지 않게)
 const CTRL_Y = 0.9;                     // 조종 선수는 몸통 가운데를 잰다
 const MIN_DIST = 4;
+const CROSS = BALANCE.pass.cross.zone; // 크로스를 올리는 자리
+const CORNER = BALANCE.feel.touchCorner; // 터치 단추 자리에서 비켜 서기 (balance_feel.js)
 // 공이 한 번의 update 에서 이보다 멀리 옮겨지면 순간 이동(킥오프 정렬의 placeBall · 공 떨어뜨리기)으로 보고 따라가지 않고 끊는다.
 // 진짜 공은 한 프레임에 최대 maxSpeed 60 m/s × 5틱(loop 의 maxSteps) = 5 m 를 간다. 끊지 않으면 hard 가 그 프레임에 거리를
 // 4–18 m 한꺼번에 늘렸다가(화면이 툭 물러남) 반감기로 다시 당겼다.
@@ -151,6 +153,7 @@ export function viewAim(match, alpha, opts, view, out) {
       out.z -= out.z * (gp.z || 0) * k;
     }
   }
+  if (opts.corner && !setup && caster < 0) clearCorner(match, opts, view, s, (dist + (opts.preset || 0)) * aspectFactor(opts.aspect), out, bx, by, bz, p, px, py, pz);
   const L = view.lookLift;
   out.hx = !setup && L && by > L.from ? by - L.from : 0;
   out.ly = liftY(view, out.hx);
@@ -182,6 +185,47 @@ export function viewAim(match, alpha, opts, view, out) {
   }
   out.dist = clamp(out.dist, MIN_DIST, view.distanceMax || 60);
   return out;
+}
+
+/**
+ * 터치 단추의 자리(opts.corner = { x, y }, 화면의 몫 0–1. 왼쪽 위가 0)에 공 · 조종 선수 · 크로스를 받을 우리 선수가 들어가면
+ * 보는 점을 옮겨 비켜 준다: 옆으로(점이 왼쪽으로 간다)와 앞으로(점이 위로 간다) 중 짧은 쪽. 셋 가운데 가장 많이 옮겨야 하는 것을 따른다.
+ */
+function clearCorner(match, opts, view, sign, dist, out, bx, by, bz, p, px, py, pz) {
+  const K = CORNER, S = _corner, asp = opts.aspect > 0 ? opts.aspect : WIDE_ASPECT;
+  const pitch = view.pitchDeg * DEG, yaw = sign * (view.yawDeg || 0) * DEG;
+  S.cp = Math.cos(pitch); S.sp = Math.sin(pitch); S.cy = Math.cos(yaw); S.sy = Math.sin(yaw);
+  const ty = Math.tan((view.fovDeg * DEG) / 2);
+  S.nx = ((opts.corner.x - K.padX) * 2 - 1) * ty * asp;         // 오른쪽 · 아래가 +. 거리 1 m 에서의 폭 (m)
+  S.ny = ((opts.corner.y - K.padY) * 2 - 1) * ty;
+  S.x = out.x; S.z = out.z; S.dist = dist;
+  S.side = 0; S.fwd = 0; S.big = 0;
+  cornerPoint(S, bx, by, bz);
+  if (p && Math.hypot(px - bx, pz - bz) < K.range) cornerPoint(S, px, py + K.bodyY, pz);
+  const q = match.ball.pass, r = q && q.kind === 'cross' && q.to >= 0 ? match.players[q.to] : null;
+  if (r && match.teams[r.team] && match.teams[r.team].human >= 0) {
+    cornerPoint(S, r.x, K.bodyY, r.z);
+    if (Number.isFinite(q.tx)) cornerPoint(S, q.tx, K.bodyY, q.tz);
+  }
+  // 우리가 크로스 자리에서 공을 가졌으면 받을 자리(먼 쪽 골대 앞)도 미리: 떠난 뒤에 비켜서면 찬 순간에는 받을 선수가 단추 밑이다
+  const o = match.ball.owner >= 0 ? match.players[match.ball.owner] : null, T = o ? match.teams[o.team] : null;
+  if (T && T.human >= 0 && o.x * T.dir >= CROSS.minX && Math.abs(o.z) >= CROSS.minAbsZ) cornerPoint(S, T.dir * (GOAL_X - K.farX), K.bodyY, (o.z > 0 ? -1 : 1) * K.farZ);
+  out.x += S.side * S.cy - S.fwd * S.sy;
+  out.z += S.side * S.sy + S.fwd * S.cy;
+}
+const _corner = { cp: 0, sp: 0, cy: 0, sy: 0, nx: 0, ny: 0, x: 0, z: 0, dist: 0, side: 0, fwd: 0, big: 0 };
+function cornerPoint(S, x, y, z) {
+  const dx = x - S.x, dz = z - S.z;
+  const a = dx * S.cy + dz * S.sy, b = dx * S.sy * S.sp + y * S.cp - dz * S.cy * S.sp;    // 오른쪽 · 위 (fitDistance 와 같은 축)
+  const D = dx * S.sy * S.cp - y * S.sp - dz * S.cy * S.cp + S.dist;                      // 카메라에서의 깊이
+  if (D < 1) return;
+  const side = a - S.nx * D, fwd = (-b - S.ny * D) / (S.sp + S.ny * S.cp);
+  if (side <= 0 || fwd <= 0) return;                            // 단추 자리 밖
+  const m = Math.min(side, fwd);
+  if (m <= S.big) return;
+  S.big = m;
+  S.side = side <= fwd ? Math.min(CORNER.max, side) : 0;
+  S.fwd = side <= fwd ? 0 : Math.min(CORNER.max, fwd);
 }
 
 /**

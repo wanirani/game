@@ -250,6 +250,8 @@ export function makePlayerCore() {
     //   beatenT 다툼 · 찌르기를 다시 못 하는 틱 · slideLock 슬라이딩을 다시 못 하는 틱 · slow2T/slow2 느려지는 틱과 그 배율 (drive 뒤에 곱함)
     //   beatSide 공 가진 상대의 앞에 있었는가(beat 사건) · beatCd 다음 beat 까지의 틱
     beatenT: 0, slideLock: 0, slow2T: 0, slow2: 1, beatSide: 0, beatCd: 0, protF: 0,
+    // 공을 딴 직후처럼 몸이 묶인 동안의 단추 (input.holdRequest, N1): fbN 새 요청이 들어온 틱 · rqA classic 의 맡아 둔 패스(누른 길이) · lkA · lkB 묶인 동안 누른 A · B 를 아직 누르고 있음
+    fbN: 0, rqA: 0, lkA: false, lkB: false,
   };
 }
 

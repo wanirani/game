@@ -101,6 +101,7 @@ const EVENT_SPEC = {
   ballWall: `${XYZ} nx:num nz:num speed:num+ part:e:fence|upper|roof cls:cls`,
   ballPost: `${XYZ} goal:team part:e:post|bar speed:num+ cls:cls`,
   ballBody: `victim:pid+ by:pid ${XYZ} speed:num+ block:bool cls:cls`,
+  shotThrough: `by:pid+ body:pid+ ${XYZ} speed:num+ cls:cls`,
   net: `goal:team ${XYZ} vx:num vy:num vz:num speed:num+`,
   goal: `team:team scorer:pid assist:pid own:bool special:str? score:score golden:bool period:n:1|2|3 ${XYZ} speed:num+ cls:cls replayTicks:int+`,
   // 9.4 이동
@@ -224,6 +225,7 @@ function expectedCls(ev) {
       return [...HIT_CLS];
     case 'kick': return KICK_CLS[ev.kind] || ['kick_pass', 'kick_shot', 'kick_perfect', 'volley', 'header'];
     case 'ballBody': return [ev.block === true ? 'body_block' : null];
+    case 'shotThrough': return ['body_block'];
     // FEEL F-15: 가로채기 · 발 뻗기 steal_light, 슬라이딩이 공만 따냄 tackle_clean, 나머지(몸싸움 · 어깨 · 반격 · 필살 · GK) steal
     case 'steal': return [ev.how === 'intercept' || ev.how === 'poke' ? 'steal_light' : ev.how === 'slide' ? 'tackle_clean' : 'steal'];
     case 'save': return [ev.kind === 'block' ? 'gk_block' : null];   // GK 몸막기 세이브만 cls 를 단다 (S6)

@@ -438,6 +438,9 @@ const STRANDS = {
 
 // ── 길 ───────────────────────────────────────────────────────────────────────
 
+/** 필살 하나의 번호. 없으면 NaN — 같지 않은 것으로 친다 */
+const ridOf = (sp) => (sp && sp.aux && Number.isFinite(sp.aux.rid) ? sp.aux.rid : NaN);
+
 class Path {
   constructor() {
     this.x = new Float32Array(MAXP); this.y = new Float32Array(MAXP); this.z = new Float32Array(MAXP); this.s = new Float32Array(MAXP);
@@ -479,6 +482,7 @@ export class FlightPath {
     this.headOk = false;
     this.q = 'high';
     this.lowFps = false; this.dimmed = false;
+    this.rid = NaN;                     // 마지막으로 길을 그린 필살의 번호 (ball.sp.aux.rid)
     this.ticks = 0;                     // 이번 프레임에 지난 틱 (입자 수)
     this._cam = new THREE.Vector3();
   }
@@ -490,6 +494,7 @@ export class FlightPath {
   reset() {
     for (const p of this.paths) p.clear();
     this.cur = null; this.match = null; this.last = -1; this.ticks = 0; this.headOk = false;
+    this.rid = NaN;
     this._bloom();                              // 비행 도중에 끊겨도 낮춘 번짐이 남지 않게
     this.rib.v = 0; this.rib.i = 0; this.rib.end();
   }
@@ -590,6 +595,7 @@ export class FlightPath {
   _special(ev, match, t) {
     const p = this._start('special', ev.x, ev.y, ev.z, t);
     const sp = match.ball && match.ball.sp;
+    this.rid = ridOf(sp);
     p.id = ev.id || (sp && sp.id) || null;
     p.element = ev.element || (sp && sp.element) || 'light';
     const c = specialColors(p.id, p.element);
@@ -614,9 +620,10 @@ export class FlightPath {
     this.ticks = k;
     this.now = t - 1 + (alpha > 0 ? alpha : 0);
     const b = match.ball;
-    // 다시 보기 · 실험실 · resync 뒤: 사건 없이 상태에서 잇는다
-    if (b.sp && b.sp.stage === 'fly' && b.mode === 'special' && !(this.cur && this.cur.look.special)) {
-      const a = b.sp.p0 && Number.isFinite(b.sp.p0.x) ? b.sp.p0 : b;
+    // 다시 보기 · 실험실 · resync 뒤: 사건 없이 상태에서 잇는다. 골 뒤에도 sim 은 공에 필살 상태를 남겨 두므로, 이미 그린 그 필살의 길은
+    // 다시 열지 않는다 — 쏜 자리에서 골문까지 곧은 줄이 하나 더 그어졌다. 날던 도중에 이어 받으면 지금 자리부터 (지나온 길은 모른다)
+    if (match.phase === 'play' && b.sp && b.sp.stage === 'fly' && b.mode === 'special' && !(this.cur && this.cur.look.special) && ridOf(b.sp) !== this.rid) {
+      const a = b.sp.t <= 2 && b.sp.p0 && Number.isFinite(b.sp.p0.x) ? b.sp.p0 : { x: b.px, y: b.py, z: b.pz };
       this._special({ id: b.sp.id, element: b.sp.element, x: a.x, y: a.y, z: a.z }, match, t);
     }
     const p = this.cur;

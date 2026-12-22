@@ -41,6 +41,8 @@ export const LAYERS = {
   steal: { click: ck(3200, 8, 0.75, 1.0), body: bd(120, 95, 0.62), air: tl(3400, 1400, 0.07, 0.16, { rise: 0.008, q: 1.2 }), tone: { f0: 500, f1: 1500, sec: 0.25, gain: 0.035 }, tail: tl(900, 2200, 0.3, 0.2) },
   tackle_clean: { click: ck(3000, 10, 0.8, 0.5), body: bd(100, 110, 0.56), air: tl(2600, 900, 0.12, 0.26, { rise: 0.01, q: 0.9 }), tail: tl(520, 320, 0.32, 0.4, { type: 'lowpass', q: 0.7 }) },
   block_thud: { click: ck(2200, 9, 0.6, 0.6), body: bd(110, 110, 0.58), tail: tl(500, 900, 0.32, 0.3) },
+  // 몸을 뚫고 나간 퍼펙트 슛: 가죽이 몸을 치는 묵직한 '퍽' + 아래로 꺼지는 북 + 그대로 지나가는 바람
+  shot_through: { click: ck(2300, 11, 0.8, 0.55), body: bd(58, 190, 0.66, { drop: 0.86, from: 1.35 }), sub: bd(116, 90, 0.34), air: tl(2800, 1200, 0.08, 0.26, { rise: 0.006, at: 0.012 }), tail: tl(420, 1500, 0.5, 0.34) },
   gk_block: { click: ck(2300, 10, 0.6, 0.5), body: bd(100, 120, 0.6), tail: tl(450, 800, 0.32, 0.36) },
   catch_thump: { click: ck(2600, 10, 0.65, 0.8), body: bd(110, 120, 0.55), tail: tl(600, 1000, 0.35, 0.2) },
   parry_slap: { click: ck(2100, 9, 0.85, 0.5), body: bd(100, 100, 0.5), ring: { freqs: [1500], sec: 0.05, gain: 0.12, type: 'triangle' }, tail: tl(1500, 700, 0.4, 0.22, { q: 1.1 }) },

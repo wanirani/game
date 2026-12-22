@@ -250,7 +250,7 @@ export class CutinFrame {
     // 지금 떠 있는 컷인 하나 (다시 쓴다)
     this.run = {
       on: false, v: '', id: '', by: -1, len: 0, len0: 0, k: 1, lead: 0, tail: 0, tt: 0, lastT: 0, endTick: -1, cancel: false,
-      dim: 0, shake: 0, quote: false, soft: false, flashed: false, hit: false, total: 0, outN: 0, drift: 0, dy: 0, cy: 0.5, sx: 0, sy: 0, son: false,
+      dim: 0, shake: 0, quote: false, soft: false, flashed: false, hit: false, low: false, total: 0, outN: 0, drift: 0, dy: 0, cy: 0.5, sx: 0, sy: 0, son: false,
     };
   }
 
@@ -396,7 +396,7 @@ export class CutinFrame {
     r.dim = F.dim[v] || 0;
     r.shake = (F.shakePx[v] || 0) * (this.vp.h / 720 || 1);
     r.quote = (v === 'big' || v === 'ult') && r.len >= F.quoteMin && !!L.quote;
-    r.soft = soft; r.dy = 0; r.son = false;
+    r.soft = soft; r.dy = 0; r.son = false; r.low = false;
     const fr = this.frame;
     setClass(fr, `ci-f ci-f-v-${v}` + (low ? ' ci-f-low' : '') + (soft ? ' ci-f-soft' : '') + (this.brush ? '' : ' ci-f-nobrush'));
     setVar(fr, '--ci-c1', L.c1);
@@ -429,10 +429,16 @@ export class CutinFrame {
       this._fitTitle(L.name, lk);
     } else {
       // 좁은 띠는 시전자 · 공을 가리지 않는 쪽(위 · 아래)에 둔다
+      // 터치는 늘 위다: 아래에는 스틱과 S 단추가 있고, 컷인 동안 카메라가 시전자를 화면 가운데로 옮겨 가운데도 비워 두어야 한다.
+      // 시전자가 위쪽에 있던 때에는 컷인 뒤에 흘러 나가는 시간을 줄여 중계 화면의 그를 덜 가린다. S 를 박자에 맞춰 누르는 동안(타이밍 고리)도 위에 둔다
       let y = lk.y[0];
-      if (lk.y.length > 1 && L.p) {
+      r.low = false;
+      if (lk.y.length > 1 && L.p && !this._promptOn(match)) {
         const s = this._toScreen(L.p.x, 1.0, L.p.z);
-        if (s && s.on && this.vp.h > 0 && s.y / this.vp.h < 0.42) y = lk.y[1];
+        if (s && s.on && this.vp.h > 0 && s.y / this.vp.h < 0.42) {
+          if (this._touchPad()) { if (v === 'band') { r.tail = F.flow.minTail; r.total = r.len + r.tail; } }
+          else { y = lk.y[1]; r.low = true; }
+        }
       }
       S[0].fill(L, { i: 0, flip, y, h: lk.h[0], tilt, lk, rec: this._art(L, false, flip), ghost, tag: L.kindText, quote: r.quote });
       setClass(S[1].root, 'ci-f-slot ci-off');
@@ -445,6 +451,15 @@ export class CutinFrame {
     else if (v === 'ult') this._flash('#FFFFFF', F.flash.ult, 5);
     this._pose(0, match);
   }
+
+  /** 사람 팀의 타이밍 고리가 떠 있는가 */
+  _promptOn(match) {
+    const pr = match && match.prompt, T = pr && match.teams ? match.teams[pr.team] : null;
+    return !!(T && T.human >= 0 && !(pr.pressed >= 0));
+  }
+
+  /** 터치 패드가 화면에 있는가 */
+  _touchPad() { const T = this.ui && this.ui.touch; return !!(T && T.visible); }
 
   _flash(color, alpha, frames) {
     const fx = this.ctx.fx;
@@ -526,6 +541,7 @@ export class CutinFrame {
         }
         tt = r.len + ((match.tick | 0) - r.endTick) + alpha;
       }
+      if (r.low && !active && !r.cancel && this._promptOn(match)) { r.cancel = true; r.len = Math.max(1, tt); r.endTick = match.tick | 0; }     // 흘러 나가던 아래 띠: 누를 때가 오면 바로 비킨다
       if (tt < r.tt) tt = r.tt;
       r.tt = tt;
       if (tt >= r.len + (r.cancel ? 4 : r.tail)) this._off(match);

@@ -34,19 +34,22 @@ export const GOAL_FNS = Object.freeze({
     const bz = Math.max(-gw, Math.min(gw, s.ball.z || 0));
     // 공의 반대쪽 구석이라 들어오는 공이 화면 안에 남는다. camera.js 가 선수가 붙은 쪽을 피해 cornerZ 를 정해 준다
     const corner = Number.isFinite(s.cornerZ) ? s.cornerZ : -(Math.sign(bz) || 1) * gw * 0.45;
-    // 낮게 (무릎 높이): 공과 그물 뒤로 경기장과 넣은 선수가 보인다 — 높이 두면 바닥만 내려다본다
+    // 가슴 높이: 무릎 높이(0.8 m)에서는 높이 든 공을 올려다보다가 하늘만 찍혔다. 더 높이면 바닥만 내려다본다
     pos.set(side * (F.halfLength + G.depth - 0.3), GSEQ.netCamHeight ?? 0.8, corner);
     _a.set(side * (F.halfLength - 3.2), 1.0, bz * 0.6);                              // 골문 앞 (넣은 선수 쪽)
     // 공이 카메라 곁을 스쳐 지나가도 고개가 홱 돌지 않게: 공이 카메라에서 이만큼은 떨어져 있다고 보고 본다
     const dx = s.ball.x - pos.x, dz = s.ball.z - pos.z, d = Math.hypot(dx, dz);
     const kk = d < 1.1 ? 1.1 / Math.max(0.05, d) : 1;
     _b.set(pos.x + dx * kk, Math.max(0.25, Math.min(G.height, s.ball.y || 0.5)), pos.z + dz * kk);
-    look.copy(_a).lerp(_b, 0.45 + 0.4 * smooth01(k * 2.5));
+    const L = GSEQ.netCamLook || [0.45, 0.85];
+    look.copy(_a).lerp(_b, L[0] + (L[1] - L[0]) * smooth01(k * 2.5));
+    look.y = Math.min(look.y, GSEQ.netCamLookMax ?? 9);
     return GSEQ.netCamFov ?? 52;
   },
   /** 넣은 선수의 마무리 (F-11 — 축하 앞 20f): 앞 옆 중간 거리에서 온몸을 잡고 다가간다. s = { C, f(앞), l(옆) } */
   goalFollow(k, s, pos, look) {
     const g = GSEQ;
+    onScorer(s);
     const d0 = g.followDist ?? 6.2, d1 = (g.celebDist ?? 3.5) + 0.9;
     const d = d0 + (d1 - d0) * smooth01(k);
     pos.copy(s.C).addScaledVector(s.f, d).addScaledVector(s.l, 1.3);
@@ -57,6 +60,7 @@ export const GOAL_FNS = Object.freeze({
   /** 골 축하 (F-12 ③): 넣은 선수 정면 가까이 — 거리 3.5 m · 높이 1.4 m · FOV 35°. 천천히 옆으로 돌며 다가간다 */
   goalCeleb(k, s, pos, look) {
     const g = GSEQ;
+    onScorer(s);
     const d1 = g.celebDist ?? 3.5;
     const d = d1 + 0.9 * (1 - smooth01(k * 4));
     const a = (g.celebArcDeg ?? 14) * DEG * (k - 0.2);
@@ -88,7 +92,8 @@ export function onGoal(cam, ev, match, H) {
     return;
   }
   const front = frontAngle(match, sc, ev.scorer, p.yaw || 0, H);
-  const cs = { C: sc, f: new THREE.Vector3(Math.sin(front), 0, Math.cos(front)), l: new THREE.Vector3() };
+  cam.celebYaw = front;                                // 축하 카메라가 서는 쪽 — 뛰어오는 동료의 자리(replay.js)가 읽는다
+  const cs = { C: sc, who: p, f: new THREE.Vector3(Math.sin(front), 0, Math.cos(front)), l: new THREE.Vector3() };
   cs.l.set(cs.f.z, 0, -cs.f.x);
   const followTicks = GSEQ.followTicks ?? 20;
   cam._queueShot('goalFollow', GOAL_FNS.goalFollow, cs, followTicks * TICK, { blend: 0, until: (m) => !m || m.phase !== 'goal' || m.phaseTick >= GOAL_NET_TICKS + followTicks });
@@ -126,6 +131,9 @@ function goalFreezePose(cam, ev, match) {
   if (up > 0) focus.set(focus.x - (dir.x * dir.y / flat) * up, focus.y + flat * up, focus.z - (dir.z * dir.y / flat) * up);
   return { pos: focus.clone().addScaledVector(dir, -dist), look: focus, fov };
 }
+
+/** 넣은 선수가 골 뒤에도 몇 걸음 더 달린다 → 축하 카메라는 골이 난 자리가 아니라 지금의 그를 찍는다 */
+function onScorer(s) { if (s.who) { s.C.x = s.who.x; s.C.z = s.who.z; } }
 
 /** 순수 함수: 넣은 선수의 정면(yaw)을 기본으로, 축하 카메라 자리를 막는 선수가 가장 적은 각. 골문 안 · 경기장 밖으로는 서지 않는다 */
 function frontAngle(match, sc, scorer, yaw, H) {
