@@ -156,7 +156,7 @@ function setHadBall(match, team) {
  * how: 'trap'|'steal'|'intercept'|'loose'|'kickoff'|'gk'|'special'|'drop'.  stealHow: steal 사건의 how.
  * 공은 그 자리에 둔다(순간이동 없음): 속도만 선수 속도로 맞추고, 발 앞으로 가져오는 것은 드리블의 첫 터치가 한다 (3.5 · 3.6절).
  */
-export function ballGive(match, p, how, stealHow) {
+export function ballGive(match, p, how, stealHow, deliberate) {
   const b = match.ball;
   const core = match.core;
   const prevPlayer = core.lastOwner;
@@ -180,7 +180,9 @@ export function ballGive(match, p, how, stealHow) {
   if (how === 'steal' || stealHow) {
     const victim = from >= 0 ? from : (prevTeam >= 0 && prevTeam !== p.team ? prevPlayer : -1);
     const sHow = stealHow || 'poke';
-    emit(match, 'steal', { by: p.id, from: victim, how: sHow, x: b.x, y: b.y, z: b.z, cls: stealCls(sHow) });
+    const ev = { by: p.id, from: victim, how: sHow, x: b.x, y: b.y, z: b.z, cls: stealCls(sHow) };
+    if (deliberate !== undefined) ev.deliberate = deliberate;          // 태클로 따낸 공: 사람이 단추를 눌렀는가 (PLAY3 4.2)
+    emit(match, 'steal', ev);
     applyFeel(match, stealCls(sHow), { attacker: p.id, victim, ball: true });
     match.teams[p.team].stats.steals += 1;
     p.rec.steals += 1;

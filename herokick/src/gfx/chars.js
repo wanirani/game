@@ -13,6 +13,7 @@ import { buildPlaceholder, plateLetter, preloadPlateFont, clarifyKits } from './
 import { liftOf, GUARD_ANIM } from './chars/animmap.js';
 import { Markers } from './chars/markers.js';
 import { BallView } from './chars/ball.js';
+import { BALL_LOOK } from './flightlook.js';
 
 const HERO_H = 1.8;
 const ALIGN_MAX = 0.6;                 // 14.5절: 공에 발을 맞추는 이동의 한도 (m)
@@ -30,6 +31,10 @@ const WALK_SPEED = 1.5;                // 시간 정지의 걷기 (m/s, 그림 �
 // 중계 카메라는 언제나 이보다 멀다. 샷의 주인공은 2.3 m 넘게 떨어져 있다 (20.10절 low 2.7 m · dolly 3 m).
 const CAM_NEAR = 1.8;
 const CAM_NEAR_TOP = 0.5;              // 카메라가 키 + 이만큼보다 높으면 내려다보는 샷이라 가리지 않는다
+// 낮은 fps 의 판정: 지난 프레임들의 평균(1/8 씩 따라감)이 lowFpsAt 아래로 내려가면 켜고, 이만큼 넘어서야 끈다 (경계에서 껐다 켰다 하지 않게)
+const FPS_OFF = 40;
+/** 크로스가 끝나는 사건 (낙하지점 고리를 거둔다) */
+const CROSS_END = Object.freeze({ kick: 1, trap: 1, possession: 1, catch: 1, parry: 1, goal: 1, ballBounce: 1, ballBody: 1, ballWall: 1, phase: 1 });
 const DEFAULT_KITS = [
   { primary: '#2F6FD6', secondary: '#F2F2F2', accent: '#FFD23F' },
   { primary: '#D63A2F', secondary: '#20242C', accent: '#F2F2F2' },
@@ -102,6 +107,8 @@ export class Chars {
     this._e = new THREE.Euler();
     this._pos = (id) => { const a = this.actors[id]; return a ? a.root.position : this._v3.set(0, 0, 0); };
     this._top = (id) => { const a = this.actors[id]; return a ? a.topY : HERO_H + 0.25; };
+    this.path = null;                  // 공이 간 길 (fx/flightpath.js — 경기 그림에서만 읽는다)
+    this._dtAvg = 1 / 60;
     this._special = (id) => { try { return id ? this.ctx.data.getSpecial(id) : null; } catch { return null; } };
   }
 
@@ -148,6 +155,26 @@ export class Chars {
     return this.moPromise;
   }
 
+  /** 공이 간 길(꼬리 · 지나간 줄 · 원소 자국)은 경기 그림에서만 — 늦게 읽는다. 실패하면 길 없이 (경고 한 번) */
+  _loadPath() {
+    if (!this.pathPromise) {
+      this.pathPromise = import('./fx/flightpath.js').then(
+        (m) => { this.path = new m.FlightPath(this.ctx); this.markers.setCross(new m.CrossMark()); this._pathOn(); },
+        (e) => { this.warn('flight paths unavailable (' + (e && e.message ? e.message : e) + ')'); },
+      );
+    }
+    return this.pathPromise;
+  }
+
+  /** 길을 장면에 붙인다 (경기 중에만) */
+  _pathOn() {
+    const g = this.ctx.stage && this.ctx.stage.groups;
+    if (!this.path || !this.match || !g) return;
+    this.path.attach(g.fx || g.chars);
+    this.path.setQuality(this.ctx.quality || {});
+    this.path.reset();
+  }
+
   /** 배우의 애니메이터에 동작 층을 붙인다 (이미 있으면 그대로) */
   _motion(actor) {
     const an = actor && actor.animator;
@@ -177,7 +204,7 @@ export class Chars {
       const elements = new Set();
       for (const s of (info && info.specials) || []) if (s && s.element && (s.kind === 'shot' || s.kind === 'ultimate' || !s.kind)) elements.add(s.element);
       this.ballView.pitch = (info && info.pitch) || null;
-      const ballP = this.ballView.load([...elements]);
+      const ballP = Promise.all([this.ballView.load([...elements]), this._loadPath()]);
       for (const e of this.pool) e.busy = false;
       this.prepared = await Promise.all(ids.map((id, i) => this._acquire(heroes[i] || { id }, kits[i < 5 ? 0 : 1], i % 5 === 0 ? 'GK' : 'FIELD', i)));
       await ballP;
@@ -281,10 +308,16 @@ export class Chars {
     this.ballSnap.has = false;
     this.ballSnap.off.set(0, 0, 0);
     this.resyncNext = true;
+    this.ballView.reset();
+    this._loadPath();
+    this._pathOn();
   }
 
   resync(match) {
     this.match = match;
+    if (this.path) this.path.reset();
+    this.ballView.reset();
+    if (this.markers.cross) this.markers.cross.clear();
     this.cines.clear();
     for (const a of this.actors) { a.animator.reset(); clearAlign(a.animator.align); }
     this.ballSnap.resync = true;
@@ -293,6 +326,8 @@ export class Chars {
 
   onEvent(ev, match) {
     if (!ev || !this.actors.length) return;
+    if (this.path) this.path.onEvent(ev, match);
+    if (CROSS_END[ev.type]) this.markers.crossStop();
     switch (ev.type) {
       case 'kick': this.ballView.hitSquash('kick', ev); break;
       case 'ballBounce': this.ballView.hitSquash('bounce', ev); break;
@@ -300,6 +335,7 @@ export class Chars {
       case 'trap': this.ballView.spinSnap(); if (ev.kind === 'chest' && this.actors[ev.by]) this.actors[ev.by].animator.chestTrap(); break;
       case 'switchPlayer': if (ev.to != null && ev.to >= 0) this.markers.showName(ev.to, match); break;
       case 'gauge': if (ev.bar && !ev.spent && ev.player != null) this.markers.gaugeFlash(ev.player); break;
+      case 'crossAim': this.markers.crossAim(ev, match); this.ballView.noLanding = true; break;
       case 'special': this._onSpecial(ev, match); break;
       case 'clash': this._onClash(ev, match); break;
       default: break;
@@ -402,7 +438,11 @@ export class Chars {
       const a = this.actors[p.id];
       if (a) this._syncActor(a, p, match, f, alpha, B, resync);
     }
+    if (f.rawDt > 0 || f.dt > 0) this._dtAvg += ((f.rawDt > 0 ? f.rawDt : f.dt) - this._dtAvg) / 8;
+    const fps = 1 / Math.max(1e-3, this._dtAvg);
+    this.ballView.low = this.ballView.low ? fps < FPS_OFF : fps <= BALL_LOOK.lowFpsAt;
     this._syncBall(match, f, B);
+    if (this.path) this.path.sync(match, alpha, this.ball.position);
     this.markers.sync(match, f, this._pos, this._top);
   }
 
@@ -593,7 +633,8 @@ export class Chars {
     const element = b.mode === 'special' && b.sp ? b.sp.element : null;
     let elementColor = null;
     if (element) { const info = BALANCE.fx.elements[element]; elementColor = info ? info.glow || info.primary : null; }
-    this.ballView.sync(pos, b, element, frame, { elementColor, gravity: this.gravity, visible: match.phase !== 'ended' });
+    const pitch = this.info && this.info.pitch;
+    this.ballView.sync(pos, b, element, frame, { elementColor, gravity: this.gravity, airDrag: pitch ? pitch.airDrag : undefined, phys: match.core ? match.core.ballPhys : null, visible: match.phase !== 'ended' });
     this.ball.updateMatrixWorld(true);
   }
 
@@ -603,11 +644,18 @@ export class Chars {
     for (const a of this.actors) a.stepFlash();
     this.markers.update(d);
     this.ballView.update(d);
+    // 카메라는 sync 에서 자리를 잡았다 (모듈 차례: sync 모두 → update 모두) — 공의 크기와 띠는 그 뒤에 맞춘다
+    const st = this.ctx.stage, cam = st && st.camera, H = st && st.size ? st.size.h : 720;
+    if (cam && this.match) {
+      this.ballView.fit(cam, H, d);
+      if (this.path) this.path.update(cam, H, this.ballView.low);
+    }
     for (const a of this.free) if (!a.manual) a.update(d);
   }
 
   end() {
     this.markers.end();
+    if (this.path) this.path.reset();
     for (const a of this.actors) {
       a.animator.clearCine();
       if (a.root.parent) a.root.parent.remove(a.root);
@@ -631,12 +679,14 @@ export class Chars {
     this.free.clear();
     this.markers.dispose();
     this.ballView.dispose();
+    if (this.path) { this.path.dispose(); this.path = null; this.pathPromise = null; }
   }
 
   setQuality(q) {
     for (const e of this.pool) { e.actor.setQuality(q); if (e.actor.animator.mo) e.actor.animator.mo.setQuality(q); }
     for (const a of this.free) { a.setQuality(q); if (a.animator.mo) a.animator.mo.setQuality(q); }
     this.ballView.setQuality(q);
+    if (this.path) this.path.setQuality(q);
   }
 
   resize() {}

@@ -5,23 +5,24 @@
 //   special{cutin}   → approach (시전자에게 다가감, 컷인 길이)
 //   special{windup}  → 슛 · 궁극기: ev.camera 의 샷 (T = ev.ticks / ev.slow 실제 틱). 궁극기는 앞 ultPre 몫 동안 소환물을 보는 dolly
 //                      돌파 · 수비: 당긴 중계 (12.5절) · 세이브: 샷 이름만 기억해 두고 격돌에서 쓴다
-//   special{release} → 그 자세로 6프레임 멈춤 → 비행이 chaseMinFlightTicks 이상 남았으면 공 뒤 추적
-//   clash{start}     → 세이브 샷(앞 40%, 골키퍼 = C) → gkClash (골키퍼와 공을 한 화면에, 옆에서 기울여). 빠른 격돌은 gkClash 만
+//   special{release} → 그 자세로 4프레임 → 6프레임에 비행 카메라로(발사 정지 10틱 안) → 격돌까지 그대로 (PLAY3 2.7 — 공 뒤 추적은 없앴다)
+//   clash{start}     → 비행 카메라에서는 6프레임에 섞어 세이브 샷(앞 40%, 골키퍼 = C) → gkClash (골키퍼와 공을 한 화면에, 옆에서 기울여). 빠른 격돌은 gkClash 만
 //   clash{result}    → returnTicks(20틱)에 걸쳐 중계로 (GDD 12.2)
 // 장면 값 s = { C, f, l, Pc, advance, ball, G } — Pc 는 14.5절의 차는 점(BALANCE.special.choreo 의 at · advance)이다.
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 import { SHOTS, EXTRA_SHOTS } from './shots.js';
+import { FLIGHT_CAM, flightPose } from '../flightlook.js';
 
 const CAM = BALANCE.camera;
 const CHOREO = (BALANCE.special && BALANCE.special.choreo) || { ultPre: 48, launch: {} };
 const TICK = 1 / 60;
 const BLEND_IN = CAM.special.dollyTicks * TICK;
-const RELEASE_HOLD = 6 * TICK;
 const APPROACH_HOLD = 0.3;              // 컷인이 끝나고 windup 사건이 올 때까지 (중계로 한 프레임 튀지 않게)
 const QUICK_CLASH = (BALANCE.special && BALANCE.special.clash && BALANCE.special.clash.quickTicks) || 20;
 const SAVE_SHARE = 0.4;                 // 격돌 정지에서 세이브 샷이 차지하는 앞 몫 (20.10절)
+const RELEASE_HOLD = 6 * TICK;
 const DUTCH = (CAM.clash.dutchDeg * Math.PI) / 180;
 const CLASH_RETURN = (CAM.special.returnTicks || 20) * TICK;   // 격돌 결과 → 중계 (GDD 12.2)
 const PULLED_TAIL = 0.4;                // 돌파 · 수비의 당긴 중계를 준비 동작 뒤로 더 끄는 초
@@ -30,6 +31,7 @@ const GOAL_LINE = BALANCE.field.halfLength;
 const LINE_MARGIN = 0.3;                // 카메라가 골라인에서 경기장 쪽으로 이만큼은 떨어져 있게
 const _probePos = new THREE.Vector3();
 const _probeLook = new THREE.Vector3();
+const _fp = { px: 0, py: 0, pz: 0, lx: 0, ly: 0, lz: 0 };
 const _isBehindLine = (shot, s, k) => { shot(k, s, _probePos, _probeLook); return Math.abs(_probePos.x) > GOAL_LINE - LINE_MARGIN; };
 
 /** 세이브 샷의 장면 값 sv 를 고쳐, 샷의 카메라가 골라인 뒤(그물 안 · 골문 뒤)로 가지 않게 한다.
@@ -76,7 +78,7 @@ export class SpecialDirector {
     this.saveCam = new Map();             // gk id → 세이브의 camera
   }
 
-  reset() { this.saveCam.clear(); }
+  reset() { this.saveCam.clear(); this.flight = null; }
 
   _pos(match, id, out) {
     const p = match && match.players && match.players[id];
@@ -98,6 +100,24 @@ export class SpecialDirector {
     return { C, f, l, Pc, advance: L ? L.advance || 0 : 2, ball: new THREE.Vector3(), G: null };
   }
 
+  /** 비행 카메라의 장면 값: 공이 떠난 점에서 한 번 정한다. 골문이 너무 가까우면(minDist) null — 있던 자세로 격돌까지 간다 */
+  flightScene(match, by, x, z) {
+    const p = match && match.players && match.players[by];
+    const goalX = (p && match.teams && match.teams[p.team] ? match.teams[p.team].dir : 1) * GOAL_LINE;
+    if (Math.abs(goalX - x) < FLIGHT_CAM.minDist) return null;
+    const o = flightPose(x, z, goalX, _fp);
+    return { pos: new THREE.Vector3(o.px, o.py, o.pz), look: new THREE.Vector3(o.lx, o.ly, o.lz), lift: 0, gone: 0, goalX };
+  }
+
+  /** 날아가는 동안 골키퍼(수비)의 컷인이 화면을 가져갔다 → 컷인이 끝나면 같은 비행 카메라로 바로 돌아온다 */
+  resumeFlight(match) {
+    const cam = this.cam, sp = match.ball && match.ball.sp, fs = this.flight;
+    if (!fs || !sp || sp.stage !== 'fly' || cam.shot === 'flight' || Math.abs(fs.goalX - match.ball.x) < FLIGHT_CAM.resume) return false;
+    fs.gone = 0;
+    cam._start('flight', EXTRA_SHOTS.flight, fs, 1, { by: sp.by, blend: 0, endless: true });
+    return true;
+  }
+
   onSpecial(ev, match) {
     const cam = this.cam;
     const by = ev.by;
@@ -111,12 +131,13 @@ export class SpecialDirector {
     }
     if (ev.phase === 'windup') {
       const realSec = ((ev.ticks || 30) / Math.max(0.05, ev.slow || 1)) * TICK;
+      if (ev.kind === 'defense' && this.resumeFlight(match)) return;
       if (ev.kind === 'dribble' || ev.kind === 'defense') {
         cam._pulled = { caster: by, left: realSec + PULLED_TAIL };
         cam._return(BLEND_IN);
         return;
       }
-      if (ev.kind === 'save') { this.saveCam.set(by, SHOTS[ev.camera] ? ev.camera : 'side'); return; }
+      if (ev.kind === 'save') { this.saveCam.set(by, SHOTS[ev.camera] ? ev.camera : 'side'); this.resumeFlight(match); return; }
       const s = this.scene(match, by, ev.tx, ev.tz, ev.launch);
       const name = SHOTS[ev.camera] ? ev.camera : 'dolly';
       const pre = ev.ultimate ? ultPreShare(match, by, ev.launch) : 0;
@@ -134,18 +155,26 @@ export class SpecialDirector {
       // 세이브의 release 는 진짜 시뮬레이션에서 clash{start} 와 같은 틱에 온다 — 여기서 멈춤을 걸면 onClash 가 건 세이브 샷 ·
       // gkClash 줄이 지워지고 격돌 내내 중계로 돌아가 버렸다. 세이브는 격돌 샷이 카메라를 가진다 (20.9절: 세이브의 임팩트는 clash 결과)
       if (ev.kind === 'save') return;
-      if (!cam._cur || cam._cur.by !== by) return;
+      if (cam._cur && cam._cur.by !== by) return;
       const sp = match.ball && match.ball.sp;
-      const left = sp ? (sp.stage === 'launch' ? Infinity : (sp.dur || 0) - (sp.t || 0)) : 0;
-      cam._hold(RELEASE_HOLD);
+      if (!sp || sp.by !== by) {                              // 돌파 · 수비: 그 자세로 잠깐 멈췄다가 중계로
+        if (cam._cur) { cam._hold(RELEASE_HOLD); cam._queue.length = 0; }
+        return;
+      }
+      const at = sp.p0 && Number.isFinite(sp.p0.x) ? sp.p0 : ev;
+      const fs = this.flight = this.flightScene(match, by, at.x, at.z);
+      if (cam._cur) cam._hold(FLIGHT_CAM.hold * TICK);
       cam._queue.length = 0;
-      if (left >= CAM.special.chaseMinFlightTicks) cam._queue.push({ name: 'chase', chase: true, by });
+      if (!fs) return;
+      const opts = { by, blend: FLIGHT_CAM.blendIn * TICK, endless: true };
+      if (cam._cur) cam._queueShot('flight', EXTRA_SHOTS.flight, fs, 1, opts);
+      else cam._start('flight', EXTRA_SHOTS.flight, fs, 1, opts);
       return;
     }
     if (ev.phase === 'end') {
       if (cam._pulled && cam._pulled.caster === by) cam._pulled = null;
       const cur = cam._cur;
-      if (cur && cur.by === by && cur.name !== 'goalNet' && cur.name !== 'goalOrbit' && cur.name !== 'gkClash') cam._return();
+      if (cur && cur.by === by && cur.name !== 'goalNet' && cur.name !== 'goalOrbit' && cur.name !== 'gkClash' && cur.name !== 'flight') cam._return();   // 비행은 camera.js 가 조금 더 보여 주고 돌아온다
     }
   }
 
@@ -176,14 +205,15 @@ export class SpecialDirector {
       const side = this.clashScene(match, ev);
       const saveCam = this.saveCam.get(ev.gk);
       const quick = !ev.struggle && (ev.len || 0) <= QUICK_CLASH;
+      const blend = cam.shot === 'flight' ? FLIGHT_CAM.blendOut * TICK : BLEND_IN;
       if (saveCam && SHOTS[saveCam] && !quick) {
         const sv = { C: side.G.clone(), f: side.f.clone(), l: side.l.clone(), Pc: side.Pc.clone(), advance: 0, ball: side.ball.clone(), G: side.G };
         const shot = saveCam === 'low' ? EXTRA_SHOTS.saveLow : SHOTS[saveCam];   // low 는 골키퍼용 자세로 (하늘이 아니라 골키퍼와 공)
         fieldSide(shot, sv);
-        cam._start(saveCam, shot, sv, len * SAVE_SHARE, { by: ev.gk });
+        cam._start(saveCam, shot, sv, len * SAVE_SHARE, { by: ev.gk, blend });
         cam._queueShot('gkClash', EXTRA_SHOTS.gkClash, side, len * (1 - SAVE_SHARE), { by: ev.gk, roll: DUTCH, blend: 0.15, hold: 0.25 });
       } else {
-        cam._start('gkClash', EXTRA_SHOTS.gkClash, side, len, { by: ev.gk, roll: DUTCH, hold: 0.25 });
+        cam._start('gkClash', EXTRA_SHOTS.gkClash, side, len, { by: ev.gk, roll: DUTCH, blend, hold: 0.25 });
       }
       this.saveCam.delete(ev.gk);
       return;

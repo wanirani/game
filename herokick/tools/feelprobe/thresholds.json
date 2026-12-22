@@ -109,15 +109,15 @@
       "result_flow": { "recipe": null, "views": ["diagonal"] }
     },
     "recipes": {
-      "_doc": "1.3절(정지 stop G=전역 · L=국소, f · 흔들림 shake [px, 초] · 줌 zoom ° · 킥 kick px · 섬광 flash [대상, 세기, f]) + 1.4절(관중 crowd · 글자 text · 진동 rumble ms). tier 로 소리 층 수(B 이상 3층)와 R4 크기를 정한다.",
+      "_doc": "슛의 정지(half 2 · full 3 · over 3 · perfect 5 · volley 4)는 PLAY3_SPEC 2.6 이 줄인 값이다. 1.3절(정지 stop G=전역 · L=국소, f · 흔들림 shake [px, 초] · 줌 zoom ° · 킥 kick px · 섬광 flash [대상, 세기, f]) + 1.4절(관중 crowd · 글자 text · 진동 rumble ms). tier 로 소리 층 수(B 이상 3층)와 R4 크기를 정한다.",
       "kick_pass": { "tier": "C", "stop": ["L", 1], "shake": [0, 0], "zoom": 0, "kick": 0, "flash": null, "crowd": null, "text": null, "rumble": 8, "layers": 2 },
       "kick_clear": { "tier": "C", "stop": ["L", 2], "shake": [2, 0.1], "zoom": 0, "kick": 0, "flash": null, "crowd": null, "text": null, "rumble": 15, "layers": 3 },
       "kick_shot_tap": { "tier": "C", "stop": ["L", 2], "shake": [3, 0.12], "zoom": 0, "kick": 0, "flash": ["ball", 0.8, 2], "crowd": null, "text": null, "rumble": 20, "layers": 3 },
-      "kick_shot_half": { "tier": "B", "stop": ["G", 3], "shake": [6, 0.18], "zoom": -1, "kick": 2, "flash": ["ball", 1, 3], "crowd": "기대 웅성", "text": null, "rumble": 28, "layers": 3 },
-      "kick_shot_full": { "tier": "B", "stop": ["G", 5], "shake": [11, 0.22], "zoom": -2.5, "kick": 3, "flash": ["ball", 1, 3], "crowd": "유효면 오", "text": null, "rumble": 40, "layers": 3 },
-      "kick_shot_over": { "tier": "B", "stop": ["G", 4], "shake": [9, 0.2], "zoom": -1.5, "kick": 2, "flash": ["ball-red", 1, 3], "crowd": "빗나가면 아~", "text": null, "rumble": 35, "layers": 3 },
-      "kick_perfect": { "tier": "A", "stop": ["G", 8], "shake": [16, 0.3], "zoom": -4, "kick": 4, "flash": ["screen", 0.15, 3], "crowd": "오! 즉시", "text": "뻥! + 퍼펙트 임팩트!", "rumble": 60, "layers": 3 },
-      "volley": { "tier": "B", "stop": ["G", 6], "shake": [10, 0.22], "zoom": -3, "kick": 3, "flash": ["ball", 1, 3], "crowd": "오", "text": "유효면 발리!", "rumble": 45, "layers": 3 },
+      "kick_shot_half": { "tier": "B", "stop": ["G", 2], "shake": [6, 0.18], "zoom": -1, "kick": 2, "flash": ["ball", 1, 3], "crowd": "기대 웅성", "text": null, "rumble": 28, "layers": 3 },
+      "kick_shot_full": { "tier": "B", "stop": ["G", 3], "shake": [11, 0.22], "zoom": -2.5, "kick": 3, "flash": ["ball", 1, 3], "crowd": "유효면 오", "text": null, "rumble": 40, "layers": 3 },
+      "kick_shot_over": { "tier": "B", "stop": ["G", 3], "shake": [9, 0.2], "zoom": -1.5, "kick": 2, "flash": ["ball-red", 1, 3], "crowd": "빗나가면 아~", "text": null, "rumble": 35, "layers": 3 },
+      "kick_perfect": { "tier": "A", "stop": ["G", 5], "shake": [16, 0.3], "zoom": -4, "kick": 4, "flash": ["screen", 0.15, 3], "crowd": "오! 즉시", "text": "뻥! + 퍼펙트 임팩트!", "rumble": 60, "layers": 3 },
+      "volley": { "tier": "B", "stop": ["G", 4], "shake": [10, 0.22], "zoom": -3, "kick": 3, "flash": ["ball", 1, 3], "crowd": "오", "text": "유효면 발리!", "rumble": 45, "layers": 3 },
       "overhead": { "tier": "A", "stop": ["G", 8], "slow": [0.35, 18], "shake": [14, 0.3], "zoom": -4, "kick": 4, "flash": ["screen", 0.12, 3], "crowd": "함성 상승 → 오!", "text": "오버헤드!", "rumble": 60, "layers": 3 },
       "header": { "tier": "C", "stop": ["L", 3], "shake": [3, 0.12], "zoom": 0, "kick": 0, "flash": ["ball", 1, 2], "crowd": null, "text": null, "rumble": 20, "layers": 1 },
       "header_shot": { "tier": "B", "stop": ["G", 4], "shake": [8, 0.2], "zoom": -2, "kick": 2, "flash": ["ball", 1, 3], "crowd": "오", "text": "유효면 헤딩!", "rumble": 35, "layers": 3 },
@@ -149,5 +149,21 @@
     "A3": { "ref": "4.4", "label": "빠진 소리 0", "pass": [null, 0],
       "events": ["net", "gkDive", "getup", "shotCharged", "curve", "loose", "touch", "edge", "nearMiss", "passAim", "oneTwo", "beat", "save{smother}", "shot{style:'chip'}"],
       "newCls": ["kick_clear", "overhead", "header_shot", "steal_light", "tackle_clean", "gk_block", "near_miss"] }
+  },
+  "flight": {
+    "_doc": "PLAY3_SPEC 3.2 — 날아가는 공이 화면에서 읽히는가 (tools/feelprobe/flight.mjs). 1280x720, 60 fps 의 px 와 실제 틱",
+    "F5": { "ref": "PLAY3 3.2", "label": "필살 비행의 화면 빠르기 가운데 값", "unit": "px/f", "pass": [null, 10] },
+    "F6": { "ref": "PLAY3 3.2", "label": "골문 전체가 화면 안인 필살 비행 틱", "unit": "ratio", "pass": [0.95, null] },
+    "F7": { "ref": "PLAY3 3.2", "label": "필살 비행 중 카메라 바뀜 (가장 많은 것)", "unit": "count", "pass": [null, 0] },
+    "F8_sp": { "ref": "PLAY3 3.2", "label": "필살 비행의 공 지름 가운데 값", "unit": "px", "pass": [16, null] },
+    "F8_min": { "ref": "PLAY3 3.2", "label": "필살 비행의 공 지름 최솟값", "unit": "px", "pass": [12, null] },
+    "F8_fast": { "ref": "PLAY3 3.2", "label": "20 m/s 이상인 공의 지름 가운데 값", "unit": "px", "pass": [13, null] },
+    "F8_play": { "ref": "PLAY3 3.2", "label": "평소 공의 지름 가운데 값", "unit": "px", "pass": [10, null] },
+    "F9": { "ref": "PLAY3 3.2", "label": "발사 뒤 공이 효과에 가려진 틱", "unit": "f", "pass": [null, 4] },
+    "F10": { "ref": "PLAY3 3.2", "label": "결과 뒤 지나간 길이 남는 틱: 필살 (가장 짧은 것)", "unit": "f", "pass": [60, null] },
+    "F11": { "ref": "PLAY3 3.2", "label": "16 m 퍼펙트의 화면 빠르기 가운데 값", "unit": "px/f", "pass": [null, 12] },
+    "F15_ball": { "ref": "PLAY3 3.2", "label": "보통 슛 25 · 50 · 75% 지점의 공 지름", "unit": "px", "pass": [13, null] },
+    "F15_trail": { "ref": "PLAY3 3.2", "label": "보통 슛 25 · 50 · 75% 지점의 꼬리 폭", "unit": "px", "pass": [5, null] },
+    "F15_path": { "ref": "PLAY3 3.2", "label": "보통 슛의 결과 뒤 지나간 길이 남는 틱", "unit": "f", "pass": [45, null] }
   }
 }

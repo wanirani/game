@@ -3,6 +3,8 @@
 //   node tools/feelprobe.mjs sim     [--matches 24] [--seed 1] [--half 120] [--cutin full] [--diff normal] [--jobs 4]
 //   node tools/feelprobe.mjs browser [--cases shot_perfect,gk_catch,...] [--views diagonal,broadcast,close] [--port 8799] [--shots 0] [--bot 0]
 //   node tools/feelprobe.mjs audio
+//   node tools/feelprobe.mjs flight  (= --only flight) [--slow auto|dev|off] [--part special,shot,play] [--ids a,b] [--seeds 3] [--shot-seeds 5] [--root 다른 트리] [--size 1000x609] [--f9 1]
+//                                     날아가는 공이 화면에서 읽히는가 (PLAY3_SPEC 3.2 F5–F11 · F15 — 진짜 카메라로 투영, 브라우저 없음. F9 만 그림에서 잰다)
 //   node tools/feelprobe.mjs all     [--out .work/feelprobe/<날짜>]
 // 결과: <out>/report.json (지표마다 값 · PASS 범위 · 경고 범위 · 상태) · <out>/report.txt (표). FAIL 이 하나라도 있으면 종료 코드 1.
 // 기준값: tools/feelprobe/thresholds.json (1장 표와 같아야 한다). 아직 없는 사건·칸은 'n/a — needs <사건>' 으로 남긴다(FAIL 아님).
@@ -11,15 +13,15 @@ import path from 'node:path';
 import { ROOT, parseArgs, writeReport, counts } from './feelprobe/lib.mjs';
 
 const args = parseArgs(process.argv.slice(2));
-const mode = args._[0] || 'all';
-if (!['sim', 'browser', 'audio', 'all'].includes(mode)) {
-  console.log('사용법: node tools/feelprobe.mjs <sim|browser|audio|all> [옵션] — 파일 머리말을 보세요');
+const mode = args._[0] || args.only || 'all';
+if (!['sim', 'browser', 'audio', 'flight', 'all'].includes(mode)) {
+  console.log('사용법: node tools/feelprobe.mjs <sim|browser|audio|flight|all> [옵션] — 파일 머리말을 보세요');
   process.exit(2);
 }
 const day = new Date().toISOString().slice(0, 10);
 const out = path.resolve(ROOT, args.out || path.join('.work/feelprobe', day + (mode === 'all' ? '' : '-' + mode)));
 const sections = [];
-const budget = { sim: 240, browser: 480, audio: 60 };
+const budget = { sim: 240, browser: 480, audio: 60, flight: 300 };
 
 async function doSim() {
   const { runSim } = await import('./feelprobe/sim.mjs');
@@ -42,11 +44,22 @@ async function doAudio() {
   const r = await runAudio({ port: args.port ? +args.port : 0 });
   sections.push({ mode: 'audio', title: 'audio — 오프라인 렌더', metrics: r.metrics, detail: r.detail, notes: r.notes, seconds: r.seconds, budgetSec: budget.audio });
 }
+async function doFlight() {
+  const { runFlight } = await import('./feelprobe/flight.mjs');
+  console.log('[flight] 날아가는 공의 화면…');
+  const list = (v) => (v ? String(v).split(',') : null);
+  const r = await runFlight({
+    part: list(args.part), ids: list(args.ids), slow: args.slow || 'auto', seeds: +(args.seeds || 3), shotSeeds: +(args['shot-seeds'] || 5), root: args.root || null, size: args.size || null,
+    f9: args.f9 && args.f9 !== '0', f9Ids: list(args['f9-ids']), port: args.port ? +args.port : 0, out, quiet: !!args.quiet,
+  });
+  sections.push({ mode: 'flight', title: 'flight — 날아가는 공의 화면 (PLAY3 3.2)', metrics: r.metrics, detail: r.detail, notes: r.notes, seconds: r.seconds, budgetSec: budget.flight });
+}
 
 const t0 = Date.now();
 if (mode === 'sim' || mode === 'all') await doSim();
 if (mode === 'browser' || mode === 'all') await doBrowser();
 if (mode === 'audio' || mode === 'all') await doAudio();
+if (mode === 'flight' || mode === 'all') await doFlight();
 for (const s of sections) if (s.seconds > s.budgetSec) (s.notes || (s.notes = [])).push(`시간 예산 넘음: ${s.seconds.toFixed(0)}초 > ${s.budgetSec}초`);
 const fails = writeReport(out, sections, { mode, args, totalSec: (Date.now() - t0) / 1000 });
 const c = counts(sections.flatMap((s) => s.metrics));

@@ -345,11 +345,11 @@ export const BALANCE = {
       human: { react: 24, clear: { easy: 0.3, normal: 0.5, hard: 0.75, legend: 0.9 }, lob: false },
     },
     ground: {
-      arriveSpeed: 5.5, // 받는 발밑 도착 속도 (가까운 패스 — 아래 arriveFar 와 거리로 섞는다. 부록 B.2: 7.5 → 5.5)
+      arriveSpeed: 7.0, // 받는 발밑 도착 속도 (가까운 패스 — 아래 arriveFar 와 거리로 섞는다. 7.5 → 5.5 → 7.0: PLAY3 2.1, 굴러가는 동안 끊기지 않게)
       firmArriveSpeed: 8.5, // 길게 눌렀는데 로빙·스루 조건이 아니면 "강한 패스"
       // 패스 무게 (부록 B.2: 받는 선수에게 5–9 m/s): 겨냥 거리 arriveNearDist → arriveFarDist m 에서 도착 빠르기 arriveSpeed → arriveFar.
       // 받는 선수가 마중 나와 겨냥점보다 앞에서 받으므로(그 자리의 공이 더 빠르다) 겨냥점 값은 낮게 잡는다.
-      arriveFar: 6.5, arriveNearDist: 6, arriveFarDist: 20,
+      arriveFar: 8.0, arriveNearDist: 6, arriveFarDist: 20,
       spaceSpeed: 12, // 받을 동료가 없을 때 스틱 방향 빈 곳으로
       dragDecel: 1.3, // 공기저항 보정(등가 감속, × airDrag / airDragStd)
       speedMin: 8,
@@ -391,8 +391,6 @@ export const BALANCE = {
     // 띄워 넘기는 패스 (FOOTBALL2 2.10): 땅볼 패스 줄 laneHalf m 안 · 차는 선수 pressRadius m 안에 상대가 서 있으면(받는 동료가 minDist–maxDist m)
     // 그 상대 위를 clearY m 넘게 지나는 낮은 로빙으로 바꾼다 (pass.kind 'lob', style 'dink'). 각은 angleMin 에서 step 씩 angleMax 까지.
     dink: { pressRadius: 3.5, laneHalf: 1.0, clearY: 2.0, maxDist: 22, minDist: 5, angleMin: 0.5236, angleMax: 1.0472, step: 0.0524, backspin: 8, minAlong: 0.9, lead: 0.6 },
-    // 길게 누른 스루 · 로빙의 거리 조절 (FOOTBALL2 2.10 의 5번): 누른 틱 from → to 에서 목표 거리 × min → max. 땅볼에는 없다.
-    holdDistScale: { from: 12, to: 30, min: 0.9, max: 1.1 },
     error: {
       perStat: 0.01047, // (10 - 패스) × 0.6°
       pressure: 0.0349, // 상대가 1.5 m 안: +2°
@@ -531,6 +529,7 @@ export const BALANCE = {
     deliberate: {
       ballReach: 1.0, lateral: 0.2, winArc: 1.9199, backWin: 0.7, softKick: 3.5, softPop: { speed: 3, up: 1 }, victimReacq: 45,
       strikeExtra: 0.25, lunge: [0.5, 1.6], lungeGap: 0.9, lungeTurn: 0.6981, bargeCone: 0.8727, slideDown: 60,
+      reach: { near: 4.2, slide: 3.3, strike: 2.2, barge: 2.6 }, // hint.tk: 4.2 m 안이면 1, 권하는 단추가 지금 누르면 닿는 거리면 2
     },
     popLoose: { inheritCarrier: 0.5, yawJitter: 0.4363, specialDefault: { speed: 6.0, up: 4.0 } }, // ±25°
     bodyContest: {

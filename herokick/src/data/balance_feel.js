@@ -24,9 +24,9 @@
 // look = 그림의 말씨 (fx/shotfx.js): ring 고리 반지름(m) · streaks 줄기 수 · after 공 잔상 수 · glow 접촉 빛 크기(m).
 const SHOT_BANDS = {
   tap: { tier: 'C', hitStop: 2, scope: 'local', shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'ball', alpha: 0.8, frames: 2 }, haptic: 20, look: { ring: 0.5, streaks: 2, after: 0, glow: 0.5, color: '#FFFFFF' } },
-  half: { tier: 'B', hitStop: 3, scope: 'global', shakePx: 6, shakeSec: 0.18, zoom: [-1, 0.05, 0.2], kick: 2, flash: { target: 'ball', alpha: 1.0, frames: 3 }, haptic: 28, look: { ring: 0.9, streaks: 4, after: 1, glow: 0.9, color: '#FFFFFF' } },
-  full: { tier: 'B', hitStop: 5, scope: 'global', shakePx: 11, shakeSec: 0.22, zoom: [-2.5, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, haptic: 40, look: { ring: 1.4, streaks: 7, after: 2, glow: 1.3, color: '#FFF3C4' } },
-  over: { tier: 'B', hitStop: 4, scope: 'global', shakePx: 9, shakeSec: 0.2, zoom: [-1.5, 0.05, 0.2], kick: 2, flash: { target: 'ball', alpha: 1.0, frames: 3, color: '#FF3B30' }, haptic: 35, look: { ring: 1.0, streaks: 5, after: 0, glow: 1.0, color: '#FF5A3C', scuff: true } },
+  half: { tier: 'B', hitStop: 2, scope: 'global', shakePx: 6, shakeSec: 0.18, zoom: [-1, 0.05, 0.2], kick: 2, flash: { target: 'ball', alpha: 1.0, frames: 3 }, haptic: 28, look: { ring: 0.9, streaks: 4, after: 1, glow: 0.9, color: '#FFFFFF' } },
+  full: { tier: 'B', hitStop: 3, scope: 'global', shakePx: 11, shakeSec: 0.22, zoom: [-2.5, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, haptic: 40, look: { ring: 1.4, streaks: 7, after: 2, glow: 1.3, color: '#FFF3C4' } },
+  over: { tier: 'B', hitStop: 3, scope: 'global', shakePx: 9, shakeSec: 0.2, zoom: [-1.5, 0.05, 0.2], kick: 2, flash: { target: 'ball', alpha: 1.0, frames: 3, color: '#FF3B30' }, haptic: 35, look: { ring: 1.0, streaks: 5, after: 0, glow: 1.0, color: '#FF5A3C', scuff: true } },
 };
 // 필살 발동의 종류별 값 (1.3절). move = 돌파 · 수비. ultimate 는 shot 줄에 덮어쓴다. hitStop 은 sim 이 읽어야 걸린다 (요청 4번).
 const SPECIAL_KINDS = {
@@ -173,8 +173,8 @@ export const BALANCE_FEEL = {
     counter: { tier: 'A', hitStop: 10, scope: 'global', shake: 0.3, shakePx: 14, shakeSec: 0.32, zoom: [-5, 0.06, 0.3], kick: 5, flash: { target: 'screen', alpha: 0.2, frames: 4 }, slowmo: { scale: 0.3, ticks: 18 }, sound: 'hit_counter', haptic: [30, 40, 60] },
     kick_pass: { tier: 'C', hitStop: 1, scope: 'local', shake: 0.0, shakePx: 0, shakeSec: 0.0, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'kick_soft', haptic: 8 },
     kick_shot: { tier: 'B', hitStop: [2, 5], scope: 'local', shake: [0.05, 0.2], shakePx: [3, 11], shakeSec: 0.2, zoom: null, kick: 0, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, bands: SHOT_BANDS, sound: 'kick_hard', haptic: [20, 40] }, // 충전 0→1 에 선형
-    kick_perfect: { tier: 'A', hitStop: 8, scope: 'global', shake: 0.24, shakePx: 16, shakeSec: 0.3, zoom: [-4, 0.06, 0.3], kick: 4, flash: { target: 'screen', alpha: 0.15, frames: 3, color: '#FFE9A8' }, rim: { color: '#FFD23C', alpha: 0.9, frames: 6 }, slowmo: null, sound: 'kick_perfect', haptic: 50 },
-    volley: { tier: 'B', hitStop: 6, scope: 'global', shake: 0.18, shakePx: 10, shakeSec: 0.22, zoom: [-3, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_volley', haptic: 40 },
+    kick_perfect: { tier: 'A', hitStop: 5, scope: 'global', shake: 0.24, shakePx: 16, shakeSec: 0.3, zoom: [-4, 0.06, 0.3], kick: 4, flash: { target: 'screen', alpha: 0.15, frames: 3, color: '#FFE9A8' }, rim: { color: '#FFD23C', alpha: 0.9, frames: 6 }, slowmo: null, sound: 'kick_perfect', haptic: 50 },
+    volley: { tier: 'B', hitStop: 4, scope: 'global', shake: 0.18, shakePx: 10, shakeSec: 0.22, zoom: [-3, 0.05, 0.25], kick: 3, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'kick_volley', haptic: 40 },
     header: { tier: 'C', hitStop: 3, scope: 'local', shake: 0.12, shakePx: 3, shakeSec: 0.12, zoom: null, kick: 0, flash: { target: 'ball', alpha: 1.0, frames: 2 }, slowmo: null, sound: 'head', haptic: 30 },
     trap: { tier: 'C', hitStop: 0, scope: 'local', shake: 0.0, shakePx: 0, shakeSec: 0.0, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'trap', haptic: 6 },
     steal: { tier: 'B', hitStop: 4, scope: 'global', shake: 0.1, shakePx: 5, shakeSec: 0.15, zoom: [-1.5, 0.05, 0.2], kick: 0, flash: { target: 'ball', alpha: 1.0, frames: 3 }, slowmo: null, sound: 'steal', haptic: 30 },

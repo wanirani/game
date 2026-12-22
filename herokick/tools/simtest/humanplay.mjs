@@ -186,8 +186,9 @@ const OUT = { meta: { root: ROOT, frame: FRAME, view: VIEW, yawDeg: YAW_CAM / DE
 const say = (s = '') => console.log(s);
 const head = (s) => say(`\n■ ${s}`);
 function save() { const f = argOf('json'); if (f) writeFileSync(f, JSON.stringify(OUT, null, 1)); }
+/** dir '>=' · '<=' 또는 'in' (need = [아래, 위]) */
 function gate(id, what, value, need, dir, n, guess = false) {
-  const ok = Number.isFinite(value) && (dir === '>=' ? value >= need : value <= need);
+  const ok = Number.isFinite(value) && (dir === 'in' ? value >= need[0] && value <= need[1] : dir === '>=' ? value >= need : value <= need);
   OUT.gates.push({ id, what, value: Number.isFinite(value) ? +value.toFixed(2) : null, need, dir, ok, n, guess });
 }
 const N = (base) => Math.max(8, Math.round(base * SCALE));
@@ -200,13 +201,13 @@ const N = (base) => Math.max(8, Math.round(base * SCALE));
  * 패스 한 번. 뜻한 동료는 누른 방향에서 err° 벗어난 dist m 에 서 있다(그 45° 안에 다른 동료는 없다). 상대 하나가 opp m 옆 · 뒤에 있다.
  * live=false: 다른 선수는 서 있다. live=true: 뜻한 동료 · 상대 모두 진짜 AI.
  */
-function passTrial(r, { key = 'KeyS', press = 6, err = 0, dist = 10, opp = 99, live = false, hold = 20, after = 'release', second = 0, home, away, runUp = 10, natural = false } = {}) {
+function passTrial(r, { key = 'KeyS', press = 6, err = 0, dist = 10, opp = 99, live = false, hold = 20, after = 'release', second = 0, home, away, runUp = 10, natural = false, turn = 0, face = null } = {}) {
   const kicker = r.i(1, 4); let meant = r.i(1, 4); while (meant === kicker) meant = r.i(1, 4);
   const mode = { idle: new Set(live ? [] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) };
   const m = newMatch(r, { mode, home, away });
   let k = 0, psi = 0, x = 0, z = 0, rx = 0, rz = 0, dirW = 0;
   for (let i = 0; i < 400; i++) {
-    if (natural) { psi = r.f(-Math.PI, Math.PI); k = pickK(m, psi); dirW = worldOf(m, k); } else { k = r.i(0, 7); dirW = worldOf(m, k); psi = dirW + err * DEG * r.sign(); }   // natural: 화면에서 본 방향에 가장 가까운 8방향
+    if (natural) { psi = r.f(-Math.PI, Math.PI); k = pickK(m, psi); dirW = worldOf(m, k); } else { do { k = r.i(0, 7); dirW = worldOf(m, k); } while (face && !face(Math.abs(dirW) / DEG)); psi = dirW + err * DEG * r.sign(); }   // natural: 화면에서 본 방향에 가장 가까운 8방향
     x = r.f(-14, 14); z = r.f(-9, 9);
     const adv = runUp * 0.075;
     rx = x + Math.cos(dirW) * adv + Math.cos(psi) * dist; rz = z + Math.sin(dirW) * adv + Math.sin(psi) * dist;
@@ -249,8 +250,10 @@ function passTrial(r, { key = 'KeyS', press = 6, err = 0, dist = 10, opp = 99, l
       const s = t - tk;
       if (R.out) {
         if (R.out === 'meant' && second) return actAfter(m, meant, R, second, r);
+        if (R.out === 'meant' && turn) return turnAfter(m, meant, R);
         return finishPass(R);
       }
+      if (turn && s === 15) HANDS.stick((HANDS.k + r.sign() * (turn / 45) + 8) % 8);                     // 찬 뒤 15틱에 방향키를 돌려 계속 누름 (G-R3)
       if (s === hold) { if (after === 'release') HANDS.stick(-1); }
       if (s >= hold && after === 'toBall' && (s - hold) % 8 === 0) { const c = m.players[m.teams[0].ctrl]; HANDS.stick(pickK(m, angTo(c, m.ball.x, m.ball.z))); }
       if (s >= hold && after === 'goal' && (s - hold) % 8 === 0) { const c = m.players[m.teams[0].ctrl]; HANDS.stick(pickK(m, angTo(c, FL, 0))); }
@@ -261,6 +264,39 @@ function passTrial(r, { key = 'KeyS', press = 6, err = 0, dist = 10, opp = 99, l
   return finishPass(R);
 }
 function finishPass(R) { if (!R.out) R.out = R.minD < 2.5 ? 'past' : 'space'; return R; }
+/** 받은 뒤 20틱: 누르고 있는 방향의 30° 안으로 움직이고 있는가 (G-R3) */
+function turnAfter(m, id, R) {
+  for (let t = 0; t < 20; t++) tick(m);
+  const q = m.players[id]; const want = worldOf(m, HANDS.k);
+  R.turned = q.speed > 1 && Math.abs(wrap(Math.atan2(q.vz, q.vx) - want)) <= 30 * DEG;
+  return R;
+}
+/**
+ * 동료 둘 가운데 스틱에 가까운 쪽을 고르는가 (G-P3). 열린 동료 둘이 차는 선수에게서 sep° 벌어져 8–12 m 에 서 있고, 스틱은 한쪽에서 err° 어긋난다.
+ * 뜻한 동료 = 누르는 틱에 스틱과의 각이 작은 쪽. 두 각의 차이가 1° 안이면 버린다(어느 쪽도 답이 아니다).
+ */
+function twoMatesTrial(r, { sep = 45, err = 0 } = {}) {
+  const ids = [1, 2, 3, 4]; const kicker = ids.splice(r.i(0, 3), 1)[0]; const a = ids.splice(r.i(0, 2), 1)[0]; const b = ids.splice(r.i(0, 1), 1)[0]; const last = ids[0];
+  const m = newMatch(r, { mode: { idle: new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) } });
+  const da = r.f(8, 12), db = r.f(8, 12), s1 = r.sign(), s2 = r.sign(); let k = 0, dirW = 0, x = 0, z = 0; const P = [];
+  for (let i = 0; i < 400; i++) {
+    k = r.i(0, 7); dirW = worldOf(m, k); x = r.f(-12, 12); z = r.f(-7, 7); P.length = 0;
+    const kx = x + Math.cos(dirW) * 0.75, kz = z + Math.sin(dirW) * 0.75; const pa = dirW + s1 * err * DEG, pb = pa + s2 * sep * DEG;
+    P.push([a, kx + Math.cos(pa) * da, kz + Math.sin(pa) * da], [b, kx + Math.cos(pb) * db, kz + Math.sin(pb) * db]);
+    if (P.every((q) => inField(q[1], q[2], 1.5))) break;
+  }
+  const back = dirW + Math.PI;
+  const pl = [[kicker, x, z, dirW], ...P.map((q) => [...q, dirW + Math.PI]), [last, clamp(x + Math.cos(back) * 9, -FL + 2, FL - 2), clamp(z + Math.sin(back) * 9, -FW + 1, FW - 1), dirW], [0, -FL + 1.2, 0, 0], [5, FL - 1.2, 0, Math.PI]];
+  for (let id = 6; id <= 9; id++) pl.push([id, clamp(x + Math.cos(back + (id - 7.5) * 0.35) * 14, -FL + 1, FL - 1), clamp(z + Math.sin(back + (id - 7.5) * 0.35) * 14, -FW + 0.6, FW - 0.6), dirW]);
+  stage(m, pl, kicker, kicker); HANDS.stick(k);
+  for (let i = 0; i < 10; i++) tick(m);
+  const p = m.players[kicker]; if (!p.hasBall) return null;
+  const off = (id) => Math.abs(wrap(angTo(p, m.players[id].x, m.players[id].z) - dirW)) / DEG;
+  const oa = off(a), ob = off(b); if (Math.abs(oa - ob) < 1) return null;
+  HANDS.press('KeyS', r.i(...HUMAN.tap));
+  for (let t = 1; t <= 70; t++) for (const e of tick(m)) if (e.type === 'pass' && e.by === kicker) return { ok: e.to === (oa < ob ? a : b), to: e.to, gap: Math.abs(oa - ob) };
+  return null;
+}
 /** 받은 뒤: 바로 S 를 눌러 다음 패스가 나가기까지 */
 function actAfter(m, id, R, how, r) {
   const mates = m.players.filter((q) => q.team === 0 && !q.isGK && q.id !== id);
@@ -311,6 +347,15 @@ function secPASS() {
   gate('G-P1', '짧은 패스가 뜻한 동료를 겨냥 (22° 오차)', pc(tap.toMeant, tap.kicked), 85, '>=', tap.kicked);
   const pr = S.pressureBall.find((x) => x.key === 3);
   gate('G-P2', '압박 3 m, 10–40틱 더 누른 뒤 공 쪽으로 고친 사람의 짧은 패스를 뜻한 동료가 잡음', pc(pr.done, pr.kicked), 80, '>=', pr.kicked);
+  say('  · 열린 동료 둘(8–12 m)이 벌어진 각(°) — 스틱 오차 0–22°, 스틱에 가까운 동료를 고름'); S.two = [];
+  for (const sep of [30, 45, 60]) { const v = []; for (let i = 0; i < N(200); i++) { const r = nextRng(); const x = twoMatesTrial(r, { sep, err: r.f(0, 22) }); if (x) v.push(x); } const ok = v.filter((x) => x.ok).length; S.two.push({ key: sep, n: v.length, ok }); say(`    ${String(sep).padStart(6)}  고름 ${f1(pc(ok, v.length))}% (n ${v.length}) · 틀린 것의 두 각 차이 ${v.filter((x) => !x.ok).map((x) => f1(x.gap)).slice(0, 8).join(' ') || '-'}`); }
+  const two = S.two.reduce((o, x) => ({ ok: o.ok + x.ok, n: o.n + x.n }), { ok: 0, n: 0 });
+  gate('G-P3', '열린 동료 둘 가운데 스틱에 가까운 쪽을 고름 (30 · 45 · 60°, 오차 22° 이하)', pc(two.ok, two.n), 90, '>=', two.n);
+  say('  · 스루 W 톡의 종류 — 스틱이 공격 쪽 · 옆 · 뒤, 동료가 스틱에서 0 · 30 · 60°'); S.thruKind = [];
+  const FACE = [['공격 쪽', (d) => d <= 60], ['옆', (d) => d > 60 && d < 120], ['뒤', (d) => d >= 120]];
+  for (const [nm, face] of FACE) for (const err of [0, 30, 60]) { const s = sumPass(runPass(N(100), { key: 'KeyW', press: (r) => r.i(...HUMAN.tap), err, dist: (r) => r.f(6, 16), hold: 10, face: () => face })); s.key = `${nm} ${err}°`; S.thruKind.push(s); say(`    ${s.key.padEnd(9)} ${Object.entries(s.kinds).map(([k, v]) => `${k} ${v}`).join(' ')} · 뜻한 동료 ${f1(pc(s.toMeant, s.kicked))}% (n ${s.kicked})`); }
+  const th = S.thruKind.reduce((o, s) => ({ t: o.t + (s.kinds.through || 0), n: o.n + s.kicked }), { t: 0, n: 0 });
+  gate('G-P5', 'W 톡 누름이 스루로 나감 (0 · 30 · 60°, 스틱 세 방향)', pc(th.t, th.n), 90, '>=', th.n);
 }
 
 function secRECV() {
@@ -333,9 +378,15 @@ function secRECV() {
   S.act = { n: next.length, switchAt: quant(next.map((x) => x.switchAt).filter(Number.isFinite), 0.5), recv: quant(next.map((x) => x.recvT), 0.5), next: quant(next.map((x) => x.next), 0.5), next90: quant(next.map((x) => x.next), 0.9) };
   say(`  · 넘어가는 때: 찬 뒤 ${S.act.switchAt}틱 · 공을 잡기까지 p50 ${S.act.recv}틱 · 잡은 틱에 S 를 4틱 눌러 다음 패스가 나가기까지 p50 ${S.act.next} p90 ${S.act.next90}틱 (n ${S.act.n})`);
   const g = S.live.find((x) => x.key === 20);
-  gate('G-R1', '20틱 더 눌러도 뜻한 동료가 잡음 (모두 AI, 3 m 압박)', pc(g.done, g.kicked), 80, '>=', g.kicked);
+  gate('G-R1', '20틱 더 눌러도 뜻한 동료가 잡음 (모두 AI, 3 m 압박)', pc(g.done, g.kicked), 85, '>=', g.kicked);
   const g0 = S.hold0.find((x) => x.key === 40);
-  gate('G-R2', '40틱 더 눌러도 90틱 안에 잡음 (상대 없음)', pc(g0.quick, g0.kicked), 85, '>=', g0.kicked);
+  gate('G-R2', '40틱 더 눌러도 90틱 안에 잡음 (상대 없음)', pc(g0.quick, g0.kicked), 90, '>=', g0.kicked);
+  say('  · 찬 뒤 15틱에 45° 돌려 계속 누름 — 받음 / 잡고 20틱 뒤 그 방향 30° 안으로 움직임'); S.turn = [];
+  for (const [nm, o] of [['상대 없음', {}], ['모두 AI · 상대 3 m', { live: true, opp: 3 }]]) { const rows = runPass(N(240), { ...base, err: (r) => r.f(0, 22), hold: 999, after: 'keep', turn: 45, ...o }); const s = sumPass(rows); const got = rows.filter((x) => x.out === 'meant'); s.turned = got.filter((x) => x.turned).length; s.key = nm; S.turn.push(s); say(`    ${nm.padEnd(14)} 받음 ${f1(pc(s.done, s.kicked))}% (n ${s.kicked}) · 그 방향으로 ${f1(pc(s.turned, got.length))}% (n ${got.length})`); }
+  const worst = (f) => S.turn.reduce((o, s) => (f(s) < f(o) ? s : o));
+  const ta = worst((s) => pc(s.done, s.kicked)), tb = worst((s) => pc(s.turned, s.done));
+  gate('G-R3', `찬 뒤 15틱에 45° 돌려 눌러도 받음 (두 장면 가운데 낮은 쪽: ${ta.key})`, pc(ta.done, ta.kicked), 90, '>=', ta.kicked);
+  gate('G-R3b', `잡고 20틱 뒤 누르는 방향 30° 안으로 움직임 (낮은 쪽: ${tb.key})`, pc(tb.turned, tb.done), 85, '>=', tb.done);
   save();
 }
 
@@ -567,9 +618,10 @@ function secTACKLE() {
   }
   const aimed = [...runTackle(N(300), { key: 'KeyA', side: (r) => r.pick(['front', 'side']), at: (r) => r.f(0.9, 2) }), ...runTackle(N(300), { key: 'KeyD', side: (r) => r.pick(['front', 'side']), at: (r) => r.f(0.9, 2) })].filter((x) => x.err <= 30);
   const g = sumTackle(aimed); S.aimed = g;
-  gate('G-T1', '겨냥한 태클(2 m · 30° 안, 앞 · 옆)이 공을 따냄', pc(g.won, g.n), 70, '>=', g.n);
-  const ra = S.ai.reduce((a, q) => ({ w: a.w + q.won, n: a.n + q.n }), { w: 0, n: 0 }); gate('G-T3', '진짜 AI 공격수에게 닿는 거리(1.0–2.2 m)에서 누른 태클 셋이 공을 따냄', pc(ra.w, ra.n), 50, '>=', ra.n, true);
-  gate('G-T2', '단추 없이 붙어 있기만 해서 내 공을 뺏기는 비율(접촉 1초당)', S.passive[2].perSec, 5, '<=', S.passive[2].n);
+  gate('G-T1', '겨냥한 태클(2 m · 30° 안, 앞 · 옆)이 공을 따냄', pc(g.won, g.n), 80, '>=', g.n);
+  const ra = S.ai.reduce((a, q) => ({ w: a.w + q.won, n: a.n + q.n }), { w: 0, n: 0 }); gate('G-T3', '진짜 AI 공격수에게 닿는 거리(1.0–2.2 m)에서 누른 태클 셋이 공을 따냄', pc(ra.w, ra.n), 65, '>=', ra.n);
+  gate('G-T2', '단추 없이 붙어 있기만 해서 내 공을 뺏기는 비율(접촉 1초당)', S.passive[2].perSec, 3, '<=', S.passive[2].n);
+  const bh = sumTackle(runTackle(N(500), { key: 'KeyA', side: 'behind', at: (r) => r.f(1.0, 2.2) })); S.behind = bh; gate('G-T4', '뒤에서 건 슬라이딩이 공을 따냄 (1.0–2.2 m)', pc(bh.won, bh.n), [45, 85], 'in', bh.n);
   save();
 }
 
@@ -1043,12 +1095,13 @@ function secMATCH() {
   const S = {}; OUT.sections.MATCH = S; const n = Math.max(4, Math.round(60 * SCALE));
   head(`MATCH — 온 경기 ${n}판 (전후반 ${HALF}초${CINE ? ' · 컷인 켬' : ''}${BOTW ? ' · 스루 · 로빙을 자주 누르는 봇' : ''}), 사람 대신 = 팀 0, 상대 AI ${DIFF}`);
   const L = []; for (let i = 0; i < n; i++) L.push(playMatch(nextRng())); S.all = sumMatches(L); printMatch(S.all); save();
+  if (BOTW && DIFF === 'normal') for (const [id, kind, nm, need] of [['G-M10', 'through', '스루', 60], ['G-M10b', 'lob', '로빙', 55]]) { const v = S.all.byKind[kind]; gate(id, `온 경기 ${nm}를 우리 편이 받음 (목표 ${need + 15})`, v ? v.team : NaN, need, '>=', v ? v.n : 0); }
   if (!BASE_COND) { say('    조건을 바꿔 돌렸다: MATCH 관문(보통 · 전후반 60초)은 판정하지 않는다'); return; }
   // 패스를 누른 뒤 손을 바로 떼는 사람 · 오래 누르는 사람
   S.through = []; const n2 = Math.max(4, Math.round(30 * SCALE));
   for (const th of [0, 20, 40]) { const q = []; for (let i = 0; i < n2; i++) q.push(playMatch(nextRng(), { through: th })); const s = sumMatches(q); s.key = th; S.through.push(s); say(`    패스 뒤 ${String(th).padStart(2)}틱 더 누르는 사람(${n2}판): 짧은 패스 뜻한 동료 ${f1(s.short.meant)}% · 우리 편 ${f1(s.short.team)}% (n ${s.short.n}) · 3번 이상 ${f1(s.three)}% · 점유 ${f1(s.possession)}% · 골 ${f1(s.goals[0])} : ${f1(s.goals[1])}`); }
   const a = S.all;
-  gate('G-M1', '온 경기 사람의 짧은 패스가 우리 편에게', a.short.team, 80, '>=', a.short.n); gate('G-M2', '3번 이상 이어진 소유(1초 넘는 소유)', a.threeLong, 30, '>=', a.possN); gate('G-M3', '2 m · 30° 안에서 누른 태클이 공을 따냄', a.tackleAimed.won, 60, '>=', a.tackleAimed.n);
+  gate('G-M1', '온 경기 사람의 짧은 패스가 우리 편에게', a.short.team, 85, '>=', a.short.n); gate('G-M1b', '온 경기 사람의 짧은 패스를 뜻한 동료가 잡음 (목표 75)', a.short.meant, 70, '>=', a.short.n); gate('G-P4', '온 경기에서 뜻한 동료를 게임이 골라 줌', a.aimedRight, 82, '>=', a.human.n); gate('G-M2', '3번 이상 이어진 소유(1초 넘는 소유)', a.threeLong, 30, '>=', a.possN); gate('G-M3', '2 m · 30° 안에서 누른 태클이 공을 따냄', a.tackleAimed.won, 60, '>=', a.tackleAimed.n);
   gate('G-M4', '공 되찾기까지 가운데 값(초)', a.winBack, 6, '<=', a.matches, true); gate('G-M5', '수비 시간 중 수비 필살기를 쓸 수 있는 몫', a.defAvail, 25, '>=', a.matches, true); save();
 }
 async function secSUPPORT() {
@@ -1074,6 +1127,6 @@ if (bad.length) { console.error(`모르는 구역: ${bad.join(', ')} (${Object.k
 say(`사람 대신 검사 — ${ROOT}\n스틱 기준 ${FRAME} (화면 요 ${f1(YAW_CAM / DEG)}°, 시점 ${VIEW}) · 씨앗 ${SEED} · 표본 배율 ${SCALE} · 상대 ${DIFF} · 게이지 가운데 ${GC}틱 · 사람 모형 ${JSON.stringify(HUMAN)}`);
 for (const k of (ONLY.length ? ONLY : Object.keys(SECTIONS))) { seedSeq = Object.keys(SECTIONS).indexOf(k) * 1e6; const t = performance.now(); await SECTIONS[k](); OUT.sections[k].seconds = (performance.now() - t) / 1000; say(`  (${k} ${OUT.sections[k].seconds.toFixed(0)}초)`); save(); }
 head('관문');
-for (const g of OUT.gates) say(`    ${g.ok ? '통과' : '실패'}  ${g.id}  ${g.what}: ${g.value === null ? '못 잼' : g.value} (${g.dir} ${g.need}, n ${g.n})${g.guess ? ' [어림 문턱]' : ''}`);
+for (const g of OUT.gates) say(`    ${g.ok ? '통과' : '실패'}  ${g.id}  ${g.what}: ${g.value === null ? '못 잼' : g.value} (${g.dir === 'in' ? `${g.need[0]}–${g.need[1]}` : `${g.dir} ${g.need}`}, n ${g.n})${g.guess ? ' [어림 문턱]' : ''}`);
 save();
 process.exit(OUT.gates.some((g) => !g.ok) ? 1 : 0);

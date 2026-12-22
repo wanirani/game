@@ -1,8 +1,15 @@
-// tools/career/generic_shots.mjs — 일반 선수 열 명의 경기를 진짜 화면으로 보는 묶음 (docs/career/HOOKUP.md S-1 의 증명). 담당 tools.
-//   node tools/career/generic_shots.mjs [--root <폴더>] [--out .work/generic]
-// S-1 이 들어온 나무에서만 돈다(없으면 SKIP). 커리어 규칙이 만든 진짜 경기 의도에 공용 필살기 둘을 달아 연다.
-// 찍는 것: vs · hud · cutin · goal · jumbo(전광판의 판) · replay · result. 재는 것: 빈 초상 0, 빈 이름 0, 콘솔 오류 0, 못 찾은 파일 0,
-// 같은 선수의 몸은 다시 쓰고 외형을 바꾸면 새로 만드는지. PASS 는 "깨지지 않았다"는 뜻일 뿐이니 찍은 그림은 사람이 연다.
+// tools/career/generic_shots.mjs — 일반 선수 열 명의 경기를 진짜 화면으로 보는 묶음 (docs/career/HOOKUP.md S-1 과 G 의 증명). 담당 tools.
+//   node tools/career/generic_shots.mjs [--root <폴더>] [--out .work/generic] [--only vs,match,sheet,reuse,memory,perf,hero,missing]
+// S-1 이 들어온 나무에서만 돈다(없으면 SKIP). G 가 아직 없으면 몸 · 얼굴 검사는 건너뛴다. 커리어 규칙이 만든 진짜 경기 의도에 공용 필살기를 달아 연다.
+//   vs       VS 화면의 열 얼굴                                                → vs
+//   match    HUD · 컷인(두 팀) · 골 · 전광판 · 다시 보기 · 결과 · 격돌, 몸의 삼각형 · 그리기 호출   → hud · cutin · cutin_away · goal · jumbo · replay · result · clash
+//   sheet    얼굴 여섯 · 살빛 다섯 · 머리 열둘 · 수염의 초상, 두 벌의 옷과 번호 · 이름(앞 · 뒤), 컷인 자세  → faces · kits · cuts
+//   reuse    같은 선수의 몸은 다시 쓰고, 머리나 번호를 바꾸면 새로 만드는가
+//   memory   상대가 바뀌는 네 경기에서 도형 · 질감의 수가 쌓이지 않는가
+//   perf     같은 장면을 대역 인형으로 그릴 때와의 시간 (소프트웨어 렌더링의 값이다. 기기의 값이 아니다)
+//   hero     영웅만 나오는 경기는 일반 선수의 파일을 하나도 받지 않는가
+//   missing  몸 파일이 없으면 대역 인형으로 도는가
+// PASS 는 "깨지지 않았다"는 뜻일 뿐이니 찍은 그림은 사람이 연다.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,6 +23,10 @@ const ROOT = path.resolve(opt('--root', HERE));
 const OUT = path.resolve(ROOT, opt('--out', '.work/generic'));
 const DATA = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
 if (typeof DATA.whoOf !== 'function') { console.log('SKIP: S-1 이 아직 들어오지 않았다 (data.whoOf 없음)'); process.exit(0); }
+const HOOKED = fs.readFileSync(path.join(ROOT, 'src/gfx/chars.js'), 'utf8').includes('ctx.portraits');      // G 가 들어왔는가
+const only = (opt('--only', '') || '').split(',').filter(Boolean);
+const on = (name, needsG = false) => { if (only.length && !only.includes(name)) return false; if (needsG && !HOOKED) { console.log(`SKIP  ${name}: G 의 토막이 아직 없다`); return false; } return true; };
+const TRI_LIMIT = 3500;
 
 const { startServer } = await import(pathToFileURL(path.join(ROOT, 'tools/serve.mjs')).href);
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -24,13 +35,17 @@ const srv = await startServer({ port: 0, root: ROOT, quiet: true });
 const base = srv.url.replace(/\/$/, '');
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-const bad = [];
+let bad = [];
+let asked = [];
+page.on('request', (r) => asked.push(r.url().slice(base.length)));
 page.on('console', (m) => { if (m.type() === 'error') bad.push('콘솔 ' + m.text().slice(0, 200)); });
 page.on('pageerror', (e) => bad.push('예외 ' + e.message.slice(0, 200)));
 page.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${r.url().slice(base.length)}`); });
 
 let pass = 0; let fail = 0;
 const ok = (name, good, detail = '') => { if (good) pass += 1; else fail += 1; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : '  ' + detail}`); };
+const save = (name, url) => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+const quiet = (name) => { ok(name + ': 콘솔 오류 · 예외 · 못 찾은 파일 0', !bad.length, [...new Set(bad)].slice(0, 6).join(' | ')); bad = []; };
 const shot = (name) => page.screenshot({ path: path.join(OUT, name + '.png') });
 const blankCount = (sel) => page.evaluate((s) => [...document.querySelectorAll(s)].filter((c) => {
   const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -38,10 +53,13 @@ const blankCount = (sel) => page.evaluate((s) => [...document.querySelectorAll(s
   return true;
 }).length, sel);
 
-async function boot(query) {
+async function open(query) {
   await page.goto(`${base}/?${query}`, { waitUntil: 'load' });
   await page.waitForFunction(() => window.__hk && (window.__hk.ready === true || document.documentElement.dataset.hk === 'ready'), null, { timeout: 90000 });
-  await page.evaluate(async () => {
+}
+async function boot(query, club = 2) {
+  await open(query);
+  await page.evaluate(async (club) => {
     const S = await import('/src/career/state.js');
     const T = await import('/src/career/transfer.js');
     const M = await import('/src/career/match.js');
@@ -49,7 +67,7 @@ async function boot(query) {
     await import('/src/data/playerdef.js');                    // 공용 필살기 표를 건다 (경기 길에서는 sim 이 들인다)
     const d = S.presetDraft('striker');
     d.name = '한가온'; d.nameEn = 'HANGAON';
-    const st = T.joinClub(S.createCareer(d, 'browse'), L.clubsOf('kr_l6')[2]).state;
+    const st = T.joinClub(S.createCareer(d, 'browse'), L.clubsOf('kr_l6')[club]).state;
     const it = M.kickoff(st).intent;
     it.config.humans = [{ team: 0, device: 'kb' }];
     Object.assign(it.config.options, { intro: false, cutin: 'full' });
@@ -57,7 +75,7 @@ async function boot(query) {
     Object.assign(it.config.home.lineup[3].specials, { shot: 'c_shot_blast@fire' });
     it.config.home.lineup[3].cry = { shot: '간다!' };
     window.__it = it;
-  });
+  }, club);
 }
 
 async function play() {
@@ -71,64 +89,271 @@ async function play() {
 const myActor = () => page.evaluate(() => { const a = window.__hk.chars.actors[3]; const L = window.__A || (window.__A = []); if (!L.includes(a)) L.push(a); return L.indexOf(a); });
 const leave = async (change) => { await page.evaluate((c) => { window.__hk.ctx.scenes.go('uilab').catch(() => {}); if (c) Object.assign(window.__it.config.home.lineup[3].look, c); }, change || null); await page.waitForTimeout(1500); };
 
-try {
-  await boot('auto=match&human=none&seed=1&quality=low');
-  await page.evaluate(() => { window.__hk.ctx.ui.show('vs', { intent: window.__it, n: 5, total: 5, auto: false }); });   // auto: false = 5초 뒤에 저절로 닫히지 않는다
-  await page.waitForSelector('.ui-vs-hname', { timeout: 20000 });
-  await page.waitForTimeout(1200);
-  await shot('vs');
-  const vs = await page.evaluate(() => ({ names: [...document.querySelectorAll('.ui-vs-hname, .ui-vs-cap')].map((e) => e.textContent.trim()), none: document.querySelectorAll('.ui-bust-none').length }));
-  ok('VS 의 이름 열둘이 모두 있고 물음표 칸이 없다', vs.names.length === 12 && vs.names.every(Boolean) && !vs.none, vs.names.join(' '));
-  const vsFaces = await page.evaluate(() => document.querySelectorAll('.ui-vs canvas').length);
-  ok('VS 의 빈 초상 0', vsFaces >= 10 && await blankCount('.ui-vs canvas') === 0, `초상 ${vsFaces}`);
 
-  await boot('scene=uilab&quality=low&seed=1');
-  await play();
-  await page.evaluate(() => window.__hk.ffwd(6));
-  await page.waitForTimeout(800);
-  await shot('hud');
-  const hud = await page.evaluate(() => ({ minis: document.querySelectorAll('.hud-mini').length, me: document.querySelectorAll('.hud-mini-me').length, name: document.querySelector('.hud-card-name').textContent }));
-  ok('HUD: 초상 열, 별 하나, 카드에 번호와 이름', hud.minis === 10 && hud.me === 1 && /^\d+ \S+/.test(hud.name), JSON.stringify(hud));
-  ok('HUD 의 빈 초상 0', await blankCount('.hud-mini canvas, .hud-card-face canvas') === 0);
-  ok('몸이 열이고 모두 제 선수의 것', await page.evaluate(() => window.__hk.chars.actors.every((a, i) => a && a.heroId === (i < 5 ? window.__it.config.home : window.__it.config.away).lineup[i % 5].id)));
+/** 전광판의 판 (512×288 캔버스) */
+const board = () => page.evaluate(() => {
+  let out = null;
+  window.__hk.stage.scene.traverse((o) => { const im = o.material && o.material.map && o.material.map.image; if (!out && im && im.width === 512 && im.height === 288 && im.toDataURL) out = im.toDataURL(); });
+  return out;
+});
 
-  await page.evaluate(() => window.__hk.scenario({ type: 'special', id: 'c_shot_blast@fire' }));
-  const cut = await page.evaluate(() => window.__hk.stepUntil((m) => m.cine && m.cine.kind === 'cutin' && m.cine.t >= m.cine.len / 2, 600));
-  await page.waitForTimeout(400);
-  await shot('cutin');
-  ok('공용 필살기의 컷인', cut > 0);
-  const goal = await page.evaluate(() => { const n = window.__hk.match.score[0] + window.__hk.match.score[1]; return window.__hk.stepUntil((m) => m.score[0] + m.score[1] > n, 5000); });
-  await page.evaluate(() => window.__hk.stepUntil(() => false, 45));
-  await page.waitForTimeout(400);
-  await shot('goal');
-  const banner = await page.evaluate(() => { const g = window.__hk.match.goal; const cfg = window.__it.config; return { by: g && (g.scorer < 5 ? cfg.home : cfg.away).lineup[g.scorer % 5].name, text: document.querySelector('.hud-banner') ? document.querySelector('.hud-banner').textContent : '' }; });
-  ok('골 띠에 넣은 선수의 이름', goal > 0 && !!banner.by && banner.text.includes(banner.by), JSON.stringify(banner));
-  const jumbo = await page.evaluate(() => {
-    let out = null;
-    window.__hk.stage.scene.traverse((o) => { const im = o.material && o.material.map && o.material.map.image; if (!out && im && im.width === 512 && im.height === 288 && im.toDataURL) out = im.toDataURL(); });
-    return out;
-  });
-  if (jumbo) fs.writeFileSync(path.join(OUT, 'jumbo.png'), Buffer.from(jumbo.split(',')[1], 'base64'));
-  ok('전광판의 판을 떴다', !!jumbo);
-  await page.evaluate(() => window.__hk.ffwd(2.2));
-  await page.waitForTimeout(700);
-  await shot('replay');
-  await page.evaluate(() => { const s = window.__hk.summary(); if (s.mvp < 0) s.mvp = 3; window.__hk.ctx.ui.show('result', { summary: s, intent: window.__it }); });
-  await page.waitForTimeout(3500);
-  await shot('result');
-  const mvp = await page.evaluate(() => { const e = document.querySelector('.ui-mvp-name'); return e ? e.textContent.trim() : ''; });
-  ok('결과 화면의 최우수 선수: 이름과 번호', /\S+ \d+$/.test(mvp), mvp);
+const SETS = {
+  async vs() {
+    await boot('auto=match&human=none&seed=1&quality=low');
+    await page.evaluate(() => { window.__hk.ctx.ui.show('vs', { intent: window.__it, n: 5, total: 5, auto: false }); });   // auto: false = 5초 뒤에 저절로 닫히지 않는다
+    await page.waitForSelector('.ui-vs-hname', { timeout: 20000 });
+    await page.waitForTimeout(1200);
+    if (HOOKED) {                                              // 경기 전이라 한 명씩 몸을 만들어 찍는다
+      const made = await page.evaluate(async () => {
+        const P = await window.__hk.ctx.portraits.open(), t0 = performance.now();
+        while (P && (P.info().busts < 10 || P.info().open) && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 100));
+        return P ? P.info() : {};
+      });
+      ok('VS: 3D 초상 열', made.busts === 10, JSON.stringify(made));
+      await page.waitForTimeout(300);
+    }
+    await shot('vs');
+    const vs = await page.evaluate(() => ({ names: [...document.querySelectorAll('.ui-vs-hname, .ui-vs-cap')].map((e) => e.textContent.trim()), none: document.querySelectorAll('.ui-bust-none').length }));
+    ok('VS 의 이름 열둘이 모두 있고 물음표 칸이 없다', vs.names.length === 12 && vs.names.every(Boolean) && !vs.none, vs.names.join(' '));
+    const vsFaces = await page.evaluate(() => document.querySelectorAll('.ui-vs canvas').length);
+    ok('VS 의 빈 초상 0', vsFaces >= 10 && await blankCount('.ui-vs canvas') === 0, `초상 ${vsFaces}`);
+  },
 
-  await boot('scene=uilab&quality=low&seed=1');
-  await play(); const a = await myActor();
-  await leave(); await play(); const b = await myActor();
-  await leave({ hair: 5 }); await play(); const c = await myActor();
-  ok('같은 외형이면 몸을 다시 쓰고, 머리를 바꾸면 새로 만든다', a === b && c !== b, `${a} ${b} ${c}`);
-} catch (e) {
-  ok('끝까지 돌았다', false, String(e && e.message).slice(0, 300));
-  await shot('fail').catch(() => {});
+  async match() {
+    await boot('scene=uilab&quality=mid&seed=1');
+    // 큰 전광판까지 보려고 보통 경기장에서 연다. 동네 구장(G2)에는 큰 화면이 없다. 동네 구장의 그림은 venue_check.mjs 와 이 파일의 다른 부분에서 나온다
+    await page.evaluate(() => { Object.assign(window.__it.config.away.lineup[3].specials, { shot: 'c_shot_blast@ice' }); window.__it.config.home.lineup[0].specials.save = 'c_save_wall@fire'; delete window.__it.context.venue;  });
+    await play();
+    await page.evaluate(() => window.__hk.ffwd(6));
+    await page.waitForTimeout(800);
+    await shot('hud');
+    const hud = await page.evaluate(() => ({ minis: document.querySelectorAll('.hud-mini').length, me: document.querySelectorAll('.hud-mini-me').length, name: document.querySelector('.hud-card-name').textContent }));
+    ok('HUD: 초상 열, 별 하나, 카드에 번호와 이름', hud.minis === 10 && hud.me === 1 && /^\d+ \S+/.test(hud.name), JSON.stringify(hud));
+    ok('HUD 의 빈 초상 0', await blankCount('.hud-mini canvas, .hud-card-face canvas') === 0);
+    ok('몸이 열이고 모두 제 선수의 것', await page.evaluate(() => window.__hk.chars.actors.every((a, i) => a && a.heroId === (i < 5 ? window.__it.config.home : window.__it.config.away).lineup[i % 5].id)));
+    if (HOOKED) {
+      const b = await page.evaluate(async () => {
+        const hk = window.__hk, A = hk.chars.actors, st = hk.stage, info = st.renderer.info.render, maps = new Set();
+        hk.ctx.loop.setPaused(true);
+        const calls = (v) => { for (const a of A) a.root.visible = v; info.calls = 0; st.render({ now: 0, rawDt: 0, dt: 0, worldDt: 0, alpha: 1, steps: 0, paused: true }); return info.calls; };
+        const far = A.map((a) => [a.root, a.skinned.frustumCulled]);
+        const shadow = st.renderer.shadowMap.enabled, all = calls(true), none = calls(false);
+        st.renderer.shadowMap.autoUpdate = false; const all2 = calls(true), none2 = calls(false); st.renderer.shadowMap.autoUpdate = true;
+        calls(true); hk.ctx.loop.setPaused(false);
+        const P = await hk.ctx.portraits.open();
+        const each = A.map((a) => { const n = []; a.model.traverse((o) => { if (o.isMesh && o.visible) n.push(o.name); }); const m = a.skinned.material.map; maps.add(m); return [a.generic === true, a.tris, n.length, m && m.image ? m.image.width + 'x' + m.image.height : '-']; });
+        return { each, maps: maps.size, shadow, withShadow: all - none, plain: all2 - none2, faces: P.info(), n: far.length, heights: A.map((a) => +a.root.scale.y.toFixed(3)) };
+      });
+      const tris = b.each.map((e) => e[1]);
+      ok(`몸: 열 모두 generic, 삼각형 ${TRI_LIMIT} 이하`, b.each.every((e) => e[0]) && Math.max(...tris) <= TRI_LIMIT, `${Math.min(...tris)}–${Math.max(...tris)}`);
+      ok('몸: 메시 둘(몸 + 외곽선), 저마다 질감 한 장', b.each.every((e) => e[2] === 2 && e[3] === '512x256') && b.maps === 10, `${b.maps}장 ${b.each[0][3]}`);
+      ok('몸: 그리기 호출 (화면 안의 몸 + 외곽선)', b.plain <= 20, `열 명을 숨기면 ${b.plain} 줄고, 그림자를 함께 그리면 ${b.withShadow} 준다`);
+      ok('몸: 키가 저마다 다르다', new Set(b.heights).size >= 5, b.heights.join(' '));
+      ok('초상 열 장은 경기 전에 찍혔고 사진관은 닫혔다', b.faces.busts === 10 && b.faces.bodies === 0 && !b.faces.open, JSON.stringify(b.faces));
+    }
+
+    for (const [who, id, name] of [[3, 'c_shot_blast@fire', 'cutin'], [8, 'c_shot_blast@ice', 'cutin_away']]) {
+      if (who === 8) {
+        const can = await page.evaluate((id) => { try { window.__hk.scenario({ type: 'special', id }); return true; } catch { return false; } }, id);
+        if (!can) continue;
+      } else await page.evaluate((id) => window.__hk.scenario({ type: 'special', id }), id);
+      const cut = await page.evaluate(() => window.__hk.stepUntil((m) => m.cine && m.cine.kind === 'cutin' && m.cine.t >= m.cine.len / 2, 600));
+      await page.waitForTimeout(400);
+      await shot(name);
+      ok('공용 필살기의 컷인 ' + name, cut > 0);
+      if (HOOKED) ok('컷인의 그림은 실루엣이 아니라 그 선수다 ' + name, await page.evaluate(() => { const a = document.querySelector('canvas.ci-f-art'); return !!a && !a.classList.contains('ci-f-gen') && a.width === 512; }));
+      if (who === 3) await SETS.goal();
+    }
+    // 격돌 막대의 두 얼굴: 상대의 필살 슛에 우리 골키퍼가 필살 방어로 맞선다
+    await page.evaluate(() => window.__hk.stepUntil((m) => m.phase === 'play' && !m.cine, 3000));
+    await page.evaluate(() => window.__hk.scenario({ type: 'special', id: 'c_save_wall@fire' }));
+    const met = await page.evaluate(() => window.__hk.stepUntil((m) => m.clash, 1200));
+    await page.evaluate(() => window.__hk.stepUntil(() => false, 6));
+    await page.waitForTimeout(500);
+    await shot('clash');
+    if (met > 0) ok('격돌 막대의 두 얼굴', await page.evaluate(() => document.querySelectorAll('.ci-clash-face canvas').length) === 2 && await blankCount('.ci-clash-face canvas') === 0);
+    else console.log('SKIP  격돌이 나지 않았다 (골키퍼가 닿지 못한 경우)');
+    quiet('경기');
+  },
+
+  /** match 의 가운데: 골 · 전광판 · 다시 보기 · 결과 */
+  async goal() {
+    const goal = await page.evaluate(() => { const n = window.__hk.match.score[0] + window.__hk.match.score[1]; return window.__hk.stepUntil((m) => m.score[0] + m.score[1] > n, 5000); });
+    await page.evaluate(() => window.__hk.stepUntil(() => false, 45));
+    await page.waitForTimeout(400);
+    await shot('goal');
+    const banner = await page.evaluate(() => { const g = window.__hk.match.goal; const cfg = window.__it.config; return { by: g && (g.scorer < 5 ? cfg.home : cfg.away).lineup[g.scorer % 5].name, text: document.querySelector('.hud-banner') ? document.querySelector('.hud-banner').textContent : '' }; });
+    ok('골 띠에 넣은 선수의 이름', goal > 0 && !!banner.by && banner.text.includes(banner.by), JSON.stringify(banner));
+    const jumbo = await board();
+    if (jumbo) save('jumbo', jumbo);
+    ok('전광판의 판을 떴다', !!jumbo);
+    if (HOOKED && jumbo) {
+      // 둥근 판의 가운데가 얼굴인가: 첫 글자(흰색)도 팀 색도 아닌 살빛
+      const c = await page.evaluate(async (url) => { const im = new Image(); im.src = url; await im.decode(); const k = document.createElement('canvas'); k.width = 512; k.height = 288; const g = k.getContext('2d'); g.drawImage(im, 0, 0); const seen = new Set(); for (let y = 60; y < 170; y += 6) for (let x = 60; x < 126; x += 6) { const d = g.getImageData(x, y, 1, 1).data; seen.add([d[0] >> 4, d[1] >> 4, d[2] >> 4].join()); } return seen.size; }, jumbo);
+      ok('전광판의 둥근 판에 얼굴', c > 24, `색 ${c}가지 (글자뿐이면 열 가지 안팎)`);
+    }
+    await page.evaluate(() => window.__hk.ffwd(2.2));
+    await page.waitForTimeout(700);
+    await shot('replay');
+    await page.evaluate(() => window.__hk.stepUntil((m) => m.phase === 'play', 3000));      // 다시 보기가 화면을 덮고 있으면 결과 화면이 그 밑에 깔린다
+    await page.waitForFunction(() => !document.querySelector('.hk-replaying'), null, { timeout: 15000 }).catch(() => {});
+    await page.evaluate(() => { const s = window.__hk.summary(); if (s.mvp < 0) s.mvp = 3; window.__done = window.__hk.ctx.ui.show('result', { summary: s, intent: window.__it }); });
+    await page.waitForSelector('.ui-mvp-name', { timeout: 20000 });
+    await page.waitForTimeout(3500);                              // 등장 움직임이 끝날 때까지
+    await shot('result');
+    ok('결과 화면이 맨 위에 보인다', await page.evaluate(() => { const e = document.querySelector('.ui-mvp-name'); if (!e || document.querySelector('.hk-replaying')) return false; const b = e.getBoundingClientRect(), hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); let o = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return !!hit && !!hit.closest('.ui-result') && o > 0.9; }));
+    const mvp = await page.evaluate(() => { const e = document.querySelector('.ui-mvp-name'); return e ? e.textContent.trim() : ''; });
+    ok('결과 화면의 최우수 선수: 이름과 번호', /\S+ \d+$/.test(mvp), mvp);
+    await page.evaluate(() => { window.__hk.ctx.ui.hide(); });
+    await page.waitForTimeout(400);
+  },
+
+  async sheet() {
+    await boot('scene=uilab&quality=mid&seed=1');
+    const r = await page.evaluate(async () => {
+      const hk = window.__hk, ctx = hk.ctx, P = await ctx.portraits.open(), L = await import('/src/data/career/leagues.js'), T = await import('/src/gfx/three.js');
+      const G = await import('/src/gfx/chars/generic.js');
+      const all = L.clubsOf('kr_l6').map((id) => L.getClub(id)), clubs = [0, 1, 2, 3].map((n) => all.find((c) => c.pattern === n));
+      const names = ['HANGAON', 'KIM', 'BAEK SEUNGHO', 'OH', 'JANG', 'NAMGUNG', 'SEO', 'MIN'];
+      const def = (i, look, x = {}) => ({ id: 'sheet' + i, ext: {}, name: '선수', nameEn: names[i % names.length], no: [7, 10, 23, 99, 1, 18, 4, 31][i % 8], height: 1.8, build: 1, role: 'FW', club: clubs[i % 4].id, look, ...x });
+      const canvas = (w, h, bg) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, h); return [c, g]; };
+      const box = async (d, team, size) => { const c = document.createElement('canvas'); c.width = c.height = size; await P.paint(c, d, team); return c; };
+      // 얼굴: 머리 열둘 · 얼굴 여섯 · 살빛 다섯 · 머리 색 여덟 · 수염 셋을 고루
+      const [faces, fg] = canvas(6 * 256, 4 * 256, '#223');
+      for (let i = 0; i < 24; i++) {
+        const look = { skin: 1 + (i * 2 + (i >> 2)) % 5, hair: i % 12, hairCol: (i * 3) % 8, face: i % 6, beard: [0, 0, 1, 0, 2, 0, 3, 0][(i + (i >> 3)) % 8], boots: i % 6, acc: i === 13 ? 1 : 0 };
+        fg.drawImage(await box(def(i, look), null, 256), (i % 6) * 256, Math.floor(i / 6) * 256);
+      }
+      // 옷: 구단 넷의 첫째 옷 · 둘째 옷 · 골키퍼, 앞과 뒤
+      const W = 200, H = 330, cols = 8, [kits, kg] = canvas(cols * W, 3 * H, '#6b8f5a');
+      const rr = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rr.setSize(W * 2, H * 2, false); rr.setClearColor(0, 0);
+      const scene = new T.Scene(), cam = new T.PerspectiveCamera(22, W / H, 0.1, 30), sun = new T.DirectionalLight(0xfff2dd, 2.4); sun.position.set(-2.5, 5, 4);
+      scene.add(sun, new T.HemisphereLight(0xdfeaff, 0x6d7a52, 1.5)); cam.position.set(0, 1.15, 5.4); cam.lookAt(0, 0.95, 0);
+      const tris = [];
+      for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
+        const [a, b] = clubs[i].colors, colors = row === 1 ? { primary: b, secondary: a, accent: a } : { primary: a, secondary: b, accent: b };
+        const n = row * 4 + i, d = def(n, { skin: 1 + n % 5, hair: (n * 5) % 12, hairCol: n % 8, face: n % 6, beard: n % 4, boots: n % 6, acc: 0 }, { club: clubs[i].id, build: [0.86, 1, 1.12, 1.22][i], height: 1.8 });
+        const actor = await hk.ctx.chars.createActor(d, { colors, slotRole: row === 2 ? 'GK' : 'FIELD' });
+        tris.push(actor.tris);
+        actor.pose(row === 2 ? 'gk_ready' : 'idle', 0.4); actor.blob.visible = false; scene.add(actor.root);
+        for (const [k, yaw] of [[0, 0.25], [1, Math.PI + 0.25]]) { actor.root.rotation.y = yaw; rr.render(scene, cam); kg.drawImage(rr.domElement, (i * 2 + k) * W, row * H, W, H); }
+        actor.dispose();
+      }
+      rr.dispose();
+      // 컷인 자세 다섯 × 두 팀 (화면에 나오는 방향으로)
+      const [cuts, cg] = canvas(5 * 300, 2 * 300, '#1b2438');
+      for (let t = 0; t < 2; t++) for (const [i, kind] of ['shot', 'dribble', 'defense', 'save', 'ultimate'].entries()) {
+        const rec = await P.cut(def(20 + i + t * 5, { skin: 1 + (i + t) % 5, hair: (i * 3 + t) % 12, hairCol: i, face: i, beard: 0, boots: i, acc: 0 }, { role: kind === 'save' ? 'GK' : 'FW' }), kind, null, t === 0);
+        cg.save(); cg.translate(i * 300, t * 300); if (t === 0) { cg.translate(300, 0); cg.scale(-1, 1); } cg.drawImage(rec.el, 0, 0, 300, 300); cg.restore();
+      }
+      return { faces: faces.toDataURL(), kits: kits.toDataURL(), cuts: cuts.toDataURL(), info: P.info(), tris, limit: G.TRI_LIMIT };
+    });
+    for (const k of ['faces', 'kits', 'cuts']) save(k, r[k]);
+    ok('초상 · 컷인의 창고가 넘치지 않는다 (12 · 8장)', r.info.busts <= 12 && r.info.cuts <= 8 && !r.info.open, JSON.stringify(r.info));
+    ok('옷 열두 벌의 몸', Math.max(...r.tris) <= r.limit, `${Math.min(...r.tris)}–${Math.max(...r.tris)}`);
+    quiet('그림판');
+  },
+
+  async reuse() {
+    await boot('scene=uilab&quality=low&seed=1');
+    await play(); const a = await myActor();
+    await leave(); await play(); const b = await myActor();
+    await leave({ hair: 5 }); await play(); const c = await myActor();
+    ok('같은 외형이면 몸을 다시 쓰고, 머리를 바꾸면 새로 만든다', a === b && c !== b, `${a} ${b} ${c}`);
+    if (HOOKED) {
+      await leave(); await page.evaluate(() => { window.__it.config.home.lineup[3].no = 77; }); await play(); const d = await myActor();
+      ok('번호를 바꾸면 새로 만든다', d !== c, `${c} ${d}`);
+    }
+    quiet('몸 다시 쓰기');
+  },
+
+  async memory() {
+    await boot('scene=uilab&quality=low&seed=1');
+    await page.evaluate(async () => {                          // 상대 네 팀: 다른 구단에서 같은 리그의 경기를 만들어 원정 쪽만 바꾼다
+      const S = await import('/src/career/state.js'), T = await import('/src/career/transfer.js'), M = await import('/src/career/match.js'), L = await import('/src/data/career/leagues.js');
+      window.__away = [3, 4, 5, 6].map((n) => { const d = S.presetDraft('striker'); d.name = '남'; d.nameEn = 'NAM'; return M.kickoff(T.joinClub(S.createCareer(d, 'other' + n), L.clubsOf('kr_l6')[n]).state).intent.config.away; });
+    });
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+      await page.evaluate((i) => { window.__it.config.away = structuredClone(window.__away[i]); }, i);
+      await play();
+      await page.evaluate(() => window.__hk.ffwd(2));
+      await page.waitForTimeout(600);
+      seen.push(await page.evaluate(async () => { const m = window.__hk.stage.renderer.info, P = window.__hk.ctx.portraits ? (await window.__hk.ctx.portraits.open()).info() : {}; return { geo: m.memory.geometries, tex: m.memory.textures, prog: m.programs.length, pool: window.__hk.ctx.chars.pool.length, busts: P.busts, cuts: P.cuts }; }));
+      if (i < 3) await leave();
+    }
+    const last = seen[3], ref = seen[1];
+    ok('상대가 바뀌는 네 경기: 둘째 경기부터 도형 · 질감이 늘지 않는다', last.geo <= ref.geo && last.tex <= ref.tex && last.pool <= 10, seen.map((m) => `도형 ${m.geo} 질감 ${m.tex} 셰이더 ${m.prog} 배우 ${m.pool} 초상 ${m.busts}`).join(' → '));
+    quiet('네 경기');
+  },
+
+  async perf() {
+    // 같은 경기 장면에 같은 선수의 몸 열과 인형 열을 번갈아 세우고, 사람이 없는 장면과의 차이를 잰다 (번갈아 재면 다른 일로 느려진 때가 고르게 섞인다)
+    await boot('scene=uilab&quality=mid&seed=1');
+    await play();
+    await page.evaluate(() => window.__hk.ffwd(6));
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(async () => {
+      const hk = window.__hk, st = hk.stage, gl = st.renderer.getContext(), px = new Uint8Array(4), f = { now: 0, rawDt: 0, dt: 0, worldDt: 0, alpha: 1, steps: 0, paused: true };
+      hk.ctx.loop.setPaused(true);
+      const A = hk.chars.actors, B = [];
+      for (const [i, a] of A.entries()) { const d = await hk.ctx.chars.createActor(a.hero, { placeholder: true, slotRole: i % 5 === 0 ? 'GK' : 'FIELD' }); st.scene.add(d.root); B.push(d); }
+      for (const set of [A, B]) set.forEach((a, i) => { if (a.pose) a.pose('idle', 0.4); a.root.position.set((i - 4.5) * 1.1, 0, 0); a.root.rotation.y = 0.3 * i; a.root.updateMatrixWorld(true); });
+      const cam = st.camera; cam.position.set(0, 2.2, 9); cam.lookAt(0, 0.9, 0); cam.updateMatrixWorld(true);
+      const see = (m) => { for (const a of A) a.root.visible = m === 0; for (const b of B) b.root.visible = m === 1; };
+      const t = [[], [], []], calls = [0, 0, 0], tri = [0, 0, 0];
+      for (let i = 0; i < 24 * 3; i++) {
+        const m = i % 3; see(m);
+        st.renderer.info.render.calls = 0; st.renderer.info.render.triangles = 0;
+        const t0 = performance.now(); st.render(f); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        if (i >= 9) t[m].push(performance.now() - t0);
+        calls[m] = st.renderer.info.render.calls; tri[m] = st.renderer.info.render.triangles;
+      }
+      const mid = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1], ms = t.map(mid);
+      for (const b of B) { st.scene.remove(b.root); b.dispose(); }
+      return { ms, calls, tri, generic: A.filter((a) => a.generic).length, dolls: B.filter((b) => !b.generic && b.placeholder).length, tris: [A, B].map((s) => s.reduce((n, a) => n + a.tris, 0)) };
+    });
+    const [g, d, none] = r.ms;
+    ok('열 명이 카메라 앞에 선 한 장의 시간: 인형으로 그린 장면의 1.25배 안', r.generic === 10 && r.dolls === 10 && g <= d * 1.25,
+      `몸 ${g.toFixed(1)} ms · 인형 ${d.toFixed(1)} ms · 아무도 없으면 ${none.toFixed(1)} ms / 열 명의 삼각형 ${r.tris.join(' · ')} / 호출 ${r.calls.join(' · ')} (소프트웨어 렌더링)`);
+    quiet('시간');
+  },
+
+  async hero() {
+    asked = [];
+    await open('auto=match&human=none&seed=1&quality=low');
+    await page.waitForFunction(() => window.__hk.match && window.__hk.match.tick > 60, null, { timeout: 90000 });
+    const got = asked.filter((u) => /generic|gfx\/portrait\.js|career/.test(u));
+    ok('영웅만 나오는 경기: 일반 선수의 파일을 받지 않는다', !got.length, `요청 ${asked.length}건 ${got.join(' ')}`);
+    ok('영웅만 나오는 경기: 배우 열이 영웅의 것', await page.evaluate(() => window.__hk.chars.actors.length === 10 && window.__hk.chars.actors.every((a) => a && !a.generic)));
+    quiet('영웅 경기');
+  },
+
+  async missing() {
+    await page.route('**/chars/generic.glb', (r) => r.fulfill({ status: 404, body: '' }));
+    await boot('scene=uilab&quality=low&seed=1');
+    await play();
+    await page.evaluate(() => window.__hk.ffwd(3));
+    await page.waitForTimeout(500);
+    await shot('missing');
+    const a = await page.evaluate(() => window.__hk.chars.actors.map((x) => [x.generic, x.placeholder, x.reason].join()));
+    ok('몸 파일이 없으면 인형 열로 돈다', a.length === 10 && a.every((x) => x === 'false,true,missing'), a[0]);
+    ok('HUD 의 빈 초상 0', await blankCount('.hud-mini canvas, .hud-card-face canvas') === 0);
+    const rest = bad.filter((b) => !/generic\.glb|status of 404/.test(b));
+    ok('예외 0 (못 찾은 파일은 그 하나)', !rest.length, [...new Set(rest)].slice(0, 4).join(' | '));
+    bad = [];
+    await page.unroute('**/chars/generic.glb');
+  },
+};
+
+for (const [name, needsG] of [['vs'], ['match'], ['sheet', true], ['reuse'], ['memory', true], ['perf', true], ['hero'], ['missing', true]]) {
+  if (!on(name, needsG)) continue;
+  try { await SETS[name](); } catch (e) {
+    ok(name + ': 끝까지 돌았다', false, String(e && e.message).slice(0, 300));
+    await shot('fail_' + name).catch(() => {});
+  }
 }
-ok('콘솔 오류 · 예외 · 못 찾은 파일 0', !bad.length, [...new Set(bad)].slice(0, 6).join(' | '));
+ok('남은 콘솔 오류 · 예외 · 못 찾은 파일 0', !bad.length, [...new Set(bad)].slice(0, 6).join(' | '));
 await browser.close();
 await srv.close();
 console.log(`PASS ${pass} FAIL ${fail}  그림: ${OUT}`);

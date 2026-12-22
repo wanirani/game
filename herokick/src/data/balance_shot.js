@@ -11,7 +11,7 @@ export const BALANCE_SHOT = {
     stickDeadzone: 0.18,
     walkThreshold: 0.55, // 스틱 크기가 이보다 작으면 걷기
     autoSprintThreshold: 0.92, // 터치: 스틱을 끝까지 밀면 자동 스프린트
-    passHoldTicks: 12, // 이 이상 누르면 긴 패스(로빙·스루)
+    passHoldTicks: 15, // 이 이상 누르면 센 패스(축구게임식) · 긴 패스(예전 방식의 로빙 · 스루). 12 → 15 (PLAY3 2.1: 톡 누름 4–14틱은 언제나 짧은 패스)
     ultimateChordTicks: 4, // S 와 A 를 이 간격 안에 누르면 궁극기
     aimNeutral: 0.3, // 조준 스틱이 이보다 작으면 자동 조준
     switchCooldownTicks: 8, // 전환 버튼 되누름 간격
@@ -45,19 +45,19 @@ export const BALANCE_SHOT = {
     // 전용 패스 단추 (두 프리셋 공통: lob = 로빙 · 크로스, through = 스루). 요청은 reqTicks 틱 동안 맡아 둔다(차는 중 · 받기 직전의 누름)
     passButtons: {
       reqTicks: 12,
-      // 로빙: 누른 길이 hold[0]…hold[1] 틱 → 보내고 싶은 거리 dist[0]…dist[1] m. 스틱 ±cone 안에서 그 거리 ±band m 의 동료, 없으면 모든 거리,
-      // 그래도 없으면 스틱 쪽 그 거리의 빈 곳으로 띄운다(spaceAngle). hold[1] 틱이면 저절로 나간다.
-      lob: { hold: [4, 28], dist: [12, 32], band: 7, spaceAngle: 0.6632 },
+      // 로빙: 받을 동료와 떨어질 자리는 pass.lob.human (PLAY3 2.1 — 누른 길이와 상관없다). 받을 동료가 아무도 없을 때만 누른 길이 hold[0]…hold[1] 틱 →
+      // 스틱 쪽 dist[0]…dist[1] m 의 빈 곳으로 띄운다(spaceAngle). hold[1] 틱이면 저절로 나간다.
+      lob: { hold: [4, 28], dist: [12, 32], spaceAngle: 0.6632 },
       // 크로스 구역(pass.cross.zone)에서 받을 동료가 상자 안에 없을 때: 누른 길이 < zoneHold[0] = 가까운 골대, < zoneHold[1] = 페널티 지점, 그 이상 = 먼 골대
       cross: { zoneHold: [9, 18] },
-      // 스루: 스틱 ±cone(밖은 coneMax 까지 감점) · minDist–maxDist 의 앞쪽(pass.through.minForward) 동료 가운데
+      // 스루: 스틱 ±cone(밖은 coneMax 까지 감점) · minDist–maxDist 의 앞쪽(pass.through.human.minForward) 동료 가운데
       // 점수 = 각/cone + distWeight·거리 − runBonus·[앞으로 달리는 중] − callBonus·[침투 신호 p.call 2] + markWeight·붙은 상대 가 가장 작은 선수
       through: { cone: 0.6109, coneMax: 1.0472, minDist: 4, maxDist: 34, distWeight: 0.01, runBonus: 0.45, callBonus: 0.3, markWeight: 0.3, markRadius: 2.0 },
     },
     // 터치 (ui/touch.js, 부록 B.5): B 를 누른 손가락이 swipePx 움직이면 위 = 칩슛, 옆 = 감아차기 (cmd.shotMod).
     // 공을 가졌을 때 A: lobHoldTicks 안에 떼면 짧은 패스, 그보다 길게 누르면 로빙(그때부터 누른 길이 = 거리), 위로 throughSwipePx 밀면 스루.
     // 달리기 단추 자리는 BALANCE.touch.buttons 와 같은 단위(720 기준 px, 오른쪽 · 아래에서).
-    touch: { swipePx: 28, lobHoldTicks: 12, throughSwipePx: 36, sprintButton: { size: 62, right: 206, bottom: 8 } },
+    touch: { swipePx: 28, lobHoldTicks: 15, throughSwipePx: 36, sprintButton: { size: 62, right: 206, bottom: 8 } },
     // 게임패드 (core/input.js, standard 배치): 아날로그 방아쇠(LT · RT)는 triggerOn 넘게 당기면 누름
     pad: { triggerOn: 0.35 },
     viewToastTicks: 60, // 시점 바꾸기 단추(V · 패드 Back): 새 시점 이름을 이만큼 띄운다
@@ -85,20 +85,20 @@ export const BALANCE_SHOT = {
   },
 
   // ───────────────────────────────────────────────────────── 슛
-  // 게이지 (FOOTBALL2_SPEC 4장): 막대 0–autoReleaseTicks(66). 단계 tap tapTicks–bands.tapTo · half –bands.halfTo · full –(overchargeTicks − 1)
+  // 게이지 (FOOTBALL2_SPEC 4장): 막대 0–autoReleaseTicks(54). 단계 tap tapTicks–bands.tapTo · half –bands.halfTo · full –(overchargeTicks − 1)
   // · over overchargeTicks– . 스윗스팟 창 [pf, pt] 는 풀 구간 안에 있고 풀보다 먼저 본다 (shoot.shotBandAt). 판정하는 틱 = 뗀 틱에 막대가
   // 보여 주던 값(차지 상태의 stateTick) — 눈으로 본 자리가 그대로 등급이다.
   shot: {
-    chargeMaxTicks: 48, // 충전 1.0 (힘 c = min(1, t / 48))
+    chargeMaxTicks: 36, // 충전 1.0 (힘 c = min(1, t / 36)). 48 → 36 (PLAY3 2.4: 8 m 에서 다 모으기 전에 뺏기던 것)
     tapTicks: 6, // 최소 충전
-    perfectFrom: 40, // 슛 5 의 스윗스팟 창(아래 sweet 와 같은 값의 별칭 — HUD 목업 · AI 가 읽는다. S 단계 끝에 지운다)
-    perfectTo: 46,
-    bands: { tapTo: 15, halfTo: 35 }, // 단계 경계(틱): tap ≤ 15 · half ≤ 35 · full < overchargeTicks · over
-    // 스윗스팟: 폭 w = base + round(perStat·(슛 − 1)/9) 틱 (슛 1 → 5 · 5 → 7 · 10 → 9). 차지 시작 틱에 pressRadius 안에 상대가 있으면 −pressCut,
+    perfectFrom: 27, // 슛 5 의 스윗스팟 창(아래 sweet 와 같은 값의 별칭 — HUD 목업 · AI 가 읽는다. S 단계 끝에 지운다)
+    perfectTo: 35,
+    bands: { tapTo: 10, halfTo: 22 }, // 단계 경계(틱): tap ≤ 10 · half ≤ 22 · full < overchargeTicks · over
+    // 스윗스팟: 폭 w = base + round(perStat·(슛 − 1)/9) 틱 (슛 1 → 7 · 5 → 9 · 10 → 11). 차지 시작 틱에 pressRadius 안에 상대가 있으면 −pressCut,
     // 스태미나 < tiredStamina 이거나 탈진이면 −tiredCut, 최소 min. 창 pf = centre − floor((w − 1)/2), pt = pf + w − 1. 차지 시작에 정하고 바꾸지 않는다.
-    sweet: { centre: 43, base: 5, perStat: 4, pressRadius: 1.5, pressCut: 2, tiredStamina: 30, tiredCut: 1, min: 4 },
-    overchargeTicks: 54, // 이 틱부터 오버차지(힘이 들어간 슛)
-    autoReleaseTicks: 66,
+    sweet: { centre: 31, base: 7, perStat: 4, pressRadius: 1.5, pressCut: 2, tiredStamina: 30, tiredCut: 1, min: 4 },
+    overchargeTicks: 42, // 이 틱부터 오버차지(힘이 들어간 슛)
+    autoReleaseTicks: 54,
     startupTicks: 5,
     recoveryTicks: 14,
     speedMin: 15,
@@ -127,9 +127,10 @@ export const BALANCE_SHOT = {
       maxAssistDist: 30,
       // 사람의 조준: 골문 방향과 스틱의 각 φ. |φ| < straightDeg 면 자동(골키퍼 반대쪽), 아니면 그 쪽 구석으로
       // tz = sign(φ)·(innerFrac + (1 − innerFrac)·min(1, (|φ| − straightDeg)/spanDeg))·goalHalf
-      straightDeg: 12,
-      innerFrac: 0.55,
-      spanDeg: 48,
+      // PLAY3 2.4: 8방향 스틱은 골문을 봐도 22° 까지 어긋난다 → ±30° 안은 자동, 그 밖은 구석(골대 안쪽 0.8 부터)
+      straightDeg: 30,
+      innerFrac: 0.8,
+      spanDeg: 30,
     },
     error: {
       perStat: 0.00803, // (10 - 슛) × 0.46°
@@ -250,14 +251,17 @@ export const BALANCE_SHOT = {
     hardShot: { speed: 27, catchCut: 3 },
     // 슛 읽기(FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 땅 슛은 찬 자리–골라인 거리의 이 비율을 날아온 뒤에야 골키퍼가 읽기 시작한다
     // (keeper.shotOnGoal — 그 뒤에 반응 시간 reactionTicks 가 돈다). 세게 맞은 공일수록 늦게 읽힌다. 단계 shot.band 별, 확률 아님.
-    read: { tap: 0, half: 0, full: 0.3, perfect: 0.6, over: 0 },
-    // 공중 슛의 읽기: 종류 shot.kind → 타이밍 등급(perfect · ok · sloppy)별 같은 비율. 오버헤드만 — 등을 돌린 채 차는 공은 정확히 맞을수록 늦게 읽힌다.
-    readAir: { overhead: { perfect: 0.5, ok: 0.3, sloppy: 0 } },
-    // PLAY3 2.4: jitterTicks = 반응 시간의 흔들림 ±틱, standTicks = 찬 뒤 이 틱 안에 다이빙 없이 서 있는 골키퍼는 몸에 거의 닿는 공만 막는다,
+    // PLAY3 2.4: 톡 · 반도 읽는 데 시간이 걸린다. 두 팀 모두 사람이 없는 경기는 tap · half · full 을 아래 aiOnly 로 바꿔 읽는다.
+    read: { tap: 0.35, half: 0.30, full: 0.40, perfect: 0.50, over: 0 },
+    // 공중 슛의 읽기: 종류 shot.kind → 타이밍 등급(perfect · ok · sloppy)별 같은 비율. 정확히 맞을수록 늦게 읽힌다.
+    // 헤딩은 .5 / .4 로 두면 온 경기 헤딩의 62%가 골이 된다 (PLAY3 2.5) — 조정 범위 ±0.10. 가위차기는 지금대로 바로 읽힌다.
+    readAir: {
+      overhead: { perfect: 0.5, ok: 0.3, sloppy: 0 }, header: { perfect: 0.25, ok: 0.15, sloppy: 0.1 },
+      volley: { perfect: 0.5, ok: 0.4, sloppy: 0.15 }, diving: { perfect: 0.5, ok: 0.4, sloppy: 0.15 },
+    },
+    // PLAY3 2.4: jitterTicks = 반응 시간의 흔들림 ±틱, standTicks = 찬 뒤 이 틱 안에 다이빙 없이 서 있는 골키퍼는 몸에서 standReach m 안의 공만 막는다,
     // aiOnly = 두 팀 모두 사람이 없을 때 read 대신 쓰는 읽기 늦춤 (단계별 비율)
-    // 헤딩의 읽기 늦춤 readAir.header { perfect .25, ok .15, sloppy .1 } 는 넣지 않았다: keeper.shotOnGoal 이 readAir[종류] 를 그대로 읽어
-    // 넣는 순간 규칙이 바뀐다 — 헤딩 규칙을 만드는 SIM-2 가 함께 넣는다.
-    jitterTicks: 5, standTicks: 14, aiOnly: { tap: 0.25, half: 0.20, full: 0.35 },
+    jitterTicks: 5, standTicks: 14, standReach: 0.1, aiOnly: { tap: 0.25, half: 0.20, full: 0.35 },
     // 슈퍼세이브(FEEL F-08): 퍼펙트 · 오버헤드 · 발리 · 정확 헤딩 · minDist m 밖에서 찬 빠르기 ≥ speed 의 풀차지를 막았거나 손끝 세이브면 save.super.
     // 쳐낸 슈퍼세이브에는 결과 슬로 scale × ticks (태그 'save')
     superSave: { speed: 27, minDist: 12, scale: 0.4, ticks: 12 },

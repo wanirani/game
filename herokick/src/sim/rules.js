@@ -19,11 +19,12 @@ import { quietHazards } from './hazards.js';
 import { dropHeldBall } from './keeper.js';
 import { clearAllInputs } from './input.js';
 import { autoSwitch } from './switching.js';
-import { wantsBarge, crossArmable } from './actions.js';
+import { wantsBarge, crossArmable, passTargetId } from './actions.js';
 
 const M = BALANCE.match;
 const KI = BALANCE.ki;
 const IN = BALANCE.input;
+const DL = BALANCE.combat.deliberate;
 
 // ── 단계 ───────────────────────────────────────────────────────────────────────
 
@@ -484,6 +485,30 @@ function clearHint(hint) {
   return hint;
 }
 
+/** 패스를 누르면 갈 동료 (hint.passTo): 계산이 무거워 HINT_EVERY 틱에 한 번만 새로 고른다. */
+const HINT_EVERY = 2;
+function passToOf(match, p) {
+  const pl = match.core.pl[p.id];
+  const n = match.simTick;
+  if (pl.ptAt === undefined || n < pl.ptAt || n - pl.ptAt >= HINT_EVERY) { pl.ptAt = n; pl.ptId = passTargetId(match, p); }
+  return pl.ptId;
+}
+
+/** 태클 거리 (hint.tk · tkBy): 공 가진 상대가 near 안이면 1, 지금 누르면 닿는 거리면 2. tkBy = 권하는 단추 — 가까우면 발 뻗기(달리는 중이면 어깨), 멀면 슬라이딩. */
+function tackleHint(match, p, hint) {
+  const b = match.ball;
+  if (b.mode !== 'owned' || b.owner < 0) return;
+  const c = match.players[b.owner];
+  if (c.team === p.team || c.state === 'out' || c.state === 'gkHold') return;
+  const d = Math.hypot(c.x - p.x, c.z - p.z);
+  const R = DL.reach;
+  if (d > R.near) return;
+  const run = wantsBarge(p);
+  const canSlide = !(match.core.pl[p.id].slideLock > 0);
+  hint.tkBy = d <= (run ? R.barge : R.strike) || !canSlide ? (run ? 'barge' : 'strike') : 'slide';
+  hint.tk = d <= R[hint.tkBy] && (p.state === 'idle' || p.state === 'move') ? 2 : 1;
+}
+
 function hintFor(match, team, T, hint) {
   clearHint(hint);
   const c = match.cine;
@@ -504,8 +529,11 @@ function hintFor(match, team, T, hint) {
   if (p.state === 'down' || (p.state === 'stun' && p.sub === 'freeze')) { hint.a = 'mash'; hint.s = 'mash'; return; }
   if (p.state === 'launched') { hint.c = 'tech'; return; }
   const sp = modsOf(match).specials;
-  if (p.hasBall) { hint.a = 'pass'; hint.b = 'shoot'; hint.c = 'spin'; }
+  if (p.hasBall) { hint.a = 'pass'; hint.b = 'shoot'; hint.c = 'spin'; hint.passTo = passToOf(match, p); }
   else {
+    const pl = match.core.pl[p.id];
+    if (pl.rvT === match.simTick) { hint.rv = 1; hint.rvX = pl.rvTX; hint.rvZ = pl.rvTZ; }
+    tackleHint(match, p, hint);
     const b = match.ball;
     const near = b.mode === 'free' && !b.grounded && b.y > BALANCE.aerial.minBallY && Math.hypot(b.x - p.x, b.z - p.z) < BALANCE.aerial.reach * 2;
     if (near) { hint.a = 'headerPass'; hint.b = b.y > BALANCE.aerial.header.yMin ? 'header' : 'volley'; }

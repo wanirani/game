@@ -1,14 +1,12 @@
 // src/gfx/fx/archetypes.js — 원형별 모습 (ARCHITECTURE 12.4절: "비행 중에는 원형의 모습 × 원소"). 담당 gfx-fx.
-// 필살 공(ball.sp)이 날아가는 동안의 꼬리 모양과 덧붙는 무늬를 ARCHETYPE_LOOK 표 하나로 정한다.
+// 필살 공(ball.sp)이 날아가는 동안 원형마다 덧붙는 무늬를 ARCHETYPE_LOOK 표 하나로 정한다. 꼬리 · 지나간 길 · 떨어지는 원소 입자는
+// flightpath.js 가 원소마다 그린다 (PLAY3 2.7) — trail · shed 는 splitBall 같은 개체의 꼬리(ents.js)가 쓴다.
 //   trail: 꼬리 { len 배율, w 굵기, stripe 두 색 번갈아 }, halo 공 빛무리 크기, shed 초당 흩뿌림 수, extra 덧붙는 무늬 이름
 // 발동 동작(ball.sp.stage === 'launch') 동안은 LAUNCH_LOOK — 공이 떠오르는 기둥 빛. 준비 동작의 시전자 기운은 AURA_LOOK (종류별).
 // 고품질 다듬기는 표의 값과 EXTRA 의 붓만 바꾼다.
 
-import { BALANCE } from '../../data/index.js';
 import { SHAPE } from './particles.js';
-import { col, rnd, brush, star, orb, motifOf, elementLook, bolt } from './elements.js';
-
-const TRAIL_SEC = BALANCE.fx.trailLength.specialShot;
+import { col, rnd, brush, star, orb, elementLook } from './elements.js';
 
 export const ARCHETYPE_LOOK = Object.freeze({
   blast: { trail: { len: 1.0, w: 0.3, stripe: false }, halo: 1.0, shed: 50, extra: 'rings' },
@@ -23,7 +21,6 @@ export const ARCHETYPE_LOOK = Object.freeze({
 const LOOK_DEFAULT = ARCHETYPE_LOOK.blast;
 
 export function archetypeLook(archetype) { return ARCHETYPE_LOOK[archetype] || LOOK_DEFAULT; }
-export function trailSeconds(look) { return TRAIL_SEC * look.trail.len; }
 
 /** 발동 동작 동안 떠오르는 공: 기둥 빛 · 감도는 입자 (발동 모양 = choreo.launch) */
 export const LAUNCH_LOOK = Object.freeze({
@@ -67,18 +64,9 @@ export function auraFrame(fx, e, n) {
  */
 export function flightFrame(fx, st) {
   const look = st.look;
-  // 흩뿌림 (원소 무늬)
-  st.acc += st.wdt * look.shed * fx.scaleK;
-  const mt = motifOf(st.sp, st.element);
-  while (st.acc >= 1) {
-    st.acc -= 1;
-    brush(fx.glow, Math.random() < 0.5 ? st.c1 : st.c2, 1.1, 0.45, 0.2 * mt.s * st.scale, 0.03, mt.shape, mt.drag, mt.grav * 0.5, true);
-    fx.glow.emit(st.x + rnd(-0.15, 0.15) * st.scale, st.y + rnd(-0.15, 0.15) * st.scale, st.z + rnd(-0.15, 0.15) * st.scale, rnd(-1, 1), rnd(-0.5, 1.2), rnd(-1, 1));
-  }
   if (st.wdt <= 0) return;
   const fn = EXTRA[look.extra];
   if (fn) fn(fx, st);
-  if (elementLook(st.element).bolts && Math.random() < 0.25) bolt(fx, st.x, st.y, st.z, rnd(-1, 1), rnd(-0.3, 0.5), rnd(-1, 1), 0.9 * st.scale, st.c2, { world: true }, 3);
 }
 
 const EXTRA = {

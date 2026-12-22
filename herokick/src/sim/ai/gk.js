@@ -2,9 +2,9 @@
 //
 // 실행은 keeper.js 가 한다. 여기는 언제 · 어디로를 정해 p.cmd 의 스틱과 cmd.gk 를 채운다:
 //   자리 잡기    GDD 10.1 의 호 위 (keeper.gkArcPoint)
-//   반응 · 다이빙 일반 슛이 골문으로 오면 반응 시간(수비 [18, 9] + 난이도 · 골든골 · 앞섬 보정) 뒤, 그때까지 본 궤적이
+//   반응 · 다이빙 일반 슛이 골문으로 오면 반응 시간(수비 [18, 9] + 난이도 · 골든골 · 앞섬 보정 ± gk.jitterTicks) 뒤, 그때까지 본 궤적이
 //               자기 면을 지나는 점으로. 가까우면 옆걸음, 멀면 몸을 던진다
-//   나오기      공 가진 상대가 9 m 안 · 사이에 수비 없음 · 공까지 7 m 이내면 달려 나가(골라인에서 5.5 m 까지) 1 m 안에서 덮친다
+//   나오기      공 가진 상대(슛을 모으거나 차는 중이면 제외)가 9 m 안 · 사이에 수비 없음 · 공까지 7 m 이내면 달려 나가(골라인에서 5.5 m 까지) 1 m 안에서 덮친다
 //   줍기        구역 안의 주인 없는 공에 자기가 가장 먼저 닿으면
 //   내주기      30틱부터 14 m 안의 빈 동료(4 m 안에 상대 없음 · 던지는 길 1.2 m 안에 상대 없음 · 남는 수비 · 측면 먼저)에게 던지고,
 //               없으면 75–90틱 사이에 가장 앞선 빈 동료 쪽으로 길게 (GAMEPLAY_SPEC §5.7)
@@ -13,6 +13,7 @@
 
 import { BALANCE } from '../../data/index.js';
 import { clamp } from '../../core/math.js';
+import { rand } from '../../core/rng.js';
 import { gkArcPoint, gkInOwnArea, shotOnGoal } from '../keeper.js';
 import { pitchOf } from '../hazards.js';
 import { predictPath } from '../physics.js';
@@ -50,11 +51,17 @@ function readShot(match, p, ai) {
 /** 일반 슛에 대한 반응. 명령을 정했으면 true. */
 function reactToShot(match, p, ai) {
   if (!shotOnGoal(match, p.team, SOG)) { ai.seen = -1; return false; }
+  if (ai.shT !== match.ball.shot.tick) {
+    // 슛마다 한 번, 반응 시간을 ±jitterTicks 흔든다 (PLAY3 2.4): 같은 자리의 같은 슛이 언제나 같은 결과가 되지 않게
+    ai.shT = match.ball.shot.tick;
+    ai.jit = (rand(match.rng.sim) * 2 - 1) * GK.jitterTicks;
+    ai.seen = -1;
+  }
   if (ai.seen < 0) { ai.seen = 0; readShot(match, p, ai); }
   // 반응 시계는 공이 실제로 날기 시작해야 돈다: 일반 슛의 국소 역경직(공만 멈춤) 동안은 세지 않는다 —
   // 타격감 연출이 골키퍼에게 공짜 반응 시간을 주지 않게 (GDD 10.2 "슛 순간부터" 를 공이 떠난 순간으로 읽는다)
   if (match.ball.ts > 0) { ai.seen += p.ts; ai.st -= p.ts; }
-  if (ai.seen < gkReaction(match, p)) {
+  if (ai.seen < gkReaction(match, p) + ai.jit) {
     // 아직 몸이 반응하지 않았다: 제자리 (호 위)
     gkArcPoint(match, p, ARC);
     steer(p, ARC.x, ARC.z, 0.15, 99);
@@ -88,6 +95,8 @@ function rush(match, p) {
   if (b.mode !== 'owned') return false;
   const c = match.players[b.owner];
   if (c.team === p.team) return false;
+  // 슛을 모으거나 차는 상대에게는 나가지 않는다 (PLAY3 2.4): 골문을 비우지 않고 슛을 기다린다
+  if ((c.state === 'charge' || c.state === 'kick') && c.sub === 'shot') return false;
   const dir = dirOf(p.team);
   const gx = -L * dir;
   const cd = dist(c.x, c.z, gx, 0);

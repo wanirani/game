@@ -4,6 +4,7 @@
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
+import { FLIGHT_CAM } from '../flightlook.js';
 
 const CAM = BALANCE.camera;
 const DEG = Math.PI / 180;
@@ -80,6 +81,13 @@ export const EXTRA_SHOTS = Object.freeze({
     pos.y = Math.max(pos.y, 0) + CAM.special.chaseHeight;
     look.copy(s.ball).addScaledVector(s.f, 5);
     return CAM.special.chaseFovDeg;
+  },
+  /** 필살 슛의 비행 (PLAY3 2.7): 찬 점 뒤에 선 카메라 하나로 발사부터 격돌까지. 공을 따라 돌지 않는다 —
+   *  s.pos · s.look 은 flightlook.js flightPose 가 한 번 정하고, 높이 뜬 공에만 보는 점을 s.lift 만큼 올린다 (camera.js _stepFlight) */
+  flight(k, s, pos, look) {
+    pos.copy(s.pos); look.copy(s.look);
+    look.y += s.lift || 0;
+    return FLIGHT_CAM.fov;
   },
   /** 격돌: 옆에서 기울여 */
   clash(k, s, pos, look) {

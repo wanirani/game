@@ -19,10 +19,13 @@ const DEG = Math.PI / 180;
 
 /**
  * 필살기 종류 → 자세. at = 클립의 몇 할, yaw = 몸을 돌리는 각(음수 = 화면 왼쪽), look = 얼굴이 보는 [왼쪽 각, 숙임, 갸웃]도 — 얼굴은 언제나 보이게 카메라 쪽으로 돌린다,
+ * roll = 그림을 기울이는 각(차는 발이 올라간다), near = 컷인 틀이 1.28배 당겨 잡는다,
+ * left = 왼쪽 팀(오른쪽을 본다)에만 쓰는 자세,
  * pitch = 카메라의 높낮이 각(음수 = 올려다본다), h = 화면에 담는 높이(m), up · side = 가운데의 치우침(m)
  */
 export const CUT_POSES = Object.freeze({
-  shot: { clip: 'volley', at: 0.2, yaw: -50, look: [-38, 4, 0], pitch: -8, h: 1.3, up: 0.03, side: -0.09 },
+  shot: { clip: 'volley', at: 0.2, yaw: -50, look: [-38, 4, 0], pitch: -8, h: 1.3, up: 0.03, side: -0.09,
+    left: { clip: 'sp_flying', at: 0.33, yaw: -42, look: [-38, 4, 0], pitch: -8, h: 1.62, up: -0.02, side: -0.27, roll: -10, near: true } },   // 발리는 오른쪽을 보면 팔이 얼굴을 가린다
   dribble: { clip: 'sprint', at: 0.4, yaw: -45, look: [-40, 2, 0], pitch: -6, h: 1.25, up: 0.03, side: 0 },
   defense: { clip: 'guard_walk', at: 0.7, yaw: 10, look: [-40, 6, -4], pitch: -6, h: 1.2, up: 0.05, side: -0.03 },
   save: { clip: 'gk_catch_high', at: 0.4, yaw: -22, look: [-38, -12, 0], pitch: -10, h: 1.42, up: 0.2, side: -0.04 },
@@ -74,7 +77,7 @@ export function createPortraits(ctx) {
   function open() {
     if (studio) return studio;
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30);
-    const key = new THREE.DirectionalLight(0xfff1de, 2.15), back = new THREE.DirectionalLight(0xcfe0ff, 1.5), sky = new THREE.HemisphereLight(0xeaf1ff, 0x8a7a70, 1.35);
+    const key = new THREE.DirectionalLight(0xfff1de, 2.15), back = new THREE.DirectionalLight(0xfff4e6, 0.35), sky = new THREE.HemisphereLight(0xeaf1ff, 0x8a7a70, 1.5);     // 뒤 빛이 세면 검은 머리 옆이 은빛으로 뜬다
     key.position.set(-1.6, 2.4, 3.2); back.position.set(2.2, 1.9, -2.6);
     scene.add(key, key.target, back, back.target, sky);
     // SRGB8 렌더 타깃: 셰이더는 선형으로 쓰고 하드웨어가 sRGB 로 바꾼다. 톤 매핑은 렌더 타깃에는 걸리지 않는다
@@ -99,7 +102,7 @@ export function createPortraits(ctx) {
     r.readRenderTargetPixels(S.rt, 0, 0, CUT_SIZE, CUT_SIZE, S.px);
     r.setRenderTarget(old.rt);
     r.setClearColor(old.c, old.a); r.autoClear = old.auto; r.shadowMap.autoUpdate = old.sh;
-    Object.assign(r.info.render, old.info);
+    for (const k of ['calls', 'triangles', 'points', 'lines']) r.info.render[k] = old.info[k];     // 장면 번호(frame)는 되돌리지 않는다: 같은 번호면 뼈가 새로 계산되지 않는다
     S.scene.remove(root);
     const g = S.raw.getContext('2d'), img = g.createImageData(CUT_SIZE, CUT_SIZE), W = CUT_SIZE * 4;
     for (let y = 0; y < CUT_SIZE; y++) img.data.set(S.px.subarray((CUT_SIZE - 1 - y) * W, (CUT_SIZE - y) * W), y * W);
@@ -141,13 +144,13 @@ export function createPortraits(ctx) {
     if (actor.blob) actor.blob.visible = false;
     root.visible = true; root.position.set(0, 0, 0); root.scale.setScalar(1);
     const bone = (k) => actor.bones.get(k), eye = new THREE.Vector3(), at = new THREE.Vector3();
-    const place = (cx, cy, cz, high, pitch) => {
+    const place = (cx, cy, cz, high, pitch, roll = 0) => {
       const d = high / 2 / Math.tan(S.cam.fov / 2 * DEG);
       S.cam.position.set(cx, cy + Math.sin(pitch) * d, cz + Math.cos(pitch) * d);
-      S.cam.lookAt(cx, cy, cz); S.cam.updateMatrixWorld(true);
+      S.cam.up.set(Math.sin(roll), Math.cos(roll), 0); S.cam.lookAt(cx, cy, cz); S.cam.updateMatrixWorld(true);
     };
     const skel = actor.skinned.skeleton;
-    let el, focus, bleed = null;
+    let el, focus, bleed = null, src = 'body';
     if (what === 'bust') {
       skel.pose();
       root.rotation.set(0, -20 * DEG, 0);
@@ -159,7 +162,7 @@ export function createPortraits(ctx) {
       expose(S, r, root);
       el = develop(S, BUST_SIZE, 2.6); focus = [0.5, 0.4];
     } else {
-      const P = CUT_POSES[poseKind(what)], sg = mirror ? -1 : 1;
+      const pick = CUT_POSES[poseKind(what)], P = (mirror && pick.left) || pick, sg = mirror ? -1 : 1;
       const dur = actor.animator.src.dur ? actor.animator.src.dur(P.clip) : 1;
       actor.animator.pose(P.clip, P.at * dur);
       root.rotation.set(0, sg * P.yaw * DEG, 0);
@@ -170,11 +173,11 @@ export function createPortraits(ctx) {
         root.updateMatrixWorld(true);
       }
       bone('hips').getWorldPosition(at); bone('head').getWorldPosition(eye);
-      place((at.x + eye.x) / 2 + sg * P.side, (at.y + eye.y) / 2 + P.up, (at.z + eye.z) / 2, P.h, P.pitch * DEG);
+      place((at.x + eye.x) / 2 + sg * P.side, (at.y + eye.y) / 2 + P.up, (at.z + eye.z) / 2, P.h, P.pitch * DEG, sg * (P.roll || 0) * DEG);
       expose(S, r, root);
       eye.y += 0.09; eye.project(S.cam);
       el = develop(S, CUT_SIZE, 5, mirror); el.className = 'ci-f-art';
-      focus = [(1 + sg * eye.x) / 2, (1 - eye.y) / 2]; bleed = edges(S, mirror);
+      focus = [(1 + sg * eye.x) / 2, (1 - eye.y) / 2]; bleed = edges(S, mirror); if (P.near) src = 'gen';
       if (actor.animator.reset) actor.animator.reset();
     }
     skel.pose();
@@ -184,7 +187,7 @@ export function createPortraits(ctx) {
     if (actor.outline) actor.outline.visible = line;
     if (actor.blob) actor.blob.visible = blob;
     stat.shots += 1; stat.ms += performance.now() - t0;
-    return { el, focus, ...bleed, ghost: null, pop: true, src: 'body', path: '', w: el.width, h: el.height };   // cutin_art.js 의 그림 한 장과 같은 모양
+    return { el, focus, ...bleed, ghost: null, pop: true, src, path: '', w: el.width, h: el.height };   // cutin_art.js 의 그림 한 장과 같은 모양
   }
 
   const usable = () => { const r = renderer(); return !!r && typeof document !== 'undefined' && !r.getContext().isContextLost(); };
@@ -242,11 +245,13 @@ export function createPortraits(ctx) {
     l.addColorStop(0, mix(bg, '#FFFFFF', 0.42)); l.addColorStop(1, mix(bg, '#0B1838', 0.28));
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     g.fillStyle = l; g.fillRect(0, 0, W, H);
-    const z = W <= 130 ? 1.3 : 1.06;
+    const small = W <= 130, z = small ? 1.5 : 1.22;
     g.imageSmoothingQuality = 'high';
-    g.drawImage(img, W * (0.5 - 0.5 * z), H * (W <= 130 ? -0.03 : 0), W * z, H * z);
-    g.strokeStyle = side; g.lineWidth = Math.max(2, W * 0.05);
-    g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);
+    g.drawImage(img, W * (0.5 - (small ? 0.485 : 0.495) * z), H * (small ? -0.06 : -0.02), W * z, H * z);
+    if (W <= 200) {                                           // 큰 초상(VS · 카드)은 화면의 틀이 따로 있다
+      g.strokeStyle = side; g.lineWidth = Math.max(2, W * 0.05);
+      g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);
+    }
     return true;
   }
   function paintNow(canvas, def, team) {

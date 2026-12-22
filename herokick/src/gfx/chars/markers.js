@@ -1,6 +1,6 @@
 // src/gfx/chars/markers.js — 경기장 위 표시 (ARCHITECTURE 12.3절, GDD 17.1). 담당 gfx-chars.
 // 발밑 고리(조종 선수는 굵게) · 기력 칸 · 머리 위 화살표 · 패스 받을 선수의 갈매기 · 슛 충전 막대 · 이름표 · 넉다운의 별 셋 ·
-// 기력이 찬 순간의 고리 번쩍임. 모두 stage.groups.markers 에 붙고 세계 좌표로 움직인다 (배우의 크기를 따르지 않는다).
+// 기력이 찬 순간의 고리 번쩍임 · 크로스의 낙하지점 고리(찬 틱부터 닿을 때까지 줄어든다)와 받을 선수의 표시. 모두 stage.groups.markers 에 붙고 세계 좌표로 움직인다 (배우의 크기를 따르지 않는다).
 
 import * as THREE from '../three.js';
 import { canvasTexture, disposeObject } from '../gltf.js';
@@ -171,7 +171,18 @@ export class Markers {
     this.nameUntil = new Map();      // id → 이 match.tick 까지 이름표
     this.time = 0;
     this._q = new THREE.Quaternion();
+    this.cross = null;                        // 크로스의 고리 (fx/flightpath.js CrossMark — 경기에서만 받는다, Chars 가 넣는다)
   }
+
+  setCross(mark) { this.cross = mark; this.root.add(mark.group); }
+
+  /** crossAim 사건: 떨어질 자리의 고리와 받을 선수의 표시를 찬 틱부터 */
+  crossAim(ev, match) {
+    const p = match.players[ev.by], t = p && match.teams[p.team];
+    if (this.cross) this.cross.start(ev, (t && t.colors && t.colors.primary) || '#FFFFFF');
+  }
+
+  crossStop() { if (this.cross) this.cross.stop(); }
 
   /** 경기 시작: 선수마다 묶음을 만든다. names[i], colors[i] */
   begin(match, names) {
@@ -186,11 +197,13 @@ export class Markers {
     const parent = this.ctx.stage && this.ctx.stage.groups ? this.ctx.stage.groups.markers : null;
     if (parent && this.root.parent !== parent) parent.add(this.root);
     this.nameUntil.clear();
+    if (this.cross) this.cross.clear();
   }
 
   end() {
     for (const m of this.list) m.dispose();
     this.list.length = 0;
+    if (this.cross) this.cross.clear();
   }
 
   showName(id, match) { this.nameUntil.set(id, match.tick + NAME_TICKS); }
@@ -206,6 +219,8 @@ export class Markers {
     const ball = match.ball;
     const show = match.phase !== 'ended';
     this.root.visible = show;
+    if (this.cross) this.cross.sync((frame.worldDt ?? frame.dt) * 60, frame.dt * 60);
+    const crossTo = this.cross && this.cross.on ? this.cross.to : -1;
     for (const p of match.players) {
       const m = this.list[p.id];
       if (!m) continue;
@@ -230,8 +245,9 @@ export class Markers {
       }
       // 번쩍임
       if (m.flashT > 0) { m.flashT = Math.max(0, m.flashT - frame.dt); }
-      m.flashRing.material.opacity = m.flashT > 0 ? (m.flashT / 0.45) * 0.9 : 0;
-      m.flashRing.visible = m.flashT > 0;
+      const wait = crossTo === p.id && visible;                  // 크로스를 받을 선수: 발밑의 둘째 고리가 숨쉰다
+      m.flashRing.material.opacity = m.flashT > 0 ? (m.flashT / 0.45) * 0.9 : wait ? 0.55 + 0.35 * Math.sin(this.time * 14) : 0;
+      m.flashRing.visible = m.flashT > 0 || wait;
       // 화살표
       m.arrow.visible = visible && ctrl && match.phase === 'play';
       m.arrow.position.y = RING.arrowY + 0.06 * Math.sin(this.time * 5);
@@ -240,7 +256,7 @@ export class Markers {
       const top = headTop(p.id);
       m.head.position.y = 0;
       if (cam) m.head.quaternion.copy(this._q);
-      const receiver = ball.pass && ball.pass.to === p.id && match.phase === 'play';
+      const receiver = ((ball.pass && ball.pass.to === p.id) || wait) && match.phase === 'play';
       m.chevron.visible = !!receiver;
       m.chevron.position.set(0, Math.max(CHEVRON_Y, top + 0.2) + 0.05 * Math.sin(this.time * 8), 0);
       // FOOTBALL2 4.5 (S5): 슛 게이지는 HUD 막대(ui/hudhelp.js) 하나만 — 겹쳐 그리던 이 3D 막대는 끈다 (발밑 고리는 그대로)
@@ -278,6 +294,7 @@ export class Markers {
 
   dispose() {
     this.end();
+    if (this.cross) this.cross.dispose();
     if (this.root.parent) this.root.parent.remove(this.root);
     if (this.geos) { for (const g of Object.values(this.geos)) g.dispose(); this.geos = null; }
     disposeObject(this.root);

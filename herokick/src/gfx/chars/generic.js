@@ -30,6 +30,15 @@ export function buildOf(v) {
   return Number.isFinite(n) ? Math.max(BUILD_RANGE[0], Math.min(BUILD_RANGE[1], n)) : 1;
 }
 
+/** 바지의 허리춤을 윗옷 안으로 들인다: 엉덩이를 깊이 굽힌 자세(골키퍼 준비)에서 허리춤이 윗옷의 등을 뚫고 나왔다 */
+function tuck(pos) {
+  for (let i = 0; i < pos.length; i += 3) {
+    if (pos[i + 1] < 0.93) continue;
+    const r = Math.hypot(pos[i], pos[i + 2]), k = Math.max(0, 1 - 0.02 / r);
+    pos[i] *= k; pos[i + 2] *= k;
+  }
+}
+
 /** 받은 도형을 합치기 좋은 배열로 푼다 (몸을 만들 때마다 접근자를 지나지 않게) */
 function unpack(glb, uv) {
   const parts = new Map(), skins = new Map();
@@ -44,7 +53,9 @@ function unpack(glb, uv) {
     for (const k of ['uv', 'color', 'skinIndex', 'skinWeight']) share[k] = a[k];
     const morph = [];
     for (let i = 0; m.position && i < m.position.length; i++) morph.push({ pos: flat(m.position[i]), nor: flat(m.normal[i]) });
-    parts.set(name, { n: a.position.count, pos: flat(a.position), nor: flat(a.normal), morph, share, index: mesh.geometry.index.array });
+    const pos = flat(a.position);
+    if (name === 'shorts') tuck(pos);
+    parts.set(name, { n: a.position.count, pos, nor: flat(a.normal), morph, share, index: mesh.geometry.index.array });
   }
   const joints = uv.skeleton.bones.map((name) => {
     const b = glb.scene.getObjectByName(name);

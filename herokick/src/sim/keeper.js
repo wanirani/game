@@ -25,7 +25,7 @@ import { rand, randRange } from '../core/rng.js';
 import { emit } from './events.js';
 import { applyFeel, requestHitStop, requestSlow, SLOW_TAG } from './time.js';
 import { setState, addKi } from './players.js';
-import { ballGive, ballKick, ballFree, ballRadius } from './physics.js';
+import { ballGive, ballKick, ballFree, ballRadius, ballDrag, massScale } from './physics.js';
 import { pitchOf } from './hazards.js';
 
 const GK = BALANCE.gk;
@@ -198,6 +198,8 @@ export function keeperCapture(match) {
     const diving = gk.state === 'gkDive';
     const shot = shotAgainst(match, gk);
     let reach = GK.armReach + (diving ? PL.radius : 0) + r;
+    // 찬 뒤 standTicks 틱 안에 그냥 서 있는 골키퍼는 몸에 거의 닿는 공만 막는다 (PLAY3 2.4) — 코앞의 슛이 뻗지도 않은 팔에 걸리지 않게
+    if (shot && !diving && match.simTick - shot.tick < GK.standTicks) reach = PL.radius + r + GK.standReach;
     // 칩슛 (FOOTBALL2 5.2.2): 머리 높이 위로 지나는 공은 머리 바로 위에서만 닿는다 — 앞으로 나온 골키퍼를 넘기는 슛이 살아야 한다
     if (shot && shot.style === 'chip' && b.y > GK.chip.highY) {
       reach = lerp(reach, GK.chip.topReach + r, clamp01((b.y - GK.chip.highY) / Math.max(0.1, GK.reachY + r - GK.chip.highY)));
@@ -381,8 +383,7 @@ export function keeperStep(match, p) {
 // ── 배급 (kick 의 접촉 틱) ──────────────────────────────────────────────────────
 
 function lobSpeed(match, d, theta, vmax) {
-  const pitch = pitchOf(match);
-  const v = (1 + BALANCE.pass.lob.dragCompPerDist * pitch.airDrag * d) * Math.sqrt((pitch.gravity * d) / Math.sin(2 * theta));
+  const v = (1 + BALANCE.pass.lob.dragCompPerDist * ballDrag(match) * d) * Math.sqrt((pitchOf(match).gravity * d) / Math.sin(2 * theta));
   return Math.min(v, vmax);
 }
 
@@ -407,7 +408,7 @@ export function releaseKeeperKick(match, p) {
   }
   const d = clamp(dist, GK.punt.minDist, GK.punt.maxDist);
   const th = GK.punt.angle;
-  const v = lobSpeed(match, d, th, GK.punt.speedMax);
+  const v = lobSpeed(match, d, th, GK.punt.speedMax / massScale(match));   // 무거운 공은 덜 나간다 (FOOTBALL2 6.2)
   const h = v * Math.cos(th);
   ballKick(match, p, { x: ux * h, y: v * Math.sin(th), z: uz * h }, { x: -uz * 6, y: 0, z: ux * 6 }, { kind: 'gkPunt', foot: 'R', cls: 'kick_clear', mag: 0.6 }); // 시간도 kick_clear 등급(FEEL 1.3: L2)
 }
@@ -430,18 +431,30 @@ export function goalLineCrossing(match, team, out) {
   // 높이 · 시간은 공기 저항과 앞구름(마그누스)의 떨어짐까지 본다: 회전을 준 슛(FOOTBALL2 4.3)을 "크로스바 위로 간다" 고 잘못 읽어
   // 반응이 늦지 않게. 저항만 받는 직선 길 d 를 가는 시간 T, 그 사이의 평균 마그누스 가속 aM.
   const pitch = pitchOf(match);
-  const k = pitch.airDrag;
+  const k = ballDrag(match);
   const vh = Math.hypot(b.vx, b.vz);
   const d = vh * t;
   const T = k * d < 1e-4 ? t : (Math.exp(k * d) - 1) / (k * vh);
   const top = (b.wx * b.vz - b.wz * b.vx) / vh;                 // 앞구름 (+ = 떨어진다)
-  const aM = BL.magnus * (k / BL.airDragStd) * top * (d / T) * Math.exp(-BL.spinDecayAir * T * 0.5);
+  const aM = BL.magnus * (pitch.airDrag / BL.airDragStd) * top * (d / T) * Math.exp(-BL.spinDecayAir * T * 0.5);
   out.t = T * 60;
   out.y = Math.max(ballRadius(b), b.y + (b.vy / vh) * d - 0.5 * (pitch.gravity + aM) * T * T);
   return true;
 }
 
 const CROSS = { t: 0, z: 0, y: 0 };
+
+/** 찬 자리–골라인 거리의 이 비율을 날아온 뒤에야 슛이 읽힌다. 땅 슛은 단계(두 팀 모두 컴퓨터면 gk.aiOnly 가 먼저), 공중 슛은 종류 · 타이밍 등급. */
+function readFrac(match, s) {
+  if (s.kx === undefined) return 0;
+  if (s.band) {
+    const bots = match.teams[0].human < 0 && match.teams[1].human < 0;
+    const only = bots ? GK.aiOnly[s.band] : undefined;
+    return only === undefined ? GK.read[s.band] : only;
+  }
+  const air = GK.readAir[s.kind];
+  return air ? air[s.grade] || 0 : 0;
+}
 
 /**
  * 상대의 일반 슛(ball.shot)이 team 의 골문 입구로 오는가. 그렇다면 out = { by, t(틱), z, y, speed } 를 채우고 true.
@@ -455,9 +468,8 @@ export function shotOnGoal(match, team, out) {
   if (Math.abs(CROSS.z) > F.goal.halfWidth || CROSS.y > F.goal.height) return false;
   // 세게 맞은 땅 슛은 늦게 읽힌다 (FOOTBALL2 4.3 "분명히 세지만 막을 수 있는 퍼펙트"): 찬 자리에서 골라인까지의 gk.read[단계] 를 날아온 뒤에야
   // 골키퍼의 반응 시계가 돈다. 가까울수록 막기 어렵고 멀수록 막을 시간이 남는다 (정해진 규칙, 확률 아님).
-  // 오버헤드는 등을 돌린 채 차서 읽기 어렵다: 타이밍 등급 gk.readAir.overhead[grade] 만큼 (정확할수록 늦게 읽힌다)
-  const air = !s.band && GK.readAir[s.kind];
-  const rf = s.kx === undefined ? 0 : s.band ? GK.read[s.band] : air ? air[s.grade] || 0 : 0;
+  // 공중 슛도 정확히 맞을수록 늦게 읽힌다: gk.readAir[종류][타이밍 등급] (PLAY3 2.4)
+  const rf = readFrac(match, s);
   if (rf > 0) {
     const gx = -L * dirOf(team);
     if (Math.abs(gx - b.x) > (1 - rf) * Math.abs(gx - s.kx)) return false;

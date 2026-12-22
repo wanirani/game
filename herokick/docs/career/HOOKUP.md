@@ -1819,3 +1819,754 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 설계와 다른 점: 8.2 의 1,600 삼각형 대신 3,500 이하(가장 무거운 선수 3,327), 8.5 의 250 KB 대신 300 KB 이하, 텍스처는 256×128 대신 512×256. 텍스처 20장이면 GPU 에서 약 14 MB(밉맵 포함)로 8.2 의 셈(2.6 MB)보다 크다.
 
 시험: `NODE_PATH=$(npm root -g) node tools/blender/generic_view/run.mjs` → `PASS`. 그림은 `.work/generic_body` 에 나온다.
+
+### 경기에 세우기 · 초상 · 컷인 (토막)
+
+담당: generic-code. 새 파일 셋이 일을 다 한다. 아래 토막은 그 파일을 부르는 자리뿐이다. **S-1 이 먼저 들어가 있어야 한다**(`def.ext` · `data.whoOf`). 문서의 차례대로 넣으면 그렇게 된다.
+
+| 새 파일 | 무엇 |
+|---|---|
+| `src/gfx/chars/generic.js` | `generic.glb` 를 앱에 한 번 받아 두고, 선수마다 조각을 합쳐 메시 하나로 만든다. `buildGeneric` · `genericModel` · `genericKey` |
+| `src/gfx/chars/generic_paint.js` | 512×256 캔버스 한 장에 살 · 얼굴 여섯 · 머리 · 수염 · 유니폼(무늬 넷) · 번호 · 이름 · 문장 · 축구화를 칠한다 |
+| `src/gfx/portrait.js` | 경기의 그 몸을 경기의 렌더러로 화면 밖에 찍는다. 초상 256×256(12장까지), 컷인 512×512(8장까지) |
+
+세 파일 모두 `ext` 를 가진 선수가 나올 때 `import()` 로 들어온다. 영웅만 나오는 경기는 이 파일들도, `generic.glb` 도 받지 않는다.
+화면(`src/ui`)은 `src/gfx` 를 들일 수 없으므로 `ctx.portraits` 라는 문으로 부른다. `paint(canvas, def, team)` 은 찍어 둔 것이면 바로 그리고, 없으면 찍는 대로 덮어 그린다. 커리어 화면의 `bust()` 를 바꿀 때도 이 함수를 쓰면 된다: `paint(canvas, def)` 는 구단의 첫째 옷으로 찍는다.
+
+### G-01 `src/gfx/chars/actor.js` `buildModel`
+
+왜: 일반 선수는 `generic.js` 의 몸으로 세운다. 파일이 없거나 만들다 실패하면 지금의 대역 인형으로 간다.
+시험: `generic_shots.mjs` 의 몸 검사와, `generic.glb` 를 막은 경기(인형 열, 콘솔 오류 0).
+
+```js 지금
+  await loadLooks();
+```
+
+```js 바꿈
+  if (hero && hero.ext && !opts.placeholder) {      // 일반 선수의 몸 (generic.js 는 여기서 처음 들어온다). 못 만들면 아래의 대역 인형
+    try {
+      const body = await (await import('./generic.js')).genericModel(hero, opts);
+      if (body) return body;
+    } catch (e) { warn('generic body failed - using placeholder: ' + (e && e.message ? e.message : e)); }
+    reason = 'missing';
+  }
+  await loadLooks();
+```
+
+### G-02 `src/gfx/chars/actor.js` `constructor`
+
+왜: 일반 선수의 몸은 대역 인형처럼 다룬다(`placeholder` 참: 밝기 들어올리기와 팀 색 물들임이 없다). 외곽선과 림 빛만 영웅 쪽에 맞추려면 둘을 가르는 표시가 있어야 한다.
+시험: `generic_shots.mjs` 의 몸 검사(`actor.generic`).
+
+```js 지금
+    this.placeholder = built.placeholder;
+```
+
+```js 바꿈
+    this.placeholder = built.placeholder;
+    this.generic = !!built.generic;      // 일반 선수의 몸 (generic.js)
+```
+
+### G-03 `src/gfx/chars/actor.js` `_addOutline`
+
+왜: 얼굴의 코와 귀가 영웅보다 단순해서 외곽선이 같은 굵기이면 가까운 화면에서 검은 금이 간다. 0.65 배로 얇게 한다.
+시험: 다시 보기와 컷인의 가까운 그림.
+
+```js 지금
+    this.outline = addOutline(this.skinned, this.model, this.uniforms);
+```
+
+```js 바꿈
+    this.outline = addOutline(this.skinned, this.model, this.uniforms);
+    if (this.generic) this.outline.material.userData.uThick.value *= 0.65;
+```
+
+### G-04 `src/gfx/chars/actor.js` `_lineColor`
+
+왜: 외곽선을 영웅처럼 어두운 팀 색으로 한다. 인형의 검은 선은 옆에 선 영웅과 달라 보인다. 밝은 옷(노랑 · 하양)에서 선이 묻히지 않게 영웅보다 한 단 더 어둡게 한다.
+시험: 영웅과 일반 선수가 함께 선 그림.
+
+```js 지금
+    if (this.outline && !this.placeholder && this.teamColor) this.outline.material.color.copy(this.teamColor).multiplyScalar(HERO_LOOK.line);
+```
+
+```js 바꿈
+    if (this.outline && (!this.placeholder || this.generic) && this.teamColor) this.outline.material.color.copy(this.teamColor).multiplyScalar(this.generic ? HERO_LOOK.line / 2 : HERO_LOOK.line);
+```
+
+### G-05 `src/gfx/chars/actor.js` `setLighting`
+
+왜: 경기장의 하늘색 림 빛이 머리카락 옆을 파랗게 물들인다. 영웅처럼 흰빛 쪽으로 당기고, 칠한 그림이 이미 밝으므로 세기는 영웅의 절반으로 한다.
+시험: 낮 · 밤 경기의 그림.
+
+```js 지금
+    if (!this.placeholder) {
+      this.uniforms.uRimColor.value.lerp(new THREE.Color(1, 1, 1), HERO_LOOK.neutral);
+      this.rimBase = HERO_LOOK.rim;
+```
+
+```js 바꿈
+    if (!this.placeholder || this.generic) {
+      this.uniforms.uRimColor.value.lerp(new THREE.Color(1, 1, 1), HERO_LOOK.neutral);
+      this.rimBase = this.generic ? HERO_LOOK.rim / 2 : HERO_LOOK.rim;
+```
+
+### G-06 `src/gfx/chars.js` `Chars` 의 위
+
+왜: `portrait.js` 를 늦게 들이는 문이다. HUD · VS · 결과 · 컷인이 `ctx.portraits` 로 쓴다.
+시험: `generic_shots.mjs` 의 초상 검사, 영웅 경기의 받은 파일 목록에 `portrait.js` 가 없음.
+
+```js 지금
+export class Chars {
+```
+
+```js 바꿈
+const FACE_WAIT_MS = 6000;             // 읽어 들이는 화면에서 초상 열 장을 기다리는 한도. 넘기면 그려 낸 초상으로 시작한다
+
+/**
+ * 일반 선수의 초상 · 컷인으로 가는 문 (ctx.portraits). portrait.js 는 `ext` 를 가진 선수를 처음 그릴 때에만 들어온다
+ * paint(canvas, def, team): 찍어 둔 것이면 바로 그리고 참. 아니면 거짓을 주고, 찍는 대로 덮어 그린다
+ */
+function portraitDoor(ctx) {
+  let P = null, wait = null;
+  const open = () => (wait = wait || import('./portrait.js').then((m) => (P = m.createPortraits(ctx)), () => null));
+  return {
+    open,
+    paint(canvas, def, team) {
+      if (P && P.paintNow(canvas, def, team)) return true;
+      open().then((p) => p && p.paint(canvas, def, team));
+      return false;
+    },
+    cutNow: (def, special, team, mirror) => (P ? P.cutNow(def, special, team, mirror) : null),
+    faceNow: (def, team) => (P ? P.faceNow(def, team) : null),
+  };
+}
+
+export class Chars {
+```
+
+### G-07 `src/gfx/chars.js` `constructor`
+
+왜: 문을 건다. VS 화면은 경기를 읽어 들이기 전에 뜨므로 `load` 에서 걸면 늦다. `?ph=1`(인형으로 보기)에서는 걸지 않는다.
+시험: `generic_shots.mjs` 의 VS 초상.
+
+```js 지금
+    this.ctx = ctx;
+```
+
+```js 바꿈
+    this.ctx = ctx;
+    if (!this.forcePlaceholder()) ctx.portraits = portraitDoor(ctx);
+```
+
+### G-08 `src/gfx/chars.js` `load`
+
+왜: 경기에 나갈 배우 열 명으로 초상과 컷인을 미리 찍는다. 경기 중에는 찍지 않는다. `begin` 이 배우를 가져가면(`prepared` 가 비면) 찍기를 멈춘다.
+시험: `generic_shots.mjs`: 첫 HUD 에 3D 얼굴 열, 컷인에 3D 그림.
+
+```js 지금
+      this._evict();
+```
+
+```js 바꿈
+      this._evict();
+      const list = this.prepared, men = list.map((actor, i) => ({ actor, def: heroes[i], colors: kits[i < 5 ? 0 : 1], role: i % 5 === 0 ? 'GK' : 'FIELD', team: i < 5 ? 0 : 1 }));
+      if (this.ctx.portraits && men.some((m) => m.actor && m.actor.generic)) {
+        const P = await this.ctx.portraits.open();
+        if (P) await Promise.race([P.warm(men, () => this.prepared === list), new Promise((r) => { setTimeout(r, FACE_WAIT_MS); })]);
+      }
+```
+
+### G-09 `src/gfx/chars.js` `_acquire` 의 열쇠
+
+왜: 몸의 질감에는 번호 · 이름 · 구단 문장이 칠해져 있다. 이적하거나 번호를 바꾸면 새로 만들어야 한다. 급히 만든 대역 인형(`_placeholderNow`)이 다음 경기에 다시 쓰이는 일도 막는다. 영웅의 열쇠는 그대로다.
+시험: `generic_shots.mjs` 의 몸 다시 쓰기(같은 외형 · 바꾼 머리 · 바꾼 번호).
+
+```js 지금
+    const keyPh = this._poolKey(hero, colors, role, true), keyGlb
+```
+
+```js 바꿈
+    const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club]) : '';
+    const keyPh = this._poolKey(hero, colors, role, true) + body, keyGlb
+```
+
+### G-10 `src/gfx/chars.js` `_acquire` 의 `buildModel`
+
+왜: 몸의 파일을 게임의 자산 창고로 받는다(목록을 보고 없는 파일은 달라고 하지 않는다).
+시험: `generic_shots.mjs` 의 못 찾은 파일 0.
+
+```js 지금
+      const built = await buildModel(hero, { placeholder: ph, colors,
+```
+
+```js 바꿈
+      const built = await buildModel(hero, { placeholder: ph, assets: this.ctx.assets, colors,
+```
+
+### G-11 `src/gfx/chars.js` `createActor`
+
+왜: 경기 밖에서 한 명씩 세우는 길도 같다.
+시험: 뷰어에서 정의 객체로 `createActor`.
+
+```js 지금
+    const built = await buildModel(hero, { placeholder: !!opts.placeholder, colors,
+```
+
+```js 바꿈
+    const built = await buildModel(hero, { placeholder: !!opts.placeholder, assets: this.ctx.assets, colors,
+```
+
+### G-12 `src/gfx/chars.js` `_evict`
+
+왜: 리그의 상대는 경기마다 다르다. 세 경기 동안 들고 있으면 질감이 서른 장까지 쌓인다. 일반 선수는 이번 경기에 나오지 않으면 바로 치운다. 우리 팀의 몸은 그대로 다시 쓴다.
+시험: `generic_shots.mjs --only memory` (상대가 바뀌는 네 경기).
+
+```js 지금
+      if (!e.busy && this.loads - e.used >= POOL_KEEP_LOADS) e.actor.dispose();
+```
+
+```js 바꿈
+      if (!e.busy && this.loads - e.used >= (e.actor.generic ? 1 : POOL_KEEP_LOADS)) e.actor.dispose();
+```
+
+### G-13 `src/ui/hud.js` `_portrait`
+
+왜: HUD 의 얼굴 칸. 그려 낸 초상이나 흉상 위에 3D 초상을 덮어 그린다. `Chars.load` 가 HUD 보다 먼저 끝나므로 첫 화면부터 나온다.
+시험: `generic_shots.mjs` 의 HUD 얼굴 열.
+
+```js 지금
+      this.portraitCache.set(key, c);
+```
+
+```js 바꿈
+      if (look.hero && look.hero.ext && this.ctx.portraits) this.ctx.portraits.paint(c, look.hero, look.team);   // 일반 선수: 경기의 그 몸
+      this.portraitCache.set(key, c);
+```
+
+### G-14 `src/ui/portrait.js` `portraitEl`
+
+왜: VS 의 열 얼굴과 주장, 결과 화면의 최우수 선수. 찍어 둔 것이 없으면(VS) 한 명씩 찍는 대로 바뀐다.
+시험: `generic_shots.mjs` 의 VS · 결과.
+
+```js 지금
+  drawPortrait(c, hero, look.team, look.elementColor);
+```
+
+```js 바꿈
+  drawPortrait(c, hero, look.team, look.elementColor);
+  if (hero.ext && ctx.portraits) ctx.portraits.paint(c, look.hero, look.team);
+```
+
+### G-15 `src/ui/portrait.js` `portraitCanvas`
+
+왜: 격돌 막대와 방어 카드의 얼굴.
+시험: `generic_shots.mjs` 의 격돌.
+
+```js 지금
+  return c;
+}
+
+/**
+ * → { el, generated }.
+```
+
+```js 바꿈
+  if (look.hero && look.hero.ext && ctx.portraits) ctx.portraits.paint(c, look.hero, look.team);
+  return c;
+}
+
+/**
+ * → { el, generated }.
+```
+
+### G-16 `src/ui/cutin_art.js` `artNow`
+
+왜: 공용 필살기의 컷인. 실루엣 대신 그 선수가 자기 유니폼을 입고 차는(막는 · 달리는) 그림이 나온다. 찍어 둔 것이 없으면 지금처럼 실루엣이다.
+시험: `generic_shots.mjs` 의 컷인.
+
+```js 지금
+  return silhouetteArt(ctx, heroId, colors, mirror);
+```
+
+```js 바꿈
+  const body = heroId && heroId.ext && ctx.portraits && ctx.portraits.cutNow(heroId, specialId, colors && { colors }, mirror);
+  return body || silhouetteArt(ctx, heroId, colors, mirror);
+```
+
+### G-17 `src/ui/cutin_art.js` `warmSilhouette`
+
+왜: 3D 그림이 있는 선수의 실루엣(700×630)을 열 장 그려 두지 않는다. 약 17 MB 를 아낀다.
+시험: `generic_shots.mjs` 의 컷인(실루엣이 아님).
+
+```js 지금
+  if (!heroId) return false;
+```
+
+```js 바꿈
+  if (!heroId || (heroId.ext && ctx.portraits && ctx.portraits.faceNow(heroId))) return false;
+```
+
+### G-18 `src/gfx/stage/director.js` `nameOf`
+
+왜: 일반 선수는 `p.heroId` 가 null 이다. 전광판이 얼굴을 찾을 수 있게 정의 객체를 준다. 영웅은 지금처럼 id 다.
+시험: `generic_shots.mjs` 의 전광판.
+
+```js 지금
+    return { name: n, heroId: p.heroId };
+```
+
+```js 바꿈
+    return { name: n, heroId: whoOf(m, p) };
+```
+
+### G-19 `src/gfx/stage/jumbo.js` `portrait`
+
+왜: 골과 선방의 둥근 판에 이름 첫 글자 대신 얼굴을 넣는다. `portrait.js` 는 이미 들어와 있으므로 `import()` 는 새로 받는 것이 없다.
+시험: `generic_shots.mjs` 의 전광판.
+
+```js 지금
+  function portrait(id) {
+```
+
+```js 바꿈
+  let faces = null;                     // portrait.js: 일반 선수의 찍어 둔 초상
+  function portrait(id) {
+    if (id && id.ext) {
+      if (!faces) import('../portrait.js').then((f) => { faces = f; dirty = true; }, () => {});
+      return faces && faces.faceNow(id);
+    }
+```
+
+### G-20 `src/gfx/stage/jumbo.js` `import`
+
+왜: G-21 이 쓴다.
+시험: 위와 같다.
+
+```js 지금
+import { getHero } from '../../data/index.js';
+```
+
+```js 바꿈
+import { getHero, whoOf } from '../../data/index.js';
+```
+
+### G-21 `src/gfx/stage/jumbo.js` `setMatch`
+
+왜: 킥오프 때 얼굴의 문을 열어 둔다. 첫 골의 첫 장면부터 얼굴이 나온다.
+시험: 위와 같다.
+
+```js 지금
+for (const p of m.players) portrait(p.heroId);
+```
+
+```js 바꿈
+for (const p of m.players) portrait(p.heroId || whoOf(m, p));
+```
+
+### 넣은 뒤에 보는 것 (G)
+
+`hookup_check.mjs --apply` 의 수는 97 이 아니라 G 까지 118, G2 까지 **139** 다(G 의 토막이 21). 아래 값은 139개를 모두 넣은 사본에서도 다시 쟀다.
+`generic_shots.mjs` 는 이제 여덟 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
+
+| 무엇 | 명령 | 사본에서 잰 값 |
+|---|---|---|
+| 영웅 경기의 규칙이 그대로 | `playerdef_proof.mjs hash --n 24` 를 넣기 전과 뒤에 | `a3af733b` · `a4e521e9` 로 같다 (24판, 196,450틱) |
+| 영웅 경기의 그림이 그대로 | 같은 씨앗 · 같은 틱의 그리기 호출과 삼각형 | 다섯 자리 모두 같다 (99 – 113회). 더 받는 파일 0개. 고친 일곱 파일이 길어진 만큼 원본 글자로 3.2 KB 늘었다(타이틀까지는 2.7 KB) |
+| 몸의 값 | `generic_shots.mjs --only match` | 열 명 2,908 – 3,090 삼각형, 한 명에 메시 둘(몸 · 외곽선), 512×256 질감 한 장. 그림자까지 치면 한 명에 호출 셋 |
+| 인형과 견준 시간 | `… --only perf` | 카메라 앞에 열 명: 네 번 재어 인형보다 1 – 9% 느리다 (마지막 값 595 ms 와 547 ms, 소프트웨어 렌더링). **기기에서는 재지 않았다** |
+| 메모리 | `… --only memory` | 상대가 바뀌는 네 경기에서 도형 57 · 질감 37 · 셰이더 28 · 배우 10 으로 고정 |
+| 몸 파일이 없을 때 | `… --only missing` | 인형 열로 돈다. 예외 0 |
+| 그림 | `.work/generic/` 의 `vs` `hud` `cutin` `cutin_away` `goal` `jumbo` `replay` `result` `clash` `faces` `kits` `cuts` | 눈으로 연다 |
+
+알아 둘 것:
+
+- 바지의 허리춤은 `generic.js` 의 `tuck` 이 받아들일 때 2 cm 안으로 들인다. 골키퍼 준비 자세에서 바지가 윗옷의 등을 뚫고 나왔다. 몸 에셋을 다시 만들 때 원본에서 고치면 `tuck` 을 지운다.
+- 살빛 1 – 3 은 표(`look_paint.js` 의 `SKIN`)보다 붉고 짙게 칠한다. 경기의 해와 톤 매핑이 잿빛으로 날리기 때문이다. 표는 그대로다.
+- 외형 값에서 온 머리띠는 땋은 머리(10번)에 씌우지 않는다. 땋은 가닥이 띠를 덮어 고르지 않게 보인다.
+- 컷인은 필살기를 가진 선수만 미리 찍는다(8장까지). 나머지는 지금처럼 실루엣이다.
+- 커리어 화면의 `bust()`(그려 낸 흉상)는 바꾸지 않았다. 바꿀 때는 캔버스를 놓고 `ctx.portraits.paint(canvas, def)` 를 부른다.
+- 8.6 의 장식 가운데 염색 셋(머리 색 8 – 10)과 축구화 6 – 11 은 `look_paint.js` 에 아직 색이 없어 기본 색으로 나온다.
+
+<!-- generic-code 끝 -->
+
+## G2. 동네 구장과 구경꾼 (V0 · V1)
+
+담당: generic-venue. 새 파일이 일을 다 한다. 아래 토막 21개는 그 파일을 부르는 자리뿐이다. S-1 · U · G 와 겹치는 줄이 없어서 차례는 상관없다. U 의 '화면이 기다리는 다른 일' 에 적힌 **구경꾼 수**가 이것으로 풀린다.
+
+| 새 파일 | 무엇 |
+|---|---|
+| `src/data/career/venues.js` | 구장 표. 줄 하나가 단계 하나다. `venueRow` · `crowdLoudness` · `soundOf` |
+| `src/gfx/stage/venue.js` | `resolveVenue(context)` 는 맥락을 구장으로, `applyVenue(…)` 는 구장을 배치 · 바닥 · 사람 · 글씨로 바꾼다 |
+| `assets/props/venue_*.glb` 21개 · `venue_people.glb` · `index.venue.json` | 소품과 사람 30벌(서기 · 앉기 · 바닥, 가까운 판과 먼 판). 합쳐서 약 0.65 MB |
+| `tools/blender/props_venue.py` | 위의 것을 다시 만든다. `--out <폴더>`, 소품 이름을 주면 그것만, `people` 은 사람만 |
+| `tools/career/venue_check.mjs` | 시험. `--pure` `--sound` `--hero` `--shots` |
+
+`context.venue` 가 없는 경기(대전 · 드림팀 · 대회 · 연습)는 `venue.js` 도 소품도 받지 않고, 바뀐 줄은 모두 지금 길로 간다.
+
+어떻게 보이나:
+
+- **V0 학교 운동장** (0–30명): 모래 섞인 맨땅, 삐뚤고 군데군데 지워진 석회 줄, 파이프 골대, 반쯤 묻은 타이어. 말한 수만큼만 사람이 선다. 둘셋씩 모여 서거나 긴 의자와 바닥에 앉는다. 가방, 자전거, 물통을 얹은 접이식 탁자, 손 글씨 현수막, 조회대, 철봉, 학교 건물.
+- **V1 동네 공설 운동장** (10–400명): 고운 흙, 둘레 풀밭과 난간. 먼 쪽에만 네 줄짜리 낮은 관중석(100명부터 넷, 그 밑은 둘). 가게 광고판 둘, 점수와 시계가 따라가는 기둥 전광판, 천막.
+- 둘 다 없는 것: 펜스의 LED 띠, 큰 화면, 불꽃 · 꽃가루 · 섬광 · 빛줄기, 장터 소품과 북. 늘 낮이다.
+
+V2 – V7 을 더하는 법: `venues.js` 의 `VENUES` 에 줄을 더한다. 줄의 칸은 그 파일 머리에 모두 적혀 있다. 줄이 없는 단계는 `resolveVenue` 가 null 을 돌려줘 지금의 흙 구장이 그대로 나온다. 새 소품은 `props_venue.py` 에 함수로 더한다. `show.director` 를 켜면 지금의 LED 띠 · 큰 화면 · 불꽃이 돌아오므로 V4 부터 그것을 쓰면 된다. 밤 경기는 G2-13 이 막고 있다. 조명 기둥이 밝히는 단계가 생기면 그 줄에서 연다.
+
+정할 것 (리드):
+
+1. **V1 의 관중 수.** `career_balance.js` 의 T1 은 `crowd: [10, 100]` 이라서 지금 규칙으로는 100명을 넘지 않는다. 100–400명 그림을 경기에서 보려면 `[100, 400]` 으로 바꿔야 한다. 이 토막에는 넣지 않았다.
+2. **V1 의 생김새.** 11.1 의 표는 V1 을 인조잔디 공원, 낮은 관중석을 V2 로 적었다. 만든 V1 은 작업 지시를 따라 낮은 관중석 · 광고판 둘 · 기둥 전광판을 가진 흙 구장이다. 표를 고치거나 V2 줄에서 나눠 쓴다.
+
+넣은 뒤 할 일: 배포판은 소품 목록을 `assets/manifest.json` 에서 읽는다. `node tools/manifest.mjs` 를 한 번 돌린다. 개발 서버는 그때그때 만든다.
+
+사람을 그리는 수: 40명까지는 어느 품질에서나 말한 수와 같다. 그 위로는 mid · high · ultra 가 말한 수대로, low 는 65% 다(400명이면 260명).
+
+잰 것 (다른 토막 118개와 이 토막을 모두 넣은 사본):
+
+| 명령 | 결과 |
+|---|---|
+| `hookup_check.mjs --apply` | 139개 넣음, 어긋남 0. G2 만 따로 넣어도 21개 모두 들어간다 |
+| `venue_check.mjs --pure` | 15 통과. 같은 맥락이면 같은 사람. V0 은 0 – 30명 열 가지, V1 은 0 – 400명 열 가지로 여섯 라운드씩, 모두 말한 수만큼 선다 |
+| `venue_check.mjs --hero --against <넣기 전>` | 16 통과. 여덟 경기장 × high · low 의 지문(정점 · 자리 · 색 · 바닥 그림의 점)이 넣기 전과 같다. V0 과 V1 을 먼저 지은 뒤에 쟀다 |
+| `stadium_check.mjs --fit --mood` | 넣기 전후 모두 0 fail. 분위기 지문 셋이 같다 |
+| `stadium_check.mjs --lab --tiers high --pitches dirt,grass` | 넣기 전후의 수가 같다: 흙 60 dc · 59,332 삼각형(가장 많을 때 65,046), 잔디 71 dc · 92,777(95,736) |
+| `venue_check.mjs --sound` | 4 통과. 관중 소리 0명 0, 12명 0.12, 30명 0.19, 150명 0.34, 400명 0.45. 영웅 경기의 흙 구장은 0.70 그대로 |
+| `venue_check.mjs --shots` | V0 0 · 12 · 30명, V1 150 · 400명. 말한 수 = 그린 수, 콘솔 오류 0 |
+| `check.mjs` | 넣기 전후 모두 FAIL 0. G2 만 넣으면 타이틀까지 2,640 바이트가 는다. 토막을 모두 넣으면 타이틀 예산의 여유가 60.8 KB 에서 51.2 KB 로 줄어 WARN 이 하나 늘어난다 |
+
+경기장의 몫(그리기 / 삼각형, 괄호는 8.1 의 한도):
+
+| 구장 | low (48 / 62,000) | mid (80 / 115,000) | high (96 / 155,000) |
+|---|---|---|---|
+| V0 0명 | – | – | 39 / 33,963 |
+| V0 30명 | 29 / 41,269 | – | 48 / 83,133 |
+| V1 150명 | – | – | 50 / 121,242 |
+| V1 400명 | 29 / 59,616 | 30 / 81,466 | 52 / 116,134 |
+
+하지 않은 것: V2 – V7 의 줄, 밤 경기, 새소리 · 호루라기 · 가족 응원 소리(11.1 의 소리 칸), 실제 태블릿에서 잰 초당 화면 수. `stadium_check` 의 `--match` · `--alloc` 과 나머지 여섯 경기장의 `--lab` 은 돌리지 않았고 그 자리는 지문으로 견줬다.
+
+### G2-01 `src/gfx/stage/arena.js` `buildArena`
+
+왜: 도전 모드의 구장(`venue`)을 받는다. 없으면 null 이고 아래의 모든 토막이 지금 길로 간다.
+시험: `venue_check.mjs --hero`.
+
+```js 지금
+export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null, mood: moodIn = null }) {
+```
+
+```js 바꿈
+export async function buildArena({ pitch, catalog, layouts, quality, night = false, assets = null, text = null, mood: moodIn = null, venue = null }) {
+  // 도전 모드의 구장 (CAREER_SPEC 11장): 색 · 배치 · 소품 목록 · 관중을 바꾼다. 영웅 경기는 venue 가 null 이라 받지도 않는다 (R11)
+  const dress = venue ? await (await import('./venue.js')).applyVenue({ venue, pitch, catalog, quality, assets }) : null;
+  if (dress) { pitch = dress.pitch; catalog = dress.catalog; }
+```
+
+### G2-02 `src/gfx/stage/arena.js` `layout`
+
+왜: 구장의 배치에는 펜스 띠 · 장터 소품 · 큰 관중석 · 전광판이 없다. V0 · V1 에서 사라져야 할 것은 여기서 모두 빠진다. LED 띠는 펜스가 놓여야 생기고, 큰 화면은 전광판이 놓여야 생긴다.
+시험: `venue_check.mjs --shots` 의 `gone`.
+
+```js 지금
+  const layout = layoutFor(pitch, layouts, catalog);
+```
+
+```js 바꿈
+  const layout = dress ? { entries: dress.entries, source: 'venue' } : layoutFor(pitch, layouts, catalog);
+```
+
+### G2-03 `src/gfx/stage/arena.js` `crowd`
+
+왜: 관중의 수. 구장이 있으면 `intent.context.venue.crowd` 만큼 세운다. 없으면 지금의 `buildCrowd` 와 `crowdDensity` 그대로다.
+시험: `venue_check.mjs --shots` 의 `count`.
+
+```js 지금
+  const crowd = pitch.look.crowd && props.anchors.stand.length
+```
+
+```js 바꿈
+  const crowd = dress ? await dress.people({ mood }) : pitch.look.crowd && props.anchors.stand.length
+```
+
+### G2-04 `src/gfx/stage/arena.js` `cfx`
+
+왜: 꽃가루 · 홍염 · 사진 섬광은 동네 구장에 없다.
+시험: `venue_check.mjs --shots` 의 `gone`.
+
+```js 지금
+  try { cfx = (await import('./crowdfx.js')).buildCrowdFx({ crowd, quality, pitch, mood }); } catch (e) { cfx = null; }
+```
+
+```js 바꿈
+  if (!dress || dress.show.crowdfx) try { cfx = (await import('./crowdfx.js')).buildCrowdFx({ crowd, quality, pitch, mood }); } catch (e) { cfx = null; }
+```
+
+### G2-05 `src/gfx/stage/arena.js` `dir`
+
+왜: 불꽃놀이 · LED 띠 · 큰 화면의 연출자를 짓지 않는다. `dir` 이 null 인 길은 이미 있다(연출자가 실패했을 때).
+시험: `venue_check.mjs --shots` 의 `gone`.
+
+```js 지금
+  try { dir = (await import('./director.js')).buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets }); } catch (e)
+```
+
+```js 바꿈
+  if (!dress || dress.show.director) try { dir = (await import('./director.js')).buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets }); } catch (e)
+```
+
+### G2-06 `src/gfx/stage/arena.js` `root.add`
+
+왜: 석회 줄, 파이프 골대, 발밑 그늘, 현수막 · 가게 광고판 · 기둥 전광판을 붙인다. `root` 아래라 `disposeObject(root)` 가 함께 치운다.
+시험: `venue_check.mjs --shots`.
+
+```js 지금
+  if (dir) root.add(dir.group);
+```
+
+```js 바꿈
+  if (dir) root.add(dir.group);
+  if (dress) { await dress.dress({ ground, goals, crowd }); root.add(dress.group); }
+```
+
+### G2-07 `src/gfx/stage/arena.js` `key`
+
+왜: `Stage._trimCache` 와 `_rebuildForQuality` 는 `arena.key` 를 캐시 열쇠와 견준다. 두 열쇠를 같게 둔다(G2-10). `venue` 는 품질이 바뀌어 다시 지을 때 쓴다(G2-11).
+시험: `venue_check.mjs --shots` 의 `rebuild`.
+
+```js 지금
+    key: pitch.id + (night ? ':night' : ''),
+    pitch, night, root, stats,
+```
+
+```js 바꿈
+    key: pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : ''),
+    venue, pitch, night, root, stats,
+```
+
+### G2-08 `src/gfx/stage/arena.js` `sync`
+
+왜: V1 의 기둥 전광판이 점수와 시계를 따라간다. 바뀐 때만 다시 그린다.
+시험: `venue_check.mjs --shots` 의 V1 그림.
+
+```js 지금
+      board.sync(match);
+      hazards.sync(match, time);
+```
+
+```js 바꿈
+      board.sync(match);
+      if (dress) dress.sync(match);
+      hazards.sync(match, time);
+```
+
+### G2-09 `src/gfx/stage/arena.js` `onEvent`
+
+왜: 골 폭죽 · 화면 번쩍임 · 킥오프 빛줄기는 동네 구장에 없다. 새와 낙엽과 필살기의 빛은 남는다.
+시험: `venue_check.mjs --shots` 의 골 장면.
+
+```js 지금
+      if (show) show.onEvent(ev, match);
+```
+
+```js 바꿈
+      if (show && !(dress && dress.mutes(ev))) show.onEvent(ev, match);
+```
+
+### G2-10 `src/gfx/stage.js` `_arenaFor`
+
+왜: 구장은 구장 id 로 캐시한다. 구단과 사람 수가 다르면 다른 구장이므로 열쇠에 넣는다. 없으면 열쇠가 지금과 같다.
+시험: `venue_check.mjs --shots` 의 `cache`.
+
+```js 지금
+  _arenaFor(pitch, night = false, mood = null) {
+    const key = pitch.id + (night ? ':night' : '');
+```
+
+```js 바꿈
+  _arenaFor(pitch, night = false, mood = null, venue = null) {
+    const key = pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : '');
+```
+
+### G2-11 `src/gfx/stage.js` `_arenaFor` 의 `buildArena`
+
+왜: G2-10 의 구장을 넘긴다.
+시험: `venue_check.mjs --shots`.
+
+```js 지금
+night, assets: this.ctx.assets, text: this._text, mood }));
+```
+
+```js 바꿈
+night, assets: this.ctx.assets, text: this._text, mood, venue }));
+```
+
+### G2-12 `src/gfx/stage.js` `_rebuildForQuality`
+
+왜: 경기 가운데 품질이 바뀌면 같은 구장으로 다시 짓는다.
+시험: `venue_check.mjs --shots` 의 `rebuild`.
+
+```js 지금
+      this._arenaFor(pitch, night, keep.crowdMood).then((a) => {
+```
+
+```js 바꿈
+      this._arenaFor(pitch, night, keep.crowdMood, keep.venue).then((a) => {
+```
+
+### G2-13 `src/gfx/stage.js` `load`
+
+왜: 경기의 맥락에서 구장을 정한다. 구장이 있는 경기만 `venue.js` 를 받는다. 동네 구장에는 조명이 없으므로 늘 낮이다. 밤 경기는 조명이 있는 단계(V3 부터)의 줄이 생길 때 연다.
+시험: `venue_check.mjs --shots`, `check.mjs`(타이틀까지의 바이트).
+
+```js 지금
+      const pitch = this._pitchOf(info);
+      this._loaded = await this._arenaFor(pitch, this.night);
+```
+
+```js 바꿈
+      const pitch = this._pitchOf(info);
+      const venue = info && info.context && info.context.venue ? (await import('./stage/venue.js')).resolveVenue(info.context) : null;
+      this._loaded = await this._arenaFor(pitch, venue ? false : this.night, null, venue);
+```
+
+### G2-14 `src/scenes/match.js` `simDriver` 의 `info`
+
+왜: `Stage.load` 와 `Audio.load` 는 의도를 보지 못한다. 맥락을 함께 준다. 영웅 경기의 맥락에는 `venue` 가 없다.
+시험: `venue_check.mjs --shots`.
+
+```js 지금
+    info() { return infoOf(match, ctx.data); },
+```
+
+```js 바꿈
+    info() { return { ...infoOf(match, ctx.data), context: intent.context || null }; },
+```
+
+### G2-15 `src/audio/crowd.js` `constructor`
+
+왜: 관중 반응 소리(환호 · 탄식 · 박수)의 크기도 사람 수를 따라간다. `level` 이 1 이면 받은 값을 그대로 넘긴다.
+시험: `venue_check.mjs --sound`.
+
+```js 지금
+    this.play = opts.play || (() => null);
+```
+
+```js 바꿈
+    const play = opts.play || (() => null);
+    this.level = 1;          // 도전 모드 구장의 함성 크기 0…1 (data/career/venues.js crowdLoudness). 영웅 경기는 1
+    this.few = 0;            // 웅성거림을 깔기에는 적은 사람 수
+    this.play = (name, o) => play(name, this.level === 1 ? o : { ...o, gain: ((o && o.gain) ?? 1) * this.level });
+```
+
+### G2-16 `src/audio/crowd.js` `setPitch`
+
+왜: 화면이 말한 구경꾼 수로 관중 바닥의 크기를 정한다. 0명이면 관중 소리가 없고, 마흔 명이 안 되면 웅성거림 대신 몇 사람의 박수만 낸다. 장터의 북과 징도 치지 않는다.
+시험: `venue_check.mjs --sound`.
+
+```js 지금
+  setPitch(pitch) {
+    this.pitchId = pitch ? pitch.id : null;
+    this.flavor = pitch ? flavorOf(pitch) : { ...FLAVOR_DEFAULT, crowd: 0 };
+    this.ambience(pitch ? pitch.ambience : null);
+    this._setBed(this.crowdOn);
+```
+
+```js 바꿈
+  setPitch(pitch, sound = null) {
+    this.pitchId = pitch ? pitch.id : null;
+    this.flavor = pitch ? flavorOf(pitch) : { ...FLAVOR_DEFAULT, crowd: 0 };
+    const at = pitch && sound ? sound : null;     // 도전 모드의 구장 { n, loud, bed, beat }
+    this.level = at ? at.loud : 1;
+    this.few = at && at.n < at.bed ? at.n : 0;
+    if (at) { this.flavor.crowd *= at.loud; if (!at.beat) this.flavor.beat = null; }
+    this.ambience(pitch ? pitch.ambience : null);
+    if (at && this._bed) this._setBed(false);     // 바닥의 처음 크기는 지을 때 정해진다
+    this._setBed(this.crowdOn && !this.few);
+```
+
+### G2-17 `src/audio/crowd.js` `react`
+
+왜: 구경꾼이 마흔 명이 안 되면 사람마다 자기 박자로 치는 박수를 낸다.
+시험: `venue_check.mjs --sound`.
+
+```js 지금
+    if (!this.crowdOn) return this._alt(kind, level);
+    const now = this.ac.currentTime;
+```
+
+```js 바꿈
+    if (!this.crowdOn) return this._alt(kind, level);
+    const now = this.ac.currentTime;
+    if (this.few) this._hands(now, kind);
+```
+
+### G2-18 `src/audio/crowd.js` `_clap`
+
+왜: G2-17 이 부르는 것. 막판의 박자 박수도 사람 수만큼만 크다.
+시험: `venue_check.mjs --sound`.
+
+```js 지금
+  _clap(t, v) {
+    for (let i = 0; i < 4; i++) {
+```
+
+```js 바꿈
+  /** 몇 사람의 박수 (도전 모드): 많아야 여덟 사람, 한 사람이 1초쯤 */
+  _hands(now, kind) {
+    const k = { goal: 1, final: 1, superSave: 0.9, save: 0.6, catch: 0.5, parry: 0.7, block: 0.35 }[kind];
+    if (!k) return;
+    const who = Math.min(8, Math.ceil(this.few * 0.5 * k)), beats = kind === 'goal' || kind === 'final' ? 6 : 4;
+    const r = () => (this._seq = ((this._seq || 1) * 16807) % 2147483647) / 2147483647;     // 정해진 수열 (Math.random 을 쓰지 않는다)
+    for (let i = 0; i < who; i++) {
+      const gap = 0.19 + r() * 0.07, t0 = now + 0.12 + r() * 0.35;
+      for (let b = 0; b < beats; b++) noise(this.ac, this.out, t0 + b * gap, { filter: 'bandpass', f0: 1050 + i * 130, q: 1.1, attack: 0.002, decay: 0.06, gain: 0.075 * k, offset: r() });
+    }
+  }
+
+  _clap(t, v) {
+    if (this.level !== 1) v *= Math.min(1, this.level * 1.6);
+    for (let i = 0; i < 4; i++) {
+```
+
+### G2-19 `src/audio/index.js` `load`
+
+왜: 경기의 맥락에서 관중 수를 읽어 둔다. 영웅 경기에서는 null 로 돌아간다.
+시험: `venue_check.mjs --sound`.
+
+```js 지금
+    await loadMatchAudio();
+    const assets = this.ctx.assets;
+```
+
+```js 바꿈
+    await loadMatchAudio();
+    this._want.sound = info && info.context && info.context.venue ? (await import('../data/career/venues.js')).soundOf(info.context) : null;
+    const assets = this.ctx.assets;
+```
+
+### G2-20 `src/audio/index.js` `begin`
+
+왜: 구경꾼 수를 관중 소리에 넘긴다.
+시험: `venue_check.mjs --sound`.
+
+```js 지금
+    if (this._ready) this.crowd.setPitch(pitch);
+```
+
+```js 바꿈
+    if (this._ready) this.crowd.setPitch(pitch, this._want.sound);
+```
+
+### G2-21 `src/audio/index.js` `_applyWants`
+
+왜: 소리는 첫 손길 뒤에야 열린다. 그 길에도 같은 수를 넘긴다.
+시험: `venue_check.mjs --sound`.
+
+```js 지금
+    if (w.pitch) this.crowd.setPitch(w.pitch);
+```
+
+```js 바꿈
+    if (w.pitch) this.crowd.setPitch(w.pitch, w.sound);
+```
+
+<!-- generic-venue 끝 -->

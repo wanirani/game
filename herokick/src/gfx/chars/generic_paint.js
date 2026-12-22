@@ -77,8 +77,8 @@ export function paintGeneric(g, uv, o) {
   const shape = (c, a, fn) => { g.save(); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); fn(g); g.closePath(); g.fill(); g.restore(); };
 
   const base = SKIN[look.skin], hair = HAIR[look.hairCol], deepSkin = look.skin >= 4;
-  // 밝은 살은 해 아래에서 하얗게 날아가므로 질감에서는 조금 붉고 짙게 둔다. 짙은 살은 붉은 기를 살린다
-  const skin = deepSkin ? mix(base, '#8a4a2c', 0.10) : mix(base, '#c9764f', 0.13);
+  // 경기의 밝은 해와 톤 매핑이 밝은 살을 잿빛으로 날린다. 질감에서는 표의 색보다 붉고 짙게 두어 옆에 선 영웅의 살과 어울리게 한다
+  const skin = deepSkin ? mix(base, '#8a4a2c', 0.10) : mix(base, '#c2683c', [0, 0.26, 0.34, 0.3][look.skin] ?? 0.3);
   const sh = mix(skin, deepSkin ? '#2a100a' : '#8a3a22', deepSkin ? 0.36 : 0.34);        // 그늘
   const dp = mix(skin, '#2a0c08', 0.66);                                                    // 가장 짙은 선
   const warm = mix(skin, '#d2452f', deepSkin ? 0.24 : 0.34);                                // 볼 · 코끝 · 귀 · 무릎
@@ -180,7 +180,7 @@ export function paintGeneric(g, uv, o) {
   });
 
   clip('ear', (x, y, w, h) => { soft(x + w * 0.5, y + h * 0.5, w * 0.7, h * 0.6, warm, 0.6); soft(x + w * 0.46, y + h * 0.4, 6.5, 9.5, dp, 0.55); });
-  grad('neck', [[0, sh], [0.42, mix(skin, sh, 0.42)], [1, mix(skin, sh, 0.55)]]);
+  grad('neck', [[0, mix(skin, sh, 0.62)], [0.3, mix(skin, sh, 0.2)], [0.62, mix(skin, sh, 0.12)], [1, mix(skin, sh, 0.34)]]);
   clip('neck', (x, y, w, h) => { soft(x + w * 0.5, y + h * 0.7, 5, 14, hi, 0.3); });
   clip('scalp', (x, y, w, h) => { soft(x + w / 2, y, w * 0.6, h * 0.8, mix(hair, skin, 0.45), 0.5); });
   grad('arm', [[0, mix(skin, sh, 0.42)], [0.22, skin], [0.44, mix(skin, hi, 0.35)], [0.58, mix(skin, sh, 0.2)], [0.78, skin], [1, mix(skin, warm, 0.25)]]);
@@ -267,7 +267,7 @@ export function paintGeneric(g, uv, o) {
   clip('shirt_back', () => {
     // 무늬가 있으면 글자 밑에 옷 색 판을 깔아 읽히게 한다 (career_art.js shirt() 와 같다)
     if (pattern && (no || name)) { const [x, y, w] = A.name_back, b = A.number_back; g.fillStyle = P; g.beginPath(); g.roundRect(x - 1, y - 4, w + 2, b[1] + b[3] + 6 - y, 5); g.fill(); }
-    if (name) { const [x, y, w, h] = A.name_back, nw = Math.min(w + 2, 14 + name.length * 9); letters([x + (w - nw) / 2, y - 1, nw, h], name, 1); }
+    if (name) { const [x, y, w, h] = A.name_back, nw = Math.min(w - 4, 12 + name.length * 7); letters([x + (w - nw) / 2, y - 1, nw, h], name, 1); }
     if (no) letters(no.length === 1 ? [A.number_back[0] + 11, A.number_back[1], A.number_back[2] - 22, A.number_back[3]] : A.number_back, no, 2.6);
   });
   clip('shirt_front', () => {

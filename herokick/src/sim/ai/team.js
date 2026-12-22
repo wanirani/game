@@ -958,6 +958,21 @@ function analyzeLoose(match, C, T, D) {
   capSwarm(match, C, ex, ez);
 }
 
+/**
+ * 상대의 반응 지연 (PLAY3 2.1): 상대 선수가 찬 패스는 찬 뒤 D.passReact 틱 동안 찬 선수를 아직 공 가진 선수로 보고 지키던 대로 지킨다.
+ * 그 뒤에야 떨어질 자리를 읽는다(analyzeLoose). 골키퍼의 패스는 곧바로 읽는다. 사람 팀의 AI 동료도 같은 규칙이다.
+ * 크로스에는 쓰지 않는다: 지키던 자리가 바로 상자 앞이라 오히려 수비가 먼저 닿는다(크로스 480번에서 상대가 먼저 54% → 64%). 크로스의 반응은 pass.cross.human (2.5) 이 맡는다.
+ */
+function lateRead(match, C, T, D) {
+  const pass = match.ball.pass;
+  if (!C.loose || match.ball.mode !== 'free' || !pass || pass.from < 0) return false;
+  const q = match.players[pass.from];
+  if (q.team === C.team || q.isGK || pass.kind === 'cross' || match.simTick - pass.tick >= D.passReact) return false;
+  C.carrier = pass.from;
+  analyzeDefend(match, C, T, D);
+  return true;
+}
+
 /** thinkAI 의 앞: 두 팀을 읽는다. */
 export function analyzeTeam(match, t, D) {
   const C = CTX[t];
@@ -971,7 +986,7 @@ export function analyzeTeam(match, t, D) {
   }
   if (C.ours) analyzeAttack(match, C, T, D, match.players[C.carrier], 0);
   else if (C.theirs) analyzeDefend(match, C, T, D);
-  else analyzeLoose(match, C, T, D);
+  else if (!lateRead(match, C, T, D)) analyzeLoose(match, C, T, D);
   followTargets(match, t);
   return C;
 }

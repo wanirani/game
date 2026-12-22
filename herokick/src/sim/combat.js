@@ -19,6 +19,7 @@ const KI = BALANCE.ki.gain;
 const ST = C.steal;
 const SHD = BALANCE.dribble.shield;
 const PRT = BALANCE.dribble.protect;
+const DL = C.deliberate;
 const THIRD = BALANCE.feel.classes.heavy && BALANCE.feel.classes.heavy.third;   // 3타째의 히트스톱 (FEEL 1.3)
 const STRIKES = {};
 for (const s of C.strikes) STRIKES[s.id] = s;
@@ -31,6 +32,38 @@ export function strikeDef(id) {
 /** 선수 v 의 몸 방향과 (x, z) 쪽 사이의 각 θ (0 = 정면, π = 등 뒤) — 태클 · 다툼이 들어온 쪽 (FOOTBALL2 2.5). */
 function bodyAngle(v, x, z) {
   return Math.abs(wrapAngle(Math.atan2(x - v.x, z - v.z) - v.yaw));
+}
+
+/** 사람이 조종하는 선수가 땅 슛을 차기 직전(발이 공에 닿기 전)인가 — 정면의 확정 태클만 통한다 (PLAY3 2.3 의 슛 준비 보호). */
+function shotPrep(v) {
+  return v.ctrl >= 0 && v.hasBall && v.state === 'kick' && v.sub === 'shot' && !!v.act && !v.act.done;
+}
+
+/**
+ * 태클이 공 가진 상대 v 의 공을 어떻게 하는가 (PLAY3 2.3). θ = bodyAngle(v, a) — v 의 몸 방향에서 태클이 들어온 쪽까지의 각.
+ *   'win' 공이 a 의 발에 붙는다 · 'loose' 살짝 흐른다(a 는 바로, v 는 victimReacq 틱 뒤에 다시 잡는다) · '' 지금까지의 규칙.
+ * 사람이 단추를 누른 태클(a.ctrl ≥ 0): θ ≤ winArc 이면 언제나 win, 뒤에서는 backWin 확률로 win 아니면 loose.
+ * AI 의 태클이 사람이 조종하는 선수에게: θ ≤ winArc 이면 난이도의 tackle.aiWin 확률로 win. AI 끼리는 언제나 ''.
+ * 받기 보호(v.protect) 중인 상대에게는 θ ≤ frontArc 일 때만.
+ */
+function tackleOutcome(match, a, v, th) {
+  if (!v.hasBall || (v.protect > 0 && th > PRT.frontArc)) return '';
+  if (a.ctrl >= 0) return th <= DL.winArc || rand(match.rng.sim) < DL.backWin ? 'win' : 'loose';
+  if (v.ctrl < 0 || th > DL.winArc) return '';
+  return rand(match.rng.sim) < BALANCE.ai.difficulty[match.cfg.difficulty[a.team]].tackle.aiWin ? 'win' : '';
+}
+
+/** 슛 준비 보호를 뚫지 못하는 태클인가: 차기 직전의 사람에게는 정면(θ ≤ frontArc)에서 따낸(win) 태클만 닿는다. */
+function shotSafe(v, th, outcome) {
+  return shotPrep(v) && !(th <= PRT.frontArc && outcome === 'win');
+}
+
+/** 공을 따낸 태클의 사건 (PLAY3 4.2): how 'slide' | 'strike' | 'barge', deliberate = 사람이 단추를 눌렀는가, ang = 들어온 각 θ(라디안, 0 = 정면). */
+function emitTackle(match, a, victim, result, how, ang, perfect) {
+  const ev = { by: a.id, result, victim, x: a.x, z: a.z, how, deliberate: a.ctrl >= 0 };
+  if (victim >= 0) ev.ang = ang;
+  if (perfect !== undefined) ev.perfect = perfect;
+  emit(match, 'tackle', ev);
 }
 
 /** [[θ 상한, 배율] …] 표에서 θ 의 배율. */
@@ -88,8 +121,11 @@ function popBall(match, v, a, hit) {
     vx: Math.sin(ang) * pop.speed + v.vx * inh, vy: pop.up, vz: Math.cos(ang) * pop.speed + v.vz * inh,
   }, -1);
   b.lastTouch = v.id; b.lastTouchTeam = v.team;
-  v.reacq = Math.max(v.reacq, BALANCE.dribble.reacquire.victimTicks);
-  if (a) a.reacq = Math.max(a.reacq, BALANCE.dribble.reacquire.attackerTicks);
+  if (hit.outcome === 'loose') { v.reacq = Math.max(v.reacq, DL.victimReacq); a.reacq = 0; }     // 사람이 떨어뜨린 공은 바로 주울 수 있다
+  else {
+    v.reacq = Math.max(v.reacq, BALANCE.dribble.reacquire.victimTicks);
+    if (a) a.reacq = Math.max(a.reacq, BALANCE.dribble.reacquire.attackerTicks);
+  }
   const cause = hit.source === 'hazard' ? 'hazard' : hit.source === 'special' ? 'special' : hit.source === 'slide' ? 'tackle' : 'hit';
   emit(match, 'loose', { by: v.id, cause, x: b.x, y: b.y, z: b.z });
 }
@@ -137,7 +173,7 @@ export function applyHit(match, hit) {
   let outcome = 'stagger';
   if (air && v.state === 'launched') outcome = (v.juggle + 1 >= C.juggle.maxAirHits || hit.kind === 'roundhouse' || hit.kind === 'spike') ? 'spike' : (hit.launch ? 'launch' : 'juggle');
   else if (hit.launch) outcome = 'launch';
-  else if (poiseLeft <= 0) outcome = 'down';
+  else if ((poiseLeft <= 0 || hit.forceDown) && !hit.noDown) outcome = 'down';
   res.launched = outcome === 'launch' || outcome === 'juggle' || outcome === 'spike';
   res.down = outcome === 'down' || outcome === 'spike';
 
@@ -165,7 +201,10 @@ export function applyHit(match, hit) {
   if (hadBall) {
     // 받기 보호 (2.3절): 몸 정면 ±frontArc 밖에서 온 슬라이딩 · 어깨치기는 공을 차 내지 못한다 — 넘어지면 공은 발밑에서 흐른다(setState)
     const guarded = !!a && v.protect > 0 && (hit.source === 'barge' || hit.source === 'slide') && bodyAngle(v, a.x, a.z) > PRT.frontArc;
-    if (hit.steal === 'attach' && a) ballGive(match, a, 'steal', 'counter');
+    const how = hit.source;
+    if (hit.outcome) emitTackle(match, a, v.id, hit.outcome === 'win' ? 'clean' : 'ball', how, hit.ang);
+    if (hit.outcome === 'win') { ballGive(match, a, 'steal', how, a.ctrl >= 0); addKi(match, a, how === 'slide' ? KI.slideBall : KI.poke, how === 'slide' ? 'slideBall' : 'poke'); }
+    else if (hit.steal === 'attach' && a) ballGive(match, a, 'steal', 'counter');
     else if (hit.pop && !guarded) popBall(match, v, a, hit);
   }
   if (v.state === 'stun') emit(match, 'stunEnd', { victim: v.id, broken: true });
@@ -279,6 +318,20 @@ function slideHit(a, v, back) {
   };
 }
 
+/**
+ * 타격 · 어깨치기가 공 가진 상대에 닿았다: 공이 어떻게 되는지(PLAY3 2.3)를 Hit 에 적는다. 차기 직전의 사람에게 통하지 않으면 거짓.
+ * 절묘한 회피 뒤의 반격은 언제나 공을 따내므로 그대로 둔다.
+ */
+function markOutcome(match, a, v, h) {
+  if (!v.hasBall || v.inv || h.steal === 'attach') return true;
+  const th = bodyAngle(v, a.x, a.z);
+  const outcome = tackleOutcome(match, a, v, th);
+  if (shotSafe(v, th, outcome)) return false;
+  h.outcome = outcome; h.ang = th;
+  if (outcome === 'loose') h.pop = DL.softPop;
+  return true;
+}
+
 /** 이 공격이 이번 틱에 닿는 상대를 모은다. 회피 창의 상대도 넣는다 (applyHit 이 절묘한 회피로 가린다). */
 function collectFrom(match, a, out) {
   const act = a.act;
@@ -290,11 +343,13 @@ function collectFrom(match, a, out) {
     for (const v of match.players) {
       if (v.team === a.team || v.state === 'out' || act.hits.includes(v.id)) continue;
       const g = facingDot(a, v);
-      if (g.d > def.range + R || g.ang > def.arc || v.y > 2.2) continue;
+      if (g.d > def.range + R + (a.ctrl >= 0 && v.hasBall ? DL.strikeExtra : 0) || g.ang > def.arc || v.y > 2.2) continue;
       if (!v.inv && !isHittable(match, v)) continue;
       act.hits.push(v.id);
+      const h = strikeHit(match, a, v, g);
+      if (!markOutcome(match, a, v, h)) continue;
       if (!v.inv) act.hit = true;
-      out.push(strikeHit(match, a, v, g));
+      out.push(h);
     }
   } else if (a.state === 'barge') {
     const BG = C.barge;
@@ -305,8 +360,10 @@ function collectFrom(match, a, out) {
       if (g.d > BG.radius + R || g.ang > BG.arc + 0.35 || v.y > 1.5) continue;
       if (!v.inv && !isHittable(match, v)) continue;
       act.hits.push(v.id);
+      const h = bargeHit(a, v, g);
+      if (!markOutcome(match, a, v, h)) continue;
       if (!v.inv) act.hit = true;
-      out.push(bargeHit(a, v, g));
+      out.push(h);
     }
   } else if (a.state === 'slide') {
     const S = C.slide;
@@ -318,13 +375,25 @@ function collectFrom(match, a, out) {
       const rx = v.x - a.x; const rz = v.z - a.z;
       const f = rx * act.dx + rz * act.dz;
       const lat = Math.abs(rx * act.dz - rz * act.dx);
-      if (f < -0.2 || f > S.length + R || lat > S.halfWidth + R || v.y > S.maxHitY) continue;
+      if (f < -0.2 || f > S.length + R || lat > S.halfWidth + R + (a.ctrl >= 0 ? DL.lateral : 0) || v.y > S.maxHitY) continue;
       if (!v.inv && !isHittable(match, v)) continue;
       act.hits.push(v.id);
       const back = Math.sin(v.yaw) * act.dx + Math.cos(v.yaw) * act.dz > Math.cos(S.backArc / 2);
       const won = act.got === 'clean' || act.got === 'ball';
-      if (!v.inv && act.got === 'none') { act.got = 'player'; emit(match, 'tackle', { by: a.id, result: 'player', victim: v.id, x: a.x, z: a.z }); }
       const h = slideHit(a, v, back);
+      if (v.hasBall && !v.inv) {
+        // 공보다 몸에 먼저 닿은 슬라이딩 (PLAY3 2.3): 공은 슬라이딩이 공에 닿은 것과 같은 규칙. 몸은 — AI 가 AI 를 걸면 각과 상관없이, 사람이 걸거나
+        // 사람이 걸리면 θ ≤ winArc 에서 slideDown 틱 넘어진다. 사람이 뒤에서 건 슬라이딩은 넘어뜨리지 않는다(경직만). 받기 보호 중이면 지금까지의 규칙.
+        const th = bodyAngle(v, a.x, a.z);
+        const outcome = act.got === 'none' ? tackleOutcome(match, a, v, th) : '';
+        if (shotSafe(v, th, outcome)) continue;
+        h.ang = th;
+        if (outcome) { h.outcome = outcome; act.got = outcome === 'win' ? 'clean' : 'ball'; if (outcome === 'loose') h.pop = { speed: DL.softKick, up: S.ballUp }; }
+        const people = a.ctrl >= 0 || v.ctrl >= 0;
+        if (!people || (th <= DL.winArc && !(v.protect > 0 && th > PRT.frontArc))) { h.forceDown = true; h.downTicks = DL.slideDown; }
+        else if (a.ctrl >= 0 && th > DL.winArc) h.noDown = true;
+      }
+      if (!v.inv && act.got === 'none') { act.got = 'player'; emitTackle(match, a, v.id, 'player', 'slide', bodyAngle(v, a.x, a.z)); }
       if (won) h.cls = 'medium';       // 공을 먼저 따낸 슬라이딩의 뒤따르는 몸 충돌: 그 순간의 주인은 '깨끗한 태클' (FEEL 요청 9)
       out.push(h);
     }
@@ -341,36 +410,41 @@ function slideBall(match, a) {
   if (b.y > C.slide.maxHitY) return;
   const S = C.slide;
   const fx = a.x + act.dx * S.length * 0.6; const fz = a.z + act.dz * S.length * 0.6;
-  if (Math.hypot(b.x - fx, b.z - fz) > S.ballReach) return;
+  if (Math.hypot(b.x - fx, b.z - fz) > (a.ctrl >= 0 ? DL.ballReach : S.ballReach)) return;
   const victim = b.mode === 'owned' ? b.owner : -1;
   // 각도 (2.5절): 공 가진 선수의 몸 방향 기준 태클이 들어온 쪽 θ — 깨끗한 탈취 확률 × angleScale(θ). 받기 보호 중에는 정면 ±frontArc 밖의
   // 슬라이딩이 공을 따내지 못한다(2.3절 — 몸에 맞으면 넘어지고 공은 흐른다). 노출된 공에 닿으면 바로 내 공(완벽 태클, 2.11절).
-  let p = a.d.cleanSteal; let perfect = false;
+  // 사람이 누른 슬라이딩 · 사람을 상대로 한 AI 의 슬라이딩은 tackleOutcome 이 먼저 정한다 (PLAY3 2.3).
+  let p = a.d.cleanSteal; let perfect = false; let outcome = ''; let th = 0;
   if (victim >= 0) {
     const vp = match.players[victim];
-    const th = bodyAngle(vp, a.x, a.z);
+    th = bodyAngle(vp, a.x, a.z);
     if (vp.protect > 0 && th > PRT.frontArc) return;
+    if (act.noPrep === victim) return;
+    outcome = tackleOutcome(match, a, vp, th);
+    if (shotSafe(vp, th, outcome)) { act.noPrep = victim; return; }          // 이 슬라이딩은 차기 직전의 발밑에 통하지 않는다
     const sc = angleScaleOf(S.angleScale, th);
     perfect = b.exposed > 0 && sc > 0;
     p = perfect ? 1 : p * sc;
   }
-  if (rand(match.rng.sim) < p) {
+  if (outcome === 'win' || (outcome === '' && rand(match.rng.sim) < p)) {
     act.got = 'clean';
-    emit(match, 'tackle', { by: a.id, result: 'clean', victim, x: a.x, z: a.z, perfect });
-    ballGive(match, a, 'steal', 'slide');       // steal{how:'slide', cls:'tackle_clean'} + 그 등급의 시간 (physics.ballGive)
+    emitTackle(match, a, victim, 'clean', 'slide', th, perfect);
+    ballGive(match, a, 'steal', 'slide', a.ctrl >= 0);       // steal{how:'slide', cls:'tackle_clean'} + 그 등급의 시간 (physics.ballGive)
   } else {
     act.got = 'ball';
-    emit(match, 'tackle', { by: a.id, result: 'ball', victim, x: a.x, z: a.z, perfect: false });
+    emitTackle(match, a, victim, 'ball', 'slide', th, false);
     applyFeel(match, 'tackle_clean', { attacker: a.id, victim, ball: true });
     const sp = Math.hypot(a.vx, a.vz);
-    const v = S.ballKick + S.ballKickInherit * sp;
+    const soft = outcome === 'loose';          // 사람이 뒤에서 건드린 공: 살짝 흐르고 바로 주울 수 있다
+    const v = soft ? DL.softKick : S.ballKick + S.ballKickInherit * sp;
     if (victim >= 0) {
       const vp = match.players[victim];
-      vp.reacq = Math.max(vp.reacq, BALANCE.dribble.reacquire.victimTicks);
+      vp.reacq = Math.max(vp.reacq, soft ? DL.victimReacq : BALANCE.dribble.reacquire.victimTicks);
       emit(match, 'loose', { by: victim, cause: 'tackle', x: b.x, y: b.y, z: b.z });
     }
     ballFree(match, { x: b.x, y: ballRadius(b), z: b.z, vx: act.dx * v, vy: S.ballUp, vz: act.dz * v }, a.id);
-    a.reacq = Math.max(a.reacq, BALANCE.dribble.reacquire.kickerTicks);
+    a.reacq = soft ? 0 : Math.max(a.reacq, BALANCE.dribble.reacquire.kickerTicks);
     emit(match, 'kick', { by: a.id, team: a.team, kind: 'slide', foot: 'R', x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, speed: Math.hypot(b.vx, b.vy, b.vz), cls: null, mag: null, band: null });
   }
   addKi(match, a, KI.slideBall, 'slideBall');
@@ -408,6 +482,8 @@ function pokes(match) {
   const carrier = match.players[b.owner];
   core.expT = b.exposed > 0 ? (core.expT || 0) + b.ts : 0;
   if (carrier.state === 'spin' || carrier.state === 'special') return;
+  // 슛 준비 보호 (PLAY3 2.3): 사람이 게이지를 모으는 동안과 차기 직전에는 단추 없는 발 뻗기 · 다툼이 닿지 않는다
+  if (carrier.ctrl >= 0 && carrier.sub === 'shot' && (carrier.state === 'charge' || carrier.state === 'kick')) { for (const pl of core.pl) pl.contest = 0; return; }
   const stance = carrier.shield === 1;
   const blockFrom = Math.PI - (stance ? SHD.stanceArc : SHD.arc) / 2;   // θ 가 이보다 크면 막는 호 안
   const guarded = carrier.protect > 0;

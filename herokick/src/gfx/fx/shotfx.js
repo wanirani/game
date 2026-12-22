@@ -87,7 +87,7 @@ export const SHOT_PRESETS = {
     vRing(fx, x, y, z, 0.2, PERFECT.ring * s, 0.3, GOLD_ADD, o);
     vRing(fx, x, y, z, 0.1, PERFECT.ring * 0.6 * s, 0.22, GOLD_LIGHT, o);
     groundRing(fx, x, z, 0.3, (PERFECT.ring + 0.4) * s, 0.36, GOLD_ADD, 1);
-    lines(fx, x, y, z, PERFECT.streaks, GOLD_LIGHT, o, 2.2 * s, 22);
+    lines(fx, x, y, z, PERFECT.streaks, GOLD_LIGHT, o, 1.3 * s, 7);   // 공이 멈춘 동안 앞질러 달아나지 않게 느리게 (공을 따라가는 획은 flightpath.js)
     rays(fx, x, y, z, PERFECT.rays, GOLD_ADD, 2.4 * s, o, 0.22);
     // 금박 조각: 네모난 조각이 천천히 가라앉는다 (히트스톱 동안에도 실제 시간으로 흩날린다 — 살아 있는 정지)
     brush(fx.glow, GOLD_ADD, 1.3, 0.7, 0.16 * s, 0.05, SHAPE.shard, 1.6, -5, false, false);
@@ -95,10 +95,8 @@ export const SHOT_PRESETS = {
     sparks(fx, x, y, z, 14, GOLD_LIGHT, 4, 11, o, 0.5, 0.42, 0.1, -9, SHAPE.star);
     puff(fx, x, z, 8, fx.dustHex, 1, 3.5, 0.3 * s, 0.9 * s, 0.5, o);
     turf(fx, x, z, 8, o, 6);
-    // 화면: 금빛 붓 획 + 집중선 + 블룸 (공 잔상 · 금빛 꼬리는 Fx._event 의 kick 에서 ballFx 가 맡는다)
+    // 화면: 집중선 + 블룸. 금빛 붓 획은 화면을 가로질러 골문에 먼저 닿지 않고 공 뒤를 따른다 (PLAY3 2.6 — flightpath.js 의 perfect)
     const at = fx.toScreen(x, y, z);
-    const to = hasDir(o) ? fx.toScreen(x + o.dx * 6, y, z + o.dz * 6) : null;
-    fx.screen.slash(at, to ? Math.atan2(to.y - at.y, to.x - at.x) : 0, PERFECT.strokeSec ?? 0.3, PERFECT.ink ?? 0.5);
     const st = fx.ctx.stage;
     const w = st && st.size ? st.size.w : 1280, h = st && st.size ? st.size.h : 720;
     fx.speedLines(true, { color: GOLD_LIGHT, x: at.x / w, y: at.y / h });

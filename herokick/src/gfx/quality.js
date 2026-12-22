@@ -120,12 +120,21 @@ const WINDOW = 120;
 const REST_SEC = 5;
 const LOCK_SEC = 30;
 const APPLY_SEC = 10;
+// 내리기 (PLAY3 2.6): 지난 3초의 프레임 90% 자리가 24 ms 를 넘으면 5초 안에 한 단계, 둘째 단계는 10초 안에.
+// 올리기는 위의 옛 규칙 그대로 (120프레임 창 다섯 번이 목표의 0.6 아래 · 조용한 때 · 10초)
+const DOWN = Object.freeze({
+  windowSec: 3, limitMs: 24, every: 6,   // 6프레임마다 한 번 줄 세워 본다
+  restSec: 1,              // 내린 뒤 이만큼 쉬고 다시 잰다 (바꾸는 순간의 멈칫을 세지 않게)
+  forceSec: 1.4,           // 조용한 때가 오지 않아도 이만큼 뒤에는 바꾼다 (컷인 · 필살기가 이어지는 경기에서 미뤄지지 않게)
+  floorMs: 38,             // 가장 낮은 단계에서 해상도를 더 줄이는 문턱: 30 fps 로 묶은 화면(33 ms)은 느린 것으로 치지 않는다
+});
 const SCALE_STEP = 0.85;
 const SCALE_MIN = 0.6;
 
 /**
  * 17.1절 자동 조절. createAutoQuality({ initial, touch, apply, now }) → { sample(frameMs), tier, renderScale, locked, history, pending, flush(quiet), reset() }
- * sample 은 결정만 한다(pending). 적용은 flush(quiet) — Stage 가 phase 사건 · 10초 · 조용한 때(cine · sp 없음)에 부른다.
+ * sample 은 결정만 한다(pending). 적용은 flush(quiet) — Stage 가 프레임마다 부른다. 올리기는 phase 사건 · 10초 뒤의 조용한 때(cine · sp 없음),
+ * 내리기는 조용한 때 바로, 조용하지 않아도 DOWN.forceSec 뒤.
  * apply(tier, renderScale, reason) 가 실제로 바꾼다. now() 는 초 (기본 performance.now()/1000).
  */
 export function createAutoQuality({ initial = 'high', touch = false, apply = () => {}, now = null } = {}) {
@@ -133,7 +142,8 @@ export function createAutoQuality({ initial = 'high', touch = false, apply = () 
   const top = touch ? 'mid' : 'ultra';
   const st = {
     tier: TIERS.includes(initial) ? initial : 'high', renderScale: 1, locked: false, history: [],
-    frames: [], over: 0, under: 0, restUntil: 0, lastUpAt: -1e9, pending: null, slowWhenFloor: 0,
+    frames: [], under: 0, restUntil: 0, lastUpAt: -1e9, pending: null, slowWhenFloor: 0,
+    recent: [], recentMs: 0, tick: 0,              // 지난 3초의 프레임 (ms)
   };
 
   function target() { return resolveQuality(st.tier, null, { touch }).frameTargetMs; }
@@ -151,8 +161,22 @@ export function createAutoQuality({ initial = 'high', touch = false, apply = () 
       st.lastUpAt = t;
     }
     if (tier === st.tier && scale === st.renderScale) return;
-    st.pending = { tier, renderScale: scale, at: t, reason };
-    st.restUntil = t + REST_SEC;
+    st.pending = { tier, renderScale: scale, at: t, reason, down: kind === 'down' };
+    st.restUntil = t + (kind === 'down' ? DOWN.restSec : REST_SEC);
+    clear();
+  }
+
+  function clear() { st.frames.length = 0; st.recent.length = 0; st.recentMs = 0; st.under = 0; }
+
+  /** 지난 3초가 다 찼고 그 90% 자리가 문턱을 넘었는가 */
+  function slow(frameMs) {
+    st.recent.push(frameMs);
+    st.recentMs += frameMs;
+    const full = DOWN.windowSec * 1000;
+    while (st.recent.length > 1 && st.recentMs - st.recent[0] >= full) st.recentMs -= st.recent.shift();
+    if (st.recentMs < full || ++st.tick % DOWN.every) return false;
+    if (st.tier === 'low' && st.renderScale <= SCALE_MIN) return false;      // 더 내릴 곳이 없다 → 아래의 옛 규칙이 30 fps 로 묶을지 본다
+    return p90(st.recent) > (st.tier === 'low' ? DOWN.floorMs : DOWN.limitMs);
   }
 
   return {
@@ -163,16 +187,18 @@ export function createAutoQuality({ initial = 'high', touch = false, apply = () 
     get pending() { return st.pending; },
     /** 프레임 하나 (ms). 250 ms 넘는 프레임은 버린다. → 이 창에서 낸 p90 (창이 안 찼으면 null) */
     sample(frameMs) {
-      if (st.locked || st.pending || !(frameMs > 0) || frameMs > 250) return null;
+      if (st.pending || !(frameMs > 0) || frameMs > 250) return null;
       if (clock() < st.restUntil) return null;
+      if (slow(frameMs)) { decide('down'); return null; }
+      if (st.locked) return null;                  // 잠금은 올리기만 막는다 (올렸다가 곧바로 내린 기기)
       st.frames.push(frameMs);
       if (st.frames.length < WINDOW) return null;
       const v = p90(st.frames);
       st.frames.length = 0;
       const T = target();
-      if (v > 1.15 * T) { st.over += 1; st.under = 0; } else if (v < 0.6 * T) { st.under += 1; st.over = 0; } else { st.over = 0; st.under = 0; }
+      if (v < 0.6 * T) st.under += 1; else st.under = 0;
       if (st.tier === 'low' && st.renderScale <= SCALE_MIN && v > 33.3) st.slowWhenFloor += 1;
-      if (st.over >= 2) { st.over = 0; decide('down'); } else if (st.under >= 5) { st.under = 0; decide('up'); }
+      if (st.under >= 5) { st.under = 0; decide('up'); }
       return v;
     },
     /** 렌더를 30 으로 내려야 하는가 (17.5절 "전력") */
@@ -180,16 +206,18 @@ export function createAutoQuality({ initial = 'high', touch = false, apply = () 
     /** quiet: 지금이 조용한 때인가. phase: phase 사건 직후인가 */
     flush(quiet, phase = false) {
       const p = st.pending;
-      if (!p || !quiet) return false;
-      if (!phase && clock() - p.at < APPLY_SEC) return false;
+      if (!p) return false;
+      const age = clock() - p.at;
+      if (p.down) { if (!quiet && age < DOWN.forceSec) return false; }
+      else if (!quiet || (!phase && age < APPLY_SEC)) return false;
       st.pending = null;
       st.tier = p.tier;
       st.renderScale = p.renderScale;
       st.history.push({ t: Math.round(clock() * 10) / 10, tier: p.tier, renderScale: p.renderScale, reason: p.reason });
-      st.restUntil = clock() + REST_SEC;
+      st.restUntil = clock() + (p.down ? DOWN.restSec : REST_SEC);
       apply(p.tier, p.renderScale, p.reason);
       return true;
     },
-    reset() { st.frames.length = 0; st.over = 0; st.under = 0; st.pending = null; st.restUntil = clock() + 2; },
+    reset() { clear(); st.pending = null; st.restUntil = clock() + 2; },
   };
 }

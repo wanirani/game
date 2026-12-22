@@ -5,11 +5,14 @@
 // ball.scale · ball.hidden 을 따른다. 필살 슛 동안에는 원소의 공으로 바꾼다. 땅의 그림자 점 · 높이 선 · 공중 공의 낙하지점 고리도 여기서.
 // 공 도감(src/data/balls.js): 설정 'ball'(주소 ?_ball=<id> 가 먼저)의 공 그림만 load 때 받는다 — ballskin.js 를 import() 로 (경기 전용).
 // 경기 중의 설정 바꿈은 다음 경기부터 (그림 받기 · 셰이더 만들기는 load 에서만).
+// 읽히는 크기 (PLAY3 2.6): 화면 지름이 목표 px 아래로 내려가면 그림만 키운다(진짜 크기 · 그림자는 그대로) — fit() 이 카메라가 자리를 정한 뒤 맞춘다.
+// 날아가는 공은 빛 입자 · 꼬리보다 나중에 그린다(OVER) — 발사 · 차기 이펙트가 공을 덮지 않게.
 // 그림이 없으면 지금 모습 그대로. 휘는 공 · 무회전 공의 꼬리(SpinTrail)도 ballskin.js 에 있다.
 
 import * as THREE from '../three.js';
 import { loadGLB, canvasTexture, disposeObject } from '../gltf.js';
 import { BALANCE } from '../../data/index.js';
+import { BALL_LOOK, ballScaleFor, easeScale, isShotLook, landingOf, lookKey } from '../flightlook.js';
 
 const SQ = BALANCE.feel.ballSquash;          // { kick, bounce, frames, stretchMax, stretchSpeedRef }
 const MARK = BALANCE.hud.ballMarker;         // { heightLineFromY }
@@ -20,6 +23,8 @@ const PATTERN = Object.freeze({ light: '#f4f4f0', dark: '#1d1f26' });   // 기�
 const STREAK_BANDS = Object.freeze([[0.3, 0.09, 1], [0.66, 0.11, 0.85]]);
 const ELEMENT_BALL = Object.freeze({ fire: 'ball_fire', ice: 'ball_ice', thunder: 'ball_thunder', spirit: 'ball_spirit' });
 const UP = new THREE.Vector3(0, 1, 0);
+const OVER = 30;                       // 공을 그리는 차례: 이펙트 입자(10–13) · 길(9)의 뒤. 골문 안에서는 0 (그물보다 앞에 그려지지 않게)
+const LAND = Object.freeze({ r0: 0.35, perSec: 0.75, max: 1.15, minT: 0.05 });   // 낙하지점 고리: 닿을 때 r0, 남은 1초마다 이만큼 크게
 
 /** 오각형 무늬 질감 (공 모델이 없을 때) */
 function patternTexture() {
@@ -59,7 +64,7 @@ function proceduralBall() {
   const mat = new THREE.MeshStandardMaterial({ map: patternTexture(), roughness: 0.55, metalness: 0 });
   const m = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 2), mat);
   m.name = 'ball_procedural';
-  return m;
+  return late(m);
 }
 
 /** 받은 모델을 지름 2r 로 맞춘다 */
@@ -71,6 +76,12 @@ function fitModel(obj) {
   const c = box.getCenter(new THREE.Vector3()).multiplyScalar((RADIUS * 2) / d);
   obj.position.sub(c);
   obj.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.castShadow = true; } });
+  return late(obj);
+}
+
+/** 공의 재질을 '투명한 것' 줄에 세운다 (그대로 불투명하게 그려지지만 차례를 renderOrder 로 정할 수 있다). 만들 때 한 번 — 경기 중에 셰이더를 새로 만들지 않게 */
+function late(obj) {
+  obj.traverse((o) => { if (o.isMesh && o.material) { o.material.transparent = true; o.renderOrder = OVER; } });
   return obj;
 }
 
@@ -103,6 +114,25 @@ export class BallView {
     this.shimmer = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * 1.3, 12, 8), new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.18, depthWrite: false, toneMapped: false }));
     this.shimmer.visible = false;
     this.object.add(this.shimmer);
+    // 그림자만 드리우는 진짜 크기의 공 (보이는 공은 커져도 그림자는 진짜 크기 — 높이 · 거리 감각이 깨지지 않게)
+    this.caster = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS, 1), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    this.caster.name = 'ball_caster';
+    this.object.add(this.caster);
+    // 빛나는 꼬리 앞에서도 공이 또렷하게: 날아가는 슛 · 필살 공에만 두르는 짙은 테 (공 바로 뒤에 그린다)
+    this.ink = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS * 1.2, 2), new THREE.MeshBasicMaterial({ color: '#0B0F1C', side: THREE.BackSide, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+    this.ink.name = 'ball_ink';
+    this.ink.visible = false;
+    this.ink.renderOrder = OVER - 1;
+    this.squashGroup.add(this.ink);
+    this.k = 1;                               // 그림 배율 (fit)
+    this.low = false;                         // 30 fps 이하 (Chars 가 넣는다)
+    this.over = true;
+    this.center = new THREE.Vector3();        // 진짜 중심 (그림은 커진 만큼 바닥에서 올라온다)
+    this.base = 1; this.speed = 0; this.shot = false; this.special = false; this.back = false;
+    this._camAt = new THREE.Vector3(); this._camHas = false;
+    this.loft = false;                        // 지금 공이 띄운 공인가 (찬 틱부터 낙하지점 고리)
+    this.noLanding = false;                   // 크로스: markers.js 의 고리가 대신한다
+    this.landAt = { x: 0, z: 0, t: 0 };
     this.markers.add(this.shadow, this.line, this.landing);
     this.time = 0;
     this.shadowsOn = false;
@@ -166,7 +196,7 @@ export class BallView {
     if (this.design) { if (this.current === this.design) this.setModel(this.models.get('ball_classic') || this._procedural()); disposeObject(this.design); }
     this.design = mesh;
     this.designId = mesh ? ball.id : 'classic';
-    if (mesh) mesh.castShadow = this.shadowsOn;
+    if (mesh) { late(mesh); mesh.castShadow = false; }
     if (!this.current || this.current === this.models.get('ball_classic') || this.current === this.models.get('procedural')) this.setModel(this._base());
     this._streakColors(skin);
     return this.designId;
@@ -210,6 +240,7 @@ export class BallView {
     if (this.current) this.spinGroup.remove(this.current);
     this.current = obj;
     this.spinGroup.add(obj);
+    this._order(this.over, true);
     this.applyGlow(this.glowAmount || 0);
   }
 
@@ -222,7 +253,20 @@ export class BallView {
 
   setQuality(q) {
     this.shadowsOn = !!(q && q.shadows);
-    this.object.traverse((o) => { if (o.isMesh && o !== this.shimmer && o !== this.streak) o.castShadow = this.shadowsOn; });
+    this.object.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    for (const m of this.models.values()) m.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    this.caster.castShadow = this.shadowsOn;
+  }
+
+  /** 그리는 차례: 경기장 안에서는 이펙트 위(OVER), 골문 안에서는 여느 차례 */
+  _order(over, force = false) {
+    if (over === this.over && !force) return;
+    this.over = over;
+    const n = over ? OVER : 0;
+    if (this.current) this.current.traverse((o) => { if (o.isMesh) o.renderOrder = n; });
+    this.streak.renderOrder = n + 1;
+    this.ink.renderOrder = n - 1;
+    this.shimmer.renderOrder = n + 1;
   }
 
   /** 원소 발광 (classic 에 원소 색) */
@@ -257,19 +301,66 @@ export class BallView {
     const dx = ev.vx ?? 0, dy = ev.vy ?? 1, dz = ev.vz ?? 0;
     if (kind === 'kick' && Math.hypot(dx, dy, dz) > 1e-3) this.squashDir.set(dx, dy, dz).normalize();
     else this.squashDir.copy(UP);
+    if (kind === 'kick') this.kicked(ev); else this.loft = false;
+  }
+
+  /** 찬 사건: 띄운 공인가(낙하지점 고리) · 슛인가(공 크기) */
+  kicked(ev) {
+    const key = lookKey(ev);
+    this.loft = key === 'loft' && (ev.vy || 0) > 1;
+    this.shot = isShotLook(key);
+    this.noLanding = false;
+  }
+
+  /** 크기를 정하는 데 쓰는 공의 상태 (sync 와 flight.mjs 가 부른다) */
+  read(b, pos) {
+    this.center.copy(pos);
+    this.base = b.scale || 1;
+    this.speed = b.mode === 'free' ? Math.hypot(b.vx || 0, b.vy || 0, b.vz || 0) : 0;
+    this.special = b.mode === 'special' && !!b.sp && b.sp.stage === 'fly';
+    this.back = b.mode === 'special' && !!b.sp && b.sp.stage === 'clash';
+    if (b.mode !== 'free') this.loft = false;
+    if (b.mode !== 'free' || this.speed < BALL_LOOK.shotUntil) this.shot = false;
+  }
+
+  /**
+   * 카메라가 자리를 정한 뒤 (Chars.update): 화면에서 목표 px 이 되게 그림을 키운다. H = 화면 높이(CSS px), dt 실제 초.
+   * 카메라가 끊긴 프레임에는 배율도 바로 맞춘다
+   */
+  fit(camera, H, dt) {
+    if (!camera) return;
+    const c = camera.position;
+    const cut = this._camHas && this._camAt.distanceTo(c) > BALL_LOOK.cut;
+    this._camAt.copy(c);
+    const first = !this._camHas;
+    this._camHas = true;
+    const want = this.back ? 1 : ballScaleFor(c.distanceTo(this.center), camera.fov, H, this);
+    this.k = easeScale(this.k, want, dt > 0 ? dt : 0, first || cut, this.back ? BALL_LOOK.back : BALL_LOOK.ease);
+    this._place();
+  }
+
+  /** 배율 k 로 놓는다: 커진 공이 땅에 묻히지 않게 중심을 올린다 */
+  _place() {
+    const o = this.object, s = this.base * this.k;
+    o.position.set(this.center.x, Math.max(this.center.y, RADIUS * s), this.center.z);
+    o.scale.setScalar(s);
+    this.caster.scale.setScalar(1 / this.k);
+    this.caster.position.y = (this.center.y - o.position.y) / s;
   }
 
   /**
    * 프레임마다. pos = 그릴 중심 (세계), b = match.ball, element = 필살 슛의 원소 | null, frame
    */
   sync(pos, b, element, frame, opts = {}) {
-    const o = this.object;
-    o.position.copy(pos);
     const scale = b.scale || 1;
-    o.scale.setScalar(scale);
+    this.read(b, pos);
+    this._place();
     const hidden = !!b.hidden;
+    this._order(Math.abs(pos.x) < BALANCE.field.halfLength + 0.05);
+    this.caster.visible = !hidden;
     this.spinGroup.visible = !hidden;
     this.shimmer.visible = hidden;
+    this.ink.visible = !hidden && (this.shot || this.special);
     if (hidden) { this.shimmer.material.opacity = 0.1 + 0.08 * Math.sin(this.time * 9); }
     // 원소 공
     const want = element && ELEMENT_BALL[element] && this.models.has(ELEMENT_BALL[element]) ? ELEMENT_BALL[element] : null;
@@ -278,7 +369,7 @@ export class BallView {
     if (element && !want) {
       const info = opts.elementColor;
       if (info) this.glowColor.set(info);
-      this.applyGlow(0.9 + 0.3 * Math.sin(this.time * 12));
+      this.applyGlow(0.35 + 0.15 * Math.sin(this.time * 12));      // 무늬가 빛에 묻히지 않을 만큼만
     } else if (this.glowAmount || this.flashLeft > 0) this.applyGlow(0);
     // 회전: 세계 시간으로 적분. 그림의 각속도 W 는 sim 값을 easeSec 에 걸쳐 따라가고(공에 닿은 프레임 · 순간 이동은 바로),
     // 한 프레임의 각은 stepMax 까지 — 그보다 빨리 도는 공은 같은 쪽으로 도는 것만 보이고 나머지는 줄무늬 껍질이 맡는다
@@ -335,22 +426,23 @@ export class BallView {
     this.line.visible = lineOn;
     if (lineOn) { this.line.position.set(pos.x, 0, pos.z); this.line.scale.set(1, Math.max(0.01, pos.y - RADIUS * scale), 1); }
     this.landing.visible = false;
-    if (show && !hidden && b.mode === 'free' && pos.y > 1.6 && (b.vy || 0) < 4) {
-      const g = opts.gravity || BALANCE.ball.gravityStd || 20;
-      const vy = b.vy || 0, h = pos.y - RADIUS;
-      const tLand = (vy + Math.sqrt(vy * vy + 2 * g * h)) / g;
-      if (tLand > 0.05 && tLand < 3) {
+    // 띄운 공(로빙 · 걷어내기 · 골키퍼의 긴 공)은 찬 틱부터, 그 밖의 뜬 공은 떨어지기 시작할 때부터. 크로스는 markers.js 의 팀 색 고리
+    if (show && !hidden && !this.noLanding && b.mode === 'free' && !b.grounded && (this.loft || (pos.y > 1.6 && (b.vy || 0) < 4))) {
+      const L = this.landAt;
+      if (landingOf(b, opts.gravity || BALANCE.ball.gravityStd || 20, opts.airDrag ?? BALANCE.ball.airDragStd, opts.phys, L) && L.t > LAND.minT) {
         this.landing.visible = true;
-        this.landing.position.set(pos.x + (b.vx || 0) * tLand, 0.025, pos.z + (b.vz || 0) * tLand);
-        const r = 0.35 + Math.min(1.6, tLand * 1.2);
-        this.landing.scale.setScalar(r);
-        this.landing.material.opacity = 0.35 + 0.4 * (1 - Math.min(1, tLand / 1.5));
+        this.landing.position.set(L.x, 0.025, L.z);
+        this.landing.scale.setScalar(Math.min(LAND.max, LAND.r0 + LAND.perSec * L.t));
+        this.landing.material.opacity = 0.45 + 0.4 * (1 - Math.min(1, L.t / 1.5));
       }
     }
     if (this.flashLeft > 0) { this.flashLeft -= 1; this.applyGlow(this.glowAmount || 0); }
   }
 
   update(dt) { this.time += dt; }
+
+  /** 경기 시작 · 장면 바뀜: 크기와 고리의 기억을 비운다 */
+  reset() { this.k = 1; this._camHas = false; this.loft = false; this.shot = false; this.noLanding = false; this.back = false; }
 
   dispose() {
     for (const m of this.models.values()) disposeObject(m);
@@ -360,7 +452,7 @@ export class BallView {
     this._designSeq += 1;
     if (this.design) { disposeObject(this.design); this.design = null; this.designId = 'classic'; }
     if (this.trail) { this.trail.dispose(); this.trail = null; }
-    for (const m of [this.shadow, this.line, this.landing, this.shimmer]) { m.geometry.dispose(); m.material.dispose(); }
+    for (const m of [this.shadow, this.line, this.landing, this.shimmer, this.caster, this.ink]) { m.geometry.dispose(); m.material.dispose(); }
     if (this.streak.material.map) this.streak.material.map.dispose();
     this.streak.geometry.dispose(); this.streak.material.dispose();
     if (this.object.parent) this.object.parent.remove(this.object);

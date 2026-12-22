@@ -1236,7 +1236,8 @@ function defend(match, p, C, D, n, dummy) {
   if (dummy === 'attack' || n < ai.dDec || pressing(p)) return false;
   if (c && (c.isGK || c.state === 'out')) return false;
   const react = D.reactionTicks + mercyTicks(match, p.team);
-  if (ai.chg >= 0 && n - ai.chgAt < react) return false;
+  const human = !!c && c.ctrl >= 0;          // 사람이 조종하는 상대: 슛을 모을 때의 반응과 태클 확률을 난이도의 tackle 표에서 읽는다 (PLAY3 2.3)
+  if (ai.chg >= 0 && n - ai.chgAt < (human ? D.tackle.chargeReact : react)) return false;
   const dc = c ? dist(p.x, p.z, c.x, c.z) : 99;
   if (p.ki >= 1 && defenseSpecial(match, p, c, D, n)) return true;
   if (!c || n - ai.cAt < react) return false;
@@ -1286,7 +1287,7 @@ function defend(match, p, C, D, n, dummy) {
     if (!behind && ang <= DEF.slideArc && (p.speed >= DEF.slideMinSpeed || charging)) {
       ai.dDec = n + D.decisionTicks;
       // 슛을 모으는 상대(모으는 동안 무적이 아니다, GDD 9.2)에게는 반응 틱이 지난 뒤 GDD 11.4 의 태클 확률을 그대로 쓴다
-      if (roll(match, D.tackleChance * (charging ? CHARGE_TACKLE_SCALE : TACKLE_SCALE))) { stickDir(p, bx, bz); return press(p, 'b', 1); }
+      if (roll(match, D.tackleChance * (charging ? CHARGE_TACKLE_SCALE * (human ? D.tackle.chargeScale : 1) : TACKLE_SCALE))) { stickDir(p, bx, bz); return press(p, 'b', 1); }
     }
   }
   return false;

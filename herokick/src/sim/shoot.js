@@ -6,9 +6,9 @@
 //   watchShot(match)  7장 10단계 뒤(step.js) 날아가는 슛을 지켜보는 자리 (S6): 테두리 예고 edge · 아까운 슛 nearMiss · 골키퍼 몸막기.
 //
 // 슛 게이지 (S1, FOOTBALL2_SPEC 4장 — 숫자는 BALANCE.shot):
-//   막대 0–66틱. 힘 c = min(1, t/48). 단계 shotBandAt(t, pf, pt): tap ≤15 · half ≤35 · full ≤53 · over ≥54, 스윗스팟 창 [pf, pt] 는 풀보다 먼저 본다.
-//   창 sweetWindow(): 가운데 43, 폭 5 + round(4·(슛−1)/9) (슛 1 → 5틱, 5 → 7, 10 → 9), 차지 시작 틱에 1.5 m 안 상대 −2, 지침 −1, 최소 4.
-//     차지 시작 틱에 p.pf · p.pt 로 정하고 바꾸지 않는다 (막대의 금색 칸 = act.perfectFrom · perfectTo, act.max = 66).
+//   막대 0–54틱 (PLAY3 2.4). 힘 c = min(1, t/36). 단계 shotBandAt(t, pf, pt): tap ≤10 · half ≤22 · full ≤41 · over ≥42, 스윗스팟 창 [pf, pt] 는 풀보다 먼저 본다.
+//   창 sweetWindow(): 가운데 31, 폭 7 + round(4·(슛−1)/9) (슛 1 → 7틱, 5 → 9, 10 → 11), 차지 시작 틱에 1.5 m 안 상대 −2, 지침 −1, 최소 4.
+//     차지 시작 틱에 p.pf · p.pt 로 정하고 바꾸지 않는다 (막대의 금색 칸 = act.perfectFrom · perfectTo, act.max = 54).
 //   판정하는 값 = 뗀 틱에 막대가 보여 주던 p.stateTick (tickCharge 의 prev). 누른 실제 틱 수(relB)가 아니다 — 슬로 · 선입력으로
 //     차지가 늦게 시작돼도 "보이는 대로" 나간다. 차지 중인데 B 가 이미 떨어져 있으면(선입력으로 시작한 탭) 그 틱에 찬다.
 //   등급의 효과 gradeOf(): 빠르기 · 골라인 목표 높이 · 찬 순간 회전(앞구름 +, 백스핀 −) · 오차 배율.
@@ -19,7 +19,7 @@
 //                  골까지 knuckle.minDist(16 m) 이상이면 회전 0 의 무회전(style 'knuckle' — 흔들림은 S2)
 //     over         최대            오차 ×1.6  백스핀 .10·v/r  높이 +0.6 m (뜬다), 애프터터치 없음
 //   발사각: solveElevation() — physics.simulateLaunch(저항 · 회전)로 골라인 높이를 재며 할선법 solve.iters 번.
-//   조준 shotAim(): 사람은 골문 방향과 스틱의 각 φ — |φ| < 12° 는 자동(골키퍼 반대쪽), 아니면 그 쪽 구석으로 (0.55…1.0)·goalHalf.
+//   조준 shotAim(): 사람은 골문 방향과 스틱의 각 φ — |φ| < 30° 는 자동(골키퍼 반대쪽), 아니면 그 쪽 구석으로 (0.8…1.0)·goalHalf.
 //     B 와 같은 틱에 스틱을 놓았으면 조금 전의 스틱(acthelp.aimLatched, aimLatchTicks + startupTicks 틱 안).
 //     AI(p.ctrl < 0)는 옛 방식 그대로 스틱 z 가 곧 겨냥 z (ai/field.js aimStick 이 A 단계에서 새 규칙으로 옮길 때까지).
 //   골키퍼 쪽 효과(keeper.js): 퍼펙트 · 무회전 · 27 m/s 이상은 잡기 대신 쳐내기(gk.hardShot), 땅 슛은 gk.read[단계] 만큼 날아온 뒤에야 읽힌다.
@@ -62,12 +62,12 @@ import { clamp, clamp01, lerp, wrapAngle, crossed } from '../core/math.js';
 import { rand } from '../core/rng.js';
 import { emit, emitEdge, emitNearMiss, modsOf } from './events.js';
 import { setState, addKi } from './players.js';
-import { ballKick, ballRadius, predictPath, simulateLaunch, setWobble } from './physics.js';
+import { ballKick, ballRadius, predictPath, simulateLaunch, setWobble, ballDrag, massScale } from './physics.js';
 import { requestHitStop, requestSlow, SLOW_TAG } from './time.js';
 import { shotFx, strongShot, gkBlock, gkReach } from './keeper.js';
 import { surfaceAt, pitchOf } from './hazards.js';
 import { onHumanPass } from './switching.js';
-import { groundPassSpeed, lobPassSpeed, pickReceiver, startDodge, startSpin } from './actions.js';
+import { groundPassSpeed, lobPassSpeed, pickReceiver, lobReceiver, lockReceiver, lockedReceiver, startDodge, startSpin } from './actions.js';
 import { dirOf, attackGoalX, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, footFor, drive, setVel, toFree, cineFor, aimLatched } from './acthelp.js';
 
 const PL = BALANCE.player;
@@ -100,7 +100,7 @@ const LOUT = { x: 0, y: 0, z: 0 };
 
 /** 수평 d m 를 가는 데 걸리는 초 (공기 저항만 — 발사각 풀이의 첫 어림). */
 function flightTime(match, d, v) {
-  const k = pitchOf(match).airDrag;
+  const k = ballDrag(match);
   return k * d < 1e-4 ? d / v : (Math.exp(k * d) - 1) / (k * v);
 }
 
@@ -356,7 +356,7 @@ export function shotBand(t, perfect, over) {
   return t <= SH.bands.tapTo ? 'tap' : t <= SH.bands.halfTo ? 'half' : 'full';
 }
 
-/** 누른 틱 t 와 창 [pf, pt] 로 본 단계 — 0…66 의 모든 틱이 정확히 한 단계다 (창은 풀보다 먼저, 그 다음 오버). */
+/** 누른 틱 t 와 창 [pf, pt] 로 본 단계 — 0…autoReleaseTicks 의 모든 틱이 정확히 한 단계다 (창은 풀보다 먼저, 그 다음 오버). */
 export function shotBandAt(t, pf, pt) {
   return shotBand(Math.max(t, SH.tapTicks), t >= pf && t <= pt, t >= SH.overchargeTicks);
 }
@@ -668,7 +668,7 @@ export function releaseClear(match, p) {
   if (a.lobSpace) { releaseLobSpace(match, p); return; }
   const C = AE.clearance;
   const ux = Math.sin(p.yaw); const uz = Math.cos(p.yaw);
-  const v = Math.min(lobPassSpeed(match, C.distance, C.angle), PS.lob.speedMax);
+  const v = Math.min(lobPassSpeed(match, C.distance, C.angle), PS.lob.speedMax / massScale(match));
   ballKick(match, p, { x: ux * v * Math.cos(C.angle), y: v * Math.sin(C.angle), z: uz * v * Math.cos(C.angle) }, null, { kind: 'clear', foot: 'R', cls: 'kick_clear', mag: a.charge, band: a.band || null });
 }
 
@@ -885,9 +885,13 @@ function oppDist(match, team, x, z) {
   return best;
 }
 
-/** 스루를 받을 동료: 스틱 원뿔 안에서 앞쪽(pass.through.minForward)에 있고, 앞으로 달리거나 침투 신호를 낸 선수를 먼저 (점수는 passButtons.through). */
+/**
+ * 사람의 스루를 받을 동료 (PLAY3 2.1): 스틱 원뿔 안에서 앞쪽(pass.through.human.minForward m 넘게)에 있고, 앞으로 달리거나 침투 신호를 낸 선수를 먼저
+ * (점수는 passButtons.through). 앞에 아무도 없으면 스틱 ±human.cone · dist m 안에서 각(도) + 0.5·거리가 가장 작은 동료 — 옆 · 뒤의 동료에게도 스루다.
+ */
 function throughReceiver(match, p, aim) {
   const TH = PB.through;
+  const H = PS.through.human;
   const dir = dirOf(p.team);
   const ay = yawOf(aim.x, aim.z);
   let best = null; let bestS = Infinity;
@@ -895,13 +899,24 @@ function throughReceiver(match, p, aim) {
     if (q.team !== p.team || q.id === p.id || q.isGK || q.state === 'out') continue;
     const dx = q.x - p.x; const dz = q.z - p.z;
     const d = Math.hypot(dx, dz);
-    if (d < TH.minDist || d > TH.maxDist || dx * dir < PS.through.minForward) continue;
+    if (d < TH.minDist || d > TH.maxDist || dx * dir <= H.minForward) continue;
     const ang = Math.abs(wrapAngle(yawOf(dx, dz) - ay));
     if (ang > TH.coneMax) continue;
     const sp = Math.hypot(q.vx, q.vz);
     const run = sp > PS.through.runMinSpeed && (q.vx * dir) / sp >= PS.through.runMinDot;
     const sc = ang / TH.cone + TH.distWeight * d - (run ? TH.runBonus : 0) - (q.call === 2 ? TH.callBonus : 0)
       + TH.markWeight * Math.max(0, (TH.markRadius - oppDist(match, p.team, q.x, q.z)) / TH.markRadius);
+    if (sc < bestS - 1e-9) { best = q; bestS = sc; }
+  }
+  if (best) return best;
+  for (const q of match.players) {
+    if (q.team !== p.team || q.id === p.id || q.isGK || q.state === 'out') continue;
+    const dx = q.x - p.x; const dz = q.z - p.z;
+    const d = Math.hypot(dx, dz);
+    if (d < H.dist[0] || d > H.dist[1]) continue;
+    const ang = Math.abs(wrapAngle(yawOf(dx, dz) - ay));
+    if (ang > H.cone) continue;
+    const sc = ang * (180 / Math.PI) + PT.human.distW * d;
     if (sc < bestS - 1e-9) { best = q; bestS = sc; }
   }
   return best;
@@ -919,22 +934,20 @@ const PLAN = { q: null, sub: 'ground', cross: false, zone: '', space: false, dis
 
 /**
  * 단추 패스의 계획을 PLAN 에: 받을 동료 q · 킥 sub · 크로스(구역) · 빈 곳 로빙(space, dist).
- *   ground · firm  actions.pickReceiver 그대로 (스틱 원뿔 · 길 · 붙은 상대). 없으면 스틱 쪽 빈 곳(짧게 · 길게).
- *   through        throughReceiver. 없으면 pickReceiver 의 동료에게 — 앞쪽이면 스루, 뒤 · 옆이면 센 패스. 그도 없으면 스틱 쪽 빈 곳 스루.
+ *   ground · firm  누른 틱에 고른 동료(잠금), 없으면 actions.pickReceiver (스틱이 먼저). 그도 없으면 스틱 쪽 빈 곳(짧게 · 길게).
+ *   through        throughReceiver — 언제나 스루. 스틱 ±60° 안에 동료가 없을 때만 pickReceiver 의 동료(없으면 빈 곳)에게 센 패스이고 종류도 'firm' 이다.
  *   lob            크로스 구역이고 (받을 동료가 상자 안이거나 스틱이 상자 쪽 ±cross.aimCone · 중립)이면 크로스 — 동료가 상자 안에 없으면 누른 길이로
- *                  구역(가까운 골대 → 페널티 지점 → 먼 골대). 아니면 누른 길이 = 거리: 그 거리 ±band 의 동료, 없으면 모든 거리, 그래도 없으면 빈 곳으로 띄운다.
+ *                  구역(가까운 골대 → 페널티 지점 → 먼 골대). 아니면 누른 틱의 동료(잠금) → actions.lobReceiver → 모든 거리의 동료, 그래도 없으면
+ *                  누른 길이 = 거리의 빈 곳으로 띄운다.
  */
 function planButtonPass(match, p, kind, hold, aim) {
   const o = PLAN;
+  const pl = match.core.pl[p.id];
   o.q = null; o.sub = kind; o.cross = false; o.zone = ''; o.space = false; o.dist = 0;
-  if (kind === 'ground' || kind === 'firm') { o.q = pickReceiver(match, p, { aim }); return o; }
+  if (kind === 'ground' || kind === 'firm') { o.q = lockedReceiver(match, p, pl, 's', aim) || pickReceiver(match, p, { aim }); return o; }
   if (kind === 'through') {
-    let q = throughReceiver(match, p, aim);
-    if (!q) {
-      q = pickReceiver(match, p, { aim });
-      if (q && (q.isGK || (q.x - p.x) * dirOf(p.team) < PS.through.minForward)) o.sub = 'firm';
-    }
-    o.q = q;
+    o.q = throughReceiver(match, p, aim);
+    if (!o.q) { o.q = pickReceiver(match, p, { aim }); o.sub = 'firm'; }
     return o;
   }
   const LB = PB.lob;
@@ -950,8 +963,7 @@ function planButtonPass(match, p, kind, hold, aim) {
       return o;
     }
   }
-  let q = pickReceiver(match, p, { aim, air: true, minDist: Math.max(PS.lob.minDist, want - LB.band), maxDist: want + LB.band });
-  if (!q) q = pickReceiver(match, p, { aim, air: true, minDist: PS.lob.minDist });
+  const q = lockedReceiver(match, p, pl, 'a', aim) || lobReceiver(match, p, aim) || pickReceiver(match, p, { aim, air: true, minDist: PS.lob.minDist });
   o.q = q;
   if (!q) { o.space = true; o.dist = want; }
   return o;
@@ -965,9 +977,12 @@ function buttonPass(match, p, pl) {
   if (p.ctrl < 0) { pl.fbK = ''; pl.fbP = ''; return false; }
   const own = p.hasBall && match.ball.mode === 'owned';
   if (pl.fbP) {
-    // 누른 틱의 미리 보기 (FEEL F-14): 받을 동료 · 종류
+    // 누른 틱의 미리 보기 (FEEL F-14): 받을 동료 · 종류. 그 동료를 잠근다 — 뗄 때까지 스틱이 lockTurn 넘게 돌아가지 않으면 그대로 (PLAY3 2.1)
+    pl.lkK = '';
     if (own) {
-      const plan = planButtonPass(match, p, pl.fbP, PB.lob.hold[0], aimLatched(match, p, 1));
+      const aim = aimLatched(match, p, 1);
+      const plan = planButtonPass(match, p, pl.fbP, PB.lob.hold[0], aim);
+      if (!plan.cross && pl.fbP !== 'through') lockReceiver(pl, pl.fbP === 'lob' ? 'a' : 's', plan.q, aim);
       emit(match, 'passAim', { by: p.id, to: plan.q ? plan.q.id : -1, kind: plan.cross ? 'cross' : plan.sub });
     }
     pl.fbP = '';
@@ -979,11 +994,12 @@ function buttonPass(match, p, pl) {
   pl.fbK = '';
   const aim = aimLatched(match, p, hold + 1);
   const plan = planButtonPass(match, p, kind, hold, aim);
+  pl.lkK = '';
   const q = plan.q;
   const far = plan.sub === 'ground' ? PS.space.shortDist : PS.space.longDist;
   const act = {
     foot: 'R', contact: PS.startupTicks, done: false, charge: 0, perfect: false, to: q ? q.id : -1,
-    tx: q ? q.x : p.x + aim.x * far, ty: 0, tz: q ? q.z : p.z + aim.z * far, ax: aim.x, az: aim.z,
+    tx: q ? q.x : p.x + aim.x * far, ty: 0, tz: q ? q.z : p.z + aim.z * far, ax: aim.x, az: aim.z, human: true,
   };
   let sub = plan.sub;
   if (plan.cross) { act.cross = true; act.zone = plan.zone; }
@@ -1005,7 +1021,7 @@ function releaseLobSpace(match, p) {
   const d = Math.max(1, Math.hypot(ux, uz));
   ux /= d; uz /= d;
   const th = PB.lob.spaceAngle;
-  const v = Math.min(lobPassSpeed(match, d, th), PS.lob.speedMax);
+  const v = Math.min(lobPassSpeed(match, d, th), PS.lob.speedMax / massScale(match));
   const foot = footFor(p, ux, uz);
   a.foot = foot;
   VEL.x = ux * v * Math.cos(th); VEL.y = v * Math.sin(th); VEL.z = uz * v * Math.cos(th);

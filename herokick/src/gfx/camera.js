@@ -10,6 +10,7 @@ import { createFollow, VIEW_IDS, viewId, DEFAULT_VIEW } from './camera/follow.js
 import { createShake, tierFalloff, SHAKE_REF_PX_PER_M } from './camera/shake.js';
 import { SHOTS, CAMERAS, EXTRA_SHOTS, debugPose, clampCamera, smooth01 } from './camera/shots.js';
 import { SpecialDirector, dirXZ } from './camera/director.js';
+import { FLIGHT_CAM, PERFECT_PULL } from './flightlook.js';
 
 export { SHOTS, CAMERAS };
 /** 고를 수 있는 추적 시점 id (설정 열쇠 cameraView 의 값) */
@@ -29,6 +30,8 @@ const REVERSE_CUT_COS = -0.3;
 // 공 쫓기(chase)로 떠날 때는 90° 만 돌아서도 끊는다: low 샷(시전자 앞 2.6 m, 0.35 m 높이에서 올려다봄) → chase 가 94–100° 로
 // 위 값에 걸리지 않아 섞였고, 섞는 동안 카메라가 시전자 몸 곁을 지나며 하늘만 보았다(great_wave 의 임팩트 + 7틱).
 const CHASE_CUT_COS = 0;
+/** 공 쪽으로 돌아서는 샷: 떠나는 샷과 90° 넘게 돌아서면 섞지 않고 끊는다 */
+const TURN_SHOTS = Object.freeze({ chase: true, flight: true });
 const GOAL_SHOTS = Object.freeze({ goalFreeze: true, goalNet: true, goalFollow: true, goalCeleb: true, goalOrbit: true, replay: true });
 const SAVE_PULL = (BALANCE.feel.saveLook && BALANCE.feel.saveLook.pull) || { k: 0.2, ticks: 30 };
 // ── 타격감의 카메라 값 (FEEL_SPEC F-07 · BALANCE.feel) ──
@@ -45,6 +48,7 @@ const KICK_IN = FEEL.kickInSec > 0 ? FEEL.kickInSec : 0.03;
 const KICK_OUT = FEEL.kickReturnSec > 0 ? FEEL.kickReturnSec : 0.15;
 const ZOOM_SLOTS = 3;
 const FLIP_RING = 8;
+const PULL_IN = 0.14;                                                        // 당김(pull)이 다 들어가는 몫 — 나머지 동안 돌아온다
 
 function lerpN(a, b, t) { return a + (b - a) * t; }
 
@@ -335,6 +339,11 @@ export class CameraDirector {
     }
     if (SHOTS[shot]) { this._start(shot, SHOTS[shot], s, dur, { by }); return true; }
     if (shot === 'chase') { this._startChase(m, by, dur); return true; }
+    if (shot === 'flight') {
+      const p = m.players[by], fs = p ? this._dir.flightScene(m, by, opts.x ?? p.x, opts.z ?? p.z) : null;
+      if (fs) this._start('flight', EXTRA_SHOTS.flight, fs, dur, { by });
+      return !!fs;
+    }
     if (shot === 'goalOrbit') { s.angle0 = Math.atan2(this._pose.pos.x - s.C.x, this._pose.pos.z - s.C.z); }
     if (shot === 'goalNet') s.C.x = opts.side ?? (m.ball.x >= 0 ? 1 : -1);
     if (EXTRA_SHOTS[shot]) { this._start(shot, EXTRA_SHOTS[shot], s, dur, { by, roll: shot === 'clash' ? (CAM.clash.dutchDeg * Math.PI) / 180 : 0 }); return true; }
@@ -372,6 +381,7 @@ export class CameraDirector {
     switch (ev.type) {
       case 'special': this._onSpecial(ev, match); break;
       case 'clash': this._onClash(ev, match); break;
+      case 'kick': if (ev.cls === 'kick_perfect' && ev.kind === 'shot') this._perfectPull(ev, match); break;
       case 'goal': this._onGoal(ev, match); break;
       case 'perfectDodge': this._startDodge(Math.max(0.6, ((ev.ticks || 36) * TICK) / 0.3)); break;
       case 'phase': this._onPhase(ev, match); break;
@@ -417,6 +427,17 @@ export class CameraDirector {
     if (this._cur || !(k > 0)) return;
     const q = this._pull;
     q.on = true; q.x = x; q.z = z; q.k = k; q.t = 0; q.dur = Math.max(4, ticks) * TICK;
+  }
+
+  /** 퍼펙트 슛 (PLAY3 2.6): 시점은 그대로 두고, 0.25초에 걸쳐 골문을 화면 폭의 8% 만큼 안으로 당긴다 */
+  _perfectPull(ev, match) {
+    const T = match && match.teams && match.teams[ev.team];
+    if (!T) return;
+    const P = PERFECT_PULL, gx = T.dir * BALANCE.field.halfLength, p = this._pose;
+    const dist = Math.hypot(gx - p.look.x, p.look.z);
+    if (dist < 1) return;
+    const wide = 2 * p.pos.distanceTo(p.look) * Math.tan((p.fov * Math.PI) / 360) * this.camera.aspect;   // 보는 점의 거리에서 화면 폭 (m)
+    this.pull(gx, 0, Math.min(0.6, (P.share * wide) / dist), (P.inSec / PULL_IN) / TICK);
   }
 
   _onPhase(ev, match) {
@@ -546,6 +567,7 @@ export class CameraDirector {
         if (Math.hypot(b.vx || 0, b.vz || 0) > 1) dirXZ(0, 0, b.vx, b.vz, cur.s.f);
       }
     }
+    if (cur && cur.name === 'flight') cur = this._stepFlight(cur, match, alpha, dt);
     if (cur) {
       const k = Math.min(1, cur.t / cur.dur);
       want.fov = cur.fn(k, cur.s, want.pos, want.look);
@@ -567,12 +589,37 @@ export class CameraDirector {
         const u = q.t / q.dur;
         if (u >= 1) q.on = false;
         else {
-          const e = u < 0.14 ? smooth01(u / 0.14) : 1 - smooth01((u - 0.14) / 0.86);
+          const e = u < PULL_IN ? smooth01(u / PULL_IN) : 1 - smooth01((u - PULL_IN) / (1 - PULL_IN));
           const ox = (q.x - want.look.x) * q.k * e, oz = (q.z - want.look.z) * q.k * e;
           want.look.x += ox; want.look.z += oz; want.pos.x += ox; want.pos.z += oz;
         }
       }
     } else if (this._pull.on) this._pull.on = false;
+  }
+
+  /** 필살 슛의 비행 (PLAY3 2.7): 자리는 그대로. 높이 뜬 공(드롭 · 사라짐)이 화면 위 15% 로 나가면 보는 점만 올린다.
+   *  공이 막혀 죽으면 그 자리를 linger 틱 더 보여 주고 돌아온다 (격돌 · 골은 그 사건이 다음 샷을 건다) */
+  _stepFlight(cur, match, alpha, dt) {
+    const s = cur.s, b = match && match.ball;
+    if (!b || !b.sp) {
+      s.gone += dt * 60;
+      if (s.gone > FLIGHT_CAM.linger) { this._return(); return null; }
+      return cur;
+    }
+    if (!s.pos) return cur;
+    const x = lerpN(b.px ?? b.x, b.x, alpha) - s.pos.x, y = lerpN(b.py ?? b.y, b.y, alpha) - s.pos.y, z = lerpN(b.pz ?? b.z, b.z, alpha) - s.pos.z;
+    const lx = s.look.x - s.pos.x, lz = s.look.z - s.pos.z, L = Math.hypot(lx, lz) || 1;
+    const fwd = (x * lx + z * lz) / L;                         // 보는 쪽으로의 거리
+    let want = 0;
+    if (fwd > 1) {
+      // 보는 점을 h 만큼 올렸을 때 공의 화면 높이가 FLIGHT_CAM.top 이 되는 h: 카메라의 올려본 각 = 공의 각 − 여유 각
+      const room = Math.atan(FLIGHT_CAM.top * Math.tan((FLIGHT_CAM.fov * Math.PI) / 360));
+      const need = Math.atan2(y, fwd) - room;
+      const now = Math.atan2(s.look.y - s.pos.y, L);
+      if (need > now) want = Math.tan(Math.min(0.9, need)) * L - (s.look.y - s.pos.y);
+    }
+    s.lift += (want - s.lift) * (1 - Math.exp((-dt * 60) / FLIGHT_CAM.liftEase * 3));
+    return cur;
   }
 
   /** 지금 샷이 끝났다 → 줄의 다음 샷 또는 중계 */
@@ -586,7 +633,7 @@ export class CameraDirector {
 
   _applyBlend(dt) {
     const p = this._pose, w = this._want, b = this._blend;
-    if (b.t === 0 && b.dur > 0 && this._from.shot && this._from.shot !== 'broadcast' && (!this._cur || this._cur.name === 'chase') && reverses(this._from, w, this._cur ? CHASE_CUT_COS : REVERSE_CUT_COS)) b.t = 1;
+    if (b.t === 0 && b.dur > 0 && this._from.shot && this._from.shot !== 'broadcast' && (!this._cur || TURN_SHOTS[this._cur.name]) && reverses(this._from, w, this._cur ? CHASE_CUT_COS : REVERSE_CUT_COS)) b.t = 1;
     if (b.t < 1) {
       b.t = b.dur > 0 ? Math.min(1, b.t + dt / b.dur) : 1;
       const s = smooth01(b.t);
@@ -606,7 +653,8 @@ export class CameraDirector {
     const next = t2 < 1 ? lerpN(fb.from, w.fov, smooth01(t2)) : w.fov;
     const d = next - this._fovBase;
     // 연출 샷 중에는 한 번을 줌 펀치 몫으로 남긴다 (발동 · 격돌의 펀치가 샷 바꿈에 밀려 빠지지 않게)
-    if ((d > FOV_EPS || d < -FOV_EPS) && this._fovDir && (d > 0 ? 1 : -1) !== this._fovDir && this._flipsUsed(0) + 1 > FOV_REV.max - (this._cur && !CLASH_SHOTS[this._cur.name] ? 1 : 0)) {
+    // 비행 카메라는 골문 전체가 들어오는 화각이라야 뜻이 있다 — 예산을 기다리지 않는다
+    if ((d > FOV_EPS || d < -FOV_EPS) && !(this._cur && this._cur.name === 'flight') && this._fovDir && (d > 0 ? 1 : -1) !== this._fovDir && this._flipsUsed(0) + 1 > FOV_REV.max - (this._cur && !CLASH_SHOTS[this._cur.name] ? 1 : 0)) {
       fb.from = this._fovBase; fb.t = 0; fb.dur = Math.max(fb.dur, FOV_BLEND_MIN);
       p.fov = this._fovBase;
       return;

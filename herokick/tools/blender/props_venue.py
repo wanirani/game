@@ -44,7 +44,7 @@ RUST = '#9a5a38'
 RUBBER = '#2b2a2c'
 
 
-def pack_glb(path):
+def pack_glb(path, part_uv=False):
     """rewrite a GLB with small numbers: POSITION int16 (node scale), NORMAL int8, COLOR_0 uint8, morphs int16 sparse, indices uint16"""
     js, bin_ = hk.read_glb(path)
     names = {i: n.get('name') for n in js['nodes'] for i in [n.get('mesh')] if i is not None}
@@ -80,7 +80,9 @@ def pack_glb(path):
             N = hk.read_accessor(js, bin_, p['attributes']['NORMAL'])
             a['NORMAL'] = acc(bufferView=view(b''.join(struct.pack('<bbbb', *[clip(c * 127, 127) for c in v], 0) for v in N), 4, 34962), componentType=5120, normalized=True, count=n, type='VEC3')
             col = hk.read_accessor(js, bin_, p['attributes']['COLOR_0'])
-            four = len(col[0]) == 4 and any(c[3] < 0.999 for c in col)
+            if part_uv:
+                col = [list(c[:3]) + [t[0]] for c, t in zip(col, hk.read_accessor(js, bin_, p['attributes']['TEXCOORD_0']))]
+            four = part_uv
             a['COLOR_0'] = acc(bufferView=view(b''.join(struct.pack('<BBBB', *[clip(max(0, c) * 255, 255) for c in (list(v[:3]) + [v[3] if four else 1.0])]) for v in col), 4, 34962),
                                componentType=5121, normalized=True, count=n, type='VEC4' if four else 'VEC3')
             idx = [v[0] for v in hk.read_accessor(js, bin_, p['indices'])]
@@ -1066,9 +1068,12 @@ def fig_object(name, spec, lo):
     col = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
     for i, s in enumerate(base.sh):
         g = min(1.0, hk.srgb_to_linear(min(1.0, 0.86 * s)))
-        col.data[i].color = (g, g, g, (base.ch[i] + 0.5) / 8.0)
+        col.data[i].color = (g, g, g, 1.0)
     me.color_attributes.active_color = col
     me.color_attributes.render_color_index = 0
+    uv = me.uv_layers.new(name='part')         # the exporter drops the alpha of a vertex colour: pack_glb moves u into it
+    for lp in me.loops:
+        uv.data[lp.index].uv = ((base.ch[lp.vertex_index] + 0.5) / 8.0, 0.5)
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
     me.materials.append(hk.get_material('hk_vc'))
     ob = bpy.data.objects.new(name, me)
@@ -1098,11 +1103,11 @@ def build_people(out):
     bpy.context.view_layer.objects.active = obs[0]
     bpy.ops.export_scene.gltf(
         filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=False,
-        export_vertex_color='MATERIAL', export_normals=True, export_texcoords=False, export_tangents=False, export_materials='EXPORT',
+        export_vertex_color='MATERIAL', export_normals=True, export_texcoords=True, export_tangents=False, export_materials='EXPORT',
         export_animations=False, export_skins=False, export_morph=True, export_morph_normal=False, export_morph_tangent=False,
         export_try_sparse_sk=False, export_cameras=False, export_lights=False, export_extras=False)
     raw = os.path.getsize(path)
-    pack_glb(path)
+    pack_glb(path, part_uv=True)
     print('BUILT venue_people  %d figures  %d bytes (from %d)' % (len(obs), os.path.getsize(path), raw))
     print('   ', ' '.join('%s:%d' % (k, v['tris']) for k, v in info.items()))
     return {'id': 'venue_people', 'file': 'assets/props/venue_people.glb', 'tris': sum(v['tris'] for v in info.values()), 'size': [0, 0, 0],
