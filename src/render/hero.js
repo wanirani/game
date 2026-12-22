@@ -228,10 +228,11 @@ const FIDGETS = {
   azel(P, e, u) { const k = e * Math.sin(u * PI); P.hd -= 0.2 * k; P.a2 = lerp(P.a2, -0.9, k); P.r2 = lerp(P.r2, 0.8, k); },                     // 머리 넘기기
   isolde(P, e, u) { const k = e * Math.sin(u * PI); P.py += 1.4 * k; P.lean += 0.05 * k; P.hd += 0.08 * k; },                                     // 창 고쳐 세우기
 };
-function idleLife(P, p, at, tt) {
+function idleLife(P, p, at, tt, K) {
   const ws = Math.sin(tt * 1.21), ws2 = Math.sin(tt * 0.53 + 1.3);
   P.px += 0.9 * ws; P.lean += 0.012 * ws + 0.008 * ws2; P.hd += 0.025 * ws2;
   if (ws > 0) { P.t2 += 0.16 * ws; P.f2x += 0.5 * ws; } else P.f1x -= 0.4 * ws;
+  GAIT.standOn(P, K, 1, 0.992 + 0.002 * Math.sin(tt * 2.1));   // 몸이 옆으로 옮겨 가도 딛은 다리는 편 채로
   const ft = at - FIDGET.start;
   if (!(ft > 0)) return;
   const u = (ft % FIDGET.every) / FIDGET.dur;
@@ -262,7 +263,7 @@ function poseAirV(P, vy, anim, at) {
   }
   // ② 정점 (|vy| < 230): 무릎을 가슴으로 당겨 웅크리고 팔을 벌려 균형 — 잠깐 떠 있는 느낌
   const ap = 1 - clamp(Math.abs(vy) / 230, 0, 1), e = ap * ap * (3 - 2 * ap);
-  if (e > 0.001) { P.f1y -= 7 * e; P.f2y -= 5 * e; P.f1x += 2.5 * e; P.f2x += 1 * e; P.lean += 0.1 * e; P.hd -= 0.06 * e; P.a1 += 0.35 * e; P.a2 -= 0.3 * e; P.r1 = Math.min(1, P.r1 + 0.06 * e); P.r2 = Math.min(1, P.r2 + 0.06 * e); }
+  if (e > 0.001) { P.f1y -= 7 * e; P.f2y -= 13 * e; P.f1x += 1.5 * e; P.f2x += 2 * e; P.t2 += 0.25 * e; P.lean += 0.1 * e; P.hd -= 0.06 * e; P.a1 += 0.35 * e; P.a2 -= 0.3 * e; P.r1 = Math.min(1, P.r1 + 0.06 * e); P.r2 = Math.min(1, P.r2 + 0.06 * e); }
   // ③ 낙하 (vy > 220): 다리를 아래로 뻗어 바닥을 찾고, 팔은 위로 들려 휘청 (망토·머리카락은 사슬 관성으로 위로 날린다)
   const fk = clamp((vy - 220) / 600, 0, 1);
   if (fk > 0) { P.f1y += 6 * fk; P.f2y += 7 * fk; P.f1x -= 1.5 * fk; P.a1 -= 0.25 * fk; P.a2 += 0.4 * fk; P.r2 = Math.min(1, P.r2 + 0.05 * fk); P.hd -= 0.1 * fk; P.lean -= 0.04 * fk; }
@@ -2448,7 +2449,7 @@ export function drawHero(ctx, p, world, opts = {}) {
         if (gm) { (heroHooks.gait || GAIT.gaitPose)(P, K, anim, p, at, gaitCtx(hs, rig)); holdFor(P, K, typeof gm === 'string' ? gm : gm.hold || 'run'); break; }
         poseIdle(P, K, tt, !!p.npc); holdFor(P, K, 'idle');
         if (p.npc) npcLife(P, p, world, tt, rig, dt);   // 마을·스토리 NPC 대기: 자기 대사 중이면 말하기, 플레이어가 다가오면·가끔 손짓
-        else if (rig && G.main && anim === 'idle') idleLife(P, p, at, tt);   // MOTION-FEEL: 몸무게 옮기기 + 영웅별 버릇
+        else if (rig && G.main && anim === 'idle') idleLife(P, p, at, tt, K);   // MOTION-FEEL: 몸무게 옮기기 + 영웅별 버릇
         break;
       }
     }

@@ -17,6 +17,7 @@ import { APP_3D } from '../core/build_target.js';   // 3D 앱에는 2D 영웅 �
 import { ASCENSIONS } from '../data/ascensions.js';   // 초월·비전: 원화는 2차 것을 쓴다 (classes_t3 §2.7)
 import { G, sh, ra, fillGrad, ribbonPath, WS, drawWeapon, drawWing, glow, drawHalo, weaponReach } from './hero_parts.js';
 import { drawSkinned, spring, stateOf, meshOverride } from './puppet_mesh.js';
+import { PUPPET_FIX } from './puppet_fix.js';
 
 const PI = Math.PI, HP = PI / 2, TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -551,11 +552,19 @@ function useLevel(I, c) {
     let lt = lit[LV.name];
     if (!lt || lt.k !== G.rim || lt.src !== img) {
       if (lt) { recycle(lt.cv); recycle(lt.dark); }
-      lt = lit[LV.name] = { k: G.rim, src: img, cv: bakeLit(E, LV, img, G.rim), dark: null };
+      lt = lit[LV.name] = { k: G.rim, src: img, cv: null, dark: null };
+      const cl = cleaned(E, LV, img);
+      lt.cv = bakeLit(E, LV, cl, G.rim);
+      if (cl !== img) recycle(cl);
     }
     IMG = lt.cv;
     DARK = lt.dark || (lt.dark = bakeDark(lt.cv));
     return true;
+  }
+  if (PUPPET_FIX[E.key] && typeof document !== 'undefined') {   // 저품질: 찌꺼기를 지운 캔버스를 어두운 판과 같은 곳에 둔다 (함께 내려간다)
+    const k = LV.name + '#c';
+    if (!dk[k] || dk[k].srcImg !== img) { recycle(dk[k]); recycle(dk[LV.name]); dk[LV.name] = null; dk[k] = cleaned(E, LV, img); dk[k].srcImg = img; }
+    img = dk[k];
   }
   IMG = img;
   DARK = dk[LV.name] || (typeof document !== 'undefined' ? (dk[LV.name] = bakeDark(img)) : img);
@@ -588,6 +597,24 @@ function eraseJoints(c, E, L) {
     c.restore();
   }
   c.restore();
+}
+/** 원화 찌꺼기(puppet_fix.js)를 지운 사본. 지울 것이 없으면 src 그대로 */
+function cleaned(E, L, src) {
+  const F = PUPPET_FIX[E.key];
+  if (!F) return src;
+  const cv = spareCanvas(src.naturalWidth || src.width, src.naturalHeight || src.height), c = cv.getContext('2d');
+  c.drawImage(src, 0, 0);
+  c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000';
+  for (const q of F) {
+    const pt = E.parts[q[0]], rc = L.rects[q[0]];
+    if (!pt || !rc || !(pt.w > 0)) continue;
+    const kx = rc[2] / pt.w, ky = rc[3] / pt.h;
+    c.save(); c.beginPath(); c.rect(rc[0], rc[1], rc[2], rc[3]); c.clip(); c.beginPath();
+    for (let i = 1; i < q.length; i += 2) { const x = rc[0] + (q[i] - pt.x0) * kx, y = rc[1] + (q[i + 1] - pt.y0) * ky; if (i > 1) c.lineTo(x, y); else c.moveTo(x, y); }
+    c.closePath(); c.fill(); c.restore();
+  }
+  c.restore();
+  return cv;
 }
 function bakeLit(E, L, src, rim) {
   const W = src.naturalWidth || src.width, Hh = src.naturalHeight || src.height;

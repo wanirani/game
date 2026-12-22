@@ -73,13 +73,15 @@ function lumaGrid(img) {
  * 뒤가 몸보다 뚜렷이 밝으면(HALO_CUT 이상) 이미 어두운 실루엣으로 읽히므로 0 — 반쯤만 누르면 같은 밝기에서 만나 오히려 묻힌다
  */
 const BACK_LUMA = 13, HALO_MAX = 0.82, HALO_CUT = 92;
-const haloAlpha = (L, base) => (L >= HALO_CUT + 10 ? 0 : clamp(1 - BACK_LUMA / Math.max(1, L), base, HALO_MAX) * (L <= HALO_CUT ? 1 : 1 - (L - HALO_CUT) / 10));
+const haloAlpha = (L, base) => (L >= HALO_CUT + 6 ? 0 : clamp(1 - BACK_LUMA / Math.max(1, L), base, HALO_MAX) * (L <= HALO_CUT ? 1 : 1 - (L - HALO_CUT) / 6));
 /**
  * [LOOK] 원경 누름 (테마 → 화면 아래쪽, 인물이 서는 띠의 알파): 위쪽은 거의 그대로 두고 화면 절반부터 아래로 테마의 가장 어두운 하늘색으로 누른다.
  * 그림이 영웅·적과 비슷한 밝기인 곳(묘지·수로·심해·연구소·용광로·심연)이 가장 세다. visual_review --contrast 로 맞춤
  */
 const VEIL = { graveyard: 0.3, waterway: 0.34, sunken: 0.32, alchemy: 0.3, forge: 0.32, abyss: 0.3, nightmare: 0.2, library: 0.26, village: 0.24, gate: 0.24, catacombs: 0.24, clock: 0.2, hall: 0.18, chapel: 0.2, throne: 0.18, void: 0.14, blight: 0.14 };
 const VEIL_MIN = 0.12;
+/** 안개·번개·눈보라처럼 원경 위에 더해지는 빛이 큰 테마: 그림만 보고 어림한 밝기에 곱한다 (낮게 어림하면 밝은 원경을 반쯤 눌러 영웅과 같은 밝기로 만든다) */
+const BACK_GAIN = { blight: 1.35, sky: 1.2, nightmare: 1.15, spire: 1.2, mirror: 1.1 };
 
 // halo  = 주인공 분리 (2026-10 벤치마크 1): 주인공 몸 뒤 원경에만 까는 옅은 어둠 원의 중심 알파 (없거나 0 = 끔; 마을 town 은 끔).
 //          실제 세기는 주인공 뒤 원경 그림의 밝기로 줄인다 (haloAlpha) — 원경이 주인공보다 한참 밝으면 이미 어두운 실루엣으로 읽히고,
@@ -118,7 +120,7 @@ const STAR_COL = ['rgba(190,190,255,0.35)', 'rgba(225,225,255,0.6)', 'rgba(255,2
 export function createBackground(stage, map) {
   const theme = THEMES[stage.theme] || THEMES.hall;
   const rng = new RNG(hashStr(stage.id + (map?.w ?? 0)));
-  const base = Math.min(0.68, (theme.halo ?? 0.3) + 0.2), veil = VEIL[stage.theme] ?? VEIL_MIN, town = stage.theme === 'town';   // [LOOK]
+  const base = Math.min(0.68, (theme.halo ?? 0.3) + 0.2), veil = VEIL[stage.theme] ?? VEIL_MIN, gain = BACK_GAIN[stage.theme] ?? 1, town = stage.theme === 'town';   // [LOOK]
   const bg = {
     stage, theme, map, world: null,
     parts: [],
@@ -172,7 +174,7 @@ export function createBackground(stage, map) {
     bg.world = world;
     if (!town) {   // 켜질 땐 천천히(0.2초), 꺼질 땐 빨리(0.08초) — 밝은 원경 앞으로 뛰어오를 때 반쯤 눌린 채 남지 않게
       const tgt = haloTarget(world);
-      bg.haloA += (tgt - bg.haloA) * Math.min(1, dt * (tgt < bg.haloA ? 9 : 5));
+      bg.haloA += (tgt - bg.haloA) * Math.min(1, dt * (tgt < bg.haloA ? 14 : 5));
     }
   };
 
@@ -199,7 +201,7 @@ export function createBackground(stage, map) {
       const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, i = y0 * LG_W + x0;
       sum += lerp(lerp(L[i], L[i + 1], fx), lerp(L[i + LG_W], L[i + LG_W + 1], fx), fy);
     }
-    return ((1 - veil) * sum) / 3;
+    return ((1 - veil) * gain * sum) / 3;
   };
 
   // 그라데이션은 프레임마다 만들지 않는다 (MASTER_PLAN §5.2 새 그라데이션 16/10/6, R1-REQ-341R): 크기·색이 같으면 캐시를 다시 쓰고,

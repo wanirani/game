@@ -489,7 +489,8 @@ async function pM5({ hero }) {
   const sfx = Q.log.sfx.slice(sfx0).map((q) => q[1]);
   w.transitioning = false;
   return {
-    B, cad, expected: 4.2 * cad, rate, events: events.length, segs: segs.map((s) => s.length), phMax: phErr.length ? Math.max(...phErr) : null,
+    // BODY: 달리기 박자 4.2 → 4.6 (발이 땅을 딛는 걸음: 한 걸음 = 속도 ÷ 박자). 표(CADENCE)의 r = 1 값을 기준으로 잰다
+    B, cad, base: Q.FMD.CADENCE.steps[2], expected: Q.FMD.CADENCE.steps[2] * cad, rate, events: events.length, segs: segs.map((s) => s.length), phMax: phErr.length ? Math.max(...phErr) : null,
     surfaces: [...new Set(events.map((e) => e.surface))], gaits: [...new Set(events.map((e) => e.gait))],
     stepSfx: sfx.filter((s) => s.startsWith('step_')).length, legacyFootstep: sfx.filter((s) => s === 'footstep').length, stepT: p.stepT,
   };
@@ -1586,7 +1587,7 @@ async function heroSuite(hero, { onlyIds = null } = {}) {
   });
   if (want('M5')) await run(P, 'M5', ctx, pM5, { hero }, (r) => {
     const ok = r.rate != null && Math.abs(r.rate - r.expected) <= 0.2 && r.phMax != null && r.phMax < 0.2 && r.legacyFootstep === 0 && r.stepT === undefined && r.stepSfx > 0;
-    rec('M5', ctx, ok ? 'pass' : 'fail', `${round(r.rate, 2)} steps/s vs 4.2×${r.cad} = ${round(r.expected, 2)} ±0.2 over ${r.events} events, max phase error ${round(r.phMax, 3)} rad (< 0.2), step SFX ${r.stepSfx} (${r.surfaces.join('/')}), legacy footstep ${r.legacyFootstep}, p.stepT ${r.stepT === undefined ? 'gone' : r.stepT}`, r);
+    rec('M5', ctx, ok ? 'pass' : 'fail', `${round(r.rate, 2)} steps/s vs ${r.base}×${r.cad} = ${round(r.expected, 2)} ±0.2 over ${r.events} events, max phase error ${round(r.phMax, 3)} rad (< 0.2), step SFX ${r.stepSfx} (${r.surfaces.join('/')}), legacy footstep ${r.legacyFootstep}, p.stepT ${r.stepT === undefined ? 'gone' : r.stepT}`, r);
   });
   if (want('M6')) await run(P, 'M6', ctx, pM6, { hero }, (r) => {
     const okTake = r.jump.sqTake >= 1.12, okLand = r.jump.sqLand <= 0.86 && !r.jump.heavy;
