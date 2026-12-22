@@ -103,7 +103,7 @@ export class BallView {
     this.vel = new THREE.Vector3();
     this.markers = new THREE.Group();
     this.markers.name = 'ball_markers';
-    const dark = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false });
+    const dark = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
     this.shadow = new THREE.Mesh(new THREE.CircleGeometry(RADIUS * 1.25, 16).rotateX(-Math.PI / 2), dark);
     this.shadow.position.y = 0.015;
     this.shadow.renderOrder = 1;
@@ -121,6 +121,7 @@ export class BallView {
     // 빛나는 꼬리 앞에서도 공이 또렷하게: 날아가는 슛 · 필살 공에만 두르는 짙은 테 (공 바로 뒤에 그린다)
     this.ink = new THREE.Mesh(new THREE.IcosahedronGeometry(RADIUS * 1.2, 2), new THREE.MeshBasicMaterial({ color: '#0B0F1C', side: THREE.BackSide, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
     this.ink.name = 'ball_ink';
+    this.ink.userData.prewarm = true;
     this.ink.visible = false;
     this.ink.renderOrder = OVER - 1;
     this.squashGroup.add(this.ink);
@@ -142,7 +143,7 @@ export class BallView {
     // 줄무늬 껍질: 무늬 대신 회전축 둘레의 띠 (공과 함께 늘어나게 squashGroup 아래, 무늬처럼 돌지는 않는다)
     this.streak = new THREE.Mesh(new THREE.SphereGeometry(RADIUS * VIS.streakScale, 16, 12), new THREE.MeshLambertMaterial({ map: streakTexture(PATTERN.dark), transparent: true, opacity: 0, depthWrite: false }));
     this.streak.name = 'ball_streak';
-    this.streak.userData.prewarm = true;      // 첫 슛에 끊기지 않게 stage 가 미리 짠다
+    this.streak.userData.prewarm = true;      // stage.js 가 미리 짠다 (첫 슛의 끊김 방지)
     this.streak.visible = false;
     this.streakFor = 'classic';
     this.squashGroup.add(this.streak);

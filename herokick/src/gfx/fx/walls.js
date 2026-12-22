@@ -208,6 +208,13 @@ function propMaterial(opts, U) {
   return m;
 }
 
+/** 흰 점 하나: 무늬가 없는 조각도 무늬 있는 조각과 같은 셰이더 프로그램을 쓰게 한다 */
+let WHITE = null;
+function whiteMap() {
+  if (!WHITE) { WHITE = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); WHITE.colorSpace = THREE.SRGBColorSpace; WHITE.needsUpdate = true; }
+  return WHITE;
+}
+
 /** 구운 도형 하나의 모습. grow 0 → 1 솟기, brk 초(0 = 멀쩡), alpha · grey 0–1 */
 export class Prop {
   constructor(baked, { map = null, mapAlpha = 1, from = [0, -3.4, 0], stagger = 0.6, top = 3.2 } = {}) {
@@ -225,7 +232,7 @@ export class Prop {
       return me;
     };
     this.hull = add(baked.hull, propMaterial({ color: '#181218', side: THREE.BackSide }, this.U), 0);
-    add(baked.solid, propMaterial({ vertexColors: true, side: THREE.DoubleSide }, this.U), 0);
+    add(baked.solid, propMaterial({ vertexColors: true, map: whiteMap(), side: THREE.DoubleSide }, this.U), 0);
     add(baked.tex, propMaterial({ vertexColors: true, map, side: THREE.DoubleSide, opacity: mapAlpha, depthWrite: mapAlpha >= 1 }, this.U), 1);
     add(baked.glow, propMaterial({ vertexColors: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }, this.U), 2);
   }

@@ -152,7 +152,7 @@ function paint(kind, c1, c2, mats) {
       m = new THREE.MeshBasicMaterial({ color: _c.clone(), toneMapped: false });
       break;
     case 'ghost':
-      m = new THREE.MeshBasicMaterial({ color: col(c1).clone(), transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
+      m = new THREE.MeshBasicMaterial({ color: col(c1).clone(), transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
       break;
     case 'dark':
       m = new THREE.MeshLambertMaterial({ color: col(c1).clone().multiplyScalar(0.35) });
@@ -160,6 +160,7 @@ function paint(kind, c1, c2, mats) {
     case 'c2': m = new THREE.MeshLambertMaterial({ color: col(c2).clone() }); break;
     default: m = new THREE.MeshLambertMaterial({ color: col(c1).clone() });
   }
+  m.transparent = true;                   // ents.js 의 _occlusion 이 셰이더를 새로 짜지 않게
   mats.push(m);
   return m;
 }

@@ -292,11 +292,11 @@ function streakGeometry() {
   return g;
 }
 
-function additiveBasic(vertexColors) {
+function additiveBasic() {
   return new THREE.MeshBasicMaterial({
-    color: 0xffffff, vertexColors, transparent: true, depthWrite: false,
+    color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false,
     blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false,
-    forceSinglePass: true, // 더하기 섞기라 순서가 상관없다: 뒷면 · 앞면으로 나눠 그리면 프로그램과 그리기 호출이 두 배
+    forceSinglePass: true, // 더하기 섞기라 순서가 상관없다
   });
 }
 
@@ -337,7 +337,7 @@ export class StreakPool {
     this.life = new Float32Array(n);
     this.rgb = new Float32Array(n * 3);
     this.world = new Uint8Array(n);
-    this.mesh = new THREE.InstancedMesh(streakGeometry(), additiveBasic(true), n);
+    this.mesh = new THREE.InstancedMesh(streakGeometry(), additiveBasic(), n);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
@@ -429,7 +429,8 @@ export class RingPool {
     this.world = new Uint8Array(n);
     const g = new THREE.RingGeometry(0.8, 1, 48, 1);
     g.rotateX(-Math.PI / 2);              // 땅에 눕힌다: 법선 = +Y
-    this.mesh = new THREE.InstancedMesh(g, additiveBasic(false), n);
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3));     // 흰색: 띠와 같은 셰이더 프로그램을 쓴다
+    this.mesh = new THREE.InstancedMesh(g, additiveBasic(), n);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;

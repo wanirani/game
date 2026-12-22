@@ -158,10 +158,7 @@ export function createPost({ renderer, scene, camera, quality, fx2d }) {
       if (state.composer) state.composer.render();
       else renderer.render(scene, camera);
     },
-    /**
-     * object 의 재질을 처음 그리기 전에 짜 둔다. 경기를 그리는 곳에 맞춰 짜야 같은 프로그램이 된다: 후처리의 표적과 화면은 색 공간 · 톤 매핑이 달라,
-     * 표적을 바꾸지 않고 renderer.compile 을 부르면 높음 화질에서는 쓰이지 않는 프로그램만 생기고 첫 발동에 다시 짠다.
-     */
+    /** object 의 재질을 미리 짠다. 경기를 그리는 표적을 걸고 짜야 한다: 표적마다 색 공간 · 톤 매핑이 달라 다른 프로그램이 된다 */
     compile(object) {
       const was = renderer.getRenderTarget();
       if (state.composer) renderer.setRenderTarget(state.composer.readBuffer);

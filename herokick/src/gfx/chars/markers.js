@@ -42,6 +42,9 @@ function arcGeo(list, segPer) {
   const idx = [];
   for (let i = 0; i < quads; i++) { const k = i * 4; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
   g.setIndex(idx);
+  const up = new Float32Array(quads * 12);
+  for (let i = 1; i < up.length; i += 3) up[i] = 1;
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(up, 3));     // 법선이 없으면 다른 셰이더 변형이 된다
   g.userData = { ang, r0: 0, r1: 0 };
   return g;
 }
@@ -73,7 +76,6 @@ const dashList = (n) => Array.from({ length: n }, (_, i) => [((i + 0.2) / n) * M
 
 function arcMesh(geo, color, order, y) {
   const m = new THREE.Mesh(geo, overlayMat(color, 1));
-  m.material.side = THREE.DoubleSide;
   m.frustumCulled = false;               // 반지름이 프레임마다 바뀐다
   m.renderOrder = order;
   m.position.y = y;
@@ -81,6 +83,7 @@ function arcMesh(geo, color, order, y) {
 }
 
 function overlayMat(color, opacity = 1) {
+  // 앞면만: 바닥의 고리는 위를, 머리 위의 표시는 카메라를 본다 (두 면이면 셰이더 프로그램이 따로 든다)
   return new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: true, toneMapped: false });
 }
 
@@ -179,12 +182,11 @@ class PlayerMarker {
     // 조종 선수의 삼각표: 흰 테두리 위에 팀 색. 앞의 선수에게 가려도 보이게 깊이를 보지 않는다
     this.arrow = new THREE.Group();
     const back = new THREE.Mesh(geos.arrowBack, overlayMat(0xffffff, 1)), face = new THREE.Mesh(geos.arrow, overlayMat(this.color, 1));
-    for (const [m, o] of [[back, 8], [face, 9]]) { m.material.side = THREE.DoubleSide; m.material.depthTest = false; m.renderOrder = o; this.arrow.add(m); }
+    for (const [m, o] of [[back, 8], [face, 9]]) { m.material.depthTest = false; m.renderOrder = o; this.arrow.add(m); }
     face.position.z = 0.002;
     this.arrow.position.y = RING.arrowY;
     this.group.add(this.arrow);
     this.chevron = new THREE.Mesh(geos.chevron, overlayMat(0xffffff, 1));
-    this.chevron.material.side = THREE.DoubleSide;
     this.head.add(this.chevron);
     this.barBg = new THREE.Mesh(geos.bar, overlayMat(0x0b0d14, 0.75));
     this.barPerfect = new THREE.Mesh(geos.bar, overlayMat(GOLD, 0.55));
@@ -207,7 +209,6 @@ class PlayerMarker {
     this.stars = [];
     for (let i = 0; i < 3; i++) {
       const s = new THREE.Mesh(geos.star, overlayMat(GOLD, 1));
-      s.material.side = THREE.DoubleSide;
       this.stars.push(s);
       this.group.add(s);
     }
@@ -230,6 +231,7 @@ export class Markers {
     this.list = [];
     this.root = new THREE.Group();
     this.root.name = 'player_markers';
+    this.root.userData.prewarm = true;        // stage.js 가 미리 짠다
     this.nameUntil = new Map();      // id → 이 match.tick 까지 이름표
     this.time = 0;
     this._q = new THREE.Quaternion();

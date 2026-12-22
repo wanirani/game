@@ -131,13 +131,14 @@ export class EntViews {
       trail: look.trail ? new Trail(24) : null,
     };
     if (v.trail) v.trail.style(look.trail.len, look.trail.w, c.c1, c.c2, true, 0.2);
+    // 늘 transparent: 비칠 때(_occlusion) 바꾸면 경기 도중에 셰이더를 새로 짠다
     const basic = (color, opacity, additive) => {
-      const mat = new THREE.MeshBasicMaterial({ color, transparent: opacity < 1 || additive, opacity, depthWrite: !additive && opacity >= 1, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !additive });
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: !additive && opacity >= 1, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !additive });
       v.mats.push(mat);
       return mat;
     };
     const lambert = (color, opacity) => {
-      const mat = new THREE.MeshLambertMaterial({ color, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 });
+      const mat = new THREE.MeshLambertMaterial({ color, transparent: true, opacity, depthWrite: opacity >= 1 });
       v.mats.push(mat);
       return mat;
     };
