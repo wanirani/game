@@ -48,7 +48,8 @@
     "N1": { "ref": "1.8", "label": "T1+T2 배너 / 흐름분", "unit": "/flowmin", "pass": [null, 2], "warn": [null, 2.6], "warnRule": "+30%" },
     "N2": { "ref": "1.8", "label": "T3 칭찬 팝업 / 흐름분", "unit": "/flowmin", "pass": [1, 4], "warn": [1, 5.2], "warnRule": "+30%" },
     "N3": { "ref": "1.8", "label": "T4 상황 알림 / 흐름분", "unit": "/flowmin", "pass": [null, 1], "warn": [null, 1.3], "warnRule": "+30%" },
-    "N4": { "ref": "1.8", "label": "알림 합계 / 흐름분", "unit": "/flowmin", "pass": [null, 6], "warn": [null, 7.8], "warnRule": "+30%" }
+    "N4": { "ref": "1.8", "label": "알림 합계 / 흐름분", "unit": "/flowmin", "pass": [null, 6], "warn": [null, 7.8], "warnRule": "+30%" },
+    "N5": { "ref": "PLAY3 2.8", "label": "필살기 결과 글자 / 흐름분 (N1 · N4 와 따로)", "unit": "/flowmin", "pass": null, "warn": null }
   },
   "browser": {
     "_doc": "R1 은 모든 케이스 ≤2f. R2 는 1.1절 접촉 값(from = 누름 또는 뗌). R3 은 recipes 와 ±20% (tolerance). R4 는 화면 높이 비율. 케이스 → recipe 는 cases 표.",

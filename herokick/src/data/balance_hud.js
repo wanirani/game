@@ -8,7 +8,6 @@ export const BALANCE_HUD = {
     ticks: { T1: 105, T2: 60, T3: 48, T4: 48 },
     queueTicks: 48,
     kickoffPeriods: [1],
-    stealHow: ['slide', 'contest', 'barge', 'counter'],
     stealGapTicks: 480,
     hazardGapTicks: 1200,
     hazardTextOnce: true,

@@ -9,7 +9,6 @@ import { t as text } from './text.js';
 import { Hud, el } from './hud.js';
 import { Cutin } from './cutin.js';
 import { portraitEl } from './portrait.js';
-import { Touch } from './touch.js';
 import { mountBackdrop, backdropColors } from './backdrop.js';
 import { runFlow, afterMatch, screenFn, modeModule } from './flow.js';
 import { mountLoading } from './screens/loading.js';
@@ -42,6 +41,16 @@ export function spatialPick(rects, from, dir) {
 
 /** HUD + 경기 위의 판(하프타임 · 수련 과제). 판은 ui 가 그리고, 생명 주기는 HUD 를 따른다 */
 class MatchHud extends Hud {
+  async load(info) {
+    const ui = this.ui;
+    if (!ui.touch) {
+      try {
+        const { Touch } = await import('./touch.js');
+        if (!ui.touch) ui.touch = new Touch(ui.ctx, ui);
+      } catch (err) { console.warn('[hk:ui] touch:', err); }
+    }
+    return super.load(info);
+  }
   begin(match) { super.begin(match); this.ui._overlaySync(match); }
   resync(match) { super.resync(match); this.ui._overlaySync(match); }
   sync(match, alpha, frame) { super.sync(match, alpha, frame); this.ui._overlaySync(match); }
@@ -56,7 +65,7 @@ export class UI {
     this.drill = null;               // 수련 경기의 세션 (screens/practice.js 의 drillSession) — 판을 그린다
     this.hud = new MatchHud(ctx, this);
     this.cutin = new Cutin(ctx, this);
-    this.touch = new Touch(ctx, this);
+    this.touch = null;               // 터치 패드 (touch.js) — 경기에 들어갈 때 MatchHud.load 가 받는다 (타이틀 예산)
     this.errorEl = null;
     this._load = null;
     this._half = null;

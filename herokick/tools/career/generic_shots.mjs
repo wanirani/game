@@ -102,6 +102,7 @@ const board = () => page.evaluate(() => {
 const SETS = {
   async vs() {
     await boot('auto=match&human=none&seed=1&quality=low');
+    await page.evaluate(() => import('/src/ui/career_art.js').then((m) => { window.__hk.ctx.ui.clubArt = window.__hk.ctx.ui.clubArt || m.clubArt; }).then(() => import('/src/ui/kitx.js')).then((m) => m.careerSheet()));   // 커리어의 문이 거는 것
     await page.evaluate(() => { window.__hk.ctx.ui.show('vs', { intent: window.__it, n: 5, total: 5, auto: false }); });   // auto: false = 5초 뒤에 저절로 닫히지 않는다
     await page.waitForSelector('.ui-vs-hname', { timeout: 20000 });
     await page.waitForTimeout(1200);
@@ -118,6 +119,8 @@ const SETS = {
     const vs = await page.evaluate(() => ({ names: [...document.querySelectorAll('.ui-vs-hname, .ui-vs-cap')].map((e) => e.textContent.trim()), none: document.querySelectorAll('.ui-bust-none').length }));
     ok('VS 의 이름 열둘이 모두 있고 물음표 칸이 없다', vs.names.length === 12 && vs.names.every(Boolean) && !vs.none, vs.names.join(' '));
     const vsFaces = await page.evaluate(() => document.querySelectorAll('.ui-vs canvas').length);
+    const top = await page.evaluate(() => ({ crests: document.querySelectorAll('.ui-vs .cr-vsbig-crest').length, rings: document.querySelectorAll('.ui-vs .ui-crest').length, text: document.querySelector('.ui-vs').textContent, want: (window.__it.context.venue || {}).name }));
+    if (top.crests || HOOKED) ok('VS 의 구단 문장 둘과 구장 이름 (GR-18 · GR-19)', top.crests === 2 && top.rings === 0 && !!top.want && top.text.includes(top.want), `문장 ${top.crests} 둥근 판 ${top.rings} ${top.want}`);
     ok('VS 의 빈 초상 0', vsFaces >= 10 && await blankCount('.ui-vs canvas') === 0, `초상 ${vsFaces}`);
   },
 

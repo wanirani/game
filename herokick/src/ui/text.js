@@ -228,7 +228,6 @@ export const TEXT = Object.freeze({
   'ono.gk_catch': '선방!',
   'ono.gk_block': '선방!',
   'ono.gk_parry': '쳐냈다!',
-  'ono.gk_super': '슈퍼세이브!',
   'ono.near_miss': '아깝다!',
   'ono.overhead': '오버헤드!',
   'ono.diving': '다이빙 헤딩!',

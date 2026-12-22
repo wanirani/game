@@ -10,6 +10,7 @@
 
 import * as THREE from './three.js';
 import { getClub } from '../data/career/leagues.js';
+import '../data/playerdef.js';          // 골키퍼의 색(ctx.data.keeperColor)을 건다
 import { genericModel, genericKey } from './chars/generic.js';
 import { mix, luma } from './chars/generic_paint.js';
 

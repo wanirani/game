@@ -143,6 +143,16 @@ function bodyGeometry(look, gk, build) {
 }
 
 /**
+ * 무광 천의 셰이더 글: 테두리 빛은 천의 색이고, 밝은 천은 빛번짐의 문턱(1.0) 아래에서 부드럽게 멈춘다. 무적 깜박임처럼 테두리 빛이 셀 때는 둘 다 푼다.
+ * frag = outline.js 의 FRAG_OUT. 영웅의 재질에는 쓰지 않는다
+ */
+export const matteFrag = (frag) => frag.replace('outgoingLight = mix(outgoingLight, uFlashColor', `float hkCalm = 1.0 - smoothstep(0.25, 0.6, uRim);
+    outgoingLight -= uRimColor * 0.4 * (1.0 - diffuseColor.rgb) * hkRim * uRim * hkCalm;
+    float hkLit = dot(outgoingLight, hkW);
+    if (hkLit > 0.6) outgoingLight *= mix(1.0, (0.6 + 0.34 * (1.0 - exp((0.6 - hkLit) / 0.34))) / hkLit, hkCalm);
+    outgoingLight = mix(outgoingLight, uFlashColor`);
+
+/**
  * 일반 선수의 몸 한 벌 → { scene, skinned: SkinnedMesh, bones: Map<정규 이름, Bone> } (buildPlaceholder 와 같은 모양, 키 1.8 m).
  * look = 외형 값(8.1), kit = { primary, secondary, accent, keeper?, pattern 0–3, crest }, role = 'GK' | 'FIELD' (골키퍼는 긴 소매 · 장갑 · 제 색 keeper, 없으면 색 맞바꿈),
  * opts = { build 0.86–1.22 또는 'slim' | 'normal' | 'big', number, name(등의 로마자 이름), mark(얼굴의 작은 표시), def(파일이 없을 때 대역 인형에 넘길 선수) }
@@ -162,7 +172,7 @@ export function buildGeneric(look, kit, role, opts = {}) {
   const [w, h] = kitOfParts.uv.size;
   const map = canvasTexture(w, h, (g) => paintGeneric(g, kitOfParts.uv, { look: L, kit, gk, number: opts.number, name: opts.name, mark: opts.mark || 0 }));
   const mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, metalness: 0, roughness: 1 });
-  mat.userData.matte = true;                       // 무광 천: outline.js 가 테두리 빛을 천의 색으로 물들이고, 밝은 천이 빛번짐으로 타지 않게 누른다
+  mat.userData.matte = matteFrag;                  // outline.js 가 셰이더를 짤 때 부른다 (HOOKUP G4)
   const skinned = new THREE.SkinnedMesh(geo, mat);
   skinned.name = 'generic_body';
   skinned.frustumCulled = false;

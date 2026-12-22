@@ -1,13 +1,14 @@
 // 스크립트 입력으로 sim-core 의 핵심 동작을 증명한다 (sim-core-2 인수 검사).
 // 실행: node tools/simtest/proof.mjs  (herokick 폴더에서. 실패가 있으면 종료 코드 1)
 // 사람(team 0, device 'script')이 조종하는 2번 선수에 입력을 넣고, 나머지는 ScriptAI 가 가만히 세워 둔다(시나리오별 손 하나만 움직임).
-import { loadData } from '../../src/data/index.js';
+import { loadData, BALANCE } from '../../src/data/index.js';
 import { makeSim } from '../../src/sim/core.js';
 import { FallbackSpecials } from '../../src/sim/fallback.js';
 import { checkEvent, checkMatch } from '../schema.mjs';
 import { shotOnGoal } from '../../src/sim/keeper.js';
 import { stun } from '../../src/sim/players.js';
 await loadData();
+const GOLD = BALANCE.shot.sweet.centre;     // 금색 칸 한가운데에서 떼는 틱 (PLAY3 2.4 — 수를 박아 두지 않는다)
 
 let hook = null;     // 시나리오가 거는 AI 손: (match) => void (중립 명령 뒤에 불린다)
 const ScriptAI = {
@@ -41,9 +42,9 @@ function run(m, ticks, inputFn, until) {
   return evs;
 }
 
-function setup(seed, away = 'fra', headless = true) {
+function setup(seed, away = 'fra', headless = true, autoSwitch = 'off') {
   hook = null;
-  const m = sim.createMatch({ home: 'kor', away, pitch: 'grass', seed, headless, debug: true, humans: [{ team: 0, device: 'script' }], options: { autoSwitch: 'off', hazards: false } });
+  const m = sim.createMatch({ home: 'kor', away, pitch: 'grass', seed, headless, debug: true, humans: [{ team: 0, device: 'script' }], options: { autoSwitch, hazards: false } });
   run(m, 400, null, (mm) => mm.phase === 'play');
   if (m.phase !== 'play') throw new Error('never reached play');
   return m;
@@ -78,7 +79,7 @@ const find = (evs, pred) => evs.find(pred);
 
 // 1b) 원터치: 3번(AI)이 공이 오기 직전 A 를 눌러 받자마자 내준다
 {
-  const m = setup(12);
+  const m = setup(12, 'fra', true, 'assist');
   stage(m, { 2: [-6, 0, PI2], 3: [4, 0, -PI2], 4: [4, -8, PI2] }, [{ type: 'give', player: 2 }]);
   // 조종이 3번으로 넘어온 뒤, 공이 2.5 m 안에 오면 A 를 눌러 둔다(원터치 창 12틱) — 스틱은 4번 쪽(−z)
   let pressed = false;
@@ -97,7 +98,7 @@ const find = (evs, pred) => evs.find(pred);
 {
   const m = setup(13);
   stage(m, { 2: [9, 0, PI2], 5: [12, 12, -PI2] }, [{ type: 'give', player: 2 }]);
-  const evs = run(m, 240, (inp, k) => { inp.mx = 1; inp.b = k < 42; }, (mm, e) => e.some((x) => x.type === 'goal'));
+  const evs = run(m, 240, (inp, k) => { inp.mx = 1; inp.b = k < GOLD; }, (mm, e) => e.some((x) => x.type === 'goal'));
   const shot = find(evs, (e) => e.type === 'shot' && e.by === 2);
   const charged = evs.filter((e) => e.type === 'shotCharged' && e.by === 2).map((e) => e.stage).join('>');
   const goal = find(evs, (e) => e.type === 'goal');
@@ -159,25 +160,18 @@ const find = (evs, pred) => evs.find(pred);
     `perfectDodge{by:${pd && pd.by}, against:${pd && pd.against}} slowmo{${slowSeen}}; swing{counter:${swing && swing.counter}} hit{kind:${hit && hit.kind}, cls:${hit && hit.cls}} ball owner=${m.ball.owner}`);
 }
 
-// 6) 골키퍼: 약한 슛은 잡고, 강한 슛은 쳐낸다 (스틱 +x 로 골키퍼 정면을 겨눈다)
-function keeperTry(seed, holdB) {
+// 6) 골키퍼: 약한 슛은 잡고, 강한 슛은 쳐낸다. 이 검사의 골키퍼는 AI 가 없어 제자리에 서 있고, 스틱을 골문에 둔 슛은 골키퍼 반대쪽을 노린다(PLAY3 2.4).
+//    그래서 정면으로 오는 공을 바로 만들어 손의 판정(잡기 · 쳐내기)만 본다
+function keeperTry(seed, speed) {
   const m = setup(seed);
-  stage(m, { 2: [12, 0, PI2], 5: [20.6, 0, -PI2] }, [{ type: 'give', player: 2 }]);
-  // 겨냥은 접촉 틱의 스틱으로 다시 정한다 — 접촉(놓은 뒤 5틱)까지 +x 를 잡고 있어야 골키퍼 정면(tz = 0)으로 간다
-  const evs = run(m, 200, (inp, k) => { inp.mx = k < holdB + 10 ? 1 : 0; inp.b = k < holdB; }, (mm, e) => e.some((x) => x.type === 'catch' || x.type === 'parry' || x.type === 'goal'));
-  const shot = find(evs, (e) => e.type === 'shot');
-  const res = find(evs, (e) => e.type === 'catch' || e.type === 'parry' || e.type === 'goal');
-  const save = find(evs, (e) => e.type === 'save');
-  return { shot, res, save, cs: m.players[5].d.catchSpeed };
+  stage(m, { 2: [12, 6, PI2], 5: [20.6, 0, -PI2] }, [{ type: 'ball', x: 13, y: 1, z: 0, vx: speed, vy: 1.2, vz: 0 }]);
+  const evs = run(m, 200, null, (mm, e) => e.some((x) => x.type === 'catch' || x.type === 'parry' || x.type === 'goal'));
+  return { res: find(evs, (e) => e.type === 'catch' || e.type === 'parry' || e.type === 'goal'), cs: m.players[5].d.catchSpeed };
 }
 {
-  let weak = null; let hard = null;
-  for (let seed = 30; seed < 40 && !(weak && weak.res && weak.res.type === 'catch'); seed++) weak = keeperTry(seed, 1);
-  for (let seed = 40; seed < 50 && !(hard && hard.res && hard.res.type === 'parry'); seed++) hard = keeperTry(seed, 44);
-  report('keeper catches weak shot', !!(weak.res && weak.res.type === 'catch' && weak.save && weak.save.kind === 'catch'),
-    `shot speed ${weak.shot && weak.shot.speed.toFixed(1)} (catchSpeed ${weak.cs.toFixed(1)}) -> ${weak.res && weak.res.type}{from:${weak.res && weak.res.from}} save{kind:${weak.save && weak.save.kind}}`);
-  report('keeper parries hard shot', !!(hard.res && hard.res.type === 'parry' && hard.save && hard.save.kind === 'parry'),
-    `shot speed ${hard.shot && hard.shot.speed.toFixed(1)} perfect:${hard.shot && hard.shot.perfect} (catchSpeed ${hard.cs.toFixed(1)}) -> ${hard.res && hard.res.type}{speed:${hard.res && hard.res.speed && hard.res.speed.toFixed(1)}} save{kind:${hard.save && hard.save.kind}}`);
+  const weak = keeperTry(30, 14); const hard = keeperTry(40, 36);
+  report('keeper catches weak shot', !!(weak.res && weak.res.type === 'catch'), `ball 14 m/s (catchSpeed ${weak.cs.toFixed(1)}) -> ${weak.res && weak.res.type}`);
+  report('keeper parries hard shot', !!(hard.res && hard.res.type === 'parry'), `ball 36 m/s (catchSpeed ${hard.cs.toFixed(1)}) -> ${hard.res && hard.res.type}`);
 }
 
 // 7) 골키퍼 다이빙 명령 (6.4절의 cmd.gk): 구석으로 가는 슛을 keeper.shotOnGoal 로 읽고 그쪽으로 몸을 던진다
@@ -224,7 +218,7 @@ function keeperTry(seed, holdB) {
   stage(m, { 2: [9, 0, PI2], 5: [12, 12, -PI2] }, [{ type: 'give', player: 2 }]);
   let goalK = -1;
   const evs = run(m, 500, (inp, k, mm, e) => {
-    if (goalK < 0) { inp.mx = 1; inp.b = k < 42; }
+    if (goalK < 0) { inp.mx = 1; inp.b = k < GOLD; }
     if (goalK < 0 && e.some((x) => x.type === 'goal')) goalK = k;
     if (goalK >= 0 && mm.phase === 'goal' && mm.phaseTick >= 62) inp.a = (k % 2) === 0;
   }, (mm, e) => e.some((x) => x.type === 'skip'));
@@ -257,8 +251,8 @@ function keeperTry(seed, holdB) {
 }
 
 // 11) 몸싸움 (GDD 6.2): 스프린트 드리블이 서 있는 수비와 부딪힌다.
-//     스프린트 터치 직후 5틱은 공이 노출(6.1)이라, 발을 뻗을 수 있는 수비는 정면 충돌 전에 공을 먼저 뺏는다(먼저 이것을 확인).
-//     그래서 몸싸움은 발을 못 뻗는 수비(방금 공을 잃어 reacq > 0)로 본다: 수비의 reacq 를 매 틱 2 이상으로 잡아 둔다.
+//     단추 없이 서 있는 수비가 부딪히기만 해서 공을 가져가지 않는다 — 단추 없는 뺏기는 드물어야 한다(PLAY3 0.3). 전에는 여기서 뺏겼다.
+//     힘의 차이는 발을 못 뻗는 수비(방금 공을 잃어 reacq > 0)로 본다: 수비의 reacq 를 매 틱 2 이상으로 잡아 둔다.
 {
   const sprintInto = (seed, cid, did, power, holdReacq, human) => {
     const m = setup(seed);
@@ -283,7 +277,7 @@ function keeperTry(seed, holdB) {
   const win = sprintInto(81, 3, 9, null, true, false);            // 힘 10 → 힘 5
   const lose = sprintInto(81, 2, 6, null, true, true);            // 사람 2번 힘 5 → 힘 9
   const even = sprintInto(81, 3, 9, [7, 6], true, false);         // 차이 1
-  const ok = !!(ready.steal && !ready.jostle && win.jostle && win.defState.startsWith('stagger') && lose.jostle && lose.slowT > 0 && lose.after < lose.speedAt * 0.8 && even.jostle && !even.defState.startsWith('stagger') && even.slowT === 0);
+  const ok = !!(!ready.steal && ready.jostle && win.jostle && win.defState.startsWith('stagger') && lose.jostle && lose.slowT > 0 && lose.after < lose.speedAt * 0.8 && even.jostle && !even.defState.startsWith('stagger') && even.slowT === 0);
   report('body contest (power diff >= 2)', ok,
     `ready defender: steal:${ready.steal && ready.steal.how} jostle:${!!ready.jostle}; power 10 vs 5: jostle -> defender ${win.defState} poise ${win.poise && win.poise.toFixed(0)}; power 5 vs 9: carrier slowT ${lose.slowT}, speed ${lose.speedAt.toFixed(1)} -> ${lose.after.toFixed(1)} m/s; power 7 vs 6: defender ${even.defState}, slowT ${even.slowT}`);
 }

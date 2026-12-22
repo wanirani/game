@@ -159,8 +159,9 @@ void main() {
   vec3 v = normalize(cameraPosition - vW);
   float a = pow(1.0 - vV, 1.5) * pow(abs(dot(normalize(vN), v)), 1.5);
   a *= 1.0 - 0.85 * smoothstep(0.6, 0.95, abs(dot(normalize(vAx), v)));   // looking down the cone: fade, no white fan
+  // no colorspace_fragment: additive light drawn straight to the screen (low quality has no post pass) would be lifted
+  // to sRGB before the add and turn half the picture white. With the post pass that include is a no-op anyway.
   gl_FragColor = vec4(vCol * a, 1.0);
-  #include <colorspace_fragment>
 }`;
 
 /** createBeams(max) → { mesh, begin(), add(ax, ay, az, tx, ty, tz, radius, color, k), end() → count } */

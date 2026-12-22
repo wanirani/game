@@ -702,6 +702,7 @@
 .cr-hit { animation: cr-hit .28s both; }
 
 .cr-load-crest { width: 1.15em; height: 1.3em; margin-right: 0.35em; vertical-align: -0.25em; }     /* 로딩 화면의 팀 이름 앞 */
+.cr-vsbig-crest { width: calc(150 * var(--u)); height: calc(167 * var(--u)); filter: drop-shadow(0 var(--s4) 0 var(--kit-ink)); }     /* VS 화면의 큰 문장 */
 
 /* ── 낮은 화면 (폰 가로): 굴리지 않고 한 화면에 든다. 안내 띠가 있으면 533u, 터치는 573u ── */
 @media (max-height: 500px) {
@@ -784,6 +785,7 @@
   .cr-cal-i { padding: var(--s4); }
   /* 경기 전 · 뒤 */
   .cr-vs-side { padding: var(--s4) var(--s20); }
+  .cr-vsbig-crest { width: calc(120 * var(--u)); height: calc(133 * var(--u)); }
   .cr-vs-crest { width: calc(62 * var(--u)); height: calc(69 * var(--u)); }
   .cr-vs-name { font-size: var(--s28); }
   .cr-vs-line { font-size: var(--f17); }

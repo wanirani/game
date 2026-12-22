@@ -56,8 +56,8 @@ export const BALANCE_SHOT = {
     },
     // 터치 (ui/touch.js, 부록 B.5): B 를 누른 손가락이 swipePx 움직이면 위 = 칩슛, 옆 = 감아차기 (cmd.shotMod).
     // 공을 가졌을 때 A: lobHoldTicks 안에 떼면 짧은 패스, 그보다 길게 누르면 로빙(그때부터 누른 길이 = 거리), 위로 throughSwipePx 밀면 스루.
-    // 달리기 단추 자리는 BALANCE.touch.buttons 와 같은 단위(720 기준 px, 오른쪽 · 아래에서).
-    touch: { swipePx: 28, lobHoldTicks: 15, throughSwipePx: 36, sprintButton: { size: 62, right: 206, bottom: 8 } },
+    // 단추 자리와 크기는 ui/touch.js 의 PAD 에 있다.
+    touch: { swipePx: 28, lobHoldTicks: 15, throughSwipePx: 36 },
     // 게임패드 (core/input.js, standard 배치): 아날로그 방아쇠(LT · RT)는 triggerOn 넘게 당기면 누름
     pad: { triggerOn: 0.35 },
     viewToastTicks: 60, // 시점 바꾸기 단추(V · 패드 Back): 새 시점 이름을 이만큼 띄운다

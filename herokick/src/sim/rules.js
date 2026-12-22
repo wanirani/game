@@ -507,7 +507,7 @@ function tackleHint(match, p, hint) {
   const run = wantsBarge(p);
   const canSlide = !(match.core.pl[p.id].slideLock > 0);
   hint.tkBy = d <= (run ? R.barge : R.strike) || !canSlide ? (run ? 'barge' : 'strike') : 'slide';
-  hint.tk = d <= R[hint.tkBy] && (p.state === 'idle' || p.state === 'move') ? 2 : 1;
+  hint.tk = d <= R[hint.tkBy] && !c.inv && (p.state === 'idle' || p.state === 'move') ? 2 : 1;      // 일어난 직후의 무적은 눌러도 헛친다: '지금' 을 켜지 않는다
 }
 
 function hintFor(match, team, T, hint) {

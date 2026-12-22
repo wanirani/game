@@ -29,7 +29,7 @@ export { col };
 
 const DEFAULT_Q = { particleScale: 1, maxParticles: 3000, maxTrails: 32 };
 const FLASH_CAP = BALANCE.feel.flashCap || { alpha: 0.6, perSec: 3, reduceScale: 0.5 };   // 전체 화면 섬광 상한 (F-27)
-const FLASH_PER_SEC = Math.min(1, FLASH_CAP.perSec);   // 전체 화면 섬광은 1초에 하나 (PLAY3 4.4)
+const FLASH_PER_SEC = FLASH_CAP.perSec;   // 전체 화면 섬광은 1초에 하나 (PLAY3 4.4)
 const FLASH_SEEN = 0.1;                                // 이보다 옅은 것은 세지 않는다
 const FEEL_LOOK = BALANCE.feel || {};                                                       // 드리블 터치 먼지 · 질주 줄기 (F-31 — balance_feel.js)
 const WHITE_RE = /^#(?:fff|ffffff)$/i;

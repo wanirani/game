@@ -54,9 +54,9 @@ export const BALANCE_FEEL = {
   onoLifeSec: 0.37, // 의성어가 떠 있는 시간 (튀어나옴 6f + 머묾 16f)
   onoLift: { up: 2.4, back: 0.9 }, // 의성어 자리: 머리 위 높이(m) · 힘이 가는 쪽의 반대로 물리는 거리(m) — 선수와 공을 가리지 않게
   shakeRollDegPerPx: 0.05, // 흔들림 1 px 에 섞는 기울임(도)
-  flashCap: { alpha: 0.6, perSec: 3, reduceScale: 0.5 }, // 전체 화면 섬광 상한. reduceScale = '번쩍임 줄이기' 배율 (흰 전체 화면은 가장자리만)
+  flashCap: { alpha: 0.6, perSec: 1, reduceScale: 0.5 }, // 전체 화면 섬광 상한. reduceScale = '번쩍임 줄이기' 배율 (흰 전체 화면은 가장자리만)
   getupFlash: { alpha: 0.6, frames: 2, ring: 1.0, mashedRing: 1.3 }, // 기상: 몸 흰 깜빡 + 먼지 고리 (F-25)
-  perfectLook: { afterimages: 3, ring: 2.0, streaks: 12, rays: 8, bloom: 1.6, bloomSec: 0.2, strokeSec: 0.3, ink: 0.5 }, // 퍼펙트 슛의 그림 (F-03)
+  perfectLook: { afterimages: 3, ring: 2.0, streaks: 12, rays: 8, bloom: 1.6, bloomSec: 0.2 }, // 퍼펙트 슛의 그림 (F-03)
   // ── 큰 순간 (v2 — 선방 · 골대 · 골 연출 · 다시 보기 · 공중 마무리) ──
   // 골 연출 (F-11 · F-12): 정지 프레임은 보던 방향 그대로 공과 골문으로 당겨 끊는다 → 골망 카메라 → 넣은 선수 마무리 → 정면 축하.
   goalSeq: {

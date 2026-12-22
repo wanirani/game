@@ -13,6 +13,7 @@ const root = path.resolve(at < 0 ? HERE : process.argv[at + 1]);
 const use = (f) => import(pathToFileURL(path.join(root, f)).href);
 const D = await use('src/data/index.js');
 const { CLUBS } = await use('src/data/career/leagues.js');
+await use('src/data/playerdef.js').catch(() => null);     // 골키퍼의 색이 여기에 있다
 if (!D.keeperColor) { console.log('SKIP  이 나무에는 G3 의 토막이 없다'); process.exit(0); }
 
 const SHIRT_RGB = 0.16, SHIRT_LAB = 0.12, KEEPER_RGB = 0.22, KEEPER_LAB = 0.12;

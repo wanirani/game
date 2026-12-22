@@ -12,11 +12,13 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 220 · 어긋남 0`.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 225 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 225 · 어긋남 0` 이다.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
 7. **문을 연다.** M 의 메뉴 줄이 들어간 순간부터 사람이 도전 모드를 볼 수 있다. G6 · G7 이 통과하지 않으면 M-05(메뉴 줄)만 빼 두고 나머지를 넣는다. `?screen=career` 로는 열린다.
+
+8. **소품 목록을 새로 만든다.** 배포판을 만들기 전에 `node tools/manifest.mjs` 를 한 번 돌린다. `venue_*.glb` 와 `generic.glb` 가 새 파일이다.
 
 2026-12-22 에 PLAY3 앞의 소스를 복사한 나무에서 1–5 를 그대로 해 보았다. 값은 S-1 절과 '다시 재기' 에 있다.
 
@@ -386,10 +388,10 @@ export function heroSpecials(heroId) { return lookup(need().heroSp, 'hero', hero
 ```
 
 ```js 바꿈
-// 영웅 id 자리에 선수 정의도 온다 (playerdef.js. 공용 필살기 표도 거기서 건다)
+// 영웅 id 자리에 선수 정의도 온다 (playerdef.js. 공용 필살기 표와 골키퍼의 색도 거기서 건다)
 const isDef = (v) => v !== null && typeof v === 'object';
-let common = null;
-export function linkSpecials(fn) { common = fn; }
+let common = null, keeper = null;
+export function linkSpecials(fn, keeperFn) { common = fn; keeper = keeperFn; }
 
 export function getHero(id) { return isDef(id) ? id : lookup(need().heroes, 'hero', id); }
 
@@ -999,31 +1001,31 @@ import { heroLook, faceOf, idOf } from './portrait.js';
 
 ### S1-43 `src/ui/cutin_gauges.js` `_clashFace`
 
-왜: 격돌 막대의 두 얼굴과 이름.
-시험: 위와 같다.
+왜: 격돌 막대의 두 얼굴과 이름. 얼굴 그림의 열쇠는 id 로 만든다(정의는 객체다).
+시험: `generic_shots.mjs --only match` 의 격돌 얼굴.
 
 ```js 지금
     const key = p.heroId + '|' + (colors ? colors.primary + colors.secondary : '');
 ```
 
 ```js 바꿈
-    const who = this.ctx.data.whoOf(m, p);
-    const key = (p.heroId || who.id) + '|' + (colors ? colors.primary + colors.secondary : '');
+    const key = (p.heroId.id || p.heroId) + '|' + (colors ? colors.primary + colors.secondary : '');
 ```
 
-### S1-44 `src/ui/cutin_gauges.js` `_clashFace` 의 그리기
+### S1-44 `src/ui/cutin_gauges.js` `_clashFace` 의 첫 줄
 
-왜: 위와 같다. 이 줄은 PLAY3 가 `hud._portrait(p.heroId, team, 97, '')` 로 바꿨다가 되돌린 적이 있다. 다시 그 모양이면 두 곳의 `p.heroId` 만 `who` 로 바꾼다(그 모양도 넣어 보았고 두 얼굴이 나온다).
+왜: 위와 같다. 그 아래의 그리는 줄은 PLAY3 가 세 번 바꾸었다. 그래서 그 줄을 고치지 않고, 함수가 읽는 `p.heroId` 에 정의를 넣어 준다. 영웅이면 `whoOf` 가 같은 id 를 준다.
 시험: 위와 같다.
 
 ```js 지금
-    side.face.appendChild(portraitCanvas(this.ctx, p.heroId, 96, colors ? { colors } : null));
-    const hero = this._data('getHero', p.heroId);
+    const p = m.players[pid];
+    if (!p) return;
 ```
 
 ```js 바꿈
-    side.face.appendChild(portraitCanvas(this.ctx, who, 96, colors ? { colors } : null));
-    const hero = this._data('getHero', who);
+    const man = m.players[pid];
+    if (!man) return;
+    const p = { team: man.team, heroId: this.ctx.data.whoOf(m, man) };     // 일반 선수는 정의, 영웅은 id
 ```
 
 ### S1-45 `src/ui/notices.js` `_center`
@@ -1564,29 +1566,26 @@ rec: { ...p.rec, spWins: match.core.spWins[p.id] },
       if (!(ui.clubArt && side && ui.clubArt.crest(side.id, chip)) && K) chip.prepend(K.crest(ui.ctx, typeof side === 'string' ? side : null, info.colors, null));
 ```
 
-### U-04 `src/audio/sfx.js` `RECIPES` 의 `ui_switch` 뒤
+### U-04 `src/audio/index.js` `constructor` 의 `ui:sfx`
 
-왜: 지금은 있는 소리를 빌려 쓴다(펜은 `swing_light`, 도장은 `land_hard`, 종이는 `whiff`). 경기의 소리라 조금 거칠다. 전용 소리 다섯을 넣고 U-05 로 표를 바꾼다. 파일은 늘지 않는다.
-시험: `hooked_proof.mjs` 의 소리(다섯 모두 소리가 나고 꼭대기 값이 1 아래). 귀로는 아직 듣지 않았다.
+왜: 도전 모드의 소리 다섯(`ui_pen` · `ui_stamp` · `ui_paper` · `ui_levelup` · `ui_reveal`)을 처음 불릴 때 들인다. 타이틀까지의 길에 있는 `sfx.js` 에 넣으면 타이틀의 받기가 864 바이트 는다. 화면(ui)은 소리(audio)를 들여올 수 없어서(2.2절) 소리 쪽에서 들인다. 첫 소리는 파일을 받는 만큼 늦는다.
+시험: `hooked_proof.mjs` 의 소리.
 
 ```js 지금
-  ui_switch: (ac, out, t, k) => arp(ac, out, t, { notes: [1100, 1650], gap: 0.03, decay: 0.05, gain: 0.16, pitch: P(k) }),
+      this._offs.push(bus.on('ui:sfx', (ev) => { if (ev && ev.name) this.play(ev.name, { ui: true }); }));
 ```
 
 ```js 바꿈
-  ui_switch: (ac, out, t, k) => arp(ac, out, t, { notes: [1100, 1650], gap: 0.03, decay: 0.05, gain: 0.16, pitch: P(k) }),
-  // 도전 모드: 펜 획 · 도장 · 종이 · 레벨 · 등장
-  ui_pen: (ac, out, t, k) => noise(ac, out, t, { filter: 'bandpass', f0: 3200, f1: 2400, q: 2.5, attack: 0.02, hold: 0.05, decay: 0.09, gain: 0.12, pitch: P(k) }),
-  ui_stamp: (ac, out, t, k) => Math.max(tone(ac, out, t, { f0: 130, f1: 55, decay: 0.16, gain: 0.55, pitch: P(k) }), noise(ac, out, t, { filter: 'lowpass', f0: 900, attack: 0.001, decay: 0.07, gain: 0.4, pitch: P(k) })),
-  ui_paper: (ac, out, t, k) => noise(ac, out, t, { filter: 'highpass', f0: 2200, f1: 4200, attack: 0.05, hold: 0.04, decay: 0.16, gain: 0.16, pitch: P(k) }),
-  ui_levelup: (ac, out, t, k) => arp(ac, out, t, { notes: [784, 988, 1175, 1568], gap: 0.06, decay: 0.3, gain: 0.2, pitch: P(k) }),
-  ui_reveal: (ac, out, t, k) => arp(ac, out, t, { notes: [587, 880], gap: 0.05, decay: 0.16, gain: 0.18, pitch: P(k) }),
+      this._offs.push(bus.on('ui:sfx', (ev) => {
+        const go = () => this.play(ev.name, { ui: true });
+        if (ev && ev.name) { if (RECIPES[ev.name]) go(); else import('./sfx_career.js').then(go, () => {}); }
+      }));
 ```
 
 ### U-05 `src/ui/kitx.js` `CUES`
 
-왜: U-04 의 소리를 쓴다. U-04 와 함께 넣는다.
-시험: 위와 같다.
+왜: 지금은 있는 소리를 빌려 쓴다(펜은 `swing_light`, 도장은 `land_hard`, 종이는 `whiff`). 경기의 소리라 조금 거칠다. 전용 소리 다섯은 새 파일 `src/audio/sfx_career.js` 에 있다. U-04 와 함께 넣는다.
+시험: `hooked_proof.mjs` 의 소리(다섯 모두 소리가 나고 꼭대기 값이 1 아래). 귀로는 아직 듣지 않았다.
 
 ```js 지금
   tick: 'count_tick', total: 'count_zero', level: 'ki_full', reveal: 'summon_appear', pen: 'swing_light', stamp: 'land_hard', paper: 'whiff',
@@ -2170,7 +2169,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 
 ### 넣은 뒤에 보는 것 (G)
 
-`hookup_check.mjs --apply` 의 수는 G 까지 118, G2 까지 139, G3 까지 211, G4 까지 **217** 이다. 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
+`hookup_check.mjs --apply` 의 수는 지금 모두 **225** 이다(G5 까지. 아래 표들의 118 · 139 · 211 · 217 은 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
 `generic_shots.mjs` 는 이제 열 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
 
 | 무엇 | 명령 | 사본에서 잰 값 |
@@ -2211,15 +2210,12 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 어떻게 보이나:
 
 - **V0 학교 운동장** (0–30명): 모래 섞인 맨땅, 삐뚤고 군데군데 지워진 석회 줄, 파이프 골대, 반쯤 묻은 타이어. 말한 수만큼만 사람이 선다. 둘셋씩 모여 서거나 긴 의자와 바닥에 앉는다. 가방, 자전거, 물통을 얹은 접이식 탁자, 손 글씨 현수막, 조회대, 철봉, 학교 건물.
-- **V1 동네 공설 운동장** (10–400명): 고운 흙, 둘레 풀밭과 난간. 먼 쪽에만 네 줄짜리 낮은 관중석(100명부터 넷, 그 밑은 둘). 가게 광고판 둘, 점수와 시계가 따라가는 기둥 전광판, 천막.
+- **V1 지역 구장** (80–300명): 고운 흙, 둘레 풀밭과 난간. 먼 쪽에만 네 줄짜리 낮은 관중석(100명부터 넷, 그 밑은 둘). 가게 광고판 둘, 점수와 시계가 따라가는 기둥 전광판, 천막.
 - 둘 다 없는 것: 펜스의 LED 띠, 큰 화면, 불꽃 · 꽃가루 · 섬광 · 빛줄기, 장터 소품과 북. 늘 낮이다.
 
 V2 – V7 을 더하는 법: `venues.js` 의 `VENUES` 에 줄을 더한다. 줄의 칸은 그 파일 머리에 모두 적혀 있다. 줄이 없는 단계는 `resolveVenue` 가 null 을 돌려줘 지금의 흙 구장이 그대로 나온다. 새 소품은 `props_venue.py` 에 함수로 더한다. `show.director` 를 켜면 지금의 LED 띠 · 큰 화면 · 불꽃이 돌아오므로 V4 부터 그것을 쓰면 된다. 밤 경기는 G2-13 이 막고 있다. 조명 기둥이 밝히는 단계가 생기면 그 줄에서 연다.
 
-정할 것 (리드):
-
-1. **V1 의 관중 수.** `career_balance.js` 의 T1 은 `crowd: [10, 100]` 이라서 지금 규칙으로는 100명을 넘지 않는다. 100–400명 그림을 경기에서 보려면 `[100, 400]` 으로 바꿔야 한다. 이 토막에는 넣지 않았다.
-2. **V1 의 생김새.** 11.1 의 표는 V1 을 인조잔디 공원, 낮은 관중석을 V2 로 적었다. 만든 V1 은 작업 지시를 따라 낮은 관중석 · 광고판 둘 · 기둥 전광판을 가진 흙 구장이다. 표를 고치거나 V2 줄에서 나눠 쓴다.
+정한 것 (리드): 권역 리그의 구경꾼은 80–300명이다(`career_balance.js` 에 넣었다). 11.1 의 표는 만든 V1 대로 고쳤다. V2 는 아직 만들지 않는다. 아래 표의 150명 · 400명은 그 결정 앞에 잰 값이고, 새로 잰 값은 G5 에 있다.
 
 넣은 뒤 할 일: 배포판은 소품 목록을 `assets/manifest.json` 에서 읽는다. `node tools/manifest.mjs` 를 한 번 돌린다. 개발 서버는 그때그때 만든다.
 
@@ -2481,6 +2477,7 @@ night, assets: this.ctx.assets, text: this._text, mood, venue }));
     const at = pitch && sound ? sound : null;     // 도전 모드의 구장 { n, loud, bed, beat }
     this.level = at ? at.loud : 1;
     this.few = at && at.n < at.bed ? at.n : 0;
+    this.hands = at && at.hands;
     if (at) { this.flavor.crowd *= at.loud; if (!at.beat) this.flavor.beat = null; }
     this.ambience(pitch ? pitch.ambience : null);
     if (at && this._bed) this._setBed(false);     // 바닥의 처음 크기는 지을 때 정해진다
@@ -2489,7 +2486,7 @@ night, assets: this.ctx.assets, text: this._text, mood, venue }));
 
 ### G2-17 `src/audio/crowd.js` `react`
 
-왜: 구경꾼이 마흔 명이 안 되면 사람마다 자기 박자로 치는 박수를 낸다.
+왜: 구경꾼이 마흔 명이 안 되면 사람마다 자기 박자로 치는 박수를 낸다. 박수는 새 파일 `src/audio/crowd_few.js` 에 있고 G2-19 가 구경꾼 수와 함께 넘긴다.
 시험: `venue_check.mjs --sound`.
 
 ```js 지금
@@ -2500,35 +2497,21 @@ night, assets: this.ctx.assets, text: this._text, mood, venue }));
 ```js 바꿈
     if (!this.crowdOn) return this._alt(kind, level);
     const now = this.ac.currentTime;
-    if (this.few) this._hands(now, kind);
+    if (this.few && this.hands) this.hands(this.ac, this.out, now, kind, this.few);
 ```
 
 ### G2-18 `src/audio/crowd.js` `_clap`
 
-왜: G2-17 이 부르는 것. 막판의 박자 박수도 사람 수만큼만 크다.
+왜: 막판의 박자 박수도 사람 수만큼만 크다.
 시험: `venue_check.mjs --sound`.
 
 ```js 지금
   _clap(t, v) {
-    for (let i = 0; i < 4; i++) {
 ```
 
 ```js 바꿈
-  /** 몇 사람의 박수 (도전 모드): 많아야 여덟 사람, 한 사람이 1초쯤 */
-  _hands(now, kind) {
-    const k = { goal: 1, final: 1, superSave: 0.9, save: 0.6, catch: 0.5, parry: 0.7, block: 0.35 }[kind];
-    if (!k) return;
-    const who = Math.min(8, Math.ceil(this.few * 0.5 * k)), beats = kind === 'goal' || kind === 'final' ? 6 : 4;
-    const r = () => (this._seq = ((this._seq || 1) * 16807) % 2147483647) / 2147483647;     // 정해진 수열 (Math.random 을 쓰지 않는다)
-    for (let i = 0; i < who; i++) {
-      const gap = 0.19 + r() * 0.07, t0 = now + 0.12 + r() * 0.35;
-      for (let b = 0; b < beats; b++) noise(this.ac, this.out, t0 + b * gap, { filter: 'bandpass', f0: 1050 + i * 130, q: 1.1, attack: 0.002, decay: 0.06, gain: 0.075 * k, offset: r() });
-    }
-  }
-
   _clap(t, v) {
     if (this.level !== 1) v *= Math.min(1, this.level * 1.6);
-    for (let i = 0; i < 4; i++) {
 ```
 
 ### G2-19 `src/audio/index.js` `load`
@@ -2543,7 +2526,7 @@ night, assets: this.ctx.assets, text: this._text, mood, venue }));
 
 ```js 바꿈
     await loadMatchAudio();
-    this._want.sound = info && info.context && info.context.venue ? (await import('../data/career/venues.js')).soundOf(info.context) : null;
+    this._want.sound = info && info.context && info.context.venue ? (await import('./crowd_few.js')).soundFor(info.context) : null;
     const assets = this.ctx.assets;
 ```
 
@@ -2579,7 +2562,7 @@ night, assets: this.ctx.assets, text: this._text, mood, venue }));
 
 ## G3. 검수에서 나온 것 고치기 (GR-01 – GR-11)
 
-담당: generic-fix. G 와 G2 다음에 넣는다. G-03 · G-06 · G-08 · G-09 의 '바꿈' 도 함께 고쳤으니 그 위에서 맞는다. 토막 72개.
+담당: generic-fix. G 와 G2 다음에 넣는다. G-03 · G-06 · G-08 · G-09 의 '바꿈' 도 함께 고쳤으니 그 위에서 맞는다. 토막 73개.
 
 | 검수 | 무엇이 바뀌나 | 토막 |
 |---|---|---|
@@ -2660,8 +2643,6 @@ const KIT_DARK = '#20242C';
 ```js 바꿈
 const KIT_DARK = '#20242C';
 const CLUB_MIN_DIST = 0.21;             // 일반 구단끼리의 윗옷. 영웅 팀이 낀 경기는 위의 0.16 그대로다
-const KEEPER_MIN_DIST = 0.22;           // 일반 골키퍼의 옷: 두 필드 윗옷 · 상대 골키퍼와 이만큼은 멀다
-const KEEPER_COLORS = ['#B4DC3A', '#8E56CC', '#E8488A', '#12B5C4', '#20242C'];
 ```
 
 ### G3-06 `src/data/index.js` `resolveKits`
@@ -2706,13 +2687,32 @@ export function resolveKits(home, away) {
 }
 const isClub = (t) => !!t.slots && t.slots.some((s) => s.def && s.def.club);
 
+/** 일반 골키퍼의 옷 (playerdef.js 의 keeperColor. 일반 선수가 있는 경기에는 늘 들어와 있다) */
+export function keeperColor(clubId, avoid, trims) { return keeper ? keeper(clubId, avoid, trims) : null; }
+```
+
+### G3-73 `src/data/playerdef.js` `linkSpecials` 의 자리
+
+왜: 골키퍼의 색을 고르는 일은 일반 선수가 있는 경기에만 필요하다. `index.js` 는 타이틀까지의 길에 있으므로 여기에 두고 걸어 준다.
+시험: `node tools/career/kit_check.mjs`.
+
+```js 지금
+if (typeof DATA.linkSpecials === 'function') DATA.linkSpecials(commonSpecial);
+```
+
+```js 바꿈
+if (typeof DATA.linkSpecials === 'function') DATA.linkSpecials(commonSpecial, keeperColor);
+
+const KEEPER_MIN_DIST = 0.22;           // 일반 골키퍼의 옷: 두 필드 윗옷 · 상대 골키퍼와 이만큼은 멀다
+const KEEPER_COLORS = ['#B4DC3A', '#8E56CC', '#E8488A', '#12B5C4', '#20242C'];
+
 /** 일반 골키퍼의 옷: avoid 의 색 모두와 먼 첫 색. 될 수 있으면 두 팀의 둘째 색(trims)과도 멀다. 구단마다 고르기 시작하는 자리가 달라서 제 색이 있다 */
 export function keeperColor(clubId, avoid, trims = []) {
   const n = KEEPER_COLORS.length;
   let at = 0;
   for (const ch of String(clubId)) at = (at * 7 + ch.charCodeAt(0)) % n;
   const list = KEEPER_COLORS.map((_, i) => KEEPER_COLORS[(at + i) % n]);
-  const gap = (c, from = avoid) => Math.min(9, ...from.filter(Boolean).map((o) => kitDistance(c, o)));
+  const gap = (c, from = avoid) => Math.min(9, ...from.filter(Boolean).map((o) => DATA.kitDistance(c, o)));
   const far = list.filter((c) => gap(c) >= KEEPER_MIN_DIST);
   return far.find((c) => gap(c, trims) >= 0.16) || far[0] || list.reduce((x, y) => (gap(y) > gap(x) ? y : x));
 }
@@ -3711,48 +3711,29 @@ import { standings,
 
 ## G4. 몸의 마지막 손질 (GR-12 – GR-14)
 
-담당: finish-body. G3 다음에 넣는다. 토막 6개다. 다섯은 `src/gfx/chars/outline.js`, 하나는 `actor.js` 다. 영웅의 재질은 `userData.matte` 가 없으므로 셰이더 글과 거칠기가 그대로다.
+담당: finish-body. G3 다음에 넣는다. 토막 5개다. 넷은 `src/gfx/chars/outline.js`, 하나는 `actor.js` 다. 무광 천의 셰이더 글(`matteFrag`)은 `generic.js` 에 있어서 타이틀까지의 받기에 들지 않는다. 영웅의 재질은 `userData.matte` 가 없으므로 셰이더 글과 거칠기가 그대로다.
 
 | 검수 | 무엇이 바뀌나 | 어디 |
 |---|---|---|
-| GR-12 | 한낮에 밝은 천이 타지 않는다. 달리는 선수의 뒷다리 양말이 앞다리와 같은 색이고, 흰 옷 둘레의 빛무리가 없다 | 아래 토막 5개, `generic.js`(`matte`), `generic_paint.js` `cloth` |
+| GR-12 | 한낮에 밝은 천이 타지 않는다. 달리는 선수의 뒷다리 양말이 앞다리와 같은 색이고, 흰 옷 둘레의 빛무리가 없다 | 아래 토막 4개, `generic.js`(`matteFrag`), `generic_paint.js` `cloth` |
 | GR-13 | 겨드랑이의 검은 쐐기와 옅은 조각이 없다 | `generic_player_mesh.py` `HOLE_LINE` · `FOLD_TURN` · `armhole_pt`, `generic_paint.js` 의 솔기 그늘 |
 | GR-14 | 무릎의 띠가 없다. 앞에만 부드럽게 붉고 무릎뼈가 보인다 | `generic_paint.js` 의 `leg` |
 | 턱과 목, 묶은 머리, 굽힌 무릎 | 턱선이 귀 쪽으로 올라가고 목의 그늘과 이어진다. 뒤에서 머리끈이 보인다. 굽힌 무릎의 조각이 머리카락 굵기의 접힌 선으로 줄었다 | `generic_player_mesh.py` `LINE` · `JAW_LIFT` · `leg_mesh`, `generic_player_hair.py` `h_pony` |
 
 까닭(GR-12): 검수 때의 테두리 빛은 `pow(1 - |N·V|, 3)` 로 흰빛을 그대로 더했다. 뒤로 접힌 정강이는 온 면이 카메라에서 돌아서 있어서 온 면이 테두리가 되었다. 그 뒤에 PLAY3 가 `outline.js` 를 고쳐서 테두리 빛이 위를 보는 모서리에만 얹히고 옷의 색이 60% 섞인다. 그래서 색 있는 양말은 이 토막이 없어도 제 색이다. 이 토막은 남은 것을 맡는다. 흰 천이 해를 받아 빛번짐의 문턱(1.0)을 넘는 것과, 검은 천의 모서리에 뜨는 잿빛이다.
 
-### G4-01 `src/gfx/chars/outline.js` `FRAG_DECL` 의 위
+### G4-02 `src/gfx/chars/outline.js` `makeCharMaterial`
 
-왜: 무광 천의 셰이더다. 테두리 빛에 남은 흰빛 40% 도 천의 색으로 바꾸고, 밝기 0.6 위는 0.94 까지 부드럽게 눌러 빛번짐이 생기지 않는다. `FRAG_OUT` 의 `outgoingLight = mix(outgoingLight, uFlashColor` 앞에 끼우므로 그 글이 바뀌면 이 토막도 옮겨야 한다(글이 없으면 조용히 영웅과 같은 셰이더가 된다). 무적 깜박임(`setInvBlink`, 테두리 빛 네 배)은 검은 옷에서도 보여야 하므로 그때는 둘 다 풀린다(`hkCalm`).
+왜: `generic.js` 가 재질에 붙인 `userData.matte` 를 읽는다. 무광 천의 셰이더 글을 만드는 함수다(`matteFrag`): 테두리 빛에 남은 흰빛 40% 도 천의 색으로 바꾸고, 밝기 0.6 위는 0.94 까지 부드럽게 눌러 빛번짐이 생기지 않는다. `FRAG_OUT` 의 `outgoingLight = mix(outgoingLight, uFlashColor` 앞에 끼우므로 그 글이 바뀌면 `matteFrag` 도 고쳐야 한다(글이 없으면 조용히 영웅과 같은 셰이더가 된다). 무적 깜박임(`setInvBlink`, 테두리 빛 네 배)은 검은 옷에서도 보여야 하므로 그때는 둘 다 풀린다(`hkCalm`).
 시험: `generic_shots.mjs --only match` 의 그림(새벽회의 흰 옷), 무적 깜박임을 검은 바지에서 본 그림, 영웅 경기의 화면이 넣기 전과 같음.
 
 ```js 지금
-const FRAG_DECL = `uniform float uRim;
-```
-
-```js 바꿈
-/** 무광 천 (일반 선수의 몸): 테두리 빛은 천의 색이고, 밝은 천은 빛번짐의 문턱(1.0) 아래에서 부드럽게 멈춘다. 무적 깜박임처럼 테두리 빛이 셀 때는 둘 다 푼다 */
-const FRAG_MATTE = FRAG_OUT.replace('outgoingLight = mix(outgoingLight, uFlashColor', `float hkCalm = 1.0 - smoothstep(0.25, 0.6, uRim);
-    outgoingLight -= uRimColor * 0.4 * (1.0 - diffuseColor.rgb) * hkRim * uRim * hkCalm;
-    float hkLit = dot(outgoingLight, hkW);
-    if (hkLit > 0.6) outgoingLight *= mix(1.0, (0.6 + 0.34 * (1.0 - exp((0.6 - hkLit) / 0.34))) / hkLit, hkCalm);
-    outgoingLight = mix(outgoingLight, uFlashColor`);
-const FRAG_DECL = `uniform float uRim;
-```
-
-### G4-02 `src/gfx/chars/outline.js` `makeCharMaterial`
-
-왜: `generic.js` 가 재질에 붙인 `userData.matte` 를 읽는다.
-시험: 위와 같다.
-
-```js 지금
 export function makeCharMaterial(src, uniforms) {
 ```
 
 ```js 바꿈
 export function makeCharMaterial(src, uniforms) {
-  const matte = !!(src && src.userData && src.userData.matte);
+  const matte = (src && src.userData && src.userData.matte) || null;
 ```
 
 ### G4-03 `src/gfx/chars/outline.js` `makeCharMaterial` 의 거칠기
@@ -3778,7 +3759,7 @@ export function makeCharMaterial(src, uniforms) {
 ```
 
 ```js 바꿈
-      .replace('#include <opaque_fragment>', matte ? FRAG_MATTE : FRAG_OUT);
+      .replace('#include <opaque_fragment>', matte ? matte(FRAG_OUT) : FRAG_OUT);
 ```
 
 ### G4-05 `src/gfx/chars/outline.js` `makeCharMaterial` 의 열쇠
@@ -3836,6 +3817,19 @@ export function makeCharMaterial(src, uniforms) {
 
 ## G5. 구장과 흐름의 마무리 (GR-15 – GR-20)
 
+담당: finish-venue. G4 다음에 넣는다. 토막 8개다. G5-07 은 G3-10 이 만든 함수를 고치므로 G3 보다 뒤여야 한다.
+
+| 검수 | 무엇이 바뀌나 | 어디 |
+|---|---|---|
+| GR-15 | 구장이 있는 경기의 골 장면은 관중석 · 학교 · 나무가 뒤에 오는 쪽에서 잡는다. 넣은 선수는 제자리에서 축하하고, 가까운 동료 둘이 옆 뒤에서 달려오고, 앞을 가리던 사람은 뒤로 물러난다. 두 구장의 카메라 쪽과 두 끝에 낮은 울타리 · 나무 · 마을을 더했다 | 새 파일 `src/gfx/stage/venuecam.js`, `venues.js`, `venue_hedge.glb`, G5-01 – G5-03 |
+| GR-16 | 권역 리그의 구경꾼은 80–300명이다. 순위가 높을수록 늘고, 맞수전과 마지막 라운드에 더 온다. 동네는 0–30명 그대로다 | `career_balance.js`, `season.js` `crowdAt` |
+| GR-17 | PLAY3 가 `hud.js` 에서 영웅의 초상 그림을 직접 받는다. 도전 모드의 `hud.js` 토막은 그 위에 그대로 들어가고, 일반 선수의 칸은 3D 얼굴이다 | 고친 것 없음 |
+| GR-18 | 로딩 · VS · 경기 앞 화면이 '상계동 학교 운동장', '노원 지역 구장' 이라고 적는다 | `venues.js` `venueName`, `match.js`, `career_prematch.js`, G5-04 · G5-05 |
+| GR-19 | VS 화면의 큰 문장이 구단의 문장이다 | `career_art.js` `crest`, `career.css`, G5-06 · G5-07 |
+| GR-20 | 다시 돌려도 모두 '이미 들어감' 이고, 다 들어간 나무에는 다시 넣지 않는다 | `hookup_check.mjs` |
+
+타이틀까지의 받기를 줄이려고 앞 절의 토막 넷이 하던 일을 늦게 받는 파일로 옮겼다. 도전 모드의 소리 다섯(U-04 → `src/audio/sfx_career.js`), 몇 사람의 박수(G2-18 → `src/audio/crowd_few.js`), 골키퍼의 색(G3-07 → `playerdef.js`, G3-73), 무광 천의 셰이더 글(G4-01 → `generic.js` 의 `matteFrag`, G4-01 은 없어졌다)이다. 격돌 막대(S1-43 · S1-44)는 PLAY3 가 자주 바꾸는 줄을 건드리지 않게 다시 썼다.
+
 ### G5-01 `src/gfx/stage/arena.js` 돌려주는 값의 `goalCam`
 
 왜: 구장의 골 장면(카메라의 쪽과 사람들의 자리)을 카메라와 다시 보기가 읽는다. 영웅 경기의 경기장은 `dress` 가 null 이라 null 이고, 아래의 두 토막이 지금 길로 간다.
@@ -3882,6 +3876,73 @@ export function makeCharMaterial(src, uniforms) {
       const arena = this.ctx.stage && this.ctx.stage.active, gc = arena && arena.goalCam;   // 도전 모드 구장의 골 장면 (stage/venuecam.js)
       return (gc && gc.view(match, frame, pt)) || this._celebrate(match, frame, pt);
     }
+```
+
+### G5-04 `src/ui/screens/loading.js` `build` 의 경기장 이름
+
+왜: 도전 모드의 경기는 `dirt` 규칙으로 돌지만 구장은 학교 운동장이나 지역 구장이다. 로딩 화면이 '장터 흙마당' 이라고 알리면 틀린 말이 된다(GR-18). 이름은 `career/match.js` 의 `kickoff` 가 `context.venue.name` 에 적는다(글은 `venues.js` 의 `name`). 줄이 없는 단계와 영웅 경기는 지금처럼 경기장 표의 이름이다.
+시험: `hooked_proof.mjs` 의 로딩, 로딩 그림.
+
+```js 지금
+    try { pitch = cleanText(data.getPitch(cfg.pitch).name); } catch { pitch = ''; }
+```
+
+```js 바꿈
+    const ground = params.intent.context && params.intent.context.venue;     // 도전 모드의 구장 이름
+    try { pitch = (ground && ground.name) || cleanText(data.getPitch(cfg.pitch).name); } catch { pitch = ''; }
+```
+
+### G5-05 `src/ui/screens/bodies.js` `vsScreen` 의 경기장 이름
+
+왜: 위와 같다. 지금 도전 모드는 VS 화면을 거치지 않지만, 거치게 되면 같은 이름이 나와야 한다.
+시험: `generic_shots.mjs --only vs`.
+
+```js 지금
+  try { pitchName = clean(data.getPitch(cfg.pitch).name); } catch { pitchName = String(cfg.pitch); }
+```
+
+```js 바꿈
+  const ground = params.intent && params.intent.context && params.intent.context.venue;     // 도전 모드의 구장 이름
+  try { pitchName = (ground && ground.name) || clean(data.getPitch(cfg.pitch).name); } catch { pitchName = String(cfg.pitch); }
+```
+
+### G5-06 `src/ui/screens/bodies.js` `teamPanel` 의 문장
+
+왜: VS 화면이 구단의 자리에 팀 색의 둥근 판을 그렸다(GR-19). 로딩 화면처럼 `ui.clubArt` 가 구단 문장을 그린다. 구단이 아니면(나라, 드림팀) 지금 그대로다.
+시험: `generic_shots.mjs --only vs`.
+
+```js 지금
+  K.crest(ui.ctx, id, info.colors, idBox, true);
+```
+
+```js 바꿈
+  if (!(ui.clubArt && info.club && ui.clubArt.crest(info.club, idBox, 'cr-vsbig-crest'))) K.crest(ui.ctx, id, info.colors, idBox, true);
+```
+
+### G5-07 `src/ui/screens/vs.js` `sidesOf`
+
+왜: 위의 `info.club`. 구단의 id 를 화면에 넘긴다. G3-10 이 만든 함수를 고치므로 G3 뒤에 넣는다.
+시험: 위와 같다.
+
+```js 지금
+  const two = [cfg.home, cfg.away].map((s) => sideOf(data, s));
+```
+
+```js 바꿈
+  const two = [cfg.home, cfg.away].map((s) => ({ ...sideOf(data, s), club: s && typeof s === 'object' ? s.id : null }));
+```
+
+### G5-08 `tools/check.mjs` `MARGIN_CODE`
+
+왜: 리드의 결정이다. 도전 모드를 이은 뒤에는 타이틀까지의 받기 예산에서 50 KB 를 비워 둔다(전에는 60 KB).
+시험: `node tools/check.mjs` 의 `size` 줄.
+
+```js 지금
+const MARGIN_CODE = 60 * KB;
+```
+
+```js 바꿈
+const MARGIN_CODE = 50 * KB;
 ```
 
 <!-- generic-ground 끝 -->

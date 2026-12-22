@@ -67,6 +67,7 @@ export class Gauges {
     this.measure = view.measure;
     this.scr = { x: 0, y: 0 };
     this.clashSlot = { i: 0, key: '', blocked: 0 };
+    this.clashFit = null;
     this.clock = 0;
     this.mashSeen = [0, 0];
     this.pulse = [0, 0];
@@ -178,7 +179,9 @@ export class Gauges {
     if (side.faceKey === key) return;
     side.faceKey = key;
     side.face.textContent = '';
-    side.face.appendChild(portraitCanvas(this.ctx, p.heroId, 96, colors ? { colors } : null));
+    // 초상이 있는 영웅은 HUD 와 같은 얼굴 그림, 없으면 이름 글자 칸
+    const hud = this.ui && this.ui.hud, team = colors ? { colors } : null;
+    side.face.appendChild(hud && hud._portrait ? hud._portrait(p.heroId, team, 97, '') : portraitCanvas(this.ctx, p.heroId, 96, team));
     const hero = this._data('getHero', p.heroId);
     setText(side.name, cleanText(hero ? hero.name : ''));
   }
@@ -192,7 +195,8 @@ export class Gauges {
     const top = cy - (label ? LAYOUT.clashLabelU : LAYOUT.clashHalfU) * u - LAYOUT.clashMarginU * u;
     const bot = cy + (LAYOUT.clashHalfU + LAYOUT.clashMarginU) * u;
     const half = (this.clash.offsetWidth || 760 * u) / 2 + LAYOUT.clashMarginU * u;
-    for (const q of pts) if (q.y >= top && q.y <= bot && Math.abs(q.x - w / 2) <= half) return true;
+    const cx = i === 0 && this.clashFit ? this.clashFit.x : w / 2;
+    for (const q of pts) if (q.y >= top && q.y <= bot && Math.abs(q.x - cx) <= half) return true;
     return false;
   }
 
@@ -202,7 +206,7 @@ export class Gauges {
     const S = this.clashSlot;
     const key = c.shooter + ':' + c.gk + ':' + c.shotId;
     const fresh = S.key !== key;
-    if (fresh) { S.key = key; S.blocked = 0; this.measure(); }
+    if (fresh) { S.key = key; S.blocked = 0; this.measure(); this.clashFit = this._clashFit(); }
     const pts = [];
     const add = (x, y, z) => { const q = this._toScreen(x, y, z); if (q && q.on) pts.push({ x: q.x, y: q.y }); };
     if (gk) { add(gk.x, 0, gk.z); add(gk.x, 1.9, gk.z); }
@@ -210,7 +214,8 @@ export class Gauges {
     if (sh) { add(sh.x, 0, sh.z); add(sh.x, 1.8, sh.z); }
     const label = c.stage === 'struggle';
     if (fresh) {
-      S.i = this._clashBlocks(0, pts, label) && !this._clashBlocks(1, pts, label) ? 1 : 0;
+      const first = this.clashFit ? 1 : 0;                 // 터치는 위부터: 아래에는 두드릴 단추와 손이 있다
+      S.i = this._clashBlocks(first, pts, label) && !this._clashBlocks(1 - first, pts, label) ? 1 - first : first;
     } else {
       const other = 1 - S.i;
       if (this._clashBlocks(S.i, pts, label) && !this._clashBlocks(other, pts, label)) S.blocked += dt;
@@ -221,7 +226,22 @@ export class Gauges {
     if (fresh || this.clash.dataset.slot !== want) {
       this.clash.dataset.slot = want;
       setStyle(this.clash, 'top', `${(LAYOUT.clashBarTops[S.i] * 100).toFixed(1)}%`);
+      const F = S.i === 0 ? this.clashFit : null;
+      setStyle(this.clash, 'left', F ? `${F.x.toFixed(1)}px` : '50%');
+      setStyle(this.clash, 'width', F ? `${F.w.toFixed(1)}px` : '');
     }
+  }
+
+  /** 터치: 단추들이 아래 막대의 오른쪽 이름을 덮는다. 막대를 화면 왼쪽 끝과 단추 사이에 맞춘다 → { x 가운데, w 폭 } | null */
+  _clashFit() {
+    const T = this.ui && this.ui.touch;
+    if (!T || !T.visible || !T.info) return null;
+    const u = this.vp.h / 720;
+    if (!(this.vp.w > 0)) return null;
+    let left = this.vp.w;
+    for (const b of Object.values(T.info().buttons)) if (b.r > 0) left = Math.min(left, b.x - b.r);
+    const x0 = 14 * u, x1 = left - 12 * u, w = Math.min(980 * u, x1 - x0);
+    return { x: Math.min(this.vp.w / 2, x1 - w / 2), w };
   }
 
   _clash(m, dt) {

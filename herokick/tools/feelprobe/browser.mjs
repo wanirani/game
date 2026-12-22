@@ -40,7 +40,7 @@ function caseDefs(L) {
   for (const [n, hold] of Object.entries(HOLD)) {
     C[n] = { setup: shotSetup, script: [{ t: 3, down: ['B'] }, { t: 3 + hold, up: ['B'] }], T: hold + 50, key: 'B', contact: { type: 'kick', kinds: ['shot'] }, charge: true };
   }
-  C.header_shot = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 6, 0, R90] }), { type: 'ball', x: GL - 12, y: 2.0, z: 0, vx: 12, vy: 4.2, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['header'] } };
+  C.header_shot = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 6, 0, R90] }), { type: 'ball', x: GL - 12, y: 2.0, z: 0, vx: 12, vy: 4.2, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['header'] }, until: 'goal' };   // 6 m 헤딩은 골이 된다: 골의 흔들림이 섞이지 않게 골 사건 앞까지만 잰다
   C.volley = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 7, 0, R90] }), { type: 'ball', x: GL - 13, y: 1.4, z: 0, vx: 12, vy: 3.4, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['volley'] } };
   C.overhead = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 7, 0, -R90] }), { type: 'ball', x: GL - 13, y: 1.8, z: 0, vx: 12, vy: 3.6, vz: 0 }], script: [{ t: 8, down: ['B'] }, { t: 12, up: ['B'] }], T: 70, pre: 1, key: 'B', contact: { type: 'shot', kinds: ['overhead'] } };
   C.clear = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [-L + 8, 2, -R90] }), { type: 'give', player: h }], script: [{ t: 3, down: ['B'] }, { t: 20, up: ['B'] }], T: 60, key: 'B', contact: { type: 'kick', kinds: ['clear'] } };
@@ -49,7 +49,7 @@ function caseDefs(L) {
   C.barge = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [-6, 0, R90], 7: [1, 0, -R90] }), { type: 'give', player: 7 }], script: [{ t: 0, down: ['R', 'SPRINT'] }, { t: 22, down: ['A'] }, { t: 25, up: ['A'] }, { t: 40, up: ['R', 'SPRINT'] }], T: 80, key: 'A', keyAt: 22, contact: { type: 'hit', sources: ['barge'] } };
   C.combo3 = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [0, 0, R90], 7: [1.0, 0, -R90] }), { type: 'ball', x: 0, y: 0.11, z: 8 }], script: [{ t: 2, down: ['A'] }, { t: 4, up: ['A'] }, { t: 11, down: ['A'] }, { t: 13, up: ['A'] }, { t: 21, down: ['A'] }, { t: 23, up: ['A'] }], T: 110, key: 'A', contact: { type: 'hit', sources: ['strike'] }, recipeContact: { type: 'hit', sources: ['strike'], nth: 3 } };
   C.gk_catch = { setup: () => [...place({ 1: [-14, -6, R90], 2: [-14, 2, R90], 3: [-14, 6, R90], 4: [-5, 6, R90], 7: [-L + 11, 1, -R90], 5: [L - 1, 0, -R90], 0: [-L + 1.5, 0, R90] }), { type: 'shot', player: 7, charge: 0.55 }], script: [], T: 70, pre: 1, contact: { type: 'catch' }, npc: true };
-  C.gk_parry = { setup: () => [...place({ 1: [-14, -6, R90], 2: [-14, 2, R90], 3: [-14, 6, R90], 4: [-5, 6, R90], 7: [-L + 10, -2, -R90], 5: [L - 1, 0, -R90], 0: [-L + 1.5, 0, R90] }), { type: 'shot', player: 7, charge: 0.92 }], script: [], T: 70, pre: 1, contact: { type: 'parry' }, npc: true };
+  C.gk_parry = { setup: () => [...place({ 1: [-14, -6, R90], 2: [-14, 2, R90], 3: [-14, 6, R90], 4: [-5, 6, R90], 7: [-L + 10, -2, -R90], 5: [L - 1, 0, -R90], 0: [-L + 1.5, 0, R90] }), { type: 'shot', player: 7, charge: 0.72 }], script: [], T: 70, pre: 1, contact: { type: 'parry' }, npc: true };   // 슈퍼세이브(풀차지 · 퍼펙트를 막음)가 아닌 보통 쳐내기
   C.post = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 14, 6, R90], 5: [GL - 1, -2, -R90] }), { type: 'ball', x: GL - 8, y: 0.6, z: 2.75, vx: 26, vy: 1.5, vz: 0 }], script: [], T: 60, pre: 1, contact: { type: 'ballPost' }, npc: true };
   C.near_miss = { setup: (h) => [...place({ ...clearOpp, ...mates(h), [h]: [GL - 14, 6, R90], 5: [GL - 1, -2, -R90] }), { type: 'ball', x: GL - 8, y: 0.6, z: 3.6, vx: 26, vy: 1.5, vz: 0 }], script: [], T: 60, pre: 1, contact: { type: 'nearMiss', plane: true }, npc: true };
   C.goal = { setup: (h) => [...place({ ...mates(h), [h]: [GL - 10, 0, R90], 5: [GL - 1, 9, -R90], 6: [-18, -12, -R90], 7: [-18, 12, -R90], 8: [-20, -8, -R90], 9: [-20, 8, -R90] }), { type: 'give', player: h }], script: [{ t: 3, down: ['B'] }, { t: 27, up: ['B'] }], T: 160, key: 'B', contact: { type: 'goal' }, keyContact: { type: 'kick', kinds: ['shot'] } };
@@ -91,6 +91,8 @@ export function instrument() {
   have.ono = wrap(hk.fx, 'onomatopoeia', (text) => L('ono', { n: text }));
   have.cflash = wrap(hk.chars, 'flash', (id, c, a, f) => L('cflash', { n: id + '/' + a + '/' + f, a: +a, f: +f }));
   if (hk.ui && hk.ui.hud) { have.banner = wrap(hk.ui.hud, 'banner', (text, o) => L('banner', { n: text, r: o && o.rank })); have.popup = wrap(hk.ui.hud, 'popup', (text) => L('popup', { n: text })); wrap(hk.ui.hud, '_combo', (n) => L('combo', { n })); }
+  // 필살기 결과 글자(.nt-sp)와 태클 알림(.nt-alert)은 배너 · 팝업을 거치지 않는다 (PLAY3 2.8)
+  if (hk.ui && hk.ui.hud && hk.ui.hud.notices) { have.result = wrap(hk.ui.hud.notices, '_result', (n) => L('popup', { n: n.key })); have.alert = wrap(hk.ui.hud.notices, '_alertShow', (text) => L('popup', { n: text })); }
   have.rumble = !!(hk.ctx && hk.ctx.input) && wrap(hk.ctx.input, 'rumble', (p) => L('rumble', { n: JSON.stringify(p) }));
   window.__fpHave = have;
   const W = innerWidth; const H = innerHeight;
@@ -117,7 +119,7 @@ export function instrument() {
     let localHs = 0; for (const pl of m.players) if (pl.hitStop > localHs) localHs = pl.hitStop;
     if (b.hitStop > localHs) localHs = b.hitStop;
     let onoH = 0; for (const el of document.querySelectorAll('.fx2d-ono')) { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); if (r.height > 0 && st.opacity !== '0' && st.display !== 'none' && st.visibility !== 'hidden' && el.textContent) onoH = Math.max(onoH, r.height); }
-    let banH = 0; for (const el of document.querySelectorAll('.hud-banner.hud-on, .hud-popup')) { const r = el.getBoundingClientRect(); banH = Math.max(banH, r.height); }
+    let banH = 0; for (const el of document.querySelectorAll('.hud-banner.hud-on, .hud-popup, .nt-sp.nt-on, .nt-alert.nt-on')) { const r = el.getBoundingClientRect(); banH = Math.max(banH, r.height); }
     let charge = null;
     const ce = document.querySelector('.hud-charge');
     if (ce && !ce.classList.contains('hud-hidden')) {
@@ -385,8 +387,10 @@ function analyze(results, L, bot, flow) {
     const def = TB.cases[res.name] || {};
     if (res.na) { metrics.push(custom('R3 ' + id, '케이스 ' + res.name, null, '±20%', 'n/a — needs ' + res.na)); continue; }
     if (!res.rows) { metrics.push(custom('R3 ' + id, '케이스 ' + res.name, null, '±20%', 'FAIL', { note: '실행 오류: ' + res.err })); continue; }
-    const { rows, h } = res.rows;
+    const { h } = res.rows;
     const DEFS = caseDefs(L); const cd = DEFS[res.name];
+    const stopAt = cd.until ? res.rows.rows.findIndex((r) => r.evs.some((e) => e.type === cd.until)) : -1;
+    const rows = stopAt >= 0 ? res.rows.rows.slice(0, stopAt) : res.rows.rows;
     const ct = findTick(rows, cd.contact, L);
     const rc = cd.recipeContact ? findTick(rows, cd.recipeContact, L, cd.recipeContact.nth || 1) : ct;
     const recipe = def.recipe ? TB.recipes[def.recipe] : null;

@@ -891,11 +891,12 @@ async function touchTest(browser, base, opts) {
       const tri = [pt(11, info.W * 0.35, info.H * 0.3), pt(12, info.W * 0.5, info.H * 0.3), pt(13, info.W * 0.65, info.H * 0.3)];
       // 느린 소프트웨어 렌더에서도 두 두드림이 0.45초 안에 들어가게 루프를 잠시 세우고 기다림 없이 보낸다
       await page.evaluate(() => window.__hk.loop.setPaused(true));
-      const triTap = async () => { await send('touchStart', tri); await send('touchEnd', []); };
-      await triTap(); await triTap();
+      // 넷을 기다리지 않고 한꺼번에 보낸다: 하나씩 기다리면 느린 기계에서 두 두드림 사이가 0.45초를 넘었다
+      const triTwice = () => Promise.all([send('touchStart', tri), send('touchEnd', []), send('touchStart', tri), send('touchEnd', [])]);
+      await triTwice();
       const dbgOn = await page.evaluate(() => !!(window.__hk.overlay && window.__hk.overlay.visible));
       await page.waitForTimeout(600);
-      await triTap(); await triTap();
+      await triTwice();
       const dbgOff = await page.evaluate(() => !!(window.__hk.overlay && window.__hk.overlay.visible));
       await page.evaluate(() => window.__hk.loop.setPaused(false));
       out.notes.push(`${tag}: 단추 ${live.length}개, 셋 누름 ${JSON.stringify({ mx: +mid.state.mx.toFixed(2), a: mid.state.a, s: mid.state.s, n: mid.pointers })}, 다섯 손가락 ${five.pointers}개 받음 (c ${five.state.c}), 뗀 뒤 ${end.pointers}, 디버그 덮개 쥔 채 ${dbgHeld} / 세 손가락 두 번 ${dbgOn} / 다시 ${dbgOff}`);

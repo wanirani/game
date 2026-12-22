@@ -52,12 +52,12 @@ export const PRACTICE_TEXT = Object.freeze({
   'practice.how.curve.curveGoal': '{B}를 누른 채 막대가 금색 칸에 오면 {C}를 누르세요',
   'practice.how.curve.curveGoal.touch': '{B}를 누른 채 막대가 금색 칸에 오면 옆으로 미세요',
 
-  'practice.drill.aerial': '발리와 헤딩',
-  'practice.drill.aerial.desc': '옆에서 띄운 공이 몸에 닿기 직전에 {B}를 누르세요. 경기에서는 동료의 크로스에 고리가 뜨고, 고리가 금색일 때 누르면 정확합니다.',
-  'practice.goal.aerial.volley': '발리 슛',
+  'practice.drill.aerial': '헤딩과 발리',
+  'practice.drill.aerial.desc': '높은 공은 머리 위 고리가 금색일 때, 낮은 공은 몸에 닿기 직전에 {B}를 누르세요. 경기에서도 동료의 크로스에 같은 고리가 뜹니다.',
   'practice.goal.aerial.header': '헤딩 슛',
+  'practice.goal.aerial.volley': '발리 슛',
   'practice.how.aerial.volley': '낮게 오는 공이 코앞에 오면 {B}를 누르세요',
-  'practice.how.aerial.header': '높이 뜬 공이 코앞에 오면 {B}를 누르세요',
+  'practice.how.aerial.header': '머리 위 고리가 금색일 때 {B}를 누르세요',
 
   'practice.drill.combo': '3연타',
   'practice.drill.combo.desc': '상대 앞에 붙어서 {HIT}를 박자에 맞춰 세 번 누르면 잽, 훅, 돌려차기로 이어집니다.',

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // tools/career/venue_check.mjs — 동네 구장(V0 · V1)과 구경꾼의 시험과 사진 (docs/career/HOOKUP.md G2 절의 증명). 담당 career-venue.
-//   node tools/career/venue_check.mjs [--root <폴더>] [--pure] [--sound] [--hero [--write <json>|--against <json>]] [--shots [--only v0_12,v1_400] [--quality high] [--dpr 1]] [--out .work/venue]
+//   node tools/career/venue_check.mjs [--root <폴더>] [--pure] [--sound] [--hero [--write <json>|--against <json>]] [--shots [--only v0_12,v1_300] [--quality high] [--dpr 1]] [--goals] [--out .work/venue]
 //   --pure   node 만: 표와 맥락 → 구장(결정적 · null 길 · 사람 수), 사람 자리(겹침 · 줄 안 침범), 소리 크기의 순서
 //   --sound  브라우저: 가짜로 센 재생으로 setPitch / react 가 사람 수를 따르는지, 영웅 경기의 길은 그대로인지
 //   --hero   브라우저: 여덟 경기장 × high · low 의 지문(메시 이름 · 정점 · 자리 행렬 · 재질 색 · 캔버스 그림의 점). 동네 구장 둘을 먼저 지은 뒤에 잰다. --write 로 적고 --against 로 견준다
+//   --goals  브라우저: 골 다섯을 넣고 축하 장면을 찍는다. 넣은 선수가 가운데 있고, 앞을 가리는 사람이 없고, 뒤에 구장의 무언가가 있는가. 다시 보기에서는 진짜 자리로 돌아가는가
 //   --shots  브라우저: 커리어 규칙이 만든 진짜 경기 의도로 열어 등장 · 킥오프 · 경기 · 골을 찍고 사람 수 · 사라진 소품 · 삼각형을 잰다
 // 토막이 들어온 나무에서 돈다. --pure 는 토막 없이도 돈다. 아무 묶음도 고르지 않으면 --pure.
 
@@ -22,7 +23,7 @@ fs.mkdirSync(OUT, { recursive: true });
 let pass = 0, fail = 0;
 const ok = (name, good, detail = '') => { if (good) pass++; else fail++; console.log(`${good ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : '  ' + detail}`); };
 const url = (p) => pathToFileURL(path.join(ROOT, p)).href;
-const modes = ['--pure', '--sound', '--hero', '--shots'].filter(has);
+const modes = ['--pure', '--sound', '--hero', '--shots', '--goals'].filter(has);
 if (!modes.length) modes.push('--pure');
 
 const context = (tier, crowd, more = {}) => ({ mode: 'career', cup: null, lesson: null, career: { seed: 7, season: 1, round: 3, home: true, ...more.career }, venue: { tier, crowd, club: 'kr6_sanggye', ...more.venue } });
@@ -45,7 +46,7 @@ async function pure() {
   ok('look 은 두 번 덮어도 같고 원본을 건드리지 않는다', JSON.stringify(V.overlay(over, { sky: { top: 'y' } })) === JSON.stringify(over) && over.sky.clouds === 1);
   const cat = P.buildCatalog([idx]);
   let worst = 9, onPitch = 0, bad = '', hit = 0;
-  for (const [tier, list] of [[0, [0, 1, 2, 3, 5, 8, 12, 18, 24, 30]], [1, [0, 1, 10, 25, 60, 99, 100, 150, 250, 400]]]) for (const n of list) for (const round of [1, 2, 3, 4, 5, 6]) {
+  for (const [tier, list] of [[0, [0, 1, 2, 3, 5, 8, 12, 18, 24, 30]], [1, [0, 1, 10, 25, 60, 80, 100, 150, 220, 300]]]) for (const n of list) for (const round of [1, 2, 3, 4, 5, 6]) {
     const venue = V.resolveVenue(context(tier, n, { career: { round } }));
     const entries = V.venueEntries(venue.row, venue.count);
     const stands = {};
@@ -75,9 +76,54 @@ async function pure() {
     const gone = V.venueEntries(row, row.crowd.max).filter((e) => /^(fence|stand|scoreboard|floodlight|dirt_|gate|lantern)/.test(e.prop));
     ok(`V${tier} 에 펜스 띠 · 큰 관중석 · 전광판 · 장터 소품이 없다`, gone.length === 0, gone.map((e) => e.prop).join(' '));
   }
+  goalStage(V, cat, await import(url('src/gfx/stage/venuecam.js')), F);
   ok('소품 이름이 모두 목록에 있다', T.VENUES.every((r) => r.props.every(([p]) => meta[p] || /^(grass_|cornerflag|dugout)/.test(p))));
   const L = [0, 1, 6, 12, 18, 30, 100, 150, 400, 3000].map((n) => T.crowdLoudness(n));
+  ok('구장의 이름', T.venueName(0, { dong: '상계동', city: '서울' }) === '상계동 학교 운동장' && T.venueName(1, { dong: '상계동', city: '서울' }) === '서울 지역 구장' && T.venueName(2, {}) === '');
   ok('함성은 사람 수를 따라 커진다 · 0명이면 0', L[0] === 0 && L.every((v, i) => i === 0 || v > L[i - 1]) && L.at(-1) <= 1, L.map((v) => v.toFixed(2)).join(' '));
+}
+
+/** 골 장면의 자리 정하기 (GR-15): 구장 셋 × 골 200번. 난수 대신 정해진 수열 */
+function goalStage(V, cat, C, F) {
+  const FAR = 6.2;
+  let seq = 7; const r = () => (seq = (seq * 16807) % 2147483647) / 2147483647;
+  for (const [tier, n] of [[0, 4], [0, 30], [1, 80], [1, 300]]) {
+    const venue = V.resolveVenue(context(tier, n)), entries = V.venueEntries(venue.row, venue.count), stands = {};
+    for (const s of venue.row.people) if (s.kind === 'seats') stands[s.prop] = { seats: V.standSeats(entries, s.prop, (cat.get(s.prop) || {}).meta) };
+    const sights = C.sightsOf(entries, cat, V.placePeople({ venue, n: venue.count, stands }));
+    const bad = { block: 0, out: 0, view: 0, moved: 0, same: 0, tick: 0, far: 0 };
+    let low = 9, mean = 0;
+    for (let i = 0; i < 200; i++) {
+      const side = i % 2 ? -1 : 1, sx = side * (4 + r() * 19), sz = (r() - 0.5) * 27, team = side > 0 ? 0 : 1;
+      const players = Array.from({ length: 10 }, (_, id) => ({ id, team: id < 5 ? 0 : 1, isGK: id % 5 === 0, state: (id < 5) === (team === 0) ? 'emote' : 'state', sub: 'celebrate1', act: null, stateTick: 0, stride: 0, yaw: r() * 6.28,
+        x: Math.max(-23, Math.min(23, sx + (r() - 0.5) * 16)), z: Math.max(-14, Math.min(14, sz + (r() - 0.5) * 12)) }));
+      const who = team * 5 + 1 + ((i >> 1) % 4);
+      Object.assign(players[who], { x: sx, z: sz });
+      const match = { phase: 'goal', phaseTick: 41, players, goal: { scorer: who, own: i % 17 === 0, team } };
+      const before = JSON.stringify(match);
+      const a = C.placeCast(match, who, sights), b = C.placeCast(match, who, sights);
+      if (JSON.stringify([...a.seats]) !== JSON.stringify([...b.seats]) || a.yaw !== b.yaw) bad.same++;
+      const ux = -Math.sin(a.yaw), uz = -Math.cos(a.yaw), cx = a.x - ux * FAR, cz = a.z - uz * FAR;
+      if (Math.abs(cx) > F.halfLength || Math.abs(cz) > F.halfWidth) bad.out++;
+      if (Math.hypot(a.x - sx, a.z - sz) > 7.5) bad.far++;
+      let best = 0; for (let k = 0; k < 48; k++) { const q = k / 48 * Math.PI * 2; best = Math.max(best, C.viewScore(sights, a.x + Math.sin(q) * 3.5, a.z + Math.cos(q) * 3.5, q + Math.PI)); }
+      const got = C.viewScore(sights, a.x - ux * 3.5, a.z - uz * 3.5, a.yaw + Math.PI) / best; low = Math.min(low, got); mean += got / 200;
+      if (got < 0.35) bad.view++;
+      const G = C.createGoalStage(sights);
+      for (const pt of [41, 42, 70, 110, 160]) {
+        match.phaseTick = pt;
+        const w = G.view(match, { alpha: 1 }, pt).match;
+        if (w.players[who].stateTick !== pt) bad.tick++;
+        for (const p of w.players) if (p.id !== who) {      // 카메라와 넣은 선수 사이의 띠 (사람의 반 너비 둘)
+          const dx = p.x - cx, dz = p.z - cz, u = dx * ux + dz * uz, v = dx * uz * -1 + dz * ux;
+          if (u > 0 && u < FAR - 0.2 && Math.abs(v) < 0.8) bad.block++;
+        }
+      }
+      match.phaseTick = 41;
+      if (JSON.stringify(match) !== before) bad.moved++;
+    }
+    ok(`V${tier} ${n}명 골 장면 200번: 가리는 사람 · 울타리 밖의 카메라 · 빈 쪽 · 바뀐 시뮬레이션 0`, Object.values(bad).every((x) => x === 0), `${JSON.stringify(bad)} 뒤에 보이는 것은 가장 좋은 쪽의 평균 ${Math.round(mean * 100)}% · 최저 ${Math.round(low * 100)}%`);
+  }
 }
 
 // ── 브라우저 ──────────────────────────────────────────────────────────────────
@@ -138,7 +184,7 @@ const arenaFacts = (page) => page.evaluate(() => {
 });
 
 async function shots() {
-  const all = [['v0_0', 0, 0], ['v0_12', 0, 12], ['v0_30', 0, 30], ['v1_150', 1, 150], ['v1_400', 1, 400]];
+  const all = [['v0_0', 0, 0], ['v0_12', 0, 12], ['v0_30', 0, 30], ['v1_80', 1, 80], ['v1_300', 1, 300]];
   const only = opt('--only', ''), quality = opt('--quality', 'high'), dpr = Number(opt('--dpr', '1'));
   for (const [name, tier, n] of all.filter((c) => !only || only.split(',').includes(c[0]))) {
     const page = await open(`scene=uilab&quality=${quality}&seed=1`, undefined, dpr);
@@ -182,20 +228,20 @@ async function shots() {
 async function sound() {
   const page = await open('scene=uilab&quality=low&seed=1');
   const r = await page.evaluate(async () => {
-    const { Crowd } = await import('/src/audio/crowd.js'), D = await import('/src/data/index.js'), V = await import('/src/data/career/venues.js').catch(() => null);
+    const { Crowd } = await import('/src/audio/crowd.js'), D = await import('/src/data/index.js'), V = await import('/src/audio/crowd_few.js').catch(() => null);
     const ac = new AudioContext(), out = {};
     const run = (pitch, snd) => {
       const got = [];
       const c = new Crowd({ ac, out: ac.createGain(), play: (n, o) => { got.push([n, o]); return null; } });
-      let hands = 0; if (c._hands) { const h = c._hands.bind(c); c._hands = (...a) => { hands++; h(...a); }; }
-      if (snd === undefined) c.setPitch(pitch); else c.setPitch(pitch, snd);
+      let hands = 0;
+      if (snd === undefined) c.setPitch(pitch); else c.setPitch(pitch, { ...snd, hands: (...a) => { hands++; snd.hands(...a); } });
       const bed = !!c._bed, crowd = c.flavor.crowd, beat = c.flavor.beat;
       c.react('goal'); c.react('save');
       c.stop();
       return { bed, crowd, beat, hands, played: got.map(([n, o]) => n + ':' + JSON.stringify(o)) };
     };
     for (const id of ['grass', 'dirt', 'palace', 'moon']) out[id] = run(D.getPitch(id));
-    if (V) for (const [t, n] of [[0, 0], [0, 12], [0, 30], [1, 150], [1, 400]]) out['v' + t + '_' + n] = run(D.getPitch('dirt'), V.soundOf({ venue: { tier: t, crowd: n } }));
+    if (V) for (const [t, n] of [[0, 0], [0, 12], [0, 30], [1, 80], [1, 300]]) out['v' + t + '_' + n] = run(D.getPitch('dirt'), V.soundFor({ venue: { tier: t, crowd: n } }));
     return out;
   });
   fs.writeFileSync(path.join(OUT, 'sound.json'), JSON.stringify(r, null, 1));
@@ -204,9 +250,61 @@ async function sound() {
   if (r.v0_0) {
     ok('0명: 관중 소리 없음', r.v0_0.crowd === 0 && !r.v0_0.bed && r.v0_0.played.length === 0);
     ok('마흔 명 밑: 웅성거림 없이 박수', !r.v0_12.bed && r.v0_12.hands === 2 && !r.v0_30.bed);
-    ok('사람 수를 따라 커진다', r.v0_12.crowd < r.v0_30.crowd && r.v0_30.crowd < r.v1_150.crowd && r.v1_150.crowd < r.v1_400.crowd && r.v1_400.crowd < r.dirt.crowd);
+    ok('사람 수를 따라 커진다', r.v0_12.crowd < r.v0_30.crowd && r.v0_30.crowd < r.v1_80.crowd && r.v1_80.crowd < r.v1_300.crowd && r.v1_300.crowd < r.dirt.crowd);
   }
   await page.context().close();
+}
+
+/** 골 장면 (GR-15). 넣은 선수와 나머지를 흩어 놓고 공을 골문에 넣는다 */
+async function goals() {
+  const list = [['v0_30', 0, 30, 15, 3, 1], ['v0_4', 0, 4, -12, 12, 3], ['v1_80', 1, 80, 10, 0, 2], ['v1_300', 1, 300, 14, -9, 4], ['v1_300_left', 1, 300, -17, 4, 1]];
+  const only = opt('--only', '');
+  for (const [name, tier, n, sx, sz, cheer] of list.filter((c) => !only || only.split(',').includes(c[0]))) {
+    const page = await open(`scene=uilab&quality=${opt('--quality', 'mid')}&seed=1`, { width: 800, height: 487 });
+    await careerIntent(page, tier, n);
+    await page.waitForFunction(() => window.__err || (window.__hk.match && window.__hk.ctx.stage.active && window.__hk.ctx.stage.active.venue), null, { timeout: 120000 });
+    for (let i = 0; i < 80; i++) { if (await page.evaluate(() => window.__hk.match.phase) === 'play') break; await page.evaluate(() => window.__hk.ffwd(0.5)); }
+    const made = await page.evaluate(async ([x, z, kind]) => {
+      const hk = window.__hk, m = hk.match, s = x >= 0 ? 1 : -1; hk.ctx.loop.setPaused(true);
+      const team = m.teams[0].dir === s ? 0 : 1, sc = m.players.filter((p) => p.team === team && !p.isGK)[2];
+      const rnd = (i) => { const v = Math.sin(i * 12.9898 + x * 78.233) * 43758.5453; return v - Math.floor(v); };
+      const put = (p, px, pz, yaw) => Object.assign(p, { x: px, px, z: pz, pz, y: 0, py: 0, vx: 0, vz: 0, yaw, pyaw: yaw, tp: true });
+      let k = 0;
+      for (const p of m.players) { p.hasBall = false; if (p === sc) continue; k++; if (p.isGK) put(p, (m.teams[p.team].dir > 0 ? -1 : 1) * 22, -2.5, 0); else put(p, x - s * (1 + rnd(k) * 11), z + (rnd(k + 40) - 0.5) * 14, s * Math.PI / 2); }
+      put(sc, x, z, Math.atan2(s * 24 - x, -z));
+      for (const t of m.teams) t.hasBall = false;
+      Object.assign(m.ball, { mode: 'free', owner: -1, x: s * 23.95, px: s * 23.7, y: 0.8, py: 0.8, z: 0.8, pz: 0.8, vx: s * 40, vy: 0, vz: 0, lastTouch: sc.id, lastTouchTeam: team, shot: null, sp: null });
+      for (let i = 0; i < 40 && m.phase !== 'goal'; i++) await hk.step(1);
+      for (const p of m.players) if (p.state === 'emote' && String(p.sub).startsWith('celebrate')) p.sub = 'celebrate' + kind;
+      return m.phase;
+    }, [sx, sz, cheer]);
+    ok(name + ' 골이 들어갔다', made === 'goal', made);
+    const rows = [];
+    for (const at of [70, 110]) {
+      const r = await page.evaluate(async (tick) => {
+        const hk = window.__hk, m = hk.match, st = hk.ctx.stage, A = hk.ctx.chars.actors;
+        for (let g = 0; g < 400 && m.phase === 'goal' && m.phaseTick < tick; g++) await hk.step(1);
+        st.render();
+        const w = st.renderer.domElement.clientWidth || 800, pic = st.renderer.domElement.toDataURL('image/jpeg', 0.86), cam = st.camera.position, sc = A[m.goal.scorer];
+        const see = (a) => { const q = a.root.position, v = { x: 0, y: 0 }, front = st.worldToScreen({ x: q.x, y: 1, z: q.z }, v); return { x: v.x / w, d: Math.hypot(q.x - cam.x, q.z - cam.z), front: front !== false }; };
+        const me = see(sc), wide = 0.45 / me.d, hide = A.filter((a) => a && a !== sc && a.root.visible).map(see).filter((q) => q.front && q.d < me.d - 0.3 && Math.abs(q.x - me.x) < wide * me.d / q.d).length;
+        const bones = []; sc.root.updateMatrixWorld(true); sc.skinned.skeleton.bones.forEach((b) => bones.push(b.matrixWorld.elements[12], b.matrixWorld.elements[13], b.matrixWorld.elements[14]));
+        return { pic, x: me.x, d: me.d, hide, bones, shot: hk.ctx.camera.shot, inside: [Math.abs(cam.x), Math.abs(cam.z)] };
+      }, at);
+      fs.writeFileSync(path.join(OUT, `goal_${name}_${at}.jpg`), Buffer.from(r.pic.split(',')[1], 'base64'));
+      rows.push(r);
+    }
+    ok(`${name} 넣은 선수가 가운데 있고 앞이 비었다`, rows.every((r) => Math.abs(r.x - 0.5) < 0.12 && r.hide === 0 && r.shot === 'goalCeleb'), rows.map((r) => `화면 ${Math.round(r.x * 100)}% 거리 ${r.d.toFixed(1)} m 가림 ${r.hide}`).join(' · '));
+    const move = Math.max(...rows[0].bones.map((v, i) => Math.abs(v - rows[1].bones[i])));
+    ok(`${name} 축하 동작이 흐른다`, move > 0.08, `두 그림 사이에 뼈가 ${move.toFixed(2)} m 움직였다`);
+    const back = await page.evaluate(async () => {
+      const hk = window.__hk, m = hk.match; for (let i = 0; i < 40 && m.phase === 'goal'; i++) await hk.ffwd(0.5); await hk.step(3);
+      return { phase: m.phase, off: Math.max(...m.players.filter((p) => p.state !== 'out').map((p) => { const q = hk.ctx.chars.actors[p.id].root.position; return Math.hypot(q.x - p.x, q.z - p.z); })) };
+    });
+    ok(`${name} 골 장면이 끝나면 진짜 자리로`, back.phase !== 'goal' && back.off < 0.5, `${back.phase} ${back.off.toFixed(2)} m`);
+    await page.context().close();
+  }
+  ok('골 장면: 콘솔 오류 0', errors.length === 0, [...new Set(errors)].slice(0, 5).join(' | '));
 }
 
 /** 여덟 경기장의 지문: 숫자가 하나라도 다르면 다른 글자가 나온다 */
@@ -272,6 +370,7 @@ try {
   if (modes.includes('--sound')) await sound();
   if (modes.includes('--hero')) await hero();
   if (modes.includes('--shots')) await shots();
+  if (modes.includes('--goals')) await goals();
 } finally {
   if (browser) await browser.close();
   if (srv) await srv.close();

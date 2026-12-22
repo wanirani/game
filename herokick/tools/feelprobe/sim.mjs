@@ -65,7 +65,7 @@ function runMatch(mods, i, o) {
     shots: 0, shotDistKnown: true, long16: 0, onT: 0, saves: 0, posts: 0, near: 0, nearEvents: 0, perfectNormal: 0, overheads: 0,
     goals: 0, spGoals: 0, spShots: 0, spShotGoals: 0, noShotRuns: [], golden: false,
     poss: 0, chains: 0, chains3: 0, oneTwo: 0, oneTwoEvents: 0, e2e: 0, kd: 0, kdRecover: [], beat: 0, beatSeen: false,
-    regainShot: [], notices: { T1: 0, T2: 0, T3: 0, T4: 0 }, eventsSeen: {},
+    regainShot: [], notices: { T1: 0, T2: 0, T3: 0, T4: 0, R: 0 }, eventsSeen: {},
   };
   let run = 0; let stop = null; let stopLen = 0;
   let prevHs = 0; let hsCause = 'other'; let hsClsName = null;
@@ -173,8 +173,10 @@ function runMatch(mods, i, o) {
     for (const ev of m.events) {
       M.eventsSeen[ev.type] = (M.eventsSeen[ev.type] || 0) + 1;
       if (noticeFn) {
-        const tr = tierOf(noticeFn, ev, { match: m, humanTeam: -1, human: false });
-        if (tr) M.notices[tr]++;
+        // 필살기 결과 글자(side 'result', PLAY3 2.8 이 필살기마다 하나씩 요구한다)는 자리도 뜻도 배너와 달라 제 줄(N5)로 센다. N1 · N4 의 기준은 그대로다
+        let seat = null;
+        const tr = tierOf((e, c) => { const r = noticeFn(e, c); seat = r && r.side; return r; }, ev, { match: m, humanTeam: -1, human: false });
+        if (tr) { if (seat === 'result') M.notices.R++; else M.notices[tr]++; }
       }
       switch (ev.type) {
         case 'whistle': if (ev.kind === 'kickoff') { lastKickoffWhistle = t; if (lastGoalTick != null) { M.goalToKick.push(t - lastGoalTick); lastGoalTick = null; } } break;
@@ -378,11 +380,12 @@ function aggregate(per, o, tiersExists) {
   J('regainShot', q(all('regainShot'), 0.5));
   const hasN = per.some((M) => M.hasNotice);
   const naN = hasN ? undefined : tiersExists ? 'src/ui/tiers.js 의 noticeTier 함수' : 'src/ui/tiers.js (F-16)';
-  const nt = { T1: 0, T2: 0, T3: 0, T4: 0 }; for (const M of per) for (const k in nt) nt[k] += M.notices[k];
+  const nt = { T1: 0, T2: 0, T3: 0, T4: 0, R: 0 }; for (const M of per) for (const k in nt) nt[k] += M.notices[k];
   J('N1', (nt.T1 + nt.T2) / flowMin, { na: naN });
   J('N2', nt.T3 / flowMin, { na: naN });
   J('N3', nt.T4 / flowMin, { na: naN });
   J('N4', (nt.T1 + nt.T2 + nt.T3 + nt.T4) / flowMin, { na: naN });
+  J('N5', nt.R / flowMin, { na: naN, note: `결과 글자까지 더하면 T1+T2 ${((nt.T1 + nt.T2 + nt.R) / flowMin).toFixed(2)} · 합계 ${((nt.T1 + nt.T2 + nt.T3 + nt.T4 + nt.R) / flowMin).toFixed(2)}` });
 
   const detail = {
     matches: N, realMinPerMatch: realMin / N, flowMinPerMatch: flowMin / N, playMinPerMatch: play / 3600 / N,

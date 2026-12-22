@@ -28,6 +28,17 @@ import { titleBudget } from './check.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
+
+/** 시작 파일에서 import · export … from · import() 로 닿는 모든 js 의 글자 */
+function reachableText(entry) {
+  const seen = new Set(); const todo = [path.join(ROOT, entry)]; let text = '';
+  while (todo.length) {
+    const f = todo.pop(); if (seen.has(f) || !fs.existsSync(f) || !fs.statSync(f).isFile()) continue;
+    seen.add(f); const src = fs.readFileSync(f, 'utf8'); text += src;
+    for (const m of src.matchAll(/(?:from\s*|import\s*\(\s*|import\s+)['"](\.{1,2}\/[^'"]+)['"]/g)) todo.push(path.resolve(path.dirname(f), m[1]));
+  }
+  return text;
+}
 const COPY = ['index.html', 'css', 'src', 'vendor', 'assets'];
 
 function parseArgs(argv) {
@@ -211,7 +222,13 @@ async function main() {
     }
     const names = new Set((await got()).list.map((x) => x[0]));
     const lost = fs.readdirSync(path.join(ROOT, 'css')).filter((f) => f.endsWith('.css') && (!names.has('css/' + f) || !fs.existsSync(path.join(opts.out, 'css', f))));
-    if (opts.match && lost.length) problems.push('경기까지 돌았는데 받지 않은 스타일시트: ' + lost.map((f) => 'css/' + f).join(' '));
+    // main.js 에서 import 로 닿는 어떤 파일도 부르지 않는 스타일시트는 아직 이어지지 않은 화면의 것이다(도전 모드의 css/career.css).
+    // 누가 그 화면을 이으면 닿는 파일이 생기므로 이 예외는 저절로 풀린다.
+    const text = reachableText('src/main.js') + fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    const idle = lost.filter((f) => fs.existsSync(path.join(opts.out, 'css', f)) && !text.includes(f.replace(/\.css$/, '') + '.css') && !new RegExp(`['"]${f.replace(/\.css$/, '')}['"]`).test(text));
+    const bad = lost.filter((f) => !idle.includes(f));
+    if (opts.match && idle.length) console.log('  아직 이어지지 않은 화면의 스타일시트(문제로 세지 않음): ' + idle.map((f) => 'css/' + f).join(' '));
+    if (opts.match && bad.length) problems.push('경기까지 돌았는데 받지 않은 스타일시트: ' + bad.map((f) => 'css/' + f).join(' '));
   } catch (e) {
     failed = String(e && e.message || e);
     try { await snap('99_error'); } catch { /* 찍지 못해도 */ }

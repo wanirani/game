@@ -1,5 +1,5 @@
 // src/ui/cuelook.js — 화면 안내가 함께 읽는 목록 (PLAY3_SPEC 2.8 · 4.2). 담당 PRES-2. 순수한 표만 둔다 (DOM · 소리 없음 — node 의 feelprobe 도 읽는다).
-//   STEAL_NOTICE     공을 따냈다는 알림을 띄우는 steal.how. BALANCE_HUD.notices.stealHow 를 대신한다
+//   STEAL_NOTICE     공을 따냈다는 알림을 띄우는 steal.how
 //   STEAL_TEXT       따낸 방법 → 글자 열쇠. 없으면 banner.steal
 //   SPECIAL_RESULT   수비 필살기 · 특수 세이브의 결과 → 글자 열쇠
 //   resultLook(ev)   specialResult 사건 → 글자 · 좋은 일인가 | null (공격 필살기는 골 · 선방 알림이 맡는다). 소리는 같은 갈래로 audio/matchfx.js 가 낸다

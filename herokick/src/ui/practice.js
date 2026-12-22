@@ -39,6 +39,7 @@ const PARK1 = [[lineX(17), wideZ(13)], [lineX(20), wideZ(8)], [lineX(17), wideZ(
 const AE = BALANCE.aerial;
 const FOOT_TOP = Math.max(AE.header.yMin, AE.scissor.yMax);
 const TOSS = Object.freeze({ low: (AE.minBallY + FOOT_TOP) / 2, high: (FOOT_TOP + AE.header.yMax) / 2, speed: 9 });
+const GLIDE_TICKS = 26;     // ⑧ 그 상대가 다시 달려들 자리까지 물러서는 틱 (한 번에 옮기면 6 m 를 순간이동해 보인다)
 const DODGE_GAP = 6;        // ⑧ 덤비는 상대가 달려 나오는 거리 m: 보고 피할 틈이 나면서 덤비기 전에 빠르기가 붙는다
 const GK0 = [lineX(-20.5), 0];
 const GK1 = [lineX(20.5), 0];
@@ -67,7 +68,7 @@ export const DRILLS = Object.freeze([
   drill('pass', 2, { limitSec: 90, goals: [['short', 3], ['long', 2]] }),
   drill('shot', 3, { limitSec: 90, goals: [['charged', 2], ['perfect', 1], ['goal', 1]] }),
   drill('curve', 4, { limitSec: 90, goals: [['curve', 2], ['curveGoal', 1]] }),
-  drill('aerial', 5, { limitSec: 120, goals: [['volley', 1], ['header', 1]] }),
+  drill('aerial', 5, { limitSec: 120, goals: [['header', 1], ['volley', 1]] }),
   drill('combo', 6, { limitSec: 90, goals: [['combo', 2]] }),
   drill('tackle', 7, { limitSec: 90, goals: [['tackle', 2], ['barge', 1]] }),
   drill('dodge', 8, { limitSec: 180, dummy: 'defend', difficulty: 'legend', infiniteKi: false, goals: [['dodge', 2], ['perfect', 1], ['counter', 1]] }),
@@ -201,7 +202,7 @@ export function createDrillRun(drillId, opts = {}) {
     ticks: 0, limit: d.limitSec * TPS,
     goals,
     stage: 'serve', wait: 0, since: 0, served: 0, last: NONE,
-    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', victim: NONE, carrier: NONE, shooter: 0, servedAt: 0 },
+    mem: { actor: NONE, swing: NONE, until: NONE, drop: false, done: false, pass: null, shot: null, free: 0, lost: 0, dctrl: NONE, x: 0, z: 0, cross: '', glide: 0, yaw: 0, victim: NONE, carrier: NONE, shooter: 0, servedAt: 0 },
   };
 }
 
@@ -286,6 +287,17 @@ function nextOpponent(m, run, prefer = [9, 8, 7, 6]) {
 const place = (id, x, z, yaw) => ({ type: 'place', player: id, x, z, yaw });
 const give = (id) => ({ type: 'give', player: id });
 
+/** ⑧ 상대가 앞으로 DODGE_GAP 만큼 미끄러져 물러선다 (한 틱에 한 걸음, 끝이 느리다). 마지막 걸음에 공을 돌려준다 */
+function backOff(run, m, actor) {
+  const M = run.mem; const me = pl(m, actor); const v = pl(m, M.victim);
+  if (v.state !== 'idle' && v.state !== 'move') { M.glide = 0; return null; }          // 그새 쓰러졌으면 처음부터
+  M.glide -= 1;
+  const left = M.glide / GLIDE_TICKS; const k = 1 - left * left;
+  const gx = Math.sin(M.yaw) * DODGE_GAP; const gz = Math.cos(M.yaw) * DODGE_GAP;           // 방향은 물러서기 시작한 때의 앞쪽 (사람이 몸을 돌려도 따라 돌지 않는다)
+  const step = { type: 'place', player: v.id, x: me.x + M.x + (gx - M.x) * k, z: me.z + M.z + (gz - M.z) * k, yaw: Math.atan2(me.x - v.x, me.z - v.z), glide: true };
+  return { scenarios: [step, ...(M.glide === 0 && !me.hasBall ? [give(actor)] : [])], done: M.glide === 0 };
+}
+
 /**
  * 띄워 주는 공 (⑤): from {x, y, z} 에서 to {x, z} 쪽으로 수평 speed m/s 로 떠나 to 위를 높이 h m 로 지나가는 'ball' 장면.
  * 위쪽 빠르기는 그 경기장의 중력 · 공기 저항으로 푼다 — 값이 바뀌어도 발리 · 헤딩 높이가 그대로다.
@@ -293,9 +305,11 @@ const give = (id) => ({ type: 'give', player: id });
 function toss(m, from, to, h, speed) {
   const ph = getPitch(m.cfg.pitch).physics;
   const dx = to.x - from.x; const dz = to.z - from.z; const d = Math.hypot(dx, dz) || 1;
+  let ticks = 0;                                             // to 위를 지나기까지의 틱
   const over = (vy0) => {
     let s = 0; let y = from.y; let vh = speed; let vy = vy0;
     for (let i = 0; i < 4 * TPS && s < d; i++) {
+      ticks = i + 1;
       const k = ph.airDrag * Math.hypot(vh, vy) / TPS;
       vh -= vh * k; vy -= vy * k + ph.gravity / TPS;
       s += vh / TPS; y += vy / TPS;
@@ -307,7 +321,7 @@ function toss(m, from, to, h, speed) {
     const v = v1 + (h - y1) * (v1 - v0) / (y1 - y0);
     v0 = v1; y0 = y1; v1 = v; y1 = over(v);
   }
-  return { type: 'ball', x: from.x, y: from.y, z: from.z, vx: dx / d * speed, vy: v1, vz: dz / d * speed };
+  return { type: 'ball', x: from.x, y: from.y, z: from.z, vx: dx / d * speed, vy: v1, vz: dz / d * speed, ticks };
 }
 
 /** 과제에 끼지 않는 선수를 비켜 세운다. keep = 그대로 둘 id 들 */
@@ -441,13 +455,15 @@ const RULES = {
       }
     },
     serve(run, m, actor) {
-      // 옆줄 쪽에서 띄운 공. 낮게 오면 발리, 높게 오면 헤딩 — 남은 목표에 맞춰 띄운다
-      const high = !unmet(run, 'volley') && unmet(run, 'header') ? true : unmet(run, 'volley') ? false : run.served % 2 === 1;
+      // 옆줄 쪽에서 띄운 공. 높게 오면 헤딩, 낮게 오면 발리 — 남은 목표에 맞춰 띄운다. 높은 공은 동료의 크로스로 넣어 경기와 같은 고리(hint.hd)가 뜬다.
+      // 낮은 공은 그냥 흐른 공이다: 크로스로 넣으면 받기 도움이 머리 높이의 자리로 데려가 발리가 나오지 않는다
+      const high = unmet(run, 'header') ? true : unmet(run, 'volley') ? false : run.served % 2 === 1;
       run.mem.cross = high ? 'high' : 'low';
       const to = { x: midX(11), z: 0 };
       const from = { x: midX(11.4), y: 0.8, z: wideZ(-9.5) };
       const ball = toss(m, from, to, high ? TOSS.high : TOSS.low, TOSS.speed);
       const mate = mates(m, actor)[0];
+      if (high) ball.pass = { kind: 'cross', from: mate, to: actor, tx: to.x, tz: to.z, ty: TOSS.high, ticks: ball.ticks };
       return { scenarios: [...parkAll(m, [actor, mate]), place(actor, to.x, to.z, PI2), place(mate, from.x, from.z - 1.5, 0), ball], done: true };
     },
     again(run, m) {
@@ -537,6 +553,7 @@ const RULES = {
       return [{ type: 'ball', x: me.x, y: 0.12, z: me.z + side * 1.2, vx: 0, vy: 0, vz: side * 11 }];
     },
     serve(run, m, actor) {
+      if (run.mem.glide > 0) return backOff(run, m, actor);
       const s = pl(m, actor).state;
       if (s !== 'idle' && s !== 'move') return null;          // 맞고 쓰러졌으면 일어난 뒤에
       const me = pl(m, actor);
@@ -547,6 +564,10 @@ const RULES = {
       if (c === NONE) return null;
       run.mem.victim = c;
       run.mem.done = false; run.mem.drop = false; run.mem.swing = NONE; run.mem.until = NONE; run.mem.held = 0;
+      if (stay && v && c === v.id && dist(v, me.x, me.z) < DODGE_GAP + 2) {          // 붙어 선 그 상대는 걸어 물러난다. 다른 상대가 나설 차례면 그 자리에 세운다
+        run.mem.glide = GLIDE_TICKS; run.mem.x = v.x - me.x; run.mem.z = v.z - me.z; run.mem.yaw = me.yaw;
+        return { scenarios: parkAll(m, [0, 1, 2, 3, 4, c]), done: false };
+      }
       if (stay) return { scenarios: [...parkAll(m, [0, 1, 2, 3, 4, c]), place(c, x, z, me.yaw + Math.PI), ...(me.hasBall ? [] : [give(actor)])], done: true };
       return { scenarios: [...parkAll(m, [actor, c]), place(actor, -8, 0, PI2), place(c, -8 + DODGE_GAP, 0, -PI2), give(actor)], done: true };
     },

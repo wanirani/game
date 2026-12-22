@@ -15,6 +15,7 @@ import { buildDebugHit } from './combat.js';
 import { forceShot } from './actions.js';
 import { forceHazardWarn } from './hazards.js';
 import { forcePhase, setSecondsLeft } from './rules.js';
+import { emit } from './events.js';
 
 const F = BALANCE.field;
 const PR = BALANCE.player.radius;
@@ -79,7 +80,7 @@ function validate(match, sc) {
       return true;
     }
     case 'ki': return Number.isFinite(sc.value) && (sc.team === undefined || sc.team === 0 || sc.team === 1);
-    case 'ball': return true;
+    case 'ball': return sc.pass === undefined || stagedCrossOk(match, sc.pass);
     case 'give': case 'knockdown': return isPid(sc.player) && match.players[sc.player].state !== 'out';
     case 'place': return isPid(sc.player) && Number.isFinite(sc.x) && Number.isFinite(sc.z);
     case 'hit': return isPid(sc.attacker) && isPid(sc.victim) && sc.attacker !== sc.victim && STRIKES.includes(sc.kind || 'jab');
@@ -93,6 +94,13 @@ function validate(match, sc) {
     case 'phase': return PHASES.includes(sc.phase);
     default: return false;
   }
+}
+
+/** { type:'ball', pass } 의 pass: 같은 팀의 from · to, 떨어질 자리 tx · tz, 닿기까지의 틱 ticks (연습이 동료의 크로스를 흉내 낸다) */
+function stagedCrossOk(match, q) {
+  return !!q && q.kind === 'cross' && isPid(q.from) && isPid(q.to) && q.from !== q.to
+    && match.players[q.from].team === match.players[q.to].team
+    && Number.isFinite(q.tx) && Number.isFinite(q.tz) && Number.isFinite(q.ticks) && q.ticks > 0;
 }
 
 /** 8.7절. 다음 step 부터 효과가 난다. 할 수 없으면 false. */
@@ -221,13 +229,25 @@ function applyOne(match, sc) {
       ballFree(match, { x: num(sc.x, b.x), y: num(sc.y, b.y), z: num(sc.z, b.z), vx: num(sc.vx, 0), vy: num(sc.vy, 0), vz: num(sc.vz, 0) }, -1);
       b.px = b.x; b.py = b.y; b.pz = b.z; b.tp = true;
       b.pass = null; b.shot = null;
+      if (sc.pass) {
+        // 동료가 올린 크로스와 같은 값 (actions.js 의 크로스를 찬 틱): 헤딩 고리(hint.hd) · 받기 도움 · 누르는 창이 경기와 똑같이 돈다
+        const q = sc.pass; const now = match.simTick; const ticks = Math.round(q.ticks);
+        b.pass = { from: q.from, to: q.to, kind: 'cross', tick: now, oneTouch: false, tx: q.tx, tz: q.tz, ty: num(q.ty, BALANCE.aerial.header.yMin), arrive: now + ticks, kickX: b.x, kickZ: b.z, kickTick: now, near: 0 };
+        b.lastTouch = q.from; b.lastTouchTeam = P[q.from].team; b.lastTouchTick = now;
+        emit(match, 'crossAim', { by: q.from, to: q.to, x: q.tx, z: q.tz, ticks });
+      }
       break;
     }
     case 'give': giveTo(match, P[sc.player]); break;
     case 'place': {
       const p = P[sc.player];
       const hadBall = p.hasBall;
+      const x0 = p.x; const z0 = p.z; const yaw0 = p.yaw;
       teleport(p, sc.x, sc.z, sc.yaw);
+      if (sc.glide === true) {                       // 순간이동이 아니라 미끄러져 옮김: 그림이 앞 틱에서 이어지고 달리는 몸짓이 나온다 (연습의 물러서기)
+        p.px = x0; p.pz = z0; p.pyaw = yaw0; p.tp = false;
+        p.vx = (p.x - x0) * 60; p.vz = (p.z - z0) * 60; p.speed = Math.hypot(p.vx, p.vz);
+      }
       if (hadBall) { const b = match.ball; b.x = p.x; b.z = p.z; b.px = b.x; b.pz = b.z; b.tp = true; }
       break;
     }

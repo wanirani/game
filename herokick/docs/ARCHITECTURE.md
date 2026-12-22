@@ -1127,9 +1127,9 @@ Runner {                       // 대진표의 다른 경기, simtest
 |---|---|
 | `{ type: 'special', id }` | 그 필살기의 주인(이 경기에 없으면 `false`)의 기력을 가득 채우고, 종류에 맞는 자리(슛은 상대 진영 14 m, 돌파는 중앙선 뒤, 수비는 공 가진 상대 앞 3 m)와 공을 주고, 다음 틱에 발동시킨다. `save` 는 상대 공격수가 자기 필살 슛을 쏘게 하고 그 골키퍼가 반드시 맞서게 한다 |
 | `{ type: 'ki', team, value }` | 팀(생략하면 모두)의 기력을 `value` 로 |
-| `{ type: 'ball', x, y, z, vx, vy, vz }` | 공을 그 상태로 풀어 놓는다 |
+| `{ type: 'ball', x, y, z, vx, vy, vz, pass? }` | 공을 그 상태로 풀어 놓는다. `pass: { kind: 'cross', from, to, tx, tz, ty?, ticks }` 를 주면 동료가 올린 크로스로 친다(헤딩 고리와 누르는 창이 경기와 같다) |
 | `{ type: 'give', player }` | 공을 그 선수에게 |
-| `{ type: 'place', player, x, z, yaw }` | 선수를 옮긴다 (`tp = true`) |
+| `{ type: 'place', player, x, z, yaw, glide? }` | 선수를 옮긴다 (`tp = true`). `glide: true` 면 `tp` 없이 앞 틱의 자리에서 이어지고 그만큼의 속도를 갖는다 (연습의 물러서기) |
 | `{ type: 'hit', attacker, victim, kind }` | `kind` 는 `'jab'|'hook'|'roundhouse'|'barge'|'slide'`. 둘을 마주 세우고 그 타격을 넣는다 |
 | `{ type: 'knockdown', player }` | 바로 쓰러뜨린다 |
 | `{ type: 'shot', player, charge }` | 공을 주고 `charge`(0…1) 만큼 모은 슛을 쏘게 한다 |
@@ -1673,7 +1673,7 @@ export class Fx {
 - 필살기(GDD 14장): `special` 의 `release` 에 `choreo.impact` 다섯 연출(값은 20.9절) × 원소 열 가지, 비행 중에는 원형의 모습(`archetypes.js`) × 원소, `impact` 와 `hit` 에 원소의 맞음 이펙트. 색은 `special.fx.color/color2` 가 먼저고 없으면 `elementInfo(element)`.
 - 개체(`ents.js`): `sync` 에서 `match.ents` 를 훑어 처음 보는 `id` 의 모습을 만들고, 없어진 `id` 의 모습을 치운다. `entSpawn` · `entEnd` 사건은 등장·퇴장의 **순간 이펙트**에만 쓴다.
 - 소환물(`summons.js`): `props/<summonId>.glb` (없으면 13.5절의 대역 도형). `summon` 사건의 `appear` · `act` · `leave` 에 등장·행동·퇴장을 연출한다.
-- 공 이펙트(`ballfx.js`): 빠르기가 `fx.trailSpeed.streak` 이상이면 흰 줄기, `flame` 이상이면 팀 색 불꽃 줄기. 공중 공의 낙하지점 고리(`ballLanding` 과 같은 계산을 렌더 쪽에서 — 공의 속도와 중력으로).
+- 공 이펙트(`ballfx.js`): 차는 종류마다 꼬리와 지나간 길이 다르다(값은 `gfx/flightlook.js`). 공중 공의 낙하지점 고리(`ballLanding` 과 같은 계산을 렌더 쪽에서 — 공의 속도와 중력으로).
 - 해저드(`hazardfx.js`): `hazard` 의 `warn` 에 바닥 예고 원, `start` 에 분출·낙하·돌풍, `hit` 에 타격감.
 - 읽기 쉬움(GDD 14.4): 선수를 가리는 이펙트의 불투명도는 `fx.readability.fxAlphaOverPlayers` 까지, 발밑 고리는 언제나 이펙트 위에(markers 가 나중에 그려진다).
 
@@ -4100,8 +4100,8 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 격돌 연타 | 20.8절의 `hint` 가 `'mash'` 인 버튼(쏜 쪽 A, 막는 쪽 S)이 `touch.pressScale` 로 맥박치고 나머지는 흐려진다. 연타는 누름마다 센다 — 손가락을 떼지 않으면 세지 않는다 |
 | 컷인 중 조준 | 떠 있는 스틱(`touch.stick.floating`)이 정지 중에도 산다. 정지가 시작될 때 손가락이 스틱 구역에 있으면 그 자리에서 이어 받는다 |
 | 손가락 수 | 포인터 넷까지 따로 센다(스틱 하나 + 버튼 셋). 다섯째부터는 버린다. 한 손가락이 버튼에서 다른 버튼으로 미끄러지면 앞 버튼은 뗌, 새 버튼은 누름이다 |
-| 동시 누름(S + A) | 궁극기 버튼(`touch.buttons.ultimate`)이 있으므로 터치에서는 두 손가락 동시 누름을 궁극기로 보지 않는다(`input.ultimateChordTicks` 의 미루기를 터치 입력에는 걸지 않는다) |
-| 일시정지 | `touch.buttons.pause` 자리의 단추는 HUD 가 그린다(`#hk-hud` 에서 포인터를 받는 유일한 것 — 2.6절) |
+| 동시 누름(S + A) | 궁극기 버튼(`ui/touch.js` 의 PAD)이 있으므로 터치에서는 두 손가락 동시 누름을 궁극기로 보지 않는다(`input.ultimateChordTicks` 의 미루기를 터치 입력에는 걸지 않는다) |
+| 일시정지 | 오른쪽 위 44 px 단추는 HUD 가 그린다(`#hk-hud` 에서 포인터를 받는 유일한 것 — 2.6절) |
 
 ### 20.13 결정론 · 렌더는 읽기만
 

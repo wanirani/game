@@ -12,6 +12,7 @@
 import { CB } from '../data/career/career_balance.js';
 import { getClub } from '../data/career/leagues.js';
 import { venueName } from '../data/career/venues.js';
+import '../data/playerdef.js';                    // 공용 필살기 표와 골키퍼의 색을 data/index.js 에 건다 (경기 앞의 화면도 같은 색을 쓴다)
 import { DIFFICULTIES } from '../data/enums.js';
 import { hash } from './rng.js';
 import { clamp, teamBars } from './attrs.js';

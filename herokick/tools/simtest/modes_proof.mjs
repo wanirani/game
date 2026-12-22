@@ -310,7 +310,7 @@ for (const d of P.DRILLS) {
   }
   check('practice: demos pass for all 8 national teams in both schemes', bad.length === 0, bad.join(' '));
   const slide = runDrill('tackle', 'demo', { device: 'touch' });
-  check('practice: tackle demo without a slide button (football touch)', slide.run.status === 'passed', `${(slide.run.ticks / 60).toFixed(1)}s`);
+  check('practice: tackle demo slides with A (football touch)', slide.run.status === 'passed', `${(slide.run.ticks / 60).toFixed(1)}s`);
 }
 
 // 사람 흉내: 시범처럼 딱 맞게 누르지 않는다. 장면을 보고 0.2~0.3초 뒤에 움직이고, 누르는 때는 3~6틱(표준편차) 어긋나고, 키보드는 화면의

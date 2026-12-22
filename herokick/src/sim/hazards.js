@@ -144,7 +144,7 @@ function blast(match, h, def, o, hitSet) {
     if (d <= h.r) {
       const nx = d > 1e-6 ? dx / d : 1; const nz = d > 1e-6 ? dz / d : 0;
       b.vx = nx * o.ballSide; b.vz = nz * o.ballSide; b.vy = o.ballUp;
-      b.grounded = false; b.rolling = false; b.noTouch = 0;
+      b.grounded = false; b.rolling = false;      // noTouch 는 그대로: 폭발은 사람의 손이 아니다 (운석이 되풀이되면 드롭볼이 두 배로 늦어졌다)
       if (hitSet) hitSet.ball = true;
       ball = true;
     }

@@ -663,8 +663,7 @@ export const BALANCE = {
     // 품질 단계별 입자 수 배율
     particleScale: { low: 0.35, mid: 0.7, high: 1.0, ultra: 1.0 },
     trailLength: { normalShot: 0.35, specialShot: 1.2 }, // 초
-    trailSpeed: { streak: 20, flame: 28 },
-    decalSeconds: 6, // 필살기가 땅에 남기는 자국 // 공 속도가 이 이상이면 흰 줄기 / 팀 색 불꽃 줄기
+    decalSeconds: 6, // 필살기가 땅에 남기는 자국 (꼬리 값은 gfx/flightlook.js)
     readability: { ringAlphaMin: 0.85, fxAlphaOverPlayers: 0.6, ballOutlinePx: 2 },
   },
 
@@ -715,15 +714,6 @@ export const BALANCE = {
   },
   touch: {
     stick: { zoneWidthFrac: 0.45, radius: 60, deadzoneFrac: 0.12, floating: true },
-    buttons: {
-      A: { size: 84, right: 108, bottom: 22 },
-      B: { size: 84, right: 20, bottom: 86 },
-      C: { size: 72, right: 196, bottom: 78 },
-      S: { size: 76, right: 96, bottom: 152 },
-      ultimate: { size: 64, right: 20, bottom: 196 },
-      switchPlayer: { size: 52, right: 204, bottom: 172 },
-      pause: { size: 44, right: 12, top: 12 },
-    },
     opacity: 0.7,
     sizeScale: [0.8, 1.3],
     pressScale: 1.12,

@@ -19,7 +19,7 @@ const ROOT = path.resolve(opt('--root', HERE));
 const OUT = path.resolve(ROOT, opt('--out', '.work/hooked'));
 const parts = args.length ? args : ['play', 'quit', 'settings', 'sound'];
 const has = (file, text) => fs.readFileSync(path.join(ROOT, file), 'utf8').includes(text);
-const need = [['src/ui/flow.js', "next === 'career'"], ['src/data/index.js', 'export function whoOf'], ['src/core/input.js', 'NAV_DIRS'], ['src/ui/screens/settings.js', 'career_save.js'], ['src/ui/hud.js', 'clubArt'], ['src/audio/sfx.js', 'ui_stamp']];
+const need = [['src/ui/flow.js', "next === 'career'"], ['src/data/index.js', 'export function whoOf'], ['src/core/input.js', 'NAV_DIRS'], ['src/ui/screens/settings.js', 'career_save.js'], ['src/ui/hud.js', 'clubArt'], ['src/audio/index.js', 'sfx_career.js']];
 const miss = need.filter(([f, x]) => !has(f, x));
 if (miss.length) { console.log('SKIP: 아직 넣지 않은 토막이 있다: ' + miss.map(([f]) => f).join(', ')); process.exit(0); }
 
@@ -68,10 +68,13 @@ const RUN = {
     await page.waitForTimeout(300); await shot('menu');
     await key('Enter'); await until('career_slots'); await key('Enter'); await until('career_create'); await key('ArrowRight'); await key('Enter', 500); await key('Enter', 600); await key('Enter', 500);
     await key('Enter'); await until('career_sign'); await until('career_news', 700); await key('Enter'); await until('career_prematch', 700);
+    await page.evaluate(() => { window.__sub = [...document.querySelectorAll('.ui-scr-body *, [class^=cr-]')].map((e) => e.childElementCount ? '' : e.textContent).find((t) => t.includes('운동장')) || ''; });
     await key('Enter', 0);
     const load = await page.waitForFunction(() => { const c = document.querySelectorAll('.ui-load-team .cr-art-crest'); return c.length === 2 ? [...document.querySelectorAll('.ui-load-team')].map((e) => e.textContent) : null; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
     if (load) await shot('loading');
     ok('로딩 화면에 두 구단의 문장과 이름', !!load, load ? load.join(' : ') : '');
+    const [pre, now] = await page.evaluate(() => [window.__sub, (document.querySelector('.ui-load-pitch') || {}).textContent]);
+    ok('로딩 화면의 구장 이름이 경기 앞 화면과 같다', !!now && now.includes('학교 운동장') && !!pre && pre.includes(now.replace(/^.*?([가-힣]+동 학교 운동장).*$/, '$1')), `${pre} → ${now}`);
     await matchReady();
     await page.evaluate(() => window.__hk.ffwd(6)); await page.waitForTimeout(700); await shot('hud');
     const hud = await page.evaluate(() => {
@@ -129,6 +132,10 @@ const RUN = {
     await boot('screen=menu');
     const r = await page.evaluate(async () => {
       const { RECIPES } = await import('/src/audio/sfx.js');
+      const before = 'ui_pen' in RECIPES;
+      window.__hk.ctx.bus.emit('ui:sfx', { name: 'ui_pen' });
+      for (let i = 0; i < 100 && !RECIPES.ui_pen; i++) await new Promise((r) => setTimeout(r, 30));
+      if (before || !RECIPES.ui_pen) return { ui_pen: [0, 0, 0] };          // 처음 불릴 때 들어와야 한다
       const out = {};
       for (const n of ['ui_pen', 'ui_stamp', 'ui_paper', 'ui_levelup', 'ui_reveal', 'ui_ok']) {
         const ac = new OfflineAudioContext(1, 44100, 44100);
