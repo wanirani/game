@@ -15,6 +15,7 @@ import { hashF } from './crowdmood.js';
 import { buildCatalog, entryMatrix } from './props.js';
 import { teamPalette } from './teamcolors.js';
 import { PLATE } from './pitch.js';
+import { createGoalStage, sightsOf } from './venuecam.js';
 import { col, createStripBuilder, mixHex, seeded, shadeHex } from './util.js';
 
 export const VENUE_INDEX = 'props/index.venue.json';
@@ -692,7 +693,7 @@ export async function applyVenue({ venue, pitch, catalog, quality, assets = null
   const metaOf = (id) => (cat.get(id) || {}).meta || null;
   const group = new THREE.Group();
   group.name = 'venue:' + row.id;
-  let post = null;
+  let post = null, goalCam = null;
   const texts = [];
 
   // 현수막
@@ -761,7 +762,10 @@ export async function applyVenue({ venue, pitch, catalog, quality, assets = null
       const shade = (crowd && crowd.shade ? crowd.shade : []).slice();
       for (const e of entries) if (e.opt.blob) shade.push([e.position[0], e.position[2], e.opt.blob[0], e.opt.blob[1], e.rotationY, 0.4]);
       if (shade.length) group.add(contactShade(shade));
+      goalCam = createGoalStage(sightsOf(entries, cat, crowd ? crowd.people : []));
     },
+    /** 골 장면의 카메라와 자리 (venuecam.js). arena.js 가 내놓는다 */
+    get goalCam() { return goalCam; },
     /** 무대 연출에 넘기지 않을 사건 (골 폭죽 · 번쩍임 · 킥오프 빛줄기) */
     mutes(ev) { const k = LOUD_EVENTS[ev.type]; return !!k && !row.show[k]; },
     sync(match) { if (post) post.sync(match); },

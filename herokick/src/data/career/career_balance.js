@@ -92,7 +92,7 @@ export const CB = {
   // 5.1 + 6.1 + 6.3. n 리그 경기, cup 컵 평균 경기(어림), half 반 길이(초), W 수당, xf 경험치 배수, g · pcap 인기도, pneed 들어가는 인기도
   tiers: [
     { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
-    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [29, 37], W: 45, crowd: [10, 100], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
+    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [29, 37], W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
     { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], W: 70, crowd: [50, 500], xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
     { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], W: 100, crowd: [200, 1500], xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
     { n: 11, cup: 2, half: 90, ai: 'normal', ovr: [45, 55], W: 150, crowd: [1000, 8000], xf: 2.1, g: 0.9, pcap: 46, lvCap: 33, pneed: 26 },
@@ -159,7 +159,8 @@ export const CB = {
   },
   news: { keep: 60, avoid: 2 },                 // avoid = 바로 앞 몇 장과 같은 제목 틀은 피한다
   clock: { play: 1.45, extra: 75 },             // 한 판에 걸리는 시간 어림 = 반 길이 × 2 × play + extra 초 (5.2)
-  crowd: { pull: 0.6, wobble: 0.4, rival: 0.1 },            // 예상 관중: 상대 순위(pull)와 시드(wobble)로 단계 범위 안에서 고른다
+  // 예상 관중: 두 팀의 순위(pull), 그날의 우연(wobble), 맞수전(rival), 마지막 라운드(last)를 더해 단계 범위 안에서 고른다. 1위끼리의 마지막 경기가 가장 많다
+  crowd: { pull: 0.6, wobble: 0.15, rival: 0.15, last: 0.15 },
   venue: { pitch: 'dirt' },                     // CA1 은 늘 지금의 흙 구장 (경기장 등급은 CA4)
 
   // 15.4 의 문(G6 · G7 · G8)과 미션 달성률의 범위. tools/career/real_sim.mjs --gate 가 진짜 시뮬레이션에서 잰 값(measured.json)을 여기에 댄다. 골은 60초 반 한 판에 두 팀을 더한 값, 나머지는 %

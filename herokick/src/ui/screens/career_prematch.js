@@ -26,7 +26,7 @@ export default function careerPrematch(ui, { state: st }) {
       kit.root.insertBefore(pic, kit.root.firstChild);
       if (ui.kx) ui.kx.img(ui.ctx, 'ui/bg_career.webp', 'cr-prem-img', pic);      // 동네 운동장 (허브와 같은 그림이라 더 받지 않는다). 구장 그림(pitch_*)은 옛 장터라 맞지 않는다
       const venueClub = p.home ? me : opp;
-      frame(ui, kit, { title: t('career.hub.round', { n: p.round + 1 }), sub: st.club.tier ? t('career.pre.venue1', { city: venueClub.city }) : t('career.pre.venue', { dong: venueClub.dong }), chips: [...(p.rival ? [['hot', t('career.pre.rival')]] : []), ['crowd', p.crowd ? t('career.pre.crowd', { n: num(p.crowd) }) : t('career.pre.crowd0')]] });
+      frame(ui, kit, { title: t('career.hub.round', { n: p.round + 1 }), sub: p.venue || t('career.pre.venue', { city: venueClub.city }), chips: [...(p.rival ? [['hot', t('career.pre.rival')]] : []), ['crowd', p.crowd ? t('career.pre.crowd', { n: num(p.crowd) }) : t('career.pre.crowd0')]] });
 
       const vs = el('div', 'cr-vs', panel);
       const side = (c, i, right) => {

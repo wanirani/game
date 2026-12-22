@@ -1,8 +1,9 @@
 // src/data/career/venues.js — 도전 모드의 구장 표 (CAREER_SPEC 11장). 담당 career-venue. 순수 자료: three · DOM 을 들이지 않는다.
-// 줄 하나 = 단계 하나. 지금은 V0(학교 운동장)과 V1(동네 공설 운동장)만 있다. V2 … V7 은 이 표에 줄을 더하면 되고,
+// 줄 하나 = 단계 하나. 지금은 V0(학교 운동장)과 V1(지역 구장)만 있다. V2 … V7 은 이 표에 줄을 더하면 되고,
 // 줄이 없는 단계는 resolveVenue 가 null 을 돌려줘 지금의 경기장이 그대로 나온다.
 //
 //   tier · id        단계 번호와 이름표 (캐시 열쇠에 들어간다)
+//   name             화면에 적는 이름. {dong} · {city} 는 구장 주인의 동네와 도시 (venueName)
 //   crowd            max 그릴 수 있는 가장 많은 사람 · exact 품질과 상관없이 말한 수만큼 그린다 · home/away 응원하는 쪽의 비율 · wear 구단 색 윗옷을 입은 비율
 //   show             지금 경기장의 연출 가운데 남길 것 { director 불꽃 · LED 띠 · 큰 화면, crowdfx 꽃가루 · 섬광, goal 골 폭죽 · 번쩍임, sweep 킥오프 빛줄기 }
 //   sound            { bed 웅성거림을 까는 가장 적은 사람 수(그보다 적으면 몇 사람의 박수만), beat 장터의 북과 골 징 }
@@ -59,8 +60,11 @@ export const LIGHT = Object.freeze({
   xs: { man_hips: 'man_fold', girl_pony: 'man_tee', elder_back: 'woman_front', woman_skirt: 'woman_front', kid_stand: null, kid_girl: null, floor_man: null, floor_kid: null },
 });
 
+/** 카메라 쪽 울타리 (z 21.6, 드나드는 자리 하나를 비운다)와 두 끝의 모서리 */
+const NEAR_HEDGE = [-27, -19, -11, -3, 9, 17, 25].map((x, i) => ['venue_hedge', x, 21.6 + (i % 2) * 0.12, (i % 3 - 1) * 0.012, { g: 'theme' }]);
+
 const V0 = {
-  tier: 0, id: 'school',
+  tier: 0, id: 'school', name: '{dong} 학교 운동장',
   crowd: { max: 30, exact: true, home: 0.55, away: 0.2, wear: 0.2, kids: 0.24 },
   show: { director: false, crowdfx: false, goal: false, sweep: false },
   sound: { bed: 40, beat: false },
@@ -108,6 +112,18 @@ const V0 = {
     ['grass_bush', 29.2, -19.6, 0.9, { g: 'theme' }],
     ['grass_bush', -31, 10, 0.7, { g: 'theme' }],
     ['grass_bush', 31.4, 11.5, 2.1, { g: 'theme' }],
+    // 카메라 쪽(+z)과 두 끝: 낮은 울타리, 길 건너 나무와 마을. 축하 · 컷인 · 다시 보기의 카메라가 어느 쪽을 봐도 빈 땅이 아니다.
+    // 울타리는 넘어다볼 만큼 낮고, 나무는 경기 카메라(z 33 m 까지)보다 뒤에 있어 경기 화면에는 들지 않는다
+    ...NEAR_HEDGE,
+    ['venue_town', -6, 92, Math.PI, { g: 'backdrop', s: 1.25 }],
+    ['grass_tree_b', -35.5, 15.5, 2.6, { g: 'theme', s: 1.15 }],
+    ['grass_tree_b', 35.8, 16.5, 0.5, { g: 'theme', s: 1.2 }],
+    ['grass_tree_a', -31, 30, 1.7, { g: 'theme', s: 1.1 }],
+    ['grass_tree_a', -17.5, 38.5, 0.3, { g: 'theme', s: 1.15 }],
+    ['grass_tree_b', -5, 40, 2.2, { g: 'theme', s: 1.15 }],
+    ['grass_tree_a', 7.5, 38.5, 2.9, { g: 'theme', s: 1.05 }],
+    ['grass_tree_b', 19.5, 39.5, 1.1, { g: 'theme', s: 1.2 }],
+    ['grass_tree_a', 32, 31, 0.8, { g: 'theme', s: 1.15 }],
   ],
   cloth: { texts: ['{nick} 힘내라!', '{dong} 조기축구회', '오늘도 다치지 말고 즐겁게', '{dong} 이겨라!'], ink: ['#1F4E8C', '#B5322B', '#2B2B2B', '#2E6B3F'] },
   people: [
@@ -126,8 +142,8 @@ const V0 = {
 };
 
 const V1 = {
-  tier: 1, id: 'park',
-  crowd: { max: 400, exact: false, home: 0.5, away: 0.22, wear: 0.4, kids: 0.16 },
+  tier: 1, id: 'park', name: '{city} 지역 구장',
+  crowd: { max: 300, exact: false, home: 0.5, away: 0.22, wear: 0.4, kids: 0.16 },
   show: { director: false, crowdfx: false, goal: false, sweep: false },
   sound: { bed: 40, beat: false },
   look: {
@@ -181,6 +197,17 @@ const V1 = {
     ['grass_bush', -20, -26.5, 0, { g: 'theme' }],
     ['grass_bush', 0, -26, 0.9, { g: 'theme' }],
     ['grass_bush', 19, -26.5, 2.1, { g: 'theme' }],
+    // 카메라 쪽과 두 끝 (V0 의 설명과 같다)
+    ...NEAR_HEDGE,
+    ['venue_town', 10, 94, Math.PI, { g: 'backdrop', s: 1.25 }],
+    ['grass_tree_a', -37, 17, 2.6, { g: 'theme', s: 1.2 }],
+    ['grass_tree_a', 37.5, 18, 0.5, { g: 'theme', s: 1.2 }],
+    ['grass_tree_b', -31, 31, 1.7, { g: 'theme', s: 1.25 }],
+    ['grass_tree_b', -19, 38.5, 0.3, { g: 'theme', s: 1.2 }],
+    ['grass_tree_a', -6.5, 39.5, 2.2, { g: 'theme', s: 1.2 }],
+    ['grass_tree_b', 6, 38.5, 2.9, { g: 'theme', s: 1.25 }],
+    ['grass_tree_a', 18.5, 39.5, 1.1, { g: 'theme', s: 1.15 }],
+    ['grass_tree_b', 31.5, 32, 0.8, { g: 'theme', s: 1.25 }],
   ],
   boards: { kind: 'shop', count: 2 },
   people: [
@@ -205,7 +232,13 @@ export const VENUES = Object.freeze([V0, V1]);
 const BY_TIER = new Map(VENUES.map((v) => [v.tier, v]));
 export const venueRow = (tier) => BY_TIER.get(tier) || null;
 
-/** 관중 수 → 함성의 크기 0 … 1 (12명 0.17 · 30명 0.27 · 150명 0.49 · 400명 0.65 · 3천 명 1). 0명이면 0 */
+/** 구장의 이름: '상계동 학교 운동장'. club = 구장 주인 { city, dong }. 줄이 없는 단계면 '' (그때는 경기장 표의 이름을 적는다) */
+export function venueName(tier, club) {
+  const row = venueRow(tier);
+  return row ? row.name.replace(/\{(\w+)\}/g, (m, k) => (club && club[k]) || '').trim() : '';
+}
+
+/** 관중 수 → 함성의 크기 0 … 1 (12명 0.17 · 30명 0.27 · 150명 0.49 · 300명 0.6 · 3천 명 1). 0명이면 0 */
 export function crowdLoudness(n) {
   if (!(n > 0)) return 0;
   return Math.min(1, Math.pow(Math.log10(1 + n) / 3.5, 1.6) * 1.04);

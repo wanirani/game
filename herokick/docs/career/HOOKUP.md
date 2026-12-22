@@ -12,7 +12,7 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 217 · 어긋남 0`.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 220 · 어긋남 0`.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
@@ -3832,3 +3832,56 @@ export function makeCharMaterial(src, uniforms) {
 
 <!-- finish-body 끝 -->
 
+<!-- generic-ground 시작 -->
+
+## G5. 구장과 흐름의 마무리 (GR-15 – GR-20)
+
+### G5-01 `src/gfx/stage/arena.js` 돌려주는 값의 `goalCam`
+
+왜: 구장의 골 장면(카메라의 쪽과 사람들의 자리)을 카메라와 다시 보기가 읽는다. 영웅 경기의 경기장은 `dress` 가 null 이라 null 이고, 아래의 두 토막이 지금 길로 간다.
+시험: `venue_check.mjs --goals`, `venue_check.mjs --hero`.
+
+```js 지금
+    show,
+    /** the stage light rig, so
+```
+
+```js 바꿈
+    show,
+    get goalCam() { return dress ? dress.goalCam : null; },   // 도전 모드 구장의 골 장면 (venuecam.js)
+    /** the stage light rig, so
+```
+
+### G5-02 `src/gfx/camera/goalseq.js` `onGoal`
+
+왜: 동네 구장은 한쪽에만 사람과 관중석이 있다. 골망 카메라 다음의 두 샷(다가가기, 축하)이 넣은 선수의 정면만 따라가면 빈 땅을 본다(GR-15). 구장이 있으면 `stage/venuecam.js` 가 뒤에 사람과 관중석이 오는 쪽을 골라 같은 두 샷을 건다. 샷의 식 · 거리 · 길이는 그대로다.
+시험: `venue_check.mjs --goals`.
+
+```js 지금
+  // 넣은 선수: 마무리 20f → 정면 축하 (F-12 ③). 자책골 · 넣은 선수 없음 = 옛 궤도
+```
+
+```js 바꿈
+  // 도전 모드의 구장: 사람과 관중석이 뒤에 오는 쪽에서 잡는다 (stage/venuecam.js). 영웅 경기의 경기장에는 goalCam 이 없다
+  const arena = cam.ctx.stage && cam.ctx.stage.active;
+  if (arena && arena.goalCam && arena.goalCam.shoot(cam, match, GOAL_FNS)) return;
+  // 넣은 선수: 마무리 20f → 정면 축하 (F-12 ③). 자책골 · 넣은 선수 없음 = 옛 궤도
+```
+
+### G5-03 `src/gfx/replay.js` `view`
+
+왜: 골 뒤에도 AI 선수는 계속 걷거나 뛴다. 그래서 넣은 선수가 화면 밖으로 나가거나 상대가 카메라 앞을 막는다(GR-15). 구장이 있으면 축하하는 120틱 동안만 넣은 선수를 세워 두고, 카메라와 그 사이에 있던 사람을 뒤로 물린 '보기 전용 경기' 를 그린다. 시뮬레이션은 그대로다. `view` 가 null 이면 지금의 `_celebrate` 로 간다.
+시험: `venue_check.mjs --goals`.
+
+```js 지금
+    if (pt >= NET && pt < t0 + rt) return this._celebrate(match, frame, pt);
+```
+
+```js 바꿈
+    if (pt >= NET && pt < t0 + rt) {
+      const arena = this.ctx.stage && this.ctx.stage.active, gc = arena && arena.goalCam;   // 도전 모드 구장의 골 장면 (stage/venuecam.js)
+      return (gc && gc.view(match, frame, pt)) || this._celebrate(match, frame, pt);
+    }
+```
+
+<!-- generic-ground 끝 -->

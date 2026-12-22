@@ -402,10 +402,10 @@ export { PAINT };
  */
 const faces = new Map();                           // 선수 id → 구운 흉상
 export const clubArt = Object.freeze({
-  /** 구단 id → 문장을 부모의 맨 앞에 단다. 구단이 아니면 거짓 */
-  crest(id, parent) {
+  /** 구단 id → 문장을 부모의 맨 앞에 단다. 구단이 아니면 거짓. cls = 크기를 정하는 클래스 (로딩의 작은 문장, VS 의 큰 문장 cr-vsbig-crest) */
+  crest(id, parent, cls = 'cr-load-crest') {
     const c = getClub(id);
-    if (c) parent.prepend(crest(c, 'cr-load-crest'));
+    if (c) parent.prepend(crest(c, cls));
     return !!c;
   },
   /** 경기 설정의 열 사람. 앞 경기의 것은 버린다 → Promise (실패한 얼굴은 빠질 뿐이다) */

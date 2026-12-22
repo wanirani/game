@@ -260,6 +260,37 @@ section('names and numbers after the start: name between seasons, number any tim
   ok(T.setNumber(one, free).ok && T.takenNumbers(one).length === 4 && !T.takenNumbers(one).includes(one.me.no), 'a free number can be taken in mid-season');
 });
 
+await later('crowd and ground: grows with rank, derby and last round; the ground has a name', async () => {
+  const seen = [[], []], by = { low: [], high: [], rival: [], plain: [], last: [], mid: [] };
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
+  for (let seed = 1; seed <= 24; seed++) {
+    const d = S.presetDraft('striker'); d.name = '가온'; d.nameEn = 'GAON';
+    let s = T.joinClub(S.createCareer(d, seed), L.clubsOf('kr_l6')[seed % 8]).state;
+    const r = R.hashRng('cr', seed);
+    for (let year = 0; year < 3; year++) {
+      const tier = s.club.tier;
+      while (!SE.seasonOver(s)) {
+        const p = M.preview(s), k = M.kickoff(s), v = k.intent.context.venue, [lo, hi] = CB.tiers[tier].crowd, own = L.getClub(v.club);
+        ok(p.crowd >= lo && p.crowd <= hi && v.crowd === p.crowd, `tier ${tier}: ${p.crowd} in ${lo}..${hi}`);
+        eq([v.name, p.venue], Array(2).fill(tier ? `${own.city} 지역 구장` : `${own.dong} 학교 운동장`), 'name of the ground, the same before the match');
+        seen[tier].push(p.crowd);
+        if (tier) {
+          const at = (p.ranks[0] + p.ranks[1]) / 2;
+          (p.round === SE.roundCount(s) - 1 ? by.last : by.mid).push(p.crowd); (p.rival ? by.rival : by.plain).push(p.crowd);
+          if (at <= 3) by.high.push(p.crowd); else if (at >= 6) by.low.push(p.crowd);
+        }
+        s = M.applySummary(k.state, playBot(k.intent, p, tier ? 'normal' : 'good', r), k.intent.context.career).state;
+      }
+      s = T.acceptOffer(s, s.season.end.pick).state;
+    }
+  }
+  const [a, b] = seen.map((x) => [Math.min(...x), Math.round(mean(x)), Math.max(...x)]);
+  ok(b[0] >= 80 && b[2] <= 300 && b[1] > a[1] * 5, 'the regional league is a clear step up');
+  ok(mean(by.high) > mean(by.low) * 1.4, 'the top of the table draws more');
+  ok(mean(by.last) > mean(by.mid), 'the last round draws more'); ok(!by.rival.length || mean(by.rival) > mean(by.plain), 'a derby draws more');
+  console.log(`     crowd min/mean/max: neighbourhood ${a.join('/')}, regional ${b.join('/')}; top ${Math.round(mean(by.high))} bottom ${Math.round(mean(by.low))} last ${Math.round(mean(by.last))} other ${Math.round(mean(by.mid))} derby ${Math.round(mean(by.rival))} plain ${Math.round(mean(by.plain))}`);
+});
+
 section('stats that do not count yet: last in the list, no points go in', () => {
   const order = A.attrOrder().map((i) => ATTRS[i]);
   eq([...order].sort(), [...ATTRS].sort(), 'every attribute once'); eq(order.slice(-CB.soon.length), ATTRS.filter((x) => CB.soon.includes(x)), 'the later ones come last');

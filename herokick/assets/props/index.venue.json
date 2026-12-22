@@ -268,6 +268,37 @@
    }
   },
   {
+   "id": "venue_hedge",
+   "file": "assets/props/venue_hedge.glb",
+   "tris": 113,
+   "size": [
+    8.01,
+    1.31,
+    0.959
+   ],
+   "theme": "venue",
+   "desc": "clipped hedge, 8 m: the near side and the ends of both grounds",
+   "anchor": "ground-centre",
+   "emissive": false,
+   "budget": 140,
+   "bbox": {
+    "min": [
+     -4,
+     0,
+     -0.4795
+    ],
+    "max": [
+     4.01,
+     1.31,
+     0.4795
+    ]
+   },
+   "meta": {
+    "length": 8.0,
+    "height": 1.0
+   }
+  },
+  {
    "id": "venue_goal",
    "file": "assets/props/venue_goal.glb",
    "tris": 304,

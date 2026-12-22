@@ -236,15 +236,16 @@ export function isSeasonMvp(state) {
 
 export const avgRate = (state) => (state.season.my.m ? state.season.my.rateSum / state.season.my.m : 0);
 
-/** 예상 구경꾼 (라운드 k 의 내 경기) */
+/** 예상 구경꾼 (라운드 k 의 내 경기): 두 팀의 순위가 높을수록, 맞수전일수록, 마지막 라운드일수록 많다 */
 export function crowdAt(state, k) {
   const f = fixtureAt(state, k);
   if (!f) return 0;
   const lid = myLeague(state).id;
   const [lo, hi] = CB.tiers[getLeague(lid).tier].crowd;
   const size = state.leagues[lid].clubs.length;
-  const ranks = (rankOf(state, state.club.id, lid) + rankOf(state, f.opp, lid)) / 2;
+  const rank = state.season.round ? (c) => rankOf(state, c, lid) : (c) => lastRank(state, c);      // 첫 라운드에는 순위표가 비어 있다: 지난 시즌의 순위로
+  const ranks = (rank(state.club.id) + rank(f.opp)) / 2;
   const pull = 1 - (ranks - 1.5) / (size - 1.5);
-  const mix = CB.crowd.pull * pull + CB.crowd.wobble * rand(hashRng('crowd', state.seed, state.season.n, k)) + (f.rival ? CB.crowd.rival : 0);
+  const mix = CB.crowd.pull * pull + CB.crowd.wobble * rand(hashRng('crowd', state.seed, state.season.n, k)) + (f.rival ? CB.crowd.rival : 0) + (k === roundCount(state) - 1 ? CB.crowd.last : 0);
   return Math.round(lo + (hi - lo) * Math.min(1, Math.max(0, mix)));
 }

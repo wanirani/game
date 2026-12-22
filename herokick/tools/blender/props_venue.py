@@ -430,6 +430,41 @@ def build_rail():
     return lp, None, {'length': 4.0, 'height': 1.0}
 
 
+def build_hedge():
+    """8 m of clipped privet hedge: closes the near side and the ends of both grounds. Low enough to look over."""
+    lp = LowPoly()
+    n, half = 8, 4.0
+    G0, G1, G2 = '#4d7a3c', '#5f9147', '#86b45c'
+    wob = lambda i, k: ((i * 37 + k * 53) % 11) / 10.0 - 0.5                      # noqa: E731
+    rings = []
+    for i in range(n + 1):
+        x = -half + 2 * half * i / n
+        end = 0.82 if i in (0, n) else 1.0
+        h = (0.98 + 0.12 * wob(i, 1)) * end
+        d = (0.42 + 0.06 * wob(i, 2)) * end
+        s = 0.10 * wob(i, 3)
+        rings.append([(x + s, 0.0, d * 0.92), (x + s * 0.5, h * 0.55, d * 1.08), (x, h, d * 0.62), (x, h * 0.99, -d * 0.62), (x - s * 0.5, h * 0.5, -d * 1.08), (x - s, 0.0, -d * 0.92)])
+    for i in range(n):
+        a, b = rings[i], rings[i + 1]
+        t = 0.94 + 0.12 * ((i * 5) % 3) / 2
+        for j, (lo, hi) in enumerate(((G0, G1), (G1, G2), (G2, G2), (G2, G1), (G1, G0))):
+            c = (tone(lo, t), tone(lo, t), tone(hi, t), tone(hi, t))
+            mid = Vector((-half + (i + 0.5) * 2 * half / n, 0.45, 0))
+            q = [a[j], b[j], b[j + 1], a[j + 1]]
+            lp.face(q, list(c), smooth=False, want=sum((Vector(p) for p in q), Vector()) / 4 - mid)
+    for r, sx in ((rings[0], -1), (rings[-1], 1)):
+        for tri in ((0, 1, 5), (1, 4, 5), (1, 2, 4), (2, 3, 4)):
+            lp.face([r[k] for k in tri], tone(G1, 0.9), smooth=False, want=(sx, 0, 0))
+    # clumps that break the straight top line
+    for k, x in enumerate((-3.1, -1.6, 0.2, 1.7, 3.2)):
+        r, h = 0.34 + 0.06 * (k % 3), 1.10 + 0.07 * ((k * 3) % 4)
+        z = 0.08 * (k % 3 - 1)
+        base = [(x + math.cos(t) * r, 0.86, z + math.sin(t) * r * 0.8) for t in (0.3, 1.55, 2.8, 4.05, 5.3)]
+        for j in range(5):
+            lp.face([base[j], base[(j + 1) % 5], (x, h, z)], [G2, G2, tone(G2, 1.10)], smooth=False, want=(base[j][0] + base[(j + 1) % 5][0] - 2 * x, 1.0, base[j][2] + base[(j + 1) % 5][2] - 2 * z))
+    return lp, None, {'length': 8.0, 'height': 1.0}
+
+
 def build_goal():
     """plain pipe goal, the same net volume as goal.glb: x[-2.75,2.75] y[0,2.4] z[-2,0]"""
     lp = LowPoly()
@@ -1125,6 +1160,7 @@ PROPS = [
     ('venue_stool', build_stool, 100, 'blue plastic stool'),
     ('venue_tyres', build_tyres, 460, 'row of half buried painted tyres, 4 m: the edge of the V0 pitch'),
     ('venue_rail', build_rail, 140, 'white pipe railing, 4 m: the edge of the V1 pitch'),
+    ('venue_hedge', build_hedge, 140, 'clipped hedge, 8 m: the near side and the ends of both grounds'),
     ('venue_goal', build_goal, 420, 'plain pipe goal, same net volume as goal.glb'),
     ('venue_poles', build_poles, 320, 'bamboo poles and ropes for the cloth banner'),
     ('venue_chinup', build_chinup, 240, 'three pull-up bars'),

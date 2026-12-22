@@ -1,6 +1,6 @@
 // src/career/match.js — 커리어 → 경기 의도, 경기 요약 → 커리어 (CAREER_SPEC 6 · 13.4 · 15.1). 담당 career.
 //
-//   preview(state)                 경기 전 화면에 쓸 것 (상대 · 다섯 칸 · 막대 · 미션 셋 · 구경꾼)
+//   preview(state)                 경기 전 화면에 쓸 것 (상대 · 다섯 칸 · 막대 · 미션 셋 · 구장 이름 · 구경꾼)
 //   setMission(state, i)           미션 고르기
 //   kickoff(state, opts)           → { state, intent }   season.tries 를 1 올린다. 새 state 를 저장한 뒤 intent 를 연다 (13.4 의 8)
 //   applySummary(state, summary, ctx) → { ok, state, report }   ctx = intent.context.career
@@ -11,6 +11,7 @@
 
 import { CB } from '../data/career/career_balance.js';
 import { getClub } from '../data/career/leagues.js';
+import { venueName } from '../data/career/venues.js';
 import { DIFFICULTIES } from '../data/enums.js';
 import { hash } from './rng.js';
 import { clamp, teamBars } from './attrs.js';
@@ -62,6 +63,7 @@ export function preview(state) {
   const T = CB.tiers[state.club.tier];
   return {
     season: state.season.n, round: f.round, home: f.home, rival: f.rival, opp: f.opp, half, ai: aiOf(state), pitch: CB.venue.pitch, crowd: crowdAt(state, f.round),
+    venue: venueName(state.club.tier, getClub(f.home ? state.club.id : f.opp)),
     ranks: state.season.round ? [rankOf(state, state.club.id), rankOf(state, f.opp)] : [lastRank(state, state.club.id), lastRank(state, f.opp)],
     squads: [mine, opp], mySlot: MY_SLOT[state.me.role], bars: [teamBars(mine), teamBars(opp)], ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
     missions: offerMissions().map((id) => ({ ...missionInfo(id, state.me.role, half), hard: isHard(id), reward: { xp: Math.round(CB.xp.mission * T.xf), coin: Math.round(missionPay(id) * state.club.wage) } })),
@@ -97,7 +99,7 @@ export function kickoff(state, opts = {}) {
   if (opts.ball) config.ball = opts.ball;
   if (opts.controlScheme) config.controlScheme = opts.controlScheme;
   const career = { seed: s.seed, season: s.season.n, round: f.round, tries: s.season.tries, half: p.half, mission: s.season.missions.match[s.season.missions.pick], mySlot: p.mySlot, home: f.home, opp: f.opp };
-  return { state: s, intent: { type: 'match', config, context: { mode: MODE, cup: null, lesson: null, career, venue: { tier: s.club.tier, crowd: p.crowd, club: f.home ? s.club.id : f.opp } } } };
+  return { state: s, intent: { type: 'match', config, context: { mode: MODE, cup: null, lesson: null, career, venue: { tier: s.club.tier, crowd: p.crowd, club: f.home ? s.club.id : f.opp, name: p.venue } } } };
 }
 
 // ── 결과 적용 ─────────────────────────────────────────────────────────────────

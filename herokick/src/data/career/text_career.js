@@ -88,7 +88,7 @@ export const TEXT_CAREER = {
 
   // 경기 전
   'career.pre.title': '경기 전', 'career.pre.mission': '이번 경기 미션', 'career.pre.reward': '경험치 +{xp}, {coin} 코인, 훈련 기회 1번',
-  'career.pre.crowd': '예상 구경꾼 {n}명', 'career.pre.crowd0': '구경꾼 없음', 'career.pre.venue': '{dong} 공터 운동장', 'career.pre.venue1': '{city} 흙 운동장',
+  'career.pre.crowd': '예상 구경꾼 {n}명', 'career.pre.crowd0': '구경꾼 없음', 'career.pre.venue': '{city} 운동장',
   'career.pre.go': '킥오프', 'career.pre.home': '우리 동네 경기', 'career.pre.away': '원정 경기', 'career.pre.rival': '맞수전',
   'career.bar.attack': '공격', 'career.bar.defense': '수비', 'career.bar.speed': '속도', 'career.bar.tech': '기술', 'career.bar.special': '필살',
 
