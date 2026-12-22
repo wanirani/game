@@ -2125,6 +2125,7 @@ function lassoPoints(E, K, outBuf, t) {
 export const heroHooks = { gait: null, gaitAnims: null, blend: null, feel: null, rider: null };
 // feel.md 3.3.3 블렌드: skid·pivot·land_heavy 0.06초, walk↔run↔sprint 0.12초 (그 밖은 undefined → 기본값)
 const WRS = new Set(['walk', 'run', 'sprint']);
+const STEPIN = new Set(['skid', 'run', 'sprint', 'walk', 'dash', 'land_heavy']);   // 여기서 서기로 돌아올 때는 발을 모으는 시간을 준다
 function gaitBlend(anim, prev) {
   if (anim === 'skid' || anim === 'pivot' || anim === 'land_heavy') return 0.06;
   if (WRS.has(anim) && WRS.has(prev)) return 0.12;
@@ -2470,11 +2471,16 @@ export function drawHero(ctx, p, world, opts = {}) {
     if (rig.akey !== akey) {
       if (rig.last) copyPose(rig.from || (rig.from = newPose()), rig.last);
       const hb = heroHooks.blend ? heroHooks.blend(anim, rig.akey) : gaitBlend(anim, rig.akey);
-      rig.akey = akey; rig.bt = 0;
-      rig.bd = hb ?? (mv ? 0.05 : anim === 'flip' || anim === 'hurt' ? 0.04 : anim === 'land' ? 0.05 : 0.1);
+      const prevKey = rig.akey; rig.akey = akey; rig.bt = 0;
+      rig.bd = hb ?? (mv ? 0.05 : anim === 'flip' || anim === 'hurt' ? 0.04 : anim === 'land' ? 0.05 : anim === 'idle' && STEPIN.has(prevKey) ? 0.16 : 0.1);
     }
     rig.bt = (rig.bt || 0) + dt;
-    if (rig.from && rig.bt < rig.bd) blendPose(P, rig.from, ease.outQuad(rig.bt / rig.bd));
+    if (rig.from && rig.bt < rig.bd) {
+      const k = ease.outQuad(rig.bt / rig.bd), d1 = Math.abs(P.f1x - rig.from.f1x), d2 = Math.abs(P.f2x - rig.from.f2x);
+      blendPose(P, rig.from, k);
+      // 멈춰 설 때 벌린 발은 바닥을 끌지 않고 한 발 떼어 모은다
+      if (anim === 'idle' && p.onGround !== false) { const e = Math.sin(PI * k); if (d1 > 3) P.f1y -= Math.min(3.5, d1 * 0.32) * e; if (d2 > 3) P.f2y -= Math.min(3.5, d2 * 0.32) * e; }
+    }
     copyPose(rig.last || (rig.last = newPose()), P);
   }
   // 확장 훅: 찌그러짐·기울기 오버레이(WP1) → 탈것 자세·원점(C6)

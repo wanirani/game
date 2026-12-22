@@ -44,14 +44,14 @@ export const CADENCE = { r: [0, 0.5, 1.0, 1.32], steps: [2.0, 3.3, 4.6, 5.1] };
  * 영웅별 걸음 성격 (feel §3.3.2 표). cad 박자 · A 보폭 · bob 상하 · lean 기울기 · vol 발소리 · dust 먼지 · arm 팔 흔들기
  * sprintK 질주 배율 (feel §3.1) · skidDecel 미끄러짐 감속 (feel §3.2 은 1800, 브란 1500, 리아 2200 — 느린 세라·브란은
  *   60Hz 적분에서 미끄러짐이 M4 범위(달리기 17–26px, 질주 30–44px) 아래로 떨어져 1600·1300 으로 낮췄다) · ninja 닌자 질주 자세 · sprintKick 질주 발걸음 화면 반동 ·
- * sprintGravel 질주 발걸음 자갈 · sprintMist 질주 두 걸음마다 붉은 안개 · airFx 공중 점프 장식 · dashCol 대시 잔상 첫 색(없으면 필살기 색)
+ * knee 무릎 드는 정도 · low 낮게 달리는 양 · twist 어깨 비틀기 (모두 없으면 1·0·1) · sprintGravel 질주 발걸음 자갈 · sprintMist 질주 두 걸음마다 붉은 안개 · airFx 공중 점프 장식 · dashCol 대시 잔상 첫 색(없으면 필살기 색)
  */
 export const PERSONALITY = {
   kael:   { cad: 1.0,  A: 1.0,  bob: 1.0, lean: 1.0, vol: 1.0, dust: 1.0, arm: 1.0, sprintK: 1.32, skidDecel: 1800, airFx: 'holy' },
-  sera:   { cad: 1.08, A: 0.85, bob: 0.9, lean: 0.8, vol: 0.8, dust: 0.8, arm: 1.0, sprintK: 1.32, skidDecel: 1600, airFx: 'feather_w' },
+  sera:   { cad: 1.08, A: 0.85, bob: 0.9, lean: 0.8, vol: 0.8, dust: 0.8, arm: 1.0, sprintK: 1.32, skidDecel: 1600, airFx: 'feather_w', knee: 0.9, twist: 0.7 },
   victor: { cad: 1.0,  A: 1.0,  bob: 1.0, lean: 0.9, vol: 1.0, dust: 1.0, arm: 0.8, sprintK: 1.32, skidDecel: 1800, airFx: 'smoke' },
   bran:   { cad: 0.9,  A: 1.1,  bob: 1.3, lean: 1.0, vol: 1.4, dust: 1.5, arm: 1.0, sprintK: 1.25, skidDecel: 1300, airFx: null, sprintKick: 0.8, sprintGravel: 1 },
-  lia:    { cad: 1.1,  A: 1.0,  bob: 0.8, lean: 1.1, vol: 0.7, dust: 0.7, arm: 1.0, sprintK: 1.38, skidDecel: 2200, airFx: 'feather', ninja: true },
+  lia:    { cad: 1.1,  A: 1.0,  bob: 0.8, lean: 1.1, vol: 0.7, dust: 0.7, arm: 1.0, sprintK: 1.38, skidDecel: 2200, airFx: 'feather', ninja: true, low: 0.8 },
   azel:   { cad: 1.0,  A: 1.0,  bob: 0.6, lean: 1.0, vol: 0.8, dust: 0.5, arm: 1.0, sprintK: 1.32, skidDecel: 1800, airFx: 'bats', ninja: true, sprintMist: true },
   isolde: { cad: 0.97, A: 1.06, bob: 0.9, lean: 1.0, vol: 1.15, dust: 1.0, arm: 0.85, sprintK: 1.3, skidDecel: 1700, airFx: 'feather_w' },   // 판금 기사: 보폭 크고 발소리 무겁게, 공중 점프엔 날개 투구의 흰 깃
   _default: { cad: 1.0, A: 1.0, bob: 1.0, lean: 1.0, vol: 1.0, dust: 1.0, arm: 1.0, sprintK: 1.32, skidDecel: 1800, airFx: null },

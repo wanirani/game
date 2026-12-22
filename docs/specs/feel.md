@@ -162,7 +162,9 @@ Cadence curve (steps/s), piecewise linear in `r = |vx|/B`:
 
 | r | 0.0 | 0.5 (walk) | 1.0 (run) | 1.32 (sprint) |
 |---|---|---|---|---|
-| cadence | 1.6 | 2.4 | 4.2 | 5.0 |
+| cadence | 2.0 | 3.3 | 4.6 | 5.1 |
+
+(2026-12-22, BODY: was 1.6 / 2.4 / 4.2 / 5.0. With the feet locked to the ground one step is speed ÷ cadence long, and the old walk and run steps were longer than the legs can reach.)
 
 The renderer uses `p.gaitPh` when it is defined. Otherwise (NPCs, menus, snapshots) it keeps the legacy `rig.runPh` formula, so town NPCs and menu heroes do not change.
 
@@ -170,11 +172,25 @@ The renderer uses `p.gaitPh` when it is defined. Otherwise (NPCs, menus, snapsho
 
 All values are in hero pose units (`P.*` fields as in `hero.js`: `py` hip height, `lean`, `hd` head tilt, `f1x/f1y/f2x/f2y` feet, `t1/t2` toe, `a1/a2` arm angles, `r1/r2` arm reach, `sq` squash).
 
-| gait | stride amp `A` (feet x) | foot lift | hip bob (`py` amplitude, 2× freq) | lean | head `hd` | arm swing (rad) | arm reach | notes |
+**Rewritten 2026-12-22 (BODY).** Before, both feet swung on a sine of fixed width (28 units a step while the body travelled 45–50), so about half of each step was slid, nobody left the ground and no leg stretched behind the body. Now the ground drives the legs (`hero_gait.js locomote`):
+
+- One step = `|vx| ÷ (cadence · cad)` px. A foot is planted for `S = min(Smax · A, duty · step)` and during that time stays at **one world position** (slip 0; with a `rig` the touch-down position is remembered, so it also holds while the speed changes). No number depends on the speed: raising the run speed only lengthens the flight.
+- Planted: heel or whole foot → ball → toe. The heel rises as far as the leg needs to stay within `push` of its length, so the push-off leg is nearly straight and well behind the hip.
+- Free: thigh and knee follow splines (`W`, `TH`, `KN`, `FT`) whose ends match the angles and angular speeds of the planted part: heel folds up, knee drives forward, shin reaches out.
+- Hip height `H ± bob`, lowest just after touch-down, highest in flight. `duty < 1` = both feet leave the ground, `duty > 1` = double support (walk).
+
+| gait | duty | Smax | H | bob | trunk lean | knee drive (thigh) | arms | notes |
 |---|---|---|---|---|---|---|---|---|
-| walk | 10 | 5 | 1.0 | 0.05 | −0.02 | 0.45 | 0.85 | heel-toe roll: `t1/t2 = 0.25` at contact |
-| run | 15 | 12 | 2.0 | 0.18 | −0.12 | 1.00 | 0.70 | same shape as the current `poseRun` with these amplitudes |
-| sprint | 19 | 16 | 2.6 | 0.36 | −0.22 | 1.25 (bent pumping, `r = 0.6`) | 0.60 | lia/azel variant **"ninja sprint"**: both arms back (`a1 = 2.45, a2 = 2.7, r = 0.94`, like `holdFor(...,'dash')`) with lean 0.5 |
+| walk | 1.2 | 36 | 41.3 | 0.75 | 3° | 24° | swing ±0.42, reach 0.86 | heel – flat – toe, no flight |
+| run | 0.70 | 33 | 40.6 | 1.5 | 10° | 49° | swing ±0.8, elbows about 90° | at least 2 frames of flight per step |
+| sprint | 0.66 | 35 | 40.3 | 1.7 | 18° with the overlay | 57° | swing ±1.0 | lia/azel: both arms back |
+
+Standing (`standOn`): the weight leg uses 99 % of its length (knee about 13°), the other rests; fight stance 97 %. Coming to a stop the spread feet are lifted together, not dragged.
+Cloth (`hero_puppet.js clothAngles`): coat tails and capes are seven links on angle springs, the lower ones slower, with a wave timed to the steps; hems never go below the floor. Head scale per hero (`HEAD_K`) gives 6.7–7.0 heads.
+Check: `node tools/qa/body_check.mjs` (numbers) and `--strip DIR --seq stop,turn,air,land` (pictures).
+
+| gait | feet | lift | hip | lean | head `hd` | arms | reach | notes |
+|---|---|---|---|---|---|---|---|---|
 | run_start | — | — | `py +3` | lean 0.34 → gait lean | −0.2 | back arm 1.4 | — | first 0.08 s, `ease.outQuad` |
 | skid | feet: front `f1x = 16, f1y = −2.8`, back `f2x = −6` | 0 | `py −4` (knees bent) | −0.22 (leaning back) | 0.2 | arms forward `a1 = −0.2, a2 = 0.3` | 0.9 | `sq = 0.96`; heels dig in: `t1 = −0.4` |
 | pivot | mirrors skid for the first 50%, then run_start | — | `py −3` | −0.15 → +0.3 | — | — | — | facing flips at 50% |
@@ -921,7 +937,7 @@ Harness `tools/feel_test.mjs`, modeled on `tools/integration.mjs`:
 | M2 | walk (analog 0.4) | steady `abs(vx)` = 0.5·B ± 3; `p.gait === 'walk'`; `p.anim === 'walk'` |
 | M3 | sprint by double-tap, by dash chain and by touch outer ring | within 0.25 s, `abs(vx)` reaches k·B ± 3 and `p.sprinting`; a third tap later than 0.24 s does not sprint |
 | M4 | skid, pivot, edge guard | slide after release: run 17–26 px, sprint 30–44 px; `anim` shows `skid` for 0.14–0.24 s; skidding toward a ledge stops at 6 px or less from the edge with `onGround` still true |
-| M5 | footsteps in sync | footstep events/s at full run = 4.2 × `PERSONALITY[hero].cad` ± 0.2; each event happens when `gaitPh mod π < 0.2`; the legacy `stepT` path is gone |
+| M5 | footsteps in sync | footstep events/s at full run = `CADENCE.steps[2]` (4.6) × `PERSONALITY[hero].cad` ± 0.2; each event happens when `gaitPh mod π < 0.2`; the legacy `stepT` path is gone |
 | M6 | squash and heavy landing | `feel.sq` ≥ 1.12 within 2 frames of takeoff; ≤ 0.86 on a normal landing; a fall from 5 tiles gives `anim === 'land_heavy'` and `sq` ≤ 0.76; a 1-tile hop is never heavy |
 | C1 | hitstop table | for one move of each class L/M/H/F against a skeleton, the logged `world.hitstop` right after the hit equals the table ±1 frame (crit off: `stats.crit = 0`) |
 | C2 | hitstop cap | lia holding attack on 3 dummies for 3 s: frozen time is ≤ 0.40 s in every 1 s window |
