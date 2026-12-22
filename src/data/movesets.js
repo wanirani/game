@@ -9,7 +9,7 @@
 // }
 // 세트: ground[] (연속 콤보), air[], up, down(공중 하단), crouch, dash, charge(모아쏘기)
 // [FIX4 2026-12] 대시 공격은 콤보의 1타 자리에 들어간다 (feel_move.js DASH_ATK). 대시와 공격을 함께 연타해도 공격만 할 때와 비슷하게 (tools/qa/mash_table.mjs):
-//   mvRe = 앞의 대시 공격에서 DASH_ATK.fresh 초 안에 다시 나온 대시 공격의 배율 (한 번 뜻해서 쓴 것은 mv 그대로다). gsDash 1.3→0.65 (세 번 맞는다) · dgDash 0.7→0.35 · swDash 1.5→1.2 · whipDash 1.4→1.2 · spDash 1.5→1.2
+//   mvRe = 앞의 대시 공격에서 DASH_ATK.fresh 초 안에 다시 나온 대시 공격의 배율 (한 번 뜻해서 쓴 것은 mv 그대로다). gsDash 1.3→0.58 (세 번 맞는다) · dgDash 0.7→0.25 · gnDash 0.5→0.38 (네 발) · swDash 1.5→1.2 · whipDash 1.4→1.2 · spDash 1.5→1.2
 export const MOVESETS = {
   whip: {
     ground: [
@@ -61,7 +61,7 @@ export const MOVESETS = {
     up: { id: 'gsUp', anim: 'heavy_up', dur: 0.56, hit: [0.14, 0.28], box: { x: -20, y: -200, w: 140, h: 200 }, mv: 1.8, kb: [60, -760], launch: true, hitstop: 0.09, shake: 6, cancel: 0.42, fx: 'heavy', slash: { r: 120, arc: 2.6, angle: -1.2, width: 30, dir: -1 }, sfx: 'slash_heavy' },
     down: { id: 'gsDown', anim: 'plunge', dur: 0.6, hit: [0.05, 0.55], box: { x: -50, y: -40, w: 100, h: 80 }, mv: 2.2, kb: [300, -300], vy: 1100, groundPound: 110, hitstop: 0.1, shake: 10, cancel: 0.45, fx: 'heavy', sfx: 'slash_heavy' },
     crouch: { id: 'gsLow', anim: 'heavy_low', dur: 0.46, hit: [0.14, 0.24], box: { x: -10, y: -50, w: 170, h: 50 }, mv: 1.5, kb: [260, -200], hitstop: 0.08, shake: 4, cancel: 0.32, fx: 'heavy', slash: { r: 110, arc: 1.8, angle: 0.6, width: 22 }, sfx: 'slash_heavy' },
-    dash: { id: 'gsDash', anim: 'heavy_spin', dur: 0.6, hit: [0.1, 0.4], rehit: 0.12, box: { x: -90, y: -120, w: 220, h: 120 }, mv: 1.3, mvRe: 0.65, kb: [380, -260], lunge: 420, hitstop: 0.08, shake: 6, cancel: 0.5, fx: 'heavy', slash: { r: 110, arc: 6.2, angle: 0, width: 26 }, sfx: 'slash_heavy' },
+    dash: { id: 'gsDash', anim: 'heavy_spin', dur: 0.6, hit: [0.1, 0.4], rehit: 0.12, box: { x: -90, y: -120, w: 220, h: 120 }, mv: 1.3, mvRe: 0.58, kb: [380, -260], lunge: 420, hitstop: 0.08, shake: 6, cancel: 0.5, fx: 'heavy', slash: { r: 110, arc: 6.2, angle: 0, width: 26 }, sfx: 'slash_heavy' },
     charge: { id: 'gsCharge', anim: 'heavy_down', dur: 0.85, hit: [0.3, 0.44], box: { x: -30, y: -200, w: 240, h: 200 }, mv: 4.2, kb: [560, -460], hitstop: 0.14, shake: 14, cancel: 0.7, fx: 'heavy', slash: { r: 160, arc: 2.8, angle: 0.3, width: 44 }, sfx: 'slash_heavy', finisher: true, groundPound: 200 },
   },
 
@@ -81,7 +81,7 @@ export const MOVESETS = {
     up: { id: 'dgUp', anim: 'uppercut', dur: 0.34, hit: [0.05, 0.18], box: { x: -10, y: -170, w: 70, h: 170 }, mv: 1.0, kb: [40, -680], launch: true, vy: -560, hitstop: 0.05, cancel: 0.22, fx: 'slash', slash: { r: 70, arc: 2.4, angle: -1.3, width: 14, dir: -1 }, sfx: 'slash' },
     down: { id: 'dgDown', anim: 'dive_kick', dur: 0.5, hit: [0.03, 0.46], box: { x: -10, y: -30, w: 50, h: 44 }, mv: 1.1, kb: [160, -300], vy: 780, vx: 520, pogo: 600, hitstop: 0.05, cancel: 0.25, fx: 'thrust', sfx: 'dash' },
     crouch: { id: 'dgLow', anim: 'crouch_stab', dur: 0.16, hit: [0.03, 0.09], box: { x: 4, y: -34, w: 70, h: 30 }, mv: 0.6, kb: [80, -20], hitstop: 0.03, cancel: 0.09, fx: 'slash', slash: { r: 46, arc: 1.4, angle: 0.5, width: 10 }, sfx: 'slash' },
-    dash: { id: 'dgDash', anim: 'thrust', dur: 0.3, hit: [0.03, 0.2], rehit: 0.07, box: { x: -20, y: -70, w: 140, h: 44 }, mv: 0.7, mvRe: 0.35, kb: [200, -100], lunge: 680, hitstop: 0.04, cancel: 0.22, fx: 'thrust', sfx: 'slash' },
+    dash: { id: 'dgDash', anim: 'thrust', dur: 0.3, hit: [0.03, 0.2], rehit: 0.07, box: { x: -20, y: -70, w: 140, h: 44 }, mv: 0.7, mvRe: 0.25, kb: [200, -100], lunge: 680, hitstop: 0.04, cancel: 0.22, fx: 'thrust', sfx: 'slash' },
     charge: { id: 'dgCharge', anim: 'spin_blade', dur: 0.6, hit: [0.06, 0.5], rehit: 0.05, box: { x: -110, y: -120, w: 220, h: 120 }, mv: 0.7, kb: [360, -320], hitstop: 0.06, shake: 5, cancel: 0.5, fx: 'slash', slash: { r: 100, arc: 6.2, angle: 0, width: 16 }, sfx: 'slash_heavy', finisher: true, element: 'dark' },
   },
 
@@ -102,7 +102,7 @@ export const MOVESETS = {
     down: { id: 'gnDown', anim: 'shoot_down', dur: 0.32, hit: [0.04, 0.05], box: null, mv: 0.8, kb: [60, 200], hitstop: 0.03, cancel: 0.16, fx: 'shot', sfx: 'shotgun', recoilY: -520,
       proj: { render: 'bullet', speed: 1400, w: 14, h: 14, life: 0.4, pierce: 1, count: 3, spread: 0.3, angle: Math.PI / 2, offX: 0, offY: -10 } },
     crouch: { id: 'gnLow', anim: 'crouch_shoot', dur: 0.2, hit: [0.03, 0.04], box: null, mv: 0.62, kb: [90, -10], hitstop: 0.025, cancel: 0.1, fx: 'shot', sfx: 'gun', proj: { render: 'bullet', speed: 1600, w: 18, h: 8, life: 0.55, pierce: 1, offX: 44, offY: -34 } },
-    dash: { id: 'gnDash', anim: 'slide_shoot', dur: 0.36, hit: [0.04, 0.2], rehit: 0.06, box: null, mv: 0.5, kb: [120, -60], lunge: 520, hitstop: 0.02, cancel: 0.26, fx: 'shot', sfx: 'gun', multiShot: 4,
+    dash: { id: 'gnDash', anim: 'slide_shoot', dur: 0.36, hit: [0.04, 0.2], rehit: 0.06, box: null, mv: 0.5, mvRe: 0.38, kb: [120, -60], lunge: 520, hitstop: 0.02, cancel: 0.26, fx: 'shot', sfx: 'gun', multiShot: 4,
       proj: { render: 'bullet', speed: 1700, w: 18, h: 8, life: 0.5, pierce: 1, offX: 40, offY: -30 } },
     charge: { id: 'gnCharge', anim: 'shoot_double', dur: 0.6, hit: [0.08, 0.09], box: null, mv: 4.0, kb: [500, -300], hitstop: 0.12, shake: 10, cancel: 0.5, fx: 'shot', sfx: 'shotgun', finisher: true, recoil: 380,
       proj: { render: 'bolt', speed: 2000, w: 40, h: 30, life: 0.7, pierce: 99, offX: 50, offY: -58, color: '#ffe070', scale: 1.8 } },
