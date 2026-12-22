@@ -280,14 +280,26 @@ export class HudHelp {
   // ── 자리: 글자 수 · HUD 판 · 공 · 골문 ──
 
   /** 다른 조각(알림 띠 · 알림 줄 · 칭찬 · 연계 칩 · 해설 · 연타)이 지금 낸 글자의 수 */
-  _others(m) {
+  /** 떠 있는 알림의 글자 수 (화면 안내와 의성어는 빼고). feel.js 가 의성어를 내기 전에 묻는다 — 이미 둘이면 내지 않는다 */
+  noticeCount(m) {
     const H = this.hud, N = H.notices;
     let n = (H.banners && H.banners.life > 0 ? 1 : 0) + (H.combo && H.combo.life > 0 ? 1 : 0);
-    this.lowText = false;
     if (N && N.life) {
       const tick = m.tick | 0;
       for (let i = 1; i < N.life.length; i++) if (N.life[i] > tick) n++;
       if (N.chainShown > 0) n++;
+    }
+    return n;
+  }
+
+  _others(m) {
+    const N = this.hud.notices;
+    let n = this.noticeCount(m);
+    this.lowText = false;
+    if (N && N.life) {
+      const tick = m.tick | 0;
+      const fx = this.ctx.fx && this.ctx.fx.screen;
+      if (fx && fx.words) n += fx.words();                        // 붓글씨 의성어도 글자다 (PLAY3 4.4: 한 화면에 둘까지)
       this.lowText = N.chainShown > 0 || N.life[4] > tick;       // 레이더 위의 두 줄 (첫 안내가 비켜선다)
     }
     if (n !== this.othersN) { this.othersN = n; this.zoneAge = 1e9; }   // 알림이 뜨거나 사라지면 비켜설 자리를 다시 잰다

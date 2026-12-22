@@ -122,6 +122,9 @@ const SETS = {
   },
 
   async match() {
+    // 초상을 기다리는 한도(6초)를 60초로 늘려 둔다. 여기서 보는 것은 '만든 배우로 다 찍는가' 다. 소프트웨어 렌더링으로 다른 일과 함께 돌면 열세 장이 6초를 넘기도 한다.
+    // 한도를 넘긴 경기는 late 가 본다
+    await page.route('**/src/gfx/chars.js', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, body: (await a.text()).replace(/FACE_WAIT_MS = \d+/, 'FACE_WAIT_MS = 60000') }); });
     await boot('scene=uilab&quality=mid&seed=1');
     // 큰 전광판까지 보려고 보통 경기장에서 연다. 동네 구장(G2)에는 큰 화면이 없다. 동네 구장의 그림은 venue_check.mjs 와 이 파일의 다른 부분에서 나온다
     await page.evaluate(() => { Object.assign(window.__it.config.away.lineup[3].specials, { shot: 'c_shot_blast@ice' }); window.__it.config.home.lineup[0].specials.save = 'c_save_wall@fire'; delete window.__it.context.venue;  });
@@ -144,11 +147,12 @@ const SETS = {
         calls(true); hk.ctx.loop.setPaused(false);
         const P = await hk.ctx.portraits.open();
         const each = A.map((a) => { const n = []; a.model.traverse((o) => { if (o.isMesh && o.visible) n.push(o.name); }); const m = a.skinned.material.map; maps.add(m); return [a.generic === true, a.tris, n.length, m && m.image ? m.image.width + 'x' + m.image.height : '-']; });
-        return { each, maps: maps.size, shadow, withShadow: all - none, plain: all2 - none2, faces: P.info(), n: far.length, heights: A.map((a) => +a.root.scale.y.toFixed(3)) };
+        return { each, maps: maps.size, shadow, withShadow: all - none, plain: all2 - none2, faces: P.info(), matte: [st.renderer.info.programs.filter((p) => st.renderer.getContext().getShaderSource(p.fragmentShader).includes('hkCalm')).length, A.filter((a) => a.skinned.material.userData.matte && a.skinned.material.roughness === 1).length], n: far.length, heights: A.map((a) => +a.root.scale.y.toFixed(3)) };
       });
       const tris = b.each.map((e) => e[1]);
       ok(`몸: 열 모두 generic, 삼각형 ${TRI_LIMIT} 이하`, b.each.every((e) => e[0]) && Math.max(...tris) <= TRI_LIMIT, `${Math.min(...tris)}–${Math.max(...tris)}`);
       ok('몸: 메시 둘(몸 + 외곽선), 저마다 질감 한 장', b.each.every((e) => e[2] === 2 && e[3] === '512x256') && b.maps === 10, `${b.maps}장 ${b.each[0][3]}`);
+      ok('몸: 무광 천의 셰이더 (G4)', b.matte[0] >= 1 && b.matte[1] === 10, `그 글이 든 프로그램 ${b.matte[0]}, 몸 ${b.matte[1]}`);
       ok('몸: 그리기 호출 (화면 안의 몸 + 외곽선)', b.plain <= 20, `열 명을 숨기면 ${b.plain} 줄고, 그림자를 함께 그리면 ${b.withShadow} 준다`);
       ok('몸: 키가 저마다 다르다', new Set(b.heights).size >= 5, b.heights.join(' '));
       ok('초상 열 장은 경기 전에 찍혔고 사진관은 닫혔다', b.faces.busts === 10 && b.faces.bodies === 0 && !b.faces.open, JSON.stringify(b.faces));
@@ -174,8 +178,22 @@ const SETS = {
     await page.waitForTimeout(500);
     await shot('clash');
     if (met > 0) ok('격돌 막대의 두 얼굴', await page.evaluate(() => document.querySelectorAll('.ci-clash-face canvas').length) === 2 && await blankCount('.ci-clash-face canvas') === 0);
-    else console.log('SKIP  격돌이 나지 않았다 (골키퍼가 닿지 못한 경우)');
+    else {                                                      // 골키퍼가 닿지 못해 격돌이 나지 않으면 막대가 부르는 그 함수로 두 얼굴만 그려 본다
+      const url = await page.evaluate(async () => {
+        const ui = window.__hk.ctx.ui, G = ui && ui.cutin && ui.cutin.impl && ui.cutin.impl.gauges;
+        if (!G || !G._clashFace) return null;
+        const out = document.createElement('canvas'); out.width = 200; out.height = 100;
+        const box = [8, 0].map((pid) => { const side = { face: document.createElement('div'), name: document.createElement('span') }; G._clashFace(side, window.__hk.match, pid); return side; });
+        await new Promise((r) => setTimeout(r, 600));
+        box.forEach((b, i) => { const c = b.face.querySelector('canvas'); if (c) out.getContext('2d').drawImage(c, i * 100, 0, 100, 100); });
+        return { url: out.toDataURL(), names: box.map((b) => b.name.textContent) };
+      });
+      if (url) save('clash_faces', url.url);
+      const want = await page.evaluate(() => [window.__it.config.away.lineup[3].name, window.__it.config.home.lineup[0].name]);
+      ok('격돌 막대의 두 얼굴 (격돌은 나지 않아 함수만 불렀다)', !!url && await page.evaluate(async (u) => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = 200; c.height = 100; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return [0, 100].every((x) => { const d = g.getImageData(x, 0, 100, 100).data, n = new Set(); for (let i = 0; i < d.length; i += 4) n.add((d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | d[i + 2] >> 4); return n.size > 60; }); }, url.url) && url.names.every((n, i) => n.includes(want[i])), url ? url.names.join(' · ') : '막대가 없다');
+    }
     quiet('경기');
+    await page.unroute('**/src/gfx/chars.js');
   },
 
   /** match 의 가운데: 골 · 전광판 · 다시 보기 · 결과 */
@@ -350,6 +368,8 @@ const SETS = {
   async late() {
     // 기다리는 한도를 6초에서 0초로 줄인 chars.js 를 준다: 느린 기기에서 시간이 다 된 것과 같다
     await page.route('**/src/gfx/chars.js', async (r) => { const a = await r.fetch(); const t = await a.text(); if (!/FACE_WAIT_MS = \d+/.test(t)) throw new Error('FACE_WAIT_MS 가 없다'); await r.fulfill({ response: a, body: t.replace(/FACE_WAIT_MS = \d+/, 'FACE_WAIT_MS = 0') }); });
+    // 경기 전의 사진은 1.5초에 한 장으로 늦춘다: 경기를 읽어 들이는 시간이 길어도(바쁜 기계) 사진이 먼저 끝나지 않는다
+    await page.route('**/src/gfx/portrait.js', async (r) => { const a = await r.fetch(), t = await a.text(), re = /(j\.box\.set\(j\.k, j\.go\(\)\);\s*)await pause\(\);/; if (!re.test(t)) throw new Error('warm 의 쉼이 없다'); await r.fulfill({ response: a, body: t.replace(re, '$1await new Promise((r) => setTimeout(r, 1500));') }); });
     await boot('scene=uilab&quality=low&seed=1');
     // 필살기를 가진 선수를 다섯으로: 컷인 다섯 장 가운데 몇 장은 경기가 시작한 뒤로 밀린다
     await page.evaluate(() => { const c = window.__it.config; for (const m of [c.home.lineup[1], c.away.lineup[1], c.away.lineup[3]]) Object.assign(m.specials, { shot: 'c_shot_blast@ice' }); c.home.lineup[0].specials.save = 'c_save_wall@fire'; });
@@ -378,6 +398,7 @@ const SETS = {
     ok('공이 멈춘 사이마다 컷인을 이어 찍었다', b.cuts === 5 && b.todo === 0 && !b.open, grown.join(' → ') + ' ' + JSON.stringify(b));
     quiet('늦은 초상');
     await page.unroute('**/src/gfx/chars.js');
+    await page.unroute('**/src/gfx/portrait.js');
   },
 
   async career() {

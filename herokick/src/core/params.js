@@ -414,6 +414,7 @@ export function matchIntentFromParams(params, settings, save) {
 
   const mode = p.mode ?? (p.demo ? 'demo' : 'quick');
   const opt = BALANCE.modes.options;
+  const replay = p.replay ?? (['off', 'goal', 'goalSave'].includes(s.replay) ? s.replay : 'goal');
   const config = {
     home,
     away,
@@ -428,7 +429,8 @@ export function matchIntentFromParams(params, settings, save) {
       kiSpeed: p.kispeed ?? 'normal',
       kiStartFull: p.kifull ?? opt.kiStartFull,
       cutin: p.cutin ?? s.cutin ?? opt.cutin,
-      replay: p.replay ?? (['off', 'goal', 'goalSave'].includes(s.replay) ? s.replay : 'goal'),   // 다시 보기 (FEEL F-12)
+      replay,                                                    // 다시 보기 (FEEL F-12)
+      saveReplay: replay === 'goalSave',                         // 슈퍼세이브 뒤에도 (gfx/replay.js)
       recvAssist: p.recv ?? (RECV_ASSISTS.includes(s.recvAssist) ? s.recvAssist : opt.recvAssist),       // 받기 도움 (PLAY3 2.1)
       flightSlow: p.flight ?? (FLIGHT_SLOWS.includes(s.flightSlow) ? s.flightSlow : opt.flightSlow),     // 필살 슛 보여 주기 (PLAY3 2.7)
       autoSwitch: p.autoswitch ?? (s.autoSwitch === 'on' ? 'always' : s.autoSwitch) ?? opt.autoSwitch,

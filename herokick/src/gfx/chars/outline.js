@@ -1,7 +1,11 @@
 // src/gfx/chars/outline.js — 배우의 재질 · 외곽선 · 림 · 번쩍임 · 색조 · 투명도 (ARCHITECTURE 12.3 · 13.3절). 담당 gfx-chars.
 // 재질: 받은 baseColorTexture 를 그대로 쓰는 MeshStandardMaterial(금속 0, 거칠기 0.85) 에 onBeforeCompile 로
-// uRim uRimColor uFlash uFlashColor uTint uTintAmount uGhost uAlbedoGain uSat uTeam uTeamAmount 를 얹는다.
-// 외곽선은 뒤집은 껍데기(두께 0.012 m × 키 비율). 영웅 GLB 는 짙은 팀 색, 대역 인형은 먹색.
+// uRim uRimColor uFill uFillColor uFlash uFlashColor uTint uTintAmount uGhost uAlbedoGain uSat uTeam uTeamAmount 를 얹는다.
+// 외곽선은 뒤집은 껍데기(두께 0.012 m × 키 비율). 영웅 GLB 는 짙은 팀 색, 대역 인형은 먹색. 깊이만 OUTLINE_BACK 만큼 뒤로 밀어
+// 껍데기가 얼굴(코 · 수염 · 모자챙)을 뚫고 나와 토막 선을 그리지 않게 한다.
+// 채움빛(uFill): 받은 빛이 모자라는 곳만 제 색으로 들어 올린다 — 숙인 얼굴 · 손 · 겨드랑이가 흑갈색이 되지 않는다. 밝은 곳은 그대로라 경기장의 분위기가 남는다.
+// 살갗은 색으로 가려내(hkSkin) 더 채우고, 팀 물들임과 채도 올림을 받지 않는다.
+// 림은 위를 보는 모서리에만, 옷의 색을 섞어 얹는다. 옷자락 안쪽 · 겨드랑이 · 팔뚝 아래에 흰 조각이 뜨지 않는다.
 // 영웅 GLB 의 짙은 질감은 휘도만 들어 올린다(soft-knee). 채널마다 들어 올리면 짙은 갑옷이 잿빛으로 탁해진다 — 색상과 채도는 지킨다.
 // 팀 물들임(uTeam · uTeamAmount)은 어두운 부분에 옅게만. 팀은 외곽선 · 발밑 고리 · 무기 색이 맡는다.
 
@@ -9,7 +13,11 @@ import * as THREE from '../three.js';
 
 export const OUTLINE_COLOR = 0x101018;
 export const OUTLINE_THICK = 0.012;   // m (모델 공간 — root.scale 이 키 비율을 곱한다)
-const PROGRAM_KEY = 'hk-char-v4';
+/** 외곽선의 깊이만 카메라에서 이만큼(m) 멀리 — 바깥 선은 그대로 남는다 */
+export const OUTLINE_BACK = 0.05;
+const PROGRAM_KEY = 'hk-char-v5';
+/** 살갗의 몫: 채움빛을 이만큼 더 (uFill × (1 + skin)) */
+export const SKIN_FILL = 0.55;
 /** 질감 밝기 들어올림의 목표 (선형 휘도 평균) · 한도 · 채도 */
 export const ALBEDO_LIFT = Object.freeze({ target: 0.13, maxGain: 4, sat: 1.15, sample: 32 });
 /** 팀 물들임: 어두운 질감(휘도 < knee)일수록 세게, 팀 색 × level 쪽으로 */
@@ -20,6 +28,8 @@ export function createCharUniforms() {
   return {
     uRim: { value: 0.35 },
     uRimColor: { value: new THREE.Color(0xbfd8ff) },
+    uFill: { value: 0 },
+    uFillColor: { value: new THREE.Color(1, 1, 1) },
     uFlash: { value: 0 },
     uFlashColor: { value: new THREE.Color(1, 1, 1) },
     uTint: { value: new THREE.Color(1, 1, 1) },
@@ -72,31 +82,45 @@ export function albedoLiftGain(map, opts = {}) {
   return g;
 }
 
+// hkSkin(살갗): 붉은 쪽이 가장 세고 초록 · 파랑이 차례로 낮은 색 (선형). 빨간 옷(초록이 거의 없음) · 금(파랑이 거의 없음) · 크림색 천(차이가 작음) 은 빠진다
 const FRAG_COLOR = `#include <color_fragment>
+  float hkSkin = 0.0;
   {
+    float hkR = max(diffuseColor.r, 1e-3), hkA = (diffuseColor.r - diffuseColor.g) / hkR, hkB = (diffuseColor.g - diffuseColor.b) / hkR;
+    hkSkin = smoothstep(0.22, 0.36, hkA) * (1.0 - smoothstep(0.72, 0.84, hkA)) * smoothstep(0.03, 0.09, hkB) * (1.0 - smoothstep(0.32, 0.42, hkB)) * smoothstep(0.05, 0.16, diffuseColor.r);
     float hkLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     if (uAlbedoGain > 1.0) {
       float hkL2 = hkLum * uAlbedoGain / (1.0 + hkLum * (uAlbedoGain - 1.0));
-      vec3 hkC = max(mix(vec3(hkL2), diffuseColor.rgb * (hkL2 / max(hkLum, 1e-4)), uSat), 0.0);
+      vec3 hkC = max(mix(vec3(hkL2), diffuseColor.rgb * (hkL2 / max(hkLum, 1e-4)), mix(uSat, 1.0, hkSkin)), 0.0);
       float hkM = max(hkC.r, max(hkC.g, hkC.b));
       diffuseColor.rgb = mix(vec3(hkL2), hkC, min(1.0, (1.0 - hkL2) / max(hkM - hkL2, 1e-4)));
       hkLum = hkL2;
     }
-    float hkWash = uTeamAmount * (1.0 - smoothstep(0.0, ${TEAM_WASH.knee.toFixed(3)}, hkLum));
+    float hkWash = uTeamAmount * (1.0 - hkSkin) * (1.0 - smoothstep(0.0, ${TEAM_WASH.knee.toFixed(3)}, hkLum));
     diffuseColor.rgb = mix(diffuseColor.rgb, uTeam * (${TEAM_WASH.level.toFixed(3)} * (0.4 + 2.0 * hkLum)), hkWash);
     hkLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
     diffuseColor.rgb = mix(diffuseColor.rgb, uTint * (0.35 + 0.9 * hkLum), uTintAmount);
   }`;
+// hkF(채움빛): 받은 빛 l 이 바라는 양 n 보다 적을수록 많이 (l + n² ÷ (n + l) — 0 에서 n, 밝은 곳에서는 거의 0)
+// hkRim(림): 세계의 위를 보는 모서리만 (viewMatrix 의 둘째 칸 = 위쪽)
 const FRAG_OUT = `{
     vec3 hkV = normalize(vViewPosition);
-    float hkRim = pow(1.0 - clamp(abs(dot(normal, hkV)), 0.0, 1.0), 3.0);
-    outgoingLight += uRimColor * hkRim * uRim;
+    float hkN = clamp(abs(dot(normal, hkV)), 0.0, 1.0);
+    const vec3 hkW = vec3(0.2126, 0.7152, 0.0722);
+    float hkL = dot(outgoingLight, hkW) / max(dot(diffuseColor.rgb, hkW), 1e-3);
+    float hkF = uFill * (0.6 + 0.4 * hkN) * (1.0 + ${SKIN_FILL.toFixed(3)} * hkSkin);
+    outgoingLight += diffuseColor.rgb * uFillColor * (hkF * hkF / max(hkF + hkL, 1e-3));
+    float hkUp = smoothstep(0.05, 0.7, dot(normal, viewMatrix[1].xyz));
+    float hkRim = pow(1.0 - hkN, 3.0) * hkUp;
+    outgoingLight += uRimColor * mix(vec3(1.0), min(diffuseColor.rgb * 2.5, vec3(1.0)), 0.6) * hkRim * uRim;
     outgoingLight = mix(outgoingLight, uFlashColor, clamp(uFlash, 0.0, 1.0));
     diffuseColor.a *= uGhost;
   }
   #include <opaque_fragment>`;
 const FRAG_DECL = `uniform float uRim;
 uniform vec3 uRimColor;
+uniform float uFill;
+uniform vec3 uFillColor;
 uniform float uFlash;
 uniform vec3 uFlashColor;
 uniform vec3 uTint;
@@ -136,7 +160,8 @@ export function makeOutlineMaterial(thickLocal, uniforms) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uThick = uThick;
     shader.uniforms.uGhost = uniforms.uGhost;
-    shader.vertexShader = 'uniform float uThick;\n' + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick;');
+    shader.vertexShader = 'uniform float uThick;\n' + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n  { vec4 hkP = projectionMatrix * ( mvPosition - vec4( 0.0, 0.0, ' + OUTLINE_BACK.toFixed(3) + ', 0.0 ) ); gl_Position.z = hkP.z / hkP.w * gl_Position.w; }');
     shader.fragmentShader = 'uniform float uGhost;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= uGhost;\n#include <opaque_fragment>');
   };
   mat.customProgramCacheKey = () => PROGRAM_KEY + '-outline';

@@ -3,7 +3,7 @@
 //   node tools/feelprobe.mjs sim     [--matches 24] [--seed 1] [--half 120] [--cutin full] [--diff normal] [--jobs 4]
 //   node tools/feelprobe.mjs browser [--cases shot_perfect,gk_catch,...] [--views diagonal,broadcast,close] [--port 8799] [--shots 0] [--bot 0]
 //   node tools/feelprobe.mjs audio
-//   node tools/feelprobe.mjs flight  (= --only flight) [--slow auto|dev|off] [--part special,shot,play] [--ids a,b] [--seeds 3] [--shot-seeds 5] [--root 다른 트리] [--size 1000x609] [--f9 1]
+//   node tools/feelprobe.mjs flight  (= --only flight) [--part special,shot,play] [--ids a,b] [--seeds 3] [--shot-seeds 5] [--root 다른 트리] [--size 1000x609] [--f9 1]
 //                                     날아가는 공이 화면에서 읽히는가 (PLAY3_SPEC 3.2 F5–F11 · F15 — 진짜 카메라로 투영, 브라우저 없음. F9 만 그림에서 잰다)
 //   node tools/feelprobe.mjs all     [--out .work/feelprobe/<날짜>]
 // 결과: <out>/report.json (지표마다 값 · PASS 범위 · 경고 범위 · 상태) · <out>/report.txt (표). FAIL 이 하나라도 있으면 종료 코드 1.
@@ -49,7 +49,7 @@ async function doFlight() {
   console.log('[flight] 날아가는 공의 화면…');
   const list = (v) => (v ? String(v).split(',') : null);
   const r = await runFlight({
-    part: list(args.part), ids: list(args.ids), slow: args.slow || 'auto', seeds: +(args.seeds || 3), shotSeeds: +(args['shot-seeds'] || 5), root: args.root || null, size: args.size || null,
+    part: list(args.part), ids: list(args.ids), seeds: +(args.seeds || 3), shotSeeds: +(args['shot-seeds'] || 5), root: args.root || null, size: args.size || null,
     f9: args.f9 && args.f9 !== '0', f9Ids: list(args['f9-ids']), f14: args.f14 && args.f14 !== '0', f14Ids: list(args['f14-ids']), f14Seeds: +(args['f14-seeds'] || 1), port: args.port ? +args.port : 0, out, quiet: !!args.quiet,
   });
   sections.push({ mode: 'flight', title: 'flight — 날아가는 공의 화면 (PLAY3 3.2)', metrics: r.metrics, detail: r.detail, notes: r.notes, seconds: r.seconds, budgetSec: budget.flight });

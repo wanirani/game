@@ -89,6 +89,8 @@ export const FLIGHT_CAM = Object.freeze({
   minDist: 5,            // 골라인까지 이보다 가까우면 비행 카메라로 갈아타지 않는다 (몇 틱짜리 샷이 번쩍 끼어든다)
   resume: 2,             // 비행 중의 컷인이 끝났을 때 골라인까지 이만큼(m) 넘게 남았으면 비행 카메라로 돌아온다
   margin: 0.3,           // 자기 골라인 뒤로 넘어가지 않게
+  // 가까운 슛일수록(nearFrom m 안) 모자란 거리의 nearBack 배만큼 더 물러나고 nearUp 배만큼 더 높이 선다: 꺾이는 공이 화면을 덜 가로지르고, 솟는 공과 골문이 함께 들어온다
+  nearFrom: 22, nearBack: 0.45, nearUp: 0.12,
 });
 
 /** 비행 카메라의 자리 · 보는 점. out = { px, py, pz, lx, ly, lz } */
@@ -101,11 +103,11 @@ export function flightPose(x, z, goalX, out) {
   const want = Math.abs(z) > 0.3 ? -Math.sign(z) : 1;
   let sx = -dz, sz = dx;
   if (Math.sign(sz || 1) !== want) { sx = -sx; sz = -sz; }
-  const lim = BALANCE.field.halfLength - F.margin;
-  out.px = x - dx * F.back + sx * F.side;
-  out.pz = z - dz * F.back + sz * F.side;
+  const lim = BALANCE.field.halfLength - F.margin, near = Math.max(0, F.nearFrom - d), back = F.back + near * F.nearBack;
+  out.px = x - dx * back + sx * F.side;
+  out.pz = z - dz * back + sz * F.side;
   if (out.px * -Math.sign(goalX || 1) > lim) out.px = -Math.sign(goalX || 1) * lim;
-  out.py = F.height;
+  out.py = F.height + near * F.nearUp;
   out.lx = (x + goalX) / 2; out.ly = F.lookY; out.lz = z / 2;
   return out;
 }

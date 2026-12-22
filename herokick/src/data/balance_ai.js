@@ -43,7 +43,7 @@ export const BALANCE_AI = {
     },
     // 역할별 움직임: 도착 반경 · 이 안이면 걷기 · 이보다 멀면 스프린트 (m). recovery: 공을 잃은 뒤 골문 쪽으로 이만큼 넘게 뒤처지면 스프린트 (GAMEPLAY_SPEC §5.5)
     move: {
-      form: [1.0, 3.0, 14.0], formAtt: [1.0, 1.2, 14.0], outlet: [1.0, 3.0, 12.0], support: [1.2, 1.5, 12.0], box: [0.8, 1.2, 9.0], boxGo: [0.4, 0.6, 8.0],
+      form: [1.0, 3.0, 14.0], formAtt: [1.0, 1.2, 14.0], outlet: [1.0, 3.0, 12.0], support: [1.2, 1.5, 12.0], supportRun: [1.2, 1.5, 5.0], box: [0.8, 1.2, 9.0], boxGo: [0.4, 0.6, 8.0],
       run: [0.8, 1.2, 8.0], cover: [0.8, 2.0, 9.0], mark: [0.6, 2.0, 12.0], last: [0.8, 2.0, 9.0], second: [0.8, 1.5, 5.0],
       press: [0.15, 1.2, 3.0], chase: [0.05, 0.6, 1.5], receive: [0.05, 0.6, 6.0], air: [0.2, 0.6, 1.5], recovery: 8, outletRecovery: 5,
       // 되돌아 뛰기: 상자 지키기(LAST) · 커버는 자리보다 deepRecovery m 넘게 위에 있으면 거리와 상관없이 스프린트 · 흐른 공 쫓기는 상대가
@@ -72,7 +72,9 @@ export const BALANCE_AI = {
     run: { freeRadius: 3, behindLast: 3, maxX: lineAt(19), maxTicks: 90, cooldownTicks: 120 },
     // 둘째 받아 주기 OFFER-2 (PLAY3 2.2, 사람 팀에만): 공 가진 선수의 0.5초 뒤 자리에서 방위 bearings 개 × dist m 의 후보. 점수에 폭 lane m 의 길이
     // 열려 있으면 +laneScore, +wideW·|z|, 먼저 고른 자리 근처면 +keepBonus. 첫째 받아 주기와 방위가 minBearing(45°) 안이면 감점. every 틱마다 다시 고른다
-    support2: { dist: [9, 12, 15], bearings: 12, minBearing: 0.7854, lane: 1.6, laneScore: 2.5, wideW: 0.15, keepBonus: 0.6, every: 15, maxFromCarrier: 24, humanOnly: true },
+    support2: { dist: [9, 12, 15], bearings: 12, minBearing: 0.7854, lane: 1.6, laneScore: 2.5, wideW: 0.15, keepBonus: 0.6, every: 15, maxFromCarrier: 24, humanOnly: true,
+      // 첫째 받아 주기가 공보다 ahead m 앞에 있지 않고 남는 선수의 제자리가 그만큼 앞이면 제자리를 지킨다 (앞으로 누른 패스의 받을 사람)
+      ahead: 3 },
     press: {
       // 가만히 선 공 (PLAY3 2.10): 공 가진 선수의 빠르기가 slow m/s 이하인 틱을 센다(reset m/s 를 넘으면 0). from 틱부터 ramp 틱에 걸쳐 압박 거리를
       // dist m 까지 좁히고, take 틱부터 공으로 곧장 가며, second 틱부터 둘째 수비도 붙는다
@@ -126,10 +128,11 @@ export const BALANCE_AI = {
       pressKeep: 12, dfWideZ: wideAt(7), dfWidePenalty: 30, dfOwnThirdPenalty: 22, lastKeep: 20, lastDfBonus: 30,
       swarmRadius: 5, separation: 3.0, separationShift: 1.5, showOutside: 0.349, pressGoalSide: 1.5, contain: [1.8, 2.6],
       airRadius: 6, airStep: 0.8, secondBack: 4, humanSlackTicks: 30, humanFar: 5, humanCloseSpeed: 1.5, humanEngaged: 3,
+      humanLooseNear: 1.5, // 흐른 공이 사람에게서 이 안이면 사람이 줍는 것으로 본다 (m)
       trapTouchline: 4, trapGoalSide: 2,
       // 상자 지키기를 압박보다 먼저 맡긴다: 공 가진 상대가 상자(x′ < −boxGuardX, |z| < boxGuardZ) 밖일 때. 접지가 lastSlowTraction 아래인
       // 경기장(얼음 · 달)에서는 공 x′ 가 lastTriggerX + lastSlowExtra 부터 (되돌아 뛰기가 느리다)
-      boxGuardX: lineAt(12), boxGuardZ: wideAt(8), lastSlowTraction: 0.65, lastSlowExtra: 4, press2MaxTicks: 45,
+      boxGuardX: lineAt(12), boxGuardZ: wideAt(8), lastSlowTraction: 0.65, lastSlowExtra: 4, press2MaxTicks: 45, trapMaxTicks: 25, // 둘째 압박은 이 틱 안에 닿을 수 있을 때만: 사람 대신 · 덫
       special: { shockRadius: 3.5, rushRange: 7, rushArc: 0.4363, pullRange: 10, wallRange: 8, wallMinSpeed: 2, freezeRange: 8 },
     },
     // 골키퍼 (§5.7): 크로스 잡기(골라인 claimLine m · 골키퍼 claimRadius m 안 · claimMargin 틱 먼저), 뒷공간 공 줍기(sweepDist m · 공격수보다 sweepMargin 틱 먼저),
@@ -144,6 +147,7 @@ export const BALANCE_AI = {
     // chargeSkill .3 → .5, specialUse .7 → .9, gkRead .4 → .5, gkSpecialUse .6 → .85, gkTiming [.1 .4 .5] → [.2 .5 .3], mash .5 → .7, humanKiGainScale 1.0 → .95(어려움도). 뺏는 힘은 올리지 않는다:
     // 사람이 몰다 뺏긴 횟수(G-M7)가 한도에 가까워 aiWin 은 오히려 .55 → .45 (명세 4.5 의 조정 순서).
     // wary 5 → 9: 보통은 판단이 느려 5 m 에서 알아채면 이미 늦다. 9 m 로 넓히니 컴퓨터의 슛이 경기당 4.5 → 5.6번, 골이 1.8 → 2.2 로 늘었다 (72경기씩). 판단이 빠른 어려움 · 전설은 5 그대로
+    // decisionTicks 18 → 14, noise .15 → .1: 사람 봇의 승점률 82.5 → 65.8% (120경기씩). 몰다 뺏긴 횟수는 3.19 → 3.27 로 거의 그대로다. aiWin .45 → .5 는 83.3% 로 듣지 않았다
     // gkReactionAdd 도 0 그대로 둔다: −1 이면 구석을 노린 퍼펙트 슛의 61.7%, −2 이면 66.7% 를 막아 한도 60% 를 넘는다 (simtest shots C1, 0 은 56.7%)
     difficulty: {
       easy: {
@@ -155,7 +159,7 @@ export const BALANCE_AI = {
         markDist: 2.0, pressers: 1, passReact: 26, wary: 0, tackle: { aiWin: 0.35, chargeReact: 36, chargeScale: 0.5 },
       },
       normal: {
-        name: '보통', reactionTicks: 15, decisionTicks: 18, aimError: 0.75, passError: 0.75, noise: 0.15,
+        name: '보통', reactionTicks: 15, decisionTicks: 14, aimError: 0.75, passError: 0.75, noise: 0.1,
         chargeSkill: 0.5, tackleChance: 0.45, comboMax: 2, aggressionPerSec: 0.15,
         dodgeChance: 0.2, perfectDodgeShare: 0.25, specialUse: 0.9, defSpecialUse: 0.7,
         gkReactionAdd: 0, gkRead: 0.5, gkSpecialUse: 0.85, gkTiming: [0.2, 0.5, 0.3], mash: 0.7,

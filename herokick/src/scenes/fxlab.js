@@ -169,13 +169,13 @@ function createSession(ctx) {
   async function settle() { while (s.reloading) await s.reloading; }
 
   // ── 몰이꾼: 진짜 시뮬레이션 · 회전목마 ──
-  function simDriver(sim, config, slow) {
+  function simDriver(sim, config) {
     let match = sim.createMatch(config);
     return {
       kind: 'sim',
       get match() { return match; },
       info() { return infoOf(match, data); },
-      step() { if (slow) slow(match); sim.step(match, []); return false; },
+      step() { sim.step(match, []); return false; },
       scenario(sc) { return !!sim.debugScenario(match, sc); },
       reset() { match = sim.createMatch(config); },
     };
@@ -353,11 +353,7 @@ function createSession(ctx) {
     if (!simMod) simMod = await loadSim(p);
     if (seq !== s.showSeq || s.done) return;
     const intent = matchIntentFromParams({ ...p, scene: 'fxlab', special: id, human: 'none' }, ctx.settings, ctx.save);
-    // 개발용 (?…&_flightslow=1): 필살 슛의 느린 비행을 흉내 낸다 (PLAY3 2.7 — 실험실에서만, src/dev/flightslow.js)
-    const wantSlow = typeof location !== 'undefined' && new URLSearchParams(location.search).get('_flightslow') === '1';
-    const slow = wantSlow ? (await import('../dev/flightslow.js')).createFlightSlow() : null;
-    if (seq !== s.showSeq || s.done) return;
-    const drv = simDriver(simMod, intent.config, slow);
+    const drv = simDriver(simMod, intent.config);
     if (!drv.scenario({ type: 'special', id })) { await useCarousel(id, 'debugScenario returned false'); return; }
     await switchTo(drv);
     if (seq !== s.showSeq || s.done) return;

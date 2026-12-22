@@ -1,7 +1,8 @@
 // src/gfx/chars/weapons.js — 영웅의 무기 · 상징을 등이나 허리에 멘다. 담당 gfx-chars. 늦게 읽는다 (actor.js, 가장 낮은 화질에서는 받지 않는다).
 // 축구를 하는 동안 손은 늘 비어 있다. 자리는 weapon_data.js(tools/pipeline/weapons.json 에서 뽑음), 계산은 weapon_fit.js.
 // 무기 하나 = 드로 콜 하나: 재질 세 조각(wpn_base · wpn_metal · wpn_tint)을 꼭짓점 색으로 합치고, 외곽선 껍데기도 같은 도형에 넣는다.
-// 도형은 (종류, 물들인 색)마다 하나를 선수끼리 나눠 쓰고, 재질은 모두가 하나를 쓴다.
+// 도형은 (종류, 물들인 색)마다 하나를 선수끼리 나눠 쓴다. 재질은 배우마다 하나지만 셰이더 프로그램은 하나다:
+// 배우의 유니폼(uFlash · uTint · uFill)을 나눠 써서 맞은 순간의 흰 번쩍임 · 얼음 색 · 채움빛이 몸과 무기에 같은 프레임에 묻는다.
 // 감추기: 몸통이 눕거나 주저앉거나(슬라이드 · 넘어짐 · 다이빙 · 오버헤드) 무기 끝이 땅에 닿으면 감추고, 다시 일어서면 보인다.
 // 클립 이름이 아니라 자세를 보므로 새 동작이 생겨도 그대로 맞는다.
 
@@ -17,16 +18,32 @@ const HIDE = Object.freeze({ up: 0.45, sit: 0.62, low: 0.03 });
 const SHOW = Object.freeze({ up: 0.5, sit: 0.72, low: 0.1, hold: 8 });
 const INK = new THREE.Color('#101018');
 
+/** 종류마다의 크기 배율 (weapon_data.js 의 scale 에 곱한다). 도끼 · 붓 · 지팡이는 사람보다 커서 경기 거리에서 몸을 가렸다 */
+const SIZE = Object.freeze({ axe: 0.78, brush: 0.78, staff: 0.82, spear: 0.9 });
+const PROGRAM_KEY = 'hk-weapon-v2';
+
 const parts = new Map();     // 종류 → Promise<합친 도형 조각 | null>
 const geos = new Map();      // 종류|색 → BufferGeometry
-let material = null;
 
-function mat() {
-  if (!material) {
-    material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
-    material.name = 'weapon';
+/** 배우의 유니폼을 나눠 쓰는 재질. 외곽선 껍데기의 꼭짓점(먹색)은 번쩍이지 않는다 */
+function makeMaterial(u) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
+  m.name = 'weapon';
+  m.onBeforeCompile = (sh) => {
+    for (const k of ['uFlash', 'uFlashColor', 'uTint', 'uTintAmount', 'uFill', 'uFillColor']) sh.uniforms[k] = u[k];
+    sh.fragmentShader = 'uniform float uFlash;\nuniform vec3 uFlashColor;\nuniform vec3 uTint;\nuniform float uTintAmount;\nuniform float uFill;\nuniform vec3 uFillColor;\n' + sh.fragmentShader
+      .replace('#include <opaque_fragment>', `{
+    const vec3 hkW = vec3(0.2126, 0.7152, 0.0722);
+    float hkBody = step(0.012, max(vColor.r, max(vColor.g, vColor.b)));
+    float hkA = dot(diffuseColor.rgb, hkW), hkL = dot(outgoingLight, hkW) / max(hkA, 1e-3);
+    outgoingLight += diffuseColor.rgb * uFillColor * (uFill * uFill / max(uFill + hkL, 1e-3));
+    outgoingLight = mix(outgoingLight, uTint * (0.35 + 0.9 * hkA), uTintAmount * hkBody);
+    outgoingLight = mix(outgoingLight, uFlashColor, clamp(uFlash, 0.0, 1.0) * hkBody);
   }
-  return material;
+  #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => PROGRAM_KEY;
+  return m;
 }
 
 /** GLB 의 조각들을 한 도형으로: 앞쪽은 무기, 뒤쪽은 뒤집어 부풀린 외곽선 껍데기 */
@@ -95,8 +112,8 @@ function geometryOf(kind, part, hex) {
 
 /** 배우 하나의 무기. 뼈의 자식으로 들어간다 */
 class Weapon extends THREE.Mesh {
-  constructor(spec, part, colors, up, rest) {
-    super(undefined, mat());
+  constructor(spec, part, colors, up, rest, uniforms) {
+    super(undefined, makeMaterial(uniforms));
     // '_outline' 으로 끝나는 메시는 그림자 · 삼각형 셈 · 잔상 복제에서 빠진다 (actor.js)
     this.name = 'weapon_outline';
     this.spec = spec;
@@ -129,8 +146,10 @@ class Weapon extends THREE.Mesh {
 
 /** 배우에게 무기를 멘다. 쉬는 자세는 뼈대의 boneInverses 에서 얻으므로 언제 불러도 된다. → Weapon | null */
 export async function arm(actor) {
-  const spec = HERO_WEAPONS[actor.heroId];
-  if (!spec || !actor.skinned) return null;
+  const raw = HERO_WEAPONS[actor.heroId];
+  if (!raw || !actor.skinned) return null;
+  const k = SIZE[raw.kind] || 1;
+  const spec = k === 1 ? raw : { ...raw, scale: Array.isArray(raw.scale) ? raw.scale.map((v) => v * k) : (raw.scale ?? 1) * k };
   const part = await loadParts(spec.kind);
   if (!part || actor.dead || actor.weapon) return null;
   const sk = actor.skinned.skeleton, i = sk.bones.findIndex((b) => b.name === spec.bone);
@@ -138,7 +157,7 @@ export async function arm(actor) {
   const inv = sk.boneInverses[i];
   const at = new THREE.Vector3().setFromMatrixPosition(inv.clone().invert());
   const socket = socketOf(spec, [at.x, at.y, at.z], actor.skinned.geometry);
-  const w = new Weapon(spec, part, actor.colors, new THREE.Vector3(0, 1, 0).transformDirection(inv), at.y * actor.root.scale.y);
+  const w = new Weapon(spec, part, actor.colors, new THREE.Vector3(0, 1, 0).transformDirection(inv), at.y * actor.root.scale.y, actor.uniforms);
   w.matrix.multiplyMatrices(inv, modelMatrix(THREE, spec, socket));
   sk.bones[i].add(w);
   w.updateMatrixWorld(true);

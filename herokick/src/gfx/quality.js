@@ -125,7 +125,7 @@ const APPLY_SEC = 10;
 const DOWN = Object.freeze({
   windowSec: 3, limitMs: 24, every: 6,   // 6프레임마다 한 번 줄 세워 본다
   restSec: 1,              // 내린 뒤 이만큼 쉬고 다시 잰다 (바꾸는 순간의 멈칫을 세지 않게)
-  forceSec: 1.4,           // 조용한 때가 오지 않아도 이만큼 뒤에는 바꾼다 (컷인 · 필살기가 이어지는 경기에서 미뤄지지 않게)
+  forceSec: 0.9,           // 조용한 때가 오지 않아도 이만큼 뒤에는 바꾼다 (컷인 · 필살기가 이어지는 경기에서 미뤄지지 않게)
   floorMs: 38,             // 가장 낮은 단계에서 해상도를 더 줄이는 문턱: 30 fps 로 묶은 화면(33 ms)은 느린 것으로 치지 않는다
 });
 const SCALE_STEP = 0.85;
@@ -218,6 +218,6 @@ export function createAutoQuality({ initial = 'high', touch = false, apply = () 
       apply(p.tier, p.renderScale, p.reason);
       return true;
     },
-    reset() { clear(); st.pending = null; st.restUntil = clock() + 2; },
+    reset() { clear(); st.pending = null; st.restUntil = clock() + 1; },      // 시작 1 + 창 3 + 기다림 0.9 = 5초 안에 첫 단계 (PLAY3 2.6)
   };
 }

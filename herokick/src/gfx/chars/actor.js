@@ -13,8 +13,9 @@ import { createCharUniforms, makeCharMaterial, addOutline, applyGhost, makeBlobS
 /** 13.3절의 필수 뼈 (spine2 나 spine1 중 하나는 따로 본다) */
 export const REQUIRED_BONES = Object.freeze(['hips', 'spine', 'head', 'armL', 'forearmL', 'armR', 'forearmR', 'uplegL', 'legL', 'footL', 'uplegR', 'legR', 'footR']);
 export const HERO_HEIGHT = 1.8;
-/** 영웅 GLB 의 그림: 가장자리 빛은 중립색 0.5, 팀 물들임은 옅게, 팀은 짙은 팀 색 외곽선으로 (대역 인형은 옷이 팀 색이라 먹색 외곽선) */
-export const HERO_LOOK = Object.freeze({ rim: 0.5, neutral: 0.6, wash: 0.2, line: 0.3 });
+/** 영웅 GLB 의 그림: 가장자리 빛은 중립색으로 약하게, 팀 물들임은 옅게, 팀은 짙은 팀 색 외곽선으로 (대역 인형은 옷이 팀 색이라 먹색 외곽선).
+ *  lineMax 흰색 · 노랑 팀의 외곽선도 옷보다 어둡게. fill 그늘을 채우는 빛의 세기(대역 인형은 fillDoll), fillNeutral 채움빛의 색을 흰색 쪽으로 */
+export const HERO_LOOK = Object.freeze({ rim: 0.34, neutral: 0.6, wash: 0.2, line: 0.3, lineMax: 0.09, fill: 0.5, fillDoll: 0.3, fillNeutral: 0.6 });
 
 /** 스킨 메시의 뼈대 → { missing: string[], bones: Map<정규 이름, Bone> } */
 export function checkSkeleton(model) {
@@ -66,6 +67,13 @@ export async function buildModel(hero, opts = {}) {
 
 /** 등 · 허리 무기. 가장 낮은 화질에서는 받지도 않는다. 못 받으면 맨몸으로 뛴다 */
 async function armLate(actor) { try { await (await import('./weapons.js')).arm(actor); } catch { /* 맨몸 */ } }
+
+/** 가장 낮은 화질: 영웅의 삼각형과 질감을 줄인다 (lite.js). 받지 못하면 그대로 그린다. 한 번 받은 뒤에는 그 자리에서 바꾼다 */
+let liteMod = null;
+async function thinLate(actor, q) {
+  if (!liteMod) { try { liteMod = await import('./lite.js'); } catch { return; } }
+  liteMod.lite(actor, actor.weaponOff, q.textureMaxSize);
+}
 
 /** 배우 하나. Chars 가 만들고, 경기 밖에서는 createActor 로 한 명씩 */
 export class Actor {
@@ -136,7 +144,10 @@ export class Actor {
 
   /** 영웅 GLB 의 외곽선: 팀 색을 어둡게 */
   _lineColor() {
-    if (this.outline && !this.placeholder && this.teamColor) this.outline.material.color.copy(this.teamColor).multiplyScalar(HERO_LOOK.line);
+    if (!this.outline || this.placeholder || !this.teamColor) return;
+    const c = this.outline.material.color.copy(this.teamColor).multiplyScalar(HERO_LOOK.line);
+    const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    if (l > HERO_LOOK.lineMax) c.multiplyScalar(HERO_LOOK.lineMax / l);
   }
 
   setQuality(q) {
@@ -147,6 +158,7 @@ export class Actor {
     if (q.outline && !this.outline && this.skinned) this._addOutline();
     if (this.outline) this.outline.visible = !!q.outline;
     this.weaponOff = q.name === 'low';
+    if (!this.placeholder && this.weaponOff !== !!this.thin) { this.thin = this.weaponOff; thinLate(this, q); }
     if (!this.weaponOff && !this.armed) { this.armed = true; armLate(this); }
   }
 
@@ -160,6 +172,8 @@ export class Actor {
       this.rimBase = HERO_LOOK.rim;
     }
     this.uniforms.uRim.value = this.rimBase;
+    this.uniforms.uFill.value = this.placeholder ? HERO_LOOK.fillDoll : HERO_LOOK.fill;
+    if (l.sunColor) this.uniforms.uFillColor.value.copy(l.sunColor).lerp(new THREE.Color(1, 1, 1), HERO_LOOK.fillNeutral);
   }
 
   /** 경기마다: 팀 색 (resolveKits 를 거친 colors) */
@@ -228,6 +242,8 @@ export class Actor {
         u.uRimColor.value.copy(this.uniforms.uRimColor.value);
         u.uAlbedoGain.value = this.uniforms.uAlbedoGain.value;
         u.uSat.value = this.uniforms.uSat.value;
+        u.uFill.value = this.uniforms.uFill.value;
+        u.uFillColor.value.copy(this.uniforms.uFillColor.value);
         u.uTeam.value.copy(this.uniforms.uTeam.value);
         u.uTeamAmount.value = this.uniforms.uTeamAmount.value;
         o.material = makeCharMaterial(o.material, u);
@@ -245,7 +261,7 @@ export class Actor {
 
   dispose() {
     this.dead = true;
-    if (this.weapon) this.weapon.removeFromParent();   // 도형 · 재질은 선수끼리 나눠 쓴다
+    if (this.weapon) { this.weapon.removeFromParent(); this.weapon.material.dispose(); }   // 도형은 선수끼리 나눠 쓴다
     this.animator.dispose();
     if (this.blob && this.blob.parent) this.blob.parent.remove(this.blob);
     if (this.outline && this.outline.parent) { this.outline.parent.remove(this.outline); this.outline.material.dispose(); }

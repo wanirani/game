@@ -56,6 +56,9 @@ function specialElement(ev) {
 
 const specialOf = (id) => { try { return id ? getSpecial(id) : null; } catch { return null; } };
 
+const CROSS_LEAD = 26;      // 크로스가 닿기 이만큼(틱) 앞에서 바람 소리를 시작한다
+const SAVE_BEAT = 11;       // 세이브 박자의 간격(틱)
+
 class MatchFx {
   /** 관중 반응의 연출가 (소리가 잠겨 있어도 돈다 — 관중 그림이 crowdState() · bus 'crowd:react' 로 같은 반응을 읽는다) */
   _arm() {
@@ -76,6 +79,8 @@ class MatchFx {
     this._watchCharge(match);
     this._watchPresses(match);
     this._watchLate(match);
+    this._watchCross(match);
+    this._watchPrompt(match);
   }
 
   /** 스팅어 (F-32): 음악의 조성에 맞춘 짧은 한 마디. kind 는 music.js 의 STINGERS 열쇠 */
@@ -142,6 +147,34 @@ class MatchFx {
     // 충전 상태가 아니면 틱을 셀 수 없다: 지켜보기를 그만둔다 ('perfect' 사건이 오면 그때 낸다 — 사건의 틱도 진입 틱이다)
     if (!p || p.state !== 'charge') { c.pf = 0; return; }
     if (p.stateTick >= c.pf) this._ching(c.by);
+  }
+
+  /** 크로스가 닿기 .4초 앞의 바람과, 조종 선수의 헤딩 고리가 금색이 되는 순간 (PLAY3 2.5). 크로스 하나에 한 번씩 */
+  _watchCross(m) {
+    const ps = m.ball && m.ball.pass;
+    if (!this._ready || this.muted || m.phase !== 'play' || !ps || ps.kind !== 'cross') { this._crossSeen = this._headSeen = -1; return; }
+    const left = ps.arrive - m.simTick;
+    if (left > 0 && left <= CROSS_LEAD && this._crossSeen !== ps.tick) {
+      this._crossSeen = ps.tick;
+      this.play('cross_drop', { x: ps.tx, z: ps.tz, tier: 'B' });
+    }
+    if (this._headSeen === ps.tick) return;
+    for (const T of m.teams) {
+      const h = T.hint;
+      if (T.human >= 0 && h && h.hd >= 0 && h.hd <= h.hdHi) { this._headSeen = ps.tick; this.play('head_now', { ui: true }); }
+    }
+  }
+
+  /** 세이브 순간 (PLAY3 2.8): 누를 때까지 SAVE_BEAT 틱 간격으로 둥 · 둥 · 땡. 아직 누르지 않은 사람에게만 */
+  _watchPrompt(m) {
+    const pr = m.prompt;
+    if (!this._ready || this.muted || !pr || pr.pressed >= 0 || !m.teams[pr.team] || !(m.teams[pr.team].human >= 0)) { this._beatFor = null; return; }
+    if (this._beatFor !== pr) { this._beatFor = pr; this._beatN = 3; }
+    const left = pr.ideal - m.simTick;                       // 때는 공이 가까워지는 동안 조금씩 고쳐진다 — 남은 박의 수로만 센다
+    const n = Math.max(0, Math.ceil((left - 1) / SAVE_BEAT));
+    if (n >= this._beatN || left < -2) return;
+    this._beatN = n;
+    if (n < 3) this.play(n === 0 ? 'save_now' : 'save_beat', { ui: true, pitch: n === 1 ? 1.12 : 1 });
   }
 
   _ching(by) {

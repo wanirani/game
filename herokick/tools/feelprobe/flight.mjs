@@ -1,5 +1,5 @@
 // tools/feelprobe/flight.mjs — 날아가는 공이 화면에서 읽히는가 (PLAY3_SPEC 3.2 의 F5–F8 · F10 · F11 · F15, 그림에서 재는 F9). 담당 PRES.
-//   node tools/feelprobe.mjs --only flight [--slow auto|dev|off] [--seeds 3] [--shot-seeds 5] [--part special,shot,play] [--ids a,b] [--root 다른 트리] [--size 1000x609]
+//   node tools/feelprobe.mjs --only flight [--seeds 3] [--shot-seeds 5] [--part special,shot,play] [--ids a,b] [--root 다른 트리] [--size 1000x609]
 //                                          [--f9 1 [--f9-ids a,b,c,d]]   ← 브라우저로 그림에서 잰다 (느리다)
 //                                          [--f14 1 [--f14-ids a,b] [--f14-seeds 1]]   ← 수비 필살기 32 · 특수 세이브 8 의 충격 자리 (PRES-2, 브라우저. 팀 둘씩 네 쪽)
 // 브라우저 없이 진짜 시뮬레이션 · 진짜 카메라(gfx/camera.js) · 진짜 공 크기(gfx/chars/ball.js fit) · 진짜 길(gfx/fx/flightpath.js)을
@@ -13,10 +13,10 @@
 //                (공을 따라 도는 카메라는 이름이 그대로여도 '한 자리에서 본다'가 아니다)
 //   바닥 빠르기  골문 가운데(골라인 위의 점)가 한 틱에 화면에서 움직인 px — 옛 추적 카메라의 39 px 는 이쪽 값이다. detail 에만 적는다
 //   F14          경기 화면(?auto=match)에서 필살기를 걸고, 닿은 틱(special impact · 세이브는 clash result)에 fx 의 고리 · 줄기 풀(rings · streak)로 들어간
-//                모든 emit 의 자리를 적는다 (빗나간 판은 충격이 없으므로 다섯 판까지 다시 건다) — 어느 모듈이 그렸는지 가리지 않는다. 그 가운데 값(x · z 따로)과 sim 이 말하는 목표(victims[0] 의 선수 · 세이브는 공)의
+//                모든 emit 의 자리를 적는다 (빗나간 판은 충격이 없으므로 다섯 판까지 다시 건다) — 어느 모듈이 그렸는지 가리지 않는다. 그 가운데 값(x · z 따로)과 sim 이 말하는 목표(맞은 상대 — 여럿이면 상대마다 제 몫으로 재어 가장 나쁜 값 — 의 선수 · 세이브는 공)의
 //                거리. atCaster = 목표에서 1 m 밖이면서 시전자 1 m 안에 그려진 몫
 //   길이 남은 틱 결과 사건 틱부터 줄의 진하기가 LINE_SEEN 이상인 마지막 틱까지
-// --slow auto: sim 이 느린 비행을 스스로 걸면 그대로 잰다. 아직이면 src/dev/flightslow.js 를 끼운다 (어느 쪽인지 notes 에 적는다).
+// 느린 비행은 sim 의 규칙('flight' 슬로)이다. 걸리지 않으면 notes 에 적는다.
 import path from 'node:path';
 import { register } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -50,7 +50,7 @@ async function setup(root) {
   const T = await imp('vendor/three/three.module.js');
   return {
     data, THREE: T, B: data.BALANCE, sim: await imp('src/sim/index.js'), cam: await imp('src/gfx/camera.js'), params: await imp('src/core/params.js'),
-    look: await tryImp('src/gfx/flightlook.js'), path: await tryImp('src/gfx/fx/flightpath.js'), ball: await tryImp('src/gfx/chars/ball.js'), slow: await tryImp('src/dev/flightslow.js'),
+    look: await tryImp('src/gfx/flightlook.js'), path: await tryImp('src/gfx/fx/flightpath.js'), ball: await tryImp('src/gfx/chars/ball.js'),
   };
 }
 
@@ -280,7 +280,7 @@ async function runF9(o, notes) {
   try {
     for (const id of ids) {
       const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 }), page = await ctx.newPage();
-      await page.goto(srv.url + `?scene=fxlab&special=${id}&seed=1&quality=${o.f9Quality || 'high'}` + (o.slow === 'off' ? '' : '&_flightslow=1'));
+      await page.goto(srv.url + `?scene=fxlab&special=${id}&seed=1&quality=${o.f9Quality || 'high'}`);
       await page.evaluate(() => window.__hk.ready);
       const r = await page.evaluate(async ({ id, F }) => {
         const hk = window.__hk, used = await hk.stepUntil((m, evs) => evs.some((e) => e.type === 'special' && e.phase === 'release' && e.id === id), 1500);
@@ -365,7 +365,14 @@ async function runF14(o, L, notes) {
                 const save = im.type === 'clash' || im.kind === 'save', vic = im.type === 'specialResult' ? im.victim : im.victims && im.victims[0];
                 const onBall = save || im.what === 'ball' || im.result === 'block' || im.result === 'weaken' || !(vic >= 0), t = onBall ? m.ball : m.players[vic], c = m.players[im.type === 'clash' ? im.gk : im.by];
                 const near = (p, q) => Math.hypot(p[0] - q.x, p[1] - q.z);
-                r = { id, seed, go, kind: save ? 'save' : im.archetype || '', on: onBall ? 'ball' : 'player', n: buf.length, d: buf.length ? +Math.hypot(mid(buf.map((p) => p[0])) - t.x, mid(buf.map((p) => p[1])) - t.z).toFixed(2) : null,
+                // 한 틱에 여럿이 맞으면 그린 것을 가장 가까운 상대의 몫으로 나누고, 상대마다 재어 가장 나쁜 값을 쓴다 (하나라도 제 몫이 없으면 null).
+                // 섞어서 첫 상대와 견주면 두 사람 사이의 거리가 나온다. 상대가 하나면 전과 같은 값이다
+                const off = (list, q) => (list.length ? Math.hypot(mid(list.map((p) => p[0])) - q.x, mid(list.map((p) => p[1])) - q.z) : null);
+                const hitIds = onBall ? [] : [...new Set(evs.filter((e) => e.type === 'special' && e.id === id && e.phase === 'impact' && e.what === 'player').flatMap((e) => e.victims || []).concat(vic))];
+                const T = onBall ? [m.ball] : hitIds.map((i) => m.players[i]), share = T.map(() => []);
+                for (const p of buf) { let k = 0; T.forEach((q, i) => { if (near(p, q) < near(p, T[k])) k = i; }); share[k].push(p); }
+                const each = T.map((q, i) => off(share[i], q)), d = each.some((v) => v === null) ? null : +Math.max(...each).toFixed(2), mixed = T.length > 1 && buf.length ? +off(buf, t).toFixed(2) : undefined;
+                r = { id, seed, go, kind: save ? 'save' : im.archetype || '', on: onBall ? 'ball' : 'player', n: buf.length, d, hits: T.length, mixed,
                   atCaster: buf.length ? +(buf.filter((p) => near(p, t) > 1 && near(p, c) < 1).length / buf.length).toFixed(2) : 0, gap: +Math.hypot(t.x - c.x, t.z - c.z).toFixed(1) };
               }
               if (re && !res) res = re.result;
@@ -402,13 +409,12 @@ export async function runFlight(o = {}) {
     L.sim.debugScenario(probe, { type: 'special', id: ids[0] });
     let simSlow = false;
     for (let i = 0; i < 700 && !simSlow; i++) { L.sim.step(probe, []); simSlow = probe.time.slows.some((s) => s.tag === 'flight'); }
-    const mode = o.slow || 'auto', dev = mode === 'dev' || (mode === 'auto' && !simSlow);
-    notes.push('느린 비행: ' + (mode === 'off' ? (simSlow ? 'sim' : '없음 (--slow off)') : dev && L.slow.createFlightSlow ? '개발용 덮개 src/dev/flightslow.js (sim 에는 아직 없음)' : simSlow ? 'sim 의 규칙' : '없음'));
+    notes.push('느린 비행: ' + (simSlow ? 'sim 의 규칙' : '없음'));
     const list = [];
     for (const id of ids) {
       const line = [];
       for (let s = 1; s <= (o.seeds || 3); s++) {
-        const r = runSpecial(L, id, s, dev && L.slow.createFlightSlow ? L.slow.createFlightSlow() : null);
+        const r = runSpecial(L, id, s);
         list.push(r); line.push(r.fail || `${r.n}틱 ${q(r.move, 0.5).toFixed(1)}px 공${q(r.px, 0.5)?.toFixed(0)}/${Math.min(...r.px).toFixed(0)} 골문${Math.round((100 * r.goal) / r.n)}% 길${r.after ?? 0} ${r.cut.join(' ')}`);
       }
       say(id.padEnd(26) + line.join(' | '));
@@ -473,7 +479,7 @@ export async function runFlight(o = {}) {
   if (o.f14) {
     const f14 = await runF14(o, L, notes), ok = f14.filter((r) => r.d !== undefined && r.d !== null), max = 1.0;
     detail.f14 = f14;
-    for (const r of f14) say(`F14 ${r.id.padEnd(24)}#${r.seed} ${r.fail || `${r.kind} → ${r.on === 'ball' ? '공' : '선수'} 거리 ${r.d} m (시전자까지 ${r.gap} m · 시전자 자리에 그린 몫 ${r.atCaster} · emit ${r.n})`} → ${r.result}${r.go > 1 ? ` (${r.go}번째 판)` : ''}`);
+    for (const r of f14) say(`F14 ${r.id.padEnd(24)}#${r.seed} ${r.fail || `${r.kind} → ${r.on === 'ball' ? '공' : '선수'} 거리 ${r.d} m (시전자까지 ${r.gap} m · 시전자 자리에 그린 몫 ${r.atCaster} · emit ${r.n}${r.hits > 1 ? ` · 맞은 상대 ${r.hits}명, 섞어 재면 ${r.mixed}` : ''})`} → ${r.result}${r.go > 1 ? ` (${r.go}번째 판)` : ''}`);
     const worst = ok.length ? Math.max(...ok.map((r) => r.d)) : null, over = ok.filter((r) => r.d > max), kinds = new Set(ok.map((r) => r.id)).size;
     metrics.push(custom('F14', '수비 필살기 · 특수 세이브: 충격이 그려진 자리와 목표의 거리 (가장 먼 것)', worst, '≤1.0 m', worst !== null && !over.length && ok.length === f14.length ? 'PASS' : 'FAIL', { sample: `${kinds}종 ${ok.length}/${f14.length}번` + (over.length ? ' · 넘음 ' + over.map((r) => r.id).join(',') : '') }));
   }

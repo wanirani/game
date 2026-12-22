@@ -10,6 +10,9 @@ const ONO_POOL = 1;
 const ONO_GLYPH = 0.88;     // 글자 높이 ÷ font-size (붓글씨 제목 글꼴의 대략)
 const ONO_HEIGHT = (BALANCE.feel && BALANCE.feel.onoHeight) || { C: 0.045, B: 0.054, A: 0.074, S: 0.104 };   // 글자 높이 ÷ 화면 높이
 const ONO_LIFE = (BALANCE.feel && BALANCE.feel.onoLifeSec) || 0.37;
+// 글자는 공을 가리지 않는다: 글자 상자와 공의 가운데 사이를 이만큼 비운다 (px, 화면 높이 720 기준). 필살 공이 나는 동안은 더 넓게
+const ONO_CLEAR = 26, ONO_CLEAR_SPECIAL = 58;
+const ONO_SIDES = Object.freeze([[0, -1], [-1, 0], [1, 0], [0, 1]]);
 
 function div(parent, cls) {
   const el = document.createElement('div');
@@ -41,6 +44,7 @@ export class Screen2D {
     this._order = [];
     this._placed = Array.from({ length: ONO_POOL }, () => ({ x: 0, y: 0 }));
     this.onoSeq = 0;
+    this.ball = { on: false, special: false, x: 0, y: 0, z: 0, sx: 0, sy: 0, vx: 0, vy: 0, seen: false };   // 비켜 갈 공 (Fx.update 가 채운다)
     if (!this.root) return;
     this.flashEl = div(this.root, 'fx2d-flash');
     this.plateEl = div(this.root, 'fx2d-plate');
@@ -53,7 +57,7 @@ export class Screen2D {
     this.judderEl = div(this.root, 'fx2d-judder');
     this.lbTop = div(this.root, 'fx2d-bar fx2d-bar-top');
     this.lbBot = div(this.root, 'fx2d-bar fx2d-bar-bot');
-    for (let i = 0; i < ONO_POOL; i++) this.onos.push({ el: div(this.root, 'fx2d-ono'), text: '', t: 0, life: 0, x: 0, y: 0, z: 0, rot: 0, scale: 1, seq: 0, rank: 0, frac: ONO_HEIGHT.B });
+    for (let i = 0; i < ONO_POOL; i++) this.onos.push({ el: div(this.root, 'fx2d-ono'), text: '', t: 0, life: 0, x: 0, y: 0, z: 0, rot: 0, scale: 1, seq: 0, rank: 0, frac: ONO_HEIGHT.B, side: -1 });
   }
 
   /** edge = 가장자리만 번쩍인다 ('번쩍임 줄이기'의 흰 섬광 — F-33) */
@@ -145,9 +149,46 @@ export class Screen2D {
     slot.rank = rank;
     slot.frac = ONO_HEIGHT[(opts && opts.tier) || 'B'] || ONO_HEIGHT.B;
     slot.seq = ++this.onoSeq;
+    slot.side = -1;
+  }
+
+  /** 지금 떠 있는 의성어의 수 (화면의 글자 수를 세는 ui 가 읽는다) */
+  words() { let n = 0; for (const o of this.onos) if (o.life > 0) n++; return n; }
+
+  /** 비켜 갈 공의 화면 자리와 흐르는 방향 */
+  _trackBall(stage) {
+    const b = this.ball;
+    if (!b.on || !stage || !stage.worldToScreen || !stage.worldToScreen(b, this._scr)) { b.seen = false; return; }
+    const x = this._scr.x, y = this._scr.y;
+    if (b.seen) { b.vx += (x - b.sx - b.vx) * 0.4; b.vy += (y - b.sy - b.vy) * 0.4; } else { b.vx = 0; b.vy = 0; }
+    b.sx = x; b.sy = y; b.seen = true;
+  }
+
+  /** 글자 상자(가운데 x, y · 반폭 hw · 반높이 hh)가 공에 닿으면 비켜 세운다. 한 번 고른 쪽은 그 글자가 사라질 때까지 지킨다 */
+  _dodge(o, pt, hw, hh, W, H) {
+    const b = this.ball;
+    if (!b.seen) return;
+    const c = (b.special ? ONO_CLEAR_SPECIAL : ONO_CLEAR) * (H / 720);
+    if (Math.abs(pt.x - b.sx) >= hw + c || Math.abs(pt.y - b.sy) >= hh + c) return;
+    if (o.side < 0) {
+      const v = Math.hypot(b.vx, b.vy);
+      let best = Infinity;
+      for (let i = 0; i < 4; i++) {
+        const [dx, dy] = ONO_SIDES[i];
+        const x = dx ? b.sx + dx * (hw + c) : pt.x, y = dy ? b.sy + dy * (hh + c) : pt.y;
+        const out = x < hw || x > W - hw || y < hh || y > H - hh;
+        const ahead = v > 0.5 ? Math.max(0, (dx * b.vx + dy * b.vy) / v) : 0;      // 공이 가는 쪽은 피한다 (곧 다시 덮인다)
+        const cost = Math.abs(x - pt.x) + Math.abs(y - pt.y) + (out ? 4000 : 0) + ahead * 600;
+        if (cost < best) { best = cost; o.side = i; }
+      }
+    }
+    const [dx, dy] = ONO_SIDES[o.side];
+    if (dx) pt.x = b.sx + dx * (hw + c);
+    if (dy) pt.y = b.sy + dy * (hh + c);
   }
 
   reset() {
+    this.ball.on = this.ball.seen = false;
     this.fl.dur = 0; this.fl.next = null; this.sl.on = false; this.sl.k = 0; this.lb.k = 0; this.lb.target = 0;
     this.pl.dur = 0; this.st.t = this.st.dur; this.sw.t = this.sw.dur; this.jd.t = this.jd.dur;
     for (const o of this.onos) o.life = 0;
@@ -258,6 +299,7 @@ export class Screen2D {
     const W = stage && stage.size && stage.size.w ? stage.size.w : 1280;
     const H = stage && stage.size && stage.size.h ? stage.size.h : 720;
     let placed = 0;
+    this._trackBall(stage);
     for (const o of order) {
       const scr = this._scr;
       const on = stage && stage.worldToScreen ? stage.worldToScreen(o, scr) : false;
@@ -277,6 +319,10 @@ export class Screen2D {
       }
       x = Math.min(Math.max(x, w * 0.55), W - w * 0.55);
       y = Math.min(Math.max(y, h * 0.9), H - h * 0.9);
+      scr.x = x; scr.y = y;
+      this._dodge(o, scr, w * 0.5, h * 0.5, W, H);
+      x = Math.min(Math.max(scr.x, w * 0.5), W - w * 0.5);
+      y = Math.min(Math.max(scr.y, h * 0.5), H - h * 0.5);
       this._placed[placed].x = x; this._placed[placed].y = y; placed += 1;
       show(o.el, true);
       set(o.el, 'opacity', (u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3).toFixed(3));

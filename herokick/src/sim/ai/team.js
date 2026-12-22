@@ -81,6 +81,7 @@ export function initTeamMemory(T) {
     bxCr: -999,           // 우리 크로스가 마지막으로 날고 있던 틱 (공이 끝날 때까지 상자 배정을 지킨다)
     jNx: 0, jNz: 0, jFx: 0, jFz: 0, jEx: 0, jEz: 0,
     humSlack: 0,          // 사람이 1순위인데 압박하지 않은 틱 (§5.8)
+    humLoose: 0,          // 사람이 1순위인데 흐른 공으로 가지 않은 틱 (다가가면 줄어든다)
     mkAt: -999,           // 대인 짝을 마지막으로 맞춘 틱
     prId: -1, prC: -1,    // 지난 틱의 압박 선수 · 그때 공 가진 상대 (압박 이력: 비슷하면 바꾸지 않는다)
     lastId: -1,           // 지난 틱의 상자 지키기(LAST)
@@ -234,6 +235,7 @@ function readBall(match, C, T) {
   if (C.ours && !T.ai.had) T.ai.poss += 1;
   if (C.ours) T.ai.had = 1;
   else if (C.theirs) T.ai.had = 0;
+  if (!C.loose) T.ai.humLoose = 0;
 }
 
 /** 우리 선수가 공을 두고 가만히 선 틱을 센다 (PLAY3 2.10): 빠르기 ≤ IDLE.slow 면 늘고 > IDLE.reset 이면 0. 골키퍼와 슛을 모으거나 차는 중에는 멈춘다. */
@@ -561,8 +563,14 @@ function analyzeAttack(match, C, T, D, c, mode) {
     }
     // 둘째 받아 주기: 사람 팀의 남는 하나 (골키퍼가 가졌거나 상자로 달려드는 때가 아니면). 컴퓨터 팀은 지금까지의 대형 — 둘 다 받쳐 주면 폭이 좁아진다
     if (sup && !boxOn && (!S2.humanOnly || match.teams[C.team].human >= 0) && dist(q.x, q.z, c.x, c.z) <= S2.maxFromCarrier) {
+      // 첫째가 공보다 앞에 없으면 남는 선수는 앞의 제자리를 지킨다 — 둘 다 뒤에 서면 앞으로 누른 패스가 아무에게도 가지 않는다
+      if ((mem.supX - c.x) * dir < S2.ahead) {
+        formSpot(q, c.x, c.z, true, SPOT);
+        if ((SPOT.x - c.x) * dir >= S2.ahead) { setRole(q, ROLE.FORM, SPOT.x, SPOT.z, MV.formAtt); continue; }
+      }
       offer2Spot(match, C, T, c, q, outlet, n);
-      setRole(q, ROLE.SUPPORT, mem.s2X, mem.s2Z, MV.support);
+      // 공보다 앞의 자리로 가는 길이면 일찍 달린다 — 몰고 가는 사람보다 느리면 앞에 설 수 없다
+      setRole(q, ROLE.SUPPORT, mem.s2X, mem.s2Z, mem.s2X * dir - Math.max(q.x * dir, c.x * dir) > S2.ahead ? MV.supportRun : MV.support);
       continue;
     }
     setForm(q, c.x, c.z, true);
@@ -914,7 +922,9 @@ function analyzeDefend(match, C, T, D) {
   showOutside(C, c.x, c.z, DEF.showOutside, U);
   const ux = U.x; const uz = U.z;
   // 둘째 압박은 곧 닿을 때만 (멀리서 공으로 달려드는 둘째는 뭉침 · 빈자리만 만든다) — 늦으면 커버로
-  while (nPress > 1 && RANK_T[nPress - 1] > DEF.press2MaxTicks) nPress--;
+  // 사람이 압박하지 않아 대신 나서는 동료(press2MaxTicks)는 덫의 둘째(trapMaxTicks)보다 멀리서도 온다
+  const late = T.ai.humSlack >= DEF.humanSlackTicks ? DEF.press2MaxTicks : DEF.trapMaxTicks;
+  while (nPress > 1 && RANK_T[nPress - 1] > late) nPress--;
   // 공을 두고 IDLE.second 틱 넘게 가만히 서 있으면 둘째도 붙는다 (PLAY3 2.10)
   if (nPress === 1 && k > 1 && idleTicks(match, c) >= IDLE.second) nPress = 2;
   for (let r = 0; r < nPress; r++) {
@@ -956,6 +966,15 @@ function analyzeDefend(match, C, T, D) {
 
 // ── 흐른 공 ────────────────────────────────────────────────────────────────────
 
+/** 사람이 흐른 공으로 가지 않는다: 멀리 있으면서 다가가는 빠르기가 humanCloseSpeed 아래인 틱이 humanSlackTicks 만큼 쌓였다. 다가가면 다시 준다. */
+function humanAway(match, T, h) {
+  const b = match.ball;
+  const d = dist(h.x, h.z, b.x, b.z);
+  const closing = d > 1e-3 ? -((b.x - h.x) * (b.vx - h.vx) + (b.z - h.z) * (b.vz - h.vz)) / d : 0;
+  T.ai.humLoose = clamp(T.ai.humLoose + (d > DEF.humanLooseNear && closing < DEF.humanCloseSpeed ? 1 : -1), 0, DEF.humanSlackTicks * 1.5);
+  return T.ai.humLoose >= DEF.humanSlackTicks;
+}
+
 function analyzeLoose(match, C, T, D) {
   const b = match.ball;
   const pass = b.pass;
@@ -974,6 +993,12 @@ function analyzeLoose(match, C, T, D) {
     if (q.isGK) { gkT = ETA[q.id]; continue; }
     const t = ETA[q.id];
     if (t < bestT) { second = best; secondT = bestT; bestT = t; best = q.id; } else if (t < secondT) { secondT = t; second = q.id; }
+  }
+  // 사람이 맡은 선수가 1순위(또는 받을 선수)인데 공으로 가지 않으면 다음 동료가 쫓는다 — 멈춘 공 앞에 아무도 오지 않는 일을 막는다
+  const hum = match.teams[C.team].ctrl;
+  if (hum >= 0 && !cross && second >= 0 && (recv >= 0 ? recv === hum : best === hum) && humanAway(match, T, match.players[hum])) {
+    recv = -1;
+    if (best === hum) { best = second; bestT = secondT; second = hum; }
   }
   C.bestEta = bestT; C.oppEta = opp;
   // 상대 크로스: 도착점에 가장 먼저 닿는 수비가 머리로 (AIR), 나머지는 대인 (도착점 쪽으로 airStep)

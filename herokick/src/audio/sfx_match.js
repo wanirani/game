@@ -125,8 +125,24 @@ Object.assign(R, {
     for (const [at, g] of [[0, 0.16], [0.11, 0.21], [0.19, 0.27]]) end = Math.max(end, tone(ac, out, t + at, { f0: 150 + at * 260, f1: 82, glide: 0.08, attack: 0.002, decay: 0.11, gain: g, pitch: P(k) }), noise(ac, out, t + at, { filter: 'bandpass', f0: 1900, q: 1, attack: 0.001, decay: 0.03, gain: g * 0.5, pitch: P(k) }));
     return end;
   },
-  // 공을 따냈다 (PLAY3 2.2): 서서 뺏기 · 어깨 싸움. 내 것일 때만 덧댄다
-  tackle_win: (ac, out, t, k) => arp(ac, out, t, { notes: [784, 1175], gap: 0.05, decay: 0.13, gain: 0.15, type: 'triangle', pitch: P(k) }),
+  // 공을 따냈다 (PLAY3 2.2): 슬라이딩 · 서서 뺏기 · 어깨 싸움. 내 것일 때만 덧댄다. 낮게 받치는 북 위로 두 음이 뛰어오른다
+  tackle_win: (ac, out, t, k) => Math.max(
+    boom(ac, out, t, { f0: 128, f1: 74, decay: 0.12, gain: 0.26, pitch: P(k) }),
+    arp(ac, out, t, { notes: [784, 1175], gap: 0.055, decay: 0.17, gain: 0.2, type: 'triangle', pitch: P(k) }),
+    bell(ac, out, t + 0.055, { freqs: [2350, 3525], decay: 0.2, gain: 0.07, pitch: P(k) })),
+  // 크로스가 떨어진다 (PLAY3 2.5): 닿기 .4초 앞부터 내려오며 커지는 바람
+  cross_drop: (ac, out, t, k) => Math.max(
+    noise(ac, out, t, { filter: 'bandpass', f0: 3000, f1: 850, q: 2.2, attack: 0.32, decay: 0.1, gain: 0.52, pitch: P(k) }),
+    tone(ac, out, t, { type: 'sine', f0: 1250, f1: 620, glide: 0.38, attack: 0.3, decay: 0.1, gain: 0.09, pitch: P(k) })),
+  // 머리에 맞힐 때다: 헤딩 고리가 금색이 되는 순간의 짧은 두 음
+  head_now: (ac, out, t, k) => arp(ac, out, t, { notes: [1175, 1760], gap: 0.03, decay: 0.1, gain: 0.25, type: 'triangle', pitch: P(k) }),
+  // 필살 세이브의 때 (PLAY3 2.8): 일정한 간격의 북 둘 뒤에 밝은 한 번 — 세 번째 박에 누른다
+  save_beat: (ac, out, t, k) => Math.max(
+    tone(ac, out, t, { f0: 210, f1: 96, glide: 0.06, attack: 0.002, decay: 0.1, gain: 0.3, pitch: P(k) }),
+    noise(ac, out, t, { filter: 'bandpass', f0: 1500, q: 1.2, attack: 0.001, decay: 0.025, gain: 0.12, pitch: P(k) })),
+  save_now: (ac, out, t, k) => Math.max(
+    tone(ac, out, t, { f0: 260, f1: 130, glide: 0.06, attack: 0.002, decay: 0.13, gain: 0.26, pitch: P(k) }),
+    bell(ac, out, t, { freqs: [1568, 2352], decay: 0.16, gain: 0.19, pitch: P(k) })),
   // 정지 중 누름의 딸깍 (F-37): −24 dB · 30 ms
   ui_freeze_tick: (ac, out, t, k) => tone(ac, out, t, { type: 'triangle', f0: 1500, attack: 0.001, decay: 0.03, gain: 0.063, pitch: P(k) }),
   // 관중의 두 단계 반응 (F-10)

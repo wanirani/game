@@ -27,6 +27,7 @@ export const LOOK = Object.freeze({
   hold: 48 / 60, out: 0.35,         // 결과를 보이는 동안 · 물러나는 동안 (초)
   missBreak: 0.55,
   beat: 0.22,                       // 닿은 뒤 뺏은 쪽의 고리까지 (초)
+  glare: 0.7,                       // 닿은 뒤 화면의 번짐을 낮춰 두는 동안 (초)
   log: 48,
 });
 
@@ -241,7 +242,7 @@ export const SIGS = Object.freeze({
     P('dohyo', 'gk', 'stand', () => [['tor', [1.75, 0.13, 0, 6, 32], [0, 0.1, 0], [PI / 2, 0, 0], '#E8CF96'], ...ringOf(16, 1.75, (x, z, a) => [['box', [0.09, 0.3, 0.34], [x, 0.1, z], [0, a, 0], '#A8803E']]), ['box', [0.7, 0.05, 0.12], [0, 0.05, 0.45], null, 'w'], ['box', [0.7, 0.05, 0.12], [0, 0.05, -0.45], null, 'w']])] },
   gwiju_whirlwind: { save: 'fist', leaves: true, props: [P('whirl', 'keeper', 'stand', () => {
     const L = [];
-    for (let i = 0; i < 8; i++) L.push(['tor', [0.3 + i * 0.17, 0.1 + 0.012 * i, 4.9, 6, 20], [Math.sin(i * 1.3) * 0.12, 0.25 + i * 0.4, Math.cos(i * 1.3) * 0.12], [PI / 2 + 0.12, 0, i * 1.5], i % 2 ? '#F4FFF9' : '#4FD8A4', i / 9]);
+    for (let i = 0; i < 8; i++) L.push(['tor', [0.3 + i * 0.17, 0.1 + 0.012 * i, 4.9, 6, 20], [Math.sin(i * 1.3) * 0.12, 0.25 + i * 0.4, Math.cos(i * 1.3) * 0.12], [PI / 2 + 0.12, 0, i * 1.5], i % 2 ? '#C4F0DC' : '#3FC894', i / 9]);
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.6 + i * 0.13; L.push(['shp', ['feather', 1.2, 0.62, 0.05], [Math.sin(a) * r, 0.4 + i * 0.36, Math.cos(a) * r], [a, a * 0.7, a * 0.4], i % 2 ? '#B8D86A' : '#8AB84A', i / 9]); }
     return L;
   }, { spin: 9, a: 0.85 })] },
@@ -256,9 +257,24 @@ export const SIGS = Object.freeze({
   meditations_stillness: { save: 'time', props: [
     P('scroll', 'ball', 'stand', () => scrollBand(1.15, 0.72), { map: 'scroll', spin: 0.9 }),
     P('stoic', 'keeper', 'stand', () => clockFace('#8A5AC8', '#EDE4FF'), { a: 0.7 })] },
-  great_wall_save: { save: 'shield', dust: 14, props: [P('beacon', 'keeper', 'stand', () => [['shp', ['kite', 1.5, 1.3, 0.12], [0, 1.4, 0], null, '!#F5B414'], ['shp', ['kite', 1.28, 1.1, 0.14], [0, 1.4, 0.04], null, '!#A8602C'], ...[0, 1, 2, 3].flatMap((r) => [0, 1, 2].map((i) => ['box', [0.36, 0.2, 0.08], [-0.4 + i * 0.4 + (r % 2 ? 0.1 : -0.05), 0.85 + r * 0.32, 0.15], null, '!#D9A25C']))], { a: 0.75 })] },
+  great_wall_save: { save: 'shield', dust: 14, props: [P('rampart', 'keeper', 'stand', rampart, { a: 0.94 })] },     // 골키퍼 뒤로 솟는 성벽: 앞을 가리지 않아 골키퍼와 공이 그대로 보인다
   twelve_paladins: { save: 'shield', props: [] },
 });
+
+/** 만리장성 한 도막: 벽돌 다섯 단과 톱니 담, 양 끝의 망루 (골문을 채우는 폭) */
+function rampart() {
+  const L = [['box', [6.6, 1.9, 0.5], [0, 0.95, -1.9], null, '#7A6450']];
+  for (let r = 0; r < 5; r++) for (let i = 0; i < 7; i++) {
+    const x = -2.85 + i * 0.95 + (r % 2 ? 0.24 : -0.24);
+    L.push(['box', [0.87, 0.31, 0.12], [x, 0.2 + r * 0.38, -1.62], null, (i + r) % 3 ? '#C9A878' : '#A98458', r / 7]);
+  }
+  for (let i = 0; i < 7; i++) L.push(['box', [0.5, 0.42, 0.55], [-2.7 + i * 0.9, 2.1, -1.88], null, '#D9BC8C', 0.75]);
+  for (const s of [-1, 1]) {
+    L.push(['box', [1.15, 2.9, 0.9], [s * 3.5, 1.45, -1.9], null, '#B8935F', 0.3], ['box', [1.4, 0.2, 1.1], [s * 3.5, 2.95, -1.9], null, '#E6CB98', 0.6], ['box', [0.34, 0.5, 0.06], [s * 3.5, 2.1, -1.42], null, '#3A2A1C', 0.6]);
+    L.push(['cone', [1.0, 0.75, 4], [s * 3.5, 3.4, -1.9], [0, PI / 4, 0], '#B23A2A', 0.8]);
+  }
+  return L;
+}
 
 /** 조각을 옆으로 눕혀 상대를 양쪽에서 끌어안게 한다 (손바닥 두 장) */
 function sideOf(p, s) {
@@ -596,14 +612,20 @@ export class DefenseFx {
     return o;
   }
 
+  /** 충격이 막 터진 때인가: 화면의 번짐을 낮춰(flightpath.js) 빛 더미가 필살기의 모습을 하얗게 덮지 않게 한다 */
+  glare() {
+    for (const a of this.acts) if (a.out < 0.2 && ((a.hitR >= 0 && a.hitR < LOOK.glare) || (a.res && a.resR < LOOK.glare) || (a.kind === 'save' && a.t > a.W * 0.6))) return true;
+    return false;
+  }
+
   /** 맞은 상대(또는 공)의 자리에 충격을 그린다. k 세기 */
   _strike(a, x, y, z, o, k, target, match) {
     const fx = this.fx, sig = a.sig;
     if (target) { this.log.push({ id: a.id, by: a.by, tick: match.simTick, x, z, tx: target.x, tz: target.z, d: Math.hypot(x - target.x, z - target.z) }); if (this.log.length > LOOK.log) this.log.shift(); }
     const chars = fx.ctx.chars;
     if (chars && chars.flash && target) chars.flash(typeof target.team === 'number' ? target.id : 'ball', a.h1, lum(a.c1) > 0.7 ? 0.5 : 0.85, 12);      // 맞은 몸이 영웅의 색으로 번쩍인다
-    star(fx, x, y, z, 1.9 * k, '#FFFFFF', 0.12);
-    orb(fx, x, y, z, a.h1, 1.1, 0.22, 0.7 * k, 2.1 * k);
+    star(fx, x, y, z, 1.4 * k, a.h2, 0.1);
+    orb(fx, x, y, z, a.h1, 0.6, 0.2, 0.6 * k, 1.7 * k);
     fx.rings.emit(x, 0.06, z, 0.3, 2.5 * k, 0.36, a.c1, 1);
     fx.rings.emit(x, 0.07, z, 0.2, 1.7 * k, 0.5, a.c2, 0.9);
     lines(fx, x, y, z, 7 * k, a.h2, o, 1.3, 10);
@@ -635,7 +657,7 @@ export class DefenseFx {
     const o = resetOpts(this._o || (this._o = { ...fx._o }));
     o.match = match; o.color = c; o.color2 = '#FFFFFF'; o.dx = dir; o.element = a ? a.el : null; o.specialId = ev.saveId || null;
     if (a) { this.log.push({ id: a.id, by: a.by, tick: match.simTick, x, z, tx: b ? b.x : x, tz: b ? b.z : z, d: b ? Math.hypot(x - b.x, z - b.z) : 0 }); if (this.log.length > LOOK.log) this.log.shift(); }
-    star(fx, x, y, z, 2.0 * k, '#FFFFFF', 0.12);
+    star(fx, x, y, z, 1.4 * k, a ? c : '#FFFFFF', 0.12);
     if (goal) {
       for (let i = 0; i < 9; i++) fx.streak.emit(x + dir * 0.5, y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), -dir, rnd(-0.05, 0.08), rnd(-0.08, 0.08), 3.6, 0.14 - i * 0.01, 26, 0.3, i % 3 ? C : col('#FFFFFF'), 1.2);
       sparks(fx, x, y, z, 22, c, 4, 10, o, 1, 0.45, 0.16);

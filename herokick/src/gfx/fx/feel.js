@@ -19,6 +19,7 @@ const FEEL = BALANCE.feel;
 const CLASSES = FEEL.classes;
 const SPARK = FEEL.spark;
 const WHITE = '#FFFFFF';
+const MAX_TEXTS = 2;                      // 한 화면의 글자
 const TICK = 1 / BALANCE.tickRate;
 const REF_PX_PER_M = FEEL.shakeRefPxPerM > 0 ? FEEL.shakeRefPxPerM : 45;
 const TIER_RANK = Object.freeze({ C: 0, B: 1, A: 2, S: 3 });
@@ -503,7 +504,9 @@ export function createFeel(fx, ctx) {
     // 등급별 모습(패드의 두 모터 · 길이 범위, 폰은 A 등급부터)은 haptics.js (F-28)
     if (P.hap) haptic(ctx, P.hap, P.tier);
     // 붓글씨 의성어 — 한 번에 하나, 높은 등급 먼저 (F-27)
-    if (P.ono) {
+    // 알림이 이미 둘이면 내지 않는다 (한 화면에 글자 둘 — PLAY3 4.4). 공을 가리지 않게 비키는 것은 글자 층(screen.js)이 프레임마다 한다
+    const help = P.ono && ctx.ui && ctx.ui.hud && ctx.ui.hud.help;
+    if (P.ono && !(help && typeof help.noticeCount === 'function' && fx.match && help.noticeCount(fx.match) >= MAX_TEXTS)) {
       // 몸을 가리지 않게 머리 위에, 힘이 가는 쪽의 반대로 조금 물려서 (접촉 점 · 공 · 획이 보이게)
       const kl = Math.hypot(P.kdx, P.kdz), back = kl > 1e-3 ? ONO_BACK / kl : 0;
       onoAt.x = P.x - P.kdx * back; onoAt.y = Math.max(P.y + 0.6, ONO_UP); onoAt.z = P.z - P.kdz * back;

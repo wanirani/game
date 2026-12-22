@@ -14,7 +14,8 @@ import { listBalls, getBall } from '../data/balls.js';
 
 const TICK = 1 / 60;
 const SIDE_X = 0.62;
-const LIMITS = Object.freeze({ shotContact: 0.03, idleFeet: 0.02, phVsHero: 0.06, bones: 0, tris: 15000, clips: 0 });
+// phVsHero 0.10: 체형이 다른 영웅(덩치 · 긴 옷)의 손발은 대역 인형과 0.061–0.083 까지 벌어진다. 자세를 그림으로 보고 정한 한도다 (tools/pipeline/README.md)
+const LIMITS = Object.freeze({ shotContact: 0.03, idleFeet: 0.02, phVsHero: 0.1, bones: 0, tris: 15000, clips: 0 });
 const PH_VS_HERO_CLIPS = Object.freeze(['shot', 'run', 'atk1', 'sp_overhead']);
 const LIMB_ANCHORS = Object.freeze(['handL', 'handR', 'footL', 'footR']);
 

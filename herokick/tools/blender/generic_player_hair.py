@@ -357,7 +357,7 @@ def h_braids(m):
             pts.append(q + d * 0.0045); wd.append(0.0088 + 0.0014 * (j % 2))
         dn = np.array([x * 0.10, -1.0, -0.10])
         q = pts[-1]; pts += [q + dn * 0.030 + np.array([0, 0, -0.008]), q + dn * (0.062 + 0.010 * (i % 2)) + np.array([0, 0, -0.006])]; wd += [0.0098, 0.0]
-        bar(m, pts, wd, 0.80, up=lambda j, p=pts: (p[j] - O) if j < N else np.array([0, 0.0, -1.0]), sides=3)
+        bar(m, pts, wd, 0.80, up=lambda j, p=pts: (p[j] - O) if j < N else np.array([0, 0.0, -1.0]), sides=3, line=0.22)       # row beside row: a full line would paint the head in the colour of the team
 
 
 def h_under(m):
@@ -368,7 +368,7 @@ def h_under(m):
         z = -abs(x) * 0.34
         p = [np.array([x * 0.96, 1.7420 - abs(x) * 0.08, 0.0740 + z * 1.1]), np.array([x, 1.7780 + h * 0.8 - abs(x) * 0.12, 0.0880 + z]), np.array([x * 1.03, 1.8060 + h - abs(x) * 0.30, 0.0520 + z * 0.4]), np.array([x * 1.04, 1.8080 + h * 0.6 - abs(x) * 0.36, -0.0080]),
              np.array([x * 1.00, 1.7880 - abs(x) * 0.36, -0.0720]), np.array([x * 0.80, 1.7360 - abs(x) * 0.10, -0.1180 + abs(x) * 0.3])]
-        bar(m, p, [w * 0.70, w * 0.98, w * 1.08, w * 1.05, w * 0.86, 0], 0.72, up=lambda k, x=x: np.array([x * 5, 0.9, 0.9]) if k < 2 else np.array([x * 5, 1.0, -0.2 * k + 0.3]), sides=5)
+        bar(m, p, [w * 0.70, w * 0.98, w * 1.08, w * 1.05, w * 0.86, 0], 0.72, up=lambda k, x=x: np.array([x * 5, 0.9, 0.9]) if k < 2 else np.array([x * 5, 1.0, -0.2 * k + 0.3]), sides=5, line=0.4)
 
 
 HAIR = [h_short, h_shaved, h_crew, h_mohawk, h_spiky, h_bowl, h_pony, h_bun, h_long, h_curls, h_braids, h_under]

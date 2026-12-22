@@ -29,6 +29,8 @@ export { col };
 
 const DEFAULT_Q = { particleScale: 1, maxParticles: 3000, maxTrails: 32 };
 const FLASH_CAP = BALANCE.feel.flashCap || { alpha: 0.6, perSec: 3, reduceScale: 0.5 };   // 전체 화면 섬광 상한 (F-27)
+const FLASH_PER_SEC = Math.min(1, FLASH_CAP.perSec);   // 전체 화면 섬광은 1초에 하나 (PLAY3 4.4)
+const FLASH_SEEN = 0.1;                                // 이보다 옅은 것은 세지 않는다
 const FEEL_LOOK = BALANCE.feel || {};                                                       // 드리블 터치 먼지 · 질주 줄기 (F-31 — balance_feel.js)
 const WHITE_RE = /^#(?:fff|ffffff)$/i;
 const CONTINUOUS = ['aura', 'smoke', 'trail', 'embers', 'stun_freeze', 'stun_shock', 'stun_burn', 'stun_dizzy'];
@@ -55,7 +57,10 @@ const PRESETS = {
   hit_medium: (fx, x, y, z, o) => hit(fx, x, y, z, o, o.scale, 3, true),
   hit_heavy: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, 5, true); puff(fx, x, z, 6, fx.dustHex, 1, 3, 0.35, 0.9, 0.6, o); },
   hit_counter: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale, 6, true, '#FFFFFF'); vRing(fx, x, y, z, 0.2, 1.6, 0.25, '#FFFFFF', o); },
-  hit_special: (fx, x, y, z, o) => { hit(fx, x, y, z, o, o.scale * 0.8, 5, true, o.color); elementBurst(fx, x, y, z, 26, o, 3, 8, 0.45); },
+  hit_special: (fx, x, y, z, o) => {
+    if (o.ev && o.ev.kind === 'defense') return;          // 수비 필살기가 닿은 자리는 defensefx.js 가 그린다 (두 번 터지면 하얗게 탄다)
+    hit(fx, x, y, z, o, o.scale * 0.8, 5, true, o.color); elementBurst(fx, x, y, z, 26, o, 3, 8, 0.45);
+  },
   kick_soft: (fx, x, y, z, o) => puff(fx, x, z, 3, fx.dustHex, 0.6, 1.6, 0.18, 0.45, 0.35, o),
   kick_hard: (fx, x, y, z, o) => {
     puff(fx, x, z, 5, fx.dustHex, 1, 2.5, 0.25, 0.7, 0.45, o);
@@ -95,10 +100,12 @@ const PRESETS = {
     // 잡아낸 공은 같은 틱에 골키퍼 손으로 옮겨진다 — 불꽃도 공을 따라간다 (격돌한 자리에 남으면 공에서 1.4 m 까지 떨어진다)
     const b = fx.match && fx.match.ball;
     if (b && b.mode === 'held' && Math.hypot(b.x - x, b.z - z) < 3) { x = b.x; y = Math.max(0.6, b.y); z = b.z; }
-    star(fx, x, y, z, 2.2, '#FFFFFF', 0.2);
-    elementBurst(fx, x, y, z, 50, o, 4, 11, 0.6);
+    // 특수 세이브의 격돌은 defensefx.js 가 결과의 그림을 그린다. 여기서 흰 별과 빛살까지 겹치면 세이브의 모습이 하얗게 묻힌다
+    const own = !!(o.ev && o.ev.saveId);
+    star(fx, x, y, z, own ? 1.0 : 1.7, own ? o.color : '#FFFFFF', own ? 0.12 : 0.18);
+    elementBurst(fx, x, y, z, own ? 14 : 36, o, 4, 11, 0.6);
     vRing(fx, x, y, z, 0.3, 3, 0.35, o.color, o);
-    rays(fx, x, y, z, 10, '#FFFFFF', 4, o);
+    rays(fx, x, y, z, own ? 6 : 10, own ? o.color : '#FFFFFF', 4, o);
   },
   clash_spark: (fx, x, y, z, o) => {
     star(fx, x, y, z, 0.9, o.color || '#FFFFFF', 0.1);
@@ -309,7 +316,19 @@ export class Fx {
     this.streak.commit();
     this.rings.commit();
     this._rescale();
+    this._screenBall(m);
     this.screen.update(rdt, stage);
+  }
+
+  /** 의성어가 비켜 갈 공 (그려진 자리) */
+  _screenBall(m) {
+    const b = m && m.ball, s = this.screen.ball;
+    s.on = !!b && !b.hidden;
+    if (!s.on) return;
+    const k = this.alpha;
+    const px = b.px ?? b.x, py = b.py ?? b.y, pz = b.pz ?? b.z;
+    s.x = px + (b.x - px) * k; s.y = py + (b.y - py) * k; s.z = pz + (b.z - pz) * k;
+    s.special = !!b.sp;
   }
 
   end() {
@@ -385,14 +404,14 @@ export class Fx {
   /** 화면 번쩍임 (날것). 안쪽 코드는 screenFlash 를 쓴다 — 상한 · 초당 횟수 · '번쩍임 줄이기'가 거기 있다 */
   flash(color, alpha, frames, edge) { this.screen.flash(color, Math.min(FLASH_CAP.alpha, alpha), frames, !!edge); }
 
-  /** 전체 화면 섬광의 문 (F-27 · F-33): 세기는 flashCap.alpha 까지, 1초에 flashCap.perSec 번까지.
+  /** 전체 화면 섬광의 문 (F-27 · F-33): 세기는 flashCap.alpha 까지, 1초에 하나.
    *  설정 '번쩍임 줄이기'(reduceFlash)면 세기 × reduceScale, 흰 섬광은 가장자리만. → 냈으면 true */
   screenFlash(color, alpha, frames) {
     const t = this.time, at = this._flashAt;
     let n = 0, old = 0;
     for (let i = 0; i < at.length; i++) { if (t - at[i] < 1) n += 1; if (at[i] < at[old]) old = i; }
-    if (n >= FLASH_CAP.perSec) return false;
-    at[old] = t;
+    if (n >= FLASH_PER_SEC) return false;
+    if (alpha >= FLASH_SEEN) at[old] = t;          // 눈에 겨우 띄는 섬광(센 타격 · 골대 .08)이 뒤따르는 큰 섬광의 자리를 빼앗지 않게
     const reduce = !!(this.ctx.settings && this.ctx.settings.reduceFlash);
     let a = Math.min(FLASH_CAP.alpha, alpha);
     if (reduce) a *= FLASH_CAP.reduceScale;

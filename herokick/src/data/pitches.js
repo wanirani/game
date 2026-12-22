@@ -189,8 +189,9 @@ export const PITCHES = [
         stars: true, clouds: 0, earth: { dir: [0.42, 0.2, -0.88], size: 0.16 },
       },
       key: { dir: [-0.5, 0.3, 0.81] },
-      ground: { type: 'regolith', colors: ['#9A9CA6', '#7F828D'], stripes: 0, outer: '#62656F', detail: '고운 회색 흙, 얕은 크레이터 무늬, 발자국이 남는다' },
-      lineColor: '#7DF9FF',
+      // 바닥은 선수의 옷 · 살갗보다 어둡게 (밝은 회색이면 선수가 묻힌다). 색은 푸른 기 없는 회색 — 파란 팀도 빨간 팀도 떠 보인다
+      ground: { type: 'regolith', colors: ['#6B696B', '#555356'], stripes: 0, outer: '#454448', detail: '고운 회색 흙, 얕은 크레이터 무늬, 발자국이 남는다' },
+      lineColor: '#63D6E6',   // 번짐 문턱(1.0) 바로 아래: 빛나는 선은 남고, 번진 빛이 선수를 뿌옇게 덮지 않는다
       fog: { color: '#05060F', near: 90, far: 260 },
       lightColor: '#F4F7FF',
       ambient: { sky: '#3A4A8A', ground: '#5A5C66', intensity: 0.55 },

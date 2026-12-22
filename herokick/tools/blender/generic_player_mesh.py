@@ -553,7 +553,7 @@ def hole_k(i):
 
 #   outline weight round the armhole, 0 = armpit, forward and up: none in the fold (the copy of the sleeve stood out of the chest as dark wedges)
 #   how far the normal of the cloth in that fold is turned to the look of the sleeve below it (generic_player.py verify() is the limit)
-FOLD_TURN = (0.65, 0.65, 0.60, 0.50, 0.40, 0.30, 0.40, 0.50, 0.60, 0.65)
+FOLD_TURN = (0.50, 0.40, 0.18, 0.50, 0.40, 0.30, 0.40, 0.45, 0.35, 0.15)
 HOLE_LINE = (0.0, 0.0, 0.0, 0.0, 0.2, 0.5, 0.2, 0.0, 0.0, 0.0)
 
 

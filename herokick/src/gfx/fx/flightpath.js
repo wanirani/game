@@ -57,7 +57,7 @@ const MAX_WIDTH = 0.045;
 /** 필살의 결과가 난 뒤 굵은 꼬리가 사라지는 틱. 가는 길(PATH_LINE)은 KICK_LOOK.keep 까지 남는다 */
 const TRAIL_OUT = 30;
 /** 필살 비행 중 화면 번짐의 배율 · 낮추기 시작하는 틱(발사 뒤) · 되돌리는 초 */
-const FLY_BLOOM = Object.freeze({ scale: 0.15, after: 2, back: 0.1 });
+const FLY_BLOOM = Object.freeze({ scale: 0.15, after: 2, back: 0.1, defense: 0.3 });   // defense = 수비 필살기 · 특수 세이브가 닿은 순간 (defensefx.js 의 glare)
 const MARK_Y = 0.03;
 const STAR_TICKS = 60;                 // 꺾인 자리의 별이 남는 틱
 const STAR_TURN = 0.8;                 // 이보다 크게(rad) 꺾이면 별
@@ -686,9 +686,10 @@ export class FlightPath {
     const st = this.ctx.stage, p = this.cur;
     if (!st || typeof st.setBloom !== 'function') return;
     const on = !!(p && p.live && p.look.special && p.clash < 0 && p.end < 0 && this.now - p.t0 >= FLY_BLOOM.after);
-    if (on) st.setBloom(FLY_BLOOM.scale, 0);
+    const D = this.ctx.fx && this.ctx.fx.defense, hit = !on && !!(D && D.glare());
+    if (on || hit) st.setBloom(on ? FLY_BLOOM.scale : FLY_BLOOM.defense, 0);
     else if (this.dimmed) st.setBloom(1, FLY_BLOOM.back);
-    this.dimmed = on;
+    this.dimmed = on || hit;
   }
 
   _draw(p, R) {

@@ -655,7 +655,7 @@ export class CutinFrame {
     const sh = this._shake(T, hit, 8, r.shake);
     const push = T > hit ? Math.sin((T - hit) * 1.7) * 0.45 * (1 - seg(T, hit, hit + 16)) : 0;   // 서로 미는 떨림
     const split = in2(seg(o, 0.08, 1));               // 빠질 때는 온 쪽으로 물러난다
-    const tOut = seg(o, 0, 0.3);
+    const tOut = r.k < 1 ? seg(o, 0.3, 0.65) : seg(o, 0, 0.3);      // 짧은 격돌(되풀이한 세이브 18틱)은 이름이 그림과 함께 빠진다 — 먼저 빠지면 읽을 틈이 11틱뿐이다
     a.setBand((1 - out3(seg(T, 0, 4))) * 104 + split * 112 + push, sh, 0.06 + 0.94 * back(seg(T, 0, 5)), 1);
     b.setBand((1 - in2(seg(T, 2, hit))) * 104 + split * 112 + push, -sh, 0.06 + 0.94 * back(seg(T, 2.5, hit + 1)), 1);
     a.setBandA(1 - seg(o, 0.7, 1));
@@ -676,7 +676,7 @@ export class CutinFrame {
     setStyle(this.seam, 'opacity', seamA.toFixed(2));
     setStyle(this.seam, 'transform', `translateY(-50%) rotate(${F.tilt.clash}deg) scaleX(${(0.15 + 0.85 * out3(seg(T, hit - 0.5, hit + 3))).toFixed(3)}) scaleY(${(1 + 2.2 * (1 - seg(T, hit, hit + 5))).toFixed(2)})`);
     const nb = seg(T, hit + 0.5, hit + 5.5);
-    setStyle(this.stamp, 'opacity', (seg(T, hit + 0.5, hit + 1.8) * (1 - seg(o, 0, 0.35))).toFixed(2));
+    setStyle(this.stamp, 'opacity', (seg(T, hit + 0.5, hit + 1.8) * (1 - (r.k < 1 ? tOut : seg(o, 0, 0.35)))).toFixed(2));
     setStyle(this.stamp, 'transform', `translate(-50%, -50%) rotate(-7deg) scale(${((2.6 - 1.6 * back(nb)) * (1 + 0.35 * in2(seg(o, 0, 0.35)))).toFixed(3)})`);
     setStyle(this.flare, 'opacity', '0');
     this._setDim(r.dim * io(seg(T, 0, 4)) * (1 - 0.6 * bell(T, hit - 0.5, hit + 4)) * (1 - io(seg(o, 0, 0.6))));

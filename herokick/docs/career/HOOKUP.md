@@ -12,7 +12,7 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 211 · 어긋남 0`.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 217 · 어긋남 0`.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
@@ -1013,7 +1013,7 @@ import { heroLook, faceOf, idOf } from './portrait.js';
 
 ### S1-44 `src/ui/cutin_gauges.js` `_clashFace` 의 그리기
 
-왜: 위와 같다.
+왜: 위와 같다. 이 줄은 PLAY3 가 `hud._portrait(p.heroId, team, 97, '')` 로 바꿨다가 되돌린 적이 있다. 다시 그 모양이면 두 곳의 `p.heroId` 만 `who` 로 바꾼다(그 모양도 넣어 보았고 두 얼굴이 나온다).
 시험: 위와 같다.
 
 ```js 지금
@@ -1800,7 +1800,7 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 
 | 파일 | 무엇 |
 |---|---|
-| `assets/chars/generic.glb` | 조각 25개, 뼈 22개, 셰이프 키 `slim` · `big`. 텍스처는 없다. 297,740 B |
+| `assets/chars/generic.glb` | 조각 25개, 뼈 22개, 셰이프 키 `slim` · `big`. 텍스처는 없다. 298,376 B |
 | `assets/chars/generic_uv.json` | 512×256 아틀라스의 칸, 번호 · 이름 · 문장 · 스폰서 자리, 눈 · 눈썹 · 코 · 입의 좌표, 조각 이름, 몸 너비 식 |
 | `tools/blender/generic_player.py` | 둘을 다시 만든다(약 35초). `--out <폴더>` 는 다른 곳에, `--sheet <폴더>` 는 돌려 본 그림까지 |
 | `tools/blender/generic_view/run.mjs` | 게임의 `loadGLB` · `Chars` · `Actor` 로 세워 재고 찍는다 |
@@ -1810,7 +1810,7 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 
 1. 조각은 `parts.field` 또는 `parts.keeper` + `parts.hair[look.hair]` + `parts.beard[look.beard]` + (있으면) `parts.headband`. **머리 조각은 꼭 하나를 쓴다.** 빡빡머리도 1번 조각이다. 정수리의 살은 어느 조각에나 가려지므로 잘라 두었고, 조각이 없으면 구멍이 보인다.
 2. 몸 너비는 `build` < 1 이면 `slim` = (1 − build) / 0.14, > 1 이면 `big` = (build − 1) / 0.22. 위치와 법선을 함께 섞고 법선은 다시 길이 1 로 만든다. CPU 에서 한 번 섞어 메시 하나로 합치면 그리기 호출이 1(+ 외곽선 1)이다. 셰이프 키를 켠 채로 두면 조각마다 호출이 든다.
-3. 정점 색 `COLOR_0` 은 옷 주름과 턱 밑의 그늘이고, 알파는 외곽선의 굵기(0 – 1)다. 눈 · 코 옆 · 입 · 수염 가장자리는 0 이다. 재질에 `vertexColors: true` 가 있어야 하고, 투명도로 쓰지 않는다. 텍스처는 `canvasTexture`(flipY 없음)라서 JSON 의 px 자리에 그대로 그린다.
+3. 정점 색 `COLOR_0` 은 옷 주름과 턱 밑의 그늘이고, 알파는 외곽선의 굵기(0 – 1)다. 눈 · 코 옆 · 입 · 수염 가장자리는 0 이고, 겨드랑이 · 턱선 · 오금 · 머리 가닥은 얇다. 소매와 바지의 안감은 1 로 둔다(0 이면 소매 끝의 띠 위로 선이 들쭉날쭉 올라온다). 재질에 `vertexColors: true` 가 있어야 하고, 투명도로 쓰지 않는다. 텍스처는 `canvasTexture`(flipY 없음)라서 JSON 의 px 자리에 그대로 그린다.
 4. `mirrored: true` 인 칸은 좌우 몸이 나눠 쓴다. 글자와 숫자는 `areas` 의 자리(앞판 · 뒤판)에만 그린다.
 5. 골키퍼의 긴 소매는 `arm` 칸을 옷 색으로 칠한 `gk_sleeves`, 장갑은 `glove` 칸의 `gk_gloves` 다.
 6. 짧은 수염은 입 둘레의 `face` 칸에도 머리 색을 옅게 깔아야 살과 이어진다(`paint.js` 의 `beard === 1`).
@@ -1887,11 +1887,13 @@ const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'ba
 시험: 영웅과 일반 선수가 함께 선 그림.
 
 ```js 지금
-    if (this.outline && !this.placeholder && this.teamColor) this.outline.material.color.copy(this.teamColor).multiplyScalar(HERO_LOOK.line);
+    if (!this.outline || this.placeholder || !this.teamColor) return;
+    const c = this.outline.material.color.copy(this.teamColor).multiplyScalar(HERO_LOOK.line);
 ```
 
 ```js 바꿈
-    if (this.outline && (!this.placeholder || this.generic) && this.teamColor) this.outline.material.color.copy(this.teamColor).multiplyScalar(this.generic ? HERO_LOOK.line / 2 : HERO_LOOK.line);
+    if (!this.outline || (this.placeholder && !this.generic) || !this.teamColor) return;
+    const c = this.outline.material.color.copy(this.teamColor).multiplyScalar(this.generic ? HERO_LOOK.line / 2 : HERO_LOOK.line);
 ```
 
 ### G-05 `src/gfx/chars/actor.js` `setLighting`
@@ -2168,7 +2170,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 
 ### 넣은 뒤에 보는 것 (G)
 
-`hookup_check.mjs --apply` 의 수는 G 까지 118, G2 까지 139, G3 까지 **211** 이다. 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 의 표에 있다.
+`hookup_check.mjs --apply` 의 수는 G 까지 118, G2 까지 139, G3 까지 211, G4 까지 **217** 이다. 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
 `generic_shots.mjs` 는 이제 열 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
 
 | 무엇 | 명령 | 사본에서 잰 값 |
@@ -2609,11 +2611,11 @@ export function makeOutlineMaterial(thickLocal, uniforms, byAlpha = false) {    
 시험: `generic_shots.mjs --only sheet` 와 머리를 −45 · 0 · +45도에서 본 그림, 영웅 경기의 화면이 넣기 전과 같음.
 
 ```js 지금
-    shader.vertexShader = 'uniform float uThick;\n' + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick;');
+    shader.vertexShader = 'uniform float uThick;\n' + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick;')
 ```
 
 ```js 바꿈
-    shader.vertexShader = 'uniform float uThick;\n' + (byAlpha ? 'attribute vec4 color;\n' : '') + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick' + (byAlpha ? ' * color.a;' : ';'));
+    shader.vertexShader = 'uniform float uThick;\n' + (byAlpha ? 'attribute vec4 color;\n' : '') + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick' + (byAlpha ? ' * color.a;' : ';'))
 ```
 
 ### G3-03 `src/gfx/chars/outline.js` `makeOutlineMaterial` 의 열쇠
@@ -3706,3 +3708,127 @@ import { standings,
 - 영웅 가운데 아직 제 모델이 없는 사람은 인형(약 1,400 삼각형)으로 나와서, 그 옆에서는 일반 선수가 더 좋아 보인다.
 
 <!-- generic-fix 끝 -->
+
+## G4. 몸의 마지막 손질 (GR-12 – GR-14)
+
+담당: finish-body. G3 다음에 넣는다. 토막 6개다. 다섯은 `src/gfx/chars/outline.js`, 하나는 `actor.js` 다. 영웅의 재질은 `userData.matte` 가 없으므로 셰이더 글과 거칠기가 그대로다.
+
+| 검수 | 무엇이 바뀌나 | 어디 |
+|---|---|---|
+| GR-12 | 한낮에 밝은 천이 타지 않는다. 달리는 선수의 뒷다리 양말이 앞다리와 같은 색이고, 흰 옷 둘레의 빛무리가 없다 | 아래 토막 5개, `generic.js`(`matte`), `generic_paint.js` `cloth` |
+| GR-13 | 겨드랑이의 검은 쐐기와 옅은 조각이 없다 | `generic_player_mesh.py` `HOLE_LINE` · `FOLD_TURN` · `armhole_pt`, `generic_paint.js` 의 솔기 그늘 |
+| GR-14 | 무릎의 띠가 없다. 앞에만 부드럽게 붉고 무릎뼈가 보인다 | `generic_paint.js` 의 `leg` |
+| 턱과 목, 묶은 머리, 굽힌 무릎 | 턱선이 귀 쪽으로 올라가고 목의 그늘과 이어진다. 뒤에서 머리끈이 보인다. 굽힌 무릎의 조각이 머리카락 굵기의 접힌 선으로 줄었다 | `generic_player_mesh.py` `LINE` · `JAW_LIFT` · `leg_mesh`, `generic_player_hair.py` `h_pony` |
+
+까닭(GR-12): 검수 때의 테두리 빛은 `pow(1 - |N·V|, 3)` 로 흰빛을 그대로 더했다. 뒤로 접힌 정강이는 온 면이 카메라에서 돌아서 있어서 온 면이 테두리가 되었다. 그 뒤에 PLAY3 가 `outline.js` 를 고쳐서 테두리 빛이 위를 보는 모서리에만 얹히고 옷의 색이 60% 섞인다. 그래서 색 있는 양말은 이 토막이 없어도 제 색이다. 이 토막은 남은 것을 맡는다. 흰 천이 해를 받아 빛번짐의 문턱(1.0)을 넘는 것과, 검은 천의 모서리에 뜨는 잿빛이다.
+
+### G4-01 `src/gfx/chars/outline.js` `FRAG_DECL` 의 위
+
+왜: 무광 천의 셰이더다. 테두리 빛에 남은 흰빛 40% 도 천의 색으로 바꾸고, 밝기 0.6 위는 0.94 까지 부드럽게 눌러 빛번짐이 생기지 않는다. `FRAG_OUT` 의 `outgoingLight = mix(outgoingLight, uFlashColor` 앞에 끼우므로 그 글이 바뀌면 이 토막도 옮겨야 한다(글이 없으면 조용히 영웅과 같은 셰이더가 된다). 무적 깜박임(`setInvBlink`, 테두리 빛 네 배)은 검은 옷에서도 보여야 하므로 그때는 둘 다 풀린다(`hkCalm`).
+시험: `generic_shots.mjs --only match` 의 그림(새벽회의 흰 옷), 무적 깜박임을 검은 바지에서 본 그림, 영웅 경기의 화면이 넣기 전과 같음.
+
+```js 지금
+const FRAG_DECL = `uniform float uRim;
+```
+
+```js 바꿈
+/** 무광 천 (일반 선수의 몸): 테두리 빛은 천의 색이고, 밝은 천은 빛번짐의 문턱(1.0) 아래에서 부드럽게 멈춘다. 무적 깜박임처럼 테두리 빛이 셀 때는 둘 다 푼다 */
+const FRAG_MATTE = FRAG_OUT.replace('outgoingLight = mix(outgoingLight, uFlashColor', `float hkCalm = 1.0 - smoothstep(0.25, 0.6, uRim);
+    outgoingLight -= uRimColor * 0.4 * (1.0 - diffuseColor.rgb) * hkRim * uRim * hkCalm;
+    float hkLit = dot(outgoingLight, hkW);
+    if (hkLit > 0.6) outgoingLight *= mix(1.0, (0.6 + 0.34 * (1.0 - exp((0.6 - hkLit) / 0.34))) / hkLit, hkCalm);
+    outgoingLight = mix(outgoingLight, uFlashColor`);
+const FRAG_DECL = `uniform float uRim;
+```
+
+### G4-02 `src/gfx/chars/outline.js` `makeCharMaterial`
+
+왜: `generic.js` 가 재질에 붙인 `userData.matte` 를 읽는다.
+시험: 위와 같다.
+
+```js 지금
+export function makeCharMaterial(src, uniforms) {
+```
+
+```js 바꿈
+export function makeCharMaterial(src, uniforms) {
+  const matte = !!(src && src.userData && src.userData.matte);
+```
+
+### G4-03 `src/gfx/chars/outline.js` `makeCharMaterial` 의 거칠기
+
+왜: 천에는 반짝임이 없다.
+시험: 위와 같다.
+
+```js 지금
+    roughness: 0.85,
+```
+
+```js 바꿈
+    roughness: matte ? 1 : 0.85,
+```
+
+### G4-04 `src/gfx/chars/outline.js` `makeCharMaterial` 의 셰이더
+
+왜: 영웅은 지금의 글을 그대로 쓴다.
+시험: 위와 같다.
+
+```js 지금
+      .replace('#include <opaque_fragment>', FRAG_OUT);
+```
+
+```js 바꿈
+      .replace('#include <opaque_fragment>', matte ? FRAG_MATTE : FRAG_OUT);
+```
+
+### G4-05 `src/gfx/chars/outline.js` `makeCharMaterial` 의 열쇠
+
+왜: 두 셰이더가 한 프로그램으로 묶이지 않게 한다. 재질을 다시 만들 때 표시가 이어진다.
+시험: 위와 같다.
+
+```js 지금
+  mat.customProgramCacheKey = () => PROGRAM_KEY;
+  mat.userData.hk = uniforms;
+```
+
+```js 바꿈
+  mat.customProgramCacheKey = () => (matte ? PROGRAM_KEY + '-matte' : PROGRAM_KEY);
+  mat.userData.hk = uniforms; mat.userData.matte = matte;
+```
+
+### G4-06 `src/gfx/chars/actor.js` `setInvBlink`
+
+왜: G-05 가 일반 선수의 테두리 빛을 영웅의 절반으로 두므로 깜박임도 절반이 되어 잘 보이지 않는다. 켜진 때의 세기를 영웅과 같게 한다(0.17 × 8 = 0.34 × 4).
+시험: 같은 자세에서 켜짐과 꺼짐을 나란히 본 그림. 영웅의 값은 그대로다.
+
+```js 지금
+    this.uniforms.uRim.value = on ? (blink ? this.rimBase * 4 : this.rimBase * 0.5) : this.rimBase;
+```
+
+```js 바꿈
+    this.uniforms.uRim.value = on ? (blink ? this.rimBase * (this.generic ? 8 : 4) : this.rimBase * 0.5) : this.rimBase;
+```
+
+### 넣은 뒤에 본 것 (G4)
+
+토막 217개를 모두 넣은 새 사본에서 2026-12-22 에 쟀다. 전과 뒤는 같은 자세, 같은 빛, 같은 카메라의 그림으로 견줬다. '전' 은 토막은 모두 넣고 몸과 그림만 옛것인 나무다.
+
+| 명령이나 그림 | 결과 |
+|---|---|
+| `hookup_check.mjs` | 217개, 어긋남 0. PLAY3 가 줄을 바꿔서 G-04 와 G3-02 의 '지금' 을 새로 적었다. S1-44 의 줄은 바뀌었다가 되돌아왔다 |
+| `generic_player.py` 의 검사 | PASS. 필드 2,648, 골키퍼 2,712, 가장 무거운 선수 3,370 삼각형, 298,376 B |
+| `generic_shots.mjs` | `match` 21, `sheet` 와 `vs` 7, `reuse` · `memory` · `missing` · `hero` · `late` 16, `perf` 3, `career` 13 통과, FAIL 0. 격돌은 이 시드에서 나지 않으므로 막대의 함수만 불러 두 얼굴을 보았다 |
+| `gen_proof.mjs` | 모두 통과. 알려진 이름과 견주는 부분은 목록이 저장소 밖에 있어 건너뛰었다 |
+| `check.mjs` | FAIL 0, WARN 11 |
+| 흰 옷 둘레의 빛무리(윤곽 바깥의 밝아진 평균, 두 자리) | 5.88 · 3.94 에서 1.61 · 0.09 로 줄었다 |
+| 달리는 선수의 양말 | 주황은 토막 없이도 앞뒤가 (237,148,94) · (228,110,57) 로 제 색이다. 흰 양말은 (239,238,235) 에서 (217,215,210) 이 되었다 |
+| 영웅 열 명, 보통과 무적 깜박임 | 뼈를 기본자세로 두고 배우만 그리면 토막을 넣기 전과 뒤의 그림 20장이 점 하나까지 같다. 서 있는 자세에서는 실행마다 자세가 조금 달라져 이렇게 견줄 수 없다 |
+
+`match` 는 이제 초상을 기다리는 한도(`FACE_WAIT_MS` 6초)를 60초로 늘리고 돈다. 다른 일이 함께 도는 기계의 소프트웨어 렌더링에서 두 번 6초를 넘겨 '초상 열 장은 경기 전에 찍혔다' 가 FAIL 이었다. 열 장과 컷인을 찍는 데 옛 몸은 5.6초와 5.8초, 새 몸은 6.0초와 6.8초가 걸렸다. 두 번씩만 쟀으므로 새 몸이 느린지는 말할 수 없다. 태블릿에서는 재지 않았다. 한도를 넘기면 경기가 먼저 시작하고 공이 멈출 때마다 이어서 찍는다(`late` 가 본다).
+
+아직 보이는 것: 겨드랑이가 접힌 곳 맨 위의 아주 가는 선 한 토막, 턱 모서리의 머리카락 굵기 선, 덩치 큰 선수가 무릎을 많이 굽힐 때의 가는 접힌 선. 셋 다 확대한 그림에서 보았고, 이번에 뜬 경기 화면에서는 눈에 띄지 않았다.
+
+테두리 빛의 값은 검수가 권한 대로 다시 절반으로 낮추지 않았다. 값은 G-05 의 `HERO_LOOK.rim / 2` 그대로 두고 빛의 색을 천의 색으로 바꿨다. 어두운 옷의 윤곽이 남고 흰 옷만 가라앉는다.
+
+<!-- finish-body 끝 -->
+

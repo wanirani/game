@@ -66,15 +66,17 @@ export function humanDevice(ctx) {
 
 /**
  * 설정에서 경기 설정으로 가는 값(8.1절의 options.cutin · autoSwitch · replay · recvAssist · flightSlow). 저장소나 주소에서 온 값이
- * 틀려도(모르는 글자) 경기를 막지 않게 기본값으로 바꾼다 → { cutin, autoSwitch, replay, recvAssist, flightSlow }
+ * 틀려도(모르는 글자) 경기를 막지 않게 기본값으로 바꾼다 → { cutin, autoSwitch, replay, saveReplay, recvAssist, flightSlow }
  */
 export function matchPrefs(settings) {
   const S = settings || {};
   const opt = BALANCE.modes.options;
+  const replay = cleanSetting('replay', S.replay) || 'goal';
   return {
     cutin: cleanSetting('cutin', S.cutin) || opt.cutin,
     autoSwitch: cleanSetting('autoSwitch', S.autoSwitch) || opt.autoSwitch,
-    replay: cleanSetting('replay', S.replay) || 'goal',     // 다시 보기 (FEEL F-12). 'off' 면 골 뒤의 다시보기 창(150틱)도 없다
+    replay,                                    // 다시 보기 (FEEL F-12). 'off' 면 골 뒤의 다시보기 창(150틱)도 없다
+    saveReplay: replay === 'goalSave',         // 슈퍼세이브 뒤에도 (sim 의 창 — specials/saveview.js, 그림 — gfx/replay.js)
     recvAssist: cleanSetting('recvAssist', S.recvAssist) || opt.recvAssist,     // 받기 도움 (PLAY3 2.1)
     flightSlow: cleanSetting('flightSlow', S.flightSlow) || opt.flightSlow,     // 필살 슛 보여 주기 (PLAY3 2.7)
   };
@@ -84,8 +86,8 @@ export function matchPrefs(settings) {
 function withReplay(ui, intent) {
   const c = intent && intent.type === 'match' && intent.config;
   if (!c) return intent;
-  const { replay, recvAssist, flightSlow } = matchPrefs(ui.ctx.settings);
-  return { ...intent, config: { ...c, options: { replay, recvAssist, flightSlow, ...c.options } } };
+  const { replay, saveReplay, recvAssist, flightSlow } = matchPrefs(ui.ctx.settings);
+  return { ...intent, config: { ...c, options: { replay, saveReplay, recvAssist, flightSlow, ...c.options } } };
 }
 
 /** 경기 시드: 메뉴에서 연 경기는 그때의 시계로 (같은 시드 → 같은 경기는 시험이 주소의 seed 로 본다) */
@@ -156,6 +158,7 @@ export function buildQuickIntent(ctx, pick, seed, dream) {
       cutin: prefs.cutin,
       autoSwitch: prefs.autoSwitch,
       replay: prefs.replay,
+      saveReplay: prefs.saveReplay,
       recvAssist: prefs.recvAssist,
       flightSlow: prefs.flightSlow,
       golden: true,
