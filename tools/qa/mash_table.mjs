@@ -1,11 +1,12 @@
 // 연타표 (owner: FIX4-RULES) — 대시와 공격을 함께 두드릴 때 피해가 공격만 두드릴 때의 몇 배인가, 공격 가운데 대시 공격이 몇 % 인가.
-//   node tools/qa/mash_table.mjs [--root TREE] [--heroes kael,lia] [--secs 10] [--seeds 3] [--rates 4,6,8] [--cls 2차직업] [--total] [--json FILE] [--check]
+//   node tools/qa/mash_table.mjs [--root TREE] [--heroes kael,lia] [--secs 10] [--seeds 3] [--rates 4,6,8] [--cls 2차직업] [--total] [--json FILE] [--check] [--why]
 //   브라우저 없이 Node 에서 진짜 Player.update · input · combat 을 1/60초씩 돌린다 (tools/qa/lib/asc_arena.mjs 의 가짜 월드, 약 30초).
 //   세기(rates) = 공격 단추를 1초에 누르는 수. 대시는 그 사이사이에 같은 수만큼 누른다 (두 엄지로 함께 두드리는 모양).
 //     --total: 두 단추를 합쳐 그 수만큼 누른다 (공격 누름이 절반 — 느리게 두드리면 누르지 않은 만큼 피해가 준다. 참고용)
 //   모양: turns = 공격·대시 번갈아 · random = 칸마다 둘 중 하나를 아무렇게나.
 //   과녁: near = 늘 닿는 곳 (보스처럼 밀리지 않는다) · away = 맞으면 밀려나고 띄워지고, 서면 다시 걸어오는 좀비 (초당 90px). 영웅은 닿을 때까지 그쪽을 누르고, 닿지 않는 동안 공격은 누르지 않는다 (공격만 할 때도).
 //   열: 배율 = 피해 ÷ (같은 세기로 공격만) · 대% = 대시 공격 ÷ 모든 공격 · 초당 = 1초에 나간 공격
+//   --why: 기술마다 몇 번 나갔고 그 뒤로 준 피해가 얼마인가 (다음 기술이 시작될 때까지, 투사체 포함)
 //   --check: 배율이 0.9–1.1 밖이거나 대시 공격이 1/3 을 넘거나 대시 공격 사이가 0.7초보다 짧으면 끝 코드 1
 import path from 'node:path';
 import fs from 'node:fs';
@@ -53,11 +54,11 @@ function run({ char, cls, target, pattern, rate, seed }) {
     if (target === 'away') { const u = e.update.bind(e); e.update = (dt, ww) => { u(dt, ww); const d = p.cx - e.cx; if (e.onGround && !(e.stun > 0) && !(e.down > 0) && !(e.wakeInv > 0) && Math.abs(d) > reach * 0.7) e.x += Math.sign(d) * WALK * dt; }; }
     if (target === 'near') { e.wclass = 'FIXED'; e.update = function (dt) { this.t += dt; this.stun = 0; }; }
     w.add(e);
-    let dmg = 0; const th = e.takeHit.bind(e);
-    e.takeHit = (d, atk, ww, info) => { const h = e.hp, r = th(d, atk, ww, info); dmg += h - e.hp; e.hp = 1e9; return r; };
-    const n = { all: 0, dash: 0 }, moves = []; let lastDash = -9, minGap = 99;
+    const moves = [], why = {}; let dmg = 0; const th = e.takeHit.bind(e);
+    e.takeHit = (d, atk, ww, info) => { const h = e.hp, r = th(d, atk, ww, info); dmg += h - e.hp; if (moves.length) (why[moves.at(-1)] ??= [0, 0])[1] += h - e.hp; e.hp = 1e9; return r; };
+    const n = { all: 0, dash: 0 }; let lastDash = -9, minGap = 99;
     const sm = p.startMove;
-    p.startMove = function (ww, mv, kind) { if (mv) { n.all++; if (kind === 'dash') { n.dash++; minGap = Math.min(minGap, w.rt - lastDash); lastDash = w.rt; } moves.push(mv.id); } return sm.call(this, ww, mv, kind); };
+    p.startMove = function (ww, mv, kind) { if (mv) { n.all++; if (kind === 'dash') { n.dash++; minGap = Math.min(minGap, w.rt - lastDash); lastDash = w.rt; } moves.push(mv.id); (why[mv.id] ??= [0, 0])[0]++; } return sm.call(this, ww, mv, kind); };
     // 누름표: 한 칸 = 1/slots 초, 앞 절반 누르고 뒤 절반 뗀다
     const slots = pattern === 'attack' ? rate : TOTAL ? rate : rate * 2, per = 60 / slots, rnd = A.seeded(seed * 31 + rate * 7);
     const plan = Array.from({ length: Math.ceil(SECS * slots) + 1 }, (_, i) => (pattern === 'attack' ? 'attack' : pattern === 'turns' ? (i % 2 ? 'dash' : 'attack') : rnd() < 0.5 ? 'attack' : 'dash'));
@@ -83,10 +84,10 @@ function run({ char, cls, target, pattern, rate, seed }) {
       if (w.combo.n > 0) { w.combo.t -= DT; if (w.combo.t <= 0) w.endCombo(); }
       w.killPend.length = 0;
     }
-    return { dmg, ...n, minGap, moves };
+    return { dmg, ...n, minGap, moves, why };
   } finally { Math.random = real; IMPACT_DEBUG.useHitfx(null); globalThis.__game = undefined; }
 }
-const many = (o) => { const R = Array.from({ length: SEEDS }, (_, i) => run({ ...o, seed: i + 1 })); const s = (k) => R.reduce((a, r) => a + r[k], 0) / SEEDS; return { dmg: s('dmg'), all: s('all'), dash: s('dash'), minGap: Math.min(...R.map((r) => r.minGap)), moves: R[0].moves }; };
+const many = (o) => { const R = Array.from({ length: SEEDS }, (_, i) => run({ ...o, seed: i + 1 })); const s = (k) => R.reduce((a, r) => a + r[k], 0) / SEEDS; return { dmg: s('dmg'), all: s('all'), dash: s('dash'), minGap: Math.min(...R.map((r) => r.minGap)), moves: R[0].moves, why: R[0].why }; };
 
 const out = [], bad = [];
 const pad = (s, k) => String(s).padStart(k);
@@ -99,6 +100,7 @@ for (const char of HEROES) for (const cls of [T1[char], T2[char]]) for (const ta
     out.push({ char, cls, target, pattern, rate, ratio: +k.toFixed(3), dashShare: +sh.toFixed(3), perSec: +(m.all / SECS).toFixed(2), basePerSec: +(base[i].all / SECS).toFixed(2), baseDps: Math.round(base[i].dmg / SECS), minGap: +m.minGap.toFixed(3) });
     if (k < 0.895 || k > 1.105 || sh > 0.334 || m.minGap < 0.68) bad.push(`${char} ${cls} ${target} ${pattern} ${rate}/s: ×${k.toFixed(2)}, 대시 ${Math.round(sh * 100)}%, 간격 ${m.minGap.toFixed(2)}`);
     if (flag('moves')) console.log('   ', pattern, rate, m.moves.slice(0, 40).join(' '));
+    if (flag('why')) console.log('   ', cls, target, pattern, rate, k.toFixed(2), Object.entries(m.why).map(([a, [c, d]]) => `${a} ${c}번 ${Math.round(d / Math.max(1, c))}`).join(' · '), '| 공격만', Object.entries(base[i].why).map(([a, [c, d]]) => `${a} ${c}번 ${Math.round(d / Math.max(1, c))}`).join(' · '));
     return `${k.toFixed(2)}(${pad(Math.round(sh * 100), 2)})`;
   }).join(' '));
   console.log(char.padEnd(7), cls === T1[char] ? '1차' : '2차', target.padEnd(5), base.map((b) => `${pad(Math.round(b.dmg / SECS), 5)}·${(b.all / SECS).toFixed(1)}`).join(' '), ' | ', cells.join('  |  '));

@@ -76,7 +76,7 @@ export class Player extends Entity {
     //  awakenHoldK: 각성 길게 누르기 진행도 0..1 (awaken.js) · lastDashEnd: 대시가 자연 종료된 this.t (대시 연계 질주)
     this.faceRing = []; this.faceNoted = this.facing; this.faceHoldT = 0;   // [hook:plat] 방향 전환 기록 (facingAt) · 커맨드 기술로 돌아선 뒤 방향 유지 시간
     this.dashAtkT = -99; this.comboNext = 0; this.comboTill = -99; this.comboByDash = false; this.dashLink = false;   // [FIX4] 대시 공격이 시작된 this.t · 대시 중에 누르면 이어질 콤보 타와 그 기한 · 대시 공격이 연 콤보인가 · 지금 대시가 그 콤보를 끊었나
-    this.dashX0 = 0; this.dashDir = 0; this.dashSeen = -99; this.hitFoe = null; this.hitFoeT = -99; this.stepFoe = null; this.stepLeft = 0; this.stepOn = false;   // [FIX4] 대시를 시작한 cx·방향·마지막으로 대시 중이던 this.t (turnBack) · 근접 콤보로 마지막에 맞힌 적과 그때, 지금 따라붙는 적과 남은 px (stepIn)
+    this.dashX0 = 0; this.dashDir = 0; this.dashSeen = -99; this.hitFoe = null; this.hitFoeT = -99; this.hitFoeD = 0; this.stepFoe = null; this.stepLeft = 0; this.stepOn = false;   // [FIX4] 대시를 시작한 cx·방향·마지막으로 대시 중이던 this.t (turnBack) · 근접 콤보로 마지막에 맞힌 적과 그때, 지금 따라붙는 적과 남은 px (stepIn)
     this.lockAt = -99; this.lockSeen = -99; this.moveAir = false;   // [MOVE] 동작·경직이 시작된 시각 / 마지막으로 걸려 있던 시각 (input.time) · 공중에서 시작한 동작인가
     this.apexY = undefined;   // [hook:feel] 공중 최고점 y (착지 시 낙하 거리 fallPx)
     initFeel?.(this); this.mount = null; this.superArmor = 0; this.awakenHoldK = 0; this.lastDashEnd = -9;   // [hook:feel] [hook:cmp] [hook:awaken]
@@ -683,7 +683,7 @@ export class Player extends Entity {
   noteHitFoe(world) {
     let best = null, bd = 1e9;
     for (const e of world.enemies()) { const d = (e.cx - this.cx) * this.facing; if (e.lastImpact?.t === world.time && d > 0 && d < bd) { bd = d; best = e; } }
-    if (best) { this.hitFoe = best; this.hitFoeT = this.t; }
+    if (best) { this.hitFoe = best; this.hitFoeT = this.t; this.hitFoeD = bd; }
   }
   /** [FIX4] 콤보의 다음 타를 시작할 때: 방금 맞힌 적이 앞에서 조금 모자라게 밀려나 있으면 따라붙는다 */
   aimStep(world, mv, kind) {
@@ -691,6 +691,7 @@ export class Player extends Entity {
     const e = this.hitFoe;
     if (kind !== 'ground' || !mv.box || !e || e.dead || e.dying > 0 || e.hidden || !this.onGround || this.mount?.riding || this.t - this.hitFoeT > STEP_IN.mem) return;
     if ((e.cx - this.cx) * this.facing <= 0 || input.axisX === -this.facing) return;
+    if ((e.cx - this.cx) * this.facing < this.hitFoeD + STEP_IN.pushed) return;   // 밀려나지 않은 적(보스·벽 앞)에게는 여느 때의 걸음 그대로
     const need = this.stepNeed(e, mv);
     if (need !== null && need > STEP_IN.gap || !lineOfSight(world.map, this.cx, this.cy, e.cx, e.cy)) return;
     this.stepFoe = e; this.stepLeft = STEP_IN.max;
@@ -783,7 +784,7 @@ export class Player extends Entity {
     for (let i = 0; i < n; i++) {
       const a = base + (i - (n - 1) / 2) * (P.spread ?? 0) + (n > 1 ? rand(-0.03, 0.03) : 0);
       world.spawnProjectile({
-        x: bx, y: oy, vx: Math.cos(a) * P.speed, vy: Math.sin(a) * P.speed, w: P.w ?? 14, h: P.h ?? 8,
+        x: Math.abs(i - (n - 1) / 2) > 1 ? ox : bx, y: oy, vx: Math.cos(a) * P.speed, vy: Math.sin(a) * P.speed, w: P.w ?? 14, h: P.h ?? 8,
         render: P.render ?? 'bullet', color: P.color ?? '#fff0b0', life: P.life ?? 0.6, pierce: P.pierce ?? 1, scale: P.scale ?? 1,
         behavior: P.homing ? 'homing' : P.behavior ?? 'straight', speed: P.speed, homingTurn: 5, trail: P.trail ?? null,
         owner: this, light: P.render === 'bullet' ? null : { r: 70, color: P.color ?? '#fff', i: 0.7 },
@@ -800,7 +801,8 @@ export class Player extends Entity {
     }
   }
 
-  /** [FIX4] 몸이 닿을 만큼 붙은 적은 총구(offX)보다 안쪽에 있어 탄이 그 너머에서 생겨 빗나갔다 → 그런 적이 있으면 첫 틱에 그 몸을 지나도록 뒤에서 쏜다 */
+  /** [FIX4] 몸이 닿을 만큼 붙은 적은 총구(offX)보다 안쪽에 있어 탄이 그 너머에서 생겨 빗나갔다 → 그런 적이 있으면 첫 틱에 그 몸을 지나도록 뒤에서 쏜다.
+   *  산탄(gn4)은 가운데 세 알만: 바깥 두 알은 몸 옆으로 퍼져 나간다 → 붙어서 쏜 피해가 보통 거리(다섯 알 가운데 셋쯤 맞는다)와 같다 */
   pointBlank(world, ox, oy, P) {
     const f = this.facing, step = P.speed / 60, hw = (P.w ?? 14) / 2, hh = (P.h ?? 8) / 2;
     let x = ox;

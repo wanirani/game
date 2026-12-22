@@ -184,9 +184,9 @@ export const DASH_TURN = { win: 0.35, gun: 480, slack: 20 };
 
 /**
  * 따라붙는 걸음 (feel §3.9). 콤보로 맞힌 적이 밀려나 다음 타가 gap px 안에서 모자라면 그 타의 내딛는 걸음이 늘어난다 (max px 까지, 그 무기의 대시 공격이 내딛는 빠르기로).
- *  mem: 맞힌 지 이 초 안 · bite: 판정이 몸에 이만큼 들어가게. 땅 위에서 휘두르는 타만 (총·마법 탄은 아니다). 낭떠러지·벽·반대로 누른 방향 앞에서는 걷지 않는다.
+ *  mem: 맞힌 지 이 초 안 · bite: 판정이 몸에 이만큼 들어가게 · pushed: 맞힌 때보다 이만큼 멀어졌을 때만. 땅 위에서 휘두르는 타만 (총·마법 탄은 아니다). 낭떠러지·벽·반대로 누른 방향 앞에서는 걷지 않는다.
  */
-export const STEP_IN = { gap: 60, max: 50, mem: 0.6, bite: 8 };
+export const STEP_IN = { gap: 60, max: 50, mem: 0.6, bite: 8, pushed: 4 };
 
 /**
  * 대시 연출 (feel §3.5). type: dash(카엘·브란·리아) · blink(세라) · roll(빅터) · mist(아젤)
