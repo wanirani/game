@@ -149,7 +149,7 @@ try {
     await page.route('**/src/v2/whip/*.js', (route) => { const f = new URL(route.request().url()).pathname; route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(dir + f, 'utf8') + (f.endsWith('/whip/sim.js') ? SHIM_WHIP : '') }); });
   }
   if (BASEDIR) {   // WHIP3: the lash AND the rules of another tree under today's scene. What today's scene calls and that tree does not have yet is given as a function that does nothing
-    await page.route('**/src/v2/{whip,play}/*.js', (route) => { const f = new URL(route.request().url()).pathname; route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(BASEDIR + f, 'utf8') + (f.endsWith('/whip/sim.js') ? SHIM_WHIP : f.endsWith('/play/sim.js') ? SHIM_PLAY : '') }); });
+    await page.route('**/src/v2/{whip,play}/*.js', (route) => { const f = new URL(route.request().url()).pathname; if (/\/play\/(motion|animlib)\.js$/.test(f)) return route.continue();   /* the body's motion stays today's: the scene asks it for things an older tree does not have (12-22) */ route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(BASEDIR + f, 'utf8') + (f.endsWith('/whip/sim.js') ? SHIM_WHIP : f.endsWith('/play/sim.js') ? SHIM_PLAY : '') }); });
   }
   for (const area of AREAS) {
     await L.open(page, area, `&v2res=${RES}`);

@@ -8,3 +8,5 @@
 22:38 bend per bone once; in-game look OK (stairs, alberto, elise)
 22:44 ready stance: head up, front hand off the face; owner_body.gif/png made; alloc gate 28841 of 32768 (standing 6498 of 12288)
 22:47 120 Hz: planted sole jumps 4.3 -> 0.4 px between pictures; alloc old tree on this machine 41938 over shell (red), this tree 28841 (green) / 40096 under load; running whip_feel, world_check, smoke, game_check interp,turn,far
+22:53 whip_feel ALL OK, world_check fold ALL OK, smoke NO ERRORS, game_check interp,turn,far ALL OK; fuzz 40000 ticks no NaN
+22:55 DONE: all lane checks green; owner_body.gif 1.5 MB, owner_body.png; report handed over
