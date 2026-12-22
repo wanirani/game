@@ -26,7 +26,9 @@ for (let k = 0; k < 120; k++) { await pop(); if (k > 5 && await page.evaluate((c
 // 적 리그를 미리 굽는다
 await page.evaluate((en) => { const w = window.__game.world, p = w.player; w.spawnEnemy(en, p.cx + 70, p.bottom - 2, { facing: -1 }); }, o.enemy);
 for (let k = 0; k < 12; k++) { await pop(); await page.waitForTimeout(120); }
-if (opt('boss', false)) { await page.evaluate(() => { const w = window.__game.world; if (!w.boss) w.startBoss?.(); }); for (let k = 0; k < 40; k++) { await pop(); await page.waitForTimeout(150); } }
+if (opt('boss', false)) { await page.evaluate(() => { const w = window.__game.world; if (!w.boss) w.startBoss?.(); }); for (let k = 0; k < 60; k++) { await pop(); await page.waitForTimeout(120); }
+  console.log(JSON.stringify(await page.evaluate(() => { const w = window.__game.world, b = w.boss; try { w.reveal?.skip?.(); } catch { /* */ } w.reveal = null; if (b) { b.hidden = false; b.alpha = 1; } return { cls: b?.constructor?.name, st: b?.state, hidden: b?.hidden, alpha: b?.alpha, x: b?.cx, b: b?.bottom, px: w.player.cx, top: window.__game.top?.name, boxes: (b?.hurtboxes?.() ?? []).length, parts: (b?.hitParts?.() ?? []).length }; })));
+  for (let k = 0; k < 10; k++) { await pop(); await page.waitForTimeout(120); } }
 await freeze(page);
 const url = await page.evaluate((o) => {
   const g = window.__game, w = g.world, p = w.player, M = window.__mv[p.stats.weaponType ?? p.ch.weaponType];
@@ -48,7 +50,7 @@ const url = await page.evaluate((o) => {
     for (let i = 0; i < 2; i++) { popS(); window.__qaStep(1, false); }
     const dx = kind === 'down' ? b.x + b.w * 0.55 : o.dx != null ? Math.max(30, b.x + b.w * o.dx) : 66;
     let e = null;
-    if (o.boss) { e = w.boss; e.think = () => {}; e.harmless = true; e.invuln = false; e.dead = false; if (!w.entities.includes(e)) w.entities.push(e); e.facing = -1; const hb = (e.hurtboxes?.() ?? [e])[0]; p.x += hb.x - 45 - p.cx; }
+    if (o.boss) { e = w.boss; e.think = () => {}; e.harmless = true; e.invuln = false; e.dead = false; if (!w.entities.includes(e)) w.entities.push(e); e.facing = -1; const hb = (e.hitParts?.() ?? e.hurtboxes?.() ?? []).filter((q) => q && !q.off).sort((a, c) => c.y + c.h - a.y - a.h)[0] ?? e; p.x += hb.x - 45 - p.cx; }
     else e = w.spawnEnemy(o.enemy, p.cx + dx, floor - 2, { facing: -1 }); e.ai = { update() {}, init() {} }; e.harmless = true;
     e.hp = e.maxHp = o.kill ? 1 : 1e7; if (!o.boss) e.x += p.cx + dx - e.cx; else e.stats.maxHp = 1e7; const hp0 = e.hp;
     p.startMove(w, mv, kind);

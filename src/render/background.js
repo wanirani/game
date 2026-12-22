@@ -43,7 +43,7 @@ function haloSprite() {
   _halo = document.createElement('canvas');
   _halo.width = _halo.height = 64;
   const g = _halo.getContext('2d'), rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(0.55, 'rgba(0,0,0,0.56)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(0.42, 'rgba(0,0,0,0.84)'); rg.addColorStop(0.72, 'rgba(0,0,0,0.34)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
   return _halo;
 }
@@ -67,16 +67,23 @@ function lumaGrid(img) {
   lumaGrids.set(img, L);
   return L;
 }
-const HERO_LUMA = 64;   // 게임 화면에서 잰 영웅 퍼펫의 평균 밝기 (visual_review --contrast: 대개 58–70)
-/** 원경 밝기 / 영웅 밝기 비 r → 어둠 원 세기 배율: 원경이 영웅보다 어둡거나 비슷하면 1, 10 % 넘게 밝으면 0. 밝은 원경을 반쯤만
- *  누르면 영웅과 같은 밝기로 만나 대비가 오히려 줄어서(측정) 중간 구간을 좁게 둔다. 원경이 어두워도 줄이지 않는다 — 원경 그림만 보는
- *  어림이라, 그 앞의 배경 소품·기믹 층이 밝은 곳(s16 석상)을 놓치지 않게 */
-const haloWeight = (r) => (r <= 1 ? 1 : r < 1.1 ? (1.1 - r) / 0.1 : 0);
+// 게임 화면에서 잰 영웅 퍼펫의 평균 밝기 (visual_review --contrast: 대개 58–70)
+/**
+ * [LOOK] 몸 뒤 원경 밝기 L(0..255, 누름 반영) → 어둠 원의 알파. 뒤를 BACK_LUMA 까지 누르는 데 필요한 만큼만 (테마 halo 가 바닥값, HALO_MAX 가 천장).
+ * 뒤가 몸보다 뚜렷이 밝으면(HALO_CUT 이상) 이미 어두운 실루엣으로 읽히므로 0 — 반쯤만 누르면 같은 밝기에서 만나 오히려 묻힌다
+ */
+const BACK_LUMA = 20, HALO_MAX = 0.76, HALO_CUT = 86;
+const haloAlpha = (L, base) => (L >= HALO_CUT + 10 ? 0 : clamp(1 - BACK_LUMA / Math.max(1, L), base, HALO_MAX) * (L <= HALO_CUT ? 1 : 1 - (L - HALO_CUT) / 10));
+/**
+ * [LOOK] 원경 누름 (테마 → 화면 아래쪽, 인물이 서는 띠의 알파): 위쪽은 거의 그대로 두고 화면 절반부터 아래로 테마의 가장 어두운 하늘색으로 누른다.
+ * 그림이 영웅·적과 비슷한 밝기인 곳(묘지·수로·심해·연구소·용광로·심연)이 가장 세다. visual_review --contrast 로 맞춤
+ */
+const VEIL = { graveyard: 0.3, waterway: 0.34, sunken: 0.32, alchemy: 0.3, forge: 0.32, abyss: 0.3, nightmare: 0.2, library: 0.26, village: 0.24, gate: 0.24, catacombs: 0.24, clock: 0.2, hall: 0.18, chapel: 0.2, throne: 0.18, void: 0.14, blight: 0.14 };
+const VEIL_MIN = 0.12;
 
 // halo  = 주인공 분리 (2026-10 벤치마크 1): 주인공 몸 뒤 원경에만 까는 옅은 어둠 원의 중심 알파 (없거나 0 = 끔; 마을 town 은 끔).
-//          실제 세기는 주인공 뒤 원경 그림의 밝기로 줄인다 (haloWeight) — 원경이 주인공보다 한참 밝으면 이미 어두운 실루엣으로 읽히고,
-//          그때 누르면 둘이 같은 밝기에서 만나 오히려 묻힌다. 중간 밝기 원경(s02 묘지, s16 심해)이 가장 세다. 끈 테마: town · alchemy ·
-//          mirror · sky · blight (원경이 거의 늘 영웅보다 밝거나 빛 번짐이 커서 눌러도 대비가 줄었다 — visual_review --contrast 로 잼).
+//          실제 세기는 주인공 뒤 원경 그림의 밝기로 줄인다 (haloAlpha) — 원경이 주인공보다 한참 밝으면 이미 어두운 실루엣으로 읽히고,
+//          그때 누르면 둘이 같은 밝기에서 만나 오히려 묻힌다. 값은 바닥값이고 (없는 테마 = 0.25) 필요한 만큼 0.76 까지 진해진다 [LOOK].
 // haze/hazeK = 대기 원근 (벤치마크 9): 화면 위쪽 띠(30–45 % 높이)에만 차가운 대기색 [r,g,b] 을 최대 알파 hazeK 로 깔고 50 % 에서 0,
 //          56 % 아래(주인공이 서는 줄)는 예전 12 % 누름 그대로. 원경 누름과 같은 한 번 칠하기라 칠하기 수는 늘지 않는다. 1부 바깥 테마만.
 export const THEMES = {
@@ -111,8 +118,9 @@ const STAR_COL = ['rgba(190,190,255,0.35)', 'rgba(225,225,255,0.6)', 'rgba(255,2
 export function createBackground(stage, map) {
   const theme = THEMES[stage.theme] || THEMES.hall;
   const rng = new RNG(hashStr(stage.id + (map?.w ?? 0)));
+  const base = theme.halo ?? 0.25, veil = VEIL[stage.theme] ?? VEIL_MIN, town = stage.theme === 'town';   // [LOOK]
   const bg = {
-    stage, theme, map,
+    stage, theme, map, world: null,
     parts: [],
     weather: [],
     lightningT: rand(3, 8), lightning: 0,
@@ -121,7 +129,7 @@ export function createBackground(stage, map) {
     haloA: 0,                         // 지금 그리는 어둠 원 알파 (haloTarget 을 부드럽게 따라감, drawHalo)
     far: { ox: 0, oy: 0, iw: 0, ih: 0 }, // 마지막 drawFar 의 원경 배치 (화면 px) — 주인공 뒤 원경 밝기 찾기
   };
-  if (theme.halo > 0) haloSprite();   // 스테이지 진입 때 굽는다 (진행 중에 캔버스를 만들지 않음)
+  if (!town) haloSprite();   // 스테이지 진입 때 굽는다 (진행 중에 캔버스를 만들지 않음)
   try { readCanvas(); } catch { /* DOM 없음 (node 시험) */ }   // 원경 읽기 캔버스도 진입 때 [s8:healthp]
   // 「숨쉬는 원경」 (Stage 5 P2, render/atmos.js): 그림 속 빛의 일렁임·안개 두 겹·빛줄기·플레이 층 광원. 항목이 없거나 ?atmos=0 이면 null (예전 그대로)
   let atm = null;
@@ -161,36 +169,42 @@ export function createBackground(stage, map) {
     }
     bg.lightning = Math.max(0, bg.lightning - dt * 2.5);
     if (world.lighting) world.lighting.lightning = (bg.lightning > 0.5 ? bg.lightning : bg.lightning * 0.3) * bg.flashK;
-    if (theme.halo > 0) {   // 켜질 땐 천천히(0.2초), 꺼질 땐 빨리(0.08초) — 밝은 원경 앞으로 뛰어오를 때 반쯤 눌린 채 남지 않게
+    bg.world = world;
+    if (!town) {   // 켜질 땐 천천히(0.2초), 꺼질 땐 빨리(0.08초) — 밝은 원경 앞으로 뛰어오를 때 반쯤 눌린 채 남지 않게
       const tgt = haloTarget(world);
-      bg.haloA += (tgt - bg.haloA) * Math.min(1, dt * (tgt < bg.haloA ? 12 : 5));
+      bg.haloA += (tgt - bg.haloA) * Math.min(1, dt * (tgt < bg.haloA ? 9 : 5));
     }
   };
 
-  /** 어둠 원의 목표 알파: 테마 세기 × 주인공 몸(위·가운데·아래 세 점) 뒤 원경 그림 밝기에 따른 배율 (haloWeight) */
+  /** 어둠 원의 목표 알파: 테마 세기 × 주인공 몸(위·가운데·아래 세 점) 뒤 원경 그림 밝기로 (haloAlpha) */
   const haloTarget = (world) => {
     const p = world.player, cam = world.camera;
     if (!p || p.hidden || !cam) return 0;
-    const img = assets.get(stage.bg), F = bg.far;
+    const L = backLuma(world, p.cx, p.y, p.h);
+    return L < 0 ? base : haloAlpha(L, base);   // 원경 그림이 없으면 절차적 하늘(어두움)
+  };
+  /** 몸(위·가운데·아래 세 점) 뒤 원경 그림의 밝기, 누름 반영 (그림이 아직 없으면 −1) */
+  const backLuma = (world, cx, y, h) => {
+    const cam = world.camera, img = assets.get(stage.bg), F = bg.far;
     const L = img && F.iw > 0 ? lumaGrid(img) : null;
-    if (!L) return theme.halo;   // 원경 그림이 없으면 절차적 하늘(어두움) — 배율 1
+    if (!L) return -1;
     const z = cam.zoom || 1;
-    let sx = (p.cx - cam.x) * z;
+    let sx = (cx - cam.x) * z;
     if (world.gimmick?.bgFlip) sx = (cam.w || 0) - sx;   // [hook:gimmick] 거울 허상: 원경만 좌우로 뒤집혀 그려진다
     const gx = clamp(((sx - F.ox) / F.iw) * LG_W - 0.5, 0, LG_W - 1.001);
     let sum = 0;
     for (let k = 0; k < 3; k++) {
-      const sy = (p.y + p.h * (0.2 + k * 0.3) - cam.y) * z;
+      const sy = (y + h * (0.2 + k * 0.3) - cam.y) * z;
       const gy = clamp(((sy - F.oy) / F.ih) * LG_H - 0.5, 0, LG_H - 1.001);
       const x0 = gx | 0, y0 = gy | 0, fx = gx - x0, fy = gy - y0, i = y0 * LG_W + x0;
       sum += lerp(lerp(L[i], L[i + 1], fx), lerp(L[i + LG_W], L[i + LG_W + 1], fx), fy);
     }
-    return theme.halo * haloWeight((0.88 * sum) / 3 / HERO_LUMA);   // 0.88 = drawFar 의 12 % 누름 (주인공 둘레는 주인공 빛이 어둠막을 걷어 냄)
+    return ((1 - veil) * sum) / 3;
   };
 
   // 그라데이션은 프레임마다 만들지 않는다 (MASTER_PLAN §5.2 새 그라데이션 16/10/6, R1-REQ-341R): 크기·색이 같으면 캐시를 다시 쓰고,
   // 위치만 바뀌는 것(긴 방의 하늘 이음새·달)은 원점 기준으로 한 번 만들어 translate 로 옮겨 그린다
-  const G = { sky: null, skyH: 0, fog: null, fogH: 0, moon: null, sg: null, sgKey: '', fg: null, fgKey: '', haze: null, hazeH: 0 };
+  const G = { sky: null, skyH: 0, fog: null, fogH: 0, moon: null, sg: null, sgKey: '', fg: null, fgKey: '', haze: null, hazeH: 0, veil: null, veilH: 0 };
   const skyGrad = (ctx, vh) => {
     if (G.sky && G.skyH === vh) return G.sky;
     const g = ctx.createLinearGradient(0, 0, 0, vh);
@@ -205,8 +219,16 @@ export function createBackground(stage, map) {
     const [r, gg, b] = theme.haze, k = theme.hazeK ?? 0.18, c = (a) => `rgba(${r},${gg},${b},${a})`;
     const g = ctx.createLinearGradient(0, 0, 0, vh);
     g.addColorStop(0, c(k * 0.3)); g.addColorStop(0.3, c(k * 0.8)); g.addColorStop(0.42, c(k)); g.addColorStop(0.5, c(0));
-    g.addColorStop(0.5, rgba(theme.sky[2], 0)); g.addColorStop(0.56, rgba(theme.sky[2], 0.12)); g.addColorStop(1, rgba(theme.sky[2], 0.12));
+    g.addColorStop(0.5, rgba(theme.sky[2], 0)); g.addColorStop(0.6, rgba(theme.sky[2], veil)); g.addColorStop(1, rgba(theme.sky[2], veil));
     G.haze = g; G.hazeH = vh;
+    return g;
+  };
+  /** [LOOK] 원경 누름 (대기 원근이 없는 테마·긴 방): 위 0.1 → 화면 절반부터 VEIL */
+  const veilGrad = (ctx, vh) => {
+    if (G.veil && G.veilH === vh) return G.veil;
+    const g = ctx.createLinearGradient(0, 0, 0, vh), c = (a) => rgba(theme.sky[2], a);
+    g.addColorStop(0, c(Math.min(0.1, veil))); g.addColorStop(0.3, c((veil + 0.1) / 2)); g.addColorStop(0.5, c(veil)); g.addColorStop(1, c(veil));
+    G.veil = g; G.veilH = vh;
     return g;
   };
   bg.drawFar = (ctx, cam, vw, vh, t) => {
@@ -266,7 +288,7 @@ export function createBackground(stage, map) {
         if (iw < vw) { ctx.save(); ctx.scale(-1, 1); ctx.drawImage(img, -ox, oy, iw, ih); ctx.restore(); }
       }
       // 어둡게 눌러서 게임 레이어와 분리 (대기 원근 테마는 위쪽 띠만 대기색으로 — 긴 방은 원경이 바닥 근처에만 있어 예전처럼)
-      ctx.fillStyle = theme.haze && !tall ? hazeGrad(ctx, vh) : rgba(theme.sky[2], 0.12);
+      ctx.fillStyle = theme.haze && !tall ? hazeGrad(ctx, vh) : veil > VEIL_MIN ? veilGrad(ctx, vh) : rgba(theme.sky[2], VEIL_MIN);
       ctx.fillRect(0, 0, vw, vh);
       atm?.drawFar(ctx, cam, vw, vh, bg.far);   // 원경 위 빛·빛줄기·먼 안개 + 플레이 층 광원 (render/atmos.js)
     } else if (theme.moon) {
@@ -311,10 +333,30 @@ export function createBackground(stage, map) {
   /** 주인공 뒤 어둠 원 (THEMES.halo): Player.drawBacking 이 영웅 몸 바로 전에 월드 좌표로 부른다 — 원경뿐 아니라 그 앞의 배경 소품
    *  (s16 석상 등)까지 눌러야 해서 원경 층이 아니라 여기서 그린다. 64px 스프라이트 한 장, 알파는 update 의 haloTarget 을 따라간다 */
   bg.drawHalo = (ctx, p, lift = 0) => {
+    if (town) return;
+    foeBacking(ctx);
     if (!(bg.haloA > 0.01)) return;
-    const r = p.h * 1.05, a0 = ctx.globalAlpha;
+    const r = p.h * 1.12, a0 = ctx.globalAlpha;
     ctx.globalAlpha = a0 * bg.haloA;
-    ctx.drawImage(haloSprite(), p.cx - r * 0.75, p.cy - lift - r, r * 1.5, r * 2);
+    ctx.drawImage(haloSprite(), p.cx - r * 0.85, p.cy - lift - r, r * 1.7, r * 2);
+    ctx.globalAlpha = a0;
+  };
+  /** [LOOK] 적 뒤의 옅은 어둠 원 + 발밑 그림자: 주인공 받침과 같은 때(모든 개체보다 먼저) 한꺼번에 — 서로를 덮지 않는다. 낮은 품질은 그림자만 */
+  const foeBacking = (ctx) => {
+    const w = bg.world, cam = w?.camera;
+    if (!cam || !w.entities) return;
+    const a0 = ctx.globalAlpha, low = bg.q <= 0.5, X0 = cam.x - 80, X1 = cam.x + cam.vw + 80, Y0 = cam.y - 80, Y1 = cam.y + cam.vh + 80;
+    let n = 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.38)';
+    for (const e of w.entities) {
+      if (e.kind !== 'enemy' || e.dead || e.dying > 0 || e.hidden || e.x > X1 || e.x + e.w < X0 || e.y > Y1 || e.y + e.h < Y0 || w.inUnrevealedFake?.(e)) continue;
+      if (++n > 14) break;
+      if (!low) {
+        const L = backLuma(w, e.cx, e.y, e.h), a = (L < 0 ? 0.2 : haloAlpha(L, 0.2)) * 0.72;
+        if (a > 0.02) { const r = Math.max(e.h, e.w * 0.8, 40) * 1.05; ctx.globalAlpha = a0 * a; ctx.drawImage(haloSprite(), e.cx - r * 0.85, e.cy - r, r * 1.7, r * 2); }
+      }
+      if (e.onGround) { ctx.globalAlpha = a0; ctx.beginPath(); ctx.ellipse(e.cx, e.bottom - 1, e.w * 0.68, 4.5, 0, 0, TAU); ctx.fill(); }
+    }
     ctx.globalAlpha = a0;
   };
 

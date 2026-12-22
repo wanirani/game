@@ -193,7 +193,7 @@ class PaintedBody extends Entity {
     // [hit] 히트스톱 동안 작게 떨고, 섬광은 정지 중에도 식는다 (flashT 는 그림 전용 — 정지 중엔 update 가 돌지 않아 하얗게 굳어 보였다)
     const hx = hitShakeX(b, world);
     if (hx) ctx.translate(hx, 0);
-    if (b.flashT > 0 && world?.hitstop > 0 && b.hitT0 >= 0) b.flashT = Math.max(0.001, Math.min(b.flashT, 0.13 - ((world.game?.time ?? 0) - b.hitT0)));
+    if (b.flashT > 0 && world?.hitstop > 0 && b.hitT0 >= 0) b.flashT = Math.max(0, Math.min(b.flashT, 0.1 - ((world.game?.time ?? 0) - b.hitT0)));
     try {
       if (nm) nmUnder(ctx, this, nm, world);
       mod.draw(ctx, b, world, this.entry.rig, this.st);
