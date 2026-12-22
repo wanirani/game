@@ -317,7 +317,7 @@ export function updateGait(p, world, dt, inp) {
   if (p.moveFx === 'skid') skidTick(p, world, dt);
 
   // ── 자동 달리기 시간 ──
-  // 돌아서거나 휘두르면 처음부터 다시 (싸우며 한 발 다가설 때 저절로 질주하지 않게). 뛰거나 대시하는 동안은 그대로 둔다
+  // 돌아서거나 휘두르면 처음부터 다시. 이미 0.4초를 채우고 질주하던 중이면 돌아서는 틱에 위에서 다시 질주로 이어진다 (속도가 끊기지 않게). (싸우며 한 발 다가설 때 저절로 질주하지 않게). 뛰거나 대시하는 동안은 그대로 둔다
   fm.runHeldT = ax === 0 || busy || ax !== fm.prevAx ? 0 : onGround && !walkTilt ? fm.runHeldT + dt : fm.runHeldT;
 
   // ── 발 접지 위상 · 발소리 ──
