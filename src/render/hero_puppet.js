@@ -828,10 +828,12 @@ function drawSkirtPup(c, dark) {
   if (!SKS.on) return;
   const pt = R.parts.skirt, st = pt.strip, rc = LV.rects.skirt, ls = LV.scale;
   if (!rc) return;
-  const img = dark ? DARK : IMG, dv = SKS.len / SKB, ov = 1.6 / ls;
+  const img = dark ? DARK : IMG, dv = SKS.len / SKB;
   for (let i = -1; i < SKB; i++) {
     const j = Math.max(0, i), ya = i < 0 ? st.oy : SKS.top + i * dv, yb = SKS.top + (i + 1) * dv;
     if (yb <= ya + 0.01) continue;
+    // 겹침: 굽은 만큼 다음 띠 밑으로 더 깔아 바깥쪽 가장자리가 벌어지지 않게
+    const ov = 1.6 / ls + Math.abs(SKA[Math.min(SKB, j + 2)] - SKA[j]) * pt.w * 0.6 + Math.abs(SKS.flow) * 4;
     const an = (SKA[j] + SKA[j + 1]) / 2, w = R.PS * (1 + 0.1 * SKS.flow * (j / SKB)), a = Math.cos(an) * w, b = Math.sin(an) * w;
     const cc = (SKQ[j * 2 + 2] - SKQ[j * 2]) / dv, dd = (SKQ[j * 2 + 3] - SKQ[j * 2 + 1]) / dv, y0 = SKS.top + j * dv;
     const sy = (ya - st.oy) * ls, shh = Math.min(rc[3] - sy, (yb - ya + (i < SKB - 1 ? ov : 0)) * ls);
@@ -890,7 +892,7 @@ function drawBandPup(c, E, K, s) {
     for (let i = 0; i < n; i++) WS[i] = lerp(0.95, 0.6, i / (n - 1));
     ribbonPath(c, pts, n, WS, false);
     const bc = sh(K.band, -0.25 * j);
-    fillGrad(pts[0], pts[1] - 2, pts[0], pts[1] + 2, bc, 0.8);   // 띠 끝은 매 프레임 움직인다 → 단위 그라디언트 (G.tint 면 단색)
+    fillGrad(pts[0], pts[1] - 2, pts[0], pts[1] + 2, bc, 0.25);   // 띠 끝은 매 프레임 움직인다 → 단위 그라디언트 (G.tint 면 단색)
     if (!G.tint) { c.strokeStyle = ra('#1a0508', 0.55); c.lineWidth = 0.35; c.stroke(); }
   }
 }
@@ -938,6 +940,8 @@ function capeFolds(c, n, col, flow) {
       const u = i / (n - 1), k = f + (0.05 + 0.13 * flow) * u * Math.sin(G.t * 6.1 + q - i * 0.95) + 0.06 * Math.sin(q * 3 + i * 0.8) * u;
       FOLD[i * 2] = CPX[i] + CDX[i] * k; FOLD[i * 2 + 1] = CPY[i] + CDY[i] * k;
     }
+    const z = (n - 1) * 2;   // 골은 밑단 물결 끝까지 (잘라 그리므로 조금 넘겨 둔다)
+    FOLD[z] += (FOLD[z] - FOLD[z - 2]) * 0.6; FOLD[z + 1] += (FOLD[z + 1] - FOLD[z - 1]) * 0.6;
     for (let i = 0; i < n; i++) WS[16 + i] = 0.3 + 1.7 * Math.pow(i / (n - 1), 0.9);
     ribbonPath(c, FOLD, n, WS.subarray(16), false);
     c.fillStyle = ra(light ? '#3a3020' : '#050208', a * (light ? 1.15 : 1)); c.fill();

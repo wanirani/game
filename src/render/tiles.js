@@ -15,6 +15,7 @@ import { TerrainEdge } from './terrain_edge.js';
 
 const CHUNK = 16; // 타일 단위 청크 크기
 const DEPTH_R = 3; // 깊이 음영: 빈칸까지의 거리를 찾는 반경(타일)
+const PAD_ROW = 28;    // 방 위아래 여백에 이어 붙이는 끝 줄의 두께 (px)
 const PAD_FADE = 120; // 세로 확장 시야 여백: 방 경계에서 테마색으로 다 녹기까지 (px)
 const SIDE_FADE = 300; // [P05] 가로 넘겨 보기 여백: 방 옆 경계에서 테마색으로 녹기까지 (px)
 const SIDE_WALL = 48;  // [matrix] 넘겨 보기: 방 끝 열 타일을 이어 붙이는 폭 (벽 두께 한 칸 — 그 너머는 먼 배경 + 테마색 막)
@@ -106,6 +107,7 @@ const LIP = {
   alchemy: 'shards', waterway: 'pebbles', clock: 'rubble', chapel: 'rubble', throne: 'dust', abyss: 'rubble', arena: 'rubble',
   mirror: 'shards', forge: 'rubble', sunken: 'shells', sky: 'grass', nightmare: 'bones', blight: 'grass',
 };
+const TOWN_PAD = { mode: 'tiles', color: '#0c0806' };   // [LOOK] 마을: 땅 아래로 원경의 불 켜진 집이 비치지 않게 흙을 이어 붙인다 (폴드·태블릿)
 const TOP_KEEP = new Set(['skulls', 'slime', 'wet', 'glow']);   // 갓돌(terrain_edge) 위에도 남기는 옛 윗면 장식
 const AO_H = 26;   // 어둠 띠 높이 (px)
 const WINDOW_MOON = ['rgba(160,180,255,0.5)', 'rgba(60,40,120,0.25)', 'rgba(140,160,255,0.12)'];
@@ -844,13 +846,13 @@ export class TileRenderer {
    *  mode 'tiles' : 방 맨 끝 줄 타일을 바깥으로 이어 붙이고(구운 청크에서 한 줄 복사) 테마색으로 점점 눌러 녹인다
    *  mode 'fill'  : 테마색 한 번 칠하기
    * 저사양(game.tier 'low')은 언제나 'fill'. 녹임 그라데이션은 방마다 한 번 만들어 둔다 (방 경계가 월드 좌표에 고정 — 매 프레임 새로 만들지 않음).
-   * padTop/padBottom 이 없는 스테이지(마을 등)는 그리지 않는다 (예전 그대로).
+   * padTop/padBottom 이 없으면 그리지 않는다 (마을만 아래를 흙으로 잇는다 — TOWN_PAD).
    */
   drawPads(ctx, v) {
     const m = this.map, st = this.stage, low = game?.tier === 'low';
     const S = CHUNK * TILE, x0 = Math.max(v.l, -400), x1 = Math.min(v.r, m.pxW + 400);
     for (const side of [0, 1]) {
-      const P = side ? st.padBottom : st.padTop;
+      const P = side ? st.padBottom ?? (st.theme === 'town' ? TOWN_PAD : null) : st.padTop;
       if (!P || P.mode === 'sky') continue;
       const y0 = side ? m.pxH : Math.floor(v.t) - 1, y1 = side ? Math.ceil(v.b) + 1 : 0;
       if (y1 <= y0) continue;
@@ -863,8 +865,9 @@ export class TileRenderer {
         const ox = cx * S, sx = Math.max(0, Math.floor(v.l - ox)), sw = Math.min(S, Math.ceil(v.r - ox)) - sx;
         if (sw <= 0) continue;
         const c = this.chunk(cx, cy);
-        if (side) for (let y = m.pxH; y < y1; y += TILE) ctx.drawImage(c, sx, sy, sw, TILE, ox + sx, y, sw, TILE);
-        else for (let y = -TILE; y + TILE > y0; y -= TILE) ctx.drawImage(c, sx, sy, sw, TILE, ox + sx, y, sw, TILE);
+        // 한 칸 두께의 땅·천장이면 끝 줄에 갓·아랫단이 있다 → 방 경계 쪽 PAD_ROW px 만 이어 붙인다 (갓이 줄줄이 되풀이되지 않게)
+        if (side) for (let y = m.pxH; y < y1; y += PAD_ROW) ctx.drawImage(c, sx, sy + TILE - PAD_ROW, sw, PAD_ROW, ox + sx, y, sw, PAD_ROW);
+        else for (let y = -PAD_ROW; y + PAD_ROW > y0; y -= PAD_ROW) ctx.drawImage(c, sx, sy, sw, PAD_ROW, ox + sx, y, sw, PAD_ROW);
       }
       // 테마색으로 녹이기 (방 경계 0.3 → 120 px 밖 0.8 — 타일 결이 조금 남게)
       const key = side ? 'padB' : 'padT';
