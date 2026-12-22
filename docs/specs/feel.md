@@ -187,7 +187,7 @@ All values are in hero pose units (`P.*` fields as in `hero.js`: `py` hip height
 | run | 0.70 | 33 | 40.6 | 1.5 | 10° | 49° | swing ±0.8, elbows about 90° | at least 2 frames of flight per step |
 | sprint | 0.66 | 35 | 40.3 | 1.7 | 18° with the overlay | 57° | swing ±1.0 | lia/azel: both arms back |
 
-Standing (`standOn`): the weight leg uses 99 % of its length (knee about 13°), the other rests; fight stance 97 %. Coming to a stop the spread feet are lifted together, not dragged.
+Standing (`standOn`): the weight leg uses 99 % of its length (knee about 13°), the other rests; fight stance 97 %. Coming to a stop the spread feet are brought together one after the other, each lifted (the one with the longer way first), not dragged. Ponytail, braid and veil strips are drawn link after link from the root, so a chain stretched by a fast fall or dash never shows gaps.
 Cloth (`hero_puppet.js clothAngles`): coat tails and capes are seven links on angle springs, the lower ones slower, with a wave timed to the steps; hems never go below the floor. Head scale per hero (`HEAD_K`) gives 6.7–7.0 heads.
 Breath: about 1.5 px at the neck in a 3 s cycle (`poseIdle` `sq`), hands late, slow weight shift. Fall: front leg reaches for the floor, hands stay below the shoulders. The pose reads a smoothed fall speed (`airVy`), so a jump cut short does not snap.
 Normal landing: the squash value 0.84 stays in the rules, but the picture gives way by at most 0.03 a frame at 60 Hz (`applyFeelOverlay`), so the body sinks about 11 px over three frames instead of 33 px in one; `land_heavy` stays fast and deep.
