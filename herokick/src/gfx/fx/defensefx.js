@@ -626,7 +626,7 @@ export class DefenseFx {
     if (a) { this.log.push({ id: a.id, by: a.by, tick: match.simTick, x, z, tx: b ? b.x : x, tz: b ? b.z : z, d: b ? Math.hypot(x - b.x, z - b.z) : 0 }); if (this.log.length > LOOK.log) this.log.shift(); }
     star(fx, x, y, z, 2.0 * k, '#FFFFFF', 0.12);
     if (goal) {
-      for (let i = 0; i < 9; i++) fx.streak.emit(x + dir * 1.5, y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), -dir, rnd(-0.05, 0.08), rnd(-0.08, 0.08), 3.6, 0.14 - i * 0.01, 26, 0.3, i % 3 ? C : col('#FFFFFF'), 1.2);
+      for (let i = 0; i < 9; i++) fx.streak.emit(x + dir * 0.5, y + rnd(-0.3, 0.3), z + rnd(-0.3, 0.3), -dir, rnd(-0.05, 0.08), rnd(-0.08, 0.08), 3.6, 0.14 - i * 0.01, 26, 0.3, i % 3 ? C : col('#FFFFFF'), 1.2);
       sparks(fx, x, y, z, 22, c, 4, 10, o, 1, 0.45, 0.16);
     } else {
       for (let i = 0; i < 3; i++) fx.later(i * 0.06, () => fx.rings.emit(x + dir * 0.15 * i, y, z, 0.3, (2.4 + i * 0.8) * k, 0.4, C, 1 - i * 0.2, dir, 0, 0));

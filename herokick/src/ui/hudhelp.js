@@ -237,7 +237,7 @@ export class HudHelp {
     const g = this.gauge;
     switch (ev.type) {
       case 'shotCharged':
-        if (ev.stage === 'start') { g.enterTick = -1; g.overTick = -1; g.relTick = -1; g.grade = ''; this._gaugeTipMaybe(m); }
+        if (ev.stage === 'start') { g.lift = -1; g.enterTick = -1; g.overTick = -1; g.relTick = -1; g.grade = ''; this._gaugeTipMaybe(m); }
         else if (ev.stage === 'perfect') g.enterTick = m.tick;
         else if (ev.stage === 'over') g.overTick = m.tick;
         else if (ev.stage === 'cancel') g.relTick = -1;
