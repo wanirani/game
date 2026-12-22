@@ -1,0 +1,451 @@
+{
+ "v": 1,
+ "glb": "chars/generic.glb",
+ "size": [
+  512,
+  256
+ ],
+ "origin": "top-left, flipY=false",
+ "pad": 2.0,
+ "regions": {
+  "face": {
+   "rect": [
+    0,
+    0,
+    136,
+    160
+   ],
+   "mirrored": false,
+   "note": "얼굴 앞. x = 사람의 왼쪽이 그림의 오른쪽. 눈 · 눈썹 · 입술은 landmarks 의 자리에 그린다"
+  },
+  "shirt_front": {
+   "rect": [
+    136,
+    0,
+    112,
+    160
+   ],
+   "mirrored": false,
+   "note": "윗옷 앞. 왼쪽 가장자리가 사람의 오른쪽 옆구리"
+  },
+  "shirt_back": {
+   "rect": [
+    248,
+    0,
+    112,
+    160
+   ],
+   "mirrored": false,
+   "note": "윗옷 뒤. 뒤에서 본 그대로라 글자를 뒤집지 않는다"
+  },
+  "sleeve": {
+   "rect": [
+    360,
+    0,
+    76,
+    44
+   ],
+   "mirrored": true,
+   "note": "짧은 소매 (좌우가 같은 칸). 위가 어깨, 아래가 소매 끝. x = 겨드랑이 → 앞 → 위 → 뒤 → 겨드랑이"
+  },
+  "arm": {
+   "rect": [
+    360,
+    44,
+    76,
+    68
+   ],
+   "mirrored": true,
+   "note": "팔 살. 골키퍼 몸에서는 긴 소매 (윗옷 색을 칠한다). 위가 어깨, 아래가 손목"
+  },
+  "hand": {
+   "rect": [
+    360,
+    112,
+    76,
+    48
+   ],
+   "mirrored": true,
+   "note": "맨손. 왼쪽 절반이 손등, 오른쪽 절반이 손바닥"
+  },
+  "hair": {
+   "rect": [
+    436,
+    0,
+    76,
+    64
+   ],
+   "mirrored": false,
+   "note": "머리카락 바탕. 위가 정수리, 아래가 머리선"
+  },
+  "lock": {
+   "rect": [
+    436,
+    64,
+    76,
+    48
+   ],
+   "mirrored": false,
+   "note": "머리카락 가닥. 위가 뿌리, 아래가 끝"
+  },
+  "beard": {
+   "rect": [
+    436,
+    112,
+    76,
+    32
+   ],
+   "mirrored": false,
+   "note": "수염. 머리카락 색을 조금 어둡게"
+  },
+  "headband": {
+   "rect": [
+    436,
+    144,
+    76,
+    8
+   ],
+   "mirrored": false,
+   "note": "머리띠"
+  },
+  "lining": {
+   "rect": [
+    436,
+    152,
+    76,
+    8
+   ],
+   "mirrored": false,
+   "note": "옷 안쪽 (밑단 · 소매 · 바지통 속): 윗옷 색을 어둡게"
+  },
+  "shorts": {
+   "rect": [
+    0,
+    160,
+    128,
+    64
+   ],
+   "mirrored": true,
+   "note": "바지 반쪽 (좌우가 같은 칸). x = 앞 가운데 → 옆 → 뒤 가운데, 위가 허리"
+  },
+  "scalp": {
+   "rect": [
+    0,
+    224,
+    64,
+    32
+   ],
+   "mirrored": false,
+   "note": "귀 뒤와 뒤통수의 살 (머리 조각 아래)"
+  },
+  "neck": {
+   "rect": [
+    64,
+    224,
+    64,
+    32
+   ],
+   "mirrored": false,
+   "note": "목. 위가 턱, 아래가 옷깃"
+  },
+  "sock": {
+   "rect": [
+    128,
+    160,
+    88,
+    96
+   ],
+   "mirrored": true,
+   "note": "양말. 위가 접은 단, 아래가 발목"
+  },
+  "leg": {
+   "rect": [
+    216,
+    160,
+    64,
+    56
+   ],
+   "mirrored": true,
+   "note": "무릎과 허벅지 살. 위가 허벅지"
+  },
+  "ear": {
+   "rect": [
+    216,
+    216,
+    28,
+    40
+   ],
+   "mirrored": true,
+   "note": "귀 (좌우가 같은 칸)"
+  },
+  "tie": {
+   "rect": [
+    244,
+    216,
+    36,
+    40
+   ],
+   "mirrored": false,
+   "note": "머리끈"
+  },
+  "boot": {
+   "rect": [
+    280,
+    160,
+    128,
+    64
+   ],
+   "mirrored": true,
+   "note": "축구화 갑피. x = 뒤꿈치 → 앞코, y = 가운데가 발등(끈), 위 · 아래 가장자리가 밑창 쪽"
+  },
+  "collar": {
+   "rect": [
+    280,
+    224,
+    128,
+    10
+   ],
+   "mirrored": false,
+   "note": "옷깃 띠"
+  },
+  "sole": {
+   "rect": [
+    280,
+    234,
+    128,
+    22
+   ],
+   "mirrored": true,
+   "note": "밑창"
+  },
+  "glove": {
+   "rect": [
+    408,
+    160,
+    104,
+    64
+   ],
+   "mirrored": true,
+   "note": "골키퍼 장갑. 왼쪽 절반이 손등, 오른쪽 절반이 손바닥, 맨 위 1/5 이 손목 띠"
+  },
+  "spare": {
+   "rect": [
+    408,
+    224,
+    104,
+    32
+   ],
+   "mirrored": false,
+   "note": "빈칸"
+  }
+ },
+ "mirrored_note": "mirrored = 좌우 몸이 같은 칸을 나눠 쓴다. 글자 · 숫자를 그리면 한쪽에서 뒤집힌다",
+ "areas": {
+  "number_back": [
+   276,
+   49,
+   57,
+   52
+  ],
+  "name_back": [
+   271,
+   31,
+   65,
+   12
+  ],
+  "number_front": [
+   181,
+   64,
+   23,
+   21
+  ],
+  "sponsor_front": [
+   165,
+   63,
+   53,
+   25
+  ],
+  "crest_front": [
+   205,
+   40,
+   11,
+   13
+  ]
+ },
+ "landmarks": {
+  "note": "얼굴 칸의 자리(px). left = 사람의 왼쪽(+x)",
+  "px_per_m": 770.0,
+  "eye_left": [
+   93.0,
+   70.0
+  ],
+  "eye_right": [
+   43.0,
+   70.0
+  ],
+  "eye_width": 22,
+  "eye_height": 10.5,
+  "brow_left": [
+   93.8,
+   54.1
+  ],
+  "brow_right": [
+   42.2,
+   54.1
+  ],
+  "nose_tip": [
+   68.0,
+   97.9
+  ],
+  "nostril_left": [
+   73.8,
+   105.5
+  ],
+  "nostril_right": [
+   62.2,
+   105.5
+  ],
+  "mouth": [
+   68.0,
+   122.3
+  ],
+  "mouth_width": 32,
+  "chin": [
+   68.0,
+   151.7
+  ],
+  "hairline": [
+   68.0,
+   4.1
+  ]
+ },
+ "skeleton": {
+  "bones": [
+   "Hips",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "neck",
+   "Head",
+   "LeftShoulder",
+   "RightShoulder",
+   "LeftArm",
+   "RightArm",
+   "LeftForeArm",
+   "RightForeArm",
+   "LeftHand",
+   "RightHand",
+   "LeftUpLeg",
+   "RightUpLeg",
+   "LeftLeg",
+   "RightLeg",
+   "LeftFoot",
+   "RightFoot",
+   "LeftToeBase",
+   "RightToeBase"
+  ],
+  "root": "Hips",
+  "rest_height_m": 1.8,
+  "rest": "A-pose, every rest rotation is identity"
+ },
+ "build": {
+  "targets": [
+   "slim",
+   "big"
+  ],
+  "range": [
+   0.86,
+   1.22
+  ],
+  "slim": "(1 - build) / 0.14 for build < 1",
+  "big": "(build - 1) / 0.22 for build > 1",
+  "relative": true
+ },
+ "parts": {
+  "field": [
+   "head",
+   "shirt",
+   "shorts",
+   "arms",
+   "hands",
+   "legs",
+   "socks",
+   "boots"
+  ],
+  "keeper": [
+   "head",
+   "shirt",
+   "shorts",
+   "gk_sleeves",
+   "gk_gloves",
+   "legs",
+   "socks",
+   "boots"
+  ],
+  "hair": [
+   "hair_00",
+   "hair_01",
+   "hair_02",
+   "hair_03",
+   "hair_04",
+   "hair_05",
+   "hair_06",
+   "hair_07",
+   "hair_08",
+   "hair_09",
+   "hair_10",
+   "hair_11"
+  ],
+  "hair_names": [
+   "짧은 머리",
+   "빡빡머리",
+   "스포츠 머리",
+   "가운데 솟은 머리",
+   "뾰족 세운 머리",
+   "바가지 머리",
+   "묶은 머리",
+   "올림 머리",
+   "긴 머리",
+   "곱슬 둥근 머리",
+   "땋은 머리",
+   "옆 밀고 위 긴 머리"
+  ],
+  "beard": [
+   null,
+   "beard_1",
+   "beard_2"
+  ],
+  "headband": "headband",
+  "tris": {
+   "head": 492,
+   "shirt": 656,
+   "shorts": 272,
+   "arms": 192,
+   "hands": 236,
+   "legs": 160,
+   "socks": 320,
+   "boots": 320,
+   "gk_sleeves": 192,
+   "gk_gloves": 300,
+   "hair_00": 336,
+   "hair_01": 176,
+   "hair_02": 276,
+   "hair_03": 336,
+   "hair_04": 324,
+   "hair_05": 260,
+   "hair_06": 295,
+   "hair_07": 304,
+   "hair_08": 284,
+   "hair_09": 260,
+   "hair_10": 385,
+   "hair_11": 401,
+   "beard_1": 106,
+   "beard_2": 72,
+   "headband": 108
+  },
+  "tris_field": 2648,
+  "tris_keeper": 2712,
+  "note": "머리 조각은 꼭 하나 (1 = 빡빡머리). 정수리의 살은 잘려 있다. 머리띠는 짧은 머리 위에 겹쳐 쓴다"
+ },
+ "vertex_color": "COLOR_0 = 구운 그늘 (선형). 재질의 vertexColors 를 켠다. 질감에는 그늘을 다시 칠하지 않는다"
+}

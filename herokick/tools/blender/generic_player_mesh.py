@@ -1,0 +1,911 @@
+#!/usr/bin/env python3
+"""generic_player_mesh.py - the low-poly body of the ordinary footballer: topology, UV, weights (numpy only).
+
+Every vertex knows three places: normal, slim and big build. So the two shape keys are not a scale of the body but
+the same shape rules asked three times. The builds move shoulders, chest, belly, arms, thighs, calves, neck and jaw.
+UV are written in pixels of the 512 x 256 atlas (origin top left, x right, y down).
+GAME coordinates: +X = the player's left, +Y up, +Z front, metres.
+"""
+import math
+
+import numpy as np
+
+import generic_player_sculpt as S
+
+BUILDS = (0.0, -1.0, 1.0)            # normal, slim, big
+
+# ---------------------------------------------------------------- skeleton: src/gfx/chars/placeholder.js JOINTS
+JOINTS = [
+    ('Hips', None, 0, 1.050, 0),
+    ('Spine02', 'Hips', 0, 1.167, 0),
+    ('Spine01', 'Spine02', 0, 1.283, 0),
+    ('Spine', 'Spine01', 0, 1.403, 0),
+    ('neck', 'Spine', 0, 1.483, 0),
+    ('Head', 'neck', 0, 1.555, 0),
+    ('LeftShoulder', 'Spine', 0.040, 1.447, 0),
+    ('LeftArm', 'LeftShoulder', 0.196, 1.447, -0.043),
+    ('LeftForeArm', 'LeftArm', 0.336, 1.271, -0.047),
+    ('LeftHand', 'LeftForeArm', 0.520, 1.113, 0.044),
+    ('LeftUpLeg', 'Hips', 0.118, 0.959, 0),
+    ('LeftLeg', 'LeftUpLeg', 0.177, 0.595, 0.062),
+    ('LeftFoot', 'LeftLeg', 0.235, 0.168, -0.023),
+    ('LeftToeBase', 'LeftFoot', 0.275, 0.042, 0.079),
+]
+FINGER_TIP = np.array([0.60, 1.03, 0.06])
+TOE_TIP = np.array([0.29, 0.02, 0.17])
+
+
+def bone_table():
+    """[(name, parent, xyz)] in the order placeholder.js builds them (each Left bone is followed by its Right twin)."""
+    out = []
+    for n, par, x, y, z in JOINTS:
+        out.append((n, par, (x, y, z)))
+        if n.startswith('Left'):
+            rp = 'Right' + par[4:] if par and par.startswith('Left') else par
+            out.append(('Right' + n[4:], rp, (-x, y, z)))
+    return out
+
+
+BONES = bone_table()
+BONE_INDEX = {b[0]: i for i, b in enumerate(BONES)}
+J = {b[0]: np.array(b[2], float) for b in BONES}
+
+# ---------------------------------------------------------------- atlas, pixels: x, y, w, h
+ATLAS = (512, 256)
+R = {
+    'face': (0, 0, 136, 160),
+    'shirt_front': (136, 0, 112, 160),
+    'shirt_back': (248, 0, 112, 160),
+    'sleeve': (360, 0, 76, 44),
+    'arm': (360, 44, 76, 68),
+    'hand': (360, 112, 76, 48),
+    'hair': (436, 0, 76, 64),
+    'lock': (436, 64, 76, 48),
+    'beard': (436, 112, 76, 32),
+    'headband': (436, 144, 76, 8),
+    'lining': (436, 152, 76, 8),
+    'shorts': (0, 160, 128, 64),
+    'scalp': (0, 224, 64, 32),
+    'neck': (64, 224, 64, 32),
+    'sock': (128, 160, 88, 96),
+    'leg': (216, 160, 64, 56),
+    'ear': (216, 216, 28, 40),
+    'tie': (244, 216, 36, 40),
+    'boot': (280, 160, 128, 64),
+    'collar': (280, 224, 128, 10),
+    'sole': (280, 234, 128, 22),
+    'glove': (408, 160, 104, 64),
+    'spare': (408, 224, 104, 32),
+}
+PAD = 2.0
+
+
+def uvr(region, u, v, pad=PAD):
+    """0..1 inside a region -> atlas pixels, kept PAD pixels away from the edge."""
+    x, y, w, h = R[region]
+    return (x + pad + u * (w - 2 * pad), y + pad + v * (h - 2 * pad))
+
+
+# ---------------------------------------------------------------- small maths
+def sstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0.0, 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def unit(v):
+    v = np.asarray(v, float)
+    return v / np.linalg.norm(v)
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def spow(c, e):
+    return math.copysign(abs(c) ** e, c)
+
+
+def bw(b, big, slim):
+    """1 + big*b for heavy, 1 - slim*|b| for slim."""
+    return 1 + big * max(b, 0) - slim * max(-b, 0)
+
+
+# ---------------------------------------------------------------- mesh container
+class Mesh:
+    """verts: [ (3 builds, 3) ], faces: [ [(vertex, (u, v)), ...] ], weights per vertex, normals computed at the end."""
+
+    def __init__(self, name):
+        self.name = name
+        self.pos = []; self.w = []; self.nor = {}; self.faces = []; self.inner = set()
+
+    def add(self, p3, w):
+        self.pos.append(np.array(p3, float)); self.w.append(w)
+        return len(self.pos) - 1
+
+    def face(self, *corners):
+        ids = [c[0] for c in corners]
+        keep = [c for i, c in enumerate(corners) if ids[i] != ids[i - 1]]
+        if len(set(c[0] for c in keep)) >= 3:
+            self.faces.append(keep)
+
+    def strip(self, a, ua, b, ub, wrap=False, flip=False):
+        """Quads between two rows of vertices with their uv rows. wrap: uv rows have one entry more than the vertices."""
+        n = len(a)
+        for i in range(n if wrap else n - 1):
+            j = (i + 1) % n
+            q = [(a[i], ua[i]), (a[j], ua[i + 1]), (b[j], ub[i + 1]), (b[i], ub[i])]
+            self.face(*(q[::-1] if flip else q))
+
+    def fan(self, ring, uring, c, uc, wrap=True, flip=False):
+        n = len(ring)
+        for i in range(n if wrap else n - 1):
+            j = (i + 1) % n
+            q = [(ring[i], uring[i]), (ring[j], uring[i + 1]), (c, uc)]
+            self.face(*(q[::-1] if flip else q))
+
+    def mirror(self):
+        """The right side from the left side: x -> -x, Left <-> Right, uv shared, winding turned."""
+        n0 = len(self.pos)
+        swap = lambda k: 'Right' + k[4:] if k.startswith('Left') else 'Left' + k[5:] if k.startswith('Right') else k
+        for i in range(n0):
+            self.pos.append(self.pos[i] * np.array([-1, 1, 1])); self.w.append({swap(k): v for k, v in self.w[i].items()})
+            if i in self.nor:
+                self.nor[i + n0] = self.nor[i] * np.array([-1, 1, 1])
+            if i in self.inner:
+                self.inner.add(i + n0)
+        self.faces += [[(v + n0, uv) for v, uv in f][::-1] for f in list(self.faces)]
+
+    def merge(self, o):
+        n0 = len(self.pos)
+        self.pos += o.pos; self.w += o.w
+        self.nor.update({i + n0: v for i, v in o.nor.items()})
+        self.inner |= {i + n0 for i in o.inner}
+        self.faces += [[(v + n0, uv) for v, uv in f] for f in o.faces]
+
+    def tris(self):
+        """Triangles; quads are cut along the diagonal that bends less (same cut for every build)."""
+        P = np.array(self.pos)[:, 0]
+        out = []
+        for f in self.faces:
+            if len(f) == 3:
+                out.append(f); continue
+            a, b, c, d = (P[v[0]] for v in f)
+            n1 = np.cross(b - a, c - a); n2 = np.cross(c - a, d - a)
+            m1 = np.cross(b - a, d - a); m2 = np.cross(c - b, d - b)
+            k = lambda x, y: float(x @ y) / (np.linalg.norm(x) * np.linalg.norm(y) + 1e-12)
+            if k(n1, n2) >= k(m1, m2) - 1e-9:
+                out += [[f[0], f[1], f[2]], [f[0], f[2], f[3]]]
+            else:
+                out += [[f[0], f[1], f[3]], [f[1], f[2], f[3]]]
+        return out
+
+    def normals(self):
+        """(n, 3 builds, 3): angle-weighted over all faces of a vertex, seams included; sculpted ones win.
+        A hem does not look at its own lining: otherwise the edge of the cloth would shade as if it were rolled in."""
+        P = np.array(self.pos); N = np.zeros_like(P)
+        T = np.array([[c[0] for c in t] for t in self.tris()]); inner = np.array([i in self.inner for i in range(len(P))])
+        lining = inner[T].any(1)
+        for b in range(3):
+            A = P[T[:, 0], b]; B = P[T[:, 1], b]; C = P[T[:, 2], b]
+            fn = np.cross(B - A, C - A); fn /= np.linalg.norm(fn, axis=1)[:, None] + 1e-12
+            for i, (o, p, q) in enumerate(((A, B, C), (B, C, A), (C, A, B))):
+                e = p - o; g = q - o
+                ang = np.arccos(np.clip((e * g).sum(1) / (np.linalg.norm(e, axis=1) * np.linalg.norm(g, axis=1) + 1e-12), -1, 1))
+                np.add.at(N[:, b], T[:, i], fn * (ang * (~lining | inner[T[:, i]]))[:, None])
+        N /= np.linalg.norm(N, axis=2)[:, :, None] + 1e-12
+        for i, v in self.nor.items():
+            N[i] = v
+        return N
+
+
+# ---------------------------------------------------------------- skin weights
+def norm_w(w, keep=4):
+    items = sorted(((k, float(v)) for k, v in w.items() if v > 0.004), key=lambda t: (-t[1], t[0]))[:keep]
+    s = sum(v for _, v in items)
+    return {k: v / s for k, v in items}
+
+
+def spine_w(y):
+    """Partition along the back by height."""
+    piv = [('Hips', None), ('Spine02', 1.167), ('Spine01', 1.283), ('Spine', 1.403), ('neck', 1.500)]
+    half = [0, 0.055, 0.055, 0.055, 0.030]
+    out = {}; left = 1.0
+    for i in range(len(piv) - 1, 0, -1):
+        t = float(sstep(piv[i][1] - half[i], piv[i][1] + half[i], y))
+        out[piv[i][0]] = left * t; left *= 1 - t
+    out['Hips'] = left
+    return out
+
+
+D_THIGH = unit(J['LeftLeg'] - J['LeftUpLeg']); D_SHIN = unit(J['LeftFoot'] - J['LeftLeg'])
+D_UARM = unit(J['LeftForeArm'] - J['LeftArm']); D_FARM = unit(J['LeftHand'] - J['LeftForeArm'])
+L_THIGH = np.linalg.norm(J['LeftLeg'] - J['LeftUpLeg']); L_SHIN = np.linalg.norm(J['LeftFoot'] - J['LeftLeg'])
+L_UARM = np.linalg.norm(J['LeftForeArm'] - J['LeftArm']); L_FARM = np.linalg.norm(J['LeftHand'] - J['LeftForeArm'])
+
+
+def hip_w(p):
+    """Shirt hem and shorts use the same rule, so the shorts never come through the shirt."""
+    q = np.array([abs(p[0]), p[1], p[2]])
+    s = float((q - J['LeftUpLeg']) @ unit(D_THIGH * np.array([0.4, 1, 1])))
+    leg = float(sstep(-0.045, 0.110, s))
+    left = float(sstep(-0.045, 0.045, p[0]))
+    w = {k: v * (1 - leg) for k, v in spine_w(p[1]).items()}
+    w['LeftUpLeg'] = leg * left; w['RightUpLeg'] = leg * (1 - left)
+    return norm_w(w)
+
+
+def torso_w(p, arm=None):
+    """Shirt: spine by height, the collar bone towards the shoulder. The arm only lifts the top of the shoulder (or as much
+    as `arm` says, around the armhole): the side of the chest stays with the spine when the arm goes up."""
+    if p[1] < 1.02:
+        return hip_w(p)
+    q = np.array([abs(p[0]), p[1], p[2]])
+    side = 'Left' if p[0] >= 0 else 'Right'
+    if arm is None:
+        arm = 0.26 * float(sstep(0.105, 0.180, q[0])) * float(sstep(1.395, 1.460, p[1]))
+    sh = float(sstep(0.050, 0.165, q[0])) * float(sstep(1.335, 1.440, p[1])) * 0.80
+    w = {k: v * (1 - arm) * (1 - sh) for k, v in spine_w(p[1]).items()}
+    w[side + 'Shoulder'] = sh * (1 - arm); w[side + 'Arm'] = arm
+    return norm_w(w)
+
+
+def arm_w(p):
+    e = float((p - J['LeftForeArm']) @ unit(D_UARM + D_FARM)); h = float((p - J['LeftHand']) @ D_FARM)
+    fore = float(sstep(-0.038, 0.038, e)); hand = float(sstep(-0.022, 0.018, h))
+    return norm_w({'LeftArm': 1 - fore, 'LeftForeArm': fore * (1 - hand), 'LeftHand': fore * hand})
+
+
+def leg_w(p):
+    k = float((p - J['LeftLeg']) @ unit(D_THIGH + D_SHIN)); a = float((p - J['LeftFoot']) @ unit(D_SHIN + np.array([0, -0.2, 0.0])))
+    low = float(sstep(-0.050, 0.050, k)); foot = float(sstep(-0.030, 0.045, a))
+    return norm_w({'LeftUpLeg': 1 - low, 'LeftLeg': low * (1 - foot), 'LeftFoot': low * foot})
+
+
+# ---------------------------------------------------------------- tubes
+def frame(d, ref=(0, 0, 1)):
+    """Axis d -> (front, outer): front is ref made square to d, outer points away from the middle of the body (left side)."""
+    d = unit(d); f = np.asarray(ref, float); f = unit(f - d * (f @ d))
+    o = np.cross(f, d); o = o if o[0] > 0 else -o
+    return f, unit(o)
+
+
+def ringpt(c, f, o, a, r, n=2.0):
+    """Point at angle a (0 = outer, 90 = front, 180 = inner, 270 = back); r = (front, back, outer, inner)."""
+    e = 2.0 / n; ca = spow(math.cos(a), e); sa = spow(math.sin(a), e)
+    return c + o * ca * (r[2] if ca >= 0 else r[3]) + f * sa * (r[0] if sa >= 0 else r[1])
+
+
+def tube(m, stations, segs, a0, region, vs, weight, order=1, seam=True, ref=(0, 0, 1), close=False):
+    """stations: [ fn(b) -> (centre, axis dir, radii, n, bump(i)) ]. Rows of `segs` vertices, uv around x along."""
+    rows = []; uvs = []
+    for k, st in enumerate(stations):
+        ids = []
+        for i in range(segs):
+            a = a0 + order * 2 * math.pi * i / segs
+            p3 = []
+            for b in BUILDS:
+                c, d, r, n, bump = st(b)
+                f, o = frame(d, ref)
+                p = ringpt(c, f, o, a, r, n)
+                if bump:
+                    q = p - c; p = c + q * (1 + bump(i) / np.linalg.norm(q))
+                p3.append(p)
+            ids.append(m.add(p3, weight(p3[0])))
+        rows.append(ids)
+        uvs.append([uvr(region, i / segs, vs[k]) for i in range(segs + 1)])
+    for k in range(len(rows) - 1):
+        m.strip(rows[k], uvs[k], rows[k + 1], uvs[k + 1], wrap=True)
+    return rows, uvs
+
+
+# ---------------------------------------------------------------- head
+FRONT = [0, 1, 2, 3, 4]              # columns shot straight from the front, by x
+AZ = {5: 62.0, 6: 90.0, 7: 126.0, 8: 180.0}
+HEAD_ROWS = [
+    # name, kind, y (front), x of columns 1-4, y of columns 5-8, v of the face region (None = scalp / neck)
+    ('n0', 'rad', 1.4600), ('n1', 'rad', 1.5030), ('n2', 'rad', 1.5325),
+    ('j0', 'tilt', (1.5800, 0.0120, -43.0)),
+    ('j1', 'plan', 1.5535, (0.0100, 0.0200, 0.0320, 0.0430), (1.5690, 1.5890, 1.5980, 1.6000)),
+    ('m0', 'plan', 1.5685, (0.0090, 0.0190, 0.0330, 0.0465), (1.5860, 1.6050, 1.6160, 1.6170)),
+    ('m1', 'plan', 1.5846, (0.0085, 0.0225, 0.0365, 0.0500), (1.6010, 1.6200, 1.6320, 1.6340)),
+    ('m2', 'plan', 1.5970, (0.0060, 0.0185, 0.0370, 0.0525), (1.6130, 1.6330, 1.6470, 1.6500)),
+    ('b0', 'plan', 1.6078, (0.0125, 0.0225, 0.0385, 0.0540), (1.6250, 1.6450, 1.6620, 1.6660)),
+    ('b1', 'plan', 1.6200, (0.0158, 0.0250, 0.0400, 0.0555), (1.6370, 1.6550, 1.6720, 1.6760)),
+    ('e0', 'plan', 1.6490, (0.0095, 0.0205, 0.0345, 0.0490), (1.6520, 1.6660, 1.6830, 1.6880)),
+    ('e1', 'plan', 1.6700, (0.0088, 0.0195, 0.0340, 0.0505), (1.6720, 1.6780, 1.6980, 1.7030)),
+    ('br', 'plan', 1.6855, (0.0090, 0.0210, 0.0370, 0.0540), (1.6900, 1.6960, 1.7150, 1.7200)),
+    ('f0', 'plan', 1.7150, (0.0120, 0.0250, 0.0410, 0.0560), (1.7170, 1.7200, 1.7340, 1.7380)),
+    ('f1', 'tilt', (1.7000, -0.0100, 27.0)), ('t0', 'tilt', (1.7000, -0.0100, 50.0)), ('t1', 'tilt', (1.7000, -0.0100, 71.0)),
+]
+JAW_LIFT = {'j1': (0, 0, 0.0008, 0.0045, 0.0100), 'j0': (0,) * 5}         # the jaw line rises towards the ear
+FACE_K = 770.0                       # face pixels per metre across the front
+FACE_Y = (1.7620, 1.5300)            # heights at the top and the bottom of the face region
+FACE_U = {5: 56.5, 6: 66.0}
+
+
+def face_px(x, y):
+    """Where a point of the face front (x, y metres, straight from the front) lands in the atlas (pixels)."""
+    X, Y, W, H = R['face']
+    return (X + W / 2 + x * FACE_K, Y + (FACE_Y[0] - y) / (FACE_Y[0] - FACE_Y[1]) * H)
+
+
+def head_mesh():
+    m = Mesh('head')
+    ncol = 8
+    cols = [0] + [c for c in range(1, ncol)] + [ncol] + [-c for c in range(ncol - 1, 0, -1)]   # around, front -> left -> back -> right
+    rays = []
+    for row in HEAD_ROWS:
+        for c in cols:
+            k = abs(c); sx = 1 if c >= 0 else -1
+            if row[1] == 'plan' and k <= 4:
+                x = 0.0 if k == 0 else row[3][k - 1] * sx
+                rays.append(((x, row[2] + JAW_LIFT.get(row[0], (0,) * 5)[k], 0.30), (0, 0, -1)))
+            else:
+                az = math.radians(AZ[k] if k >= 5 else (0, 13, 27, 40, 52)[k]) * sx
+                if row[1] == 'tilt' and not (row[0] == 'j0' and k >= 6):
+                    y0, z0, el = row[2]; el = math.radians(el)
+                elif row[0] == 'j0':
+                    y0, z0, el = 1.5660, -0.010, 0.0
+                else:
+                    y0, z0, el = (row[4][k - 5] if row[1] == 'plan' else row[2]), -0.010, 0.0
+                d = np.array([math.cos(el) * math.sin(az), math.sin(el), math.cos(el) * math.cos(az)])
+                o = np.array([0, y0, z0]) + d * 0.30
+                rays.append((o, -d))
+    o = np.array([r[0] for r in rays], float); d = np.array([r[1] for r in rays], float)
+    P = []; N = []
+    for b in BUILDS:
+        f = lambda p, b=b: S.head(p, b)
+        q = S.shoot(f, o, d); P.append(q); N.append(S.normal(f, q, 0.0055))
+    P = np.stack(P, 1); N = np.stack(N, 1)
+    calm = {'j0': 0.35, 'j1': 0.45, 'm0': 0.6, 'm1': 0.6, 'm2': 0.45, 'b0': 0.25, 'b1': 0.7}
+    for r, row in enumerate(HEAD_ROWS):
+        for i, c in enumerate(cols):
+            if row[0] in calm and abs(c) <= 5:
+                q = N[r * len(cols) + i]; q[:, 1] *= calm[row[0]]; q /= np.linalg.norm(q, axis=1)[:, None]
+    for i in range(4 * len(cols)):                                     # the neck stays round and hides in the collar
+        lim = (0.0560, 0.0590, 0.0585, 0.0620)[i // len(cols)]
+        if i // len(cols) == 3 and (cols[i % len(cols)] in range(-5, 6)):
+            continue
+        for b in range(3):
+            g = (1.0, 0.95, 1.10)[b]; q = P[i, b]; k = math.hypot(q[0] / (lim * g), (q[2] + 0.012) / ((0.0530 if i < 48 else 0.0590) * g))
+            if k > 1:
+                P[i, b] = [q[0] / k, q[1], (q[2] + 0.012) / k - 0.012]
+    n = len(cols); rows = []; uvs = []; hrow = []
+    r0 = [r[0] for r in HEAD_ROWS].index('j0')
+    for i, c in enumerate(cols):
+        if abs(c) <= 5:
+            P[r0 * n + i, :, 1] = np.maximum(P[r0 * n + i, :, 1], P[(r0 + 1) * n + i, :, 1] + (0.0015, 0.0015, 0.0015, 0.0, -0.004, -0.010)[abs(c)])
+    head_w = {'n0': {'Spine': 0.55, 'neck': 0.45}, 'n1': {'Spine': 0.12, 'neck': 0.80, 'Head': 0.08}, 'n2': {'neck': 0.55, 'Head': 0.45}}
+    for r, row in enumerate(HEAD_ROWS):
+        ids = []
+        for i, c in enumerate(cols):
+            k = r * n + i
+            w = head_w.get(row[0], {'Head': 1.0})
+            if row[0] == 'n2':                                        # the throat stays, the nape goes with the skull
+                t = float(sstep(-0.05, 0.04, P[k, 0, 2])); w = {'neck': 0.45 + 0.2 * t, 'Head': 0.55 - 0.2 * t}
+            if row[0] == 'j0' and abs(c) >= 7:
+                w = {'neck': 0.25, 'Head': 0.75}
+            v = m.add(P[k], norm_w(w)); m.nor[v] = N[k]; ids.append(v)
+        rows.append(ids)
+    names = [r[0] for r in HEAD_ROWS]
+    # uv. Face region: columns -6 .. 6, rows j0 .. f1. Neck region: rows n0 .. j0 all around. Scalp: the rest.
+    def face_uv(r, c):
+        k = abs(c); sx = 1 if c >= 0 else -1; y = P[r * n + cols.index(c), 0, 1]
+        if k <= 4:
+            x = P[r * n + cols.index(c), 0, 0]
+            u = face_px(x, 0)[0]
+        else:
+            u = R['face'][0] + R['face'][2] / 2 + sx * FACE_U[k]
+        vv = max(R['face'][1] + PAD, min(R['face'][1] + R['face'][3] - PAD, face_px(0, y)[1]))
+        return (u, vv)
+    ij0 = names.index('j0'); if1 = names.index('f1')
+    front = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+    back = [6, 7, 8, -7, -6]
+    gid = lambda r, c: rows[r][cols.index(c)]
+    for r in range(ij0, if1):
+        m.strip([gid(r, c) for c in front], [face_uv(r, c) for c in front], [gid(r + 1, c) for c in front], [face_uv(r + 1, c) for c in front])
+    ys = lambda r: (r - ij0) / (len(rows) - ij0)
+    for r in range(ij0, if1):
+        ua = [uvr('scalp', i / 4, 1 - ys(r)) for i in range(5)]; ub = [uvr('scalp', i / 4, 1 - ys(r + 1)) for i in range(5)]
+        m.strip([gid(r, c) for c in back], ua, [gid(r + 1, c) for c in back], ub)
+    allc = front + [7, 8, -7]
+    pole = S.shoot(S.head, [[0, 2.0, -0.010]], [[0, -1, 0]])[0]
+    top = m.add([pole] * 3, {'Head': 1.0}); m.nor[top] = np.array([[0, 1, 0]] * 3, float)
+    wrap = lambda r, reg, v: [uvr(reg, i / len(allc), v) for i in range(len(allc) + 1)]
+    for r in range(if1, len(rows) - 1):
+        m.strip([gid(r, c) for c in allc], wrap(r, 'scalp', 1 - ys(r)), [gid(r + 1, c) for c in allc], wrap(r + 1, 'scalp', 1 - ys(r + 1)), wrap=True)
+    m.fan([gid(len(rows) - 1, c) for c in allc], wrap(0, 'scalp', 1 - ys(len(rows) - 1)), top, uvr('scalp', 0.5, 0.0))
+    # the crown under every hair piece is cut away: nobody goes on the pitch without a hair piece (1 = shaved)
+    it0 = names.index('t0'); if0 = names.index('f0'); ie0 = names.index('e0')
+    def hidden(v):
+        if v == top:
+            return True
+        r, c = divmod(v, n); k = abs(cols[c])
+        return r >= it0 or (r >= if1 and k >= 4) or (r >= if0 and k >= 6) or (r >= ie0 and k >= 7)
+    m.under = [f for f in m.faces if all(hidden(v) for v, _ in f)]
+    m.faces = [f for f in m.faces if not all(hidden(v) for v, _ in f)]
+    for r in range(0, ij0):
+        m.strip([gid(r, c) for c in allc], wrap(r, 'neck', 1 - r / ij0), [gid(r + 1, c) for c in allc], wrap(r + 1, 'neck', 1 - (r + 1) / ij0), wrap=True)
+    for i, c in enumerate(cols):                                       # the notch between chin and throat looks at the viewer, not back into the head
+        if abs(c) <= 4:
+            q = m.nor[gid(ij0, c)]; q[:] = [unit([0.6 * v[0], -0.35, 0.85]) for v in q]
+    settle(m, {gid(r, c) for r in range(ij0 + 1, names.index('br')) for c in range(-4, 5)})
+    return m
+
+
+def settle(m, ids, thick=0.012, rounds=40):
+    """Even out normals on the face until no face of the outline copy (the mesh pushed `thick` out along its normals) folds over."""
+    T = [[v for v, _ in f] for f in m.faces]; T = [(f[0], f[k], f[k + 1]) for f in T for k in range(1, len(f) - 1)]
+    T = [t for t in T if all(v in ids for v in t)]
+    face = lambda q: np.cross(q[1] - q[0], q[2] - q[0])
+    for _ in range(rounds):
+        bad = 0
+        for t in T:
+            for b in range(3):
+                p = np.array([m.pos[v][b] for v in t]); q = np.array([m.nor[v][b] for v in t])
+                if unit(face(p)) @ unit(face(p + q * thick)) > 0.30:
+                    continue
+                bad += 1; mean = unit(q.sum(0))
+                for v in t:
+                    m.nor[v][b] = unit(0.75 * m.nor[v][b] + 0.25 * mean)
+        if not bad:
+            break
+    m.folds = bad
+    return m
+
+
+def ear_mesh():
+    """Left ear: a rim of eight points, a hollow in front, closed at the back. Its root sits inside the head."""
+    m = Mesh('ear')
+    c = np.array([0.0705, 1.6440, -0.0060]); up = unit([0.05, 1.0, -0.22]); out = unit([0.62, 0.0, -0.78]); nrm = unit(np.cross(up, out)); nrm = nrm if nrm[0] > 0 else -nrm
+    rim = [(-0.004, 0.024), (0.012, 0.031), (0.024, 0.024), (0.0275, 0.008), (0.021, -0.010), (0.013, -0.024), (0.003, -0.030), (-0.007, -0.020)]
+    W = {'Head': 1.0}
+    grow = lambda b: 1.0
+    P = lambda u, v, t: [c + out * u + up * v + nrm * t + np.array([0.0035 * max(b, 0) - 0.001 * max(-b, 0), 0, 0]) for b in BUILDS]
+    r1 = [m.add(P(u, v, 0.0045), W) for u, v in rim]
+    r0 = [m.add(P(u * 0.80 - 0.002, v * 0.86, -0.0075), W) for u, v in rim]
+    hole = m.add(P(0.007, 0.001, -0.0035), W)
+    U = lambda u, v: uvr('ear', 0.12 + 0.76 * (u + 0.007) / 0.0345, 0.06 + 0.60 * (0.031 - v) / 0.061)
+    u1 = [U(*q) for q in rim]; u1.append(u1[0])
+    m.fan(r1, u1, hole, U(0.007, 0.001))
+    ub = [uvr('ear', i / 8, 0.76) for i in range(9)]; uc = [uvr('ear', i / 8, 0.99) for i in range(9)]
+    m.strip(r0, uc, r1, ub, wrap=True)
+    return m
+
+
+# ---------------------------------------------------------------- shirt
+#        y side, front, back   half width  front z  back z   n
+TORSO = [
+    (0.9240, 0.9080, 0.9120, 0.1720, 0.1160, -0.1260, 2.35),
+    (0.9860, 0.9800, 0.9820, 0.1660, 0.1110, -0.1220, 2.35),
+    (1.0600, 1.0580, 1.0580, 0.1560, 0.1060, -0.1070, 2.35),
+    (1.1400, 1.1400, 1.1400, 0.1520, 0.1060, -0.0980, 2.35),
+    (1.2250, 1.2250, 1.2250, 0.1610, 0.1130, -0.1050, 2.40),
+    (1.3040, 1.3060, 1.3060, 0.1740, 0.1220, -0.1190, 2.45),
+    (1.3600, 1.3640, 1.3640, 0.1830, 0.1230, -0.1270, 2.45),
+    (1.4200, 1.4160, 1.4240, 0.1800, 0.1080, -0.1280, 2.35),
+    (1.4700, 1.4500, 1.4690, 0.1500, 0.0840, -0.1150, 2.15),
+    (1.4890, 1.4640, 1.4930, 0.1080, 0.0670, -0.0970, 2.05),
+    (1.4990, 1.4700, 1.5080, 0.0720, 0.0520, -0.0760, 2.00),
+]
+TC = 20
+HOLE = {(5, 4), (5, 5), (5, 6), (6, 6), (7, 6), (8, 6), (8, 5), (8, 4), (7, 4), (6, 4)}
+LOOP = [(5, 5), (5, 4), (6, 4), (7, 4), (8, 4), (8, 5), (8, 6), (7, 6), (6, 6), (5, 6)]   # bottom, front, top, back
+
+
+def torso_pt(row, th, b, grow=0.0):
+    ys, yf, yb, wx, zf, zb, n = TORSO[row]
+    w = max(b, 0); s = max(-b, 0)
+    chest = float(sstep(1.10, 1.32, ys)) * float(1 - sstep(1.44, 1.50, ys)); belly = math.exp(-((ys - 1.075) / 0.115) ** 2); neck = float(sstep(1.46, 1.50, ys))
+    wx = wx * (1 + (0.165 + 0.085 * belly) * w - 0.100 * s) + grow
+    zf = zf * (1 + 0.13 * w - 0.09 * s) + 0.018 * chest * w - 0.008 * chest * s + 0.060 * belly * w - 0.008 * belly * s + grow
+    zb = zb * (1 + 0.13 * w - 0.08 * s) - 0.012 * chest * w - 0.008 * belly * w - grow
+    if neck > 0:
+        k = lerp(1.0, (1 + 0.115 * w - 0.05 * s) / (1 + 0.165 * w - 0.100 * s), neck); wx *= k
+    e = 2.0 / n; sx = spow(math.sin(th), e); cz = spow(math.cos(th), e)
+    y = ys + (yf - ys) * max(math.cos(th), 0) ** 1.5 + (yb - ys) * max(-math.cos(th), 0) ** 1.5
+    z = -0.006 + (zf + 0.006) * cz if cz >= 0 else -0.006 - (zb + 0.006) * cz
+    return np.array([wx * sx, y, z])
+
+
+def armhole_pt(i, b):
+    """Ten points around the shoulder: 0 = armpit, then forward and up."""
+    w = max(b, 0); s = max(-b, 0)
+    c = np.array([0.1730 + 0.0300 * w - 0.0150 * s, 1.3890, -0.0330 - 0.0060 * w]); ax = unit([0.90, -0.43, -0.06])
+    up = unit(np.array([0, 1.0, 0]) - ax * ax[1]); fr = np.cross(up, ax); fr = fr if fr[2] > 0 else -fr
+    a = 2 * math.pi * i / 10; g = 1 + 0.13 * w - 0.09 * s
+    return c + fr * math.sin(a) * (0.0700 if math.sin(a) > 0 else 0.0600) * g - up * math.cos(a) * (0.0880 if math.cos(a) > 0 else 0.0755) * g
+
+
+def hole_k(i):
+    """0 at the armpit, 1 on top of the shoulder."""
+    return (1 - math.cos(2 * math.pi * i / 10)) / 2
+
+
+def shirt_mesh():
+    m = Mesh('shirt'); ids = {}
+    wave = lambda r, j: {0: 0.0050, 1: 0.0032, 2: 0.0012}.get(r, 0.0) * (1 if j % 2 else -1)
+    for r in range(len(TORSO)):
+        for j in range(TC):
+            jj = j if j <= 10 else 20 - j; sx = 1 if j <= 10 else -1
+            if (r, jj) in HOLE:
+                p3 = [armhole_pt(LOOP.index((r, jj)), b) for b in BUILDS]
+            else:
+                p3 = [torso_pt(r, 2 * math.pi * jj / TC, b, wave(r, jj)) for b in BUILDS]
+            p3 = [p * np.array([sx, 1, 1]) for p in p3]
+            ids[r, j] = m.add(p3, torso_w(p3[0], lerp(0.14, 0.48, hole_k(LOOP.index((r, jj)))) if (r, jj) in HOLE else None))
+    # uv: front = columns -5 .. 5, back = 5 .. 15, by the way around at a middle row, height by y
+    def uv(r, j, back):
+        jj = ((j + 10) % 20) - 10
+        ref = lambda k: torso_pt(3, 2 * math.pi * k / TC, 0.0)
+        k = jj if not back else (jj - 10 if jj > 0 else jj + 10)       # columns from the middle line, front or back
+        arc = 0.0; stepn = abs(k)
+        base = 0 if not back else 10
+        for q in range(stepn):
+            arc += np.linalg.norm(ref(base + q + 1) - ref(base + q))
+        full = sum(np.linalg.norm(ref(base + q + 1) - ref(base + q)) for q in range(5))
+        x = m.pos[ids[r, j]][0][0]
+        u = arc / full * (1 if k >= 0 else -1)
+        if r >= 8:                                                     # the yoke: keep true widths near the neck
+            u = lerp(u, x / 0.205 * (1 if not back else -1), 0.75 if r == 8 else 1.0)
+        y = m.pos[ids[r, j]][0][1]
+        return uvr('shirt_back' if back else 'shirt_front', 0.5 + 0.5 * u, (1.5100 - y) / (1.5100 - 0.9080))
+    for r in range(len(TORSO) - 1):
+        for j in range(TC):
+            jj = j if j < 10 else 19 - j
+            if 5 <= r < 8 and jj in (4, 5):
+                continue
+            back = 5 <= j < 15
+            j2 = (j + 1) % TC
+            m.face((ids[r, j], uv(r, j, back)), (ids[r, j2], uv(r, j2 if j2 else 0, back)), (ids[r + 1, j2], uv(r + 1, j2, back)), (ids[r + 1, j], uv(r + 1, j, back)))
+    ring = lambda r: [ids[r, j] for j in range(TC)]
+    # collar: a band that stands up a little and folds in
+    top = len(TORSO) - 1
+    def coll(j, out, dy, b):
+        p = torso_pt(top, 2 * math.pi * j / TC, b); q = np.array([p[0], 0, p[2] + 0.012]); k = np.linalg.norm(q)
+        return np.array([p[0], p[1], p[2]]) + q / k * out + np.array([0, dy, 0])
+    c1 = [m.add([coll(j, 0.0008, 0.0125, b) for b in BUILDS], torso_w(coll(j, 0, 0.0, 0))) for j in range(TC)]
+    c2 = [m.add([coll(j, -0.0085, 0.0010, b) for b in BUILDS], torso_w(coll(j, 0, 0.0, 0))) for j in range(TC)]
+    cu = lambda v: [uvr('collar', j / TC, v, 1.0) for j in range(TC + 1)]
+    m.strip(ring(top), cu(1.0), c1, cu(0.35), wrap=True); m.strip(c1, cu(0.35), c2, cu(0.0), wrap=True)
+    # hem: the cloth turns in
+    h = []
+    for j in range(TC):
+        jj = j if j <= 10 else 20 - j; sx = 1 if j <= 10 else -1
+        p3 = [torso_pt(1, 2 * math.pi * jj / TC, b, wave(0, jj) - 0.013) * np.array([sx, 1, 1]) - np.array([0, 0.022, 0]) for b in BUILDS]
+        h.append(m.add(p3, torso_w(p3[0])))
+    lu = lambda v: [uvr('lining', j / TC, v, 1.0) for j in range(TC + 1)]
+    m.strip(h, lu(0.0), ring(0), lu(1.0), wrap=True); m.inner |= set(h)
+    # sleeves: the armhole loop goes on as a tube of ten
+    for side in (1, -1):
+        loop = [ids[r, j if side > 0 else (20 - j) % 20] for r, j in LOOP]
+        rows = [loop]
+        for t, rad, fl in ((0.026, (0.0640, 0.0610, 0.0480, 0.0720), 0.0), (0.082, (0.0630, 0.0630, 0.0535, 0.0640), 0.0008), (0.142, (0.0640, 0.0640, 0.0590, 0.0610), 0.0026), (0.112, (0.0540, 0.0540, 0.0500, 0.0520), 0.0)):
+            row = []
+            for i in range(10):
+                p3 = []
+                for b in BUILDS:
+                    c = J['LeftArm'] + D_UARM * t + np.array([0.0230 * max(b, 0) - 0.012 * max(-b, 0), 0, 0]) * (1 - t / 0.2)
+                    f, o = frame(D_UARM); a = math.pi - 2 * math.pi * i / 10
+                    g = bw(b, 0.25, 0.14); r4 = tuple(x * g + fl * (1 if i % 2 else -1) for x in rad)
+                    p3.append(ringpt(c, f, o, a, r4, 2.15) * np.array([side, 1, 1]))
+                q = p3[0] * np.array([side, 1, 1])
+                w = torso_w(p3[0], lerp(0.46, 0.84, hole_k(i)) if t < 0.05 else lerp(0.84, 1.0, hole_k(i))) if t < 0.09 else {('Left' if side > 0 else 'Right') + k[4:]: v for k, v in arm_w(q).items()}
+                row.append(m.add(p3, w))
+            rows.append(row)
+        vs = (0.0, 0.22, 0.60, 1.0)
+        su = lambda v: [uvr('sleeve', i / 10, v) for i in range(11)]
+        for k in range(3):
+            m.strip(rows[k], su(vs[k]), rows[k + 1], su(vs[k + 1]), wrap=True, flip=side > 0)
+        lu2 = lambda v: [uvr('lining', i / 10, v, 1.0) for i in range(11)]
+        m.strip(rows[3], lu2(1.0), rows[4], lu2(0.0), wrap=True, flip=side > 0); m.inner |= set(rows[4])
+    return m
+
+
+# ---------------------------------------------------------------- arms and hands (left; mirrored later)
+def on_uarm(t):
+    return J['LeftArm'] + D_UARM * t
+
+
+def on_farm(t):
+    return J['LeftForeArm'] + D_FARM * t
+
+
+D_ELB = unit(D_UARM + D_FARM)
+
+
+def arm_mesh():
+    m = Mesh('arms')
+    g = lambda b: bw(b, 0.28, 0.16)
+    K = [  # centre, direction, radii front back outer inner, v
+        (on_uarm(0.088), D_UARM, (0.0500, 0.0475, 0.0460, 0.0460), 0.00),
+        (on_uarm(0.160), D_UARM, (0.0495, 0.0465, 0.0450, 0.0450), 0.20),
+        (on_uarm(L_UARM - 0.004), D_ELB, (0.0425, 0.0445, 0.0435, 0.0410), 0.38),
+        (on_farm(0.052), D_FARM, (0.0470, 0.0440, 0.0440, 0.0415), 0.54),
+        (on_farm(0.125), D_FARM, (0.0405, 0.0380, 0.0370, 0.0350), 0.73),
+        (on_farm(0.205), D_FARM, (0.0305, 0.0295, 0.0245, 0.0240), 0.91),
+        (on_farm(L_FARM + 0.004), D_FARM, (0.0290, 0.0280, 0.0212, 0.0212), 1.00),
+    ]
+    st = [lambda b, c=c, d=d, r=r: (c, d, tuple(x * (g(b) if k < 5 else lerp(g(b), 1.0, 0.5)) for x in r), 2.1, None) for k, (c, d, r, v) in enumerate(K)]
+    tube(m, st, 8, math.pi, 'arm', [k[3] for k in K], arm_w, order=-1)
+    return m
+
+
+def hand_frame():
+    W = J['LeftHand']; f = unit(FINGER_TIP - W + D_FARM * 0.06)
+    palm = np.array([-0.70, -0.70, -0.05]); palm = unit(palm - f * (palm @ f))
+    th = np.cross(palm, f); th = th if th[2] > 0 else -th
+    return W, f, palm, unit(th)
+
+
+def hand_mesh(name='hands', region='hand', fat=0.0, cuff=False):
+    """Mitten hand: a slab of ten points around that curls, tips of four lengths, and a thumb."""
+    m = Mesh(name); W, f, palm, th = hand_frame(); w = {'LeftHand': 1.0}
+    #  along, half width, half thickness, curl (deg), arch of the back
+    ST = [(-0.010, 0.0262, 0.0190, 0, 0.0), (0.032, 0.0355, 0.0185, 2, 0.003), (0.082, 0.0400, 0.0145, 10, 0.004), (0.118, 0.0380, 0.0115, 24, 0.003)]
+    TIP = (0.150, 0.166, 0.160, 0.138)                                 # index .. little finger
+    pos = np.zeros(3); rows = []; path = []
+    prev = -0.010; p = W - f * 0.010
+    for s, hw, ht, cur, arch in ST:
+        a = math.radians(cur); d = f * math.cos(a) + palm * math.sin(a)
+        p = p + d * (s - prev); prev = s; path.append((p.copy(), d))
+    grow = lambda b: 1.05 * bw(b, 0.10, 0.06)
+    across = (1.0, 0.52, 0.0, -0.52, -1.0)
+    for k, (s, hw, ht, cur, arch) in enumerate(ST):
+        c, d = path[k]; nb = np.cross(d, th); nb = nb if nb @ palm < 0 else -nb        # out of the back of the hand
+        row = []
+        for side, seq in ((1, across), (-1, across[::-1])):
+            for x in seq:
+                t = ht * (0.62 if abs(x) == 1 else 1.0) + (arch * (1 - x * x) if side > 0 else 0) + fat * (0.8 if side > 0 else 0.6)
+                q3 = [c + th * x * (hw + fat * 0.7) * grow(b) + nb * side * t * grow(b) for b in BUILDS]
+                row.append(m.add(q3, norm_w({'LeftForeArm': 0.35, 'LeftHand': 0.65}) if k == 0 else w))
+        rows.append(row)
+    a = math.radians(40); d = f * math.cos(a) + palm * math.sin(a); c0, _ = path[-1]; nb = np.cross(d, th); nb = nb if nb @ palm < 0 else -nb
+    tips = []
+    for side, seq in ((1, range(5)), (-1, range(4, -1, -1))):
+        for i in seq:
+            ln = (TIP[0] - 0.010, (TIP[0] + TIP[1]) / 2 + 0.002, (TIP[1] + TIP[2]) / 2 + 0.003, (TIP[2] + TIP[3]) / 2, TIP[3] - 0.012)[i]
+            x = across[i] * 0.86
+            q3 = [c0 + d * (ln - ST[-1][0] + fat) + th * x * (0.0360 + fat * 0.7) * grow(b) + nb * side * (0.0062 + fat * 0.6) * grow(b) for b in BUILDS]
+            tips.append(m.add(q3, w))
+    rows.append(tips)
+    vs = (0.02, 0.20, 0.50, 0.72, 0.97)
+    def uv(k, i):
+        if i < 5:
+            return uvr(region, 0.02 + 0.46 * i / 4, vs[k])
+        return uvr(region, 0.52 + 0.46 * (9 - i) / 4, vs[k])
+    for k in range(4):
+        for i in range(10):
+            j = (i + 1) % 10
+            ua = uv(k, i); ub = uv(k, j) if i not in (4, 9) else None
+            if ub is None:                                             # the two edges of the hand: stay on the back side of the sheet
+                e = 4 if i == 4 else 0
+                ex = 0.03 if i == 4 else -0.02
+                x = lambda kk, extra: uvr(region, 0.02 + 0.46 * e / 4 + extra, vs[kk])
+                q = [(rows[k][i], x(k, 0 if i == 4 else ex)), (rows[k][j], x(k, ex if i == 4 else 0)), (rows[k + 1][j], x(k + 1, ex if i == 4 else 0)), (rows[k + 1][i], x(k + 1, 0 if i == 4 else ex))]
+            else:
+                q = [(rows[k][i], ua), (rows[k][j], ub), (rows[k + 1][j], uv(k + 1, j)), (rows[k + 1][i], uv(k + 1, i))]
+            m.face(*q)
+    for i in range(4):
+        m.face((tips[i], uv(4, i)), (tips[i + 1], uv(4, i + 1)), (tips[8 - i], uv(4, i + 1)), (tips[9 - i], uv(4, i)))
+    # thumb: three rings of six and a tip, rooted inside the palm
+    c1, d1 = path[1]
+    base = c1 + th * 0.0180 - f * 0.010 + palm * 0.006
+    dirs = [unit(f * 0.62 + th * 0.62 + palm * 0.42), unit(f * 0.80 + th * 0.40 + palm * 0.42), unit(f * 0.95 + th * 0.10 + palm * 0.36)]
+    pts = [base, base + dirs[0] * 0.036, base + dirs[0] * 0.036 + dirs[1] * 0.030, base + dirs[0] * 0.036 + dirs[1] * 0.030 + dirs[2] * 0.024]
+    rad = (0.0165, 0.0135, 0.0118); tr = []
+    for k in range(3):
+        d = dirs[min(k, 2)]; x = unit(np.cross(d, palm)); y = np.cross(x, d)
+        tr.append([m.add([pts[k] + (x * math.cos(a) + y * math.sin(a)) * (rad[k] + fat * 0.7) * grow(b) for b in BUILDS], w) for a in (2 * math.pi * i / 6 for i in range(6))])
+    tip = m.add([pts[3] + dirs[2] * fat] * 3, w)
+    tu = lambda v: [uvr(region, 0.03 + 0.42 * i / 6, v) for i in range(7)]
+    for k in range(2):
+        m.strip(tr[k], tu(0.28 + 0.2 * k), tr[k + 1], tu(0.48 + 0.2 * k), wrap=True)
+    m.fan(tr[2], tu(0.68), tip, uvr(region, 0.24, 0.86))
+    if cuff:                                                           # glove cuff over the sleeve end
+        K = [(on_farm(L_FARM - 0.034), (0.0400, 0.0390, 0.0330, 0.0330)), (on_farm(L_FARM - 0.004), (0.0385, 0.0375, 0.0305, 0.0305)), (W + f * 0.018, (0.0400, 0.0390, 0.0285, 0.0285))]
+        st = [lambda b, c=c, r=r: (c, D_FARM, tuple(x * grow(b) for x in r), 2.2, None) for c, r in K]
+        tube(m, st, 8, math.pi, region, (0.0, 0.10, 0.18), arm_w, order=-1)
+    return m
+
+
+def long_sleeve_mesh():
+    """Keeper: the cloth goes on from inside the short sleeve to the wrist, with a few soft folds."""
+    m = Mesh('gk_sleeves'); g = lambda b: bw(b, 0.27, 0.15)
+    K = [
+        (on_uarm(0.085), D_UARM, (0.0540, 0.0530, 0.0500, 0.0500), 0.0010, 0.00),
+        (on_uarm(0.165), D_UARM, (0.0535, 0.0520, 0.0490, 0.0490), 0.0020, 0.20),
+        (on_uarm(L_UARM), D_ELB, (0.0490, 0.0510, 0.0490, 0.0470), 0.0032, 0.38),
+        (on_farm(0.055), D_FARM, (0.0505, 0.0485, 0.0475, 0.0455), 0.0024, 0.54),
+        (on_farm(0.130), D_FARM, (0.0450, 0.0430, 0.0410, 0.0400), 0.0020, 0.73),
+        (on_farm(0.205), D_FARM, (0.0385, 0.0375, 0.0320, 0.0320), 0.0010, 0.91),
+        (on_farm(L_FARM - 0.012), D_FARM, (0.0345, 0.0335, 0.0270, 0.0270), 0.0, 1.00),
+    ]
+    st = [lambda b, c=c, d=d, r=r, k=k, f=f: (c, d, tuple(x * g(b) for x in r), 2.1, lambda i: f * (1 if (i + k) % 2 else -1)) for k, (c, d, r, f, v) in enumerate(K)]
+    tube(m, st, 8, math.pi, 'arm', [k[4] for k in K], arm_w, order=-1)
+    return m
+
+
+# ---------------------------------------------------------------- shorts, legs, socks, boots
+#        y, half width, front z, back z, n
+PELVIS = [(1.0050, 0.1450, 0.0950, -0.1060, 2.3), (0.9440, 0.1590, 0.1010, -0.1170, 2.35), (0.8860, 0.1720, 0.1050, -0.1220, 2.4)]
+
+
+def pelvis_pt(k, th, b):
+    y, wx, zf, zb, n = PELVIS[k]; w = max(b, 0); s = max(-b, 0)
+    wx *= 1 + 0.175 * w - 0.100 * s; zf = zf * (1 + 0.14 * w - 0.09 * s) + (0.034 if k == 0 else 0.022 if k == 1 else 0.006) * w; zb *= 1 + 0.15 * w - 0.08 * s
+    e = 2.0 / n; sx = spow(math.sin(th), e); cz = spow(math.cos(th), e)
+    dip = 0.012 * max(0.0, abs(math.cos(th)) ** 6) if k == 2 else 0.0
+    return np.array([wx * sx, y - dip, -0.006 + (zf + 0.006) * cz if cz >= 0 else -0.006 - (zb + 0.006) * cz])
+
+
+def on_thigh(t):
+    return J['LeftUpLeg'] + (J['LeftLeg'] - J['LeftUpLeg']) * t
+
+
+def on_shin(t):
+    return J['LeftLeg'] + (J['LeftFoot'] - J['LeftLeg']) * t
+
+
+def shorts_mesh():
+    m = Mesh('shorts'); ids = {}
+    for k in range(3):
+        for j in range(TC):
+            jj = j if j <= 10 else 20 - j; sx = 1 if j <= 10 else -1
+            p3 = [pelvis_pt(k, 2 * math.pi * jj / TC, b) * np.array([sx, 1, 1]) for b in BUILDS]
+            ids[k, j] = m.add(p3, hip_w(p3[0]))
+    crotch = m.add([(0, 0.8420, -0.006)] * 3, norm_w({'Hips': 0.30, 'LeftUpLeg': 0.35, 'RightUpLeg': 0.35}))
+    # uv: half a pair of shorts (front middle -> side -> back middle), both halves share it
+    col = lambda j: (j if j <= 10 else 20 - j)
+    uq = lambda c: 0.06 + 0.88 * c / 10
+    vrow = lambda y: (1.0050 - y) / (1.0050 - 0.6760)
+    for k in range(2):
+        for j in range(TC):
+            j2 = (j + 1) % TC
+            a, b2 = (col(j), col(j2))
+            m.face((ids[k + 1, j], uvr('shorts', uq(a), vrow(PELVIS[k + 1][0]))), (ids[k + 1, j2], uvr('shorts', uq(b2), vrow(PELVIS[k + 1][0]))),
+                   (ids[k, j2], uvr('shorts', uq(b2), vrow(PELVIS[k][0]))), (ids[k, j], uvr('shorts', uq(a), vrow(PELVIS[k][0]))))
+    for side in (1, -1):
+        loop = [ids[2, j if side > 0 else (20 - j) % 20] for j in range(11)] + [crotch]
+        rows = [loop]
+        K = [(0.380, (0.0990, 0.1080, 0.0610, 0.1380), 0.0010), (0.560, (0.0940, 0.0990, 0.0680, 0.1180), 0.0026), (0.745, (0.0920, 0.0940, 0.0760, 0.1000), 0.0046), (0.670, (0.0790, 0.0810, 0.0640, 0.0820), 0.0)]
+        for t, rad, fl in K:
+            row = []
+            for i in range(12):
+                a = math.radians(150 - 30 * i)
+                p3 = []
+                for b in BUILDS:
+                    f, o = frame(D_THIGH * np.array([0.7, 1, 0.6])); g = bw(b, 0.24, 0.14)
+                    c = on_thigh(t) + np.array([0.012 * max(b, 0), 0, -0.004])
+                    q = ringpt(c, f, o, a, tuple(x * g + fl * (1 if i % 2 else -1) for x in rad), 2.15)
+                    q[0] = max(q[0], 0.0035)                          # the two legs touch but do not cross
+                    p3.append(q * np.array([side, 1, 1]))
+                w = hip_w(p3[0]) if t < 0.5 else {('LeftUpLeg' if side > 0 else 'RightUpLeg'): 1.0}
+                row.append(m.add(p3, w))
+            rows.append(row)
+        us = [uq(i) for i in range(11)] + [1.0]
+        def lu(k):
+            out = []
+            for i in range(13):
+                y = 0.0
+                if k == 0:
+                    y = m.pos[loop[min(i, 11)]][0][1] if i < 12 else m.pos[crotch][0][1]
+                    if i == 12: return out + [uvr('shorts', uq(0), vrow(m.pos[loop[0]][0][1]))]
+                else:
+                    y = on_thigh(K[k - 1][0])[1]
+                out.append(uvr('shorts', us[i] if i < 12 else 0.0, vrow(y)))
+            return out
+        for k in range(3):
+            ua = lu(k); ub = lu(k + 1)
+            # the inside of the leg: the back half ends at u = 1, the front half starts at u = 0
+            ua[12] = uvr('shorts', 0.0, vrow(m.pos[loop[0]][0][1] if k == 0 else on_thigh(K[k - 1][0])[1])); ub[12] = uvr('shorts', 0.0, vrow(on_thigh(K[k][0])[1]))
+            for i in range(12):
+                j = (i + 1) % 12
+                if i == 11:                                            # last panel: from the inner seam to the front middle
+                    q = [(rows[k][11], ua[12]), (rows[k][0], ua[0]), (rows[k + 1][0], ub[0]), (rows[k + 1][11], ub[12])]
+                else:
+                    q = [(rows[k][i], ua[i]), (rows[k][j], ua[i + 1]), (rows[k + 1][j], ub[i + 1]), (rows[k + 1][i], ub[i])]
+                m.face(*(q if side < 0 else q[::-1]))
+        lin = lambda v: [uvr('lining', i / 12, v, 1.0) for i in range(13)]
+        m.strip(rows[3], lin(1.0), rows[4], lin(0.0), wrap=True, flip=side > 0); m.inner |= set(rows[4])
+    return m
+
+
+D_KNEE = unit(D_THIGH + D_SHIN)
+
+
+def leg_mesh():
+    m = Mesh('legs'); g = lambda b: bw(b, 0.23, 0.14)
+    K = [
+        (on_thigh(0.600), D_THIGH, (0.0730, 0.0720, 0.0700, 0.0680), 0.00),
+        (on_thigh(0.800), D_THIGH, (0.0640, 0.0640, 0.0610, 0.0600), 0.26),
+        (on_thigh(0.930), D_KNEE, (0.0590, 0.0560, 0.0550, 0.0550), 0.45),
+        (on_shin(0.010), D_KNEE, (0.0580, 0.0500, 0.0530, 0.0530), 0.58),
+        (on_shin(0.090), D_KNEE, (0.0500, 0.0500, 0.0500, 0.0490), 0.72),
+        (on_shin(0.230), D_SHIN, (0.0460, 0.0530, 0.0480, 0.0470), 1.00),
+    ]
+    st = [lambda b, c=c, d=d, r=r: (c, d, tuple(x * lerp(1.0, g(b), 1.0 if c[1] > 0.66 else 0.75) for x in r), 2.15, None) for c, d, r, v in K]
+    tube(m, st, 8, math.pi, 'leg', [k[3] for k in K], leg_w, order=-1)
+    return m
+
+
+def sock_mesh():
+    m = Mesh('socks'); g = lambda b: bw(b, 0.18, 0.13)
+    K = [
+        (0.215, (0.0480, 0.0530, 0.0490, 0.0480), 0.00),
+        (0.190, (0.0570, 0.0620, 0.0580, 0.0570), 0.04),
+        (0.262, (0.0560, 0.0660, 0.0590, 0.0580), 0.17),
+        (0.275, (0.0505, 0.0640, 0.0555, 0.0545), 0.20),
+        (0.390, (0.0500, 0.0710, 0.0590, 0.0580), 0.38),
+        (0.580, (0.0455, 0.0590, 0.0505, 0.0495), 0.60),
+        (0.810, (0.0395, 0.0440, 0.0400, 0.0390), 0.82),
+        (1.000, (0.0400, 0.0480, 0.0385, 0.0385), 0.93),
+        (1.200, (0.0420, 0.0500, 0.0360, 0.0360), 1.00),
+    ]
+    st = [lambda b, t=t, r=r: (on_shin(t) + np.array([0, 0, 0.018 * float(sstep(0.9, 1.2, t))]), D_SHIN if t < 0.95 else unit(D_SHIN + np.array([-0.06, -0.8, 0.16])), tuple(x * lerp(1.0, g(b), 1.0 - float(sstep(0.55, 0.95, t))) for x in r), 2.15, None) for t, r, v in K]
+    rows, _ = tube(m, st, 10, math.pi, 'sock', [k[2] for k in K], leg_w, order=-1)
+    m.inner |= set(rows[0])
+    return m
+
+
+def boot_mesh():
+    """Loft from heel to toe: three points under, a sole edge, two up the side, one on top."""
+    m = Mesh('boots')
+    A = J['LeftFoot']; ax = unit([TOE_TIP[0] - A[0], 0, TOE_TIP[2] - A[2]]); lat = np.cross([0, 1, 0], ax); lat = lat if lat[0] > 0 else -lat
+    o = np.array([A[0], 0, A[2]])
+    #  along, half width out, in, height, sole lift, side fullness
+    K = [
+        (-0.0760, 0.0220, 0.0220, 0.0660, 0.0040, 0.92), (-0.0610, 0.0335, 0.0325, 0.1120, 0.0, 0.98), (-0.0120, 0.0400, 0.0385, 0.1360, 0.0, 1.0), (0.0400, 0.0405, 0.0390, 0.1230, 0.0030, 0.98),
+        (0.0850, 0.0435, 0.0405, 0.0850, 0.0040, 0.98), (0.1320, 0.0490, 0.0430, 0.0610, 0.0010, 1.0), (0.1750, 0.0440, 0.0395, 0.0490, 0.0020, 1.0), (0.2030, 0.0275, 0.0285, 0.0390, 0.0070, 1.0),
+    ]
+    # around: (side -1 inner .. +1 outer, height part) ; first three lie under the sole
+    AR = [(-0.86, 'b'), (0.0, 'b'), (0.86, 'b'), (1.0, 'e'), (0.97, 0.55), (0.60, 0.90), (0.0, 1.0), (-0.60, 0.90), (-0.97, 0.55), (-1.0, 'e')]
+    toe = J['LeftToeBase']
+    def wt(p, s):
+        t = float(sstep(-0.028, 0.030, (p - toe) @ ax)); up = float(sstep(0.060, 0.115, p[1])) * 0.35 * float(1 - sstep(0.03, 0.09, s))
+        return norm_w({'LeftToeBase': t, 'LeftFoot': (1 - t) * (1 - up), 'LeftLeg': (1 - t) * up})
+    rows = []
+    for s, wo, wi, h, lift, full in K:
+        row = []
+        for side, hh in AR:
+            w = (wo if side >= 0 else wi)
+            y = lift if hh == 'b' else lift + 0.0150 if hh == 'e' else lift + 0.0150 + (h - 0.0150 - lift) * hh
+            narrow = full if isinstance(hh, float) else 1.0
+            p3 = [o + ax * s + lat * side * w * narrow * bw(b, 0.05, 0.03) + np.array([0, y, 0]) for b in BUILDS]
+            row.append(m.add(p3, wt(p3[0], s)))
+        rows.append(row)
+    s0, s1 = K[0][0], K[-1][0] + 0.012
+    U = lambda k: 0.03 + 0.94 * (K[k][0] - s0) / (s1 - s0)
+    upper = [2, 3, 4, 5, 6, 7, 8, 9, 0]; vv = [0.0, 0.10, 0.24, 0.38, 0.50, 0.62, 0.76, 0.90, 1.0]
+    for k in range(len(K) - 1):
+        m.strip([rows[k][i] for i in upper], [uvr('boot', U(k), v) for v in vv], [rows[k + 1][i] for i in upper], [uvr('boot', U(k + 1), v) for v in vv])
+        su = lambda kk: [uvr('sole', U(kk), v) for v in (0.0, 0.5, 1.0)]
+        m.strip(rows[k][:3], su(k), rows[k + 1][:3], su(k + 1))
+    for k, s, h, flip in ((0, K[0][0] - 0.0085, 0.0300, True), (len(K) - 1, K[-1][0] + 0.0120, 0.0200, False)):
+        c = m.add([o + ax * s + np.array([0, h, 0]) for b in BUILDS], wt(o + ax * s, s))
+        uc = uvr('boot', 0.0 if flip else 1.0, 0.5)
+        ring = [rows[k][i] for i in upper]
+        m.fan(ring, [uvr('boot', U(k), v) for v in vv], c, uc, wrap=False, flip=flip)
+        m.fan(rows[k][:3], [uvr('sole', U(k), v) for v in (0.0, 0.5, 1.0)], c, uvr('sole', 0.0 if flip else 1.0, 0.5), wrap=False, flip=flip)
+    return m
+
+
+def fix_winding(m):
+    """Turn a whole piece if it faces inwards (signed volume of its faces about its own middle)."""
+    P = np.array(m.pos)[:, 0]; c = P.mean(0); vol = 0.0
+    whole = Mesh(m.name); whole.pos = m.pos; whole.faces = m.faces + getattr(m, 'under', [])   # an open crown has no volume
+    for t in whole.tris():
+        a, b, d = (P[v[0]] - c for v in t); vol += float(np.dot(a, np.cross(b, d)))
+    if vol < 0:
+        m.faces = [f[::-1] for f in m.faces]
+    return m
+
+
+def body_parts():
+    """All body meshes by name. Left-only pieces are mirrored here."""
+    head = fix_winding(head_mesh()); ear = fix_winding(ear_mesh()); ear.mirror(); head.merge(ear)
+    out = {'head': head, 'shirt': shirt_mesh(), 'shorts': shorts_mesh()}
+    for fn, key in ((arm_mesh, 'arms'), (hand_mesh, 'hands'), (leg_mesh, 'legs'), (sock_mesh, 'socks'), (boot_mesh, 'boots'), (long_sleeve_mesh, 'gk_sleeves')):
+        m = fix_winding(fn()); m.mirror(); m.name = key; out[key] = m
+    g = fix_winding(hand_mesh('gk_gloves', 'glove', fat=0.0060, cuff=True)); g.mirror(); out['gk_gloves'] = g
+    return out
