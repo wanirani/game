@@ -158,15 +158,17 @@ const ST = newST(), ST2 = newST();
 
 // ── 기본 자세들 ──
 function poseIdle(P, K, t, npc) {
-  const br = Math.sin(t * 2.1), br2 = Math.sin(t * 0.37);
-  P.lean = 0.02 + br * 0.008; P.hd = 0.02 - br * 0.012 + (npc ? br2 * 0.06 : 0);
+  // 숨: 들이쉬면 가슴·어깨가 올라가고(세로 배율, 발은 그대로) 손은 조금 늦게 따라온다
+  const br = Math.sin(t * 2.1 + 0.3 * Math.sin(t * 2.1)), brL = Math.sin(t * 2.1 - 0.75), br2 = Math.sin(t * 0.37);
+  P.sq = 1 + 0.008 * br;
+  P.lean = 0.02 - br * 0.014; P.hd = 0.02 + br * 0.016 + (npc ? br2 * 0.06 : 0);
   P.f1x = 5; P.f1y = -2.8; P.f2x = -6.5; P.f2y = -2.8;
-  P.a1 = HP - 0.26 + br * 0.02; P.r1 = 0.88; P.a2 = HP + 0.22 - br * 0.02; P.r2 = 0.9;
+  P.a1 = HP - 0.26 - brL * 0.03; P.r1 = 0.88 - brL * 0.012; P.a2 = HP + 0.22 + brL * 0.03; P.r2 = 0.9 - brL * 0.012;
   // 몸무게는 가까운 다리에 (거의 곧게), 먼 다리는 뒤꿈치를 살짝 든 채 쉰다. 어깨는 엉덩이와 반대로 조금 돌아 있다
   P.f1x = 2.6; P.f2x = -5.4; P.t2 = 0.2; P.f2y = -4.1; P.px = 0.7; P.tw = 0.7;
-  if (K.fem) { P.f1x = 2; P.f2x = -4; P.a2 = HP + 0.12; }
-  if (K.B >= 1.25) { P.f1x = 5.6; P.f2x = -6.6; P.t2 = 0; P.f2y = -2.8; P.px = 0; P.a1 = HP - 0.34; P.a2 = HP + 0.32; }   // 거구: 두 발로 넓게 버텨 선다
-  GAIT.standOn(P, K, 1, 0.992 + br * 0.002);
+  if (K.fem) { P.f1x = 2; P.f2x = -4; P.a2 = HP + 0.12 + brL * 0.03; }
+  if (K.B >= 1.25) { P.f1x = 5.6; P.f2x = -6.6; P.t2 = 0; P.f2y = -2.8; P.px = 0; P.a1 = HP - 0.34 - brL * 0.03; P.a2 = HP + 0.32 + brL * 0.03; }   // 거구: 두 발로 넓게 버텨 선다
+  GAIT.standOn(P, K, 1, 0.99 + br * 0.003);
   if (!npc) { P.lean += 0.02; P.hd -= 0.02; }
 }
 // ── NPC 동작: talk(말하기)·gesture(손짓) — 마을·스토리 NPC (벡터·채색 퍼펫 공용). 대기 자세 위에 가중치 k 로 얹는다 ──
@@ -230,9 +232,9 @@ const FIDGETS = {
 };
 function idleLife(P, p, at, tt, K) {
   const ws = Math.sin(tt * 1.21), ws2 = Math.sin(tt * 0.53 + 1.3);
-  P.px += 0.9 * ws; P.lean += 0.012 * ws + 0.008 * ws2; P.hd += 0.025 * ws2;
-  if (ws > 0) { P.t2 += 0.16 * ws; P.f2x += 0.5 * ws; } else P.f1x -= 0.4 * ws;
-  GAIT.standOn(P, K, 1, 0.992 + 0.002 * Math.sin(tt * 2.1));   // 몸이 옆으로 옮겨 가도 딛은 다리는 편 채로
+  P.px += 1.1 * ws2 + 0.25 * ws; P.lean += 0.014 * ws2 + 0.006 * ws; P.hd += 0.025 * ws2;
+  if (ws2 > 0) { P.t2 += 0.16 * ws2; P.f2x += 0.5 * ws2; } else P.f1x -= 0.4 * ws2;
+  GAIT.standOn(P, K, 1, 0.99 + 0.003 * Math.sin(tt * 2.1));   // 몸이 옆으로 옮겨 가도 딛은 다리는 편 채로
   const ft = at - FIDGET.start;
   if (!(ft > 0)) return;
   const u = (ft % FIDGET.every) / FIDGET.dur;
@@ -249,7 +251,7 @@ function poseAir(P, vy) {
   P.py = -41; P.lean = lerp(0.16, 0.04, k); P.hd = lerp(-0.14, 0.16, k);
   P.f1x = lerp(9, 7, k); P.f1y = lerp(-19, -9, k); P.f2x = lerp(-4, -8, k); P.f2y = lerp(-4, -13, k);
   P.t1 = lerp(0.55, 0.35, k); P.t2 = lerp(0.95, 0.55, k);
-  P.a1 = lerp(0.25, -0.55, k); P.r1 = lerp(0.72, 0.9, k); P.a2 = lerp(2.35, 3.4, k); P.r2 = lerp(0.85, 0.92, k);
+  P.a1 = lerp(0.45, 0.5, k); P.r1 = lerp(0.72, 0.84, k); P.a2 = lerp(2.3, 2.62, k); P.r2 = lerp(0.8, 0.86, k);   // 팔은 옆으로 벌려 균형 (손이 어깨 위로 안 올라간다)
 }
 /** 공중 (MOTION-FEEL): 박차고 오름(점프 첫 0.12초: 다리를 펴 바닥을 밀고 팔을 위로) → 오름 → 정점 웅크림(|vy| 작을 때) → 낙하(다리를 펴 내리고 팔을 벌림) */
 function poseAirV(P, vy, anim, at) {
@@ -263,10 +265,20 @@ function poseAirV(P, vy, anim, at) {
   }
   // ② 정점 (|vy| < 230): 무릎을 가슴으로 당겨 웅크리고 팔을 벌려 균형 — 잠깐 떠 있는 느낌
   const ap = 1 - clamp(Math.abs(vy) / 230, 0, 1), e = ap * ap * (3 - 2 * ap);
-  if (e > 0.001) { P.f1y -= 7 * e; P.f2y -= 13 * e; P.f1x += 1.5 * e; P.f2x += 2 * e; P.t2 += 0.25 * e; P.lean += 0.1 * e; P.hd -= 0.06 * e; P.a1 += 0.35 * e; P.a2 -= 0.3 * e; P.r1 = Math.min(1, P.r1 + 0.06 * e); P.r2 = Math.min(1, P.r2 + 0.06 * e); }
-  // ③ 낙하 (vy > 220): 다리를 아래로 뻗어 바닥을 찾고, 팔은 위로 들려 휘청 (망토·머리카락은 사슬 관성으로 위로 날린다)
-  const fk = clamp((vy - 220) / 600, 0, 1);
-  if (fk > 0) { P.f1y += 6 * fk; P.f2y += 7 * fk; P.f1x -= 1.5 * fk; P.a1 -= 0.25 * fk; P.a2 += 0.4 * fk; P.r2 = Math.min(1, P.r2 + 0.05 * fk); P.hd -= 0.1 * fk; P.lean -= 0.04 * fk; }
+  if (e > 0.001) { P.f1y -= 7 * e; P.f2y -= 13 * e; P.f1x += 1.5 * e; P.f2x += 2 * e; P.t2 += 0.25 * e; P.lean += 0.1 * e; P.hd -= 0.06 * e; P.a1 += 0.2 * e; P.a2 -= 0.2 * e; P.r1 = Math.min(1, P.r1 + 0.06 * e); P.r2 = Math.min(1, P.r2 + 0.06 * e); }
+  // ③ 낙하 (vy > 200): 앞다리를 거의 펴 바닥을 찾고 뒷다리가 따라 내려온다. 팔은 옆으로 벌린 채 어깨 높이 아래 (망토·머리카락은 사슬 관성으로 위로 날린다)
+  const fk = clamp((vy - 200) / 420, 0, 1), fe = fk * fk * (3 - 2 * fk);
+  if (fe > 0) {
+    P.f1x = lerp(P.f1x, 6, fe); P.f1y = lerp(P.f1y, -3, fe); P.f2x = lerp(P.f2x, -6.5, fe); P.f2y = lerp(P.f2y, -5.2, fe); P.t1 = lerp(P.t1, 0.18, fe); P.t2 = lerp(P.t2, 0.42, fe);
+    P.a1 -= 0.22 * fe; P.a2 += 0.2 * fe; P.hd -= 0.06 * fe; P.lean += 0.03 * fe;
+  }
+}
+/** 자세가 읽는 세로 속도: 점프를 일찍 놓아 속도가 한 프레임에 잘려도 자세는 몇 프레임에 걸쳐 따라간다 */
+function airVy(rig, vy, anim, at, dt) {
+  if (!rig) return vy;
+  if (rig.avy === undefined || at <= dt * 1.01 || (rig.prevAnim !== 'jump' && rig.prevAnim !== 'fall')) rig.avy = vy;
+  else rig.avy += (vy - rig.avy) * (1 - Math.exp(-dt * 16));
+  return rig.avy;
 }
 function airLegs(P) { P.py = -41; P.f1x = 8; P.f1y = -14; P.f2x = -6; P.f2y = -8; P.t1 = 0.45; P.t2 = 0.7; }
 function poseCrouch(P) {
@@ -276,8 +288,8 @@ function poseCrouch(P) {
 function poseDash(P, type, at) {
   if (type === 'roll') {
     const u = clamp(at / 0.2, 0, 1);
-    P.rot = TAU * ease.inOutQuad(u); P.pvy = -26; P.py = -34; P.lean = 0.5; P.hd = 0.4;
-    P.f1x = 9; P.f1y = -18; P.f2x = 3; P.f2y = -12; P.t1 = 0.8; P.t2 = 0.8;
+    P.rot = TAU * ease.inOutQuad(u); P.pvy = -37; P.py = -31; P.lean = 0.95; P.hd = 0.75;   // 턱을 당겨 둥글게 만다 (거꾸로 섰을 때도 머리가 바닥 위)
+    P.f1x = 11; P.f1y = -17; P.f2x = 5; P.f2y = -12; P.t1 = 0.8; P.t2 = 0.8;
     P.a1 = 0.9; P.r1 = 0.55; P.a2 = 1.1; P.r2 = 0.55;
     return;
   }
@@ -767,6 +779,29 @@ function applyT1(c, P) {
 
 // ───────────────────────── 체인(천·머리카락) ─────────────────────────
 const CBUF = {};
+const CHAIN_SHAPE = new WeakMap();   // look → { 사슬 이름: {a 모양, t 시각} } — rig 가 없는 잔상이 같은 모양으로 그린다
+/** 급정지 뒤 한 줄(몸 뒤 한계선)에 포개져 짧아진 사슬을 아래로 펴 제 길이로 돌린다 (한 프레임에 조금씩, 속도는 만들지 않는다) */
+function unfoldChain(pts, n, seg, gy) {
+  let cx = 0, cy = 0, ux = 0, uy = 1;   // (ux, uy) 앞 마디 방향
+  for (let i = 1; i < n; i++) {
+    const a = pts[i - 1], q = pts[i];
+    q.x += cx; q.px += cx; q.y += cy; q.py += cy;
+    let dx = q.x - a.x, dy = q.y - a.y; const d = Math.hypot(dx, dy);
+    if (d < seg * 0.86) {
+      dx = clamp(dx, -seg, seg); const ny = Math.min(gy - a.y, Math.sqrt(Math.max(0, seg * seg - dx * dx)));
+      const m = (ny - dy) * 0.4; q.y += m; q.py += m; cy += m;
+    }
+    if (q.y > gy) { q.y = gy; if (q.py > gy) q.py = gy; }
+    // 앞 마디에서 되접힌 마디(60° 넘게 꺾임)는 조금씩 편다
+    dx = q.x - a.x; dy = q.y - a.y; let m = Math.hypot(dx, dy) || 1, vx = dx / m, vy = dy / m;
+    if (i > 1 && vx * ux + vy * uy < 0.5) {
+      let tx = ux + vx * 0.7, ty = uy + vy * 0.7 + 0.5; const l = Math.hypot(tx, ty) || 1; tx = a.x + tx / l * seg; ty = Math.min(gy, a.y + ty / l * seg);
+      const mx = (tx - q.x) * 0.45, my = (ty - q.y) * 0.45; q.x += mx; q.px += mx; q.y += my; q.py += my; cx += mx; cy += my;
+      dx = q.x - a.x; dy = q.y - a.y; m = Math.hypot(dx, dy) || 1; vx = dx / m; vy = dy / m;
+    }
+    ux = vx; uy = vy;
+  }
+}
 function cbuf(key, n) { let b = CBUF[key]; if (!b || b.length < n * 2) b = CBUF[key] = new Float32Array(Math.max(n * 2, 32)); return b; }
 /**
  * 베를레 체인 → T0 로컬 점 배열. rig 없으면(잔상) 속도 기반 정지 근사.
@@ -791,7 +826,7 @@ function chain(key, E, ax, ay, n, seg, cfg, lim) {
       const L = lim !== undefined && !P.rot && P.sx > 0.95 ? p.cx + fac * hs * lim : null;
       for (let k = 0; k < 36; k++) {
         ch.update(1 / 60, wx, wy, pf, 0, gy);
-        if (L !== null) for (let i = 1; i < n; i++) { const q = ch.pts[i]; if ((q.x - L) * fac > 0) q.x = L; }
+        if (L !== null) for (let i = 1; i < n; i++) { const q = ch.pts[i], X = L - fac * hs * (cfg.back ?? 0) * Math.min(i, 6); if ((q.x - X) * fac > 0) q.x = X; }
       }
       for (const q of ch.pts) { q.px = q.x; q.py = q.y; }
     } else if (ch.fac !== undefined && ch.fac !== fac) {
@@ -820,11 +855,12 @@ function chain(key, E, ax, ay, n, seg, cfg, lim) {
     ch.steps = stp;
     if (dt > 0) {
       const flut = cfg.flut ? Math.sin(G.t * 11 + n) * cfg.flut * (0.18 + Math.min(1, Math.abs(vx) / 260)) : 0;
-      ch.update(dt, wx, wy, -fac * (cfg.push ?? 0), flut, p.onGround !== false ? p.bottom - 0.6 * hs : null);
+      ch.update(dt, wx, wy, -fac * (cfg.push ?? 0) * (cfg.still === undefined ? 1 : lerp(cfg.still, 1, Math.min(1, Math.hypot(vx, p.onGround === false ? vy * 0.5 : 0) / 170))), flut, p.onGround !== false ? p.bottom - 0.6 * hs : null);
       if (lim !== undefined && !P.rot && P.sx > 0.95) {
         const L = p.cx + fac * hs * lim;
         // 몸을 뚫고 앞으로 나간 점은 한계선으로 — 이전 위치도 선 너머면 선 위로 (한계선에서 되튀는 속도가 생기지 않게)
-        for (let i = 1; i < n; i++) { const q = ch.pts[i]; if ((q.x - L) * fac > 0) { q.x = L; if ((q.px - L) * fac > 0) q.px = L; } }
+        // cfg.back: 아래로 갈수록 등·엉덩이 두께만큼 더 뒤에 걸린다 (몸 뒤에 숨어 사라지지 않게)
+        for (let i = 1; i < n; i++) { const q = ch.pts[i], X = L - fac * hs * (cfg.back ?? 0) * Math.min(i, 6); if ((q.x - X) * fac > 0) { q.x = X; if ((q.px - X) * fac > 0) q.px = X; } }
       }
       if (cfg.flut) {
         const A = cfg.flut * 14 * (0.14 + Math.min(1.2, Math.abs(vx) / 260)) * dt * dt;
@@ -837,9 +873,20 @@ function chain(key, E, ax, ay, n, seg, cfg, lim) {
         const top = wy - cfg.up * hs;
         for (let i = 1; i < n; i++) { const q = ch.pts[i]; if (q.y < top) { q.y = top; if (q.py < top) q.py = top; q.px = q.x - (q.x - q.px) * 0.5; } }
       }
+      unfoldChain(ch.pts, n, ch.seg, p.onGround !== false ? p.bottom - 0.6 * hs : 1e9);
     }
     for (let i = 0; i < n; i++) { const q = ch.pts[i]; out[i * 2] = (q.x - p.cx) * fac / hs; out[i * 2 + 1] = (q.y - p.bottom) / hs; }
+    if (G.main && p.look) {   // 대시 잔상이 베낄 지금 모양 (앵커 기준)
+      let m = CHAIN_SHAPE.get(p.look); if (!m) CHAIN_SHAPE.set(p.look, m = {});
+      const q = m[key] && m[key].a.length === n * 2 ? m[key] : (m[key] = { a: new Float32Array(n * 2), t: 0 });
+      for (let i = 0; i < n; i++) { q.a[i * 2] = out[i * 2] - out[0]; q.a[i * 2 + 1] = out[i * 2 + 1] - out[1]; } q.t = G.t;
+    }
   } else {
+    const q = Math.abs(vx) > 60 && p.look ? CHAIN_SHAPE.get(p.look)?.[key] : null;
+    if (q && q.a.length === n * 2 && Math.abs(G.t - q.t) < 0.4) {
+      for (let i = 0; i < n; i++) { out[i * 2] = ax + q.a[i * 2]; out[i * 2 + 1] = ay + q.a[i * 2 + 1]; }
+      return out;
+    }
     const a0 = clamp(vx * 0.0028, -0.5, 1.3) + (cfg.rest ?? 0.2) + clamp(vy * 0.0013, -0.3, 1.0);
     let x = ax, y = ay;
     out[0] = x; out[1] = y;
@@ -1593,11 +1640,11 @@ const CC_HAIR2 = { g: 1200, d: 0.88, push: 240, rest: 0.5, curl: 0.12, flut: 120
 const CC_VEIL = { g: 1400, d: 0.9, push: 150, rest: 0.3, curl: 0.06, flut: 60 };
 const CC_VHAIR = { g: 1400, d: 0.9, push: 150, rest: 0.22, curl: 0.05 };
 const CC_SCARF = { g: 1100, d: 0.9, push: 250, rest: 0.5, curl: 0.03, flut: 150 };
-const CC_SCARF_L = { g: 950, d: 0.9, push: 400, rest: 0.9, curl: 0.03, flut: 200 };
+const CC_SCARF_L = { g: 1100, d: 0.9, push: 400, rest: 0.9, curl: 0.03, flut: 200, still: 0.25, up: 4, back: 1.05 };   // still: 서 있을 때 뒤로 미는 힘의 비율 (곧게 늘어진다)
 // up: 망토 점이 앵커(어깨) 위로 올라갈 수 있는 한계(로컬 단위) — chain() 참고
 const CC_CAPE = { g: 1500, d: 0.93, push: 90, rest: 0.12, curl: 0.04, flut: 110, up: 3 };
-const CC_BAND = { g: 900, d: 0.9, push: 360, rest: 0.95, curl: 0.12, flut: 240 };
-const CC_BAND2 = { g: 900, d: 0.9, push: 360, rest: 1.4, curl: 0.12, flut: 240 };
+const CC_BAND = { g: 1000, d: 0.88, push: 360, rest: 0.95, curl: 0.12, flut: 200, still: 0.35, up: 0.8 };   // 매듭 위로 서지 않는다 (정수리 위 더듬이 방지)
+const CC_BAND2 = { g: 1000, d: 0.88, push: 360, rest: 1.2, curl: 0.12, flut: 200, still: 0.55, up: 1.2 };
 const HAIR_CFG = {
   ponytail: { n: 7, seg: 4.4, w0: 3.0, w1: 0.6, ax: -7.6, ay: -3.6, cfg: { g: 1150, d: 0.88, push: 260, rest: 0.75, curl: 0.1 } },
   long: { n: 6, seg: 4.6, w0: 4.2, w1: 2.4, ax: -4.6, ay: 1.5, cfg: { g: 1500, d: 0.9, push: 120, rest: 0.18, curl: 0.03 } },
@@ -2127,7 +2174,8 @@ export const heroHooks = { gait: null, gaitAnims: null, blend: null, feel: null,
 const WRS = new Set(['walk', 'run', 'sprint']);
 const STEPIN = new Set(['skid', 'run', 'sprint', 'walk', 'dash', 'land_heavy']);   // 여기서 서기로 돌아올 때는 발을 모으는 시간을 준다
 function gaitBlend(anim, prev) {
-  if (anim === 'skid' || anim === 'pivot' || anim === 'land_heavy') return 0.06;
+  if (anim === 'skid') return 0.085;
+  if (anim === 'pivot' || anim === 'land_heavy') return 0.06;
   if (WRS.has(anim) && WRS.has(prev)) return 0.12;
   return undefined;
 }
@@ -2412,7 +2460,7 @@ export function drawHero(ctx, p, world, opts = {}) {
         GAIT.runPose(P, K, p, ph, gc); holdFor(P, K, 'run');
         break;
       }
-      case 'jump': case 'fall': poseAirV(P, p.vy ?? 0, anim, at); holdFor(P, K, 'air'); break;
+      case 'jump': case 'fall': poseAirV(P, airVy(rig, p.vy ?? 0, anim, at, dt), anim, at); holdFor(P, K, 'air'); break;
       case 'flip': {
         poseAir(P, -200); holdFor(P, K, 'air');
         const u = clamp(at / 0.36, 0, 1), k = Math.sin(u * PI);
@@ -2421,7 +2469,11 @@ export function drawHero(ctx, p, world, opts = {}) {
         P.a1 = lerp(P.a1, 0.8, k); P.r1 = lerp(P.r1, 0.62, k); P.a2 = lerp(P.a2, 1.0, k); P.r2 = lerp(P.r2, 0.6, k); P.lean = lerp(P.lean, 0.4, k);
         break;
       }
-      case 'land': { poseIdle(P, K, tt, false); holdFor(P, K, 'idle'); const k = 1 - clamp(at / 0.14, 0, 1); P.py += 7 * k; P.sq = 1 - 0.07 * k; P.lean += 0.22 * k; P.f1x += 2 * k; P.f2x -= 2 * k; break; }
+      case 'land': { poseIdle(P, K, tt, false); holdFor(P, K, 'idle'); 
+        // 발이 먼저 닿고 몸은 3~4프레임에 걸쳐 가라앉았다가 일어선다 (남은 굽힘은 서기로 가는 블렌드가 편다)
+        const u = clamp(at / 0.14, 0, 1), k = u < 0.42 ? sstep(-0.12, 0.42, u) : 1 - 0.6 * sstep(0.42, 1, u);
+        P.py += 5 * k; P.lean += 0.15 * k; P.hd -= 0.06 * k; P.f1x += 2.4; P.f2x -= 1.6; P.a1 -= 0.12 * k; P.a2 += 0.16 * k; break;
+      }
       case 'crouch': poseCrouch(P); holdFor(P, K, 'crouch'); break;
       case 'dash': {
         const type = p.ch?.move?.dash || 'dash';
@@ -2472,19 +2524,19 @@ export function drawHero(ctx, p, world, opts = {}) {
       if (rig.last) copyPose(rig.from || (rig.from = newPose()), rig.last);
       const hb = heroHooks.blend ? heroHooks.blend(anim, rig.akey) : gaitBlend(anim, rig.akey);
       const prevKey = rig.akey; rig.akey = akey; rig.bt = 0;
-      rig.bd = hb ?? (mv ? 0.05 : anim === 'flip' || anim === 'hurt' ? 0.04 : anim === 'land' ? 0.05 : anim === 'idle' && STEPIN.has(prevKey) ? 0.16 : 0.1);
+      rig.bd = hb ?? (mv ? 0.05 : anim === 'flip' || anim === 'hurt' ? 0.04 : anim === 'land' ? 0.085 : anim === 'idle' && STEPIN.has(prevKey) ? 0.16 : 0.1);
     }
     rig.bt = (rig.bt || 0) + dt;
     if (rig.from && rig.bt < rig.bd) {
       const k = ease.outQuad(rig.bt / rig.bd), d1 = Math.abs(P.f1x - rig.from.f1x), d2 = Math.abs(P.f2x - rig.from.f2x);
       blendPose(P, rig.from, k);
       // 멈춰 설 때 벌린 발은 바닥을 끌지 않고 한 발 떼어 모은다
-      if (anim === 'idle' && p.onGround !== false) { const e = Math.sin(PI * k); if (d1 > 3) P.f1y -= Math.min(3.5, d1 * 0.32) * e; if (d2 > 3) P.f2y -= Math.min(3.5, d2 * 0.32) * e; }
+      if (anim === 'idle' && p.onGround !== false) { const e = Math.sin(PI * k); if (d1 > 3) P.f1y -= Math.min(1.7, d1 * 0.2) * e; if (d2 > 3) P.f2y -= Math.min(3.5, d2 * 0.32) * e; }
     }
     copyPose(rig.last || (rig.last = newPose()), P);
   }
   // 확장 훅: 찌그러짐·기울기 오버레이(WP1) → 탈것 자세·원점(C6)
-  const feel = heroHooks.feel ? heroHooks.feel(P, p, K) : (p.ride ? null : GAIT.applyFeelOverlay?.(P, p) || null);
+  const feel = heroHooks.feel ? heroHooks.feel(P, p, K) : (p.ride ? null : GAIT.applyFeelOverlay?.(P, p, rig, dt) || null);
   const ride = p.ride ? (heroHooks.rider || riderPose)(P, K, p, p.ride, hs) : null;
   if (rig && !G.lowq && !ride) leanFollow(P, rig, dt, anim);
   solve(P, K, SK);
@@ -2869,7 +2921,8 @@ function leanFollow(P, rig, dt, anim) {
   const s = rig.lnS || (rig.lnS = { x: P.lean, v: 0 });
   if (LEAN_SKIP.has(anim)) { s.x = P.lean; s.v = 0; return; }
   const h = clamp(dt, 0, 0.034);
-  if (h > 0) { s.v += (230 * (P.lean - s.x) - 17 * s.v) * h; s.x += s.v * h; }
+  const br = anim === 'skid' || anim === 'pivot' || anim === 'land' || anim === 'land_heavy';   // 버티는 동작은 늦지 않게, 넘치지 않게
+  if (h > 0) { s.v += ((br ? 700 : 230) * (P.lean - s.x) - (br ? 42 : 20) * s.v) * h; s.x += s.v * h; }
   if (!Number.isFinite(s.x) || Math.abs(s.x - P.lean) > 0.5) { s.x = P.lean; s.v = 0; }
   const d = s.x - P.lean;
   P.lean = s.x; P.hd -= d * 0.6;

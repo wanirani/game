@@ -478,7 +478,7 @@ rAF ─▶ input.pollFrame() (패드 읽기·진동 정리) ─▶ (세로 잠�
 
 ### 12.9 지형 · 인물 분리 · 가까운 구도 (LOOK, 2026-12)
 - `src/render/terrain_edge.js` `TerrainEdge` (tiles.js 가 청크를 구울 때만 부른다 — 프레임 비용 0): 테마 표 `SPEC` 이 갓(`cap`)·발판(`ledge`)·옆/아래 윤곽(`prof`)·늘어진 것(`hang`)을 정한다. 순서 = `body`(텍스처, 결 섞기 `GRID`) → `depthMap` + `shade`(뒤 그림자와 벽 안쪽 깊이를 작은 캔버스 하나로 모아 한 번에) → `edges`(깎임·빛/그늘·밑동·갓) → `spikes` → `ledges` → `bakeSeating`. 모양은 모두 세계 좌표 해시(`eh`) — 청크 이음매가 맞고 벽이 부서져도 옆 청크와 어긋나지 않는다. 밝은 윗선은 언제나 타일 윗선(딛는 선)에 있다. `mover(ctx, p, crumble)` 는 움직이는/무너지는 발판을 같은 모양으로 그린다.
-- `src/render/background.js`: `VEIL`(테마별 원경 누름, 화면 아래쪽 절반이 세다) · `haloAlpha`(몸 뒤 원경 밝기로 정하는 어둠 원) · `foeBacking`(적 뒤 어둠 원 + 발밑 그림자, 영웅 받침과 같은 때 한꺼번에).
+- `src/render/background.js`: `VEIL`(테마별 원경 누름, 화면 아래쪽 절반이 세다) · `haloAlpha`(몸 뒤 원경 밝기로 정하는 어둠 원; 어림에 테마별 `BACK_GAIN`, 원경 자리는 `placeFar`) · `foeBacking`(적 뒤 어둠 원 + 발밑 그림자, 영웅 받침과 같은 때 한꺼번에).
 - `src/core/camera.js` `nearK()`: 논리 높이 560 → 700 에서 기본 줌 ×1 → ×1.2 (폴드 펼침·태블릿의 스테이지만; 보스 경기장·마을·연출 구도·휴대폰은 그대로). `zoomTarget` 의 뜻은 그대로다. `CAM_FLAGS.near = false` 로 끈다 (QA).
 - 도구 `tools/qa/terrain_review.mjs`: 방마다 같은 자리 정지 그림 · `--contrast`(적 없이 영웅/뒤 밝기 비) · `--bake`(청크 굽는 ms) · `--root <예전 트리>` 로 전후 비교.
 

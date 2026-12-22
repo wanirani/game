@@ -891,8 +891,7 @@ function drawBandPup(c, E, K, s) {
     const n = 5, pts = H.chain(j ? 'band2' : 'band', E, ax, ay, n, j ? 2.7 : 3.2, j ? H.CC.BAND2 : H.CC.BAND, ax + 1);
     for (let i = 0; i < n; i++) WS[i] = lerp(0.95, 0.6, i / (n - 1));
     ribbonPath(c, pts, n, WS, false);
-    const bc = sh(K.band, -0.25 * j);
-    fillGrad(pts[0], pts[1] - 2, pts[0], pts[1] + 2, bc, 0.25);   // 띠 끝은 매 프레임 움직인다 → 단위 그라디언트 (G.tint 면 단색)
+    c.fillStyle = G.tint || sh(K.band, -0.12 - 0.2 * j); c.fill();   // 한 가지 붉은색: 매듭 높이의 그라디언트를 쓰면 매듭 위로 날린 끝이 분홍이 된다
     if (!G.tint) { c.strokeStyle = ra('#1a0508', 0.55); c.lineWidth = 0.35; c.stroke(); }
   }
 }

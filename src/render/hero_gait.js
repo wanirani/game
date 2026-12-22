@@ -15,7 +15,7 @@ const PI = Math.PI, HP = PI / 2, TAU = PI * 2;
 
 export const GAIT_ANIMS = { walk: 'walk', run_start: 'run', sprint: 'dash', skid: 'idle', pivot: 'idle', land_heavy: 'idle' };
 /** 전환 블렌드(초) — hero.js gaitBlend 와 같은 값 (feel §3.3.3) */
-export const GAIT_BLEND = { skid: 0.06, pivot: 0.06, land_heavy: 0.06, walkRunSprint: 0.12 };
+export const GAIT_BLEND = { skid: 0.085, pivot: 0.06, land_heavy: 0.06, walkRunSprint: 0.12 };
 
 const persOf = (p) => PERSONALITY[p?.ch?.id ?? p?.hero?.charId] ?? PERSONALITY._default;
 const phaseOf = (p, at) => (typeof p?.gaitPh === 'number' ? p.gaitPh : (p?.t ?? at ?? 0) * 12);
@@ -181,21 +181,27 @@ function runStartPose(P, K, p, pe, ph, at, c, dur = SKID.runStartT) {
   P.f1x = lerp(9, P.f1x, k); P.f1y = lerp(-6, P.f1y, k); P.t1 = lerp(0, P.t1, k);
   P.f2x = lerp(-13, P.f2x, k); P.f2y = lerp(-6, P.f2y, k); P.t2 = lerp(0.6, P.t2, k);
 }
-/** 미끄러짐: 앞발로 버티며 뒤로 젖힘, 팔은 앞으로 (뒤꿈치가 바닥을 긁는다) */
-function skidPose(P, pe, at, dur) {
-  const u = clamp(at / (dur || 0.2), 0, 1);
-  P.py = -37; P.lean = -0.22 * (pe.lean ?? 1); P.hd = 0.2;
-  P.f1x = 16; P.f1y = -2.8; P.f2x = -6; P.f2y = -2.8; P.t1 = -0.4; P.t2 = 0.15;
-  P.a1 = -0.2; P.r1 = 0.9; P.a2 = 0.3; P.r2 = 0.9;
-  P.sq = 0.96;
-  P.px = Math.sin(at * 95) * 0.45 * (1 - u);   // 바닥을 긁는 떨림
+/** 미끄러짐: 앞다리를 거의 편 채 뒤꿈치로 버틴다. 젖힘은 미끄러지는 동안 가장 크고, 끝날 때는 이미 앞으로 돌아온다 (앉지 않는다) */
+function skidPose(P, K, pe, at, dur, c) {
+  const u = clamp(at / (dur || 0.2), 0, 1), b = Math.sin(PI * Math.pow(u, 0.75)), r = c?.rig;
+  P.lean = 0.02 - 0.13 * b; P.hd = 0.02 + 0.1 * b; P.tw = 0.5;
+  P.f1x = lerp(12.5, 10, u); P.f2x = lerp(-9.5, -8, u); P.t1 = -0.26 * (1 - 0.6 * u); P.t2 = 0.3;
+  if (r) {   // 달리던 두 발 가운데 앞에 있던 발로 버틴다 (먼 발이 앞이면 다리가 엇갈리지 않게 바꿔 디딤)
+    if (r.akey !== 'skid' && r.akey !== 'pivot') r.skFar = !!r.last && r.last.f2x > r.last.f1x + 3;
+    if (r.skFar) { const x = P.f1x, t = P.t1; P.f1x = P.f2x; P.f2x = x; P.t1 = P.t2; P.t2 = t; P.tw = -0.5; }
+  }
+  const far = P.f2x > P.f1x, h = (t) => -(t > 0 ? FOOT.ball * Math.sin(t) + FOOT.h * Math.cos(t) : FOOT.h * Math.cos(t) - FOOT.heel * Math.sin(t));
+  P.f1y = h(P.t1); P.f2y = h(P.t2);
+  P.px = -1.2 * b + Math.sin(at * 95) * 0.35 * (1 - u);   // 바닥을 긁는 떨림
+  P.a1 = HP - 0.55 + 0.2 * b; P.r1 = 0.8; P.a2 = HP + 0.25 + 0.2 * b; P.r2 = 0.82;   // 팔은 낮게, 옆으로 벌려 균형
+  standOn(P, K, far ? 2 : 1, 0.988 - 0.006 * b);
 }
 /** 방향 전환: 앞 절반은 미끄러짐(옛 방향), 뒤 절반은 새 방향으로 박차고 나감 */
 function pivotPose(P, K, p, pe, ph, at, c) {
   const T = SKID.pivotT, h = T * 0.5;
   if (at < h) {
-    skidPose(P, pe, at, T);
-    P.lean = lerp(-0.15, -0.28, at / h); P.py = -38; P.f1x = 13;
+    skidPose(P, K, pe, at, T, c);
+    P.lean = lerp(-0.04, -0.14, at / h);
   } else {
     const k = clamp((at - h) / h, 0, 1);
     runStartPose(P, K, p, pe, ph, at - h, c, h);
@@ -218,18 +224,23 @@ export function gaitPose(P, K, anim, p, at, c) {
     case 'walk': walkPose(P, K, p, pe, ph, c); break;
     case 'sprint': sprintPose(P, K, p, pe, ph, c); break;
     case 'run_start': runStartPose(P, K, p, pe, ph, t, c); break;
-    case 'skid': skidPose(P, pe, t, p?.fm?.fxDur || SKID.runT); break;
+    case 'skid': skidPose(P, K, pe, t, p?.fm?.fxDur || SKID.runT, c); break;
     case 'pivot': pivotPose(P, K, p, pe, ph, t, c); break;
     case 'land_heavy': landHeavyPose(P, pe, t); break;
     default: break;
   }
-  if (K?.B >= 1.25 && (anim === 'skid' || anim === 'land_heavy')) { P.f1x += 1.5; P.f2x -= 1.5; }   // 큰 체격은 발을 더 벌린다
+  if (K?.B >= 1.25 && anim === 'land_heavy') { P.f1x += 1.5; P.f2x -= 1.5; }   // 큰 체격은 발을 더 벌린다
 }
 
-export function applyFeelOverlay(P, p) {
+export function applyFeelOverlay(P, p, rig, dt) {
   const f = p?.feel;
   if (!P || !f || p.ride) return;
-  if (typeof f.sq === 'number' && f.sq !== 1 && f.sq > 0) P.sq *= f.sq;
-  const lean = (f.accLean || 0) + (f.leanKick || 0) + (p.sprinting ? SPRINT.lean + (p.onGround ? 0 : SPRINT.airLean) : 0);
+  if (typeof f.sq === 'number' && f.sq > 0) {
+    let q = f.sq;
+    // 착지 충격값(0.84)은 한 프레임에 몸을 눌러 버린다 → 그림은 60Hz 한 프레임에 0.03 까지만 눌린다 (무거운 착지는 빠르게 깊이)
+    if (rig) { const s = rig.sqD ?? 1; if (q < s) q = Math.max(q, s - (p.anim === 'land_heavy' ? 4.8 : 1.8) * (dt || 0)); rig.sqD = q; }
+    if (q !== 1) P.sq *= q;
+  }
+  const lean = (f.accLean || 0) * (p.anim === 'skid' || p.anim === 'idle' ? 0.25 : 1) + (f.leanKick || 0) + (p.sprinting ? SPRINT.lean + (p.onGround ? 0 : SPRINT.airLean) : 0);
   if (lean) P.lean += lean;
 }

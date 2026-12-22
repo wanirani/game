@@ -79,7 +79,7 @@ for (const j of jobs) {
         w.hudHidden = true;
         for (const [sx0, sy0] of spots) {
           p.x = sx0 * S + 24 - p.w / 2; p.y = (sy0 + 1) * S - p.h; p.vx = p.vy = 0; w.camera.follow(p, 1 / 60, true);
-          for (let q = 0; q < 70; q++) { pop(); for (const e of w.entities) if (e !== p && (e.isEnemy || /enemy|projectile|npc|hitbox/.test(e.kind))) e.dead = true; p.hp = p.maxHp; p.buffs.invincible = 9999; window.__qaStep(1, q % 4 === 3); }
+          for (let q = 0; q < 70; q++) { pop(); for (const e of w.entities) if (e !== p && (e.isEnemy || /enemy|projectile|npc|hitbox/.test(e.kind))) e.dead = true; p.hp = p.stats.hp; p.buffs.invincible = 9999; window.__qaStep(1, q % 4 === 3); }
           p.buffs.invincible = 0; p.iframes = 0; w.banner = null; w.overlays.length = 0;
           const cam = w.camera, z = cam.zoom, fx = cv.width / g.viewW, fy = cv.height / g.viewH;
           const x0 = Math.max(0, Math.floor((p.x - 50 - cam.x) * z * fx)), y0 = Math.max(0, Math.floor((p.y - 40 - cam.y) * z * fy)), cw = Math.ceil((p.w + 100) * z * fx), ch = Math.ceil((p.h + 37) * z * fy);
@@ -108,7 +108,7 @@ for (const j of jobs) {
       }
       for (let k = 0; k < 10; k++) { pop(); window.__qaStep(3, false); }
       const clear = () => { if (!ents) for (const e of w.entities) if (e.isEnemy || e.kind === 'enemy' || e.kind === 'projectile' || e.kind === 'npc') e.dead = true; };
-      const put = () => { p.x = bx * S + 24 - p.w / 2; p.y = (by + 1) * S - p.h; p.vx = 0; p.vy = 0; p.hp = p.maxHp; };
+      const put = () => { p.x = bx * S + 24 - p.w / 2; p.y = (by + 1) * S - p.h; p.vx = 0; p.vy = 0; p.hp = p.stats.hp; };
       p.buffs.invincible = 9999; put(); clear();
       w.camera.follow(p, 1 / 60, true);
       for (let k = 0; k < 40; k++) { pop(); clear(); window.__qaStep(1, false); }
