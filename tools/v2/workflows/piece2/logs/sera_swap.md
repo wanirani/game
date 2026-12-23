@@ -8,3 +8,4 @@
 16:13 S1: near-white cloth has its own two numbers a body (charr.js uWh, cast.js CLOTH): folds + blue + warm side; grey tint of hers no longer used
 16:15 STEP 5: can:playAs is TRUE in the live tree for the chapel (storyhost.js PLAY_SERA). AUDIT: she is playable. Addresses: v2play=0 = the cut version, v2play=chapel = the chapel alone, v2play=1 = chapel and bind
 16:17 S3 title: phone2 first page 54-56 css px a row (was 41), settings 56 in two columns (was 33-36); the Fold unchanged
+16:19 S3 map: names step aside for each other (mapview.js); screens_check p2 on phone2 so far all ok. S4, S5 written (stagecam.js aside, a quarter turn), not looked at yet. Step 6 (bind) written behind can:playAs.bride, off

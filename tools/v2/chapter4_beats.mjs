@@ -9,9 +9,9 @@ import { Walk, routes, strays } from './story_walk2.mjs';
 import { makeStory, createStory } from '../../src/v2/data/index.js';
 
 const A = argsOf(process.argv.slice(2)); if (!A.out || A.out === true) { console.error('usage: node tools/v2/chapter4_beats.mjs --out <dir> [--from <row>] [--to <row>] [--stray all|<name>] [--wood 1] [--cut 1]'); process.exit(2); }
-// who is played in the chapel and in the bind: --sera 1 = Sera, --cut 1 = the hunter only, neither = what the tree says (storyhost.js PLAY_SERA)
-const SERA = A.sera ? true : A.cut ? false : /PLAY_SERA = true/.test(fs.readFileSync('src/v2/game/storyhost.js', 'utf8')), EXTRA = '&v2play=' + (SERA ? 1 : 0);
-const OUT = String(A.out), can = SERA ? { playAs: true } : {}; fs.mkdirSync(OUT + '/saves', { recursive: true });
+// who is played in the chapel and in the bind: --sera 1 = Sera, --cut 1 = the hunter only, neither = what the tree says (storyhost.js PLAY_SERA, PLAY_BRIDE)
+const HOST = fs.readFileSync('src/v2/game/storyhost.js', 'utf8'), SERA = A.sera ? true : A.cut ? false : /PLAY_SERA = true/.test(HOST), BIND = A.sera ? true : A.cut ? false : /PLAY_BRIDE = true/.test(HOST), EXTRA = A.sera ? '&v2play=1' : A.cut ? '&v2play=0' : '';
+const OUT = String(A.out), can = SERA ? { playAs: true, bind: BIND } : {}; fs.mkdirSync(OUT + '/saves', { recursive: true });
 const START = String(A.save && A.save !== true ? A.save : 'tools/v2/fixtures/saves_p2/b_dismissed.json'), T0 = Date.now(), MAX = Number(A['max-seconds'] ?? 0);
 const STORY = makeStory(2), ROWS = STORY.EVENTS.filter((e) => e.id.startsWith('ev4_')), NAME = new Map(ROWS.map((e, i) => [e.id, i + 1])), saveOf = (f) => { const o = JSON.parse(fs.readFileSync(f, 'utf8')); return o.save ?? o; };
 /** what the same steps reach in Node: the rows we may ask of the page */
@@ -49,7 +49,7 @@ async function walk(title, R, tag) {
   for (const e of ROWS) { const r = got.get(e.id); T.push(`| ${NAME.get(e.id)} | ${e.id} | ${r ? 'yes' : upto.has(e.id) ? 'MISSING' : '-'} | ${r ? r.sec : ''} | ${r ? [...(r.set ?? []), ...(r.cleared ?? []).map((q) => '-' + q)].join(' ') : ''} | ${r?.obj ?? ''} | ${r?.act ?? ''} | ${r ? (r.how === 'hand' ? 'by hand' : 'real') : ''} |`); }
   T.push('', `rows run ${[...got.keys()].filter((q) => NAME.has(q)).length} of ${ROWS.length} · asked for by the route ${[...upto].filter((q) => NAME.has(q)).length} · missing ${miss.length}${miss.length ? ' (' + miss.join(' ') + ')' : ''} · failed actions ${fails.length} · by hand ${G.hands.length} · page errors ${G.errors.length}`, ...fails.map((f) => '- FAIL ' + f), ...[...new Set(G.errors.map((e) => `${e.act}: ${e.text}`))].slice(0, 20).map((e) => '- ERR ' + e), ...hands.map((h) => '- the world owes: ' + h));
   fs.writeFileSync(`${OUT}/${tag || 'beats'}.md`, T.join('\n') + '\n'); fs.writeFileSync(`${OUT}/${tag || 'beats'}.log`, log.join('\n') + '\n');
-  fs.writeFileSync(`${OUT}/${tag || 'beats'}.json`, JSON.stringify({ title, sera: SERA, rows: [...got.keys()].filter((q) => NAME.has(q)), miss, fails, errors: G.errors.length, stopped: err }));   // chapter4_rows.mjs reads it
+  fs.writeFileSync(`${OUT}/${tag || 'beats'}.json`, JSON.stringify({ title, sera: SERA, bind: BIND, rows: [...got.keys()].filter((q) => NAME.has(q)), miss, fails, errors: G.errors.length, stopped: err }));   // chapter4_rows.mjs reads it
   console.log(T.slice(T.indexOf('', 3) + 1).join('\n')); return miss.length + fails.length + G.errors.length + (err ? 1 : 0);
 }
 let bad = 0;

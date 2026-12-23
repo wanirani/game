@@ -74,9 +74,9 @@ export class NightFx {
     else if (name === 'bossClamp' && e) { if (F) { q.billboard(K.RING, e.x, y + 80, e.z - 12, 84, 0.5, ROSE, 1.15, 0.6, 0.02); F.emit(PETALS, e.x, y + 60, e.z, 0, 1, 0, 0.5, y); } this._s('bride.clamp', e); }
     else if (name === 'tie' && e) { T[4] = 1; if (F) { const h = this.sc.sim.hero; F.emit(SPARK, (h.x + e.x) / 2, y + 70, (h.z + e.z) / 2 - 6, 0, 1, 0, 3, y); fx.light((h.x + e.x) / 2, y + 80, (h.z + e.z) / 2, 320, LIGHT_A, 1.5, 0.4, 0, 0); } this._s('bride.tie', e); }
     else if (name === 'pull' && b === 'in' && a === e) { T[4] = 0; if (F) F.emit(PETALS, e.x, y, e.z, 0, 1, 0, 0.8, y); this._s('bride.pull', e); }
-    else if (name === 'bossBind') { const h = this.sc.sim.hero; T[3] = 1; if (F) F.emit(THORNS, h.x, h.y, h.z, 0, 1, 0, 2, h.y); this._s('bride.bind', h); }
-    else if (name === 'bindBurn') { const h = this.sc.sim.hero; if (F) { F.emit(SMOULDER, h.x, h.y, h.z, 0, 1, 0, 2, h.y); fx.light(h.x, h.y + 60, h.z - 30, 340, LIGHT_A, 1.6, 0.6, 0, 0); } this._s('bride.burn', h); }
-    else if (name === 'bossUnbind') { const h = this.sc.sim.hero; if (F) { F.emit(THORNS, h.x, h.y + 40, h.z, 0, 1, 0, 3, h.y); F.emit(PETALS, h.x, h.y + 30, h.z, 0, 1, 0, 1, h.y); } this._s('bride.free', h); }
+    else if (name === 'bossBind') { const h = this._held(); T[3] = 1; if (F) F.emit(THORNS, h.x, h.y, h.z, 0, 1, 0, 2, h.y); this._s('bride.bind', h); }
+    else if (name === 'bindBurn') { const h = this._held(); if (F) { F.emit(SMOULDER, h.x, h.y, h.z, 0, 1, 0, 2, h.y); fx.light(h.x, h.y + 60, h.z - 30, 340, LIGHT_A, 1.6, 0.6, 0, 0); } this._s('bride.burn', h); }
+    else if (name === 'bossUnbind') { const h = this._held(); if (F) { F.emit(THORNS, h.x, h.y + 40, h.z, 0, 1, 0, 3, h.y); F.emit(PETALS, h.x, h.y + 30, h.z, 0, 1, 0, 1, h.y); } this._s('bride.free', h); }
     else if (name === 'bossDown' && e) { if (F) { F.emit(PETALS, e.x, y + 30, e.z, 0, 1, 0, 2.4, y); F.emit(YEARS, e.x, y, e.z, 0, 1, 0, 4, y); } }
   }
   _mark(m, ph, F, q) {
@@ -202,6 +202,8 @@ export class NightFx {
     for (let i = 1; i < SHAPE.length; i++) { const u = SHAPE[i][0], c = bend * Math.pow(Math.max(0, u - 0.4), 1.4), w = SHAPE[i][1] * (1 + 0.25 * s * (u > 0.6 && u < 0.8 ? 1 : 0)) * 1.5, x = e.x + dx * len * u - dz * c, z = e.z + dz * len * u + dx * c; this._floor(b, g, px, ey + 0.3, pz, pw, x, ey + 0.3, z, w, N.shade, al, 1, 6); px = x; pz = z; pw = w; }
   }
   /** in the air: her whip, the thorns round him, the beams, a stand's lamp */
+  /** whom her thorns hold: the hunter, also while Sera is the one who is played (PIECE 2, the bind) */
+  _held() { const S = this.sc.sim, A = S.duo.away; return A.on ? A : S.hero; }
   glows(b, tx, tz) {
     if (!this.on) return; const sc = this.sc, g = sc.spr.glow, T = this.T, N = NIGHT, L = sc.sim.lits, R = sc.camR, U = sc.camU, t = sc.sim.time;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const f = 0.94 + 0.06 * Math.sin(t * 9 + j); for (let n = 0; n < 2; n++) { const r = (n ? 74 : 20) * (0.7 + 0.3 * o.k) * f, x = o.x + 22, y = o.y + 106, z = o.z - 8; for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -r : r, v = i < 2 ? -r : r; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = (n ? 0.3 : 0.9) * o.k; C[4] = 0.7; b.quadC(P, g, C, 0, 0, 12); }
@@ -211,7 +213,7 @@ export class NightFx {
       }
     }
     if (this.beams.length > 0 && !this._far(T[6], T[8], tx, tz)) for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]]; this._strip(b, g, q.x, (q._gy ?? 0) + 98, q.z - 14, 40, T[6], T[7] + 4, T[8], 17, N.beamAir, this.hush * k * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 1.6 * T[9]), 0, 6); }
-    const h = sc.sim.hero; if (T[3] > 0.02) for (let c = 0; c < 3; c++) {   // three hoops of thorn, drawn tight; they open as they burn
+    const h = this._held(); if (T[3] > 0.02) for (let c = 0; c < 3; c++) {   // three hoops of thorn, drawn tight; they open as they burn
       const n = 12, k = T[3], y = h.y + 26 + c * 24, r = (26 - c * 3) * (1 + 0.5 * (1 - k)); let px = 0, py = 0, pz = 0; for (let i = 0; i <= n; i++) { const an = i / n * 6.2832 + c * 1.1, x = h.x + Math.cos(an) * r, z = h.z + Math.sin(an) * r * 0.8 - 2, yy = y + 6 * Math.sin(an * 2 + c); if (i > 0) { this._strip(b, g, px, py, pz, 5, x, yy, z, 5, N.whip, k, 1, 9); this._strip(b, g, px, py, pz, 2, x, yy, z, 2, N.whipEdge, k * 0.45, 0, 10); this._strip(b, g, x, yy, z, 2.2, x + Math.cos(an + 0.5) * 9, yy + 5, z + Math.sin(an + 0.5) * 9, 0.3, N.thorn, k, 1, 10); } px = x; py = yy; pz = z; }
     }
     const e = this.b; if (e === null || T[0] < 0.03 || !this.fresh || this._far(e.x, e.z, tx, tz)) return;

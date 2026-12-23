@@ -1,7 +1,9 @@
 {
- "what": "every row of chapter 2, in the order of the data; sera = only while she is played",
+ "what": "every row of chapter 2, in the order of the data; sera, bind = only while she is played in the chapel, in the bind",
  "sera": [
-  "ev4_chapel_door_clear",
+  "ev4_chapel_door_clear"
+ ],
+ "bind": [
   "ev4_bride_bind",
   "ev4_bride_unbind",
   "ev4_no_bell"

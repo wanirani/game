@@ -9,9 +9,9 @@ import { openGame, argsOf } from './chapter4_page.mjs';
 import { makeStory } from '../../src/v2/data/index.js';
 
 const A = argsOf(process.argv.slice(2)), LIST = 'tools/v2/fixtures/chapter4_rows.json', FIX = 'tools/v2/fixtures/saves_p2/', DATA = makeStory(2).EVENTS.map((e) => e.id).filter((i) => i.startsWith('ev4_'));
-/** rows that only run while Sera is played (sheet C6): asked for when a walk says it played her */
-const SERA = ['ev4_chapel_door_clear', 'ev4_bride_bind', 'ev4_bride_unbind', 'ev4_no_bell'];
-if (A.write) { fs.writeFileSync(LIST, JSON.stringify({ what: 'every row of chapter 2, in the order of the data; sera = only while she is played', sera: SERA, rows: DATA }, null, 1) + '\n'); console.log(`wrote ${DATA.length} rows`); process.exit(0); }
+/** rows that only run while Sera is played in the chapel, in the bind (sheet C6): asked for when a walk says it played her there */
+const SERA = ['ev4_chapel_door_clear'], BIND = ['ev4_bride_bind', 'ev4_bride_unbind', 'ev4_no_bell'];
+if (A.write) { fs.writeFileSync(LIST, JSON.stringify({ what: 'every row of chapter 2, in the order of the data; sera, bind = only while she is played in the chapel, in the bind', sera: SERA, bind: BIND, rows: DATA }, null, 1) + '\n'); console.log(`wrote ${DATA.length} rows`); process.exit(0); }
 if (A.loose) {
   const dir = String(A.loose), got = new Set(), fails = []; fs.mkdirSync(dir, { recursive: true });
   const G = await openGame({ res: A.res, device: A.device }), sv = (n) => JSON.stringify(JSON.parse(fs.readFileSync(`${FIX}${n}.json`, 'utf8')).save), take = async () => { for (const r of await G.ev(() => window.__c4.rows.filter((x) => x.t1 !== null).map((x) => x.id))) if (r.startsWith('ev4_')) got.add(r); };
@@ -25,10 +25,10 @@ if (A.loose) {
   for (const e of G.errors.slice(0, 5)) console.log('ERR ' + e.act + ': ' + e.text); console.log(fails.length + G.errors.length ? 'FAIL' : 'ALL OK'); process.exit(fails.length + G.errors.length ? 1 : 0);
 }
 if (!A.check) { console.error('usage: node tools/v2/chapter4_rows.mjs --loose <dir> | --check <dir> [--need beats,wood,loose] | --write'); process.exit(2); }
-const L = JSON.parse(fs.readFileSync(LIST, 'utf8')), bad = [], ran = new Set(), files = []; let sera = false;
+const L = JSON.parse(fs.readFileSync(LIST, 'utf8')), bad = [], ran = new Set(), files = []; let sera = false, bind = false;
 const find = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) { if (e.name !== 'saves') find(f); } else if (/^(beats|wood|loose|stray\d+)\.json$/.test(e.name)) files.push(f); } }; find(String(A.check));
-for (const f of files) { const w = JSON.parse(fs.readFileSync(f, 'utf8')); sera ||= w.sera === true; for (const r of w.rows) ran.add(r); if (w.miss.length || w.fails.length || w.errors || w.stopped) bad.push(`${w.title}: missing ${w.miss.join(' ') || 0}, failed ${w.fails.length} (${w.fails[0] ?? '-'}), page errors ${w.errors}${w.stopped ? ', STOPPED' : ''}`); }
+for (const f of files) { const w = JSON.parse(fs.readFileSync(f, 'utf8')); sera ||= w.sera === true; bind ||= w.bind === true; for (const r of w.rows) ran.add(r); if (w.miss.length || w.fails.length || w.errors || w.stopped) bad.push(`${w.title}: missing ${w.miss.join(' ') || 0}, failed ${w.fails.length} (${w.fails[0] ?? '-'}), page errors ${w.errors}${w.stopped ? ', STOPPED' : ''}`); }
 for (const n of String(A.need && A.need !== true ? A.need : '').split(',').filter(Boolean)) if (!files.some((f) => path.basename(f) === n + '.json')) bad.push(`the walk "${n}" left no file`);
-const gone = L.rows.filter((r) => !DATA.includes(r)), extra = DATA.filter((r) => !L.rows.includes(r)), ask = L.rows.filter((r) => sera || !L.sera.includes(r)), miss = ask.filter((r) => !ran.has(r));
+const gone = L.rows.filter((r) => !DATA.includes(r)), extra = DATA.filter((r) => !L.rows.includes(r)), ask = L.rows.filter((r) => (sera || !L.sera.includes(r)) && (bind || !L.bind.includes(r))), miss = ask.filter((r) => !ran.has(r));
 if (gone.length) bad.push('rows of the list the data has no more: ' + gone.join(' ')); if (extra.length) bad.push('rows of the data the list does not know (--write, if on purpose): ' + extra.join(' ')); if (miss.length) bad.push('ROWS NOT RUN IN THE PAGE: ' + miss.join(' '));
-for (const b of bad) console.log('FAIL ' + b); console.log(`${bad.length ? 'FAIL' : 'ALL OK'} · ${ask.length - miss.length} of ${ask.length} rows run in the page by ${files.length} walks (${sera ? 'Sera played' : 'the hunter only'}${sera ? '' : `, so ${L.sera.length} rows are not asked for`})`); process.exit(bad.length ? 1 : 0);
+for (const b of bad) console.log('FAIL ' + b); console.log(`${bad.length ? 'FAIL' : 'ALL OK'} · ${ask.length - miss.length} of ${ask.length} rows run in the page by ${files.length} walks (${sera ? 'Sera played in the chapel' : 'the hunter only'}${bind ? ' and in the bind' : ''}${ask.length < L.rows.length ? `; not asked for: ${L.rows.filter((r) => !ask.includes(r)).join(' ')}` : ''})`); process.exit(bad.length ? 1 : 0);

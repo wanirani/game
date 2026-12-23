@@ -91,7 +91,7 @@ export class Mirrors {
       const k = o.i >= 0 && K !== undefined && o.i < K.length ? K[o.i] : 0, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, y1 = o.y + o.h;
       P[0] = x0; P[1] = o.y; P[2] = o.z - 3; P[3] = x1; P[4] = o.y; P[5] = o.z - 3; P[6] = x1; P[7] = y1; P[8] = o.z - 3; P[9] = x0; P[10] = y1; P[11] = o.z - 3;
       const lum = o.held === true ? 1.05 - 0.5 * k : 1.05; Q[0] = Q[1] = Q[2] = lum; Q[3] = 1; Q[4] = 0.6; b.quadC(P, o.uv, Q, 1, 0, 3); n++;   // DRESS: a picture that hangs in a glass that has the light is drawn darker: the silver over it adds to it (the white veils of the six burnt out)
-      if (o.sil !== null && k > 0.02) { P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 0.98; Q[1] = 1.36; Q[2] = 2; Q[3] = 0.94 * k * k * (3 - 2 * k); b.quadC(P, o.sil, Q, 1, 0, 3); }   // DRESS (D5): a dark glass of the corridor that has the light turns to plain silver: that night is gone from it
+      if (o.sil !== null && k > 0.02) { P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 0.86; Q[1] = 1.2; Q[2] = 1.76; Q[3] = k * k * (3 - 2 * k); b.quadC(P, o.sil, Q, 1, 0, 3); }   // DRESS (D5): a dark glass of the corridor that has the light turns to plain silver: that night is gone from it
         // (never thinner than whole: the dark glass behind it has blind spots that showed through as holes)
       if (o.old !== null && k > 0.02) { const e = k * k * (3 - 2 * k); P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 1.3; Q[1] = 1.22; Q[2] = 1.1; Q[3] = e; b.quadC(P, o.old, Q, 1, 0, 3); }
     }

@@ -142,7 +142,7 @@ const T_CANDLES = 'do:reliquary light:c1 fight:chapel_weep_1 light:c2 light:c3 l
 const T_HALL = 'go:hall trigger:stilled_enter ring:hall go:rest trigger:door_guard fight:door_guard';
 const T_BOSS = 'go:boss trigger:bride_enter boss:clamp fall light:b1 light:b2 fall light:b3 light:b4';
 const T_END = 'boss:kneel boss:knell do:anchor_bell do:anchor_bell exit:to_inn do:inn_table do:inn_table';
-const door = (can) => (can.playAs ? ' fight:chapel_door ' : ' '), bind = (can) => ' boss:tie' + (can.playAs ? ' boss:bind boss:nobell boss:unbind ' : ' ');
+const door = (can) => (can.playAs ? ' fight:chapel_door ' : ' '), bind = (can) => ' boss:tie' + (can.playAs && can.bind !== false ? ' boss:bind boss:nobell boss:unbind ' : ' ');
 const all = (can, o = {}) => S_([o.forge ?? T_FORGE, o.road ?? T_ROAD, o.hang ?? T_HANG, o.gate ?? T_GATE, o.court ?? T_COURT, o.bones ?? T_BONES, o.in ?? T_IN, o.wind ?? T_WIND, o.deeds ?? T_DEEDS, T_CANDLES + door(can), o.hall ?? T_HALL, T_BOSS + bind(can), o.end ?? T_END].join(' '));
 /** name -> { pick, steps } (can = what the scene can do) */
 export function routes(can) {

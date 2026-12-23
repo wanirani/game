@@ -15,7 +15,7 @@ if (A.make) { for (const [n, id] of Object.entries(ROOMS)) { const f = `${A.make
 const SERA = A.sera ? true : A.cut ? false : /PLAY_SERA = true/.test(fs.readFileSync('src/v2/game/storyhost.js', 'utf8')), KEYS = ['bn.v2.save', 'bn.v2.save2', 'bn.v2.save3'];
 const list = fs.readdirSync(DIR).filter((f) => f.startsWith('ob1_') && (!A.only || A.only === true || String(A.only).split(',').some((q) => f.includes(q)))), lines = []; let bad = 0; const ok = (c, m) => { if (!c) bad++; const t = `${c ? 'ok  ' : 'FAIL'} ${m}`; lines.push(t); console.log(t); };
 if (!list.length) { console.log('FAIL no fixtures'); process.exit(1); }
-const G = await openGame({ res: A.res ?? 0.3, extra: '&v2play=' + (SERA ? 1 : 0) });
+const G = await openGame({ res: A.res ?? 0.3, extra: A.sera ? '&v2play=1' : A.cut ? '&v2play=0' : '' });
 const steps = routes(SERA ? { playAs: true } : {})['route A'].steps, was = routes({})['route A'].steps;
 let n = 0;
 for (const f of list) {
