@@ -5,3 +5,4 @@
 - 07:00 FOR HILL-2: with his real health the gate bears the longer fight easily: 3 more corpses as a LAST wave ([560,1880], [660,1850], [740,1884]) = 27 / 29 / 30 s, 100 % won by all three players at normal AND on red (lost 40 / 41 / 18 %). Please put them in. TUNE.waves needs nothing.
 - 07:00 FOR CONVENT-A: cloister + 1 nun [820,200] + 1 soldier [1080,330] as wave 2 = 22 / 25 / 26 s, all won on red too. You can add one more mage or soldier to that wave.
 - 07:04 helper: kneel and rise of the queen lifted into src/v2/play/bosskit.js kneels(); seedrun equal, meter of keeper + queen line for line equal.
+- 07:09 started again; box to 08:50. Log and tree read, going on after the helper.
