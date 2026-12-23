@@ -49,6 +49,12 @@ def slow(r, n, k, depth=1.0):
     return 1 - depth + depth * y
 
 
+def shelf(y, fc, db):
+    """lift (or lower) everything above fc by db, softly (circular: a loop stays a loop)"""
+    f = np.fft.rfftfreq(len(y), 1 / SR)
+    return np.fft.irfft(np.fft.rfft(y) * 10 ** (db / 20 / (1 + (fc / np.maximum(f, 1)) ** 3)), len(y))
+
+
 def cyc(n, k, ph=0.0):
     return np.sin(TAU * (k * np.arange(n) / n + ph))
 
@@ -217,8 +223,8 @@ def feast():
     y = y / (np.sqrt(np.mean(y * y)) + 1e-9)
     for _ in range(11):
         add(y, (0.5 + r.random()) * 1.2 * (mug_hit(r) if r.random() < 0.6 else plate(r)), r.random() * 14)
-    y = room(y, r, 0.9, 1800, 0.34)
-    return y + 0.12 * shaped(r, n, band(150, 700, 1.5))
+    y = shelf(room(y, r, 0.9, 2200, 0.3), 800, 12)                    # words' edges come through: without it the feast is a hum behind a wall
+    return y / np.sqrt(np.mean(y * y)) + 0.12 * shaped(r, n, band(150, 700, 1.5))
 
 
 def crickets():
@@ -341,7 +347,7 @@ def song():
     add(y, 0.3 * sing(r, 440 * 1.004, L, 1.2, 0.3, 0.014, 4.9, 0.2), 0.42)       # her own echo from the other side
     y = lp(y, 3000, 1)
     y /= np.sqrt(np.mean(y * y)) + 1e-9
-    return room(y, r, 4.8, 1900, 0.66)
+    return shelf(room(y, r, 4.8, 2200, 0.62), 750, 9)
 
 
 def candles():

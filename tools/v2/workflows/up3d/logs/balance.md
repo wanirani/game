@@ -6,3 +6,4 @@
 - 01:55 difficulty: saved in ch.diff, page in the title's new game, row in the in-game settings (pages.js: small edits). To do: look at it, p0_entry_check needs one more tap.
 - 02:00 FOUND my meter gave a full heal before queen 2 that the game does not give; now the game gives a third back at each flight (chapter.js TEAR_HEAL) and the meter the same. Normal: 3.0 / 1.8 / 0.1 deaths (60 seeds). Fuzz pilot without bottles wins only 16 of 20; the check now gives him the two bottles.
 - 02:07 normal 200 seeds: deaths 3.1 / 1.8 / 0.0, queen 144-149 s, elite 27-31 s (after_normal.txt). story and red being measured, chapter bot running (clean save), PLAY_API 15 written.
+- 02:19 chapter bot from a clean save reached the ending: 0 failed, 1 help (tower stairs, no route from a landing) - being rerun. story 0/0/0, red 9.0/5.9/0.6 falls.

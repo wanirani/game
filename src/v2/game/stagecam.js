@@ -189,10 +189,10 @@ export class StageCam {
   }
   _dist(a, b) { const dx = a.x - b.x, dz = a.z - b.z; return Math.sqrt(dx * dx + dz * dz) + Math.abs(a.y - b.y) * 1.5; }
   _line(d) {
-    const sc = this.sc; let open = this.mode !== 'talk';
+    const sc = this.sc; let open = this.mode !== 'talk', hold = false;
     if (this.mode === 'film') {   // the narrator speaks over the last picture of a film: it stays; as soon as somebody speaks it is his
       if (d.who === 'narrator' || (!this._body(d.who) && d.who !== 'sign')) { this.kindOf = 'narrator'; this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', d.who ?? '', this.len, 'place', 'film', String(d.text ?? '').slice(0, 18)]); return; }
-      this._filmEnd(); open = true;
+      hold = true; this._filmEnd(); open = true;
     }
     if (open) { this._open(d); }
     if (!d.who && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
@@ -210,11 +210,20 @@ export class StageCam {
     if (!this.knee && S && S.k === 'hero' && L && L.k === 'person' && L.a3.height < 104 && KNEEL.test(d.text ?? '') && this._dist(S, L) < 190 && sc.heroA.asset.clips.kneel_down) this.knee = true;
     const newOne = S !== was; if (S) { this.S = S; this.L = L; }
     this.actT = 0; this.nodT = 0.9 + (this.lines % 3) * 0.7;
-    if (open) { this._faces(true); this._cut(this._first()); }
+    if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
     else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
     else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
     else this.pend = newOne ? this.len > 6 || !this._sees(S) : false;
     if (open && this.S && this.L && this.len > 22) this.pend = true;
+  }
+  /** a film ended on a picture of just these two: the talk begins in it, without a cut */
+  _holds() {
+    const S = this.S, L = this.L, c = this.sc.cam, E = this.E; if (!S || !L) return false; this._geom(); this.free = true;
+    const a = Math.hypot(S.x - c.px, S.hy - c.py, S.z - c.pz), ok = Math.max(a, Math.hypot(L.x - c.px, L.hy - c.py, L.z - c.pz)) < 112 * this.F / (0.26 * this.Vh) && this._sees(S) && this._sees(L) && this._blocked('two', c.px, c.py, c.pz, S, L) < 1e4;
+    if (!ok) { this.free = false; return false; }
+    E[0] = c.px; E[1] = c.py; E[2] = c.pz; E[3] = c.fx; E[4] = c.fy; E[5] = c.fz; E[6] = 0.03; E[7] = S.x; E[8] = S.hy; E[9] = S.z; E[10] = a;
+    this.kind = 'two'; this.cutT = 0; this.shotT = 0; this.nCut++; this.sinceTwo = 0; this.drift[0] = this.drift[1] = 0; this.at = S; this.ax = S.x; this.az = S.z;
+    if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', this.d?.who ?? '', this.len, 'two', 'film', String(this.d?.text ?? '').slice(0, 18)]); return true;
   }
   /** is his face inside the picture that is up? */
   _sees(b) {
@@ -238,7 +247,7 @@ export class StageCam {
   /** two people talk side by side, not one behind the other: when he stands south of her (the way he comes to everyone) he steps to her side under the cut */
   _marks(h) {
     const sc = this.sc, st = this.host.st; if (this.cast.length < 2 || h.dead || !h.onGround || this.host.walk || this.host.inputLock || this.host.moves.length) return;
-    let P = null, bd = this.said ? 470 : 230; const me = this.cast.find((b) => b.k === 'hero'); if (!me) return;
+    let P = null, bd = this.said ? 640 : 230; const me = this.cast.find((b) => b.k === 'hero'); if (!me) return;
     for (const b of this.cast) if (b.k === 'person') { const q = this._dist(b, me); if (q < bd) { bd = q; P = b; } }
     if (!P || Math.abs(P.y - h.y) > (this.said ? 96 : 14)) return;   // (he who has lines in the scene steps up to the others - up the church stairs as well, when there is a way on foot)
     const dx = h.x - P.x, dz = h.z - P.z, l = Math.sqrt(dx * dx + dz * dz) || 1; if (l > 84 && l < 135 && Math.abs(dz) / l < 0.62 && this._between(P, h.x, h.z) < 20) return;   // he stands well
@@ -404,6 +413,7 @@ export class StageCam {
     this.W = W; const V = [], B = W.boxes;
     for (let i = 0; i < B.length; i++) { const b = B[i], P = b.part; if (b.actor || (P && P.t === 'blocker')) continue; if (!b.solid && !b.walk) continue; const y1 = P && (P.t === 'wall' || P.t === 'stairs' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1; V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1); }
     for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'prop' && !p.solid && (p.h ?? 0) > 70 && Number.isFinite(p.x) && Number.isFinite(p.z)) { const r = Math.min(18, p.h * 0.1), y = p.y ?? 0; V.push(p.x - r, p.x + r, y, y + p.h, p.z - r, p.z + r); }
+    for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'fence' && Number.isFinite(p.x0)) { const y = Number.isFinite(p.y) ? p.y : groundAt(W, (p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2 + 12, 1e5), y0 = Number.isFinite(y) ? y : 0; V.push(Math.min(p.x0, p.x1) - 3, Math.max(p.x0, p.x1) + 3, y0, y0 + (p.h ?? 50) + 6, Math.min(p.z0, p.z1) - 3, Math.max(p.z0, p.z1) + 3); }   // (no place is behind the bars of a fence)
     const GL = W.env?.fx?.glows ?? []; this.glow = new Float32Array(GL.length * 4); GL.forEach((g, i) => { this.glow[i * 4] = g.x; this.glow[i * 4 + 1] = g.y; this.glow[i * 4 + 2] = g.z; this.glow[i * 4 + 3] = g.r ?? 60; });
     for (const g of GL) V.push(g.x - 15, g.x + 15, g.y - 24, g.y + 26, g.z - 15, g.z + 15);   // every lit lantern: one that hangs before a face washes it out
     this.box = new Float32Array(V); this.boxN = V.length;
