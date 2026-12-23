@@ -231,6 +231,7 @@ export default class V2Game extends Scene {
   }
   /** the boss fight without a story plugged in: say what happened in one line (the story lane replaces these with its own events) */
   _bossNote(name, e, b) {
+    if (e?.kid !== undefined && e.kid !== 'banshee_queen') { if (name === 'bossDown') this.emit('boss.down', { boss: e, knelled: !!b }); return; }   // (these lines are the queen's own)
     if (name === 'kneel') { if (b === 'down') this._toast('여왕이 무릎을 꿇었다 — 곁에서 종을 길게 울려라', 'info'); }
     else if (name === 'bossFlee') this._toast('여왕이 그 밤으로 달아났다', 'warn');
     else if (name === 'bossReturn') this._toast('여왕이 돌아왔다', 'warn');

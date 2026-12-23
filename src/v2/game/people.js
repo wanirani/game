@@ -6,7 +6,9 @@
 //   - solid people are collision boxes of the world (area.js adds them), so the rules' own collision keeps the hero and the enemies out
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
 import { sisterTint } from '../char3d/standins.js';
-const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down' };
+const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack' };
+/** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to */
+const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600; };
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
 const LIT = 0.82, NEAR = 250, REACH = 92, CALM2 = 560 * 560, FADE0 = 1500, NEAR2 = FADE0 * FADE0, FAR2 = 1700 * 1700;
 // STAGE: everyone has a way of standing: the pedlar and the old hunter keep an eye on the street, the innkeeper has a hand on her hip; the old ones move slower than the child
@@ -114,7 +116,7 @@ export class People {
     }
     const S = this.spots;
     for (let i = 0; i < S.length; i++) {
-      const s = S[i]; if (!s.on) continue;
+      const s = S[i]; if (!s.on || (sc.host?.piece >= 2 && s.def.kind === 'ring' && !ringServes(s.def, hero))) continue;
       const dx = hero.x - s.x, dz = hero.z - s.z, dist = Math.sqrt(dx * dx + dz * dz);
       if (calm && !busy && dist < s.r && Math.abs(hero.y - s.y) < 110 && dist < bd) { bd = dist; best = null; bestSpot = s; }
     }
