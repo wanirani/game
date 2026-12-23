@@ -38,7 +38,7 @@ export default class TitleLive extends V2Game {
   enter() {
     this._begun = false; this.clock = 0; this.nextBell = FIRST; this._look = { x: 0, z: 0 };
     feel.play = (name, pos, vol, pitch) => (SOUNDS[name] ? Object.getPrototypeOf(feel).play.call(feel, name, null, SOUNDS[name], pitch ?? 1) : undefined);
-    feel.loopStart = () => 0; this._vib = feel.vibrate; feel.vibrate = false; input.rumble = no;
+    feel.loopStart = () => 0; this._vib = feel.vibrate; feel.vibrate = false;
     super.enter({});
     this.hud = NO_HUD; this.hudKind = 'none'; this.showPad = false; this.hidePad = true;
     this.cx._findBell = function () { this.bell[0] = BELL[0]; this.bell[1] = BELL[1]; this.bell[2] = BELL[2]; this.bellH = 120; };
@@ -46,7 +46,7 @@ export default class TitleLive extends V2Game {
     const P = this.people, tick = P.tick; P.tick = (...a) => { tick.apply(P, a); P.target = this._glance(); };
     this._show(false);
   }
-  exit() { delete feel.play; delete feel.loopStart; delete input.rumble; feel.vibrate = this._vib ?? true; super.exit(); }
+  exit() { delete feel.play; delete feel.loopStart; feel.vibrate = this._vib ?? true; super.exit(); }
   /** nobody to fight, nothing that fires; tonight he is alone, that night there are people */
   _strip(a) {
     a.W.spawns = []; a.exits = []; a.triggers = []; a.interact = a.interact.filter((q) => q.kind === 'bell'); a.actors = a.era === 'past' ? CROWD.map((q) => ({ ...q })) : [];
