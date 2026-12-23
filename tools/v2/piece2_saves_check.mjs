@@ -103,7 +103,7 @@ if (!ONLY || 'newer'.includes(ONLY)) {
     } catch (e) { ok(false, `${what}: ${String(e?.message ?? e).slice(0, 200)}`); }
     await o.ctx.close();
   }
-  const c = await decodeSave(await encodeSave(two)); ok(!c.save && c.why === 'version', `through a code (piece 1): "${c.why}"`);
+  const c = await decodeSave(await encodeSave(two)); const { PIECE } = await import('../../src/v2/data/index.js'); ok(PIECE >= 2 ? !!c.save : !c.save && c.why === 'version', `through a code (the tree is piece ${PIECE}): ${c.save ? 'read' : '"' + c.why + '"'}`);   // (VERIFY4: the code is read by the tree's own story, not by ?piece=)
 }
 for (const e of [...new Set(errs)].slice(0, 8)) console.log('  page error: ' + e); ok(!errs.length, `page errors: ${errs.length}`);
 await browser.close(); srv.close?.(); console.log(bad ? `FAIL ${bad}` : 'PASS'); process.exit(bad ? 1 : 0);
