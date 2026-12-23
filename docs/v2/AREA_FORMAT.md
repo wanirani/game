@@ -416,3 +416,8 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 - **`enemies[i].wave`** (0 or absent = there from the start) and **`from`** (`parapet` `road` `hedge_l` `hedge_r` `alley`): handed on in `stage.spawns`; the rules decide when a wave stands up.
 - **`stage.grow.roads`** `[{ pts: [[x, z] …], w }]`: no tuft grows in the middle of a road that is drawn over the grass.
 - **The hill** (x 0..1200, z 0..2300): `lane` z < 860, `gorge` 860..1430, `wall` 1430... The gorge is z 1060..1330 and 270 deep; tonight an unseen barrier stands before the far edge (jump + roll in the air reaches 305), `node tools/v2/world_gorge_test.mjs` proves it. The whip's ring on the near edge brings him back. Group positions, talk spots and numbers: `tools/v2/workflows/piece2/logs/hill.md`.
+
+### 17.V What VERIFY1 added (2026-12-23)
+- **Stairs**: a tread is at least 15 px deep (the body's radius is 14): with 12 px treads he runs on the spot. Now an error in `b/world.js` when `h` is over STEP_UP; `rosehill` has 80 px for 4 steps.
+- **`banks: z`** (an area's own word, beside `room`): a gorge parts the area there. A candle on the other bank is no place to stand up at after a fall: he stands up where the bell last set him down on this area's own bank, until he rests again (`game/chapter.js _rest`).
+- **A quiet flag that a `changing` part reads** rebuilds the area as long as `PARTS_LIVE` is false (`game/storyhost.js _worldChanged`): otherwise the convent's gate stays shut after its scene. With PARTS_LIVE true this falls silent.
