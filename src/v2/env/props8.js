@@ -45,6 +45,10 @@ Object.assign(PROPS, {
       const R = (o.size ?? 46) * (0.45 + 0.8 * hash(i, sd)), c = [w * (i + 0.2 + 0.6 * hash(sd, i)) / n, h * hash(i * 3.3, sd + 2)], m = 19; if ((o.off ?? []).some(([a, b]) => c[0] > a - R && c[0] < b + R)) continue; const pt = (k, a) => { const t = k / m * 6.283, r = R * a * (0.36 + 0.9 * vnoise(k * 0.8 + i * 7, sd * 1.3) + 0.22 * hash(k, i + sd)); return [Math.max(0, Math.min(w, c[0] + Math.cos(t) * r)), Math.max(0, Math.min(h, c[1] + Math.sin(t) * r * 0.8))]; };
       const ring = (a, d) => Array.from({ length: m }, (_, k) => { const p = pt(k, a); return P(p[0], p[1], d); }), A = ring(1.09, 0.5), B = ring(1, 0.7), C = P(c[0], c[1], 0.7);
       for (let k = 0; k < m; k++) { const k1 = (k + 1) % m, up = Math.sin((k + 0.5) / m * 6.283); G.quad4('lime', A[k], A[k1], B[k1], B[k], N, { ...q, vary: 0, k: up > 0 ? 0.52 : 1.22 }); G.tri('stone', C, B[k], B[k1], N, { ...q, vary: 0.22, tint: o.tint ?? [0.86, 0.74, 0.68], k: 0.86 }); }
+      if (side === 'F' && o.heap !== false) for (let k = 0; k < 9; k++) {   // what fell lies at the foot of the wall: flakes of lime and a crumb of brick
+        const px = x + c[0] + (hash(k, i + sd) - 0.5) * R * 3, u = hash(i, k * 1.7 + sd), pz = z - 9 - 44 * u * u, a = hash(k, sd) * 6.28, r = 3.4 + 6.5 * hash(sd, k + i), h1 = 1.4 + r * 0.42, lime = k % 4, v = [0, 1, 2, 3].map((j) => [px + Math.cos(a + j * 1.57) * r * (0.7 + 0.5 * hash(j, k)), y - (o.foot ?? 30) + 0.3, pz + Math.sin(a + j * 1.57) * r * 0.8]), t = [px, y - (o.foot ?? 30) + h1, pz];
+        for (let j = 0; j < 4; j++) { const A1 = v[j], B1 = v[(j + 1) % 4]; if ((A1[2] + B1[2]) / 2 > pz + r * 0.3) continue; G.tri(lime ? 'lime' : 'stone', A1, B1, t, [Math.cos(a + (j + 0.5) * 1.57) * 0.6, 0.7, -0.4], { vary: 0.2, k: 1.05, ua: SX, va: SZ, tint: lime ? undefined : [0.86, 0.6, 0.5], keep: true }); }
+      }
     }
     G.lift = l0;
   },
@@ -89,10 +93,14 @@ Object.assign(PROPS, {
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const f0 = j / m, f1 = (j + 1) / m, a = -1 + 2 * i / n, b = -1 + 2 * (i + 1) / n; G.quad4(mat, P(f1, a), P(f1, b), P(f0, b), P(f0, a), UP, { ua: SX, va: SZ, emis: e }); }
   },
 
-  /** The ends of the ceiling's oak beams over a far wall, each on a stone corbel, with a wall plate along it: { w, n, len, k } y = their underside */
+  /** The ends of the ceiling's oak beams over a far wall, each on a stone corbel, with a wall plate along it: { w, n, len, k, herbs } y = their underside; herbs: bunches of dried herbs hang from every other beam (tonight what a hundred years left of them) */
   joists(G, x, y, z, o = {}) {
     const w = o.w ?? 600, n = o.n ?? Math.round(w / 130), len = o.len ?? 70, old = night(o), W = { tint: old ? [0.5, 0.48, 0.52] : [0.8, 0.66, 0.54], vary: 0.18 }, x0 = x - w / 2; G.box('timber', x0, y - 7, z - 9, x0 + w, y + 5, z, { faces: 'FT', ...W, k: 0.9 });
-    for (let i = 0; i < n; i++) { const cx = x0 + w * (i + 0.5) / n, L = old && hash(i, x) > 0.86 ? len * 0.4 : len; G.box('timber', cx - 9, y, z - L, cx + 9, y + 20, z, { faces: 'FLRB', ...W, k: 0.86 + 0.2 * hash(i, 2) }); G.quad4('trimstone', [cx - 8, y - 26, z - 2], [cx + 8, y - 26, z - 2], [cx + 10, y - 7, z - 22], [cx - 10, y - 7, z - 22], [0, -0.5, -0.85], { vary: 0.1 }); for (const s of [-1, 1]) G.tri('trimstone', [cx + s * 9, y - 7, z - 22], [cx + s * 9, y - 7, z], [cx + s * 8, y - 26, z], [s, 0, 0], { vary: 0.1, k: 0.8 }); }
+    for (let i = 0; i < n; i++) { const cx = x0 + w * (i + 0.5) / n, L = old && hash(i, x) > 0.86 ? len * 0.4 : len; G.box('timber', cx - 9, y, z - L, cx + 9, y + 20, z, { faces: 'FLRB', ...W, k: 0.86 + 0.2 * hash(i, 2) }); G.quad4('trimstone', [cx - 8, y - 26, z - 2], [cx + 8, y - 26, z - 2], [cx + 10, y - 7, z - 22], [cx - 10, y - 7, z - 22], [0, -0.5, -0.85], { vary: 0.1 }); for (const s of [-1, 1]) G.tri('trimstone', [cx + s * 9, y - 7, z - 22], [cx + s * 9, y - 7, z], [cx + s * 8, y - 26, z], [s, 0, 0], { vary: 0.1, k: 0.8 });
+      if (o.herbs && i % 2 === 0) for (const s of [-1, 0, 1]) {
+        if (old && hash(i, s + 3) > 0.45) continue; const hx = cx + s * 24, hz = z - 40 - 8 * hash(i, s + 5), ty = y - 4 - 10 * hash(s + 2, i), LL = 30 + 14 * hash(i * 1.3, s + 7), C = old ? [0.34, 0.3, 0.3] : [[0.5, 0.58, 0.3], [0.86, 0.66, 0.3], [0.66, 0.46, 0.5]][(i + s + 3) % 3];
+        G.tube('timber', [cx + s * 9, y, hz], [hx, ty, hz], 0.8, 0.8, 4, { ...W, keep: true }); for (let j = 0; j < 9; j++) { const a = j / 9 * 6.283, sp = (6 + 7 * hash(j, i)) * (old ? 0.7 : 1), e = [hx + Math.cos(a) * sp, ty - LL * (0.75 + 0.3 * hash(i, j)), hz + Math.sin(a) * sp * 0.7]; G.quad4('white', [hx - 1, ty, hz], [hx + 1, ty, hz], [e[0] + 4.2, e[1] + 5, e[2]], [e[0] - 3, e[1], e[2]], FWD, { tint: C, vary: 0.35, keep: true, k: 0.7 + 0.5 * hash(j, 4) }); }
+      } }
   },
   /** What is seen of the hole in the floor from above: the wall under the floor's level behind it, and a heap of joists and tiles at the bottom. x = its middle, z = the far wall. { w, dep, d } */
   pitwall(G, x, y, z, o = {}) {

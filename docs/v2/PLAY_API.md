@@ -590,3 +590,44 @@ Falls over all of them, candles and all (the bride not counted): normal 2.1 · 1
 ### 16.8 Proofs
 
 `play_seedrun.mjs` (18 fights × 10 seeds, 259,942 ticks of chapter 1 against `fixtures/seedrun_ch1.json`: **run it after every change in `src/v2/play/`**) · `play_rules_test.mjs` (the lines beginning with `P2`) · `play_rules_mut.mjs` takes each of those rules out of a copy once and demands that its line fails.
+
+## 17. PIECE 2: Elsebeth, the Count's first bride (BRIDE, 2026-12-23) — `src/v2/play/bride.js`, `bosskit.js` (new), `lightables.js`, `sim.js`, `enemies.js`, `src/v2/game/chapter.js`, `bossmarks.js` (new), `stagecam.js`
+
+**The fight.** Young (`e.bphase` 1) while one of the four mirrors (lightables of the group `KINDS.elsebeth.mirrors` = `bride`) is dark: her health stops at half. All lit: her true age (`bphase` 2), 1.2 s in which her health runs down to half, then act 2. Under 4 % she kneels for 12 s; the long bell beside her sends her, else she rises with 15 %.
+
+| blow | id | wind-up | hurt | answer |
+|---|---|---|---|---|
+| lash | `lash` | 0.70 | 14 | lane 320 x 70, laid once, does not turn; roll, guard, parry (parry = the tie) |
+| bloom | `bloom` | 0.80 each | 8 | 3 circles r 60 (5 in act 2), 0.25 s apart; not guardable |
+| waltz | `waltz` | 1.0 | 13 | 3 circles r 120, 0.5 s apart, all on the floor from the first tick; guardable |
+| last waltz | `lastwaltz` | 0.95 | 24 | 5 circles, 0.45 s apart, never two on one spot |
+| out of the glass | `step` | 0.6 | 13 | circle r 90 before the mirror; only young, every 13-17 s |
+| drain | `drain` | 1.6 | 19 | pulls him in from 330 at 90 a second, bursts at r 150; not guardable |
+| bind | `bind` | 1.0 | 0 | only with `opts.bind`, once, at 15 % |
+
+**ONE LIGHT, ONE MIRROR.** `castLight` lights only the nearest dark mirror (candles as before: all in reach). In her room they hang 170 apart and a light is 220 wide: without this two calls lit all four.
+
+**States** (`e.state`) beside the usual: `sink` (0.5 s into the glass, `e.alpha` 1 to 0) · `gone` (1.2 s) · `tied` (0.6 s) · `age` (1.2 s). `e.hid`: nobody can see or strike her.
+**Clips asked for**: `float_idle hit_light stun bride_lash bride_cup bride_waltz bride_drain bride_bind bride_kneel bride_rise`, and `age` (state clip, may be missing: the float goes on).
+
+**Events** (each once; the plain object is `{ id: 'elsebeth' }`): `bossClamp {id}` health stopped at half (at most every 4 s) · `bossAge e` · `refused (e, lit)` a mirror lit near her or a lit mirror threw her back · `glassIn / glassOut (e, x, z)` · `tie {id}` · `pull (e, 'in', hero)` · `bossBind {id}` · `bindBurn (e, thornsLeft 1..0)` · `bossUnbind {id}` · `mark (m, 'print' | 'on' | 'burst' | 'off')` · and `kneel`, `bossStagger`, `knell`, `bossDown` as the queen's.
+
+**Marks** `sim.marks[]` (a fixed pool, no garbage): `{ on, by (e.id), seq, atk, x, y, z, r, n, phase 0 print | 1 fills | 2 burst, wait, tell, t, k 0..1 filled, age, hit }`. A circle always fills for at least `MARK_FLOOR` seconds, on every difficulty. `n` -1 = a ring that only tells (drain, bind). `src/v2/game/bossmarks.js` draws them; `Chapter.tick` drives it.
+
+**`sim.bossState()`** has three more fields: `mirrors [lit, all] | null`, `look 1 | 2` (which of her faces), `bound`. `sub` is the name of her blow.
+
+**Hooks of a kind** (any later boss): `top(S, e)` when made and after a fall · `onLight(S, e, L)` · `onCall(S, e)` · `onBell(S, e)` · `floor(S, e, dmg)` how much of a blow counts. `bosskit.js`: `attackRow`, `kneels` (kneel, rise, knell: the queen uses the same), `slips`, `layMark`.
+
+**The bind (SERA-SWAP).** Off in the tree. `new Sim(world, hero, { bind: true })`: at 15 % she binds the hunter (`sim.br.held` 1): no input, no harm, health stops at 8 %. Each light that stands on her (`sim._call` -> `D.onCall`) burns the thorns (`bindBurn`), two free him (`bossUnbind`, she staggers 2.5 s). The second body who casts those lights is SERA-SWAP's.
+
+**What the chapter remembers.** `ch.boss { id, of, hp, cur, lit[] }`, in the save only once there is one; the queen's `ch.queen` is unchanged. `ch.bossLit()` -> ids of lit mirrors | null (lights.js asks it when a room is built), `ch.bossLight(id)` for a mirror lit by somebody else. A fall: mirrors stay, she stands at the top of the act they say. A crossing or a load: her health as it was. She wakes 0.7 s after the hero stands free in section `boss` (6 s while `ev4_bride_intro` has not been played, so that its trigger comes first).
+
+**Measured** (`balance3d --piece 2 --fights bride --seeds 60 --mode fights`; falls with `--revive`; health 4900, his 167):
+
+| difficulty | beginner s / lost / won at once / falls | usual | good |
+|---|---|---|---|
+| normal | 116 / 104 % / 8 % / 1.9 | 108 / 82 % / 67 % / 0.4 | 106 / 37 % / 100 % / 0 |
+| story | 120 / 55 % / 100 % / 0 | 108 / 36 % / 100 % / 0 | 104 / 16 % / 100 % / 0 |
+| red | with standing up again 53 % send her at all, 15.8 falls | 2.0 falls, all send her | 105 / 47 % / 100 % / 0 |
+
+**Tools**: `bride_page.mjs` (lab2 with her put in; `--look` pictures of every blow, else a bot fights through the pad) · `bride_states.mjs` (falls, loads, crossings in her own room, 17 checks) · `play_rules_test.mjs` lines "P2 bride".

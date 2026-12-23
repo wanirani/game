@@ -72,7 +72,6 @@ export const AREA_FOLDS = {
   "convent_now": {
     "court": {
       "wood": "timber",
-      "dirt": "cobworn",
       "k_ashlar": "stone"
     },
     "cloister": {
@@ -88,7 +87,6 @@ export const AREA_FOLDS = {
       "wood": "timber"
     },
     "chapel": {
-      "dirt": "stone",
       "flag": "stone"
     },
     "hall": {
@@ -129,6 +127,7 @@ export const AREA_FOLDS = {
       "flag": "stone"
     },
     "boss": {
+      "wood": "timber",
       "flag": "stone",
       "k_ashlar": "stone"
     }

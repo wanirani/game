@@ -25,3 +25,4 @@
 - 07:49 context lost and back in the convent with parts, flames, glasses, the old bride: everything drawn again, 0 page errors.
 - 07:52 shape a (card open) needs the card AND the book it opens put away: tool repaired, all seven saves of the four shapes reach ev4_open. WebGL1 (?v2gl=1) opens lab2, everything lit, open, frozen and mirrored: 19 draws, 53.7k triangles, 0 page errors (no effect engine there, as in chapter 1; looked at).
 - 07:53 chapter4_states: six rows at three moments each, seven saves of the four shapes, queen after bride in one page and in a new one: ALL OK (the anchor's last cut was the repair above).
+- 07:55 chapter_states (chapter 1, save after ev_boss_flee): ALL OK (28 checks), 0 page errors. NO REBUILD at quiet flags proven: seven candles with the story on: rebuildArea 0, loads 0, the longest tick 22.6 ms (first candle, load 15 on the box), middle 0.1-0.6 ms.
