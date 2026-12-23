@@ -10,3 +10,4 @@
 - 18:38 found by moving frames: a clip copied from another kept the other's hand wish (sisters did not open) - fixed; standing sisters lay one hand over the other (states .58/.5); 24 strike frames, 8 roll frames, 24 talk frames looked at: the fingers stay round the handle, no pops
 - 18:39 all 5 node checks green again after the last clip edits (53, 302, 82, 118 rows, castenemy OK); 18 whole people from three sides, 8 faces before/after (same), fists and loose hands of 8 bodies looked at
 - 18:40 ghost_nun too (her 512 px picture is painted at 1024 and made small again, 22006 -> 18464 bytes): claws and praying hands, much better than fists. 20 bodies; only mirror_maid keeps hers
+- 18:41 game-page scripts written (play.mjs: hero close, strikes/roll/run ticks; before-tree in /dev/shm). Waiting for 19:00 before a browser
