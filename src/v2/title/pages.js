@@ -46,7 +46,7 @@ export class Pages {
     this._to(p[0], p[1], p[2]);
   }
   home(index = 0) { this.box?.close(); this.box = null; this.stack.length = 0; this._to('main', index, null); }
-  _to(page, index, arg) { const first = this.page === ''; this.page = page; this.arg = arg; this.t = 0; this.rev++; this.menu = new TapMenu(0, { index: 0 }); this._want = index;
+  _to(page, index, arg) { const first = this.page === ''; this.page = page; this.arg = arg; this.t = 0; this._at = performance.now(); this.rev++; this.menu = new TapMenu(0, { index: 0 }); this._want = index;
     if (first) this.menu.age = 1;   // the first list of all has no list before it whose second tap could fall on it: armed at once (the guard counts ticks, and while the living picture loads a quarter of a second of ticks lasted more than a second: a tap was lost)
     this.say = ''; this.layout(); }
   note(t, bad = false) { this.say = t; this.sayT = 4.5; this.sayBad = bad; this.rev++; audio.sfx(bad ? 'menu_cancel' : 'item'); }
@@ -106,7 +106,7 @@ export class Pages {
     const part = this.part, L = part ? L2 : this.host.scenes?.() ?? null, P = this._panel(M, M.tall ? 900 : 1080, M.tall ? 704 : 536, '장면 고르기'), p = M.tall ? 22 : 16, head = M.tall ? 74 : 50, foot = this._touch(57), cols = M.tall ? 3 : 5, rows = M.tall ? 3 : 2, gap = M.tall ? 12 : 9;
     if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows, n4 = part && cols === 5; L.forEach((s, i) => { const k = n4 ? 4 : cols, x0 = n4 ? (cw + gap) / 2 : 0, open = !part || this.reached(s); this.add({ id: 'scene_' + s.id, x: P.x + p + x0 + (i % k) * (cw + gap), y: P.y + head + Math.floor(i / k) * (ch + gap), w: cw, h: ch, scene: s, cell: i, part, shut: !open, on: () => (open ? this.playScene(s) : this.note('아직 닿지 않은 장면입니다.', true)) }); }); }
     const y = P.y + P.h - foot - p * 0.55, w = Math.min(210, (P.w - p * 2 - 24) / 4);
-    [['서막 ~ 3장', 0], ['4장', 1]].forEach(([label, k]) => this.add({ id: 'part' + k, x: P.x + p + k * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.say = ''; this.sayT = 0; this.menu.age = 0; this.rev++; } }));
+    [['서막 ~ 3장', 0], ['4장', 1]].forEach(([label, k]) => this.add({ id: 'part' + k, x: P.x + p + k * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.say = ''; this.sayT = 0; this.menu.age = 0; this._at = performance.now(); this.rev++; } }));
     this.add({ id: 'back', x: P.x + P.w - p - w, y, w, h: foot, label: '돌아가기', on: () => { audio.sfx('menu_cancel'); this.back(); }, btn: true, quiet: true });
     P.head2 = !L; this.items.cols = 0;
   }
@@ -211,7 +211,7 @@ export class Pages {
   update(dt) {
     this.t += dt; if (this.sayT > 0 && (this.sayT -= dt) <= 0) { this.say = ''; this.rev++; }
     this.box?.place(); if (this.busy) return;
-    const m = this.menu, it = this.items[m.index];
+    const m = this.menu, it = this.items[m.index]; { const real = (performance.now() - this._at) / 1000; if (m.age < real) m.age = real; }   // (the guard against the second tap of a double tap counts the clock on the wall, not the ticks: on a slow phone a quarter of a second of ticks lasted a second and more, and a tap was lost)
     if (it?.setting && !input.pointer.tapped) { if (input.pressed('left')) { this._nudge(-1); return; } if (input.pressed('right')) { this._nudge(1); return; } }
     if (this.host.slow?.()) m.repeat = 0.4;   // while the living picture loads or crosses a frame can be long: one short press must stay one step (no key repeat then)
     let r;

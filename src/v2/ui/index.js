@@ -10,6 +10,7 @@ import { createScreens } from './screens.js';   // SCREENS: the chronicle book, 
 import { createMapView } from './mapview.js';   // MAP: the valley's sheet, the bells, the journey, the letters (UI_API 10.6)
 import { createCards } from './cards.js';       // SCREENS: the rising cards and the book chip
 import { loadAtlas, atlas } from './draw.js';
+import { difficulty } from '../play/difficulty.js';
 
 export { padLayout, BUTTONS } from './pad.js';
 export const UI_ASSETS = ['assets/v2/ui/gem/atlas.webp'];
@@ -38,6 +39,14 @@ export function createHud(game, opts = {}) {
   const dialog = createDialog(env), pause = createPause(env), end = createEndCard(env), screens = (env.screens = joinScreens(createScreens(env), createMapView(env))), cards = createCards(env);
   const perf = { draw: new Float32Array(240), n: 0, i: 0, upd: 0, updN: 0 };
   let last = null, released = false, resting = false;
+  // after the second fall in one room (not on 「이야기」) one quiet line, once a room, when he stands again and nobody speaks: the difficulty can be lowered
+  const F = { dead: false, area: '', sec: '', n: 0, wait: 0, area2: '', sec2: '' };
+  function falls(dt, s) {
+    const d = !!s.hero?.dead;
+    if (d && !F.dead) { const a = s.area?.id ?? '', c = s.section?.id ?? ''; if (a === F.area && c === F.sec) F.n++; else { F.area = a; F.sec = c; F.n = 1; } if (F.n === 2 && !(a === F.area2 && c === F.sec2) && difficulty().id !== 'story') F.wait = 1.6; }
+    F.dead = d; if (F.wait <= 0 || d || s.loading || s.message || s.story || s.cut || s.cross || hud.modal) return;
+    if ((F.wait -= dt) <= 0) { F.area2 = F.area; F.sec2 = F.sec; canvas.toast('설정에서 난이도를 낮출 수 있습니다.'); }
+  }
 
   const hud = {
     hidePad: opts.pad !== false,
@@ -54,7 +63,7 @@ export function createHud(game, opts = {}) {
       const scr = !!screens.open; screens.update(dt, s);   // (a screen that closes in this tick hands nothing on: the key that closed it is not read by the panel under it)
       if (!scr) { if (pause.open) pause.update(dt, s); else if (dialog.open) dialog.update(dt, s); else if (end.open) end.update(dt); }
       canvas.veil(pause.open || !!screens.open);   // POLISH: no banner through the pause panel or a screen - it waits with its clock stopped (hud.js veil)
-      canvas.hush(dialog.asking); canvas.talk(dialog.open); canvas.wait(dialog.open || end.open || !!s.cut || !!s.cross); canvas.update(dt, s); cards.update(dt, s, hud.modal, pad);
+      canvas.hush(dialog.asking); canvas.talk(dialog.open); canvas.wait(dialog.open || end.open || !!s.cut || !!s.cross); canvas.update(dt, s); falls(dt, s); cards.update(dt, s, hud.modal, pad);
       const cross = s.cross ?? null;   // CROSSING: while the bell crossing runs the pad stays in place, faded out and deaf (it does not pop off for the load)
       pad?.setBack(!!(cross && cross.back));
       pad?.setCut(!!s.cut);   // STORY2 (11-19): state.cut = a camera cut or a lockInput step of the story holds the hero - the stick and the action buttons step aside, the pause button stays and works (pad.js setCut); everything is back the tick the story lets go

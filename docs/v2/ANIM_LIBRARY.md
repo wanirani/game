@@ -491,3 +491,12 @@ node tools/v2/animlib_extract.mjs assets/v2/char3d/<캐릭터>.glb <애니메이
 - **3차에 더한 표**: `SISTER`(nun, nun_old) · `LEADER`(agnes) · `YOUNG`(nun_young). 저마다 `idle` · `talk1` · `talk2` 가 있다. 등불을 드는 두 표(SISTER, LEADER)에는 `lantern_look` · `lantern_talk`, SISTER 에는 `stand_b` · `stand_c` · `walk`, LEADER 에는 `sit_idle`, YOUNG 에는 `walk` 가 더 있다. 아그네스는 말하며 소매와 물건을 바로 놓고, 어린 수녀는 매듭을 쥔다.
 - **엘제베트의 `float_idle`** 은 9.6초이고 5.8~8.5초에 손등을 뺨에 댄다. 말하는 동안 늘 이 클립이므로 따로 부를 것이 없다.
 - **카밀라의 `idle`** 은 두 발을 몸 아래로 모은다(`uplegL/R` ±10도).
+
+## 13. 세라를 조작할 때의 몸 (SERA-KIT, 2026-12-23) — `motion.js FT.sera`, `STAFF`
+
+- **만들기**: `cast.actor('sera', 'w_lantern_staff', { grip: KITS.sera.grip })`. 지팡이는 `assets/v2/char3d/w_lantern_staff.glb`(133 KB, 삼각형 3,776개, 길이 150 cm)이고 무기 목록에 넣어 미리 불러야 한다. 등불의 자리는 손잡이에서 약 70 cm 위다.
+- **모는 법**: 사냥꾼과 똑같이 `driveHero` 가 몬다. `ch.asset.id === 'sera'` 이면 `FT.sera`(골반을 조금 낮추고 발 사이를 좁힌 줄)를 쓰고, 없는 줄은 사냥꾼의 줄을 쓴다. 사냥꾼의 길은 바뀌지 않았다.
+- **`STAFF`**: 상태마다 지팡이가 향할 쪽(`d`: 모델 좌표, +Z 앞, +X 왼쪽)과 팔을 벌리는 각도(`arm`, `out`)를 적은 표다. 달릴 때 `out: -20` 이 없으면 지팡이 끝이 오른쪽 허벅지를 지난다.
+- **클립**: idle · idle_combat · walk · run · roll · jump · air · land · atk1 · atk2 · atk2_fore(셋째 공격, 휩쓸기) · plunge · cast_raise(빛의 돔) · hit_light · knockdown. 새로 만든 클립은 없다. 셋째 공격에서는 `staffHold` 가 등불을 규칙의 150도 호를 따라 오른쪽에서 왼쪽으로 옮긴다.
+- **재기**: `node tools/v2/body3d_check.mjs --only sera` (17줄, 사냥꾼과 같은 기준). **보기**: `node tools/v2/body3d_shot.mjs --rows "serahero:runX:60-102/6:side;hero:runX:60-102/6:side"`.
+- **수녀복의 걸음**: `P_OWN` 에 있는 사람은 0.45초 넘게 곧게 걸으면 보폭을 1.42배에서 1.16배로 줄이고 그만큼 빨리 걷는다. 보폭이 크면 치맛단이 넓은 종처럼 벌어졌다. 첫걸음과 도는 동안에는 긴 보폭을 쓴다(발이 미끄러지지 않게).

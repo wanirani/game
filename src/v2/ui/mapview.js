@@ -222,7 +222,7 @@ function paintSheet(c, w, h, era, m, o) {
 function diamond2(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r * 1.25); c.lineTo(x + r, y); c.lineTo(x, y + r * 1.25); c.lineTo(x - r, y); c.closePath(); c.fillStyle = '#f1c25a'; c.fill(); c.lineWidth = Math.max(1, r * 0.24); c.strokeStyle = 'rgba(40,20,4,0.9)'; c.stroke(); }
 /** PIECE 2: while he is in the convent a slip with the plan of the house lies on the lower end of the sheet: its rooms in a row, the bells of the rooms, where he stands, where the errand is */
 function house2(c, w, h, era, m, o, K, line, label, mark) {
-  const now = era === 'now', x0 = o.m * 1.5, sw = w - x0 * 2, sh = Math.min(h * 0.33, Math.max(sw * 0.27, o.tS * 7.4)), y0 = h - o.m * 1.4 - sh, pad = o.tS * 0.9, tz = o.tS;
+  const now = era === 'now', x0 = o.m * 1.5, sw = w - x0 * 2, sh = Math.min(h * 0.33, Math.max(sw * 0.27, o.tS * 7.4)), y0 = h - o.m * (h < w * 0.7 ? 0.8 : 1.4) - sh, pad = o.tS * 0.9, tz = o.tS;
   c.save(); c.shadowColor = 'rgba(0,0,0,0.6)'; c.shadowBlur = 10 * o.s; c.shadowOffsetY = 4 * o.s; c.beginPath(); c.moveTo(x0, y0 + 3); c.lineTo(x0 + sw * 0.4, y0); c.lineTo(x0 + sw, y0 + 4); c.lineTo(x0 + sw - 2, y0 + sh); c.lineTo(x0 + 3, y0 + sh - 2); c.closePath(); c.fillStyle = now ? '#d9bd86' : '#f6eeda'; c.fill(); c.restore(); c.lineWidth = 1; c.strokeStyle = K.soft; c.stroke();
   const pl = m.places.find((p) => p.id === m.here), room = m.era === era ? m.section : null, goal = m.goal && m.goal.era === era && m.objective ? HOUSE.goal[m.objective] ?? null : null, top = y0 + tz * 1.75, kx = (sw - pad * 2) / HOUSE.w, ky = (y0 + sh - pad * 0.8 - top) / HOUSE.h, X = (v) => x0 + pad + v * kx, Y = (v) => top + v * ky;
   if (pl) { c.font = `800 ${tz}px ${FONTS.title}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = K.ink; c.fillText(pl.name, x0 + pad, y0 + tz * 1.05); }
@@ -347,7 +347,14 @@ export function createMapView(env) {
     if (S.page === 1 && LT.length) { back = { x: G.lx + p, y: G.ly + h - p - G.B, w: iw, h: G.B }; letters(true); glassPanel(c, p, h - p - G.B + 2, iw, G.B - 4, { cut: px(8), dense: 0.4, shadow: false }); text(c, TM.title ?? '', w / 2, h - p - G.B / 2, tN, COL.silver, 800, FONTS.title, 'center'); return; }
     if (S.m.goal && S.m.goal.text) { head(TM.goal ?? ''); const gl = wrapLines(S.m.goal.text, iw - px(26), tN * 0.98, 700); diamond(c, p + px(9), y + tN * 0.72, px(6.5)); for (let i = 0; i < gl.length; i++) text(c, gl[i], p + px(24), y + tN * (0.72 + i * 1.4), tN * 0.98, '#fff6e0', 700); y += gl.length * tN * 1.4 + px(12); }
     head(TM.bells ?? '');
-    for (let i = 0; i < S.m.bells.length; i++) {
+    const two = S.m.bells.length > 2 && y + S.m.bells.length * (G.B + px(5)) + lh * 1.2 + px(14) + (LT.length ? G.B : 0) > h - p * 0.7, y00 = y, w2 = (iw - px(6)) / 2;   // PIECE 2: four bells on a low screen stand two by two, the name in two lines
+    if (two) { for (let i = 0; i < S.m.bells.length; i++) {
+      const b = S.m.bells[i], sel = i === S.sel, rh = G.B, x = p + (i % 2) * (w2 + px(6)), y1 = y00 + (i >> 1) * (rh + px(5)), go = b.go === 'ok' && era() === S.m.era, here = b.go === 'here' && era() === S.m.era; rows.push({ i, id: b.id, x: G.lx + x, y: G.ly + y1, w: w2, h: rh });
+      glassPanel(c, x, y1 + 2, w2, rh - 5, { cut: px(8), dense: sel ? 0.6 : 0.3, accent: sel || go ? 'gold' : null, shadow: false }); if (sel) { chamfer(c, x, y1 + 2, w2, rh - 5, px(8)); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }
+      const mr = Math.min(rh * 0.25, px(15)), tx = x + px(12) + mr * 2, room = w2 - px(16) - mr * 2, k = b.name.lastIndexOf(' '), z = Math.min(tS * 1.04, rh * 0.25), st = here ? TM.here ?? '' : b.mine ? TM.mine ?? '' : TM.state?.[b.state] ?? '', col = b.state === 'awake' ? '#fff3d4' : COL.silverDim; paintBell(c, x + px(7) + mr, y1 + rh / 2, mr, b.state);
+      for (const [q, v] of [[k > 0 ? b.name.slice(0, k) : b.name, 0.25], [k > 0 ? b.name.slice(k + 1) : '', 0.5]]) { const f = fitText(q, z, room, 800, FONTS.title, 0.8); text(c, f.str, tx, y1 + rh * v, f.size, col, 800, FONTS.title); } const f2 = fitText(st, tS * 0.96, room, 600, FONTS.body, 0.8); text(c, f2.str, tx, y1 + rh * 0.77, f2.size, here ? '#ffb7bf' : b.state === 'awake' ? COL.gold : DIM, 600);
+    } y = y00 + Math.ceil(S.m.bells.length / 2) * (G.B + px(5)); }
+    else for (let i = 0; i < S.m.bells.length; i++) {
       const b = S.m.bells[i], sel = i === S.sel, rh = G.B, go = b.go === 'ok' && era() === S.m.era, r = { i, id: b.id, x: G.lx + p, y: G.ly + y, w: iw, h: rh }; rows.push(r);
       glassPanel(c, p, y + 2, iw, rh - 5, { cut: px(8), dense: sel ? 0.6 : 0.3, accent: sel || go ? 'gold' : null, shadow: false }); if (sel) { chamfer(c, p, y + 2, iw, rh - 5, px(8)); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }
       const mr = Math.min(rh * 0.36, px(20)); paintBell(c, p + px(8) + mr, y + rh / 2, mr, b.state);

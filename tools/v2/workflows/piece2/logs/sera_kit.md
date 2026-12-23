@@ -15,3 +15,4 @@
 - 13:01 K4 looked at: at the inn she sits on the bench, hands together behind the bowl's rim (k4.png, k4b.jpg)
 - 13:02 row 4 (white cloth): cause proved in a copy, one line in charr.js (white.png: now / tint off / tint off + line); STAGE's file, so an exact edit in the report
 - 13:03 K3 hem: nuns, Agnes, the youngest, Camilla take short quick steps once they walk (motion.js drivePerson; stride 1.42 -> 1.16, rise 2/s, falls at a turn); body3d_check --only people 60 rows ALL AIMS MET; gown.js tried narrower, shoes came through, put back; k3.jpg
+- 13:06 final: seedrun 180/180, rules 301/0, motion 53/0, whip 82/0, body3d hero 18 rows equal to the tree before my first edit, sera 17 rows and people 60 rows at aims; PLAY_API 19, ANIM_LIBRARY 13; owner_sera.png new

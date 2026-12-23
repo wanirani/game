@@ -351,10 +351,10 @@ export function createCanvasHud(game, opts = {}) {
 
   // the lesson of a control (12-23): name, picture and one or two lines in the free middle above the stick and the buttons. As a notice of 2.6 s it was gone before a new
   // player had read it: now it stays until it could be read AND the thing was done once (storyhost.js _lessonTick), LESSON_MAX s at most; its clock stands while a talk, a film or a panel is up
-  const LESSON_MAX = 18, lessonP = mkPiece(), LS = { on: false, hold: false, n: 0, t: 0, out: 0, min: 3, max: 18, id: '', text: '', label: '', action: null, done: false, next: null, x: 0, y: 0, w: 0, h: 0 };
+  const LESSON_MAX = 18, lessonP = mkPiece(), LS = { on: false, hold: false, n: 0, t: 0, out: 0, min: 3, max: 18, id: '', text: '', label: '', action: null, done: false, met: false, next: null, x: 0, y: 0, w: 0, h: 0 };
   function lesson(text, o = {}) {
     if (LS.on && !LS.out && LS.t < LS.min && LS.id !== o.id) { LS.next = { text, o, done: false }; return; }   // the one before it is read first
-    LS.on = true; LS.n++; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.label = o.label ?? ''; LS.text = String(text); { const q = `「${LS.label}」 — `; if (LS.label && LS.text.startsWith(q)) LS.text = LS.text.slice(q.length); }   // (the name stands above the line already)
+    LS.on = true; LS.n++; LS.met = false; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.label = o.label ?? ''; LS.text = String(text); { const q = `「${LS.label}」 — `; if (LS.label && LS.text.startsWith(q)) LS.text = LS.text.slice(q.length); }   // (the name stands above the line already)
     LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07; LS.max = LS.action !== null || LS.id === 'move' ? LESSON_MAX : LS.min + 4;   // (a line with nothing to do is only read)
   }
   function lessonDone(id) { if (LS.next) { if (LS.next.o.id === id) LS.next.done = true; } else if (LS.on && LS.id === id) LS.done = true; }
@@ -463,6 +463,7 @@ export function createCanvasHud(game, opts = {}) {
     // behind a long pause; when the panel closes the banner comes back over a third of a second and goes on for the rest of its time
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
+    if (LS.on && LS.action === 'lock' && !LS.done) { if (s.left > 0) LS.met = true; else if (LS.met) { LS.done = true; LS.met = false; } }   // the lesson 「다음 적」 is over when the fight is
     if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);
     for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
     for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }

@@ -155,7 +155,8 @@ export function createModel(env) {
   function map() {
     if (!MP) return null;
     const a = env.area ? env.area() : null, at = bellAt(), G = MP.goals[st.state.objective] ?? null, O = G && (S.OBJECTIVES ?? {})[st.state.objective];
-    const bells = []; for (const b of MP.bells) { const s = bellState(b); if (!s) continue; bells.push({ id: b.id, name: b.name, place: b.place, mine: !!b.mine && s === 'awake', state: s, go: bellGo(b, at) }); }
+    const bells = []; for (const b of MP.bells) { const s = bellState(b), at0 = MP.places.find((p) => p.id === b.place); if (!s || !at0 || (at0.open && !test(at0.open))) continue;   // (a bell whose place is not on the sheet yet has nowhere to stand)
+      bells.push({ id: b.id, name: b.name, place: b.place, mine: !!b.mine && s === 'awake', state: s, go: bellGo(b, at) }); }
     const reach = st.state.ring | 0, here = a ? MP.areas[place(a.id)] ?? null : null, X = S.TEXT ?? {};
     return {
       wide: MP.rings.length > 2 && reach >= 2, room: !at && inRoom() ? X.toasts?.room_bell ?? '' : '', house: two && here === 'convent' ? X.sections?.convent ?? null : null, objective: G ? st.state.objective : null,   // PIECE 2 (mapview.js)

@@ -58,7 +58,7 @@ export function createEndCard(env) {
       const o = E.o, t = E.t, vw = s.viewW, vh = s.viewH, sf = s.safe ?? { l: 0, t: 0, r: 0, b: 0 }, cx = vw / 2;
       ctx.save();
       ctx.globalAlpha = 0.8 * ease(t / T_VEIL); ctx.fillStyle = '#04050c'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1;
-      const top = sf.t + vh * 0.06, foot = o.choices?.length ? Math.max(px(50), 50 / env.hud.layout.css) : 0, low = vh - sf.b - vh * 0.05, bot = foot ? low - foot + px(4) : low, H = bot - top;
+      const top = sf.t + vh * 0.06, foot = o.choices?.length ? Math.max(px(50), ((env.model()?.ringsHeard?.() | 0) > 1 ? 57 : 50) / env.hud.layout.css) : 0, low = vh - sf.b - vh * 0.05, bot = foot ? low - foot + px(4) : low, H = bot - top;
       // the title
       const ta = ease((t - T_TITLE) / 0.9), ts = tsz(46), ty = top + H * 0.1 + (1 - ta) * px(8);
       line(ctx, o.title, cx, ty, ts, { weight: 800, family: FONTS.title, color: COL.gold, a: ta });

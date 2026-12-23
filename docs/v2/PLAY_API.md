@@ -645,3 +645,23 @@ An enemy used to walk straight at him and to strike once it was near enough, a w
 - **Chapter 1** changes where something tall stood between them. 100 seeds of every fight, normal: nothing moves by more than 5 points of health; the square's five are 4 s shorter for a beginner (nobody hangs behind the well any more), the grave ghosts cost him 12 instead of 17 % (no swoop through a stone). `TUNE.corners = false` gives the old chapter 1 bit for bit: `play_seedrun.mjs` turns it off and stays 180/180.
 - **Check**: `node tools/v2/corner_check.mjs` (in `chain.mjs` as `corners`): in every area an enemy is put behind something, he stands still, it has 14 s to strike once. Before: about one in ten never did. Now none of 1500.
 - **Cost** (`play_alloc.mjs --only=fight`, the same machine, corners off / on): the graveyard with 17 alive 122 / 134 µs and 4.8 / 5.2 KB a tick, Eshville 1697 with 21 alive 128 / 142 µs a tick; six kinds in an open yard 4.6 / 5.8 µs.
+
+## 19. PIECE 2: who is played — the hunter or Sera (SERA-KIT, 2026-12-23) — `src/v2/play/heroes.js` (new), `moves.js SERA_MOVES`, three places in `sim.js`
+
+The rules and the body are there; **the game does not play her yet** (`can:playAs` stays false until SERA-SWAP). The hunter goes through one comparison at each of the three places and is bit-equal (`play_seedrun` 180 of 180).
+
+| call | what it does |
+|---|---|
+| `new Sim(W, hooks, { hero: 'sera' })` / `sim.setHero(id)` | who plays this Sim: for an area, or while the story holds |
+| `sim.swapHero(id, at)` | the same in a fight: same health, same enemies, no new Sim. `at = { x, z }`: she stands there and his place is kept in `sim.duo.away { on, x, y, z, dirX, dirZ }`; `swapHero('kael')` puts him back on it. `false`: no such kit, or the hero lies dead |
+| `sim.kit` | the row of `KITS`: `.id .model .weapon .grip .bell .guard .whip .gauge` - the pad, the bars and the scene ask here |
+| `sim.setCaller('sera', level)` | must be set while she plays: the dome's radius is that of the call at her level (190 / 220 / 250) |
+
+- **Three blows** `SERA_MOVES`: 0.7 of the whip's reach, 0.85 of its damage, no tempering. The third is an arc of 150 degrees, r 120: every ghost in it is seen and stands still for 0.6 s, on the tick of the blow.
+- **The dome** is on the skill button: at her own feet, 5 s, then 4 s of rest, no gauge. Candles inside catch, ghosts inside stand still, others stagger, the bride staggers once a dome.
+- **She has no** guard, parry, bell, whip rings or lantern stands. A roll with the stick at rest goes the way she looks. The bell's place gives the event `noBell {}`.
+- **Events**: `heroSwap { from, to }`, `noBell {}`.
+- **The bind** (`opts.bind: true`): on `bossBind` call `sim.swapHero('sera', { x, z })` at the south door. The bride keeps to LASH and BLOOM at 0.85 of her pace. With the second dome on her the rules put him back on his ground themselves, the bride 100 px before him, 2.5 s without a will. A fall of hers is his fall: the bind begins again.
+- **Whoever swaps** changes the body at `heroSwap`, draws the hunter at `duo.away` while `away.on`, hides the whip and, while `kit.gauge === false`, the call's aim ring.
+- **Bots and measures**: `seraBot(sim, inp, st)` in `tools/v2/play_bot.mjs` (the bind); `node tools/v2/balance3d.mjs --piece 2 --fights chapel_sera [--slv 1|2] [--wind 1]` (the real chapel). 100 seeds, normal, level 1: usual player 60 s, beginner 93 s, no falls. The bind: 60 of 60 done in 11 to 14 s.
+- **Tests**: 18 lines "Sera" at the end of `play_rules_test.mjs`.
