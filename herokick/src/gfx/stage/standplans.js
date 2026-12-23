@@ -116,7 +116,6 @@ export const PLANS = Object.freeze({
     near: { cols: NEAR, rows: 3 },
     cloth: { seq: 'L-s', z: 0.16 },
     board: ['#4A3A38', '#2A2224'],
-    drop: ['volcano_deadtree'],                      // behind the stands now: two draw calls for nothing
     move: { volcano_lava_pool: [[0, -20.8, 0, 1.0], [-36, -30, 3, 1.3], [36, -31, 2, 1.5], [-13, 26, 0.6, 0.75], [15, 26.5, 3.7, 0.8]], volcano_spire_a: [[-16.5, -27, 0.2, 1.25], [18.5, -28, 2.9, 1.45], [-42, -14, 1.5, 1.2], [43, -16, 4.4, 1.3], [-40, -27, 3.3, 1.6], [44, -33, 0.8, 1.7]],
       volcano_spire_b: [[-5.6, -25.5, 0.3, 1.0], [6.0, -26, 2.2, 1.05], [40, 6, 3.1, 1], [-4, -34, 2.8, 1.5]] },
     loose: [...PRESS, ...both([['brazier', 5.6, -16.45, 0, 1.05], ['brazier', 25.7, -15.9, 0, 1.05], ['brazier', 13.0, -22.5, 0, 1.5, 3.6], ['brazier', 21.8, -22.5, 0, 1.5, 3.6]])].filter((p) => p[0] !== 'tvcam'),
