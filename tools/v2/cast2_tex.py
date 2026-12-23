@@ -64,5 +64,12 @@ def camilla():
     B = body('camilla'); T = B['tex']; S = T.shape[0]; M, C = lay(B, np.concatenate([B['pos'], B['nrm']], 1), S); P = M[..., :3]; L = T @ [0.3, 0.59, 0.11]; sat = T.max(-1) - T.min(-1)
     back = ss(0.02, -0.02, P[..., 2]) * ss(1.02, 1.06, P[..., 1]) * ss(0.2, 0.16, np.abs(P[..., 0])); up = ss(1.45, 1.5, P[..., 1]) * ss(0.12, 0.07, sat) ; h = np.clip(back * ss(0.16, 0.08, sat) + up * ss(0.55, 0.45, L), 0, 1)
     dark = (np.array([0.085, 0.07, 0.078]) * (0.5 + 2.4 * L)[..., None]); O = T * (1 - h)[..., None] + dark * h[..., None]; save('camilla', O, 1024, 84)
+def elsebeth_old():
+    """the borrowed years: the gown is dried blood and dust, not pink (the night's light lifts it by half); her hair is ash, a step under Sera's white; the face, already cracked like porcelain, keeps its lightness and gets deeper cracks"""
+    B = body('elsebeth_old'); T = B['tex']; S = T.shape[0]; M, C = lay(B, np.concatenate([B['pos'], B['nrm']], 1), S); P = M[..., :3]; L = T @ [0.3, 0.59, 0.11]; sat = T.max(-1) - T.min(-1); red = T[..., 0] - T[..., 1:].max(-1)
+    top = ss(1.42, 1.48, P[..., 1]); skirt = ss(1.12, 1.04, P[..., 1]); face = top * ss(0.02, 0.05, P[..., 2]) * ss(0.075, 0.06, np.abs(P[..., 0])); hair = np.clip(ss(1.0, 1.06, P[..., 1]) * ss(0.13, 0.07, sat) * ss(0.38, 0.5, L) * (1 - face), 0, 1)
+    g = L[..., None] + (T - L[..., None]) * 1.25; cloth = np.clip(g, 0, 1) * np.array([0.6, 0.5, 0.52]); O = T * (1 - skirt)[..., None] + cloth * skirt[..., None]
+    mid = (1 - skirt) * (1 - top) * (1 - hair); O = O * (1 - 0.2 * mid)[..., None]; O = O * (1 - hair)[..., None] + (L * 0.8)[..., None] * np.array([0.96, 0.98, 1.02]) * hair[..., None]
+    f = face * ss(0.62, 0.42, L); O = O * (1 - 0.45 * f)[..., None]; save('elsebeth_old', O, 1024, 84)
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ['ghost_nun', 'mirror_maid', 'camilla']: globals()[n]()
+    for n in sys.argv[1:] or ['ghost_nun', 'mirror_maid', 'camilla', 'elsebeth_old']: globals()[n]()

@@ -67,7 +67,7 @@ export function rosehill(era = 'now', flags = {}) {
   else add('lane', { t: 'deco', mesh: 'hayrick', x: 860, z: 180, h: 130 }, { t: 'deco', mesh: 'hayrick', x: 1060, z: 240, h: 120, flip: true }, { t: 'deco', mesh: 'lanternpost', x: 232, z: 470, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } }, { t: 'deco', mesh: 'lanternpost', x: 976, z: 452, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } });
   P.push(...beyond(now));
   // what moves: tonight mist lies in the gorge and in the hollow before the wall, dry petals fall from the thorns; that night the kitchen's chimney smokes
-  if (now) anchors.push(...[[330, -70, 1200, 2], [780, -60, 1200, 2.2], [1130, -70, 1210, 2]].map(([x, y, z, size], i) => ({ id: 'mist_gorge_' + i, kind: 'mist', x, y, z, size })), { id: 'mist_wall', kind: 'mist', x: 620, y: 0, z: 1640, size: 1 }, { id: 'petals', kind: 'leaves', x: GX, y: 60, z: GZ - 60, size: 1 });
+  if (now) anchors.push(...[[330, -50, 1230, 1.7], [780, -40, 1240, 1.9], [1130, -50, 1230, 1.7]].map(([x, y, z, size], i) => ({ id: 'mist_gorge_' + i, kind: 'fog_bank', x, y, z, size })), { id: 'mist_wall', kind: 'mist', x: 620, y: 0, z: 1640, size: 1 }, { id: 'petals', kind: 'leaves', x: GX, y: 60, z: GZ - 60, size: 1 });
   else anchors.push({ id: 'chimney', kind: 'smoke', x: 1202, y: 296, z: GZ + 480, size: 0.35 });
   const S = [0, -1], N = [0, 1];
   const G_CORPSES = [[520, 1880], [620, 1850], [720, 1884], [206, 1690], [212, 1780], [204, 1870], [1034, 1720], [1030, 1830], [640, 1880]];   // the last one = a fourth wave from the road (HILL-2, 60 seeds: the usual player 26 s; with two 29, with three 30)
@@ -96,7 +96,7 @@ export function rosehill(era = 'now', flags = {}) {
         { id: 'gorge', label: '골짜기 다리', x0: 0, x1: 1200, z0: 860, z1: 1430, cam: cam({ pitch: 22 * D, dist: 860, leadZ: 130, minX: 480, maxX: 800 }) },
         { id: 'wall', label: '장미 담장', x0: 0, x1: 1200, z0: 1430, z1: 2300, cam: cam({ pitch: 19 * D, dist: 860, leadZ: 120, minX: 470, maxX: 770 }) },
       ],
-      parts: P, decals: (now ? [[470, 352, 'puddle', 30, 17], [806, 812, 'puddle', 17, 34], [752, 930, 'puddle', 15, 24], [600, 1900, 'leaves', 90, 50], [760, 640, 'leaves', 90, 60], [420, 760, 'leaves', 80, 50, BY]] : [[446, 270, 'straw', 52, 34], [640, 520, 'straw', 50, 30], [800, 780, 'straw', 52, 36], [744, 1010, 'straw', 48, 28], [712, 1680, 'straw', 48, 30]]).map(([x, z, k, rx, rz, y]) => ({ k, x, z, rx, rz, ...(y ? { y } : {}) })),
+      parts: P, decals: (now ? [[600, 1900, 'leaves', 90, 50], [760, 640, 'leaves', 90, 60], [420, 760, 'leaves', 80, 50, BY]] : [[446, 270, 'straw', 52, 34], [640, 520, 'straw', 50, 30], [800, 780, 'straw', 52, 36], [744, 1010, 'straw', 48, 28], [712, 1680, 'straw', 48, 30]]).map(([x, z, k, rx, rz, y]) => ({ k, x, z, rx, rz, ...(y ? { y } : {}) })),
     },
     spawns: {
       default: { x: 420, z: 130, face: N, section: 'lane' }, from_graveyard: { x: 420, z: 130, face: N, section: 'lane' }, bell: { x: 880, z: 936, face: N, section: 'gorge' },
@@ -114,7 +114,7 @@ export function rosehill(era = 'now', flags = {}) {
       : [{ id: 'bridge_mid', ...rect(BX0, 1090, 170, 40), event: 'bridge.mid', once: false }, { id: 'gate_press', ...rect(160, 1600, 920, 50), event: 'gate.press', once: false }],
     interact: [
       { id: 'hill_bell', kind: 'bell', x: 930, z: 930, r: 70, label: '종 치기', event: 'bell.ring' },
-      { id: 'gorge_ring', kind: 'ring', x: 912, z: ZN - 14, y: 0, h: 150, r: 300, label: '채찍 걸기', event: 'ring.hook', landing: { x: 890, y: 0, z: 1006 } },
+      ...(now && !hung ? [] : [{ id: 'gorge_ring', kind: 'ring', x: 912, z: ZN - 14, y: 0, h: 150, r: 300, label: '채찍 걸기', event: 'ring.hook', landing: { x: 890, y: 0, z: 1006 } }]),   // tonight it is not offered before anybody can stand beyond
       { id: 'hill_rest', kind: 'rest', x: 616, z: 700, r: 60, label: '촛불', event: 'rest' },
       ...(now ? [{ id: 'bridge_sign', kind: 'sign', x: 592, z: 978, r: 60, label: '끊긴 다리', event: 'sign.bridge' }] : []),
       ...(!now && !hung ? [{ id: 'bridge_bell', kind: 'bell', x: 900, z: 1396, r: 70, label: '길종 걸기', event: 'hill.hang' }] : now && !hung ? [] : [{ id: 'bridge_bell', kind: 'bell', x: 900, z: 1396, r: 70, label: '종 치기', event: 'bell.ring' }]),
@@ -128,7 +128,7 @@ export function rosehill(era = 'now', flags = {}) {
 const rgb = (r, g, b) => [r / 0.27, g / 0.24, b / 0.2];   // the backdrop's one texture is the soil: a tint that gives this colour
 function beyond(now) {
   const Y = -4, tree = now ? rgb(0.17, 0.145, 0.15) : rgb(0.19, 0.22, 0.16), fir = now ? [0.12, 0.125, 0.145] : [0.1, 0.17, 0.15], G = now ? [1.32, 1.06, 0.96] : [0.98, 1.06, 0.9];   // G: the meadows' ground, the soil texture taken to the hue of the hill's grass
-  const LEAF = now ? [[0.17, 0.13, 0.11], [0.13, 0.12, 0.1], [0.21, 0.13, 0.1]] : [[0.13, 0.19, 0.09], [0.17, 0.22, 0.1], [0.24, 0.22, 0.09]], row = (x, z, x1, z1, seed, o = {}) => ({ mesh: 'hedgerow', x, y: Y, z, x1, z1, tint: LEAF, seed, k: 1.1, ...o });
+  const LEAF = now ? [[0.17, 0.13, 0.11], [0.13, 0.12, 0.1], [0.21, 0.13, 0.1]] : [[0.13, 0.19, 0.09], [0.17, 0.22, 0.1], [0.24, 0.22, 0.09]], row = (x, z, x1, z1, seed, o = {}) => ({ mesh: 'hedgerow', x, y: Y, z, x1, z1, tint: LEAF, seed, k: 1.1, bare: now, ...o });
   return [
     ...[[-1900, -60], [1260, 3100]].map(([a, b], i) => ({ mesh: 'crag', x: a, y: -330, z: 1326, x1: b, h: 327, seg: 110, seed: 14 + i })),
     ...[[-4000, 0, 1060], [1200, 0, 1060], [-4000, 1330, 970], [1200, 1330, 970]].map(([x, z, d]) => ({ mesh: 'apron', x, y: Y, z, w: 4000, d, cell: 420, mat: 'sod', k: 0.86 })),
@@ -137,6 +137,6 @@ function beyond(now) {
     { mesh: 'firs', x: -900, y: Y, z: 2300, x1: 130, z1: 2640, n: 9, h: 400, tint: fir, seed: 12 }, { mesh: 'firs', x: 1420, y: Y, z: 2560, x1: 2500, z1: 2240, n: 9, h: 400, tint: fir, seed: 17 },
     ...(now ? [{ mesh: 'treeline', x: -220, y: Y, z: 100, x1: -260, z1: 1000, n: 5, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }, { mesh: 'treeline', x: 1320, y: Y, z: 300, x1: 1380, z1: 1020, n: 4, h: 340, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 9, detail: true }]
       : [[-170, 250, 250], [-330, 560, 270], [-190, 900, 240], [1330, 640, 260], [1420, 950, 250]].map(([x, z, h]) => ({ mesh: 'appletree', x, y: Y, z, h, k: 0.8, apples: false }))),   // that night an orchard stands on both sides of the lane
-    row(1290, 1900, 2600, 1760, 5), row(-1400, 1780, -90, 1930, 8), row(1320, 1460, 1900, 1640, 3, { n: 6, wob: 150, leaves: 34 }), row(-700, 1450, -110, 1620, 6, { n: 6, wob: 150, leaves: 34 }),   // hedgerows that part the meadows, and what stands in them
+    row(1290, 1900, 2600, 1760, 5), row(-1400, 1780, -90, 1930, 8), row(1320, 1460, 1900, 1640, 3, { n: 6, wob: 150, leaves: now ? 22 : 34 }), row(-700, 1450, -110, 1620, 6, { n: 6, wob: 150, leaves: now ? 22 : 34 }),   // hedgerows that part the meadows, and what stands in them
   ].map((p) => ({ t: 'deco', chunk: 'far', mat: 'soil', ...p }));
 }

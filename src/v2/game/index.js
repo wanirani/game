@@ -792,7 +792,7 @@ export default class V2Game extends Scene {
       return null;
     }
     if (!a.warnH) a.warnH = new Int32Array(8); a.warnN = 0; a.warnAtk = null;
-    a.kind = e.kind; a.e = e; a.hitAge = 9; a.dieAge = -1; a.dieHold = 0; a.accDt = 0; a.vis = true; a.kbT = 0; a.wasDead = false; a.seed = Math.random() * 7;
+    a.kind = e.kind; a.e = e; a.hitAge = 9; a.dieAge = -1; a.dieHold = 0; a.accDt = 0; a.vis = !e.hid; a.kbT = 0; a.wasDead = false; a.seed = Math.random() * 7;
     const fx = e.dirX ?? e.facing ?? -1, fz = e.dirZ ?? 0, l = hyp(fx, fz) || 1; a.dx = fx / l; a.dz = fz / l;
     a.anim.play(a.asset.clips.idle ? 'idle' : Object.keys(a.asset.clips)[0], { fade: 0, restart: true }); a.anim.update(0);
     e._a3 = a; this.actors.push(a);
@@ -1218,7 +1218,7 @@ export default class V2Game extends Scene {
     const cur = this.area.test ? sim.section : this._secId, id = cur === 'done' ? s.section.id || 'yard' : cur;
     if (id !== s.section.id) { s.section.id = id; let lab = ''; for (let i = 0; i < W.sections.length; i++) if (W.sections[i].id === id) lab = W.sections[i].label ?? ''; s.section.label = lab; }
     let left = 0, yard = 0, awake = 0; const E = sim.enemies;
-    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; left++; if (e.yard) yard++; if (e.active && !e.buried) awake++; }
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead || e.state === 'dead') continue; left++; if (e.yard) yard++; if ((e.active && !e.buried) || (e.wave > 0 && e.waveGo)) awake++; }   // PIECE 2: those of the group who are still to come count too ("남은 적" used to fall to three and jump up again)
     s.enemiesLeft = left; s.yardLeft = yard;
     // what the cut-glass HUD shows (docs/v2/UI_API.md 1): candles from health, enemies of the fight at hand, which pad buttons work
     { const hp = sim.hero.hp > 0 ? sim.hero.hp : 0, c = s.candles; c.lit = hp / (s.heroHpMax || 1) * c.max; }
@@ -1498,7 +1498,7 @@ export default class V2Game extends Scene {
     { const k = this.heroA.shK ?? 0; SQ[0] = hx; SQ[1] = hz; SQ[2] = h.y; SQ[3] = 30 - 7 * k; SQ[4] = 0.95 - 0.35 * k; SQ[5] = h._gy ?? NaN; this._shadow(b); }   // LIGHT: the contact spot: smaller and lighter where the body has its own shadow
     const L = this.actors;
     for (let i = 0; i < L.length; i++) {
-      const ac = L[i], e = ac.e; if (!ac.vis) continue;
+      const ac = L[i], e = ac.e; if (!ac.vis || e.hid) continue;
       const ex = e._px === undefined ? e.x : e._px + (e.x - e._px) * a, ez = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * a;
       if (ac.kind === 'grave_ghost') { const gy = e._gy ?? e.y - (e.hover ?? 0), r = 78, al = 0.3 * (e.alpha ?? 1) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1); if (Number.isFinite(gy)) { LQ[0] = ex; LQ[1] = gy + 0.9; LQ[2] = ez; LQ[3] = r; LQ[4] = r * 0.7; QC[0] = 0.5; QC[1] = 0.85; QC[2] = 1.05; QC[3] = al; QC[4] = 1; this._lay(b, g, 0, 4); } }   // LIGHT: a ghost throws no shadow: its own cold light lies on the ground
       else { SQ[0] = ex; SQ[1] = ez; SQ[2] = e.y - (e.hover ?? 0); SQ[3] = 26 - 6 * (ac.shK ?? 0); SQ[4] = (0.9 - 0.35 * (ac.shK ?? 0)) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1) * (e.alpha ?? 1); SQ[5] = e._gy ?? NaN; this._shadow(b); }

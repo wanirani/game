@@ -67,24 +67,74 @@ export const AREA_FOLDS = {
       "flag": "flags"
     }
   },
-  "rosehill_now": {
-    "wall": {
-      "wood": "planks"
-    }
-  },
-  "rosehill_past": {
-    "wall": {
-      "wood": "planks"
-    }
-  },
-  "convent_now": {},
-  "convent_past": {},
-  "inn_now": {},
-  "lab2": {
-    "main": {
+  "rosehill_now": {},
+  "rosehill_past": {},
+  "convent_now": {
+    "court": {
+      "wood": "timber",
+      "k_ashlar": "stone"
+    },
+    "cloister": {
+      "flag": "stone"
+    },
+    "mid": {
+      "flag": "stone"
+    },
+    "east": {
+      "flag": "stone"
+    },
+    "ward": {
       "wood": "timber"
+    },
+    "chapel": {
+      "flag": "stone"
+    },
+    "hall": {
+      "wood": "timber",
+      "flag": "stone"
+    },
+    "rest": {
+      "flag": "stone"
+    },
+    "boss": {
+      "flag": "stone"
     }
   },
+  "convent_past": {
+    "court": {
+      "wood": "timber",
+      "k_ashlar": "stone"
+    },
+    "cloister": {
+      "flag": "stone"
+    },
+    "mid": {
+      "wood": "timber",
+      "flag": "stone"
+    },
+    "east": {
+      "flag": "stone"
+    },
+    "ward": {
+      "wood": "timber"
+    },
+    "chapel": {
+      "flag": "stone"
+    },
+    "hall": {
+      "wood": "timber",
+      "flag": "stone"
+    },
+    "rest": {
+      "flag": "stone"
+    },
+    "boss": {
+      "flag": "stone",
+      "k_ashlar": "stone"
+    }
+  },
+  "inn_now": {},
+  "lab2": {},
   "slice0": {
     "street": {
       "wood": "timber"

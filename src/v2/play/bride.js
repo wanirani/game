@@ -24,7 +24,7 @@ const LAST = A({ id: 'lastwaltz', label: '마지막 왈츠', clip: 'bride_waltz'
 const STEP = A({ id: 'step', label: '거울 걸음', clip: 'bride_lash', range: 0, windup: 0.6, strike: 0.16, recover: 0.6, dmg: 14, track: 0, staggerT: 1.4, cd: [0.9, 1.4], weapon: 'dagger', knock: 220,
   radius: { r: 90, fwd: 0, y0: -10, y1: 120 } });
 /** the years run back into her: pull { r, v }: he is drawn in along the floor while the ring closes, then a burst */
-const DRAIN = A({ id: 'drain', label: '세월 흡수', clip: 'bride_drain', range: 700, windup: 1.6, strike: 0.16, recover: 0.9, dmg: 24, track: 0, guard: 'break', parry: false, cd: [0.9, 1.4], weapon: 'blunt', str: 'F', knock: 340, shake: 9,
+const DRAIN = A({ id: 'drain', label: '세월 흡수', clip: 'bride_drain', range: 700, windup: 1.6, strike: 0.16, recover: 0.9, dmg: 22, track: 0, guard: 'break', parry: false, cd: [0.9, 1.4], weapon: 'blunt', str: 'F', knock: 340, shake: 9,
   radius: { r: 150, fwd: 0, y0: -20, y1: 200 }, mark: { radius: { r: 150, fwd: 0 } }, pull: { r: 330, v: 90 } });
 /** once, at D.bindAt, only with sim.opts.bind: the hunter is held, not hurt */
 const BIND = A({ id: 'bind', label: '가시 굴레', kind: 'cast', clip: 'bride_bind', range: 9999, windup: 1.0, strike: 0.1, recover: 0.5, dmg: 0, track: 6, guard: 'break', parry: false, cd: [0.8, 1.2], weapon: 'blunt', bind: true });
