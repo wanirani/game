@@ -82,10 +82,10 @@ add('states', 'page', 2, 1500, () => { const f = saveAfter(S('chapter1/saves'), 
 for (const d of ['fold_open', 'phone2']) add('screens_' + d, 'page', 2, 1800, () => ['node', T + 'screens_check.mjs', '--devices', d, '--saves', S('chapter1/saves'), '--out', S('screens')], { needs: ['ch1'] });
 add('screens_cross', 'page', 2, 900, () => ['node', T + 'screens_verify.mjs', '--only', 'cross', '--saves', S('chapter1/saves'), '--out', S('screens_verify')], { needs: ['ch1'] });
 add('whip_bell', 'page', 2, 900, () => ['node', T + 'whip_bell.mjs', '--devices', 'fold_open', '--saves', S('chapter1/saves'), '--out', S('whip_bell')], { needs: ['ch1'] });
-// chapter 2 as AUDIT proves it (every row of the story in the page, apps closed in the middle of a scene, the fights' balance), and the pictures of every talk and film of it
+// chapter 2 as AUDIT proves it (every row of the story in the page, apps closed in the middle of a scene, the fights' balance), and the pictures of every talk and film of it (three heads may be outside: temper_home 2 to 4 show the smith's chest)
 if (PIECE > 1) add('chapter4', 'page', 4, 3000, () => ['bash', T + 'chapter4_chain.sh', S('chapter4')]);
 if (PIECE > 1) for (const d of ['fold_open', 'phone2']) add('stage2_' + d, 'page', 2, 2400, () => ['node', T + 'stage_check.mjs', '--piece', '2', '--saves', S('chapter2/saves'), '--devices', d, '--out', S('stage2')], { needs: ['ch2'],
-  log: (s) => { const m = /(\d+) pages, .*?(\d+) heads outside, (\d+) under the box, (\d+) covered/.exec(s); return !m ? 'no last line' : Number(m[1]) < 60 ? 'only ' + m[0] : Number(m[2]) + Number(m[3]) > 2 ? m[0] : true; } });
+  log: (s) => { const m = /(\d+) pages, .*?(\d+) heads outside, (\d+) under the box, (\d+) covered/.exec(s); return !m ? 'no last line' : Number(m[1]) < 60 ? 'only ' + m[0] : Number(m[2]) + Number(m[3]) > 3 ? m[0] : true; } });
 const OLD = 'apk11:074 apk12:038 apk12:080 apk13:021 apk13:066 apk14:046 apk14:082 apk15:021 apk15:046 apk15:066 apk15:082'.split(' ');
 add('old_a', 'bot', 2, 1800, () => ['bash', T + 'release/old_saves.sh', S('old_a'), ...OLD.slice(0, 6)], { log: () => oldOk('old_a') });
 add('old_b', 'bot', 2, 1800, () => ['bash', T + 'release/old_saves.sh', S('old_b'), ...OLD.slice(6)], { log: () => oldOk('old_b') });
