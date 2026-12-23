@@ -384,6 +384,20 @@ Object.assign(PROPS, {
       G.tube(mat, [px + lean * 0.9, y + h * 0.9, pz], [px + lean, y + h, pz], h * 0.008, 0, 3, { tint: T, vary: 0, k, L }); }
     G.lift = l0;
   },
+  /** A rick of hay seen from near: hay below, a thatched cap with ragged eaves held by ropes with stones, the pole. { h, seed, tint } (the baked `hayrick` is for far away: its picture is 100 px wide) */
+  rick(G, x, y, z, o = {}) {
+    const h = o.h ?? 130, R = h * 0.44, sd = o.seed ?? 3, T = o.tint ?? [0.98, 0.8, 0.46], hay = T.map((v, i) => v * [0.74, 0.7, 0.66][i]), ye = y + h * 0.44, S = { vary: 0.34 }, back = (a) => Math.sin(a) > 0.55, sk = 1 - 0.1 * hash(sd, 1);
+    G.lathe('straw', x, z, [[R * 0.9, y], [R, y + h * 0.13], [R * 1.03, y + h * 0.28], [R * 0.98, y + h * 0.42]], 14, { ...S, tint: hay, shade: (px, py) => 0.62 + 0.5 * Math.min(1, (py - y) / (h * 0.3)) - 0.55 * Math.max(0, (py - y - h * 0.3) / (h * 0.14)) });
+    G.lathe('straw', x, z, [[R * 1.12, ye - h * 0.02], [R * 1.0, y + h * 0.54], [R * 0.74, y + h * 0.7], [R * 0.4, y + h * 0.86], [R * 0.13, y + h * 0.96]], 14, { ...S, tint: T, shade: (px, py) => 0.82 + 0.34 * Math.min(1, Math.max(0, (py - ye) / (h * 0.5))) });
+    for (const [n, r0, r1, yy, l, k] of [[34, 1.12, 1.17, ye, 0.12, 0.92], [26, 0.86, 0.95, y + h * 0.64, 0.08, 1.12], [16, 0.5, 0.58, y + h * 0.82, 0.07, 1.22]]) for (let i = 0; i < n; i++) {   // the cut ends of three layers of straw, no two alike
+      const a = (i + 0.4 * hash(i, sd)) / n * 6.283, b = a + 6.283 / n * 1.25, m = (a + b) / 2, L = h * l * (0.45 + 0.9 * hash(sd + i, yy)), e = k * (0.78 + 0.5 * hash(i * 3, sd)); if (back(m)) continue;
+      G.tri('straw', [x + Math.cos(b) * R * r0, yy, z + Math.sin(b) * R * r0], [x + Math.cos(a) * R * r0, yy, z + Math.sin(a) * R * r0], [x + Math.cos(m) * R * r1, yy - L, z + Math.sin(m) * R * r1], [Math.cos(m), 0.3, Math.sin(m)], { tint: T, k: e, vary: 0.1, keep: true, uv: undefined });
+    }
+    for (let i = 0; i < 4; i++) { const a = -2.75 + i * 0.86 + hash(i, sd) * 0.2, c = Math.cos(a), e = Math.sin(a), P = [[0.15, 0.965], [0.43, 0.87], [0.78, 0.71], [1.05, 0.55], [1.16, 0.45]].map(([q, f]) => [x + c * R * q, y + h * f, z + e * R * q]), end = [x + c * R * 1.18, y + h * (0.3 - 0.05 * hash(sd, i)), z + e * R * 1.18];
+      for (let j = 0; j < 4; j++) G.tube('cloth', P[j], P[j + 1], 1, 1, 4, { tint: [0.56, 0.47, 0.34], vary: 0 }); G.tube('cloth', P[4], end, 0.9, 0.8, 4, { tint: [0.52, 0.44, 0.32], vary: 0 }); fieldrock(G, end[0], end[1] - h * 0.085, end[2], h * 0.05, h * 0.09, sd + i * 5, 0.2); }
+    G.tube('timber', [x, y + h * 0.92, z], [x + h * 0.012, y + h * (1.08 + 0.05 * sk), z], h * 0.017, h * 0.011, 6, { vary: 0, k: 1.1 }); fx(G).shadows.push({ x, y, z, rx: R * 1.35, rz: R * 0.95, a: 0.55 });
+    for (let i = 0; i < 9; i++) { const a = -3.3 + i * 0.42, r = R * (1.05 + 0.3 * hash(i, sd + 4)); tuft(G, x + Math.cos(a) * r, y, z + Math.sin(a) * r * 0.9, 9 + 6 * hash(sd, i), 4, sd + i * 7); }
+  },
   /** A wild hedgerow from (x, z) to (x1, z1), clump by clump, with gaps: { h, n, tint (leaf colours [[r, g, b], ...]), k, seed } */
   hedgerow(G, x, y, z, o = {}) {
     const l0 = G.lift; G.lift = false; const len = Math.hypot(o.x1 - x, o.z1 - z), n = o.n ?? Math.round(len / 90), sd = o.seed ?? 3, H = o.h ?? 56;
@@ -395,7 +409,7 @@ Object.assign(PROPS, {
     const n = o.steps ?? 4, w = o.w ?? 96, sh = o.h / n, sd = 4, dz = o.d / n, old = o.old ?? WEAR.age === 'now';
     for (let i = 0; i < n; i++) { const z0 = z + dz * i - 5 - 3 * hash(i, sd), z1 = z + dz * (i + 1) + 2, yt = y + sh * (i + 1), a = x - w / 2 - 8 + 15 * hash(i, 2), b = x + w / 2 + 8 - 15 * hash(i, 5), m = i % 2 ? 2 : 3, cu = [a]; for (let q = 1; q < m; q++) cu.push(lerp(a, b, (q + (hash(i, q + 6) - 0.5) * 0.4) / m)); cu.push(b);
       for (let q = 0; q < m; q++) { const p = cu[q] + 0.8, r = cu[q + 1] - 0.8, u = 0.7 + 1.1 * hash(i, q), j = (hash(q, i) - 0.5) * 5, l = [0.74, 0.68, 0.6], t = 0.98 + 0.3 * hash(q, i + 3), hi = [t * 1.3, t * 1.2, t * 1.04], mo = old && hash(i, q + 9) > 0.5 ? [t * 0.72, t * 0.9, t * 0.5] : hi;
-        G.quad4('trimstone', [p + 2, yt + u - 1, z0 + j * 0.4], [r - 2, yt + u - 1, z0 - j * 0.4], [r, yt + u, z1], [p, yt + u, z1], UP, { ua: SX, va: SZ, vary: 0.16, mul: [hi, hi, l, mo] }); G.quad4('fieldstone', [p + 2, yt - sh - 1, z0 + 5], [r - 2, yt - sh - 1, z0 + 5], [r - 2, yt + u - 1, z0 - j * 0.4], [p + 2, yt + u - 1, z0 + j * 0.4], FWD, { ua: SX, va: SY, vary: 0.2, mul: [[0.2, 0.18, 0.17], [0.2, 0.18, 0.17], [0.46, 0.42, 0.38], [0.46, 0.42, 0.38]] }); }
+        G.quad4('trimstone', [p + 2, yt + u - 1, z0 + j * 0.4], [r - 2, yt + u - 1, z0 - j * 0.4], [r, yt + u, z1], [p, yt + u, z1], UP, { ua: SX, va: SZ, vary: 0.16, mul: [hi, hi, l, mo] }); G.quad4('fieldstone', [p + 2, yt - sh - 1, z0 + 5], [r - 2, yt - sh - 1, z0 + 5], [r - 2, yt + u - 1, z0 - j * 0.4], [p + 2, yt + u - 1, z0 + j * 0.4], FWD, { ua: SX, va: SY, vary: 0.2, mul: [[0.4, 0.37, 0.35], [0.4, 0.37, 0.35], [0.86, 0.8, 0.74], [0.86, 0.8, 0.74]] }); }   // 12-23: the risers catch some light (black gaps under light treads read as a wooden pallet)
       for (const s of [-1, 1]) { fieldrock(G, x + s * (w / 2 + 11 + 5 * hash(i, s)), yt - sh * 0.8, z0 + 6, 9 + 4 * hash(s + 2, i), sh * 0.9 + 3, i * 3 + s, old ? 0.6 : 0.2); tuft(G, x + s * (w / 2 + 6), yt - 2, z0 + 2, old ? 14 : 9, 5, i * 7 + s); } }
   },
   /** Tonight's far land under the red moon: a jagged ridge from (x, z) to (x1, z) whose crest burns dull red towards the moon (at x = mx): its foot melts into the haze. { h, seg, seed, mx, foot (the colour of the haze) } */

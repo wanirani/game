@@ -47,11 +47,11 @@ export function beyondEshville(now, cold = false) {
     { mesh: 'ridge', x: -100, y: Y, z: 468, x1: 3200, z1: 476, h: 46, amp: 0.3, seg: 110, depth: 20, tint: fir, seed: 6 },
     { mesh: 'treeline', x: -150, y: Y, z: 560, x1: 3180, z1: 600, n: 15, h: 330, hv: 0.34, wob: 60, kind, tint: tree, seed: 12, leafy },
     H(240, 760, 260, 160, 90, 7), H(900, 860, 220, 140, 84, 8), H(1560, 780, 300, 180, 96, 11), H(2260, 900, 230, 150, 86, 13), H(2860, 800, 260, 170, 92, 17),
-    { mesh: 'firs', x: -900, y: Y, z: 1240, x1: 3100, z1: 1300, n: 12, m: 6, h: 420, hv: 0.3, wob: 90, tint: FIR, seed: 21 },
-    { mesh: 'firs', x: -1600, y: Y, z: 2100, x1: 6400, z1: 2200, n: 18, m: 5, h: 470, hv: 0.3, wob: 120, tint: FIR, seed: 25 },   // far out: five whorls
+    { mesh: 'firs', x: -900, y: Y, z: 1240, x1: 3100, z1: 1300, n: 12, m: 5, h: 420, hv: 0.3, wob: 90, tint: FIR, seed: 21 },
+    { mesh: 'firs', x: -1600, y: Y, z: 2100, x1: 6400, z1: 2200, n: 14, m: 5, h: 470, hv: 0.3, wob: 120, tint: FIR, seed: 25 },   // far out: five whorls
     // behind the church: graves along the churchyard wall, firs, roofs
     { mesh: 'gravefield', x: 3340, y: Y, z: 1790, w: 1300, d: 150, n: 16, h: 64, tint: wall, seed: 3 },
-    { mesh: 'firs', x: 3140, y: Y, z: 2010, x1: 4860, z1: 2030, n: 10, h: 520, hv: 0.25, wob: 40, tint: FIR, seed: 31 },
+    { mesh: 'firs', x: 3140, y: Y, z: 2010, x1: 4860, z1: 2030, n: 10, m: 7, h: 520, hv: 0.25, wob: 40, tint: FIR, seed: 31 },
     H(3440, 2180, 280, 230, 120, 19), H(4020, 2260, 320, 260, 130, 23), H(4560, 2160, 240, 210, 110, 29),
     // east of the east wall: a hedge, trees, a house
     { mesh: 'treeline', x: 4960, y: Y, z: 60, x1: 5020, z1: 1700, n: 8, h: 380, hv: 0.3, wob: 60, kind, tint: tree, seed: 33, detail: true, leafy },
