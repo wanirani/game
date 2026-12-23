@@ -7,12 +7,12 @@ import { openGame, argsOf } from './chapter4_page.mjs';
 import { routes } from './story_walk2.mjs';
 
 const A = argsOf(process.argv.slice(2)); if (!A.saves || A.saves === true) { console.error('usage: node tools/v2/chapter4_states.mjs --saves <out of chapter4_beats.mjs>/saves [--only <text>] [--out <dir>]'); process.exit(2); }
-const FIX = 'tools/v2/fixtures/', STEPS = routes({})['route A'].steps, T0 = Date.now(), MAX = Number(A['max-seconds'] ?? 0), only = A.only && A.only !== true ? String(A.only) : null, want = (n) => !only || only.split(',').some((x) => n.includes(x));
+const FIX = 'tools/v2/fixtures/', AGAIN = new Set(['ev4_case_past', 'ev4_case_now', 'ev4_inn_night_1']), STEPS = routes({})['route A'].steps, T0 = Date.now(), MAX = Number(A['max-seconds'] ?? 0), only = A.only && A.only !== true ? String(A.only) : null, want = (n) => !only || only.split(',').some((x) => n.includes(x));
 const lines = []; let bad = 0; const ok = (c, m) => { if (!c) bad++; const t = `${c ? 'ok  ' : 'FAIL'} ${m}`; lines.push(t); console.log(t); return c; };
 const read = (f) => { const o = JSON.parse(fs.readFileSync(f, 'utf8')), s = o.save ?? o; return typeof s === 'string' ? s : JSON.stringify(s); }, J = JSON.stringify;
 /** the row to be cut · the action that starts it · the save it starts from (chapter4_beats writes one after every row) */
 const CUTS = [['ev4_hedge_open', 'light:hedge_court', 'ev4_hedge'], ['ev4_candles_lit', 'light:c7', 'ev4_candles_4'], ['ev4_stilled_free', 'ring:hall', 'ev4_stilled_enter'], ['ev4_bride_face', 'light:b3', 'ev4_bride_count_1'], ['ev4_bride_sent', 'boss:knell', 'ev4_bride_kneel'], ['ev4_anchor_home', 'do:anchor_bell', 'ev4_anchor_past'],
-  ['ev4_case_past', 'do:reliquary', 'ev4_shutters_done'], ['ev4_table_past', 'go:hall', 'ev4_case_past'], ['ev4_case_now', 'do:reliquary', 'ev4_chapel_changed'], ['ev4_anchor_past', 'do:anchor_bell', 'ev4_bride_sent'], ['ev4_inn_night_1', 'do:inn_table', 'ev4_inn_door']];   // STAGE (round 4): the glass case, the supper, both bells of the anchor, the inn up to its card
+  ['ev4_case_past', 'do:reliquary', 'ev4_shutters_done'], ['ev4_table_past', 'go:hall', 'ev4_case_past'], ['ev4_case_now', 'do:reliquary', 'ev4_chapel_changed'], ['ev4_anchor_past', 'do:anchor_bell', 'ev4_bride_sent'], ['ev4_stilled_enter', 'go:hall', 'ev4_candles_lit'], ['ev4_bride_intro', 'trigger:bride_enter', 'ev4_door_rest'], ['ev4_inn_night_1', 'do:inn_table', 'ev4_inn_door']];   // STAGE (round 4): the glass case, the supper, both bells of the anchor, the inn up to its card
 const G = await openGame({ root: A.root && A.root !== true ? A.root : null, res: A.res, device: A.device });
 /** hides the app at the ticks `at` of a row (the page's own way: visibilitychange) and keeps what the game wrote */
 const arm = (row, at) => G.ev(([row, at]) => {
@@ -32,8 +32,9 @@ try {
     if (!q.row) { ok(false, `${row}: did not run after ${act}`); continue; } if (!q.cuts.length) { ok(false, `${row}: was never under way at the end of a tick (${q.row.t} ticks)`); continue; }
     for (const c of q.cuts) {
       if (has(c.save, row)) { ok(true, `${row} hidden at tick ${c.n} of ${q.row.t}: the save has the whole row already`); continue; }
-      const s = await G.boot(c.save), n = await G.ev(() => ({ ...window.__c4.info(), rows: window.__c4.rows.map((r) => r.id) })), miss = q.row.set.filter((x) => !n.flags.includes(x));
-      const got = !miss.length && (s.obj === q.end.obj || s.obj === q.row.obj) && s.idle; ok(got, `${row} hidden at tick ${c.n} of ${q.row.t}, loaded: ${s.area} ${s.x},${s.z} · objective ${s.obj} (whole: ${q.row.obj}) · ran ${n.rows.join(' ') || '-'} · lit ${n.lit.length} freed ${n.freed.length}${miss.length ? ' · FLAGS MISSING ' + miss.join(' ') : ''}${s.idle ? '' : ' · not free: ' + J(s)}`);
+      let s = await G.boot(c.save), again = ''; if (AGAIN.has(row) && !(await G.ev((row) => window.__c4.rows.some((r) => r.id === row), row))) { await G.doAct(act); s = await G.settle(); again = ' · by his touch again'; }   // (a row of his own touch: he stands before the thing and touches it again)
+      const n = await G.ev(() => ({ ...window.__c4.info(), rows: window.__c4.rows.map((r) => r.id) })), miss = q.row.set.filter((x) => !n.flags.includes(x));
+      const got = !miss.length && (s.obj === q.end.obj || s.obj === q.row.obj) && s.idle; ok(got, `${row} hidden at tick ${c.n} of ${q.row.t}, loaded: ${s.area} ${s.x},${s.z} · objective ${s.obj} (whole: ${q.row.obj}) · ran ${n.rows.join(' ') || '-'} · lit ${n.lit.length} freed ${n.freed.length}${again}${miss.length ? ' · FLAGS MISSING ' + miss.join(' ') : ''}${s.idle ? '' : ' · not free: ' + J(s)}`);
     }
     const E = G.errors.slice(e0); if (E.length) ok(false, `${row}: ${E.length} page error(s): ${E[0].text}`);
   }

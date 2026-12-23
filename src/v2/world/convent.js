@@ -123,8 +123,8 @@ export function convent(era = 'now', flags = {}) {
   ];
   const T = (id, x, z, w, d, event) => ({ id, ...rect(x, z, w, d), event, once: false });
   const triggers = now ? [T('hedge_near', 410, 300, 420, 120, 'hedge.near'), T('court_enter', 420, 500, 400, 44, 'court.enter'), T('cloister_enter', 1330, 480, 44, 560, 'cloister.enter'), T('corridor_gap', 2570, CZ, 60, 290, 'corridor.gap'), T('corridor_east', 4190, CZ, 60, 290, 'corridor.east'),
-    T('chapel_enter', 5700, 970, 50, 310, 'chapel.enter'), T('stilled_enter', 7650, 860, 50, 420, 'stilled.enter'), T('door_guard', 9380, 800, 50, 490, 'door.guard'), T('bride_enter', 10330, 720, 50, 660, 'bride.enter')]
-    : [T('ward_burst', 3660, 1080, 220, 60, 'ward.burst'), T('grille_near', 3930, CZ, 70, 250, 'grille.near'), T('table_past', 7790, 800, 60, 480, 'table.past')];
+    T('chapel_enter', 5700, 970, 50, 310, 'chapel.enter'), T('stilled_enter', 7650, 860, 200, 420, 'stilled.enter'), T('door_guard', 9380, 800, 50, 490, 'door.guard'), T('bride_enter', 10330, 720, 50, 660, 'bride.enter')]
+    : [T('ward_burst', 3660, 1080, 220, 60, 'ward.burst'), T('grille_near', 3930, CZ, 70, 250, 'grille.near'), T('table_past', 7790, 800, 500, 480, 'table.past')];
   const nun = modelOf('nun'), young = modelOf('nun_young'), gone = { when: '!anchor_rung', until: 'elsebeth_sent' }, sister = (id, x, z, face, o = {}) => ({ id, model: nun, x, z, face, talk: id.replace('_', '.'), ...gone, ...o });   // once he has rung the anchor bell of 1697 they are on their way to the castle: the house stands empty with its lamps burning
   const actors = now ? [{ id: 'sera', model: 'sera', x: 470, z: 262, face: S, tint: [0.66, 0.66, 0.7], talk: 'sera.court', pose: 'lantern', when: 'sera_convent' },
     { id: 'camilla', model: modelOf('camilla'), x: BX, y: 214, z: 1478, face: S, talk: null, apart: true, solid: false, when: 'elsebeth_knelt', until: 'elsebeth_sent' }]   /* STAGE: at the high window of the mirror room from the moment her sister kneels until she is gone (ev4_bride_sent shows her through the scene, then hides her) */
