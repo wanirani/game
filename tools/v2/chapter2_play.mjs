@@ -141,7 +141,7 @@ function installCa() {
   const BF = (A.bf = { down: {}, tm: {}, inp: {}, st: {}, stick: false, press: {}, falls: 0, uses: {}, wins: {} }), BID = { attack: 41, roll: 42, skill: 44, bell: 45 };
   const bset = (k, on) => { const b = btn(k); if (!b || !!BF.down[k] === on) return; BF.down[k] = on; if (on) BF.press[k] = (BF.press[k] ?? 0) + 1; fire(on ? 'pointerdown' : 'pointerup', BID[k], b.cx, b.cy); };
   A.bup = () => { for (const k in BID) bset(k, false); if (BF.stick) { fire('pointerup', 21, B.ts.x0, B.ts.y0); BF.stick = false; } BF.tm = {}; };
-  A.brideIn = () => { const h = v.scene.sim?.hero; if (h) BF.in = h.x > 10240 || (BF.in && h.x > 9700); return !!A.bride && !!h && v.area === 'convent_now' && BF.in && v.scene.sim.enemies.some((e) => e.def?.boss && !e.dead && e.state !== 'dead'); };
+  A.brideIn = () => { const h = v.scene.sim?.hero; if (h) BF.in = h.x > 10190 || (BF.in && h.x > 9700); return !!A.bride && !!h && v.area === 'convent_now' && BF.in && v.scene.sim.enemies.some((e) => e.def?.boss && !e.dead && e.state !== 'dead'); };
   A.brideStep = () => {
     const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); window.__bb(s, I, BF.st);
     if (!BF.stick) { fire('pointerdown', 21, S.x0, S.y0); BF.stick = true; } fire('pointermove', 21, S.x0 + I.mx * 60, S.y0 - I.mz * 60);
@@ -582,7 +582,7 @@ add('bride', '엘제베트와 싸운다 (컷 판)', async () => {
   while (used < LIMIT && !sent(s)) {
     if (!s.ready) { await page.waitForTimeout(350); s = await st(); continue; }
     if (s.deaths !== last) { last = s.deaths; const q = await ev(() => window.__ca.brideInfo()); tries.push(((s.ticks - tTry) / 60).toFixed(0) + ' s, lit ' + q.lit.length); tTry = s.ticks; log(`  fell (${tries[tries.length - 1]})`); s = await play(900, { bot: false, pred: (z) => z.ready && !z.dead, chunk: 30 }); await settle(2400, false); const w = s.x; note(`stands up at ${(await st()).x},${(await st()).z} (${w})`); }
-    if (s.x <= 9700 || s.area !== 'convent_now' || (s.x <= 10240 && !(await ev(() => window.__ca.brideIn())))) { const w = await walk(10360, 1080, { r: 50, budget: 3600, direct: true, pred: (z) => z.x > 10250 }); used += w.used; s = await st(); if (!w.ok) { note('the way back to her: ' + w.why); if (used > LIMIT / 2) break; } continue; }
+    if (s.x <= 9700 || s.area !== 'convent_now' || (s.x <= 10190 && !(await ev(() => window.__ca.brideIn())))) { const w = await walk(10360, 1080, { r: 50, budget: 3600, direct: true, pred: (z) => z.x > 10200 }); used += w.used; s = await st(); if (!w.ok) { note('the way back to her: ' + w.why); if (used > LIMIT / 2) break; } continue; }
     const s1 = await run(120, true); used += Math.max(1, s1.i); s = s1;
     if (used % 3600 < 120) log('  ' + JSON.stringify(await ev(() => window.__ca.brideInfo())));
     if (!low && last - d0 >= 6) { low = true; const h = await ev(() => window.__ca.bossHp(0.12)); help(`the bot fell ${last - d0} times before her`, `set her health to ${JSON.stringify(h)}`); }
