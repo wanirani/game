@@ -9,3 +9,4 @@
 22:20 final pass (f1) of the named scenes and the rest of chapter 2 running; the machine is slow (load 30).
 22:33 pairs made (ba_*.jpg) for asleep_04/06/09, keepers_03/06, hang_01/03, ending_05, temper_home_04, bridge_sign_01, talk_elise_01. Set pictures added for rook, the square, Edmund's coming.
 22:44 rook and the square in set pictures: free; candles_lit now with her face; case_empty: the wider picture may now be taken for the hero alone too.
+22:49 case_empty: he and the empty case, large (ba_case_empty_01). open_04: the fence out of the picture. story_check OK, play_seedrun 180 of 180.
