@@ -141,7 +141,7 @@ function installCa() {
   const BF = (A.bf = { down: {}, tm: {}, inp: {}, st: {}, stick: false, press: {}, falls: 0, uses: {}, wins: {} }), BID = { attack: 41, roll: 42, skill: 44, bell: 45 };
   const bset = (k, on) => { const b = btn(k); if (!b || !!BF.down[k] === on) return; BF.down[k] = on; if (on) BF.press[k] = (BF.press[k] ?? 0) + 1; fire(on ? 'pointerdown' : 'pointerup', BID[k], b.cx, b.cy); };
   A.bup = () => { for (const k in BID) bset(k, false); if (BF.stick) { fire('pointerup', 21, B.ts.x0, B.ts.y0); BF.stick = false; } BF.tm = {}; };
-  A.brideIn = () => { const h = v.scene.sim?.hero; return !!A.bride && !!h && v.area === 'convent_now' && h.x > 10240 && v.scene.sim.enemies.some((e) => e.def?.boss && !e.dead && e.state !== 'dead'); };
+  A.brideIn = () => { const h = v.scene.sim?.hero; if (h) BF.in = h.x > 10240 || (BF.in && h.x > 9700); return !!A.bride && !!h && v.area === 'convent_now' && BF.in && v.scene.sim.enemies.some((e) => e.def?.boss && !e.dead && e.state !== 'dead'); };
   A.brideStep = () => {
     const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); window.__bb(s, I, BF.st);
     if (!BF.stick) { fire('pointerdown', 21, S.x0, S.y0); BF.stick = true; } fire('pointermove', 21, S.x0 + I.mx * 60, S.y0 - I.mz * 60);
@@ -580,7 +580,7 @@ add('bride', '엘제베트와 싸운다 (컷 판)', async () => {
   while (used < LIMIT && !sent(s)) {
     if (!s.ready) { await page.waitForTimeout(350); s = await st(); continue; }
     if (s.deaths !== last) { last = s.deaths; const q = await ev(() => window.__ca.brideInfo()); tries.push(((s.ticks - tTry) / 60).toFixed(0) + ' s, lit ' + q.lit.length); tTry = s.ticks; log(`  fell (${tries[tries.length - 1]})`); s = await play(900, { bot: false, pred: (z) => z.ready && !z.dead, chunk: 30 }); await settle(2400, false); const w = s.x; note(`stands up at ${(await st()).x},${(await st()).z} (${w})`); }
-    if (s.x <= 10240 || s.area !== 'convent_now') { const w = await walk(10360, 1080, { r: 50, budget: 3600, direct: true, pred: (z) => z.x > 10250 }); used += w.used; s = await st(); if (!w.ok) { note('the way back to her: ' + w.why); if (used > LIMIT / 2) break; } continue; }
+    if (s.x <= 9700 || s.area !== 'convent_now' || (s.x <= 10240 && !(await ev(() => window.__ca.brideIn())))) { const w = await walk(10360, 1080, { r: 50, budget: 3600, direct: true, pred: (z) => z.x > 10250 }); used += w.used; s = await st(); if (!w.ok) { note('the way back to her: ' + w.why); if (used > LIMIT / 2) break; } continue; }
     const s1 = await run(120, true); used += Math.max(1, s1.i); s = s1;
     if (used % 3600 < 120) log('  ' + JSON.stringify(await ev(() => window.__ca.brideInfo())));
     if (!low && last - d0 >= 6) { low = true; const h = await ev(() => window.__ca.bossHp(0.12)); help(`the bot fell ${last - d0} times before her`, `set her health to ${JSON.stringify(h)}`); }
@@ -596,6 +596,11 @@ go('to_inn', 'inn_now');
 done('inn_door', '여관 안', 'ev4_inn_door', 3000);
 add('inn_table', '여관의 밤', async () => { const r = await useSpot('inn_table', { budget: 3600 }); const ok = await has('ev4_inn_night_1'); return { ok, why: 'ev4_inn_night_1 did not run; ' + (r.why ?? '') }; });
 add('end_card', '2장의 맺음 카드', async () => { let m = null; for (let i = 0; i < 60; i++) { await play(30, { bot: false }); m = await ev(() => window.__v2?.scene?.hud?.metrics?.().end ?? null).catch(() => null); if (m && m.ready) break; } const s = await st(); note(`the ending card: ${JSON.stringify(m)}; ended ${s.ended}; modal ${s.modal}`); return { ok: !!m && m.open && m.ready, why: 'the ending card did not come up: ' + JSON.stringify(m) }; });
+
+add('stay', '카드 뒤: 이 밤에 남는다', async () => {
+  const q = await ev(() => { const m = window.__v2.scene.hud.metrics?.().end; if (!m?.rows?.length) return null; const g = window.__game, s = window.__v2.scene.state, r = g.canvasRect, z = m.rows[0]; const x = r.x + (z.x + z.w / 2) / s.viewW * r.w, y = r.y + (z.y + z.h / 2) / s.viewH * r.h, f = (t) => window.dispatchEvent(new PointerEvent(t, { pointerId: 33, pointerType: 'touch', isPrimary: false, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: t === 'pointerup' ? 0 : 1, pressure: t === 'pointerup' ? 0 : 0.5 })); f('pointerdown'); f('pointerup'); return [x, y]; });
+  await play(180, { bot: false }); await settle(3000); let s = await st(); if (s.modal) return { ok: false, why: `the card did not close (tap ${q}); modal ${s.modal}` };
+  const r = await useSpot('inn_table', { budget: 2400 }); s = await st(); note(`after the card: goal 「${s.obj}」, the table again ${r.ok} ${r.why ?? ''}`); const x = (await ev(() => window.__v2.exits.map((e) => [e.id, e.to]))) ?? []; note('exits of the inn: ' + JSON.stringify(x)); if (!x.length) return { ok: false, why: 'the inn has no exit' }; return pushExit(x[0][0], { to: x[0][1], budget: 3600 }); });
 
 const NEED={};
 // ───────── run ─────────
