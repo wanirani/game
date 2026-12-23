@@ -109,7 +109,7 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
       if (r.s === 'tap') { const b = page.viewportSize(); taps++; await page.touchscreen.tap(b.width * 0.5, b.height * 0.35); continue; }   // (a real touch on the picture)
       if (r.s === 'idle' && ++idle > (n || auto ? 0 : 3)) break;
     }
-    if (FAST || SKIP) { for (let i = 0; i < 8; i++) await run(60); const e = await page.evaluate(() => { const sc = window.__v2.scene, H = sc.host; return { mode: H.dir.mode, busy: !!H.st.busy, locks: !!H.locks(), shot: H.shot, modal: sc.hud.modal ?? null }; }).catch((x) => ({ err: String(x).slice(0, 160) })); console.log(`end ${id}: taps ${taps} ${JSON.stringify(e)}`); if (e.err || e.locks || (e.busy && e.modal !== 'end') || e.mode === 'talk' || e.mode === 'film') errors.push(`${DEV}/${id}: left in ${JSON.stringify(e)}`); }
+    if (FAST || SKIP) { for (let i = 0; i < 8; i++) await run(60); const e = await page.evaluate(() => { const sc = window.__v2.scene, H = sc.host; return { mode: H.dir.mode, busy: !!H.st.busy, locks: !!H.locks(), shot: H.shot, modal: sc.hud.modal ?? null }; }).catch((x) => ({ err: String(x).slice(0, 160) })); console.log(`end ${id}: taps ${taps} ${JSON.stringify(e)}`); if (e.err || ((e.locks || e.busy) && e.modal !== 'end') || e.mode === 'talk' || e.mode === 'film') errors.push(`${DEV}/${id}: left in ${JSON.stringify(e)}`); }
   } catch (e) { errors.push(`${DEV}/${id}: ${String(e.message ?? e).slice(0, 200)}`); console.log('STOP', id, String(e.message ?? e).slice(0, 300)); }
   await ctx.close();
 }

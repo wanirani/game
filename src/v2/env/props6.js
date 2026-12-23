@@ -106,4 +106,7 @@ export function ironfire(G, x, y, z, s, seed = 1) {
 }
 const BRZ_ARGS = BAKED_ARGS.brazier, BRZ_EXTRA = BAKED_EXTRA.brazier;
 BAKED_ARGS.brazier = (o, d) => { const a = BRZ_ARGS ? BRZ_ARGS(o, d) : o; return WEAR.age ? { ...a, drop: () => true } : a; };   // (the generated body is left out where the new one stands)
-BAKED_EXTRA.brazier = (G, x, y, z, o, s) => { if (WEAR.age) ironfire(G, x, y, z, s, Math.round(x)); BRZ_EXTRA?.(G, x, y, z, o, s); };
+BAKED_EXTRA.brazier = (G, x, y, z, o, s) => {
+  if (WEAR.age) { ironfire(G, x, y, z, s, Math.round(x)); const g = G.fx?.glows; if (g?.length && Math.abs(g[g.length - 1].x - x) < 20 * s) g[g.length - 1].z = z - 38 * s; }   // the halo stands before the bowl, not through its middle (it was cut off on the bowl with a hard line)
+  BRZ_EXTRA?.(G, x, y, z, o, s);
+};

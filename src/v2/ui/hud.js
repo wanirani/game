@@ -371,7 +371,7 @@ export function createCanvasHud(game, opts = {}) {
       // STORY2 (11-19): the place name never sits over a scene. It is not shown at all on arriving in the other night of the same place (same name: the night badge, the
       // year stamp and the night banner say it); otherwise it waits while the story holds the hero (state.story / state.cut) and comes up when the story lets go - or
       // is dropped when the scene lasts longer than five seconds (the place has been looked at all that time; the story's own banner had the stage).
-      if (aid !== T.areaId) { const twin = !!s.area?.name && s.area.name === T.areaName; T.areaId = aid; T.secId = sid; T.areaName = s.area?.name ?? null; T.areaWait = s.area?.name && !twin ? 1e-4 : 0; }
+      if (aid !== T.areaId) { const twin = !!s.area?.name && s.area.name === T.areaName; if (!twin && banner.on && (banner.kind === 'area' || banner.kind === 'section')) banner.on = false; T.areaId = aid; T.secId = sid; T.areaName = s.area?.name ?? null; T.areaWait = s.area?.name && !twin ? 1e-4 : 0; }
       if (T.areaWait > 0) {
         if (s.story || s.cut) { if ((T.areaWait += dt) > 5) T.areaWait = 0; }
         else { T.areaWait = 0; if (!keep && !(banner.on && banner.kind === 'area')) setBanner('area', s.area.name, s.section?.label && s.section.label !== s.area.name ? s.section.label : ''); }
