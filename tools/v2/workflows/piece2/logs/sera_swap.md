@@ -11,3 +11,5 @@
 16:19 S3 map: names step aside for each other (mapview.js); screens_check p2 on phone2 so far all ok. S4, S5 written (stagecam.js aside, a quarter turn), not looked at yet. Step 6 (bind) written behind can:playAs.bride, off
 16:24 step 6 bind.mjs (switch on): bound -> talk -> she plays on the tick of the last page, he stays in the thorns, two lights free him on his own spot with the bride before him; fall and save in the middle give him back; a second bind works without the story; page errors 0
 16:29 forty seconds of her in the chapel on the Fold (s40.mjs, a small pilot of mine): found at once in every frame, staff and dome read, 4 candles in 42 s, no page error, up to 210k tris, textures 95.3 MB. To do: attack button and staff lesson show his whip
+16:30 her pad: staff icon on 「공격」 and in her two lessons (icons.js staff, pad.js, hud.js, index.js pad.attack.mode); looked at on phone2
+16:32 bind filmed with the camera that keeps him in the picture: she is seen 0.4 s after the last page, no jump; play_rules_test 302/0; fonts check passes. Running: rows 50-75 with both switches, then the cut version
