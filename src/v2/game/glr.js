@@ -193,4 +193,17 @@ export class SpriteBatch {
       this.n++;
     }
   }
+  /** PERF: the same quad with every fraction handed over in C = Float64Array [r, g, b, a, fog] and the uv rectangle as the sprite itself: a number with a fraction passed as an argument is a 16-byte box each time */
+  quadC(p, uv, C, mode, flash, bias) {
+    let d = this.glr.dyn;
+    if (this.n + 6 > d.cap) { const old = d.u; this.glr._growDyn(d.cap * 2); d = this.glr.dyn; d.u.set(old); }
+    const f = d.f, u = d.u, u0 = uv.u0, v0 = uv.v0, u1 = uv.u1, v1 = uv.v1;
+    const cr = q2(C[0]), cg = q2(C[1]), cb = q2(C[2]), ca = q2(C[3]), e0 = mode ? 255 : 0, e1 = flash ? 255 : 0, e2 = bias | 0, e3 = q1(C[4]);
+    for (let k = 0; k < 6; k++) {
+      const i = CORNER[k], o = this.n * 7, c = this.n * VERT_BYTES + 20;
+      f[o] = p[i * 3]; f[o + 1] = p[i * 3 + 1]; f[o + 2] = p[i * 3 + 2]; f[o + 3] = i === 1 || i === 2 ? u1 : u0; f[o + 4] = i >= 2 ? v0 : v1;
+      u[c] = cr; u[c + 1] = cg; u[c + 2] = cb; u[c + 3] = ca; u[c + 4] = e0; u[c + 5] = e1; u[c + 6] = e2; u[c + 7] = e3;
+      this.n++;
+    }
+  }
 }

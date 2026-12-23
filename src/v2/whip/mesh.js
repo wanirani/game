@@ -22,6 +22,8 @@ const SH_V = [[0, 0, 0], [3.4, 3.3, 0.8], [5.8, 0.9, 1.6], [4.3, -2.4, 0.5], [4.
 const SH_F = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1], [6, 2, 1], [5, 2, 6], [5, 6, 4], [6, 1, 4], [5, 3, 2], [5, 4, 3]];
 
 /** sizes and the static index list for a whip (tier decides). main = lash + handle + shard, then the glow quad */
+const HS = new Float64Array(HANDLE.length * 3), SV = new Float64Array(SH_V.length * 3);   // the same two tables flat: rows of whole numbers and rows of fractions are two kinds of array to the engine, and a number read through both is boxed
+for (let i = 0; i < HANDLE.length; i++) for (let k = 0; k < 3; k++) HS[i * 3 + k] = HANDLE[i][k]; for (let i = 0; i < SH_V.length; i++) for (let k = 0; k < 3; k++) SV[i * 3 + k] = SH_V[i][k];
 export function meshInfo(whip) {
   const sections = (whip.n - 1) * whip.sub + 1, sides = whip.sides, rings = HANDLE.length;
   const vLash = sections * 2, vHandle = rings * (sides + 1), vShard = SH_F.length * 3, vGlow = 4;
@@ -95,10 +97,10 @@ export function writeWhipMesh(whip, vtx, alpha, tmp) {
   const al = Math.sqrt(ax * ax + ay * ay + az * az) || 1; ax /= al; ay /= al; az /= al;
   const bx = dy * az - dz * ay, by = dz * ax - dx * az, bz = dx * ay - dy * ax;
   for (let k = 0; k < HANDLE.length; k++) {
-    const H = HANDLE[k], s = H[0], rad = H[1], cx = gx + dx * s, cy = gy + dy * s, cz = gz + dz * s;
+    const s = HS[k * 3], rad = HS[k * 3 + 1], hk = HS[k * 3 + 2], cx = gx + dx * s, cy = gy + dy * s, cz = gz + dz * s;
     for (let i = 0; i <= sides; i++) {
       const an = (i / sides) * 6.2832, cs = Math.cos(an), sn = Math.sin(an), nx = ax * cs + bx * sn, ny = ay * cs + by * sn, nz = az * cs + bz * sn;
-      vtx[o] = cx + nx * rad; vtx[o + 1] = cy + ny * rad; vtx[o + 2] = cz + nz * rad; vtx[o + 3] = nx; vtx[o + 4] = ny; vtx[o + 5] = nz; vtx[o + 6] = s; vtx[o + 7] = i / sides; vtx[o + 8] = 0; vtx[o + 9] = H[2];
+      vtx[o] = cx + nx * rad; vtx[o + 1] = cy + ny * rad; vtx[o + 2] = cz + nz * rad; vtx[o + 3] = nx; vtx[o + 4] = ny; vtx[o + 5] = nz; vtx[o + 6] = s; vtx[o + 7] = i / sides; vtx[o + 8] = 0; vtx[o + 9] = hk;
       o += WHIP_VERT;
     }
   }
@@ -113,10 +115,10 @@ export function writeWhipMesh(whip, vtx, alpha, tmp) {
   const ux = px * cs + qx * sn, uy = py * cs + qy * sn, uz = pz * cs + qz * sn, wx = qx * cs - px * sn, wy = qy * cs - py * sn, wz = qz * cs - pz * sn;
   const ox = N[e], oy = N[e + 1], oz = N[e + 2], S = 1.0;
   for (let f = 0; f < SH_F.length; f++) {
-    const F = SH_F[f], A = SH_V[F[0]], B = SH_V[F[1]], C = SH_V[F[2]];
-    const x0 = ox + (tx * A[0] + ux * A[1] + wx * A[2]) * S, y0 = oy + (ty * A[0] + uy * A[1] + wy * A[2]) * S, z0 = oz + (tz * A[0] + uz * A[1] + wz * A[2]) * S;
-    const x1 = ox + (tx * B[0] + ux * B[1] + wx * B[2]) * S, y1 = oy + (ty * B[0] + uy * B[1] + wy * B[2]) * S, z1 = oz + (tz * B[0] + uz * B[1] + wz * B[2]) * S;
-    const x2 = ox + (tx * C[0] + ux * C[1] + wx * C[2]) * S, y2 = oy + (ty * C[0] + uy * C[1] + wy * C[2]) * S, z2 = oz + (tz * C[0] + uz * C[1] + wz * C[2]) * S;
+    const F = SH_F[f], A = F[0] * 3, B = F[1] * 3, C = F[2] * 3, A0 = SV[A], A1 = SV[A + 1], A2 = SV[A + 2], B0 = SV[B], B1 = SV[B + 1], B2 = SV[B + 2], C0 = SV[C], C1 = SV[C + 1], C2 = SV[C + 2];
+    const x0 = ox + (tx * A0 + ux * A1 + wx * A2) * S, y0 = oy + (ty * A0 + uy * A1 + wy * A2) * S, z0 = oz + (tz * A0 + uz * A1 + wz * A2) * S;
+    const x1 = ox + (tx * B0 + ux * B1 + wx * B2) * S, y1 = oy + (ty * B0 + uy * B1 + wy * B2) * S, z1 = oz + (tz * B0 + uz * B1 + wz * B2) * S;
+    const x2 = ox + (tx * C0 + ux * C1 + wx * C2) * S, y2 = oy + (ty * C0 + uy * C1 + wy * C2) * S, z2 = oz + (tz * C0 + uz * C1 + wz * C2) * S;
     let nx = (y1 - y0) * (z2 - z0) - (z1 - z0) * (y2 - y0), ny = (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0), nz = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
     const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
     // facing outward: away from the shard axis point

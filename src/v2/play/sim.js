@@ -85,6 +85,7 @@ export class Sim {
       gait: 0, gaitMode: 'run', wasMoving: false, pushed: false, pivot: 0, pivotT: 0, pivotA: 0, pivotV: 0, pivotG: 0.86, lastStep: 'L', wishX: 1, wishZ: 0, mx: 0, mz: 0, m: 0, ux: 0, uz: 0,
       anim: 'idle', animT: 0, t: 0, cut: false, landT: 0, landV: 0, recoil: 0,   // recoil: picture only (the bell that stays shut - written by the scene's crossing, read by motion.js; the rules never read it)
       safe: { x: sx, z: sz, y: sy },
+      _px: NaN, _py: sy, _pz: sz, _gy: sy,   // (the scene's: where he stood a tick ago - NaN = not yet - and the ground under him. Here so that a new hero has the layout of the old one)
     };
     settle(h); settle(h.roll); settle(h.safe);
     return h;
@@ -1136,7 +1137,8 @@ export class Sim {
       s.t += dt; s.life -= dt; s.x += s.vx * dt; s.y += (s.vy ?? 0) * dt; s.z += s.vz * dt;
       if (s.life <= 0) { s.dead = true; continue; }
       if (s.friendly) {   // 튕겨 돌려보낸 탄: 적이 맞는다
-        for (const e of this.enemies) {
+        for (let ei = 0; ei < this.enemies.length; ei++) {
+          const e = this.enemies[ei];
           if (e.dead || e.state === 'dead' || hyp(s.x - e.x, s.z - e.z) > e.r + s.r || s.y < e.y - 8 || s.y > e.y + e.h + 8) continue;
           s.dead = true; this.hooks.spark?.(s.x, s.y, s.z, 'shot'); this._hitEnemy(e, REFLECT, { x: s.x - s.vx, z: s.z - s.vz }); break;
         }
@@ -1149,8 +1151,10 @@ export class Sim {
         } else if (r) { s.dead = true; this.hooks.spark?.(s.x, s.y, s.z, 'shot'); this.emit('shot', s, r === 'guard' ? 'block' : 'hit'); continue; }
       }
       if (s.dead) continue;
-      for (const b of W.boxes ?? []) {   // 벽 · 계단에 닿으면 사라진다
-        if (b.solid && s.x > b.x0 && s.x < b.x1 && s.z > b.z0 && s.z < b.z1 && s.y > b.y0 && s.y < b.y1) { s.dead = true; this.hooks.spark?.(s.x, s.y, s.z, 'shot'); this.emit('shot', s, 'wall'); break; }
+      const BX = W.boxes, nb = BX ? BX.length : 0, px = +s.x, py = +s.y, pz = +s.z;
+      for (let bi = 0; bi < nb; bi++) {   // 벽 · 계단에 닿으면 사라진다
+        const b = BX[bi];
+        if (b.solid && px > b.x0 && px < b.x1 && pz > b.z0 && pz < b.z1 && py > b.y0 && py < b.y1) { s.dead = true; this.hooks.spark?.(s.x, s.y, s.z, 'shot'); this.emit('shot', s, 'wall'); break; }
       }
     }
     { const S = this.shots; let n = 0; for (let i = 0; i < S.length; i++) if (!S[i].dead) S[n++] = S[i]; S.length = n; }   // 사라진 탄을 그 자리에서 뺀다 (새 배열을 만들지 않는다)

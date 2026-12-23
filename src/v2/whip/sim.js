@@ -1,6 +1,7 @@
 // v2 whip - the lash: a chain of nodes with length constraints, gravity, damping, ground and body avoidance,
 // held to an authored curve while a move plays (so every attack reads the same) and left to the physics afterwards.
 // docs/v2/WHIP.md. World: x right, y up, z into the screen, px (1 m = 58). Nothing is allocated after createWhip().
+import { frac } from '../game/perf.js';
 import { MOVES } from '../play/moves.js';
 import { shapeOf } from './shapes.js';
 
@@ -53,6 +54,7 @@ export class Whip {
     this.time = 0; this.flash = 0; this.kick = 0; this.taut = 0; this.ext = 0; this.trail = 0; this.spin = 0; this.resonance = 0; this.glow = 0; this.pulse = 0; this.dragT = 0;
     this.spinA = 0; this.spinLv = 0; this._pin = 0;
     this.ready = false; this._lx = 0; this._ly = 0; this._lz = 0;
+    frac(this, ' n sub sides _hn _an _hk '); frac(this.tip); frac(this.root); frac(this.grip); frac(this.pin); frac(this.ev); frac(this.sw); frac(this.tg);   // (one layout for good: see game/perf.js)
   }
 
   /** fill hand {x,y,z,dx,dy,dz} from a weapon world matrix (origin = grip, +Y = out of the handle) */

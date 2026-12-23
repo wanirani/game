@@ -4,6 +4,7 @@
 // 화면 덧칠(번쩍임·가장자리 색·채도)은 feel.screen 에 있고 post.end 가 읽는다.
 // 값의 근거: docs/specs/feel.md §4.1 (타격 멈춤 표 · 1초에 0.40초 상한) · §4.9 (trauma, 번쩍임 0.7 상한 · 빈도 제한, 처치 슬로모션).
 
+import { frac } from '../game/perf.js';
 const LOG = 16;
 export class Feel {
   constructor() {
@@ -23,6 +24,7 @@ export class Feel {
     this.screen = { flash: new Float32Array(4), flashDecay: 6, vig: new Float32Array(4), vigDecay: 3, desat: 0, dark: 0, edge: new Float32Array(4) };   // edge = what the picture shows at its rim: the strongest of vig, the hurt veil and the low-health pulse
     this.hurtT = 9; this.hurtA = 0; this.low = 0;
     this.calls = 0;           // 통계: 이번 프레임에 받은 손맛 호출 수
+    frac(this, ' calls _logN _flashN '); frac(this.cam); frac(this.screen);
   }
   /** 놀이 시간 배율: 타격 멈춤 중 0, 슬로모션 중 slowScale, 아니면 1 */
   get timeScale() { return this.stop > 0 ? 0 : this.slowT > 0 ? this.slowScale : 1; }

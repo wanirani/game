@@ -9,3 +9,4 @@
 - 00:36 item 6 done: stage.sky.tint - the painted sky takes the hue of each night's fog and light (tonight's village red under the red moon, 1697 blue with a pale moon, graveyard grey-teal / blue)
 - 00:57 garbage: the first version of the shadows boxed 30 numbers a quad (alloc gate 15.6 KB over shell standing, limit 12.3); parameters now go through fixed arrays, window quads are pre-baked vertices (SpriteBatch.copy): shadows + windows about 0-1 KB a frame. world_folds / validate / verify_node / fence_node OK, WebGL1 and a lost context looked at
 - 01:09 alloc gate OK (standing 7.1 KB over shell, limit 12.3; fight 31.5 of 32.8), whip_feel, fx_check --quick, smoke OK; game_spots written
+- 01:11 owner sheet /tmp/claude-0/v3d/owner_light.png; world_check and game_check running

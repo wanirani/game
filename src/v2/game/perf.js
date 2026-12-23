@@ -1,5 +1,14 @@
 // v2g perf settings — reads localStorage['bn.v2.perf'] written by the bench scene (docs/v2/PERF_NOTES.md) + address options.
 // The render size itself is chosen in res.js (device pixel ratio, tier caps, automatic step-down); resK here is the saved factor on top.
+/**
+ * Makes every number field of o a FRACTION field from birth (and an empty field one that takes anything). The engine gives a field that starts as 0 the layout of whole numbers and throws the
+ * whole object layout away - with all the fast code that knew it - on the first fraction written to it, which for a whip's turn or a hit-stop may be minutes into the game: a stutter of
+ * recompiling, and until then every number read is a 16-byte box. Fields named in skip (loop counts, indices) stay whole.
+ */
+export function frac(o, skip = '') {
+  for (const k in o) { const v = o[k]; if (typeof v === 'number') { if (skip.indexOf(' ' + k + ' ') < 0) { o[k] = 0.5; o[k] = v; } } }
+  return o;
+}
 export function readPerf() {
   const o = { resK: 1, everyFrame: true, post: false, tier: 'mid', debug: false, texCap: 1024, saved: false, hz: 0, ui: null, auto: true, aa: true, area: null, spawn: null, story: null, ringaa: true };
   try { const u = globalThis.localStorage?.getItem('bn.v2.ui'); if (u === '1') o.ui = true; else if (u === '0') o.ui = false; } catch { /* private mode */ }

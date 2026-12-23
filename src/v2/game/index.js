@@ -34,7 +34,7 @@ import { People, LINES } from './people.js';
 import { Anchors } from './anchors.js';
 import { Res } from './res.js';
 import { createBuiltinHud } from './hud.js';
-import { readPerf } from './perf.js';
+import { readPerf, frac } from './perf.js';
 import { APP_3D } from '../../core/build_target.js';   // TITLE
 import { shake as shakeSetting } from '../title/settings.js';   // TITLE: how much the camera shakes
 import { UI_LOADER, UI_DEFAULT, STORY_LOADER } from './seams.js';
@@ -62,6 +62,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);   // Math.hypot makes a temporary array per call in V8
 const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const PX = new Uint8Array(4);
+const LQ = new Float64Array(5), QC = new Float64Array(5), SQ = new Float64Array(6);   // PERF: what _lay, quadC and _shadow are given
 // The whip module (src/v2/whip, another lane's folder) calls Math.hypot about 40 times per tick and per drawn frame; V8's built-in makes a
 // temporary array per call (measured in the page: 25-45 KB of garbage per frame). While the whip's own code runs, the scene lends it a
 // plain square-root version (same result for the 2 and 3 finite arguments the module passes) and puts the built-in back right after.
@@ -108,7 +109,7 @@ export default class V2Game extends Scene {
     this.samples = new Float32Array(300); this.sampleN = 0; this.sorted = new Float32Array(300); this.updMs = 0;
     this.inp = { mx: 0, mz: 0, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, jumpUsed: false, skill: false, skillHeld: false, bell: false, bellHeld: false };
     this.people.prompt.onTap = this._useFn; this._talkT = 0;
-    this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false });
+    this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push(frac({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false }));
     this.P12 = new Float32Array(12); this.tmpA = new Float32Array(3); this.tmpB = new Float32Array(3); this.tint = new Float32Array(3); this.pos = { x: 0, y: 0, z: 0 }; this.pr = { x: 0, y: 0, w: 0 };
     this.visY = 0; this.visYP = 0; this.stride = 0; this._mv = null; this._rb = -1; this._swung = false; this._turnDir = 0; this._turnHold = 0; this.tickN = 0; this._dashRb = -1; this._secId = ''; this._deaths = 0; this._ts = 1; this.doneT = 0; this._restored = 0;
     this.c3 = { draws: 0, tris: 0, drawn: 0, culled: 0 }; this.envStat = { chunks: 0, tris: 0, draws: 0 };
@@ -545,6 +546,7 @@ export default class V2Game extends Scene {
     for (const k of kinds) for (let i = this._poolOf(KINDS[k].model).length; i < Math.min(4, W.spawns.length); i++) { const a = this._newActor(k); if (a) this._free(a); }
     await this.cx.breath(9); if (!this.glr) return;
     this._tick0();
+    for (const k of ['stride', '_ts', '_turnHold', 'doneT', 'visY', 'visYP', '_talkT']) { const v = this[k] ?? 0; this[k] = 0.5; this[k] = v; } frac(this.cam); frac(this.camP);   // PERF: fraction fields from the start (perf.js frac)
     this._warm(1);
     await this.cx.breath(10); if (!this.glr) return;
     this._warm(2);   // (CROSSING: under the passage this only clears the effects - the second, clean frame is the first frame of the reveal)
@@ -1014,7 +1016,7 @@ export default class V2Game extends Scene {
     const sim = this.sim, h = sim.hero, fx = this.fx, W = this.W, ha = this.heroA, P = PRESET_IDS;
     // respawn / reset
     if ((sim.deaths ?? 0) !== this._deaths) { this._deaths = sim.deaths ?? 0; this.cam.snap = true; this.game.flash?.('#000', 0.7, 2.5); ha.dx = 1; ha.dz = 0; fx?.clear(); this._makeFxHandles(); this.ch.revived(); this.emit('hero.respawn', {}); }   // (_makeFxHandles also asks the whip to start over; CHAPTER: the queen's stretch starts again)
-    if (h._px === undefined) { h._px = h.x; h._py = h.y; h._pz = h.z; this.visY = this.visYP = h.y; }
+    if (h._px !== h._px || h._px === undefined) { h._px = h.x; h._py = h.y; h._pz = h.z; this.visY = this.visYP = h.y; }
     // section -> room reverb + story
     // real areas: the rules freeze their section at 'done' once the arena is cleared — the scene keeps reading the section under the hero's feet
     const secNow = this.area.test ? sim.section : (sectionAt(W, h.x, h.z)?.id ?? this._secId);
@@ -1412,10 +1414,15 @@ export default class V2Game extends Scene {
     }
   }
   _flat(x, y, z, rx, rz) { const P = this.P12; P[0] = x - rx; P[1] = y; P[2] = z - rz; P[3] = x + rx; P[4] = y; P[5] = z - rz; P[6] = x + rx; P[7] = y; P[8] = z + rz; P[9] = x - rx; P[10] = y; P[11] = z + rz; return P; }
-  _shadow(b, x, z, y, rx, al, gy = groundAt(this.W, x, z, y + 20)) {
-    if (!Number.isFinite(gy)) return;
-    const k = clamp(1 - (y - gy) / 260, 0.35, 1), r = rx * (0.7 + 0.3 * k), bl = this.spr.blob;
-    b.quad(this._flat(x, gy + 0.9, z, r, r * 0.62), bl.u0, bl.v0, bl.u1, bl.v1, 0, 0, 0, al * k, 1, 0, 4, 1);
+  // PERF: numbers go through LQ and SQ, never as arguments (each one would be a 16-byte box at every call: a dozen for each of the 40 quads on the ground of a frame)
+  /** a flat quad on the ground: LQ = x, y, z, half width, half depth, QC = r, g, b, a, fog */
+  _lay(b, uv, mode, bias) { const P = this.P12, x = LQ[0], y = LQ[1], z = LQ[2], rx = LQ[3], rz = LQ[4]; P[0] = x - rx; P[1] = y; P[2] = z - rz; P[3] = x + rx; P[4] = y; P[5] = z - rz; P[6] = x + rx; P[7] = y; P[8] = z + rz; P[9] = x - rx; P[10] = y; P[11] = z + rz; b.quadC(P, uv, QC, mode, 0, bias); }
+  /** a contact spot: SQ = x, z, y, half width, darkness, the ground's height (NaN = ask) */
+  _shadow(b) {
+    const x = SQ[0], z = SQ[1], y = SQ[2]; let gy = SQ[5]; if (gy !== gy) gy = groundAt(this.W, x, z, y + 20);
+    if (!(gy > -1e30 && gy < 1e30)) return;
+    let k = 1 - (y - gy) / 260; k = k < 0.35 ? 0.35 : k > 1 ? 1 : k; const r = SQ[3] * (0.7 + 0.3 * k);
+    LQ[0] = x; LQ[1] = gy + 0.9; LQ[2] = z; LQ[3] = r; LQ[4] = r * 0.62; QC[0] = 0; QC[1] = 0; QC[2] = 0; QC[3] = SQ[4] * k; QC[4] = 1; this._lay(b, this.spr.blob, 1, 4);
   }
   /** things that lie on the ground: stains, light pools, prop shadows, character shadows, attack warnings */
   _decals(b, a) {
@@ -1425,26 +1432,26 @@ export default class V2Game extends Scene {
       const d = D[i]; if (Math.abs(d.x - tx) > 1500 || d.z - tz < -700 || d.z - tz > 2600) continue;
       const uv = S[d.k]; if (!uv) continue;
       const l = d._c, al = d.a ?? DECAL_ALPHA[d.k] ?? 0.7;
-      b.quad(this._flat(d.x, (d.y ?? 0) + 0.6, d.z, d.rx, d.rz), uv.u0, uv.v0, uv.u1, uv.v1, l[0], l[1], l[2], al, 1, 0, 3, 1);
+      LQ[0] = d.x; LQ[1] = (d.y ?? 0) + 0.6; LQ[2] = d.z; LQ[3] = d.rx; LQ[4] = d.rz; QC[0] = l[0]; QC[1] = l[1]; QC[2] = l[2]; QC[3] = al; QC[4] = 1; this._lay(b, uv, 1, 3);
     }
     if (this.wins) { writeWindows(b, this.wins.ground, tx, tz); writeWindows(b, this.wins.glass, tx, tz); }   // LIGHT
     const PL = E.fx.pools;
     for (let i = 0; i < PL.length; i++) {
       const p = PL[i]; if (Math.abs(p.x - tx) > 1500 || p.z - tz < -700 || p.z - tz > 2600) continue;
       const f = p.flicker ? 0.86 + 0.14 * Math.sin(t * 11 + p.x) : 1, r = p.r * (p.flicker ? 0.96 + 0.05 * Math.sin(t * 7 + p.z) : 1);
-      b.quad(this._flat(p.x, p.y + 0.8, p.z, r, r * 0.8), g.u0, g.v0, g.u1, g.v1, p.c[0], p.c[1], p.c[2], p.a * f, 0, 0, 4, 0.8);
+      LQ[0] = p.x; LQ[1] = p.y + 0.8; LQ[2] = p.z; LQ[3] = r; LQ[4] = r * 0.8; QC[0] = p.c[0]; QC[1] = p.c[1]; QC[2] = p.c[2]; QC[3] = p.a * f; QC[4] = 0.8; this._lay(b, g, 0, 4);
     }
     const SH = E.fx.shadows;
-    for (let i = 0; i < SH.length; i++) { const s = SH[i]; if (Math.abs(s.x - tx) > 1500 || s.z - tz < -700 || s.z - tz > 2600) continue; b.quad(this._flat(s.x, s.y + 0.9, s.z, s.rx, s.rz), bl.u0, bl.v0, bl.u1, bl.v1, 0, 0, 0, s.a, 1, 0, 4, 1); }
+    for (let i = 0; i < SH.length; i++) { const s = SH[i]; if (Math.abs(s.x - tx) > 1500 || s.z - tz < -700 || s.z - tz > 2600) continue; LQ[0] = s.x; LQ[1] = s.y + 0.9; LQ[2] = s.z; LQ[3] = s.rx; LQ[4] = s.rz; QC[0] = 0; QC[1] = 0; QC[2] = 0; QC[3] = s.a; QC[4] = 1; this._lay(b, bl, 1, 4); }
     const h = sim.hero, hx = h._px + (h.x - h._px) * a, hz = h._pz + (h.z - h._pz) * a;
-    { const gy = h._gy ?? groundAt(W, hx, hz, h.y + 20), r = 150; if (Number.isFinite(gy)) b.quad(this._flat(hx, gy + 0.5, hz, r, r * 0.7), g.u0, g.v0, g.u1, g.v1, 0.55, 0.62, 0.9, 0.16, 0, 0, 4, 1); }   // faint light under the hero: reads position and depth on dark ground
-    { const k = this.heroA.shK ?? 0; this._shadow(b, hx, hz, h.y, 30 - 7 * k, 0.95 - 0.35 * k, h._gy); }   // LIGHT: the contact spot: smaller and lighter where the body has its own shadow
+    { const gy = h._gy ?? groundAt(W, hx, hz, h.y + 20), r = 150; if (Number.isFinite(gy)) { LQ[0] = hx; LQ[1] = gy + 0.5; LQ[2] = hz; LQ[3] = r; LQ[4] = r * 0.7; QC[0] = 0.55; QC[1] = 0.62; QC[2] = 0.9; QC[3] = 0.16; QC[4] = 1; this._lay(b, g, 0, 4); } }   // faint light under the hero: reads position and depth on dark ground
+    { const k = this.heroA.shK ?? 0; SQ[0] = hx; SQ[1] = hz; SQ[2] = h.y; SQ[3] = 30 - 7 * k; SQ[4] = 0.95 - 0.35 * k; SQ[5] = h._gy ?? NaN; this._shadow(b); }   // LIGHT: the contact spot: smaller and lighter where the body has its own shadow
     const L = this.actors;
     for (let i = 0; i < L.length; i++) {
       const ac = L[i], e = ac.e; if (!ac.vis) continue;
       const ex = e._px === undefined ? e.x : e._px + (e.x - e._px) * a, ez = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * a;
-      if (ac.kind === 'grave_ghost') { const gy = e._gy ?? e.y - (e.hover ?? 0), r = 78, al = 0.3 * (e.alpha ?? 1) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1); if (Number.isFinite(gy)) b.quad(this._flat(ex, gy + 0.9, ez, r, r * 0.7), g.u0, g.v0, g.u1, g.v1, 0.5, 0.85, 1.05, al, 0, 0, 4, 1); }   // LIGHT: a ghost throws no shadow: its own cold light lies on the ground
-      else this._shadow(b, ex, ez, e.y - (e.hover ?? 0), 26 - 6 * (ac.shK ?? 0), (0.9 - 0.35 * (ac.shK ?? 0)) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1) * (e.alpha ?? 1), e._gy);
+      if (ac.kind === 'grave_ghost') { const gy = e._gy ?? e.y - (e.hover ?? 0), r = 78, al = 0.3 * (e.alpha ?? 1) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1); if (Number.isFinite(gy)) { LQ[0] = ex; LQ[1] = gy + 0.9; LQ[2] = ez; LQ[3] = r; LQ[4] = r * 0.7; QC[0] = 0.5; QC[1] = 0.85; QC[2] = 1.05; QC[3] = al; QC[4] = 1; this._lay(b, g, 0, 4); } }   // LIGHT: a ghost throws no shadow: its own cold light lies on the ground
+      else { SQ[0] = ex; SQ[1] = ez; SQ[2] = e.y - (e.hover ?? 0); SQ[3] = 26 - 6 * (ac.shK ?? 0); SQ[4] = (0.9 - 0.35 * (ac.shK ?? 0)) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1) * (e.alpha ?? 1); SQ[5] = e._gy ?? NaN; this._shadow(b); }
       // where the attack will land. Newer rules give e.tele (0..1) and the attack's reach; the prototype rules give a wind-up time
       let k = 0, reach = 46, rad = 0, wide = 30;
       const A = e.atk;
@@ -1453,13 +1460,13 @@ export default class V2Game extends Scene {
       if (k > 0) {
         const cx = ex + ac.dx * reach, cz = ez + ac.dz * reach, rr = rad > 0 ? rad * (0.7 + 0.5 * k) : 34 + 26 * k;
         const brk = A && A.guard === 'break';   // cannot be guarded: violet instead of red
-        b.quad(this._flat(cx, (e._gy ?? e.y - (e.hover ?? 0)) + 0.6, cz, rr, rad > 0 ? rr * 0.9 : Math.max(rr * 0.6, wide * 0.9)), g.u0, g.v0, g.u1, g.v1, brk ? 1.25 : 1.5, brk ? 0.2 : 0.25, brk ? 1.35 : 0.12, 0.2 + 0.5 * k, 0, 0, 5, 1);
+        LQ[0] = cx; LQ[1] = (e._gy ?? e.y - (e.hover ?? 0)) + 0.6; LQ[2] = cz; LQ[3] = rr; LQ[4] = rad > 0 ? rr * 0.9 : Math.max(rr * 0.6, wide * 0.9); QC[0] = brk ? 1.25 : 1.5; QC[1] = brk ? 0.2 : 0.25; QC[2] = brk ? 1.35 : 0.12; QC[3] = 0.2 + 0.5 * k; QC[4] = 1; this._lay(b, g, 0, 5);
       }
     }
     const PP = this.people.list;
-    for (let i = 0; i < PP.length; i++) { const p = PP[i]; if (p.on && p.vis) this._shadow(b, p.x, p.z, p.y, 26 - 6 * (p.a3.shK ?? 0), 0.9 - 0.35 * (p.a3.shK ?? 0), p.y); }
+    for (let i = 0; i < PP.length; i++) { const p = PP[i]; if (p.on && p.vis) { SQ[0] = p.x; SQ[1] = p.z; SQ[2] = p.y; SQ[3] = 26 - 6 * (p.a3.shK ?? 0); SQ[4] = 0.9 - 0.35 * (p.a3.shK ?? 0); SQ[5] = p.y; this._shadow(b); } }
     const SS = sim.shots;
-    for (let i = 0; i < SS.length; i++) { const s = SS[i]; if (!s.dead) this._shadow(b, s._px === undefined ? s.x : s._px + (s.x - s._px) * a, s._pz === undefined ? s.z : s._pz + (s.z - s._pz) * a, s.y, 15, 0.7); }
+    for (let i = 0; i < SS.length; i++) { const s = SS[i]; if (!s.dead) { SQ[0] = s._px === undefined ? s.x : s._px + (s.x - s._px) * a; SQ[1] = s._pz === undefined ? s.z : s._pz + (s.z - s._pz) * a; SQ[2] = s.y; SQ[3] = 15; SQ[4] = 0.7; SQ[5] = NaN; this._shadow(b); } }
     this.brk.shadows(b, a);   // BREAK: contact shadows of the whole things and of what lies waiting to be picked up
   }
   /** lamp halos (camera facing, additive); without effects (WebGL1) the shots are drawn here too */
@@ -1472,7 +1479,7 @@ export default class V2Game extends Scene {
       for (let j = 0; j < 2; j++) {
         const rr = s.r * k * (j ? 2.6 : 1);
         for (let i = 0; i < 4; i++) { const su = i === 0 || i === 3 ? -rr : rr, sv = i < 2 ? -rr : rr; P[i * 3] = s.x + R[0] * su + U[0] * sv; P[i * 3 + 1] = s.y + R[1] * su + U[1] * sv; P[i * 3 + 2] = s.z + R[2] * su + U[2] * sv; }
-        b.quad(P, g.u0, g.v0, g.u1, g.v1, s.c[0], s.c[1], s.c[2], j ? 0.2 : 0.8, 0, 0, 14, 0.6);
+        QC[0] = s.c[0]; QC[1] = s.c[1]; QC[2] = s.c[2]; QC[3] = j ? 0.2 : 0.8; QC[4] = 0.6; b.quadC(P, g, QC, 0, 0, 14);
       }
     }
     if (!this.fx) {
