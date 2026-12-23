@@ -4,3 +4,4 @@
 - 00:15 item 2 in: src/v2/game/saveslots.js (three places, codes), pages 기록 보관 / code / questions
 - 00:17 items 4, 5 in: settings page (title + pause panel), end card with two rows, leaving goes to the title
 - 00:22 item 3: scenes.json (9 prepared saves, 27 KB) from the bot's clean run; pictures being taken
+- 00:33 p0_entry_check --app-only: all rows of the touch part ok (title, pages, places, codes, scenes, settings from the pause panel)

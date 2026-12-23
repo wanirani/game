@@ -68,6 +68,7 @@ export function createHud(game, opts = {}) {
     openScreen(kind, o) { return screens.show(kind, o, last); }, closeScreen() { screens.close(); },
     card(kind, o) { cards.push(kind, o); },
     setPad(p) { pad?.setState(p); },
+    rest() { canvas.veil(true); pad?.tick(true, null); },   // TITLE: another scene goes on top (the settings page): the buttons and the banner step aside at once - the next update brings them back
 
     stats() {
       const n = perf.n, a = Array.from(perf.draw.subarray(0, n)).sort((x, y) => x - y);

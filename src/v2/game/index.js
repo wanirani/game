@@ -186,12 +186,13 @@ export default class V2Game extends Scene {
     if (!this.hud.openPause) { this._leave(); return; }
     const extra = [{ icon: 'next', label: ui ? '옛 단추로 바꾸기' : '새 단추로 바꾸기', onPick: () => this.setUi(!ui) }];
     if (this.host) extra.push({ icon: 'next', label: '처음부터 다시', onPick: () => this._askRestart() });   // STORY HOOK
+    import('../title/index.js').catch(() => null);   // TITLE: the settings page, ready when its row is pressed
     this.hud.openPause({ onLeave: () => this._leave(), extra, onSettings: () => this._settings() });
   }
   /** TITLE: the settings page over the paused game (title/index.js V2Settings); closing it brings the pause panel back */
   async _settings() {
     const g = this.game;
-    try { const m = await import('../title/index.js'); if (g.top !== this) return; g.register('v2settings', m.V2Settings); g.push('v2settings', { onClose: () => { this._applySettings(); if (g.top === this && !this.hud.modal) this._pause(); } }); }
+    try { const m = await import('../title/index.js'); if (g.top !== this) return; g.register('v2settings', m.V2Settings); this.hud.rest?.(); g.push('v2settings', { onClose: () => { this._applySettings(); if (g.top === this && !this.hud.modal) this._pause(); } }); }
     catch (e) { console.warn('[v2g] the settings page did not open:', String(e?.message ?? e)); if (g.top === this && g.registry.options) g.push('options'); }
   }
   /** TITLE: what the settings page may have changed while the game stood still */

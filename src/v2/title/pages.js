@@ -214,7 +214,7 @@ export class Pages {
     if (!this.c) this.c = makeCanvas(cw, ch); else if (this.c.width !== cw || this.c.height !== ch) { this.c.width = cw; this.c.height = ch; }
     const c = this.c.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); c.setTransform(s, 0, 0, s, (12 - R.x) * s, (12 - R.y) * s);
     if (R.panel) {
-      glassPanel(c, R.x, R.y, R.w, R.h, { cut: 16, dense: 0.82 });
+      glassPanel(c, R.x, R.y, R.w, R.h, { cut: 16, dense: this.host.title ? 0.82 : 0.92 });
       for (let i = 0; i < 4; i++) { c.save(); c.translate(R.x + (i % 2 ? R.w - 3 : 3), R.y + (i > 1 ? R.h - 3 : 3)); c.scale(i % 2 ? -1 : 1, i > 1 ? -1 : 1); sprite(c, 'orn_corner', 22, 22, 44, 44); c.restore(); }
       if (R.title) { const b = bakeText(R.title, s, { size: M.tall ? 28 : 24, family: FONTS.title, weight: 800, fill: ['#ffffff', '#c3d3f6'], lw: 3.5, stroke: 'rgba(6,6,18,0.86)' }), ty = R.y + (M.tall ? 34 : 25); c.drawImage(b.c, R.x + R.w / 2 - b.w / 2, ty - b.h / 2, b.w, b.h); hair(c, R.x + R.w / 2, ty + (M.tall ? 24 : 19), Math.min(300, R.w * 0.42)); }
     }

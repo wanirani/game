@@ -846,3 +846,20 @@ Of two generated squares (coursed rubble in pale lime mortar) the first was kept
 - The columns of 25.1 changed one more thing than the landing: the coffin at (800, 1716) was 50 high to the rules and is 160 now, so it cuts the sight line at ground + 56 between the ghosts of the field and a hero behind it (the stones were 60/70 and cut it already).
 - `look_edge --shots-only 1` reads the bell tower's and the ossuary's story shots wrong (bell tower `fall` 22.2 %, ossuary `years` 9.0 / 3.6 %, `banshee_song` 2.4 %); the full scan of the same tree gives the bell tower's 0 / 0. Trust the mode only for the Eshville and graveyard shots it was written for.
 - The stair head's box ends 16 px from the whip ring's spot (644, 1866; the heap ended 20 px from it). It must touch the terrace (a slot there would drop a body), so the 20 px rule is knowingly broken by 4 px here; the ring is on the floor above.
+
+## 26. 바닥과 거리 (GROUND, 2026-12-23, 3D 개선판 2차)
+
+`stage.wear` 가 있는 구역에서만 켜집니다. slice0(시험 구역)은 삼각형 하나까지 전과 같습니다.
+
+1. **두 바닥이 만나는 곳** (`src/v2/env/ground.js`). 띠(`kit.strips`)의 경계는 자로 그은 선이 아니라 불규칙한 선이고, 그 위에 바닥 그림에 있는 돌이 통째로 놓입니다. 돌의 윤곽은 `python3 tools/v2/world_stones.py` 가 바닥 그림에서 뽑아 `src/v2/env/stones.js` 에 적습니다. 바닥 그림을 바꾸면 다시 돌려야 합니다.
+   - 오늘 밤: 돌이 빠지고 갈라지고 부스러기와 흙이 넘어옵니다. 1697년: 판석과 전석 둘레에 경계석을 놓습니다.
+   - 띠에 `edge: 'none' | 'broken' | 'kerb'` 를 주면 밤에 관계없이 고릅니다. `rag` 는 선이 흔들리는 폭입니다.
+   - 바닥 부품이 끝나는 자리는 `partEnds` 가 스스로 찾아 덮습니다. 끄려면 `kit.ends: false` 를 줍니다. 손으로 정하려면 `kit.spill: ['L', { s: 'F', a, b }]`, `kit.spillOn: 'soil'` 을 씁니다.
+   - 돌은 바닥보다 1.35 넘게 높지 않습니다. 바닥에 얹는 그림자와 빛 웅덩이는 bias 4 이상이어야 돌에 묻히지 않습니다. 충돌은 없습니다.
+2. **물웅덩이**. `decals` 의 `puddle` 하나가 두 겹입니다. 아래는 물에 젖어 어두워진 바닥 돌(정적 메시, `puddle()`)이고, 위는 하늘이 비치는 반투명 스티커(`decals.js`)입니다. 불투명한 원판을 깔면 돌판처럼 보이므로 쓰지 않습니다.
+3. **둥근 것**. `G.round` 가 켜지면 `G.lathe` 의 면 수가 반지름에 따라 정해집니다. 각진 모양이 필요하면 `flat: true` 를 줍니다. 깨지는 항아리와 통은 20면이고(`breakables.js` 의 `ROUND`, `FINE`), 테는 몸에서 떨어져 있습니다.
+4. **풀** (`src/v2/env/life.js`). `stage.grow = { seed, field, k }`. `field` 는 흙 몇 px² 마다 한 포기인지, `k` 는 잎의 밝기입니다. 벽과 울타리 밑, 돌 둘레, 흙바닥에 납니다. 문 앞에는 나지 않습니다. 흔들림은 정점의 `ext.x` 에 `255 - sway` 로 들어 있고, 셰이더가 `uWind` 를 받아야 움직입니다.
+5. **소품**: `carttrack`(바퀴 자국), `gutter`(도랑과 배수구), `reeds`(갈대), `burntbeams`(탄 들보와 재), `roots`(뿌리). 모두 충돌이 없습니다.
+6. **집의 살림** (`houseLife`). 문고리, 닳은 디딤돌, 방문(榜文), 벽 쇠, 창가 꽃 상자가 벽의 문과 창에서 스스로 나옵니다. 꽃은 1697년에 피어 있고 오늘 밤에는 말랐거나 없습니다.
+7. **수**: `tools/v2/world_check.mjs` 의 정적 삼각형 한도는 43,000 에서 72,000 으로 올렸습니다. 드로우와 텍스처 메모리 한도는 그대로입니다.
+8. **보는 법**: `node tools/v2/ground_shot.mjs --area eshville_now --spots "inn:1800,170,n" [--smash 9]`.

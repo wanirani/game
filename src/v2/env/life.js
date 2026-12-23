@@ -23,7 +23,7 @@ export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now', lum = 1) 
     G.quad4('white', [bx - w, y, bz], [bx + w, y, bz], [mx + w * 0.8, my, bz - 0.6], [mx - w * 0.8, my, bz - 0.6], UPF, { ...o, mul: [lo, lo, mi, mi], sway: [0, 0, S1, S1] });
     G.tri('white', [mx - w * 0.8, my, bz - 0.6], [mx + w * 0.8, my, bz - 0.6], [tx, ty, bz - 1.4], UPF, { ...o, mul: [mi, mi, hi], sway: [S1, S1, S2] });
   }
-  if (!now && hash(seed, 21) > 0.62) for (let i = 0; i < 2; i++) { const c = hash(seed, 5) > 0.5 ? [1.5, 1.4, 1.1] : [1.5, 1.05, 0.35], px = x + (hash(i, seed + 4) - 0.5) * 9, py = y + h * (0.7 + 0.4 * hash(seed + 6, i)), r = 1.5; G.quad4('white', [px - r, py, z - 2], [px, py - r, z - 2], [px + r, py, z - 2], [px, py + r, z - 2], UPF, { vary: 0, keep: true, tint: c, sway: [40, 40, 40, 40] }); }   // that night: small flowers
+  if (!now && hash(seed, 21) > 0.74) for (let i = 0; i < 2; i++) { const c = hash(seed, 5) > 0.5 ? [0.78, 0.76, 0.7] : [0.7, 0.55, 0.26], px = x + (hash(i, seed + 4) - 0.5) * 9, py = y + h * (0.7 + 0.4 * hash(seed + 6, i)), r = 1.15; G.quad4('white', [px - r, py, z - 2], [px, py - r, z - 2], [px + r, py, z - 2], [px, py + r, z - 2], UPF, { vary: 0, keep: true, tint: c, sway: [40, 40, 40, 40] }); }   // that night: small flowers
 }
 /** grass of an area: S.grow = { seed, field (px2 of open soil per tuft), k (how light the blades are: more under a pale moon) } */
 export function growth(G, S, W, chunkOf) {
