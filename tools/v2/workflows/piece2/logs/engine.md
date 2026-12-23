@@ -29,3 +29,4 @@
 - 07:57 docs/v2/ENGINE_API.md section 15 written (15.1-15.9).
 - 08:07 game_check fold_open: turn, interp OK; alloc OK: 13.8 KB a frame over the shell in the yard fight (measure 13-18), 0.3 KB standing still.
 - 08:09 CHAPTER 1 SAME PICTURES: today's tree against 04:31 (before chapter 2) at seven places of five areas, piece 1: mean difference 0.02-0.5 of 255 where nobody fights; the rest is moving fighters. Looked at side by side.
+- 08:10 left_ch1, black squares in the ossuary's walls: not seams, the burial niches (46 x 26) were one flat face at a tenth of the light. src/v2/env/wear.js: shadow under the lintel, back wall, lit ledge (two more quads each). Looked at in both nights: they read as niches.
