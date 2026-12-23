@@ -6,6 +6,8 @@
 //   node tools/v2/piece2_sheet_check.mjs            # exit 0 = every line holds, exit 1 = a line failed
 //   node tools/v2/piece2_sheet_check.mjs --verbose  # also what was read and what was skipped
 //   node tools/v2/piece2_sheet_check.mjs --sheet /tmp/x.md   # check a copy of the sheet (to see that a broken sheet fails)
+// SINCE 2026-12-23 THE SHEET IS BEING BUILT: an id of the sheet found in the code is right when it is the sheet's own thing (line "built things mean what the sheet says")
+// and wrong when chapter 1 had the name first (tools/v2/fixtures/piece1_ids.json, frozen that day). A contract that already stands in its note (same number and "PIECE 2" in its title) is right.
 //
 // The font line knows the shipped syllables the way `python3 tools/fonts/build_fonts.py --check` does: assets/fonts/fonts.json names the files,
 // and the character map of each .woff2 is read with fontTools (python3 -c, read only). Without fontTools it falls back to "syllables already under src/".
@@ -40,15 +42,16 @@ const section = (from, to) => { const a = md.indexOf('\n## ' + from), b = md.ind
 const cellsOf = (l) => l.split('|').slice(1, -1).map((c) => c.trim());
 
 // ───────────────────────── the live tables ─────────────────────────
-const S = (await imp('src/v2/data/index.js')).STORY;
+const DATA = await imp('src/v2/data/index.js'), S = DATA.makeStory ? DATA.makeStory(1) : DATA.STORY, S2 = DATA.makeStory ? DATA.makeStory(2) : S;   // chapter 1 alone · with chapter 2
 const liveEvents = new Set((Array.isArray(S.EVENTS) ? S.EVENTS : Object.values(S.EVENTS)).map((e) => e.id));
 const liveEnds = new Set(); for (const e of (Array.isArray(S.EVENTS) ? S.EVENTS : Object.values(S.EVENTS))) JSON.stringify(e.steps ?? []).replace(/\["end","([^"]+)"\]/g, (_, id) => (liveEnds.add(id), ''));
 const liveChron = Array.isArray(S.CHRONICLE) ? S.CHRONICLE : Object.values(S.CHRONICLE);
-let world = null, liveAreas = {}, worldHow = 'src/v2/world/index.js, every area built in its base state';
+const P2_FLAGS = { p2_open: true, sera_joined: true };   // things of the sheet that exist only with these flags are looked at with them (chapter 1's areas change by nothing else)
+let world = null, liveAreas = {}, worldHow = 'src/v2/world/index.js, every area built with p2_open and sera_joined';
 try {
   const { loadPropsNode } = await imp('tools/v2/world_node.mjs'); loadPropsNode();
   world = await imp('src/v2/world/index.js');
-  for (const id of Object.keys(world.AREAS)) { try { liveAreas[id] = await world.AREAS[id](); } catch (e) { liveAreas[id] = null; note(`area ${id} could not be built: ${String(e?.message ?? e)}`); } }
+  for (const id of Object.keys(world.AREAS)) { try { liveAreas[id] = await world.AREAS[id](P2_FLAGS); } catch (e) { liveAreas[id] = null; note(`area ${id} could not be built: ${String(e?.message ?? e)}`); } }
 } catch (e) {
   worldHow = 'src/v2/world/index.js read as text (the module did not load: ' + String(e?.message ?? e).slice(0, 80) + ')';
   const t = fs.readFileSync(path.join(ROOT, 'src/v2/world/index.js'), 'utf8'), m = t.match(/export const AREAS = \{([\s\S]*?)\n\};/);
@@ -89,35 +92,36 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
 // ───────────────────────── 1. ids against the live tables ─────────────────────────
 {
   const hit = [], count = { n: 0 };
-  const versus = (what, mine, live, has = (k) => (live instanceof Set ? live.has(k) : Object.prototype.hasOwnProperty.call(live, k))) => { for (const k of mine) { count.n++; if (has(k)) hit.push(`${what}: "${k}" exists already`); } };
+  const inIt = (live, k) => (live instanceof Set ? live.has(k) : Object.prototype.hasOwnProperty.call(live, k));
+  const versus = (what, mine, live, one) => { const own = new Set(one); for (const k of mine) { count.n++; if (own.has(k)) hit.push(`${what}: "${k}" belongs to chapter 1`); else if (inIt(live, k)) count.built = (count.built ?? 0) + 1; } };   // `one` = chapter 1's own names of that list (piece1_ids.json)
   const must = (what, mine, live, has = (k) => (live instanceof Set ? live.has(k) : Object.prototype.hasOwnProperty.call(live, k))) => { for (const k of mine ?? []) if (!has(k)) hit.push(`${what}: "${k}" is named as existing but is not in the live table`); };
-  versus('AREAS', Object.keys(ids.areas), liveAreas);
-  versus('FLAGS', Object.keys(ids.flags), S.FLAGS); must('FLAGS', ids.reusedFlags, S.FLAGS);
-  versus('ITEMS', Object.keys(ids.items), S.ITEMS); must('ITEMS', ids.reusedItems, S.ITEMS);
-  versus('CHRONICLE', Object.keys(ids.chronicle), new Set(liveChron.map((c) => c.id)));
-  const orders = new Map(liveChron.map((c) => [c.order, c.id]));
+  versus('AREAS', Object.keys(ids.areas), liveAreas, P1.AREAS);
+  versus('FLAGS', Object.keys(ids.flags), S2.FLAGS, P1.FLAGS); must('FLAGS', ids.reusedFlags, S.FLAGS);
+  versus('ITEMS', Object.keys(ids.items), S2.ITEMS, P1.ITEMS); must('ITEMS', ids.reusedItems, S.ITEMS);
+  versus('CHRONICLE', Object.keys(ids.chronicle), S2.CHRONICLE, P1.CHRONICLE.map((c) => c[0]));
+  const orders = new Map(P1.CHRONICLE.map((c) => [c[1], c[0]]));
   for (const [k, c] of Object.entries(ids.chronicle)) { if (orders.has(c.order)) hit.push(`CHRONICLE: order ${c.order} of "${k}" is taken by "${orders.get(c.order)}"`); orders.set(c.order, k); }
-  versus('OBJECTIVES', Object.keys(ids.objectives), S.OBJECTIVES); must('OBJECTIVES', ids.reusedObjectives, S.OBJECTIVES);
-  versus('EVENTS', ids.sequences, liveEvents);
+  versus('OBJECTIVES', Object.keys(ids.objectives), S2.OBJECTIVES, P1.OBJECTIVES); must('OBJECTIVES', ids.reusedObjectives, S.OBJECTIVES);
+  versus('EVENTS', ids.sequences, new Set(S2.EVENTS.map((e) => e.id)), P1.EVENTS);
   if (new Set(ids.sequences).size !== ids.sequences.length) hit.push('EVENTS: a sequence id is listed twice in ids.sequences');
-  versus('prompts', Object.keys(ids.prompts), S.TEXT.prompts ?? {});
-  versus('PEOPLE', Object.keys(ids.people), S.PEOPLE);
-  versus('KINDS', Object.keys(ids.kinds), liveKinds);
-  versus('models', [...ids.models, ...ids.handProps], new Set(world?.ACTOR_MODELS ?? []));
+  versus('prompts', Object.keys(ids.prompts), S2.TEXT.prompts ?? {}, P1.prompts);
+  versus('PEOPLE', Object.keys(ids.people), S2.PEOPLE, P1.PEOPLE);
+  versus('KINDS', Object.keys(ids.kinds), liveKinds, P1.KINDS);
+  versus('models', [...ids.models, ...ids.handProps], new Set(world?.ACTOR_MODELS ?? []), P1.models);
   for (const m of [...ids.models, ...ids.handProps]) if (modelFiles.has(m)) note(`assets/v2/char3d/${m}.glb exists already (a stand-in or the generated file)`);
-  versus('shots', Object.keys(ids.shots), liveShots); must('shots', ids.reusedShots, liveShots);
-  versus('music', Object.keys(ids.music), liveMusic); must('music', ids.reusedMusic, liveMusic);
-  versus('chapter strips', ['ch4', 'end2'].filter((k) => ids.banners[k]), S.TEXT.chapters ?? {});
-  versus('boss plates', Object.keys(ids.boss).filter((k) => k !== 'attacks'), S.TEXT.boss ?? {});
-  versus('endings', Object.keys(ids.endings), liveEnds);
-  count.n++; for (const k of Object.keys(S.DIALOGS)) if (k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" already starts with ${ids.dialogPrefix}`);
+  versus('shots', Object.keys(ids.shots), liveShots, P1.shots); must('shots', ids.reusedShots, liveShots);
+  versus('music', Object.keys(ids.music), liveMusic, P1.music); must('music', ids.reusedMusic, liveMusic);
+  versus('chapter strips', ['ch4', 'end2'].filter((k) => ids.banners[k]), S2.TEXT.chapters ?? {}, P1.chapters);
+  versus('boss plates', Object.keys(ids.boss).filter((k) => k !== 'attacks'), S2.TEXT.boss ?? {}, P1.boss);
+  versus('endings', Object.keys(ids.endings), S2.TEXT.endings ?? {}, P1.endings);
+  count.n++; for (const k of P1.dialogs) if (k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" of chapter 1 starts with ${ids.dialogPrefix}`); for (const k of Object.keys(S2.DIALOGS)) if (!P1.dialogs.includes(k) && !k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" is new and does not start with ${ids.dialogPrefix}`);
   for (const [area, add] of Object.entries(ids.addToExisting ?? {})) {
     if (!(area in liveAreas)) { hit.push(`addToExisting: area "${area}" is not a live area`); continue; }
     const L = liveHooks[area]; if (!L) continue;
-    versus(`${area} spawns`, add.spawns ?? [], L.spawns); versus(`${area} exits`, add.exits ?? [], L.exits); versus(`${area} enemy groups`, add.enemyGroups ?? [], L.groups);
+    const O = P1.hooks[area]; versus(`${area} spawns`, add.spawns ?? [], L.spawns, O.spawns); versus(`${area} exits`, add.exits ?? [], L.exits, O.exits); versus(`${area} enemy groups`, add.enemyGroups ?? [], L.groups, O.groups);
   }
   const shared = new Set(ids.sharedEvents ?? []), newEvents = new Set([...ids.hotspots, ...ids.triggers].map((h) => h.event.split(',')[0].trim()).filter((e) => !shared.has(e)));
-  versus('world hook events', newEvents, liveWorldEvents);
+  versus('world hook events', newEvents, liveWorldEvents, P1.worldEvents);
   if (Object.keys(liveHooks).length) must('shared world events', [...shared], liveWorldEvents);
   for (const h of ids.hotspots) if (world && !world.INTERACT_KINDS.includes(h.kind)) hit.push(`hot spot ${h.area}/${h.id}: kind "${h.kind}" is not an INTERACT_KIND`);
   for (const a of Object.values(ids.areas)) if (world && !world.ROOMS.includes(a.room)) hit.push(`area room "${a.room}" is not in ROOMS`);
@@ -135,8 +139,49 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
   for (const [a, L] of Object.entries(ids.areaFlags)) { if (!anyArea(a)) hit.push(`areaFlags: area "${a}" unknown`); for (const f of L) if (!ids.flags[f] && !S.FLAGS[f]) hit.push(`areaFlags.${a}: flag "${f}" unknown`); else if (ids.flags[f] && !ids.flags[f].world) hit.push(`areaFlags.${a}: flag "${f}" is not marked world`); }
   for (const m of ids.bellMarks) if (!ids.flags[m.flag]) hit.push(`bell mark ${m.id}: flag "${m.flag}" unknown`);
   for (const base of Object.keys(ids.sections)) if (![...newAreas].some((a) => a === base || a.startsWith(base + '_'))) hit.push(`sections.${base}: no new area of that name`);
-  line(!hit.length, `ids: ${count.n} new, ${hit.length} collide with AREAS / FLAGS / ITEMS / CHRONICLE / OBJECTIVES / EVENTS / prompts (and people, kinds, models, shots, music, strips, plates, endings, the dialogue prefix, hooks of existing areas)`, hit);
+  line(!hit.length, `ids: ${count.n} of the sheet, ${count.built ?? 0} of them built so far, ${hit.length} collide with chapter 1's AREAS / FLAGS / ITEMS / CHRONICLE / OBJECTIVES / EVENTS / prompts (and people, kinds, models, shots, music, strips, plates, endings, the dialogue prefix, hooks of existing areas)`, hit);
   note(`live: ${Object.keys(liveAreas).length} areas (${worldHow}) · ${Object.keys(S.FLAGS).length} flags · ${Object.keys(S.ITEMS).length} items · ${liveChron.length} chronicle · ${Object.keys(S.OBJECTIVES).length} objectives · ${liveEvents.size} sequences · ${Object.keys(S.TEXT.prompts).length} prompts · ${liveKinds.size} kinds · ${liveShots.size} shots · ${liveMusic.size} music ids`);
+}
+
+// ───────────────────────── 1b. what is built means what the sheet says ─────────────────────────
+{
+  const bad = [], owed = {}; let seen = 0;
+  const same = (what, a, b) => { seen++; const x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) bad.push(`${what}: the code has ${x}, the sheet ${y}`); };
+  const owe = (area, what) => { (owed[area] ??= []).push(what); };
+  // the story's tables
+  if (S2 !== S) {
+    const text = (what, mine, T, f) => { for (const [k, v] of Object.entries(mine)) if (T?.[k] === undefined) bad.push(`${what} "${k}" is missing in makeStory(2)`); else f(k, v, T[k]); };
+    text('objective', ids.objectives, S2.OBJECTIVES, (k, v, t) => same(`objective ${k}`, t.text, v));
+    text('goal', ids.goals, S2.MAP.goals, (k, v, t) => same(`goal ${k}`, t, v));
+    text('item', ids.items, S2.ITEMS, (k, v, t) => { for (const f of ['name', 'kind', 'icon', 'desc']) same(`item ${k}.${f}`, t[f], v[f]); });
+    text('toast', ids.toasts, S2.TEXT.toasts, (k, v, t) => same(`toast ${k}`, t, v));
+    text('banner', ids.banners, { ...S2.TEXT.banners, ...S2.TEXT.chapters }, (k, v, t) => same(`banner ${k}`, [t.title, t.sub], [v.title, v.sub]));
+    text('lesson', ids.prompts, S2.TEXT.prompts, (k, v, t) => { for (const f of ['action', 'label', 'tip', 'until']) same(`lesson ${k}.${f}`, t[f] ?? null, v[f] ?? null); });
+    text('person', ids.people, S2.PEOPLE, (k, v, t) => same(`person ${k}`, t.name, v));
+    text('chronicle', ids.chronicle, S2.CHRONICLE, (k, v, t) => { same(`chronicle ${k}`, [t.order, t.kind, t.title, t.body, t.did ?? null, t.place ?? null, t.era ?? null], [v.order, v.kind, v.title, v.text, v.did ?? null, v.place ?? null, v.era ?? null]); if (v.past) same(`chronicle ${k} cells`, [t.past, t.now, t.pastTitle, t.nowTitle], [v.past, v.now, v.pastTitle, v.nowTitle]); });
+    text('flag', ids.flags, S2.FLAGS, (k, v, t) => same(`flag ${k}`, [t.means, !!t.world, !!t.quiet], [v.means, !!v.world, !!v.quiet]));
+    text('ending', ids.endings, S2.TEXT.endings, (k, v, t) => same(`ending ${k}`, [t.title, t.sub, t.home, t.far, t.cont], [v.title, v.sub, v.home, v.far, v.cont]));
+    for (const l of ids.screens.letters) same(`letter ${l.id}`, S2.LETTERS.find((q) => q.id === l.id)?.text, l.text);
+    same('GROWTH', S2.GROWTH, ids.growth); same('map rings', S2.MAP.rings, ids.screens.map.rings);
+    const have = new Set(S2.EVENTS.map((e) => e.id)); for (const q of ids.sequences) if (!have.has(q)) bad.push(`sequence ${q} is missing in makeStory(2)`); for (const q of have) if (q.startsWith('ev4_') && !ids.sequences.includes(q)) bad.push(`sequence ${q} is not in the sheet`);
+  }
+  // the places: what stands there is the sheet's thing; what does not stand there yet is owed, not wrong
+  for (const [id, A] of Object.entries(ids.areas)) {
+    const a = liveAreas[id]; if (!a) { owe(id, 'the whole area'); continue; }
+    same(`${id} name, twin, night, music`, [a.name, a.twin ?? null, a.era, a.music ?? null], [A.name, A.twin, A.era, A.music]); same(`${id} room`, a.room, A.room);
+    const S1 = ids.sections[id.replace(/_(now|past)$/, '')] ?? {}; for (const s of a.stage.sections ?? []) if (S1[s.id] === undefined) bad.push(`${id}: section "${s.id}" is not in the sheet`); else same(`${id} section ${s.id}`, s.label, S1[s.id]);
+    for (const s of Object.keys(S1)) if (!(a.stage.sections ?? []).some((q) => q.id === s)) owe(id, 'section ' + s);
+    for (const s of ids.spawns[id]) if (!a.spawns[s]) owe(id, 'spawn ' + s);
+  }
+  const find = (area, list, id) => (liveAreas[area]?.[list] ?? []).find((q) => q.id === id);
+  for (const e of ids.exits) { if (!liveAreas[e.area]) continue; const x = find(e.area, 'exits', e.id); if (!x) { owe(e.area, 'exit ' + e.id); continue; } same(`${e.area} exit ${e.id}`, [x.to, x.spawn, x.label], [e.to, e.spawn, e.label]); if (x.locked && x.locked !== e.locked) bad.push(`${e.area} exit ${e.id}: locked "${x.locked}", the sheet says ${e.locked}`); }
+  for (const h of ids.hotspots) { if (!liveAreas[h.area]) continue; const x = find(h.area, 'interact', h.id); if (!x) { if (h.state) continue; owe(h.area, 'hot spot ' + h.id); continue; } same(`${h.area} hot spot ${h.id}`, [x.kind, x.event], [h.kind, h.event]); }
+  for (const t of ids.triggers) { if (!liveAreas[t.area]) continue; const x = find(t.area, 'triggers', t.id); if (!x) { owe(t.area, 'trigger ' + t.id); continue; } same(`${t.area} trigger ${t.id}`, [x.event, x.once, x.wake ?? null], [t.event, false, null]); }
+  for (const g of ids.enemyGroups) { const a = liveAreas[g.area]; if (!a) continue; const L = a.enemies.filter((e) => e.group === g.id); if (!L.length) { if (g.state && g.state !== 'p2_open') continue; owe(g.area, 'group ' + g.id); continue; } const n = {}; for (const e of L) n[e.kind] = (n[e.kind] ?? 0) + 1; for (const k of new Set([...Object.keys(n), ...Object.keys(g.kinds)])) if ((n[k] ?? 0) !== (g.kinds[k] ?? 0)) bad.push(`${g.area} group ${g.id}: ${n[k] ?? 0} ${k}, the sheet says ${g.kinds[k] ?? 0}`); }
+  for (const l of ids.lightables) { if (!liveAreas[l.area]) continue; const x = find(l.area, 'lightables', l.id); if (!x) { owe(l.area, 'lightable ' + l.id); continue; } same(`${l.area} lightable ${l.id}`, [x.kind, x.group], [l.kind, l.group]); }
+  const n = Object.values(owed).reduce((a, L) => a + L.length, 0);
+  line(!bad.length, `built things mean what the sheet says: ${seen} compared${S2 === S ? " (the story has no makeStory yet)" : ''} · the world still owes ${n} (story_check --piece 2 lists them)`, bad);
+  for (const [a, L] of Object.entries(owed)) note(`owed ${a}: ${L.join(', ')}`);
 }
 
 // ───────────────────────── 2. widths ─────────────────────────
@@ -292,7 +337,7 @@ const MAPX = await imp('src/v2/data/map.js');
 {
   const bad = [], liveBells = new Set((MAPX.MAP?.bells ?? []).map((b) => b.id)), places = new Set([...(MAPX.MAP?.places ?? []).map((p) => p.id), ...ids.screens.map.places.map((p) => p.id)]);
   const icons = new Set([...fs.readFileSync(path.join(ROOT, 'src/v2/ui/icons.js'), 'utf8').matchAll(/^  (\w+)\(c\b/gm)].map((m) => m[1]).concat(ids.newIcons ?? []));   // read as text: the module draws, it needs a page
-  for (const o of Object.keys(ids.objectives)) if (!o.endsWith('_end') && !ids.goals?.[o]) bad.push(`objective "${o}" has no goal on the map`);
+  for (const o of Object.keys(ids.objectives)) if (!ids.goals?.[o]) bad.push(`objective "${o}" has no goal on the map`);
   for (const [o, g] of Object.entries(ids.goals ?? {})) {
     if (!ids.objectives[o] && !S.OBJECTIVES[o]) bad.push(`goals.${o}: no such objective`);
     if (!places.has(g[0]) || !['now', 'past'].includes(g[1])) bad.push(`goals.${o}: ${JSON.stringify(g)} names no place and night`);
@@ -301,7 +346,7 @@ const MAPX = await imp('src/v2/data/map.js');
   const rings = ids.screens.map.rings; if (rings.length !== 3 || rings.some((r, i) => i && r <= rings[i - 1])) bad.push('screens.map.rings: three growing numbers are needed');
   for (const p of ids.screens.map.places) { if (![p.x, p.y].every(Number.isFinite) || !p.art) bad.push(`map place ${p.id}: x, y or art missing`); if ((MAPX.MAP?.places ?? []).some((q) => q.id === p.id) && p.replaces !== p.id) bad.push(`map place ${p.id} exists already and does not say that it replaces it`); }
   for (const b of ids.bells) if (typeof b.travel !== 'boolean' || (b.travel && (!places.has(b.area) || !b.name))) bad.push(`bell ${b.id}: travel yes or no, and a travel bell has a name and a place equal to its area's base name`);
-  const liveLetters = new Set((Array.isArray(MAPX.LETTERS) ? MAPX.LETTERS : Object.values(MAPX.LETTERS ?? {})).map((l) => l.id));
+  const liveLetters = new Set((Array.isArray(MAPX.LETTERS) ? MAPX.LETTERS : Object.values(MAPX.LETTERS ?? {})).map((l) => l.id));   // (map.js itself stays chapter 1's table)
   for (const l of ids.screens.letters) if (liveLetters.has(l.id)) bad.push(`letter "${l.id}" exists already`);
   for (const [k, c] of Object.entries(ids.chronicle)) {
     if (c.kind === 'blank') { for (const f of ['pastTitle', 'nowTitle', 'did', 'place']) if (!(f in c)) bad.push(`chronicle ${k}: "${f}" is missing (the book shows a half row and the guide candle by it)`); for (const f of c.did ?? []) if (!ids.flags[f]) bad.push(`chronicle ${k}: did "${f}" is no flag`); }
@@ -382,10 +427,10 @@ const MAPX = await imp('src/v2/data/map.js');
   for (const m of md.matchAll(/^### 10\.\d+ → `(docs\/v2\/[\w]+\.md)` §(\d+)/gm)) {
     const f = path.join(ROOT, m[1]); if (!fs.existsSync(f)) { bad.push(`${m[1]} does not exist`); continue; }
     const nums = [...fs.readFileSync(f, 'utf8').matchAll(/^## (\d+)\./gm)].map((x) => +x[1]); seen.push(path.basename(m[1], '.md') + ' ' + m[2]);
-    if (nums.includes(+m[2]) && !/PIECE 2/.test(fs.readFileSync(f, 'utf8').match(new RegExp(`^## ${m[2]}\\..*$`, 'm'))[0])) bad.push(`${m[1]} §${m[2]} is taken (the last one is ${Math.max(...nums)})`);
+    if (nums.includes(+m[2]) && !/PIECE 2/.test(fs.readFileSync(f, 'utf8').match(new RegExp(`^## ${m[2]}\\..*$`, 'm'))[0])) bad.push(`${m[1]} §${m[2]} is taken by something else (the last one is ${Math.max(...nums)})`); else if (nums.includes(+m[2])) seen[seen.length - 1] += ' (copied)';
   }
   if (seen.length < 8) bad.push(`${seen.length} contracts found in section 10, eight are expected`);
-  line(!bad.length, `contracts: the section numbers are free — ${seen.join(' · ')}`, bad);
+  line(!bad.length, `contracts: every section number is free or already holds its own PIECE 2 block — ${seen.join(' · ')}`, bad);
 }
 
 // ───────────────────────── 5g. what has to be generated ─────────────────────────

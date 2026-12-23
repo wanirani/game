@@ -81,7 +81,7 @@ export const AREA_FLAGS = {
   belltower_now: ['fell'],
   ossuary_now: ['wedge_stone', 'wedge_wood', 'knells_hung', 'queen_sent'],
   ossuary_past: ['wedge_stone', 'wedge_wood', 'knell_1', 'knell_2', 'knell_3', 'knell_4', 'queen_fled', 'queen_sent', 'elise_found'],
-  lab2: ['lab_door'],
+  lab2: ['lab_door', 'lab_thorn'],
   slice0: [],
 };
 /** the states validateAll() walks: base, each flag alone, and all of them together (wedge_stone and wedge_wood never together) */
