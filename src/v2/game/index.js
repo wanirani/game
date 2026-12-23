@@ -38,6 +38,7 @@ import { readPerf, frac } from './perf.js';
 import { APP_3D } from '../../core/build_target.js';   // TITLE
 import { shake as shakeSetting } from '../title/settings.js';   // TITLE: how much the camera shakes
 import { UI_LOADER, UI_DEFAULT, STORY_LOADER } from './seams.js';
+import { understands, playData, NEWER_SAVE } from './piece.js';   // PIECE 2: is this saved game one this app knows; the shape of the rules' new events (DATA_FORMAT 15)
 import { StoryHost, readSave, clearSave } from './storyhost.js';   // STORY HOOK: the story plug-in, the save, the crossing (docs/v2/ENGINE_API.md 8-10)
 import { elementOf, shotAttach, shotMove, shotDetach, shotImpact, shotElement, Magic } from './magic.js';
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
@@ -578,10 +579,12 @@ export default class V2Game extends Scene {
       try {
         const [mod, info] = await Promise.all([STORY_LOADER(), worldInfo()]);
         if (!this.glr) return;
+        // PIECE 2: a saved game of a newer app (a place this one does not know, or chapter 2 begun where only chapter 1 is) is never played over: nothing is written, back to the title, which says so
+        const sv = params?.fresh ? null : readSave(), svA = sv?.story?.area ?? sv?.area;
+        if (sv && (!understands(sv) || (typeof svA === 'string' && svA !== TEST_AREA && !(await hasArea(svA))))) { this._newerSave(); return; }
         const host = new StoryHost(this, mod, info);
         this.host = host; this.story = host.story; this.storyFlag = (n) => host.flag(n);
-        { const L = [], PP = mod.STORY.PEOPLE ?? {}; for (const k in PP) { const p = PP[k]; if (p.portrait && !L.includes(p.portrait)) L.push(p.portrait); for (const m in p.moods ?? {}) if (p.moods[m] && !L.includes(p.moods[m])) L.push(p.moods[m]); } this._busts = L; this._preBusts(); }   // STORY HOOK (STORY2): the speakers' busts load and decode while the first area loads
-        const sv = params?.fresh ? null : readSave();
+        { const L = [], PP = host.STORY.PEOPLE ?? {}; for (const k in PP) { const p = PP[k]; if (p.portrait && !L.includes(p.portrait)) L.push(p.portrait); for (const m in p.moods ?? {}) if (p.moods[m] && !L.includes(p.moods[m])) L.push(p.moods[m]); } this._busts = L; this._preBusts(); }   // STORY HOOK (STORY2): the speakers' busts load and decode while the first area loads
         at = sv ? host.restore(sv) : null;
         if (at && !named && (at.area === TEST_AREA || !(await hasArea(at.area)))) at = null;   // the test route is never a saved place (it does not save: the player would be shut in it)
         if (sv && !at) host.reset();   // a save that cannot be used: new game
@@ -592,6 +595,11 @@ export default class V2Game extends Scene {
     }
     if (!this.glr) return;
     await this._load(area, spawn, keep);
+  }
+  /** PIECE 2: to the title with the two lines about a newer save; the stored text stays as it is, letter by letter */
+  _newerSave() {
+    const g = this.game, go = () => { if (g.top === this) g.go('v2title', { note: NEWER_SAVE.join(' ') }, { fade: true }); };
+    if (g.registry.v2title) go(); else import('../title/index.js').then((m) => { if (!g.registry.v2title) g.register('v2title', m.default); go(); }).catch((e) => { console.warn('[v2g] the title did not load:', String(e?.message ?? e)); this._leave(); });
   }
   /** STORY HOOK (STORY2): hand the list of the speakers' busts to the cut-glass HUD's dialogue box (whichever of the story and the HUD arrives second calls this) */
   _preBusts() { const h = this.hud; if (!this._busts || this._bustsOn === h || typeof h.preloadPortraits !== 'function') return; this._bustsOn = h; try { this._bustsP = h.preloadPortraits(this._busts); } catch { this._bustsP = null; } }
@@ -932,7 +940,8 @@ export default class V2Game extends Scene {
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
         if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
-        if (sc.story) { sc.emit('play.' + name, [a, b, c, d]);
+        if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
+         
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
           if (ph) sc.emit('boss.phase', { boss: a?.kind ?? null, phase: ph }); if (name === 'bossDown') sc.emit('boss.down', { boss: a, knelled: !!b }); }
       },

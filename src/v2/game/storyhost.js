@@ -11,13 +11,15 @@ import { audio } from '../../core/audio.js';
 import { feel } from '../feel/index.js';
 import { groundAt } from '../b/world.js';
 import { createModel } from '../ui/model.js';          // SCREENS: what the chronicle, the bag, the shop, the cards and the HUD's small marks show (pure; UI_API 10)
+import { storyOf, pieceOf } from './piece.js';   // PIECE 2: which chapters this game has, and the one story object everybody holds (DATA_FORMAT 15)
 import { SAVE_KEYS, SAVE_V, activeSlot, readSlot, writeSlot, clearSlot } from './saveslots.js';   // TITLE: three places, and which one is being played
 import { StageCam } from './stagecam.js';   // STAGE: the director of every dialogue and of the great moments
 import { attachChoiceCards } from '../ui/choice.js';   // SCREENS: the old pad's built-in HUD asks a choice on the same two cards
 
 export const SAVE_KEY = SAVE_KEYS[0];   // place 1
 // story / area music ids -> v1 tracks (assets/audio/music/<id>.m4a)
-const MUSIC = { village_burning: 's01', village_past: 'hub', graveyard_mist: 's02', table_warm: 'inn', ossuary_now: 's03', ossuary_past: 'church', boss_banshee: 'boss', dawn_bell: 'ending' };
+const MUSIC = { village_burning: 's01', village_past: 'hub', graveyard_mist: 's02', table_warm: 'inn', ossuary_now: 's03', ossuary_past: 'church', boss_banshee: 'boss', dawn_bell: 'ending',
+  hill_now: 's02', hill_past: 'hub', convent_now: 's11', convent_past: 'story', boss_bride: 'boss2' };   // PIECE 2 (s11, story, boss2 join the build with it: tools/v2/workflows/piece2/ship_add.txt)
 // camera shots of the `camera` step (TEXT.shots): what the section rig is bent to while the shot runs - pitch, distance and height; and, for a cut that is a picture of
 // a place (STORY, 11-19): `at: [x, z]` = what the camera looks at instead of the hero (the section's side limits do not hold then), `yaw` = from which side (0 = from
 // the south), `tallK` = how much a tall screen lifts the look point (0: the same picture on the Fold and on a phone).
@@ -42,10 +44,13 @@ const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1 };   // VERIFY3: 
 export class StoryHost {
   /** sc = the scene, mod = src/v2/data/index.js, info = { AREA_FLAGS } of the world module (may be null) */
   constructor(sc, mod, info) {
+    mod = { ...mod, STORY: storyOf() }; this.piece = pieceOf();   // PIECE 2: the tables of this page's piece (1 = mod.STORY as it always was)
     this.sc = sc; this.STORY = mod.STORY; this.areaFlags = info?.AREA_FLAGS ?? {};
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
-    this.st = mod.createStory(mod.STORY, { warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
-    this.objective = ''; this.pill = { action: 'confirm', label: '', icon: undefined }; this.pillOn = false; this.pillT = 0; this.pills = [this.pill]; this.les = { on: false, id: '', a: null, x: 0, z: 0 };
+    this.cans = { playAs: false, armour: false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
+    this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
+    this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
+    this.objective = ''; this.pill = { action: 'confirm', label: '', icon: undefined }; this.pillOn = false; this.pillT = 0; this.pills = [this.pill]; this.les = { on: false, id: '', a: null, until: null, x: 0, z: 0 };
     this.waits = []; this.moves = []; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false;
     this.walk = null;       // STORY2: the hero's walk to a mark (api.moveHero): { x, z, mx, mz, ... } - the scene hands walk.mx / walk.mz to the rules as the stick of this tick
     this.restSpot = null;   // CHAPTER: the rest spot the hero last pressed ({ area, def }) - the `candle` step makes it the place he stands up at (chapter.js)
@@ -64,6 +69,7 @@ export class StoryHost {
     this.dir = new StageCam(this);   // STAGE
     this.api = this._api();
     this.story = (name, data) => {
+      if (this.les.on && this.les.until !== null) this._until(name, data);   // PIECE 2: a lesson that closes when the thing itself has happened
       // SCREENS: a draught was used by the rules (sim.js _die: the hero stays on his feet - no fall, nothing told to scene.ch); the guide candle goes out when he leaves the place
       if (name === 'play.draught') { this.model.draughtUsed(); this._card('note', { text: this.model.T.bag?.draught ?? '', icon: 'draught' }); this.model.sound('draught.use'); this.api.fx('holy.bell'); return; }
       if (name === 'area.enter' && !(data && data.refused)) this.model.enterArea(this.sc.area?.id ?? null);
@@ -72,7 +78,8 @@ export class StoryHost {
       if (name === 'area.enter') { const id = this.sc.area?.music; if (id && MUSIC[id] && id !== this.musicId) this.api.music(id); }   // each night has its own tune (GDD 2.4 rule 1); a track the build does not ship is skipped by the audio module
       const trip = name === 'area.enter' && this.pendTravel; if (trip) this.pendTravel = null;   // MAP: set down by the other bell
       if (trip && trip === this.sc.area?.id && !(data && data.refused)) { try { this.sc.ch.arrived(); } catch { /* the chapter's rest place */ } this.api.sound('cross.arrive.' + this.sc.area.era); this.api.fx('bell.long'); }
-      try { this.st.story(name, data, this.api); } catch (e) { console.error('[v2g] story failed on', name, e); }
+      if (this.held !== null) { if (this.held.length < 200) this.held.push([name, data]); }   // PIECE 2
+      else try { this.st.story(name, data, this.api); } catch (e) { console.error('[v2g] story failed on', name, e); }
       if (trip && trip === this.sc.area?.id && !this.st.busy) this.saveNow('travel');
     };
     this._onHide = () => { if (globalThis.document?.visibilityState === 'hidden') this.saveNow('hidden'); };
@@ -106,6 +113,20 @@ export class StoryHost {
     this.pendTravel = to; this.note('travel', b.id, to);
     this.api.sound('bell.toll'); this.api.fx('bell.long'); return true;
   }
+  // ───── PIECE 2: the ending's card and what comes after it (chapter.js end / stay; DATA_FORMAT 15.4) ─────
+  /** from now on the story hears nothing (chapter 1 alone: as it always was, nothing follows its card) */
+  hold() { if (this.piece >= 2 && this.held === null) this.held = []; }
+  /** the card of this ending has been put away and he stays: what happened meanwhile is told now, in order, then the one event `card.closed { id }` */
+  cardClosed(id) {
+    const L = this.held; this.held = null; if (this.piece < 2) return;
+    for (let i = 0; i < (L?.length ?? 0); i++) { try { this.st.story(L[i][0], L[i][1], this.api); } catch (e) { console.error('[v2g] story failed on', L[i][0], e); } }
+    this.story('card.closed', { id });
+  }
+  /** what the hunter has grown to, from the flags: { temper, resoMax } (ENGINE hands it to the rules after every new Sim) · who answers the call and who is played: { caller, level, hero } */
+  growth() { return this.st.growth(); }
+  called() { const s = this.st.state; return { caller: s.caller, level: s.callLv, hero: s.hero }; }
+  /** `until: 'play.light:mirror'` = the event play.light whose data.kind is mirror; without the colon the event alone */
+  _until(name, d) { const u = this.les.until, i = u.indexOf(':'); if (i < 0 ? name === u : name === u.slice(0, i) && d?.kind === u.slice(i + 1)) { this.les.on = false; this.sc.hud.lessonDone?.(this.les.id); } }
   locks() { return this.shotLock || this.inputLock; }
   note(kind, a, b) { const S = this.seen; if (S.length < 4000) S.push([kind, a ?? '', b ?? '']); }
   flag(name) { return this.st.flag(name); }
@@ -139,14 +160,24 @@ export class StoryHost {
     // STORY (11-19): has the story ended in this save (a finished sequence with an `end` step) while its card was never dismissed? Then the card comes up again after the
     // load (chapter.js pend). `why: 'end'` is the save the card's own way out wrote in builds that did not keep `ch.card` yet.
     let end = null;
-    if (o.why !== 'end' && !(o.ch && o.ch.card)) { const has = (L) => { for (const q of L ?? []) { if (!Array.isArray(q)) continue; if (q[0] === 'end') return String(q[1] ?? 'end'); if (q[0] === 'if') { const r = has(q[2]) ?? has(q[3]); if (r) return r; } } return null; }; for (const e of this.STORY.EVENTS ?? []) { if (!this.st.isDone(e.id)) continue; const r = has(e.steps); if (r) { end = r; break; } } }
+    let ch = o.ch && typeof o.ch === 'object' ? o.ch : null;
+    if (this.piece >= 2) { const r = this._endOf(o); end = r.end; if (r.r1 && !(ch && ch.card)) ch = { ...ch, card: true }; }   // PIECE 2: endings by their id, the last one decides (sheet 11.1)
+    else if (o.why !== 'end' && !(o.ch && o.ch.card)) { const has = (L) => { for (const q of L ?? []) { if (!Array.isArray(q)) continue; if (q[0] === 'end') return String(q[1] ?? 'end'); if (q[0] === 'if') { const r = has(q[2]) ?? has(q[3]); if (r) return r; } } return null; }; for (const e of this.STORY.EVENTS ?? []) { if (!this.st.isDone(e.id)) continue; const r = has(e.steps); if (r) { end = r; break; } } }
     return { area: s.area, spawn: s.spawn ?? null, pos: same ? { x: o.pos.x, z: o.pos.z, y: Number.isFinite(o.pos.y) ? o.pos.y : undefined, face: Array.isArray(o.pos.face) ? o.pos.face : undefined } : null,
       hp: Number.isFinite(o.hp) && o.hp > 0 ? o.hp : null, reso: Number.isFinite(o.reso) ? o.reso : 0, nights: o.nights && typeof o.nights === 'object' ? o.nights : null,
       coins: Number.isFinite(o.coins) && o.coins > 0 ? Math.floor(o.coins) : 0, broken: same && Array.isArray(o.broken) ? o.broken : null,
-      ch: o.ch && typeof o.ch === 'object' ? (end ? { ...o.ch, end } : o.ch) : end ? { end } : null };   // CHAPTER: the last rest spot, the last bell, the queen's health (chapter.js; an old save has none)   // BREAK: the coin count (an old save without it reads 0) and what was broken in the saved area
+      ch: ch ? (end ? { ...ch, end } : ch) : end ? { end } : null };   // CHAPTER: the last rest spot, the last bell, the queen's health (chapter.js; an old save has none)   // BREAK: the coin count (an old save without it reads 0) and what was broken in the saved area
+  }
+  /** PIECE 2: which ending's card is still owed: { end: id | null, r1: the card of chapter 1 has been put away }. The LAST finished sequence with an `end` step decides; its card is
+   *  owed when ch.cards does not name it. Older saves: `ch.card: true`, or the save the card's own way out wrote (`why: 'end'`), or chapter 4 begun = r1 was put away. */
+  _endOf(o) {
+    const has = (L) => { for (const q of L ?? []) { if (!Array.isArray(q)) continue; if (q[0] === 'end') return String(q[1] ?? 'end'); if (q[0] === 'if') { const r = has(q[2]) ?? has(q[3]); if (r) return r; } } return null; };
+    const c = o.ch?.cards ?? null, r1 = !!(o.ch?.card || c?.r1 || (o.why === 'end' && !c) || this.st.isDone('ev4_open')), E = this.STORY.EVENTS ?? [];
+    for (let i = E.length - 1; i >= 0; i--) { if (!this.st.isDone(E[i].id)) continue; const id = has(E[i].steps); if (id) return { end: id === 'r1' ? (r1 ? null : id) : c?.[id] ? null : id, r1: r1 || id !== 'r1' }; }
+    return { end: null, r1: false };
   }
   /** new game: forget everything (the scene clears its own memory and the stored save) */
-  reset() { this.pt = 0; this.dir.drop(); this.dir.forget(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.les.on = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
+  reset() { this.pt = 0; this.dir.drop(); this.dir.forget(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.les.on = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.held = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
   // ───────── save ─────────
   /** the save object for the state as it is (storyObj = st.save(): the copy from before a running sequence) */
   compose(storyObj) {
@@ -173,10 +204,11 @@ export class StoryHost {
   /** the lesson of a control (12-23): what a button does stays on the screen until it could be read and was done once; a display without lessons shows the old short notice */
   teach(text, o) {
     const sc = this.sc, h = sc.sim?.hero, L = this.les; if (!sc.hud.lesson) { sc._toast(text, 'info'); return; }
-    this.note('notice', text); sc.hud.lesson(text, o); L.on = true; L.id = o.id; L.a = o.action; L.x = h?.x ?? 0; L.z = h?.z ?? 0;
+    this.note('notice', text); sc.hud.lesson(text, o); L.on = true; L.id = o.id; L.a = o.action; L.until = o.until ?? null; L.x = h?.x ?? 0; L.z = h?.z ?? 0;
   }
   _lessonTick() {
-    const sc = this.sc, L = this.les, h = sc.sim?.hero; if (!h || this.locks() || sc.hud.modal) return;
+    const sc = this.sc, L = this.les, h = sc.sim?.hero; if (L.until !== null) return;   // (PIECE 2: the press alone does not teach it - see _until)
+    if (!h || this.locks() || sc.hud.modal) return;
     if (L.a ? (LONG[L.id] ? sc.game.input.heldFor(L.a) > 0.3 : sc.game.input.pressed(L.a)) : L.id === 'move' && Math.hypot(h.x - L.x, h.z - L.z) > 140) { L.on = false; sc.hud.lessonDone?.(L.id); }
   }
   tick(dt) {
@@ -367,16 +399,17 @@ export class StoryHost {
       // to = a spawn name, a spot or actor id, [x, z]; opts.face = where he looks once he stands there (an actor id: where she is at that moment · a spawn / spot · [x, z]);
       // opts.cap = seconds (3): when he has not arrived by then (a wall in the way that his side steps do not get him round) he is set on the mark - on the nearest free spot of it.
       // cap 0 = no walk: set there at once (the first step of a scene that begins behind a fade), unless he already stands within 16 px.
+      // PIECE 2: opts.open: 'walk' with cap 0 - only behind a fade (a load, a crossing, an arrival) is he set there; when the picture is open he came on foot and walks the rest.
       moveHero(to, o, done) {
         const q = H._spot(to), h = sc.sim?.hero;
         if (H.walk) H._walkEnd(false);
         if (!q || !h || h.dead) { done?.(); return; }
-        const cap = o && Number.isFinite(o.cap) ? Math.max(0, o.cap) : 3;
+        const walks = !!o && o.open === 'walk' && sc.ready && !sc.xing && !(sc.fadeA > 0.5), cap = walks ? Math.max(3, Math.hypot(q.x - h.x, q.z - h.z) / 200 + 1.5) : o && Number.isFinite(o.cap) ? Math.max(0, o.cap) : 3;
         const w = (H.walk = { x: q.x, z: q.z, t: 0, cap, face: o && o.face !== undefined ? o.face : null, done: done ?? null, mx: 0, mz: 0, best: 1e9, stuck: 0, side: 0, sideT: 0, turns: 0, at: 0, path: null, pi: 0 });
         H.note('hero', 'to ' + Math.round(q.x) + ', ' + Math.round(q.z));
         if (cap <= 0) { const dx = q.x - h.x, dz = q.z - h.z; if (dx * dx + dz * dz <= 256) { H._look(w); H._walkEnd(false); } else H._walkEnd(true); return; }
         try { w.path = H._route(h, q.x, q.z); } catch (e) { console.warn('[v2g] story moveHero: no way worked out -', String(e?.message ?? e)); w.path = null; }
-        if (w.path) { let len = 0, ax = h.x, az = h.z; for (const p of w.path) { len += Math.hypot(p[0] - ax, p[1] - az); ax = p[0]; az = p[1]; } if (!(o && Number.isFinite(o.cap))) w.cap = Math.max(cap, len / 200 + 1.5); }   // a long way round has its time
+        if (w.path) { let len = 0, ax = h.x, az = h.z; for (const p of w.path) { len += Math.hypot(p[0] - ax, p[1] - az); ax = p[0]; az = p[1]; } if (walks || !(o && Number.isFinite(o.cap))) w.cap = Math.max(cap, len / 200 + 1.5); }   // a long way round has its time
       },
       camera(shot, seconds, done) {
         if (H.shot && H.shotDone) H._shotEnd();
@@ -404,7 +437,7 @@ export class StoryHost {
       chronicle(e) { H.model.wrote(); H._card('chronicle', { id: e?.id ?? null, title: e?.title ?? '' }); H.model.sound('book.chime'); },
       save(obj) { const o = H.compose(obj); o.why = 'story'; H.lastSave = o; H.saves++; writeSave(o); },
       // CHAPTER: the closing banner, then the 3D edition's ending card and the 3D chooser (chapter.js end / leave) - it used to drop to the old 2D title after six seconds
-      end(id) { H.ended = id ?? 'end'; H.note('end', String(id ?? '')); H.inputLock = true; const c = H.STORY.TEXT?.chapters?.end; if (c && sc.hud.banner) sc.hud.banner('clear', c.title, c.sub); sc.ch.end(id); },
+      end(id) { H.ended = id ?? 'end'; H.note('end', String(id ?? '')); H.inputLock = true; const c = H.STORY.TEXT?.chapters?.[id === 'r2' ? 'end2' : 'end']; if (c && sc.hud.banner) sc.hud.banner('clear', c.title, c.sub); sc.ch.end(id); },
     };
   }
   /** a world flag changed: hand all of them to the scene; when the area the hero stands in is built from it, rebuild once the story is idle */

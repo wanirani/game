@@ -7,7 +7,7 @@ import { Scene } from '../../core/game.js';
 import { audio } from '../../core/audio.js';
 import { hudSafe } from '../../render/hud_layout.js';
 import { APP_3D } from '../../core/build_target.js';
-import { TEXT } from '../data/text.js';
+import { storyOf, understands, NEWER_SAVE } from '../game/piece.js';   // PIECE 2: the same story object as the game's
 import { FONTS, clamp, bakeText, makeCanvas } from '../ui/draw.js';
 import { readPerf } from '../game/perf.js';
 import { readSlot, setActiveSlot, clearSlot } from '../game/saveslots.js';
@@ -15,6 +15,7 @@ import { Pages, hair } from './pages.js';
 import { cover } from './cover.js';
 import { quality } from './settings.js';
 
+const TEXT = storyOf().TEXT;
 const DIR = 'assets/v2/portraits/title/';   // (a folder the 3D build ships: tools/deploy/v2_ship.txt)
 const F0 = { tall: 880 * (1 + 220 / 540 * 0.3), wide: 880 };
 const img = {};   // kept for the visit: going back to the title shows it in the first frame
@@ -33,6 +34,7 @@ export default class V2Title extends Scene {
       onSetting: (id) => { if (id === 'quality' && quality() === 'light') this._drop(); },
     });
     this.pages.home(0); if (params?.page === 'saves' || params?.page === 'scenes' || params?.page === 'settings') this.pages.open(params.page);
+    if (params?.note) this.pages.note(String(params.note), true);   // PIECE 2: why the game sent him back here
     if (!scenesP) scenesP = fetch(DIR + 'scenes.json').then((r) => (r.ok ? r.json() : null)).then((o) => { scenes = Array.isArray(o?.scenes) ? o.scenes : []; if (this.pages) this.pages.rev++; }).catch(() => { scenesP = null; });
     V2Title.preload(this.game); try { audio.music('church', { fade: 2.5 }); } catch { /* no audio */ }   // (heard from the first touch on: the browser lets sound out only then)
     const p = readPerf(); this.canLive = quality() !== 'light' && p.tier !== 'low' && !this.game.settings?.reduceMotion && !((globalThis.navigator?.deviceMemory ?? 8) <= 2) && !/[?&]still=1/.test(globalThis.location?.search ?? '');
@@ -51,6 +53,7 @@ export default class V2Title extends Scene {
   /** play a place. fresh = a new game in it (whatever was there has been asked about) */
   play(slot, fresh) {
     if (this.left) return; const s = fresh ? null : readSlot(slot); if (!fresh && !s) { this.pages.note('이 기록은 열 수 없습니다.', true); return; }
+    if (s && !understands(s)) { this.pages.note(NEWER_SAVE.join(' '), true); return; }   // PIECE 2: a newer app's save is shown and left alone
     setActiveSlot(slot); if (fresh) clearSlot(slot);
     this.leave('v2g', fresh ? { fresh: true } : {}, true);
   }

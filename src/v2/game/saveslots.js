@@ -2,6 +2,7 @@
 //   place 1 is the key the game has always used ('bn.v2.save'), exactly as it was: a save of any earlier build is simply there.
 //   'bn.v2.slot' says which place is being played (absent = place 1). readSave / writeSave / clearSave (storyhost.js) work on that one.
 //   A place can leave the device as one line of text (exportCode) and come back (importCode): "BN3D1-<d|r><crc32>-<base64url>", d = deflated, r = plain.
+import { understands } from './piece.js';   // PIECE 2: a saved game of a newer app is named as such (DATA_FORMAT 15)
 export const SAVE_KEYS = ['bn.v2.save', 'bn.v2.save2', 'bn.v2.save3'];
 export const SLOT_KEY = 'bn.v2.slot';
 export const SAVE_V = 1;
@@ -56,6 +57,7 @@ export async function decodeSave(text) {
     const raw = m[2] === 'd' ? await pipe(b, new DecompressionStream('deflate-raw'), MAX_JSON) : b, o = JSON.parse(new TextDecoder().decode(raw));
     if (!validSave(o)) return { why: o && typeof o === 'object' && Number(o.v) > SAVE_V ? 'version' : 'broken' };
     if (typeof o.area !== 'string' || !/^[a-z0-9_]{1,40}$/.test(o.area)) return { why: 'broken' };
+    if (!understands(o)) return { why: 'version' };
     return { save: o };
   } catch { return { why: 'broken' }; }
 }

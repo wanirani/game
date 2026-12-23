@@ -5,6 +5,7 @@
 // come last (`save` too: then the sequence is finished in the copy). A scene at a bell begins with moveHero { cap: 0, open: 'walk' }: set on the mark behind the fade
 // of a crossing or a load, walked there when he came on foot. Sera played: `if can:playAs`, the hunter's version on the other side (C6).
 // Persons are named by the id the area gives them (agnes, sister_watch, sister_ward, sister_young, sera, elsebeth); one who is not there is passed over in silence.
+// (moveActor agnes -> 'agnes' = back to the place the area gives her · mark_* = spawns of the area where somebody stands for a scene)
 import { P2_TEXT } from './p2_tables.js';
 
 const T = P2_TEXT.toasts, B = P2_TEXT.banners, C = P2_TEXT.chapters, A = P2_TEXT.areas;
@@ -271,7 +272,7 @@ export const P2_EVENTS = [
     ['say', 'p2.case_past.2'],
     ['camera', null],
     ['toast', T.lantern_in, 'info'],
-    ['moveActor', 'agnes', 'rest', { wait: false }],
+    ['moveActor', 'agnes', 'agnes', { wait: false }],
     ['objective', 'prop_shutters'],
     ['save'],
   ] },
@@ -280,7 +281,7 @@ export const P2_EVENTS = [
     ['camera', 'supper', 8],
     ['say', 'p2.table_past'],
     ['camera', null],
-    ['moveActor', 'agnes', 'rest', { wait: false }],
+    ['moveActor', 'agnes', 'agnes', { wait: false }],
   ] },
   /* 49 */ { id: 'ev4_prop', minute: '176-181', on: 'interact', match: { event: 'mirror.prop' }, if: ['era:past', 'done:ev4_table_past', '!prop_stone', '!prop_wood'], steps: [
     ['putActor', 'agnes', 'mark_mirror', { face: 'hero' }],

@@ -38,6 +38,10 @@ export const KMATS = {
   planks: { tex: 'k_planks', tile: 150, tint: [1.0, 0.95, 0.9] },            // 낡은 널
   bone: { tex: 'k_bone', tile: 120, tint: [1.0, 0.98, 0.94] },               // 해골 더미 (납골 벽감)
   charred: { tex: 'k_trim', reg: 'timber', tile: 150, tint: [0.3, 0.27, 0.27], grain: true },   // 탄 나무 (들보 조각을 검게)
+  // PIECE 2 (ENV_KIT 27): the convent's own materials - whitewash over brick, hollow clay tile; the hill's dry grass
+  lime: { tex: 'k_lime', tile: 290, tint: [0.98, 0.96, 0.95] },
+  claytile: { tex: 'k_tile', tile: 176, tint: [0.98, 0.94, 0.94] },
+  sod: { tex: 'k_sod', tile: 330, tint: [0.92, 0.95, 0.98] },
   // 나무
   wood: { tex: 'wood', tile: 128, tint: [1.2, 1.02, 0.88] },
   darkwood: { tex: 'wood', tile: 128, tint: [0.66, 0.52, 0.46] },
@@ -57,7 +61,7 @@ export const KMATS = {
 export const TEX_AVG = {
   wood: [0.238, 0.22, 0.219], dirt: [0.278, 0.258, 0.24], flag: [0.498, 0.471, 0.418], block: [0.386, 0.394, 0.393], brick: [0.237, 0.25, 0.262],
   k_planks: [0.341, 0.282, 0.249], k_soil: [0.274, 0.24, 0.198], k_flag: [0.462, 0.455, 0.44], k_ashlar: [0.436, 0.438, 0.45], k_rubble: [0.442, 0.422, 0.395], k_cobworn: [0.307, 0.27, 0.225], k_slate: [0.3, 0.331, 0.395],
-  timber: [0.329, 0.235, 0.162],
+  timber: [0.329, 0.235, 0.162], k_sod: [0.38, 0.34, 0.23], k_lime: [0.75, 0.72, 0.66], k_tile: [0.43, 0.28, 0.22],
 };
 /**
  * [texture, the most triangles it may have in one chunk to be folded, look-alike materials in order of preference].

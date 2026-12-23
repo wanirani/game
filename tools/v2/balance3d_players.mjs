@@ -82,13 +82,19 @@ export function makePlayer(name, R, can = {}) {
     let hold = false; for (const [, q] of P) if (!q.done && q.calm && q.what !== 'none' && q.e.stateT > q.from - 0.32) hold = true;   // he does not begin a blow he could not get out of in time
     let tg = null, bd = 1e9, faint = null, fd = 1e9;
     for (const e of E) {
-      if (e.dead || e.state === 'dead' || !e.active || e.buried || (e.fled && !e.solid)) continue;
+      if (e.dead || e.state === 'dead' || !e.active || e.buried || e.hid || (e.fled && !e.solid)) continue;   // (e.hid: a maid inside the glass, or one whose wave has not come)
       const d = Math.hypot(e.x - h.x, e.z - h.z) * (e.def.ai === 'ranged' && !C.mash ? 0.8 : 1) * (e.id === h.lock ? 0.85 : 1) + (e.def.fly ? 60 : 0);
       if (e.solid === false) { if (d < fd) { fd = d; faint = e; } } else if (d < bd) { bd = d; tg = e; }
     }
     if (h.act || h.hurtT > 0) { if (C.mash && tapT <= 0) { inp.attack = true; tapT = u(C.tap[0], C.tap[1]); } return; }
     if (faint && can.bell && h.bellOk && fd < 240) { ghostT -= dt; if (ghostT <= 0) { ghostT = 1.2; if (R() < C.bellGhost) { inp.bell = true; me.intent = 'bell'; return; } } }
     if (can.call && h.reso >= 1 && h.callCd <= 0 && h.skillMode === 'call' && (faint || (tg && (tg.def.boss || tg.def.elite))) && Math.min(fd, bd) < 230 && R() < C.call * dt * 1.5) { inp.skill = true; me.intent = 'call'; return; }
+    if (can.light && h.skillMode === 'call' && h.callCd <= 0) {   // PIECE 2, the chapel: a dark candle before him wears its rim - how soon he answers it = `call`
+      if (sim.callTarget() !== null && R() < (0.4 + C.call * 2.6) * dt) { inp.skill = true; me.intent = 'light'; return; }
+    }
+    if (can.light && (!tg || bd > 240) && (!faint || fd > 260 || R() < 0.004)) {   // nobody close: he walks on to the next dark candle
+      let c = null, cd = 1e9; for (const q of sim.lits) if (!q.lit) { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < cd) { cd = d; c = q; } } if (c && cd > 150) { inp.mx = (c.x - h.x) / cd; inp.mz = (c.z - h.z) / cd; me.walk++; me.intent = 'walk'; return; } if (c) { h.lock = null; inp.mx = (c.x - h.x) / cd * 0.3; inp.mz = (c.z - h.z) / cd * 0.3; return; }
+    }
     if (!tg || (faint && fd < bd * 0.4 && C.mash)) tg = faint ?? tg;
     if (!tg) return;
     let gx = tg.x, gz = tg.z, near = tg.r + (tg.def.fly ? 62 : 74);

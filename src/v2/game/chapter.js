@@ -37,18 +37,20 @@ export class Chapter {
     this.T = { e: null, t: 0, back: false, x0: 0, z0: 0, x1: 0, z1: 0, rang: false };
     this.grp = null;               // her spawn group while she is away (she is taken out of it so that no wake trigger finds her)
     this.endT = -1; this.endId = null; this.card = false;
+    this.cards = {};               // PIECE 2: the endings whose card has been dismissed, by id ({ r1: true }); `seen` = r1's, as every build wrote it
     this.seen = false;             // the ending card has been dismissed (kept in the save: a load brings the card up again until it has been)
     this.pend = null;              // a loaded game whose story has ended while the card had not been dismissed: the end id, raised again once the area stands
   }
   /** BALANCE: the holy water the difficulty gives - at least that many bottles at the start of a new game and at every candle */
   _water() { const m = this.sc.host?.model, n = difficulty().draughts; if (m && m.dr < n) { m.dr = n; m.rev++; } }
-  reset() { this.given = false; this.rest = null; this.bell = null; this.q.hp = 0; this.q.cur = 0; this.tear = null; this.endT = -1; this.endId = null; this.card = false; this.seen = false; this.pend = null; }
+  reset() { this.given = false; this.rest = null; this.bell = null; this.q.hp = 0; this.q.cur = 0; this.tear = null; this.endT = -1; this.endId = null; this.card = false; this.seen = false; this.cards = {}; this.pend = null; }
   // ───────── the save ─────────
-  out() { return { rest: this.rest, bell: this.bell, queen: { hp: this.q.hp, cur: this.q.cur, of: QHP }, card: this.seen, diff: difficulty().id }; }
+  out() { return { rest: this.rest, bell: this.bell, queen: { hp: this.q.hp, cur: this.q.cur, of: QHP }, card: this.seen, diff: difficulty().id, ...(this.sc.host?.piece >= 2 ? { cards: { ...this.cards } } : null) }; }
   /** o = save.ch (an old save has none); o.end = the story's end id when the loaded story has ended and its card was never dismissed (storyhost.js restore) */
   load(o) {
     this.reset(); this.given = true; setDifficulty(o && typeof o === 'object' ? o.diff : null); if (!o || typeof o !== 'object') return;   // BALANCE: the choice of difficulty is kept here (an old save: normal)
-    this.seen = !!o.card; this.pend = typeof o.end === 'string' && !this.seen ? o.end : null;
+    this.seen = !!o.card; if (this.seen) this.cards.r1 = true; if (o.cards && typeof o.cards === 'object') for (const k in o.cards) if (o.cards[k] === true) this.cards[k] = true;
+    this.pend = typeof o.end === 'string' && !this.cards[o.end] ? o.end : null; if (this.pend) this.sc.host?.hold?.();   // (PIECE 2: the card comes up first, then the story goes on)
     this.rest = spotIn(o.rest); this.bell = spotIn(o.bell);
     const q = o.queen; if (q && typeof q === 'object') { this.q.hp = q.hp > 0 && Number.isFinite(q.hp) ? q.hp : 0; this.q.cur = q.cur > 0 && Number.isFinite(q.cur) ? q.cur : 0; const k = QHP / (q.of > 0 ? q.of : 900); if (k !== 1) { this.q.hp = Math.round(this.q.hp * k); this.q.cur = Math.round(this.q.cur * k); } }   // BALANCE: `of` = her full health when it was written (a save without it: 900) - the same share of her health
   }
@@ -183,12 +185,12 @@ export class Chapter {
   }
   // ───────── the ending ─────────
   /** the story's end step */
-  end(id) { this.endT = 0; this.endId = id ?? 'end'; this.card = false; }
+  end(id) { this.sc.host?.hold?.(); this.endT = 0; this.endId = id ?? 'end'; this.card = false; }
   _ending(dt) {
     const sc = this.sc, H = sc.host, hud = sc.hud;
     this.endT += dt;
     if (!this.card && this.endT >= END_CARD && !hud.modal && typeof hud.showEnd === 'function') {
-      const T = H?.STORY.TEXT?.ending ?? {}, C = H?.STORY.TEXT?.chapters?.end ?? {};
+      const X = H?.STORY.TEXT ?? {}, T = X.endings?.[this.endId] ?? X.ending ?? {}, C = X.chapters?.[this.endId === 'r2' ? 'end2' : 'end'] ?? {};   // (PIECE 2: each ending has its own card)
       this.card = true;
       try { hud.showEnd({ ...T, head: C.title ?? '', onDone: () => this._book(true), choices: [['이 밤에 남아 계속한다', () => this._book(true)], ['처음 화면으로 나간다', () => this._book(false)]] }); } catch (e) { console.warn('[v2g] the ending card failed:', String(e?.message ?? e)); this.card = false; this.endT = END_LEAVE; }
       if (H) H.note('card', T.title ?? '', T.cont ?? '');
@@ -215,13 +217,15 @@ export class Chapter {
   /** TITLE: after the ending he goes on where he stands: the card is put away for good, the hands are free, tonight has its own tune again */
   stay() {
     const sc = this.sc, H = sc.host; if (this.endT < 0) return;
-    this.endT = -1; this.seen = true; this.card = false; try { sc.hud.closeEnd?.(); } catch { /* ui */ }
-    if (H) { H.ended = null; H.inputLock = false; const id = sc.area?.music; if (id) H.api.music(id); try { H.saveNow('end'); } catch (e) { console.error('[v2g] save after the ending failed', e); } }
+    this._put(); this.endT = -1; this.card = false; try { sc.hud.closeEnd?.(); } catch { /* ui */ }
+    if (H) { H.ended = null; H.inputLock = false; const id = sc.area?.music; if (id) H.api.music(id); try { H.saveNow('end'); } catch (e) { console.error('[v2g] save after the ending failed', e); } H.cardClosed(this.endId); }   // PIECE 2: and the story hears of it, once
   }
+  /** this ending's card is put away for good */
+  _put() { this.cards[this.endId] = true; if (this.sc.host?.piece >= 2) this.seen = !!this.cards.r1; else this.seen = true; }
   /** after the ending: the save, then the first screen (v2title in the app, the 3D chooser in the development tree; registered here when the game was opened straight into this scene) */
   leave() {
     const sc = this.sc, g = sc.game, H = sc.host; if (this.endT < 0) return;
-    this.endT = -1; this.seen = true;
+    this._put(); this.endT = -1;
     if (H) { H.ended = null; try { H.saveNow('end'); } catch (e) { console.error('[v2g] save after the ending failed', e); } }
     const go = () => { if (g.top === sc) sc._leave(); };
     if (g.registry.v2pick || ((APP_3D || g.v2home === 'v2title') && g.registry.v2title)) go();   // (the same rule as index.js _leave: where that would not go to the title, the chooser has to be there)

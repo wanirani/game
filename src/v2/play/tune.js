@@ -52,7 +52,10 @@ export const TUNE = {
   // ── the lantern (PIECE 2, PLAY_API 16, lightables.js): [radius, stays, rests] by level (level 1 = callR, callDur, callCd above) · a lantern stand: reach, rest · how far the light looks for a thing = callAim
   callLevels: [[190, 5, 6], [220, 6, 5.5], [250, 7, 5]], standR: 120, standCd: 2,
   candleR: 130, burnT: 15, burnLean: 4, gustAt: 0.25,   // a burning candle's circle (the dead are seen in it) · a candle that cannot hold burns so long after her light has left it, leaning in the last burnLean · how far into a hard gust the flame goes
-  snuffSee: 620, stillR: 20, stillGap: 0.25, flinchT: 0.6, waveGap: 0.35, bellDaze: 1.6,   // how far a nun sees a candle · body of a stopped figure · between two of them after a ring · a struck hedge · from "so few are left" to the next wave · from a wave's coming to the hand bell
+  snuffSee: 620, stillR: 20, stillGap: 0.25, flinchT: 0.6, waveGap: 0.35, waveIn: 0.25, bellDaze: 1.6,   // how far a nun sees a candle · body of a stopped figure · between two of them after a ring · a struck hedge · from "so few are left" to the next wave · from a wave's coming to the hand bell
+  waves: {   // how the later waves of a group come (sim.js _waves): left = so few on their feet, after = the last of that kind has fallen, behind = set down px behind his back, daze = the hand bell's stun
+    st_deep: { left: 1 }, hill_ghosts: { left: 1, behind: 170 }, hill_bend: { after: 'skeleton_mage' }, hill_corpses: { left: 1 }, gate_corpses: { left: 2, daze: 2 }, court_well: { left: 2 }, cloister: { left: 2 }, ward_dead: { left: 1 }, corridor_maids: { left: 0 },
+  },
   bellTap: 0.3, bellCd: 2.2, echoAt: 0.2, echoT: 0.52, echoR: 260, echoReveal: 3.5,   // 종: 이보다 짧게 누르면 메아리 · 쉼 · 울리는 때 · 동작 길이 · 닿는 반지름 · 드러나 있는 시간
   ringT: 0.8, knellRange: 200,     // 길게: bellTap 뒤 이만큼 더 누르면 다 찬다(= hooks.ringLong) · 무릎 꿇은 보스가 이 거리 안이면 조종
   // ── 적 ──

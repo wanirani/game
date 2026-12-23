@@ -32,6 +32,31 @@ export const STEPS = [
   { id: 'queen2', label: 'QUEEN 2: 1697, to a quarter', area: 'ossuary_past', flags: { queen_fled: true }, g: ['boss'], start: [600, 3120], trig: [100, 1100, 3010, 3700], bell: 1, call: 1, boss: 2, breath: 0.34 },
   { id: 'queen3', label: 'QUEEN 3: tonight, knell', area: 'ossuary_now', flags: { queen_fled: true, queen_driven: true }, g: ['boss'], start: [600, 3120], trig: [100, 1100, 3010, 3700], bell: 1, call: 1, boss: 3, breath: 0.34 },
 ];
+// PIECE 2 (--piece 2): the groups of sheet 5.5 but the bride, in the order he meets them (docs/v2/PLAY_API.md 16.7). area + flags = the real place; room [width, depth] = a plain floor of the room's size
+// (the convent is not built yet): sp = [kind, x, z, wave]. grow = his growth by then · aim = seconds asked for · now = the group wakes at once · well = the maid's water · chapel = Sera's stretch
+const P2 = { p2_open: true, whip_left: true, whip_tempered: true }, HILL1 = { ...P2, gate_held: true, bridge_bell: true }, G1 = { temper: 1.15, resoMax: 3.4 }, G2 = { temper: 1.15, resoMax: 3.8 };
+const row = (kind, wave, ...L) => L.map(([x, z]) => [kind, x, z, wave]);
+export const STEPS2 = [
+  { id: 'st_deep', label: 'deep street 1697: 2 + 2 corpses', area: 'eshville_past', flags: { p2_open: true }, g: ['st_deep'], start: [2560, 150], trig: [2300, 2460, 0, 300], bell: 1, rest: 1, shop: 1, aim: 14 },
+  { id: 'side_gate', label: 'side gate: 3 soldiers', area: 'graveyard_now', flags: P2, g: ['side_gate'], start: [760, 1500], trig: [780, 900, 1400, 1600], bell: 1, grow: G1, aim: 8 },
+  { id: 'hill_ghosts', label: 'lane: 2 + 2 nuns', area: 'rosehill_now', flags: P2, g: ['hill_ghosts'], start: [420, 180], trig: [200, 640, 230, 280], bell: 1, grow: G1, aim: 14 },
+  { id: 'hill_bend', label: 'bend: 3 soldiers 1 mage + 4 bats', area: 'rosehill_now', flags: P2, g: ['hill_bend'], start: [470, 420], now: 1, bell: 1, rest: 1, grow: G1, aim: 15 },
+  { id: 'hill_corpses', label: 'bridge 1697: 3 + 2 corpses', area: 'rosehill_past', flags: P2, g: ['hill_corpses'], start: [780, 1010], trig: [690, 870, 1070, 1130], bell: 1, grow: G1, aim: 15 },
+  { id: 'gate_corpses', label: 'HOLD gate 1697: 3 + 3 + 2 corpses', area: 'rosehill_past', flags: { ...P2, bridge_bell: true }, g: ['gate_corpses'], start: [620, 1540], trig: [160, 1080, 1600, 1650], bell: 1, rest: 1, grow: G2, aim: 28 },
+  { id: 'wall_bones', label: 'rose wall: 5 soldiers rise', area: 'rosehill_now', flags: HILL1, g: ['wall_bones'], start: [620, 1560], now: 1, bell: 1, grow: G2, aim: 14 },
+  { id: 'court_well', label: 'court: 5 bats + 1 maid', room: [1440, 620], sp: [...row('bat', 0, [700, 300], [740, 340], [780, 300], [740, 260], [800, 350]), ...row('mirror_maid', 1, [740, 300])], well: [740, 300], start: [360, 300], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 16 },
+  { id: 'cloister', label: 'HOLD cloister: 3 nuns 2 s. + 2 s. 1 m.', room: [1440, 620], sp: [...row('ghost_nun', 0, [760, 200], [820, 330], [760, 460]), ...row('skeleton_soldier', 0, [700, 280], [700, 380]), ...row('skeleton_soldier', 1, [1080, 240], [1080, 420]), ...row('skeleton_mage', 1, [1180, 330])], start: [360, 330], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 28 },
+  { id: 'ward_dead', label: 'ward door 1697: 4 corpses, by one', room: [960, 420], sp: [...row('plague_corpse', 0, [760, 210]), ...row('plague_corpse', 1, [800, 210]), ...row('plague_corpse', 2, [800, 230]), ...row('plague_corpse', 3, [800, 190])], start: [380, 210], now: 1, bell: 1, grow: G2, aim: 16 },
+  { id: 'corridor_maids', label: 'HOLD corridor: 1 + 2 maids', room: [1440, 380], sp: [...row('mirror_maid', 0, [760, 300]), ...row('mirror_maid', 1, [760, 300], [1000, 240])], mirrors: [[380, 360, true], [760, 360, false]], start: [420, 190], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 22 },
+  { id: 'ward_ghost', label: 'ward: 1 nun', room: [960, 420], sp: row('ghost_nun', 0, [640, 230]), start: [360, 210], now: 1, bell: 1, call: 1, grow: G2, aim: 5 },
+  { id: 'chapel_bats_n', label: 'chapel 1697: 4 bats, north', room: [1920, 620], sp: row('bat', 0, [700, 540], [760, 560], [820, 540], [760, 500]), start: [480, 300], now: 1, bell: 1, grow: G2, aim: 7 },
+  { id: 'chapel_bats_s', label: 'chapel 1697: 4 bats, south', room: [1920, 620], sp: row('bat', 0, [1300, 540], [1360, 560], [1420, 540], [1360, 500]), start: [1080, 300], now: 1, bell: 1, rest: 1, grow: G2, aim: 7 },
+  { id: 'mirror_maid_past', label: 'mirror room 1697: 1 maid', room: [1000, 700], sp: row('mirror_maid', 0, [600, 560]), mirrors: [[300, 660, false], [600, 660, false]], start: [500, 420], now: 1, bell: 1, grow: G2, aim: 10 },
+  { id: 'chapel_weep', label: 'SERA chapel: 7 candles, 3 + 3 nuns', room: [1920, 620], sp: [...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 620 + 340 * i, 180, 0, 'chapel_weep_1']), ...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 760 + 300 * i, 150, 0, 'chapel_weep_2'])], chapel: 1, start: [240, 330], bell: 0, call: 1, grow: { temper: 0.85, resoMax: 3 }, rest: 1, aim: 60 },
+  { id: 'chapel_door', label: 'chapel door: 4 soldiers', room: [1920, 620], sp: row('skeleton_soldier', 0, [200, 240], [200, 380], [260, 280], [260, 340]), start: [560, 310], now: 1, bell: 1, call: 1, grow: G2, aim: 14 },
+  { id: 'door_guard', label: 'ELITE: grave-keeper armour', room: [960, 620], sp: row('gravekeeper_armor', 0, [640, 310]), start: [300, 310], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 29 },
+];
+const PIECE = +(args.piece ?? 1), LIST = PIECE === 2 ? STEPS2 : STEPS;
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 async function lab() {
@@ -44,13 +69,22 @@ async function lab() {
   const cache = new Map();
   const world = async (S) => {
     const key = S.id; if (cache.has(key)) return cache.get(key);
+    if (S.room) {   // PIECE 2: a plain floor of the room's size, x 0..w, z 0..d, seen by the picture of a hall
+      const [w, d] = S.room, box = (x0, x1, z0, z1, y0, y1, solid) => ({ x0, x1, z0, z1, y0, y1, solid, walk: !solid });
+      const W = { boxes: [box(0, w, 0, d, -40, 0, false), box(-60, 0, -60, d + 60, -40, 900, true), box(w, w + 60, -60, d + 60, -40, 900, true), box(0, w, -60, 0, -40, 900, true), box(0, w, d, d + 60, -40, 900, true)], sprites: [], hookPoints: [], breakables: [], start: { x: S.start[0], z: S.start[1], y: 0 },
+        sections: [{ id: 'room', x0: -60, x1: w + 60, z0: -60, z1: d + 60, cam: { yaw: 0, pitch: 22 * D, dist: 880, lookY: 40, leadX: 0, leadZ: 60, minX: Math.min(w / 2, 420), maxX: Math.max(w / 2, w - 420), zFollow: 1, tallK: 0.12 } }],
+        spawns: S.sp.map(([kind, x, z, wave, group]) => ({ kind, x, y: 0, z, group: group ?? S.id, wake: 'trigger', ...(wave ? { wave } : {}), ...(S.well && kind === 'mirror_maid' ? { well: S.well } : {}) })) };
+      if (S.mirrors) W.lightables = S.mirrors.map(([x, z, lit], i) => ({ id: 'm' + i, kind: 'mirror', group: 'glass', x, z, r: 60, lit }));
+      if (S.chapel) { const gap = +(args.gap ?? 170), x0 = w / 2 - 3 * gap; W.lightables = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: 'c' + n, kind: 'candle', group: 'chapel', x: x0 + (n - 1) * gap, z: d - 70, r: 16, lit: false })); W.wind = [{ id: 'draught_rose', x0: x0 + 3.5 * gap, x1: x0 + 7 * gap, z0: d - 200, z1: d, period: 6, gust: 1.2, hard: false, from: 4 }]; }
+      const r = { W, sectionAt, jars: 0, kinds: {}, A: null }; cache.set(key, r); return r;
+    }
     const A = await AREAS[S.area](S.flags ?? {}), W0 = compileEnv(A.stage), sp = A.stage.spawns.filter((e) => S.g.includes(e.group));
     const xs = [S.start[0], ...sp.map((e) => e.x)], zs = [S.start[1], ...sp.map((e) => e.z)], b = [Math.min(...xs) - 620, Math.max(...xs) + 620, Math.min(...zs) - 620, Math.max(...zs) + 620];
     const W = { boxes: W0.boxes.filter((q) => q.x1 > b[0] && q.x0 < b[1] && q.z1 > b[2] && q.z0 < b[3]).map((q) => ({ ...q })), sections: W0.sections, sprites: [], spawns: sp, start: { x: S.start[0], z: S.start[1], y: 0 }, hookPoints: [] };
     { let y = -1e9; for (const q of W.boxes) if (q.walk && S.start[0] >= q.x0 && S.start[0] <= q.x1 && S.start[1] >= q.z0 && S.start[1] <= q.z1 && q.y1 > y) y = q.y1; W.start.y = y > -1e9 ? y : 0; }
     W.breakables = A.breakables.filter((q) => q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]);
     // the jars of this area go to the fight they stand nearest to (he breaks some of them on his way after it)
-    const mates = STEPS.filter((q) => q.area === S.area && !(q.boss > 1)); let jars = 0;
+    const mates = LIST.filter((q) => q.area === S.area && !(q.boss > 1)); let jars = 0;
     const kinds = {}; for (const q of A.breakables) { let best = null, bd = 1e12; for (const m of mates) { const d = (q.x - m.start[0]) ** 2 + (q.z - m.start[1]) ** 2; if (d < bd) { bd = d; best = m; } } if (best === S) { jars++; kinds[q.kind] = (kinds[q.kind] ?? 0) + 1; } }
     const r = { W, sectionAt, jars, kinds, A }; cache.set(key, r); return r;
   };
@@ -64,10 +98,12 @@ async function lab() {
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call });
+    let last = -9, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call, light: !!S.chapel });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
+    const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;
     const hooks = { event(n, a, b, c) {
+      if (S.chapel) { if (n === 'lightCount' && a.n === 1 && !M.w1) { M.w1 = true; wakeAll('chapel_weep_1'); } else if (n === 'gust' && b === 'blow' && gust < 0) gust = M.t; else if (n === 'lightClear') { M.lit = M.t; } else if (n === 'blown') M.blown = (M.blown ?? 0) + 1; }
       if (n === 'heroHurt') { const d = a / sim.hero.hpMax; M.lost += d; M.blow = Math.max(M.blow, d); M.hits++; const s = c && (c.shot ?? c.e), id = (c && c.atk && c.atk.id) || (c && c.shot ? c.shot.kind : 'pit'); M.by[id] = (M.by[id] ?? 0) + 1; if (M.t - last < 0.4) M.off++; else if (s && !(M.t - (seenAt.get(s) ?? -9) < 0.6)) M.off++; last = M.t; quiet = 0; }
       else if (n === 'guard' && d2(arguments[4])) { M.lost += arguments[4] / sim.hero.hpMax; M.by.chip = (M.by.chip ?? 0) + 1; }
       else if (n === 'hit') { quiet = 0; const inf = arguments[7]; if (inf && inf.blocked) pl.blockedHit(); }
@@ -76,16 +112,18 @@ async function lab() {
       else if (n === 'respawn') { place(); pl.reset(); }
     } };
     const d2 = (v) => typeof v === 'number' && v > 0;
-    sim = new Sim(W, hooks); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; sim.respawnAt(S.start[0], S.start[1], W.start.y);
+    sim = new Sim(W, hooks); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(S.grow); if (PIECE === 2) sim.setCaller('sera', S.room ? 2 : 1); sim.respawnAt(S.start[0], S.start[1], W.start.y);
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
-    const inp = {}, T = S.trig, tgG = S.tg ?? S.g[0], first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
+    const inp = {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
     const lim = S.boss ? 420 : 200; let n = 0;
     while (M.t < lim) {
       const h = sim.hero; seen = view(W, h); n++; M.t += DT;
       for (const e of sim.enemies) if (!e.dead && e.active && seen(e)) seenAt.set(e, M.t); for (const s of sim.shots) if (seen(s)) seenAt.set(s, M.t);
       pl.think(sim, inp, seen);
+      if (S.now && n === 20) wakeAll(S.g ? S.g[0] : S.id);
+      if (S.chapel) { h.reso = 3; if (h.callCd > 4 && h.act !== 'call') h.callCd = 4; if (gust >= 0 && !M.w2 && M.t > gust + 3) { M.w2 = true; wakeAll('chapel_weep_2'); } }   // (Sera: no gauge, 4 s between two domes; the second three come 3 s after the first soft gust)
       let act = 0; for (const e of sim.enemies) if (e.active && !e.dead && e.state !== 'dead') act++;
-      if (!act && !h.dead) {   // nobody awake: he walks on to the next of them (and the scene's wake rules)
+      if (!act && !h.dead && !S.chapel) {   // nobody awake: he walks on to the next of them (and the scene's wake rules)
         const nx = first.map((q) => sim.enemies.find((e) => e.homeX === q.x && e.homeZ === q.z)).find((e) => e && !e.dead && e.state !== 'dead'); if (nx) { const dx = nx.x - h.x, dz = nx.z - h.z, l = Math.hypot(dx, dz) || 1, j = n % 90 > 70 && Math.hypot(h.vx, h.vz) < 40; inp.mx = dx / l + (j ? 0.9 * ((n / 90) % 2 < 1 ? 1 : -1) : 0); inp.mz = dz / l; inp.jump = j && n % 90 === 75; inp.attack = false; }
         const inT = T && h.x > T[0] && h.x < T[1] && h.z > T[2] && h.z < T[3];
         for (const e of sim.enemies) if (!e.active && !e.dead && ((inT && e.group === tgG) || (n % 6 === 0 && Math.hypot(e.x - h.x, e.z - h.z) < 200))) { if (e.group != null) for (const o of sim.enemies) { if (o.group === e.group) sim.wake(o); } }
@@ -96,18 +134,18 @@ async function lab() {
       if (dead) { if (!revive) break; if (!sim.hero.dead) { dead = false; sim.hero.hpMax = st.hpMax; sim.hero.hp = st.hpMax; sim.hero.draughts = Math.max(0, st.dr - M.dr); } }
       if (M.deaths > 25) break;
       const b = S.boss ? boss() : null;
-      if (S.boss === 1 ? b.fled : S.boss === 2 ? b.hp <= b.def.hp * 0.25 : sim.enemies.every((e) => e.dead || e.state === 'dead')) { M.win = !sim.hero.dead; if (M.win) break; }
+      if (S.boss === 1 ? b.fled : S.boss === 2 ? b.hp <= b.def.hp * 0.25 : S.chapel ? M.lit > 0 && sim.enemies.every((e) => !e.active || e.dead || e.state === 'dead') : sim.enemies.every((e) => e.dead || e.state === 'dead')) { M.win = !sim.hero.dead; if (M.win) break; }
     }
     M.walk = pl.walk / n; M.wait = pl.wait / n; const h = sim.hero; st.hp = h.hp > 0 ? h.hp : st.hpMax; st.dr = h.draughts; st.reso = h.reso; M.coins = h.coins; Math.random = keep; M.end = h.hp / h.hpMax; return M;
   }
   /** the chapter from start to end: carried health, candles, jars, silver, draughts */
   async function chapter(who, seed) {
-    const C = args.buy === undefined ? SKILL[who] : { ...SKILL[who], buy: +args.buy }, R = mulb(seed * 65537 + 3), st = { hp: 100, hpMax: 100, dr: 0, reso: 0 }, K = DIFFS?.[DIFF] ?? {}, out = { deaths: 0, t: 0, dr: 0, silver: [], bought: 0, heal: 0, by: {}, at: {}, coins: 0 }; let coins = 0, haveRest = false, extra = K.draughts ?? 0;
+    const C = args.buy === undefined ? SKILL[who] : { ...SKILL[who], buy: +args.buy }, R = mulb(seed * 65537 + 3), st = { hp: PIECE === 2 ? 118 : 100, hpMax: PIECE === 2 ? 118 : 100, dr: 0, reso: 0 }, K = DIFFS?.[DIFF] ?? {}, out = { deaths: 0, t: 0, dr: 0, silver: [], bought: 0, heal: 0, by: {}, at: {}, coins: 0 }; let coins = 0, haveRest = false, extra = K.draughts ?? 0;
     st.dr = extra; let area0 = 0;
-    for (let i = 0; i < STEPS.length; i++) {
-      const S = STEPS[i]; if (S.breath) st.hp = Math.min(st.hpMax, st.hp + st.hpMax * (CHECK ? S.breath : 0));   // (chapter.js TEAR_HEAL; before this lane: nothing)
+    for (let i = 0; i < LIST.length; i++) {
+      const S = LIST[i]; if (S.breath) st.hp = Math.min(st.hpMax, st.hp + st.hpMax * (CHECK ? S.breath : 0));   // (chapter.js TEAR_HEAL; before this lane: nothing)
       const before = i;
-      if (i && STEPS[i - 1].area !== S.area) area0 = i;
+      if (i && LIST[i - 1].area !== S.area) area0 = i;
       const m = await fight(S, who, seed * 53 + i, st, haveRest || !!CHECK || i > 4); out.t += m.t; out.dr += m.dr; out.deaths += m.deaths; if (m.deaths) out.at[S.id] = (out.at[S.id] ?? 0) + m.deaths; coins += m.coins; out.by[S.id] = m.deaths;
       if (!m.win && !(haveRest || CHECK || i > 4)) { out.restart = (out.restart ?? 0) + 1; st.hp = st.hpMax; if (out.restart < 30) { i = area0 - 1; continue; } }
       // jars on the way
@@ -124,17 +162,17 @@ async function lab() {
 }
 if (!isMainThread) {
   const L = await lab();
-  parentPort.on('message', async (j) => { if (!j) process.exit(0); const out = []; for (let s = j.s0; s < j.s1; s++) out.push(j.kind === 'fight' ? await L.fight(STEPS[j.i], j.who, s, { hp: 100, hpMax: 100, dr: 0, reso: 0.5 }, false) : await L.chapter(j.who, s)); parentPort.postMessage({ j, out }); });
+  parentPort.on('message', async (j) => { if (!j) process.exit(0); const out = []; for (let s = j.s0; s < j.s1; s++) out.push(j.kind === 'fight' ? await L.fight(LIST[j.i], j.who, s, { hp: 100, hpMax: 100, dr: 0, reso: 0.5 }, false) : await L.chapter(j.who, s)); parentPort.postMessage({ j, out }); });
 } else if (process.argv[1] && process.argv[1].endsWith('balance3d.mjs')) {
   const t0 = Date.now(), jobs = [], F = args.fights ? String(args.fights).split(',') : null, res = {};
-  if (MODE !== 'chapter') STEPS.forEach((S, i) => { if (!F || F.includes(S.id)) for (const who of PLAYERS) for (let s = 0; s < N; s += 25) jobs.push({ kind: 'fight', i, who, s0: s + 1, s1: Math.min(N, s + 25) + 1 }); });
+  if (MODE !== 'chapter') LIST.forEach((S, i) => { if (!F || F.includes(S.id)) for (const who of PLAYERS) for (let s = 0; s < N; s += 25) jobs.push({ kind: 'fight', i, who, s0: s + 1, s1: Math.min(N, s + 25) + 1 }); });
   if (MODE !== 'fights') for (const who of PLAYERS) for (let s = 0; s < N; s += 10) jobs.push({ kind: 'chapter', who, s0: s + 1, s1: Math.min(N, s + 10) + 1 });
-  await Promise.all(Array.from({ length: JOBS }, () => new Promise((done, bad) => { const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) }); const next = () => { const j = jobs.shift(); if (!j) { w.postMessage(null); done(); return; } w.postMessage(j); }; w.on('message', ({ j, out }) => { const k = j.kind === 'fight' ? STEPS[j.i].id + '|' + j.who : 'chapter|' + j.who; (res[k] ??= []).push(...out); next(); }); w.on('error', bad); next(); })));
+  await Promise.all(Array.from({ length: JOBS }, () => new Promise((done, bad) => { const w = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) }); const next = () => { const j = jobs.shift(); if (!j) { w.postMessage(null); done(); return; } w.postMessage(j); }; w.on('message', ({ j, out }) => { const k = j.kind === 'fight' ? LIST[j.i].id + '|' + j.who : 'chapter|' + j.who; (res[k] ??= []).push(...out); next(); }); w.on('error', bad); next(); })));
   const mean = (L, f) => L.reduce((a, x) => a + f(x), 0) / Math.max(1, L.length), pct = (L, f, p) => { const q = L.map(f).sort((a, b) => a - b); return q[Math.min(q.length - 1, Math.floor(q.length * p))] ?? 0; }, f1 = (v, w = 5, d = 0) => v.toFixed(d).padStart(w);
   console.log(`difficulty ${DIFF} · ${N} seeds · ${((Date.now() - t0) / 1000).toFixed(0)} s of measuring`);
   if (MODE !== 'chapter') {
     console.log('fight'.padEnd(31) + 'player      t   p90  lost%  blow%   win%   off  noctl walk% wait% quiet  struck by');
-    STEPS.forEach((S) => { for (const who of PLAYERS) { const L = res[S.id + '|' + who]; if (!L) continue; const W = L.filter((x) => x.win), Q = W.length ? W : L, by = {}; for (const x of L) for (const k in x.by) by[k] = (by[k] ?? 0) + x.by[k] / L.length;
+    LIST.forEach((S) => { for (const who of PLAYERS) { const L = res[S.id + '|' + who]; if (!L) continue; const W = L.filter((x) => x.win), Q = W.length ? W : L, by = {}; for (const x of L) for (const k in x.by) by[k] = (by[k] ?? 0) + x.by[k] / L.length;
       console.log(S.label.padEnd(31) + who.padEnd(9) + f1(mean(Q, (x) => x.t), 4) + f1(pct(Q, (x) => x.t, 0.9), 6) + f1(100 * mean(L, (x) => x.lost), 7) + f1(100 * Math.max(...L.map((x) => x.blow)), 7) + f1(100 * W.length / L.length, 7) + f1(mean(L, (x) => x.off), 6, 2) + f1(Math.max(...L.map((x) => x.noctl)), 7, 2) + f1(100 * mean(L, (x) => x.walk), 6) + f1(100 * mean(L, (x) => x.wait), 6) + f1(mean(L, (x) => x.quiet), 6, 1) + '  ' + Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' ' + v.toFixed(1)).join(' ')); } });
   }
   if (MODE !== 'fights') for (const who of PLAYERS) { const L = res['chapter|' + who]; if (!L) continue; const at = {}; for (const x of L) for (const k in x.at) at[k] = (at[k] ?? 0) + x.at[k] / L.length;

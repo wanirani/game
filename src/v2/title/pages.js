@@ -6,7 +6,7 @@ import { audio } from '../../core/audio.js';
 import { saves } from '../../core/save.js';
 import { hudSafe } from '../../render/hud_layout.js';
 import { TapMenu } from '../../scenes/front/common.js';
-import { TEXT } from '../data/text.js';
+import { storyOf } from '../game/piece.js';   // PIECE 2: the same story object as the game's
 import { FONTS, COL, clamp, chamfer, glassPanel, sprite, bakeText, fitText, measure, wrapLines, makeCanvas, loadAtlas, onAtlas } from '../ui/draw.js';
 import { SAVE_KEYS, readSlot, slotState, writeSlot, clearSlot, setActiveSlot, activeSlot, emptySlot, lastSlot, encodeSave, decodeSave } from '../game/saveslots.js';
 import * as SET from './settings.js';
@@ -14,6 +14,7 @@ import { CodeBox } from './codebox.js';
 import { DIFFICULTY, DIFFICULTY_IDS, difficulty, setDifficulty } from '../play/difficulty.js';   // BALANCE: the choice of difficulty (new game: one step; settings in the game: a row)
 
 export const NUM = ['첫째', '둘째', '셋째'];
+const TEXT = storyOf().TEXT;
 const NIGHT = { now: '오늘 밤 · 1797', past: '그 밤 · 1697' };
 const WHY = { empty: '코드를 먼저 붙여 넣으세요.', foreign: '이 게임의 기록 코드가 아닙니다.', version: '더 새로운 판에서 만든 코드입니다. 앱을 새 판으로 바꾼 뒤 다시 해 보세요.', broken: '코드가 온전하지 않습니다. 처음부터 끝까지 다시 복사해 주세요.', device: '이 기기에서는 이 코드를 풀 수 없습니다.' };
 /** what a saved game says about itself: { place, night, time, date } (time '' for a save that never counted it) */

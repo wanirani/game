@@ -20,7 +20,7 @@ export function initLights(S) {
   S.lits = []; S.stands = []; S.winds = []; S.still = []; S.stand = null; S.passN = 0; S._pt = { x: 0.5, z: 0.5, y: 0.5, r: 0.5, h: 0.5 }; S._aimL = null; S._ld = 0.5;
   const box = (id, x0, x1, z0, z1, y, h) => {   // the boxes that shut the way until it is lit / freed: the scene's own (part: id), one of the stage that lies there, else a new one (same key layout as the others)
     const L = []; if (!B) return L;
-    for (const b of B) if (b.part === id || (b.solid && b.brk === undefined && Math.abs(b.x0 - x0) < NEAR && Math.abs(b.x1 - x1) < NEAR && Math.abs(b.z0 - z0) < NEAR && Math.abs(b.z1 - z1) < NEAR)) L.push(b);
+    for (const b of B) if (b.part === id || (b.part && b.part.part === id) || (b.solid && b.brk === undefined && Math.abs(b.x0 - x0) < NEAR && Math.abs(b.x1 - x1) < NEAR && Math.abs(b.z0 - z0) < NEAR && Math.abs(b.z1 - z1) < NEAR)) L.push(b);
     if (!L.length) { const o = {}; if (B[0]) for (const k in B[0]) o[k] = undefined; o.x0 = x0; o.x1 = x1; o.z0 = z0; o.z1 = z1; o.y0 = y - 20; o.y1 = y + h; o.solid = true; o.walk = false; o.part = id; B.push(o); L.push(o); }
     return L;
   };

@@ -31,6 +31,7 @@ const REFLECT = Object.freeze({ id: 'reflect', kind: 'shot', str: 'H', weapon: '
 const SAFE_OFF = [30, 0, -30, 0, 0, 30, 0, -30];
 const TELE = { street: [260, 130], pillar: [640, 60], platform: [760, 190], pit: [1740, 100], corner: [2150, 150], alley: [2190, 380], stairs: [2190, 660], garden: [2190, 1250], yard: [2190, 1600] };   // 시범 구간(시범판 B 와 같은 자리)
 
+const NO_WAVE = Object.freeze({});
 export class Sim {
   /**
    * W: 세계 (collide.js 머리말). hooks: 사건을 받는 함수들 — 있는 것만 불린다 (docs/v2/PLAY_API.md §5).
@@ -110,7 +111,7 @@ export class Sim {
       e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0;
       if (e.def.boss) { e.hp = e.hpMax; e.bphase = 1; e.kneel = 0; e.fled = false; e.solid = true; e.alpha = 1; e.poiseHp = 0; e.staggerK = 0; }
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
-      if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; if (e.wave === 0 && e.sp.wave > 0) { e.wave = e.sp.wave; this.waveN++; }   // PIECE 2: the waves come in their order again
+      if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; e.comeT = 0; if (e.sp.wave > 0) { if (e.wave > 0) this.waveN--; this._park(e); }   // PIECE 2: the waves come in their order again
       if (!e.def.fly && !e.def.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.y + 400; this._gq(); if (this.g > -1e9) e.y = e.gy = this.g; }
     }
     this.emit('respawn', h, R);
@@ -125,12 +126,12 @@ export class Sim {
       // (모든 칸을 여기서 한 번에 만든다: 적마다 칸 차림이 같아야 엔진이 숫자를 상자에 담지 않고 읽는다 — 틱마다 쓰레기를 만들지 않는 조건. 새 칸을 더할 때도 여기에)
       homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, heat: 0, gritT: 0, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
-      side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, sp: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
+      side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, comeT: 0, sp: null, wr: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
     };
     // (and what the scene writes on it - where it stood a tick ago, the ground under it, its body, its mark, a cast's lights: game/index.js, game/magic.js - so that a drawn enemy and one that sleeps have the same layout)
     e._px = e.x; e._py = gy; e._pz = e.z; e._gy = gy; e._sec = undefined; e._a3 = null; e._mk = undefined; e._g3 = 0; e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
     e.sight = s.sight ?? D.sight; e.wakeBy = s.wake ?? null;
-    e.sp = s; if (s.wave > 0 && !s.active) { e.wave = s.wave; this.waveN++; }   // PIECE 2: he waits for his turn (_waves)
+    e.sp = s; e.wr = s.group != null ? TUNE.waves[s.group] ?? NO_WAVE : NO_WAVE; if (s.wave > 0 && !s.active) this._park(e);   // PIECE 2: he waits for his turn (_waves)
     if (D.boss) { e.bphase = s.phase ?? 1; e.poiseMax = D.poiseMax ?? 0; }
     { let fx = s.face ? s.face[0] : this.W.start.x - s.x, fz = s.face ? s.face[1] : this.W.start.z - s.z;   // 보는 쪽: 지역이 정한 쪽, 없으면 영웅이 들어오는 쪽에서 자리마다 다르게 튼 쪽
       // 자리마다 ±70° (자리 좌표로 정한다 - 난수 흐름은 건드리지 않는다). 모두가 들어오는 쪽만 보고 서 있으면 줄 세운 것처럼 보였다(소유자, 2026-11-18).
@@ -151,7 +152,7 @@ export class Sim {
     if (!e || e.dead || e.active) return;
     if (this.waveN > 0 && e.group != null) { const E = this.enemies; for (let i = 0; i < E.length; i++) if (E[i].group === e.group && E[i].wave > 0) E[i].waveGo = true; }   // PIECE 2: the group is called - those of a later wave hear it and come when it is their turn
     if (e.wave > 0) return;
-    if (e.sp.daze > 0 && this.wv.group !== e.group) { this.wv.group = e.group; this.wv.t = TUNE.bellDaze; this.wv.secs = e.sp.daze; }
+    { const z = e.sp.daze ?? e.wr.daze; if (z > 0 && this.wv.group !== e.group) { this.wv.group = e.group; this.wv.t = TUNE.bellDaze; this.wv.secs = z; } }
     e.active = true; e.stateT = 0;
     if (e.buried) { e.buried = false; e.state = 'rise'; } else if (e.state === 'idle') e.state = 'chase';   // 누워 있던 것은 먼저 일어선다
     this.emit('wake', e); if (e.def.wakeSound) this.hooks.sound?.(e.def.wakeSound, e);
@@ -165,19 +166,21 @@ export class Sim {
   /** is nobody else of this one's group left? */
   _lastOf(e) { const E = this.enemies; for (let i = 0; i < E.length; i++) { const o = E[i]; if (o !== e && o.group === e.group && !o.dead && o.state !== 'dead') return false; } return true; }
   /**
-   * PIECE 2: WAVES OF ONE GROUP (PLAY_API 16.6). A spawn row may say when he comes: wave: 1, 2 .. (none or 0 = with the first) · left: n = when at most n of those who came before are on their feet (0) ·
-   * after: kind = as soon as the last one of that kind has fallen · behind: px = he is set down so far behind the hero's back, if there is floor (for one who is not seen) · daze: s = 1.6 s after his
-   * wave has come a hand bell stuns its front row (the two nearest to the hero) so long: event handbell { group }. The group's wake (trigger, story, sight) starts it; groupLeft counts who still waits
+   * PIECE 2: WAVES OF ONE GROUP (PLAY_API 16.6). A spawn row says when he comes: wave: 1, 2 .. (none or 0 = with the first). How it comes is said by TUNE.waves[group], or by the row itself (it wins):
+   * left: n = when at most n of those who came before are on their feet (0) · after: kind = as soon as the last one of that kind has fallen · behind: px = he is set down so far behind the hero's back, if
+   * there is floor (for one who is not seen) · daze: s = TUNE.bellDaze after each wave has come a hand bell stuns its front row (the two nearest to the hero) so long: event handbell { group }.
+   * Whoever waits is not there yet: e.hid, not solid, alpha 0 (the scene does not draw him); he comes with event wave (group, n) and fades in. The group's wake (trigger, story, sight) starts it; groupLeft counts him
    */
+  _park(e) { e.wave = e.sp.wave; e.waveGo = false; e.hid = true; e.solid = false; e.alpha = 0; this.waveN++; }
   _waves(dt) {
     const E = this.enemies, w = this.wv;
     if (w.t > 0 && !this.hold) { w.t -= dt; if (w.t <= 0) { w.t = 0; this._handbell(w.group, w.secs); } }
     if (this.waveN === 0 || this.hold) return;
     for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (!(e.wave > 0) || !e.waveGo || e.dead) continue;
-      let up = 0, first = true, kin = 0; const k = e.sp.after;
+      let up = 0, first = true, kin = 0; const k = e.sp.after ?? e.wr.after;
       for (let j = 0; j < E.length; j++) { const o = E[j]; if (o === e || o.group !== e.group || o.dead || o.state === 'dead') continue; if (o.wave > 0) { if (o.wave < e.wave) first = false; } else { up++; if (k !== undefined && o.kind === k) kin++; } }
-      if (!first || (k !== undefined ? kin > 0 : up > (e.sp.left ?? 0))) { e.cd = Math.max(e.cd, 0.2); e.stateT = 0; continue; }
+      if (!first || (k !== undefined ? kin > 0 : up > (e.sp.left ?? e.wr.left ?? 0))) { e.cd = Math.max(e.cd, 0.2); e.stateT = 0; continue; }
       e.stateT += dt; if (e.stateT >= TUNE.waveGap) this._come(e.group, e.wave);
     }
   }
@@ -188,7 +191,8 @@ export class Sim {
     this.wv.group = null;
     for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (e.group !== group || e.active || e.dead || e.state === 'dead' || (e.sp.wave | 0) !== n) continue;
-      if (e.sp.behind > 0) { const s = k++ % 2 ? 0.45 : -0.45, bx = -h.dirX - h.dirZ * s, bz = -h.dirZ + h.dirX * s; this._setDown(e, h.x + bx * e.sp.behind, h.z + bz * e.sp.behind * 0.8); }
+      const b = e.sp.behind ?? e.wr.behind; e.hid = false; e.comeT = TUNE.waveIn; if (e.def.fade == null) e.solid = true;
+      if (b > 0) { const s = k++ % 2 ? 0.45 : -0.45, bx = -h.dirX - h.dirZ * s, bz = -h.dirZ + h.dirX * s; this._setDown(e, h.x + bx * b, h.z + bz * b * 0.8); }
       this.wake(e);
     }
     this.emit('wave', group, n);
@@ -975,6 +979,7 @@ export class Sim {
       this._anim(e, e.folded && e.dying > D.dieT ? 'folded' : 'death', dt); return;   // PIECE 2: the last of her group folds her hands first (D.folds seconds)
     }
     if (e.wave > 0 && e.active) { e.active = false; e.state = 'idle'; e.stateT = 0; }   // PIECE 2: the scene's wakeGroup says active to every one of the group - a later wave still waits
+    if (e.comeT > 0) { e.comeT = Math.max(0, e.comeT - dt); if (D.fade == null) e.alpha = 1 - e.comeT / TUNE.waveIn; }
     const dx = h.x - e.x, dz = h.z - e.z, dist = hyp(dx, dz);
     if (!e.active) {
       if (!h.dead && e.wakeBy !== 'trigger' && (!e.yard || this.section === 'yard' || this.section === 'done' || this.here === 'yard') && Math.abs(h.y - e.gy) < 130 && this._sees(e, h, dist, D)) this.wake(e);
