@@ -201,9 +201,9 @@ void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2
       pd = program(gl, PV, `#version 300 es
 precision highp float; in vec2 vP; uniform vec4 uS; out vec4 o; void main() { o = vec4(vP, uS.w, 1.0); }`, 'fx.ringprove');
       pr = program(gl, PV, `#version 300 es
-precision highp float; in vec2 vP; uniform vec4 uS; uniform sampler2D uScene; uniform sampler2D uDepth; out vec4 o;
+precision highp float; in vec2 vP; uniform vec4 uS; uniform vec4 uK; uniform sampler2D uScene; uniform sampler2D uDepth; out vec4 o;
 void main() { vec4 c = texture(uScene, vP); float z = texture(uDepth, vP).r * 2.0 - 1.0, e = uS.x + uS.y * vP.x + uS.z * vP.y;
-  o = vec4(abs(z - e) < 0.006 ? 1.0 : 0.0, abs(c.r - vP.x) < 0.02 && abs(c.g - vP.y) < 0.02 && abs(c.b - uS.w) < 0.02 ? 1.0 : 0.0, 0.0, 1.0); }`, 'fx.ringread');
+  o = vec4(abs(z - e) < uK.x ? 1.0 : 0.0, abs(c.r - vP.x) < uK.y && abs(c.g - vP.y) < uK.y && abs(c.b - uS.w) < uK.y ? 1.0 : 0.0, 0.0, 1.0); }`, 'fx.ringread');
       gl.activeTexture(gl.TEXTURE0); rt = this._mk(N, N, gl.RGBA8, gl.NEAREST); rf = this._fb(rt, null, 0); gl.bindVertexArray(this.vao);
       const px = new Uint8Array(N * N * 4), blit = (mask) => { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, mask, gl.NEAREST); return gl.getError() === gl.NO_ERROR; };
       const draw = (k) => {
@@ -212,7 +212,7 @@ void main() { vec4 c = texture(uScene, vP); float z = texture(uDepth, vP).r * 2.
         gl.useProgram(pd.p); gl.uniform4f(pd.u.uS, k ? 0.8 : -0.7, k ? -0.5 : 0.4, k ? -0.6 : 0.9, k ? 0.8 : 0.2); gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
       const good = (k) => {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, rf); gl.viewport(0, 0, N, N); gl.disable(gl.DEPTH_TEST); gl.useProgram(pr.p); gl.uniform1i(pr.u.uScene, 0); gl.uniform1i(pr.u.uDepth, 1);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, rf); gl.viewport(0, 0, N, N); gl.disable(gl.DEPTH_TEST); gl.useProgram(pr.p); gl.uniform1i(pr.u.uScene, 0); gl.uniform1i(pr.u.uDepth, 1); gl.uniform4f(pr.u.uK, 0.004 + 1.2 / Math.min(w, h), 0.012 + 1.2 / Math.min(w, h), 0, 0);
         gl.uniform4f(pr.u.uS, k ? 0.8 : -0.7, k ? -0.5 : 0.4, k ? -0.6 : 0.9, k ? 0.8 : 0.2);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, dep); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.drawArrays(gl.TRIANGLES, 0, 3);
         gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.enable(gl.DEPTH_TEST);
@@ -244,7 +244,7 @@ void main() { vec4 c = texture(uScene, vP); float z = texture(uDepth, vP).r * 2.
     const gl = this.gl; let n = 0;
     for (const s of gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA8, gl.SAMPLES) ?? []) if (s > n && s <= 4 && w * h * 8 * s <= this.msMax) n = s;
     this.ms = n; if (n < 2) { this.why += ' · no room for samples of our own'; return false; }
-    this._copy(w, h, gl.RGBA8, gl.DEPTH_COMPONENT24); this._quiet(); let ok = this._multi(w, h);
+    this._copy(w, h, gl.RGBA8, gl.DEPTH_COMPONENT24); this._quiet(); this.via = 1; let ok = this._multi(w, h);
     if (ok) { this._resolve(w, h); const er = gl.getError(); if (er !== gl.NO_ERROR) { ok = false; this.why += ' · the resolve raised GL error 0x' + er.toString(16); } }
     this._freeMs(); return ok;
   }

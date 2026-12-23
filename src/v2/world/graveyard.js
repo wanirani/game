@@ -122,7 +122,7 @@ export function graveyard(era = 'now', flags = {}) {
         { id: 'field', label: '안개의 묘지', x0: 0, x1: 1200, z0: 900, z1: 2300, cam: { yaw: 0, pitch: 26 * D, dist: 880, lookY: 30, leadX: 0, leadZ: 60, minX: 380, maxX: 820, zFollow: 1, tallK: 0.12 } },
       ],
       parts: P,
-      decals: (now ? [[600, 200, 'puddle', 50, 40], [560, 480, 'leaves', 80, 70], [640, 760, 'moss', 40, 90], [600, 1000, 'stain', 110, 60], [320, 1500, 'leaves', 90, 60], [860, 1540, 'leaves', 90, 60], [600, 1300, 'puddle', 60, 44], [600, 1760, 'crack', 80, 50], [600, 1940, 'moss', 110, 40], [760, 1700, 'stain', 90, 50], [250, 1250, 'moss', 90, 60]] : [[600, 200, 'puddle', 50, 40], [600, 1000, 'stain', 110, 60], [860, 1100, 'straw', 70, 40]]).map(([x, z, k, rx, rz]) => (z > 1850 ? { k, x, z, rx, rz, y: TY } : { k, x, z, rx, rz })),
+      decals: (now ? [[600, 200, 'puddle', 50, 40], [560, 480, 'leaves', 80, 70], [640, 760, 'moss', 40, 90], [600, 1000, 'stain', 110, 60], [320, 1500, 'leaves', 90, 60], [860, 1540, 'leaves', 90, 60], [600, 1300, 'puddle', 60, 44], [560, 1770, 'leaves', 70, 44], [600, 1940, 'moss', 110, 40], [760, 1700, 'stain', 90, 50], [250, 1250, 'moss', 90, 60]] : [[600, 200, 'puddle', 50, 40], [600, 1000, 'stain', 110, 60], [860, 1100, 'straw', 70, 40]]).map(([x, z, k, rx, rz]) => (z > 1850 ? { k, x, z, rx, rz, y: TY } : { k, x, z, rx, rz })),
     },
     spawns: { default: { x: 600, z: 190, face: N, section: 'road' }, from_eshville: { x: 600, z: 190, face: N, section: 'road' }, from_ossuary: { x: 600, z: 1900, face: S, section: 'field' }, gate: { x: 600, z: 1010, face: N, section: 'field' } },
     exits: [

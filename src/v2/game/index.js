@@ -1082,6 +1082,7 @@ export default class V2Game extends Scene {
       if (h.dashT > 0 && !h.dead) { if (this._dashRb < 0) this._dashRb = fx.ribbons.start(DASH_TRAIL); if (pdt > 0) fx.ribbons.push(this._dashRb, h.x, h.y + 50, h.z, 0, 0, 0); }
       else if (this._dashRb >= 0) { fx.ribbons.end(this._dashRb); this._dashRb = -1; }
       fx.setProtect(0, h.x, h.y + 55, h.z, 46);
+      if (h.act === 'echo' || h.act === 'ring' || h.act === 'call') fx.rings.ready();   // PERF: the bell is being raised: what the first ring's frame needs is made now (fx/worldrings.js - nothing on most devices)
     }
     if (pdt > 0 && h.onGround && !h.dead && !h.move && !(h.dashT > 0) && !(h.hurtT > 0)) {
       const sp = hyp(h.vx ?? 0, h.vz ?? 0);
