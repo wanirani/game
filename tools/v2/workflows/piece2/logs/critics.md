@@ -76,6 +76,82 @@
 - source: src/v2/world/graveyard.js LP() line 19 (lanternpost positions; no foot under the generated post)
 - pictures: places/graveyard_now_field_2.png, places/graveyard_past_field_2.png, places/graveyard_past_field_0.png
 
+# PEOPLE
+(looked: /tmp/claude-0/v3d/critics/scenes1/fold_open: all 136 pictures. /tmp/claude-0/v3d/critics/scenes2/fold_open: all 124 pictures. All were seen on my own contact sheets of six (the official scenes1/scenes2 sheets were not there when I looked), and about 45 of them again as crops or at full size. Left out on purpose: in sent_04 to sent_06 of chapter 1 the queen still stands with her health bar while the voice from the shadow speaks; stage_check.mjs sends that event without the fight, so I take it for an effect of the picture tool, but I could not check it in play. Source places come from reading the code only; nothing was run or changed in the project.)
+
+## people1 · severity 5 · size medium · Sera looks stained and half see-through: grey blotches on her face and smoky grey armour with ragged golden islands.
+- where: Her face (forehead, nose, one cheek, chin), breastplate, veil, skirt and boots. On every page with Sera in both chapters.
+- see: Hard-edged grey patches lie over her forehead, nose, cheek and chin like dirt or a skin disease. Everything that should be white is a flat smoky grey like dark glass, with torn tan and gold borders round it. The portrait beside her is clean white and gold, so it looks like another person.
+- right: A clean, even skin and ivory cloth and plates with soft folds, close to the portrait. The darkening must fade in smoothly and leave the skin alone.
+- source: Likely src/v2/game/charr.js line 68 (uWh: every near-white texel is darkened, bright skin included) with src/v2/game/cast.js line 75 CLOTH sera [0.5, 0.8]; read in the code, not tested
+- pictures: scenes2/fold_open/inn_night_1_12.jpg, scenes2/fold_open/stilled_enter_04.jpg, scenes2/fold_open/case_now_07.jpg, scenes1/fold_open/sera_01.jpg
+## people2 · severity 5 · size medium · The sitting girl Elise's skirt stands open to the front and shows her bare thighs and the inside of the skirt.
+- where: inn_night_1_13: the middle of the picture, on the bench, x about 0.4 to 0.6, y about 0.6 to 0.8. The same stiff cloth on the crouching woman of stall_01 and door_01.
+- see: The child sits with her knees apart, facing the camera. The skirt sticks up like a stiff frill above her lap and hangs down behind, so one looks into it. On the crouching woman the skirt stands like a board over the raised knee.
+- right: Knees together and the skirt lying over the lap down to the knees, or the girl asleep on her side or under a blanket. Nothing of the inside of the skirt visible. This one is unpleasant on a child and should go first.
+- source: src/v2/game/people.js line 10 POSE sit (sit_idle); the skirt follows the thigh bones; the exact place of the fix not traced
+- pictures: scenes2/fold_open/inn_night_1_13.jpg, scenes1/fold_open/asleep_01.jpg, scenes1/fold_open/asleep_03.jpg, scenes1/fold_open/stall_01.jpg
+## people3 · severity 4 · size large · At both suppers everybody sits with the same stiff straight arms, holds nothing, and nothing of what they say happens.
+- where: Arms, hands and laps at the convent table (table_past_02 to _06) and at the inn table (inn_night_1_02 to _12).
+- see: The arms are pushed straight out and the hands lie flat beside or behind the bowls; the spoons lie untouched. The young nun's hands are crossed on bare wood. The table edge cuts through the thighs of Kael and Sera, so their lower bodies look like open shells. The text gives over a knot that keeps coming loose, but there is no cord. At the inn the same three pictures alternate for about eleven pages.
+- right: Bent elbows, one hand round the bowl or holding the spoon, a sip or a look up now and then, a cord in the nun's hands that goes to Kael, and laps that end under the table top.
+- source: src/v2/char3d/seats.js seatOf ('bowl'); src/v2/char3d/clips2.js TABLE; people.js POSE table
+- pictures: scenes2/fold_open/table_past_02.jpg, scenes2/fold_open/table_past_05.jpg, scenes2/fold_open/inn_night_1_05.jpg, scenes2/fold_open/inn_night_1_07.jpg
+## people4 · severity 4 · size small · The wounded man in the village square sits on air.
+- where: The man beside the kneeling Sera, in the middle of the picture.
+- see: His hips hang at the height of a chair with nothing under him, and his forehead is pushed against Sera's. From the other side Sera and Kael cover him completely.
+- right: A crate or a step under him, or the man sitting on the ground against something, a hand's breadth between the two heads, and Sera's hands on his wound.
+- source: src/v2/world/eshville.js line 166 (actor 'wounded', pose 'sit', no seat); src/v2/game/people.js line 10
+- pictures: scenes1/fold_open/wounded_02.jpg, scenes1/fold_open/wounded_01.jpg, scenes1/fold_open/sera_01.jpg, scenes1/fold_open/square_03.jpg
+## people5 · severity 4 · size small · A flat blue see-through Kael hovers beside the nun while she speaks.
+- where: x about 0.74 to 0.80, y about 0.27 to 0.58, over the mirror frame.
+- see: A flat bluish cut-out of a man lies over the furniture. In a room full of mirrors it reads as a ghost or a picture fault, not as Kael standing behind something.
+- right: No such outline while a talk is on. Either Kael stands properly in the picture or he is not in it.
+- source: src/v2/game/index.js _chars, line 1465 (_heroHid) and line 1160: seems to be drawn during talks too
+- pictures: scenes2/fold_open/ward_clear_01.jpg, scenes2/fold_open/ward_clear_02.jpg
+## people6 · severity 4 · size small · Kael thanks the smith for the new grip and the picture shows only a bell.
+- where: The whole of temper_home_04.
+- see: The big green bell fills the left, beams the middle, sky and wall the right. No person at all, although Kael says he will use it well. The gift of a hundred years passes without his face, his hand or the whip. The three pages before do not show him either.
+- right: Kael from the chest up with the whip in his hand, looking at the new grip or at Hadwin.
+- source: src/v2/game/films2.js 'p2.temper_home', 4th shot (aims at 4199,172,1392). If the picture tool skipped moveHero 'bell' he may stand there in real play: check once in play
+- pictures: scenes2/fold_open/temper_home_04.jpg, scenes2/fold_open/temper_home_01.jpg
+## people7 · severity 4 · size medium · Fences, bells and stones right in front of the camera cover the people who speak.
+- where: asleep_04: across the full width over Kael and Lotte. asleep_06, 07, 09 and keepers_03, 04, 06: the right half. talk_elise_01: from her waist down. hang_01 and 03: both sides. Also ending_05 and rook_01 (a crate over his legs).
+- see: A thick flat navy fence runs across both speakers. Large blurred bell and beam shapes fill half the picture. Elise is cut off at the waist by a wall top with Kael behind the fence. Edmund speaks with his back to us between two blurred gravestones.
+- right: A free view of the face and upper body of whoever speaks: the camera on the near side of the fence, or what stands before it left out during the talk.
+- source: src/v2/game/stagecam.js (choice of the talk camera) and the shots in films.js / films2.js
+- pictures: scenes1/fold_open/asleep_04.jpg, scenes1/fold_open/asleep_07.jpg, scenes2/fold_open/talk_elise_01.jpg, scenes1/fold_open/hang_01.jpg
+## people8 · severity 4 · size medium · The villagers look like unpainted plaster figures.
+- where: The clothes of the farmer, the keeper, the woman of the stall, the woman at the door, and the wounded man.
+- see: Cap, shirt, waistcoat, trousers, skirt and stockings all have the same pale cream colour with hardly a line between them. Beside the richly coloured Kael and Marta they look unfinished.
+- right: Dyed cloth in two or three different colours for each person: a brown waistcoat, grey trousers, a green or rust skirt, dark stockings.
+- source: Pictures of the bodies villager_m / villager_f; the tints in src/v2/world/eshville.js only shade the whole body
+- pictures: scenes1/fold_open/farmer_01.jpg, scenes1/fold_open/keeper_04.jpg, scenes1/fold_open/stall_01.jpg, scenes1/fold_open/door_01.jpg
+## people9 · severity 4 · size medium · The bride's whip is a stiff glowing red line with a corner in it, and its handle is pressed to her mouth.
+- where: The line hanging from her hand in the full views; the lower half of her face in the near pictures.
+- see: The lash hangs dead straight and then bends at a right angle, like a laser beam. In her great close pictures the thorny handle lies against her lips as if she played a flute.
+- right: A soft, heavy vine of thorns that curves and trails on the floor, and the hand at the hip or the breast so that the face is free.
+- source: 
+- pictures: scenes2/fold_open/bride_intro_02.jpg, scenes2/fold_open/bride_sent_03.jpg, scenes2/fold_open/bride_face_01.jpg, scenes2/fold_open/bride_intro_03.jpg
+## people10 · severity 3 · size large · Things the words hand over or point at are not in the picture, and the picture does not change when they are named.
+- where: The hands of the speakers. Also knot_03 to _06 (the whip is to be tied) and grille_look_01 (a mirror is spoken of, only a plain wooden door is seen).
+- see: "Here, it's bread" is said with an empty hand, twice. The silver key and the yellowed order are not there. "Elise, your hand!" shows Kael standing idle with his arms down and no Elise. The hands can hold things now, so the emptiness shows more than before.
+- right: The loaf, the key and the paper in the giving hand, Kael reaching out with Elise in the picture, the mirror visible beside the door. If only a few can be made: the bread, the key and the reached hand.
+- source: The shots and acts in src/v2/game/films.js and films2.js
+- pictures: scenes1/fold_open/bellfirst_02.jpg, scenes2/fold_open/door_rest_01.jpg, scenes1/fold_open/crack_02.jpg, scenes1/fold_open/smithnow_03.jpg
+## people11 · severity 3 · size small · At the bridge sign Kael seems sunk into the ground up to his hips and the sign he reads cannot be seen.
+- where: Kael at x about 0.6, y about 0.7; the sign at the left edge.
+- see: Only his upper body stands out of the earth, as if he were in a pit. The sign is a cropped slab at the edge of the picture.
+- right: A camera a little higher, with his feet on the path and the face of the sign beside him.
+- source: Probably the talk camera in src/v2/game/stagecam.js standing low behind a rise of the ground; not checked
+- pictures: scenes2/fold_open/bridge_sign_01.jpg
+## people12 · severity 3 · size medium · Sister Agnes's upper body ends in a torn edge above a separate skirt.
+- where: Her waist, just under the belt.
+- see: Jagged scraps hang below the belt, then comes a gap, then a skirt like a tube that is wider or narrower than the body above it. Her portrait wears a black habit, the figure a grey-blue jacket.
+- right: A closed waist where the skirt starts under the belt without a step, and a colour near the portrait's.
+- source: 
+- pictures: scenes2/fold_open/anchor_cross_04.jpg, scenes2/fold_open/case_past_02.jpg, scenes2/fold_open/table_past_04.jpg, scenes2/fold_open/case_past_04.jpg
+
 # FIGHTS
 (looked: Folder /tmp/claude-0/v3d/critics/fights. I looked at all 16 sheets (street, square, past_street, bats, elite, coffins, arena, queen, queen_low, hill, cloister, maids, ward, chapel_sera, bride, bride_low), which show all 256 single pictures at reduced size. I opened 11 single pictures at full size and about 65 more as enlarged cut-outs of the fighting area. The strip named bats shows the grave-keeper in the cemetery gate and no bats; the bats are in ward. In chapel 'bride', from picture 6 on the bride has gone into the mirror, so only the hero is left in that strip. I read source files only to name the places; where a finding names a model or clip folder and no function, that is a guess and not checked.)
 

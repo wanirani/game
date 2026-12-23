@@ -32,6 +32,14 @@ SPRITES = [
     ('lock', 'lock_ring', 200, 200, 'line'), ('orn_div', 'orn_divider', 480, 64, 'line'),
     ('orn_boss', 'orn_boss', 420, 120, 'solid'), ('orn_corner', 'orn_corner', 128, 128, 'line'),
 ]
+# 2026-12-23: the second half of the family. Until then these were small pictures drawn in code (src/v2/ui/icons.js: flat colours, a thick white line) beside the engraved ones, and
+# the interface looked like two games. Their names in the atlas are i_<name of icons.js>; icons.js draws the painted one when the atlas is there and its own drawing when it is not.
+# mode thing: a story item in the colours of its own material - its body is filled, so that dark iron, rust and feathers stay dark things and do not let the panel through.
+# The box is as large as the picture is ever shown (the cards of a choice show theirs near 190 px).
+SPRITES += [('i_' + n, 'i_' + n, b, b, 'solid') for n, b in (('lantern', 144), ('staff', 144), ('book', 128), ('map', 128), ('bag', 112), ('letter', 128), ('pack', 112), ('again', 96), ('draught', 128), ('coin', 96))]
+SPRITES += [('i_' + n, 'i_' + n, b, b, 'thing') for n, b in (
+    ('key_silver', 192), ('key_iron', 192), ('statue', 192), ('crate', 192), ('stone_block', 192), ('wood_block', 192),
+    ('shard', 128), ('knot', 128), ('notice', 128), ('slip', 128), ('key_rust', 128), ('bread', 128), ('chisel', 128), ('handbell', 128), ('knell', 128), ('feather', 128), ('oil', 128), ('guide', 128))]
 
 
 def load(stem, raw_dir):
@@ -63,6 +71,9 @@ def to_rgba(rgb, mode, shade=1.0):
         inside = ndi.gaussian_filter(sil.astype(np.float32), 2.2 * s)
         under = np.maximum(under, inside * 0.58)
     under *= shade
+    if mode == 'thing':   # the whole body of the thing covers what is behind it (its own colour stays as it was painted)
+        fill = ndi.gaussian_filter(ndi.binary_erosion(ndi.binary_closing(m > 26, iterations=max(1, int(4 * s))), iterations=1).astype(np.float32), 1.1 * s)
+        a = np.maximum(a, fill * 0.97); col = np.clip(rgb / np.maximum(a, 0.22)[..., None], 0, 255)
     oa = a + under * (1 - a)
     oc = (col * a[..., None] + SHADE_RGB * (under * (1 - a))[..., None]) / np.maximum(oa, 1e-4)[..., None]
     return oc, oa

@@ -47,7 +47,7 @@ uniform vec3 uFogCol; uniform vec3 uSunDir; uniform vec3 uSun; uniform vec3 uAmb
 uniform vec3 uEye; uniform vec4 uRim; uniform vec4 uFx;   // uFx: flash, alpha, additive(1)/normal(0), solid mix
 uniform vec4 uLD; uniform vec3 uLK;                      // LIGHT: the lamps near this body: where their light comes from (xyz) and its colour - falls on that side only
 uniform vec4 uKey; uniform float uRimK;                   // WORLD-LOOK: the area's moon key on characters (rgb; a = how much stronger the light edge is on the side away from the moon) and its rim strength
-uniform vec2 uWh;                                         // PIECE 2 (SERA-SWAP): how a body's near-white cloth takes the light: x = how much darker, y = how deep its folds are (from its own picture and from the side the light is on). 0.3, 0 = everybody
+uniform vec2 uWh;                                         // how a body's near-white cloth takes the light: x = how much darker pure white comes out (0.3 = at 0.7), y = how deep its folds are (from its own picture and from the side the light is on). 0.3, 0 = everybody
 uniform float uKnee;                                      // LOOK2: where the highlight shoulder begins
 uniform vec4 uDis;                                        // dissolve 0..1, edge width, noise scale, seed
 varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit;
@@ -65,7 +65,12 @@ void main() {
   float lm = clamp(dot(n, uLD.xyz) * 0.8 + 0.2, 0.0, 1.0);
   vec3 v = normalize(uEye - vWP);
   float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6) * clamp(n.y * 0.5 + 0.75, 0.0, 1.0);
-  float wh = smoothstep(0.55, 0.88, min(t.r, min(t.g, t.b))); t.rgb *= (1.0 - uWh.x * wh) * (1.0 - uWh.y * wh * (0.7 * (1.0 - smoothstep(0.62, 1.0, dot(t.rgb, vec3(0.34)))) + 0.55 * (1.0 - wrap))); rim *= 1.0 - 0.6 * wh;   // white cloth: under the shoulder of the light its folds stay (a veil beside a lamp or in the bell's ring burned out to one flat white)
+  // White cloth is held back: under the shoulder of the light its folds stay (a veil beside a lamp or in the bell's ring burned out to one flat white). 2026-12-23: as ONE RISING CURVE over the brightness,
+  // and only for what has no colour of its own. Before, every texel near white was multiplied down by itself: the white of a cloth came out DARKER than the cream of its folds and the gold beside it (Sera
+  // stood there like a negative, with grey spots on her brow and cheeks), and everything between 0.65 and 0.88 fell together into one flat tone (the villagers' plaster).
+  float mn = min(t.r, min(t.g, t.b)), pale = 1.0 - smoothstep(0.12, 0.32, (max(t.r, max(t.g, t.b)) - mn) / max(mn, 0.05)), wh = smoothstep(0.5, 0.9, mn) * pale;
+  if (mn > 0.5) t.rgb *= mix(1.0, (0.5 + (mn - 0.5) * (1.0 - 2.0 * uWh.x) + uWh.y * 0.5 * wh * (mn - 0.82)) / mn, pale);
+  t.rgb *= 1.0 - uWh.y * 0.3 * (1.0 - wrap); rim *= 1.0 - 0.6 * wh;
   vec3 li = uTint * (uAmb + uSun * wrap) + vLit + uLK * (lm * lm * (3.0 - 2.0 * lm)) + uKey.rgb * (kd * kd); li /= 1.0 + uWh.y * 0.8 * max(0.0, dot(li, vec3(0.3, 0.5, 0.2)) - 1.0);   // (a body with folds of its own, Sera's: in her own lantern's light it is the LIGHT that is held back, not the colour after it: skin, hair, cloth and silver stay apart instead of all meeting under the shoulder below)
   vec3 rgb = t.rgb * li + uRim.rgb * (rim * uRim.a * uRimK * (1.0 + uKey.a * clamp(0.25 - nl, 0.0, 1.0)));   // key and rim: the figure is lit, the ground around it stays dark (0, 0, 0, 0 and 1 = as before)
   { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > uKnee) rgb *= (uKnee + 0.36 * (1.0 - exp((uKnee - mx) * 2.0))) / mx; }   // LOOK2: a soft shoulder over uKnee (cr.knee: 0.6, the hero 0.92: he has to stay the brightest figure) - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)

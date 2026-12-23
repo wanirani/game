@@ -1,9 +1,10 @@
-// v2 interface - the small pictures of things, drawn in code in the kit's line (docs/v2/UI_API.md 10.5): a dark outline, a pale silver line over
-// it, one soft fill, a gold or ruby accent where the thing has one. No image is loaded. Bake time only: icon(ctx, name, cx, cy, size) draws into the
+// v2 interface - the small pictures of things. Since 2026-12-23 they are PAINTED, one family with the engraved buttons: sprite i_<name> of the atlas (tools/v2/ui_atlas.py). What stands
+// below is what they were before and what is still drawn while the atlas has not arrived, or for a name without a painted picture (blank, close): pictures drawn in code in the kit's line
+// (docs/v2/UI_API.md 10.5): a dark outline, a pale silver line over it, one soft fill, a gold or ruby accent where the thing has one. Bake time only: icon(ctx, name, cx, cy, size) draws into the
 // current units, bakeIcon(name, size, s) keeps one small canvas per (name, size, scale).
 //   the chronicle, the map and the bag (pause rows, chip, map button, headers): book map bag · a bell letter: letter            things of the story: shard knot notice key_silver key_rust slip bread
 //   chisel handbell knell feather            choices: key_silver key_iron statue crate            Rook's pack (the shop's header) and goods: pack draught oil guide            coin
-import { makeCanvas, COL, TAU } from './draw.js';
+import { makeCanvas, COL, TAU, atlas, hasSprite, sprite } from './draw.js';
 
 const INK = 'rgba(4,5,14,0.9)', LINE = '#eef2ff';
 /** fill the current path (a colour or [top, bottom] over y0..y1), then the dark outline and the pale line */
@@ -248,9 +249,13 @@ const DRAW = {
 export const ICONS = Object.freeze(Object.keys(DRAW));
 export const hasIcon = (name) => typeof DRAW[name] === 'function';
 
+/** is there a painted picture of this name, and has the atlas arrived? */
+const painted = (name) => atlas.ready && hasSprite('i_' + name);
+const PK = { again: 0.9, coin: 0.96, bag: 0.98 };   // how large the painted one is drawn against the old drawing box (they fill their square; the drawings left air round them)
 /** draw icon `name` centred at (cx, cy), `size` across (the drawing box is 100 units) */
 export function icon(ctx, name, cx, cy, size) {
   const f = DRAW[name]; if (!f) return false;
+  if (painted(name)) { const k = size * (PK[name] ?? 1.06); sprite(ctx, 'i_' + name, cx, cy, k, k); return true; }
   ctx.save(); ctx.translate(cx, cy); ctx.scale(size / 100, size / 100);
   try { f(ctx); } finally { ctx.restore(); }
   return true;
@@ -258,7 +263,7 @@ export function icon(ctx, name, cx, cy, size) {
 const cache = new Map();
 /** one small canvas per (name, size, scale): { c, w } - draw with drawImage(c, x - w / 2, y - w / 2, w, w) */
 export function bakeIcon(name, size, s) {
-  const key = name + '|' + Math.round(size * 4) + '|' + s;
+  const key = name + '|' + Math.round(size * 4) + '|' + s + (painted(name) ? 'p' : '');
   let p = cache.get(key);
   if (!p) {
     const w = size * 1.12, c = makeCanvas(w * s, w * s), k = c.getContext('2d');
