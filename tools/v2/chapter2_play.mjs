@@ -30,6 +30,7 @@ const SHOTS = !!args.shots && String(args.shots) !== '0', FROM = args.from ? Str
 const DIE = args.die && args.die !== true ? String(args.die) : null, CRATE = !!args.crate && String(args.crate) !== '0', DOORPAST = !!args['door-past'] && String(args['door-past']) !== '0';
 const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const GL_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
+const DIFF = args['red-moon'] ? 'red' : args.story ? 'story' : args.normal ? 'normal' : null; if (args.wood && String(args.wood) !== '0') process.env.WOOD = '1';   // ROAD: --red-moon | --story | --normal = the difficulty the save is given (without one: what the save says) · --wood 1 = the wooden block first, the shut door, the way back for the stone
 const SAVES = `${OUT}/saves`, SHOTD = `${OUT}/shots`, SF = `${OUT}/state.json`;
 fs.mkdirSync(SAVES, { recursive: true }); fs.mkdirSync(SHOTD, { recursive: true });
 if (!args.from) for (const d of [SAVES, SHOTD]) for (const f of fs.readdirSync(d)) if (/^\d{3}_.*\.(json|png)$/.test(f)) fs.rmSync(`${d}/${f}`);   // a clean run starts with empty save and still folders (only this tool's own files)
@@ -44,7 +45,7 @@ if (FROM) {
   let f = FROM === 'last' ? files[files.length - 1] : fs.existsSync(FROM) ? FROM : files.filter((x) => x.replace(/^\d+_/, '').replace(/\.json$/, '') === FROM).pop();
   if (!f) { console.error('no save to continue from: ' + FROM); process.exit(2); }
   if (!f.includes('/')) f = `${SAVES}/${f}`;
-  resume = JSON.parse(fs.readFileSync(f, 'utf8')); resume.file = f;
+  resume = JSON.parse(fs.readFileSync(f, 'utf8')); resume.file = f; if (!resume.save) resume = { save: resume, file: f }; if (DIFF) resume.save = { ...resume.save, ch: { ...(resume.save.ch ?? {}), diff: DIFF } };
   if (fs.existsSync(SF)) { try { ST = JSON.parse(fs.readFileSync(SF, 'utf8')); } catch { /* start a new record */ } }
   ST.notes.push(`resumed ${new Date().toISOString()} from ${f} (after beat ${resume.beat} "${resume.beatId}")`);
 }
@@ -136,6 +137,18 @@ function installCa() {
   /** what the bot was doing when a walk ran out of its budget (main session, 11-19: 'budget used' alone never said why) */
   A.why = () => { try { const sc = v.scene, sim = sc.sim, h = sim.hero, P = A.path, tg = sim.enemies.find((e) => e.id === B.tgId && !e.dead && e.state !== 'dead'); let nb = null, nd = 1e9; for (const e of sim.enemies) { if (e.dead || e.state === 'dead') continue; const d = Math.hypot(e.x - h.x, e.z - h.z); if (d < nd) { nd = d; nb = e; } }
     return 'bot: ' + (P ? 'way point ' + A.wi + '/' + P.length + ' (' + Math.round(P[A.wi][0]) + ',' + Math.round(P[A.wi][1]) + ')' : 'flat route') + '; last decision ' + (A.lastO ?? '-') + '; target ' + (tg ? tg.kind + '@' + Math.round(tg.x) + ',' + Math.round(tg.z) + ',y' + Math.round(tg.y) + ' ' + tg.state + (tg.active ? ' awake' : ' asleep') : 'none') + '; nearest enemy ' + (nb ? nb.kind + ' ' + Math.round(nd) + ' px y' + Math.round(nb.y) + ' ' + nb.state + (nb.active ? ' awake' : ' asleep') : 'none') + '; hero ' + (h.onGround ? 'on the ground' : 'in the air') + (h.move ? ' in ' + h.move.id : '') + (h.act ? ' act ' + h.act : '') + (h.guard ? ' guarding' : '') + '; off-wall starts ' + (A.offWall ?? 0) + ', door turns ' + (A.doorTurns ?? 0); } catch (e) { return 'bot: (state not readable: ' + (e?.message ?? e) + ')'; } };
+  // ── THE BRIDE (ROAD, round 3): brideBot of play_bot.mjs thinks, five fingers on the pad do it (the same way as bride_page.mjs). It is on only while A.bride is set and he stands in her room; talks and cuts are tapped as everywhere
+  const BF = (A.bf = { down: {}, tm: {}, inp: {}, st: {}, stick: false, press: {}, falls: 0, uses: {}, wins: {} }), BID = { attack: 41, roll: 42, skill: 44, bell: 45 };
+  const bset = (k, on) => { const b = btn(k); if (!b || !!BF.down[k] === on) return; BF.down[k] = on; if (on) BF.press[k] = (BF.press[k] ?? 0) + 1; fire(on ? 'pointerdown' : 'pointerup', BID[k], b.cx, b.cy); };
+  A.bup = () => { for (const k in BID) bset(k, false); if (BF.stick) { fire('pointerup', 21, B.ts.x0, B.ts.y0); BF.stick = false; } BF.tm = {}; };
+  A.brideIn = () => { const h = v.scene.sim?.hero; return !!A.bride && !!h && v.area === 'convent_now' && h.x > 10240 && v.scene.sim.enemies.some((e) => e.def?.boss && !e.dead && e.state !== 'dead'); };
+  A.brideStep = () => {
+    const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); window.__bb(s, I, BF.st);
+    if (!BF.stick) { fire('pointerdown', 21, S.x0, S.y0); BF.stick = true; } fire('pointermove', 21, S.x0 + I.mx * 60, S.y0 - I.mz * 60);
+    const tap = (k, want, hold, rest) => { let q = BF.tm[k] ?? 0; if (hold) { bset(k, true); q = -1; } else if (q === -1) { bset(k, false); q = -rest - 1; } else if (q > 0) { if (--q === 0) { bset(k, false); q = -rest - 1; } } else if (q < -1) { if (++q === -1) q = 0; } else if (want) { bset(k, true); q = 3; } BF.tm[k] = q; };
+    tap('roll', I.dash, I.guard, 6); tap('attack', I.attack, I.attackHeld, 4); tap('skill', I.skill, false, 8); tap('bell', I.bell, I.bellHeld, 8);
+  };
+  A.brideInfo = () => { const s = v.scene.sim, b = s?.enemies.find((e) => e.def?.boss && !e.dead); return { she: b ? [Math.round(b.hp), b.hpMax, b.state, b.bphase, +(b.kneel ?? 0).toFixed(1), !!b.active] : null, lit: (s?.lits ?? []).filter((l) => l.group === 'bride' && l.lit).map((l) => l.id), he: s ? [Math.round(s.hero.x), Math.round(s.hero.z), Math.round(s.hero.hp), +(s.hero.reso ?? 0).toFixed(2)] : null, press: BF.press, draughts: s?.hero?.draughts ?? null }; };
   A.assist = () => {
     const sc = v.scene, h = sc.sim?.hero; if (!h) return;
     if (A.jumpCd > 0) A.jumpCd--; if (A.echoCd > 0) A.echoCd--;
@@ -150,6 +163,7 @@ function installCa() {
   };
   A.step = (bot) => {
     const sc = v.scene, m = sc.hud?.modal ?? null;
+    if (A.bride && (m || !v.ready || sc._go || sc.xing || !A.brideIn())) A.bup();
     if (m === 'dialog') {
       if (B.ts) B.touchEnd(); A.relJump();
       if (++A.dlgT >= 9) {
@@ -163,7 +177,7 @@ function installCa() {
       if (B.ts) B.touchEnd(); A.relJump();
       if (++A.dlgT >= 12) { A.dlgT = 0; const q = sc.hud.metrics?.().screen?.close; if (q) { const c = toClient(q.x + q.w / 2, q.y + q.h / 2); fire('pointerdown', 34, c[0], c[1]); fire('pointerup', 34, c[0], c[1]); A.taps++; A.screens = (A.screens ?? 0) + 1; } }
     }
-    else if (bot && v.ready && !sc._go && !sc.xing && B.ts) { B.touchStep(); A.assist(); }
+    else if (bot && v.ready && !sc._go && !sc.xing && B.ts) { if (A.bride && A.brideIn()) A.brideStep(); else { B.touchStep(); A.assist(); } }
     // THE HAND CLOCK (ROAD, round 3): what this tick was - t a talk or a cut, x a crossing or a load, f a fight (an enemy awake within 700 px), w walking and looking
     { const C = (A.clk ??= { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }), h = sc.sim?.hero; let k = 'w'; if (!v.ready || sc._go || sc.xing) k = 'x'; else if (m || H.st.busy) k = 't'; else { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && e.state !== 'dead' && Math.abs(e.x - h.x) < 700 && Math.abs(e.z - h.z) < 700) { k = 'f'; break; } } } C[k]++; if (k === 'w' && h) { if (C.lx !== null) { const d = Math.hypot(h.x - C.lx, h.z - C.lz); if (d < 60) C.px += d; } C.lx = h.x; C.lz = h.z; } }
     g.tick(1 / 60); A.ticks++; A.after();
@@ -180,7 +194,7 @@ function installCa() {
   // the pad lays its buttons out when it is first shown. A run resumed into an open dialogue found them all at (0,0), every press of the bot hit nothing
   // and it lost every fight (2026-11-19): the buttons are measured again whenever a stretch of play begins.
   A.padNow = () => { const m = v.scene.hud?.metrics?.(); if (!B.ts || !m?.pad?.buttons) return; if (!B.ts.btn) B.ts.btn = {}; for (const b of m.pad.buttons) if (b.cx > 0 && b.cy > 0) B.ts.btn[b.id === 'roll' ? 'dash' : b.id] = { cx: b.cx, cy: b.cy, d: b.d, disabled: b.disabled }; };
-  A.run = (n, bot, until) => { g._pageHidden = true; A.padNow(); let i = 0; for (; i < n; i++) { A.step(bot); if (i % 60 === 0) A.draw(); if (until && A.u[until]()) { i++; break; } } if (B.ts) B.touchEnd(); A.relJump(); A.draw(); return A.status(i); };
+  A.run = (n, bot, until) => { g._pageHidden = true; A.padNow(); let i = 0; for (; i < n; i++) { A.step(bot); if (i % 60 === 0) A.draw(); if (until && A.u[until]()) { i++; break; } } if (B.ts) B.touchEnd(); A.relJump(); if (A.bride) A.bup(); A.draw(); return A.status(i); };
   A.status = (i) => {
     const sc = v.scene, sim = sc.sim, h = sim?.hero, bs = sim?.bossState?.() ?? null; let awake = 0; if (sim) for (const e of sim.enemies) if (!e.dead && e.state !== 'dead' && e.active) awake++;
     return { i, ticks: A.ticks, ready: !!v.ready, area: v.area, sec: v.section, x: h ? Math.round(h.x) : 0, y: h ? Math.round(h.y) : 0, z: h ? Math.round(h.z) : 0, hp: h ? Math.round(h.hp) : 0, hpMax: h?.hpMax ?? 0, dead: !!h?.dead, onGround: !!h?.onGround, act: h?.act ?? null, hook: h?.hookId ?? null,
@@ -294,7 +308,7 @@ async function open() {
   await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
   const cdp = await page.context().newCDPSession(page), T = new Touch(cdp, page);
   await ensureTouchMode(T, page); await page.waitForTimeout(300);
-  await ev(installBot, [[0, 0]]); await ev(installCa);
+  await ev(installBot, [[0, 0]]); await ev(installCa); await ev((src) => { window.__bb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return brideBot;')(); }, fs.readFileSync(new URL('./play_bot.mjs', import.meta.url), 'utf8'));
   // (the pad lays its buttons out when it is first shown: a run resumed into a dialogue measures them all at (0,0) here - A.run measures again, see padNow)
   const pad = await ev(() => { const m = window.__v2.scene.hud.metrics?.(); if (!m?.pad) return null; const Bt = {}; for (const b of m.pad.buttons) Bt[b.id === 'roll' ? 'dash' : b.id] = { cx: b.cx, cy: b.cy, d: b.d, disabled: b.disabled }; return Bt; });
   const vp = await ev(() => [innerWidth, innerHeight]);
@@ -547,7 +561,38 @@ done('stilled_free', '모두 놓아준다', 'ev4_stilled_free');
 trigBeat('door_guard', '문 앞의 갑옷', 'door.guard', { budget: 6000 });
 groupBeat('guard_fight', '갑옷과 싸운다', 'door_guard', { budget: 9000 });
 spotBeat('door_rest', '문 앞의 촛불', 'door_rest');
+if (process.env.WOOD) {
+add('door_wood', '받침목이 썩어 닫힌 문', async () => { const r = await useSpot('mirror_door'); const s = await st(); note(`the shut door: goal 「${s.obj}」 row ev4_door_wood done ${await has('ev4_door_wood')} at ${s.x},${s.z}`); return r; });
+crossBeat('wood_out', '예배당의 종 → 1697 (돌을 놓으러)', 'bell_chapel', 'convent_past', { budget: 9000 });
+spotBeat('prop_again', '이번에는 돌로 받친다', 'mirror_prop', { budget: 12000 });
+crossBeat('wood_home', '예배당의 종 → 오늘 밤', 'bell_chapel', 'convent_now', { budget: 14000 });
+}
 add('last_door', '거울 방의 문', async () => { const w = await walk(10290, 1080, { r: 60, budget: 3600, direct: true }); await settle(); const s = await st(); note('at the last door: ' + s.x + ',' + s.z + ' goal 「' + s.obj + '」'); return { ok: s.x > 10160, why: 'he stands at ' + s.x + ',' + s.z + '; ' + (w.why ?? '') }; });
+
+// ── the last door to the inn (ROAD, round 3): the bride with the story on, the anchor bell in both nights, home, the table
+add('bride_door', '신부의 방에 들어선다', async () => { const w = await walkTrig('bride.enter', { budget: 5400 }); await settle(6000); return { ok: await has('ev4_bride_intro'), why: 'ev4_bride_intro did not run; ' + (w.why ?? '') }; });
+add('bride', '엘제베트와 싸운다 (컷 판)', async () => {
+  await ev(() => { window.__ca.bride = true; }); let s = await st(), used = 0, d0 = s.deaths, t0 = s.ticks, last = s.deaths, tTry = s.ticks, low = false; const LIMIT = 60000 * KB, tries = [], q0 = await ev(() => window.__ca.brideInfo()); note('she stands: ' + JSON.stringify(q0));
+  const sent = (q) => q.flags.includes('elsebeth_sent');
+  while (used < LIMIT && !sent(s)) {
+    if (!s.ready) { await page.waitForTimeout(350); s = await st(); continue; }
+    if (s.deaths !== last) { last = s.deaths; const q = await ev(() => window.__ca.brideInfo()); tries.push(((s.ticks - tTry) / 60).toFixed(0) + ' s, lit ' + q.lit.length); tTry = s.ticks; log(`  fell (${tries[tries.length - 1]})`); s = await play(900, { bot: false, pred: (z) => z.ready && !z.dead, chunk: 30 }); await settle(2400, false); const w = s.x; note(`stands up at ${(await st()).x},${(await st()).z} (${w})`); }
+    if (s.x <= 10240 || s.area !== 'convent_now') { const w = await walk(10360, 1080, { r: 50, budget: 3600, direct: true, pred: (z) => z.x > 10250 }); used += w.used; s = await st(); if (!w.ok) { note('the way back to her: ' + w.why); if (used > LIMIT / 2) break; } continue; }
+    const s1 = await run(120, true); used += Math.max(1, s1.i); s = s1;
+    if (used % 3600 < 120) log('  ' + JSON.stringify(await ev(() => window.__ca.brideInfo())));
+    if (!low && last - d0 >= 6) { low = true; const h = await ev(() => window.__ca.bossHp(0.12)); help(`the bot fell ${last - d0} times before her`, `set her health to ${JSON.stringify(h)}`); }
+  }
+  await ev(() => { window.__ca.bup(); window.__ca.bride = false; }); s = await st(); note(`bride: sent ${sent(s)} after ${((s.ticks - t0) / 60).toFixed(0)} s, falls ${s.deaths - d0}${tries.length ? ' (' + tries.join(' · ') + ')' : ''}, last try ${((s.ticks - tTry) / 60).toFixed(0)} s, hp left ${s.hp}/${s.hpMax}; ${JSON.stringify(await ev(() => window.__ca.brideInfo()))}`);
+  ST.num.fights.push({ beat: BEAT, group: 'bride', ticks: s.ticks - t0, hp: [null, s.hp], deaths: s.deaths - d0, left: sent(s) ? 0 : 1 }); return { ok: sent(s), why: 'she was not sent in ' + used + ' ticks: ' + JSON.stringify(await ev(() => window.__ca.brideInfo())) }; });
+done('bride_sent', '조종과 카밀라의 창', 'ev4_bride_sent', 9000);
+crossBeat('anchor_1', '닻종 (오늘 밤, 소리 없음) → 1697', 'anchor_bell', 'convent_past', { budget: 5400 });
+done('anchor_past', '아그네스가 종을 울린다', 'ev4_anchor_past', 9000);
+crossBeat('anchor_2', '닻종 (1697) → 오늘 밤 → 에슈빌', 'anchor_bell', 'eshville_now', { budget: 5400 });
+done('home', '집으로', 'ev4_home', 9000);
+go('to_inn', 'inn_now');
+done('inn_door', '여관 안', 'ev4_inn_door', 3000);
+add('inn_table', '여관의 밤', async () => { const r = await useSpot('inn_table', { budget: 3600 }); const ok = await has('ev4_inn_night_1'); return { ok, why: 'ev4_inn_night_1 did not run; ' + (r.why ?? '') }; });
+add('end_card', '2장의 맺음 카드', async () => { let m = null; for (let i = 0; i < 60; i++) { await play(30, { bot: false }); m = await ev(() => window.__v2?.scene?.hud?.metrics?.().end ?? null).catch(() => null); if (m && m.ready) break; } const s = await st(); note(`the ending card: ${JSON.stringify(m)}; ended ${s.ended}; modal ${s.modal}`); return { ok: !!m && m.open && m.ready, why: 'the ending card did not come up: ' + JSON.stringify(m) }; });
 
 const NEED={};
 // ───────── run ─────────
