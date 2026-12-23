@@ -231,6 +231,11 @@ const pick = (C, a, b, c, d) => (a && C[a] ? a : b && C[b] ? b : c && C[c] ? c :
 const settle = (o) => { for (const k in o) if (typeof o[k] === 'number') { const v = o[k]; o[k] = 0.5; o[k] = v; } return o; };
 const heroPm = (ch) => settle({ turnDir: 0, landC: -1, wasDead: false, prev: '', prev0: '', ang: Math.atan2(ch.dz, ch.dx), angV: 0, ready: 0, lean: 0, coil: 0, look: 0, b: null });
 const actorPm = (e) => settle({ turnDir: 0, init: false, pitch: NaN, bow: 0, gx: NaN, gz: 0, gp: 0, g0: 0, rev: 0, b: null });
+/** PERF: the tables of the walk and the run (measured on the skeleton, 5 to 14 ms each the first time) are made while the area loads, not with the first step. ch = the hero, assets = every loaded body */
+export function warmMotion(ch, assets) {
+  if (ch && attach(ch.asset, true)) for (const k of ['run', 'walk']) { const c = ch.asset.clips[k]; if (c) gaitWarp(ch, c); }
+  if (assets) for (const as of assets) { softenLoop(as.clips?.walk); }
+}
 /**
  * 영웅 상태(sim.hero) → 방향 · 클립. ch = Char3D. 장면은 이 뒤에 ch.place(h.x, h.y, h.z) 로 놓고 그리면 된다.
  * 라이브러리 클립이 아직 없으면 시범판의 몰이(char3d/hero3d.js)로 돈다.

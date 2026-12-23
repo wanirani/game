@@ -16,7 +16,7 @@ import { sectionAt } from '../b/world.js';
 function groundAt(W, x, z, yMax = Infinity) { let g = -Infinity; const B = W.boxes; for (let i = 0; i < B.length; i++) { const b = B[i]; if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1 || !b.walk) continue; if (b.y1 <= yMax && b.y1 > g) g = b.y1; } return g; }
 import { KIT_TEX } from '../env/mats.js';
 import { Sim, TUNE, KINDS, driveHero, driveActor } from '../play/index.js';
-import { drivePerson } from '../play/motion.js';   // BODY: the townspeople's feet, knees and heads (docs/v2/ANIM_LIBRARY.md 11)
+import { drivePerson, warmMotion } from '../play/motion.js';   // BODY: the townspeople's feet, knees and heads (docs/v2/ANIM_LIBRARY.md 11)
 import { driveHero as PLACEHOLDER_DRIVE_HERO } from '../char3d/hero3d.js';
 import { createFx, PRESET_IDS, hurtFlash, HURT_RIM_T, dissolveK } from '../fx/index.js';
 import { createWhip, WhipRenderer, whipFx, driveWhip } from '../whip/index.js';
@@ -374,7 +374,7 @@ export default class V2Game extends Scene {
     const cv = this.game.canvas, app = cv?.parentNode, gc = this.glr.canvas, L = this.layer; if (!app) return;
     gc.id = 'v2g-gl'; const st = gc.style; st.position = 'absolute'; st.pointerEvents = 'none'; st.display = 'block'; st.left = '0px'; st.top = '0px';
     if (this.mode === 'under') {
-      st.zIndex = '0'; this._cvStyle = [cv.style.position, cv.style.zIndex]; cv.style.position = 'relative'; cv.style.zIndex = '1';
+      st.zIndex = '0'; this._cvStyle = [cv.style.position, cv.style.zIndex]; if (getComputedStyle(cv).position === 'static') cv.style.position = 'relative'; cv.style.zIndex = '1';   // (the shell's canvas is already placed inside the safe area: 'relative' would add the cutout's offset a second time)
       app.insertBefore(gc, cv);
     } else {
       const hc = document.createElement('canvas'); hc.width = 2; hc.height = 2; hc.id = 'v2g-hud';
@@ -549,6 +549,7 @@ export default class V2Game extends Scene {
     for (const k of ['stride', '_ts', '_turnHold', 'doneT', 'visY', 'visYP', '_talkT']) { const v = this[k] ?? 0; this[k] = 0.5; this[k] = v; } frac(this.cam); frac(this.camP);   // PERF: fraction fields from the start (perf.js frac)
     this._warm(1);
     await this.cx.breath(10); if (!this.glr) return;
+    while (feel.sound.warm()) { await this.cx.breath(); if (!this.glr) return; }   // PERF: the first area only: sounds that are computed once
     this._warm(2);   // (CROSSING: under the passage this only clears the effects - the second, clean frame is the first frame of the reveal)
     this.cx.mark(11); await this.cx.hold(); if (!this.glr) return;   // CROSSING: the passage has its time (1.2 s; 3 s for the long form) even when the load was quicker
     if (this._bustsP) { const p = this._bustsP, tb = performance.now(); this._bustsP = null; await Promise.race([p, new Promise((r) => setTimeout(r, 1200))]); this.bustsWaitMs = Math.round(performance.now() - tb); if (!this.glr) return; }   // STORY HOOK (STORY2): the first line never opens before the busts are decoded - they loaded beside the area, so this waits 0 ms as a rule (1.2 s at most)
@@ -714,10 +715,11 @@ export default class V2Game extends Scene {
     const glr = this.glr, gl = glr.gl, fx = this.fx, g = this.game, h = this.sim.hero;
     if (part === 2) { if (fx) { fx.clear(); if (!this.cx.slicing) { this._gl(g.viewW, g.viewH, 1, false); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX); } } return; }
     this._camera(1 / 60);
+    try { this.brk.warm(glr); warmMotion(this.heroA, this.cast.assets.values()); } catch (e) { console.warn('[v2g] warm:', String(e?.message ?? e)); }   // PERF: tables and buffers that were made in the frame that first needed them
     if (fx) {
       const P = PRESET_IDS, x = h.x + 60, y = h.y, z = h.z, ev = fx.onEvent;
       fx.onEvent = null; fx.feelOn = false;   // warm-up is silent and must not leave a hit-stop or a flash behind
-      for (const n of ['hit.slash.light', 'hit.slash.heavy', 'hit.crit', 'hit.finisher', 'hit.guard', 'move.dash', 'move.land', 'move.step', 'move.jump', 'enemy.hurt', 'enemy.death.bone', 'enemy.death.ash', 'bell.echo']) if (P[n] !== undefined) fx.playAt(P[n], x, y + 50, z, 1, 0, 1, x + 200, y, z);
+      for (const n of ['hit.slash.light', 'hit.slash.heavy', 'hit.crit', 'hit.finisher', 'hit.guard', 'move.dash', 'move.land', 'move.step', 'move.jump', 'enemy.hurt', 'enemy.death.bone', 'enemy.death.ash', 'bell.found', 'sera.lantern', 'mage.cast', 'death.skeleton', 'death.corpse', 'death.armor', 'death.ghost', 'death.bat', 'death.mage.crystal', 'bell.echo']) if (P[n] !== undefined) fx.playAt(P[n], x, y + 50, z, 1, 0, 1, x + 200, y, z);
       const el = elementOf(this.pos, null); shotImpact(fx, el, x, y + 50, z, y);
       const rb = fx.ribbons.start(DASH_TRAIL); fx.ribbons.push(rb, x, y + 50, z, 0, 0, 0); fx.update(0.02); fx.ribbons.push(rb, x + 30, y + 50, z, 0, 0, 0); fx.ribbons.end(rb);
       fx.feel.flash(1, 1, 1, 0.2); fx.update(0.03);

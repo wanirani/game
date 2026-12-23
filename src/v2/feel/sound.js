@@ -40,8 +40,10 @@ export const ROOMS = Object.freeze({
 });
 const irCache = new Map();   // '방@rate' → 임펄스 버퍼 (4종 합계 약 1.4 MB @48 kHz)
 function lcg(seed) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
-function makeIR(c, room, seed) {
-  const sr = c.sampleRate, n = Math.max(1, Math.floor(sr * room.sec)), b = c.createBuffer(2, n, sr), rnd = lcg(seed);
+/** a buffer with or without an audio engine (warm() runs before the first touch) */
+const newBuf = (c, ch, n, sr) => (c ? c.createBuffer(ch, n, sr) : new AudioBuffer({ numberOfChannels: ch, length: n, sampleRate: sr }));
+function makeIR(c, room, seed, rate) {
+  const sr = c ? c.sampleRate : rate, n = Math.max(1, Math.floor(sr * room.sec)), b = newBuf(c, 2, n, sr), rnd = lcg(seed);
   for (let ch = 0; ch < 2; ch++) {
     const d = b.getChannelData(ch); let lp = 0;
     for (let i = 0; i < n; i++) { const x = i / n; lp += (rnd() * 2 - 1 - lp) * room.damp * (1 - 0.7 * x); d[i] = lp * Math.pow(1 - x, 2.4) * 0.5 * Math.min(1, i / (sr * room.slap * 0.5)); }
@@ -60,7 +62,7 @@ export function loopBuf(c, kind) {
   let b = loopCache.get(kind);
   if (b) return b;
   const len = LOOP_LEN[kind] || 1.2, n = Math.floor(LOOP_SR * len), rnd = lcg(kind.length * 7919 + kind.charCodeAt(0) * 104729), TAU = Math.PI * 2;
-  b = c.createBuffer(1, n, LOOP_SR);
+  b = newBuf(c, 1, n, LOOP_SR);
   const d = b.getChannelData(0), cyc = (k, i) => Math.sin(TAU * k * i / n);   // 고리 길이에 정수 번 들어가는 사인 → 이음매 없음
   const white = () => { const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = rnd() * 2 - 1; return w; };
   const lpf = (w, k) => { let lp = 0; const o = new Float32Array(n); for (let p = 0; p < 2; p++) for (let i = 0; i < n; i++) { lp += (w[i] - lp) * k; o[i] = lp; } return o; };   // 같은 잡음을 2번 돌린다 → 필터 상태가 고리 끝과 처음에서 이어진다 (이음매 딸깍 없음)
@@ -249,6 +251,16 @@ export class FeelSound {
     }
     if (e.room.buffer !== this._ir) { e.room.buffer = this._ir; e.roomSpace = e.v2Space === 'open' || e.v2Space === 'cave' ? e.v2Space : 'hall'; }   // 엔진이 자기 임펄스로 되돌리지 않게 표시
     return e.room;
+  }
+  /** PERF: what is computed once - the loop of the lantern and of the crossing, the four rooms - is made behind the loading screen (one piece a call -> true while there is more).
+   *  The first lantern stopped the game for 60 to 110 ms in the tick it was lit. */
+  warm() {
+    try {
+      if (typeof AudioBuffer !== 'function') return false; const e = this.eng, c = e ? e.ctx : null, rate = c ? c.sampleRate : 48000;
+      if (!loopCache.has('holy')) { loopBuf(c, 'holy'); return true; }
+      for (const k in ROOMS) { const key = k + '@' + rate; if (!irCache.has(key)) { irCache.set(key, makeIR(c, ROOMS[k], 9001 + k.length * 131, rate)); return true; } }
+    } catch { /* made when it is first heard, as before */ }
+    return false;
   }
   /** v2 장면을 떠날 때: 엔진의 방 울림을 v1 것으로 돌려놓게 한다 + 고리 정지 */
   release() { const e = this.eng; if (e) e.roomSpace = null; this._irKey = ''; for (const h of this.loops) this._stop(h, 0.1); this.loops.length = 0; }

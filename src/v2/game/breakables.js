@@ -265,6 +265,9 @@ export class Breakables {
   /** blinking out in its last seconds (faster and faster) */
   _shown(p) { const left = PICK.life - p.t; if (left > PICK.blink) return true; const f = 5 + 9 * (1 - left / PICK.blink); return ((p.t * f) % 1) < 0.62; }
   _lift(p, t) { return p.what === 0 ? 7.6 + (p.rest ? 1.2 + 1.2 * Math.sin(t * 3.2 + p.seq) : 0) : p.what === 1 ? 9 + (p.rest ? 2 + 1.6 * Math.sin(t * 2.6 + p.seq) : 0) : 12 + 3 * Math.sin(t * 2.2 + p.seq * 0.7); }
+  /** PERF: behind the loading screen - the models of the pickups and the buffer of the pieces (820 KB) were made in the frame in which the first thing broke */
+  warm(glr) { pickupModels(); if (!glr.lost) this._dyn(glr); }
+  _dyn(glr) { const gl = glr.gl; if (!this.dbuf || this.dgen !== glr.restored) { this.dbuf = gl.createBuffer(); this.dgen = glr.restored; gl.bindBuffer(gl.ARRAY_BUFFER, this.dbuf); gl.bufferData(gl.ARRAY_BUFFER, this.dab.byteLength, gl.DYNAMIC_DRAW); } else gl.bindBuffer(gl.ARRAY_BUFFER, this.dbuf); }
   /** called right after the static world meshes, with the world program bound: the whole things, then pieces and pickups */
   draw(glr, a) {
     const gl = glr.gl, st = this.stat; st.draws = 0; st.tris = 0; st.whole = this.live; st.shards = this.shN; st.pickups = this.sc.sim?.pickN ?? 0;
@@ -274,7 +277,7 @@ export class Breakables {
     gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.depthMask(true); gl.bindTexture(gl.TEXTURE_2D, this.tex.tex);
     if (this.live > 0 && this.whole && this.whole.buf) { gl.bindBuffer(gl.ARRAY_BUFFER, this.whole.buf); glr._attribs(); gl.drawArrays(gl.TRIANGLES, 0, this.whole.count); st.draws++; st.tris += this.wholeTris; }
     if (dynN) {
-      if (!this.dbuf || this.dgen !== glr.restored) { this.dbuf = gl.createBuffer(); this.dgen = glr.restored; gl.bindBuffer(gl.ARRAY_BUFFER, this.dbuf); gl.bufferData(gl.ARRAY_BUFFER, this.dab.byteLength, gl.DYNAMIC_DRAW); } else gl.bindBuffer(gl.ARRAY_BUFFER, this.dbuf);
+      this._dyn(glr);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.du.subarray(0, dynN * BRK_VERT)); glr._attribs();
       const solid = dynN - this.dfade;
       if (solid) { gl.drawArrays(gl.TRIANGLES, 0, solid); st.draws++; }
