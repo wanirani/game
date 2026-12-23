@@ -348,11 +348,14 @@ void main() {
   o = vec4((c * add * vCol.a * uGain + body * al) * env, al * env);
 }`;
 
+/** what was moved in the last tick is drawn on its way there (fr[4] = where between the two ticks this picture stands). mp = the place before the move, mt = the clock at the move */
+const MOVED = 1e-5;
 export class Quads {
   constructor(gl, maxCap, tex) {
     this.gl = gl; this.max = maxCap; this.cap = maxCap; this.tex = tex;
     this.data = new Float32Array(maxCap * QF); this.death = new Float32Array(maxCap); this.gen = new Uint16Array(maxCap);
     this.hi = 0; this.cur = 0; this.fr = new Float64Array([0, 1, 0.4, 0]); this._u = new Float32Array(4); this._g = new Float32Array(1); this.dirtyLo = maxCap; this.dirtyHi = -1; this.live = 0; this.draws = 0; this.areaNow = 0;
+    this.mp = new Float64Array(maxCap * 3); this.mt = new Float64Array(maxCap).fill(-9); this.wx = new Float64Array(maxCap * 3);
     this.src = new Uint8Array(maxCap); this.tag = 0;   // FX3: the source of each quad (SRC) - a circle, fan or lane on the ground is a warning whoever lays it
     this.pr = program(gl, Q_VS, Q_FS, 'quads');
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
@@ -400,17 +403,27 @@ export class Quads {
     return i | (this.gen[i] << 8);
   }
   _ok(h) { const i = h & 0xff; return h >= 0 && this.gen[i] === (h >> 8) && this.death[i] > this.time ? i : -1; }
-  move(h, x, y, z) { const i = this._ok(h); if (i < 0) return; const o = i * QF; this.data[o] = x; this.data[o + 1] = y; this.data[o + 2] = z; this._dirty(i); }
+  move(h, x, y, z) { const i = this._ok(h); if (i < 0) return; const o = i * QF, m = i * 3, M = this.mp; M[m] = this.data[o]; M[m + 1] = this.data[o + 1]; M[m + 2] = this.data[o + 2]; this.mt[i] = this.time; this.data[o] = x; this.data[o + 1] = y; this.data[o + 2] = z; this._dirty(i); }
   kill(h) { const i = this._ok(h); if (i < 0) return; this.death[i] = 0; this.data[i * QF + 7] = 0.0001; this._dirty(i); }
   update() { const time = this.time; let n = 0, hi = 0; for (let i = 0; i < this.hi; i++) if (this.death[i] > time) { n++; hi = i + 1; } this.live = n; this.hi = hi; }
+  /** dir -1: put what was moved in the last tick on its way (before the upload) · 1: put it back where the tick left it */
+  _way(dir) {
+    const t = this.fr[0] - this.fr[3] * this.fr[4] - MOVED, a = this.fr[4], T = this.mt, M = this.mp, D = this.data;
+    for (let i = 0; i < this.hi; i++) {
+      if (T[i] <= t || this.death[i] <= this.fr[0]) continue; const o = i * QF, m = i * 3;
+      if (dir < 0) { const x = D[o], y = D[o + 1], z = D[o + 2], dx = x - M[m], dz = z - M[m + 2]; if (dx * dx + dz * dz > 40000) { T[i] = -9; continue; } D[o] = M[m] + dx * a; D[o + 1] = M[m + 1] + (y - M[m + 1]) * a; D[o + 2] = M[m + 2] + dz * a; this.wx[m] = x; this.wx[m + 1] = y; this.wx[m + 2] = z; }
+      else { D[o] = this.wx[m]; D[o + 1] = this.wx[m + 1]; D[o + 2] = this.wx[m + 2]; }
+      this._dirty(i);
+    }
+  }
   draw(cam) {
-    this.draws = 0; const gl = this.gl;
+    this.draws = 0; const gl = this.gl; if (this.live && this.fr[4] < 1) this._way(-1);
     if (this.dirtyHi >= this.dirtyLo) {
       gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
       gl.bufferSubData(gl.ARRAY_BUFFER, this.dirtyLo * QB, this.data, this.dirtyLo * QF, (this.dirtyHi - this.dirtyLo + 1) * QF);
       this.dirtyLo = this.max; this.dirtyHi = -1;
     }
-    if (!this.live) return;
+    if (!this.live) return; if (this.fr[4] < 1) this._way(1);
     const u = this.pr.u;
     gl.useProgram(this.pr.p); gl.bindVertexArray(this.vao);
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uRight, cam.right); gl.uniform3fv(u.uUp, cam.up);
@@ -483,9 +496,10 @@ export class Ribbons {
     this.gl = gl; this.maxR = maxR; this.N = maxPts; this.cap = maxR; this.tex = tex;
     this.pts = new Float32Array(maxR * maxPts * 7);
     this.st = new Int16Array(maxR); this.cn = new Int16Array(maxR); this.on = new Uint8Array(maxR); this.ended = new Uint8Array(maxR);
+    this.rp = new Float64Array(maxR * 6); this.rt = new Float64Array(maxR).fill(-9);   // the newest point before the last push, and when that was
     this.gen = new Uint16Array(maxR); this.spec = new Array(maxR).fill(null); this.ab = new Float32Array(maxR * 6); this.nextRe = new Float32Array(maxR); this.born = new Float32Array(maxR);
     this.maxVerts = maxR * (maxPts * 2 + 2);
-    this.verts = new Float32Array(this.maxVerts * RV); this.nv = 0; this.fr = new Float64Array([0, 1, 0.4, 0]); this._u = new Float32Array(2); this.live = 0; this.draws = 0;
+    this.verts = new Float32Array(this.maxVerts * RV); this.nv = 0; this.fr = new Float64Array([0, 1, 0.4, 0]); this._u = new Float32Array(2); this._h = new Float64Array(6); this.live = 0; this.draws = 0;
     this.pr = program(gl, R_VS, R_FS, 'ribbons');
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
     this.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.verts.byteLength, gl.DYNAMIC_DRAW);
@@ -512,7 +526,7 @@ export class Ribbons {
   push(h, ax, ay, az, bx, by, bz) {
     const r = this._ok(h); if (r < 0 || this.ended[r]) return;
     const N = this.N, s = this.spec[r], minDt = s.life / (N - 2); let n = this.cn[r];
-    const base = r * N * 7;
+    const base = r * N * 7; if (n >= 1) { const e = base + ((this.st[r] + n - 1) % N) * 7, L = this.rp, l = r * 6; for (let q = 0; q < 6; q++) L[l + q] = this.pts[e + q]; this.rt[r] = this.time; }
     if (n >= 2) { const prev = base + ((this.st[r] + n - 2) % N) * 7; if (this.time - this.pts[prev + 6] < minDt) n--; }   // 너무 촘촘하면 맨 끝 점을 옮긴다
     if (n >= N) { this.st[r] = (this.st[r] + 1) % N; n--; }
     const o = base + ((this.st[r] + n) % N) * 7, P = this.pts;
@@ -554,6 +568,8 @@ export class Ribbons {
     for (let r = 0; r < this.cap; r++) {
       if (!this.on[r]) continue; const n = this.cn[r]; if (n < 2) continue;
       const s = this.spec[r], base = r * N * 7, c = s.col, bolt = s.mode === 2, fade = bolt ? 1 - (t - this.born[r]) / s.life : 1, st0 = this.st[r];
+      const e = base + ((st0 + n - 1) % N) * 7, H = this._h, al = this.fr[4], way = !bolt && al < 1 && this.rt[r] > t - this.fr[3] * al - MOVED;   // the head of a trail on its way to where the last tick put it
+      if (way) { const L = this.rp, l = r * 6; for (let q = 0; q < 6; q++) { H[q] = P[e + q]; P[e + q] = L[l + q] + (H[q] - L[l + q]) * al; } }
       for (let i = 0; i < n; i++) {
         const o = base + ((st0 + i) % N) * 7;
         let lx, ly, lz, rx, ry, rz, u;
@@ -571,6 +587,7 @@ export class Ribbons {
         const reps2 = i === n - 1 ? 2 : 1;
         for (let q = 0; q < reps2; q++) { const v = nv * RV; V[v] = rx; V[v + 1] = ry; V[v + 2] = rz; V[v + 3] = u; V[v + 4] = 1; V[v + 5] = c[0]; V[v + 6] = c[1]; V[v + 7] = c[2]; V[v + 8] = a; V[v + 9] = s.mode; V[v + 10] = s.add; nv++; }
       }
+      if (way) for (let q = 0; q < 6; q++) P[e + q] = H[q];
     }
     this.nv = nv; if (!nv) return;
     gl.useProgram(this.pr.p); gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
@@ -680,6 +697,7 @@ export class Meshes {
     this.gl = gl; this.max = maxCap; this.cap = maxCap; this.tex = tex;
     this.d = new Float32Array(maxCap * MF); this.death = new Float32Array(maxCap); this.gen = new Uint16Array(maxCap); this.mat = new Float32Array(16);
     this.fr = new Float64Array([0, 1, 0.4, 0]); this._p = new Float32Array(4); this._t = new Float32Array(3); this.live = 0; this.draws = 0; this.tris = 0; this.hi = 0;
+    this.mp = new Float64Array(maxCap * 3); this.mt = new Float64Array(maxCap).fill(-9);
     this.src = new Uint8Array(maxCap); this.tag = 0;   // FX3: the source of each mesh (SRC)
     const g = buildMeshes(); this.ranges = g.ranges; this.triTotal = g.data.length / 24;
     this.pr = program(gl, M_VS, M_FS, 'meshes');
@@ -714,7 +732,7 @@ export class Meshes {
     return i | (this.gen[i] << 8);
   }
   _ok(h) { const i = h & 0xff; return h >= 0 && this.gen[i] === (h >> 8) && this.death[i] > this.time ? i : -1; }
-  move(h, x, y, z) { const i = this._ok(h); if (i < 0) return; const o = i * MF; this.d[o + 12] = x; this.d[o + 13] = y; this.d[o + 14] = z; }
+  move(h, x, y, z) { const i = this._ok(h); if (i < 0) return; const o = i * MF, m = i * 3, M = this.mp; M[m] = this.d[o + 12]; M[m + 1] = this.d[o + 13]; M[m + 2] = this.d[o + 14]; this.mt[i] = this.time; this.d[o + 12] = x; this.d[o + 13] = y; this.d[o + 14] = z; }
   setP1(h, p) { const i = this._ok(h); if (i >= 0) this.d[i * MF + 27] = p; }
   kill(h) { const i = this._ok(h); if (i >= 0) this.death[i] = 0; }
   update() { const time = this.time; let n = 0, hi = 0; for (let i = 0; i < this.hi; i++) if (this.death[i] > time) { n++; hi = i + 1; } this.live = n; this.hi = hi; }
@@ -725,9 +743,11 @@ export class Meshes {
     gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniform3fv(u.uEye, cam.eye);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.tex.noise); gl.activeTexture(gl.TEXTURE0);
     for (let i = 0; i < this.hi; i++) {
-      if (this.death[i] <= t) continue; const o = i * MF, age = t - D[o + 24];
+      if (this.death[i] <= t) continue; const o = i * MF, age = t - D[o + 24]; if (age < 0) continue;
       const Pp = this._p, Tt = this._t;   // 인스턴스 배열을 자리(오프셋)로 바로 올린다 — 실수 인자를 넘기지 않는다
-      gl.uniformMatrix4fv(u.uM, false, D, o, 16); gl.uniform4fv(u.uCA, D, o + 16, 4); gl.uniform4fv(u.uCB, D, o + 20, 4);
+      const M = this.mp, m = i * 3, q = o + 12, mv = this.fr[4] < 1 && this.mt[i] > t - this.fr[3] * this.fr[4] - MOVED, x = D[q], y = D[q + 1], z = D[q + 2];
+      if (mv && (x - M[m]) * (x - M[m]) + (z - M[m + 2]) * (z - M[m + 2]) < 40000) { const a = this.fr[4]; D[q] = M[m] + (x - M[m]) * a; D[q + 1] = M[m + 1] + (y - M[m + 1]) * a; D[q + 2] = M[m + 2] + (z - M[m + 2]) * a; }
+      gl.uniformMatrix4fv(u.uM, false, D, o, 16); D[q] = x; D[q + 1] = y; D[q + 2] = z; gl.uniform4fv(u.uCA, D, o + 16, 4); gl.uniform4fv(u.uCB, D, o + 20, 4);
       Pp[0] = age / D[o + 25]; Pp[1] = age; Pp[2] = D[o + 26]; Pp[3] = D[o + 27]; gl.uniform4fv(u.uPar, Pp);
       Tt[0] = t; Tt[1] = D[o + 30]; Tt[2] = this.fr[1]; gl.uniform3fv(u.uTAG, Tt); gl.uniform1i(u.uMode, D[o + 29] | 0);
       const rg = this.ranges[D[o + 28]];

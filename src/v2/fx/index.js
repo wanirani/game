@@ -43,7 +43,7 @@ class Fx {
     this.post = new Post(gl, 0);
     this.seqs = new Seqs(H.seqs);
     this.rings = new WorldRings(gl);                                // MAGIC: rings of light that run over the world, composed from the frame's depth (worldrings.js; the scene gives them the frame)
-    this.fr = new Float64Array([0, 1, 0.4, 0]);                    // 프레임 값 [효과 시간, 밝기 조절, 가림 최소 알파, 효과 dt] — 모든 묶음이 이 배열을 같이 본다
+    this.fr = new Float64Array([0, 1, 0.4, 0, 1]);                    // 프레임 값 [효과 시간, 밝기 조절, 가림 최소 알파, 효과 dt, 이 그림의 두 틱 사이 자리 0..1] — 모든 묶음이 이 배열을 같이 본다
     for (const m of [this.particles, this.quads, this.ribbons, this.meshes, this.lights, this.seqs, this.post, this.rings]) m.fr = this.fr;
     this.rings.post = this.post;                                    // FX3: while the post pass is on, the ring copy is not multisampled (the frame never was) - worldrings.js target()
     this.groundY = opts.groundY ?? 0; this.onEvent = opts.onEvent ?? null; this.lightPools = !!opts.lightPools;
@@ -60,6 +60,9 @@ class Fx {
   }
   /** 효과 시간(초). 타격 멈춤 중에는 0.3배로 흐른다 */
   get time() { return this.fr[0]; }
+  /** where between the last two ticks the next picture stands (0..1, 1 = on the tick): set by the scene before each picture. PERF 2026-12-23: a 120 Hz screen draws two pictures a tick;
+   *  sparks, rings, trails, what flies and the shaking of the camera moved only in every second one. Everything here is drawn at the clock of the picture. */
+  set at(a) { this.fr[4] = a; this.feel.at = a; }
   /** 밝기 조절기 0.55–1 (덧칠이 많으면 더하기 색을 낮춘다) */
   get gain() { return this.fr[1]; }
   get protMin() { return this.fr[2]; }
@@ -119,10 +122,12 @@ class Fx {
     const prof = this.profile, t0 = prof ? performance.now() : 0, gl = this.gl, C = this.cam;
     C.vp.set(cam.vp); C.eye.set(cam.eye); C.right.set(cam.right); C.up.set(cam.up); C.fwd.set(cam.fwd);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    const fr = this.fr, t1 = fr[0]; if (fr[4] < 1) fr[0] = t1 - fr[3] * (1 - fr[4]);   // (the clock of this picture)
     this.quads.draw(C);
     this.meshes.draw(C);
     this.ribbons.draw(C);
     this.particles.draw(C, this.protect);
+    fr[0] = t1;
     gl.bindVertexArray(null); gl.depthMask(true); gl.activeTexture(gl.TEXTURE0);
     if (!prof) return;
     const S = this.stats;

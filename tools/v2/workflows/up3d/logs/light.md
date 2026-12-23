@@ -10,3 +10,5 @@
 - 00:57 garbage: the first version of the shadows boxed 30 numbers a quad (alloc gate 15.6 KB over shell standing, limit 12.3); parameters now go through fixed arrays, window quads are pre-baked vertices (SpriteBatch.copy): shadows + windows about 0-1 KB a frame. world_folds / validate / verify_node / fence_node OK, WebGL1 and a lost context looked at
 - 01:09 alloc gate OK (standing 7.1 KB over shell, limit 12.3; fight 31.5 of 32.8), whip_feel, fx_check --quick, smoke OK; game_spots written
 - 01:11 owner sheet /tmp/claude-0/v3d/owner_light.png; world_check and game_check running
+- 01:24 world_check fold_open OK, game_check (touch,turn,interp,far,seams,ctx,cycle,v1,nogl,ui) OK. look_read now measures the body without its cast shadow: eshville_now lit min 1.60 median 2.15 (rel1 1.70 / 2.24), ossuary_now 0 of 9 failing (rel1 2). Heaviest fight 50 -> 57 draws, 274,729 -> 312,327 tris (world +12.5 k of it is GROUND's)
+- 01:24 LANE DONE. Left for LOOK2: ossuary first room draws 31 -> 53 (more is visible in the haze), lamp side on bodies still subtle, flat edge of the far ground against the sky (beyond.js)

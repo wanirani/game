@@ -125,28 +125,34 @@ export class WorldRings {
   /** warm or cool the whole picture for `dur` seconds (in 0.5 s, out over the last 1.2 s) */
   grade(cr, cg, cb, amount, dur) { const g = this.g; g[0] = cr; g[1] = cg; g[2] = cb; this.gA = amount; this.gT = 0; this.gDur = dur; }
   update() {
-    const dt = this.dt, C = this.uC, P = this.uP, K = this.uK, S = this.uS; let n = 0;
+    const dt = this.dt; let n = 0;
+    for (let i = 0; i < this.max; i++) {
+      const r = this.r[i]; if (!r.on) continue; r.t += dt; if (r.cut > 0) r.cutT += dt;
+      if (r.t >= r.sp.dur + r.sp.hold || (r.cut > 0 && r.cutT >= r.cut) || i >= this.cap) r.on = false; else n++;
+    }
+    this.off = 0; this._lay(); this.live = n;
+    if (this.msFbo !== null) { if (n > 0) this.msIdle = 0; else if ((this.msIdle += dt) > MS_HOLD) this._freeMs(); }   // (our own multisampled buffers: let go when no ring has lived for a while)
+    const g = this.g;
+    if (this.gDur > 0) { const t = (this.gT += dt), D = this.gDur; if (t >= D) { this.gDur = 0; g[3] = 0; } else { const a = Math.min(1, t / 0.5), b = Math.min(1, (D - t) / 1.2); g[3] = this.gA * a * a * (3 - 2 * a) * b; } }
+  }
+  /** the living rings as they stand this.off seconds before the clock of the tick (a picture between two ticks) -> the uniforms */
+  _lay() {
+    const C = this.uC, P = this.uP, K = this.uK, S = this.uS, off = this.off; let n = 0;
     for (let i = 0; i < this.max; i++) {
       const r = this.r[i]; if (!r.on) continue;
-      const sp = r.sp, t = (r.t += dt), end = sp.dur + sp.hold;
-      let cutK = 1; if (r.cut > 0) { r.cutT += dt; cutK = 1 - r.cutT / r.cut; }
-      if (t >= end || cutK <= 0 || i >= this.cap) { r.on = false; continue; }
+      const sp = r.sp, t0 = r.t - off, t = t0 > 0 ? t0 : 0, end = sp.dur + sp.hold, ct = r.cutT - off, cutK = r.cut > 0 ? 1 - (ct > 0 ? ct : 0) / r.cut : 1;
       const k = t < sp.dur ? t / sp.dur : 1, e = sp.ease ? 1 - (1 - k) * (1 - k) : k, fade = sp.fade < 0 ? sp.hold : sp.fade, hk = t > sp.dur && sp.hold > 0 ? (t - sp.dur) / sp.hold : 0;
       let R = (sp.r0 + (sp.r1 - sp.r0) * e) * r.k, wd = sp.width, st = sp.str * r.s * Math.min(1, t / 0.03) * (1 - sp.dim * k) * cutK;
       if (fade > 0 && t > end - fade) st *= (end - t) / fade;
       if (sp.soft && hk > 0) { R -= 14 * hk * hk; wd *= 1 + 2.2 * hk; st *= 0.7; }
       let fl = sp.fill; if (sp.rest < 1 && t > sp.dur) { const q = Math.min(1, (t - sp.dur) / 0.3), m = 1 - (1 - sp.rest) * q; if (fl > 0) fl /= m; st *= m; }   // (the shader multiplies the fill by min(1, strength): keep the dome's light, soften its line)
-      r.R = R;
+      if (off === 0) r.R = R;
       const o = n * 4, i2 = n * 2; n++;
       C[o] = r.x; C[o + 1] = r.y; C[o + 2] = r.z; C[o + 3] = R;
       P[o] = st; P[o + 1] = sp.ky; P[o + 2] = sp.gap; P[o + 3] = fl;
       K[o] = sp.col[0]; K[o + 1] = sp.col[1]; K[o + 2] = sp.col[2]; K[o + 3] = wd;
       S[o] = r.sx; S[o + 1] = r.sz; S[o + 2] = r.sc; S[o + 3] = sp.gapStr; this.uB[i2] = r.y - sp.base; this.uB[i2 + 1] = sp.spare * 0.85;
     }
-    this.live = n;
-    if (this.msFbo !== null) { if (n > 0) this.msIdle = 0; else if ((this.msIdle += dt) > MS_HOLD) this._freeMs(); }   // (our own multisampled buffers: let go when no ring has lived for a while)
-    const g = this.g;
-    if (this.gDur > 0) { const t = (this.gT += dt), D = this.gDur; if (t >= D) { this.gDur = 0; g[3] = 0; } else { const a = Math.min(1, t / 0.5), b = Math.min(1, (D - t) / 1.2); g[3] = this.gA * a * a * (3 - 2 * a) * b; } }
   }
   /** where this frame is drawn: a frame buffer, or null = the screen itself (compose() must follow all the same). The plain copy of w x h is made once, made again when the size changes.
    *  multi = false: the owner's switch - never antialiased while a ring lives. The answer may differ from frame to frame (the post pass switched on). */
@@ -289,7 +295,7 @@ void main() { vec4 c = texture(uScene, vP); float z = texture(uDepth, vP).r * 2.
     V3[0] = U[0] / sy; V3[1] = U[1] / sy; V3[2] = U[2] / sy; gl.uniform3fv(u.uU, V3); gl.uniform3fv(u.uF, F);
     V2[0] = A; V2[1] = B; gl.uniform2fv(u.uAB, V2); gl.uniform1f(u.uT, this.fr[0] % 1000);
     gl.uniform1i(u.uN, this.live);
-    if (this.live > 0) { gl.uniform4fv(u.uC, this.uC); gl.uniform4fv(u.uP, this.uP); gl.uniform4fv(u.uK, this.uK); gl.uniform4fv(u.uS, this.uS); gl.uniform2fv(u.uB, this.uB); }
+    if (this.live > 0) { if (this.fr[4] < 1) { this.off = this.dt * (1 - this.fr[4]); this._lay(); } gl.uniform4fv(u.uC, this.uC); gl.uniform4fv(u.uP, this.uP); gl.uniform4fv(u.uK, this.uK); gl.uniform4fv(u.uS, this.uS); gl.uniform2fv(u.uB, this.uB); }
     gl.uniform4fv(u.uGrade, this.g);
     gl.drawArrays(gl.TRIANGLES, 0, 3); this.passes++;
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, null);

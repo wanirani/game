@@ -24,7 +24,8 @@ export class Feel {
     this.screen = { flash: new Float32Array(4), flashDecay: 6, vig: new Float32Array(4), vigDecay: 3, desat: 0, dark: 0, edge: new Float32Array(4) };   // edge = what the picture shows at its rim: the strongest of vig, the hurt veil and the low-health pulse
     this.hurtT = 9; this.hurtA = 0; this.low = 0;
     this.calls = 0;           // 통계: 이번 프레임에 받은 손맛 호출 수
-    frac(this, ' calls _logN _flashN '); frac(this.cam); frac(this.screen);
+    this.at = 0.5; this.zoomAt = 0.5; this.was = { sx: 0, sy: 0, kx: 0, ky: 0, kz: 0, zoom: 1 }; this.at = 1;   // at = where between the two ticks the picture stands · was = the camera's shake on the tick before
+    frac(this, ' calls _logN _flashN '); frac(this.cam); frac(this.was); frac(this.screen);
   }
   /** 놀이 시간 배율: 타격 멈춤 중 0, 슬로모션 중 slowScale, 아니면 1 */
   get timeScale() { return this.stop > 0 ? 0 : this.slowT > 0 ? this.slowScale : 1; }
@@ -76,6 +77,7 @@ export class Feel {
   /** update 와 같다: this.dtIn 을 읽고 this.dtOut 에 쓴다 */
   step() {
     const dt = this.dtIn; this.t += dt; this.calls = 0;
+    { const C = this.cam, W = this.was; W.sx = C.sx; W.sy = C.sy; W.kx = C.kx; W.ky = C.ky; W.kz = C.kz; W.zoom = C.zoom; }
     const scale = this.timeScale;
     if (this.stop > 0) { const used = Math.min(this.stop, dt); this.stop -= used; this.frozenRecent += used; }
     else if (this.slowT > 0) { this.slowT -= dt; if (this.slowT <= 0) { this.slowT = 0; this.slowScale = 1; } }
@@ -107,8 +109,9 @@ export class Feel {
   }
   /** 카메라 눈 위치에 흔들림·밀림을 더한다. eye·right·up = [x,y,z], out = 결과 (새 배열을 만들지 않는다) */
   applyToEye(eye, right, up, out) {
-    const C = this.cam;
-    out[0] = eye[0] + right[0] * C.sx + up[0] * C.sy + C.kx; out[1] = eye[1] + right[1] * C.sx + up[1] * C.sy + C.ky; out[2] = eye[2] + right[2] * C.sx + up[2] * C.sy + C.kz;
+    const C = this.cam, W = this.was, a = this.at, b = 1 - a, sx = W.sx * b + C.sx * a, sy = W.sy * b + C.sy * a;   // (between the two ticks, like the camera itself)
+    out[0] = eye[0] + right[0] * sx + up[0] * sy + W.kx * b + C.kx * a; out[1] = eye[1] + right[1] * sx + up[1] * sy + W.ky * b + C.ky * a; out[2] = eye[2] + right[2] * sx + up[2] * sy + W.kz * b + C.kz * a;
+    this.zoomAt = W.zoom * b + C.zoom * a;
     return out;
   }
   reset() { this.stop = 0; this.slowT = 0; this.slowScale = 1; this.trauma = 0; this.kx = this.ky = this.kz = this.kvx = this.kvy = this.kvz = 0; this.zoom = 0; this.zoomHold = 0; this.zoomTarget = 0; this.screen.flash[3] = 0; this.screen.vig[3] = 0; this.screen.edge[3] = 0; this.hurtT = 9; this.low = 0; this.screen.desat = 0; this.screen.dark = 0; this._log.fill(0); this._flashLog.fill(0); }

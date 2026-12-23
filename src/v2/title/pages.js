@@ -181,7 +181,7 @@ export class Pages {
     this.box?.place(); if (this.busy) return;
     const m = this.menu, it = this.items[m.index];
     if (it?.setting && !input.pointer.tapped) { if (input.pressed('left')) { this._nudge(-1); return; } if (input.pressed('right')) { this._nudge(1); return; } }
-    const h = this.host; if (h.canLive && (!h.live?.ready || h.live.cx?.on)) m.repeat = 0.4;   // while the living picture loads or crosses a frame can be long: one short press must stay one step (no key repeat then)
+    if (this.host.slow?.()) m.repeat = 0.4;   // while the living picture loads or crosses a frame can be long: one short press must stay one step (no key repeat then)
     let r;
     if (this.items.cols === 0) r = this._free(dt); else r = m.update(dt);
     if (m.moved) audio.sfx('menu_move');

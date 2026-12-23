@@ -1236,7 +1236,7 @@ export default class V2Game extends Scene {
     R[0] = rx; R[1] = 0; R[2] = rz; U[0] = ux; U[1] = uy; U[2] = uz; Fw[0] = fx; Fw[1] = fy; Fw[2] = fz;
     e0[0] = q.px + (c.px - q.px) * a; e0[1] = q.py + (c.py - q.py) * a; e0[2] = q.pz + (c.pz - q.pz) * a;
     let zoom = 1;
-    if (this.fx) { this.fx.feel.applyToEye(e0, R, U, e); zoom = this.fx.feel.cam.zoom; } else { e[0] = e0[0]; e[1] = e0[1]; e[2] = e0[2]; }
+    if (this.fx) { this.fx.at = a; this.fx.feel.applyToEye(e0, R, U, e); zoom = this.fx.feel.zoomAt; } else { e[0] = e0[0]; e[1] = e0[1]; e[2] = e0[2]; }
     const px = e[0], py = e[1], pz = e[2];
     const F = FOCAL * (1 + Math.max(0, Hv - 540) / 540 * 0.3) * zoom; this.focal = F;
     const sx = F / (Wv / 2), sy = F / (Hv / 2), A = (FAR + NEAR) / (FAR - NEAR), B = -2 * FAR * NEAR / (FAR - NEAR);

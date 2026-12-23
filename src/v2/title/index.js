@@ -29,7 +29,7 @@ export default class V2Title extends Scene {
     this.game.v2home = 'v2title';   // (who opened the game: leaving it comes back here)
     this.t = 0; this.liveK = 0; this.live = null; this.liveErr = null; this.left = false; this.letters = null;
     this.pages = new Pages(this.game, {
-      title: true, onPlay: (slot, fresh) => this.play(slot, fresh), onBench: () => this.leave('v2bench', {}), onClose: () => this.pages.home(), scenes: () => scenes, thumbs: () => { const im = load('scenes.webp'); if (!im.ok && !im._w) { im._w = true; im.addEventListener('load', () => { if (this.pages) this.pages.rev++; }); } return im.ok ? im : null; },
+      title: true, slow: () => this.canLive && (!this.live?.ready || !!this.live.cx?.on), onPlay: (slot, fresh) => this.play(slot, fresh), onBench: () => this.leave('v2bench', {}), onClose: () => this.pages.home(), scenes: () => scenes, thumbs: () => { const im = load('scenes.webp'); if (!im.ok && !im._w) { im._w = true; im.addEventListener('load', () => { if (this.pages) this.pages.rev++; }); } return im.ok ? im : null; },
       onSetting: (id) => { if (id === 'quality' && quality() === 'light') this._drop(); },
     });
     this.pages.home(0); if (params?.page === 'saves' || params?.page === 'scenes' || params?.page === 'settings') this.pages.open(params.page);

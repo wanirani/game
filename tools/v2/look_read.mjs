@@ -55,6 +55,7 @@ function install(aim) {
   const v = window.__v2, sc = v.scene, g = window.__game; g._pageHidden = true;
   const L = (window.__L = {}), sim = sc.sim, gl = sc.glr.gl, cv = sc.glr.canvas;
   sim.update = function () {};   // the rules stand still (see the head of this file)
+  if (sc.shd) { sc.shd.destroy(); sc.shd = null; }   // LIGHT (12-23): the figure is what is there with him and gone without him - his cast shadow (game/shadows.js) must not count as his body (it read 211 px high and darker)
   const groundAt = (x, z) => { let gy = -Infinity; for (const b of sc.W.boxes) { if (!b.walk || x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue; if (b.y1 > gy && b.y1 < 2000) gy = b.y1; } return gy; };
   const ok = (x, z) => { const y = groundAt(x, z); return Number.isFinite(y) && sc._spotOk({ x, z, y }) ? y : null; };
   L.tick = (n) => { for (let i = 0; i < n; i++) { const h = sim.hero; h.hp = h.hpMax ?? h.hp; g.tick(1 / 60); } };
