@@ -1,0 +1,15 @@
+{
+ "versionName": "1.0.0",
+ "versionCode": 512691,
+ "sha256": "d335ab57de821efbf90871bd262fd9ea25a4e1e32982b6c70e93b60e08967607",
+ "bytes": 26335812,
+ "url": "downloads/BloodNocturne3DPlus-1.0.0-512691.apk",
+ "built": "2026-12-23T00:57:08Z",
+ "signingCertSha256": "c15e9c825a6b50a0649d86a65baf4e3e682db7a32b59793cfe2b857ca15ae209",
+ "appId": "com.bloodnocturne.plus3d",
+ "note": "First build of the improved 3D edition (its own app beside the older 3D one). People stand with straight knees and their planted feet no longer slide; hair, sash and veil move; enemies hold their weapons the right way. The whip lands on the enemy it strikes at every bearing, a thrown hook is not cut by a blow, roll and attack pressed together go on as a combo, no press is lost. A struck enemy is no longer hidden by the light of the blow, each kind falls in its own way, the queen's sweep lights on the tick that hurts. The first screen is still the list of test scenes; the title screen, saves, map, shadows and floors come with the next build.",
+ "web": {
+  "buildHash": "afee0fcc8374",
+  "version": "1.0.0+20261222T2145.eb5c33d2"
+ }
+}
