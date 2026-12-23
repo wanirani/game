@@ -172,8 +172,8 @@ const pair = (d, h, id, k = 207, up = 95, at = 70) => {
 
 export const PAGES = {
   // chapter 1, the bell cracks: he holds out his hand - and she stands in the picture
-  'tower.crack': (d, h) => { const p = d.sc.area?.id === 'belltower_now' ? d.sc.people.byId('elise') : null; if (!p || !p.on) return []; const x = p.x - 86, z = p.z - 58; if (Math.hypot(h.x - x, h.z - z) > 14 && d._stand(h, x, z, { y: h.y, p })) d.mark(x, z, p.x, p.z); return [null, pair(d, h, 'elise')]; },
-  'p2.ward_burst': (d, h) => [null, null, pair(d, h, 'sister_ward', 190, 98, 74)],
+  'tower.crack': (d, h) => { const p = d.sc.area?.id === 'belltower_now' ? d.sc.people.byId('elise') : null; if (!p || !p.on) return []; const x = p.x - 86, z = p.z - 58; if (Math.hypot(h.x - x, h.z - z) > 14 && d._stand(h, x, z, { y: h.y, p })) d.mark(x, z, p.x, p.z); return [null, () => pair(d, h, 'elise')]; },
+  'p2.ward_burst': (d, h) => [null, null, () => pair(d, h, 'sister_ward', 190, 98, 74)],
   // the chapter's first pictures: from inside the terrace's railing (from outside every one looked through the iron fence)
   'p2.open.1': (d, h) => { const y = h.y, a = [[4232, y + 116, 1236], [4238, y + 114, 1240], [4250, y + 78, 1424], [4250, y + 78, 1424]], b = [[4250, y + 82, 1300], [4256, y + 80, 1304], [4294, y + 64, 1434], [4294, y + 64, 1434]]; return [a, b, 'keep']; },
   'p2.open.2': (d, h) => { const y = h.y; d.put('sera', 4100, 1396, h.x, h.z); const p = d.sc.people.byId('sera'); if (p) p.y = y; d.turnHero(-1, 0); return [[[4146, y + 116, 1196], [4140, y + 114, 1200], [4144, y + 80, 1398], [4144, y + 80, 1398], { near: 160 }], [[4156, y + 104, 1262], [4150, y + 103, 1266], [4106, y + 82, 1396], [4106, y + 82, 1396]]]; },

@@ -228,7 +228,7 @@ export class StageCam {
     this._keys(); let q = this.keyOf.get(d.who + '|' + d.text); if (q === undefined && PAGES[d.who + '|' + d.text] !== undefined) q = { k: d.who + '|' + d.text, i: 0 };   // (a line that stands in the story's rows and in no set: a sign)
     const M = q ? PAGES[q.k] : undefined; if (!M || this.off) { this.set = null; this.setKey = ''; return undefined; }
     if (this.setKey !== q.k || this.set === null) { this.setKey = q.k; try { this.set = M(this, this.sc.sim.hero); } catch (e) { this.set = null; console.warn('[v2g] pictures of ' + q.k + ':', String(e?.message ?? e)); } }
-    return this.set?.[q.i] ?? undefined;
+    const P = this.set?.[q.i] ?? undefined; return typeof P === 'function' ? P() ?? undefined : P;   // (a function: worked out when its page comes, from where the two stand by then)
   }
   /** he stands there now, looking at (fx, fz): under a cut only */
   mark(x, z, fx, fz) {
@@ -663,7 +663,7 @@ export class StageCam {
       c.save(); c.beginPath(); c.rect(0, 0, Vw, Vh); c.rect(0, 0, q + (s.safe?.l ?? 0), q + (s.safe?.t ?? 0)); c.clip('evenodd');
       try { H.draw(c, s); } finally { s.cross = null; c.restore(); }
       if (this.cardT > 0 && this.hudK <= 0) {   // what has just been given, or a title: drawn alone, over the picture
-        const D = H.metrics().dialog; if (!D || !D.choices) { c.save(); c.beginPath(); c.rect(Vw * 0.3, bh, Vw * 0.7, (D ? D.box.top : Vh) - bh); c.clip(); const p = s.prompts, b = s.boss; s.boss = null; try { H.draw(c, s); } finally { s.prompts = p; s.boss = b; c.restore(); } }
+        const D = H.metrics().dialog; if (!D || !D.choices) { const y1 = D ? D.box.top : Vh, x1 = Math.max(Vw * 0.3, (s.safe?.l ?? 0) + 372), ym = Math.min(y1, 172); c.save(); c.beginPath(); c.rect(x1, bh, Vw - x1, ym - bh); c.rect(Vw * 0.3, ym, Vw * 0.7, y1 - ym); c.clip(); const p = s.prompts, b = s.boss, z = s.section; s.boss = null; s.section = null; try { H.draw(c, s); } finally { s.prompts = p; s.boss = b; s.section = z; c.restore(); } }   // (the place's own line reaches past the edge of this window: its tail "적 4" stood in the picture)
       }
     }
     const n = this.N1; if (n.k < n.len) this._name(c, s, n);
