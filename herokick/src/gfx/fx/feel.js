@@ -166,7 +166,7 @@ export function createFeel(fx, ctx) {
   const SAVE_CAP = FEEL.saveCap || { ticks: 150 };
   const shot = { tick: -9999, px: 0, zoom: 0, mine: false };
   let lastShot = -9999;                              // 마지막 슛이 떠난 틱 (누가 찼든) — 골대 옆 울타리의 '아깝다'는 슛에만
-  let lastClear = -9999;                             // 마지막 걷어내기의 틱 — 걷어낸 공 · 패스(ball.pass)가 골문 곁으로 나간 것은 아까운 슛이 아니다
+  let lastClear = -9999;                             // 마지막 걷어내기의 틱 — 걷어낸 공 · 패스(ball.pass)가 골문 곁으로 나간 것은 아까운 슛이 아니다 (바로 앞에 슛이 있었어도 그 뒤에 걷어냈으면 같다)
   let lastSave = -9999;                              // 마지막 선방의 틱 — 쳐낸 공이 골문 곁으로 나가도 순간은 선방 하나
   const SHOT_HOLD = FEEL.shotZoomHoldSec ?? 0.75;
   const ONO_UP = (FEEL.onoLift && FEEL.onoLift.up) ?? 2.4, ONO_BACK = (FEEL.onoLift && FEEL.onoLift.back) ?? 0.9;   // 의성어 자리: 머리 위 높이(m) · 힘의 반대쪽으로 물림(m)
@@ -367,7 +367,7 @@ export function createFeel(fx, ctx) {
     }
     if (ev.type === 'ballWall' && match && typeof ev.x === 'number' && Math.abs(ev.x) >= FIELD.halfLength - 0.6 && match.tick - nearTick >= 45
       && (typeof ev.speed !== 'number' || ev.speed >= NEAR_SPEED) && match.tick - lastSave > 60
-      && ((match.ball && match.ball.shot) || match.tick - lastShot < 150 || !((match.ball && match.ball.pass) || match.tick - lastClear <= 120))) {
+      && ((match.ball && match.ball.shot) || (match.tick - lastShot < 150 && lastShot > lastClear) || !((match.ball && match.ball.pass) || match.tick - lastClear <= 120))) {
       const wide = Math.abs(ev.z) - FIELD.goal.halfWidth;
       const over = (typeof ev.y === 'number' ? ev.y : 0) - FIELD.goal.height;
       if (wide <= NEAR.wide && over <= NEAR.over) {
