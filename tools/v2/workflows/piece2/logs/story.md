@@ -16,3 +16,4 @@
 - 05:47 PAGE: the way with Sera played PASS too. Fixture e_card_r2_open made; running every save again with the fixed host.
 - 05:51 every saved game again with the fixed host: 90 checks ok, PASS (a, b, c, four of d, by code, e = card of r2, five newer).
 - 05:53 lesson until, groups woken again after a journey: seen in the page. Now chapter 1's first 15 minutes with piece 1, then with piece 2 (section.enter after a bell is now the new night's).
+- 05:57 first15 with piece 1: ALL OK, page errors 0. HILL's three talk keys got words (sheet block talk:, 3 new lines); sheet check OK, story_check 1 and 2 OK 0/0.

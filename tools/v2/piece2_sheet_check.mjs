@@ -114,7 +114,7 @@ const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
   versus('chapter strips', ['ch4', 'end2'].filter((k) => ids.banners[k]), S2.TEXT.chapters ?? {}, P1.chapters);
   versus('boss plates', Object.keys(ids.boss).filter((k) => k !== 'attacks'), S2.TEXT.boss ?? {}, P1.boss);
   versus('endings', Object.keys(ids.endings), S2.TEXT.endings ?? {}, P1.endings);
-  count.n++; for (const k of P1.dialogs) if (k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" of chapter 1 starts with ${ids.dialogPrefix}`); for (const k of Object.keys(S2.DIALOGS)) if (!P1.dialogs.includes(k) && !k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" is new and does not start with ${ids.dialogPrefix}`);
+  count.n++; for (const k of P1.dialogs) if (k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" of chapter 1 starts with ${ids.dialogPrefix}`); for (const k of Object.keys(S2.DIALOGS)) if (!md.includes(`\n[talk:${k}]\n`) && !P1.dialogs.includes(k) && !k.startsWith(ids.dialogPrefix)) hit.push(`DIALOGS: "${k}" is new and does not start with ${ids.dialogPrefix}`);
   for (const [area, add] of Object.entries(ids.addToExisting ?? {})) {
     if (!(area in liveAreas)) { hit.push(`addToExisting: area "${area}" is not a live area`); continue; }
     const L = liveHooks[area]; if (!L) continue;
@@ -208,7 +208,7 @@ if (S2 !== S) {
     for (const o of c[7].matchAll(/(toast|banner|strip) `([a-z0-9_]+)`/g)) { const t = o[1] === 'toast' ? ids.toasts[o[2]] : ids.banners[o[2]]?.title; if (t && !F.some((s) => s.includes(t))) bad.push(`${id}: ${o[1]} ${o[2]} is not in its steps`); }
   }
   // every spoken line is the sheet's, letter by letter
-  const said = new Set(Object.entries(S2.DIALOGS).filter(([k]) => k.startsWith(ids.dialogPrefix)).flatMap(([, V]) => V.flatMap((v) => v.pages.map((p) => p[1].replace(/\n/g, '｜')))));
+  const said = new Set(Object.entries(S2.DIALOGS).filter(([k]) => !S.DIALOGS[k]).flatMap(([, V]) => V.flatMap((v) => v.pages.map((p) => p[1].replace(/\n/g, '｜')))));
   const ko = [...md.matchAll(/```ko\n([\s\S]*?)\n```/g)].flatMap((q) => q[1].split('\n').filter((x) => x.trim() && !x.startsWith('[')).map((x) => x.slice(x.indexOf(': ') + 2)));
   for (const t of ko) if (!said.has(t)) bad.push(`not said by the game: ${t}`);
   line(!bad.length, `sequences: ${n} of ${ids.sequences.length} written as their rows say (event, match, conditions, once, flags, save, goals, films, lessons) · ${ko.length} lines word for word`, bad);
@@ -518,6 +518,7 @@ const koBlocks = [...md.matchAll(/```ko\n([\s\S]*?)\n```/g)].map((m) => m[1]);
   const bad = []; let pages = 0, widest = ['', 0], heads = 0;
   for (const block of koBlocks) for (const raw of block.split('\n')) {
     const l = raw.trimEnd(); if (!l) continue;
+    if (/^\[talk:[a-z0-9_.]+\]$/.test(l)) continue;   // a person of an area, spoken to
     const h = l.match(/^\[(\w+)\]$/); if (h) { heads++; if (!seqSet.has(h[1])) bad.push(`[${h[1]}] is not a sequence of the ids block`); continue; }
     const m = l.match(/^([^:]+): (.+)$/); if (!m) { bad.push(`not "speaker: text": ${l}`); continue; }
     pages++; if (!names.has(m[1])) bad.push(`speaker "${m[1]}" is neither in PEOPLE nor in ids.people`);

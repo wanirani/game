@@ -427,7 +427,7 @@ for (const [key, list] of hooks.talk) for (const t of list) {
   const actor = hooks.actors.get(t.area + '/' + t.id)[0];
   const era = world.areas[t.area].era;
   const speakers = new Set((DIALOGS[key] || []).flatMap((v) => (v.pages || []).map((p) => p[0])));
-  const owner = Object.values(PEOPLE).find((p) => p.model === actor.model && speakers.has(p.id));
+  const owner = Object.values(PEOPLE).find((p) => (p.model === actor.model || P2 && P2_AREAS.includes(t.area) && p.id === t.id) && speakers.has(p.id));   // (chapter 2: stand-in models until the bodies are made - the id says who it is)
   if (!owner) warn(`actor ${t.area}/${t.id} (model ${actor.model}) never speaks in "${key}"`);
   else if (!owner.eras.includes(era)) err(`PEOPLE.${owner.id} stands in ${t.area} (${era}) but eras = ${owner.eras}`);
 }

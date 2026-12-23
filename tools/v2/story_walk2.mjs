@@ -35,7 +35,8 @@ const HOT = [
   ['convent_now', 'middle', 'ward_names', 'sign.ward'], ['convent_past', 'middle', 'night_grille', 'door.grille'], ['convent_past', 'chapel', 'shutter_n', 'chapel.shutter', N('shutter_n')], ['convent_past', 'chapel', 'shutter_s', 'chapel.shutter', N('shutter_s')], ['convent_past', 'chapel', 'reliquary', 'chapel.case', N('lantern_left')],
   ['convent_past', 'boss', 'mirror_prop', 'mirror.prop', (w) => w.st.isDone('ev4_table_past') && !w.st.state.flags.prop_stone], ['convent_now', 'boss', 'anchor_bell', 'anchor.ring', F('elsebeth_sent')], ['convent_past', 'boss', 'anchor_bell', 'anchor.ring', F('elsebeth_sent')], ['inn_now', 'room', 'inn_table', 'inn.table'],
 ];
-const TALK = [['eshville_now', 'church', 'elise.promise'], ['eshville_now', 'church', 'alberto.church'], ['eshville_past', 'street', 'hadwin1.smithy'], ['eshville_past', 'street', 'edmund.tavern']];
+const TALK = [['eshville_now', 'church', 'elise.promise'], ['eshville_now', 'church', 'alberto.church'], ['eshville_past', 'street', 'hadwin1.smithy'], ['eshville_past', 'street', 'edmund.tavern'],
+  ['rosehill_past', 'gorge', 'sister.watch'], ['rosehill_past', 'wall', 'agnes.gate', F('gate_held')], ['rosehill_now', 'wall', 'sera.wall', F('sera_convent')]];
 const GROUPS = { st_deep: ['eshville_past', F('p2_open')], side_gate: ['graveyard_now', F('p2_open')], hill_ghosts: ['rosehill_now', open], wall_bones: ['rosehill_now', F('bridge_bell')], hill_corpses: ['rosehill_past', open], gate_corpses: ['rosehill_past', N('gate_held')], court_well: ['convent_now', open], cloister: ['convent_now', open], corridor_maids: ['convent_now', open],
   chapel_weep_1: ['convent_now', open], chapel_weep_2: ['convent_now', open], chapel_door: ['convent_now', open], door_guard: ['convent_now', open], ward_dead: ['convent_past', open], chapel_bats_n: ['convent_past', N('shutter_n')], chapel_bats_s: ['convent_past', N('shutter_s')], mirror_maid_past: ['convent_past', open] };
 const AT = { st_deep: 'street', side_gate: 'gate', hill_ghosts: 'lane', wall_bones: 'wall', hill_corpses: 'far', gate_corpses: 'wall', court_well: 'garth', cloister: 'cloister', corridor_maids: 'east', chapel_weep_1: 'chapel', chapel_weep_2: 'chapel', chapel_door: 'chapel', door_guard: 'rest', ward_dead: 'ward', chapel_bats_n: 'chapel', chapel_bats_s: 'chapel', mirror_maid_past: 'boss' };
@@ -78,7 +79,7 @@ export class Walk {
     for (const [ar, at, id, , , ok] of EXITS) if (ar === a && at === n && ok(this)) L.push('exit:' + id);
     for (const [ar, at, id] of TRIGGERS) if (ar === a && at === n && !this.fired.has(id)) L.push('trigger:' + id);
     for (const [ar, at, id, , ok] of HOT) if (ar === a && at === n && (!ok || ok(this))) L.push('do:' + id);
-    for (const [ar, at, k] of TALK) if (ar === a && at === n) L.push('talk:' + k);
+    for (const [ar, at, k, ok] of TALK) if (ar === a && at === n && (!ok || ok(this))) L.push('talk:' + k);
     for (const [g, [ar, ok]] of Object.entries(GROUPS)) if (ar === a && AT[g] === n && this.woken.has(g) && !this.dead.has(g) && ok(this)) L.push('fight:' + g);
     if (now(this) && base === 'convent') {
       for (const [g, [at, , ids, ok]] of Object.entries(LIGHTS)) if (at === n && ok(this) && (g !== 'chapel' || !this.st.state.flags.candles_lit)) for (const id of ids) if (!this.lit.has(id)) L.push('light:' + id);
@@ -128,10 +129,10 @@ export class Walk {
 const S_ = (s) => s.trim().split(/\s+/);
 const T_FORGE = 'bell:big_bell go:street fight:st_deep talk:edmund.tavern talk:hadwin1.smithy go:church bell:big_bell talk:elise.promise talk:alberto.church';
 const T_ROAD = 'go:street exit:to_graveyard go:gate fight:side_gate exit:to_rosehill trigger:hill_enter fight:hill_ghosts go:gorge trigger:gorge_edge do:bridge_sign';
-const T_HANG = 'bell:hill_bell trigger:bridge_mid go:far fight:hill_corpses do:bridge_bell';
-const T_GATE = 'go:wall trigger:gate_press fight:gate_corpses';
+const T_HANG = 'bell:hill_bell talk:sister.watch trigger:bridge_mid go:far fight:hill_corpses do:bridge_bell';
+const T_GATE = 'go:wall trigger:gate_press fight:gate_corpses talk:agnes.gate';
 const T_COURT = 'exit:to_convent exit:to_rosehill';
-const T_BONES = 'go:far bell:bridge_bell trigger:ring_near go:wall fight:wall_bones exit:to_convent';
+const T_BONES = 'go:far bell:bridge_bell trigger:ring_near go:wall fight:wall_bones talk:sera.wall exit:to_convent';
 const T_IN = 'trigger:hedge_near light:hedge_court go:garth trigger:court_enter fight:court_well go:cloister trigger:cloister_enter fight:cloister go:west trigger:corridor_gap go:cloister bell:bell_cloister go:west go:middle trigger:grille_near do:night_grille go:ward trigger:ward_burst fight:ward_dead go:middle bell:bell_mirrors do:ward_names go:east trigger:corridor_east light:m3 fight:corridor_maids light:m4 go:chapel';
 const T_WIND = 'trigger:chapel_enter do:reliquary light:c3 bell:bell_chapel fight:chapel_bats_n fight:chapel_bats_s';
 const T_DEEDS = 'do:shutter_n do:shutter_s do:reliquary go:hall trigger:table_past go:rest go:boss do:mirror_prop fight:mirror_maid_past go:rest go:hall go:chapel bell:bell_chapel';
