@@ -1,34 +1,54 @@
 // v2g - THE MIRRORS, the plain way (PIECE 2; docs/v2/PIECE2.md 4.2, 10.4, docs/v2/ENGINE_API.md 15.7): W.mirrors [{ id, x, z, y, w, h, shows: 'twin' | 'face' }].
-//   'twin'  a still picture of the same stretch in the other night, painted once from the DATA of that night: its floor or its pit, its door or none, its lamps, its colours. The corridor's riddle must be
-//           readable from this alone: whole floor = a bright checkered way to the front edge; pit = a black hole with broken lips; door = a closed oak leaf with an iron ring; none = an open arch, a light behind it.
-//   'face'  a young woman's pale face, dim; it pales away as the glass takes the lantern's light (lights.js). With a bust of her in assets/v2/portraits (FACE) that is what is painted.
-// One canvas for all the glasses of an area (1,024 x 512, only when it has any), one draw. The seam for the real pictures (DRESS, round 5): picture(id, source) puts any canvas or image into a glass; clear(id)
+//   'twin'  the same place in the OTHER night. For the convent's corridor a photograph taken in the game itself (tools/v2/mirror_bake.mjs -> assets/v2/env/mirror_twins_<night>.webp, BAKED below): whole floor
+//           or pit, shut oak door or bare arch, its lamps, jars and people. Everywhere else (lab2) it is painted from the DATA of that night on a canvas, as in round 2.
+//   'face'  the bride: assets/v2/portraits/mirror_faces.webp, four cells (young and looking out · her hand at her cheek · over her shoulder · her true age in lantern light). Each dark glass wears a cell of its
+//           own (the fourth: the first, turned round); as the glass takes the lantern's light (lights.js K) her true age comes through.
+// One texture is drawn in a frame (the corridor and the bride's room are never in one picture). The seam for the real pictures (DRESS, round 5): picture(id, source) puts any canvas or image into a glass; clear()
 // goes back to the plain one. Nothing here is asked by the rules.
 import { areaDef } from './area.js';
 
-const CW = 192, CH = 336, PER = 5, TW = 1024, TH = 512, VIEW = 620, FACE = 'elsebeth';   // a cell of the canvas · cells · the canvas · half of the stretch a glass shows (px of the world) · the bust's file name
+const CW = 192, CH = 336, PER = 5, TW = 1024, TH = 512, VIEW = 620;   // a cell of the canvas · cells · the canvas · half of the stretch a glass shows (px of the world)
+/** the photographs: area -> { file, ids: the glass of each cell from the left } */
+const BAKED = { convent_now: { file: 'assets/v2/env/mirror_twins_past.webp', ids: ['m1', 'm2', 'm3', 'm4'] }, convent_past: { file: 'assets/v2/env/mirror_twins_now.webp', ids: ['m1', 'm2', 'm3', 'm4'] } };
+const FACES = { file: 'assets/v2/portraits/mirror_faces.webp', dark: [0, 1, 2, 0], old: 3 };
+const uvOf = (c, w, h, flip) => { const a = (c * CW + 1.5) / w, b = (c * CW + CW - 1.5) / w; return { u0: flip ? b : a, u1: flip ? a : b, v0: 1.5 / h, v1: (CH - 1.5) / h }; };
 const DOOR = /door|gate|grille|leaves/i, BARE = /doorframe/i;
 const NIGHT = { now: { wall: ['#1d2636', '#2b3850'], floor: ['#33405a', '#222c40'], clay: ['#3b2d33', '#241c24'], lip: '#6d7fa3', glow: 'rgba(120,160,230,', wood: '#3a3440' }, past: { wall: ['#6a4526', '#b57a3e'], floor: ['#e0ae6a', '#7d5230'], clay: ['#b86a3c', '#5c2f1b'], lip: '#ffdca0', glow: 'rgba(255,190,96,', wood: '#6b4022' } };
 const P = new Float64Array(12), Q = new Float64Array(5), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
 export class Mirrors {
-  constructor(sc) { this.sc = sc; this.list = []; this.cv = null; this.tex = null; this.dirty = false; this.stat = { n: 0, drawn: 0, ms: 0 }; this.run = 0; }
-  release() { this.run++; this.list = []; this.stat.n = this.stat.drawn = 0; }   // (the canvas and its texture stay: the next area with glasses paints over them)
-  /** the area stands: paint what its glasses show. Asks for the other night's data (cheap: no meshes) and never holds the load up */
-  async build(area) {
-    const W = area.W, L = W.mirrors ?? [], glr = this.sc.glr; this.release(); if (!L.length || !glr) return; const me = this.run;
-    if (!this.cv) this.cv = mk(TW, TH); const lights = this.sc.sim?.lits ?? [];
-    let cell = 0, face = -1; for (const q of L) { let c; if (q.shows === 'face') c = face < 0 ? (face = cell++) : face; else c = cell++; if (c >= PER) break; this.list.push({ id: q.id, x: q.x, y: q.y ?? 16, z: q.z - 1.2, w: q.w ?? 96, h: q.h ?? 168, face: q.shows === 'face', cell: c, i: lights.findIndex((o) => o.id === q.id), uv: { u0: (c * CW + 1) / TW, u1: (c * CW + CW - 1) / TW, v0: 1 / TH, v1: (CH - 1) / TH } }); }
-    this.stat.n = this.list.length; let def = null;
-    if (area.twin && this.list.some((o) => !o.face)) { try { def = await areaDef(area.twin, this.sc.worldFlags); } catch { /* no twin: the plain dark glass */ } }
-    if (me !== this.run || !this.sc.glr) return; const t0 = performance.now(), era = area.era === 'past' ? 'now' : 'past', done = new Set();
-    for (const o of this.list) { if (done.has(o.cell)) continue; done.add(o.cell); const x = this._cell(o.cell); if (o.face) this._pale(x); else this._stretch(x, def, o, era); this._rim(x); x.restore(); }
-    this._up(); this.stat.ms = Math.round((performance.now() - t0) * 10) / 10; if (face >= 0) this._bust(face, me);
+  constructor(sc) { this.sc = sc; this.list = []; this.cv = null; this.tex = null; this.paint = null; this.pic = new Map(); this.stat = { n: 0, drawn: 0, ms: 0 }; this.run = 0; }
+  release() { this.run++; this.list = []; this.tex = null; this.stat.n = this.stat.drawn = 0; }   // (canvas and pictures stay: the next area with glasses uses them again)
+  /** a picture file as a texture, loaded once -> { im, tex } (tex null until it is here, or for good if the file is missing) */
+  _file(f) {
+    let p = this.pic.get(f); const glr = this.sc.glr; if (p && p.of === glr) return p; p = { tex: null, of: glr, im: p?.im ?? null }; this.pic.set(f, p);
+    const put = () => { if (this.sc.glr === glr && glr) p.tex = glr.texture(() => p.im, {}); }; if (p.im) { put(); return p; }
+    const im = new Image(); im.onload = () => { p.im = im; put(); }; im.onerror = () => { p.bad = true; if (f !== FACES.file) this.clear(); }; im.src = f; return p;
   }
-  _up() { const glr = this.sc.glr; if (!glr) return; if (!this.tex || this.texOf !== glr) { this.tex = glr.texture(() => this.cv, {}); this.texOf = glr; } else glr.update(this.tex, this.cv, TH); }
+  /** the area stands: hang what its glasses show; paint what has no photograph. Asks for the other night's data (cheap: no meshes) and never holds the load up */
+  async build(area) {
+    const W = area.W, L = W.mirrors ?? [], glr = this.sc.glr; this.release(); if (!L.length || !glr) return; const me = this.run, lights = this.sc.sim?.lits ?? [], B = BAKED[area.id] ?? null, own = B && !this._file(B.file).bad ? B : null;
+    let cell = 0, face = 0; for (const q of L) {
+      const o = { id: q.id, x: q.x, y: q.y ?? 16, z: q.z - 1.2, w: q.w ?? 96, h: q.h ?? 168, face: q.shows === 'face', cell: -1, i: lights.findIndex((o) => o.id === q.id), src: null, uv: null, old: null }, k = own ? own.ids.indexOf(q.id) : -1;
+      if (o.face) { o.src = this._file(FACES.file); o.uv = uvOf(FACES.dark[face % 4], 768, 336, face % 4 === 3); o.old = uvOf(FACES.old, 768, 336, face % 2 === 1); face++; }
+      else if (k >= 0) { o.src = this._file(own.file); o.uv = uvOf(k, 768, 336, false); }
+      else { if (cell >= PER) continue; o.cell = cell++; o.uv = uvOf(o.cell, TW, TH, false); }
+      this.list.push(o);
+    }
+    this.stat.n = this.list.length; if (cell === 0) return; if (!this.cv) this.cv = mk(TW, TH); let def = null;
+    if (area.twin) { try { def = await areaDef(area.twin, this.sc.worldFlags); } catch { /* no twin: the plain dark glass */ } }
+    if (me !== this.run || !this.sc.glr) return; const t0 = performance.now(), era = area.era === 'past' ? 'now' : 'past';
+    for (const o of this.list) { if (o.cell < 0) continue; const x = this._cell(o.cell); this._stretch(x, def, o, era); this._rim(x); x.restore(); }
+    this._up(); this.stat.ms = Math.round((performance.now() - t0) * 10) / 10;
+  }
+  _up() { const glr = this.sc.glr; if (!glr) return; if (!this.paint || this.paint.of !== glr) this.paint = { tex: glr.texture(() => this.cv, {}), of: glr }; else glr.update(this.paint.tex, this.cv, TH); }
   _cell(c) { const x = this.cv.getContext('2d'); x.save(); x.beginPath(); x.rect(c * CW, 0, CW, CH); x.clip(); x.translate(c * CW, 0); x.fillStyle = '#0a0d14'; x.fillRect(0, 0, CW, CH); return x; }
-  /** the seam for the real pictures: any canvas or image into the glass `id` -> was there such a glass */
-  picture(id, source) { const o = this.list.find((q) => q.id === id); if (!o || !this.cv) return false; const x = this._cell(o.cell); x.drawImage(source, 0, 0, CW, CH); this._rim(x); x.restore(); this._up(); return true; }
+  /** the seam for the real pictures: any canvas or image into the glass `id` -> was there such a glass (it moves to a cell of the canvas; a face keeps her old picture for the light) */
+  picture(id, source) {
+    const o = this.list.find((q) => q.id === id); if (!o) return false; if (!this.cv) this.cv = mk(TW, TH);
+    if (o.cell < 0) { const used = new Set(this.list.map((q) => q.cell)); let c = 0; while (used.has(c)) c++; if (c >= PER) return false; o.cell = c; o.src = null; o.old = null; o.uv = uvOf(c, TW, TH, false); }
+    const x = this._cell(o.cell); x.drawImage(source, 0, 0, CW, CH); this._rim(x); x.restore(); this._up(); return true;
+  }
   clear() { return this.build(this.sc.area); }
   // ───────── what is painted ─────────
   /** the stretch x - VIEW .. x + VIEW of the other night, seen as the glass sees it: turned round (left is right is left as in the room, the glass hangs opposite the eye) */
@@ -59,29 +79,19 @@ export class Mirrors {
     const lamp = (sx, sy, r, a) => { const g = x.createRadialGradient(sx, sy, 1, sx, sy, r); g.addColorStop(0, N.glow + a + ')'); g.addColorStop(1, N.glow + '0)'); x.fillStyle = g; x.globalCompositeOperation = 'lighter'; x.fillRect(sx - r, sy - r, r * 2, r * 2); x.globalCompositeOperation = 'source-over'; };
     if (era === 'past') { for (const [sx, sy] of [[34, 96], [CW - 34, 96]]) { lamp(sx, sy, 58, 0.75); x.fillStyle = '#fff2c4'; x.fillRect(sx - 1.8, sy - 5, 3.6, 9); } } else { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = 'rgba(110,150,220,.13)'; x.beginPath(); x.moveTo(20, 0); x.lineTo(74, 0); x.lineTo(150, CH); x.lineTo(70, CH); x.fill(); x.restore(); }
   }
-  /** a face without a bust: a pale oval, hair, two shut eyes; nobody one could name */
-  _pale(x) {
-    let g = x.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#121a28'); g.addColorStop(1, '#26334a'); x.fillStyle = g; x.fillRect(0, 0, CW, CH);
-    const e = (a, b, c, d, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(a, b, c, d, 0, 0, 7); x.fill(); }; x.filter = 'blur(9px)'; e(96, 150, 50, 74, '#2c2329'); e(96, 262, 82, 92, '#3a2029'); e(96, 205, 15, 38, '#5f606f'); e(96, 146, 31, 44, '#868593'); x.filter = 'blur(5px)'; e(96, 106, 38, 20, '#2a2127');
-    x.filter = 'blur(1.6px)'; x.strokeStyle = 'rgba(40,32,46,.75)'; x.lineWidth = 2.6; for (const s of [-1, 1]) { x.beginPath(); x.arc(96 + s * 13, 141, 7, 0.4, 2.7); x.stroke(); } e(96, 169, 7, 2.6, '#5e3a47'); x.filter = 'none';
-  }
-  _bust(cell, me) {
-    const im = new Image(); im.onload = () => { if (me !== this.run || !this.cv) return; const x = this._cell(cell); let g = x.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#0d131f'); g.addColorStop(1, '#1f2b40'); x.fillStyle = g; x.fillRect(0, 0, CW, CH); const s = Math.max(CW / im.width, CH * 0.74 / im.height), w = im.width * s, h = im.height * s; x.filter = 'saturate(.5) brightness(.8)'; x.drawImage(im, (CW - w) / 2, CH - h, w, h); x.filter = 'none'; x.fillStyle = 'rgba(70,100,160,.22)'; x.fillRect(0, 0, CW, CH); this._rim(x); x.restore(); this._up(); };
-    im.onerror = () => {}; if (this.sc.portraits?.has?.(FACE) ?? HAVE.has(FACE)) im.src = `assets/v2/portraits/${FACE}.webp`;
-  }
   /** old silver: the picture sinks away towards the rim */
   _rim(x) { const g = x.createRadialGradient(CW / 2, CH / 2, 60, CW / 2, CH / 2, 196); g.addColorStop(0, 'rgba(6,9,16,0)'); g.addColorStop(1, 'rgba(6,9,16,.72)'); x.fillStyle = g; x.fillRect(0, 0, CW, CH); x.fillStyle = 'rgba(200,220,255,.07)'; x.beginPath(); x.moveTo(20, 0); x.lineTo(64, 0); x.lineTo(CW * 0.2, CH); x.lineTo(-30, CH); x.fill(); }
   // ───────── the frame ─────────
-  /** the glasses near the camera, into the scene's batch: drawn with `tex` in one draw. -> did it write any */
+  /** the glasses near the camera, into the scene's batch: all of one texture (this.tex, the scene draws them in one draw) */
   quads(b, tx, tz) {
-    const L = this.list; let n = 0; if (L.length === 0 || this.tex === null || this.texOf !== this.sc.glr) { this.stat.drawn = 0; return; } const K = this.sc.lights.K;
+    const L = this.list, st = this.stat; st.drawn = 0; this.tex = null; if (L.length === 0) return; const K = this.sc.lights.K, glr = this.sc.glr; let n = 0;
     for (let j = 0; j < L.length; j++) {
-      const o = L[j], dx = o.x - tx, dz = o.z - tz; if (dx > 1400 || dx < -1400 || dz < -600 || dz > 2200) continue; const k = o.i >= 0 && K !== undefined && o.i < K.length ? K[o.i] : 0, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, y1 = o.y + o.h;
+      const o = L[j], dx = o.x - tx, dz = o.z - tz; if (dx > 1400 || dx < -1400 || dz < -600 || dz > 2200) continue; const s = o.cell >= 0 ? this.paint : o.src; if (s === null || s.of !== glr || s.tex === null || (this.tex !== null && this.tex !== s.tex)) continue; this.tex = s.tex;
+      const k = o.i >= 0 && K !== undefined && o.i < K.length ? K[o.i] : 0, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, y1 = o.y + o.h;
       P[0] = x0; P[1] = o.y; P[2] = o.z - 3; P[3] = x1; P[4] = o.y; P[5] = o.z - 3; P[6] = x1; P[7] = y1; P[8] = o.z - 3; P[9] = x0; P[10] = y1; P[11] = o.z - 3;
-      Q[0] = Q[1] = Q[2] = 1.05; Q[3] = o.face ? 0.94 * (1 - 0.85 * k) : 0.96; Q[4] = 0.6; b.quadC(P, o.uv, Q, 1, 0, 3); n++;
+      Q[0] = Q[1] = Q[2] = 1.05; Q[3] = 1; Q[4] = 0.6; b.quadC(P, o.uv, Q, 1, 0, 3); n++;   // (never thinner than whole: the dark glass behind it has blind spots that showed through as holes)
+      if (o.old !== null && k > 0.02) { const e = k * k * (3 - 2 * k); P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 1.3; Q[1] = 1.22; Q[2] = 1.1; Q[3] = e; b.quadC(P, o.old, Q, 1, 0, 3); }
     }
-    this.stat.drawn = n;
+    st.drawn = n;
   }
 }
-/** busts that exist (a missing file would be an error line in the page's console) */
-const HAVE = new Set([]);

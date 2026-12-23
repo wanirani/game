@@ -13,19 +13,22 @@ import { SEW } from './cast2_sew.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), argv = process.argv.slice(2), only = argv.includes('--only') ? argv[argv.indexOf('--only') + 1].split(',') : null;
 const BODY = path.join(root, 'tools/v2/gen2/bodies'), OUT = path.join(root, 'assets/v2/char3d'), TEX = path.join(root, 'tools/v2/gen2/tex');
 export const SPEC = {
-  nun: { from: 'nun', clips: [{ as: 'sit_idle', cut: [1, 6.2], loop: 0.6, fps: 10 }] },
+  nun: { from: 'nun', geo: 'nun.geo', tex: 'nun.webp', clips: [{ as: 'sit_idle', cut: [1, 6.2], loop: 0.6, fps: 10 }] },
   ghost_nun: { from: 'nun', tex: 'ghost_nun.webp', sew: 'ghost_nun', clips: [] },
-  agnes: { from: 'agnes', clips: [{ as: 'pack', cut: [0.4, 8.9], fps: 14, loop: 0.5 }] },
+  agnes: { from: 'agnes', geo: 'agnes.geo', tex: 'agnes.webp', clips: [{ as: 'pack', cut: [0.4, 8.9], fps: 14, loop: 0.5 }] },
   mirror_maid: { from: 'mirror_maid', tex: 'mirror_maid.webp', clips: [] },
   elsebeth: { from: 'elsebeth_lash', clips: [] },   // (her dance, her lash, her cup: clips2.js. The three bought motions turn half way and back and swing her legs)
-  nun_young: { from: 'nun_young', clips: [{ as: 'sit_drink', cut: [0.5, 9.5], fps: 12, loop: 0.6 }] },
+  nun_young: { from: 'nun_young', geo: 'nun_young.geo', tex: 'nun_young.webp', clips: [{ as: 'sit_drink', cut: [0.5, 9.5], fps: 12, loop: 0.6 }] },
   elsebeth_old: { from: 'elsebeth_old', clips: [], tex: 'elsebeth_old.webp' },
   camilla: { from: 'camilla', tex: 'camilla.webp', clips: [] },
 };
 const load = (f) => { const G = readGLB(path.join(BODY, f + '.glb')), M = buildModel(G); return { G, M, rig: new Rig(M) }; };
 
+/** points and triangles made by cast2_habit.py (the habits of the living): they take the place of the body's own */
+function geo(f) { const b = fs.readFileSync(path.join(TEX, f)), { n, t } = JSON.parse(b.subarray(0, 64).toString()), A = b.buffer.slice(b.byteOffset, b.byteOffset + b.length); let o = 64; const take = (T, k) => { const a = new T(A, o, k); o += k * 4; return a; }; return { pos: take(Float32Array, n * 3), nrm: take(Float32Array, n * 3), uv: take(Float32Array, n * 2), joints: take(Uint32Array, n * 4), weights: take(Float32Array, n * 4), idx: take(Uint32Array, t * 3) }; }
+
 export function build(id) {
-  const S = SPEC[id], B = load(S.from), { G, M, rig } = B, P = M.prims[0], sewn = S.sew ? SEW[S.sew](P, M, rig) : null, V = sewn ?? P;
+  const S = SPEC[id], B = load(S.from), { G, M, rig } = B, P = M.prims[0], sewn = S.geo ? geo(S.geo) : S.sew ? SEW[S.sew](P, M, rig) : null, V = sewn ?? P;
   const chunks = [], views = [], accessors = []; let size = 0;
   const view = (a, o = {}) => { const pad = (4 - (size % 4)) % 4; if (pad) { chunks.push(new Uint8Array(pad)); size += pad; } views.push({ buffer: 0, byteOffset: size, byteLength: a.byteLength, ...o }); chunks.push(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)); size += a.byteLength; return views.length - 1; }, acc = (o) => accessors.push(o) - 1;
   const nv = V.pos.length / 3, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < V.pos.length; i++) { const k = i % 3; mn[k] = Math.min(mn[k], V.pos[i]); mx[k] = Math.max(mx[k], V.pos[i]); }

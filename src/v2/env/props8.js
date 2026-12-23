@@ -4,6 +4,7 @@ import { hash, sm, vnoise } from './geo.js';
 import { PROPS } from './props.js';
 import { WEAR } from './wear.js';
 import { cane, rose } from './props7.js';
+import './props10.js';   // CONVENT-B: the last rooms and the inn
 
 const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
 const shadow = (G, x, y, z, rx, rz = rx * 0.6, a = 0.5) => fx(G).shadows.push({ x, y, z, rx, rz, a });
