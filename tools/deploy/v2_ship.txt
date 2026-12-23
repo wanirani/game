@@ -181,6 +181,8 @@ assets/v2/portraits/title/still_wide.webp
 # 구운 입체 소품 묶음과 아틀라스 (2)
 assets/v2/props/props.bin
 assets/v2/props/props_atlas.webp
+assets/v2/props2/props.bin
+assets/v2/props2/props_atlas.webp
 
 # 「세공한 유리」 인터페이스 아이콘 (1)
 assets/v2/ui/gem/atlas.webp
