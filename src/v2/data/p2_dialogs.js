@@ -205,7 +205,7 @@ export const P2_DIALOGS = {
     { if: ['done:ev4_table_past'], pages: [['sister_young', '매듭이 이번엔 안 풀립니다.\n성에 가서도 안 풀릴 겁니다.']] },
     { pages: [['sister_young', '곧 저녁입니다.\n앉아서 기다리셔도 됩니다.']] },
   ],
-  'sister.table': [{ pages: [['sister', '그릇은 씻어서 엎어 두고 갑니다.\n돌아오면 바로 써야 하니까요.']] }],
+  'sister.table': [{ pages: [['sister', '그릇은 깨끗이 씻어 두고 갑니다.\n돌아오면 바로 써야 하니까요.']] }],
   'sera.court': [{ pages: [['sera', '가시는 불빛을 싫어해요!\n막힌 곳이 있으면 부르세요.']] }],
   'p2.maids_clear': [{ pages: [['kael', '(거울에 은빛 갑옷이 스쳤다.\n돌아보니 없다.)']] }],
 };

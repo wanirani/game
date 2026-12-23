@@ -36,7 +36,8 @@ const HOT = [
   ['convent_past', 'boss', 'mirror_prop', 'mirror.prop', (w) => w.st.isDone('ev4_table_past') && !w.st.state.flags.prop_stone], ['convent_now', 'boss', 'anchor_bell', 'anchor.ring', F('elsebeth_sent')], ['convent_past', 'boss', 'anchor_bell', 'anchor.ring', F('elsebeth_sent')], ['inn_now', 'room', 'inn_table', 'inn.table'],
 ];
 const TALK = [['eshville_now', 'church', 'elise.promise'], ['eshville_now', 'church', 'alberto.church'], ['eshville_past', 'street', 'hadwin1.smithy'], ['eshville_past', 'street', 'edmund.tavern'],
-  ['rosehill_past', 'gorge', 'sister.watch'], ['rosehill_past', 'wall', 'agnes.gate', F('gate_held')], ['rosehill_now', 'wall', 'sera.wall', F('sera_convent')]];
+  ['rosehill_past', 'gorge', 'sister.watch'], ['rosehill_past', 'wall', 'agnes.gate', F('gate_held')], ['rosehill_now', 'wall', 'sera.wall', F('sera_convent')],
+  ['convent_now', 'court', 'sera.court', F('sera_convent')], ['convent_past', 'court', 'agnes.court'], ['convent_past', 'court', 'sister.cart'], ['convent_past', 'cloister', 'sister.cat'], ['convent_past', 'middle', 'sister.ward'], ['convent_past', 'hall', 'sister.young'], ['convent_past', 'hall', 'sister.table']];
 const GROUPS = { st_deep: ['eshville_past', F('p2_open')], side_gate: ['graveyard_now', F('p2_open')], hill_ghosts: ['rosehill_now', open], wall_bones: ['rosehill_now', F('bridge_bell')], hill_corpses: ['rosehill_past', open], gate_corpses: ['rosehill_past', N('gate_held')], court_well: ['convent_now', open], cloister: ['convent_now', open], corridor_maids: ['convent_now', open],
   chapel_weep_1: ['convent_now', open], chapel_weep_2: ['convent_now', open], chapel_door: ['convent_now', open], door_guard: ['convent_now', open], ward_dead: ['convent_past', open], chapel_bats_n: ['convent_past', N('shutter_n')], chapel_bats_s: ['convent_past', N('shutter_s')], mirror_maid_past: ['convent_past', open] };
 const AT = { st_deep: 'street', side_gate: 'gate', hill_ghosts: 'lane', wall_bones: 'wall', hill_corpses: 'far', gate_corpses: 'wall', court_well: 'garth', cloister: 'cloister', corridor_maids: 'east', chapel_weep_1: 'chapel', chapel_weep_2: 'chapel', chapel_door: 'chapel', door_guard: 'rest', ward_dead: 'ward', chapel_bats_n: 'chapel', chapel_bats_s: 'chapel', mirror_maid_past: 'boss' };
@@ -131,11 +132,11 @@ const T_FORGE = 'bell:big_bell go:street fight:st_deep talk:edmund.tavern talk:h
 const T_ROAD = 'go:street exit:to_graveyard go:gate fight:side_gate exit:to_rosehill trigger:hill_enter fight:hill_ghosts go:gorge trigger:gorge_edge do:bridge_sign';
 const T_HANG = 'bell:hill_bell talk:sister.watch trigger:bridge_mid go:far fight:hill_corpses do:bridge_bell';
 const T_GATE = 'go:wall trigger:gate_press fight:gate_corpses talk:agnes.gate';
-const T_COURT = 'exit:to_convent exit:to_rosehill';
+const T_COURT = 'exit:to_convent talk:agnes.court talk:sister.cart exit:to_rosehill';
 const T_BONES = 'go:far bell:bridge_bell trigger:ring_near go:wall fight:wall_bones talk:sera.wall exit:to_convent';
-const T_IN = 'trigger:hedge_near light:hedge_court go:garth trigger:court_enter fight:court_well go:cloister trigger:cloister_enter fight:cloister go:west trigger:corridor_gap go:cloister bell:bell_cloister go:west go:middle trigger:grille_near do:night_grille go:ward trigger:ward_burst fight:ward_dead go:middle bell:bell_mirrors do:ward_names go:east trigger:corridor_east light:m3 fight:corridor_maids light:m4 go:chapel';
+const T_IN = 'trigger:hedge_near light:hedge_court talk:sera.court go:garth trigger:court_enter fight:court_well go:cloister trigger:cloister_enter fight:cloister go:west trigger:corridor_gap go:cloister bell:bell_cloister talk:sister.cat go:west go:middle trigger:grille_near do:night_grille go:ward trigger:ward_burst fight:ward_dead go:middle talk:sister.ward bell:bell_mirrors do:ward_names go:east trigger:corridor_east light:m3 fight:corridor_maids light:m4 go:chapel';
 const T_WIND = 'trigger:chapel_enter do:reliquary light:c3 bell:bell_chapel fight:chapel_bats_n fight:chapel_bats_s';
-const T_DEEDS = 'do:shutter_n do:shutter_s do:reliquary go:hall trigger:table_past go:rest go:boss do:mirror_prop fight:mirror_maid_past go:rest go:hall go:chapel bell:bell_chapel';
+const T_DEEDS = 'do:shutter_n do:shutter_s do:reliquary go:hall talk:sister.young trigger:table_past talk:sister.young talk:sister.table go:rest go:boss do:mirror_prop fight:mirror_maid_past go:rest go:hall go:chapel bell:bell_chapel';
 const T_CANDLES = 'do:reliquary light:c1 fight:chapel_weep_1 light:c2 light:c3 light:c4 fight:chapel_weep_2 light:c5 light:c6 light:c7';
 const T_HALL = 'go:hall trigger:stilled_enter ring:hall go:rest trigger:door_guard fight:door_guard';
 const T_BOSS = 'go:boss trigger:bride_enter boss:clamp fall light:b1 light:b2 fall light:b3 light:b4';

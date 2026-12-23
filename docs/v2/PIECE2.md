@@ -714,7 +714,7 @@ The people who stand on the hill, spoken to again (talk keys of the area; added 
 어린 수녀: 곧 저녁입니다.｜앉아서 기다리셔도 됩니다.
 
 [talk:sister.table]
-수녀: 그릇은 씻어서 엎어 두고 갑니다.｜돌아오면 바로 써야 하니까요.
+수녀: 그릇은 깨끗이 씻어 두고 갑니다.｜돌아오면 바로 써야 하니까요.
 
 [talk:sera.court]
 세라: 가시는 불빛을 싫어해요!｜막힌 곳이 있으면 부르세요.
