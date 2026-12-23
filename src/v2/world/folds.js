@@ -2,24 +2,12 @@
 // Per area and chunk: a texture with few triangles -> the look-alike material it is drawn with (src/v2/env/mats.js FOLDS, docs/v2/ENV_KIT.md 18).
 export const AREA_FOLDS = {
   "eshville_now": {
-    "out": {
-      "wood": "timber"
-    },
     "street": {
-      "wood": "timber"
-    },
-    "east": {
       "wood": "timber"
     }
   },
   "eshville_past": {
-    "out": {
-      "wood": "timber"
-    },
     "street": {
-      "wood": "timber"
-    },
-    "east": {
       "wood": "timber"
     }
   },
@@ -37,11 +25,9 @@ export const AREA_FOLDS = {
   },
   "belltower_now": {
     "low": {
-      "wood": "planks",
       "dirt": "slabs"
     },
     "high": {
-      "wood": "planks",
       "dirt": "flags",
       "flag": "flags"
     }
@@ -82,9 +68,6 @@ export const AREA_FOLDS = {
     "east": {
       "flag": "stone"
     },
-    "chapel": {
-      "flag": "stone"
-    },
     "hall": {
       "flag": "stone"
     },
@@ -113,9 +96,6 @@ export const AREA_FOLDS = {
     "ward": {
       "wood": "timber"
     },
-    "chapel": {
-      "flag": "stone"
-    },
     "hall": {
       "wood": "planks",
       "flag": "stone"
@@ -136,9 +116,5 @@ export const AREA_FOLDS = {
     }
   },
   "lab2": {},
-  "slice0": {
-    "street": {
-      "wood": "timber"
-    }
-  }
+  "slice0": {}
 };
