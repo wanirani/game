@@ -60,7 +60,7 @@ Object.assign(PROPS, {
 
   /** A great hearth against a far wall: stone jambs, an oak beam, a plaster hood that narrows up to the ceiling. { w = 170, h = 320 (the hood's top), d = 44, lit, jars } The world adds the fire anchor and the light */
   hearth(G, x, y, z, o = {}) {
-    const BR = o.old === true || (o.old == null && WEAR.age === 'now') ? 'oldbrick' : 'block', w = o.w ?? 170, H = o.h ?? 320, d = o.d ?? 44, old = night(o), lit = o.lit ?? !old, j = 24, a = x - w / 2, b = x + w / 2, oh = o.open ?? 82, S = { vary: 0.18 }, W = { tint: old ? GREY : OAK, vary: 0.16 }, PL = old ? 'lime' : 'wall97', zf = z - d;
+    const BR = o.old === true || (o.old == null && WEAR.age === 'now') ? 'oldbrick' : 'trimstone', w = o.w ?? 170, H = o.h ?? 320, d = o.d ?? 44, old = night(o), lit = o.lit ?? !old, j = 24, a = x - w / 2, b = x + w / 2, oh = o.open ?? 82, S = { vary: 0.18 }, W = { tint: old ? GREY : OAK, vary: 0.16 }, PL = old ? 'lime' : 'wall97', zf = z - d;
     for (const [p, q] of [[a, a + j], [b - j, b]]) { G.box('trimstone', p, y, zf, q, y + oh, z, { faces: 'FLR', cell: 40, ...S }); G.box('trimstone', p - 4, y, zf - 4, q + 4, y + 12, z, { faces: 'FLRT', ...S, k: 0.9 }); }
     G.quad4(BR, [a + j, y, z - 6], [b - j, y, z - 6], [b - j, y + oh, z - 6], [a + j, y + oh, z - 6], FWD, { keep: true, ua: SX, va: UP, ...(lit ? { emis: (p) => { const f = Math.max(0, 1 - Math.abs(p[0] - x) / (w * 0.6)) * (1.15 - 0.75 * (p[1] - y) / oh); return [0.9 * f, 0.4 * f, 0.16 * f]; } } : { k: 0.26 }) });
     for (const [u, n] of [[a + j, EAST], [b - j, WEST]]) G.quad4(BR, [u, y, zf], [u, y, z - 6], [u, y + oh, z - 6], [u, y + oh, zf], n, { keep: true, ua: SZ, va: UP, ...(lit ? { emis: 0.46, tint: [1, 0.52, 0.26] } : { k: 0.34 }) });

@@ -4,6 +4,8 @@
 소유자 지시(헌장 §2 마지막 줄): "3D 지만 타격감(효과, 음향 등) 최고로, 마법도 3D 로 화려하게, 최적화로 느리지 않고 경쾌하게".
 이 문서는 그 가운데 **그림 절반**(효과 엔진 + 효과 모음 + 화면·카메라 손맛)이다. 소리는 여기서 **사건 이름만** 내보내고 소리 담당이 받아 만든다.
 
+> **2026-12-23 MAGIC — §18**: chapter 2's effects (`src/v2/game/nightfx.js`): the seven candles and the rose window, the bride, moving parts, the hundred years over one thing, the outline-first red of a wind-up.
+>
 > **2026-11-19 DETAIL — §15**: the flame sheet has a pale tone (`flamebook.js TONE_PALE`, sprites `SPR.FIRE_PALE` 18 / `SPR.WISP_PALE` 19: the same frames, recoloured in the particle fragment shader) - the blue-white fire of `ossuary_now`; living flames on candle stands; the low tier lights every second wick.
 >
 > **2026-11-18 FIRE-2 — §13**: the particle atlas is 1024 x 1024 (the old 16 cells + a flame flipbook painted in code), `SPR.FIRE` / `SPR.WISP` flipbook quads, `amb` specs (not counted by the fill governor), the layered anchor fire and living candles of the game. §0 "입자 16칸" and §2 "512²" are the old sheet, still there as the atlas's top-left quarter.
@@ -683,3 +685,20 @@ A particle with `floor: 2` (bones, plates, chips, shards, embers: 23 specs) mirr
 - `fire2verify --mode presets` (picture hashes) did not finish in 285 s, on this tree or on APK 15's: no result.
 - The soldier's third hit is still covered 29 %, his finisher 27 % (aim about 20): the rest is the whip's own ring and flash (`whip/fxlink.js`, `crack`), which want the same 96 px behind the body.
 - The cost of the multisampled ring copy on a real phone is not known (switch: `v2ringaa=0`). (PERF 2026-12-23: the copy itself is gone where the screen's buffer can be resolved, 17.1; the cost of that resolve on a phone is not known either.)
+
+## 18. PIECE 2: two colours and the release that is not a knell (MAGIC, 2026-12-23)
+Files: `src/v2/game/nightfx.js` (new: the bride, the maid, the nun, the stands' lamps, moving parts, what the whip meets, the hundred years) · `lights.js` (candles, mirrors, thorns) · `rosewindow.js` (the chapel's window and its picture on the floor) · `mirrors.js` · `stilled.js` · `bossmarks.js` · `parts.js` · `anchors.js`. Pictures: `node tools/v2/magic2_look.mjs --set moments.json` (moments as JSON: hero place, a line of code, the ticks to draw).
+
+- **Colours**, beside the language of §16: **rose crimson** for Elsebeth and a **dull standing red** for the count's hold; neither is the danger colour of §7 rule 4 (bright rim, dark ground). Amber = the lantern's light and what it opens; violet = the drain, and it is truly violet also in amber light.
+- **The release of a stopped figure is not the family of the knell**: a breath, a cup, two steps; no ring of gold or silver, no toll, nothing rises.
+- **Danger under light** (`bossmarks.js`): every mark lies on a dark disc of its own, the rim above it is bright; four quads a mark.
+- **The red of a wind-up** (`index.js warnRim`): the outline first (.4), growing with the cube of the time; the body floods in the last third only. In both chapters.
+- **The seven candles** (`lights.js`, `rosewindow.js`): spark, wick, a warm ring over the floor, the room a seventh lighter, one note higher. The seventh: chord, then the window wakes (0.6 to 2 s), its picture lies over floor and bodies and stays.
+- **The bride** (`nightfx.js`): a rope of 14 points from her hand, on him in the very tick that hurts (it leaves her hand 0.09 s before the blow counts); slippers' prints before the waltz; petals and thorns at every burst; two ripples where she goes into the glass and comes out; four amber beams on the floor that meet at her feet, with the shadow she throws in them (each lit glass bends it more: her age is seen there first).
+- **What moves** (`NightFx.part`, called by `parts.js`): dust and a small shake for doors and slabs, petals, canes and embers for a hedge, glints for glass, crumbs for the supper table. A hedge gives way cane by cane: `parts.js` lets its clock stop and go.
+- **The hundred years over one left thing** (`NightFx.left(shot, secs)`, called by the story's `camera` step in `storyhost.js`; or `years(x, y, z, secs)` by hand): six suns and moons pass over it in 3 s, two a second (slower than any flicker limit), dust falls, petals come after a third. The shots `bell_post`, `years` and `flame_waited` call it by themselves, in chapter 2 only.
+- **What the whip meets**: SOUND_FEEL.md 21. The tempered whip (`sim.temper > 1`) carries an ember line instead of a gold one.
+- **The bells' cold light** in the five areas is drawn at 0.55 of its value: it stays under Sera's lamp.
+- No object is made in a frame; things that stand in the area (stands, beams, cloths, glasses) are listed once in `enter()`.
+
+Corrections against the sheet (PIECE2.md 10.6): the glass turning to plain silver and the maid's third blow as a ring of its own are not built; the cloth tears but does not swing (it is baked into the area); the rust on the bell is the area's next state, not a change under the light.

@@ -34,3 +34,30 @@ assets/v2/portraits/camilla.webp   # CAST
 assets/v2/portraits/sera__brave.webp   # CAST
 assets/v2/portraits/nun.webp   # CAST
 assets/v2/portraits/nun_young.webp   # CAST
+assets/v2/audio/bed/broom_1.m4a   # MAGIC
+assets/v2/audio/bed/broom_2.m4a   # MAGIC
+assets/v2/audio/bed/glass_tick_1.m4a   # MAGIC
+assets/v2/audio/bed/glass_tick_2.m4a   # MAGIC
+assets/v2/audio/bed/held.m4a   # MAGIC
+assets/v2/audio/bed/index.json   # MAGIC (changed: names the new files)
+assets/v2/audio/bed/petals_1.m4a   # MAGIC
+assets/v2/audio/bed/petals_2.m4a   # MAGIC
+assets/v2/audio/bed/psalm.m4a   # MAGIC
+assets/v2/audio/bed/spoon_1.m4a   # MAGIC
+assets/v2/audio/bed/spoon_2.m4a   # MAGIC
+assets/v2/audio/candle_catch_1.m4a   # MAGIC
+assets/v2/audio/candle_catch_2.m4a   # MAGIC
+assets/v2/audio/candle_catch_3.m4a   # MAGIC
+assets/v2/audio/candle_note_1.m4a   # MAGIC
+assets/v2/audio/glass_lid_1.m4a   # MAGIC
+assets/v2/audio/glass_ring_1.m4a   # MAGIC
+assets/v2/audio/glass_ring_2.m4a   # MAGIC
+assets/v2/audio/gust_1.m4a   # MAGIC
+assets/v2/audio/gust_2.m4a   # MAGIC
+assets/v2/audio/index.json   # MAGIC (changed: names the new files)
+assets/v2/audio/rose_chord_1.m4a   # MAGIC
+assets/v2/audio/thorn_1.m4a   # MAGIC
+assets/v2/audio/thorn_2.m4a   # MAGIC
+assets/v2/audio/thorn_3.m4a   # MAGIC
+assets/v2/audio/veil_breath_1.m4a   # MAGIC
+assets/v2/audio/veil_breath_2.m4a   # MAGIC

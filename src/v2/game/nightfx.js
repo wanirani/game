@@ -37,14 +37,15 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => 1 - (1 - t
 
 export class NightFx {
   constructor(sc) {
-    this.sc = sc; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
+    this.sc = sc; const n = NIGHT.n; this.p = new Float32Array((n + 1) * 3); this.fresh = false; this.on = false; this.b = null; this.atk = null; this.ph = null; this.T = new Float64Array(12); this.beams = []; this.stands = []; this.row = null; this.k4 = new Float32Array(8); this.acc = new Float32Array(6); this.seen = new Map(); this.who = []; this.meets = []; this.mv = null; this.mute = 0; this.tem = null; this.Y = { x: 0, y: 0, z: 0, T: 3, t: 0, a: 0, w: -1, u: 0, k: 0, sun: true, row: null }; this.lx = 0; this.lz = 0;
     // T: [0] whip shown 0..1  [1] crack streak  [2] time of the phase  [3] thorns round him  [4] tie  [5] old shadow 0..1  [6..8] where the beams end x y z  [9] beams' flare  [10] stand clock  [11] knock clock
   }
   _s(n, p, v = 1, k = 1) { try { if (feel.has(n)) feel.play(n, p, v, k); } catch { /* no audio */ } }
+  _see(e) { const o = { e, a: null, p: null, t: 0, dead: false }; this.seen.set(e, o); this.who.push(o); }
   /** the Sim of an area is made */
   enter() {
-    const sc = this.sc, S = sc.sim, W = sc.W; this.release(); if (!S) return; const E0 = S.enemies ?? []; this.seen.clear();
-    for (const e of E0) if (e.kind === 'elsebeth') this.b = e; else if (e.kind === 'mirror_maid' || e.kind === 'ghost_nun') this.seen.set(e, { a: null, p: null, t: 0, dead: false });
+    const sc = this.sc, S = sc.sim, W = sc.W; this.release(); if (!S) return; const E0 = S.enemies ?? []; this.seen.clear(); this.who.length = 0;
+    for (const e of E0) if (e.kind === 'elsebeth') this.b = e; else if (e.kind === 'mirror_maid' || e.kind === 'ghost_nun') this._see(e);
     for (const q of S.stands ?? []) { const row = { x: q.x + 20, y: 100, z: q.z - 30, r: 300, c: NIGHT.body, i: 0 }, y = S.w?.ground?.(q.x, q.z); W.lights?.push(row); this.stands.push({ x: q.x, y: Number.isFinite(y) ? y : 0, z: q.z, r: q.r ?? 120, row, k: 0 }); }
     if (this.b || (S.lits ?? []).some((q) => q.group === 'bride')) {
       const D = S.lits ?? []; for (let i = 0; i < D.length && this.beams.length < 8; i++) if (D[i].group === 'bride') this.beams.push(i);
@@ -91,7 +92,7 @@ export class NightFx {
   tick(dt) {
     if (!this.on || dt <= 0) return; this._met(dt); if (this.Y.t > 0) this._years(dt); const sc = this.sc, S = sc.sim, fx = sc.fx, F = fx ? fx.particles : null, h = S.hero, T = this.T, A = this.acc;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j], dx = h.x - o.x, dz = h.z - o.z, d = Math.sqrt(dx * dx + dz * dz), to = clamp(1 - (d - o.r) / 220, 0.16, 1); o.k += (to - o.k) * Math.min(1, dt * 3); o.row.i = 0.9 * o.k; }
-    { const L = S.enemies; for (let i = 0; i < L.length; i++) { const e = L[i]; if ((e.kind === 'mirror_maid' || e.kind === 'ghost_nun') && !this.seen.has(e)) this.seen.set(e, { a: null, p: null, t: 0, dead: false }); } }   // (one that came later: made once)
+    { const L = S.enemies; for (let i = 0; i < L.length; i++) { const e = L[i]; if ((e.kind === 'mirror_maid' || e.kind === 'ghost_nun') && !this.seen.has(e)) this._see(e); } }   // (one that came later: made once)
     if (this.seen.size > 0) this._people(dt, S, F, fx);
     if (this.beams.length > 0) {
       const L = S.lits, e = this.b, there = e !== null && !e.dead && e.active && !e.hid; let lit = 0; for (let j = 0; j < this.beams.length; j++) { const on = L[this.beams[j]].lit; if (on) lit++; this.k4[j] += ((on ? 1 : 0) - this.k4[j]) * Math.min(1, dt * (on ? 4 : 6)); }
@@ -141,7 +142,8 @@ export class NightFx {
   }
   /** the maid and the nun: what begins this tick */
   _people(dt, S, F, fx) {
-    for (const [e, o] of this.seen) {
+    const Q = this.who; for (let i = 0; i < Q.length; i++) {   // (a list, not the Map: walking a Map makes objects)
+      const o = Q[i], e = o.e;
       const a = e.atk, ph = a ? e.phase : null, y = e._gy ?? e.y, top = y + (e.hover ?? 0) + (e.h ?? 110); if ((e.dead || e.state === 'dead')) { if (!o.dead) { o.dead = true; if (e.kind === 'mirror_maid' && F) { F.emit(SHARDS, e.x, y + 70, e.z, 0, 1, 0, 1, y); fx.quads.billboard(K.GLOW, e.x, y + 80, e.z - 6, 34, 0.12, SHEEN, 0.6, 1.5, 0.01); fx.quads.billboard(K.RING, e.x, y + 76, e.z - 8, 70, 0.4, RIPPLE, 0.2, 1.2, 0.01); } } continue; } o.dead = false;
       if (a !== o.a || ph !== o.p) {
         o.a = a; o.p = ph; if (a && ph === 'windup') { if (e.kind === 'mirror_maid') { this._s('maid.flash', e); if (F) fx.quads.billboard(K.GLOW, e.x + e.dirX * 9, top - 12, e.z + e.dirZ * 9 - 10, 15, 0.16, SHEEN, 0.4, 1.5, 0.01); } else if (a.snuff) this._s('veil.breath', S.lits[e.gl] ?? e); }

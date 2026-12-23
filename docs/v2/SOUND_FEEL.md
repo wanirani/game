@@ -6,6 +6,8 @@
 > 이 문서의 숫자 가운데 소리 크기·길이는 헤드리스 Chromium 의 **오프라인 렌더**(게임 엔진을 그대로 돌림)로 잰 것이다. 오프라인 렌더는 속도를 재지 않는다 — 기기 성능과 무관하다.
 > 기기에 그대로 옮겨지는 숫자는 **층 수·노드 수·파일 바이트·풀린 메모리**다 (§9). 실제 스피커에서 어떻게 들리는지는 사람이 들어 봐야 한다 (§10).
 
+> **2026-12-23 MAGIC — §21**: chapter 2's beds, music, new sounds by formula, three materials (`glass`, `gown`, `husk`), three grounds, and what the whip meets.
+
 ## 0. 한눈에
 
 - **표 하나가 기준이다.** `src/v2/feel/table.js` 에 타격(무기 6 × 재질 7 × 세기 4 + 치명타·처치·막힘·받아치기·마무리 일격)마다 소리 층과 시각, 진동 무늬, 추천 경직·흔들림·밀림·줌·느린 화면·음악 낮춤이 들어 있다. 소리 코드는 이 표를 읽는다. **효과 코드(`src/v2/fx`)는 아직 이 표를 읽지 않는다** — 효과 프리셋이 자기 멈춤·흔들림 값을 따로 갖고 있고(값은 가깝지만 같지 않다), 효과가 내보내는 소리 사건 이름도 이 표의 이름과 달랐다. 검수에서 둘을 잇는 다리 `src/v2/feel/fxbridge.js` 를 넣었다(§12).
@@ -504,3 +506,22 @@ enemies) and asks nothing of it; the crossing has no hook. Its work is done eigh
   turns `step.walk|run|sprint`, `move.land`, `move.land_heavy` and `move.dash` into the event of that ground; without a ground reader everything is stone, as before.
 - **The others' steps**: bus `f3_foe` (three places of its own). Enemies by their gait (a foot at 0 and at 0.5), people the story walks by distance. `step.iron` · `step.bones` · `step.drag` · `step.sera` · `step.other`.
 - **Heard before seen**: an enemy not yet awake, 240 to 820 px away, sounds once from its side (bones, a wing, a sob, iron).
+
+## 21. PIECE 2: beds, sounds, what the whip meets (MAGIC, 2026-12-23) — `node tools/v2/sound_bed_check.mjs --piece 2 --areas convent_now,...` · `node tools/v2/fx_sound_link.mjs`
+- **Beds** (`ambience.js` `BEDS`, `MUSIC_OF`): rosehill_now / past, convent_now / past, inn_now. Loops of their own: `held` (the stopped hall: one long tone, nothing else moves), `psalm` (1697); singles: broom, spoon, glass ticks, petals. In the hall of the stopped supper bed and steps sink and the fire makes no sound; when the last one is free the supper is heard for 2 s, then the house of tonight. At the gorge the wind takes the tune. The inn: music at .36 under the talk.
+- **New sounds by formula** (`tools/v2/audio/piece2_sounds.py`, `build_bed_audio.py`): candle_catch, candle_note (one note, lifted by the code up the scale), rose_chord, glass_ring, glass_lid, thorn, gust, veil_breath. New rows stand in `P2X` at the end of `table.js`. New materials: `glass` (the maid), `gown` and `husk` (Elsebeth young and old).
+- **Ground**: petal, shard and clay have steps of their own; `ground()` below 0 = no foot is heard there.
+
+| thing | contact | row |
+|---|---|---|
+| thorns | a wet crack, petals, a red-brown spark; the hedge closes again | `thorn.hit` |
+| mirror maid | porcelain: each blow chips silver; death = twelve shards | material `glass` |
+| hand mirrors, the tall cracked one | break | breakables |
+| `m1`–`m4`, `b1`–`b4` | a dull ring, no crack | `mirror.dull` |
+| linen, long curtains | tear | `cloth.tear` |
+| stopped figure | **no sound at all**, the streak is lost inside it, a little dust falls | none |
+| Elsebeth | heavy cloth and petals; old: dry cloth and plaster dust | `gown`, `husk` |
+| the tempered whip | a lower iron ring under its crack | `whip.temper` |
+
+The rules know nothing of glasses on the wall and of cloth: `NightFx._met` asks once in a swing, in its first striking tick, with the rules' own shape test.
+- The stopped release: a breath, the clink of a cup, two steps — **no toll** (`still.free`). The anchor in 1697: `anchor.warm` (the toll at pitch 0.84); tonight `anchor.answer`. The story still plays `bell.toll` at both places until its two rows name them (`p2_events.js`, ev4_anchor_past and ev4_anchor_home).
