@@ -1145,7 +1145,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "mirror_light": {"action": "skill1", "until": "play.light:mirror", "label": "거울 비추기", "tip": "거울 가까이에서 「솜씨」 — 등불을 비춘다"},
     "candle_light": {"action": "skill1", "until": "play.light:candle", "label": "초 켜기", "tip": "초 가까이에서 「솜씨」 — 초를 켠다"},
     "sera_light": {"action": "skill1", "until": "play.light:candle", "label": "세라의 등불", "tip": "「솜씨」 — 세라가 발밑에 등불을 켠다"},
-    "sera_staff": {"action": "attack", "until": null, "label": "세라의 지팡이", "tip": "「공격」 — 지팡이로 세 번 친다"},
+    "sera_staff": {"action": "attack", "until": null, "label": "세라의 지팡이", "tip": "「공격」 — 촛불을 끄러 오는 유령을 친다"},
     "stilled": {"action": "ult", "until": "play.stilled", "label": "멈춘 자리", "tip": "멈춘 자리에서 「종」을 짧게 — 다시 흐른다"},
     "inn_night": {"action": null, "until": null, "label": "여관의 밤", "tip": "여관의 밤 — 이야기를 들으면 등불이 자란다"}
   },
