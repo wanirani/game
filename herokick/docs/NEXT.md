@@ -481,3 +481,11 @@ G-M6 · G-M7 · F12 와 `possession` 은 씨앗 하나만 보면 값이 크게 �
 
 - `src/sim/**` 이나 `career_balance.js` · `missions.js` · `attrs.js` · `gen.js` · `match.js` · `rating.js` 를 바꾸면 `measured.json` 이 낡아 `econ_sim` · `career_bot` · `real_sim --gate` 가 떨어진다. '골 장면' 묶음을 합친 뒤에 HOOKUP 의 '다시 재기' 를 한 번 돌린다.
 - 타이틀 여유를 되찾는 가장 싼 길: `src/data/index.js` 11째 줄이 `validate.js`(36.9 KB)를 타이틀까지 끌고 온다. 쓰는 곳은 `tools/check.mjs` 와 `tools/simtest.mjs` 뿐이다.
+
+
+## 시험판 5 만들기 시작 (2026-12-23 19:05)
+
+- 실행 `wf_16a2993a-2f0`, 대본 `.work/trial5.js`: 골 장면 합치기 → 도전 모드 다시 재기와 영웅 30명 넣기(나란히) → 처음부터 해 보는 검토 → 고치기 → 소유자 페이지 업데이트.
+- 골 장면만 먼저 시험판 4 에 넣는 일은 `wf_88ebe6c3-9e2` 의 마지막 단계가 한다. feelprobe R6(멈칫 동안 공 8px)은 멈칫의 끝에서 재는 것으로 바꾸는 데 동의했다. 골 순간에 카메라가 튀지 않게 한 것이 소유자의 요청이기 때문이다.
+- 영웅 30명 3D 끝: 558 크레딧, 3단계 합계 778.5(상한 1,500).
+- 시험판 5 뒤의 순서: 소리 · 이펙트 · 소환물 넣기(`.work/stage2b_intake.md`) → 첫 고급 다듬기 → 도전 모드 CA2 부터.
