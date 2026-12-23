@@ -322,7 +322,8 @@ export function createCanvasHud(game, opts = {}) {
   const LESSON_MAX = 18, lessonP = mkPiece(), LS = { on: false, hold: false, n: 0, t: 0, out: 0, min: 3, id: '', text: '', label: '', action: null, done: false, next: null, x: 0, y: 0, w: 0, h: 0 };
   function lesson(text, o = {}) {
     if (LS.on && !LS.out && LS.t < LS.min && LS.id !== o.id) { LS.next = { text, o, done: false }; return; }   // the one before it is read first
-    LS.on = true; LS.n++; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.text = String(text); LS.label = o.label ?? ''; LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07;
+    LS.on = true; LS.n++; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.label = o.label ?? ''; LS.text = String(text); { const q = `「${LS.label}」 — `; if (LS.label && LS.text.startsWith(q)) LS.text = LS.text.slice(q.length); }   // (the name stands above the line already)
+    LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07;
   }
   function lessonDone(id) { if (LS.next) { if (LS.next.o.id === id) LS.next.done = true; } else if (LS.on && LS.id === id) LS.done = true; }
   function lessonTick(dt) {
@@ -338,7 +339,11 @@ export function createCanvasHud(game, opts = {}) {
     let tw = LS.label ? measure(LS.label, ls, 800, FONTS.title) + px(30) : 0; for (const q of lines) tw = Math.max(tw, measure(q, ts, 600));
     const lh = ts * 1.42, top = LS.label ? ls * 1.5 : 0, w = tx + tw + px(16), h = Math.max(ih + px(14), px(8) + top + lines.length * lh + px(8)), c = ctxOf(lessonP, w + 6, h + 8), iy = 3 + h / 2, ix = 3 + px(11) + ih / 2;
     glassPanel(c, 3, 3, w, h, { cut: px(9), dense: 0.86, accent: 'gold' });
-    if (mode === 'touch' || !LS.action) sprite(c, LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : 'bell', ix, iy, ih, ih);
+    if (LS.id === 'move') {   // the stick as it lies on the screen: a ring, its knob pushed to the right, four points
+      const r = ih * 0.36; c.lineWidth = px(1.6); c.strokeStyle = 'rgba(214,224,255,0.85)'; c.beginPath(); c.arc(ix, iy, r, 0, TAU); c.stroke(); c.fillStyle = 'rgba(214,224,255,0.9)';
+      for (let i = 0; i < 4; i++) { const u = Math.cos(i * TAU / 4), v = Math.sin(i * TAU / 4), q = r + px(5.4), e = px(3); c.beginPath(); c.moveTo(ix + u * q, iy + v * q); c.lineTo(ix + u * (q - e) - v * e, iy + v * (q - e) + u * e); c.lineTo(ix + u * (q - e) + v * e, iy + v * (q - e) - u * e); c.closePath(); c.fill(); }
+      const g = c.createRadialGradient(ix + r * 0.3, iy - r * 0.2, 0, ix + r * 0.42, iy, r * 0.62); g.addColorStop(0, '#ff9aa8'); g.addColorStop(1, '#a01c34'); c.fillStyle = g; c.beginPath(); c.arc(ix + r * 0.42, iy, r * 0.56, 0, TAU); c.fill(); c.lineWidth = px(1); c.strokeStyle = 'rgba(255,228,232,0.8)'; c.stroke();
+    } else if (mode === 'touch' || !LS.action) sprite(c, LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : 'bell', ix, iy, ih, ih);
     else {
       const name = keyName(LS.action, mode), ks = Math.max(10, ts), kw = Math.max(px(26), measure(name, ks, 800) + 10);
       chamfer(c, ix - kw / 2, iy - px(13), kw, px(26), px(5)); c.fillStyle = 'rgba(236,241,255,0.92)'; c.fill(); c.font = `800 ${ks}px ${FONTS.body}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#0b0d1c'; c.fillText(name, ix, iy + 0.5);
@@ -423,7 +428,7 @@ export function createCanvasHud(game, opts = {}) {
     // behind a long pause; when the panel closes the banner comes back over a third of a second and goes on for the rest of its time
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
-    if (LS.on && !LS.hold && !T.veil) lessonTick(dt);
+    if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);
     for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
     for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
   }
@@ -595,16 +600,17 @@ export function createCanvasHud(game, opts = {}) {
     }
     // 5) bottom centre: button prompts
     bakePrompts(s, mode);
-    if (promptRow.n > 0 && promptRow.c && !T.veil) {
+    const taught = LS.on && !LS.hold && LS.out === 0 && promptRow.n === 1 && LS.action !== null && LS.action !== 'confirm' && promptSig[0] === LS.action;   // the lesson shows the same button already
+    if (promptRow.n > 0 && promptRow.c && !T.veil && !taught) {
       // a row wider than the free middle (between the stick and the buttons on touch) is drawn smaller, never under them
       const room = mode === 'touch' ? vw * 0.46 : vw - sf.l - sf.r - px(24), pk = promptRow.w > room ? room / promptRow.w : 1;
       const bx = vw / 2 - promptRow.w * pk / 2, by = vh - sf.b - promptRow.h * pk - px(mode === 'touch' ? 8 : 14);
       ctx.drawImage(promptRow.c, bx, by, promptRow.w * pk, promptRow.h * pk);
       if (PR) for (let i = 0, k = 0; i < PR.length && k < 8; i++) if (PR[i].x == null) { tapAdd(PR[i], bx + rowX[k] * pk, by + 4 * pk, rowW[k] * pk, px(28) * pk); k++; }
     }
-    if (LS.on && !LS.hold && !T.veil) {   // the lesson stands above the prompts
+    if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) {   // the lesson stands above the prompts
       const room = mode === 'touch' ? vw * 0.46 : Math.min(vw * 0.6, px(620)), lp = bakeLesson(room, mode), k = Math.min(1, room / lp.w), a = LS.out ? clamp(1 - LS.out / 0.45, 0, 1) : clamp(LS.t / 0.25, 0, 1);
-      const low = promptRow.n > 0 ? promptRow.h * Math.min(1, room / Math.max(1, promptRow.w)) + px(mode === 'touch' ? 10 : 16) : px(mode === 'touch' ? 10 : 16);
+      const low = promptRow.n > 0 && !taught ? promptRow.h * Math.min(1, room / Math.max(1, promptRow.w)) + px(mode === 'touch' ? 10 : 16) : px(mode === 'touch' ? 10 : 16);
       LS.w = lp.w * k; LS.h = lp.h * k; LS.x = vw / 2 - LS.w / 2; LS.y = vh - sf.b - low - LS.h + (LS.out ? 0 : (1 - a) * px(12));
       ctx.globalAlpha = a; ctx.drawImage(lp.c, LS.x, LS.y, LS.w, LS.h); ctx.globalAlpha = 1; keepOff(LS.x, LS.y, LS.w, LS.h);
     }
