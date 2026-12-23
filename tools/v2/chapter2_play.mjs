@@ -164,6 +164,8 @@ function installCa() {
       if (++A.dlgT >= 12) { A.dlgT = 0; const q = sc.hud.metrics?.().screen?.close; if (q) { const c = toClient(q.x + q.w / 2, q.y + q.h / 2); fire('pointerdown', 34, c[0], c[1]); fire('pointerup', 34, c[0], c[1]); A.taps++; A.screens = (A.screens ?? 0) + 1; } }
     }
     else if (bot && v.ready && !sc._go && !sc.xing && B.ts) { B.touchStep(); A.assist(); }
+    // THE HAND CLOCK (ROAD, round 3): what this tick was - t a talk or a cut, x a crossing or a load, f a fight (an enemy awake within 700 px), w walking and looking
+    { const C = (A.clk ??= { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }), h = sc.sim?.hero; let k = 'w'; if (!v.ready || sc._go || sc.xing) k = 'x'; else if (m || H.st.busy) k = 't'; else { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && e.state !== 'dead' && Math.abs(e.x - h.x) < 700 && Math.abs(e.z - h.z) < 700) { k = 'f'; break; } } } C[k]++; if (k === 'w' && h) { if (C.lx !== null) { const d = Math.hypot(h.x - C.lx, h.z - C.lz); if (d < 60) C.px += d; } C.lx = h.x; C.lz = h.z; } }
     g.tick(1 / 60); A.ticks++; A.after();
   };
   A.u = {
@@ -396,7 +398,7 @@ const fmtSeen = (e) => (e[0] === 'line' ? `${e[1]}: ${String(e[2]).replace(/\n/g
 const SEEN = [];
 if (resume && fs.existsSync(`${OUT}/seen.txt`)) { for (const l of fs.readFileSync(`${OUT}/seen.txt`, 'utf8').split('\n')) if (l) SEEN.push(l); SEEN.push(`══ resumed from ${resume.file.split('/').pop()}`); }
 async function collect(beat, result, still) {
-  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save() }; }, seenAt);
+  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save(), clk: (() => { const C = A.clk ?? null; A.clk = { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }; return C; })() }; }, seenAt);
   c.ticks += T_BASE; c.deaths += D_BASE; for (const o of c.completed) { o.t0 += T_BASE; o.t1 += T_BASE; }
   const base = seenAt; seenAt += c.seen.length; SEEN.push(`── ${beat.id} — ${beat.label}`); for (const e of c.seen) SEEN.push('   ' + fmtSeen(e));
   const newErr = errs.splice(0); for (const e of newErr) ST.errors.push(e); for (const l of c.lost) ST.lost.push({ beat: beat.id, ...l });
@@ -408,7 +410,7 @@ async function collect(beat, result, still) {
   ST.num.ticks = c.ticks; ST.num.deaths = c.deaths; ST.num.storySaves = c.status.saves; ST.lastT = lastEvT;
   // saves: one file per story event that completed in this beat (the game's own save object, composed now) + the beat to continue after
   if (c.save && !c.save.err && c.status.ready && !c.status.busy) for (const id of evs.length ? evs : []) { const f = `${SAVES}/${String(++saveN).padStart(3, '0')}_${id}.json`; fs.writeFileSync(f, JSON.stringify({ event: id, beat: beat.n, beatId: beat.id, ticks: c.ticks, at: new Date().toISOString(), save: c.save })); ST.num.saves++; }
-  ST.beats.push({ n: beat.n, id: beat.id, label: beat.label, ok: !!result?.ok, why: result?.ok ? '' : String(result?.why ?? '?').slice(0, 700), help: helpTxt, events: evs, raised: c.raised.filter((q) => q.hits.length || /^(exit|interact|talk|trigger|boss|hero|bell)/.test(q.key)).map((q) => q.key + (q.hits.length ? '>' + q.hits.join('+') : '') + (q.again ? ' (again)' : '')).slice(0, 40), ticks: c.ticks, at: [c.status.area, c.status.x, c.status.z, c.status.y], hp: c.status.hp, deaths: c.deaths, still, errors: newErr.map((e) => e.text), obj: c.status.obj, flags: c.status.flags.join(' '), items: Object.keys(c.status.items).filter((k) => c.status.items[k] > 0).join(' ') });
+  ST.beats.push({ n: beat.n, id: beat.id, label: beat.label, ok: !!result?.ok, clk: c.clk ? { t: c.clk.t, x: c.clk.x, f: c.clk.f, w: c.clk.w, px: Math.round(c.clk.px), lines: c.seen.filter((q) => q[0] === 'line').length } : null, why: result?.ok ? '' : String(result?.why ?? '?').slice(0, 700), help: helpTxt, events: evs, raised: c.raised.filter((q) => q.hits.length || /^(exit|interact|talk|trigger|boss|hero|bell)/.test(q.key)).map((q) => q.key + (q.hits.length ? '>' + q.hits.join('+') : '') + (q.again ? ' (again)' : '')).slice(0, 40), ticks: c.ticks, at: [c.status.area, c.status.x, c.status.z, c.status.y], hp: c.status.hp, deaths: c.deaths, still, errors: newErr.map((e) => e.text), obj: c.status.obj, flags: c.status.flags.join(' '), items: Object.keys(c.status.items).filter((k) => c.status.items[k] > 0).join(' ') });
   saveState(); writeTable(); fs.writeFileSync(`${OUT}/seen.txt`, SEEN.join('\n') + '\n');
   return { c, evs };
 }

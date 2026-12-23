@@ -114,7 +114,7 @@ export class People {
       }
       let want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.pose === 'pack' && !packs && p.clip === 'pack' ? 'idle' : p.clip;
       if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
-      if (a3.anim.cur?.name !== want) a3.anim.play(want, { fade: p.act !== null ? 0.4 : 0.25 });
+      if (a3.anim.cur?.name !== want) { const cut = p.pose === 'pack' && !packs && !p.vis; a3.anim.play(want, { fade: cut ? 0 : p.act !== null ? 0.4 : 0.25 }); if (cut) a3.anim.update(0.001); }   // (moved while nobody saw her: she is not seen straightening up)
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;
       if (p.vis && (dist < 700 || (tickN + i) % 3 === 0)) { a3.anim.update(p.acc * p.tempo); p.acc = 0; } else if (!p.vis) p.acc = 0;

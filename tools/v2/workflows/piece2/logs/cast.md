@@ -16,34 +16,35 @@
 10:19 CAST proof: castenemy_check OK, body3d_check 100 rows ALL AIMS MET, seedrun 180/180, table 7 of 7 a third or taller / 0 covered. Agnes's seat no longer names a flag: her row says withActor 'edmund' (people.js, new) so chapter 1's flag lists stay letter for letter. story_check red until two one-line edits outside my files (tested in a scratch tree: both pieces 0 errors): story_check.mjs line 96, p2_tables.js anchor_rung. world_validate: 10 errors all 'unknown material: block' in convent_past = CONVENT-B at work.
 10:24 CAST documents (CAST_R1_PEOPLE 11 + 11-1, CAST_R1_ENEMIES 11, ANIM_LIBRARY 12) and owner sheet /tmp/claude-0/v3d/p2/cast/owner_people.png renewed (9 cards; Camilla's game picture was set up by the tool, she has no place in the world yet).
 10:25 CAST left_ch1 (people in strong light): LOOKED, LEFT: round 2 measured two caps, neither helped; cause is cream cloth and the bright floor, a repaint would change chapter 1's pictures.
+10:53 CAST: Agnes at CONVENT-B's chest (pose pack): stood bent double while she spoke and in the hall; people.js: packs only at her own place, stands up to speak, changes unseen when the story moves her. court 0.50, table of chapter 1 unchanged.
 
 ## REPORT
-LANE CAST, round 3. 09:33 to 10:50 UTC (box: 11:33).
+LANE CAST, round 3. 09:33 to 10:54 UTC (box: 11:33).
 
 DONE
 0 Habits to the ankle, veil, folded hands (cast2_habit.py, gown.js). 0b Lantern in the hand (pose `lantern`, also while speaking). 0c Mirror maid visible in the dark chapel.
-1 nun_old, own tints and stances. 2 Agnes sits at Edmund's table whenever Edmund is there, gone once chapter 2 opens. 3 Camilla's feet under her. 5 Eight portraits. 6 The watch sister lifts her lantern. 7 TALK rows and gestures (Agnes straightens things, the youngest holds the knot, Elsebeth touches her cheek every 9.6 s). `when: '!flag'`; new actor key `withActor: id`.
+1 nun_old, own tints and stances. 2 Agnes sits at Edmund's table whenever Edmund is there, gone once chapter 2 opens. 3 Camilla's feet under her. 5 Eight portraits. 6 The watch sister lifts her lantern. 7 TALK rows and gestures (Agnes straightens things, the youngest holds the knot, Elsebeth touches her cheek every 9.6 s). `when: '!flag'`; new actor key `withActor: id`. Agnes packs at the chest CONVENT-B gave her (10:47); she straightens up to speak and packs nowhere else.
 8 Memory. Documents, ship_add.txt, owner sheet /tmp/claude-0/v3d/p2/cast/owner_people.png.
 NOT
 Fingers: the skeleton has none, hands stay fists. Sera's staff: left to SERA-KIT. Chapter 1 people in strong light: LOOKED, LEFT (cream cloth and a bright floor; a repaint would change chapter 1).
 
 NUMBERS
 - castenemy_check OK; body3d_check all aims met (100 rows); seedrun 180 of 180 equal; world_validate ALL OK at 10:28.
-- Chapter 1 table: 7 of 7 speakers a third or taller, 0 covered.
-- Chapter 2 talks: watch, gate, court, ward, young 0.41 to 0.49 of the picture, 0 covered (phone without gate). `case` was not reached by my tool.
+- Chapter 1 table (fold, last run 10:52): 6 of 6 speakers a third or taller, 0 covered.
+- Chapter 2 talks: watch, gate, court, ward, young 0.41 to 0.50 of the picture, 0 covered (phone: gate not run, court measured before her last change). `case` was not reached by my tool.
 - Texture memory after 20 s: convent_now 104.2 MB (limit 110), convent_past 98.1, rosehill_past 82.4, eshville_past 91.8. Not measured with nun_young or Camilla added tonight.
 - Garbage: in Node a robed woman costs the same as Marta (32 B standing, 48 B walking a step). My own game_check alloc ran into my time limit: no result. MAGIC's run at 10:36 on the shared tree was OK, but it covers only chapter 1's yard.
 - Triangles / KB: nun 8,008 / 302, nun_old 8,008 / 288, nun_young 7,826 / 303, agnes 12,470 / 443.
 
 story_check IS RED IN BOTH PIECES until the patch below is applied (1 error each: Agnes's silent row, first added by me; anchor_rung).
 
-EXACT EDITS: tools/v2/workflows/piece2/logs/cast_edits.patch (`patch -p1`, dry run clean 10:48). Tested in a scratch copy: story_check 0 errors in both pieces, piece 1's Agnes still without portrait.
+EXACT EDITS: tools/v2/workflows/piece2/logs/cast_edits.patch (`patch -p1`, dry run clean 10:53). Tested in a scratch copy: story_check 0 errors in both pieces, piece 1's Agnes still without portrait.
 - PIECE2.md line 1025: anchor_rung "world": true. p2_tables.js is generated, never edit it by hand.
 - piece2_tables.mjs: portraits, and mood `old` for Elsebeth. data/index.js: Agnes's and Sera's portraits (moods `warm`, `brave`). No page uses these moods yet.
 - story_check.mjs: rows with `talk: null` are not a talk key.
 - stagecam.js: speaker `sister` = the sister being talked to. Without it the cart and cat sisters have no talk picture (with it: 0.81).
 
-I LOOKED AT: every changed body from the sides, walking, beside the hero; 15 talk pages on the fold; the table; Camilla in the mirror room. Phone talks: numbers only.
+I LOOKED AT: every changed body from the sides and beside the hero; nun, Agnes and the youngest walking; 15 talk pages on the fold; the table; Camilla in the mirror room. Phone talks: numbers only.
 
 STILL NOT GOOD
 - STAGE: supper page 1, Agnes only 0.24 on the fold; page 4, the youngest is cut by the right edge. The check says "0 outside" because it tests only the middle of the head: look at the pictures.
