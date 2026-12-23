@@ -382,7 +382,7 @@ export class StageCam {
   }
   /** PIECE 2 (S4): somebody's close picture is up and this person is far behind it, with no part in the talk: not drawn (they stood like grey statues over his shoulder in the smith's street) */
   aside(p) {
-    const S = this.S; if (this.mode !== 'talk' || !this.free || S === null || this.kind === 'wide') return false; const dx = p.x - S.x, dz = p.z - S.z; if (dx * dx + dz * dz < 260000) return false;
+    const S = this.S; if (this.mode !== 'talk' || !this.free || S === null || this.kind === 'wide') return false; const dx = p.x - S.x, dz = p.z - S.z; if (dx * dx + dz * dz < (this.kind === 'close' || this.kind === 'over' ? 84000 : 260000)) return false;
     for (let i = 0; i < this.cast.length; i++) if (this.cast[i].p === p) return false; return true;
   }
   // ───────── bodies: who looks where, hands, a nod ─────────
@@ -392,7 +392,7 @@ export class StageCam {
       let o = b === S ? L : S; if (o === null && b.k === 'person') for (const q of this.cast) if (q.k === 'hero') o = q;   // (he calls across the yard: he looks at whom he calls)
       if (!o || o === b) continue;
       let dx = o.x - b.x, dz = o.z - b.z, l = Math.sqrt(dx * dx + dz * dz); if (l < 6 || l > 900) continue;
-      let veil = false; if (b.k === 'person' && b.p.id === 'sera' && dx > 0 && dz / l < 0.7) { dx = dx / l + 0.12; dz = dz / l + 0.62; veil = true; l = Math.sqrt(dx * dx + dz * dz); }   // PIECE 2 (S5): from the left of him her veil stood between her face and the picture: a quarter turn towards the room (her eyes stay on him)
+      let veil = false; if (b.k === 'person' && b.p.id === 'sera' && dx > 0 && dz / l > -0.7) { dx = dx / l + 0.12; dz = dz / l - 0.66; veil = true; l = Math.sqrt(dx * dx + dz * dz); }   // PIECE 2 (S5): from the left of him her veil stood between her face and the picture: a quarter turn towards the room (her eyes stay on him)
       if (b.k === 'hero') { if (this.host.walk) continue; const c = h.dirX * dx / l + h.dirZ * dz / l; if (now || c < 0.86) { h.dirX = dx / l; h.dirZ = dz / l; if (h.facing !== undefined && Math.abs(h.dirX) > 0.25) h.facing = h.dirX < 0 ? -1 : 1; if (now) { b.a3.dx = h.dirX; b.a3.dz = h.dirZ; } } }
       else if (b.k === 'person') {
         const p = b.p; p.eye = o.k === 'hero' ? h : o.k === 'person' ? o.p : o.e; if (!p.turns) continue;
