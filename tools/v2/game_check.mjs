@@ -70,7 +70,7 @@ for (const dev of DEVICES) {
     if (st0.heroModel === 'kael' && !no3d.length && S.chars.clips >= 40 && !S.chars.libError) ok(`cast is 3D: hero ${st0.heroModel} (${st0.heroTris} tris) + ${st0.enemies.length} enemies as ${S.chars.models.slice(1).join(', ')} with ${S.chars.weapons.join(', ')} · shared clip library ${S.chars.clips} clips`);
     else fail(`${dev}: cast not fully 3D ${JSON.stringify({ hero: st0.heroModel, no3d, clips: S.chars.clips, lib: S.chars.libError })}`);
     console.log('       models: ' + st0.kinds.map((k) => `${k.id} ${k.tris} tris/${k.joints} joints`).join(' · '));
-    const flatLeft = st0.atlasKeys.filter((k) => !['glow', 'blob', 'moss', 'puddle', 'stain', 'crack', 'scorch', 'ash', 'leaves', 'straw'].includes(k));
+    const flatLeft = st0.atlasKeys.filter((k) => !['glow', 'blob', 'moss', 'puddle', 'stain', 'crack', 'scorch', 'ash', 'leaves', 'straw', 'pane', 'glassD', 'shaft'].includes(k));   // LIGHT (12-23): pane = window light on the ground, glassD = the dark of a window's glass, shaft = light in the air (src/v2/game/windows.js): light and shade, no picture of a thing
     if (!flatLeft.length) ok(`nothing flat is drawn: atlas holds only ground decals and glows (${st0.atlasKeys.join(' ')}); ${st0.flat.length} prop cards of the stage are dropped (${st0.flat.map((f) => f.img).join(', ')})`);
     else fail(`${dev}: flat pictures left in the atlas: ${flatLeft.join(' ')}`);
     if (S.mode === 'under' && st0.dom.length === 2) ok('WebGL canvas sits under the alpha game canvas (no full-screen copy, no HUD canvas)'); else console.log(`       note: layer mode "${S.mode}", canvases ${st0.dom.join(' + ')}`);

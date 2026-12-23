@@ -6,3 +6,4 @@
 00:25 p0 PASS, story_boot + first15 OK, old saves 13/13 (30 s each)
 00:31 fix 2 looked at: dark over the hall (sky_before_after.jpg)
 00:33 fix 3 (rel1 + game): game/index.js - no floating '0' when a blow does no damage (kneeling queen)
+00:50 after fixes 1-3: game_check (touch,turn,interp,far,seams,ctx,cycle,ui) OK, world_check OK, whip_feel OK, cross_edge OK, story_cross30 OK, boss legs 073->flee and 078->sent OK; screens fold 123/0, cross 5/0, whip_bell OK. Not run: game_check alloc (real tool: only a timeout) and troute, owner_fix, whip_press, whip_many, dist build, phone2.

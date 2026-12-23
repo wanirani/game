@@ -15,7 +15,7 @@ export function graveyard(era = 'now', flags = {}) {
     { t: 'blocker', x: 100, z: -60, w: 1000, d: 60, y: -400, h: 1200 });
   // the field (z 900..1850) and, since WORLD-2, the ossuary forecourt on a terrace TY above it (z 1850..2100): the stone stair that led up is broken in both nights
   // (GDD 9.1 minute 58: "the broken stone path") - a whip ring on the terrace edge lifts the hero up; when the road bell has hung there for a hundred years the stair is whole again tonight
-  const STRIPS = [[500, 700, 900, 1900, 'cobworn'], [160, 1040, 1460, 1580, 'cobworn'], [480, 720, 1840, 2010, 'flags'], [140, 400, 1020, 1320, 'moss'], [800, 1060, 1660, 1940, 'moss']];
+  const STRIPS = [[500, 700, 900, 1900, 'cobworn'], [160, 1040, 1460, 1580, 'cobworn'], [480, 720, 1840, 2010, 'slabs'], [140, 400, 1020, 1320, 'moss'], [800, 1060, 1660, 1940, 'moss']];
   const strips = (x, z, w, d) => STRIPS.filter(([x0, x1, z0, z1]) => x0 < x + w && x1 > x && z0 < z + d && z1 > z).map(([x0, x1, z0, z1, mat]) => ({ x0: Math.max(0, x0 - x), x1: Math.min(w, x1 - x), z0: Math.max(0, z0 - z), z1: Math.min(d, z1 - z), mat }));
   add('field', { t: 'floor', x: 100, z: 900, w: 1000, d: 950, mat: 'dirt', kit: { mat: 'soil', rag: 44, strips: strips(100, 900, 1000, 950) } },
     { t: 'floor', x: 100, z: 1850, w: 1000, d: 250, y: TY, thick: TY + 220, mat: 'dirt', kit: { mat: 'soil', rag: 36, strips: strips(100, 1850, 1000, 250) } },
