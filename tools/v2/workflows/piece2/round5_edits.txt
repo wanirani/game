@@ -1,0 +1,35 @@
+EDITS FOR ROUND 5 - read this BEFORE your own list. Written by the main session from VERIFY-4's worst list and from looking through all 95 stills of its walk as the owner would see them (/tmp/claude-0/v3d/p2/verify4/walk/shots/*.png). Every row ends in your report as DONE / BETTER / LEFT, with one picture where it is about looks.
+
+ALREADY REPAIRED by the main session before app 1 (do not repeat, build on it)
+ a. THE ROPE of the anchor bell is there in both nights: a rope with an iron eye hangs from the bell (game/rope.js, stagecam.js `rope`), Agnes and Sera hold it with both hands and it moves with the bell; tonight it is his whip, let through the iron eye, and his own whip is out of his hand while she has it.
+ b. SEATS: char3d/seats.js knows for every sitting body where the hips, the knees and the hands belong (bench top, table top); supper, stopped table and inn use it. Nobody sits on the table.
+ c. THE SMITH'S CHEST stands on the bell terrace after the anchor of the whip (env/props10.js `smithchest`): the lid with a hundred strokes in five shades, the slip with his name, the new iron. Film `forge_chest` and the pictures of `p2.temper_home` are set.
+ d. WALLS BEHIND THE CAMERA for close pictures (`southwall`, props9 / props11): the hall's south and east wall, the inn's. No black behind him any more. They face the camera's back: play does not see them.
+ e. The tableware is made anew (cups, spoons, loaves, bowls, colours). The barred red window beside the altar is about 40 % darker.
+ f. THE BRIDE'S LAST RING: when it falls both stand on their marks in the middle of the room before the light is drawn (films2.js `lastPlace`, magic.js), and the first picture shows both small under the great bell of light. (In play the last blow often fell at the door: he hid her, and the wall of the next room filled a quarter of the picture.) The last picture, the empty window, has no beam in front of it.
+ g. Words: 「세라가 함께한다 — 등불의 소리가 종 조각에 배었다」, place name 「쇠문 앞」. Limits of the tools (world_check TEX_OF / TEX_ALL, piece2_sheet_check) follow the present state.
+
+SERA-SWAP
+ S1. TONIGHT SHE LOOKS LIKE A MARBLE STATUE beside him (stills 030, 031, 037, 043, 044, 060, 077): one flat cold white from veil to hem, no warm light, no folds, in rooms that are dark. He reads well next to her because he has colours and an edge light of his own. Wanted: her folds and the blue of her dress readable from the play camera, the warm side from the lantern she stands beside, never the brightest thing of the picture. Try in this order: a lower tint for her white cloth in a dark room (per material, not per body), the light of his ember whip and of the nearest candle on her side, less cold rim. Before / after in court, corridor and hall.
+ S2. HANDS (worst list 5). See whether a second, open shape of the hand can be made once per body from its own hand (fingers of the generated bodies are modelled, only bent): used for giving, taking, holding a bowl, the raised hand of a greeting. If it costs more than 40 minutes: frame the talks so that no fist is nearer than its face, and say so.
+ S3. Phone (worst list 10): rows of the first page and of the settings at least 52 px high on phone2; names on the map never on each other.
+ S4. The far people in the smith's street of 1697 stand like grey statues behind his close picture: away while a close picture of somebody else is up, or alive.
+ S5. When she stands left of him in a talk, one sees more of her veil than of her face: she turns a quarter to the camera.
+ S6. Three small things of chapter 1 that STAGE left (left_ch1.txt, its log): Edmund hidden behind the hero in his first talk, the first lights of the opening come late, the head cut off in door_02.
+
+DRESS
+ D1. THE HILL TONIGHT (stills 010 to 014, 016): one brown field, the bank's top a ruler's line, the gorge a black hole, no air. It is the first thing the owner sees of this chapter. Wanted: the top edge broken by grass, roots and stones; two or three greens and browns in patches that follow the path; ground mist that lies in the gorge and lets one guess its depth; the lights of the convent far behind. No new pictures needed: skins and tint by vertex (texture memory has under 2 MB of head room).
+ D2. The road's lamp post stands right in front of him at the bodies below the gate (018), and the roof of the gate house covers half of him at the gate (021): move the post, let the roof's edge give way (`cut` as with other roofs) or lay the fight two steps further south. Boxes on the path and places of enemies stay as they are.
+ D3. THE COURT TONIGHT (029 to 034) and THE HALL TONIGHT (072 to 079) are the two darkest places: one sees him, but not where he is. A pool of light where the way goes on (moon through the broken arch, embers in the hearth, the red window as a patch on the floor), not more light everywhere.
+ D4. THE COURT OF 1697 (023, 024) is dim and brown although a feast is on: lanterns, a garland, light from the open door.
+ D5. The kept points of round 4: linen moves a little in the wind; a dark glass of the corridor turns plain silver.
+ D6. The sick room's name stone: four names come from the owner (now four dashes). Leave the dashes unless owner_app1.md has the names.
+
+AUDIT
+ A1. THE BRIDE for a beginner (worst list 9): under the red moon 13 falls and 60 % ever send her; on 보통 two falls and four minutes. Her drink gives back what he took while no glass burns. Aim: beginner on 보통 at most one fall in the middle, under the red moon at most five, usual players as now.
+ A2. SERA'S CHAPEL takes 59 to 60 s for usual and good players (aim 80 to 100): one wave more or a slower one, not more health.
+ A3. 「종대」 (25 places in both chapters) is a rare word; 「종 기둥」 says what it is. Change it everywhere at once (PIECE2.md, chapter 1's tables, tools) or nowhere.
+ A4. The game calls this chapter 「4장」. Leave the numbers; say in the report where they are shown.
+ A5. The chest and its film are not yet in ENV_KIT.md and in the sheet's row of the smith: write them in.
+
+STAGE'S OPEN POINTS that Sera's play touches (logs/stage.md, last part): where the hero is fixed (stagecam.js `HERO`, `_body(HERO)`, TALK rows `kael`, `sera2`, `beside`; index.js `HERO_MODEL`; films2.js `d.mark`, `d.sit`, `hero:` clips, `lastPlace`; stage_check's name map; UI's `bl.none`).
