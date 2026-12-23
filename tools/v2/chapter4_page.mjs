@@ -159,7 +159,7 @@ export async function openGame(o = {}) {
     else if (k === 'boss') {
       const N = { clamp: ['play.bossClamp', { id: 'elsebeth' }], tie: ['play.tie', { id: 'elsebeth' }], nobell: ['play.noBell', {}], bind: ['play.bossBind', { id: 'elsebeth' }], unbind: ['play.bossUnbind', { id: 'elsebeth' }], kneel: ['boss.phase', { boss: 'elsebeth', phase: 'kneel' }], knell: ['boss.phase', { boss: 'elsebeth', phase: 'sent' }] }[id];
       if (id === 'knell') await ev(() => window.__c4.gone());
-      r = await hand(N[0], N[1], (await ev(() => window.__c4.boss())) ? 'the fight itself is not played by this tool' : 'no bride here');
+      r = await hand(N[0], N[1], (await ev(() => window.__c4.boss())) ? 'the fight itself is not played by this tool' : 'the fight itself is not played by this tool (she is put away before the anchor bell)');
     }
     r.s = await G.settle(); return r;
   };
