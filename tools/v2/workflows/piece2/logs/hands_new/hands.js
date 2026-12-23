@@ -10,6 +10,7 @@
 export const HAND = {
   at: [0, 0.35, 0.6, 1], F1: [-15, 0, 20, 70], F2: [-26, 0, 26, 96], T: [[10.9, 3.2, -5.4], [0, 0, 0], [-7.5, -32.3, 5.4], [-18.1, -82.2, 50.6]],
   grip: { F1: 45, F2: 58, T: [-17.5, -70, 51] },
+  staff: { F1: 64, F2: 58, T: [-7.5, -32.3, 5.4] },   // round something as thick as a wrist (a weapon's grip with `thick: 1`): the fingers reach half round it, the thumb lies along it
 };
 const SAY = -1, GRIP = 2;   // SAY = open while the hand is away from the body, relaxed on the way back · GRIP = round something
 /** what a clip asks of the hands: [right, left] (a clip may carry `hands: [r, l]` itself). A name that is not here: relaxed */
@@ -27,12 +28,12 @@ const CLIP0 = [0.35, 0.35], BASE = /^(seat_[a-z]+)_\d/, D2 = 0.0087266;
 function wishOf(c) { if (c._hc !== c) { c._hands = c.hands ?? CLIP[c.name] ?? CLIP[BASE.exec(c.name ?? '')?.[1]] ?? CLIP0; c._hc = c; } return c._hands; }
 class Hand {
   constructor(rig, s, f1, f2, th) {
-    this.h = rig.key.get('hand' + s); this.f1 = f1; this.f2 = f2; this.th = th; this.m = s === 'R' ? 1 : -1; this.side = s === 'R' ? 0 : 1; this.s = 0.35; this.g = 0.5; this.g = 0; this.a = 0.5; this.b = 0.5; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.q = new Float32Array(12);
+    this.h = rig.key.get('hand' + s); this.f1 = f1; this.f2 = f2; this.th = th; this.m = s === 'R' ? 1 : -1; this.G = HAND.grip; this.side = s === 'R' ? 0 : 1; this.s = 0.35; this.g = 0.5; this.g = 0; this.a = 0.5; this.b = 0.5; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.q = new Float32Array(12);
     this.fist = rig.model.nodes[f1].extras?.grip ?? [0, 7.8, 0]; this.bend(rig);
   }
   /** state and grip -> the three joints' turns */
   bend(rig) {
-    const A = HAND.at, s = this.s, i = s < A[1] ? 0 : s < A[2] ? 1 : 2, k = (s - A[i]) / (A[i + 1] - A[i]), g = this.g, G = HAND.grip, m = this.m, P = HAND.T[i], N = HAND.T[i + 1], u = 1 - g;
+    const A = HAND.at, s = this.s, i = s < A[1] ? 0 : s < A[2] ? 1 : 2, k = (s - A[i]) / (A[i + 1] - A[i]), g = this.g, G = this.G, m = this.m, P = HAND.T[i], N = HAND.T[i + 1], u = 1 - g;
     this.a = (HAND.F1[i] + (HAND.F1[i + 1] - HAND.F1[i]) * k) * u + G.F1 * g; this.b = (HAND.F2[i] + (HAND.F2[i + 1] - HAND.F2[i]) * k) * u + G.F2 * g;
     this.x = (P[0] + (N[0] - P[0]) * k) * u + G.T[0] * g; this.y = ((P[1] + (N[1] - P[1]) * k) * u + G.T[1] * g) * m; this.z = ((P[2] + (N[2] - P[2]) * k) * u + G.T[2] * g) * m;
     const R = rig.restR, q = this.q; let r = this.f1 * 4, sn = Math.sin(this.a * D2) * m, cs = Math.cos(this.a * D2);   // rest · a turn about the joint's own z
@@ -56,6 +57,7 @@ export function handsStep(H, anim, dt) {
   const c = anim.cur; if (c === null) return; const rig = anim.rig, w = wishOf(c), a = H.a3, k = H.fresh ? 1 : dt > 0.2 ? 1 : 1 - Math.exp(-dt * 19);
   for (let i = 0; i < 2; i++) {
     const h = i === 0 ? H.R : H.L, q = w[i], held = a !== null && (i === 0 ? a.weapon !== null || a.grasp === 1 : a.off !== null) || q === GRIP, g = held ? 1 : 0; let s = held ? 0.6 : q === SAY ? 0.35 - 0.33 * away(rig, H, h) : q; if (s > 1) s = 1;
+    if (held && i === 0) { const G = a !== null && a.weapon !== null && a.grip.thick === 1 ? HAND.staff : HAND.grip; if (G !== h.G) { h.G = G; h.bend(rig); } }
     const s0 = h.s, g0 = h.g; h.s += (s - s0) * k; h.g += (g - g0) * k; if (Math.abs(h.s - s) < 0.002) h.s = s; if (Math.abs(h.g - g) < 0.002) h.g = g; if (h.s !== s0 || h.g !== g0) h.bend(rig);
   }
   H.fresh = false;

@@ -14,3 +14,4 @@
 - 18:43 camilla (one hand over the other), ghost_nun (idle: hand over hand, fold_hands: palm to palm in prayer) - wrists set for open hands; checks green
 - 18:44 the bride's bride_age: with open hands the old pose put her fingers through the crown; now the face lies in both hands, and she looks at them after (body3d/castenemy again below)
 - 19:01 browser from 19:00: Kael in eshville_past at 34 ticks (idle, run, three strikes 1/30 s apart, roll, jump), no page error, handle in the closed hand in all; same ticks of the old tree taken
+- 19:06 Sera's staff is as thick as a wrist: her fingers were inside it. A second grip (HAND.staff, weapon grip thick: 1): four fingers half round it, thumb along it; seen in idle, strike, run from five sides

@@ -90,7 +90,7 @@ export async function openGame(o = {}) {
   const ev = (f, a) => G.page.evaluate(f, a); G.ev = ev;
   G.boot = async (save, pick = o.pick ?? 0, at = {}) => {   // at { key, slot }: another of the three places
     if (G.ctx) await G.ctx.close();
-    G.ctx = await browser.newContext({ ...contextOptions(String(o.device ?? 'fold_open')), deviceScaleFactor: 1 }); G.page = await G.ctx.newPage();
+    G.ctx = await browser.newContext({ ...contextOptions(String(o.device ?? 'fold_open')), deviceScaleFactor: Number(process.env.DPR ?? 1) }); G.page = await G.ctx.newPage();
     G.page.on('pageerror', (e) => G.errors.push({ act: G.act, text: String(e?.message ?? e).slice(0, 260) + ' ' + String(e?.stack ?? '').split('\n')[1]?.trim().slice(0, 140) }));
     G.page.on('console', (m) => { if (m.type() === 'error') G.errors.push({ act: G.act, text: '[console] ' + m.text().slice(0, 260) }); });
     await G.page.addInitScript(([s, key, slot]) => { try { if (window.top !== window || sessionStorage.getItem('__c4')) return; sessionStorage.setItem('__c4', '1'); if (s == null) localStorage.removeItem(key); else localStorage.setItem(key, s); if (slot != null) localStorage.setItem('bn.v2.slot', String(slot)); } catch { /* storage */ } }, [save, at.key ?? 'bn.v2.save', at.slot ?? null]);
