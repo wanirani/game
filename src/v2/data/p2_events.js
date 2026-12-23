@@ -358,6 +358,7 @@ export const P2_EVENTS = [
     ['setFlag', 'sera_walked'],
     ['camera', 'rose_wakes', 6],
     ['camera', null],
+    ['candle', 0],   // the rose window burns again and every candle of theirs with it (AUDIT's walk: she ended the seven with 47 of 167, he beat the armour at the iron door with 3 left)
     ['toast', T.candles, 'info'],
     ['chronicle', 'seven_candles'],
     ['say', 'p2.candles_lit'],
