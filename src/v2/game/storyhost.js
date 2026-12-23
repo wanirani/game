@@ -49,6 +49,9 @@ export function readSave() { return readSlot(activeSlot()); }
 export function writeSave(o) { return writeSlot(activeSlot(), o); }
 export function clearSave() { clearSlot(activeSlot()); }
 
+/** PIECE 2 (SERA-SWAP): the two switches of the played Sera: the chapel · the bind of the bride's fight. In the address v2play=1 turns both on, v2play=0 both off (the cut version), v2play=chapel the first alone */
+export const PLAY_SERA = false, PLAY_BRIDE = false;
+const playSera = (what, own) => { const m = /[?&]v2play=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' || m[1] === what : own; };
 const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1 };   // VERIFY3: these are taught as 'keep it pressed': a short press (a roll, a blow, the echo) is not yet the thing the lesson speaks of
 export class StoryHost {
   /** sc = the scene, mod = src/v2/data/index.js, info = { AREA_FLAGS } of the world module (may be null) */
@@ -56,7 +59,7 @@ export class StoryHost {
     mod = { ...mod, STORY: storyOf() }; this.piece = pieceOf();   // PIECE 2: the tables of this page's piece (1 = mod.STORY as it always was)
     this.sc = sc; this.STORY = mod.STORY; this.areaFlags = info?.AREA_FLAGS ?? {};
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
-    this.cans = { playAs: false, armour: false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
+    this.cans = { playAs: playSera('chapel', PLAY_SERA), 'playAs.bride': playSera('bride', PLAY_BRIDE), armour: false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
     this.tellT = 0; this.placeT = 0;             // STAGE: seconds until the next notice may come (_turn) · seconds the name of a place keeps the prompt away
     this._early = false; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
@@ -205,7 +208,7 @@ export class StoryHost {
     return { end: null, r1: false };
   }
   /** new game: forget everything (the scene clears its own memory and the stored save) */
-  reset() { this.pt = 0; this.dir.drop(); this.dir.forget(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.les.on = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.held = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
+  reset() { this.pt = 0; this.sc.duo.go = null; this.dir.drop(); this.dir.forget(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.les.on = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.held = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
   // ───────── save ─────────
   /** the save object for the state as it is (storyObj = st.save(): the copy from before a running sequence) */
   compose(storyObj) {
@@ -215,7 +218,7 @@ export class StoryHost {
     if (h && sc.ready && a && !a.test) {
       const ok = h.onGround && !h.dead, p = ok ? h : h.safe ?? h;
       if (Number.isFinite(p.x) && Number.isFinite(p.z)) o.pos = { x: Math.round(p.x), z: Math.round(p.z), y: Math.round(p.y ?? 0), face: [h.dirX ?? 1, h.dirZ ?? 0] };
-      o.hp = h.dead || !(h.hp > 0) ? null : Math.round(h.hp); o.reso = h.reso ?? 0;
+      o.hp = h.dead || !(h.hp > 0) ? null : Math.round(h.hp); o.reso = (sc.heroId !== 'kael' ? sc.sim.duo.reso : h.reso) ?? 0;
     }
     return o;
   }
@@ -393,8 +396,8 @@ export class StoryHost {
       wakeGroup(g) { return sc.wakeGroup(g); }, groupLeft(g) { return sc.groupLeft(g); },
       unlockExit(id, area) { sc.unlockExit(id, area); },
       lockExit(id, key, area) { sc.lockExit(id, area, key ?? 'story'); },
-      // PIECE 2 (PIECE2 10.2): who answers the call, how far her light reaches - the rules hear it at once; playAs: nobody can be swapped in yet (round 5: `cans.playAs`), the story goes on by itself
-      caller() { sc.grown(); }, callLevel() { sc.grown(); }, playAs(id) { H.note('playAs', String(id ?? '')); return false; },
+      // PIECE 2 (PIECE2 10.2): who answers the call, how far her light reaches - the rules hear it at once; playAs: the swap under a veil (duo.js; `cans.playAs`); false = nothing to do, the story goes on by itself
+      caller() { sc.grown(); }, callLevel() { sc.grown(); }, playAs(id, done) { H.note('playAs', String(id ?? '')); return sc.duo.play(id, done); },
       hideActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'hide'); }, showActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'show'); },
       prompt(p) { if (!p) { H.les.on = false; sc.hud.lessonDone?.(H.les.id); } if (!p || !p.action) { H.pillOn = false; return; } H.pill.action = p.action; H.pill.label = p.label ?? ''; H.pillOn = true; H.pillT = 20; H.note('prompt', p.label, p.action); },
       objective(text, id) { H.objective = text || ''; if (text) H.note('objective', text); },

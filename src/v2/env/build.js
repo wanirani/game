@@ -19,7 +19,9 @@ import './props6.js';                                     // THINGS: the stair s
 import './props7.js';                                     // PIECE 2: roses and thorns, oak gate, mirror, lantern stand, the hill's bridge (ENV_KIT 27)
 import './props8.js';   // PIECE 2: the convent from the inside
 import './props9.js';   // PIECE 2: the pictures on its walls
+import { GROUNDS } from './skins.js';
 import './props10.js';   // PIECE 2: the last rooms and the inn (after props9: it takes its pictures from there)
+import './props12.js';   // PIECE 2 (DRESS): the hill's bank and gorge, the feast's garlands, the second pack in its places
 import './props11.js';   // PIECE 2 (ROOMS): the one large thing on each wall of tonight's convent
 import './props4.js';                                     // WORLD-LOOK: what lies beyond an area's edge (apron, ridge, treeline, farhouse, farwall, gravefield) + wall dressing (boards, crack, ivy, drape)
 import { GEN_ALIAS } from './props3.js';                  // WORLD-2: whip ring, road bell, bridges, crypt furniture stand-ins + names of generated second tries   // WORLD 구역의 소품을 PROPS 에 더한다 + 구운 소품에 덧붙이는 것
@@ -112,7 +114,7 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
   };
   let folds = fold === false ? null : fold && typeof fold === 'object' ? fold : S.folds && typeof S.folds === 'object' ? S.folds : null;
   if (fold === 'auto' || (fold !== false && S.folds === 'auto')) { const G0 = new Geo(W, { cull }); G0.cnt = new Map(); G0.fx = { glows: [], pools: [], shadows: [] }; G0.flames = !!flames; G0.round = !!S.wear; emit(G0, [], {}); folds = foldPlan(G0.cnt); }
-  G.fold = folds;
+  G.fold = folds; G.matWash = S.ground ? GROUNDS[S.ground](S) : null;
   emit(G, extra, propTris);
   W.boxes.push(...extra);
   for (const sp of W.spawns) { const g = groundAt(W, sp.x, sp.z); sp.y = Number.isFinite(g) ? g : 0; }

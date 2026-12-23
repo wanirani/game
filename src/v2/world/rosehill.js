@@ -11,7 +11,7 @@ export const HILL = { bridge: [695, 865], near: 1060, far: 1330, gate: 620, gate
 export function rosehill(era = 'now', flags = {}) {
   const now = era === 'now', hung = !!flags.bridge_bell, open = now ? !!flags.sera_convent : !!flags.gate_held, P = [], anchors = [], add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
   const [BX0, BX1] = HILL.bridge, ZN = HILL.near, ZF = HILL.far, BY = HILL.bank, GX = HILL.gate, GZ = HILL.gateZ, BXM = (BX0 + BX1) / 2;
-  const WARM = [1, 0.74, 0.4], COLD = [0.7, 0.85, 1];
+  const WARM = [1, 0.74, 0.4], COLD = [0.7, 0.85, 1], MIST = now ? [0.8, 0.76, 1.05] : [0.6, 0.62, 0.78];
   const soil = (x, z, w, d, o = {}) => ({ t: 'floor', x, z, w, d, mat: 'dirt', ...o, kit: { mat: 'sod', rag: 40, cell: 44, ends: false, ...o.kit } });
   const ROAD_S = [[420, -330], [420, -60], [420, 200], [436, 350], [560, 470], [716, 560], [778, 700], [780, 900], [780, ZN + 6]], ROAD_N = [[780, ZF - 6], [778, 1420], [742, 1590], [660, 1760], [GX + 4, 1930], [GX, GZ + 90], [GX, GZ + 380]], RW = 164;
   const r = rnd(4177), lampW = (x, y, z, o = {}) => ({ t: 'light', x, y, z, r: 270, c: WARM, i: 0.82, ...o });
@@ -24,14 +24,15 @@ export function rosehill(era = 'now', flags = {}) {
   const low = (x, z, w, d, faces, o = {}) => ({ t: 'wall', x, z, w, d, h: 40, collideH: 900, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces, coping: true }, ...o });
   add('lane', low(164, -300, 36, 910, 'FR'), low(640, -300, 36, 630, 'FL'), { t: 'deco', mesh: 'apron', x: -400, y: -0.15, z: -700, w: 2000, d: 712, mat: 'sod', cell: 160, k: 0.92 }, low(1000, 400, 36, ZN - 440, 'FL'),
     { t: 'deco', mesh: 'hillroad', x: 0, y: 0, z: 0, pts: ROAD_S, w: RW, kerb: !now, ruts: now ? 1 : 0.7, seed: 3 },
-    { t: 'deco', mesh: 'earthbank', x: 200, y: 0, z: 620, w: 360, d: ZN - 620, h: BY, gap: [130, 226] },
+    { t: 'deco', mesh: 'earthbank', x: 200, y: 0, z: 620, w: 360, d: ZN - 620, h: BY, gap: [130, 226] }, { t: 'deco', mesh: 'bankbrow', x: 200, y: 0, z: 620, w: 360, d: ZN - 620, h: BY, gap: [118, 238] },
     { t: 'deco', mesh: 'brokenedge', x: 780, y: 0, z: ZN, w: 440, dir: 1, seed: 2 }, { t: 'deco', mesh: 'brokenedge', x: 380, y: BY, z: ZN, w: 360, dir: 1, seed: 5 }, { t: 'deco', mesh: 'brokenedge', x: 100, y: 0, z: ZN, w: 200, dir: 1, seed: 7 }, { t: 'deco', mesh: 'brokenedge', x: 1100, y: 0, z: ZN, w: 200, dir: 1, seed: 9 });
   // ── the far bank ──
   add('wall', soil(160, ZF, 920, GZ - ZF, { thick: 560 }), soil(0, ZF, 160, GZ - ZF, { walk: false, thick: 560, kit: { sides: true } }), soil(1080, ZF, 120, GZ - ZF, { walk: false, thick: 560, kit: { sides: true } }),
     soil(0, GZ, 1200, 240, { kit: { rag: 0 } }),
     shut(100, ZF, 60, 1000), shut(1080, ZF, 60, 1000), shut(160, GZ + 104, 920, 60), shut(160, GZ + 40, GX - 90 - 160, 64), shut(GX + 90, GZ + 40, 1080 - GX - 90, 64));   // behind the wall he only stands in the gate's own depth
   add('wall', low(124, ZF + 26, 36, GZ - ZF - 26, 'FR'), low(1080, ZF + 26, 36, GZ - ZF - 26, 'FL'), { t: 'deco', mesh: 'hillroad', x: 0, y: 0, z: 0, pts: ROAD_N, w: RW, kerb: !now, ruts: now ? 0.8 : 0.6, seed: 9 },
-    { t: 'deco', mesh: 'crag', x: -60, y: -330, z: ZF - 4, x1: 1260, h: 331, seed: 4 }, { t: 'deco', mesh: 'brokenedge', x: 600, y: 0, z: ZF, w: 1200, dir: -1, seed: 6 });
+    { t: 'deco', mesh: 'crag', x: -60, y: -330, z: ZF - 4, x1: 1260, h: 331, seed: 4, haze: MIST }, { t: 'deco', mesh: 'brokenedge', x: 600, y: 0, z: ZF, w: 1200, dir: -1, seed: 6 });
+  add('wall', { t: 'deco', mesh: 'gorgemist', x: 600, y: -26, z: (ZN + ZF) / 2 + 50, w: 2300, d: 60, n: 10, rows: 3, dy: 30, c: now ? [0.62, 0.58, 0.72] : [0.5, 0.52, 0.64], a: 0.9 });
   // ── the gorge: the bridge that night, its stumps tonight ──
   if (now) add('lane', { t: 'deco', mesh: 'hillstump', x: BXM, y: 0, z: ZN, w: 170, dir: 1 }), add('wall', { t: 'deco', mesh: 'hillstump', x: BXM, y: 0, z: ZF, w: 170, dir: -1 });
   if (now) add('gorge', { t: 'blocker', x: 0, z: ZF - 20, w: 1200, d: 14, y: -400, h: 1300, gorge: true });   // no roll in the air carries a body over (the ring's pull is not held by it: it only shuts the way north)
@@ -40,9 +41,9 @@ export function rosehill(era = 'now', flags = {}) {
   // ── the rose wall and its gate ──
   const wallKit = (o = {}) => ({ style: 'rubble', lower: 'lime', faces: 'F', plinth: 22, ...(now ? { relief: false } : {}), ...o });
   add('wall', { t: 'wall', x: 160, z: GZ, w: GX - 76 - 160, d: 40, h: 146, collideH: 900, mat: 'plaster', kit: wallKit() }, { t: 'wall', x: GX + 76, z: GZ, w: 1080 - GX - 76, d: 40, h: 146, collideH: 900, mat: 'plaster', kit: wallKit() },
-    { t: 'deco', mesh: 'tilecope', x: (160 + GX - 104) / 2, y: 150, z: GZ + 20, w: GX - 104 - 160 }, { t: 'deco', mesh: 'tilecope', x: (1080 + GX + 104) / 2, y: 150, z: GZ + 20, w: 1080 - GX - 104 }, { t: 'deco', mesh: 'rosegate', x: GX, y: 0, z: GZ + 16, w: 132, h: 166, d: 60 },
+    { t: 'deco', mesh: 'tilecope', x: (160 + GX - 104) / 2, y: 150, z: GZ + 20, w: GX - 104 - 160 }, { t: 'deco', mesh: 'tilecope', x: (1080 + GX + 104) / 2, y: 150, z: GZ + 20, w: 1080 - GX - 104 }, { t: 'deco', mesh: 'rosegate', x: GX, y: 0, z: GZ + 16, w: 132, h: 180, d: 60 },
     { t: 'floor', x: 300, z: GZ + 40, w: 240, d: 60, y: 96, thick: 14, mat: 'wood', kit: { mat: 'planks', sides: true, ends: false } },   // the walk behind the wall: from it the sisters look over
-    { t: 'deco', mesh: 'farconvent', x: 850, y: 0, z: GZ + 330, hole: 2, door: GX },
+    { t: 'deco', mesh: 'farconvent', x: 850, y: 0, z: GZ + 330, hole: 2, door: GX, ...(now ? { glim: [0, 3, 6], ember: true } : {}) },
     { t: 'blocker', x: GX - 76, z: GZ, w: 10, d: 40, y: 0, h: 900 }, { t: 'blocker', x: GX + 66, z: GZ, w: 10, d: 40, y: 0, h: 900 });
   // ── things ──
   add('lane', { t: 'deco', mesh: 'candles', x: 584, z: 672, light: { r: 190, i: 1.15, y: 24 } },
@@ -64,7 +65,7 @@ export function rosehill(era = 'now', flags = {}) {
   for (const [c, x, z, h, f] of [['lane', 90, 640, 330], ['lane', 1120, 360, 320, 1], ['wall', 60, 1700, 340, 1], ['wall', 1160, 1600, 320]]) add(c, now ? { t: 'deco', mesh: 'deadtree', x, z, h, ...(f ? { flip: true } : {}) } : { t: 'deco', mesh: 'appletree', x, y: 0, z, h: h * 0.8 });
   add('lane', { t: 'deco', mesh: 'cross', x: 930, z: 250, h: 150 });
   if (now) add('lane', { t: 'deco', mesh: 'reeds', x: 500, z: 344, w: 90, n: 16, h: 40, seed: 3 }, { t: 'deco', mesh: 'reeds', x: 876, z: 850, w: 90, n: 16, h: 42, seed: 5 }, { t: 'deco', mesh: 'roseclimb', x: 330, y: BY, z: 1010, w: 90, h: 60, dens: 6, roses: 0.35 }, { t: 'deco', mesh: 'thornhedge', x: 1090, y: 0, z: 700, w: 130, h: 90, d: 60, n: 6, seed: 3 });
-  else add('lane', { t: 'deco', mesh: 'hayrick', x: 860, z: 180, h: 130 }, { t: 'deco', mesh: 'hayrick', x: 1060, z: 240, h: 120, flip: true }, { t: 'deco', mesh: 'lanternpost', x: 232, z: 470, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } }, { t: 'deco', mesh: 'lanternpost', x: 976, z: 452, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } });
+  else add('lane', { t: 'deco', mesh: 'hayrick', x: 860, z: 180, h: 130 }, { t: 'deco', mesh: 'hayrick', x: 1060, z: 240, h: 120, flip: true }, { t: 'deco', mesh: 'lanternpost', x: 146, z: 500, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } }, { t: 'deco', mesh: 'lanternpost', x: 976, z: 452, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } });
   P.push(...beyond(now));
   // what moves: tonight dry petals fall from the thorns (no mist: one bank in the gorge was not to be seen and held the effects' governor at 0.40 beside the fights); that night the kitchen's chimney smokes
   if (now) anchors.push({ id: 'petals', kind: 'leaves', x: GX, y: 60, z: GZ - 60, size: 4 });
@@ -87,7 +88,7 @@ export function rosehill(era = 'now', flags = {}) {
     banks: (ZN + ZF) / 2,   // the gorge parts the area here: after a fall he stands up on the bank where the bell last set him down (game/chapter.js _rest)
     room: 'field', rooms: { lane: 'field', gorge: 'field', wall: 'field' }, music: now ? 'hill_now' : 'hill_past',
     stage: {
-      id: 'rosehill_' + era, name: '수녀원 언덕', wear: era, grow: { seed: 11, field: 2600, k: 1.3, roads: [{ pts: ROAD_S, w: RW }, { pts: ROAD_N, w: RW }] },
+      id: 'rosehill_' + era, name: '수녀원 언덕', wear: era, ground: 'hill_' + era, grow: { seed: 11, field: 2600, k: 1.3, roads: [{ pts: ROAD_S, w: RW }, { pts: ROAD_N, w: RW }] },
       sky: { img: now ? 'bg/hub' : 'bg/hub', crop: 0.42, span: 84 * D, bottom: -7 * D, top: now ? [0.05, 0.03, 0.045] : [0.03, 0.045, 0.08], tint: now ? [150, 40, 46, 0.12] : [112, 126, 158, 0.86] },
       fog: now ? { color: [0.13, 0.125, 0.16], near: 1000, far: 3300, max: 0.94 } : { color: [0.135, 0.125, 0.14], near: 1000, far: 3800, max: 0.9 },
       light: now ? { ambient: [0.36, 0.41, 0.52], moon: [0.84, 0.62, 0.62], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.36, 0.42, 1.8], rimK: 2.3 } : { ambient: [0.4, 0.4, 0.47], moon: [0.66, 0.66, 0.78], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.36, 0.4, 0.54, 1.8], rimK: 2.0 },
@@ -130,7 +131,7 @@ function beyond(now) {
   const Y = -4, tree = now ? rgb(0.17, 0.145, 0.15) : rgb(0.19, 0.22, 0.16), fir = now ? [0.12, 0.125, 0.145] : [0.1, 0.17, 0.15];
   const LEAF = now ? [[0.17, 0.13, 0.11], [0.13, 0.12, 0.1], [0.21, 0.13, 0.1]] : [[0.13, 0.19, 0.09], [0.17, 0.22, 0.1], [0.24, 0.22, 0.09]], row = (x, z, x1, z1, seed, o = {}) => ({ mesh: 'hedgerow', x, y: Y, z, x1, z1, tint: LEAF, seed, k: 1.1, bare: now, ...o });
   return [
-    ...[[-1900, -60], [1260, 3100]].map(([a, b], i) => ({ mesh: 'crag', x: a, y: -330, z: 1326, x1: b, h: 327, seg: 110, seed: 14 + i })),
+    ...[[-1900, -60], [1260, 3100]].map(([a, b], i) => ({ mesh: 'crag', x: a, y: -330, z: 1326, x1: b, h: 327, seg: 110, seed: 14 + i, haze: now ? [0.8, 0.76, 1.05] : [0.6, 0.62, 0.78] })),
     ...[[-4000, 0, 1060], [1200, 0, 1060], [-4000, 1330, 970], [1200, 1330, 970]].map(([x, z, d]) => ({ mesh: 'apron', x, y: Y, z, w: 4000, d, cell: 420, mat: 'sod', k: 0.86 })),
     { mesh: 'apron', x: -4000, y: Y, z: 2296, w: 9200, d: 5000, cell: 900, mat: 'sod', tile: 420, k: now ? 0.95 : 0.8 },
     now ? { mesh: 'moonridge', x: -7000, y: Y, z: 7300, x1: 8200, h: 420, mx: 2700, seed: 3 } : { mesh: 'ridge', x: -7000, y: Y, z: 7300, x1: 8200, z1: 7300, h: 400, amp: 0.42, seg: 560, depth: 500, tint: rgb(0.17, 0.17, 0.2), seed: 3 },

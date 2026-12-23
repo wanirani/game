@@ -16,7 +16,7 @@ const SOFT = { sod: 1, soil: 1, dirt: 1, cobworn: 0.7, moss: 0.9 }, UPF = [0, 0.
 /** one tuft: n blades out of one root, each a strip with a bend and a tip. era 'past': short and green; 'now': long, dry, some broken over */
 export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now', lum = 1) {
   const dry = now ? 0.3 + 0.7 * hash(seed, 11) : 0.35 * hash(seed, 11), A = [0.15 + 0.17 * dry, 0.23 + 0.035 * dry, 0.1 + 0.02 * dry];
-  const L = G.litAt(x, y, z);
+  const L = G.litAt(x, y, z), gw = G.matWash?.sod?.(x, y, z); if (gw) for (let i = 0; i < 3; i++) A[i] *= 0.35 + 0.65 * gw[i];   // DRESS: the blades take part in the colour of their patch
   for (let i = 0; i < n; i++) {
     const f = n > 1 ? i / (n - 1) - 0.5 : 0, hh = h * (0.55 + 0.6 * hash(seed, i + 2)), bx = x + f * 5 + (hash(i, seed) - 0.5) * 3, bz = z + (hash(seed + 3, i) - 0.5) * 4, ln = (f * 1.1 + (hash(i + 5, seed) - 0.5) * 0.7) * hh * 0.7, w = 0.8 + 0.55 * hash(i, seed + 7);
     const fold = now && hash(i * 3, seed + 1) > 0.8, mx = bx + ln * 0.42, my = y + hh * 0.58, tx = bx + ln * (fold ? 1.7 : 1.15), ty = fold ? my - hh * 0.12 : y + hh, k = lum * (0.8 + 0.4 * hash(seed, i * 5)), S1 = Math.min(60, hh * 0.5), S2 = Math.min(60, hh * 1.5);

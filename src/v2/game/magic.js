@@ -142,7 +142,7 @@ export class Magic {
   lantern(x, y, z, dx, dz) {
     const sc = this.sc, sim = sc.sim, Ls = sim.lights, L = Ls.length ? Ls[Ls.length - 1] : null, p = sc.people.byId ? sc.people.byId('sera') : null, T = this.lant;
     let sx = x, sy = y + 250, sz = z;
-    if (p && p.on && hyp2(p.x - x, p.z - z) < 1200) { sx = p.x; sy = (p.y ?? y) + 96; sz = p.z; }
+    if (p && p.on && hyp2(p.x - x, p.z - z) < 1200) { sx = p.x; sy = (p.y ?? y) + 96; sz = p.z; } const lp = sc.duo.lamp(); if (lp !== null) { sx = lp[0]; sy = lp[1]; sz = lp[2]; }   // (she herself is played: from the glass of her staff)
     this.play('sera.lantern', x, y, z, dx, dz, (L ? L.r : TUNE.callR) / 190, sx, sy, sz);
     if (T.loop) { try { feel.loopStop(T.loop, 0.1); } catch { /* no audio */ } T.loop = 0; }
     T.on = !!L; T.L = L; T.ended = false;

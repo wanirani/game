@@ -28,7 +28,7 @@ const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'],
   agnes: ['talk1', 'talk2'], nun: ['talk1', 'talk2'], sister_ward: ['talk2', 'talk1'], nun_young: ['talk2', 'talk1'], camilla: ['idle'], sera2: ['talk1', 'talk3'] };   // PIECE 2 (CAST): each has her own talk1 / talk2 in char3d/clips2.js: Agnes sets things straight, the youngest holds the knot, Camilla does not move
-const HERO = 'kael', LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
+const LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen
   constructor() { this.k = ''; this.id = ''; this.p = null; this.e = null; this.a3 = null; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.hy = 0.5; this.r = 16.5; }
@@ -200,7 +200,7 @@ export class StageCam {
   // ───────── who speaks to whom ─────────
   _body(id) {
     const sc = this.sc, h = sc.sim.hero; let b = null;
-    if (id === HERO) { b = new Body(); b.k = 'hero'; b.a3 = sc.heroA; }
+    if (id === sc.heroId) { b = new Body(); b.k = 'hero'; b.a3 = sc.heroA; }
     else if (KINDS[id]?.boss) { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kid === id && e._a3 && !e.dead && (e.state !== 'dead' || e === this.held.e) && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
     else { let p = sc.people.byId(id); if (!p && id === 'sister') { let d = 900 * 900; for (const q of sc.people.list) { if (!q.on || q.def.name !== undefined || !/^sister_/.test(q.id)) continue; const w = (q.x - h.x) ** 2 + (q.z - h.z) ** 2; if (w < d) { d = w; p = q; } } }   /* a sister without a name of her own: the one nearest to him says it */ if (p && p.on) { b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
     if (!b) return null; b.id = id; this._pos(b, h); return b;
@@ -242,11 +242,16 @@ export class StageCam {
     const s = h.x > 640 && h.dirX < -0.25 ? 1 : -1; for (const r of [92, 78, 112, 64]) for (const a of [0, 24, -24, 48, -48, 75, -75, 180, 156, -156]) { const x = h.x + s * Math.cos(a * D2R) * r, z = h.z + Math.sin(a * D2R) * r; if (this._stand(h, x, z, { y: h.y, p })) { this.beside(x, z); return; } }
     this.beside(h.x + s * 74, h.z - 20);
   }
+  /** PIECE 2 (duo.js): under the veil of a swap whoever came along for a talk is where she lives again, and the play camera has the picture */
+  part() { const p = this.comp.p; if (p !== null) { if (this.sc.people.list.indexOf(p) >= 0) this._home(); else this.comp.p = null; } if (this.mode === 'back' || this.mode === '') { this.mode = ''; this.N.on = false; } }
   beside(x, z) { const C = this.comp, h = this.sc.sim.hero; if (C.p !== null) this.host.api.putActor('sera', [x, z], { face: [h.x, h.z] }); }
   _compTick(dt) {
     const C = this.comp, p = C.p, sc = this.sc; if (sc.people.list.indexOf(p) < 0) { p.comes = false; C.p = null; return; } if (this.mode === 'talk' || this.mode === 'film' || this.host.st.busy) return;
     const h = sc.sim.hero, d = (p.x - h.x) ** 2 + (p.z - h.z) ** 2, call = h.act === 'call'; if (C.k >= 1 && d < 560 * 560 && !call) { let foe = false; const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && !e.hid && (e.x - h.x) ** 2 + (e.z - h.z) ** 2 < 640 * 640) { foe = true; break; } } if (!foe) return; }
-    C.k = Math.max(0, C.k - dt / 0.6); if (C.k > 0) return;
+    C.k = Math.max(0, C.k - dt / 0.6); if (C.k <= 0) this._home();
+  }
+  _home() {
+    const C = this.comp, p = C.p;
     p.x = C.x; p.y = C.y; p.z = C.z; p.a3.dx = C.dx; p.a3.dz = C.dz; p.solid = C.solid; p.put = C.put; p.look = C.look; p.hx = C.hx; p.hz = C.hz; p.comes = false; C.p = null; C.k = 1;
   }
   /** a person sits at a table for a scene (under a cut): x, z = where her hips are on the bench, looking along dx, dz; kind = what her hands do (char3d/seats.js). getUp() sets everybody back where they were */
@@ -335,7 +340,7 @@ export class StageCam {
     for (const id of this._castOf(d)) { const b = this._body(id); if (b) this.cast.push(b); }
     this.said = this.cast.some((b) => b.k === 'hero');
     // he who is spoken to by a person belongs to it although he says nothing
-    if (!this.cast.some((b) => b.k === 'hero') && this.cast.some((b) => b.k !== 'hero')) { const b = this._body(HERO); if (b && this.cast.some((q) => q !== b && this._dist(q, b) < 340)) this.cast.push(b); }
+    if (!this.cast.some((b) => b.k === 'hero') && this.cast.some((b) => b.k !== 'hero')) { const b = this._body(this.sc.heroId); if (b && this.cast.some((q) => q !== b && this._dist(q, b) < 340)) this.cast.push(b); }
     const t = sc.people.talking; if (t && !this.cast.some((b) => b.p === t)) { const b = this._body(t.id); if (b) this.cast.push(b); }
     // he has a thought: no one else stands in it
     if (!set) this._marks(h);
@@ -435,7 +440,7 @@ export class StageCam {
     if (b && b.h > 20 && b.y > 60) this.boxTop = clamp(b.y / g.viewH, 0.5, 0.9);
   }
   _search(kind) {
-    const S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? this._body(HERO), L = this.L, T = this.T, F = this.F, Vw = this.Vw, Vh = this.Vh; if (!S) return false;
+    const S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? this._body(this.sc.heroId), L = this.L, T = this.T, F = this.F, Vw = this.Vw, Vh = this.Vh; if (!S) return false;
     let best = 1e9; const B = this._B ?? (this._B = new Float64Array(12));
     const hv = clamp(this.boxTop * 0.4, 0.24, 0.31), child = S.hy - S.y < 92;
     const tryIt = (ex, ey, ez, hx, hy, hz, u, v, cost) => {

@@ -30,3 +30,16 @@ export const SKINS = {
 };
 /** the colour of a wall's skin at a place, already multiplied with its material's own tint: for a thing that is made of the same plaster */
 export const skinTint = (name, tint, a, y, z) => { const s = SKINS[name].at(a, y, z); return [s[0] * tint[0], s[1] * tint[1], s[2] * tint[2]]; };
+
+/**
+ * DRESS: a ground in patches (stage.ground = name): the turf (`sod`) of a whole area is multiplied by this at every corner of its grid, and the grass blades take part in it (life.js tuft).
+ * Straw and bare earth follow the road, damp green lies away from it, dark heath between; stage.grow.roads says where the roads run. No triangle, no draw call, no picture.
+ */
+const roadDist = (RD, x, z) => { let d = 1e9; for (const r of RD) for (let i = 0; i + 1 < r.pts.length; i++) { const [ax, az] = r.pts[i], dx = r.pts[i + 1][0] - ax, dz = r.pts[i + 1][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))), q = Math.hypot(x - ax - dx * t, z - az - dz * t); if (q < d) d = q; } return d; };
+const meadow = (C, k) => (S) => { const RD = S.grow?.roads ?? [], sod = (x, y, z) => { const d = roadDist(RD, x, z), a = vnoise(x / 190 + 4.1, z / 150 + 2.7), b = vnoise(x / 64 + 8.3, z / 52 + 1.9), c = vnoise(x / 260 + 12.4, z / 210 + 7.7), j = (b - 0.5) * 70;
+  let q = mix(C.heath, C.green, sm(0.36, 0.6, a + (b - 0.5) * 0.3)); q = mix(q, C.straw, 0.9 * sm(0.52, 0.72, c + (b - 0.5) * 0.34)); q = mix(q, C.trod, 1 - sm(92, 158, d + j)); q = mix(q, C.green, 0.22 * sm(6, 40, y)); return [1 + (q[0] - 1) * k, 1 + (q[1] - 1) * k, 1 + (q[2] - 1) * k]; };
+  const moss = (x, y, z) => { const f = sm(0.5, 0.72, vnoise(x / 60 + 3.3, z / 60 + 5.1) * 0.7 + vnoise(x / 21, z / 19) * 0.3) * k; return mix([1, 1, 1], C.moss, f); }; return { sod, trimstone: moss, fieldstone: moss }; };
+export const GROUNDS = {
+  hill_now: meadow({ heath: [0.68, 0.54, 0.52], green: [0.6, 0.8, 0.58], straw: [1.36, 1.2, 0.9], trod: [0.98, 0.82, 0.68], moss: [0.56, 0.7, 0.4] }, 1),
+  hill_past: meadow({ heath: [0.9, 0.86, 0.74], green: [0.7, 0.98, 0.62], straw: [1.36, 1.22, 0.86], trod: [1.08, 0.98, 0.78], moss: [0.74, 0.88, 0.6] }, 0.8),
+};

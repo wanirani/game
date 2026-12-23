@@ -1,0 +1,72 @@
+// v2g duo — WHO IS PLAYED, as the scene sees it (PIECE 2, SERA-SWAP; docs/v2/ENGINE_API.md 15.11, docs/v2/PIECE2.md 6, 7.3). The rules have their own half of it: src/v2/play/heroes.js (the kits, sim.setHero, sim.swapHero).
+//   sc.duo.id        'kael' | 'sera': whose body the pad moves. Every place of the scene that used to say 'kael' asks here (sc.heroId is the same word)
+//   play(id, done)   the story's step playAs: a black veil of VEIL s, under it the other body stands up, done() goes to the story while the veil falls. -> false = nothing to do (done is not called)
+//   can(area)        may she be played here at all? (storyhost.js cans.playAs; tonight's convent only; her body and her staff are loaded)
+// While she is played: the SAME Sim goes on (the fallen stay fallen, the candles stay lit, health is one row), her own person is away, the hunter stands as a person at the chapel's west door and holds it: she does not
+// leave the room by it. She falls: she stands up in the chapel. A save says state.hero, and a load begins with her. Wherever she may not be played, whatever a save says, it is he who stands there.
+import { KITS } from '../play/heroes.js';
+import { groundAt } from '../b/world.js';
+
+const HE = 'kael', SHE = 'sera', AREA = 'convent_now', VEIL = 0.4, DARK = 0.16;
+/** the west door of the chapel: where he stands, how near she comes, where she stands up after a fall */
+const DOOR = { x: 5752, z: 1150 }, WALL = 5800, RISE = { x: 6420, z: 1130 };
+const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null, solid: false };
+
+export class Duo {
+  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.go = null; this.near = false; this.P = [0.5, 0.5, 0.5]; }
+  // ───────── what has to be loaded ─────────
+  /** the weapons of tonight's convent: her staff (her body is there already: the Sera of the court) */
+  weapons(area) { const H = this.sc.host; return H !== null && H.piece >= 2 && (H.cans.playAs || H.cans['playAs.bride']) && area.id === AREA ? [KITS.sera.weapon] : []; }
+  /** models have been freed: a body whose model is gone goes too */
+  swept() { const C = this.sc.cast; if (this.sera !== null && (!C.assets.has(SHE) || this.sera.asset !== C.assets.get(SHE) || this.sera.weapon !== C.weapons.get(KITS.sera.weapon)?.gpu)) this.sera = null; if (this.id !== HE && this.sera === null) this._wear(HE); }
+  can(area) { const H = this.sc.host, C = this.sc.cast; return H !== null && H.piece >= 2 && H.cans.playAs === true && area?.id === AREA && C !== null && C.assets.has(SHE) && C.weapons.has(KITS.sera.weapon); }
+  // ───────── a new Sim ─────────
+  /** right after `new Sim`: the one the story says, if she may be played here */
+  enter(area) {
+    const sc = this.sc, H = sc.host, g = this.go; this.go = null; this.near = false; let w = HE;
+    if (H !== null && H.piece >= 2) { const s = H.st.state; if (s.hero === SHE && this.can(area) && !H.flag('candles_lit')) w = SHE; if (s.hero !== w) s.hero = w; }
+    if (!this._wear(w) && w !== HE) { this._wear(HE); w = HE; H.st.state.hero = HE; }
+    if (w !== HE) sc.sim.setHero(w);
+    if (g !== null) { sc.fadeA = sc.fadeTo = 0; g.done?.(); }   // (an area change in the middle of the veil: the story must not wait for ever)
+  }
+  /** after chapter.js has said where one stands up after a fall */
+  rest() { if (this.id === SHE) this.sc.sim.respawnAt(RISE.x, RISE.z, 20); }
+  /** he waits at the door (people.js build is over) */
+  people(area) { if (this.can(area)) { const p = this.sc.people.join(this.sc, area, ROW, groundAt); if (p) { p.duo = true; if (p.a3.asset.clips.idle_combat) p.clip = 'idle_combat'; } } }
+  _wear(id) {
+    const sc = this.sc, K = KITS[id]; let b = this[id];
+    if (b === null) { if (id === HE) { this[id] = b = sc.heroA; } else { b = sc.cast?.actor(K.model, K.weapon, { grip: K.grip }) ?? null; this[id] = b; } }
+    if (b === null) return false;
+    const a = sc.heroA; this.id = id; this.kit = K; if (a === b) return true;
+    a.anim.clips = a.asset.clips; b.anim.clips = b.asset.clips; b.dx = a.dx; b.dz = a.dz; sc.heroA = b;
+    b.anim.play('idle', { fade: 0, restart: true }); b.anim.update(0.01); b.rig.cut(); sc._whipReset = true; sc.whipPullE = null; return true;
+  }
+  // ───────── the step playAs ─────────
+  play(id, done) {
+    const sc = this.sc, h = sc.sim?.hero, no = () => { if (sc.host) sc.host.st.state.hero = this.id; return false; };
+    if (KITS[id] === undefined || id === this.id || this.go !== null || !sc.ready || !h || h.dead || sc._go || sc.xing || (id === SHE && !this.can(sc.area))) return no();
+    this.go = { id, done, t: 0, did: false }; sc.locked = true; return true;
+  }
+  /** every tick of the scene while the veil is up */
+  tick(dt) {
+    const g = this.go, sc = this.sc; g.t += dt;
+    if (!g.did && g.t >= DARK) { g.did = true; sc.fadeA = sc.fadeTo = 1; try { this._change(g.id); } catch (e) { console.error('[v2g] the swap failed:', e); } sc.locked = false; g.done?.(); return; }
+    const k = g.did ? Math.max(0, 1 - (g.t - DARK - 1 / 60) / (VEIL - DARK)) : Math.min(1, g.t / DARK); sc.fadeA = sc.fadeTo = k;
+    if (g.did && k <= 0) this.go = null;
+  }
+  _change(id) {
+    const sc = this.sc, sim = sc.sim, h = sim.hero, was = this.id; sc.host.dir.part();
+    // she takes over where her person stands beside him; he where he stands at the door
+    const p = sc.people.byId(id), at = p && (p.duo || (p.on && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 320 * 320)) ? { x: p.x, z: p.z, y: p.y, face: [p.a3.dx, p.a3.dz] } : { x: h.x, z: h.z, y: h.y, face: [h.dirX, h.dirZ] };
+    if (!this._wear(id)) { sc.host.st.state.hero = was; return; }
+    sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.cam.snap = true;
+    sc._makeFxHandles(); sc.grown(); if (id === SHE) this.rest(); else { sim.rest = null; sc.ch._rest(); }
+  }
+  /** after the rules' tick: he holds the door */
+  hold() {
+    if (this.id !== SHE || this.sc.sim.duo.away.on) return; const h = this.sc.sim.hero; if (h.x >= WALL) { if (h.x > WALL + 160) this.near = false; return; }
+    h.x = WALL; if (h.vx < 0) h.vx = 0; if (!this.near && !this.sc.locked) { this.near = true; this.sc._toast('이 문은 카엘이 지킨다', 'info'); }
+  }
+  /** where the light of her staff is in this tick -> [x, y, z] | null (magic.js: the dome swells from there) */
+  lamp() { const sc = this.sc, a = sc.heroA, h = sc.sim.hero; if (this.id !== SHE || !a.weapon || !a.weaponMatrix(a.place(h.x, sc.visY, h.z))) return null; return a.weaponPoint(KITS.sera.grip.tip, this.P); }
+}

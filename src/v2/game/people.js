@@ -40,9 +40,13 @@ export class People {
   /** make the actors of an area. sc = the scene (cast, ground, boxes). Call after the cast has loaded the models. */
   build(sc, area, groundAt) {
     this.release(sc);
-    const W = area.W;
-    for (const d of area.actors) {
-      const body = personBody(d), a3 = sc.cast.actor(body, null, {}); if (!a3) { console.warn('[v2g] actor model missing:', d.model); continue; }
+    for (const d of area.actors) this.join(sc, area, d, groundAt);
+    this._spots(area, groundAt);
+  }
+  /** one person more: a row like those of area.actors (build's own; PIECE 2: the hunter at the chapel's door, duo.js) -> her entry | null */
+  join(sc, area, d, groundAt) {
+    const W = area.W; {
+      const body = personBody(d), a3 = sc.cast.actor(body, null, {}); if (!a3) { console.warn('[v2g] actor model missing:', d.model); return null; }
       const f = Array.isArray(d.face) ? d.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1, gy = groundAt(W, d.x, d.z, d.y != null ? d.y + 40 : Infinity);
       const pose = POSE[d.pose] ? d.pose : 'idle'; if (pose === 'table') seatOf(a3, 'bowl'); const st = STAND[d.id] ?? STAND[d.model], clip = pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
@@ -57,9 +61,14 @@ export class People {
           // PIECE 2: `when: '!flag'` = here until the flag is set (read once: no string is cut in the tick)
         on: true, fresh: true, vis: false, turns: !!TURNS[pose] && d.model !== 'camilla', name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
         portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null, tempo: TEMPO[d.model] ?? 1,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at
+        duo: false,   // PIECE 2: the one who waits while the other is played (duo.js)
         look: Array.isArray(d.look) ? { x: d.look[0], z: d.look[1] } : null,   // STORY: a place she keeps looking at (the two keepers look at each other across the bell) - the story may set it too (moveActor opts.face)
       });
     }
+    return this.list[this.list.length - 1];
+  }
+  _spots(area, groundAt) {
+    const W = area.W;
     for (const s of area.interact) {
       const gy = s.y ?? groundAt(W, s.x, s.z, Infinity);
       this.spots.push({ def: s, id: s.id, x: s.x, y: Number.isFinite(gy) ? gy : 0, z: s.z, r: s.r ?? 60, label: s.label ?? '살핀다', on: true });
@@ -99,7 +108,7 @@ export class People {
     this.calm = calm;
     let best = null, bd = 1e9, bestSpot = null;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
+      const p = L[i], ov = hidden ? hidden.get(p.id) : undefined, on = p.duo ? sc.heroId !== p.id : p.id === sc.heroId ? false : ov ? ov === 'show' : (p.when === null || !!flag(p.when) !== p.not) && (p.until === null || !flag(p.until));   // a story override (hide / show) wins over `when`
       if (on !== p.on || p.fresh) { const came = on && (!p.on || p.fresh); p.on = on; p.fresh = false; if (came && !p.put) this._stand(sc, p, hero); }   // WORLD-LOOK: where a person stands when shown (STORY2: not one the story has just set down somewhere - storyhost.js putActor)
       if (p.box) p.box.solid = on && p.solid;
       if (!on) continue;

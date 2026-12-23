@@ -50,6 +50,7 @@ import { NightFx } from './nightfx.js';   // PIECE 2 (MAGIC): the bride, the mai
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
 import { Crossing } from './crossing.js';   // CROSSING: the bell crossing as a staged moment — ring, passage, reveal (docs/v2/ENGINE_API.md 12.3)
 import { Ambience } from './ambience.js';   // AMBIENCE: the bed of each night, sounds of places, steps of the others, how far forward the music stands (docs/v2/SOUND_FEEL.md 20)
+import { Duo } from './duo.js';   // PIECE 2 (SERA-SWAP): who is played (docs/v2/ENGINE_API.md 15.11)
 import { Chapter } from './chapter.js';   // CHAPTER: the last rest spot, the queen's flight · chase · return, the ending card (docs/v2/ENGINE_API.md 12.4)
 const WAKE_NEAR = 200;   // px: a sleeping enemy this close (in sight, on his level) sets off its group's wake trigger (see _sync)
 const SKY_CAP = 96;   // rows of the 512-row sky canvas above the painted picture: its top row melting into the area's sky.top (see _sky)
@@ -105,6 +106,7 @@ export default class V2Game extends Scene {
     this.amb = new Ambience(this);   // AMBIENCE
     this.cx = new Crossing(this);   // CROSSING: the staged bell crossing (crossing.js); state.cross is what the HUD reads while it runs
     this.ch = new Chapter(this);    // CHAPTER: what the scene remembers and stages for chapter 1 (chapter.js)
+    this.duo = new Duo(this);       // PIECE 2 (SERA-SWAP)
     this.mg = new Magic(this);      // MAGIC: the scene's side of the chapter's magic - the echo's finds, the marks of revealed and held ghosts, Sera's lantern, the knell's flares and lights (magic.js)
     this.bridge = bindFxSound(feel); this.feelN = 0; this.lastFeel = null; this._actE = null; this._simSteps = false;
     this.shotL = new Array(32).fill(null); this.shotN = 0;
@@ -138,7 +140,7 @@ export default class V2Game extends Scene {
       project: (x, y, z, out) => sc.project(x, y, z, out), done: false, doneT: 0, loading: true, message: '', message2: '', debug: this.perf.debug,
       debugLine: () => sc._debugLine(), stats: () => sc.stats(), dialog: null,
       candles: { lit: 5, max: 5 }, resonance: { value: 0, cells: 3 }, left: 0, prompts: this.people.none, boss: null, objective: '', coins: 0, cross: null,
-      pad: { skill: { mode: 'hook', cd: 0, disabled: true }, bell: { mode: 'short', charge: 0, cd: 0, disabled: true }, roll: { cd: 0, disabled: false }, attack: { disabled: false }, jump: { disabled: false }, lock: { disabled: false } },
+      pad: { skill: { mode: 'hook', cd: 0, disabled: true }, bell: { mode: 'short', charge: 0, cd: 0, disabled: true, none: false }, roll: { cd: 0, disabled: false }, attack: { disabled: false }, jump: { disabled: false }, lock: { disabled: false } },
     };
     try { this.glr = new GLR({ forceGL1: /[?&]v2gl=1(&|$)/.test(globalThis.location?.search ?? ''), antialias: this.res.aa }); } catch (e) { this.glError = String(e?.message ?? e); console.warn('[v2g]', this.glError); }
     if (this.glr) {
@@ -164,7 +166,7 @@ export default class V2Game extends Scene {
     if (this.glr) { this.glr.destroy(); this.glr = null; }
     for (const c of this._canvases ?? []) { c.width = 1; c.height = 1; }
     this.people?.release(null); this._skyC = null; this.skyTex = null; this.tex = null;
-    this._canvases = null; this.ready = false; this.actors.length = 0; this.pool.clear(); this.heroA = null; this.cast = null; this.sim = null; this.W = null;
+    this._canvases = null; this.ready = false; this.actors.length = 0; this.pool.clear(); this.heroA = null; this.duo.kael = this.duo.sera = null; this.cast = null; this.sim = null; this.W = null;
     this.host = null; this.xing = null;
     if (globalThis.__v2?.scene === this) delete globalThis.__v2;
   }
@@ -356,6 +358,8 @@ export default class V2Game extends Scene {
     }
     try { this.story(name, data, this._sapi); } catch (e) { console.error('[v2g] story handler failed:', name, e); }
   }
+  /** whose body the pad moves: 'kael' | 'sera' (duo.js) */
+  get heroId() { return this.duo.id; }
   /** living enemies of a spawn group */
   groupLeft(group) { const E = this.sim?.enemies ?? []; let n = 0; for (let i = 0; i < E.length; i++) if (E[i].group === group && !E[i].dead && E[i].state !== 'dead') n++; return n; }
   /** leave this area for another one (resources of the old area are released). opts.keepPosition: stand at the same x, z (twin areas — the bell crossing) */
@@ -373,10 +377,10 @@ export default class V2Game extends Scene {
       if (!pre) { this._refused = true; return false; }
     }
     let was = null;   // the same area rebuilt in another state (opts.same): who had fallen, the hero's health, whether the arena was done
-    if (opts?.same && this.sim && id === this.area?.id) { was = { dead: new Set(), hp: h.hp, reso: h.reso, done: !!this.sim.done }; for (const e of this.sim.enemies) if (e.dead || e.state === 'dead') was.dead.add(e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z)); }
+    if (opts?.same && this.sim && id === this.area?.id) { was = { dead: new Set(), hp: h.hp, reso: this.heroId !== HERO_MODEL ? this.sim.duo.reso : h.reso, done: !!this.sim.done }; for (const e of this.sim.enemies) if (e.dead || e.state === 'dead') was.dead.add(e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z)); }
     // STORY HOOK — each night keeps its own state; with a story plugged in the hero's health travels with him
     if (opts?.fresh) { this.nights.clear(); this._carry = null; }
-    else if (this.sim && this.area && !this.area.test && this.ready) { this._keepNight(); if (this.host && !was && h) this._carry = { hp: h.dead ? null : h.hp, reso: h.reso }; }
+    else if (this.sim && this.area && !this.area.test && this.ready) { this._keepNight(); if (this.host && !was && h) this._carry = { hp: h.dead ? null : h.hp, reso: this.heroId !== HERO_MODEL ? this.sim.duo.reso : h.reso }; }
     this._quiet = !!was;
     this.ready = false; this.state.loading = true;
     this._releaseArea();
@@ -386,7 +390,7 @@ export default class V2Game extends Scene {
       const sim = this.sim, hh = sim.hero;
       for (const e of sim.enemies) if (was.dead.has(e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z))) { e.dead = true; e.hp = 0; e.active = false; }
       if (was.hp > 0 && !hh.dead) hh.hp = Math.min(hh.hpMax ?? was.hp, was.hp);
-      if (was.reso !== undefined && hh.reso !== undefined) hh.reso = was.reso;
+      if (was.reso !== undefined && hh.reso !== undefined) { hh.reso = was.reso; if (this.heroId !== HERO_MODEL) sim.duo.reso = was.reso; }
       if (was.done) sim.done = true;   // the arena stays cleared: no second bell, no second "area.clear"
     }
     return this.ready;
@@ -523,9 +527,9 @@ export default class V2Game extends Scene {
     if (this.shd === undefined) { try { this.shd = new Shadows(glr, this.cr, this.perf.tier === 'low'); } catch (e) { this.shd = null; console.warn('[v2g] shadows are off:', String(e?.message ?? e)); } }   // LIGHT: the shadows of bodies and tall things
     // models: the hero, the enemy kinds this area spawns, the people who live here. What the new area does not use is freed first
     // (GPU memory stays bounded by one area). People get half-size textures: they stand in the background of a fight.
-    const eModels = [...new Set(kinds.map((k) => KINDS[k].model))], sword = !glr.webgl2, weapons = [...(sword ? ['blade'] : []), ...new Set(kinds.map((k) => KINDS[k].weapon).filter(Boolean))];   // WebGL1 has no whip renderer: the box sword stays there
+    const eModels = [...new Set(kinds.map((k) => KINDS[k].model))], sword = !glr.webgl2, weapons = [...(sword ? ['blade'] : []), ...new Set([...kinds.map((k) => KINDS[k].weapon).filter(Boolean), ...this.duo.weapons(area)])];   // WebGL1 has no whip renderer: the box sword stays there
     const pModels = [...new Set([...People.models(area), ...Stilled.models(area)])].filter((m) => m !== HERO_MODEL && !eModels.includes(m));
-    this._dropModels(new Set([HERO_MODEL, ...eModels, ...pModels]), new Set(weapons));
+    this._dropModels(new Set([HERO_MODEL, ...eModels, ...pModels]), new Set(weapons)); this.duo.swept();
     this.cx.mark(4);
     const cMods = [{ model: HERO_MODEL, hero: true }, ...eModels.map((m) => ({ model: m, tex: area.id === 'convent_now' && /^(skeleton_|gravekeeper)/.test(m) ? 512 : 0 }))], cOpt = { texCap: this.perf.texCap, libWins: driveHero !== PLACEHOLDER_DRIVE_HERO }, pOpt = { texCap: Math.min(512, this.perf.texCap) };
     if (this.cx.slicing) {   // CROSSING: under the passage every model is a job of its own - they are fetched and read side by side as before, but each one's upload to the GPU
@@ -543,6 +547,7 @@ export default class V2Game extends Scene {
     }
     this.cx.mark(6);
     if (!this.heroA) this.heroA = this.cast.actor(HERO_MODEL, sword ? 'blade' : null, {});   // no sword: the hand (GRIPS.blade) holds the whip's handle
+    if (this.duo.kael === null) this.duo.kael = this.heroA;
     // 4) effects
     if (!this.fx) this._makeFx();
     await this.cx.breath(7); if (!this.glr) return;
@@ -550,7 +555,7 @@ export default class V2Game extends Scene {
     this.area = area; this.W = W; this.env.fog = W.fog;
     { const d = W.light.moonDir, l = hyp(d[0], d[1], d[2]) || 1; this.env.sunDir[0] = d[0] / l; this.env.sunDir[1] = d[1] / l; this.env.sunDir[2] = d[2] / l; }
     this.env.key = W.light.key ?? null; this.env.rimK = W.light.rimK ?? 1;   // WORLD-LOOK (light values only): the area's moon key and rim strength on characters (stage.light.key [r, g, b, darkSideRim] / .rimK; charr.js)
-    this.sim = new Sim(W, this.brk.hook(this._hooks())); this.grown();
+    this.sim = new Sim(W, this.brk.hook(this._hooks())); this.duo.enter(area); this.grown();
     this.lights.enter(); this.night.enter(); this.glass.build(area);   // (paints when the other night's data is there: nothing waits for it)
     this._enterAt(spawn, keep);
     await this.cx.breath(8); if (!this.glr) return;
@@ -558,7 +563,7 @@ export default class V2Game extends Scene {
     if (this.shd) { for (const _ of this.shd.build(W, area.stage.parts, area.stage)) { await this.cx.breath(8); if (!this.glr) return; } }   // LIGHT: what takes a shadow here, the lamps, the things' own shadows
     this.parts.enter(plan);   // PIECE 2: the changing parts stand as their flags say
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
-    this.still.build(); this.people.build(this, area, groundAt); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
+    this.still.build(); this.people.build(this, area, groundAt); this.duo.people(area); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
     { const B = W.boxes, V = []; for (let i = 0; i < B.length; i++) {   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
         const b = B[i], P = b.part, m = P?.mesh; if (!b.solid || b.walk || b.gate || b.actor || b.brk !== undefined) continue;
         if (P ? P.t === 'blocker' || P.t === 'fence' && P.kind !== 'screen' || m === 'candles' || m === 'cemgate' : b.y1 - b.y0 > 700 && b.x1 - b.x0 < 100) continue;   // LOOK2: an unseen blocker, a railing, the bars of the cemetery gate hide nobody (his legs turned flat blue behind the thin rail at the great bell)
@@ -568,11 +573,11 @@ export default class V2Game extends Scene {
       this._occ = new Float32Array(V); this._occN = V.length; }
     { const c = this._caps, sim = this.sim, hh = sim.hero;   // what the rules can do today (PLAY lane lands skill and bell later): the pad shows the rest as not usable yet
       c.skill = !!(sim.caps?.skill ?? (hh.callCd !== undefined || hh.skillMode !== undefined || TUNE.callCd !== undefined));   // PLAY: skill = whip hook / call (hero.callCd, skillMode)
-      c.bell = !!(sim.caps?.bell ?? (hh.bellCd !== undefined || TUNE.bellCd !== undefined)); }                                 //       bell = echo (tap) / long ring (hold), hero.bellCd, bellCharge
+      c.bell = this.heroId !== HERO_MODEL || !!(sim.caps?.bell ?? (hh.bellCd !== undefined || TUNE.bellCd !== undefined)); }                                 //       bell = echo (tap) / long ring (hold), hero.bellCd, bellCharge
     this._deaths = this.sim.deaths ?? 0; this._secId = ''; this.cam.snap = true; this.doneT = 0; this.fired.clear();
     this._applyNight();   // STORY HOOK: what this night remembers (the fallen stay fallen, fired triggers stay fired), candles and carried health
-    this.ch.enter();      // CHAPTER: the last rest spot and the queen's stretch are put back into the new rules object
-    if (this.host) { this.applyCandles(); const c = this._carry, hh = this.sim.hero; this._carry = null; if (c) { if (c.hp > 0) hh.hp = Math.min(hh.hpMax, c.hp); if (c.reso !== undefined && hh.reso !== undefined) hh.reso = c.reso; } }
+    this.ch.enter(); this.duo.rest();      // CHAPTER: the last rest spot and the queen's stretch are put back into the new rules object
+    if (this.host) { this.applyCandles(); const c = this._carry, hh = this.sim.hero; this._carry = null; if (c) { if (c.hp > 0) hh.hp = Math.min(hh.hpMax, c.hp); if (c.reso !== undefined && hh.reso !== undefined) { hh.reso = c.reso; if (this.heroId !== HERO_MODEL) this.sim.duo.reso = c.reso; } } }
     this.state.area.id = area.id; this.state.area.name = area.name; this.state.area.era = area.era; this.state.night = area.era;
     // 6) warm everything behind the loading screen, then wait for the GPU
     for (const k of kinds) for (let i = this._poolOf(KINDS[k].model).length; i < Math.min(4, W.spawns.length); i++) { const a = this._newActor(k); if (a) this._free(a); }
@@ -992,6 +997,7 @@ export default class V2Game extends Scene {
     if (this._armT > 0) this._armT -= dt;
     if (this.cx.on) this.cx.tick(dt);   // CROSSING: gather -> ring -> passage (starts the load) -> reveal -> glow (crossing.js)
     if (this.fadeA !== this.fadeTo) { this.fadeA = this.fadeTo > this.fadeA ? Math.min(this.fadeTo, this.fadeA + dt / (this.xing ? 0.7 : 0.28)) : Math.max(this.fadeTo, this.fadeA - dt / (this._veilUnder ? 1.1 : 0.5)); if (this.fadeA <= 0 && !this.xing) { this.veil = '#000'; this._veilUnder = false; } }   // area travel: to black, load, back (a crossing: a pale veil, slower)
+    if (this.duo.go !== null) this.duo.tick(dt);   // PIECE 2: the veil of a swap
     if (this._go && this.fadeA >= 1) {
       const go = this._go; this._go = null;
       this.gotoArea(go.to, go.spawn, go.keep || go.fresh ? { keepPosition: !!go.keep, same: !!go.same, cross: !!go.cross, fresh: !!go.fresh } : null).then((ok) => {
@@ -1040,7 +1046,7 @@ export default class V2Game extends Scene {
     if (fx) { const F = fx.feel, ts = F.stop <= 0 && F.slowT > 0 ? F.slowScale : 1; if (ts !== this._ts) { this._ts = ts; try { feel.setTimeScale(ts); } catch { /* no audio */ } } }
     if (pdt > 0) {
       this._fallV = sim.hero.vy ?? 0;
-      sim.update(pdt, inp);
+      sim.update(pdt, inp); this.duo.hold();
       if (host !== null && host.piece >= 2) host.dir.pin();   // PIECE 2: the bride waits in her own picture
       if (inp.jumpUsed) input.consume('jump');
       inp.attack = false; inp.dash = false; inp.lockNext = false; inp.skill = false; inp.bell = false; inp.jump = false;
@@ -1128,7 +1134,7 @@ export default class V2Game extends Scene {
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
     if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)
-    if (this.whip && ha.weaponMatrix(ha.place(h.x, this.visY, h.z))) {
+    if (this.whip && this.duo.kit.whip && ha.weaponMatrix(ha.place(h.x, this.visY, h.z))) {
       const wp = this.whip, H = this.whipHand, P = this.whipPull, pe = this.whipPullE; let pull = null;
       wp.handFromMatrix(ha.WM, H);
       H.bx = h.x; H.by = this.visY; H.bz = h.z; H.fx = h.dirX ?? ha.dx; H.fz = h.dirZ ?? ha.dz;
@@ -1250,7 +1256,7 @@ export default class V2Game extends Scene {
         B.sub = bs.kneel ? '종을 길게 울려라' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났다' : '그 밤으로 달아났다') : bs.staggered ? '비틀거린다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }
       else s.boss = null; }
     { const hh = sim.hero, pd = s.pad, sk = pd.skill, bl = pd.bell;
-      sk.disabled = !this._caps.skill; bl.disabled = !this._caps.bell;
+      sk.disabled = !this._caps.skill; bl.disabled = !this._caps.bell; bl.none = !this.duo.kit.bell;
       sk.mode = hh.skillMode === 'call' ? 'call' : 'hook'; sk.cd = hh.callCdMax > 0 ? clamp(hh.callCd / hh.callCdMax, 0, 1) : 0;
       bl.charge = hh.bellCharge > 0 ? hh.bellCharge : 0; bl.mode = hh.bellCharge > 0 || hh.knellId != null ? 'long' : 'short'; bl.cd = hh.bellCdMax > 0 ? clamp(hh.bellCd / hh.bellCdMax, 0, 1) : 0;
       if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(Math.floor((hh.resoMax ?? 3) + 1e-6), 3, 5); }
@@ -1389,7 +1395,7 @@ export default class V2Game extends Scene {
     this._chars(a, vp);
     if (warm) { const ha = this.heroA, Mx = ha.place(sim.hero.x, sim.hero.y, sim.hero.z); for (const as of this.cast.assets.values()) { ha.opt.dis = 0.3; cr.draw(as.gpu, null, Mx, ha.opt); } for (const wp of this.cast.weapons.values()) cr.draw(wp.gpu, null, Mx, ha.opt); ha.opt.dis = 0; ha.opt.alpha = 0.5; cr.draw(ha.gpu, ha.rig.jm, Mx, ha.opt); ha.opt.alpha = 1; }
     cr.end();
-    if (this.wr && this.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent)) {   // the whip (not while he sits at a table): one draw (+ one additive for the shard glow and the tip streak), lit like the hero
+    if (this.wr && this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent)) {   // the whip (not while he sits at a table): one draw (+ one additive for the shard glow and the tip streak), lit like the hero
       const wr = this.wr, o = this.heroA.opt, h = sim.hero, V = this._whipVp;
       wr.tint[0] = o.tint[0]; wr.tint[1] = o.tint[1]; wr.tint[2] = o.tint[2]; wr.flash = o.flash; wr.alpha = o.alpha ?? 1;
       this.env.lightPos = fx ? fx.lights.pos : null; this.env.lightCol = fx ? fx.lights.col : null; V[0] = w; V[1] = hgt; this.env.viewport = V;

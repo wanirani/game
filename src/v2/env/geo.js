@@ -38,6 +38,7 @@ export class Geo {
     this.W = W; this.chunk = 'main'; this.out = new Map(); this.cull = cull; this.tris = 0; this.bounds = new Map();
     this.shade = null;   // (x,y,z,n) → 배율: 지금 짓는 덩어리에 거는 그늘 (처마 밑 · 벽 밑동 …)
     this.tintMul = null; // [r,g,b] 지금 짓는 덩어리의 색조 (집마다 다르게)
+    this.matWash = null; this._mw = null;   // DRESS: { material: (x, y, z) -> [r, g, b] }, one ground in several colours (skins.js GROUNDS; stage.ground)
     this.wash = null;    // ROOMS: (x, y, z) -> [r, g, b], a colour for every corner of a wall's light grid (skins.js); null = as before
     this.lift = false;   // true 면 구운 빛을 들어 올린다 (소품)
     this.cnt = null;     // Map('chunk|tex' -> triangles): a counting pass (nothing is lit or written) - build.js uses it to plan the folds
@@ -46,7 +47,7 @@ export class Geo {
   }
   /** the material of a name, folded into its look-alike in this chunk when the plan says so */
   _m(mat) {
-    const M = KMATS[mat]; if (!M) throw new Error('unknown material: ' + mat);
+    const M = KMATS[mat]; if (!M) throw new Error('unknown material: ' + mat); this._mw = this.matWash ? this.matWash[mat] ?? null : null;
     const f = this.fold && this.fold[this.chunk], s = f && f[M.tex]; if (!s) return M;
     const k = s + '<' + mat; let X = this._fm.get(k); if (!X) { X = foldMat(M, KMATS[s]); this._fm.set(k, X); }
     return X;
@@ -65,6 +66,7 @@ export class Geo {
     if (o.shade && !mm) k *= o.shade(p[0], p[1], p[2], n);
     if (p[1] < -1) k *= Math.max(0.1, 1 + p[1] / 170);                                   // 구덩이 속은 아래로 갈수록 어둡게 (B 와 같다)
     if (o.vary !== 0) { const a = o.vary ?? 0.16; k *= 1 - a * 0.5 + a * vnoise((p[0] + p[2] * 0.7) / 150 + 3.1, (p[1] + p[2] * 0.3) / 110 + 7.7); }
+    if (this._mw) { const q = this._mw(p[0], p[1], p[2]); c[0] *= q[0]; c[1] *= q[1]; c[2] *= q[2]; }
     if (this.wash) { const q = this.wash(p[0], p[1], p[2]); c[0] *= q[0]; c[1] *= q[1]; c[2] *= q[2]; }
     const t = o.tint ?? M.tint, tm = this.tintMul, mu = M.mul;
     if (mu) { c[0] *= mu[0]; c[1] *= mu[1]; c[2] *= mu[2]; }   // a folded material: the colour ratio of the two textures
@@ -76,6 +78,7 @@ export class Geo {
     let b = this.bounds.get(this.chunk); if (!b) { b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; this.bounds.set(this.chunk, b); }
     const C = P.map((p, i) => this._col(M, p, n1 ?? N[i], o));
     if (o.mul) for (let i = 0; i < C.length; i++) { const m = o.mul[i]; C[i][0] *= m[0]; C[i][1] *= m[1]; C[i][2] *= m[2]; }   // DETAIL: a colour factor per vertex (tri / quad4 only) - wear laid over a wall in the wall's own material: 1 at the rim = no seam, darker inside (soot, damp)
+    if (o.add) for (let i = 0; i < C.length; i++) { const m = o.add[i]; C[i][0] += m[0]; C[i][1] += m[1]; C[i][2] += m[2]; }   // DRESS: haze laid over a face, per vertex
     const idx = P.length === 3 ? (flip ? [0, 2, 1] : [0, 1, 2]) : (flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
     for (const i of idx) {
       const p = P[i], c = C[i]; wr.vert(p[0], p[1], p[2], UV[i][0], UV[i][1], c[0], c[1], c[2], fog, o.sway ? o.sway[i] | 0 : 0);   // GROUND: how far the wind moves this vertex (life.js)
