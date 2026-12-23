@@ -1348,10 +1348,12 @@ export default class V2Game extends Scene {
     glr.uploadDyn(b.n);
     glr.drawDyn(this.skyTex, 0, nSky, false);
     const M = this.envMeshes; let tris = 0, draws = 0; glr.wind(1 + ((sim.time ?? 0) + a / 60) % 3600);   // LOOK2: grass, reeds and ivy move
+    const lit = this.lights.n > 0 && this.lights.world(glr);   // PIECE 2: a room lit by its own candles
     for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.c && !m.c.on) continue; glr.drawMesh(m.mesh, m.tex); tris += m.tris; draws++; }
     glr.wind(0); this.envStat.tris = tris; this.envStat.draws = draws;
     this.parts.draw(glr, vp);   // PIECE 2: one draw per texture the changing parts use
     this.brk.draw(glr, a);   // BREAK: the whole breakables (one draw), their pieces and the pickups (one draw, one more while pieces fade)
+    if (lit) glr.litOff();
     gl.bindBuffer(gl.ARRAY_BUFFER, glr.dyn.buf); glr._attribs();
     glr.drawDyn(this.sprTex, nSky, nDecal, true);
     if (this.shd) { this.shd.draw(vp, W.fog, this.A); glr.stats.draws += this.shd.draws; glr.stats.tris += this.shd.tris; }   // LIGHT: one draw lays every shadow

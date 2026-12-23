@@ -20,7 +20,7 @@ export const SPEC = {
   elsebeth: { from: 'elsebeth_lash', clips: [] },   // (her dance, her lash, her cup: clips2.js. The three bought motions turn half way and back and swing her legs)
   nun_young: { from: 'nun_young', clips: [{ as: 'sit_drink', cut: [0.5, 9.5], fps: 12, loop: 0.6 }] },
   elsebeth_old: { from: 'elsebeth_old', clips: [] },
-  camilla: { from: 'camilla', clips: [] },
+  camilla: { from: 'camilla', tex: 'camilla.webp', clips: [] },
 };
 const load = (f) => { const G = readGLB(path.join(BODY, f + '.glb')), M = buildModel(G); return { G, M, rig: new Rig(M) }; };
 

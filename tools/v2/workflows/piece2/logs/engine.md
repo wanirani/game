@@ -6,3 +6,5 @@
   - Box: stays a blocker of the stage (`part: id`) when solid now, so world_check / chapter_reach see the same doors as before; game/area.js adds the ones that are open now and may shut. A way opens at 0.6 of the movement; it never shuts on the hero.
   - Textures: at most 6 different ones over all parts of an area (one draw each): wood + k_trim are used already, so timber / metal / glass / cloth / white / wood cost nothing new.
 - round2_edits: area.js W.candlesHold DONE (only in areas whose AREA_FLAGS name `lantern_found`; lab2 holds) - W.flags follows quiet flags without a rebuild DONE - `e.hid` seen in _chars.
+- 07:1x restarted. lights.js + parts.js + hooks in index.js/storyhost.js found whole in the tree; reading, then the lab2 proof of lights.
+- 07:1x lights in lab2 SEEN (9 pictures): candle, halo, three warm lights, mirror silver + sheen, amber rim (candle / mirror / hedge), hedge opens by the lantern; 24 draws, 79k triangles, no page error. Next: walls lifted by the candles, then again()/save, figures.

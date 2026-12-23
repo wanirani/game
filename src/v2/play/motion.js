@@ -452,8 +452,8 @@ function actorBody(ch, e, S, D, atk, dt) {
   if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
 }
-/** CAST-A: the people of the convent, each with a carriage of her own. back = degrees the chest comes up over the clip · up = how high the first step out of standing lifts the foot (model units; 0.045 = everybody's) */
-const P_OWN = { nun: { back: 1.5, up: 0.1 }, agnes: { back: 4.5, up: 0.1 }, nun_young: { back: 0.5, up: 0.1 }, camilla: { back: 3, up: 0.1 } };
+/** CAST-A: the people of the convent, each with a carriage of her own. back = degrees the chest comes up over the clip · up = how high the first step out of standing lifts the foot (model units; 0.045 = everybody's) · max = how far a planted foot may trail before it is lifted and set again (px; 26.5 = everybody's: on a right-angle turn that foot was drawn over the floor) */
+const P_OWN = { nun: { back: 1.5, up: 0.1, max: 14.5 }, agnes: { back: 4.5, up: 0.1, max: 14.5 }, nun_young: { back: 0.5, up: 0.1, max: 14.5 }, camilla: { back: 3, up: 0.1, max: 14.5 } };
 const P_STAND = { idle: 5, talk1: 3, talk2: 3, talk3: 2, look_around: 4, lantern_look: 3, walk: 3.5, nod: 3, wave: 3, point: 0.01, cheer: 0.01 };
 /**
  * 마을 사람: 클립의 자세(people.js 가 튼다) 위에 몸을 세운다 — 펴진 무릎, 디딘 발, 곁의 영웅을 보는 고개. 장면이 틱마다 부른다 (자세가 새로 입혀진 틱에만 일한다).
@@ -472,7 +472,7 @@ export function drivePerson(ch, p, dt, near = null) {
   S.look += (look - S.look) * Math.min(1, t * 6); if (Math.abs(S.look) > 0.5) { PB.deg = S.look * 0.42; pitchBoneS(rig, 'neck', 1); PB.deg = S.look * 0.48; pitchBoneS(rig, 'head', 1); }
   const k = Math.min(1, t * 9); S.back += ((up ?? 0) + (own !== undefined && up !== undefined ? own.back : 0) - S.back) * k; S.reach += ((up === undefined ? 0 : walk ? 0.6 : 0.999) - S.reach) * k;
   if (Math.abs(S.back) > 0.05) { PB.deg = S.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = S.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -S.back * 0.9; pitchBoneS(rig, 'neck', 0); }
-  const A = ASK, s = ch.scale / 58; A.lock = up === undefined ? 0 : 1; A.max = (walk ? 26.5 : 34.5) * s; A.settle = up === undefined || walk ? 0 : 1; A.reach = S.reach; A.straight = walk ? 0.992 : 0.9975; A.narrow = 1; A.pitch = 0; A.yaw = 0; A.shiftZ = 0; A.shiftY = 0; A.swing = walk ? 1 : 0; A.lift = own !== undefined && walk && S.go < 0.4 ? own.up : 0.045; A.free = 14.5; A.drag = 0; A.even = up === undefined ? 0 : 11; A.stretch = st; A.gL = 0; A.gR = 0;
+  const A = ASK, s = ch.scale / 58; A.lock = up === undefined ? 0 : 1; A.max = (walk ? (own !== undefined ? own.max : 26.5) : 34.5) * s; A.settle = up === undefined || walk ? 0 : 1; A.reach = S.reach; A.straight = walk ? 0.992 : 0.9975; A.narrow = 1; A.pitch = 0; A.yaw = 0; A.shiftZ = 0; A.shiftY = 0; A.swing = walk ? 1 : 0; A.lift = own === undefined ? 0.045 : walk ? (S.go < 0.4 ? own.up : 0.045) : 0.056; A.free = 14.5; A.drag = 0; A.even = up === undefined ? 0 : 11; A.stretch = st; A.gL = 0; A.gR = 0;
   bendFlush(rig); B.soft = 14.5; BP.x = p.x; BP.y = p.y; BP.z = p.z; BP.dt = t; bodyStep(ch);
 }
 

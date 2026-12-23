@@ -46,5 +46,23 @@ def ghost_nun():
     fl = np.clip(L / 0.62, 0, 1.25)[..., None]; lit = np.array([0.7, 0.96, 1.0]) * (0.28 + 0.74 * fl ** 1.35); pale = np.array([0.72, 0.84, 0.9]) * (0.12 + 0.95 * fl)
     O = cloth * (1 - face)[..., None] + lit * face[..., None]; O = O * (1 - hands)[..., None] + pale * hands[..., None]
     save('ghost_nun', O, 512, 88)
+def mirror_maid():
+    """the bride's maid: nothing on her is alive. Skin becomes tarnished silver, the livery cold and darker, the face one clean mirror with a horizon in it"""
+    B = body('mirror_maid'); T = B['tex']; S = T.shape[0]; head = part(B, 'Head', 'headfront', 'head_end'); hand = part(B, 'LeftHand', 'RightHand')
+    M, C = lay(B, np.concatenate([B['pos'], B['nrm'], head[:, None], hand[:, None]], 1), S); P = M[..., :3]; N = M[..., 3:6]; L = T @ [0.3, 0.59, 0.11]; H = ss(0.4, 0.7, M[..., 6])
+    warm = ss(0.03, 0.12, T[..., 0] - T[..., 2]) * ss(0.3, 0.5, L); blue = np.clip(T[..., 2] - T[..., 0], 0, 0.2)
+    c = np.clip((L - 0.42) * 1.35 + 0.36, 0.02, 0.78); O = c[..., None] * np.array([0.88, 0.97, 1.1]) + blue[..., None] * np.array([-0.3, 0.1, 0.9])
+    O = O * (1 - 0.3 * ss(0.62, 0.45, P[..., 1]) - 0.18 * warm)[..., None]                       # (stockings and shoes sink into the dark: the apron and the face carry her)
+    hair = H * ss(0.02, -0.02, P[..., 2] - 0.035) * (P[..., 1] < 1.555); O = O * (1 - 0.35 * hair)[..., None]
+    x = P[..., 0] / 0.05; y = (P[..., 1] - 1.478) / 0.082; w = np.where(y < 0, 1 + 0.45 * y, 1 - 0.12 * y); d = np.sqrt((x / np.maximum(w, 0.3)) ** 2 + y ** 2); on = H * ss(0.15, 0.4, N[..., 2]) * (P[..., 2] > 0.03)
+    q = y + 0.10 * x + 0.05 * np.sin(x * 5); sky = 0.5 + 0.34 * ss(0.0, 0.9, q); low = 0.16 + 0.22 * ss(-0.05, -0.9, q); v = np.where(q > 0, sky, low) + 0.3 * np.exp(-((x - 0.45 + 0.5 * y) / 0.16) ** 2) * (q > 0.05)
+    glass = np.clip(v, 0, 0.98)[..., None] * np.array([0.9, 0.99, 1.08]); g = on * ss(1.0, 0.9, d); seam = on * ss(0.86, 0.98, d) * ss(1.22, 1.06, d)
+    O = O * (1 - g)[..., None] + glass * g[..., None]; O = O * (1 - 0.75 * seam)[..., None] + np.array([0.2, 0.2, 0.22]) * (0.2 * seam)[..., None]
+    save('mirror_maid', O, 1024, 84)
+def camilla():
+    """her hair is one dark fall (the service painted its back grey: in this story only the drained have white hair)"""
+    B = body('camilla'); T = B['tex']; S = T.shape[0]; M, C = lay(B, np.concatenate([B['pos'], B['nrm']], 1), S); P = M[..., :3]; L = T @ [0.3, 0.59, 0.11]; sat = T.max(-1) - T.min(-1)
+    back = ss(0.02, -0.02, P[..., 2]) * ss(1.02, 1.06, P[..., 1]) * ss(0.2, 0.16, np.abs(P[..., 0])); up = ss(1.45, 1.5, P[..., 1]) * ss(0.12, 0.07, sat) ; h = np.clip(back * ss(0.16, 0.08, sat) + up * ss(0.55, 0.45, L), 0, 1)
+    dark = (np.array([0.085, 0.07, 0.078]) * (0.5 + 2.4 * L)[..., None]); O = T * (1 - h)[..., None] + dark * h[..., None]; save('camilla', O, 1024, 84)
 if __name__ == '__main__':
-    for n in sys.argv[1:] or ['ghost_nun']: globals()[n]()
+    for n in sys.argv[1:] or ['ghost_nun', 'mirror_maid', 'camilla']: globals()[n]()

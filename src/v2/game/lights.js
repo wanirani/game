@@ -17,6 +17,7 @@ export const LOOK = {
   pool: [1.15, 0.62, 0.24, 0.34], poolR: 120,        // the warm patch under a candle
   room: [1.0, 0.56, 0.24, 0.2], roomR: 430,          // the wide patch of a third of the room (x its share of burning candles)
   warm: [1, 0.66, 0.34], warmR: 560, warmI: 1.15,    // the light on bodies
+  wall: [0.62, 0.33, 0.13], wallR: 640,              // the light of a third of the room on its walls, floor and things (glr.js uLit)
   silver: [0.62, 0.82, 1.15, 0.5], silverPool: [0.5, 0.68, 1.0, 0.36],
   amber: [1.5, 0.86, 0.26, 0.62],
 };
@@ -32,7 +33,7 @@ const FALL = E({ sprite: SPR.FLAKE, add: 0, n: 10, shape: 3, rad: 60, h: [20, 90
 
 const P = new Float64Array(12), Q = new Float64Array(5), NONE = [];
 export class LightsLayer {
-  constructor(sc) { this.sc = sc; this.n = 0; this.K = new Float32Array(0); this.B = new Float32Array(0); this.lits = NONE; this.third = []; this.glass = []; this.target = null; this.tk = new Float32Array(2); this.sig = ''; this.wind = new Float32Array(0); this.stat = { lit: 0, of: 0, warm: 0, silver: 0, freed: 0 }; }
+  constructor(sc) { this.sc = sc; this.n = 0; this.K = new Float32Array(0); this.B = new Float32Array(0); this.lits = NONE; this.third = []; this.glass = []; this.target = null; this.tk = new Float32Array(2); this.sig = ''; this.wind = new Float32Array(0); this.wP = new Float32Array(12); this.wC = new Float32Array(9); this.wB = new Float32Array(4); this.wK = 0.5; this.stat = { lit: 0, of: 0, warm: 0, silver: 0, freed: 0 }; }
   // ───────── memory ─────────
   /** the flag that a finished group sets: the story's own sequence on play.lightClear / play.stilledClear of that group (its first setFlag) -> name | null */
   flagOf(ev, group) {
@@ -74,6 +75,10 @@ export class LightsLayer {
       const I = C.slice(Math.round(k * C.length / m), Math.round((k + 1) * C.length / m)); let x = 0, y = 0, z = 0; for (const i of I) { x += L[i].x / I.length; y += L[i].y / I.length; z += L[i].z / I.length; }
       const row = { x, y: y + 60, z: z - 30, r: LOOK.warmR, c: LOOK.warm, i: 0.5 }; row.i = 0; W.lights.push(row); this.third.push({ I: Int32Array.from(I), x, y, z, gy: this._floor(x, z), row, h: -1, k: new Float32Array(2) });   // (a row of the world's lamps: every body near it is lit by it, scene._bodyTint)
     }
+    // ... and on the room itself: each third a light of the world's own shader, kept inside the section its candles stand in
+    this.wC.fill(0); this.wP.fill(0); if (this.third.length) { const s = (W.sections ?? []).find((q) => q.id === L[this.third[0].I[0]].sec); this.wB[0] = s ? s.x0 : -1e5; this.wB[1] = s ? s.x1 : 1e5; this.wB[2] = s ? s.z0 : -1e5; this.wB[3] = s ? s.z1 : 1e5; }
+    for (let k = 0; k < this.third.length; k++) { const o = this.third[k]; this.wP[k * 4] = o.x; this.wP[k * 4 + 1] = o.y + 70; this.wP[k * 4 + 2] = o.z - 90; this.wP[k * 4 + 3] = 1 / (LOOK.wallR * LOOK.wallR); }
+    this.wK = 1; for (const o of this.third) { let q = 0; for (const p of this.third) { const f = Math.max(0, 1 - ((o.x - p.x) ** 2 + (o.z - p.z) ** 2) / (LOOK.wallR * LOOK.wallR)); q += f * f; } this.wK = Math.min(this.wK, 1 / q); }   // (thirds that stand close together share one light: three candles on one table are not three suns)
     for (let i = 0; i < this.n; i++) if (L[i].kind === 'mirror') { const q = (W.mirrors ?? []).find((o) => o.id === L[i].id) ?? null; this.glass.push({ i, x: q?.x ?? L[i].x, y: q?.y ?? L[i].y - 84, z: (q?.z ?? L[i].z) - 5, w: q?.w ?? 96, h: q?.h ?? 168, gy: this._floor(L[i].x, L[i].z - 60) }); }
     for (let i = 0; i < this.n; i++) L[i]._gy = this._floor(L[i].x, L[i].z);
   }
@@ -128,6 +133,12 @@ export class LightsLayer {
     const c = S.callTarget !== undefined && !S.hold ? S.callTarget() : null, tk = this.tk; if (c !== null) this.target = c; tk[0] += ((c !== null ? 1 : 0) - tk[0]) * Math.min(1, dt * 10); if (tk[0] < 0.01 && c === null) { tk[0] = 0; this.target = null; } tk[1] += dt;
   }
   // ───────── picture ─────────
+  /** before the static meshes: the candles' light on the room (nothing burns, nothing is asked of the shader) */
+  world(glr) {
+    const T = this.third; if (T.length === 0 || this.stat.warm === 0) return false; const C = this.wC, c = LOOK.wall, t = this.sc.sim.time;
+    for (let j = 0; j < T.length; j++) { const k = this.wK * T[j].k[0] * (0.96 + 0.025 * Math.sin(t * 7.1 + j * 2) + 0.015 * Math.sin(t * 12.7 + j)); C[j * 3] = c[0] * k; C[j * 3 + 1] = c[1] * k; C[j * 3 + 2] = c[2] * k; }
+    glr.lit(this.wP, C, this.wB); return true;
+  }
   /** light lying on the floor, into the scene's ground batch */
   decals(b, tx, tz) {
     if (this.n === 0) return; const g = this.sc.spr.glow, L = this.lits, K = this.K, t = this.sc.sim.time;

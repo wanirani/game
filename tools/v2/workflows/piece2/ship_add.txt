@@ -7,3 +7,11 @@ assets/audio/music/boss2.m4a   # STORY (boss_bride)
 assets/bg/hub.webp  # HILL (the sky of the hill, both nights; an older picture of the 2D game, not yet in the 3D app)
 assets/v2/env/k_chess.webp   # convent_a
 assets/v2/env/k_quarry.webp   # convent_a
+assets/v2/char3d/nun.glb   # CAST-A
+assets/v2/char3d/ghost_nun.glb   # CAST-A
+assets/v2/char3d/agnes.glb   # CAST-A
+assets/v2/char3d/mirror_maid.glb   # CAST-A
+assets/v2/char3d/elsebeth.glb   # CAST-A
+assets/v2/char3d/elsebeth_old.glb   # CAST-A
+assets/v2/char3d/nun_young.glb   # CAST-A
+assets/v2/char3d/camilla.glb   # CAST-A
