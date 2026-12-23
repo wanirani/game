@@ -82,11 +82,11 @@ Object.assign(PROPS, {
   huntertable(G, x, y, z) {
     const W = { tint: [1.02, 0.84, 0.7], vary: 0.14 }, D = { tint: [0.86, 0.7, 0.58], vary: 0.1 }, box = (x0, y0, z0, x1, y1, z1, o) => G.box('wood', x + x0, y + y0, z + z0, x + x1, y + y1, z + z1, { faces: 'FLRT', ...o });
     for (let i = 0; i < 4; i++) box(-38 + (i % 2), 41.6, -16 + i * 8, 38 - (i * 5) % 3, 45, -8.6 + i * 8, W);                               // the top: four boards
-    for (const s of [-1, 1]) { box(s * 28 - 2.4, 3, -12, s * 28 + 2.4, 41.6, -7.6, D); box(s * 28 - 2.4, 3, 7.6, s * 28 + 2.4, 41.6, 12, D); box(s * 28 - 3.4, 0, -14.5, s * 28 + 3.4, 3.6, 14.5, D); box(s * 28 - 2.9, 37.6, -14, s * 28 + 2.9, 41.6, 14, D); }
-    box(-27, 15, -1.8, 27, 19, 1.8, D);                                                                                                  // the stretcher
+    for (const s of [-1, 1]) { box(s * 33 - 2.4, 3, -12, s * 33 + 2.4, 41.6, -7.6, D); box(s * 33 - 2.4, 3, 7.6, s * 33 + 2.4, 41.6, 12, D); box(s * 33 - 3.4, 0, -14.5, s * 33 + 3.4, 3.6, 14.5, D); box(s * 33 - 2.9, 37.6, -14, s * 33 + 2.9, 41.6, 14, D); }   // (12-24: wider apart, somebody's knees are between them)
+    box(-32, 9, -1.8, 32, 13, 1.8, D);                                                                                                  // the stretcher
     box(-36, 22, 19, 36, 25.4, 28, D); for (const s of [-1, 1]) box(s * 28 - 2, 0, 20, s * 28 + 2, 22, 27, D);                              // the bench at the wall
     // three bowls of soup, spoons, a loaf that was cut, a candle in its dish
-    for (const [bx, bz] of [[-25, 4], [1, 7], [25, 2]]) { const cx = x + bx, cz = z + bz, h = y + 45; G.lathe('white', cx, cz, [[2.6, h], [3.2, h + 0.9], [5, h + 2.4], [6.2, h + 4.7], [6.3, h + 5.3], [5.5, h + 5.2]], 14, { tint: [0.56, 0.37, 0.26], vary: 0, cap: 'white', capTint: [0.5, 0.25, 0.1] }); }
+    for (const [bx, bz] of [[-25, 4], [-3, 7], [19, 6]]) { const cx = x + bx, cz = z + bz, h = y + 45; G.lathe('white', cx, cz, [[2.6, h], [3.2, h + 0.9], [5, h + 2.4], [6.2, h + 4.7], [6.3, h + 5.3], [5.5, h + 5.2]], 14, { tint: [0.56, 0.37, 0.26], vary: 0, cap: 'white', capTint: [0.5, 0.25, 0.1] }); }
     G.lathe('white', x + 12, z - 7, [[4.4, y + 45], [5.8, y + 46], [6.2, y + 47.4], [5.8, y + 48.9], [4.6, y + 50.2], [2.6, y + 51.1], [0, y + 51.4]], 16, { sq: 0.72, tint: [0.62, 0.38, 0.2], vary: 0 });
     G.lathe('metal', x - 11, z - 3, [[4.4, y + 45], [4.8, y + 46.2], [1.8, y + 46.4]], 12, { tint: [0.8, 0.66, 0.44], vary: 0 }); G.lathe('white', x - 11, z - 3, [[1.7, y + 46.2], [1.6, y + 54]], 8, { tint: [0.9, 0.82, 0.62], vary: 0, cap: true });
     G.lathe('white', x - 11, z - 3, [[0.3, y + 54.4], [1.05, y + 55.8], [0.75, y + 57.6], [0, y + 60]], 8, { tint: [1, 0.76, 0.36], emis: 1.5, fog: 0.4, vary: 0 });   // its small flame, and the light it gives

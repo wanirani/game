@@ -101,7 +101,7 @@ Object.assign(PROPS, {
       for (let i = 0; i < 3; i++) for (let j = 0; j < n; j++) B(x0 + w * j / n, y + h - 6, z - d / 2 + d * i / 3 + 0.6, x0 + w * (j + 1) / n, y + h, z - d / 2 + d * (i + 1) / 3 - 0.6, 0.88 + 0.2 * hash(i, 3) + 0.06 * hash(j, i), old ? 1.12 : 1.85);
       for (let i = 0; i < Math.max(2, Math.round(w / 180)); i++) { const m = Math.max(2, Math.round(w / 180)), px = x0 + 22 + (w - 54) * i / (m - 1); B(px, y, z - d / 2 + 8, px + 10, y + h - 6, z - d / 2 + 18, 0.72); B(px, y, z + d / 2 - 18, px + 10, y + h - 6, z + d / 2 - 8, 0.6); B(px - 2, y, z - d / 2 + 5, px + 12, y + 5, z + d / 2 - 5, 0.7); }
       B(x0 + 24, y + 15, z - 3, x1 - 24, y + 21, z + 3, 0.6);
-      for (const s of o.benches ?? [-1, 1]) { const bz = z + s * (d / 2 + 26), m = Math.max(1, Math.round((w - 40) / 220)); for (let j = 0; j < m; j++) { const a = x0 + 20 + (w - 40) * j / m, b = a + (w - 40) / m; B(a + 1, y + 24, bz - 10, b - 1, y + 29, bz + 10, 0.95); for (const px of [a + 16, b - 22]) B(px, y, bz - 8, px + 6, y + 24, bz + 8, 0.7); } }
+      for (const s of o.benches ?? [-1, 1]) { const bz = z + s * (d / 2 + 17), m = Math.max(1, Math.round((w - 40) / 220)); for (let j = 0; j < m; j++) { const a = x0 + 20 + (w - 40) * j / m, b = a + (w - 40) / m; B(a + 1, y + 24, bz - 10, b - 1, y + 29, bz + 10, 0.95); for (const px of [a + 16, b - 22]) B(px, y, bz - 8, px + 6, y + 24, bz + 8, 0.7); } }
     }
     let nc = 0; const row = o.rowAt ?? [];
     for (const [u, s, own] of P) {
