@@ -10,3 +10,4 @@
   SEEN, NOT TOUCHED: his swinging hand comes into the left edge of Sera's picture "줄이 없어요"; a lantern press in the last 0.2 s of its rest is lost; fight at the front or east edge of the mirror room: half the picture is black.
   Chain so far: story sheet tables rules reach beats meter states wood loose all OK.
 18:10 CHAIN with the repairs: 14 of 14 OK, 87 of 87 rows, 394 s (one browser). Now the cut rows. FOUND: after the row case_past he stands ON the altar (y 79), in my walk and in AUDIT's.
+18:14 WITHDRAWN: "stands on the altar": played by hand he stays on the floor; the bots' last tap of the talk had landed on the jump button (y 79 = top of a jump).
