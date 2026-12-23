@@ -298,7 +298,7 @@
 .ui-vs-heroes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s6); padding: var(--s8) var(--s6); background: var(--kit-plate); }
 .ui-vs-hero { display: flex; flex-direction: column; align-items: center; gap: var(--s3); text-align: center; }
 .ui-vs-hero .ui-portrait { box-shadow: 0 0 0 var(--kit-key) var(--kit-white); }
-.ui-vs-hname { font-size: var(--f14); line-height: 1.15; min-height: calc(32 * var(--u)); }
+.ui-vs-hname { font-size: var(--f14); line-height: 1.15; min-height: calc(32 * var(--u)); text-wrap: balance; }
 .ui-vs-tags { display: flex; gap: var(--s3); flex-wrap: wrap; justify-content: center; }
 .ui-vs-tags .ui-tag-role { background: var(--kit-blue); }
 .ui-vs-mark { font-family: var(--font-title); font-style: italic; font-size: calc(92 * var(--u)); line-height: 1; padding: 0 var(--s8); color: var(--kit-white); text-shadow: var(--s5) var(--s5) 0 var(--kit-ink), calc(-2 * var(--u)) calc(-2 * var(--u)) 0 var(--kit-ink); animation: ui-vs-pop 0.4s 0.2s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
@@ -495,6 +495,7 @@
   .ui-bust, .ui-ts .ui-bust { width: calc(106 * var(--u)); }
   .ui-crest-big, .ui-ts .ui-crest-big { width: calc(104 * var(--u)); height: calc(104 * var(--u)); }
   .ui-ts-name { font-size: calc(25 * var(--u)); }
+  .ui-ts-long { font-size: calc(19.5 * var(--u)); min-height: 0; }
   .ui-ts-id .ui-flag, .ui-lu-name { display: none; }     /* 낮은 화면: 국기와 영웅 이름을 접는다 (문장 · 팀 이름 · 역할은 남는다) */
   .ui-options-screen .ui-panel { --w: calc(1120 * var(--u)); }
   .ui-options-screen .ui-optlist { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5) var(--s12); align-items: start; }
