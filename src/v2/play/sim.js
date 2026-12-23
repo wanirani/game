@@ -823,6 +823,7 @@ export class Sim {
   /** 적이 맞는다. src = 때린 쪽(영웅 또는 되돌아간 탄 — x,z 를 가진 것) */
   _hitEnemy(e, mv, src) {
     const D = e.def, T = TUNE;
+    if (e.hid) return false;   // PIECE 2: he is not there (in the glass, or his wave has not come)
     if (!e.solid) { this.hooks.spark?.(e.x, e.y + e.h * 0.6, e.z, 'wisp'); this.emit('whiff', e, mv); return false; }   // 흐린 유령은 베이지 않는다
     let ax = e.x - src.x, az = e.z - src.z; const ad = hyp(ax, az);
     if (ad > 1) { ax /= ad; az /= ad; } else { ax = src.dirX ?? 1; az = src.dirZ ?? 0; }

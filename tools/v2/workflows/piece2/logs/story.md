@@ -7,3 +7,4 @@
 - 05:14 story_check --piece 2 walks chapter 2 in Node (story_walk2.mjs): route A, wood, nine strays, wanderers. First run: route A reaches r2 at once, both ways; the model's triggers must re-arm, sheet's reader lists have 7 slips.
 - 05:16 story_check: piece 1 OK 0/0 (equal to the fixture); --piece 2 OK 0/0 both ways: route A 115/119 actions, the wood, 9 strays, 300 + 300 wanderers all reach r2; the world owes 64. storyhost._stirred: a story-woken group wakes by sight after a fall / load (else the gate of 1697 could lock). Next: browser.
 - 05:21 boot plan and saves plan ALL OK (page errors 0); DATA_FORMAT 15 written; ship_add 3 tracks; piece2_saves_check.mjs: shape (a) reaches ev4_open in the page, piece 1 as today; the rest is running.
+- 05:27 saves in the page: shapes a, b, c, d (tonight), place 2, place 3 by code reach ev4_open; newer saves: title, two lines, text byte-equal in all 3 places. Crossing home from 1697 not yet proven (looking).

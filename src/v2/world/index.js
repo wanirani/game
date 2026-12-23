@@ -167,8 +167,8 @@ export function validateArea(a, twin = null) {
     uniq(p.id, 'actor');
     if (!ACTOR_MODELS.includes(p.model)) E(`actor ${p.id}: unknown model ${p.model}`);
     if (!unit(p.face)) E(`actor ${p.id}: face must be a unit [dx, dz]`);
-    if (!p.talk) Wn(`actor ${p.id}: no talk key`);
-    if (G.blocked(p.x, p.z, p.r ?? 16)) E(`actor ${p.id} (${p.x},${p.z}): inside a wall or a prop, or no ground`);
+    if (!p.talk && !p.apart) Wn(`actor ${p.id}: no talk key`);
+    if (!p.apart && G.blocked(p.x, p.z, p.r ?? 16)) E(`actor ${p.id} (${p.x},${p.z}): inside a wall or a prop, or no ground`);
     else if (!p.apart && !G.near(p.x, p.z, (p.r ?? 16) + 50)) E(`actor ${p.id} (${p.x},${p.z}): the hero cannot get within talking distance`);
   }
   a.enemies.forEach((e, i) => {

@@ -28,6 +28,7 @@ const BUDGET = { tris: 76000, draws: 42, staticDraws: 32, texMB: 8 }, WITH_STATE
 const SPOTS = {
   eshville: [['1_outskirts', 330, 150], ['2_outskirts_b', 1160, 150], ['3_street_inn', 1840, 150], ['4_street_smithy', 2660, 150], ['5_square_south', 3900, 220], ['6_square_well', 3900, 640], ['7_church_steps', 3900, 1040], ['8_church_front', 3900, 1440], ['9_grave_road', 4590, 1090]],
   graveyard: [['1_road', 600, 300], ['2_road_b', 600, 700], ['3_gate', 600, 1010], ['4_field', 600, 1300], ['5_field_west', 380, 1540], ['6_mausoleum', 600, 1860]],
+  rosehill: [['1_lane', 420, 190], ['2_bend', 660, 540], ['3_bank', 380, 880], ['4_gorge', 780, 1000], ['5_far', 780, 1400], ['6_wall', 620, 1760], ['7_gate', 620, 1990]], lab2: [['1_mid', 700, 300], ['2_glass', 330, 640]],
   slice0: [['1_garden', 2190, 1250], ['2_yard', 2190, 1860]],
   belltower: [['1_door', 360, 80], ['2_floor1', 200, 320], ['3_roost', 360, 480], ['4_floor3', 200, 640], ['5_floor4', 500, 800], ['6_bell', 360, 1000]],
   ossuary: [['1_entry', 600, 200], ['2_coffins', 600, 560], ['3_wedge', 600, 1120], ['4_arena', 600, 1750], ['5_lamp', 640, 2250], ['6_riddle', 600, 2540], ['7_rest', 500, 2880], ['8_boss', 600, 3250], ['9_posts', 600, 3730]],
@@ -35,6 +36,7 @@ const SPOTS = {
 /** flagged story states opened besides the base state (AREA_FORMAT 13) */
 const STATES = {
   eshville_now: ['gate_open', 'bells_answered'], eshville_past: ['past_gate_open'], graveyard_now: ['bell_hung,ossuary_open'], graveyard_past: ['bell_hung'],
+  rosehill_now: ['bridge_bell', 'bridge_bell,sera_convent'], rosehill_past: ['bridge_bell,gate_held'], lab2: ['lab_door,lab_thorn'],   // PIECE 2
   belltower_now: ['fell'], ossuary_now: ['wedge_stone', 'knells_hung,queen_sent'], ossuary_past: ['wedge_stone', 'wedge_wood'],
 };
 /** walks besides "into every exit": [state, from (spawn name | [x, z]), to (spawn name | [x, z]), what it shows] */
@@ -43,6 +45,9 @@ const WALKS = {
   // (CHAPTER 2026-11-19: in 1697 a wooden screen at z 1494 shuts the inner rooms off behind the gap - they are reached by the bells beyond it, so the walk from the entry ends at the far side of the gap and the inner walk starts at the lantern room)
   ossuary_past: [['wedge_stone', 'default', 'wedge_far', 'walks from the entry over the statue plinth to the far side of the gap'], ['wedge_stone', 'lamp', 'boss', 'walks from the lantern room behind the wooden screen to the last hall'], ['wedge_stone', 'boss', [600, 3740], 'walks to the bell posts'], ['wedge_wood', 'default', 'wedge_far', 'crosses the gap on the crate']],
   ossuary_now: [['wedge_stone', [700, 900], 'boss', 'walks from behind the coffin wall over the statue plinth to the last hall'], ['', 'lamp', [600, 3740], 'walks from the lantern stand to the bell posts']],
+  // PIECE 2: the hill. Tonight the far side is a place of its own (its bell or the convent's door bring him there); in 1697 he walks from the graveyard over the bridge to the gate
+  rosehill_now: [['', 'default', 'bell', 'walks the lane to the road bell before the gorge'], ['bridge_bell', 'far', [620, 2030], 'walks from the far bell to the thorns before the gate'], ['bridge_bell,sera_convent', 'far', 'from_convent', 'walks from the far bell to the open gate']],
+  rosehill_past: [['', 'default', [620, 2030], 'walks from the graveyard over the bridge to the shut gate'], ['bridge_bell,gate_held', 'default', 'from_convent', 'walks from the graveyard to the open gate']],
   graveyard_now: [['bell_hung,ossuary_open', 'default', 'from_ossuary', 'walks the rebuilt stair up to the ossuary door']],
 };
 fs.mkdirSync(OUT, { recursive: true });
@@ -202,6 +207,7 @@ for (const dev of DEVICES) {
             const g0 = reachGrid(W, d.x, d.z, 14), base = g0.near(h.x, h.z, 280), g1 = reachGrid(W, h.to[0], h.to[1], 14), p = inBox(g1);
             if (base && p) { pre = base; from = [h.to[0], h.to[1]]; to = p; how = ` by way of whip ring ${h.id} (walked to (${base[0]}, ${base[1]}) under the ring, then set on its landing spot: the prototype rules of scene v2c have no whip)`; break; }
           }
+          if (!to && X.locked && X.lockAt) { ok(`exit ${r.id} is shut in this state (${X.locked})`); continue; }   // PIECE 2: a gate that stands before its own box
           if (!to) { fail(`${dev} ${id}: no path to exit ${r.id}`); continue; }
         } else to = r.wps[r.wps.length - 1];
         if (pre) { const w0 = await go(page, W, [d.x, d.z], pre); if (!w0.arrived) { fail(`${dev} ${id}: bot did not reach the whip ring on the way to exit ${r.id} - stopped at (${w0.x}, ${w0.z})`); continue; } }

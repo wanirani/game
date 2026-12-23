@@ -3,6 +3,7 @@
 2026-11-18 (3차) · 담당 PLAY · 공개 면은 `src/v2/play/index.js` 하나 · 검사 `node tools/v2/play_rules_test.mjs` · `node tools/v2/play_motion_check.mjs` · `node tools/v2/play_alloc.mjs` · 보기 `tools/v2/play_view.html`
 
 **바뀐 것**
+- 2026-12-23 (LANTERN · 2장) **등불의 규칙이 들어왔다 — §16.** 부른 등불이 초 · 거울 · 가시를 켜고, 바람이 초를 끄고, 멈춘 사람들이 짧은 종소리에 풀린다. 새 적 둘(유령 수녀 · 거울 시녀)과 세워만 둔 엘제베트, 한 무리가 나뉘어 오는 규칙, `sim.setGrowth` · `sim.callTarget` · `setCaller(id, 단계)`. 새 목록이 없는 지역에서는 규칙이 예전과 비트까지 같다(`play_seedrun.mjs`).
 - 2026-12-22 (MASH) **구르기와 공격을 함께 연타하면 훑기의 연속이 아니라 연타가 이어진다 — §1.1.** 첫 「구르며 공격」은 예전 그대로 구르기 끝의 훑기, 그 뒤 `TUNE.rollChain` 1.2초 안의 다음 것은 적이 닿는 거리에 있으면 연타의 둘째 · 셋째 타다: 두 단추를 같이 눌렀으면 `rollIn` 0.05초에(몸을 숙이며 들어가 친다), 구르다 눌렀으면 `rollUp` 80 % 에서(다시 일어선 때 — 구르는 몸이 거꾸로인 동안에는 나오지 않고, 그때까지는 구르기의 무적이 그대로다). 남은 무적은 타가 나오는 때 끝난다. 판정 구간 안에서 두 단추를 같이 누르면 구르기만 나가고 공격은 버려지던 것도 고쳤다(구르기가 시작될 때 공격을 이어받는다). 새 도구 `node tools/v2/play_presses.mjs`: 「하는 중 × 누름」 표(0.15초 이내로 이른 눌림을 잃은 칸 0) · 연타의 피해(10초, 보통 연타의 68–73 % → **86–105 %**, 훑기 14번 → 5번, 맞지 않는 시간 53 → 21–37 %). 기술 하나하나의 숫자는 그대로다. 규칙 검사 +4.
 - 2026-12-22 (WHIP3 · H1, APK 15 의 남은 흠 「공중에서 되돌려 놓기」) **두 물건 사이 모서리 위를 지나던 영웅을 뛴 자리로 되돌리지 않는다 — §14.** 곧게 나갈 네 자리가 모두 막혔을 때 `collide.js wayOutS`(새 함수)가 둘째 물건 너머의 가장 가까운 설 자리(120 px 안)를 찾고, `sim.js _wayOut` 이 여느 밀어내기와 같은 걸음(틱에 6 px)으로 그리 옮긴다. 새 도구 `node tools/v2/play_putback.mjs`: 157,193번의 뜀에서 공중 되돌림 40 → **0**. 규칙 검사 +2.
 - 2026-11-29 밤 (WHIP3 · W4 · W5) **스틱을 밀고 누른 구르기는 구르기다 · 공격과 점프를 한 틱에 누르면 공격만 — §1.1.** 구르기 눌림은 누른 순간의 스틱 방향을 기억한다(`hero.bufDX · bufDZ`). 판정 구간 안 · 구른 직후의 쉼 0.13초에 스틱을 튕기며 톡 누른 구르기가 스틱이 돌아온 틱에 「막기」로 바뀌던 것을 고쳤다: 구를 수 있게 되는 첫 틱에 **단추가 아직 눌려 있으면 막기(예전 그대로 — 같은 틱 · 같은 튕겨내기 창), 떼어져 있으면 기억한 방향으로 구른다.** 공격 + 점프를 같은 틱에 누르면 그 점프 눌림은 그 틱에 버린다(지금까지도 점프는 나가지 않았다 — 두 숫자의 우연이던 것을 규칙으로). 새 도구 `node tools/v2/whip_rollpress.mjs`, 규칙 검사 +5.
@@ -509,3 +510,83 @@ Pool object: `{ on, what (0 coin｜1 heal｜2 resonance), x, y, z, vx, vy, vz, g
 - Save: `ch.diff` (absent = normal) and `ch.queen.of`, her full health when the save was written (absent = 900): her health is read as a share, so an old save in the middle of her fight stays where it was.
 - Rows: title, 새로 시작 → one page with three rows (`title/pages.js` `_diff`); settings inside the game, 난이도. A scene from 장면 고르기 is always normal.
 - A new number in `enemies.js` is measured before and after with the meter; the aims for normal: beginner 3–8 falls over the chapter, usual 0–3, good 0–1.
+
+## 16. PIECE 2: the lantern's rules, growth, a second kit (LANTERN, 2026-12-23) — `src/v2/play/lightables.js` (new), `sim.js`, `enemies.js`, `tune.js`
+
+(English.) First the block of the design sheet (`docs/v2/PIECE2.md` 10.3) as it stands there; from 16.1 on what is built, with the fields the scene draws from. Not built in this lane: the bride (`bossClamp`, `bossBind`, `bossUnbind`, `tie`, `mirrors / look / bound`; BRIDE) and the second kit (`swapHero`, `opts.hero`, `noBell`; SERA-KIT).
+
+- `W.lightables / stands / wind / stilled` come from the area; lit and freed states are read from `W` at `new Sim`.
+- `_call`: the aim of the sheet's §7.1; `sim.callTarget()` returns what would be lit now (for the amber rim; no object per frame). Every unlit lightable whose centre lies in the light → `lit`. Within a stand's `r`: no cell, rest 2 s. Levels: `TUNE.callLevels = [[190, 5, 6], [220, 6, 5.5], [250, 7, 5]]`, set by `sim.setCaller(id, level)` (today it takes one argument and `_call` reads `TUNE.callR / callDur / callCd`).
+- **The new rule events carry ONE plain object as first argument:** `light { id, kind, group }` · `lightCount { group, n }` (**once per candle**, never once per call) · `lightClear { group }` · `blown { id }` · `stilled { id }` · `stilledHit { id }` · `stilledClear { group }` · `bossClamp { id }` · `bossBind { id }` · `bossUnbind { id }` · `noBell {}` · `tie { id }`. (Today `game/index.js` hands every rule event to the story as an array `[a, b, c, d]`, which no `match` can read; the old events keep their array.) Kneel and knell are `boss.phase { boss, phase: 'kneel' | 'sent' }`, as in chapter 1.
+- Candle rules (soft and hard draught, 15 s, holds after two), candle circles r 130, stopped figures, a struck hedge, the nun's veil broken by a short ring: §7.1, §5.5, §5.6.
+- `sim.setGrowth({ temper = 1, resoMax = 3 })`: `temper` multiplies every whip blow's damage after all other factors; `resoMax` may be fractional — cells that can be spent are `floor(resoMax)`; `_newHero` and the respawn copy keep it; `addReso` clamps at `floor(resoMax)`. On a stage without the new lists and with the default growth the rules are **bit-equal** to before: `tools/v2/play_seedrun.mjs --write-base / --against` (it does not exist yet; it is the LANTERN lane's first job).
+- Kinds and boss: §5.5, §6. Kneel, rise and knell become a helper both bosses call. `bossState()` gains `mirrors`, `look`, `bound`. No mark of the bride under 0.45 s after the difficulty's factor.
+- **Difficulty:** every blow on him goes through `atkOf`; the soft draught does not blow out on 이야기.
+- A second kit: `sim.swapHero(id)` changes the played kit **in place**; `opts.hero` at `new Sim`. Sera's kit: §7.3.
+- Proofs: `play_rules_test` (213 today) + a line for every rule named; `balance3d.mjs` + the 20 groups; `whip_check` 82, `play_motion_check` 53 stay green.
+
+### 16.1 What the area hands in — all optional; without them (and with the default growth) the rules are bit-equal to before
+
+| on `W` | read | meaning |
+|---|---|---|
+| `lightables[]` `{ id, kind: 'candle' \| 'mirror' \| 'thorn' \| 'fog', group, x, z, y, r, lit, box }` | once, at `new Sim` | `lit: true` = it comes burning / open. A thorn or fog row has `box`; the rules look for boxes of `W` with `part === id` (or `part.part === id`), else for a solid one on the same place, else they push one with `part: id`; only `solid` is ever written |
+| `stands[]` `{ id, x, z, r }` · `wind[]` `{ id, x0, x1, z0, z1, period, gust, hard, when, from }` · `stilled[]` `{ id, x, z, pose, face, group, freed }` | once | a wind with no candle in its box is left out |
+| **`flags`** (plain object, the area flags) | once | answers `wind[].when`; a hedge whose `changing` part (same id) has its flag set is gone whatever its row says. Without `W.flags` every wind blows |
+| **`candlesHold`** | every tick | `false` = `lantern_found` is not set: no candle holds. The scene may turn it while the Sim lives |
+
+### 16.2 What the rules hold — the scene reads, never writes
+
+`sim.lits[]` `{ id, kind, group, x, y, z, area, lit, t, under, burnT, bend, outs, flinch }`: `t` s since it was lit or went out · `under` her light lies on it · `burnT` s left (−1 = it burns steadily) · `bend` 0..1 how far the flame leans · `flinch` 0.6 → 0 a struck hedge. `sim.stands[]`, **`sim.stand`** = the id he stands in or null. `sim.winds[]` `{ …, group, on, live, t, phase }`: phase 0 still, 1 petals (1 s), 2 it blows. `sim.still[]` `{ id, group, x, y, z, pose, face, freed, freeT }`. All of them outlive a fall. **`sim.callTarget()`** → the record of `sim.lits` he would light if he pressed now, or null: the amber rim; ask once a frame, it makes no object. `litCount(sim, group)` from `lightables.js`.
+
+New fields of an enemy: `e.flash` 0.15 → 0 (the maid's face at a wind-up) · **`e.hid`** he is not there: do not draw him, no shadow, no plate (a maid in the glass; one whose wave has not come) · `e.wave` > 0 waits · `e.comeT` · `e.folded` with `e.anim === 'folded'` (state stays `dead`) 1.2 s, then `death` · states `sink`, `gone` of the maid · `e.gx, e.gz` where she goes in · `e.sp` his spawn row.
+
+### 16.3 Events
+
+One plain object, made new each time, so a reader may keep it: `light { id, kind, group }` · `lightCount { group, n }` once per thing · `lightClear { group }` · `blown { id }` · `stilled { id }` · `stilledHit { id }` · `stilledClear { group }` · `handbell { group }`. Not raised for what comes lit or freed. For picture and sound, old style (arguments): `gust (wind, 'warn' | 'blow' | 'end')` · `thornHit (lit)` · `veilBreak (e)` · `glassIn (e, x, z)` · `glassOut (e, x, z)` · `refused (e, lit)` · `wave (group, n)`.
+
+### 16.4 Calls
+
+`setCaller(id, level = the level she has)` · `setGrowth({ temper, resoMax })` (kept by a fall and by `reset`; a new Sim starts at 1 and 3) · `callTarget()`. A call lights the nearest unlit thing (nearest point of a hedge) within `callAim` 260 and the 120 degrees before him, at a stand all round; what he saw rimmed at the press is what is lit. Everything unlit whose middle lies in the light (a hedge: whose nearest leaf) is lit too — **with candles 170 apart and level 2 (220) one call lights three**.
+
+### 16.5 The kinds
+
+- `ghost_nun` 84 health (sheet: 64), `ai: 'nun'`. Unseen (`alpha` 0.04). `veil`: 0.7 s, 220 px, 12. `snuff`: the same tell over a candle, strikes nobody. She goes for a candle within 620 unless he is within 105. `veilT` 1.5 is what a ring breaks.
+- `mirror_maid` 220 health (sheet: 130), `grit` 2, `ai: 'maid'`. `fan` (reach 112, wind-up 0.5, 13), `lunge` (104–214 px, 0.58, 14), `glass` (r 90, mark 0.6 s, 13). Her step needs a mirror among the lightables or `well: [x, z]` in her spawn row.
+- `elsebeth` 3600, `boss: true`, no attacks, `AI.elsebeth` stands: BRIDE.
+
+### 16.6 Waves of a group
+
+A spawn row's `wave: 1, 2 ..` waits; how it comes is said by `TUNE.waves[group]` or by the row (it wins): `left` (when at most so many are on their feet), `after` (the last of that kind has fallen), `behind` (set down so far behind his back), `daze` (1.6 s after each wave a hand bell stuns the two in front so long). `groupLeft` counts those who wait. A group name with no row in the table: `left: 0`.
+
+### 16.7 The meter of the second piece
+
+`node tools/v2/balance3d.mjs --piece 2 [--diff …] [--fights …] [--gap 230] [--more '{"group":[["kind",x,z,wave]]}']`. The street, the side gate and the hill are the real areas; the convent is a plain floor of the room's size until it is built. 60 seeds; three values = beginner · usual · good. Red: seconds / health lost % / tries won %; story: seconds / health lost %.
+
+| group | aim s | s, normal | lost %, normal | won %, normal | story | red |
+|---|---|---|---|---|---|---|
+| `st_deep` | 14 | 13 · 13 · 13 | 35 · 30 · 15 | 100 · 100 · 100 | 14 / 21 · 13 / 15 · 14 / 8 | 13 / 48 / 100 · 13 / 40 / 100 · 13 / 18 / 100 |
+| `side_gate` | 8 | 5 · 6 · 6 | 11 · 10 · 8 | 100 · 100 · 100 | 5 / 5 · 5 / 5 · 6 / 4 | 5 / 18 / 100 · 5 / 11 / 100 · 6 / 9 / 100 |
+| `hill_ghosts` | 14 | 10 · 12 · 12 | 29 · 26 · 15 | 100 · 100 · 100 | 11 / 13 · 12 / 13 · 12 / 8 | 10 / 33 / 100 · 11 / 28 / 100 · 12 / 18 / 100 |
+| `hill_bend` | 15 | 14 · 14 · 16 | 15 · 23 · 17 | 100 · 100 · 100 | 14 / 7 · 14 / 10 · 16 / 9 | 14 / 24 / 100 · 14 / 23 / 100 · 15 / 23 / 100 |
+| `hill_corpses` | 15 | 10 · 11 · 11 | 46 · 43 · 19 | 100 · 100 · 100 | 10 / 21 · 11 / 20 · 10 / 6 | 9 / 41 / 100 · 11 / 39 / 100 · 10 / 23 / 100 |
+| `gate_corpses` | 28 | 23 · 21 · 20 | 57 · 44 · 18 | 100 · 100 · 100 | 23 / 31 · 23 / 24 · 23 / 12 | 22 / 67 / 85 · 21 / 57 / 88 · 21 / 23 / 100 |
+| `wall_bones` | 14 | 16 · 17 · 17 | 40 · 31 · 16 | 98 · 100 · 100 | 16 / 16 · 16 / 10 · 17 / 13 | 16 / 54 / 100 · 16 / 42 / 100 · 17 / 22 / 100 |
+| `court_well` | 16 | 11 · 12 · 13 | 32 · 27 · 21 | 100 · 100 · 100 | 11 / 10 · 12 / 14 · 13 / 8 | 11 / 48 / 100 · 12 / 31 / 100 · 13 / 23 / 100 |
+| `cloister` | 28 | 18 · 19 · 20 | 49 · 51 · 31 | 98 · 97 · 100 | 19 / 22 · 19 / 18 · 20 / 12 | 18 / 63 / 95 · 19 / 53 / 95 · 20 / 47 / 95 |
+| `ward_dead` | 16 | 14 · 15 · 14 | 45 · 39 · 14 | 100 · 100 · 100 | 15 / 25 · 15 / 18 · 14 / 6 | 14 / 57 / 100 · 15 / 49 / 100 · 15 / 17 / 100 |
+| `corridor_maids` | 22 | 22 · 22 · 22 | 79 · 54 · 30 | 87 · 100 · 100 | 22 / 26 · 23 / 29 · 23 / 16 | 21 / 108 / 28 · 22 / 67 / 90 · 22 / 41 / 100 |
+| `ward_ghost` | 5 | 4 · 4 · 4 | 1 · 1 · 0 | 100 · 100 · 100 | 4 / 0 · 4 / 0 · 4 / 0 | 3 / 1 / 100 · 4 / 1 / 100 · 4 / 0 / 100 |
+| `chapel_bats_n` | 7 | 3 · 4 · 4 | 0 · 4 · 4 | 100 · 100 · 100 | 3 / 1 · 4 / 1 · 4 / 1 | 3 / 2 / 100 · 4 / 6 / 100 · 4 / 5 / 100 |
+| `chapel_bats_s` | 7 | 3 · 4 · 4 | 0 · 5 · 4 | 100 · 100 · 100 | 3 / 1 · 3 / 1 · 4 / 1 | 3 / 2 / 100 · 4 / 6 / 100 · 4 / 6 / 100 |
+| `mirror_maid_past` | 10 | 9 · 9 · 9 | 16 · 13 · 4 | 100 · 100 · 100 | 9 / 2 · 9 / 7 · 9 / 2 | 9 / 24 / 100 · 9 / 17 / 100 · 9 / 6 / 100 |
+| `chapel_weep` | 60 | 40 · 35 · 33 | 2 · 8 · 6 | 100 · 100 · 100 | 45 / 3 · 35 / 3 · 34 / 2 | 45 / 7 / 100 · 35 / 8 / 100 · 35 / 9 / 100 |
+| `chapel_door` | 14 | 7 · 7 · 8 | 18 · 13 · 10 | 100 · 100 · 100 | 6 / 7 · 7 / 3 · 8 / 4 | 7 / 26 / 100 · 7 / 15 / 100 · 8 / 11 / 100 |
+| `door_guard` | 29 | 30 · 28 · 26 | 97 · 93 · 33 | 50 · 38 · 100 | 31 / 53 · 32 / 51 · 27 / 22 | 28 / 108 / 33 · 28 / 106 / 33 · 25 / 49 / 92 |
+
+Falls over all of them, candles and all (the bride not counted): normal 2.1 · 1.1 · 0.0, story 0 · 0 · 0, red 2.9 · 1.8 · 0.0. What the four places ask for (most on their feet at once / time with one close behind him): street 3, two of them out of the alley behind · bridge 3 on a floor 170 wide, 8–28 % · gate 5, and a third of the time some of them stand stunned by the hand bell · sick room 1 at a time.
+
+**Too short, and only more bodies help** (counts belong to the sheet and the areas): `gate_corpses` + 3 as a fourth wave → 29 · 27 · 27 s; `cloister` + 1 nun and 1 soldier as a third wave → 22 · 24 · 25 s; never more than five on their feet in either. `chapel_weep`: candles 230 apart instead of 170 → 102 · 81 · 79 s (the sheet asks for 80–100).
+
+### 16.8 Proofs
+
+`play_seedrun.mjs` (18 fights × 10 seeds, 259,942 ticks of chapter 1 against `fixtures/seedrun_ch1.json`: **run it after every change in `src/v2/play/`**) · `play_rules_test.mjs` (the lines beginning with `P2`) · `play_rules_mut.mjs` takes each of those rules out of a copy once and demands that its line fails.

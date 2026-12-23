@@ -129,10 +129,10 @@ export function passHits(S, h, mv) {
 
 /** a tick of all of it (Sim.update, only when the area has one of the lists) */
 export function tickLights(S, dt) {
-  const A = S.lits, Ls = S.lights, N = S.still, Ws = S.winds, T = TUNE, hold = holds(S), E = S.enemies, tale = difficulty().id === 'story';
+  const A = S.lits, Ls = S.lights, N = S.still, Ws = S.winds, T = TUNE, hold = holds(S), E = S.enemies, tale = difficulty().id === 'story', still = S.hold;   // (while the story holds him the wind and the flames wait as the enemies do)
   // the wind
   for (let i = 0; i < Ws.length; i++) {
-    const w = Ws[i]; if (!w.on) continue;
+    const w = Ws[i]; if (!w.on || still) continue;
     if (!w.live) { if (countLit(S, w.group) < w.from || (w.from > 0 && !hold)) continue; w.live = true; w.t = 0; }   // the soft one begins when so many burn, and does not stop again before all do
     w.t += dt; const g0 = w.period - w.gust, ph = w.t >= g0 ? 2 : w.t >= g0 - 1 ? 1 : 0;
     if (ph !== w.phase && ph > 0) { w.phase = ph; S.emit('gust', w, ph === 1 ? 'warn' : 'blow'); }
@@ -146,9 +146,9 @@ export function tickLights(S, dt) {
     if (L.kind === 'fog') { if (!un && L.under) { L.lit = false; L.t = 0; for (let j = 0; j < L.boxes.length; j++) L.boxes[j].solid = true; } L.under = un; continue; }   // fog closes behind her light
     L.under = un; if (L.kind !== 'candle') continue;
     let soft = false, blow = false, out = false;
-    for (let j = 0; j < Ws.length; j++) { const w = Ws[j]; if (!w.live || L.x < w.x0 || L.x > w.x1 || L.z < w.z0 || L.z > w.z1) continue; if (w.hard) { if (w.phase === 2) { blow = true; if (w.t >= w.period - w.gust + T.gustAt) out = true; } } else { soft = true; if (w.phase === 2) blow = true; } }
+    for (let j = 0; j < Ws.length; j++) { const w = Ws[j]; if (!w.live || L.x < w.x0 || L.x > w.x1 || L.z < w.z0 || L.z > w.z1) continue; if (w.hard) { if (w.phase === 2) { blow = true; if (w.t >= w.period - w.gust + T.gustAt && !still) out = true; } } else { soft = true; if (w.phase === 2) blow = true; } }
     if (!out && (!hold || (soft && !tale && L.outs < 2))) {   // it cannot hold: T.burnT seconds from the moment her light has left it
-      if (un || L.burnT < 0) L.burnT = T.burnT; else { L.burnT -= dt; if (L.burnT <= 0) out = true; }
+      if (un || L.burnT < 0) L.burnT = T.burnT; else if (!still) { L.burnT -= dt; if (L.burnT <= 0) out = true; }
     } else L.burnT = -1;
     const want = blow ? 1 : L.burnT >= 0 && L.burnT < T.burnLean ? 0.35 + 0.5 * (1 - L.burnT / T.burnLean) : 0; L.bend += (want - L.bend) * Math.min(1, 8 * dt);
     if (out) { putOut(S, L); continue; }
