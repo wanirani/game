@@ -89,6 +89,31 @@ Object.assign(PROPS, {
     for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const f0 = j / m, f1 = (j + 1) / m, a = -1 + 2 * i / n, b = -1 + 2 * (i + 1) / n; G.quad4(mat, P(f1, a), P(f1, b), P(f0, b), P(f0, a), UP, { ua: SX, va: SZ, emis: e }); }
   },
 
+  /** The ends of the ceiling's oak beams over a far wall, each on a stone corbel, with a wall plate along it: { w, n, len, k } y = their underside */
+  joists(G, x, y, z, o = {}) {
+    const w = o.w ?? 600, n = o.n ?? Math.round(w / 130), len = o.len ?? 70, old = night(o), W = { tint: old ? [0.5, 0.48, 0.52] : [0.8, 0.66, 0.54], vary: 0.18 }, x0 = x - w / 2; G.box('timber', x0, y - 7, z - 9, x0 + w, y + 5, z, { faces: 'FT', ...W, k: 0.9 });
+    for (let i = 0; i < n; i++) { const cx = x0 + w * (i + 0.5) / n, L = old && hash(i, x) > 0.86 ? len * 0.4 : len; G.box('timber', cx - 9, y, z - L, cx + 9, y + 20, z, { faces: 'FLRB', ...W, k: 0.86 + 0.2 * hash(i, 2) }); G.quad4('trimstone', [cx - 8, y - 26, z - 2], [cx + 8, y - 26, z - 2], [cx + 10, y - 7, z - 22], [cx - 10, y - 7, z - 22], [0, -0.5, -0.85], { vary: 0.1 }); for (const s of [-1, 1]) G.tri('trimstone', [cx + s * 9, y - 7, z - 22], [cx + s * 9, y - 7, z], [cx + s * 8, y - 26, z], [s, 0, 0], { vary: 0.1, k: 0.8 }); }
+  },
+  /** A half column on a far wall from which the ribs of a vault spring and bend towards the camera: { h (to the capital), w, rise, reach } */
+  pilaster(G, x, y, z, o = {}) {
+    const h = o.h ?? 236, w = (o.w ?? 40) / 2, S = { vary: 0.13 }, R = o.reach ?? 120, H = o.rise ?? 110; G.box('trimstone', x - w - 7, y, z - 22, x + w + 7, y + 16, z, { faces: 'FLRT', ...S }); G.box('trimstone', x - w - 3, y + 16, z - 18, x + w + 3, y + 24, z, { faces: 'FLRT', ...S });
+    G.box('trimstone', x - w, y + 24, z - 13, x + w, y + h - 18, z, { faces: 'FLR', ...S, cell: 50 }); G.box('trimstone', x - 7, y + 24, z - 19, x + 7, y + h - 18, z - 13, { faces: 'FLR', ...S, k: 1.08, cell: 50 }); G.box('trimstone', x - w - 4, y + h - 18, z - 18, x + w + 4, y + h - 10, z, { faces: 'FLRB', ...S }); G.box('trimstone', x - w - 9, y + h - 10, z - 24, x + w + 9, y + h, z, { faces: 'FLRTB', ...S, k: 1.1 });
+    for (const s of o.ribs ?? [-1, 0, 1]) { let p = null; for (let i = 0; i <= 6; i++) { const a = i / 6 * 1.35, c = [x + s * (R * 0.95) * (1 - Math.cos(a)), y + h + Math.sin(a) * H, z - 12 - (s ? R * 0.35 : R) * (1 - Math.cos(a))]; if (p) G.tube('trimstone', p, c, 6.5, 6.5, 5, { vary: 0.1, k: 0.95 - 0.07 * i }); p = c; } }
+  },
+  /** The rose window high in the chapel's far wall: a stone wheel of eight petals round a heart. lit = it glows from inside (rose, amber, blue); else dead glass with a trace of the sky. { r } */
+  rosewindow(G, x, y, z, o = {}) {
+    const r = o.r ?? 70, lit = !!o.lit, old = night(o), S = { vary: 0.12, keep: true }, C = lit ? [[1.5, 0.3, 0.32], [1.5, 0.8, 0.3], [0.5, 0.7, 1.5], [1.3, 0.36, 0.6]] : old ? [[0.13, 0.07, 0.11], [0.13, 0.12, 0.13], [0.08, 0.12, 0.2], [0.11, 0.08, 0.13]] : [[0.36, 0.13, 0.14], [0.4, 0.27, 0.14], [0.15, 0.2, 0.36], [0.3, 0.12, 0.2]];
+    const p = (a, q, d) => [x + Math.cos(a) * q, y + Math.sin(a) * q, z - d], ring = (q0, q1, d, k, n = 24) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832; G.quad4('trimstone', p(a, q0, d), p(b, q0, d), p(b, q1, d), p(a, q1, d), FWD, { ...S, k }); } };
+    for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, b = (i + 1) / 24 * 6.2832; G.tri('white', p(0, 0, 1), p(a, r * 0.96, 1), p(b, r * 0.96, 1), FWD, { emis: 1, tint: C[Math.floor((i + 1) / 3) % 4] }); }
+    ring(r * 0.94, r * 1.2, 7, 1); ring(r * 1.2, r * 1.32, 3, 0.8); ring(r * 0.2, r * 0.3, 5, 1.05, 12); ring(0, r * 0.14, 2, lit ? 2 : 0.5, 8);
+    for (let i = 0; i < 8; i++) { const a = (i / 8 + 1 / 24) * 6.2832, c = Math.cos(a), s = Math.sin(a), n = [-s * 3.4, c * 3.4]; G.quad4('trimstone', [x + c * r * 0.28 + n[0], y + s * r * 0.28 + n[1], z - 5], [x + c * r * 0.28 - n[0], y + s * r * 0.28 - n[1], z - 5], [x + c * r - n[0], y + s * r - n[1], z - 5], [x + c * r + n[0], y + s * r + n[1], z - 5], FWD, S); const m = p(a + 0.3927, r * 0.8, 4); for (let j = 0; j < 6; j++) { const t = (j / 6 - 0.5) * 2.6 + a + 0.3927, u = ((j + 1) / 6 - 0.5) * 2.6 + a + 0.3927, q = (e, l) => [m[0] + Math.cos(e) * l, m[1] + Math.sin(e) * l, z - 4.5]; G.quad4('trimstone', q(t, r * 0.2), q(u, r * 0.2), q(u, r * 0.26), q(t, r * 0.26), FWD, S); } }
+    if (lit) fx(G).glows.push({ x, y, z: z - 20, r: 150, c: [1, 0.62, 0.5], a: 0.5 });
+  },
+  /** A candle in a small iron arm on a far wall: lit or a stump. { y0, lit } */
+  wallcandle(G, x, y, z, o = {}) {
+    const y0 = y + (o.y0 ?? 118), I = { tint: night(o) ? RUST : IRON, vary: 0.1, keep: true }; G.box('metal', x - 4, y0 - 16, z - 2, x + 4, y0 + 4, z, { faces: 'FLRT', ...I }); G.tube('metal', [x, y0 - 10, z - 1], [x, y0 - 6, z - 15], 1.7, 1.5, 5, I); G.lathe('metal', x, z - 15, [[2, y0 - 7], [7, y0 - 4], [7.4, y0 - 2]], 8, { ...I, cap: true }); candleOn(G, x, y0 - 2, z - 15, o.lit ? 15 : 6, !!o.lit);
+  },
+
   // ───────── roses of tonight ─────────
   /** Rose canes that have come in through a vault: they hang from y, w wide, down to h below it, and end in the air. { dens (per 100 px), seed } */
   rosehang(G, x, y, z, o = {}) {

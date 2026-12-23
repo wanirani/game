@@ -411,7 +411,8 @@ export function driveActor(ch, e, dt) {
   const K = D.clips, atk = e.state === 'attack' && e.atk;
   if (e.state !== 'dead' && !e.dead) { TG.x = e.dirX; TG.z = e.dirZ; turn(ch, S, dt, atk ? 24 : 13, 22); }
   let name = null, o = PO(0.14);   // (PO 는 하나를 돌려 쓴다 — 마지막에 부른 값이 남는다)
-  if (e.state === 'dead' || e.dead) { name = pick(C, K.death, 'death'); if (name && !C[name].loop) o = PO(0.08, Math.min(Math.max(0, D.dieT - e.dying) * Math.max(1.25, (C[name].duration - 0.05) / Math.max(0.55, D.dieT - 0.75)) + 0.02, C[name].duration - 0.02)); }
+  if (e.state === 'dead' || e.dead) { name = pick(C, K.death, 'death'); if (name && !C[name].loop) o = PO(0.08, Math.min(Math.max(0, D.dieT - e.dying) * Math.max(1.25, (C[name].duration - 0.05) / Math.max(0.55, D.dieT - 0.75)) + 0.02, C[name].duration - 0.02)); if (S.up > 1 && name === K.kneel) o = PO(0.1, C[name].duration - 0.02); }   // (sent while she kneels: she stays down)
+  else if (e.state === 'age' && C.bride_age) { name = 'bride_age'; o = PO(0.1, Math.min(C[name].duration - 0.02, e.stateT)); }   // PIECE 2: her borrowed years leave her
   else if (e.kneel > 0 && K.kneel && C[K.kneel] && C[K.kneel].own) { name = K.kneel; o = PO(0.18, Math.min(C[name].duration - 0.02, e.kneelT ?? 0)); S.up = 1.15; }   // PIECE 2: she has a kneel of her own: down once, then still (and up again by K.rise)
   else if (e.kneel > 0) { name = pick(C, K.kneel, K.stagger, K.hurt); if (name && !C[name].loop) o = PO(0.3, Math.min(C[name].duration - 0.05, 1.15 + 0.18 * Math.sin((e.t ?? 0) * 1.4))); }   // 무릎 꿇음: 머리를 감싼 자세로 숨만 쉰다
   else if (e.anim === 'buried' || e.state === 'rise') { name = pick(C, K.rise, 'rise'); if (name) o = PO(e.anim === 'buried' ? 0 : 0.1, e.anim === 'buried' ? 0.02 : Math.min(0.02 + e.stateT * (C[name].duration / (D.riseT ?? 1.25)), C[name].duration - 0.02)); }
@@ -447,6 +448,7 @@ const WT = {
   skeleton_mage: { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.9965, back: 7.5 }), walk: FEET({ max: 30.5, reach: 0.5, straight: 0.992, back: 5.5 }), rattle: 2.4, drop: 0.008, carry: [0.1, 0.97, 0.2], arm: [-14, -62] },
   plague_corpse: { stand: FEET({ settle: 1, max: 30.5, reach: 0.7, straight: 0.992, back: 9.5, lift: 0.015 }), walk: FEET({ max: 34.5, reach: 0.4, straight: 0.99, back: 6.5, lift: 0.045 }), rattle: 0, drop: 0.03, drag: 1 },
   gravekeeper_armor: { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.972, narrow: 0.85, back: -6.5, lift: 0.06 }), walk: FEET({ max: 36.5, reach: 0.55, straight: 0.985, back: -4.5, lift: 0.06 }), rattle: 0, drop: 0.045 },
+  mirror_maid: { stand: FEET({ settle: 1, max: 30.5, reach: 0.999, straight: 0.9985, narrow: 0.7, back: 0.001, lift: 0.03 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 },   // PIECE 2: a doll: legs like sticks, the trunk never sinks
 };
 const WT0 = { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.99 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 }, W_ATK = FEET({ max: 44.5 }), W_HIT = FEET({ max: 30.5 }), W_DOWN = FEET({ lock: 0 });
 function actorBody(ch, e, S, D, atk, dt) {

@@ -34,6 +34,7 @@ export const HERO = {
 export const HERO_IDS = Object.keys(HERO).filter((k) => !HERO[k].show);
 export const ENEMY = {
   banshee_queen: { x: 300 }, skeleton_soldier: { x: 420 }, skeleton_mage: { x: 560 }, plague_corpse: { x: 330 }, grave_ghost: { x: 360 }, gravekeeper_armor: { x: 400 }, bat: { x: 340 },
+  mirror_maid: { x: 420 },   // PIECE 2 (the ghost nun and the bride have no feet to measure: src/v2/play/motion.js GOWN)
 };
 /** the scene's own turn cap (game/index.js _turn) on top of the drive's turning */
 export function sceneTurn(o, ha, h, a0, dt) {

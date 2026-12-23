@@ -67,7 +67,7 @@ export function rosehill(era = 'now', flags = {}) {
   else add('lane', { t: 'deco', mesh: 'hayrick', x: 860, z: 180, h: 130 }, { t: 'deco', mesh: 'hayrick', x: 1060, z: 240, h: 120, flip: true }, { t: 'deco', mesh: 'lanternpost', x: 232, z: 470, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } }, { t: 'deco', mesh: 'lanternpost', x: 976, z: 452, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } });
   P.push(...beyond(now));
   // what moves: tonight mist lies in the gorge and in the hollow before the wall, dry petals fall from the thorns; that night the kitchen's chimney smokes
-  if (now) anchors.push(...[[330, -50, 1230, 1.7], [780, -40, 1240, 1.9], [1130, -50, 1230, 1.7]].map(([x, y, z, size], i) => ({ id: 'mist_gorge_' + i, kind: 'fog_bank', x, y, z, size })), { id: 'mist_wall', kind: 'mist', x: 620, y: 0, z: 1640, size: 1 }, { id: 'petals', kind: 'leaves', x: GX, y: 60, z: GZ - 60, size: 1 });
+  if (now) anchors.push(...[[330, -40, 1230, 2.4], [780, -30, 1240, 2.6], [1130, -40, 1230, 2.4]].map(([x, y, z, size], i) => ({ id: 'mist_gorge_' + i, kind: 'fog_bank', x, y, z, size })), { id: 'mist_wall', kind: 'mist', x: 620, y: 0, z: 1640, size: 1 }, { id: 'petals', kind: 'leaves', x: GX, y: 60, z: GZ - 60, size: 1 });
   else anchors.push({ id: 'chimney', kind: 'smoke', x: 1202, y: 296, z: GZ + 480, size: 0.35 });
   const S = [0, -1], N = [0, 1];
   const G_CORPSES = [[520, 1880], [620, 1850], [720, 1884], [206, 1690], [212, 1780], [204, 1870], [1034, 1720], [1030, 1830], [640, 1880]];   // the last one = a fourth wave from the road (HILL-2, 60 seeds: the usual player 26 s; with two 29, with three 30)
@@ -137,6 +137,6 @@ function beyond(now) {
     { mesh: 'firs', x: -900, y: Y, z: 2300, x1: 130, z1: 2640, n: 9, h: 400, tint: fir, seed: 12 }, { mesh: 'firs', x: 1420, y: Y, z: 2560, x1: 2500, z1: 2240, n: 9, h: 400, tint: fir, seed: 17 },
     ...(now ? [{ mesh: 'treeline', x: -220, y: Y, z: 100, x1: -260, z1: 1000, n: 5, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }, { mesh: 'treeline', x: 1320, y: Y, z: 300, x1: 1380, z1: 1020, n: 4, h: 340, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 9, detail: true }]
       : [[-170, 250, 250], [-330, 560, 270], [-190, 900, 240], [1330, 640, 260], [1420, 950, 250]].map(([x, z, h]) => ({ mesh: 'appletree', x, y: Y, z, h, k: 0.8, apples: false }))),   // that night an orchard stands on both sides of the lane
-    row(1290, 1900, 2600, 1760, 5), row(-1400, 1780, -90, 1930, 8), row(1320, 1460, 1900, 1640, 3, { n: 6, wob: 150, leaves: now ? 22 : 34 }), row(-700, 1450, -110, 1620, 6, { n: 6, wob: 150, leaves: now ? 22 : 34 }),   // hedgerows that part the meadows, and what stands in them
+    row(1290, 1900, 2600, 1760, 5, now ? { n: 11, twigs: 5, leaves: 10 } : {}), row(-1400, 1780, -90, 1930, 8, now ? { n: 11, twigs: 5, leaves: 10 } : {}), row(1320, 1460, 1900, 1640, 3, { n: 6, wob: 150, leaves: now ? 16 : 34, twigs: 8 }), row(-700, 1450, -110, 1620, 6, { n: 6, wob: 150, leaves: now ? 16 : 34, twigs: 8 }),   // hedgerows that part the meadows, and what stands in them
   ].map((p) => ({ t: 'deco', chunk: 'far', mat: 'soil', ...p }));
 }

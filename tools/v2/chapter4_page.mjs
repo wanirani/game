@@ -47,8 +47,8 @@ function install(pick) {
     try { g.alpha = 1; g.render(); } catch { /* between areas */ } return C.state();
   };
   C.evs = () => C.ev.splice(0).map((e) => e.n + ':' + e.k);
-  C.free = (x, z, r0 = 0, r1 = 260) => { for (let r = r0; r <= r1; r += 20) for (let a = 0; a < 12; a++) { const q = { x: x + Math.cos(a * 0.5236 - 1.5708) * r, z: z + Math.sin(a * 0.5236 - 1.5708) * r, y: undefined }; const W = sc.W; let gy = -1e9; for (const b of W.boxes) if (b.walk && q.x >= b.x0 && q.x <= b.x1 && q.z >= b.z0 && q.z <= b.z1 && b.y1 > gy && b.y1 < 400) gy = b.y1; if (gy < -900) continue; q.y = gy; if (sc._spotOk(q)) return q; if (r === 0) break; } return null; };
-  C.put = (x, z, r0, r1) => { const q = C.free(x, z, r0, r1); if (!q) return null; sc._enterAt(null, q); const h = sc.sim.hero; h.vx = h.vz = 0; return [Math.round(h.x), Math.round(h.z)]; };
+  C.free = (x, z, r0 = 0, r1 = 260, exits = false) => { for (let r = r0; r <= r1; r += 20) for (let a = 0; a < 12; a++) { const q = { x: x + Math.cos(a * 0.5236 - 1.5708) * r, z: z + Math.sin(a * 0.5236 - 1.5708) * r, y: undefined }; const W = sc.W; let gy = -1e9; for (const b of W.boxes) if (b.walk && q.x >= b.x0 && q.x <= b.x1 && q.z >= b.z0 && q.z <= b.z1 && b.y1 > gy && b.y1 < 400) gy = b.y1; if (gy < -900) continue; q.y = gy; if ((exits || !sc.area.exits.some((e) => !e.locked && q.x > e.x0 - 50 && q.x < e.x1 + 50 && q.z > e.z0 - 50 && q.z < e.z1 + 50)) && sc._spotOk(q)) return q; if (r === 0) break; } return null; };
+  C.put = (x, z, r0, r1, exits) => { const q = C.free(x, z, r0, r1, exits); if (!q) return null; sc._enterAt(null, q); const h = sc.sim.hero; h.vx = h.vz = 0; return [Math.round(h.x), Math.round(h.z)]; };
   const trig = (id) => sc.area.triggers.find((q) => q.id === id || q.event === id), spot = (id) => sc.area.interact.find((q) => q.id === id || q.event === id), mid = (q) => (q ? [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2] : null), at = (q) => (q ? [q.x, q.z] : null), exit = (id) => sc.area.exits.find((q) => q.id === id), sec = (id) => sc.area.stage.sections.find((q) => q.id === id), sp = (n) => at(sc.area.spawns?.[n]);
   const NODE = { street: () => at(sc.area.actors.find((q) => q.id === 'hadwin1')) ?? mid(exit('to_graveyard')), church: () => at(spot('big_bell')), field: () => at(spot('grave_bell')), gate: () => mid(exit('to_rosehill')), lane: () => sp('from_graveyard'), gorge: () => at(spot('hill_bell')), far: () => at(spot('bridge_bell')) ?? sp('far'),
     wall: () => { const m = mid(exit('to_convent')); return m && [m[0], m[1] - 190]; }, court: () => sp('gate'), garth: () => mid(trig('court.enter')), cloister: () => at(spot('bell_cloister')) ?? sp('cloister'), west: () => mid(trig('corridor.gap')), middle: () => at(spot('bell_mirrors')) ?? sp('mirrors'), ward: () => mid(trig('ward.burst')), east: () => mid(trig('corridor.east')), chapel: () => at(spot('bell_chapel')) ?? sp('chapel'),
@@ -112,7 +112,7 @@ export async function openGame(o = {}) {
     if (k === 'reload') { const sv = await ev(() => window.__c4.save()); await G.boot(sv); return r; }
     if (k === 'go') {
       const n = await ev((q) => window.__c4.node(q), id), want = SECT[id];
-      if (n && (!want || n.sec === want)) { const p = await ev(([x, z]) => window.__c4.put(x, z, 40, 260), [n.x, n.z]); if (!p) r = { how: 'real', fail: 'no free floor at ' + id }; await G.run(12); }
+      if (n && (!want || n.sec === want)) { let p = await ev(([x, z]) => window.__c4.put(x, z, 40, 260), [n.x, n.z]); if (!p) p = await ev(([x, z]) => window.__c4.put(x, z, 60, 420), [n.x, n.z]); if (!p) r = { how: 'real', fail: 'no free floor at ' + id }; await G.run(12); }
       else if (want && s.sec !== want) r = await hand('section.enter', { id: want }, `no section "${want}"`); else r = { how: 'hand', why: `no place for "${id}"` };
     } else if (k === 'trigger') {
       const t = await ev((q) => window.__c4.trig(q), TRIG[id] ?? id); let hit = false;
@@ -128,7 +128,7 @@ export async function openGame(o = {}) {
       const x = await ev((q) => window.__c4.exit(q), id), a0 = s.area;
       if (!x) { const to = { to_inn: ['inn_now', 'door'], to_eshville: ['eshville_now', 'default'] }[id]; if (to) { G.hands.push({ act: name, why: 'no such exit' }); await ev(([a, b]) => window.__c4.travel(a, b), to); r = { how: 'hand', why: 'no such exit' }; } else r = { how: 'real', fail: 'no such exit' }; }
       else if (x.locked) r = { how: 'real', fail: `the exit is shut (${x.locked})` };
-      else { await ev(([X, Z]) => { const sc = window.__v2.scene, h = sc.sim.hero; const p = window.__c4.put(X, Z, 0, 120); if (p) { h.x = X; h.z = Z; } }, [x.x, x.z]); }
+      else { await ev(([X, Z]) => { const sc = window.__v2.scene, h = sc.sim.hero; const p = window.__c4.put(X, Z, 0, 120, true); if (p) { h.x = X; h.z = Z; } }, [x.x, x.z]); }
       if (!r.fail) { s = await until((q) => q.ready && q.area !== a0 && !q.go, 2400); if (s.area === a0) r.fail = `the exit did not open the way (${s.area} ${s.x},${s.z})`; }
     } else if (k === 'fight') {
       let q = await ev((g) => window.__c4.group(g), id); if (!q.all) r = await hand('group.clear', { group: id }, `no group "${id}"`);
