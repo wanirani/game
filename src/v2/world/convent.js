@@ -108,7 +108,7 @@ export function convent(era = 'now', flags = {}) {
   const spot = (id, kind, x, z, r, label, event, o = {}) => interact.push({ id, kind, x, z, r, label, event, ...o });
   spot('court_rest', 'rest', 440, 740, 62, '촛불', 'rest'); spot('chapel_rest', 'rest', 5620, 1226, 62, '촛불', 'rest'); spot('reliquary', 'chest', AX, 1206, 70, '유리함', 'chapel.case'); spot('anchor_bell', 'bell', BX, 1350, 84, '닻종', 'anchor.ring');
   if (now) { spot('door_rest', 'rest', 10050, 1226, 62, '촛불', 'rest'); spot('mirror_door', 'door', 10110, 1080, 70, '거울 방', 'door.mirror'); spot('ward_names', 'sign', 3770, 1250, 60, '문틀의 이름', 'sign.ward'); }
-  else { spot('night_grille', 'door', OX - 30, DZM, 66, '안쪽 문', 'door.grille'); spot('shutter_n', 'lever', 5950, 1236, 66, '덧문 닫기', 'chapel.shutter'); spot('shutter_s', 'lever', 6950, 1236, 66, '덧문 닫기', 'chapel.shutter'); spot('mirror_prop', 'lever', 10250, 1330, 70, '덧문 받치기', 'mirror.prop');
+  else { spot('night_grille', 'door', OX - 30, DZM, 66, '복도 문', 'door.grille'); spot('shutter_n', 'lever', 5950, 1236, 66, '덧문 닫기', 'chapel.shutter'); spot('shutter_s', 'lever', 6950, 1236, 66, '덧문 닫기', 'chapel.shutter'); spot('mirror_prop', 'lever', 10250, 1330, 70, '덧문 받치기', 'mirror.prop');
     add('mid', deco('sidedoor', OX + 20, 0, DZM, { w: 140, h: 168, open: 0 }), shut(OX + 4, DZ0, 32, 140, { door: 'night_grille' }));
     add('boss', { t: 'prop', mesh: 'stoneblock', x: 10214, z: 1362, w: 44, d: 40, h: 34, solid: 22, solidZ: 20, solidH: 34 }); }
   if (now) add('mid', deco('sidedoor', OX + 20, 0, DZM, { w: 140, h: 168, bare: true }));
@@ -155,7 +155,7 @@ export function convent(era = 'now', flags = {}) {
         { id: 'ward', label: '병자의 방', x0: 3390, x1: 4150, z0: 1310, z1: 1830, cam: cam({ pitch: 38 * D, dist: 800, minX: 3700, maxX: 3840, leadZ: 30 }) },
         { id: 'chapel', label: '예배당', x0: 5500, x1: 7580, z0: 730, z1: 1310, cam: cam({ ...mm(5520, 7560), lookZ: 990 }) },
         { id: 'stilled', label: '긴 식탁의 방', x0: 7580, x1: 9120, z0: 730, z1: 1310, cam: cam({ ...mm(7600, 9100), lookZ: 990 }) },
-        { id: 'rest', label: '쇠문 앞', x0: 9120, x1: 10160, z0: 630, z1: 1400, cam: cam({ minX: 9560, maxX: 9720, lookZ: 890 }) },
+        { id: 'rest', label: '거울 방 앞', x0: 9120, x1: 10160, z0: 630, z1: 1400, cam: cam({ minX: 9560, maxX: 9720, lookZ: 890 }) },
         { id: 'boss', label: '거울 방', x0: 10160, x1: 11240, z0: 630, z1: 1510, cam: cam({ pitch: 24 * D, dist: 920, minX: 10620, maxX: 10740, lookMin: 10490, lookMax: 10920, lookWide: 100, lookZ: 890 }) },
       ], parts: P, decals,
     },

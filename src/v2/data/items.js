@@ -50,7 +50,7 @@ export const OBJECTIVES = {
   enter_ossuary: { id: 'enter_ossuary', text: '납골당으로 들어간다' },
   follow_song: { id: 'follow_song', text: '노랫소리를 따라간다' },
   hang_knells: { id: 'hang_knells', text: '그 밤 맨 안에 조종 넷을 건다' },
-  face_queen: { id: 'face_queen', text: '석관 방 종으로 건너 여왕에게' },
+  face_queen: { id: 'face_queen', text: '석관의 방 종으로 건너 여왕에게' },
   fight_queen: { id: 'fight_queen', text: '밴시 여왕과 맞선다' },
   chase_queen: { id: 'chase_queen', text: '방 안 종에서 쫓아 건넌다' },
   drive_queen: { id: 'drive_queen', text: '그 밤에서 여왕을 몰아낸다' },

@@ -16,8 +16,8 @@ export const SHOP = {
     id: 'rook', keeper: 'rook', title: '로크의 보따리',
     // his line on the screen: one per night (he stands in both)
     line: {
-      now: '불난 마을에서 물건 구하기가 어디 쉽습죠.\n값은 은화로만 받습니다요. 헤헤.',
-      past: '역병 도는 마을에서 물건 구하기가 어디 쉽습죠.\n값은 은화로만 받습니다요. 헤헤.',
+      now: '불난 마을에서 물건 구하기가 어디 쉽습니까요.\n값은 은화로만 받습니다요. 헤헤.',
+      past: '역병 도는 마을에서 물건 구하기가 어디 쉽습니까요.\n값은 은화로만 받습니다요. 헤헤.',
     },
     // what he says to a purchase and to each refusal (one short line, shown in place of his greeting)
     say: {

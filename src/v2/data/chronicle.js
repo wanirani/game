@@ -57,7 +57,7 @@ export const CHRONICLE = {
     body: '그 밤 주막의 식탁에는 의자가 하나 비어 있었다. 누구의 자리였는지 적혀 있지 않다.',
     past: '', now: '', unlock: ['never'], show: ['met_edmund'] },
   cellar_wine: { id: 'cellar_wine', order: 23, kind: 'blank', title: '주막 지하의 술통',
-    body: '그 밤 주막 지하에는 갓 담근 술통이 하나 있었다. 그 뒤는 적혀 있지 않다.',
+    body: '그 밤 주막 지하에는 갓 담근 술이 한 통 있었다. 그 뒤는 적혀 있지 않다.',
     past: '', now: '', unlock: ['never'], show: ['met_edmund'] },
   keeper_hut: { id: 'keeper_hut', order: 24, kind: 'blank', title: '묘지기의 오두막',
     body: '묘지기의 오두막은 지붕 없는 터로 남았다. 묘지기가 어디로 갔는지 적혀 있지 않다.',

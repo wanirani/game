@@ -485,7 +485,7 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 엘리제: 아저씨! 종 편지 왔어요!｜로테 언니가 그러는데요,
 엘리제: 수녀원 언덕 다리 앞에 길종이 있대요.｜그 밤에도, 오늘 밤에도요.
 엘리제: 그리고 그 밤의 대장간 아저씨는요,｜쇠를 백 년도 묵힌대요!
-세라: 저는 안개 낀 순례길로 갈게요.｜등불 든 사람 하나만 보내 주는 길이에요.
+세라: 저는 안개 낀 순례길로 갈게요.｜등불 든 사람 하나만 들여보내 주는 길이에요.
 세라: 사냥꾼님은 다리로 오세요.｜건너편에서 만나요.
 
 [ev4_talk_elise]
@@ -504,10 +504,10 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 에드문트 발크레인: 아그네스 수녀는 수녀원에 올라갔다.｜자매들을 데려온다더군.
 
 [ev4_order]
-하드윈 1세: 허, 길손 아니시오.｜이번엔 무얼 벼리오?
+하드윈 1세: 허, 길손 아니시오.｜이번엔 무얼 맡기시려오?
 카엘: 채찍 손잡이가 닳았습니다.｜새로 감을 쇠를 백 년만 묵혀 주십시오.
 하드윈 1세: 허, 또 백 년이오?｜쇠는 그냥 두면 녹만 스오.
-하드윈 1세: 기름에 재워 궤짝에 넣겠소.｜해마다 기름을 갈라고 적어 두지.
+하드윈 1세: 기름에 재워 궤짝에 넣겠소.｜해마다 기름을 갈라고 적어 두리다.
 하드윈 1세: 이번엔 이름을 적겠소.｜뭐라고 적으면 되오?
 카엘: 카엘입니다. 선불입니다.
 
@@ -532,14 +532,14 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 망보는 수녀: 이 길종을 걸어 주시겠습니까.｜누가 울면 누가 듣고 달려오도록.
 
 [ev4_gate_held]
-아그네스 수녀: 주막에서 만났지요.｜카엘 씨, 라고 하셨습니까.
+아그네스 수녀: 주막에서 인사드렸지요.｜카엘 씨, 라고 하셨습니까.
 아그네스 수녀: 문을 지켜 주셔서 고맙습니다.｜들어오십시오. 채비가 한창입니다.
 
 [ev4_court_past]
 아그네스 수녀: 달이 지기 전에 성에 오릅니다.｜자매 여섯과 함께입니다.
 카엘: …돌아오십시오.
-아그네스 수녀: 에드문트 씨께도 그 말을 받아 두었습니다.｜저도 그리하겠습니다.
-아그네스 수녀: 집은 둘러보셔도 좋습니다.｜안쪽 문만 밤이라 잠갔습니다.
+아그네스 수녀: 에드문트 씨께도 그 다짐을 받아 두었습니다.｜저도 그리하겠습니다.
+아그네스 수녀: 집은 둘러보셔도 좋습니다.｜복도 문만 밤이라 잠갔습니다.
 
 [ev4_sera_wall]
 세라: 사냥꾼님! 순례길로 왔어요.｜안개가 어찌나 짙던지요.
@@ -587,7 +587,7 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 
 [ev4_chapel_wind]
 세라: 기도초가 일곱 자루예요.｜자매 한 분에 하나씩이래요.
-세라: 안쪽 문이 가시에 물렸어요.｜초를 다 켜면 물러날 거예요.
+세라: 안쪽 문이 가시에 감겼어요.｜초를 다 켜면 물러날 거예요.
 
 [ev4_case_empty]
 카엘: (비어 있다. 먼지뿐이다.)
@@ -660,7 +660,7 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 세라: 짐을 들고 나가셨어요.｜…그날처럼요.
 
 [ev4_door_rest]
-세라: 수녀원 빵이에요. 백 년 된 건 아니고요.｜제가 싸 왔어요. 드세요.
+세라: 수도원 빵이에요. 백 년 된 건 아니고요.｜제가 싸 왔어요. 드세요.
 
 [ev4_door_wood]
 카엘: (나무는 백 년을 못 버틴다. 돌이다.)
@@ -881,7 +881,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
   },
   "sections": {
     "rosehill": {"lane": "묘지 뒷길", "gorge": "골짜기 다리", "wall": "장미 담장"},
-    "convent": {"court": "앞뜰", "cloister": "회랑", "mirrors": "거울 복도", "ward": "병자의 방", "chapel": "예배당", "stilled": "긴 식탁의 방", "rest": "쇠문 앞", "boss": "거울 방"},
+    "convent": {"court": "앞뜰", "cloister": "회랑", "mirrors": "거울 복도", "ward": "병자의 방", "chapel": "예배당", "stilled": "긴 식탁의 방", "rest": "거울 방 앞", "boss": "거울 방"},
     "inn": {"table": "식탁"}
   },
   "spawns": {
@@ -933,7 +933,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     {"area": "convent_past", "id": "bell_cloister", "kind": "bell", "event": "bell.ring", "label": "종 치기"},
     {"area": "convent_past", "id": "bell_mirrors", "kind": "bell", "event": "bell.ring", "label": "종 치기"},
     {"area": "convent_past", "id": "bell_chapel", "kind": "bell", "event": "bell.ring", "label": "종 치기"},
-    {"area": "convent_past", "id": "night_grille", "kind": "door", "event": "door.grille", "label": "안쪽 문"},
+    {"area": "convent_past", "id": "night_grille", "kind": "door", "event": "door.grille", "label": "복도 문"},
     {"area": "convent_past", "id": "shutter_n", "kind": "lever", "event": "chapel.shutter", "label": "덧문 닫기"},
     {"area": "convent_past", "id": "shutter_s", "kind": "lever", "event": "chapel.shutter", "label": "덧문 닫기"},
     {"area": "convent_past", "id": "chapel_rest", "kind": "rest", "event": "rest", "label": "촛불"},
@@ -1096,7 +1096,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "mirror_shutters": {"order": 13, "kind": "blank", "title": "거울 방의 덧문", "text": "거울 방의 덧문은 닫힌 채 녹슬었다.", "past": "그 밤 — 거울 방 덧문을 받침돌로 받쳤다.", "now": "오늘 밤 — 덧문이 백 년째 열려 있다. 등불이 거울에 닿았다.", "pastTitle": "덧문을 받친 돌", "nowTitle": "열려 있는 거울 방", "did": ["prop_stone"], "place": {"area": "convent_past", "at": "그 밤 거울 방의 덧문", "if": ["done:ev4_chapel_wind"]}},
     "unfading_rose": {"order": 14, "kind": "line", "title": "시들지 않는 장미", "text": "백작의 첫 신부 엘제베트는 거울의 닻을 지키며 스무 살의 얼굴로 지냈다. 1797년, 등불이 거울에 닿자 제 나이가 돌아왔다. 조종이 울리고, 장미가 졌다.", "era": "now"},
     "mirror_anchor": {"order": 15, "kind": "blank", "title": "거울의 닻", "text": "수녀원의 닻종은 백 년째 울리지 않는다.", "past": "그 밤 — 아그네스 수녀가 닻종을 한 번 쳤다.", "now": "오늘 밤 — 세라가 답했다. 수녀원의 멈춘 밤이 풀렸다.", "pastTitle": "아그네스가 울린 종", "nowTitle": "세라가 답한 종", "did": ["anchor_past"], "place": {"area": "convent_past", "at": "그 밤 거울 방의 닻종", "if": ["elsebeth_sent"]}},
-    "smith_chest": {"order": 16, "kind": "blank", "title": "대장간의 궤짝", "text": "채찍 비질리아의 손잡이가 닳았다. 좋은 쇠는 묵혀야 하는데, 대장간에는 묵힐 세월이 없다.", "past": "그 밤 — 하드윈 1세에게 채찍 자루에 감을 쇠를 맡겼다.", "now": "오늘 밤 — 백 년 묵힌 쇠로 채찍을 벼렸다.", "pastTitle": "대장간에 맡긴 쇠", "nowTitle": "궤짝째 온 쇠", "did": ["whip_left"], "place": {"area": "eshville_past", "at": "그 밤의 대장간", "if": ["p2_open"]}},
+    "smith_chest": {"order": 16, "kind": "blank", "title": "대장간의 궤짝", "text": "채찍 비질리아의 손잡이가 닳았다. 좋은 쇠는 묵혀야 하는데, 대장간에는 묵힐 세월이 없다.", "past": "그 밤 — 하드윈 1세에게 채찍 손잡이에 감을 쇠를 맡겼다.", "now": "오늘 밤 — 백 년 묵힌 쇠로 채찍을 벼렸다.", "pastTitle": "대장간에 맡긴 쇠", "nowTitle": "궤짝째 온 쇠", "did": ["whip_left"], "place": {"area": "eshville_past", "at": "그 밤의 대장간", "if": ["p2_open"]}},
     "first_stilled": {"order": 17, "kind": "line", "title": "멈춘 자리", "text": "장미 수녀원의 긴 식탁에 그 밤의 저녁이 붉게 멈춰 있었다. 종소리에 다시 흘렀다. 누가 붙들어 두었는지는 적혀 있지 않다.", "era": "now"},
     "broken_prayer": {"order": 25, "kind": "blank", "title": "끊긴 기도", "text": "아그네스 수녀의 기도는 앞 절만 전한다. 뒷줄은 적혀 있지 않다.", "open": "never", "pastTitle": "적힌 앞 절", "nowTitle": "아직 없는 뒷줄", "did": ["lantern_left"], "place": null}
   },
@@ -1150,7 +1150,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "inn_night": {"action": null, "until": null, "label": "여관의 밤", "tip": "여관의 밤 — 이야기를 들으면 등불이 자란다"}
   },
   "toasts": {
-    "order_left": "맡겼다 — 채찍 자루의 쇠",
+    "order_left": "맡겼다 — 채찍 손잡이의 쇠",
     "tempered": "벼렸다 — 채찍 비질리아",
     "reso_grown": "울림 눈금이 조금 자랐다",
     "thorn_open": "걷혔다 — 핏빛 가시",
@@ -1616,7 +1616,7 @@ The risk: rounds 3 and 5 leave little slack; if a verifier finds more than a rep
 | S-A5 | Hadwin I knows the name | yes: he asks, `ev4_order` |
 | S-A6 | Elsebeth does not know him | yes: §5.3, `ev4_bride_intro` |
 | S-A7 | the prayer comes from nowhere | yes: it goes in with the lantern, `ev4_case_past` |
-| S-A8 | "the doors are not locked" | yes: 「안쪽 문만 밤이라 잠갔습니다」 |
+| S-A8 | "the doors are not locked" | yes: 「복도 문만 밤이라 잠갔습니다」 |
 | S-A9 | why not walk with Sera | yes: the path takes one lantern-bearer |
 | S-A10 | the sick are abandoned | yes: the last four died this evening, four names in the stone |
 | S-A11 | the word 「닻」 is never explained | yes, said in the mirror room beside the bell (`ev4_maid_past_clear`), not at the case, which has enough to carry; banner and chronicle changed |

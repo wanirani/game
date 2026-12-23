@@ -33,7 +33,7 @@ export const DIALOGS_NOW = {
     { if: ['!elise_home'], once: true, pages: [
       ['marta', '엘리제가 안 보여!\n종탑에 같이 있었다며?'],
       ['kael', '데려오겠습니다. 약속했습니다.'],
-      ['marta', '…믿을게. 저녁상은 세 벌\n차려 둘 거야.'],
+      ['marta', '…믿을게. 수저는 세 벌\n놔둘 거야.'],
     ] },
     { if: ['!elise_home'], pages: [['marta', '수프는 식어도 다시 데우면 돼.\n꼭 데려와.']] },
     { pages: [['marta', '하하! 수프 더 있어.\n한 그릇 더 해!']] },
@@ -99,7 +99,7 @@ export const DIALOGS_NOW = {
     { if: ['!promise'], pages: [['alberto', '어서 오게. 종이 자네를 불렀네.']] },
     { if: ['!fell'], once: true, pages: [
       ['alberto', '아이는 벌써 종탑으로 올라갔네.\n문은 성당 옆에 있다네.'],
-      ['alberto', '종이 멎으면 마을도 멎는다네.\n저 아이를 부탁하네.'],
+      ['alberto', '종이 멎으면 마을도 멎는다네.\n그 아이를 부탁하네.'],
     ] },
     { if: ['!fell'], pages: [['alberto', '두려워 말게. 촛불은 작아도,\n밤을 이긴 적이 여러 번 있다네.']] },
     { if: ['!got_key'], pages: [['alberto', '대장간에는 들렀나?\n하드윈이 기다린다네.']] },
@@ -205,7 +205,7 @@ export const DIALOGS_NOW = {
       ['narrator', '발크레인의 비석 넷.\n붉은 달마다 하나씩 늘었다.'],
       ['sign', '에드문트 발크레인.\n1697년, 넷째 붉은 달.'],
       ['narrator', '그 아래 한 줄이 끌로 깎여 있다.'],
-      ['kael', '고조할아버지. 다녀가겠습니다.\n…이 줄은 누가 깎았습니까.'],
+      ['kael', '고조할아버지. 다녀오겠습니다.\n…이 줄은 누가 깎았습니까.'],
     ], then: [['setFlag', 'saw_stones']] },
     { if: ['bell_hung'], once: true, pages: [
       ['sign', '에드문트 발크레인.\n1697년, 넷째 붉은 달.'],

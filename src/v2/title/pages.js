@@ -114,7 +114,7 @@ export class Pages {
     const part = this.part, L = part ? L2 : this.host.scenes?.() ?? null, P = this._panel(M, M.tall ? 900 : 1080, M.tall ? 704 : 536, '장면 고르기'), p = M.tall ? 22 : 16, head = M.tall ? 74 : 50, foot = this._touch(57), cols = M.tall ? 3 : 5, rows = M.tall ? 3 : 2, gap = M.tall ? 12 : 9;
     if (L) { const cw = (P.w - p * 2 - gap * (cols - 1)) / cols, ch = (P.h - head - foot - p - gap * rows) / rows, n4 = part && cols === 5; L.forEach((s, i) => { const k = n4 ? 4 : cols, x0 = n4 ? (cw + gap) / 2 : 0, open = !part || this.reached(s); this.add({ id: 'scene_' + s.id, x: P.x + p + x0 + (i % k) * (cw + gap), y: P.y + head + Math.floor(i / k) * (ch + gap), w: cw, h: ch, scene: s, cell: i, part, shut: !open, on: () => (open ? this.playScene(s) : this.note('아직 닿지 않은 장면입니다.', true)) }); }); }
     const y = P.y + P.h - foot - p * 0.55, w = Math.min(210, (P.w - p * 2 - 24) / 4);
-    [['서막 ~ 3장', 0], ['4장', 1]].forEach(([label, k]) => this.add({ id: 'part' + k, x: P.x + p + k * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.say = ''; this.sayT = 0; this.menu.age = 0; this._at = performance.now(); this.rev++; } }));
+    [['서막~3장', 0], ['4장', 1]].forEach(([label, k]) => this.add({ id: 'part' + k, x: P.x + p + k * (w + 10), y, w, h: foot, label, btn: true, tab: true, chosen: part === k, first: part === k, on: () => { this.part = k; this.say = ''; this.sayT = 0; this.menu.age = 0; this._at = performance.now(); this.rev++; } }));
     this.add({ id: 'back', x: P.x + P.w - p - w, y, w, h: foot, label: '돌아가기', on: () => { audio.sfx('menu_cancel'); this.back(); }, btn: true, quiet: true });
     P.head2 = !L; this.items.cols = 0;
   }

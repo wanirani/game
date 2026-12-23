@@ -227,7 +227,7 @@ export default class V2Game extends Scene {
   _deny(what, why) {
     if (this._offT > 0 || why === 'busy') return; this._offT = 1.5;
     const dark = why === 'reso' && !!this.sim.stands?.length && this.sim.lits.some((l) => !l.lit);   // (a room with something to light and a lantern stand: say where the fire is)
-    this._toast(dark ? '울림이 모자라다. 등불대 곁에서는 거저 켠다' : why === 'reso' ? '울림이 모자라다' : why === 'cd' ? '아직 쓸 수 없다' : '지금은 쓸 수 없다', 'info');
+    this._toast(dark ? '울림이 모자라다. 등불대 곁에서는 울림 없이도 켠다' : why === 'reso' ? '울림이 모자라다' : why === 'cd' ? '아직 쓸 수 없다' : '지금은 쓸 수 없다', 'info');
   }
   /** the bell was rung long. Next to a bell of the area (interact kind bell) this is the crossing to the twin area — the same spot in the other night */
   _ringLong(boss) {
