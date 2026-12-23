@@ -488,7 +488,58 @@ crossBeat('bell_home', '길종 → 오늘 밤', 'bridge_bell', 'rosehill_now', {
 groupBeat('wall_bones', '담장의 해골', 'wall_bones', { budget: 7200 });
 add('sera', '세라가 온다', async () => { await settle(6000); const s = await st(); note('Sera: ' + s.obj); return { ok: await has('ev4_sera_wall'), why: 'ev4_sera_wall did not run' }; });
 go('to_convent', 'convent_now');
-add('dump', 'dump', async () => { const r = await ev(() => { const s = window.__v2.scene, h = s.sim.hero; return { flags: s.worldFlags, host: s.host.flag('gate_held'), dirty: s.host.dirty, busy: s.host.st.busy, modal: s.hud.modal, exits: window.__v2.exits, boxes: s.W.boxes.filter((b) => b.solid && b.x1 > 560 && b.x0 < 680 && b.z1 > 1990 && b.z0 < 2200 && b.y1 > 20).map((b) => [b.x0, b.x1, b.z0, b.z1, b.y0, b.y1, b.actor ?? b.gate ?? b.exit ?? b.part?.part ?? b.part?.t ?? b.part, Object.keys(b).join()]) }; }); console.log(JSON.stringify(r)); return { ok: true }; });
+// ── the convent (added by VERIFY2, round 2): from tonight's hedge to the seven candles, the hall and the last door, on foot. ONE=1 only the north shutter first · NOLAMP=1 home before the lantern is in the glass · WOOD=1 the wooden block first
+/** light a thing with Sera's light: walk up to it and press the skill button until the rules count it as lit */
+async function light(id, { budget = 5400, d = 90 } = {}) {
+  const L = () => ev((q) => { const l = window.__v2.scene.sim.lits.find((o) => o.id === q), h = window.__v2.scene.sim.hero; return l ? { x: l.x, z: l.z, lit: !!l.lit, d: Math.hypot(l.x - h.x, l.z - h.z), can: h.skillCd ?? null, reso: h.reso ?? null } : null; }, id);
+  let t = await L(), used = 0, presses = 0; if (!t) return { ok: false, why: `no light "${id}" here` };
+  while (!t.lit && used < budget) { const w = await walk(t.x, t.z - d, { r: 40, budget: 1800 }); used += w.used + 200; await ev(() => window.__ca.skill()); presses++; await play(110, { bot: true }); await settle(3000); t = await L(); if (!t) return { ok: false, why: 'the area changed' }; }
+  note(`light ${id}: lit ${t.lit} after ${presses} presses, ${used} ticks`); return { ok: t.lit, why: `"${id}" not lit after ${presses} presses (${JSON.stringify(t)})` };
+}
+const done = (id, label, row, max = 6000) => add(id, label, async () => { await settle(max); const s = await st(); note(`goal 「${s.obj}」 at ${s.x},${s.z}`); return { ok: await has(row), why: row + ' did not run' }; });
+trigBeat('hedge', '가시 울타리 앞', 'hedge.near', { budget: 3600 });
+add('hedge_light', '울타리를 등불로 연다', async () => { const r = await light('hedge_court', { d: 95 }); return { ok: r.ok && await has('ev4_hedge_open'), why: r.why }; });
+trigBeat('court_well', '우물', 'court.enter', { budget: 3600 });
+groupBeat('well_fight', '우물의 박쥐와 하녀', 'court_well', { budget: 7200 });
+spotBeat('court_rest', '앞뜰의 촛불', 'court_rest');
+trigBeat('cloister', '회랑', 'cloister.enter', { budget: 5400 });
+groupBeat('cloister_fight', '회랑의 싸움', 'cloister', { budget: 9000 });
+trigBeat('gap', '무너진 복도 앞', 'corridor.gap', { budget: 6000 });
+if (process.env.PIT) add('pit', '구덩이로 걸어 본다', async () => { const w = await walk(3300, 1150, { r: 30, budget: 1500, direct: true }); await settle(); const s = await st(); note(`into the pit: ${s.x},${s.z},y${s.y} hp ${s.hp} deaths ${s.deaths} prompt ${s.prompt}`); return { ok: true }; });
+crossBeat('bell_cloister', '회랑의 종 → 1697', 'bell_cloister', 'convent_past', { budget: 5400 });
+trigBeat('ward_burst', '병자의 방', 'ward.burst', { budget: 9000 });
+groupBeat('ward_fight', '문간을 지킨다', 'ward_dead', { budget: 6000 });
+trigBeat('grille', '안쪽 문', 'grille.near', { budget: 3600 });
+spotBeat('grille_look', '안쪽 문을 본다', 'night_grille');
+crossBeat('bell_mirrors', '복도의 종 → 오늘 밤', 'bell_mirrors', 'convent_now', { budget: 5400 });
+trigBeat('corridor_east', '동쪽 복도', 'corridor.east', { budget: 6000 });
+add('m3', '거울 속의 하녀를 비춘다', async () => { const r = await light('m3', { d: 80 }); return { ok: r.ok && await has('ev4_maid_refused'), why: r.why }; });
+groupBeat('maids', '거울 하녀 셋', 'corridor_maids', { budget: 9000 });
+trigBeat('chapel', '예배당', 'chapel.enter', { budget: 6000 });
+spotBeat('case_empty', '빈 유리함', 'reliquary');
+add('blown', '촛불이 꺼진다', async () => { const r = await light('c2'); await play(600, { bot: true }); await settle(); return { ok: await has('ev4_blown'), why: 'ev4_blown did not run; ' + r.why }; });
+crossBeat('bell_chapel', '예배당의 종 → 1697', 'bell_chapel', 'convent_past', { budget: 5400 });
+groupBeat('bats_n', '박쥐 북', 'chapel_bats_n', { budget: 5400 });
+groupBeat('bats_s', '박쥐 남', 'chapel_bats_s', { budget: 5400 });
+spotBeat('shutter_n', '북쪽 덧문', 'shutter_n');
+if (process.env.ONE) { crossBeat('one_home', '덧문 하나만 닫고 돌아온다', 'bell_chapel', 'convent_now', { after: async () => { const a = await light('c6', { budget: 1200 }); await play(500, { bot: true }); const s = await st(); note('one shutter: goal 「' + s.obj + '」 c6 ' + a.ok + ' then ' + JSON.stringify(await ev(() => window.__v2.scene.sim.lits.filter((l) => l.lit).map((l) => l.id)))); } }); crossBeat('one_back', '다시 1697', 'bell_chapel', 'convent_past'); }
+spotBeat('shutter_s', '남쪽 덧문', 'shutter_s');
+if (process.env.NOLAMP) { crossBeat('nolamp_home', '등불을 두지 않고 돌아온다', 'bell_chapel', 'convent_now', { after: async () => { const r = await useSpot('reliquary'); const s = await st(); note('no lantern: goal 「' + s.obj + '」 case ' + r.ok + ' ' + (r.why ?? '')); } }); crossBeat('nolamp_back', '다시 1697', 'bell_chapel', 'convent_past'); }
+spotBeat('case_past', '등불을 유리함에', 'reliquary');
+trigBeat('table_past', '저녁 식탁', 'table.past', { budget: 6000 });
+add('prop', '덧문을 받친다', async () => { await ev((w) => { window.__ca.choice = w; }, process.env.WOOD ? 1 : 0); const r = await spotOrHelp('prop', 'mirror_prop', { budget: 9000 }); const s = await st(); note('prop flags ' + s.flags.filter((f) => /prop/.test(f)).join(' ')); await ev(() => { window.__ca.choice = 0; }); return r; });
+groupBeat('maid_past', '거울 속에서 나온 하녀', 'mirror_maid_past', { budget: 7200 });
+crossBeat('bell_back', '예배당의 종 → 오늘 밤', 'bell_chapel', 'convent_now', { budget: 14000 });
+spotBeat('case_now', '타고 있는 등불', 'reliquary');
+for (const c of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']) add('candle_' + c, '촛불 ' + c, async () => { const r = await light(c); return r; });
+done('candles', '일곱 촛불', 'ev4_candles_lit');
+trigBeat('stilled', '멈춘 식탁', 'stilled.enter', { budget: 9000 });
+for (const c of ['s1', 's2', 's3', 's4', 's5', 's6', 's7']) add('free_' + c, '멈춘 사람 ' + c, async () => { const t = await ev((q) => { const l = (window.__v2.scene.sim.still ?? []).find((o) => o.id === q); return l ? { x: l.x, z: l.z, freed: !!l.freed } : null; }, c); if (!t) return { ok: false, why: 'sim.stilled has no ' + c }; if (t.freed) return { ok: true }; let used = 0; while (used < 3000) { const w = await walk(t.x - 60, t.z > 1100 ? t.z - 40 : t.z + 70, { r: 60, budget: 1800 }); used += w.used + 200; await ev(() => window.__ca.echo()); await play(140, { bot: true }); await settle(3000); if (await ev((q) => !!(window.__v2.scene.sim.still ?? []).find((o) => o.id === q)?.freed, c)) return { ok: true }; } return { ok: false, why: c + ' was not freed' }; });
+done('stilled_free', '모두 놓아준다', 'ev4_stilled_free');
+trigBeat('door_guard', '문 앞의 갑옷', 'door.guard', { budget: 6000 });
+groupBeat('guard_fight', '갑옷과 싸운다', 'door_guard', { budget: 9000 });
+spotBeat('door_rest', '문 앞의 촛불', 'door_rest');
+add('last_door', '거울 방의 문', async () => { const w = await walk(10290, 1080, { r: 60, budget: 3600, direct: true }); await settle(); const s = await st(); note('at the last door: ' + s.x + ',' + s.z + ' goal 「' + s.obj + '」'); return { ok: s.x > 10160, why: 'he stands at ' + s.x + ',' + s.z + '; ' + (w.why ?? '') }; });
 
 const NEED={};
 // ───────── run ─────────

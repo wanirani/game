@@ -34,3 +34,52 @@
 - 08:20 HILL-2 / BRIDE / CAST-A asks: people.js a whip ring's pill only where the whip reaches it and its landing is more than 160 px away (piece 2 only); index.js _bossNote speaks only for the queen; POSE pack.
 - 08:28 all eight strays done (the app closed and opened after every room: 189 actions): 0 failed, 0 page errors; the tool says FAIL only for ev4_inn_again (owed by the world). ev4_anchor_home cut and loaded at tick 1, 45 and the last: ALL OK (seen, 08:27). Ring pill looked up on both banks: near bank none, far bank yes. lab2 load both ways again right. seedrun 180/180. story_check 1 and 2: 0/0. sheet check OK.
 - 08:30 game_check ctx: context lost and back, 0 page errors.
+
+REPORT
+ENGINE, piece 2, round 2 (08:35 UTC)
+
+FINISHED BY STEP
+1 changing parts DONE. 2 lights DONE. 3 save cut in the middle DONE. 4 growth and caller DONE. 5 stopped figures DONE. 6 mirrors PART: the plain way, one flat painting per glass (the cut the brief allows). 7 stand/tempo rows: done by CAST-A. 8 chapter4_beats.mjs and chapter4_states.mjs DONE.
+Extras DONE: "enemies left" count, forge talk of 1697, sky line indoors, no rebuild at quiet flags, black squares in the ossuary, whip ring pill, queen's lines only for the queen, pose `pack`.
+
+NUMBERS
+- chapter4_beats, whole route in the real page: 118 actions, 0 failed, 0 page errors, 75 of 86 rows run. Eight walks off the path (forge late, no prop, app closed after every room...): 0 failed, 0 page errors. The tool still ends in FAIL: ev4_inn_again cannot run, the world has no `inn_table`. In one walk ev4_door_wood was also not noted, though its goal appeared; cause not looked for.
+- NOT played by this tool: the bride's fight (clamp, tie, kneel, knell are sent by hand).
+- chapter4_states: six sequences cut at three moments and loaded, old saves a-d, the chain: OK. ev4_anchor_home failed at first, repaired, seen OK at 08:27.
+- Load both ways in lab2: right. The hill was only reloaded forwards, inside the walks.
+- Chapter 1: seedrun 180/180 equal; chapter_states 28 checks OK (07:55, before the last small edits); seven places compared with the tree of 04:31: same where nobody fights.
+- Draws and triangles in a frame: convent at most 34 / 120k, hill 32 / 123k, each at a few places without a large fight. Limits 42 / 290k.
+- Garbage in chapter 1's yard fight: 13.8 KB a frame (measure 13-18), fold_open only. phone2 and chapter 2's fights not measured. The first run died (browser closed); this is the second.
+- Longest tick when a candle catches 22.6 ms with load 15 on the box. Mirror painting about 10 ms per area.
+- Context lost and back, and WebGL1 in lab2: 0 page errors. story_check 1 and 2: 0 / 0.
+
+LOOKED AT MYSELF
+lab2 in every state, mirrors in both nights of the dressed convent, forge talk from three places, bride young to old, ossuary walls, chapter 1 side by side. Not seen: a real phone.
+
+DEPARTURES
+- storyhost.js: a save made while a sequence changes the area keeps the place where the sequence began.
+- p2_events.js row 8: one moveHero step added before the forge talk; no words changed.
+- src/v2/env/wear.js (nobody's file): burial niches get shadow, back wall and ledge. This changes chapter 1's ossuary picture on purpose.
+- Ring pill rule holds only with piece 2.
+
+NEEDED FROM OTHERS
+- Inn's owner: an interact `inn_table`, event `inn.table`.
+- BRIDE: one ring lights b1 and b2 together (170 px apart), also b3 and b4. Say if that is wanted.
+- Round 5: a portrait `elsebeth.webp`; then add its name to HAVE in mirrors.js.
+
+NEXT LANES (docs/v2/ENGINE_API.md 15)
+- A room asks with rows: `changing` (parts), `lightables` (flames), `stilled`, `mirrors`.
+- STAGE may hang a camera on `scene.lights.at(id)` and `scene.parts.get(id)`.
+- MAGIC may restyle LOOK (lights.js) and STILL_LOOK (stilled.js).
+- CONVENT-B: a part before a glass stands 25 px or more off the wall.
+- Real mirror pictures go in by `scene.glass.picture(id, source)`.
+
+STILL NOT GOOD
+- The faces in the bride's mirrors look like cut paper.
+- The corridor mirrors show the right floor and door, but are plainly painted.
+- The pill of chapter 1's `depths_ring` does not show from the ground below it (it was so before); the skill button works there.
+
+FOR THE OWNER
+2장에서는 촛불을 켜거나 문을 열면 그 자리에서 바로 바뀌고, 저장했다가 다시 시작해도 바뀐 모습이 그대로 남습니다.
+2장을 처음부터 끝까지 자동으로 여러 번 지나가 보았을 때 멈추는 곳은 없었지만, 신부와의 싸움은 이 점검에 들어 있지 않고 여관 탁자는 아직 만들지 않았습니다.
+신부의 방 거울에 비치는 얼굴은 아직 종이를 오려 붙인 것처럼 보여서 나중에 제대로 된 그림으로 바꿔야 하고, 실제 휴대전화에서는 아직 확인하지 못했습니다.
