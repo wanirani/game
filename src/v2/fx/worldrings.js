@@ -57,6 +57,7 @@ void main() {
   float w = wc;
   vec3 P = uEye + uF * w + uR * (n.x * w) + uU * (n.y * w);
   vec3 Px = dFdx(P), Py = dFdy(P);
+  vec3 Nn = cross(Px, Py); float flat_ = smoothstep(0.25, 0.8, abs(Nn.y) / max(length(Nn), 1e-6));   // LOOK2: 1 on a floor, 0 on a wall: up a wall the ring is a soft wash of light, not a thin neon outline
   float land = z > 0.99999 ? 0.0 : 1.0;                       // the sky has no place in the world
   float tw = step(0.86, h21(floor(P.xz / 7.0) + floor(P.y / 7.0) * 3.1 + floor(uT * 24.0)));
   vec3 add = vec3(0.0), fill = vec3(0.0);
@@ -67,12 +68,12 @@ void main() {
     float d = length(qs), R = uC[i].w, x = d - R;
     vec3 g = vec3(qs.x, qs.y * ky, qs.z) / max(d, 0.001);
     float fw = min(abs(dot(g, Px)) + abs(dot(g, Py)), 30.0);   // how far the distance moves from one pixel to the next: the line stays a few pixels wide on any surface
-    float wd = uK[i].w, wl = clamp(fw * 1.7, wd, wd * 2.6);
-    float rim = exp(-x * x / (wl * wl));
+    float wd = uK[i].w, wl = clamp(fw * 1.7, wd, wd * 2.6) * mix(3.4, 1.0, flat_), lk = mix(0.2, 1.0, flat_);
+    float rim = exp(-x * x / (wl * wl)) * lk;
     float halo = exp(-abs(x) / (wd * 5.0)) * 0.16;
     float tail = x < 0.0 ? exp(x / (26.0 + R * 0.05)) * 0.1 : 0.0;
     float x2 = x + uP[i].z;
-    float second = uP[i].z > 0.0 && R > uP[i].z ? exp(-x2 * x2 / (wl * wl)) * uS[i].w : 0.0;
+    float second = uP[i].z > 0.0 && R > uP[i].z ? exp(-x2 * x2 / (wl * wl)) * uS[i].w * lk : 0.0;
     float m = 1.0;
     if (uS[i].z > -1.5) { vec2 dir = q.xz / max(length(q.xz), 0.001); m = smoothstep(uS[i].z - 0.02, uS[i].z + 0.02, dot(dir, uS[i].xy)); }   // (FX3: the fan's edge within about a degree of the rules' angle - it was three)
     float s = uP[i].x * m, up = 1.0 - uB[i].y * smoothstep(5.0, 20.0, P.y - uB[i].x);

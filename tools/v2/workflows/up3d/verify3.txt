@@ -1,0 +1,9 @@
+YOUR LANE: VERIFY-3D-3 - the picture, the story, the sound, the fights: you are the man who bought the game. Beside you works VERIFY-3D-2 (menus, saves, checks, cost, brief verify2.txt): do not do its part.
+THE TREE YOU JUDGE IS FROZEN: /tmp/claude-0/v3d/rel2; how it comes to be, how to wait for it and how to repair in it is written in verify2.txt: the same holds for you. Two verifiers share it: before you edit a file, look whether the other has it in work (logs/verify2.md), and write your edits into your own log at once.
+Progress log: /home/user/game/tools/v2/workflows/up3d/logs/verify3.md. Time box: 70 minutes from the moment rel2 exists.
+1. One honest run of the chapter bot from a clean save to ev_ending_home on fold_open (beats failed 0, helps 0, page errors 0), with its stills; look at ALL of them large, and at every dialogue and every great moment in motion (frames 0.2 s apart).
+2. STAGE, AMBIENCE, BALANCE (stage.txt, ambience.txt, balance.txt) and LIGHT, GROUND, LOOK2 (light.txt, ground.txt, look2.txt): every item SOLVED / BETTER / NOT with your own picture or number. For BALANCE run its meter with your own seeds and play three fights in the real page to see whether its players are honest. For AMBIENCE measure one area, one crossing and the queen.
+3. What of tools/v2/workflows/up3d/logs/verify1_worst.md is still there?
+4. THE TEN WORST THINGS that would make him say "unfinished", "strange", "slow", "foreign" or "unfair": picture, place with coordinates, cause, file. Repair what is small and safe.
+5. Six pictures of the best places as they are now, fold preset, for the owner: /tmp/claude-0/v3d/owner_final.png (2 x 3, short Korean captions in full sentences) and one strip of a dialogue.
+Verdict per lane and whole, three plain Korean sentences for the owner.
