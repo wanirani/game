@@ -7,6 +7,7 @@
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
 import { seatOf } from '../char3d/seats.js';
 import { sisterTint, personBody } from '../char3d/standins.js';
+import { dyeOf } from '../char3d/dyes.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
 /** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
 const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600 || Math.abs((L.y ?? 0) - h.y) > 40; };
@@ -51,6 +52,7 @@ export class People {
       const pose = POSE[d.pose] ? d.pose : 'idle'; if (pose === 'table') seatOf(a3, 'bowl'); const st = STAND[d.id] ?? STAND[d.model], clip = pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
       a3.tintK = body === 'sera' ? null : Array.isArray(d.tint) ? d.tint : sisterTint(d.id);   // (PIECE 2: Sera's white cloth is held back by itself, cast.js CLOTH: the grey over her whole body took the blue and the warm light of the room with it)   // (CAST-A: the seven sisters each in cloth of their own; also clears what a pooled body kept)
+      a3.opt.dye = dyeOf(d.id, body);   // (the villagers' wool in a colour of its own; also clears what a pooled body kept)
       a3.off = sc.cast.held(body, pose);   // PIECE 2: the sisters' lantern (cast.js CARRIES)
       let box = null; for (let i = 0; i < W.boxes.length; i++) if (W.boxes[i].actor === d.id) box = W.boxes[i];
       const w = d.withActor ? area.actors.find((o) => o.id === d.withActor)?.when : d.when;   // PIECE 2 (CAST): `withActor: id` = here exactly when that person is (Agnes at Edmund's table: chapter 1's flag lists stay letter for letter)

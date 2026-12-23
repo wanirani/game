@@ -5,14 +5,14 @@
 // The game's picture stays behind a dark veil. On it: the title, the bell-sound circle growing by one ring until it reaches the two places that
 // lie beyond the village (GDD 9.2 cut scene 8 - as far as it can be shown before the valley map exists), "to be continued", and the hint.
 // It is drawn straight into the game canvas while it is open (a few lines of text and a handful of rings a frame; the fight is over).
-import { clamp, chamfer, COL, FONTS, TAU } from './draw.js';
+import { clamp, chamfer, measure, COL, FONTS, TAU } from './draw.js';
 
 const T_VEIL = 1.0, T_TITLE = 0.5, T_RING0 = 1.5, T_RING1 = 4.4, T_CONT = 4.9, READY = 5.6;   // seconds since the card came up
 const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
 export function createEndCard(env) {
   const px = env.hud.px, tsz = env.hud.tsz;
-  const E = { open: false, t: 0, o: null, done: false, sel: 0, R: [] };
+  const E = { open: false, t: 0, o: null, done: false, sel: 0, R: [], W: { size: 0, o: null, home: 0, a: 0, b: 0 } };
   function line(ctx, str, x, y, size, o = {}) {
     if (!str) return;
     ctx.font = `${o.weight ?? 700} ${size}px ${o.family ?? FONTS.body}`; ctx.textAlign = o.align ?? 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -35,6 +35,10 @@ export function createEndCard(env) {
     ctx.beginPath(); ctx.ellipse(x, y, r, r * sq, 0, 0, TAU); ctx.stroke();
     if (dash) ctx.setLineDash([]); ctx.globalAlpha = 1;
   }
+  const AN = [-0.62, 2.62];   // where the two places lie on the circle: up to the right, down to the left
+  const farX = (cx, r, i) => cx + Math.cos(AN[i]) * r + px(i ? -11 : 11), farY = (gy, r, sq, i) => gy + Math.sin(AN[i]) * r * sq + px(i ? 13 : -13);
+  /** a gap of the size of a name in the path that clips the rings */
+  function hole(ctx, x, y, w, size) { if (w > 0) ctx.rect(x - size * 0.45, y - size * 0.8, w + size * 0.9, size * 1.6); }
   return {
     get open() { return E.open; },
     show(o) { E.open = true; E.t = 0; E.o = o || {}; E.done = false; E.sel = 0; E.R.length = 0; },
@@ -69,18 +73,23 @@ export function createEndCard(env) {
       const sq = 0.5, contY = bot - px(38), subS = tsz(15.5), g0 = top + H * 0.1 + ts * 1.32 + tsz(17) * 0.5 + px(14), g1 = contY - tsz(18) * 0.5 - px(22) - subS - px(14);
       const gy = (g0 + g1) / 2, r1 = Math.max(px(36), Math.min(vw * 0.3, (g1 - g0) / 2 / sq)), r0 = r1 * 0.5, ga = ease((t - 1.0) / 0.8), k = ease((t - T_RING0) / (T_RING1 - T_RING0)), r = r0 + (r1 - r0) * k;
       const kOut = Math.max(1.2, Math.min(1.9, (contY - tsz(18) * 0.5 - px(6) - gy) / (r1 * sq)));   // the outermost ring ends above "to be continued"
+      // the names of the two places stand OUTSIDE the circle, beside their mark on it; every ring is left open where a name stands (a line through a name reads as struck out)
+      const far = Array.isArray(o.far) ? o.far : [], ns = tsz(14.5), W = E.W; if (W.size !== ns || W.o !== o) { W.size = ns; W.o = o; W.home = measure(o.home ?? '', ns); W.a = measure(far[0] ?? '', ns); W.b = measure(far[1] ?? '', ns); }
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, vw, vh); hole(ctx, cx - W.home / 2, gy + px(24), W.home, ns);
+      for (let i = 0; i < far.length && i < 2; i++) hole(ctx, i ? farX(cx, r1, 1) - W.b : farX(cx, r1, 0), farY(gy, r1, sq, i), i ? W.b : W.a, ns);
+      ctx.clip('evenodd');
       ring(ctx, cx, gy, r1 * Math.min(1.42, (1 + kOut) / 2), sq, 0.16 * ga, px(1.2), COL.silverDim, [px(3), px(7)]);
       ring(ctx, cx, gy, r1 * kOut, sq, 0.1 * ga, px(1.2), COL.silverDim, [px(3), px(9)]);
       ring(ctx, cx, gy, r0, sq, 0.55 * ga, px(1.6), COL.goldDeep); if ((env.model()?.ringsHeard?.() | 0) > 1) ring(ctx, cx, gy, r0 * 0.56, sq, 0.42 * ga, px(1.4), COL.goldDeep);   // (PIECE 2: the ring of the first ending stands inside)
       if (k > 0) { ring(ctx, cx, gy, r, sq, 0.22 * ga, px(9), COL.gold); ring(ctx, cx, gy, r, sq, 0.95 * ga, px(2.4), COL.gold); }
       for (let i = 1; i <= 2; i++) { const q = (t * 0.45 + i * 0.5) % 1; ring(ctx, cx, gy, r * q, sq, 0.3 * ga * (1 - q), px(1.2), COL.gold); }   // the sound itself, running out from the bell
+      ctx.restore();
       bell(ctx, cx, gy - px(4), px(11), ga);
       line(ctx, o.home, cx, gy + px(24), tsz(14.5), { weight: 700, color: COL.silver, a: ga });
-      const far = Array.isArray(o.far) ? o.far : [], AN = [-0.62, 2.62];   // up to the right, down to the left
       for (let i = 0; i < far.length && i < 2; i++) {
-        const an = AN[i], rr = r1 * 0.9, x = cx + Math.cos(an) * rr, y = gy + Math.sin(an) * rr * sq, lit = ease((r - rr * 0.94) / (r1 * 0.08)), a = ga * (0.22 + 0.78 * lit), d = px(5) * (1 + 0.5 * lit);
-        ctx.globalAlpha = a; ctx.fillStyle = lit > 0.5 ? COL.gold : COL.silverDim; ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
-        line(ctx, far[i], x, y + (i ? px(21) : -px(21)), tsz(14.5), { weight: 700, color: lit > 0.5 ? COL.silver : COL.silverDim, a });
+        const an = AN[i], x = cx + Math.cos(an) * r1, y = gy + Math.sin(an) * r1 * sq, lit = ease((r - r1 * 0.94) / (r1 * 0.06)), a = ga * (0.3 + 0.7 * lit), d = px(5) * (1 + 0.5 * lit);
+        ctx.globalAlpha = a; ctx.fillStyle = lit > 0.5 ? COL.gold : COL.silverDim; ctx.strokeStyle = 'rgba(4,5,12,0.9)'; ctx.lineWidth = px(3); ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.globalAlpha = 1;
+        line(ctx, far[i], farX(cx, r1, i), farY(gy, r1, sq, i), ns, { weight: 700, align: i ? 'right' : 'left', color: lit > 0.5 ? COL.silver : COL.silverDim, a });
       }
       line(ctx, o.sub, cx, gy + r1 * sq + px(14) + subS * 0.5, subS, { weight: 600, color: COL.gold, a: ease((t - T_RING1 + 0.4) / 0.8) });   // right under the circle
       // to be continued · the hint

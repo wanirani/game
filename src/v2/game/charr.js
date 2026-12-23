@@ -12,7 +12,7 @@ const VS = (maxJ) => `
 attribute vec3 aPos; attribute vec3 aNrm; attribute vec2 aUV; attribute vec4 aJ; attribute vec4 aW;
 uniform mat4 uVP; uniform mat4 uM; uniform vec4 uJ[${maxJ * 3}]; uniform vec3 uFog;
 uniform vec4 uLP[${NL}]; uniform vec4 uLC[${NL}];
-varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit;
+varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit; varying float vHt;
 void main() {
   vec4 p = vec4(aPos, 1.0); vec3 sp = vec3(0.0); vec3 sn = vec3(0.0);
   for (int k = 0; k < 4; k++) {
@@ -30,7 +30,7 @@ void main() {
     float a = max(0.0, 1.0 - q); a *= a;
     lit += uLC[i].rgb * (a * (0.16 + 1.0 * max(dot(n, d * inversesqrt(dot(d, d) + 1.0)), 0.0)));   // (LIGHT: 0.4 + 0.6 before - a spark or a spell lights the side it is on)
   }
-  vN = n; vWP = wp.xyz; vUV = aUV; vLit = lit;
+  vN = n; vWP = wp.xyz; vUV = aUV; vLit = lit; vHt = aPos.y;
   vec4 c = uVP * wp;
   float f = clamp((c.w - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
   vFog = f * (2.0 - f) * uFog.z;
@@ -50,9 +50,15 @@ uniform vec4 uKey; uniform float uRimK;                   // WORLD-LOOK: the are
 uniform vec2 uWh;                                         // how a body's near-white cloth takes the light: x = how much darker pure white comes out (0.3 = at 0.7), y = how deep its folds are (from its own picture and from the side the light is on). 0.3, 0 = everybody
 uniform float uKnee;                                      // LOOK2: where the highlight shoulder begins
 uniform vec4 uDis;                                        // dissolve 0..1, edge width, noise scale, seed
-varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit;
+uniform vec4 uDyA; uniform vec4 uDyB;                      // the dye of a body's grey wool (char3d/dyes.js): over the belt (rgb, height of the belt; 0 = no dye), under it and on the cap (rgb, height of the cap)
+varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit; varying float vHt;
 void main() {
   vec4 t = texture2D(uTex, vUV);
+  if (uDyA.w > 0.0) {   // DYE: what is grey - neither skin nor leather nor white linen - takes the colour, its folds stay
+    float lo = min(t.r, min(t.g, t.b)), wool = (1.0 - smoothstep(0.26, 0.5, (max(t.r, max(t.g, t.b)) - lo) / max(lo, 0.05))) * (1.0 - smoothstep(0.62, 0.76, lo)) * smoothstep(0.08, 0.2, lo);
+    vec3 dy = mix(uDyB.rgb, uDyA.rgb, smoothstep(uDyA.w - 0.02, uDyA.w + 0.02, vHt) * (1.0 - step(uDyB.w, vHt)));
+    t.rgb = mix(t.rgb, dy * (dot(t.rgb, vec3(0.34)) * 2.1), wool);
+  }
   float edge = 0.0;
   if (uDis.x > 0.0) {
     float nz = texture2D(uNoise, vWP.xy * uDis.z + vec2(vWP.z * uDis.z, uDis.w)).r * 0.75 + texture2D(uNoise, vWP.xy * uDis.z * 3.1).b * 0.25;
@@ -82,10 +88,10 @@ void main() {
   gl_FragColor = vec4(rgb * a, a * (1.0 - uFx.z));
 }`;
 
-const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uKnee', 'uWh', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK'];
+const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uKnee', 'uWh', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK', 'uDyA', 'uDyB'];
 const WHITE3 = [1, 1, 1], RIM0 = [0.55, 0.65, 0.9, 0.35], ZERO16 = new Float32Array(NL * 4), LAMP0 = new Float32Array(8), KEY0 = new Float32Array(4);
 /** Reusable draw options (callers keep one and mutate it). */
-export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, wh: 0.3, fold: 0, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
+export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, wh: 0.3, fold: 0, dye: null, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
 
 /**
  * LIGHT: the index list a shadow is drawn with (game/shadows.js): the same vertices, but every vertex stands for all of its little cube (1/30 of the body)
@@ -219,7 +225,7 @@ export class CharRenderer {
     if (lp !== this._lp) { this._lp = lp; this._lpv = lp ? lp.subarray(0, NL * 4) : ZERO16; this._lcv = lc ? lc.subarray(0, NL * 4) : ZERO16; }   // views are made once per light list, not per frame
     gl.uniform4fv(u.uLP, this._lpv); gl.uniform4fv(u.uLC, this._lcv);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noiseTex ?? this.white); gl.activeTexture(gl.TEXTURE0);
-    this.knee = 0.6; this.hasNoise = !!noiseTex;
+    this.knee = 0.6; this.hasNoise = !!noiseTex; this._dye = null; gl.uniform4f(u.uDyA, 0, 0, 0, 0);
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     for (let k = 0; k < 5; k++) gl.enableVertexAttribArray(k);
     this.stats.draws = 0; this.stats.tris = 0;
@@ -234,6 +240,7 @@ export class CharRenderer {
     gl.uniform4f(u.uRim, rim[0], rim[1], rim[2], rim[3]);
     { const l = o && o.lamp ? o.lamp : LAMP0; gl.uniform4f(u.uLD, l[0], l[1], l[2], 0); gl.uniform3f(u.uLK, l[4], l[5], l[6]); }
     gl.uniform1f(u.uKnee, this.knee ?? 0.6); gl.uniform2f(u.uWh, o ? o.wh : 0.3, o ? o.fold : 0);
+    const dye = o ? o.dye : null; if (dye !== this._dye) { this._dye = dye; if (dye === null) gl.uniform4f(u.uDyA, 0, 0, 0, 0); else { gl.uniform4f(u.uDyA, dye[0], dye[1], dye[2], dye[3]); gl.uniform4f(u.uDyB, dye[4], dye[5], dye[6], dye[7]); } }
     gl.uniform4f(u.uDis, o && this.hasNoise ? o.dis : 0, 0.12, 0.012, o ? o.seed : 0);
     if (blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
     gl.depthMask(!blend);
