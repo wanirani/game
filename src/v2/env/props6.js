@@ -6,6 +6,7 @@
 import { hash } from './geo.js';
 import { PROPS } from './props.js';
 import { BAKED_ARGS, BAKED_EXTRA } from './props2.js';
+import { tuft } from './life.js';
 
 const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
 const shadow = (G, x, y, z, rx, rz = rx * 0.62, a = 0.5) => fx(G).shadows.push({ x, y, z, rx, rz, a });
@@ -21,6 +22,7 @@ function slab(G, mat, cx, y, cz, hw, hd, a, th, sink, o) {
 }
 /** tufts of weeds: n blades fanning from the ground round (x, z) within r - what grows through a thing nobody moved for a hundred years */
 function weeds(G, x, y, z, r, n, seed, hgt = 16) {
+  if (G.round) { for (let i = 0; i < Math.ceil(n * 0.7); i++) { const a = hash(i, seed) * 6.283, d = r * (0.25 + 0.75 * hash(seed, i * 3 + 1)); tuft(G, x + Math.cos(a) * d, y, z + Math.sin(a) * d * 0.6, hgt * (0.7 + 0.6 * hash(i * 7, seed + 2)), 4, Math.round(x + seed * 7 + i * 13), true, 1.2); } return; }   // GROUND: the same grass as beside the walls
   for (let i = 0; i < n; i++) {
     const a = hash(i, seed) * 6.283, d = r * (0.25 + 0.75 * hash(seed, i * 3 + 1)), bx = x + Math.cos(a) * d, bz = z + Math.sin(a) * d * 0.6, hh = hgt * (0.6 + 0.7 * hash(i * 7, seed + 2)), lean = (hash(i, seed + 5) - 0.5) * 9;
     G.tri('white', [bx - 2.2, y, bz], [bx + 2.2, y, bz], [bx + lean, y + hh, bz - 1], [0, 0, -1], { tint: [0.3 + 0.1 * hash(i, 3), 0.42 + 0.12 * hash(3, i), 0.26], vary: 0, keep: true });

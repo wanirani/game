@@ -12,3 +12,4 @@
 - 01:01 own regression found and fixed: leaving the end card in the dev tree (?scene=v2g) fell to the 2D title; chapter.js leave()
 - 01:02 new game filmed (10 shots over 24 s): cover -> opening, title once, no black
 - 01:19 full p0_entry_check 111 rows ok exit 0 (also proven to fail on a tree with a broken title); game_story boot, saves ALL OK; old saves 4/4 OK (apk11:074 apk13:046 apk15:066 apk15:082); story_check, chapter_reach, fonts ok
+- 01:24 pad/keyboard: one short press counted 2-8 times while the living picture loads (auto-repeat over long frames); first fix never ran (wrong object), second proven at CPU/5: 7 of 7 runs wrong -> 6 of 6 right
