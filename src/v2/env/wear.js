@@ -54,10 +54,10 @@ export function crackUp(G, F, w, u0, y0, len, seed = 1, lean = 0, forks = false)
   const n = 2 * Math.max(3, Math.round(len / 28)), D = [0.05, 0.045, 0.055], L = [0.2, 0.18, 0.2], q = { vary: 0.1, mul: [D, D, L] };
   let u = u0, y = y0;
   for (let i = 0; i < n; i++) {
-    const up = len / n * (0.55 + 0.9 * hash(seed, i + 2)), nu = u + (i % 2 ? -1 : 1) * (2.5 + 9 * hash(i + seed, u0)) * (hash(seed, i * 3 + 1) < 0.2 ? -1 : 1) + lean * up, ny = y + up, wd = (2.3 - 1.5 * i / n) * (0.7 + 0.6 * hash(i, seed + 4));
-    G.tri('white', F.pt(u - wd, y - 1.5, w), F.pt(u + wd, y + 1, w), F.pt(nu, ny + 2, w), F.n, q);
-    if (forks && i % 4 === 2) { const e = hash(i, seed + 9) > 0.5 ? 1 : -1; G.tri('white', F.pt(u - 1.1, y, w), F.pt(u + 1.1, y + 1.5, w), F.pt(u + e * (13 + 14 * hash(seed, i)), y + 13 + 12 * hash(i, seed), w), F.n, q); }
-    u = nu - (i % 2 ? 0 : (hash(seed, i + 5) - 0.5) * 3); y = ny;
+    const up = len / n * (0.55 + 0.9 * hash(seed, i + 2)), nu = u + (hash(i * 1.7 + seed, u0) - 0.5) * 17 + lean * up, ny = y + up, wd = (1.15 - 0.6 * i / n) * (0.7 + 0.6 * hash(i, seed + 4)), l = Math.hypot(nu - u, up) || 1, px = up / l * wd, py = -(nu - u) / l * wd;
+    G.tri('white', F.pt(u - px, y - py - 0.6, w), F.pt(u + px, y + py - 0.6, w), F.pt(nu, ny + 0.8, w), F.n, q);
+    if (forks && i % 4 === 2) { const e = hash(i, seed + 9) > 0.5 ? 1 : -1; G.tri('white', F.pt(u - 0.6, y, w), F.pt(u + 0.6, y + 1, w), F.pt(u + e * (13 + 14 * hash(seed, i)), y + 13 + 12 * hash(i, seed), w), F.n, q); }
+    u = nu; y = ny;
   }
 }
 

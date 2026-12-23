@@ -517,7 +517,7 @@ export class StageCam {
   _sightAt() { const S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? this._body(this.sc.heroId), L = this.L; if (!S) return; this.sight.gather(L ? (S.x + L.x) / 2 : S.x, L ? (S.z + L.z) / 2 : S.z, S.y); }
   /** of the places in CL the cheapest one from which the people are really seen: -> T, this.pen = how much is still in the way. The cheap ones are looked at first; at most LOOKS of them */
   _freest(S, L, over) {
-    const CL = this.CL, T = this.T, n = this.cn, G = this.sight; let best = 1e9, bp = 1e9; this.pen = 1e9; const far = L !== null ? Math.max(0, Math.hypot(S.x - L.x, S.z - L.z) - 270) * 0.35 : 0;   // (two who stand far apart are small in a picture of both)
+    const CL = this.CL, T = this.T, n = this.cn, G = this.sight; let best = 1e9, bp = 1e9; this.pen = 1e9; const far = L !== null ? Math.max(0, Math.hypot(S.x - L.x, S.z - L.z) - 255) * 0.5 : 0;   // (two who stand far apart are small in a picture of both)
     for (let q = 0; q < LOOKS; q++) {
       let c = best, i = -1; for (let j = 0; j < n; j++) { const v = CL[j * 13 + 12]; if (v < c) { c = v; i = j; } } if (i < 0) break;
       const o = i * 13; for (let j = 0; j < 12; j++) T[j] = CL[o + j]; CL[o + 12] = 1e9;

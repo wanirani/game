@@ -87,7 +87,7 @@ export function convent(era = 'now', flags = {}) {
 
   // ═════════ 6–8 · behind the chapel (plain: CONVENT-B) ═════════
   const [TX, TZ] = CONVENT.table;
-  add('hall', floor(7600, HZ, 1500, ZF - HZ, 'planks'), front('hall', 7600, HZ, 1500), far(7600, 1500, TALL), deco('southwall', 7600, 0, HZ, { w: 1500, win: [7860, 8130, 8560, 8850], gone: 0.2, skin: 'stilled' }), deco('southwall', 9099, 0, DZ0 - 44, { side: 'L', w: DZ0 - 44 - HZ, h: 330, gone: 0.2, seed: 12, skin: 'stilled' }));
+  add('hall', floor(7600, HZ, 1500, ZF - HZ, 'planks'), front('hall', 7600, HZ, 1500), far(7600, 1500, TALL), deco('southwall', 7600, 0, HZ, { w: 1500, win: [7860, 8130, 8560, 8850], gone: 0.2, skin: 'stilled' }), deco('southwall', 9099, 0, DZ0 - 44, { side: 'L', w: DZ0 - 44 - HZ, h: 330, gone: 0.2, seed: 12, skin: 'stilled', ...(past ? { k: 1.45, tint: [1.12, 1.07, 1.04] } : {}) }));
   if (past) add('hall', { t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 700, h: 43, d: 64, ...SUPPER, solid: 350, solidZ: 60, solidH: 47 });   // tonight: the changing part `supper_table`
   doorWall('hall', 9100, HZ, ZF, { pier: ZF });
   add('rest', floor(9140, HZ, 1000, ZF - HZ, 'quarry'), front('rest', 9140, HZ, 1000), far(9140, 1000, TALL), deco('candles', 10070, 0, 1262, { light: { r: 240, i: 1.1, y: 24 } }));

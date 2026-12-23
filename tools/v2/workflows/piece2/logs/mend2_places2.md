@@ -9,3 +9,5 @@
 - 21:39 court, both nights: ground.js edge 'turf' (convent.js court strips rag: [34, 'turf']): the grass hangs over the trodden path with a thin shadow, tongues and blades instead of one print cut off at another.
 - 21:47 world_check fold_open for hill + convent, all states: ALL OK rc 0; chapter_reach ALL OK; west and boss foot without new materials (draws as before).
 - 21:50 hill: the slit at the corner of the earth bank (bare grey masonry behind the candles) closed with earth, turf and stones: props12 bankbrow option corner.
+- 21:54 rest: the arched niche is a round hollow of stone courses (props12 nichehollow), it was a dark sheet with a fold.
+- 21:55 hall 1697: the bare end wall was grey-green beside warm plaster, now the same warm plaster.
