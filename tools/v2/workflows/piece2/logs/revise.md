@@ -7,3 +7,5 @@
 - 03:47 PIECE2.md written (first whole pass); the check grown by 8 lines. Left: gen_requests.json, owner page, fix what the check finds, re-read.
 - 03:49 gen_requests.json (315 credits) and the owner page written; next: read a.md against the rest, last reading.
 - 03:50 section 14 = one row per finding, checked against the logs; 330 credits. Next: last reading, attack test of the check.
+- 03:52 walked the beat table off the route: 9 holes closed (triggers once:false, gate before bell, candles before lantern, anchor by another bell ...). Next: a flag-walk by script, last Korean reading.
+- 03:53 DONE. Sheet, check (18 lines, 14 planted faults all caught), gen_requests.json (330), owner page. Flag walk in any order: 75,208 states, 0 locked (scratch script; geography by hand, not in the repo). Not measured: every second, health and memory number of chapter 2. src/ and assets/ not touched by this lane.

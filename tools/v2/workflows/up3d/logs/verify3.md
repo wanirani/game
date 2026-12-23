@@ -6,3 +6,5 @@
 - 03:44 fix 2 being tried in a copy: the hunters' table before the tavern (three bowls, the empty chair: the words had no picture), round urns on the cemetery gate
 - 03:46 chapter bot done: 84 of 89 rows reached to ev_ending_home, failed 0, helps 1 (past_street), page errors 0, context lost 0. fix 2 (rel2 + game): props6.js huntertable, eshville.js its place (1886,258 in 1697), films.js table film, props2.js round urns on the cemetery gate; world_validate ALL OK
 - 03:48 fix 3 (rel2 + game): stagecam.js the tear film's eye stays inside the hall; fix 4: index.js the touch buttons leave during her flight (state.cut). past_street HELP not repeated in run 1 of 3. st3 (all films again, my saves) running
+- 03:52 fix 5 (rel2 + game): props2.js lanternpost's arm in wood, stagecam.js the name of a kind of enemy in the upper middle. balance page sq 4/4/4 won, 17-18 s, lost 32/30/13 % (meter 16-19 s, 23/27/17); keeper beginner 1/4, 26 s; past_street 3 of 3 clean (the HELP was a wobble of the bot)
+- 03:52 fix 6 (rel2 + game): storyhost.js guard/coil/cross/chase/knell lessons are done only by a held press

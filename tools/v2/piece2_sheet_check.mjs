@@ -272,6 +272,7 @@ for (const l of section('8.', '9.').split('\n')) { const c = cellsOf(l); if (c.l
     if (/^play\.light(Count|Clear)$/.test(on) && /'chapel'/.test(head) && !/`lantern_found`/.test(r.on)) bad.push(`${id}: the chapel's candles count only once \`lantern_found\` is set — else the chapel ends without the lantern`);
     if (/\bsave; ./.test(r.what)) bad.push(`${id}: "save" is not its last step`);
   }
+  for (const g of ids.triggers) if (g.once !== false) bad.push(`trigger ${g.id}: once must be false — fired while no beat listens it is spent for the session (src/v2/game/index.js, this.fired)`);
   numbers.sort((a, b) => a - b); if (numbers.some((n, i) => n !== i + 1)) bad.push('the rows of 8.1 are not numbered 1 … n once each');
   line(!bad.length, `beats: ${beat81.size} rows, one event each, ${matched} match fields that their event really carries; nothing after an area change; scenes at a bell start on their section`, bad);
 }

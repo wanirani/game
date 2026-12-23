@@ -38,6 +38,7 @@ export function readSave() { return readSlot(activeSlot()); }
 export function writeSave(o) { return writeSlot(activeSlot(), o); }
 export function clearSave() { clearSlot(activeSlot()); }
 
+const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1 };   // VERIFY3: these are taught as 'keep it pressed': a short press (a roll, a blow, the echo) is not yet the thing the lesson speaks of
 export class StoryHost {
   /** sc = the scene, mod = src/v2/data/index.js, info = { AREA_FLAGS } of the world module (may be null) */
   constructor(sc, mod, info) {
@@ -176,7 +177,7 @@ export class StoryHost {
   }
   _lessonTick() {
     const sc = this.sc, L = this.les, h = sc.sim?.hero; if (!h || this.locks() || sc.hud.modal) return;
-    if (L.a ? sc.game.input.pressed(L.a) : L.id === 'move' && Math.hypot(h.x - L.x, h.z - L.z) > 140) { L.on = false; sc.hud.lessonDone?.(L.id); }
+    if (L.a ? (LONG[L.id] ? sc.game.input.heldFor(L.a) > 0.3 : sc.game.input.pressed(L.a)) : L.id === 'move' && Math.hypot(h.x - L.x, h.z - L.z) > 140) { L.on = false; sc.hud.lessonDone?.(L.id); }
   }
   tick(dt) {
     if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)

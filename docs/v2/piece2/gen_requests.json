@@ -18,8 +18,8 @@
  },
  "prices_from": "tools/higgsfield/manifest_castpeople.json and docs/v2/CAST_R1_ENEMIES.md (seen 2026-11-17): picture 2k medium 1, 1k medium 0.5; image to 3D standard 9, detailed texture and geometry 18; rigging with one motion 8, each further motion 8. NOT asked again on 2026-12-23.",
  "references": {
-  "KAEL_APOSE": "tools/v2/char3d_samples/kael3_apose_front.webp (finish, camera, pose, scale only)",
-  "KAEL_BUST": "the green-background bust of the hunter named in manifest_castpeople.json",
+  "KAEL_APOSE": "media 4d830e27-c0e1-45ca-8d48-02a32f411e30, as named in tools/higgsfield/manifest_castpeople.json (finish, camera, pose, scale only)",
+  "KAEL_BUST": "media c4db5e8f-79fb-4c7b-8319-5b2c4e960523, as named in manifest_castpeople.json (the hunter on green)",
   "note": "an id of this list used as a reference = the picture that request made"
  },
  "after_each_model": [
