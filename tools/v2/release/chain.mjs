@@ -96,6 +96,10 @@ const treeId = () => crypto.createHash('sha1').update(git('rev-parse', 'HEAD') +
 const TREE = treeId(), SF = S('state.json'); let ST = {}; try { ST = JSON.parse(fs.readFileSync(SF, 'utf8')); } catch {}
 const save = () => fs.writeFileSync(SF, JSON.stringify(ST, null, 1));
 const say = (m) => { const l = `${new Date().toISOString().slice(11, 19)} ${m}`; console.log(l); fs.appendFileSync(S('steps.txt'), l + '\n'); };
+// chapter 2 as AUDIT proves it (every row of the story in the page, apps closed in the middle of a scene, the fights' balance), and the pictures of every talk and film of it
+if (PIECE > 1) add('chapter4', 'page', 4, 3000, () => ['bash', T + 'chapter4_chain.sh', S('chapter4')]);
+if (PIECE > 1) for (const d of ['fold_open', 'phone2']) add('stage2_' + d, 'page', 2, 2400, () => ['node', T + 'stage_check.mjs', '--piece', '2', '--saves', S('chapter2/saves'), '--devices', d, '--out', S('stage2')], { needs: ['ch2'],
+  log: (s) => { const m = /(\d+) pages, .*?(\d+) heads outside, (\d+) under the box, (\d+) covered/.exec(s); return !m ? 'no last line' : Number(m[1]) < 60 ? 'only ' + m[0] : Number(m[2]) + Number(m[3]) > 2 ? m[0] : true; } });
 const only = list('--only'), skip = list('--skip') ?? [], groups = list('--group'), again = arg('--again', null);
 const want = (c) => (!only || only.includes(c.id)) && !skip.includes(c.id) && (!groups || groups.includes(c.group));
 for (const c of C) { const s = ST[c.id]; if (!s) continue; if (again === 'all' || (again === 'failed' && !s.ok) || (again && again.split(',').includes(c.id))) { delete ST[c.id]; continue; } if (s.tree !== TREE && !has('--keep')) delete ST[c.id]; }
