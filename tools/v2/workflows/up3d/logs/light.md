@@ -6,3 +6,4 @@
 - 00:23 item 3 (windows) in: new src/v2/game/windows.js - light of every lit window / open lit door on the ground (3 strips each, follows the ground), a faint shaft, deep glass; all in existing batches (0 draws). Ghosts: cold light on the ground, no shadow.
 - 00:23 item 4 first pass: ossuary tonight - earth floor under pale flags (was the green-blue cellar tile), 26 candle groups, light from above (stage.shafts), haze instead of black. Draws rest 24 / boss 25 / 81 k tris.
 - 00:30 item 4 done: ossuary both nights + bell tower lower floors. look_read ossuary_now hero lit/around min 1.40 median 1.97 (rel1 1.80 / 2.04, but hero's own light 0.50 against 0.38 and the ground 0.25 against 0.18); draws 24-25 / 82 k tris at rest and boss
+- 00:36 item 6 done: stage.sky.tint - the painted sky takes the hue of each night's fog and light (tonight's village red under the red moon, 1697 blue with a pale moon, graveyard grey-teal / blue)
