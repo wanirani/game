@@ -139,8 +139,8 @@ export class Pages {
   }
   _code(M) {
     const A = this.arg, P = this._panel(M, 700, M.tall ? 440 : 400, A.out ? '코드 내보내기' : '코드 가져오기'), p = 26, foot = this._touch(48), ts = this._ts(17);
-    P.lines = wrapLines(A.out ? `${NUM[A.slot]} 자리의 기록입니다. 이 글을 복사해 두면 다른 기기에서도 이어 할 수 있습니다.` : `보관해 둔 코드를 붙여 넣으세요. ${NUM[A.slot]} 자리에 들어갑니다.`, P.w - p * 2, ts, 500); P.ts = ts; P.head = 64;
-    const ty = P.y + 64 + P.lines.length * ts * 1.45 + 8, by = P.y + P.h - foot - 20, B = A.out ? [['copy', '복사하기', () => this._copy()], ['back', '닫기', () => { audio.sfx('menu_cancel'); this.back(); }]] : [['paste', '붙여넣기', () => this._paste()], ['get', '가져오기', () => this._take()], ['back', '그만두기', () => { audio.sfx('menu_cancel'); this.back(); }]];
+    P.lines = wrapLines(A.out ? `${NUM[A.slot]} 자리의 기록입니다. 이 글을 복사해 두면 다른 기기에서도 이어 할 수 있습니다.` : `보관해 둔 코드를 붙여 넣으세요. ${NUM[A.slot]} 자리에 들어갑니다.`, P.w - p * 2, ts, 500); P.ts = ts; P.head = 70;
+    const ty = P.y + 70 + P.lines.length * ts * 1.45 + 8, by = P.y + P.h - foot - 20, B = A.out ? [['copy', '복사하기', () => this._copy()], ['back', '닫기', () => { audio.sfx('menu_cancel'); this.back(); }]] : [['paste', '붙여넣기', () => this._paste()], ['get', '가져오기', () => this._take()], ['back', '그만두기', () => { audio.sfx('menu_cancel'); this.back(); }]];
     const bw = (P.w - p * 2 - 12 * (B.length - 1)) / B.length; B.forEach(([id, label, on], i) => this.add({ id, x: P.x + p + i * (bw + 12), y: by, w: bw, h: foot, label, on, btn: true }));
     this.items.cols = 0; const sayH = this._ts(16) * 1.6; P.sayY = by - sayH * 0.55; this.boxR = { x: P.x + p, y: ty, w: P.w - p * 2, h: Math.max(40, by - sayH - 6 - ty) };
     this.box?.place();

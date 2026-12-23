@@ -7,7 +7,7 @@
 //           1697 and is GONE from tonight; that night she goes on from the health she left with, in her second act, until the hero has driven her
 //           back through the same bell; tonight she goes on from there, down to the kneel and the knell. Which stretch is on is read from the
 //           story's flags (queen_fled, queen_driven, queen_sent); her health is kept here and in the save. A fall starts the stretch again.
-//   end     the ending: the 3D edition's own card (hud.showEnd), then the 3D chooser - never the old 2D title
+//   end     the ending: the 3D edition's own card (hud.showEnd) with two rows - go on in this world (first; stay()), or out to the first screen (leave())
 // Without a story (index.html?scene=v2g&area=...) nothing here acts: the rules' own four-second flight and the scene's notices stay as they were.
 import { PRESET_IDS } from '../fx/index.js';
 import { feel } from '../feel/index.js';
@@ -182,9 +182,10 @@ export class Chapter {
     if (!this.card && this.endT >= END_CARD && !hud.modal && typeof hud.showEnd === 'function') {
       const T = H?.STORY.TEXT?.ending ?? {}, C = H?.STORY.TEXT?.chapters?.end ?? {};
       this.card = true;
-      try { hud.showEnd({ ...T, head: C.title ?? '', onDone: () => this._book() }); } catch (e) { console.warn('[v2g] the ending card failed:', String(e?.message ?? e)); this.card = false; this.endT = END_LEAVE; }
+      try { hud.showEnd({ ...T, head: C.title ?? '', onDone: () => this._book(true), choices: [['이 밤에 남아 계속한다', () => this._book(true)], ['처음 화면으로 나간다', () => this._book(false)]] }); } catch (e) { console.warn('[v2g] the ending card failed:', String(e?.message ?? e)); this.card = false; this.endT = END_LEAVE; }
       if (H) H.note('card', T.title ?? '', T.cont ?? '');
     }
+    if (this.card && typeof hud.tapEnd === 'function' && typeof hud.moveEnd === 'function') { if (input.pressed('left') || input.pressed('up')) hud.moveEnd(-1); else if (input.pressed('right') || input.pressed('down')) hud.moveEnd(1); }
     if (this.card && typeof hud.tapEnd === 'function' && (input.pressed('confirm') || input.pressed('attack'))) hud.tapEnd();   // keyboard / pad: the same as a tap on the card
     if (!this.card && this.endT >= END_LEAVE && typeof hud.showEnd !== 'function') this.leave();   // the built-in HUD has no card: the closing banner, then out
   }
@@ -193,22 +194,29 @@ export class Chapter {
    * it is the way out (leave(), exactly as before). Nothing is saved in between: a reload with the book open finds save.ch.card unset and brings the card up
    * again, then the book - never a free hero at the bell. Where the book cannot open (the old pad's HUD, nothing written, a failure) the card leaves as it always did.
    */
-  _book() {
+  _book(on) {   // on = he stays in the world (TITLE)
+    const out = () => (on ? this.stay() : this.leave());
     const sc = this.sc, H = sc.host; let ok = false;
     try {
       const W = H ? H.st.state.chronicle : null;
-      ok = !!W && W.length > 0 && sc.hudKind === 'ui' && typeof sc.hud.openScreen === 'function' && sc.hud.openScreen('chronicle', { at: W[W.length - 1], onClose: () => this.leave() }) === true;
+      ok = !!W && W.length > 0 && sc.hudKind === 'ui' && typeof sc.hud.openScreen === 'function' && sc.hud.openScreen('chronicle', { at: W[W.length - 1], onClose: out }) === true;
       if (ok) H.note('book', 'after the card', String(W.length));
     } catch (e) { ok = false; console.warn('[v2g] the chronicle after the ending card did not open:', String(e?.message ?? e)); }
-    if (!ok) this.leave();
+    if (!ok) out();
   }
-  /** after the ending: the save, then the 3D chooser (registered here when the game was opened straight into this scene) */
+  /** TITLE: after the ending he goes on where he stands: the card is put away for good, the hands are free, tonight has its own tune again */
+  stay() {
+    const sc = this.sc, H = sc.host; if (this.endT < 0) return;
+    this.endT = -1; this.seen = true; this.card = false; try { sc.hud.closeEnd?.(); } catch { /* ui */ }
+    if (H) { H.ended = null; H.inputLock = false; const id = sc.area?.music; if (id) H.api.music(id); try { H.saveNow('end'); } catch (e) { console.error('[v2g] save after the ending failed', e); } }
+  }
+  /** after the ending: the save, then the first screen (v2title in the app, the 3D chooser in the development tree; registered here when the game was opened straight into this scene) */
   leave() {
     const sc = this.sc, g = sc.game, H = sc.host; if (this.endT < 0) return;
     this.endT = -1; this.seen = true;
     if (H) { H.ended = null; try { H.saveNow('end'); } catch (e) { console.error('[v2g] save after the ending failed', e); } }
     const go = () => { if (g.top === sc) sc._leave(); };
-    if (g.registry.v2pick) go();
+    if (g.registry.v2pick || g.registry.v2title) go();
     else import('../chooser.js').then((m) => { if (!g.registry.v2pick) g.register('v2pick', m.default); }).catch((e) => console.warn('[v2g] the chooser did not load:', String(e?.message ?? e))).then(go);
   }
 }

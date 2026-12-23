@@ -7,12 +7,12 @@ import { KMATS, TRIM, foldMat } from './mats.js';
 
 class Writer {
   constructor() { this.cap = 2048; this.n = 0; this.buf = new ArrayBuffer(this.cap * VERT_BYTES); this.f = new Float32Array(this.buf); this.u = new Uint8Array(this.buf); }
-  vert(x, y, z, u, v, r, g, b, fog) {
+  vert(x, y, z, u, v, r, g, b, fog, sway = 0) {
     if (this.n >= this.cap) { const nb = new ArrayBuffer(this.cap * 2 * VERT_BYTES); new Uint8Array(nb).set(this.u); this.cap *= 2; this.buf = nb; this.f = new Float32Array(nb); this.u = new Uint8Array(nb); }
     const o = this.n * 7, c = this.n * VERT_BYTES + 20, f = this.f, q = this.u;
     f[o] = x; f[o + 1] = y; f[o + 2] = z; f[o + 3] = u; f[o + 4] = v;
     q[c] = r <= 0 ? 0 : r >= 2 ? 255 : (r * 127.5 + 0.5) | 0; q[c + 1] = g <= 0 ? 0 : g >= 2 ? 255 : (g * 127.5 + 0.5) | 0; q[c + 2] = b <= 0 ? 0 : b >= 2 ? 255 : (b * 127.5 + 0.5) | 0; q[c + 3] = 128;
-    q[c + 4] = 255; q[c + 5] = 0; q[c + 6] = 0; q[c + 7] = fog;
+    q[c + 4] = 255 - sway; q[c + 5] = 0; q[c + 6] = 0; q[c + 7] = fog;
     this.n++;
   }
   done() { return { data: this.buf.slice(0, this.n * VERT_BYTES), count: this.n }; }
@@ -73,7 +73,7 @@ export class Geo {
     if (o.mul) for (let i = 0; i < C.length; i++) { const m = o.mul[i]; C[i][0] *= m[0]; C[i][1] *= m[1]; C[i][2] *= m[2]; }   // DETAIL: a colour factor per vertex (tri / quad4 only) - wear laid over a wall in the wall's own material: 1 at the rim = no seam, darker inside (soot, damp)
     const idx = P.length === 3 ? (flip ? [0, 2, 1] : [0, 1, 2]) : (flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]);
     for (const i of idx) {
-      const p = P[i], c = C[i]; wr.vert(p[0], p[1], p[2], UV[i][0], UV[i][1], c[0], c[1], c[2], fog);
+      const p = P[i], c = C[i]; wr.vert(p[0], p[1], p[2], UV[i][0], UV[i][1], c[0], c[1], c[2], fog, o.sway ? o.sway[i] | 0 : 0);   // GROUND: how far the wind moves this vertex (life.js)
       if (p[0] < b[0]) b[0] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[2] < b[2]) b[2] = p[2]; if (p[0] > b[3]) b[3] = p[0]; if (p[1] > b[4]) b[4] = p[1]; if (p[2] > b[5]) b[5] = p[2];
     }
     this.tris += idx.length / 3;

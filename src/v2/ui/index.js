@@ -62,7 +62,7 @@ export function createHud(game, opts = {}) {
     showDialog(d) { dialog.show(d); }, advanceDialog() { dialog.advance(); }, closeDialog() { dialog.close(); },
     preloadPortraits(ids) { return dialog.preload(ids); }, get portraitsReady() { return dialog.preloaded; },   // STORY2: the speakers' busts ahead of the first line (UI_API 2) -> a promise { n, ms }
     openPause(o) { pause.show(o); }, closePause() { pause.close(); },
-    showEnd(o) { end.show(o); }, tapEnd() { return end.tap(); }, closeEnd() { end.close(); },   // CHAPTER: the ending card (endcard.js)
+    showEnd(o) { end.show(o); }, tapEnd(x, y) { return end.tap(x, y); }, moveEnd(d) { end.move(d); }, closeEnd() { end.close(); },   // CHAPTER: the ending card (endcard.js)
     // SCREENS (UI_API 10): a full screen that stops the game (kind 'chronicle' | 'bag' | 'shop'; o = { at: entry id, shop: shop id, onClose }) -> false when it cannot open
     // (no story model, a crossing or a load under way); a card that rises without stopping anything
     openScreen(kind, o) { return screens.show(kind, o, last); }, closeScreen() { screens.close(); },
@@ -118,7 +118,7 @@ export function createHud(game, opts = {}) {
     const q = toLogical(e);
     e.stopPropagation();
     if (screens.open) { if (e.cancelable) e.preventDefault(); screens.down(q.x, q.y, e.pointerId); }   // a screen: the press begins a drag of its list, or a tap when the finger lifts where it came down
-    else if (m === 'pause') pause.tap(q.x, q.y); else if (m === 'end') end.tap(); else dialog.tap(q.x, q.y);
+    else if (m === 'pause') pause.tap(q.x, q.y); else if (m === 'end') end.tap(q.x, q.y); else dialog.tap(q.x, q.y);
   }
   // (a move or a lift is not kept from the shell: its own pointer state must come to rest; the press was never handed on, so there is nothing for it to finish)
   function onMove(e) { if (!last || !screens.open) return; const q = toLogical(e); screens.move(q.x, q.y, e.pointerId); }

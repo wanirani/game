@@ -78,13 +78,13 @@ const WHITE3 = [1, 1, 1], RIM0 = [0.55, 0.65, 0.9, 0.35], ZERO16 = new Float32Ar
 export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
 
 /**
- * LIGHT: the index list a shadow is drawn with (game/shadows.js): the same vertices, but every vertex stands for all of its little cube (1/34 of the body)
+ * LIGHT: the index list a shadow is drawn with (game/shadows.js): the same vertices, but every vertex stands for all of its little cube (1/30 of the body)
  * that hang on the same bone - about a sixth of the triangles, and a shadow that small shows no difference.
  */
 function shadowIndex(prims) {
   let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const p of prims) { const f = new Float32Array(p.data); for (let o = 0; o < f.length; o += 10) for (let k = 0; k < 3; k++) { if (f[o + k] < lo[k]) lo[k] = f[o + k]; if (f[o + k] > hi[k]) hi[k] = f[o + k]; } }
-  const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 34 || 1;
+  const s = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 30 || 1;
   for (const p of prims) {
     const f = new Float32Array(p.data), u = new Uint8Array(p.data), n = f.length / 10, rep = new Uint32Array(n), M = new Map(), I = p.idx, out = []; if (p.count < 600) { p.sidx = I; p.scount = I.length; p.su32 = p.u32; continue; }
     for (let i = 0; i < n; i++) {

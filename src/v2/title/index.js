@@ -26,6 +26,7 @@ export default class V2Title extends Scene {
   /** the still for this shape of screen */
   static preload(game) { const im = load(game.viewH > 600 ? 'still_tall.webp' : 'still_wide.webp'); return im.decode ? im.decode().catch(() => null) : Promise.resolve(); }
   enter(params) {
+    this.game.v2home = 'v2title';   // (who opened the game: leaving it comes back here)
     this.t = 0; this.liveK = 0; this.live = null; this.liveErr = null; this.left = false; this.letters = null;
     this.pages = new Pages(this.game, {
       title: true, onPlay: (slot, fresh) => this.play(slot, fresh), onBench: () => this.leave('v2bench', {}), onClose: () => this.pages.home(), scenes: () => scenes, thumbs: () => { const im = load('scenes.webp'); if (!im.ok && !im._w) { im._w = true; im.addEventListener('load', () => { if (this.pages) this.pages.rev++; }); } return im.ok ? im : null; },
@@ -76,10 +77,10 @@ export default class V2Title extends Scene {
     if (L && k > 0) { try { L.render(ctx); } catch (e) { console.warn('[title] live draw', e); this._drop(); k = 0; } if (this.live && L.mode === 'layer' && L.layer.hctx) c = L.layer.hctx; }
     k = k * k * (3 - 2 * k);
     if (k < 1) { c.globalAlpha = 1 - k; c.fillStyle = '#07060d'; c.fillRect(0, 0, W, H); this._still(c, W, H); c.globalAlpha = 1; }
-    this._letters(c, W, H); if (this.pages && this.pages.page) this.pages.draw(c, 1);
+    const m = this.pages?.page === 'main'; this.lk = clamp((this.lk ?? 1) + (m ? 0.09 : -0.12), 0, 1); this._letters(c, W, H, this.lk); if (this.pages && this.pages.page) this.pages.draw(c, 1);
   }
   /** the dark that carries the letters and rows, the lettering, its hairline and the chapter's name - baked once, two drawImage a frame */
-  _letters(c, W, H) {
+  _letters(c, W, H, lk = 1) {
     const g = this.game, s = g.scale || 1; let q = this.letters; const S = hudSafe(g), tall = H > 600, x = (S.l || 0) + (tall ? 40 : 44), y = (S.t || 0) + (tall ? 36 : 14), sz = tall ? 66 : 58;
     if (!this.shade) { const d = (this.shade = makeCanvas(64, 64)), a = d.getContext('2d'), gx = a.createLinearGradient(0, 0, 64, 0); gx.addColorStop(0, 'rgba(4,5,16,0.86)'); gx.addColorStop(0.3, 'rgba(4,5,16,0.6)'); gx.addColorStop(0.62, 'rgba(4,5,16,0)'); a.fillStyle = gx; a.fillRect(0, 0, 64, 64); const gy = a.createLinearGradient(0, 0, 0, 64); gy.addColorStop(0, 'rgba(4,5,16,0.5)'); gy.addColorStop(0.3, 'rgba(4,5,16,0)'); gy.addColorStop(0.86, 'rgba(4,5,16,0)'); gy.addColorStop(1, 'rgba(4,5,16,0.55)'); a.fillStyle = gy; a.fillRect(0, 0, 64, 64); }
     c.drawImage(this.shade, 0, 0, W, H);
@@ -88,7 +89,7 @@ export default class V2Title extends Scene {
       hair(t, 150, 12, 300); t.font = `600 ${tall ? 19 : 19}px ${FONTS.title}`; t.textAlign = 'center'; t.textBaseline = 'middle'; t.lineJoin = 'round'; t.lineWidth = 3; t.strokeStyle = 'rgba(5,7,22,0.85)'; t.strokeText(TEXT.chapters.ch1.title, 150, 38); t.fillStyle = '#d5e4ff'; t.fillText(TEXT.chapters.ch1.title, 150, 38);
       q = this.letters = { a, b, s };
     }
-    const u = clamp((this.t - 0.05) / 0.7, 0, 1), w = q.a.w, cx = x - 12 + w / 2; c.globalAlpha = u; c.drawImage(q.a.c, x - 24, y, w, q.a.h); c.drawImage(q.b, cx - 150 - 8, y + q.a.h * 0.8, q.b.width / q.s, q.b.height / q.s); c.globalAlpha = 1;
+    const u = clamp((this.t - 0.05) / 0.7, 0, 1) * lk, w = q.a.w, cx = x - 12 + w / 2; if (u <= 0.003) return; c.globalAlpha = u; c.drawImage(q.a.c, x - 24, y, w, q.a.h); c.drawImage(q.b, cx - 150 - 8, y + q.a.h * 0.8, q.b.width / q.s, q.b.height / q.s); c.globalAlpha = 1;
   }
   info() { return { t: this.t, liveK: this.liveK, live: !!this.live, ready: !!this.live?.ready, err: this.liveErr, still: !!img[this.game.viewH > 600 ? 'still_tall.webp' : 'still_wide.webp']?.ok, pages: this.pages?.info() ?? null }; }
 }

@@ -5,6 +5,7 @@
 // 모든 조각은 "벽면 틀"(Frame: u 오른쪽 · y 위 · w 바깥) 위에서 짓기 때문에 벽이 어느 쪽을 보든 같은 코드다.
 import { Frame, sm, hash, vnoise } from './geo.js';
 import { WEAR, wallRelief, soot, damp, streak, patch, crackUp, skirt } from './wear.js';   // DETAIL: relief and wear (ENV_KIT 24) - only when the stage asks for it (stage.wear)
+import { houseLife } from './life.js';                 // GROUND: what people fixed to a house front
 import { groundTop, spill } from './ground.js';   // GROUND: where two floors meet (ENV_KIT 26) - only with stage.wear
 
 const CELL = 40;   // 빛을 굽는 격자 (B 는 64)
@@ -247,6 +248,7 @@ function wallDetail(G, F, len, c) {
   const hit = (a, b, lo, hi) => holes.some((r) => a < r.u1 + 5 && b > r.u0 - 5 && lo < r.y1 + 5 && hi > r.y0 - 8) || gates.some(([p, q]) => a < q && b > p);
   /** how high something that starts at (u +- half, ys) may rise before it meets an opening or the top of its wall plane */
   const room = (u, half, ys, want, cap) => { let m = Math.min(want, cap - ys); for (const r of holes) if (u - half < r.u1 + 4 && u + half > r.u0 - 4 && r.y1 > ys) m = Math.min(m, r.y0 - 9 - ys); return m; };
+  houseLife(G, F, len, c, hit);
   const planeOf = (y) => (yJ && y >= yJ ? [upper, jet, y1] : [lower, 0, topS]);
   const stone = lower !== 'plaster';
   const plainWall = !K.house && !yJ && y1 - y0 >= 200 && (style === 'rubble' || style === 'stone') && !(K.windows ?? []).length;   // a boundary wall, a crypt wall

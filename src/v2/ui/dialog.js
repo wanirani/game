@@ -1,6 +1,7 @@
 // v2 dialogue box and pause menu (docs/v2/UI_API.md 4, 5) - the same cut-glass language, denser where text sits.
 // Both are baked: the dialogue box is one canvas (panel, ornaments, portrait, name plate), each text page is one canvas
 // revealed line by line with drawImage source rectangles; the pause menu is one canvas per selected row.
+import { talkK } from '../title/settings.js';   // TITLE: 설정 → 대사 글자
 import { sprite, glassPanel, plate, bakeText, fitText, makeCanvas, measure, wrapLines, chamfer, clamp, COL, FONTS, onAtlas } from './draw.js';
 import { createChoiceCards } from './choice.js';   // SCREENS: a choice is two large cards, confirmed by a second tap
 import { bakeIcon } from './icons.js';
@@ -27,7 +28,7 @@ export function createDialog(env) {   // env: { game, input, hud (canvas HUD: la
     p.w = w; p.h = h; const c = p.c.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); c.setTransform(L.s, 0, 0, L.s, 0, 0); return c;
   }
   function geometry() {
-    const d = D.d, ts = tsz(17.5, L.tmin + 3.5), lineH = ts * 1.52;
+    const d = D.d, ts = tsz(17.5, L.tmin + 3.5) * talkK(), lineH = ts * 1.52;
     const pw = Math.min(vw - sf.l - sf.r - px(28), px(800)), ph = Math.max(px(112), lineH * MAX_LINES + px(34));
     const hasP = !!d.portrait, pz = hasP ? ph + px(30) : 0, right = d.side === 'right';
     box.ts = ts; box.lineH = lineH; box.pw = pw; box.ph = ph; box.pz = pz; box.top = pz ? pz - ph + px(6) : px(18);
@@ -207,7 +208,7 @@ export function createPause(env) {
       if (row[2]) row[2].onPick?.();   // an extra row of the caller (opts.extra)
       else if (id === 'resume') o.onResume?.();
       else if (id === 'settings') { if (o.onSettings) o.onSettings(); else if (g.registry?.options && g.push) g.push('options'); }
-      else if (o.onLeave) o.onLeave(); else if (g.registry?.v2pick) g.go('v2pick', {}, { fade: true }); else if (g.registry?.title) g.go('title', {}, { fade: true });
+      else if (o.onLeave) o.onLeave(); else if (g.v2home === 'v2title' && g.registry?.v2title) g.go('v2title', {}, { fade: true }); else if (g.registry?.v2pick) g.go('v2pick', {}, { fade: true }); else if (g.registry?.title) g.go('title', {}, { fade: true });
     } catch (e) { console.error('[v2ui] pause callback', e); }
   }
   onAtlas(() => { M.key = -1; });

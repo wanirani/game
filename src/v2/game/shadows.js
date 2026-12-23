@@ -96,7 +96,7 @@ export class Shadows {
     const R = [], Q = [];
     for (const b of W.boxes) {
       const t = b.part?.t;
-      if (b.walk && !b.inv && b.brk === undefined && !b.gate && !b.actor) R.push(b.x0, b.x1, b.z0, b.z1, b.y1);
+      if (b.walk && !b.inv && b.brk === undefined && !b.gate && !b.actor) R.push(b.x0, b.x1, b.z0, b.z1, b.y1, b.stair ? 1 : 0);
       if (b.solid && !b.inv && (t === 'wall' || t === 'block') && b.y1 - b.y0 > 34) Q.push(b.x0, b.x1, b.z0, b.z1, b.y0, b.y1);
     }
     this.rcv = new Float32Array(R); this.nR = R.length; this.wal = new Float32Array(Q); this.nW = Q.length;
@@ -113,7 +113,7 @@ export class Shadows {
       let c = keys.get(key);
       if (!c && nk < NSTAT) { c = this._thing(P, S, nk); if (c) { nk++; keys.set(key, c); if (!byName.has(P.mesh)) byName.set(P.mesh, c); } yield; if (this.glr.lost) return; }
       c = c ?? byName.get(P.mesh); if (!c) continue;
-      let y = P.y; if (y == null) { y = -1e9; for (let i = 0; i < R.length; i += 5) if (P.x >= R[i] && P.x <= R[i + 1] && P.z >= R[i + 2] && P.z <= R[i + 3] && R[i + 4] > y) y = R[i + 4]; if (y < -1e8) continue; }
+      let y = P.y; if (y == null) { y = -1e9; for (let i = 0; i < R.length; i += 6) if (P.x >= R[i] && P.x <= R[i + 1] && P.z >= R[i + 2] && P.z <= R[i + 3] && R[i + 4] > y) y = R[i + 4]; if (y < -1e8) continue; }
       const k = (P.h ?? c.h) / c.h, kl = this._lamp(P.x, y + 60, P.z), al = A_THING * (1 - 0.8 * ss(0.4, 0.9, this.lk / (this.lk + this.moon.k + 1e-6)));
       if (kl === -2) continue;
       this._lay(P.x, y, P.z, this.moon.dx, this.moon.dz, this.moon.L, c.a0 * k, c.a1 * k, c.b0 * k, c.b1 * k, c.H * k, (nkX(c.i)) / SIZE, (512 + ((c.i / 8) | 0) * SW) / SIZE, SW / SIZE, SW / SIZE, al, 0.016);
@@ -230,7 +230,7 @@ export class Shadows {
     }
     // 2) every floor, pavement and stair step under it
     const R = this.rcv, r0 = Math.min(a0, a0 - 0.8 * H * L), m = Math.max(-b0, b1);
-    for (let i = 0; i < this.nR; i += 5) {
+    for (let i = 0; i < this.nR; i += 6) {
       const Y = R[i + 4], up = Y - y; if (up > H * 0.8 || up < -170) continue;
       const s0 = a0 - up * L, s1 = a1 - up * L; if (s1 < r0 * 2) continue;
       // the footprint's box in the world
@@ -238,6 +238,7 @@ export class Shadows {
       const X0 = Math.max(R[i], x + Math.min(xa, xb) - wx), X1 = Math.min(R[i + 1], x + Math.max(xa, xb) + wx); if (X1 - X0 < 0.5) continue;
       const Z0 = Math.max(R[i + 2], z + Math.min(za, zb) - wz), Z1 = Math.min(R[i + 3], z + Math.max(za, zb) + wz); if (Z1 - Z0 < 0.5) continue;
       this._quad(X0, Y + 0.8, Z0, X1, Y + 0.8, Z0, X1, Y + 0.8, Z1, X0, Y + 0.8, Z1, x, y, z, dx, dz, L, a0, a1, b0, b1, cx, cy, cw, ch, al, soft, cut, 4);
+      if (R[i + 5] > 0 && Z0 === R[i + 2]) this._quad(X0, Y - 22, Z0 - 0.8, X1, Y - 22, Z0 - 0.8, X1, Y + 0.8, Z0 - 0.8, X0, Y + 0.8, Z0 - 0.8, x, y, z, dx, dz, L, a0, a1, b0, b1, cx, cy, cw, ch, al * 0.8, soft, cut, 4);   // the front of a stair step: the shadow runs on down it
     }
     if (hit >= 0 && face !== 4) this._wall(hit, face, x, y, z, dx, dz, L, a0, a1, b0, b1, H, cx, cy, cw, ch, al * 0.8, soft);
   }

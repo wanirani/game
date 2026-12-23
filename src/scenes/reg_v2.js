@@ -13,7 +13,6 @@ const LOADERS = {
   v2c: () => import('../v2/env/index.js'),       // 꾸민 배경 시범 (B 의 세계 + 세밀한 건물·소품 키트)
   v2bench: () => import('../v2/bench/index.js'), // 기기 성능 진단 (방식·해상도별 프레임 시간 표)
   v2title: () => import('../v2/title/index.js'), // 3D 앱의 첫 화면 (제목 · 기록 세 자리 · 장면 고르기 · 설정)
-  v2settings: () => import('../v2/title/index.js').then((m) => ({ default: m.V2Settings })),   // 멈춤 창의 「설정」
   v2g: () => import('../v2/game/index.js'),     // 본 게임 (P1 — docs/v2/P1_CONTRACT.md)
 };
 
@@ -43,5 +42,5 @@ function lazyScene(id, load) {
 }
 
 export function register(game) {
-  for (const [id, load] of Object.entries(LOADERS)) game.register(id, lazyScene(id, load));
+  for (const [id, load] of Object.entries(LOADERS)) if (!game.registry[id]) game.register(id, lazyScene(id, load));   // (3D 앱: 타이틀과 본 게임은 이미 진짜 장면으로 등록돼 있을 수 있다)
 }

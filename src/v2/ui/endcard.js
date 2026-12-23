@@ -1,16 +1,18 @@
 // v2 interface - the ending card of the first release (CHAPTER lane; docs/v2/UI_API.md, docs/v2/ENGINE_API.md 12.4).
-//   hud.showEnd({ title, head, sub, home, far: [a, b], cont, hint, onDone })      hud.tapEnd() -> true when the card was closed by it
+//   hud.showEnd({ title, head, sub, home, far: [a, b], cont, hint, onDone, choices })      hud.tapEnd(x, y) -> true when the card was closed by it
+//   TITLE: choices = [[label, fn], ...] are rows at the foot of the card in place of the hint (the first one is chosen when it comes up): a tap must be ON a row;
+//   tapEnd() without a place (keyboard, pad) takes the chosen row, tapEnd('row', i) takes row i. moveEnd(d) = the row before / after.
 // The game's picture stays behind a dark veil. On it: the title, the bell-sound circle growing by one ring until it reaches the two places that
 // lie beyond the village (GDD 9.2 cut scene 8 - as far as it can be shown before the valley map exists), "to be continued", and the hint.
 // It is drawn straight into the game canvas while it is open (a few lines of text and a handful of rings a frame; the fight is over).
-import { clamp, COL, FONTS, TAU } from './draw.js';
+import { clamp, chamfer, COL, FONTS, TAU } from './draw.js';
 
 const T_VEIL = 1.0, T_TITLE = 0.5, T_RING0 = 1.5, T_RING1 = 4.4, T_CONT = 4.9, READY = 5.6;   // seconds since the card came up
 const ease = (k) => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 
 export function createEndCard(env) {
   const px = env.hud.px, tsz = env.hud.tsz;
-  const E = { open: false, t: 0, o: null, done: false };
+  const E = { open: false, t: 0, o: null, done: false, sel: 0, R: [] };
   function line(ctx, str, x, y, size, o = {}) {
     if (!str) return;
     ctx.font = `${o.weight ?? 700} ${size}px ${o.family ?? FONTS.body}`; ctx.textAlign = o.align ?? 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -35,13 +37,19 @@ export function createEndCard(env) {
   }
   return {
     get open() { return E.open; },
-    show(o) { E.open = true; E.t = 0; E.o = o || {}; E.done = false; },
+    show(o) { E.open = true; E.t = 0; E.o = o || {}; E.done = false; E.sel = 0; E.R.length = 0; },
     close() { E.open = false; E.o = null; },
     update(dt) { if (E.open) E.t += dt; },
     /** a tap or the confirm key: once the circle has grown the card is done (onDone, once) */
-    tap() {
+    move(d) { const n = E.o?.choices?.length ?? 0; if (E.open && n) E.sel = (E.sel + d + n) % n; },
+    tap(x, y) {
       if (!E.open || E.done || E.t < READY) return false;
-      E.done = true; const f = E.o && E.o.onDone;
+      const C = E.o?.choices ?? null; let f = E.o && E.o.onDone;
+      if (C && C.length) {
+        let i = E.sel; if (x === 'row') i = y; else if (typeof x === 'number') i = E.R.findIndex((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+        if (!C[i]) return false; E.sel = i; f = C[i][1];
+      }
+      E.done = true;
       try { if (f) f(); } catch (e) { console.error('[v2ui] ending card', e); }
       return true;
     },
@@ -50,7 +58,7 @@ export function createEndCard(env) {
       const o = E.o, t = E.t, vw = s.viewW, vh = s.viewH, sf = s.safe ?? { l: 0, t: 0, r: 0, b: 0 }, cx = vw / 2;
       ctx.save();
       ctx.globalAlpha = 0.8 * ease(t / T_VEIL); ctx.fillStyle = '#04050c'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1;
-      const top = sf.t + vh * 0.06, bot = vh - sf.b - vh * 0.05, H = bot - top;
+      const top = sf.t + vh * 0.06, foot = o.choices?.length ? Math.max(px(50), 50 / env.hud.layout.css) : 0, low = vh - sf.b - vh * 0.05, bot = foot ? low - foot + px(4) : low, H = bot - top;
       // the title
       const ta = ease((t - T_TITLE) / 0.9), ts = tsz(46), ty = top + H * 0.1 + (1 - ta) * px(8);
       line(ctx, o.title, cx, ty, ts, { weight: 800, family: FONTS.title, color: COL.gold, a: ta });
@@ -77,10 +85,17 @@ export function createEndCard(env) {
       line(ctx, o.sub, cx, gy + r1 * sq + px(14) + subS * 0.5, subS, { weight: 600, color: COL.gold, a: ease((t - T_RING1 + 0.4) / 0.8) });   // right under the circle
       // to be continued · the hint
       line(ctx, o.cont, cx, contY, tsz(18), { weight: 700, family: FONTS.title, color: COL.silver, a: ease((t - T_CONT) / 0.8) });
-      if (t >= READY) line(ctx, o.hint, cx, bot - px(8), tsz(12.5), { weight: 500, color: COL.silverDim, a: 0.55 + 0.35 * Math.sin((t - READY) * 3) });
+      if (foot) {   // TITLE: the choice
+        const n = o.choices.length, a = ease((t - READY + 0.3) / 0.5), w = Math.min(px(300), (vw - sf.l - sf.r - px(40)) / n - px(14)), y = low - foot; E.R.length = n;
+        for (let i = 0; i < n; i++) {
+          const x = cx + (i - n / 2) * (w + px(14)) + px(7), on = i === E.sel, r = E.R[i] ?? (E.R[i] = { x: 0, y: 0, w: 0, h: 0 }); r.x = x; r.y = y; r.w = w; r.h = foot; if (a <= 0) continue;
+          ctx.globalAlpha = a; chamfer(ctx, x, y, w, foot, px(9)); ctx.fillStyle = on ? 'rgba(38,48,92,0.92)' : 'rgba(12,16,38,0.86)'; ctx.fill(); ctx.lineWidth = on ? 2 : 1.2; ctx.strokeStyle = on ? COL.gold : 'rgba(191,214,255,0.45)'; ctx.stroke(); ctx.globalAlpha = 1;
+          line(ctx, o.choices[i][0], x + w / 2, y + foot / 2 + 1, tsz(16.5), { weight: 700, color: on ? '#fff3d4' : COL.silver, a });
+        }
+      } else if (t >= READY) line(ctx, o.hint, cx, bot - px(8), tsz(12.5), { weight: 500, color: COL.silverDim, a: 0.55 + 0.35 * Math.sin((t - READY) * 3) });
       ctx.restore();
     },
-    info() { return { open: E.open, t: E.t, ready: E.open && E.t >= READY, done: E.done }; },
+    info() { return { open: E.open, t: E.t, ready: E.open && E.t >= READY, done: E.done, sel: E.sel, rows: E.o?.choices ? E.R.map((r, i) => ({ ...r, label: E.o.choices[i]?.[0] })) : null }; },
     release() { E.open = false; E.o = null; },
   };
 }

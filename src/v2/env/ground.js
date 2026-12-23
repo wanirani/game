@@ -164,9 +164,9 @@ export function spill(G, R, y, mat, sides, soft, ao, W) {
   }
 }
 /** the floor material and the floor part at a point (first strip that holds it) of the topmost floor or pavement of a stage */
-export function matAt(S, x, z, y = 0) {
+export function matAt(S, x, z, y = 0, below = 0) {   // y = null: whatever floor lies highest under `below`
   let best = null, by = -1e9;
-  for (const P of S.parts) { if (P.t !== 'floor' || x < P.x || x > P.x + P.w || z < P.z || z > P.z + P.d) continue; const fy = P.y ?? 0; if (Math.abs(fy - y) < 3 && fy >= by) { best = P; by = fy; } }
+  for (const P of S.parts) { if (P.t !== 'floor' || x < P.x || x > P.x + P.w || z < P.z || z > P.z + P.d) continue; const fy = P.y ?? 0; if ((y === null ? fy < below : Math.abs(fy - y) < 3) && fy >= by) { best = P; by = fy; } }
   if (!best) return null; const K = best.kit ?? {}, base = K.mat ?? { cobble: 'cobble', dirt: 'dirt', stone: 'flags' }[best.mat ?? 'cobble'] ?? 'cobble';
   for (const s of K.strips ?? []) if (x > best.x + (s.x0 ?? 0) && x < best.x + (s.x1 ?? best.w) && z > best.z + (s.z0 ?? 0) && z < best.z + (s.z1 ?? best.d)) return { mat: s.mat, part: best };
   return { mat: base, part: best };

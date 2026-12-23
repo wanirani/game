@@ -10,6 +10,7 @@
 // 주소 옵션: ?benchsec=4 (시험 하나의 길이 초) · ?benchskip=1 (버리는 앞부분 초). 검사 도구: tools/v2/bench_check.mjs · window.__v2bench
 import { Scene } from '../../core/game.js';
 import { input } from '../../core/input.js';
+import { APP_3D } from '../../core/build_target.js';
 import { text, button, FONT } from '../../core/ui.js';
 import { Rig } from './rig.js';
 import { buildMatrix, summarize, snapRefresh, dist, pickBest, verdict, verdictLevel, settingKo, storeValue, compactText, STORE_KEY, PRESENT_KO, CHARS_KO, PACE_KO } from './stats.js';
@@ -50,7 +51,7 @@ export default class V2Bench extends Scene {
     if (this.rig) { this.rig.destroy(); this.rig = null; }
     if (globalThis.__v2bench) delete globalThis.__v2bench;
   }
-  _leave() { const g = this.game; if (g.registry.v2pick) g.go('v2pick', {}, { fade: true }); else if (g.registry.title) g.go('title', {}, { fade: true }); }
+  _leave() { const g = this.game; if ((APP_3D || g.v2home === 'v2title') && g.registry.v2title) g.go('v2title', { page: 'settings' }, { fade: true }); else if (g.registry.v2pick) g.go('v2pick', {}, { fade: true }); else if (g.registry.title) g.go('title', {}, { fade: true }); }
 
   // ───────────────────────── 진행 ─────────────────────────
   _begin() {

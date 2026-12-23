@@ -13,6 +13,7 @@ export function readPerf() {
     if (P.post === true) o.post = true;
     if (P.tier === 'low' || P.tier === 'mid' || P.tier === 'high') o.tier = P.tier;
   }
+  try { const q = globalThis.localStorage?.getItem('bn.v2.quality'); if (q === 'high') o.tier = 'high'; else if (q === 'light') o.tier = 'low'; } catch { /* private mode */ }   // TITLE: the player's own choice (설정 → 그림 품질; none = 자동: what the bench found, else mid)
   let Q = null; try { Q = new URLSearchParams(globalThis.location?.search ?? ''); } catch { Q = null; }
   if (Q) {
     const r = Number(Q.get('v2res')); if (r >= 0.4 && r <= 1) o.resK = r;

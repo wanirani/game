@@ -25,6 +25,7 @@ import { feel, FLAG } from '../feel/index.js';
 import { bindFxSound } from '../feel/fxbridge.js';
 import { GLR, SpriteBatch } from './glr.js';
 import { Shadows } from './shadows.js';   // LIGHT
+import { drawWindowSprites, buildWindows, writeWindows } from './windows.js';   // LIGHT
 import { CharRenderer } from './charr.js';
 import { Cast } from './cast.js';
 import { loadArea, hasArea, flagsThatOpen, roomOf, kitTexPath, DEFAULT_AREA, TEST_AREA, worldInfo, freeSpot } from './area.js';
@@ -34,6 +35,8 @@ import { Anchors } from './anchors.js';
 import { Res } from './res.js';
 import { createBuiltinHud } from './hud.js';
 import { readPerf } from './perf.js';
+import { APP_3D } from '../../core/build_target.js';   // TITLE
+import { shake as shakeSetting } from '../title/settings.js';   // TITLE: how much the camera shakes
 import { UI_LOADER, UI_DEFAULT, STORY_LOADER } from './seams.js';
 import { StoryHost, readSave, clearSave } from './storyhost.js';   // STORY HOOK: the story plug-in, the save, the crossing (docs/v2/ENGINE_API.md 8-10)
 import { elementOf, shotAttach, shotMove, shotDetach, shotImpact, shotElement, Magic } from './magic.js';
@@ -176,15 +179,23 @@ export default class V2Game extends Scene {
     const old = this.hud; this.hud = createBuiltinHud(); this.hudKind = 'builtin'; this.showPad = true; this.hidePad = false; this.padHideButtons = HIDE_BTNS;
     try { (old.release ?? old.dispose)?.call(old); } catch { /* ui lane */ }
   }
-  _leave() { const g = this.game; if (g.registry.v2pick) g.go('v2pick', {}, { fade: true }); else g.go('title', {}, { fade: true }); }
+  _leave() { const g = this.game; if ((APP_3D || g.v2home === 'v2title') && g.registry.v2title) { g.go('v2title', {}, { fade: true }); return; } if (g.registry.v2pick) g.go('v2pick', {}, { fade: true }); else g.go('title', {}, { fade: true }); }
   /** ESC / START / the pause button: the pause menu (resume, settings, new buttons <-> old pad, leave) */
   _pause() {
     const ui = this.hudKind === 'ui';
     if (!this.hud.openPause) { this._leave(); return; }
     const extra = [{ icon: 'next', label: ui ? '옛 단추로 바꾸기' : '새 단추로 바꾸기', onPick: () => this.setUi(!ui) }];
     if (this.host) extra.push({ icon: 'next', label: '처음부터 다시', onPick: () => this._askRestart() });   // STORY HOOK
-    this.hud.openPause({ onLeave: () => this._leave(), extra });
+    this.hud.openPause({ onLeave: () => this._leave(), extra, onSettings: () => this._settings() });
   }
+  /** TITLE: the settings page over the paused game (title/index.js V2Settings); closing it brings the pause panel back */
+  async _settings() {
+    const g = this.game;
+    try { const m = await import('../title/index.js'); if (g.top !== this) return; g.register('v2settings', m.V2Settings); g.push('v2settings', { onClose: () => { this._applySettings(); if (g.top === this && !this.hud.modal) this._pause(); } }); }
+    catch (e) { console.warn('[v2g] the settings page did not open:', String(e?.message ?? e)); if (g.top === this && g.registry.options) g.push('options'); }
+  }
+  /** TITLE: what the settings page may have changed while the game stood still */
+  _applySettings() { if (this.fx) this.fx.feel.shakeScale = shakeSetting(this.game); }
   /** a short notice through the HUD (the v1 toast only when the HUD has none) */
   _toast(t, kind) { const h = this.hud; if (this.host) this.host.note('notice', t); if (h.toast) h.toast(t, kind ? { kind } : undefined); else this.game.toast?.(t); }
   /** a pad button the rules cannot use yet was pressed: say so (at most once every 1.5 s) */
@@ -458,6 +469,8 @@ export default class V2Game extends Scene {
         put('blob', 134, 128, 128, radial([[0, 'rgba(0,0,0,0.62)'], [0.55, 'rgba(0,0,0,0.4)'], [1, 'rgba(0,0,0,0)']]));
         const d = drawEnvDecals(x, 270, 2);
         for (const k of Object.keys(d)) R[k] = { u0: (d[k][0] + 1) / 1024, v0: (d[k][1] + 1) / 512, u1: (d[k][0] + 127) / 1024, v1: (d[k][1] + 127) / 512 };
+        const wd = drawWindowSprites(x, 2, 300);   // LIGHT: light of the windows on the ground, their glass, their shaft in the air (rows 300 - 428 of the atlas)
+        for (const k of Object.keys(wd)) R[k] = { u0: (wd[k][0] + 1) / 1024, v0: (wd[k][1] + 1) / 512, u1: (wd[k][0] + 127) / 1024, v1: (wd[k][1] + 127) / 512 };
         this.sprTex = glr.texture(() => c, {});
       }
       this.batch = new SpriteBatch(glr);
@@ -511,6 +524,7 @@ export default class V2Game extends Scene {
     this.sim = new Sim(W, this.brk.hook(this._hooks()));
     this._enterAt(spawn, keep);
     await this.cx.breath(8); if (!this.glr) return;
+    this.wins = buildWindows(W, area.stage.parts, groundAt);   // LIGHT
     if (this.shd) { for (const _ of this.shd.build(W, area.stage.parts, area.stage)) { await this.cx.breath(8); if (!this.glr) return; } }   // LIGHT: what takes a shadow here, the lamps, the things' own shadows
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
     this.people.build(this, area, groundAt); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
@@ -676,6 +690,7 @@ export default class V2Game extends Scene {
     const p = this.perf;
     try { this.fx = createFx(this.glr.gl, { tier: p.tier, post: p.post, groundY: 0, lightPools: true, onEvent: this.bridge.onEvent }); }
     catch (e) { console.warn('[v2g] effects are off:', String(e?.message ?? e)); this.fx = null; }
+    this._applySettings();   // TITLE
     this._dashRb = -1;
     for (let i = 0; i < this.shotN; i++) this.shotL[i]._rb = undefined;   // handles of a lost context are dead
     this.shotN = 0;
@@ -797,7 +812,7 @@ export default class V2Game extends Scene {
       const d = Math.sqrt(d2) + 1, q = 1 - d / p.r; if (q <= 0) continue; const k = q * q * 0.7 * p.i, w = k * (p.c[0] * 0.35 + p.c[1] * 0.5 + p.c[2] * 0.15) / d;
       lr += p.c[0] * k; lg += p.c[1] * k; lb += p.c[2] * k; dx0 += dx * w; dy0 += dy * w * 0.6; dz0 += dz * w; sum += w * d;
     }
-    const len = Math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0), dir = sum > 1e-5 ? Math.min(1, len / sum) : 0, away = 0.72 * dir, f = 0.7 * (1 - away), g = 1.75 * 0.7 * away, r = 0.55;
+    const len = Math.sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0), dir = sum > 1e-5 ? Math.min(1, len / sum) : 0, away = 0.72 * dir, f = 0.7 * (1 - away), g = 2.2 * 0.7 * away, r = 0.55;
     out[0] = clamp(0.5 + 0.7 * (L.ambient[0] + L.moon[0] * r) + f * lr, 0, 1.6); out[1] = clamp(0.5 + 0.7 * (L.ambient[1] + L.moon[1] * r) + f * lg, 0, 1.6); out[2] = clamp(0.5 + 0.7 * (L.ambient[2] + L.moon[2] * r) + f * lb, 0, 1.6);
     if (len > 1e-6) { lp[0] = dx0 / len; lp[1] = dy0 / len; lp[2] = dz0 / len; } lp[4] = Math.min(1.5, g * lr); lp[5] = Math.min(1.5, g * lg); lp[6] = Math.min(1.5, g * lb);
   }
@@ -1408,6 +1423,7 @@ export default class V2Game extends Scene {
       const l = d._c, al = d.a ?? DECAL_ALPHA[d.k] ?? 0.7;
       b.quad(this._flat(d.x, (d.y ?? 0) + 0.6, d.z, d.rx, d.rz), uv.u0, uv.v0, uv.u1, uv.v1, l[0], l[1], l[2], al, 1, 0, 3, 1);
     }
+    if (this.wins) { writeWindows(b, this.wins.ground, S, tx, tz); writeWindows(b, this.wins.glass, S, tx, tz); }   // LIGHT
     const PL = E.fx.pools;
     for (let i = 0; i < PL.length; i++) {
       const p = PL[i]; if (Math.abs(p.x - tx) > 1500 || p.z - tz < -700 || p.z - tz > 2600) continue;
@@ -1444,6 +1460,7 @@ export default class V2Game extends Scene {
   /** lamp halos (camera facing, additive); without effects (WebGL1) the shots are drawn here too */
   _glows(b) {
     const E = this.W.env, R = this.camR, U = this.camU, g = this.spr.glow, c = this.cam, t = this.sim.time ?? 0, P = this.P12, G = E.fx.glows;
+    if (this.wins) writeWindows(b, this.wins.air, this.spr, c.tx, c.tz);   // LIGHT: the shafts
     for (let n = 0; n < G.length; n++) {
       const s = G[n]; if (Math.abs(s.x - c.tx) > 1700 || s.z - c.tz < -700 || s.z - c.tz > 2600) continue;
       const k = s.flicker ? 0.9 + 0.12 * Math.sin(t * 13 + s.x) + 0.06 * Math.sin(t * 31 + s.z) : 1;
