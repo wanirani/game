@@ -293,7 +293,7 @@ export default class V2Game extends Scene {
     }
   }
   /** one dialogue box through the HUD (UI lane's box, or the built-in one) */
-  _say(d) { const h = this.hud; if (h.showDialog) h.showDialog(d); else this.ui.dialog = d; }
+  _say(d) { if (this.host) this.host.dir.line(d); /* STAGE: who speaks to whom, the camera's place */ const h = this.hud; if (h.showDialog) h.showDialog(d); else this.ui.dialog = d; }
   /** wake every enemy of a spawn group (area triggers `wake`, or the story) */
   wakeGroup(group) {
     const SP = this.W?.spawns ?? [], E = this.sim?.enemies ?? []; let n = 0;
@@ -1138,7 +1138,8 @@ export default class V2Game extends Scene {
           const cur = Math.atan2(oz, ox), ang = cur + wrapPi(Math.atan2(tz, tx) - cur) * (1 - Math.exp(-adt * 10)); a.dx = Math.cos(ang); a.dz = Math.sin(ang);
         }
       }
-      this._bodyTint(e.x, e.y + 50, e.z, a.opt); if (a.kind === 'banshee_queen') { const T = a.opt.tint; T[0] *= 1.4; T[1] *= 1.44; T[2] *= 1.42; }   // LOOK2: her own light: brighter than the floor behind her
+      this._bodyTint(e.x, e.y + 50, e.z, a.opt); if (a.kind === 'plague_corpse') { const T = a.opt.tint; T[0] *= 0.8; T[1] *= 0.84; T[2] *= 0.56; }   // LOOK2: dead flesh, not a plaster statue (the 1697 night's commonest enemy was flat white)
+      if (a.kind === 'banshee_queen') { const T = a.opt.tint; T[0] *= 1.4; T[1] *= 1.44; T[2] *= 1.42; }   // LOOK2: her own light: brighter than the floor behind her
       e._gy = e.gy !== undefined ? e.gy : groundAt(W, e.x, e.z, e.y - (e.hover ?? 0) + 20);   // ground under it, once per pose (shadow and warnings read it every drawn frame)
     }
     for (let i = 0; i < L.length; i++) { const a = L[i]; if (a.vis || a.dieAge >= 0) a.rig.keep(a.dx, a.dz); else a.rig.cut(); }   // BODY: as for the hero
@@ -1155,7 +1156,7 @@ export default class V2Game extends Scene {
     // people and usable spots: who is here, who looks at the hero, the one prompt on offer (none while a fight is near)
     const modal = this.hud.modal ?? null;
     this.state.prompts = this.people.tick(this, pdt > 0 ? pdt : 0, h, E, this._flagFn, this.hidden, this.locked || !!modal || h.dead || !!this._go || (this.host !== null && this.host.locks()));   // STORY HOOK: no prompt while a cut holds the hero
-    for (let i = 0, PL = this.people.list; i < PL.length; i++) { const p = PL[i]; if (p.on && p.vis) { drivePerson(p.a3, p, pdt > 0 ? pdt : 0, p.turns && !h.dead ? h : null); } }   // BODY: straight knees, feet that stay, a look at the hero
+    for (let i = 0, PL = this.people.list; i < PL.length; i++) { const p = PL[i]; if (p.on && p.vis) { drivePerson(p.a3, p, pdt > 0 ? pdt : 0, p.eye ?? (p.turns && !h.dead ? h : null)); } }   // BODY: straight knees, feet that stay, a look at the hero
     if (this.people.talking) { if (modal === 'dialog' || this.ui.dialog) this._talkT = 0; else if ((this._talkT += dt) > 0.5) this.people.talking = null; }
     // fires, embers, smoke, mist of the area (effects engine), culled off screen
     if (fx) this.anchors.tick(this, fx, fdt, this.vp, cam.tx, cam.tz);
@@ -1205,7 +1206,7 @@ export default class V2Game extends Scene {
   }
   // ───────────────────────── camera (section rigs, as in prototype B) ─────────────────────────
   _camera(dt) {
-    const c = this.cam, h = this.sim.hero, W = this.W;
+    const c = this.cam, h = this.sim.hero, W = this.W; if (this.host !== null) this.host.dir.give(c);   // STAGE: the play camera goes on where it was; the director's picture is laid over it below
     const sec = sectionAt(W, h.x, h.z) ?? this._sec ?? W.sections[0]; this._sec = sec;
     const R = sec.cam, snap = c.snap, SH = this.host !== null ? this.host.shot : null;   // STORY HOOK: SH = a camera shot of the story (storyhost.js SHOTS) bends pitch, distance and height of the section rig
     const k = snap ? 1 : 1 - Math.exp(-dt * 2.3), kt = snap ? 1 : 1 - Math.exp(-dt * 8.5), kf = snap ? 1 : 1 - Math.exp(-dt * 2);   // kt 5.5 → 8.5: 달리는 영웅(410 px/초) 뒤로 처지는 거리 75 → 48 px(예전 275 px/초 때의 50 px 와 같게; 화면에서 82 → 54 px, 흔들림 0.1 px/틱) · kf 1.5 → 2: 앞쪽 여백이 방향을 조금 더 빨리 따른다
@@ -1233,7 +1234,7 @@ export default class V2Game extends Scene {
     const fx = lx - c.px, fy = ly - c.py, fz = lz - c.pz, fl = hyp(fx, fy, fz) || 1;
     c.fx = fx / fl; c.fy = fy / fl; c.fz = fz / fl;
     if (snap) { const q = this.camP; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
-    c.snap = false;
+    c.snap = false; if (this.host !== null) this.host.dir.take(c, this.camP, dt);   // STAGE (stagecam.js)
   }
   /** view-projection for a moment `a` (0..1) between the last two ticks */
   _matrix(Wv, Hv, a) {

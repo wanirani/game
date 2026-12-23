@@ -1,0 +1,314 @@
+// v2g stage camera — the director of every dialogue and of the great moments (docs/v2/ENGINE_API.md 8; tools/v2/workflows/up3d/stage.txt).
+//   - nobody writes a shot for a line: when a page opens (storyhost.js showDialog -> line) the director looks who speaks to whom, lets them turn to each other and
+//     stand a good step apart, and searches a place for the camera: first both of them from the side the play camera is on, then over the listener's shoulder or near
+//     the speaker, sizes in turn, never within 2.5 s of the last cut, never for a very short page
+//   - a place is good when nothing of the world stands in it or between it and the faces (the area's own boxes and a ray), nobody else walks through the picture, and it
+//     looks north (the world and the sky are built to be seen from the south). No place free: the section's own picture stays, as it always was
+//   - the speaker's head stands in the upper third, above the dialogue box; the picture moves in by a few percent while a page is read
+//   - the films (FILMS): the great moments as a few moving pictures each, over the `camera` steps of the story; one touch ends one
+//   - at the end the picture goes back to the play camera in half a second
+// The scene calls: tick (storyhost.js tick), take / give (index.js _camera), light (a body's light), hud (index.js render). Nothing is allocated per frame.
+import { groundAt } from '../b/world.js';
+import { shake as shakeSetting } from '../title/settings.js';
+
+const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+// how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
+const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'] };
+const NO_BODY = 1, HERO = 'kael';
+
+class Body {   // one who takes part: the hero, a person, the queen
+  constructor() { this.k = ''; this.id = ''; this.p = null; this.e = null; this.a3 = null; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.hy = 0.5; this.r = 16.5; }
+}
+
+export class StageCam {
+  constructor(host) {
+    this.host = host; this.sc = host.sc;
+    this.mode = '';            // '' play camera · 'talk' a dialogue · 'film' a great moment · 'back' on the way back
+    this.next = null; this.d = null;
+    this.S = null; this.L = null; this.cast = [];
+    this.W = null; this.box = new Float32Array(0); this.boxN = 0;
+    this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5, tx: 0.5, tz: 0.5, on: false };   // the play camera's own state while the director holds the picture
+    this.E = new Float64Array(12);      // the shot: eye x y z, look direction x y z, push (share of the way to the face), face x y z, the face's distance, tx tz are the face's
+    this.O = new Float64Array(6);       // the picture of the last tick (eye, direction): where the way back begins
+    this.T = new Float64Array(14);      // the candidate under test
+    this.shotT = 0.5; this.lineT = 0.5; this.cutT = 9.5; this.gone = 0.5; this.backT = 0.5; this.bar = 0.001; this.hudK = 1.001; this.drift = new Float64Array(3);
+    this.kind = ''; this.cut = false; this.pend = false; this.free = false; this.nCut = 0; this.sinceTwo = 0; this.nx = 0; this.nz = -1; this.len = 0.5;
+    this.keyOf = null; this.log = [];   // log: every page's picture (tools read it)
+    this.boxTop = 0.76; this.boxKnown = false; this.cardT = 0.001; this.off = false;
+    this.film = null; this.filmT = 0.5; this.seg = 0; this.skipT = 0.001;
+    this.X = { on: false, k: 1, back: false, turn: 0, year: 0, from: 'now', to: 'now', beat: 0, no: 0 };
+    this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
+  }
+  get on() { return this.mode !== ''; }
+  /** the area changed, a new game, a fall: the play camera has the picture at once */
+  drop() {
+    if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; }
+    this._letGo(); this.mode = ''; this.next = null; this.d = null; this.film = null; this.pend = false;
+  }
+  // ───────── what the story says ─────────
+  /** a page is shown (storyhost.js showDialog) */
+  line(d) { this.next = d; }
+  /** a card or a banner is up: the HUD's pieces for it stay on the picture */
+  card(sec) { if (sec > this.cardT) this.cardT = sec; }
+  // ───────── per tick (before the camera of this tick) ─────────
+  tick(dt) {
+    const sc = this.sc, H = this.host;
+    if (this.cardT > 0) this.cardT -= dt;
+    if (!sc.ready || !sc.sim || !sc.W) return;
+    if (this.W !== sc.W) { this.drop2(); this._world(sc.W); }
+    const talk = sc.hud?.modal === 'dialog' || (sc.ui && !!sc.ui.dialog);
+    this.cutT += dt; this.shotT += dt; this.lineT += dt;
+    if (this.next && talk && !this.off) { const d = this.next; this.next = null; try { this._line(d); } catch (e) { this._fail(e); } }
+    else if (!talk) this.next = null;
+    if (this.mode === 'talk') {
+      if (talk) {
+        this.gone = 0;
+        if (this.pend && this.cutT >= MIN_CUT && this.d && this.len - this.lineT * 26 > -30) { this.pend = false; try { this._cut(this._want()); } catch (e) { this._fail(e); } }
+        this._bodies(dt);
+      } else { this.gone += dt; if (this.gone > 0.05 && (H.shot !== null || !H.st.busy || this.gone > 0.4)) this._release(H.shot !== null && H.shotLock); }
+    }
+    const t = this.mode === 'talk' || this.mode === 'film' ? 1 : 0, k = 1 - Math.exp(-dt * (t ? 9 : 7));
+    this.bar += (t - this.bar) * k; if (this.bar < 0.004) this.bar = 0; this.hudK += ((t ? 0 : 1) - this.hudK) * (1 - Math.exp(-dt * 12)); if (this.hudK < 0.01) this.hudK = 0; else if (this.hudK > 0.99) this.hudK = 1;
+  }
+  drop2() { this.N.on = false; this._letGo(); this.mode = ''; this.film = null; this.pend = false; this.d = null; }
+  _fail(e) { if (!this._err) { this._err = true; console.error('[v2g] stage camera failed (the play camera goes on):', e); } this.off = true; this.drop(); }
+  /** the story lets the picture go: half a second back (hard = a cut, a shot of the story follows) */
+  _release(hard) {
+    this._letGo();
+    if (hard || !this.free || !this.N.on) { if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; } this.mode = ''; return; }
+    this.mode = 'back'; this.backT = 0;
+  }
+  _letGo() {
+    const L = this.sc.people?.list ?? []; for (let i = 0; i < L.length; i++) { const p = L[i]; p.act = null; p.face = null; p.eye = null; }
+    const ha = this.sc.heroA; if (ha && ha.anim.clips !== ha.asset.clips) ha.anim.clips = ha.asset.clips;
+    this.S = null; this.L = null; this.cast.length = 0; this.free = false; this.d = null;
+  }
+  // ───────── who speaks to whom ─────────
+  _body(id) {
+    const sc = this.sc, h = sc.sim.hero; let b = null;
+    if (id === HERO) { b = new Body(); b.k = 'hero'; b.a3 = sc.heroA; }
+    else if (id === 'banshee_queen') { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def?.boss && e._a3 && !e.dead && e.state !== 'dead' && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
+    else { const p = sc.people.byId(id); if (p && p.on) { b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
+    if (!b) return null; b.id = id; this._pos(b, h); return b;
+  }
+  _pos(b, h = this.sc.sim.hero) {
+    if (b.k === 'hero') { b.x = h.x; b.y = h.y; b.z = h.z; } else if (b.k === 'person') { b.x = b.p.x; b.y = b.p.y; b.z = b.p.z; } else { b.x = b.e.x; b.y = b.e.y; b.z = b.e.z; }
+    const w = b.a3.rig.boneWorld('head'), s = b.a3.scale, y = w ? w[13] * s : b.a3.height * 0.87; b.hy = b.y + (y > 20 ? y + 7.5 : b.a3.height * 0.9);
+    return b;
+  }
+  /** the people of the dialogue this page belongs to (its set in the story's data: everyone who says something in it) */
+  _castOf(d) {
+    if (!this.keyOf) { this.keyOf = new Map(); const D = this.host.STORY.DIALOGS ?? {}; for (const k in D) { const V = Array.isArray(D[k]) ? D[k] : [D[k]]; for (const v of V) for (const p of v.pages ?? []) if (Array.isArray(p) && typeof p[1] === 'string' && !this.keyOf.has(p[0] + '|' + p[1])) this.keyOf.set(p[0] + '|' + p[1], v); } }
+    const v = this.keyOf.get(d.who + '|' + d.text), ids = [];
+    if (v) for (const p of v.pages) if (Array.isArray(p) && !ids.includes(p[0])) ids.push(p[0]);
+    if (!ids.includes(d.who)) ids.push(d.who);
+    return ids;
+  }
+  _dist(a, b) { const dx = a.x - b.x, dz = a.z - b.z; return Math.sqrt(dx * dx + dz * dz) + Math.abs(a.y - b.y) * 1.5; }
+  _line(d) {
+    const sc = this.sc, open = this.mode !== 'talk';
+    if (open) { this._open(d); }
+    this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; this.lines++;
+    const th = /^\s*\(/.test(d.text ?? ''); this.kindOf = d.who === 'narrator' ? 'narrator' : d.who === 'sign' ? 'sign' : th ? 'thought' : 'say';
+    for (const b of this.cast) this._pos(b);
+    let S = this.cast.find((b) => b.id === d.who) ?? null; if (!S && d.who && this.kindOf === 'say') { S = this._body(d.who); if (S) this.cast.push(S); }
+    const was = this.S; let L = null;
+    if (S && this.kindOf === 'say') {
+      if (was && was !== S && this._dist(was, S) < 340) L = was; else if (was === S && this.L) L = this.L;
+      if (!L) { let bd = 340; for (const b of this.cast) if (b !== S) { const q = this._dist(b, S); if (q < bd) { bd = q; L = b; } } }
+    }
+    const newOne = S !== was; if (S) { this.S = S; this.L = L; }
+    this.actT = 0; this.nodT = 0.9 + (this.lines % 3) * 0.7;
+    if (open) { this._faces(true); this._cut(this._first()); }
+    else if (this.kindOf === 'narrator' && !newOne) { /* the picture stays */ }
+    else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 : this.cutT > 4.5 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
+    else this.pend = newOne ? this.len > 14 : false;
+    if (open && this.S && this.L && this.len > 22) this.pend = true;
+  }
+  _open(d) {
+    const sc = this.sc, h = sc.sim.hero; this.mode === 'back' && (this.N.on = this.N.on);
+    this.mode = 'talk'; this.cast.length = 0; this.S = null; this.L = null; this.nCut = 0; this.sinceTwo = 0; this.gone = 0; this.free = false; this.lines = 0;
+    for (const id of this._castOf(d)) { const b = this._body(id); if (b) this.cast.push(b); }
+    // he who is spoken to by a person belongs to it although he says nothing
+    if (!this.cast.some((b) => b.k === 'hero') && this.cast.some((b) => b.k !== 'hero')) { const b = this._body(HERO); if (b && this.cast.some((q) => q !== b && this._dist(q, b) < 340)) this.cast.push(b); }
+    const t = sc.people.talking; if (t && !this.cast.some((b) => b.p === t)) { const b = this._body(t.id); if (b) this.cast.push(b); }
+    // he has a thought: no one else stands in it
+    this._marks(h);
+    // the side the pictures are taken from: the play camera's side of the line between the two
+    let A = null, B = null; for (const b of this.cast) { if (!A) A = b; else if (!B && this._dist(A, b) < 420) B = b; }
+    this.nx = 0; this.nz = -1; if (A && B) { const dx = B.x - A.x, dz = B.z - A.z, l = Math.sqrt(dx * dx + dz * dz) || 1; this.nx = -dz / l; this.nz = dx / l; const c = sc.cam, m = (c.px - (A.x + B.x) / 2) * this.nx + (c.pz - (A.z + B.z) / 2) * this.nz; if (Math.abs(this.nz) > 0.25 ? this.nz > 0 : m < 0) { this.nx = -this.nx; this.nz = -this.nz; } }
+  }
+  /** two people talk side by side, not one behind the other: when he stands south of her (the way he comes to everyone) he steps to her side under the cut */
+  _marks(h) {
+    const sc = this.sc, st = this.host.st; if (this.cast.length < 2 || h.dead || !h.onGround || this.host.walk || this.host.inputLock || this.host.moves.length) return;
+    let P = null, bd = 230; const me = this.cast.find((b) => b.k === 'hero'); if (!me) return;
+    for (const b of this.cast) if (b.k === 'person') { const q = this._dist(b, me); if (q < bd) { bd = q; P = b; } }
+    if (!P || Math.abs(P.y - h.y) > 14) return;
+    const dx = h.x - P.x, dz = h.z - P.z, l = Math.sqrt(dx * dx + dz * dz) || 1; if (l > 84 && l < 135 && Math.abs(dz) / l < 0.62) return;   // he stands well
+    let best = 1e9, bx = 0, bz = 0; const face = P.p.turns ? 0 : 1, fx = P.a3.dx, fz = P.a3.dz;
+    for (const sg of [-1, 1]) for (const a of [0, -18, 18, -34, 34]) for (const r of [104, 92, 118]) {
+      const x = P.x + Math.cos(a * D2R) * sg * r, z = P.z + Math.sin(a * D2R) * r, m = Math.hypot(x - h.x, z - h.z) + Math.abs(a) * 0.7 + Math.abs(r - 104) + (face ? (1 - ((x - P.x) * fx + (z - P.z) * fz) / r) * 45 : 0);
+      if (m < best && this._stand(h, x, z, P)) { best = m; bx = x; bz = z; }
+    }
+    if (best > 1e8) return;
+    h.x = bx; h.z = bz; h.vx = 0; h.vz = 0; const gy = groundAt(sc.W, bx, bz, h.y + 30); if (Number.isFinite(gy)) h.y = gy;
+    h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc._whipReset = true; if (h.safe) { h.safe.x = h.x; h.safe.y = h.y; h.safe.z = h.z; } this._pos(me, h);
+    this.moved = true;
+  }
+  _stand(h, x, z, P) {
+    const sc = this.sc, W = sc.W, gy = groundAt(W, x, z, h.y + 24); if (!Number.isFinite(gy) || Math.abs(gy - h.y) > 10) return false;
+    const B = W.boxes, R = 20; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R && gy + 60 > b.y0 && gy + 12 < b.y1) return false; }
+    const n = 8; for (let k = 1; k < n; k++) { const qx = h.x + (x - h.x) * k / n, qz = h.z + (z - h.z) * k / n, g = groundAt(W, qx, qz, h.y + 24); if (!Number.isFinite(g) || Math.abs(g - h.y) > 24) return false; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && !b.actor && qx > b.x0 - 4 && qx < b.x1 + 4 && qz > b.z0 - 4 && qz < b.z1 + 4 && gy + 60 > b.y0 && gy + 12 < b.y1) return false; } }
+    for (const q of sc.people.list) if (q.on && q !== P.p && (q.x - x) ** 2 + (q.z - z) ** 2 < 3600) return false;
+    for (const q of sc.area.exits ?? []) if (x > q.x0 - 40 && x < q.x1 + 40 && z > q.z0 - 40 && z < q.z1 + 40) return false;
+    for (const t of sc.area.triggers ?? []) { const a = x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1, b = h.x >= t.x0 && h.x < t.x1 && h.z >= t.z0 && h.z < t.z1; if (a !== b) return false; }
+    return true;
+  }
+  // ───────── bodies: who looks where, hands, a nod ─────────
+  _faces(now) {
+    const S = this.S, L = this.L, h = this.sc.sim.hero;
+    for (const b of this.cast) {
+      const o = b === S ? L : S; if (!o || o === b) continue;
+      const dx = o.x - b.x, dz = o.z - b.z, l = Math.sqrt(dx * dx + dz * dz); if (l < 6 || l > 700) continue;
+      if (b.k === 'hero') { if (this.host.walk) continue; const c = h.dirX * dx / l + h.dirZ * dz / l; if (now || c < 0.86) { h.dirX = dx / l; h.dirZ = dz / l; if (h.facing !== undefined && Math.abs(h.dirX) > 0.25) h.facing = h.dirX < 0 ? -1 : 1; if (now) { b.a3.dx = h.dirX; b.a3.dz = h.dirZ; } } }
+      else if (b.k === 'person') {
+        const p = b.p; p.eye = o.k === 'hero' ? h : o.k === 'person' ? o.p : o.e; if (!p.turns) continue;
+        const c = p.a3.dx * dx / l + p.a3.dz * dz / l; if (now || c < 0.86 || !p.face) { p.face = p.face ?? { x: 0, z: 0 }; p.face.x = o.x; p.face.z = o.z; } if (now) { p.a3.dx = dx / l; p.a3.dz = dz / l; }
+      }
+    }
+  }
+  _bodies(dt) {
+    for (const b of this.cast) this._pos(b);
+    if (!this.host.moves.length) this._faces(false); else for (const b of this.cast) if (b.k === 'person') b.p.face = null;
+    const S = this.S, L = this.L, sc = this.sc, ha = sc.heroA; this.actT += dt;
+    const say = this.kindOf === 'say' && this.actT < 0.7 + this.len / 24, C = ha.asset.clips;
+    for (const b of this.cast) {
+      const mv = this.host.moves.length > 0;
+      if (b.k === 'person') { const p = b.p, T = TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -2.6) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
+    }
+    if (this.nodT > -9) this.nodT -= dt;
+    const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : '';
+    if (hs) { if (!this.heroClips) this.heroClips = {}; const Q = this.heroClips; if (Q.of !== C) { this.heroClips = { ...C, of: C }; } if (this.heroClips.idle !== C[hs]) { this.heroClips.idle = C[hs]; } ha.anim.clips = this.heroClips; } else if (ha.anim.clips !== C) ha.anim.clips = C;
+  }
+  // ───────── the pictures ─────────
+  _first() { return this.kindOf === 'narrator' && !this.host.shot ? (this.S && this.L ? 'two' : 'wide') : this.S && this.L ? 'two' : this.kindOf === 'thought' || !this.S ? 'side' : 'close'; }
+  _want() {
+    if (this.kindOf === 'thought') return 'side'; if (this.kindOf === 'narrator' || this.kindOf === 'sign') return this.S && this.L ? 'two' : 'side';
+    if (!this.L) return this.kind === 'close' ? 'near' : 'close';
+    if (this.sinceTwo >= 5) return 'two';
+    return this.kind === 'over' ? 'close' : this.kind === 'close' ? 'over' : this.nCut % 4 === 3 ? 'close' : 'over';
+  }
+  /** search a place for the picture `kind`; when there is none, the next best kind; when there is none at all the picture that is up stays */
+  _cut(kind) {
+    const order = kind === 'two' ? ['two', 'over', 'close', 'side'] : kind === 'over' ? ['over', 'close', 'near', 'two', 'side'] : kind === 'close' ? ['close', 'over', 'near', 'two', 'side'] : kind === 'near' ? ['near', 'close', 'side'] : kind === 'side' ? ['side', 'close', 'near', 'two'] : ['wide', 'side', 'close'];
+    this._geom(); let got = '';
+    for (const k of order) if (this._search(k)) { got = k; break; }
+    const S = this.S ?? this.cast[0] ?? null;
+    if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', this.d?.who ?? '', this.len, kind, got || 'play', String(this.d?.text ?? '').slice(0, 18)]);
+    if (!got) { if (!this.free) { this.free = false; } return; }
+    const E = this.E, T = this.T; for (let i = 0; i < 11; i++) E[i] = T[i];
+    this.kind = got; this.free = true; this.cut = true; this.cutT = 0; this.shotT = 0; this.nCut++; this.sinceTwo = got === 'two' ? 0 : this.sinceTwo + 1; this.drift[0] = this.drift[1] = 0; this.at = S; this.ax = S ? S.x : 0; this.az = S ? S.z : 0;
+  }
+  _geom() {
+    const g = this.sc.game; this.Vw = g.viewW; this.Vh = g.viewH; this.F = FOCAL * (1 + Math.max(0, g.viewH - 540) / 540 * 0.3);
+    let b = null; try { b = this.sc.hudKind === 'ui' ? this.sc.hud.metrics().dialog?.box : null; } catch { b = null; }
+    if (b && b.h > 20 && b.y > 60) this.boxTop = clamp(b.y / g.viewH, 0.5, 0.9);
+  }
+  _search(kind) {
+    const S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? this._body(HERO), L = this.L, T = this.T, F = this.F, Vw = this.Vw, Vh = this.Vh; if (!S) return false;
+    let best = 1e9; const B = this._B ?? (this._B = new Float64Array(12));
+    const hv = clamp(this.boxTop * 0.4, 0.24, 0.31), child = S.hy - S.y < 92;
+    const tryIt = (ex, ey, ez, hx, hy, hz, u, v, cost) => {
+      if (cost >= best) return;
+      const dx = hx - ex, dy = hy - ey, dz = hz - ez, dh = Math.sqrt(dx * dx + dz * dz) || 1;
+      const yaw = Math.atan2(dx, dz) - Math.atan((u - 0.5) * Vw / F), pit = Math.atan2(dy, dh) - Math.atan((0.5 - v) * Vh / F * 0.985), fz = Math.cos(yaw) * Math.cos(pit); if (fz < 0.26) return;
+      const c = cost + this._blocked(kind, ex, ey, ez, S, L); if (c >= best) return;
+      best = c; B[0] = ex; B[1] = ey; B[2] = ez; B[3] = Math.sin(yaw) * Math.cos(pit); B[4] = Math.sin(pit); B[5] = fz; B[6] = kind === 'two' ? 0.035 : 0.05; B[7] = hx; B[8] = hy; B[9] = hz; B[10] = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    };
+    const side = (ex, ez, mx, mz) => ((ex - mx) * this.nx + (ez - mz) * this.nz < 0 ? 60 : 0);
+    if (kind === 'two' || kind === 'wide') {
+      const A = S, O = L ?? S, mx = (A.x + O.x) / 2, mz = (A.z + O.z) / 2, dx = O.x - A.x, dz = O.z - A.z, sep = Math.sqrt(dx * dx + dz * dz); if (kind === 'two' && (!L || sep > 430)) return false;
+      const hy = Math.max(A.hy, O.hy) * 0.5 + (A.hy + O.hy) * 0.25, base = Math.atan2(this.nz, this.nx), tall = kind === 'wide' ? 0.3 : 0.5, D0 = Math.max(112 * F / (tall * Vh), (sep + 62) * F / (0.62 * Vw));
+      for (const a of [0, 14, -14, 28, -28, 42, -42, 58, -58]) for (const k of [1, 0.84, 1.18, 1.4]) for (const up of [16, 44]) {
+        const an = base + a * D2R, D = D0 * k, ex = mx + Math.cos(an) * D, ez = mz + Math.sin(an) * D, rx = Math.abs(-Math.sin(an) * dx + Math.cos(an) * dz) / (sep || 1);
+        if (sep > 40 && rx < 0.55) continue;   // one would stand behind the other
+        tryIt(ex, hy + up, ez, mx, hy, mz, 0.5, hv + 0.02, Math.abs(a) * 0.5 + Math.abs(k - 1) * 40 + (up > 20 ? 12 : 0) + side(ex, ez, mx, mz));
+      }
+    } else if (kind === 'over') {
+      if (!L) return false; const dx = L.x - S.x, dz = L.z - S.z, sep = Math.sqrt(dx * dx + dz * dz), dy = Math.abs(L.hy - S.hy); if (sep < 58 || sep > 205 || dy > 60) return false;
+      const base = Math.atan2(dz, dx);
+      for (const sg of [1, -1]) for (const th of [30, 24, 38, 46]) for (const add of [128, 108, 152]) {
+        const an = base + sg * th * D2R, D = sep * Math.cos(th * D2R) + add, ex = S.x + Math.cos(an) * D, ez = S.z + Math.sin(an) * D;
+        // the listener stands at one edge, the speaker's face on the other side of the middle
+        const right = Math.sin(wrap(Math.atan2(L.x - ex, L.z - ez) - Math.atan2(S.x - ex, S.z - ez))) > 0;
+        tryIt(ex, S.hy + (L.hy - S.hy) * 0.4 + 9, ez, S.x, S.hy, S.z, right ? 0.4 : 0.6, hv + 0.03, Math.abs(th - 30) + Math.abs(add - 128) * 0.4 + side(ex, ez, S.x, S.z));
+      }
+    } else {
+      const f = L ? Math.atan2(L.z - S.z, L.x - S.x) : Math.atan2(S.a3.dz, S.a3.dx), sidev = kind === 'side', A = sidev ? [72, 60, 86, 100, 46] : kind === 'near' ? [44, 58, 30, 72, 88] : [36, 48, 62, 26, 76, 90], big = child ? 0.9 : 1;
+      const D0 = (sidev ? 178 : kind === 'near' ? 146 : 182) * big * (F / 970) * (725 / Vh) ** 0.35;
+      for (const sg of [1, -1]) for (const th of A) for (const k of [1, 0.86, 1.2, 1.45]) for (const up of [3, 22]) {
+        const an = f + sg * th * D2R, D = D0 * k, ex = S.x + Math.cos(an) * D, ez = S.z + Math.sin(an) * D;
+        const lk = Math.atan2(Math.cos(f), Math.sin(f)), cy = Math.atan2(S.x - ex, S.z - ez), toR = Math.sin(wrap(lk - cy)) > 0;   // he looks to the right of the picture: he stands left of the middle
+        tryIt(ex, S.hy + up, ez, S.x, S.hy, S.z, toR ? 0.41 : 0.59, hv + 0.03, A.indexOf(th) * 7 + Math.abs(k - 1) * 30 + (up > 9 ? 8 : 0) + (L ? side(ex, ez, S.x, S.z) : 0));
+      }
+    }
+    if (best > 900) return false; for (let i = 0; i < 11; i++) T[i] = B[i]; return true;
+  }
+  /** what stands in the way of this place: 1e4 = it cannot be, else a small cost */
+  _blocked(kind, ex, ey, ez, S, L) {
+    const sc = this.sc, O = this.box, n = this.boxN, W = sc.W;
+    for (let i = 0; i < n; i += 6) if (ex > O[i] - 12 && ex < O[i + 1] + 12 && ey > O[i + 2] - 8 && ey < O[i + 3] + 8 && ez > O[i + 4] - 12 && ez < O[i + 5] + 12) return 1e4;
+    const gy = groundAt(W, ex, ez, 1e5), gl = groundAt(W, ex, ez, ey); if (Number.isFinite(gl) && ey < gl + 26) return 1e4; void gy;
+    if (this._ray(ex, ey, ez, S.x, S.hy, S.z) || this._ray(ex, ey, ez, S.x, S.hy - 26, S.z)) return 1e4;
+    let c = 0; if (this._ray(ex, ey, ez, S.x, S.hy - 50, S.z)) c += 30;
+    if (L && kind === 'two' && (this._ray(ex, ey, ez, L.x, L.hy, L.z) || this._ray(ex, ey, ez, L.x, L.hy - 26, L.z))) return 1e4;
+    const PL = sc.people.list, h = sc.sim.hero;
+    for (let i = -1; i < PL.length; i++) {   // someone else between the camera and a face, or right before the camera
+      const p = i < 0 ? h : PL[i]; if (i >= 0 && !p.on) continue; if (i < 0 ? S.k === 'hero' : S.p === p) continue; const isL = L && (i < 0 ? L.k === 'hero' : L.p === p); if (Math.abs(p.y - S.y) > 110) continue;
+      const q = this._near2(ex, ez, S.x, S.z, p.x, p.z); if (q < (isL ? 26 : 30)) return 1e4; if (!isL) { const d = Math.hypot(p.x - ex, p.z - ez); if (d < 95) return 1e4; if (q < 60) c += 14; if (L && kind === 'two' && this._near2(ex, ez, L.x, L.z, p.x, p.z) < 28) return 1e4; }
+      else if (kind !== 'over' && kind !== 'two') { const d = Math.hypot(p.x - ex, p.z - ez); if (d < 80) return 1e4; }
+    }
+    const EN = sc.sim.enemies; for (let i = 0; i < EN.length; i++) { const e = EN[i]; if (e.dead || e.state === 'dead' || e === S.e || (L && e === L.e)) continue; if (this._near2(ex, ez, S.x, S.z, e.x, e.z) < 34 || Math.hypot(e.x - ex, e.z - ez) < 110) return 1e4; }
+    return c;
+  }
+  /** distance of (x, z) from the way a -> b on the ground (beyond b: far) */
+  _near2(ax, az, bx, bz, x, z) { const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1, t = ((x - ax) * dx + (z - az) * dz) / l2; if (t < 0 || t > 1.02) return 1e9; const qx = ax + dx * t - x, qz = az + dz * t - z; return Math.sqrt(qx * qx + qz * qz); }
+  _ray(ex, ey, ez, px, py, pz) {
+    const O = this.box, n = this.boxN, dx = px - ex, dy = py - ey, dz = pz - ez;
+    for (let i = 0; i < n; i += 6) {
+      let t0 = 0, t1 = 0.96, a = 0, q = 0;
+      if (dx > 1e-6 || dx < -1e-6) { a = (O[i] - ex) / dx; q = (O[i + 1] - ex) / dx; if (a > q) { const w = a; a = q; q = w; } if (a > t0) t0 = a; if (q < t1) t1 = q; if (t0 > t1) continue; } else if (ex < O[i] || ex > O[i + 1]) continue;
+      if (dy > 1e-6 || dy < -1e-6) { a = (O[i + 2] - ey) / dy; q = (O[i + 3] - ey) / dy; if (a > q) { const w = a; a = q; q = w; } if (a > t0) t0 = a; if (q < t1) t1 = q; if (t0 > t1) continue; } else if (ey < O[i + 2] || ey > O[i + 3]) continue;
+      if (dz > 1e-6 || dz < -1e-6) { a = (O[i + 4] - ez) / dz; q = (O[i + 5] - ez) / dz; if (a > q) { const w = a; a = q; q = w; } if (a > t0) t0 = a; if (q < t1) t1 = q; if (t0 > t1) continue; } else if (ez < O[i + 4] || ez > O[i + 5]) continue;
+      return true;
+    }
+    return false;
+  }
+  /** the world as the camera feels it: every box that is drawn, and a post for every standing thing without one */
+  _world(W) {
+    this.W = W; const V = [], B = W.boxes;
+    for (let i = 0; i < B.length; i++) { const b = B[i], P = b.part; if (b.actor || (P && P.t === 'blocker')) continue; if (!b.solid && !b.walk) continue; const y1 = P && (P.t === 'wall' || P.t === 'stairs' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1; V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1); }
+    for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'prop' && !p.solid && (p.h ?? 0) > 70 && Number.isFinite(p.x) && Number.isFinite(p.z)) { const r = Math.min(18, p.h * 0.1), y = p.y ?? 0; V.push(p.x - r, p.x + r, y, y + p.h, p.z - r, p.z + r); }
+    this.box = new Float32Array(V); this.boxN = V.length;
+  }
+  // ───────── index.js _camera: the play camera works on its own state (give), the director's picture goes over it (take) ─────────
+  give(c) { const N = this.N; if (!N.on) return; c.px = N.px; c.py = N.py; c.pz = N.pz; c.fx = N.fx; c.fy = N.fy; c.fz = N.fz; c.tx = N.tx; c.tz = N.tz; }
+  take(c, q, dt) {
+    if (this.mode === '' || (this.mode === 'talk' && !this.free)) { this.N.on = false; return; }
+    const N = this.N, O = this.O; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; N.tx = c.tx; N.tz = c.tz; N.on = true;
+    if (this.mode === 'back') {
+      this.backT += dt; const u = ease(this.backT / RELEASE), far = Math.abs(O[0] - c.px) + Math.abs(O[2] - c.pz) > 1700;
+      if (this.backT >= RELEASE || far) { this.mode = ''; N.on = false; if (far) { q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; } return; }
+      c.px = O[0] + (c.px - O[0]) * u; c.py = O[1] + (c.py - O[1]) * u; c.pz = O[2] + (c.pz - O[2]) * u; this._dir(c, O[3] + (c.fx - O[3]) * u, O[4] + (c.fy - O[4]) * u, O[5] + (c.fz - O[5]) * u); return;
+    }
+    const E = this.E, D = this.drift, b = this.at;
+    if (b) { const kx = b.x - this.ax, kz = b.z - this.az, k = 1 - Math.exp(-dt * 5); D[0] += (kx - D[0]) * k; D[1] += (kz - D[1]) * k; }   // (someone who walks takes the picture along)
+    const dur = Math.max(4, this.len / 14), u = 1 - Math.exp(-this.shotT / dur * 1.6), p = E[6] * u;
+    c.px = E[0] + (E[7] - E[0]) * p + D[0]; c.py = E[1] + (E[8] - E[1]) * p; c.pz = E[2] + (E[9] - E[2]) * p + D[1]; c.fx = E[3]; c.fy = E[4]; c.fz = E[5]; c.tx = E[7]; c.tz = E[9];
+    O[0] = c.px; O[1] = c.py; O[2] = c.pz; O[3] = c.fx; O[4] = c.fy; O[5] = c.fz;
+    if (this.cut) { this.cut = false; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
+  }
+  _dir(c, x, y, z) { const l = Math.sqrt(x * x + y * y + z * z) || 1; c.fx = x / l; c.fy = y / l; c.fz = z / l; }
+}

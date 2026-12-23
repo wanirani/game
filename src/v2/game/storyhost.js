@@ -12,6 +12,7 @@ import { feel } from '../feel/index.js';
 import { groundAt } from '../b/world.js';
 import { createModel } from '../ui/model.js';          // SCREENS: what the chronicle, the bag, the shop, the cards and the HUD's small marks show (pure; UI_API 10)
 import { SAVE_KEYS, SAVE_V, activeSlot, readSlot, writeSlot, clearSlot } from './saveslots.js';   // TITLE: three places, and which one is being played
+import { StageCam } from './stagecam.js';   // STAGE: the director of every dialogue and of the great moments
 import { attachChoiceCards } from '../ui/choice.js';   // SCREENS: the old pad's built-in HUD asks a choice on the same two cards
 
 export const SAVE_KEY = SAVE_KEYS[0];   // place 1
@@ -57,6 +58,7 @@ export class StoryHost {
       coins: () => sc.brk?.coins ?? 0, setCoins: (n) => { n = Math.max(0, n | 0); if (sc.brk) sc.brk.coins = n; if (sc.state) sc.state.coins = n; const h = sc.sim?.hero; if (h) h.coins = n; },
       area: () => sc.area ?? null, reso: () => { const h = sc.sim?.hero; return h ? { v: h.reso ?? 0, max: h.resoMax ?? 0 } : null; }, fillReso: () => { try { sc.sim?.addReso?.(99); } catch { /* rules */ } } });
     this.model.sound = (name) => { try { if (feel.has(name)) feel.play(name, null); } catch { /* no audio */ } };
+    this.dir = new StageCam(this);   // STAGE
     this.api = this._api();
     this.story = (name, data) => {
       // SCREENS: a draught was used by the rules (sim.js _die: the hero stays on his feet - no fall, nothing told to scene.ch); the guide candle goes out when he leaves the place
@@ -74,7 +76,7 @@ export class StoryHost {
   /** SCREENS: a card through the cut-glass HUD (hud.card); with the old pad's HUD the same words as a notice. Either way `seen` gets the line (tools read it). */
   _card(kind, o) {
     const sc = this.sc, T = this.model.T, text = kind === 'chronicle' ? String(T.chronicle?.card ?? '{title}').replace('{title}', o.title ?? '') : kind === 'item' ? String(T.bag?.got ?? this.STORY.TEXT?.system?.got ?? '{name}').replace('{name}', o.name ?? '') + (o.n > 1 ? ' ×' + o.n : '') : String(o.text ?? '');
-    if (!text) return;
+    if (!text) return; this.dir.card(3);   // (STAGE: the HUD's cards stay on a picture of the story)
     if (sc.hudKind === 'ui' && typeof sc.hud.card === 'function') { this.note('notice', text); try { sc.hud.card(kind, o); } catch (e) { console.warn('[v2g] card:', String(e?.message ?? e)); } }
     else sc._toast(text, kind === 'item' ? 'item' : 'info');
   }
@@ -116,7 +118,7 @@ export class StoryHost {
       ch: o.ch && typeof o.ch === 'object' ? (end ? { ...o.ch, end } : o.ch) : end ? { end } : null };   // CHAPTER: the last rest spot, the last bell, the queen's health (chapter.js; an old save has none)   // BREAK: the coin count (an old save without it reads 0) and what was broken in the saved area
   }
   /** new game: forget everything (the scene clears its own memory and the stored save) */
-  reset() { this.pt = 0; try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
+  reset() { this.pt = 0; this.dir.drop(); try { this.st.reset(); } catch (e) { console.error('[v2g] story reset failed', e); } this.model.reset(); this.objective = ''; this.pillOn = false; this.waits.length = 0; this.moves.length = 0; this.walk = null; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false; this.inputLock = false; this.restSpot = null; this.dirty = false; this.ended = null; this.moon = null; this.candleBonus = 0; this.lastSave = null; }
   // ───────── save ─────────
   /** the save object for the state as it is (storyObj = st.save(): the copy from before a running sequence) */
   compose(storyObj) {
@@ -149,6 +151,7 @@ export class StoryHost {
     if (this.pillOn && (this.pillT -= dt) <= 0) this.pillOn = false;
     if (this.dirty && !this.ended && !this.st.busy && !this.sc._go && !this.sc.xing && !this.sc.hud.modal && this.sc.ready) { this.dirty = false; this.sc.rebuildArea(); }   // a flag this area is built from changed: show it once the scene is over (STORY2: never between the story's end step and its card - the next load shows it)
     const M = this.moves, sc = this.sc;
+    this.dir.tick(dt);   // STAGE
     if (this.walk !== null) this._walkTick(this.walk, dt);   // STORY2: the hero's walk to a mark
     for (let i = M.length - 1; i >= 0; i--) {
       const m = M[i], p = m.p, dx = m.x - p.x, dz = m.z - p.z, d = Math.sqrt(dx * dx + dz * dz), st = (m.v ?? 130) * dt;
@@ -262,7 +265,7 @@ export class StoryHost {
         sc._say(d);
       },
       setDialog(d) { sc.ui.dialog = d ?? null; },
-      banner(kind, title, sub) { H.note('banner', title ?? kind, sub); if (sc.hud.banner && sc.hudKind === 'ui') sc.hud.banner(kind, title, sub); else if (title) sc._toast(sub ? title + ' — ' + sub : title, 'info'); },
+      banner(kind, title, sub) { H.dir.card(3.6); H.note('banner', title ?? kind, sub); if (sc.hud.banner && sc.hudKind === 'ui') sc.hud.banner(kind, title, sub); else if (title) sc._toast(sub ? title + ' — ' + sub : title, 'info'); },
       toast(text, o) { sc._toast(text, typeof o === 'string' ? o : o?.kind); },   // (the scene writes every notice into `seen`)
       lock(on) { H.inputLock = !!on; },
       gotoArea(id, spawn) { H.note('goto', id, spawn); if (!sc.travelTo(id, spawn ?? null)) throw new Error('area change refused: ' + id); },
