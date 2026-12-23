@@ -128,7 +128,7 @@ export class People {
     if (H.L !== null) this._hold(cr, a3, H.L, HL[0], HL[1], HL[2], o);
   }
   tick(sc, dt, hero, enemies, flag, hidden, busy) {
-    const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) this._handed(sc, dir); if (this.hand.hero !== null && dir._heroClip) dir._heroClip(this.hand.hero);
+    const dir = sc.host?.dir; if (dir && dir.d !== this.hand.d) this._handed(sc, dir);   // (hand.hero = the hunter's own gesture on this page: stagecam.js _bodies asks for it)
     const L = this.list, tickN = ++this.tickN;
     // is a fight going on near the hero?
     let calm = true;

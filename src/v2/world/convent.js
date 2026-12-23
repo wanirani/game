@@ -38,7 +38,7 @@ export function convent(era = 'now', flags = {}) {
   const foot = (chunk, x0, x1, z, o = {}) => add(chunk, deco('cutfoot', x0, 0, z, { w: x1 - x0, ...o }));
 
   // ═════════ 1 · court 앞뜰 ═════════  x 0..1200, z 0..860. A low wall crosses it at z 430; its gap (410..830) is where tonight's hedge stands
-  add('court', floor(0, 0, 1200, 860, 'sod', { kit: { rag: 34, cell: 48, strips: [{ x0: 470, x1: 770, z0: 0, z1: 640, mat: 'cobworn', edge: 'turf' }, { x0: 700, x1: 1200, z0: 540, z1: 720, mat: 'cobworn', edge: 'turf' }, { x0: 0, x1: 1200, z0: 790, z1: 860, mat: 'slabs', rag: 10 }] } }),
+  add('court', floor(0, 0, 1200, 860, 'sod', { kit: { rag: 34, cell: 48, strips: [{ x0: 470, x1: 770, z0: 0, z1: 640, mat: 'cobworn', rag: [34, 'turf'] }, { x0: 700, x1: 1200, z0: 540, z1: 720, mat: 'cobworn', rag: [34, 'turf'] }, { x0: 0, x1: 1200, z0: 790, z1: 860, mat: 'slabs', rag: 10 }] } }),
     ...[[0, 410], [830, 370]].map(([x, w]) => ({ t: 'wall', x, z: 430, w, d: 34, h: 44, collideH: 1000, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces: 'FLR', coping: true } })),
     { t: 'wall', x: -40, z: -60, w: 40, d: 960, h: 150, collideH: 1000, mat: 'plaster', kit: lime('R') }, { t: 'wall', x: 1200, z: -60, w: 40, d: 490, h: 60, collideH: 1000, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces: 'FL', coping: true } },
     shut(0, -60, 540, 60), shut(700, -60, 500, 60), shut(540, -90, 160, 60),

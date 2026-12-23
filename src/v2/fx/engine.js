@@ -406,7 +406,7 @@ export class Quads {
     return i | (this.gen[i] << 8);
   }
   /** MEND2: a billboard made just now lets go of the floor at height gy: it fades over the last 34 px above it instead of being cut by it */
-  soft(h, gy) { const i = h & 0xff, o = i * QF; this.data[o + 18] = -1; this.data[o + 19] = gy; this._dirty(i); return h; }
+  soft(h, gy) { if (h < 0) return h; const i = h & 0xff, o = i * QF; this.data[o + 18] = -1; this.data[o + 19] = gy; this._dirty(i); return h; }
   _ok(h) { const i = h & 0xff; return h >= 0 && this.gen[i] === (h >> 8) && this.death[i] > this.time ? i : -1; }
   move(h, x, y, z) { const i = this._ok(h); if (i < 0) return; const o = i * QF, m = i * 3, M = this.mp; M[m] = this.data[o]; M[m + 1] = this.data[o + 1]; M[m + 2] = this.data[o + 2]; this.mt[i] = this.time; this.data[o] = x; this.data[o + 1] = y; this.data[o + 2] = z; this._dirty(i); }
   /** how strong it is from now on (col[3]) */

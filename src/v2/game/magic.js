@@ -53,7 +53,7 @@ export function shotAttach(fx, s, el) {
 /** every tick while the shot lives (x, y, z = its position this tick; gy = ground height below it; dt = effect dt) */
 export function shotMove(fx, s, el, gy, dt) {
   if (s._rb >= 0) fx.ribbons.push(s._rb, s.x, s.y, s.z, 0, 0, 0);
-  fx.quads.move(s._bb, s.x, s.y, s.z); fx.quads.move(s._bc, s.x, s.y, s.z); fx.lights.move(s._lt, s.x, s.y, s.z);
+  if (s._bb >= 0 && fx.quads._ok(s._bb) >= 0) fx.quads.soft(s._bb, gy); fx.quads.move(s._bb, s.x, s.y, s.z); fx.quads.move(s._bc, s.x, s.y, s.z); fx.lights.move(s._lt, s.x, s.y, s.z);
   fx.particles.tag = 5; fx.particles.emit(el.drip, s.x, s.y, s.z, 0, 1, 0, 40 * dt, gy); fx.particles.tag = 0;
 }
 /** stop following (the shot is gone) */

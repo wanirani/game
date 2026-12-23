@@ -12,11 +12,12 @@ const P = { x: 0, y: 0, w: 0 };
 /** PIECE 2: rooms with a bright picture behind the words (area -> sections) */
 const BRIGHT = { convent_now: ['chapel', 'boss'], convent_past: ['chapel', 'boss'] };
 const TEXT_K = { normal: 1, large: 1.15, xlarge: 1.3 }, TEXT_MIN = { normal: 9.5, large: 12, xlarge: 13.5 };
+const NO = new Int8Array(40);   // the numbers' order, the newest first: the newest stands beside the bar, the older ones give way upward
 const NB = new Float32Array(40 * 5);   // MEND2: where this picture's numbers stand (x, y, half width, half height, on): two foes in one place said "23" on top of "23"
 /** a number that would lie on another one goes a line higher, and stays there (n.lift) */
 function clear(i, n, x, y, w, h) {
   if (!(n.lift >= 0)) n.lift = 0; y -= n.lift;
-  for (let pass = 0; pass < 3; pass++) for (let j = 0; j < i; j++) { const o = j * 5; if (NB[o + 4] === 0 || Math.abs(NB[o] - x) >= NB[o + 2] + w || Math.abs(NB[o + 1] - y) >= NB[o + 3] + h || n.lift > 160) continue; const d = y - (NB[o + 1] - NB[o + 3] - h) + 1; n.lift += d; y -= d; }
+  for (let pass = 0; pass < 3; pass++) for (let j = 0; j < NUM_SLOTS; j++) { const o = j * 5; if (NB[o + 4] === 0 || Math.abs(NB[o] - x) >= NB[o + 2] + w || Math.abs(NB[o + 1] - y) >= NB[o + 3] + h || n.lift > 160) continue; const d = y - (NB[o + 1] - NB[o + 3] - h) + 1; n.lift += d; y -= d; }
   const o = i * 5; NB[o] = x; NB[o + 1] = y; NB[o + 2] = w; NB[o + 3] = h; NB[o + 4] = 1; return y;
 }
 const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
@@ -567,8 +568,9 @@ export function createCanvasHud(game, opts = {}) {
       }
     }
     const N = s.numbers;
-    if (N) for (let i = 0; i < N.length && i < NUM_SLOTS; i++) {
-      NB[i * 5 + 4] = 0;
+    let nc = 0; if (N) for (let i = 0; i < N.length && i < NUM_SLOTS; i++) { NB[i * 5 + 4] = 0; if (N[i].on === false) continue; let k = nc++; while (k > 0 && N[NO[k - 1]].t > N[i].t) { NO[k] = NO[k - 1]; k--; } NO[k] = i; }
+    for (let oi = 0; oi < nc; oi++) {
+      const i = NO[oi];
       const n = N[i], e = n.e ?? null, dur = n.color === 'word' ? 1.1 : 0.8; if (n.on === false || n.str == null || n.t >= dur) continue;
       const slot = nums[i];
       if (slot.str !== n.str || slot.color !== n.color || slot.big !== !!n.big || slot.ep !== L.epoch) bakeNumber(slot, n);
@@ -576,7 +578,7 @@ export function createCanvasHud(game, opts = {}) {
       if (live) s.project(mid(e._px, e.x, A), mid(e._py, e.y, A) + (e.h ?? 80) + 26, mid(e._pz, e.z, A), P); else s.project(n.x, n.y + (e !== null ? 0 : n.t * 70), n.z, P); if (P.w <= 1) continue;
       const nk = clamp(880 / P.w, 0.6, 1.5);
       if (e !== null) {   // MEND2: beside his bar, on the side away from the hero, rising and going outward: neither the bar nor a face lies under it; the number before it stands a line higher
-        if (n.color !== 'word') { if (live) { n.x = e.x; n.y = e.y + (e.h ?? 80) + 26; n.z = e.z; } const q = 1 - (1 - n.t / dur) * (1 - n.t / dur), nx = P.x + n.side * (26 * nk + slot.w * nk * 0.42 + 16 * nk * q); let ny = P.y - slot.h * nk * 0.42 - 24 * nk * q; if (n.up) ny -= slot.h * nk * 0.5; ny = clear(i, n, nx, ny, slot.w * nk * 0.42, slot.h * nk * 0.36); drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), n.up ? nk * 0.86 : nk, n.t, dur, i); }
+        if (n.color !== 'word') { if (live) { n.x = e.x; n.y = e.y + (e.h ?? 80) + 26; n.z = e.z; } const q = 1 - (1 - n.t / dur) * (1 - n.t / dur), hw = slot.w * nk * 0.46 + 4, nx = clamp(P.x + n.side * (26 * nk + slot.w * nk * 0.42 + 16 * nk * q), hw, vw - hw); let ny = P.y - slot.h * nk * 0.42 - 24 * nk * q; if (n.up) ny -= slot.h * nk * 0.5; ny = clear(i, n, nx, ny, slot.w * nk * 0.42, slot.h * nk * 0.36); drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), n.up ? nk * 0.86 : nk, n.t, dur, i); }
         else { const nx = P.x, ny = P.y - slot.h * nk * 0.75; drawPop(ctx, slot, nx, offBanner(nx, ny, slot.w * nk, slot.h * nk), nk, n.t, dur, 3); }
         continue;
       }

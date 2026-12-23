@@ -134,9 +134,10 @@ function turf(G, d, D, o) {
 
 /**
  * The top of a floor with strips. st = [{ x0, x1, z0, z1 (world), mat, rag, edge }], R = the floor's rectangle, C = light grid, ao = shade function.
- * edge: undefined = by the night ('now' broken, 'past' a kerb round paving) · 'none' = the irregular line only · 'broken' · 'kerb'
+ * edge ('turf' = grass that hangs over a trodden path, see turf()): undefined = by the night ('now' broken, 'past' a kerb round paving) · 'none' = the irregular line only · 'broken' · 'kerb'
  */
 export function groundTop(G, R, y, mat, st, C, ao, W) {
+  st = st.map((q) => Array.isArray(q.rag) ? { ...q, rag: q.rag[0], edge: q.rag[1] } : q);   // rag: [34, 'turf'] = the raggedness and the kind of edge in one (kit.js hands on only mat and rag)
   const now = WEAR.age === 'now', tall = W.boxes.filter((b) => !b.inv && b.y1 > y + 20 && b.y0 < y + 10 && b.x1 > R.x0 && b.x0 < R.x1 && b.z1 > R.z0 && b.z0 < R.z1);
   const skip = (x, z) => { for (const b of tall) if (x > b.x0 - 2 && x < b.x1 + 2 && z > b.z0 - 2 && z < b.z1 + 2) return true; return false; };
   const D = st.map((q) => {
