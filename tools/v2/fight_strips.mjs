@@ -11,17 +11,17 @@ const find = (dir, end) => { const f = fs.readdirSync(dir).find((n) => n.replace
 const F = [
   ['street', 1, 'ev_street_enter', {}], ['square', 1, 'ev_square_enter_now', {}], ['past_street', 1, 'ev_past_street', {}], ['bats', 1, 'ev_bats', {}], ['elite', 1, 'ev_elite', {}], ['coffins', 1, 'ev_oss_coffins', {}], ['arena', 1, 'ev_oss_arena', { call: [5] }],
   ['queen', 1, 'ev_boss_intro', { boss: true, wait: 60 }], ['queen_low', 1, 'ev_boss_back', { boss: true, wait: 90 }],
-  ['hill', 2, 'ev4_hill_enter', { call: [6] }], ['cloister', 2, 'ev4_cloister', {}], ['maids', 2, 'ev4_corridor_east', {}], ['ward', 2, 'ev4_ward_burst', {}], ['chapel_sera', 2, 'ev4_candles_1', { call: [3] }], ['bride', 2, 'ev4_bride_intro', { boss: true, wait: 60 }], ['bride_low', 2, 'ev4_bride_intro', { boss: true, hp: 0.35, wait: 120 }],
+  ['hill', 2, 'ev4_hill_enter', { call: [6] }], ['cloister', 2, 'ev4_cloister', {}], ['maids', 2, 'ev4_corridor_east', { kind: 'mirror_maid' }], ['ward', 2, 'ev4_ward_burst', {}], ['chapel_sera', 2, 'ev4_candles_1', { call: [3], near: true }], ['bride', 2, 'ev4_bride_intro', { boss: true, wait: 60 }], ['bride_low', 2, 'ev4_bride_intro', { boss: true, hp: 0.35, wait: 120 }],
 ];
 const G = await openGame({ root: A.root ? String(A.root) : null, res: 1, device: String(A.device ?? 'fold_open') }), bad = [];
 for (const [name, ch, sv, o] of F) {
   if (only && !only.includes(name)) continue; const dir = String(ch === 1 ? A.ch1 : A.ch2), raw = find(dir, sv); if (!raw) { bad.push(name + ': no save ' + sv); console.log('MISS', name, sv); continue; }
   { const q = raw.save ?? raw; await G.boot(typeof q === 'string' ? q : JSON.stringify(q)); }
   const at = await G.ev(([o]) => {
-    const g = window.__game, sc = __v2.scene, S = sc.sim, h = S.hero, live = () => S.enemies.filter((e) => !e.dead && e.state !== 'dead' && (!o.boss || e.def.boss)); let L = live(); if (!L.length) return null;
+    const g = window.__game, sc = __v2.scene, S = sc.sim, h = S.hero, live = () => S.enemies.filter((e) => !e.dead && e.state !== 'dead' && (!o.boss || e.def.boss) && (!o.kind || e.kind === o.kind)); let L = live(); if (!L.length) return null;
     L.sort((a, b) => (a.hid ? 1 : 0) - (b.hid ? 1 : 0) || Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z));
-    const B = sc.W.boxes, shut = (x, z, y) => B.some((b) => b.y1 - y > 46 && b.z1 > z - 330 && b.z0 < z - 14 && b.x0 < x + 26 && b.x1 > x - 26);   // a wall or a pillar between him and the camera
-    let e0 = null, P = null; for (const e of L.slice(0, 8)) { for (const [dx, dz] of [[-150, -30], [150, -30], [-110, -110], [110, -110], [0, -150], [-170, 40], [170, 40]]) { if (shut(e.x, e.z, e.y ?? 0)) break; const q = __c4.free(e.x + dx, e.z + dz, 0, 60); if (q && !shut(q.x, q.z, 0) && Math.hypot(q.x - e.x, q.z - e.z) > 70) { e0 = e; P = q; break; } } if (P) break; } if (!P) { e0 = L[0]; P = { x: e0.x - 120, z: e0.z - 60 }; }
+    const B = sc.W.boxes, shut = (x, z, y) => B.some((b) => b.y1 - y > 96 && b.z1 > z - 330 && b.z0 < z - 14 && b.x0 < x + 26 && b.x1 > x - 26);   // a wall or a pillar between him and the camera
+    let e0 = null, P = null; for (const e of L.slice(0, o.near ? 3 : 8)) { for (const [dx, dz] of [[-150, -30], [150, -30], [-110, -110], [110, -110], [0, -150], [-170, 40], [170, 40]]) { if (shut(e.x, e.z, e.y ?? 0)) break; const q = __c4.free(e.x + dx, e.z + dz, 0, 60); if (q && !shut(q.x, q.z, 0) && Math.hypot(q.x - e.x, q.z - e.z) > 70) { e0 = e; P = q; break; } } if (P) break; } if (!P) { e0 = L[0]; P = { x: e0.x - 120, z: e0.z - 60 }; }
     const near = L.filter((e) => e === e0 || Math.hypot(e.x - e0.x, e.z - e0.z) < 420), at0 = near.map((e) => [e.x, e.z]); for (const e of L) { e.active = false; } __c4.put(P.x, P.z, 0, 160); if (o.hp) e0.hp = Math.round(e0.def.hp * o.hp); const up = S.constructor.prototype.update;
     // the name of the place stands over the picture for 5 s after the start: nobody moves until it is gone (go), then the hand below walks and strikes
     const F = (window.__fs = { t: 0, call: false, on: false, go() { near.forEach((e, i) => { e.active = true; e.hid = false; e.x = at0[i][0]; e.z = at0[i][1]; }); this.on = true; } });
