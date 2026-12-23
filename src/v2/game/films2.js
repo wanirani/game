@@ -144,7 +144,19 @@ export const FILMS2 = {
 const atCase = (d) => { d.mark(6618, 1172, 6484, 1178); d.put('sera', 6484, 1178, 6618, 1172); };
 const CASE_TWO = [[6551, 112, 900], [6551, 106, 930], [6551, 86, 1200], [6551, 86, 1200]], CASE_HER = [[6572, 98, 1050], [6566, 98, 1058], [6492, 88, 1178], [6492, 88, 1178]], CASE_HIM = [[6530, 100, 1046], [6536, 100, 1054], [6608, 88, 1172], [6608, 88, 1172]];
 
+// two people wherever he stands: `id` is set 104 beside him (side: 1 = at his right hand in the picture), both seen from the south
+const near = (d, h, id, side) => { const x = h.x, z = h.z, y = h.y, px = x + side * 104, m = x + side * 52; d.put(id, px, z + 4, x, z); d.turnHero(side, 0); return {
+  two: [[m - side * 16, y + 108, z - 236], [m - side * 10, y + 106, z - 224], [m, y + 80, z], [m, y + 80, z]],
+  her: [[px - side * 58, y + 100, z - 140], [px - side * 52, y + 100, z - 130], [px - side * 4, y + 89, z], [px - side * 4, y + 89, z]],
+}; };
+
 export const PAGES = {
+  // the chapter's first pictures: from inside the terrace's railing (from outside every one looked through the iron fence)
+  'p2.open.1': (d, h) => { const y = h.y, a = [[4232, y + 100, 1284], [4238, y + 98, 1286], [4250, y + 74, 1424], [4250, y + 74, 1424]], b = [[4250, y + 82, 1300], [4256, y + 80, 1304], [4294, y + 64, 1434], [4294, y + 64, 1434]]; return [a, b, 'keep']; },
+  'p2.open.2': (d, h) => { const y = h.y; d.put('sera', 4100, 1396, h.x, h.z); d.turnHero(-1, 0); return [[[4160, y + 104, 1280], [4154, y + 102, 1282], [4148, y + 84, 1400], [4148, y + 84, 1400]], [[4152, y + 100, 1286], [4146, y + 99, 1290], [4104, y + 90, 1396], [4104, y + 90, 1396]]]; },
+  'p2.chapel_bats': (d) => { const p = d.sc.people.byId('agnes'); return p ? [[[p.x + 74, p.y + 100, p.z - 150], [p.x + 66, p.y + 100, p.z - 138], [p.x + 4, p.y + 90, p.z], [p.x + 4, p.y + 90, p.z]]] : []; },
+  'p2.maid_past_clear': (d, h) => { const n = near(d, h, 'agnes', h.x > 10700 ? -1 : 1); return [n.two, n.her]; },
+  'p2.bride_face': (d) => { const e = d.boss(); return e ? [[[e.x + 44, 106, e.z - 126], [e.x + 36, 105, e.z - 112], [e.x, 98, e.z], [e.x, 99, e.z]]] : []; },
   'p2.case_now.1': (d) => { atCase(d); return [CASE_TWO, CASE_HIM, CASE_HER]; },
   'p2.case_now.2': (d) => { atCase(d); return [CASE_HER, CASE_TWO, CASE_HIM, [[6560, 96, 1066], [6552, 95, 1080], [6492, 90, 1178], [6494, 90, 1178]]]; },
   'p2.anchor_past.1': (d) => { atAnchor(d, 'agnes'); return [[[10706, 118, 984], [10706, 114, 1010], [10706, 92, 1320], [10706, 92, 1320]], [[10738, 98, 1200], [10734, 98, 1206], [10662, 86, 1304], [10660, 86, 1304], { hero: 'talk2' }]]; },
