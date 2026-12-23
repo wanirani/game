@@ -112,7 +112,7 @@ export function buildModel(g) {
       if (times.length) duration = Math.max(duration, times[times.length - 1]);
       channels.push({ node: c.target.node, path, times, values, step: s.interpolation === 'STEP' });
     }
-    return { name: a.name ?? 'anim' + i, duration, channels };
+    return a.extras ? { name: a.name ?? 'anim' + i, duration, channels, extras: a.extras } : { name: a.name ?? 'anim' + i, duration, channels };   // (extras: PIECE 2, a motion that belongs to this body - clips2.js)
   });
   return { nodes, order, skin, prims, images, anims, stats: { tris, verts, joints: skin?.joints.length ?? 0, prims: prims.length, images: images.length, anims: anims.length } };
 }

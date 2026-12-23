@@ -366,10 +366,12 @@ export class StoryHost {
       wakeGroup(g) { return sc.wakeGroup(g); }, groupLeft(g) { return sc.groupLeft(g); },
       unlockExit(id, area) { sc.unlockExit(id, area); },
       lockExit(id, key, area) { sc.lockExit(id, area, key ?? 'story'); },
+      // PIECE 2 (PIECE2 10.2): who answers the call, how far her light reaches - the rules hear it at once; playAs: nobody can be swapped in yet (round 5: `cans.playAs`), the story goes on by itself
+      caller() { sc.grown(); }, callLevel() { sc.grown(); }, playAs(id) { H.note('playAs', String(id ?? '')); return false; },
       hideActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'hide'); }, showActor(id, area) { sc.setActor(id, area ?? sc.area?.id, 'show'); },
       prompt(p) { if (!p) { H.les.on = false; sc.hud.lessonDone?.(H.les.id); } if (!p || !p.action) { H.pillOn = false; return; } H.pill.action = p.action; H.pill.label = p.label ?? ''; H.pillOn = true; H.pillT = 20; H.note('prompt', p.label, p.action); },
       objective(text, id) { H.objective = text || ''; if (text) H.note('objective', text); },
-      onFlag(name) { H.model.touch(); if (H.world.has(name)) H._worldChanged(name); },   // (SCREENS: a flag may list a blank or write the half of one)
+      onFlag(name) { H.model.touch(); if (H.world.has(name)) H._worldChanged(name); sc.grown(); },   // (SCREENS: a flag may list a blank or write the half of one)
       // SCREENS: the bag. A thing given -> the card 「얻었다 — <name>」 with its picture (true = shown here: the runner adds no notice of its own); a thing taken ->
       // 「<gone> — <name>」 where ITEMS[id].gone says the player should notice (the bread eaten, the shard tied into the knot)
       onItem(id, count, change) {

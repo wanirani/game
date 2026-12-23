@@ -87,6 +87,7 @@ async function main() {
   const LOOP = /walk|run|idle|stagger|strut|fly|flap|hover|float/i;
   const addAll = (rig, anims) => { for (const a of anims) { const k = String(a.name).replace(/[^A-Za-z0-9_]/g, '_'); if (!asset.clips[k]) { const loop = LOOP.test(k); asset.clips[k] = clipFromAnim(rig, a, { name: k, loop, inPlace: loop, rootRel: !loop }); } } };
   addAll(new Rig(asset.model), asset.model.anims);
+  { const id = (q.get('glb') ?? '').split('/').pop().replace('.glb', ''), rg = new Rig(asset.model), L = {}; if (q.get('lib') !== '0') { const { loadAnimLib } = await import('../../src/v2/play/animlib.js'); Object.assign(L, (await loadAnimLib('../../assets/v2/char3d/clips/index.json')).clips); } const { bodyClips } = await import('../../src/v2/char3d/clips2.js'); Object.assign(asset.clips, L, bodyClips(id, rg, asset.model, L)); }
   if (q.get('clips')) {   // 다른 캐릭터의 클립을 빌려 온다 (뼈 이름으로 다시 맞춘다). 쉼표로 여러 파일
     for (const u of q.get('clips').split(',')) {
       const other = await loadGLB(u), orig = new Rig(other), named = buildClips(orig, other.anims);

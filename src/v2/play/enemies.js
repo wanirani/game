@@ -8,10 +8,10 @@
 import { UNIT, TUNE } from './tune.js';
 import { modelOf } from '../char3d/standins.js';   // PIECE 2: a new body, or who stands in for it until it has landed (the one place where stand-ins are named)
 import { putOut, snuffable } from './lightables.js';
+import { attackRow as A, kneels } from './bosskit.js';   // PIECE 2: what two bosses share - the row maker, the kneel and the rise
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
-const A = (o) => Object.freeze({ guard: 'block', parry: true, staggerT: 1.25, track: 6, cd: [0.8, 1.4], weapon: 'sword', str: 'M', knock: 240, ...o });
 
 const SLASH = A({ id: 'slash', clip: 'atk2_fore', cut: [0.28, 0.46], range: 86, windup: 0.46, strike: 0.14, recover: 0.42, dmg: 12, cd: [0.6, 1.1], lunge: 22, box: { f0: -6, f1: 100, side: 38, y0: 0, y1: 112 } });
 const STAB = A({ id: 'stab', clip: 'stab', range: [92, 156], chance: 0.5, windup: 0.52, strike: 0.16, recover: 0.5, dmg: 13, cd: [0.6, 1.1], lunge: 74, box: { f0: 0, f1: 112, side: 26, y0: 10, y1: 100 } });
@@ -220,13 +220,7 @@ export const AI = {
   /** 밴시 여왕: 거리를 두고 떠다니며 고른다 — 가까우면 울음 물결 / 비명, 멀면 울음 탄, 2막에는 유령 부르기 · 배웅가. 무릎 꿇음 · 달아남도 여기서 */
   boss(sim, e, dt, D) {
     const h = sim.hero, dx = h.x - e.x, dz = h.z - e.z, dist = Math.sqrt(dx * dx + dz * dz) || 1;
-    if (e.kneel > 0) {   // 무릎 꿇고 조종을 기다린다. 오래 두면 조금 회복해 다시 일어난다 (막히지 않게)
-      e.kneelT += dt; e.hover = Math.max(4, e.hover - 60 * dt); sim.setAnim(e, 'kneel', dt);
-      if (e.kneelT > D.kneelWait) { e.kneel = 0; e.hp = Math.round(D.hp * D.kneelHeal); e.cd = 1; e.state = 'chase'; sim.emit('kneel', e, 'rise'); }
-      return;
-    }
-    e.hover += (D.hover - e.hover) * Math.min(1, 4 * dt);
-    if (e.hp <= D.kneelAt * D.hp + 0.5) { if (e.state === 'attack') sim._cancelAttack(e, 1); e.kneel = 1; e.kneelT = 0; e.poiseHp = 0; e.staggerK = 0; e.solid = true; e.state = 'kneel'; sim.emit('kneel', e, 'down'); sim.setAnim(e, 'kneel', dt); return; }
+    if (kneels(sim, e, dt, D)) return;   // 무릎 꿇음 · 일어섬: bosskit.js (두 보스가 같이 쓴다)
     if (e.bphase === 1 && e.hp <= D.hp * D.phaseAt && e.state !== 'attack') { e.bphase = 2; e.fled = true; e.fleeT = 0; e.solid = false; e.poiseHp = 0; e.staggerK = 0; e.cd = 1.2; e.sumCd = 0.5; e.songCd = 5; sim.emit('bossFlee', e); }
     if (e.fled) {   // 그 밤으로 달아났다: 장면이 쫓아 건넌 뒤 sim.bossReturn(e) 를 부른다 (e.fleeHold 를 켜 두지 않으면 fleeAuto 초 뒤 스스로 돌아온다)
       e.fleeT += dt; e.alpha = Math.max(e.fleeHold ? 0 : 0.12, e.alpha - 2.5 * dt); sim.setAnim(e, 'idle', dt);   // (CHAPTER: 장면이 붙든 동안에는 끝까지 사라진다 — 이 밤에 없다)

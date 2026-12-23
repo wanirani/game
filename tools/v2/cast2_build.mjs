@@ -16,10 +16,10 @@ export const SPEC = {
   nun: { from: 'nun', clips: [{ as: 'sit_idle', cut: [1, 6.2], loop: 0.6, fps: 10 }] },
   ghost_nun: { from: 'nun', tex: 'ghost_nun.webp', sew: 'ghost_nun', clips: [] },
   agnes: { from: 'agnes', clips: [{ as: 'pack', cut: [0.4, 8.9], fps: 14, loop: 0.5 }] },
-  mirror_maid: { from: 'mirror_maid', sew: 'mirror_maid', clips: [{ as: 'maid_push', cut: [0, 1.33], fps: 30 }] },
-  elsebeth: { from: 'elsebeth_lash', clips: [{ f: 'elsebeth_waltz', as: 'bride_waltz', cut: [0.1, 1.75], fps: 30, strike: [0.36, 1.2] }, { f: 'elsebeth_cup', as: 'bride_cup', cut: [0.1, 2.1], fps: 30, strike: [0.86, 1.1] }] },
+  mirror_maid: { from: 'mirror_maid', tex: 'mirror_maid.webp', clips: [] },
+  elsebeth: { from: 'elsebeth_lash', clips: [] },   // (her dance, her lash, her cup: clips2.js. The three bought motions turn half way and back and swing her legs)
   nun_young: { from: 'nun_young', clips: [{ as: 'sit_drink', cut: [0.5, 9.5], fps: 12, loop: 0.6 }] },
-  elsebeth_old: { from: 'elsebeth_old', clips: [{ f: 'elsebeth_waltz', as: 'bride_waltz', cut: [0.1, 1.75], fps: 30, strike: [0.36, 1.2] }, { f: 'elsebeth_cup', as: 'bride_cup', cut: [0.1, 2.1], fps: 30, strike: [0.86, 1.1] }] },
+  elsebeth_old: { from: 'elsebeth_old', clips: [] },
   camilla: { from: 'camilla', clips: [] },
 };
 const load = (f) => { const G = readGLB(path.join(BODY, f + '.glb')), M = buildModel(G); return { G, M, rig: new Rig(M) }; };
@@ -41,14 +41,12 @@ export function build(id) {
   for (const c of S.clips) {
     const X = c.f ? load(c.f) : B, clip = clipFromAnim(X.rig, X.M.anims[0], { loop: false, rootRel: true }), [t0, t1] = c.cut, d = t1 - t0, n = Math.round(d * c.fps) + 1, times = new Float32Array(n), rot = new Map(), hip = new Float32Array(n * 3), jh = rig.key.get('hips'), keys = [...rig.key.keys()].filter((k) => !/head(end|front)|^head_|^cloth/i.test(k));
     for (const k of keys) rot.set(k, new Int16Array(n * 4));
-    let hx = 0, hz = 0;
     for (let i = 0; i < n; i++) {
       const t = (i / (n - 1)) * d; times[i] = t; sampleClip(clip, t0 + t, PA); const w = c.loop ? Math.max(0, (t - (d - c.loop)) / c.loop) : 0;
       if (w > 0) { sampleClip(clip, Math.max(0, t0 + t - d), PB); applyPose(rig, PA, PB, w * w * (3 - 2 * w)); } else applyPose(rig, PA);
       for (const k of keys) { const j = rig.key.get(k), o = rot.get(k); for (let q = 0; q < 4; q++) o[i * 4 + q] = Math.round(rig.R[j * 4 + q] * 32767); }
       hip.set(rig.T.subarray(jh * 3, jh * 3 + 3), i * 3);
     }
-    void hx; void hz;
     const aT = acc({ bufferView: view(times), componentType: 5126, count: n, type: 'SCALAR', min: [0], max: [times[n - 1]] }), samplers = [], channels = [];
     for (const k of keys) { const o = rot.get(k); let still = true; for (let i = 4; i < o.length && still; i++) if (Math.abs(o[i] - o[i % 4]) > 40) still = false; const j = rig.key.get(k); if (still && Math.abs(o[0] - rig.restR[j * 4] * 32767) < 40 && Math.abs(o[1] - rig.restR[j * 4 + 1] * 32767) < 40 && Math.abs(o[2] - rig.restR[j * 4 + 2] * 32767) < 40) continue;
       samplers.push({ input: aT, output: acc({ bufferView: view(o), componentType: 5122, normalized: true, count: n, type: 'VEC4' }), interpolation: 'LINEAR' }); channels.push({ sampler: samplers.length - 1, target: { node: j, path: 'rotation' } }); }

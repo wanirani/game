@@ -43,6 +43,7 @@ import { StoryHost, readSave, clearSave } from './storyhost.js';   // STORY HOOK
 import { elementOf, shotAttach, shotMove, shotDetach, shotImpact, shotElement, Magic } from './magic.js';
 import { Parts, planParts } from './parts.js';   // PIECE 2: gates, shutters, hedges that move when their flag turns (docs/v2/ENGINE_API.md 15)
 import { PARTS_LIVE } from '../world/live.js';
+import { LightsLayer } from './lights.js';   // PIECE 2: flames, lit mirrors, the amber rim, the wind; what a night remembers of them (docs/v2/ENGINE_API.md 15)
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
 import { Crossing } from './crossing.js';   // CROSSING: the bell crossing as a staged moment — ring, passage, reveal (docs/v2/ENGINE_API.md 12.3)
 import { Ambience } from './ambience.js';   // AMBIENCE: the bed of each night, sounds of places, steps of the others, how far forward the music stands (docs/v2/SOUND_FEEL.md 20)
@@ -87,7 +88,7 @@ export default class V2Game extends Scene {
     try { globalThis.localStorage?.setItem('bn.v2.under', '1'); } catch { /* private mode */ }   // next launch boots with an alpha canvas
     this.story = typeof params?.story === 'function' ? params.story : null; this.ui = { dialog: null }; this.locked = false;
     this.area = null; this.W = null; this.sim = null; this.fx = null; this.cr = null; this.cast = null; this.hud = createBuiltinHud();
-    this.parts = new Parts(this); this.brk = new Breakables(this); this._graceT = 0;   // BREAK: breakables + the coin count; _graceT = untouchable seconds after a save is restored
+    this.parts = new Parts(this); this.lights = new LightsLayer(this); this.brk = new Breakables(this); this._graceT = 0;   // BREAK: breakables + the coin count; _graceT = untouchable seconds after a save is restored
     this.people = new People(); this.anchors = new Anchors(); this.flags = new Set(); this.hidden = new Map(); this.lockOv = new Map(); this.storyFlag = null; this.worldFlags = {};
     this._use = false; this._ringTap = false; this._heroHid = false; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false }; this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
     this.heroA = null; this.actors = []; this.pool = new Map(); this._ERef = null;
@@ -415,7 +416,7 @@ export default class V2Game extends Scene {
     const glr = this.glr, gl = glr.gl;
     if (this.fx) this.fx.clear();
     for (const m of this.envMeshes ?? []) { if (m.mesh.buf) { gl.deleteBuffer(m.mesh.buf); glr.stats.bufBytes -= m.mesh.data.byteLength; } const i = glr.meshList.indexOf(m.mesh); if (i >= 0) glr.meshList.splice(i, 1); }
-    this.envMeshes = null; this.sim = null; this._ERef = null; this.shotN = 0; this.brk.release(); this.parts.release();
+    this.envMeshes = null; this.sim = null; this._ERef = null; this.shotN = 0; this.brk.release(); this.parts.release(); this.lights.release();
     for (const a of this.actors) this._free(a);
     this.actors.length = 0;
     this.people.release(this); this.anchors.list.length = 0; this.state.prompts = this.people.none;
@@ -536,7 +537,9 @@ export default class V2Game extends Scene {
     this.area = area; this.W = W; this.env.fog = W.fog;
     { const d = W.light.moonDir, l = hyp(d[0], d[1], d[2]) || 1; this.env.sunDir[0] = d[0] / l; this.env.sunDir[1] = d[1] / l; this.env.sunDir[2] = d[2] / l; }
     this.env.key = W.light.key ?? null; this.env.rimK = W.light.rimK ?? 1;   // WORLD-LOOK (light values only): the area's moon key and rim strength on characters (stage.light.key [r, g, b, darkSideRim] / .rimK; charr.js)
-    this.sim = new Sim(W, this.brk.hook(this._hooks()));
+    this.lights.seed(area);   // PIECE 2: what this night remembers of candles, mirrors, hedges and the stopped - written into the area's rows, which the Sim reads once
+    this.sim = new Sim(W, this.brk.hook(this._hooks())); this.grown();
+    this.lights.enter();
     this._enterAt(spawn, keep);
     await this.cx.breath(8); if (!this.glr) return;
     W.shafts = area.stage.shafts ?? null; this.wins = buildWindows(W, area.stage.parts, groundAt, this.spr);   // LIGHT
@@ -574,6 +577,7 @@ export default class V2Game extends Scene {
     this.ready = true; this.state.loading = false; this.sampleN = 0;
     const quiet = this._quiet; this._quiet = false;
     if (!quiet) this.emit('area.enter', { area: area.id, era: area.era });   // (the same area rebuilt in another state is not a new arrival)
+    if (!quiet) this.lights.again();   // PIECE 2: a group that is all lit / all freed while its flag does not stand is told again (a save, a fall or a journey cut its sequence off)
     if (this._reraise) { this._reraise = false; this._raiseCleared(); }   // STORY HOOK: first load of a saved game
     this.cx.prepare();   // CROSSING: its two shader programs are compiled behind the first loading screen
   }
@@ -618,6 +622,8 @@ export default class V2Game extends Scene {
     for (const [g, alive] of G) if (!alive) this.emit('group.clear', { group: g, again: true });
     for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def?.boss && (e.dead || e.state === 'dead')) this.emit('boss.phase', { boss: e.kind, phase: 'sent', again: true }); }
   }
+  /** PIECE 2: what the hunter has grown to and who answers his call -> the rules: after every new Sim and whenever a flag, the caller or the level changes. A game of chapter 1 has neither */
+  grown() { const H = this.host, S = this.sim; if (!S || !H || !(H.piece >= 2)) return; const c = H.called(); S.setGrowth(H.growth()); S.setCaller(c.caller, c.level); }
   _nightKey(e) { return e.kind + '@' + Math.round(e.homeX ?? e.x) + ',' + Math.round(e.homeZ ?? e.z); }
   /** remember what happened in the area the hero is leaving */
   _keepNight() {
@@ -625,6 +631,7 @@ export default class V2Game extends Scene {
     for (const e of this.sim.enemies) if (e.dead || e.state === 'dead') n.dead.add(this._nightKey(e));
     if (this.sim.done) n.done = true;
     for (const t of this.fired) n.fired.add(t);
+    this.lights.keep(n);   // PIECE 2
     this.nights.set(id, n);
   }
   _applyNight() {
@@ -634,11 +641,11 @@ export default class V2Game extends Scene {
     for (const t of n.fired) this.fired.add(t);
   }
   /** the nights' memory as plain data (the save) and back */
-  nightsOut() { if (this.sim && this.area && !this.area.test && this.ready) this._keepNight(); const o = {}; for (const [id, n] of this.nights) o[id] = { dead: [...n.dead], done: n.done }; return o; }   // (fired triggers are not saved: after a load they fire again, so a cut-off scene can replay)
+  nightsOut() { if (this.sim && this.area && !this.area.test && this.ready) this._keepNight(); const o = {}; for (const [id, n] of this.nights) o[id] = { dead: [...n.dead], done: n.done, ...(n.lit?.size ? { lit: [...n.lit] } : null), ...(n.freed?.size ? { freed: [...n.freed] } : null) }; return o; }   // (fired triggers are not saved: after a load they fire again, so a cut-off scene can replay)
   nightsIn(o) {
     this.nights.clear(); if (!o || typeof o !== 'object' || Array.isArray(o)) return;
     const strs = (v) => new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []);
-    for (const id of Object.keys(o)) { const n = o[id]; if (n && typeof n === 'object') this.nights.set(id, { dead: strs(n.dead), done: !!n.done, fired: new Set() }); }
+    for (const id of Object.keys(o)) { const n = o[id]; if (n && typeof n === 'object') this.nights.set(id, { dead: strs(n.dead), done: !!n.done, fired: new Set(), ...(Array.isArray(n.lit) ? { lit: strs(n.lit) } : null), ...(Array.isArray(n.freed) ? { freed: strs(n.freed) } : null) }); }
   }
   /** candles of the story (3 at the start, one more per `candle +1` step) -> the HUD's candle count and the hero's greatest health */
   applyCandles() {
@@ -947,6 +954,7 @@ export default class V2Game extends Scene {
         else if (!sc.story && (name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown')) sc._bossNote(name, a, b);
         if (name === 'kneel' || name === 'silence') sc.mg.event(name, a, b);   // MAGIC: her song is broken - the rings she has in the air shatter
         if (name === 'summon') sc.mg.summon(a, b);   // FX3: a ghost the queen calls is seen rising out of its circle on the floor (magic.js summon)
+        if (sc.lights.n > 0) sc.lights.on(name, a, b);   // PIECE 2: a flame catches, a flame dies, the wind
         if (sc.story) { sc.emit('play.' + name, playData(name, a, b, c, d));   // (PIECE 2: the events of PLAY_API 16 carry one plain object)
          
           const ph = name === 'kneel' || name === 'bossFlee' || name === 'bossReturn' || name === 'bossDown' ? sc.ch.phase(name, a, b) : null;   // STORY HOOK (DATA_FORMAT 6). CHAPTER: the flight and the return are staged in chapter.js, which raises flee / driven itself when the tear is over
@@ -1181,6 +1189,7 @@ export default class V2Game extends Scene {
     if (this.people.talking) { if (modal === 'dialog' || this.ui.dialog) this._talkT = 0; else if ((this._talkT += dt) > 0.5) this.people.talking = null; }
     // fires, embers, smoke, mist of the area (effects engine), culled off screen
     if (fx) this.anchors.tick(this, fx, fdt, this.vp, cam.tx, cam.tz);
+    this.lights.tick(fx ? fdt : dt, this.vp, cam.tx, cam.tz);   // PIECE 2
   }
   /**
    * Hero turning (ENGINE_API 2): the drive function decides where to look; the scene only shapes the way there.
@@ -1221,7 +1230,7 @@ export default class V2Game extends Scene {
       sk.disabled = !this._caps.skill; bl.disabled = !this._caps.bell;
       sk.mode = hh.skillMode === 'call' ? 'call' : 'hook'; sk.cd = hh.callCdMax > 0 ? clamp(hh.callCd / hh.callCdMax, 0, 1) : 0;
       bl.charge = hh.bellCharge > 0 ? hh.bellCharge : 0; bl.mode = hh.bellCharge > 0 || hh.knellId != null ? 'long' : 'short'; bl.cd = hh.bellCdMax > 0 ? clamp(hh.bellCd / hh.bellCdMax, 0, 1) : 0;
-      if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(hh.resoMax ?? 3, 3, 5); }
+      if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(Math.floor((hh.resoMax ?? 3) + 1e-6), 3, 5); }
       if (pd.attack && hh.charge !== undefined) pd.attack.charge = hh.charge > 0 ? hh.charge : 0;                       // PLAY-2: the held attack charges the whip
       if (pd.roll && hh.rollCd !== undefined && TUNE.rollCd > 0) pd.roll.cd = hh.rollCd > 0 ? clamp(hh.rollCd / TUNE.rollCd, 0, 1) : 0; }
   }
@@ -1331,7 +1340,7 @@ export default class V2Game extends Scene {
     this._sky(b); const nSky = b.n;
     if (this.shd) { const now = performance.now(); this.shd.frame(this, a, Math.min(0.1, (now - (this._shT ?? now)) / 1000)); this._shT = now; }   // LIGHT: the bodies' shadows are drawn into their atlas before the picture is begun
     this._decals(b, a); const nDecal = b.n - nSky;
-    this._glows(b); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal;
+    this._glows(b); this.lights.glows(b, this.cam.tx, this.cam.tz); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal;
     const cxT = this.cx.on ? this.cx.target(w, hgt) : null;   // CROSSING: while the ring runs over the old night / the new night opens, the frame goes into a copy (colour + depth) first
     const rgOn = !cxT && fx !== null && fx.rings.active, rgT = rgOn ? fx.rings.target(w, hgt, this.perf.ringaa) : null;   // MAGIC: while a ring of light runs over the world (echo, knell, lantern, the queen's voice) the frame goes into the effect engine's copy (src/v2/fx/worldrings.js; FX3: multisampled where the screen is - switch v2ringaa)
     if (fx) fx.post.begin(w, hgt, cxT ?? rgT); else if (cxT) gl.bindFramebuffer(gl.FRAMEBUFFER, cxT);
@@ -1505,6 +1514,7 @@ export default class V2Game extends Scene {
     for (let i = 0; i < PP.length; i++) { const p = PP[i]; if (p.on && p.vis) { SQ[0] = p.x; SQ[1] = p.z; SQ[2] = p.y; SQ[3] = 26 - 6 * (p.a3.shK ?? 0); SQ[4] = 0.9 - 0.35 * (p.a3.shK ?? 0); SQ[5] = p.y; this._shadow(b); } }
     const SS = sim.shots;
     for (let i = 0; i < SS.length; i++) { const s = SS[i]; if (!s.dead) { SQ[0] = s._px === undefined ? s.x : s._px + (s.x - s._px) * a; SQ[1] = s._pz === undefined ? s.z : s._pz + (s.z - s._pz) * a; SQ[2] = s.y; SQ[3] = 15; SQ[4] = 0.7; SQ[5] = NaN; this._shadow(b); } }
+    this.lights.decals(b, tx, tz);   // PIECE 2: light of the candles and the glass on the floor
     this.brk.shadows(b, a);   // BREAK: contact shadows of the whole things and of what lies waiting to be picked up
   }
   /** lamp halos (camera facing, additive); without effects (WebGL1) the shots are drawn here too */

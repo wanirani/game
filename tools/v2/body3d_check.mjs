@@ -11,11 +11,11 @@ const root = path.resolve(opt('root', here)), only = opt('only', ''), ids = opt(
 { let s = 7; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 export async function loadTree(root) {
   const imp = (p) => import(pathToFileURL(path.join(root, p)).href);
-  const P = await imp('src/v2/play/index.js'), glb = await imp('src/v2/char3d/glb.js'), skel = await imp('src/v2/char3d/skel.js'), clips = await imp('src/v2/char3d/clips.js'), cast = await imp('src/v2/game/cast.js'), al = await imp('src/v2/play/animlib.js');
+  const P = await imp('src/v2/play/index.js'), glb = await imp('src/v2/char3d/glb.js'), skel = await imp('src/v2/char3d/skel.js'), clips = await imp('src/v2/char3d/clips.js'), cast = await imp('src/v2/game/cast.js'), al = await imp('src/v2/play/animlib.js'), c2 = await imp('src/v2/char3d/clips2.js').catch(() => null);
   const DIR = path.join(root, 'assets/v2/char3d'), rd = (f) => { const b = fs.readFileSync(f); return glb.parseGLB(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
   const index = JSON.parse(fs.readFileSync(path.join(DIR, 'clips/index.json'), 'utf8')), lib = {}; for (const g of index.groups) Object.assign(lib, al.clipsFromGroup(glb.buildModel(rd(path.join(DIR, 'clips', g.file))), index));
   P.usePlayClips(lib); const cache = new Map();
-  const asset = (id, hero = false) => { const k = id + hero; if (cache.has(k)) return cache.get(k); const model = glb.buildModel(rd(path.join(DIR, id + '.glb'))); glb.addCloth?.(model, id); const rig = new skel.Rig(model), hand = clips.buildClips(rig, model.anims), c = {}; Object.assign(c, hero ? hand : {}, lib);
+  const asset = (id, hero = false) => { const k = id + hero; if (cache.has(k)) return cache.get(k); const model = glb.buildModel(rd(path.join(DIR, id + '.glb'))); glb.addCloth?.(model, id); const rig = new skel.Rig(model), hand = clips.buildClips(rig, model.anims), c = {}; Object.assign(c, hero ? hand : {}, lib); if (!hero && c2) Object.assign(c, c2.bodyClips(id, rig, model, c));
     const A = { attack: 'atk2_fore', cast: 'cast_quick', hurt: 'hit_light', death: 'death_back', dash: 'roll', fall: 'air' }; for (const a in A) if (!c[a] && c[A[a]]) c[a] = c[A[a]];
     const as = { id, model, clips: c, gpu: { tris: 0 }, height: rig.maxY - rig.minY, joints: 24, tris: 0 }; cache.set(k, as); return as; };
   const mo = await imp('src/v2/play/motion.js');

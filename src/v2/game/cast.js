@@ -11,6 +11,7 @@ import { UNIT } from '../char3d/hero3d.js';
 import { ASSET_ROOT } from '../../core/assets.js';
 import { loadAnimLib } from './animlib.js';
 import { drawOpts } from './charr.js';
+import { bodyClips } from '../char3d/clips2.js';
 
 export const CHAR_DIR = ASSET_ROOT + 'v2/char3d/';
 export const LIB_GROUPS = ['locomotion', 'combat', 'reactions', 'magic', 'enemy', 'story'];   // story = the townspeople's poses (talk, kneel, sit ...)
@@ -112,6 +113,7 @@ export class Cast {
       const hand = buildClips(rig, model.anims), clips = {};
       if (m.hero) { for (const k of Object.keys(hand)) clips['hand_' + k] = hand[k]; if (opts.libWins) Object.assign(clips, hand, lib?.clips); else Object.assign(clips, lib?.clips, hand); }
       else if (lib) Object.assign(clips, lib.clips); else Object.assign(clips, hand);
+      if (!m.hero) Object.assign(clips, bodyClips(m.model, rig, model, clips));   // PIECE 2: the motions that belong to this body alone
       for (const a of Object.keys(ALIAS)) if (!clips[a] && clips[ALIAS[a]]) clips[a] = clips[ALIAS[a]];
       const gpu = this.cr.add(model, { maxTex: texCap });
       this.assets.set(m.model, { id: m.model, model, clips, gpu, height: rig.maxY - rig.minY, joints: model.stats?.joints ?? 0, tris: gpu.tris });

@@ -3,7 +3,6 @@
 // its gate. x 0..1200, z 0..2300: `lane` 묘지 뒷길 (z < 860), `gorge` 골짜기 다리 (860..1430), `wall` 장미 담장 (1430..).
 // The far side is reached only by its own bell (spawn `far`, in area.entry); the whip ring on the near edge is the way back.
 import { D, rnd, inChunk, rect } from './gen.js';
-import { beyondHill } from './beyond.js';
 import { modelOf } from '../char3d/standins.js';
 
 export const HILL = { bridge: [695, 865], near: 1060, far: 1330, gate: 620, gateZ: 2060, bank: 56 };   // the numbers other files may need
@@ -15,11 +14,11 @@ export function rosehill(era = 'now', flags = {}) {
   const WARM = [1, 0.74, 0.4], COLD = [0.7, 0.85, 1];
   const soil = (x, z, w, d, o = {}) => ({ t: 'floor', x, z, w, d, mat: 'dirt', ...o, kit: { mat: 'sod', rag: 40, cell: 44, ends: false, ...o.kit } });
   const ROAD_S = [[420, -330], [420, -60], [420, 200], [436, 350], [560, 470], [716, 560], [778, 700], [780, 900], [780, ZN + 6]], ROAD_N = [[780, ZF - 6], [778, 1420], [742, 1590], [660, 1760], [GX + 4, 1930], [GX, GZ + 90], [GX, GZ + 380]], RW = 164;
-  const r = rnd(4177), lampW = (x, y, z, o = {}) => ({ t: 'light', x, y, z, r: 270, c: WARM, i: 1.15, ...o });
+  const r = rnd(4177), lampW = (x, y, z, o = {}) => ({ t: 'light', x, y, z, r: 270, c: WARM, i: 0.82, ...o });
   const shut = (x, z, w, d, o = {}) => ({ t: 'blocker', x, z, w, d, y: -300, h: 1300, ...o });
   // ── the lane: the road comes in at the south-west, bends under the bank and runs north to the bridge ──
   add('lane', soil(200, 0, 440, 620, { kit: { skirt: false } }), soil(640, 380, 360, 240), soil(560, 620, 440, ZN - 620, { thick: 560 }), soil(200, 620, 360, ZN - 620, { y: BY, thick: 560 + BY }),
-    { t: 'stairs', x: 330, z: 540, w: 96, d: 80, h: BY, dir: 'z+', steps: 4, mat: 'stone' },
+    { t: 'stairs', x: 330, z: 540, w: 96, d: 80, h: BY, dir: 'z+', steps: 4, mat: 'dirt' }, { t: 'deco', mesh: 'banksteps', x: 378, y: 0, z: 540, w: 96, d: 80, h: BY, steps: 4 },
     soil(0, 0, 200, ZN, { walk: false, thick: 560, kit: { sides: true, skirt: false } }), soil(640, 0, 560, 380, { walk: false, kit: { sides: true, skirt: false } }), soil(1000, 380, 200, ZN - 380, { walk: false, thick: 560, kit: { sides: true } }),
     shut(140, -60, 60, ZN + 60), shut(200, -60, 440, 60), shut(640, -60, 40, 420), shut(640, 340, 420, 40), shut(1000, 380, 60, ZN - 380));
   const low = (x, z, w, d, faces, o = {}) => ({ t: 'wall', x, z, w, d, h: 40, collideH: 900, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces, coping: true }, ...o });
@@ -47,13 +46,15 @@ export function rosehill(era = 'now', flags = {}) {
     { t: 'blocker', x: GX - 76, z: GZ, w: 10, d: 40, y: 0, h: 900 }, { t: 'blocker', x: GX + 66, z: GZ, w: 10, d: 40, y: 0, h: 900 });
   // ── things ──
   add('lane', { t: 'deco', mesh: 'candles', x: 584, z: 672, light: { r: 190, i: 1.15, y: 24 } },
-    { t: 'prop', mesh: 'roadbell', x: 960, z: 962, h: 176, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: { r: 170, i: 0.7, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } },
-    { t: 'prop', mesh: 'whipring', x: 912, z: ZN - 14, h: 150, solid: 12, solidZ: 12, solidH: 170, light: { r: 150, i: 0.6, y: 150, c: [0.62, 0.86, 1] } });
-  if (now) add('lane', { t: 'prop', mesh: 'fingerpost', x: 632, z: 1012, h: 150, solid: 14, solidZ: 12, solidH: 140, old: true });
-  add('wall', { t: 'prop', mesh: 'roadbell', x: 930, z: 1424, h: 176, solid: 16, solidZ: 14, solidH: 150, state: hung ? (now ? 'rusty' : 'hung') : 'empty', old: now, light: hung ? { r: 170, i: 0.7, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } : null });
+    { t: 'prop', mesh: 'roadbell', x: 960, z: 962, h: 176, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: now ? { r: 170, i: 0.7, y: 120, c: [0.6, 0.86, 0.9] } : { r: 170, i: 0.3, y: 60, c: [1, 0.78, 0.5] } },
+    { t: 'prop', mesh: 'whipring', x: 912, z: ZN - 14, h: 150, solid: 12, solidZ: 12, solidH: 170, lit: now && hung, light: now && hung ? { r: 150, i: 0.6, y: 150, c: [0.62, 0.86, 1] } : null });   // it only carries him home: dark as long as nobody can stand on the far bank
+  if (now) add('lane', { t: 'prop', mesh: 'fingerpost', x: 572, z: 1012, h: 150, solid: 14, solidZ: 12, solidH: 140, old: true });
+  add('wall', { t: 'prop', mesh: 'roadbell', x: 930, z: 1424, h: 176, solid: 16, solidZ: 14, solidH: 150, state: hung ? (now ? 'rusty' : 'hung') : 'empty', old: now, light: !hung ? null : now ? { r: 170, i: 0.7, y: 120, c: [0.6, 0.86, 0.9] } : { r: 170, i: 0.3, y: 60, c: [1, 0.78, 0.5] } });
   // the two garden hedges the dead come out of: a strip 80 wide lies behind each, with a gap in the middle
   for (const [hx, sd] of [[272, 3], [968, 8]]) for (const [hz, len] of [[1560, 150], [1840, 170]]) add('wall', { t: 'deco', mesh: 'gardenhedge', x: hx, y: 0, z: hz, len, w: 38, h: 70, seed: sd + hz }, { t: 'blocker', x: hx - 18, z: hz, w: 36, d: len, y: 0, h: 700 });
-  if (now) add('wall', { t: 'deco', mesh: 'thorncrown', x: 350, y: 0, z: GZ, w: 380, h: 214, n: 8, seed: 5 }, { t: 'deco', mesh: 'thorncrown', x: 890, y: 0, z: GZ, w: 380, h: 220, n: 8, seed: 6 }, ...(open ? [] : [{ t: 'deco', mesh: 'thorncrown', x: GX, y: 0, z: GZ - 8, w: 210, h: 300, n: 6, seed: 7 }]));
+  if (now) add('wall', { t: 'deco', mesh: 'thorncrown', x: GX, y: 0, z: GZ, x0: 168, x1: 1074, h: 150, open, seed: 5 },
+    { t: 'deco', mesh: 'limeworn', x: (160 + GX - 116) / 2, y: 22, z: GZ, w: GX - 116 - 160, h: 116, n: 9, r: 30, seed: 3 }, { t: 'deco', mesh: 'limeworn', x: (1080 + GX + 116) / 2, y: 22, z: GZ, w: 1080 - GX - 116, h: 116, n: 9, r: 30, seed: 9 },
+    { t: 'deco', mesh: 'tilebits', x: 330, y: 0, z: GZ - 34, w: 300, d: 44, n: 13 }, { t: 'deco', mesh: 'tilebits', x: 880, y: 0, z: GZ - 34, w: 340, d: 44, n: 13 });
   else add('wall', { t: 'deco', mesh: 'roseclimb', x: 360, y: 0, z: GZ - 2, w: 330, h: 130, dens: 3, roses: 0.3, past: true }, { t: 'deco', mesh: 'roseclimb', x: 880, y: 0, z: GZ - 2, w: 330, h: 130, dens: 3, roses: 0.3, past: true },
     ...[230, 440, 800, 1010].flatMap((x) => [{ t: 'deco', mesh: 'hanglamp', x, y: 132, z: GZ - 16 }, lampW(x, 100, GZ - 40)]), { t: 'deco', mesh: 'hanglamp', x: GX, y: 158, z: GZ - 6 }, lampW(GX, 110, GZ - 40, { r: 320 }));
   // graves that thin out along the road; trees; what the harvest left that night, what a hundred years left tonight
@@ -62,11 +63,11 @@ export function rosehill(era = 'now', flags = {}) {
   // the four old trees: that night they are apple trees with the last fruit on them, tonight dead wood
   for (const [c, x, z, h, f] of [['lane', 90, 640, 330], ['lane', 1120, 360, 320, 1], ['wall', 60, 1700, 340, 1], ['wall', 1160, 1600, 320]]) add(c, now ? { t: 'deco', mesh: 'deadtree', x, z, h, ...(f ? { flip: true } : {}) } : { t: 'deco', mesh: 'appletree', x, y: 0, z, h: h * 0.8 });
   add('lane', { t: 'deco', mesh: 'cross', x: 930, z: 250, h: 150 });
-  if (now) add('lane', { t: 'deco', mesh: 'moonpool', x: 452, y: 0, z: 318, rx: 56, rz: 30, seed: 2 }, { t: 'deco', mesh: 'moonpool', x: 800, y: 0, z: 836, rx: 60, rz: 32, seed: 5 }, { t: 'deco', mesh: 'reeds', x: 500, z: 344, w: 90, n: 16, h: 40, seed: 3 }, { t: 'deco', mesh: 'reeds', x: 876, z: 850, w: 90, n: 16, h: 42, seed: 5 }, { t: 'deco', mesh: 'roseclimb', x: 330, y: BY, z: 1010, w: 90, h: 60, dens: 6, roses: 0.35 }, { t: 'deco', mesh: 'thorncrown', x: 1090, y: 0, z: 700, w: 150, h: 120, n: 3, seed: 3 });
+  if (now) add('lane', { t: 'deco', mesh: 'reeds', x: 500, z: 344, w: 90, n: 16, h: 40, seed: 3 }, { t: 'deco', mesh: 'reeds', x: 876, z: 850, w: 90, n: 16, h: 42, seed: 5 }, { t: 'deco', mesh: 'roseclimb', x: 330, y: BY, z: 1010, w: 90, h: 60, dens: 6, roses: 0.35 }, { t: 'deco', mesh: 'thornhedge', x: 1090, y: 0, z: 700, w: 130, h: 90, d: 60, n: 6, seed: 3 });
   else add('lane', { t: 'deco', mesh: 'hayrick', x: 860, z: 180, h: 130 }, { t: 'deco', mesh: 'hayrick', x: 1060, z: 240, h: 120, flip: true }, { t: 'deco', mesh: 'lanternpost', x: 232, z: 470, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } }, { t: 'deco', mesh: 'lanternpost', x: 976, z: 452, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } });
-  P.push(...beyondHill(now));
+  P.push(...beyond(now));
   const S = [0, -1], N = [0, 1];
-  const G_CORPSES = [[520, 1880], [620, 1850], [720, 1884], [206, 1690], [212, 1780], [204, 1870], [1034, 1720], [1030, 1830]];
+  const G_CORPSES = [[520, 1880], [620, 1850], [720, 1884], [206, 1690], [212, 1780], [204, 1870], [1034, 1720], [1030, 1830], [640, 1880]];   // the last one = a fourth wave from the road (HILL-2: 27 s for the usual player instead of 25)
   // nobody of the dead stands about before he is called: wave 1 = the first of a group is not there yet when the way is quiet; it claws itself out of the ground (over the bridge's edge) when the story wakes it
   const enemies = now ? [
     ...[[420, 480], [540, 520], [262, 176], [590, 170]].map(([x, z], i) => ({ kind: 'ghost_nun', x, z, group: 'hill_ghosts', wake: 'trigger', wave: i < 2 ? 0 : 1 })),
@@ -75,7 +76,7 @@ export function rosehill(era = 'now', flags = {}) {
     ...(hung ? [0, 2, 3, 5, 6].map((i) => ({ kind: 'skeleton_soldier', x: G_CORPSES[i][0], z: G_CORPSES[i][1], group: 'wall_bones', wake: 'trigger', wave: 1, rise: true, state: 'bridge_bell' })) : []),
   ] : [
     ...[[812, 1186, 1], [744, 1240, 1], [806, 1300, 1], [724, 1140, 2], [836, 1216, 2]].map(([x, z, w]) => ({ kind: 'plague_corpse', x, z, group: 'hill_corpses', wake: 'trigger', wave: w, rise: true, face: S, from: 'parapet' })),
-    ...(flags.gate_held ? [] : G_CORPSES.map(([x, z], i) => ({ kind: 'plague_corpse', x, z, group: 'gate_corpses', yard: true, wake: 'trigger', wave: i < 3 ? 1 : i < 6 ? 2 : 3, rise: true, from: i < 3 ? 'road' : i < 6 ? 'hedge_l' : 'hedge_r', face: i < 3 ? N : i < 6 ? [1, 0] : [-1, 0] }))),
+    ...(flags.gate_held ? [] : G_CORPSES.map(([x, z], i) => ({ kind: 'plague_corpse', x, z, group: 'gate_corpses', yard: true, wake: 'trigger', wave: i < 3 ? 1 : i < 6 ? 2 : i < 8 ? 3 : 4, rise: true, from: i < 3 || i > 7 ? 'road' : i < 6 ? 'hedge_l' : 'hedge_r', face: i < 3 || i > 7 ? N : i < 6 ? [1, 0] : [-1, 0] }))),
   ];
   const cam = (o) => ({ yaw: 0, pitch: 18 * D, dist: 780, lookY: 50, leadX: 0, leadZ: 110, minX: 400, maxX: 800, zFollow: 1, tallK: 0.14, ...o });
   return {
@@ -92,7 +93,7 @@ export function rosehill(era = 'now', flags = {}) {
         { id: 'gorge', label: '골짜기 다리', x0: 0, x1: 1200, z0: 860, z1: 1430, cam: cam({ pitch: 22 * D, dist: 860, leadZ: 130, minX: 480, maxX: 800 }) },
         { id: 'wall', label: '장미 담장', x0: 0, x1: 1200, z0: 1430, z1: 2300, cam: cam({ pitch: 19 * D, dist: 860, leadZ: 120, minX: 470, maxX: 770 }) },
       ],
-      parts: P, decals: (now ? [[452, 318, 'puddle', 62, 34], [800, 836, 'puddle', 66, 36], [600, 1900, 'leaves', 90, 50], [760, 640, 'leaves', 90, 60], [420, 760, 'leaves', 80, 50, BY]] : [[446, 270, 'straw', 52, 34], [640, 520, 'straw', 50, 30], [800, 780, 'straw', 52, 36], [744, 1010, 'straw', 48, 28], [712, 1680, 'straw', 48, 30]]).map(([x, z, k, rx, rz, y]) => ({ k, x, z, rx, rz, ...(y ? { y } : {}) })),
+      parts: P, decals: (now ? [[470, 352, 'puddle', 30, 17], [806, 812, 'puddle', 17, 34], [752, 930, 'puddle', 15, 24], [600, 1900, 'leaves', 90, 50], [760, 640, 'leaves', 90, 60], [420, 760, 'leaves', 80, 50, BY]] : [[446, 270, 'straw', 52, 34], [640, 520, 'straw', 50, 30], [800, 780, 'straw', 52, 36], [744, 1010, 'straw', 48, 28], [712, 1680, 'straw', 48, 30]]).map(([x, z, k, rx, rz, y]) => ({ k, x, z, rx, rz, ...(y ? { y } : {}) })),
     },
     spawns: {
       default: { x: 420, z: 130, face: N, section: 'lane' }, from_graveyard: { x: 420, z: 130, face: N, section: 'lane' }, bell: { x: 880, z: 936, face: N, section: 'gorge' },
@@ -104,7 +105,7 @@ export function rosehill(era = 'now', flags = {}) {
       { id: 'to_convent', ...rect(GX - 64, GZ + 30, 128, 60), to: 'convent_' + era, spawn: 'gate', label: '장미 수녀원', locked: open ? null : now ? 'story:rosewall' : 'story:conventgate', lockAt: { x0: GX - 66, x1: GX + 66, z0: GZ - 30, z1: GZ } },
     ],
     actors: now ? [{ id: 'sera', model: 'sera', x: GX - 70, z: 1960, face: S, talk: 'sera.wall', pose: 'lantern', when: 'sera_convent' }]
-      : [{ id: 'sister_watch', model: modelOf('nun'), x: 640, z: 990, face: S, talk: 'sister.watch', pose: 'lantern' }, ...[[372, 'l'], [476, 'r']].map(([x, k]) => ({ id: 'sister_wall_' + k, model: modelOf('nun'), x, z: GZ + 74, face: S, talk: null, pose: 'lantern', apart: true })), { id: 'agnes', model: modelOf('agnes'), x: GX, z: 2010, face: S, talk: 'agnes.gate', pose: 'lantern', when: 'gate_held' }],
+      : [{ id: 'sister_watch', model: modelOf('nun'), x: 640, z: 990, face: S, talk: 'sister.watch', pose: 'lantern' }, ...[[372, 'l'], [476, 'r']].map(([x, k]) => ({ id: 'sister_wall_' + k, model: modelOf('nun'), x, z: GZ + 74, face: S, talk: null, pose: 'lantern', apart: true })), { id: 'agnes', model: modelOf('agnes'), x: GX + 74, z: 1998, face: S, talk: 'agnes.gate', pose: 'lantern', when: 'gate_held' }],
     enemies,
     triggers: now ? [{ id: 'hill_enter', ...rect(200, 230, 440, 50), event: 'hill.enter', once: false }, { id: 'gorge_edge', ...rect(200, 880, 800, 50), event: 'gorge.edge', once: false }, { id: 'ring_near', ...rect(160, ZF, 920, 44), event: 'gorge.ring', once: false }]
       : [{ id: 'bridge_mid', ...rect(BX0, 1090, 170, 40), event: 'bridge.mid', once: false }, { id: 'gate_press', ...rect(160, 1600, 920, 50), event: 'gate.press', once: false }],
@@ -112,10 +113,27 @@ export function rosehill(era = 'now', flags = {}) {
       { id: 'hill_bell', kind: 'bell', x: 930, z: 930, r: 70, label: '종 치기', event: 'bell.ring' },
       { id: 'gorge_ring', kind: 'ring', x: 912, z: ZN - 14, y: 0, h: 150, r: 300, label: '채찍 걸기', event: 'ring.hook', landing: { x: 890, y: 0, z: 1006 } },
       { id: 'hill_rest', kind: 'rest', x: 616, z: 700, r: 60, label: '촛불', event: 'rest' },
-      ...(now ? [{ id: 'bridge_sign', kind: 'sign', x: 650, z: 980, r: 60, label: '끊긴 다리', event: 'sign.bridge' }] : []),
+      ...(now ? [{ id: 'bridge_sign', kind: 'sign', x: 592, z: 978, r: 60, label: '끊긴 다리', event: 'sign.bridge' }] : []),
       ...(!now && !hung ? [{ id: 'bridge_bell', kind: 'bell', x: 900, z: 1396, r: 70, label: '길종 걸기', event: 'hill.hang' }] : now && !hung ? [] : [{ id: 'bridge_bell', kind: 'bell', x: 900, z: 1396, r: 70, label: '종 치기', event: 'bell.ring' }]),
     ],
     anchors, breakables: [],
     changing: [{ id: 'convent_gate', mesh: 'oakgate', x: GX, z: GZ + 14, y: 0, rot: 0, w: 132, h: 150, d: 20, flag: now ? 'sera_convent' : 'gate_held', from: 'shut', to: 'open', move: 'swing', secs: 1.6, sound: 'door', solid: { from: true, to: false }, look: { old: now }, chunk: 'wall' }],
   };
+}
+
+/** the land the back road runs over and what stands on it far away (all in the chunk `far`) */
+const rgb = (r, g, b) => [r / 0.27, g / 0.24, b / 0.2];   // the backdrop's one texture is the soil: a tint that gives this colour
+function beyond(now) {
+  const Y = -4, tree = now ? rgb(0.17, 0.145, 0.15) : rgb(0.19, 0.22, 0.16), fir = now ? [0.12, 0.125, 0.145] : [0.1, 0.17, 0.15], G = now ? [1.32, 1.06, 0.96] : [0.98, 1.06, 0.9];   // G: the meadows' ground, the soil texture taken to the hue of the hill's grass
+  const LEAF = now ? [[0.17, 0.13, 0.11], [0.13, 0.12, 0.1], [0.21, 0.13, 0.1]] : [[0.13, 0.19, 0.09], [0.17, 0.22, 0.1], [0.24, 0.22, 0.09]], row = (x, z, x1, z1, seed, o = {}) => ({ mesh: 'hedgerow', x, y: Y, z, x1, z1, tint: LEAF, seed, k: 1.1, ...o });
+  return [
+    ...[[-1900, -60], [1260, 3100]].map(([a, b], i) => ({ mesh: 'crag', x: a, y: -330, z: 1326, x1: b, h: 327, seg: 110, seed: 14 + i })),
+    ...[[-4000, 0, 1060], [1200, 0, 1060], [-4000, 1330, 970], [1200, 1330, 970]].map(([x, z, d]) => ({ mesh: 'apron', x, y: Y, z, w: 4000, d, cell: 420, mat: 'sod', k: 0.86 })),
+    { mesh: 'apron', x: -4000, y: Y, z: 2296, w: 9200, d: 5000, cell: 900, tile: 640, k: now ? 1.3 : 1.0, tint: G },
+    { mesh: 'ridge', x: -7000, y: Y, z: 7300, x1: 8200, z1: 7300, h: 400, amp: 0.42, seg: 560, depth: 500, tint: now ? rgb(0.34, 0.16, 0.17) : rgb(0.17, 0.17, 0.2), seed: 3 },
+    { mesh: 'firs', x: -900, y: Y, z: 2300, x1: 130, z1: 2640, n: 9, h: 400, tint: fir, seed: 12 }, { mesh: 'firs', x: 1420, y: Y, z: 2560, x1: 2500, z1: 2240, n: 9, h: 400, tint: fir, seed: 17 },
+    ...(now ? [{ mesh: 'treeline', x: -220, y: Y, z: 100, x1: -260, z1: 1000, n: 5, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }, { mesh: 'treeline', x: 1320, y: Y, z: 300, x1: 1380, z1: 1020, n: 4, h: 340, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 9, detail: true }]
+      : [[-170, 250, 250], [-330, 560, 270], [-190, 900, 240], [1330, 640, 260], [1420, 950, 250]].map(([x, z, h]) => ({ mesh: 'appletree', x, y: Y, z, h, k: 0.8, apples: false }))),   // that night an orchard stands on both sides of the lane
+    row(1290, 1900, 2600, 1760, 5), row(-1400, 1780, -90, 1930, 8), row(1320, 1460, 1900, 1640, 3, { n: 6, wob: 150 }), row(-700, 1450, -110, 1620, 6, { n: 6, wob: 150 }),   // hedgerows that part the meadows, and what stands in them
+  ].map((p) => ({ t: 'deco', chunk: 'far', mat: 'soil', ...p }));
 }

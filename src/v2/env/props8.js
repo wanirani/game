@@ -1,0 +1,236 @@
+// env kit - pieces of PIECE 2, second half (2026-12-23, lane CONVENT-A; docs/v2/ENV_KIT.md 27.10): the rose convent from the inside. Same shape as props7.js: PROPS[name](G, x, y, z, o).
+// A piece that changes reads o.phase (0 = the row's `from`, 1 = its `to`, anything between = on the way). o.old = a hundred years on (default: the night of the stage).
+import { hash, sm, vnoise } from './geo.js';
+import { PROPS } from './props.js';
+import { WEAR } from './wear.js';
+import { cane, rose } from './props7.js';
+
+const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
+const shadow = (G, x, y, z, rx, rz = rx * 0.6, a = 0.5) => fx(G).shadows.push({ x, y, z, rx, rz, a });
+const UP = [0, 1, 0], FWD = [0, 0, -1], WEST = [-1, 0, 0], EAST = [1, 0, 0], SX = [1, 0, 0], SY = [0, 1, 0], SZ = [0, 0, 1];
+const IRON = [0.42, 0.43, 0.5], RUST = [0.62, 0.36, 0.26], OAK = [0.86, 0.72, 0.6], GREY = [0.5, 0.5, 0.56], LINEN = [0.86, 0.8, 0.68], ASH = [0.42, 0.45, 0.52];
+const lerp = (a, b, t) => a + (b - a) * t, night = (o) => o.old ?? WEAR.age === 'now';
+/** a horizontal turn: (u along, y, v across) round (cx, cz) */
+const turn = (cx, cz, a) => { const c = Math.cos(a), s = Math.sin(a); return (u, y, v) => [cx + c * u - s * v, y, cz + s * u + c * v]; };
+/** a slab in a turned frame: P(u, y, v), the two broad faces and the edges */
+function slab(G, P, u0, u1, y0, y1, v0, v1, mat, t) {
+  const o = P(0, 0, 0), a = P(0, 0, -1), n = [a[0] - o[0], 0, a[2] - o[2]], b = P(1, 0, 0), e = [b[0] - o[0], 0, b[2] - o[2]], bk = [-n[0], 0, -n[2]], k = t.k ?? 1;
+  G.quad4(mat, P(u0, y0, v0), P(u1, y0, v0), P(u1, y1, v0), P(u0, y1, v0), n, { ...t, keep: true }); G.quad4(mat, P(u0, y0, v1), P(u1, y0, v1), P(u1, y1, v1), P(u0, y1, v1), bk, { ...t, keep: true, k: k * 0.75 });
+  G.quad4(mat, P(u1, y0, v0), P(u1, y0, v1), P(u1, y1, v1), P(u1, y1, v0), e, { ...t, keep: true, k: k * 0.85 }); G.quad4(mat, P(u0, y0, v0), P(u0, y0, v1), P(u0, y1, v1), P(u0, y1, v0), [-e[0], 0, -e[2]], { ...t, keep: true, k: k * 0.85 });
+  G.quad4(mat, P(u0, y1, v0), P(u1, y1, v0), P(u1, y1, v1), P(u0, y1, v1), UP, { ...t, keep: true, k: k * 1.15 });
+}
+/** one iron leaf of a shutter: hinge at P(0), lw wide, h high */
+function ironLeaf(G, P, y, lw, h, old, bar) {
+  const I = { tint: old ? [0.44, 0.31, 0.27] : [0.36, 0.37, 0.43], vary: old ? 0.4 : 0.12 }, S = { tint: old ? RUST : [0.5, 0.52, 0.6], vary: 0.14 };
+  slab(G, P, 1, lw, y, y + h, -1.6, 1.6, 'metal', I); for (const u of [0.24, 0.62]) slab(G, P, lw * u, lw * u + 2, y + 4, y + h - 4, -2.6, -1.6, 'metal', { ...S, k: 0.7 });
+  for (const f of [0.1, 0.5, 0.9]) { slab(G, P, 0, lw * 0.97, y + h * f - 3.4, y + h * f + 3.4, -3.8, -1.6, 'metal', S); for (let i = 0; i < 4; i++) { const u = lw * (0.12 + 0.25 * i); slab(G, P, u - 1.6, u + 1.6, y + h * f - 1.6, y + h * f + 1.6, -5, -3.8, 'metal', { ...S, k: 1.3 }); } }
+  if (bar) slab(G, P, lw * 0.2, lw * 1.04, y + h * 0.42 - 4, y + h * 0.42 + 4, -8, -4.4, 'metal', { ...S, k: 1.1 });
+}
+/** folded cloth hanging from the line a -> b (both [x, y, z]), len long: the folds are drawn by their light. o = { tint, n, seed, torn, sway } */
+function drape(G, a, b, len, o = {}) {
+  const n = o.n ?? 9, sd = o.seed ?? 3, T = o.tint ?? LINEN, dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, m = 3;
+  const s = nz > 0 ? -1 : 1, P = (i, j) => { const f = i / n, q = j / m, w = (i % 2 ? 3.6 : -2.4) * (0.35 + 0.65 * q), L = len * (o.torn ? 0.55 + 0.45 * hash(i, sd) : 0.96 + 0.05 * hash(i, sd)); return [lerp(a[0], b[0], f) + s * nx * w + (o.sway ?? 0) * q * 9, lerp(a[1], b[1], f) - L * q, lerp(a[2], b[2], f) + s * nz * w]; };
+  const K = (i, j) => { const k = (i % 2 ? 1.08 : 0.7) * (1 - 0.16 * j / m); return [k, k, k]; }, N = Math.abs(nz) < 0.3 ? WEST : FWD;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { if (o.torn && j === m - 1 && hash(i * 3, sd + 1) > 0.72) continue; G.quad4('white', P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), P(i, j), N, { tint: T, vary: 0.05, keep: true, mul: [K(i, j + 1), K(i + 1, j + 1), K(i + 1, j), K(i, j)] }); }
+}
+const candleOn = (G, x, y, z, h, lit) => { G.lathe('white', x, z, [[2.6, y], [2.2, y + h]], 6, { tint: [0.92, 0.86, 0.7], vary: 0, cap: true }); if (lit) fx(G).glows.push({ x, y: y + h + 4, z: z - 4, r: 34, c: [1, 0.74, 0.38], flicker: true }); };
+
+Object.assign(PROPS, {
+  // ───────── walls ─────────
+  /** Whitewash fallen off in maps: n ragged islands of bare stone in a rectangle of a wall, with the lip of the lime round them. side 'F' (the wall looks at the camera, plane z), 'L' (looks west, plane x) or 'R'. { w, h, n, size, seed } (x, y = the rectangle's lower left corner) */
+  whitefall(G, x, y, z, o = {}) {
+    const w = o.w ?? 300, h = o.h ?? 180, n = o.n ?? 4, sd = o.seed ?? Math.round(x + z), side = o.side ?? 'F', N = side === 'F' ? FWD : side === 'L' ? WEST : EAST, l0 = G.lift; G.lift = false;
+    const P = side === 'F' ? (u, v, d) => [x + u, y + v, z - d] : side === 'L' ? (u, v, d) => [x - d, y + v, z + u] : (u, v, d) => [x + d, y + v, z + u], q = { ua: side === 'F' ? SX : SZ, va: SY };
+    for (let i = 0; i < n; i++) {
+      const R = (o.size ?? 46) * (0.55 + 0.9 * hash(i, sd)), c = [w * (i + 0.2 + 0.6 * hash(sd, i)) / n, h * hash(i * 3.3, sd + 2)], m = 13, pt = (k, a) => { const t = k / m * 6.283, r = R * a * (0.62 + 0.62 * vnoise(k * 0.9 + i * 7, sd * 1.3)) * (k === m ? 1 : 1); return [Math.max(0, Math.min(w, c[0] + Math.cos(t) * r)), Math.max(0, Math.min(h, c[1] + Math.sin(t) * r * 0.8))]; };
+      const ring = (a, d) => Array.from({ length: m }, (_, k) => { const p = pt(k, a); return P(p[0], p[1], d); }), A = ring(1.09, 0.5), B = ring(1, 0.7), C = P(c[0], c[1], 0.7);
+      for (let k = 0; k < m; k++) { const k1 = (k + 1) % m, up = Math.sin((k + 0.5) / m * 6.283); G.quad4('lime', A[k], A[k1], B[k1], B[k], N, { ...q, vary: 0, k: up > 0 ? 0.52 : 1.22 }); G.tri('stone', C, B[k], B[k1], N, { ...q, vary: 0.22, tint: o.tint ?? [0.94, 0.66, 0.54], k: 0.9 }); }
+    }
+    G.lift = l0;
+  },
+  /** The stone frame of a door in a wall that runs along z (you walk through along x): two jambs of alternating blocks and a lintel. { w (the opening along z), h, d (the wall's thickness) } rot: 1 = the wall runs along x */
+  doorframe(G, x, y, z, o = {}) {
+    const w = o.w ?? 140, h = o.h ?? 172, d = (o.d ?? 40) / 2 + 5, T = { vary: 0.16 }, B = (a0, a1, b0, b1, y0, y1, t) => (o.rot ? G.box('trimstone', b0, y0, a0, b1, y1, a1, { faces: 'FLRT', ...T, ...t }) : G.box('trimstone', a0, y0, b0, a1, y1, b1, { faces: 'FLRT', ...T, ...t }));
+    const L = (a0, a1, b0, b1, y0, y1, t) => B(o.rot ? z + a0 : x + a0, o.rot ? z + a1 : x + a1, o.rot ? x + b0 : z + b0, o.rot ? x + b1 : z + b1, y0, y1, t);
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const b = s * w / 2, q = i % 2 ? 17 : 12, e = i % 2 ? 0 : 1.5; L(-d + e, d - e, Math.min(b, b + s * q), Math.max(b, b + s * q), y + h * i / 6, y + h * (i + 1) / 6 - 1.2, { k: 0.88 + 0.26 * hash(i, s + x) }); }
+    L(-d - 3, d + 3, -w / 2 - 20, w / 2 + 20, y + h, y + h + (o.lintel ?? 24), { k: 1.05 }); L(-d - 6, d + 6, -w / 2 - 24, w / 2 + 24, y + h + (o.lintel ?? 24), y + h + (o.lintel ?? 24) + 6, { k: 1.12 });
+    if (!o.bare) L(-d - 2, d + 2, -w / 2, w / 2, y, y + 2.4, { k: 0.8 });
+  },
+  /** Names cut into a lintel that faces the camera: rows of worn old strokes and four fresh ones, paler. { w, h, fresh } */
+  carvednames(G, x, y, z, o = {}) {
+    const w = o.w ?? 130, h = o.h ?? 24, l0 = G.lift; G.lift = false;
+    for (let r = 0; r < 2; r++) for (let i = 0, u = -w / 2 + 4; u < w / 2 - 6; i++) { const L = 9 + 11 * hash(i, r * 7 + 2), new_ = r === 1 && i >= 2 && i < 6, yy = y + h * (r ? 0.26 : 0.66); for (let k = 0; k < L / 3; k++) { const a = u + k * 3, v = 2.2 + 2.4 * hash(k * 1.9, i); G.quad('white', [x + a, yy - v / 2, z - 0.8], [1.3, 0, 0], [0, v, 0], FWD, new_ && o.fresh ? { emis: 1, tint: [0.62, 0.6, 0.56] } : { tint: [0.16, 0.16, 0.18], vary: 0 }); } u += L + 5; }
+    G.lift = l0;
+  },
+  /**
+   * A row of arches on slim columns along x, before a covered walk: whitewashed spandrels, a kerb, a lean-to roof of clay tiles that climbs away from the camera. { w, n (bays), h (to the roof), d (the walk behind), roof: false, holes (share of missing tiles) }
+   * tonight: tiles gone, one arch broken.
+   */
+  arcade(G, x, y, z, o = {}) {
+    const w = o.w ?? 900, n = o.n ?? 6, h = o.h ?? 212, d = o.d ?? 120, old = night(o), bw = w / n, r = o.r ?? 8.5, ys = y + h * 0.56, x0 = x - w / 2, hw = bw / 2 - r * 1.3, S = { vary: 0.12 }, rise = h * 0.27, T = { mat: 'lime', o: { ua: SX, va: SY, vary: 0.12 } }, yT = y + h, m = 7;
+    for (let i = 0; i <= n; i++) {
+      const cx = x0 + bw * i; G.box('trimstone', cx - r * 1.7, y + 26, z - r * 1.7, cx + r * 1.7, y + 34, z + r * 1.7, { faces: 'FLRT', ...S }); G.lathe('trimstone', cx, z, [[r * 1.35, y + 34], [r * 1.35, y + 38], [r, y + 43], [r * 0.9, ys - 16], [r * 1.1, ys - 13], [r * 0.95, ys - 10], [r * 1.7, ys]], 9, { vary: 0.1, k: 0.9 + 0.2 * hash(i, 5) });
+      G.box('trimstone', cx - r * 1.9, ys, z - r * 1.9, cx + r * 1.9, ys + 7, z + r * 1.9, { faces: 'FLRT', ...S });
+    }
+    for (let i = 0; i < n; i++) {
+      const cx = x0 + bw * (i + 0.5), broken = old && o.broken === i, A = (t) => { const a = Math.PI * (1 - t); return [cx + Math.cos(a) * hw, ys + 7 + Math.pow(Math.sin(a), 0.82) * rise]; }; if (!(o.open ?? []).includes(i)) { G.box('trimstone', cx - bw / 2 + r * 1.7, y, z - 9, cx + bw / 2 - r * 1.7, y + 26, z + 9, { faces: 'FT', ...S, k: 0.94 }); }
+      for (let k = 0; k < m; k++) { const p = A(k / m), q = A((k + 1) / m); if (broken && k > 2 && k < 6) continue; G.quad4(T.mat, [p[0], p[1], z - 6], [q[0], q[1], z - 6], [q[0], yT, z - 6], [p[0], yT, z - 6], FWD, T.o); G.quad4('trimstone', [p[0], p[1], z - 9], [q[0], q[1], z - 9], [cx + (q[0] - cx) * 1.1, q[1] + 8, z - 9], [cx + (p[0] - cx) * 1.1, p[1] + 8, z - 9], FWD, { vary: 0.14, k: 1.1 }); G.quad4('trimstone', [p[0], p[1], z + 8], [q[0], q[1], z + 8], [q[0], q[1], z - 9], [p[0], p[1], z - 9], [0, -1, 0], { vary: 0.1, k: 0.6, keep: true }); }
+      for (const s of [-1, 1]) G.quad4(T.mat, [cx + s * hw, ys + 7, z - 6], [cx + s * bw / 2, ys + 7, z - 6], [cx + s * bw / 2, yT, z - 6], [cx + s * hw, yT, z - 6], FWD, T.o);
+    }
+    if (o.roof === false) { G.box('trimstone', x0 - 6, yT, z - 12, x0 + w + 6, yT + 7, z + 12, { faces: 'FLRT', ...S }); return; }
+    G.box('timber', x0 - 6, yT - 2, z - 15, x0 + w + 6, yT + 5, z - 8, { faces: 'FT', k: 0.7, vary: 0.2 });
+    const nx = Math.round(w / 62), rr = o.rise ?? 62; for (let i = 0; i < nx; i++) for (let j = 0; j < 3; j++) { if (old && hash(i * 1.7, j + 11) < (o.holes ?? 0.14)) continue; const a = x0 - 6 + (w + 12) * i / nx, b = x0 - 6 + (w + 12) * (i + 1) / nx, f0 = j / 3, f1 = (j + 1) / 3, Z = (f) => z - 18 + (d + 18) * f, Y = (f) => yT + 6 + rr * f - (old ? 5 * hash(i, j) : 0); G.quad4('claytile', [a, Y(f0), Z(f0)], [b, Y(f0), Z(f0)], [b, Y(f1), Z(f1)], [a, Y(f1), Z(f1)], [0, 0.9, -0.42], { ua: SX, va: [0, 0.4, 0.9], vary: 0.26, k: 1.02 }); }
+  },
+  /** Light lying on a floor: an arch of the moon ('arch'), a beam that falls out of a mirror or a window ('beam', from w wide at z to w * spread at z - d) or a plain square. It is the floor's own picture, brighter. { w, d, mat, c, k, skew } */
+  floorlight(G, x, y, z, o = {}) {
+    const w = o.w ?? 90, d = o.d ?? 120, c = o.c ?? [0.62, 0.78, 1.1], k = o.k ?? 1, sk = o.skew ?? 0, mat = o.mat ?? 'quarry', sh = o.shape ?? 'arch', n = 6, m = 9, sp = o.spread ?? (sh === 'beam' ? 1.7 : 1);
+    const half = (f) => (sh === 'arch' ? w / 2 * (f < 0.62 ? 1 : Math.sqrt(Math.max(0, 1 - Math.pow((f - 0.62) / 0.38, 2)))) : w / 2 * lerp(1, sp, f)), P = (f, u) => [x + u * half(f) + sk * f * d, y + 0.7, z - d * f];
+    const e = (p) => { const f = (z - p[2]) / d, u = Math.abs(p[0] - x - sk * f * d) / (half(Math.min(0.96, f)) + 0.01), q = k * (sh === 'beam' ? Math.pow(1 - f, 1.3) : 1 - 0.35 * f) * (1 - Math.pow(Math.min(1, u), 3) * 0.9); return [c[0] * q + (o.base ?? 0.2) * 0.34, c[1] * q + (o.base ?? 0.2) * 0.37, c[2] * q + (o.base ?? 0.2) * 0.44]; };
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const f0 = j / m, f1 = (j + 1) / m, a = -1 + 2 * i / n, b = -1 + 2 * (i + 1) / n; G.quad4(mat, P(f1, a), P(f1, b), P(f0, b), P(f0, a), UP, { ua: SX, va: SZ, emis: e }); }
+  },
+
+  // ───────── roses of tonight ─────────
+  /** Rose canes that have come in through a vault: they hang from y, w wide, down to h below it, and end in the air. { dens (per 100 px), seed } */
+  rosehang(G, x, y, z, o = {}) {
+    const w = o.w ?? 200, h = o.h ?? 130, sd = o.seed ?? Math.round(x + z), n = Math.max(2, Math.round(w / 100 * (o.dens ?? 4)));
+    for (let i = 0; i < n; i++) { const bx = x - w / 2 + w * (i + 0.5 * hash(i, sd)) / n, L = h * (0.4 + 0.6 * hash(sd, i)), s = (hash(i, sd + 2) - 0.5) * 60, zz = z - 4 - 16 * hash(i, 5); cane(G, [[bx - s * 0.4, y + 16, zz + 10], [bx, y - L * 0.3, zz], [bx + s * 0.6, y - L * 0.72, zz - 4], [bx + s * 0.4, y - L, zz - 7]], sd + i * 13, { r: 2.4, n: 7, thorns: 1, leaves: 0.7, roses: 0.34, size: 7.4 }); }
+  },
+  /** Thorn canes wound round something that stands (a saint, a post): r wide, h high */
+  thorncoil(G, x, y, z, o = {}) {
+    const r = o.r ?? 26, h = o.h ?? 150, n = o.n ?? 4, sd = o.seed ?? 4; for (let i = 0; i < n; i++) { const a0 = i / n * 6.283 + hash(i, sd), dir = i % 2 ? 1 : -1, Q = []; for (let k = 0; k <= 7; k++) { const a = a0 + dir * k * 0.92, q = r * (1.25 - 0.5 * k / 7 + 0.3 * hash(k, i + sd)); Q.push([x + Math.cos(a) * q, y + h * Math.pow(k / 7, 0.9) * (0.8 + 0.3 * hash(i, 3)), z + Math.sin(a) * q * 0.7 - 4]); } cane(G, Q, sd + i * 17, { r: 3.6 - 0.4 * i, n: 14, thorns: 2, leaves: 0.55, roses: 0.2, size: 7 }); }
+    shadow(G, x, y, z, r * 1.7, r, 0.6);
+  },
+
+  // ───────── doors, windows, shutters ─────────
+  /** A single oak leaf in an opening of a wall that runs along z. { w (the opening along z), h, open (degrees, 0 = shut), thorns: true = gripped by blood thorns (phase 1: they let go and the leaf stands open), old, bare: true = only the two hinges are left } */
+  sidedoor(G, x, y, z, o = {}) {
+    const w = o.w ?? 140, h = o.h ?? 168, old = night(o), ph = sm(0, 1, o.phase ?? 0), th = (o.thorns ? ph * 84 : o.open ?? 0) * Math.PI / 180, P = turn(x, z + w / 2 - 1, -Math.PI / 2 + th), W = { tint: old ? GREY : OAK, vary: 0.24 }, I = { tint: old ? RUST : IRON, vary: 0.12 }, nb = 6;
+    for (const f of [0.17, 0.82]) slab(G, P, -4, o.bare ? 12 + 9 * hash(f, 3) : 3, y + h * f - 6, y + h * f + 6, -4.6, 3, 'metal', I); if (o.bare) return;
+    for (let i = 0; i < nb; i++) { const a = w * i / nb + 0.7, b = w * (i + 1) / nb - 0.7; slab(G, P, a, b, y + 3 + (old ? 5 * hash(i, 2) : 0), y + h - (old && hash(i, 8) > 0.75 ? 16 : 0), -3.4, 3.4, 'wood', { ...W, k: 0.84 + 0.3 * hash(i, x) }); }
+    for (const f of [0.17, 0.5, 0.82]) slab(G, P, 1, w * 0.94, y + h * f - 5, y + h * f + 5, -5.4, -3.4, 'metal', I); slab(G, P, w * 0.86, w * 0.94, y + h * 0.4, y + h * 0.48, -8, -5.4, 'metal', { ...I, k: 1.3 });
+    if (!o.thorns) return;
+    const n = 11, few = ph > 0.8; for (let i = 0; i < n; i++) { if (few && i % 2) continue; const zz = z - w * 0.56 + w * 1.12 * hash(i, 4), s = i % 2 ? 1 : -1, Q = []; for (let k = 0; k <= 5; k++) { const f = k / 5, yy = y + h * 1.06 * f * (1 - 0.8 * ph), q = zz + s * w * 0.42 * Math.sin(f * 2.6 + i) * (1 - ph) + (ph ? (zz > z ? 1 : -1) * ph * w * 0.2 : 0); Q.push([x - 12 - 15 * hash(k, i + 3), yy, Math.max(z - w * 0.62, Math.min(z + w * 0.62, q))]); } cane(G, Q, 40 + i * 9, { r: 2.4 + 2.6 * hash(i, 9), n: 11, thorns: 2, leaves: few ? 0.1 : 0.6, roses: few ? 0 : 0.3, size: 7, ...(few ? { tint: [0.4, 0.36, 0.35] } : {}) }); }
+  },
+  /** A deep window in a far wall with the night behind it: stone frame, sill, iron cross bars, two iron leaves on it. { w, h, y0 (sill height), leaves: false | 'open' | 'shut' , moon: true } The live leaves are the piece `ironleaves` */
+  nightwindow(G, x, y, z, o = {}) {
+    const w = o.w ?? 84, h = o.h ?? 132, y0 = y + (o.y0 ?? 84), y1 = y0 + h, x0 = x - w / 2, x1 = x + w / 2, S = { vary: 0.14 }, c0 = o.c0 ?? [0.1, 0.17, 0.32], c1 = o.c1 ?? [0.34, 0.5, 0.78], rr = 0.55;
+    const A = (t) => { const a = Math.PI * (1 - t); return [x + Math.cos(a) * w / 2, y1 - w * 0.28 + Math.sin(a) * w * 0.28 * (rr + 0.45)]; }, m = 8, e = (p) => { const f = (p[1] - y0) / h; return [lerp(c0[0], c1[0], f), lerp(c0[1], c1[1], f), lerp(c0[2], c1[2], f)]; };
+    const pts = [[x0, y0, z - 0.6], [x1, y0, z - 0.6]]; for (let i = m; i >= 0; i--) { const p = A(i / m); pts.push([p[0], p[1], z - 0.6]); } for (let i = 1; i + 1 < pts.length; i++) G.tri('white', pts[0], pts[i], pts[i + 1], FWD, { emis: e });
+    if (o.moon) { const mx = x + w * 0.12, my = y0 + h * 0.62, r = w * 0.15; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, b = (i + 1) / 14 * 6.283; G.tri('white', [mx, my, z - 0.9], [mx + Math.cos(a) * r, my + Math.sin(a) * r, z - 0.9], [mx + Math.cos(b) * r, my + Math.sin(b) * r, z - 0.9], FWD, { emis: 1, tint: o.moonc ?? [1.5, 1.6, 1.8] }); } }
+    G.box('trimstone', x0 - 10, y0, z - 7, x0, y1 - w * 0.28, z, { faces: 'FLR', ...S }); G.box('trimstone', x1, y0, z - 7, x1 + 10, y1 - w * 0.28, z, { faces: 'FLR', ...S }); G.box('trimstone', x0 - 15, y0 - 11, z - 14, x1 + 15, y0, z, { faces: 'FLRT', ...S, k: 1.1 });
+    for (let i = 0; i < m; i++) { const p = A(i / m), q = A((i + 1) / m), f = 1.24; G.quad4('trimstone', [p[0], p[1], z - 7], [q[0], q[1], z - 7], [x + (q[0] - x) * f, q[1] + 10 * Math.sin((i + 1) / m * Math.PI), z - 7], [x + (p[0] - x) * f, p[1] + 10 * Math.sin(i / m * Math.PI), z - 7], FWD, { ...S, k: 1.06 }); }
+    const I = { tint: IRON, vary: 0, keep: true, k: 0.5 }; G.tube('metal', [x, y0, z - 2.4], [x, y1 - 2, z - 2.4], 1.6, 1.6, 4, I); for (const f of [0.3, 0.6]) G.tube('metal', [x0, y0 + h * f, z - 2.4], [x1, y0 + h * f, z - 2.4], 1.4, 1.4, 4, I);
+    if (o.leaves) PROPS.ironleaves(G, x, y, z, { ...o, phase: o.leaves === 'shut' ? 1 : 0 });
+  },
+  /** The two iron leaves of a window in a far wall. phase 0 = open (folded back against the wall), 1 = shut; flip: true = the other way round (0 = shut). { w, h, y0, bar } */
+  ironleaves(G, x, y, z, o = {}) {
+    const w = o.w ?? 84, h = o.h ?? 132, y0 = y + (o.y0 ?? 84), old = night(o), f = sm(0, 1, o.phase ?? 0), shut = o.flip ? 1 - f : f, lw = w / 2 + 3, op = (o.openDeg ?? 158) * Math.PI / 180;
+    for (const s of [-1, 1]) { const th = (1 - shut) * op * (old && s > 0 ? 0.86 : 1); ironLeaf(G, turn(x + s * (w / 2 + 3), z - 9, s < 0 ? -th : Math.PI + th), y0 - 2, lw, h + 2, old, s < 0 && shut > 0.5); }
+  },
+  /** The barred window into the mirror room: a painted depth behind real bars (no second room). red: true = the leaves over there stand open and red moonlight lies on the black and white floor; else rusted shut, black. warm: true = 1697 */
+  barwindow(G, x, y, z, o = {}) {
+    const w = o.w ?? 104, h = o.h ?? 96, y0 = y + (o.y0 ?? 72), x0 = x - w / 2, S = { vary: 0.14 }, hz = y0 + h * 0.56, V = [x + w * 0.06, hz + 6], red = !!o.red, zg = z - 0.6;
+    const col = red ? [0.95, 0.16, 0.1] : o.warm ? [0.5, 0.36, 0.2] : [0.05, 0.06, 0.085], Q = (a, b, c, d, e, zz = zg) => G.quad4('white', [...a, zz], [...b, zz], [...c, zz], [...d, zz], FWD, { emis: typeof e === 'function' ? e : () => e });
+    Q([x0, hz], [x0 + w, hz], [x0 + w, y0 + h], [x0, y0 + h], (p) => { const f = (p[1] - hz) / (y0 + h - hz); return red ? [0.16 - 0.09 * f, 0.04, 0.05] : o.warm ? [0.2 - 0.1 * f, 0.13 - 0.06 * f, 0.08 - 0.03 * f] : [0.022, 0.026, 0.036]; });
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) {   // the chequered floor, running away to a point
+      const f0 = Math.pow(j / 4, 0.6), f1 = Math.pow((j + 1) / 4, 0.6), X = (u, f) => Math.max(x0, Math.min(x0 + w, V[0] + (x0 - w * 0.6 + w * 2.2 * u - V[0]) * (1 - f * 0.86))), Yf = (f) => y0 + (hz - y0) * f, lt = red ? Math.max(0.12, 1 - Math.abs(i - 3.2 + j * 0.3) * 0.34) : 1, k = ((i + j) % 2 ? 0.95 : 0.16) * lt; Q([X(i / 7, f0), Yf(f0)], [X((i + 1) / 7, f0), Yf(f0)], [X((i + 1) / 7, f1), Yf(f1)], [X(i / 7, f1), Yf(f1)], [col[0] * k, col[1] * k, col[2] * k]); }
+    for (const u of [0.2, 0.44, 0.8]) { const a = x0 + w * u, lw = w * 0.14, yb = hz - 4, yt = y0 + h * 0.93; Q([a, yb], [a + lw, yb], [a + lw, yt], [a, yt], red ? (p) => { const f = (p[1] - yb) / (yt - yb); return [0.7 + 0.5 * f, 0.12 + 0.1 * f, 0.1]; } : o.warm ? [0.34, 0.3, 0.26] : [0.05, 0.045, 0.05], z - 0.9); if (red) for (const s of [-1, 1]) Q([a + (s < 0 ? -lw * 0.6 : lw), yb - 1], [a + (s < 0 ? 0 : lw * 1.6), yb - 1], [a + (s < 0 ? 0 : lw * 1.6), yt], [a + (s < 0 ? -lw * 0.6 : lw), yt], [0.07, 0.03, 0.035], z - 0.95); }
+    G.box('trimstone', x0 - 12, y0, z - 9, x0, y0 + h, z, { faces: 'FLR', ...S }); G.box('trimstone', x0 + w, y0, z - 9, x0 + w + 12, y0 + h, z, { faces: 'FLR', ...S }); G.box('trimstone', x0 - 16, y0 + h, z - 10, x0 + w + 16, y0 + h + 14, z, { faces: 'FLRT', ...S, k: 1.06 }); G.box('trimstone', x0 - 16, y0 - 11, z - 15, x0 + w + 16, y0, z, { faces: 'FLRT', ...S, k: 1.1 });
+    const I = { tint: night(o) ? RUST : IRON, vary: 0.1, keep: true, k: 0.8 }; for (let i = 1; i < 6; i++) G.tube('metal', [x0 + w * i / 6, y0, z - 5], [x0 + w * i / 6, y0 + h, z - 5], 2.3, 2.3, 5, I); for (const f of [0.34, 0.7]) G.tube('metal', [x0, y0 + h * f, z - 5], [x0 + w, y0 + h * f, z - 5], 1.9, 1.9, 4, I);
+    if (red) fx(G).glows.push({ x, y: y0 + h * 0.5, z: z - 12, r: 80, c: [1, 0.2, 0.14], a: 0.4 });
+  },
+
+  // ───────── the chapel ─────────
+  /** The glass case of the relic, on the side altar: a gilded foot, four thin posts, panes seen by their glints. hold = 'rose' | 'lantern' | null, phase 0..1 = the lid lifts (the lid falls shut again in the row's `to` unless `stay`). as changing row in 1697: phase 0 = the rose, 1 = the lantern (`swap`) */
+  glasscase(G, x, y, z, o = {}) {
+    const w = o.w ?? 58, h = o.h ?? 62, d = o.d ?? 34, old = night(o), ph = o.phase ?? 0, Au = { tint: old ? [0.5, 0.46, 0.44] : [0.95, 0.76, 0.42], vary: 0.1 }, x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y0 = y + 8, y1 = y + h, hold = o.swap ? (ph < 0.5 ? 'rose' : 'lantern') : o.empties && ph > 0.5 ? null : o.hold;
+    for (const sx of [-1, 1]) G.lathe('metal', x + sx * (w / 2 - 6), z0 + 5, [[5, y], [3, y + 3], [4.4, y + 8]], 7, Au); G.box('metal', x0 - 3, y0 - 2, z0 - 3, x1 + 3, y0 + 4, z1 + 3, { faces: 'FLRT', ...Au });
+    for (const px of [x0, x1 - 2.4]) for (const pz of [z0, z1 - 2.4]) G.box('metal', px, y0 + 4, pz, px + 2.4, y1, pz + 2.4, { faces: 'FLR', ...Au });
+    const E = { emis: 1, tint: old ? [0.2, 0.26, 0.36] : [0.46, 0.4, 0.3] }, gl = (a, b, c, e) => G.quad4('white', [a, y0 + 6, z0 - 0.4], [b, y0 + 6, z0 - 0.4], [e, y1 - 3, z0 - 0.4], [c, y1 - 3, z0 - 0.4], FWD, E); gl(x0 + 5, x0 + 8, x0 + 15, x0 + 18); gl(x1 - 21, x1 - 19.6, x1 - 11, x1 - 9.6);
+    G.quad4('white', [x0 + 2, y0 + 4, z1 - 3], [x1 - 2, y0 + 4, z1 - 3], [x1 - 2, y1, z1 - 3], [x0 + 2, y1, z1 - 3], FWD, { tint: old ? [0.12, 0.15, 0.2] : [0.3, 0.24, 0.2], vary: 0, k: hold === 'lantern' ? 1.7 : 1 });
+    const la = o.empties ? sm(0, 1, ph) * 1.25 : o.swap ? Math.sin(ph * Math.PI) * 1.1 : 0, L = (u, v) => [u, y1 + 1 + Math.sin(la) * (z1 - v), z1 - Math.cos(la) * (z1 - v)]; for (const [a, b, c, e] of [[x0 - 1, x1 + 1, z0 - 1, z0 + 3], [x0 - 1, x1 + 1, z1 - 3, z1 + 1], [x0 - 1, x0 + 3, z0, z1], [x1 - 3, x1 + 1, z0, z1]]) G.quad4('metal', L(a, c), L(b, c), L(b, e), L(a, e), [0, 0.8, -0.6], { ...Au, keep: true, k: 1.15 });
+    if (hold === 'rose') { G.tube('timber', [x - 13, y0 + 7, z - 3], [x + 6, y0 + 17, z - 5], 1.2, 0.9, 5, { tint: [0.3, 0.42, 0.2], vary: 0, keep: true }); rose(G, x + 8, y0 + 19, z - 8, 8.6, 3, [1, 0.6, 0.62], [1, 0.9, 0.8]); for (const s of [-1, 1]) G.tri('white', [x - 6, y0 + 10, z - 5], [x - 1, y0 + 12 + s * 8, z - 6], [x + 2, y0 + 13, z - 5], FWD, { tint: [0.22, 0.38, 0.16], vary: 0, keep: true }); }
+    if (hold === 'lantern') { const I = { tint: [0.66, 0.52, 0.34], vary: 0, keep: true }; G.lathe('metal', x, z - 2, [[11, y0 + 4], [11, y0 + 7], [8, y0 + 9]], 8, { ...I, cap: true }); G.lathe('glass', x, z - 2, [[7, y0 + 9], [7.6, y0 + 27]], 8, { emis: 2, tint: [1, 0.74, 0.36], vary: 0 }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; G.tube('metal', [x + Math.cos(a) * 8, y0 + 8, z - 2 + Math.sin(a) * 8], [x + Math.cos(a) * 8, y0 + 28, z - 2 + Math.sin(a) * 8], 0.8, 0.8, 3, I); } G.lathe('metal', x, z - 2, [[11, y0 + 27], [4, y0 + 36], [2, y0 + 40], [0, y0 + 41]], 8, I);
+      fx(G).glows.push({ x, y: y0 + 18, z: z - 16, r: 120, c: [1, 0.72, 0.36], flicker: true }); fx(G).pools.push({ x, y: 0, z: z - 70, r: 190, c: [1, 0.66, 0.3], a: 0.45, flicker: true }); }
+  },
+  /** The side altar of the chapel: a whitewashed block with a linen cloth and a painted niche behind. { w, h, d } */
+  sidealtar(G, x, y, z, o = {}) {
+    const w = o.w ?? 150, h = o.h ?? 62, d = o.d ?? 52, old = night(o), x0 = x - w / 2, x1 = x0 + w, z0 = z - d / 2, z1 = z + d / 2;
+    G.box('trimstone', x0 - 14, y, z0 - 16, x1 + 14, y + 8, z1, { faces: 'FLRT', vary: 0.14 }); G.box('lime', x0, y + 8, z0, x1, y + h - 7, z1, { faces: 'FLR', cell: 60, vary: 0.14 }); G.box('trimstone', x0 - 7, y + h - 7, z0 - 7, x1 + 7, y + h, z1, { faces: 'FLRT', vary: 0.12, k: 1.08 });
+    const C = old ? [0.44, 0.44, 0.48] : LINEN; G.box('white', x0 + 16, y + h, z0 - 8.4, x1 - 16, y + h + 0.9, z1, { faces: 'T', tint: C, vary: 0.06 }); drape(G, [x0 + 16, y + h + 0.6, z0 - 8.6], [x1 - 16, y + h + 0.6, z0 - 8.6], 26, { tint: C, n: 14, torn: old, seed: 9 });
+    const pts = []; for (let i = 0; i <= 10; i++) { const a = Math.PI * i / 10; pts.push([x + Math.cos(a) * w * 0.36, y + h + 62 + Math.sin(a) * 42, z1 - 1]); } G.poly('white', [[x - w * 0.36, y + h, z1 - 1], [x + w * 0.36, y + h, z1 - 1], ...pts], FWD, { tint: old ? [0.13, 0.15, 0.22] : [0.3, 0.36, 0.52], vary: 0.1 });
+    for (let i = 0; i < 10; i++) { const p = pts[i], q = pts[i + 1]; G.quad4('trimstone', [p[0], p[1], z1 - 6], [q[0], q[1], z1 - 6], [x + (q[0] - x) * 1.18, q[1] + 6, z1 - 6], [x + (p[0] - x) * 1.18, p[1] + 6, z1 - 6], FWD, { vary: 0.12, keep: true, k: 1.1 }); } for (const s of [-1, 1]) G.box('trimstone', x + s * w * 0.39 - 5, y + h, z1 - 7, x + s * w * 0.39 + 5, y + h + 62, z1, { faces: 'FLR', vary: 0.12 });
+    for (let i = 0; i < 9; i++) { const a = 0.3 + 2.5 * i / 8, r = 20 + 14 * (i % 2); G.quad('white', [x + Math.cos(a) * r * 1.3 - 1.1, y + h + 60 + Math.sin(a) * r, z1 - 1.6], [2.2, 0, 0], [0, 2.2, 0], FWD, { emis: 1, tint: old ? [0.24, 0.26, 0.3] : [0.86, 0.7, 0.38] }); }   // painted stars
+    shadow(G, x, y, z, w * 0.6, d * 0.8, 0.5);
+  },
+  /** A low oak pew, seen from behind: w long, 40 high. old = one board gone, grey */
+  pew(G, x, y, z, o = {}) {
+    const w = o.w ?? 170, h = o.h ?? 42, old = night(o), W = { tint: old ? GREY : OAK, vary: 0.2 }, x0 = x - w / 2, tip = old && o.fallen ? 0.5 : 0;
+    for (const u of [0, 0.5, 1]) { const px = x0 + (w - 6) * u; G.box('wood', px, y, z - 9, px + 6, y + h * 0.5, z + 15, { faces: 'FLRT', ...W, k: 0.8 }); G.box('wood', px, y + h * 0.5, z - 9, px + 6, y + h, z - 4, { faces: 'FLRT', ...W, k: 0.9 }); }
+    G.box('wood', x0 - 3, y + h * 0.46, z - 8, x0 + w + 3, y + h * 0.54, z + 17, { faces: 'FLRT', ...W }); G.box('wood', x0 - 3, y + h * 0.9, z - 11, x0 + w + 3, y + h, z - 3, { faces: 'FLRT', ...W, k: 1.14 }); if (!tip) G.box('wood', x0, y + h * 0.6, z - 8, x0 + w, y + h * 0.84, z - 5, { faces: 'F', ...W, k: 0.86 });
+    shadow(G, x, y, z + 2, w * 0.56, 18, 0.45);
+  },
+
+  // ───────── the sick room, the house's things ─────────
+  /** A cot: head against the far wall, 58 x 112. lying: true = someone under the sheet. made = drawn smooth. old = grey, straw out of the mattress */
+  cot(G, x, y, z, o = {}) {
+    const w = o.w ?? 58, d = o.d ?? 112, old = night(o), W = { tint: old ? GREY : OAK, vary: 0.2 }, x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, C = old ? [0.36, 0.38, 0.44] : LINEN, B = o.blanket ?? (old ? [0.22, 0.24, 0.3] : [0.52, 0.42, 0.3]);
+    for (const [px, pz, ph] of [[x0, z0, 38], [x1 - 5, z0, 38], [x0, z1 - 5, 58], [x1 - 5, z1 - 5, 58]]) G.box('wood', px, y, pz, px + 5, y + ph, pz + 5, { faces: 'FLRT', ...W }); G.box('wood', x0 + 5, y + 12, z0 + 1, x1 - 5, y + 30, z0 + 4, { faces: 'FT', ...W }); G.box('wood', x0 + 5, y + 26, z1 - 4, x1 - 5, y + 54, z1 - 1, { faces: 'FT', ...W });
+    for (const px of [x0 + 0.5, x1 - 4.5]) G.box('wood', px, y + 14, z0 + 5, px + 4, y + 22, z1 - 5, { faces: 'FLRT', ...W }); G.box('white', x0 + 4, y + 20, z0 + 5, x1 - 4, y + 30, z1 - 5, { faces: 'FLRT', tint: C, vary: 0.06, k: 0.9 });
+    G.box('white', x - 17, y + 30, z1 - 28, x + 17, y + 36, z1 - 9, { faces: 'FLRT', tint: C, vary: 0.05, k: 1.08 });
+    const m = 6, H = (f, u) => y + 31.5 + (o.lying ? 9 * Math.exp(-u * u * 5) * (f > 0.1 && f < 0.95 ? 1 : 0.3) : 1.6 * hash(f * 9, u * 5)), P = (i, j) => { const f = i / m, u = -1 + j * 0.5; return [x + u * (w / 2 - 2), Math.abs(u) === 1 ? y + 21 : H(f, u), lerp(z0 + 4, z1 - (o.lying ? 30 : 34), f)]; };
+    for (let i = 0; i < m; i++) for (let j = 0; j < 4; j++) G.quad4('white', P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), UP, { tint: o.lying ? C : B, vary: 0.1, keep: true, k: j === 0 || j === 3 ? 0.7 : 1 });
+    shadow(G, x, y, z, w * 0.66, d * 0.54, 0.5);
+  },
+  /** Linen on a rod between two posts (or, hang: true, from above): w wide, h high. rot 90 = it runs along z. torn = tonight's rags */
+  linen(G, x, y, z, o = {}) {
+    const w = o.w ?? 90, h = o.h ?? 128, old = night(o), q = o.rot ? 1 : 0, a = q ? [x, y + h, z - w / 2] : [x - w / 2, y + h, z], b = q ? [x, y + h, z + w / 2] : [x + w / 2, y + h, z], W = { tint: old ? GREY : OAK, vary: 0.1 };
+    G.tube('timber', a, b, 1.6, 1.6, 5, W); if (!o.hang) for (const p of [a, b]) G.tube('timber', [p[0], y, p[2]], [p[0], y + h + 5, p[2]], 2.2, 1.8, 5, W); drape(G, a, b, h * (o.len ?? 0.86), { n: Math.max(5, Math.round(w / 9)), tint: o.tint ?? (old ? ASH : LINEN), torn: o.torn ?? old, seed: Math.round(x + z), sway: o.sway });
+  },
+  /** Bundles for the road: n sacks of cloth tied crosswise, the ears of the knot up */
+  bundle(G, x, y, z, o = {}) {
+    const n = o.n ?? 3, C = [[0.7, 0.58, 0.4], [0.52, 0.5, 0.56], [0.62, 0.38, 0.3], [0.8, 0.74, 0.6]];
+    for (let i = 0; i < n; i++) { const r = 14 + 7 * hash(i, x), a = i * 2.3 + hash(x, 2) * 3, px = x + (i ? Math.cos(a) * 26 : 0), pz = z + (i ? Math.sin(a) * 17 : 0), T = { tint: C[(i + Math.round(x)) % 4], vary: 0.14 }, h = r * 1.35; G.lathe('cloth', px, pz, [[r * 0.8, y], [r * 1.08, y + h * 0.3], [r, y + h * 0.62], [r * 0.5, y + h * 0.9], [r * 0.16, y + h]], 10, { ...T, sq: 0.86 }); for (const s of [-1, 1]) { G.tri('cloth', [px, y + h - 3, pz - 2], [px + s * r * 0.8, y + h + r * 0.55, pz - 3], [px + s * r * 0.24, y + h + r * 0.62, pz - 2], FWD, { ...T, keep: true, k: 1.15 }); } G.tube('cloth', [px - r, y + h * 0.42, pz - r * 0.5], [px + r, y + h * 0.42, pz - r * 0.5], 1.2, 1.2, 4, { tint: [0.4, 0.32, 0.24], vary: 0, keep: true }); shadow(G, px, y, pz, r * 1.2, r * 0.8, 0.45); }
+  },
+  /** The house's cat, sitting on something at y: grey with a white breast */
+  cat(G, x, y, z, o = {}) {
+    const T = { tint: [0.34, 0.32, 0.34], vary: 0.06 }, V = { tint: [0.8, 0.78, 0.74], vary: 0, keep: true }, s = o.s ?? 1; G.lathe('white', x, z, [[8 * s, y], [9.4 * s, y + 5 * s], [7 * s, y + 13 * s], [4.6 * s, y + 19 * s], [3 * s, y + 21 * s]], 10, { ...T, sq: 0.9 }); G.lathe('white', x - 1 * s, z - 3 * s, [[2 * s, y + 18 * s], [5.4 * s, y + 21 * s], [5.8 * s, y + 25 * s], [4 * s, y + 29 * s], [0, y + 30.4 * s]], 9, T);
+    for (const q of [-1, 1]) { G.tri('white', [x - 1 * s + q * 1.6 * s, y + 28 * s, z - 4 * s], [x - 1 * s + q * 5.4 * s, y + 27 * s, z - 4 * s], [x - 1 * s + q * 4.8 * s, y + 34 * s, z - 3 * s], FWD, { ...T, keep: true }); G.quad('white', [x - 1 * s + q * 2.4 * s - 0.7, y + 24.6 * s, z - 9 * s], [1.4, 0, 0], [0, 1.6, 0], FWD, { emis: 1, tint: [0.9, 0.8, 0.3] }); }
+    G.quad4('white', [x - 4 * s, y + 5 * s, z - 9.6 * s], [x + 2.6 * s, y + 5 * s, z - 9.6 * s], [x + 1.4 * s, y + 17 * s, z - 6.6 * s], [x - 3 * s, y + 17 * s, z - 6.6 * s], FWD, V); let p = [x + 7 * s, y + 2 * s, z]; for (const q of [[x + 14 * s, y + 1 * s, z - 5 * s], [x + 12 * s, y + 1 * s, z - 11 * s], [x + 4 * s, y + 1 * s, z - 13 * s]]) { G.tube('white', p, q, 2 * s, 1.7 * s, 5, T); p = q; }
+  },
+  /** The long table: w long, 52 high, benches on both long sides, bowls bowls along it, bread, two candles. bare: no benches. */
+  longtable(G, x, y, z, o = {}) {
+    const w = o.w ?? 700, h = o.h ?? 52, d = o.d ?? 64, old = night(o), W = { tint: old ? GREY : OAK, vary: 0.2 }, x0 = x - w / 2, x1 = x0 + w, n = o.bowls ?? 8;
+    for (let i = 0; i < 3; i++) G.box('wood', x0, y + h - 6, z - d / 2 + d * i / 3 + 0.6, x1, y + h, z - d / 2 + d * (i + 1) / 3 - 0.6, { faces: 'FLRT', ...W, k: 0.9 + 0.2 * hash(i, 3) }); for (let i = 0; i < 4; i++) { const px = x0 + 26 + (w - 60) * i / 3; G.box('wood', px, y, z - d / 2 + 8, px + 9, y + h - 6, z + d / 2 - 8, { faces: 'FLR', ...W, k: 0.75 }); }
+    if (!o.bare) for (const s of [-1, 1]) { const bz = z + s * (d / 2 + 26); G.box('wood', x0 + 20, y + 24, bz - 10, x1 - 20, y + 29, bz + 10, { faces: 'FLRT', ...W }); for (let i = 0; i < 3; i++) { const px = x0 + 50 + (w - 110) * i / 2; G.box('wood', px, y, bz - 8, px + 6, y + 24, bz + 8, { faces: 'FLR', ...W, k: 0.75 }); } }
+    for (let i = 0; i < n; i++) { const bx = x0 + 50 + (w - 100) * i / (n - 1), bz = z + (i % 2 ? 14 : -14), T = { tint: old ? [0.5, 0.52, 0.58] : [0.72, 0.5, 0.36], vary: 0.1 }; G.lathe('white', bx, bz, [[4, y + h], [8, y + h + 3], [10.6, y + h + 8], [9.6, y + h + 8.4], [8, y + h + 5.4]], 11, { ...T, keep: true }); if (!old) { const pt = Array.from({ length: 10 }, (_, k) => [bx + Math.cos(k * 0.6283) * 8.6, y + h + 6, bz + Math.sin(k * 0.6283) * 8.6]); G.poly('white', pt.reverse(), UP, { tint: [0.78, 0.58, 0.3], vary: 0, keep: true }); } }
+    if (!old) for (const u of [0.24, 0.5, 0.76]) { G.lathe('straw', x0 + w * u, z + 2, [[13, y + h], [15, y + h + 5], [9, y + h + 11], [0, y + h + 12]], 9, { tint: [0.86, 0.6, 0.36], sq: 0.7, vary: 0.2 }); candleOn(G, x0 + w * u + 34, y + h, z + 4, 16, true); }
+    shadow(G, x, y, z, w * 0.52, d * 0.9, 0.5);
+  },
+  /** The bell that holds the valley: a dark bronze bell between two whitewashed piers under an oak beam. state: 'dead' = no rope, a bare iron eye; 'rope' = 1697, a new rope; 'hung' = tonight after her whip has been tied to it */
+  anchorbell(G, x, y, z, o = {}) {
+    const h = o.h ?? 172, w = o.w ?? 104, st = o.state ?? 'dead', old = st !== 'rope', S = { vary: 0.14 }, W = { tint: old ? GREY : OAK, vary: 0.16 }, B = { tint: old ? [0.44, 0.5, 0.46] : [0.92, 0.68, 0.38], vary: 0.08 }, by = y + h - 30;
+    for (const s of [-1, 1]) { const px = x + s * w / 2; G.box('trimstone', px - 13, y, z - 14, px + 13, y + 14, z + 14, { faces: 'FLRT', ...S }); G.box('trimstone', px - 9, y + 14, z - 10, px + 9, y + h, z + 10, { faces: 'FLRT', ...S }); G.box('trimstone', px - 12, y + h, z - 13, px + 12, y + h + 7, z + 13, { faces: 'FLRT', ...S, k: 1.1 }); }
+    G.box('timber', x - w / 2 - 6, y + h - 22, z - 8, x + w / 2 + 6, y + h - 8, z + 8, { faces: 'FLRT', ...W }); G.lathe('metal', x, z, [[33, by - 66], [31, by - 62], [26, by - 50], [21, by - 30], [18, by - 14], [12, by - 5], [4, by], [4, by + 8]], 16, B); G.lathe('metal', x, z, [[34, by - 68], [35, by - 65], [33, by - 60]], 16, { ...B, k: 1.25 }); G.lathe('metal', x, z, [[24, by - 46], [25.4, by - 44], [23.6, by - 42]], 16, { ...B, k: 1.3 }); G.lathe('metal', x, z, [[0, by - 80], [5, by - 75], [3, by - 68]], 8, { tint: IRON, vary: 0 });
+    const I = { tint: old ? RUST : IRON, vary: 0, keep: true }; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, b = (i + 1) / 8 * 6.283; G.tube('metal', [x + Math.cos(a) * 5, by - 86 + Math.sin(a) * 5, z - 3], [x + Math.cos(b) * 5, by - 86 + Math.sin(b) * 5, z - 3], 1.4, 1.4, 4, I); }
+    if (st !== 'dead') { let p = [x, by - 90, z - 3]; for (let k = 0; k < 5; k++) { const q = [x + Math.sin(k * 1.3) * 3, by - 90 - (k + 1) * 9, z - 3]; G.tube('straw', p, q, 2, 2, 5, { tint: st === 'hung' ? [0.3, 0.2, 0.16] : [0.86, 0.72, 0.48], vary: 0.1 }); p = q; } }
+    shadow(G, x, y, z, w * 0.6, 22, 0.5);
+  },
+  /** The broken edge of a floor that runs along z (the pit lies on dir's side: 1 = east, -1 = west): tongues of tiles hang over it, joists stick out below. { d (length along z), mat } The side wall of the pit is drawn with it, dep deep */
+  pitedge(G, x, y, z, o = {}) {
+    const d = o.d ?? 300, dir = o.dir ?? 1, n = Math.round(d / 22), sd = o.seed ?? 5, mat = o.mat ?? 'quarry', N = dir > 0 ? EAST : WEST, dep = o.dep ?? 230, W = (i) => (6 + 24 * vnoise(i * 0.55 + sd, 2.2) + 10 * hash(i, sd)) * (i === 0 || i === n ? 0.5 : 1);
+    for (let i = 0; i < n; i++) { const a = z + d * i / n, b = z + d * (i + 1) / n, wa = W(i), wb = W(i + 1); G.quad4(mat, [x - dir * 8, y + 0.6, a], [x - dir * 8, y + 0.6, b], [x + dir * wb, y - wb * 0.1, b], [x + dir * wa, y - wa * 0.1, a], UP, { ua: SX, va: SZ, vary: 0.16, keep: true, mul: [[1, 1, 1], [1, 1, 1], [0.6, 0.6, 0.64], [0.6, 0.6, 0.64]] });
+      G.quad4('stone', [x + dir * wa, y - wa * 0.1, a], [x + dir * wb, y - wb * 0.1, b], [x + dir * wb * 0.5, y - 16, b], [x + dir * wa * 0.5, y - 16, a], N, { ua: SZ, va: SY, vary: 0.2, keep: true, k: 0.6 }); }
+    const m = 4; for (let j = 0; j < m; j++) G.quad4('stone', [x, y - 14 - (dep - 14) * (j + 1) / m, z], [x, y - 14 - (dep - 14) * (j + 1) / m, z + d], [x, y - 14 - (dep - 14) * j / m, z + d], [x, y - 14 - (dep - 14) * j / m, z], N, { ua: SZ, va: SY, vary: 0.2, k: 0.72 - 0.6 * j / m, keep: true });
+    for (let i = 0; i < 5; i++) { const bz = z + d * (i + 0.5) / 5, L = 34 + 60 * hash(i, sd); G.tube('timber', [x - dir * 4, y - 20, bz], [x + dir * L, y - 26 - 24 * hash(sd, i), bz + 8 * (hash(i, 9) - 0.5)], 6.5, 5, 5, { tint: [0.62, 0.55, 0.54], vary: 0.2, keep: true }); }
+  },
+  /** A small hand mirror hung on a wall (it breaks: a jar of its own to the rules); cracked: true = the tall cracked one */
+  smallmirror(G, x, y, z, o = {}) {
+    const w = o.w ?? 34, h = o.h ?? 46, y0 = y + (o.y0 ?? 84), F = { tint: night(o) ? [0.4, 0.38, 0.42] : [0.66, 0.52, 0.42], vary: 0.1 }, x0 = x - w / 2; G.box('timber', x0 - 4, y0 - 4, z - 5, x0 + w + 4, y0 + h + 4, z, { faces: 'FLRT', ...F }); G.quad4('white', [x0, y0, z - 5.4], [x0 + w, y0, z - 5.4], [x0 + w, y0 + h, z - 5.4], [x0, y0 + h, z - 5.4], FWD, { emis: (p) => { const f = (p[1] - y0) / h; return [0.1 + 0.16 * f, 0.13 + 0.2 * f, 0.18 + 0.28 * f]; } });
+    if (o.cracked) { const c = [x + w * 0.1, y0 + h * 0.6]; for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2, R = Math.min(w * 0.6, h * 0.5) * (0.6 + 0.6 * hash(i, 2)), q = [Math.max(x0, Math.min(x0 + w, c[0] + Math.cos(a) * R)), Math.max(y0, Math.min(y0 + h, c[1] + Math.sin(a) * R * 1.4))]; G.tri('white', [c[0], c[1], z - 5.8], [q[0], q[1], z - 5.8], [q[0] + 1.6, q[1] + 1.6, z - 5.8], FWD, { emis: 1, tint: [0.66, 0.74, 0.86], keep: true }); } }
+  },
+  /** The bar and the leaf that shuts the mirror room's doorway, along z like `sidedoor` but of iron: phase 0 = shut, 1 = open; flip as in ironleaves */
+  irondoor(G, x, y, z, o = {}) {
+    const w = o.w ?? 140, h = o.h ?? 176, f = sm(0, 1, o.phase ?? 0), th = (o.flip ? 1 - f : f) * 88 * Math.PI / 180, P = turn(x, z + w / 2 - 1, -Math.PI / 2 + th); ironLeaf(G, P, y + 2, w - 2, h - 4, night(o), true);
+  },
+});
