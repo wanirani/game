@@ -3,3 +3,5 @@
 11:40 REPAIRS first (before any walk, so that everything below is measured with them): cast_edits.patch applied (portraits, anchor_rung world:true, silent row in story_check, stagecam speaker 'sister'); p2_events.js ev4_side_gate now on trigger side.gate (sheet row 10 too), anchor.warm / anchor.answer in the two anchor scenes; sim.js: the bride's den (she cannot leave her room).
 11:43 node: folds, validate, story 1 0 errors, whip 82, titlesaves, fxlink, fonts, seedrun 180/180. Whole walk of chapter 2 running (normal, stills).
 11:44 looked at in motion: seven candles and rose window (splendid), hedge (quick, clear, a little small), stopped table (good, dark), bride's lash (clear).
+11:48 The side-gate edit needed two more lines nobody had named: story_walk2.mjs (trigger side_gate in the walker's world and its route) and areaFlags of rosehill_past / convent_past in the sheet (anchor_rung). story_check --piece 2 --strict: 3 owed icons only; sheet check OK.
+11:50 people looked at front, side, walking (p/front, side, walk.jpg): good; hem opens to a stiff bell at full stride. Beams: start on the floor below the glass, faint until the fourth.
