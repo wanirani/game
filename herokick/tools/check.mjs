@@ -574,7 +574,7 @@ const MILESTONE_FILES = {
     ['src/gfx/gltf.js', N('initGltf loadGLB loadTexture canvasTexture disposeObject')],
     ['src/gfx/quality.js', N('TIERS QUALITY detectTier resolveQuality createAutoQuality')],
     ['src/gfx/stage.js', ['Stage']], ['src/gfx/post.js'],
-    ...N('pitch sky lights goals props crowd weather hazards').map((f) => [`src/gfx/stage/${f}.js`]),
+    ...N('pitch sky lights goals props stands standplans crowd crowdpeople crowdatlas weather hazards').map((f) => [`src/gfx/stage/${f}.js`]),
     ['src/gfx/chars.js', ['Chars']],
     ...N('actor animator procanim placeholder outline markers ball').map((f) => [`src/gfx/chars/${f}.js`]),
     ['src/gfx/chars/animmap.js', N('LAUNCH_ANIM GUARD_ANIM DRIBBLE_ANIM DEFENSE_ANIM')],

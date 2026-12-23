@@ -6,10 +6,11 @@ import { disposeObject } from '../gltf.js';
 import { buildPitch } from './pitch.js';
 import { buildSky, buildSea } from './sky.js';
 import { buildGoals } from './goals.js';
-import { buildProps, layoutFor, thinEntries, entryMatrix } from './props.js';
+import { buildProps, layoutFor, thinEntries } from './props.js';
 import { buildScoreboard } from './scoreboard.js';
 import { buildWeather } from './weather.js';
 import { buildHazards } from './hazards.js';
+import { teamPalette } from './teamcolors.js';
 import { BALANCE } from '../../data/index.js';
 
 const PARTY_AT = (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.netCamTicks) || 0;   // 골의 축포가 시작되는 골 단계의 틱
@@ -28,20 +29,25 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   const root = new THREE.Group();
   root.name = 'arena:' + pitch.id;
   const layout = dress ? { entries: dress.entries, source: 'venue' } : layoutFor(pitch, layouts, catalog);
-  const entries = thinEntries(layout.entries, quality.propDensity ?? 1);
+  // the hero grounds have a real arena (stands.js + standplans.js): seats all round, roofs, people at the boards. Career venues lay out their own
+  const arenaMod = dress ? null : await Promise.all([import('./stands.js'), import('./standplans.js')]).catch(() => null);
+  const plan = arenaMod ? arenaMod[1].planOf(pitch) : null;
+  const entries = thinEntries(plan ? arenaMod[0].applyPlan(plan, layout.entries) : layout.entries, quality.propDensity ?? 1);
 
-  const [ground, goals, props, hazards] = await Promise.all([
+  const [ground, goals, props, hazards, stands] = await Promise.all([
     buildPitch(pitch, quality),
     buildGoals(entries.filter((e) => e.prop === 'goal'), quality),
     buildProps({ pitch, entries, catalog, quality, night, skip: new Set(['goal']) }),
     buildHazards(pitch, catalog),
+    plan ? arenaMod[0].buildStands({ pitch, plan, quality, night, assets }).catch((e) => { console.warn('[hk:stage] stands failed', e); return null; }) : null,
   ]);
+  if (stands) Object.assign(props.anchors, stands.anchors, { scoreboard: stands.anchors.screens });
+  if (stands) arenaMod[0].paintFences(props, plan);
   const sky = buildSky(pitch.look, night);
   const sea = pitch.look.props && pitch.look.props.includes('sea_plane') ? buildSea(pitch.look) : null;
   const mood = moodIn || (await import('./crowdmood.js')).createCrowdMood(pitch.id.length * 977 + pitch.id.charCodeAt(0));
-  const crowd = dress ? await dress.people({ mood }) : pitch.look.crowd && props.anchors.stand.length
-    ? await (await import('./crowd.js')).buildCrowd({ stands: props.anchors.stand, standEnd: props.anchors.standEnd, meta: props.anchors.standMeta, density: quality.crowdDensity ?? 1, pitchId: pitch.id, look: pitch.look,
-      walls: entries.filter((e) => e.prop === 'dirt_wall').map((e) => entryMatrix(e)), mood, assets, texMax: quality.textureMaxSize })
+  const crowd = dress ? await dress.people({ mood }) : (pitch.look.crowd || stands) && props.anchors.stand.length
+    ? await (await import('./crowd.js')).buildCrowd({ stands: props.anchors.stand, standEnd: props.anchors.standEnd, meta: props.anchors.standMeta, staff: props.anchors.staff, density: quality.crowdDensity ?? 1, pitchId: pitch.id, mood, assets, texMax: quality.textureMaxSize })
     : null;
   // goal confetti · flares · camera flashes (stadium show, crowd part) — literal dynamic import like ambient.js (R11)
   let cfx = null;
@@ -55,7 +61,9 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   let dir = null;
   if (!dress || dress.show.director) try { dir = (await import('./director.js')).buildDirector({ pitch, quality, night, show, props, crowd, board, text, assets }); } catch (e) { dir = null; console.warn('[hk:stage] stadium director failed', e && e.message); }
 
+  if (dir && dir.boards && dir.boards.ready) await dir.boards.ready;
   root.add(sky.mesh, ground.group, goals.group, props.group, hazards.group, board.group);
+  if (stands) root.add(stands.group);
   if (sea) root.add(sea.group);
   if (crowd) root.add(crowd.group);
   if (cfx) root.add(cfx.group);
@@ -76,6 +84,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
     flashPts: cfx ? cfx.stats.flashPts : 0,
     show: show ? show.info() : null,
     director: dir ? dir.info() : null,
+    stands: stands ? stands.stats : null,
   };
 
   let time = 0;
@@ -86,7 +95,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   return {
     id: pitch.id,
     key: pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : ''),
-    venue, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir, placed: props.placed,
+    venue, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir, stands, placed: props.placed,
     veil: null,                                                            // 골 보기 동안 감춘 소품 (sight.js). (match) → 아직이면 true, 되돌렸으면 false
     get gust() { return hazards.gust; },
     sync(match) {
@@ -130,10 +139,12 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       weather.update(worldDt, center, hazards.gust.k > 0.01 ? hazards.gust : null);
       if (show) show.update(dt, worldDt, camera, center);
       if (dir) dir.update(dt, worldDt);
+      if (stands) stands.update(camera, crowd);   // after the crowd: whatever stands between the camera and the pitch goes
     },
     /** c0/c1 kept for the old signature; the crowd reads full colours, dir and ids from match (null = backdrop) */
     setTeams(c0, c1, match = null, keepMood = false) {
       if (crowd) crowd.setTeams(match);         // sections / shirts / tifo from teamcolors.js (the same palette crowdfx and director use)
+      if (stands) stands.setTeams(teamPalette(match), crowd ? crowd.homeSign : 1);
       if (cfx) cfx.setTeams(match);
       if (!keepMood) mood.reset(match);
       if (show) show.setTeams(c0, c1);
@@ -141,6 +152,6 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
     },
     reset(keepMood = false) { held = null; heldMatch = null; if (this.veil) { this.veil(null); this.veil = null; } goals.reset(); if (cfx) cfx.clear(); if (!keepMood) mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
     setViewport(h, fov) { weather.setViewport(h, fov); if (show) show.setViewport(h, fov); },
-    dispose() { if (dir) dir.dispose(); if (crowd) crowd.dispose(); disposeObject(root); },
+    dispose() { if (dir) dir.dispose(); if (crowd) crowd.dispose(); if (stands) stands.dispose(); disposeObject(root); },
   };
 }

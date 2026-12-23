@@ -58,20 +58,6 @@
    "emissive": false
   },
   {
-   "id": "grass_flagpole_row",
-   "file": "grass_flagpole_row.glb",
-   "tris": 370,
-   "size": [
-    11.36,
-    7.89,
-    0.56
-   ],
-   "theme": "grass",
-   "desc": "깃대 5개 한 줄, 축제 깃발 다섯 색(빨강·노랑·흰 바탕 파랑 띠·청록·파랑)을 구웠다 (폭 약 11 m)",
-   "anchor": "ground-centre",
-   "emissive": false
-  },
-  {
    "id": "grass_gate",
    "file": "grass_gate.glb",
    "tris": 741,

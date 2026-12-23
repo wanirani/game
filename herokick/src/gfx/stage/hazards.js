@@ -183,11 +183,12 @@ async function buildVents(hz, pitch, catalog) {
     group.add(it.holder);
     const col = new THREE.Mesh(columnGeo, columnMat);
     col.visible = false;
+    col.userData.prewarm = true;      // 첫 분출에 셰이더를 짜느라 멈칫하지 않게 stage.js 가 미리 짠다
     col.renderOrder = 4;
     it.holder.add(col);
     it.column = col;
   }
-  let time = 0;
+  let time = 0, warm = 3;      // 메뉴 뒤의 경기장처럼 begin() 을 거치지 않는 곳에서도 첫 몇 장에 (1 cm 높이로) 그려 짜 둔다
   return {
     object: group,
     sync(h) {
@@ -204,13 +205,13 @@ async function buildVents(hz, pitch, catalog) {
           height = 9 * Math.sin(Math.PI * Math.min(1, k * 1.15));
         }
         setGlow(it, glow, glowColor);
-        it.column.visible = height > 0.05;
+        it.column.visible = height > 0.05 || warm > 0;
         const w = 1 + 0.15 * Math.sin(time * 30);
         it.column.scale.set(w, Math.max(0.01, height), w);
       });
     },
     onEvent() {},
-    update(dt) { time += dt; },
+    update(dt) { time += dt; if (warm > 0) warm--; },
   };
 }
 

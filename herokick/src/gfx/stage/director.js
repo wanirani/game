@@ -45,7 +45,7 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
   group.name = 'stageDirector';
   const placed = (props && props.placed) || new Map();
   const fences = (placed.get('fence') || { mats: [] }).mats;
-  const boards = buildBoards({ fences, pitch, night });
+  const boards = buildBoards({ fences, pitch, night, assets, extra: (props && props.anchors && props.anchors.led) || [] });
   if (boards) group.add(boards.mesh);
   const jumbo = buildJumbo({ board, pitch, quality, text, assets });
   if (jumbo && board) board.hook = jumbo.hook;
@@ -55,9 +55,10 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
   // ── anchors (world) ──
   const stands = (props && props.anchors && props.anchors.stand) || [];
   const v3 = new THREE.Vector3();
-  const roofs = stands.map((m) => { v3.set(0, 7.6, -1.2).applyMatrix4(m); return [v3.x, v3.y, v3.z]; });
-  const fronts = [];
-  for (const m of stands) for (const lx of [-3.2, 3.2]) { v3.set(lx, 1.25, 2.4).applyMatrix4(m); fronts.push([v3.x, v3.y, v3.z]); }
+  const A = (props && props.anchors) || {};             // stands.js hands over the real roof edges and parapets
+  const roofs = A.roofs && A.roofs.length ? A.roofs : A.standMeta && A.standMeta.arena ? [] : stands.map((m) => { v3.set(0, 7.6, -1.2).applyMatrix4(m); return [v3.x, v3.y, v3.z]; });
+  const fronts = A.fronts && A.fronts.length ? A.fronts.slice() : [];
+  if (!fronts.length) for (const m of stands) for (const lx of [-3.2, 3.2]) { v3.set(lx, 1.25, 2.4).applyMatrix4(m); fronts.push([v3.x, v3.y, v3.z]); }
   if (!fronts.length) for (const sx of [-1, 1]) for (const z of [-7, 7]) fronts.push([sx * (L + 1.3), 0.9, z]);
 
   // ── state ──

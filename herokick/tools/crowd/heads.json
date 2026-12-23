@@ -1,0 +1,31 @@
+{
+ "note": "spectator heads: hair piece, beard and face of the ordinary player (generic_paint.js), hat = piece built in crowd_figures.py",
+ "heads": [
+  {"id": "side_part",    "hair": 0,  "face": 0, "beard": 0},
+  {"id": "shaved_beard", "hair": 1,  "face": 1, "beard": 1},
+  {"id": "crew",         "hair": 2,  "face": 5, "beard": 0},
+  {"id": "spiky",        "hair": 4,  "face": 3, "beard": 0},
+  {"id": "bowl",         "hair": 5,  "face": 3, "beard": 0},
+  {"id": "pony",         "hair": 6,  "face": 2, "beard": 0},
+  {"id": "bun",          "hair": 7,  "face": 2, "beard": 0},
+  {"id": "long",         "hair": 8,  "face": 3, "beard": 0},
+  {"id": "long_glass",   "hair": 8,  "face": 2, "beard": 0, "glasses": 1},
+  {"id": "curls",        "hair": 9,  "face": 0, "beard": 0},
+  {"id": "braids",       "hair": 10, "face": 5, "beard": 0},
+  {"id": "undercut",     "hair": 11, "face": 4, "beard": 0},
+  {"id": "elder",        "hair": 0,  "face": 1, "beard": 2, "glasses": 1},
+  {"id": "crew_beard",   "hair": 2,  "face": 4, "beard": 1},
+  {"id": "cap",          "hair": 2,  "face": 0, "beard": 0, "hat": "cap"},
+  {"id": "cap_long",     "hair": 8,  "face": 2, "beard": 0, "hat": "cap"},
+  {"id": "cap_back",     "hair": 2,  "face": 4, "beard": 2, "hat": "capback"},
+  {"id": "beanie",       "hair": 1,  "face": 3, "beard": 0, "hat": "beanie"},
+  {"id": "beanie_beard", "hair": 1,  "face": 1, "beard": 1, "hat": "beanie"},
+  {"id": "beanie_long",  "hair": 8,  "face": 2, "beard": 0, "hat": "pompom"},
+  {"id": "bucket",       "hair": 2,  "face": 5, "beard": 0, "hat": "bucket"},
+  {"id": "band",         "hair": 4,  "face": 5, "beard": 0, "hat": "band"},
+  {"id": "paint",        "hair": 11, "face": 3, "beard": 0, "paint": 1},
+  {"id": "sunhat",       "hair": 8,  "face": 0, "beard": 0, "hat": "sun"},
+  {"id": "hood",         "hair": 0,  "face": 0, "beard": 0, "hat": "hood"},
+  {"id": "bald",         "hair": 1,  "face": 5, "beard": 2}
+ ]
+}

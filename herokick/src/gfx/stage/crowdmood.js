@@ -25,10 +25,10 @@ const K = (p) => [p + '0', p + '1'];
 const CE = K('celebrate'), DE = K('despair'), HY = K('hype');
 const FIELDS = ['tension', 'tensionRaw', 'excite', 'hype0', 'hype1', 'stand0', 'stand1', 'standN', 'lean0', 'lean1',
   'celebrate0', 'celebrate1', 'despair0', 'despair1', 'armsUp0', 'armsUp1', 'clap0', 'clap1', 'flash', 'wavePos', 'waveK',
-  'tifo', 'tifoGold', 'gasp0x', 'gasp0z', 'gasp0t', 'gasp0a', 'gasp1x', 'gasp1z', 'gasp1t', 'gasp1a', 'chant', 'beat', 't'];
+  'tifo', 'tifoGold', 'gasp0x', 'gasp0z', 'gasp0t', 'gasp0a', 'gasp1x', 'gasp1z', 'gasp1t', 'gasp1a', 'gasp0k', 'gasp1k', 'phones', 'goalT', 'chant', 'beat', 't'];
 // private numeric state: one Float64Array (closure `let` doubles and keyed stores box a HeapNumber per write)
 const IMP0 = 0, IMP1 = 1, HOLD0 = 2, HOLD1 = 3, DHOLD0 = 4, DHOLD1 = 5, FLOOR = 6, FLOORT = 7, LULL = 8, QUIET = 9,
-  WAVET = 10, WAVECOOL = 11, TIFOTO = 12;
+  WAVET = 10, WAVECOOL = 11, TIFOTO = 12, PHONET = 13;
 
 export function createCrowdMood(seed = 1) {
   // every public field declared up front: a fast object with in-place double fields, so per-frame writes allocate nothing
@@ -36,16 +36,21 @@ export function createCrowdMood(seed = 1) {
     ringLen: 188.5, beatHz: 2, version: 1,
     tension: 0, tensionRaw: 0, excite: 0, hype0: 0, hype1: 0, stand0: 0, stand1: 0, standN: 0, lean0: 0, lean1: 0,
     celebrate0: 0, celebrate1: 0, despair0: 0, despair1: 0, armsUp0: 0, armsUp1: 0, clap0: 0, clap1: 0, flash: 0, wavePos: 0, waveK: 0,
-    tifo: 0, tifoGold: 0, gasp0x: 0, gasp0z: 0, gasp0t: 0, gasp0a: 0, gasp1x: 0, gasp1z: 0, gasp1t: 0, gasp1a: 0, chant: 0, beat: 0, t: 0,
+    tifo: 0, tifoGold: 0, gasp0x: 0, gasp0z: 0, gasp0t: 0, gasp0a: 0, gasp1x: 0, gasp1z: 0, gasp1t: 0, gasp1a: 0,
+    // gasp?k 1 = a near miss (hands on the head), 0 = a blow (they rise) · phones 0…1 at a special · goalT = t of the last goal
+    gasp0k: 0, gasp1k: 0, phones: 0, goalT: 0, chant: 0, beat: 0, t: 0,
     reset: null, onEvent: null, update: null, startWave: null, gasp: null,
   };
-  const P = new Float64Array(13);
+  const P = new Float64Array(14);
   let waveN = 0, gasN = 0, golden = -1, phase = '';
   const team = (m, id) => (m && m.players && m.players[id] ? m.players[id].team : -1);
   function poke() { P[QUIET] = 0; }
-  function gasp(x, z, a) {
-    if (gasN++ & 1) { o.gasp1x = x || 0; o.gasp1z = z || 0; o.gasp1t = o.t; o.gasp1a = a; }
-    else { o.gasp0x = x || 0; o.gasp0z = z || 0; o.gasp0t = o.t; o.gasp0a = a; }
+  function gasp(x, z, a, k) {
+    // a blow does not wipe out the "oh no" of a near miss that is still going on
+    let one = gasN++ & 1;
+    if (!k && (one ? o.gasp1k > 0 && o.t - o.gasp1t < 1.6 : o.gasp0k > 0 && o.t - o.gasp0t < 1.6)) one ^= 1;
+    if (one) { o.gasp1x = x || 0; o.gasp1z = z || 0; o.gasp1t = o.t; o.gasp1a = a; o.gasp1k = k ? 1 : 0; }
+    else { o.gasp0x = x || 0; o.gasp0z = z || 0; o.gasp0t = o.t; o.gasp0a = a; o.gasp0k = k ? 1 : 0; }
     poke();
   }
   function setFloor(v, sec) { if (v >= P[FLOOR] || P[FLOORT] <= 0) { P[FLOOR] = v; P[FLOORT] = sec; } }
@@ -54,7 +59,7 @@ export function createCrowdMood(seed = 1) {
   function desp(t, v, sec) { if (t < 0 || t > 1) return; o[DE[t]] = Math.max(o[DE[t]], v); P[DHOLD0 + t] = Math.max(P[DHOLD0 + t], sec); }
   function hype(t, v) { if (t === 0 || t === 1) o[HY[t]] = Math.min(1, o[HY[t]] + v); }
   function fulltime(m, winner) {
-    if (winner === 0 || winner === 1) { cele(winner, 1, 8); desp(1 - winner, 0.6, 6); o.flash = 1; } else { o.clap0 = o.clap1 = 1; }
+    if (winner === 0 || winner === 1) { o.goalT = o.t; cele(winner, 1, 8); desp(1 - winner, 0.6, 6); o.flash = 1; } else { o.clap0 = o.clap1 = 1; }
   }
 
   o.reset = function reset(m) {
@@ -62,6 +67,7 @@ export function createCrowdMood(seed = 1) {
     P.fill(0);
     P[WAVECOOL] = 20; waveN = 0; golden = -1;
     phase = m ? m.phase : '';
+    o.goalT = -99; o.gasp0t = o.gasp1t = -9;
     if (phase === 'intro') o.tifo = P[TIFOTO] = 1;
     if (m && m.period === 3) golden = 0;
     o.beatHz = 2;
@@ -84,7 +90,8 @@ export function createCrowdMood(seed = 1) {
       case 'kickoff': o.clap0 = o.clap1 = Math.max(o.clap0, 1); break;
       case 'matchEnd': fulltime(m, ev.winner); break;
       case 'shot': imp(ev.team, ev.onTarget ? 0.9 : 0.6); o.excite = Math.min(1, o.excite + 0.4); setFloor(0.75, 1.2); break;
-      case 'ballPost': { gasp(x, z, 0.8); const s = m && m.ball ? m.ball.lastTouchTeam : -1; desp(s, 0.4, 1.5); break; }
+      case 'ballPost': { gasp(x, z, 1, 1); const s = m && m.ball ? m.ball.lastTouchTeam : -1; desp(s, 0.4, 1.5); break; }
+      case 'nearMiss': gasp(x, z, 1, 1); break;
       case 'save': {   // catch/parry follow on the same tick: react once
         const d = team(m, ev.gk);
         if (d < 0) break;
@@ -94,19 +101,19 @@ export function createCrowdMood(seed = 1) {
       }
       case 'goal': {
         const t = ev.team;
-        cele(t, 1, ev.golden ? 10 : 0); desp(1 - t, 1, ev.golden ? 10 : 0);
+        cele(t, 1, ev.golden ? 10 : 0); desp(1 - t, 1, ev.golden ? 10 : 0); o.goalT = o.t;
         o.flash = o.excite = o.tension = 1; imp(t, 1);
         break;
       }
       case 'special':
         if (ev.phase === 'cutin') {
           setFloor(1, 1.5); o.tension = 1; imp(0, 0.8); imp(1, 0.8); imp(ev.team, 1);
-          o.flash = Math.max(o.flash, ev.ultimate ? 1 : 0.6);
-        } else if (ev.phase === 'release') gasp(x, z, ev.ultimate ? 1 : 0.6);
-        else if (ev.phase === 'impact') { gasp(x, z, 0.5); o.excite = Math.min(1, o.excite + 0.3); }
+          o.flash = Math.max(o.flash, ev.ultimate ? 1 : 0.6); P[PHONET] = ev.ultimate ? 5 : 3.5;
+        } else if (ev.phase === 'release') gasp(x, z, ev.ultimate ? 1 : 0.8);
+        else if (ev.phase === 'impact') { gasp(x, z, 0.9); o.excite = Math.min(1, o.excite + 0.3); }
         break;
       case 'hit':
-        if (ev.cls === 'special_hit') gasp(x, z, 0.7); else if (ev.cls === 'heavy' || ev.cls === 'counter') gasp(x, z, 0.5);
+        if (ev.cls === 'special_hit') gasp(x, z, 0.7); else if (ev.cls === 'heavy' || ev.cls === 'counter') { gasp(x, z, 0.8); o.excite = Math.min(1, o.excite + 0.2); }
         break;
       case 'knockdown': gasp(x, z, 0.3); break;
       case 'perfectDodge': gasp(x, z, 0.3); o.excite = Math.min(1, o.excite + 0.2); break;
@@ -228,6 +235,11 @@ export function createCrowdMood(seed = 1) {
     o.excite *= k12;
     const fl = o.flash - 0.6 * dt;
     o.flash = fl > 0 ? fl : 0;
+    if (P[PHONET] > 0) P[PHONET] -= dt;
+    const phTo = P[PHONET] > 0 ? 1 : 0;
+    let phn = o.phones;
+    phn += (phTo - phn) * (1 - Math.exp(-dt / (phTo > phn ? 0.18 : 0.9)));
+    o.phones = phn;
     const tifoTo = P[TIFOTO];
     let tf = o.tifo;
     tf += (tifoTo - tf) * (1 - Math.exp(-dt / (tifoTo > tf ? 0.35 : 0.5)));

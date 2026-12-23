@@ -14,7 +14,7 @@
   },
   "groups": {
    "kit": "goals, perimeter fence (gap at the goal mouths), corner flags - identical in every theme",
-   "stadium": "stands, floodlights, scoreboard, dugouts - only in themes with a crowd (pitch.look.crowd)",
+   "stadium": "floodlights. The stands, benches and screens come from src/gfx/stage/standplans.js (tools/stands/README.md)",
    "theme": "theme props, all outside the pitch (|x| > 27 or |z| > 17)",
    "backdrop": "far scenery (hills, mountains, volcano, pyramids, dunes); may sit in fog; no shadows needed",
    "sky": "sky object, origin at the prop centre (moon_earth)",
@@ -70,16 +70,10 @@
   {"prop": "cornerflag", "position": [-23.9,0,14.9], "rotationY": 0, "scale": 1, "group": "kit"},
   {"prop": "cornerflag", "position": [23.9,0,-14.9], "rotationY": 3.1416, "scale": 1, "group": "kit"},
   {"prop": "cornerflag", "position": [23.9,0,14.9], "rotationY": 3.1416, "scale": 1, "group": "kit"},
-  {"prop": "stand", "position": [-12,0,-22.5], "rotationY": 0, "scale": 1, "group": "stadium"},
-  {"prop": "stand", "position": [0,0,-22.5], "rotationY": 0, "scale": 1, "group": "stadium"},
-  {"prop": "stand", "position": [12,0,-22.5], "rotationY": 0, "scale": 1, "group": "stadium"},
-  {"prop": "dugout", "position": [-8.5,0,-18.1], "rotationY": 0, "scale": 1, "group": "stadium"},
-  {"prop": "dugout", "position": [8.5,0,-18.1], "rotationY": 0, "scale": 1, "group": "stadium"},
   {"prop": "floodlight", "position": [-29.5,0,-21.5], "rotationY": 0.8092, "scale": 1, "group": "stadium"},
   {"prop": "floodlight", "position": [-29.5,0,19.5], "rotationY": 2.2813, "scale": 1, "group": "stadium"},
   {"prop": "floodlight", "position": [29.5,0,-21.5], "rotationY": -0.8092, "scale": 1, "group": "stadium"},
   {"prop": "floodlight", "position": [29.5,0,19.5], "rotationY": -2.2813, "scale": 1, "group": "stadium"},
-  {"prop": "scoreboard", "position": [33.5,0,-27], "rotationY": -0.7099, "scale": 1.15, "group": "stadium"},
   {"prop": "grass_gate", "position": [-34,0,-26.5], "rotationY": 0.7224, "scale": 1, "group": "theme"},
   {"prop": "grass_tree_a", "position": [-21.5,0,-31.5], "rotationY": 0.3, "scale": 1.1, "group": "theme"},
   {"prop": "grass_tree_b", "position": [-15,0,-32.5], "rotationY": 1.1, "scale": 1, "group": "theme"},
@@ -111,9 +105,7 @@
   {"prop": "grass_hill", "position": [-44,0,-65], "rotationY": 0.08, "scale": 1.25, "group": "backdrop"},
   {"prop": "grass_hill", "position": [20,0,-73], "rotationY": 3.0816, "scale": 1.6, "group": "backdrop"},
   {"prop": "grass_hill", "position": [80,0,-56], "rotationY": 0.25, "scale": 1.1, "group": "backdrop"},
-  {"prop": "grass_hill", "position": [-88,0,-41], "rotationY": -0.3, "scale": 1, "group": "backdrop"},
-  {"prop": "stand", "position": [-33.5,0,0], "rotationY": 1.5708, "scale": 1, "group": "stadium", "end": true},
-  {"prop": "stand", "position": [33.5,0,0], "rotationY": -1.5708, "scale": 1, "group": "stadium", "end": true}
+  {"prop": "grass_hill", "position": [-88,0,-41], "rotationY": -0.3, "scale": 1, "group": "backdrop"}
  ],
  "dirt": [
   {"prop": "goal", "position": [-24,0,0], "rotationY": 1.5708, "scale": 1, "group": "kit"},
@@ -198,9 +190,7 @@
   {"prop": "dirt_tree_autumn", "position": [36.5,0,5], "rotationY": 5, "scale": 1.1, "group": "theme"},
   {"prop": "dirt_tree_autumn", "position": [38,0,-8], "rotationY": 3.3, "scale": 1.2, "group": "theme"},
   {"prop": "dirt_tree_autumn", "position": [-44,0,-29], "rotationY": 1, "scale": 1.3, "group": "theme"},
-  {"prop": "dirt_tree_autumn", "position": [45,0,-31], "rotationY": 0.2, "scale": 1.3, "group": "theme"},
-  {"prop": "stand", "position": [-33.5,0,0], "rotationY": 1.5708, "scale": 1, "group": "stadium"},
-  {"prop": "stand", "position": [33.5,0,0], "rotationY": -1.5708, "scale": 1, "group": "stadium"}
+  {"prop": "dirt_tree_autumn", "position": [45,0,-31], "rotationY": 0.2, "scale": 1.3, "group": "theme"}
  ],
  "beach": [
   {"prop": "goal", "position": [-24,0,0], "rotationY": 1.5708, "scale": 1, "group": "kit"},
@@ -270,9 +260,7 @@
   {"prop": "beach_parasol", "position": [6.5,0,19.2], "rotationY": 4.1, "scale": 1, "group": "theme"},
   {"prop": "beach_parasol", "position": [17.5,0,20.2], "rotationY": 5.3, "scale": 0.95, "group": "theme"},
   {"prop": "beach_parasol", "position": [-29,0,16.5], "rotationY": 1.1, "scale": 1, "group": "theme"},
-  {"prop": "beach_parasol", "position": [29.5,0,16], "rotationY": 3.2, "scale": 1, "group": "theme"},
-  {"prop": "stand", "position": [-33.5,0,-1], "rotationY": 1.5708, "scale": 1, "group": "stadium"},
-  {"prop": "stand", "position": [33.5,0,-1], "rotationY": -1.5708, "scale": 1, "group": "stadium"}
+  {"prop": "beach_parasol", "position": [29.5,0,16], "rotationY": 3.2, "scale": 1, "group": "theme"}
  ],
  "moon": [
   {"prop": "goal", "position": [-24,0,0], "rotationY": 1.5708, "scale": 1, "group": "kit"},
@@ -391,8 +379,6 @@
   {"prop": "cornerflag", "position": [-23.9,0,14.9], "rotationY": 0, "scale": 1, "group": "kit"},
   {"prop": "cornerflag", "position": [23.9,0,-14.9], "rotationY": 3.1416, "scale": 1, "group": "kit"},
   {"prop": "cornerflag", "position": [23.9,0,14.9], "rotationY": 3.1416, "scale": 1, "group": "kit"},
-  {"prop": "stand", "position": [-6,0,-22.5], "rotationY": 0, "scale": 1, "group": "stadium"},
-  {"prop": "stand", "position": [6,0,-22.5], "rotationY": 0, "scale": 1, "group": "stadium"},
   {"prop": "ice_mountain", "position": [-36,0,-79], "rotationY": 0.05, "scale": 1.35, "group": "backdrop"},
   {"prop": "ice_mountain", "position": [44,0,-89], "rotationY": 3.2416, "scale": 1.7, "group": "backdrop"},
   {"prop": "ice_mountain", "position": [-112,0,-51], "rotationY": 0.5, "scale": 1.2, "group": "backdrop"},
@@ -425,9 +411,7 @@
   {"prop": "ice_lamp", "position": [-27.6,0,-8], "rotationY": 1.5708, "scale": 1, "group": "theme"},
   {"prop": "ice_lamp", "position": [-27.6,0,8], "rotationY": 1.5708, "scale": 1, "group": "theme"},
   {"prop": "ice_lamp", "position": [27.6,0,-8], "rotationY": 1.5708, "scale": 1, "group": "theme"},
-  {"prop": "ice_lamp", "position": [27.6,0,8], "rotationY": 1.5708, "scale": 1, "group": "theme"},
-  {"prop": "stand", "position": [-33.5,0,0], "rotationY": 1.5708, "scale": 1, "group": "stadium", "end": true},
-  {"prop": "stand", "position": [33.5,0,0], "rotationY": -1.5708, "scale": 1, "group": "stadium", "end": true}
+  {"prop": "ice_lamp", "position": [27.6,0,8], "rotationY": 1.5708, "scale": 1, "group": "theme"}
  ],
  "volcano": [
   {"prop": "goal", "position": [-24,0,0], "rotationY": 1.5708, "scale": 1, "group": "kit"},
@@ -495,13 +479,7 @@
   {"prop": "volcano_lava_pool", "position": [-22,0,-31], "rotationY": 4.5, "scale": 1.4, "group": "theme"},
   {"prop": "volcano_lava_pool", "position": [-13,0,20.5], "rotationY": 0.6, "scale": 0.75, "group": "theme"},
   {"prop": "volcano_lava_pool", "position": [15,0,21], "rotationY": 3.7, "scale": 0.8, "group": "theme"},
-  {"prop": "volcano_lava_pool", "position": [38,0,12], "rotationY": 5.5, "scale": 1.1, "group": "theme"},
-  {"prop": "volcano_deadtree", "position": [-11,0,-19], "rotationY": 0.3, "scale": 1, "group": "theme"},
-  {"prop": "volcano_deadtree", "position": [26,0,-19.83], "rotationY": 2.1, "scale": 1.1, "group": "theme"},
-  {"prop": "volcano_deadtree", "position": [-32.5,0,14], "rotationY": 4, "scale": 0.9, "group": "theme"},
-  {"prop": "volcano_deadtree", "position": [35,0,0.5], "rotationY": 1.2, "scale": 1, "group": "theme"},
-  {"prop": "volcano_deadtree", "position": [-28.5,0,-22], "rotationY": 5, "scale": 1.15, "group": "theme"},
-  {"prop": "volcano_deadtree", "position": [11.5,0,-28], "rotationY": 3.1, "scale": 1.2, "group": "theme"}
+  {"prop": "volcano_lava_pool", "position": [38,0,12], "rotationY": 5.5, "scale": 1.1, "group": "theme"}
  ],
  "palace": [
   {"prop": "goal", "position": [-24,0,0], "rotationY": 1.5708, "scale": 1, "group": "kit"},
@@ -580,9 +558,7 @@
   {"prop": "palace_pine", "position": [-39,0,9], "rotationY": 4, "scale": 1, "group": "theme"},
   {"prop": "palace_pine", "position": [39,0,9], "rotationY": 5.2, "scale": 1, "group": "theme"},
   {"prop": "palace_pine", "position": [-22,0,-43], "rotationY": 0.9, "scale": 1.4, "group": "theme"},
-  {"prop": "palace_pine", "position": [22,0,-43], "rotationY": 2.6, "scale": 1.4, "group": "theme"},
-  {"prop": "stand", "position": [-33.5,0,0], "rotationY": 1.5708, "scale": 1, "group": "stadium"},
-  {"prop": "stand", "position": [33.5,0,0], "rotationY": -1.5708, "scale": 1, "group": "stadium"}
+  {"prop": "palace_pine", "position": [22,0,-43], "rotationY": 2.6, "scale": 1.4, "group": "theme"}
  ],
  "desert": [
   {"prop": "goal", "position": [-24,0,0], "rotationY": 1.5708, "scale": 1, "group": "kit"},

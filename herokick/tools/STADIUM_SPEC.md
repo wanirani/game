@@ -400,6 +400,30 @@ mood.update(dt, match)             // dt = crowdDt (0 in time-stop)
 
 ### 4.10 Billboard crowd and the Fable crowd-card reader (`show/cards.js`)
 
+> **Replaced on 2026-12-23 (look v2).** Every spectator is a painted figure now, near and far, at every tier: `crowdpeople.js` + `crowdatlas.js` +
+> `assets/tex/crowd/fans.webp`. Body, head and the thing in the hand are three upright quads per seat (6 triangles), one draw call per chunk of
+> seats. The picture is rendered from our own player body: `node tools/crowd/face_tex.cjs <work>/tex` →
+> `/opt/hk-venv/bin/python tools/crowd/crowd_figures.py <work>` → `/opt/hk-venv/bin/python tools/crowd/crowd_pack.py <work>` →
+> `node tools/manifest.mjs`. Without the file the crowd falls back to plain silhouettes. The 3D box fans (4.x), the SDF cards and the strips
+> `tex/crowd/1..6.webp` below no longer exist.
+>
+> **How it sits in the new stands (merge of 2026-12-23).**
+> - Seats come from `stands.js` (`standMeta.arena`): `seat.y` is the top of the seat and the feet are 0.45 m below it. `rk` is the row in the stand
+>   (0 = front), `shade` the roof over it. Low quality takes 0.78 of the seats that mid and high take.
+> - `anchors.staff` (the words of `plan.loose`: photographers, ball boys, stewards, coach, substitutes, the TV camera man) are the same painted
+>   people with `src` 5 and a `role` (`JOBS` in `crowd.js`). They do not sing, wave or wear scarves.
+> - Section shares: behind each goal 0.94 of one team, the sides 0.82, a mixed middle block 0.36 / 0.36. The singing block is 7 % of all seats
+>   (30–110), standing in the middle behind the goal, with drum, lettered cloths and big flags.
+> - Career grounds V0 / V1 (`venue.js`) hand their people to `buildCrowd({ given })`: the number, places, sides and team shirts stay the rule of
+>   the venue, only the drawing is shared. People sitting on the ground mats keep the 3D bodies of `venue_people.glb`.
+> - Reactions (`crowdmood.js` → vertex shader): a blow sends a ring of people to their feet from the place it happened (`kick`, 0.40 m), a near miss
+>   or a post puts hands on heads, a special brings phone lights and cards, a goal lifts one side (first hop 0.62 m) with small flags out of the
+>   pocket while the other side sinks and gets darker.
+> - A goal at the near end of the camera is seen from over the front rows. There a roof in the way goes alone (`stands.js`: roof triangles are last in
+>   the mesh, `setDrawRange`), the rows and the people stay, and flags fold away close to the camera (big 10–13 m, small 5–8 m) so nothing covers the net.
+> - Draw order: players and props, then people (front rows first), then the stands (`renderOrder` 0.5), then the sky (0.6). The sky shader is the
+>   dearest full-screen one; drawn last it is paid only where it can be seen. That is what keeps the frame time at the old level.
+
 - **Procedural (no art).**
   - One `InstancedMesh` of quads (2 tris per seat), cylindrical billboard (yaw to the camera), 0.5 × 0.9 m seated, stretching to 1.5 m standing.
   - The fragment SDF draws head, shoulders, optional raised arms, hat and scarf in shirt/skin/side colours.
@@ -913,7 +937,7 @@ node tools/stadium_check.mjs [--tiers low,mid,high,ultra] [--pitches all|grass,b
 3. **audio owner.** Read `ctx.stage.crowdMood` (tension, excite, hype0/1, celebrate0/1, despair0/1, chant, beat, beatHz, gasp slots) for the crowd bed; fallback `tensionOf(match)` (same formula as `tensionRaw`).
 4. **settings / quality owners.** Optional setting `reduceFlash`, label '번쩍임 줄이기': stage caps strobe, lightning and flash amplitude to 30% and turns LED strobe into a pulse. No new quality keys are needed (R10). Optional future keys `crowdMax`, `lifeScale` only if tuning demands them.
 5. **FABLE_PLAN owner (3.3).**
-   - Crowd cards `tex/crowd/1..6.webp`: 2048×512 transparent strips, 8 fans each, feet on the bottom edge, neutral light-grey shirts (#D0D0D0–#E6E6E6) so tint works, no text or logos; strips 1–3 seated (arms down / clapping), 4–6 standing and cheering (arms up / scarf).
+   - (dropped 2026-12-23, see 4.10) Crowd cards `tex/crowd/1..6.webp`: 2048×512 transparent strips, 8 fans each, feet on the bottom edge, neutral light-grey shirts (#D0D0D0–#E6E6E6) so tint works, no text or logos; strips 1–3 seated (arms down / clapping), 4–6 standing and cheering (arms up / scarf).
    - Sky `tex/sky/<pitchId>.webp`: 21:9, 180° around −Z, horizon at 32% from the bottom, left/right edges that mirror cleanly, no sun in the picture (or set `look.skyBand.sun = false`).
 6. **Asset / layout owner** (`layouts.json`, `make_layouts.py`). Later, move the `STADIUM_EXTRA` code placements (`stand_upper`, `stand_corner`, wall/sand fan groups, flagpoles, cloth anchors) into `layouts.json`.
 7. **camera owner.** If the camera API offers a small shake call, the stage would request `shake(0.08, 0.4)` on distant eruptions and the full-time finale. Otherwise none (the stage never moves the camera).

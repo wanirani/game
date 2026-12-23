@@ -10,6 +10,9 @@
 //                  goal-line tiles at L..L+0.6 covering the goal post .. W; every stand · dugout · floodlight · scoreboard · theme · backdrop
 //                  footprint (index size × scale, rotated) outside |x| < L + 2 × |z| < W + 1.5 (theme · backdrop: the base outside it and
 //                  the footprint off the lines; a canopy over the margin warns); hazard markers on src/data/pitches.js spots.
+//                  The entries are the ones the game places: after stands.js applyPlan (props the plans move or drop). The stands themselves are
+//                  not in layouts.json: their front lines (standplans.js) stay outside the same margins and the people and gear at the boards
+//                  outside the board ring. How the plans fit together and what hides the ball: tools/stands/sight_check.mjs.
 // Output: <out>/report.json (+ PNGs for --shots) and a console table. Exit 0 pass · 1 fail · 2 infra (server / browser / timeout).
 //
 //   --mood         node only: seeded sim matches → crowdmood. Fields finite and in range, goal → celebrate / despair ≥ 0.95 within 0.1 s,
@@ -37,16 +40,17 @@
 //                  · play (reported, warn > 32 KB per 10 s): 600 ticks of auto play. This one is mostly V8 tiering, not code: when the
 //                    sim gives a match object a new shape (m.cine, players …) every compiled reader deopts, and a once-per-frame
 //                    function waits ~500 calls in the baseline tier, where every double operation boxes a HeapNumber.
-//   --fable-dummy  crowd strips tex/crowd/1..6.webp and a sky band tex/sky/<id>.webp made in the page (canvas) and served with page.route,
-//                  with a patched manifest — no files written. Then the same without. Fails when a reader throws, cards / band are not shown,
-//                  programs differ, or the run without files requests them.
+//   --fable-dummy  the crowd picture tex/crowd/fans.webp and a sky band tex/sky/<id>.webp made in the page (canvas) and served with
+//                  page.route, with a patched manifest — no files written. Then the same without both (the crowd falls back to plain
+//                  silhouettes). Fails when a reader throws, people / band are not shown, programs differ, or the run without files
+//                  requests them.
 //   --shots        per pitch at high: steady, goal +0.8 s, goal +2.5 s, ultimate cut-in, clash, golden, full time +2 s, marks after 20 s;
 //                  low steady; grass night. PNGs + bright-pixel fraction (≤ 4% steady, ≤ 15% at goal +0.8 s) + goal-strobe frequency (≤ 3 Hz).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { createRequire } from 'node:module';
+import { createRequire, registerHooks } from 'node:module';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -109,14 +113,24 @@ async function runFit(o) {
   const F = data.BALANCE.field, L = F.halfLength, W = F.halfWidth, GW = F.goal.halfWidth;
   const read = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8'));
   const layouts = read('assets/props/layouts.json');
+  // three comes from the page's import map; in node it is the vendored file
+  const three = pathToFileURL(path.join(ROOT, 'vendor/three/three.module.js')).href, addons = pathToFileURL(path.join(ROOT, 'vendor/three/addons/')).href;
+  registerHooks({ resolve: (q, c, next) => (q === 'three' ? { url: three, shortCircuit: true } : q.startsWith('three/addons/') ? { url: addons + q.slice(13), shortCircuit: true } : next(q, c)) });
+  const { applyPlan } = await import(pathToFileURL(path.join(ROOT, 'src/gfx/stage/stands.js')).href), { planOf } = await import(pathToFileURL(path.join(ROOT, 'src/gfx/stage/standplans.js')).href);
   const size = new Map();
   for (const f of fs.readdirSync(path.join(ROOT, 'assets/props')).filter((n) => /^index\..*\.json$/.test(n))) for (const p of read('assets/props/' + f).props || []) if (p && p.id) size.set(p.id, p.size);
   const KEEP_X = L + 2, KEEP_Z = W + 1.5, FENCE_OUT = 0.6, TOL = 0.01;
   const res = { pitches: {}, boardsOutside: 0 };
   for (const id of o.pitches) {
     const pitch = data.getPitch(id);
-    const list = layouts[id] || [];
+    const plan = planOf(pitch), list = plan ? applyPlan(plan, layouts[id] || []) : layouts[id] || [];
     const bad = [];
+    if (!plan) bad.push('no stand plan');
+    else {
+      const f = plan.front, near = f.near || 18.2;
+      if (f.x < KEEP_X || f.z < KEEP_Z || near < KEEP_Z) bad.push(`stand front ±${f.x} × −${f.z} … +${near} inside |x| < ${KEEP_X}, |z| < ${KEEP_Z}`);
+      for (const [m, x, z] of plan.loose || []) if (Math.abs(x) < L + FENCE_OUT && Math.abs(z) < W + FENCE_OUT) bad.push(`${m}@${x},${z} stands inside the boards`);
+    }
     const goals = list.filter((e) => e.prop === 'goal');
     if (goals.length !== 2 || goals.some((e) => Math.abs(Math.abs(e.position[0]) - L) > TOL || Math.abs(e.position[2]) > TOL)) bad.push(`goals not at x = ±${L}`);
     // kit fence ring (the boards): tiles are 4 m × scale along their axis
@@ -565,47 +579,31 @@ async function makeDummyArt() {
   await page.goto('about:blank');
   const art = await page.evaluate(async () => {
     const enc = async (c) => { const b = await new Promise((r) => c.toBlob(r, 'image/webp', 0.9)); const a = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); };
-    const strips = [];
-    for (let k = 1; k <= 6; k++) {
-      const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
-      const g = c.getContext('2d');
-      g.clearRect(0, 0, 1024, 256);
-      for (let i = 0; i < 12; i++) {           // fans separated by transparent valleys
-        const x = 20 + i * 84, sit = k <= 3;
-        g.fillStyle = `hsl(${(i * 47 + k * 31) % 360} 45% 50%)`;
-        g.fillRect(x + 10, sit ? 120 : 90, 50, sit ? 120 : 150);
-        g.fillStyle = '#d9a07a';
-        g.beginPath(); g.arc(x + 35, sit ? 100 : 70, 20, 0, Math.PI * 2); g.fill();
-        if (!sit) { g.fillStyle = '#d9a07a'; g.fillRect(x + 2, 20, 10, 80); g.fillRect(x + 58, 20, 10, 80); }
-      }
-      strips.push(await enc(c));
-    }
     const s = document.createElement('canvas'); s.width = 2048; s.height = 878;
     const g = s.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 0, 878); gr.addColorStop(0, '#2b4f9e'); gr.addColorStop(0.6, '#f0a860'); gr.addColorStop(1, '#3a2a20');
     g.fillStyle = gr; g.fillRect(0, 0, 2048, 878);
     g.fillStyle = '#20263a';
     for (let x = 0; x < 2048; x += 64) g.fillRect(x, 560 - ((x * 37) % 120), 60, 400);
-    return { strips, sky: await enc(s) };
+    return { sky: await enc(s) };
   });
   await page.close();
-  return { strips: art.strips.map((b) => Buffer.from(b, 'base64')), sky: Buffer.from(art.sky, 'base64') };
+  return { sky: Buffer.from(art.sky, 'base64') };
 }
 async function runFable(o) {
   const art = await makeDummyArt();
   const pitches = o.pitches.slice(0, 3);
   const res = {};
   for (const inject of [false, true]) {
-    const routes = inject ? async (page) => {
+    const routes = async (page) => {
       await page.route('**/assets/manifest.json', async (route) => {
         const r = await route.fetch(); const m = await r.json();
-        for (let k = 1; k <= 6; k++) m.files['tex/crowd/' + k + '.webp'] = art.strips[k - 1].length;
-        for (const id of ALL_PITCHES) m.files['tex/sky/' + id + '.webp'] = art.sky.length;
+        if (inject) for (const id of ALL_PITCHES) m.files['tex/sky/' + id + '.webp'] = art.sky.length;
+        else delete m.files['tex/crowd/fans.webp'];
         await route.fulfill({ response: r, json: m });
       });
-      await page.route('**/assets/tex/crowd/*.webp', (route) => { const k = Number(route.request().url().match(/crowd\/(\d)\.webp/)[1]); route.fulfill({ status: 200, contentType: 'image/webp', body: art.strips[k - 1] }); });
-      await page.route('**/assets/tex/sky/*.webp', (route) => route.fulfill({ status: 200, contentType: 'image/webp', body: art.sky }));
-    } : null;
+      if (inject) await page.route('**/assets/tex/sky/*.webp', (route) => route.fulfill({ status: 200, contentType: 'image/webp', body: art.sky }));
+    };
     const { page, rec } = await openPage(`scene=stagelab&quality=high&pitch=${pitches[0]}`, { routes });
     const runs = [];
     try {
@@ -630,7 +628,7 @@ async function runFable(o) {
     if (a.prog !== b.prog) fail('fable', `${a.pitch}: programs ${a.prog} without art, ${b.prog} with art`);
     if (b.band !== null && !(b.band > 0)) fail('fable', `${a.pitch}: sky band not shown with art`);
     if (a.band !== null && a.band > 0) fail('fable', `${a.pitch}: sky band on without art`);
-    if (a.fans + a.cards > 0 && !(b.cards > 0)) fail('fable', `${a.pitch}: crowd cards not shown with art`);
+    if (a.cards !== b.cards) fail('fable', `${a.pitch}: ${a.cards} people without art, ${b.cards} with art`);
   }
   report.modes.fable = res;
   log('fable', JSON.stringify(res).slice(0, 600));

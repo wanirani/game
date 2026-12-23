@@ -163,7 +163,7 @@ export function buildSky(look, night = false) {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS, 40, 20), mat);
   mesh.name = 'sky';
   mesh.frustumCulled = false;
-  mesh.renderOrder = -10;
+  mesh.renderOrder = 0.6;   // after everything solid (0) and the stands (0.5): the sky shader is the dearest full-screen one and only the pixels left over pay for it
   return {
     mesh, uniforms,
     update(camera, t) {

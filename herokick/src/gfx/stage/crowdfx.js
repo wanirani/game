@@ -109,7 +109,7 @@ export function buildCrowdFx({ crowd, quality, pitch, mood }) {
   // flash points at fan heads (static part of the pool)
   for (let i = 0; i < nFlash; i++) {
     const s = seats[Math.floor((i * seats.length) / nFlash)];
-    A.aP.array.set([s.wx, s.wy + (s.src === 4 ? 1.3 : 0.8), s.wz, 0], i * 4);
+    A.aP.array.set([s.wx, s.wy + 0.8, s.wz, 0], i * 4);
     A.aK.array.set([3, 1, hashF(i, 3), 0], i * 4);
   }
   const g = pitch && pitch.id === 'moon' ? 0.3 : 1;

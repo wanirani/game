@@ -1,33 +1,26 @@
 // src/gfx/stage/crowd.js — the crowd (STADIUM_SPEC 4.1–4.4, 4.9, 4.10). Owner gfx-stage.
-// One seat model (lower stands, upper tiers, corners, end stands, wall tops, sand groups), team sections, code-built 3D fans and
-// billboard cards sharing one animation chunk (CROWD_GLSL) driven by crowdmood.js. Lambert, so rig dims/strobes reach them.
-// fix-stadium: fans and cards are split per chunk (each end, and each side in four 15 m bays) with real bounding spheres, so the
-// stands the camera does not see cost nothing (RV-09: ≤ 10 + 10 meshes, 2–7 drawn in a match view); 3D fans capped at FAN_CAP × density;
-// colours from teamcolors.js (V2); each team's section sits behind the goal it attacks, where the goal cameras look (V1, 계약과 다름).
-// Loaded lazily by arena.js (RV-10).
+// Seat model (the rows stands.js hands over), team sections, who sits where (body, head, clothes, things in the hand), mosaic cards. How a person is drawn and what they do lives in crowdpeople.js (look v2, 2026-12-23: painted people
+// from our own player body instead of boxes and discs); the mood comes from crowdmood.js.
+// fix-stadium: one mesh per chunk (each end, and each side in four 15 m bays) with real bounding spheres, so the stands the camera does
+// not see cost nothing (RV-09); colours from teamcolors.js (V2); each team's section sits behind the goal it attacks, where the goal
+// cameras look (V1, 계약과 다름). Loaded lazily by arena.js (RV-10).
 
 import * as THREE from '../three.js';
-import { loadGLB } from '../gltf.js';
 import { BALANCE } from '../../data/index.js';
 import { hashF } from './crowdmood.js';
 import { teamPalette, standColor, closeColors } from './teamcolors.js';
+import { HEAD } from './crowdatlas.js';
+import { PROP, STANDS, SCARF, STAFF, LOOSE, peopleMaterial, peopleGeometry, metaTexture, acquireAtlas, releaseAtlas } from './crowdpeople.js';
 
-/** stand.glb meta (used when the catalog has none) */
-export const STAND_META_DEFAULT = Object.freeze({
-  seatRows: [{ y: 1.2, z: 1.48 }, { y: 1.7, z: 0.58 }, { y: 2.2, z: -0.32 }, { y: 2.7, z: -1.22 }],
-  seatBlocksX: [[-6, -3.5], [-2.5, 2.5], [3.5, 6]],
-});
-/** per-pitch stadium extras (look.stadium overrides) */
-const STADIUM = { grass: { upper: 1, corners: 1 }, ice: { upper: 1 }, palace: { upper: 1 }, dirt: { wallFans: 1 }, beach: { sandFans: 1 } };
-const UPPER_ROWS = [0, 1, 2, 3, 4, 5].map((k) => ({ y: 7.8 + 0.62 * k, z: -3.0 - 0.95 * k }));
-const UPPER_BLOCKS = [[-5.5, -0.5], [0.5, 5.5]];
-const CORNER_ROWS = [0, 1, 2, 3].map((k) => ({ y: 1.2 + 0.5 * k, z: 1.48 - 0.9 * k, w: 4.4 + 0.5 * k }));
-// denim, charcoal, sand, olive, burgundy, cream, grey, navy
-const NEUTRAL = ['#3E5680', '#38383E', '#BBA57E', '#646B42', '#6C2734', '#D9CDB0', '#7E8187', '#25324F'];
-/** most 3D fans on any tier (the rest are cards); the share caps of tools/stadium_check.mjs are FAN_CAP × crowdDensity */
-export const FAN_CAP = 680;
-/** chunk of a seat: 0 −x end, 1 +x end, then each side in four 15 m bays along x — 2…5 far side, 6…9 near side (one fan mesh +
- *  one card mesh per chunk, frustum-culled; a whole side as one sphere reached the centre circle and was never culled) */
+// everyday clothes, quiet on purpose: the team colours have to carry the picture. navy, charcoal, slate, cream, camel, olive, burgundy, denim, light grey, black
+const NEUTRAL = ['#26324A', '#33343B', '#5C6472', '#CDC4AE', '#94795A', '#50563E', '#592A33', '#435A78', '#A9ACB2', '#1F2024'];
+/** the light of the ground on its people, where the lamps alone leave them too clean: red glow of the crater */
+const TONE = { volcano: [0.92, 0.74, 0.68] };
+/** share of the seats that are taken: about nine of ten; low quality leaves a few more seats empty (6 triangles a person), not worse people */
+export const TAKEN = 0.92;
+export const takenShare = (density) => (density >= 0.5 ? TAKEN : TAKEN * 0.78);
+/** chunk of a seat: 0 −x end, 1 +x end, then each side in four 15 m bays along x — 2…5 far side, 6…9 near side (one mesh per
+ *  chunk, frustum-culled; a whole side as one sphere reached the centre circle and was never culled) */
 export const CHUNKS = 10;
 export function chunkOf(wx, wz) {
   if (Math.abs(wx) > BALANCE.field.halfLength + 2) return wx < 0 ? 0 : 1; // behind the goal lines (P6: 44 m gave 24)
@@ -35,248 +28,44 @@ export function chunkOf(wx, wz) {
   return (wz > 0 ? 6 : 2) + bay;
 }
 
-const GLSL_COMMON = /* glsl */`
-uniform float uCT;
-uniform vec4 uA[3], uB[3], uG[2], uW, uBall;
-uniform vec3 uSC[6];
-attribute vec4 aSeat, aLook, aCol, aCard;
-varying vec3 vHk;
-float hS, hJ, hLean, hGasp, hWave, hUp, hClap, hDesp, hRoll, hCard;
-vec4 hA, hB;
-vec3 rx(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(v.x, c * v.y + s * v.z, c * v.z - s * v.y); }
-vec3 ry(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x + s * v.z, v.y, c * v.z - s * v.x); }
-vec3 rz(vec3 v, float a) { float c = cos(a), s = sin(a); return vec3(c * v.x - s * v.y, s * v.x + c * v.y, v.z); }
-vec3 skinCol() { float k = mod(aLook.x, 8.); vec3 c = k < .5 ? vec3(.93,.72,.58) : k < 1.5 ? vec3(.8,.58,.43) : k < 2.5 ? vec3(.62,.42,.29) : k < 3.5 ? vec3(.42,.27,.18) : k < 4.5 ? vec3(.97,.82,.7) : vec3(.7,.5,.35); return c * c; }
-vec3 cardCol() { return uBall.w > .5 ? (mod(floor(aCard.w * 9.) + floor(aSeat.w * 3.), 2.) < .5 ? vec3(1., .55, .08) : vec3(.9)) : aCard.rgb; }
-void hkEval(vec3 W) {
-  int s = int(aSeat.y + .5);
-  hA = uA[s]; hB = uB[s];
-  float r = aSeat.z, ph = aSeat.w;
-  hGasp = 0.;
-  for (int i = 0; i < 2; i++) {
-    vec4 g = uG[i];
-    float d = length(W.xz - g.xy), t = uCT - g.z - d / 18.;
-    hGasp = max(hGasp, g.w * clamp(1. - d / 60., .3, 1.) * smoothstep(0., .12, t) * (1. - smoothstep(.12, .75, t)));
-  }
-  float wd = mod(aSeat.x - uW.x + uW.z * .5, uW.z) - uW.z * .5;
-  hWave = uW.y * exp(-wd * wd / 3.06);
-  hDesp = hA.w * (.7 + .3 * r);
-  hS = max(step(7.5, aLook.x), smoothstep(.35 * r, .35 * r + .45, max(hA.y, hWave))) * (1. - hDesp);
-  hJ = hB.z * hS * .32 * pow(abs(sin(6.2832 * ((1.6 + .6 * r) * uCT + ph))), .7);
-  hLean = .28 * hA.x - .32 * hGasp + .3 * hDesp;
-  hUp = max(max(hB.x * (.75 + .25 * r), hWave), .9 * hA.z) * (1. - hDesp);
-  hClap = hB.y * (1. - min(1., hUp * 2.));
-  hRoll = .06 * sin(6.2832 * (.31 * uCT + ph));
-  hCard = smoothstep(0., 1., 1.6 * uW.w - .6 * aCard.w);
-}
-`;
-
-// 3D fan (origin = seat top, faces +Z): legs unfold about the hip, arms about the shoulder, head yaws to the ball; then
-// the upper body leans/rolls about the hip and everything lifts by the stand-up (+ jump)
-const FAN_VERT = /* glsl */`#include <beginnormal_vertex>
-vec3 W = instanceMatrix[3].xyz;
-hkEval(W);
-float part = aPart.x, w = aPart.y, ph = aSeat.w;
-int s = int(aSeat.y + .5);
-vec3 p = position, n = objectNormal, hip = vec3(0., .07, 0.);
-vHk = aCol.rgb;
-if (part < .5) {
-  float ang = -1.45 * hS;
-  if (w < 1.5) { p = rx(p - hip, ang) + hip; n = rx(n, ang); }
-  else p += rx(vec3(0., 0., .4), ang) - vec3(0., 0., .4);
-  float r = fract(aSeat.z * 7.31);
-  vHk = r < .45 ? vec3(.05, .08, .16) : r < .7 ? vec3(.03, .03, .04) : r < .85 ? vec3(.28, .22, .13) : vec3(.12, .12, .13);
-} else {
-  if ((part > 2.5 && part < 4.5) || part > 7.5) {
-    float sx = part > 3.5 ? 1. : -1.;
-    float a = mix(mix(mix(mix(mix(.15, 2.8, hUp), 1.25, hClap), 1.5, hGasp), 2.5, hDesp), 2.1, hCard);
-    a += hA.z > .5 ? .25 * hA.z * sin(6.2832 * (2.2 * uCT + ph)) : 0.;
-    float el = max(hGasp * 1.6, hDesp * 2.);
-    float sp = sx * (.1 + .25 * hUp + .45 * hDesp - hClap * (.4 + .2 * sin(20.1 * uCT + 6. * ph)));
-    if (aLook.w > .5 && sx > 0.) { a = 2.85; el = 0.; sp = .15 + (.1 + .5 * clamp(hA.z + hB.x + .5 * hS, 0., 1.)) * sin(6.2832 * (1.1 * uCT + ph)); }
-    else if (part > 7.5) p = vec3(.255, .58, 0.);
-    vec3 sh = vec3(.255 * sx, .58, 0.), q = p - sh;
-    if (part > 7.5) { q.z += .12 * pow(max(w, 0.), 1.4) * sin(6. * w - 7. * uCT + 6. * ph); vHk = w < 0. ? vec3(.2) : w < .5 ? uSC[s] : uSC[s + 3]; }
-    else if (w > .5) { q = rx(q + vec3(0., .25, 0.), el) - vec3(0., .25, 0.); n = rx(n, el); }
-    q = rz(rx(q, a), sp); n = rz(rx(n, a), sp);
-    p = q + sh;
-    if (part < 7.5 && w > .84) vHk = skinCol();
-  } else if (part > 1.5 && part < 5.5) {
-    vec3 lb = (vec3(uBall.x, 0., uBall.y) - W) * mat3(instanceMatrix), nk = vec3(0., .6, 0.);
-    float yaw = clamp(.6 * atan(lb.x, max(lb.z, 1.)), -.7, .7) + .3 * hDesp * sin(3.77 * uCT + 6. * ph);
-    if (part > 4.5) {
-      p.y += w > .5 && w < 1.5 ? (aLook.y > 1.5 ? .05 : -.03) : 0.;
-      p = aLook.y < .5 || (w > 1.5 && aLook.y > 1.5) ? nk : p;
-      vHk = aLook.y > 1.5 ? uSC[s + 3] : uSC[s];
-    } else {
-      float r = fract(aSeat.w * 5.17);
-      vHk = w < .5 ? skinCol() : r < .55 ? vec3(.012, .01, .008) : r < .8 ? vec3(.07, .035, .015) : r < .92 ? vec3(.32, .2, .07) : vec3(.3);
-    }
-    p = ry(rx(p - nk, .5 * hDesp - .25 * hGasp), yaw) + nk; n = ry(rx(n, .5 * hDesp), yaw);
-  } else if (part > 5.5 && part < 6.5) {
-    float k = aLook.z * smoothstep(.55, .9, hUp);
-    vec3 c = vec3(0., 1.24, .06);
-    p = ry((p - c) * vec3(1., k, k), .5 * hB.w * sin(15.7 * uCT + 6. * ph)) + c;
-    vHk = fract((p.x + .32) * 4.7) < .5 ? uSC[s] : uSC[s + 3];
-  } else if (part > 6.5) {
-    vec3 c = vec3(0., .92, .22);
-    p = (p - c) * hCard + c; vHk = cardCol();
-  }
-  p = rz(rx(p - hip, hLean), hRoll) + hip; n = rz(rx(n, hLean), hRoll);
-}
-p.y += .48 * hS + hJ;
-objectNormal = n;
-vec3 hkP = p;`;
-
-// billboard card: quad yawed to the camera; silhouette drawn by an SDF in the fragment
-const CARD_VERT = /* glsl */`#include <beginnormal_vertex>
-vec3 W = instanceMatrix[3].xyz;
-hkEval(W);
-vec3 ld = (cameraPosition - W) * mat3(instanceMatrix); ld.y = 0.; ld = normalize(ld + vec3(0., 0., 1e-3));
-float H = 1.2 + .5 * hS, sx = .8;
-if (uAt > .5) {   // Fable art: one sliced fan per seat (seated strips / cheering strips)
-  vec4 r = uRect[int(hS > .5 ? floor(aSeat.z * uRN.y) + uRN.x : floor(aSeat.z * uRN.x))];
-  sx = (H + .62) * .6667 * (r.z - r.x) / max(r.w - r.y, 1e-3);
-  vUvA = vec2(mix(r.x, r.z, position.x + .5), mix(r.w, r.y, position.y + .5));
-}
-vP = vec2(position.x * sx, (position.y + .5) * (H + .62));
-vec3 hkP = vec3(ld.z, 0., -ld.x) * vP.x + vec3(0., vP.y + hJ - .3, 0.);
-objectNormal = normalize(ld + vec3(0., .7, 0.));
-int s = int(aSeat.y + .5);
-vS = vec4(H, max(max(hUp, hClap * .45), hCard * .8), hCard, aLook.y);
-vHk = aCol.rgb; vSk = skinCol(); vCd = cardCol(); vHt = aLook.y > 1.5 ? uSC[s + 3] : uSC[s];`;
-
-const CARD_FRAG = /* glsl */`
-if (uAt > .5) {
-  vec4 ta = texture2D(uAtlas, vUvA);
-  if (ta.a < .5) discard;
-  float mx = max(ta.r, max(ta.g, ta.b)), mn = min(ta.r, min(ta.g, ta.b));
-  float nt = (1. - smoothstep(.06, .16, mx - mn)) * smoothstep(.12, .3, mx) * (1. - smoothstep(.7, .9, mx));
-  diffuseColor.rgb *= mix(ta.rgb, vHk * (.45 + mx), nt * .85);
-} else {
-float H = vS.x; vec2 p = vP;
-vec2 q = vec2(abs(p.x), p.y), sh = vec2(.17, H - .33), e = sh + vec2(.06 + .12 * vS.y, mix(-.4, .5, vS.y));
-vec2 d0 = abs(p - vec2(0., H * .5 - .02)) - vec2(.15, H * .5 - .2);
-float bd = length(max(d0, 0.)) + min(max(d0.x, d0.y), 0.) - .05;
-float hd = length((p - vec2(0., H - .13)) * vec2(1., .88)) - .115;
-vec2 pa = q - sh, ba = e - sh;
-float ad = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0., 1.)) - .045;
-vec2 d1 = abs(p - vec2(0., H + .02)) - vec2(.28, .22) * vS.z;
-float cd = vS.z > .02 ? length(max(d1, 0.)) + min(max(d1.x, d1.y), 0.) : 9.;
-if (min(min(bd, hd), min(ad, cd)) > 0.) discard;
-vec3 c = cd < 0. ? vCd : hd < 0. ? (vS.w > .5 && p.y > H - .1 ? vHt : vSk) : (ad < 0. && length(q - e) < .07 ? vSk : vHk);
-diffuseColor.rgb *= c;
-}`;
-
-const DESAT = '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(.3, .59, .11))), uBall.z);';
-
-function crowdMaterial(uniforms, card) {
-  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms);
-    const vary = card ? 'varying vec2 vP, vUvA;\nvarying vec4 vS;\nvarying vec3 vSk, vCd, vHt;\nuniform float uAt;\n' : '';
-    sh.vertexShader = GLSL_COMMON + vary + (card ? 'uniform vec4 uRect[64];\nuniform vec2 uRN;\n' : 'attribute vec2 aPart;\n') + sh.vertexShader
-      .replace('#include <beginnormal_vertex>', card ? CARD_VERT : FAN_VERT)
-      .replace('#include <begin_vertex>', 'vec3 transformed = hkP;');
-    sh.fragmentShader = 'uniform vec4 uBall;\nvarying vec3 vHk;\n' + vary + (card ? 'uniform sampler2D uAtlas;\n' : '') + sh.fragmentShader
-      .replace('#include <color_fragment>', card ? CARD_FRAG : 'diffuseColor.rgb *= vHk;')
-      .replace('#include <opaque_fragment>', DESAT);
-  };
-  m.customProgramCacheKey = () => (card ? 'hk-crowd-card' : 'hk-crowd-fan');
-  return m;
-}
-
-// ── procedural fan (74 tris, origin at the seat top, faces +Z; aPart = (part, weight)) ──────────────────────────────
-// parts: 0 legs (w 1 thigh, 2 shin), 1 torso, 2 head (w 1 hair), 3/4 arms (w = down the arm), 5 hat (w 1 crown, 2 brim),
-// 6 scarf, 7 tifo card, 8 held flag (w -1 pole, else along the cloth)
-
-/** Builds the fan geometry. Pure apart from three. */
-export function fanGeometry() {
-  const P = [], N = [], A = [], I = [];   // indexed: 4 vertices per flat quad (RV-09: 222 → 152 vertices)
-  const quad = (part, w, v, inside) => {
-    const [a, b, c] = v;
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1;
-    if (inside && nx * (a[0] - inside[0]) + ny * (a[1] - inside[1]) + nz * (a[2] - inside[2]) < 0) { nx = -nx; ny = -ny; nz = -nz; }
-    const base = P.length / 3;
-    for (const p of v) { P.push(p[0], p[1], p[2]); N.push(nx / l, ny / l, nz / l); A.push(part, typeof w === 'function' ? w(p) : w); }
-    if (v.length === 3) I.push(base, base + 1, base + 2); else I.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  };
-  // tapered box around (cx, cz): bottom half sizes (hw0, hd0) at y0, top (hw1, hd1) at y1; faces = subset of '+x-x+y-y+z-z'
-  const tbox = (part, w, cx, cz, y0, y1, hw0, hd0, hw1, hd1, faces) => {
-    const b = (sx, sz) => [cx + sx * hw0, y0, cz + sz * hd0], t = (sx, sz) => [cx + sx * hw1, y1, cz + sz * hd1];
-    const F = { '+z': [b(-1, 1), b(1, 1), t(1, 1), t(-1, 1)], '-z': [b(1, -1), b(-1, -1), t(-1, -1), t(1, -1)],
-      '+x': [b(1, 1), b(1, -1), t(1, -1), t(1, 1)], '-x': [b(-1, -1), b(-1, 1), t(-1, 1), t(-1, -1)],
-      '+y': [t(-1, 1), t(1, 1), t(1, -1), t(-1, -1)], '-y': [b(-1, -1), b(1, -1), b(1, 1), b(-1, 1)] };
-    for (let i = 0; i < faces.length; i += 2) quad(part, w, F[faces.slice(i, i + 2)]);
-  };
-  tbox(0, 1, 0, 0.185, 0, 0.15, 0.16, 0.235, 0.16, 0.235, '+z+x-x+y');              // thighs (seated)
-  tbox(0, 2, 0, 0.36, -0.32, 0.12, 0.14, 0.06, 0.15, 0.06, '+z+x-x');               // shins
-  tbox(1, 0, 0, -0.01, 0.02, 0.6, 0.17, 0.11, 0.2, 0.12, '+z+x-x+y');               // torso
-  const arm = (p) => Math.min(1, Math.max(0, (0.58 - p[1]) / 0.5));
-  tbox(3, arm, -0.255, 0, 0.06, 0.58, 0.045, 0.05, 0.055, 0.055, '+z-z+x-x');      // arm L
-  tbox(4, arm, 0.255, 0, 0.06, 0.58, 0.045, 0.05, 0.055, 0.055, '+z-z+x-x');       // arm R
-  tbox(2, 0, 0, 0.005, 0.62, 0.84, 0.075, 0.09, 0.1, 0.105, '+z+x-x');              // face
-  tbox(2, 1, 0, -0.005, 0.82, 0.92, 0.105, 0.12, 0.095, 0.11, '+z-z+x-x+y');        // hair
-  const hb = [[-0.115, 0.86, 0.125], [0.115, 0.86, 0.125], [0.115, 0.86, -0.125], [-0.115, 0.86, -0.125]], apex = [0, 0.99, -0.01];
-  for (let i = 0; i < 4; i++) quad(5, (p) => (p === apex ? 1 : 0), [hb[i], hb[(i + 1) & 3], apex], [0, 0.8, 0]);   // hat crown
-  quad(5, 2, [[-0.1, 0.865, 0.1], [0.1, 0.865, 0.1], [0.1, 0.865, 0.24], [-0.1, 0.865, 0.24]], [0, 0, 0.15]);     // cap brim
-  quad(6, 0, [[-0.32, 1.18, 0.06], [0, 1.18, 0.06], [0, 1.3, 0.06], [-0.32, 1.3, 0.06]]);                       // scarf
-  quad(6, 0, [[0, 1.18, 0.06], [0.32, 1.18, 0.06], [0.32, 1.3, 0.06], [0, 1.3, 0.06]]);
-  quad(7, 0, [[-0.26, 0.7, 0.22], [0.26, 0.7, 0.22], [0.26, 1.14, 0.22], [-0.26, 1.14, 0.22]]);                 // tifo card
-  // held flag on the right hand, in hanging-arm space: pole beyond the hand, cloth outward (+x)
-  quad(8, -1, [[0.25, 0.06, 0], [0.28, 0.06, 0], [0.28, -0.98, 0], [0.25, -0.98, 0]]);
-  for (let i = 0; i < 4; i++) {
-    const x0 = 0.28 + i * 0.19, x1 = x0 + 0.19;
-    quad(8, (p) => (p[0] - 0.28) / 0.76, [[x0, -0.48, 0], [x1, -0.48, 0], [x1, -0.98, 0], [x0, -0.98, 0]]);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-  g.setAttribute('aPart', new THREE.Float32BufferAttribute(A, 2));
-  g.setIndex(I);
-  return g;
-}
-
 // ── seats ──────────────────────────────────────────────────────────────────
 
-function rowsOf(out, M, rows, blocks, src, step = 0.5) {
+/** rk = whole row number, col = number of the seat in its row (gaps counted): what the neighbour rule goes by. row = 0…5, for the pictures and the singers */
+function rowsOf(out, M, rows) {
   rows.forEach((row, r) => {
-    for (const [x0, x1] of blocks) {
-      const n = Math.round((x1 - x0) / step);
-      for (let k = 0; k < n; k++) out.push({ M, x: x0 + step * (k + 0.5), y: row.y, z: row.z, row: r, src });
+    for (const [x0, x1] of row.blocks) {
+      const n = Math.round((x1 - x0) / 0.5), w = (x1 - x0) / n;
+      for (let k = 0; k < n; k++) out.push({ M, x: x0 + w * (k + 0.5), y: row.y, z: row.z, row: row.row ?? r, rk: r, col: Math.round(x0 * 2) + k, src: 0, shade: row.shade ?? 1 });
     }
   });
 }
 
-const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _o = new THREE.Matrix4();
-function facing(x, z) { return new THREE.Matrix4().makeRotationY(Math.atan2(-x, -z)).setPosition(x, 0, z); }
+const _m2 = new THREE.Matrix4(), _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _o = new THREE.Matrix4();
 
-/** Seat list for this arena (pure apart from three math). opts = { stands, standEnd, meta, pitchId, look, walls }
- *  standEnd[i] true = an added end stand behind a goal (props.js addEndStands): lower tier only */
-export function seatList({ stands, standEnd = [], meta, pitchId, look, walls = [] }) {
-  const m = meta && meta.seatRows ? meta : STAND_META_DEFAULT;
-  const cfg = { ...(STADIUM[pitchId] || {}), ...((look && look.stadium) || {}) };
+/** Seat list of a ground with stands (pure apart from three math).
+ *  stands = Matrix4[], meta.per[i] = { seatRows: [{ y, z, row, blocks, shade }], fill 0–1 taken seats, chunk? } of stand i (stands.js anchors)
+ *  staff = [{ role, x, z, y, yaw }]: people who work at the boards and on the benches (src 5), always there */
+export function seatList({ stands, meta, staff = [] }) {
   const out = [];
-  for (const M of stands) rowsOf(out, M, m.seatRows, m.seatBlocksX, 0);
-  const upperStands = cfg.upper ? stands.filter((M, i) => !standEnd[i]) : [];
-  for (const M of upperStands) rowsOf(out, M, UPPER_ROWS, UPPER_BLOCKS, 1);
-  const corners = cfg.corners ? [-1, 1].map((s) => new THREE.Matrix4().makeRotationY(-s * 0.7).setPosition(s * 21.2, 0, -(BALANCE.field.halfWidth + 6.5))) : []; // P6: 6.5 m past the far touchline (44 × 28 gave −20.5)
-  for (const M of corners) CORNER_ROWS.forEach((row, r) => { for (let k = 0; k < 10; k++) out.push({ M, x: (k / 9 - 0.5) * row.w, y: row.y, z: row.z, row: r, src: 2 }); });
-  if (cfg.wallFans) for (const M of walls) rowsOf(out, M, [{ y: 1.55, z: 0.1 }], [[-2.75, 2.75]], 3, 0.55);
-  if (cfg.sandFans) {
-    const rnd = (i) => hashF(i, 91);
-    for (const sx of [-1, 1]) for (let i = 0; i < 30; i++) {
-      const a = rnd(i * 2 + (sx > 0 ? 1 : 0)) * 6.283, r = 0.6 + 2.6 * Math.sqrt(rnd(i * 2 + 60));
-      const x = sx * (BALANCE.field.halfLength + 10 + Math.cos(a) * r * 0.7), z = 9 + Math.sin(a) * r; // beside the end stands, 10 m behind the goal line (P6)
-      out.push({ M: facing(x, z), x: 0, y: 0.24, z: 0, row: 0, src: 4 });
-    }
-  }
+  stands.forEach((M, i) => {
+    const p = meta.per[i], from = out.length;
+    rowsOf(out, M, p.seatRows);
+    for (let j = from; j < out.length; j++) { const s = out[j]; s.st = i; s.fill = p.fill; if (p.chunk !== undefined) s.chunk = p.chunk; }
+  });
+  const HL = BALANCE.field.halfLength;
+  staff.forEach((q, i) => {
+    const end = Math.abs(q.x) > HL + 0.9;
+    out.push({ M: new THREE.Matrix4().makeRotationY(q.yaw || 0).setPosition(q.x, q.y || 0, q.z), x: 0, y: 0.45, z: 0, row: 1, rk: 9, col: i * 4, src: 5, fill: 9, role: q.role, chunk: end ? (q.x < 0 ? 0 : 1) : undefined });
+  });
+  return { seats: out, ringLen: placeSeats(out) };
+}
+
+/** world position, chunk and ring coordinate of every seat → length of the ring */
+export function placeSeats(out) {
   for (const s of out) {
     _v.set(s.x, s.y, s.z).applyMatrix4(s.M);
     s.wx = _v.x; s.wy = _v.y; s.wz = _v.z;
-    s.chunk = chunkOf(s.wx, s.wz);
+    if (s.chunk === undefined) s.chunk = chunkOf(s.wx, s.wz);
   }
   // compact ring coordinate (the wave jumps gaps between stands)
   const order = out.map((s, i) => i).sort((a, b) => Math.atan2(out[a].wz, out[a].wx) - Math.atan2(out[b].wz, out[b].wx));
@@ -286,62 +75,25 @@ export function seatList({ stands, standEnd = [], meta, pitchId, look, walls = [
     if (prev !== null) acc += Math.min(Math.max(ang - prev, 0), 1.5);
     s.ring = acc; prev = ang;
   }
-  return { seats: out, ringLen: acc + 1.5, corners, upperStands };
+  return acc + 1.5;
 }
 
-// ── Fable crowd cards (4.10): tex/crowd/1..6.webp → W×1.5W atlas (W = min(1024, textureMaxSize)); fans sliced at alpha-column
-// valleys. Strict probe: only when the manifest lists all six (no guessing requests). Without them: dummy 1×1 texture, uAt = 0,
-// same program. RV-04: one atlas per size shared by every arena (ref-counted); the last crowd.dispose() frees it.
+// ── who comes to which ground ───────────────────────────────────────────────
 
-const ART = [1, 2, 3, 4, 5, 6].map((k) => 'tex/crowd/' + k + '.webp');
-let dummyTex = null;
-const artShared = new Map();   // W → { p: Promise<art|null>, refs }
-
-function acquireArt(assets, W) {
-  let e = artShared.get(W);
-  if (!e) { e = { p: crowdArt(assets, W).catch(() => null), refs: 0 }; artShared.set(W, e); }
-  e.refs++;
-  return e;
-}
-function releaseArt(W, e) {
-  if (!e || --e.refs > 0) return;
-  if (artShared.get(W) === e) artShared.delete(W);
-  e.p.then((a) => { if (a) a.tex.dispose(); });
-}
-
-async function crowdArt(assets, W = 1024) {
-  if (!assets || typeof document === 'undefined' || !ART.every((p) => assets.has(p) === true)) return null;
-  const imgs = await Promise.all(ART.map((p) => assets.image(p)));
-  if (imgs.some((im) => !im)) return null;
-  const SH = W >> 2, cv = document.createElement('canvas'), minW = Math.max(3, Math.round(12 * W / 1024));
-  cv.width = W; cv.height = SH * 6;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  const rects = [[], []];   // strips 1–3 seated, 4–6 cheering
-  imgs.forEach((im, k) => {
-    g.drawImage(im, 0, k * SH, W, SH);
-    const a = g.getImageData(0, k * SH, W, SH).data, col = new Float32Array(W);
-    let mx = 0;
-    for (let x = 0; x < W; x++) { let t = 0; for (let y = 0; y < SH; y += 2) t += a[(y * W + x) * 4 + 3]; col[x] = t; mx = Math.max(mx, t); }
-    for (let x = 0; x < W;) {
-      while (x < W && col[x] < mx * 0.03) x++;
-      const x0 = x;
-      while (x < W && col[x] >= mx * 0.03) x++;
-      if (x - x0 < minW) continue;
-      let y0 = -1, y1 = -1;
-      for (let y = 0; y < SH; y++) {
-        let hit = false;
-        for (let xx = x0; xx < x && !hit; xx += W >= 1024 ? 2 : 1) hit = a[(y * W + xx) * 4 + 3] > 128;
-        if (hit) { if (y0 < 0) y0 = y; y1 = y; }
-      }
-      const r = rects[k < 3 ? 0 : 1];
-      if (y0 >= 0 && r.length < 32) r.push([x0 / W, (k * SH + y0) / (SH * 6), x / W, (k * SH + y1 + 1) / (SH * 6)]);
-    }
-  });
-  if (!rects[0].length && !rects[1].length) return null;
-  if (!rects[0].length) rects[0] = rects[1]; else if (!rects[1].length) rects[1] = rects[0];
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false;
-  return { tex, rects };
+/** who works at the pitch: clothes stay the same whoever plays; coach and substitutes wear their team's jacket and live with it */
+const JOBS = {
+  photo_sit: { cam: true, body: [3, 4], top: '#3E93B8', trim: '#23262C' }, photo_kneel: { cam: true, body: [0, 5], top: '#3E93B8', trim: '#2B2F36' },
+  ballkid: { body: [0], top: '#F0C93A', trim: '#1D2A4A', head: [HEAD.crew, HEAD.bowl, HEAD.pony, HEAD.spiky] }, steward: { stands: true, body: [3], top: '#B9CE2C', trim: '#20242B', head: [HEAD.cap, HEAD.beanie, HEAD.shaved_beard] },
+  camop: { stands: true, body: [4], top: '#2C3038', trim: '#8A9099', head: [HEAD.cap_back, HEAD.beanie_beard] }, coach: { stands: true, body: [5], top: '#D9DBDF', trim: '#1B2233', head: [HEAD.side_part, HEAD.elder, HEAD.bald] }, sub: { team: true, body: [3, 4, 3] },
+};
+const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
+/** bodies: 0 shirt · 1 big man, scarf · 2 woman's shirt · 3 padded jacket · 4 hooded sweater · 5 open jacket · 6 striped shirt, long sleeves */
+function wardrobe(pitchId) {
+  const h = HEAD, him = [h.side_part, h.shaved_beard, h.crew, h.spiky, h.bowl, h.curls, h.braids, h.undercut, h.elder, h.crew_beard, h.cap, h.cap_back, h.paint, h.bald, h.band];
+  const her = [h.pony, h.bun, h.long, h.long_glass, h.pony, h.long, h.cap_long, h.curls];
+  if (pitchId === 'ice') return { bodies: [3, 1, 3, 4, 3, 5, 1, 4], him: [h.beanie, h.beanie_beard, h.hood, h.beanie, h.crew_beard, h.elder, h.side_part, h.beanie_beard, h.cap, h.curls], her: [h.beanie_long, h.hood, h.beanie_long, h.long, h.long_glass, h.hood, h.bun] };
+  if (pitchId === 'beach') return { bodies: [0, 2, 6, 0, 2, 0, 5], him: [...him, h.bucket, h.cap, h.band, h.bucket], her: [...her, h.sunhat, h.sunhat, h.cap_long] };
+  return { bodies: [0, 2, 5, 1, 4, 6, 0, 2, 4, 3], him: [...him, h.bucket, h.beanie], her: [...her, h.beanie_long, h.sunhat] };
 }
 
 // ── build ──────────────────────────────────────────────────────────────────
@@ -353,73 +105,53 @@ function instAttr(geo, name, n) {
 }
 
 /**
- * buildCrowd({ stands, standEnd, meta, density, pitchId, look, walls, mood, assets, texMax }) → Promise<Crowd>
+ * buildCrowd({ stands, standEnd, meta, staff, density, pitchId, mood, assets, texMax }) → Promise<Crowd>
+ * given = seats made by somebody else (venue.js: the people of a career ground), each { M, x, y, z, team 0 | 1 | -1, wear, top, size, stands }: nobody is added or left out
  * Crowd = { group, count, seats, ultras: [idx[], idx[]], ringLen, setTeams(match), update(dt, realDt, match), dispose(), stats }
  */
-export async function buildCrowd({ stands, standEnd = [], meta, density = 1, pitchId, look, walls, mood, assets = null, texMax = 2048 }) {
+export async function buildCrowd({ stands, standEnd = [], meta, staff = [], given = null, density = 1, pitchId, mood, assets = null, texMax = 2048 }) {
   const group = new THREE.Group();
   group.name = 'crowd';
-  const { seats, ringLen, corners, upperStands } = seatList({ stands, standEnd, meta, pitchId, look, walls });
-  const artW = Math.max(256, Math.min(1024, texMax || 1024));
-  const artRef = acquireArt(assets, artW);
-  const art = await artRef.p;
-  const share = art ? 0 : density >= 0.5 ? Math.min(1, density) : 0;   // the art replaces the 3D fans on every tier
-  const byDist = seats.map((s, i) => i).sort((a, b) => Math.hypot(seats[a].wx, seats[a].wz) - Math.hypot(seats[b].wx, seats[b].wz));
-  const n3 = Math.round(Math.min(seats.length, FAN_CAP) * share);
-  byDist.forEach((si, k) => { seats[si].card = k >= n3; });
+  const list0 = given ? { seats: given, ringLen: placeSeats(given) } : seatList({ stands, meta, staff }), { ringLen } = list0;
+  const share = takenShare(density);
+  list0.seats.forEach((s, i) => { s.id = i; });
+  const seats = list0.seats.filter((s) => given || hashF(s.id, 11) < share * (s.fill ?? 1));   // `seats` = the people; empty seats are not in it
+  const half = (texMax || 1024) < 1024;                    // low: the same people at half the pixels
+  const atlas = acquireAtlas(assets, half), { tex, art } = await atlas.p;
   const uniforms = {
     uCT: { value: 0 }, uA: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uB: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
     uG: { value: [new THREE.Vector4(0, 0, -9, 0), new THREE.Vector4(0, 0, -9, 0)] }, uW: { value: new THREE.Vector4(0, 0, ringLen, 0) },
-    uBall: { value: new THREE.Vector4() }, uSC: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Color()) },
-    uAt: { value: art ? 1 : 0 }, uRN: { value: new THREE.Vector2(art ? art.rects[0].length : 1, art ? art.rects[1].length : 1) },
-    uRect: { value: Array.from({ length: 64 }, (_, i) => { const r = art && (i < art.rects[0].length ? art.rects[0][i] : art.rects[1][i - art.rects[0].length]); return r ? new THREE.Vector4(...r) : new THREE.Vector4(); }) },
-    uAtlas: { value: art ? art.tex : (dummyTex = dummyTex || Object.assign(new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), { needsUpdate: true })) },
+    uBall: { value: new THREE.Vector4() }, uMo: { value: new THREE.Vector4(0, 0, 0, -99) }, uSC: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Color()) },
+    uAtlas: { value: tex }, uMeta: { value: metaTexture() },
   };
-  const mats = [crowdMaterial(uniforms, false), crowdMaterial(uniforms, true)];   // one program each, shared by every chunk
+  const mat = peopleMaterial(uniforms);                    // one program, shared by every chunk
+  if (TONE[pitchId]) mat.color.setRGB(...TONE[pitchId]);
+  const matrixOf = (s, h, out) => {
+    _o.makeTranslation(s.x, s.y, s.z);
+    _m.multiplyMatrices(s.M, _o).decompose(_v, _q, _s);
+    return out.compose(_v, _q, _s.set(h, h, h));
+  };
   const meshes = [];
-  for (const card of [false, true]) {
-    for (let ch = 0; ch < CHUNKS; ch++) {
-      const list = seats.filter((s) => s.card === card && s.chunk === ch);
-      if (!list.length) continue;
-      const geo = card ? new THREE.PlaneGeometry(1, 1) : fanGeometry();
-      if (card) { geo.deleteAttribute('uv'); geo.deleteAttribute('normal'); geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(12), 3)); }
-      const attrs = { aSeat: instAttr(geo, 'aSeat', list.length), aLook: instAttr(geo, 'aLook', list.length), aCol: instAttr(geo, 'aCol', list.length), aCard: instAttr(geo, 'aCard', list.length) };
-      const inst = new THREE.InstancedMesh(geo, mats[card ? 1 : 0], list.length);
-      list.forEach((s, i) => {
-        s.mesh = meshes.length; s.i = i;
-        const h = card ? 1 : 0.92 + 0.16 * hashF(s.src * 1000 + i, 7);
-        _o.makeTranslation(s.x, s.y, s.z);
-        _m.multiplyMatrices(s.M, _o).decompose(_v, _q, _s);
-        inst.setMatrixAt(i, _m.compose(_v, _q, _s.set(h, h, h)));
-      });
-      inst.instanceMatrix.needsUpdate = true;
-      inst.computeBoundingSphere();
-      inst.boundingSphere.radius += 2.5;              // stand-up + jump + raised arms / flags / cards
-      inst.castShadow = inst.receiveShadow = false;
-      inst.frustumCulled = true;                      // RV-09: an end or side the camera does not see costs no vertices
-      inst.name = (card ? 'crowd:cards:' : 'crowd:fans:') + ch;
-      group.add(inst);
-      meshes.push({ inst, attrs, card, chunk: ch });
-    }
-  }
-  // upper tiers / corners (Blender props, optional: without the GLB the seats still read as a floating terrace of fans)
-  const extra = [];
-  if (upperStands.length) extra.push(['props/stand_upper.glb', upperStands]);
-  if (corners.length) extra.push(['props/stand_corner.glb', corners]);
-  for (const [path, ms] of extra) {
-    const glb = await loadGLB(path);
-    if (!glb) continue;
-    glb.scene.updateMatrixWorld(true);
-    glb.scene.traverse((o) => {
-      if (!o.isMesh) return;
-      const im = new THREE.InstancedMesh(o.geometry, o.material, ms.length);
-      ms.forEach((M, i) => im.setMatrixAt(i, _m.multiplyMatrices(M, o.matrixWorld)));
-      im.instanceMatrix.needsUpdate = true;
-      im.computeBoundingSphere();
-      im.castShadow = false; im.receiveShadow = true;
-      im.name = 'crowd:' + path.slice(6, -4);
-      group.add(im);
+  for (let ch = 0; ch < CHUNKS; ch++) {
+    const list = seats.filter((s) => s.chunk === ch).sort((a, b) => (a.rk ?? a.row) - (b.rk ?? b.row));   // front rows first: what they hide is not shaded
+    if (!list.length) continue;
+    const geo = peopleGeometry(), attrs = {};
+    for (const k of ['aSeat', 'aLook', 'aCol', 'aTrim', 'aCard']) attrs[k] = instAttr(geo, k, list.length);
+    const inst = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((s, i) => {
+      s.mesh = meshes.length; s.i = i;
+      const k = hashF(s.src * 1000 + s.id, 7);
+      s.h = s.size ? s.size : s.role ? (s.role === 'ballkid' ? 0.80 : 0.94 + 0.08 * k) : k < 0.05 ? 0.74 + k : 0.90 + 0.15 * hashF(s.id, 8);   // a few children
+      inst.setMatrixAt(i, matrixOf(s, s.h, _m2));
     });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.boundingSphere.radius += 2.8;                     // standing, jumping, raised arms, flags, cards
+    inst.castShadow = inst.receiveShadow = false;
+    inst.frustumCulled = true;                             // RV-09: an end or side the camera does not see costs no vertices
+    inst.name = 'crowd:people:' + ch;
+    group.add(inst);
+    meshes.push({ inst, attrs, chunk: ch });
   }
   const ultras = [[], []];
   let desat = 0, released = false;
@@ -428,7 +160,8 @@ export async function buildCrowd({ stands, standEnd = [], meta, density = 1, pit
     count: seats.length,
     /** +1 when team 0's section is the +x end (it attacks +x), −1 otherwise; crowdfx / director / boards read it */
     homeSign: 1,
-    stats: { fans: n3, cards: seats.length - n3, art: !!art, chunks: meshes.length, upper: upperStands.length, ends: standEnd.filter(Boolean).length },
+    /** cards = people drawn (pictures), fans = 3D bodies (none any more) */
+    stats: { fans: 0, cards: seats.length, places: list0.seats.length, art: !!art, chunks: meshes.length, ends: standEnd.filter(Boolean).length },
     /** Sections, shirts, looks and tifo for this match (null = title backdrop defaults). Allocates; once per match. */
     setTeams(match) {
       const T = match && match.teams;
@@ -441,49 +174,90 @@ export async function buildCrowd({ stands, standEnd = [], meta, density = 1, pit
       const pal = [0, 1].map((t) => [P.main[t], P.second[t], P.third[t]]);
       const sc = uniforms.uSC.value;
       sc[0].copy(pal[0][0]); sc[1].copy(pal[1][0]); sc[2].set('#6A6E76');
-      sc[3].copy(pal[0][1]); sc[4].copy(pal[1][1]); sc[5].set('#2A2D33');
+      // flags and cloths need two colours that read apart: a tone-on-tone team waves its main colour with white
+      const two = (t) => { const a = pal[t][0], b = pal[t][1]; return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) > 0.45 ? b : sc[5].set(0.88, 0.88, 0.88); };
+      sc[3].copy(two(0)); sc[4].copy(two(1)); sc[5].set('#2A2D33');
       // neutral shirts that read like either team's colour would blur the sections: drop them
-      let neutral = NEUTRAL.map((h) => standColor(h)).filter((c) => !closeColors(c, P.main[0]) && !closeColors(c, P.main[1]));
-      if (neutral.length < 3) neutral = [standColor('#7E8187'), standColor('#38383E'), standColor('#BBA57E')];
+      let neutral = NEUTRAL.map((h) => new THREE.Color(h)).filter((c) => !closeColors(c, P.main[0]) && !closeColors(c, P.main[1]));
+      if (neutral.length < 4) neutral = ['#5C6472', '#33343B', '#CDC4AE', '#94795A'].map((h) => new THREE.Color(h));
       const weights = (s) => {
         const u = s.wx * homeSign;
-        if (Math.abs(s.wx) > BALANCE.field.halfLength + 3) return u > 0 ? [0.84, 0.06] : [0.06, 0.84];
-        return u > 4 ? [0.72, 0.12] : u < -4 ? [0.12, 0.72] : [0.42, 0.42];
+        if (Math.abs(s.wx) > BALANCE.field.halfLength) return u > 0 ? [0.94, 0] : [0, 0.94];
+        return u > 2.5 ? [0.82, 0.02] : u < -2.5 ? [0.02, 0.82] : [0.36, 0.36];
       };
       seats.forEach((s, i) => {
         const w = weights(s), k = hashF(i, 17);
+        if (given) { s.side = s.team === 0 || s.team === 1 ? s.team : 2; s.w = 0; return; }
+        if (s.role) { s.side = s.role === 'coach' || s.role === 'sub' ? (s.wx * homeSign > 0 ? 0 : 1) : 2; s.w = 0; return; }
         s.side = k < w[0] ? 0 : k < w[0] + w[1] ? 1 : 2;
         s.w = s.side < 2 ? w[s.side] : 0;
       });
       for (const t of [0, 1]) {
         const end = t === 0 ? homeSign : -homeSign;
-        ultras[t] = seats.map((s, i) => i).filter((i) => seats[i].side === t && seats[i].w >= 0.7 && seats[i].src !== 4)
-          .sort((a, b) => (seats[b].wx * end - seats[b].row * 3) - (seats[a].wx * end - seats[a].row * 3)).slice(0, 30);
+        // the singing block: the middle of the end, from the front row up
+        const cost = (s) => (Math.abs(s.wz) < 6.3 ? 0 : 60) + (s.src ? 30 : 0) + (s.rk ?? s.row) * 3 + Math.abs(s.wz) * 0.2 - Math.max(-60, Math.min(0, s.wx * end - BALANCE.field.halfLength)) * 10;
+        ultras[t] = seats.map((s, i) => i).filter((i) => seats[i].side === t && seats[i].w >= 0.7 && seats[i].src < 4)
+          .sort((a, b) => cost(seats[a]) - cost(seats[b])).slice(0, Math.max(30, Math.min(110, Math.round(seats.length * 0.07))));
       }
-      const ultra = new Set([...ultras[0], ...ultras[1]]);
-      const WHITE = new THREE.Color(0.9, 0.9, 0.9);
+      const ultra = new Map();
+      for (const t of [0, 1]) ultras[t].forEach((i, k) => ultra.set(i, k));
+      const WHITE = new THREE.Color(0.9, 0.9, 0.9), c = new THREE.Color(), tr = new THREE.Color();
       const tifB = [0, 1].map((t) => { const k = pal[t][1]; return 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b < 0.05 ? WHITE : k; });
       const pattern = [0, 1].map((t) => Math.floor(hashF(((T && T[t] && T[t].id) || 'ab').charCodeAt(0) + t * 7, 5) * 6));
+      const W = wardrobe(pitchId), taken = new Map();
+      // front row of each singing block: a lettered cloth over the rail, drums beside it
+      const front = [0, 1].map((t) => ultras[t].filter((i) => seats[i].row === 0));
       seats.forEach((s, i) => {
-        const { attrs } = meshes[s.mesh], j = s.i * 4, side = s.side;
-        const isU = ultra.has(i);
-        let shirt;
-        if (side === 2) shirt = neutral[Math.floor(hashF(i, 29) * neutral.length)];
-        else { const k = hashF(i, 23); shirt = k < 0.7 ? pal[side][0] : k < 0.88 ? pal[side][1] : k < 0.92 ? pal[side][2] : neutral[Math.floor(hashF(i, 31) * neutral.length)]; }
-        const hatK = hashF(i, 37);
-        const hat = hatK < 0.3 ? (pitchId === 'ice' ? (hatK < 0.21 ? 2 : 1) : hatK < 0.1 ? 2 : 1) : pitchId === 'ice' && hatK < 0.6 ? 2 : 0;
-        const scarf = side < 2 && hashF(i, 41) < (isU ? 0.9 : 0.45) ? 1 : 0;
-        const flag = isU && hashF(i, 43) < 0.34 ? 1 : 0;
-        attrs.aSeat.array.set([s.ring, side, hashF(i, 47), hashF(i, 53)], j);
-        attrs.aLook.array.set([Math.floor(hashF(i, 59) * 6) + (s.src === 4 ? 8 : 0), hat, scarf, flag], j);
-        attrs.aCol.array.set([shirt.r, shirt.g, shirt.b, s.row], j);
+        const { attrs } = meshes[s.mesh], j = s.i * 4, side = s.side, H = (n) => hashF(s.id, n);
+        const u = ultra.has(i) ? ultra.get(i) : -1, isU = u >= 0;
+        // clothes: team colours in the team's section, everyday colours in between, never two shades of the same people side by side
+        const k = H(23), own = side < 2 && k < (isU ? 0.90 : 0.74);
+        if (given && !s.wear) c.set(s.top).multiplyScalar(0.9);
+        else if (given) c.copy(pal[side][0]);
+        else if (!own) c.copy(neutral[Math.floor(H(31) * neutral.length)]);
+        else c.copy(pal[side][k < (isU ? 0.74 : 0.56) ? 0 : k < (isU ? 0.88 : 0.72) ? 1 : 2]);
+        const lum = 0.80 + 0.34 * H(33);
+        if (side < 2 && H(35) < (own ? 0.72 : 0.5)) tr.copy(k < 0.48 ? pal[side][1] : pal[side][0]);   // scarf, hat, sleeves
+        else tr.copy(H(36) < 0.4 ? WHITE : neutral[Math.floor(H(37) * neutral.length)]);
+        // who: body and head, not the same as the neighbours'
+        const key = (r, x) => (s.src * 4096 + (s.st ?? 0)) * 8192 + r * 256 + x + 64, col = s.col ?? 0;
+        const near = [taken.get(key(s.rk, col - 1)), taken.get(key(s.rk, col - 2)), taken.get(key(s.rk - 1, col)), taken.get(key(s.rk - 1, col - 1)), taken.get(key(s.rk - 1, col + 1))];
+        let body = 0, head = 0;
+        for (let n = 0; n < 8; n++) {
+          body = pick(W.bodies, H(60 + n));
+          const she = body === 2 || (body !== 1 && H(70 + n) < 0.36);
+          head = pick(she ? W.her : W.him, H(80 + n));
+          if (!near.some((q) => q && (q.head === head || (q.body === body && n < 5)))) break;
+        }
+        taken.set(key(s.rk, col), { body, head });
+        const old = head === HEAD.elder, young = s.h < 0.85, hk = H(59);
+        const hair = old ? 9 + (H(58) < 0.6 ? 1 : 0) : young ? Math.floor(hk * 6) : hk < 0.9 ? Math.floor(hk * 9.4) : 9;
+        let prop = PROP.none;
+        if (isU) {
+          const f = front[side].indexOf(i);
+          prop = f === Math.floor(front[side].length / 2) ? PROP.banner : f === 1 || f === front[side].length - 2 ? PROP.drum
+            : s.row > 0 && u % 11 === 7 ? PROP.bigFlag : u % 4 === 0 ? PROP.flag : s.row > 1 && u % 7 === 4 ? PROP.cloth : PROP.none;
+        } else { const h = H(43); prop = h < 0.36 ? PROP.phone : side < 2 && h < 0.42 && s.w > 0.6 ? PROP.flag : side < 2 && h < 0.44 && s.row > 1 ? PROP.cloth : PROP.none; }
+        const scarf = side < 2 && !s.role && H(41) < (isU ? 0.8 : 0.4);
+        let bits = (isU ? STANDS : s.src > 2 && !s.role ? STANDS + LOOSE : 0) + (scarf ? SCARF : 0);
+        if (given) { prop = H(43) < 0.26 ? PROP.phone : s.wear && H(43) < 0.42 ? PROP.flag : PROP.none; bits = (s.stands ? STANDS + LOOSE : 0) + (s.wear && H(41) < 0.4 ? SCARF : 0); }
+        if (s.role) {
+          const job = JOBS[s.role];
+          body = pick(job.body, H(91)); prop = job.cam ? PROP.camera : PROP.none; bits = STAFF + (job.stands ? STANDS : 0);
+          if (job.head) head = pick(job.head, H(92));
+          if (job.team) { c.copy(pal[side][0]); tr.copy(two(side)); } else { c.set(job.top); tr.set(job.trim); }
+        }
+        attrs.aSeat.array.set([s.ring, side, H(47), H(53)], j);
+        attrs.aLook.array.set([body, head, Math.floor(H(57) * 7) + 8 * hair + 128 * Math.floor(H(61) * 8), prop + bits], j);
+        attrs.aCol.array.set([c.r * lum, c.g * lum, c.b * lum, s.shade ?? 1], j);
+        attrs.aTrim.array.set([tr.r, tr.g, tr.b, s.rk === 0 && s.src < 3 ? 1 : 0], j);   // w = front row
         // tifo: picture by the end the seat looks from; (u, v) inside its stand module
         const ts = s.wx * homeSign > 0 ? 0 : 1, pt = pattern[ts];
-        const u = Math.min(1, Math.max(0, s.x / 12 + 0.5)), v = s.row / 5;
-        const du = u - 0.5, dv = v - 0.5, rr = Math.hypot(du * 2.2, dv * 2);
-        const alt = pt === 0 ? Math.floor(u * 6) % 2 : pt === 1 ? (u * 3 + Math.abs(dv)) % 1 < 0.5 : pt === 2 ? (rr > 0.45 && rr < 0.8) : pt === 3 ? Math.abs(du) * 2 + Math.abs(dv) < 0.55 : pt === 4 ? v < 0.5 : (Math.floor(u * 6) + s.row) % 2;
+        const tu = Math.min(1, Math.max(0, s.x / 12 + 0.5)), v = s.row / 5;
+        const du = tu - 0.5, dv = v - 0.5, rr = Math.hypot(du * 2.2, dv * 2);
+        const alt = pt === 0 ? Math.floor(tu * 6) % 2 : pt === 1 ? (tu * 3 + Math.abs(dv)) % 1 < 0.5 : pt === 2 ? (rr > 0.45 && rr < 0.8) : pt === 3 ? Math.abs(du) * 2 + Math.abs(dv) < 0.55 : pt === 4 ? v < 0.5 : (Math.floor(tu * 6) + s.row) % 2;
         const cc = alt ? (pt === 3 || pt === 2 ? WHITE : tifB[ts]) : pal[ts][0];
-        attrs.aCard.array.set([cc.r, cc.g, cc.b, s.src > 2 ? 9 : u], j);
+        attrs.aCard.array.set([cc.r, cc.g, cc.b, s.src > 2 ? 9 : tu], j);
       });
       for (const { attrs } of meshes) for (const a of Object.values(attrs)) a.needsUpdate = true;
       if (mood) mood.ringLen = ringLen;
@@ -501,19 +275,21 @@ export async function buildCrowd({ stands, standEnd = [], meta, density = 1, pit
       B[0].set(md.armsUp0, md.clap0, md.celebrate0, Math.max(md.celebrate0, md.hype0));
       B[1].set(md.armsUp1, md.clap1, md.celebrate1, Math.max(md.celebrate1, md.hype1));
       B[2].set(Math.max(md.armsUp0, md.armsUp1) * 0.5, Math.max(md.clap0, md.clap1) * 0.7, Math.max(md.celebrate0, md.celebrate1) * 0.3, 0);
-      G[0].set(md.gasp0x, md.gasp0z, md.gasp0t, md.gasp0a);
-      G[1].set(md.gasp1x, md.gasp1z, md.gasp1t, md.gasp1a);
+      // w = how strong, + 2 when it was a near miss (hands on the head) and not a blow (they rise)
+      G[0].set(md.gasp0x, md.gasp0z, md.gasp0t, md.gasp0a + 2 * md.gasp0k);
+      G[1].set(md.gasp1x, md.gasp1z, md.gasp1t, md.gasp1a + 2 * md.gasp1k);
+      u.uMo.value.set(md.chant, md.beat, md.phones, md.goalT);
       u.uW.value.set(md.wavePos, md.waveK, ringLen, md.tifo);
       const stop = !!(match && match.cine && match.cine.kind === 'timestop');
       desat += ((stop ? 0.6 : 0) - desat) * Math.min(1, realDt * 8);
       const b = match && match.ball;
       u.uBall.value.set(b ? b.x : 0, b ? b.z : 0, desat, md.tifoGold);
     },
-    /** frees what disposeObject cannot see: the shared Fable atlas reference (RV-04). Meshes / materials go with the arena root. */
+    /** frees what disposeObject cannot see: the shared atlas reference (RV-04). Meshes / materials go with the arena root. */
     dispose() {
       if (released) return;
       released = true;
-      releaseArt(artW, artRef);
+      releaseAtlas(half, atlas);
     },
   };
   crowd.setTeams(null);

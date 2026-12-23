@@ -1,0 +1,49 @@
+# 관중석 조립 (stands kit)
+
+경기장 한 곳은 **부품 한 벌 + 칠판 한 장 + 설계 한 줄**로 선다.
+
+| 무엇 | 파일 | 만드는 법 |
+|---|---|---|
+| 부품 44개 (줄, 계단, 난간, 벽, 지붕 7종, 벤치 지붕, 선수 통로, 전광판, 조명탑, 현수막, 사진 기자 …) | `assets/props/stands_kit.glb`, 목록 `index.stands.json` | `/opt/hk-venv/bin/python tools/stands/kit.py` (Blender, 5초) |
+| 구장별 손그림 칠판 (512 × 768, 12칸) | `assets/tex/stands/<구장>.webp` | `/opt/hk-venv/bin/python tools/stands/trim.py [구장 …] [--sheet 확인.png]` |
+| 광고 (지어낸 스폰서, 전광판용 · 천막용) | `assets/tex/stands/ads_led.webp`, `ads_cloth.webp` | `node tools/stands/ads.mjs` |
+| 설계 | `src/gfx/stage/standplans.js` | 손으로 쓴다. 낱말 풀이는 파일 머리에 있다 |
+| 쌓는 코드 | `src/gfx/stage/stands.js` | `buildStands({ pitch, plan, quality, night, assets })` |
+| 검사 | `tools/stands/sight_check.mjs` | 설계가 맞물리는지, 어느 카메라에서도 공과 운동장을 가리지 않는지 |
+
+만든 뒤에는 `node tools/manifest.mjs` 를 돌린다.
+
+## 규칙
+
+- 앞줄 선은 `front { x, z, r }` 이다. 긴 쪽 관중석은 `±(x − r)` 에서 모서리와 만나고, 양 끝 관중석의 길이는 `2 × (z − r)` 이다. 맞지 않으면 틈이 생긴다(검사가 잡는다).
+- 줄 수(`rows`)는 긴 쪽 · 모서리 · 끝이 같아야 한다. 위층은 달라도 된다.
+- 글자 하나가 한 칸이다: `S` 자리 2 m, `s` 자리 1 m, `A` 계단 1 m, `T` 관중 출입구 2 m, `D` 벤치 지붕 4 m, `P` 선수 통로 4 m.
+- 운동장에서 26 m(옆) · 16.5 m(위아래) 안에는 관중석을 세우지 않는다.
+- 카메라가 관중석 안 · 아래 · 뒤에 있고 그 너머로 운동장이 다 보이지 않으면 그 면은 사람과 함께 사라진다(`stands.update`). 지붕만 막으면 지붕만 사라지고 자리와 사람은 남는다. 가까운 쪽은 카메라가 반대로 볼 때만 나온다. 새 부품을 더해도 이 규칙이 옆모습을 다시 재므로 손댈 것이 없다.
+- 부품은 한 면이 한 덩어리로 합쳐진다. 부품을 더해도 그리기 횟수는 늘지 않고 삼각형만 는다.
+
+## 도전 모드 구장 V2–V7 (CAREER_SPEC 11장)
+
+설계는 `venuePlan('V2' … 'V7')` 에 써 두었고 화면으로 확인했다. 아직 경기에 잇지 않았다.
+
+| 등급 | 설계 | 자리 수(그림) |
+|---|---|---|
+| V2 | 한쪽에 세 줄 나무 의자, 조명 기둥 4 | 159 |
+| V3 | 앞줄을 23 m 까지 물려 트랙 자리를 비움(`front.apron` 7 m), 본부석만 지붕 | 1,617 |
+| V4 | 사방 한 층 7줄, 본부석 지붕, 조명탑 4 | 1,500 |
+| V5 | 두 층 + 지붕, 위층 끝 LED 띠, 모서리 전광판 | 2,596 |
+| V6 | `upper` 를 두 개 쓴 세 층, LED 두 단 | 3,317 |
+| V7 | V6 + 모든 칸 현수막, 깃발 띠, 금빛 간판 틀 | 3,317 |
+
+잇는 법(`src/gfx/stage/arena.js` 와 `venue.js`):
+
+1. `context.venue.tier` 가 V2 이상이면 `planOf(pitch)` 대신 `venuePlan(tier)` 를 쓴다. 지금은 `dress`(V0 · V1 의 꾸밈)가 있으면 관중석을 아예 부르지 않으므로 그 조건을 `dress && !venuePlan(tier)` 로 바꾼다.
+2. 사람 수는 `style.fill` 과 각 면의 `fill`(0–1)로 정한다: `resolveVenue().crowd.fill` 을 곱한 사본을 넘긴다. 구단마다 다르게 하려면 시드로 `cloth.seq` · `board` · `glow` 와 `far[0].cols` 의 순서를 바꾼 사본을 넘긴다. 설계는 얼어 있으니(`Object.freeze`) 펼쳐서 새로 만든다.
+3. 간판: `boards.js` 는 구장 종류로 광고 판을 고른다. 동네 · 지역 이름(V2 · V3)은 `ads_cloth`, 전국 · 세계 이름(V4 부터)은 `ads_led` 를 쓰면 된다. 간판 수(V2 6–8개)는 울타리 조각을 덜 세워 줄인다.
+4. V3 의 트랙 바닥은 그림이 없다. `apron` 자리에 `step` 칸이 깔리므로 트랙 칠판을 `trim.py` 에 한 장 더 그리고 `trim: 'track'` 으로 부른다.
+
+## 운동장 둘레에서 일하는 사람
+
+`plan.loose` 의 사람 낱말(사진 기자, 볼 보이, 안전 요원, 감독, 후보 선수)은 `anchors.staff` 로 나가고 `crowd.js` 가 관중과 같은 그림 사람으로 그린다. 옷과 하는 일은 `crowd.js` 의 `JOBS` 표에 있다. 중계 카메라는 물건만 여기서 세우고, 뒤에 서는 사람은 `camop` 이다. 낮은 화질에서는 중계 카메라와 그 사람이 없다.
+
+깃발 무늬는 `trim.py` 의 `ban_mask` 에 있다. 줄무늬 위에 별을 얹으면 진짜 나라의 국기처럼 보여서 쓰지 않는다.

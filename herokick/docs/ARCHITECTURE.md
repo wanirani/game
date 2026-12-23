@@ -105,7 +105,7 @@
 | `src/gfx/gltf.js` | `loadGLB` `loadTexture` — 없으면 `null` 을 주는 받기 (13.2절) |
 | `src/gfx/quality.js` | 품질 단계 표와 자동 조절 (17장) |
 | `src/gfx/stage.js` | `Stage` — 렌더러·장면·카메라 객체·조명·그리기 (12.2절) |
-| `src/gfx/stage/pitch.js` `sky.js` `lights.js` `goals.js` `props.js` `crowd.js` `weather.js` `hazards.js` | 바닥과 선(테마 8종), 하늘, 조명, 골대와 그물, 소품 배치, 관중, 날씨 입자, 해저드의 **붙박이** 모습(분출구·석등·물결) |
+| `src/gfx/stage/pitch.js` `sky.js` `lights.js` `goals.js` `props.js` `stands.js` `standplans.js` `crowd.js` `crowdpeople.js` `crowdatlas.js` `weather.js` `hazards.js` | 바닥과 선(테마 8종), 하늘, 조명, 골대와 그물, 소품 배치, 관중석(20.18절), 관중(20.18절), 날씨 입자, 해저드의 **붙박이** 모습(분출구·석등·물결) |
 | `src/gfx/post.js` | 후처리: 블룸·색 보정·비네트·FXAA |
 | `src/scenes/stagelab.js` | `?scene=stagelab` 경기장 보기 |
 
@@ -1886,7 +1886,8 @@ export default {
 | 클립 | `clips/index.json`, `clips/<묶음>.glb` | `tools/animlib/README.md` | 다른 클립 → 절차 자세 (14.6 · 14.7절) | gfx-chars (`animlib.js`) |
 | 바닥 질감 | `tex/pitch/<pitchId>.webp` | 1024×1024, 이어 붙는 무늬, sRGB | `pitch.look.ground` 로 그린 캔버스 질감 | gfx-stage |
 | 하늘 | `tex/sky/<pitchId>.webp` | 21:9 띠 2048×878, sRGB, 알파 선택 (알파 자리는 셰이더 하늘). 가로 = 앞쪽 180°(뒤쪽은 거울로 이어 이음매 없음), 지평선은 아래에서 32%(`look.skyBand.horizonV`), 위 18% 는 그라데이션으로 녹는다. 읽는 코드 `stage/sky.js` `loadBand` (예전의 2048×1024 등장방형은 쓰지 않는다 — FABLE_PLAN 3장의 21:9 원통 띠) | `pitch.look.sky` 의 그라데이션 셰이더 | gfx-stage |
-| 관중 그림 카드 (새, 선택) | `tex/crowd/1.webp` … `6.webp` | 1024×256 투명, 팀 색 응원단 한 줄(1–3 앉음, 4–6 응원), 사람 사이는 투명하게 띄움, 80 KB 이하. 여섯 장이 다 있어야 쓴다 | 지금의 절차 관중 | gfx-stage (`stage/crowd.js` 가 읽음) |
+| 관중 그림 | `tex/crowd/fans.webp` | 1536×1024 RGBA, 몸짓 21 칸 · 얼굴 26 가지(네 방향) · 천 4 칸의 채색 그림(칸의 자리는 `stage/crowdatlas.js`). 기준판은 `tools/crowd/` 가 만든다. 그림 메모리 8 MB | 단색 실루엣 | gfx-stage (`stage/crowd.js` 가 읽음) |
+| 관중석 무늬 | `tex/stands/<id>.webp` 여덟 · `ads_led.webp` `ads_cloth.webp` | 열두 칸짜리 무늬 띠(바닥 · 의자 · 난간 · 벽 · 지붕 …)와 둘레 광고판 그림 | 정점 색 | gfx-stage (`stage/stands.js` · `boards.js`) |
 | 이펙트 질감 | `tex/fx/<name>.webp` — `spark` `flare` `smoke` `ring` `streak` `crack` `glyph_<element>` | 256–512 정사각, 흑백 + 알파 | 캔버스에 그린 것 (gfx-fx 가 가진 그리기 함수 — 파일을 읽는 코드 아직 없음, `particles.js` · `impacts.js` 의 정지 질감 단계, fx 쪽) | gfx-fx |
 | 붓 획 질감 (새) | `tex/fx/brush_1.webp` `brush_2.webp` `brush_3.webp` | 1024 이하 투명 먹 붓 획, 80 KB 이하 (FABLE_PLAN 3.3 "붓 획 3") — 의성어 · 콤보 띠의 먹 번짐 판, 컷인 띠 | 없음 (CSS · 캔버스 그대로 — 읽는 코드 아직 없음, 5.1-7 컷인 겹 · 콤보 띠 단계, HUD · 컷인 쪽) | gfx-fx · ui |
 | 이펙트 플립북 (새) | `tex/fx/<name>_sheet.webp`, 목록 `tex/fx/flipbooks.json` | 한 장 아틀라스 cols×rows 칸(기본 칸 256, 2048 이하, 200 KB 이하), 칸은 왼쪽 위부터 오른쪽 · 아래로. 목록 항목 `{ file, cols, rows, frames, fps, frame:[w,h], additive, blend, loop }` (+ 고를 것 `size` m · `orient:"ground"` · `tint` · `alpha` · `life` · `grow` · `psize` · `occlude`) — additive 면 검은 바탕을 미리 곱한 더하기(검정 = 안 보임). 읽는 이름: `<원소>_burst`(없으면 `burst`) · `imp_<임팩트>` 는 필살기 임팩트에 덧얹는 그림판(이름 하나 = 그리기 하나, 뜬 동안만), `hit_spark` · `dust` · `smoke` · `splash` · `debris` 는 빛 · 먼지 풀의 입자 칸(그리기 늘지 않음). 읽는 코드 `src/gfx/fx/flipbook.js` (impacts.js · particles.js 가 부름, 경기 시작 첫 프레임에 그 경기 필살기의 그림을 미리 받음). `tools/pipeline/img_finish.py flipbook` 이 GIF 에서 만들고 항목을 넣는다(위의 읽는 이름만 받고, 다시 묶어도 손으로 맞춘 값은 남긴다), 대역은 `fx_standin.py` (형식 · 이름 `tools/pipeline/README.md`) | 목록 · 그 이름이 없으면 지금의 입자 그대로 | gfx-fx |
@@ -2020,22 +2021,20 @@ export function drawCutin(canvas, hero, team, special)    // 그려 낸 컷인
 | `goal` | 골라인 가운데 둘(x = ±22). 입구가 경기장 안쪽을 보게 돌린다. 그물은 Stage 가 만든다 | 흰 원기둥 셋(기둥 둘 + 가로대, 굵기 0.12) |
 | `fence` | 판의 앞면이 충돌 면(z = ±14, 골문 밖의 x = ±22)에 오도록 터치라인과 골라인(골문 폭 제외)을 따라 이어 붙인다 — 자리는 20.1절. `pitch.look.propsTheme` 에 따라 색만 바꾼다 | 높이 1.0 m(`field.fenceHeight`)의 얇은 상자 띠 |
 | `cornerflag` | 네 모서리 | 가는 원기둥 + 삼각 판 |
-| `stand` · `crowd_a/b/c` | `look.crowd` 가 참인 경기장: 카메라 맞은편(−Z) 긴 변에 관중석 셋, 양 끝(±X)에 하나씩. 카메라 쪽(+Z)에는 놓지 않는다(시야를 가린다) | 계단 모양 상자 + 색 점 관중(인스턴스 평면) |
+| `stands_kit` | 소품으로 놓지 않는다. `stands.js` 가 이 GLB 한 벌의 부품을 `standplans.js` 의 배치대로 이어 붙여 관중석을 짓는다 (20.18절). 옛 `stand` `stand_upper` `stand_corner` `crowd_a/b/c` `scoreboard` `dugout` 은 지웠다 | 관중석과 관중이 없는 경기장 |
 | `floodlight` | 네 귀퉁이 바깥. 밤 · 저녁 하늘이거나 `look.props` 에 조명 이름이 있을 때 | 긴 원기둥 + 빛나는 상자 |
-| `scoreboard` | −Z 변 가운데 관중석 위. 점수는 Stage 가 캔버스 질감으로 그린다 | 상자 + 캔버스 판 |
-| `dugout` | −Z 변 중앙선 양옆 | 얕은 상자 |
 | `trophy` | 우승 화면과 `fulltime` 의 우승팀 앞 | 금색 원뿔 + 구 |
 
 **테마 소품.** `pitch.look.props` 의 이름은 설계 쪽 이름이고 GLB 의 id 와 다르다. `props.js` 는 이름 하나를 다음 차례로 푼다: ① 아래 **맞춤표** → ② `<pitchId>_<이름>` → ③ `<이름>` → ④ 도형 대역. 그리고 `look.props` 가 가리키지 않았더라도 목록에서 `theme === pitch.id` 인 소품은 **모두** 배경에 쓴다(덤).
 
 | 경기장 | `look.props` 의 이름 → GLB id (여럿이면 번갈아) | 덤으로 놓는 것 | 도형 대역으로 남는 것 |
 |---|---|---|---|
-| `grass` | `stand_main` `stand_side` → `stand` · `floodlight` → `floodlight` · `banner_row` → `grass_flagpole_row` · `bench` → `dugout` · `scoreboard_tower` → `scoreboard` | `grass_tree_a` `grass_tree_b` `grass_bush` `grass_hill` `grass_gate` | — |
+| `grass` | `floodlight` → `floodlight` · 나머지(관중석 · 깃발 · 벤치 · 전광판)는 `stands.js` 가 짓는다 | `grass_tree_a` `grass_tree_b` `grass_bush` `grass_hill` `grass_gate` | — |
 | `dirt` | `wood_fence` → `dirt_wall` · `thatched_house` → `dirt_choga` · `big_tree` → `dirt_tree_autumn` · `guardian_post` → `dirt_jangseung` · `drum_stand` → `palace_drum` | `dirt_giwa_gate` `dirt_lantern_post` `dirt_onggi` | `market_stall` (천막 지붕 + 상자) · `straw_bale` (누운 원기둥) |
 | `beach` | `pine_tree` → `beach_palm_a` `beach_palm_b` · `lighthouse` → `beach_lighthouse` · `fishing_boat` → `beach_boat` · `parasol` → `beach_parasol` · `rock_pile` → `beach_rock` | `beach_hut` | `net_rack` (막대 틀 + 그물 판) · `sea_plane` (소품이 아니다 — +Z 밖의 물 평면을 `sky.js` 가 만든다) |
 | `moon` | `crater_rim` → `moon_crater` · `dome_habitat` → `moon_dome` · `antenna_dish` → `moon_antenna` · `rover` → `moon_lander` · `light_pylon` → `floodlight` · `boulder` → `moon_rock_a` `moon_rock_b` | `moon_earth` (하늘에. `look.sky.earth.dir` 방향 먼 곳) | `solar_panel` (기울인 판 + 기둥) |
 | `ice` | `snow_pine` → `ice_pine_a` `ice_pine_b` · `ice_hut` → `ice_igloo` · `bonfire_barrel` → `ice_lamp` · `snow_mountain` → `ice_mountain` | `ice_snowman` `ice_spikes` | `snow_bank` (납작한 반구) · `sled` (상자 + 날 둘) |
-| `volcano` | `lava_river` → `volcano_lava_pool` · `basalt_column` → `volcano_spire_a` `volcano_spire_b` · `vent_cone` → `volcano_vent` · `crater_wall` → `volcano_cone` | `volcano_deadtree` | `ember_rock` (빛나는 이십면체) · `chain_bridge` (판 줄 + 가는 원기둥) |
+| `volcano` | `lava_river` → `volcano_lava_pool` · `basalt_column` → `volcano_spire_a` `volcano_spire_b` · `vent_cone` → `volcano_vent` · `crater_wall` → `volcano_cone` | — | `ember_rock` (빛나는 이십면체) · `chain_bridge` (판 줄 + 가는 원기둥) |
 | `palace` | `throne_hall` → `palace_hall` · `gate_pavilion` → `palace_corridor` · `stone_lantern` → `palace_stone_lantern` · `silk_lantern_row` → `palace_banner` · `court_drum` → `palace_drum` · `pine_old` → `palace_pine` | `palace_haetae` | `stone_stair` (계단 상자 셋) |
 | `desert` | `broken_column` → `desert_ruin_columns` · `obelisk` → `desert_obelisk` · `pyramid_far` → `desert_pyramid` `desert_pyramid_small` · `lion_statue` → `desert_statue` · `palm_tree` → `desert_palm` | `desert_dune` | `cloth_awning` (기둥 넷 + 처진 천 판) · `wind_flag` (긴 깃대 + 깃발 판) |
 
@@ -3326,7 +3325,7 @@ ctx.quality = {
 | `particleScale` | 0.35 | 0.7 | 1.0 | 1.0 | fx — `BALANCE.fx.particleScale` 의 값 (`ultra` 도 balance.js 에 있다 — 20.14절) |
 | `maxParticles` | 600 | 1,500 | 3,000 | 5,000 | fx |
 | `maxTrails` · `maxDecals` | 8 · 16 | 16 · 32 | 32 · 64 | 48 · 96 | fx |
-| `crowdDensity` | 0.25 | 0.5 | 1.0 | 1.0 | `stage/crowd.js` — 관중 인스턴스 수의 비율 |
+| `crowdDensity` | 0.25 | 0.5 | 1.0 | 1.0 | `stage/crowd.js` — 채운 자리의 몫을 정하는 값 (낮음에서도 열에 여덟쯤은 찬다: `crowd.js` `takenShare`) |
 | `propDensity` | 0.4 | 0.7 | 1.0 | 1.0 | `stage/props.js` — **덤** 소품(13.5절의 `theme === pitch.id` 이지만 `look.props` 에 없는 것)을 놓는 비율. kit 과 `look.props` 의 소품은 언제나 놓는다 |
 | `propMaxTris` | 1,500 | 3,000 | ∞ | ∞ | 덤 소품 가운데 이보다 무거운 것은 놓지 않는다 |
 | `textureMaxSize` | 512 | 1024 | 2048 | 2048 | `gltf.js` — 받을 때 큰 그림을 캔버스로 줄여 올린다 |
@@ -4244,3 +4243,19 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 뚫린 세이브의 알림 | `ui/notices.js` `_yieldGoal()` · `.nt-under` | 골이 나면 작아져 득점자 이름 아래로 내려가고 곧 사라진다 |
 | 골키퍼의 방패 | `tools/pipeline/weapons.json` · `gfx/chars/weapons.js` | 작고 어두운 민무늬. 경기 카메라에서 공으로 보이지 않는다 |
 | 정적 검사의 복사본 | `tools/static_check.mjs` `makeCopy()` | 링크를 풀어 내용만 베끼고 `--out` 안에만 쓴다. 저장소의 `assets/manifest.json` 은 건드리지 않는다 |
+
+### 20.18 관중석과 관중 (2026-12-23)
+
+소유자의 말 "관중석 진짜 허접, 관중 퀄리티 최악" 에 답한 새 판이다. 만드는 도구와 배치의 말은 `tools/stands/README.md`, 관중의 자세한 설명은 `tools/STADIUM_SPEC.md` 4.10절에 있다.
+
+| 무엇 | 자리 | 계약 |
+|---|---|---|
+| 배치 | `stage/standplans.js` `PLANS` · `planOf(pitch)` · `venuePlan('V2'…'V7')` | 자료만 있다. 경기장마다 앞줄의 선 · 줄 수 · 위층 · 지붕 · 출입구 · 응원 천 · 둘레의 사람을 적는다. 앞줄은 \|x\| ≥ 26, \|z\| ≥ 16.5. 도전 모드의 V2–V7 은 적혀 있을 뿐 아직 경기에 잇지 않았다 |
+| 짓기 | `stage/stands.js` `buildStands()` · `applyPlan()` | `props/stands_kit.glb` 의 부품을 면마다 한 메시로 합친다. 재질 하나, 그림 하나(열두 층). `applyPlan` 은 `layouts.json` 의 소품 가운데 관중석 자리에 드는 것을 빼고 옮길 것을 옮긴다 |
+| 앞을 비우기 | `stands.update(camera, crowd)` | 카메라가 들어서거나 밑에 서거나 뒤에 선 면은 사람까지 감춘다. 지붕만 걸리면 지붕만 감춘다 (`setDrawRange`). 소품은 골 장면에서 `stage/sight.js` 가 감춘다 |
+| 골문 뒤 | `standplans.js` `PRESS` | 골문 가운데에서 6 m 안에는 사진 기자를 앉히지 않는다. 그물 속의 공이 빈 바닥을 배경으로 보여야 한다 |
+| 누가 앉는가 | `stage/crowd.js` `seatList()` · `buildCrowd()` | 골대 뒤는 한 팀이 94 %, 옆은 82 %, 가운데는 섞인다. 응원단은 자리의 7 %. 도전 모드의 V0 · V1 은 `venue.js` 가 정한 사람을 `given` 으로 넘긴다 (한 사람도 더하거나 빼지 않는다) |
+| 사람 그리기 | `stage/crowdpeople.js` · `crowdatlas.js` · `tex/crowd/fans.webp` | 한 사람은 그림 판 셋, 삼각형 여섯이다. 앉기 · 일어서기 · 뛰기 · 머리 감싸기 · 깃발 · 목도리는 정점 셰이더가 움직인다. 파일이 없으면 단색 실루엣 |
+| 기분 | `stage/crowdmood.js` | `match.events` 에서 읽는다. 태클의 충격은 맞은 자리에서 번지고, 필살기에는 휴대폰 불빛이 켜지고, 골이면 한쪽이 뛰고 다른 쪽은 굳었다가 앉는다 |
+| 그리는 차례 | `renderOrder` 관중석 0.5 · 하늘 0.6 (`sky.js`) | 하늘을 맨 뒤에 그려 가린 점을 칠하지 않는다. 관중석이 늘어난 몫을 이것으로 갚으므로 되돌리지 않는다 |
+| 검사 | `tools/stands/sight_check.mjs` · `tools/simtest/goal_scene_proof.mjs --cases palace,sights` · `tools/stadium_check.mjs` | 경기 카메라에서 공을 가리는 관중석 0 · 여덟 구장의 진짜 골 64개에서 카메라와 그물 사이에 아무것도 없음 · 예산 |

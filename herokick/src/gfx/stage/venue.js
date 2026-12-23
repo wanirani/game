@@ -367,22 +367,27 @@ function peopleBudget(quality, row) {
  * buildSpectators({ venue, quality, entries, catalog, mood }) → crowd.js 와 같은 쓰임의 관중
  * { group, count, seats, ultras, homeSign, stats: { fans, cards, tris }, setTeams(match), update(dt, realDt, match), dispose() }
  */
-export async function buildSpectators({ venue, quality, entries, catalog, mood }) {
+export async function buildSpectators({ venue, quality, entries, catalog, mood, assets = null }) {
   const group = new THREE.Group();
   group.name = 'venuePeople';
   const Z = () => new THREE.Vector2();
   const U = { uT: { value: 0 }, uArms: { value: Z() }, uClap: { value: Z() }, uJoy: { value: Z() }, uSad: { value: Z() }, uLean: { value: Z() } };
-  const figs = venue.count > 0 ? await loadFigures() : null;
   const budget = peopleBudget(quality, venue.row);
-  const n = figs ? Math.round(venue.count * (venue.count <= 40 ? 1 : budget.k)) : 0;
+  const n = venue.count > 0 ? Math.round(venue.count * (venue.count <= 40 ? 1 : budget.k)) : 0;
   const stands = {};
   for (const s of venue.row.people) if (s.kind === 'seats') stands[s.prop] = { seats: standSeats(entries, s.prop, (catalog.get(s.prop) || {}).meta) };
-  const people = n ? placePeople({ venue, n, stands }) : [];
+  const everybody = n ? placePeople({ venue, n, stands }) : [];
+  // 앉거나 선 사람은 영웅 경기장의 관중과 같은 그림 사람(crowd.js)이고, 돗자리에 앉은 사람만 입체 몸이다
+  const drawn = everybody.filter((q) => q.kind !== 'floor'), people = everybody.filter((q) => q.kind === 'floor');
+  const figs = people.length ? await loadFigures() : null;
+  if (!figs) people.length = 0;
   let tris = 0;
   const meshes = [];
+  const crowd = drawn.length ? await paintedPeople(drawn) : null;
+  if (crowd) { group.add(crowd.group); tris += drawn.length * 6; }
   if (people.length) {
     dressPeople(people, venue, figs);
-    tris = chooseDetail(people, figs, budget.tris, budget.hi);
+    tris += chooseDetail(people, figs, budget.tris, budget.hi);
     // 묶음: 먼 옆줄의 온전한 몸(그림자를 드리운다) · 먼 옆줄 왼쪽 / 오른쪽의 가벼운 몸 · 왼쪽 끝 · 오른쪽 끝 · 가까운 쪽 — 카메라 밖의 묶음은 통째로 걸러진다
     const lots = new Map();
     for (const q of people) {
@@ -401,8 +406,23 @@ export async function buildSpectators({ venue, quality, entries, catalog, mood }
     }
   }
   const fans = people.filter((q) => q.wear);
-  const seats = people.map((q) => ({ wx: q.x, wy: q.y + 0.9, wz: q.z }));
-  const ultras = [0, 1].map((t) => people.filter((q) => q.fan >= 0 && (q.fan === 0 ? venue.homeTeam : 1 - venue.homeTeam) === t).map((q) => q.i));
+  const all = [...drawn, ...people];
+  const seats = all.map((q) => ({ wx: q.x, wy: q.y + 0.9, wz: q.z }));
+  const ultras = [0, 1].map((t) => all.map((q, k) => k).filter((k) => all[k].fan >= 0 && (all[k].fan === 0 ? venue.homeTeam : 1 - venue.homeTeam) === t));
+
+  /** 자리의 사람 → 그림 사람: 옷 · 키 · 응원하는 쪽은 여기서 정하고, 몸과 얼굴은 crowd.js 가 고른다 */
+  async function paintedPeople(list) {
+    const row = venue.row, H = (i, b) => hashF(venue.cast % 100003 + i * 131 + 7, b);
+    const given = list.map((q) => {
+      const g = H(q.group, 53), kid = q.kind === 'stand' && H(q.i, 31) < row.crowd.kids;
+      q.fan = g < row.crowd.home ? 0 : g < row.crowd.home + row.crowd.away ? 1 : -1;
+      q.wear = q.fan >= 0 && H(q.i, 59) < row.crowd.wear;
+      q.sx = kid ? 0.8 : 1; q.hi = true;
+      return { M: new THREE.Matrix4().makeRotationY(q.yaw).setPosition(q.x, q.y, q.z), x: 0, y: 0.45, z: 0, row: 1, rk: q.group, col: q.i * 3, src: 5, stands: q.kind === 'stand',
+        team: q.fan < 0 ? -1 : q.fan === 0 ? venue.homeTeam : 1 - venue.homeTeam, wear: q.wear, top: pick(CROWD_PALETTE.top, H(q.i, 71)), size: kid ? 0.70 + 0.12 * H(q.i, 41) : 0.93 + 0.10 * H(q.i, 41) };
+    });
+    return (await import('./crowd.js')).buildCrowd({ stands: [], given, pitchId: 'dirt', mood, assets, texMax: quality.textureMaxSize }).catch((e) => { console.warn('[hk:venue] people failed', e); return null; });
+  }
 
   function paint(match) {
     const main = match ? teamPalette(match).main.map((c) => c.toArray()) : null;
@@ -416,11 +436,12 @@ export async function buildSpectators({ venue, quality, entries, catalog, mood }
   paint(null);
 
   return {
-    group, count: people.length, seats, ultras, homeSign: venue.homeTeam === 0 ? 1 : -1, people,
-    stats: { fans: people.length, cards: 0, tris: Math.round(tris), told: venue.told, hi: people.filter((q) => q.hi).length, wear: fans.length },
-    shade: people.filter((q) => q.kind !== 'seats').map((q) => (q.kind === 'floor' ? [q.x, q.z, 0.5, 0.46, q.yaw, 0.42] : q.kind === 'bench' ? [q.x + Math.sin(q.yaw) * 0.4, q.z + Math.cos(q.yaw) * 0.4, 0.27, 0.24, q.yaw, 0.34] : [q.x, q.z, 0.34 * q.sx, 0.27, q.yaw, 0.46])),
-    setTeams(match) { paint(match); },
-    update(dt) {
+    group, count: all.length, seats, ultras, homeSign: venue.homeTeam === 0 ? 1 : -1, people: all,
+    stats: { fans: all.length, cards: 0, tris: Math.round(tris), told: venue.told, hi: all.filter((q) => q.hi).length, wear: all.filter((q) => q.wear).length },
+    shade: all.filter((q) => q.kind !== 'seats').map((q) => (q.kind === 'floor' ? [q.x, q.z, 0.5, 0.46, q.yaw, 0.42] : q.kind === 'bench' ? [q.x + Math.sin(q.yaw) * 0.4, q.z + Math.cos(q.yaw) * 0.4, 0.27, 0.24, q.yaw, 0.34] : [q.x, q.z, 0.34 * q.sx, 0.27, q.yaw, 0.46])),
+    setTeams(match) { paint(match); if (crowd) crowd.setTeams(match); },
+    update(dt, realDt, match) {
+      if (crowd) crowd.update(dt, realDt, match);
       U.uT.value = (U.uT.value + dt) % 3600;
       U.uArms.value.set(mood.armsUp0, mood.armsUp1);
       U.uClap.value.set(mood.clap0, mood.clap1);
@@ -428,7 +449,7 @@ export async function buildSpectators({ venue, quality, entries, catalog, mood }
       U.uSad.value.set(mood.despair0, mood.despair1);
       U.uLean.value.set(mood.lean0, mood.lean1);
     },
-    dispose() { disposeObject(group); },
+    dispose() { if (crowd) { group.remove(crowd.group); crowd.dispose(); } disposeObject(group); },
   };
 }
 
@@ -734,7 +755,7 @@ export async function applyVenue({ venue, pitch, catalog, quality, assets = null
 
   return {
     venue, pitch: { ...pitch, look: overlay(pitch.look, row.look) }, catalog: cat, entries, group, show: row.show,
-    people: ({ mood }) => buildSpectators({ venue, quality, entries, catalog: cat, mood }),
+    people: ({ mood }) => buildSpectators({ venue, quality, entries, catalog: cat, mood, assets }),
     /** 지어진 바닥 · 골대에 구장의 줄과 골대 틀을 입히고 발밑 그늘을 깐다 */
     async dress({ ground, goals, crowd = null }) {
       if (row.ground.yard && ground && ground.ground) {

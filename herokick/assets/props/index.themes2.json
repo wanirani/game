@@ -156,20 +156,6 @@
    "emissive": true
   },
   {
-   "id": "volcano_deadtree",
-   "file": "volcano_deadtree.glb",
-   "tris": 323,
-   "size": [
-    5.35,
-    5.96,
-    2.65
-   ],
-   "theme": "volcano",
-   "desc": "숯이 된 죽은 나무: 뒤틀린 줄기와 앙상한 가지, 줄기 틈과 발치의 불씨가 발광 (높이 약 5.6 m)",
-   "anchor": "ground-centre",
-   "emissive": true
-  },
-  {
    "id": "volcano_lava_pool",
    "file": "volcano_lava_pool.glb",
    "tris": 171,

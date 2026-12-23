@@ -101,5 +101,5 @@ export function textureBytes(tex) {
   const img = tex && tex.image;
   if (!img) return 0;
   const w = img.width || img.videoWidth || 0, h = img.height || img.videoHeight || 0;
-  return w * h * 4 * (tex.generateMipmaps ? 4 / 3 : 1);
+  return w * h * (img.depth || 1) * (tex.format === THREE.RedFormat ? 1 : 4) * (tex.generateMipmaps ? 4 / 3 : 1);
 }

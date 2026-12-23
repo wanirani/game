@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tools/simtest/goal_scene_proof.mjs — 골 장면이 차분한가 (골이 먼저, 화면은 한 번만 바뀐다). 진짜 경기 화면을 틱마다 밟아 잰다. 1분쯤.
-//   node tools/simtest/goal_scene_proof.mjs [--cases word,rest,hold,near,grip,press,mash,pad,golden,whistle,late,off,own,concede,beside,palace,party,special] [--root <다른 트리>] [--size 1000x609] [--rows <파일>]
+//   node tools/simtest/goal_scene_proof.mjs [--cases word,rest,hold,near,grip,press,mash,pad,golden,whistle,late,off,own,concede,beside,palace,sights,party,special] [--grounds grass,ice,…] [--root <다른 트리>] [--size 1000x609] [--rows <파일>]
 // 그림은 그리지 않는다(소프트웨어 렌더러가 느리다) — 카메라 자세 · 글자 칸 · 보기 전용 선수의 자리를 숫자로 읽는다. 눈으로 볼 그림은 tools/shot.mjs 로 찍는다.
 //
 // 재는 법 (0 = 공이 줄을 넘은 틱, 60틱 = 1초)
@@ -10,7 +10,10 @@
 //   글자의 색      (word) 구단 열여섯과 나라 여덟의 색으로 쓴 '골!!' 이 제 먹 테두리와 갈리는 밝기 비. 먹 테두리와 크림색 바깥 테가 바닥의 색과 상관없이 글자를 떼어 놓는다
 //   글자가 덮는 몫  1부의 카메라가 다 다가선 뒤(60틱부터) '골!!' 의 글자 칸이 넣은 선수의 몸을 덮는 넓이의 몫
 //   그물 속 공     (rest) 화면 없이 여덟 구장에서 잰다: 그물에 닿은 뒤 1부가 끝날 때까지 골라인에서 얼마나 깊이 있는가
-//   앞을 막는 몫    (palace) 골 1초 뒤 화면 24×14칸의 광선 가운데 공까지 거리의 62% 안에서 경기장 소품에 닿는 칸의 몫
+//   앞을 막는 몫    (palace · sights) 화면 24×14칸의 광선 가운데 공까지 거리의 62% 안에서 경기장 소품에 닿는 칸의 몫
+//   가까운 것       (sights) 같은 칸 가운데 소품 · 관중석 · 관중 어느 것에든 닿는 몫. 골문 뒤의 관중이 화면의 가에 서는 것은 좋지만 화면을 차지하면 안 된다
+//   가린 골문       (sights) 골문과 그물 뒤쪽 42점으로 그은 선이 소품 · 관중석 · 관중에 닿는 수. 화면 안의 점만 센다. 경기장의 광고판(높이 1 m)은 따로 적는다
+//   골 여덟 가지    (sights) 여덟 구장마다 넣은 골과 먹힌 골 × 골문 앞에서 찬 골과 멀리서 찬 골 × 카메라 쪽과 먼 쪽. 골 0.5 · 1 · 1.4초 뒤에 잰다
 //   건너뛰기       진짜 입력(터치 · 키보드 · 패드 대역)으로 누른다. 'skip' 사건과 골 단계의 틱을 본다
 // 끝 코드: FAIL 이 있으면 1, 준비 실패는 2.
 import path from 'node:path';
@@ -22,7 +25,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('root', path.join(HERE, '../..')));
 const [W, H] = arg('size', '1000x609').split('x').map(Number);
-const ALL = ['word', 'rest', 'hold', 'near', 'grip', 'press', 'mash', 'pad', 'golden', 'whistle', 'late', 'off', 'own', 'concede', 'beside', 'palace', 'party', 'special'];
+const ALL = ['word', 'rest', 'hold', 'near', 'grip', 'press', 'mash', 'pad', 'golden', 'whistle', 'late', 'off', 'own', 'concede', 'beside', 'palace', 'sights', 'party', 'special'];
 const want = arg('cases', ALL.join(',')).split(',');
 const require = createRequire(import.meta.url);
 let pw = null;
@@ -85,21 +88,49 @@ function eye() {
 }
 
 /** 카메라와 공 사이에 선 경기장 소품: 화면 칸의 몫 · 지금 감춘 소품의 수 (그리기를 끈 채로도 재도록 행렬을 손수 맞춘다) */
-async function front() {
+async function front(mouth = null) {
   const T = await import('three'), hk = window.__hk, st = hk.ctx.stage, cam = st.camera, b = hk.match.ball, props = st.active.placed;
   cam.updateMatrixWorld(true);
   const rc = new T.Raycaster(), m = new T.Matrix4(), meshes = [], D = cam.position.distanceTo(new T.Vector3(b.x, b.y, b.z));
-  let gone = 0, all = 0, hit = 0;
+  let gone = 0, all = 0, hit = 0, near = 0;
   for (const [id, rec] of props) {
     for (let i = 0; i < rec.mats.length && rec.meshes.length; i++) { rec.meshes[0].getMatrixAt(i, m); all += 1; if (Math.abs(m.determinant()) < 1e-9) gone += 1; }
     if (!/^(goal|fence|cornerflag)$/.test(id)) for (const ms of rec.meshes) { ms.updateWorldMatrix(true, false); ms.boundingSphere = null; meshes.push(ms); }
   }
+  // 둘레의 관중석(stands.js)도 막을 수 있다: 지금 카메라에서 보이는 면만 센다 (앞을 막는 면은 stands.update 가 감춘다)
+  const S = st.active.stands;
+  if (S) { S.update(cam, st.active.crowd); S.group.updateMatrixWorld(true); S.group.traverseVisible((o) => { if (o.isMesh) meshes.push(o); }); }
+  // 관중은 셰이더가 그린 판이라 광선에 걸리지 않는다: 보이는 묶음의 사람을 폭 0.6 · 키 1.5 m 의 상자로 센다 (가까운 사람만)
+  const crowd = st.active.crowd, on = new Set();
+  if (crowd && crowd.group) for (const o of crowd.group.children) { const k = /^crowd:people:(\d+)/.exec(o.name); if (k && o.visible) on.add(Number(k[1])); }
+  const folk = ((crowd && crowd.seats) || []).filter((s) => (!on.size || on.has(s.chunk)) && Math.hypot(s.wx - cam.position.x, s.wy - cam.position.y, s.wz - cam.position.z) < D * 0.62 + 1)
+    .map((s) => new T.Box3(new T.Vector3(s.wx - 0.3, s.wy - 0.45, s.wz - 0.3), new T.Vector3(s.wx + 0.3, s.wy + 1.05, s.wz + 0.3)));
+  const at = new T.Vector3(), what = {}, stand = new Set();
+  if (S) S.group.traverse((o) => stand.add(o));
   for (let i = 0; i < 24; i++) for (let j = 0; j < 14; j++) {
     rc.setFromCamera(new T.Vector2((i + 0.5) / 12 - 1, 1 - (j + 0.5) / 7), cam);
     const h = rc.intersectObjects(meshes, false)[0];
-    if (h && h.distance < D * 0.62) hit += 1;
+    const f = folk.find((q) => rc.ray.intersectBox(q, at) && at.distanceTo(cam.position) < D * 0.62), g = h && h.distance < D * 0.62;
+    if (g && !stand.has(h.object)) hit += 1;
+    if (g || f) { near += 1; const n = g ? h.object.name || (h.object.parent && h.object.parent.name) || 'prop' : 'people'; what[n] = (what[n] || 0) + 1; }
   }
-  return { cover: hit / 336, gone, all, veil: st.active.veil ? st.active.veil.ids : [] };
+  let shut = 0, seen = 0, board = 0;
+  if (mouth) {
+    const s = Math.sign(b.x) || 1, fence = (props.get('fence') || { meshes: [] }).meshes, p = new T.Vector3();
+    for (const back of [false, true]) for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) {
+      at.set(s * (mouth.L + (back ? mouth.d - 0.1 : 0.3)), 0.3 + (j / 2) * (mouth.h - (back ? 0.9 : 0.5)), (i / 3 - 1) * (mouth.w - 0.2));
+      const far = at.distanceTo(cam.position) - 0.15, v = at.clone().project(cam);
+      if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue;
+      seen += 1;
+      rc.set(cam.position, at.clone().sub(cam.position).normalize());
+      const h = rc.intersectObjects(meshes, false)[0], f = folk.some((q) => rc.ray.intersectBox(q, p) && p.distanceTo(cam.position) < far);
+      if ((h && h.distance < far) || f) { shut += 1; what['골문 앞: ' + (h && h.distance < far ? h.object.name || (h.object.parent && h.object.parent.name) || 'prop' : 'people')] = 1; } else {
+        const w = rc.intersectObjects(fence, false)[0];
+        if (w && w.distance < far) board += 1;
+      }
+    }
+  }
+  return { cover: hit / 336, near: near / 336, gone, all, shut, seen, board, what, veil: st.active.veil ? st.active.veil.ids : [] };
 }
 
 // ── 장면 ───────────────────────────────────────────────────────────────────────
@@ -110,7 +141,7 @@ const errors = [];
 const KEY = { a: 'KeyS', b: 'KeyD' };
 
 /** 골 하나: 사람이 차고(또는 자책골) 끝까지 밟는다. script(g) → 그 틱 앞에 할 입력들. rows[].g = 골 뒤 틱 */
-async function goal({ device, scene = 'normal', replay = 'goal', script = {}, holdAfter = false, max = 620 }) {
+async function goal({ device, scene = 'normal', replay = 'goal', script = {}, holdAfter = false, max = 620, plant = null }) {
   const touch = device === 'touch';
   const context = await browser.newContext({ viewport: { width: W, height: H }, isMobile: touch, hasTouch: touch, locale: 'ko-KR', bypassCSP: true });
   const page = await context.newPage();
@@ -141,6 +172,11 @@ async function goal({ device, scene = 'normal', replay = 'goal', script = {}, ho
     if (scene === 'whistle' || scene === 'late') hk.scenario({ type: 'clock', secondsLeft: scene === 'late' ? 1.5 : 1 });
   }, { at, h, scene, free });
   await page.evaluate(() => window.__hk.step(1));
+  if (plant) await page.evaluate(({ id, x, z }) => {                                     // 소품 하나를 카메라의 길에 옮겨 세운다
+    const rec = window.__hk.ctx.stage.active.placed.get(id), m = rec.mats[0];
+    m.elements[12] = x; m.elements[14] = z;
+    for (const ms of rec.meshes) { ms.setMatrixAt(0, m); ms.instanceMatrix.needsUpdate = true; }
+  }, plant);
   if (free) await page.evaluate((f) => { window.__hk.scenario({ type: 'ball', ...f }); const b = window.__hk.match.ball; b.lastTouch = f.by; b.lastTouchTeam = f.by < 5 ? 0 : 1; }, free);
 
   // 손: 스틱과 단추 (터치는 진짜 손가락, 패드는 대역)
@@ -419,11 +455,67 @@ await run('beside', "먹힌 골, 넣은 선수가 '골!!' 이 설 자리에 있�
   check(M.seen >= 72, '비켜서도 공을 덮지 않는다 (보이는 시간 ≥ 1.2초)', `${sec(M.seen)}초`);
 });
 const sight = {};
-await run('palace', '궁궐 돌마당에서 먹힌 골 (큰 깃발이 카메라 앞에 선다)', { device: 'touch', scene: 'palace', max: 200, script: { 60: async (a) => { sight.net = await a.page.evaluate(front); }, 190: async (a) => { sight.after = await a.page.evaluate(front); } } }, (M) => {
+await run('palace', '궁궐 돌마당에서 먹힌 골 (큰 깃발 하나를 카메라 앞에 옮겨 세운다)', { device: 'touch', scene: 'palace', max: 200, plant: { id: 'palace_banner', x: -27.9, z: 5 }, script: { 60: async (a) => { sight.net = await a.page.evaluate(front); }, 190: async (a) => { sight.after = await a.page.evaluate(front); } } }, (M) => {
   check(sight.net && sight.net.cover <= 0.05, '공이 든 그물을 볼 때 소품이 앞을 막지 않는다 (화면의 ≤ 5%)', `${(sight.net.cover * 100).toFixed(0)}% · 감춘 것 ${sight.net.veil.join(', ') || '없음'}`);
   check(sight.net.gone > 0 && sight.after && sight.after.gone === 0, '감춘 소품은 넣은 선수의 화면에서 모두 제자리에 있다', `${sight.net.gone} → ${sight.after ? sight.after.gone : '?'} (모두 ${sight.net.all})`);
   check(M.seen >= 72, '공이 보이는 시간 ≥ 1.2초', `${sec(M.seen)}초`);
 });
+// 진짜 골 여덟 가지 × 여덟 구장: 골을 보는 동안 카메라와 그물 사이에 아무것도 없다
+if (want.includes('sights')) {
+  const grounds = arg('grounds', 'grass,ice,volcano,beach,moon,palace,desert,dirt').split(','), human = Number(arg('human', '0'));
+  console.log(`\n[sights] 골을 보는 동안 카메라와 골문 사이가 비어 있다 (${human ? '손님' : '안방'} 팀을 조종)`);
+  const mouth = { L: F.halfLength, w: F.goal.halfWidth, h: F.goal.height, d: F.goal.depth };
+  for (const pitch of grounds) {
+    const context = await browser.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true, locale: 'ko-KR', bypassCSP: true }), page = await context.newPage();
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    page.on('pageerror', (e) => errors.push(String(e.message)));
+    await page.goto(`${srv.url.replace(/\/$/, '')}/index.html?scene=match&human=${human}&home=kor&away=fra&pitch=${pitch}&seed=7&hazards=0&cutin=full&camview=diagonal&quality=mid&replay=off&tips=0&intro=0&mute=1&device=touch`, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.documentElement.dataset.hk === 'ready' && window.__hk && window.__hk.match, null, { timeout: 90000 });
+    await page.evaluate(() => window.__hk.loop.setPaused(true));
+    await page.addStyleTag({ content: '*{transition:none !important;animation:none !important}' });
+    await page.evaluate(eye);
+    let worst = { cover: 0, shut: 0, near: 0, board: 0 }, least = Infinity, leastBy = '', frame = 0, goals = 0, gone = 0, back = 0, all = 0, bad = [];
+    for (const mine of [true, false]) for (const near of [true, false]) for (const side of [1, -1]) {
+      all += 1;
+      const by = mine === (human === 0) ? 0 : 1, s = by === 0 ? 1 : -1;                    // 전반: 안방 팀이 오른쪽 골문으로 찬다
+      await page.evaluate(() => window.__hk.stepUntil((m) => m.phase === 'play', 2400));
+      const z0 = side * (near ? 1.4 : 5), x0 = F.halfLength - (near ? 3 : 12), speed = near ? 16 : 24, vz = (side * 1.1 - z0) / ((F.halfLength - x0) / speed);
+      const res = await page.evaluate(async ({ by, s, x0, z0, speed, vz, near }) => {
+        const hk = window.__hk, who = by * 5 + 3, keep = (1 - by) * 5;
+        for (const p of hk.match.players) hk.scenario({ type: 'place', player: p.id, x: p.id === who ? s * (x0 - 1) : p.id === keep ? -s * 12 : -s * (2 + p.id), z: p.id === who ? z0 : p.id === keep ? (z0 > 0 ? -5 : 5) : p.id % 2 ? 8 : -8, yaw: s > 0 ? Math.PI / 2 : -Math.PI / 2 });
+        await hk.step(1);
+        // 카메라가 그쪽을 보고 있도록 공을 먼저 그 자리에 세워 둔다
+        const spot = hk.match.players.map((p) => [p.id, p.x, p.z, p.yaw]);
+        for (let i = 0; i < 45; i++) { for (const [player, x, z, yaw] of spot) hk.scenario({ type: 'place', player, x, z, yaw }); hk.scenario({ type: 'ball', x: s * x0, y: 0.11, z: z0, vx: 0, vy: 0, vz: 0 }); await hk.step(1); if (hk.match.phase !== 'play') return { why: hk.match.phase }; }
+        hk.scenario({ type: 'ball', x: s * x0, y: 0.3, z: z0, vx: s * speed, vy: near ? 1.2 : 3, vz });
+        const b = hk.match.ball; b.lastTouch = who; b.lastTouchTeam = by;
+        for (let i = 0; i < 90 && hk.match.phase !== 'goal'; i++) await hk.step(1);
+        return { why: hk.match.phase, team: hk.match.goal ? hk.match.goal.team : -1 };
+      }, { by, s, x0, z0, speed, vz, near });
+      const tag = `${mine ? '넣은' : '먹힌'} 골 · ${near ? '골문 앞' : '멀리'} · ${side > 0 ? '카메라 쪽' : '먼 쪽'}`;
+      if (res.why !== 'goal' || res.team !== by) { bad.push(`${tag}: 골 없음 (${res.why})`); continue; }
+      goals += 1;
+      const rows = [];
+      const step = (n) => page.evaluate(async (k) => { const o = []; for (let i = 0; i < k; i++) { await window.__hk.step(1); o.push(window.__eye()); } return o; }, n);
+      for (const n of [30, 30, 24]) {
+        rows.push(...await step(n));
+        const f = await page.evaluate(`(${front.toString()})(${JSON.stringify(mouth)})`);
+        gone = Math.max(gone, f.gone);
+        for (const k of Object.keys(worst)) worst[k] = Math.max(worst[k], f[k]);
+        if (f.cover > 0.05 || f.shut > 0 || f.near > 0.25) bad.push(`${tag} ${rows.length}틱: 앞 ${(f.cover * 100).toFixed(0)}% · 가까운 것 ${(f.near * 100).toFixed(0)}% · 가린 골문 ${f.shut}/${f.seen} ${JSON.stringify(f.what)}`);
+      }
+      const why = rows.map((r) => (!inside(r.bs, 8) ? '화면 밖' : hidden(r) || (covers(r, r.bs[0], r.bs[1]) ? '글자' : '')));
+      frame = Math.max(frame, why.filter((w) => /post|bar|side/.test(w)).length);                       // 골대의 가는 기둥 뒤를 지나는 틱은 따로 적는다
+      const clear = why.filter((w) => !w || /post|bar|side/.test(w)).length;
+      if (clear < least) { least = clear; const n = {}; for (const w of why) if (w) n[w] = (n[w] || 0) + 1; leastBy = `${tag} ${JSON.stringify(n)}`; }
+      await step(110);
+      back = Math.max(back, (await page.evaluate(front)).gone);
+    }
+    await context.close();
+    check(goals === all && worst.cover <= 0.05 && worst.shut === 0 && worst.near <= 0.25, `${pitch}: 가린 골문 0, 앞을 막는 소품 ≤ 5%, 가까운 것 모두 ≤ 25%`, `${worst.shut} · ${(worst.cover * 100).toFixed(1)}% · ${(worst.near * 100).toFixed(1)}% · 광고판이 가린 점 ${worst.board} · 골 ${goals}/${all}${gone ? ` · 감춘 소품 ${gone}` : ''}${bad.length ? '\n        ' + bad.join('\n        ') : ''}`);
+    check(goals === all && least >= 72 && back === 0, `${pitch}: 처음 1.4초 가운데 1.2초 넘게 공이 화면 안에 있고 골대 말고는 아무것도 가리지 않는다. 감춘 소품은 돌아온다`, `${sec(least)}초 (${leastBy}) · 골대 기둥에 걸린 가장 긴 시간 ${sec(frame)}초 · 남은 것 ${back}`);
+  }
+}
 // 넣은 선수의 축하: 한 경기에서 바로 앞 골과 같은 것이 나오지 않는다. 다를 때는 sim 이 고른 것 그대로다 (브라우저 없이)
 if (want.includes('party')) {
   console.log('\n[party] 이어진 골의 축하가 서로 다르다');

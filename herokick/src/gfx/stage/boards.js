@@ -1,13 +1,15 @@
 // src/gfx/stage/boards.js — LED ribbon on the pitch-side fence tiles (STADIUM_SPEC 5.4). Owner gfx-stage (stadium show, lazy).
 // One mesh, 2 tris per fence tile (34 tiles → 68 tris), 1 draw call, 1 program, every pitch.
-// Content is procedural in the fragment shader (original abstract ad blocks, no logos or words), with celebration layers
-// mixed on top by weights the director sets: chase · strobe (≤ 3 Hz) · gold · pulse · wave · ticker · flicker.
+// Content: printed sponsor boards (our own invented firms, tools/stands/ads.mjs → assets/tex/stands/ads_led|cloth.webp), 6 m each, a new
+// sponsor every 9 s; the ground's style decides what they are made of. Celebration layers
+// are mixed on top by weights the director sets: chase · strobe (≤ 3 Hz) · gold · pulse · wave · ticker · flicker.
 // The ticker is a 1024×64 canvas redrawn only when its text changes (event time, never per frame).
-// Per-theme look: LED pixels (grass/ice/beach), moon holo, volcano runes, palace lantern paper, dirt painted cloth, desert gold glyphs.
+// Per-theme look: LED pixels (grass/ice/beach), moon light film, volcano ember letters, palace lit paper, dirt painted cloth, desert gilded letters.
 // Clock: realT (so it keeps moving during cut-ins). No per-frame allocation.
 
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
+import { loadTexture } from '../gltf.js';
 
 const STYLE = { grass: 0, ice: 0, beach: 0, moon: 1, volcano: 2, palace: 3, dirt: 4, desert: 5 };
 const RIBBON = { y0: 0.1, y1: 0.86, z: 0.192 };       // fence.glb: 4 × 1 m board, front face at local z 0.18 (index.kit.json bbox)
@@ -30,77 +32,59 @@ const FRAG = /* glsl */`
 uniform float uT, uStyle, uDay, uDir, uHz, uBoth, uSide;
 uniform vec3 uC0, uC1, uChaseC, uPulseC;
 uniform vec4 uKa, uKb;            // chase strobe gold pulse · wave ticker flick tickerBgMix
-uniform sampler2D uTick;
+uniform sampler2D uTick, uAds;
+uniform float uHas;
 uniform vec3 fogColor;
 uniform float fogNear, fogFar;
-varying vec4 vB;                  // s (m along the ring), v (0 bottom … 1 top), world x, world z
+varying vec4 vB;                  // s (m along the ring), v (0 bottom … 1 top), world x, board coordinate (1 = one 6 m board)
 varying float vFog;
 float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-vec3 hsv(float h, float s, float v) { vec3 k = clamp(abs(fract(h + vec3(0.0, 2.0, 1.0) / 3.0) * 6.0 - 3.0) - 1.0, 0.0, 1.0); return v * mix(vec3(1.0), k, s); }
-vec3 palette(float i, float st) {
-  float h = hh(vec2(i, 3.1));
-  if (st < 0.5) return hsv(h, 0.78, 0.92);
-  if (st < 1.5) return hsv(0.48 + 0.28 * h, 0.62, 0.9);
-  if (st < 3.5) { float k = floor(h * 4.0); return k < 1.0 ? vec3(0.78, 0.12, 0.1) : k < 2.0 ? vec3(0.95, 0.68, 0.18) : k < 3.0 ? vec3(0.12, 0.5, 0.36) : vec3(0.14, 0.2, 0.5); }
-  if (st < 4.5) { float k = floor(h * 4.0); return k < 1.0 ? vec3(0.72, 0.5, 0.2) : k < 2.0 ? vec3(0.2, 0.24, 0.44) : k < 3.0 ? vec3(0.62, 0.2, 0.16) : vec3(0.86, 0.8, 0.64); }
-  return hsv(0.08 + 0.06 * h, 0.55, 0.85);
-}
-// one 4 m ad panel: original abstract designs (stripes · badge + bars · chevrons · wave · mosaic)
-vec3 adPanel(float id, vec2 p, float st) {
-  vec3 bg = palette(id * 7.0, st), fg = palette(id * 7.0 + 2.0, st), ac = st > 2.5 && st < 3.5 ? vec3(0.98, 0.93, 0.8) : vec3(0.96);
-  float d = floor(fract(id * 13.7) * 5.0);
-  if (d < 1.0) return mix(bg, fg, step(0.5, fract((p.x + p.y * 0.7) * 1.6 - uT * 0.22)));
-  if (d < 2.0) {
-    float r = length(p - vec2(0.6, 0.5));
-    vec3 c = mix(bg, fg, step(r, 0.34));
-    c = mix(c, ac, step(r, 0.2) * step(0.12, r));
-    float l1 = 1.3 + 3.2 * fract(id * 5.3);
-    c = mix(c, ac, step(1.15, p.x) * step(p.x, l1) * step(0.44, p.y) * step(p.y, 0.68));
-    return mix(c, fg, step(1.15, p.x) * step(p.x, l1 * 0.7) * step(0.26, p.y) * step(p.y, 0.34));
-  }
-  if (d < 3.0) return mix(bg, fg, step(0.55, fract(p.x * 1.1 - abs(p.y - 0.5) * 1.3 - uT * 0.5)));
-  if (d < 4.0) { float w = 0.5 + 0.2 * sin(p.x * 2.1 + uT * 0.7); return mix(mix(bg, fg, step(p.y, w)), ac, step(abs(p.y - w), 0.035)); }
-  vec2 cl = floor(p * vec2(1.6, 3.0));
-  float k = hh(cl + id);
-  float tw = 0.85 + 0.15 * sin(uT * 1.3 + k * 9.0);
-  return (k < 0.45 ? bg : k < 0.85 ? fg : ac) * tw;
-}
-// glyph strip (volcano runes / desert gold glyphs): stroke marks in 0.5 m cells
-float glyph(vec2 q) {
-  vec2 c = floor(q), f = fract(q) - 0.5;
-  float a = hh(c), b = hh(c + 7.3), m = 0.0;
-  m = max(m, step(abs(f.x - (a - 0.5) * 0.4), 0.05) * step(abs(f.y), 0.34));
-  m = max(m, step(abs(f.y - (b - 0.5) * 0.5), 0.05) * step(abs(f.x), 0.28) * step(0.35, b));
-  m = max(m, step(abs(f.x + f.y * (a > 0.5 ? 1.0 : -1.0)), 0.05) * step(length(f), 0.36) * step(0.6, a));
-  m = max(m, (step(abs(length(f) - 0.22), 0.045)) * step(0.75, b));
-  return m;
+// one 6 m sponsor board of the printed sheet (2 x 4 boards, assets/tex/stands/ads_*.webp): rgb = print, a = ink (0.5 ground, 1 letters)
+vec4 adBoard(float board, float fx, float v, vec4 grad) {
+  float k = mod(board, 8.0), cx = mod(k, 2.0), ry = floor(k * 0.5);
+  vec2 uv = vec2((cx + clamp(fx, 0.003, 0.997)) * 0.5, (ry + clamp(1.0 - v, 0.02, 0.98)) * 0.25);
+  return textureGrad(uAds, uv, grad.xy, grad.zw);
 }
 void main() {
   float s = vB.x, v = vB.y, xw = vB.z, st = uStyle;
   float camp = floor(uT / 9.0), ph = fract(uT / 9.0);
-  float lx = fract(s / 4.0), pi = floor(s / 4.0);
-  float c2 = camp + step(lx, smoothstep(0.9, 1.0, ph) * 1.05);   // wipe to the next campaign over the last 0.9 s
-  vec2 p = vec2(lx * 5.3, v);
+  float pn = floor(vB.w), lx = vB.w - pn;
+  float wipe = smoothstep(0.9, 1.0, ph) * 1.05, c2 = camp + step(lx, wipe);          // wipe to the next sponsor over the last 0.9 s
+  vec4 gr = vec4(dFdx(vB.w) * 0.5, -dFdx(v) * 0.25, dFdy(vB.w) * 0.5, -dFdy(v) * 0.25);
+  vec4 ad = mix(vec4(0.03, 0.045, 0.08, 0.5), adBoard(pn * 3.0 + c2 * 5.0, lx, v, gr), uHas);
+  float A = st > 4.5 || (st > 1.5 && st < 2.5) ? ad.r : ad.a;                            // cut and gilded letters: the sheet holds the ink alone
+  float ink = smoothstep(0.62, 0.9, A), seam = smoothstep(0.0, 0.012, lx) * smoothstep(1.0, 0.988, lx);
+  float px = max(fwidth(s), fwidth(v) * 0.76);                                          // metres per screen pixel: fine structure fades before it can shimmer
   vec3 col;
-  float emi = 0.82;
-  if (st > 1.5 && st < 2.5) {
-    float g = glyph(vec2(s * 1.6 - uT * 0.15, v * 1.25 + 0.1));
-    col = mix(vec3(0.05, 0.03, 0.03), vec3(1.0, 0.36, 0.08) * (0.75 + 0.25 * sin(uT * 2.0 + s * 0.7)), g);
-  } else if (st > 4.5) {
-    float g = glyph(vec2(s * 1.6 + 40.0, v * 1.25 + 0.1));
-    col = mix(vec3(0.58, 0.42, 0.24), vec3(1.0, 0.78, 0.3) * (0.85 + 0.15 * sin(uT * 1.5 + s)), g);
-    emi = 0.62;
-  } else {
-    col = adPanel(hh(vec2(pi, c2)), p, st);
+  float lm = 1.0;
+  if (st < 0.5) {                                                                      // LED wall
+    float dots = 0.55 + 0.75 * smoothstep(0.5, 0.18, length(fract(vec2(s * 40.0, v * 30.0)) - 0.5));
+    lm = mix(dots, 0.93, smoothstep(0.004, 0.012, px));
+    float sh = fract(s * 0.021 - uT * 0.17 + v * 0.02);
+    col = min(ad.rgb * (1.06 + 0.4 * smoothstep(0.94, 0.97, sh) * smoothstep(1.0, 0.97, sh)), vec3(1.02)) * lm;
+    col = mix(col, vec3(0.75, 0.9, 1.0), 0.8 * smoothstep(0.03, 0.0, abs(lx - wipe)) * step(0.9, ph));
+  } else if (st < 1.5) {                                                               // moon: light film in front of a dark plate
+    float g = dot(ad.rgb, vec3(0.35, 0.5, 0.15));
+    lm = mix(0.86 + 0.14 * sin(v * 120.0 + uT * 7.0), 0.93, smoothstep(0.003, 0.01, px));
+    col = (mix(ad.rgb, vec3(0.25, 0.85, 1.0) * (0.12 + g), 0.55) + vec3(0.3, 0.9, 1.0) * 0.10 * smoothstep(0.08, 0.0, min(v, 1.0 - v))) * lm;
+  } else if (st < 2.5) {                                                               // volcano: letters cut in basalt, embers behind them
+    float n = hh(floor(vec2(s * 9.0, v * 7.0))) * 0.35 + hh(floor(vec2(s * 23.0, v * 17.0))) * 0.2;
+    float heat = 0.75 + 0.25 * sin(uT * 2.0 + s * 0.7 + n * 5.0);
+    col = mix(vec3(0.045, 0.036, 0.04) * (0.8 + n), mix(vec3(1.0, 0.2, 0.03), vec3(1.0, 0.62, 0.16), clamp(v * 0.9 + n * 0.4, 0.0, 1.0)) * heat * 1.15, ink);
+    col += vec3(0.5, 0.09, 0.01) * smoothstep(0.55, 0.8, A) * (1.0 - ink) * heat;
+  } else if (st < 3.5) {                                                               // palace: lit paper in a wooden frame
+    col = ad.rgb * vec3(1.0, 0.95, 0.85) * (0.78 + 0.3 * sin(v * 3.1416));
+  } else if (st < 4.5) {                                                               // market: painted cloth, a slack weave
+    float fold = sin(s * 5.2 + sin(s * 1.7) * 2.0) * 0.5 + 0.5;
+    lm = mix(0.9 + 0.1 * sin(s * 190.0) * sin(v * 150.0), 0.95, smoothstep(0.002, 0.008, px));
+    col = ad.rgb * (0.70 + 0.16 * fold + 0.10 * v) * lm;
+  } else {                                                                             // desert: gilded letters on deep blue glaze, sandstone edge
+    float n = hh(floor(vec2(s * 6.0, v * 5.0))) * 0.10 + hh(floor(vec2(s * 31.0, v * 23.0))) * 0.06;
+    float shine = 0.85 + 0.4 * pow(0.5 + 0.5 * sin(s * 1.4 - uT * 0.9), 6.0), edge = smoothstep(0.10, 0.07, min(v, 1.0 - v));
+    col = mix(vec3(0.03, 0.12, 0.22) * (0.8 + 2.2 * n), vec3(0.62, 0.42, 0.2) * (0.8 + n), edge);
+    col = mix(col, vec3(1.0, 0.72, 0.25) * shine, ink);
   }
-  // LED pixel structure, kept by every celebration layer (V6: the ultimate pulse used to wipe it into a flat white band)
-  vec2 gq = fract(vec2(s * 34.0, v * 26.0)) - 0.5;
-  float lm = st < 0.5 ? 0.5 + 0.7 * smoothstep(0.5, 0.2, length(gq)) : 0.78 + 0.22 * step(0.3, fract(s * 12.0)) * step(0.25, fract(v * 9.0));
-  if (st < 0.5) { col *= lm; }
-  else if (st < 1.5) { col = mix(col, vec3(0.35, 0.95, 1.0) * dot(col, vec3(0.33)), 0.45) * (0.8 + 0.2 * sin(v * 140.0 + uT * 7.0)); }
-  else if (st > 2.5 && st < 3.5) { col = mix(vec3(0.97, 0.9, 0.74), col, 0.82) * (0.8 + 0.28 * sin(v * 3.1416)); emi = 0.72; }
-  else if (st > 3.5 && st < 4.5) { col *= 0.86 + 0.14 * sin(s * 190.0) * sin(v * 150.0); emi = 0.55; }
-  col *= emi * uDay;
+  col *= mix(0.25, 1.0, seam) * uDay;
   // celebration layers
   float soft = st > 2.5 && st < 4.5 ? 0.75 : 1.0;
   float band = fract((uDir == 0.0 ? -abs(xw) : uDir * xw) / 5.0 - uT * 2.4);
@@ -123,7 +107,7 @@ void main() {
     float ta = texture2D(uTick, vec2((s - uT * 3.5) / ${TICK_LEN.toFixed(1)}, v)).a;
     vec3 bgT = mix(vec3(0.03, 0.04, 0.07), uChaseC * 0.35, uKb.w);
     vec3 tc = mix(bgT, vec3(1.25, 1.18, 0.95), ta);
-    if (st < 0.5) { vec2 g = fract(vec2(s * 34.0, v * 26.0)) - 0.5; tc *= 0.55 + 0.65 * smoothstep(0.5, 0.2, length(g)); }
+    if (st < 0.5) tc *= lm;
     col = mix(col, tc * soft, uKb.y);
   }
   col = mix(col, vec3(1.3), uKb.z * step(0.5, fract(uT * 6.0)));
@@ -133,12 +117,15 @@ void main() {
 }`;
 
 /** fence world matrices → ribbon geometry (one quad per tile, s = metres along the ring in reading order from the pitch) */
-function ribbonGeometry(fences) {
-  const n = fences.length;
+function ribbonGeometry(fences, extra) {
+  const n = fences.length + extra.length;
   const pos = new Float32Array(n * 12), b = new Float32Array(n * 16), idx = new Uint16Array(n * 6);
   const v = new THREE.Vector3();
   // ring = goal lines ±L and the board line ±(W + 0.5) (P6: from BALANCE.field — 44 × 28 gave 22 · 14.5 · 44 · 73 · 117)
   const L = BALANCE.field.halfLength, Wb = BALANCE.field.halfWidth + 0.5;
+  let gate = 1e9, endZ = 0;                               // the goal mouth and the far edge of the end tiles
+  for (const m of fences) { const e = m.elements; if (Math.abs(e[14]) > Math.abs(e[12]) * 0.6) continue; const hw = 2 * Math.hypot(e[0], e[1], e[2]); gate = Math.min(gate, Math.abs(e[14]) - hw); endZ = Math.max(endZ, Math.abs(e[14]) + hw); }
+  const endW = Math.max(1, endZ - gate);
   const ringS = (x, z, side) => {
     // far side (z<0) → right end → near side → left end, so text reads left-to-right seen from the pitch
     if (side === 0) return x + L;
@@ -146,7 +133,16 @@ function ribbonGeometry(fences) {
     if (side === 2) return 2 * L + 2 * Wb + (L - x);
     return 4 * L + 2 * Wb + (Wb - z);
   };
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < extra.length; i++) {               // second level: 4 m strips on the front of an upper tier (stands.js anchors.led)
+    const q = extra[i], j = fences.length + i, o = [0, 0, 0];
+    [[-2, 0], [2, 0], [2, 1], [-2, 1]].forEach(([dx, dv], k) => {
+      q.frame.pos(q.x + dx, q.y - 0.38 + dv * 0.76, q.z, o);
+      pos.set(o, (j * 4 + k) * 3);
+      b.set([q.x + dx + 200, dv, o[0], (q.x + dx) / 6 + 40 + (q.off || 0)], (j * 4 + k) * 4);
+    });
+    idx.set([j * 4, j * 4 + 1, j * 4 + 2, j * 4, j * 4 + 2, j * 4 + 3], j * 6);
+  }
+  for (let i = 0; i < fences.length; i++) {
     const m = fences[i], e = m.elements;
     const cx = e[12], cz = e[14];
     const side = Math.abs(cz) > Math.abs(cx) * 0.6 ? (cz < 0 ? 0 : 2) : (cx > 0 ? 1 : 3);
@@ -154,7 +150,9 @@ function ribbonGeometry(fences) {
     for (let k = 0; k < 4; k++) {
       v.set(corners[k][0], corners[k][1], RIBBON.z).applyMatrix4(m);
       pos.set([v.x, v.y, v.z], (i * 4 + k) * 3);
-      b.set([ringS(v.x, v.z, side), k < 2 ? 0 : 1, v.x, v.z], (i * 4 + k) * 4);
+      // whole 6 m boards: 8 on a long side, 2 on each piece beside a goal (whose tiles are a little short, so the boards are too)
+      const seg = side & 1 ? (cz * (side === 1 ? 1 : -1) < 0 ? 2 - (Math.abs(v.z) - gate) / endW * 2 : 2 + (Math.abs(v.z) - gate) / endW * 2) : (side === 0 ? v.x + L : L - v.x) / 6;
+      b.set([ringS(v.x, v.z, side), k < 2 ? 0 : 1, v.x, seg + [0, 8, 12, 20][side]], (i * 4 + k) * 4);
     }
     // face the pitch: local +Z is the pitch side, so (0,1,2) (0,2,3) is front-facing for the quad above
     idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
@@ -167,14 +165,28 @@ function ribbonGeometry(fences) {
   return g;
 }
 
+/** the letters of a sponsor sheet alone (its alpha) in one channel: a quarter of the memory */
+async function inkTexture(assets, sheet) {
+  const img = await assets.image(sheet);
+  if (!img || typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas'), w = cv.width = img.width, h = cv.height = img.height, g = cv.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const src = g.getImageData(0, 0, w, h).data, ink = new Uint8Array(w * h);
+  for (let i = 0; i < ink.length; i++) ink[i] = src[i * 4 + 3];
+  const t = new THREE.DataTexture(ink, w, h, THREE.RedFormat);
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
+
 /**
  * buildBoards({ fences: Matrix4[], pitch, night }) → Boards | null
  * Boards = { mesh, tiles, setTeams(c0, c1), mode(name, sec, color, dir), off(name?), setTicker(text, color) → bool, update(realT, dt), info(), dispose() }
  *   mode: sec > 0 holds then fades · sec < 0 holds until off(name). color: THREE.Color (chase · pulse · ticker background) or null.
  */
-export function buildBoards({ fences, pitch, night = false }) {
+export function buildBoards({ fences, pitch, night = false, extra = [], assets = null }) {
   if (!fences || !fences.length) return null;
-  const geo = ribbonGeometry(fences);
+  const geo = ribbonGeometry(fences, extra);
   let cnv = null, g2 = null;
   if (typeof document !== 'undefined') {
     cnv = document.createElement('canvas');
@@ -190,9 +202,16 @@ export function buildBoards({ fences, pitch, night = false }) {
   const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
     uT: { value: 0 }, uStyle: { value: STYLE[pitch.id] ?? 0 }, uDay: { value: night || pitch.look.sky.stars ? 1.0 : 0.82 }, uDir: { value: 0 }, uHz: { value: 2.5 }, uBoth: { value: 0 }, uSide: { value: 1 },
     uC0: { value: new THREE.Color('#2F62C8') }, uC1: { value: new THREE.Color('#C83A32') }, uChaseC: { value: new THREE.Color(1, 1, 1) }, uPulseC: { value: new THREE.Color(1, 1, 1) },
-    uKa: { value: new THREE.Vector4() }, uKb: { value: new THREE.Vector4() }, uTick: { value: null },
+    uKa: { value: new THREE.Vector4() }, uKb: { value: new THREE.Vector4() }, uTick: { value: null }, uAds: { value: null }, uHas: { value: 0 },
   }]);
   uniforms.uTick.value = tick;
+  const blank = new THREE.DataTexture(new Uint8Array([10, 14, 24, 128]), 1, 1);
+  blank.needsUpdate = true;
+  uniforms.uAds.value = blank;
+  const sheet = 'tex/stands/' + ((STYLE[pitch.id] ?? 0) > 2 ? 'ads_cloth' : 'ads_led') + '.webp';
+  const letters = uniforms.uStyle.value === 2 || uniforms.uStyle.value === 5;
+  const ready = assets && assets.has && assets.has(sheet) !== false
+    ? (letters ? inkTexture(assets, sheet) : loadTexture(sheet, { srgb: true, mips: true, aniso: 4 })).then((t) => { if (t) { uniforms.uAds.value = t; uniforms.uHas.value = 1; } }, () => {}) : Promise.resolve();
   const mat = new THREE.ShaderMaterial({
     uniforms, vertexShader: VERT, fragmentShader: FRAG, fog: true, toneMapped: false,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
@@ -208,7 +227,7 @@ export function buildBoards({ fences, pitch, night = false }) {
     try { font = getComputedStyle(document.body).fontFamily || font; } catch { /* keep */ }
   }
   const api = {
-    mesh, tiles: fences.length,
+    mesh, tiles: fences.length, ready,
     /** side: +1 paints team 0's colour on the −x half, −1 on the +x half (director passes −crowd.homeSign: team 0's section end) */
     setTeams(c0, c1, side = 1) { if (c0) uniforms.uC0.value.copy(c0); if (c1) uniforms.uC1.value.copy(c1); uniforms.uSide.value = side < 0 ? -1 : 1; },
     mode(name, sec, color = null, dir = 0) {
@@ -259,7 +278,7 @@ export function buildBoards({ fences, pitch, night = false }) {
       uniforms.uKb.value.set(k[4], k[5], k[6], uniforms.uKb.value.w);
     },
     info() { return { tiles: fences.length, modes: k.reduce((n, x) => n + (x > 0.01 ? 1 : 0), 0) }; },
-    dispose() { geo.dispose(); mat.dispose(); tick.dispose(); },
+    dispose() { geo.dispose(); mat.dispose(); tick.dispose(); blank.dispose(); },
   };
   return api;
 }
