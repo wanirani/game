@@ -1,0 +1,16 @@
+YOUR LANE: SERA-SWAP - at the chapel's door he is told to hold it, and suddenly the lantern is in his own hands. Time box 120 minutes. Log: logs/sera_swap.md.
+READ: sheet 6 (the bind), 7.3, 8.1 rows 52 to 56, 71, 72, 85, 10.3 to 10.5, 11.3; SERA-KIT's report, STAGE's list of places that say who the hero is; src/v2/game/index.js (HERO_MODEL, loading, whip, HUD values), stagecam.js (HERO), storyhost.js (playAs, callOpt).
+IF VERIFY4 SAID STOP, go to the last paragraph.
+IN THIS ORDER
+ 1. VERIFY4's lines for you and the owner's words.
+ 2. `sc.heroId` instead of the constants; both hero models stay loaded in the convent of tonight (graphics memory: at most 110 MB; measure). With the hunter played nothing changes, not one picture.
+ 3. playAs(id) outside a fight: same spot, 0.4 s veil, a new Sim with her kit; the hunter stands as a person at the west door, her own person hidden; no whip made or drawn; pad with the greyed bell, noBell; banner, objective; growth and caller set again.
+ 4. THE CHAPEL as Sera, from the swap to the seventh candle and back, saved and loaded in the middle (state.hero), fallen in the middle (candles stay lit), app closed at the seventh.
+ 4b. BOTH HEROES can finish the chapel at any time: a save of app 1 made with `lantern_found` and three candles lit has the hunter in it, and he calls the rest as in the cut version. Never a chapel only she can finish.
+ 5. Then, and only then, `can:playAs` is true for the chapel. By minute 60 into AUDIT's hands.
+ 6. THE BIND: swapHero inside the boss fight, at most 0.6 s from the bind to control, camera without a jump, two lights, back to him with 2.5 s before her. Save and fall in the middle put him back at the act's start. A switch of its own (`can:playAs.bride`): the chapel may ship without it.
+ 7. The cut version still passes with playAs forced to false.
+PROOF: chapter4_beats rows 50 to 75 both ways, chapter4_states rows of the chapel and the bride both ways, page errors 0 · play_seedrun equal, play_rules_test · stage_check on the talks right after each swap · game_check --only alloc, ctx, turn · screens_check on her pad, both devices · magic: her dome is seen and heard (existing effects; new ones as an exact edit to DRESS).
+LOOK: the swap in frames 0.1 s apart both ways; forty seconds of her in the chapel in motion on the Fold: is she the only white one, does she get lost, does it feel light?
+CUT FIRST: 6 (the bind), whole and clean by its switch. If 4 is not safe by minute 90: can:playAs false, the cut version ships, say so.
+REPAIR LANE (after a STOP): take verify4_worst.md and the owner's words from the top, whatever is in your files: first anything that stops or confuses, then the weakest film or talk, then the weakest screen; finish each, look, next. Leave out all of the above.

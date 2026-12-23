@@ -1,0 +1,8 @@
+YOUR LANE: ROAD - the honest walker. Somebody who knows nothing but the objective and the map gets from the letter to the inn. Time box 60 minutes, after CONVENT-B on the same track. Log: logs/road.md.
+READ: the head of tools/v2/chapter_audit.mjs and its plan of beats for chapter 1; chapter4_beats.mjs; sheet 2, 5.5, 8.1; the reports of CONVENT-B, ENGINE, BRIDE.
+ 1. chapter_audit --chapter 4: starts from tools/v2/fixtures/saves_p2 (a finished chapter 1), plays with the pad's own handlers in the cut version, one row a beat with its seconds, a save after each beat, helps and page errors counted as in chapter 1. Fights by the usual player of balance3d or the bots (brideBot for her). Options --wood 1, --red-moon and --story difficulties, --to, --from last.
+ 2. Run it in parts until it reaches ev4_inn_night_1. A help is a fault: of the bot (repair it), of a place (repair small things in src/v2/world, list the rest), of the story (list it).
+ 3. Copy eight of its saves (sheet 8.7) and three in the middle of the house into tools/v2/fixtures/saves_p2/: STAGE, UI and the verifiers stand on them.
+ 4. THE HAND CLOCK: write the measured seconds of each row of the minute table beside the reckoned ones (a table in your log), and where he walks longest without anything new.
+PROOF: one run from the first row to the inn, helps and page errors printed. CUT FIRST: the difficulties. If the bride stops the bot, set her health low by the tool, say so, and go on.
+TELL: the three longest walks, the three places where a stranger would be lost.

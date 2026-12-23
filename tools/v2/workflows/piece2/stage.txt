@@ -1,0 +1,15 @@
+YOUR LANE: STAGE - the moments he will talk about: the youngest ties his knot, one flame waits in the dark for a hundred years, seven cold bowls and one that steams, seven sisters go out one after the other. Time box 120 minutes. Log: logs/stage.md.
+READ: sheet 5.6, 6 (entrance, change, end), 8 whole, 10.4 (stage camera, endings), 11.3; ENGINE_API.md 14; src/v2/game/films.js, stagecam.js, crossing.js; the eye points CONVENT-B, MAGIC and ENGINE left in their reports; tools/v2/workflows/up3d/logs/stage.md (how chapter 1's films were made and what the eye complained of).
+RULES OF A FILM (8.4): 3 to 8 s, at least three pictures, looking north, marks for everyone in it, one touch ends it, a fixed rig as fallback, never twice in a save, nothing the story needs lives only in the film. Slow in, never a jerk, nobody cut at the knees, no post before a face, no black room: the face readable at arm's length.
+IN THIS ORDER, each finished and looked at before the next
+ 1. VERIFY3's lines for you.
+ 2. THE SIX THAT CARRY THE CHAPTER: `supper` and `stilled_table` (the same frame twice, laid over each other in proof), `glass_case` with `flame_waited`, `rose_wakes`, `anchor_two`, `camilla_window`, `bride_mirror`.
+ 3. THE END: the anchor in both nights, `anchor_answer` (two still pictures in the glass, not a word), `anchor_widen`, the inn night as a two-shot with hands, card r2, strip, book, "stay" - and a load at each of these places.
+ 4. THE BRIDGE AND THE GATE: `bridge_gap`, `bell_post`, `agnes_gate`; the three "hundred years over one thing" on MAGIC's effect.
+ 5. `bride_ages`, `forge_chest`; the look `mirror_bars`.
+ 6. Every talk of the chapter through stage_check; TALK rows where a face or a hand is wrong. The lessons (8.5) once in the page: do they close when he has done it?
+ 7. Lines, order and seconds: play the chapter's story from save to save and cut waiting: from a touch to the first word at most 0.6 s, no two banners at once, no toast over a prompt.
+PROOF: stage_check on every talk and film of chapter 2 on both devices (speaker a third, nobody covered, strips of 12 frames looked at) · chapter4_beats from the first row to the last, --stray, --cut 1: 0 missing, 0 page errors · chapter4_states with the rows of 11.3 in the chapel, the glass, the anchor, the inn, the card · films skipped at every tenth of their length · chapter 1: stage_check on five talks and two films as before · alloc in a talk.
+LOOK: owner sheet /tmp/claude-0/v3d/p2/stage/owner_films.png: ten pictures of the six films, Korean captions in full sentences.
+CUT FIRST: 5, then 4's `bell_post`. A film that is not good enough is left out: the rig is honest, a bad film is not. Never cut 2 and 3.
+TELL SERA-SWAP: every place in stagecam.js and the host that still says who the hero is.

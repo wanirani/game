@@ -3,7 +3,7 @@ READ: sheet 3, 4 (the introduction, 4.1, 4.4, and the table of what moves and of
 FIRST 20 MINUTES, the others wait for it:
  a. src/v2/char3d/standins.js: `STAND_INS` = ids.standIns, `READY = new Set()` (CAST adds a name when its file has landed), `modelOf(name)`. All new models are asked for through it.
  b. src/v2/world/live.js: `export const PARTS_LIVE = false`; finishArea fills the six new lists of 10.1 (lightables, stands, wind, stilled, mirrors, changing) with [] when absent and, while PARTS_LIVE is false, bakes each changing part in the state of its flag.
-    The lists reach the rules the way `stage.hookPoints` does (grep hookPoints: that one line in src/v2/game/area.js, if one is needed there, is yours this round).
+    The lists reach the rules the way `stage.hookPoints` does (src/v2/game/area.js line 78: the lines beside it are yours this round).
  c. The test room AREAS.lab2 (one flat hall 1,400 x 800, only reachable by address): three candles (group `lab`), a draught over one, a thorn hedge, a lit-able mirror, a lantern stand, two stopped figures, a changing door with flag `lab_door`, a bell, a rest candle, three soldiers in a group that sleeps. It is a real area, not `test: true`: saves must work in it. ENGINE, LANTERN and BRIDE stand on it for three rounds.
 THEN
  1. By minute 45: rosehill_now / _past bare but walkable, all ids in place, and in src/v2/world/convent.js and inn.js the STUBS of convent_now / _past and inn_now: one room each with every spawn and exit. ENEMY_KINDS, ACTOR_MODELS, PROTO_KIND, AREA_FLAGS (with C2, C3) in world/index.js. Validator rules of 10.1.

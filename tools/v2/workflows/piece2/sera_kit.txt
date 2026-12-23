@@ -1,0 +1,13 @@
+YOUR LANE: SERA-KIT - for eighty seconds he is Sera: no whip, a staff, a dome of light, and she runs like a person. You build her rules and her body; the game does not play her before round 5. Time box 100 minutes. Log: logs/sera_kit.md.
+READ: sheet 7.3, 6 (the bind), 8.1 rows 52 to 56 and 71, 72, 10.3 and 10.4 (a second kit, the swap), 12 (the stop rule); PLAY_API.md 3, 4, 15, 16; BRIDE's report (bind rules, behind `opts.bind`); src/v2/play/sim.js, moves.js, motion.js; ANIM_LIBRARY.md 5, 11; body3d_check.
+IN THIS ORDER
+ 1. VERIFY3's lines for play/ (numbers of the meter, faults of rules).
+ 2. heroes.js: the two kits as tables; the hunter's is the one of today, play_seedrun --against equal at once and after every step. sim.setHero(id), sim.swapHero(id) (same spot, same health row, no new Sim, inside a fight). At most heroes.js, moves.js and THREE hooks in sim.js.
+ 3. HER RULES (7.3): three blows, the third holds ghosts 0.6 s; jump and roll; the dome at her feet 5 s, then 4 s rest, no gauge; candles inside catch, the bride staggers; no guard, no parry, no bell (event noBell).
+ 4. THE CHAPEL by a bot as Sera: seven candles with the groups `chapel_weep_1` and `chapel_weep_2` against her, 80 to 100 s, falls inside the aims of 5.5 (after it the hunter gets `chapel_door`: four soldiers in 14 s); THE BIND by a bot: dome twice, 2.5 s stagger, back to the hunter; no way to lose the hunter's ground.
+ 5. HER BODY AS A HERO: FT.sera, clips for stand, walk, run, start, stop, turn 180, roll, jump, three blows from the library (new keys only if they are missing), the staff in her hand (stand-in: a plain staff if w_lantern_staff has not come); veil and skirt not through the legs in six frames of a run.
+ 6. THE STOP RULE, judged by you with numbers and then by VERIFY4: the hunter equal; not more than those files and hooks; body3d_check at the hunter's aims. One NO: say STOP, leave the files unused and harmless, `can:playAs` stays false for ever, and round 5 has a repair lane instead.
+PROOF: play_seedrun, play_rules_test with lines for every rule above, whip_check, play_motion_check, play_alloc · body3d_check rows for Sera · balance3d for 4.
+LOOK: Sera from front, side and back running, rolling, striking, frames 0.1 s apart, beside the hunter doing the same. Owner sheet /tmp/claude-0/v3d/p2/sera_kit/owner_sera.png.
+CUT FIRST: the bind as Sera (4), then a third blow of her own clip. Never cut 2, 5, 6.
+TELL SERA-SWAP: the calls, the clip names, sizes, what must be hidden or shown at the swap.

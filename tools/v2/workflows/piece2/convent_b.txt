@@ -1,0 +1,13 @@
+YOUR LANE: CONVENT-B - a supper that has not ended for a hundred years; a black and bone-white floor under four tall mirrors; and a warm table at home. Time box 100 minutes (ROAD follows on your track: be done in time). Log: logs/convent_b.md.
+READ: sheet 4 (4.2 rows 6, 7, 8; 4.3; 4.4), 5.6, 6 (the floor, where she stands and dances), 8.1 rows 56 to 84, 8.4 (what the films want to see), 9, 10.1, 10.8; CONVENT-A's report and convent.js; VERIFY2's list.
+IN THIS ORDER
+ 1. VERIFY2's lines for you (the worst three first).
+ 2. THE LONG-TABLE HALL tonight: the same frame as in 1697, seen from one eye point (film `supper` ends on it, `stilled_table` begins with it): the seven in the way, his own bowl, the far door; when they are free the wood goes and seven silver cups stand in a row on the bare floor.
+ 3. BEFORE THE DOOR: one full screen for the armour's thrust of 226, the rest candle behind the fight, not where he stands; the last door that is shut without the stone, and says so by its look (five leaves on one iron bar).
+ 4. THE MIRROR ROOM tonight, the most beautiful room of the chapter: floor in two tones under dust, four mirrors on the far wall and the far piers, the high window (Camilla) with the red moon, the anchor bell behind a low rail, bell rope or bare iron eye, the plain glass beside it, thorns that will wither (part bride_thorns). Flat, 1,000 x 700, nothing to stand behind, a mark readable everywhere in grey. The bride sleeps in her group; `bride.enter` just inside the south door.
+ 5. THE INN, inn_now (4.3): one room cut open at the front, a table with a free seat on its south side, four steaming bowls, hearth as the key light, the window with the tilted moon, Elise asleep in the frame of the two-shot. The exit in Eshville with `sera_joined` only (C2).
+ 6. The house as ONE place: go from court to mirror room in both nights and make the two weakest rooms better.
+PROOF: world_validate every state of every area 0 errors, story_check --piece 2 --strict: nothing owed · world_folds --check, world_verify_node, chapter_reach (each flag missing: shut is shut) · world_check per room on both devices, budget table (60,000 aim, 65,000 end) · look_read.
+LOOK: sixteen places, large. Owner sheet /tmp/claude-0/v3d/p2/convent_b/owner_rooms.png.
+CUT FIRST: 6, then detail of the inn. Never cut 2 to 4.
+TELL ROAD: where the bot can go astray. TELL STAGE: eye points and free floor of the case, the table, the rail, the inn, the window.

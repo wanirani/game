@@ -5,11 +5,11 @@ MEANWHILE (main session): generation batch 1 must be ordered by now, batch 2 dur
 SIDE BY SIDE, each with its own files:
 - ENGINE (120 minutes): src/v2/game/ (index.js, area.js, storyhost.js, people.js, anchors.js, new parts.js, lights.js, mirrors.js), src/v2/world/live.js, src/v2/data/ (repairs of round 1 only, never the words); tools chapter4_beats.mjs, chapter4_states.mjs (new), chapter_states.mjs. Document: ENGINE_API.md section 15.
 - CONVENT-A (120): src/v2/world/ except live.js, src/v2/env/props7.js, world tools. Documents: AREA_FORMAT.md, ENV_KIT.md.
-- BRIDE (110): src/v2/play/ (enemies.js, sim.js, tune.js, lightables.js), src/v2/game/chapter.js, stagecam.js (only: whoever is meant by "the boss"), magic.js (only the queen's aura, about 252), and in src/v2/game/index.js ONLY the two places that name `banshee_queen` (about 1146 and 1469). Tools play_bot, balance3d*, play_rules_test, play_seedrun. Document: PLAY_API.md.
+- BRIDE (110): src/v2/play/ (enemies.js, sim.js, tune.js, lightables.js), src/v2/game/chapter.js and stagecam.js. Tools play_bot, balance3d*, play_rules_test, play_seedrun. Document: PLAY_API.md.
 Nobody owns: ui/, fx/, feel/, title/, char3d/. The HUD shows whole cells until round 4: ENGINE hands it floor(resoMax).
 
 HANDED OVER WITHIN THE ROUND
  minute 25: ENGINE has the world's changing parts drawn (parts.js) and turns PARTS_LIVE to true; from then on CONVENT-A's parts move in the page. Until then they are baked: CONVENT-A loses nothing.
- minute 30: BRIDE has the kind `elsebeth` with her lash and a body that walks, and the lift of the queen's kneel, rise and knell into one helper: ENGINE may put her into lab2 by hand to test marks and bars.
+ minute 30: BRIDE has in chapter.js `ch.bossLit()` (the ids of the lit mirrors) and `ch.bossLight(id)`: ENGINE's lights.js uses them for the group `bride` instead of nights.lit. BRIDE has the kind `elsebeth` with her lash and a body that walks, and the lift of the queen's kneel, rise and knell into one helper: ENGINE may put her into lab2 by hand to test marks and bars.
  minute 60: CONVENT-A has all of convent_1697 walkable with its ids (bare is enough): ENGINE's beats tool goes on into it. By the end tonight's house stands from the court to the chapel; the rooms behind it are plain stubs that can be crossed.
 AT THE END, with ?piece=2 (people as stand-ins, plain pictures instead of films): hedge, well, cloister, corridor with its two crossings, the maid in the glass, the chapel's wind, the shutters, the lantern in the case, the supper, the prop, and back tonight the seven candles lit by calls. Then VERIFY2.

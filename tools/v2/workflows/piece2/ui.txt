@@ -1,0 +1,13 @@
+YOUR LANE: UI - he sees what his ring has grown by, who will answer his call, and where the bell widened the night. Time box 100 minutes. Log: logs/ui.md.
+READ: sheet 7.2, 7.4, 8.7, 9 (screens, texts, map rows, endings, letters, prompts), 10.5; docs/v2/UI_API.md; src/v2/ui/hud.js, pad.js, mapview.js, endcard.js, screens.js, icons.js; src/v2/title/pages.js, live.js, cover.js; tools screens_check, title_scenes; the picture sheet of today's screens (screens_check --out).
+IN THIS ORDER
+ 1. VERIFY3's lines for you.
+ 2. HUD: floor(resoMax) cells and the rim of one more, filled to the fraction (the model may be handed the fraction now: exact edit for STAGE, who has index.js); the skill button with the lantern and the caller's round bust and level pips inside its own 56 px; the bride's bar with her four mirrors and sub-line; short lines in her fight as toasts. No object, string or closure per frame.
+ 3. THE MAP: the hill, the convent's rooms, the inn; three rims, a goal for each objective of chapter 2 (none without: the tool lists them), room bells with 「집 안의 종은 두 밤만 잇는다」, the drawing of the convent in the map's own manner, both nights. The third rim appears with `anchor_now`.
+ 4. THE CARD of r2 with its two rows and no hint line; book, letters, chronicle and items of chapter 2 in the screens; icons lantern, stone_block, wood_block.
+ 5. 「장면 고르기」: pages by chapter (1장, 2장), eight new scenes from the bot's saves (8.7), stills by title_scenes, a card opens only when its beat was reached; with piece 1 the page is as today.
+ 6. The title and the save cards of a chapter-2 save (place name, picture); the newer-save notice looked at once.
+ 7. The bell button greyed (state only, for Sera), its press raises noBell: a line SERA-SWAP will use.
+PROOF: screens_check on fold_open and phone2 with saves of both chapters: nothing cut, nothing overlapping, every target at least 56 px · with piece 1 every screen as before (pictures compared) · title_saves_check · fonts --check · game_check --only alloc.
+LOOK: owner sheet /tmp/claude-0/v3d/p2/ui/owner_screens.png: HUD in the chapel, map before and after the anchor, page 2장, the card.
+CUT FIRST: 7, then pictures of the convent on the map down to its outline. Never cut 2 to 5.

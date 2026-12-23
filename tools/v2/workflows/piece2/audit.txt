@@ -1,0 +1,12 @@
+YOUR LANE: AUDIT - somebody who knows only what the game tells him plays the whole chapter, three ways, and it is never too hard, never empty, never stuck. Time box 120 minutes. Log: logs/audit.md.
+READ: sheet 2, 2.1, 5.5, 6, 7.4, 8.1, 11, 12; ROAD's and VERIFY4's reports; tools/v2/workflows/up3d/logs/balance.md (how chapter 1 was measured); the heads of chapter_audit, chapter4_beats, chapter4_states, balance3d.
+IN THIS ORDER
+ 1. VERIFY4's lines for you and the owner's words about fights.
+ 2. THE METER for every group, the bride, and Sera's groups at their real places, three players, three difficulties: one table, aims beside it. Move numbers only where an aim is missed; the whip's growth and the ring must be felt (the same fight before and after the tempering).
+ 3. THE LONG RUNS, in parts, in the background, one browser: 보통, stone; 이야기, wood; 붉은 달, stone from the convent on. First with --cut 1; after minute 60 with Sera. Helps 0, page errors 0, falls counted, potions and red dew left at the end.
+ 4. THE HAND CLOCK of sheet 2, measured: write the numbers into the sheet, both totals; name the longest stretch with nothing new, and shorten it if words or numbers can do it (words only by cutting).
+ 5. SAVES: the four shapes, saves of app 1 (take them from its tree or make them with it), a save in each room, codes, three places, chapter 1's old saves with PIECE 2. New fixtures tools/v2/fixtures/saves_p2/.
+ 6. The words once more: story_check --piece 2 --strict; every objective understandable without the map; a hint where the bot or VERIFY4 went astray.
+ 7. The one command that proves chapter 2 before a release: a short part (at most 12 minutes) as tools/v2/chapter4_chain.sh, which the main session can hang into the release chain. It must fail when a row is missing: show it failing once.
+PROOF: is the work. All tables in the log.
+CUT FIRST: 붉은 달's long run, then 4's shortening. Never cut 5 and 7.

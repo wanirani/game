@@ -1,0 +1,17 @@
+YOUR LANE: MAGIC - seven flames, one note each, and a dead rose window that wakes; four beams that make a face old; and a house that can be heard. Magic in 3D and splendid, never at the price of a stutter. Time box 120 minutes. Log: logs/magic.md.
+READ: sheet 5.5, 5.6, 6, 7.1, 8.6, 10.6, 10.7; docs/v2/FX.md 7, 14 to 17, SOUND_FEEL.md 16, 19, 20; ENGINE's report (lights.js), LANTERN's and BRIDE's lists of moments; src/v2/fx/presets.js by its heads, src/v2/game/magic.js, ambience.js.
+FIRST: VERIFY2's lines for you, and CAST's one line in index.js when it asks (elsebeth_old loaded at `door_guard`).
+THEN, picture and sound of a moment together, in this order; stop where the box ends
+ 1. THE CHAPEL: a candle catches (one note of a rising scale), the room lifts by a seventh with each, a gust with petals running over the floor before it, the flame that bends; the seventh completes the chord, the rose window lights from inside and lies over floor, hunter and Sera. This is the moment the owner shall remember.
+ 2. THE MIRROR ROOM: each lit glass throws one amber beam over the dark floor; four meet on her, her shadow grows old before she does.
+ 3. The lantern on a mirror: amber rim before the press (ENGINE has the seam), the glass turning to plain silver, the maid beating from inside.
+ 4. BEDS and MUSIC_OF for the five areas (8.6), eleven new sounds by formula; `wind_slats` stops for good when both shutters are shut; the long-table hall without a sound, his steps too, until the ring brings the meal back for 2 s; steps on clay, straw, boards, petals, splinters.
+ 5. The hundred years over one left thing (3 s, camera still, light running over it): bell, leaf beside flame, anchor bell.
+ 6. Thorns: burning back, a struck hedge. The stopped release (breath, cup, two steps; NOT the knell's family).
+ 7. What the whip meets (10.7), within 6 dB of a hit of strength M; the tempered whip's ember line and lower ring.
+ 8. The bride: lash and the tie of two whips, bloom, footprints and marks (bright rim, dark ground), step, drain with petals running inward, the thorn ring.
+ 9. The anchor's two tolls and the ring that widens; the maid's flash, step, twelve shards; the nun's veil light.
+ Colours: rose crimson for her, a dull standing red for the hold; neither is the colour of danger. Everything warmed behind the loading screen.
+PROOF: magic_cost on both tiers against chapter 1 · game_check --only alloc not above before · sound_check, sound_bed_check --areas for the five, --states, --steps · fx_sound_link · frames of each moment 0.1 s apart, on the Fold, looked at large; low tier too · a lost context in the chapel.
+CUT FIRST: 9, then the tie, then 5 for two of the three. Never cut 1 and 4.
+TELL STAGE: the name, length and best eye point of every moment; what you left.

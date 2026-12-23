@@ -7,3 +7,6 @@
 03:57 writing build_common, round1..5, lanes: story hill lantern | engine convent_a bride | convent_b>road cast magic | stage ui sera_kit | sera_swap dress audit ; verify1..5 ; scripts piece2_round1..5
 03:58 round1 files done (round1, story, hill, lantern, verify1)
 04:00 round2 files done
+04:01 round3 files done (round3, convent_b, road, cast, magic, verify3)
+04:02 round4 files done (round4, stage, ui, sera_kit, verify4)
+04:02 round5 files + 5 scripts written; next: check scripts, dry run, read-through

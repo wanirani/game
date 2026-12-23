@@ -1,0 +1,16 @@
+ROUND 5 - SERA HERSELF, THE HOUSE DRESSED, THE WHOLE CHAPTER MEASURED. After it: OWNER APP 2, the finished chapter.
+Read also: logs/verify4.md and logs/verify4_worst.md (lines marked with your lane are yours, FIRST), what the owner said about app 1 if tools/v2/workflows/piece2/logs/owner_app1.md exists (it goes before every list), and the REPORT parts of the logs of round 4.
+BEFORE IT (main session): owner app 1 is out and frozen in its own tree; PIECE is 2 in the live tree; generation batch 3 is in, if it was ordered (files as in round 3, /tmp/claude-0/v3d/p2/gen/, addresses in tools/higgsfield/manifest_piece2.json). Without batch 3 DRESS builds with what the kit has.
+VERIFY4 HAS SAID GO OR STOP for Sera. With STOP the lane SERA-SWAP is a REPAIR lane (see the end of sera_swap.txt).
+FROZEN SINCE APP 1: ids, layouts, places and names of enemies, spots of saves. Dressing adds, it never moves a wall or a foe.
+
+SIDE BY SIDE, each with its own files:
+- SERA-SWAP (120 minutes): src/v2/game/ except mirrors.js, src/v2/ui/, src/v2/play/heroes.js, moves.js, motion.js, sim.js, src/v2/char3d/. Documents: ENGINE_API.md 15, UI_API.md 11.
+- DRESS (110): src/v2/world/, src/v2/env/, src/v2/fx/, src/v2/feel/, src/v2/game/mirrors.js, assets/v2/ except char3d and portraits, world tools, magic_cost. Documents: AREA_FORMAT.md, ENV_KIT.md, FX.md.
+- AUDIT (120): src/v2/play/enemies.js, tune.js, difficulty.js, lightables.js, src/v2/data/, all tools chapter*, balance3d*, play_*, story_*, tools/v2/fixtures/. Documents: PIECE2.md (measured numbers), DATA_FORMAT.md.
+
+HANDED OVER WITHIN THE ROUND
+ minute 60: SERA-SWAP has her playable in the chapel. AUDIT walks the cut version (--cut 1) until then, with her afterwards.
+ minute 60: DRESS says in its log whether the real mirror pictures stay; it needs one call from src/v2/game/index.js or crossing.js: SERA-SWAP puts it in when DRESS writes the exact line into its log.
+ minute 90: nobody changes a rule or a number any more; AUDIT's last long run is on a quiet tree.
+Then VERIFY5, then the main session freezes a tree, runs the release chain, builds app 2.
