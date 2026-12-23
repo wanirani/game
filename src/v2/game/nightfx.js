@@ -121,7 +121,8 @@ export class NightFx {
   }
   /** the story looks at one thing that was left (storyhost.js camera): the hundred years run over it - suns and moons pass, dust falls, petals come; the thing stands still. shot -> what it is, nearest to him */
   left(shot, secs) {
-    const mesh = shot === 'bell_post' || shot === 'years' ? 'roadbell' : shot === 'flame_waited' ? 'glasscase' : null; if (!this.two || mesh === null || !this.sc.fx) return; const h = this.sc.sim.hero, P = this.sc.area?.stage?.parts ?? []; let b = null, d = 9e9;
+    const mesh = shot === 'bell_post' || shot === 'years' ? 'roadbell' : shot === 'flame_waited' ? 'glasscase' : null; if (!this.two || mesh === null || !this.sc.fx) return; const h = this.sc.sim.hero, P = this.sc.area?.stage?.parts ?? []; let b = null, d = 600 * 600;   // (nothing of the kind near him: it runs over the place he looks at)
+   
     if (mesh === 'glasscase') { for (const o of this.sc.parts?.list ?? []) if (o.c.mesh === mesh) b = o.c; }
     for (const p of P) { if (p.mesh !== mesh) continue; const q = (p.x - h.x) ** 2 + (p.z - h.z) ** 2; if (q < d) { d = q; b = p; } } if (b) this.years(b.x, b.y || (this.sc.sim.w?.ground?.(b.x, b.z) ?? 0), b.z, Math.min(3, secs || 3)); else this.years(h.x, h.y, h.z + 40, 3);
   }
