@@ -81,7 +81,7 @@ const world = { areas: {}, ids: [] };
   try {
     const w = await import(pathToFileURL(path.join(ROOT, 'src/v2/world/index.js')).href);
     world.ids = Object.keys(w.AREAS).filter((id) => P2 || !P2_AREAS.includes(id));
-    for (const id of world.ids) { try { world.areas[id] = await w.AREAS[id](P2 ? { flags: { p2_open: true, sera_joined: true } } : undefined); if (P2) for (const flags of [{}, { p2_open: true, bridge_bell: true, gate_held: true, sera_convent: true }]) (world.more ??= []).push([id, await w.AREAS[id]({ flags })]); } catch (e) { warn(`world area ${id} failed to load: ${e.message}`); } }
+    for (const id of world.ids) { try { world.areas[id] = await w.AREAS[id](P2 ? { p2_open: true, sera_joined: true } : undefined); if (P2) for (const flags of [{}, { p2_open: true, bridge_bell: true, gate_held: true, sera_convent: true }]) (world.more ??= []).push([id, await w.AREAS[id](flags)]); } catch (e) { warn(`world area ${id} failed to load: ${e.message}`); } }
   } catch (e) { warn('src/v2/world/index.js could not be imported: ' + e.message); }
   console.warn = quiet;
 }

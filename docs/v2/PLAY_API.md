@@ -536,7 +536,7 @@ Pool object: `{ on, what (0 coin｜1 heal｜2 resonance), x, y, z, vx, vy, vz, g
 
 ### 16.2 What the rules hold — the scene reads, never writes
 
-`sim.lits[]` `{ id, kind, group, x, y, z, area, lit, t, under, burnT, bend, outs, flinch }`: `t` s since it was lit or went out · `under` her light lies on it · `burnT` s left (−1 = it burns steadily) · `bend` 0..1 how far the flame leans · `flinch` 0.6 → 0 a struck hedge. `sim.stands[]`, **`sim.stand`** = the id he stands in or null. `sim.winds[]` `{ …, group, on, live, t, phase }`: phase 0 still, 1 petals (1 s), 2 it blows. `sim.still[]` `{ id, group, x, y, z, pose, face, freed, freeT }`. All of them outlive a fall. **`sim.callTarget()`** → the record of `sim.lits` he would light if he pressed now, or null: the amber rim; ask once a frame, it makes no object. `litCount(sim, group)` from `lightables.js`.
+`sim.lits[]` `{ id, kind, group, x, y, z, area, lit, t, under, burnT, bend, outs, flinch }`: `t` s since it was lit or went out · `under` her light lies on it · `burnT` s left (−1 = it burns steadily) · `bend` 0..1 how far the flame leans · `flinch` 0.6 → 0 a struck hedge. `sim.stands[]`, **`sim.stand`** = the id he stands in or null. `sim.winds[]` `{ …, group, on, live, t, phase }`: phase 0 still, 1 petals (1 s), 2 it blows. `sim.still[]` `{ id, group, x, y, z, pose, face, freed, freeT }`. All of them outlive a fall. While the story holds him (`sim.hold`) the winds stand still and no flame burns down. **`sim.callTarget()`** → the record of `sim.lits` he would light if he pressed now, or null: the amber rim; ask once a frame, it makes no object. `litCount(sim, group)` from `lightables.js`.
 
 New fields of an enemy: `e.flash` 0.15 → 0 (the maid's face at a wind-up) · **`e.hid`** he is not there: do not draw him, no shadow, no plate (a maid in the glass; one whose wave has not come) · `e.wave` > 0 waits · `e.comeT` · `e.folded` with `e.anim === 'folded'` (state stays `dead`) 1.2 s, then `death` · states `sink`, `gone` of the maid · `e.gx, e.gz` where she goes in · `e.sp` his spawn row.
 
@@ -585,7 +585,7 @@ A spawn row's `wave: 1, 2 ..` waits; how it comes is said by `TUNE.waves[group]`
 
 Falls over all of them, candles and all (the bride not counted): normal 2.1 · 1.1 · 0.0, story 0 · 0 · 0, red 2.9 · 1.8 · 0.0. What the four places ask for (most on their feet at once / time with one close behind him): street 3, two of them out of the alley behind · bridge 3 on a floor 170 wide, 8–28 % · gate 5, and a third of the time some of them stand stunned by the hand bell · sick room 1 at a time.
 
-**Too short, and only more bodies help** (counts belong to the sheet and the areas): `gate_corpses` + 3 as a fourth wave → 29 · 27 · 27 s; `cloister` + 1 nun and 1 soldier as a third wave → 22 · 24 · 25 s; never more than five on their feet in either. `chapel_weep`: candles 230 apart instead of 170 → 102 · 81 · 79 s (the sheet asks for 80–100).
+**Too short, and only more bodies help** (counts belong to the sheet and the areas): `gate_corpses` + 3 as a fourth wave → 29 · 27 · 27 s, but then tries won fall to 77 · 88 · 100 % at normal and 32 · 58 · 98 % on red; `cloister` + 1 nun and 1 soldier as a third wave → 22 · 24 · 25 s; never more than five on their feet in either. `chapel_weep`: candles 230 apart instead of 170 → 102 · 81 · 79 s (the sheet asks for 80–100).
 
 ### 16.8 Proofs
 

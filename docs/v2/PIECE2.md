@@ -339,7 +339,7 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 20 | `ev4_gate_held` | 143.5 | `group.clear` `{ group: 'gate_corpses' }` | the gate | Agnes | *film* `agnes_gate`: she lifts her lantern to see his face; the gate opens; chronicle `seven_sisters`; objective `meet_agnes` | `gate_held`, `met_agnes` |
 | 21 | `ev4_court_past` | 144 | `section.enter` `{ id: 'court' }` · `era:past`, `met_agnes`, `!sera_convent` · once | the court, 1697 | Agnes, the hunter | they leave before the moon sets; the house is his to walk; objective `back_tonight`; save | — |
 | 22 | `ev4_wall_now` | 146 | `area.enter` `{ area: 'rosehill_now' }` · `gate_held`, `!sera_convent` · once | beyond the gorge, tonight | — | banner `bridge_changed`; wakes `wall_bones` | — |
-| 23 | `ev4_sera_wall` | 148 | `group.clear` `{ group: 'wall_bones' }` | the rose wall | Sera | she comes out of the fog; the gate is unlocked; objective `to_convent`; save | `sera_convent` |
+| 23 | `ev4_sera_wall` | 148 | `group.clear` `{ group: 'wall_bones' }` | the rose wall | Sera | she comes out of the fog west of the road, he walks up to her; the gate is unlocked; objective `to_convent`; save | `sera_convent` |
 | 24 | `ev4_court_now` | 148.5 | `area.enter` `{ area: 'convent_now' }` · once | the court, tonight | — | area banner | — |
 | 25 | `ev4_hedge` | 149 | `trigger` `{ event: 'hedge.near' }` · `!thorn_court` | the hedge | — | lesson `thorn`; objective `part_thorns` | — |
 | 26 | `ev4_hedge_open` | 149.5 | `play.lightClear` `{ group: 'court' }` | the hedge | Sera | toast `thorn_open`; objective `through_cloister` | `thorn_court` |

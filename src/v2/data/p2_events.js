@@ -131,6 +131,7 @@ export const P2_EVENTS = [
     ['setFlag', 'gate_held'],
     ['setFlag', 'met_agnes'],
     ['unlockExit', 'to_convent', 'rosehill_past'],
+    ['moveHero', [650, 1880], { face: 'agnes' }],   // wherever the last of them fell: he goes up to her
     ['camera', 'agnes_gate', 7],
     ['say', 'p2.gate_held'],
     ['camera', null],
@@ -149,6 +150,10 @@ export const P2_EVENTS = [
   /* 23 */ { id: 'ev4_sera_wall', minute: '148-153', on: 'group.clear', match: { group: 'wall_bones' }, steps: [
     ['setFlag', 'sera_convent'],
     ['unlockExit', 'to_convent', 'rosehill_now'],
+    ['putActor', 'sera', [240, 1860]],   // out of the fog west of the road
+    ['moveActor', 'sera', [540, 1790], { face: 'hero', wait: false }],
+    ['moveHero', [660, 1770], { face: 'sera' }],
+    ['moveActor', 'sera', [540, 1790], { face: 'hero' }],
     ['say', 'p2.sera_wall'],
     ['objective', 'to_convent'],
     ['save'],
