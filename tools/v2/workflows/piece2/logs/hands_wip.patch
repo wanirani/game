@@ -1,0 +1,202 @@
+diff --git a/src/v2/char3d/hero3d.js b/src/v2/char3d/hero3d.js
+index 19210a3..ed4f518 100644
+--- a/src/v2/char3d/hero3d.js
++++ b/src/v2/char3d/hero3d.js
+@@ -17,7 +17,7 @@ const BLADE = [
+   { min: [-2.2, -12, -2.2], max: [2.2, -9, 2.2], color: [0.78, 0.66, 0.36] },     // 자루 끝
+ ];
+ /** 손 뼈에서 검까지: 주먹을 쥔 것처럼 손바닥 가운데에서 팔과 직각으로 선다 (뷰어에서 맞춘 값) */
+-export const GRIP = { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0 };
++export const GRIP = { pos: [-4, 12, 3], rotX: -95, rotY: -12, rotZ: 0 };   // HANDS: = GRIPS.blade of game/cast.js
+ 
+ export async function loadCharAsset(url = HERO_URL) {
+   const model = await loadGLB(url);
+diff --git a/src/v2/char3d/skel.js b/src/v2/char3d/skel.js
+index b101b83..519df9a 100644
+--- a/src/v2/char3d/skel.js
++++ b/src/v2/char3d/skel.js
+@@ -9,6 +9,7 @@
+ 
+ // ───────────────────────── 쿼터니언 (x,y,z,w) ─────────────────────────
+ import { gownOf, gownPose } from './gown.js';
++import { handsOf, handsPose } from './hands.js';
+ export const qmul = (a, b, o = [0, 0, 0, 1]) => {
+   const ax = a[0], ay = a[1], az = a[2], aw = a[3], bx = b[0], by = b[1], bz = b[2], bw = b[3];
+   o[0] = aw * bx + ax * bw + ay * bz - az * by; o[1] = aw * by - ax * bz + ay * bw + az * bx;
+@@ -93,12 +94,13 @@ export class Rig {
+     this.jm = new Float32Array(this.nj * 12);  // 뼈 행렬 (3×4 행 우선) — 셰이더 uniform
+     this.jw = new Float32Array(this.nj * 16);  // 뼈 세계 행렬 (모델 공간) — 무기 붙이기용
+     this.poseN = 0;                            // 자세를 새로 입힌 횟수 (덧입히는 쪽이 새 자세인지 안다)
+-    this.gown = null; this.pose(); this.restHipY = this.key.has('hips') ? this.world[this.key.get('hips') * 16 + 13] : 1;
++    this.gown = null; this.hands = null; this.pose(); this.restHipY = this.key.has('hips') ? this.world[this.key.get('hips') * 16 + 13] : 1;
+     // 쉬는 자세의 키 (머리 끝 ~ 발)
+     let lo = 1e9, hi = -1e9;
+     for (const p of model.prims) for (let i = 1; i < p.pos.length; i += 3) { if (p.pos[i] < lo) lo = p.pos[i]; if (p.pos[i] > hi) hi = p.pos[i]; }
+     this.minY = lo; this.maxY = hi;
+     this.gown = gownOf(this); if (this.gown !== null) this.pose();   // PIECE 2: a robe to the ankle (gown.js); null for everybody else
++    this.hands = handsOf(this); if (this.hands !== null) this.pose();   // HANDS: fingers that open and close (hands.js); null for a body without them
+   }
+   /** 지금의 T·R(로컬) → 세계 행렬 → 뼈 행렬 */
+   pose() { this.poseW(); this.poseJ(); }
+@@ -130,7 +132,7 @@ export class Rig {
+   }
+   /** 세계 행렬 → 뼈 행렬 (그림에 쓰는 것) */
+   poseJ() {
+-    this.poseN++; if (this.gown !== null) gownPose(this, this.gown);
++    this.poseN++; if (this.gown !== null) gownPose(this, this.gown); if (this.hands !== null) handsPose(this, this.hands);
+     const W = this.world, sk = this.model.skin, jm = this.jm, jw = this.jw;
+     if (!sk) { jm.fill(0); jm[0] = jm[5] = jm[10] = 1; return; }
+     for (let k = 0; k < sk.joints.length; k++) {
+diff --git a/src/v2/game/anim.js b/src/v2/game/anim.js
+index cb5927d..844c593 100644
+--- a/src/v2/game/anim.js
++++ b/src/v2/game/anim.js
+@@ -4,6 +4,7 @@
+ // are gone: per-rig views are made once, the scratch quaternions live at module level.
+ // PoseAnimator has the same public face as Animator (play, update, cur, t, ext, speed ...), so play's driveHero / driveActor use it as is.
+ import { Animator, qmul, qconj } from '../char3d/skel.js';
++import { handsStep } from '../char3d/hands.js';
+ 
+ // The scene's own copies of char3d's qnorm and sampleClip (B stays frozen). The only change: the length of a quaternion is a plain
+ // square root. Math.hypot with four arguments makes a temporary array per call in V8 — per bone, per character, per tick that was the
+@@ -82,6 +83,7 @@ export class PoseAnimator extends Animator {
+   update(dt) {
+     if (!this.cur) return;
+     if (!this.ext) this.t += dt * this.speed;
++    if (this.rig.hands !== null) handsStep(this.rig.hands, this, dt);   // HANDS
+     if (this.prev || this.snap) { this.fadeT += dt; if (this.fadeT >= this.fade) { this.prev = null; this.snap = false; } }
+     sampleClip(this.cur, this.t, this.A);
+     if (this.prev || this.snap) {
+diff --git a/src/v2/game/cast.js b/src/v2/game/cast.js
+index e17c8d5..8d98fcf 100644
+--- a/src/v2/game/cast.js
++++ b/src/v2/game/cast.js
+@@ -12,6 +12,7 @@ import { ASSET_ROOT } from '../../core/assets.js';
+ import { loadAnimLib } from './animlib.js';
+ import { drawOpts } from './charr.js';
+ import { bodyClips } from '../char3d/clips2.js';
++import { fistOf } from '../char3d/hands.js';
+ 
+ export const CHAR_DIR = ASSET_ROOT + 'v2/char3d/';
+ export const LIB_GROUPS = ['locomotion', 'combat', 'reactions', 'magic', 'enemy', 'story'];   // story = the townspeople's poses (talk, kneel, sit ...)
+@@ -25,7 +26,7 @@ const BLADE = [
+ ];
+ /** weapon id -> grip pose in the hand bone (docs/v2/CAST_R1_ENEMIES.md) + blade span along +Y (cm) for trails */
+ export const GRIPS = {
+-  blade: { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0, base: 20, tip: 76 },
++  blade: { pos: [-4, 12, 3], rotX: -95, rotY: -12, rotZ: 0, base: 20, tip: 76 },   // HANDS: the hunter's whip lies in the curl of his fingers (it was in the middle of the palm); the point where the lash leaves has not moved
+   w_rusty_sword: { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0, base: 18, tip: 76 },
+   w_crystal_staff: { pos: [0, 7, 3], rotX: 100, rotY: 0, rotZ: 0, base: 60, tip: 100 },
+   w_grave_spade: { pos: [0, 9, 4], rotX: -80, rotY: 0, rotZ: 0, base: 90, tip: 142 },
+@@ -91,6 +92,7 @@ export class Actor3D {
+     for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
+     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
+     this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
++    this.grasp = 0; if (this.rig.hands !== null) this.rig.hands.a3 = this;   // HANDS: what the hands hold is asked of the body (weapon, off; grasp = 1: something of the scene's own is in the right hand - the whip)
+     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
+     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
+   }
+@@ -113,10 +115,10 @@ export class Actor3D {
+   /** the left hand's thing: at the fist, upright in the body's own space, turned over by the clips of TIP (after place()) -> its world matrix */
+   offMatrix(M = this.M) {
+     if (this._handL === undefined) this._handL = this.rig.boneWorld('handL') ?? null; const b = this._handL; if (!b) return null;
+-    const l = Math.sqrt(b[4] * b[4] + b[5] * b[5] + b[6] * b[6]) || 1, q = 0.078 / l, t = this._t, cl = this.anim.cur, T = cl ? TIP[cl.name] : undefined; let a = 0;
++    const f = fistOf(this.rig, 'L'), t = this._t, cl = this.anim.cur, T = cl ? TIP[cl.name] : undefined; let a = 0;
+     if (T !== undefined) { const u = this.anim.t; for (let i = 0; i < T.length; i += 2) { if (u < T[i]) { const p = i ? T[i - 1] : 0, w = i ? (u - T[i - 2]) / (T[i] - T[i - 2]) : 0; a = p + (T[i + 1] - p) * w; break; } } a *= 0.0174533; }
+     const c = Math.cos(a) * 0.01, s = Math.sin(a) * 0.01;   // (cm -> m; turned over towards her left)
+-    t[0] = c; t[1] = -s; t[2] = 0; t[3] = 0; t[4] = s; t[5] = c; t[6] = 0; t[7] = 0; t[8] = 0; t[9] = 0; t[10] = 0.01; t[11] = 0; t[12] = b[12] + b[4] * q; t[13] = b[13] + b[5] * q; t[14] = b[14] + b[6] * q; t[15] = 1;
++    t[0] = c; t[1] = -s; t[2] = 0; t[3] = 0; t[4] = s; t[5] = c; t[6] = 0; t[7] = 0; t[8] = 0; t[9] = 0; t[10] = 0.01; t[11] = 0; t[12] = b[12] + b[0] * f[0] + b[4] * f[1] + b[8] * f[2]; t[13] = b[13] + b[1] * f[0] + b[5] * f[1] + b[9] * f[2]; t[14] = b[14] + b[2] * f[0] + b[6] * f[1] + b[10] * f[2]; t[15] = 1;
+     return mul4(M, t, this.offM);
+   }
+   /** world position of a point `cm` along the weapon's +Y axis (after weaponMatrix()) -> out[0..2] */
+diff --git a/src/v2/game/index.js b/src/v2/game/index.js
+index 20a660d..3c447bc 100644
+--- a/src/v2/game/index.js
++++ b/src/v2/game/index.js
+@@ -523,7 +523,7 @@ export default class V2Game extends Scene {
+     for (const k of [...kinds]) for (const at of KINDS[k].attacks ?? []) if (at.summon && KINDS[at.summon.kind] && !kinds.includes(at.summon.kind)) kinds.push(at.summon.kind);   // what a boss calls in (the queen's grave ghosts) is loaded with the area
+     const missing = [...new Set(W.spawns.map((s) => s.kind))].filter((k) => !KINDS[k]);
+     if (missing.length) console.warn('[v2g] spawn kinds without a KINDS entry are not drawn:', missing.join(', '));
+-    if (!this.cr) { this.cr = new CharRenderer(glr.gl, { maxJoints: 32 }); this.cast = new Cast(this.cr); this._restored = glr.restored; }
++    if (!this.cr) { this.cr = new CharRenderer(glr.gl, { maxJoints: 40 }); this.cast = new Cast(this.cr); this._restored = glr.restored; }
+     if (this.shd === undefined) { try { this.shd = new Shadows(glr, this.cr, this.perf.tier === 'low'); } catch (e) { this.shd = null; console.warn('[v2g] shadows are off:', String(e?.message ?? e)); } }   // LIGHT: the shadows of bodies and tall things
+     // models: the hero, the enemy kinds this area spawns, the people who live here. What the new area does not use is freed first
+     // (GPU memory stays bounded by one area). People get half-size textures: they stand in the background of a fight.
+@@ -1131,7 +1131,7 @@ export default class V2Game extends Scene {
+     // hero: animation, the whip, dash trail, steps
+     this.visY = h.onGround && Math.abs(this.visY - h.y) < 40 && dt > 0 ? this.visY + (h.y - this.visY) * (1 - Math.exp(-dt * 28)) : h.y;   // stairs: do not pop
+     if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
+-    if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
++    if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
+     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
+     if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && this.duo.calm <= 0 && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
+     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)
+diff --git a/src/v2/game/rope.js b/src/v2/game/rope.js
+index fa20811..54cccef 100644
+--- a/src/v2/game/rope.js
++++ b/src/v2/game/rope.js
+@@ -8,6 +8,7 @@ import { TRAIL_N } from '../whip/sim.js';
+ import { pose2clip } from '../char3d/clips2.js';
+ import { CPose, applyPose } from '../char3d/skel.js';
+ import { BEAT } from './parts.js';
++import { fistOf } from '../char3d/hands.js';
+ 
+ const at = (rig, k) => { const o = rig.key.get(k) * 16; return [rig.world[o + 12], rig.world[o + 13], rig.world[o + 14]]; };
+ 
+@@ -25,7 +26,7 @@ export function pullOf(a3) {
+   return name;
+ }
+ 
+-const N = 16, FIST = 0.078, L = new Float32Array(3), R = new Float32Array(3), Y = new Float32Array(3), VP = [0, 0];
++const N = 16, L = new Float32Array(3), R = new Float32Array(3), Y = new Float32Array(3), VP = [0, 0];
+ const FACE = { rope: { tone: [0.7, 0.6, 0.43], rim: 0.1, sides: 0 }, whip: { tone: [0.5, 0.3, 0.17], rim: 0.5, sides: 8 } };
+ 
+ export class Rope {
+@@ -45,14 +46,14 @@ export class Rope {
+   /** the hunter's own whip is in her hands */
+   get lent() { return this.who !== null && this.kind === 'whip'; }
+   drawn(a, tmp) { tmp.set(this.p); return tmp; }
+-  _fist(b, M, out) {   // the middle of a fist in the world
+-    const l = Math.sqrt(b[4] * b[4] + b[5] * b[5] + b[6] * b[6]) || 1, q = FIST / l, x = b[12] + b[4] * q, y = b[13] + b[5] * q, z = b[14] + b[6] * q;
++  _fist(b, f, M, out) {   // the middle of a fist in the world
++    const x = b[12] + b[0] * f[0] + b[4] * f[1] + b[8] * f[2], y = b[13] + b[1] * f[0] + b[5] * f[1] + b[9] * f[2], z = b[14] + b[2] * f[0] + b[6] * f[1] + b[10] * f[2];
+     out[0] = M[0] * x + M[4] * y + M[8] * z + M[12]; out[1] = M[1] * x + M[5] * y + M[9] * z + M[13]; out[2] = M[2] * x + M[6] * y + M[10] * z + M[14];
+   }
+   /** after the bodies (their places are those of this frame) */
+   draw(w, h) {
+     const p = this.who, sc = this.sc; if (p === null || this.wr === null) return; if (!p.on || sc.people.list.indexOf(p) < 0 || sc.parts.list.indexOf(this.part) < 0) { this.off(); return; }
+-    const M = p.a3.M, P = this.p, G = this.grip, D = this.root, o = p.a3.opt, wr = this.wr; this._fist(this.hl, M, L); this._fist(this.hr, M, R); sc.parts.eye(this.part, Y);
++    const M = p.a3.M, P = this.p, G = this.grip, D = this.root, o = p.a3.opt, wr = this.wr; this._fist(this.hl, fistOf(p.a3.rig, 'L'), M, L); this._fist(this.hr, fistOf(p.a3.rig, 'R'), M, R); sc.parts.eye(this.part, Y);
+     let dx = L[0] - R[0], dy = L[1] - R[1], dz = L[2] - R[2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1; dx /= l; dy /= l; dz /= l;
+     let i0 = 0, ax = L[0], ay = L[1], az = L[2];
+     if (this.kind === 'rope') {   // the loose end hangs from the hand behind
+diff --git a/src/v2/play/heroes.js b/src/v2/play/heroes.js
+index c55daeb..7104082 100644
+--- a/src/v2/play/heroes.js
++++ b/src/v2/play/heroes.js
+@@ -14,7 +14,7 @@ import { SERA_MOVES } from './moves.js';
+ /** dome { stay, rest }: her lantern at her own feet: s it stays, s of rest after it. Its radius is that of the call at her level (TUNE.callLevels) */
+ export const KITS = Object.freeze({
+   kael: Object.freeze({ id: 'kael', model: 'kael', weapon: null, moves: null, whip: true, guard: true, bell: true, gauge: true, dome: null }),
+-  sera: Object.freeze({ id: 'sera', model: 'sera', weapon: 'w_lantern_staff', grip: { pos: [0, 7, 3], rotX: -80, rotY: 0, rotZ: 0, base: 20, tip: 82 }, moves: SERA_MOVES, whip: false, guard: false, bell: false, gauge: false, dome: Object.freeze({ stay: 5, rest: 4 }) }),
++  sera: Object.freeze({ id: 'sera', model: 'sera', weapon: 'w_lantern_staff', grip: { pos: [-0.4, 12.4, 3], rotX: -80, rotY: 0, rotZ: 0, base: 20, tip: 82 }, moves: SERA_MOVES, whip: false, guard: false, bell: false, gauge: false, dome: Object.freeze({ stay: 5, rest: 4 }) }),
+ });
+ const NONE = Object.freeze([]);
+ 
+diff --git a/src/v2/whip/mesh.js b/src/v2/whip/mesh.js
+index c8b13ec..7054103 100644
+--- a/src/v2/whip/mesh.js
++++ b/src/v2/whip/mesh.js
+@@ -13,9 +13,9 @@ const TRAIL_P = new Float32Array(TRAIL_N * 3), TRAIL_T = new Float32Array(TRAIL_
+ 
+ // handle profile along its axis (px from the grip point; the lash leaves at +11): [s, radius, kind]
+ const HANDLE = [
+-  [-10.6, 0.05, 3], [-10.1, 1.9, 3], [-8.8, 2.6, 3], [-7.5, 2.0, 3], [-7.1, 1.55, 3],
+-  [-7.0, 1.6, 2], [-4.6, 1.9, 2], [-2.0, 1.7, 2], [0.6, 1.9, 2], [3.2, 1.7, 2], [5.4, 1.8, 2],
+-  [5.5, 2.1, 3], [6.2, 3.3, 3], [7.0, 3.3, 3], [7.7, 2.2, 3], [9.4, 1.9, 3], [11.0, 1.55, 3],
++  [-10.6, 0.05, 3], [-10.1, 1.6, 3], [-8.8, 2.2, 3], [-7.5, 1.7, 3], [-7.1, 1.15, 3],
++  [-7.0, 1.12, 2], [-4.6, 1.2, 2], [-2.0, 1.05, 2], [0.6, 1.12, 2], [3.2, 1.05, 2], [5.4, 1.2, 2],   // HANDS: a leather grip a hand can close round (3.5 .. 4 cm; it was 6)
++  [5.5, 1.75, 3], [6.2, 2.75, 3], [7.0, 2.75, 3], [7.7, 1.9, 3], [9.4, 1.75, 3], [11.0, 1.55, 3],
+ ];
+ // bell shard, local frame (t along the lash end, a, b across): an uneven sliver broken off a bronze bell
+ const SH_V = [[0, 0, 0], [3.4, 3.3, 0.8], [5.8, 0.9, 1.6], [4.3, -2.4, 0.5], [4.9, 0.3, -1.2], [SHARD_LEN, -1.3, 0.3], [8.3, 2.7, 0.5]];   // 5 = the long point, 6 = the broken shoulder
