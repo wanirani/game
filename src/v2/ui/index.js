@@ -37,7 +37,7 @@ export function createHud(game, opts = {}) {
   const env = { game, input, hud: canvas, portraitBase: opts.portraitBase ?? 'assets/v2/portraits/', model: () => (opts.model ? opts.model() ?? null : null), last: () => last, screens: null };
   const dialog = createDialog(env), pause = createPause(env), end = createEndCard(env), screens = (env.screens = joinScreens(createScreens(env), createMapView(env))), cards = createCards(env);
   const perf = { draw: new Float32Array(240), n: 0, i: 0, upd: 0, updN: 0 };
-  let last = null, released = false;
+  let last = null, released = false, resting = false;
 
   const hud = {
     hidePad: opts.pad !== false,
@@ -49,7 +49,7 @@ export function createHud(game, opts = {}) {
 
     update(dt, s) {
       const t0 = performance.now();
-      last = s;
+      last = s; resting = false;
       if (s.dialog !== undefined) dialog.sync(s.dialog);
       const scr = !!screens.open; screens.update(dt, s);   // (a screen that closes in this tick hands nothing on: the key that closed it is not read by the panel under it)
       if (!scr) { if (pause.open) pause.update(dt, s); else if (dialog.open) dialog.update(dt, s); else if (end.open) end.update(dt); }
@@ -64,7 +64,7 @@ export function createHud(game, opts = {}) {
     draw(ctx, s) {
       const t0 = performance.now();
       last = s; pad?.alive();
-      canvas.veil(pause.open || !!screens.open);   // (a panel opened by a touch since the last tick: the frame drawn before the next tick has no banner either)
+      canvas.veil(resting || pause.open || !!screens.open);   // (a panel opened by a touch since the last tick: the frame drawn before the next tick has no banner either)
       canvas.draw(ctx, s); cards.draw(ctx, s, hud.modal);
       if (!s.message) { end.draw(ctx, s); dialog.draw(ctx, s); pause.draw(ctx, s); screens.draw(ctx, s); }
       perf.draw[perf.i] = performance.now() - t0; perf.i = (perf.i + 1) % perf.draw.length; if (perf.n < perf.draw.length) perf.n++;
@@ -81,7 +81,7 @@ export function createHud(game, opts = {}) {
     openScreen(kind, o) { return screens.show(kind, o, last); }, closeScreen() { screens.close(); },
     card(kind, o) { cards.push(kind, o); },
     setPad(p) { pad?.setState(p); },
-    rest() { canvas.veil(true); pad?.tick(true, null); },   // TITLE: another scene goes on top (the settings page): the buttons and the banner step aside at once - the next update brings them back
+    rest() { resting = true; canvas.veil(true); pad?.tick(true, null); },   // TITLE: another scene goes on top (the settings page): the buttons and the banner step aside at once - the next update brings them back
 
     stats() {
       const n = perf.n, a = Array.from(perf.draw.subarray(0, n)).sort((x, y) => x - y);

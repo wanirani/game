@@ -21,10 +21,10 @@ Paths are relative to `/home/user/game`. S = PIECE2.md, O = PIECE2_OWNER.md.
    Change, add to 10.4: "After a load `_raiseCleared` also raises `play.lightClear { group, again: true }` for every group whose members are all lit, and `play.stilledClear { group, again: true }` for every group all freed, when the group's flag is not set. A finished sequence ignores it." Proof in `chapter4_states`: hide the app in the middle of rows 24, 49, 53, 60 and 64, load, reach the next objective.
 
 4. **S 11.3 and S 10.4 "public piece-1 fix releases keep 1" - this can erase the owner's save.**
-   Wrong: a save whose area the build does not know is treated as unusable and becomes a new game (`index.js` 588-590); the next autosave writes over that place. After build 1 he owns saves in `rosehill_*` and `convent_*`.
-   Change: "From owner build 1 on, every app with this application id is piece 2. And whatever the piece: a valid save in an unknown area is never overwritten. The scene starts him at Eshville's bell with his story state, or returns to the title with 「이 기록은 더 새로운 판에서 만든 것입니다. 앱을 새 판으로 올려 주세요.」" Owner: ENGINE, round 2. Proof: a `convent_now` save opened with `?piece=1` leaves the stored text unchanged.
+   Wrong: a save whose area the app does not know becomes a new game (`index.js` 588-590), and the next autosave writes over that place. An app that has the areas but runs piece 1 opens the area without its story. After build 1 he owns saves in `rosehill_*` and `convent_*`; a save code can also carry one into another app.
+   Change: "From owner build 1 on, every app with this application id is piece 2. And whatever the piece: a valid save in an unknown area, or with `ev4_open` done while the piece is 1, is never overwritten. The game returns to the title with 「이 기록은 더 새로운 판에서 만든 것입니다. 앱을 새 판으로 올려 주세요.」" Owner: ENGINE, round 2. Proof: a `convent_now` save opened with `?piece=1` leaves the stored text unchanged.
 
-5. **S 4 "the dynamic layer shows it at once" - nobody owns eleven of the changing things.**
+5. **S 4 "the dynamic layer shows it at once" - nobody owns seven of the changing things (twelve flags).**
    Wrong: S 10.4's lights layer lists flames, mirror glow, hedges and stopped figures. Without an owner, look or box: the convent gate (`gate_held`, `sera_convent`), chapel shutters (`shutter_n`, `shutter_s`), glass case (`lantern_left`, `lantern_found`), chapel inner door (`candles_lit`), mirror-room shutters (`prop_stone`, `prop_wood`), her withering thorns (`elsebeth_sent`), anchor (`anchor_past`, `anchor_now`). Today only exit boxes (`_setLock`), people's boxes and breakables can change without a rebuild, and an exit's lock changes the box, not the picture.
    Player: he closes a shutter and it still stands open; he walks into a door that reads as open.
    Change: new contract S 10.1 b "changing parts":
@@ -37,7 +37,7 @@ Paths are relative to `/home/user/game`. S = PIECE2.md, O = PIECE2_OWNER.md.
 
 7. **S 8.1 rows 1, 6, 8, 46, 67, 69 - scenes staged at a bell, started by a mere `area.enter`.**
    Wrong: he can arrive elsewhere. Since the title he can save anywhere after the ending; he can walk in from the graveyard or load at the inn; in the convent he may cross at `bell_mirrors` and get the chapel's scene in the corridor, or at any bell after `anchor_past` and get the anchor's scene without having rung it.
-   Change: start these on `section.enter`, which fires after every load, crossing and rebuild: rows 1, 6, 8 `{ id: 'church' }` with `era:`; row 46 `{ id: 'chapel' }`; rows 67, 69 `{ id: 'boss' }`. Row 69 also needs `done:ev4_anchor_back`. Each begins `moveHero` to the mark behind the fade. Row 1 also needs a goal until he gets there (finding 9).
+   Change: start these on `section.enter`, which fires after every load, crossing and rebuild: rows 1, 6, 8 `{ id: 'church' }` with `era:`; row 46 `{ id: 'chapel' }`; rows 67, 69 `{ id: 'boss' }`. Row 69 also needs a new flag `anchor_rung`, set by row 68 before its crossing; otherwise he can cross at the chapel, walk back and get tonight's ringing without that night's. Each begins `moveHero` to the mark behind the fade. Row 1 also needs a goal until he gets there (finding 9).
 
 8. **S 8.1 rows 32 and 69 - two sequences the runner cannot run as written.**
    Row 32 has two `on` events; the runner takes one. Change: row 32a `trigger grille.near`, row 32b `interact door.grille` (not once, one line). Row 69 has "save; gotoArea": the sequence ends at the area change and a save must be its last step. Change: `gotoArea` last in row 69, the save as the last step of row 70.
@@ -49,7 +49,7 @@ Paths are relative to `/home/user/game`. S = PIECE2.md, O = PIECE2_OWNER.md.
    Change: add shape (d) "stayed and walked on: `ch.card: true`, objective `r1_end`, any area, either night"; fixtures for (d) in the graveyard tonight, in the ossuary and in 1697, one from place 2, one through a save code. Give `r1_end` a map goal `['eshville', 'now', 'big_bell']` in piece 2, and on load in shape (d) one notice: 「큰 종 앞에서 엘리제가 기다린다」.
 
 10. **S 10.4, 10.5, 11.3 - "the card of r1 closes into play" exists already.**
-    `chapter.js stay()` does it. What is left for chapter 2: raise `card.closed { id }` once from `stay()`, endings by id, the same two rows on `r2`. Strike the hint 「화면을 누르면 이어서 한다」: the card has rows. S 11.3's four pins moved: `chapter_audit` 589, `screens_check` 553, `screens_verify` 298 and 304 tap 「처음 화면으로 나간다」 and stay true with piece 2; add one new pin for the first row. "While a card is up the story is held" must be kept: it is not in the code.
+    `chapter.js stay()` does it. What is left for chapter 2: raise `card.closed { id }` once from `stay()`, endings by id, the same two rows on `r2`. Strike the hint 「화면을 누르면 이어서 한다」: the card has rows. S 11.3's line numbers moved: `chapter_audit` 589 and `screens_check` 541-553 tap the second row, 「처음 화면으로 나간다」, and stay true with piece 2; `screens_verify` 298 and 304 also expect the chooser (I did not check which row they tap). Add one new pin for the first row. "While a card is up the story is held" must be kept: it is not in the code.
 
 11. **S 5.5, 6, 10.3, 12 (U6) - every fight number predates the balance.**
     Today: soldier 110, mage 42, corpse 112, grave ghost 46, bat 20, grave-keeper 520, queen 4,500 (about 145 s by the meter).
@@ -84,8 +84,8 @@ Paths are relative to `/home/user/game`. S = PIECE2.md, O = PIECE2_OWNER.md.
     Chronicle: `did` (the half row: the deed is done, tonight not seen yet), `place { area, at, if }` (the guide candle), `pastTitle`, `nowTitle`. Items: `icon`, `gone`. Without them the book shows no half rows and the guide candle skips the chapter. STORY writes them; the sheet check should demand them.
 
 20. **S 9 `prompts` - the lessons cannot be finished as written.**
-    Since 12-23 a tip stays until its action was pressed; it needs `action`. And a press alone counts, though nothing was lit.
-    Change: `temper` none (plain note) · `thorn`, `mirror_light`, `candle_light` action `skill`, ends on `play.light` of that kind · `stilled` action `bell`, ends on `play.stilled` · `knell2`, `anchor` action `bell` · `play_sera` action `skill` · `mirror_read`, `inn_night` no action (time only). `storyhost.teach` learns `until: '<event>'`. Use the pad's own action names.
+    Since 12-23 a tip stays until its `action` was pressed, 18 s at most. The sheet gives no actions, so every tip would stand its full time; and a press alone counts, though nothing was lit.
+    Change (솜씨 and 종 = the pad's own action names): `temper` plain note · `thorn`, `mirror_light`, `candle_light` 솜씨, ends on `play.light` of that kind · `stilled` 종, ends on `play.stilled` · `knell2` 종, ends on `boss.phase sent` · `anchor` 종 · `play_sera` 솜씨 · `mirror_read`, `inn_night` by time only. `storyhost.teach` learns `until: '<event>'`.
 
 21. **S 8, title - scenes of chapter 2 have no room in 「장면 고르기」.**
     The page holds 9 cards on the Fold (3 x 3) and 10 on a phone; 9 are used and the picture sheet is 3 x 3.
@@ -110,11 +110,11 @@ Paths are relative to `/home/user/game`. S = PIECE2.md, O = PIECE2_OWNER.md.
 
 ### D. Budgets, sizes, tools
 
-27. **S 10.1, 12 (U2, U3) - "43,000 triangles".** The limit in `world_check.mjs` is 76,000 static triangles, 42 draws, 32 static. Aim for the convent's worst view: 60,000. Whole picture with bodies: 290,000 at most (Eshville's fight today 292,903). Rooms with `yard` fights: 5 corpses plus 4 people at the gate is reckoned about 140,000 in bodies; keep the gate view under 60,000 static.
+27. **S 10.1, 12 (U2, U3) - "43,000 triangles".** The limit in `world_check.mjs` is 76,000 static triangles, 42 draws, 32 static. Aim for the convent's worst view: 60,000. Whole picture with bodies: 290,000 at most (Eshville's fight today 292,903). Rooms with `yard` fights: 5 corpses, the hero, Agnes and two sisters at the gate are reckoned about 115,000 in bodies; keep the gate view under 60,000 static.
 
 28. **App size.** The improved app is 26,335,812 bytes, not 90 MB; 90 MB was the 2D app. Chapter 2 may weigh **10 MB**, the app stays under 37 MB.
     Per file: Agnes 0.55 · nun 0.40 · maid 0.45 · Elsebeth 1.0 · old 0.65 · Camilla 0.40 · three hand props 0.30 · clips 0.15 · busts 7 x 0.09 = 0.65 · second pack 0.8 · textures 0.25 · `s11` 0.86, `boss2` 0.56, `story` 0.54 = 1.97 · sounds 0.3 · data, scenes, pictures 0.4. Sum 8.3.
-    Smaller at no visible loss: the scene shrinks every enemy and hero picture to 1024 and every person's to 512 (`texCap`), yet `kael`, `sera`, `edmund` and `banshee_queen` ship 2048 pictures (1.36 MB together); at 1024 about 0.9 MB is saved. Ship the new models at 1024. Also: `v2_ship` and `web3d_ship` still carry the 2D trial scenes' pictures.
+    Smaller at no visible loss: the scene shrinks every enemy and hero picture to 1024 and every person's to 512 (`texCap`), yet `kael`, `sera`, `edmund` and `banshee_queen` ship 2048 pictures (1.36 MB together); at 1024 I reckon about 0.9 MB is saved (first check the trial scenes and the speed test, which also draw `kael`). Ship the new models at 1024. `web3d_ship.txt` also still carries the pictures of the two trial versions A and B.
     Save size: chapter 1's ready saves are about 3 KB each; chapter 2 adds ids only. No limit is near.
 
 29. **Two ship lists.** `tools/deploy/v2_ship.txt` names whole folders (`props/`, `audio/`, `char3d/`, `portraits/`): anything half made ships at once. Write it out as files before the first new file lands. The music goes through `tools/deploy/web3d_ship.txt`, which S never names: add `s11.m4a`, `story.m4a`, `boss2.m4a`, plus the rows of `MUSIC` in `storyhost.js` and the sky image if a new one is used.
@@ -123,14 +123,14 @@ Paths are relative to `/home/user/game`. S = PIECE2.md, O = PIECE2_OWNER.md.
 
 31. **S 9 - flags: every flag has a setter and a reader, by the check.** Rebuilding (not quiet): `p2_open` (set in Eshville tonight, which is not built from it: silent, good) and `bridge_bell` (rebuild after row 16, under `bell_post`; the gate fight has not begun: good). Quiet but visible: finding 5. `prop_stone` with `prop_wood`: row 57 must clear `prop_wood`, else both stand for ever and the save carries a contradiction.
 
-32. **S 8.1 row 4 and `ev_smithy_now`.** One press starts both; the old line plays first. Add `!p2_open` through a `once`-free guard or let the new listener win: he hears the refusal and then the offer.
+32. **S 8.1 rows 36, 38 - "`!shutter_n` or `!shutter_s`".** `if` means all of them. Write `ifAny: ['!shutter_n', '!shutter_s']`, else a player who shut one shutter and came back gets neither the reminder nor the bats.
 
 33. **`piece2_sheet_check.mjs` passes all of the above.** Add checks: `match` keys against a table of event fields; more than one `on`; `save` not last before `gotoArea`; goals, `did`, `place`, `icon`; `action` of a lesson; section numbers against the notes; places staged at a mark but started by `area.enter`. STORY does this in its first 15 minutes.
 
 34. **O, lines on what is decided.** The sum 337 comes from a lost file; new list below is 329. 1장의 맺음 카드는 이미 그 자리에서 이어진다: say so as done. O 5 must follow the new order: "앱 ①은 셋째 묶음 뒤, 앱 ②는 다섯째 묶음 뒤". Add one line: 「난이도 셋은 2장에도 그대로 듣습니다.」
 
 ## The 35 corrections
-Taken in and still right: 3, 4, 6, 7, 11-16, 18-27 except 24, 29-32, 34. Taken in, but the tree has moved: 1 and 33 (counts), 2 (tool still to be made), 5 (number 16), 8 (finding 6), 9 (finding 9), 10 (finding 10), 13 (finding 5), 17 (finding 27), 24 (request file lost), 28 (order), 35 (map and letters live; the inn's and the smithy's pages are not).
+Taken in and still right: 3, 4, 6, 7, 11, 12, 14-16, 18-23, 25-27, 29-32, 34. Taken in, but the tree has moved: 1 and 33 (counts), 2 (tool still to be made), 5 (number 16), 8 (finding 6), 9 (finding 9), 10 (finding 10), 13 (finding 5), 17 (finding 27), 24 (request file lost), 28 (order), 35 (map and letters live; the inn's and the smithy's pages are not).
 
 ## What to generate (prices of the plan's table; cap 360)
 Write into `docs/v2/piece2/gen_requests.json`. Pictures `gpt_image_2_5`, models `generate_3d`, humanoid rig of 24 bones, no names of games, studios or brands.
@@ -153,7 +153,7 @@ Write into `docs/v2/piece2/gen_requests.json`. Pictures `gpt_image_2_5`, models 
 Order: batch 1 before round 1 = design pictures, nun, maid, Elsebeth young, Agnes. Batch 2 after round 1 = the rest of the people, busts, hand props. Batch 3 after app 1 = props. First to fall: props, hand props, the old face.
 
 ## Could each unit start tomorrow without a question?
-STORY yes after findings 1, 2, 7, 8, 19, 20. HILL yes. LANTERN yes after 1 and 11. CONVENT yes after 5 and 15. BRIDE yes after 11. ENGINE no until 3, 4, 5, 6 are written. CAST yes with the table above. MAGIC yes; SOUND after 17. UI after 18 and 21. SERA yes, with its stop rule. MIRRORS after 24. AUDIT yes.
+STORY yes after findings 1, 2, 7, 8, 19, 20. HILL yes. LANTERN yes after 1 and 11. CONVENT yes after 5 and 15. BRIDE yes after 11. ENGINE no until 1, 3, 4, 5 and 6 are written. CAST yes with the table above. MAGIC yes; SOUND after 17. UI after 18 and 21. SERA yes, with its stop rule. MIRRORS after 24. AUDIT yes.
 
 ## The order of work: five rounds of three lanes (S 12 has twelve rounds of two)
 Before round 1, main session: ship lists written out; generation batch 1; the test room's contract. A verifier after every round; its list goes to the lane that owns the file in the next round.

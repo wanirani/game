@@ -1,2 +1,3 @@
 - 03:19 started, reading briefs
 - 03:25 node checks running, web build 37.5 MB (rel1 36.0), first ten minutes on fold_open by real touch in the built app: title, new game, play OK so far
+- 03:31 p0_entry --app-only PASS; own touch runs in the built app fold_open: first launch..continue OK (0 errors), three places + code out/in + 6 bad codes + questions OK, 12/12 quick taps; eshville texMB 98.5 (rel1 171.7), ring +18.3 MB buffer (way 2), draws/tris there max 50 / 209K; scenes and map runs going on (scripts /tmp/claude-0/v3d/verify2/ten1..4.mjs, chain br2.sh -> chain/steps_br.txt)
