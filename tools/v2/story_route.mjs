@@ -193,6 +193,8 @@ const ENDING = [
   ['note', '끝난 뒤 마을을 돌아보면'],
   ['talk', 'elise.promise'],
   ['talk', 'elise.promise'],
+  ['talk', 'elise.promise'],
+  ['talk', 'elise.promise'],
   ['talk', 'alberto.church'],
   ['talk', 'marta.inn.now'],
   ['talk', 'sera.square.now'],

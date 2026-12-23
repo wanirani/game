@@ -10,6 +10,8 @@
 // The scene calls: tick (storyhost.js tick), take / give (index.js _camera), light (a body's light), hud (index.js render). Nothing is allocated per frame.
 import { groundAt } from '../b/world.js';
 import { shake as shakeSetting } from '../title/settings.js';
+import { input } from '../../core/input.js';
+import { FILMS } from './films.js';
 
 const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -45,7 +47,7 @@ export class StageCam {
   /** the area changed, a new game, a fall: the play camera has the picture at once */
   drop() {
     if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; }
-    this._letGo(); this.mode = ''; this.next = null; this.d = null; this.film = null; this.pend = false;
+    this._filmEnd(); this._letGo(); this.mode = ''; this.next = null; this.d = null; this.pend = false;
   }
   // ───────── what the story says ─────────
   /** a page is shown (storyhost.js showDialog) */
@@ -59,6 +61,7 @@ export class StageCam {
     if (!sc.ready || !sc.sim || !sc.W) return;
     if (this.W !== sc.W) { this.drop2(); this._world(sc.W); }
     const talk = sc.hud?.modal === 'dialog' || (sc.ui && !!sc.ui.dialog);
+    if (this.film !== null) this._filmTick(dt, talk);
     this.cutT += dt; this.shotT += dt; this.lineT += dt;
     if (this.next && talk && !this.off) { const d = this.next; this.next = null; try { this._line(d); } catch (e) { this._fail(e); } }
     else if (!talk) this.next = null;
@@ -72,12 +75,38 @@ export class StageCam {
     const t = this.mode === 'talk' || this.mode === 'film' ? 1 : 0, k = 1 - Math.exp(-dt * (t ? 9 : 7));
     this.bar += (t - this.bar) * k; if (this.bar < 0.004) this.bar = 0; this.hudK += ((t ? 0 : 1) - this.hudK) * (1 - Math.exp(-dt * 12)); if (this.hudK < 0.01) this.hudK = 0; else if (this.hudK > 0.99) this.hudK = 1;
   }
-  drop2() { this.N.on = false; this._letGo(); this.mode = ''; this.film = null; this.pend = false; this.d = null; }
+  // ───────── films (films.js) ─────────
+  /** a `camera` step of the story begins (storyhost.js api.camera) -> how long its film runs, 0 = it has none (the old rig has the picture) */
+  shot(name, sec) {
+    const F = this.off || !name ? null : FILMS[name + ':' + sec] ?? FILMS[name]; if (F) { const n = this.play(name, F); if (n > 0) return n; }
+    if (this.film !== null || (name && this.mode !== '')) this._release(!!name && sec > 0);
+    return 0;
+  }
+  /** make(dir, hero) -> [[seconds, eye from, eye to, look from, look to, { on, per, end, mist }], …]: moving pictures, one after the other; the last one goes on, slower and slower, until the story takes the picture away or somebody with a body speaks */
+  play(name, make) {
+    let G = null; try { G = make(this, this.sc.sim?.hero ?? null); } catch (e) { console.warn('[v2g] film ' + name + ' could not be made:', String(e?.message ?? e)); }
+    if (!G || !G.length || !this.sc.sim) return 0; const was = this.N.on; if (this.film !== null) this._filmEnd(); this._letGo(); if (was) this.N.on = true;
+    let n = 0; for (const s of G) n += s[0]; this.film = { name, G, len: n, held: false }; this.seg = 0; this.filmT = 0; this.filmA = 0; this.mode = 'film'; this.free = true; this.cut = true; this.gone = 0; this.skipT = -1; this._segOn(0); this._geom();
+    if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', 'film', 0, name, G.length + ' pictures', n.toFixed(1) + ' s']);
+    return n;
+  }
+  _segOn(i) { const o = this.film.G[i][5]; if (o && o.on) { try { o.on(this); } catch { /* an effect */ } } }
+  _filmTick(dt, talk) {
+    const f = this.film, G = f.G, H = this.host;
+    if (this.skipT >= 0) { this.skipT = -1; f.held = true; const o = G[this.seg][5]; if (o && o.end) o.end(this); if (H.shotLock && H.shotT > 0) H._shotEnd(); return; }
+    this.filmT += dt; this.filmA += dt;
+    while (this.seg < G.length - 1 && this.filmT >= G[this.seg][0]) { this.filmT -= G[this.seg][0]; const o = G[this.seg][5]; if (o && o.end) o.end(this); this.seg++; this.cut = true; this._segOn(this.seg); }
+    const o = G[this.seg][5]; if (o && o.per) o.per(this, Math.min(1, this.filmT / G[this.seg][0]), dt);
+    if (H.shotLock && this.filmA > 0.4 && (input.pointer.tapped || input.pressed('attack') || input.pressed('confirm') || input.pressed('jump'))) this.skipT = 0;   // one touch: the film is over (in the next tick: the touch that ended it does not turn the first page as well)
+    if (talk) this.gone = 0; else if (!H.shotLock && this.filmA >= f.len) { this.gone += dt; if (this.gone > 0.05 && (H.shot === null || !H.st.busy) && !this.sc.xing && !this.sc.cx?.on) this._release(false); }
+  }
+  _filmEnd() { const f = this.film; if (!f) return; this.film = null; const o = f.G[this.seg]?.[5]; if (o && o.end) { try { o.end(this); } catch { /* */ } } }
+  drop2() { this.N.on = false; this._filmEnd(); this._letGo(); this.mode = ''; this.pend = false; this.d = null; }
   _fail(e) { if (!this._err) { this._err = true; console.error('[v2g] stage camera failed (the play camera goes on):', e); } this.off = true; this.drop(); }
   /** the story lets the picture go: half a second back (hard = a cut, a shot of the story follows) */
   _release(hard) {
-    this._letGo();
-    if (hard || !this.free || !this.N.on) { if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; } this.mode = ''; return; }
+    this._filmEnd(); const free = this.free; this._letGo();
+    if (hard || !free || !this.N.on) { if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; } this.mode = ''; return; }
     this.mode = 'back'; this.backT = 0;
   }
   _letGo() {
@@ -108,7 +137,11 @@ export class StageCam {
   }
   _dist(a, b) { const dx = a.x - b.x, dz = a.z - b.z; return Math.sqrt(dx * dx + dz * dz) + Math.abs(a.y - b.y) * 1.5; }
   _line(d) {
-    const sc = this.sc, open = this.mode !== 'talk';
+    const sc = this.sc; let open = this.mode !== 'talk';
+    if (this.mode === 'film') {   // the narrator speaks over the last picture of a film: it stays; as soon as somebody speaks it is his
+      if (d.who === 'narrator' || (!this._body(d.who) && d.who !== 'sign')) { this.kindOf = 'narrator'; this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', d.who ?? '', this.len, 'place', 'film', String(d.text ?? '').slice(0, 18)]); return; }
+      this._filmEnd(); open = true;
+    }
     if (open) { this._open(d); }
     if (!d.who && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
     this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; this.lines++;
@@ -317,6 +350,14 @@ export class StageCam {
       this.backT += dt; const u = ease(this.backT / RELEASE), far = Math.abs(O[0] - c.px) + Math.abs(O[2] - c.pz) > 1700;
       if (this.backT >= RELEASE || far) { this.mode = ''; N.on = false; if (far) { q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; } return; }
       c.px = O[0] + (c.px - O[0]) * u; c.py = O[1] + (c.py - O[1]) * u; c.pz = O[2] + (c.pz - O[2]) * u; this._dir(c, O[3] + (c.fx - O[3]) * u, O[4] + (c.fy - O[4]) * u, O[5] + (c.fz - O[5]) * u); return;
+    }
+    if (this.mode === 'film') {
+      const g = this.film.G[this.seg], u = this.filmT / g[0], last = this.seg === this.film.G.length - 1, a = g[1], b = g[2], l = g[3], m = g[4];
+      let p = last ? (u < 1 ? 1 - (1 - u) ** 1.7 : 1) : 0.82 * u + 0.18 * ease(u); if (last && u > 1) p = 1 + 0.12 * (1 - Math.exp(-(this.filmT - g[0]) / 6)); else if (last) p *= 1;
+      c.px = a[0] + (b[0] - a[0]) * p; c.py = a[1] + (b[1] - a[1]) * p; c.pz = a[2] + (b[2] - a[2]) * p; c.tx = l[0] + (m[0] - l[0]) * p; c.tz = l[2] + (m[2] - l[2]) * p; this._dir(c, c.tx - c.px, l[1] + (m[1] - l[1]) * p - c.py, c.tz - c.pz);
+      O[0] = c.px; O[1] = c.py; O[2] = c.pz; O[3] = c.fx; O[4] = c.fy; O[5] = c.fz; this._mist(false);
+      if (this.cut) { this.cut = false; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
+      return;
     }
     const E = this.E, D = this.drift, b = this.at; this._mist(this.mode === 'talk' && this.kind !== 'two' && this.kind !== 'wide');
     if (b) { const kx = b.x - this.ax, kz = b.z - this.az, k = 1 - Math.exp(-dt * 5); D[0] += (kx - D[0]) * k; D[1] += (kz - D[1]) * k; }   // (someone who walks takes the picture along)

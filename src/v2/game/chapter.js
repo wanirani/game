@@ -15,6 +15,7 @@ import { feel } from '../feel/index.js';
 import { sectionAt } from '../b/world.js';
 import { input } from '../../core/input.js';
 import { KINDS } from '../play/enemies.js';
+import { setDifficulty, difficulty } from '../play/difficulty.js';
 
 const QHP = KINDS.banshee_queen.hp;   // her full health (written beside her health in the save: BALANCE may change it)
 export const DRIVE_K = 0.25;   // that night she is driven back at a quarter of her health (flight at a half: the rules' phaseAt; kneel at 4 %: kneelAt)
@@ -27,7 +28,7 @@ const spotIn = (o) => (o && typeof o === 'object' && typeof o.area === 'string' 
 
 export class Chapter {
   constructor(sc) {
-    this.sc = sc;
+    this.sc = sc; this.given = false;
     this.rest = null;              // { area, x, z, y } the rest spot the hero last used
     this.bell = null;              // { area, x, z, y } where he last arrived by a crossing
     this.q = { hp: 0, cur: 0 };    // the queen's health at the start of the stretch that is on · as it is now in that stretch (0 = not known: the stretch's own start)
@@ -38,12 +39,14 @@ export class Chapter {
     this.seen = false;             // the ending card has been dismissed (kept in the save: a load brings the card up again until it has been)
     this.pend = null;              // a loaded game whose story has ended while the card had not been dismissed: the end id, raised again once the area stands
   }
-  reset() { this.rest = null; this.bell = null; this.q.hp = 0; this.q.cur = 0; this.tear = null; this.endT = -1; this.endId = null; this.card = false; this.seen = false; this.pend = null; }
+  /** BALANCE: the holy water the difficulty gives - at least that many bottles at the start of a new game and at every candle */
+  _water() { const m = this.sc.host?.model, n = difficulty().draughts; if (m && m.dr < n) { m.dr = n; m.rev++; } }
+  reset() { this.given = false; this.rest = null; this.bell = null; this.q.hp = 0; this.q.cur = 0; this.tear = null; this.endT = -1; this.endId = null; this.card = false; this.seen = false; this.pend = null; }
   // ───────── the save ─────────
-  out() { return { rest: this.rest, bell: this.bell, queen: { hp: this.q.hp, cur: this.q.cur, of: QHP }, card: this.seen }; }
+  out() { return { rest: this.rest, bell: this.bell, queen: { hp: this.q.hp, cur: this.q.cur, of: QHP }, card: this.seen, diff: difficulty().id }; }
   /** o = save.ch (an old save has none); o.end = the story's end id when the loaded story has ended and its card was never dismissed (storyhost.js restore) */
   load(o) {
-    this.reset(); if (!o || typeof o !== 'object') return;
+    this.reset(); this.given = true; setDifficulty(o && typeof o === 'object' ? o.diff : null); if (!o || typeof o !== 'object') return;   // BALANCE: the choice of difficulty is kept here (an old save: normal)
     this.seen = !!o.card; this.pend = typeof o.end === 'string' && !this.seen ? o.end : null;
     this.rest = spotIn(o.rest); this.bell = spotIn(o.bell);
     const q = o.queen; if (q && typeof q === 'object') { this.q.hp = q.hp > 0 && Number.isFinite(q.hp) ? q.hp : 0; this.q.cur = q.cur > 0 && Number.isFinite(q.cur) ? q.cur : 0; const k = QHP / (q.of > 0 ? q.of : 900); if (k !== 1) { this.q.hp = Math.round(this.q.hp * k); this.q.cur = Math.round(this.q.cur * k); } }   // BALANCE: `of` = her full health when it was written (a save without it: 900) - the same share of her health
@@ -52,7 +55,7 @@ export class Chapter {
   /** the hero rested at a rest spot of this area (the story's rest sequence): he stands up here after a fall, in this night and in its twin */
   restAt(d) {
     const sc = this.sc, a = sc.area; if (!a || a.test || !d || !Number.isFinite(d.x) || !Number.isFinite(d.z)) return;
-    this.rest = { area: a.id, x: d.x, z: d.z, y: num(d.y) }; sc.sim?.respawnAt?.(d.x, d.z, d.y);
+    this.rest = { area: a.id, x: d.x, z: d.z, y: num(d.y) }; this._water(); sc.sim?.respawnAt?.(d.x, d.z, d.y);
   }
   /** the far side of a crossing: until a rest is taken in this area or its twin, the hero stands up where the bell set him down */
   arrived() {
@@ -86,7 +89,7 @@ export class Chapter {
   enter() {
     const sc = this.sc; this.tear = null;
     if (!sc.sim || !sc.area || sc.area.test || !sc.host) return;
-    this._rest(); this._place(true);
+    this._rest(); this._place(true); if (!this.given) { this.given = true; this._water(); }
   }
   /** the hero stood up after a fall (the rules put a boss back to full health and her first act): the stretch that is on starts again */
   revived() { const sc = this.sc; this.tear = null; if (!sc.sim || !sc.area || sc.area.test || !sc.host) return; this.q.cur = 0; this._place(false); }

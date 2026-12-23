@@ -38,6 +38,7 @@ const MUSIC_OF = { eshville_now: 'village_burning', eshville_past: 'village_past
 /** how loud the bed (b) and the music (m) stand by what goes on. dialog: -5 dB. The music waits a little back while he walks (-1.5 dB) and comes to its full level in a big fight */
 export const LEVELS = Object.freeze({ walk: { b: 1, m: 0.84 }, fight: { b: 0.8, m: 1 }, dialog: { b: 0.56, m: 0.47 }, pause: { b: 0.4, m: 0.6 }, kneel: { b: 0.06, m: 0 }, bell: { b: 0.2, m: 0.3 }, away: { b: 0, m: 0.84 }, passage: { b: 0.14, m: 0.84 } });
 
+const sideOf = (s) => (s < 0 ? -1 : 1) * clamp(Math.abs(s) * 1.6, 0.6, 0.9);   // (he stands beside the bell: its side is made plain)
 const lerpAt = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x < T[i][0]) { const a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return T[T.length - 1][1]; };
 
 /** the seam: the last 80 ms before the loop's end turn into the 80 ms that stand before its start in the same file (they are the same sound; the coder's noise makes them differ),
@@ -103,7 +104,7 @@ export class Ambience {
     const sc = this.sc, D = BEDS[area.id] ?? null, cross = !!(sc.cx && sc.cx.on), B = cross ? sc.cx.bell : null;
     for (const v of this.bed) { this._end(v, cross ? 0.35 : 0.25); this.old.push(v); } this.bed.length = 0;
     for (const p of this.near) if (p.v) { this._end(p.v, 0.12); p.v = null; } this.near.length = 0;
-    this.area = area; this.def = D; this.ready = false; this.next = 2.5 + R() * 3; this.hall = 1; this.placeT = cross ? 1.4 : 0.4; this.from = B ? clamp(this._side(B[0], B[1] ?? 0, B[2]) * 1.6 || (R() < 0.5 ? -0.5 : 0.5), -0.9, 0.9) : null;
+    this.area = area; this.def = D; this.ready = false; this.next = 2.5 + R() * 3; this.hall = 1; this.placeT = cross ? 1.4 : 0.4; this.from = B ? sideOf(this._side(B[0], B[1] ?? 0, B[2])) : null;
     this.places = placesOf(area); this._keep(area); this.walkers.clear(); this.gaitE.fill(null);
   }
   /** start the bed's loops once their files are here */

@@ -63,6 +63,7 @@ const S = mod.STORY, createStory = mod.createStory;
 if (!S || typeof createStory !== 'function') { console.error('index.js must export STORY and createStory'); process.exit(1); }
 const { PEOPLE, DIALOGS, EVENTS, ITEMS, OBJECTIVES, CHRONICLE, FLAGS, TEXT } = S;
 const SHOP = S.SHOP || {};   // SCREENS (11-19): keepers' goods (DATA_FORMAT 7b)
+const MAP = S.MAP, LETTERS = S.LETTERS || [];   // MAP (12-23): the valley's sheet and the bell letters (DATA_FORMAT 13)
 const ICONS = new Set((fs.readFileSync(path.join(ROOT, 'src/v2/ui/icons.js'), 'utf8').match(/^  ([a-z_]+)\(c\)/gm) || []).map((m) => m.trim().replace('(c)', '')));   // the pictures drawn in code
 
 // ───────────────────────── 2. the world (read only) ─────────────────────────
@@ -96,7 +97,7 @@ const ENGINE_EVENTS = new Set(['area.enter', 'section.enter', 'enemy.kill', 'are
   'interact', 'talk', 'group.clear', 'bell.echo', 'boss.phase', 'bell.held']);
 const STEP_ARITY = { say: [1, 1], banner: [2, 3], toast: [1, 2], prompt: [1, 1], give: [1, 2], take: [1, 2], setFlag: [1, 2], clearFlag: [1, 1], unlockExit: [1, 2], lockExit: [1, 3],
   wakeGroup: [1, 1], spawn: [2, 3], moveActor: [2, 3], moveHero: [1, 2], putActor: [2, 3], hideActor: [1, 2], showActor: [1, 2], camera: [1, 2], wait: [1, 1], sound: [1, 2], music: [1, 1], fx: [1, 2], objective: [1, 1],
-  chronicle: [1, 1], candle: [1, 1], moon: [1, 1], ring: [1, 1], save: [0, 0], gotoArea: [1, 2], bellCross: [0, 1], lockInput: [1, 1], if: [2, 3], run: [1, 1], end: [1, 1], shop: [1, 1] };
+  chronicle: [1, 1], candle: [1, 1], moon: [1, 1], ring: [1, 1], save: [0, 0], gotoArea: [1, 2], bellCross: [0, 1], lockInput: [1, 1], if: [2, 3], run: [1, 1], end: [1, 1], shop: [1, 1], letter: [1, 1] };
 
 const width = (line) => { let w = 0; for (const ch of line) { const c = ch.codePointAt(0); w += (c >= 0x1100 && c <= 0x11ff) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) || (c >= 0xf900 && c <= 0xfaff) || (c >= 0xff00 && c <= 0xff60) ? 1 : 0.5; } return w; };
 const MAX_LINES = 2, MAX_W = 30;
@@ -183,6 +184,7 @@ function checkSteps(steps, who, ctx) {
       case 'objective': if (a != null && !OBJECTIVES[a]) err(`${w}: objective "${a}" unknown`); if (a != null) ctx.objectives.add(a); break;
       case 'chronicle': if (!CHRONICLE[a]) err(`${w}: chronicle "${a}" unknown`); ctx.chron.add(a); break;
       case 'shop': if (!SHOP[a]) err(`${w}: shop "${a}" is not in SHOP`); break;
+      case 'letter': if (!LETTERS.some((l) => l.id === a)) err(`${w}: letter "${a}" is not in LETTERS`); add(refs.letter ??= new Map(), a, who); break;
       case 'save': if (!(ctx.top && i === steps.length - 1)) err(`${w}: save must be the last step of a sequence`); break;
       case 'gotoArea': if (!built(a) && !ctx.waiting) err(`${w}: area "${a}" is not built (mark the sequence waiting)`); if (built(a) && b && !world.areas[a].spawns[b]) err(`${w}: area ${a} has no spawn "${b}"`); break;
       case 'if': useCond(a, who); checkSteps(b, who + ' if', { ...ctx, top: false }); if (c) checkSteps(c, who + ' else', { ...ctx, top: false }); break;
@@ -318,7 +320,18 @@ for (const [id, sh] of Object.entries(SHOP)) {
   }
   if (!EVENTS.some((e) => (e.steps || []).some((st) => st[0] === 'shop' && st[1] === id))) err(`SHOP.${id}: no sequence opens it`);
 }
-for (const k of ['close', 'pause', 'chronicle', 'bag', 'shop', 'choice', 'guide']) if (!(TEXT.screens && TEXT.screens[k])) err(`TEXT.screens.${k} missing (the screens' own words)`);
+for (const k of ['close', 'pause', 'chronicle', 'bag', 'shop', 'choice', 'guide', 'map', 'letters']) if (!(TEXT.screens && TEXT.screens[k])) err(`TEXT.screens.${k} missing (the screens' own words)`);
+{ // the map of the valley and the bell letters (src/v2/data/map.js)
+  const MP = MAP, pl = new Map((MP?.places ?? []).map((p) => [p.id, p])), conds = (l, who) => { for (const c of l ?? []) useCond([c], who); };
+  if (!MP) err('MAP missing');
+  for (const p of MP?.places ?? []) { if (!p.name || !Number.isFinite(p.x) || !Number.isFinite(p.y)) err(`MAP.${p.id}: name or point missing`); conds(p.open, `MAP.${p.id}`); conds(p.seen?.now, `MAP.${p.id}`); conds(p.seen?.past, `MAP.${p.id}`); if (!p.far && !p.seen) err(`MAP.${p.id}: seen missing`); }
+  for (const [a, p] of Object.entries(MP?.areas ?? {})) if (!pl.has(p)) err(`MAP.areas.${a}: no place "${p}"`);
+  for (const r of MP?.roads ?? []) for (const e of r) if (!pl.has(e)) err(`MAP.roads: no place "${e}"`);
+  for (const b of MP?.bells ?? []) { if (!pl.has(b.place)) err(`MAP.bells.${b.id}: no place "${b.place}"`); conds(b.awake, `MAP.bells.${b.id}`); conds(b.post, `MAP.bells.${b.id}`); for (const e of ['now', 'past']) { conds(b.reach?.[e], `MAP.bells.${b.id}`); const A = world.areas?.[b.place + '_' + e]; if (A && !A.spawns[b.spawn]) err(`MAP.bells.${b.id}: area ${b.place}_${e} has no spawn "${b.spawn}"`); } }
+  for (const o of Object.keys(OBJECTIVES)) if (o !== 'r1_end' && !MP?.goals?.[o]) err(`MAP.goals: objective "${o}" has no place`);
+  for (const [o, g] of Object.entries(MP?.goals ?? {})) { if (!OBJECTIVES[o]) err(`MAP.goals.${o}: no such objective`); if (!pl.has(g[0]) || !['now', 'past'].includes(g[1]) || (g[2] && !(MP.bells ?? []).some((b) => b.id === g[2]))) err(`MAP.goals.${o}: ${JSON.stringify(g)}`); }
+  for (const l of LETTERS) if (!refs.letter?.has(l.id)) err(`LETTERS.${l.id}: no line gives it`);
+}
 for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   if (p.action != null && !ACTIONS.has(p.action)) err(`TEXT.prompts.${id}: action "${p.action}" is not a pad action`);
   if (!p.tip || width(p.tip) > 30) err(`TEXT.prompts.${id}: tip missing or wider than 30 (${width(p.tip || '')})`);
@@ -340,7 +353,7 @@ for (const [id, p] of Object.entries(TEXT.prompts || {})) for (const m of (p.tip
 const YEAR_OK = new Set(['1797', '1697']);
 const allText = [];
 const walk = (v, where) => { if (typeof v === 'string') allText.push([where, v]); else if (Array.isArray(v)) v.forEach((x, i) => walk(x, where + '[' + i + ']')); else if (v && typeof v === 'object') for (const k of Object.keys(v)) walk(v[k], where + '.' + k); };
-walk({ DIALOGS, EVENTS, ITEMS, OBJECTIVES, CHRONICLE, TEXT: { ...TEXT, shots: null, music: null }, PEOPLE, SHOP }, 'STORY');
+walk({ DIALOGS, EVENTS, ITEMS, OBJECTIVES, CHRONICLE, TEXT: { ...TEXT, shots: null, music: null }, PEOPLE, SHOP, MAP, LETTERS }, 'STORY');
 for (const [where, t] of allText) {
   for (const m of t.matchAll(/\d{4}/g)) if (!YEAR_OK.has(m[0])) err(`${where}: year ${m[0]} (only 1797 = 오늘 밤 and 1697 = 그 밤 are used)`);
   if (/1797[^·\n]{0,6}그 밤|1697[^·\n]{0,6}오늘 밤/.test(t)) err(`${where}: year and night do not match: ${t}`);

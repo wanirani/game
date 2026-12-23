@@ -863,3 +863,5 @@ Of two generated squares (coursed rubble in pale lime mortar) the first was kept
 6. **집의 살림** (`houseLife`). 문고리, 닳은 디딤돌, 방문(榜文), 벽 쇠, 창가 꽃 상자가 벽의 문과 창에서 스스로 나옵니다. 꽃은 1697년에 피어 있고 오늘 밤에는 말랐거나 없습니다.
 7. **수**: `tools/v2/world_check.mjs` 의 정적 삼각형 한도는 43,000 에서 72,000 으로 올렸습니다. 드로우와 텍스처 메모리 한도는 그대로입니다.
 8. **보는 법**: `node tools/v2/ground_shot.mjs --area eshville_now --spots "inn:1800,170,n" [--smash 9]`.
+9. **불탄 지붕** `burntroof` (LOOK2, 12-23): `{ t: 'deco', mesh: 'burntroof', x, y, z, w, d, h, n, seed, hot }`. 벽 위에 남은 서까래와 부러진 마룻대입니다. 불(anchor `fire`)은 서까래의 앞면보다 뒤(`z + 40` 쯤)에 놓아야 들보가 불 앞에 서 보입니다. 충돌이 없습니다. 벽의 불은 반드시 이것이나 불 켜진 창 안에 놓습니다.
+10. **바람과 물빛** (LOOK2): 풀 · 갈대 · 담쟁이 · 꽃은 `glr.wind(초)` 가 켜진 동안 `255 - sway` 로 흔들립니다(지역의 정적 메시에만, 그 밖에는 0). 물웅덩이 스티커는 묽게 그리고, 그 위에 작은 빛 하나가 움직입니다.

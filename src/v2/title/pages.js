@@ -11,6 +11,7 @@ import { FONTS, COL, clamp, chamfer, glassPanel, sprite, bakeText, fitText, meas
 import { SAVE_KEYS, readSlot, slotState, writeSlot, clearSlot, setActiveSlot, activeSlot, emptySlot, lastSlot, encodeSave, decodeSave } from '../game/saveslots.js';
 import * as SET from './settings.js';
 import { CodeBox } from './codebox.js';
+import { DIFFICULTY, DIFFICULTY_IDS, difficulty, setDifficulty } from '../play/difficulty.js';   // BALANCE: the choice of difficulty (new game: one step; settings in the game: a row)
 
 export const NUM = ['첫째', '둘째', '셋째'];
 const NIGHT = { now: '오늘 밤 · 1797', past: '그 밤 · 1697' };
@@ -79,7 +80,7 @@ export class Pages {
     for (let i = 0; i < 3; i++) {
       const y = P.y + head + i * (ch + gap), st = slotState(i), s = st === 'save' ? readSlot(i) : null; P.cards.push({ i, x, y, w, h: ch, st, d: s ? describe(s) : null, used: s && lastSlot() === i });
       const B = st === 'save' ? [['play', '이어 하기', () => this.host.onPlay(i, false)], ['out', '코드 내보내기', () => this.codeOut(i)], ['in', '코드 가져오기', () => this.codeIn(i)], ['del', '지우기', () => this.erase(i)]]
-        : st === 'other' ? [['in', '코드 가져오기', () => this.codeIn(i)], ['del', '지우기', () => this.erase(i)]] : [['new', '새로 시작', () => this.host.onPlay(i, true)], ['in', '코드 가져오기', () => this.codeIn(i)]];
+        : st === 'other' ? [['in', '코드 가져오기', () => this.codeIn(i)], ['del', '지우기', () => this.erase(i)]] : [['new', '새로 시작', () => this.pickDiff(() => this.host.onPlay(i, true))], ['in', '코드 가져오기', () => this.codeIn(i)]];
       const bx = M.tall ? x + 14 : x + w * 0.36, bw = (x + w - 14 - bx - 8 * 3) / 4, by = M.tall ? y + ch - bh - 12 : y + (ch - Math.min(bh, ch - 12)) / 2, h = Math.min(bh, ch - 12);
       B.forEach(([id, label, on], k) => this.add({ id: id + i, x: bx + k * (bw + 8), y: by, w: bw, h, label, on, btn: true, first: id === 'play' }));
     }
@@ -101,6 +102,7 @@ export class Pages {
       { id: 'quality', label: '그림 품질', hint: inGame ? '게임을 다시 열 때 바뀝니다' : '', opts: [['auto', '자동'], ['high', '높게'], ['light', '가볍게']], cur: SET.quality(), set: (v) => SET.setQuality(v), own: true },
       { id: 'talk', label: '대사 글자', opts: [['normal', '보통'], ['large', '크게']], cur: SET.talkSize(), set: (v) => SET.setTalkSize(v), own: true },
     ];
+    if (inGame) rows.push({ id: 'diff', label: '난이도', hint: '다음 공격부터 바뀝니다', opts: DIFFICULTY_IDS.map((q) => [q, DIFFICULTY[q].name]), cur: difficulty().id, set: (v) => setDifficulty(v), own: true });
     if (!inGame) rows.push({ id: 'pad', label: '단추 모양', opts: [[true, '새 단추'], [false, '옛 단추']], cur: SET.newButtons(), set: (v) => SET.setNewButtons(v), own: true });
     const head = M.tall ? 74 : 48, foot = this._touch(44), p = M.tall ? 24 : 14, rh = clamp((M.H - M.t - M.b - 12 - head - foot - p * 1.6) / rows.length, 30, M.tall ? 66 : 58), P = this._panel(M, 780, head + foot + p * 1.6 + rh * rows.length, '설정');
     P.rows = [];
@@ -149,14 +151,22 @@ export class Pages {
   question(title, text, rows) { this.open('ask', { arg: { title, text, rows } }); }
   _what(i) { const s = readSlot(i); if (!s) return '읽을 수 없는 기록'; const d = describe(s); return `${d.place}, ${d.night}${d.time ? `, ${d.time} 동안 한 기록` : d.date ? `, ${d.date}의 기록` : ''}`; }
   /** 새로 시작: into an empty place; when there is none, which one to give up - and what would be lost with it */
-  newGame() { const e = emptySlot(); if (e >= 0) this.host.onPlay(e, true); else this.pickPlace('새로 시작', '빈자리가 없습니다. 어느 기록을 지우고 새로 시작할까요?', (i) => this.host.onPlay(i, true)); }
+  newGame() { this.pickDiff(() => this._newGame()); }
+  /** BALANCE: how hard - three rows with a sentence each, then on */
+  pickDiff(then) { this.open('diff', { arg: { then }, index: 1 }); }
+  _diff(M) {
+    const rh = M.tall ? 92 : 80, foot = this._touch(46), head = M.tall ? 80 : 56, p = M.tall ? 26 : 18, P = this._panel(M, 640, head + (rh + 10) * 3 + foot + p * 1.6, '난이도'); let y = P.y + head;
+    for (const id of DIFFICULTY_IDS) { const d = DIFFICULTY[id]; this.add({ id: 'diff_' + id, x: P.x + p, y, w: P.w - p * 2, h: rh, label: d.name, line: d.line, btn: true, first: true, on: () => { setDifficulty(id); this.arg.then(); } }); y += rh + 10; }
+    this._backRow(P, foot, p); this.items.cols = 1;
+  }
+  _newGame() { const e = emptySlot(); if (e >= 0) this.host.onPlay(e, true); else this.pickPlace('새로 시작', '빈자리가 없습니다. 어느 기록을 지우고 새로 시작할까요?', (i) => this.host.onPlay(i, true)); }
   pickPlace(title, text, fn) {
     this.question(title, [text], [['그만둔다', () => this.back()], ...SAVE_KEYS.map((k, i) => [`${NUM[i]} 자리 — ${this._short(i)}`, () => this.question('기록을 지웁니다', [`${NUM[i]} 자리의 기록이 사라집니다.`, this._what(i) + '.', '되돌릴 수 없습니다.'], [['그만둔다', () => this.back()], ['지우고 시작한다', () => fn(i), true]])])]);
   }
   _short(i) { const s = readSlot(i); if (!s) return '읽을 수 없는 기록'; const d = describe(s); return line(d.place, d.night, d.time || d.date); }
   erase(i) { this.question('지우기', [`${NUM[i]} 자리의 기록을 지울까요?`, this._what(i) + '.', '되돌릴 수 없습니다.'], [['그만둔다', () => this.back()], ['지운다', () => { clearSlot(i); this.back(); this.note(`${NUM[i]} 자리를 비웠습니다.`); }, true]]); }
   playScene(s) {
-    const go = (i) => { if (!s.save) { this.host.onPlay(i, true); return; } if (!writeSlot(i, { ...s.save, t: Date.now() })) { this.back(); this.note('기기의 저장 공간이 모자라 장면을 열지 못했습니다.', true); return; } this.host.onPlay(i, false); };
+    const go = (i) => { setDifficulty('normal'); if (!s.save) { this.host.onPlay(i, true); return; } if (!writeSlot(i, { ...s.save, t: Date.now() })) { this.back(); this.note('기기의 저장 공간이 모자라 장면을 열지 못했습니다.', true); return; } this.host.onPlay(i, false); };
     const e = emptySlot(); if (e >= 0) go(e); else this.pickPlace('장면 고르기', `「${s.name}」 장면을 넣을 빈자리가 없습니다. 어느 기록을 지울까요?`, go);
   }
   async codeOut(i) {
@@ -231,7 +241,8 @@ export class Pages {
     if (it.scene) { this._bakeScene(c, it, on, M); return; }
     if (it.btn) {
       glassPanel(c, x, y, w, h, { cut: 8, shadow: false, dense: on ? 0.42 : it.quiet ? 0.2 : 0.3, accent: on ? 'gold' : null }); chamfer(c, x, y, w, h, 8); c.lineWidth = on ? 1.8 : 1.1; c.strokeStyle = on ? COL.gold : it.danger ? 'rgba(226,54,78,0.85)' : 'rgba(191,214,255,0.42)'; c.stroke();
-      this._text(c, it.label, x + w / 2, y + h / 2 + 1, this._ts(17), { align: 'center', max: w - 14, color: on ? '#fff3d4' : it.danger ? '#ffc2c9' : it.first ? '#ffffff' : COL.silver }); return;
+      if (it.line) this._text(c, it.line, x + w / 2, y + h * 0.7, this._ts(16), { align: 'center', max: w - 24, weight: 600, color: COL.ice, lw: 2.6 });
+      this._text(c, it.label, x + w / 2, y + h * (it.line ? 0.34 : 0.5) + 1, this._ts(it.line ? 22 : 17), { align: 'center', max: w - 14, color: on ? '#fff3d4' : it.danger ? '#ffc2c9' : it.first ? '#ffffff' : COL.silver }); return;
     }
     // a row of the title: dark glass that thins out towards the picture, a hairline under it, a cut stone in front of the chosen one
     chamfer(c, x, y, w, h, 10); const g = c.createLinearGradient(x, 0, x + w, 0), d = on ? 0.86 : 0.66; g.addColorStop(0, `rgba(10,13,32,${d})`); g.addColorStop(0.62, `rgba(12,16,38,${d * 0.82})`); g.addColorStop(1, 'rgba(12,16,38,0.16)'); c.fillStyle = g; c.fill();

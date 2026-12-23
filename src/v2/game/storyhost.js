@@ -373,7 +373,8 @@ export class StoryHost {
         H.shot = shot && SHOTS[shot] ? SHOTS[shot] : null;
         if (was !== H.shot && ((was && was.cut) || (H.shot && H.shot.cut))) sc.cam.snap = true;   // STORY2: a shot marked `cut` is cut to and cut away from (no travel between two far places)
         if (shot === 'years') { try { sc.cx?.prebuild?.(); } catch { /* the crossing builds it when it begins */ } }   // STORY2: the hundred years are the breath before a crossing - the other night is built meanwhile, from the flags as they are now and from where he stands now (his mark)
-        if (!H.shot || !(seconds > 0)) { done?.(); return; }
+        if (!H.shot || !(seconds > 0)) { H.dir.shot(null, 0); done?.(); return; }
+        { const n = H.dir.shot(shot, seconds); if (n > 0) seconds = n; }   // STAGE: a great moment has its film (films.js), as long as it runs
         H.shotT = seconds; H.shotDone = done ?? null; H.shotLock = true;
         if (H.shot.shake) sc.fx?.feel.addTrauma(H.shot.shake); if (H.shot.flash) sc.fx?.feel.flash(1, 1, 1, 0.5);
       },

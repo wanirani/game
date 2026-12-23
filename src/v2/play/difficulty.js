@@ -4,11 +4,12 @@
 //   tell     length of the wind-up, times this      pause    pause of an enemy between two blows, times this
 //   draughts holy water he has at least, at the start of a new game and after every candle (0 = only what he buys)
 //   setDifficulty(id) -> the id in force (an unknown one = 'normal') · difficulty() -> the row in force · DIFFICULTY_IDS in the order of the choice
+// Kept in the save as ch.diff (chapter.js out / load; an old save has none = 'normal'). The title sets it before a new game begins; a new game keeps what is in force.
 // Words: `name` and `line` (one sentence) are what the player reads - title, new game, settings.
 export const DIFFICULTY = Object.freeze({
-  story: Object.freeze({ id: 'story', name: '이야기', line: '적이 약하게 때리고 천천히 덤빈다. 이야기를 따라가는 밤이다.', dmg: 0.5, more: -1, tell: 1.15, pause: 1.35, draughts: 2 }),
-  normal: Object.freeze({ id: 'normal', name: '보통', line: '예고를 보고 막고 구르면 이길 수 있다. 처음이라면 이것이 알맞다.', dmg: 1, more: 0, tell: 1, pause: 1, draughts: 0 }),
-  red: Object.freeze({ id: 'red', name: '붉은 달', line: '적이 아프게 때리고 한꺼번에 덤빈다. 예고도 짧다.', dmg: 1.4, more: 1, tell: 0.85, pause: 0.75, draughts: 0 }),
+  story: Object.freeze({ id: 'story', name: '이야기', line: '적이 약하고 천천히 덤벼, 이야기를 따라가기 좋습니다.', dmg: 0.5, more: -1, tell: 1.15, pause: 1.35, draughts: 2 }),
+  normal: Object.freeze({ id: 'normal', name: '보통', line: '예고를 보고 막거나 구르면 이길 수 있습니다.', dmg: 1, more: 0, tell: 1, pause: 1, draughts: 0 }),
+  red: Object.freeze({ id: 'red', name: '붉은 달', line: '적이 더 아프게, 더 빨리, 한꺼번에 덤빕니다.', dmg: 1.2, more: 1, tell: 0.88, pause: 0.85, draughts: 0 }),
 });
 export const DIFFICULTY_IDS = Object.freeze(['story', 'normal', 'red']);
 let cur = DIFFICULTY.normal;
