@@ -88,7 +88,7 @@ const S = {   // scene -> [the save, what is pressed]
 let page = null, errors = [], DEV = '';
 const P = (n, ...a) => page.evaluate(([n, a]) => window.__st[n](...a), [n, a]);
 const run = async (n) => { const r = await P('run', n); if (r.s === 'load') await page.waitForTimeout(200); return r.s; };
-const rows = [];
+const rows = [], cuts = [];
 for (DEV of DEVS) for (const id of Object.keys(S)) {
   if (ONLY && !ONLY.includes(id)) continue;
   const ctx = await browser.newContext({ ...contextOptions(DEV) }); page = await ctx.newPage(); page.on('pageerror', (e) => { errors.push(`${DEV}/${id}: ${String(e).slice(0, 200)}`); console.log('PAGE ERROR', String(e).slice(0, 300)); }); page.on('console', (m) => { if (m.type() === 'error' && /v2g|stage/.test(m.text())) { errors.push(`${DEV}/${id}: ${m.text().slice(0, 200)}`); console.log('ERR', m.text().slice(0, 400)); } });
@@ -109,12 +109,13 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
       if (r.s === 'tap') { const b = page.viewportSize(); taps++; await page.touchscreen.tap(b.width * 0.5, b.height * 0.35); continue; }   // (a real touch on the picture)
       if (r.s === 'idle' && ++idle > (n || auto ? 0 : 3)) break;
     }
+    for (const l of await page.evaluate(() => window.__v2.scene.host.dir.log).catch(() => [])) cuts.push([DEV, id, ...l]);
     if (FAST || SKIP) { for (let i = 0; i < 8; i++) await run(60); const e = await page.evaluate(() => { const sc = window.__v2.scene, H = sc.host; return { mode: H.dir.mode, busy: !!H.st.busy, locks: !!H.locks(), shot: H.shot, modal: sc.hud.modal ?? null }; }).catch((x) => ({ err: String(x).slice(0, 160) })); console.log(`end ${id}: taps ${taps} ${JSON.stringify(e)}`); if (e.err || ((e.locks || e.busy) && e.modal !== 'end') || e.mode === 'talk' || e.mode === 'film') errors.push(`${DEV}/${id}: left in ${JSON.stringify(e)}`); }
   } catch (e) { errors.push(`${DEV}/${id}: ${String(e.message ?? e).slice(0, 200)}`); console.log('STOP', id, String(e.message ?? e).slice(0, 300)); }
   await ctx.close();
 }
-const file = `${OUT}/stage.json`; let old = []; try { old = JSON.parse(fs.readFileSync(file, 'utf8')).rows.filter((r) => !rows.some((q) => q.scene === r.scene && q.dev === r.dev)); } catch { /* first */ }
-fs.writeFileSync(file, JSON.stringify({ rows: [...old, ...rows], errors }, null, 1));
+const file = `${OUT}/stage.json`; let old = [], oc = []; try { old = JSON.parse(fs.readFileSync(file, 'utf8')).rows.filter((r) => !rows.some((q) => q.scene === r.scene && q.dev === r.dev)); oc = (JSON.parse(fs.readFileSync(file, 'utf8')).cuts ?? []).filter((r) => !cuts.some((q) => q[0] === r[0] && q[1] === r[1])); } catch { /* first */ }
+fs.writeFileSync(file, JSON.stringify({ rows: [...old, ...rows], cuts: [...oc, ...cuts], errors }, null, 1));
 const sp = rows.filter((r) => r.tall !== undefined), cl = sp.filter((r) => ['over', 'close', 'near', 'side'].includes(r.kind));
 console.log(`${rows.length} pages, ${sp.length} with a body: ${sp.filter((r) => r.pct >= 0.333).length} a third of the picture or taller, ${sp.filter((r) => !r.inside).length} heads outside, ${sp.filter((r) => r.under).length} under the box, ${sp.filter((r) => (r.seen ?? 1) < 0.75).length} covered, ${cl.length} near pictures, ${rows.filter((r) => r.kind === 'play').length} the play picture; page errors ${errors.length}`);
 await browser.close(); srv.close?.(); process.exit(errors.length ? 1 : 0);

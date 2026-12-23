@@ -18,7 +18,7 @@ export const MAP = {
     // spot = the interact id of the bell in its area · spawn = the spawn a journey ends at · awake = conditions, both nights
     { id: 'big_bell', name: '성당의 큰 종', place: 'eshville', spot: 'big_bell', spawn: 'bell', awake: ['crossed'] },
     // post: until then nobody knows of it; from then on an empty post, until he hangs his bell there
-    { id: 'road_bell', name: '납골당 앞 길종', place: 'graveyard', spot: 'road_bell', spawn: 'from_ossuary', awake: ['bell_hung'], post: ['gate_open'], mine: true, reach: { now: ['gate_open'], past: ['past_gate_open'] } },
+    { id: 'road_bell', name: '납골당 앞 길종', place: 'graveyard', spot: 'road_bell', spawn: 'road_bell', awake: ['bell_hung'], post: ['gate_open'], mine: true, reach: { now: ['gate_open'], past: ['past_gate_open'] } },
   ],
   // where the story wants him: objective -> the place, the night it is in (and the bell when it is one)
   goals: {

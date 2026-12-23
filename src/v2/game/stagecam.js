@@ -277,7 +277,7 @@ export class StageCam {
     const B = W.boxes, R = 20; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R && gy + 60 > b.y0 && gy + 12 < b.y1) return false; }
     const n = Math.max(6, Math.ceil(Math.hypot(x - h.x, z - h.z) / 14)); let gp = h.y; for (let k = 1; k < n; k++) { const qx = h.x + (x - h.x) * k / n, qz = h.z + (z - h.z) * k / n, g = groundAt(W, qx, qz, gp + 24); if (!Number.isFinite(g) || Math.abs(g - gp) > 24) return false; gp = g; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && !b.actor && qx > b.x0 - 4 && qx < b.x1 + 4 && qz > b.z0 - 4 && qz < b.z1 + 4 && g + 60 > b.y0 && g + 12 < b.y1) return false; } }
     for (const q of sc.people.list) if (q.on && q !== P.p && (q.x - x) ** 2 + (q.z - z) ** 2 < 3600) return false;
-    for (const q of sc.area.exits ?? []) if (x > q.x0 - 40 && x < q.x1 + 40 && z > q.z0 - 40 && z < q.z1 + 40) return false;
+    for (const q of sc.area.exits ?? []) if (x > q.x0 - 58 && x < q.x1 + 58 && z > q.z0 - 58 && z < q.z1 + 58) return false;
     for (const t of sc.area.triggers ?? []) { if (sc.fired?.has(t.id)) continue; const a = x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1, b = h.x >= t.x0 && h.x < t.x1 && h.z >= t.z0 && h.z < t.z1; if (a !== b) return false; }
     return true;
   }
