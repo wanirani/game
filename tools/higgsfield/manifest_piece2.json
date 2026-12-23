@@ -3,7 +3,7 @@
  "server": "059c3459-8a16-4f9a-84d0-008cf204d39d (Higgsfield MCP)",
  "cap_credits": 360,
  "balance_before": 4882.83,
- "credits": 193.5,
+ "credits": 202.0,
  "uploads": {
   "KAEL_APOSE": "4d830e27-c0e1-45ca-8d48-02a32f411e30",
   "nun_or.glb": "5f67c5e3-e740-4544-86c5-0a0ab208c4c7",
@@ -135,7 +135,8 @@
    },
    "ref": "design 702ae024",
    "job_id": "cd9ade34-43d3-4713-9882-7bfabf0fdf93",
-   "credits": 9
+   "credits": 9,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_040833_cd9ade34-43d3-4713-9882-7bfabf0fdf93.glb"
   },
   {
    "char": "mirror_maid",
@@ -151,7 +152,8 @@
    },
    "ref": "design c0c5a34a",
    "job_id": "3eac3f18-d11c-4ba6-b20f-89a8ea5583f2",
-   "credits": 9
+   "credits": 9,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_040835_3eac3f18-d11c-4ba6-b20f-89a8ea5583f2.glb"
   },
   {
    "char": "elsebeth",
@@ -167,7 +169,8 @@
    },
    "ref": "design 59418dce",
    "job_id": "f76c2082-dc95-45f8-b50c-7799614fd96e",
-   "credits": 18
+   "credits": 18,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_040837_f76c2082-dc95-45f8-b50c-7799614fd96e.glb"
   },
   {
    "char": "agnes",
@@ -183,7 +186,8 @@
    },
    "ref": "design c3f702db",
    "job_id": "bc19dc6e-5dab-44cf-bc59-44eec3b5cc8c",
-   "credits": 18
+   "credits": 18,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_040840_bc19dc6e-5dab-44cf-bc59-44eec3b5cc8c.glb"
   },
   {
    "char": "nun_young",
@@ -199,7 +203,8 @@
    },
    "ref": "design eef665f5",
    "job_id": "b8350991-27c4-4549-8468-b40d22b8eb96",
-   "credits": 9
+   "credits": 9,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041251_b8350991-27c4-4549-8468-b40d22b8eb96.glb"
   },
   {
    "char": "elsebeth_old",
@@ -215,7 +220,8 @@
    },
    "ref": "design a1faa6d2",
    "job_id": "83f62d95-7530-4529-a0b6-b5777c1ec055",
-   "credits": 18
+   "credits": 18,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041254_83f62d95-7530-4529-a0b6-b5777c1ec055.glb"
   },
   {
    "char": "camilla",
@@ -231,7 +237,8 @@
    },
    "ref": "design v2 c17418d8",
    "job_id": "415e3d88-5292-4837-9533-fe8fae27af36",
-   "credits": 9
+   "credits": 9,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041256_415e3d88-5292-4837-9533-fe8fae27af36.glb"
   },
   {
    "char": "nun",
@@ -245,7 +252,9 @@
    },
    "ref": "nun_or.glb",
    "job_id": "3c005d96-0a64-4c85-9c75-62a064b37c29",
-   "credits": 8
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041340_3c005d96-0a64-4c85-9c75-62a064b37c29.glb",
+   "packed": "/tmp/claude-0/v3d/p2/gen/raw/nun.glb"
   },
   {
    "char": "mirror_maid",
@@ -259,7 +268,9 @@
    },
    "ref": "mirror_maid_or.glb",
    "job_id": "105d3a1e-d2e4-4f91-9487-49361e47dbd1",
-   "credits": 8
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041341_105d3a1e-d2e4-4f91-9487-49361e47dbd1.glb",
+   "packed": "/tmp/claude-0/v3d/p2/gen/raw/mirror_maid.glb"
   },
   {
    "char": "elsebeth",
@@ -273,7 +284,8 @@
    },
    "ref": "elsebeth_or.glb",
    "job_id": "737dd75f-ac3a-4238-9d1d-b958af133e5b",
-   "credits": 8
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041343_737dd75f-ac3a-4238-9d1d-b958af133e5b.glb"
   },
   {
    "char": "agnes",
@@ -287,7 +299,9 @@
    },
    "ref": "agnes_or.glb",
    "job_id": "6348724d-149e-4f71-891a-a0530c5179c9",
-   "credits": 8
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041345_6348724d-149e-4f71-891a-a0530c5179c9.glb",
+   "packed": "/tmp/claude-0/v3d/p2/gen/raw/agnes.glb"
   },
   {
    "char": "w_thorn_whip",
@@ -300,7 +314,8 @@
    },
    "ref": null,
    "job_id": "bf65db22-3d55-482e-a3d9-0137b460bd2e",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041457_bf65db22-3d55-482e-a3d9-0137b460bd2e.png"
   },
   {
    "char": "w_gold_cup",
@@ -313,7 +328,8 @@
    },
    "ref": null,
    "job_id": "5c591b72-0fdd-43d0-9592-d36b6f4fb06d",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041500_5c591b72-0fdd-43d0-9592-d36b6f4fb06d.png"
   },
   {
    "char": "w_lantern_staff",
@@ -326,7 +342,8 @@
    },
    "ref": null,
    "job_id": "77e75f27-4611-4c17-afb3-a85ab9faaf51",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041502_77e75f27-4611-4c17-afb3-a85ab9faaf51.png"
   },
   {
    "char": "agnes",
@@ -339,7 +356,8 @@
    },
    "ref": "design + KAEL_BUST",
    "job_id": "1f57a231-0dfb-4c39-9c0d-f1b1dd28bfbe",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041502_1f57a231-0dfb-4c39-9c0d-f1b1dd28bfbe.png"
   },
   {
    "char": "elsebeth",
@@ -352,7 +370,8 @@
    },
    "ref": "design + KAEL_BUST",
    "job_id": "7605d475-463c-46e3-8a09-c61a9581ee6b",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041501_7605d475-463c-46e3-8a09-c61a9581ee6b.png"
   },
   {
    "char": "elsebeth_old",
@@ -365,7 +384,8 @@
    },
    "ref": "design + KAEL_BUST",
    "job_id": "bf974f43-a0af-4794-bbda-66ecffdee3dc",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041504_bf974f43-a0af-4794-bbda-66ecffdee3dc.png"
   },
   {
    "char": "camilla",
@@ -378,7 +398,8 @@
    },
    "ref": "design v2 + KAEL_BUST",
    "job_id": "20e294a1-af00-4de6-8a57-c2bbcf98f39f",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041458_20e294a1-af00-4de6-8a57-c2bbcf98f39f.png"
   },
   {
    "char": "elsebeth",
@@ -392,7 +413,8 @@
    },
    "ref": "elsebeth_or.glb",
    "job_id": "5a7cb973-a185-494f-86e8-ffb702aa7744",
-   "credits": 8
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041551_5a7cb973-a185-494f-86e8-ffb702aa7744.glb"
   },
   {
    "char": "elsebeth",
@@ -406,7 +428,8 @@
    },
    "ref": "elsebeth_or.glb",
    "job_id": "285b6ac8-427f-4600-b0ef-e335972c432b",
-   "credits": 8
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041552_285b6ac8-427f-4600-b0ef-e335972c432b.glb"
   },
   {
    "char": "w_thorn_whip",
@@ -422,7 +445,9 @@
    },
    "ref": "design bf65db22",
    "job_id": "d83769bf-b8a2-4ae4-ba6f-01a21a5a86ea",
-   "credits": 9
+   "credits": 0,
+   "status": "failed",
+   "note": "ended with an error; not charged as far as the balance shows, see the last balance"
   },
   {
    "char": "w_gold_cup",
@@ -467,7 +492,8 @@
    },
    "ref": "edit of 1f57a231",
    "job_id": "0ca332f2-2c73-4ae1-8baf-959bb35fcc0b",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041653_0ca332f2-2c73-4ae1-8baf-959bb35fcc0b.png"
   },
   {
    "char": "sera",
@@ -480,7 +506,8 @@
    },
    "ref": "edit of 8da981d5",
    "job_id": "2f3b38c5-dd09-4a5a-b930-c93c85254828",
-   "credits": 0.5
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041654_2f3b38c5-dd09-4a5a-b930-c93c85254828.png"
   },
   {
    "char": "nun_young",
@@ -494,7 +521,9 @@
    },
    "ref": "nun_young_or.glb",
    "job_id": "b5b22af7-9970-4441-a48f-36106a616555",
-   "credits": 8
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041856_b5b22af7-9970-4441-a48f-36106a616555.glb",
+   "packed": "/tmp/claude-0/v3d/p2/gen/raw/nun_young.glb"
   },
   {
    "char": "camilla",
@@ -508,7 +537,56 @@
    },
    "ref": "camilla_or.glb",
    "job_id": "8fb3540b-cccc-4040-b4a7-252091612d91",
-   "credits": 8
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041857_8fb3540b-cccc-4040-b4a7-252091612d91.glb",
+   "packed": "/tmp/claude-0/v3d/p2/gen/raw/camilla.glb"
+  },
+  {
+   "char": "elsebeth_old",
+   "step": "rig+clip",
+   "model": "meshy_rigging",
+   "params": {
+    "height_meters": 1.7,
+    "enable_animation": true,
+    "animation_action_id": 131,
+    "animation": "mage_soell_cast_2"
+   },
+   "ref": "elsebeth_old_or.glb",
+   "job_id": "6d7c7fb5-00d8-4f6c-8697-0fbece8d80be",
+   "credits": 8,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041916_6d7c7fb5-00d8-4f6c-8697-0fbece8d80be.glb",
+   "packed": "/tmp/claude-0/v3d/p2/gen/raw/elsebeth_old.glb"
+  },
+  {
+   "char": "kael",
+   "step": "bust_left",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "edit of KAEL_BUST c4db5e8f",
+   "job_id": "fad5d04c-38ec-4481-8ce1-b28eab7c159f",
+   "credits": 0.5,
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_041918_fad5d04c-38ec-4481-8ce1-b28eab7c159f.png"
+  },
+  {
+   "char": "w_thorn_whip",
+   "step": "model_std_retry",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 3500,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design bf65db22",
+   "job_id": "f10a740a-2b4d-4380-8c1d-c61fed75dbc4",
+   "credits": 9
   }
- ]
+ ],
+ "note_for_cast": "All seven bodies are rigged (24 bones, one motion each) and were looked at standing, in their motion and from close by on 2026-12-23: good. If /tmp is gone, download result_url and pack again: node tools/v2/char3d_pack.mjs <rigged.glb> assets/v2/char3d/<id>.glb --tex=1024. elsebeth has three rigs with one motion each (133 waltz, 136 lash, 135 cup): one body, take the clips of the other two. Gowns of elsebeth and elsebeth_old are bell-shaped and weighted to the leg bones: hold the legs as chapter 1's queen does. camilla: one glove on her left hand only, her hair's back is painted light."
 }

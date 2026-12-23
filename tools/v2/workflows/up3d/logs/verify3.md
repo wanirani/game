@@ -15,3 +15,4 @@
 - 04:09 lessons by real touch 7/7 after fix 6; checks running (chain.txt); making the owner's pictures
 - 04:15 owner_final.png and owner_dialogue.png made and looked at; replay of the 1697 street and the tower door with the fixes running
 - 04:17 fix 11 (rel2 + game): the table stood where the tavern door's own line is offered (found by the bot: HELP tavern_door): table 1886 -> 1908, jar 1946 -> 2018, film moved with it; replay running
+- 04:20 fix 12 (rel2 + game): table at 1932, pot 2014, jar 2052: replay st_p, tavern_door, edmund, hadwin1 with helps 0; world_validate ALL OK
