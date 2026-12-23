@@ -100,7 +100,7 @@ export class StageCam {
       const dx = e.x - c.px, dy = e.y + 60 - c.py, dz = e.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (w < 200) continue; const sx = (dx * c.fz - dz * c.fx) / l * F / w; if (Math.abs(sx) > g.viewW * 0.4) continue;
       best = e; bd = d;
     }
-    if (!best) return; M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5);
+    if (!best) return; M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5, true);
     if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', 'sight', 0, best.kind, best.def.name, Math.round(bd) + ' px']);
   }
   _leanTick(dt, talk) {
@@ -123,6 +123,7 @@ export class StageCam {
   // ───────── films (films.js) ─────────
   /** a `camera` step of the story begins (storyhost.js api.camera) -> how long its film runs, 0 = it has none (the old rig has the picture) */
   shot(name, sec) {
+    if (this.sc.W && this.W !== this.sc.W) { this.drop2(); this._world(this.sc.W); }   // (a film that begins with the area: before the first tick in it)
     const F = this.off || !name ? null : FILMS[name + ':' + sec] ?? FILMS[name]; if (F) { const n = this.play(name, F); if (n > 0) return n; }
     if (this.film !== null || (name && this.mode !== '')) this._release(!!name && sec > 0);
     return 0;
@@ -150,7 +151,7 @@ export class StageCam {
   /** the queen, whatever state she is in */
   boss() { const E = this.sc.sim?.enemies ?? []; for (let i = 0; i < E.length; i++) if (E[i].def?.boss) return E[i]; return null; }
   /** a name on the picture */
-  name(t, sub, sec) { const n = this.N1; n.t = String(t ?? ''); n.s = String(sub ?? ''); n.k = 0; n.len = sec; }
+  name(t, sub, sec, mid = false) { const n = this.N1; n.mid = mid; n.t = String(t ?? ''); n.s = String(sub ?? ''); n.k = 0; n.len = sec; }
   drop2() { this.N.on = false; this._filmEnd(); this._letGo(); this.mode = ''; this.pend = false; this.d = null; this.LN.on = false; this.LN.e = null; this.tore = null; }
   _fail(e) { if (!this._err) { this._err = true; console.error('[v2g] stage camera failed (the play camera goes on):', e); } this.off = true; this.drop(); }
   /** the story lets the picture go: half a second back (hard = a cut, a shot of the story follows) */
@@ -458,11 +459,11 @@ export class StageCam {
     if (own && bh > 0) { c.globalCompositeOperation = 'destination-over'; bars(); c.globalCompositeOperation = 'source-over'; }
   }
   _name(c, s, n) {   // the name of the queen, of a kind of enemy he sees for the first time: low on the left, a thin line under it
-    const Vw = s.viewW, Vh = s.viewH, a = Math.min(1, n.k / 0.28, (n.len - n.k) / 0.3), z = Math.round(Vh * (n.s ? 0.058 : 0.043)), x = Math.round(Vw * 0.075 + (s.safe?.l ?? 0)), y = Math.round(Vh * 0.8); if (a <= 0) return;
-    c.save(); c.globalAlpha = a; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 10;
+    const Vw = s.viewW, Vh = s.viewH, a = Math.min(1, n.k / 0.28, (n.len - n.k) / 0.3), z = Math.round(Vh * (n.s ? 0.058 : 0.043)), x = Math.round(n.mid ? Vw * 0.5 : Vw * 0.075 + (s.safe?.l ?? 0)), y = Math.round(Vh * (n.mid ? 0.74 : 0.8)); if (a <= 0) return;
+    c.save(); c.globalAlpha = a; c.textAlign = n.mid ? 'center' : 'left'; c.textBaseline = 'alphabetic'; c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 10;
     c.font = `800 ${z}px ${FONTS.title}`; c.fillStyle = '#f3e9d2'; c.fillText(n.t, x, y); const w = c.measureText(n.t).width;
-    c.shadowBlur = 0; const g = c.createLinearGradient(x, 0, x + w + z * 2, 0); g.addColorStop(0, 'rgba(214,184,120,0.95)'); g.addColorStop(1, 'rgba(214,184,120,0)'); c.fillStyle = g; c.fillRect(x, y + z * 0.28, (w + z * 2) * ease(n.k / 0.5), 1.6);
-    if (n.s) { c.shadowBlur = 8; c.font = `600 ${Math.round(z * 0.48)}px ${FONTS.title}`; c.fillStyle = '#cdbf9f'; c.fillText(n.s, x + 2, y + z * 1.02); }
+    const x0 = n.mid ? x - w / 2 - z : x; c.shadowBlur = 0; const g = c.createLinearGradient(x0, 0, x0 + w + z * 2, 0); g.addColorStop(0, n.mid ? 'rgba(214,184,120,0)' : 'rgba(214,184,120,0.95)'); g.addColorStop(0.5, 'rgba(214,184,120,0.9)'); g.addColorStop(1, 'rgba(214,184,120,0)'); c.fillStyle = g; c.fillRect(x0, y + z * 0.28, (w + z * 2) * ease(n.k / 0.5), 1.6);
+    if (n.s) { c.shadowBlur = 8; c.font = `600 ${Math.round(z * 0.48)}px ${FONTS.title}`; c.fillStyle = '#cdbf9f'; c.fillText(n.s, n.mid ? x : x + 2, y + z * 1.02); }
     c.restore();
   }
   _mist(on) {   // the ground behind a face lies a little further back in the area's own mist

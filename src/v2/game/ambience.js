@@ -47,7 +47,7 @@ export function sealLoop(d, rate, from, len) { const a = Math.round(from * rate)
 
 export class Ambience {
   constructor(sc) {
-    this.sc = sc; this.bank = null; this.out = null; this.eng = null; this.area = null; this.def = null; this.t = 0; this.next = 4; this.want = [];
+    this.sc = sc; this.bank = null; this.out = null; this.eng = null; this.area = null; this.def = null; this.t = 0; this.next = 4; this.q = [];
     this.bed = []; this.old = []; this.places = []; this.near = []; this.once = []; this.hist = ''; this.ground = new Ground(); this.gW = null;
     this.mode = ''; this.modeT = 0; this.bellT = 0; this.bossT = 0; this.idleT = 0; this.lastMusic = ''; this.gait = new Float32Array(96); this.gaitE = new Array(96).fill(null); this.walkers = new Map(); this.bad = 0;
     this.did = ''; this.stat = { ms: 0, max: 0, n: 0, voices: 0, peak: 0, once: 0 }; this.told = new WeakSet(); this.annT = 0;
@@ -63,14 +63,15 @@ export class Ambience {
     return !!this.bank.ix;
   }
   /** the names an area needs from the bed files */
-  _names(id, set) { const D = BEDS[id]; if (!D) return; for (const l of D.loops) set.add(l[0]); for (const o of D.once) if (o[1] === 'b') set.add(o[0]); }
+  _names(id, set) { const D = BEDS[id]; if (!D) return; for (const l of D.loops) set.add(l[0]); if (id === this.area?.id) for (const p of this.places) set.add(p.name); for (const o of D.once) if (o[1] === 'b') set.add(o[0]); }
   _keep(area) {
-    const set = new Set(['sob']), B = this.bank; this._names(area.id, set); if (area.twin) this._names(area.twin, set);
-    for (const n of ['fire', 'blaze', 'candles']) if (this.places.some((p) => p.name === n)) set.add(n);
-    if (area.id === 'eshville_past') set.add('blaze');
+    const set = new Set(), B = this.bank; this._names(area.id, set); if (area.spawns && !area.id.endsWith('_past')) set.add('sob'); if (area.twin) this._names(area.twin, set);
+    if (area.id === 'ossuary_now') set.add('candles');
+    if (area.id === 'eshville_past') set.add('blaze');   // (what the places of the other night need)
     for (const n of [...B.smp.keys()]) if (!set.has(n) && B.smp.get(n) !== undefined) { for (const f of B.ix.sfx[n].f) B.files.delete(f); B.smp.delete(n); }
-    B.load([...set]).catch(() => {}); const old = this.eng.v2, D = BEDS[area.id]; if (old && old.ix && D) old.load(D.once.filter((o) => o[1] === 'o').map((o) => o[0])).catch(() => {});
+    this.q = [...set].filter((n) => !B.smp.has(n)); const D = BEDS[area.id]; if (D) for (const o of D.once) if (o[1] === 'o') this.q.push('*' + o[0]);   // fetched one a pass (_fetch): twenty at once held a frame for tens of ms
   }
+  _fetch() { const n = this.q.shift(), o = this.eng.v2; if (n[0] !== '*') this.bank.load([n]).catch(() => {}); else if (o && o.ix) o.load([n.slice(1)]).catch(() => {}); }
   /** decoded bytes held now */
   bytes() { let n = 0; if (this.bank) for (const m of this.bank.smp.values()) if (m) for (const b of m.bufs) n += b.buf.length * 4; return n; }
   /** side (-1 .. 1) of a point on the screen */
@@ -110,9 +111,9 @@ export class Ambience {
   }
   /** start the bed's loops once their files are here */
   _beds() {
-    const D = this.def; if (!D || this.ready) return; for (const l of D.loops) if (!this.bank.smp.get(l[0])) return;
-    this.ready = true; this.did += 'beds'; const t = this.eng.ctx.currentTime;
-    for (const l of D.loops) { const v = this._voice(l[0], true, this.from !== null ? this.from : l[2], 0, 1); if (!v) continue; v.l = l; if (this.from !== null && v.p) v.p.pan.setTargetAtTime(l[2], t + 0.5, 0.9); this.bed.push(v); }   // a night that comes over a crossing enters from the side of the bell its wave spreads from, then stands around him
+    const D = this.def; if (!D || this.ready) return; const l = D.loops[this.bed.length], t = this.eng.ctx.currentTime;   // one a pass
+    if (!l) { this.ready = true; return; } if (!this.bank.smp.get(l[0])) { if (this.bank.smp.has(l[0]) && this.bank.smp.get(l[0]) === null) this.ready = true; return; }
+    this.did += 'beds'; { const v = this._voice(l[0], true, this.from !== null ? this.from : l[2], 0, 1); if (!v) return; v.l = l; if (this.from !== null && v.p) v.p.pan.setTargetAtTime(l[2], t + 0.5, 0.9); this.bed.push(v); }   // a night that comes over a crossing enters from the side of the bell its wave spreads from, then stands around him
   }
   _level(v, h) {
     const l = v.l, m = l[3]; let k = l[1];
@@ -150,7 +151,7 @@ export class Ambience {
     this.sung = !!sc._flagFn?.('queen_sent');
     this._music(sc, d, mode, queen, ph);
     if (!this.area || !this.def || !h || !sc.ready) { this._sweep(t); return; }
-    this._beds();
+    if (this.q.length) this._fetch(); this._beds();
     const waits = this.def.hall !== undefined && h.z > this.def.hall && !this.sung && !(queen && queen.active) ? 0.3 : 1;   // her hall holds its breath before she comes
     this.hall += (waits - this.hall) * Math.min(1, d * 1.5);
     for (let i = 0; i < this.bed.length; i++) { const v = this.bed[i], k = this._level(v, h); if (Math.abs(k - v.lvl) > 0.004 || (k === 0 && v.lvl !== 0)) { v.g.gain.setTargetAtTime(k, t, v.lvl === 0 ? 0.5 : 0.4); v.lvl = k; } }
@@ -169,9 +170,9 @@ export class Ambience {
     for (let i = 0; i < P.length; i++) { const p = P[i], dx = p.x - h.x, dy = p.y - h.y, dz = p.z - h.z; p.d = Math.sqrt(dx * dx + dy * dy * 0.5 + dz * dz) / p.reach; }
     for (let i = N.length - 1; i >= 0; i--) { const p = N[i]; if (p.d > 1.12) { this._end(p.v, 0.2); p.v = null; N.splice(i, 1); } }
     for (let i = 0; i < P.length; i++) {
-      const p = P[i]; if (p.v || p.d > 1) continue;
+      const p = P[i]; if (p.v || p.d > 1 || !this.bank.smp.get(p.name)) continue;
       if (N.length + this.old.length >= MAX_PLACED) { far = 0; for (let j = 1; j < N.length; j++) if (N[j].d > N[far].d) far = j; if (!N.length || N[far].d < p.d + 0.12) continue; this._end(N[far].v, 0.06); this.old.push(N[far].v); N[far].v = null; N.splice(far, 1); }
-      const v = this._voice(p.name, true, this._side(p.x, p.y, p.z), 9000, p.rate); if (!v) continue; this.did = 'place'; p.v = v; N.push(p);
+      const v = this._voice(p.name, true, this._side(p.x, p.y, p.z), 9000, p.rate); if (!v) continue; this.did = 'place'; p.v = v; N.push(p); break;
     }
     for (let i = 0; i < N.length; i++) {
       const p = N[i], v = p.v, u = clamp(1 - p.d, 0, 1), k = p.g * u * u * (0.35 + 0.65 * u);

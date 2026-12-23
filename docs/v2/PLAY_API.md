@@ -474,3 +474,38 @@ Pool object: `{ on, what (0 coin｜1 heal｜2 resonance), x, y, z, vx, vy, vz, g
 **Checks.** `node tools/v2/play_rules_test.mjs` (19 new expectations: a hop at a low thing with a wall behind it - out 7 ticks after landing with the stick still on it; a jump over a gravestone still clears it and nothing is carried; a drop from above; a 20 px slot and a shut nook are never the place; an enemy knocked off a step into a thing; a bat, the hook's ride and a body the story holds are not carried; 6 px a tick at 60 Hz, 8 at 30 Hz; the fallback; the old `moveXZ`; the wall-and-corner walk; 24 presses made during a carry all fire). `node tools/v2/hop_check.mjs` (every low solid of every area and state, hops from each free side and every way off the edges near it; exit 1 unless "at rest inside" and "wedged" are 0; `--quick` is check 6 of `world_verify_node.mjs`). `node tools/v2/world_dropin.mjs` flies the rule and counts jumps now.
 
 **What it does not do.** It does not keep a jump from landing BEHIND a thing: a nook between a jar and the wall that he can jump into he can jump out of, and the reach grid still does not know it (`hop_check` prints these as "in a nook he hops out of": 32 / 56 hops in the two Eshvilles, 20 in tonight's ossuary, 0 elsewhere - the old rules: 74 / 230 / 184 / 92 / 56). Cure: the gap rule of `ENV_KIT.md` §25 for those five clusters of breakables (the story's; not moved here).
+
+## 15. How hard it is (BALANCE, 2026-12-23) — `src/v2/play/difficulty.js`, `enemies.js`, `sim.js`, `game/chapter.js`, `tools/v2/balance3d.mjs`
+
+(English.) The numbers of §3 and §7 are the ones of APK 15; where this section names a number, this section is right.
+
+**The meter.** `node tools/v2/balance3d.mjs [--seeds 200] [--diff story|normal|red] [--fights keeper,queen1] [--mode fights|chapter|both] [--json f]` plays the 18 fights of chapter 1 in their real places against the real rules with three model players (`balance3d_players.mjs`), then the chapter in order with carried health, candles, jars, silver, Rook and draughts. `balance3d_page.mjs --fight sq` plays one fight with the same players in the real page through the pad's own handlers. `BN_SRC=<tree>/src/v2` measures another tree. It leaves out: the charged lash and the hook, hiding behind walls, story pauses, and how a person learns from one try to the next.
+
+**What was wrong** (200 seeds): common groups lay dead after 1–5 s because one held button kept every soldier in his hurt pose; the grave-keeper took 111 % of a beginner's health (11 % won) and had no way in from the front but the parry; the queen lasted about 40 s; before the first candle a fall raised all sixteen dead of the village again.
+
+| change | from → to | reason |
+|---|---|---|
+| soldier `hp`, `slash`, `stab` | 34 → 110, dmg 10 → 12 and 11 → 13, `cd` 0.8–1.4 → 0.6–1.1 | he lives long enough to strike back |
+| `grit 2`, `gritT 2` (soldier) | new | struck twice in a row he sets his teeth: until he has answered once (2 s at most) only the third hit, the lash or a parry shakes him. `e.heat`, `e.gritT` |
+| mage `hp`, `bolt` | 26 → 42, 9 → 11 | |
+| corpse `hp`, `grab` | 82 → 112, dmg 16 → 14, `cd` 1.2–2 → 0.8–1.4 | the grab cannot be guarded: 14 % is the top of an ordinary blow |
+| ghost `hp`, `swoop` | 30 → 46, 10 → 12 | |
+| bat `hp`, `dive`, `cd`, at once | 8 → 20, 5 → 8, 2–3.6 → 1.5–2.8, one → two | |
+| grave-keeper `hp`, `slam`, `thrust`, `slam.cd` | 170 → 520, 24 → 27, 16 → 18, slam pause 1.1–1.8 → 1.2–2 | the elite is a real fight of half a minute |
+| grave-keeper `poiseMax 100`, `poiseBlock 7`, `poiseHit 0.3`, `poiseParry 100` | new | blows on the armour are not for nothing: about a dozen open him (1.9 s, 1.3×), a parry at once |
+| queen `hp`, `wail`, `sweep`, `scream` | 900 → 4500, 10 → 12, 16 → 19, 14 → 17 | about two and a half minutes of fighting |
+| queen `slip 90`, `cool 12`, `slipT 0.6`, `slipV 5` | new | she took 90 in a row: she tears herself out of reach and answers from there, instead of standing in the combo |
+| `TEAR_HEAL 0.34` (chapter.js) | 0 → a third | each time she has fled the hero gets one candle of three back |
+| the fall before the first candle (chapter.js `_rest`, sim.js `_checkpoint`) | whole area again → he stands up where his last fight ended, the dead stay dead | `sim.rest.auto = true` marks such a place; a candle's place never moves. Without a rest the rules still do `sim.reset()` |
+
+**The choice.** `setDifficulty('story' | 'normal' | 'red')`, `difficulty()`, `DIFFICULTY`, `DIFFICULTY_IDS`. `sim.startAttack` takes every blow through `atkOf(a)`, so a change counts from the next blow, also in the middle of a fight; `sim.mayAttack` adds `more`. Enemy health is the same in all three.
+
+| | damage | at once | wind-up | pause | holy water |
+|---|---|---|---|---|---|
+| 이야기 `story` | × 0.5 | one | × 1.15 | × 1.35 | two bottles at the start and at every candle |
+| 보통 `normal` | × 1 | two | × 1 | × 1 | what he buys |
+| 붉은 달 `red` | × 1.2 | three | × 0.88 | × 0.85 | what he buys |
+
+- Save: `ch.diff` (absent = normal) and `ch.queen.of`, her full health when the save was written (absent = 900): her health is read as a share, so an old save in the middle of her fight stays where it was.
+- Rows: title, 새로 시작 → one page with three rows (`title/pages.js` `_diff`); settings inside the game, 난이도. A scene from 장면 고르기 is always normal.
+- A new number in `enemies.js` is measured before and after with the meter; the aims for normal: beginner 3–8 falls over the chapter, usual 0–3, good 0–1.
