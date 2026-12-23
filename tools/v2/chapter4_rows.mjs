@@ -14,12 +14,12 @@ const SERA = ['ev4_chapel_door_clear'], BIND = ['ev4_bride_bind', 'ev4_bride_unb
 if (A.write) { fs.writeFileSync(LIST, JSON.stringify({ what: 'every row of chapter 2, in the order of the data; sera, bind = only while she is played in the chapel, in the bind', sera: SERA, bind: BIND, rows: DATA }, null, 1) + '\n'); console.log(`wrote ${DATA.length} rows`); process.exit(0); }
 if (A.loose) {
   const dir = String(A.loose), got = new Set(), fails = []; fs.mkdirSync(dir, { recursive: true });
-  const G = await openGame({ res: A.res, device: A.device }), sv = (n) => JSON.stringify(JSON.parse(fs.readFileSync(`${FIX}${n}.json`, 'utf8')).save), take = async () => { for (const r of await G.ev(() => window.__c4.rows.filter((x) => x.t1 !== null).map((x) => x.id))) if (r.startsWith('ev4_')) got.add(r); };
+  const G = await openGame({ res: A.res, device: A.device }), sv = (n) => JSON.stringify(JSON.parse(fs.readFileSync(`${FIX}${n}.json`, 'utf8')).save), take = async () => { for (const r of await G.ev(() => [...window.__c4.rows.filter((x) => x.t1 !== null).map((x) => x.id), ...window.__v2.scene.host.st.state.done])) if (r.startsWith('ev4_')) got.add(r); };   // (none of the three saves has a row of chapter 2 behind it: whatever is done was played here - also a row that ended before the tool was in the page)
   const want = async (id, how) => { await take(); const ok = got.has(id); if (!ok) fails.push(`${id}: ${how}`); console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} · ${how}`); };
   try {
     let s = await G.boot(sv('a_card_open')); if (s.modal !== 'end') s = await G.run(420, 'never'); await G.ev(() => { window.__c4.tapCard = true; }); await G.settle(); await want('ev4_open_card', 'the app was closed on the card, the card is put away');
     await G.boot(sv('d_graveyard_now')); await G.settle(); await want('ev4_bell_waits', 'the save stands in the graveyard after the end of chapter 1');
-    await G.boot(sv('b_dismissed')); await G.settle(); const r = await G.doAct('do:smithy'); await G.settle(); await want('ev4_talk_hadwin', `the smithy of tonight before the order (${r.how}${r.why ? ', ' + r.why : ''})`); if (r.how !== 'real') fails.push('do:smithy was not offered: ' + r.why);
+    await G.boot(sv('b_dismissed')); await G.settle(); const r = await G.doAct('do:shop.smithy'); await G.settle(); await want('ev4_talk_hadwin', `the smithy of tonight before the order (${r.how}${r.why ? ', ' + r.why : ''})`); if (r.how !== 'real') fails.push('the smithy was not offered: ' + r.why);
   } catch (e) { fails.push('STOPPED ' + String(e?.message ?? e).slice(0, 300)); }
   await G.close(); fs.writeFileSync(`${dir}/loose.json`, JSON.stringify({ title: 'the loose rows', sera: false, rows: [...got], miss: [], fails, errors: G.errors.length }));
   for (const e of G.errors.slice(0, 5)) console.log('ERR ' + e.act + ': ' + e.text); console.log(fails.length + G.errors.length ? 'FAIL' : 'ALL OK'); process.exit(fails.length + G.errors.length ? 1 : 0);

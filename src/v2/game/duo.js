@@ -51,7 +51,7 @@ export class Duo {
     if (this._held(id) && this.go === null) { this.go = { id, done, t: 0, did: false, bind: true }; return true; }
     const sc = this.sc, h = sc.sim?.hero, no = () => { if (sc.host) sc.host.st.state.hero = this.id; return false; };
     if (id === HE && sc.sim?.duo.away.on) return false;   // (the bind is over: the rules give him his place back on the next tick)
-    if (KITS[id] === undefined || id === this.id || this.go !== null || !sc.ready || !h || h.dead || sc._go || sc.xing || (id === SHE && !this.can(sc.area))) return no();
+    if (KITS[id] === undefined || id === this.id || this.go !== null || !sc.ready || !h || h.dead || sc._go || sc.xing || (id === SHE && (!this.can(sc.area) || sc._secId === 'boss'))) return no();   // (in the bride's room only the bind puts her there)
     this.go = { id, done, t: 0, did: false }; sc.locked = true; return true;
   }
   /** every tick of the scene while the veil is up */

@@ -13,3 +13,5 @@
 16:29 forty seconds of her in the chapel on the Fold (s40.mjs, a small pilot of mine): found at once in every frame, staff and dome read, 4 candles in 42 s, no page error, up to 210k tris, textures 95.3 MB. To do: attack button and staff lesson show his whip
 16:30 her pad: staff icon on 「공격」 and in her two lessons (icons.js staff, pad.js, hud.js, index.js pad.attack.mode); looked at on phone2
 16:32 bind filmed with the camera that keeps him in the picture: she is seen 0.4 s after the last page, no jump; play_rules_test 302/0; fonts check passes. Running: rows 50-75 with both switches, then the cut version
+16:35 rows ev4_chapel_changed to ev4_anchor_cross: both switches 73 asked, 0 missing, 0 failed, page errors 0; cut version (v2play=0) 69 asked, 0 missing, 0 failed, page errors 0. A real fight with the bots runs
+16:36 a real fight with the bots in the page: 89.7 s, bound at 69.6, free at 80.9, bride sent, errors 0. PLAY_BRIDE = true

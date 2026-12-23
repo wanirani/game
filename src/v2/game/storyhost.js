@@ -50,7 +50,7 @@ export function writeSave(o) { return writeSlot(activeSlot(), o); }
 export function clearSave() { clearSlot(activeSlot()); }
 
 /** PIECE 2 (SERA-SWAP): the two switches of the played Sera: the chapel · the bind of the bride's fight. In the address v2play=1 turns both on, v2play=0 both off (the cut version), v2play=chapel the first alone */
-export const PLAY_SERA = true, PLAY_BRIDE = false;
+export const PLAY_SERA = true, PLAY_BRIDE = true;
 const playSera = (what, own) => { const m = /[?&]v2play=(\w+)/.exec(globalThis.location?.search ?? ''); return m ? m[1] === '1' || m[1] === what : own; };
 const LONG = { guard: 1, coil: 1, cross: 1, chase: 1, knell: 1 };   // VERIFY3: these are taught as 'keep it pressed': a short press (a roll, a blow, the echo) is not yet the thing the lesson speaks of
 export class StoryHost {
