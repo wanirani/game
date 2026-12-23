@@ -84,6 +84,23 @@ export function windowAt(G, F, s, w0, wallMat) {
 /** 불 켜진 창이 내는 빛 (굽기 전에 W.lights 에 넣는다) */
 export function windowLight(F, s, w0 = 0) { return { ...((p) => ({ x: p[0], y: p[1], z: p[2] }))(F.pt(s.u, s.y + s.h * 0.45, w0 + 30)), r: s.r ?? 210, c: [1.0, 0.55, 0.22], i: 0.35 + 0.55 * (s.lit ?? 0) }; }
 
+/** the irons of a shut door as a talk's near camera sees them (12-23): three straps that taper to a point and lie on their nails, the hinge they turn on, a lock plate with its keyhole, a ring to pull */
+function doorIrons(G, F, u0, u1, y0, yS, wp, h) {
+  const W = u1 - u0, I = { tint: [0.8, 0.72, 0.7], vary: 0.12 }, D = { tint: [0.36, 0.33, 0.33], vary: 0 }, L = { tint: [1.6, 1.44, 1.36], vary: 0 };
+  const nail = (u, y, r) => { const A = F.pt(u - r, y - r, wp + 1.6), B = F.pt(u + r, y - r, wp + 1.6), C = F.pt(u + r, y + r, wp + 1.6), E = F.pt(u - r, y + r, wp + 1.6), T = F.pt(u, y, wp + 1.6 + r); G.tri('metal', A, B, T, F.n, D); G.tri('metal', B, C, T, F.n, I); G.tri('metal', C, E, T, F.n, L); G.tri('metal', E, A, T, F.n, I); };
+  for (const fy of [0.16, 0.5, 0.82]) {
+    const y = y0 + (yS - y0) * fy, a = u0 + 1, e = u0 + W * 0.7, t = u0 + W * 0.84, P = (u, dy, w = 1.5) => F.pt(u, y + dy, wp + w);
+    G.quad4('metal', P(a, -3), P(e, -2), P(e, 2), P(a, 3), F.n, I); G.quad4('metal', P(e, -2), P(e + W * 0.035, -4), P(t, 0), P(e, 0), F.n, I); G.quad4('metal', P(e, 0), P(t, 0), P(e + W * 0.035, 4), P(e, 2), F.n, I);   // the strap and the spearhead at its end
+    G.quad4('metal', P(a, 3), P(e, 2), P(e, 2, 0), P(a, 3, 0), [0, 1, 0], L); G.quad4('metal', P(a, -3, 0), P(e, -2, 0), P(e, -2), P(a, -3), [0, -1, 0], { ...D, keep: true });   // its upper edge takes the light, the lower one is its shadow
+    F.box(G, 'metal', u0 - 0.5, u0 + 3.6, y - 5, y + 5, wp, wp + 3.6, { faces: 'FLRT', ...I, k: 0.8 });
+    for (let i = 0; i < 4; i++) nail(a + W * (0.12 + 0.18 * i), y, 1.25);
+  }
+  const lu = u1 - 10.5, ly = y0 + h * 0.4 + 4, q = (x, yy, w = 1.7) => F.pt(lu + x, ly + yy, wp + w);
+  G.poly('metal', [q(-4.6, -5), q(0, -8.5), q(4.6, -5), q(4.6, 7), q(-4.6, 7)], F.n, I); G.quad4('metal', q(-4.6, 7), q(4.6, 7), q(4.6, 7, 0), q(-4.6, 7, 0), [0, 1, 0], L);
+  G.poly('white', [q(-0.7, -3.4, 1.9), q(0.7, -3.4, 1.9), q(0.5, -1, 1.9), q(1.1, 0.4, 1.9), q(0, 1.4, 1.9), q(-1.1, 0.4, 1.9), q(-0.5, -1, 1.9)], F.n, { tint: [0.03, 0.03, 0.04], vary: 0 });
+  nail(lu, ly + 5, 1.5);
+  for (let i = 0; i < 12; i++) { const A = i / 12 * 6.2832, B = (i + 1) / 12 * 6.2832, R = (t, r, w) => q(Math.sin(t) * r, 0.6 + Math.cos(t) * r * 1.05 - 1.2, w); G.quad4('metal', R(A, 3.9, 3.2), R(B, 3.9, 3.2), R(B, 5.3, 3.2), R(A, 5.3, 3.2), F.n, { ...I, tint: [1.2, 1.04, 0.94], k: 0.85 + 0.35 * Math.cos((A + B) / 2) }); }
+}
 /** 문: 아치 속으로 들어간 문짝 + 문설주 + 띠쇠 + 계단. s = {u,w,h, arch?, rise?(문턱 높이 = 계단), depth?}. 계단의 밟는 상자를 boxes 에 더한다 */
 export function doorAt(G, F, s, w0, yb, wallMat, boxes) {
   const hw = s.w / 2, u0 = s.u - hw, u1 = s.u + hw, up = s.rise ?? 0, y0 = yb + up, y1 = y0 + s.h, d = s.depth ?? 15;
@@ -98,8 +115,11 @@ export function doorAt(G, F, s, w0, yb, wallMat, boxes) {
     for (const fy of [0.16, 0.5, 0.82]) F.box(G, 'metal', u0 - 3.6, u0 + 3.6, y0 + (yS - y0) * fy - 2.6, y0 + (yS - y0) * fy + 2.6, w0 + 2, w0 + s.w * 0.7, { faces: 'LRT', k: 0.85, vary: 0 });
   } else {
   F.face(G, 'darkwood', u0, u1, y0, y1, wp, { k: 0.95, vary: 0.25, tint: s.tint });
+  if (WEAR.age) doorIrons(G, F, u0, u1, y0, yS, wp, s.h);
+  else {
   for (const fy of [0.16, 0.5, 0.82]) F.box(G, 'metal', u0 + 1, u0 + (u1 - u0) * 0.78, y0 + (yS - y0) * fy - 2.6, y0 + (yS - y0) * fy + 2.6, wp, wp + 1.4, { faces: 'FT', k: 0.85, vary: 0 });
   F.box(G, 'metal', u1 - 13, u1 - 7, y0 + s.h * 0.4, y0 + s.h * 0.4 + 9, wp, wp + 2.6, { faces: 'FLRT', k: 1.1, vary: 0 });
+  }
   }
   if (rise) { spandrels(G, F, wallMat, s.u, hw, yS, rise, s.arch, w0, {}); archBand(G, F, 'trimstone', s.u, hw, yS, rise, s.arch, w0 + 0.8, 9); }
   else F.box(G, 'trimstone', u0 - 12, u1 + 12, y1, y1 + 11, w0, w0 + 4.5, { faces: 'FLRT', vary: 0 });

@@ -78,7 +78,7 @@ for (const [name, [tint, tip, tipX, sink, wd]] of Object.entries(OLD)) {
 // IRONFIRE (12-23): the brazier people talk beside. The camera of a talk stands three times nearer than the play camera, and the generated model (240 triangles) was a bowl of a few flat
 // planes on splinters. A stage with wear builds this one instead, inside the same measures (bowl's rim 90 of 112 high, 34 wide; three legs on a 44 circle): a beaten bowl with a rolled
 // rim and rivets, legs that swing out and end in a foot, a ring that ties them. The coals and the living fire above are the same (props2.js coalHeap, the area's fire anchor).
-const MB = { vary: 0.1, keep: true }, FORGED = [1.42, 1.24, 1.16];
+const MB = { vary: 0.1, keep: true }, FORGED = [0.98, 0.86, 0.83];
 /** a turned iron body: prof = [[radius, height, tone, warmth], ...] from the foot up. The metal's picture runs round it without a seam, the shade from ring to ring (a lathe of a trim material lays the whole picture on every facet) */
 function turned(G, cx, y0, cz, s, prof, n, o = {}) {
   const R = TRIM.metal, len = [0]; for (let k = 1; k < prof.length; k++) len.push(len[k - 1] + Math.hypot(prof[k][0] - prof[k - 1][0], prof[k][1] - prof[k - 1][1])); const L = len[len.length - 1];
@@ -92,7 +92,7 @@ function turned(G, cx, y0, cz, s, prof, n, o = {}) {
 export function ironfire(G, x, y, z, s, seed = 1) {
   const q = { ...MB, tint: FORGED, k: 0.8 }, P = (r, a, h) => [x + Math.cos(a) * r * s, y + h * s, z + Math.sin(a) * r * s];
   // the bowl with its rolled rim, the inside down to the coals (red from them), rivets under the rim
-  turned(G, x, y, z, s, [[3, 63, 0.42], [14, 65.5, 0.5], [24, 72, 0.68], [31, 81.5, 0.9, 0.1], [33.2, 88.8, 0.72, 0.2], [36.2, 90.2, 1.25, 0.3], [36.4, 93, 1.55, 0.5], [32, 93.8, 1.2, 0.9]], 24);
+  turned(G, x, y, z, s, [[3, 63, 0.42], [14, 65.5, 0.5], [24, 72, 0.68], [31, 81.5, 0.9, 0.1], [33.2, 88.8, 0.72, 0.2], [36.2, 90.2, 1.2, 0.3], [36.4, 93, 1.4, 0.45], [32, 93.8, 1.15, 0.9]], 24);
   const n = 18; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, m = (a + b) / 2; G.quad4('metal', P(32, a, 93.4), P(32, b, 93.4), P(30, b, 88), P(30, a, 88), [-Math.cos(m), 0.3, -Math.sin(m)], { vary: 0.1, keep: true, tint: [1, 0.45, 0.19], emis: 0.5, fog: 0.5 }); }
   for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.2, r = 34.6, e = 1.7, d = e / 33, A = P(33.1, a - d, 86.6 - e), B = P(33.1, a + d, 86.6 - e), C = P(33.6, a + d, 86.6 + e), D = P(33.6, a - d, 86.6 + e), T = P(r, a, 86.8), N = [Math.cos(a), 0.2, Math.sin(a)], h = { ...q, k: 1.15 }; G.tri('metal', B, A, T, N, h); G.tri('metal', C, B, T, N, h); G.tri('metal', D, C, T, N, { ...h, k: 1.75 }); G.tri('metal', A, D, T, N, h); }
   // three legs: out of the bowl, in at the waist, out to the foot; each ends in a flat pad; a ring ties them
