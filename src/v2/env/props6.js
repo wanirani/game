@@ -14,12 +14,27 @@ const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
 const shadow = (G, x, y, z, rx, rz = rx * 0.62, a = 0.5) => fx(G).shadows.push({ x, y, z, rx, rz, a });
 const IRON = [0.46, 0.46, 0.52], RUST = [0.74, 0.43, 0.3], OAK = [0.92, 0.8, 0.7], GREY = [0.66, 0.64, 0.66], ROT = [0.5, 0.45, 0.42], MOSS = [0.52, 0.66, 0.5], HAY = [1.12, 0.98, 0.62], HAYOLD = [0.62, 0.58, 0.46];
 const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-/** a slab lying on the ground: centre (cx, cz), half sizes (hw, hd), turned by a, its far end (+u) sunk by `sink`; th thick */
+/** STONE (12-23): the blocks painted in k_block, as [u0, u1, v0, v1] in tile units (u may pass 1: the tile repeats). A stone whose faces are cut out of ONE of them shows no joint across it. */
+const PAINTED = [[0.625, 1.59, 0.018, 0.232], [0.284, 0.872, 0.264, 0.484], [0.9, 1.254, 0.264, 0.484], [0.564, 1.534, 0.516, 0.736], [0.2, 0.75, 0.768, 0.984], [0.78, 1.17, 0.768, 0.984]];
+/** the corners (lower left, lower right, upper right, upper left) of a w x h face cut out of one painted block at the scale of `stone` (a tile = 256) */
+function cut(w, h, seed) {
+  const a = w / 256, b = Math.min(0.21, h / 256), fit = PAINTED.filter((q) => q[1] - q[0] >= a), q = fit[Math.floor(hash(seed, 17) * fit.length)] ?? PAINTED[0], u = q[0] + (q[1] - q[0] - a) * hash(seed, 5), v = q[2] + (q[3] - q[2] - b) * hash(5, seed);
+  return [[u, v + b], [u + a, v + b], [u + a, v], [u, v]];
+}
+/** one dressed stone: a box whose faces each come out of one painted block */
+function oneStone(G, x0, y0, z0, x1, y1, z1, seed, o) {
+  G.quad('stone', [x0, y1, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, 1, 0], { ...o, uv: cut(x1 - x0, z1 - z0, seed) });
+  G.quad('stone', [x0, y0, z0], [x1 - x0, 0, 0], [0, y1 - y0, 0], [0, 0, -1], { ...o, uv: cut(x1 - x0, y1 - y0, seed + 1) });
+  G.quad('stone', [x0, y0, z1], [0, 0, z0 - z1], [0, y1 - y0, 0], [-1, 0, 0], { ...o, uv: cut(z1 - z0, y1 - y0, seed + 2) });
+  G.quad('stone', [x1, y0, z0], [0, 0, z1 - z0], [0, y1 - y0, 0], [1, 0, 0], { ...o, uv: cut(z1 - z0, y1 - y0, seed + 3) });
+}
+/** a slab lying on the ground: centre (cx, cz), half sizes (hw, hd), turned by a, its far end (+u) sunk by `sink`; th thick; o.one = a seed: every face out of one painted block (material `stone`) */
 function slab(G, mat, cx, y, cz, hw, hd, a, th, sink, o) {
   const c = Math.cos(a), s = Math.sin(a), P = (u, v, yy) => [cx + c * u - s * v, yy, cz + s * u + c * v];
   const yl = y + th, yr = y + Math.max(0.6, th - sink), A = P(-hw, -hd, yl), B = P(hw, -hd, yr), C = P(hw, hd, yr), D = P(-hw, hd, yl);
-  G.quad4(mat, A, B, C, D, [0, 1, 0], { ...o, keep: true });
-  G.quad4(mat, P(-hw, -hd, y), P(hw, -hd, y), B, A, [s, 0, -c], { ...o, k: (o.k ?? 1) * 0.62, keep: true });
+  const top = o.one === undefined ? null : { uv: cut(hw * 2, hd * 2, o.one) }, rim = o.one === undefined ? null : { uv: cut(hw * 2, th, o.one + 1) };
+  G.quad4(mat, A, B, C, D, [0, 1, 0], { ...o, ...top, keep: true });
+  G.quad4(mat, P(-hw, -hd, y), P(hw, -hd, y), B, A, [s, 0, -c], { ...o, ...rim, k: (o.k ?? 1) * 0.62, keep: true });
   G.quad4(mat, P(hw * (c < 0 ? 1 : -1), -hd, y), P(hw * (c < 0 ? 1 : -1), hd, y), c < 0 ? C : D, c < 0 ? B : A, [c < 0 ? c : -c, 0, c < 0 ? s : -s], { ...o, k: (o.k ?? 1) * 0.74, keep: true });
 }
 /** tufts of weeds: n blades fanning from the ground round (x, z) within r - what grows through a thing nobody moved for a hundred years */
@@ -41,21 +56,21 @@ Object.assign(PROPS, {
   stairstump(G, x, y, z, o = {}) {
     const w = o.w ?? 120, d = o.d ?? 44, h = o.h ?? 134, x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, sd = Math.round(x * 1.3 + z), cap = 9, old = !!o.old;
     G.box('ashlar', x0, y, z0 + 4, x1, y + h - cap, z1, { faces: 'LR', cell: 44, vary: 0.3 });                                   // the flanks, dressed like the stair bay behind
-    G.quad('stone', [x0, y, z0 + 5], [w, 0, 0], [0, h - cap, 0], [0, 0, -1], { k: 0.42, vary: 0.2 });                              // the core behind the torn courses (dark)
+    G.quad('fieldstone', [x0, y, z0 + 6], [w, 0, 0], [0, h - cap, 0], [0, 0, -1], { k: 0.5, vary: 0.2 });                         // the core behind the torn courses: rubble in lime (dark)
     const rows = 5, rh = (h - cap) / rows;                                                                                        // the broken end: courses torn off at different depths
     for (let r = 0; r < rows; r++) {
       let u = x0, i = 0;
       while (u < x1 - 2) {
         const bw = Math.min(x1 - u, 24 + 30 * hash(r * 7 + i, sd)), gone = hash(i * 5 + r * 3, sd + 3) < 0.2 && r > 0, zz = z0 + (gone ? 5 : 3.6 * hash(i + r * 11, sd + 9));
-        if (!gone) G.box(r % 2 ? 'ashlar' : 'stone', u + 0.6, y + r * rh, zz, Math.min(x1, u + bw) - 0.6, y + (r + 1) * rh - 0.8, z0 + 6, { faces: 'FLRT', vary: 0.34, k: 0.8 + 0.3 * hash(r, i + sd), tint: old ? [0.8, 0.86, 0.86] : undefined });
+        if (!gone) oneStone(G, u + 0.7, y + r * rh, zz, Math.min(x1, u + bw) - 0.7, y + (r + 1) * rh - 1.2, z0 + 7, r * 31 + i * 7 + sd, { vary: 0.34, k: 0.84 + 0.3 * hash(r, i + sd), tint: old ? [0.76, 0.82, 0.86] : undefined });
         u += bw; i++;
       }
     }
-    G.box('trimstone', x0 - 2, y + h - cap, z0 - 1.5, x1 + 2, y + h, z1, { faces: 'FLRT', vary: 0.22, cell: 60 });               // the landing: the stair's top step, still whole
-    G.box('trimstone', x0 + w * 0.5, y + h - cap - 11, z0 - 1, x1 - 6, y + h - cap, z0 + 6, { faces: 'FLRT', vary: 0.3, k: 0.86 });   // half of the next tread hangs under it
+    for (const [a, b, q] of [[x0 - 2, x0 + w * 0.58, 1], [x0 + w * 0.58, x1 + 2, 2]]) oneStone(G, a + (q - 1) * 0.5, y + h - cap, z0 - 1.5 + (q - 1), b - (2 - q) * 0.5, y + h, z1, sd + q * 9, { vary: 0.22, k: 1.12 });   // the landing: the stair's top step, still whole (two slabs)
+    oneStone(G, x0 + w * 0.5, y + h - cap - 11, z0 - 1, x1 - 6, y + h - cap, z0 + 6, sd + 40, { vary: 0.3, k: 0.92 });   // half of the next tread hangs under it
     // the fallen flight: treads lying where they slid, each lower and further out, the last ones broken
     const T = [[-6, 30, 0.07, 52, 0], [12, 62, -0.16, 50, 1.5], [-18, 96, 0.3, 30, 2], [30, 104, -0.5, 20, 3], [-34, 132, 0.62, 22, 2.5], [22, 142, 0.1, 16, 3.4]];
-    for (const [ox, oz, a, hw, sink] of T) slab(G, 'trimstone', x + ox, y, z0 - oz, hw, 8.5, a, 4.6, sink, { vary: 0.3, k: 0.84 + 0.2 * hash(ox, oz), tint: old ? [0.84, 0.92, 0.88] : [1, 1, 1] });
+    for (const [ox, oz, a, hw, sink] of T) slab(G, 'stone', x + ox, y, z0 - oz, hw, 8.5, a, 4.6, sink, { one: sd + ox * 3 + oz, vary: 0.3, k: 0.96 + 0.2 * hash(ox, oz), tint: old ? [0.8, 0.88, 0.88] : [0.98, 0.97, 1.02] });
     if (old) { weeds(G, x - 40, y, z0 - 70, 34, 7, sd + 1, 13); weeds(G, x + 44, y, z0 - 118, 30, 6, sd + 2, 12); weeds(G, x + 54, y, z0 - 22, 14, 4, sd + 4, 15); }
     shadow(G, x, y, z0 - 6, w * 0.6, 24, 0.5);
   },

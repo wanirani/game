@@ -276,13 +276,23 @@ GEN = {
     'k_flag': dict(ref=(118, 116, 116), hue=0.75, contrast=1.0, sat=0.75),
     'k_rubble': dict(ref=(112, 108, 104), hue=0.7, contrast=0.95, sat=0.7),
     'k_thatch': dict(ref=(112, 98, 64), hue=0.7, contrast=1.0, sat=0.9),
-    'k_block': dict(ref=(98, 100, 100), hue=0.8, contrast=1.35, sat=0.9, calm=2.2, cross=9),     # STONE (12-23): the large squared blocks of steps, low walls, plinths, buttresses and copings - in place of v1's flat painted tile (assets/tex/tex_castle_stone)
+    'k_block': dict(ref=(98, 100, 100), hue=0.8, contrast=1.35, sat=0.9, calm=2.2, cross=9, joints=(127, 256, 385)),     # STONE (12-23): the large squared blocks of steps, low walls, plinths, buttresses and copings - in place of v1's flat painted tile (assets/tex/tex_castle_stone)
 }
 # tried in game and NOT taken (the procedural / v1-derived texture is as good): k_cobble k_cobworn k_soil. Not tried (no area uses them yet): k_cellar k_planks k_cobble2 (its fan pattern does not repeat vertically).
 
 
+def edge_joint(t, rows, w=7):
+    """a wall picture whose bed joint fell exactly on its edge loses it there (half a line above, half below): the joint is laid over the edge again - the middle one of
+       the wall's other bed joints at every column (so the ends of upright joints do not come along), as a factor on what is there"""
+    a = t.astype(np.float32); low = np.array(Image.fromarray(t).filter(ImageFilter.GaussianBlur(14))).astype(np.float32) + 1; g = a / low
+    q = np.median(np.stack([np.take(g, np.arange(r - w, r + w + 1), axis=0) for r in rows]), 0); f = np.clip(1.4 - np.abs(np.arange(-w, w + 1)) / w * 1.4, 0, 1)[:, None, None]
+    for i, y in enumerate(range(-w, w + 1)): a[y % N] = a[y % N] * (1 - f[i]) + low[y % N] * q[i] * f[i]
+    return np.clip(a, 0, 255).astype(np.uint8)
+
+
 def tex_gen(name):
-    g = dict(GEN[name]); t, before, after = make_tile(os.path.join(SRC, name + '.webp'), cross=g.pop('cross', 1.35))
+    g = dict(GEN[name]); t, before, after = make_tile(os.path.join(SRC, name + '.webp'), cross=g.pop('cross', 1.35)); J = g.pop('joints', None)
+    if J: t = edge_joint(t, J)
     print(f'  {name}: seam ratio x {before[0]:.2f} y {before[1]:.2f} -> {after[0]:.2f} {after[1]:.2f}')
     return to_night(t, **g)
 
@@ -310,7 +320,7 @@ if __name__ == '__main__':
     if A.out: OUT = A.out
     for k in [x for x in A.proc.split(',') if x]: TEX[k] = PROC[k]
     if A.src:
-        t = make_tile(A.src)[0]; ims[A.name] = save(A.name, to_night(t, **{k: v for k, v in GEN[A.name].items() if k != 'cross'}) if A.name in GEN else t)
+        t = make_tile(A.src)[0]; ims[A.name] = save(A.name, to_night(t, **{k: v for k, v in GEN[A.name].items() if k not in ('cross', 'joints')}) if A.name in GEN else t)
     else:
         for k, f in TEX.items():
             if A.only and k not in A.only.split(','): continue
