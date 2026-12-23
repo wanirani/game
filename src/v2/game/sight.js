@@ -30,6 +30,11 @@ export class Sight {
     }
     this.n = n;
   }
+  /** a new place: what was gathered is gone; the first two pictures are worked out here, in the dark of the arrival, not in the first cut of a talk */
+  warm(h, c) {
+    this.nMesh = -1; this.n = 0; if (!h || !c) return; this.gather(h.x, h.z, h.y); const b = { x: h.x, y: h.y, z: h.z, hy: h.y + 98 };
+    for (let i = 0; i < 2; i++) this.look([h.x + 60 - 120 * i, h.y + 110, h.z - 260, 0, -0.05, 1], 970, 960, 725, 0.8, b, b, 60);
+  }
   /** the picture from (e = eye x y z, direction x y z) with nothing nearer than `near`; A, B = the bodies ({ x, y, z, hy }); top = where the dialogue box begins (share of the height) */
   look(e, F, Vw, Vh, top, A, B, near = 60) {
     const t0 = performance.now(), D = this.D, K = this.K, T = this.T, P = this.P, h = Math.min(H, Math.round(W * Vh / Vw)), ex = e[0], ey = e[1], ez = e[2], fx = e[3], fy = e[4], fz = e[5], l = Math.sqrt(fx * fx + fz * fz) || 1;

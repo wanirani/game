@@ -64,7 +64,7 @@ export function createCards(env) {
     const sf = s.safe ?? ZERO, g = env.game, rect = g.canvasRect ?? null, css = L.css || 1;
     const rd = Math.round;
     R[RIGHT] = rd(s.viewW - sf.r - px(12)); R[RH] = rd(px(46)); R[GAP] = rd(px(4)); R[TOP] = rd(sf.t + px(64)); R[BOT] = rd(s.viewH * 0.56); R[PX] = -1;
-    R[CB] = Math.ceil(Math.max(56 / css, px(38)));
+    R[CB] = Math.ceil(Math.max(56 / css, px(48)));
     if (pad && rect) {   // by the pad's layout whether or not it is on screen now (a dialogue or a cut hides buttons that are back a moment later: a card must not be found on one)
       for (let i = 0, nb = pad.count; i < nb; i++) {
         if (!pad.at(i, BT)) break;

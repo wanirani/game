@@ -17,7 +17,7 @@ export function createScreens(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz;
   const S = { kind: null, o: null, t: 0, outT: 0, outKind: null, epoch: -1, rev: -1, vw: 0, vh: 0, scroll: 0, max: 0, v: 0, sel: -1, armT: 0, say: '', sayT: 0, shakeI: -1, shakeT: 0, coinN: -1, keyT: 0, still: 0 };
   // the frame's measures are whole logical px (rounded at layout): a whole number handed to a canvas call is not boxed, a fraction is - a still frame then makes nothing (UI_API 7)
-  const G = { x0: 0, y0: 0, x1: 0, y1: 0, B: 56, hh: 0, lx: 0, ly: 0, lw: 0, lh: 0, colW: 0, sp: 0, cx: 0, cy: 0, cw: 0, sideW: 0, rs: 2, maxH: 0, cut: 16, in4: 4, in6: 6, in10: 10, cm: 6, cellW: 0 };
+  const G = { x0: 0, y0: 0, x1: 0, y1: 0, B: 56, hh: 0, lx: 0, ly: 0, lw: 0, lh: 0, colW: 0, sp: 0, cx: 0, cy: 0, cw: 0, sideW: 0, rs: 2, maxH: 0, fh: 0, aq: 0, ry: 0, cut: 16, in4: 4, in6: 6, in10: 10, cm: 6, cellW: 0 };
   const D = { on: false, id: -1, y0: 0, s0: 0, ly: 0, acc: 0, moved: false, x: 0, y: 0 };
   const head = { c: null, w: 0, h: 0 }, closeP = { c: null, w: 0, h: 0 }, coinP = { c: null, w: 0, h: 0 }, sideP = { c: null, w: 0, h: 0 }, fadeP = { c: null, w: 0, h: 0 }, restP = { c: null, w: 0, h: 0, on: false };   // MEND2: fadeP = the dark that lies over the edge where the list goes on; restP = the bag's second page when nothing is on it
   let rows = [], N = 0, total = 0, shopD = null, portrait = null;
@@ -72,7 +72,7 @@ export function createScreens(env) {
     }
     total = y + G.in6; G.maxH = maxH; S.max = Math.max(0, total - G.lh); S.scroll = clamp(S.scroll, 0, S.max);
     for (const sl of slots) sl.i = -1; slotOf.fill(-1);
-    bakeHead(s, Z, ph); bakeClose(); bakeFade(); if (S.kind === 'bag' && restP.on) bakeRest(Z); S.coinN = -1; if (S.kind === 'shop') bakeSide(Z);
+    bakeHead(s, Z, ph); bakeClose(); G.fh = rd(Math.min(px(34), G.lh * 0.16)); G.aq = rd(px(6)); bakeFade(); if (S.kind === 'bag' && restP.on) { bakeRest(Z); G.ry = Math.max(0, rd((Math.min(G.lh, px(330)) - restP.h) / 2)); } S.coinN = -1; if (S.kind === 'shop') bakeSide(Z);
   }
   const cellW = () => G.cellW;
   function layBook(r, Z) {
@@ -129,10 +129,10 @@ export function createScreens(env) {
     gem(c, B / 2, B / 2, r, { facets: 10 });
     const ib = bakeIcon('close', r * 1.5, L.s); c.drawImage(ib.c, B / 2 - ib.w / 2, B / 2 - ib.w / 2, ib.w, ib.w);
   }
-  function bakeFade() { const c = canvasFor(fadeP, 4, 32, 1), g = c.createLinearGradient(0, 0, 0, 32); g.addColorStop(0, 'rgba(9,11,26,0.92)'); g.addColorStop(0.4, 'rgba(9,11,26,0.6)'); g.addColorStop(1, 'rgba(9,11,26,0)'); c.fillStyle = g; c.fillRect(0, 0, 4, 32); }
+  function bakeFade() { const c = canvasFor(fadeP, 4, 64, 1); for (let k = 0; k < 2; k++) { const g = c.createLinearGradient(0, k ? 64 : 0, 0, 32); g.addColorStop(0, 'rgba(9,11,26,0.92)'); g.addColorStop(0.4, 'rgba(9,11,26,0.6)'); g.addColorStop(1, 'rgba(9,11,26,0)'); c.fillStyle = g; c.fillRect(0, k * 32, 4, 32); } }   // (above: for the upper edge, below: for the lower one)
   /** MEND2: nothing on the page of things to use: his bag, faint, and one sentence */
   function bakeRest(Z) {
-    const w = G.colW, h = Math.min(G.lh, px(230)), c = canvasFor(restP, w, h, L.s), q = Math.min(h * 0.56, px(120)), cy = h / 2 - Z.tB * 1.1, b = bakeIcon('bag', q, L.s);
+    const w = G.colW, h = Math.round(Math.min(G.lh, px(230))), c = canvasFor(restP, w, h, L.s), q = Math.min(h * 0.56, px(120)), cy = h / 2 - Z.tB * 1.1, b = bakeIcon('bag', q, L.s);
     const g = c.createRadialGradient(w / 2, cy, 2, w / 2, cy, q * 0.95); g.addColorStop(0, 'rgba(150,176,240,0.16)'); g.addColorStop(1, 'rgba(150,176,240,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.globalAlpha = 0.42; c.drawImage(b.c, w / 2 - b.w / 2, cy - b.w / 2, b.w, b.w); c.globalAlpha = 1;
     const f = fitText(TX().bag?.noUse ?? '', Z.tB * 1.06, w - px(30), 600, FONTS.body, 0.8); text(c, f.str, w / 2, cy + q * 0.5 + Z.tB * 1.3, f.size, DIM, 600, FONTS.body, 'center');
@@ -373,19 +373,20 @@ export function createScreens(env) {
           ctx.globalAlpha = a;
         }
       }
-      if (S.max > 0 && fadeP.c) {   // MEND2: the list goes on up or down: it sinks into the dark there and a small arrow says so
-        const fh = Math.min(px(34), G.lh * 0.16), u = clamp(S.scroll / fh, 0, 1), d = clamp((S.max - S.scroll) / fh, 0, 1), ax = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6 - 1, q = px(6);
-        if (u > 0) { ctx.globalAlpha = a * u; ctx.drawImage(fadeP.c, G.lx - 2, ly, G.lw + 4, fh); }
-        if (d > 0) { ctx.globalAlpha = a * d; ctx.save(); ctx.translate(0, ly + G.lh); ctx.scale(1, -1); ctx.drawImage(fadeP.c, G.lx - 2, 0, G.lw + 4, fh); ctx.restore(); }
-        ctx.lineWidth = 2.4; ctx.strokeStyle = COL.gold; ctx.lineCap = 'round';
-        if (u > 0) { const y = ly + q * 1.5; ctx.globalAlpha = a * u; ctx.beginPath(); ctx.moveTo(ax - q, y); ctx.lineTo(ax, y - q); ctx.lineTo(ax + q, y); ctx.stroke(); }
-        if (d > 0) { const y = ly + G.lh - q * 1.5; ctx.globalAlpha = a * d; ctx.beginPath(); ctx.moveTo(ax - q, y); ctx.lineTo(ax, y + q); ctx.lineTo(ax + q, y); ctx.stroke(); }
-        ctx.lineCap = 'butt'; ctx.globalAlpha = a;
+      // MEND2: the list goes on up or down: it sinks into the dark there and a small arrow says so. (Whole px and constants only: a broken number handed to the canvas is an object a frame)
+      if (S.max > 0 && fadeP.c) {
+        const fh = G.fh, q = G.aq, ax = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6 - 1, up = S.scroll > 1, dn = S.scroll < S.max - 1, bl = G.ly + G.lh + rise;
+        if (up) { if (S.scroll < fh) ctx.globalAlpha = a * S.scroll / fh; ctx.drawImage(fadeP.c, 0, 0, 4, 32, G.lx - 2, ly, G.lw + 4, fh); if (a >= 1) ctx.globalAlpha = 1; else ctx.globalAlpha = a; }
+        if (dn) { if (S.max - S.scroll < fh) ctx.globalAlpha = a * (S.max - S.scroll) / fh; ctx.drawImage(fadeP.c, 0, 32, 4, 32, G.lx - 2, bl - fh, G.lw + 4, fh); if (a >= 1) ctx.globalAlpha = 1; else ctx.globalAlpha = a; }
+        ctx.lineWidth = 2; ctx.strokeStyle = COL.gold; ctx.lineCap = 'round';
+        if (up) { ctx.beginPath(); ctx.moveTo(ax - q, ly + q + 3); ctx.lineTo(ax, ly + 3); ctx.lineTo(ax + q, ly + q + 3); ctx.stroke(); }
+        if (dn) { ctx.beginPath(); ctx.moveTo(ax - q, bl - q - 3); ctx.lineTo(ax, bl - 3); ctx.lineTo(ax + q, bl - q - 3); ctx.stroke(); }
+        ctx.lineCap = 'butt';
       }
-      if (K === 'bag' && restP.on && restP.c) ctx.drawImage(restP.c, G.lx + G.colW + G.sp, ly + (Math.min(G.lh, px(330)) - restP.h) / 2, restP.w, restP.h);
+      if (K === 'bag' && restP.on && restP.c) ctx.drawImage(restP.c, G.lx + G.colW + G.sp, ly + G.ry, restP.w, restP.h);
       ctx.restore();
       if (S.max > 0) {   // where the window is in the list: a small gold mark on the fold (or at the right edge)
-        const mx = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6, k = clamp(S.scroll / S.max, 0, 1), th = Math.max(26, Math.round(G.lh * G.lh / total)), m0 = Math.round(px(16)), my = ly + m0 + Math.round((G.lh - m0 * 2 - th) * k);   // (between the two arrows)
+        const mx = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6, k = clamp(S.scroll / S.max, 0, 1), th = Math.max(26, Math.round(G.lh * G.lh / total)), m0 = G.aq + 8, my = ly + m0 + Math.round((G.lh - m0 * 2 - th) * k);   // (between the two arrows)
         ctx.fillStyle = COL.gold; if (a >= 1) ctx.globalAlpha = 0.85; else ctx.globalAlpha = a * 0.85; ctx.fillRect(mx - 1, my, 3, th); ctx.globalAlpha = a;
       }
       // the silver: it stands on the bag and in the shop

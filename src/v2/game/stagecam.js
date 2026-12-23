@@ -594,6 +594,7 @@ export class StageCam {
     this._halos(null, 1); const GL = W.env?.fx?.glows ?? []; this.GL = GL; this.dimN = 0; this.glow = new Float32Array(GL.length * 4); GL.forEach((g, i) => { this.glow[i * 4] = g.x; this.glow[i * 4 + 1] = g.y; this.glow[i * 4 + 2] = g.z; this.glow[i * 4 + 3] = g.r ?? 60; });
     for (const g of GL) V.push(g.x - 15, g.x + 15, g.y - 24, g.y + 26, g.z - 15, g.z + 15);   // every lit lantern: one that hangs before a face washes it out
     this.box = new Float32Array(V); this.boxN = V.length;
+    try { this.sight.warm(this.sc.sim?.hero, this.sc.cam); } catch { /* the first cut does it */ }
   }
   // ───────── index.js _camera: the play camera works on its own state (give), the director's picture goes over it (take) ─────────
   give(c) { const N = this.N; if (!N.on) return; c.px = N.px; c.py = N.py; c.pz = N.pz; c.fx = N.fx; c.fy = N.fy; c.fz = N.fz; c.tx = N.tx; c.tz = N.tz; }
