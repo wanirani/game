@@ -40,7 +40,7 @@ CHAPTER 1 (left_ch1): name of the night waits for the talk DONE; hard band edge 
 NUMBERS
 - screens_check node2 9/9; p2 on phone2 and fold_open, all passed at the end (36/0 per device, node2 counted in).
 - Piece 1: phone2 117/0. fold_open 164/1; the one is the byte sampler in the open bag (limit about 64 B/frame): five fold runs on the new tree gave 12, 12, 87, 141, 274; two on the old tree gave 12 and 13, and its one phone2 run 115. screens.js itself is unchanged, so I take it for sampler noise, but it is not proved.
-- Pictures of piece 1 against the old tree are equal but for the place name that now waits for a talk, and moments of fades and flames (I looked at 11 of the 15 that differ by more than 0.3 %).
+- Pictures of piece 1 against the old tree are equal but for the place name that now waits for a talk, and moments of fades and flames (I looked at 11 of the 19 that differ by more than 0.3 %; the other 8 by number only).
 - title_saves_check PASS. game_check alloc ALL OK (fight 17.2 - 17.7 KB). fonts, story_check 1 and 2 --strict, piece2_tables --check: clean. New files 165 KB.
 
 LOOKED AT MYSELF: fold_open: HUD in chapel and boss room, both maps before and after the anchor, bell of a room, bag, chronicle, shop, card, title, saves, scenes. phone2: HUD, bride's bar, maps, bag, chronicle, card, title pages. Sheet: /tmp/claude-0/v3d/p2/ui/owner_screens.png
