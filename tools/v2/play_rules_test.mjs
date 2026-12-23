@@ -830,7 +830,7 @@ try {
   }
   // ── ELSEBETH (BRIDE, sheet 6; PLAY_API 17) ──
   { const { brideBot, naiveBot: mash } = await import('./play_bot.mjs'), { ATTACKS: AT } = await import(process.env.PLAY_ENTRY || '../../src/v2/play/index.js'), keep = seed, K = KINDS.elsebeth;
-    const GL = (lit = '') => [['b1', -350, 210], ['b2', -120, 330], ['b3', 120, 330], ['b4', 350, 210]].map(([id, x, z]) => ({ id, kind: 'mirror', group: 'bride', x, z, r: 60, lit: lit.includes(id) }));
+    const GL = (lit = '') => [['b1', -340, 330], ['b2', -170, 330], ['b3', 170, 330], ['b4', 340, 330]].map(([id, x, z]) => ({ id, kind: 'mirror', group: 'bride', x, z, r: 60, lit: lit.includes(id) }));
     const room = (o = {}, opts) => { const W = Object.assign(flatArena(500, 350, [{ kind: 'elsebeth', x: 0, z: 120, group: 'bride', active: true }]), { lightables: GL(o.lit) }), log = [], s = new Sim(W, { event: (n, ...a) => log.push([n, ...a]) }, opts); s.log = log;
       s.setCaller('sera', 2); s.setGrowth({ temper: 1.15, resoMax: 3.8 }); s.hero.hpMax = s.hero.hp = 167; s.hero.x = o.x ?? 0; s.hero.z = o.z ?? -150; const e = s.enemies[0]; s.hero.dirX = 0; s.hero.dirZ = 1; s.bride = e; e.cd = 99; return s; };
     const evs = (s, n) => s.log.filter((l) => l[0] === n), idle = { mx: 0, mz: 0 };

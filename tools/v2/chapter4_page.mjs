@@ -51,7 +51,7 @@ function install(pick) {
   C.put = (x, z, r0, r1, exits) => { const q = C.free(x, z, r0, r1, exits); if (!q) return null; sc._enterAt(null, q); const h = sc.sim.hero; h.vx = h.vz = 0; return [Math.round(h.x), Math.round(h.z)]; };
   const trig = (id) => sc.area.triggers.find((q) => q.id === id || q.event === id), spot = (id) => sc.area.interact.find((q) => q.id === id || q.event === id), mid = (q) => (q ? [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2] : null), at = (q) => (q ? [q.x, q.z] : null), exit = (id) => sc.area.exits.find((q) => q.id === id), sec = (id) => sc.area.stage.sections.find((q) => q.id === id), sp = (n) => at(sc.area.spawns?.[n]);
   const NODE = { street: () => at(sc.area.actors.find((q) => q.id === 'hadwin1')) ?? mid(exit('to_graveyard')), church: () => at(spot('big_bell')), field: () => at(spot('grave_bell')), gate: () => mid(exit('to_rosehill')), lane: () => sp('from_graveyard'), gorge: () => at(spot('hill_bell')), far: () => at(spot('bridge_bell')) ?? sp('far'),
-    wall: () => { const m = mid(exit('to_convent')); return m && [m[0], m[1] - 190]; }, court: () => sp('gate'), garth: () => mid(trig('court.enter')), cloister: () => at(spot('bell_cloister')) ?? sp('cloister'), west: () => mid(trig('corridor.gap')), middle: () => at(spot('bell_mirrors')) ?? sp('mirrors'), ward: () => mid(trig('ward.burst')), east: () => mid(trig('corridor.east')), chapel: () => at(spot('bell_chapel')) ?? sp('chapel'),
+    wall: () => { const m = mid(exit('to_convent')); return m && [m[0], m[1] - 190]; }, court: () => sp('gate'), garth: () => mid(trig('court.enter')), cloister: () => at(spot('bell_cloister')) ?? sp('cloister'), west: () => mid(trig('corridor.gap')) ?? sp('mirrors'), middle: () => at(spot('bell_mirrors')) ?? sp('mirrors'), ward: () => mid(sec('ward')) ?? mid(trig('ward.burst')), east: () => mid(trig('corridor.east')), chapel: () => at(spot('bell_chapel')) ?? sp('chapel'),
     hall: () => mid(trig('stilled.enter') ?? trig('table.past')) ?? mid(sec('stilled')), rest: () => sp('rest'), boss: () => sp('boss'), room: () => sp('default'), oss: () => sp('entry') };
   C.node = (n) => { const p = NODE[n]?.(); if (!p) return null; const s = sc.area.stage.sections.find((q) => p[0] >= q.x0 && p[0] <= q.x1 && p[1] >= q.z0 && p[1] <= q.z1); return { x: p[0], z: p[1], sec: s?.id ?? null }; };
   C.hasSec = (id) => !!sec(id);
@@ -69,6 +69,12 @@ function install(pick) {
   C.stills = () => sc.sim.still.filter((q) => !q.freed && q.freeT < 0).map((q) => [q.x, q.z]);
   C.echo = () => { sc.sim._echo(sc.sim.hero); return true; };
   C.fall = () => { C.god = false; sc.sim._die(sc.sim.hero); return true; };
+  /** the wind has its turn over a candle that does not hold: true once it was blown out */
+  C.hold = () => sc.W.candlesHold !== false;
+  /** he strikes: one press of the attack, toward x, z */
+  C.strike = (x, z) => { const h = sc.sim.hero, d = Math.hypot(x - h.x, z - h.z) || 1; h.dirX = (x - h.x) / d; h.dirZ = (z - h.z) / d; (sc.inp ?? sc._inp ?? {}).attack = true; return !!(sc.inp ?? sc._inp); };
+  /** the bride leaves the room without her fight (this tool does not play it): people speak again */
+  C.gone = () => { for (const e of sc.sim.enemies) if (e.kind === 'elsebeth' && !e.dead) { e.dead = true; e.state = 'dead'; e.active = false; } };
   C.boss = () => { const e = sc.sim.enemies.find((q) => q.kind === 'elsebeth' && !q.dead); return e ? { hp: e.hp, active: !!e.active } : null; };
   C.save = () => { const o = H.compose(H.st.save()); o.why = 'probe'; return JSON.stringify(o); };
   C.saved = () => localStorage.getItem('bn.v2.save');
@@ -109,6 +115,7 @@ export async function openGame(o = {}) {
   /** one action of story_walk2.mjs. -> { how: 'real' | 'hand', why?, fail? } */
   G.doAct = async (name) => {
     G.act = name; const i = name.indexOf(':'), k = i < 0 ? name : name.slice(0, i), id = i < 0 ? '' : name.slice(i + 1); let r = { how: 'real' }, s = await ev(() => window.__c4.state()); await ev(() => { window.__c4.ev.length = 0; window.__c4.god = true; });
+    if (s.modal === 'end') { await ev(() => { window.__c4.tapCard = true; }); await G.settle(); }
     if (k === 'reload') { const sv = await ev(() => window.__c4.save()); await G.boot(sv); return r; }
     if (k === 'go') {
       const n = await ev((q) => window.__c4.node(q), id), want = SECT[id];
@@ -136,7 +143,7 @@ export async function openGame(o = {}) {
         for (let n = 0; n < 60 && q.n; n++) { const f = await ev((g) => window.__c4.fell(g, false), id); if (f) { r.waves++; idle = 0; } else if (++idle > 14) { r.soft = `${q.n} of them never came (${q.hid} waiting, ${q.act} awake)`; await ev((g) => window.__c4.fell(g, true), id); } await G.run(40); q = await ev((g) => window.__c4.group(g), id); } }
     } else if (k === 'light') {
       const L = await ev((q) => window.__c4.light(q), id), grp = Object.keys(LIT).find((g) => LIT[g].includes(id)), kind = grp === 'chapel' ? 'candle' : grp === 'court' ? 'thorn' : 'mirror';
-      if (L) { if (!L.lit) { let ok = false; for (let n = 0; n < 4 && !ok; n++) { const c = L.area ? [(L.area.x0 + L.area.x1) / 2, L.area.z0] : [L.x, L.z]; await ev(([x, z, r]) => window.__c4.put(x, z - r, 0, 120), [...c, 90 + n * 20]); await G.run(24); r.aim = await ev(([x, z]) => window.__c4.call(x, z), c); await G.run(150, 'play.light:' + id); ok = (await ev(() => window.__c4.evs())).some((e) => e === 'play.light:' + id); } if (!ok) r.fail = `her light did not reach "${id}" (aimed at ${r.aim})`; await G.run(90); } else r.soft = 'was lit already'; }
+      if (L) { if (!L.lit) { let ok = false; for (let n = 0; n < 4 && !ok; n++) { const c = L.area ? [(L.area.x0 + L.area.x1) / 2, L.area.z0] : [L.x, L.z]; await ev(([x, z, r]) => window.__c4.put(x, z - r, 0, 120), [...c, 90 + n * 20]); await G.run(24); r.aim = await ev(([x, z]) => window.__c4.call(x, z), c); await G.run(150, 'play.light:' + id); ok = (await ev(() => window.__c4.evs())).some((e) => e === 'play.light:' + id); } if (ok && kind === 'candle' && !(await ev(() => window.__c4.hold()))) { await G.run(900, 'play.blown'); if (!(await ev(() => window.__c4.evs())).some((e) => e === 'play.blown:' + id)) r.soft = 'the wind did not take it in 15 s'; } if (!ok) r.fail = `her light did not reach "${id}" (aimed at ${r.aim})`; await G.run(90); } else r.soft = 'was lit already'; }
       else {
         const F = new Set((await ev(() => window.__c4.info())).flags); r = await hand('play.light', { id, kind, group: grp }, `no light "${id}"`); await G.settle();
         if (grp === 'chapel' && !F.has('lantern_found')) { if (!F.has('shutter_n') || !F.has('shutter_s')) await ev((q) => window.__c4.hand('play.blown', { id: q }), id); }
@@ -145,10 +152,12 @@ export async function openGame(o = {}) {
     } else if (k === 'ring') {
       let S = await ev(() => window.__c4.stills());
       if (!S.length && !(await ev(() => window.__v2.scene.sim.still.length))) { r = await hand('play.stilledHit', { id: 's1' }, 'no stopped figures'); await G.settle(); await ev(() => window.__c4.hand('play.stilledClear', { group: 'hall' })); }
-      else for (let n = 0; n < 12 && S.length; n++) { await ev(([x, z]) => window.__c4.put(x, z, 60, 160), S[0]); await G.run(8); await ev(() => window.__c4.echo()); await G.run(150); S = await ev(() => window.__c4.stills()); }
+      else { await ev(([x, z]) => window.__c4.put(x, z, 70, 160), S[0]); await G.run(8); for (let n = 0; n < 4; n++) { r.inp = await ev(([x, z]) => window.__c4.strike(x, z), S[0]); await G.run(60, 'play.stilledHit'); if ((await ev(() => window.__c4.evs())).some((e) => e.startsWith('play.stilledHit'))) { r.hit = true; break; } } if (!r.hit) r.soft = 'the whip did not meet a stopped figure'; await G.settle(); }
+      if (S.length) for (let n = 0; n < 12 && S.length; n++) { await ev(([x, z]) => window.__c4.put(x, z, 60, 160), S[0]); await G.run(8); await ev(() => window.__c4.echo()); await G.run(150); S = await ev(() => window.__c4.stills()); }
     } else if (k === 'fall') { const d0 = s.deaths; await ev(() => window.__c4.fall()); s = await until((q) => q.ready && !q.dead && q.deaths > d0 && !q.go, 2400); }
     else if (k === 'boss') {
       const N = { clamp: ['play.bossClamp', { id: 'elsebeth' }], tie: ['play.tie', { id: 'elsebeth' }], nobell: ['play.noBell', {}], bind: ['play.bossBind', { id: 'elsebeth' }], unbind: ['play.bossUnbind', { id: 'elsebeth' }], kneel: ['boss.phase', { boss: 'elsebeth', phase: 'kneel' }], knell: ['boss.phase', { boss: 'elsebeth', phase: 'sent' }] }[id];
+      if (id === 'knell') await ev(() => window.__c4.gone());
       r = await hand(N[0], N[1], (await ev(() => window.__c4.boss())) ? 'the fight itself is not played by this tool' : 'no bride here');
     }
     r.s = await G.settle(); return r;

@@ -108,6 +108,7 @@ console.log('entry', path.relative(root, path.resolve(entry)));
 await scenario('rules: fight, six kinds', SIX, 'fight', false);
 await scenario('rules: six kinds, hero only guards', SIX, 'calm', false);
 await scenario('rules: run / reversals, no enemies', [], 'run', false);
+if (KINDS.elsebeth?.attacks?.length) for (const [n, lit] of [['young', false], ['old', true]]) await scenario(`rules: the bride, ${n}`, [{ kind: 'elsebeth', x: 240, z: 0, active: true }], 'fight', false, (W) => { W.lightables = [-300, -100, 100, 300].map((x, i) => ({ id: 'b' + (i + 1), kind: 'mirror', group: 'bride', x, z: 400, r: 60, lit })); });   // PIECE 2
 if (KINDS.banshee_queen?.attacks?.length) await scenario('rules: boss', [{ kind: 'banshee_queen', x: 240, z: 0, active: true }], 'fight', false);
 { // WHIP3: the carry at work
   const LOW = (W) => { W.boxes.push({ x0: -45, x1: 45, z0: -35, z1: 35, y0: 0, y1: 34, solid: true, walk: false }); W.start.x = -120; };   // a low thing in the middle of the yard (a trough, a cart: lower than a hop)

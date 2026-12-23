@@ -248,7 +248,13 @@ function dress(q) {
   // ── behind the chapel (CONVENT-B) ──
   beams('hall', 7600, 1500); beams('rest', 9140, 1000);
   if (now) { room('hall', [8000, 8700], 320, 1000, 760, 0.5, MOON); room('rest', [9640], 320, 1000, 760, 0.55, MOON); room('boss', [10680], 340, 1100, 900, 0.6, MOON); worn('hall', 7650, 1400, 230, 6, 31); worn('rest', 9180, 900, 230, 4, 35); }
-  else { room('hall', [8000, 8700], 260, 1050, 800, 0.7, HONEY); room('rest', [9640], 300, 1050, 800, 0.6, HONEY); room('boss', [10680], 320, 1150, 900, 0.7, HONEY); }
+  else {
+    room('hall', [8000, 8700], 260, 1050, 800, 0.44, HONEY); room('rest', [9640], 300, 1050, 800, 0.36, HONEY); room('boss', [10680], 320, 1150, 900, 0.42, HONEY);
+    for (const x of [7760, 8040, 8620, 8900]) candleW('hall', x); for (const x of [9260, 9500, 9900]) candleW('rest', x); for (const x of [10270, 10425, 10935, 11095]) candleW('boss', x, { z: 1390 });
+    add('hall', deco('nightwindow', 8330, 0, ZF, { w: 92, h: 130, y0: 150, leaves: 'shut' }), deco('smallmirror', 7900, 0, ZF, {}), deco('smallmirror', 8760, 0, ZF, {}), deco('bundle', 7730, 0, 1262, { n: 3 }), deco('harvest', 8960, 0, 1262, {}), deco('linen', 8940, 0, 1280, { w: 120, h: 128, sway: 0.3 }));
+    add('rest', deco('nightwindow', 9700, 0, ZF, { w: 92, h: 140, y0: 110, leaves: 'shut' }), deco('bundle', 9380, 0, 1262, { n: 3 }), deco('hayrick', 10040, 0, 1240, { h: 100 }), deco('smallmirror', 9600, 0, ZF, {})); decal('straw', 9960, 1180, 90, 50);
+    add('boss', { t: 'prop', mesh: 'crate', x: 10214, z: 1290, h: 34, w: 44, solid: 22, solidZ: 20, solidH: 34 }, deco('joists', 10680, 330, 1500, { w: 236, len: 60 }));
+  }
   // ── things he can break: along the walls and in the corners, off every way ──
   const B = (kind, x, z, rot = 0) => breakables.push({ kind, x, z, ...(rot ? { rot } : {}) });
   for (const [k, x, z, r] of now ? [['pot', 150, 140], ['jar', 190, 120], ['barrel', 1120, 700], ['crate', 1150, 180, 0.2], ['jar', 760, 820], ['pot', 200, 820], ['crate', 1290, 1250, 0.1], ['pot', 1700, 1258], ['jar', 1740, 1262], ['urn', 2390, 1250], ['barrel', 2390, 560], ['jar', 2520, 1040], ['pot', 3650, 1032], ['jar', 4120, 1030], ['jar', 4900, 1262], ['pot', 5400, 1032], ['crate', 4290, 1030, 0.15],

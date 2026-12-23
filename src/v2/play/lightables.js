@@ -76,13 +76,14 @@ export function aimLight(S) {
   if (best !== null) reach(S, best);
   return best;
 }
-/** Sera's light has been laid down (L = a row of sim.lights): everything that is not lit and lies in it is lit now, the nearest to its middle first */
+/** Sera's light has been laid down (L = a row of sim.lights): everything that is not lit and lies in it is lit now, the nearest to its middle first. Of mirrors only that nearest one: one light, one mirror (BRIDE: her four hang
+ *  170 px apart on one wall and a light is 220 wide - two calls used to light all of them) */
 export function castLight(S, L) {
-  const A = S.lits;
+  const A = S.lits; let glass = false;
   for (let k = 0; k < A.length; k++) {
     let best = null, bd = L.r; S.qx = L.x; S.qz = L.z;
-    for (let i = 0; i < A.length; i++) { const q = A[i]; if (q.lit) continue; reach(S, q); if (S._ld <= bd && open(S, q)) { bd = S._ld; best = q; } }
-    if (best === null) return; lightUp(S, best);
+    for (let i = 0; i < A.length; i++) { const q = A[i]; if (q.lit || (glass && q.kind === 'mirror')) continue; reach(S, q); if (S._ld <= bd && open(S, q)) { bd = S._ld; best = q; } }
+    if (best === null) return; if (best.kind === 'mirror') glass = true; lightUp(S, best);
   }
 }
 /** one thing catches the light -> true if it was dark */

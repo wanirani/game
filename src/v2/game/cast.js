@@ -39,18 +39,6 @@ export const CARRIES = {
   elsebeth: { R: 'w_thorn_whip', L: 'w_gold_cup' }, elsebeth_old: { R: 'w_thorn_whip', L: 'w_gold_cup' },
   mirror_maid: { face: [0, 1.478, 0.075, 0.052, 0.084] },
 };
-/**
- * A cap on the lamps' share of the light on PEOPLE (left_ch1: beside a strong coloured light they went wholly orange or flat and pale). Two things, on the light only, never on their own colours:
- * a coloured light keeps at least KEEP of its strongest channel in the weakest (skin and cloth can still answer with their own colour), and the sum of light from all around and from the lamp's side stops at TOP
- * (over it the shader's shoulder eats the folds). Who is calm: motion.js drivePerson says it (story people; not the hero, not the enemies). CALM.on = false gives the old picture (tools).
- */
-export const CALM = { on: true, keepAll: 0.62, keepLamp: 0.4, top: 1.12, lampTop: 0.55 };
-const lift = (a, i, keep) => { const r = a[i], g = a[i + 1], b = a[i + 2], mx = Math.max(r, g, b), lo = mx * keep, l0 = r * 0.3 + g * 0.59 + b * 0.11; if (mx < 0.02) return; if (r < lo) a[i] += (lo - r) * 0.8; if (g < lo) a[i + 1] += (lo - g) * 0.8; if (b < lo) a[i + 2] += (lo - b) * 0.8; const k = l0 / (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11); a[i] *= k; a[i + 1] *= k; a[i + 2] *= k; };
-function calmLight(o) {
-  if (!CALM.on) return; const t = o.tint, l = o.lamp; lift(t, 0, CALM.keepAll); lift(l, 4, CALM.keepLamp);
-  const ml = Math.max(l[4], l[5], l[6]); if (ml > CALM.lampTop) { const k = (CALM.lampTop + (ml - CALM.lampTop) * 0.25) / ml; l[4] *= k; l[5] *= k; l[6] *= k; }
-  const mt = Math.max(t[0] + l[4], t[1] + l[5], t[2] + l[6]); if (mt > CALM.top) { const k = CALM.top / mt; t[0] *= k; t[1] *= k; t[2] *= k; l[4] *= k; l[5] *= k; l[6] *= k; }
-}
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
 const FACE_TINT = [0.62, 0.9, 1];
 /** the triangles of a face as a small model of their own (same bones), lit from within when it flashes */
@@ -97,7 +85,7 @@ export class Actor3D {
     this._pm = null; this._bd = null; this._pp = null; this._cr = 0.001; this._cx = 0.001; this._cy = 0.001; this._cz = 0.001; this.warnH = new Int32Array(8); this.warnN = 0; this.warnAtk = null; this.floatY = 0.5; this.floatY = 0; this.shK = 0.5; this.shK = 0;
     for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
-    this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.gopt = null; this.faceK = 0.5; this.faceK = 0; this.calm = false;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
+    this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
@@ -129,7 +117,6 @@ export class Actor3D {
   /** world position of a point `cm` along the weapon's +Y axis (after weaponMatrix()) -> out[0..2] */
   weaponPoint(cm, out) { const W = this.WM; out[0] = W[4] * cm + W[12]; out[1] = W[5] * cm + W[13]; out[2] = W[6] * cm + W[14]; return out; }
   draw(cr, M = this.M) {
-    if (this.calm) calmLight(this.opt);
     cr.draw(this.gpu, this.rig.jm, M, this.opt);
     if (this.weapon) {
       const W = this.weaponMatrix(M);

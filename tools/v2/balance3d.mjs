@@ -56,7 +56,7 @@ export const STEPS2 = [
   { id: 'chapel_weep', label: 'SERA chapel: 7 candles, 3 + 3 nuns', room: [1920, 620], sp: [...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 620 + 340 * i, 180, 0, 'chapel_weep_1']), ...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 760 + 300 * i, 150, 0, 'chapel_weep_2'])], chapel: 1, start: [240, 330], bell: 0, call: 1, grow: { temper: 0.85, resoMax: 3 }, rest: 1, aim: 60 },
   { id: 'chapel_door', label: 'chapel door: 4 soldiers', room: [1920, 620], sp: row('skeleton_soldier', 0, [200, 240], [200, 380], [260, 280], [260, 340]), start: [560, 310], now: 1, bell: 1, call: 1, grow: G2, aim: 14 },
   { id: 'door_guard', label: 'ELITE: grave-keeper armour', room: [960, 620], sp: row('gravekeeper_armor', 0, [640, 310]), start: [300, 310], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 29 },
-  { id: 'bride', label: 'BRIDE: four mirrors, her true age', room: [1000, 700], sp: row('elsebeth', 0, [500, 520]), glass: [[150, 560], [380, 680], [620, 680], [850, 560]], start: [500, 90], now: 1, bell: 1, call: 1, rest: 1, boss: 'bride', grow: G2, aim: 115 },
+  { id: 'bride', label: 'BRIDE: four mirrors, her true age', room: [1000, 700], sp: row('elsebeth', 0, [500, 490]), glass: [[160, 680], [330, 680], [670, 680], [840, 680]], start: [90, 390], now: 1, bell: 1, call: 1, rest: 1, boss: 'bride', grow: G2, aim: 115 },
 ];
 const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
 const PIECE = +(args.piece ?? 1), HP = +(args.hp ?? (PIECE === 2 ? 167 : 100)), LIST = PIECE === 2 ? STEPS2 : STEPS;

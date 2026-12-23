@@ -14,3 +14,4 @@
   | red | 69 (lost) / 106 / 0 % / 20 | 107 / 104 / 20 % / 2.0 | 106 / 48 / 98 % / 0.02 |
   from standing up to his first blow: 1.3 s at most. seedrun equal 180/180.
 - 07:29 chapter.js: ch.boss memory, bossLit()/bossLight(id) (ENGINE's lights.js already calls bossLit), the room's boss wakes 0.7 s after he stands free in it; stagecam _body/boss by kind. Not yet proven.
+- 07:33 play_rules_test 283 passed, 0 failed (22 new lines on the bride). brideBot 5 of 5 in 114-123 s; naiveBot stopped at 2525 of 5050. seedrun equal. src/v2/game/bossmarks.js draws the circles. Lash lane no longer turns after it is drawn. Final numbers: hp 5050, lash 14 (0.7 s), slip 65.
