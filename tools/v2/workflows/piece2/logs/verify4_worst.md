@@ -1,0 +1,27 @@
+# VERIFY4, round 4: THE TEN WORST THINGS OF CHAPTER 2 (worst first; 2026-12-23, 15:10 UTC)
+
+Pictures are under /tmp/claude-0/v3d/p2/verify4/ (sc/fold_open/<row>/f####.jpg = every 24th tick of the film and its talk; walk/shots = the whole walk).
+Lanes of round 5: SERA-SWAP (src/v2/game, ui) · DRESS (world, env, mirrors, fx) · AUDIT (play, data, tools). MAIN = the main session before the app.
+
+1. THE ROPE THAT IS NOT THERE, both nights. What: Agnes in 1697 AND Sera tonight pull at the air with both fists, one foot off the floor; tonight Sera leans 90 px to the right of the bell and he still holds the whip he has just given her. It is the last great moment of the chapter. Where: `anchor_two`, `anchor_answer`, `p2.anchor_home.1`. Picture: sc/fold_open/anchor_back/f0021.jpg, f0024.jpg; walk/shots/088, 089. Cause: clip `pull_rope` is a body only, nothing is drawn between hand and bell; `atAnchor` puts her at x 10768, the bell hangs at 10680. File: src/v2/game/films2.js 29, 93-107, 164 (+ a rope drawn between her fists and the bell, his whip's look tonight). Lane: MAIN (its point b must cover Sera too), rest SERA-SWAP.
+2. SITTING ON THE TABLE. What: at the supper, the stopped table and the inn everybody sits a hand too high; in the inn Sera sits cross-legged on the table's top beside her bowl. Picture: table_past/f0014.jpg, f0028.jpg; inn_night_1/f0024.jpg. Cause: seat height added to clips that already hold a seat. File: films2.js `inn`, `supper`; stagecam.js `sit`, `seatFor`. Lane: MAIN (a).
+3. WHITE CLOTH GLOWS. What: his sleeves, the veils and Marta's apron burn out to pure white near a lamp; worst are the six sisters in the mirror at the end (faces and folds gone). Picture: anchor_back/f0030.jpg, f0038.jpg; inn_night_1/f0033.jpg. Cause: no upper limit on pale texture x key + rim light; in the mirror the hill's film adds its own light. File: src/v2/game/charr.js (SERA-KIT's line); the mirror: src/v2/env/mirrors.js. Lane: MAIN (c), the mirror DRESS.
+4. THE HUNDRED YEARS PAY OFF OFF-SCREEN. What: the smith says "I brought the whole chest" and no chest is there; two pages show the smith from behind. The film `forge_chest` is named in the story and does not exist. It is the best time-idea of the first half and the player sees two men talking. Picture: temper_home/f0060.jpg, f0064.jpg. File: src/v2/data/p2_events.js (ev4_temper_home), films2.js. Lane: SERA-SWAP (film), DRESS (a chest).
+5. HANDS ARE FISTS. What: nobody holds anything at the tables, gives or takes; he sets the lantern in with a stiff fist. Picture: case_past/f0024.jpg, f0028.jpg, table_past/f0026.jpg. Cause: bodies without finger bones. Way out: a second hand shape (open) as a morph, or frame faces and things instead of hands. Lane: SERA-SWAP.
+6. THE SUPPER'S BACKS AND THE BLACK BEHIND HIM. What: the first picture shows three veils from behind; in his close pages the room behind him is black (the cut wall of the play view). Picture: table_past/f0002.jpg, f0028-f0044.jpg. File: films2.js TABLE, `he`; a dark curtain or wall seen only in films. Lane: SERA-SWAP + DRESS.
+7. THE BARRED RED WINDOW beside the altar is louder than the altar, the lantern and, until the candles burn, the rose window. Picture: chapel_changed/f0012-f0022.jpg. File: src/v2/env/props8.js `barwindow` (red), convent.js. Lane: DRESS.
+8. THE HILL. What: the bank's top is a ruler's line, the slope one brown field, no mist; it is the only place of the chapter that looks like chapter 1's first draft. Picture: gorge/f0001.jpg, walk/shots of the bend. File: src/v2/world/rosehill.js. Lane: DRESS.
+9. BEGINNERS AND THE BRIDE UNDER THE RED MOON. 40 seeds: beginner 13 falls, 60 % ever send her (usual 1.2 falls, 100 %). On normal a beginner falls twice and needs four minutes. Cause: her drink gives back what he took while no mirror burns. File: src/v2/play/bride.js (redK). Lane: AUDIT.
+10. SMALL SCREEN. What: on a phone the rows of the first page are 41 px and of the settings 33-36 px high (aim 56), and after the anchor the names on the map stand on each other. The Fold is good. File: src/v2/ui (title, map). Lane: SERA-SWAP.
+
+Below the line
+- piece2_sheet_check FAILS four lines: the code moved on (side gate, four new goals, elsebeth_knelt) and the sheet did not. Lane: AUDIT.
+- world_check: textures of tonight's convent +12.4 MB over the route (limit 8). Whole memory 108.2 MB of 110, 1697 97.8: true head room 1.8 MB for DRESS.
+- Sera's chapel: 59-60 s for usual and good players (aim 80-100). SERA-SWAP after the story lines are in.
+- The name stone in the sick room has dashes where four names should be: the owner must give them.
+- In the smith's street of 1697 the far people stand like grey statues behind his close picture (order/f0008.jpg).
+- Words (proposals, not changed): 「등불의 음이 종 조각에 옮았다」 sounds like catching an illness, better 「등불의 소리가 종 조각에 스몄다」 · 「종대」 is a rare word, 「종 기둥」 is clearer · section name 「문 앞」 says little.
+- The game counts this chapter as 「4장」 (scene page, banner); we call it chapter 2 to the owner. One name.
+
+## The ten of round 3
+1 bride's end SOLVED (played: old, on her knees, burns, stays gone, sister at the window) · 2 two women in one SOLVED · 3 empty anchor room SOLVED (six sisters; the rope is new no. 1) · 4 white cloth NOT · 5 supper BETTER (no. 2, 6) · 6 goals SOLVED · 7 five rooms, five faces SOLVED · 8 sick room's doorway SOLVED · 9 black third of the inn SOLVED · 10 hem BETTER, fists NOT
