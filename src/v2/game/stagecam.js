@@ -97,10 +97,11 @@ export class StageCam {
       const e = E[i], d = Math.hypot(e.x - h.x, e.z - h.z);
       if (d < 210 && !e.dead && e.active) return;   // one is at his throat already: no time for a look
       if (d >= bd || e.dead || e.def?.boss || e.buried || !e._a3 || !(e.alpha > 0.5) || M.has(e.kind)) continue;
-      const dx = e.x - c.px, dy = e.y + 60 - c.py, dz = e.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (w < 200) continue; const sx = (dx * c.fz - dz * c.fx) / l * F / w; if (Math.abs(sx) > g.viewW * 0.4) continue;
+      const dx = e.x - c.px, dy = e.y + 60 - c.py, dz = e.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (w < 200) continue; const sx = (dx * c.fz - dz * c.fx) / l * F / w; if (Math.abs(sx) > g.viewW * 0.4 || Math.abs((dy * l - (dx * c.fx + dz * c.fz) * c.fy / l) * F / w) > g.viewH * 0.42) continue;   // (above or below the picture: not seen yet - the bats under the tower's roof)
       best = e; bd = d;
     }
-    if (!best) return; M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.h = best._a3.height; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5, true);
+    if (!best || sc.hud.stats?.().bannerShown) return;   // (the name of the place is read first)
+    M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.h = best._a3.height; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5, true);
     if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', 'sight', 0, best.kind, best.def.name, Math.round(bd) + ' px']);
   }
   _leanTick(dt, talk) {
