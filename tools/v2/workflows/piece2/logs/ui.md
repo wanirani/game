@@ -7,3 +7,4 @@
 - after `B.staggered = bs.staggered;` add ` B.mirrors = bs.mirrors ?? null; B.look = bs.mirrors ? bs.look : 0; B.bound = !!bs.bound;`
   (`bs.mirrors` is the rules' own reused array [lit, all]: nothing is made per frame. Without the line the bar is as before.)
 12:48 map (wide sheet after the anchor, hill, ranch, fort, plan of the convent), title: page 2 of 장면 고르기, locked cards, pictures on save cards, 더 새로운 판의 기록 written; scenes2.json built (65 KB). Not yet looked at: base run still holds the browser.
+12:50 base (old tree, piece 1): fold 165/0, phone2 164/1 (bag alloc sampler, old tree). Browser free: first look.

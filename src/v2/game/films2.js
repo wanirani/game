@@ -15,11 +15,11 @@ const lastMarks = (d) => { const e = d.boss(); if (!e) return; if (d.held.e === 
 const WINDOW = [[10692, 246, 1196], [10688, 254, 1236], [10680, 276, 1480], [10680, 280, 1480]];
 
 // ───────── the long table: the same pictures in both nights ─────────
-const TABLE = [[8352, 214, 500], [8352, 190, 570], [8352, 52, 1110], [8352, 56, 1110]], ALONG = [[7890, 128, 1010], [7936, 112, 1022], [8330, 52, 1116], [8330, 54, 1116]], BOWL = [[8080, 92, 1010], [8096, 84, 1026], [8156, 46, 1096], [8156, 47, 1096]];
+const TABLE = [[8290, 156, 640], [8290, 138, 710], [8290, 56, 1110], [8290, 58, 1110]], ALONG = [[7930, 106, 1112], [7970, 96, 1112], [8330, 40, 1112], [8330, 44, 1112]], BOWL = [[8064, 104, 1028], [8074, 98, 1036], [8154, 46, 1092], [8154, 48, 1092]];
 /** the evening of 1697: everybody in her place - the places in which that evening still stands a hundred years later (world/convent.js stilled) */
 const supper = (d) => {
-  if (d.sc.area?.id !== 'convent_past') return; d.mark(8150, 1006, 8150, 1110); d.sit(8150, 1054, 0, 1);
-  d.seatFor('agnes', 8250, 1168, 0, -1); d.seatFor('sister_young', 8186, 1168, 0, -1); d.seatFor('sister_table', 8420, 1052, 0, 1); d.seatFor('sister_cat', 8460, 1168, 0, -1); d.seatFor('sister_cart', 8600, 1052, 0, 1); d.seatFor('sister_ward', 8640, 1168, 0, -1);
+  if (d.sc.area?.id !== 'convent_past') return; d.mark(8150, 1006, 8150, 1110); d.sit(8150, 1051, 0, 1);
+  d.seatFor('agnes', 8250, 1169, 0, -1); d.seatFor('sister_young', 8136, 1169, 0, -1, 8); d.seatFor('sister_table', 8420, 1051, 0, 1, 3, 'sit_idle', 34); d.seatFor('sister_cat', 8460, 1169, 0, -1, 3, 'sit_idle', 30); d.seatFor('sister_cart', 8600, 1051, 0, 1, 3, 'sit_idle', 36); d.seatFor('sister_ward', 8640, 1169, 0, -1, 3, 'sit_idle', 28);
 };
 
 export const FILMS2 = {
@@ -46,8 +46,8 @@ export const FILMS2 = {
 };
 
 export const PAGES = {
-  'p2.table_past': (d) => { supper(d); const two = [[7996, 92, 1040], [8010, 90, 1048], [8180, 62, 1108], [8182, 62, 1108]], her = [[8100, 88, 1040], [8106, 86, 1048], [8190, 72, 1168], [8190, 72, 1168]], he = [[8046, 84, 1012], [8054, 82, 1016], [8152, 72, 1056], [8154, 72, 1056]]; return [
-    [[8150, 92, 1020], [8156, 90, 1030], [8240, 70, 1168], [8242, 70, 1168]], her, he, two, he, 'keep', her,
+  'p2.table_past': (d) => { supper(d); const two = [[7984, 84, 1096], [7990, 82, 1097], [8180, 48, 1112], [8180, 48, 1112]], her = [[8068, 78, 1052], [8073, 77, 1058], [8142, 52, 1164], [8142, 52, 1164]], he = [[8116, 96, 1164], [8118, 94, 1160], [8152, 50, 1056], [8152, 50, 1056]]; return [
+    [[8176, 78, 1062], [8182, 77, 1068], [8246, 56, 1166], [8246, 56, 1166]], her, he, two, he, 'keep', her,
   ]; },
   'p2.bride_sent.1': (d) => { lastMarks(d); return [
     WINDOW,
