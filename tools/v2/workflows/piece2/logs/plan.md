@@ -3,3 +3,4 @@
 03:54 sheet read whole except ids middle; rounds in sheet sec.12: 5 rounds x 3 lanes; next: read_build, up3d briefs, scripts
 03:54 read all inputs of the brief; now checking the tree (tools, ship lists, requests)
 03:54 tree facts being checked; plan: keep 5 rounds x 3 lanes, amend order where lanes touch same file
+03:56 DECIDED: 5 rounds x 3 lanes; departures from sheet sec.12: STORY r1 also owns storyhost/chapter cards/piece-in-page (relieves ENGINE), BRIDE r2 also owns boss memory in chapter.js, OWNER APP 1 after round 4 (whole chapter, cut version, films + map in), app 2 after round 5. stubs convent/inn by HILL. Next: verify code facts, then write build_common
