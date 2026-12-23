@@ -46,11 +46,19 @@ Object.assign(PROPS, {
    * stumps, `keep` px of them at each end; the way between is free). `past` = the hedge of a kept house in 1697: green, low, small pale roses.
    */
   thornhedge(G, x, y, z, o = {}) {
-    const w = o.w ?? 300, h = o.h ?? 130, d = o.d ?? 50, ph = o.phase ?? 0, sd = o.seed ?? Math.round(x * 0.7 + z), past = !!o.past, n = Math.round((o.n ?? w / 11) * (1 - 0.6 * ph)), x0 = x - w / 2, keep = o.keep ?? 34;
-    for (let i = 0; i < n; i++) {
-      const f = (i + 0.5) / n, side = f < 0.5 ? 0 : 1, zz = z - d / 2 + d * hash(i, sd), hh = h * (0.5 + 0.55 * hash(sd, i * 3)) * (1 - 0.72 * ph), span = (46 + 66 * hash(i * 5, sd)) * (hash(i, sd + 4) > 0.5 ? 1 : -1) * (1 - 0.7 * ph);
-      const bx = lerp(x0 + f * w, x0 + (side ? w - keep * hash(i, 7) : keep * hash(i, 7)), ph), lim = (v) => (ph > 0.5 ? (side ? Math.max(x0 + w - keep * 1.5, v) : Math.min(x0 + keep * 1.5, v)) : Math.max(x0 - 8, Math.min(x0 + w + 8, v)));
-      cane(G, [[bx, y - 3, zz], [lim(bx + span * 0.2), y + hh * 0.62, zz - 7], [lim(bx + span * 0.62), y + hh, zz - 12 - 8 * hash(i, 3)], [lim(bx + span), y + hh * (0.45 + 0.3 * hash(i, 8)), zz - 9]], sd + i * 7, { r: past ? 1.7 : 2.4 + 2.6 * hash(sd, i), n: 6, thorns: past ? 0 : 2, leaves: ph > 0.5 ? 0.12 : past ? 1 : 0.62, roses: ph > 0.5 ? 0 : past ? 0.22 : 0.17, size: past ? 4.2 : 7.4, past, ...(ph > 0.5 ? { tint: [0.4, 0.36, 0.35] } : {}) });
+    const w = o.w ?? 300, h = o.h ?? 130, d = o.d ?? 50, ph = o.phase ?? 0, sd = o.seed ?? Math.round(x * 0.7 + z), past = !!o.past, x0 = x - w / 2, keep = o.keep ?? 34, dry = ph > 0.5;
+    // every point of the grown hedge is carried towards the nearer end and down as the phase grows: the live drawer may ask for any phase
+    const P = (px, py, pz) => { const side = px < x ? 0 : 1, e = side ? x0 + w - keep * (1 - (px - x) / (w / 2)) : x0 + keep * ((px - x0) / (w / 2)); return [lerp(Math.max(x0 - 6, Math.min(x0 + w + 6, px)), e, ph), y + py * (1 - 0.66 * ph), pz]; };
+    const look = (r, n) => ({ r, n, thorns: past ? 0 : r > 2.6 ? 2 : 1, leaves: dry ? 0.12 : past ? 1 : 0.66, roses: dry ? 0 : past ? 0.22 : 0.24, size: past ? 4.2 : 6.8, past, ...(dry ? { tint: [0.4, 0.36, 0.35] } : {}) });
+    const n = Math.round((o.n ?? w / 15) * (1 - 0.5 * ph)), m = Math.max(2, Math.round(w / 46 * (1 - 0.6 * ph)));
+    for (let i = 0; i < n; i++) {   // the stems: each climbs its own crooked way, leans over and hangs
+      const bx = x0 + w * (i + 0.15 + 0.7 * hash(i, sd)) / n, zz = z - d / 2 + d * hash(i, sd + 1), L = h * (1.0 + 0.55 * hash(sd, i * 3)), s = hash(i, sd + 4) > 0.5 ? 1 : -1, Q = [P(bx, -3, zz)]; let a = 1.57 - s * 0.35 * hash(i, 4), px = bx, py = 0, pz = zz;
+      for (let k = 1; k <= 5; k++) { a += s * (0.12 + 0.13 * k) + (hash(i + sd, k * 3.1) - 0.5) * 0.9; const st = L / 5 * (0.8 + 0.4 * hash(k, i)); px += Math.cos(a) * st; py = Math.max(8, Math.min(h, py + Math.sin(a) * st)); pz = zz + (hash(k * 2.3, i) - 0.6) * 20; Q.push(P(px, py, pz)); }
+      cane(G, Q, sd + i * 7, look(past ? 1.7 : 2.2 + 3.4 * Math.pow(hash(sd, i), 1.5), 8));
+    }
+    for (let i = 0; i < m; i++) {   // the runners: thin canes that weave the stems together from low to high
+      const L = 120 + 90 * hash(i, sd + 6), a0 = x0 + (w - L * 0.7) * (i + hash(sd, i)) / m - 10, h0 = h * (0.14 + 0.62 * hash(i * 1.7, sd)), zz = z - d * (0.15 + 0.4 * hash(i, 9)), Q = []; for (let k = 0; k <= 4; k++) Q.push(P(a0 + L * k / 4, Math.max(5, h0 + h * 0.36 * (hash(k * 1.3, i + sd) - 0.5)), zz - 10 * hash(k, i)));
+      cane(G, Q, sd + 300 + i * 11, look(past ? 1.3 : 2.1, 9));
     }
     if (ph < 0.5) shadow(G, x, y, z, w * 0.54, d * 0.8, 0.62); else for (const s of [0, 1]) shadow(G, s ? x0 + w - 18 : x0 + 18, y, z, 30, d * 0.6, 0.5);
   },
@@ -210,7 +218,7 @@ Object.assign(PROPS, {
     shadow(G, x - w / 2 - 20, y, zf, 34, 16, 0.5); shadow(G, x + w / 2 + 20, y, zf, 34, 16, 0.5);
   },
   /** A clipped hedge of the house along z (or gone wild tonight): { len, w, h, old } from z on. Domes of leaf with a ragged skin; old = dark, thorny, bare in places, with roses */
-  /** an apple tree of 1697 in autumn: a leaning trunk, a crown of leafy clumps, red apples (some on the grass). { h, seed, k, apples } */
+  /** an apple tree of 1697 in autumn: a leaning trunk, a crown of leafy clumps, red apples (some on the grass). { h, seed, k, apples, leaves (a clump) } */
   appletree(G, x, y, z, o = {}) {
     const h = o.h ?? 250, sd = o.seed ?? Math.round(x + z), k = o.k ?? 1, R = h * 0.31, lean = (hash(sd, 1) - 0.5) * 30, top = [x + lean, y + h * 0.48, z], T = [0.62, 0.52, 0.46];
     G.tube('timber', [x, y - 4, z], [x + lean * 0.4, y + h * 0.26, z], h * 0.052, h * 0.038, 7, { tint: T, vary: 0.14, k }); G.tube('timber', [x + lean * 0.4, y + h * 0.25, z], top, h * 0.038, h * 0.026, 6, { tint: T, vary: 0.14, k });
@@ -218,7 +226,7 @@ Object.assign(PROPS, {
     const C = [[0, 0.72, 0, 1], [-0.72, 0.6, -0.1, 0.74], [0.76, 0.63, -0.05, 0.76], [-0.36, 0.86, 0.1, 0.7], [0.42, 0.87, 0.1, 0.66], [0.05, 0.56, -0.42, 0.62]];
     C.forEach(([u, v, w, q], i) => { const cx = top[0] + u * R, cy = y + h * v + (hash(i, sd) - 0.5) * 10, cz = z + w * R, r = R * q * (0.62 + 0.12 * hash(sd, i)), tn = [0.72 + 0.34 * hash(i, sd + 4), 0.86 + 0.1 * hash(i, sd + 7), 0.5], sh = (px, py) => 0.4 + 0.75 * Math.max(0, Math.min(1, (py - cy) / r * 0.5 + 0.5));
       G.lathe('sod', cx, cz, [[r * 0.3, cy - r * 0.82], [r * 0.86, cy - r * 0.42], [r, cy + r * 0.05], [r * 0.8, cy + r * 0.55], [r * 0.36, cy + r * 0.88], [0, cy + r * 0.95]], 9, { a0: hash(i, sd) * 6, tint: tn, vary: 0.22, shade: sh, k });
-      for (let j = 0; j < 22; j++) { const a = Math.PI + hash(j, i + sd) * 4.6 - 0.75, f = hash(j * 1.7, i) * 1.7 - 0.8, rr = r * Math.sqrt(Math.max(0.1, 1.06 - f * f)), p = [cx + Math.cos(a) * rr, cy + f * r, cz + Math.sin(a) * rr], s = 4 + 4.5 * hash(j, 5), t = hash(j, i + 2) * 6.28, c = Math.cos(t) * s, d = Math.sin(t) * s, L = hash(j, 8) > 0.72 ? [0.42, 0.22, 0.07] : hash(j, 8) > 0.4 ? [0.3, 0.3, 0.1] : [0.19, 0.27, 0.11]; G.quad4('white', [p[0] - c, p[1] - d, p[2] - 1], [p[0] + d * 0.5, p[1] - c * 0.5, p[2] - 3], [p[0] + c, p[1] + d, p[2] - 2], [p[0] - d * 0.5, p[1] + c * 0.5, p[2] - 1], [0, 0.5, -0.86], { tint: L, k: k * (0.55 + 0.4 * (f + 0.8)), vary: 0.3, keep: true }); }
+      for (let j = 0; j < (o.leaves ?? 20); j++) { const a = Math.PI + hash(j, i + sd) * 4.6 - 0.75, f = hash(j * 1.7, i) * 1.7 - 0.8, rr = r * Math.sqrt(Math.max(0.1, 1.06 - f * f)), p = [cx + Math.cos(a) * rr, cy + f * r, cz + Math.sin(a) * rr], s = 4 + 4.5 * hash(j, 5), t = hash(j, i + 2) * 6.28, c = Math.cos(t) * s, d = Math.sin(t) * s, L = hash(j, 8) > 0.72 ? [0.42, 0.22, 0.07] : hash(j, 8) > 0.4 ? [0.3, 0.3, 0.1] : [0.19, 0.27, 0.11]; G.quad4('white', [p[0] - c, p[1] - d, p[2] - 1], [p[0] + d * 0.5, p[1] - c * 0.5, p[2] - 3], [p[0] + c, p[1] + d, p[2] - 2], [p[0] - d * 0.5, p[1] + c * 0.5, p[2] - 1], [0, 0.5, -0.86], { tint: L, k: k * (0.55 + 0.4 * (f + 0.8)), vary: 0.3, keep: true }); }
       if (o.apples !== false) for (let j = 0; j < 3; j++) { const a = Math.PI * (1.15 + 0.7 * hash(j, i + sd * 2)), ap = [cx + Math.cos(a) * r * 0.98, cy - r * (0.1 + 0.5 * hash(i, j + 3)), cz + Math.sin(a) * r * 0.98 - 2]; G.lathe('white', ap[0], ap[2], [[2, ap[1] - 4], [4.4, ap[1]], [2.6, ap[1] + 3.6], [0, ap[1] + 3]], 6, { tint: [0.5, 0.09, 0.05], vary: 0.2, k }); } });
     if (o.apples !== false) for (let i = 0; i < 5; i++) { const a = hash(i, sd) * 6.28, r = R * (0.4 + 0.8 * hash(sd, i + 1)), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r * 0.6; G.lathe('white', px, pz, [[2.4, y], [4.4, y + 3.4], [2.4, y + 7], [0, y + 6.4]], 6, { tint: [0.42, 0.08, 0.05], vary: 0.3, k: 0.8 * k }); }
     shadow(G, x + lean * 0.5 - 10, y, z - 6, R * 1.25, R * 0.6, 0.5);

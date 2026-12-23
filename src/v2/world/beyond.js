@@ -131,9 +131,9 @@ export function beyondHill(now) {
     { mesh: 'ridge', x: -7000, y: Y, z: 7300, x1: 8200, z1: 7300, h: 400, amp: 0.42, seg: 560, depth: 500, tint: C(0.17, 0.17, 0.2), seed: 3 },
     { mesh: 'treeline', x: -900, y: Y, z: 2300, x1: 130, z1: 2640, n: 9, h: 380, hv: 0.34, wob: 70, kind: 'fir', tint: fir, seed: 12 }, { mesh: 'treeline', x: 1420, y: Y, z: 2560, x1: 2500, z1: 2240, n: 9, h: 380, hv: 0.34, wob: 70, kind: 'fir', tint: fir, seed: 17 },
     ...(now ? [{ mesh: 'treeline', x: -220, y: Y, z: 100, x1: -260, z1: 1000, n: 5, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }, { mesh: 'treeline', x: 1320, y: Y, z: 300, x1: 1380, z1: 1020, n: 4, h: 340, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 9, detail: true }]
-      : [[-170, 250, 250], [-330, 560, 270], [-190, 900, 240], [1330, 640, 260], [1420, 950, 250]].map(([x, z, h]) => ({ mesh: 'appletree', x, y: Y, z, h, k: 0.8, apples: false }))),   // that night an orchard stands on both sides of the lane
+      : [[-170, 250, 250], [-330, 560, 270], [-190, 900, 240], [1330, 640, 260], [1420, 950, 250]].map(([x, z, h]) => ({ mesh: 'appletree', x, y: Y, z, h, k: 0.8, apples: false, leaves: 9 }))),   // that night an orchard stands on both sides of the lane
     // hedgerows that part the meadows, and what stands in them
     { mesh: 'hedge', x: 1290, y: Y, z: 1900, x1: 2600, z1: 1760, h: 52, depth: 30, tint: now ? C(0.14, 0.13, 0.12) : C(0.14, 0.2, 0.12), seed: 5 }, { mesh: 'hedge', x: -1400, y: Y, z: 1780, x1: -90, z1: 1930, h: 52, depth: 30, tint: now ? C(0.14, 0.13, 0.12) : C(0.14, 0.2, 0.12), seed: 8 },
-    { mesh: 'bushes', x: 1300, y: Y, z: 1420, x1: 1900, z1: 1660, n: 7, tint: now ? C(0.15, 0.14, 0.12) : C(0.15, 0.22, 0.12), seed: 3 }, { mesh: 'bushes', x: -700, y: Y, z: 1420, x1: -80, z1: 1640, n: 7, tint: now ? C(0.15, 0.14, 0.12) : C(0.15, 0.22, 0.12), seed: 6 },
+    { mesh: 'bushes', x: 1300, y: Y, z: 1420, w: 600, d: 240, n: 7, tint: now ? C(0.15, 0.14, 0.12) : C(0.15, 0.22, 0.12), seed: 3 }, { mesh: 'bushes', x: -700, y: Y, z: 1420, w: 620, d: 220, n: 7, tint: now ? C(0.15, 0.14, 0.12) : C(0.15, 0.22, 0.12), seed: 6 },
   ]);
 }

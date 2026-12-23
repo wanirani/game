@@ -10,3 +10,4 @@
 - 05:27 saves in the page: shapes a, b, c, d (tonight), place 2, place 3 by code reach ev4_open; newer saves: title, two lines, text byte-equal in all 3 places. Crossing home from 1697 not yet proven (looking).
 - 05:30 FOUND AND FIXED: at a crossing section.enter came before area.enter (old night's conditions) and never again: rows 1, 7, 9, 43, 51, 77, 80 would not have played after a bell. storyhost.js drops the early one and has it said again. d_eshville_past PASS.
 - 05:32 piece2_walk_page.mjs: chapter 4-5 up to the convent court plays in the page on HILL's areas (74 sequences done, 0 warnings, 0 page errors).
+- 05:36 looked at 11+9 pictures of the page walk; ev4_gate_held and ev4_sera_wall got their stage walks (Sera comes out of the fog; he goes up to Agnes).

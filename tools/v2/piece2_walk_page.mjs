@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // STORY (PIECE 2): chapter 2 in the page as far as its areas stand: the bot goes where the walk of story_walk2.mjs goes (areas by the scene's own travel and bells, hot spots pressed, groups felled,
 // triggers by standing in their box), reads every page, takes a picture of each scene.     node tools/v2/piece2_walk_page.mjs [--steps "…"] [--out dir] [--device fold_open] [--from fixture] [--shots all]
-//   steps: go:<area>[/spawn] · bell:<id> · at:<x>,<z> · trigger:<id> · do:<interact id> · talk:<key> · fell:<group> · play:<name>:<json> · wait:<s> · save · shot:<name>
+//   --route      after the steps: the rest of the main way of story_walk2.mjs (from the first time in convent_now), every event told to the scene one by one - it runs while the convent and the inn are
+//                still stubs (their hot spots are not needed), and ends at the card of the second ending.  --play: with Sera played (cans.playAs)
+//   steps: emit:<event>:<json> · go:<area>[/spawn] · bell:<id> · at:<x>,<z> · trigger:<id> · do:<interact id> · talk:<key> · fell:<group> · play:<name>:<json> · wait:<s> · save · shot:<name>
 // It proves that the sequences run, not that the way can be walked or the fights won (chapter_reach, the bots).
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -32,6 +34,7 @@ await page.evaluate(() => {
     if (k === 'talk') { const p = A.actors.find((q) => q.talk === a); if (p) S.put(p.x + 70, p.z + 30); s.emit('talk', { id: p?.id ?? null, talk: a }); return p ? 1 : `nobody with the talk key ${a}`; }
     if (k === 'fell') { let n = 0; for (const e of s.sim.enemies) if (e.group === a && !e.dead) { if (!e.active) { S.asleep = (S.asleep ?? 0) + 1; } n++; } if (!n) return `no group ${a}`; const as = S.asleep ?? 0; S.asleep = 0; for (let r = 0; r < 4; r++) for (const e of s.sim.enemies) if (e.group === a && !e.dead && e.state !== 'dead') { e.hp = 0; s.sim._kill(e); } return as === n ? `group ${a} was never woken` : 1; }
     if (k === 'play') { const i = a.indexOf(':'); s.bridge.event(a.slice(0, i), JSON.parse(a.slice(i + 1))); return 1; }
+    if (k === 'emit') { const i = a.indexOf(':'), n = a.slice(0, i), d = JSON.parse(a.slice(i + 1)); if (n.startsWith('play.')) s.bridge.event(n.slice(5), d); else s.emit(n, d); return 1; }
     if (k === 'save') { s.host.saveNow('leave'); return 1; } return 1;
   };
   S.st = () => { const s = sc(), h = s.sim?.hero, st = s.host.st.state; return { area: s.area?.id, sec: window.__v2.section, x: Math.round(h?.x ?? 0), z: Math.round(h?.z ?? 0), obj: s.host.objective, ev: (st.done ?? []).length, last: s.host.st.save().done.slice(-3).join(' '), warn: s.host.warnings.splice(0) }; };
@@ -43,6 +46,23 @@ for (const s of STEPS) {
   const i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), a = i < 0 ? '' : s.slice(i + 1); if (k === 'shot') { await pic(a); continue; }
   const r = await page.evaluate(([x, y]) => window.__w.do(x, y), [k, a]); if (r !== 1) { bad++; console.log(`  FAIL ${s}: ${r}`); } await settle(s);
   const q = await page.evaluate(() => window.__w.st()); console.log(`  ${s} -> ${q.area}/${q.sec} ${q.x},${q.z} · 「${q.obj}」 · ${q.ev} done, last ${q.last}`); for (const w of q.warn) { bad++; console.log('  FAIL warning: ' + w); }
+}
+if (argv.includes('--route')) {
+  const { makeStory } = await import('../../src/v2/data/index.js'), { createStory } = await import('../../src/v2/data/run.js'), { Walk, routes } = await import('./story_walk2.mjs');
+  const can = { playAs: argv.includes('--play') }, log = [], w = new Walk(makeStory(2), createStory, save.story, 'eshville_now', 'church', { can }), tell = w.tell.bind(w);
+  w.tell = (name, d) => { log.push({ name, d, area: w.area }); tell(name, d); }; const R = routes(can), list = (Array.isArray(R) ? R[0][1] ?? R[0].list : Object.values(R)[0]); w.run(Array.isArray(list) ? list : list.list);
+  let i = log.findIndex((q) => q.name === 'area.enter' && q.area === 'convent_now'); console.log(`  the walk: ${log.length} events, from no. ${i} on in the page`); await page.evaluate((p) => { window.__v2.scene.host.cans.playAs = p; }, can.playAs);
+  for (; i < log.length; i++) {
+    const q = log[i], here = await page.evaluate(() => [window.__v2.area, window.__v2.section]); if (q.area !== here[0]) { await page.evaluate((a) => window.__v2.scene.travelTo(a, null), q.area); await settle('to_' + q.area); }
+    if (q.name === 'area.enter' || q.name === 'section.enter' && here[1] === q.d?.id && q.area === here[0]) continue;
+    const n0 = await page.evaluate(() => window.__v2.scene.host.st.save().done.length); await page.evaluate(([n, d]) => window.__w.do('emit', n + ':' + JSON.stringify(d ?? {})), [q.name, q.d]); await settle(`${q.name}_${q.d?.id ?? q.d?.group ?? q.d?.event ?? q.d?.phase ?? ''}`);
+    const s = await page.evaluate((n) => { const H = window.__v2.scene.host; return { d: H.st.save().done.slice(n), o: H.objective, w: H.warnings.splice(0), e: H.ended, c: window.__v2.scene.ch.card }; }, n0); if (s.d.length) console.log(`  ${q.name} ${JSON.stringify(q.d)} -> ${s.d.join(' ')} · 「${s.o}」`); for (const x of s.w) { bad++; console.log('  FAIL warning: ' + x); }
+    if (s.e || s.c) break;
+  }
+  let c = null; for (let k = 0; k < 40 && !c?.card; k++) c = await page.evaluate(() => { for (let j = 0; j < 60; j++) { window.__game._pageHidden = true; window.__game.tick(1 / 60); } const s = window.__v2.scene; return { card: s.ch.card, id: s.ch.endId, t: s.ch.endT, modal: s.hud.modal ?? null, music: s.host.musicId, growth: s.host.growth(), held: s.host.held?.length ?? null }; });
+  await page.evaluate(() => { for (let j = 0; j < 400; j++) { window.__game._pageHidden = true; window.__game.tick(1 / 60); } }); await pic('end_card'); console.log('  the end: ' + JSON.stringify(c)); if (!c?.card || c.id !== 'r2') { bad++; console.log('  FAIL no card of r2'); }
+  const miss = w.st.save().done.filter((x) => /^ev4_|^ev5_|^ev6_/.test(x)), got = await page.evaluate(() => window.__v2.scene.host.st.save().done), gone = miss.filter((x) => !got.includes(x)); if (gone.length) { bad++; console.log('  FAIL in the walk but not in the page: ' + gone.join(' ')); }
+  const e = await page.evaluate(() => { const g = window.__game, s = () => window.__v2.scene; s().hud.tapEnd(); for (let j = 0; j < 900; j++) { g._pageHidden = true; if (s().hud.modal && s().ch.card && j > 300) s().hud.closeScreen(); g.tick(1 / 60); if (!s().ch.card && !s().hud.modal && j > 120) break; } const w = JSON.parse(localStorage.getItem('bn.v2.save')); return { card: s().ch.card, modal: s().hud.modal ?? null, cards: w.ch.cards, held: s().host.held, area: w.area, done: w.story.done.slice(-3) }; }); await pic('after_card'); console.log('  after the card: ' + JSON.stringify(e)); if (e.card || !e.cards?.r2 || !e.cards?.r1) { bad++; console.log('  FAIL the card was not put away for good'); }
 }
 for (const e of [...new Set(errs)].slice(0, 8)) { bad++; console.log('  FAIL page error: ' + e); }
 await browser.close(); srv.close(); console.log(bad ? `FAIL ${bad}` : 'PASS'); process.exit(bad ? 1 : 0);
