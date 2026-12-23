@@ -15,8 +15,8 @@ export function createCards(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz;
   const cards = []; for (let i = 0; i < SLOTS; i++) cards.push({ c: null, w: 0, h: 0, on: false, t: 0, dur: 2, kind: '', text: '', icon: '', id: null, tap: false, x: 0, y: 0, ep: -1, order: 0, tint: 'gold' });
   const queue = [];
-  const mapB = { c: null, w: 0, h: 0, ep: -1, r: 0, my: 0 };   // MAP: the map is one touch away in play
-  const chip = { c: null, w: 0, h: 0, ep: -1, r: 0, my: 0 }, CH = new Float64Array(2), CA = 0, CT = 1;   // CH: the chip's alpha and age
+  const mapB = { c: null, w: 0, h: 0, ep: -1, r: 0, my: 0, dx: 0, dy: 0 };   // MAP: the map is one touch away in play
+  const chip = { c: null, w: 0, h: 0, ep: -1, r: 0, my: 0, dx: 0, dy: 0 }, CH = new Float64Array(2), CA = 0, CT = 1;   // CH: the chip's alpha and age
   // where they stand, kept in a typed array: a fractional number stored into a plain object's field is a new boxed number every tick (UI_API 7)
   const R = new Float64Array(11), RIGHT = 0, TOP = 1, BOT = 2, MAX = 3, RH = 4, GAP = 5, PX = 6, PY = 7, CB = 8, MX = 9, MA = 10;   // MX: the map button (left of the pause button; the chip stands left of it), MA its alpha
   R[MAX] = 1; R[CB] = 56;
@@ -48,15 +48,15 @@ export function createCards(env) {
   function learn(k) { if (known[k]) return; known[k] = true; (k === 'map' ? mapB : chip).ep = -1; try { globalThis.localStorage?.setItem(KEY, (known.map ? 'map ' : '') + (known.book ? 'book' : '')); } catch { /* private mode */ } }
   /** the round button with its picture (and its name): the middle of the stone is the middle of the piece's width, both ways */
   function bakeRound(p, icon, k, name) {
-    const r = Math.round(px(23)), ts = tsz(11), w = Math.ceil(Math.max(r * 2 + 14, name ? measure(name, ts) + ts * 1.1 + 8 : 0)), my = r + 7, c = canvasFor(p, w, Math.ceil(name ? my + r + ts * 1.2 : my * 2)); gem(c, w / 2, my, r, { facets: 10 });
+    const r = Math.round(px(23)), ts = tsz(11), w = 2 * Math.ceil(Math.max(r * 2 + 14, name ? measure(name, ts) + ts * 1.1 + 8 : 0) / 2), my = r + 7, c = canvasFor(p, w, Math.ceil(name ? my + r + ts * 1.2 : my * 2)); gem(c, w / 2, my, r, { facets: 10 });
     const b = bakeIcon(icon, r * k, L.s || 2); c.drawImage(b.c, w / 2 - b.w / 2, my - b.w / 2 - (name ? r * 0.12 : 0), b.w, b.w); if (name) { const pw = measure(name, ts, 700) + ts * 1.1, py = my + r + ts * 0.1; chamfer(c, w / 2 - pw / 2, py - ts * 0.75, pw, ts * 1.5, ts * 0.45); c.fillStyle = '#0b0d1e'; c.fill(); plate(c, name, w / 2, py, ts); }   // (the picture never shows through the word)
-    p.r = r; p.my = my; p.ep = L.epoch; return c;
+    p.r = r; p.my = my; p.ep = L.epoch; { const s = L.s || 2; p.dx = Math.round(w / 2 * s) / s; p.dy = Math.round(my * s) / s; p.w = p.c.width / s; p.h = p.c.height / s; } return c;   // (one px of the piece is one px of the screen: sharp letters)
   }
   const label = (k, d) => (known[k === 'map' ? 'map' : 'book'] ? '' : model()?.T?.pause?.[k] ?? d);
   function bakeMap() { bakeRound(mapB, 'map', 1.24, label('map', '지도')); }
   function bakeChip() {
     const c = bakeRound(chip, 'book', 1.34, label('chronicle', '연대기')), r = chip.r;
-    c.beginPath(); c.arc(chip.w / 2 + r * 0.74, chip.my - r * 0.74, px(6), 0, Math.PI * 2); c.fillStyle = COL.gold; c.fill(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(4,5,14,0.92)'; c.stroke();
+    c.beginPath(); c.arc(chip.dx + r * 0.74, chip.my - r * 0.74, px(6), 0, Math.PI * 2); c.fillStyle = COL.gold; c.fill(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(4,5,14,0.92)'; c.stroke();
   }
   const BT = new Float64Array(3);
   /** where the cards and the chip stand this tick (logical px), from the pad's own measures (pad = the touch layer, or null) */
@@ -114,11 +114,11 @@ export function createCards(env) {
     draw(ctx, s, modal) {
       if (modal === 'end' || s.message) return;
       const k = s.cross ? clamp(s.cross.k, 0, 1) : 1; if (k <= 0.004) return;
-      if (R[MA] > 0) { if (mapB.ep !== L.epoch) bakeMap(); ctx.globalAlpha = R[MA] * k; ctx.drawImage(mapB.c, R[MX] - mapB.w / 2, R[PY] - mapB.my, mapB.w, mapB.h); ctx.globalAlpha = 1; }
+      if (R[MA] > 0) { if (mapB.ep !== L.epoch) bakeMap(); ctx.globalAlpha = R[MA] * k; ctx.drawImage(mapB.c, Math.round(R[MX] * L.s) / L.s - mapB.dx, Math.round(R[PY] * L.s) / L.s - mapB.dy, mapB.w, mapB.h); ctx.globalAlpha = 1; }
       if (CH[CA] > 0) {
         if (chip.ep !== L.epoch) bakeChip();
         const pop = CH[CT] < 3 ? 1 + 0.06 * Math.sin(CH[CT] * 7) : 1, w = chip.w * pop, h = chip.h * pop;
-        ctx.globalAlpha = CH[CA] * k; ctx.drawImage(chip.c, R[PX] - w / 2, R[PY] - chip.my * pop, w, h); ctx.globalAlpha = 1;
+        ctx.globalAlpha = CH[CA] * k; ctx.drawImage(chip.c, Math.round(R[PX] * L.s) / L.s - chip.dx * pop, Math.round(R[PY] * L.s) / L.s - chip.dy * pop, w, h); ctx.globalAlpha = 1;
       }
       // the cards, the oldest on top; each rises into its place and fades out there
       let y = R[TOP], last = 0;

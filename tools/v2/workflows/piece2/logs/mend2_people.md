@@ -9,3 +9,6 @@
 21:46 (6) held.js sash: a sash of blue wool with a knot and two ends, skinned to the nearest points of Agnes's own cloth; looked at from six sides
 22:01 stage_check over all touched talks (private tree with the two edits asked for below): crack, asleep, stall, door, wounded, sera 24 pages; bellfirst, crack, smithnow 21; anchor_cross, case_past, table_past, door_rest 22; bride 10: page errors 0, 0 heads outside. play_motion_check 53 passed 0 failed; body3d_check ALL AIMS MET (118 rows); castenemy_check ALL OK
 22:02 (4) NEAR 0.14 (0.10 left a strip of lap before the board)
+22:25 suppers again with NEAR 0.14 (laps under the board): 21 pages, 21 with a body, 0 covered, page errors 0. The coloured strip in the board (inn_night_1_07, table_past_05) is Kael's knee seen through a real gap between two planks; it was there before
+22:25 people.js: the page with a thing in the hand starts in that gesture (no blend from the talk gesture, the bread was hanging at her waist in the first ticks). docs/v2/ANIM_LIBRARY.md section 16
+22:25 world_validate ALL OK. world_check over all areas was cut by my 15 minute limit on a loaded machine (136 lines passed, none failed); again for ossuary_now, ossuary_past, eshville_now

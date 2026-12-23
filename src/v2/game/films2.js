@@ -171,6 +171,12 @@ export const PAGES = {
   // the chest: a stroke for every year, and the slip on which he saw his own name written a hundred years ago (the evening before)
   // chapter 1, the road bell hung: he climbs up beside him (from below only his back was ever seen, against the terrace wall)
   'grave.hang': (d, h) => { if (d.sc.area?.id === 'graveyard_past' && h.y > 100) d.put('edmund', 608, 1874, h.x, h.z); return []; },
+  // chapter 1: Edmund comes out of the inn - the two stand near each other, not across the street
+  'edmund.appears': (d, h) => { const p = d.sc.people.byId('edmund'); if (p && Math.hypot(p.x - h.x, p.z - h.z) > 150) for (const [x, z] of [[116, -14], [112, 24], [104, -48], [-112, -10], [90, -76]]) if (d._stand(h, p.x + x, p.z + z, { y: p.y, p })) { d.mark(p.x + x, p.z + z, p.x, p.z); break; } return []; },
+  // Rook in his corner: from the side on which his crate does not stand before him
+  'rook.now': (d, h) => { if (Math.hypot(h.x - 3420, h.z - 140) > 200) return []; d.mark(3526, 126, 3420, 140); const two = [[3506, 126, -92], [3502, 124, -86], [3472, 66, 138], [3472, 66, 138]]; return [two, 'keep']; },
+  // the wounded man in the square: she kneels with her face to the picture, he stands behind her
+  'sera.square.first': (d, h) => { if (d.sc.area?.id !== 'eshville_now' || Math.hypot(h.x - 4300, h.z - 770) > 420) return []; d.mark(4218, 756, 4320, 772); const two = [[4386, 104, 528], [4380, 103, 535], [4286, 60, 766], [4286, 60, 766]]; return [two, 'keep', 'keep']; },
   // the sign before the gorge: he reads it, its board over him
   'sign|끊긴 다리 — 장미 수녀원 가는 길': (d) => { d.mark(592, 934, 584, 990); return [[[724, 112, 706], [716, 111, 714], [590, 96, 966], [590, 96, 966]]]; },
   'p2.temper_home': (d, h) => { if (Math.hypot(h.x - 4199, h.z - 1390) > 14) { h.y = 84; d.mark(4199, 1390, 4090, 1390); } return [
