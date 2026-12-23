@@ -101,6 +101,7 @@ export function eshville(era, flags = {}) {
     LAMP(3520, 300), LAMP(4280, 300), LAMP(3440, 800), LAMP(4420, 660),
     { t: 'fence', kind: 'iron', x0: 3500, z0: 5, x1: 3820, z1: 5, h: 44 }, { t: 'fence', kind: 'iron', x0: 4100, z0: 5, x1: 4420, z1: 5, h: 44 },
     { t: 'prop', mesh: 'crate', x: 3380, z: 96, h: 60, solid: 30, solidZ: 18 }, { t: 'prop', mesh: 'lanternpost', x: 3350, z: 150, h: 170, solid: 9, solidZ: 9, light: { r: 260, i: 1.4, y: 110, c: [0.7, 1, 0.6] }, c: [0.7, 1, 0.55], code: true });   // the masked merchant's corner (both nights)
+  if (now && flags.whip_left && !flags.whip_tempered) add('east', { t: 'prop', mesh: 'smithchest', x: 4146, z: 1376, y: 84, h: 46, solid: 23, solidZ: 13, solidH: 20 }, { t: 'light', x: 4114, y: 100, z: 1356, r: 210, c: [1, 0.7, 0.38], i: 1.05 });   // PIECE 2: the smith has carried the whole chest to the bell; it is home again when he comes back
   add('east', { t: 'prop', mesh: 'bell', x: 4200, z: 1450, y: 84, h: 190, solid: 62, solidZ: 30 },
     { t: 'prop', mesh: 'angel', x: 3540, z: 1330, y: 84, h: 200 }, { t: 'prop', mesh: 'angel', x: 4384, z: 1128, h: 200, flip: true },   // STORY (11-19): the east angel stood at (4260, 1330) on the terrace, between every camera and whoever stands east of the big bell (Elise in the two keepers' cut: 70 % covered). It stands among the graves below the terrace now; the bell is the west angel's pair
     { t: 'prop', mesh: 'gargoyle', x: 3700, z: 1610, y: 84, h: 150 }, { t: 'prop', mesh: 'gargoyle', x: 4100, z: 1610, y: 84, h: 150, flip: true },

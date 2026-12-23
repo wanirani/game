@@ -352,7 +352,7 @@ const FT = {
   ready: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.972, narrow: 0.7, back: -13.5, head: -17.5, armL: 26.5 }), // 준비 자세: 낮추되 앉지 않는다 · 고개를 들어 적을 본다 · 앞손이 얼굴을 가리지 않는다
   run: FEET({ max: 26.5, lift: 0.068 }), walk: FEET({ max: 22.5, reach: 0.6, straight: 0.992 }), turn: FEET({ max: 24.5 }),
   attack: FEET({ max: 48.5 }), guard: FEET({ settle: 1, max: 40.5, reach: 0.6, straight: 0.98 }), land: FEET({ max: 40.5 }), hurt: FEET({ max: 34.5 }), act: FEET({ settle: 1, max: 40.5 }),
-  roll: FEET({ lock: 0 }), dead: FEET({ lock: 0 }), air: FEET({ lock: -1 }),
+  roll: FEET({ lock: 0 }), dead: FEET({ lock: 0 }), air: FEET({ lock: -1 }), sit: FEET({ lock: 0 }),   // sit: at a table (char3d/seats.js): legs and hips as the seat has them
 };
 /**
  * PIECE 2 (SERA-KIT): Sera as the hero: the same questions, her own answers (a leg of 0.98 m under him who has 1.05; she stands taller and lighter). carry = where the lantern's end of her staff points while she stands
@@ -360,7 +360,7 @@ const FT = {
  */
 FT.sera = {
   idle: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.9992, narrow: 0.95, back: 3.5 }), ready: FEET({ settle: 1, max: 40.5, reach: 0.999, straight: 0.98, narrow: 0.7, back: -9.5, head: -12.5, armL: 20.5 }),
-  run: FEET({ max: 28.5, lift: 0.068, low: 0.02 }), walk: FEET({ max: 24.5, reach: 0.6, straight: 0.992, low: 0.012 }), turn: FEET({ max: 26.5, low: 0.02 }), attack: FT.attack, guard: FT.guard, land: FT.land, hurt: FT.hurt, act: FT.act, roll: FT.roll, dead: FT.dead, air: FT.air,
+  run: FEET({ max: 28.5, lift: 0.068, low: 0.02 }), walk: FEET({ max: 24.5, reach: 0.6, straight: 0.992, low: 0.012 }), turn: FEET({ max: 26.5, low: 0.02 }), attack: FT.attack, guard: FT.guard, land: FT.land, hurt: FT.hurt, act: FT.act, roll: FT.roll, dead: FT.dead, air: FT.air, sit: FT.sit,
 };
 const STAFF = { idle: { d: [-0.1, 0.99, 0.1], arm: [-8, -40] }, ready: { d: [0.12, 0.72, 0.68], arm: [0, 0] }, run: { d: [0.14, 0.8, 0.57], arm: [-6, -20], out: -20 }, walk: { d: [-0.08, 0.96, 0.26], arm: [-10, -44], out: 0.01 }, air: { d: [0.14, 0.86, 0.46], arm: [0, 0], out: -20 } };
 STAFF.roll = { d: [-0.98, 0.16, 0.1], arm: [0, 0] }; STAFF.call = { d: [-0.04, 0.99, 0.1], arm: [0, 0] }; STAFF.turn = STAFF.run; STAFF.land = STAFF.walk;
@@ -382,7 +382,7 @@ const FL = { x: 0.5, z: 0.5, y: 0.5 };
 /** 발밑의 바닥 (FL.x, FL.z → FL.y): 몸이 선 높이에서 한 턱(18–20px) 안쪽만, 아니면 몸의 높이. w = 규칙(Sim — 상자를 만들지 않는 물음) 또는 { ground(x, z, y) } */
 function floorAt(w, h) { let g; if (w._gq) { w.qx = FL.x; w.qz = FL.z; w.qy = h.y + 18; w._gq(); g = w.g; } else g = w.ground(FL.x, FL.z, h.y + 18); FL.y = g > h.y - 20 && g < h.y + 19 ? g : h.y; }
 function heroBody(ch, h, S, st, dt, T, w) {
-  const she = ch.asset.id === 'sera', FT_ = she ? FT.sera : FT, air = !h.onGround && st !== 'roll' && !h.dead, F = h.dead ? FT_.dead : air ? FT_.air : FT_[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
+  const she = ch.asset.id === 'sera', FT_ = she ? FT.sera : FT, air = !h.onGround && st !== 'roll' && !h.dead, F = h.dead ? FT_.dead : air ? FT_.air : st === 'idle' && ch.anim.cur.sit === true ? FT_.sit : FT_[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
   if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, head: F.head, armL: F.armL, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null, car: 0.001, cx: 0.001, cy: 0.99, cz: 0.1, a1: 0.001, a2: 0.001, a3: 0.001, low: 0.001 };
   const b = S.b, k = Math.min(1, dt * 13);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k; b.head += (F.head - b.head) * k; b.armL += (F.armL - b.armL) * k;

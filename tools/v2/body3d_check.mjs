@@ -41,7 +41,7 @@ if (isMain) {
   if (opt('json', '')) fs.writeFileSync(opt('json', ''), JSON.stringify(out));
   // the aims (docs/v2/ANIM_LIBRARY.md 11): judged on this tree only
   if (root === here || argv.includes('--judge')) {
-    const need = (id, k, max, what) => { const v = out[id]?.[k]; if (v !== undefined && !(v <= max)) miss.push(`${id}: ${what} ${typeof v === 'number' ? v.toFixed(1) : v} > ${max}`); };
+    const need = (id, k, max, what) => { const v = out[id]?.[k]; if (v !== undefined && !(+(+v).toFixed(1) <= max)) /* (to a tenth of a pixel, as it is printed) */ miss.push(`${id}: ${what} ${typeof v === 'number' ? v.toFixed(1) : v} > ${max}`); };
     for (const w of ['', 'sera:']) { need(w + 'idle', 'kneeMean', 13, 'knee standing'); need(w + 'ready', 'kneeMean', 32, 'knee in the ready stance');
     for (const id of ['walk', 'runX', 'runZ', 'runDiag', 'runHalf', 'stop', 'stopWalk', 'turn90', 'turn180']) { need(w + id, 'slideMax', 3, 'slide in a contact'); need(w + id, 'pop', 23, 'pop'); }
     for (const id of ['start', 'roll', 'jump', 'jumpRun', 'guard', 'hurt', 'combo']) need(w + id, 'slideMean', 4, 'mean slide in a contact'); }

@@ -19,7 +19,7 @@ import { P2_DIALOGS } from './p2_dialogs.js';
 import { P2_EVENTS } from './p2_events.js';
 
 /** which chapters the game has: 1 = chapter 1 alone · 2 = with 「장미 수녀원」. The page asks src/v2/game/piece.js (address, then storage, then this) */
-export const PIECE = 1;
+export const PIECE = 2;
 
 const ONE = {
   version: 1,

@@ -4,7 +4,7 @@ import { D, inChunk, rect } from './gen.js';
 
 const W = 780, Z = 460, TX = 430, TZ = 262;   // the room, the table's middle
 /** eye points for films and stage (AREA_FORMAT 17.3) */
-export const INN = { seat: [370, 178], table: [TX, TZ], sera: [500, 318], elise: [432, 428], marta: [604, 330], window: [452, 180, Z], hearth: [196, 40, Z - 30], door: [120, 70] };
+export const INN = { seat: [370, 178], table: [TX, TZ], sera: [500, 312], elise: [432, 428], marta: [604, 330], window: [452, 180, Z], hearth: [196, 40, Z - 30], door: [120, 70] };
 
 export function inn() {
   const P = [], add = (...p) => P.push(...inChunk('main', p.flat())), wall = { style: 'rubble', lower: 'plaster', plinth: 16, plain: true }, deco = (mesh, x, y, z, o = {}) => ({ t: 'deco', mesh, x, y, z, old: false, ...o }), block = (x, z, w, d, h = 60) => ({ t: 'blocker', x, z, w, d, y: 0, h }), L = (x, y, z, r, c, i) => ({ t: 'light', x, y, z, r, c, i });
@@ -12,7 +12,7 @@ export function inn() {
   add({ t: 'floor', x: 0, z: 0, w: W, d: Z, mat: 'wood', kit: { mat: 'planks', cell: 50 } }, { t: 'blocker', x: 0, z: -60, w: W, d: 60, y: -100, h: 1200 },
     { t: 'wall', x: -40, z: 0, w: 40, d: Z + 60, h: 330, collideH: 1000, mat: 'plaster', kit: { ...wall, faces: 'R' } }, { t: 'wall', x: W, z: 0, w: 40, d: Z + 60, h: 330, collideH: 1000, mat: 'plaster', kit: { ...wall, faces: 'L' } }, { t: 'wall', x: 0, z: Z, w: W, d: 60, h: 330, mat: 'plaster', kit: { ...wall, faces: 'F' } },
     // the cut front: a low stump of wall with the doorway in it, the step, the night's blue on the boards
-    deco('doorstump', 120, 0, 10, { w: 112, x0: 0, x1: W }), deco('floorlight', 120, 0, 128, { shape: 'beam', w: 96, d: 150, c: [0.1, 0.13, 0.22], k: 1, base: 0.1, spread: 1.2, skew: 0, mat: 'planks' }));
+    deco('doorstump', 120, 0, 10, { w: 112, x0: 0, x1: W }), deco('southwall', 186, 0, 2, { w: W - 186, panel: 104, gone: 0.06, seed: 7, k: 0.8 }), deco('floorlight', 120, 0, 128, { shape: 'beam', w: 96, d: 150, c: [0.1, 0.13, 0.22], k: 1, base: 0.1, spread: 1.2, skew: 0, mat: 'planks' }));
   // the hearth and what hangs round it
   add({ t: 'prop', mesh: 'hearth', x: 196, z: Z, w: 176, h: 330, d: 44, lit: true, pot: true, old: false, solid: 92, solidZ: 46, solidH: 200 }, deco('copperrail', 52, 190, Z, { w: 88, n: 4 }), { t: 'prop', mesh: 'barrel', x: 48, z: Z - 32, h: 54, r: 24, solid: 24, solidZ: 24, solidH: 54 }, deco('woodpile', 316, 0, Z - 20, { w: 54, h: 40 }), block(290, Z - 40, 54, 40));
   // the window with the leaning moon, the settle under it, the dresser, a second rail of copper
@@ -30,7 +30,7 @@ export function inn() {
     },
     spawns: { default: { x: 120, z: 110, face: N, section: 'table' }, door: { x: 120, z: 110, face: N, section: 'table' }, table: { x: 370, z: 178, face: N, section: 'table' } },
     exits: [{ id: 'to_eshville', ...rect(70, 0, 100, 40), to: 'eshville_now', spawn: 'inn', label: '에슈빌', locked: null }],
-    actors: [{ id: 'sera', model: 'sera', x: 500, z: 318, seat: 7 /* up on the bench: the clip's own seat is lower */, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 432, z: 428, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', apart: true }],
+    actors: [{ id: 'sera', model: 'sera', x: 500, z: 312, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'table', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 432, z: 428, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', apart: true }],
     enemies: [], triggers: [], interact: [{ id: 'inn_table', kind: 'sign', x: 370, z: 170, r: 78, label: '앉기', event: 'inn.table' }],
     anchors: [{ id: 'hearth_inn', kind: 'fire', x: 196, y: 10, z: Z - 14, size: 0.62, w: 66, light: true }, ...[326, 550].map((x) => ({ id: 'wall_' + x, kind: 'candle', x, y: 190, z: Z - 15, size: 1 })), ...[[-60, -1], [-60, 1], [70, 1], [72, -1]].map(([u, s], i) => ({ id: 'steam_' + i, kind: 'steam', x: TX + u, y: 53, z: TZ + s * 17, size: 1 }))], breakables: [],
   };

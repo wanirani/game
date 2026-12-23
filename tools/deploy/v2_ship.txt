@@ -184,3 +184,70 @@ assets/v2/props/props_atlas.webp
 
 # 「세공한 유리」 인터페이스 아이콘 (1)
 assets/v2/ui/gem/atlas.webp
+
+# ───── 2장 「장미 수녀원」 (2026-12-23) ─────
+# 그림: 땅 · 벽 · 하늘 · 거울 (12)
+assets/v2/env/glass_hill.webp
+assets/v2/env/k_art.webp
+assets/v2/env/k_chess.webp
+assets/v2/env/k_lime.webp
+assets/v2/env/k_oldbrick.webp
+assets/v2/env/k_quarry.webp
+assets/v2/env/k_rosetile.webp
+assets/v2/env/k_sod.webp
+assets/v2/env/k_tile.webp
+assets/v2/env/k_wall97.webp
+assets/v2/env/mirror_twins_now.webp
+assets/v2/env/mirror_twins_past.webp
+# 인물과 손에 드는 물건 (13)
+assets/v2/char3d/agnes.glb
+assets/v2/char3d/camilla.glb
+assets/v2/char3d/elsebeth.glb
+assets/v2/char3d/elsebeth_old.glb
+assets/v2/char3d/ghost_nun.glb
+assets/v2/char3d/mirror_maid.glb
+assets/v2/char3d/nun.glb
+assets/v2/char3d/nun_old.glb
+assets/v2/char3d/nun_young.glb
+assets/v2/char3d/w_gold_cup.glb
+assets/v2/char3d/w_hand_lantern.glb
+assets/v2/char3d/w_lantern_staff.glb
+assets/v2/char3d/w_thorn_whip.glb
+# 초상과 장면 그림 (11)
+assets/v2/portraits/agnes.webp
+assets/v2/portraits/agnes__warm.webp
+assets/v2/portraits/camilla.webp
+assets/v2/portraits/elsebeth.webp
+assets/v2/portraits/elsebeth_old.webp
+assets/v2/portraits/mirror_faces.webp
+assets/v2/portraits/nun.webp
+assets/v2/portraits/nun_young.webp
+assets/v2/portraits/sera__brave.webp
+assets/v2/portraits/title/scenes2.json
+assets/v2/portraits/title/scenes2.webp
+# 소리 (25)
+assets/v2/audio/bed/broom_1.m4a
+assets/v2/audio/bed/broom_2.m4a
+assets/v2/audio/bed/glass_tick_1.m4a
+assets/v2/audio/bed/glass_tick_2.m4a
+assets/v2/audio/bed/held.m4a
+assets/v2/audio/bed/petals_1.m4a
+assets/v2/audio/bed/petals_2.m4a
+assets/v2/audio/bed/psalm.m4a
+assets/v2/audio/bed/spoon_1.m4a
+assets/v2/audio/bed/spoon_2.m4a
+assets/v2/audio/candle_catch_1.m4a
+assets/v2/audio/candle_catch_2.m4a
+assets/v2/audio/candle_catch_3.m4a
+assets/v2/audio/candle_note_1.m4a
+assets/v2/audio/glass_lid_1.m4a
+assets/v2/audio/glass_ring_1.m4a
+assets/v2/audio/glass_ring_2.m4a
+assets/v2/audio/gust_1.m4a
+assets/v2/audio/gust_2.m4a
+assets/v2/audio/rose_chord_1.m4a
+assets/v2/audio/thorn_1.m4a
+assets/v2/audio/thorn_2.m4a
+assets/v2/audio/thorn_3.m4a
+assets/v2/audio/veil_breath_1.m4a
+assets/v2/audio/veil_breath_2.m4a

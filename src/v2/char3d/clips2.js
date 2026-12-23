@@ -27,6 +27,15 @@ function solve(rig, rest, key, P) {
     const ap = accOf(rig, rig.parent[A]), qa = between(sub(rest['forearm' + s], rest['arm' + s]), rot(qconj(ap), E)), aa = qmul(ap, qa), qf = between(sub(rest['hand' + s], rest['forearm' + s]), rot(qconj(aa), F));
     const o = P.q('arm' + s), f = P.q('forearm' + s); for (let c = 0; c < 4; c++) { o[c] = qa[c]; f[c] = qf[c]; } seen['arm' + s] = seen['forearm' + s] = 1;
   }
+  // the legs, for a body that does not stand (seats.js): FL, FR = the ankle's place, the knee forward and up (kneeL, kneeR = another way), the sole flat, the toes out by toeL, toeR degrees
+  for (const s of ['L', 'R']) {
+    const T = key['F' + s]; if (!T) continue; const m = s === 'L' ? 1 : -1, A = rig.key.get('upleg' + s), S = at(rig, 'upleg' + s), l1 = len(sub(rest['leg' + s], rest['upleg' + s])), l2 = len(sub(rest['foot' + s], rest['leg' + s]));
+    let d = sub(T, S); const D = Math.max(Math.abs(l1 - l2) + 0.02, Math.min(l1 + l2 - 0.003, len(d))); d = unit(d);
+    const pole = key['knee' + s] ?? [0.12 * m, 1, 0.9], pd = dot(pole, d), n = unit([pole[0] - d[0] * pd, pole[1] - d[1] * pd, pole[2] - d[2] * pd]), a = (l1 * l1 - l2 * l2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    const E = [d[0] * a + n[0] * h, d[1] * a + n[1] * h, d[2] * a + n[2] * h], F = [d[0] * D - E[0], d[1] * D - E[1], d[2] * D - E[2]], y = (key['toe' + s] ?? 0) * m * 0.00872665;
+    const ap = accOf(rig, rig.parent[A]), qa = between(sub(rest['leg' + s], rest['upleg' + s]), rot(qconj(ap), E)), aa = qmul(ap, qa), qf = between(sub(rest['foot' + s], rest['leg' + s]), rot(qconj(aa), F)), af = qmul(aa, qf), qt = qmul(qconj(af), [0, Math.sin(y), 0, Math.cos(y)]);
+    for (const [k, q] of [['upleg' + s, qa], ['leg' + s, qf], ['foot' + s, qt]]) { const o = P.q(k); for (let c = 0; c < 4; c++) o[c] = q[c]; seen[k] = 1; }
+  }
   const out = {}; for (const k in seen) out[k] = [...P.rot.get(k)]; return { q: out, root: [...P.root] };
 }
 /** key poses -> a clip like those of the library (30 poses a second, eased through the keys; a key with `stop` is reached and held) */

@@ -12,23 +12,18 @@ import { groundAt, sectionAt } from '../b/world.js';
 import { shake as shakeSetting } from '../title/settings.js';
 import { input } from '../../core/input.js';
 import { FILMS } from './films.js';
-import { PAGES } from './films2.js';   // PIECE 2: talks whose pictures are set by hand, page by page
+import { PAGES, lastPlace } from './films2.js';   // PIECE 2: talks whose pictures are set by hand, page by page
 import { FONTS } from '../ui/draw.js';
 import { activeSlot } from './saveslots.js';
 import { sampleClip } from './anim.js';
+import { seatOf } from '../char3d/seats.js';
+import { Rope, pullOf } from './rope.js';   // somebody at a table: hips on the bench, soles on the floor, hands on the board
 import { KINDS } from '../play/enemies.js';   // PIECE 2: which names are bosses
 
 const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 /** a joint bent back (degrees < 0: the face comes up) over what the clip says */
 const lift = (q, deg) => { const a = deg * D2R / 2, s = Math.sin(a), c = Math.cos(a), x = q[0], y = q[1], z = q[2], w = q[3]; q[0] = c * x + s * w; q[1] = c * y - s * z; q[2] = c * z + s * y; q[3] = c * w - s * x; };
-/** the shared sitting clip lies over the knees: at a table the back comes up by `deg` and the face with it. -> the clip's name on this body */
-const SITS = new WeakMap();
-const sitUp = (a3, clip, deg) => {
-  if (!deg) return clip; let o = SITS.get(a3); const S = a3.anim.clips[clip]; if (!S) return clip;
-  if (o === undefined || o.S !== S || o.deg !== deg) { const c = { name: 'sit_table', duration: S.duration, loop: true, tracks: [], events: [], own: true, fn: (t, P) => { sampleClip(S, t, P); lift(P.q('spine'), -deg * 0.5); lift(P.q('spine2'), -deg * 0.5); lift(P.q('armL'), deg * 0.8); lift(P.q('armR'), deg * 1.25); lift(P.q('forearmR'), deg * 0.35); } }; SITS.set(a3, o = { S, deg, c }); } if (a3.anim.clips.sit_table !== o.c) a3.anim.clips = { ...a3.anim.clips, sit_table: o.c };
-  return 'sit_table';
-};
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'],
@@ -59,7 +54,7 @@ export class StageCam {
     this.N1 = { t: '', s: '', k: 9.5, len: 0.5 };
     this.LN = { e: null, t: 0.5, hp: 0.5, h: 0.5, on: false }; this.met = null; this.metOf = -1; this.lookT = 1.5; this.tore = null;
     this.set = null; this.setKey = ''; this.sh = null;      // PIECE 2: the talk whose pictures are set (films2.js PAGES) and the one that is up
-    this.seat = { on: false, clip: 'sit_idle', k: 0.001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };      // he sits: where his body is drawn, k = 1 .. 0 while he gets up (his place in the rules stays where he stood)
+    this.seat = { on: false, clip: '', k: 0.001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };      // he sits: where his body is drawn, k = 1 .. 0 while he gets up (his place in the rules stays where he stood)
     this.comp = { p: null, k: 1.0001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001, solid: true };      // she who came along for a talk
     this.sat = [];      // the people who sit for this scene
     this.pn = { e: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };
@@ -232,11 +227,13 @@ export class StageCam {
     const sc = this.sc, h = sc.sim.hero; h.x = x; h.z = z; h.vx = 0; h.vz = 0; const gy = groundAt(sc.W, x, z, h.y + 30); if (Number.isFinite(gy)) h.y = gy; h._px = x; h._py = h.y; h._pz = z; sc.visY = sc.visYP = h.y; sc._whipReset = true;
     if (h.safe) { h.safe.x = h.x; h.safe.y = h.y; h.safe.z = h.z; } this.turnHero(fx - x, fz - z);
   }
+  /** PIECE 2: the bride and he stand on their last marks (magic.js: before the last ring is drawn) */
+  lastPlace(e) { lastPlace(this, e); }
   turnHero(dx, dz) { const h = this.sc.sim.hero, l = Math.sqrt(dx * dx + dz * dz) || 1, ha = this.sc.heroA; h.dirX = dx / l; h.dirZ = dz / l; if (h.facing !== undefined && Math.abs(h.dirX) > 0.25) h.facing = h.dirX < 0 ? -1 : 1; ha.dx = h.dirX; ha.dz = h.dirZ; }
   /** a person stands there now, looking at (fx, fz) (id of somebody who is not here: nothing) */
   put(id, x, z, fx, fz) { const p = this.sc.people.byId(id); if (!p) return; this.host.api.putActor(id, [x, z], { face: [fx, fz] }); }
-  /** he sits down (under a cut) at x, z looking along dx, dz; y = the bench under him. He gets up when the story lets him go */
-  sit(x, z, dx, dz, y = -4) { const s = this.seat, h = this.sc.sim?.hero; if (!h) return; s.on = true; s.k = 1; s.x = x; s.z = z; s.y = h.y + y; s.dx = dx; s.dz = dz; this.turnHero(dx, dz); s.clip = sitUp(this.sc.heroA, 'sit_idle', 44); this._heroClip(s.clip); this.sc.heroA.anim.play('idle', { fade: 0, restart: true }); }
+  /** he sits down (under a cut): x, z = where his hips are on the bench, looking along dx, dz; kind = what his hands do (char3d/seats.js). He gets up when the story lets him go */
+  sit(x, z, dx, dz, kind = 'board', where = null) { const s = this.seat, h = this.sc.sim?.hero; if (!h) return; s.on = true; s.k = 1; s.x = x; s.z = z; s.y = h.y; s.dx = dx; s.dz = dz; this.turnHero(dx, dz); s.clip = seatOf(this.sc.heroA, kind, where); this._heroClip(s.clip); this.sc.heroA.anim.play('idle', { fade: 0, restart: true }); }
   /** tonight's convent: Sera waits in the court (her light comes when he calls), but in her talks she stands beside him. Under the first cut she is put near him; she stays until he has walked on, calls her light or fights - then she is in the court again */
   _bring(d) {
     const sc = this.sc, C = this.comp, h = sc.sim.hero; if (sc.area?.id !== 'convent_now' || !this._castOf(d).includes('sera')) return;
@@ -252,12 +249,19 @@ export class StageCam {
     C.k = Math.max(0, C.k - dt / 0.6); if (C.k > 0) return;
     p.x = C.x; p.y = C.y; p.z = C.z; p.a3.dx = C.dx; p.a3.dz = C.dz; p.solid = C.solid; p.put = C.put; p.look = C.look; p.hx = C.hx; p.hz = C.hz; p.comes = false; C.p = null; C.k = 1;
   }
-  /** a person sits at a table for a scene (under a cut): x, z on the bench, looking along dx, dz. getUp() sets everybody back where they were */
-  seatFor(id, x, z, dx, dz, y = 0, clip = 'sit_idle', up = 0) {
-    const p = this.sc.people.byId(id); if (!p || !p.a3.asset.clips[clip]) return; let o = this.sat.find((q) => q.p === p); if (!o) this.sat.push(o = { p, x: p.x, y: p.y, z: p.z, clip: p.clip, turns: p.turns, look: p.look, dx: p.a3.dx, dz: p.a3.dz, put: p.put, hx: p.hx, hz: p.hz, solid: p.solid });
-    p.x = x; p.z = z; p.y = o.y + y; p.put = true; p.turns = false; p.look = null; p.act = null; clip = sitUp(p.a3, clip, up); p.clip = clip; p.solid = false; p.a3.dx = p.hx = dx; p.a3.dz = p.hz = dz; if (p.a3.anim.cur?.name !== clip) { p.a3.anim.play(clip, { fade: 0, restart: true }); p.a3.anim.update(1.1 + this.sat.length * 0.83); }
+  /** a person sits at a table for a scene (under a cut): x, z = where her hips are on the bench, looking along dx, dz; kind = what her hands do (char3d/seats.js). getUp() sets everybody back where they were */
+  seatFor(id, x, z, dx, dz, kind = 'board', where = null) { const p = this.sc.people.byId(id); if (p) this._bind(p, seatOf(p.a3, kind, where), x, z, dx, dz, 1.1 + this.sat.length * 0.83); }
+  /** somebody rings the anchor bell (under a cut, in the middle of the stroke): x, z = where she stands, looking along dx, dz; kind = 'rope' (1697) | 'whip' (tonight: his whip through the iron eye). getUp() lets her go */
+  ring(id, x, z, dx, dz, kind = 'rope') {
+    const sc = this.sc, p = sc.people.byId(id), part = sc.parts.get('anchor_rope'); if (!p || part === null) return; this._bind(p, pullOf(p.a3), x, z, dx, dz, 0.02);
+    if (sc.rope === null) sc.rope = new Rope(sc); sc.rope.on(p, part, kind); sc.parts.hold('anchor_rope', true); sc.parts.strike('anchor_rope', true);
   }
-  getUp() { this.seat.on = false; this.seat.k = 0; for (const o of this.sat) { const p = o.p; if (this.sc.people.list.indexOf(p) < 0) continue; p.x = o.x; p.y = o.y; p.z = o.z; p.clip = o.clip; p.turns = o.turns; p.look = o.look; p.put = o.put; p.solid = o.solid; p.a3.dx = o.dx; p.a3.dz = o.dz; p.hx = o.hx; p.hz = o.hz; p.a3.anim.play(p.a3.asset.clips[p.clip] ? p.clip : 'idle', { fade: 0 }); p.a3.anim.update(0.01); } this.sat.length = 0; }
+  /** a person kept in one motion at one place until getUp(); t = where in the motion she is under the cut */
+  _bind(p, clip, x, z, dx, dz, t) {
+    let o = this.sat.find((q) => q.p === p); if (!o) this.sat.push(o = { p, x: p.x, y: p.y, z: p.z, clip: p.clip, turns: p.turns, look: p.look, dx: p.a3.dx, dz: p.a3.dz, put: p.put, hx: p.hx, hz: p.hz, solid: p.solid });
+    p.x = x; p.z = z; p.y = o.y - (p.def.seat ?? 0); p.put = true; p.turns = false; p.look = null; p.act = null; p.clip = clip; p.solid = false; p.a3.dx = p.hx = dx; p.a3.dz = p.hz = dz; p.a3.anim.play(clip, { fade: 0, restart: true }); p.a3.anim.update(t);
+  }
+  getUp() { this.seat.on = false; this.seat.k = 0; if (this.sc.rope !== null && this.sc.rope.who !== null) { this.sc.rope.off(); this.sc.parts.hold('anchor_rope', false); } for (const o of this.sat) { const p = o.p; if (this.sc.people.list.indexOf(p) < 0) continue; p.x = o.x; p.y = o.y; p.z = o.z; p.clip = o.clip; p.turns = o.turns; p.look = o.look; p.put = o.put; p.solid = o.solid; p.a3.dx = o.dx; p.a3.dz = o.dz; p.hx = o.hx; p.hz = o.hz; p.a3.anim.play(p.a3.asset.clips[p.clip] ? p.clip : 'idle', { fade: 0 }); p.a3.anim.update(0.01); } this.sat.length = 0; }
   _seatTick(dt) { const s = this.seat; if (s.on) { if (this.host.st.busy || this.mode === 'talk') { const h = this.sc.sim?.hero; if (h) { h.dirX = s.dx; h.dirZ = s.dz; } return; } s.on = false; } if (s.k > 0) s.k = Math.max(0, s.k - dt / 0.5); }
   /** a boss that has just been sent: she stays as she kneels until free3() or the end of the sequence. up = how far she has lifted her head and body (0 kneels low .. 1) */
   hold(e, up = 0.4) {
@@ -402,7 +406,7 @@ export class StageCam {
   _acts(o) { if (o.hero !== undefined) this._heroClip(o.hero); if (o.act) for (const id in o.act) { const p = this.sc.people.byId(id); if (p && p.on && p.a3.asset.clips[o.act[id]]) p.act = o.act[id]; } }
   /** what he does while he stands (his own table of clips with one put in the place of standing; the guard he stands in before an enemy rests as well: it hides his face) */
   _heroClip(n) { if (this.seat.on) n = this.seat.clip;
-    const ha = this.sc.heroA, C = ha.asset.clips, c = n === 'sit_table' && SITS.has(ha) ? SITS.get(ha).c : C[n] ?? C.idle; if (!this.heroClips || this.heroClips.of !== C) this.heroClips = { ...C, of: C };
+    const ha = this.sc.heroA, C = ha.asset.clips, c = C[n] ?? C.idle; if (!this.heroClips || this.heroClips.of !== C) this.heroClips = { ...C, of: C };
     this.heroClips.idle = c; if (C.idle_combat) this.heroClips.idle_combat = c; ha.anim.clips = this.heroClips;
   }
   // ───────── the pictures ─────────

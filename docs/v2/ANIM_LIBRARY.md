@@ -500,3 +500,9 @@ node tools/v2/animlib_extract.mjs assets/v2/char3d/<캐릭터>.glb <애니메이
 - **클립**: idle · idle_combat · walk · run · roll · jump · air · land · atk1 · atk2 · atk2_fore(셋째 공격, 휩쓸기) · plunge · cast_raise(빛의 돔) · hit_light · knockdown. 새로 만든 클립은 없다. 셋째 공격에서는 `staffHold` 가 등불을 규칙의 150도 호를 따라 오른쪽에서 왼쪽으로 옮긴다.
 - **재기**: `node tools/v2/body3d_check.mjs --only sera` (17줄, 사냥꾼과 같은 기준). **보기**: `node tools/v2/body3d_shot.mjs --rows "serahero:runX:60-102/6:side;hero:runX:60-102/6:side"`.
 - **수녀복의 걸음**: `P_OWN` 에 있는 사람은 0.45초 넘게 곧게 걸으면 보폭을 1.42배에서 1.16배로 줄이고 그만큼 빨리 걷는다. 보폭이 크면 치맛단이 넓은 종처럼 벌어졌다. 첫걸음과 도는 동안에는 긴 보폭을 쓴다(발이 미끄러지지 않게).
+
+## 14. 앉은 몸과 줄을 당기는 몸 (PIECE 2, 2026-12-23) — `src/v2/char3d/seats.js`, `src/v2/game/rope.js`
+
+- **앉은 자세**: `seatOf(a3, kind)` 이 그 몸의 뼈 길이를 재어 클립을 만든다. 엉덩이는 의자 높이(29)에, 발바닥은 바닥에, 손은 그릇 옆이나 무릎 위에 놓인다. 종류는 `board`(두 팔을 식탁에 올리고 들음) · `bowl`(두 손을 그릇에 댐) · `eat`(오른손이 가끔 입으로 감) · `hands`(손을 모음) · `talk`(한 손을 펴며 말함) · `cup`(잔을 든 채 멈춤)이다. 이렇게 만든 클립은 `sit: true` 를 달고 있어서 `motion.js` 의 서 있는 몸 바로잡기와 발 붙이기를 받지 않는다.
+- **다리 풀기**: `clips2.js` 의 자세 줄에 `FL` · `FR`(발목 자리), `kneeL` · `kneeR`(무릎이 향할 쪽), `toeL` · `toeR`(발끝 각도)을 적으면 허벅지와 정강이를 그 자리에 맞춰 푼다. 서 있지 않은 몸에만 쓴다.
+- **줄 당기기**: `pullOf(a3)` 가 3초(`BEAT` 1.5초씩 두 번) 되풀이하는 클립 `bell_pull` 을 만든다. 두 발은 땅에 붙어 있고, 몸무게로 내려 당긴 뒤 줄을 따라 올라간다. 종은 당기는 때에 맞춰 흔들린다.

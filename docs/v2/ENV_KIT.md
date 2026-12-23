@@ -918,7 +918,8 @@ Two floors painted for it: **`quarry`** (`k_quarry.webp`, old clay tiles laid sq
 | `tileroof` | w, d, rise, holes | one slope of clay tiles over a front |
 | `cot` · `linen` · `pew` · `longtable` · `sidealtar` · `glasscase` | lying, blanket · w, h, rot, torn, sway | the furniture |
 | `bundle` · `cat` · `wallcandle` · `smallmirror` · `litwick` | n · s · y0, lit · w, h, y0, cracked · - | small things |
-| `anchorbell` · `glassleaves` | phase, swap · at, phase | the anchor bell's rope · the iron leaves before the four mirrors |
+| `anchorbell` · `glassleaves` | phase, swap, only: 'frame' / 'bell', state: 'dead' / 'rope' · at, phase | the anchor bell: its frame stands in the static world, the bell itself is the changing part `anchor_rope` (it swings) · the iron leaves before the four mirrors |
+| `southwall` | w, h, panel, win [x …], side 'B' / 'L' / 'R', skin, k, gone, seed | the wall at the camera's back: every face looks away from the play camera, so play never draws it; a story's picture that looks at the camera's side sees oak and plaster there and not a black hole |
 | `carvednames` | - | four names cut in a lintel |
 
 Learned: a far wall under 400 high ends in a black band at the top of the picture (rooms with the camera at pitch 20..24 degrees). A light on a floor painted as its own brightness instead of an addition shows as a dark box.
@@ -929,7 +930,7 @@ Loaded by `build.js` **after** `props9.js` (props9 replaces pieces of props8, so
 
 | Piece | Options | What it is |
 | --- | --- | --- |
-| `suppertable` | w, h, d, places [[u, side, 'own'?]], rowAt, cups, loaves, pool, phase | the supper of both nights; tonight phase 0 = stopped in red, 1 = gone, cups in a row |
+| `suppertable` | w, h, d, places [[u, side, 'own'?]], rowAt, cups, loaves, pool, phase | the supper of both nights; tonight phase 0 = stopped in red, 1 = gone, cups in a row. Soup with things in it, glazed bowls, scored loaves, silver cups, a spoon beside each bowl (`cup`, `loaf`, `glaze`, `gleam` in props10.js); the boards are scrubbed pale in 1697 and at the inn |
 | `hearth` | w, h, d, lit, pot | stone jambs, oak beam, plaster hood; the world adds the fire anchor at y 10, z - 14 |
 | `dresser`, `copperrail`, `settle`, `ragrug` | w, h / w, n / w / rx, rz | the inn's things; the first also in the hall |
 | `ceilbeams` | at [x], len, post, broken | great beams cut open towards the camera, on braces |

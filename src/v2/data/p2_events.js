@@ -64,6 +64,7 @@ export const P2_EVENTS = [
   /* 9 */ { id: 'ev4_temper_home', minute: '122-127', on: 'section.enter', match: { id: 'church' }, if: ['era:now', 'whip_left', '!whip_tempered'], steps: [
     ['moveHero', 'bell', MARK_BELL],
     ['putActor', 'hadwin', [4090, 1390], { face: 'hero' }],
+    ['wait', 2.8],   // the card of the changed night is read first: the smith stands there, the chest open
     ['camera', 'forge_chest', 5],
     ['say', 'p2.temper_home'],
     ['camera', null],

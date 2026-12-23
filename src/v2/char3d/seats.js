@@ -1,0 +1,48 @@
+// v2 char3d - SOMEBODY AT A TABLE (PIECE 2, chapter 2's two suppers and the inn). docs/v2/ANIM_LIBRARY.md 14
+// The library's sit_idle is one body's seat: laid on another body it hangs over the bench or squats before it, and it bends over the knees. Here every body sits by its own bones:
+// the hips on the bench, the soles flat on the floor (a long leg goes forward under the board, a short one hangs straight), the back upright, the wrists on the board beside the bowl.
+//   seatOf(a3, kind, where) -> the name of the motion in that body's own table of clips; made once per model, about a millisecond, always under a cut or at a load
+//     kind   'board' both forearms on the board, he listens · 'bowl' both hands at the bowl · 'eat' the right hand goes to the mouth now and then · 'hands' hands folded at the edge, the head bowed ·
+//            'talk' one hand opens over the board · 'cup' the right hand has lifted a cup and stays there (the stopped evening)
+//     where  { bench: 29, board: 43, edge: 18 } world px: the tops of bench and board over the floor, and how far before the hips the board begins. The figure stands (x, z) where its hips are
+// A clip made here carries `sit: true`: play/motion.js leaves the legs of such a pose alone (the standing correction lifted the pelvis until the legs were stretched: he hovered over the bench)
+import { CPose, applyPose } from './skel.js';
+import { pose2clip } from './clips2.js';
+
+const U = 1 / 58, FLESH = 5.2;   // px between the top of the bench and the joint of the hip
+const at = (rig, k) => { const o = rig.key.get(k) * 16; return [rig.world[o + 12], rig.world[o + 13], rig.world[o + 14]]; };
+
+/** key poses of one kind. b = board, e = edge (m), k = how large this body is against the hunter (hands and lean) */
+const KINDS = {
+  board: (b, e) => ({ dur: 7.2, keys: [
+    { t: 0, L: [0.075, b + 0.055, e + 0.085], R: [-0.1, b + 0.055, e + 0.1] },
+    { t: 1.6, L: [0.075, b + 0.055, e + 0.085], R: [-0.1, b + 0.055, e + 0.1], spine2: [4, 2, 0], head: [3, 4, 1] },
+    { t: 3.2, L: [0.075, b + 0.055, e + 0.085], R: [-0.115, b + 0.056, e + 0.11], spine: [8, 0, 0], spine2: [5, 0, 0], head: [9, -2, 0] },
+    { t: 5.2, L: [0.07, b + 0.055, e + 0.09], R: [-0.1, b + 0.055, e + 0.1], spine: [6, -2, 0], head: [2, -5, -1] },
+    { t: 7.2, L: [0.075, b + 0.055, e + 0.085], R: [-0.1, b + 0.055, e + 0.1] }] }),
+  bowl: (b, e) => ({ dur: 6.4, keys: [
+    { t: 0, L: [0.15, b + 0.085, e + 0.1], R: [-0.15, b + 0.085, e + 0.1], handL: [0, -30, 0], handR: [0, 30, 0], head: [12, 0, 0] },
+    { t: 1.6, L: [0.15, b + 0.087, e + 0.1], R: [-0.15, b + 0.085, e + 0.1], handL: [0, -30, 0], handR: [0, 30, 0], head: [15, 3, 0], spine: [8, 0, 0] },
+    { t: 2.8, L: [0.15, b + 0.085, e + 0.1], R: [-0.152, b + 0.087, e + 0.1], handL: [0, -30, 0], handR: [0, 30, 0], head: [0, 6, 2], spine2: [2, 1, 0] },
+    { t: 4.6, L: [0.15, b + 0.085, e + 0.1], R: [-0.15, b + 0.085, e + 0.1], handL: [0, -30, 0], handR: [0, 30, 0], head: [1, 8, 1], spine2: [2, 2, 0] },
+    { t: 6.4, L: [0.15, b + 0.085, e + 0.1], R: [-0.15, b + 0.085, e + 0.1], handL: [0, -30, 0], handR: [0, 30, 0], head: [12, 0, 0] }] }),
+  eat: (b, e, m) => { const L = [0.14, b + 0.08, e + 0.09], D = { L, handL: [0, -30, 0], R: [-0.1, b + 0.16, e + 0.13], handR: [0, 20, 0], head: [14, 0, 0], spine: [9, 0, 0] }, M = { L, handL: [0, -30, 0], R: [-0.07, m[1] - 0.06, m[2] + 0.03], handR: [-40, 40, 0], poleR: [-1, -0.7, 0], head: [6, 0, 0], spine: [8, 0, 0] }, Q = { L, handL: [0, -30, 0], R: [-0.13, b + 0.06, e + 0.09], handR: [0, 24, 0], head: [2, 4, 0] };
+    return { dur: 8.4, keys: [{ t: 0, ...D }, { t: 0.7, ...D, R: [-0.09, b + 0.13, e + 0.15] }, { t: 1.7, ...M }, { t: 2.2, ...M, head: [8, 0, 0] }, { t: 3.2, ...D }, { t: 4.4, ...Q }, { t: 6.6, ...Q, head: [0, 9, 1] }, { t: 7.7, ...D, head: [8, 3, 0] }, { t: 8.4, ...D }] }; },
+  hands: (b, e) => { const H = { L: [0.022, b + 0.075, e + 0.035], R: [-0.022, b + 0.08, e + 0.04], handL: [-14, -34, 0], handR: [-14, 34, 0], head: [16, 0, 0], neck: [4, 0, 0], spine: [8, 0, 0] }; return { dur: 6.8, keys: [{ t: 0, ...H }, { t: 1.9, ...H, head: [19, 0, 1], spine2: [5, 0, 0] }, { t: 3.5, ...H, head: [6, -4, 0], neck: [0, 0, 0] }, { t: 5, ...H, head: [15, 1, 0] }, { t: 6.8, ...H }] }; },
+  talk: (b, e) => { const S = { L: [0.09, b + 0.055, e + 0.08], R: [-0.13, b + 0.055, e + 0.09] }; return { dur: 5.6, keys: [{ t: 0, ...S }, { t: 0.7, ...S, R: [-0.16, b + 0.19, e + 0.07], handR: [-20, 0, -30], head: [2, 4, 0] }, { t: 1.5, ...S, R: [-0.19, b + 0.16, e + 0.09], handR: [-14, 0, -42], head: [6, -2, 0], spine2: [5, 0, 0] }, { t: 2.4, ...S, R: [-0.15, b + 0.1, e + 0.1], head: [3, 3, 0] }, { t: 3.4, ...S, head: [8, 0, 0] }, { t: 5.6, ...S }] }; },
+  cup: (b, e, m) => { const H = { L: [0.12, b + 0.055, e + 0.07], handL: [0, -20, 0], R: [-0.13, m[1] - 0.1, m[2] + 0.1], handR: [-20, 25, 0], poleR: [-1, -0.8, 0.1], head: [2, 0, 0], spine: [5, 0, 0] }; return { dur: 5, keys: [{ t: 0, ...H }, { t: 2.5, ...H, R: [-0.13, m[1] - 0.095, m[2] + 0.095], head: [3, 0, 0] }, { t: 5, ...H }] }; },
+};
+
+/** the motion `kind` of the body a3 (a rig with its table of clips) */
+export function seatOf(a3, kind, where = null) {
+  const C = a3.asset.clips, bench = where?.bench ?? 29, board = where?.board ?? 43, edge = where?.edge ?? 18, name = 'seat_' + kind + (bench === 29 && board === 43 && edge === 18 ? '' : '_' + bench + '_' + board + '_' + edge);
+  if (C[name] === undefined) {
+    const rig = a3.rig, P = new CPose(); P.clear(); applyPose(rig, P); const s = U * 58 / (a3.scale ?? 58), R = (k) => at(rig, k), hip = R('uplegL'), knee = R('legL'), foot = R('footL'), hh = (bench + FLESH) * s, dy = hh - hip[1], l1 = Math.hypot(knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]), l2 = Math.hypot(foot[0] - knee[0], foot[1] - knee[1], foot[2] - knee[2]);
+    const b = board * s, e = edge * s, top = Math.min(hh - 0.05, b - 0.16), ky = Math.min(foot[1] + l2 - 0.004, Math.max(top, hh - 0.12)), kz = Math.sqrt(Math.max(0.01, l1 * l1 - (ky - hh) ** 2)), fz = kz + Math.sqrt(Math.max(0, l2 * l2 - (ky - foot[1]) ** 2));   // the knee under the board: a leg too long to stand upright there goes forward
+    const head = R('head'), lean = 0.17, m = [0, head[1] + dy + 0.02, (head[1] - hip[1]) * lean + 0.12];
+    const x = Math.abs(hip[0]) + 0.012, K = KINDS[kind](b, e, m), base = { root: [0, dy / rig.restHipY, 0], spine: [6, 0, 0], spine2: [3, 0, 0], neck: [-2, 0, 0], head: [6, 0, 0], FL: [x, foot[1], fz + 0.01], FR: [-x - 0.006, foot[1], fz - 0.045], toeL: 8, toeR: 10, poleL: [0.9, -0.55, -0.5], poleR: [-0.9, -0.55, -0.5], handL: [0, -18, 0], handR: [0, 18, 0] };
+    const c = pose2clip(rig, name, { dur: K.dur, loop: true, keys: K.keys.map((q) => ({ ...base, ...q })) }); c.sit = true; C[name] = c; P.clear(); applyPose(rig, P);
+  }
+  if (a3.anim.clips !== C && a3.anim.clips[name] === undefined) a3.anim.clips[name] = C[name];
+  return name;
+}

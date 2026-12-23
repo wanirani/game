@@ -64,6 +64,7 @@ void main() {
   float lm = clamp(dot(n, uLD.xyz) * 0.8 + 0.2, 0.0, 1.0);
   vec3 v = normalize(uEye - vWP);
   float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6) * clamp(n.y * 0.5 + 0.75, 0.0, 1.0);
+  float wh = smoothstep(0.55, 0.88, min(t.r, min(t.g, t.b))); t.rgb *= 1.0 - 0.3 * wh; rim *= 1.0 - 0.6 * wh;   // white cloth: under the shoulder of the light its folds stay (a veil beside a lamp or in the bell's ring burned out to one flat white)
   vec3 rgb = t.rgb * (uTint * (uAmb + uSun * wrap) + vLit + uLK * (lm * lm * (3.0 - 2.0 * lm)) + uKey.rgb * (kd * kd)) + uRim.rgb * (rim * uRim.a * uRimK * (1.0 + uKey.a * clamp(0.25 - nl, 0.0, 1.0)));   // key and rim: the figure is lit, the ground around it stays dark (0, 0, 0, 0 and 1 = as before)
   { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > uKnee) rgb *= (uKnee + 0.36 * (1.0 - exp((uKnee - mx) * 2.0))) / mx; }   // LOOK2: a soft shoulder over uKnee (cr.knee: 0.6, the hero 0.92: he has to stay the brightest figure) - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)
   rgb = mix(rgb, vec3(1.0), uFx.x);

@@ -3,6 +3,8 @@ import { hash, vnoise } from './geo.js';
 import { PROPS } from './props.js';
 import { KMATS } from './mats.js';
 import { SKINS, skinTint } from './skins.js';
+import { WEAR } from './wear.js';
+import { pic, wallPlane } from './props9.js';
 import { cane } from './props7.js';
 
 const FWD = [0, 0, -1], SX = [1, 0, 0], SY = [0, 1, 0], v3 = (k) => [k, k, k];
@@ -10,6 +12,22 @@ const FWD = [0, 0, -1], SX = [1, 0, 0], SY = [0, 1, 0], v3 = (k) => [k, k, k];
 const wallCol = (skin, x, y, z) => skin ? skinTint(skin, KMATS[SKINS[skin].mat].tint, x, y, z) : KMATS.lime.tint;
 
 Object.assign(PROPS, {
+  /**
+   * The wall at the camera's back. Every face of it looks north: play never draws it (back faces are culled), only a story's picture that looks south sees it - there was black nothing behind the hunter at the supper.
+   * (x = its west end, z = its face) { w, h = 330, panel = 112: oak to that height, win: [x of each window], mat, tint, gone, seed }. side: 'L' = the same for the east end of a room, which stands open towards the camera of play: it looks west, (x, z) = its north end; play sees it only from inside the room
+   */
+  southwall(G, x, y, z, o = {}) {
+    const w = o.w ?? 600, h = o.h ?? 330, p = o.panel ?? 112, old = o.old ?? WEAR.age === 'now', side = o.side ?? 'B', W = side === 'B' ? wallPlane(x + w, y, z, 'B') : wallPlane(x, y, z, side), { N } = W, n = Math.ceil(w / 64), m = Math.ceil((h - p) / 56), T = o.tint ?? (old ? [0.86, 0.8, 0.78] : [1.04, 1.1, 1.24]), at = (i, j) => W.P(w * i / n, p + (h - p) * j / m, 0), sh = (px, py, pz) => (o.k ?? 1) * (0.72 + 0.28 * Math.min(1, (py - y - p) / 60)) * (0.62 + 0.38 * Math.min(1, (y + h - py) / 70)) * (0.9 + 0.2 * vnoise((px + pz) / 90, py / 70));
+    const sk = old && o.skin ? SKINS[o.skin] : null, tint = sk ? undefined : T, was = G.wash; if (sk) G.wash = side === 'B' ? (a, b, c) => sk.at(a, b, c) : (a, b, c) => sk.at(c, b, c);
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) G.quad4(sk ? sk.mat : o.mat ?? (old ? 'lime' : 'wall97'), at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), N, { ua: W.ua, va: [0, 1, 0], keep: true, vary: 0, tint, shade: sh });
+    G.wash = was;
+    if (p) { const c = W.P(0, 0, 0); PROPS.panelling(G, c[0], c[1], c[2], { w, h: p, side, gone: o.gone ?? 0.1, seed: o.seed ?? 31, face: side === 'B' }); }
+    for (const wx of o.win ?? []) {
+      const a = wx - 38, b = wx + 38, c = y + 146, d = y + 268, F = (u, v, e) => [b - (b - a) * u, c + (d - c) * v, z + e], R = { tint: old ? [0.5, 0.46, 0.46] : [0.84, 0.68, 0.56], keep: true, vary: 0.12 };
+      pic(G, old ? 'window_now' : 'window97', (s, t) => F(s, t, 1.2), N, { nu: 1, nv: 2, sub: [0, 0, 0.66, 0.68], emis: old ? 0.8 : 1.15, tint: old ? [1, 0.86, 0.9] : [0.92, 0.98, 1.05] });
+      for (const [u0, u1, v0, v1] of [[-0.1, 0, -0.06, 1.06], [1, 1.1, -0.06, 1.06], [0, 1, 1, 1.06], [-0.16, 1.16, -0.13, -0.06]]) { G.quad4('timber', F(u0, v0, 7), F(u1, v0, 7), F(u1, v1, 7), F(u0, v1, 7), N, R); }
+    }
+  },
   /**
    * A great field where the plaster has come down and the wall's bones show (or, with `proud`, the last plaster that still hangs on a bare wall). (x, y) = its middle on the far wall z.
    * { w, h (its whole width and height), seed, skin (the wall it lies on), mat = 'oldbrick', tint, proud }. In the wall's own light, not lifted like a thing: it belongs to the wall. About 270 triangles (proud 400)

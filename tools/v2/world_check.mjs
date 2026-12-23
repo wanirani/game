@@ -24,6 +24,8 @@ const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', GL_ARGS = ['--
 // GROUND (2026-12-23, round 2 of the improved edition; ENV_KIT 26): 43,000 -> 72,000 static triangles for floor edges of whole stones, round things, grass, ruts and ivy (Eshville's worst view
 // 42,888 -> about 67,000; round 2 may add 60,000 to a frame, people's shadows included). Draws, static draws and texture memory: as before
 // NEAR CAMERA (2026-12-23): 72,000 -> 76,000: a talk is seen from three times nearer now, so braziers are round (430 for 240 triangles), shut doors carry real irons (about 150 each) and ivy has lobed leaves
+// The convent (chapter 2): nine rooms in one area, each with walls and pictures of its own, are more than one graveyard. What counts for the phone is the whole: never over TEX_ALL.
+const TEX_OF = { convent_now: 14, convent_past: 12 }, TEX_ALL = 110;
 const BUDGET = { tris: 76000, draws: 42, staticDraws: 32, texMB: 8 }, WITH_STATES = String(args.states ?? '1') !== '0';
 const SPOTS = {
   eshville: [['1_outskirts', 330, 150], ['2_outskirts_b', 1160, 150], ['3_street_inn', 1840, 150], ['4_street_smithy', 2660, 150], ['5_square_south', 3900, 220], ['6_square_well', 3900, 640], ['7_church_steps', 3900, 1040], ['8_church_front', 3900, 1440], ['9_grave_road', 4590, 1090]],
@@ -204,7 +206,7 @@ for (const dev of DEVICES) {
         if (SHOTS && dev === DEVICES[0]) { await page.waitForTimeout(150); await page.screenshot({ path: `${OUT}/${id}_${name}.png` }); }
       }
       const any = Object.values(A.spots)[0]; A.texMB = any?.texMB; A.kitTexMB = any?.kitTexMB;
-      if (base != null && any) { const d = +(any.texMB - base).toFixed(1); console.log(`    textures ${any.texMB} MB (test route ${base} MB, ${d >= 0 ? '+' : ''}${d} MB)`); if (d > BUDGET.texMB) fail(`${dev} ${id}: textures +${d} MB over the test route > ${BUDGET.texMB}`); }
+      if (base != null && any) { const d = +(any.texMB - base).toFixed(1); console.log(`    textures ${any.texMB} MB (test route ${base} MB, ${d >= 0 ? '+' : ''}${d} MB)`); const lim = TEX_OF[id] ?? BUDGET.texMB; if (d > lim) fail(`${dev} ${id}: textures +${d} MB over the test route > ${lim}`); if (any.texMB > TEX_ALL) fail(`${dev} ${id}: ${any.texMB} MB of textures > ${TEX_ALL}`); }
       for (const r of ROUTES[id]) {
         const { a, W } = WORLDS[id], d = a.spawns.default, X = a.exits.find((x) => x.id === r.id);
         let from = [d.x, d.z], how = '', pre = null, to = null;   // (nothing is kept on r: the same routes are walked again on the next device)

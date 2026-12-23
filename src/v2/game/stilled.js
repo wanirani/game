@@ -8,12 +8,13 @@
 // Nothing is allocated per tick or frame.
 import { modelOf } from '../char3d/standins.js';
 import { CPose } from '../char3d/skel.js';
+import { seatOf } from '../char3d/seats.js';
 import { sampleClip } from './anim.js';
 import { groundAt } from '../b/world.js';
 
-/** pose of a row -> which clip at which second (held there); arm: the right arm out of another clip */
+/** pose of a row -> which clip at which second (held there); seat: the seat of char3d/seats.js, fwd = px from the row's place towards the table to where the hips are; arm: the right arm out of another clip */
 export const STILL_POSE = {
-  sit: { clip: 'sit_idle', t: 1.2 }, cup: { clip: 'sit_idle', t: 0.4, arm: ['lantern_look', 2.2] }, bundle: { clip: 'pickup', t: 1.2 }, turn: { clip: 'look_around', t: 2.1 }, stand: { clip: 'idle', t: 0.6 },
+  sit: { seat: 'bowl', t: 1.2, fwd: 16 }, cup: { seat: 'cup', t: 0.4, fwd: 16 }, bundle: { clip: 'pickup', t: 1.2 }, turn: { clip: 'look_around', t: 2.1 }, stand: { clip: 'idle', t: 0.6 },
 };
 export const STILL_LOOK = {
   // MAGIC: they are stopped, they do not burn: their own cloth and skin, drained and pale as if a hundred years of dust lay on them, and a thin dull red at the edge that comes and goes as slowly as a held breath
@@ -33,20 +34,20 @@ export class Stilled {
       const q = S[i], r = (W.stilled ?? []).find((o) => o.id === q.id) ?? {}; if (q.freed) continue;
       const m = modelFor(r), a3 = sc.cast.actor(m, null, {}); if (!a3) { console.warn('[v2g] stopped figure: no model', m); continue; }
       const f = Array.isArray(q.face) ? q.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1; a3.dx = f[0] / l; a3.dz = f[1] / l;
-      this._hold(a3, STILL_POSE[q.pose] ?? STILL_POSE.stand);
+      const P = STILL_POSE[q.pose] ?? STILL_POSE.stand; this._hold(a3, P);
       a3.opt.lamp.fill(0); a3.opt.rim = [...STILL_LOOK.rimRed]; a3.opt.seed = i;
       const o = { id: q.id, q, a3, x: 0.5, y: 0.5, z: 0.5, tx: 0.5, tz: 0.5, t: 0.5, k: 0.5, al: 0.5, on: true, far: Array.isArray(r.to) ? r.to : null, walks: false, up: q.pose === 'sit' || q.pose === 'cup' };
-      o.x = q.x; o.y = q.y; o.z = q.z; o.tx = 0; o.tz = 0; o.t = -1; o.k = 0; o.al = 1; this.list.push(o);
+      o.x = q.x + a3.dx * (P.fwd ?? 0); o.y = q.y; o.z = q.z + a3.dz * (P.fwd ?? 0); o.tx = 0; o.tz = 0; o.t = -1; o.k = 0; o.al = 1; this.list.push(o);
     }
     this.stat.n = this.list.length;
   }
   /** one pose, one skinning */
   _hold(a3, P) {
-    const C = a3.asset.clips; let c = C[P.clip] ?? C.idle ?? Object.values(C)[0], t = P.t;
+    const C = a3.asset.clips, n = P.seat ? seatOf(a3, P.seat) : P.clip; let c = C[n] ?? C.idle ?? Object.values(C)[0], t = P.t;
     if (P.arm && C[P.arm[0]] && c.tracks) {   // the right arm of another clip, frozen, laid over this one
       const A = new CPose(); sampleClip(C[P.arm[0]], P.arm[1], A); const tr = []; for (const k of ARM) { const q = A.rot.get(k); if (q && q.set) tr.push({ key: k, times: new Float32Array([0]), rot: new Float32Array([q[0], q[1], q[2], q[3]]), step: true }); }
       c = { ...c, name: 'still', tracks: [...c.tracks.filter((q) => !ARM.has(q.key)), ...tr] }; a3.asset.clips.still_arm = c; a3.anim.play('still_arm', { fade: 0, restart: true });
-    } else a3.anim.play(c.name && C[c.name] ? c.name : P.clip, { fade: 0, restart: true });
+    } else a3.anim.play(c.name && C[c.name] ? c.name : n, { fade: 0, restart: true });
     a3.anim.t = 0; a3.anim.update(t); a3.rig.cut?.();
   }
   release() { const sc = this.sc; for (const o of this.list) if (o.on) { o.a3.opt.solid = 0; sc._poolOf(o.a3.asset.id).push(o.a3); } this.list.length = 0; const s = this.stat; s.n = s.held = s.leaving = s.drawn = 0; }

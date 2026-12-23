@@ -5,8 +5,9 @@
 //   - one prompt at a time (the nearest person or spot in reach) and only while no awake enemy is close: people never get in the way of a fight
 //   - solid people are collision boxes of the world (area.js adds them), so the rules' own collision keeps the hero and the enemies out
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
+import { seatOf } from '../char3d/seats.js';
 import { sisterTint, personBody } from '../char3d/standins.js';
-const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack' };
+const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack', table: 'seat_bowl' };   // table: at a table with a bowl before her (char3d/seats.js, made for this body when she is placed)
 /** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
 const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600 || Math.abs((L.y ?? 0) - h.y) > 40; };
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1, pack: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
@@ -43,7 +44,7 @@ export class People {
     for (const d of area.actors) {
       const body = personBody(d), a3 = sc.cast.actor(body, null, {}); if (!a3) { console.warn('[v2g] actor model missing:', d.model); continue; }
       const f = Array.isArray(d.face) ? d.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1, gy = groundAt(W, d.x, d.z, d.y != null ? d.y + 40 : Infinity);
-      const pose = POSE[d.pose] ? d.pose : 'idle', st = STAND[d.id] ?? STAND[d.model], clip = pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
+      const pose = POSE[d.pose] ? d.pose : 'idle'; if (pose === 'table') seatOf(a3, 'bowl'); const st = STAND[d.id] ?? STAND[d.model], clip = pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
       a3.tintK = Array.isArray(d.tint) ? d.tint : sisterTint(d.id);   // (CAST-A: the seven sisters each in cloth of their own; also clears what a pooled body kept)
       a3.off = sc.cast.held(body, pose);   // PIECE 2: the sisters' lantern (cast.js CARRIES)

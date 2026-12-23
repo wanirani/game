@@ -28,12 +28,12 @@ export function pic(G, name, at, n, o = {}) {
     G.quad4('art', at(a, c), at(b, e), at(b, f), at(a, d), n, { vary: 0, keep: true, ...q, uv: [uv(a, c), uv(b, e), uv(b, f), uv(a, d)], ...(shade ? { mul: [K(a, c), K(b, e), K(b, f), K(a, d)] } : {}) });
   }
 }
-/** the plane of a wall: side 'F' (it looks at the camera, plane z), 'L' (it looks west, plane x) or 'R' -> P(u along, v up, d out of the wall), its normal, and the texture axes */
-const wallPlane = (x, y, z, side = 'F') => side === 'F' ? { P: (u, v, d) => [x + u, y + v, z - d], N: FWD, ua: SX } : side === 'L' ? { P: (u, v, d) => [x - d, y + v, z - u], N: WEST, ua: [0, 0, -1] } : { P: (u, v, d) => [x + d, y + v, z + u], N: EAST, ua: SZ };
+/** the plane of a wall: side 'F' (it looks at the camera, plane z), 'L' (it looks west, plane x), 'B' (it looks north, away from the camera of play; u runs west) or 'R' -> P(u along, v up, d out of the wall), its normal, and the texture axes */
+export const wallPlane = (x, y, z, side = 'F') => side === 'F' ? { P: (u, v, d) => [x + u, y + v, z - d], N: FWD, ua: SX } : side === 'L' ? { P: (u, v, d) => [x - d, y + v, z - u], N: WEST, ua: [0, 0, -1] } : side === 'B' ? { P: (u, v, d) => [x - u, y + v, z + d], N: [0, 0, 1], ua: [-1, 0, 0] } : { P: (u, v, d) => [x + d, y + v, z + u], N: EAST, ua: SZ };
 /** a bar on a wall plane: from u0 to u1, v0 to v1, standing d out of it: its face, its top and its two ends */
 function bar(G, W, u0, u1, v0, v1, d0, d, mat, t) {
   const k = t.k ?? 1, q = { ...t, ua: W.ua, va: SY, keep: true }, { P, N } = W;
-  G.quad4(mat, P(u0, v0, d), P(u1, v0, d), P(u1, v1, d), P(u0, v1, d), N, q); G.quad4(mat, P(u0, v1, d), P(u1, v1, d), P(u1, v1, d0), P(u0, v1, d0), UP, { ...q, va: undefined, ua: undefined, k: k * 1.25 }); if (t.under) G.quad4(mat, P(u0, v0, d0), P(u1, v0, d0), P(u1, v0, d), P(u0, v0, d), [0, -1, 0], { ...q, va: undefined, ua: undefined, k: k * 0.45 });
+  G.quad4(mat, P(u0, v0, d), P(u1, v0, d), P(u1, v1, d), P(u0, v1, d), N, q); if (t.face) return; G.quad4(mat, P(u0, v1, d), P(u1, v1, d), P(u1, v1, d0), P(u0, v1, d0), UP, { ...q, va: undefined, ua: undefined, k: k * 1.25 }); if (t.under) G.quad4(mat, P(u0, v0, d0), P(u1, v0, d0), P(u1, v0, d), P(u0, v0, d), [0, -1, 0], { ...q, va: undefined, ua: undefined, k: k * 0.45 });
   for (const [u, s] of [[u0, -1], [u1, 1]]) { const e = P(s, 0, 0), o = P(0, 0, 0); G.quad4(mat, P(u, v0, d0), P(u, v0, d), P(u, v1, d), P(u, v1, d0), [e[0] - o[0], 0, e[2] - o[2]], { ...q, ua: undefined, va: undefined, k: k * 0.8 }); }
 }
 
@@ -60,7 +60,7 @@ Object.assign(PROPS, {
   },
   /** Oak panelling: pairs of panels with carved folds, a plinth and a moulded rail on top. (x, y, z) = its lower left corner on the wall; { w, h = 122, side, gone: share of pairs that are missing tonight = 0.12 } */
   panelling(G, x, y, z, o = {}) {
-    const w = o.w ?? 400, h = o.h ?? 122, old = night(o), W = wallPlane(x, y, z, o.side), n = Math.max(1, Math.round(w / (h * ASPECT.oak))), pw = w / n, sd = o.seed ?? Math.round(x * 0.1 + z), T = old ? [0.74, 0.72, 0.76] : [1.5, 1.36, 1.24], R = { tint: old ? [0.52, 0.48, 0.48] : [0.86, 0.7, 0.58], vary: 0.14 };
+    const w = o.w ?? 400, h = o.h ?? 122, old = night(o), W = wallPlane(x, y, z, o.side), n = Math.max(1, Math.round(w / (h * ASPECT.oak))), pw = w / n, sd = o.seed ?? Math.round(x * 0.1 + z), T = old ? [0.74, 0.72, 0.76] : [1.5, 1.36, 1.24], R = { tint: old ? [0.52, 0.48, 0.48] : [0.86, 0.7, 0.58], vary: 0.14, face: o.face };
     for (let i = 0; i < n; i++) {
       const k = 0.86 + 0.28 * hash(i, sd), miss = old && hash(i * 5 + 1, sd) < (o.gone ?? 0.12);
       if (miss) { G.quad4('oldbrick', W.P(i * pw, 8, 0.7), W.P((i + 1) * pw, 8, 0.7), W.P((i + 1) * pw, h - 7, 0.7), W.P(i * pw, h - 7, 0.7), W.N, { ua: W.ua, va: SY, keep: true, k: 0.62 }); for (const u of [i * pw, (i + 1) * pw - 4]) bar(G, W, u, u + 4, 8, h - 7, 0, 4.4, 'timber', { ...R, k: 0.7 }); continue; }
@@ -125,9 +125,13 @@ Object.assign(PROPS, {
     const P = (s, t) => [x0 + w * s, y0 + h * top(s) * t, z - 0.8], sub = o.moon ? [0, 0, 1, 1] : [0, 0, 0.66, 0.68], R = ART[red ? 'window_now' : 'window97'], uv = (s, t) => { let a = sub[0] + (sub[2] - sub[0]) * s; const b = sub[1] + (sub[3] - sub[1]) * top(s) * t; if (o.flip) a = 1 - a; return [R[0] + (R[2] - R[0]) * a, R[3] - (R[3] - R[1]) * b]; }, E = { emis: o.dim ?? (red ? 0.86 : 1.2), tint: red ? [1, 0.86, 0.9] : [0.92, 0.98, 1.05] };
     for (let i = 0; i < m; i++) { const a = i / m, b = (i + 1) / m; G.quad4('art', P(a, 0), P(b, 0), P(b, 1), P(a, 1), FWD, { vary: 0, keep: true, ...E, uv: [uv(a, 0), uv(b, 0), uv(b, 1), uv(a, 1)] }); }
     if (o.disc) {   // the moon itself, large enough to be read from the far side of a room: a ring of haze, the disc, the side that is lost leaning to the left (disc = its radius in the window's width; at = [s, t])
-      const [ms, mt] = o.at ?? [0.6, 0.7], mx = x0 + w * ms, my = y0 + h * mt, r = w * o.disc, C = red ? [1.05, 0.34, 0.26] : [0.9, 0.96, 1.08], n = 18, q = (i, f, d) => [mx + Math.cos(i / n * 6.2832) * r * f, my + Math.sin(i / n * 6.2832) * r * f, z - d];
-      for (let i = 0; i < n; i++) { G.tri('white', [mx, my, z - 1], q(i, 1.3, 1), q(i + 1, 1.3, 1), FWD, { emis: 1, tint: [C[0] * 0.5, C[1] * 0.34, C[2] * 0.4], vary: 0, keep: true }); G.tri('white', [mx, my, z - 1.3], q(i, 1, 1.3), q(i + 1, 1, 1.3), FWD, { emis: 1, tint: C, vary: 0, keep: true }); }
-      const sa = 2.5, cs = Math.cos(sa), sn = Math.sin(sa), u = (e, k) => { const a = Math.cos(e) * r * k, b = Math.sin(e) * r * 1.01; return [mx + a * cs - b * sn, my + a * sn + b * cs, z - 1.6]; }; for (let i = 0; i < 9; i++) { const a = -1.5708 + i / 9 * 3.1416, b = -1.5708 + (i + 1) / 9 * 3.1416; G.quad4('white', u(a, 0.62), u(a, 1.02), u(b, 1.02), u(b, 0.62), FWD, { emis: 1, tint: [C[0] * 0.3, C[1] * 0.3, C[2] * 0.4], vary: 0, keep: true }); }
+      const [ms, mt] = o.at ?? [0.6, 0.7], mx = x0 + w * ms, my = y0 + h * mt, r = w * o.disc, C = red ? [1.08, 0.36, 0.25] : [0.94, 0.98, 1.08], D0 = red ? [0.2, 0.045, 0.05] : [0.16, 0.2, 0.3], n = 26, m = 7, q = (i, f, d) => [mx + Math.cos(i / n * 6.2832) * r * f, my + Math.sin(i / n * 6.2832) * r * f, z - d];
+      const sea = [[-0.3, 0.34, 0.34], [0.18, 0.4, 0.26], [0.34, 0.02, 0.3], [-0.08, -0.16, 0.26], [-0.46, -0.1, 0.2], [0.12, -0.56, 0.2]], st = (a, b, t) => { const v = Math.max(0, Math.min(1, (t - a) / (b - a))); return v * v * (3 - 2 * v); };
+      const face = (p) => {   // the light falls from the lower right: the side that is lost goes over into the night, no edge; five dark seas; the rim a little deeper
+        const a = (p[0] - mx) / r, b = (p[1] - my) / r, d = a * a + b * b, l = st(-0.98, -0.42, a * 0.8 - b * 0.6 + 0.12 * (1 - d)); let k = 1.02 - 0.2 * d * d; for (const [sx, sy, sr] of sea) k -= 0.27 * Math.max(0, 1 - ((a - sx) ** 2 + (b - sy) ** 2) / (sr * sr));
+        return [D0[0] + (C[0] * k - D0[0]) * l, D0[1] + (C[1] * k * (0.9 + 0.1 * k) - D0[1]) * l, D0[2] + (C[2] * k - D0[2]) * l]; };
+      const haze = (p) => { const d = Math.hypot(p[0] - mx, p[1] - my) / r, k = Math.max(0, 1 - (d - 1) / 0.62) ** 1.6, e = red ? [0.13, 0.045, 0.06] : [0.12, 0.17, 0.27]; return [e[0] + (C[0] * 0.46 - e[0]) * k, e[1] + (C[1] * 0.3 - e[1]) * k, e[2] + (C[2] * 0.4 - e[2]) * k]; };
+      for (let i = 0; i < n; i++) { for (const [f, g] of [[1, 1.14], [1.14, 1.32], [1.32, 1.62]]) G.quad4('white', q(i, f, 1), q(i + 1, f, 1), q(i + 1, g, 1), q(i, g, 1), FWD, { emis: haze, vary: 0, keep: true }); for (let j = 0; j < m; j++) { const f = j / m, g = (j + 1) / m; if (j === 0) G.tri('white', [mx, my, z - 1.3], q(i, g, 1.3), q(i + 1, g, 1.3), FWD, { emis: face, vary: 0, keep: true }); else G.quad4('white', q(i, f, 1.3), q(i + 1, f, 1.3), q(i + 1, g, 1.3), q(i, g, 1.3), FWD, { emis: face, vary: 0, keep: true }); } }
     }
     const sh = { emis: 1, tint: red ? [0.035, 0.03, 0.045] : [0.03, 0.038, 0.06], keep: true, vary: 0 }; G.quad4('white', [x0, y0, z - 1.2], [x0 + D, y0, z - 1.2], [x0 + D, y1 - sp, z - 1.2], [x0, y1 - sp, z - 1.2], FWD, sh);   // the depth of the wall: the side turned from the eye is dark
     G.box('trimstone', x0 - 10, y0, z - 7, x0, y1 - sp, z, { faces: 'FLR', ...S }); G.box('trimstone', x1, y0, z - 7, x1 + 10, y1 - sp, z, { faces: 'FLR', ...S }); G.box('trimstone', x0 - 15, y0 - 11, z - 14, x1 + 15, y0, z, { faces: 'FLRT', ...S, k: 1.1 });

@@ -325,8 +325,9 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 6 | `ev4_talk_alberto` | any | `talk` `{ talk: 'alberto.church' }` · `p2_open`, `!sera_joined` · once | the church | Alberto | the hill nobody has climbed for a hundred years | — |
 | 7 | `ev4_deep_street` | 122–127 | `section.enter` `{ id: 'church' }` · `era:past`, `p2_open`, `!whip_left` · once | the big bell, 1697 | Lotte | the dead are on the main street again; wakes `st_deep` | — |
 | 8 | `ev4_order` | 122–127 | `talk` `{ talk: 'hadwin1.smithy' }` · `p2_open`, `!whip_left` | the forge, 1697 | Hadwin I, the hunter | the order; close picture of the slip as 「카엘」 is written; toast `order_left`; objective `ring_big_bell` (exists; only if `!done:ev4_hill_enter`) | `whip_left`, `pending_change` |
-| 9 | `ev4_temper_home` | 122–127 | `section.enter` `{ id: 'church' }` · `era:now`, `whip_left`, `!whip_tempered` | the big bell, tonight | Hadwin | *film* `forge_chest`; the grip is fitted; toast `tempered`; chronicle `smith_chest`; lesson `temper`; objective `to_convent` (only if `!done:ev4_hill_enter`: later the goal he had stays); save | `whip_tempered` |
-| 10 | `ev4_side_gate` | 127 | `trigger` `{ event: 'side.gate' }` · `p2_open`, `!done:ev4_hill_enter` | the grave field | — | one look at the open side gate; wakes `side_gate` | — |
+| 9 | `ev4_temper_home` | 122–127 | `section.enter` `{ id: 'church' }` · `era:now`, `whip_left`, `!whip_tempered` | the big bell, tonight | Hadwin | *film* `forge_chest`; the grip is fitted; toast `tempered`; chronicle `smith_chest`; lesson `temper`; objective `to_side_gate` (only if `!done:ev4_hill_enter`: later the goal he had stays); save | `whip_tempered` |
+| 10 | `ev4_side_gate` | 127 | `trigger` `{ event: 'side.gate' }` · `p2_open`, `!done:ev4_hill_enter`, `!done:ev4_side_clear` | the grave field | — | one look at the open side gate; wakes `side_gate`; the way to the hill is shut until the three are down | — |
+| 87 | `ev4_side_clear` | 127 | `group.clear` `{ group: 'side_gate' }` | the grave field | — | the way to the hill is open again | — |
 | 11 | `ev4_hill_enter` | 127–135 | `area.enter` `{ area: 'rosehill_now' }` · once | the back road | — | area banner; objective `to_convent` if the errand was skipped | — |
 | 12 | `ev4_hill_ghosts` | 128 | `trigger` `{ event: 'hill.enter' }` | the back road | the hunter (inner) | sobbing, nobody to be seen; wakes `hill_ghosts` | — |
 | 13 | `ev4_gorge` | 134 | `trigger` `{ event: 'gorge.edge' }` | the gorge, tonight | the hunter (inner) | *film* `bridge_gap`; music out until he rings; objective `cross_bridge`; save | — |
@@ -347,13 +348,13 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 28 | `ev4_cloister` | 153.5 | `trigger` `{ event: 'cloister.enter' }` · `era:now` | the cloister | Sera | wakes `cloister`; music comes in with the second wave | — |
 | 29 | `ev4_cloister_clear` | 157.5 | `group.clear` `{ group: 'cloister' }` | the cloister | Sera | the last nun has folded her hands; one line of farewell; save | — |
 | 30 | `ev4_corridor_gap` | 159 | `trigger` `{ event: 'corridor.gap' }` · `era:now` | the corridor's west door | Sera, the hunter (inner) | the mirror's candle light lies on tonight's floor; lesson `mirror_read`; objective `read_mirrors` | — |
-| 31 | `ev4_cloister_past` | 160 | `section.enter` `{ id: 'cloister' }` · `era:past`, `done:ev4_corridor_gap`, `!done:ev4_grille` · once | the cloister, 1697 | a sister | a word from her knot of bundles | — |
+| 31 | `ev4_cloister_past` | 160 | `section.enter` `{ id: 'cloister' }` · `era:past`, `done:ev4_corridor_gap`, `!done:ev4_grille` · once | the cloister, 1697 | a sister | a word from her knot of bundles; objective `corridor_bell` | — |
 | 32 | `ev4_ward_burst` | 161.5 | `trigger` `{ event: 'ward.burst' }` · `era:past` | the sick room's door | the sister at the sick room, the hunter | those who died this evening rise; wakes `ward_dead` | — |
 | 33 | `ev4_ward_clear` | 163.5 | `group.clear` `{ group: 'ward_dead' }` | the corridor | the sister at the sick room | they were the last four; their names will be written; save | — |
 | 34 | `ev4_ward_names` | any | `interact` `{ event: 'sign.ward' }` · `era:now` · not once | the sick room's lintel, tonight | narrator | four names in the stone | — |
-| 35 | `ev4_grille` | 164 | `trigger` `{ event: 'grille.near' }` · `era:past` · once | the oak door | the hunter (inner) | the glass beside it shows bare hinges | — |
+| 35 | `ev4_grille` | 164 | `trigger` `{ event: 'grille.near' }` · `era:past` · `ifAny` `!done:ev4_ward_burst`, `done:ev4_ward_clear` · once | the oak door | the hunter (inner) | the glass beside it shows bare hinges | — |
 | 36 | `ev4_grille_look` | any | `interact` `{ event: 'door.grille' }` · `era:past` · not once | the oak door | the hunter (inner) | the same thought, shorter | — |
-| 37 | `ev4_corridor_east` | 165.5 | `trigger` `{ event: 'corridor.east' }` · `era:now` | the east corridor | Sera | a maid stands in `m3` and looks at him; nobody attacks; lesson `mirror_light` | — |
+| 37 | `ev4_corridor_east` | 165.5 | `trigger` `{ event: 'corridor.east' }` · `era:now` | the east corridor | Sera | a maid stands in `m3` and looks at him; nobody attacks; lesson `mirror_light`; objective `light_glass` (only if `!done:ev4_maids_clear`) | — |
 | 38 | `ev4_maid_refused` | 166 | `play.light` `{ kind: 'mirror', group: 'corridor' }` · once | the east corridor | Sera | she beats against the silver from inside; toast `mirror_lit`; then wakes `corridor_maids` (out of `m4`) | — |
 | 39 | `ev4_maids_clear` | 168 | `group.clear` `{ group: 'corridor_maids' }` | the east corridor | — (the hunter, only if the picture is not built) | a silver armour passes in `m4`; objective `to_chapel`; save | — |
 | 40 | `ev4_chapel_wind` | 169 | `trigger` `{ event: 'chapel.enter' }` · `era:now`, `!lantern_left` · `ifAny` `!shutter_n`, `!shutter_s` | the chapel, tonight | Sera | seven candles; thorns on the inner door; the look passes the empty case; lesson `candle_light`; objective `try_candle` | — |
@@ -363,7 +364,7 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 44 | `ev4_shutter_n` | 173 | `interact` `{ event: 'chapel.shutter', id: 'shutter_n' }` · `era:past`, `!shutter_n` | the north window | — | toast `shutter_closed`; runs `ev4_shutters_done` when both are shut | `shutter_n`, `pending_change` |
 | 45 | `ev4_shutter_s` | 174 | `interact` `{ event: 'chapel.shutter', id: 'shutter_s' }` · `era:past`, `!shutter_s` | the south window | — | the same | `shutter_s`, `pending_change` |
 | 46 | `ev4_shutters_done` | 175 | run by 44 / 45 | the chapel, 1697 | Agnes | thanks; she goes to the side altar; objective `leave_lantern` | — |
-| 47 | `ev4_case_past` | 176 | `interact` `{ event: 'chapel.case' }` · `era:past`, `done:ev4_shutters_done`, `!lantern_left` | the side altar | Agnes, the hunter | the summer rose comes out; *film* `glass_case`; his hands set the lantern in, half a prayer beside it; toast `lantern_in` (the left half of the row 「뒤에 올 수녀에게」 shows by its `did`); Agnes goes ahead to the table; objective `prop_shutters`; save | `lantern_left`, `pending_change` |
+| 47 | `ev4_case_past` | 176 | `interact` `{ event: 'chapel.case' }` · `era:past`, `done:ev4_shutters_done`, `!lantern_left` | the side altar | Agnes, the hunter | the summer rose comes out; *film* `glass_case`; his hands set the lantern in, half a prayer beside it; toast `lantern_in` (the left half of the row 「뒤에 올 수녀에게」 shows by its `did`); Agnes goes ahead to the table; objective `past_table` (the supper sets `prop_shutters`); save | `lantern_left`, `pending_change` |
 | 48 | `ev4_table_past` | 177 | `trigger` `{ event: 'table.past' }` · `era:past`, `lantern_left` · once | the long table | Agnes, the young sister, the hunter | *film* `supper`: an eighth bowl; he eats; he ties her bundle with Edmund's knot; Agnes goes ahead into the mirror room | — |
 | 49 | `ev4_prop` | 177.5 | `interact` `{ event: 'mirror.prop' }` · `era:past`, `done:ev4_table_past`, `!prop_stone`, `!prop_wood` | the mirror room, 1697 | Agnes, a voice in the glass | the choice card with the keeping table small; toast `propped_stone` or `propped_wood`; the voice, a dark red figure behind it; wakes `mirror_maid_past` | `prop_stone` or `prop_wood`, `pending_change` |
 | 50 | `ev4_maid_past_clear` | 179 | `group.clear` `{ group: 'mirror_maid_past' }` | the mirror room, 1697 | Agnes | why the leaves are kept shut; what the anchor bell is; objective `to_chapel_bell`; save | — |
@@ -390,16 +391,16 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 71 | `ev4_bride_bind` | 202 | `play.bossBind` `{ id: 'elsebeth' }` | the mirror room | Elsebeth, Sera | the thorn ring; **`playAs sera`** in place (banner `play_sera_boss`); objective `sera_last` | — |
 | 72 | `ev4_bride_unbind` | 203.5 | `play.bossUnbind` `{ id: 'elsebeth' }` | the mirror room | — | **`playAs kael`**; she stands staggered before him; objective `face_bride` | — |
 | 73 | `ev4_bride_kneel` | 204.5 | `boss.phase` `{ boss: 'elsebeth', phase: 'kneel' }` | the mirror room | — | objective `send_bride` (the knell is known from chapter 1: no lesson) | `elsebeth_knelt` |
-| 74 | `ev4_bride_sent` | 205 | `boss.phase` `{ boss: 'elsebeth', phase: 'sent' }` | the mirror room | Camilla, Elsebeth, the hunter, narrator | *film* `camilla_window` begins with the knell; chronicle `unfading_rose`; thorns wither; music `quiet`; objective `to_anchor_past`; save | `elsebeth_sent` |
+| 74 | `ev4_bride_sent` | 205 | `boss.phase` `{ boss: 'elsebeth', phase: 'sent' }` | the mirror room | Camilla, Elsebeth, the hunter, narrator | *film* `camilla_window` begins with the knell; chronicle `unfading_rose`; thorns wither; *film* `bride_goes`: she goes, the window is empty; music `quiet`; objective `to_anchor_past`; save | `elsebeth_sent` |
 | 75 | `ev4_retry_bride` | any | `hero.respawn` · `done:ev4_bride_intro`, `!elsebeth_sent` · not once | the rest candle | Sera | one short line, by `mirrors_lit` | — |
 | 76 | `ev4_anchor_cross` | 205.5 | `interact` `{ event: 'anchor.ring' }` · `era:now`, `elsebeth_sent`, `!anchor_past` | the anchor bell, tonight | Sera | toast `anchor_mute`; twice: once that night, once tonight; `bellCross` | — |
-| 77 | `ev4_anchor_past` | 206 | `section.enter` `{ id: 'boss' }` · `era:past`, `elsebeth_sent`, `!anchor_past` | the anchor bell, 1697 | Agnes, the hunter | *film* `anchor_two`; the covered warning (sound, not narrated); she rings once; the seven go out; objective `ring_anchor_now` | `anchor_past`, `pending_change` |
+| 77 | `ev4_anchor_past` | 206 | `section.enter` `{ id: 'boss' }` · `era:past`, `elsebeth_sent`, `!anchor_past` | the anchor bell, 1697 | Agnes, the hunter | *film* `anchor_two`; the covered warning (sound, not narrated); she rings once; *film* `seven_go`: the seven go out with six lamps; objective `ring_anchor_now` | `anchor_past`, `pending_change` |
 | 78 | `ev4_anchor_back` | 207 | `interact` `{ event: 'anchor.ring' }` · `era:past`, `anchor_past`, `!anchor_now` | the anchor bell, 1697 | — | `bellCross { years: true }` (the years over the anchor bell) | `anchor_rung` |
 | 79 | `ev4_anchor_late` | — | `interact` `{ event: 'anchor.ring' }` · `era:now`, `anchor_past`, `!anchor_rung`, `!anchor_now` | the anchor bell, tonight | — | he heard Agnes ring and came home by another bell: his ring here counts; runs `ev4_anchor_home` | `anchor_rung` |
 | 80 | `ev4_anchor_home` | 207 | `section.enter` `{ id: 'boss' }` · `era:now`, `anchor_rung`, `!anchor_now` | the anchor bell, tonight | Sera, the hunter | the bare iron eye, the whip through it, the grip in her hands; the first verse; she pulls; *film* `anchor_answer`: that night the last of the seven turns her head; *film* `anchor_widen`, `ring 2`; `caller sera`, `callLevel 2`; banner `anchor`; `moon 2`, `candle 1`; toasts `joined`, `ring3`; chronicle `mirror_anchor`; `gotoArea eshville_now inn` | `anchor_now`, `sera_joined` |
 | 81 | `ev4_home` | 208 | `area.enter` `{ area: 'eshville_now' }` · `sera_joined`, `!inn_night_1` · once | the inn door | Marta | four bowls laid (the exit `to_inn` stands there by the flag: C2); objective `to_inn`; save | — |
 | 82 | `ev4_inn_door` | 208.5 | `area.enter` `{ area: 'inn_now' }` · `sera_joined`, `!inn_night_1` | the inn | — | the room, the fire, a free seat; objective `sit_table` | — |
-| 83 | `ev4_inn_night_1` | 208–210 | `interact` `{ event: 'inn.table' }` · `sera_joined`, `!inn_night_1` | the inn table | Marta, Sera, the hunter, Elise | he sits down and takes one spoon; shot `table`; the talk of §8.3; `callLevel 3`; toast `lantern_grown`; lesson `inn_night`; strip `end2`; objective `r2_end`; `end r2`; save | `inn_night_1` |
+| 83 | `ev4_inn_night_1` | 208–210 | `interact` `{ event: 'inn.table' }` · `sera_joined`, `!inn_night_1` | the inn table | Marta, Sera, the hunter, Elise | he sits down and takes one spoon; *film* `inn_supper`; the talk of §8.3; `callLevel 3`; toast `lantern_grown`; lesson `inn_night`; strip `end2`; objective `r2_end`; `end r2`; save | `inn_night_1` |
 | 84 | `ev4_inn_again` | any | `interact` `{ event: 'inn.table' }` · `inn_night_1` · not once | the inn table | — | the list of talks seen; until the page exists one line of Marta's | — |
 | 85 | `ev4_no_bell` | any | `play.noBell` · once | anywhere as Sera | — | toast `no_bell` | — |
 | 86 | `ev4_talk_edmund` | any | `talk` `{ talk: 'edmund.tavern' }` · `p2_open`, `!anchor_past` · once | the tavern door, 1697 | Edmund | Agnes has gone up to the convent for her sisters | — |
@@ -815,7 +816,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
   "areaFlags": {
     "rosehill_now": ["bridge_bell", "sera_convent"],
     "rosehill_past": ["bridge_bell", "gate_held", "anchor_rung"],
-    "convent_now": ["thorn_court", "shutter_n", "shutter_s", "lantern_left", "lantern_found", "candles_lit", "stilled_freed", "prop_stone", "prop_wood", "elsebeth_sent", "anchor_now", "sera_convent"],
+    "convent_now": ["thorn_court", "shutter_n", "shutter_s", "lantern_left", "lantern_found", "candles_lit", "stilled_freed", "prop_stone", "prop_wood", "elsebeth_knelt", "elsebeth_sent", "anchor_now", "sera_convent"],
     "convent_past": ["shutter_n", "shutter_s", "lantern_left", "prop_stone", "prop_wood", "anchor_past", "anchor_rung"],
     "graveyard_now": ["p2_open"],
     "graveyard_past": ["p2_open"],
@@ -824,7 +825,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
   },
   "sections": {
     "rosehill": {"lane": "묘지 뒷길", "gorge": "골짜기 다리", "wall": "장미 담장"},
-    "convent": {"court": "앞뜰", "cloister": "회랑", "mirrors": "거울 복도", "ward": "병자의 방", "chapel": "예배당", "stilled": "긴 식탁의 방", "rest": "문 앞", "boss": "거울 방"},
+    "convent": {"court": "앞뜰", "cloister": "회랑", "mirrors": "거울 복도", "ward": "병자의 방", "chapel": "예배당", "stilled": "긴 식탁의 방", "rest": "쇠문 앞", "boss": "거울 방"},
     "inn": {"table": "식탁"}
   },
   "spawns": {
@@ -1110,7 +1111,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "bride_young": "거울이 어두우면 시들지 않는다",
     "no_bell": "세라에게는 종 조각이 없다",
     "anchor_mute": "닻종이 울리지 않는다 — 그 밤이 먼저다",
-    "joined": "세라가 함께한다 — 등불의 음이 종 조각에 옮았다",
+    "joined": "세라가 함께한다 — 등불의 소리가 종 조각에 배었다",
     "ring3": "종소리가 불탄 목장과 요새 터까지 닿는다",
     "gate_shut": "수녀원 언덕 — 지금은 열리지 않는다",
     "bride_aged": "거울이 비었다 — 세월이 돌아온다",
@@ -1234,7 +1235,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     {"id": "chapel_door", "areas": ["convent_now"], "flags": {"convent_now": "candles_lit"}, "from": "shut in thorns", "to": "open", "move": "shrink", "secs": 1.2, "sound": "thorn", "solid": [true, false]},
     {"id": "glass_leaves", "areas": ["convent_past"], "flags": {"convent_past": "prop_stone|prop_wood"}, "from": "shut", "to": "propped open", "move": "swing", "secs": 0.9, "sound": "shutter", "solid": [false, false]},
     {"id": "bride_thorns", "areas": ["convent_now"], "flags": {"convent_now": "elsebeth_sent"}, "from": "alive", "to": "withered", "move": "shrink", "secs": 2.4, "sound": "thorn", "solid": [false, false]},
-    {"id": "anchor_rope", "areas": ["convent_now"], "flags": {"convent_now": "anchor_now"}, "from": "bare iron eye", "to": "the bell still swinging a little", "move": "none", "secs": 0, "sound": null, "solid": [false, false]}
+    {"id": "anchor_rope", "areas": ["convent_now", "convent_past"], "flags": {"convent_now": "anchor_now", "convent_past": "anchor_past"}, "from": "at rest: tonight a bare iron eye, that night a rope", "to": "it swings with the pulls and dies away", "move": "ring", "secs": 9, "sound": null, "solid": [false, false]}
   ],
   "newIcons": ["lantern", "stone_block", "wood_block"],
   "goals": {
@@ -1319,7 +1320,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "ev4_bride_intro", "ev4_bride_refusal", "ev4_bride_tie", "ev4_bride_count_1", "ev4_bride_count_2", "ev4_bride_count_3", "ev4_bride_face",
     "ev4_bride_bind", "ev4_bride_unbind", "ev4_bride_kneel", "ev4_bride_sent", "ev4_retry_bride", "ev4_anchor_cross", "ev4_anchor_past",
     "ev4_anchor_back", "ev4_anchor_late", "ev4_anchor_home", "ev4_home", "ev4_inn_door", "ev4_inn_night_1", "ev4_inn_again",
-    "ev4_no_bell", "ev4_talk_edmund"
+    "ev4_no_bell", "ev4_talk_edmund", "ev4_side_clear"
   ]
 }
 ```

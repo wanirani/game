@@ -110,7 +110,7 @@ export class Magic {
     if (name === 'bell.echo') { this.echo(x, y, z, dx, dz); return true; }
     if (name === 'bell.long') { if (!sc.cx.on && !sc.cx.shutNow() && sim.hero.knellId == null) this.play(name, x, y, z, dx, dz, 1); return true; }   // (a crossing draws its own ring, a refusal has none, a knell is the answer itself)
     if (name === 'bell.knell') {
-      let boss = false; const E = sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.knelled && Math.abs(e.x - tx) < 2 && Math.abs(e.z - tz) < 2) boss = !!e.def.boss; }
+      let boss = false; const E = sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.knelled && Math.abs(e.x - tx) < 2 && Math.abs(e.z - tz) < 2) { boss = !!e.def.boss; if (e.kind === 'elsebeth' && sc.host) { const h = sim.hero; sc.host.dir.lastPlace(e); tx = e.x; tz = e.z; x = h.x; y = h.y; z = h.z; break; } } }
       this.play(name, x, y, z, dx, dz, boss ? 1 : 0.5, tx, ty, tz);
       if (boss) { const K = this.kn, G = sc.W.env?.fx?.glows ?? null; K.on = true; K.t = 0; K.x = tx; K.z = tz; if (G && this.lampSeen.length !== G.length) this.lampSeen = new Uint8Array(G.length); else this.lampSeen.fill(0); }   // (the array is made when an area has another number of lamps: once per area, never per tick)
       return true;

@@ -82,7 +82,7 @@ export function convent(era = 'now', flags = {}) {
 
   // ═════════ 6–8 · behind the chapel (plain: CONVENT-B) ═════════
   const [TX, TZ] = CONVENT.table;
-  add('hall', floor(7600, HZ, 1500, ZF - HZ, 'planks'), front('hall', 7600, HZ, 1500), far(7600, 1500, TALL));
+  add('hall', floor(7600, HZ, 1500, ZF - HZ, 'planks'), front('hall', 7600, HZ, 1500), far(7600, 1500, TALL), deco('southwall', 7600, 0, HZ, { w: 1500, win: [7860, 8130, 8560, 8850], gone: 0.2, skin: 'stilled' }), deco('southwall', 9099, 0, DZ0 - 44, { side: 'L', w: DZ0 - 44 - HZ, h: 330, gone: 0.2, seed: 12, skin: 'stilled', k: now ? 0.6 : 0.9 }));
   if (past) add('hall', { t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 700, h: 43, d: 64, ...SUPPER, solid: 350, solidZ: 60, solidH: 47 });   // tonight: the changing part `supper_table`
   doorWall('hall', 9100, HZ, ZF);
   add('rest', floor(9140, HZ, 1000, ZF - HZ, 'quarry'), front('rest', 9140, HZ, 1000), far(9140, 1000, TALL), deco('candles', 10070, 0, 1262, { light: { r: 240, i: 1.1, y: 24 } }));
@@ -91,7 +91,8 @@ export function convent(era = 'now', flags = {}) {
   const leafOpen = past || !!F.prop_stone;   // the bar that opens the four mirrors opens the door: without the stone it is shut for good
   add('rest', deco('irondoor', 10184, 0, 1080, { w: 140, h: 172, phase: leafOpen ? 1 : 0 }), !leafOpen && shut(10144, 1010, 32, 140, { door: 'mirror_door' }));
   const BX = CONVENT.bell;
-  add('boss', floor(10180, BZ0, 1000, BZ1 - BZ0, 'chess'), front('boss', 10180, BZ0, 1000), far(10180, 380, TALL, { z: BZ1 }), far(10800, 380, TALL, { z: BZ1 }), floor(10560, BZ1, 240, 110, 'slabs', { walk: false, kit: { skirt: false } }), far(10540, 280, TALL, { z: BZ1 + 110 }), shut(10560, BZ1 - 6, 240, 60),
+  add('boss', floor(10180, BZ0, 1000, BZ1 - BZ0, 'chess'), front('boss', 10180, BZ0, 1000), far(10180, 380, TALL, { z: BZ1 }), far(10800, 380, TALL, { z: BZ1 }), floor(10560, BZ1, 240, 110, 'slabs', { walk: false, kit: { skirt: false } }), far(10540, 280, TALL, { z: BZ1 + 110 }), ...[[10550, 'R'], [10800, 'L']].map(([x, f]) => ({ t: 'wall', x, z: BZ1, w: 10, d: 110, h: TALL, collideH: 1000, mat: 'plaster', kit: lime(f, now ? { skin: { [f]: 'boss' } } : {}) })),   // (the sides of the niche: a picture taken from the side looked past them into nothing)
+     shut(10560, BZ1 - 6, 240, 60),
     { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L', now ? { skin: { L: 'boss' } } : {}) }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
 
   const breakables = [];
@@ -150,7 +151,7 @@ export function convent(era = 'now', flags = {}) {
         { id: 'ward', label: '병자의 방', x0: 3390, x1: 4150, z0: 1310, z1: 1830, cam: cam({ pitch: 38 * D, dist: 800, minX: 3700, maxX: 3840, leadZ: 30 }) },
         { id: 'chapel', label: '예배당', x0: 5500, x1: 7580, z0: 730, z1: 1310, cam: cam({ ...mm(5520, 7560) }) },
         { id: 'stilled', label: '긴 식탁의 방', x0: 7580, x1: 9120, z0: 730, z1: 1310, cam: cam({ ...mm(7600, 9100) }) },
-        { id: 'rest', label: '문 앞', x0: 9120, x1: 10160, z0: 630, z1: 1400, cam: cam({ minX: 9560, maxX: 9720 }) },
+        { id: 'rest', label: '쇠문 앞', x0: 9120, x1: 10160, z0: 630, z1: 1400, cam: cam({ minX: 9560, maxX: 9720 }) },
         { id: 'boss', label: '거울 방', x0: 10160, x1: 11240, z0: 630, z1: 1510, cam: cam({ pitch: 24 * D, dist: 920, minX: 10620, maxX: 10740 }) },
       ], parts: P, decals,
     },
@@ -173,8 +174,9 @@ export function convent(era = 'now', flags = {}) {
       { id: 'case_now', mesh: 'glasscase', x: AX, z: 1254, y: 63, rot: 0, w: 58, h: 62, d: 34, flag: 'lantern_found', from: 'shut', to: 'open', move: 'swing', secs: 0.6, sound: 'glass', solid: { from: true, to: true }, look: { hold: F.lantern_left ? 'lantern' : null, empties: true } },
       { id: 'chapel_door', mesh: 'sidedoor', x: 7580, z: DZM, y: 0, rot: 0, w: 140, h: 168, d: 20, flag: 'candles_lit', from: 'shut', to: 'open', move: 'shrink', secs: 1.2, sound: 'thorn', solid: { from: true, to: false }, box: { x0: 7564, x1: 7596, z0: DZ0, z1: DZ1 }, look: { thorns: true } },
       { id: 'bride_thorns', mesh: 'thornhedge', x: BX, z: BZ1 + 10, y: 0, rot: 0, w: 236, h: 96, d: 40, flag: 'elsebeth_sent', from: 'alive', to: 'withered', move: 'shrink', secs: 2.4, sound: 'thorn', solid: { from: false, to: false } },
-      { id: 'anchor_rope', mesh: 'anchorbell', x: BX, z: BZ1 + 56, y: 0, rot: 0, w: 104, h: 172, d: 30, flag: 'anchor_now', from: 'bare', to: 'hung', move: 'none', secs: 0.1, sound: null, solid: { from: false, to: false }, look: { swap: true } },
+      { id: 'anchor_rope', mesh: 'anchorbell', x: BX, z: BZ1 + 56, y: 0, rot: 0, w: 104, h: 172, d: 30, flag: 'anchor_now', from: 'bare', to: 'bare', move: 'ring', secs: 9, pivot: 157, sound: null, solid: { from: false, to: false }, look: { only: 'bell', state: 'dead' } },
     ] : [
+      { id: 'anchor_rope', mesh: 'anchorbell', x: BX, z: BZ1 + 56, y: 0, rot: 0, w: 104, h: 172, d: 30, flag: 'anchor_past', from: 'rope', to: 'rope', move: 'ring', secs: 9, pivot: 157, sound: null, solid: { from: false, to: false }, look: { only: 'bell', state: 'rope' } },
       ...[['leaf_n', 5950, 'shutter_n'], ['leaf_s', 6950, 'shutter_s']].map(([id, x, flag]) => ({ id, mesh: 'ironleaves', x, z: ZF, y: 0, rot: 0, w: 84, h: 132, d: 12, flag, from: 'open', to: 'shut', move: 'swing', secs: 0.7, sound: 'shutter', solid: { from: false, to: false } })),
       { id: 'case_past', mesh: 'glasscase', x: AX, z: 1254, y: 63, rot: 0, w: 58, h: 62, d: 34, flag: 'lantern_left', from: 'rose', to: 'lantern', move: 'none', secs: 0.1, sound: 'glass', solid: { from: true, to: true }, look: { swap: true } },
       { id: 'glass_leaves', mesh: 'glassleaves', x: BX, z: BZ1, y: 0, rot: 0, w: 780, h: 176, d: 12, flag: 'prop_stone|prop_wood', from: 'shut', to: 'open', move: 'swing', secs: 0.9, sound: 'shutter', solid: { from: false, to: false }, look: { at: CONVENT.mirrors } },

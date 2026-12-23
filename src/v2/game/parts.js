@@ -15,7 +15,9 @@ import { feel } from '../feel/index.js';
 
 const VB = 28, MAX_TEX = 6;
 /** the phases a movement is built at. In between it is a straight line per vertex, so a swing wants many, a slide two; a hedge changes its canes at 0.5 and 0.8 (props7.js thornhedge) */
-const KEYS = { swing: [0, 0.12, 0.25, 0.37, 0.5, 0.63, 0.75, 0.88, 1], slide: [0, 1], none: [0, 1], shrink: [0, 0.5, 0.501, 0.8, 0.801, 1] };
+const KEYS = { swing: [0, 0.12, 0.25, 0.37, 0.5, 0.63, 0.75, 0.88, 1], slide: [0, 1], none: [0, 1], shrink: [0, 0.5, 0.501, 0.8, 0.801, 1], ring: [0, 1] };
+/** a bell that rings (move 'ring'): its two phases are itself with its rope and itself while somebody holds the rope; it is turned about its beam by a rule, not carried between poses. BEAT = one swing there and back (s) */
+export const BEAT = 1.5; const TILT = 0.17;
 /** what a part sounds like: row.sound -> [event of the feel module, volume, pitch] at the start and, for wood, at the end of the way. A name the module does not know is silent */
 export const PART_SOUND = {
   door: [['part.door', 1, 1], ['part.door.end', 1, 1]], shutter: [['part.shutter', 1, 1], ['part.shutter.end', 1, 1]], thorn: [['part.thorn', 1, 1], null], slide: [['part.slide', 1, 1], ['part.door.end', 0.8, 0.8]],
@@ -42,8 +44,8 @@ export function planParts(area, flags) {
   const t0 = performance.now(), W = area.W, rows = [];
   for (const c of W.changing ?? []) {
     try {
-      const done = flagOn(c.flag, flags) || (W.lightables ?? []).some((q) => q.id === c.id && q.lit), ph = c.keys ?? KEYS[c.move] ?? KEYS.none;
-      const p = { id: c.id, c, ph, K: new Array(ph.length).fill(null), done, t: done ? 1 : 0, at: 0.5, secs: Math.max(0.05, c.secs ?? 1), boxes: [], sh0: [], sh1: [], R: new Map(), mine: true, dirty: true, snd: false };
+      const bell = c.move === 'ring', done = !bell && (flagOn(c.flag, flags) || (W.lightables ?? []).some((q) => q.id === c.id && q.lit)), ph = c.keys ?? KEYS[c.move] ?? KEYS.none;
+      const p = { id: c.id, c, ph, K: new Array(ph.length).fill(null), done, t: done ? 1 : 0, at: 0.5, secs: Math.max(0.05, c.secs ?? 1), boxes: [], sh0: [], sh1: [], R: new Map(), mine: true, dirty: true, snd: false, held: false, cut: false };
       p.at = -1; if (c.move === 'none') p.secs = 0.0001;
       if (done) p.K[ph.length - 1] = build(W, area.stage, c, 1); else for (let i = 0; i < ph.length; i++) p.K[i] = build(W, area.stage, c, ph[i]);   // (one that stands at its end is built whole only if its flag ever falls)
       rows.push(p);
@@ -85,6 +87,7 @@ export class Parts {
   }
   /** its vertices at p.t into the shared buffers (up = to the GPU at once) */
   _pose(p, up) {
+    if (p.c.move === 'ring') { this._turn(p, up); return; }
     const PH = p.ph, K = p.K, n = PH.length; let i = 0; while (i < n - 2 && PH[i + 1] < p.t) i++;
     if (p.t >= 1) i = Math.max(0, n - 2);
     let A = K[i], Z = K[i + 1] ?? null, k = n > 1 ? (p.t - PH[i]) / (PH[i + 1] - PH[i]) : 0; k = k < 0 ? 0 : k > 1 ? 1 : k;
@@ -99,6 +102,23 @@ export class Parts {
       if (up && b.mesh !== null && b.mesh.buf && !glr.lost) { const gl = glr.gl; gl.bindBuffer(gl.ARRAY_BUFFER, b.mesh.buf); gl.bufferSubData(gl.ARRAY_BUFFER, r.v0 * VB, b.u.subarray(r.v0 * VB, (r.v0 + r.max) * VB)); }
     }
     const e = ease(p.t); for (let q = 0; q < p.sh0.length; q += 2) p.sh0[q].a = p.sh0[q + 1] * (1 - e); for (let q = 0; q < p.sh1.length; q += 2) p.sh1[q].a = p.sh1[q + 1] * e;
+  }
+  /** somebody pulls: it swings and comes to rest by itself. cut = the picture begins in the middle of the stroke (else it starts from where it hangs) */
+  strike(id, cut = false) { const p = this.get(id); if (p === null || p.c.move !== 'ring') return; p.t = 1e-5; p.cut = cut; this._turn(p, true); }
+  /** its rope goes into somebody's hands, or hangs again */
+  hold(id, on) { const p = this.get(id); if (p === null || p.held === on) return; p.held = on; this._turn(p, true); }
+  /** how far a bell hangs out of the plumb line (radians, + = its mouth towards the south) */
+  tilt(p) { if (p.t <= 0) return 0; const t = p.t * p.secs, k = p.cut ? 1 : 1 - Math.exp(-t / 0.16); return TILT * k * Math.cos(6.28319 * t / BEAT) * Math.exp(-0.38 * t) * Math.min(1, (p.secs - t) * 2); }
+  /** the iron eye of a bell's clapper, where the rope is tied -> out */
+  eye(p, out) { const c = p.c, a = this.tilt(p), y = (c.h ?? 172) - 116 - c.pivot, z = -3, s = Math.sin(a), q = Math.cos(a); out[0] = c.x; out[1] = (c.y ?? 0) + c.pivot + y * q - z * s; out[2] = c.z + y * s + z * q; return out; }
+  _turn(p, up) {
+    const K = p.K[p.held ? 1 : 0] ?? p.K[0], a = this.tilt(p), s = Math.sin(a), q = Math.cos(a), py = (p.c.y ?? 0) + p.c.pivot, pz = p.c.z, B = this.bufs, glr = this.sc.glr;
+    for (let j = 0; j < B.length; j++) {
+      const b = B[j], r = p.R.get(b.tex); if (r === undefined) continue; const m = K.T.get(b.tex) ?? null, N = m !== null ? m.n : 0, f = b.f; if (m !== null) b.u.set(m.u, r.v0 * VB);
+      if (a !== 0) for (let v = r.v0, e = r.v0 + N; v < e; v++) { const o = v * 7, y = f[o + 1] - py, z = f[o + 2] - pz; f[o + 1] = py + y * q - z * s; f[o + 2] = pz + y * s + z * q; }
+      for (let v = r.v0 + N, e = r.v0 + r.max; v < e; v++) { const o = v * 7; f[o] = 0; f[o + 1] = -9999; f[o + 2] = 0; }
+      r.n = N; if (up && b.mesh !== null && b.mesh.buf && !glr.lost) { const gl = glr.gl; gl.bindBuffer(gl.ARRAY_BUFFER, b.mesh.buf); gl.bufferSubData(gl.ARRAY_BUFFER, r.v0 * VB, b.u.subarray(r.v0 * VB, (r.v0 + r.max) * VB)); }
+    }
   }
   _mix(b, v0, a, z, N, k) {
     const f = b.f, u = b.u, af = a.f, zf = z.f, au = a.u, zu = z.u, q = Math.round(k * 256), w = 256 - q; let o = v0 * 7, s = 0, c = v0 * VB + 20, d = 20;
@@ -134,7 +154,8 @@ export class Parts {
   tick(dt) {
     const L = this.list; if (!L.length) return; let mv = 0;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i], w = this._want(p);
+      const p = L[i]; if (p.c.move === 'ring') { if (p.t > 0) { mv++; p.t += dt / p.secs; if (p.t >= 1) p.t = 0; this._turn(p, true); } continue; }
+      const w = this._want(p);
       if (w !== p.done) { p.done = w; if (!w || p.K[0] === null) this._full(p); this._sound(p, false); p.snd = true; this.sc.night?.part(p, dt, true, false); }
       const to = p.done ? 1 : 0; if (p.t === to) continue;
       mv++; const s = p.c.sound === 'thorn' ? dt / p.secs * (0.46 + 1.7 * Math.max(0, Math.sin(p.t * 34))) : dt / p.secs;   // (MAGIC: a hedge gives way cane by cane: it holds, and gives, and holds)

@@ -7,7 +7,7 @@ export const PARTS_LIVE = true;
 export const LISTS = ['lightables', 'stands', 'wind', 'stilled', 'mirrors', 'changing'];
 export const LIGHT_KINDS = ['candle', 'mirror', 'thorn', 'fog'];
 export const POSES = ['cup', 'bundle', 'turn', 'sit', 'stand'];
-export const MOVES = ['swing', 'slide', 'shrink', 'none'];
+export const MOVES = ['swing', 'slide', 'shrink', 'none', 'ring'];   // ring = a bell hung in its frame: no flag turns it, game/parts.js strike(id) swings it about a line `pivot` px over y (its flag only says which event is its own)
 
 /** a flag expression in a state: 'a' · '!a' · 'a|b' (either) */
 export const flagOn = (expr, flags) => !!expr && String(expr).split('|').some((f) => (f[0] === '!' ? !flags?.[f.slice(1)] : !!flags?.[f]));

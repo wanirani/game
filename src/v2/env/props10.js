@@ -16,9 +16,75 @@ function dish(G, x, y, z, r, T, k = 1) {
   for (let i = 0; i < n; i++) { const l = 0.8 + 0.5 * Math.max(0, Math.cos(i / n * 6.2832 - 2.2)), m = 0.8 + 0.5 * Math.max(0, Math.cos(i / n * 6.2832 + 0.94)); G.quad4('metal', p(i, 1, 1.5), p(i + 1, 1, 1.5), p(i + 1, 0.7, 2.6), p(i, 0.7, 2.6), FWD, { tint: T, vary: 0, keep: true, k: k * l }); G.tri('metal', p(i, 0.7, 2.6), p(i + 1, 0.7, 2.6), [x, y, z - 1.4], FWD, { tint: T, vary: 0, keep: true, k: k * m * 0.86 }); }
 }
 /** a cup of silver on a foot */
-const cup = (G, x, y, z, T, s = 1) => { G.lathe('metal', x, z, [[4.6 * s, y], [4.4 * s, y + 1 * s], [1.4 * s, y + 2.4 * s], [1.3 * s, y + 5 * s], [3.8 * s, y + 7.4 * s], [5.2 * s, y + 11.5 * s], [5.4 * s, y + 15.6 * s]], 10, { tint: T, vary: 0, keep: true }); G.quad4('white', [x - 3.2, y + 8.5, z - 5], [x - 2, y + 8.5, z - 5], [x - 2.1, y + 14, z - 5.3], [x - 3.5, y + 14, z - 5.3], FWD, { emis: 1, tint: mix([0.2, 0.2, 0.24], T, 0.46), keep: true, vary: 0 }); };
+const cup = (G, x, y, z, T, s = 1) => {
+  G.lathe('metal', x, z, [[4.7, 0], [4.4, 0.9], [2, 1.9], [1.2, 3.2], [1.2, 4.6], [2, 5.2], [1.3, 5.9], [3.4, 7.2], [4.8, 9.4], [5.3, 12.4], [5.1, 15], [5.3, 15.6], [5, 15.8]].map(([r, h]) => [r * s, y + h * s]), 16, { tint: T, vary: 0, keep: true, shade: gleam });
+  for (let i = 0; i < 16; i++) { const c = (k, r, h) => { const a = Math.PI / 16 + k * 0.3927; return [x + Math.cos(a) * r * s, y + h * s, z + Math.sin(a) * r * s]; }, m = Math.PI / 16 + (i + 0.5) * 0.3927; G.quad4('metal', c(i, 5, 15.8), c(i + 1, 5, 15.8), c(i + 1, 4.6, 12.6), c(i, 4.6, 12.6), [-Math.cos(m), 0.3, -Math.sin(m)], { tint: T, vary: 0, keep: true, k: 0.5 + 0.7 * Math.max(0, Math.sin(m)) }); G.tri('white', [x, y + 12.6 * s, z], c(i, 4.7, 12.6), c(i + 1, 4.7, 12.6), UP, { tint: mix(T, [0.2, 0.04, 0.05], 0.84), vary: 0, keep: true }); }
+};
+/** how a turned thing of metal or glaze takes the light of a room: a broad side towards the eye, a narrow gleam on it, a fainter one opposite */
+const gleam = (px, py, pz, n) => { const a = Math.max(0, n[1] * 0.26 - n[0] * 0.62 - n[2] * 0.74), b = Math.max(0, n[0] * 0.86 - n[2] * 0.5), c = Math.max(0, n[1]); return 0.2 + 0.34 * a + 2.3 * a ** 12 + 1.1 * b ** 10 + 0.5 * c * c; };
+const glaze = (px, py, pz, n) => { const a = Math.max(0, n[1] * 0.34 - n[0] * 0.56 - n[2] * 0.74), b = Math.max(0, n[0] * 0.8 - n[2] * 0.6); return 0.62 + 0.42 * a + 0.5 * a ** 18 + 0.2 * b ** 8; };
+/** a round loaf: dark under, floured on top, cut three times before it went into the oven */
+const LOAF = [[10.6, 0], [13.6, 1.8], [14.6, 4.6], [13.2, 7.6], [9.8, 10.2], [5, 11.8], [0, 12.4]];
+function loaf(G, x, y, z, T) {
+  const up = (r) => { for (let i = 2; i + 1 < LOAF.length; i++) if (r <= LOAF[i][0] && r >= LOAF[i + 1][0]) return LOAF[i][1] + (LOAF[i + 1][1] - LOAF[i][1]) * (LOAF[i][0] - r) / (LOAF[i][0] - LOAF[i + 1][0]); return 4.6; }, crust = (px, py, pz) => { const t = Math.min(1, (py - y) / 12); return (0.5 + 0.66 * t * t * (3 - 2 * t)) * (0.84 + 0.34 * vnoise(px / 3.1, pz / 3.1 + py)); };
+  G.lathe('white', x, z, LOAF.map(([r, h]) => [r, y + h]), 18, { sq: 0.72, tint: T([0.74, 0.45, 0.22]), vary: 0, keep: true, shade: crust });
+  for (const e of [-6.4, 0, 6.4]) for (const [wide, lift, c, k] of [[1.5, 0.12, [0.42, 0.22, 0.1], 1], [0.95, 0.3, [0.98, 0.84, 0.6], 1]]) for (let i = 0; i < 7; i++) {
+    const p = (q, side) => { const s = q / 3.5 - 1, w = wide * (1 - s * s) * side + 0.04 * side, a = e + s * 2.8 + w, b = s * 7.4; return [x + a, y + up(Math.hypot(a, b / 0.72)) + lift, z + b]; }; G.quad4('white', p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1), UP, { tint: T(c), vary: 0, keep: true, k });
+  }
+}
+
+/** the two syllables of his name, written with a pen: strokes in a unit square each */
+const NAME = [
+  [[[0.08, 0.88], [0.5, 0.92]], [[0.5, 0.92], [0.43, 0.5]], [[0.43, 0.5], [0.2, 0.14]], [[0.1, 0.56], [0.46, 0.6]], [[0.7, 1], [0.68, 0]], [[0.7, 0.5], [0.92, 0.52]]],
+  [...Array.from({ length: 7 }, (_, i) => [0, 1].map((k) => [0.25 + 0.17 * Math.cos((i + k) * 0.8976), 0.78 + 0.18 * Math.sin((i + k) * 0.8976)])), [[0.46, 0.78], [0.62, 0.8]], [[0.62, 1], [0.61, 0.5]], [[0.84, 1.04], [0.82, 0.48]], [[0.18, 0.4], [0.82, 0.42]], [[0.82, 0.42], [0.8, 0.24]], [[0.8, 0.24], [0.2, 0.23]], [[0.2, 0.23], [0.19, 0.05]], [[0.19, 0.05], [0.88, 0.07]]],
+];
 
 Object.assign(PROPS, {
+  /**
+   * The smith's chest: four generations kept one piece of iron in oil for the hunter. It stands open: its lid leans back and shows what they cut into it, one stroke a year, a hundred of them, the oldest dark, the last ones pale;
+   * beside them the slip with his name. (x, y, z) = the middle of its foot. { w = 46, d = 26, body = 20: how high the box is without its lid, lamp: false = without the smith's hand lamp } (the lamp's light is a row of the stage). About 900 triangles
+   */
+  smithchest(G, x, y, z, o = {}) {
+    const w = o.w ?? 46, d = o.d ?? 26, h = o.body ?? 20, x0 = x - w / 2, x1 = x + w / 2, f = z - d / 2, b = z + d / 2, WO = [0.8, 0.55, 0.37], BK = [0.5, 0.33, 0.22], FE = [0.5, 0.5, 0.57], C = 0.97, S = 0.242, by = y + h + 0.4, bz = b - 1.4;
+    const box = (m, a, c, e, a1, c1, e1, t, k = 1) => G.box(m, a, c, e, a1, c1, e1, { tint: t, k, vary: 0.1 });
+    // the body: boards, bands of iron, the lock that hangs open
+    for (let i = 0; i < 3; i++) box('wood', x0, y + 1 + (h - 1) * i / 3 + 0.2, f, x1, y + 1 + (h - 1) * (i + 1) / 3 - 0.2, f + 2.4, WO, 0.86 + 0.12 * hash(i, 5));
+    box('wood', x0, y + 1, b - 2.4, x1, y + h, b, BK); box('wood', x0, y + 1, f, x0 + 2.4, y + h, b, WO, 0.8); box('wood', x1 - 2.4, y + 1, f, x1, y + h, b, WO, 0.8);
+    for (const u of [-w / 2 + 1.4, -w * 0.24, w * 0.24, w / 2 - 1.4]) { box('metal', x + u - 1.7, y + 0.4, f - 0.7, x + u + 1.7, y + h + 0.5, f, FE); for (const q of [4, 10.5, 17]) ball(G, 'metal', x + u, y + q, f - 0.9, 0.7, { tint: [0.8, 0.8, 0.9], vary: 0 }); }
+    box('metal', x - 3.4, y + h - 8.4, f - 1.1, x + 3.4, y + h - 1, f - 0.2, [0.66, 0.62, 0.6]); box('wood', x - 0.6, y + h - 6.2, f - 1.4, x + 0.6, y + h - 3.6, f - 1, [0.05, 0.05, 0.06]);
+    // the lid: L(u, v, e) = across, up along it from the hinge, out of it towards the eye
+    const L = (u, v, e) => [x + u, by + v * C + e * S, bz + v * S - e * C], NL = [0, S, -C], lq = (m, u0, v0, u1, v1, e, t, k = 1, more = null) => G.quad4(m, L(u0, v0, e), L(u1, v0, e), L(u1, v1, e), L(u0, v1, e), NL, { tint: t, k, vary: 0, keep: true, ua: SX, va: [0, C, S], ...more });
+    for (let i = 0; i < 4; i++) { lq('wood', -w / 2, d * i / 4 + 0.15, w / 2, d * (i + 1) / 4 - 0.15, 0, [0.62, 0.4, 0.26], 0.9 + 0.16 * hash(i, 9), { vary: 0.08 }); lq('wood', -w / 2, d * i / 4 - 0.15, w / 2, d * i / 4 + 0.15, -0.1, [0.08, 0.06, 0.05]); }
+    for (const [u0, v0, u1, v1] of [[-w / 2, 0, -w / 2 + 2, d], [w / 2 - 2, 0, w / 2, d], [-w / 2, d - 2, w / 2, d]]) lq('wood', u0, v0, u1, v1, 1.7, WO, 1.05);
+    G.quad4('wood', L(-w / 2, d, 1.7), L(w / 2, d, 1.7), L(w / 2, d, -2.6), L(-w / 2, d, -2.6), [0, C, S], { tint: WO, k: 1.2, vary: 0.1, keep: true }); for (const s of [-1, 1]) G.quad4('wood', L(s * w / 2, 0, 1.7), L(s * w / 2, 0, -2.6), L(s * w / 2, d, -2.6), L(s * w / 2, d, 1.7), [s, 0, 0], { tint: WO, k: 0.75, vary: 0.1, keep: true });
+    lq('metal', -2.6, d - 3.2, 2.6, d + 0.6, 2, [0.62, 0.58, 0.56]);
+    // one stroke for every year: twenty bundles of five, the oldest above on the left
+    const cut = (a, c, wd, e, t, k = 1) => { const dx = c[0] - a[0], dy = c[1] - a[1], n = Math.hypot(dx, dy) || 1, px = -dy / n * wd / 2, py = dx / n * wd / 2; G.quad4('white', L(a[0] - px, a[1] - py, e), L(a[0] + px, a[1] + py, e), L(c[0] + px, c[1] + py, e), L(c[0] - px, c[1] - py, e), NL, { tint: t, k, vary: 0, keep: true }); };
+    for (let n = 0; n < 100; n++) {
+      const r = Math.floor(n / 25), g = Math.floor((n % 25) / 5), i = n % 5, t = n / 99, u = -w / 2 + 4.4 + g * 6, v = d - 7.6 - r * 5.1, j = (hash(n, 3) - 0.5) * 0.5, c = mix([0.1, 0.07, 0.05], [1.02, 0.76, 0.47], t * t * (3 - 2 * t)), wd = 0.5 + 0.14 * hash(n, 8);
+      if (i < 4) { const uu = u + i * 1.16 + j * 0.4; cut([uu, v + j * 0.6], [uu + j * 0.7, v + 3.9 + j * 0.5], wd, 0.18, c); cut([uu + 0.34, v + j * 0.6], [uu + j * 0.7 + 0.34, v + 3.9 + j * 0.5], 0.16, 0.2, mix(c, [0.03, 0.02, 0.02], 0.7)); } else cut([u - 0.9, v + 0.7 + j], [u + 4.4, v + 3.2 + j], wd, 0.24, c);
+    }
+    // the slip: an old paper on two nails, his name on it from above to below
+    { const cu = w / 2 - 7.6, cv = d * 0.52, ca = Math.cos(-0.07), sa = Math.sin(-0.07), at = (a, c) => [cu + a * ca - c * sa, cv + a * sa + c * ca], A = 4.6, B = 7.6, q = (a, c, a1, c1, e, t, k = 1) => { const p = [at(a, c), at(a1, c), at(a1, c1), at(a, c1)].map(([m, n]) => L(m, n, e)); G.quad4('white', p[0], p[1], p[2], p[3], NL, { tint: t, k, vary: 0, keep: true }); };
+      q(-A + 0.5, -B - 0.5, A + 0.6, B - 0.4, 0.3, [0.12, 0.08, 0.06]); const old = (px, py, pz) => { const a = (px - x) * 0.42, c = (py - y) * 0.36, e = Math.max(Math.abs(px - x - cu) / A, Math.abs((py - by) / C - cv) / B); return 0.62 + 0.5 * vnoise(a + 2, c) + 0.12 * vnoise(a * 2.7, c * 2.6 + 4) - 0.24 * Math.max(0, e - 0.62) / 0.38; };
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 9; j++) { const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([m, n]) => { const g = at(-A + 2 * A * m / 6, -B + 2 * B * n / 9); return L(g[0], g[1], 0.5); }); G.quad4('white', p[0], p[1], p[2], p[3], NL, { tint: [1.12, 0.92, 0.64], vary: 0, keep: true, shade: old }); }
+      NAME.forEach((sy, k) => { for (const [a, c] of sy) { const m = (p) => at((p[0] - 0.5) * 6, (p[1] - 0.5) * 5.8 + (k ? -3.5 : 3.3)); cut(m(a), m(c), 0.52, 0.72, [0.1, 0.06, 0.05]); } });
+      for (const a of [-3.6, 3.6]) { const p = at(a, B - 1.1), n = L(p[0], p[1], 1); ball(G, 'metal', n[0], n[1], n[2], 0.5, { tint: FE, vary: 0 }); } }
+    // cloth black with oil, and on it the iron that waited
+    const NX = 15, NZ = 7, cy = (i, j) => y + 13.4 + 2.8 * vnoise(i * 0.55 + 3, j * 0.62) - 2.6 * Math.exp(-(((i - 7) / 4.6) ** 2 + ((j - 3) / 2.2) ** 2)), cp = (i, j) => [x0 + 2.4 + (w - 4.8) * i / NX, cy(i, j), f + 2.4 + (d - 4.8) * j / NZ];
+    const oily = (px, py, pz) => { const q = vnoise((px - x) * 0.31 + 7, (pz - z) * 0.33 + 2), r = vnoise((px - x) * 0.9, (pz - z) * 0.8 + 5); return Math.max(0.26, 0.34 + 0.85 * q * q + 0.22 * r + (py - y - 14) * 0.13); };
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) G.quad4('white', cp(i, j), cp(i + 1, j), cp(i + 1, j + 1), cp(i, j + 1), UP, { tint: [0.4, 0.31, 0.19], vary: 0, keep: true, shade: oily });
+    { const ix = x - 1, iy = y + 17.4, iz = z - 1.5, T = [2.3, 2.06, 1.76], tb = (a, c, r) => G.tube('metal', [ix + a, iy, iz], [ix + c, iy, iz], r, r, 14, { tint: T, vary: 0, keep: true, shade: gleam });
+      tb(-9, 1.6, 2.9); for (const u of [-9.4, -4.6, 0.6]) { tb(u, u + 1.5, 3.6); for (const s of [-1, 1]) G.tube('metal', [ix + (s < 0 ? u : u + 1.5), iy, iz], [ix + (s < 0 ? u - 0.01 : u + 1.51), iy, iz], 3.6, 0, 12, { tint: T, vary: 0, keep: true, k: 0.7 }); }
+      for (let i = 0; i < 16; i++) for (let j = 0; j < 7; j++) { const P = (p, q) => { const a = p * 0.3927, c = q * 0.8976, m = 4.1 + Math.cos(c); return [[ix + 7.4 + m * Math.cos(a), iy - 1.2 + Math.sin(c), iz + m * Math.sin(a)], [Math.cos(c) * Math.cos(a), Math.sin(c), Math.cos(c) * Math.sin(a)]]; }, A = P(i, j), B = P(i + 1, j), C2 = P(i + 1, j + 1), E = P(i, j + 1); G.quad4('metal', A[0], B[0], C2[0], E[0], A[1], { tint: T, vary: 0, keep: true, shade: gleam, ns: [A[1], B[1], C2[1], E[1]] }); }
+      fx(G).glows.push({ x: ix - 5, y: iy + 4, z: iz - 3, r: 9, c: [1, 0.86, 0.56] }); }
+    shadow(G, x, y, z, w * 0.62, d * 0.8, 0.55);
+    if (o.lamp === false) return;
+    const lx = x0 - 10, lz = f + 4, IR = [0.36, 0.34, 0.36]; box('metal', lx - 4.4, y, lz - 4.4, lx + 4.4, y + 1.4, lz + 4.4, IR); for (const [a, c] of [[-3.8, -3.8], [3.8, -3.8], [-3.8, 3.8], [3.8, 3.8]]) G.tube('metal', [lx + a, y + 1.4, lz + c], [lx + a, y + 13, lz + c], 0.5, 0.5, 5, { tint: IR, vary: 0 });
+    const PANE = (p) => { const q = Math.max(0, 1 - Math.hypot((p[0] - lx) / 5, (p[1] - y - 6) / 8)); return [0.62 + 0.7 * q, 0.34 + 0.6 * q, 0.1 + 0.34 * q]; }; G.quad4('white', [lx - 3.5, y + 1.4, lz - 3.6], [lx + 3.5, y + 1.4, lz - 3.6], [lx + 3.5, y + 13, lz - 3.6], [lx - 3.5, y + 13, lz - 3.6], FWD, { emis: PANE, vary: 0, keep: true }); for (const s of [-1, 1]) G.quad4('white', [lx + s * 3.6, y + 1.4, lz + 3.5 * s], [lx + s * 3.6, y + 1.4, lz - 3.5 * s], [lx + s * 3.6, y + 13, lz - 3.5 * s], [lx + s * 3.6, y + 13, lz + 3.5 * s], [s, 0, 0], { emis: 0.8, tint: [1, 0.6, 0.24], vary: 0, keep: true });
+    G.lathe('metal', lx, lz, [[5.8, y + 12.8], [5.4, y + 13.8], [2.2, y + 16.6], [1.6, y + 18.2], [0, y + 18.8]], 4, { tint: IR, vary: 0, keep: true }); for (let i = 0; i < 8; i++) { const p = (k) => [lx + 3 * Math.cos(k * 0.3927), y + 18.4 + 3.4 * Math.sin(k * 0.3927), lz]; G.tube('metal', p(i), p(i + 1), 0.4, 0.4, 4, { tint: IR, vary: 0 }); }
+    fx(G).glows.push({ x: lx, y: y + 7, z: lz - 6, r: 34, c: [1, 0.7, 0.34], flicker: true }); shadow(G, lx, y, lz, 7, 5, 0.5);
+  },
   /**
    * The supper of the seven: one table for both nights, so that the frame is the same. places: [[u, side, 'own'?]] along it (u from its middle, side -1 = towards the camera).
    *   1697 (old false)          bowls full of soup, loaves, candles that burn
@@ -28,10 +94,10 @@ Object.assign(PROPS, {
   suppertable(G, x, y, z, o = {}) {
     const w = o.w ?? 700, h = o.h ?? 52, d = o.d ?? 64, old = night(o), ph = old ? o.phase ?? 0 : 0, P = o.places ?? [], x0 = x - w / 2, x1 = x + w / 2, red = old ? 1 - sm(0, 0.35, ph) : 0, age = old ? sm(0.1, 0.5, ph) : 0, fall = old ? sm(0.35, 0.98, ph) : 0, gone = ph >= 0.981;
     const RED = [0.9, 0.2, 0.17], W = mix(mix(OAK, RED, red), [0.36, 0.33, 0.34], age), T = (c, r = red) => mix(c, [Math.max(...c) * 0.95, Math.max(...c) * 0.17, Math.max(...c) * 0.15], r * 0.9), sag = (px, py) => { const q = Math.max(0, Math.min(1, fall * 1.6 - 0.6 * hash(Math.round(px / 90), 3))); return y + (py - y) * (1 - q) + 0.3; }, q4 = (a, b, c, e, n, t) => G.quad4('wood', a, b, c, e, n, { vary: 0.14, keep: true, ...t });
-    const B = (a, ya, za, b, yb, zb, k = 1) => { const p = (px, py, pz) => [px, sag(px, py), pz + (py - y) * 0.3 * fall], t = { tint: W, k }; q4(p(a, ya, za), p(b, ya, za), p(b, yb, za), p(a, yb, za), FWD, t); q4(p(a, yb, za), p(b, yb, za), p(b, yb, zb), p(a, yb, zb), UP, { ...t, k: k * 1.12 }); q4(p(a, ya, zb), p(a, ya, za), p(a, yb, za), p(a, yb, zb), WEST, { ...t, k: k * 0.8 }); q4(p(b, ya, za), p(b, ya, zb), p(b, yb, zb), p(b, yb, za), EAST, { ...t, k: k * 0.8 }); };
+    const B = (a, ya, za, b, yb, zb, k = 1, kt = 1.12) => { const p = (px, py, pz) => [px, sag(px, py), pz + (py - y) * 0.3 * fall], t = { tint: W, k }; q4(p(a, ya, za), p(b, ya, za), p(b, yb, za), p(a, yb, za), FWD, t); q4(p(a, yb, za), p(b, yb, za), p(b, yb, zb), p(a, yb, zb), UP, { ...t, k: k * kt }); q4(p(a, ya, zb), p(a, ya, za), p(a, yb, za), p(a, yb, zb), WEST, { ...t, k: k * 0.8 }); q4(p(b, ya, za), p(b, ya, zb), p(b, yb, zb), p(b, yb, za), EAST, { ...t, k: k * 0.8 }); };
     if (!gone) {
       const n = Math.max(2, Math.round(w / 116));
-      for (let i = 0; i < 3; i++) for (let j = 0; j < n; j++) B(x0 + w * j / n, y + h - 6, z - d / 2 + d * i / 3 + 0.6, x0 + w * (j + 1) / n, y + h, z - d / 2 + d * (i + 1) / 3 - 0.6, 0.88 + 0.2 * hash(i, 3) + 0.06 * hash(j, i));
+      for (let i = 0; i < 3; i++) for (let j = 0; j < n; j++) B(x0 + w * j / n, y + h - 6, z - d / 2 + d * i / 3 + 0.6, x0 + w * (j + 1) / n, y + h, z - d / 2 + d * (i + 1) / 3 - 0.6, 0.88 + 0.2 * hash(i, 3) + 0.06 * hash(j, i), old ? 1.12 : 1.85);
       for (let i = 0; i < Math.max(2, Math.round(w / 180)); i++) { const m = Math.max(2, Math.round(w / 180)), px = x0 + 22 + (w - 54) * i / (m - 1); B(px, y, z - d / 2 + 8, px + 10, y + h - 6, z - d / 2 + 18, 0.72); B(px, y, z + d / 2 - 18, px + 10, y + h - 6, z + d / 2 - 8, 0.6); B(px - 2, y, z - d / 2 + 5, px + 12, y + 5, z + d / 2 - 5, 0.7); }
       B(x0 + 24, y + 15, z - 3, x1 - 24, y + 21, z + 3, 0.6);
       for (const s of o.benches ?? [-1, 1]) { const bz = z + s * (d / 2 + 26), m = Math.max(1, Math.round((w - 40) / 220)); for (let j = 0; j < m; j++) { const a = x0 + 20 + (w - 40) * j / m, b = a + (w - 40) / m; B(a + 1, y + 24, bz - 10, b - 1, y + 29, bz + 10, 0.95); for (const px of [a + 16, b - 22]) B(px, y, bz - 8, px + 6, y + 24, bz + 8, 0.7); } }
@@ -40,17 +106,19 @@ Object.assign(PROPS, {
     for (const [u, s, own] of P) {
       const bx = x + u, bz = z + s * (d / 2 - 15), r = own ? 0 : red, C = T(old && !own ? [0.6, 0.5, 0.44] : [0.74, 0.5, 0.34], r), yy = sag(bx, y + h), S = T([0.8, 0.56, 0.26], r);
       if (!gone) {
-        G.lathe('white', bx, bz, [[4, yy], [8, yy + 3], [10.6, yy + 8], [9.6, yy + 8.4], [8, yy + 6]], 11, { tint: C, vary: 0, keep: true });
-        for (let k = 0; k < 10; k++) G.tri('white', [bx, yy + 6.6, bz], [bx + Math.cos((k + 1) * 0.6283) * 8.8, yy + 6.6, bz + Math.sin((k + 1) * 0.6283) * 8.8], [bx + Math.cos(k * 0.6283) * 8.8, yy + 6.6, bz + Math.sin(k * 0.6283) * 8.8], UP, { ...(own && old ? { emis: 0.8 * (1 - fall), tint: [1, 0.66, 0.3] } : { tint: S, vary: 0 }), keep: true });
-        G.tube('metal', [bx + 13, yy + 0.8, bz - 6], [bx + 15, yy + 0.8, bz + 6], 0.8, 0.6, 4, { tint: T(PEWTER, r), vary: 0 }); G.lathe('metal', bx + 15, bz + 7, [[2.4, yy], [2.4, yy + 1.6]], 6, { tint: T(PEWTER, r), vary: 0, cap: true });
+        G.lathe('white', bx, bz, [[4.2, yy], [4.4, yy + 1], [7.6, yy + 2.8], [9.8, yy + 5.6], [10.7, yy + 8.4], [10.3, yy + 9], [9.7, yy + 8.7], [9, yy + 6.2]], 16, { tint: C, vary: 0, keep: true, shade: glaze });
+        const R = (k, f) => [bx + Math.cos(k * 0.3927) * 9.1 * f, yy + 6.7, bz + Math.sin(k * 0.3927) * 9.1 * f], lit = own && old, warm = (p) => { const f = 0.62 + 0.3 * (1 - Math.min(1, Math.hypot(p[0] - bx, p[2] - bz) / 9)); return [1 * f * (1 - fall), 0.62 * f * (1 - fall), 0.27 * f * (1 - fall)]; };
+        for (let k = 0; k < 16; k++) { const q = lit ? { emis: warm, keep: true, vary: 0 } : { tint: S, vary: 0, keep: true }; G.tri('white', [bx, yy + 6.7, bz], R(k + 1, 0.62), R(k, 0.62), UP, lit ? q : { ...q, k: 1.08 }); G.quad4('white', R(k, 0.62), R(k + 1, 0.62), R(k + 1, 1), R(k, 1), UP, lit ? q : { ...q, mul: [[1.08, 1.08, 1.08], [1.08, 1.08, 1.08], [0.6, 0.55, 0.5], [0.6, 0.55, 0.5]] }); }
+        for (let k = 0; k < 6; k++) { const a = hash(k, bx) * 6.283, f = 0.2 + 0.52 * hash(k * 3 + 1, bx), e = 0.9 + 0.7 * hash(k, bx + 5), px = bx + Math.cos(a) * 9 * f, pz = bz + Math.sin(a) * 9 * f, g = k % 3, t = T([[0.86, 0.36, 0.12], [0.34, 0.46, 0.16], [0.95, 0.86, 0.6]][g], r), p = (i) => [px + Math.cos(a + i * 1.257) * e * (g === 1 ? 0.6 : 1), yy + 7, pz + Math.sin(a + i * 1.257) * e]; for (let i = 1; i < 4; i++) G.tri('white', p(0), p(i), p(i + 1), UP, { tint: t, vary: 0, keep: true, ...(lit ? { emis: 0.7 * (1 - fall) } : {}) }); }   // carrot, leek, turnip
+        const wo = T([0.52, 0.33, 0.19], r); G.tube('white', [bx - 12.6, yy + 1, bz - 8], [bx - 14.8, yy + 0.9, bz + 4], 0.75, 0.6, 5, { tint: wo, vary: 0, keep: true, shade: glaze }); G.lathe('white', bx - 15.4, bz + 7, [[1.2, yy + 0.2], [2.4, yy + 0.8], [2.7, yy + 1.5], [1.6, yy + 1.1], [0, yy + 0.8]], 10, { sq: 1.35, tint: wo, vary: 0, keep: true, shade: glaze });
       }
       if (own || !(old || o.cups)) continue;
-      if (row.length) { const q = sm(0.45, 0.95, ph), tx = x + (row[nc] ?? 0), k = nc++; cup(G, lerp(bx - 17, tx, q), lerp(y + h, y + 0.4, q * q) , lerp(bz + s * -4, z, q), mix(T(SILVER), SILVER, 1 - red), 1 + 0.4 * q); shadow(G, tx, y, z, 8, 5, 0.5 * (k >= 0));
+      if (row.length) { const q = sm(0.45, 0.95, ph), tx = x + (row[nc] ?? 0), k = nc++; cup(G, lerp(bx + 21, tx, q), lerp(y + h, y + 0.4, q * q) , lerp(bz + s * -4, z, q), mix(T(SILVER), SILVER, 1 - red), 1 + 0.4 * q); shadow(G, tx, y, z, 8, 5, 0.5 * (k >= 0));
         if (q > 0) for (let e = 0, D = 1 - 0.9 * Math.max(0, q - 0.6) / 0.4; e < 12; e++) { const c = (i, f) => [tx + 1.6 + Math.cos(i * 0.5236) * 19 * f, y + 0.95, z - 1.5 + Math.sin(i * 0.5236) * 12 * f], sh = (v) => (r) => { const l = G.litAt(r[0], y, r[2]), k1 = v(r); return [l[0] * k1, l[1] * 0.95 * k1, l[2] * 0.9 * k1]; }, F = sh((r) => { const g = Math.min(1, Math.hypot((r[0] - tx - 1.6) / 19, (r[2] - z + 1.5) / 12)); return D + (1 - D) * Math.max(0, (g - 0.4) / 0.6); }), t = { ua: SX, va: SZ, keep: true, vary: 0, emis: F }; G.tri('planks', c(0, 0), c(e, 0.4), c(e + 1, 0.4), UP, t); G.quad4('planks', c(e, 0.4), c(e + 1, 0.4), c(e + 1, 1), c(e, 1), UP, t); }   // (ROOMS) the shadow each cup stands in: the boards once more, darker (a live part has no soft shadows of the kit)
-      } else cup(G, bx - 17, y + h, bz + s * -4, SILVER);
+      } else cup(G, bx + 21, y + h, bz + s * -3, old ? SILVER : [1.72, 1.5, 1.14]);
     }
     if (!gone) for (const f of o.loaves ?? [0.24, 0.5, 0.76]) {
-      const lx = x0 + w * f, yy = sag(lx, y + h), c = lx + 30; G.lathe('white', lx, z + 1, [[11, yy], [14, yy + 3], [13, yy + 8], [7, yy + 11.6], [0, yy + 12.4]], 12, { sq: 0.68, tint: T([0.66, 0.42, 0.22]), vary: 0.2 }); for (const e of [-5, 0, 5]) G.quad('white', [lx + e - 0.8, yy + 10.6, z - 5.4], [1.6, 0, 1], [1.4, 1.6, 5], FWD, { tint: T([0.92, 0.76, 0.5]), vary: 0, keep: true });
+      const lx = x0 + w * f, yy = sag(lx, y + h), c = lx + 30; loaf(G, lx, yy, z + 1, T);
       G.lathe('metal', c, z + 2, [[5.6, yy], [6, yy + 1.6], [2.4, yy + 2.4]], 10, { tint: T([1, 0.8, 0.5]), vary: 0 }); G.lathe('white', c, z + 2, [[2.5, yy + 2], [2.2, yy + 17]], 8, { tint: T([0.94, 0.88, 0.7]), vary: 0, cap: true });
       const e = old ? 0.9 * red : 1.35; G.lathe('white', c, z + 2, [[0.3, yy + 17.4], [1.5, yy + 20], [1.1, yy + 24], [0, yy + 29]], 7, { tint: old ? [1, 0.2, 0.12] : [1, 0.8, 0.42], emis: Math.max(0.02, e), vary: 0 }); if (!old) fx(G).glows.push({ x: c, y: yy + 22, z: z - 5, r: 36, c: [1, 0.74, 0.38], flicker: true });
     }

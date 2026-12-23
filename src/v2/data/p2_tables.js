@@ -439,7 +439,7 @@ export const P2_TEXT = {
   },
   sections: {
     rosehill: { lane: '묘지 뒷길', gorge: '골짜기 다리', wall: '장미 담장' },
-    convent: { court: '앞뜰', cloister: '회랑', mirrors: '거울 복도', ward: '병자의 방', chapel: '예배당', stilled: '긴 식탁의 방', rest: '문 앞', boss: '거울 방' },
+    convent: { court: '앞뜰', cloister: '회랑', mirrors: '거울 복도', ward: '병자의 방', chapel: '예배당', stilled: '긴 식탁의 방', rest: '쇠문 앞', boss: '거울 방' },
     inn: { table: '식탁' },
   },
   boss: { elsebeth: { name: '엘제베트', sub: '백작의 첫 신부' }, elsebeth_old: { name: '시든 신부', sub: '빌린 세월' } },
@@ -463,7 +463,7 @@ export const P2_TEXT = {
     bride_young: '거울이 어두우면 시들지 않는다',
     no_bell: '세라에게는 종 조각이 없다',
     anchor_mute: '닻종이 울리지 않는다 — 그 밤이 먼저다',
-    joined: '세라가 함께한다 — 등불의 음이 종 조각에 옮았다',
+    joined: '세라가 함께한다 — 등불의 소리가 종 조각에 배었다',
     ring3: '종소리가 불탄 목장과 요새 터까지 닿는다',
     gate_shut: '수녀원 언덕 — 지금은 열리지 않는다',
     bride_aged: '거울이 비었다 — 세월이 돌아온다',

@@ -84,7 +84,7 @@ export const AREAS = {
 };
 /** story flags that change what an area is built from (AREA_FORMAT 13). validateAll() checks the base state and every one of these states. */
 export const AREA_FLAGS = {
-  eshville_now: ['door_pulled', 'gate_open', 'promise', 'elise_home', 'bells_answered', 'sera_joined'],
+  eshville_now: ['door_pulled', 'gate_open', 'promise', 'elise_home', 'bells_answered', 'whip_left', 'whip_tempered', 'sera_joined'],
   eshville_past: ['past_gate_open', 'past_street_clear', 'p2_open'],
   graveyard_now: ['bell_hung', 'ossuary_open', 'carved_a', 'carved_b', 'p2_open'],
   graveyard_past: ['bell_hung', 'carved_a', 'carved_b', 'p2_open'],

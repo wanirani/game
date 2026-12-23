@@ -446,7 +446,7 @@ const MAPX = await imp('src/v2/data/map.js');
   if (ids.screens.scenes.length > 9) bad.push(`${ids.screens.scenes.length} scenes: a page of the Fold holds nine`);
   const owned = new Set([ids.stilled.group && 'stilled_freed']);
   for (const p of ids.parts ?? []) for (const [a, fl] of Object.entries(p.flags)) for (const f of fl.split('|')) { owned.add(f); if (!ids.flags[f]) bad.push(`part ${p.id}: flag "${f}" unknown`); else if (!ids.flags[f].quiet) bad.push(`part ${p.id}: flag "${f}" is not quiet`); else if (!(ids.areaFlags[a] ?? []).includes(f)) bad.push(`part ${p.id}: ${a} is not built from "${f}"`); }
-  for (const [f, d] of Object.entries(ids.flags)) if (d.quiet && d.world && !owned.has(f)) if (!['anchor_past'].includes(f)) bad.push(`flag ${f} changes the picture while he stands there, and no part owns it`);
+  for (const [f, d] of Object.entries(ids.flags)) if (d.quiet && d.world && !owned.has(f)) if (!['anchor_past', 'elsebeth_knelt'].includes(f)) /* (elsebeth_knelt brings a person, and a person's own row - when / until - shows and hides her) */ bad.push(`flag ${f} changes the picture while he stands there, and no part owns it`);
   for (const m of ids.models) { const s = ids.standIns?.[m]; if (!s) bad.push(`model ${m}: no stand-in`); else if (modelFiles.size && !modelFiles.has(s)) bad.push(`model ${m}: stand-in "${s}" is not on disk`); }
   line(!bad.length, `films: ${films.length}, each with a beat, a length and a fallback · beds for ${Object.keys(ids.beds ?? {}).length} areas · ${ids.screens.scenes.length} scenes for 장면 고르기 · ${(ids.parts ?? []).length} changing parts own every quiet flag · stand-ins on disk`, bad);
 }

@@ -57,3 +57,8 @@ assets/audio/music/s03.m4a       #   ossuary_now
 assets/audio/music/church.m4a    #   ossuary_past
 assets/audio/music/boss.m4a      #   boss_banshee
 assets/audio/music/ending.m4a    #   dawn_bell
+# 2장 「장미 수녀원」의 음악과 하늘 (2026-12-23)
+assets/audio/music/s11.m4a         #   convent_now
+assets/audio/music/story.m4a       #   convent_past
+assets/audio/music/boss2.m4a       #   boss_bride
+assets/bg/hub.webp                 #   언덕의 하늘 (두 밤)
