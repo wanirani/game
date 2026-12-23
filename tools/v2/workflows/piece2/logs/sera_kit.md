@@ -8,3 +8,6 @@
 - 12:50 rules test 300 lines, 18 new for Sera; whip_check 82/82, play_motion_check 53/53; bride on red with redK 0.9 (240 seeds): beginner 12.5 falls (15.6), 70 % send her (52 %)
 - 12:52 play_alloc: level with the tree before (fight 1262-1279 against 1359-1383 bytes a tick)
 - 12:52 staff installed (w_lantern_staff.glb 130 KB, 3776 triangles, ship_add), body3d_check --only sera (17 rows) and view rows 'serahero:'; first numbers: 5 aims missed by little
+- 12:55 step 5: FT.sera + staffHold in motion.js, cast_raise for the dome, third blow leads the lantern round its arc; body3d_check sera 17 rows ALL AIMS MET, hunter 18 rows ALL MET
+- 12:56 staff went through her thigh in a run (58 ticks): arm held out, now 0; seedrun 180/180 twice more
+- 12:56 body3d_check --only hero equal byte for byte with the tree before my edits

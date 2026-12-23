@@ -40,10 +40,11 @@ if (mode === 'shoot') {
   for (const s of L) {
     if (only && !only.includes(s.id)) continue; errs.length = 0;
     try {
-      await page.goto(`http://localhost:${S.port}/index.html?still=1`); await page.evaluate(() => localStorage.clear()); await page.reload();
+      await page.goto(`http://localhost:${S.port}/index.html?still=1${CH2 ? '&piece=2' : ''}`); await page.evaluate((third) => { localStorage.clear(); if (third) localStorage.setItem('bn.v2.save3', JSON.stringify({ ...third, t: 1 })); }, CH2 ? L.at(-1).save : null);   // (chapter 2: a save that has seen every beat lies in the third place, so that every card is open)
+      await page.reload();
       await page.waitForFunction(() => window.__game?.top?.name === 'v2title' && window.__game.top.pages?.host.scenes(), null, { timeout: 40000 });
       const tap = async (id) => { const p = await page.evaluate((q) => { const g = window.__game, i = g.top.pages.info().items.find((x) => x.id === q), R = g.canvas.getBoundingClientRect(), k = R.width / g.viewW; return i ? [R.left + (i.x + i.w / 2) * k, R.top + (i.y + i.h / 2) * k] : null; }, id); if (!p) throw new Error('no row ' + id); await page.touchscreen.tap(p[0], p[1]); };
-      await page.waitForTimeout(300); await tap('scenes'); await page.waitForTimeout(500); if (!only || only[0] === s.id) await page.screenshot({ path: `${O}/page_${dev}.png` }); await tap('scene_' + s.id); await page.waitForTimeout(400); await tap('diff_normal');   // (a scene asks for its difficulty)
+      await page.waitForTimeout(300); await tap('scenes'); await page.waitForTimeout(500); if (!only || only[0] === s.id) await page.screenshot({ path: `${O}/page_${dev}.png` }); if (CH2) { await tap('part1'); await page.waitForTimeout(300); if (!only || only[0] === s.id) await page.screenshot({ path: `${O}/page2_${dev}.png` }); } await tap('scene_' + s.id); await page.waitForTimeout(400); await tap('diff_normal');   // (a scene asks for its difficulty)
       await page.waitForFunction(() => window.__game.top?.host && window.__game.top.ready, null, { timeout: 90000 });
       await page.evaluate(() => { const h = window.__game.top.hud; h._d = h.draw; }); await page.waitForTimeout(Number(A.wait ?? 1400));
       const st = await page.evaluate(() => { const c = window.__game.top, H = c.host; return { area: c.area.id, era: c.area.era, obj: H.objective, hp: c.sim.hero.hp, busy: H.st.busy, modal: c.hud.modal, lock: H.inputLock, x: Math.round(c.sim.hero.x), z: Math.round(c.sim.hero.z), slot: localStorage.getItem('bn.v2.slot') }; });

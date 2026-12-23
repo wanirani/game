@@ -118,7 +118,7 @@ export class People {
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;
       if (p.vis && (dist < 700 || (tickN + i) % 3 === 0)) { a3.anim.update(p.acc * p.tempo); p.acc = 0; } else if (!p.vis) p.acc = 0;
-      if (calm && !busy && p.def.talk !== null && dist < REACH + p.r && Math.abs(hero.y - p.y) < 60 && dist < bd) { bd = dist; best = p; bestSpot = null; }
+      if (calm && !busy && p.def.talk !== null && !p.comes && dist < REACH + p.r && Math.abs(hero.y - p.y) < 60 && dist < bd) { bd = dist; best = p; bestSpot = null; }
     }
     const S = this.spots;
     for (let i = 0; i < S.length; i++) {
@@ -144,7 +144,7 @@ export class People {
       o.tint[0] *= LIT; o.tint[1] *= LIT; o.tint[2] *= LIT;   // LOOK2: townspeople stand in the light of their room, not in the hero's own
       if (a3.tintK) { o.tint[0] *= a3.tintK[0]; o.tint[1] *= a3.tintK[1]; o.tint[2] *= a3.tintK[2]; o.lamp[4] *= a3.tintK[0]; o.lamp[5] *= a3.tintK[1]; o.lamp[6] *= a3.tintK[2]; }
       if (sc.host) sc.host.dir.light(p, o);   // STAGE
-      o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1;
+      o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k;   // STAGE: she who came along for a talk (stagecam.js _bring)
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++;
     }
     this.drawn = drawn; this.culled = culled;

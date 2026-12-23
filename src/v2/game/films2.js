@@ -19,7 +19,7 @@ const TABLE = [[8290, 156, 640], [8290, 138, 710], [8290, 56, 1110], [8290, 58, 
 /** the evening of 1697: everybody in her place - the places in which that evening still stands a hundred years later (world/convent.js stilled) */
 const supper = (d) => {
   if (d.sc.area?.id !== 'convent_past') return; d.mark(8150, 1006, 8150, 1110); d.sit(8150, 1051, 0, 1);
-  d.seatFor('agnes', 8250, 1169, 0, -1); d.seatFor('sister_young', 8136, 1169, 0, -1, 8); d.seatFor('sister_table', 8420, 1051, 0, 1, 3, 'sit_idle', 34); d.seatFor('sister_cat', 8460, 1169, 0, -1, 3, 'sit_idle', 30); d.seatFor('sister_cart', 8600, 1051, 0, 1, 3, 'sit_idle', 36); d.seatFor('sister_ward', 8640, 1169, 0, -1, 3, 'sit_idle', 28);
+  d.seatFor('agnes', 8250, 1169, 0, -1); d.seatFor('sister_young', 8136, 1169, 0, -1, 8); d.seatFor('sister_table', 8420, 1051, 0, 1, 3, 'sit_idle', 34); d.seatFor('sister_cat', 8230, 1051, 0, 1, 3, 'sit_idle', 30); d.seatFor('sister_cart', 8600, 1051, 0, 1, 3, 'sit_idle', 36); d.seatFor('sister_ward', 8640, 1169, 0, -1, 3, 'sit_idle', 28);
 };
 
 // ───────── the side altar: one frame, a hundred years apart ─────────
@@ -39,20 +39,20 @@ export const FILMS2 = {
   flame_waited: (d) => { d.mark(6594, 1100, 6551, 1254); return [
     [3.2, ...CASE],
     [2.2, [6500, 210, 560], [6516, 176, 640], [6551, 90, 1254], [6551, 92, 1254]],
-    [2.2, [6640, 104, 960], [6630, 100, 984], [6580, 74, 1140], [6576, 76, 1150]],
+    [2.4, [6470, 96, 1010], [6478, 95, 1026], [6568, 78, 1190], [6568, 78, 1190]],
   ]; },
   // the seventh flame: the window over them lights from inside
-  rose_wakes: (d) => { d.mark(6860, 1080, 6990, 1290); return [
-    [1.8, [7010, 104, 1080], [7020, 104, 1110], [7050, 96, 1262], [7050, 98, 1262]],
-    [2.4, [6900, 90, 780], [6904, 120, 820], [6960, 130, 1290], [6986, 300, 1290]],
-    [2.4, [6950, 330, 560], [6940, 300, 620], [6960, 170, 1200], [6950, 160, 1200]],
+  rose_wakes: (d) => { d.mark(6640, 1090, 6560, 1290); return [
+    [1.8, [7006, 108, 1080], [7016, 108, 1110], [7050, 98, 1262], [7050, 100, 1262], { on: () => { if (d.comp.p) d.beside(6470, 1096); } }],
+    [2.4, [6556, 96, 660], [6554, 130, 740], [6552, 130, 1290], [6550, 300, 1290]],
+    [2.6, [6490, 330, 640], [6500, 300, 700], [6556, 170, 1230], [6556, 150, 1220]],
   ]; },
   // dread: her back before four glasses, and in every glass the young face
-  bride_mirror: (d) => [
-    [2.6, [10676, 84, 780], [10678, 90, 860], [10680, 96, 1300], [10680, 98, 1300]],
-    [2.6, [10340, 116, 1180], [10900, 112, 1180], [10380, 112, 1390], [10960, 112, 1390]],
-    [3, [10680, 100, 1040], [10680, 100, 1062], [10680, 96, 1180], [10680, 98, 1180]],
-  ],
+  bride_mirror: (d) => { const e = d.boss(), turn = (k) => { if (!e || !e._a3) return; const a = -Math.PI * k; e.dirX = Math.sin(a) * 0.999 || 1e-3; e.dirZ = Math.cos(a); e._a3.dx = e.dirX; e._a3.dz = e.dirZ; }; return [
+    [2.8, [10676, 92, 800], [10678, 96, 880], [10680, 104, 1300], [10680, 106, 1300], { on: () => turn(0), per: () => turn(0) }],
+    [2.6, [10425, 112, 1040], [10935, 112, 1040], [10425, 104, 1390], [10935, 104, 1390], { per: () => turn(0) }],
+    [3, [10680, 100, 1036], [10680, 100, 1056], [10680, 94, 1180], [10680, 96, 1180], { per: (q, u) => turn(cl((u - 0.12) / 0.5, 0, 1) ** 2 * (3 - 2 * cl((u - 0.12) / 0.5, 0, 1))) }],
+  ]; },
   anchor_two: (d) => { atAnchor(d, 'agnes'); return [
     [3, ...ANCHOR, { hero: 'talk2', act: { agnes: 'pull_rope' } }],
     [2.4, [10700, 104, 1230], [10694, 112, 1246], [10680, 150, 1446], [10680, 156, 1446]],

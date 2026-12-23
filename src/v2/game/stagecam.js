@@ -60,6 +60,7 @@ export class StageCam {
     this.LN = { e: null, t: 0.5, hp: 0.5, h: 0.5, on: false }; this.met = null; this.metOf = -1; this.lookT = 1.5; this.tore = null;
     this.set = null; this.setKey = ''; this.sh = null;      // PIECE 2: the talk whose pictures are set (films2.js PAGES) and the one that is up
     this.seat = { on: false, clip: 'sit_idle', k: 0.001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };      // he sits: where his body is drawn, k = 1 .. 0 while he gets up (his place in the rules stays where he stood)
+    this.comp = { p: null, k: 1.0001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001, solid: true };      // she who came along for a talk
     this.sat = [];      // the people who sit for this scene
     this.held = { e: null, a3: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001, up: 0.001, t: 0.5 };      // a boss that has been sent stays until her last word is said
     this.hush = 1.001;      // the beams of her mirrors and what they lay on the floor: turned down while anybody speaks (nightfx.js)
@@ -80,7 +81,7 @@ export class StageCam {
   // ───────── per tick (before the camera of this tick) ─────────
   tick(dt) {
     const sc = this.sc, H = this.host;
-    if (this.cardT > 0) this.cardT -= dt; if (this.held.e !== null) this._hold(dt); this._seatTick(dt);
+    if (this.cardT > 0) this.cardT -= dt; if (this.held.e !== null) this._hold(dt); this._seatTick(dt); if (this.comp.p !== null) this._compTick(dt);
     if (!sc.ready || !sc.sim || !sc.W) return;
     if (this.W !== sc.W) { this.drop2(); this._world(sc.W); }
     const talk = sc.hud?.modal === 'dialog' || (sc.ui && !!sc.ui.dialog);
@@ -229,6 +230,21 @@ export class StageCam {
   put(id, x, z, fx, fz) { const p = this.sc.people.byId(id); if (!p) return; this.host.api.putActor(id, [x, z], { face: [fx, fz] }); }
   /** he sits down (under a cut) at x, z looking along dx, dz; y = the bench under him. He gets up when the story lets him go */
   sit(x, z, dx, dz, y = -4) { const s = this.seat, h = this.sc.sim?.hero; if (!h) return; s.on = true; s.k = 1; s.x = x; s.z = z; s.y = h.y + y; s.dx = dx; s.dz = dz; this.turnHero(dx, dz); s.clip = sitUp(this.sc.heroA, 'sit_idle', 44); this._heroClip(s.clip); this.sc.heroA.anim.play('idle', { fade: 0, restart: true }); }
+  /** tonight's convent: Sera waits in the court (her light comes when he calls), but in her talks she stands beside him. Under the first cut she is put near him; she stays until he has walked on, calls her light or fights - then she is in the court again */
+  _bring(d) {
+    const sc = this.sc, C = this.comp, h = sc.sim.hero; if (sc.area?.id !== 'convent_now' || !d.pages?.some((q) => (q.who ?? q[0]) === 'sera')) return;
+    const p = sc.people.byId('sera'); if (!p || !p.on || (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 300 * 300) { if (C.p !== null) C.k = 1; return; }
+    if (C.p === null) { C.p = p; C.x = p.x; C.y = p.y; C.z = p.z; C.dx = p.a3.dx; C.dz = p.a3.dz; C.solid = p.solid; C.put = p.put; C.look = p.look; C.hx = p.hx; C.hz = p.hz; } C.k = 1; p.comes = true; p.solid = false;
+    const s = h.x > 640 && h.dirX < -0.25 ? 1 : -1; for (const r of [92, 78, 112, 64]) for (const a of [0, 24, -24, 48, -48, 75, -75, 180, 156, -156]) { const x = h.x + s * Math.cos(a * D2R) * r, z = h.z + Math.sin(a * D2R) * r; if (this._stand(h, x, z, { y: h.y, p })) { this.beside(x, z); return; } }
+    this.beside(h.x + s * 74, h.z - 20);
+  }
+  beside(x, z) { const C = this.comp, h = this.sc.sim.hero; if (C.p !== null) this.host.api.putActor('sera', [x, z], { face: [h.x, h.z] }); }
+  _compTick(dt) {
+    const C = this.comp, p = C.p, sc = this.sc; if (sc.people.list.indexOf(p) < 0) { p.comes = false; C.p = null; return; } if (this.mode === 'talk' || this.mode === 'film' || this.host.st.busy) return;
+    const h = sc.sim.hero, d = (p.x - h.x) ** 2 + (p.z - h.z) ** 2, call = h.act === 'call'; if (C.k >= 1 && d < 560 * 560 && !call) { let foe = false; const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && !e.hid && (e.x - h.x) ** 2 + (e.z - h.z) ** 2 < 640 * 640) { foe = true; break; } } if (!foe) return; }
+    C.k = Math.max(0, C.k - dt / 0.6); if (C.k > 0) return;
+    p.x = C.x; p.y = C.y; p.z = C.z; p.a3.dx = C.dx; p.a3.dz = C.dz; p.solid = C.solid; p.put = C.put; p.look = C.look; p.hx = C.hx; p.hz = C.hz; p.comes = false; C.p = null; C.k = 1;
+  }
   /** a person sits at a table for a scene (under a cut): x, z on the bench, looking along dx, dz. getUp() sets everybody back where they were */
   seatFor(id, x, z, dx, dz, y = 0, clip = 'sit_idle', up = 0) {
     const p = this.sc.people.byId(id); if (!p || !p.a3.asset.clips[clip]) return; let o = this.sat.find((q) => q.p === p); if (!o) this.sat.push(o = { p, x: p.x, y: p.y, z: p.z, clip: p.clip, turns: p.turns, look: p.look, dx: p.a3.dx, dz: p.a3.dz, put: p.put, hx: p.hx, hz: p.hz, solid: p.solid });
@@ -304,7 +320,7 @@ export class StageCam {
   }
   _open(d, set = false) {
     const sc = this.sc, h = sc.sim.hero; this.mode === 'back' && (this.N.on = this.N.on);
-    this.mode = 'talk'; this.cast.length = 0; this.S = null; this.L = null; this.nCut = 0; this.sinceTwo = 0; this.gone = 0; this.free = false; this.lines = 0;
+    this._bring(d); this.mode = 'talk'; this.cast.length = 0; this.S = null; this.L = null; this.nCut = 0; this.sinceTwo = 0; this.gone = 0; this.free = false; this.lines = 0;
     for (const id of this._castOf(d)) { const b = this._body(id); if (b) this.cast.push(b); }
     this.said = this.cast.some((b) => b.k === 'hero');
     // he who is spoken to by a person belongs to it although he says nothing
