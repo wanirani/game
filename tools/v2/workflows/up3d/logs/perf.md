@@ -1,0 +1,2 @@
+# PERF lane log (started 2026-12-23 00:54 UTC; time box to about 02:35)
+- 00:58 read the briefs, the first round's report, worldrings/post/motion/body/skel/mesh/index. Plan for item 1: no multisampled copy at all - the SCREEN already owns a 4x buffer; draw into it as ever, resolve its colour and depth into the plain copy (blit from the default frame buffer), prove once per context behind the loading screen that this device really hands the depth over, else 2x copy that is let go

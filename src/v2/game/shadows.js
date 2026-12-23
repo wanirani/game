@@ -116,7 +116,7 @@ export class Shadows {
       let y = P.y; if (y == null) { y = -1e9; for (let i = 0; i < R.length; i += 6) if (P.x >= R[i] && P.x <= R[i + 1] && P.z >= R[i + 2] && P.z <= R[i + 3] && R[i + 4] > y) y = R[i + 4]; if (y < -1e8) continue; }
       const k = (P.h ?? c.h) / c.h, kl = this._lamp(P.x, y + 60, P.z), al = A_THING * (1 - 0.8 * ss(0.4, 0.9, this.lk / (this.lk + this.moon.k + 1e-6)));
       if (kl === -2) continue;
-      const S = this.S; S[0] = P.x; S[1] = y; S[2] = P.z; S[3] = this.moon.dx; S[4] = this.moon.dz; S[5] = this.moon.L; S[6] = c.a0 * k; S[7] = c.a1 * k; S[8] = c.b0 * k; S[9] = c.b1 * k; S[10] = nkX(c.i) / SIZE; S[11] = (512 + ((c.i / 8) | 0) * SW) / SIZE; S[12] = S[13] = SW / SIZE; S[14] = al; S[15] = 0.016; S[16] = c.H * k; this._lay();
+      const F = this.S; F[0] = P.x; F[1] = y; F[2] = P.z; F[3] = this.moon.dx; F[4] = this.moon.dz; F[5] = this.moon.L; F[6] = c.a0 * k; F[7] = c.a1 * k; F[8] = c.b0 * k; F[9] = c.b1 * k; F[10] = nkX(c.i) / SIZE; F[11] = (512 + ((c.i / 8) | 0) * SW) / SIZE; F[12] = F[13] = SW / SIZE; F[14] = al; F[15] = 0.016; F[16] = c.H * k; this._lay();
     }
     this.nStat = this.n; this._re = true; gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }

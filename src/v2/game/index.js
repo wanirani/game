@@ -1300,7 +1300,7 @@ export default class V2Game extends Scene {
     this._decals(b, a); const nDecal = b.n - nSky;
     this._glows(b); this.brk.glows(b, a); const nGlow = b.n - nSky - nDecal;
     const cxT = this.cx.on ? this.cx.target(w, hgt) : null;   // CROSSING: while the ring runs over the old night / the new night opens, the frame goes into a copy (colour + depth) first
-    const rgT = !cxT && fx && fx.rings.active ? fx.rings.target(w, hgt, this.perf.ringaa) : null;   // MAGIC: while a ring of light runs over the world (echo, knell, lantern, the queen's voice) the frame goes into the effect engine's copy (src/v2/fx/worldrings.js; FX3: multisampled where the screen is - switch v2ringaa)
+    const rgOn = !cxT && fx !== null && fx.rings.active, rgT = rgOn ? fx.rings.target(w, hgt, this.perf.ringaa) : null;   // MAGIC: while a ring of light runs over the world (echo, knell, lantern, the queen's voice) the frame goes into the effect engine's copy (src/v2/fx/worldrings.js; FX3: multisampled where the screen is - switch v2ringaa)
     if (fx) fx.post.begin(w, hgt, cxT ?? rgT); else if (cxT) gl.bindFramebuffer(gl.FRAMEBUFFER, cxT);
     glr.begin(vp, W.fog, W.sky.top, this.A);
     glr.uploadDyn(b.n);
@@ -1329,7 +1329,7 @@ export default class V2Game extends Scene {
     glr.stats.draws += cr.stats.draws; glr.stats.tris += cr.stats.tris;
     if (fx) { fx.draw(this.fxCam); fx.post.end(fx.feel.screen); }
     if (cxT) this.cx.compose(w, hgt);   // CROSSING: one pass composes the screen from the copy (crossing.js)
-    else if (rgT) fx.rings.compose(w, hgt, fx.post, this.eye, this.camR, this.camU, this.camF, this.focal / (g.viewW / 2), this.focal / (g.viewH / 2), this.A, this.vp[14] - this.A * this.vp[15]);   // MAGIC: one pass adds the rings
+    else if (rgOn) fx.rings.compose(w, hgt, fx.post, this.eye, this.camR, this.camU, this.camF, this.focal / (g.viewW / 2), this.focal / (g.viewH / 2), this.A, this.vp[14] - this.A * this.vp[15]);   // MAGIC: one pass adds the rings
   }
   /** visible chunks only (bounding box against the view frustum) */
   _cull(m) {
