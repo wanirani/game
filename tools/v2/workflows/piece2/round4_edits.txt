@@ -1,0 +1,37 @@
+EDITS FOR ROUND 4 - read this BEFORE your own list. Written by the main session after looking through all 95 stills of VERIFY-3's walk as the owner would see them (/tmp/claude-0/v3d/p2/verify3/walk/shots/*.png), and from what the lanes of round 3 handed on. Every row ends in your report as DONE / LEFT, with one picture where it is about looks.
+
+ALREADY REPAIRED by the main session between the rounds (do not repeat, build on it)
+ a. The iron door of the mirror room opened straight into the room and covered him at the prop (1697) and in the bride's last talk (still 085: a brown post over his whole body). It now lies flat against the wall (env/props8.js irondoor, `deg`).
+ b. Both long tables were as high as his belt (52 units = 0.90 m). They are 43 (0.74 m); boxes and steam went with them.
+ c. Sera at the inn sat under the table. She has a seat (`seat: 7` in the actor row, people.js) and a motion of her own (clips2.js GUEST): upright, both hands round her bowl, looks into it and up at him.
+
+STAGE
+ S1. HE NEVER SITS. The word on the table is 「앉기」, the objective 「식탁에 앉는다」, and he stands beside it through the last talk of the chapter; the same at the supper of 1697. He sits on the near bench (inn about 370,206 facing +z; convent at his own bowl, x 8150) with his own `sit_idle` (it is in the library; the bench needs about +7, as Sera's), and gets up when the talk is over. (Tried once by the main session: `_heroClip('sit_idle')` works; his heading while the rules stand still is heroA.dx/dz, not sim.hero.fx/fz; the clip's hips lie behind the spot, so the spot is in front of the bench; hide the whip in his hand while he sits.) The picture is then a two-shot from the side across the table, both faces, both pairs of hands, never his back in the middle.
+ S2. The supper film: page 1 shows Agnes 0.24 of the picture on the Fold (a third is the rule), page 4 cuts the youngest at the right edge. The tool's "0 outside" tests only the middle of the head: test the whole head and the hands.
+ S3. Camilla stands nowhere in the world. `camilla_window` puts her at the high window of the mirror room (the balcony, 10680, y 214, z about 1478), and nobody who looks up in play sees an empty window where the film had her.
+ S4. The story sets `stilled_freed` with { reload: false }; else the table is gone at once instead of falling to dust in 3.2 s.
+ S5. Toasts and banners do not pile up: three toasts at once when the glass case is opened (061); the place banner over the prompt on arrival (023, 024, 087); toast + banner + new objective together at the end in the inn (093). One after the other, the most important first.
+ S6. Three places where a stranger is lost (ROAD measured it with a bot that only reads the objective):
+     「거울에 비친 밤으로 건넌다」 stays 132 s although he has to cross a second time, at the corridor's bell: a second objective for the second crossing.
+     「거울 방 덧문을 받친다」: the room lies far east of the chapel, the map says only "convent": name the way (「긴 식탁의 방을 지나 거울 방으로 간다」, then the shutters).
+     「장미 수녀원으로 간다」 in the village: nothing names the graveyard's side gate: name it.
+ S7. `ev4_grille` completes while the fight in the sick room is still on: only when the room is quiet.
+ S8. Still to make: `bell_post`, `flame_waited`, `anchor_answer`, `anchor_widen`. Eye points: AREA_FORMAT.md 17.3 and MAGIC's report (candles and rose window about 2 s from 6500,1090 to the altar 6550 · the beams' middle 10620,960 · the age ring 1.4 s · hundred years 3 s `sc.night.years(x, y, z, 3)` · hedge 2.5 to 3 s at 620,330 · stopped table: release 1.2 s, then 2 s of supper sound · `bell.widen` ring 3 s).
+ S9. The moods `warm` (Agnes), `brave` (Sera), `old` (Elsebeth) are drawn, few pages use them. Where a line asks for it, use them.
+ S10. The seven silver cups on the floor seem to float: a small shadow under each (env/props10.js suppertable draws one while the table falls; check it after the load, too).
+
+UI
+ U1. Icons `stone_block`, `wood_block`, `lantern` (three owed errors of story_check --piece 2 --strict).
+ U2. The place line says 앞뜰 for whatever room of the convent he loads into.
+ U3. While a boss bar is up the place line is cut: 「거울 방 · 남은…」 (084). Leave out the count of enemies while there is a boss bar.
+ U4. A notice at a dark candle must say where to go for fire (`_deny` in game/index.js: exact edit for STAGE).
+ U5. Health, objective and place are hard to read over the lit rose window (069, 070): the same soft dark ground under them that they have elsewhere, only stronger when the picture behind is bright. No blur filter.
+ U6. A goal on the map for every objective, also S6's new ones.
+
+SERA-KIT
+ K1. He can stand on a person's head (Hadwin's, 1697).
+ K2. Sera's staff lies in tools/v2/gen2/props and is not installed.
+ K3. The hem of the habits opens to a stiff bell in a full stride; the shoe's sole shows when she kneels; the youngest's brow band is ragged near by. (gown.js; only if your list leaves time.)
+ K4. Sera's seat at the inn is new (see c): look at it once from the side; hands on the bowl, not in it.
+
+KEPT FOR ROUND 5 (DRESS; do not start on it): the chapel's floor and pews nearly black until the candles burn · one blue-grey wall with even bands in all of tonight's rooms · the sick room's lintel hides him · the name stone reads as dashes · chapel roses are bare sticks · linen does not swing · Rosehill's low mist is not visible · the corridor's glass does not turn to plain silver · a big wall in the foreground at the graveyard's side gate · the hill's bank reads as a straight box.
