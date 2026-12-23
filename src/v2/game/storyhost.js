@@ -210,8 +210,11 @@ export class StoryHost {
     if (!s || !s.area) return false;   // nothing has happened yet
     const o = this.compose(s); o.why = why ?? '';
     if (o.area !== s.area) {   // a sequence is in the middle of an area change: the story's own area and spawn decide
-      const w = this.was; o.pos = null;
-      if (w !== null && w.id === s.area) { o.area = s.area; o.era = s.era ?? o.era; o.broken = []; o.pos = { x: Math.round(w.x), z: Math.round(w.z), y: Math.round(w.y), face: [w.fx, w.fz] }; }   // PIECE 2: the save is from before the sequence, which plays again only where it began (the anchor: he stood at the convent's gate, seven rooms away from it)
+      o.pos = null;
+    }
+    if (o.pos === null) {   // (also while the old area is being let go: nobody stands anywhere)
+      const w = this.was;
+      if (this.st.busy && w !== null && w.id === s.area) { o.area = s.area; o.era = s.era ?? o.era; o.broken = []; o.pos = { x: Math.round(w.x), z: Math.round(w.z), y: Math.round(w.y), face: [w.fx, w.fz] }; }   // PIECE 2: the save is from before the sequence, which plays again only where it began (the anchor: he stood at the convent's gate, seven rooms away from it)
     }
     this.lastSave = o; this.saves++;
     return writeSave(o);

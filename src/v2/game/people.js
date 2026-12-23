@@ -5,6 +5,7 @@
 //   - one prompt at a time (the nearest person or spot in reach) and only while no awake enemy is close: people never get in the way of a fight
 //   - solid people are collision boxes of the world (area.js adds them), so the rules' own collision keeps the hero and the enemies out
 // The scene raises the events (talk / interact); until the story lane is plugged in, each person has one neutral line (LINES).
+import { sisterTint } from '../char3d/standins.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down' };
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
 const LIT = 0.82, NEAR = 250, REACH = 92, CALM2 = 560 * 560, FADE0 = 1500, NEAR2 = FADE0 * FADE0, FAR2 = 1700 * 1700;
@@ -42,11 +43,11 @@ export class People {
       const f = Array.isArray(d.face) ? d.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1, gy = groundAt(W, d.x, d.z, d.y != null ? d.y + 40 : Infinity);
       const pose = POSE[d.pose] ? d.pose : 'idle', clip = pose === 'idle' && a3.asset.clips[STAND[d.model]] ? STAND[d.model] : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
-      if (Array.isArray(d.tint)) { a3.tintK = d.tint; }
+      a3.tintK = Array.isArray(d.tint) ? d.tint : sisterTint(d.id);   // (CAST-A: the seven sisters each in cloth of their own; also clears what a pooled body kept)
       let box = null; for (let i = 0; i < W.boxes.length; i++) if (W.boxes[i].actor === d.id) box = W.boxes[i];
       this.list.push({
         def: d, id: d.id, a3, x: d.x, y: Number.isFinite(gy) ? gy : d.y ?? 0, z: d.z, hx: a3.dx, hz: a3.dz, pose, clip, r: d.r ?? 16, solid: d.solid !== false, box,
-        on: true, fresh: true, vis: false, turns: !!TURNS[pose], name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
+        on: true, fresh: true, vis: false, turns: !!TURNS[pose] && d.model !== 'camilla', name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
         portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null, tempo: TEMPO[d.model] ?? 1,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at
         look: Array.isArray(d.look) ? { x: d.look[0], z: d.look[1] } : null,   // STORY: a place she keeps looking at (the two keepers look at each other across the bell) - the story may set it too (moveActor opts.face)
       });

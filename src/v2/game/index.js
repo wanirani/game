@@ -308,6 +308,7 @@ export default class V2Game extends Scene {
   _say(d) { if (this.host) this.host.dir.line(d); /* STAGE: who speaks to whom, the camera's place */ const h = this.hud; if (h.showDialog) h.showDialog(d); else this.ui.dialog = d; }
   /** wake every enemy of a spawn group (area triggers `wake`, or the story) */
   wakeGroup(group) {
+    if (group === 'door_guard') this._age(KINDS.elsebeth);   // (her second body is fetched during the last fight before her door)
     const SP = this.W?.spawns ?? [], E = this.sim?.enemies ?? []; let n = 0;
     for (let i = 0; i < E.length; i++) { const e = E[i], g = e.group ?? (E.length === SP.length ? SP[i].group : null); if (g !== group || e.dead || e.state === 'dead') continue; if (this.sim.wake && !e.active) this.sim.wake(e); e.active = true; if (e.state === 'idle') { e.state = 'chase'; e.stateT = 0; } n++; }
     return n;
@@ -517,7 +518,7 @@ export default class V2Game extends Scene {
     const pModels = [...new Set([...People.models(area), ...Stilled.models(area)])].filter((m) => m !== HERO_MODEL && !eModels.includes(m));
     this._dropModels(new Set([HERO_MODEL, ...eModels, ...pModels]), new Set(weapons));
     this.cx.mark(4);
-    const cMods = [{ model: HERO_MODEL, hero: true }, ...eModels.map((m) => ({ model: m }))], cOpt = { texCap: this.perf.texCap, libWins: driveHero !== PLACEHOLDER_DRIVE_HERO }, pOpt = { texCap: Math.min(512, this.perf.texCap) };
+    const cMods = [{ model: HERO_MODEL, hero: true }, ...eModels.map((m) => ({ model: m, tex: area.id === 'convent_now' && /^(skeleton_|gravekeeper)/.test(m) ? 512 : 0 }))], cOpt = { texCap: this.perf.texCap, libWins: driveHero !== PLACEHOLDER_DRIVE_HERO }, pOpt = { texCap: Math.min(512, this.perf.texCap) };
     if (this.cx.slicing) {   // CROSSING: under the passage every model is a job of its own - they are fetched and read side by side as before, but each one's upload to the GPU
       const jobs = [];       // is a task of its own (the browser draws frames of the passage between them) instead of one block for all of them
       for (const m of cMods) jobs.push(this.cast.load([m], [], cOpt));
@@ -801,6 +802,14 @@ export default class V2Game extends Scene {
   }
   /** an enemy starts to die: its death clip plays for the kind's own time (e.dying), the last DIE_T seconds dissolve to ash */
   _dying(a, e) { a.dieAge = 0; a.dieHold = Math.max(0, (e.dying > 0 ? e.dying : DIE_T) - DIE_T); }
+  /** PIECE 2 (CAST-A): the bride's true age is a second body: fetched ahead of time, and changed when the rules say so (bphase 2) */
+  _age(K) { const c = this.cast, J = this._modelJobs, id = K.model2; if (!c || !id || c.assets.has(id) || J.has(id)) return; J.add(id); c.load([{ model: id }], [], { texCap: this.perf.texCap }).catch((er) => console.warn('[v2g] model failed to load:', id, String(er?.message ?? er))).then(() => J.delete(id)); }
+  _swapAge(e) {
+    const K = e.def, id = K.model2, a = e._a3; if (e.active || e.bphase > 1) this._age(K);
+    if (!(e.bphase > 1) || !a || a.asset.id === id || !this.cast.assets.has(id)) return; const p = this._poolOf(id), b = p.length ? p.pop() : this.cast.actor(id, null, { height: K.height }); if (!b) return;
+    const i = this.actors.indexOf(a), vis = a.vis; this._free(a); b.kind = e.kind; b.e = e; b.hitAge = 9; b.dieAge = -1; b.dieHold = 0; b.accDt = 0; b.vis = vis; b.kbT = 0; b.wasDead = false; b.seed = a.seed; if (!b.warnH) b.warnH = new Int32Array(8); b.warnN = 0; b.warnAtk = null; b.dx = a.dx; b.dz = a.dz;
+    b.anim.play('float_idle', { fade: 0, restart: true }); b.anim.update(0); e._a3 = b; if (i >= 0) this.actors[i] = b; else this.actors.push(b);
+  }
   _free(a) { if (a.warnN && this.fx) { for (let i = 0; i < a.warnN; i++) this.fx.quads.kill(a.warnH[i]); } a.warnN = 0; a.warnAtk = null; if (a.e && a.e._a3 === a) a.e._a3 = null; a.e = null; this._poolOf(a.asset.id).push(a); }
   /**
    * Where a wound-up attack will land, for the shapes the plain disc cannot show (PLAY_API 7): a fan (atk.arc), lanes of shots
@@ -1138,7 +1147,7 @@ export default class V2Game extends Scene {
       const SP = W.spawns;   // home section + group of every enemy (built-in "<name>_clear" flags, event group.clear)
       for (let i = 0; i < E.length; i++) { const e = E[i], sp = E.length === SP.length ? SP[i] : null, sec = sectionAt(W, sp ? sp.x : e.x, sp ? sp.z : e.z); e._sec = sec ? sec.id : ''; if (e.group === undefined && sp) e.group = sp.group ?? null; }
     }
-    for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e._a3 && !e.dead && e.state !== 'dead' && !(e.fleeHold && e.alpha <= 0)) this._take(e); }   // (CHAPTER: a boss that is away in the other night has no body here)
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e._a3 && !e.dead && e.state !== 'dead' && !(e.fleeHold && e.alpha <= 0)) this._take(e); if (e.def?.model2 && !e.dead) this._swapAge(e); }   // (CHAPTER: a boss that is away in the other night has no body here. PIECE 2: the bride's years)
     const fdt = fx ? dt * fx.feel.fxScale : dt, cam = this.cam, tickN = pdt > 0 ? ++this.tickN : this.tickN;
     for (let i = L.length - 1; i >= 0; i--) {
       const a = L[i], e = a.e;

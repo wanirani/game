@@ -12,3 +12,4 @@
 - 07:42 chapter 1's eight areas compile bit-equal to the tree before (vertex data md5, both flag sets). Agnes beside the gate, Sera, open gate both nights: looked, right.
 - 07:32 world_check, hill states, fold_open: 106 ticks, ALL OK.
 - 07:38 proofs green after the last change: validate, folds, verify_node both nights (hidden 0.4-0.7 %), gorge, story 1+2, seedrun 180/180; sheet: only convent cloister counts. Next: look_read, motion of mist/petals/smoke, twelve pictures, owner sheet.
+- 07:46 mist taken out again (not seen; governor of the effects at 0.40, 1.2-1.9 screens of overdraw); petals size 4, chimney smoke 1.6. look_read hero 1.72 at worst. gate waves seen rising in motion.
