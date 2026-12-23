@@ -49,7 +49,7 @@ export function convent(era = 'now', flags = {}) {
 
   // ═════════ 2 · cloister 회랑 ═════════  x 1240..2440, z 430..1290: the garth flat in the middle, a covered walk along its far side behind six arches
   const AZ = 1110, bays = [0, 1, 2, 3, 4, 5], open = [1, 3, 5];
-  add('cloister', floor(1240, 430, 1200, ZF - 430, 'quarry', { kit: { rag: 22, strips: [{ x0: 210, x1: 960, z0: 150, z1: 560, mat: 'sod', rag: 26 }] } }), front('cloister', 1240, 430, 1200),
+  add('cloister', floor(1240, 430, 1200, ZF - 430, 'quarry', { kit: { rag: 22, strips: [{ x0: 210, x1: 960, z0: 150, z1: 560, mat: 'sod', rag: [26, 'turf'] }] } }), front('cloister', 1240, 430, 1200),
     far(1240, 1200, 300), ...bays.filter((i) => !open.includes(i)).map((i) => shut(1240 + 200 * i - 12, AZ - 9, 224, 18)), deco('arcade', 1840, 0, AZ, { w: 1200, n: 6, h: 212, d: 180, open, broken: 2, holes: 0.2, ...(now ? { lime: [0.6, 0.64, 0.54] } : {}) }),
     { t: 'prop', mesh: 'lanternstand', x: 1900, z: 1010, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
   add('cloister', { t: 'wall', x: 1200, z: 920, w: 40, d: ZF - 880, h: 300, collideH: 1000, mat: 'plaster', kit: lime('FR', skins(1200, 920, 40, ZF - 880)) });   // 12-23: the walk's west end (it stood open to the dark field)
