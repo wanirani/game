@@ -19,3 +19,5 @@
 15:10 piece2_saves_check (PIECE=2, 70 lines, all four shapes, three places, newer saves): one FAIL of the TOOL: "through a code (piece 1)" expects the tree to be piece 1. REPAIRED the line (it now asks the tree). world_verify_node: ALL OK. chapter4_states whole: closed at tick 1, middle and last of every film, every shape: ALL OK (828 s).
 15:10 REPAIR films2.js rose_wakes: the camera looked up to 300 and showed black over the painted sky; now to 226.
 15:10 verify4_worst.md written.
+15:14 The seven candles PLAYED (strip of every 12th tick): the window catches fire over the altar and lies as a carpet of glass on the floor. The best picture of the chapter: 5 of 5. The mended camera shows no black any more.
+15:14 game_story --plan boot and --plan saves with PIECE=2: ALL OK, 0 page errors. Memory (page): convent tonight 108.2 MB, 1697 97.8 MB (limit 110). Worst picture tonight: 34 draws (sick room), 64,759 triangles (well); Eshville 36 draws, 94,337: the convent is lighter than chapter 1.
