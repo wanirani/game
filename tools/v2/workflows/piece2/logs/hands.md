@@ -11,3 +11,4 @@
 - 18:39 all 5 node checks green again after the last clip edits (53, 302, 82, 118 rows, castenemy OK); 18 whole people from three sides, 8 faces before/after (same), fists and loose hands of 8 bodies looked at
 - 18:40 ghost_nun too (her 512 px picture is painted at 1024 and made small again, 22006 -> 18464 bytes): claws and praying hands, much better than fists. 20 bodies; only mirror_maid keeps hers
 - 18:41 game-page scripts written (play.mjs: hero close, strikes/roll/run ticks; before-tree in /dev/shm). Waiting for 19:00 before a browser
+- 18:43 camilla (one hand over the other), ghost_nun (idle: hand over hand, fold_hands: palm to palm in prayer) - wrists set for open hands; checks green
