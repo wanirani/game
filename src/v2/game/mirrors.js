@@ -83,6 +83,8 @@ export class Mirrors {
   /** old silver: the picture sinks away towards the rim */
   _rim(x) { const g = x.createRadialGradient(CW / 2, CH / 2, 60, CW / 2, CH / 2, 196); g.addColorStop(0, 'rgba(6,9,16,0)'); g.addColorStop(1, 'rgba(6,9,16,.72)'); x.fillStyle = g; x.fillRect(0, 0, CW, CH); x.fillStyle = 'rgba(200,220,255,.07)'; x.beginPath(); x.moveTo(20, 0); x.lineTo(64, 0); x.lineTo(CW * 0.2, CH); x.lineTo(-30, CH); x.fill(); }
   // ───────── the frame ─────────
+  /** one pane of silver of the brightness l between the heights ya and yb, its upper edge pushed to the right by `lean` */
+  _pane(b, uv, xa, xb, ya, yb, lean, z, l, alpha) { P[0] = xa; P[1] = ya; P[3] = xb; P[4] = ya; P[6] = xb + lean; P[7] = yb; P[9] = xa + lean; P[10] = yb; P[2] = P[5] = P[8] = P[11] = z; Q[0] = 0.86 * l; Q[1] = 1.2 * l; Q[2] = 1.76 * l; Q[3] = alpha; b.quadC(P, uv, Q, 1, 0, 3); }
   /** the glasses near the camera, into the scene's batch: all of one texture (this.tex, the scene draws them in one draw) */
   quads(b, tx, tz) {
     const L = this.list, st = this.stat; st.drawn = 0; this.tex = null; if (L.length === 0) return; const K = this.sc.lights.K, glr = this.sc.glr; let n = 0;
@@ -91,7 +93,10 @@ export class Mirrors {
       const k = o.i >= 0 && K !== undefined && o.i < K.length ? K[o.i] : 0, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, y1 = o.y + o.h;
       P[0] = x0; P[1] = o.y; P[2] = o.z - 3; P[3] = x1; P[4] = o.y; P[5] = o.z - 3; P[6] = x1; P[7] = y1; P[8] = o.z - 3; P[9] = x0; P[10] = y1; P[11] = o.z - 3;
       const lum = o.held === true ? 1.05 - 0.43 * k : o.sil !== null ? 1.05 - 0.9 * k : 1.05; Q[0] = Q[1] = Q[2] = lum; Q[3] = 1; Q[4] = 0.6; b.quadC(P, o.uv, Q, 1, 0, 3); n++;   // DRESS: a picture that hangs in a glass that has the light is drawn darker: the silver over it adds to it (the white veils of the six burnt out)
-      if (o.sil !== null && k > 0.02) { P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 0.86; Q[1] = 1.2; Q[2] = 1.76; Q[3] = k * k * (3 - 2 * k); b.quadC(P, o.sil, Q, 1, 0, 3); }   // DRESS (D5): a dark glass of the corridor that has the light turns to plain silver: that night is gone from it
+      if (o.sil !== null && k > 0.02) {   // DRESS (D5): a dark glass of the corridor that has the light turns to plain silver: that night is gone from it. Not one bright plate (it read as a lit door): wall and floor lie in it in two dim tones, two slanting gleams say that it is glass
+        const e = k * k * (3 - 2 * k), yf = o.y + o.h * 0.35, w = o.w; this._pane(b, o.sil, x0, x1, yf, y1, 0, o.z - 3.6, 0.6, e); this._pane(b, o.sil, x0, x1, o.y, yf, 0, o.z - 3.6, 0.38, e);
+        this._pane(b, o.sil, x0 + w * 0.1, x0 + w * 0.3, o.y, y1, w * 0.34, o.z - 3.8, 1.02, e * 0.55); this._pane(b, o.sil, x0 + w * 0.38, x0 + w * 0.45, o.y, y1, w * 0.34, o.z - 3.8, 1.02, e * 0.5);
+      }
         // (never thinner than whole: the dark glass behind it has blind spots that showed through as holes)
       if (o.old !== null && k > 0.02) { const e = k * k * (3 - 2 * k); P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 1.3; Q[1] = 1.22; Q[2] = 1.1; Q[3] = e; b.quadC(P, o.old, Q, 1, 0, 3); }
     }
