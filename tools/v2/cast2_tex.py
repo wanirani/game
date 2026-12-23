@@ -51,7 +51,7 @@ def mirror_maid():
     B = body('mirror_maid'); T = B['tex']; S = T.shape[0]; head = part(B, 'Head', 'headfront', 'head_end'); hand = part(B, 'LeftHand', 'RightHand')
     M, C = lay(B, np.concatenate([B['pos'], B['nrm'], head[:, None], hand[:, None]], 1), S); P = M[..., :3]; N = M[..., 3:6]; L = T @ [0.3, 0.59, 0.11]; H = ss(0.4, 0.7, M[..., 6])
     warm = ss(0.03, 0.12, T[..., 0] - T[..., 2]) * ss(0.3, 0.5, L); blue = np.clip(T[..., 2] - T[..., 0], 0, 0.2)
-    c = np.clip((L - 0.42) * 1.25 + 0.27, 0.02, 0.6); O = c[..., None] * np.array([0.88, 0.97, 1.1]) + blue[..., None] * np.array([-0.3, 0.1, 0.9])
+    c = np.clip((L - 0.42) * 1.2 + 0.21, 0.02, 0.5); O = c[..., None] * np.array([0.88, 0.97, 1.1]) + blue[..., None] * np.array([-0.3, 0.1, 0.9])
     O = O * (1 - 0.42 * ss(0.62, 0.45, P[..., 1]) - 0.18 * warm)[..., None]                       # (stockings and shoes sink into the dark: the apron and the face carry her)
     hair = H * ss(0.02, -0.02, P[..., 2] - 0.035) * (P[..., 1] < 1.555); O = O * (1 - 0.35 * hair)[..., None]
     x = P[..., 0] / 0.05; y = (P[..., 1] - 1.478) / 0.082; w = np.where(y < 0, 1 + 0.45 * y, 1 - 0.12 * y); d = np.sqrt((x / np.maximum(w, 0.3)) ** 2 + y ** 2); on = H * ss(0.15, 0.4, N[..., 2]) * (P[..., 2] > 0.03)

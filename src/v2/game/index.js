@@ -462,7 +462,7 @@ export default class V2Game extends Scene {
       if (W.sky.dark) { const t = W.sky.top; x.fillStyle = `rgb(${Math.round(t[0] * 255)},${Math.round(t[1] * 255)},${Math.round(t[2] * 255)})`; x.fillRect(0, 0, 2048, 512); }   // under the ground there is no sky: over the walls of the ossuary stands the dark
       else if (im) x.drawImage(im, 0, 0, im.width, im.height * W.sky.crop, 0, SKY_CAP, 2048, 512 - SKY_CAP);
       if (im && W.sky.tint && !W.sky.dark) { const t = W.sky.tint; x.globalCompositeOperation = 'color'; x.fillStyle = `rgba(${t[0]},${t[1]},${t[2]},${t[3]})`; x.fillRect(0, SKY_CAP, 2048, 512 - SKY_CAP); x.globalCompositeOperation = 'source-over'; }   // LIGHT: sky.tint [r, g, b, share]: the painted sky takes the hue of this night's fog and light (its light and dark stay)
-      else { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#0a1018'); g.addColorStop(1, '#2a1a26'); x.fillStyle = g; x.fillRect(0, 0, 2048, 512); }
+      if (!im && !W.sky.dark) { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#0a1018'); g.addColorStop(1, '#2a1a26'); x.fillStyle = g; x.fillRect(0, 0, 2048, 512); }
       {   // the cap above the picture: its top row drawn upward and melted into sky.top (= the clear colour), so a camera that looks above the picture (the opening's moon shot) never sees an edge
         const t = W.sky.top, tr = Math.round(t[0] * 255), tg = Math.round(t[1] * 255), tb = Math.round(t[2] * 255);
         x.drawImage(c, 0, SKY_CAP, 2048, 1, 0, 0, 2048, SKY_CAP);

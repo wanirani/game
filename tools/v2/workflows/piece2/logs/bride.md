@@ -7,3 +7,10 @@
 - 07:04 helper: kneel and rise of the queen lifted into src/v2/play/bosskit.js kneels(); seedrun equal, meter of keeper + queen line for line equal.
 - 07:09 started again; box to 08:50. Log and tree read, going on after the helper.
 - 07:13 bride.js written (all blows, two ages, glass, tie, bind behind opts.bind), marks wired into sim.js; not measured yet
+- 07:28 the bride measured and tuned (balance3d --piece 2 --fights bride, 60 seeds; falls = with --revive, until won; chapter mode in brackets). hp 5000, lash 13 (wind-up 0.7), waltz 13, bloom 8, drain 19, last waltz 24, slip 65, poiseHit .34, poiseParry 25:
+  | difficulty | beginner s / lost % / won first try / falls | usual | good |
+  | normal | 106 / 104 / 8 % / 2.2 (2.29) | 104 / 82 / 67 % / 0.4 (0.46) | 104 / 34 / 100 % / 0 (0) |
+  | story | 117 / 64 / 100 % / 0 | 104 / 38 / 100 % / 0 | 103 / 17 / 100 % / 0 |
+  | red | 69 (lost) / 106 / 0 % / 20 | 107 / 104 / 20 % / 2.0 | 106 / 48 / 98 % / 0.02 |
+  from standing up to his first blow: 1.3 s at most. seedrun equal 180/180.
+- 07:29 chapter.js: ch.boss memory, bossLit()/bossLight(id) (ENGINE's lights.js already calls bossLit), the room's boss wakes 0.7 s after he stands free in it; stagecam _body/boss by kind. Not yet proven.

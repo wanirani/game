@@ -14,6 +14,7 @@ import { input } from '../../core/input.js';
 import { FILMS } from './films.js';
 import { FONTS } from '../ui/draw.js';
 import { activeSlot } from './saveslots.js';
+import { KINDS } from '../play/enemies.js';   // PIECE 2: which names are bosses
 
 const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -150,7 +151,7 @@ export class StageCam {
   _fin(f) { const F = f.G.fin; if (F) { f.G.fin = null; try { F(); } catch { /* */ } } }
   _filmEnd() { const f = this.film; if (!f) return; this.film = null; this._fin(f); const o = f.G[this.seg]?.[5]; if (o && o.end) { try { o.end(this); } catch { /* */ } } }
   /** the queen, whatever state she is in */
-  boss() { const E = this.sc.sim?.enemies ?? []; for (let i = 0; i < E.length; i++) if (E[i].def?.boss) return E[i]; return null; }
+  boss() { const E = this.sc.sim?.enemies ?? []; let q = null; for (let i = 0; i < E.length; i++) if (E[i].def?.boss) { if (!E[i].dead && E[i].state !== 'dead') return E[i]; q ??= E[i]; } return q; }   // (whoever is the boss of the room; the one on her feet before one that is sent)
   /** a name on the picture */
   name(t, sub, sec, mid = false) { const n = this.N1; n.mid = mid; n.t = String(t ?? ''); n.s = String(sub ?? ''); n.k = 0; n.len = sec; }
   drop2() { this.N.on = false; this._filmEnd(); this._letGo(); this.mode = ''; this.pend = false; this.d = null; this.LN.on = false; this.LN.e = null; this.tore = null; }
@@ -177,7 +178,7 @@ export class StageCam {
   _body(id) {
     const sc = this.sc, h = sc.sim.hero; let b = null;
     if (id === HERO) { b = new Body(); b.k = 'hero'; b.a3 = sc.heroA; }
-    else if (id === 'banshee_queen') { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def?.boss && e._a3 && !e.dead && e.state !== 'dead' && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
+    else if (KINDS[id]?.boss) { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kid === id && e._a3 && !e.dead && e.state !== 'dead' && !e.fled) { b = new Body(); b.k = 'boss'; b.e = e; b.a3 = e._a3; b.r = 26; break; } } }
     else { const p = sc.people.byId(id); if (p && p.on) { b = new Body(); b.k = 'person'; b.p = p; b.a3 = p.a3; b.r = p.r; } }
     if (!b) return null; b.id = id; this._pos(b, h); return b;
   }

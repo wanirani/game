@@ -96,6 +96,7 @@ const TABLE = { camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun:
 export function bodyClips(id, rig, model, lib = null) {
   const out = {}, T = TABLE[id];
   for (const a of model.anims ?? []) if (a.extras) { const c = clipFromAnim(rig, a, { name: a.name, loop: !!a.extras.loop, rootRel: !a.extras.loop }); c.meta = { ...a.extras }; c.events = []; c.own = true; out[a.name] = c; }
+  if (out.sit_drink && !out.sit_idle) out.sit_idle = out.sit_drink;   // (the youngest sits with her bowl: a row's pose 'sit')
   if (T) for (const k in T) { const c = T[k].base ? (lib ? under(rig, k, lib[T[k].base], T[k]) : null) : pose2clip(rig, k, T[k]); if (c) out[k] = c; }
   if (T) { const P = new CPose(); P.clear(); applyPose(rig, P); }
   return out;

@@ -18,7 +18,7 @@ export function convent(era = 'now', flags = {}) {
   const L = (x, y, z, r, c, i, o = {}) => ({ t: 'light', x, y, z, r, c, i, ...o }), shut = (x, z, w, d, o = {}) => ({ t: 'blocker', x, z, w, d, y: -300, h: 1300, ...o });
   const floor = (x, z, w, d, mat, o = {}) => ({ t: 'floor', x, z, w, d, mat: 'stone', ...o, kit: { mat, cell: 60, ends: false, skirt: 'plain', ...o.kit } });
   // ── walls ──
-  const lime = (faces, o = {}) => ({ style: 'rubble', lower: now ? 'lime' : 'plaster', faces, plinth: 22, plain: true, cornice: false, ...(past ? { tint: [1.02, 1.03, 1.05] } : {}), ...o });
+  const lime = (faces, o = {}) => ({ style: 'rubble', lower: now ? 'lime' : 'plaster', faces, plinth: 22, plain: true, cornice: false, ...(past ? { tint: [1.1, 1.2, 1.44] } : {}), ...o });
   const far = (x, w, h, o = {}, k = {}) => ({ t: 'wall', x, z: o.z ?? ZF, w, d: o.d ?? 40, h, collideH: 1000, mat: 'plaster', kit: lime('F', k) });
   /** a wall that runs along z with a door in it: low towards the camera (the house is cut open there), full height from a little before the door to the far wall */
   const doorWall = (chunk, x, z0, z1, o = {}) => {
@@ -181,7 +181,7 @@ function dress(q) {
 
   // ── court ──
   if (now) {
-    room('court', [300, 900], 420, 260, 820, 0.42, MOON); room('court', [620], 380, 640, 760, 0.5, MOON);
+    room('court', [300, 900], 420, 260, 820, 0.62, MOON); room('court', [620], 380, 640, 760, 0.74, MOON);
     add('court', deco('thorncoil', 300, 0, 728, { r: 30, h: 150, n: 5 }), deco('roseclimb', 130, 0, 856, { w: 220, h: 210, dens: 5, roses: 0.4 }), deco('roseclimb', 1060, 0, 856, { w: 240, h: 240, dens: 5, roses: 0.4 }), deco('roseclimb', 600, 120, 856, { w: 150, h: 90, dens: 5, roses: 0.4 }),
       deco('tilebits', 200, 0, 800, { w: 300, d: 80, n: 14 }), deco('tilebits', 980, 0, 810, { w: 300, d: 70, n: 12 }), deco('gardenhedge', 60, 0, 470, { len: 260, w: 44, h: 76, seed: 4 }), deco('reeds', 1120, 0, 500, { w: 110, n: 16, h: 42, seed: 6 }), deco('reeds', 90, 0, 250, { w: 110, n: 16, h: 44, seed: 3 }), deco('deadtree', 70, 0, 330, { h: 330 }), deco('debris', 1090, 0, 330, { w: 120 }));
     worn('court', 40, 1120, 130, 7, 5, 860, 34, [100, 300, 470, 730, 900, 1090].map((u) => [u - 30, u + 60])); decal('puddle', 560, 240, 34, 18); decal('puddle', 760, 610, 38, 20); decal('leaves', 330, 640, 90, 50); decal('leaves', 980, 600, 90, 50);
@@ -194,10 +194,10 @@ function dress(q) {
   }
   add('court', deco('tileroof', 600, 300, 858, { w: 1280, d: 120, rise: 70 }));
   // ── cloister ──
-  candleW('cloister', 1560, { i: 0.8 }); candleW('cloister', 2060, { i: 0.8 }); beams('cloister', 1240, 1200, 250);
+  candleW('cloister', 1560, { i: 0.8 }); candleW('cloister', 2060, { i: 0.8 });
   if (now) {
-    room('cloister', [1500, 2150], 420, 720, 860, 0.5, MOON); worn('cloister', 1280, 1120, 170, 6, 9);
-    for (const i of [0, 1, 2, 3, 4, 5]) if (i !== 2) moonOn('cloister', 1340 + 200 * i, AZ + 6, { w: 130, d: -165, skew: 0.18 });
+    room('cloister', [1500, 2150], 420, 720, 860, 0.78, MOON); worn('cloister', 1280, 1120, 170, 6, 9);
+    for (const i of [0, 1, 2, 3, 4, 5]) if (i !== 2) moonOn('cloister', 1340 + 200 * i, AZ + 6, { w: 140, d: -165, skew: 0.18, c: [0.5, 0.64, 0.9] });
     add('cloister', deco('rosehang', 1770, 206, AZ + 60, { w: 260, h: 130, dens: 5 }), deco('rosehang', 2060, 206, AZ - 10, { w: 170, h: 90, dens: 5 }), deco('roseclimb', 1740, 0, AZ - 14, { w: 90, h: 190, dens: 9, roses: 0.4 }), deco('roseclimb', 2240, 0, AZ - 14, { w: 80, h: 170, dens: 8, roses: 0.4 }), deco('roseclimb', 1330, 0, ZF - 2, { w: 150, h: 200, dens: 5, roses: 0.4 }),
       deco('tilebits', 1780, 0, AZ - 40, { w: 260, d: 90, n: 18 }), deco('tilebits', 1840, 0, 1190, { w: 220, d: 90, n: 12 }), deco('reeds', 1520, 0, 660, { w: 150, n: 16, h: 40, seed: 5 }), deco('reeds', 2120, 0, 940, { w: 130, n: 14, h: 36, seed: 8 }), deco('thornhedge', 1330, 0, 470, { w: 150, h: 70, d: 40, n: 8, seed: 5 }), deco('thornhedge', 2350, 0, 480, { w: 150, h: 66, d: 40, n: 8, seed: 8 }));
     decal('leaves', 1700, 1040, 100, 40); decal('leaves', 2000, 640, 90, 50); decal('puddle', 1370, 800, 30, 20); anchors.push({ id: 'mist_garth', kind: 'mist', x: 1840, y: 0, z: 760, size: 1.2 }, { id: 'petals_garth', kind: 'leaves', x: 1780, y: 120, z: 1080, size: 1 });

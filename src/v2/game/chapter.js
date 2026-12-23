@@ -7,6 +7,9 @@
 //           1697 and is GONE from tonight; that night she goes on from the health she left with, in her second act, until the hero has driven her
 //           back through the same bell; tonight she goes on from there, down to the kneel and the knell. Which stretch is on is read from the
 //           story's flags (queen_fled, queen_driven, queen_sent); her health is kept here and in the save. A fall starts the stretch again.
+//   boss    PIECE 2: the boss of the room this Sim holds, whoever that is but the queen (Elsebeth, kid 'elsebeth'): { id, of, hp, cur, lit } - of = full health when it was
+//           written, hp = where the act that is on begins, cur = as it is now (0 = not known: the act's top), lit = ids of the mirrors that burn. The mirrors outlive a fall,
+//           a crossing and a load (lights.js seed() reads bossLit()); after a fall she stands at the top of the act her mirrors say. In the save only once there is one.
 //   end     the ending: the 3D edition's own card (hud.showEnd) with two rows - go on in this world (first; stay()), or out to the first screen (leave())
 // Without a story (index.html?scene=v2g&area=...) nothing here acts: the rules' own four-second flight and the scene's notices stay as they were.
 import { APP_3D } from '../../core/build_target.js';
@@ -21,6 +24,8 @@ const QHP = KINDS.banshee_queen.hp;   // her full health (written beside her hea
 export const DRIVE_K = 0.25;   // that night she is driven back at a quarter of her health (flight at a half: the rules' phaseAt; kneel at 4 %: kneelAt)
 export const TEAR_HEAL = 0.34;   // the share of his health the hero gets back each time she has fled
 const TEAR_T = 0.9;            // seconds of the tear: she streaks to the bell, the bell tolls, she is gone
+const GLASS4 = ['b1', 'b2', 'b3', 'b4'];   // PIECE 2: the bride's mirrors (docs/v2/PIECE2.md ids.lightables)
+const WAKE_T = 0.7;            // PIECE 2: so long after the hero stands free in the room of a boss the fight begins, story or not
 const AWAY = '(away)';       // the group name of a boss that is not in this night
 const END_CARD = 1.6, END_LEAVE = 7;   // seconds after the story's end step: the card comes up (the closing banner had its time) · without a card the scene is left
 
@@ -33,6 +38,7 @@ export class Chapter {
     this.rest = null;              // { area, x, z, y } the rest spot the hero last used
     this.bell = null;              // { area, x, z, y } where he last arrived by a crossing
     this.q = { hp: 0, cur: 0 };    // the queen's health at the start of the stretch that is on · as it is now in that stretch (0 = not known: the stretch's own start)
+    this.boss = { id: null, of: 0, hp: 0, cur: 0, lit: [] }; this.bossT = 0;   // PIECE 2: the boss of the room (not the queen) · seconds the hero has stood free in it while the boss sleeps
     this.tear = null;              // the flight under way (this.T) or null
     this.T = { e: null, t: 0, back: false, x0: 0, z0: 0, x1: 0, z1: 0, rang: false };
     this.grp = null;               // her spawn group while she is away (she is taken out of it so that no wake trigger finds her)
@@ -43,9 +49,10 @@ export class Chapter {
   }
   /** BALANCE: the holy water the difficulty gives - at least that many bottles at the start of a new game and at every candle */
   _water() { const m = this.sc.host?.model, n = difficulty().draughts; if (m && m.dr < n) { m.dr = n; m.rev++; } }
-  reset() { this.given = false; this.rest = null; this.bell = null; this.q.hp = 0; this.q.cur = 0; this.tear = null; this.endT = -1; this.endId = null; this.card = false; this.seen = false; this.cards = {}; this.pend = null; }
+  reset() { this.given = false; this.rest = null; this.bell = null; this.q.hp = 0; this.q.cur = 0; this._newBoss(null); this.tear = null; this.endT = -1; this.endId = null; this.card = false; this.seen = false; this.cards = {}; this.pend = null; }
+  _newBoss(id) { const B = this.boss; B.id = id; B.of = 0; B.hp = 0; B.cur = 0; B.lit.length = 0; this.bossT = 0; }
   // ───────── the save ─────────
-  out() { return { rest: this.rest, bell: this.bell, queen: { hp: this.q.hp, cur: this.q.cur, of: QHP }, card: this.seen, diff: difficulty().id, ...(this.sc.host?.piece >= 2 ? { cards: { ...this.cards } } : null) }; }
+  out() { return { rest: this.rest, bell: this.bell, queen: { hp: this.q.hp, cur: this.q.cur, of: QHP }, card: this.seen, diff: difficulty().id, ...(this.sc.host?.piece >= 2 ? { cards: { ...this.cards } } : null), ...(this.boss.id ? { boss: { ...this.boss, lit: [...this.boss.lit] } } : null) }; }
   /** o = save.ch (an old save has none); o.end = the story's end id when the loaded story has ended and its card was never dismissed (storyhost.js restore) */
   load(o) {
     this.reset(); this.given = true; setDifficulty(o && typeof o === 'object' ? o.diff : null); if (!o || typeof o !== 'object') return;   // BALANCE: the choice of difficulty is kept here (an old save: normal)
@@ -53,6 +60,8 @@ export class Chapter {
     this.pend = typeof o.end === 'string' && !this.cards[o.end] ? o.end : null; if (this.pend) this.sc.host?.hold?.();   // (PIECE 2: the card comes up first, then the story goes on)
     this.rest = spotIn(o.rest); this.bell = spotIn(o.bell);
     const q = o.queen; if (q && typeof q === 'object') { this.q.hp = q.hp > 0 && Number.isFinite(q.hp) ? q.hp : 0; this.q.cur = q.cur > 0 && Number.isFinite(q.cur) ? q.cur : 0; const k = QHP / (q.of > 0 ? q.of : 900); if (k !== 1) { this.q.hp = Math.round(this.q.hp * k); this.q.cur = Math.round(this.q.cur * k); } }   // BALANCE: `of` = her full health when it was written (a save without it: 900) - the same share of her health
+    const b = o.boss, K = b && typeof b === 'object' && typeof b.id === 'string' ? KINDS[b.id] : null;   // PIECE 2
+    if (K && K.boss) { const B = this.boss, n = (v) => (v > 0 && Number.isFinite(v) ? Math.min(K.hp, Math.round(v * K.hp / (b.of > 0 ? b.of : K.hp))) : 0); this._newBoss(b.id); B.of = K.hp; B.hp = n(b.hp); B.cur = n(b.cur); if (Array.isArray(b.lit)) for (const id of b.lit) if (typeof id === 'string' && !B.lit.includes(id)) B.lit.push(id); }
   }
   // ───────── where the hero stands up ─────────
   /** the hero rested at a rest spot of this area (the story's rest sequence): he stands up here after a fall, in this night and in its twin */
@@ -78,7 +87,8 @@ export class Chapter {
     else if (!sim.rest && sim.hero) { sim.respawnAt(sim.hero.x, sim.hero.z, sim.hero.y); if (sim.rest) sim.rest.auto = true; }   // BALANCE (PLAY_API 15): no candle and no crossing yet - he stands up where he came in (later: where his last fight ended, sim._checkpoint), what is dead stays dead
   }
   // ───────── the queen ─────────
-  _queen() { const E = this.sc.sim?.enemies; if (E) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def.boss && !e.dead && e.state !== 'dead') return e; } return null; }
+  _queen() { const E = this.sc.sim?.enemies; if (E) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.kid === 'banshee_queen' && !e.dead && e.state !== 'dead') return e; } return null; }   // the queen by her kind ...
+  _boss() { const E = this.sc.sim?.enemies; if (E) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def.boss && e.kid !== 'banshee_queen' && !e.dead && e.state !== 'dead') return e; } return null; }   // ... whoever else is the boss of the room by def.boss (PIECE 2)
   /** 0 first act (tonight) · 1 she fled, the chase is on (she is in 1697) · 2 driven back (tonight, second act) · 3 sent */
   _stage() { const f = this.sc._flagFn; return f('queen_sent') ? 3 : f('queen_driven') ? 2 : f('queen_fled') ? 1 : 0; }
   /** STORY (11-19): tonight, in her first act, the queen holds the bell of her hall - a long ring there carries nobody away while she is awake and the hero stands in the
@@ -92,10 +102,29 @@ export class Chapter {
   enter() {
     const sc = this.sc; this.tear = null;
     if (!sc.sim || !sc.area || sc.area.test || !sc.host) return;
-    this._rest(); this._place(true); if (!this.given) { this.given = true; this._water(); }
+    this._rest(); this._place(true); this._stand(true); if (!this.given) { this.given = true; this._water(); }
   }
   /** the hero stood up after a fall (the rules put a boss back to full health and her first act): the stretch that is on starts again */
-  revived() { const sc = this.sc; this.tear = null; if (!sc.sim || !sc.area || sc.area.test || !sc.host) return; this.q.cur = 0; this._place(false); }
+  revived() { const sc = this.sc; this.tear = null; if (!sc.sim || !sc.area || sc.area.test || !sc.host) return; this.q.cur = 0; this._place(false); this.boss.cur = 0; this._stand(false); }
+  // ───────── PIECE 2: the boss of the room ─────────
+  /** the ids of the bride's mirrors that burn, as the chapter remembers them (lights.js seed: before the next Sim is made) | null = nothing to say */
+  bossLit() { const f = this.sc._flagFn; if (f && (f('mirrors_lit') || f('elsebeth_sent'))) return GLASS4; const L = this.boss.lit; return L.length ? L : null; }
+  /** one of them has caught the light (from outside the rules: a tool, a scene). In the fight tick() reads it from the rules */
+  bossLight(id) { const L = this.boss.lit; if (typeof id === 'string' && !L.includes(id)) L.push(id); }
+  /** the boss of a new Sim (fresh) or after a fall: the rules made it for the act its mirrors say, at the top of it; a loaded, crossed or rebuilt fight goes on where it was */
+  _stand(fresh) {
+    const e = this.sc.host.piece >= 2 ? this._boss() : null; this.bossT = 0; if (!e) return; const D = e.def, B = this.boss, f = this.sc._flagFn;
+    if (f(e.kid + '_sent')) { this._gone(e); return; }
+    if (B.id !== e.kid) { const L = [...B.lit]; this._newBoss(e.kid); if (L.length) B.lit.push(...L); } B.of = D.hp; B.hp = Math.round(e.hp);
+    if (fresh && B.cur > 0) { const lo = e.bphase === 1 && D.youngAt ? Math.ceil(D.hp * D.youngAt) : Math.ceil(D.hp * (D.kneelAt ?? 0)) + 1; e.hp = Math.max(lo, Math.min(e.hp, B.cur)); }
+  }
+  /** every tick: what is remembered of it - and it wakes when the hero stands in its room with his hands free (the first time after the story's film, after a fall at once) */
+  _watch(dt) {
+    const sc = this.sc, sim = sc.sim, e = this._boss(); if (!e || e.fleeHold) return; const B = this.boss, D = e.def;
+    if (e.active) { B.cur = Math.round(e.hp); if (D.mirrors !== undefined) { const L = sim.lits; for (let i = 0; i < L.length; i++) if (L[i].lit && L[i].group === D.mirrors && !B.lit.includes(L[i].id)) { B.lit.push(L[i].id); if (e.bphase === 2) B.hp = Math.round(D.hp * D.youngAt); } } this.bossT = 0; return; }
+    if (sim.hero.dead || sc._go || sc.xing || sc.host.st.busy || sc.hud?.modal || !this._near(e)) { this.bossT = 0; return; }
+    this.bossT += dt; if (this.bossT >= WAKE_T) { if (e.group != null) sc.wakeGroup(e.group); else sim.wake(e); }
+  }
   /** put the queen of this Sim into the stretch the story is in */
   _place(fresh) {
     const sc = this.sc, sim = sc.sim, e = this._queen(); if (!e) return;
@@ -177,6 +206,7 @@ export class Chapter {
       }
       return;
     }
+    if (sc.host.piece >= 2) this._watch(dt);
     const e = this._queen(); if (!e) return;
     if (e.fleeHold) { if (e.active && e.alpha <= 0) { e.active = false; e.state = 'idle'; } return; }   // gone: a trigger or a struck neighbour does not bring her back
     const st = this._stage(), now = sc.area.era === 'now';
