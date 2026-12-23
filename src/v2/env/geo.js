@@ -56,11 +56,12 @@ export class Geo {
   /** 꼭짓점 하나의 색 */
   _col(M, p, n, o) {
     if (o.emis) { if (typeof o.emis === 'function') return o.emis(p); const e = o.emis === true ? 1 : o.emis, t = o.tint ?? M.tint; return [t[0] * e, t[1] * e, t[2] * e]; }   // emis 가 함수면 꼭짓점마다 색을 준다 (불꽃의 구운 색 흐름)
-    const c = o.L ? [o.L[0], o.L[1], o.L[2]] : lightAt(this.W, p[0] + n[0] * 2, p[1] + n[1] * 2, p[2] + n[2] * 2, n[0], n[1], n[2]);   // o.L (GROUND): the light of a small thing, looked up once (litAt)
+    let mm; if (o.memo) { const key = Math.round(p[0] * 8) * 1048576 + Math.round(p[2] * 8); mm = o.memo.get(key); if (!mm) { mm = lightAt(this.W, p[0], p[1] + 2, p[2], 0, 1, 0); if (o.shade) { const s = o.shade(p[0], p[1], p[2], n); mm[0] *= s; mm[1] *= s; mm[2] *= s; } o.memo.set(key, mm); } }   // o.memo (GROUND): a level floor's corners are shared by up to eight pieces
+    const L = mm ?? o.L, c = L ? [L[0], L[1], L[2]] : lightAt(this.W, p[0] + n[0] * 2, p[1] + n[1] * 2, p[2] + n[2] * 2, n[0], n[1], n[2]);   // o.L (GROUND): the light of a small thing, looked up once (litAt)
     if (this.lift) { c[0] = Math.min(1.6, 0.42 + 0.72 * c[0]); c[1] = Math.min(1.6, 0.42 + 0.72 * c[1]); c[2] = Math.min(1.6, 0.42 + 0.72 * c[2]); }   // 소품은 캐릭터와 같은 식으로 밝힌다 (B 의 그림판 색조와 같은 생각 — 어두운 길에서도 장애물이 읽히게)
     let k = o.k ?? 1;
     if (this.shade) k *= this.shade(p[0], p[1], p[2], n);
-    if (o.shade) k *= o.shade(p[0], p[1], p[2], n);
+    if (o.shade && !mm) k *= o.shade(p[0], p[1], p[2], n);
     if (p[1] < -1) k *= Math.max(0.1, 1 + p[1] / 170);                                   // 구덩이 속은 아래로 갈수록 어둡게 (B 와 같다)
     if (o.vary !== 0) { const a = o.vary ?? 0.16; k *= 1 - a * 0.5 + a * vnoise((p[0] + p[2] * 0.7) / 150 + 3.1, (p[1] + p[2] * 0.3) / 110 + 7.7); }
     const t = o.tint ?? M.tint, tm = this.tintMul, mu = M.mul;

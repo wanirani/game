@@ -31,6 +31,9 @@ const NO_HUD = { modal: null, hidePad: true, update: no, draw: no, resize: no, r
 const SOUNDS = { 'bell.toll': 0.34, 'cross.arrive.past': 0.26, 'cross.arrive.now': 0.26 };   // the only sounds of the title, and how loud: the bell, from far away
 
 export default class TitleLive extends V2Game {
+  /** The shell puts its canvas at an absolute place inside the safe area; the game's own _attach turns that into 'relative', and the cutout's
+   *  offset would count twice (measured: 47 -> 94 px, the right edge under the cutout). Here the canvas keeps its place. */
+  _attach() { super._attach(); const cv = this.game.canvas; if (this._cvStyle && this._cvStyle[0]) cv.style.position = this._cvStyle[0]; }
   constructor(game, owner) { super(game); this.owner = owner; this.want = false; this.clock = 0; this.nextBell = FIRST; this.view = 'tall'; this.still = false; this._gl0 = null; }
   enter() {
     this._begun = false; this.clock = 0; this.nextBell = FIRST; this._look = { x: 0, z: 0 };

@@ -129,7 +129,7 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
     const f = fieldOf({ ...q, rag: thin ? 0 : edge === 'kerb' ? 0 : now ? Math.max(q.rag, 14) : Math.min(q.rag, 22) }, R, thin || edge === 'kerb' ? 0 : 46), inset = edge === 'broken' ? (big ? 20 : 5) * (out ? 1 : -1) : 0;
     return { q, f, fill: (x, z) => f(x, z) - inset, hard, soft, out, big, edge, inset: Math.abs(inset) };
   });
-  const O = { shade: ao, vary: 0.22 };
+  const O = { shade: ao, vary: 0.22, memo: new Map() };
   const put = (m, P) => { if (Math.abs(area2(P)) < 0.4) return; const A = P[0], o = { ...O, ua: [1, 0, 0], va: [0, 0, 1] }; if (P.length === 4) G.quad4(m, [A[0], y, A[1]], [P[1][0], y, P[1][1]], [P[2][0], y, P[2][1]], [P[3][0], y, P[3][1]], UP, o); else for (let i = 1; i + 1 < P.length; i++) G.tri(m, [A[0], y, A[1]], [P[i][0], y, P[i][1]], [P[i + 1][0], y, P[i + 1][1]], UP, o); };
   const cut = (P, k) => {   // P convex; strips from k on
     if (k === D.length) { put(mat, P); return; }
@@ -141,8 +141,12 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
     put(D[k].q.mat, A); cut(B, k + 1);
   };
   const nx = Math.max(1, Math.round((R.x1 - R.x0) / C)), nz = Math.max(1, Math.round((R.z1 - R.z0) / C)), sx = (R.x1 - R.x0) / nx, sz = (R.z1 - R.z0) / nz;
+  const N1 = nz + 1, V = D.map((d) => { const v = new Float32Array((nx + 1) * N1); for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) v[i * N1 + j] = d.fill(R.x0 + i * sx, R.z0 + j * sz); return v; });
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
-    const x = R.x0 + i * sx, z = R.z0 + j * sz, near = D.some((d) => { const v = Math.min(Math.abs(d.fill(x, z)), Math.abs(d.fill(x + sx, z)), Math.abs(d.fill(x, z + sz)), Math.abs(d.fill(x + sx, z + sz))), s = d.fill(x, z) > 0; return v < C * 0.8 || (d.fill(x + sx, z) > 0) !== s || (d.fill(x, z + sz) > 0) !== s || (d.fill(x + sx, z + sz) > 0) !== s; }), m = near && C > 34 ? 2 : 1;
+    const x = R.x0 + i * sx, z = R.z0 + j * sz, q = i * N1 + j; let near = false, whole = -1;   // whole = the first strip that holds all of the cell when nothing before it touches the cell
+    for (let k = 0; k < D.length && !near && whole < 0; k++) { const v = V[k], a = v[q], b = v[q + N1], c = v[q + 1], e = v[q + N1 + 1], s = a > 0; near = Math.min(Math.abs(a), Math.abs(b), Math.abs(c), Math.abs(e)) < C * 0.8 || b > 0 !== s || c > 0 !== s || e > 0 !== s; if (!near && s) whole = k; }
+    if (!near) { put(whole < 0 ? mat : D[whole].q.mat, [[x, z], [x + sx, z], [x + sx, z + sz], [x, z + sz]]); continue; }
+    const m = C > 34 ? 2 : 1;
     for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) { const u = x + sx * a / m, v = z + sz * b / m, u1 = x + sx * (a + 1) / m, v1 = z + sz * (b + 1) / m; cut([[u, v], [u1, v], [u1, v1], [u, v1]], 0); }
   }
   D.forEach((d, k) => {
