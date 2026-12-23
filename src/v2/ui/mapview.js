@@ -196,7 +196,7 @@ function paintSheet(c, w, h, era, m, o) {
     if (st) label(st, x, ly, o.tS, p.id === here ? K.here : p.id === goal ? K.goal : K.soft, 700, FONTS.body);
   }
   if (T.reach) {   // the words run along the ring, letter by letter
-    const str = T.reach, r = m.rings[0], off = o.tS * (h < w ? -0.95 : 0.95), X = r * sx + off, Y = r * sy + off; let a = Math.max(h < w ? -1.35 : -1.12, -Math.asin(Math.min(1, (E[1] - o.m * 0.9 - o.tS * 0.75) / Y))); if (m.wide) a = h < w * 0.7 ? -1.62 : -1.86; c.font = `700 ${o.tS}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    const str = T.reach, r = m.rings[0], off = o.tS * (h < w ? -0.95 : 0.95), X = r * sx + off, Y = r * sy + off; let a = Math.max(h < w ? -1.35 : -1.12, -Math.asin(Math.min(1, (E[1] - o.m * 0.9 - o.tS * 0.75) / Y))); if (m.wide) a = h < w * 0.7 ? -1.62 : -1.76; c.font = `700 ${o.tS}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     for (const ch of str) { const cw = c.measureText(ch).width * 1.12, ds = Math.hypot(X * Math.sin(a), Y * Math.cos(a)); a += cw * 0.5 / ds; c.save(); if (m.wide) { const u = P((r + off / sx) * Math.cos(a), (r + off / sy) * Math.sin(a)), v = P((r + off / sx) * Math.cos(a + 0.02), (r + off / sy) * Math.sin(a + 0.02)); c.translate(u[0], u[1]); c.rotate(Math.atan2(v[1] - u[1], v[0] - u[0])); } else { c.translate(E[0] + X * Math.cos(a), E[1] + Y * Math.sin(a)); c.rotate(Math.atan2(Y * Math.cos(a), -X * Math.sin(a))); } c.lineWidth = o.tS * 0.34; c.strokeStyle = K.halo; c.strokeText(ch, 0, 0); c.fillStyle = K.goal; c.fillText(ch, 0, 0); c.restore(); a += cw * 0.5 / ds; }
   }
   // what flies over the valley: bats tonight, birds in 1697

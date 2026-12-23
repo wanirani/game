@@ -237,6 +237,8 @@ export class StoryHost {
   // ───────── per tick ─────────
   /** PIECE 2: while a sequence runs: where he stands, for a save that is written after its last step has already left the area */
   _where() { const sc = this.sc, h = sc.sim?.hero, id = this.st.state.area; if (!h || !sc.ready || sc.area?.id !== id || h.dead || !h.onGround) return; const w = this.was ?? (this.was = { id: null, x: 0.5, z: 0.5, y: 0.5, fx: 0.5, fz: 0.5 }); w.id = id; w.x = h.x; w.z = h.z; w.y = h.y; w.fx = h.dirX ?? 1; w.fz = h.dirZ ?? 0; }
+  /** who knelt at her own place and is sent elsewhere stands there (Sera came from the wounded man in the square and spoke at the bell on her knees). -> true = she got up */
+  _rise(p, x, z) { if (p.pose !== 'kneel' || Math.abs(x - p.def.x) + Math.abs(z - p.def.z) < 40 || !p.a3.asset.clips.idle) return false; p.pose = 'idle'; p.turns = true; if (!p.vis) { p.a3.anim.play('idle', { fade: 0, restart: true }); p.a3.anim.update(0.001); } return true; }
   /** the lesson of a control (12-23): what a button does stays on the screen until it could be read and was done once; a display without lessons shows the old short notice */
   teach(text, o) {
     const sc = this.sc, h = sc.sim?.hero, L = this.les; if (!sc.hud.lesson) { sc._toast(text, 'info'); return; }
@@ -422,6 +424,7 @@ export class StoryHost {
         // opts.speed = px a second (130). A new walk of the same person takes over from the one under way (from where she is; the clip she had before the first walk comes back at the end).
         let clip0 = p.clip;
         for (let i = H.moves.length - 1; i >= 0; i--) if (H.moves[i].p === p) { clip0 = H.moves[i].clip0; H.moves.splice(i, 1); }
+        if (H._rise(p, q.x, q.z)) clip0 = 'idle';
         const free = !!o && o.wait === false, done2 = () => { look?.(); if (!free) done?.(); };
         H.moves.push({ p, x: q.x, z: q.z, t: 0, done: done2, clip0, v: o && o.speed > 0 ? o.speed : undefined }); if (p.a3.asset.clips.walk && (Math.abs(q.x - p.x) > 2 || Math.abs(q.z - p.z) > 2)) p.clip = 'walk';
         if (free) done?.();
@@ -431,6 +434,7 @@ export class StoryHost {
       putActor(id, to, o) {
         const p = sc.people.byId(id), q = H._spot(to); if (!p || !q) return;
         for (let i = H.moves.length - 1; i >= 0; i--) if (H.moves[i].p === p) { p.clip = H.moves[i].clip0; H.moves.splice(i, 1); }
+        if (H._rise(p, q.x, q.z)) p.clip = 'idle';
         p.y = Number.isFinite(q.y) ? q.y : 1e5; H._place(p, q.x, q.z); if (p.y > 9e4) p.y = 0;   // (her feet: the highest floor at that place when the place names no height)
         p.put = true;   // (people.js: when she is shown after this she stays where she was put)
         if (o && o.face !== undefined) { const f = o.face === 'hero' ? { hero: true } : H._spot(o.face); p.look = f ? (f.hero ? f : { x: f.x, z: f.z }) : null; if (f && !f.hero) { const lx = f.x - p.x, lz = f.z - p.z, l = Math.sqrt(lx * lx + lz * lz); if (l > 4) { p.a3.dx = lx / l; p.a3.dz = lz / l; p.hx = p.a3.dx; p.hz = p.a3.dz; } } }
