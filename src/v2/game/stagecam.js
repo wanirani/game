@@ -427,7 +427,7 @@ export class StageCam {
     if (this.nodT > -9) this.nodT -= dt;
     const by = S && S.k !== 'hero' && (this.kind === 'near' || this.kind === 'close' || this.kind === 'over'), nods = L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6, was = this.heroClips?.idle ?? null;
     const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : by ? (nods ? 'quietnod' : 'quiet') : nods && C.nod ? 'nod' : '';
-    this._heroClip(hs); const o = this.sh !== null ? this.sh[4] : undefined; if (o !== undefined) this._acts(o);
+    this._heroClip(this.sc.people?.hand?.hero ?? hs); const o = this.sh !== null ? this.sh[4] : undefined; if (o !== undefined) this._acts(o);
     if (this.cut && was !== null && ha.anim.cur === was && this.heroClips.idle !== was) ha.anim.play('idle', { fade: 0 });   // the new picture opens with him already standing as he will stand in it
   }
   /** what a picture asks of the bodies in it: { hero: clip, act: { id: clip } } */

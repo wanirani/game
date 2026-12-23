@@ -12,6 +12,7 @@ import { contextOptions } from '../qa/lib/viewports.mjs';
 import { ground, hangs } from './lib_ground.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
+if (args.help || typeof args.out !== 'string') { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter((l, i, L) => l.startsWith('//') && i < L.findIndex((q) => q.startsWith('import'))).map((l) => l.slice(3)).join('\n')); process.exit(args.help ? 0 : 2); }
 const PIECE2 = String(args.piece ?? '1') === '2';
 const DIR = String(args.saves ?? '/tmp/claude-0/v3d/verify1/chapter/saves'), OUT = String(args.out), DEVS = String(args.devices || 'fold_open').split(','), ONLY = args.only ? String(args.only).split(',') : null, RES = Number(args.res ?? 0.5), STRIP = Number(args.strip ?? 0), FAST = Number(args.fast ?? 0), SKIP = Number(args.skip ?? 0), PACE = Number(args.pace ?? 1);
 fs.mkdirSync(OUT, { recursive: true });

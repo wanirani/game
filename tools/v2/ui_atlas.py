@@ -83,12 +83,17 @@ def material(name, rgb):
     mx, mn = rgb.max(axis=2), rgb.min(axis=2); sat = (mx - mn) / np.maximum(mx, 1.0)
     red = np.clip((rgb[..., 0] - rgb[..., 2] * 1.15) / 30.0, 0, 1)[..., None]                    # rubies and sealing wax keep their own colour
     blue = ndi.gaussian_filter(np.clip((sat - (0.36 if name == 'i_book' else 0.24)) / 0.12, 0, 1).astype(np.float32), 1.6)[..., None]   # crystal: what was cut from blue glass
+    if name in ('i_bag', 'i_pack', 'i_letter'):   # the white glints on the cut faces belong to the crystal too: bright and close to blue
+        near = ndi.gaussian_filter(blue[..., 0], 13.0 * max(rgb.shape[:2]) / 1024.0); blue = np.maximum(blue[..., 0], np.clip((mx - 178.0) / 30.0, 0, 1) * np.clip((near - 0.34) / 0.16, 0, 1))
+        blue = ndi.gaussian_filter(blue.astype(np.float32), 1.4)[..., None]
+        rgb = rgb * np.clip((ndi.gaussian_filter(mx, 1.0) - 34.0) / 40.0, 0.0, 1)[..., None]   # leather and paper do not glow: the blue haze round the glass goes
+        mx = rgb.max(axis=2)
     lit = np.clip(mx / 26.0, 0, 1)[..., None]
     if name == 'i_map': out = tone(rgb, PAPER, 1.12)
     elif name == 'i_book': out = tone(rgb, IVORY, 1.22) * (1 - blue) + tone(rgb, CRIMSON, 1.15) * blue
     elif name == 'i_letter': out = rgb * 1.08 * (1 - blue) + tone(rgb, IVORY, 1.1, 0.72) * blue
-    elif name == 'i_bag': out = rgb * 1.12 * (1 - blue) + tone(rgb, LEATHER, 1.0, 0.74) * blue
-    elif name == 'i_pack': out = rgb * 1.12 * (1 - blue) + tone(rgb, CANVAS, 1.05, 0.7) * blue
+    elif name == 'i_bag': out = rgb * 1.12 * (1 - blue) + tone(rgb, LEATHER, 0.94, 0.8) * blue
+    elif name == 'i_pack': out = rgb * 1.12 * (1 - blue) + tone(rgb, CANVAS, 0.95, 0.78) * blue
     elif name == 'interact':   # the hand of the prompts: brighter, under a golden star
         star = np.zeros_like(lit); h = rgb.shape[0]; star[:int(h * 0.385)] = 1.0; x = np.arange(rgb.shape[1])[None, :, None] / rgb.shape[1]; star = star * (x > 0.375) * (x < 0.645)
         k = np.clip(rgb * 1.24 + 5.0, 0, 255); out = k * (1 - star) + tone(rgb, GOLD, 1.3) * star; return out * lit + rgb * (1 - lit)

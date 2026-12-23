@@ -10,7 +10,7 @@ import { SPR } from '../fx/sprites.js';
 import { feel } from '../feel/index.js';
 
 export const NIGHT = {
-  whip: [0.2, 0.02, 0.04, 1], whipEdge: [1.5, 0.18, 0.24, 0.72], thorn: [0.34, 0.05, 0.07, 0.95], whipW: 7, reach: 320, n: 18,
+  whip: [0.12, 0.022, 0.032, 1], whipEdge: [0.8, 0.06, 0.09, 0.9], whipGlow: [0.5, 0.02, 0.045, 0.55], thorn: [0.2, 0.05, 0.05, 1], whipW: 7.5, reach: 320, n: 30,
   crack: [2.2, 0.3, 0.4, 0.85], his: [1.5, 1.15, 0.62, 0.8],
   beam: [1.25, 0.68, 0.2, 0.2], beamAir: [1.2, 0.7, 0.26, 0.36], body: [1, 0.62, 0.26],
   shade: [0.01, 0.004, 0.012, 0.9], stand: [1.3, 0.76, 0.3, 0.6],
@@ -163,7 +163,7 @@ export class NightFx {
   }
   /** the rope: where it wants to be in this phase, and it follows (fast when it cracks). VERIFY5: at rest, while the hand with the whip is at her cheek (her own gesture), the thorns fade: they hung straight across her face on the page "I am still twenty" */
   _whip(e, dt, a, ph, gy) {
-    const T = this.T, A3 = e._a3, p = this.p, n = NIGHT.n; const show = !e.dead && !e.hid && (e.alpha ?? 1) > 0.5 && !(e.kneel > 0) && !(!a && e.state !== 'tied' && this.fresh && this.p[1] - e.y > 64); T[0] += ((show ? 1 : 0) - T[0]) * Math.min(1, dt * 9);
+    const T = this.T, A3 = e._a3, p = this.p, n = NIGHT.n; const show = !e.dead && !e.hid && (e.alpha ?? 1) > 0.5 && !(e.kneel > 0); T[0] += ((show ? 1 : 0) - T[0]) * Math.min(1, dt * 9);
     if (A3 && A3.weapon && A3.weaponMatrix(A3.place(e.x, e.y, e.z))) A3.weaponPoint(21, H3); else { H3[0] = e.x + e.dirX * 24; H3[1] = e.y + 84; H3[2] = e.z + e.dirZ * 24; }
     const ux = e.dirX, uz = e.dirZ, sx = -uz, sz = ux, long = a && (a.id === 'lash' || a.id === 'step'), t = this.sc.sim.time, tied = e.state === 'tied'; let k = Math.min(1, dt * 14), w = 0, s = 0, r = 0;
     let out = false;
@@ -176,7 +176,7 @@ export class NightFx {
       else if (long && !out && ph === 'windup') { const l = 40 + 130 * w, up = Math.sin(u * 2.6) * 70 * w, c = Math.sin(u * 5 + t * 6) * 12 * u; x = H3[0] - ux * l * u + sx * c; z = H3[2] - uz * l * u + sz * c; y = Math.max(gy + 3, H3[1] + up - (1 - w) * 90 * u - 26 * u * u); }
       else if (out) { const l = R * ease(Math.min(1, s * 2.5)), c = 24 * Math.sin(u * 7 - s * 13) * (1 - s) * u; x = H3[0] + (e.x + ux * l - H3[0]) * u + sx * c; z = H3[2] + (e.z + uz * l - H3[2]) * u + sz * c; y = H3[1] + (gy + 26 - H3[1]) * u + 74 * Math.sin(u * 3.14159) * (1 - s); }
       else if (long && ph) { const l = R * (1 - 0.75 * r * r), c = 15 * Math.sin(u * 6 + 1) * u * (0.4 + r); x = H3[0] + (e.x + ux * l - H3[0]) * u + sx * c; z = H3[2] + (e.z + uz * l - H3[2]) * u + sz * c; const f = Math.max(0, 1 - u * 5); y = gy + 3 + (H3[1] - gy - 3) * f * f; }
-      else { const d = Math.max(0, u - 0.52) * 2, l = 84 * u; x = H3[0] - ux * 26 * d + sx * 20 * d * Math.sin(d * 5 + t * 0.8); z = H3[2] - uz * 26 * d + sz * 20 * d; y = Math.max(gy + 3, H3[1] - 1.9 * l + 2 * Math.sin(t * 2 + u * 4)); }
+      else { const v = Math.min(1, u / 0.42), d = Math.max(0, u - 0.42) / 0.58, f = 1 - v, a1 = 40 * v * v + 74 * d, c = 5 * Math.sin(v * 5.2 + t * 0.9) * v * f * 3 + 21 * Math.sin(d * 6.6) * (0.5 + 0.5 * d) + 2 * Math.sin(t * 0.8 + d * 4) * d; x = H3[0] - sx * a1 - ux * (c + 40 * d * d); z = H3[2] - sz * a1 - uz * (c + 40 * d * d); y = gy + 4 + (H3[1] - gy - 4) * f * f * (1 + 0.55 * v); }   // MEND 2: a heavy vine: it falls from her hand in one bow, meets the floor lying and trails there in two bends (it fell plumb and broke at a right angle)
       if (!this.fresh || i === 0) { p[o] = x; p[o + 1] = y; p[o + 2] = z; } else { const q = i === 0 ? 1 : k * (1 - 0.35 * u) + (k >= 1 ? 0.35 * u : 0); p[o] += (x - p[o]) * q; p[o + 1] += (y - p[o + 1]) * q; p[o + 2] += (z - p[o + 2]) * q; }
     }
     this.fresh = true;
@@ -222,12 +222,16 @@ export class NightFx {
       const n = 12, k = T[3], y = h.y + 26 + c * 24, r = (26 - c * 3) * (1 + 0.5 * (1 - k)); let px = 0, py = 0, pz = 0; for (let i = 0; i <= n; i++) { const an = i / n * 6.2832 + c * 1.1, x = h.x + Math.cos(an) * r, z = h.z + Math.sin(an) * r * 0.8 - 2, yy = y + 6 * Math.sin(an * 2 + c); if (i > 0) { this._strip(b, g, px, py, pz, 5, x, yy, z, 5, N.whip, k, 1, 9); this._strip(b, g, px, py, pz, 2, x, yy, z, 2, N.whipEdge, k * 0.45, 0, 10); this._strip(b, g, x, yy, z, 2.2, x + Math.cos(an + 0.5) * 9, yy + 5, z + Math.sin(an + 0.5) * 9, 0.3, N.thorn, k, 1, 10); } px = x; py = yy; pz = z; }
     }
     const e = this.b; if (e === null || T[0] < 0.03 || !this.fresh || this._far(e.x, e.z, tx, tz)) return;
+    const gi = this.gi ??= { u0: g.u0 + (g.u1 - g.u0) * 0.4, u1: g.u0 + (g.u1 - g.u0) * 0.6, v0: g.v0, v1: g.v1 };   // the middle of the soft light only: a band with an edge
     const p = this.p, n = N.n, al = T[0] * (e.alpha ?? 1), tied = e.state === 'tied', lit = tied || (e.atk && (e.atk.id === 'lash' || e.atk.id === 'step')) ? 1 : 0.34;
     for (let i = 0; i < n; i++) {
-      const o = i * 3, q = o + 3, w0 = N.whipW * (1 - 0.62 * i / n), w1 = N.whipW * (1 - 0.62 * (i + 1) / n);
+      const o = i * 3, q = o + 3, w0 = N.whipW * (1 - 0.62 * i / n) * Math.min(1, 0.42 + i * 0.11), w1 = N.whipW * (1 - 0.62 * (i + 1) / n) * Math.min(1, 0.53 + i * 0.11);
       if (T[1] > 0.01) this._strip(b, g, p[o], p[o + 1], p[o + 2], 16 * (1 - (i / n) ** 4), p[q], p[q + 1], p[q + 2], 16 * (1 - ((i + 1) / n) ** 4), N.crack, T[1] * T[1] * al * (0.3 + 0.7 * i / n), 0, 8);
-      this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 1.5, p[q], p[q + 1], p[q + 2], w1 * 1.5, tied && i >= n / 2 ? N.his : N.whip, al, tied && i >= n / 2 ? 0 : 1, 9); this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 0.55, p[q], p[q + 1], p[q + 2], w1 * 0.55, N.whipEdge, al * lit, 0, 10);
-      if (i > 0) { const s = i & 1 ? 1 : -1; this._strip(b, g, p[o], p[o + 1], p[o + 2], 1.9, p[o] + R[0] * 4 * s + (p[q] - p[o]) * 0.3, p[o + 1] + 7 * s, p[o + 2] + (p[q + 2] - p[o + 2]) * 0.3, 0.3, N.thorn, al, 1, 10); }
+      const H = tied && i >= n / 2, m = (i + 1) * 3, up = 0.16 * w0, u2 = 0.16 * w1;   // MEND 2: a dark vine in a deep red glow, lit along its upper side only; thorns to both sides, long and short
+      if (!H) this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 1.9, p[m], p[m + 1], p[m + 2], w1 * 1.9, N.whipGlow, al * (0.35 + 0.65 * lit), 0, 8);
+      for (let j = H ? 1 : 0; j < 2; j++) this._strip(b, H ? g : gi, p[o], p[o + 1], p[o + 2], w0 * (H ? 1.5 : 0.39), p[m], p[m + 1], p[m + 2], w1 * (H ? 1.5 : 0.39), H ? N.his : N.whip, al, H ? 0 : 1, 9);
+      this._strip(b, g, p[o] + U[0] * up, p[o + 1] + U[1] * up, p[o + 2] + U[2] * up, w0 * 0.3, p[m] + U[0] * u2, p[m + 1] + U[1] * u2, p[m + 2] + U[2] * u2, w1 * 0.3, N.whipEdge, al * lit, 0, 10);
+      if (i > 0) { const dx = p[m] - p[o], dy = p[m + 1] - p[o + 1], dz = p[m + 2] - p[o + 2], a = dx * R[0] + dy * R[1] + dz * R[2], c = dx * U[0] + dy * U[1] + dz * U[2], l = Math.sqrt(a * a + c * c) || 1, s = (i & 1 ? 1 : -1) * (i % 3 ? 6 : 9) * (1 - 0.4 * i / n), na = -c / l * s + a / l * 3, nc = a / l * s + c / l * 3; this._strip(b, gi, p[o], p[o + 1], p[o + 2], 1.7, p[o] + R[0] * na + U[0] * nc, p[o + 1] + R[1] * na + U[1] * nc, p[o + 2] + R[2] * na + U[2] * nc, 0.3, N.thorn, al, 1, 10); }
     }
   }
 }
