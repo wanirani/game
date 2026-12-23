@@ -18,3 +18,4 @@
 16:51 memory of tonight's convent: textures 98.3 MB cut version, 99.7 with her (staff), 98.3 in the mirror room; garbage of a fight of four in the chapel, her 22 KB a frame (him: see mem0)
 16:57 S6: Edmund and the trapped woman are in the picture from their first word (stagecam.js _late, a 'far' picture when no near place is free): stage_check of chapter 1's four talks 7 of 7 pages in, before 2 outside and 2 under the box
 17:00 S4 (sleeping dead behind a close picture are away too, index.js), S5 (quarter turn to the picture), S6 door (he keeps his head): looked at, good. Every talk of both chapters runs as a regression
+17:07 S6 fires after a cut burn at once (anchors.js, only while a film or a talk holds the picture). Docs ENGINE_API 15.10, UI_API 11.3 written. 35 pages of the new chapter looked at. Queue: game_check alloc,ctx,turn; states both ways; chapter 1 talks
