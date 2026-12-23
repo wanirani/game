@@ -190,6 +190,7 @@ export const P2_EVENTS = [
     ['wakeGroup', 'cloister'],
   ] },
   /* 29 */ { id: 'ev4_cloister_clear', minute: '153-158', on: 'group.clear', match: { group: 'cloister' }, steps: [
+    ['wait', 1.2],   // the last of them falls first (the talk used to open while it still stood there)
     ['say', 'p2.cloister_clear'],
     ['save'],
   ] },
@@ -207,6 +208,7 @@ export const P2_EVENTS = [
     ['wakeGroup', 'ward_dead'],
   ] },
   /* 33 */ { id: 'ev4_ward_clear', minute: '158-165', on: 'group.clear', match: { group: 'ward_dead' }, steps: [
+    ['wait', 1.2],   // the last of them falls first (the talk used to open while it still stood there)
     ['say', 'p2.ward_clear'],
     ['save'],
   ] },
@@ -309,6 +311,7 @@ export const P2_EVENTS = [
     ['wakeGroup', 'mirror_maid_past'],
   ] },
   /* 50 */ { id: 'ev4_maid_past_clear', minute: '176-181', on: 'group.clear', match: { group: 'mirror_maid_past' }, steps: [
+    ['wait', 1.2],
     ['putActor', 'agnes', 'mark_mirror', { face: 'hero' }],
     ['say', 'p2.maid_past_clear'],
     ['objective', 'to_chapel_bell'],
@@ -398,6 +401,7 @@ export const P2_EVENTS = [
     ['wakeGroup', 'door_guard'],
   ] },
   /* 61 */ { id: 'ev4_door_rest', minute: '189-193', on: 'group.clear', match: { group: 'door_guard' }, steps: [
+    ['wait', 1.2],   // the last of them falls first (the talk used to open while it still stood there)
     ['say', 'p2.door_rest'],
     ['objective', 'face_bride'],
     ['save'],
