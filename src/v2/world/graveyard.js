@@ -91,7 +91,7 @@ export function graveyard(era = 'now', flags = {}) {
     { t: 'prop', mesh: 'cross', x: 400, z: 1700, h: 180, solid: 26, solidZ: 18 }, { t: 'prop', mesh: 'cross', x: 800, z: 1250, h: 170, solid: 26, solidZ: 18 },
     { t: 'prop', mesh: 'coffin', x: 800, z: 1716, solid: 60, solidZ: 22, h: 62, solidH: 50 },   /* (770, 1730 left 26 px between its end and the fallen stair: a slot that looks open to a body of 28 - the story bot pushed into it for 3000 ticks, 11-19; now 56) */ { t: 'prop', mesh: 'coffin', x: 300, z: 1300, solid: 56, solidZ: 20, h: 58, solidH: 46, flip: true },
     { t: 'prop', mesh: 'chapel', x: 172, z: 2012, h: 220, solid: 60, solidZ: 72, solidH: 210 },   // a small tomb chapel in the back corner (generated model; against the back and side walls: nothing walkable behind it). It took the place of a dead tree
-    LP(470, 1010), LP(730, 1010, { flip: true }), LP(470, 1520), LP(730, 1880, { flip: true }), LP(250, 1530), LP(950, 1530, { flip: true }),
+    LP(470, 1010), LP(730, 1010, { flip: true }), LP(470, 1520), LP(752, 1896, { flip: true }), LP(292, 1530), LP(906, 1530, { flip: true }),   // MEND2: beside the stone and the two angels (they stood in the stone's cross and in the wings)
     // the four Valkrein stones beside the middle path
     ...[[452, 1640, 'point', 120], [452, 1730, 'round', 110], [452, 1820, 'round', 110], ...(now ? [[748, 1640, 'broken', 100]] : [])].map(([x, z, kind, h]) => ({ t: 'prop', mesh: 'grave', kind, x, z, h, solid: 26, solidZ: 10, solidH: 70 })),
     // THINGS (11-29): the third Valkrein stone stands 20 px before the terrace wall (z 1830..1850) - a slot no body fits in (28), but one that came off the edge above the stone

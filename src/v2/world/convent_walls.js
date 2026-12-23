@@ -26,8 +26,8 @@ export function conventWalls({ now, add, deco, ZF, WZ1, AX }) {
     bare('west', 2880, 268, 330, 230, { skin: 'mirrors', seed: 3 }); bare('east', 4690, 312, 470, 150, { skin: 'mirrors', seed: 8 }); bare('east', 5130, 330, 210, 120, { skin: 'mirrors', seed: 5 });
     bare('ward', 3772, 312, 300, 110, { skin: 'ward', seed: 6, z: WZ1 });
     add('chapel', deco('starsky', 5524, 290, ZF, { w: 2030, h: 104, n: 84, off: [[900, 1152]] }), deco('rootcrack', 6282, 398, ZF, { h: 300, lean: 40, seed: 14 })); bare('chapel', 6990, 322, 330, 130, { skin: 'chapel', seed: 9 });
-    bare('hall', 7716, 262, 260, 210, { proud: true, skin: 'stilled', mat: 'lime', tint: [1.9, 1.62, 1.28], seed: 4 });
-    bare('rest', 9268, 262, 330, 250, { proud: true, skin: 'rest', mat: 'lime', tint: [1.8, 1.54, 1.24], seed: 12 }); bare('rest', 9952, 282, 320, 160, { proud: true, skin: 'rest', mat: 'lime', tint: [1.75, 1.5, 1.2], seed: 2 });
+    bare('hall', 7716, 262, 260, 210, { proud: true, skin: 'stilled', mat: 'lime', tint: [1.85, 1.6, 1.34], seed: 4 });
+    bare('rest', 9268, 262, 330, 250, { proud: true, skin: 'rest', mat: 'lime', tint: [1.74, 1.5, 1.28], seed: 12 }); bare('rest', 9952, 282, 320, 160, { proud: true, skin: 'rest', mat: 'lime', tint: [1.74, 1.5, 1.28], seed: 2 });
     add('boss', deco('rootcrack', 10332, 398, 1390, { h: 196, lean: -18, seed: 3, tint: [0.8, 0.5, 0.56] }), deco('rootcrack', 11030, 398, 1390, { h: 190, lean: 24, seed: 6, tint: [0.8, 0.5, 0.56] }));
   }
 }

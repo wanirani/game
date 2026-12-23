@@ -253,7 +253,9 @@ if (PAGE_PARTS.some(want)) {
             return { h0, h1: F.hero(), screen: sc.hud.screen, stick: sc.game.input.touchStick?.mag ?? sc.game.input._touchVec?.mag ?? 0, atk: sc.game.input.down('attack') }; });
           ok(`${DEV}: touches where the attack button and the stick would be go nowhere (no press, no stick, the hero as he was)`, ft.screen === 'chronicle' && ft.h1.x === ft.h0.x && ft.h1.move === null && ft.h1.buf === '' && ft.h1.inp === '' && !ft.atk && !(ft.stick > 0), JSON.stringify({ move: ft.h1.move, buf: ft.h1.buf, stick: ft.stick }));
           // new rows glow until they have been on screen
-          const gl = await ev(() => { const F = window.__F; F.tick(70); return { rows: F.M().screen.rows.filter((r) => r.kind !== 'blank').map((r) => r.isNew), model: F.model() }; });
+          const gl = await ev(() => { const F = window.__F, c = window.__game.canvasRect; F.tick(70);   // MEND2: the book opens at the newest entry; the older ones are read by drawing the page down
+            for (let k = 0; k < 8 && F.M().screen.scroll > 0; k++) { F.fire('pointerdown', 53, c.x + c.w * 0.3, c.y + c.h * 0.4); F.tick(2, false); F.fire('pointermove', 53, c.x + c.w * 0.3, c.y + c.h * 0.6); F.tick(2, false); F.fire('pointermove', 53, c.x + c.w * 0.3, c.y + c.h * 0.8); F.tick(6, false); F.fire('pointerup', 53, c.x + c.w * 0.3, c.y + c.h * 0.8); F.tick(80); }
+            return { rows: F.M().screen.rows.filter((r) => r.kind !== 'blank').map((r) => r.isNew), model: F.model() }; });
           ok(`${DEV}: a new entry stops glowing once it has been on screen (0.8 s), and is marked read`, gl.rows.every((x) => x === false) && gl.model.unread === 0 && gl.model.out.read.length >= 3, `read ${gl.model.out.read.join(' ')}`);
           // close: by the button, back to the panel; the closing tap swings nothing
           const cl = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.closeBtn(); F.tick(10); const a = { screen: sc.hud.screen, modal: sc.hud.modal, pause: F.M().pause }; return a; });

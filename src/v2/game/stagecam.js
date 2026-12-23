@@ -322,8 +322,8 @@ export class StageCam {
     this.sh = null;
     if (open) { this._faces(true); if (!(hold && this._holds())) this._cut(this._first()); }
     else if (this.kindOf === 'narrator' && (!newOne || this.kind === 'two')) { /* the picture stays */ }
-    else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
-    else this.pend = newOne ? this.len > 6 || !this._sees(S) : false;
+    else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
+    else this.pend = newOne ? this.len > 6 || !this._sees(S) || (this.kind === 'over' && this.len > 2) : false;   // (over his shoulder he who answers would be seen from behind: a short word has its picture too)
     if (open && this.S && this.L && this.len > 22) this.pend = true;
   }
   _did(d, how) { if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', d.who ?? '', this.len, 'set', how, String(d.text ?? '').slice(0, 18)]); }

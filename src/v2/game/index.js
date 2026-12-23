@@ -129,7 +129,7 @@ export default class V2Game extends Scene {
     this.samples = new Float32Array(300); this.sampleN = 0; this.sorted = new Float32Array(300); this.updMs = 0;
     this.inp = { mx: 0, mz: 0, jump: false, jumpHeld: false, attack: false, attackHeld: false, dash: false, guard: false, lockNext: false, jumpUsed: false, skill: false, skillHeld: false, bell: false, bellHeld: false };
     this.people.prompt.onTap = this._useFn; this._talkT = 0;
-    this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push(frac({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false, e: null, side: 1, up: 0 }));
+    this.numbers = []; for (let i = 0; i < 16; i++) this.numbers.push(frac({ on: false, x: 0, y: 0, z: 0, str: '', color: '#fff', t: 0, big: false, e: null, side: 1, up: 0, lift: 0.5 }));
     this.P12 = new Float32Array(12); this.tmpA = new Float32Array(3); this.tmpB = new Float32Array(3); this.tint = new Float32Array(3); this.pos = { x: 0, y: 0, z: 0 }; this.pr = { x: 0, y: 0, w: 0 };
     this.visY = 0; this.visYP = 0; this.stride = 0; this._mv = null; this._rb = -1; this._swung = false; this._turnDir = 0; this._turnHold = 0; this.tickN = 0; this._dashRb = -1; this._secId = ''; this._deaths = 0; this._ts = 1; this.doneT = 0; this._restored = 0;
     this.c3 = { draws: 0, tris: 0, drawn: 0, culled: 0 }; this.envStat = { chunks: 0, tris: 0, draws: 0 };
@@ -920,7 +920,7 @@ export default class V2Game extends Scene {
       if (e !== null) for (let i = 0; i < N.length; i++) { const q = N[i]; if (!q.on || q.e !== e) continue; if (color === WORD) { if (q.color === WORD) { if (q.t > 0.12) q.t = 0.12; return; } continue; } if (last === null) last = q; else if (q.t > last.t) { n = q; } else { n = last; last = q; } }   // (a word is said once and stays while the blows go on)
       if (last !== null) last.up = 1;
       if (n === null) { n = N[0]; for (let i = 0; i < N.length; i++) { if (!N[i].on) { n = N[i]; break; } if (N[i].t > n.t) n = N[i]; } }
-      n.on = true; n.x = x; n.y = y; n.z = z; n.str = str; n.color = color; n.t = 0; n.big = !!big; n.e = e; n.up = 0; n.side = e !== null && e.x < sc.sim.hero.x - 6 ? -1 : 1;
+      n.on = true; n.x = x; n.y = y; n.z = z; n.str = str; n.color = color; n.t = 0; n.big = !!big; n.e = e; n.up = 0; n.lift = 0; n.side = e !== null && e.x < sc.sim.hero.x - 6 ? -1 : 1;
     };
     return {
       hit(e, dmg, mv, x, y, z, info) {
@@ -974,7 +974,7 @@ export default class V2Game extends Scene {
         else if (kind === 'hit' || kind === 'wisp') sc._fxp('enemy.hurt', x, y, z, 1, 0, kind === 'wisp' ? 0.6 : 1, true);
         else if (kind === 'slam') { sc._fxp('move.land', x, y, z, 1, 0, 1.5, true); sc.fx?.feel.addTrauma(0.12); }
       },
-      number(x, y, z, str, color) { number(x, y, z, str, color, false); },
+      number(x, y, z, str, color) { const hh = sc.sim.hero, q = color === '#ff7060' ? (hh.dirX < 0 ? 34 : -34) : 0; number(x + q, y - (q !== 0 ? 6 : 0), z, str, color, false); },   // (MEND2: what he loses stands behind his shoulder, not between him and the mark over the foe before him)
       pull(e) { sc.whipPullE = e; },   // the charged whip caught something: the lash wraps it while it is pulled (WHIP.md 5)
       shake(px) { sc.fx?.feel.addTrauma(clamp(px / 40, 0, 0.6)); },
       done() { sc.doneT = 0; try { feel.bell('dawn'); } catch { /* no audio */ } sc.emit('area.clear', { area: sc.area?.id }); sc._autoOpen(); },

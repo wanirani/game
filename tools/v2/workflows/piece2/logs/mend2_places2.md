@@ -3,3 +3,5 @@
 - 21:14 rose hill: new pieces in env/props12.js `gorgewall` (one rock face + torn lip of turf, dark downwards), `meadow` (the land beside the area cut and coloured like its floors), bankbrow `left`; world/rosehill.js uses them; the lilac mist is one thin low bank (y -138, a 0.16). Ground seams gone in both nights.
 - 21:16 convent roofs (cloister, court) tonight: props8 `brokenRoof` = the rose wall's tileSlope with ragged holes, laths over the dark, loose tiles, rafter ends. 1697 untouched.
 - 21:23 no lawn before the rooms: props12 `cutfoot` (foot of the cut wall + paving going black) along all rooms, both nights; the aprons before them are gone; the wedge at the chapel is closed.
+- 21:29 plaster on bare walls (hall 7716, rest 9268, 9952): props11 `lastplaster` (called by barefield with proud): thin torn skin hanging from the ceiling line, brown first coat at the edge, stains, cracks, crumbs on the floor. The plate is gone.
+- 21:29 ward door frame: props8 doorframe has a mortar core in every jamb, joints closed; option solid: -1 beside the names stone (no two stones in one place).

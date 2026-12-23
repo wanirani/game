@@ -49,12 +49,13 @@ export function createCards(env) {
   /** the round button with its picture (and its name): the middle of the stone is the middle of the piece's width, both ways */
   function bakeRound(p, icon, k, name) {
     const r = Math.round(px(23)), ts = tsz(11), w = Math.ceil(Math.max(r * 2 + 14, name ? measure(name, ts) + ts * 1.1 + 8 : 0)), my = r + 7, c = canvasFor(p, w, Math.ceil(name ? my + r + ts * 1.2 : my * 2)); gem(c, w / 2, my, r, { facets: 10 });
-    const b = bakeIcon(icon, r * k, L.s || 2); c.drawImage(b.c, w / 2 - b.w / 2, my - b.w / 2, b.w, b.w); if (name) plate(c, name, w / 2, my + r + ts * 0.1, ts); p.r = r; p.my = my; p.ep = L.epoch; return c;
+    const b = bakeIcon(icon, r * k, L.s || 2); c.drawImage(b.c, w / 2 - b.w / 2, my - b.w / 2 - (name ? r * 0.12 : 0), b.w, b.w); if (name) { const pw = measure(name, ts, 700) + ts * 1.1, py = my + r + ts * 0.1; chamfer(c, w / 2 - pw / 2, py - ts * 0.75, pw, ts * 1.5, ts * 0.45); c.fillStyle = '#0b0d1e'; c.fill(); plate(c, name, w / 2, py, ts); }   // (the picture never shows through the word)
+    p.r = r; p.my = my; p.ep = L.epoch; return c;
   }
   const label = (k, d) => (known[k === 'map' ? 'map' : 'book'] ? '' : model()?.T?.pause?.[k] ?? d);
-  function bakeMap() { bakeRound(mapB, 'map', 1.5, label('map', '지도')); }
+  function bakeMap() { bakeRound(mapB, 'map', 1.24, label('map', '지도')); }
   function bakeChip() {
-    const c = bakeRound(chip, 'book', 1.56, label('chronicle', '연대기')), r = chip.r;
+    const c = bakeRound(chip, 'book', 1.34, label('chronicle', '연대기')), r = chip.r;
     c.beginPath(); c.arc(chip.w / 2 + r * 0.74, chip.my - r * 0.74, px(6), 0, Math.PI * 2); c.fillStyle = COL.gold; c.fill(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(4,5,14,0.92)'; c.stroke();
   }
   const BT = new Float64Array(3);

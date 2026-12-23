@@ -9,3 +9,4 @@
 21:25 step 7 silhouette also behind foes taller than 118 (index.js _behind, _heroDraw), in and out over 0.15 s - pictures to come
 21:25 step 3 again: a deflected bolt has no ring of its own, its red light is half; the word is said once in 0.35 s
 21:27 step 7 looked at large: the bride and the queen (behind the queen he is dark blue, blue on her pale dress was not to be seen); pictures s/bride_0, s/queen_0
+21:33 step 2 again: numbers of two foes in one place no longer lie on each other (hud.js clear()); his own loss stands behind his shoulder; phone2 square and hill looked at
