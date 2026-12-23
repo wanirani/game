@@ -59,6 +59,8 @@ function addBoxes(W, def) {
   const BK = Array.isArray(def.breakables) ? def.breakables : [];
   for (let i = 0; i < BK.length; i++) B.push({ x0: BK[i].x - 1, x1: BK[i].x + 1, z0: BK[i].z - 1, z1: BK[i].z + 1, y0: 0, y1: 1, solid: true, walk: false, brk: i });
 }
+/** PIECE 2: the plain data of an area (no meshes, no boxes) - what the mirrors of its twin are painted from. null = no such area */
+export async function areaDef(id, flags = null) { if (!WORLD_LOADER) return null; const m = await WORLD_LOADER(), f = m.AREAS?.[id]; return f ? await f(flags ? { ...flags } : {}) : null; }
 /** flags = the story flags the area is built from (AREA_FORMAT 13: AREAS[id](flags) — a shut gate, a mended stair ...).
  *  breath (CROSSING): an optional `() => Promise` awaited between the steps (definition | compile | boxes), so that a twin built while the
  *  game runs is spread over several frames instead of one long block. */
