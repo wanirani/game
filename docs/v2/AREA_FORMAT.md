@@ -5,6 +5,7 @@
 (The body is in English so that every lane can read it fast. Player-visible names are Korean.)
 
 ## 바뀐 것
+- 2026-12-23 (DRESS, 5차): `stage.ground`, 소품 묶음 둘(`r_*`). ENV_KIT.md 27.13
 - 12-23 10:10 **PIECE 2, CONVENT-B** (§17.3): the back half of the convent and the inside of the inn are furnished in both nights; eleventh changing part `supper_table`; anchor kind `steam`; `anchor_rung` in `AREA_FLAGS` of `convent_past` and `rosehill_past`. No spawn, exit, section, enemy or spot was renamed; `inn_now`'s door and spawn moved to 120/110.
 - 12-23 07:45 **PIECE 2, CONVENT-A** (§17.2): `convent_now / _past` are whole: eight rooms side by side along x, every id of the convent, both nights; `CONVENT` exports the numbers other lanes need. The validator's stand rule: a stand is also right when a fight stands within 420 of it. New tool `tools/v2/v2g_places.mjs` (pictures of places in the game's own scene, with flags and numbers).
 - 12-23 05:32 **PIECE 2, HILL** (§17): the convent's hill `rosehill_now / _past` with three sections, the graveyard's side gate and `to_rosehill` (only with `p2_open`), four dead `st_deep` in Eshville 1697, stubs `convent_*` and `inn_now`, the test hall `lab2`; six lists on an area; `exits[i].lockAt` / `oneNight`, `actors[i].apart`, `enemies[i].wave` / `from`. Without `p2_open` and `sera_joined` every older area is equal to before (compared as JSON in every state).

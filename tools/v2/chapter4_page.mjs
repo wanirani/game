@@ -88,12 +88,12 @@ export async function openGame(o = {}) {
   const port = 9100 + Math.floor(Math.random() * 700), srv = o.root ? await serveRoot(path.resolve(String(o.root)), port) : await start(port), browser = await chromium.launch({ executablePath: EXE, args: GL });
   const G = { errors: [], act: 'open', page: null, ctx: null, hands: [] };
   const ev = (f, a) => G.page.evaluate(f, a); G.ev = ev;
-  G.boot = async (save, pick = o.pick ?? 0) => {
+  G.boot = async (save, pick = o.pick ?? 0, at = {}) => {   // at { key, slot }: another of the three places
     if (G.ctx) await G.ctx.close();
     G.ctx = await browser.newContext({ ...contextOptions(String(o.device ?? 'fold_open')), deviceScaleFactor: 1 }); G.page = await G.ctx.newPage();
     G.page.on('pageerror', (e) => G.errors.push({ act: G.act, text: String(e?.message ?? e).slice(0, 260) + ' ' + String(e?.stack ?? '').split('\n')[1]?.trim().slice(0, 140) }));
     G.page.on('console', (m) => { if (m.type() === 'error') G.errors.push({ act: G.act, text: '[console] ' + m.text().slice(0, 260) }); });
-    await G.page.addInitScript((s) => { try { if (window.top !== window || sessionStorage.getItem('__c4')) return; sessionStorage.setItem('__c4', '1'); if (s == null) localStorage.removeItem('bn.v2.save'); else localStorage.setItem('bn.v2.save', s); } catch { /* storage */ } }, save);
+    await G.page.addInitScript(([s, key, slot]) => { try { if (window.top !== window || sessionStorage.getItem('__c4')) return; sessionStorage.setItem('__c4', '1'); if (s == null) localStorage.removeItem(key); else localStorage.setItem(key, s); if (slot != null) localStorage.setItem('bn.v2.slot', String(slot)); } catch { /* storage */ } }, [save, at.key ?? 'bn.v2.save', at.slot ?? null]);
     await G.page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&piece=2&v2res=${o.res ?? 0.4}${o.extra ?? ''}`);
     await G.page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
     await ev(install, pick); return G.settle();
