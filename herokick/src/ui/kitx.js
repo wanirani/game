@@ -9,7 +9,7 @@ import { crest, inkOn } from './career_art.js';
 
 /** 지금 있는 소리로 붙인 신호. 전용 소리(ui_pen · ui_stamp …)가 src/audio/sfx.js 에 들어오면 이 표만 바꾼다 (docs/career/HOOKUP.md F절) */
 export const CUES = Object.freeze({
-  tick: 'count_tick', total: 'count_zero', level: 'ki_full', reveal: 'summon_appear', pen: 'swing_light', stamp: 'land_hard', paper: 'whiff',
+  tick: 'count_tick', total: 'count_zero', level: 'ui_levelup', reveal: 'ui_reveal', pen: 'ui_pen', stamp: 'ui_stamp', paper: 'ui_paper',
   coin: 'ki_bar', good: 'prompt_perfect', bad: 'ui_error', cheer: 'crowd_cheer', start: 'whistle_start', full: 'whistle_full', move: 'ui_move', ok: 'ui_ok', tab: 'ui_switch',
 });
 export function cue(ui, name) { const n = CUES[name]; if (n && ui.ctx.bus) ui.ctx.bus.emit('ui:sfx', { name: n }); }
@@ -277,6 +277,7 @@ export function swatches(ui, kit, parent, { key, label, options, value, onChange
   const head = el('div', 'cr-sw-head', row);
   el('span', 'cr-sw-label', head, label);
   const name = el('span', 'cr-sw-name', head);
+  if (options.length > 9) row.classList.add('cr-sw-two');
   const list = el('div', 'cr-sw-list', row);
   let at = Math.max(0, options.findIndex((o) => o.value === value));
   const cells = options.map((o, i) => {

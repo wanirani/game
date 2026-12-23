@@ -5,7 +5,7 @@
 
 import { t, tk, keyDevice, clean as cleanText } from '../text.js';
 import { el } from '../hud.js';
-import { sideOf } from './vs.js';
+import { sidesOf } from './vs.js';
 
 const TIPS = 6;
 let tipTurn = Math.floor(Math.random() * TIPS);
@@ -14,20 +14,23 @@ function build(ui, root, params) {
   const K = ui.kx;     // 그림 놓기 (kitart.js) — 메뉴를 거치지 않고 바로 경기로 들어오면 없다: 글자와 CSS 판만으로 뜬다
   const cfg = params.intent && params.intent.config;
   // 경기 앞의 입장 그림 (영웅의 순간). 메뉴 장면의 로딩에는 사선 무늬만
-  if (K) K.art(ui.ctx, root, cfg ? 'hero_walkout' : '');
+  const at = cfg && params.intent.context && params.intent.context.venue;
+  if (K) K.art(ui.ctx, root, !cfg ? '' : at && at.name ? 'career' : 'hero_walkout');
   const panel = el('div', 'ui-panel', root);
   if (cfg) {
     const data = ui.ctx.data;
     const line = el('div', 'ui-load-match', panel);
+    const sides = sidesOf(data, cfg);
     for (const [i, side] of [cfg.home, cfg.away].entries()) {
-      const info = sideOf(data, side);
+      const info = sides[i];
       const chip = el('span', 'ui-load-team', line, info.name);
       chip.style.borderColor = info.colors.primary;
-      if (K) chip.prepend(K.crest(ui.ctx, typeof side === 'string' ? side : null, info.colors, null));
+      if (!(ui.clubArt && side && ui.clubArt.crest(side.id, chip)) && K) chip.prepend(K.crest(ui.ctx, typeof side === 'string' ? side : null, info.colors, null));
       if (i === 0) el('span', 'ui-matchup-vs', line, 'VS');
     }
     let pitch = '';
-    try { pitch = cleanText(data.getPitch(cfg.pitch).name); } catch { pitch = ''; }
+    const ground = params.intent.context && params.intent.context.venue;     // 도전 모드의 구장 이름
+    try { pitch = (ground && ground.name) || cleanText(data.getPitch(cfg.pitch).name); } catch { pitch = ''; }
     if (pitch) el('div', 'ui-load-pitch', panel, t('vs.pitch', { name: pitch }));
   }
   const label = el('div', 'ui-loading-label', panel, params.label || t('loading.match'));

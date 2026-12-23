@@ -319,7 +319,7 @@ export class CutinFrame {
   _look(match, specialId, by) {
     const sp = this._data('getSpecial', specialId);
     const p = match && match.players ? match.players[by] : null;
-    const heroId = p ? p.heroId : sp && sp.hero;
+    const heroId = p ? this._data('whoOf', match, p) : sp && sp.hero;
     const hero = this._data('getHero', heroId);
     const tm = p && match.teams ? match.teams[p.team] : null;
     const colors = tm ? (drawnKit(this.ctx, match, p.team) || tm.colors) : null;
@@ -334,7 +334,7 @@ export class CutinFrame {
       kind, kindText: t('cutin.kind.' + kind),
       name: cleanText(sp ? sp.name : specialId),
       heroName: cleanText(hero ? hero.name : ''),
-      quote: cleanText(sp ? sp.quote : ''),
+      quote: cleanText((sp && sp.quote) || (hero && hero.cry && hero.cry[kind]) || ''),
     };
   }
 
@@ -398,7 +398,7 @@ export class CutinFrame {
     r.quote = (v === 'big' || v === 'ult') && r.len >= F.quoteMin && !!L.quote;
     r.soft = soft; r.dy = 0; r.son = false; r.low = false;
     const fr = this.frame;
-    setClass(fr, `ci-f ci-f-v-${v}` + (low ? ' ci-f-low' : '') + (soft ? ' ci-f-soft' : '') + (this.brush ? '' : ' ci-f-nobrush'));
+    setClass(fr, `ci-f ci-f-v-${v}` + (low ? ' ci-f-low' : '') + (soft ? ' ci-f-soft' : '') + (this.brush && typeof L.heroId === 'string' ? '' : ' ci-f-nobrush'));
     setVar(fr, '--ci-c1', L.c1);
     setVar(fr, '--ci-c2', L.c2);
     setVar(fr, '--ci-f-rot', `${F.tilt[v]}deg`);
@@ -553,7 +553,7 @@ export class CutinFrame {
       const p = match.players[this.warmI++];
       if (p && !(match.cine && match.cine.kind === 'cutin')) {
         const tm = match.teams ? match.teams[p.team] : null;
-        warmSilhouette(this.ctx, p.heroId, tm ? (drawnKit(this.ctx, match, p.team) || tm.colors) : null, p.team !== 1);
+        warmSilhouette(this.ctx, this._data('whoOf', match, p), tm ? (drawnKit(this.ctx, match, p.team) || tm.colors) : null, p.team !== 1);
       }
     }
     this.gauges.sync(match, dt);

@@ -84,6 +84,9 @@ export function onGoal(cam, ev, match, H) {
     cam._start('goalFreeze', EXTRA_SHOTS.driven, fr, GOAL_FREEZE_SEC + 1.5 * TICK, { blend: 0, until: (m) => !m || m.phase !== 'goal' || (m.time && m.time.hitStop <= 0 && m.phaseTick > 1) });
     cam._queueShot('goalNet', GOAL_FNS.goalNet, net, GOAL_NET_SEC, { blend: 0, until: netUntil });
   } else cam._start('goalNet', GOAL_FNS.goalNet, net, GOAL_NET_SEC, { blend: 0, until: netUntil });
+  // 도전 모드의 구장: 사람과 관중석이 뒤에 오는 쪽에서 잡는다 (stage/venuecam.js). 영웅 경기의 경기장에는 goalCam 이 없다
+  const arena = cam.ctx.stage && cam.ctx.stage.active;
+  if (arena && arena.goalCam && arena.goalCam.shoot(cam, match, GOAL_FNS)) return;
   // 넣은 선수: 마무리 20f → 정면 축하 (F-12 ③). 자책골 · 넣은 선수 없음 = 옛 궤도
   const p = match && match.players ? match.players[ev.scorer] : null;
   if (!p || ev.own) {

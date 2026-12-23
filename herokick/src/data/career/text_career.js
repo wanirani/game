@@ -44,6 +44,8 @@ export const TEXT_CAREER = {
   'career.look.skin': '피부 톤', 'career.look.skin.n': '피부 톤 {n}', 'career.look.hair': '머리 모양', 'career.look.hairCol': '머리 색', 'career.look.boots': '축구화',
   'career.look.hair.0': '짧은 머리', 'career.look.hair.1': '빡빡머리', 'career.look.hair.2': '스포츠 머리', 'career.look.hair.3': '가운데 솟은 머리',
   'career.look.hair.4': '뾰족 세운 머리', 'career.look.hair.5': '바가지 머리',
+  'career.look.hair.6': '묶은 머리', 'career.look.hair.7': '올림 머리', 'career.look.hair.8': '긴 머리', 'career.look.hair.9': '곱슬 둥근 머리',
+  'career.look.hair.10': '땋은 머리', 'career.look.hair.11': '옆을 민 긴 머리',
   'career.look.col.0': '검정', 'career.look.col.1': '짙은 갈색', 'career.look.col.2': '갈색', 'career.look.col.3': '밝은 갈색',
   'career.look.col.4': '금발', 'career.look.col.5': '붉은 갈색', 'career.look.col.6': '회색', 'career.look.col.7': '흰색',
   'career.look.boots.0': '검정', 'career.look.boots.1': '하양', 'career.look.boots.2': '빨강', 'career.look.boots.3': '파랑', 'career.look.boots.4': '노랑', 'career.look.boots.5': '초록',

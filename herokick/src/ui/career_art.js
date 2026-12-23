@@ -2,8 +2,9 @@
 // 3D 초상(src/gfx/portrait.js)이 생기기 전까지의 자리 그림이다. 같은 외형 값이면 언제나 같은 그림이다(무작위 없음).
 // 색은 모두 데이터(src/data/career/look_paint.js · leagues.js)에서 오고 여기서는 섞기만 한다. 그림은 모두 SVG 라 어느 크기에서도 또렷하다.
 
-import { SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
+import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } from '../data/career/look_paint.js';
 import { getClub } from '../data/career/leagues.js';
+import { buildOf } from '../career/attrs.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 let serial = 0;                                    // 오려 내기(clipPath) id — 한 문서 안에서 겹치지 않게
@@ -77,6 +78,36 @@ const HAIRS = [
     top: 'M61 92C56 48 70 23 101 23C131 23 144 48 139 92L132 90C133 84 133 79 132 74C122 78 112 71 108 72C98 77 84 75 69 73C67 79 67 84 68 90Z',
     shine: 'M76 44C86 34 110 32 124 42',
   },
+  { // 묶은 머리: 매끈하게 넘겨 뒤에서 묶었다
+    back: 'M128 46C146 40 158 58 155 84C153 104 147 116 138 122C141 104 140 88 130 74Z',
+    top: 'M65 75C60 48 74 26 100 26C126 26 140 48 135 75C133 63 127 54 119 50C108 45 92 45 81 50C73 54 67 63 65 75Z',
+    shine: 'M80 42C90 32 110 31 122 41 M88 46C94 40 104 39 111 43',
+  },
+  { // 올림 머리: 정수리에 동그랗게 말아 올렸다
+    back: 'M82 18C82 5 90 -2 100 -2C110 -2 118 5 118 18C118 28 110 34 100 34C90 34 82 28 82 18Z',
+    top: 'M65 75C60 48 74 26 100 26C126 26 140 48 135 75C133 63 127 54 119 50C108 45 92 45 81 50C73 54 67 63 65 75Z',
+    shine: 'M80 42C90 32 110 31 122 41 M91 14C95 9 104 8 109 13',
+  },
+  { // 긴 머리: 가운데 가르마, 어깨까지
+    back: 'M61 80C56 44 74 23 100 23C126 23 144 44 139 80C143 106 147 128 143 152C134 157 125 154 121 148L121 108L79 108L79 148C75 154 66 157 57 152C53 128 57 106 61 80Z',
+    top: 'M62 94C55 50 72 23 100 23C128 23 145 50 138 94C135 78 130 66 120 56C112 50 103 47 100 39C97 47 88 50 80 56C70 66 65 78 62 94Z',
+    shine: 'M74 48C80 38 88 32 95 30 M126 48C121 40 114 34 107 31',
+  },
+  { // 곱슬 둥근 머리
+    back: 'M58 90C46 84 42 68 48 56C44 40 54 24 68 20C76 6 94 3 102 6C116 1 132 9 136 21C151 27 158 42 153 56C160 70 154 85 142 90Z',
+    top: 'M61 82C52 72 53 54 61 45C63 30 78 21 90 24C100 17 117 20 124 28C139 31 148 48 141 62C143 70 141 77 139 82C136 71 132 63 126 59C118 62 112 55 104 57C94 60 86 55 77 61C70 65 64 73 61 82Z',
+    shine: 'M74 40C78 34 84 31 90 31 M104 28C111 27 118 29 122 34',
+  },
+  { // 땋은 머리: 앞에서 뒤로 촘촘한 줄, 목 뒤로 짧은 끝
+    back: 'M70 98C64 112 62 126 66 142L73 142C75 126 76 112 79 102Z M130 98C136 112 138 126 134 142L127 142C125 126 124 112 121 102Z M62 88C56 102 55 114 58 128L64 128C65 114 67 102 71 94Z M138 88C144 102 145 114 142 128L136 128C135 114 133 102 129 94Z',
+    top: 'M66 71C64 44 78 30 100 30C122 30 136 44 134 71C132 61 128 54 122 51C114 48 86 48 78 51C72 54 68 61 66 71Z', thin: 0.45,
+    rows: 'M69 62C68 48 76 37 88 32 M79 50C80 42 86 35 94 31 M90 47C91 40 95 34 99 30 M100 47C101 40 102 34 103 30 M110 47C110 40 108 34 106 31 M121 50C121 42 116 36 110 32 M131 62C132 49 125 38 114 33',
+  },
+  { // 옆을 민 긴 머리: 위를 한쪽으로 넘겼다
+    under: 'M66 72C64 46 78 32 100 32C122 32 136 46 134 72C131 60 127 54 121 51C113 48 87 48 79 51C73 54 69 60 66 72Z',
+    top: 'M72 56C64 40 76 18 104 18C128 18 142 34 138 60C134 52 128 48 118 48C104 49 90 50 83 58C80 62 75 61 72 56Z',
+    shine: 'M80 40C90 28 110 25 126 35 M86 48C96 40 110 38 122 42',
+  },
 ];
 
 /** 머리 하나를 g 에 그린다 */
@@ -143,6 +174,7 @@ function drawHead(g, look, id) {
   if (h.under) path(h.under, mix(hair, skin, 0.5), g);
   if (h.fade) path(h.top, hair, g); else path(h.top, h.thin ? mix(hair, skin, 1 - h.thin) : hair, g);
   if (h.fade) path(h.fade, mix(hair, skin, 0.42), g);
+  if (h.rows) line(h.rows, hair, 4.6, g);
   const hc = s('clipPath', { id: `crk${id}` }, g);
   path(h.top, PAINT.white, hc);
   path('M118 0L160 0L160 110L122 110C132 78 130 44 114 20Z', h.thin ? low : hairLow, s('g', { 'clip-path': `url(#crk${id})`, opacity: h.thin ? 0.5 : 0.85 }, g));
@@ -277,7 +309,7 @@ export function figure(look, kit, { h = 178, build = 1, ruler = true, cls = '' }
   }
   s('ellipse', { cx: 104, cy: 402, rx: 62 * build, ry: 9, fill: PAINT.ink, opacity: 0.3 }, svg);
   const k = (h * CM) / 360;                                        // 몸은 360 단위로 그리고 키만큼 늘인다
-  const g = s('g', { transform: `translate(104 400) scale(${k}) translate(-104 -400)` }, svg);
+  const g = s('g', { class: 'cr-art-body', transform: `translate(104 400) scale(${k}) translate(-104 -400)` }, svg);
   const w = build;
   const X = (dx) => 104 + dx * w;
   const top = 40;                                                  // 정수리 y (360 단위의 꼭대기)
@@ -318,6 +350,32 @@ export function figure(look, kit, { h = 178, build = 1, ruler = true, cls = '' }
   g.appendChild(hg);
   return svg;
 }
+
+// ── 경기의 그 몸 ──────────────────────────────────────────────────────────────────
+/** 사진을 그려 낸 그림의 자리에 앉힌다 (온몸은 키 180 의 사진 한 장을 키에 맞춰 늘인다) */
+function seat(svg, shot, h) {
+  const old = svg.querySelector('.cr-art-body');
+  if (old) old.remove(); else svg.textContent = '';
+  const [x, y, w, high] = shot.box;
+  s('image', { class: 'cr-art-body cr-art-shot', href: shot.href, x, y, width: w, height: high, transform: old ? `translate(104 400) scale(${h / 180}) translate(-104 -400)` : null }, svg);
+}
+function live(ui, svg, p, club, what, build, prev) {
+  const P = ui && ui.ctx && ui.ctx.portraits;
+  if (!P || !P.still || !p.look) return svg;
+  const h = p.h || Math.round((p.height || 1.8) * 100);
+  const def = p.ext ? p : { id: 'me', kind: 'custom', ext: {}, look: p.look, build, height: h / 100, role: p.role || 'FW', no: p.no, name: p.name, nameEn: p.nameEn, club: club ? club.id : '' };
+  const now = P.stillNow(def, what);
+  if (now) { seat(svg, now, h); return svg; }
+  const was = prev && prev.querySelector('.cr-art-shot');                // 고르는 동안에는 앞의 사진을 새 사진이 될 때까지 둔다 (그린 그림과 번갈아 깜박이지 않게)
+  if (was) seat(svg, { href: was.getAttribute('href'), box: ['x', 'y', 'width', 'height'].map((k) => was.getAttribute(k)) }, h);
+  P.still(def, what, () => svg.isConnected).then((shot) => { if (shot) seat(svg, shot, h); }, () => {});
+  return svg;
+}
+const buildFor = (p) => p.build || buildOf(p.h, p.w);
+/** 선수의 흉상: 경기의 그 몸으로. p = { look, h, w, role, no, name, nameEn } 또는 PlayerDef, club = 구단 | null, prev = 앞에 있던 흉상 */
+export function face(ui, p, club, { prev = null } = {}) { const b = buildFor(p); return live(ui, bust(p.look, kitOf(club), { build: b }), p, club, 'bust', b, prev); }
+/** 선수의 온몸. opts = { ruler, prev: 앞에 있던 그림 } */
+export function person(ui, p, club, { ruler = true, prev = null } = {}) { const b = buildFor(p); return live(ui, figure(p.look, kitOf(club), { h: p.h, build: b, ruler }), p, club, 'body', b, prev); }
 
 // ── 서명: 한 획으로 긋는 낱자 (한글 자모 24 + 겹낱자). 칸 0 … 10 ─────────────────────────────────────
 const C = {

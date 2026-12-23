@@ -10,7 +10,7 @@ export const VIEWS = Object.freeze(['diagonal', 'broadcast', 'close']);
 /** 지금 경기가 사람이 하는 컵 경기인가 */
 function cupMatch(ctx) {
   const cfg = ctx.match && ctx.match.cfg;
-  return !!cfg && cfg.mode === 'cup' && Array.isArray(cfg.humans) && cfg.humans.length > 0;
+  return !!cfg && (cfg.mode === 'cup' || cfg.mode === 'career') && Array.isArray(cfg.humans) && cfg.humans.length > 0;
 }
 
 export default async function pause(ui) {
@@ -34,11 +34,11 @@ export default async function pause(ui) {
           onChange: (x) => { if (ctx.save) ctx.save.setSetting('cameraView', x); },
         },
         { kind: 'button', label: t('pause.help'), value: 'help' },
-        { kind: 'button', label: t(cup ? 'pause.forfeit' : 'pause.quit'), value: 'quit' },
+        { kind: 'button', label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forfeit') : 'pause.quit'), value: 'quit' },
       ],
     });
     if (v === 'quit' && cup) {
-      const yes = await ui.confirm({ title: t('pause.forfeitAsk'), body: t('pause.forfeitBody'), yes: t('pause.forfeitYes'), no: t('pause.forfeitNo'), overlay: true });
+      const yes = await ui.confirm({ title: t('pause.forfeitAsk'), body: t(ctx.match.cfg.mode === 'career' ? 'pause.forfeitBodyCareer' : 'pause.forfeitBody'), yes: t('pause.forfeitYes'), no: t('pause.forfeitNo'), overlay: true });
       if (!yes) continue;
       return 'quit';
     }

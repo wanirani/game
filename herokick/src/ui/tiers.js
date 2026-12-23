@@ -13,7 +13,7 @@
 //   CommentaryGate — 해설의 간격(전체 3.5초 · 같은 열쇠 20초 · 대기열 1개 0.8초 · 골 · 격돌은 끼어든다).
 //   chanceLevel(match, team) → 0 | 1 | 2 (찬스 1 · 1대1) — 공 가진 선수의 자리 · 방향 · 상대 위치만 본다.
 
-import { BALANCE } from '../data/index.js';
+import { BALANCE, whoOf } from '../data/index.js';
 import { BALANCE_HUD } from '../data/balance_hud.js';
 import { RESULT_NOTICE, STEAL_NOTICE, STEAL_TEXT, resultLook } from './cuelook.js';
 
@@ -405,9 +405,11 @@ export function commentaryPick(ev, match, st) {
       const p = match.players[ev.by];
       if (!p) return null;
       st.spSeen = st.spSeen || Object.create(null);
-      if (st.spSeen[p.heroId]) return null;
-      st.spSeen[p.heroId] = true;
-      return cand('firstSpecial', { heroId: p.heroId });
+      const who = whoOf(match, p);
+      const seen = p.heroId || (who && who.id);
+      if (st.spSeen[seen]) return null;
+      st.spSeen[seen] = true;
+      return cand('firstSpecial', { heroId: who });
     }
     case 'matchEnd': {
       const h = st.humanTeam;

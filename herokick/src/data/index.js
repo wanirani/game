@@ -168,12 +168,23 @@ export function listHeroes(filter) {
   return list;
 }
 
-export function getHero(id) { return lookup(need().heroes, 'hero', id); }
+// 영웅 id 자리에 선수 정의도 온다 (playerdef.js. 공용 필살기 표와 골키퍼의 색도 거기서 건다)
+const isDef = (v) => v !== null && typeof v === 'object';
+let common = null, keeper = null;
+export function linkSpecials(fn, keeperFn) { common = fn; keeper = keeperFn; }
 
-export function getSpecial(id) { return lookup(need().specials, 'special', id); }
+export function getHero(id) { return isDef(id) ? id : lookup(need().heroes, 'hero', id); }
+
+export function getSpecial(id) { return need().specials.get(id) || (common && common(id)) || lookup(need().specials, 'special', id); }
 
 /** → { shot, dribble, defense, save, ultimate } 각각 Special | null */
-export function heroSpecials(heroId) { return lookup(need().heroSp, 'hero', heroId); }
+export function heroSpecials(id) {
+  if (!isDef(id)) return lookup(need().heroSp, 'hero', id);
+  return Object.fromEntries(Object.entries(id.specials).map(([k, sp]) => [k, sp && getSpecial(sp)]));
+}
+
+/** 경기의 그 선수: 영웅은 id, 아니면 정의 */
+export function whoOf(match, p) { return p.heroId || match.cfg[p.id < 5 ? 'home' : 'away'].slots[p.id % 5].def; }
 
 export function getSummon(id) { return lookup(need().summons, 'summon', id); }
 
@@ -207,11 +218,17 @@ export function statLerp(range, stat) {
 // ── 팀 풀기 (3.3절) ───────────────────────────────────────────────────────────
 
 function slotsOf(lineup) {
-  return SLOTS.map((slot, i) => ({ slot, role: SLOT_ROLE[slot], heroId: lineup[i] }));
+  return SLOTS.map((slot, i) => {
+    const m = lineup[i];
+    const at = { slot, role: SLOT_ROLE[slot] };
+    return isDef(m) ? { ...at, heroId: m.heroId, def: JSON.parse(JSON.stringify(m)) } : { ...at, heroId: m };
+  });
 }
 
-function ultimateOf(captainId) {
+function ultimateOf(captainId, lineup = []) {
   if (captainId === null) return null;
+  const def = lineup.find((m) => m.id === captainId);
+  if (def) return (def.ult && def.specials.ultimate) || null;
   const hero = getHero(captainId);
   const nation = need().teams.get(hero.team);
   if (!nation || nation.captain !== captainId) return null;
@@ -253,11 +270,12 @@ function checkCustomLineup(c) {
   checkColors(c.colors);
   if (!Array.isArray(c.lineup) || c.lineup.length !== SLOTS.length) throw new Error(`data: dream ${c.id} 의 lineup 은 5명이어야 함`);
   const seen = new Set();
-  c.lineup.forEach((heroId, i) => {
-    if (!need().heroes.has(heroId)) throw new Error(`data: unknown hero ${heroId}`);
+  c.lineup.forEach((m, i) => {
+    const heroId = isDef(m) ? m.id : m;
+    if (isDef(m) ? !m.stats || !m.specials : !need().heroes.has(heroId)) throw new Error(`data: unknown hero ${heroId}`);
     if (seen.has(heroId)) throw new Error(`data: dream ${c.id} 에 같은 영웅이 둘: ${heroId}`);
     seen.add(heroId);
-    const role = getHero(heroId).role;
+    const role = getHero(m).role;
     if (i === 0 && role !== 'GK') throw new Error(`data: dream ${c.id} 의 GK 칸에는 골키퍼만: ${heroId}`);
     if (i > 0 && role === 'GK') throw new Error(`data: dream ${c.id} 의 필드 칸(${SLOTS[i]})에 골키퍼: ${heroId}`);
   });
@@ -271,12 +289,12 @@ function resolveCustom(c) {
   return deepFreeze({
     id: c.id,
     name: c.name,
-    short: Array.from(c.name.replace(/\s+/g, '')).slice(0, 3).join(''),   // 이름의 앞 세 글자 (띄어쓰기는 세지 않는다)
+    short: c.short || Array.from(c.name.replace(/\s+/g, '')).slice(0, 3).join(''),   // 이름의 앞 세 글자 (띄어쓰기는 세지 않는다)
     colors: { primary: c.colors.primary, secondary: c.colors.secondary, accent: c.colors.accent },
     homePitch: null,
     custom: true,
     captain,
-    ultimate: ultimateOf(captain),
+    ultimate: ultimateOf(captain, c.lineup),
     slots: slotsOf(c.lineup),
   });
 }
@@ -294,6 +312,7 @@ export function resolveTeam(side) {
 const KIT_MIN_DIST = 0.16;
 const KIT_LIGHT = '#F2F2F2';
 const KIT_DARK = '#20242C';
+const CLUB_MIN_DIST = 0.21;             // 일반 구단끼리의 윗옷. 영웅 팀이 낀 경기는 위의 0.16 그대로다
 
 function hexRgb01(hex) {
   const n = parseInt(String(hex).slice(1, 7), 16);
@@ -312,13 +331,21 @@ export function kitDistance(a, b) {
 export function resolveKits(home, away) {
   const h = { ...home.colors };
   let a = { ...away.colors };
-  if (kitDistance(h.primary, a.primary) < KIT_MIN_DIST) {
+  const min = isClub(home) && isClub(away) ? CLUB_MIN_DIST : KIT_MIN_DIST;
+  if (kitDistance(h.primary, a.primary) < min) {
     a = { ...a, primary: a.secondary, secondary: a.primary };
-    if (kitDistance(h.primary, a.primary) < KIT_MIN_DIST) {
+    if (kitDistance(h.primary, a.primary) < min) {
       const light = kitDistance(h.primary, KIT_LIGHT);
       const dark = kitDistance(h.primary, KIT_DARK);
       a.primary = light >= dark ? KIT_LIGHT : KIT_DARK;
     }
   }
+  const plain = (t) => !!t.slots && !!t.slots[0].def && t.slots[0].def.kind !== 'hero';      // 일반 골키퍼인가
+  if (plain(home)) h.keeper = keeperColor(home.id, [h.primary, a.primary], [h.secondary, a.secondary]);
+  if (plain(away)) a.keeper = keeperColor(away.id, [h.primary, a.primary, h.keeper], [h.secondary, a.secondary]);
   return [Object.freeze(h), Object.freeze(a)];
 }
+const isClub = (t) => !!t.slots && t.slots.some((s) => s.def && s.def.club);
+
+/** 일반 골키퍼의 옷 (playerdef.js 의 keeperColor. 일반 선수가 있는 경기에는 늘 들어와 있다) */
+export function keeperColor(clubId, avoid, trims) { return keeper ? keeper(clubId, avoid, trims) : null; }

@@ -90,7 +90,7 @@ export function bust(ui, heroId, colors, parent) {
   const box = el('div', 'ui-bust' + (heroId ? '' : ' ui-bust-none'), parent);
   if (colors && colors.primary) box.style.setProperty('--c1', colors.primary);
   const win = el('div', 'ui-bust-win', box);
-  if (heroId && !img(ui.ctx, `portraits/${heroId}_full.webp`, 'ui-bust-img', win)) win.appendChild(ui.portrait(heroId, 160, { colors }));
+  if (heroId && (typeof heroId !== 'string' || !img(ui.ctx, `portraits/${heroId}_full.webp`, 'ui-bust-img', win))) win.appendChild(ui.portrait(heroId, 160, { colors }));
   img(ui.ctx, 'ui/frame_hero.webp', 'ui-bust-frame', box);
   return box;
 }

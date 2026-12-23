@@ -85,9 +85,10 @@ export default async function result(ui, params = {}) {
       if (mvp) {
         const row = kit.el('div', 'ui-mvp', panel);
         // 띠는 칸의 역할 (선수 id = 팀 x 5 + 칸 번호, 칸은 GK DF MF FW FW — 드림팀은 영웅의 본래 역할과 다를 수 있다)
-        row.appendChild(ui.portrait(mvp.heroId, 64, undefined, SLOT_ROLES[mvp.id % 5]));
+        const d = mvp.def || null;
+        row.appendChild(ui.portrait(d || mvp.heroId, 64, d ? { colors: { primary: teamColor(ui, s, intent, mvp.team), secondary: '#22252C' } } : undefined, SLOT_ROLES[mvp.id % 5]));
         let name = mvp.heroId;
-        try { name = ui.ctx.data.getHero(mvp.heroId).name; } catch { name = mvp.heroId; }
+        try { name = d ? d.name + (d.no ? ' ' + d.no : '') : ui.ctx.data.getHero(mvp.heroId).name; } catch { name = mvp.heroId; }
         const col = kit.el('div', 'ui-mvp-text', row);
         kit.el('div', 'ui-mvp-label', col, t('result.mvp'));
         kit.el('div', 'ui-mvp-name', col, clean(name));

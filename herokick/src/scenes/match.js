@@ -39,7 +39,7 @@ function infoOf(match, data) {
   const unique = [...new Map(specials.map((s) => [s.id, s])).values()];
   return {
     home: match.cfg.home, away: match.cfg.away, pitch: data.getPitch(match.cfg.pitch),
-    heroIds: match.players.map((p) => p.heroId), specials: unique,
+    who: match.players.map((p) => data.whoOf(match, p)), heroIds: match.players.map((p) => p.heroId).filter(Boolean), specials: unique,
     summons: [...new Set(unique.map((s) => s.summon).filter(Boolean))],
   };
 }
@@ -75,7 +75,7 @@ function simDriver(ctx, sim, intent, hook = null) {
     kind: 'sim',
     intent,
     get match() { return match; },
-    info() { return infoOf(match, ctx.data); },
+    info() { return { ...infoOf(match, ctx.data), context: intent.context || null }; },
     step(inputs) { sim.step(match, inputs); if (hook) hook.step(match); return false; },
     skip(n) { for (let i = 0; i < n; i++) { sim.step(match, [], { skipCine: true }); if (hook) hook.step(match); } return false; },
     scenario(sc) { return !!sim.debugScenario(match, sc); },

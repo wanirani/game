@@ -198,7 +198,7 @@ export class Notices {
     if (n.key === 'banner.goal' || n.key === 'banner.ownGoal') {
       const p = match.players[n.scorer];
       let name = '';
-      if (p) { try { name = this.ctx.data.getHero(p.heroId).name; } catch { name = ''; } }
+      if (p) { try { name = this.ctx.data.getHero(this.ctx.data.whoOf(match, p)).name; } catch { name = ''; } }
       sub = name ? t(n.own ? 'banner.ownScorer' : 'banner.scorer', { name }) : '';
       const extra = n.hatTrick ? t('banner.hatTrick') : n.chain ? t('banner.chainGoal', { n: n.chain }) : '';
       if (extra) sub = sub ? sub + '  ' + extra : extra;

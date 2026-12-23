@@ -373,7 +373,10 @@ export class Replay {
       return this._replay(match, frame, Math.max(0, pt - 1 + alpha - t0), rt);
     }
     if (this.mode === 'replay') this._leave(match, false);
-    if (pt >= NET && pt < t0 + rt) return this._celebrate(match, frame, pt);
+    if (pt >= NET && pt < t0 + rt) {
+      const arena = this.ctx.stage && this.ctx.stage.active, gc = arena && arena.goalCam;   // 도전 모드 구장의 골 장면 (stage/venuecam.js)
+      return (gc && gc.view(match, frame, pt)) || this._celebrate(match, frame, pt);
+    }
     if (this.mode === 'celeb') this._leave(match, false);
     return null;
   }
@@ -587,7 +590,7 @@ export class Replay {
     d.labelText.textContent = this._t('replay.label');
     let who = '';
     const sc = match.players[gk >= 0 ? gk : g.scorer];
-    if (sc) { try { who = this.ctx.data.getHero(sc.heroId).name; } catch { who = ''; } }
+    if (sc) { try { who = this.ctx.data.getHero(this.ctx.data.whoOf(match, sc)).name; } catch { who = ''; } }
     let type = '';
     const sid = m.special && (m.spBy < 0 || m.spBy === g.scorer) ? m.special : m.special ? null : this._ownSpecial(g.special, sc);
     if (gk >= 0) type = this._t('banner.superSave');

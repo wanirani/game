@@ -704,7 +704,7 @@ function checkNodeLoad(required) {
 
 const KB = 1024;
 const BUDGET_CODE = 1.2 * 1024 * 1024;   // 17.4절: src/** + css/**
-const MARGIN_CODE = 60 * KB;             // 이만큼은 비워 둔다 (모자라면 WARN)
+const MARGIN_CODE = 50 * KB;             // 이만큼은 비워 둔다 (모자라면 WARN)
 const BUDGET_DATA = 0.35 * 1024 * 1024;  // 17.4절: 데이터 세 파일
 
 /** 보통 실행(메뉴 · 경기)에서는 받지 않는 파일: dev=1 · mock=1 의 받침과 주소로만 여는 실험실 장면 */

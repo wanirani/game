@@ -3,9 +3,8 @@
 
 import { t } from '../text.js';
 import { el, frame, hints, navKeys, clubName, paintClub, soft } from '../kitx.js';
-import { bust, kitOf, crest, figure } from '../career_art.js';
+import { face, kitOf, crest, figure } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
-import { buildOf } from '../../career/attrs.js';
 import { defaultDraft } from '../../career/state.js';
 import { roundCountOf } from '../career_view.js';
 
@@ -35,7 +34,7 @@ export default function careerSlots(ui, { slots = {}, looks = {}, bad = {}, back
           const club = getClub(x.club);
           paintClub(c, club);
           const k = looks[n];
-          if (k) pic.appendChild(bust(k.look, kitOf(club), { build: buildOf(k.h, k.w) }));
+          if (k) pic.appendChild(face(ui, k, club));
           if (club) pic.appendChild(crest(club, 'cr-slot-crest'));
           el('div', 'cr-slot-name', box, x.name);
           el('div', 'cr-slot-club', box, club ? clubName(club) : '');

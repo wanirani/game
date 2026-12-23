@@ -78,7 +78,10 @@ export class Crowd {
   constructor(opts) {
     this.ac = opts.ac;
     this.out = opts.out;
-    this.play = opts.play || (() => null);
+    const play = opts.play || (() => null);
+    this.level = 1;          // 도전 모드 구장의 함성 크기 0…1 (data/career/venues.js crowdLoudness). 영웅 경기는 1
+    this.few = 0;            // 웅성거림을 깔기에는 적은 사람 수
+    this.play = (name, o) => play(name, this.level === 1 ? o : { ...o, gain: ((o && o.gain) ?? 1) * this.level });
     this.file = opts.file || (() => null);
     this.flavor = { ...FLAVOR_DEFAULT, crowd: 0 };
     this.pitchId = null;
@@ -101,11 +104,17 @@ export class Crowd {
   get crowdOn() { return this.flavor.crowd > 0; }
 
   /** 경기장을 정한다 (begin). null 이면 모두 끈다 */
-  setPitch(pitch) {
+  setPitch(pitch, sound = null) {
     this.pitchId = pitch ? pitch.id : null;
     this.flavor = pitch ? flavorOf(pitch) : { ...FLAVOR_DEFAULT, crowd: 0 };
+    const at = pitch && sound ? sound : null;     // 도전 모드의 구장 { n, loud, bed, beat }
+    this.level = at ? at.loud : 1;
+    this.few = at && at.n < at.bed ? at.n : 0;
+    this.hands = at && at.hands;
+    if (at) { this.flavor.crowd *= at.loud; if (!at.beat) this.flavor.beat = null; }
     this.ambience(pitch ? pitch.ambience : null);
-    this._setBed(this.crowdOn);
+    if (at && this._bed) this._setBed(false);     // 바닥의 처음 크기는 지을 때 정해진다
+    this._setBed(this.crowdOn && !this.few);
     const now = this.ac.currentTime;
     this._beatAt = now + 0.5;
     this._beatN = 0;
@@ -256,6 +265,7 @@ export class Crowd {
   react(kind, level = 1) {
     if (!this.crowdOn) return this._alt(kind, level);
     const now = this.ac.currentTime;
+    if (this.few && this.hands) this.hands(this.ac, this.out, now, kind, this.few);
     const f = this.flavor;
     switch (kind) {
       case 'goal':
@@ -444,6 +454,7 @@ export class Crowd {
   _gong(t, v) { bell(this.ac, this.out, t, { freqs: [174, 261, 409, 577], decay: 2.6, gain: 0.22 * v }); }
 
   _clap(t, v) {
+    if (this.level !== 1) v *= Math.min(1, this.level * 1.6);
     for (let i = 0; i < 4; i++) {
       noise(this.ac, this.out, t + i * 0.009 + Math.random() * 0.012, { filter: 'bandpass', f0: 1200 + i * 250, q: 0.9, attack: 0.002, decay: 0.07, gain: 0.05 * v, offset: Math.random() });
     }

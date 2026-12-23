@@ -424,7 +424,7 @@ function checkCfg(K, cfg, mock) {
     K.str(`cfg.${side}.id`, t.id);
     if (K.arr(`cfg.${side}.slots`, t.slots, 5)) {
       t.slots.forEach((s, i) => {
-        if (!isObj(s) || s.slot !== SLOTS[i] || s.role !== SLOT_ROLE[SLOTS[i]] || typeof s.heroId !== 'string') K.fail(`cfg.${side}.slots[${i}]`, s, `{ slot:'${SLOTS[i]}', role, heroId } 가 아님`);
+        if (!isObj(s) || s.slot !== SLOTS[i] || s.role !== SLOT_ROLE[SLOTS[i]] || (typeof s.heroId !== 'string' && !(s.heroId === null && isObj(s.def)))) K.fail(`cfg.${side}.slots[${i}]`, s, `{ slot:'${SLOTS[i]}', role, heroId } 가 아님`);
       });
     }
   }
@@ -508,7 +508,8 @@ function checkPlayerIdentity(K, m, p, i, path) {
   const slot = SLOTS[i % 5];
   if (p.slot !== slot) K.fail(`${path}.slot`, p.slot, `'${slot}' 여야 함`);
   if (p.role !== SLOT_ROLE[slot]) K.fail(`${path}.role`, p.role, `칸 ${slot} 의 역할 '${SLOT_ROLE[slot]}'`);
-  if (K.str(`${path}.heroId`, p.heroId) && dataReady()) { try { getHero(p.heroId); } catch { K.fail(`${path}.heroId`, p.heroId, '없는 영웅'); } }
+  const def = m.cfg && isObj(m.cfg[team === 0 ? 'home' : 'away']) && (m.cfg[team === 0 ? 'home' : 'away'].slots || [])[i % 5] ? m.cfg[team === 0 ? 'home' : 'away'].slots[i % 5].def : null;
+  if (!def && K.str(`${path}.heroId`, p.heroId) && dataReady()) { try { getHero(p.heroId); } catch { K.fail(`${path}.heroId`, p.heroId, '없는 영웅'); } }
   const cfgTeam = m.cfg && m.cfg[team === 0 ? 'home' : 'away'];
   if (isObj(cfgTeam) && Array.isArray(cfgTeam.slots) && cfgTeam.slots[i % 5] && cfgTeam.slots[i % 5].heroId !== p.heroId) {
     K.fail(`${path}.heroId`, p.heroId, `cfg 의 칸(${cfgTeam.slots[i % 5].heroId})과 다름`);
@@ -517,11 +518,11 @@ function checkPlayerIdentity(K, m, p, i, path) {
   K.bool(`${path}.isCaptain`, p.isCaptain);
   const tm = Array.isArray(m.teams) ? m.teams[team] : null;
   if (isObj(tm) && typeof p.isCaptain === 'boolean' && p.isCaptain !== (tm.captain === i)) K.fail(`${path}.isCaptain`, p.isCaptain, `teams[${team}].captain(${tm.captain}) 과 맞지 않음`);
-  if (K.obj(`${path}.stats`, p.stats)) for (const k of PLAYER_STATS) K.int(`${path}.stats.${k}`, p.stats[k], 1, 10);
+  if (K.obj(`${path}.stats`, p.stats)) for (const k of PLAYER_STATS) (def ? K.range : K.int)(`${path}.stats.${k}`, p.stats[k], 1, 10);
   if (K.obj(`${path}.d`, p.d)) {
     const d = p.d;
     if (!(isNum(d.height) && d.height > 0)) K.fail(`${path}.d.height`, d.height, '양수가 아님');
-    K.oneOf(`${path}.d.build`, d.build, BUILDS);
+    if (def && isNum(d.build)) K.range(`${path}.d.build`, d.build, 0.8, 1.3); else K.oneOf(`${path}.d.build`, d.build, BUILDS);
     K.oneOf(`${path}.d.atkStyle`, d.atkStyle, ATK_STYLES);
     if (!(isNum(d.runSpeed) && d.runSpeed > 0)) K.fail(`${path}.d.runSpeed`, d.runSpeed, '양수가 아님');
     if (!(isNum(d.sprintSpeed) && d.sprintSpeed > 0)) K.fail(`${path}.d.sprintSpeed`, d.sprintSpeed, '양수가 아님');

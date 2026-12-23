@@ -5,9 +5,8 @@
 
 import { t } from '../text.js';
 import { el, soft, clubName, paintClub, cue, num, timeline, gate, navKeys, still } from '../kitx.js';
-import { bust, crest, kitOf, shirt, signature, s } from '../career_art.js';
+import { face, crest, kitOf, shirt, signature, s } from '../career_art.js';
 import { getClub, leagueOfTier } from '../../data/career/leagues.js';
-import { buildOf } from '../../career/attrs.js';
 
 /** 붉은 도장: 두 겹 테 안에 별명 */
 export function seal(text) {
@@ -41,7 +40,7 @@ export default function careerSign(ui, { me, sign, canBack = true, stop = false,
       el('div', 'cr-contract-club', ht, clubName(club));
       el('div', 'cr-contract-title', ht, t('career.sign.' + sign.kind));
       const pic = paintClub(el('div', 'cr-contract-pic', head), club);
-      pic.appendChild(bust(me.look, kitOf(null), { build: buildOf(me.h, me.w) }));
+      pic.appendChild(face(ui, me, null));
       const terms = el('div', 'cr-terms', paper);
       const rows = [
         ['career.sign.wage', t('career.sign.wage.v', { n: num(sign.wage * sign.games), w: num(sign.wage) })],
@@ -59,7 +58,7 @@ export default function careerSign(ui, { me, sign, canBack = true, stop = false,
 
       const who = paintClub(el('div', 'cr-hello cr-hold', desk), club);
       const fig = el('div', 'cr-hello-fig', who);
-      fig.appendChild(bust(me.look, kitOf(null), { build: buildOf(me.h, me.w) }));
+      fig.appendChild(face(ui, me, null));
       const sh = el('div', 'cr-hello-shirt', fig);
       sh.appendChild(shirt(kitOf(club), { name: me.nameEn, no: sign.no, hands: me.look.skin }));
       const say = el('div', 'cr-hello-say', who);

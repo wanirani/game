@@ -12,7 +12,7 @@
 // running ticker and the kickoff ticker runs at the whistle (V7); cue arguments are Float64 so seeds never round (RV-12).
 
 import * as THREE from '../three.js';
-import { BALANCE, getHero, getSpecial, elementInfo } from '../../data/index.js';
+import { BALANCE, getHero, getSpecial, elementInfo, whoOf } from '../../data/index.js';
 import { hashF } from './crowdmood.js';
 import { buildBoards } from './boards.js';
 import { buildJumbo } from './jumbo.js';
@@ -113,8 +113,8 @@ export function buildDirector({ pitch, quality, night = false, show = null, prop
     const p = m && m.players && pid >= 0 ? m.players[pid] : null;
     if (!p) return { name: '', heroId: null };
     let n = '';
-    try { const h = getHero(p.heroId); n = (h && h.name) || ''; } catch { n = ''; }
-    return { name: n, heroId: p.heroId };
+    try { const h = getHero(whoOf(m, p)); n = (h && h.name) || ''; if (n && h.no) n += ' ' + h.no; } catch { n = ''; }
+    return { name: n, heroId: whoOf(m, p) };
   }
 
   // ── fireworks ──

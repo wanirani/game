@@ -46,6 +46,10 @@ export default async function settings(ui, params = {}) {
   let tab = params && params.tab ? params.tab | 0 : 0;
   if (tab) focusKey = GROUPS[tab][1][0];
   for (;;) {
+    // 도전 모드의 저장 칸. 경기를 멈추고 연 설정에는 두지 않는다 (경기 중에는 저장소가 쉰다)
+    const saves = ctx.match ? null : await import('./career_save.js').then((m) => m.saveTab(ui)).catch(() => null);
+    const groups = saves ? [...GROUPS, ['save', saves.keys]] : GROUPS;
+    if (tab >= groups.length) { tab = 0; focusKey = 'scheme'; }
     const S = ctx.settings || {};
     const set = (key, v) => { if (ctx.save) ctx.save.setSetting(key, v); };
     const opts = (prefix, values) => values.map((v) => ({ value: v, label: t(`${prefix}.${v}`) }));
@@ -95,6 +99,7 @@ export default async function settings(ui, params = {}) {
       onOff('radar'),
       pick('popupSize', ['small', 'normal', 'big'], oneOf(['small', 'normal', 'big'], S.popupSize, 'normal')),
       onOff('commentary', S.commentary === true),
+      ...(saves ? saves.rows.map((r) => ({ ...r, onFocus: () => { if (bar) bar.leave(); describe(r.key); } })) : []),
     ];
     const byKey = new Map(rows.map((r) => [r.key, r]));
     const v = await tabScreen(ui, {
@@ -108,7 +113,7 @@ export default async function settings(ui, params = {}) {
         const first = [];
         const showTab = (i) => lists.forEach((l, k) => { l.hidden = k !== i; });
         bar = tabBar(ui, kit, {
-          tabs: GROUPS.map(([id]) => ({ id, label: t('set.tab.' + id) })),
+          tabs: groups.map(([id]) => ({ id, label: t('set.tab.' + id) })),
           index: tab,
           hint: t('set.turnTab'),
           onStrip: () => describe(null),
@@ -119,7 +124,7 @@ export default async function settings(ui, params = {}) {
             if (!onStrip && !(kit.focused() >= foot)) kit.focus(first[i]);     // 가려진 줄에 머물면 위아래가 움직이지 않는다
           },
         });
-        for (const [, keys] of GROUPS) {
+        for (const [, keys] of groups) {
           const list = kit.el('div', 'ui-list ui-set-list', panel);
           keys.forEach((key, n) => {
             const i = kit.row(list, byKey.get(key));
@@ -141,6 +146,7 @@ export default async function settings(ui, params = {}) {
         showTab(tab);
       },
     }, () => bar);
+    if (saves && await saves.open(v)) { focusKey = v; continue; }
     if (v !== 'help') return 'back';
     focusKey = 'help';
     await ui.show('help');

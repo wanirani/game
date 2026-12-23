@@ -420,6 +420,14 @@ function scoreGoal(match) {
   if (assist >= 0) { const ap = match.players[assist]; ap.rec.assists += 1; addKi(match, ap, KI.gain.assist, 'assist'); }
   for (const p of match.players) if (p.team === defending) addKi(match, p, KI.concede, 'concede');
   applyFeel(match, 'goal', { ball: true });
+  const mine = !own && !special && core.kickBy === scorer;
+  const how = b.shot && b.shot.by === scorer ? b.shot.kind : 'normal';
+  core.goals.push({
+    team, by: own ? -1 : scorer, assist, own,
+    kind: special ? 'special' : own ? 'normal' : how === 'header' || how === 'diving' ? 'header' : how !== 'normal' ? 'volley' : mine && core.kickOne ? 'onetouch' : 'normal',
+    foot: mine ? core.kickFoot : null, half: match.period, sec: Math.floor(match.clock.ticks / 60), tick: match.simTick,
+  });
+  if (special && !own && scorer >= 0) core.spWins[scorer] += 1;
   const speed = Math.hypot(b.vx, b.vy, b.vz);
   const replayTicks = goalReplayTicks(match); // FEEL F-12: netCam + celebrate 뒤 다시보기 창 (replay 'off' · headless 는 0)
   match.goal = { team, scorer, assist, own, special, tick: match.simTick, x: b.x, y: b.y, z: b.z, replayTicks };

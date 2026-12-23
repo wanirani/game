@@ -3,7 +3,7 @@
 
 import { t } from '../text.js';
 import { el, frame, plate, navKeys, hints, button, clubName, paintClub, cue, num } from '../kitx.js';
-import { bust, crest, kitOf, luma } from '../career_art.js';
+import { face, crest, luma } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { SLOT_ROLES } from '../../career/gen.js';
@@ -67,7 +67,7 @@ export default function careerPrematch(ui, { state: st }) {
       const five = el('div', 'cr-five', cmp);
       p.squads[0].forEach((d, i) => {
         const c = el('div', 'cr-five-i' + (i === p.mySlot ? ' cr-five-me' : ''), five);
-        c.appendChild(bust(d.look, kitOf(me), { build: d.build }));
+        c.appendChild(face(ui, d, me));
         el('div', 'cr-five-name', c, d.name);
         el('div', 'cr-five-role', c, SLOT_ROLES[i]);
       });

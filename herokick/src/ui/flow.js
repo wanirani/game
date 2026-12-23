@@ -18,6 +18,7 @@ const LAZY = Object.freeze({
   cup: () => import('./screens/cup.js'),
   dream: () => import('./screens/dream.js'),
   practice: () => import('./screens/practice.js'),
+  career: () => import('./screens/career.js'),
   teamselect: () => import('./screens/teamselect.js'),
   pitchselect: () => import('./screens/pitchselect.js'),
   matchoptions: () => import('./screens/matchoptions.js'),
@@ -233,9 +234,9 @@ export async function runFlow(ui, start = 'title') {
       const intent = await pickMatch(ui, false, next === 'pitchselect' ? 2 : next === 'matchoptions' ? 3 : 4);
       if (intent) return intent;
       next = 'menu';
-    } else if (next === 'cup' || next === 'dream' || next === 'practice') {
+    } else if (next === 'cup' || next === 'dream' || next === 'practice' || next === 'career') {
       const mod = await modeModule(next);
-      const run = next === 'cup' ? mod.runCup : next === 'dream' ? mod.runDream : mod.runPractice;
+      const run = next === 'cup' ? mod.runCup : next === 'dream' ? mod.runDream : next === 'career' ? mod.runCareer : mod.runPractice;
       const intent = await run(ui);
       if (intent) return withReplay(ui, intent);
       next = 'menu';
@@ -246,7 +247,9 @@ export async function runFlow(ui, start = 'title') {
       next = (await ui.show('menu', { focus: last })) || 'menu';
     } else {
       // 타이틀을 가만히 두면 'attract': 메뉴 장면이 시연 경기를 틀고, 끝나면 타이틀을 다시 연다 (scenes/menu.js)
-      if ((await ui.show('title', { onReady: warmScreens })) === 'attract') return { type: 'attract' };
+      const picked = await ui.show('title', { onReady: warmScreens });
+      import('../core/store_wire.js').then((m) => m.gameStore(ui.ctx)).catch(() => {});   // 설정과 기록을 저장소에 잇는다
+      if (picked === 'attract') return { type: 'attract' };
       next = 'menu';
     }
   }
@@ -278,6 +281,7 @@ export async function afterMatch(ui, summary, intent) {
   if (summary) recordResult(ui.ctx.save, summary, intent);
   if (mode === 'cup' && intent.context && intent.context.cup) return withReplay(ui, await (await modeModule('cup')).afterCup(ui, summary, intent));
   if (mode === 'practice') return withReplay(ui, await (await modeModule('practice')).afterPractice(ui, summary, intent));
+  if (mode === 'career') return withReplay(ui, await (await modeModule('career')).afterCareer(ui, summary, intent));
   if (!summary) return runFlow(ui, 'menu');
   const choice = await ui.show('result', { summary, intent });
   if (choice === 'again' && intent && intent.config) {

@@ -172,6 +172,7 @@ function tickNormalSave(match, R, gk) {
   emit(match, 'save', { gk: gk.id, kind: 'special', by: shot.by, special: null, x: b.x, y: b.y, z: b.z, speed, super: false });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
+  match.core.spWins[gk.id] += 1;
   if (!shot.onTarget) { shot.onTarget = true; match.teams[shot.team].stats.onTarget += 1; }
   finish(match, R, 'done', gk.x, 1, gk.z);
 }

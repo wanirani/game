@@ -216,6 +216,7 @@ export function clarifyKits(kits) {
 /** 칸 색: 골키퍼는 윗옷과 바지를 맞바꾼다 */
 export function kitColors(colors, slotRole) {
   const c = { primary: '#3A6FD8', secondary: '#F2F2F2', accent: '#FFD23F', ...(colors || {}) };
+  if (slotRole === 'GK' && c.keeper) return { primary: c.keeper, secondary: kitDistance(c.keeper, '#20242C') < 0.1 ? '#A3ABB6' : '#20242C', accent: c.accent };
   return slotRole === 'GK' ? { primary: c.secondary, secondary: c.primary, accent: c.accent } : c;
 }
 

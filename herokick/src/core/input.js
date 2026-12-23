@@ -81,15 +81,20 @@ export function analogStick(x, z, deadzone) {
 }
 
 // 메뉴 이동: WASD 이동식은 WASD · 방향키 · J/Enter 정하기 · K 뒤로, 축구게임식은 방향키 · Enter 또는 S 정하기 · Esc 또는 D 뒤로 (Esc 는 'pause' = 뒤로)
+/** 이동 · 정하기 · 뒤로 말고 화면이 골라 듣는 방향: 앞 · 뒤로 넘기기와 보조 기능 */
+export const NAV_DIRS = Object.freeze(['prev', 'next', 'alt']);
+const NAV_MORE = Object.freeze({ KeyQ: 'prev', PageUp: 'prev', KeyE: 'next', PageDown: 'next', Tab: 'alt' });
 const NAV_KEYS_CLASSIC = Object.freeze({
+  ...NAV_MORE,
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', KeyJ: 'ok', Backspace: 'back', KeyK: 'back',
 });
 const NAV_KEYS_FOOTBALL = Object.freeze({
+  ...NAV_MORE,
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
   Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', KeyS: 'ok', Backspace: 'back', KeyD: 'back',
 });
-const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 8: 'back', 9: 'pause' };
+const PAD_NAV = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 0: 'ok', 1: 'back', 3: 'alt', 4: 'prev', 5: 'next', 8: 'back', 9: 'pause' };
 const PAD_TRIGGER_ON = BALANCE.input.pad.triggerOn;   // 아날로그 방아쇠(LT 6 · RT 7)는 이만큼 당기면 누름
 const PAD_BUTTON_ON = 0.5;           // pressed 를 주지 않는 패드: 값이 이 이상이면 누름
 const PAD_STICK_DEVICE = 0.5;        // 스틱을 이만큼 밀면 마지막 장치 = 패드
@@ -218,6 +223,10 @@ export function createInput(ctx) {
     if (action === 'view' && !ev.repeat) view();
     if (matchRunning()) return;
     const dir = navKeys[ev.code];
+    if (NAV_MORE[ev.code]) {
+      if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      ev.preventDefault();
+    }
     if (dir && (!ev.repeat || ['up', 'down', 'left', 'right'].includes(dir))) nav(dir);
   }
 

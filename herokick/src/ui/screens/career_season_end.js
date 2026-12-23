@@ -4,9 +4,8 @@
 
 import { t } from '../text.js';
 import { el, frame, plate, clubName, paintClub, cue, num, countUp, timeline, gate, chip, toast } from '../kitx.js';
-import { bust, crest, kitOf, PAINT, s } from '../career_art.js';
+import { face, crest, PAINT, s } from '../career_art.js';
 import { getClub, LEAGUES } from '../../data/career/leagues.js';
-import { buildOf } from '../../career/attrs.js';
 import { standings, myLeague } from '../../career/season.js';
 import { needText } from '../career_view.js';
 
@@ -35,7 +34,7 @@ export default function careerSeasonEnd(ui, { state: st, fresh = true }) {
 
       const L = paintClub(plate(body, 'cr-end-me'), me);
       const hero = el('div', 'cr-end-hero', L);
-      hero.appendChild(bust(st.me.look, kitOf(me), { build: buildOf(st.me.h, st.me.w) }));
+      hero.appendChild(face(ui, st.me, me));
       if (E.champ) hero.appendChild(cup());
       const rank = el('div', 'cr-end-rank', hero);
       const rv = el('b', null, rank, String(fresh ? size : E.rank));

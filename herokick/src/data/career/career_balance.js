@@ -46,7 +46,7 @@ export const CB = {
       { id: 'stopper', role: 'DF', foot: 'R', h: 188, w: 88, pts: { tackle: 15, strength: 15, speed: 10, pass: 10, touch: 10 }, look: { skin: 3, hair: 1, hairCol: 0 } },
       { id: 'keeper', role: 'GK', foot: 'R', h: 192, w: 88, pts: { keeper: 15, pass: 15, strength: 10, speed: 10, touch: 10 }, look: { skin: 2, hair: 3, hairCol: 1 } },
     ],
-    look: { skin: [1, 5], hair: 6, hairCol: 8, face: 6, beard: 3, boots: 6 },   // CA1 이 여는 만큼 (8.1 의 표 순서. skin 만 1부터)
+    look: { skin: [1, 5], hair: 12, hairCol: 8, face: 6, beard: 3, boots: 6 },   // CA1 이 여는 만큼 (8.1 의 표 순서. skin 만 1부터)
   },
 
   foot: { min: 0.80, gain: 0.20, from: 20, span: 40, max: 1.05, frontDeg: 10 },   // 4.2 S-4
@@ -151,7 +151,7 @@ export const CB = {
     redraw: 8,
     senior: [0.65, 0.35],                       // 단계마다 '어른 이름' 묶음에서 뽑는 비율 (동네 0.65, 권역 0.35, 그 위 0)
     look: {                                     // 한국 선수의 무작위 외형 무게. 어느 칸도 0 이 아니다 (피부 톤 4% · 머리 2% 이상)
-      skin: [24, 48, 18, 6, 4], hair: [34, 10, 24, 8, 12, 12], hairCol: [58, 20, 9, 4, 2, 3, 2, 2], face: [20, 18, 18, 16, 15, 13],
+      skin: [24, 48, 18, 6, 4], hair: [16, 8, 12, 6, 8, 8, 7, 6, 8, 8, 6, 7], hairCol: [58, 20, 9, 4, 2, 3, 2, 2], face: [20, 18, 18, 16, 15, 13],
       beard: [78, 14, 8], boots: [30, 22, 16, 12, 10, 10],
     },
     numbers: { GK: [1, 21, 31], DF: [4, 3, 5, 2, 15], MF: [8, 6, 7, 14, 16], FW: [9, 10, 11, 17, 18, 19] },

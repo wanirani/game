@@ -3,6 +3,8 @@
 
 /** 피부 톤 1 … 5 (0 은 비움) */
 export const SKIN = Object.freeze([null, '#F6D7C3', '#E8B896', '#C68B62', '#8D5A3B', '#5A3825']);
+/** 그려 낸 얼굴 · 고르는 칸의 살빛: 위의 색으로 칠한 3D 몸이 사진관의 빛에서 보이는 색 */
+export const SKIN_DRAWN = Object.freeze([null, '#E0B89F', '#D49F7A', '#BD815A', '#925D3E', '#6C4630']);
 
 /** 머리 색 0 … 7 */
 export const HAIR = Object.freeze(['#1A1A1A', '#3B2A1E', '#6B4A2B', '#A0703C', '#D9B45A', '#A8482A', '#9A9A9A', '#E8E8E8']);

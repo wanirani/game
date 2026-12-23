@@ -79,7 +79,7 @@ export function heroVoice(hero) {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
   const r = (h >>> 0) / 4294967296;
-  const base = { big: 112, normal: 138, slim: 168 }[hero && hero.build] || 138;
+  const base = (hero && [172, 140, 110][hero.voice]) || { big: 112, normal: 138, slim: 168 }[hero && hero.build] || 138;
   const tall = hero && Number.isFinite(hero.height) ? Math.max(-0.12, Math.min(0.12, (1.75 - hero.height) * 0.6)) : 0;
   return { f0: base * (0.86 + r * 0.32) * (1 + tall), rate: 0.9 + r * 0.25 };
 }
@@ -288,14 +288,14 @@ export class Voice {
    */
   hero(heroId, kind, opts = {}) {
     if (!this.ac || !heroId) return null;
-    if (!this._gap('hero:' + (opts.key ?? heroId) + ':' + kind, HERO_GAP)) return null;
+    if (!this._gap('hero:' + (opts.key ?? (heroId.id || heroId)) + ':' + kind, HERO_GAP)) return null;
     const at = this.ac.currentTime + (opts.delay || 0);
     const sp = opts.specialId ? this.getSpecial(opts.specialId) : null;
-    const buf = (sp && this.file('voice/sp_' + sp.id)) || this.file('voice/' + heroId + '_' + kind);
+    const buf = (sp && this.file('voice/sp_' + sp.id)) || this.file('voice/' + (heroId.id || heroId) + '_' + kind);
     if (buf) return this._playFile(buf, at);
     const hero = this.getHero(heroId);
     const v = heroVoice(hero || { id: heroId });
-    const line = kind === 'shout' && sp ? sp.name : hero && hero.voice ? hero.voice[kind] : '';
+    const line = hero && hero.ext ? (sp && hero.cry && hero.cry[sp.kind]) || '' : kind === 'shout' && sp ? sp.name : hero && hero.voice ? hero.voice[kind] : '';
     if (kind === 'hit') {
       // 맞았을 때는 짧게 (앞 두 음절만)
       return babble(this.ac, this.out, at, String(line || '').slice(0, 2), { f0: v.f0 * 1.1, rate: v.rate * 1.3, energy: 1, stretch: 1.6, gain: 0.26, contour: 'hurt', maxLen: 0.4 });

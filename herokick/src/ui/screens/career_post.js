@@ -4,10 +4,9 @@
 
 import { t } from '../text.js';
 import { el, frame, plate, button, clubName, paintClub, cue, num, meter, delta, countUp, timeline, gate, chip, toast } from '../kitx.js';
-import { bust, crest, kitOf } from '../career_art.js';
+import { face as faceOf, crest } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { CB } from '../../data/career/career_balance.js';
-import { buildOf } from '../../career/attrs.js';
 import { need } from '../../career/growth.js';
 import { missionInfo } from '../../career/missions.js';
 import { roundCount } from '../../career/season.js';
@@ -49,7 +48,7 @@ export default function careerPost(ui, { state: st, report: r }) {
       // 평점
       const L = paintClub(plate(body, 'cr-post-me'), me);
       const face = el('div', 'cr-post-face', L);
-      face.appendChild(bust(st.me.look, kitOf(me), { build: buildOf(st.me.h, st.me.w) }));
+      face.appendChild(faceOf(ui, st.me, me));
       const rb = el('div', 'cr-rate' + (r.rate >= 7.5 ? ' cr-rate-hi' : r.rate < 5.5 ? ' cr-rate-lo' : ''), L);
       el('span', 'cr-rate-l', rb, t('career.post.rate'));
       const rate = el('b', 'cr-rate-v', rb, '0.0');

@@ -6,7 +6,7 @@
 // Redraws: a pop animation at ≤ 10 Hz (low tier 4 Hz) for 1.2 s, then static until the mode changes. No per-frame allocation.
 
 import * as THREE from '../three.js';
-import { getHero } from '../../data/index.js';
+import { getHero, whoOf } from '../../data/index.js';
 
 const W = 512, H = 288;
 const POP = 1.2;
@@ -34,7 +34,12 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
   const base = board.mat.color.clone();
   let mode = '', data = null, t0 = 0, until = 0, lastDraw = -1, realT = 0, match = null, back = false, dirty = false;
 
+  let faces = null;                     // portrait.js: 일반 선수의 찍어 둔 초상
   function portrait(id) {
+    if (id && id.ext) {
+      if (!faces) import('../portrait.js').then((f) => { faces = f; dirty = true; }, () => {});
+      return faces && faces.faceNow(id);
+    }
     if (!id || !assets || typeof assets.has !== 'function') return null;
     if (portraits.has(id)) return portraits.get(id);
     const path = 'portraits/' + id + '.webp';
@@ -140,7 +145,7 @@ export function buildJumbo({ board, pitch, quality, text, assets }) {
       const t = m && m.teams;
       if (t && t[0] && t[0].colors) c0.set(t[0].colors.primary);
       if (t && t[1] && t[1].colors) c1.set(t[1].colors.primary);
-      if (t && m.players) for (const p of m.players) portrait(p.heroId);     // preload (only when listed)
+      if (t && m.players) for (const p of m.players) portrait(p.heroId || whoOf(m, p));     // preload (only when listed)
     },
     /** title / lab backdrop: the pitch name instead of HOME/AWAY */
     backdrop(on) { back = !!on; if (back && !mode) drawBackdrop(); if (!back && !mode) board.invalidate(); },

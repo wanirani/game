@@ -23,6 +23,10 @@ function mk(tag, cls, parent) {
   return e;
 }
 
+/** 영웅 id 또는 정의 → 캐시 열쇠 · 그릴 객체 */
+export const idOf = (who) => (who && who.id) || who;
+export const faceOf = (look, who) => (look.hero ? { ...look.hero, id: idOf(who) } : { id: idOf(who), name: '?' });
+
 /** 영웅 · 팀 · 원소 색 묶음 (데이터가 없으면 빈 값). team 을 주면 그 색을 쓴다(드림팀은 소속이 아니라 뛰는 팀의 색) */
 export function heroLook(data, heroId, team) {
   let hero = null, tm = team || null, element = null, elementColor = null;
@@ -173,6 +177,7 @@ function loadImage(ctx, path) {
 /** 컷인 그림 고르기의 차례 (13.4절) */
 function cutinPaths(heroId, ultimate) {
   const paths = [];
+  if (typeof heroId !== 'string') return paths;
   if (ultimate) paths.push(`cutins/${heroId}_ult.webp`);
   paths.push(`cutins/${heroId}.webp`, `portraits/${heroId}.webp`);
   return paths;
@@ -192,7 +197,7 @@ function generatedArt(ctx, heroId, ultimate, special, team) {
   const look = heroLook(ctx && ctx.data, heroId, team);
   let info = null;
   try { info = special && ctx.data.elementInfo(special.element); } catch { info = null; }
-  drawCutin(c, look.hero ? { ...look.hero, id: heroId } : { id: heroId, name: '?' }, look.team, special, info);
+  drawCutin(c, faceOf(look, heroId), look.team, special, info);
   return { el: c, generated: true };
 }
 
@@ -218,9 +223,11 @@ export function portraitEl(ctx, heroId, size, team, role) {
   c.width = c.height = pxOf(size);
   const look = heroLook(ctx && ctx.data, heroId, team);
   // role: 띠의 역할을 칸의 역할로 (드림팀에서 MF 영웅을 FW 칸에 넣으면 FW). 없으면 영웅의 본래 역할
-  const hero = look.hero ? { ...look.hero, id: heroId } : { id: heroId, name: '?' };
+  const hero = faceOf(look, heroId);
   if (role) hero.role = role;
   drawPortrait(c, hero, look.team, look.elementColor);
+  if (hero.ext && ctx.portraits) ctx.portraits.paint(c, look.hero, look.team);
+  if (typeof heroId !== 'string') return box;
   loadImage(ctx, `portraits/${heroId}.webp`).then((img) => {
     if (!img) return;
     const im = mk('img', 'ui-portrait-img');
@@ -236,7 +243,8 @@ export function portraitCanvas(ctx, heroId, size, team) {
   const c = mk('canvas', 'ci-face-canvas');
   c.width = c.height = pxOf(size);
   const look = heroLook(ctx && ctx.data, heroId, team);
-  drawPortrait(c, look.hero ? { ...look.hero, id: heroId } : { id: heroId, name: '?' }, look.team, look.elementColor);
+  drawPortrait(c, faceOf(look, heroId), look.team, look.elementColor);
+  if (look.hero && look.hero.ext && ctx.portraits) ctx.portraits.paint(c, look.hero, look.team);
   return c;
 }
 

@@ -13,6 +13,7 @@ import {
 } from '../data/index.js';
 import { DIFFICULTIES, DEVICES, RECV_ASSISTS, FLIGHT_SLOWS } from '../data/enums.js';
 import { getBall, hasBall, BALL_DEFAULT } from '../data/balls.js';
+import { playerDefOf, validateLineup } from '../data/playerdef.js';
 import { hashSeed, makeRng } from '../core/rng.js';
 import { wire } from './events.js';
 import { emptyTimeRequests } from './time.js';
@@ -30,7 +31,7 @@ const KI = BALANCE.ki;
 const TOP_KEYS = ['home', 'away', 'pitch', 'halfSeconds', 'difficulty', 'seed', 'humans', 'mode', 'options', 'practice', 'headless', 'debug', 'ball', 'controlScheme'];
 const OPT_KEYS = ['hazards', 'kiSpeed', 'kiStartFull', 'cutin', 'autoSwitch', 'golden', 'intro', 'replay', 'recvAssist', 'flightSlow', 'saveReplay'];
 const PRACTICE_KEYS = ['infiniteKi', 'dummy', 'noClock'];
-const MODES = ['quick', 'cup', 'practice', 'demo'];
+const MODES = ['quick', 'cup', 'practice', 'demo', 'career', 'league', 'worldcup'];
 const CUTINS = ['full', 'short', 'off'];
 // 골 다시보기 설정 (FEEL F-12): 'off' 가 아니면 goal 단계가 BALANCE.match.goal.replayTicks 만큼 더 이어진다 (rules.goalReplayTicks, goal.replayTicks 사건 칸)
 const REPLAYS = ['off', 'goal', 'goalSave'];
@@ -137,6 +138,12 @@ export function normalizeConfig(config) {
   if (!isPlain(config)) fail('createMatch(config) needs an object');
   onlyKeys(config, TOP_KEYS, 'config');
   if (config.home === undefined || config.away === undefined) fail('config.home and config.away are required');
+  for (const side of ['home', 'away']) {
+    const list = isPlain(config[side]) ? config[side].lineup : null;
+    if (!Array.isArray(list) || list.every((m) => typeof m === 'string')) continue;
+    const v = validateLineup(list);
+    if (!v.ok) fail(`config.${side} ${v.errors.slice(0, 3).join(' / ')}`);
+  }
   const home = resolveTeam(config.home);
   const away = resolveTeam(config.away);
   const pitch = config.pitch === undefined ? PITCH_DEFAULT : config.pitch;
@@ -176,6 +183,7 @@ function makeCore(cfg) {
     req: emptyTimeRequests(),
     setupDone: false,
     playTick: 0,
+    goals: [], spWins: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], kickBy: -1, kickFoot: null, kickOne: false,   // 경기 요약의 골 기록 (S-14). 판정에는 쓰지 않는다
     lastSec: -1,
     assist: { from: -1, team: -1, at: -1 },
     lastOwner: -1,
@@ -200,7 +208,8 @@ function makeCore(cfg) {
 }
 
 function captainIndex(resolved) {
-  for (let i = 0; i < 5; i++) if (resolved.slots[i].heroId === resolved.captain) return i;
+  if (resolved.captain === null) return -1;
+  for (let i = 0; i < 5; i++) { const s = resolved.slots[i]; if ((s.def ? s.def.id : s.heroId) === resolved.captain) return i; }
   return -1;
 }
 
@@ -209,7 +218,7 @@ function makeTeam(cfg, t, resolved, colors) {
   const humanIdx = cfg.humans.findIndex((h) => h.team === t);
   return {
     id: resolved.id, name: resolved.name, short: resolved.short,
-    colors: { primary: colors.primary, secondary: colors.secondary, accent: colors.accent },
+    colors: { primary: colors.primary, secondary: colors.secondary, accent: colors.accent, ...(colors.keeper ? { keeper: colors.keeper } : null) },
     dir: t === 0 ? 1 : -1,
     captain: ci >= 0 ? t * 5 + ci : -1,
     ultimate: ci >= 0 ? resolved.ultimate || null : null,
@@ -328,9 +337,10 @@ export function summarize(match) {
     score: [s[0], s[1]], winner, golden: r ? r.golden : match.period === 3, judged: !!(r && r.judged), ticks: r ? r.ticks : match.tick,
     teams: [teamSummary(match.teams[0], total), teamSummary(match.teams[1], total)],
     players: match.players.map((p) => ({
-      id: p.id, heroId: p.heroId, team: p.team, rec: { ...p.rec },
+      id: p.id, heroId: p.heroId, ...(p.heroId === null ? { def: playerDefOf(match, p) } : null), team: p.team, rec: { ...p.rec, spWins: match.core.spWins[p.id] },
       mvp: mvpScore(p.rec),
     })),
+    goals: match.core.goals.map((g) => ({ ...g })),
     mvp: r ? r.mvp : pickMvp(match, winner),
   };
 }

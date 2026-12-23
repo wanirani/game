@@ -9,7 +9,7 @@
 // 바탕이 비치는 그림(오려 낸 영웅)은 띠 밖으로 튀어나오게(pop), 바탕이 찬 그림(초상)은 띠 안의 칸에 넣는다(panel).
 // 받은 그림은 여기서 디코딩까지 끝낸 <img> 로 들고 있다가 컷인이 뜨는 틱에 그대로 붙인다 (기다리지 않는다).
 
-import { heroLook } from './portrait.js';
+import { heroLook, faceOf, idOf } from './portrait.js';
 
 /** 그림의 눈길 자리 [x, y] (0…1) — 좁은 띠가 이 둘레를 잘라 보여 준다. 그림마다 다르면 assets/cutins/focus.json { "<경로>": [x, y] } */
 const FOCUS = { special: [0.7, 0.27], ult: [0.7, 0.27], hero: [0.7, 0.27], full: [0.5, 0.16], face: [0.5, 0.3], gen: [0.46, 0.26] };
@@ -43,7 +43,7 @@ export function artCandidates(assets, heroId, specialId, ultimate) {
     const h = assets && typeof assets.has === 'function' ? assets.has(path) : false;
     if (h === true || (h === null && legacy)) out.push({ path, src });
   };
-  if (!heroId) return out;
+  if (!heroId || typeof heroId !== 'string') return out;
   if (specialId) add(`cutins/${specialId}.webp`, 'special', false);
   if (ultimate) add(`cutins/${heroId}_ult.webp`, 'ult', false);
   add(`cutins/${heroId}.webp`, 'hero', true);
@@ -136,7 +136,8 @@ export function artNow(ctx, heroId, specialId, ultimate, colors, mirror = false)
     const rec = readyPath.get(c.path);
     if (rec) return rec;
   }
-  return silhouetteArt(ctx, heroId, colors, mirror);
+  const body = heroId && heroId.ext && ctx.portraits && ctx.portraits.cutNow(heroId, specialId, colors && { colors }, mirror);
+  return body || silhouetteArt(ctx, heroId, colors, mirror);
 }
 
 // ── 자리 표시 실루엣 ─────────────────────────────────────────────────────────
@@ -403,11 +404,11 @@ export function drawSilhouette(canvas, hero, colors, atk, mirror = false) {
 }
 
 function silhouetteArt(ctx, heroId, colors, mirror) {
-  const key = `${heroId}|${colors ? colors.primary : ''}|${colors ? colors.secondary : ''}|${mirror ? 1 : 0}`;
+  const key = `${idOf(heroId)}|${colors ? colors.primary : ''}|${colors ? colors.secondary : ''}|${mirror ? 1 : 0}`;
   let rec = genCache.get(key);
   if (rec) return rec;
   const look = heroLook(ctx && ctx.data, heroId, colors ? { colors } : null);
-  const hero = look.hero ? { ...look.hero, id: heroId } : { id: heroId, name: '?' };
+  const hero = faceOf(look, heroId);
   const low = !!(ctx && ctx.quality && ctx.quality.name === 'low');
   const c = mk('canvas', 'ci-f-art ci-f-gen');
   c.width = low ? 500 : 700;
@@ -421,9 +422,9 @@ function silhouetteArt(ctx, heroId, colors, mirror) {
 
 /** 받은 그림이 하나도 없는 영웅의 실루엣을 미리 그려 둔다 (컷인이 뜨는 틱에 그리지 않게). → 그렸으면 true */
 export function warmSilhouette(ctx, heroId, colors, mirror = false) {
-  if (!heroId) return false;
+  if (!heroId || (heroId.ext && ctx.portraits && ctx.portraits.faceNow(heroId))) return false;
   for (const c of artCandidates(ctx && ctx.assets, heroId, null, false)) if (readyPath.get(c.path)) return false;
-  const key = `${heroId}|${colors ? colors.primary : ''}|${colors ? colors.secondary : ''}|${mirror ? 1 : 0}`;
+  const key = `${idOf(heroId)}|${colors ? colors.primary : ''}|${colors ? colors.secondary : ''}|${mirror ? 1 : 0}`;
   if (genCache.has(key)) return false;
   silhouetteArt(ctx, heroId, colors, mirror);
   return true;

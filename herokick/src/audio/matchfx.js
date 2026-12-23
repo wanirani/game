@@ -4,7 +4,7 @@
 // AudioSys.load 가 경기를 받을 때 한 번 받아 AudioSys.prototype 에 건다 (installMatchFx) — 타이틀까지의 길에는 없다 (17.4절).
 // 여기의 메서드는 모두 AudioSys 의 것이다 (this = AudioSys). 걸리기 전의 AudioSys 는 사건을 흘려보낸다.
 
-import { BALANCE, getSpecial } from '../data/index.js';
+import { BALANCE, getSpecial, whoOf } from '../data/index.js';
 import { BALANCE_HUD } from '../data/balance_hud.js';
 import { cutinVariant, cutinBeat } from '../data/cutin_rule.js';
 import { ELEMENTS, SURFACES } from './sfx.js';
@@ -620,7 +620,7 @@ class MatchFx {
     const m = this.match;
     const p = m && m.players && Number.isInteger(playerId) && playerId >= 0 ? m.players[playerId] : null;
     if (!p) return null;
-    return this.voice.hero(p.heroId, kind, { key: playerId, delay, specialId });
+    return this.voice.hero(whoOf(m, p), kind, { key: playerId, delay, specialId });
   }
 }
 

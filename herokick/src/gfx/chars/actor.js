@@ -47,7 +47,7 @@ export function triangleCount(model) {
 export async function buildModel(hero, opts = {}) {
   const warn = opts.warn || (() => {});
   let reason = opts.placeholder ? 'forced' : null;
-  if (!opts.placeholder && hero) {
+  if (!opts.placeholder && hero && !hero.ext) {
     const glb = await loadGLB('heroes/' + hero.id + '.glb');
     if (glb && glb.scene) {
       const chk = checkSkeleton(glb.scene);
@@ -59,6 +59,13 @@ export async function buildModel(hero, opts = {}) {
       disposeObject(glb.scene);
       reason = 'bones';
     } else reason = 'missing';
+  }
+  if (hero && hero.ext && !opts.placeholder) {      // 일반 선수의 몸 (generic.js 는 여기서 처음 들어온다). 못 만들면 아래의 대역 인형
+    try {
+      const body = await (await import('./generic.js')).genericModel(hero, opts);
+      if (body) return body;
+    } catch (e) { warn('generic body failed - using placeholder: ' + (e && e.message ? e.message : e)); }
+    reason = 'missing';
   }
   await loadLooks();
   const ph = buildPlaceholder(hero, opts.colors, opts.slotRole);
@@ -86,6 +93,7 @@ export class Actor {
     this.heroId = hero ? hero.id : 'unknown';
     this.hero = hero;
     this.placeholder = built.placeholder;
+    this.generic = !!built.generic;      // 일반 선수의 몸 (generic.js)
     this.height = (hero && hero.height) || HERO_HEIGHT;
     this.tris = built.tris;
     this.reason = built.reason;
@@ -137,15 +145,16 @@ export class Actor {
   }
 
   _addOutline() {
-    this.outline = addOutline(this.skinned, this.model, this.uniforms);
+    this.outline = addOutline(this.skinned, this.model, this.uniforms, this.generic);
+    if (this.generic) this.outline.material.userData.uThick.value *= 0.65;
     this._lineColor();
     this.materials.push(this.outline.material);
   }
 
   /** 영웅 GLB 의 외곽선: 팀 색을 어둡게 */
   _lineColor() {
-    if (!this.outline || this.placeholder || !this.teamColor) return;
-    const c = this.outline.material.color.copy(this.teamColor).multiplyScalar(HERO_LOOK.line);
+    if (!this.outline || (this.placeholder && !this.generic) || !this.teamColor) return;
+    const c = this.outline.material.color.copy(this.teamColor).multiplyScalar(this.generic ? HERO_LOOK.line / 2 : HERO_LOOK.line);
     const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
     if (l > HERO_LOOK.lineMax) c.multiplyScalar(HERO_LOOK.lineMax / l);
   }
@@ -167,9 +176,9 @@ export class Actor {
     this.lighting = l;
     if (l.rimColor) this.uniforms.uRimColor.value.copy(l.rimColor);
     this.rimBase = 0.25 + 0.25 * Math.min(2, l.rimIntensity ?? 1);
-    if (!this.placeholder) {
+    if (!this.placeholder || this.generic) {
       this.uniforms.uRimColor.value.lerp(new THREE.Color(1, 1, 1), HERO_LOOK.neutral);
-      this.rimBase = HERO_LOOK.rim;
+      this.rimBase = this.generic ? HERO_LOOK.rim / 2 : HERO_LOOK.rim;
     }
     this.uniforms.uRim.value = this.rimBase;
     this.uniforms.uFill.value = this.placeholder ? HERO_LOOK.fillDoll : HERO_LOOK.fill;
@@ -217,7 +226,7 @@ export class Actor {
   /** 무적 깜박임 (15 Hz) */
   setInvBlink(on, now) {
     const blink = on && Math.floor(now * 15) % 2 === 0;
-    this.uniforms.uRim.value = on ? (blink ? this.rimBase * 4 : this.rimBase * 0.5) : this.rimBase;
+    this.uniforms.uRim.value = on ? (blink ? this.rimBase * (this.generic ? 8 : 4) : this.rimBase * 0.5) : this.rimBase;
   }
 
   /** 경기 밖에서 직접 튼다 (VS · 결과 · 보기 장면). opts = { loop, speed, fade, t } */

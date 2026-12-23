@@ -267,6 +267,7 @@ export const TEXT = Object.freeze({
   'pause.forfeit': '기권하고 메뉴로',
   'pause.forfeitAsk': '기권할까요?',
   'pause.forfeitBody': '이 경기는 0 : 3 기권패로 기록되고 대회에서 탈락합니다.',
+  'pause.forfeitBodyCareer': '이 경기는 0 : 3 기권패로 기록됩니다. 경험치와 수당은 없습니다.',
   'pause.forfeitYes': '기권하기',
   'pause.forfeitNo': '계속하기',
 
@@ -319,6 +320,7 @@ export const TEXT = Object.freeze({
   'menu.quick': '빠른 대전',
   'menu.cup': '컵 대회',
   'menu.cupResume': '컵 대회 이어 하기',
+  'menu.career': '도전 모드',
   'menu.dream': '드림팀',
   'menu.practice': '수련',
   'menu.watch': '관전',
@@ -327,6 +329,7 @@ export const TEXT = Object.freeze({
   'menu.toTitle': '타이틀로',
   'menu.desc.quick': '내 팀과 상대 팀, 경기장을 골라 한 판 겨룹니다. 비기면 골든골로 승부를 냅니다.',
   'menu.desc.cup': '여덟 나라가 겨루는 단판 승부. 8강, 4강, 결승을 이겨 컵을 들어 올리세요. 진행은 저장되어 이어 할 수 있습니다.',
+  'menu.desc.career': '내 선수를 만들어 동네 조기축구부터 한 단계씩 올라갑니다. 선수는 셋까지 저장할 수 있습니다.',
   'menu.desc.dream': '영웅 40명 가운데 다섯을 골라 나만의 팀을 만듭니다. 세 팀까지 저장하고 그 팀으로 경기합니다.',
   'menu.desc.practice': '수련 과제 10개로 조작을 익히고, 자유 연습으로 기술을 다듬습니다.',
   'menu.desc.watch': '두 팀을 골라 CPU끼리의 경기를 지켜봅니다.',

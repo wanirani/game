@@ -172,10 +172,11 @@ export class Gauges {
   // ── 격돌 막대 (match.clash) ──
 
   _clashFace(side, m, pid) {
-    const p = m.players[pid];
-    if (!p) return;
+    const man = m.players[pid];
+    if (!man) return;
+    const p = { team: man.team, heroId: this.ctx.data.whoOf(m, man) };     // 일반 선수는 정의, 영웅은 id
     const colors = m.teams[p.team] ? drawnKit(this.ctx, m, p.team) : null;
-    const key = p.heroId + '|' + (colors ? colors.primary + colors.secondary : '');
+    const key = (p.heroId.id || p.heroId) + '|' + (colors ? colors.primary + colors.secondary : '');
     if (side.faceKey === key) return;
     side.faceKey = key;
     side.face.textContent = '';

@@ -224,6 +224,7 @@ export class Hud {
 
   begin(match) {
     this.match = match;
+    if (this.ui && this.ui.clubArt) this.portraitCache.clear();
     this._build(match);
     this.resync(match);
   }
@@ -263,7 +264,7 @@ export class Hud {
       case 'goal': {
         const scorer = match.players[ev.scorer];
         let name = '';
-        if (scorer) { try { name = this.ctx.data.getHero(scorer.heroId).name; } catch { name = ''; } }
+        if (scorer) { try { name = this.ctx.data.getHero(this.ctx.data.whoOf(match, scorer)).name; } catch { name = ''; } }
         this.banner(t(ev.own ? 'banner.ownGoal' : 'banner.goal'), {
           rank: 'goal', color: this._teamColor(match, ev.team), ticks: BALANCE.match.goal.bannerTicks,
           sub: name ? t(ev.own ? 'banner.ownScorer' : 'banner.scorer', { name }) : '',
@@ -465,7 +466,8 @@ export class Hud {
   /** role: 띠에 쓸 역할 — 경기의 칸 역할(드림팀은 영웅의 본래 역할과 다를 수 있다). '' 이면 띠 없이 */
   _portrait(heroId, team, size, role) {
     const face = this.faces.get(heroId) || null;
-    const key = heroId + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role + (face ? '|img' : '');
+    const id = heroId.id || heroId;
+    const key = id + '|' + (team && team.colors ? team.colors.primary + team.colors.secondary : '') + '|' + size + '|' + role + (face ? '|img' : '');
     let c = this.portraitCache.get(key);
     if (!c) {
       c = el('canvas', 'hud-face');
@@ -473,8 +475,11 @@ export class Hud {
       if (face) this._drawFace(c, face, team);
       else {
         const look = heroLook(this.ctx.data, heroId, team);
-        drawPortrait(c, look.hero ? { ...look.hero, id: heroId, role } : { id: heroId, name: '?', role }, look.team, look.elementColor);
+        drawPortrait(c, look.hero ? { ...look.hero, id, role } : { id, name: '?', role }, look.team, look.elementColor);
       }
+      const art = this.ui && this.ui.clubArt;       // 도전 모드: 구워 둔 얼굴
+      if (art) art.paint(c, heroId, team);
+      if (heroId.ext && this.ctx.portraits) this.ctx.portraits.paint(c, heroId, team);   // 일반 선수: 경기의 그 몸
       this.portraitCache.set(key, c);
     }
     return c;
@@ -515,7 +520,9 @@ export class Hud {
       for (const p of match.players) {
         if (p.team !== ti) continue;
         const box = el('div', 'hud-mini', panel);
-        const src = this._portrait(p.heroId, look, 80, '');
+        const who = this.ctx.data.whoOf(match, p);
+        if (who.kind === 'custom') el('i', 'hud-mini-me', box, '★');
+        const src = this._portrait(who, look, 80, '');
         const face = src.cloneNode(false);
         face.getContext('2d').drawImage(src, 0, 0);
         box.appendChild(face);
@@ -586,13 +593,15 @@ export class Hud {
     if (id !== this.lastCard) {
       this.lastCard = id;
       this.cardFace.textContent = '';
-      const src = this._portrait(p.heroId, this._teamLook(m, p.team), 192, p.role || '');
+      const who = this.ctx.data.whoOf(m, p);
+      const src = this._portrait(who, this._teamLook(m, p.team), 192, p.role || '');
       const c = src.cloneNode(false);
       c.getContext('2d').drawImage(src, 0, 0);
       this.cardFace.appendChild(c);
       let name = p.heroId;
-      try { name = this.ctx.data.getHero(p.heroId).name; } catch { name = p.heroId; }
+      try { const h = this.ctx.data.getHero(who); name = p.heroId || !h.no ? h.name : h.no + ' ' + h.name; } catch { name = p.heroId || ''; }
       setText(this.cardName, name);
+      toggle(this.cardName, 'hud-plain', !p.heroId);
       // 긴 이름(마르쿠스 아우렐리우스 · 알렉산드로스 대왕)은 칸(200)을 넘어 잘리므로 글자 크기를 한 단계씩 줄인다
       setStyle(this.cardName, 'fontSize', `calc(${nameFontU(name)} * var(--u))`);
       setText(this.cardRole, t('role.' + p.role));

@@ -5,21 +5,19 @@
 
 import { t, clean } from '../text.js';
 import { el, clubName, paintClub, cue, timeline, gate, still, button } from '../kitx.js';
-import { bust, crest, kitOf } from '../career_art.js';
+import { face, crest } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { renderArticle } from '../../career/news.js';
-import { buildOf } from '../../career/attrs.js';
-
 const SHOW_MS = 4000;
 
-function photo(parent, me, club, cls) {
+function photo(ui, parent, me, club, cls) {
   const p = paintClub(el('div', 'cr-photo ' + cls, parent), club);
-  p.appendChild(bust(me.look, kitOf(club), { build: buildOf(me.h, me.w) }));
+  p.appendChild(face(ui, me, club));
   return p;
 }
 
 /** N0: 전단 한 장 */
-function flyer(host, a, me, club) {
+function flyer(ui, host, a, me, club) {
   const board = el('div', 'cr-board', host);
   const other = (cls, text) => { const o = el('div', 'cr-other ' + cls, board); el('span', null, o, text); return o; };
   other('cr-other-a', a.side[0]);
@@ -32,7 +30,7 @@ function flyer(host, a, me, club) {
   const h = el('div', 'cr-flyer-head', p);
   for (const w of clean(a.head).split(/(?<=[!,.])\s+/)) el('span', 'cr-flyer-line', h, w);
   const mid = el('div', 'cr-flyer-mid', p);
-  photo(mid, me, club, 'cr-photo-copy');
+  photo(ui, mid, me, club, 'cr-photo-copy');
   const tx = el('div', 'cr-flyer-body', mid);
   for (const line of clean(a.body).split(/(?<=\.)\s+/)) el('p', null, tx, line);
   const sg = el('div', 'cr-flyer-from', tx);
@@ -43,7 +41,7 @@ function flyer(host, a, me, club) {
 }
 
 /** N1: 주간지 한 면 */
-function weekly(host, a, me, club) {
+function weekly(ui, host, a, me, club) {
   const p = el('div', 'cr-weekly', host);
   const mast = el('div', 'cr-mast', p);
   el('span', 'cr-mast-side', mast, t('career.news.issue', { n: a.season * 7 + 12 }));
@@ -55,7 +53,7 @@ function weekly(host, a, me, club) {
   el('div', 'cr-weekly-head', art, clean(a.head));
   const row = el('div', 'cr-weekly-row', art);
   const fig = el('div', 'cr-weekly-fig', row);
-  photo(fig, me, club, 'cr-photo-dots');
+  photo(ui, fig, me, club, 'cr-photo-dots');
   el('div', 'cr-weekly-cap', fig, t('career.news.caption', { name: me.name, no: me.no }));
   const tx = el('div', 'cr-weekly-body', row);
   for (const line of clean(a.body).split(/(?<=[.다"])\s+(?=[가-힣"])/).reduce((o, x) => { if (o.length && (o[o.length - 1] + x).length < 60) o[o.length - 1] += ' ' + x; else o.push(x); return o; }, [])) el('p', null, tx, line);
@@ -82,7 +80,7 @@ export default function careerNews(ui, { article, me, view = false, stop = false
     name: 'career_news', cls: 'cr-scr cr-news cr-news-' + a.fmt.toLowerCase(), back: view ? 'ok' : null, focusKey: 'ok',
     build(panel, kit) {
       const desk = el('div', 'cr-newsdesk', panel);
-      (a.fmt === 'N0' ? flyer : weekly)(desk, a, who, club);
+      (a.fmt === 'N0' ? flyer : weekly)(ui, desk, a, who, club);
       const foot = el('div', 'cr-sign-foot', panel);
       const b = button(kit, foot, t(view ? 'common.back' : 'career.news.next'), { key: 'ok', main: true, cls: 'cr-sign-ok', onActivate: () => (open() ? 'ok' : undefined), sfx: 'ui_ok' });
       if (!wait) { const m = el('span', 'cr-auto', b.node); m.style.setProperty('--ms', SHOW_MS + 'ms'); }

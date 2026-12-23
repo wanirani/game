@@ -8,7 +8,7 @@ import { BALANCE } from '../../data/index.js';
 import * as K from '../kitart.js';
 import { titleKeyFor, teamInfo, lineupOf } from './teamselect.js';
 import { halfLabel, matchupEl } from './pitchselect.js';
-import { sideOf } from './vs.js';
+import { sidesOf } from './vs.js';
 
 export * from '../kitart.js';
 
@@ -55,6 +55,7 @@ export async function menuScreen(ui, params = {}) {
   const items = [
     ['quick', 'menu.quick'],
     ['cup', r.cup ? 'menu.cupResume' : 'menu.cup'],
+    ['career', 'menu.career'],
     ['dream', 'menu.dream'],
     ['practice', 'menu.practice'],
     ['watch', 'menu.watch'],
@@ -298,12 +299,15 @@ function teamPanel(kit, parent, ui, info, tag, right, id) {
   const top = kit.el('div', 'ui-vs-top', box);
   K.bust(ui, info.captain, info.colors, top);
   const idBox = kit.el('div', 'ui-vs-id', top);
-  K.crest(ui.ctx, id, info.colors, idBox, true);
+  if (!(ui.clubArt && info.club && ui.clubArt.crest(info.club, idBox, 'cr-vsbig-crest'))) K.crest(ui.ctx, id, info.colors, idBox, true);
   const head = kit.el('div', 'ui-vs-head', idBox);
   kit.el('span', 'ui-vs-name', head, info.name);
   if (tag) kit.el('span', 'ui-tag', head, tag);
   const nameOf = (hid) => { try { return clean(ui.ctx.data.getHero(hid).name); } catch { return hid; } };
-  if (info.captain) kit.el('div', 'ui-vs-cap', idBox, nameOf(info.captain));
+  if (info.captain) {
+    const cap = kit.el('div', 'ui-vs-cap', idBox, nameOf(info.captain));
+    if (typeof info.captain !== 'string') cap.style.fontFamily = 'var(--font-ui)';
+  }
   const row = kit.el('div', 'ui-vs-heroes', box);
   info.lineup.forEach((hid, i) => {
     const cell = kit.el('div', 'ui-vs-hero', row);
@@ -311,19 +315,19 @@ function teamPanel(kit, parent, ui, info, tag, right, id) {
     kit.el('div', 'ui-vs-hname', cell, nameOf(hid));
     const tags = kit.el('div', 'ui-vs-tags', cell);
     kit.el('span', 'ui-tag ui-tag-role', tags, t('role.' + ROLES[i]));
-    if (hid === info.captain) kit.el('span', 'ui-tag ui-tag-captain', tags, t('team.captain'));
+    if (hid === info.captain && typeof hid === 'string') kit.el('span', 'ui-tag ui-tag-captain', tags, t('team.captain'));
   });
 }
 
 export function vsScreen(ui, params = {}) {
   const data = ui.ctx.data;
   const cfg = (params.intent && params.intent.config) || { home: 'kor', away: 'fra', pitch: 'grass', halfSeconds: 120, difficulty: 'normal', humans: [{ team: 0 }] };
-  const home = sideOf(data, cfg.home);
-  const away = sideOf(data, cfg.away);
+  const [home, away] = sidesOf(data, cfg);
   const humanTeams = (cfg.humans || []).map((h) => h.team);
   const tagOf = (i) => (humanTeams.includes(i) ? t('vs.you') : t('vs.cpu'));
   let pitchName = cfg.pitch;
-  try { pitchName = clean(data.getPitch(cfg.pitch).name); } catch { pitchName = String(cfg.pitch); }
+  const ground = params.intent && params.intent.context && params.intent.context.venue;     // 도전 모드의 구장 이름
+  try { pitchName = (ground && ground.name) || clean(data.getPitch(cfg.pitch).name); } catch { pitchName = String(cfg.pitch); }
   const diff = Array.isArray(cfg.difficulty) ? cfg.difficulty[humanTeams.includes(1) ? 0 : 1] : cfg.difficulty;
   const diffName = (BALANCE.ai.difficulty[diff] && BALANCE.ai.difficulty[diff].name) || diff;
   let timer = 0;

@@ -4,9 +4,8 @@
 
 import { t } from '../text.js';
 import { el, frame, plate, soft, hints, navKeys, clubName, paintClub, meter, segments, button, num } from '../kitx.js';
-import { bust, crest, kitOf } from '../career_art.js';
+import { face as faceOf, crest } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
-import { buildOf } from '../../career/attrs.js';
 import { preview } from '../../career/match.js';
 import { fixtureAt, roundCount, seasonOver, rankOf } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
@@ -97,7 +96,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
       const p = cardOf(st, false);
       const mid = paintClub(plate(body, 'cr-hub-me'), me);
       const face = el('div', 'cr-hub-face', mid);
-      face.appendChild(bust(p.look, kitOf(me), { build: buildOf(p.h, p.w) }));
+      face.appendChild(faceOf(ui, p, me));
       const o = el('div', 'cr-card-ovr', face);
       el('b', null, o, String(p.ovr));
       el('span', null, o, p.role);

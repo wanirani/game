@@ -4,13 +4,13 @@
 
 import { t, keyDevice } from '../text.js';
 import { el, frame, plate, soft, hints, navKeys, button, chip, segments, slider, swatches, statRow, paintClub, cue, toast, press } from '../kitx.js';
-import { bust, figure, kitOf, crest, swatch, shirt, s } from '../career_art.js';
+import { bust, face as faceOf, person, kitOf, crest, swatch, shirt, s } from '../career_art.js';
 import { keysScreen } from '../career_keys.js';
 import { CB } from '../../data/career/career_balance.js';
 import { CONTINENTS, NATIONS, getNation } from '../../data/career/nations.js';
 import { clubsOf, getClub, LEAGUES } from '../../data/career/leagues.js';
 import { defaultDraft, presetIds, presetDraft, suggestName, randomDraft, checkDraft } from '../../career/state.js';
-import { ATTRS, ROLES, weightRange, weightBase, bodyId, buildOf, attrSources, startAttrs, roomFor, attrOrder, isLocked, checkPoints, draftAttrs, recommendPoints, ovrOf, zeros } from '../../career/attrs.js';
+import { ATTRS, ROLES, weightRange, weightBase, bodyId, attrSources, startAttrs, roomFor, attrOrder, isLocked, checkPoints, draftAttrs, recommendPoints, ovrOf, zeros } from '../../career/attrs.js';
 import { checkName, checkBackName, backName, familyBack } from '../../career/names.js';
 
 const STEPS = 6;
@@ -20,7 +20,7 @@ const copy = (d) => ({ ...d, look: { ...d.look }, pts: [...d.pts] });
 
 // ── 오른쪽 무대 ──────────────────────────────────────────────────────────────────
 
-function stage(parent, d, club) {
+function stage(ui, parent, d, club) {
   const box = el('div', 'cr-stage', parent);
   const fig = el('div', 'cr-stage-fig', box);
   const cap = el('div', 'cr-stage-cap', box);
@@ -28,9 +28,11 @@ function stage(parent, d, club) {
   const who = el('div', 'cr-stage-who', cap);
   const name = el('div', 'cr-stage-name', who);
   const line = el('div', 'cr-stage-line', who);
-  const draw = (x, c = club) => {
-    fig.textContent = '';
-    fig.appendChild(figure(x.look, kitOf(c), { h: x.h, build: buildOf(x.h, x.w) }));
+  const draw = (x, c = club, near = false) => {
+    const me = { ...x, look: { ...x.look } }, prev = fig.classList.contains('cr-stage-near') === near ? fig.firstChild : null;
+    fig.classList.toggle('cr-stage-near', near);
+    fig.replaceChildren(near ? faceOf(ui, me, c, { prev }) : person(ui, me, c, { prev }));
+    if (near) fig.firstChild.setAttribute('preserveAspectRatio', 'xMidYMax meet');
     paintClub(box, c);
     no.textContent = String(x.no);
     name.textContent = x.name || t('career.make.noname');
@@ -49,7 +51,7 @@ function step(ui, n, d, title, fill, opts = {}) {
       if (!opts.solo) { const bar = el('div', 'cr-steps', panel); for (let i = 1; i <= STEPS; i++) el('span', 'cr-steps-i' + (i < n ? ' cr-steps-done' : i === n ? ' cr-steps-on' : ''), bar); }
       const body = el('div', 'cr-make-body', panel);
       const main = plate(body, 'cr-make-main', opts.solo ? null : title);
-      const draw = stage(body, d, opts.club);
+      const draw = stage(ui, body, d, opts.club);
       const foot = el('div', 'cr-foot', panel);
       const note = el('div', 'cr-foot-note', foot, opts.note || '');
       const go = (extra) => { const v = opts.check ? opts.check() : true; if (v !== true) { cue(ui, 'bad'); return undefined; } return { go: 'next', ...extra }; };
@@ -74,7 +76,7 @@ function startScreen(ui, seed) {
       const row = el('div', 'cr-start-row', own);
       [0, 1, 2].forEach((i) => {
         const x = randomDraft(`${seed}.${i}`);
-        row.appendChild(figure(x.look, kitOf(null), { h: x.h, build: buildOf(x.h, x.w), ruler: false }));
+        row.appendChild(person(ui, x, null, { ruler: false }));
       });
       for (const v of row.children) v.setAttribute('viewBox', '28 0 152 420');      // 세 사람이 카드의 너비에 모두 들게 옆의 빈자리를 자른다
       const tx = el('div', 'cr-start-text', own);
@@ -90,7 +92,7 @@ function startScreen(ui, seed) {
         const p = presetDraft(id);
         const c = el('button', 'cr-pre', grid);
         c.type = 'button';
-        c.appendChild(bust(p.look, kitOf(null), { build: buildOf(p.h, p.w) }));
+        c.appendChild(faceOf(ui, p, null));
         const info = el('div', 'cr-pre-info', c);
         el('div', 'cr-pre-name', info, t('career.preset.' + id));
         el('div', 'cr-pre-desc', info, t(`career.preset.${id}.d`));
@@ -387,7 +389,7 @@ export function lookRows(ui, kit, main, look, onChange) {
   const skinC = color(swatch.skin), hairC = color(swatch.hairCol), bootC = color(swatch.boots);
   row('skin', t('career.look.skin'), list(5, 1).map((i) => ({ value: i, label: t('career.look.skin.n', { n: i }), paint: skinC(i) })));
   row('face', t('career.look.face'), list(6).map((i) => ({ value: i, label: t('career.look.face.n', { n: i + 1 }), paint: face({ face: i }) })));
-  row('hair', t('career.look.hair'), list(6).map((i) => ({ value: i, label: t('career.look.hair.' + i), paint: face({ hair: i }) })));
+  row('hair', t('career.look.hair'), list(CB.create.look.hair).map((i) => ({ value: i, label: t('career.look.hair.' + i), paint: face({ hair: i }) })));
   row('hairCol', t('career.look.hairCol'), list(8).map((i) => ({ value: i, label: t('career.look.col.' + i), paint: hairC(i) })));
   row('boots', t('career.look.boots'), list(6).map((i) => ({ value: i, label: t('career.look.boots.' + i), paint: bootC(i) })));
   // 견본의 얼굴도 지금 고른 피부 톤 · 머리 색을 따라간다
@@ -464,10 +466,10 @@ function pointStep(ui, d) {
 // ── 7. 선수 카드 ───────────────────────────────────────────────────────────────────
 
 /** 선수 카드의 속: 흉상 · 종합 · 이름 · 몸 · 능력치. p = { look, kit, club, ovr, role, foot, name, nameEn, no, nation, h, w, attr, age, soon } */
-export function playerCard(parent, p) {
+export function playerCard(ui, parent, p) {
   const c = paintClub(el('div', 'cr-card', parent), p.club);
   const face = el('div', 'cr-card-face', c);
-  face.appendChild(bust(p.look, kitOf(p.club), { build: buildOf(p.h, p.w) }));
+  face.appendChild(faceOf(ui, p, p.club));
   const o = el('div', 'cr-card-ovr', face);
   el('b', null, o, String(p.ovr));
   el('span', null, o, p.role);
@@ -494,7 +496,7 @@ function cardStep(ui, d) {
       const attr = draftAttrs(d);
       frame(ui, kit, { title: t('career.make.s7'), sub: t('career.make.card.sub') });
       const body = el('div', 'cr-cardstep-body', panel);
-      playerCard(body, { ...d, attr, ovr: Math.round(ovrOf(attr, d.role)), club: null });
+      playerCard(ui, body, { ...d, attr, ovr: Math.round(ovrOf(attr, d.role)), club: null });
       const foot = el('div', 'cr-foot', panel);
       const left = checkPoints(d).left;
       el('div', 'cr-foot-note', foot, left ? `${t('career.make.left', { n: left })}. ${t('career.make.left.note')}` : t('career.make.card.note'));
@@ -515,7 +517,7 @@ function clubStep(ui, d, clubs, pick) {
       const body = el('div', 'cr-make-body', panel);
       const main = plate(body, 'cr-make-main cr-clubs');
       let now = pick;
-      const draw = stage(body, d, getClub(pick));
+      const draw = stage(ui, body, d, getClub(pick));
       clubs.forEach((c) => {
         const club = getClub(c.id);
         const b = paintClub(el('button', 'cr-clubcard', main), club);

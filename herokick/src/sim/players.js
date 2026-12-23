@@ -5,7 +5,8 @@
 //
 // 선수마다 sim-core 만 쓰는 값은 match.core.pl[i] 에 둔다 (모드 · 목표 속도 · 뗀 버튼 · 경합 시계 …).
 
-import { BALANCE, getHero, statLerp } from '../data/index.js';
+import { BALANCE, statLerp } from '../data/index.js';
+import { defOfSlot } from '../data/playerdef.js';
 import { clamp, approachAngle, wrapAngle } from '../core/math.js';
 import { STATE_SUBS } from '../data/enums.js';
 import { emit } from './events.js';
@@ -257,7 +258,7 @@ export function makePlayerCore() {
 
 /** 4.3절의 Player 하나. team 0 은 id 0…4, team 1 은 5…9. */
 export function makePlayer(match, team, slotIndex, slot, heroId, isCaptain, ultimate) {
-  const hero = getHero(heroId);
+  const hero = defOfSlot(slot);
   const id = team * 5 + slotIndex;
   return {
     id, team, slot: slot.slot, role: slot.role, heroId, isGK: slot.slot === 'GK', isCaptain,

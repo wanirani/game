@@ -296,6 +296,7 @@ function saveEvent(match, gk, R, S, kind) {
   });
   match.teams[gk.team].stats.saves += 1;
   gk.rec.saves += 1;
+  if (S) match.core.spWins[gk.id] += 1;
   markSuperSave(match, gk);
 }
 

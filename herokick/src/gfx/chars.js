@@ -70,9 +70,33 @@ function assetsFetch(assets) {
   };
 }
 
+const FACE_WAIT_MS = 6000;             // 읽어 들이는 화면에서 초상 열 장을 기다리는 한도. 넘기면 그려 낸 초상으로 시작한다
+
+/**
+ * 일반 선수의 초상 · 컷인으로 가는 문 (ctx.portraits). portrait.js 는 `ext` 를 가진 선수를 처음 그릴 때에만 들어온다
+ * paint(canvas, def, team): 찍어 둔 것이면 바로 그리고 참. 아니면 거짓을 주고, 찍는 대로 덮어 그린다
+ */
+function portraitDoor(ctx) {
+  let P = null, wait = null;
+  const open = () => (wait = wait || import('./portrait.js').then((m) => (P = m.createPortraits(ctx)), () => null));
+  return {
+    open,
+    paint(canvas, def, team) {
+      if (P && P.paintNow(canvas, def, team)) return true;
+      open().then((p) => p && p.paint(canvas, def, team));
+      return false;
+    },
+    cutNow: (def, special, team, mirror) => (P ? P.cutNow(def, special, team, mirror) : null),
+    faceNow: (def, team) => (P ? P.faceNow(def, team) : null),
+    still: (def, what, wanted) => open().then((p) => p && p.still(def, what, wanted)),     // 커리어 화면의 큰 사진 → { href, box } | null
+    stillNow: (def, what) => (P ? P.stillNow(def, what) : null),
+  };
+}
+
 export class Chars {
   constructor(ctx) {
     this.ctx = ctx;
+    if (!this.forcePlaceholder()) ctx.portraits = portraitDoor(ctx);
     this.actors = [];
     this.ballView = new BallView(ctx);
     this.ball = this.ballView.object;
@@ -197,7 +221,7 @@ export class Chars {
       this.loads += 1;
       if (info && info.pitch && info.pitch.gravity) this.gravity = info.pitch.gravity;
       await this.ensureLib();
-      const ids = (info && info.heroIds) || [];
+      const ids = (info && (info.who || info.heroIds)) || [];
       const kits = this._kits(info);
       const heroes = ids.map((id) => this.hero(id));
       await preloadPlateFont(heroes.map(plateLetter).join(''));
@@ -210,21 +234,27 @@ export class Chars {
       await ballP;
       this._prebake(this.prepared);
       this._evict();
+      const list = this.prepared, men = list.map((actor, i) => ({ actor, def: heroes[i], colors: kits[i < 5 ? 0 : 1], role: i % 5 === 0 ? 'GK' : 'FIELD', team: i < 5 ? 0 : 1 }));
+      if (this.ctx.portraits && men.some((m) => m.actor && m.actor.generic)) {
+        const P = await this.ctx.portraits.open();
+        if (P) await Promise.race([P.warm(men, () => this.prepared === list), new Promise((r) => { setTimeout(r, FACE_WAIT_MS); })]);
+      }
     } catch (e) {
       this.warn('load failed: ' + (e && e.message ? e.message : e));
     }
   }
 
-  _poolKey(hero, colors, role, ph) { return (hero && hero.id) + '|' + (ph ? 'ph|' + colorsKey(colors) + '|' + role : 'glb'); }
+  _poolKey(hero, colors, role, ph) { return (hero && hero.id) + (hero && hero.ext ? JSON.stringify([hero.look, hero.build]) : '') + '|' + (ph ? 'ph|' + colorsKey(colors) + '|' + role : 'glb'); }
 
   /** 열쇠가 맞는 쉬는 배우를 꺼내거나 새로 만든다 */
   async _acquire(hero, colors, role, id) {
     const ph = this.forcePlaceholder();
-    const keyPh = this._poolKey(hero, colors, role, true), keyGlb = this._poolKey(hero, colors, role, false);
+    const body = hero && hero.ext && !ph ? '|3d' + JSON.stringify([hero.no, hero.nameEn, hero.club, role === 'GK' ? colors.keeper : 0]) : '';
+    const keyPh = this._poolKey(hero, colors, role, true) + body, keyGlb = this._poolKey(hero, colors, role, false);
     const take = (k) => this.pool.find((e) => !e.busy && e.key === k && e.actor.animator.src === this.src);
     let e = (!ph && take(keyGlb)) || take(keyPh);
     if (!e) {
-      const built = await buildModel(hero, { placeholder: ph, colors, slotRole: role, warn: (m) => this.warn(m) });
+      const built = await buildModel(hero, { placeholder: ph, assets: this.ctx.assets, colors, slotRole: role, warn: (m) => this.warn(m) });
       const actor = this._makeActor(built, hero, colors, id);
       e = { key: built.placeholder ? keyPh : keyGlb, actor, used: this.loads, busy: false };
       this.pool.push(e);
@@ -258,7 +288,7 @@ export class Chars {
   _evict() {
     const keep = [];
     for (const e of this.pool) {
-      if (!e.busy && this.loads - e.used >= POOL_KEEP_LOADS) e.actor.dispose();
+      if (!e.busy && this.loads - e.used >= (e.actor.generic ? 1 : POOL_KEEP_LOADS)) e.actor.dispose();
       else keep.push(e);
     }
     this.pool = keep;
@@ -278,8 +308,8 @@ export class Chars {
     this.kits = [Object.freeze({ ...kits[0] }), Object.freeze({ ...kits[1] })];
     this.actors = match.players.map((p) => {
       let a = this.prepared[p.id];
-      const hero = this.hero(p.heroId) || { id: p.heroId };
-      if (!a || a.heroId !== p.heroId) {
+      const hero = this.hero(this.ctx.data.whoOf(match, p)) || { id: p.heroId };
+      if (!a || a.heroId !== hero.id) {
         a = this._placeholderNow(hero, kits[p.team] || DEFAULT_KITS[p.team], p.isGK ? 'GK' : 'FIELD', p.id);
       }
       a.id = p.id;
@@ -483,7 +513,7 @@ export class Chars {
     root.position.y += anim.align.y;
     root.position.z += anim.align.z;
     root.visible = !anim.hidden && !this._blocksCamera(a, p, match, x, z);
-    a.setInvBlink(!!p.inv, this.time);
+    a.setInvBlink(!!p.inv && !(a.generic && (p.state === 'emote' || match.phase === 'goal')), this.time);
     if (mo && root.visible) mo.post();
     root.updateMatrixWorld(true);
     a.topY = this._headTop(a);
@@ -747,7 +777,7 @@ export class Chars {
     const hero = this.hero(heroId) || { id: heroId };
     let colors = opts.colors || null;
     if (!colors) { try { colors = this.ctx.data.getTeam(hero.team).colors; } catch { colors = DEFAULT_KITS[0]; } }
-    const built = await buildModel(hero, { placeholder: !!opts.placeholder, colors, slotRole: opts.slotRole || (hero.role === 'GK' ? 'GK' : 'FIELD'), warn: (m) => this.warn(m) });
+    const built = await buildModel(hero, { placeholder: !!opts.placeholder, assets: this.ctx.assets, colors, slotRole: opts.slotRole || (hero.role === 'GK' ? 'GK' : 'FIELD'), warn: (m) => this.warn(m) });
     const actor = this._makeActor(built, hero, colors, -1);
     const dispose = actor.dispose.bind(actor);
     actor.dispose = () => { this.free.delete(actor); dispose(); };

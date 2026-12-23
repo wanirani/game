@@ -99,7 +99,7 @@ for (let i = 0; i < N; i++) {
 }
 const share = (o) => Object.values(o).map((v) => (100 * v) / N);
 ok(Object.keys(look.skin).length === 5 && Math.min(...share(look.skin)) >= 3.4, `skin tones: ${share(look.skin).map(f2).join(' / ')}%`);
-ok(Object.keys(look.hair).length === 6 && Math.min(...share(look.hair)) >= 2, `hair: ${share(look.hair).map(f2).join(' / ')}%`);
+ok(Object.keys(look.hair).length === 12 && Math.min(...share(look.hair)) >= 2, `hair: ${share(look.hair).map(f2).join(' / ')}%`);
 ok(Object.keys(look.hairCol).length === 8 && Math.min(...share(look.hairCol)) >= 1.5, `hair colours: ${share(look.hairCol).map(f2).join(' / ')}%`);
 ok(Object.keys(look.face).length === 6 && Object.keys(look.beard).length === 3 && Object.keys(look.boots).length === 6, 'faces, beards and boots all appear');
 for (const k of roles) { const m = hs[k].reduce((a, b) => a + b, 0) / hs[k].length; ok(Math.abs(m - CB.gen.height.mean[k]) < 0.6 && Math.min(...hs[k]) >= 160 && Math.max(...hs[k]) <= 200, `height ${k}: mean ${f2(m)} cm, ${Math.min(...hs[k])}-${Math.max(...hs[k])}`); }

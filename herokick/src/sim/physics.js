@@ -187,6 +187,7 @@ export function ballGive(match, p, how, stealHow, deliberate) {
     if (sHow === 'strike' && deliberate) requestHitStop(match, BALANCE.combat.deliberate.strikeStop, 'global');
     match.teams[p.team].stats.steals += 1;
     p.rec.steals += 1;
+    if (sHow === 'special') match.core.spWins[p.id] += 1;
   }
 }
 
@@ -199,6 +200,7 @@ export function ballGive(match, p, how, stealHow, deliberate) {
  */
 export function ballKick(match, p, vel, spin, meta) {
   const b = match.ball;
+  match.core.kickBy = p.id; match.core.kickFoot = (meta && meta.foot) || null; match.core.kickOne = !!(p.act && p.act.oneTouch);
   releaseOwner(match);
   b.mode = 'free'; b.owner = -1; b.sp = null; b.hidden = false;
   b.vx = vel.x; b.vy = vel.y; b.vz = vel.z;

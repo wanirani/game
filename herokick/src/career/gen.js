@@ -55,6 +55,11 @@ export function genPlayer(seed, { club = '', role, ovr, id = null, senior = 0, t
   const r = hashRng('gen', seed);
   const name = genName(r, { senior, taken: taken ? taken.names : null });
   const look = genLook(r);
+  if (taken && taken.hairs) {                   // 같은 팀의 앞 선수와 머리 모양 · 색이 모두 같으면 다음 모양으로 (난수는 더 뽑지 않는다)
+    const key = () => look.hair + '.' + look.hairCol;
+    for (let i = 0; i < L.hair.length && taken.hairs.has(key()); i++) look.hair = (look.hair + 5) % L.hair.length;
+    taken.hairs.add(key());
+  }
   const H = G.height;
   const h = Math.round(clamp(H.mean[role] + gauss(r) * H.sd, CB.create.h[0], CB.create.h[1]));
   const build = Math.round(clamp(G.build.mean[role] + gauss(r) * G.build.sd, CB.create.build.min, CB.create.build.max) * 100) / 100;
@@ -110,7 +115,7 @@ export function squadOf(state, clubId, boost = 0) {
   const r = hashRng('squad', ...key);
   const off = SLOT_ROLES.map(() => (rand(r) * 2 - 1) * G.slot);
   const mid = off.reduce((a, b) => a + b, 0) / off.length;
-  const taken = { names: new Set(state.me ? [state.me.name] : []), nos: new Set() };
+  const taken = { names: new Set(state.me ? [state.me.name] : []), nos: new Set(), hairs: new Set() };
   return SLOT_ROLES.map((role, i) => genPlayer([...key, i].join('.'), {
     club: clubId, role, ovr: base + off[i] - mid, id: `${clubId}.${i}`, senior: G.senior[tier] || 0, taken,
   }));

@@ -134,37 +134,38 @@ uniform float uTeamAmount;
 
 /** 받은 재질 src(없어도 됨) → 게임용 재질. uniforms 를 나눠 쓴다 (배우마다 하나) */
 export function makeCharMaterial(src, uniforms) {
+  const matte = (src && src.userData && src.userData.matte) || null;
   const mat = new THREE.MeshStandardMaterial({
     map: (src && src.map) || null,
     color: src && src.color ? src.color.clone() : new THREE.Color(1, 1, 1),
     vertexColors: !!(src && src.vertexColors),
     metalness: 0,
-    roughness: 0.85,
+    roughness: matte ? 1 : 0.85,
   });
   if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.fragmentShader = FRAG_DECL + shader.fragmentShader
       .replace('#include <color_fragment>', FRAG_COLOR)
-      .replace('#include <opaque_fragment>', FRAG_OUT);
+      .replace('#include <opaque_fragment>', matte ? matte(FRAG_OUT) : FRAG_OUT);
   };
-  mat.customProgramCacheKey = () => PROGRAM_KEY;
-  mat.userData.hk = uniforms;
+  mat.customProgramCacheKey = () => (matte ? PROGRAM_KEY + '-matte' : PROGRAM_KEY);
+  mat.userData.hk = uniforms; mat.userData.matte = matte;
   return mat;
 }
 
 /** 외곽선 재질: 뒤집은 면, 모델 공간에서 법선 방향으로 thick 만큼 부풀린다 */
-export function makeOutlineMaterial(thickLocal, uniforms) {
+export function makeOutlineMaterial(thickLocal, uniforms, byAlpha = false) {      // byAlpha: 정점 색의 알파가 선의 굵기다 (일반 선수의 몸)
   const mat = new THREE.MeshBasicMaterial({ color: OUTLINE_COLOR, side: THREE.BackSide });
   const uThick = { value: thickLocal };
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uThick = uThick;
     shader.uniforms.uGhost = uniforms.uGhost;
-    shader.vertexShader = 'uniform float uThick;\n' + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick;')
+    shader.vertexShader = 'uniform float uThick;\n' + (byAlpha ? 'attribute vec4 color;\n' : '') + shader.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * uThick' + (byAlpha ? ' * color.a;' : ';'))
       .replace('#include <project_vertex>', '#include <project_vertex>\n  { vec4 hkP = projectionMatrix * ( mvPosition - vec4( 0.0, 0.0, ' + OUTLINE_BACK.toFixed(3) + ', 0.0 ) ); gl_Position.z = hkP.z / hkP.w * gl_Position.w; }');
     shader.fragmentShader = 'uniform float uGhost;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= uGhost;\n#include <opaque_fragment>');
   };
-  mat.customProgramCacheKey = () => PROGRAM_KEY + '-outline';
+  mat.customProgramCacheKey = () => PROGRAM_KEY + (byAlpha ? '-outline-a' : '-outline');
   mat.userData.uThick = uThick;
   return mat;
 }
@@ -178,9 +179,9 @@ function localToModelScale(mesh, model) {
 }
 
 /** 외곽선 껍데기: 같은 지오메트리 · 같은 뼈대를 쓰는 SkinnedMesh 를 형제로 붙인다. → mesh */
-export function addOutline(skinned, model, uniforms) {
+export function addOutline(skinned, model, uniforms, byAlpha = false) {
   const s = localToModelScale(skinned, model);
-  const mat = makeOutlineMaterial(OUTLINE_THICK / s, uniforms);
+  const mat = makeOutlineMaterial(OUTLINE_THICK / s, uniforms, byAlpha);
   const shell = new THREE.SkinnedMesh(skinned.geometry, mat);
   shell.name = (skinned.name || 'body') + '_outline';
   shell.bindMode = skinned.bindMode;

@@ -12,7 +12,7 @@ import { createSave } from './save.js';
 
 const ID_RE = /^[a-z0-9_]+$/;
 const SCREENS = ['title', 'menu', 'teamselect', 'pitchselect', 'matchoptions', 'vs', 'loading', 'pause', 'halftime',
-  'result', 'cup', 'dream', 'practice', 'settings', 'help'];
+  'result', 'cup', 'dream', 'practice', 'career', 'settings', 'help'];
 const SCENE_IDS = ['title', 'menu', 'match', 'viewer', 'fxlab', 'stagelab', 'camlab', 'uilab', 'audiolab', 'simview'];
 const CAM_MODES = ['broadcast', 'top', 'side', 'goal0', 'goal1', 'free'];
 

@@ -82,7 +82,10 @@ export class AudioSys {
     this._oneTwoTick = -1000;
     const bus = ctx.bus;
     if (bus) {
-      this._offs.push(bus.on('ui:sfx', (ev) => { if (ev && ev.name) this.play(ev.name, { ui: true }); }));
+      this._offs.push(bus.on('ui:sfx', (ev) => {
+        const go = () => this.play(ev.name, { ui: true });
+        if (ev && ev.name) { if (RECIPES[ev.name]) go(); else import('./sfx_career.js').then(go, () => {}); }
+      }));
       this._offs.push(bus.on('settings', (ev) => { if (ev && ev.settings) this.setVolumes(readVolumes(ev.settings)); }));
       this._offs.push(bus.on('audio:unlocked', () => this._applyWants()));
       // 메뉴 장면: 메뉴 곡. 다만 경기 뒤 결과 화면으로 돌아온 것이면 승리 · 패배 곡을 끝까지 듣고 메뉴 곡으로 (곡의 next)
@@ -296,6 +299,7 @@ export class AudioSys {
 
   async load(info) {
     await loadMatchAudio();
+    this._want.sound = info && info.context && info.context.venue ? (await import('./crowd_few.js')).soundFor(info.context) : null;
     const assets = this.ctx.assets;
     if (!assets || !info) return;
     const paths = [];
@@ -322,7 +326,7 @@ export class AudioSys {
     this._dir = { urgency: 0, golden: match && match.period === 3 ? match.golden.stage : -1, period: 0, ended: false };
     this._want.pitch = pitch;
     this._want.ambience = pitch ? pitch.ambience : null;
-    if (this._ready) this.crowd.setPitch(pitch);
+    if (this._ready) this.crowd.setPitch(pitch, this._want.sound);
     this.music(match && match.period === 3 ? 'golden' : this._matchTrack());
     if (this.react) this.react.reset();
     loadMatchAudio();            // 보통은 load 가 이미 걸었다 (load 를 거치지 않는 길의 안전망)
@@ -473,7 +477,7 @@ export class AudioSys {
   _applyWants() {
     if (!this._ready) return;
     const w = this._want;
-    if (w.pitch) this.crowd.setPitch(w.pitch);
+    if (w.pitch) this.crowd.setPitch(w.pitch, w.sound);
     else if (w.ambience) this.crowd.ambience(w.ambience);
     const st = this.tracks.state();
     if (w.music !== st.id) this.music(w.music, { fade: 0.8 });

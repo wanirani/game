@@ -4,10 +4,10 @@
 
 import { t } from '../text.js';
 import { el, frame, plate, soft, hints, navKeys, button, cue, num, meter, statRow, paintClub, segments } from '../kitx.js';
-import { bust, kitOf, figure } from '../career_art.js';
+import { face as faceOf, person } from '../career_art.js';
 import { lookRows } from './career_create.js';
 import { CB } from '../../data/career/career_balance.js';
-import { ATTRS, attrOrder, isLocked, buildOf, ovrOf } from '../../career/attrs.js';
+import { ATTRS, attrOrder, isLocked, ovrOf } from '../../career/attrs.js';
 import { nameOpen } from '../../career/state.js';
 import { attrCap, recommendAp, canSpend, drills, trainPrice, resetCost, gaugeNeed } from '../../career/growth.js';
 import { getNation } from '../../data/career/nations.js';
@@ -29,7 +29,7 @@ export default function careerPlayer(ui, { state: st, focus = null, onDrill = nu
 
       const L = paintClub(plate(body, 'cr-me-card'), club);
       const face = el('div', 'cr-me-face', L);
-      face.appendChild(bust(p.look, kitOf(club), { build: buildOf(p.h, p.w) }));
+      face.appendChild(faceOf(ui, p, club));
       const o = el('div', 'cr-card-ovr', face);
       const ovr = el('b', null, o, String(p.ovr));
       el('span', null, o, p.role);
@@ -127,8 +127,7 @@ export function careerLook(ui, { state: st }) {
       const note = el('div', 'cr-foot-note', foot);
       const cost = () => (m.ownBoots.includes(look.boots) ? 0 : CB.shop.boots);
       const paint = () => {
-        fig.textContent = '';
-        fig.appendChild(figure(look, kitOf(myClub(st)), { h: m.h, build: buildOf(m.h, m.w), ruler: false }));
+        fig.replaceChildren(person(ui, { ...m, look: { ...look } }, myClub(st), { ruler: false, prev: fig.firstChild }));
         const c = cost();
         note.textContent = !c ? t('career.me.look.free') : c > st.wallet.coin ? t('career.me.poor') : t('career.me.boots', { n: c });
         note.className = 'cr-foot-note' + (c > st.wallet.coin ? ' cr-note-bad' : '');

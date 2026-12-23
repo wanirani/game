@@ -157,7 +157,21 @@ export function commonSpecial(id) {
 export function resolveSpecial(id) { return commonSpecial(id) || DATA.getSpecial(id); }
 
 // index.js 의 getSpecial 이 모르는 id 를 여기에 묻게 한다 (docs/career/HOOKUP.md S-1). 이음매가 없으면 아무 일도 하지 않는다
-if (typeof DATA.linkSpecials === 'function') DATA.linkSpecials(commonSpecial);
+if (typeof DATA.linkSpecials === 'function') DATA.linkSpecials(commonSpecial, keeperColor);
+
+const KEEPER_MIN_DIST = 0.22;           // 일반 골키퍼의 옷: 두 필드 윗옷 · 상대 골키퍼와 이만큼은 멀다
+const KEEPER_COLORS = ['#B4DC3A', '#8E56CC', '#E8488A', '#12B5C4', '#20242C'];
+
+/** 일반 골키퍼의 옷: avoid 의 색 모두와 먼 첫 색. 될 수 있으면 두 팀의 둘째 색(trims)과도 멀다. 구단마다 고르기 시작하는 자리가 달라서 제 색이 있다 */
+export function keeperColor(clubId, avoid, trims = []) {
+  const n = KEEPER_COLORS.length;
+  let at = 0;
+  for (const ch of String(clubId)) at = (at * 7 + ch.charCodeAt(0)) % n;
+  const list = KEEPER_COLORS.map((_, i) => KEEPER_COLORS[(at + i) % n]);
+  const gap = (c, from = avoid) => Math.min(9, ...from.filter(Boolean).map((o) => DATA.kitDistance(c, o)));
+  const far = list.filter((c) => gap(c) >= KEEPER_MIN_DIST);
+  return far.find((c) => gap(c, trims) >= 0.16) || far[0] || list.reduce((x, y) => (gap(y) > gap(x) ? y : x));
+}
 
 // ── 영웅 → 정의 ──────────────────────────────────────────────────────────────
 
