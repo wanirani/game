@@ -33,12 +33,13 @@ function install(cfg) {
   P.emit = (n, d) => { S0().host.story(n, d); return ''; };
   /** run until: a page has been read ('page'), a frame of the strip is due ('strip'), the scene is over ('idle'), or the time is up */
   P.run = (max) => {
+    if (P.adv) { P.adv = false; const sc = S0(), D = sc.hud.modal === 'dialog' ? sc.hud.metrics().dialog : null; if (D && D.choices) P.choose(); else if (D) sc.hud.advanceDialog(); g.tick(1 / 60); }
     for (let i = 0; i < max; i++) {
       const sc = S0(), H = sc.host; P.n++;
       if (!v.ready || !sc.sim) { g.tick(1 / 60); return { s: 'load' }; }
       const D = sc.hud.modal === 'dialog' ? sc.hud.metrics().dialog : null, key = D ? H.seen.length + '|' + D.page : null;
       if (D && key !== P.key) { P.key = key; P.wait = cfg.fast || Math.round((D.total / 38 + 1.3 * cfg.pace) * 60); }
-      if (D && --P.wait <= 0) { P.draw(); const m = cfg.fast ? null : P.measure(); if (D.cards?.open || D.choices) { try { sc.hud.metrics(); } catch { /* */ } const pick = D.choices; if (pick) P.choose(); } else { sc.hud.advanceDialog(); sc.hud.modal === 'dialog' && sc.hud.metrics().dialog?.shown < sc.hud.metrics().dialog?.total && 0; } g.tick(1 / 60); return { s: 'page', m }; }
+      if (D && --P.wait <= 0) { P.draw(); const m = cfg.fast ? null : P.measure(); P.adv = true; return { s: 'page', m }; }
       g.tick(1 / 60);
       if (sc.hud.modal === 'end') return { s: 'idle' };
       if (cfg.strip && P.n % cfg.strip === 0) { P.draw(); return { s: 'strip' }; }

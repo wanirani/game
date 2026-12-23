@@ -11,15 +11,15 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 const A = (o) => Object.freeze({ guard: 'block', parry: true, staggerT: 1.25, track: 6, cd: [0.8, 1.4], weapon: 'sword', str: 'M', knock: 240, ...o });
 
-const SLASH = A({ id: 'slash', clip: 'atk2_fore', cut: [0.28, 0.46], range: 86, windup: 0.46, strike: 0.14, recover: 0.42, dmg: 12, lunge: 22, box: { f0: -6, f1: 100, side: 38, y0: 0, y1: 112 } });
-const STAB = A({ id: 'stab', clip: 'stab', range: [92, 156], chance: 0.5, windup: 0.52, strike: 0.16, recover: 0.5, dmg: 13, lunge: 74, box: { f0: 0, f1: 112, side: 26, y0: 10, y1: 100 } });
+const SLASH = A({ id: 'slash', clip: 'atk2_fore', cut: [0.28, 0.46], range: 86, windup: 0.46, strike: 0.14, recover: 0.42, dmg: 12, cd: [0.6, 1.1], lunge: 22, box: { f0: -6, f1: 100, side: 38, y0: 0, y1: 112 } });
+const STAB = A({ id: 'stab', clip: 'stab', range: [92, 156], chance: 0.5, windup: 0.52, strike: 0.16, recover: 0.5, dmg: 13, cd: [0.6, 1.1], lunge: 74, box: { f0: 0, f1: 112, side: 26, y0: 10, y1: 100 } });
 const BOLT = A({ id: 'bolt', kind: 'cast', clip: 'cast_raise', range: 600, windup: 0.8, strike: 0.1, recover: 0.45, dmg: 11, track: 9, cd: [2.2, 3.2], weapon: 'arrow',
   shot: { kind: 'bolt', element: 'blood', speed: 250, r: 13, life: 3.6, y: 0.66 } });
-const GRAB = A({ id: 'grab', clip: 'heavy', range: 150, windup: 0.8, strike: 0.3, recover: 0.95, dmg: 14, lunge: 128, track: 2.6, guard: 'break', parry: false, cd: [1.2, 2], weapon: 'blunt', str: 'H', knock: 300,
+const GRAB = A({ id: 'grab', clip: 'heavy', range: 150, windup: 0.8, strike: 0.3, recover: 0.95, dmg: 14, lunge: 128, track: 2.6, guard: 'break', parry: false, cd: [0.8, 1.4], weapon: 'blunt', str: 'H', knock: 300,
   box: { f0: -4, f1: 74, side: 40, y0: 0, y1: 112 } });
 const SWOOP = A({ id: 'swoop', clip: 'cast_channel', range: 176, windup: 0.62, strike: 0.3, recover: 1.0, dmg: 12, lunge: 126, track: 5, staggerT: 1.5, cd: [1.6, 2.6], weapon: 'dagger',
   box: { f0: -4, f1: 84, side: 40, y0: 0, y1: 130 } });
-const SLAM = A({ id: 'slam', clip: 'ground_slam', range: 132, windup: 1.0, strike: 0.16, recover: 1.05, dmg: 23, track: 1.1, guard: 'chip', chip: 0.35, staggerT: 1.9, cd: [1.5, 2.4], weapon: 'blunt', str: 'F', knock: 380, shake: 10,
+const SLAM = A({ id: 'slam', clip: 'ground_slam', range: 132, windup: 1.0, strike: 0.16, recover: 1.05, dmg: 24, track: 1.1, guard: 'chip', chip: 0.35, staggerT: 1.9, cd: [1.2, 2], weapon: 'blunt', str: 'F', knock: 380, shake: 10,
   radius: { r: 118, fwd: 74, y0: -10, y1: 90 } });
 const THRUST = A({ id: 'thrust', clip: 'thrust', range: [136, 226], chance: 0.6, windup: 0.72, strike: 0.18, recover: 0.75, dmg: 18, lunge: 62, track: 1.6, staggerT: 1.7, cd: [1.0, 1.6], weapon: 'great', str: 'H', knock: 320,
   box: { f0: 10, f1: 196, side: 28, y0: 10, y1: 120 } });
@@ -32,7 +32,7 @@ const Q_WAIL = A({ id: 'wail', label: '울음 탄', kind: 'cast', clip: 'cast_ch
   shot: { kind: 'wail', element: 'ice', speed: 235, r: 14, life: 3.2, y: 0.6, fan: 3, spread: 20 }, mark: { box: { f0: 30, f1: 775, side: 16 }, fan: 3, spread: 20 } });   // f1 = 22 + speed × life: the lane is as long as the shot flies
 const Q_SWEEP = A({ id: 'sweep', label: '울음 물결', clip: 'cast_sweep', cut: [1.05, 1.32], range: 205, windup: 0.9, strike: 0.2, recover: 0.95, dmg: 18, track: 2.4, staggerT: 1, cd: [0.9, 1.5], weapon: 'great', str: 'H', knock: 300, fx: 'holy.wave',
   arc: { r: 205, deg: 210, y0: -10, y1: 150 } });
-const Q_SCREAM = A({ id: 'scream', label: '비명', clip: 'scream', cut: [0.75, 1.15], range: 240, windup: 1.15, strike: 0.25, recover: 1.25, dmg: 16, track: 0, guard: 'break', parry: false, cd: [1.4, 2.2], weapon: 'blunt', str: 'F', knock: 360, shake: 12, stunHero: 0.8, fx: 'ice.nova', air: true, bell: true,
+const Q_SCREAM = A({ id: 'scream', label: '비명', clip: 'scream', cut: [0.75, 1.15], range: 240, windup: 1.15, strike: 0.25, recover: 1.25, dmg: 18, track: 0, guard: 'break', parry: false, cd: [1.4, 2.2], weapon: 'blunt', str: 'F', knock: 360, shake: 12, stunHero: 0.8, fx: 'ice.nova', air: true, bell: true,
   radius: { r: 235, fwd: 0, y0: -30, y1: 220 } });
 const Q_SUMMON = A({ id: 'summon', label: '유령 부르기', kind: 'cast', clip: 'cast_big', cut: [1.62, 1.95], range: 9999, windup: 1.3, strike: 0.12, recover: 0.8, dmg: 0, track: 0, cd: [1.5, 2.2], summon: { kind: 'grave_ghost', n: 2, r: 150 }, mark: { radius: { r: 46, fwd: 0 }, ring: 150 } });
 const Q_SONG = A({ id: 'song', label: '배웅가', kind: 'cast', clip: 'cast_channel', cut: [0.17, 1.0], range: 9999, windup: 1.0, strike: 4.0, recover: 1.1, dmg: 5, track: 0, guard: 'break', parry: false, cd: [2.2, 3], weapon: 'blunt', str: 'L', knock: 60, air: true, bell: true,
@@ -55,7 +55,7 @@ export const KINDS = {
     hp: 42, speed: 78, stride: 86, sight: 400, near: 190, far: 350, attacks: [BOLT], wakeSound: 'enemy.skel.rattle',
     clips: { idle: 'idle', walk: 'walk', hurt: 'hit_light', stagger: 'stagger', death: 'death_back' } }),
   plague_corpse: K({ name: '역병 주검', model: 'plague_corpse', height: 1.76, material: 'flesh', ai: 'melee',
-    hp: 96, speed: 46, stride: 40, turn: 3.2, weight: 0.5, stun: 0.14, poise: true, standoff: 96, attacks: [GRAB], dieT: 1.7,
+    hp: 112, speed: 46, stride: 40, turn: 3.2, weight: 0.5, stun: 0.14, poise: true, standoff: 96, attacks: [GRAB], dieT: 1.7,
     clips: { idle: 'idle', walk: 'shamble', hurt: 'hit_heavy', stagger: 'stagger', death: 'death_front' } }),
   grave_ghost: K({ name: '무덤 유령', model: 'grave_ghost', height: 1.95, material: 'ghost', ai: 'ghost',
     hp: 46, speed: 80, turn: 6, floats: true, hover: 14, fade: 0.3, solidAfter: 0.9, standoff: 130, attacks: [SWOOP], dieT: 0.8,
@@ -69,7 +69,7 @@ export const KINDS = {
   // 보스: 밴시 여왕. 1막(체력 절반까지) 울음 탄 · 울음 물결 · 비명 → 절반에서 그 밤으로 달아난다(bossFlee — 장면이 쫓아 건넌 뒤 sim.bossReturn) → 2막 + 유령 부르기 · 배웅가.
   // 비틀거림 눈금(poise)이 차면 2.6초 비틀거린다(그동안 1.3배). 체력이 kneelAt 에 닿으면 무릎 꿇고 조종(길게 친 종)을 기다린다 — 베어서는 끝나지 않는다. docs/v2/PLAY_API.md §7
   banshee_queen: K({ name: '밴시 여왕', model: 'banshee_queen', height: 2.7, material: 'cloth', ai: 'boss', boss: true, element: 'ice',
-    hp: 4000, slip: 90, cool: 12, slipT: 0.6, slipV: 5, r: 30, speed: 70, turn: 3.4, floats: true, hover: 23, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4,
+    hp: 4500, slip: 90, cool: 12, slipT: 0.6, slipV: 5, r: 30, speed: 70, turn: 3.4, floats: true, hover: 23, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4,
     attacks: [Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG], keepNear: 150, keepFar: 196,
     poiseMax: 100, poiseHit: 0.45, poiseParry: 40, poiseCall: 40, poiseBell: 12, staggerT: 2.6, phaseAt: 0.5, fleeAuto: 4, kneelAt: 0.04, kneelWait: 12, kneelHeal: 0.15, ghostMax: 2,
     onBell: (sim, e) => sim.bossBell(e), onCall: (sim, e) => { sim.addPoise(e, e.def.poiseCall); },

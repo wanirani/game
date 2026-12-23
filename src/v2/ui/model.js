@@ -115,8 +115,49 @@ export function createModel(env) {
     return { ok: true, why: 'ok', good: g };
   }
 
+  // ───── MAP: the valley, the bells, the letters (src/v2/data/map.js; UI_API 10.6) ─────
+  const MP = S.MAP ?? null, LT = S.LETTERS ?? [];
+  const eraNow = () => { const a = env.area ? env.area() : null; return a && a.era === 'past' ? 'past' : 'now'; };
+  const blocked = () => { try { return env.travelBlock ? env.travelBlock() : 'busy'; } catch { return 'busy'; } };
+  /** the state of a bell in the story: 'awake' · 'post' (an empty post) · 'asleep' · null (he does not know of it yet) */
+  function bellState(b) { return test(b.awake) ? 'awake' : b.post ? (test(b.post) ? 'post' : null) : 'asleep'; }
+  /** may he go to this bell now? 'ok' or the first reason that applies: here · post · asleep · nobell · shut · fight | busy */
+  function bellGo(b, at) {
+    const s = bellState(b); if (at === b.id) return 'here'; if (s !== 'awake') return s === 'post' ? 'post' : 'asleep';
+    if (!at) return 'nobell';
+    const r = b.reach && b.reach[eraNow()]; if (r && !test(r)) return 'shut';
+    if (test(['keepers_promised', '!elise_home'])) return 'busy';   // (the two keepers at the bell: the way home is the crossing, nothing else)
+    return blocked() || 'ok';
+  }
+  function bellAt() {   // the awake bell of the map he stands at
+    const id = env.bellAt ? env.bellAt() : null, a = env.area ? env.area() : null; if (!id || !a || !MP) return null;
+    const pl = MP.areas[place(a.id)], b = MP.bells.find((q) => q.spot === id && q.place === pl); return b && bellState(b) === 'awake' ? b.id : null;
+  }
+  /** what the map shows (made when it opens and when something changed, never per frame) */
+  function map() {
+    if (!MP) return null;
+    const a = env.area ? env.area() : null, at = bellAt(), G = MP.goals[st.state.objective] ?? null, O = G && (S.OBJECTIVES ?? {})[st.state.objective];
+    const bells = []; for (const b of MP.bells) { const s = bellState(b); if (!s) continue; bells.push({ id: b.id, name: b.name, place: b.place, mine: !!b.mine && s === 'awake', state: s, go: bellGo(b, at) }); }
+    return {
+      era: eraNow(), here: a ? MP.areas[place(a.id)] ?? null : null, at, rings: MP.rings.slice(0, Math.min(MP.rings.length, Math.max(0, st.state.ring | 0) + 1)), roads: MP.roads,
+      places: MP.places.filter((p) => !p.open || test(p.open)).map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, art: p.art, far: !!p.far, now: !!p.seen && test(p.seen.now), past: !!p.seen && test(p.seen.past) })),
+      bells, awake: bells.filter((b) => b.state === 'awake').length, night: test(['done:ev_past_wake']),   // night: he has been in the other one
+      goal: G ? { place: G[0], era: G[1], bell: G[2] ?? null, text: O ? O.text : '' } : null, letters: letters(),
+    };
+  }
+  /** the journey, asked for on the map: -> 'ok' (it is under way) or the reason */
+  function travel(id) {
+    const b = MP && MP.bells.find((q) => q.id === id); if (!b) return 'busy';
+    const why = bellGo(b, bellAt()); if (why !== 'ok') return why;
+    let r = false; try { r = !!env.travel && env.travel(b) !== false; } catch { r = false; }
+    return r ? 'ok' : 'busy';
+  }
+  function letters() { const out = [], seen = st.state.seen ?? {}; for (const l of LT) if (seen['letter:' + l.id]) out.push({ id: l.id, title: l.title, text: l.text, isNew: !read.has('letter:' + l.id) }); return out; }
+
   return Object.assign(M, {
-    book, bag, shop, buy, touch,
+    book, bag, shop, buy, touch, map, travel, letters,
+    /** the letters have been on the map's page */
+    lettersSeen() { for (const l of LT) if ((st.state.seen ?? {})['letter:' + l.id]) read.add('letter:' + l.id); },
     coins: () => (env.coins ? env.coins() | 0 : 0),
     /** the second line under the objective while the guide candle burns ('' = none) */
     guideLine() {

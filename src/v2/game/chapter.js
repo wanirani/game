@@ -14,7 +14,9 @@ import { PRESET_IDS } from '../fx/index.js';
 import { feel } from '../feel/index.js';
 import { sectionAt } from '../b/world.js';
 import { input } from '../../core/input.js';
+import { KINDS } from '../play/enemies.js';
 
+const QHP = KINDS.banshee_queen.hp;   // her full health (written beside her health in the save: BALANCE may change it)
 export const DRIVE_K = 0.25;   // that night she is driven back at a quarter of her health (flight at a half: the rules' phaseAt; kneel at 4 %: kneelAt)
 const TEAR_T = 0.9;            // seconds of the tear: she streaks to the bell, the bell tolls, she is gone
 const AWAY = '(away)';       // the group name of a boss that is not in this night
@@ -38,13 +40,13 @@ export class Chapter {
   }
   reset() { this.rest = null; this.bell = null; this.q.hp = 0; this.q.cur = 0; this.tear = null; this.endT = -1; this.endId = null; this.card = false; this.seen = false; this.pend = null; }
   // ───────── the save ─────────
-  out() { return { rest: this.rest, bell: this.bell, queen: { hp: this.q.hp, cur: this.q.cur }, card: this.seen }; }
+  out() { return { rest: this.rest, bell: this.bell, queen: { hp: this.q.hp, cur: this.q.cur, of: QHP }, card: this.seen }; }
   /** o = save.ch (an old save has none); o.end = the story's end id when the loaded story has ended and its card was never dismissed (storyhost.js restore) */
   load(o) {
     this.reset(); if (!o || typeof o !== 'object') return;
     this.seen = !!o.card; this.pend = typeof o.end === 'string' && !this.seen ? o.end : null;
     this.rest = spotIn(o.rest); this.bell = spotIn(o.bell);
-    const q = o.queen; if (q && typeof q === 'object') { this.q.hp = q.hp > 0 && Number.isFinite(q.hp) ? q.hp : 0; this.q.cur = q.cur > 0 && Number.isFinite(q.cur) ? q.cur : 0; }
+    const q = o.queen; if (q && typeof q === 'object') { this.q.hp = q.hp > 0 && Number.isFinite(q.hp) ? q.hp : 0; this.q.cur = q.cur > 0 && Number.isFinite(q.cur) ? q.cur : 0; const k = QHP / (q.of > 0 ? q.of : 900); if (k !== 1) { this.q.hp = Math.round(this.q.hp * k); this.q.cur = Math.round(this.q.cur * k); } }   // BALANCE: `of` = her full health when it was written (a save without it: 900) - the same share of her health
   }
   // ───────── where the hero stands up ─────────
   /** the hero rested at a rest spot of this area (the story's rest sequence): he stands up here after a fall, in this night and in its twin */
@@ -67,6 +69,7 @@ export class Chapter {
     const R = this.rest;
     const p = R && (R.area === a.id || R.area === a.twin) ? R : B && B.area === a.id ? B : null;
     if (p && sc._spotOk({ x: p.x, z: p.z, y: p.y ?? undefined })) sim.respawnAt(p.x, p.z, p.y ?? undefined);
+    else if (!sim.rest && sim.hero) { sim.respawnAt(sim.hero.x, sim.hero.z, sim.hero.y); if (sim.rest) sim.rest.auto = true; }   // BALANCE (PLAY_API 15): no candle and no crossing yet - he stands up where he came in (later: where his last fight ended, sim._checkpoint), what is dead stays dead
   }
   // ───────── the queen ─────────
   _queen() { const E = this.sc.sim?.enemies; if (E) for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.def.boss && !e.dead && e.state !== 'dead') return e; } return null; }

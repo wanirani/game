@@ -893,7 +893,7 @@ export default class V2Game extends Scene {
       },
       heroHurt(dmg, pit) {
         const h = sc.sim.hero, r = snd('hero.hurt', h), F = sc.fx?.feel;
-        if (F) { F.hitStop(r?.stop ?? 0.07); F.addTrauma(r?.shake ?? 0.4); F.hurt(0.85); } else sc.game.vignette?.('#ff0020', 0.26, 6);   // LIGHT: a thin rim for a third of a second, not a red picture
+        if (F) { F.hitStop(r?.stop ?? 0.07); F.addTrauma(r?.shake ?? 0.4); F.hurt(0.62); } else sc.game.vignette?.('#ff0020', 0.26, 6);   // LIGHT: a thin rim for a third of a second, not a red picture
         if (!pit) sc._fxp('enemy.hurt', h.x, h.y + 55, h.z, -(h.dirX ?? 1), -(h.dirZ ?? 0), 1.4, true);
         sc.feelN++;
       },

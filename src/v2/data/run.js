@@ -319,6 +319,7 @@ export function createStory(data, opts) {
       case 'candle': if (s[1] > 0) state.candles += s[1]; call(api, 'candle', s[1]); break;
       case 'moon': state.moon = s[1]; call(api, 'moon', s[1]); break;
       case 'ring': state.ring = s[1]; call(api, 'ring', s[1]); break;
+      case 'letter': state.seen['letter:' + s[1]] = 1; callOpt(api, 'letter', s[1]); break;   // MAP: a bell letter (LETTERS); kept with the seen marks of the save
       case 'lockInput': call(api, 'lock', !!s[1]); break;
       case 'save': {
         // the copy includes this sequence as finished when save is its last step

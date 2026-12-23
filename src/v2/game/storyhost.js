@@ -56,7 +56,9 @@ export class StoryHost {
     // SCREENS: the screens' model. Silver is the scene's (brk.coins - the rules' hero.coins follows it every tick), the resonance gauge the rules'.
     this.model = createModel({ STORY: mod.STORY, st: this.st,
       coins: () => sc.brk?.coins ?? 0, setCoins: (n) => { n = Math.max(0, n | 0); if (sc.brk) sc.brk.coins = n; if (sc.state) sc.state.coins = n; const h = sc.sim?.hero; if (h) h.coins = n; },
-      area: () => sc.area ?? null, reso: () => { const h = sc.sim?.hero; return h ? { v: h.reso ?? 0, max: h.resoMax ?? 0 } : null; }, fillReso: () => { try { sc.sim?.addReso?.(99); } catch { /* rules */ } } });
+      area: () => sc.area ?? null, reso: () => { const h = sc.sim?.hero; return h ? { v: h.reso ?? 0, max: h.resoMax ?? 0 } : null; }, fillReso: () => { try { sc.sim?.addReso?.(99); } catch { /* rules */ } },
+      bellAt: () => this._bellAt(), travelBlock: () => this._travelBlock(), travel: (b) => this._travel(b) });   // MAP: the journey between awake bells (UI_API 10.6)
+    this.pendTravel = null;
     this.model.sound = (name) => { try { if (feel.has(name)) feel.play(name, null); } catch { /* no audio */ } };
     this.dir = new StageCam(this);   // STAGE
     this.api = this._api();
@@ -67,7 +69,10 @@ export class StoryHost {
       if (name === 'interact' && data && data.kind === 'rest') this.restSpot = { area: this.sc.area?.id ?? null, def: data.spot ?? data };   // CHAPTER
       if (name === 'area.enter' && !(data && data.refused)) this.dirty = false;   // STORY2 (11-19): this area has just been built from the flags as they are. (A flag set in the area he left - elise_found under the altar - stayed "to be shown" through the journey, and the village was built a second time right after the two keepers' scene: 「불러오는 중…」)
       if (name === 'area.enter') { const id = this.sc.area?.music; if (id && MUSIC[id] && id !== this.musicId) this.api.music(id); }   // each night has its own tune (GDD 2.4 rule 1); a track the build does not ship is skipped by the audio module
+      const trip = name === 'area.enter' && this.pendTravel; if (trip) this.pendTravel = null;   // MAP: set down by the other bell
+      if (trip && trip === this.sc.area?.id && !(data && data.refused)) { try { this.sc.ch.arrived(); } catch { /* the chapter's rest place */ } this.api.sound('cross.arrive.' + this.sc.area.era); this.api.fx('bell.long'); }
       try { this.st.story(name, data, this.api); } catch (e) { console.error('[v2g] story failed on', name, e); }
+      if (trip && trip === this.sc.area?.id && !this.st.busy) this.saveNow('travel');
     };
     this._onHide = () => { if (globalThis.document?.visibilityState === 'hidden') this.saveNow('hidden'); };
     try { globalThis.document?.addEventListener('visibilitychange', this._onHide); } catch { /* no DOM */ }
@@ -81,6 +86,25 @@ export class StoryHost {
     else sc._toast(text, kind === 'item' ? 'item' : 'info');
   }
   /** is the hero's input held by the story (a camera shot, a lockInput step)? */
+  // ───── MAP: from one awake bell to another, in the same night (model.js map / travel; docs/v2/UI_API.md 10.6) ─────
+  /** the crossing bell of this area the hero stands at (its interact id), or null */
+  _bellAt() {
+    const sc = this.sc, h = sc.sim?.hero, S = sc.people?.spots; if (!h || !S) return null;
+    for (let i = 0; i < S.length; i++) { const q = S[i]; if (q.def.kind !== 'bell' || q.def.event !== 'bell.ring') continue; const dx = q.x - h.x, dz = q.z - h.z, r = q.r + 60; if (dx * dx + dz * dz < r * r) return q.def.id; }
+    return null;
+  }
+  /** why he cannot leave now: 'fight' (an enemy is awake close by) | 'busy' (the story, a load, a crossing, a fall) | null */
+  _travelBlock() {
+    const sc = this.sc, h = sc.sim?.hero;
+    if (!sc.ready || !h || h.dead || sc._go || sc.xing || sc.area?.test || this.ended || this.st.busy || this.locks() || sc.ch.bellHeld()) return 'busy';
+    return sc.people.calm ? null : 'fight';
+  }
+  /** the bell is rung and he is on his way: the scene's own short fade, the area at that bell's spawn. -> false = refused, nothing changed */
+  _travel(b) {
+    const sc = this.sc, to = b.place + '_' + sc.area.era; if (!sc.travelTo(to, b.spawn)) return false;
+    this.pendTravel = to; this.note('travel', b.id, to);
+    this.api.sound('bell.toll'); this.api.fx('bell.long'); return true;
+  }
   locks() { return this.shotLock || this.inputLock; }
   note(kind, a, b) { const S = this.seen; if (S.length < 4000) S.push([kind, a ?? '', b ?? '']); }
   flag(name) { return this.st.flag(name); }
@@ -108,6 +132,7 @@ export class StoryHost {
     try { const f = s.flags ?? {}, C = s.chronicle; if (f.ossuary_open && f.carved_a && f.carved_b && C.indexOf('nameless_graves') < 0) { const i = C.indexOf('road_bell'); C.splice(i < 0 ? C.length : i + 1, 0, 'nameless_graves'); } } catch { /* an older runner */ }
     this.pt = Number.isFinite(o.pt) && o.pt >= 0 ? o.pt : null;
     this.objective = this.st.objectiveText?.() ?? ''; this.moon = s.moon; this.candleBonus = Math.max(0, (s.candles | 0) - 3);
+    if (s.moon > 0 && this.sc.state) this.sc.state.moon = { phase: Math.max(0, Math.min(1, (s.moon | 0) / 7)) };   // MAP: the HUD's moon after a load (only the story's step used to set it)
     this.model.load(o.scr ?? null);   // SCREENS: which entries have been on screen, the book chip, the draughts, the guide candle (a save of an earlier build has none)
     const same = o.area === s.area && o.pos && Number.isFinite(o.pos.x) && Number.isFinite(o.pos.z);   // otherwise the save was cut in the middle of an area change: the story's area and spawn decide
     // STORY (11-19): has the story ended in this save (a finished sequence with an `end` step) while its card was never dismissed? Then the card comes up again after the
@@ -361,7 +386,8 @@ export class StoryHost {
         if (d) sc.ch.restAt(d);
       },
       moon(step) { H.moon = step; sc.state.moon = { phase: Math.max(0, Math.min(1, (step | 0) / 7)) }; },
-      ring(n) { H.ringN = n; },
+      ring(n) { H.ringN = n; H.model.touch(); },
+      letter(id) { const l = (H.STORY.LETTERS ?? []).find((q) => q.id === id); H.model.touch(); if (l) { H._card('note', { text: String(H.model.T.letters?.card ?? '{title}').replace('{title}', l.title), icon: 'letter' }); H.model.sound('book.chime'); } },   // MAP: a bell letter came (step letter)
       // SCREENS: an entry was written - the card 「연대기에 적혔다 — <title>」 (a tap opens the book there), the book chip and its chime
       chronicle(e) { H.model.wrote(); H._card('chronicle', { id: e?.id ?? null, title: e?.title ?? '' }); H.model.sound('book.chime'); },
       save(obj) { const o = H.compose(obj); o.why = 'story'; H.lastSave = o; H.saves++; writeSave(o); },

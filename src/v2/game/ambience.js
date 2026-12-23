@@ -40,6 +40,10 @@ export const LEVELS = Object.freeze({ walk: { b: 1, m: 0.84 }, fight: { b: 0.8, 
 
 const lerpAt = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (x < T[i][0]) { const a = T[i - 1], b = T[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return T[T.length - 1][1]; };
 
+/** the seam: the last 80 ms before the loop's end turn into the 80 ms that stand before its start in the same file (they are the same sound; the coder's noise makes them differ),
+ *  so the sample after the jump is the one that followed in the decoded file: no step, no click. d = the decoded samples, changed in place, once */
+export function sealLoop(d, rate, from, len) { const a = Math.round(from * rate), b = Math.round((from + len) * rate), w = Math.min(a, Math.round(0.08 * rate)); for (let i = 1; i <= w; i++) { const u = 0.5 + 0.5 * Math.cos(Math.PI * (i - 1) / w); d[b - i] = d[b - i] * (1 - u) + d[a - i] * u; } return [a / rate, b / rate]; }
+
 export class Ambience {
   constructor(sc) {
     this.sc = sc; this.bank = null; this.out = null; this.eng = null; this.area = null; this.def = null; this.t = 0; this.next = 4; this.want = [];
@@ -73,8 +77,9 @@ export class Ambience {
   _voice(name, loop, pan, lp, rate) {
     const m = this.bank.sample ? this.bank.smp.get(name) : null; if (!m) return null;
     const c = this.eng.ctx, b = m.bufs[0].buf, src = c.createBufferSource(), g = c.createGain(), q = this.bank.ix.sfx[name].loop; let last = g, f = null, p = null;
+    if (loop && !m.seam) m.seam = sealLoop(b.getChannelData(0), b.sampleRate, q[0], q[1]);   // (before the buffer is given to a source: later changes are not heard)
     src.buffer = b; src.playbackRate.value = rate; g.gain.value = 0; src.connect(g);
-    if (loop) { src.loop = true; src.loopStart = q[0]; src.loopEnd = q[0] + q[1]; }
+    if (loop) { src.loop = true; src.loopStart = m.seam[0]; src.loopEnd = m.seam[1]; }
     if (lp > 0) { f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.4; f.frequency.value = lp; last.connect(f); last = f; }
     if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); last.connect(p); last = p; }
     last.connect(this.out); src.start(c.currentTime, loop ? q[0] + R() * q[1] : 0);

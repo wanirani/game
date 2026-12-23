@@ -111,8 +111,14 @@ export const DIALOGS_NOW = {
     { if: ['elise_home'], once: true, pages: [
       ['elise', '아저씨! 로테 언니가 종으로\n답했어요. 들었어요?', 'joy'],
     ] },
+    { if: ['elise_home'], once: true, pages: [
+      ['elise', '종 편지 왔어요! 로테 언니가 그러는데,\n깨운 종끼리는 종소리가 실어다 준대요.'],
+    ], then: [['letter', 'bells']] },
+    { if: ['elise_home'], once: true, pages: [
+      ['elise', '종 편지 또 왔어요! 로테 언니가 그러는데,\n수녀원 가는 다리가 그 밤엔 성했대요.'],
+    ], then: [['letter', 'convent']] },
     { pages: [
-      ['elise', '종 편지 왔어요! 로테 언니가 그러는데,\n수녀원 가는 다리가 그 밤엔 성했대요.'],
+      ['elise', '새 편지는 아직이에요.\n오면 종으로 알려 드릴게요!'],
     ] },
   ],
   'bell.now.before': [{ pages: [

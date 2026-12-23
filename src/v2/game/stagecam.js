@@ -110,6 +110,7 @@ export class StageCam {
   _line(d) {
     const sc = this.sc, open = this.mode !== 'talk';
     if (open) { this._open(d); }
+    if (!d.who && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
     this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; this.lines++;
     const th = /^\s*\(/.test(d.text ?? ''); this.kindOf = d.who === 'narrator' ? 'narrator' : d.who === 'sign' ? 'sign' : th ? 'thought' : 'say';
     for (const b of this.cast) this._pos(b);
@@ -123,9 +124,14 @@ export class StageCam {
     this.actT = 0; this.nodT = 0.9 + (this.lines % 3) * 0.7;
     if (open) { this._faces(true); this._cut(this._first()); }
     else if (this.kindOf === 'narrator' && !newOne) { /* the picture stays */ }
-    else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 : this.cutT > 4.5 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
-    else this.pend = newOne ? this.len > 6 : false;
+    else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 || !this._sees(S) : this.cutT > 3.4 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
+    else this.pend = newOne ? this.len > 6 || !this._sees(S) : false;
     if (open && this.S && this.L && this.len > 22) this.pend = true;
+  }
+  /** is his face inside the picture that is up? */
+  _sees(b) {
+    const c = this.sc.cam, dx = b.x - c.px, dy = b.hy - c.py, dz = b.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (!this.free || !this.F || w < 60) return !this.free;
+    const l = Math.sqrt(c.fx * c.fx + c.fz * c.fz) || 1, x = (dx * c.fz - dz * c.fx) / l, s = Math.abs(x) * this.F / w; return s < this.Vw * 0.46;
   }
   _open(d) {
     const sc = this.sc, h = sc.sim.hero; this.mode === 'back' && (this.N.on = this.N.on);
@@ -264,6 +270,12 @@ export class StageCam {
     if (this._ray(ex, ey, ez, S.x, S.hy, S.z) || this._ray(ex, ey, ez, S.x, S.hy - 26, S.z)) return 1e4;
     let c = 0; if (this._ray(ex, ey, ez, S.x, S.hy - 50, S.z)) c += 30;
     if (L && kind === 'two' && (this._ray(ex, ey, ez, L.x, L.hy, L.z) || this._ray(ex, ey, ez, L.x, L.hy - 26, L.z))) return 1e4;
+    if (L && kind === 'two' && this._ray(ex, ey, ez, (S.x + L.x) / 2, S.hy - 20, (S.z + L.z) / 2)) c += 26;   // (a post between the two)
+    const G = this.glow, hx = S.x - ex, hy = S.hy - ey, hz = S.z - ez, h2 = hx * hx + hy * hy + hz * hz || 1;   // a lamp's halo is drawn over what stands in it: no face under one that hangs nearer than he stands
+    for (let i = 0; i < G.length; i += 4) {
+      const gx = G[i] - ex, gy2 = G[i + 1] - ey, gz = G[i + 2] - ez, t = (gx * hx + gy2 * hy + gz * hz) / h2; if (t < 0.12 || t > 1.06) continue;
+      const qx = gx - hx * t, qy = gy2 - hy * t, qz = gz - hz * t, q = Math.sqrt(qx * qx + qy * qy + qz * qz) - 9, R = G[i + 3] * 1.15; if (q < R) c += (1 - q / R) * 130;
+    }
     const PL = sc.people.list, h = sc.sim.hero;
     for (let i = -1; i < PL.length; i++) {   // someone else between the camera and a face, or right before the camera
       const p = i < 0 ? h : PL[i]; if (i >= 0 && !p.on) continue; if (i < 0 ? S.k === 'hero' : S.p === p) continue; const isL = L && (i < 0 ? L.k === 'hero' : L.p === p); if (Math.abs(p.y - S.y) > 110) continue;
@@ -291,7 +303,8 @@ export class StageCam {
     this.W = W; const V = [], B = W.boxes;
     for (let i = 0; i < B.length; i++) { const b = B[i], P = b.part; if (b.actor || (P && P.t === 'blocker')) continue; if (!b.solid && !b.walk) continue; const y1 = P && (P.t === 'wall' || P.t === 'stairs' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1; V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1); }
     for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'prop' && !p.solid && (p.h ?? 0) > 70 && Number.isFinite(p.x) && Number.isFinite(p.z)) { const r = Math.min(18, p.h * 0.1), y = p.y ?? 0; V.push(p.x - r, p.x + r, y, y + p.h, p.z - r, p.z + r); }
-    for (const g of W.env?.fx?.glows ?? []) V.push(g.x - 15, g.x + 15, g.y - 24, g.y + 26, g.z - 15, g.z + 15);   // every lit lantern: one that hangs before a face washes it out
+    const GL = W.env?.fx?.glows ?? []; this.glow = new Float32Array(GL.length * 4); GL.forEach((g, i) => { this.glow[i * 4] = g.x; this.glow[i * 4 + 1] = g.y; this.glow[i * 4 + 2] = g.z; this.glow[i * 4 + 3] = g.r ?? 60; });
+    for (const g of GL) V.push(g.x - 15, g.x + 15, g.y - 24, g.y + 26, g.z - 15, g.z + 15);   // every lit lantern: one that hangs before a face washes it out
     this.box = new Float32Array(V); this.boxN = V.length;
   }
   // ───────── index.js _camera: the play camera works on its own state (give), the director's picture goes over it (take) ─────────

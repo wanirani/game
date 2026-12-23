@@ -11,6 +11,7 @@ import { CHRONICLE } from './chronicle.js';
 import { FLAGS } from './flags.js';
 import { TEXT } from './text.js';
 import { SHOP } from './shop.js';
+import { MAP, LETTERS } from './map.js';
 import { createStory } from './run.js';
 
 export const STORY = {
@@ -24,6 +25,8 @@ export const STORY = {
   FLAGS,
   TEXT,
   SHOP,
+  MAP,
+  LETTERS,
 };
 
 export { createStory };

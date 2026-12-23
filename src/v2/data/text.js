@@ -57,7 +57,7 @@ export const TEXT = {
   // SCREENS (11-19): the chronicle book, the bag, the item and chronicle cards, the choice cards and the shop (src/v2/ui/screens.js, cards.js, choice.js)
   screens: {
     close: '닫기',
-    pause: { chronicle: '연대기', bag: '가방' },
+    pause: { chronicle: '연대기', map: '지도', bag: '가방' },
     chronicle: {
       title: '연대기', sub: '알베르토 신부의 연대기', past: '그 밤 · 1697', now: '오늘 밤 · 1797',
       blank: '빈칸', unseen: '오늘 밤에 가 보면 안다', empty: '아직 적힌 것이 없다',
@@ -74,6 +74,17 @@ export const TEXT = {
     },
     choice: { again: '한 번 더 누르면 정한다' },
     guide: '빈칸 — {at}',
+    map: {
+      title: '지도', sub: '발라키르 골짜기', reach: '종소리가 닿는 곳', here: '지금 여기', goal: '가야 할 곳', bells: '종', mine: '내가 건 종',
+      state: { awake: '깨어 있다', asleep: '잠들어 있다', post: '빈 종대' },
+      far: '아직 갈 수 없다', unseen: '아직 가 보지 못한 밤이다',
+      hint: {
+        none: '종을 울려 건너면 그 종이 지도에 깨어난다', nobell: '깨운 종 앞에 서면 다른 종으로 종소리를 타고 간다', pick: '갈 종을 누른다', again: '한 번 더 누르면 종소리를 타고 간다',
+        here: '지금 서 있는 종이다', asleep: '아직 깨우지 않은 종이다', post: '종대가 비어 있다. 그 밤에 종을 걸면 깨어난다', shut: '그 길은 아직 닫혀 있다',
+        fight: '가까이에 적이 있다', busy: '지금은 갈 수 없다', night: '같은 밤 안에서만 간다. 밤을 건너려면 종을 길게 울린다',
+      },
+    },
+    letters: { title: '종 편지', from: '그 밤의 로테 → 오늘 밤의 엘리제', card: '종 편지가 왔다 — {title}' },
   },
 
   // tutorial prompts: prompt step → api.prompt({action, label}) + the tip as a small notice.

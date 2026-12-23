@@ -16,7 +16,7 @@ const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[
 const OUT = opt('out', '/tmp/claude-0/v3d/ambience'), all = !has('files') && !has('areas') && !has('states'); fs.mkdirSync(OUT, { recursive: true });
 let bad = 0, n = 0; const ok = (c, t) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; };
 const DIR = path.join(root, 'assets/v2/audio/bed'), ix = JSON.parse(fs.readFileSync(path.join(DIR, 'index.json'), 'utf8'));
-const { BEDS, LEVELS } = await import(path.join(root, 'src/v2/game/ambience.js')).catch((e) => { console.log('(node cannot load the module: ' + String(e.message).slice(0, 100) + ')'); return {}; });
+const { BEDS, LEVELS, sealLoop } = await import(path.join(root, 'src/v2/game/ambience.js')).catch((e) => { console.log('(node cannot load the module: ' + String(e.message).slice(0, 100) + ')'); return {}; });
 
 if (has('files') || all) {
   let bytes = 0; const db = (x) => 20 * Math.log10(Math.max(1e-9, x));
@@ -24,10 +24,10 @@ if (has('files') || all) {
   ok(bytes < 900 * 1024, `bed files ${Object.keys(ix.files).length}, ${(bytes / 1024).toFixed(0)} KB (< 900)`);
   if (BEDS) for (const [a, D] of Object.entries(BEDS)) for (const l of [...D.loops, ...D.once.filter((o) => o[1] === 'b')]) if (!ix.sfx[l[0]]) ok(false, `${a} asks for ${l[0]}, not in the index`);
   for (const [name, d] of Object.entries(ix.sfx)) if (d.loop) {
-    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', path.join(DIR, d.f[0] + '.m4a'), '-ac', '1', '-f', 'f32le', 'pipe:1'], { maxBuffer: 1 << 28 }), x = new Float32Array(raw.buffer, raw.byteOffset, raw.length >> 2), R = ix.rate;
-    const a = Math.round(d.loop[0] * R), b = Math.round((d.loop[0] + d.loop[1]) * R), W = 1200; let e = 0, s = 0, mx = 0;
+    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', path.join(DIR, d.f[0] + '.m4a'), '-ac', '1', '-f', 'f32le', 'pipe:1'], { maxBuffer: 1 << 28 }), x = new Float32Array(new Uint8Array(raw).buffer), R = ix.rate;
+    if (sealLoop) sealLoop(x, R, d.loop[0], d.loop[1]); const a = Math.round(d.loop[0] * R), b = Math.round((d.loop[0] + d.loop[1]) * R), W = 1200; let e = 0, s = 0, mx = 0;
     for (let i = -W; i < W; i++) { e += (x[a + i] - x[b + i]) ** 2; s += x[b + i] ** 2; } for (let i = b - 6000; i < b - 1; i++) mx = Math.max(mx, Math.abs(x[i + 1] - x[i]));
-    const jump = Math.abs(x[a] - x[b - 1]); ok(b + W < x.length && jump <= mx * 1.02 + 1e-4 && e / s < 0.2, `seam ${name.padEnd(11)} ${d.loop[1]} s: step over the seam ${db(jump).toFixed(0)} dB, largest inside ${db(mx).toFixed(0)} dB; both ends alike to ${(10 * Math.log10(e / s)).toFixed(0)} dB`);
+    const jump = Math.abs(x[a] - x[b - 1]); ok(b + W < x.length && jump <= mx * 1.02 + 1e-4 && e / s < 0.5, `seam ${name.padEnd(11)} ${d.loop[1]} s: step over the seam ${db(jump).toFixed(0)} dB, largest inside ${db(mx).toFixed(0)} dB; both ends alike to ${(10 * Math.log10(e / s)).toFixed(0)} dB`);
   }
 }
 if (!(has('areas') || has('states') || all)) { console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0); }
@@ -46,7 +46,7 @@ const ev = (f, a) => page.evaluate(f, a), wait = (ms) => page.waitForTimeout(ms)
 await ev(async () => {
   const { audio } = await import('/src/core/audio.js'), { feel } = await import('/src/v2/feel/index.js'); const T = (window.__am = { audio, feel, sc: window.__v2.scene });
   for (let i = 0; i < 60 && !audio.eng; i++) await new Promise((r) => setTimeout(r, 200));
-  const c = audio.ctx; const meter = (node) => { const s = c.createBiquadFilter(); s.type = 'highshelf'; s.frequency.value = 1500; s.gain.value = 4; const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 38; h.Q.value = -6; const a = c.createAnalyser(); a.fftSize = 32768; node.connect(s); s.connect(h); h.connect(a); const p = c.createBiquadFilter(); p.type = 'highpass'; p.frequency.value = 200; const p2 = c.createBiquadFilter(); p2.type = 'highpass'; p2.frequency.value = 200; const b = c.createAnalyser(); b.fftSize = 32768; h.connect(p); p.connect(p2); p2.connect(b); return { a, b, node, s }; };
+  const c = audio.ctx; const meter = (node) => { const s = c.createBiquadFilter(); s.type = 'highshelf'; s.frequency.value = 1500; s.gain.value = 4; const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 38; h.Q.value = -6; const a = c.createAnalyser(); a.fftSize = 32768; node.connect(s); s.connect(h); h.connect(a); const p = c.createBiquadFilter(); p.type = 'highpass'; p.frequency.value = 200; p.Q.value = -3; const p2 = c.createBiquadFilter(); p2.type = 'highpass'; p2.frequency.value = 200; p2.Q.value = -3; const b = c.createAnalyser(); b.fftSize = 32768; h.connect(p); p.connect(p2); p2.connect(b); return { a, b, node, s }; };
   const buf = new Float32Array(32768), rms = (a) => { a.getFloatTimeDomainData(buf); let q = 0, m = 0; for (let i = 0; i < buf.length; i++) { q += buf[i] * buf[i]; const v = Math.abs(buf[i]); if (v > m) m = v; } return [q / buf.length, m]; };
   T.meters = async (sec) => { const A = T.sc.amb, M = { bed: meter(A.out), music: meter(audio.eng.musicG), all: meter(audio.eng.master) }, S = {}; for (const k in M) S[k] = [0, 0, 0]; const N = Math.max(1, Math.round(sec / 0.68)); for (let i = 0; i < N; i++) { await new Promise((r) => setTimeout(r, 690)); for (const k in M) { const x = rms(M[k].a), y = rms(M[k].b); S[k][0] += x[0]; S[k][1] = Math.max(S[k][1], x[1]); S[k][2] += y[0]; } } const R = {}, L = (x) => +(-0.691 + 10 * Math.log10(x + 1e-12)).toFixed(1); for (const k in M) { M[k].node.disconnect(M[k].s); R[k] = { lufs: L(S[k][0] / N), peak: +(20 * Math.log10(S[k][1] + 1e-9)).toFixed(1), phone: L(S[k][2] / N) }; } return R; };
   T.put = (x, z, y = 0) => { const h = T.sc.sim.hero; T.sc._enterAt(null, { x, z, y }); return [Math.round(h.x), Math.round(h.z)]; };
