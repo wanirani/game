@@ -80,7 +80,7 @@ export const TEX_AVG = {
  * anyway (and which is not itself small): one draw call less for that chunk. Colour is kept by the ratio of the two textures' average colours.
  */
 export const FOLDS = [
-  ['wood', 460, ['planks', 'timber']],
+  ['wood', 1000, ['planks', 'timber']],        // VERIFY-LOOK: was 460; the new crates, stalls and well took Eshville and the tower over it (two draws more in the street, 34 of 32)
   ['dirt', 120, ['soil', 'cobworn', 'slabs', 'flags', 'stone']],
   ['flag', 130, ['flags', 'stone']],
   ['k_ashlar', 90, ['stone', 'fieldstone']],
