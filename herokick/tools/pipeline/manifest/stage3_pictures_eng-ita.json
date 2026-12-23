@@ -1,0 +1,786 @@
+{
+ "v": 1,
+ "_doc": "아트 3단계 pictures (영국 · 이탈리아): 새 영웅 8명의 초상 · 컷인 · 전신 그림, 주장 2명의 컷인 · 궁극기 컷인 · 전신 그림, 디자인 검수에 따른 엘리자베스 1세 디자인 고침(design_change)의 기록. 받은 함(.work)은 git 밖이라 job id · 프롬프트 · 고침을 여기 남긴다. 그림은 docs/img/artdir/stage3/pictures_eng-ita.jpg. 완성본은 tools/pipeline/ready/stage3/assets, focus = ready/stage3/focus_eng-ita.json 의 얼굴 자리.",
+ "date": "2026-12-23",
+ "credits": 49.0,
+ "ledger": [
+  "L0395",
+  "L0407",
+  "L0408",
+  "L0409",
+  "L0410",
+  "L0411",
+  "L0412",
+  "L0413",
+  "L0414",
+  "L0415",
+  "L0416",
+  "L0417",
+  "L0418",
+  "L0419",
+  "L0430",
+  "L0431",
+  "L0432",
+  "L0433",
+  "L0434",
+  "L0435",
+  "L0457",
+  "L0458",
+  "L0459",
+  "L0470",
+  "L0471",
+  "L0472",
+  "L0473",
+  "L0474",
+  "L0475",
+  "L0476",
+  "L0477",
+  "L0478",
+  "L0479",
+  "L0494"
+ ],
+ "heroes": {
+  "nelson": {
+   "portrait": {
+    "job_id": "83cb878e-e12e-4859-a7cf-15b61bf3b2b3",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0407",
+    "refs": [
+     "fe19b901-d1a0-42d9-97de-a947e6ceee27"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A slim composed British admiral in his late forties with a long lean face, deep cheek lines, calm pale blue eyes, clean-shaven, silver-grey hair tied back in a short queue, slate-grey bicorne hat with gold edging worn front-to-back, mid-navy naval coat with rose-pink collar and lapels, small gold shoulder boards and gold buttons, broad rose-pink sash worn diagonally across the chest. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame with a small gap above. No weapon in frame, hands out of frame. Background a diagonal gradient in vivid rose pink and pale ivory with a touch of deep navy, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep sea blue and bright cyan, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/nelson.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "77b1000d-4783-4a09-a78f-807a887365a0",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0415",
+    "refs": [
+     "fe19b901-d1a0-42d9-97de-a947e6ceee27"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A slim composed British admiral in his late forties with a long lean face, deep cheek lines, calm pale blue eyes, clean-shaven, silver-grey hair tied back in a short queue, slate-grey bicorne hat with gold edging worn front-to-back, mid-navy naval coat with rose-pink collar and lapels, small gold shoulder boards and gold buttons, broad rose-pink sash worn diagonally across the chest, rose-pink cuffs, cream waistcoat and cream breeches, thick padded cream leather goalkeeper gloves, knee-high grey-brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The commanding GOALKEEPER SAVE: his whole body leans in to the left, sweeping both arms in one wide circle like a captain turning a great wheel, the leading open gloved palm pushed hard toward the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other gloved hand swept back low at the height of his waist, coat tails and pink sash blown by the sea wind, calm fearless eyes, lips pressed together. One bold painted spiral of clear blue sea water with white foam coils close around his leading arm and waist. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep sea blue and bright cyan, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/nelson.webp",
+    "focus": [
+     0.635,
+     0.347
+    ],
+    "localFix": "모자 금테의 무늬가 글자처럼 읽힐 수 있어 매끈한 금빛으로 정리함. 위쪽 10% 를 비우려고 그림을 오른쪽 아래에 붙여 96% 로 줄임 (줄이기 전 파일은 pictures_candidates/cutin_before_gap.png, 받은 그대로의 파일은 cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "2576a114-78a3-4520-8278-df4cbdad82b7",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0470",
+    "refs": [
+     "fe19b901-d1a0-42d9-97de-a947e6ceee27"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A slim composed British admiral in his late forties with a long lean face, deep cheek lines, calm pale blue eyes, clean-shaven, silver-grey hair tied back in a short queue, slate-grey bicorne hat with gold edging worn front-to-back, mid-navy naval coat with rose-pink collar and lapels, small gold shoulder boards and gold buttons, broad rose-pink sash worn diagonally across the chest, rose-pink cuffs, cream waistcoat and cream breeches, thick padded cream leather goalkeeper gloves, knee-high grey-brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands upright and composed as if on the deck of a ship, feet slightly apart, one gloved hand held behind his back, the other gloved hand resting on his hip, chin level, a calm fearless look with the hint of a smile. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep sea blue and bright cyan, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/nelson_full.webp",
+    "localFix": "모자 금테의 무늬가 글자처럼 읽힐 수 있어 매끈한 금빛으로 정리함 (받은 그대로의 파일은 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  },
+  "boudica": {
+   "portrait": {
+    "job_id": "8056bf7d-4d68-46bf-948e-1638d0d49392",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0408",
+    "refs": [
+     "270f5207-ffbc-40d8-b722-2900f08cdbdd"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A tall strong fierce Celtic warrior queen about thirty-five years old with a square jaw, freckles, bold straight eyebrows and fiery green eyes, bright copper-red hair braided in one thick braid around her head like a crown, thick twisted gold neck ring, high rose-pink collar, rose-pink and navy checked wool tunic closed to the neck, short russet-brown fur collar on the shoulders, cream sleeves with bronze upper-arm bands. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame with a small gap above. No weapon in frame, hands out of frame. Background a diagonal gradient in vivid rose pink and pale ivory with a touch of deep navy, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in blazing orange-red with rose-pink reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/boudica.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "a7c55440-884c-46a4-8cf0-49ec1a57f621",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0416",
+    "refs": [
+     "270f5207-ffbc-40d8-b722-2900f08cdbdd"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A tall strong fierce Celtic warrior queen about thirty-five years old with a square jaw, freckles, bold straight eyebrows and fiery green eyes, bright copper-red hair braided in one thick braid around her head like a crown, thick twisted gold neck ring, high rose-pink collar, rose-pink and navy checked wool tunic closed to the neck, short russet-brown fur collar on the shoulders, cream sleeves with bronze upper-arm bands, wide tan leather belt with a round bronze buckle, tan leather forearm guards, loose grey-navy wool trousers tucked into fur-trimmed brown leather boots, modest and fully covered from neck to boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The wildfire strike: she charges and leaps low forward to the left like a leader at the head of her people, her leading arm sweeping low across the front with the open hand toward the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, as if hurling fire along the ground, the other arm drawn back at waist height with a clenched fist, fur collar and tunic hem blown back, a mighty battle shout, blazing eyes. A few bold painted tongues of orange flame with small rose-pink sparks stream close around her leading arm. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in blazing orange-red with rose-pink reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/boudica.webp",
+    "focus": [
+     0.59,
+     0.33
+    ],
+    "localFix": "위쪽 10% 를 비우려고 그림을 오른쪽 아래에 붙여 94% 로 줄임 (줄이기 전 파일은 pictures_candidates/cutin_before_gap.png, 받은 그대로의 파일은 cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "fb68944a-6081-413a-8130-7d1dc919340b",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0471",
+    "refs": [
+     "270f5207-ffbc-40d8-b722-2900f08cdbdd"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A tall strong fierce Celtic warrior queen about thirty-five years old with a square jaw, freckles, bold straight eyebrows and fiery green eyes, bright copper-red hair braided in one thick braid around her head like a crown, thick twisted gold neck ring, high rose-pink collar, rose-pink and navy checked wool tunic closed to the neck, short russet-brown fur collar on the shoulders, cream sleeves with bronze upper-arm bands, wide tan leather belt with a round bronze buckle, tan leather forearm guards, loose grey-navy wool trousers tucked into fur-trimmed brown leather boots, modest and fully covered from neck to boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. She stands firm like a queen before battle, feet planted wide, both fists on her hips, shoulders broad, chin raised, a fierce confident look with a slight smile. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in blazing orange-red with rose-pink reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/boudica_full.webp",
+    "localFix": "그림 밖에 떨어져 있던 작은 점을 지움 (받은 그대로의 파일은 pictures_candidates/full_original.png)",
+    "note": "바지 질감이 청바지처럼 보일 수 있음. 네 면 시트에서는 plain wool 로 적을 것",
+    "totalCredits": 1.5
+   }
+  },
+  "elizabeth_i": {
+   "design_change": {
+    "job_id": "96dd73c9-9e94-4cd2-bf25-e48578502db2",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "opaque"
+    },
+    "credits": 1.5,
+    "ledger": "L0395",
+    "refs": [
+     "4ddc41b9-07b4-4b29-9fe1-2b5a9a99311e"
+    ],
+    "prompt": "Edit of the reference image. Keep the face, hair, crown, ruff, doublet, sleeves, sash, painting style, plain light grey background and framing exactly. Strict FRONT view, whole body with both feet inside the frame. Change only this: (1) she wears slightly looser mid-navy-blue breeches, clearly lighter than black, in one continuous piece from the waist to below the knee, tucked into knee-high warm tan leather boots with one gold band at the top, no bare skin on the legs; (2) both arms are lifted further out to the sides, upper arm and forearm in one straight line about 40 degrees below horizontal, well away from the body, hands open and empty with separated fingers, palms to the front. The front split of the doublet skirt stays open so both thighs are visible, and the hem stays at mid-thigh, equally short at the back, nothing visible behind or between the legs except the plain background. No text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "reference": "job 4ddc41b9-07b4-4b29-9fe1-2b5a9a99311e (고쳐 그리기)",
+    "pick": "C",
+    "why": "디자인 검수에서 크림색 바지와 장화가 맨다리처럼 읽히고 팔이 몸에 너무 가깝다는 지적을 받아 남색 바지와 갈색 장화로 바꾸고 두 팔을 벌림. inbox 의 design.png 를 이 그림으로 바꿨으며 이전 그림은 design_candidates/B.png",
+    "totalCredits": 1.5
+   },
+   "portrait": {
+    "job_id": "3aef1879-ce42-44a8-8352-0578b24cb262",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0409",
+    "refs": [
+     "96dd73c9-9e94-4cd2-bf25-e48578502db2"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A regal pale English queen about forty years old with a long oval face, high forehead, fine arched eyebrows, dark calm eyes and a small firm mouth, curly copper-red hair pinned up high, small gold crown set with pearls, small stiff cream ruff collar, fitted rose-pink doublet with gold brocade bands and a row of pearl buttons, small gold shoulder rolls, no earrings. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame with a small gap above. No weapon in frame, hands out of frame. Background a diagonal gradient in vivid rose pink and pale ivory with a touch of deep navy, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm orange firelight with soft rose-pink reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/elizabeth_i.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "0e6347c5-4ae4-4d7e-95fc-18e1ddac8fa1",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0417",
+    "refs": [
+     "96dd73c9-9e94-4cd2-bf25-e48578502db2"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A regal pale English queen about forty years old with a long oval face, high forehead, fine arched eyebrows, dark calm eyes and a small firm mouth, curly copper-red hair pinned up high, small gold crown set with pearls, small stiff cream ruff collar, fitted rose-pink doublet with gold brocade bands and a row of pearl buttons, small gold shoulder rolls, no earrings, fitted rose-pink sleeves with cream cuffs, mid-navy blue sash belt, short doublet skirt with gold edging split at the front, mid-navy blue breeches tucked into knee-high warm tan leather boots with a gold band, modest and fully covered from neck to boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The fireship command: she turns with the grace of a court dancer, body leaning to the left, her leading arm flung forward in one sweeping elegant gesture of command, the open hand toward the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm stretched back low at the height of her waist with an open relaxed hand, the doublet skirt whirling, proud steady gaze, chin high, a small triumphant smile. A few bold painted tongues of orange and golden flame, shaped like small billowing sails, glide close around her leading hand and arm. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm orange firelight with soft rose-pink reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/elizabeth_i.webp",
+    "focus": [
+     0.7,
+     0.278
+    ],
+    "localFix": "위쪽 10% 를 비우려고 그림을 오른쪽 아래에 붙여 91% 로 줄임 (줄이기 전 파일은 pictures_candidates/cutin_before_gap.png, 받은 그대로의 파일은 cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "d4776c6e-4ec3-4614-a88f-8dcd638dcd16",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0472",
+    "refs": [
+     "96dd73c9-9e94-4cd2-bf25-e48578502db2"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A regal pale English queen about forty years old with a long oval face, high forehead, fine arched eyebrows, dark calm eyes and a small firm mouth, curly copper-red hair pinned up high, small gold crown set with pearls, small stiff cream ruff collar, fitted rose-pink doublet with gold brocade bands and a row of pearl buttons, small gold shoulder rolls, no earrings, fitted rose-pink sleeves with cream cuffs, mid-navy blue sash belt, short doublet skirt with gold edging split at the front, mid-navy blue breeches tucked into knee-high warm tan leather boots with a gold band, modest and fully covered from neck to boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. She stands tall, graceful and majestic, weight on one leg, one hand on her hip over the navy sash, the other hand held out at waist height with the palm up in a gracious royal gesture, chin raised, a knowing regal half smile. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm orange firelight with soft rose-pink reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/elizabeth_i_full.webp",
+    "localFix": "그림 밖에 떨어져 있던 작은 점을 지움 (받은 그대로의 파일은 pictures_candidates/full_original.png)",
+    "note": "두 다리를 겹쳐 선 자세라 장화가 한 줄로 보임",
+    "totalCredits": 1.5
+   }
+  },
+  "king_arthur": {
+   "cutin": {
+    "job_id": "e893dda5-3566-42f5-ab5b-69adb0f600c1",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0435",
+    "refs": [
+     "f1c0e8f6-5b58-4341-9fde-8a88a995589a",
+     "cc7235e9-937d-462c-822f-19cdfa17b4db"
+    ],
+    "prompt": "Edit of the first reference image, an action cut-in of one hero; the second reference image shows the same character's approved design. Keep the same face, expression, crown, hair, costume, colours, painting style, the glowing sword of light and the same dynamic lunging pose with both hands on the hilt. Change only this: (1) both hands are BARE hands without gloves, exactly as in the approved design: the far hand that now wears a dark metal glove becomes a bare natural hand like the near one, both hands grip the hilt closely one behind the other, five fingers each; the steel forearm guards end at the wrists. Exactly two arms and two hands. (2) Zoom out: the figure is drawn at about nine tenths of its present size, standing lower in the frame, so that the whole crown is completely inside the picture with a clear empty gap of one tenth of the frame height above its highest point. (3) The rose-pink shoulder mantle is short and does not reach the right edge of the picture. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no smoke, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in radiant golden white light, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/king_arthur.webp",
+    "focus": [
+     0.605,
+     0.34
+    ],
+    "localFix": "위쪽 10% 를 비우려고 그림을 오른쪽 아래에 붙여 95% 로 줄임 (줄이기 전 파일은 pictures_candidates/cutin_before_gap.png, 받은 그대로의 파일은 cutin_original.png)",
+    "rejected": [
+     {
+      "job_id": "f1c0e8f6-5b58-4341-9fde-8a88a995589a",
+      "model": "seedream_5_5",
+      "params": {
+       "resolution": "2k",
+       "aspect_ratio": "16:9",
+       "use_case": "illustration",
+       "background": "transparent"
+      },
+      "credits": 1.5,
+      "ledger": "L0418",
+      "refs": [
+       "cc7235e9-937d-462c-822f-19cdfa17b4db"
+      ],
+      "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A noble young legendary British king with short golden blond hair, a neat short golden beard and clear blue-grey eyes, low gold crown with small points, polished silver breastplate with a rose-pink dragon emblem on a cream field, rounded silver shoulder plates, short rose-pink shoulder mantle, silver chain mail sleeves, polished steel forearm guards, short cream surcoat skirt with a rose-pink edge, navy blue belt, slate-navy trousers, silver knee guards and silver armoured boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The blade of light: he lunges forward to the left, both hands together in front of him at chest height gripping the hilt of a sword made of pure golden white light, slashing it down across the front toward the viewer in dramatic foreshortening; his two fists on the glowing hilt are big left of the centre at the middle height of the frame, the bright blade of light points down to the lower left corner and ends inside the frame, shoulder mantle and golden hair blown back, a noble determined shout, shining eyes. The sword is only light with a soft glow, with a few floating golden light grains close to it, no steel sword, no other weapon. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in radiant golden white light, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+      "date": "2026-12-23",
+      "why": "뒤쪽 손에만 어두운 쇠 장갑이 그려져 디자인의 맨손과 다르고 왕관이 위 가장자리에 거의 닿음",
+      "file": "pictures_candidates/cutin_prev1.png"
+     }
+    ],
+    "totalCredits": 3.0,
+    "note": "첫 후보를 고쳐 그린 재시도 1 을 채택함"
+   },
+   "cutin_ult": {
+    "job_id": "a52c1467-5a71-4f18-94e2-6f6e8d2d221b",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "4k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "opaque"
+    },
+    "credits": 2.5,
+    "ledger": "L0457",
+    "refs": [
+     "cc7235e9-937d-462c-822f-19cdfa17b4db"
+    ],
+    "prompt": "Full-screen ultimate-move illustration of the SAME character as the reference image. A noble young legendary British king with short golden blond hair, a neat short golden beard and clear blue-grey eyes, low gold crown with small points, polished silver breastplate with a rose-pink dragon emblem on a cream field, rounded silver shoulder plates, short rose-pink shoulder mantle, silver chain mail sleeves, polished steel forearm guards, short cream surcoat skirt with a rose-pink edge, navy blue belt, slate-navy trousers, silver knee guards and silver armoured boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The young king stands heroic in the right half of the picture, seen from the thighs up, his face large and clear at about two thirds from the left edge and one third from the top, the whole crown well inside the picture. With the arm on the left side of the picture he thrusts a shining silver long sword, which he has just drawn out of a rock, diagonally up toward the upper left; his bare hand on the hilt is at the height of his chin with clear space between the hand and his face, the whole plain blade stays completely inside the picture and is smooth without any inscription; his other arm is drawn back low at his side with a clenched bare fist. Behind him, toward the left, a misty old forest clearing with one big moss-covered grey boulder with a glowing golden crack where the sword was. Above it, in the left third of the picture, dark clouds are torn open and ONE single gigantic sword made of pure golden white light falls straight down from the sky, its point just above the boulder, soft golden light grains drifting around. Background sweeping ink-brush strokes in deep navy blue and rose pink with scattered gold-leaf flakes, no radiating rays, no sun. Exactly two arms, no other people, no flags. Golden white light from the left and soft pale blue light from the right on the hero. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in radiant golden white light, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/king_arthur_ult.webp",
+    "focus": [
+     0.618,
+     0.25
+    ],
+    "localFix": "칼날 홈의 흐린 무늬를 매끈하게 정리함 (받은 그대로의 파일은 pictures_candidates/cutin_ult_original.png). 게임용은 80% 로 줄이고 테두리를 채운 cutin_ult_padded.png (컷인 틀이 가장자리를 잘라 내기 때문)",
+    "totalCredits": 2.5
+   },
+   "full": {
+    "job_id": "e185c961-9b79-4fab-8ab7-1ffd9485e857",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0473",
+    "refs": [
+     "cc7235e9-937d-462c-822f-19cdfa17b4db"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A noble young legendary British king with short golden blond hair, a neat short golden beard and clear blue-grey eyes, low gold crown with small points, polished silver breastplate with a rose-pink dragon emblem on a cream field, rounded silver shoulder plates, short rose-pink shoulder mantle, silver chain mail sleeves, polished steel forearm guards, short cream surcoat skirt with a rose-pink edge, navy blue belt, slate-navy trousers, silver knee guards and silver armoured boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands proud and noble like a young king before his knights, feet apart, one closed fist held over his heart, the other hand resting on his navy belt, chin slightly raised, a warm brave confident look. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in radiant golden white light, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/king_arthur_full.webp",
+    "localFix": "그림 밖에 떨어져 있던 작은 점을 지움 (받은 그대로의 파일은 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  },
+  "robin_hood": {
+   "portrait": {
+    "job_id": "17aacbf5-e9cc-47b5-aa74-441d4b8d7e0b",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0410",
+    "refs": [
+     "24f0e861-7e52-41c3-bfaf-d994c9f5ae37"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A nimble young English outlaw about twenty-five years old with a narrow face, playful hazel eyes, tousled short brown hair, a thin moustache and a short pointed brown beard, small pointed brown felt cap with one short rose-pink feather, rose-pink hood collar around the shoulders, brown leather jerkin laced at the front, russet-orange sleeves. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame with a small gap above. No weapon in frame, hands out of frame. Background a diagonal gradient in vivid rose pink and pale ivory with a touch of deep navy, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh mint green with soft rose-pink reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/robin_hood.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "bf6d99d4-5887-4db2-95bb-ddf33e1926c0",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0494",
+    "refs": [
+     "5e665773-fcbe-42d7-8eee-4551042b872e",
+     "24f0e861-7e52-41c3-bfaf-d994c9f5ae37"
+    ],
+    "prompt": "Clean-up edit of the first reference image, an action cut-in of one hero; the second reference image shows the same character's approved design. Keep the figure at exactly the same size and place in the frame, with the same large empty space above the feather; keep the same pose, face, eyes, hair, hat, costume, colours and painting style. Change only this: a narrow blurred and streaky horizontal strip runs across the rose-pink hood collar, the moustache, the cheek and the fingertips of the drawing hand; repaint this strip cleanly: smooth painted folds of the rose-pink collar, a full neat brown moustache, a natural friendly closed-teeth smile with a clean upper lip, a clean cheek with the short beard edge, clean fingertips. The green arrow of light ends softly in front of the shoulder as it does now and is NOT continued: no line, no string and no light crosses the collar, the face or the drawing hand. Exactly TWO arms and two hands with five fingers each, no bow. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh green light with rose-pink reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/robin_hood.webp",
+    "focus": [
+     0.725,
+     0.385
+    ],
+    "localFix": "재시도 2 의 깃과 손끝에 남은 번진 띠를 직접 다시 칠하고, 화살 뒤의 겹친 잔상과 아래의 분홍 줄을 지움 (받은 그대로의 파일은 pictures_candidates/cutin_retry2_raw.png). 위쪽 여백은 13% 라서 줄이지 않음",
+    "rejected": [
+     {
+      "job_id": "14c87839-2356-4d8a-8257-1fea794e2321",
+      "model": "seedream_5_5",
+      "params": {
+       "resolution": "2k",
+       "aspect_ratio": "16:9",
+       "use_case": "illustration",
+       "background": "transparent"
+      },
+      "credits": 1.5,
+      "ledger": "L0419",
+      "refs": [
+       "24f0e861-7e52-41c3-bfaf-d994c9f5ae37"
+      ],
+      "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A nimble young English outlaw about twenty-five years old with a narrow face, playful hazel eyes, tousled short brown hair, a thin moustache and a short pointed brown beard, small pointed brown felt cap with one short rose-pink feather, rose-pink hood collar around the shoulders, brown leather jerkin laced at the front, russet-orange sleeves, rose-pink cuffs, dark tan leather archery bracer on one forearm, brown leather belt, russet-orange tunic hem with a rose-pink border, olive-grey trousers tucked into soft folded-top brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The vanishing arrow: his whole body leans back and twists like a drawn bow, his leading arm stretched out to the left toward the viewer with the hand closed as if holding an invisible bow, big left of the centre at the middle height of the frame, level with the chest, in dramatic foreshortening, the other hand drawn back beside his right shoulder as if pulling an invisible bowstring, not covering the face, one eye focused on the target, a cheeky confident grin. One slim bold painted arrow-shaped streak of mint green wind lies along his leading arm between the two hands, with a few small green leaves curling close to it, no bow, no wooden arrow, no weapon. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh mint green with soft rose-pink reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+      "date": "2026-12-23",
+      "why": "빛 화살이 입을 가로지르고 깃털이 위 가장자리에 닿음",
+      "file": "pictures_candidates/cutin_prev1.png"
+     },
+     {
+      "job_id": "c9454cc5-fd44-4c5b-be95-90161770f190",
+      "model": "seedream_5_5",
+      "params": {
+       "resolution": "2k",
+       "aspect_ratio": "16:9",
+       "use_case": "illustration",
+       "background": "transparent"
+      },
+      "credits": 1.5,
+      "ledger": "L0459",
+      "refs": [
+       "14c87839-2356-4d8a-8257-1fea794e2321",
+       "24f0e861-7e52-41c3-bfaf-d994c9f5ae37"
+      ],
+      "prompt": "Edit of the first reference image, an action cut-in of one hero; the second reference image shows the same character's approved design. Keep the same face, playful smile, hair, beard, hat, costume, colours, painting style and the same dynamic archer stance leaning forward to the left. Change only this: (1) the green arrow of light is lowered: it lies level with his collarbones, passes over the top of the leading fist and points to the left; the drawing hand is lowered too and pinches the end of the arrow in front of the far shoulder, below the height of the chin. NOTHING crosses his face: no light, no line, no hand in front of the face, the mouth, moustache and beard are completely free. (2) Zoom out: the figure is drawn at about four fifths of its present size, standing lower in the frame, so that the hat and the whole pink feather are completely inside the picture with a clear empty gap of one tenth of the frame height above the feather tip. (3) The arrow of light is shorter, the left third of the frame stays empty. Exactly TWO arms and two hands with five fingers each, no bow. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh green light with rose-pink reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+      "date": "2026-12-23",
+      "why": "깃털은 화면 안에 들어왔으나 빛 줄이 여전히 입과 콧수염을 가로지름",
+      "file": "pictures_candidates/cutin_prev2.png"
+     }
+    ],
+    "totalCredits": 4.5
+   },
+   "full": {
+    "job_id": "713ceb20-7cbb-40ef-a2f4-2231e20ebaed",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0474",
+    "refs": [
+     "24f0e861-7e52-41c3-bfaf-d994c9f5ae37"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A nimble young English outlaw about twenty-five years old with a narrow face, playful hazel eyes, tousled short brown hair, a thin moustache and a short pointed brown beard, small pointed brown felt cap with one short rose-pink feather, rose-pink hood collar around the shoulders, brown leather jerkin laced at the front, russet-orange sleeves, rose-pink cuffs, dark tan leather archery bracer on one forearm, brown leather belt, russet-orange tunic hem with a rose-pink border, olive-grey trousers tucked into soft folded-top brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands relaxed and light-footed, weight on one leg, one hand lifting the front brim of his cap in a cheeky greeting, the other thumb hooked into his leather belt, a playful confident grin. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh mint green with soft rose-pink reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/robin_hood_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "marcus_aurelius": {
+   "portrait": {
+    "job_id": "1305b480-cf7d-4069-8e0f-13c6173c022c",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0411",
+    "refs": [
+     "13572beb-ea9d-495c-a044-fd420a3dba92"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A calm thoughtful Roman emperor about fifty years old with a broad gentle face, deep-set kind brown eyes, thick curly dark brown hair with a little grey at the temples and a full short curly brown beard, thin gold laurel wreath, deep purple tunic with a broad gold collar band, one folded cream cloth band worn diagonally across the chest, cream sleeves. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame with a small gap above. No weapon in frame, hands out of frame. Background a diagonal gradient in deep rich Roman purple and warm gold, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in soft pale violet light with warm ivory reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/marcus_aurelius.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "5e041a5c-a4df-4cf3-be07-dc53e9823bee",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0430",
+    "refs": [
+     "13572beb-ea9d-495c-a044-fd420a3dba92"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A calm thoughtful Roman emperor about fifty years old with a broad gentle face, deep-set kind brown eyes, thick curly dark brown hair with a little grey at the temples and a full short curly brown beard, thin gold laurel wreath, deep purple tunic with a broad gold collar band, one folded cream cloth band worn diagonally across the chest, cream sleeves, thick padded tan leather goalkeeper gloves, brown leather belt with a round gold buckle, purple tunic skirt with a broad gold border, grey trousers, laced brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The GOALKEEPER SAVE of perfect stillness: he steps forward to the left with a calm unhurried lean, one open gloved palm raised gently toward the viewer as if making time stand still, in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other gloved hand held open and low at the height of his waist, ready to receive, tunic and cream cloth band floating softly as if weightless, serene steady eyes looking at the viewer, a calm confident closed mouth. Two or three thin smooth rings of pale violet light and a few small round floating light grains hang still around his raised palm, simple abstract shapes only, no symbols, no writing. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; the top tenth of the picture is completely empty and nothing touches the top edge; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in soft pale violet light with warm ivory reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/marcus_aurelius.webp",
+    "focus": [
+     0.63,
+     0.285
+    ],
+    "localFix": "위쪽 10% 를 비우려고 그림을 오른쪽 아래에 붙여 96% 로 줄임 (줄이기 전 파일은 pictures_candidates/cutin_before_gap.png, 받은 그대로의 파일은 cutin_original.png)",
+    "note": "표정이 조금 슬퍼 보임",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "ca82f371-613a-4716-8997-06e5d6b6ef7f",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0475",
+    "refs": [
+     "13572beb-ea9d-495c-a044-fd420a3dba92"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A calm thoughtful Roman emperor about fifty years old with a broad gentle face, deep-set kind brown eyes, thick curly dark brown hair with a little grey at the temples and a full short curly brown beard, thin gold laurel wreath, deep purple tunic with a broad gold collar band, one folded cream cloth band worn diagonally across the chest, cream sleeves, thick padded tan leather goalkeeper gloves, brown leather belt with a round gold buckle, purple tunic skirt with a broad gold border, grey trousers, laced brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands calm and dignified like a philosopher emperor, feet apart, one gloved hand laid on his chest over the cream cloth band, the other gloved hand relaxed and open at his side, a serene wise confident look. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in soft pale violet light with warm ivory reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/marcus_aurelius_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "spartacus": {
+   "portrait": {
+    "job_id": "be58d385-f81e-4a79-b85c-8ae76e2cb46f",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0412",
+    "refs": [
+     "959163ba-1378-49d3-af62-4ba96ad5ffa5"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A huge muscular Thracian gladiator about thirty years old with a very broad neck, square jaw, dark stubble, thick straight eyebrows and determined dark eyes, very short black hair, no helmet, fitted sleeveless sand-coloured leather cuirass covering chest and belly, crossed brown leather straps, one big smooth bronze shoulder guard on the left shoulder, padded quilted cream sleeve on the left arm, clean skin without scars. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame with a small gap above. No weapon in frame, hands out of frame. Background a diagonal gradient in deep rich Roman purple and warm gold, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in blazing orange-red volcano light, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/spartacus.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "8fe156ca-42c5-4548-ac91-aeefd54b4979",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0431",
+    "refs": [
+     "959163ba-1378-49d3-af62-4ba96ad5ffa5"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A huge muscular Thracian gladiator about thirty years old with a very broad neck, square jaw, dark stubble, thick straight eyebrows and determined dark eyes, very short black hair, no helmet, fitted sleeveless sand-coloured leather cuirass covering chest and belly, crossed brown leather straps, one big smooth bronze shoulder guard on the left shoulder, padded quilted cream sleeve on the left arm, clean skin without scars, purple cloth sash and wide leather belt with bronze plates, short purple cloth skirt over grey knee breeches, bronze forearm guard on the right arm, bronze shin guards and brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The volcano strike: he bursts forward to the left with his whole massive body twisting into the blow, one huge clenched fist driving forward toward the viewer in extreme foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm cocked back at the height of his waist, purple sash and skirt whipped back, teeth set in a mighty roar, burning eyes. A few bold painted tongues of glowing orange fire, some small lumps of dark lava rock and a short trail of dark smoke burst close behind his fist and forearm. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; the top tenth of the picture is completely empty and nothing touches the top edge; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in blazing orange-red volcano light, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/spartacus.webp",
+    "focus": [
+     0.692,
+     0.315
+    ],
+    "localFix": "위쪽 10% 를 비우려고 그림을 오른쪽 아래에 붙여 94% 로 줄임 (줄이기 전 파일은 pictures_candidates/cutin_before_gap.png, 받은 그대로의 파일은 cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "104156fa-7a9d-4b97-95ee-525b3a5ed663",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0476",
+    "refs": [
+     "959163ba-1378-49d3-af62-4ba96ad5ffa5"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A huge muscular Thracian gladiator about thirty years old with a very broad neck, square jaw, dark stubble, thick straight eyebrows and determined dark eyes, very short black hair, no helmet, fitted sleeveless sand-coloured leather cuirass covering chest and belly, crossed brown leather straps, one big smooth bronze shoulder guard on the left shoulder, padded quilted cream sleeve on the left arm, clean skin without scars, purple cloth sash and wide leather belt with bronze plates, short purple cloth skirt over grey knee breeches, bronze forearm guard on the right arm, bronze shin guards and brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands like a rock, feet planted wide, pressing one clenched fist into the open palm of his other hand in front of his chest, shoulders broad, a determined confident look. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in blazing orange-red volcano light, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/spartacus_full.webp",
+    "note": "왼쪽 종아리 뒤의 맨살은 디자인과 같음",
+    "totalCredits": 1.5
+   }
+  },
+  "leonardo_da_vinci": {
+   "portrait": {
+    "job_id": "58517bcb-b029-4fdc-aa13-93b7c96324ce",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0413",
+    "refs": [
+     "b9972818-8cae-4bf8-9aee-5f76e6f8a46e"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. An elderly slim Italian Renaissance inventor about sixty-five years old with a long fine face, a straight nose, deep laugh lines, bushy white eyebrows and bright curious eyes, white hair ending at the jaw and a full white beard trimmed at the collarbone, flat purple beret, wide purple shoulder collar, terracotta rust-red tunic. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame with a small gap above. No weapon in frame, hands out of frame. Background a diagonal gradient in deep rich Roman purple and warm gold, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in bright golden light with soft violet reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/leonardo_da_vinci.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "2a8d21dd-4701-4631-a2b4-62b1c6318433",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0432",
+    "refs": [
+     "b9972818-8cae-4bf8-9aee-5f76e6f8a46e"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. An elderly slim Italian Renaissance inventor about sixty-five years old with a long fine face, a straight nose, deep laugh lines, bushy white eyebrows and bright curious eyes, white hair ending at the jaw and a full white beard trimmed at the collarbone, flat purple beret, wide purple shoulder collar, terracotta rust-red tunic, fitted sleeves with purple cuffs, leather belt with a small flat leather pouch on each hip, tunic hem with a purple border, grey trousers, folded-top brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The drawing in the air: he leans forward to the left with the joy of a new invention, his leading arm stretched toward the viewer, the pointing finger drawing one big golden spiral line of light in the air, the hand in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm swept back at the height of his waist with an open hand, beard and purple collar blown back, wide sparkling eyes, a delighted clever smile. One bold smooth spiral line of golden light with three or four thin plain straight and curved golden construction lines around his finger, simple geometry only, no numbers, no symbols, no writing, no paper. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; the top tenth of the picture is completely empty and nothing touches the top edge; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in bright golden light with soft violet reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/leonardo_da_vinci.webp",
+    "focus": [
+     0.595,
+     0.365
+    ],
+    "note": "코가 디자인보다 조금 두드러짐",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "18d70d63-f733-436d-a796-ba658330883c",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0477",
+    "refs": [
+     "b9972818-8cae-4bf8-9aee-5f76e6f8a46e"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. An elderly slim Italian Renaissance inventor about sixty-five years old with a long fine face, a straight nose, deep laugh lines, bushy white eyebrows and bright curious eyes, white hair ending at the jaw and a full white beard trimmed at the collarbone, flat purple beret, wide purple shoulder collar, terracotta rust-red tunic, fitted sleeves with purple cuffs, leather belt with a small flat leather pouch on each hip, tunic hem with a purple border, grey trousers, folded-top brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands relaxed and lively for his age, one hand stroking his white beard, the other hand on his hip, head slightly tilted, eyes sparkling with an idea, a warm clever smile. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in bright golden light with soft violet reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/leonardo_da_vinci_full.webp",
+    "localFix": "그림 밖에 떨어져 있던 작은 점을 지움 (받은 그대로의 파일은 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  },
+  "julius_caesar": {
+   "cutin": {
+    "job_id": "52f763bc-abc6-437b-ae70-55f1330dbb79",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0433",
+    "refs": [
+     "60fd4b2f-2699-428e-aaf2-080762cb10ce"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A lean sharp-featured ancient Roman commander in his fifties with a high forehead, strong aquiline nose, deep cheek lines, short dark brown hair, clean-shaven face and piercing eyes, thin gold laurel wreath, sculpted dark bronze chest armour with one small gold bird ornament, short purple cloth mantle wrapped around the shoulders with a round gold clasp, brown leather shoulder strips over short cream sleeves, gold forearm bracers, brown leather strip skirt with gold studs over a cream tunic, cream knee breeches, laced brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The die is cast: he leans forward to the left with the sharp turn of a commander, his leading arm flung out toward the viewer with the open hand just releasing a throw, in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm drawn back at the height of his waist with a clenched fist, purple mantle blown back, cold daring half smile, piercing eyes. Directly in front of his open hand tumbles one single big smooth ivory-coloured cube with plain round dark dots on its faces, completely inside the frame, with a small burst of ochre dust and a few gold sparks close to it. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; the top tenth of the picture is completely empty and nothing touches the top edge; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm ivory gold with purple reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/julius_caesar.webp",
+    "focus": [
+     0.755,
+     0.29
+    ],
+    "localFix": "앞 손의 손가락이 여섯 개라 맨 아래 손가락을 지우고 손날 윤곽을 다시 그림. 위쪽 10% 를 비우려고 그림을 오른쪽 아래에 붙여 98% 로 줄임 (줄이기 전 파일은 pictures_candidates/cutin_before_gap.png, 받은 그대로의 파일은 cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "cutin_ult": {
+    "job_id": "4e84c893-5ac0-4fb0-8c57-da256020db3d",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "4k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "opaque"
+    },
+    "credits": 2.5,
+    "ledger": "L0458",
+    "refs": [
+     "60fd4b2f-2699-428e-aaf2-080762cb10ce"
+    ],
+    "prompt": "Full-screen ultimate-move illustration of the SAME character as the reference image. A lean sharp-featured ancient Roman commander in his fifties with a high forehead, strong aquiline nose, deep cheek lines, short dark brown hair, clean-shaven face and piercing eyes, thin gold laurel wreath, sculpted dark bronze chest armour with one small gold bird ornament, short purple cloth mantle wrapped around the shoulders with a round gold clasp, brown leather shoulder strips over short cream sleeves, gold forearm bracers, brown leather strip skirt with gold studs over a cream tunic, cream knee breeches, laced brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The commander stands heroic in the right half of the picture, seen from the thighs up, his face large and clear at about two thirds from the left edge and one third from the top, the whole laurel wreath well inside the picture, one arm stretched out and pointing forward to the left with an open hand to give the order, the other hand resting on his hip. Close behind his shoulder, in the centre of the picture, a mighty golden eagle with spread wings takes off from the top of a plain wooden pole, all shining polished gold, clutching a bundle of blazing yellow lightning bolts in its claws. From the claws ONE thick yellow-white lightning bolt shoots toward the left edge in exactly three big sharp zigzag bends, with violet glow and small sparks. Background a stormy night sky of deep purple clouds painted with sweeping ink-brush strokes in Roman purple and warm gold with scattered gold-leaf flakes, no radiating rays, no sun. The pole is plain without letters, tablets, banners or emblems, no axes, no rod bundles, no flags, no other people. Exactly two arms. Yellow lightning light from the left and violet light from the right on the hero. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in electric yellow and violet-white, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/julius_caesar_ult.webp",
+    "focus": [
+     0.655,
+     0.295
+    ],
+    "localFix": "게임용은 80% 로 줄이고 테두리를 채운 cutin_ult_padded.png (컷인 틀이 가장자리를 잘라 내기 때문)",
+    "note": "망토가 디자인보다 길게 날림. 독수리는 무늬 없는 장대 위의 금빛 새이고 실제 문장이 아님",
+    "totalCredits": 2.5
+   },
+   "full": {
+    "job_id": "83802a8b-7e28-450e-b583-934ab5f1fc55",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0478",
+    "refs": [
+     "60fd4b2f-2699-428e-aaf2-080762cb10ce"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A lean sharp-featured ancient Roman commander in his fifties with a high forehead, strong aquiline nose, deep cheek lines, short dark brown hair, clean-shaven face and piercing eyes, thin gold laurel wreath, sculpted dark bronze chest armour with one small gold bird ornament, short purple cloth mantle wrapped around the shoulders with a round gold clasp, brown leather shoulder strips over short cream sleeves, gold forearm bracers, brown leather strip skirt with gold studs over a cream tunic, cream knee breeches, laced brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands commanding and self-assured, weight on one leg, one hand on his hip, the other hand stretched out at waist height with the palm up as if showing the way, chin raised, a cool victorious half smile. The purple shoulder mantle is short and ends above the waist as in the reference, no long cape. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm ivory gold with purple reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/julius_caesar_full.webp",
+    "note": "무릎 아래 맨살은 승인된 주장 디자인과 같음",
+    "totalCredits": 1.5
+   }
+  },
+  "romulus": {
+   "portrait": {
+    "job_id": "5d373193-5683-415c-808c-e031e4bd5a31",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0414",
+    "refs": [
+     "9d56f13a-e55f-45ca-aacc-3e901315c7d2"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A wild athletic young man about twenty years old with tanned skin, a lean angular face, sharp amber wolf-like eyes, dark brown fringe, clean-shaven, wearing a hood made of thick grey wolf fur shaped like a wolf head with two upright ears, the fur ends at the shoulders, tan leather chest and shoulder guard over a cream long-sleeved tunic. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame with a small gap above. No weapon in frame, hands out of frame. Background a diagonal gradient in deep rich Roman purple and warm gold, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fiery red-orange with golden sparks, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/romulus.webp",
+    "localFix": "늑대 귀 끝이 위에서 잘려 그림을 80px 내리고 귀 끝과 배경을 이어 그림. 늑대 턱의 작은 송곳니 두 개를 지움 (받은 그대로의 파일은 pictures_candidates/portrait_original.png)",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "13690c75-c407-4fd6-a1b3-f7ddb0057a4f",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0434",
+    "refs": [
+     "9d56f13a-e55f-45ca-aacc-3e901315c7d2"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A wild athletic young man about twenty years old with tanned skin, a lean angular face, sharp amber wolf-like eyes, dark brown fringe, clean-shaven, wearing a hood made of thick grey wolf fur shaped like a wolf head with two upright ears, the fur ends at the shoulders, tan leather chest and shoulder guard over a cream long-sleeved tunic, purple cloth wraps on both forearms, plain purple cloth sash at the waist, cream tunic hem with a purple border, brown trousers, fur-lined tan leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The leaping wolf header: he springs low and far forward to the left like a hunting wolf, his body stretched on a diagonal, shoulders and forehead driving toward the viewer, one arm reaching out toward the viewer with a spread open hand in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm swept back at the height of his waist, fur hood and purple sash blown back, a wild fearless grin, amber eyes burning. A few bold painted tongues of red-orange flame with golden sparks trail close around his reaching arm and shoulder. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half. Zoomed out enough that the whole head and headgear and both hands are completely inside the frame, with a clear empty gap of at least one tenth of the frame height above the highest point; the top tenth of the picture is completely empty and nothing touches the top edge; no hand is higher than the chin. Exactly TWO arms and two hands with five fingers each. The face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fiery red-orange with golden sparks, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/romulus.webp",
+    "focus": [
+     0.595,
+     0.45
+    ],
+    "localFix": "위쪽 10% 를 비우려고 그림을 오른쪽 아래에 붙여 96% 로 줄임 (줄이기 전 파일은 pictures_candidates/cutin_before_gap.png, 받은 그대로의 파일은 cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "e1167dba-f38f-4b89-bd44-32b3789f3b3c",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0479",
+    "refs": [
+     "9d56f13a-e55f-45ca-aacc-3e901315c7d2"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A wild athletic young man about twenty years old with tanned skin, a lean angular face, sharp amber wolf-like eyes, dark brown fringe, clean-shaven, wearing a hood made of thick grey wolf fur shaped like a wolf head with two upright ears, the fur ends at the shoulders, tan leather chest and shoulder guard over a cream long-sleeved tunic, purple cloth wraps on both forearms, plain purple cloth sash at the waist, cream tunic hem with a purple border, brown trousers, fur-lined tan leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands loose and ready like a young wolf, knees slightly bent, weight forward, one hand resting on his purple sash, the other hand open at his side with tense fingers, chin low, a wild confident grin under the wolf hood. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no sparks, no particles, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fiery red-orange, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/romulus_full.webp",
+    "localFix": "디자인에 없는, 등 뒤로 허리까지 늘어진 털을 지움 (받은 그대로의 파일은 pictures_candidates/full_original.png)",
+    "note": "윗옷 자락 앞트임이 닫혀 보임. 3D 기준은 design.png",
+    "totalCredits": 1.5
+   }
+  }
+ }
+}

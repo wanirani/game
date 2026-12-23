@@ -1,0 +1,803 @@
+{
+ "v": 1,
+ "_doc": "아트 3단계 pictures (그리스 · 이집트): 새 영웅 8명의 초상 · 컷인 · 전신 그림, 주장 2명의 컷인 · 궁극기 컷인 · 전신 그림, 디자인 검수에 따른 디자인 고침 2건(design_change)의 기록. 받은 함(.work)은 git 밖이라 job id · 프롬프트 · 고침을 여기 남긴다. 그림은 docs/img/artdir/stage3/pictures_gre-egy.jpg. 완성본은 tools/pipeline/ready/stage3/assets, focus = ready/stage3/focus_gre-egy.json 의 얼굴 자리.",
+ "date": "2026-12-23",
+ "credits": 49.0,
+ "ledger": [
+  "L0397",
+  "L0398",
+  "L0436",
+  "L0437",
+  "L0438",
+  "L0439",
+  "L0440",
+  "L0441",
+  "L0442",
+  "L0443",
+  "L0460",
+  "L0461",
+  "L0462",
+  "L0463",
+  "L0464",
+  "L0465",
+  "L0466",
+  "L0467",
+  "L0468",
+  "L0469",
+  "L0480",
+  "L0481",
+  "L0482",
+  "L0483",
+  "L0484",
+  "L0485",
+  "L0486",
+  "L0487",
+  "L0488",
+  "L0489",
+  "L0490",
+  "L0491",
+  "L0492",
+  "L0493"
+ ],
+ "heroes": {
+  "leonidas": {
+   "portrait": {
+    "job_id": "726801f9-0a2d-466c-9e41-3a39575c5b82",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0436",
+    "refs": [
+     "96bdf910-0b79-4b8d-b572-ac4f72b02cd7"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A powerful broad-shouldered Spartan king in his forties with a stern weathered face, grey eyes and a thick dark brown beard, polished bronze helmet with short cheek guards and one low short turquoise cyan crest, crimson mantle covering only the shoulders, sculpted bronze breastplate, turquoise cyan tunic with fitted wrist-length sleeves. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in vivid turquoise cyan and pale ivory, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished bronze gold with turquoise cyan reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/leonidas.webp",
+    "note": "왼팔 뒤로 붉은 어깨 천이 조금 내려옴",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "c7b5a4ad-99cc-4cf2-a044-bd286bd9e59b",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0460",
+    "refs": [
+     "96bdf910-0b79-4b8d-b572-ac4f72b02cd7"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A powerful broad-shouldered Spartan king in his forties with a stern weathered face, grey eyes and a thick dark brown beard, polished bronze helmet with short cheek guards and one low short turquoise cyan crest, crimson mantle covering only the shoulders, sculpted bronze breastplate, turquoise cyan tunic with fitted wrist-length sleeves, turquoise cyan sash, short tan leather strip skirt, leather forearm guards, thick tan leather goalkeeper gloves, slate-blue trousers, bronze shin guards over brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The defiant GOALKEEPER SAVE: his powerful body braces like a wall on the right side, leaning in to the left, one open gloved palm thrust straight at the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other gloved hand swept back low behind him at hip height, chin lifted in defiance, teeth set in a fierce battle cry. He has exactly two arms. One bold painted crescent of bronze gold light like the rim of a great round shield curves close around his palm, with a few cyan and gold sparks, no shield, no spear, no weapon. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished bronze gold with turquoise cyan reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/leonidas.webp",
+    "focus": [
+     0.65,
+     0.376
+    ],
+    "localFix": "그림을 오른쪽 아래에 붙여 91% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "9d3c1e67-1f8c-4c42-aef6-e4d466584fc4",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0484",
+    "refs": [
+     "96bdf910-0b79-4b8d-b572-ac4f72b02cd7"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A powerful broad-shouldered Spartan king in his forties with a stern weathered face, grey eyes and a thick dark brown beard, polished bronze helmet with short cheek guards and one low short turquoise cyan crest, crimson mantle covering only the shoulders, sculpted bronze breastplate, turquoise cyan tunic with fitted wrist-length sleeves, turquoise cyan sash, short tan leather strip skirt, leather forearm guards, thick tan leather goalkeeper gloves, slate-blue trousers, bronze shin guards over brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands like a wall with feet planted wide, one gloved fist on his hip, the other gloved hand held out low in front of him with the palm up, calmly inviting the opponent to come and try, chin lifted, fierce steady look. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished bronze gold with turquoise cyan reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/leonidas_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "heracles": {
+   "portrait": {
+    "job_id": "d77358aa-a893-4b3f-8601-186144d40b2c",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0437",
+    "refs": [
+     "81453997-e5f5-4861-956f-e570272dc142"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A gigantic cheerful muscular Greek hero with a broad friendly face, curly chestnut hair and a short curly chestnut beard, golden lion-head fur hood with two rounded ears and short golden fur over the shoulders, turquoise cyan sleeveless tunic crossed by two brown leather straps. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in vivid turquoise cyan and pale ivory, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm golden ochre with soft starry blue reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/heracles.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "194490de-bc9a-4b16-a847-cd6fcadccd7b",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0480",
+    "refs": [
+     "f4798c2f-855c-4c1b-898c-34d25ddcbece",
+     "81453997-e5f5-4861-956f-e570272dc142"
+    ],
+    "prompt": "Edit of the first reference image, an action cut-in of one hero; the second reference image shows the same character's approved design. Keep the same face, joyful shout, lion-head hood, costume, colours, painting style and the same body with both huge arms bent and both open palms turned up as if he carried the sky. Change only this: (1) completely remove the giant rock above him: the whole area above his head and above his hands is empty and transparent. (2) Completely remove all glow, haze, light rays and sky behind his body; behind him everything is empty and transparent; only five small ochre rock shards and six small pale blue stars float close around his hands. (3) The golden lion fur ends on his shoulders, no fur cape hangs behind his back. (4) Zoom out: the figure is drawn at about four fifths of its present size, standing lower in the frame, so that both hands and the whole lion hood are completely inside the picture with a clear empty gap of one tenth of the frame height above the highest point. He has exactly two arms and two hands. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm golden ochre with soft starry blue reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/heracles.webp",
+    "focus": [
+     0.613,
+     0.353
+    ],
+    "localFix": "그림을 오른쪽 아래에 붙여 93% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "note": "재시도 1: 첫 그림을 편집 → 바위 · 안개 · 망토를 없애고 두 손 전체가 들어옴",
+    "rejected": [
+     {
+      "job_id": "f4798c2f-855c-4c1b-898c-34d25ddcbece",
+      "model": "seedream_5_5",
+      "params": {
+       "resolution": "2k",
+       "aspect_ratio": "16:9",
+       "use_case": "illustration",
+       "background": "transparent"
+      },
+      "credits": 1.5,
+      "ledger": "L0461",
+      "refs": [
+       "81453997-e5f5-4861-956f-e570272dc142"
+      ],
+      "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A gigantic cheerful muscular Greek hero with a broad friendly face, curly chestnut hair and a short curly chestnut beard, golden lion-head fur hood with two rounded ears and short golden fur over the shoulders, turquoise cyan sleeveless tunic crossed by two brown leather straps, wide tan leather belt with a round bronze buckle, bare muscular arms with tan leather wrist bands, sand-brown trousers, laced chestnut-brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The sky-bearer header: he lunges down toward the viewer from above, leaning to the left, his forehead leading, both huge arms bent and spread out beside his shoulders with the open palms turned up as if he carried the whole sky on his back, the nearer hand big left of the centre in dramatic foreshortening at the height of the chin, the farther hand smaller on the right at shoulder height, a mighty joyful shout. He has exactly two arms. A few bold painted shards of ochre rock and small pale blue stars burst close around his hands and shoulders. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm golden ochre with soft starry blue reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+      "date": "2026-12-23",
+      "why": "큰 바위가 위 끝을 덮고 손이 잘림, 몸 뒤에 빛 안개, 등 뒤로 늘어진 사자 가죽 망토",
+      "file": "pictures_candidates/cutin_A_rejected.png"
+     }
+    ],
+    "totalCredits": 3.0
+   },
+   "full": {
+    "job_id": "db36cb7c-47cf-4373-aa90-0f7ce7395e65",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0485",
+    "refs": [
+     "81453997-e5f5-4861-956f-e570272dc142"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A gigantic cheerful muscular Greek hero with a broad friendly face, curly chestnut hair and a short curly chestnut beard, golden lion-head fur hood with two rounded ears and short golden fur over the shoulders, turquoise cyan sleeveless tunic crossed by two brown leather straps, wide tan leather belt with a round bronze buckle, bare muscular arms with tan leather wrist bands, sand-brown trousers, laced chestnut-brown leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands huge and relaxed with feet planted wide, both fists on his hips, chest out, a big hearty friendly laugh. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm golden ochre with soft starry blue reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/heracles_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "odysseus": {
+   "portrait": {
+    "job_id": "472b4940-4de1-452a-b0fb-49257fb94226",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0438",
+    "refs": [
+     "4317643d-9d5d-458f-b1fc-701fe908a653"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A clever weathered sun-tanned Greek sailor-king in his forties with curly brown hair, a short greying beard and sly smiling eyes, small plain egg-shaped cream felt cap, bright turquoise cyan sash worn diagonally across a brown leather chest guard, cream tunic with fitted wrist-length sleeves. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in vivid turquoise cyan and pale ivory, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep violet with warm amber gold reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/odysseus.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "f1970db6-7d48-4d4a-88ea-67ecafb87c62",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0462",
+    "refs": [
+     "4317643d-9d5d-458f-b1fc-701fe908a653"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A clever weathered sun-tanned Greek sailor-king in his forties with curly brown hair, a short greying beard and sly smiling eyes, small plain egg-shaped cream felt cap, bright turquoise cyan sash worn diagonally across a brown leather chest guard, cream tunic with fitted wrist-length sleeves, plain rope belt, short tunic hem with a cyan border, leather forearm guards, turquoise cyan trousers, laced tan leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The trick strike: he has already turned away to the right and looks back over his shoulder at the viewer with an innocent sly half smile and one raised eyebrow, his nearer arm stretched out to the left toward the viewer with an open palm-up hand in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, as if offering a gift, the other hand resting on his belt. He has exactly two arms. A few bold painted ribbons of deep violet night smoke with small amber gold stars curl close around his outstretched hand and arm. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep violet with warm amber gold reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/odysseus.webp",
+    "focus": [
+     0.631,
+     0.269
+    ],
+    "localFix": "그림을 오른쪽 아래에 붙여 94.5% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "822f6266-05a8-4f2a-ad23-1cca0f843294",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0486",
+    "refs": [
+     "4317643d-9d5d-458f-b1fc-701fe908a653"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A clever weathered sun-tanned Greek sailor-king in his forties with curly brown hair, a short greying beard and sly smiling eyes, small plain egg-shaped cream felt cap, bright turquoise cyan sash worn diagonally across a brown leather chest guard, cream tunic with fitted wrist-length sleeves, plain rope belt, short tunic hem with a cyan border, leather forearm guards, turquoise cyan trousers, laced tan leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands with easy cunning, weight on one leg, one hand on his belt, the other hand raised to stroke his short beard, sly half smile and one raised eyebrow. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep violet with warm amber gold reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/odysseus_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "achilles": {
+   "portrait": {
+    "job_id": "7c957b2c-2766-448b-bfd3-c207a62d3a7d",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0439",
+    "refs": [
+     "95626738-7d69-4cec-b767-c89819d8a17a"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A tall lean athletic young Greek warrior about twenty-two years old, clean-shaven, with an angular face, high cheekbones, a sharp jaw, thick straight eyebrows and piercing green eyes, very short wavy blond hair, thin bronze band across the forehead, sculpted pale bronze breastplate over a turquoise cyan tunic. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in vivid turquoise cyan and pale ivory, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in bright bronze gold with cool silver white reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/achilles.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "9fefcbd5-696c-4c97-b219-1b4dcf8f93db",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0463",
+    "refs": [
+     "95626738-7d69-4cec-b767-c89819d8a17a"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A tall lean athletic young Greek warrior about twenty-two years old, clean-shaven, with an angular face, high cheekbones, a sharp jaw, thick straight eyebrows and piercing green eyes, very short wavy blond hair, thin bronze band across the forehead, sculpted pale bronze breastplate over a turquoise cyan tunic, wide turquoise cyan sash, short skirt of turquoise leather strips with bronze studs, bare arms with bronze bracers, loose cream trousers, bronze shin guards, a turquoise cyan wrap around the right ankle, tan leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The spear kick: he hangs in the air in a mighty flying kick toward the left, his right leg shoots straight at the viewer in extreme foreshortening, the sole and toe of the tan leather boot with the bronze shin guard and the turquoise cyan ankle wrap big left of the centre at the middle height of the frame, his torso leans back on the right side, both arms spread low at hip height for balance with open hands, the face above the knee and completely free, fierce proud eyes, a sharp shout. He has exactly two arms and two legs. One bold straight streak of bronze gold light like a long spear blade follows the leg, with a few silver white wind rings and sparks close to the boot, no spear, no weapon. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in bright bronze gold with cool silver white reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/achilles.webp",
+    "focus": [
+     0.704,
+     0.281
+    ],
+    "localFix": "그림을 오른쪽 아래에 붙여 91% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "0d994933-a446-40f4-9e67-b58ca4e58d42",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0487",
+    "refs": [
+     "95626738-7d69-4cec-b767-c89819d8a17a"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A tall lean athletic young Greek warrior about twenty-two years old, clean-shaven, with an angular face, high cheekbones, a sharp jaw, thick straight eyebrows and piercing green eyes, very short wavy blond hair, thin bronze band across the forehead, sculpted pale bronze breastplate over a turquoise cyan tunic, wide turquoise cyan sash, short skirt of turquoise leather strips with bronze studs, bare arms with bronze bracers, loose cream trousers, bronze shin guards, a turquoise cyan wrap around the right ankle, tan leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands proud and light on his feet, weight on the left leg, the right heel with the cyan ankle wrap slightly raised as if ready to sprint, one hand on his hip, the other arm relaxed at his side with a loose fist, fierce proud gaze. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in bright bronze gold with cool silver white reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/achilles_full.webp",
+    "localFix": "다리 사이 위쪽의 흐린 얼룩을 지움 (원본 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  },
+  "alexander": {
+   "cutin": {
+    "job_id": "a81e15c7-3c57-4421-828a-b5159da4e658",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0481",
+    "refs": [
+     "1ccf451c-9e37-449b-8ac3-8887d1dd85f4",
+     "64adc72a-faf3-43f9-8957-3bad14513fde"
+    ],
+    "prompt": "Edit of the first reference image, an action cut-in of one hero; the second reference image shows the same character's approved design. Keep the same face, bold shout, hair, head band, armor, costume, colours, painting style and the same leaping body with the pointing hand reaching toward the viewer. Change only this: (1) completely remove the long flying cape: he wears only the short turquoise cyan mantle of the second reference image that covers just the shoulders and ends at the shoulder blades; the whole area to the right of his back and above his shoulders is empty and transparent. (2) The yellow lightning stays small and close around the pointing hand and forearm, three jagged bolts with a few cyan sparks, completely inside the picture, no lightning touches the top edge or the right edge. (3) Zoom out: the figure is drawn at about nine tenths of its present size, standing lower in the frame, so that the whole hair is completely inside the picture with a clear empty gap of one tenth of the frame height above the highest point. He has exactly two arms and two hands. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in electric yellow with bright cyan reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/alexander.webp",
+    "focus": [
+     0.621,
+     0.324
+    ],
+    "localFix": "위 · 오른쪽 끝에서 잘린 번개만 흐림. 그림을 오른쪽 아래에 붙여 91% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "note": "재시도 1: 첫 그림을 편집 → 짧은 망토, 번개를 작게(끝은 손으로 흐림)",
+    "rejected": [
+     {
+      "job_id": "1ccf451c-9e37-449b-8ac3-8887d1dd85f4",
+      "model": "seedream_5_5",
+      "params": {
+       "resolution": "2k",
+       "aspect_ratio": "16:9",
+       "use_case": "illustration",
+       "background": "transparent"
+      },
+      "credits": 1.5,
+      "ledger": "L0464",
+      "refs": [
+       "64adc72a-faf3-43f9-8957-3bad14513fde"
+      ],
+      "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A young clean-shaven Macedonian king about twenty-five years old with bright far-seeing eyes and wavy golden-brown hair ending at the jawline like a short lion mane, thin cream cloth band tied around the head, vivid turquoise cyan mantle covering only the shoulders, cream layered-linen chest armor with gold trim and a small round gold star emblem on the chest, short skirt of cream armor strips over a short-sleeved turquoise cyan tunic, gold bracers, fitted slate-blue breeches, brown leather boots with gold shin guards. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The lightning charge: he leaps forward to the left like a leader at the head of an army, one arm stretched out toward the viewer with a straight pointing index finger in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm drawn back low at hip height with a clenched fist, golden-brown hair and cyan mantle blown back, shining daring eyes, a bold shout. He has exactly two arms. A few bold painted jagged bolts of bright yellow lightning with small cyan-blue sparks flash close around his hand and arm. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in electric yellow with bright cyan reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+      "date": "2026-12-23",
+      "why": "길게 날리는 망토(디자인은 어깨만 덮는 짧은 것)와 위 · 오른쪽 끝에서 크게 잘린 번개",
+      "file": "pictures_candidates/cutin_A_rejected.png"
+     }
+    ],
+    "totalCredits": 3.0
+   },
+   "cutin_ult": {
+    "job_id": "7b06c77f-460f-4d4c-9caa-9247ca8f181f",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "4k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "opaque"
+    },
+    "credits": 2.5,
+    "ledger": "L0482",
+    "refs": [
+     "64adc72a-faf3-43f9-8957-3bad14513fde"
+    ],
+    "prompt": "Full-screen ultimate-move illustration of the SAME character as the reference image. A young clean-shaven Macedonian king about twenty-five years old with bright far-seeing eyes and wavy golden-brown hair ending at the jawline like a short lion mane, thin cream cloth band tied around the head, vivid turquoise cyan mantle covering only the shoulders, cream layered-linen chest armor with gold trim and a small round gold star emblem on the chest, short skirt of cream armor strips over a short-sleeved turquoise cyan tunic, gold bracers, fitted slate-blue breeches, brown leather boots with gold shin guards. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The king stands heroic in the right half of the picture, seen from the thighs up, his face large and clear at about two thirds from the left edge and one third from the top, with a clear gap of one tenth of the picture height above his hair, finishing one mighty diagonal cut: one arm slashes down and forward to the left, in that hand one long simple blade of pure yellow-white light without any ornament, the other arm swept back low. He has exactly two arms. The short mantle ends at the shoulder blades, no long cape. In the centre and left of the picture hangs a gigantic old knot of thick twisted pale brown rope, as big as a house, cut clean through by the blade: the two halves fly apart, loose rope ends whip through the air, and branching blue-white and yellow lightning bursts out of the cut. Background sweeping ink-brush strokes in vivid turquoise cyan and deep navy blue with scattered gold-leaf flakes. No other people, no soldiers, no flags, no symbols. Blazing yellow lightning light on the hero from the left, cool cyan light from the right. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in electric yellow and blue-white lightning, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/alexander_ult.webp",
+    "focus": [
+     0.632,
+     0.264
+    ],
+    "localFix": "게임용은 80% 로 줄이고 테두리를 채운 cutin_ult_padded.png (컷인 틀이 가장자리를 잘라 내므로)",
+    "note": "배경의 붓질이 폭발점에서 사방으로 뻗음(청록 · 남색이고 번개 모양이라 욱일 무늬로 읽히지 않음)",
+    "totalCredits": 2.5
+   },
+   "full": {
+    "job_id": "501ff13f-c218-4454-92fe-a47b40e174f7",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0488",
+    "refs": [
+     "64adc72a-faf3-43f9-8957-3bad14513fde"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A young clean-shaven Macedonian king about twenty-five years old with bright far-seeing eyes and wavy golden-brown hair ending at the jawline like a short lion mane, thin cream cloth band tied around the head, vivid turquoise cyan mantle covering only the shoulders, cream layered-linen chest armor with gold trim and a small round gold star emblem on the chest, short skirt of cream armor strips over a short-sleeved turquoise cyan tunic, gold bracers, fitted slate-blue breeches, brown leather boots with gold shin guards. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands like a young conqueror, one foot a little forward, one hand on his hip, the other arm held out to the side at chest height with an open hand as if showing the way to the horizon, chin raised, bright far-seeing look. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in electric yellow with bright cyan reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/alexander_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "khufu": {
+   "design_change": {
+    "job_id": "f99c0a7b-3832-402c-8a7f-c89281687434",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "opaque"
+    },
+    "credits": 1.5,
+    "ledger": "L0397",
+    "refs": [
+     "51c4e76b-85b3-4d0e-b6ea-443ee3b722e9"
+    ],
+    "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man exactly: same broad stone-steady face, same gold brow band with the small cobra ornament, same gold and turquoise collar necklace, same sandstone-ochre sleeveless tunic with the two bright orange vertical bands and the bright orange border, same wide orange sash with the big square gold buckle, same gold arm bands and wrist bands, same full tan leather gloves, same loose cream trousers, same tan boots with gold shin plates, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style, same framing, same plain flat light grey background. Change only this: (1) the headcloth is a smooth rounded royal cream-white linen headdress of an ancient Egyptian pharaoh with fine even folds, it covers all the hair, sits a little fuller and rounder over the crown and beside the temples, and closes flat at the nape behind the neck, NO knot, NO bundle, NO cloth ends beside the neck, nothing on the shoulders, both sides of the neck are free; (2) the beard is a short narrow straight braided ceremonial chin beard with one thin gold band, it does not touch the necklace, the rest of the chin and cheeks is clean-shaven; (3) the tunic is SHORTER: its hem ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, the split at the front centre stays open from the sash down to the hem so both thighs in the cream trousers are visible, nothing is visible behind or between the legs, only the plain light grey background between the two legs. Bright orange, warm sandstone and cream, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, no hanging cloth, no text, no letters, no border, no extra views.",
+    "date": "2026-12-23",
+    "why": "디자인 검수(ok:false)",
+    "changed": [
+     "국왕 머리쓰개: 매듭 · 천 끝 없음",
+     "짧은 땋은 의식용 수염",
+     "튜닉 밑단을 허벅지 가운데로"
+    ],
+    "pick": "C_fix",
+    "design_file": "design_candidates/C_fix.png (= design.png)",
+    "raw_file": "design_candidates/C.png",
+    "localFix": "다리 사이에 남은 뒤 옷단을 바탕색으로 지우고 바지 선을 이음(0 크레딧)",
+    "sheet_reference": "b4420acb-0f17-4820-acc4-7cccdbd64bcb",
+    "sheet_reference_kind": "media",
+    "replaces": "51c4e76b-85b3-4d0e-b6ea-443ee3b722e9",
+    "darkPct_design": 0.6,
+    "sha1_design": "878e4b235b569aa0694841f2af7ed6da385fed1b",
+    "note": "네 방향 그림(sheet)은 이 media id 를 참조로 쓴다. stage3_designs_gre-egy.json 의 이 영웅 pick(B)은 옛 것"
+   },
+   "portrait": {
+    "job_id": "15510a78-6af6-4894-930d-0da8d5e9f6fe",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0440",
+    "refs": [
+     "b4420acb-0f17-4820-acc4-7cccdbd64bcb"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A massive broad-shouldered ancient Egyptian pharaoh about forty-five years old with warm bronze skin, a broad calm stone-steady face and heavy dark eyebrows, smooth cream-white linen royal headdress with fine folds that ends above the shoulders, gold brow band with a small gold cobra ornament, short narrow braided ceremonial chin beard with one thin gold band, wide gold and turquoise collar necklace, sandstone-ochre sleeveless tunic with bright orange vertical bands. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in bright orange and turquoise, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in radiant pale gold with warm orange reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/khufu.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "4381430d-6c38-4a45-92ce-fdbed37ce9bf",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0465",
+    "refs": [
+     "b4420acb-0f17-4820-acc4-7cccdbd64bcb"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A massive broad-shouldered ancient Egyptian pharaoh about forty-five years old with warm bronze skin, a broad calm stone-steady face and heavy dark eyebrows, smooth cream-white linen royal headdress with fine folds that ends above the shoulders, gold brow band with a small gold cobra ornament, short narrow braided ceremonial chin beard with one thin gold band, wide gold and turquoise collar necklace, sandstone-ochre sleeveless tunic with bright orange vertical bands, wide orange sash with a big square gold buckle, gold arm bands and wrist bands, thick tan leather goalkeeper gloves, loose cream trousers, tan boots with gold shin plates. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The immovable GOALKEEPER SAVE: his massive body fills the right side like a pyramid, leaning in toward the viewer, both thick forearms crossed in front of his chest in one big X with the open gloved palms turned to the viewer in dramatic foreshortening, big in the lower centre of the frame below the chin, the face above them completely free, calm stone-steady commanding stare, mouth closed. He has exactly two arms and two hands. A few bold straight painted edges of pale gold light like the corner of a pyramid and many small floating grains of golden sand hang close around his forearms. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in radiant pale gold with warm orange reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/khufu.webp",
+    "focus": [
+     0.624,
+     0.294
+    ],
+    "localFix": "그림을 오른쪽 아래에 붙여 96% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "bbc316d0-06b0-4cb9-b690-bfeb73995d7d",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0489",
+    "refs": [
+     "b4420acb-0f17-4820-acc4-7cccdbd64bcb"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A massive broad-shouldered ancient Egyptian pharaoh about forty-five years old with warm bronze skin, a broad calm stone-steady face and heavy dark eyebrows, smooth cream-white linen royal headdress with fine folds that ends above the shoulders, gold brow band with a small gold cobra ornament, short narrow braided ceremonial chin beard with one thin gold band, wide gold and turquoise collar necklace, sandstone-ochre sleeveless tunic with bright orange vertical bands, wide orange sash with a big square gold buckle, gold arm bands and wrist bands, thick tan leather goalkeeper gloves, loose cream trousers, tan boots with gold shin plates. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands huge and immovable like a pyramid, feet planted wide, both gloved arms crossed over his chest, calm stone-steady gaze down at the viewer. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in radiant pale gold with warm orange reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/khufu_full.webp",
+    "localFix": "바지 허벅지의 밝은 틈과 다리 사이의 얼룩을 둘레 색으로 메움 (원본 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  },
+  "hatshepsut": {
+   "design_change": {
+    "job_id": "686996ac-2a33-4449-bc47-abee0db8e6b6",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "opaque"
+    },
+    "credits": 1.5,
+    "ledger": "L0398",
+    "refs": [
+     "3953b4c0-e4c4-4723-99f7-21e12ec35cf8"
+    ],
+    "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME woman exactly: same dignified face with dark kohl lines, same straight dark brown jaw-length bob, same low gold bird crown, same gold bead collar necklace, same turquoise tunic cloth on the body, same orange sash with the round gold clasp, same gold arm bands and gold bracers, same loose cream trousers from the waist into the tan gold-trimmed boots, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style, same framing, same plain flat light grey background. Change only this: (1) the tunic skirt is SPLIT at the front centre from the sash all the way down to the hem, both halves stand apart like an open coat so that both thighs in the cream trousers are visible in the gap, the hem still ends at mid-thigh, it is split and equally short at the back, nothing is visible behind or between the legs, only the plain light grey background between the two legs; (2) the hem band and both split edges are one broad bright orange band with a thin gold line; (3) the upper sleeves from the shoulder seam to the gold arm bands are bright orange, close-fitting, one single layer without a flared edge, the lower sleeves below the arm bands stay turquoise. The sash has no hanging end. She is modest and fully covered from neck to boots, no bare skin on the legs. Bright orange, turquoise, cream and gold, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, no hanging cloth, no text, no letters, no border, no extra views.",
+    "date": "2026-12-23",
+    "why": "디자인 검수(ok:false)",
+    "changed": [
+     "튜닉 앞트임을 다시 엶",
+     "밑단 · 트임에 넓은 주황 띠",
+     "어깨 소매를 주황으로"
+    ],
+    "pick": "C_fix",
+    "design_file": "design_candidates/C_fix.png (= design.png)",
+    "raw_file": "design_candidates/C.png",
+    "localFix": "다리 사이에 남은 뒤 옷단을 바탕색으로 지우고 바지 선을 이음(0 크레딧)",
+    "sheet_reference": "df33553c-3bbd-48bd-9195-d4b71e58165d",
+    "sheet_reference_kind": "media",
+    "replaces": "3953b4c0-e4c4-4723-99f7-21e12ec35cf8",
+    "darkPct_design": 2.8,
+    "sha1_design": "22f0520d0d466cca54407e38da35263f877e2435",
+    "note": "네 방향 그림(sheet)은 이 media id 를 참조로 쓴다. stage3_designs_gre-egy.json 의 이 영웅 pick(B)은 옛 것"
+   },
+   "portrait": {
+    "job_id": "b44e0e91-0b9b-4dd3-9873-1b8a145228ed",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0441",
+    "refs": [
+     "df33553c-3bbd-48bd-9195-d4b71e58165d"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A dignified ancient Egyptian woman pharaoh about thirty-five years old with bronze skin, high cheekbones and long dark kohl lines around calm commanding eyes, straight dark brown jaw-length bob, low gold headband crown shaped like a bird with spread wings, wide gold bead collar necklace, turquoise tunic with a closed round neckline and bright orange upper sleeves. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in bright orange and turquoise, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm golden light with turquoise reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/hatshepsut.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "30c128f2-9c0a-424a-9a51-8c16058168f5",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0466",
+    "refs": [
+     "df33553c-3bbd-48bd-9195-d4b71e58165d"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A dignified ancient Egyptian woman pharaoh about thirty-five years old with bronze skin, high cheekbones and long dark kohl lines around calm commanding eyes, straight dark brown jaw-length bob, low gold headband crown shaped like a bird with spread wings, wide gold bead collar necklace, turquoise tunic with a closed round neckline and bright orange upper sleeves, gold arm bands, turquoise lower sleeves, long gold bracers, orange sash with a round gold clasp, split turquoise tunic skirt with broad orange borders over loose cream trousers, tan gold-trimmed boots, modest and fully covered. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The diving header: she flies forward to the left through the air with her body stretched out like an athlete, her head up and her eyes fixed on the viewer, one open hand reaching toward the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm swept back low along her hip, the straight bob and the orange-bordered tunic streaming behind her, calm fearless determination. She has exactly two arms. A few bold painted ribbons of golden incense smoke with soft turquoise edges curl close around her hand and shoulders. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm golden light with turquoise reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/hatshepsut.webp",
+    "focus": [
+     0.665,
+     0.398
+    ],
+    "localFix": "위 끝에서 잘린 향 연기의 끝을 비스듬히 흐려 붓 끝처럼 만듦. 그림을 오른쪽 아래에 붙여 92% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "b5efac72-b19c-4eb4-b53e-630be9aad5e1",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0490",
+    "refs": [
+     "df33553c-3bbd-48bd-9195-d4b71e58165d"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A dignified ancient Egyptian woman pharaoh about thirty-five years old with bronze skin, high cheekbones and long dark kohl lines around calm commanding eyes, straight dark brown jaw-length bob, low gold headband crown shaped like a bird with spread wings, wide gold bead collar necklace, turquoise tunic with a closed round neckline and bright orange upper sleeves, gold arm bands, turquoise lower sleeves, long gold bracers, orange sash with a round gold clasp, split turquoise tunic skirt with broad orange borders over loose cream trousers, tan gold-trimmed boots, modest and fully covered. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. She stands upright and serene like a great ruler, feet a little apart, one hand resting on the round gold clasp of her sash, the other arm held out low to the side with an open palm in a gesture of peace, calm commanding gaze. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm golden light with turquoise reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/hatshepsut_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "cleopatra": {
+   "portrait": {
+    "job_id": "613598a7-344a-4284-9c08-a3872fae90a4",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0442",
+    "refs": [
+     "de170620-4972-490b-a2ed-cdf7bf827750"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. An elegant intelligent ancient Egyptian queen about twenty-eight years old with warm olive skin, winged dark kohl eyeliner and a knowing slight smile, dark brown hair in many thin braids cut into a jaw-length bob with a straight fringe and small gold beads at the tips, gold headband with a gold cobra ornament at the brow, bright orange high closed collar and fitted orange sleeves, wide turquoise and gold collar necklace with plain stripes and one single red jewel, cream sleeveless tunic. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in bright orange and turquoise, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in royal violet with golden reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/cleopatra.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "f5a4596e-aff0-4734-af9a-e8172c7af214",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0467",
+    "refs": [
+     "de170620-4972-490b-a2ed-cdf7bf827750"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. An elegant intelligent ancient Egyptian queen about twenty-eight years old with warm olive skin, winged dark kohl eyeliner and a knowing slight smile, dark brown hair in many thin braids cut into a jaw-length bob with a straight fringe and small gold beads at the tips, gold headband with a gold cobra ornament at the brow, bright orange high closed collar and fitted orange sleeves, wide turquoise and gold collar necklace with plain stripes and one single red jewel, cream sleeveless tunic, two thin gold arm bands, orange sash with a gold clasp, split cream tunic skirt with an orange and gold border over loose cream trousers gathered at the ankles, short gold boots, modest and fully covered. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The night river strike: her torso twists in a graceful powerful turn like a dancer, leaning to the left, her leading arm sweeps forward toward the viewer with an open hand in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm curved back low at hip height, the braided bob swinging with the turn, a confident knowing smile. She has exactly two arms. One bold painted winding ribbon of deep violet river water with small golden star sparkles coils close around her arm and waist. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in royal violet with golden reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/cleopatra.webp",
+    "focus": [
+     0.65,
+     0.362
+    ],
+    "localFix": "그림을 오른쪽 아래에 붙여 91% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "fea9d710-6c58-45f7-9411-fa491d9efdb4",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0491",
+    "refs": [
+     "de170620-4972-490b-a2ed-cdf7bf827750"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. An elegant intelligent ancient Egyptian queen about twenty-eight years old with warm olive skin, winged dark kohl eyeliner and a knowing slight smile, dark brown hair in many thin braids cut into a jaw-length bob with a straight fringe and small gold beads at the tips, gold headband with a gold cobra ornament at the brow, bright orange high closed collar and fitted orange sleeves, wide turquoise and gold collar necklace with plain stripes and one single red jewel, cream sleeveless tunic, two thin gold arm bands, orange sash with a gold clasp, split cream tunic skirt with an orange and gold border over loose cream trousers gathered at the ankles, short gold boots, modest and fully covered. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. She stands tall and graceful, weight on one leg, one hand on her hip, the other hand raised at shoulder height with the palm up in an elegant inviting gesture, knowing confident half smile. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in royal violet with golden reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/cleopatra_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "ramesses_ii": {
+   "cutin": {
+    "job_id": "18d621fd-4966-4455-aea9-97eb59785df8",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0468",
+    "refs": [
+     "8a26db6f-ef9f-462e-8eb0-7972d4341e78"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A tall strong confident ancient Egyptian pharaoh with warm bronze skin, a firm jaw and proud eyes, clean-shaven, wide solid cobalt blue war crown that flares out to both sides with a small gold cobra ornament at the brow, wide gold and turquoise collar necklace, gold scale chest armor, gold arm bands and gold bracers, bright orange waist sash with a gold front panel, cream knee-length trousers, brown leather boots with gold shin guards. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The fire arrow volley: he leans forward to the left and draws an invisible bow, his front arm stretched out toward the viewer with a flat upright open hand in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other hand drawn back beside his shoulder on the right with bent fingers as if pulling a bowstring, below the height of his chin, the face completely free, proud burning eyes, a victorious shout. He has exactly two arms. Three bold painted streaks of orange flame fan out close around his front hand with small golden sparks, no bow, no arrows, no weapon. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in blazing orange with golden yellow reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/ramesses_ii.webp",
+    "focus": [
+     0.68,
+     0.338
+    ],
+    "localFix": "그림을 오른쪽 아래에 붙여 92% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "cutin_ult": {
+    "job_id": "5e2014e1-923e-439a-98d6-dbff83dc6f52",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "4k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "opaque"
+    },
+    "credits": 2.5,
+    "ledger": "L0483",
+    "refs": [
+     "8a26db6f-ef9f-462e-8eb0-7972d4341e78"
+    ],
+    "prompt": "Full-screen ultimate-move illustration of the SAME character as the reference image. A tall strong confident ancient Egyptian pharaoh with warm bronze skin, a firm jaw and proud eyes, clean-shaven, wide solid cobalt blue war crown that flares out to both sides with a small gold cobra ornament at the brow, wide gold and turquoise collar necklace, gold scale chest armor, gold arm bands and gold bracers, bright orange waist sash with a gold front panel, cream knee-length trousers, brown leather boots with gold shin guards. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The pharaoh stands heroic in the right half of the picture, seen from the thighs up, his face large and clear at about two thirds from the left edge and one third from the top, the whole blue war crown inside the picture with a clear gap of one tenth of the picture height above it, one arm stretched out to the left with an open hand that drives a huge blazing ball of golden light forward, the other arm swept back low with a clenched fist. He has exactly two arms. The ball of light is a smooth round glowing sphere like a small sun, taller than his upper body, in the left half of the picture, white hot in the middle and orange gold at the edge, with small flames and sparks. Behind them the deep hall of an ancient rock temple: giant calm seated stone colossi of plain smooth sandstone stand left and right in warm shadow, and one single straight narrow shaft of golden morning light falls between them onto the ball. The stone is plain, no inscriptions, no carved signs. Background with sweeping ink-brush strokes in bright orange and deep turquoise with scattered gold-leaf flakes, no radiating sunburst stripes. No other people, no flags. Blazing golden light on the hero from the left, cool turquoise light from the right. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in radiant golden light with warm orange reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/ramesses_ii_ult.webp",
+    "focus": [
+     0.615,
+     0.353
+    ],
+    "localFix": "양쪽 기둥과 석상 받침에 새겨진 상형 문자 비슷한 무늬를 돌 색으로 메움(글자 비슷한 것 금지). 게임용은 80% 로 줄이고 테두리를 채운 cutin_ult_padded.png (원본 pictures_candidates/cutin_ult_original.png)",
+    "note": "게임에 넣기 전에 볼 것: 손으로 메운 돌 표면은 가까이 보면 조금 흐리다",
+    "totalCredits": 2.5
+   },
+   "full": {
+    "job_id": "9f3abdb9-4d0a-4e61-860e-3d334fc9cb71",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0492",
+    "refs": [
+     "8a26db6f-ef9f-462e-8eb0-7972d4341e78"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A tall strong confident ancient Egyptian pharaoh with warm bronze skin, a firm jaw and proud eyes, clean-shaven, wide solid cobalt blue war crown that flares out to both sides with a small gold cobra ornament at the brow, wide gold and turquoise collar necklace, gold scale chest armor, gold arm bands and gold bracers, bright orange waist sash with a gold front panel, cream knee-length trousers, brown leather boots with gold shin guards. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands like a monument with feet planted wide, one fist on his hip, the other fist held in front of his chest, chin high, proud confident smile. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in blazing orange with golden yellow reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/ramesses_ii_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "tutankhamun": {
+   "portrait": {
+    "job_id": "c99ce1a3-f818-479d-b905-3520b2548e30",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1,
+    "ledger": "L0443",
+    "refs": [
+     "1f9c2dfd-b4f1-43d7-9f36-d71fcf1b8005"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A slender lively Egyptian king about seventeen years old with bronze skin, large bright kohl-lined eyes and a curious bold smile, short gold and cobalt blue striped headcloth that ends just above the collar, gold brow band with a small gold cobra ornament, wide gold collar necklace, cream sleeveless linen tunic. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in bright orange and turquoise, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in brilliant golden light with cobalt blue reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/tutankhamun.webp",
+    "totalCredits": 1
+   },
+   "cutin": {
+    "job_id": "fff5b9b3-3b14-488b-99dc-c7598b9a0960",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0469",
+    "refs": [
+     "1f9c2dfd-b4f1-43d7-9f36-d71fcf1b8005"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A slender lively Egyptian king about seventeen years old with bronze skin, large bright kohl-lined eyes and a curious bold smile, short gold and cobalt blue striped headcloth that ends just above the collar, gold brow band with a small gold cobra ornament, wide gold collar necklace, cream sleeveless linen tunic, bright orange sash with a round gold clasp, thin gold arm bands and wrist bands, long loose bright orange trousers, light tan gold-trimmed boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The golden scarab leap: he throws himself forward to the left in a joyful daring leap, one open hand thrust toward the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, the other arm drawn back low at hip height with a clenched fist, the ends of the orange sash and the tunic flying, wide bright eyes, a bold happy shout. He has exactly two arms. Two bold painted beetle wings made of golden light unfold close around his open hand, with small golden dust sparks and a few cobalt blue glints. Placement in the wide frame: the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and headgear and every raised hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in brilliant golden light with cobalt blue reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/tutankhamun.webp",
+    "focus": [
+     0.723,
+     0.324
+    ],
+    "localFix": "그림을 오른쪽 아래에 붙여 91% 로 줄여 위 10% 를 비우고 흐린 점들을 지움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "c21e6f99-e4b4-4b6c-b543-e2019013dbd6",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0493",
+    "refs": [
+     "1f9c2dfd-b4f1-43d7-9f36-d71fcf1b8005"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A slender lively Egyptian king about seventeen years old with bronze skin, large bright kohl-lined eyes and a curious bold smile, short gold and cobalt blue striped headcloth that ends just above the collar, gold brow band with a small gold cobra ornament, wide gold collar necklace, cream sleeveless linen tunic, bright orange sash with a round gold clasp, thin gold arm bands and wrist bands, long loose bright orange trousers, light tan gold-trimmed boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands lively and light, one foot forward, one hand on his hip, the other hand raised in an open friendly greeting at shoulder height, curious bold smile. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the headgear to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in brilliant golden light with cobalt blue reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/tutankhamun_full.webp",
+    "totalCredits": 1.5
+   }
+  }
+ }
+}

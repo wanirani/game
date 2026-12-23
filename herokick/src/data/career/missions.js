@@ -6,11 +6,11 @@
 // 화면 글자는 text_career.js 의 mission.<id>.<포지션 또는 team>
 export const MATCH_MISSIONS = [
   { id: 'M01', by: {
-    FW: { stat: 'sh', n: 1, scale: true }, MF: { stat: 'p', n: 10, scale: true },
-    DF: { stat: 'p', n: 10, scale: true }, GK: { stat: 'sv', n: 1, scale: true },
+    FW: { stat: 'sh', n: 2, scale: true }, MF: { stat: 'p', n: 12, scale: true },
+    DF: { stat: 'p', n: 7, scale: true }, GK: { stat: 'sv', n: 1, scale: true },
   } },
   { id: 'M02', hard: true, by: {
-    FW: { stat: 'ga', n: 1, scale: false }, MF: { stat: 'steal', n: 2, scale: true },
+    FW: { stat: 'ga', n: 1, scale: false }, MF: { stat: 'ga', n: 1, scale: false },
     DF: { stat: 'steal', n: 1, scale: true }, GK: { stat: 'p', n: 1, scale: true },
   } },
   { id: 'M03', team: { win: true, maxConc: 1 } },

@@ -40,6 +40,21 @@ export function aiOf(state) {
 
 const boostOf = (state) => state.opts.difficulty * CB.opts.diffOvr;
 
+/**
+ * 상대 선수단. 단계의 tiers[].opp 와 (난이도 '쉬움'이면) opts.easyOpp 만큼 sim 능력치를 옮긴다 — 종합 능력 숫자가 아니라 경기에 들어가는 값이라
+ * 경기 전 화면의 막대에도 그대로 보인다. 순위표를 굴리는 어림 계산(quicksim)은 종합 능력만 본다.
+ */
+function oppSquad(state, clubId) {
+  const list = squadOf(state, clubId, boostOf(state));
+  const cut = [CB.tiers[state.club.tier].opp, state.opts.difficulty < 0 ? CB.opts.easyOpp : null].filter(Boolean);
+  if (!cut.length) return list;
+  return list.map((d, i) => {
+    const stats = { ...d.stats };
+    for (const c of cut) for (const k of Object.keys(c)) if (i || k === 'defense') stats[k] = Math.round(clamp(stats[k] + c[k], 1, 10) * 100) / 100;   // 골키퍼는 손(defense)만
+    return { ...d, stats };
+  });
+}
+
 /** 난이도 · 길이 · 편의 선택지를 바꾼다. 모르는 값은 버린다 */
 export function setOption(state, key, value) {
   const ok = { difficulty: [-1, 0, 1], lengthMul: CB.opts.lengths, lock: [true, false], autoAp: [true, false], stopNews: [true, false] }[key];
@@ -59,7 +74,7 @@ export function preview(state) {
   const f = currentFixture(state);
   if (!f) return null;
   const mine = mySquad(state);
-  const opp = squadOf(state, f.opp, boostOf(state));
+  const opp = oppSquad(state, f.opp);
   const half = halfOf(state);
   const T = CB.tiers[state.club.tier];
   return {

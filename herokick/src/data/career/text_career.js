@@ -96,7 +96,7 @@ export const TEXT_CAREER = {
 
   // 미션
   'career.mission.M01.FW': '내 선수로 슛 {n}번 하기', 'career.mission.M01.MF': '내 선수로 패스 {n}번 잇기', 'career.mission.M01.DF': '내 선수로 패스 {n}번 잇기', 'career.mission.M01.GK': '내 골키퍼로 선방 {n}번 하기',
-  'career.mission.M02.FW': '내 선수로 골이나 도움 {n}개 올리기', 'career.mission.M02.MF': '내 선수로 공 {n}번 뺏기', 'career.mission.M02.DF': '내 선수로 공 {n}번 뺏기', 'career.mission.M02.GK': '골키퍼의 손이나 발로 패스 {n}번 잇기',
+  'career.mission.M02.FW': '내 선수로 골이나 도움 {n}개 올리기', 'career.mission.M02.MF': '내 선수로 골이나 도움 {n}개 올리기', 'career.mission.M02.DF': '내 선수로 공 {n}번 뺏기', 'career.mission.M02.GK': '골키퍼의 손이나 발로 패스 {n}번 잇기',
   'career.mission.M03.team': '{n}실점 이하로 이기기',
   'career.mission.done': '미션 달성', 'career.mission.fail': '미션 실패',
 

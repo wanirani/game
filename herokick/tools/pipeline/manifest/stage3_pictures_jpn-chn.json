@@ -1,0 +1,865 @@
+{
+ "v": 1,
+ "_doc": "아트 3단계 pictures (일본 · 중국): 새 영웅 8명의 초상 · 컷인 · 전신 그림, 주장 2명의 컷인 · 궁극기 컷인 · 전신 그림, 디자인 검수에 따른 디자인 고침 4건(design_change)의 기록. 받은 함(.work)은 git 밖이라 job id · 프롬프트 · 고침을 여기 남긴다. 그림은 docs/img/artdir/stage3/pictures_jpn-chn.jpg. 완성본은 tools/pipeline/ready/stage3/assets, focus = ready/stage3/focus_jpn-chn.json 의 얼굴 자리.",
+ "date": "2026-12-23",
+ "credits": 50.5,
+ "ledger": [
+  "L0392",
+  "L0393",
+  "L0394",
+  "L0396",
+  "L0399",
+  "L0400",
+  "L0401",
+  "L0402",
+  "L0403",
+  "L0404",
+  "L0405",
+  "L0406",
+  "L0420",
+  "L0421",
+  "L0422",
+  "L0423",
+  "L0424",
+  "L0425",
+  "L0426",
+  "L0427",
+  "L0428",
+  "L0429",
+  "L0444",
+  "L0445",
+  "L0446",
+  "L0447",
+  "L0448",
+  "L0449",
+  "L0450",
+  "L0451",
+  "L0452",
+  "L0453",
+  "L0454",
+  "L0455",
+  "L0456"
+ ],
+ "heroes": {
+  "kintaro": {
+   "portrait": {
+    "job_id": "f5df7ec3-89cb-4cf5-8665-3f75be454cd4",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1.0,
+    "ledger": "L0399",
+    "refs": [
+     "a20b2638-f25b-4f0c-8c16-3383ae47bfe2"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A stocky, powerfully heavy, cheerful young Japanese folk strongman with a round friendly face, rosy cheeks and a broad confident closed-mouth smile, neat dark bowl-cut hair cut at ear length with a plain violet headband, sleeveless bright red jacket of thick smooth woven cloth crossing in a V at the neck with a wide smooth gold border and a plain gold diamond plate on the chest, cream fitted sleeves. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in rich violet purple and warm ivory, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm amber gold, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/kintaro.webp",
+    "totalCredits": 1.0
+   },
+   "cutin": {
+    "job_id": "43ad5125-44df-47f2-b6e9-de3cfcabeeed",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0420",
+    "refs": [
+     "a20b2638-f25b-4f0c-8c16-3383ae47bfe2"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A stocky, powerfully heavy, cheerful young Japanese folk strongman with a round friendly face and rosy cheeks, neat dark bowl-cut hair cut at ear length with a plain violet headband, sleeveless bright red jacket of thick smooth woven cloth crossing in a V at the neck with a wide smooth gold border and a plain gold diamond plate on the chest, cream fitted long sleeves with violet wrist wraps, thick twisted violet rope belt, violet knee-length trousers. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The palm-thrust GOALKEEPER SAVE: he drops into a deep powerful wrestler's squat leaning in to the left, one big open bare palm with five spread fingers thrust straight at the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest; the other hand is drawn back at the height of his hip on the right with an open palm; exactly two arms and two hands; a joyful mighty battle shout. A few bold painted strokes of ochre dust and one broken ring of amber earth burst close around his front palm. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and hair and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm amber gold, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/kintaro.webp",
+    "focus": [
+     0.666,
+     0.323
+    ],
+    "localFix": "아래 끝에 붙여 94.8% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "98e7c0f2-6d7b-4ecb-bfb6-a5e94c1698d3",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0447",
+    "refs": [
+     "a20b2638-f25b-4f0c-8c16-3383ae47bfe2"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A stocky, powerfully heavy, cheerful young Japanese folk strongman with a round friendly face, rosy cheeks and a broad confident smile, neat dark bowl-cut hair cut at ear length with a plain violet headband, sleeveless bright red jacket of thick smooth woven cloth crossing in a V at the neck with a wide smooth gold border and a plain gold diamond plate on the chest, cream fitted long sleeves with violet wrist wraps, thick twisted violet rope belt, violet knee-length trousers, cream shin wraps, tan leather boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands proud and joyful with his feet planted wide apart like a wrestler, one fist on his hip, the other arm raised to the side with an open hand at the height of his shoulder in a friendly mighty greeting. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the hair to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm amber gold, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/kintaro_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "tomoe_gozen": {
+   "portrait": {
+    "job_id": "35c1a064-9984-40c1-8c4b-4f9596d2377d",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1.0,
+    "ledger": "L0400",
+    "refs": [
+     "41b0e773-69d1-4cc6-bab9-6cc2f66fa7ff"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A strong athletic young Japanese woman warrior with a pale calm face and cool determined eyes, black hair combed back completely smooth into one short compact high ponytail without loose strands, plain cream headband, high closed cream collar, slate-grey lamellar chest armour with bright violet lacing and thin gold edges, square shoulder guards with violet lacing, cherry-blossom pink sleeves, modest and fully covered up to the neck. Keep exactly the same face, hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in rich violet purple and warm ivory, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh jade green, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/tomoe_gozen.webp",
+    "totalCredits": 1.0
+   },
+   "cutin": {
+    "job_id": "1899c8ed-788b-407e-b7c4-9d056ebf560c",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0421",
+    "refs": [
+     "41b0e773-69d1-4cc6-bab9-6cc2f66fa7ff"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A strong athletic young Japanese woman warrior with a pale calm face and cool determined eyes, black hair combed back smooth into one short compact high ponytail, plain cream headband, high closed cream collar, slate-grey lamellar chest armour with bright violet lacing and thin gold edges, square shoulder guards with violet lacing, cherry-blossom pink sleeves, slate-grey forearm guards, violet belt, short armour skirt over wide cherry-blossom pink trousers, fully covered practical battle armour, strictly heroic and modest. Keep exactly the same face, hair, headgear and costume colours as the reference image. The one-against-a-thousand spin: her torso twists in a powerful spinning turn, leaning to the left, her leading arm sweeps forward toward the viewer with an open hand held flat like a blade in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest; her other arm stretches back to the right at the height of her waist, lower than her shoulder, with an open hand; exactly two arms and two hands; the short ponytail whips back, teeth set, eyes fixed on the target. One long straight spear-shaped gust of bright jade green wind runs close along her leading arm and a few small white flower petals whirl close around it. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and ponytail and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh jade green, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/tomoe_gozen.webp",
+    "focus": [
+     0.575,
+     0.36
+    ],
+    "localFix": "왼쪽 끝에서 잘린 바람 칼날을 흐림. 아래 끝에 붙여 94.2% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "27c059b0-a1a9-48ac-8033-b13d3b779acc",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0448",
+    "refs": [
+     "41b0e773-69d1-4cc6-bab9-6cc2f66fa7ff"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A strong athletic young Japanese woman warrior with a pale calm face and cool determined eyes, black hair combed back completely smooth into one short compact high ponytail, plain cream headband, high closed cream collar, slate-grey lamellar chest armour with bright violet lacing and thin gold edges, square shoulder guards with violet lacing, cherry-blossom pink sleeves, slate-grey forearm guards, violet belt, short armour skirt ending at mid-thigh over wide cherry-blossom pink trousers, slate-grey shin guards, brown boots, fully covered practical battle armour, natural proportions, strictly heroic and modest. Keep exactly the same face, hair, headgear and costume colours as the reference image. She stands calm and unshakeable like a gate guard, feet firmly apart, one hand closed in a fist in front of her waist, the other arm lowered beside her body with an open flat hand, chin slightly lifted. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the ponytail to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh jade green, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/tomoe_gozen_full.webp",
+    "localFix": "다리 사이에 보이던 뒤 옷단을 지움 (원본 pictures_candidates/full_original.png)",
+    "note": "다리 안쪽 윤곽에 원본 3 px(게임 크기 1 px) 정도의 턱이 남음",
+    "totalCredits": 1.5
+   }
+  },
+  "katsushika_hokusai": {
+   "portrait": {
+    "job_id": "7876d314-cc6d-4df5-bdad-b4ce4c7d1f5e",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1.0,
+    "ledger": "L0401",
+    "refs": [
+     "78fae492-5adc-490d-bc58-e7b16cee65ab"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A small thin spry old Japanese painter in his seventies with a lean kind face, deep laugh lines, twinkling playful eyes, white eyebrows and a mischievous confident smile, short cropped white hair, small round indigo cloth cap with a little round knob on top, bright sky-blue jacket with curling cream sea waves and a plain crossed collar. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in rich violet purple and warm ivory, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep sea blue and bright cyan, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/katsushika_hokusai.webp",
+    "totalCredits": 1.0
+   },
+   "cutin": {
+    "job_id": "ce79aa33-e5eb-456d-8e11-b901d18779e1",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0422",
+    "refs": [
+     "78fae492-5adc-490d-bc58-e7b16cee65ab"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A small thin spry old Japanese painter in his seventies with a lean kind face, deep laugh lines, twinkling playful eyes and white eyebrows, short cropped white hair, small round indigo cloth cap with a little round knob on top, bright sky-blue jacket with curling cream sea waves and narrow fitted sleeves closed at the wrists, plain crossed collar, violet sash, grey trousers. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The great-wave stroke: he twists his light body in a lively turn, leaning to the left, as if painting in the air with his whole arm; his leading hand sweeps forward toward the viewer holding one large plain bamboo ink brush with a thick indigo tip, in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest; his other arm stretches back to the right at the height of his waist with an open hand; exactly two arms and two hands; a gleeful daring laugh with bright eyes. From the tip of the brush one bold painted wave of deep indigo-blue sea water with cream-white foam that breaks into curling finger shapes swings close around his arm and waist. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and cap, the whole brush and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep sea blue and bright cyan, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/katsushika_hokusai.webp",
+    "focus": [
+     0.612,
+     0.331
+    ],
+    "localFix": "아래 끝에 붙여 97.4% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "3e632053-9bd4-4a04-b313-abcf62155823",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0449",
+    "refs": [
+     "78fae492-5adc-490d-bc58-e7b16cee65ab"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A small thin spry old Japanese painter in his seventies with a lean kind face, deep laugh lines, twinkling playful eyes, white eyebrows and a mischievous confident smile, short cropped white hair, small round indigo cloth cap with a little round knob on top, bright sky-blue jacket with curling cream sea waves ending at mid-thigh, narrow fitted sleeves closed at the wrists, plain crossed collar, violet sash with a small bamboo brush case tucked in, grey trousers, cream shin wraps, tan boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands light on his feet with his chest out, one hand on his hip, the other hand raised in front of his chest with the first finger and thumb together as if holding an invisible brush, head tilted a little with daring humour. The body is turned slightly in a three-quarter view, natural proportions about 7 heads tall as in the reference, the whole body from the top of the cap to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep sea blue and bright cyan, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/katsushika_hokusai_full.webp",
+    "note": "허리에 댄 주먹의 꺾임이 조금 어색함",
+    "totalCredits": 1.5
+   }
+  },
+  "miyamoto_musashi": {
+   "cutin": {
+    "job_id": "588c2f97-d2e7-4fcb-a63a-5dbeec88a5d2",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0446",
+    "refs": [
+     "ce58a14c-04b0-4fba-b349-997dc3dd5863",
+     "17a03dc8-9810-4394-b5ed-985f8ccecd5c"
+    ],
+    "prompt": "Edit of the first reference image, an action cut-in of one hero; the second reference image shows the same character's approved design. Keep the same face, expression, costume, colours, painting style, the two swords with blades of silver-white and violet light and the same dynamic pose with exactly TWO arms and two hands. Change only this: Zoom out: the figure is drawn at about four fifths of its present size, standing lower in the frame, so that the whole head, all of the hair and the complete high ponytail with its tips are inside the frame, with a clear empty gap of one tenth of the frame height above the highest point of the hair. The face stays at about two thirds from the left edge, clearly visible and unobstructed. The body runs out of the frame only at the bottom. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished silver steel with violet reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/miyamoto_musashi.webp",
+    "rejected": [
+     {
+      "job_id": "ce58a14c-04b0-4fba-b349-997dc3dd5863",
+      "model": "seedream_5_5",
+      "params": {
+       "resolution": "2k",
+       "aspect_ratio": "16:9",
+       "use_case": "illustration",
+       "background": "transparent"
+      },
+      "credits": 1.5,
+      "ledger": "L0423",
+      "refs": [
+       "17a03dc8-9810-4394-b5ed-985f8ccecd5c"
+      ],
+      "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A rugged lean Japanese swordsman in his thirties with sharp intense eyes and dark stubble, wild black hair tied back in a short rough high ponytail, violet cloth headband, indigo blue kimono jacket with the sleeves tied up short above the elbows by a cream cord, bare sinewy forearms, wide violet cloth belt, ash-grey wide trousers. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The twin-shadow double cut: he lunges forward to the left, both arms crossing in front of his chest at the end of two slashes; each hand grips a short plain sword hilt whose blade is made only of glowing silver-white light with a violet edge; the front hand comes toward the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, its blade of light points to the left; the other hand is lower on the right side with its blade of light pointing back to the right; exactly two arms, two hands and two blades of light; eyes locked on the target, teeth set. Two crossing arcs of silver light flash close around his arms. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and ponytail, both blades and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed by the blades and turned toward the viewer. The left third of the frame is empty except for the tip of one blade. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished silver steel with violet reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+      "date": "2026-12-23",
+      "why": "묶은 머리가 위 끝에서 잘림",
+      "file": "pictures_candidates/cutin_A.png"
+     }
+    ],
+    "focus": [
+     0.602,
+     0.415
+    ],
+    "localFix": "아래 끝에 붙여 90.7% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "note": "재시도 1: 첫 그림을 뒤로 물려 묶은 머리 전체가 들어옴",
+    "totalCredits": 3.0
+   },
+   "cutin_ult": {
+    "job_id": "9e4926c4-f315-4c94-81c5-adb1482a7ae1",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "4k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "opaque"
+    },
+    "credits": 2.5,
+    "ledger": "L0444",
+    "refs": [
+     "17a03dc8-9810-4394-b5ed-985f8ccecd5c"
+    ],
+    "prompt": "Full-screen ultimate-move illustration of the SAME character as the reference image. A rugged lean Japanese swordsman in his thirties with sharp intense eyes and dark stubble, wild black hair tied back in a short rough high ponytail, violet cloth headband, hip-length indigo blue kimono jacket with the sleeves tied up short above the elbows by a cream cord, bare sinewy forearms, wide violet cloth belt, ash-grey wide trousers. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The swordsman stands heroic in the right half of the picture, seen from the thighs up, his face large and clear at about two thirds from the left edge and one quarter from the top, with clear space above his hair, both arms swinging down together toward the lower left in one mighty two-handed motion with empty hands closed as if gripping a giant invisible hilt, exactly two arms and two hands, teeth set, eyes blazing. Close behind him, from the centre toward the left, one gigantic plain wooden sword carved from a boat oar, as long as the whole picture, dark weathered wood with a silver-white glowing edge, cuts down diagonally through the air and splits the wet sand of a beach with one long white cut of light, throwing up sand and sea spray on both sides; waves of a grey dawn sea break behind it under pale ivory mist. Background sweeping ink-brush strokes in rich violet purple, warm ivory and silver grey with scattered gold-leaf flakes. No sun disc, no light rays spreading from one point, no flags, no inscriptions, no other people. Cool silver light from the left. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished silver steel, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/miyamoto_musashi_ult.webp",
+    "focus": [
+     0.659,
+     0.324
+    ],
+    "localFix": "게임용은 80% 로 줄이고 테두리를 채운 cutin_ult_padded.png (컷인 틀이 가장자리를 잘라 내므로)",
+    "note": "원본에서 묶은 머리 끝과 노 손잡이가 위 끝에 거의 닿는다. 80% 로 줄인 그림에서는 여유가 있다",
+    "totalCredits": 2.5
+   },
+   "full": {
+    "job_id": "3802ec24-48fc-4038-9435-2a35a471b711",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0450",
+    "refs": [
+     "17a03dc8-9810-4394-b5ed-985f8ccecd5c"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A rugged lean Japanese swordsman in his thirties with sharp intense eyes and dark stubble, wild black hair tied back in a short rough high ponytail, violet cloth headband, hip-length indigo blue kimono jacket with the sleeves tied up short above the elbows by a cream cord, bare sinewy forearms, wide violet cloth belt, ash-grey wide trousers gathered into grey shin wraps, closed brown leather ankle boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands relaxed and dangerous like a master duelist, feet apart, both arms lowered a little away from the body with half-open empty hands ready to strike, chin down, eyes fixed on the viewer. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the ponytail to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished silver steel with violet reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/miyamoto_musashi_full.webp",
+    "localFix": "흩어진 점을 지움 (원본 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  },
+  "minamoto_yoshitsune": {
+   "portrait": {
+    "job_id": "d0073fc8-9374-4aa6-a775-dc607cddb5d1",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1.0,
+    "ledger": "L0402",
+    "refs": [
+     "59e612ef-0560-4f7d-8a71-030218a2f57d"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A slim, light and agile young Japanese warrior with a delicate handsome clean-shaven face and a slight fearless smile, black hair hidden under a folded slate-violet cap tied under the chin with one thin violet cord ending in a tiny knot, silver-grey chest armour with many rows of bright violet lacing and thin gold edges, small rounded shoulder guards with violet lacing, closed warm cream jacket under the armour with a small crossed collar. Keep exactly the same face, hair, headgear and costume colours as the reference image. The whole headgear and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in rich violet purple and warm ivory, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh jade green, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/minamoto_yoshitsune.webp",
+    "totalCredits": 1.0
+   },
+   "cutin": {
+    "job_id": "a53e9073-ea52-4598-b3bf-5064283c7097",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0424",
+    "refs": [
+     "59e612ef-0560-4f7d-8a71-030218a2f57d"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A slim, light and agile young Japanese warrior with a delicate handsome clean-shaven face, folded slate-violet cap tied under the chin with one thin violet cord ending in a tiny knot, silver-grey chest armour with many rows of bright violet lacing and thin gold edges, small rounded shoulder guards with violet lacing, closed warm cream jacket under the armour with narrow cream sleeves closed by violet wrist bands, violet belt, pale violet trousers. Keep exactly the same face, hair, headgear and costume colours as the reference image. The cliff plunge: he dives forward and down to the left like a swallow, light as air, one arm stretched toward the viewer with an open hand and the fingers together in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest; his other arm stretches back to the right at the height of his waist, lower than his shoulder, with an open hand; exactly two arms and two hands; a fearless bright smile, eyes fixed on the target. A few bold painted strokes of pale jade green wind rush down close along his arms with some small green pine needles. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and the whole pointed cap and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh jade green, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/minamoto_yoshitsune.webp",
+    "focus": [
+     0.627,
+     0.416
+    ],
+    "localFix": "위 끝에서 잘린 바람 붓질을 모자 둘레를 남기고 흐림. 아래 끝에 붙여 94.7% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "8b7cef04-4827-4f2d-91f3-6d6f15f71a51",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0451",
+    "refs": [
+     "59e612ef-0560-4f7d-8a71-030218a2f57d"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A slim, light and agile young Japanese warrior with a delicate handsome clean-shaven face and a slight fearless smile, folded slate-violet cap tied under the chin with one thin violet cord ending in a tiny knot, silver-grey chest armour with many rows of bright violet lacing and thin gold edges, small rounded shoulder guards with violet lacing, closed warm cream jacket under the armour with narrow cream sleeves closed by violet wrist bands, violet belt, short armour skirt ending at mid-thigh, pale violet trousers, cream shin wraps, tan boots. Keep exactly the same face, hair, headgear and costume colours as the reference image. He stands light and graceful with his weight on one leg and the other foot a step forward on the ground, one hand resting on his hip, the other arm held a little away from the body with an open relaxed hand, bright confident look. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the cap to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh jade green, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/minamoto_yoshitsune_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "qin_shi_huang": {
+   "design_change": {
+    "job_id": "9dfa027a-e1bb-4b60-baf9-45adf560b168",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "opaque"
+    },
+    "credits": 1.5,
+    "ledger": "L0396",
+    "refs": [
+     "ab4da21f-d176-4007-9eeb-ab6b0e4ec824",
+     "466a6fa0-96f1-481d-9f50-4c1e5704b927"
+    ],
+    "prompt": "Edit of the first reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame; the second reference image shows the same character's belt buckle and hem band. Keep the face, moustache and short pointed chin beard, the crown with the flat rectangular board, the slate-indigo tunic, the gold dragon roundel, the yellow collar and cuffs, tan gloves, pose with open empty hands, plain flat light grey background and framing of the first image exactly. Change only this: (1) his build is that of a mighty heavyweight warrior emperor: very broad shoulders, deep barrel chest, thick strong neck, arms and legs, a strong wide waist, but the belly is FLAT and firm: no round belly, no bulge over the belt, the torso is widest at the chest and shoulders and becomes slightly narrower down to the waist; (2) the belt is a wide bright imperial yellow sash belt at the natural waist with the gold lion-head buckle of the second image; (3) the tunic hem and both edges of the front split have the broad bright imperial yellow band of the second image, plain and smooth without any signs; the hem stays at mid-thigh, a full hand width above the knees, equally short at the back; (4) the full-length loose trousers are a lighter warm chestnut brown and the boots a lighter slate-indigo blue with gold trim, clearly mid-value, not dark. No bare skin on the legs, only the plain light grey background is visible between the two legs. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+    "date": "2026-12-23",
+    "why": "디자인 검수(ok:false)",
+    "changed": [
+     "크고 두꺼운 몸",
+     "튜닉을 회색에서 짙은 남청색으로",
+     "갈색 바지와 남청색 장화"
+    ],
+    "pick": "E",
+    "design_file": "design_candidates/E.png (= design.png)",
+    "sheet_reference": "9dfa027a-e1bb-4b60-baf9-45adf560b168",
+    "sheet_reference_kind": "job",
+    "replaces": "466a6fa0-96f1-481d-9f50-4c1e5704b927",
+    "sha1_design": "217aec7dd88cbd8077bdbd49868b8cb5355dec60",
+    "sheet_prompt_add": "the hem is equally short at the front, the sides and the back, only plain background is visible between the two legs",
+    "note": "네 방향 그림(sheet)은 이 job id 를 참조로 쓴다. stage3_designs_jpn-chn.json 과 designs_jpn-chn.jpg 의 이 영웅(C_retouch)은 옛 것",
+    "darkPct_design": 5.8,
+    "rejected": [
+     {
+      "job_id": "ab4da21f-d176-4007-9eeb-ab6b0e4ec824",
+      "model": "seedream_5_5",
+      "params": {
+       "resolution": "2k",
+       "aspect_ratio": "3:4",
+       "use_case": "characters",
+       "background": "opaque"
+      },
+      "credits": 1.5,
+      "ledger": "L0392",
+      "refs": [
+       "466a6fa0-96f1-481d-9f50-4c1e5704b927"
+      ],
+      "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the face, moustache and short pointed chin beard, the small crown with the flat rectangular board, the gold dragon roundel, the yellow collar, belt, cuffs, tan gloves, pose with open empty hands, plain flat light grey background and framing exactly. Change only this: (1) he is a massive, broad, heavy-set man with a barrel chest, thick neck, wide waist, thick arms and thick legs, clearly much heavier and wider than in the reference, while the height stays the same; (2) the tunic is deep slate-indigo blue cloth, clearly lighter than black, clearly blue and not grey; (3) he wears full-length loose warm-brown trousers from the waist down into knee-high slate-indigo boots with gold trim, no bare skin on the legs, the trousers have visible cloth folds and no band across the thighs; (4) the hem of the tunic stays at mid-thigh, split and open at the front centre, equally short at the back, nothing visible behind or between the legs, only the plain light grey background is visible between the two legs. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+      "date": "2026-12-23",
+      "why": "배가 지나치게 나왔고, 사자 버클과 노란 밑단 띠가 사라짐",
+      "file": "design_candidates/D.png"
+     }
+    ],
+    "totalCredits": 3.0
+   },
+   "portrait": {
+    "job_id": "c881b841-e69d-4d44-85bf-e6ec8df0ea79",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1.0,
+    "ledger": "L0403",
+    "refs": [
+     "9dfa027a-e1bb-4b60-baf9-45adf560b168"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A mighty heavyweight Chinese emperor in his forties with a stern dignified broad face, narrow commanding eyes, a moustache and a short pointed dark chin beard, small slate-grey crown with a flat rectangular board on top and thin gold edges, no hanging beads, deep slate-indigo blue tunic with a round gold dragon roundel on the chest, broad plain imperial yellow collar, cream inner collar. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole crown with its flat board and all hair fit inside the frame with a little space above. No weapon in frame, hands out of frame. The gold ring of the roundel is plain and blank. Background a diagonal gradient in imperial golden yellow and vermilion red, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm amber gold, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/qin_shi_huang.webp",
+    "totalCredits": 1.0
+   },
+   "cutin": {
+    "job_id": "d5185018-fcb8-45a6-affc-4e404f693a00",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0425",
+    "refs": [
+     "9dfa027a-e1bb-4b60-baf9-45adf560b168"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A mighty heavyweight Chinese emperor in his forties with a stern dignified broad face, narrow commanding eyes, a moustache and a short pointed dark chin beard, small slate-grey crown with a flat rectangular board on top and thin gold edges, no hanging beads, deep slate-indigo blue tunic with a round gold dragon roundel on the chest, broad plain imperial yellow collar, wide yellow cuffs, wide yellow sash belt with a gold lion-head buckle, thick padded tan leather goalkeeper gloves. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The commanding GOALKEEPER SAVE: his massive upright body stands like a fortress wall, leaning in to the left, one open gloved palm with five spread fingers thrust straight at the viewer in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest; the other gloved hand is lifted palm up beside him on the right at the height of his shoulder, lower than his face, as if raising a wall out of the earth; exactly two arms and two hands; he roars a command. A few bold painted chunks of ochre brick, stone splinters and strokes of golden dust burst close around his front palm. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head, the whole crown with its complete flat board and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm amber gold, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/qin_shi_huang.webp",
+    "focus": [
+     0.677,
+     0.316
+    ],
+    "localFix": "아래 끝에 붙여 98.1% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "c0055de3-0526-49a9-8a6a-39538ca301f8",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0452",
+    "refs": [
+     "9dfa027a-e1bb-4b60-baf9-45adf560b168"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A mighty heavyweight Chinese emperor in his forties, broad and massive with a firm flat belly, stern dignified broad face, narrow commanding eyes, a moustache and a short pointed dark chin beard, small slate-grey crown with a flat rectangular board on top and thin gold edges, no hanging beads, thigh-length deep slate-indigo blue tunic with a round gold dragon roundel on the chest and a yellow hem band, broad plain imperial yellow collar, wide yellow cuffs, wide yellow sash belt with a gold lion-head buckle, thick padded tan leather goalkeeper gloves, warm chestnut-brown trousers, slate-indigo boots with gold trim. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands upright and immovable like a fortress wall, feet firmly apart, one gloved fist resting on his hip, the other gloved hand held out in front of his waist with the open palm toward the viewer in a commanding gesture. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the crown to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. The gold ring of the roundel is plain and blank. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm amber gold, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/qin_shi_huang_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "xiang_yu": {
+   "design_change": {
+    "job_id": "ddd37315-0418-4498-8be5-80681fa111f8",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "opaque"
+    },
+    "credits": 1.5,
+    "ledger": "L0393",
+    "refs": [
+     "ccbbdde7-7d1f-4f68-9561-f4754c64c917"
+    ],
+    "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the face, thick eyebrows, short rough beard, topknot, giant broad build, armour design, colours of the armour and the red cloth, lion-face buckle, pose with open empty hands, plain flat light grey background and framing exactly. Change only this: (1) all armour skirt panels are shorter and end at mid-thigh, a full hand width above the knees, level all the way round, the side panels exactly as short as the front panel and the back exactly as short as the front; the yellow cloth tails between the legs are completely removed, only the plain light grey background is visible between the two legs, and the red trousers are visible from mid-thigh down to the knees; (2) the boots are light chestnut-brown leather and the shin guards are mid-grey steel, clearly mid-value, not dark; the steel of the armour and forearm guards is a clear mid-tone grey; (3) the yellow sash is wrapped flat, its ends are tucked in, nothing hangs; (4) no hairpin, only the small flat steel hairpiece around the topknot; the sideburns and the hair at the temples are combed back smooth without loose strands. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+    "date": "2026-12-23",
+    "why": "디자인 검수(ok:false)",
+    "changed": [
+     "갑옷 치마를 허벅지 가운데로, 뒤도 같은 길이",
+     "장화는 밤색, 정강이 가리개는 중간 회색",
+     "늘어진 띠 끝과 비녀 없음"
+    ],
+    "pick": "B_retouch",
+    "design_file": "design_candidates/B_retouch.png (= design.png)",
+    "sheet_reference": "c440d6b9-e2d4-469c-aa28-7bb99834c625",
+    "sheet_reference_kind": "media",
+    "replaces": "ccbbdde7-7d1f-4f68-9561-f4754c64c917",
+    "sha1_design": "5ed103db1c0a9f163bc105d093ebf9ea2ca15f0b",
+    "sheet_prompt_add": "the hem is equally short at the front, the sides and the back, only plain background is visible between the two legs",
+    "note": "네 방향 그림(sheet)은 이 media id 를 참조로 쓴다. stage3_designs_jpn-chn.json 과 designs_jpn-chn.jpg 의 이 영웅(A)은 옛 것",
+    "localFix": "사라진 노란 테두리를 되붙이고, 남은 비녀를 지우고, 치마 끝을 조금 더 줄임(0 크레딧)",
+    "darkPct_design": 9.1,
+    "totalCredits": 1.5
+   },
+   "portrait": {
+    "job_id": "ed3dbf5b-beb1-4052-a313-70b08e73ad4e",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1.0,
+    "ledger": "L0404",
+    "refs": [
+     "c440d6b9-e2d4-469c-aa28-7bb99834c625"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A huge towering Chinese warlord with a broad face, very thick black eyebrows, fierce wide eyes and a short rough black beard, black hair in a topknot held by a small plain flat steel band, no hairpin, mid-grey steel breastplate and shoulder plates shaped like beast faces with bronze edges, bright red collar and sleeves, broad plain imperial yellow borders. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole topknot and hair fit inside the frame with a little space above. No weapon in frame, hands out of frame. Background a diagonal gradient in imperial golden yellow and vermilion red, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished silver steel with warm bronze reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/xiang_yu.webp",
+    "totalCredits": 1.0
+   },
+   "cutin": {
+    "job_id": "90d31f73-1731-428d-a5fc-b516b32d5f70",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0426",
+    "refs": [
+     "c440d6b9-e2d4-469c-aa28-7bb99834c625"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A huge towering Chinese warlord with a broad face, very thick black eyebrows, fierce wide eyes and a short rough black beard, black hair in a topknot held by a small plain flat steel band, no hairpin, mid-grey steel breastplate, shoulder plates shaped like beast faces with bronze edges, bright red sleeves and collar, steel forearm guards, gold-bronze lion-face buckle, yellow sash, scale armour skirt with bright yellow borders. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The cauldron heave: his giant body bends forward to the left with overwhelming strength, his front arm swings forward toward the viewer with the open palm up and the thick fingers clawed as if lifting an enormous bronze vessel, in extreme foreshortening, big left of the centre at the middle height of the frame, level with the chest; his other arm is cocked back on the right at the height of his waist with a clenched fist; exactly two arms and two hands; a thunderous battle roar. Two bold broken rings of bronze-gold light like the shock of a great bell and a few steel-blue sparks burst close around his front hand and forearm. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and topknot, the shoulder plates and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in warm bronze gold with cool steel-blue reflections, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/xiang_yu.webp",
+    "focus": [
+     0.684,
+     0.356
+    ],
+    "localFix": "아래 끝에 붙여 92% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "a4577d5e-2dc5-4162-a30d-313ede888584",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0453",
+    "refs": [
+     "c440d6b9-e2d4-469c-aa28-7bb99834c625"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A huge towering Chinese warlord, extremely broad and heavy, with a broad face, very thick black eyebrows, fierce wide eyes and a short rough black beard, black hair in a topknot held by a small plain flat steel band, no hairpin, mid-grey steel breastplate, shoulder plates shaped like beast faces with bronze edges, bright red sleeves and collar, steel forearm guards, gold-bronze lion-face buckle, yellow sash, scale armour skirt with bright yellow borders ending at mid-thigh, bright red trousers, grey steel shin guards, chestnut-brown boots. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands like a mountain with his legs wide apart, one huge fist clenched in front of his chest, the other arm lowered and slightly away from his body with the open hand turned up as if weighing something heavy, a proud fearless look. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the topknot to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in polished silver steel with warm bronze reflections, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/xiang_yu_full.webp",
+    "localFix": "흩어진 점을 지움 (원본 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  },
+  "zhuge_liang": {
+   "design_change": {
+    "job_id": null,
+    "credits": 0,
+    "ledger": null,
+    "refs": [
+     "9141a909-455f-42a7-8803-c81d228fb68e"
+    ],
+    "prompt": null,
+    "date": "2026-12-23",
+    "why": "디자인 검수(ok:false)",
+    "changed": [
+     "다리 사이의 크림색 뒤 옷단 두 장을 지움"
+    ],
+    "pick": "A_retouch",
+    "design_file": "design_candidates/A_retouch.png (= design.png)",
+    "sheet_reference": "c033cc29-c695-4e5e-a27f-faa6bdec1261",
+    "sheet_reference_kind": "media",
+    "replaces": "9141a909-455f-42a7-8803-c81d228fb68e",
+    "sha1_design": "36a03fcee01b347ead35809ed592b01cda0fc1b9",
+    "sheet_prompt_add": "the hem is equally short at the front, the sides and the back, only plain background is visible between the two legs",
+    "note": "네 방향 그림(sheet)은 이 media id 를 참조로 쓴다. stage3_designs_jpn-chn.json 과 designs_jpn-chn.jpg 의 이 영웅(A)은 옛 것",
+    "localFix": "다리 사이의 뒤 옷단을 바탕색으로 지움. 유료 호출 없음(0 크레딧)",
+    "totalCredits": 0
+   },
+   "portrait": {
+    "job_id": "9dc4323d-cd48-4c9a-b868-6646460bacda",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1.0,
+    "ledger": "L0405",
+    "refs": [
+     "c033cc29-c695-4e5e-a27f-faa6bdec1261"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A tall slim calm Chinese scholar-strategist in his thirties with clear thoughtful eyes, a gentle knowing smile, a thin moustache and a short tidy black chin beard, small folded slate-blue scholar cap with a thin gold band, warm cream tunic with a grey crossed collar and a pale feather pattern beside the collar, cream inner collar, hair combed back smooth without loose strands. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The whole cap and hair fit inside the frame. No weapon in frame, hands out of frame. Background a diagonal gradient in imperial golden yellow and vermilion red, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with visible brush texture and soft painted shading, bold ink outlines, not flat cartoon shading, dramatic rim light in pale misty blue, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/zhuge_liang.webp",
+    "totalCredits": 1.0
+   },
+   "cutin": {
+    "job_id": "6e03ceee-fb7c-40d6-b4d2-23ff1de8af56",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0427",
+    "refs": [
+     "c033cc29-c695-4e5e-a27f-faa6bdec1261"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A tall slim calm Chinese scholar-strategist in his thirties with clear thoughtful eyes, a thin moustache and a short tidy black chin beard, small folded slate-blue scholar cap with a thin gold band, warm cream tunic with a grey crossed collar and a pale feather pattern, fitted cream sleeves with bright yellow cuffs, wide yellow sash with one small jade button, light grey trousers, hair combed back smooth without loose strands. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The arrow-borrowing trick: he turns elegantly and leans to the left, one arm sweeps forward toward the viewer with an open graceful hand in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest, as if commanding the river mist; his other hand on the right holds one broad fan of white crane feathers with a plain wooden handle at the height of his chest beside his shoulder, clear of his face; exactly two arms and two hands; a knowing half smile and sharp bright eyes. A few bold painted curls of pale blue-white river mist flow close around his arms, and three slim arrow-shaped streaks of light fly out of the mist beside his front hand. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and cap, the whole fan and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with visible brush texture and soft painted shading, bold ink outlines, not flat cartoon shading, dramatic rim light in pale misty blue, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/zhuge_liang.webp",
+    "focus": [
+     0.655,
+     0.32
+    ],
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "1a787dca-cdef-4410-85bf-fe9d9b2eff78",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0454",
+    "refs": [
+     "c033cc29-c695-4e5e-a27f-faa6bdec1261"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A tall slim calm Chinese scholar-strategist in his thirties with clear thoughtful eyes, a gentle knowing smile, a thin moustache and a short tidy black chin beard, small folded slate-blue scholar cap with a thin gold band, thigh-length warm cream tunic with a grey crossed collar and a pale feather pattern, fitted cream sleeves with bright yellow cuffs, wide yellow sash with one small jade button, light grey trousers, grey boots, hair combed back smooth without loose strands. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands upright and serene, one hand folded behind his back at the waist, the other hand raised in front of his chest with an open elegant palm turned upward as if explaining a plan. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the cap to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no fan, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no mist, no effects. Premium fighting-game key art, semi-realistic hand-painted style with visible brush texture and soft painted shading, bold ink outlines, not flat cartoon shading, dramatic rim light in pale misty blue, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/zhuge_liang_full.webp",
+    "localFix": "다리 사이의 뒤 옷단과 몸 둘레의 안개를 지움 (원본 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  },
+  "guan_yu": {
+   "cutin": {
+    "job_id": "a5d2e611-0de5-49ed-8e50-560186eceb43",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0428",
+    "refs": [
+     "bb043ca7-a5fd-4889-b11a-2f2038580ef6"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A very tall, heavily built Chinese general with a warm reddish-brown face, long narrow phoenix eyes and a full thick black beard reaching the collarbone shaped as one compact mass, small teal cloth cap tied over a topknot, jade-teal tunic with fitted sleeves, gold bracers, gold chest armour plate and one gold shoulder plate with a dragon motif, bright yellow sash belt with red trim, charcoal-grey trousers. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The river-breaking stomp: he surges forward to the left like a dam bursting, his front arm sweeps forward and down toward the viewer with an open commanding hand in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest; his other arm is drawn back on the right at the height of his waist with a clenched fist; exactly two arms and two hands; the beard blown back to the right in one mass, a stern mighty shout. One bold painted torrent of bright blue river water with white foam rushes close around his front arm and waist, with a few golden drops. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and cap, the shoulder plate and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in deep sea blue and bright cyan, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/guan_yu.webp",
+    "focus": [
+     0.63,
+     0.32
+    ],
+    "localFix": "아래 끝에 붙여 91.3% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "cutin_ult": {
+    "job_id": "42c6b059-0e1b-4b44-8398-a80583bfe661",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "4k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "opaque"
+    },
+    "credits": 2.5,
+    "ledger": "L0445",
+    "refs": [
+     "bb043ca7-a5fd-4889-b11a-2f2038580ef6"
+    ],
+    "prompt": "Full-screen ultimate-move illustration of the SAME character as the reference image. A very tall, heavily built Chinese general with a warm reddish-brown face, long narrow phoenix eyes and a full thick black beard reaching the collarbone shaped as one compact mass, small teal cloth cap tied over a topknot, jade-teal tunic with fitted sleeves, gold bracers, gold chest armour plate and one gold shoulder plate with a dragon motif, bright yellow sash belt with red trim, charcoal-grey trousers. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. The general stands heroic in the right half of the picture, seen from the thighs up, his face large and clear at about two thirds from the left edge and one quarter from the top, with clear space above his cap, one arm swept out toward the lower left with an open commanding hand, the other hand in a firm fist at his waist, exactly two arms and two hands, a stern majestic look. Close behind him, from the centre toward the left, one gigantic plain polearm with a broad crescent-moon blade of jade steel sweeps up through parting clouds and draws one huge crescent arc of bright jade green wind, and one long azure-green dragon with golden scales coils upward around the shaft of the polearm, its noble head beside the blade in the upper left, surrounded by golden scale dust and curling clouds. Background sweeping ink-brush strokes in imperial golden yellow and vermilion red with scattered gold-leaf flakes. No sun disc, no light rays spreading from one point, no flags, no inscriptions, no other people. Jade light from the left. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh jade green, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/guan_yu_ult.webp",
+    "focus": [
+     0.599,
+     0.43
+    ],
+    "localFix": "게임용은 80% 로 줄이고 테두리를 채운 cutin_ult_padded.png (컷인 틀이 가장자리를 잘라 내므로)",
+    "note": "금색 · 붉은색 붓질이 위쪽으로 조금 퍼진다. 불규칙한 붓 자국이고 가운데 원이 없어 햇살 무늬로 읽히지 않는다고 보았다. 수염이 디자인보다 조금 길고, 인물이 무사시보다 조금 작다",
+    "totalCredits": 2.5
+   },
+   "full": {
+    "job_id": "55cae55c-9264-41e0-9e49-fdaa55cf0a51",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0455",
+    "refs": [
+     "bb043ca7-a5fd-4889-b11a-2f2038580ef6"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A very tall, heavily built and broad-shouldered Chinese general with a warm reddish-brown face, long narrow phoenix eyes and a full thick black beard reaching the collarbone shaped as one compact mass, small teal cloth cap tied over a topknot, thigh-length jade-teal tunic with fitted sleeves, gold bracers, gold chest armour plate and one gold shoulder plate with a dragon motif, bright yellow sash belt with red trim, charcoal-grey trousers tucked into grey boots with gold trim. Keep exactly the same face, hair, facial hair, headgear and costume colours as the reference image. He stands tall and majestic with his feet apart, one hand calmly stroking the end of his beard, the other hand in a firm fist resting on his belt, looking down at the viewer with quiet power. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the cap to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in fresh jade green, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/guan_yu_full.webp",
+    "totalCredits": 1.5
+   }
+  },
+  "hua_mulan": {
+   "design_change": {
+    "job_id": "29d36ec7-5985-47df-be82-ee77a978c3fb",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "opaque"
+    },
+    "credits": 1.5,
+    "ledger": "L0394",
+    "refs": [
+     "3866e83b-8890-4d21-8d7a-2d1fc48afb5d"
+    ],
+    "prompt": "Edit of the reference image, one single character, full body from head to feet, strict FRONT view, both feet inside the frame. Keep the face, hair topknot with the flat yellow band, brown leather armour vest, yellow scarf, yellow sash, slate-blue trousers, brown boots, colours, plain flat light grey background and framing exactly. Change only this: (1) the red tunic hem is split at the front centre up to the edge of the leather vest, both halves stand apart in an open inverted V so that both trousered thighs are visible, the hem still ends at mid-thigh, split and equally short at the back, nothing visible hanging behind the legs; (2) both arms are lifted far out to the sides, upper arm and forearm in one straight line about 40 degrees below horizontal, a wide open gap between each arm and the body, hands at hip height, open and empty; (3) the head is upright and points straight at the camera, no loose hair in front of the ears. She is fully covered from neck to boots, no bare skin on the legs. Soft hand-painted semi-realistic shading with visible cloth folds, not flat cartoon shading, about 7 heads tall. Nothing darker than dark grey and no pure white. Hands empty. No cape, no hanging cloth or straps, no weapon, no text, no letters, no border, no extra views, no props.",
+    "date": "2026-12-23",
+    "why": "디자인 검수(ok:false)",
+    "changed": [
+     "튜닉 앞트임",
+     "두 팔을 더 벌림(팔 너비 / 키 0.56 → 0.73)",
+     "머리를 똑바로, 귀 앞 잔머리 없음"
+    ],
+    "pick": "C_retouch",
+    "design_file": "design_candidates/C_retouch.png (= design.png)",
+    "sheet_reference": "8c6c5154-290f-4ff9-80da-6dfc0f122ea7",
+    "sheet_reference_kind": "media",
+    "replaces": "3866e83b-8890-4d21-8d7a-2d1fc48afb5d",
+    "sha1_design": "95c1e22d21f731a3cc4f781e31f22837b2ebc3ea",
+    "sheet_prompt_add": "the hem is equally short at the front, the sides and the back, only plain background is visible between the two legs",
+    "note": "네 방향 그림(sheet)은 이 media id 를 참조로 쓴다. stage3_designs_jpn-chn.json 과 designs_jpn-chn.jpg 의 이 영웅(B)은 옛 것",
+    "localFix": "다리 사이의 붉은 뒤 옷단을 지우고 치마 끝을 조금 줄임(0 크레딧)",
+    "totalCredits": 1.5
+   },
+   "portrait": {
+    "job_id": "61a5e180-3097-49ab-af2e-95b83b86f419",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "1k",
+     "aspect_ratio": "1:1",
+     "use_case": "illustration"
+    },
+    "credits": 1.0,
+    "ledger": "L0406",
+    "refs": [
+     "8c6c5154-290f-4ff9-80da-6dfc0f122ea7"
+    ],
+    "prompt": "Close-up portrait of the SAME character as the reference image, head and shoulders, three-quarter view, confident heroic expression, eyes sharp and clear. A brave young Chinese woman warrior with a natural young face, clear determined brown eyes and full straight eyebrows, black hair combed back completely smooth into one round high topknot with a flat yellow band, no loose strands, short bright yellow scarf wrapped close around the neck, brown leather lamellar vest with leather shoulder guards, bright red tunic sleeves, modest and fully covered up to the neck. Keep exactly the same face, hair, headgear and costume colours as the reference image. The whole topknot and hair fit inside the frame with a little space above. No weapon in frame, hands out of frame. Background a diagonal gradient in imperial golden yellow and vermilion red, painted with bold dark ink-brush strokes and a few scattered gold-leaf flakes. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in icy pale cyan moonlight, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/hua_mulan.webp",
+    "localFix": "위 끝에서 잘린 상투를 그려 잇고 그림을 62 px 내림. 아래 62 px 는 잘림 (원본 pictures_candidates/portrait_original.png)",
+    "totalCredits": 1.0
+   },
+   "cutin": {
+    "job_id": "073a7762-ecb4-4024-a170-d909d6034940",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "16:9",
+     "use_case": "illustration",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0429",
+    "refs": [
+     "8c6c5154-290f-4ff9-80da-6dfc0f122ea7"
+    ],
+    "prompt": "Action cut-in illustration of the SAME character as the reference image, only this one character, in the decisive instant of a special move, seen from the head to the hips. A brave young Chinese woman warrior with a natural young face, clear determined brown eyes and full straight eyebrows, black hair combed back completely smooth into one round high topknot with a flat yellow band, no loose strands, short bright yellow scarf wrapped close around the neck, brown leather lamellar vest with leather shoulder guards, bright red tunic with fitted sleeves, brown leather bracers, yellow sash, slate-blue trousers, fully covered practical battle dress, natural proportions, strictly heroic and modest. Keep exactly the same face, hair, headgear and costume colours as the reference image. The flight over the mountain passes: she leaps forward to the left through the air as if carried by the north wind, one arm stretched toward the viewer with an open hand in dramatic foreshortening, big left of the centre at the middle height of the frame, level with the chest; her other arm stretches back to the right at the height of her waist, lower than her shoulder, with a clenched fist; exactly two arms and two hands; a brave clear shout, shining eyes. A few bold painted strokes of icy pale cyan wind, sharp small ice crystals and white snowflakes stream close around her arms. Placement in the wide frame: the figure is drawn small enough that the head is right of the centre, the face at about two thirds from the left edge and a little above the middle height of the upper half; the whole head and topknot and every hand are completely inside the frame, with clear empty space of at least one tenth of the frame height above the highest point; the face is clearly visible, unobstructed and turned toward the viewer. The left third of the frame is empty. The body runs out of the frame at the bottom right. Isolated on a fully transparent background: no background scenery, no panel, no banner, no speed lines, no ground, no ball. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in icy pale cyan moonlight, dynamic diagonal composition, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "cutins/hua_mulan.webp",
+    "focus": [
+     0.656,
+     0.367
+    ],
+    "localFix": "아래 끝에 붙여 96.4% 로 줄여 위 10% 를 비움 (원본 pictures_candidates/cutin_original.png)",
+    "totalCredits": 1.5
+   },
+   "full": {
+    "job_id": "948a0248-a8d8-40a6-9e64-a42a77d3d859",
+    "model": "seedream_5_5",
+    "params": {
+     "resolution": "2k",
+     "aspect_ratio": "3:4",
+     "use_case": "characters",
+     "background": "transparent"
+    },
+    "credits": 1.5,
+    "ledger": "L0456",
+    "refs": [
+     "8c6c5154-290f-4ff9-80da-6dfc0f122ea7"
+    ],
+    "prompt": "Full-body character select art of the SAME character as the reference image, only this one character. A brave young Chinese woman warrior with a natural young face, clear determined brown eyes and full straight eyebrows, black hair combed back completely smooth into one round high topknot with a flat yellow band, no loose strands, short bright yellow scarf wrapped close around the neck, brown leather lamellar vest with leather shoulder guards, bright red tunic with fitted sleeves ending at mid-thigh and split at the front, brown leather bracers, yellow sash, slate-blue trousers tucked into brown riding boots, fully covered practical battle dress, natural proportions, strictly heroic and modest. Keep exactly the same face, hair, headgear and costume colours as the reference image. She stands steady and ready like a young officer, feet apart, one fist pressed against the open palm of the other hand in front of her chest in a respectful warrior salute, exactly two arms and two hands, a clear brave look straight at the viewer. The body is turned slightly in a three-quarter view, natural heroic proportions about 7 heads tall as in the reference, the whole body from the top of the topknot to the soles of both feet inside the frame with a small margin, both boots clearly visible, hands empty, no weapon, no cape. Isolated on a fully transparent background, no ground, no shadow on the ground, no scenery, no glow cloud, no effects. Premium fighting-game key art, semi-realistic hand-painted style with bold ink outlines, dramatic rim light in icy pale cyan moonlight, high contrast, no text, no letters, no logo, no watermark.",
+    "date": "2026-12-23",
+    "key": "portraits/hua_mulan_full.webp",
+    "localFix": "다리 사이의 뒤 옷단과 흩어진 점을 지움 (원본 pictures_candidates/full_original.png)",
+    "totalCredits": 1.5
+   }
+  }
+ }
+}

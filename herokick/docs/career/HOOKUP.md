@@ -12,13 +12,42 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 230 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 230 · 어긋남 0` 이다.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 231 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 231 · 어긋남 0` 이다.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
 7. **문을 연다.** M 의 메뉴 줄이 들어간 순간부터 사람이 도전 모드를 볼 수 있다. G6 · G7 이 통과하지 않으면 M-05(메뉴 줄)만 빼 두고 나머지를 넣는다. `?screen=career` 로는 열린다.
 
 8. **소품 목록을 새로 만든다.** 배포판을 만들기 전에 `node tools/manifest.mjs` 를 한 번 돌린다. `venue_*.glb` 와 `generic.glb` 가 새 파일이다.
+
+### 넣은 날의 기록 (2026-12-23)
+
+PLAY3 뒤의 소스에 토막을 모두 넣었다. 이 나무에서 `hookup_check.mjs` 는 `이미 들어감 231 · 어긋남 0` 이다. PLAY3 때문에 어긋난 토막은 없었다(처음 227개가 그대로 들어갔다). 넣은 뒤에 찾은 넷은 이 문서를 먼저 고치고 같은 글을 소스에 넣었다.
+
+- V 절: 설정이 저장소를 기다리느라 늦게 떴다. 저장 칸은 그 탭을 고를 때 받는다. 탭 다섯은 넷의 너비에 넣었다.
+- G3-63: 마우스로 쓰는 16:10 안팎의 창에서 '선수' 탭의 능력치 이름이 넘쳤다.
+- M-11: `?scene=uilab&screen=career` 가 떨어졌다.
+- M-12: `static_check` 가 도전 모드도 연다.
+
+| 무엇 | 넣기 전 | 넣은 뒤 |
+|---|---|---|
+| `playerdef_proof hash --n 24` (24판, 196,638틱) | `7e065bdf` · 요약 `9d9d064f` | 같다 |
+| `simtest determinism equiv data inputs` | PASS, 경고 0 | PASS, 경고 0. `summaryHash` 넷만 다르다(S-14 가 요약에 칸을 더한다) |
+| `specials_proof` · `modes_proof` · `controls_proof` | 90 · 79 · 94 통과 | 같다. 실패 0 |
+| `venue_check --hero` (영웅 구장 여덟 × 두 품질) | 넣기 전의 지문 | 16 통과, 같다 |
+| 영웅 경기 규칙의 시간 (48,844틱 일곱 번의 가운데 값) | 틱마다 33.5 µs | 32.7 µs |
+| 메뉴가 뜨는 시간 (왕복 60 ms, 다섯 번의 가운데 값) | 3,027 ms, 요청 118 | 3,028 ms, 요청 118 |
+| 설정을 처음 여는 시간 (같은 조건) | 13 ms (10–34) | 33 ms (11–40). 고치기 전의 V 토막은 474 ms |
+| 타이틀까지의 바이트 | 1,201,734 (여유 55.2 KB) | 1,212,689 (여유 44.5 KB). 한도 1.2 MB 안이지만 **비워 둘 50 KB 에 5.5 KB 모자란다** |
+| 타이틀 뒤에 더 받는 것 (영웅만 하는 사람) | - | 저장소 넷 42 KB. 타이틀에서 누른 뒤에 뒤에서 받고 기다리지 않는다(S0-01) |
+| `check.mjs --require M4` | FAIL 0 · WARN 11 | FAIL 0 · WARN 11 |
+| `assets/manifest.json` | 293개 | 317개 (구장 소품 24) |
+
+이은 것: `playerdef_proof` 실패 0, `career_sim --careers 2` 16판 0 failed, `hooked_proof` 19, `kit_check` 실패 0, `store_proof` 152, `career_proof` 3,753, `generic_shots` 60, `venue_check` 나머지 69, `flow_proof` 의 모든 묶음이 1280×720 과 844×390 에서 통과(1000×609 는 `touch manual save tabs` 만 돌렸다). `shot` 은 smoke 3 · ui 16 · mobile 3 · menus 56 · labs 7 장 모두 통과.
+
+바뀐 기댓값 셋: `summaryHash`(S-14), `shot --preset ui` 15 → 16장(M-04 로 화면 이름이 하나 늘었다), `static_check` 12 → 13장(M-12).
+
+남은 것: `econ_sim` 과 `career_bot` 은 "다시 재야 한다" 로 실패한다(6번. 다음 단계). 낡은 값으로 본 G6 · G7 은 아직 통과가 아니다: 골 0.91(2–5), 무승부 41.5%(35% 이하), 승률 44.5%(55–75%). 메뉴 줄(M-05)은 넣어 두었다. 그 값을 맞추지 못한 채로 배포하게 되면 7번대로 M-05 만 뺀다.
 
 2026-12-22 에 PLAY3 앞의 소스를 복사한 나무에서 1–5 를 그대로 해 보았다. 값은 S-1 절과 '다시 재기' 에 있다.
 
@@ -114,6 +143,20 @@ import { runCareer } from '../career.js';
 export { runCareer, afterCareer } from '../career.js';
 /** 화면 실험실의 screen=career: 저장 칸부터 시작하는 흐름 그대로 */
 export default (ui) => runCareer(ui);
+```
+
+### M-12 `tools/static_check.mjs` 메뉴를 도는 차례
+
+왜: 이 검사는 복사본에서 메뉴의 화면을 모두 열고 한 판을 돌린 뒤 '받지 않은 스타일시트' 를 찾는다. 도전 모드를 열지 않으면 `css/career.css` 가 걸린다. 도전 모드의 저장 칸도 연다. 검사가 더 엄해진다: 복사본에 도전 모드의 파일이 빠지면 이제 여기서 걸린다.
+시험: `node tools/static_check.mjs` 화면 13장(전에는 12장), 문제 0개.
+
+```js 지금
+      ['practice', 'menu.practice', 'practice'], ['watch',
+```
+
+```js 바꿈
+      ['career', 'menu.career', 'career_slots'],
+      ['practice', 'menu.practice', 'practice'], ['watch',
 ```
 
 ### M-05 `src/ui/screens/bodies.js` `menuScreen` 의 줄
@@ -2232,7 +2275,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 
 ### 넣은 뒤에 보는 것 (G)
 
-`hookup_check.mjs --apply` 의 수는 지금 모두 **230** 이다(2026-12-23 에 V 절을 다시 써서 둘, M-11 로 하나가 늘었다. G6 까지는 227. 아래 표들의 118 · 139 · 211 · 217 · 225 는 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
+`hookup_check.mjs --apply` 의 수는 지금 모두 **231** 이다(2026-12-23 에 V 절을 다시 써서 둘, M-11 · M-12 로 둘이 늘었다. G6 까지는 227. 아래 표들의 118 · 139 · 211 · 217 · 225 는 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
 `generic_shots.mjs` 는 이제 열 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
 
 | 무엇 | 명령 | 사본에서 잰 값 |

@@ -13,6 +13,7 @@
 //   '--half 120 --cine' 에서는 대신 명세 3.1 의 승점률 · 골 · 뺏긴 횟수 · 소유 수 · 시간 몫(G-M6–M9, F12)을 판정한다. 보통이 아니면 G-M7 만.
 //   LOCK 은 TACKLE 의 한 부분(슬라이딩으로 공을 딴 직후 묶인 동안의 패스, G-P6)만 돌린다. '--cross far' 는 CROSS 의 골라인 13 m 줄(G-C6)만.
 //   보통 · '--half 120 --cine' 의 MATCH 는 사람이 게이지를 떼는 순간마다 경기를 복사해 반 · 퍼펙트 · 톡으로 바꿔 차 보고 골 비율을 견준다(G-S7). --fork 는 다른 조건에서도 한다.
+//   --setup 파일 은 경기 설정 · 사람 모형 · 판마다의 셈을 그 파일에서 받는다(도전 모드: tools/career/human_setup.mjs). 이때도 관문은 판정하지 않는다. 쓰지 않으면 아무것도 달라지지 않는다.
 //   관문의 두 단: 실패(F)와 경고(W, 다음 목표). 경고는 종료 코드를 바꾸지 않는다.
 //
 // 입력 길: 가짜 keydown / keyup → 진짜 core/input.js(createInput, 배치 'football') → sample('kb') → 카메라 요로 돌림(scenes/match.js 와 같은 식) →
@@ -40,7 +41,8 @@ const CROSS_FAR = argOf('cross') === 'far';                                // CR
 const CINE = argv.includes('--cine'); const BOTW = argv.includes('--botw');
 const FORK = argv.includes('--fork') || (HALF === 120 && CINE && !BOTW && DIFF === 'normal');      // 슛의 값을 같은 순간에서 갈라 본다 (G-S7)
 const LONG_COND = HALF === 120 && CINE && !BOTW;                           // 표 3.1 의 '전후반 120초 · 컷인 켬' 조건 (G-M6–M9 · M11)
-const BASE_COND = DIFF === 'normal' && HALF === 60 && !CINE && !BOTW;      // 표 3.1 의 '온 경기' 조건
+const SETUP = argOf('setup') ? await import(pathToFileURL(resolve(argOf('setup'))).href) : null;   // { HUMAN?, config(half, autoSwitch), watch(m, evs), done(m) → 판의 셈, report([셈]) }
+const BASE_COND = !SETUP && DIFF === 'normal' && HALF === 60 && !CINE && !BOTW;      // 표 3.1 의 '온 경기' 조건
 const imp = (p) => import(pathToFileURL(join(ROOT, p)).href);
 
 const D = await imp('src/data/index.js');
@@ -66,6 +68,7 @@ export const HUMAN = Object.freeze({
   steerEvery: [7, 11],     // 방향키를 고쳐 누르는 간격
   headerSd: 6,             // 크로스를 보고 누르는 때의 표준 편차
   promptSd: 5,             // 골키퍼 "막아라" 고리를 맞추는 표준 편차
+  ...(SETUP && SETUP.HUMAN),
 });
 
 // ── 자질구레한 것 ────────────────────────────────────────────────────────────
@@ -160,7 +163,7 @@ const NEUTRAL = { mx: 0, mz: 0, a: false, b: false, c: false, s: false, ult: fal
 
 function newMatch(r, { home, away, autoSwitch = 'assist', half = 120, mode = null, cine = false } = {}) {
   const h = home || r.pick(TEAMS); let a = away || r.pick(TEAMS); while (a === h) a = r.pick(TEAMS);
-  const m = SIM.createMatch({ home: h, away: a, pitch: 'grass', seed: r.i(1, 2 ** 30), headless: !cine, debug: true, difficulty: DIFF, halfSeconds: half, humans: [{ team: 0, device: 'kb' }], options: cine ? { autoSwitch, cutin: 'full', intro: false, replay: 'off' } : { autoSwitch } });
+  const m = SIM.createMatch(SETUP ? { ...SETUP.config(half, autoSwitch), headless: !cine, debug: true } : { home: h, away: a, pitch: 'grass', seed: r.i(1, 2 ** 30), headless: !cine, debug: true, difficulty: DIFF, halfSeconds: half, humans: [{ team: 0, device: 'kb' }], options: cine ? { autoSwitch, cutin: 'full', intro: false, replay: 'off' } : { autoSwitch } });
   m.cfg.controlScheme = 'football';
   if (mode) MODES.set(m, mode);
   for (let i = 0; i < (cine ? 900 : 400) && m.phase !== 'play'; i++) SIM.step(m, [NEUTRAL]);
@@ -1107,7 +1110,7 @@ function playMatch(r, { half = HALF, through = null, cams = null, home, away, id
     const ctrl0 = m.teams[0].ctrl; const had = m.players[ctrl0] && m.players[ctrl0].hasBall;
     const st0 = m.phase === 'play' && !m.cine; if (!idle) H.tick();
     if (log.fork) { if (fork) { const json = SIM.serialize(m); const o = { dG: log.fork.dG, press: log.fork.press, ahead: log.fork.ahead }; for (const [b, h] of Object.entries(FORK_HOLD)) o[b] = forkShot(json, log.fork.k, h); A.fork.push(o); } log.fork = null; }
-    const evs = tick(m);
+    const evs = tick(m); if (SETUP) SETUP.watch(m, evs);
     // 우리가 공을 잃게 한 사건 (우리 선수가 당한 것만). steal 은 possession 뒤에 나오므로 같은 틱의 사건을 먼저 훑는다
     for (const e of evs) { const w = lossCause(e, m); if (w && (!cause || cause.t !== play || CAUSE_RANK[w[0]] < CAUSE_RANK[cause.k])) cause = { k: w[0], why: w.join(':'), t: play }; }
     if (had && st0) {
@@ -1149,7 +1152,7 @@ function playMatch(r, { half = HALF, through = null, cams = null, home, away, id
     if (me && me.hasBall && !m.cine) { A.atk.ticks++; if (h && (h.s === 'spShot' || h.s === 'spDribble')) A.atk.avail++; }
     if (me && me.hasBall && !m.cine && play % 5 === 0) supportAt(m, me, A, cams);
   }
-  endSeg(); A.play = play; A.log = log; A.score = m.score.slice(); return A;
+  endSeg(); A.play = play; A.log = log; A.score = m.score.slice(); if (SETUP) A.extra = SETUP.done(m); return A;
 }
 /** 우리 선수가 공을 잃게 한 사건이면 [갈래, 이름], 아니면 null. 상대에게서 우리가 딴 공(자기 뺏기)은 까닭이 아니다 */
 const CAUSE_RANK = { steal: 0, hit: 1, tackle: 2, loose: 3 };
@@ -1224,7 +1227,7 @@ function printMatch(s) {
 function secMATCH() {
   const S = {}; OUT.sections.MATCH = S; const n = Math.max(4, Math.round(60 * SCALE));
   head(`MATCH — 온 경기 ${n}판 (전후반 ${HALF}초${CINE ? ' · 컷인 켬' : ''}${BOTW ? ' · 스루 · 로빙을 자주 누르는 봇' : ''}), 사람 대신 = 팀 0, 상대 AI ${DIFF}`);
-  const L = []; for (let i = 0; i < n; i++) L.push(playMatch(nextRng(), { fork: FORK })); S.all = sumMatches(L); S.per = L.map(perMatch); printMatch(S.all); save();
+  const L = []; for (let i = 0; i < n; i++) L.push(playMatch(nextRng(), { fork: FORK })); S.all = sumMatches(L); S.per = L.map(perMatch); printMatch(S.all); if (SETUP) { S.extra = L.map((a) => a.extra); SETUP.report(S.extra); } save();
   if (BOTW && DIFF === 'normal') for (const [id, kind, nm, need] of [['G-M10', 'through', '스루', 60], ['G-M10b', 'lob', '로빙', 55]]) { const v = S.all.byKind[kind]; gate(id, `온 경기 ${nm}를 우리 편이 받음 (목표 ${need + 15})`, v ? v.team : NaN, need, '>=', v ? v.n : 0); }
   if (LONG_COND) longGates(S.per);
   else if (!BASE_COND) say('    조건을 바꿔 돌렸다: MATCH 관문(보통 · 전후반 60초)은 판정하지 않는다');

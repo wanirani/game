@@ -65,7 +65,7 @@ export const CB = {
   },
   // 15.4 S-15 '눌러 쓰는 눈금' s = 2 + 0.08a. 켜 두었다: 지금의 sim 에서 동네 경기의 슛이 영웅 경기(7.4)의 59% (끔, 4.4) → 70% (켬, 5.2), 한 판 골 0.7 → 1.1
   // (tools/career/measure_matches.mjs --n 112 --from 20 --ai normal,easy --soft 0|1, 2026-12-21). sim 이 바뀌면 다시 잰다.
-  scale: { soft: true, softBase: 2, softMul: 0.08 },
+  scale: { soft: true, softBase: 2, softMul: 0.08, by: { shot: [4.2, 0.058], pass: [4.2, 0.058] } },
   soon: ['footR', 'footL', 'stamina', 'heading'],       // CA1 에서 다 들어가지 않는 능력치 ('곧 반영' 꼬리표, 4.2). 화면에서는 맨 뒤에 놓는다
   locked: ['footR', 'footL'],                   // 경기에 아직 하나도 쓰이지 않아 포인트를 줄 수 없는 능력치. S-4 가 들어오면(CA2) 비운다
 
@@ -91,8 +91,8 @@ export const CB = {
 
   // 5.1 + 6.1 + 6.3. n 리그 경기, cup 컵 평균 경기(어림), half 반 길이(초), W 수당, xf 경험치 배수, g · pcap 인기도, pneed 들어가는 인기도
   tiers: [
-    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
-    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [29, 37], W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
+    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -2.5, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
+    { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [29, 37], opp: { speed: -2, shot: -0.5, defense: -0.5 }, W: 45, crowd: [80, 300], xf: 1.2, g: 0.9, pcap: 20, lvCap: 14, pneed: 4 },
     { n: 7, cup: 2, half: 60, ai: 'normal', ovr: [34, 42], W: 70, crowd: [50, 500], xf: 1.45, g: 1.0, pcap: 28, lvCap: 20, pneed: 10 },
     { n: 7, cup: 2, half: 90, ai: 'normal', ovr: [39, 48], W: 100, crowd: [200, 1500], xf: 1.75, g: 1.0, pcap: 36, lvCap: 26, pneed: 18 },
     { n: 11, cup: 2, half: 90, ai: 'normal', ovr: [45, 55], W: 150, crowd: [1000, 8000], xf: 2.1, g: 0.9, pcap: 46, lvCap: 33, pneed: 26 },
@@ -101,7 +101,7 @@ export const CB = {
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [67, 79], W: 520, crowd: [8000, 60000], xf: 3.3, g: 1.0, pcap: 80, lvCap: 52, pneed: 56 },
     { n: 7, cup: 2, half: 120, ai: 'legend', ovr: [76, 90], W: 800, crowd: [25000, 80000], xf: 3.8, g: 1.0, pcap: 100, lvCap: 60, pneed: 70 },
   ],
-  opts: { diffOvr: 4, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3 },   // 5.1 선택지, 16.3 의 조언
+  opts: { diffOvr: 4, easyOpp: { speed: -1, shot: -1, pass: -1, defense: -1 }, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3 },   // 5.1 선택지, 16.3 의 조언
   forfeit: { goals: 3, rate: 4 },               // 13.4 의 9: 경기 포기는 0 대 3. 경험치 · 수당 · 인기도는 없다
 
   rate: {                                       // 6.2. 횟수는 모두 60초 반으로 바꾼 값
@@ -118,8 +118,8 @@ export const CB = {
     // 단계마다의 보정: tune[단계][포지션] = [평점 바탕에 더하기, 기여에 곱하기]. 위의 계수는 영웅 경기의 기록으로 맞춘 것이라 능력치가 낮은 동네 · 권역에서는 포지션 넷이 고르지 않다.
     // 값은 tools/career/real_sim.mjs --merge … --fit 이 알려 준다. sim 이 바뀌면 다시 잰다(HOOKUP.md '다시 재기'). 적지 않은 단계는 [0, 1]
     tune: [
-      { FW: [0.6, 2.1], MF: [0.6, 2.0], DF: [0.6, 1.35], GK: [-0.7, 0.86] },
-      { FW: [0.42, 2.0], MF: [0.6, 1.9], DF: [0.5, 1.4], GK: [-0.65, 0.87] },
+      { FW: [0.18, 1.3], MF: [0.28, 1.54], DF: [0.31, 1.36], GK: [-0.27, 1.04] },
+      { FW: [0.25, 1.28], MF: [0.34, 1.48], DF: [0.27, 1.2], GK: [-0.14, 1.06] },
     ],
   },
   pop: {                                        // 6.1

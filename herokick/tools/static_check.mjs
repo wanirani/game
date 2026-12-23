@@ -213,6 +213,7 @@ async function main() {
     const label = (k) => page.evaluate((key) => (window.__hk && window.__hk.ctx && window.__hk.ctx.ui ? window.__hk.ctx.ui.t(key) : key), k);
     const modes = [
       ['quick', 'menu.quick', 'teamselect'], ['cup', 'menu.cup', ['teamselect', 'cup']], ['dream', 'menu.dream', 'dream'],
+      ['career', 'menu.career', 'career_slots'],
       ['practice', 'menu.practice', 'practice'], ['watch', 'menu.watch', 'teamselect'], ['settings', 'menu.settings', 'settings'], ['help', 'menu.help', 'help'],
     ];
     for (const [id, key, screen] of modes) {

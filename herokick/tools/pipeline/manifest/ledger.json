@@ -6275,6 +6275,1107 @@
    ],
    "hero": "robin_hood",
    "job_id": "14c87839-2356-4d8a-8257-1fea794e2321"
+  },
+  {
+   "id": "L0420",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: kintaro cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "43ad5125-44df-47f2-b6e9-de3cfcabeeed"
+  },
+  {
+   "id": "L0421",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: tomoe_gozen cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "tomoe_gozen",
+   "job_id": "1899c8ed-788b-407e-b7c4-9d056ebf560c"
+  },
+  {
+   "id": "L0422",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: katsushika_hokusai cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "katsushika_hokusai",
+   "job_id": "ce79aa33-e5eb-456d-8e11-b901d18779e1"
+  },
+  {
+   "id": "L0423",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: miyamoto_musashi cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "miyamoto_musashi",
+   "captain": true,
+   "job_id": "ce58a14c-04b0-4fba-b349-997dc3dd5863"
+  },
+  {
+   "id": "L0424",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: minamoto_yoshitsune cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "minamoto_yoshitsune",
+   "job_id": "a53e9073-ea52-4598-b3bf-5064283c7097"
+  },
+  {
+   "id": "L0425",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: qin_shi_huang cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "d5185018-fcb8-45a6-affc-4e404f693a00"
+  },
+  {
+   "id": "L0426",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: xiang_yu cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "xiang_yu",
+   "job_id": "90d31f73-1731-428d-a5fc-b516b32d5f70"
+  },
+  {
+   "id": "L0427",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: zhuge_liang cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "zhuge_liang",
+   "job_id": "6e03ceee-fb7c-40d6-b4d2-23ff1de8af56"
+  },
+  {
+   "id": "L0428",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: guan_yu cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "guan_yu",
+   "captain": true,
+   "job_id": "a5d2e611-0de5-49ed-8e50-560186eceb43"
+  },
+  {
+   "id": "L0429",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: hua_mulan cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "073a7762-ecb4-4024-a170-d909d6034940"
+  },
+  {
+   "id": "L0430",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: marcus_aurelius cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/marcus_aurelius.webp"
+   ],
+   "hero": "marcus_aurelius",
+   "job_id": "5e041a5c-a4df-4cf3-be07-dc53e9823bee"
+  },
+  {
+   "id": "L0431",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: spartacus cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/spartacus.webp"
+   ],
+   "hero": "spartacus",
+   "job_id": "8fe156ca-42c5-4548-ac91-aeefd54b4979"
+  },
+  {
+   "id": "L0432",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: leonardo_da_vinci cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/leonardo_da_vinci.webp"
+   ],
+   "hero": "leonardo_da_vinci",
+   "job_id": "2a8d21dd-4701-4631-a2b4-62b1c6318433"
+  },
+  {
+   "id": "L0433",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: julius_caesar cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/julius_caesar.webp"
+   ],
+   "hero": "julius_caesar",
+   "captain": true,
+   "job_id": "52f763bc-abc6-437b-ae70-55f1330dbb79"
+  },
+  {
+   "id": "L0434",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: romulus cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/romulus.webp"
+   ],
+   "hero": "romulus",
+   "job_id": "13690c75-c407-4fd6-a1b3-f7ddb0057a4f"
+  },
+  {
+   "id": "L0435",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: king_arthur cut-in retry 1 edit (both hands bare, zoom out) 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/king_arthur.webp"
+   ],
+   "hero": "king_arthur",
+   "captain": true,
+   "job_id": "e893dda5-3566-42f5-ab5b-69adb0f600c1"
+  },
+  {
+   "id": "L0436",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: leonidas 금박 초상 A 1k 1:1 illustration",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/leonidas.webp"
+   ],
+   "hero": "leonidas",
+   "job_id": "726801f9-0a2d-466c-9e41-3a39575c5b82"
+  },
+  {
+   "id": "L0437",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: heracles 금박 초상 A 1k 1:1 illustration",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/heracles.webp"
+   ],
+   "hero": "heracles",
+   "job_id": "d77358aa-a893-4b3f-8601-186144d40b2c"
+  },
+  {
+   "id": "L0438",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: odysseus 금박 초상 A 1k 1:1 illustration",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/odysseus.webp"
+   ],
+   "hero": "odysseus",
+   "job_id": "472b4940-4de1-452a-b0fb-49257fb94226"
+  },
+  {
+   "id": "L0439",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: achilles 금박 초상 A 1k 1:1 illustration",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/achilles.webp"
+   ],
+   "hero": "achilles",
+   "job_id": "7c957b2c-2766-448b-bfd3-c207a62d3a7d"
+  },
+  {
+   "id": "L0440",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: khufu 금박 초상 A 1k 1:1 illustration",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/khufu.webp"
+   ],
+   "hero": "khufu",
+   "job_id": "15510a78-6af6-4894-930d-0da8d5e9f6fe"
+  },
+  {
+   "id": "L0441",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: hatshepsut 금박 초상 A 1k 1:1 illustration",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/hatshepsut.webp"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "b44e0e91-0b9b-4dd3-9873-1b8a145228ed"
+  },
+  {
+   "id": "L0442",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: cleopatra 금박 초상 A 1k 1:1 illustration",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/cleopatra.webp"
+   ],
+   "hero": "cleopatra",
+   "job_id": "613598a7-344a-4284-9c08-a3872fae90a4"
+  },
+  {
+   "id": "L0443",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: tutankhamun 금박 초상 A 1k 1:1 illustration",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/tutankhamun.webp"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "c99ce1a3-f818-479d-b905-3520b2548e30"
+  },
+  {
+   "id": "L0444",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: miyamoto_musashi ultimate cut-in 4k 16:9",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [],
+   "hero": "miyamoto_musashi",
+   "captain": true,
+   "job_id": "9e4926c4-f315-4c94-81c5-adb1482a7ae1"
+  },
+  {
+   "id": "L0445",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: guan_yu ultimate cut-in 4k 16:9",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [],
+   "hero": "guan_yu",
+   "captain": true,
+   "job_id": "42c6b059-0e1b-4b44-8398-a80583bfe661"
+  },
+  {
+   "id": "L0446",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: miyamoto_musashi cut-in retry (ponytail cut at top) 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "miyamoto_musashi",
+   "captain": true,
+   "job_id": "588c2f97-d2e7-4fcb-a63a-5dbeec88a5d2"
+  },
+  {
+   "id": "L0447",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: kintaro full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "98e7c0f2-6d7b-4ecb-bfb6-a5e94c1698d3"
+  },
+  {
+   "id": "L0448",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: tomoe_gozen full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "tomoe_gozen",
+   "job_id": "27c059b0-a1a9-48ac-8033-b13d3b779acc"
+  },
+  {
+   "id": "L0449",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: katsushika_hokusai full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "katsushika_hokusai",
+   "job_id": "3e632053-9bd4-4a04-b313-abcf62155823"
+  },
+  {
+   "id": "L0450",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: miyamoto_musashi full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "miyamoto_musashi",
+   "captain": true,
+   "job_id": "3802ec24-48fc-4038-9435-2a35a471b711"
+  },
+  {
+   "id": "L0451",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: minamoto_yoshitsune full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "minamoto_yoshitsune",
+   "job_id": "8b7cef04-4827-4f2d-91f3-6d6f15f71a51"
+  },
+  {
+   "id": "L0452",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: qin_shi_huang full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "c0055de3-0526-49a9-8a6a-39538ca301f8"
+  },
+  {
+   "id": "L0453",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: xiang_yu full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "xiang_yu",
+   "job_id": "a4577d5e-2dc5-4162-a30d-313ede888584"
+  },
+  {
+   "id": "L0454",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: zhuge_liang full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "zhuge_liang",
+   "job_id": "1a787dca-cdef-4410-85bf-fe9d9b2eff78"
+  },
+  {
+   "id": "L0455",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: guan_yu full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "guan_yu",
+   "captain": true,
+   "job_id": "55cae55c-9264-41e0-9e49-fdaa55cf0a51"
+  },
+  {
+   "id": "L0456",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: hua_mulan full body 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "948a0248-a8d8-40a6-9e64-a42a77d3d859"
+  },
+  {
+   "id": "L0457",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: king_arthur ultimate 4k 16:9 opaque",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [
+    "cutins/king_arthur_ult.webp"
+   ],
+   "hero": "king_arthur",
+   "captain": true,
+   "job_id": "a52c1467-5a71-4f18-94e2-6f6e8d2d221b"
+  },
+  {
+   "id": "L0458",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: julius_caesar ultimate 4k 16:9 opaque",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [
+    "cutins/julius_caesar_ult.webp"
+   ],
+   "hero": "julius_caesar",
+   "captain": true,
+   "job_id": "4e84c893-5ac0-4fb0-8c57-da256020db3d"
+  },
+  {
+   "id": "L0459",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: robin_hood cut-in retry 1 edit (light arrow off the face, zoom out) 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/robin_hood.webp"
+   ],
+   "hero": "robin_hood",
+   "job_id": "c9454cc5-fd44-4c5b-be95-90161770f190"
+  },
+  {
+   "id": "L0460",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: leonidas 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/leonidas.webp"
+   ],
+   "hero": "leonidas",
+   "job_id": "c7b5a4ad-99cc-4cf2-a044-bd286bd9e59b"
+  },
+  {
+   "id": "L0461",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: heracles 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/heracles.webp"
+   ],
+   "hero": "heracles",
+   "job_id": "f4798c2f-855c-4c1b-898c-34d25ddcbece"
+  },
+  {
+   "id": "L0462",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: odysseus 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/odysseus.webp"
+   ],
+   "hero": "odysseus",
+   "job_id": "f1970db6-7d48-4d4a-88ea-67ecafb87c62"
+  },
+  {
+   "id": "L0463",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: achilles 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/achilles.webp"
+   ],
+   "hero": "achilles",
+   "job_id": "9fefcbd5-696c-4c97-b219-1b4dcf8f93db"
+  },
+  {
+   "id": "L0464",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: alexander 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/alexander.webp"
+   ],
+   "hero": "alexander",
+   "captain": true,
+   "job_id": "1ccf451c-9e37-449b-8ac3-8887d1dd85f4"
+  },
+  {
+   "id": "L0465",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: khufu 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/khufu.webp"
+   ],
+   "hero": "khufu",
+   "job_id": "4381430d-6c38-4a45-92ce-fdbed37ce9bf"
+  },
+  {
+   "id": "L0466",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: hatshepsut 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/hatshepsut.webp"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "30c128f2-9c0a-424a-9a51-8c16058168f5"
+  },
+  {
+   "id": "L0467",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: cleopatra 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/cleopatra.webp"
+   ],
+   "hero": "cleopatra",
+   "job_id": "f5a4596e-aff0-4734-af9a-e8172c7af214"
+  },
+  {
+   "id": "L0468",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: ramesses_ii 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/ramesses_ii.webp"
+   ],
+   "hero": "ramesses_ii",
+   "captain": true,
+   "job_id": "18d621fd-4966-4455-aea9-97eb59785df8"
+  },
+  {
+   "id": "L0469",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: tutankhamun 컷인 A 2k 16:9 transparent illustration",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/tutankhamun.webp"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "fff5b9b3-3b14-488b-99dc-c7598b9a0960"
+  },
+  {
+   "id": "L0470",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: nelson select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/nelson_full.webp"
+   ],
+   "hero": "nelson",
+   "job_id": "2576a114-78a3-4520-8278-df4cbdad82b7"
+  },
+  {
+   "id": "L0471",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: boudica select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/boudica_full.webp"
+   ],
+   "hero": "boudica",
+   "job_id": "fb68944a-6081-413a-8130-7d1dc919340b"
+  },
+  {
+   "id": "L0472",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: elizabeth_i select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/elizabeth_i_full.webp"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": "d4776c6e-4ec3-4614-a88f-8dcd638dcd16"
+  },
+  {
+   "id": "L0473",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: king_arthur select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/king_arthur_full.webp"
+   ],
+   "hero": "king_arthur",
+   "captain": true,
+   "job_id": "e185c961-9b79-4fab-8ab7-1ffd9485e857"
+  },
+  {
+   "id": "L0474",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: robin_hood select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/robin_hood_full.webp"
+   ],
+   "hero": "robin_hood",
+   "job_id": "713ceb20-7cbb-40ef-a2f4-2231e20ebaed"
+  },
+  {
+   "id": "L0475",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: marcus_aurelius select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/marcus_aurelius_full.webp"
+   ],
+   "hero": "marcus_aurelius",
+   "job_id": "ca82f371-613a-4716-8997-06e5d6b6ef7f"
+  },
+  {
+   "id": "L0476",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: spartacus select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/spartacus_full.webp"
+   ],
+   "hero": "spartacus",
+   "job_id": "104156fa-7a9d-4b97-95ee-525b3a5ed663"
+  },
+  {
+   "id": "L0477",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: leonardo_da_vinci select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/leonardo_da_vinci_full.webp"
+   ],
+   "hero": "leonardo_da_vinci",
+   "job_id": "18d70d63-f733-436d-a796-ba658330883c"
+  },
+  {
+   "id": "L0478",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: julius_caesar select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/julius_caesar_full.webp"
+   ],
+   "hero": "julius_caesar",
+   "captain": true,
+   "job_id": "83802a8b-7e28-450e-b583-934ab5f1fc55"
+  },
+  {
+   "id": "L0479",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: romulus select-screen full figure 2k 3:4 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/romulus_full.webp"
+   ],
+   "hero": "romulus",
+   "job_id": "e1167dba-f38f-4b89-bd44-32b3789f3b3c"
+  },
+  {
+   "id": "L0480",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: heracles 컷인 B (첫 그림 편집) 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/heracles.webp"
+   ],
+   "hero": "heracles",
+   "job_id": "194490de-bc9a-4b16-a847-cd6fcadccd7b",
+   "note": "재시도 1: 첫 그림은 바위가 위 끝을 덮고 뒤에 빛 안개가 있음"
+  },
+  {
+   "id": "L0481",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: alexander 컷인 B (첫 그림 편집) 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/alexander.webp"
+   ],
+   "hero": "alexander",
+   "captain": true,
+   "job_id": "a81e15c7-3c57-4421-828a-b5159da4e658",
+   "note": "재시도 1: 짧은 어깨 망토가 긴 망토로 바뀌고 위·오른쪽 끝에서 잘림"
+  },
+  {
+   "id": "L0482",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: alexander 필살기 A 4k 16:9 opaque",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [
+    "cutins/alexander_ult.webp"
+   ],
+   "hero": "alexander",
+   "captain": true,
+   "job_id": "7b06c77f-460f-4d4c-9caa-9247ca8f181f"
+  },
+  {
+   "id": "L0483",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: ramesses_ii 필살기 A 4k 16:9 opaque",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [
+    "cutins/ramesses_ii_ult.webp"
+   ],
+   "hero": "ramesses_ii",
+   "captain": true,
+   "job_id": "5e2014e1-923e-439a-98d6-dbff83dc6f52"
+  },
+  {
+   "id": "L0484",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: leonidas 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/leonidas_full.webp"
+   ],
+   "hero": "leonidas",
+   "job_id": "9d3c1e67-1f8c-4c42-aef6-e4d466584fc4"
+  },
+  {
+   "id": "L0485",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: heracles 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/heracles_full.webp"
+   ],
+   "hero": "heracles",
+   "job_id": "db36cb7c-47cf-4373-aa90-0f7ce7395e65"
+  },
+  {
+   "id": "L0486",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: odysseus 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/odysseus_full.webp"
+   ],
+   "hero": "odysseus",
+   "job_id": "822f6266-05a8-4f2a-ad23-1cca0f843294"
+  },
+  {
+   "id": "L0487",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: achilles 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/achilles_full.webp"
+   ],
+   "hero": "achilles",
+   "job_id": "0d994933-a446-40f4-9e67-b58ca4e58d42"
+  },
+  {
+   "id": "L0488",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: alexander 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/alexander_full.webp"
+   ],
+   "hero": "alexander",
+   "captain": true,
+   "job_id": "501ff13f-c218-4454-92fe-a47b40e174f7"
+  },
+  {
+   "id": "L0489",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: khufu 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/khufu_full.webp"
+   ],
+   "hero": "khufu",
+   "job_id": "bbc316d0-06b0-4cb9-b690-bfeb73995d7d"
+  },
+  {
+   "id": "L0490",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: hatshepsut 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/hatshepsut_full.webp"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "b5efac72-b19c-4eb4-b53e-630be9aad5e1"
+  },
+  {
+   "id": "L0491",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: cleopatra 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/cleopatra_full.webp"
+   ],
+   "hero": "cleopatra",
+   "job_id": "fea9d710-6c58-45f7-9411-fa491d9efdb4"
+  },
+  {
+   "id": "L0492",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: ramesses_ii 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/ramesses_ii_full.webp"
+   ],
+   "hero": "ramesses_ii",
+   "captain": true,
+   "job_id": "9f3abdb9-4d0a-4e61-860e-3d334fc9cb71"
+  },
+  {
+   "id": "L0493",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: tutankhamun 전신 A 2k 3:4 transparent characters",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "portraits/tutankhamun_full.webp"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "c21e6f99-e4b4-4b6c-b543-e2019013dbd6"
+  },
+  {
+   "id": "L0494",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: robin_hood cut-in retry 2 edit of the locally cleaned picture 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/robin_hood.webp"
+   ],
+   "hero": "robin_hood",
+   "job_id": "bf6d99d4-5887-4db2-95bb-ddf33e1926c0"
   }
  ]
 }

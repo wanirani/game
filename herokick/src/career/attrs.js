@@ -132,24 +132,25 @@ export function ovrOf(attr, role) {
 
 // ── sim 과 잇기 (4.1 · 4.2 의 A) ───────────────────────────────────────────────
 
-/** 능력치 1 … 99 → sim 의 1 … 10 (소수) */
-export function simScale(a) {
+/** 능력치 1 … 99 → sim 의 1 … 10 (소수). stat = 접은 능력치의 이름: CB.scale.by 에 있으면 그 눈금 [바탕, 기울기] 를 쓴다 */
+export function simScale(a, stat = '') {
   const S = CB.scale;
-  return S.soft ? clamp(S.softBase + S.softMul * a, 1, 10) : clamp((a + 1) / 10, 1, 10);
+  const [base, mul] = S.by[stat] || [S.softBase, S.softMul];
+  return S.soft ? clamp(base + mul * a, 1, 10) : clamp((a + 1) / 10, 1, 10);
 }
 
-const fold = (attr, row) => {
+const fold = (attr, row, stat) => {
   let s = 0;
   for (const id of ATTRS) if (row[id]) s += row[id] * attr[IDX[id]];
-  return Math.round(simScale(s) * 100) / 100;
+  return Math.round(simScale(s, stat) * 100) / 100;
 };
 
 /** 능력치 13개 → 지금 sim 이 읽는 6개 (def.stats) */
 export function foldStats(attr, role) {
   const F = CB.fold;
   return {
-    speed: fold(attr, F.speed), power: fold(attr, F.power), shot: fold(attr, F.shot), pass: fold(attr, F.pass),
-    defense: fold(attr, role === 'GK' ? F.keeper : F.defense), tech: fold(attr, F.tech),
+    speed: fold(attr, F.speed, 'speed'), power: fold(attr, F.power, 'power'), shot: fold(attr, F.shot, 'shot'), pass: fold(attr, F.pass, 'pass'),
+    defense: fold(attr, role === 'GK' ? F.keeper : F.defense, 'defense'), tech: fold(attr, F.tech, 'tech'),
   };
 }
 
