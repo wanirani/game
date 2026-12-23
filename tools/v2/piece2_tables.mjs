@@ -43,18 +43,18 @@ for (const [k, pages] of Object.entries(talks)) {
 // ───────── the tables ─────────
 const WHO = {
   sister: ['장미 수녀원의 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.'],
-  sister_watch: ['다리를 지키는 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.'],
-  sister_ward: ['병자를 돌보는 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.'],
-  sister_young: ['장미 수녀원의 막내', ['past'], 'nun_young', '합쇼체(~습니다). 짧고 조심스럽다.'],
-  elsebeth: ['백작의 첫 신부', ['now'], 'elsebeth', '달고 느린 해체(~렴, ~구나, ~야). 버릇말 「어머」. 세라를 「작은 수녀」라 부른다.'],
+  sister_watch: ['다리를 지키는 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.', 'nun'],
+  sister_ward: ['병자를 돌보는 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.', 'nun'],
+  sister_young: ['장미 수녀원의 막내', ['past'], 'nun_young', '합쇼체(~습니다). 짧고 조심스럽다.', 'nun_young'],
+  elsebeth: ['백작의 첫 신부', ['now'], 'elsebeth', '달고 느린 해체(~렴, ~구나, ~야). 버릇말 「어머」. 세라를 「작은 수녀」라 부른다.', 'elsebeth', { old: 'elsebeth_old' }],
   glass_voice: ['거울 속에서 들리는 목소리', ['past'], null, '엘제베트와 같은 말투. 이름은 아직 나오지 않는다.'],
-  camilla: ['높은 창의 검붉은 사람', ['now'], 'camilla', '서늘한 반말. 한 번에 한 줄.'],
+  camilla: ['높은 창의 검붉은 사람', ['now'], 'camilla', '서늘한 반말. 한 번에 한 줄.', 'camilla'],
 };
 const UNLOCK = { bridge_bell: ['bridge_bell'], seven_sisters: ['met_agnes'], for_the_next: ['lantern_found'], seven_candles: ['candles_lit'], mirror_shutters: ['mirrors_lit'], unfading_rose: ['elsebeth_sent'], mirror_anchor: ['anchor_now'], smith_chest: ['whip_tempered'], first_stilled: ['stilled_freed'], broken_prayer: ['never'] };
 const SHOW = { broken_prayer: ['lantern_found'] };
 const withId = (o, f) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id, { id, ...f(v, id) }]));
 const T = {
-  PEOPLE: withId(ids.people, (name, id) => { const w = WHO[id]; if (!w) throw new Error('WHO has no ' + id); return { name, title: w[0], eras: w[1], model: w[2], portrait: null, side: 'left', voice: w[3] }; }),
+  PEOPLE: withId(ids.people, (name, id) => { const w = WHO[id]; if (!w) throw new Error('WHO has no ' + id); return { name, title: w[0], eras: w[1], model: w[2], portrait: w[4] ?? null, ...(w[5] ? { moods: w[5] } : {}), side: 'left', voice: w[3] }; }),
   ITEMS: withId(ids.items, (v) => v),
   OBJECTIVES: withId(ids.objectives, (text) => ({ text })),
   CHRONICLE: withId(ids.chronicle, (v, id) => ({ order: v.order, kind: v.kind, title: v.title, body: v.text, ...(v.kind === 'blank' ? { past: v.past ?? '', now: v.now ?? '' } : {}),

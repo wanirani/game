@@ -240,7 +240,8 @@ export class Sim {
     if (this.lightN > 0) tickLights(this, dt);   // PIECE 2: candles, wind, the stopped
     if (this.waveN > 0 || this.wv.t > 0) this._waves(dt);
     // HOPFIX: every enemy that walks or floats is taken out of a solid it is in after its turn (_carry) - not one that flies, one that is not in this night (the fled queen) or one still asleep
-    { const E = this.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead) continue; this._bx = e.x; this._bz = e.z; this._enemy(e, dt); if (!e.dead && !e.def.fly && !e.fled && (e.active || e.state === 'dead')) this._carry(e, dt, 0); } }
+    { const E = this.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.dead) continue; this._bx = e.x; this._bz = e.z; this._enemy(e, dt); if (!e.dead && !e.def.fly && !e.fled && (e.active || e.state === 'dead')) this._carry(e, dt, 0); const q = e.sp !== null ? e.sp.den : undefined; if (q !== undefined) { if (e.x < q[0]) e.x = q[0]; else if (e.x > q[1]) e.x = q[1]; } }   // (den = [x0, x1]: the bride never leaves her room)
+    }
     if (this.markN > 0) tickMarks(this, dt);   // PIECE 2
     this._separate(dt);
     this._shots(dt);

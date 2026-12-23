@@ -9,7 +9,7 @@ export const P2_PEOPLE = {
     title: '다리를 지키는 자매',
     eras: ['past'],
     model: 'nun',
-    portrait: null,
+    portrait: 'nun',
     side: 'left',
     voice: '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.',
   },
@@ -19,7 +19,7 @@ export const P2_PEOPLE = {
     title: '병자를 돌보는 자매',
     eras: ['past'],
     model: 'nun',
-    portrait: null,
+    portrait: 'nun',
     side: 'left',
     voice: '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.',
   },
@@ -29,7 +29,7 @@ export const P2_PEOPLE = {
     title: '장미 수녀원의 막내',
     eras: ['past'],
     model: 'nun_young',
-    portrait: null,
+    portrait: 'nun_young',
     side: 'left',
     voice: '합쇼체(~습니다). 짧고 조심스럽다.',
   },
@@ -39,7 +39,8 @@ export const P2_PEOPLE = {
     title: '백작의 첫 신부',
     eras: ['now'],
     model: 'elsebeth',
-    portrait: null,
+    portrait: 'elsebeth',
+    moods: { old: 'elsebeth_old' },
     side: 'left',
     voice: '달고 느린 해체(~렴, ~구나, ~야). 버릇말 「어머」. 세라를 「작은 수녀」라 부른다.',
   },
@@ -53,7 +54,16 @@ export const P2_PEOPLE = {
     side: 'left',
     voice: '엘제베트와 같은 말투. 이름은 아직 나오지 않는다.',
   },
-  camilla: { id: 'camilla', name: '카밀라', title: '높은 창의 검붉은 사람', eras: ['now'], model: 'camilla', portrait: null, side: 'left', voice: '서늘한 반말. 한 번에 한 줄.' },
+  camilla: {
+    id: 'camilla',
+    name: '카밀라',
+    title: '높은 창의 검붉은 사람',
+    eras: ['now'],
+    model: 'camilla',
+    portrait: 'camilla',
+    side: 'left',
+    voice: '서늘한 반말. 한 번에 한 줄.',
+  },
 };
 
 export const P2_ITEMS = {
@@ -388,7 +398,7 @@ export const P2_FLAGS = {
     ],
   },
   inn_night_1: { means: '첫 여관의 밤을 보았다 (등불 3단계)', set: ['ev4_inn_night_1'], read: ['ev4_home', 'ev4_inn_again', 'rules:callLevel', 'ui:innList'] },
-  anchor_rung: { means: '그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)', set: ['ev4_anchor_back', 'ev4_anchor_late'], read: ['ev4_anchor_home'] },
+  anchor_rung: { means: '그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)', world: true, set: ['ev4_anchor_back', 'ev4_anchor_late'], read: ['ev4_anchor_home'] },
 };
 
 export const P2_LETTERS = [

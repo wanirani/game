@@ -326,7 +326,7 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 7 | `ev4_deep_street` | 122–127 | `section.enter` `{ id: 'church' }` · `era:past`, `p2_open`, `!whip_left` · once | the big bell, 1697 | Lotte | the dead are on the main street again; wakes `st_deep` | — |
 | 8 | `ev4_order` | 122–127 | `talk` `{ talk: 'hadwin1.smithy' }` · `p2_open`, `!whip_left` | the forge, 1697 | Hadwin I, the hunter | the order; close picture of the slip as 「카엘」 is written; toast `order_left`; objective `ring_big_bell` (exists; only if `!done:ev4_hill_enter`) | `whip_left`, `pending_change` |
 | 9 | `ev4_temper_home` | 122–127 | `section.enter` `{ id: 'church' }` · `era:now`, `whip_left`, `!whip_tempered` | the big bell, tonight | Hadwin | *film* `forge_chest`; the grip is fitted; toast `tempered`; chronicle `smith_chest`; lesson `temper`; objective `to_convent` (only if `!done:ev4_hill_enter`: later the goal he had stays); save | `whip_tempered` |
-| 10 | `ev4_side_gate` | 127 | `area.enter` `{ area: 'graveyard_now' }` · `p2_open`, `!done:ev4_hill_enter` | the grave field | — | one look at the open side gate; wakes `side_gate` | — |
+| 10 | `ev4_side_gate` | 127 | `trigger` `{ event: 'side.gate' }` · `p2_open`, `!done:ev4_hill_enter` | the grave field | — | one look at the open side gate; wakes `side_gate` | — |
 | 11 | `ev4_hill_enter` | 127–135 | `area.enter` `{ area: 'rosehill_now' }` · once | the back road | — | area banner; objective `to_convent` if the errand was skipped | — |
 | 12 | `ev4_hill_ghosts` | 128 | `trigger` `{ event: 'hill.enter' }` | the back road | the hunter (inner) | sobbing, nobody to be seen; wakes `hill_ghosts` | — |
 | 13 | `ev4_gorge` | 134 | `trigger` `{ event: 'gorge.edge' }` | the gorge, tonight | the hunter (inner) | *film* `bridge_gap`; music out until he rings; objective `cross_bridge`; save | — |
@@ -1022,7 +1022,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "anchor_now": {"means": "오늘 밤 세라가 닻종으로 답했다 (이 집은 다시 멈추지 않는다)", "world": true, "quiet": true, "set": ["ev4_anchor_home"], "read": ["area:convent_now/anchor_bell", "ev4_anchor_back", "chronicle:mirror_anchor"]},
     "sera_joined": {"means": "세라가 합류했다 (등불 2단계)", "world": true, "quiet": false, "set": ["ev4_anchor_home"], "read": ["ev4_home", "ev4_inn_door", "ev4_inn_night_1", "ev4_talk_elise", "ev4_talk_alberto", "rules:callLevel", "ui:callerBust", "area:eshville_now/to_inn"]},
     "inn_night_1": {"means": "첫 여관의 밤을 보았다 (등불 3단계)", "world": false, "quiet": false, "set": ["ev4_inn_night_1"], "read": ["ev4_home", "ev4_inn_again", "rules:callLevel", "ui:innList"]},
-    "anchor_rung": {"means": "그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)", "world": false, "quiet": false, "set": ["ev4_anchor_back", "ev4_anchor_late"], "read": ["ev4_anchor_home"]}
+    "anchor_rung": {"means": "그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)", "world": true, "quiet": false, "set": ["ev4_anchor_back", "ev4_anchor_late"], "read": ["ev4_anchor_home"]}
   },
   "reusedFlags": ["pending_change", "never"],
   "items": {

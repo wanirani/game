@@ -42,7 +42,7 @@ export function makeStory(piece = PIECE) {
   const M = ONE.MAP, X = ONE.TEXT, P = P2_MAP, own = new Set(P.places.map((p) => p.id));
   return {
     ...ONE,
-    PEOPLE: { ...ONE.PEOPLE, agnes: { ...ONE.PEOPLE.agnes, model: 'agnes' }, ...P2_PEOPLE },
+    PEOPLE: { ...ONE.PEOPLE, agnes: { ...ONE.PEOPLE.agnes, model: 'agnes', portrait: 'agnes', moods: { warm: 'agnes__warm' } }, sera: { ...ONE.PEOPLE.sera, moods: { ...ONE.PEOPLE.sera.moods, brave: 'sera__brave' } }, ...P2_PEOPLE },
     DIALOGS: { ...ONE.DIALOGS, ...P2_DIALOGS }, EVENTS: [...ONE.EVENTS, ...P2_EVENTS], ITEMS: { ...ONE.ITEMS, ...P2_ITEMS }, OBJECTIVES: { ...ONE.OBJECTIVES, ...P2_OBJECTIVES },
     CHRONICLE: { ...ONE.CHRONICLE, ...P2_CHRONICLE }, FLAGS: { ...ONE.FLAGS, ...P2_FLAGS }, LETTERS: [...ONE.LETTERS, ...P2_LETTERS], GROWTH: P2_GROWTH,
     TEXT: {

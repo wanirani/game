@@ -204,7 +204,7 @@ export class StageCam {
       hold = true; this._filmEnd(); open = true;
     }
     if (open) { this._open(d); }
-    if (!d.who && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
+    if ((!d.who || d.who === 'sister') && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
     this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; this.lines++;
     const th = /^\s*\(/.test(d.text ?? ''); this.kindOf = d.who === 'narrator' ? 'narrator' : d.who === 'sign' ? 'sign' : th ? 'thought' : 'say';
     for (const b of this.cast) this._pos(b);

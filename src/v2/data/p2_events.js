@@ -75,7 +75,7 @@ export const P2_EVENTS = [
     ['if', ['!done:ev4_hill_enter'], [['objective', 'to_convent']]],
     ['save'],
   ] },
-  /* 10 */ { id: 'ev4_side_gate', minute: '122-127', on: 'area.enter', match: { area: 'graveyard_now' }, if: ['p2_open', '!done:ev4_hill_enter'], steps: [
+  /* 10 */ { id: 'ev4_side_gate', minute: '122-127', on: 'trigger', match: { event: 'side.gate' }, if: ['p2_open', '!done:ev4_hill_enter'], steps: [
     ['wakeGroup', 'side_gate'],
   ] },
 
@@ -486,7 +486,7 @@ export const P2_EVENTS = [
     ['say', 'p2.anchor_past.1'],
     ['setFlag', 'anchor_past'],
     ['setFlag', 'pending_change'],
-    ['sound', 'bell.toll'],                       // (the bell that covers his words: heard, not told)
+    ['sound', 'anchor.warm'],                     // (the bell that covers his words: heard, not told)
     ['camera', 'anchor_two', 8],
     ['say', 'p2.anchor_past.2'],
     ['camera', null],
@@ -510,7 +510,7 @@ export const P2_EVENTS = [
     ['setFlag', 'anchor_now'],
     ['setFlag', 'sera_joined'],
     ['clearFlag', 'pending_change'],
-    ['sound', 'bell.toll'],
+    ['sound', 'anchor.answer'],
     ['camera', 'anchor_answer', 4],
     ['say', 'p2.anchor_home.2'],
     ['fx', 'bell.widen'],
