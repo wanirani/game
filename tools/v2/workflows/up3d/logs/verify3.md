@@ -2,3 +2,4 @@
 - 03:24 bot restarted from a clean save with --shots; stage_check --strip 12 over every scene running (st1); own-seed balance runs (bal_*.txt); opening and first bell looked at: good; first-bell shot 2 shows a bare yellow lamp block and heads cut
 - 03:30 looked at church (motion 0.2 s), square, door, first 20 chapter stills. fix 1 (rel2 + game): src/v2/game/stagecam.js _firstSight - only an enemy inside the picture's height, and not while the place's banner is up ("박쥐" stood under "종탑" with no bat in the picture); src/v2/game/films.js moon_bell - the third picture looks lower (people were cut at the waist, a third of it was empty smeared sky)
 - 03:33 bot: HELP in past_street (hero stood at 2608,190 for the whole budget with the stick to the west): to be repeated from save 023
+- 03:33 own seeds (60/40/40): normal 2.9/1.8/0.1 falls, red 8.3/6.4/0.3, story 0/0/0 = BALANCE's table holds; stills to 036 looked at
