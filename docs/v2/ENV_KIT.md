@@ -884,7 +884,8 @@ Materials (`mats.js`): **`sod`** (grass and dead stalks, `k_sod.webp`), **`lime`
 | `hillbridge` · `hillstump` | len, w · w, dir | the bridge's rails, posts and sheaves (the deck is a floor) · what is left tonight |
 | `tilecope` · `rosegate` | w, d, rise · w, h, d | clay tiles on a wall's top · the gate's house (posts, braces, roof) |
 | `gardenhedge` · `thorncrown` · `roseclimb` · `thornhedge` | len/w, h, n, dens, roses, past | clipped (1697) or dead (tonight) hedge along z · thorns taller than a wall · roses on a wall · the hedge the light parts |
-| `farconvent` | lit, hole | the house behind the wall: roofs, chapel front with its rose window, bell cote |
+| `farconvent` | lit, hole, door | the house behind the wall: roofs, chapel front with its rose window, bell cote; `door` = the x of a door in the left wing |
+| `appletree` | h, seed, k, apples, leaves | an apple tree in autumn (1,000 to 2,000 triangles; `leaves: 9, apples: false` for one far away) |
 | `moonpool` | rx, rz, c | still water with the moon in it |
 | `oakgate` `tallmirror` `lanternstand` `prayercandle` `sidegate` `hanglamp` | phase / state, w, h, lit | changing gate, standing glass, lantern stand, tall candle, the graveyard's side gate, a wall lamp |
 

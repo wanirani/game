@@ -13,3 +13,4 @@
 - 05:36 looked at 11+9 pictures of the page walk; ev4_gate_held and ev4_sera_wall got their stage walks (Sera comes out of the fog; he goes up to Agnes).
 - 05:41 running the rest of the main way through the page (events told to the scene, the convent is a stub): --route.
 - 05:45 PAGE: the whole main way runs to the card of r2 (Sera called; convent events told to the scene), growth 1.15 / 3.8, card put away, cards {r1,r2}. Now the way with Sera played.
+- 05:47 PAGE: the way with Sera played PASS too. Fixture e_card_r2_open made; running every save again with the fixed host.
