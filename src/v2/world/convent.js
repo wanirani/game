@@ -61,7 +61,7 @@ export function convent(era = 'now', flags = {}) {
   add('mid', cor(PIT1, OX - PIT1, { thick: 260 }), front('mid', PIT1, CZ, OX + 40 - PIT1),
     // the corridor's far wall is low before the sick room, so that both rooms are seen in one look
     // (after VERIFY2: he holds this doorway, so nothing stands over it: the wall west of it is low, the doorway open at the top, the names on its west jamb)
-    far(3430, 270, 56), far(3840, 270, 190), floor(3700, ZF, 140, 40, 'slabs', { kit: { skirt: false } }), deco('doorframe', 3770, 0, ZF + 20, { rot: 1, w: 140, h: 118, d: 40, open: true }), deco('namestone', 3656, 0, ZF + 20, { w: 56, h: 118, fresh: now }));
+    far(3430, 270, 56), far(3840, 270, 190), floor(3700, ZF, 140, 40, 'slabs', { kit: { skirt: false } }), deco('doorframe', 3770, 0, ZF + 20, { rot: 1, w: 140, h: 118, d: 40, open: true }), deco('namestone', 3660, 0, ZF + 19, { w: 66, h: 118, fresh: now }));
   doorWall('mid', OX, CZ, ZF, { h: 330, pier: ZF });
   add('east', cor(OX + 40, 5480 - OX - 40), far(4110, 1370, TALL, {}, { faces: 'FL' }), front('east', OX + 40, CZ, 5480 - OX - 40), { t: 'prop', mesh: 'lanternstand', x: 4680, z: 1236, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
   doorWall('east', 5480, CZ, ZF, { h: 330, pier: ZF });

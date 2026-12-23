@@ -37,6 +37,20 @@ function bar(G, W, u0, u1, v0, v1, d0, d, mat, t) {
   for (const [u, s] of [[u0, -1], [u1, 1]]) { const e = P(s, 0, 0), o = P(0, 0, 0); G.quad4(mat, P(u, v0, d0), P(u, v0, d), P(u, v1, d), P(u, v1, d0), [e[0] - o[0], 0, e[2] - o[2]], { ...q, ua: undefined, va: undefined, k: k * 0.8 }); }
 }
 
+/** The four who died in the convent on the evening of 1697; their names stand on the stone of the sick room. */
+export const DEAD_1697 = ['오토', '레나', '파울', '유타'];
+/** A Hangul syllable as strokes in a square of 1 × 1, y upward: [[from, to], ...]; only the letters the names above need. */
+const RING = Array.from({ length: 8 }, (_, i) => [i, i + 1].map((k) => [0.5 + 0.44 * Math.cos(k * 0.7854), 0.5 + 0.5 * Math.sin(k * 0.7854)]));
+const CONS = { ㅇ: RING, ㅌ: [[[0.08, 1], [0.95, 1]], [[0.08, 1], [0.08, 0]], [[0.08, 0], [0.98, 0]], [[0.08, 0.5], [0.9, 0.5]]], ㄹ: [[[0.05, 1], [0.92, 1]], [[0.92, 1], [0.92, 0.5]], [[0.92, 0.5], [0.05, 0.5]], [[0.05, 0.5], [0.05, 0]], [[0.05, 0], [0.98, 0]]], ㄴ: [[[0.08, 1], [0.08, 0]], [[0.08, 0], [0.98, 0]]], ㅍ: [[[0.02, 1], [0.98, 1]], [[0.3, 1], [0.3, 0]], [[0.7, 1], [0.7, 0]], [[0.02, 0], [0.98, 0]]] };
+const box01 = (L, x0, y0, x1, y1) => L.map((s) => s.map(([a, b]) => [x0 + (x1 - x0) * a, y0 + (y1 - y0) * b]));
+function hangul(ch) {
+  const c = ch.charCodeAt(0) - 0xac00, ini = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor(c / 588)], v = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'[Math.floor(c / 28) % 21], fin = c % 28 ? 'ㄹ' : '', b = fin ? 0.44 : 0, out = [];
+  if (v === 'ㅏ' || v === 'ㅔ') { out.push(...box01(CONS[ini], 0, b + (1 - b) * 0.12, v === 'ㅔ' ? 0.46 : 0.54, 0.94)); const m = b + (1 - b) * 0.5; if (v === 'ㅏ') out.push([[0.74, 1], [0.74, b]], [[0.74, m], [1, m]]); else out.push([[0.72, 0.98], [0.72, b + 0.02]], [[0.96, 1], [0.96, b]], [[0.53, m], [0.72, m]]); }
+  else { const y = v === 'ㅗ' ? 0.06 : b + (1 - b) * 0.36; out.push(...box01(CONS[ini], 0.16, v === 'ㅗ' ? 0.46 : y + (1 - y) * 0.26, 0.84, 1), [[0, y], [1, y]]); if (v === 'ㅗ') out.push([[0.5, y], [0.5, 0.34]]); else for (const q of v === 'ㅠ' ? [0.32, 0.68] : [0.5]) out.push([[q, y], [q, b + (fin ? 0.02 : 0)]]); }
+  if (fin) out.push(...box01(CONS[fin], 0.12, 0, 0.88, 0.32));
+  return out;
+}
+
 Object.assign(PROPS, {
   /** The wall painting of the chapel: seven women climb a hill with their lamps, the last one turns and holds hers out to an eighth who was only drawn, never painted. On the plaster itself. (x = its middle, z = the far wall) { w = 330, h, y0 = 96 (its foot above the floor) } */
   fresco(G, x, y, z, o = {}) {
@@ -173,11 +187,17 @@ Object.assign(PROPS, {
     for (const [dx, dz] of [[22, 2], [34, -6]]) { G.lathe('straw', x + dx * s, z + dz * s, [[8 * s, y], [5 * s, y + 22 * s], [5.5 * s, y + 26 * s], [10 * s, y + 42 * s], [12 * s, y + 46 * s]], 7, { vary: 0.25, cap: true, tint: [0.86, 0.76, 0.58] }); G.lathe('timber', x + dx * s, z + dz * s, [[5.8 * s, y + 21 * s], [5.8 * s, y + 25 * s]], 7, { vary: 0.1, tint: [0.6, 0.5, 0.36] }); }
     if (G.fx) G.fx.shadows.push({ x, y, z, rx: 40 * s, rz: 16 * s, a: 0.4 });
   },
-  /** A broad jamb stone beside a doorway that faces the camera, with names cut into it from top to bottom; the last four are paler. (x = its middle, z = the middle of the wall) { w = 58, h = 126, d = 50, fresh } */
+  /**
+   * A broad jamb stone beside a doorway that faces the camera, with names cut into it from top to bottom: those of older years are worn to scratches; the last four, cut after that evening of 1697, can be read
+   * (DEAD_1697; o.fresh === false = 1697 itself: their place is still empty). (x = its middle, z = the middle of the wall) { w = 58, h = 126, d = 50, fresh }
+   */
   namestone(G, x, y, z, o = {}) {
     const w = o.w ?? 58, h = o.h ?? 126, d = (o.d ?? 50) / 2, S = { vary: 0.08 }, l0 = G.lift; G.box('trimstone', x - w / 2, y, z - d, x + w / 2, y + h, z + d, { faces: 'FLRT', cell: 200, ...S }); G.box('trimstone', x - w / 2 - 5, y + h, z - d - 5, x + w / 2 + 5, y + h + 9, z + d + 5, { faces: 'FLRT', ...S, k: 1.1 }); G.box('trimstone', x - w / 2 - 5, y, z - d - 5, x + w / 2 + 5, y + 11, z + d, { faces: 'FLRT', ...S, k: 0.95 });
-    G.lift = false; const n = 9, x0 = x - w / 2 + 7, x1 = x + w / 2 - 7;
-    for (let r = 0; r < n; r++) { const yy = y + h - 12 - r * (h - 32) / n, late = r >= n - 4; let u = x0 + 4 * hash(r, 3); for (let i = 0; i < 2 && u < x1 - 5; i++) { const L = Math.min(x1 - u, i ? 9 + 14 * hash(r, i + 5) : 11 + 12 * hash(i, r)); for (let k = 0; k < L / 2.6; k++) { const v = 2.6 + 2.8 * hash(k * 1.9 + r, i), a = u + k * 2.6; G.quad('white', [a, yy - v / 2, z - d - 0.7], [1.15, 0, 0], [0, v, 0], FWD, late && o.fresh !== false ? { emis: 1, tint: night(o) ? [0.5, 0.5, 0.5] : [0.62, 0.56, 0.44], keep: true } : { tint: [0.17, 0.17, 0.18], vary: 0, keep: true }); } u += L + 6; } }
+    G.lift = false; const x0 = x - w / 2 + 7, x1 = x + w / 2 - 7, f = z - d - 0.7;
+    for (let r = 0; r < 4; r++) { const yy = y + h - 9 - r * 8.6; let u = x0 + 4 * hash(r, 3); for (let i = 0; i < 2 && u < x1 - 5; i++) { const L = Math.min(x1 - u, i ? 9 + 14 * hash(r, i + 5) : 11 + 12 * hash(i, r)); for (let k = 0; k < L / 2.6; k++) { const v = 2.6 + 2.8 * hash(k * 1.9 + r, i), a = u + k * 2.6; G.quad('white', [a, yy - v / 2, f], [1.15, 0, 0], [0, v, 0], FWD, { tint: [0.17, 0.17, 0.18], vary: 0, keep: true }); } u += L + 6; } }
+    if (o.fresh !== false) { const e = 10.4, gap = 3.6, pale = night(o) ? [0.56, 0.56, 0.58] : [0.62, 0.56, 0.44];
+      const cut = (a, c, wd, dz, t, em) => { const dx = c[0] - a[0], dy = c[1] - a[1], n = Math.hypot(dx, dy) || 1, px = -dy / n * wd / 2, py = dx / n * wd / 2; G.quad4('white', [a[0] - px, a[1] - py, f - dz], [a[0] + px, a[1] + py, f - dz], [c[0] + px, c[1] + py, f - dz], [c[0] - px, c[1] - py, f - dz], FWD, { tint: t, vary: 0, keep: true, ...(em ? { emis: 1 } : {}) }); };
+      DEAD_1697.forEach((nm, r) => { const top = y + h - 45 - r * 14.6, L = [...nm], wd = L.length * e + (L.length - 1) * gap; L.forEach((ch, i) => { const ux = x - wd / 2 + i * (e + gap) + (hash(r, i) - 0.5) * 0.8, uy = top - e + (hash(i, r + 4) - 0.5) * 0.7; for (const [p, q] of hangul(ch)) { const m = ([a, b2]) => [ux + a * e, uy + b2 * e]; cut([m(p)[0] + 0.45, m(p)[1] - 0.45], [m(q)[0] + 0.45, m(q)[1] - 0.45], 1.25, 0, [0.09, 0.09, 0.1]); cut(m(p), m(q), 1.05, 0.12, pale, true); } }); }); }
     G.lift = l0;
   },
 });
