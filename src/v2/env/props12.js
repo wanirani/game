@@ -74,6 +74,16 @@ Object.assign(PROPS, {
     G.lift = l0; G.shade = s0;
   },
   /**
+   * MEND 2: the end wall of a room (its face looks to -x, along z) gets the order of the back wall: pilasters at `at` (z) and one string course over them. (x, y) = the wall's face, z = 0;
+   * { from, to (z of the course), at, h = 330, roses: [[z, w, h]] (canes that climb it) }. It lays the things of the back wall on the end wall by a quarter turn round their foot.
+   */
+  endwall(G, x, y, z, o = {}) {
+    const h = o.h ?? 330, lay = (name, cz, q) => { const R = Object.create(G), m = (p) => [x + (p[2] - cz), p[1], cz - (p[0] - x)], v = (n) => [n[2], n[1], -n[0]]; R._m = (k) => G._m(k); R._hidden = (n, yy, e) => G._hidden(v(n), yy, e); R._emit = (M, P, UV, N, e, fl) => G._emit(M, P.map(m), UV, Array.isArray(N[0]) ? N.map(v) : v(N), e, fl); PROPS[name](R, x, y, cz, q); };
+    fx(G); for (const c of o.at) lay('pilaster', c, { h, w: o.w ?? 36, ribs: [] });
+    G.box('trimstone', x - 9, y + h, o.from, x, y + h + 7, o.to, { faces: 'FLT', vary: 0.13, cell: 60 }); G.box('trimstone', x - 14, y + h + 7, o.from, x, y + h + 13, o.to, { faces: 'FLT', vary: 0.13, k: 1.1, cell: 60 });
+    for (const [c, w, hh] of o.roses ?? []) lay('roseclimb', c, { w, h: hh, dens: 7, roses: 0.4, past: o.past });
+  },
+  /**
    * MEND 2: the round hollow of an arched niche (`guardniche`), laid on its flat dark sheet: courses of stone that run round it and close in a half dome, drawn in the light that falls into a hollow (it was one sheet with a black
    * fold down its middle). (x, y, z) and { w, h } as the niche's; { foot = 20: where its plinth ends, k = 1, lit = -1 (the light comes from the left: the right inside is lit) .. 1 }
    */

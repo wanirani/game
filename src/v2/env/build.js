@@ -30,7 +30,7 @@ import { GEN_ALIAS } from './props3.js';                  // WORLD-2: whip ring,
 /** 구운 소품이 없을 때(묶음을 받기 전) 대신 세우는 손으로 짠 소품 */
 const FALLBACK = { angel: 'statue', gargoyle: 'statue', deadtree: 'tree', tomb_a: 'tomb', tomb_b: 'tomb', tomb_c: 'tomb', tomb_d: 'tomb', goods: 'barrel', chapel: 'mausoleum', r_saint: 'statue', r_well: 'well', r_bed: 'cot', r_pew: 'pew' };
 /** 이름이 묶음에 있으면 구운 소품(+ 덧붙임), 없으면 손으로 짠 소품. part 에 code:true 면 묶음에 있어도 손으로 짠 것을 쓴다 */
-const HAND = new Set(['well', 'cart']);   // MEND 2: built by hand (props13.js) in place of the generated ones, which read as crumpled paper from close by; the pack still gives the footprint where a part names none
+const HAND = new Set(['well', 'cart', 'goods', 'wreck', 'trough', 'bench', 'grindstone']);   // MEND 2: built by hand (props13.js) in place of the generated ones, which read as crumpled paper from close by; the pack still gives the footprint where a part names none
 const propFn = (name0, code) => {
   const name = !code && GEN_ALIAS[name0] && bakedDef(GEN_ALIAS[name0]) ? GEN_ALIAS[name0] : name0;   // a generated second try (stall2, wreck2, skullwall) takes over when the pack has it
   const d = code || HAND.has(name0) ? null : bakedDef(name);

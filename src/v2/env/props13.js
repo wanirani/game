@@ -29,6 +29,19 @@ function blob(G, mat, cx, cz, prof, m, o, sq = 1, lean = null, hh = 1, y0 = 0) {
 /** a pole of m sides from a to b, without the sides nobody sees */
 function tubeN(G, mat, a, b, ra, rb, m, o) { G.tube(mat, a, b, ra, rb, m, { ...o }); }
 
+/** a place and a direction on a thing that is turned by o.rot (the way baked.js turns its models): P(along, up, across), V the same without the place */
+const turned = (x, y, z, rot = 0) => { const c = Math.cos(rot), s = Math.sin(rot); return [(u, v, w) => [x + c * u + s * w, y + v, z - s * u + c * w], (a, b, d) => [c * a + s * d, b, -s * a + c * d]]; };
+/** a box on such a thing; the faces nobody can see are left out by the writer */
+function boxAt(G, mat, [P, V], u0, u1, v0, v1, w0, w1, o = {}) {
+  G.quad4(mat, P(u0, v0, w0), P(u1, v0, w0), P(u1, v1, w0), P(u0, v1, w0), V(0, 0, -1), o); G.quad4(mat, P(u1, v0, w1), P(u0, v0, w1), P(u0, v1, w1), P(u1, v1, w1), V(0, 0, 1), o); G.quad4(mat, P(u0, v0, w1), P(u0, v0, w0), P(u0, v1, w0), P(u0, v1, w1), V(-1, 0, 0), o); G.quad4(mat, P(u1, v0, w0), P(u1, v0, w1), P(u1, v1, w1), P(u1, v1, w0), V(1, 0, 0), o);
+  G.quad4(mat, P(u0, v1, w0), P(u1, v1, w0), P(u1, v1, w1), P(u0, v1, w1), V(0, 1, 0), { ...o, k: (o.k ?? 1) * 1.06 });
+}
+/** a sack tied with cord. r = its width, h = its height */
+function sackAt(G, x, y, z, r, h, tint, lean = 0, sd = 1) {
+  const u = (t) => y + h * t; blob(G, 'cloth', x, z, [[r * 0.94, u(0)], [r * 1.1, u(0.24)], [r * 1.02, u(0.5)], [r * 0.66, u(0.74)], [r * 0.2, u(0.85)], [r * 0.4, u(1)]], 10, { tint, vary: 0.2, k: 0.98, fold: 0.1, sd }, 0.86, (t) => lean * t * t, h, y);
+  blob(G, 'white', x + lean * 0.72, z, [[r * 0.27, u(0.835)], [r * 0.27, u(0.875)]], 6, { tint: [0.42, 0.3, 0.18], vary: 0 }, 0.86);
+}
+
 Object.assign(PROPS, {
   /**
    * The harvest market's stall: a counter of loose boards on a boarded front with a linen cloth over its edge, four posts that do not stand quite straight, a striped cloth roof that sags between
@@ -188,12 +201,81 @@ Object.assign(PROPS, {
     };
     wheel(z + 27 * f, false); wheel(z - 33 * f, true);
     // the load
-    const sack = (sx, sz, r, hh, tint, lean, i) => { const b = P(sx, by, sz), u = (t) => b[1] + hh * f * t, g = r * f, dx = (t) => lean * f * t * t; blob(G, 'cloth', b[0], b[2], [[g * 0.94, u(0)], [g * 1.1, u(0.24)], [g * 1.02, u(0.5)], [g * 0.66, u(0.74)], [g * 0.2, u(0.85)], [g * 0.4, u(1)]], 10, { tint, vary: 0.2, k: 0.98, fold: 0.1, sd: sd + i * 3 }, 0.86, dx, hh * f, b[1]); const n = P(sx, by, sz), yy = u(0.845); blob(G, 'white', n[0] + dx(0.85), n[2], [[g * 0.27, yy], [g * 0.27, yy + 1.6 * f]], 6, { tint: [0.42, 0.3, 0.18], vary: 0 }, 0.86); };
+    const sack = (sx, sz, r, hh, tint, lean, i) => { const b = P(sx, by, sz); sackAt(G, b[0], b[1], b[2], r * f, hh * f, tint, lean * f, sd + i * 3); };
     sack(-47, 5, 14.5, 32, [0.62, 0.54, 0.41], -5, 1); sack(-19, 8, 15.5, 35, [0.54, 0.47, 0.37], 4, 2); sack(-33, -9, 13.5, 27, [0.68, 0.6, 0.46], 2.5, 3);
     { const c = P(17, by, -1), g = 14 * f, t = c[1] + 13 * f; blob(G, 'straw', c[0], c[2], [[g * 0.8, c[1] - 2], [g, c[1] + 8 * f], [g * 1.08, t]], 10, { tint: [0.6, 0.48, 0.34], vary: 0.3 }, 0.9); blob(G, 'straw', c[0], c[2], [[g * 1.13, t - 2 * f], [g * 1.13, t + 1.2 * f]], 10, { tint: [0.74, 0.6, 0.42], vary: 0.2 }, 0.9);
       for (let i = 0; i < 8; i++) { const a = i * 2.4 + sd, r = (i < 6 ? 8.6 : 2.6) * f; ball(G, c[0] + Math.cos(a) * r, t + (i < 6 ? 1.2 : 5) * f, c[2] + Math.sin(a) * r * 0.9, (4 + 0.7 * H(i, 31)) * f, [0.66, 0.6, 0.5], false, 0.86, [0.44, 0.3, 0.38]); } }
     for (let i = 0; i < 12; i++) { const u = L0 + 16 + (L1 - L0 - 30) * H(i, 33), c = P(u, by + 20, zf - (i % 3 ? -3 : 3.4)), s = (H(i, 36) - 0.5) * 12 * f, L = (5 + 7 * H(i, 37)) * f; G.tri('straw', [c[0] - 1, c[1] - 3, c[2]], [c[0] + 1, c[1] - 3, c[2]], [c[0] + s, c[1] + L * (i % 3 ? 0.7 : -0.8), c[2] - 6 * f], [0, 0.4, -0.9], { tint: [0.72, 0.62, 0.42], vary: 0, keep: true }); }
     (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x: x - 8 * f, y, z, rx: 78 * f, rz: 44 * f, a: 0.55 });
   },
+
+  /** The horse trough of the square: cut from one stone, its rim worn hollow where the halters rubbed, black-green water, moss along the foot, two bedding stones, an iron ring. Long along x at rot 0. { h 44, rot }. About 90 triangles. */
+  trough(G, x, y, z, o = {}) {
+    const f = (o.h ?? 44) / 44, F = turned(x, y, z, o.rot ?? 0), [P0, V] = F, P = (u, v, w) => P0(u * f, v * f, w * f), sd = Math.round(x) % 71, H = (i, j = 0) => hash(sd + i * 1.9, j * 2.3 + 6), K = (v) => [v, v, v], n = 5, L = 65, W = 25, T = { vary: 0.16, keep: false, tint: [0.96, 0.98, 0.94] };
+    for (const u of [-40, 40]) boxAt(G, 'trimstone', [P, V], u - 11, u + 11, 0, 8, -W + 2, W - 2, { k: 0.66, vary: 0.1 });
+    const top = (i, w) => 43 - 1.8 * H(i, w > 0 ? 2 : 3) - (i === 2 || i === 3 ? 2.2 * H(i, 9) : 0), U = (i, r) => mix(-r, r, i / n), side = (w) => { const s = w < 0 ? -1 : 1; for (let i = 0; i < n; i++) { const a = U(i, L - 2), b = U(i + 1, L - 2), a1 = U(i, L), b1 = U(i + 1, L), q = [P(a, 6, s * (W - 2)), P(b, 6, s * (W - 2)), P(b1, top(i + 1, s), s * W), P(a1, top(i, s), s * W)]; G.quad4('stone', ...(s < 0 ? q : [q[1], q[0], q[3], q[2]]), V(0, 0.1, s), { ...T, k: 0.86 + 0.14 * H(i, s), mul: [K(0.56), K(0.56), K(1.06), K(1.06)] }); } };
+    side(-1); side(1); for (const s of [-1, 1]) { const q = [P(s * (L - 2), 6, -s * (W - 2) * -1), P(s * (L - 2), 6, -s * (W - 2)), P(s * L, top(s < 0 ? 0 : n, -s), -s * W), P(s * L, top(s < 0 ? 0 : n, s), s * W)]; G.quad4('stone', ...q, V(s, 0.1, 0), { ...T, k: 0.9, mul: [K(0.56), K(0.56), K(1.06), K(1.06)] }); }
+    // the rim, the inner sides, the water
+    const iL = L - 7.5, iW = W - 7; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const a = P(U(i, L), top(i, s), s * W), b = P(U(i + 1, L), top(i + 1, s), s * W), c = P(U(i + 1, iL), top(i + 1, s) - 0.8, s * iW), d = P(U(i, iL), top(i, s) - 0.8, s * iW); G.quad4('trimstone', a, b, c, d, UP, { ...T, k: 1.0 + 0.12 * H(i, s + 4) }); G.quad4('stone', d, c, P(U(i + 1, iL - 2), 26, s * (iW - 2)), P(U(i, iL - 2), 26, s * (iW - 2)), V(0, 0.2, -s), { ...T, keep: true, k: 0.6, tint: [0.76, 0.84, 0.72] }); }
+    for (const s of [-1, 1]) { const e = s < 0 ? 0 : n, a = P(s * L, top(e, -1), -W), b = P(s * L, top(e, 1), W), c = P(s * iL, top(e, 1) - 0.8, iW), d = P(s * iL, top(e, -1) - 0.8, -iW); G.quad4('trimstone', a, b, c, d, UP, { ...T, k: 1.04 }); G.quad4('stone', d, c, P(s * (iL - 2), 26, iW - 2), P(s * (iL - 2), 26, -iW + 2), V(-s, 0.2, 0), { ...T, keep: true, k: 0.6, tint: [0.76, 0.84, 0.72] }); }
+    const O = { vary: 0, keep: true }; G.quad4('white', P(-iL + 1, 33, -iW + 1), P(iL - 1, 33, -iW + 1), P(iL - 1, 33, iW - 1), P(-iL + 1, 33, iW - 1), UP, { ...O, tint: [0.05, 0.075, 0.07] }); for (const [a, w, l, d, c] of [[-4, -5, 25, 1.3, 1], [9, -1.6, 14, 0.8, 0.7], [-27, 5, 11, 0.9, 0.7]]) { const g = [0.075 + 0.05 * c, 0.105 + 0.06 * c, 0.115 + 0.08 * c], e = [0.05, 0.075, 0.07], O2 = { ...O, tint: [1, 1, 1] }; for (const s of [-1, 1]) G.quad4('white', P(a - l, 33.3, w), P(a, 33.3, w + s * d * 2), P(a + l, 33.3, w), P(a, 33.3, w), UP, { ...O2, mul: [e, e, e, g] }); }
+    for (let i = 0; i < 7; i++) { const u = mix(-L + 6, L - 6, H(i, 12)), s = i % 2 ? 1 : -1, w = 7 + 7 * H(i, 13), t = 13 + 9 * H(i, 14), q = [P(u - w, 6.4, s * (W - 1.6)), P(u + w, 6.4, s * (W - 1.6)), P(u + w * 0.5, t, s * (W - 1)), P(u - w * 0.3, t + 2, s * (W - 1))]; G.quad4('white', ...(s < 0 ? q : [q[1], q[0], q[3], q[2]]), V(0, 0.1, s), { tint: [0.14, 0.2, 0.09], vary: 0 }); }
+    for (let i = 0; i < 6; i++) { const a = (i + 0.5) / 6 * 6.2832, b = (i + 1.5) / 6 * 6.2832, R = (t, r) => P(L + 0.8, 24 + Math.sin(t) * r, Math.cos(t) * r); G.quad4('white', R(a, 3.6), R(b, 3.6), R(b, 5), R(a, 5), V(1, 0, 0), { tint: [0.24, 0.22, 0.22], vary: 0, keep: true }); }
+    (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x, y, z, rx: Math.abs(V(L * f * 1.25, 0, 0)[0]) + Math.abs(V(0, 0, W * f * 1.4)[0]), rz: Math.abs(V(L * f * 1.25, 0, 0)[2]) + Math.abs(V(0, 0, W * f * 1.4)[2]), a: 0.5 });
+  },
+
+  /** What a trader left by the wall: a tall cask, a crate with a keg lying on it, two sacks before them. { h 92 (of all), flip }. About 420 triangles. */
+  goods(G, x, y, z, o = {}) {
+    const f = (o.h ?? 92) / 92, m = o.flip ? -1 : 1, sd = Math.round(x) % 67, W = { tint: [1.02, 0.8, 0.6], vary: 0.24 }, M = { tint: [0.36, 0.36, 0.4], vary: 0 }, X = (u) => x + u * m * f, Z = (w) => z + w * f, Y = (v) => y + v * f;
+    { const cx = X(-38), cz = Z(9), h = 68, r = 21, rr = (t) => r * (0.84 + 0.16 * Math.sin(Math.PI * t)) * f; G.shade = (px, py) => 0.6 + 0.4 * Math.min(1, (py - y) / 24); blob(G, 'wood', cx, cz, [0, 0.25, 0.5, 0.75, 1].map((t) => [rr(t), Y(h * t)]), 12, W); for (const t of [0.09, 0.3, 0.68, 0.9]) blob(G, 'white', cx, cz, [[rr(t) + 0.7, Y(h * t) - 1.9 * f], [rr(t + 0.03) + 0.7, Y(h * t) + 1.9 * f]], 12, M); G.shade = null;
+      const D = (r2, v) => { const L = []; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.3; L.push([cx + Math.cos(a) * r2, Y(v), cz + Math.sin(a) * r2]); } return L; }; G.poly('wood', D(rr(1) * 0.9, h - 2.6), UP, { ...W, k: 0.86 }); const a = D(rr(1), h), b = D(rr(1) * 0.88, h), c = D(rr(1) * 0.88, h - 2.6); for (let i = 0; i < 12; i++) { const j = (i + 1) % 12; G.quad4('wood', a[i], a[j], b[j], b[i], UP, { ...W, k: 1.16, keep: true }); if (i < 6) G.quad4('wood', c[i], c[j], b[j], b[i], [0, 0.2, -1], { ...W, k: 0.62, keep: true }); } }
+    PROPS.crate(G, X(33), y, Z(9), { h: 40 * f, w: 52 * f, d: 42 * f, tint: [1.24, 0.98, 0.76] });
+    { const kx = X(31), ky = Y(40 + 14.5), kz = Z(8), ang = 0.34 * m, ax = [Math.sin(ang), 0, -Math.cos(ang)], e1 = [Math.cos(ang), 0, Math.sin(ang)], R = 13.6 * f, hl = 17 * f, n = 12, rr = (t) => R * (0.86 + 0.14 * Math.sin(Math.PI * t)), Q = (i, t, r) => { const a = i / n * 6.2832, c = Math.cos(a) * r, s2 = Math.sin(a) * r, d = (t - 0.5) * -2 * hl; return [kx - ax[0] * d + e1[0] * c, ky + s2, kz - ax[2] * d + e1[2] * c]; };   // t 0 = the far end, 1 = the end that looks at us
+      for (let i = 0; i < n; i++) { const am = (i + 0.5) / n * 6.2832, nn = [e1[0] * Math.cos(am), Math.sin(am), e1[2] * Math.cos(am)]; if (Math.sin(am) < -0.5) continue; for (let k = 0; k < 3; k++) { const a = k / 3, b = (k + 1) / 3; G.quad4('wood', Q(i, a, rr(a)), Q(i + 1, a, rr(a)), Q(i + 1, b, rr(b)), Q(i, b, rr(b)), nn, { ...W, k: 0.98, keep: true }); } for (const t of [0.16, 0.86]) G.quad4('white', Q(i, t - 0.05, rr(t) + 0.6), Q(i + 1, t - 0.05, rr(t) + 0.6), Q(i + 1, t + 0.05, rr(t) + 0.6), Q(i, t + 0.05, rr(t) + 0.6), nn, { ...M, keep: true }); }
+      const E = [], E2 = []; for (let i = 0; i < n; i++) { E.push(Q(i, 0.96, rr(1) * 0.9)); E2.push(Q(i, 1, rr(1))); } G.poly('wood', E, ax, { ...W, k: 0.84, keep: true, ua: e1, va: UP }); for (let i = 0; i < n; i++) { const j = (i + 1) % n; G.quad4('wood', E[i], E[j], E2[j], E2[i], ax, { ...W, k: 1.12, keep: true }); } const c = Q(0, 0.99, 0); G.poly('white', [0, 1, 2, 3, 4].map((i) => [c[0] + e1[0] * Math.cos(i * 1.257) * 2.2 * f, c[1] - 4 * f + Math.sin(i * 1.257) * 2.2 * f, c[2] + e1[2] * Math.cos(i * 1.257) * 2.2 * f]), ax, { tint: [0.3, 0.2, 0.13], vary: 0, keep: true }); }
+    sackAt(G, X(-9), y, Z(-15), 17 * f, 43 * f, [0.72, 0.62, 0.47], -2.5 * m * f, sd); sackAt(G, X(21), y, Z(-21), 14 * f, 33 * f, [0.6, 0.52, 0.41], 4 * m * f, sd + 4);
+    (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x, y, z: z - 4, rx: 78 * f, rz: 42 * f, a: 0.55 });
+  },
+
+  /**
+   * What is left of a burnt lean-to: the foot of a sooty wall, a heap of ash with roof tiles in it, four charred beams that fell across each other (their ends burnt to points), a door that still leans there.
+   * o.fire === false: cold; otherwise the beams glow in their cracks and coals lie under them (the flames are set by the game: flameSpots in props2.js). { w 150 }. About 250 triangles.
+   */
+  wreck(G, x, y, z, o = {}) {
+    const f = (o.w ?? 150) / 150, sd = Math.round(x) % 61, H = (i, j = 0) => hash(sd + i * 1.7, j * 2.1 + 8), hot = o.fire !== false, K = (v) => [v, v, v], P = (u, v, w) => [x + u * f, y + v * f, z + w * f], C = { tint: [0.27, 0.245, 0.25], vary: 0.3 };
+    // the wall's foot: single stones in three broken courses, lighter where they broke
+    for (let c = 0; c < 3; c++) for (let i = 0; i < 4 - c; i++) { const u0 = -72 + i * 19 + (c % 2) * 8 + 2 * H(i, c), w = 17 + 3 * H(i, c + 3), v0 = c * 12.5, t = v0 + 11.6 + 1.6 * H(i, c + 6), k = 0.5 + 0.3 * H(i, c + 9); if (c === 2 && H(i, 40) > 0.75) continue; const T = { vary: 0.2, tint: [0.5, 0.46, 0.47], k }; G.quad4('stone', P(u0, v0, 13), P(u0 + w, v0, 13), P(u0 + w - 0.8, t, 13.8), P(u0 + 0.6, t - 1.2 * H(i, 7), 13.8), FWD, { ...T, mul: [K(0.8), K(0.8), K(1.1), K(1.1)] }); G.quad4('stone', P(u0 + 0.6, t, 13.8), P(u0 + w - 0.8, t, 13.8), P(u0 + w - 0.8, t, 27), P(u0 + 0.6, t, 27), UP, { ...T, k: k * 1.7 }); G.quad4('stone', P(u0 + w, v0, 13), P(u0 + w, v0, 27), P(u0 + w - 0.8, t, 27), P(u0 + w - 0.8, t, 13.8), [1, 0, 0], T); }
+    // ash and what lies in it
+    blob(G, 'soil', x + 6 * f, z - 2 * f, [[70 * f, y], [57 * f, y + 7 * f], [35 * f, y + 15 * f], [14 * f, y + 20 * f], [0.5, y + 21.5 * f]], 13, { tint: [0.34, 0.32, 0.33], vary: 0.4, fold: 0.13, sd }, 0.4); blob(G, 'soil', x - 14 * f, z - 7 * f, [[27 * f, y + 9 * f], [14 * f, y + 18 * f], [0.5, y + 20.5 * f]], 9, { tint: [0.66, 0.64, 0.64], vary: 0.3, fold: 0.16, sd: sd + 3 }, 0.5);
+    for (let i = 0; i < 12; i++) { const a = H(i, 12) * 6.2832, r = 24 + 42 * H(i, 13), u = 6 + Math.cos(a) * r, w = -4 - Math.abs(Math.sin(a)) * r * 0.4, v = 21 * Math.max(0, 1 - (r / 72) ** 1.4) + 2.4, q = (H(i, 14) - 0.5) * 2.4, e = [Math.cos(q) * 6.4, (H(i, 15) - 0.5) * 5, Math.sin(q) * 5], g = [-Math.sin(q) * 5, 3.4 * H(i, 16), Math.cos(q) * 5]; G.quad4('stone', P(u - e[0] - g[0], v - e[1] - g[1] + 1, w - e[2] - g[2]), P(u + e[0] - g[0], v + e[1] - g[1] + 1, w + e[2] - g[2]), P(u + e[0] + g[0], v + e[1] + g[1] + 1, w + e[2] + g[2]), P(u - e[0] + g[0], v - e[1] + g[1] + 1, w - e[2] + g[2]), norm([0, 1, -0.4]), { tint: i % 3 ? [0.4, 0.36, 0.38] : [0.52, 0.34, 0.28], vary: 0.1, keep: true, k: 0.8 + 0.5 * H(i, 17) }); }
+    // the door against the wall
+    for (let i = 0; i < 3; i++) { const u = 22 + i * 9.6, t = 49 - 9 * H(i, 20), b = (v, w) => P(u + v * 0.09, v, w); G.quad4('wood', b(3, -1), P(u + 9 + 0.27, 3, -1), P(u + 9 + t * 0.09, t - 5 * H(i, 21), 11), b(t, 11), norm([0, 0.24, -1]), { tint: [0.44, 0.35, 0.31], vary: 0.2, k: 0.9 + 0.3 * H(i, 22), mul: [K(1), K(1), K(0.36), K(0.36)] }); } G.quad4('white', P(23, 17, 1.6), P(51.4, 17, 1.6), P(51.8, 20.6, 2.6), P(23.4, 20.6, 2.6), norm([0, 0.24, -1]), { tint: [0.2, 0.18, 0.19], vary: 0 });
+    // the beams
+    const beam = (a, b, w, i) => { const A = P(...a), B = P(...b), d = norm(sub(B, A)), e1 = norm(cross([0, 0, 1], d)), e2 = cross(d, e1), hw = w * f; stick(G, A, B, hw, hw, { ...C, k: 1.1 }); const tip = [0, 1, 2].map((k) => B[k] + d[k] * hw * (0.9 + 0.9 * H(i, 23)) + e1[k] * hw * (H(i, 24) - 0.5) * 1.9 + e2[k] * hw * (H(i, 25) - 0.5)), R = (p, q) => [0, 1, 2].map((k) => B[k] + e1[k] * hw * p + e2[k] * hw * q); for (const [p, q, r, t] of [[-1, -1, 1, -1], [1, -1, 1, 1], [-1, 1, -1, -1]]) G.tri('charred', R(p, q), R(r, t), tip, norm([0, 1, 2].map((k) => e1[k] * (p + r) + e2[k] * (q + t))), { vary: 0.2, k: 0.8, keep: true });
+      if (hot) for (let j = 0; j < 3; j++) { const s0 = 0.14 + 0.26 * j + 0.1 * H(i, j + 26), s1 = s0 + 0.1 + 0.08 * H(j, i + 30), at = (s, p) => [0, 1, 2].map((k) => mix(A[k], B[k], s) - e2[k] * hw * 1.03 + e1[k] * hw * p), g = 0.7 + 0.7 * H(i, j + 33), p0 = (H(j, i + 36) - 0.5) * 1.1; const sm2 = (s0 + s1) / 2 + 0.02, q0 = p0 + 0.26 * (H(i + j, 39) - 0.5), O = { emis: g, tint: [1, 0.42, 0.1], fog: 0.45, keep: true }, nn = e2.map((v) => -v); G.tri('white', at(s0, p0), at(sm2, q0 - 0.07), at(sm2, q0 + 0.08), nn, O); G.tri('white', at(sm2, q0 - 0.07), at(s1, p0 + 0.12), at(sm2, q0 + 0.08), nn, O); } };
+    beam([-62, 2, -14], [22, 40, 9], 5.2, 1); beam([70, 1, -9], [6, 27, 6], 4.6, 2); beam([-30, 47, 11], [-14, 7, -21], 3.6, 3); beam([4, 6, -26], [58, 9, -20], 4.4, 4); beam([44, 3, -4], [57, 41, 12], 3.4, 5);
+    if (hot) for (let i = 0; i < 9; i++) { const u = -34 + 74 * H(i, 44), w = -11 - 13 * H(i, 45), g = H(i, 46), r = 2.4 + 2.4 * H(i, 47), v = 6 + 10 * Math.max(0, 1 - Math.abs(u - 6) / 60); G.poly('white', [P(u - r, v, w), P(u, v + 0.5, w - r * 0.7), P(u + r, v, w), P(u, v - 0.3, w + r * 0.7)], UP, { emis: 0.9 + 0.7 * g, tint: [1, 0.34 + 0.4 * g, 0.07 + 0.16 * g], fog: 0.45, keep: true }); }
+    const fxs = G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] }); fxs.shadows.push({ x, y, z, rx: 92 * f, rz: 36 * f, a: 0.55 });
+    if (hot) { const s = (o.w ?? 170) / 170; fxs.glows.push({ x: x + 10 * s, y: y + 50 * s, z: z - 16 * s, r: 96 * s, c: [1, 0.5, 0.18], flicker: true }); fxs.pools.push({ x, y, z: z - 20 * s, r: 240 * s, c: [1, 0.48, 0.18], a: 0.38, flicker: true }); }
+  },
+
+  /** A plank seat on two cut stones, worn in the middle, one plank split. Long along x at rot 0. { h 70 (of the old model with its back; the seat is at 0.44 of it), rot }. About 60 triangles. */
+  bench(G, x, y, z, o = {}) {
+    const f = (o.h ?? 70) / 70, F = turned(x, y, z, o.rot ?? 0), P = (u, v, w) => F[0](u * f, v * f, w * f), V = F[1], sd = Math.round(x) % 59, H = (i, j = 0) => hash(sd + i * 1.3, j * 2.7 + 3), W = { tint: [0.8, 0.66, 0.54], vary: 0.22 };
+    for (const u of [-34, 34]) { boxAt(G, 'trimstone', [P, V], u - 7, u + 7, 0, 25, -13, 13, { k: 0.78, vary: 0.12 }); boxAt(G, 'trimstone', [P, V], u - 9, u + 9, 0, 5, -15, 15, { k: 0.7, vary: 0.12 }); }
+    for (let i = 0; i < 3; i++) { const w0 = -16.5 + i * 11.2, w1 = w0 + 10.4, e = 2.5 * H(i, 1), t = 30.4 - 0.5 * H(i, 2); boxAt(G, 'wood', [P, V], -49 + e, 49 - 2 * H(i, 3), t - 5, t, w0, w1, { ...W, k: 0.92 + 0.2 * H(i, 4) }); }
+    (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x, y, z, rx: Math.abs(V(62 * f, 0, 0)[0]) + Math.abs(V(0, 0, 26 * f)[0]), rz: Math.abs(V(62 * f, 0, 0)[2]) + Math.abs(V(0, 0, 26 * f)[2]), a: 0.5 });
+  },
+
+  /** The smith's grindstone: a round stone on an iron axle between two trestles, the water box under it, the crank. The stone turns about x (we see its edge and, from aside, its face). { h 64, rot }. About 170 triangles. */
+  grindstone(G, x, y, z, o = {}) {
+    const f = (o.h ?? 64) / 64, F = turned(x, y, z, o.rot ?? 0), P = (u, v, w) => F[0](u * f, v * f, w * f), V = F[1], W = { tint: [0.84, 0.68, 0.54], vary: 0.2 }, D = { tint: [0.6, 0.47, 0.38], vary: 0.2 }, M = { tint: [0.34, 0.34, 0.38], vary: 0 }, sd = Math.round(x) % 53, H = (i, j = 0) => hash(sd + i * 1.9, j * 1.7 + 5), yc = 39, R = 23, n = 18;
+    const S = { tint: [0.92, 0.88, 0.84], vary: 0.14, keep: true }, Q = (i, r, u) => { const a = i / n * 6.2832; return P(u, yc + Math.sin(a) * r, Math.cos(a) * r); };
+    for (let i = 0; i < n; i++) { const am = (i + 0.5) / n * 6.2832, k = 0.94 + 0.12 * H(i, 1); if (Math.cos(am) < 0.6 || Math.sin(am) > 0) G.quad4('stone', Q(i, R, -5), Q(i, R, 5), Q(i + 1, R, 5), Q(i + 1, R, -5), V(0, Math.sin(am), Math.cos(am)), { ...S, k }); for (const s of [-1, 1]) G.quad4('stone', Q(i, R, s * 5), Q(i + 1, R, s * 5), Q(i + 1, 5, s * 5.4), Q(i, 5, s * 5.4), V(s, 0, 0), { ...S, k: 0.84 * k }); }
+    for (const s of [-1, 1]) { stick(G, P(s * 13, 0, -28), P(s * 11, yc + 2, -3), 2.6 * f, 2.6 * f, W); stick(G, P(s * 13, 0, 28), P(s * 11, yc + 2, 3), 2.6 * f, 2.6 * f, { ...W, k: 0.86 }); boxAt(G, 'wood', [P, V], s * 11 - 3, s * 11 + 3, yc - 1, yc + 5, -10, 10, { ...W, k: 1.04 }); boxAt(G, 'wood', [P, V], s * 12.4 - 1.8, s * 12.4 + 1.8, 13, 17, -22, 22, { ...W, k: 0.9 }); }
+    boxAt(G, 'wood', [P, V], -9, 9, 6, 19, -20, 20, { ...D, k: 0.9 }); { const a = P(-7, 17.6, -18), b = P(7, 17.6, -18), c = P(7, 17.6, 18), d = P(-7, 17.6, 18); G.quad4('white', a, b, c, d, UP, { tint: [0.06, 0.08, 0.1], vary: 0, keep: true }); }
+    tubeN(G, 'white', P(-18, yc, 0), P(21, yc, 0), 1.7 * f, 1.7 * f, 6, M); stick(G, P(20.6, yc + 1, 0), P(20.6, yc - 12, -7), 1.5 * f, 1.3 * f, M); tubeN(G, 'wood', P(20, yc - 12, -7), P(29, yc - 12, -7), 2 * f, 1.8 * f, 6, { ...W, k: 1.2 });
+    (G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] })).shadows.push({ x, y, z, rx: Math.abs(V(30 * f, 0, 0)[0]) + Math.abs(V(0, 0, 44 * f)[0]), rz: Math.abs(V(30 * f, 0, 0)[2]) + Math.abs(V(0, 0, 44 * f)[2]), a: 0.5 });
+  },
 });
-delete GEN_ALIAS.stall;   // the hand-built stall stands again wherever a part says `stall`
+for (const n of ['stall', 'wreck']) delete GEN_ALIAS[n];   // the hand-built ones stand again wherever a part says `stall` or `wreck`
