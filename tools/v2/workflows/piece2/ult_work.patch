@@ -1,4 +1,4 @@
-# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 22:35 UTC   (git apply --3way on the base; new files are in it)
+# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 22:45 UTC   (git apply --3way on the base; new files are in it)
 diff --git a/docs/v2/GDD.md b/docs/v2/GDD.md
 index 8498800..0d0d44b 100644
 --- a/docs/v2/GDD.md
@@ -244,7 +244,7 @@ index b69d7bf..d185a23 100644
    'knell.toll': ev('f3_bell', [n('bell_toll', 0, 0.78, 0.84, 0, { pv: 0 }), s('drop', 0, 0.55, 0.8), s('sub', 0.004, 0.45, 0.8), o('bell', 0.004, 0.3, 0.42, 1), n('cross_tail_past', 0.06, 0.3, 0.84, 1, { pv: 0 })], { duck: [0.5, 2.6], haptic: 'toll' }),
 diff --git a/src/v2/fx/ult.js b/src/v2/fx/ult.js
 new file mode 100644
-index 0000000..587c0ff
+index 0000000..ce99ce7
 --- /dev/null
 +++ b/src/v2/fx/ult.js
 @@ -0,0 +1,173 @@
@@ -311,7 +311,7 @@ index 0000000..587c0ff
 + c+=vec3(.16,.22,.36)*uX.y*exp(-u*u*3.2);
 + if(uX.x>.003){ vec2 p=v-uS.xy; float q=length(p),k=q/uS.z; if(k<1.){ float an=atan(p.y,p.x)/6.2831853; float g=0.,h=0.;
 +   for(int i=0;i<2;i++){ float n=i==0?11.:23., st=i==0?0.:.30; float wb=(texture(uN,vec2(q*.0016+float(i)*.37,an*2.)).r-.5)*.13+(texture(uN,vec2(q*.0052,an*3.+.4)).g-.5)*.034; float x=(an+wb*smoothstep(0.,.35,k))*n+float(i)*.31, ce=floor(x+.5), rn=fract(sin(ce*12.99+float(i)*4.1)*437.58), len=.45+.55*rn; if(i==1) len*=.85; float dd=abs(x-ce)/n*6.2831853*max(q,14.), wd=(i==0?6.4:3.4)*(1.-k/len)*(.6+.6*rn); float inr=(1.-smoothstep(len*.8,len,k))*smoothstep(st-.02,st+.05,k+.02); if(wd>0.){ g+=inr*(1.-smoothstep(wd*.35,wd+fw,dd)); h+=inr*exp(-dd/(wd*2.6+3.)); } }
-+   float edge=uX.x; vec3 hot=mix(vec3(.34,.52,1.15),vec3(1.5,1.35,1.05),uS.w); c+=hot*g*1.35*edge+mix(vec3(.18,.28,.62),vec3(.7,.5,.25),uS.w*.7)*h*.55*edge; c+=vec3(1.1,1.0,.85)*exp(-q*.022)*uS.w*edge*.8; al=max(al,min(1.,g)*.55*edge); } }
++   float edge=uX.x; vec3 hot=mix(vec3(.34,.52,1.15),vec3(1.5,1.35,1.05),uS.w); c+=hot*g*1.35*edge+mix(vec3(.18,.28,.62),vec3(.7,.5,.25),uS.w*.7)*h*.55*edge; c+=vec3(.95,.92,.88)*exp(-q*.026)*uS.w*edge*.5; al=max(al,min(1.,g)*.55*edge); } }
 + float fa=(1.-smoothstep(1.02,1.06,u)); o=vec4(c*fa,min(1.,al)*fa); }`;
 +const BELL_VS = H + `layout(location=0) in vec3 aP; layout(location=1) in vec4 aN; uniform mat4 uVP; uniform vec4 uB; uniform vec3 uRt; uniform vec2 uW; uniform vec3 uE; out vec3 n,e; out vec2 q;
 +void main(){ float a=aN.w>.5?uW.y:uW.x, c=cos(a),s=sin(a); vec3 fw=vec3(-uRt.z,0.,uRt.x); vec3 p=aP,m=aN.xyz; p.xy=vec2(p.x*c-p.y*s,p.x*s+p.y*c); m.xy=vec2(m.x*c-m.y*s,m.x*s+m.y*c); vec3 P=uB.xyz+(uRt*p.x+vec3(0.,1.,0.)*p.y+fw*p.z)*uB.w; n=uRt*m.x+vec3(0.,1.,0.)*m.y+fw*m.z; e=uE-P; q=vec2(aP.y,atan(aP.z,aP.x)); gl_Position=uVP*vec4(P,1.); }`;
@@ -544,7 +544,7 @@ index 5cfaa68..626ffb2 100644
        if (dlg) {
          const w = Math.min(Wv - sf.l - sf.r - 40, 700), x0 = (Wv - w) / 2, hh = 112, y0 = Hv - sf.b - hh - 16;
 diff --git a/src/v2/game/index.js b/src/v2/game/index.js
-index c46af95..02cbe69 100644
+index c46af95..34e6513 100644
 --- a/src/v2/game/index.js
 +++ b/src/v2/game/index.js
 @@ -45,6 +45,7 @@ import { Parts, planParts } from './parts.js';   // PIECE 2: gates, shutters, he
@@ -580,6 +580,15 @@ index c46af95..02cbe69 100644
      this.mg = new Magic(this);      // MAGIC: the scene's side of the chapter's magic - the echo's finds, the marks of revealed and held ghosts, Sera's lantern, the knell's flares and lights (magic.js)
      this.bridge = bindFxSound(feel); this.feelN = 0; this.lastFeel = null; this._actE = null; this._simSteps = false;
      this.shotL = new Array(32).fill(null); this.shotN = 0;
+@@ -120,7 +123,7 @@ export default class V2Game extends Scene {
+     this.whipHand = { x: 0, y: 0, z: 0, dx: 0, dy: 1, dz: 0, bx: 0, by: 0, bz: 0, br: 12, bh: 104, fx: 1, fz: 0, ground: 0 };
+     this.whipPullE = null; this.whipPull = { x: 0, y: 0, z: 0, r: 12 }; this.whipCrack = { x: 0, y: 0, z: 0, strength: 1 };
+     this._aimPts = new Float32Array(12);   // WHIP3: who the rules expect the running strike to reach (sim.strikePreview -> whip.aim, once a tick in _sync)
+-    this._whipEv = (n, e) => { const L = this.whipLink; if (!L) return; if (n === 'ring') { const s = L.sound; L.sound = false; L.onEvent(n, e); L.sound = s; } else L.onEvent(n, e); };   // the bell's sound comes from the rules (holy.bell / bell.toll): only the picture of the whip's ring here
++    this._whipEv = (n, e) => { const L = this.whipLink; if (!L) return; if (n === 'ring') { if (TUNE.bellHit && this.sim.hero.act === 'echo') return; /* ULT: the bell of light says it (ultshow.js bell) */ const s = L.sound; L.sound = false; L.onEvent(n, e); L.sound = s; } else L.onEvent(n, e); };   // the bell's sound comes from the rules (holy.bell / bell.toll): only the picture of the whip's ring here
+     this.cam = { yaw: 0, pitch: 0.35, dist: 800, lookY: 60, leadX: 0, leadZ: 0, face: 1, tx: 0, ty: 0, tz: 0, px: 0, py: 300, pz: -700, snap: true, fx: 0, fy: -0.3, fz: 0.95, zf: null, ck: 0, tallK: 0.4, minX: -1e5, maxX: 1e5, lastCenter: null };
+     this.camP = { px: 0, py: 300, pz: -700, fx: 0, fy: -0.3, fz: 0.95 };
+     this.vp = new Float32Array(16); this.eye = new Float32Array(3); this.eye0 = new Float32Array(3); this.camR = new Float32Array(3); this.camU = new Float32Array(3); this.camF = new Float32Array(3);
 @@ -128,7 +131,7 @@ export default class V2Game extends Scene {
      this.env = { vp: this.vp, eye: this.eye, fog: null, sunDir: new Float32Array(3), sun: SUN, amb: AMB };
      this.A = 1; this.focal = FOCAL;
@@ -791,7 +800,7 @@ index c46af95..02cbe69 100644
      }
      if (this.rope !== null && this.rope.who !== null) { this.env.lightPos = fx ? fx.lights.pos : null; this.env.lightCol = fx ? fx.lights.col : null; this.rope.draw(w, hgt); }
      this.c3.draws = cr.stats.draws; this.c3.tris = cr.stats.tris;
-+    if (this.ult.on) glr.stats.draws += this.ult.over(a, vp, this.eye);   // ULT: the bell of light, the lash, the lances
++    if (this.ult.on || this.ult.bt >= 0) glr.stats.draws += this.ult.over(a, vp, this.eye);   // ULT: the bell of light, the lash, the lances
      gl.useProgram(glr.prog); gl.bindBuffer(gl.ARRAY_BUFFER, glr.dyn.buf); glr._attribs();
 +    const LK = this.ult.lamps; if (LK < 0.999) { gl.blendColor(LK, LK, LK, LK); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE_MINUS_SRC_ALPHA); }   // ULT: the lamps go low under the dark
      glr.drawDyn(this.sprTex, nSky + nDecal, nGlow, true);
@@ -898,10 +907,10 @@ index cc1da2f..d07f93e 100644
      this.dir.tick(dt);   // STAGE
 diff --git a/src/v2/game/ultshow.js b/src/v2/game/ultshow.js
 new file mode 100644
-index 0000000..91d973e
+index 0000000..2841893
 --- /dev/null
 +++ b/src/v2/game/ultshow.js
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,218 @@
 +// THE SHOW OF THE GREAT BLOW 「만월의 종」 AND OF THE BELL'S BLOW (ULT, lane SHOW). docs/v2/FX.md 19 · the rules: src/v2/play/ult.js (PLAY_API 20)
 +//   It decides nothing. It listens to the rules' event 'ult' (start | toll | lance | slam | end) and reads hero.actT: every curve below is a function of that time, so slow motion, hit-stop, 60 and 120 Hz
 +//   all show the same thing. After the end its own clock runs on by the played time until the last petal is down. A cut (the story, a swap, another place) takes the dark away within a quarter of a second.
@@ -940,8 +949,9 @@ index 0000000..91d973e
 +  soul: E({ sprite: SPR.CORE, n: 26, shape: 3, rad: 24, h: [4, 104], speed: [10, 60], vy: [90, 280], grav: -60, drag: 0.7, life: [0.55, 1.15], size: [3.5, 8], c0: [2.4, 2.6, 3.0, 1], c1: [0.8, 1.1, 2.1, 0], min: 10 }),
 +  bellMote: E({ sprite: SPR.CORE, n: 10, shape: 1, speed: [40, 170], vy: [-20, 70], grav: 90, drag: 1.2, life: [0.35, 0.7], size: [3, 6.5], c0: [2.6, 2.1, 1.2, 1], c1: [1.2, 0.8, 0.3, 0], min: 4 }),
 +  // the bell's blow
-+  blow: RG({ r0: 6, r1: 260, dur: 0.22, hold: 0.05, fade: 0.2, col: [0.95, 1.05, 1.28], str: 1.25, width: 3.6, ky: 0.42, gap: 26, gapStr: 0.5, ease: 0, spare: 0.8, base: 30 }),
-+  blowDust: E({ sprite: SPR.SMOKE, add: 0.2, n: 12, shape: 2, rad: 24, speed: [260, 460], drag: 3.0, life: [0.35, 0.6], size: [22, 40], grow: 1.8, c0: [0.6, 0.68, 0.86, 0.26], c1: [0.4, 0.46, 0.62, 0], fadeIn: 0.05, floor: 1, min: 5 }),
++  blow: RG({ r0: 6, r1: 260, dur: 0.22, hold: 0.05, fade: 0.2, col: [0.95, 1.05, 1.28], str: 1.45, width: 4.6, ky: 0.42, gap: 26, gapStr: 0.4, ease: 0, spare: 0.8, base: 30 }),
++  blow2: RG({ r0: 2, r1: 244, dur: 0.29, hold: 0.04, fade: 0.2, col: [1.5, 1.08, 0.5], str: 0.8, width: 2.6, ky: 0.36, ease: 0, spare: 0.8, base: 20 }),
++  blowDust: E({ sprite: SPR.SMOKE, add: 0.2, n: 16, shape: 2, rad: 24, speed: [300, 620], drag: 3.0, life: [0.4, 0.75], size: [26, 48], grow: 1.8, c0: [0.6, 0.68, 0.86, 0.26], c1: [0.4, 0.46, 0.62, 0], fadeIn: 0.05, floor: 1, min: 5 }),
 +};
 +const HOT = [1.5, 1.35, 1.0], COLD = [0.55, 0.72, 1.25];
 +
@@ -950,13 +960,13 @@ index 0000000..91d973e
 +    this.sc = sc; this.look = null; this.on = false; this.t = 0.001; this.tp = 0.001; this.cut = 0.001; this.n = { ends: 0, tolls: 0, lances: 0 };
 +    this.x = 0.5; this.y = 0.5; this.z = 0.5; this.vx = 0.5; this.vz = 0.5;      // where he stood at the press; the way the camera looks (on the floor)
 +    this.mR = 130.5; this.mD = 150.5; this.top = 900.5;                          // the moon: how large it may be here, how far behind him; how high the place is
-+    this.camOn = false; this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5 }; this.T = new Float64Array(6); this.cd = 0.6; this.cp = 0.15;
++    this.bt = -1; this.btp = -1; this.bx = 0.5; this.by = 0.5; this.bz = 0.5; this.camOn = false; this.N = { px: 0.5, py: 0.5, pz: 0.5, fx: 0.5, fy: 0.5, fz: 0.5 }; this.T = new Float64Array(6); this.cd = 0.6; this.cp = 0.15;
 +    this.dk = 0.001; this.tn = new Float32Array(3); this.wk = new Float32Array(10); this.wOn = false; this.rim = new Float32Array(4); this.rimH = new Float32Array(4); this.sx = 0.5; this.sz = 0.5; this.sy = 0.5; this.pet = 0.5; this.gat = 0.5; this.sent = 0; this.lastL = -1.5; this.bellAt = -9.5; this.bellN = 0; this.tone0 = null;
 +    this.pos = { x: 0.5, y: 0.5, z: 0.5 };
 +  }
 +  /** with a new effect engine (an area, a tier, a context that came back) */
 +  make() { const fx = this.sc.fx; if (this.look) { try { if (fx && fx.gl === this.look.gl && !fx.gl.isContextLost()) this.look.dispose(); } catch { /* the old context is gone */ } } this.look = null; this.stop(); if (!fx || !fx.gl) return; try { this.look = new UltLook(fx.gl, fx.tex); } catch (e) { console.warn('[v2g] the great blow is not drawn:', String(e?.message ?? e)); } }
-+  stop() { this.on = false; this.camOn = false; this.cut = 0; if (this.look) this.look.clear(); }
++  stop() { this.on = false; this.bt = -1; this.camOn = false; this.cut = 0; if (this.look) this.look.clear(); }
 +  play(name, pos, vol = 1, rate = 1) { try { return feel.play(name, pos, vol, rate); } catch { return null; } }
 +  // ───────── the rules' event ─────────
 +  event(h, kind, i, e, x, y, z) {
@@ -964,7 +974,7 @@ index 0000000..91d973e
 +    else if (kind === 'end') { this.n.ends++; if (i) { this.cut = 1; feel.sound?.duckEnd?.(); } }
 +  }
 +  _start(h) {
-+    const sc = this.sc, c = sc.cam, fx = sc.fx, L = this.look; this.on = true; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; this.pet = 0; this.gat = 0; this.lastL = -1; this.sent = 0;
++    const sc = this.sc, c = sc.cam, fx = sc.fx, L = this.look; this.on = true; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; this.pet = 0; this.gat = 0; this.lastL = -1; this.sent = 0; this.bt = -1;
 +    const l = Math.hypot(c.fx, c.fz) || 1; this.vx = c.fx / l; this.vz = c.fz / l; this._room(); this._place();
 +    if (L) { L.clear(); L.low = fx.tier === 'low'; const W = sc.W; L.ground(h.x, h.z, h.y, TUNE.ult.r, (x, z) => groundAt(W, x, z, h.y + 90)); L.S.fwd[0] = this.vx; L.S.fwd[1] = this.vz; }
 +    if (fx) { fx.rings.ready(); fx.lights.add(this.x + this.vx * this.mD * 0.7, this.y + this.mR * 1.2, this.z + this.vz * this.mD * 0.7, 760, SILVER, 1.25, 3.2, 0, 1); }
@@ -1016,7 +1026,7 @@ index 0000000..91d973e
 +      fx.groundY = this.sy; fx.rings.play(LK.slam1, x, y + 30, z, 1, 1); fx.rings.play(LK.slam2, x, y + 20, z, 1, 1); fx.rings.play(LK.slam3, x, y + 14, z, 1, 1);
 +      P.emit(LK.burst, x, this.sy + 6, z, 0, 1, 0, 1, this.sy); P.emit(LK.dust, x, this.sy + 10, z, 0, 1, 0, 1, this.sy); P.emit(LK.stones, x, this.sy + 6, z, 0, 1, 0, 1, this.sy); P.emit(LK.petal0, x, this.sy + 60, z, 0, 1, 0, 1, this.sy); P.emit(LK.blood, x, this.sy + 40, z, 0, 1, 0, 1, this.sy);
 +      P.emit(LK.shard, this.x + this.vx * this.mD * 0.8, y + this.mR * 1.05, this.z + this.vz * this.mD * 0.8, 0, 1, 0, 1, y);
-+      fx.lights.add(x, this.sy + 70, z, 620, HOT, 2.4, 0.5, 0, 0); fx.quads.ground(Q.GLOW, x, this.sy + 2, z, 190, 190, 0, 0.6, POOL2, 0.8, 1.2, 0, 0, 1, 0, 0, 0.01); fx.groundY = 0;
++      fx.lights.add(x, this.sy + 70, z, 620, HOT, 1.7, 0.45, 0, 0); fx.quads.ground(Q.GLOW, x, this.sy + 2, z, 190, 190, 0, 0.6, POOL2, 0.8, 1.2, 0, 0, 1, 0, 0, 0.01); fx.groundY = 0;
 +      const F = fx.feel; F.hitStop(0.12, true); F.flash(0.80, 0.90, 1, 0.2, 9); fx.trauma(0.95, 0, -1, 0); F.kick(0, -1, 0, 16); F.zoomPunch(0.05, 0.08);
 +    }
 +    this.play('ult.slam', null);
@@ -1036,13 +1046,13 @@ index 0000000..91d973e
 +  quench(x, y, z) { const fx = this.sc.fx; if (!this.on || !fx || this.sc.sim.hero.act !== 'ult') return false; fx.particles.emit(LK.touch, x, y, z, 0, 1, 0, 1.4, y - 60); fx.particles.emit(LK.bellMote, x, y, z, 0, 1, 0, 0.8, y - 60); return true; }
 +  /** the short bell rings (magic.js echo): the ring that is seen is the ring that strikes - even speed, TUNE.bellV, to TUNE.echoR */
 +  bell(x, y, z, dx, dz) {
-+    const fx = this.sc.fx; LK.blow.r1 = TUNE.echoR; LK.blow.dur = TUNE.echoR / TUNE.bellV; LK.blow.r0 = 4;
-+    if (fx) { fx.rings.play(LK.blow, x, y + 30, z, 1, 1); fx.particles.emit(LK.glint, x + dx * 16, y + 112, z + dz * 16, 0, 1, 0, 1, y); fx.particles.emit(LK.blowDust, x, y + 8, z, 0, 1, 0, 1, y); fx.particles.emit(LK.bellMote, x + dx * 14, y + 108, z + dz * 14, 0, 1, 0, 1, y); fx.lights.add(x, y + 100, z, 380, GOLD, 1.3, 0.32, 0, 0); const F = fx.feel; fx.trauma(0.14, 0, 1, 0); F.zoomPunch(0.016, 0.02); }
++    const fx = this.sc.fx; LK.blow.r1 = TUNE.echoR; LK.blow.dur = TUNE.echoR / TUNE.bellV; LK.blow.r0 = 4; LK.blow2.r1 = LK.blow.r1 * 0.94; LK.blow2.dur = LK.blow.dur * 1.3; if (!this.on) { this.bt = this.btp = 0; this.bx = x; this.by = y; this.bz = z; }
++    if (fx) { fx.rings.play(LK.blow, x, y + 30, z, 1, 1); fx.rings.play(LK.blow2, x, y + 20, z, 1, 1); fx.particles.emit(LK.glint, x + dx * 16, y + 112, z + dz * 16, 0, 1, 0, 1, y); fx.particles.emit(LK.blowDust, x, y + 8, z, 0, 1, 0, 1, y); fx.particles.emit(LK.bellMote, x + dx * 14, y + 108, z + dz * 14, 0, 1, 0, 1, y); fx.lights.add(x, y + 100, z, 380, GOLD, 1.3, 0.32, 0, 0); const F = fx.feel; fx.trauma(0.14, 0, 1, 0); F.zoomPunch(0.022, 0.03); }
 +    this.play('bell.blow', null);
 +  }
 +  // ───────── a tick ─────────
 +  tick(h, pdt) {
-+    if (this.bellAt > 0 && this.sc.sim.time < this.bellAt) this.bellAt = -9; if (!this.on) return; const fx = this.sc.fx; this.tp = this.t;
++    if (this.bellAt > 0 && this.sc.sim.time < this.bellAt) this.bellAt = -9; if (this.bt >= 0) { this.btp = this.bt; this.bt += pdt; if (this.bt > 0.62) { this.bt = -1; if (this.look && !this.on) this.look.clear(); } } if (!this.on) return; const fx = this.sc.fx; this.tp = this.t;
 +    if (h.act === 'ult' && h.actT >= this.t - 0.05) this.t = h.actT; else { this.t += pdt; if (h.act !== 'ult' && this.t < TUNE.ult.slam && this.cut <= 0) this.cut = 1; }
 +    if (this.cut > 0) { this.cut -= pdt / 0.25; if (this.cut <= 0) { this.stop(); return; } }
 +    if (this.t > TUNE.ult.slam + END) { this.stop(); return; }
@@ -1053,7 +1063,7 @@ index 0000000..91d973e
 +  /** how high his body is over the ground in this moment (picture only; the rules keep him where he stands) */
 +  lift(t = this.t) { if (!this.on || this.cut > 0) return 0; const S = TUNE.ult.slam, a = S - 0.24; if (t <= a || t >= S) return 0; const u = (t - a) / (S - a); return 94 * (u < 0.62 ? 1 - Math.pow(1 - u / 0.62, 2.2) : 1 - Math.pow((u - 0.62) / 0.38, 2.4)); }
 +  liftAt(a) { return this.on ? this.lift(this.tp + (this.t - this.tp) * a) : 0; }
-+  _bellY() { return Math.min(this.top - 12, this.mR >= 120 ? 262 : 232); }   // where the crown of the bell hangs (over his ground)
++  _bellY() { return Math.min(this.top - 12, this.mR >= 120 ? 258 : 212); }   // where the crown of the bell hangs (over his ground)
 +  // ───────── the camera: laid over the play camera (which goes on by itself), taken off again before its next tick ─────────
 +  give(c) { if (!this.camOn) return; const N = this.N; c.px = N.px; c.py = N.py; c.pz = N.pz; c.fx = N.fx; c.fy = N.fy; c.fz = N.fz; this.camOn = false; }
 +  take(c) {
@@ -1090,6 +1100,12 @@ index 0000000..91d973e
 +    // the edge of light on whoever stands in it
 +    const q = this.rim, hq = this.rimH, dk = V[3]; q[0] = 0.55 + 0.7 * pulse; q[1] = 0.75 + 0.6 * pulse; q[2] = 1.35 + 0.3 * pulse; q[3] = (0.75 + 0.9 * pulse) * dk; hq[0] = 0.9 + 0.5 * pulse; hq[1] = 1.02 + 0.4 * pulse; hq[2] = 1.45; hq[3] = (1.0 + 0.5 * pulse) * dk + 0.5 * (1 - dk); this.dk = dk;
 +  }
++  /** the bell's blow: a small bell of light over his hand swings once and strikes; its ring in the air runs with the ring on the ground (TUNE.bellV to TUNE.echoR) */
++  _small(a) {
++    const S = this.look.S, t = this.btp + (this.bt - this.btp) * a, B = S.bell, K = S.bellK, Y = S.sheet[2], c = this.sc.cam, l = Math.hypot(c.fx, c.fz) || 1, hit = Math.exp(-t * 7); S.sheet[0].on = S.sheet[1].on = false; S.lances = 0;
++    B[0] = this.bx - c.fx / l * 14; B[1] = this.by + 214 + 10 * ss(0.2, 0.62, t); B[2] = this.bz - c.fz / l * 14; B[3] = 62 * (0.8 + 0.2 * out3(t / 0.08)) * (1 + 0.05 * hit); K[0] = ss(-0.02, 0.03, t) * (1 - ss(0.24, 0.6, t)); K[1] = 0.55 * hit; K[2] = t; S.swing[0] = 0.62 * Math.cos(t * 9.5) * Math.exp(-t * 1.6); S.swing[1] = 0.8 * Math.cos(t * 9.5 + 0.6) * Math.exp(-t * 1.2);
++    const Rr = Math.max(16, TUNE.bellV * t), k = Rr / TUNE.echoR; Y.on = k < 1.25; if (Y.on) { this._basis(Y, this.bx, this.by + 104 - 26 * Math.min(1, k), this.bz, Math.min(Rr, TUNE.echoR * 1.02)); Y.h[0] = 0; Y.h[1] = 6.2832; Y.h[2] = Math.max(0, 1 - 60 / Y.c[3]); Y.h[3] = 0; Y.k[0] = 0.8 * (1 - ss(0.6, 1.25, k)); Y.k[2] = 1; Y.k[3] = t; Y.l[2] = Y.c[3]; Y.ca[0] = 1.3; Y.ca[1] = 1.15; Y.ca[2] = 0.85; }
++  }
 +  _basis(s, x, y, z, r) { s.c[0] = x; s.c[1] = y; s.c[2] = z; s.c[3] = r; s.a[0] = 1; s.a[1] = 0; s.a[2] = 0; s.v[0] = 0; s.v[1] = 0; s.v[2] = 1; s.ca[0] = 1.05; s.ca[1] = 1.15; s.ca[2] = 1.35; s.cb[0] = 0.42; s.cb[1] = 0.62; s.cb[2] = 1.2; }
 +  /** the colour of the night on a body: put on before it is drawn, taken off after */
 +  tint(o) { const t = o.tint, s = this.tn, k = this.on ? this.dk * 0.75 : 0; s[0] = t[0]; s[1] = t[1]; s[2] = t[2]; if (k > 0) { t[0] *= 1 - 0.46 * k; t[1] *= 1 - 0.28 * k; t[2] *= 1 + 0.12 * k; } }
@@ -1103,7 +1119,7 @@ index 0000000..91d973e
 +  /** the edge of light of one body (index.js _chars): R = what it would have worn */
 +  rimOf(e, R, warn) { if (!this.on || !(this.dk > 0.02) || warn) return R; return this.rim; }
 +  under(a, vp, eye) { if (!this.on || !this.look) return 0; const sc = this.sc; this._state(a, vp); return this.look.under(vp, eye, sc.camR, sc.camU, sc.camF); }
-+  over(a, vp, eye) { if (!this.on || !this.look) return 0; return this.look.over(vp, eye, this.sc.camR); }
++  over(a, vp, eye) { if (!this.look) return 0; if (!this.on) { if (this.bt < 0) return 0; this._small(a); } return this.look.over(vp, eye, this.sc.camR); }
 +  /** every program, buffer and texture of it is drawn once while the area loads: the first press costs nothing */
 +  warm(end) {
 +    const L = this.look, sc = this.sc, fx = sc.fx; if (!L || !fx) return; if (end) { this.stop(); return; }
@@ -1112,7 +1128,7 @@ index 0000000..91d973e
 +  }
 +}
 +const W_TONE = [1.05, 1.25, 1.65], W_TRAIL = [0.95, 1.2, 1.75], W_GLOW = [0.62, 0.84, 1.4];
-+const POOL = [0.55, 0.78, 1.45, 0.5], POOL2 = [1.2, 1.15, 1.1, 0.6];
++const POOL = [0.55, 0.78, 1.45, 0.5], POOL2 = [0.62, 0.66, 0.8, 0.4];
 diff --git a/src/v2/play/bride.js b/src/v2/play/bride.js
 index 5913fbc..b919562 100644
 --- a/src/v2/play/bride.js
