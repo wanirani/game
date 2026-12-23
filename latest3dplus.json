@@ -1,13 +1,13 @@
 {
  "versionName": "1.0.0",
- "versionCode": 512920,
- "sha256": "cc1e90510f7bbf18d60b71c655bf3e13419d090743f8381104313425ea4da1bc",
- "bytes": 27655450,
- "url": "downloads/BloodNocturne3DPlus-1.0.0-512920.apk",
- "built": "2026-12-23T04:56:00Z",
+ "versionCode": 513582,
+ "sha256": "235642f50f940ab196369d3079b9e5957f1afd1da4a69b88176a54750427bcee",
+ "bytes": 35238743,
+ "url": "downloads/BloodNocturne3DPlus-1.0.0-513582.apk",
+ "built": "2026-12-23T17:59:12Z",
  "signingCertSha256": "c15e9c825a6b50a0649d86a65baf4e3e682db7a32b59793cfe2b857ca15ae209",
  "appId": "com.bloodnocturne.plus3d",
- "note": "Second build of the improved 3D edition; it installs over 512691 and keeps its records. New: a living title screen, three save places with a save code, a list of nine scenes to start from, three difficulties, a map of the town with fast travel between candles, the bell letters, lessons that stay until the move has been tried. Every talk is staged and filmed (the camera follows the speaker), the world has its own sounds in both nights, shadows fall from every lamp, floors, windows, doors and the places seen from close by are new. The first half of the queen's fight, potions and growth are tuned from measured play. Graphics memory is 98 MB instead of 172.",
+ "note": "Third build of the improved 3D edition; it installs over 512920 and keeps its records. New: the second part of the story, \"The Rose Convent\" (the game itself calls it chapter 4), from the letter in the morning to the night at the inn: a hill and a convent in two nights a hundred years apart, mirrors that show the other night, seven candles and the rose window, the bride Elsebeth and her four mirrors, the anchor bell. It opens after the ending of the first part, or from the second page of \"choose a scene\" on the title screen. Sera walks beside the hunter and lends her lantern; playing her comes with the next build. Correction to the note of 512920: fast travel goes between woken bells, not between candles.",
  "web": {
   "buildHash": "afee0fcc8374",
   "version": "1.0.0+20261222T2145.eb5c33d2"
