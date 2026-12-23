@@ -258,7 +258,16 @@ export const P2_FLAGS = {
     means: '다리 건너 종대에 길종을 걸었다',
     world: true,
     set: ['ev4_hang'],
-    read: ['area:rosehill_now/bridge_bell', 'area:rosehill_past/bridge_bell', 'rules:GROWTH.roadBells', 'ev4_wall_now', 'chronicle:bridge_bell'],
+    read: [
+      'area:rosehill_now/bridge_bell',
+      'area:rosehill_past/bridge_bell',
+      'rules:GROWTH.roadBells',
+      'ev4_gorge',
+      'ev4_ring_line',
+      'ev4_hill_past',
+      'ev4_gate_press',
+      'chronicle:bridge_bell',
+    ],
   },
   gate_held: {
     means: '그 밤의 수녀원 문을 지켰다 (문이 열려 있다)',
@@ -315,7 +324,7 @@ export const P2_FLAGS = {
     means: '거울 방 덧문을 받침목으로 받쳤다 (백 년 뒤 삭는다)',
     world: true,
     quiet: true,
-    set: ['ev4_prop'],
+    set: ['ev4_prop', 'ev4_prop_again'],
     read: ['area:convent_past/mirror_prop', 'area:convent_now/mirror_door', 'ev4_door_wood', 'ev4_prop_again'],
   },
   lantern_found: {
@@ -332,7 +341,7 @@ export const P2_FLAGS = {
     set: ['ev4_candles_lit'],
     read: ['area:convent_now/chapel_door', 'chronicle:seven_candles'],
   },
-  sera_walked: { means: '세라의 대목(예배당)을 마쳤다', set: ['ev4_candles_lit'], read: ['ev4_chapel_door_clear', 'ev4_bride_bind'] },
+  sera_walked: { means: '세라의 대목(예배당)을 마쳤다', set: ['ev4_candles_lit'], read: ['ui:title scene list (장면 고르기) and tools: which half of the chapel is done'] },
   stilled_freed: {
     means: '긴 식탁의 방에 멈춰 있던 그 밤이 다시 흘렀다',
     world: true,
@@ -340,8 +349,8 @@ export const P2_FLAGS = {
     set: ['ev4_stilled_free'],
     read: ['area:convent_now/stilled', 'ev4_stilled_enter', 'chronicle:first_stilled'],
   },
-  mirrors_lit: { means: '거울 방의 거울 넷에 등불이 닿았다', set: ['ev4_bride_face'], read: ['ev4_retry_bride', 'ev4_bride_bind'] },
-  elsebeth_knelt: { means: '엘제베트가 무릎을 꿇었다', set: ['ev4_bride_kneel'], read: ['ev4_bride_sent'] },
+  mirrors_lit: { means: '거울 방의 거울 넷에 등불이 닿았다', set: ['ev4_bride_face'], read: ['ev4_retry_bride', 'rules:the four mirrors stay lit'] },
+  elsebeth_knelt: { means: '엘제베트가 무릎을 꿇었다', set: ['ev4_bride_kneel'], read: ['rules:a loaded game in the mirror room begins after her last act'] },
   elsebeth_sent: {
     means: '엘제베트를 조종으로 보냈다',
     world: true,
@@ -354,7 +363,7 @@ export const P2_FLAGS = {
     world: true,
     quiet: true,
     set: ['ev4_anchor_past'],
-    read: ['area:convent_past/anchor_bell', 'ev4_anchor_cross', 'ev4_anchor_back', 'ev4_anchor_home', 'chronicle:mirror_anchor'],
+    read: ['area:convent_past/anchor_bell', 'ev4_anchor_cross', 'ev4_anchor_back', 'ev4_anchor_late', 'chronicle:mirror_anchor'],
   },
   anchor_now: {
     means: '오늘 밤 세라가 닻종으로 답했다 (이 집은 다시 멈추지 않는다)',

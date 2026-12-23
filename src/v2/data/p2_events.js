@@ -237,6 +237,7 @@ export const P2_EVENTS = [
     ['camera', 'mirror_bars', 2.6],
     ['say', 'p2.blown.2'],
     ['camera', null],
+    ['letter', 'shutters'],
     ['objective', 'close_shutters'],
   ] },
   /* 43 */ { id: 'ev4_chapel_bats', minute: '172-176', on: 'section.enter', match: { id: 'chapel' }, if: ['era:past', 'done:ev4_chapel_wind'], ifAny: ['!shutter_n', '!shutter_s'], steps: [

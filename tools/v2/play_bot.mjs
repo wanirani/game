@@ -42,3 +42,27 @@ export function naiveBot(sim, inp, st) {
   if (!near) return;
   if (nd > near.r + 80) { inp.mx = (near.x - h.x) / nd; inp.mz = (near.z - h.z) / nd; } else if (st.cd <= 0) { inp.attack = true; st.cd = 0.3; }
 }
+/**
+ * PIECE 2: lights every candle of the chapel - walks to the nearest dark one, calls when it wears its rim, answers a lifted veil in reach (the bell when it may sound, else a roll through her), strikes
+ * whoever stands close. st = { cd, r } (kept between ticks). opts.sera: she has no bell and no gauge (tools/v2/play_rules_test.mjs keeps her cells full)
+ */
+export function candleBot(sim, inp, st, opts = {}) {
+  const h = sim.hero, dt = 1 / 60; st.cd = (st.cd ?? 0) - dt; st.r = (st.r ?? 0) - dt;
+  inp.mx = 0; inp.mz = 0; inp.attack = false; inp.dash = false; inp.guard = false; inp.skill = false; inp.bell = false; inp.bellHeld = false;
+  if (h.act || h.hurtT > 0 || h.dead) return;
+  let near = null, nd = 1e9;
+  for (const e of sim.enemies) {
+    if (e.dead || e.state === 'dead' || !e.active || e.hid) continue; const d = D(e, h);
+    if (e.state === 'attack' && e.atk && e.atk.veil && !e.atk.snuff && e.phase === 'windup' && d < 290) {
+      if (!opts.sera && h.bellOk && e.stateT > 0.1 && e.stateT < 0.45) { inp.bell = true; return; }
+      if (e.stateT > e.atk.windup - 0.1 && st.r <= 0) { inp.mx = (e.x - h.x) / (d || 1); inp.mz = (e.z - h.z) / (d || 1); inp.dash = true; st.r = 0.8; return; }
+    }
+    if (e.solid && d < nd) { nd = d; near = e; }
+  }
+  if (h.skillMode === 'call' && sim.callTarget() !== null) { inp.skill = true; return; }
+  if (near && nd < 170 && (h.callCd > 0.5 || nd < 100 || h.reso < 1)) { if (nd > 84) { inp.mx = (near.x - h.x) / nd; inp.mz = (near.z - h.z) / nd; } else if (st.cd <= 0) { inp.attack = true; st.cd = 0.26; } return; }
+  let c = null, cd = 1e9; for (const q of sim.lits) if (!q.lit && q.kind === 'candle') { const d = D(q, h); if (d < cd) { cd = d; c = q; } }
+  let gx = c ? c.x : h.x, gz = c ? c.z - 110 : h.z;
+  if (c && !opts.sera && h.reso < 1 && sim.stands.length) { let s = null, sd = 1e9; for (const q of sim.stands) { const d = Math.hypot(q.x - c.x, q.z - c.z); if (d < sd) { sd = d; s = q; } } if (sd < 370) { const k = 104 / (sd || 1); gx = s.x + (c.x - s.x) * k; gz = s.z + (c.z - s.z) * k; } else if (near || sim.enemies.some((e) => e.active && !e.dead)) { const e = near ?? sim.enemies.find((q) => q.active && !q.dead && q.state !== 'dead'); if (e) { gx = e.x; gz = e.z; } } }   // the hunter without a cell: the stand that sees it, else a fight for the gauge
+  const l = Math.hypot(gx - h.x, gz - h.z); if (l > 14) { inp.mx = (gx - h.x) / l; inp.mz = (gz - h.z) / l; } else if (c) { inp.mz = 0.2; }
+}

@@ -136,7 +136,7 @@ Object.assign(PROPS, {
     const at = (i, [f]) => { const [px, pz, tx, tz] = R[i], e = Math.abs(f) > 0.3 ? ed(i, Math.sign(f)) * (Math.abs(f) - 0.2) / 0.3 : 5 * (vnoise(i * 0.4, f + sd) - 0.5), u = f * w + Math.sign(f) * e; return [px + tz * u, y + 0.55, pz - tx * u]; }, mu = (k, i) => { const q = k * (0.9 + 0.2 * vnoise(i * 0.7, sd)); return [q, q, q]; };
     for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j + 1 < C.length; j++) G.quad4(mat, at(i, C[j]), at(i, C[j + 1]), at(i + 1, C[j + 1]), at(i + 1, C[j]), UP, { ua: SX, va: SZ, vary: 0.12, mul: [mu(C[j][1], i), mu(C[j + 1][1], i), mu(C[j + 1][1], i + 1), mu(C[j][1], i + 1)] });
     G.lift = l0;
-    if (o.kerb) for (let i = 0; i + 1 < R.length; i++) for (const s of [0, C.length - 1]) { const a = at(i, C[s]), b = at(i + 1, C[s]); if (o.gap?.some(([x0, x1, z0, z1]) => a[0] > x0 && a[0] < x1 && a[2] > z0 && a[2] < z1)) continue; for (let k = 0; k < 2; k++) { const f = (k + 0.5) / 2, cx = lerp(a[0], b[0], f), cz = lerp(a[2], b[2], f), r1 = 8 + 3 * hash(i, k + s), h = 3.4 + 2 * hash(k + i, s); G.lathe('trimstone', cx, cz, [[r1, y], [r1 * 0.9, y + h * 0.7], [r1 * 0.55, y + h], [0, y + h + 0.6]], 6, { a0: hash(i, k) * 2, sq: 0.8, k: 0.8 + 0.25 * hash(i + k, 5), vary: 0.1 }); } }
+    if (o.kerb) for (let i = 0; i + 1 < R.length; i++) for (const s of [0, C.length - 1]) { const a = at(i, C[s]), b = at(i + 1, C[s]); if (o.gap?.some(([x0, x1, z0, z1]) => a[0] > x0 && a[0] < x1 && a[2] > z0 && a[2] < z1)) continue; for (let k = 0; k < 2; k++) { if (hash(i * 3 + k, s + sd) < 0.16) continue; const f = (k + 0.5) / 2 + (hash(k, i) - 0.5) * 0.16, cx = lerp(a[0], b[0], f), cz = lerp(a[2], b[2], f), r1 = 9 + 5 * hash(i, k + s), h = 2.6 + 1.8 * hash(k + i, s); G.lathe('fieldstone', cx, cz, [[r1, y], [r1 * 0.94, y + h * 0.75], [r1 * 0.74, y + h], [0, y + h + 0.3]], 7, { a0: hash(i, k) * 2, sq: 0.72, k: 0.62 + 0.3 * hash(i + k, 5), vary: 0.16, tint: [1.0, 1.0, 1.04] }); } }
   },
   /** The edge of the land over a gorge, along x: tongues of turf and earth broken off the edge (they hang over it, no collision). dir -1 = the pit lies towards the camera (the far bank's lip), 1 = beyond (the near bank's) */
   brokenedge(G, x, y, z, o = {}) {
@@ -154,11 +154,11 @@ Object.assign(PROPS, {
   },
   /** The earth bank by the road: its front (along x) and its right side (along z, going away) as a slope of soil and stones under a lip of turf. { w, d, h, gap: [u0, u1] (the steps in the front) } */
   earthbank(G, x, y, z, o = {}) {
-    const w = o.w, d = o.d, h = o.h, run = (P, len, nx, nz, skip) => { const n = Math.round(len / 34); for (let i = 0; i < n; i++) { const a = len * i / n, b = len * (i + 1) / n; if (skip && b > skip[0] && a < skip[1]) continue; const q = (u, f, out) => { const p = P(u); return [p[0] + nx * out, y + h * f, p[1] + nz * out]; }, O = (u, k) => 5 + 13 * hash(Math.round(u), k + 3), ax = nx ? SZ : SX, v = { ua: ax, va: SY, vary: 0.24, tint: [1.05, 1.02, 1.0] };
+    const w = o.w, d = o.d, h = o.h, run = (P, len, nx, nz) => { const n = Math.max(1, Math.round(len / 34)); for (let i = 0; i < n; i++) { const a = len * i / n, b = len * (i + 1) / n; const q = (u, f, out) => { const p = P(u); return [p[0] + nx * out, y + h * f, p[1] + nz * out]; }, O = (u, k) => 5 + 13 * hash(Math.round(u), k + 3), ax = nx ? SZ : SX, v = { ua: ax, va: SY, vary: 0.24, tint: [1.05, 1.02, 1.0] };
       G.quad4('soil', q(a, 0, O(a, 0) + 6), q(b, 0, O(b, 0) + 6), q(b, 0.5, O(b, 1) + 2), q(a, 0.5, O(a, 1) + 2), [nx, 0.3, nz], { ...v, mul: [[0.6, 0.6, 0.62], [0.6, 0.6, 0.62], [0.9, 0.9, 0.9], [0.9, 0.9, 0.9]] }); G.quad4('soil', q(a, 0.5, O(a, 1) + 2), q(b, 0.5, O(b, 1) + 2), q(b, 0.93, 3), q(a, 0.93, 3), [nx, 0.3, nz], { ...v, k: 1 });
       G.quad4('sod', q(a, 0.8 - 0.1 * hash(i, 2), 9), q(b, 0.8 - 0.1 * hash(i + 1, 2), 9), q(b, 1.01, -8), q(a, 1.01, -8), [nx * 0.5, 0.8, nz * 0.5], { ua: ax, va: SY, vary: 0.2, k: 1.05 });
       const s = q((a + b) / 2, 0, 12); if (hash(i, len) > 0.4) G.lathe('fieldstone', s[0], s[2], [[9 + 5 * hash(i, 1), y - 1], [8, y + 6], [3, y + 11], [0, y + 12]], 6, { a0: i, sq: 0.7, vary: 0.2, flat: true, k: 0.8 }); const t = q(a + 8, 1, 0); tuft(G, t[0], y + h, t[2], 14, 5, i * 5 + 1); if (i % 2) tuft(G, s[0] + 9, y, s[2] - 4, 11, 4, i * 3); } };
-    run((u) => [x + u, z], w, 0, -1, o.gap); run((u) => [x + w, z + u], d, 1, 0);
+    const g = o.gap ?? [w, w]; run((u) => [x + u, z], g[0], 0, -1); if (g[1] < w) run((u) => [x + g[1] + u, z], w - g[1], 0, -1); run((u) => [x + w, z + u], d, 1, 0);
   },
   /** The bridge over the gorge that night, along z: { len, w }. Boards, heavy side beams on stone shoulders, a rail breast-high on posts, a lamp at its middle, sheaves tied to the posts. The walked top is the floor under it (y) */
   hillbridge(G, x, y, z, o = {}) {
@@ -183,7 +183,7 @@ Object.assign(PROPS, {
   hillstump(G, x, y, z, o = {}) {
     const w = o.w ?? 170, dir = o.dir ?? 1, O = { tint: [0.6, 0.58, 0.6], vary: 0.3 }, B = { tint: [0.66, 0.62, 0.62], vary: 0.3, keep: true }, sd = o.seed ?? (dir > 0 ? 3 : 8);
     for (const s of [-1, 1]) {
-      const bx = x + s * (w / 2 + 6), L = 46 + 40 * hash(s + 2, sd), dr = 6 + 24 * hash(sd, s + 3); G.box('fieldstone', bx - 17, y - 60, z - 14, bx + 17, y + 15 - 5 * hash(s + 4, sd), z + 14, { faces: 'FLRT', vary: 0.24, cell: 40, k: 0.86 });
+      const bx = x + s * (w / 2 + 6), L = 62 + 34 * hash(s + 2, sd), dr = -10 + 26 * hash(sd, s + 3); G.box('fieldstone', bx - 17, y - 60, z - 14, bx + 17, y + 15 - 5 * hash(s + 4, sd), z + 14, { faces: 'FLRT', vary: 0.24, cell: 40, k: 0.86 });
       const tip = [bx - s * 7, y - 12 - dr, z + dir * L]; G.tube('timber', [bx, y - 10, z - dir * 10], tip, 9, 7, 6, O);
       for (let i = 0; i < 5; i++) { const a = i * 1.256; G.tube('timber', [tip[0] + Math.cos(a) * 4, tip[1] + Math.sin(a) * 4, tip[2] - dir * 2], [tip[0] + Math.cos(a) * 3, tip[1] + Math.sin(a) * 3 - 3, tip[2] + dir * (6 + 14 * hash(i, sd + s))], 2.6, 0.3, 4, { ...O, k: 1.35 }); }   // the splintered end
       const ph = s < 0 === dir > 0 ? 72 : 40, lean = s * -7; G.tube('timber', [bx, y - 8, z + dir * 3], [bx + lean, y + ph, z + dir * 6], 5, 4.4, 6, O);
@@ -220,10 +220,13 @@ Object.assign(PROPS, {
   },
   /** The thorns of a hundred years over the wall and the gate: canes as thick as a leg out of the ground before the wall, over its top and down again. { w, h (how high they arch), n } in front of the plane z */
   thorncrown(G, x, y, z, o = {}) {
-    const w = o.w ?? 400, h = o.h ?? 240, n = o.n ?? 9, sd = o.seed ?? 5;
-    for (let i = 0; i < n; i++) { const bx = x - w / 2 + w * (i + 0.2 + 0.6 * hash(i, sd)) / n, hh = h * (0.62 + 0.45 * hash(sd, i)), s = (hash(i, sd + 2) > 0.5 ? 1 : -1) * (60 + 110 * hash(i, 8)), lim = (v) => Math.max(x - w / 2 - 10, Math.min(x + w / 2 + 10, v)), zz = z - 12 - 16 * hash(i, 5);
-      cane(G, [[bx, y - 4, zz], [lim(bx - s * 0.14), y + hh * 0.5, zz + 2], [lim(bx + s * 0.2), y + hh * 0.93, zz + 4], [lim(bx + s * 0.7), y + hh, zz - 6], [lim(bx + s), y + hh * 0.66, zz - 14]], sd * 9 + i * 5, { r: 4.4 + 3.4 * hash(i, 1), n: 10, thorns: 2, leaves: 0.5, roses: 0.34, size: 8.5 });
-      cane(G, [[bx + 10, y - 3, zz - 5], [lim(bx + s * 0.16), y + hh * 0.36, zz - 6], [lim(bx + s * 0.34), y + hh * 0.52, zz - 2], [lim(bx + s * 0.6), y + hh * 0.34, zz - 5]], sd * 11 + i * 3, { r: 2.2, n: 6, thorns: 1, leaves: 0.75, roses: 0.3, size: 6.4 }); shadow(G, bx, y, zz, 22, 12, 0.5); }
+    const w = o.w ?? 400, h = o.h ?? 240, n = o.n ?? 9, sd = o.seed ?? 5, lim = (v) => Math.max(x - w / 2 - 14, Math.min(x + w / 2 + 14, v));
+    /** a cane that gropes its way: it climbs, leans over and lets its end hang; no two alike */
+    const grope = (bx, zz, L, a, turnTo, id, q) => { const m = 5, P = [[bx, y - 4, zz]]; let px = bx, py = y - 4, pz = zz; for (let k = 1; k <= m; k++) { a += turnTo * (0.12 + 0.17 * k) + (hash(id, k * 3.1) - 0.5) * 0.95; const st = L / m * (0.75 + 0.5 * hash(k, id)); px = lim(px + Math.cos(a) * st); py = Math.max(y + 7, Math.min(y + h, py + Math.sin(a) * st)); pz = zz + (hash(k * 2.3, id) - 0.65) * 17; P.push([px, py, pz]); } cane(G, P, id, q); };
+    for (let i = 0; i < n; i++) { const id = sd * 9 + i * 5, bx = x - w / 2 + w * (i + 0.1 + 0.8 * hash(i, sd)) / n, zz = z - 12 - 15 * hash(i, 5), s = hash(i, sd + 2) > 0.5 ? 1 : -1, L = h * (0.85 + 0.75 * hash(sd, i)), th = 3 + 5 * Math.pow(hash(i, 1), 1.6);
+      grope(bx, zz, L, 1.57 + s * (0.1 + 0.45 * hash(i, 4)), -s * (0.5 + 0.6 * hash(i, 6)), id, { r: th, n: 11, thorns: 2, leaves: 0.55, roses: 0.3, size: 7.6 });
+      grope(bx + s * 14, zz - 4, L * 0.62, 1.57 - s * 0.7, s * (0.3 + 0.5 * hash(i, 9)), id + 2, { r: th * 0.5, n: 8, thorns: 1, leaves: 0.8, roses: 0.36, size: 6 });
+      grope(bx - s * 20, zz - 8, 80 + 60 * hash(i, 12), 1.57 + s * 1.05, s * 0.55, id + 3, { r: 1.9, n: 6, thorns: 1, leaves: 1, roses: 0.2, size: 5.4 }); shadow(G, bx, y, zz, 30, 14, 0.55); }
   },
   /** The house behind the wall, seen from the hill: the hall's long roof, the chapel with its rose window and its bell turret (whitewash, clay tile). { old, lit }. x, z = the middle of the chapel's front */
   farconvent(G, x, y, z, o = {}) {

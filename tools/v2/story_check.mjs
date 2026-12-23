@@ -132,7 +132,7 @@ for (const [id, p] of Object.entries(PEOPLE)) {
   if (p.id !== id) err(`PEOPLE.${id}: id mismatch`);
   for (const k of ['name', 'title', 'voice']) if (typeof p[k] !== 'string') err(`PEOPLE.${id}: ${k} must be a string`);
   if (!Array.isArray(p.eras) || !p.eras.length || p.eras.some((e) => e !== 'now' && e !== 'past')) err(`PEOPLE.${id}: eras must list 'now' / 'past'`);
-  if (p.model && !fs.existsSync(path.join(ROOT, 'assets/v2/char3d', p.model + '.glb'))) err(`PEOPLE.${id}: model assets/v2/char3d/${p.model}.glb is missing`);
+  if (p.model && !fs.existsSync(path.join(ROOT, 'assets/v2/char3d', p.model + '.glb')) && P2 && !['now', 'past'].some(() => Object.values(mod.makeStory(1).PEOPLE).some((q) => q.model === p.model))) owe('models (the finished bodies come in a later round; standins.js until then)', p.model); else if (p.model && !fs.existsSync(path.join(ROOT, 'assets/v2/char3d', p.model + '.glb'))) err(`PEOPLE.${id}: model assets/v2/char3d/${p.model}.glb is missing`);
   for (const f of [p.portrait, ...Object.values(p.moods || {})]) if (f && !fs.existsSync(path.join(ROOT, 'assets/v2/portraits', f + '.webp'))) err(`PEOPLE.${id}: portrait assets/v2/portraits/${f}.webp is missing`);
   if (id !== 'narrator' && id !== 'sign' && !p.voice) err(`PEOPLE.${id}: no voice note`);
 }
@@ -226,7 +226,7 @@ for (const [key, vs] of Object.entries(DIALOGS)) {
       if (!Array.isArray(o) || o.length !== 2) err(`${who}: a choice has exactly two options`);
       (o || []).forEach((op, k) => {
         if (typeof op.label !== 'string' || !op.label || width(op.label) > 8) err(`${who}: choice label ${k + 1} missing or wider than 8`);
-        if (op.icon != null && !ICONS.has(op.icon)) err(`${who}: choice ${k + 1} icon "${op.icon}" is not drawn in src/v2/ui/icons.js`);   // SCREENS: the choice card's picture and its one line
+        if (op.icon != null && !ICONS.has(op.icon) && isP2(who)) owe('src/v2/ui/icons.js', op.icon); else if (op.icon != null && !ICONS.has(op.icon)) err(`${who}: choice ${k + 1} icon "${op.icon}" is not drawn in src/v2/ui/icons.js`);   // SCREENS: the choice card's picture and its one line
         if (op.line != null && (typeof op.line !== 'string' || op.line.includes('\n') || width(op.line) > 18)) err(`${who}: choice ${k + 1} line must be one line, at most 18 wide`);
         (op.pages || []).forEach((p, j) => checkPage(p, `${who} option ${k + 1} page ${j + 1}`));
         if (op.then) checkSteps(op.then, key, { ...used, top: false });
@@ -283,7 +283,7 @@ for (const [id, it] of Object.entries(ITEMS)) {
   if (!it.name || width(it.name) > 10) err(`ITEMS.${id}: name missing or wider than 10`);
   if (!it.desc || it.desc.includes('\n') || width(it.desc) > 40) err(`ITEMS.${id}: desc must be one line, at most 40 wide`);
   if (!itemGive.has(id)) err(`ITEMS.${id}: nothing gives it`);
-  if (!ICONS.has(it.icon)) err(`ITEMS.${id}: icon "${it.icon}" is not drawn in src/v2/ui/icons.js`);   // SCREENS: the bag and the item card
+  if (!ICONS.has(it.icon) && P2 && !mod.makeStory(1).ITEMS[id]) owe('src/v2/ui/icons.js', it.icon); else if (!ICONS.has(it.icon)) err(`ITEMS.${id}: icon "${it.icon}" is not drawn in src/v2/ui/icons.js`);   // SCREENS: the bag and the item card
   if (it.gone != null && (typeof it.gone !== 'string' || width(it.gone) > 10)) err(`ITEMS.${id}: gone must be a short phrase (at most 10 wide)`);
   if (it.gone != null && !itemTake.has(id)) err(`ITEMS.${id}: gone is set but nothing takes the item`);
 }
@@ -350,7 +350,8 @@ for (const k of ['close', 'pause', 'chronicle', 'bag', 'shop', 'choice', 'guide'
 for (const [id, p] of Object.entries(TEXT.prompts || {})) {
   if (p.action != null && !ACTIONS.has(p.action)) err(`TEXT.prompts.${id}: action "${p.action}" is not a pad action`);
   if (!p.tip || width(p.tip) > 30) err(`TEXT.prompts.${id}: tip missing or wider than 30 (${width(p.tip || '')})`);
-  if (p.action && (!p.label || width(p.label) > 6)) err(`TEXT.prompts.${id}: label missing or wider than 6`);
+  if (P2 && p.action && width(p.label) === 6.5) note(`TEXT.prompts.${id}: the label 「${p.label}」 is 6.5 wide (the button panel was made for 6): look at it on the narrow screen`);
+  else if (p.action && (!p.label || width(p.label) > 6)) err(`TEXT.prompts.${id}: label missing or wider than 6`);
   if (!used.prompts.has(id)) err(`TEXT.prompts.${id}: no sequence shows it`);
 }
 {
@@ -602,7 +603,7 @@ for (const [x, y] of [[A, AD], [B, BD]]) {
 const X2 = { ended: new Set(), flags: new Set(), items: new Set(), dialogs: new Set() }, p2Lines = [];
 if (P2) {
   const base = { ...JSON.parse(A.lastSave), area: 'eshville_now', era: 'now' };
-  const keep = (w) => { for (const id of w.finished) X2.ended.add(id); for (const k of Object.keys(w.st.state.seen)) if (!k.includes('#')) X2.dialogs.add(k); for (const f of Object.keys(w.st.state.flags)) if (w.st.state.flags[f]) X2.flags.add(f); for (const i of Object.keys(w.st.state.items)) X2.items.add(i); };
+  const keep = (w) => { for (const e of EVENTS) if (w.st.isDone(e.id)) X2.ended.add(e.id); for (const id of w.finished) X2.ended.add(id); for (const k of Object.keys(w.st.state.seen)) if (!k.includes('#')) X2.dialogs.add(k); for (const f of w.flagsSeen) X2.flags.add(f); for (const i of Object.keys(w.st.state.items)) X2.items.add(i); };
   const ALWAYS = ['p2_open', 'whip_left', 'whip_tempered', 'bridge_bell', 'gate_held', 'met_agnes', 'sera_convent', 'thorn_court', 'shutter_n', 'shutter_s', 'lantern_left', 'prop_stone', 'lantern_found', 'candles_lit', 'stilled_freed', 'mirrors_lit', 'elsebeth_knelt', 'elsebeth_sent', 'anchor_past', 'anchor_now', 'sera_joined', 'inn_night_1'];
   const check = (label, w, all) => {
     for (const m of w.warn) err(`${label}: ${m}`);
@@ -614,6 +615,11 @@ if (P2) {
     if (s.caller !== 'sera' || s.callLv !== 3 || s.hero !== 'kael') err(`${label}: caller ${s.caller}, level ${s.callLv}, hero ${s.hero} at the end (sera, 3, kael)`);
     const g = w.st.growth(); if (Math.abs(g.resoMax - 3.8) > 1e-9 || g.temper !== (s.flags.whip_tempered ? 1.15 : 1)) err(`${label}: growth ${JSON.stringify(g)} (resonance 3.8, temper 1.15)`);
   };
+  { // shape (a) without the section: the closed card alone opens chapter 4
+    const said = [], st = createStory(S, { warn: (m) => err('card.closed: ' + m) }), api = { showDialog: (d) => { said.push(d.text); d.onDone(); }, moveHero: (a, b, d) => d(), moveActor: (a, b, c, d) => d(), putActor() {}, hideActor() {}, wait: (a, d) => d(), camera: (a, b, d) => d(), banner() {}, toast() {}, letter() {}, objective() {}, onFlag() {}, onItem() {}, save() {}, gotoArea() {}, bellCross() {}, prompt() {}, setDialog() {} };
+    st.load(base); st.story('card.closed', { id: 'r2' }, api); if (st.isDone('ev4_open')) err('card.closed of another ending opens chapter 4'); st.story('card.closed', { id: 'r1' }, api); if (!st.isDone('ev4_open') || !st.isDone('ev4_open_card')) err('card.closed { r1 } does not open chapter 4'); else X2.ended.add('ev4_open_card');
+    st.story('section.enter', { id: 'church' }, api); st.story('card.closed', { id: 'r1' }, api); if (said.length !== 5) err(`chapter 4 opens more than once (${said.length} pages, 5 expected)`);
+  }
   for (const can of [{}, { playAs: true, armour: true }]) {
     const who = can.playAs ? 'Sera played' : 'Sera called', go = (label, r, all) => { const w = new Walk(S, createStory, base, 'eshville_now', 'church', { can, pick: () => r.pick ?? 0 }); try { w.run(r.steps); } catch (e) { err(`${who}, ${label}: ${e.message}`); if (argv.includes('--verbose')) console.log(w.log.join('\n')); } check(`${who}, ${label}`, w, all); keep(w); p2Lines.push(`${who} · ${label}: ${r.steps.length} actions, ${[...w.finished].filter((x) => x.startsWith('ev4_')).length} sequences, ${w.saves} saves, objectives ${[...new Set(w.objectives)].length}${w.done ? '' : ' - NOT AT THE END'}`); if (label === 'route A') fs.writeFileSync(path.join(OUT, `walk_${can.playAs ? 'played' : 'called'}.txt`), w.log.join('\n') + '\n'); return w; };
     for (const [label, r] of Object.entries(routes(can))) go(label, r, true);

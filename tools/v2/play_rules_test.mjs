@@ -811,6 +811,21 @@ try {
   { const s = maid({}, { well: [250, 0] }); s.hero.dirX = 1; s.hero.dirZ = 0; const r = stepIn(s), g = s.log.find((l) => l[0] === 'glassOut'); ok('P2 maid at the well: down into the water and out behind him', !!g && g[2] < s.hero.x - 40 && r.seen.some((a) => a[0] === 'sink'), g ? `out at x ${g[2].toFixed(0)}` : 'no step'); const q = maid(); const r2 = stepIn(q); ok('P2 maid: with no glass and no water she stays on her feet', !r2.seen.some((a) => a[0] === 'sink')); }
   { const s = flat([{ kind: 'skeleton_soldier', x: 250, z: 0, group: 'hill_bend' }, { kind: 'skeleton_mage', x: 300, z: 60, group: 'hill_bend' }, { kind: 'bat', x: 300, z: 0, group: 'hill_bend', wave: 1 }]); for (const e of s.enemies) s.wake(e); run(s, 0.2); s._kill(s.enemies[0], {}); run(s, 0.8); const a = s.enemies[2].active; s._kill(s.enemies[1], {}); run(s, 0.8);
     ok('P2 waves: a group of TUNE.waves needs only `wave` in its rows (the bats of hill_bend come when the mage has fallen)', !a && s.enemies[2].active); }
+  // the chapel as a whole: two waves of three nuns, the soft draught, both ways of playing it (Sera's own light: no gauge, 4 s; the hunter calling from two stands), two spacings of the candles
+  if (setDiff) {
+    const { candleBot } = await import('./play_bot.mjs'), keep = seed, res = [];
+    const chapel = (gap, sera, diff, sd) => {
+      setDiff(diff); seed = sd * 7919; const x0 = -3 * gap, N = (g, L) => L.map(([x, z]) => ({ kind: 'ghost_nun', x, z, group: g, wake: 'trigger' })); let t = 0, gust = -1, w2 = false, done = 0, out = 0;
+      const wake = (g) => { for (const e of s.enemies) if (e.group === g) s.wake(e); };
+      const s = new Sim(Object.assign(flatArena(960, 320, [...N('w1', [[-300, -150], [0, -180], [300, -150]]), ...N('w2', [[-200, -180], [150, -200], [450, -180]])]), { candlesHold: true, lightables: [0, 1, 2, 3, 4, 5, 6].map((n) => can('c' + (n + 1), x0 + n * gap, 250)), stands: [{ id: 'w', x: -1.5 * gap, z: 120, r: 120 }, { id: 'e', x: 1.5 * gap, z: 120, r: 120 }],
+        wind: [{ id: 'draught_rose', x0: x0 + 3.5 * gap, x1: x0 + 7 * gap, z0: 120, z1: 320, period: 6, gust: 1.2, hard: false, from: 4 }] }), { event: (n, a, b) => { if (n === 'lightCount' && a.n === 1) wake('w1'); if (n === 'gust' && b === 'blow' && gust < 0) gust = t; if (n === 'lightClear') done ||= t; if (n === 'blown') out++; } });
+      s.setCaller('sera', 2); s.setGrowth(sera ? { temper: 0.85 } : { temper: 1.15, resoMax: 3.8 }); s.hero.x = -800; s.hero.reso = 2; const inp = {}, st = {};
+      while (t < 120 && !done) { if (sera) { s.hero.reso = 3; if (s.hero.callCd > 4 && s.hero.act !== 'call') s.hero.callCd = 4; } candleBot(s, inp, st, { sera }); s.update(DT, inp); t += DT; if (gust >= 0 && !w2 && t > gust + 3) { w2 = true; wake('w2'); } }
+      return { t: done || 999, out }; };
+    let n = 0, outs = 0; for (const gap of [170, 230]) for (const sera of [true, false]) for (const d of ['story', 'normal', 'red']) { const R = Array.from({ length: 20 }, (_, i) => chapel(gap, sera, d, i + 1)); n += R.filter((r) => r.t < 90).length; outs += R.reduce((a, r) => a + r.out, 0); res.push(`${gap} ${sera ? 'sera' : 'hunter'} ${d} ${Math.max(...R.map((r) => r.t)).toFixed(0)} s`); }
+    ok('P2 the chapel: seven candles lit in under 90 s in 20 of 20 seeds, on every difficulty, as Sera and as the hunter', n === 240 && outs > 0, `${n} of 240 · worst: ${res.join(' · ')} · flames lost ${(outs / 240).toFixed(1)} a try`);
+    setDiff('normal'); seed = keep;
+  }
   { const s = flat([{ kind: 'elsebeth', x: 200, z: 0, active: true }]); run(s, 3); const e = s.enemies[0], b = s.bossState(); ok('P2 elsebeth: a boss that stands and looks at him (BRIDE fills her in)', b && b.name === KINDS.elsebeth.name && Math.abs(e.x - 200) < 1 && e.dirX < -0.99 && s.hero.hp === s.hero.hpMax); }
   // waves
   { const C = (wave, m = {}) => ({ kind: 'plague_corpse', x: 300 + 40 * (wave | 0), z: wave ? 100 : 0, group: 'gate', wave, ...m }), s = flat([C(0), C(0), C(1, { left: 1, daze: 2 }), C(1, { left: 1, daze: 2 }), C(1, { left: 1, daze: 2 }), C(2, { behind: 150 })]);
