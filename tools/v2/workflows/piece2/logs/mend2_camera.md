@@ -6,3 +6,4 @@
 21:44 looked at 60 pages of chapter 1 in the new pictures: nobody covered; rook_01 (crate) tuned, over-shoulder edge cuts tuned.
 21:52 all of chapter 1 looked at (128 pages): 0 heads outside, 0 covered. Chapter 2 running.
 22:04 chapter 2 half looked at: nobody covered. The cover test made 3 times cheaper (sight.js, straight steps instead of divisions); warmed up on arrival in an area.
+22:20 final pass (f1) of the named scenes and the rest of chapter 2 running; the machine is slow (load 30).

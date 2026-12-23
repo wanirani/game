@@ -32,7 +32,7 @@ const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['
   agnes: ['talk1', 'talk2'], nun: ['talk1', 'talk2'], sister_ward: ['talk2', 'talk1'], nun_young: ['talk2', 'talk1'], camilla: ['idle'], sera2: ['talk1', 'talk3'] };   // PIECE 2 (CAST): each has her own talk1 / talk2 in char3d/clips2.js: Agnes sets things straight, the youngest holds the knot, Camilla does not move
 const FAR_A = [62, 44, 80, 98, 26, 116, 134], FAR_K = [1.7, 1.95, 2.25, 1.45], FAR_UP = [22, 60, 96], NEAR_K = [1, 0.86, 1.2, 1.45], NEAR_UP = [3, 22];
 const SIDE2 = [72, 60, 86, 100, 46], SIDE1 = [72, 60, 86, 100, 46, 114, 130, 146];   // (alone and looking north, away from every camera: over his shoulder, at what he looks at)
-const LOOKS = 22, LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
+const LOOKS = 16, LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen
   constructor() { this.k = ''; this.id = ''; this.p = null; this.e = null; this.a3 = null; this.x = 0.5; this.y = 0.5; this.z = 0.5; this.hy = 0.5; this.r = 16.5; }
