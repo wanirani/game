@@ -149,7 +149,7 @@ export class People {
       const p = L[i]; if (!p.on) { p.vis = false; continue; }
       // far from where the camera looks a person is a few fogged pixels at the full triangle cost: not drawn beyond FAR, faded in over the last 200 units
       const cdx = p.x - sc.cam.tx, cdz = p.z - sc.cam.tz, cd2 = cdx * cdx + cdz * cdz, a3 = p.a3;
-      p.vis = cd2 < FAR2 && sc._seen(m, p.x, p.y, p.z, a3.height);
+      p.vis = cd2 < FAR2 && sc._seen(m, p.x, p.y, p.z, a3.height) && !(sc.host && sc.host.dir.aside(p));
       if (!p.vis) { culled++; continue; }
       const o = a3.opt; sc._bodyTint(p.x, p.y + 50, p.z, o);
       o.tint[0] *= LIT; o.tint[1] *= LIT; o.tint[2] *= LIT;   // LOOK2: townspeople stand in the light of their room, not in the hero's own

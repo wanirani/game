@@ -187,13 +187,23 @@ function paintSheet(c, w, h, era, m, o) {
   };
   const label = (str, x, y, size, col, weight = 800, fam = FONTS.title) => { c.font = `${weight} ${size}px ${fam}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = size * 0.36; c.strokeStyle = K.halo; c.strokeText(str, x, y); c.fillStyle = col; c.fillText(str, x, y); };
   const goal = m.goal && m.goal.era === era ? m.goal.place : null, here = m.era === era ? m.here : null, T = o.T;
+  // PIECE 2 (S3): a name never lies on another name: under its place, else pushed to the side, else over it (the sheet of a phone is narrow)
+  const NM = [], wide = (str, z, fam) => { c.font = `800 ${z}px ${fam}`; return c.measureText(str).width + z * 0.5; };
+  const spot = (p, x, y, st) => {
+    const w2 = Math.max(wide(p.name, o.tN, FONTS.title), st ? wide(st, o.tS, FONTS.body) : 0) / 2, up = o.tN * 0.62, dn = o.tN * 0.62 + (st ? o.tS * 1.3 : 0), y1 = Math.min(y + q * 0.62 + o.tN * 0.62, h - o.m * 1.05 - o.tN * 0.62 - o.tS * 1.2), y2 = y - q * 0.95 - dn; let best = null, bc = 1e9;
+    for (const v of [y1, y1 + o.tN * 0.7, y1 - o.tN * 0.7, y2]) for (const k of [0, -0.35, 0.35, -0.7, 0.7, -1, 1]) {
+      const u = Math.min(w - o.m - w2, Math.max(o.m + w2, x + k * w2)); if (v - up < o.m || v + dn > h - o.m * 0.8) continue; let n = Math.abs(u - x) / w2 + (v === y1 ? 0 : v === y2 ? 1.6 : 0.5);
+      for (const b of NM) { const ax = Math.min(u + w2, b[2]) - Math.max(u - w2, b[0]), ay = Math.min(v + dn, b[3]) - Math.max(v - up, b[1]); if (ax > 0 && ay > 0) n += 20 + ax * ay / 50; } if (n < bc) { bc = n; best = [u, v]; }
+    }
+    best ??= [x, y1]; NM.push([best[0] - w2, best[1] - up, best[0] + w2, best[1] + dn]); return best;
+  };
   for (const p of m.places) {
     const [x, y] = P(p.x, p.y), been = !p.far && p[era];
     c.globalAlpha = 0.9; g = c.createRadialGradient(x, y, q * 0.4, x, y, q * 1.25); g.addColorStop(0, paper); g.addColorStop(1, now ? 'rgba(207,174,118,0)' : 'rgba(239,229,203,0)'); c.fillStyle = g; c.fillRect(x - q * 1.3, y - q * 1.3, q * 2.6, q * 2.6);   // the pen lifts round a place: nothing runs through it
     c.globalAlpha = been ? 1 : p.far ? K.far : K.no; ART[p.art]?.(x, y); c.globalAlpha = 1;
-    let ly = Math.min(y + q * 0.62 + o.tN * 0.62, h - o.m * 1.05 - o.tN * 0.62 - o.tS * 1.2); label(p.name, x, ly, o.tN, been ? K.ink : K.soft); ly += o.tN * 0.62 + o.tS * 0.66;
     const st = p.id === here && p.id === goal ? T.here + ' · ' + T.goal : p.id === here ? T.here : p.id === goal ? T.goal : p.far ? T.far : '';
-    if (st) label(st, x, ly, o.tS, p.id === here ? K.here : p.id === goal ? K.goal : K.soft, 700, FONTS.body);
+    let [lx, ly] = spot(p, x, y, st); label(p.name, lx, ly, o.tN, been ? K.ink : K.soft); ly += o.tN * 0.62 + o.tS * 0.66;
+    if (st) label(st, lx, ly, o.tS, p.id === here ? K.here : p.id === goal ? K.goal : K.soft, 700, FONTS.body);
   }
   if (T.reach) {   // the words run along the ring, letter by letter
     const str = T.reach, r = m.rings[0], off = o.tS * (h < w ? -0.95 : 0.95), X = r * sx + off, Y = r * sy + off; let a = Math.max(h < w ? -1.35 : -1.12, -Math.asin(Math.min(1, (E[1] - o.m * 0.9 - o.tS * 0.75) / Y))); if (m.wide) a = h < w * 0.7 ? -1.62 : -1.76; c.font = `700 ${o.tS}px ${FONTS.title}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';

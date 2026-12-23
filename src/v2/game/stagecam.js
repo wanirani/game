@@ -380,17 +380,23 @@ export class StageCam {
     for (const t of sc.area.triggers ?? []) { if (sc.fired?.has(t.id)) continue; const a = x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1, b = h.x >= t.x0 && h.x < t.x1 && h.z >= t.z0 && h.z < t.z1; if (a !== b) return false; }
     return true;
   }
+  /** PIECE 2 (S4): somebody's close picture is up and this person is far behind it, with no part in the talk: not drawn (they stood like grey statues over his shoulder in the smith's street) */
+  aside(p) {
+    const S = this.S; if (this.mode !== 'talk' || !this.free || S === null || this.kind === 'wide') return false; const dx = p.x - S.x, dz = p.z - S.z; if (dx * dx + dz * dz < 260000) return false;
+    for (let i = 0; i < this.cast.length; i++) if (this.cast[i].p === p) return false; return true;
+  }
   // ───────── bodies: who looks where, hands, a nod ─────────
   _faces(now) {
     const S = this.S, L = this.L, h = this.sc.sim.hero;
     for (const b of this.cast) {
       let o = b === S ? L : S; if (o === null && b.k === 'person') for (const q of this.cast) if (q.k === 'hero') o = q;   // (he calls across the yard: he looks at whom he calls)
       if (!o || o === b) continue;
-      const dx = o.x - b.x, dz = o.z - b.z, l = Math.sqrt(dx * dx + dz * dz); if (l < 6 || l > 900) continue;
+      let dx = o.x - b.x, dz = o.z - b.z, l = Math.sqrt(dx * dx + dz * dz); if (l < 6 || l > 900) continue;
+      let veil = false; if (b.k === 'person' && b.p.id === 'sera' && dx > 0 && dz / l < 0.7) { dx = dx / l + 0.12; dz = dz / l + 0.62; veil = true; l = Math.sqrt(dx * dx + dz * dz); }   // PIECE 2 (S5): from the left of him her veil stood between her face and the picture: a quarter turn towards the room (her eyes stay on him)
       if (b.k === 'hero') { if (this.host.walk) continue; const c = h.dirX * dx / l + h.dirZ * dz / l; if (now || c < 0.86) { h.dirX = dx / l; h.dirZ = dz / l; if (h.facing !== undefined && Math.abs(h.dirX) > 0.25) h.facing = h.dirX < 0 ? -1 : 1; if (now) { b.a3.dx = h.dirX; b.a3.dz = h.dirZ; } } }
       else if (b.k === 'person') {
         const p = b.p; p.eye = o.k === 'hero' ? h : o.k === 'person' ? o.p : o.e; if (!p.turns) continue;
-        const c = p.a3.dx * dx / l + p.a3.dz * dz / l; if (now || c < 0.86 || !p.face) { p.face = p.face ?? { x: 0, z: 0 }; p.face.x = o.x; p.face.z = o.z; } if (now) { p.a3.dx = dx / l; p.a3.dz = dz / l; }
+        const c = p.a3.dx * dx / l + p.a3.dz * dz / l; if (now || c < 0.86 || !p.face) { p.face = p.face ?? { x: 0, z: 0 }; p.face.x = veil ? b.x + dx * 200 : o.x; p.face.z = veil ? b.z + dz * 200 : o.z; } if (now) { p.a3.dx = dx / l; p.a3.dz = dz / l; }
       }
     }
   }

@@ -71,11 +71,19 @@ export class Pages {
   /** the title's own rows: a column on the left third, under the lettering */
   _main(M) {
     const last = lastSlot(), sv = last >= 0 ? readSlot(last) : null, x = M.l + (M.tall ? 40 : 44), w = Math.min(M.tall ? 316 : 372, (M.W - M.l - M.r) * 0.36), top = M.t + (M.tall ? 212 : 164), bot = M.H - M.b - (M.tall ? 48 : 22);
-    const n = sv ? 4 : 4, gap = M.tall ? 10 : 6, contH = sv ? (M.tall ? 96 : 84) : 0, room = bot - top - contH - gap * (n - (sv ? 0 : 1)), h = clamp(room / n, Math.min(this._touch(44), room / n), M.tall ? 68 : 68);
+    const n = sv ? 4 : 4, gap = M.tall ? 10 : 6, contH = sv ? (M.tall ? 96 : 84) : 0, room = bot - top - contH - gap * (n - (sv ? 0 : 1)), h = clamp(room / n, Math.min(this._touch(44), room / n), M.tall ? 68 : 84);
+    if (sv && !M.tall) { this._mainLow(M, x, w, top, bot, sv, last); return; }
     let y = Math.max(top, bot - (contH + (sv ? gap : 0) + h * n + gap * (n - 1)));
     if (sv) { const d = describe(sv); this.add({ id: 'cont', x, y, w, h: contH, label: '이어 하기', sub: line(d.place, d.night), sub2: line(d.time, d.date), big: true, on: () => this.host.onPlay(last, false) }); y += contH + gap; }
     for (const [id, label, on] of [['new', '새로 시작', () => this.newGame()], ['scenes', '장면 고르기', () => this.open('scenes')], ['saves', '기록 보관', () => this.open('saves')], ['settings', '설정', () => this.open('settings')]]) { this.add({ id, x, y, w, h, label, on }); y += h + gap; }
     this.R = { x: x - 14, y: this.items[0].y - 14, w: w + 28, h: y - this.items[0].y + 28 }; if (this.say) { this.R.w = M.W - M.r - this.R.x; this.R.h = M.H - M.b - this.R.y; }   // (a note stands at the foot of the free side: the baked picture must reach there)
+  }
+  /** PIECE 2 (S3): a phone lying down, with a game to go on with: the card above, the four rows under it two by two - every one at least 54 css px high (five in one column were 41) */
+  _mainLow(M, x, w, top, bot, sv, last) {
+    const gap = 8, contH = 84, h = Math.min(Math.max(54 / M.css, 78), (bot - top - contH - gap * 2) / 2), w2 = (w - gap) / 2, y0 = Math.max(top, bot - contH - gap * 2 - h * 2), d = describe(sv);
+    this.add({ id: 'cont', x, y: y0, w, h: contH, label: '이어 하기', sub: line(d.place, d.night), sub2: line(d.time, d.date), big: true, on: () => this.host.onPlay(last, false) });
+    [['new', '새로 시작', () => this.newGame()], ['scenes', '장면 고르기', () => this.open('scenes')], ['saves', '기록 보관', () => this.open('saves')], ['settings', '설정', () => this.open('settings')]].forEach(([id, label, on], i) => this.add({ id, x: x + (i % 2) * (w2 + gap), y: y0 + contH + gap + (i >> 1) * (h + gap), w: w2, h, label, on, half: true }));
+    this.R = { x: x - 14, y: y0 - 14, w: w + 28, h: contH + gap * 2 + h * 2 + 28 }; if (this.say) { this.R.w = M.W - M.r - this.R.x; this.R.h = M.H - M.b - this.R.y; }
   }
   _panel(M, w, h, title) {
     w = Math.min(w, M.W - M.l - M.r - 20); h = Math.min(h, M.H - M.t - M.b - 12);
@@ -124,10 +132,10 @@ export class Pages {
     ];
     if (inGame) rows.push({ id: 'diff', label: '난이도', hint: '다음 공격부터 바뀝니다', opts: DIFFICULTY_IDS.map((q) => [q, DIFFICULTY[q].name]), cur: difficulty().id, set: (v) => setDifficulty(v), own: true });
     if (!inGame) rows.push({ id: 'pad', label: '단추 모양', opts: [[true, '새 단추'], [false, '옛 단추']], cur: SET.newButtons(), set: (v) => SET.setNewButtons(v), own: true });
-    const head = M.tall ? 74 : 48, foot = 44 / M.css, p = M.tall ? 24 : 14, rh = clamp((M.H - M.t - M.b - 12 - head - foot - p * 1.6) / rows.length, 30, M.tall ? 66 : 58), P = this._panel(M, 780, head + foot + p * 1.6 + rh * rows.length, '설정');
+    const two = !M.tall, nr = two ? Math.ceil(rows.length / 2) : rows.length, head = M.tall ? 74 : 48, foot = this._touch(two ? 54 : 44), p = M.tall ? 24 : 14, rh = clamp((M.H - M.t - M.b - 12 - head - foot - p * 1.6) / nr, 30, M.tall ? 66 : 88), P = this._panel(M, two ? 1080 : 780, head + foot + p * 1.6 + rh * nr, '설정');   // PIECE 2 (S3): lying down the rows stand in two columns: in one they were 33 css px high
     P.rows = [];
     rows.forEach((r, i) => {
-      const y = P.y + head + i * rh, x = P.x + p, w = P.w - p * 2, cx = x + w * 0.34, cw = w * 0.66; P.rows.push({ ...r, x, y, w, h: rh, cx, cw });
+      const w = two ? (P.w - p * 2 - 20) / 2 : P.w - p * 2, y = P.y + head + (i % nr) * rh, x = P.x + p + (i >= nr ? w + 20 : 0), cx = x + w * 0.34, cw = w * 0.66; P.rows.push({ ...r, x, y, w, h: rh, cx, cw });
       this.add({ id: r.id, x, y: y + 2, w, h: rh - 4, on: () => this._setAt(r, cx, cw), row: r, setting: true });
     });
     const f = P.y + P.h - foot - p * 0.55, w2 = 220;
@@ -275,8 +283,8 @@ export class Pages {
     // a row of the title: dark glass that thins out towards the picture, a hairline under it, a cut stone in front of the chosen one
     chamfer(c, x, y, w, h, 10); const g = c.createLinearGradient(x, 0, x + w, 0), d = on ? 0.86 : 0.66; g.addColorStop(0, `rgba(10,13,32,${d})`); g.addColorStop(0.62, `rgba(12,16,38,${d * 0.82})`); g.addColorStop(1, 'rgba(12,16,38,0.16)'); c.fillStyle = g; c.fill();
     const e = c.createLinearGradient(x, 0, x + w, 0); e.addColorStop(0, on ? 'rgba(241,212,138,0.95)' : 'rgba(205,222,255,0.6)'); e.addColorStop(1, on ? 'rgba(241,212,138,0.1)' : 'rgba(205,222,255,0.04)'); c.strokeStyle = e; c.lineWidth = on ? 1.8 : 1.1; c.stroke();
-    const gx = x + 26, gy = it.big ? y + h * (M.tall ? 0.27 : 0.23) : y + h / 2; stone(c, gx, gy, on ? 7.5 : 5.5, on);
-    const ts = this._ts(it.big ? 25 : 22), tx = x + 46; this._text(c, it.label, tx, gy + 1, ts, { family: FONTS.title, weight: 800, max: w - 60, color: on ? '#fff3d4' : '#f4f7ff' });
+    const gx = x + (it.half ? 19 : 26), gy = it.big ? y + h * (M.tall ? 0.27 : 0.23) : y + h / 2; stone(c, gx, gy, on ? 7.5 : 5.5, on);
+    const ts = this._ts(it.big ? 25 : 22), tx = x + (it.half ? 34 : 46); this._text(c, it.label, tx, gy + 1, ts, { family: FONTS.title, weight: 800, max: w - (it.half ? 42 : 60), color: on ? '#fff3d4' : '#f4f7ff' });
     if (it.big) { this._text(c, it.sub, tx, y + h * (M.tall ? 0.58 : 0.54), this._ts(15.5), { weight: 700, max: w - 56, color: COL.ice, lw: 2.6 }); this._text(c, it.sub2, tx, y + h * (M.tall ? 0.82 : 0.83), this._ts(14), { weight: 600, max: w - 56, color: COL.silverDim, lw: 2.6 }); }
   }
   /** PIECE 2: the picture of a saved place: the last card of 「장면 고르기」 its story has reached (null = none) -> [image, cell] */
@@ -304,7 +312,7 @@ export class Pages {
     this.R.rows.forEach((r, i) => {
       const sel = i === this.menu.index && input.mode !== 'touch', my = r.y + r.h / 2; if (sel) { chamfer(c, r.x, r.y + 2, r.w, r.h - 4, 8); c.fillStyle = 'rgba(241,212,138,0.12)'; c.fill(); c.lineWidth = 1.4; c.strokeStyle = COL.gold; c.stroke(); }
       this._text(c, r.label, r.x + 12, r.hint ? my - r.h * 0.16 : my, this._ts(18), { max: r.w * 0.34 - 18 }); if (r.hint) this._text(c, r.hint, r.x + 12, my + r.h * 0.27, this._ts(12.5), { max: r.w * 0.34 - 14, color: COL.silverDim, weight: 500, lw: 2 });
-      if (i) { c.fillStyle = 'rgba(191,214,255,0.12)'; c.fillRect(r.x + 8, r.y, r.w - 16, 1); }
+      if (r.y > this.R.rows[0].y + 1) { c.fillStyle = 'rgba(191,214,255,0.12)'; c.fillRect(r.x + 8, r.y, r.w - 16, 1); }
       if (r.bar !== undefined) {
         const x = r.cx + 12, w = r.cw - 104, k = clamp(r.bar, 0, 1); c.fillStyle = 'rgba(4,6,18,0.8)'; chamfer(c, x, my - 6, w, 12, 4); c.fill(); c.lineWidth = 1; c.strokeStyle = 'rgba(191,214,255,0.4)'; c.stroke();
         if (k > 0.001) { const g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, '#5f7fc4'); g.addColorStop(1, COL.ice); c.fillStyle = g; chamfer(c, x + 1.5, my - 4.5, Math.max(4, (w - 3) * k), 9, 3); c.fill(); } stone(c, x + w * k, my, 11, true); this._text(c, r.val, r.x + r.w - 12, my, this._ts(16), { align: 'right', color: COL.ice });

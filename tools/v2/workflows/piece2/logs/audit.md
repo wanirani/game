@@ -42,3 +42,4 @@
 - chapter usual 0.0 falls 7.2 min · 0.6 falls 7.4 min · 1.1 falls 7.5 min (이야기 · 보통 · 붉은 달)
 - chapter good 0.0 falls 7.1 min · 0.0 falls 7.1 min · 0.0 falls 7.1 min (이야기 · 보통 · 붉은 달)
 
+16:16 LONG RUN 1 DONE (보통, stone, --cut 1, letter to card to the street and the table again): 95 beats, failed 0, helps 0, page errors 0, context lost 0, falls 0; bride 132 s at the first try, 97 of 167 health left. 12 min of machine time. Hand clock measured 28.3 min against 26.4 reckoned (now 27 with the longer chapel).
