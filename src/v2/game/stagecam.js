@@ -417,20 +417,20 @@ export class StageCam {
       if (b.k === 'person') { const p = b.p, T = (p.id === 'sera' && this.host.piece >= 2 && (this.setKey === 'p2.open.2' || this.host.st.flag('p2_open')) ? TALK.sera2 : null) ?? TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = /__joy$/.test(this.d?.portrait ?? '') && p.a3.asset.clips.cheer ? 'cheer' : T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -2.6) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
     }
     if (this.nodT > -9) this.nodT -= dt;
-    const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : S && S.k !== 'hero' && (this.kind === 'near' || this.kind === 'close' || this.kind === 'over') ? 'calm' : '';
+    const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : S && S.k !== 'hero' && (this.kind === 'near' || this.kind === 'close' || this.kind === 'over') ? 'quiet' : '';
     this._heroClip(hs); const o = this.sh !== null ? this.sh[4] : undefined; if (o !== undefined) this._acts(o);
   }
   /** what a picture asks of the bodies in it: { hero: clip, act: { id: clip } } */
   _acts(o) { if (o.hero !== undefined) this._heroClip(o.hero); if (o.act) for (const id in o.act) { const p = this.sc.people.byId(id); if (p && p.on && p.a3.asset.clips[o.act[id]]) p.act = o.act[id]; } }
   /** what he does while he stands (his own table of clips with one put in the place of standing; the guard he stands in before an enemy rests as well: it hides his face) */
   _heroClip(n) { if (this.seat.on) n = this.seat.clip;
-    const ha = this.sc.heroA, C = ha.asset.clips, c = n === 'calm' ? this._calm(C) : C[n] ?? C.idle; if (!this.heroClips || this.heroClips.of !== C) this.heroClips = { ...C, of: C };
+    const ha = this.sc.heroA, C = ha.asset.clips, c = n === 'quiet' ? this._quiet(C) : C[n] ?? C.idle; if (!this.heroClips || this.heroClips.of !== C) this.heroClips = { ...C, of: C };
     this.heroClips.idle = c; if (C.idle_combat) this.heroClips.idle_combat = c; ha.anim.clips = this.heroClips;
   }
   /** he listens at the edge of another's picture: his own standing held at its quietest moment, with no more than a breath in it (a hand that swung with the whip came in and out at the edge) */
-  _calm(C) {
-    if (this.calmC?.of !== C) { const c = C.idle, t0 = Math.min(0.42, (c.duration || 1) * 0.2); this.calmC = { of: C, c: { name: 'idle', duration: 4, loop: true, source: c.source, fn: (t, P) => { sampleClip(c, t0 + 0.08 * (1 - Math.cos(t * Math.PI / 2)), P); } } }; }
-    return this.calmC.c;
+  _quiet(C) {
+    if (this.quietC?.of !== C) { const c = C.idle, t0 = Math.min(0.42, (c.duration || 1) * 0.2); this.quietC = { of: C, c: { name: 'idle', duration: 4, loop: true, source: c.source, fn: (t, P) => { sampleClip(c, t0 + 0.08 * (1 - Math.cos(t * Math.PI / 2)), P); } } }; }
+    return this.quietC.c;
   }
   // ───────── the pictures ─────────
   _first() { return this.kindOf === 'narrator' && !this.host.shot ? (this.S && this.L ? 'two' : 'wide') : this.S && this.L ? 'two' : this.kindOf === 'thought' || !this.S ? 'side' : 'close'; }
