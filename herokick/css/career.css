@@ -875,6 +875,11 @@
   .cr-key { min-height: 44px; }
 }
 @media (pointer: coarse) and (max-width: 1400px) { .cr-me-stats .cr-tag { display: none; } }
+@media (pointer: fine) and (max-aspect-ratio: 17/10) {
+  .cr-me-stats .cr-stat-step { grid-template-columns: minmax(0, 1fr) auto var(--s30) var(--s30); grid-template-areas: "n v m p" "b a m p"; column-gap: var(--s6); padding: 0 var(--s4) 0 var(--s8); }
+  .cr-me-stats .cr-stat-step .cr-stat-add { min-width: 0; font-size: var(--s16); line-height: 0; text-align: right; }
+  .cr-me-stats .cr-tag { display: none; }
+}
 @media (pointer: coarse) and (max-height: 500px) {
   .cr-hello { bottom: calc(118 * var(--u)); }
   .cr-scr > .ui-panel { gap: var(--s6); padding-bottom: var(--s5); }

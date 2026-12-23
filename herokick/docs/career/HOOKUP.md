@@ -12,7 +12,7 @@
 
 1. **맞는지 본다.** `node tools/career/hookup_check.mjs` → `어긋남 0`. 어긋난 토막이 나오면 PLAY3 이 그 줄을 고친 것이다. 토막의 '왜' 를 읽고, 같은 함수에서 같은 뜻의 줄을 찾아 이 문서의 '지금' 과 '바꿈' 을 함께 고친 다음 다시 본다. 소스를 먼저 손으로 고치지 않는다. 문서를 고쳐야 다음 사람도 같은 명령을 쓸 수 있다.
 2. **넣기 전의 값을 적어 둔다.** `node tools/career/playerdef_proof.mjs hash --n 24`, `node tools/simtest.mjs determinism equiv`, `node tools/simtest/modes_proof.mjs`, `node tools/simtest/specials_proof.mjs`, `node tools/simtest/controls_proof.mjs`, `node tools/check.mjs`(타이틀까지의 바이트).
-3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 227 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 227 · 어긋남 0` 이다.
+3. **넣는다.** `node tools/career/hookup_check.mjs --root . --apply` → `넣음 230 · 어긋남 0`. 하나라도 어긋나면 아무것도 쓰지 않는다. 절반 넘게 이미 들어간 나무에는 넣지 않는다(종료 코드 2). 넣다 만 나무를 마저 채울 때만 `--rest` 를 붙인다. 넣은 뒤에 `--apply` 없이 다시 돌리면 `이미 들어감 230 · 어긋남 0` 이다.
 4. **영웅 경기가 그대로인지 본다.** 2번의 명령을 다시 돌린다. 세계 해시와 FAIL 수가 같아야 한다. `summaryHash` 만 S-14 때문에 바뀐다.
 5. **이은 것을 본다.** `node tools/career/playerdef_proof.mjs`, `node tools/career/career_sim.mjs --careers 2`, `node tools/career/hooked_proof.mjs`, `node tools/career/kit_check.mjs`, `node tools/career/generic_shots.mjs`, `node tools/career/flow_proof.mjs`(한 묶음씩).
 6. **다시 잰다.** 아래 '다시 재기'. PLAY3 도 이 문서의 토막도 sim 을 바꾸므로 `measured.json` 은 반드시 낡는다. 이 일을 하기 전에는 `econ_sim` 과 `career_bot` 이 "다시 재야 한다" 며 실패한다. 일부러 그렇게 해 두었다.
@@ -98,6 +98,22 @@
 
 ```js 바꿈
   'result', 'cup', 'dream', 'practice', 'career', 'settings', 'help'];
+```
+
+### M-11 `src/ui/screens/career.js` 실험실에서 여는 문
+
+왜: M-04 로 `career` 가 화면 이름이 되면 화면 실험실(`?scene=uilab&screen=career`)과 `shot.mjs --preset ui` · `menus` 도 이 화면을 연다. 실험실은 화면 파일의 `default` 를 부르는데 이 파일에는 없어서 `fn is not a function` 으로 떨어졌다(2026-12-23 에 넣은 뒤 찾음). 게임은 `runCareer` 를 곧바로 부르므로 달라지지 않는다.
+시험: `node tools/shot.mjs --preset ui` 16장(전에는 15장).
+
+```js 지금
+export { runCareer, afterCareer } from '../career.js';
+```
+
+```js 바꿈
+import { runCareer } from '../career.js';
+export { runCareer, afterCareer } from '../career.js';
+/** 화면 실험실의 screen=career: 저장 칸부터 시작하는 흐름 그대로 */
+export default (ui) => runCareer(ui);
 ```
 
 ### M-05 `src/ui/screens/bodies.js` `menuScreen` 의 줄
@@ -1629,16 +1645,16 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 
 ## V. 설정의 '저장' 탭
 
-담당: ui. 탭의 내용은 새 파일 `src/ui/screens/career_save.js` 가 만든다: 저장하는 곳 한 줄, 칸 셋. 칸을 고르면 코드로 내보내기 · 코드로 가져오기 · 칸 비우기가 뜬다. 같은 창을 도전 모드의 칸 화면(Tab · Y)도 쓴다. 다섯 토막을 **함께** 넣는다.
+담당: ui. 탭의 내용은 새 파일 `src/ui/screens/career_save.js` 가 만든다: 저장하는 곳 한 줄, 칸 셋. 칸을 고르면 코드로 내보내기 · 코드로 가져오기 · 칸 비우기가 뜬다. 같은 창을 도전 모드의 칸 화면(Tab · Y)도 쓴다. 일곱 토막을 **함께** 넣는다.
 
 - 경기를 멈추고 연 설정에는 이 탭이 없다. 경기 중에는 저장소가 쉬고, 지금 뛰는 칸을 바꾸면 경기 결과가 갈 곳을 잃는다.
-- 저장소가 0.7초 안에 열리지 않으면 탭 없이 뜬다. 다음에 열 때 다시 본다.
-- 설정을 처음 열 때 받는 글이 약 110 KB 늘어난다. 타이틀 길에는 들지 않는다.
+- 탭의 이름은 늘 보이고, 줄은 그 탭을 처음 고를 때 받는다(약 110 KB). 받는 동안에는 '불러오는 중' 한 줄이 있다. 저장소가 늦으면 그 줄이 남은 채로 다시 본다.
+- **보통 게임의 설정은 도전 모드의 파일을 하나도 받지 않는다.** 2026-12-22 까지의 토막은 설정을 띄우기 전에 저장소를 기다려서, 왕복 60 ms 의 망에서 처음 여는 시간이 14 ms 에서 474 ms 로 늘었다(2026-12-23, 다섯 번씩). 그래서 다시 썼다.
 - 파일로 내려받기는 없다(호스트의 `downloads` 기능. CA4).
 
 ### V-01 `src/ui/screens/settings.js` 돌기의 첫머리
 
-왜: 탭을 그릴 때마다 칸의 요약을 새로 읽는다. 탭이 사라졌는데 그 번호에 머물러 있으면 빈 판이 되므로 처음으로 돌린다.
+왜: 칸의 창을 닫고 돌아올 때만 저장소를 기다린다. 그래야 같은 줄에 초점이 있다. 탭이 사라졌는데 그 번호에 머물러 있으면 빈 판이 되므로 처음으로 돌린다.
 시험: `hooked_proof.mjs` 의 설정.
 
 ```js 지금
@@ -1648,16 +1664,17 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 
 ```js 바꿈
   for (;;) {
-    // 도전 모드의 저장 칸. 경기를 멈추고 연 설정에는 두지 않는다 (경기 중에는 저장소가 쉰다)
-    const saves = ctx.match ? null : await import('./career_save.js').then((m) => m.saveTab(ui)).catch(() => null);
-    const groups = saves ? [...GROUPS, ['save', saves.keys]] : GROUPS;
+    // 도전 모드의 저장 칸은 그 탭을 고를 때 받는다: 설정은 기다리지 않고 뜬다. 경기를 멈추고 연 설정에는 두지 않는다 (경기 중에는 저장소가 쉰다)
+    const groups = ctx.match ? GROUPS : [...GROUPS, ['save', ['save.wait']]];
     if (tab >= groups.length) { tab = 0; focusKey = 'scheme'; }
+    const openSaves = () => import('./career_save.js').then((m) => m.saveTab(ui)).catch(() => null);
+    let saves = tab === GROUPS.length ? await openSaves() : null;
     const S = ctx.settings || {};
 ```
 
 ### V-02 `src/ui/screens/settings.js` `rows` 의 끝
 
-왜: 탭의 줄. 고르면 탭 줄에서 내려오고 아래에 설명이 나온다(다른 줄과 같다).
+왜: 저장소가 열릴 때까지 그 탭에 있는 한 줄.
 시험: 위와 같다.
 
 ```js 지금
@@ -1667,13 +1684,13 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 
 ```js 바꿈
       onOff('commentary', S.commentary === true),
-      ...(saves ? saves.rows.map((r) => ({ ...r, onFocus: () => { if (bar) bar.leave(); describe(r.key); } })) : []),
+      { kind: 'button', key: 'save.wait', label: t('loading.boot'), disabled: true, onFocus: () => { if (bar) bar.leave(); describe(null); } },
     ];
 ```
 
 ### V-03 `src/ui/screens/settings.js` 탭 줄
 
-왜: 탭 이름은 `set.tab.save`(`text_screens.js`) 다.
+왜: 탭 이름은 드림팀의 '저장' 과 같은 글자다. 도전 모드의 글자(`text_screens.js`)는 아직 받지 않았다.
 시험: 위와 같다.
 
 ```js 지금
@@ -1681,12 +1698,12 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 ```
 
 ```js 바꿈
-          tabs: groups.map(([id]) => ({ id, label: t('set.tab.' + id) })),
+          tabs: groups.map(([id]) => ({ id, label: t(id === 'save' ? 'dream.save' : 'set.tab.' + id) })),
 ```
 
 ### V-04 `src/ui/screens/settings.js` 묶음 그리기
 
-왜: 위와 같다.
+왜: 다섯째 탭이 들어오면 탭 줄이 왼쪽으로 길어져 그 가운데가 '돌아가기' 바로 위에 온다. 그러면 단추에서 위로 눌렀을 때 마지막 줄이 아니라 탭 줄로 튄다(1000×609 · 1280×720 · 844×390 모두). 다섯을 넷의 너비에 넣어 전과 같이 움직이게 한다. 탭 하나의 너비는 가장 작은 화면에서도 56 px 이다.
 시험: 위와 같다.
 
 ```js 지금
@@ -1694,6 +1711,7 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 ```
 
 ```js 바꿈
+        if (groups.length > GROUPS.length) for (const b of panel.querySelectorAll('.ui-tab')) b.style.minWidth = 'calc(82 * var(--u))';     // 다섯이 넷의 너비에 든다
         for (const [, keys] of groups) {
 ```
 
@@ -1709,6 +1727,51 @@ label: t(cup ? (ctx.match.cfg.mode === 'career' ? 'career.forfeit' : 'pause.forf
 ```js 바꿈
     if (saves && await saves.open(v)) { focusKey = v; continue; }
     if (v !== 'help') return 'back';
+```
+
+### V-06 `src/ui/screens/settings.js` `onTab`
+
+왜: 그 탭을 처음 고른 때다. 이미 받았으면 아무 일도 하지 않는다. 나중에 들어온 줄은 아래 단추 둘보다 번호가 크므로 '아래 단추에 있는가' 를 그 둘의 번호로만 본다. 그러지 않으면 저장 칸에서 Q · E 로 넘길 때 초점이 가려진 줄에 남는다.
+시험: 위와 같다. `settings` 묶음이 칸에서 E 로 넘긴 뒤의 초점도 본다.
+
+```js 지금
+            if (!onStrip && !(kit.focused() >= foot)) kit.focus(first[i]);     // 가려진 줄에 머물면 위아래가 움직이지 않는다
+```
+
+```js 바꿈
+            if (!onStrip && kit.focused() !== foot && kit.focused() !== foot + 1) kit.focus(first[i]);     // 가려진 줄에 머물면 위아래가 움직이지 않는다
+            if (i === GROUPS.length) fillSaves();
+```
+
+### V-07 `src/ui/screens/settings.js` 저장 칸의 줄
+
+왜: '불러오는 중' 자리에 진짜 줄을 넣는다. 줄은 나중에 들어와도 된다. 위아래 이동은 화면의 자리로 고르고, 떼어 낸 줄은 자리가 없어서 건너뛴다. 초점은 그 줄에 있을 때만 옮긴다.
+시험: 위와 같다.
+
+```js 지금
+        descEl = kit.el('div', 'ui-set-desc', panel, '');
+```
+
+```js 바꿈
+        const at = GROUPS.length;
+        const put = () => {
+          const here = kit.focused() === first[at];
+          lists[at].textContent = '';
+          saves.rows.forEach((r, n) => { const i = kit.row(lists[at], { ...r, onFocus: () => { if (bar) bar.leave(); describe(r.key); } }); if (!n) first[at] = i; });
+          if (here) kit.focus(first[at]);
+        };
+        let asked = false;
+        const fillSaves = () => {
+          if (saves || asked) return;
+          asked = true;
+          openSaves().then((s) => {
+            asked = false;
+            if (!kit.alive()) return;
+            if (s) { saves = s; put(); } else setTimeout(() => { if (kit.alive()) fillSaves(); }, 500);     // 저장소가 늦다: 이 화면에 있는 동안 다시 본다
+          });
+        };
+        if (saves) put(); else if (tab === at) fillSaves();
+        descEl = kit.el('div', 'ui-set-desc', panel, '');
 ```
 
 ## I. 입력: `prev` · `next` · `alt`
@@ -2169,7 +2232,7 @@ for (const p of m.players) portrait(p.heroId || whoOf(m, p));
 
 ### 넣은 뒤에 보는 것 (G)
 
-`hookup_check.mjs --apply` 의 수는 지금 모두 **227** 이다(G6 까지. 아래 표들의 118 · 139 · 211 · 217 · 225 는 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
+`hookup_check.mjs --apply` 의 수는 지금 모두 **230** 이다(2026-12-23 에 V 절을 다시 써서 둘, M-11 로 하나가 늘었다. G6 까지는 227. 아래 표들의 118 · 139 · 211 · 217 · 225 는 그때그때의 수다). 아래 값은 G3 앞(139개)에서 잰 것이고, 지금 값은 G3 과 G4 의 표에 있다.
 `generic_shots.mjs` 는 이제 열 부분이다. 한 번에 다 돌리면 소프트웨어 렌더링으로 6 – 8분이 걸리므로 `--only vs,match` 처럼 나누어 돌린다.
 
 | 무엇 | 명령 | 사본에서 잰 값 |
@@ -3551,7 +3614,7 @@ import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } fro
 
 ### G3-63 `css/career.css` `능력치 줄의 표 (좁은 태블릿)`
 
-왜: 위와 같다. 낮은 화면에서 이미 감추는 작은 표를 폭이 좁은 태블릿에서도 감춘다.
+왜: 위와 같다. 낮은 화면에서 이미 감추는 작은 표를 폭이 좁은 태블릿에서도 감춘다. 마우스와 키보드로 쓰는 16:10 안팎의 창에서도 같은 일이 있어서(1000×609 에서 이름이 7–33 px 넘쳤다) 손가락 화면과 같은 놓임새를 쓴다. 16:9 는 그대로다.
 시험: `generic_shots.mjs --only career`, `flow_proof.mjs`.
 
 ```css 지금
@@ -3561,6 +3624,11 @@ import { SKIN_DRAWN as SKIN, HAIR, BOOTS, PAINT, CREST_ICONS, CREST_SHAPES } fro
 
 ```css 바꿈
 @media (pointer: coarse) and (max-width: 1400px) { .cr-me-stats .cr-tag { display: none; } }
+@media (pointer: fine) and (max-aspect-ratio: 17/10) {
+  .cr-me-stats .cr-stat-step { grid-template-columns: minmax(0, 1fr) auto var(--s30) var(--s30); grid-template-areas: "n v m p" "b a m p"; column-gap: var(--s6); padding: 0 var(--s4) 0 var(--s8); }
+  .cr-me-stats .cr-stat-step .cr-stat-add { min-width: 0; font-size: var(--s16); line-height: 0; text-align: right; }
+  .cr-me-stats .cr-tag { display: none; }
+}
 @media (pointer: coarse) and (max-height: 500px) {
   .cr-hello
 ```

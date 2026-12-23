@@ -5176,6 +5176,1105 @@
    ],
    "hero": "gang_gamchan",
    "job_id": "96f7ce88-8486-410c-8117-6345f96ffce8,69eef670-c73e-4feb-83db-5f4ba48443bc"
+  },
+  {
+   "id": "L0344",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: leonidas A 정면 디자인 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/leonidas.glb"
+   ],
+   "hero": "leonidas",
+   "job_id": "8e1c40e0-b023-4a2a-86b6-9f7f1015ba75"
+  },
+  {
+   "id": "L0345",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: hatshepsut A 정면 디자인 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/hatshepsut.glb"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "f58dcfd1-9fb5-4db0-8a1c-f128b9506891"
+  },
+  {
+   "id": "L0346",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: tomoe_gozen design A 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "tomoe_gozen",
+   "job_id": "9551f894-37b1-4936-a347-53a9779be21b"
+  },
+  {
+   "id": "L0347",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: qin_shi_huang design A 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "7a97d727-6dbb-42be-a2c3-2645053c93b7"
+  },
+  {
+   "id": "L0348",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: nelson front design A 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/nelson.glb"
+   ],
+   "hero": "nelson",
+   "job_id": "d03bd29b-ef5a-430c-a49c-75d2592aee95"
+  },
+  {
+   "id": "L0349",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: boudica front design A 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/boudica.glb"
+   ],
+   "hero": "boudica",
+   "job_id": "bf39b4ea-cdcd-4184-96d5-57c6ef8169b4"
+  },
+  {
+   "id": "L0350",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: elizabeth_i front design A 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/elizabeth_i.glb"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": "f50c1a48-1563-4004-9af7-ba732d3aa9de"
+  },
+  {
+   "id": "L0351",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: robin_hood front design A 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/robin_hood.glb"
+   ],
+   "hero": "robin_hood",
+   "job_id": "24f0e861-7e52-41c3-bfaf-d994c9f5ae37"
+  },
+  {
+   "id": "L0352",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: marcus_aurelius front design A 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/marcus_aurelius.glb"
+   ],
+   "hero": "marcus_aurelius",
+   "job_id": "545ca8a5-95f1-4237-a234-420ddde93789"
+  },
+  {
+   "id": "L0353",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: spartacus front design A 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/spartacus.glb"
+   ],
+   "hero": "spartacus",
+   "job_id": "67f809fe-6e78-4824-b07e-656af94ceb54"
+  },
+  {
+   "id": "L0354",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: leonardo_da_vinci front design A 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/leonardo_da_vinci.glb"
+   ],
+   "hero": "leonardo_da_vinci",
+   "job_id": "70de9d56-134d-4ff5-be07-28edc1c9eed2"
+  },
+  {
+   "id": "L0355",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: romulus front design A 2k 3:4 characters opaque no ref",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/romulus.glb"
+   ],
+   "hero": "romulus",
+   "job_id": "48663ab3-fd3f-4889-b65d-59257e982206"
+  },
+  {
+   "id": "L0356",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: heracles A 정면 디자인 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/heracles.glb"
+   ],
+   "hero": "heracles",
+   "job_id": "8f678ef4-6c2e-4fdb-ae43-96999be38f27"
+  },
+  {
+   "id": "L0357",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: odysseus A 정면 디자인 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/odysseus.glb"
+   ],
+   "hero": "odysseus",
+   "job_id": "f5ecdd17-fda1-4cf7-9d53-601e7b55e3b8"
+  },
+  {
+   "id": "L0358",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: achilles A 정면 디자인 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/achilles.glb"
+   ],
+   "hero": "achilles",
+   "job_id": "4d7aace8-71d6-4a3f-90c3-65d6e39f9ada"
+  },
+  {
+   "id": "L0359",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: khufu A 정면 디자인 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/khufu.glb"
+   ],
+   "hero": "khufu",
+   "job_id": "29964103-63be-4c7d-8a23-a1f4f7999121"
+  },
+  {
+   "id": "L0360",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: cleopatra A 정면 디자인 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/cleopatra.glb"
+   ],
+   "hero": "cleopatra",
+   "job_id": "eb2eb1c1-6a62-49df-8cbb-48a5c21b3a75"
+  },
+  {
+   "id": "L0361",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: tutankhamun A 정면 디자인 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/tutankhamun.glb"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "f7be1db7-f688-4814-83fd-da29232b8092"
+  },
+  {
+   "id": "L0362",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: leonidas B (A 를 참고로 고침: 다리 뒤 붉은 천 없앰 · 볏 낮춤 · 장갑) 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/leonidas.glb"
+   ],
+   "hero": "leonidas",
+   "job_id": "96bdf910-0b79-4b8d-b572-ac4f72b02cd7"
+  },
+  {
+   "id": "L0363",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: hatshepsut B (A 를 참고로 고침: 팔 · 다리 벌림, 겹소매 · 띠 끝 없앰) 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/hatshepsut.glb"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "3953b4c0-e4c4-4723-99f7-21e12ec35cf8"
+  },
+  {
+   "id": "L0364",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: kintaro design A 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "e8cbbe25-a653-4382-b8dd-0c34940cef72"
+  },
+  {
+   "id": "L0365",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: katsushika_hokusai design A 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "katsushika_hokusai",
+   "job_id": "21820da2-1584-4400-8651-8dc8c9dfb9a2"
+  },
+  {
+   "id": "L0366",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: minamoto_yoshitsune design A 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "minamoto_yoshitsune",
+   "job_id": "5d7d278d-f7b4-4659-8299-0aa70e8b73d9"
+  },
+  {
+   "id": "L0367",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: xiang_yu design A 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "xiang_yu",
+   "job_id": "ccbbdde7-7d1f-4f68-9561-f4754c64c917"
+  },
+  {
+   "id": "L0368",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: zhuge_liang design A 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "zhuge_liang",
+   "job_id": "9141a909-455f-42a7-8803-c81d228fb68e"
+  },
+  {
+   "id": "L0369",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: hua_mulan design A 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "ac8ac6b3-1091-4bea-b5c0-a97319812a8c"
+  },
+  {
+   "id": "L0370",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: boudica front design B = edit of A (hard-rule fix) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/boudica.glb"
+   ],
+   "hero": "boudica",
+   "job_id": "cae1bd33-e599-428f-abe6-08147ce43140"
+  },
+  {
+   "id": "L0371",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: elizabeth_i front design B = edit of A (hard-rule fix) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/elizabeth_i.glb"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": "4ddc41b9-07b4-4b29-9fe1-2b5a9a99311e"
+  },
+  {
+   "id": "L0372",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: marcus_aurelius front design B = edit of A (hard-rule fix) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/marcus_aurelius.glb"
+   ],
+   "hero": "marcus_aurelius",
+   "job_id": "13572beb-ea9d-495c-a044-fd420a3dba92"
+  },
+  {
+   "id": "L0373",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: spartacus front design B = edit of A (hard-rule fix) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/spartacus.glb"
+   ],
+   "hero": "spartacus",
+   "job_id": "959163ba-1378-49d3-af62-4ba96ad5ffa5"
+  },
+  {
+   "id": "L0374",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: leonardo_da_vinci front design B = edit of A (hard-rule fix) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/leonardo_da_vinci.glb"
+   ],
+   "hero": "leonardo_da_vinci",
+   "job_id": "22c2c94b-0483-4ef7-9390-9a4bacb06bfb"
+  },
+  {
+   "id": "L0375",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: romulus front design B = edit of A (hard-rule fix) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/romulus.glb"
+   ],
+   "hero": "romulus",
+   "job_id": "9d56f13a-e55f-45ca-aacc-3e901315c7d2"
+  },
+  {
+   "id": "L0376",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: heracles B (A 를 참고로 고침: 다리 뒤 천 · 앞 옷판 · 긴 곱슬머리 없앰) 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/heracles.glb"
+   ],
+   "hero": "heracles",
+   "job_id": "9c967267-5616-4326-8fe4-cd2edfd19e3d"
+  },
+  {
+   "id": "L0377",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: odysseus B (A 를 참고로 고침: 귀걸이 · 겹소매 · 띠 끝 없앰, 옷단 올림) 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/odysseus.glb"
+   ],
+   "hero": "odysseus",
+   "job_id": "4317643d-9d5d-458f-b1fc-701fe908a653"
+  },
+  {
+   "id": "L0378",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: khufu B (A 를 참고로 고침: 두건 자락 · 다리 뒤 천 없앰) 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/khufu.glb"
+   ],
+   "hero": "khufu",
+   "job_id": "51c4e76b-85b3-4d0e-b6ea-443ee3b722e9"
+  },
+  {
+   "id": "L0379",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: cleopatra B (A 를 참고로 고침: 어깨까지 덮는 소매, 가슴 삼각 장식 없앰) 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/cleopatra.glb"
+   ],
+   "hero": "cleopatra",
+   "job_id": "de170620-4972-490b-a2ed-cdf7bf827750"
+  },
+  {
+   "id": "L0380",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: tutankhamun B (새로 뽑음: 열일곱 살 · 7등신, 두건 짧게) 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/tutankhamun.glb"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "f3421023-974b-4c76-85aa-5c01171950ce"
+  },
+  {
+   "id": "L0381",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: kintaro design B 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "cba21e82-73c1-4aa5-a7e1-b40be1a94423",
+   "note": "edit of candidate A (hard rule broken)"
+  },
+  {
+   "id": "L0382",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: tomoe_gozen design B 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "tomoe_gozen",
+   "job_id": "ce646c60-4782-4199-adb0-c6c8686202f5",
+   "note": "edit of candidate A (hard rule broken)"
+  },
+  {
+   "id": "L0383",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: katsushika_hokusai design B 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "katsushika_hokusai",
+   "job_id": "42f17943-d553-48cd-ac20-22460aecd300",
+   "note": "edit of candidate A (hard rule broken)"
+  },
+  {
+   "id": "L0384",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: minamoto_yoshitsune design B 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "minamoto_yoshitsune",
+   "job_id": "59e612ef-0560-4f7d-8a71-030218a2f57d",
+   "note": "edit of candidate A (hard rule broken)"
+  },
+  {
+   "id": "L0385",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: qin_shi_huang design B 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "136bac9a-3604-4e5b-8a11-14a091576cdf",
+   "note": "edit of candidate A (hard rule broken)"
+  },
+  {
+   "id": "L0386",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: hua_mulan design B 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "3866e83b-8890-4d21-8d7a-2d1fc48afb5d",
+   "note": "edit of candidate A (hard rule broken)"
+  },
+  {
+   "id": "L0387",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: tutankhamun C (B 를 참고로 고침: 이어진 긴 바지, 다리 뒤 천 · 띠 끝 없앰) 2k 3:4",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/tutankhamun.glb"
+   ],
+   "hero": "tutankhamun",
+   "job_id": "1f9c2dfd-b4f1-43d7-9f36-d71fcf1b8005"
+  },
+  {
+   "id": "L0388",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: kintaro design C 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "a20b2638-f25b-4f0c-8c16-3383ae47bfe2",
+   "note": "second edit (from B): puffer look, hem too low"
+  },
+  {
+   "id": "L0389",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 designs-jpn-chn: qin_shi_huang design C 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "b1a4b2ed-2b26-4cc4-9f3d-f62186cda472",
+   "note": "second edit (from B): letter-like marks on the ring, hem too low"
+  },
+  {
+   "id": "L0390",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: boudica front design C = edit of B (front split back) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/boudica.glb"
+   ],
+   "hero": "boudica",
+   "job_id": "270f5207-ffbc-40d8-b722-2900f08cdbdd"
+  },
+  {
+   "id": "L0391",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 designs: leonardo_da_vinci front design C = edit of B (front split back) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/leonardo_da_vinci.glb"
+   ],
+   "hero": "leonardo_da_vinci",
+   "job_id": "b9972818-8cae-4bf8-9aee-5f76e6f8a46e"
+  },
+  {
+   "id": "L0392",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: qin_shi_huang design D edit 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "ab4da21f-d176-4007-9eeb-ab6b0e4ec824",
+   "note": "design check fix"
+  },
+  {
+   "id": "L0393",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: xiang_yu design B edit 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "xiang_yu",
+   "job_id": "ddd37315-0418-4498-8be5-80681fa111f8",
+   "note": "design check fix"
+  },
+  {
+   "id": "L0394",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: hua_mulan design C edit 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "29d36ec7-5985-47df-be82-ee77a978c3fb",
+   "note": "design check fix"
+  },
+  {
+   "id": "L0395",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: elizabeth_i design C edit of B (navy breeches, tan boots, arms out) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/elizabeth_i.glb"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": "96dd73c9-9e94-4cd2-bf25-e48578502db2"
+  },
+  {
+   "id": "L0396",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: qin_shi_huang design E edit 2k 3:4 opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "9dfa027a-e1bb-4b60-baf9-45adf560b168",
+   "note": "design check fix, 2nd try: D too fat, lost buckle and yellow hem band"
+  },
+  {
+   "id": "L0397",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: khufu design C edit of B (국왕 두건 · 땋은 수염 · 옷단 위로) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/khufu.glb"
+   ],
+   "hero": "khufu",
+   "job_id": "f99c0a7b-3832-402c-8a7f-c89281687434",
+   "note": "디자인 검수 반영"
+  },
+  {
+   "id": "L0398",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-gre-egy: hatshepsut design C edit of B (앞트임 · 주황 옷단과 소매) 2k 3:4 characters opaque",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "heroes/hatshepsut.glb"
+   ],
+   "hero": "hatshepsut",
+   "job_id": "686996ac-2a33-4449-bc47-abee0db8e6b6",
+   "note": "디자인 검수 반영"
+  },
+  {
+   "id": "L0399",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: kintaro portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [],
+   "hero": "kintaro",
+   "job_id": "f5df7ec3-89cb-4cf5-8665-3f75be454cd4"
+  },
+  {
+   "id": "L0400",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: tomoe_gozen portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [],
+   "hero": "tomoe_gozen",
+   "job_id": "35c1a064-9984-40c1-8c4b-4f9596d2377d"
+  },
+  {
+   "id": "L0401",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: katsushika_hokusai portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [],
+   "hero": "katsushika_hokusai",
+   "job_id": "7876d314-cc6d-4df5-bdad-b4ce4c7d1f5e"
+  },
+  {
+   "id": "L0402",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: minamoto_yoshitsune portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [],
+   "hero": "minamoto_yoshitsune",
+   "job_id": "d0073fc8-9374-4aa6-a775-dc607cddb5d1"
+  },
+  {
+   "id": "L0403",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: qin_shi_huang portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [],
+   "hero": "qin_shi_huang",
+   "job_id": "c881b841-e69d-4d44-85bf-e6ec8df0ea79"
+  },
+  {
+   "id": "L0404",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: xiang_yu portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [],
+   "hero": "xiang_yu",
+   "job_id": "ed3dbf5b-beb1-4052-a313-70b08e73ad4e"
+  },
+  {
+   "id": "L0405",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: zhuge_liang portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [],
+   "hero": "zhuge_liang",
+   "job_id": "9dc4323d-cd48-4c9a-b868-6646460bacda"
+  },
+  {
+   "id": "L0406",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-jpn-chn: hua_mulan portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [],
+   "hero": "hua_mulan",
+   "job_id": "61a5e180-3097-49ab-af2e-95b83b86f419"
+  },
+  {
+   "id": "L0407",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: nelson portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/nelson.webp"
+   ],
+   "hero": "nelson",
+   "job_id": "83cb878e-e12e-4859-a7cf-15b61bf3b2b3"
+  },
+  {
+   "id": "L0408",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: boudica portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/boudica.webp"
+   ],
+   "hero": "boudica",
+   "job_id": "8056bf7d-4d68-46bf-948e-1638d0d49392"
+  },
+  {
+   "id": "L0409",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: elizabeth_i portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/elizabeth_i.webp"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": "3aef1879-ce42-44a8-8352-0578b24cb262"
+  },
+  {
+   "id": "L0410",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: robin_hood portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/robin_hood.webp"
+   ],
+   "hero": "robin_hood",
+   "job_id": "17aacbf5-e9cc-47b5-aa74-441d4b8d7e0b"
+  },
+  {
+   "id": "L0411",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: marcus_aurelius portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/marcus_aurelius.webp"
+   ],
+   "hero": "marcus_aurelius",
+   "job_id": "1305b480-cf7d-4069-8e0f-13c6173c022c"
+  },
+  {
+   "id": "L0412",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: spartacus portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/spartacus.webp"
+   ],
+   "hero": "spartacus",
+   "job_id": "be58d385-f81e-4a79-b85c-8ae76e2cb46f"
+  },
+  {
+   "id": "L0413",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: leonardo_da_vinci portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/leonardo_da_vinci.webp"
+   ],
+   "hero": "leonardo_da_vinci",
+   "job_id": "58517bcb-b029-4fdc-aa13-93b7c96324ce"
+  },
+  {
+   "id": "L0414",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: romulus portrait 1k 1:1",
+   "quoted": 1,
+   "charged": 1,
+   "keys": [
+    "portraits/romulus.webp"
+   ],
+   "hero": "romulus",
+   "job_id": "5d373193-5683-415c-808c-e031e4bd5a31"
+  },
+  {
+   "id": "L0415",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: nelson cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/nelson.webp"
+   ],
+   "hero": "nelson",
+   "job_id": "77b1000d-4783-4a09-a78f-807a887365a0"
+  },
+  {
+   "id": "L0416",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: boudica cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/boudica.webp"
+   ],
+   "hero": "boudica",
+   "job_id": "a7c55440-884c-46a4-8cf0-49ec1a57f621"
+  },
+  {
+   "id": "L0417",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: elizabeth_i cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/elizabeth_i.webp"
+   ],
+   "hero": "elizabeth_i",
+   "job_id": "0e6347c5-4ae4-4d7e-95fc-18e1ddac8fa1"
+  },
+  {
+   "id": "L0418",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: king_arthur cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/king_arthur.webp"
+   ],
+   "hero": "king_arthur",
+   "captain": true,
+   "job_id": "f1c0e8f6-5b58-4341-9fde-8a88a995589a"
+  },
+  {
+   "id": "L0419",
+   "date": "2026-12-23",
+   "phase": "3",
+   "tool": "generate_image",
+   "model": "seedream_5_5",
+   "args": "stage3 pictures-eng-ita: robin_hood cut-in 2k 16:9 transparent",
+   "quoted": 1.5,
+   "charged": 1.5,
+   "keys": [
+    "cutins/robin_hood.webp"
+   ],
+   "hero": "robin_hood",
+   "job_id": "14c87839-2356-4d8a-8257-1fea794e2321"
   }
  ]
 }
