@@ -612,14 +612,18 @@ void main() {
   else if (uMode == 1) { float s = mix(1.8, 1.0, smoothstep(0.0, 0.14, k)) * (1.0 - smoothstep(0.55, 1.0, k) * 0.9); p.xz *= s; p.y *= smoothstep(0.0, 0.07, k); }
   else if (uMode == 4) { float ph = aUV.x; float g = smoothstep(ph * 0.3, ph * 0.3 + 0.14, k * 1.25); g += sin(g * 3.14159) * 0.2; p *= vec3(mix(0.45, 1.0, g), g, mix(0.45, 1.0, g)); }
   else if (uMode == 6) { float a = sin(uPar.y * uPar.w) * 0.42 * (1.0 - k * 0.6); float c = cos(a), s = sin(a); p.y -= 1.0; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); p.y += 1.0; }
-  vec4 w = uM * vec4(p, 1.0); vW = w.xyz; vN = uMode == 1 ? mat3(uM) * (aN / vec3(dot(uM[0].xyz, uM[0].xyz), dot(uM[1].xyz, uM[1].xyz), dot(uM[2].xyz, uM[2].xyz))) : mat3(uM) * aN; vUV = aUV; gl_Position = uVP * w;   // (VERIFY3: a flattened beam - the tear of the queen - kept the normals of a round one and ended in two ruled edges)
+  vec4 w = uM * vec4(p, 1.0); vW = w.xyz; vN = uMode == 1 ? aN : mat3(uM) * aN; vUV = aUV; gl_Position = uVP * w;
 }`;
 const M_FS = `#version 300 es
 precision highp float;
 in vec3 vN; in vec3 vW; in vec2 vUV;
-uniform vec4 uCA; uniform vec4 uCB; uniform vec4 uPar; uniform highp int uMode; uniform vec3 uEye; uniform sampler2D uNoise; uniform vec3 uTAG; out vec4 o;
+uniform vec4 uCA; uniform vec4 uCB; uniform vec4 uPar; uniform highp int uMode; uniform mat4 uM; uniform vec3 uEye; uniform sampler2D uNoise; uniform vec3 uTAG; out vec4 o;
 void main() {
   float k = uPar.x, tm = uTAG.x; vec3 n = normalize(vN); vec3 v = normalize(uEye - vW); float nv = abs(dot(n, v));
+  if (uMode == 1) {   // VERIFY3: a beam fades towards its two edges as a ROUND one does, also when it is flattened (the tear of the queen, 11 x 34, ended in two ruled lines): the eye is taken into the tube's own space
+    vec3 q = uEye - vW, ax = uM[1].xyz; float l = dot(v, ax) / max(length(ax), 1e-4); vec2 h = vec2(dot(q, uM[0].xyz) / max(dot(uM[0].xyz, uM[0].xyz), 1e-6), dot(q, uM[2].xyz) / max(dot(uM[2].xyz, uM[2].xyz), 1e-6));
+    nv = abs(dot(n.xz, h)) / max(length(h), 1e-6) * sqrt(max(0.0, 1.0 - l * l));
+  }
   vec3 rgb; float a; float env = smoothstep(0.0, 0.08, k) * (1.0 - smoothstep(0.6, 1.0, k));
   if (uMode == 0) {
     float u = vUV.x, w = vUV.y, head = k * 1.9;

@@ -11,3 +11,5 @@
 - 03:59 fix 7 (rel2 + game): props3.js a forged ring for tonight's chandeliers in the queen's hall, ossuary.js code: !past there (looked at in her film: good). queen1 in the page 0/12 won against the meter: looking why
 - 04:01 fix 8 (rel2 + game): props3.js roadbell post in six lengths. AMBIENCE: 24/24 states+area, queen 3/3. all films looked at. Now verifying the flight film, urns, posts; queen1-to-half in the page running
 - 04:04 fix 9 (rel2 + game): engine.js a flattened beam's normals (hard edges of the queen's tear), worldrings.js round sparks instead of squares, kit.js spearheads of railings with three faces that sit on their bars; being looked at
+- 04:07 fix 10 (rel2 + game): engine.js a beam fades to its edges in its own space: looked at in the flight film, good (rounds stay as they were). Next: fx_check --quick, game_check v1, smoke, world_check, lessons, owner sheet
+- 04:09 lessons by real touch 7/7 after fix 6; checks running (chain.txt); making the owner's pictures

@@ -3,7 +3,7 @@
  "server": "059c3459-8a16-4f9a-84d0-008cf204d39d (Higgsfield MCP)",
  "cap_credits": 360,
  "balance_before": 4882.83,
- "credits": 6,
+ "credits": 62,
  "uploads": {
   "KAEL_APOSE": "4d830e27-c0e1-45ca-8d48-02a32f411e30"
  },
@@ -86,6 +86,96 @@
    "ref": "KAEL_APOSE",
    "job_id": "0de0f292-8f9d-4da0-a2bf-6484d4509d9f",
    "credits": 1
+  },
+  {
+   "char": "camilla",
+   "step": "design_v2_collar",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "design_v1 0de0f292",
+   "job_id": "c17418d8-f3a6-4e5a-a466-695a17fc1fc7",
+   "credits": 1
+  },
+  {
+   "char": "elsebeth_old",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "elsebeth design_v1 59418dce",
+   "job_id": "a1faa6d2-63ba-4e51-9248-20c1b9268ae9",
+   "credits": 1
+  },
+  {
+   "char": "nun",
+   "step": "model_std",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 12000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design 702ae024",
+   "job_id": "cd9ade34-43d3-4713-9882-7bfabf0fdf93",
+   "credits": 9
+  },
+  {
+   "char": "mirror_maid",
+   "step": "model_std",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 14000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design c0c5a34a",
+   "job_id": "3eac3f18-d11c-4ba6-b20f-89a8ea5583f2",
+   "credits": 9
+  },
+  {
+   "char": "elsebeth",
+   "step": "model_hd",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 26000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design 59418dce",
+   "job_id": "f76c2082-dc95-45f8-b50c-7799614fd96e",
+   "credits": 18
+  },
+  {
+   "char": "agnes",
+   "step": "model_hd",
+   "model": "tripo_h3_1_image_to_3d",
+   "params": {
+    "face_limit": 20000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "detailed",
+    "geometry_quality": "detailed",
+    "texture_alignment": "original_image"
+   },
+   "ref": "design c3f702db",
+   "job_id": "bc19dc6e-5dab-44cf-bc59-44eec3b5cc8c",
+   "credits": 18
   }
  ]
 }
