@@ -66,7 +66,7 @@ const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'm
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
 const WARN_COL = [1.5, 0.3, 0.14, 0.5], WARN_BREAK = [1.2, 0.24, 1.4, 0.5], WARN_AIR = [1.5, 0.6, 1.7, 0.7];   // attack warnings on the ground: red = can be guarded, violet = cannot; the ring in the air of a scream
 const CRACK_K = { L: 0.7, M: 1, H: 1.3, F: 1.6 };   // strength of the lash's crack by the move's strength (docs/v2/WHIP.md 7-3)
-const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_NEAR = [0.6, 0.7, 1, 0.5], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.8, 1.1, 1.35, 0.5];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
+const SUN = [0.56, 0.56, 0.62], AMB = [0.76, 0.77, 0.84], RIM_HERO = [0.6, 0.7, 1, 0.5], RIM_NEAR = [0.6, 0.7, 1, 0.5], RIM_SERA = [0.95, 0.74, 0.5, 0.34], RIM_WARN = [1.7, 0.35, 0.2, 0.85], RIM_ENEMY = [0.55, 0.65, 0.9, 0.35], RIM_HIT = [1.6, 1.3, 0.9, 0.42], RIM_PEOPLE = [0.6, 0.66, 0.85, 0.3], RIM_NONE = [0, 0, 0, 0], RIM_QUEEN = [0.8, 1.1, 1.35, 0.5];   // LOOK2: the queen's pale dress had exactly the brightness of her blue floor: she wears a cold bright edge of her own
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const hyp = (x, y, z = 0) => Math.sqrt(x * x + y * y + z * z);   // Math.hypot makes a temporary array per call in V8
 const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -1132,7 +1132,7 @@ export default class V2Game extends Scene {
     if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
     if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
-    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
+    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && this.duo.calm <= 0 && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)
     if (this.whip && this.duo.kit.whip && ha.weaponMatrix(ha.place(h.x, this.visY, h.z))) {
       const wp = this.whip, H = this.whipHand, P = this.whipPull, pe = this.whipPullE; let pull = null;
@@ -1464,7 +1464,7 @@ export default class V2Game extends Scene {
         gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
       }
       const dk = this.host !== null ? this.host.dir.k : 0; if (dk > 0) { const t = ha.opt.tint, l = Math.max(t[0], t[1], t[2]) || 1; for (let i = 0; i < 3; i++) RIM_NEAR[i] = RIM_HERO[i] + (0.86 * t[i] / l - RIM_HERO[i]) * 0.65 * dk; RIM_NEAR[3] = RIM_HERO[3] * (1 - 0.56 * dk); }   // (seen from near in a warm room the cold bright edge that makes him readable in play stood round his face like a cut-out)
-      ha.opt.rim = dk > 0 ? RIM_NEAR : RIM_HERO; cr.knee = 0.92; ha.draw(cr, HM); cr.knee = 0.6; drawn++; }
+      ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; drawn++; }
     // opaque bodies first, then the townspeople, then what is see-through (ghosts do not write depth: they must come last)
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < L.length; i++) {

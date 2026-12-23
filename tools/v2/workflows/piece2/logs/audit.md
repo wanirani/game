@@ -10,3 +10,35 @@
 16:12 meters: 보통 40 seeds, 붉은 달 30 seeds done (table under STEP 2 below). seedrun 180 of 180 equal: chapter 1's rules untouched.
 16:12 step 6: ROAD's three lost places were mended by round 4 but one: 「거울에 비친 밤으로 건넌다」 -> 「회랑의 종에서 그 밤으로 건넌다」 (says which bell). story_check --strict, sheet, tables, fonts OK.
 16:12 written: chapter4_chain.sh + chapter4_rows.mjs + fixtures/chapter4_rows.json (87 rows, fixed list), chapter4_saves.mjs (saves of app 1), chapter4_beats --sera 1; waiting for the one browser (long run 1 at beat 56 of ~95, helps 0).
+
+16:13 meters done
+**STEP 2, THE METER** (`balance3d --piece 2 --mode both --revive`, every group in its real room; seconds beginner / usual / good, falls in brackets when 0.05 or more, ! = share that won):
+
+| group | aim, usual at 보통 | 이야기 (30 seeds) | 보통 (40) | 붉은 달 (30) |
+|---|---|---|---|---|
+| st_deep | 14 | 14 / 13 / 13 | 13 / 13 / 13 | 13 / 13 / 13 |
+| side_gate | 8 | 5 / 5 / 5 | 5 / 5 / 5 | 5 / 5 / 5 |
+| hill_ghosts | 14 | 12 / 13 / 12 | 10 / 12 / 12 | 10 / 11 / 12 |
+| hill_bend | 15 | 14 / 16 / 17 | 16 / 16 / 17 | 16 / 15 / 17 |
+| hill_corpses | 15 | 12 / 12 / 11 | 11 / 11 / 11 | 10 / 11 / 11 |
+| gate_corpses | 28 | 25 / 25 / 25 | 24 / 25 / 26 | 24 / 25 / 25 |
+| wall_bones | 14 | 13 / 13 / 13 | 13 / 14 / 14 | 13 / 13 / 14 |
+| court_well | 16 | 11 / 12 / 13 | 11 / 12 / 13 | 11 / 12 / 13 |
+| cloister | 28 | 27 / 28 / 28 | 26 / 28 / 28 | 26 / 28 / 29 |
+| ward_dead | 16 | 17 / 16 / 15 | 16 / 16 / 15 | 16 / 16 / 16 |
+| corridor_maids | 22 | 24 / 24 / 24 | 24 / 24 / 24 | 25 / 23 / 23 |
+| ward_ghost | 5 | 4 / 4 / 4 | 4 / 4 / 4 | 4 / 4 / 4 |
+| chapel_bats_n | 7 | 3 / 3 / 4 | 2 / 3 / 4 | 2 / 3 / 3 |
+| chapel_bats_s | 7 | 3 / 3 / 4 | 3 / 4 / 4 | 3 / 4 / 4 |
+| mirror_maid_past | 10 | 6 / 7 / 7 | 7 / 7 / 7 | 7 / 7 / 7 |
+| chapel_weep, the cut version (her light is called) | - | 45 / 34 / 32 | 42 / 34 / 35 | 36 / 33 / 33 |
+| chapel_weep_1 + 2, Sera played | 80-100 | 115 !97% / 84 / 76 | 115 / 87 / 83 | 117 / 87 / 86 |
+| chapel_door | 14 | 6 / 7 / 8 | 7 / 7 / 8 | 7 / 8 / 9 |
+| door_guard | 29 | 32 / 32 / 28 | 31 / 32 (0.1) / 27 | 31 (0.1) / 31 (0.2) / 25 |
+| bride, her light is called | 115 | 125 / 110 / 108 | 138 (1.0) / 124 (0.4) / 111 | 162 (1.7) / 132 (0.7) / 112 |
+| bride with the bind (Sera played) | 115 | 131 / 121 / 119 | 143 (0.9) / 130 (0.3) / 119 | 160 (1.5) / 141 (0.8) / 122 |
+
+- chapter beginner 0.0 falls 7.9 min · 1.1 falls 8.0 min · 2.6 falls 8.2 min (이야기 · 보통 · 붉은 달)
+- chapter usual 0.0 falls 7.2 min · 0.6 falls 7.4 min · 1.1 falls 7.5 min (이야기 · 보통 · 붉은 달)
+- chapter good 0.0 falls 7.1 min · 0.0 falls 7.1 min · 0.0 falls 7.1 min (이야기 · 보통 · 붉은 달)
+

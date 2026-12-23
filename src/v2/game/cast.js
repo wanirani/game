@@ -70,6 +70,9 @@ function trs(g, o) {   // R = Ry * Rx * Rz (degrees), then translate
   return o;
 }
 
+/** PIECE 2 (SERA-SWAP): bodies in white cloth: [how much darker than its picture, how deep the folds] (charr.js uWh). Everybody else: 0.3, 0 */
+const CLOTH = { sera: [0.5, 0.8] };
+
 export class Actor3D {
   constructor(asset, weapon, o = {}) {
     this.asset = asset; this.rig = new Rig(asset.model); this.anim = new PoseAnimator(this.rig, asset.clips);   // same Animator, pose step without per-bone temporaries
@@ -84,6 +87,7 @@ export class Actor3D {
     this.hitAge = 9; this.dieAge = -1; this.dieHold = 0; this.accDt = 0; this.seed = Math.random() * 7; this.vis = false; this.far = 0; this.stride = 0; this.kind = ''; this.e = null; this.wasDead = false;
     // every other thing the scene, the drive functions, the body and the shadows keep on it is made here too: one layout for all bodies (numbers as fractions first), or the engine boxes every number it reads from them
     this._pm = null; this._bd = null; this._pp = null; this._cr = 0.001; this._cx = 0.001; this._cy = 0.001; this._cz = 0.001; this.warnH = new Int32Array(8); this.warnN = 0; this.warnAtk = null; this.floatY = 0.5; this.floatY = 0; this.shK = 0.5; this.shK = 0;
+    const cl = CLOTH[asset.id]; if (cl !== undefined) { this.opt.wh = cl[0]; this.opt.fold = cl[1]; }
     for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
     this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)

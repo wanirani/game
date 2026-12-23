@@ -47,6 +47,7 @@ uniform vec3 uFogCol; uniform vec3 uSunDir; uniform vec3 uSun; uniform vec3 uAmb
 uniform vec3 uEye; uniform vec4 uRim; uniform vec4 uFx;   // uFx: flash, alpha, additive(1)/normal(0), solid mix
 uniform vec4 uLD; uniform vec3 uLK;                      // LIGHT: the lamps near this body: where their light comes from (xyz) and its colour - falls on that side only
 uniform vec4 uKey; uniform float uRimK;                   // WORLD-LOOK: the area's moon key on characters (rgb; a = how much stronger the light edge is on the side away from the moon) and its rim strength
+uniform vec2 uWh;                                         // PIECE 2 (SERA-SWAP): how a body's near-white cloth takes the light: x = how much darker, y = how deep its folds are (from its own picture and from the side the light is on). 0.3, 0 = everybody
 uniform float uKnee;                                      // LOOK2: where the highlight shoulder begins
 uniform vec4 uDis;                                        // dissolve 0..1, edge width, noise scale, seed
 varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit;
@@ -64,7 +65,7 @@ void main() {
   float lm = clamp(dot(n, uLD.xyz) * 0.8 + 0.2, 0.0, 1.0);
   vec3 v = normalize(uEye - vWP);
   float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6) * clamp(n.y * 0.5 + 0.75, 0.0, 1.0);
-  float wh = smoothstep(0.55, 0.88, min(t.r, min(t.g, t.b))); t.rgb *= 1.0 - 0.3 * wh; rim *= 1.0 - 0.6 * wh;   // white cloth: under the shoulder of the light its folds stay (a veil beside a lamp or in the bell's ring burned out to one flat white)
+  float wh = smoothstep(0.55, 0.88, min(t.r, min(t.g, t.b))); t.rgb *= (1.0 - uWh.x * wh) * (1.0 - uWh.y * wh * (0.7 * (1.0 - smoothstep(0.62, 1.0, dot(t.rgb, vec3(0.34)))) + 0.55 * (1.0 - wrap))); rim *= 1.0 - 0.6 * wh;   // white cloth: under the shoulder of the light its folds stay (a veil beside a lamp or in the bell's ring burned out to one flat white)
   vec3 rgb = t.rgb * (uTint * (uAmb + uSun * wrap) + vLit + uLK * (lm * lm * (3.0 - 2.0 * lm)) + uKey.rgb * (kd * kd)) + uRim.rgb * (rim * uRim.a * uRimK * (1.0 + uKey.a * clamp(0.25 - nl, 0.0, 1.0)));   // key and rim: the figure is lit, the ground around it stays dark (0, 0, 0, 0 and 1 = as before)
   { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > uKnee) rgb *= (uKnee + 0.36 * (1.0 - exp((uKnee - mx) * 2.0))) / mx; }   // LOOK2: a soft shoulder over uKnee (cr.knee: 0.6, the hero 0.92: he has to stay the brightest figure) - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)
   rgb = mix(rgb, vec3(1.0), uFx.x);
@@ -75,10 +76,10 @@ void main() {
   gl_FragColor = vec4(rgb * a, a * (1.0 - uFx.z));
 }`;
 
-const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uKnee', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK'];
+const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uKnee', 'uWh', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK'];
 const WHITE3 = [1, 1, 1], RIM0 = [0.55, 0.65, 0.9, 0.35], ZERO16 = new Float32Array(NL * 4), LAMP0 = new Float32Array(8), KEY0 = new Float32Array(4);
 /** Reusable draw options (callers keep one and mutate it). */
-export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
+export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, wh: 0.3, fold: 0, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
 
 /**
  * LIGHT: the index list a shadow is drawn with (game/shadows.js): the same vertices, but every vertex stands for all of its little cube (1/30 of the body)
@@ -226,7 +227,7 @@ export class CharRenderer {
     gl.uniform4f(u.uFx, o ? o.flash : 0, alpha, add ? 1 : 0, o ? o.solid : 0);
     gl.uniform4f(u.uRim, rim[0], rim[1], rim[2], rim[3]);
     { const l = o && o.lamp ? o.lamp : LAMP0; gl.uniform4f(u.uLD, l[0], l[1], l[2], 0); gl.uniform3f(u.uLK, l[4], l[5], l[6]); }
-    gl.uniform1f(u.uKnee, this.knee ?? 0.6);
+    gl.uniform1f(u.uKnee, this.knee ?? 0.6); gl.uniform2f(u.uWh, o ? o.wh : 0.3, o ? o.fold : 0);
     gl.uniform4f(u.uDis, o && this.hasNoise ? o.dis : 0, 0.12, 0.012, o ? o.seed : 0);
     if (blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
     gl.depthMask(!blend);

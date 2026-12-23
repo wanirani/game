@@ -13,7 +13,7 @@ const DOOR = { x: 5752, z: 1150 }, WALL = 5800, RISE = { x: 6420, z: 1130 }, BAC
 const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null, solid: false };
 
 export class Duo {
-  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.go = null; this.near = false; this.P = [0.5, 0.5, 0.5]; }
+  constructor(sc) { this.sc = sc; this.id = HE; this.kit = KITS.kael; this.kael = null; this.sera = null; this.go = null; this.near = false; this.calm = 0.5; this.calm = 0; this.P = [0.5, 0.5, 0.5]; }
   // ───────── what has to be loaded ─────────
   /** the weapons of tonight's convent: her staff (her body is there already: the Sera of the court) */
   weapons(area) { const H = this.sc.host; return H !== null && H.piece >= 2 && (H.cans.playAs || H.cans['playAs.bride']) && area.id === AREA ? [KITS.sera.weapon] : []; }
@@ -32,7 +32,7 @@ export class Duo {
   /** after chapter.js has said where one stands up after a fall */
   rest() { if (this.id === SHE) this.sc.sim.respawnAt(RISE.x, RISE.z, 20); }
   /** he waits at the door (people.js build is over) */
-  people(area) { if (this.can(area)) { const p = this.sc.people.join(this.sc, area, ROW, groundAt); if (p) { p.duo = true; if (p.a3.asset.clips.idle_combat) p.clip = 'idle_combat'; } } }
+  people(area) { if (this.can(area)) { const p = this.sc.people.join(this.sc, area, ROW, groundAt); if (p) p.duo = true; } }
   _wear(id) {
     const sc = this.sc, K = KITS[id]; let b = this[id];
     if (b === null) { if (id === HE) { this[id] = b = sc.heroA; } else { b = sc.cast?.actor(K.model, K.weapon, { grip: K.grip }) ?? null; this[id] = b; } }
@@ -59,14 +59,17 @@ export class Duo {
     // she takes over where her person stands beside him; he beside the door
     const p = sc.people.byId(id), at = id === HE ? { ...BACK, y: h.y } : p && p.on && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 320 * 320 ? { x: p.x, z: p.z, y: p.y, face: [p.a3.dx, p.a3.dz] } : { x: h.x, z: h.z, y: h.y, face: [h.dirX, h.dirZ] };
     if (!this._wear(id)) { sc.host.st.state.hero = was; return; }
-    sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; h.ifr = Math.max(h.ifr, GRACE); sc.visY = sc.visYP = h.y; sc.cam.snap = true;
+    sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; h.ifr = Math.max(h.ifr, GRACE); this.calm = GRACE; sc.visY = sc.visYP = h.y; sc.cam.snap = true;
     sc._makeFxHandles(); sc.grown(); if (id === SHE) this.rest(); else { sim.rest = null; sc.ch._rest(); }
   }
   /** after the rules' tick: he holds the door */
   hold() {
+    if (this.calm > 0) this.calm -= 1 / 60;
     if (this.id !== SHE || this.sc.sim.duo.away.on) return; const h = this.sc.sim.hero; if (h.x >= WALL) { if (h.x > WALL + 160) this.near = false; return; }
     h.x = WALL; if (h.vx < 0) h.vx = 0; if (!this.near && !this.sc.locked) { this.near = true; this.sc._toast('이 문은 카엘이 지킨다', 'info'); }
   }
+  /** her staff burns: the side she carries it on is warm, whatever the room is (the scene's own tick, after the light of the room) */
+  light(a) { if (this.id !== SHE) return; const lp = a.opt.lamp, w = 0.5, n = Math.sqrt((lp[0] * (1 - w) + (a.dx * 0.8 - a.dz * 0.5) * w) ** 2 + 0.2 + (lp[2] * (1 - w) + (a.dz * 0.8 + a.dx * 0.5) * w) ** 2) || 1; lp[0] = (lp[0] * (1 - w) + (a.dx * 0.8 - a.dz * 0.5) * w) / n; lp[1] = 0.45 / n; lp[2] = (lp[2] * (1 - w) + (a.dz * 0.8 + a.dx * 0.5) * w) / n; lp[4] = Math.min(0.9, lp[4] + 0.42); lp[5] = Math.min(0.62, lp[5] + 0.25); lp[6] = Math.min(0.4, lp[6] + 0.1); }
   /** where the light of her staff is in this tick -> [x, y, z] | null (magic.js: the dome swells from there) */
   lamp() { const sc = this.sc, a = sc.heroA, h = sc.sim.hero; if (this.id !== SHE || !a.weapon || !a.weaponMatrix(a.place(h.x, sc.visY, h.z))) return null; return a.weaponPoint(KITS.sera.grip.tip, this.P); }
 }

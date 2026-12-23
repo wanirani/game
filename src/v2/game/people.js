@@ -13,7 +13,7 @@ const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.l
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1, pack: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
 const LIT = 0.82, NEAR = 250, REACH = 92, CALM2 = 560 * 560, FADE0 = 1500, NEAR2 = FADE0 * FADE0, FAR2 = 1700 * 1700;
 // STAGE: everyone has a way of standing: the pedlar and the old hunter keep an eye on the street, the innkeeper has a hand on her hip; the old ones move slower than the child
-const STAND = { rook: 'look_around', edmund: 'look_around', marta: 'talk3', sister_cat: 'stand_c', sister_wall_r: 'stand_c', sister_ward: 'stand_b', sister_wall_l: 'stand_b', sister_bell: 'stand_b' }, TEMPO = { alberto: 0.78, hadwin: 0.86, hadwin1: 0.94, edmund: 0.9, sera: 0.92, lotte: 1.08, elise: 1.24, rook: 1.12, agnes: 1.14, nun: 0.94, nun_young: 1.06, camilla: 1 };   // PIECE 2: Agnes has packed since noon; Camilla only breathes
+const STAND = { rook: 'look_around', kael: 'look_around', edmund: 'look_around', marta: 'talk3', sister_cat: 'stand_c', sister_wall_r: 'stand_c', sister_ward: 'stand_b', sister_wall_l: 'stand_b', sister_bell: 'stand_b' }, TEMPO = { alberto: 0.78, hadwin: 0.86, hadwin1: 0.94, edmund: 0.9, sera: 0.92, lotte: 1.08, elise: 1.24, rook: 1.12, agnes: 1.14, nun: 0.94, nun_young: 1.06, camilla: 1 };   // PIECE 2: Agnes has packed since noon; Camilla only breathes
 /** Korean display names by actor id, then by model id */
 export const NAMES = {
   alberto: '알베르토 신부', elise: '엘리제', lotte: '로테', sera: '세라', marta: '마르타', hadwin: '하드윈', hadwin1: '하드윈 1세', edmund: '에드문트',
@@ -50,7 +50,7 @@ export class People {
       const f = Array.isArray(d.face) ? d.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1, gy = groundAt(W, d.x, d.z, d.y != null ? d.y + 40 : Infinity);
       const pose = POSE[d.pose] ? d.pose : 'idle'; if (pose === 'table') seatOf(a3, 'bowl'); const st = STAND[d.id] ?? STAND[d.model], clip = pose === 'idle' && a3.asset.clips[st] ? st : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
-      a3.tintK = Array.isArray(d.tint) ? d.tint : sisterTint(d.id);   // (CAST-A: the seven sisters each in cloth of their own; also clears what a pooled body kept)
+      a3.tintK = body === 'sera' ? null : Array.isArray(d.tint) ? d.tint : sisterTint(d.id);   // (PIECE 2: Sera's white cloth is held back by itself, cast.js CLOTH: the grey over her whole body took the blue and the warm light of the room with it)   // (CAST-A: the seven sisters each in cloth of their own; also clears what a pooled body kept)
       a3.off = sc.cast.held(body, pose);   // PIECE 2: the sisters' lantern (cast.js CARRIES)
       let box = null; for (let i = 0; i < W.boxes.length; i++) if (W.boxes[i].actor === d.id) box = W.boxes[i];
       const w = d.withActor ? area.actors.find((o) => o.id === d.withActor)?.when : d.when;   // PIECE 2 (CAST): `withActor: id` = here exactly when that person is (Agnes at Edmund's table: chapter 1's flag lists stay letter for letter)
@@ -154,6 +154,9 @@ export class People {
       const o = a3.opt; sc._bodyTint(p.x, p.y + 50, p.z, o);
       o.tint[0] *= LIT; o.tint[1] *= LIT; o.tint[2] *= LIT;   // LOOK2: townspeople stand in the light of their room, not in the hero's own
       if (a3.tintK) { o.tint[0] *= a3.tintK[0]; o.tint[1] *= a3.tintK[1]; o.tint[2] *= a3.tintK[2]; o.lamp[4] *= a3.tintK[0]; o.lamp[5] *= a3.tintK[1]; o.lamp[6] *= a3.tintK[2]; }
+      if (p.id === 'sera' && sc.duo.kit.whip) {   // PIECE 2 (S1): the ember of his whip lies on the side of her cloth that is towards him
+        const h = sc.sim.hero, ex = h.x - p.x, ez = h.z - p.z, e2 = ex * ex + ez * ez; if (e2 < 90000) { const k = 1 - e2 / 90000, q = 0.55 * k, l = Math.sqrt(e2) + 1, L2 = o.lamp; L2[0] += (ex / l * 0.86 - L2[0]) * q; L2[1] += (0.2 - L2[1]) * q; L2[2] += (ez / l * 0.86 + 0.3 - L2[2]) * q; L2[4] += 0.46 * k; L2[5] += 0.24 * k; L2[6] += 0.08 * k; }
+      }
       if (sc.host) sc.host.dir.light(p, o);   // STAGE
       o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1; if (p.comes) o.alpha *= sc.host.dir.comp.k;   // STAGE: she who came along for a talk (stagecam.js _bring)
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++;

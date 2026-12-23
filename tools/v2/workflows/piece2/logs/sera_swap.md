@@ -4,3 +4,6 @@
 15:55 step 4: chapter4_beats (own copy with can.playAs, address v2play=chapel) rows ev4_case_now .. ev4_door_guard: 57 asked, 0 missing, 0 failed, 0 page errors, all real actions; swap back with the seventh candle, chapel_door fought by him
 15:59 step 4/4b own test t2.mjs: hunter's save of app 1 with 4 lit goes on with him to the end; hers loads with her; a fall as her stands her up in the chapel; the seventh gives him back at the west door; her save opened with the switch off gives him and he ends it; page errors 0
 16:04 states: ev4_candles_lit cut at ticks 1/45/420 as her, ev4_case_now, all bride rows, table: every save goes on, ALL OK (my copy fells the weepers a load brings back before the next candle; same with him)
+16:20 LOOK swap filmed 0.1 s apart both ways (sw/): first film showed the talk camera sliding back AFTER the veil (0.3 s) and a blow for 13 at 1.1 s after his return -> camera is cut under the veil, he takes over three steps into the room, 1.2 s nothing hurts whoever took over
+16:20 S1: near-white cloth has its own two numbers a body (charr.js uWh, cast.js CLOTH): folds + blue + warm side; grey tint of hers no longer used
+16:21 STEP 5: can:playAs is TRUE in the live tree for the chapel (storyhost.js PLAY_SERA). AUDIT: she is playable. Addresses: v2play=0 = the cut version, v2play=chapel = the chapel alone, v2play=1 = chapel and bind
