@@ -319,16 +319,16 @@ export function createCanvasHud(game, opts = {}) {
 
   // the lesson of a control (12-23): name, picture and one or two lines in the free middle above the stick and the buttons. As a notice of 2.6 s it was gone before a new
   // player had read it: now it stays until it could be read AND the thing was done once (storyhost.js _lessonTick), LESSON_MAX s at most; its clock stands while a talk, a film or a panel is up
-  const LESSON_MAX = 18, lessonP = mkPiece(), LS = { on: false, hold: false, n: 0, t: 0, out: 0, min: 3, id: '', text: '', label: '', action: null, done: false, next: null, x: 0, y: 0, w: 0, h: 0 };
+  const LESSON_MAX = 18, lessonP = mkPiece(), LS = { on: false, hold: false, n: 0, t: 0, out: 0, min: 3, max: 18, id: '', text: '', label: '', action: null, done: false, next: null, x: 0, y: 0, w: 0, h: 0 };
   function lesson(text, o = {}) {
     if (LS.on && !LS.out && LS.t < LS.min && LS.id !== o.id) { LS.next = { text, o, done: false }; return; }   // the one before it is read first
     LS.on = true; LS.n++; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.label = o.label ?? ''; LS.text = String(text); { const q = `「${LS.label}」 — `; if (LS.label && LS.text.startsWith(q)) LS.text = LS.text.slice(q.length); }   // (the name stands above the line already)
-    LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07;
+    LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07; LS.max = LS.action !== null || LS.id === 'move' ? LESSON_MAX : LS.min + 4;   // (a line with nothing to do is only read)
   }
   function lessonDone(id) { if (LS.next) { if (LS.next.o.id === id) LS.next.done = true; } else if (LS.on && LS.id === id) LS.done = true; }
   function lessonTick(dt) {
     LS.t += dt;
-    if (!LS.out) { if (LS.t > LESSON_MAX || (LS.t > LS.min && (LS.done || LS.next !== null))) LS.out = 1e-6; return; }
+    if (!LS.out) { if (LS.t > LS.max || (LS.t > LS.min && (LS.done || LS.next !== null))) LS.out = 1e-6; return; }
     if ((LS.out += dt) < 0.45) return;
     const q = LS.next; LS.on = false; LS.next = null; if (q !== null) { lesson(q.text, q.o); LS.done = q.done; }
   }
