@@ -2,7 +2,7 @@
 // 단단한 모양(종·비석·십자가·영묘·묘지 문·등불 기둥·관·납골 벽감·역병 기둥·불탄 잔해·자루·수확물·촛불·불)은 여기서 손으로 짓고,
 // 조각상·가고일·고목처럼 덩어리로 빚어야 하는 것은 구운 소품(baked.js)이 맡는다.
 import { Frame, hash } from './geo.js';
-import { PROPS } from './props.js';
+import { PROPS, litBox } from './props.js';
 import { railing, wallGrid } from './kit.js';
 import { bakedDef, bakedProp, bakedFlagged } from './baked.js';
 
@@ -204,7 +204,7 @@ Object.assign(PROPS, {
     { const e = ax + Math.sign(ax - x) * 6 * s; G.box('timber', Math.min(x, e), y + h * 0.872, z - 3.4 * s, Math.max(x, e), y + h * 0.915, z + 3.4 * s, { faces: 'FLRTB', vary: 0.12, k: 1.15 }); } G.tube('timber', [x, y + h * 0.72, z], [x + (ax - x) * 0.7, y + h * 0.88, z], 2.6 * s, 2.6 * s, 6, { vary: 0.1, keep: true, k: 1.1 });   // VERIFY3: the arm is of the post's own wood and as thick as one (two black wires on a dark street: the lamps of 1697 seemed to float beside their posts)
     G.tube('metal', [ax, y + h * 0.88, z], [ax, ly + lh + 8 * s, z], 1.9 * s, 1.9 * s, 5, { ...I, k: 1.2 });
     const w = 8 * s;
-    G.box('white', ax - w, ly, z - w, ax + w, ly + lh, z + w, lit ? { faces: 'FLR', emis: 1.5, tint: c, fog: 0.5 } : { faces: 'FLR', tint: [0.2, 0.22, 0.26], vary: 0 });
+    if (lit) litBox(G, ax, ly, z, w, lh, c); else G.box('white', ax - w, ly, z - w, ax + w, ly + lh, z + w, { faces: 'FLR', tint: [0.2, 0.22, 0.26], vary: 0 });
     for (const dx of [-1, 1]) G.box('metal', ax + dx * w - 1.3, ly - 2, z - w - 1.3, ax + dx * w + 1.3, ly + lh + 1, z - w + 1.3, { faces: 'FLR', vary: 0, k: 0.7 });
     G.box('metal', ax - w - 1.5, ly - 3, z - w - 1.5, ax + w + 1.5, ly, z + w + 1.5, { faces: 'FLRT', vary: 0, k: 0.7 });
     G.lathe('metal', ax, z, [[w * 1.7, ly + lh], [w * 0.5, ly + lh + w], [1.4, ly + lh + w * 1.5]], 4, { a0: Math.PI / 4, vary: 0, k: 0.75, flat: true });

@@ -27,10 +27,21 @@ function wheel(G, cx, cy, z, r, th, n = 12) {
   const hub = []; for (let i = 0; i < 6; i++) hub.push([cx + Math.cos(i * Math.PI / 3) * r * 0.2, cy + Math.sin(i * Math.PI / 3) * r * 0.2, z - 1.5]);
   G.poly('metal', hub, N, { vary: 0, k: 1.05 });
 }
+/** One lit pane of a lantern: a -> b -> c -> d = lower left, lower right, upper right, upper left as seen from outside. The heart of the flame (a little under the middle) is pale and the
+ *  glass darkens to the colour of the light at its corners - a pane of ONE colour was a yellow card in every near picture (12-23). col = the light's colour. */
+export function litPane(G, a, b, c, d, n, col, fog = 0.5) {
+  const m = [0, 1, 2].map((i) => (a[i] + b[i]) * 0.31 + (c[i] + d[i]) * 0.19), hot = col.map((v) => 0.45 + 1.15 * v), low = col.map((v) => 1.02 * v ** 1.6), top = col.map((v) => 0.66 * v ** 1.9), o = { emis: 1, tint: [1, 1, 1], vary: 0, fog };
+  for (const [p, q, x, y] of [[a, b, low, low], [b, c, low, top], [c, d, top, top], [d, a, top, low]]) G.tri('white', p, q, m, n, { ...o, mul: [x, y, hot] });
+}
+/** the three seen panes (front, left, right) of a square lantern: middle x, z, half width s, from y to y + hh */
+export function litBox(G, x, y, z, s, hh, col, fog) {
+  const P = (dx, dz, up) => [x + dx * s, y + (up ? hh : 0), z + dz * s];
+  litPane(G, P(-1, -1, 0), P(1, -1, 0), P(1, -1, 1), P(-1, -1, 1), [0, 0, -1], col, fog); litPane(G, P(-1, 1, 0), P(-1, -1, 0), P(-1, -1, 1), P(-1, 1, 1), [-1, 0, 0], col, fog); litPane(G, P(1, -1, 0), P(1, 1, 0), P(1, 1, 1), P(1, -1, 1), [1, 0, 0], col, fog);
+}
 /** 등불 상자: 스스로 빛나는 유리 네 면 + 쇠 모서리 + 뾰족 갓 */
 function lantern(G, x, y, z, s, hh, glow) {
-  const c = glow?.c ?? [1, 0.72, 0.36], E = { emis: 1.55, tint: c, fog: 0.5 };
-  G.box('white', x - s, y, z - s, x + s, y + hh, z + s, { faces: 'FLR', ...E });
+  const c = glow?.c ?? [1, 0.72, 0.36];
+  litBox(G, x, y, z, s, hh, c);
   for (const [dx, dz] of [[-1, -1], [1, -1]]) G.box('metal', x + dx * s - 1.2, y - 2, z + dz * s - 1.2, x + dx * s + 1.2, y + hh + 1, z + dz * s + 1.2, { faces: 'FLR', vary: 0, k: 0.7 });
   G.box('metal', x - s - 1.5, y - 3, z - s - 1.5, x + s + 1.5, y, z + s + 1.5, { faces: 'FLRT', vary: 0, k: 0.7 });
   G.lathe('metal', x, z, [[s * 1.75, y + hh], [s * 0.5, y + hh + s * 1.1], [1.2, y + hh + s * 1.5], [0, y + hh + s * 2.1]], 4, { a0: Math.PI / 4, vary: 0, k: 0.75, flat: true });

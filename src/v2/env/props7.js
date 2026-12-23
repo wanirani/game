@@ -274,7 +274,7 @@ Object.assign(PROPS, {
   /** A small iron lantern hanging from (x, y, z): lit = a warm pane */
   hanglamp(G, x, y, z, o = {}) {
     const lit = o.lit ?? true, I = { tint: lit ? IRON : [0.44, 0.32, 0.28], vary: 0, keep: true }, c = o.c ?? [1, 0.72, 0.36], y1 = y - 9, y0 = y1 - 17; G.tube('metal', [x, y, z], [x, y1 + 7, z], 0.8, 0.8, 3, I); G.lathe('metal', x, z, [[8, y1], [3, y1 + 6], [0, y1 + 8]], 6, I); G.lathe('metal', x, z, [[0, y0 - 3], [6.4, y0 - 2], [6.4, y0]], 6, I);
-    G.lathe('glass', x, z, [[5.2, y0], [5.8, y1]], 6, lit ? { emis: 1.7, tint: c, vary: 0, flat: true } : { tint: [0.16, 0.18, 0.22], vary: 0, flat: true }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.52; G.tube('metal', [x + Math.cos(a) * 5.6, y0, z + Math.sin(a) * 5.6], [x + Math.cos(a) * 6.2, y1, z + Math.sin(a) * 6.2], 0.7, 0.7, 3, I); }
+    G.lathe('glass', x, z, [[5.2, y0], [5.8, y1]], 6, lit ? { emis: (p) => (p[1] < y0 + 1 ? c.map((v) => 0.45 + 1.15 * v) : c.map((v) => 0.8 * v ** 1.7)), vary: 0, flat: true } : { tint: [0.16, 0.18, 0.22], vary: 0, flat: true }); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.52; G.tube('metal', [x + Math.cos(a) * 5.6, y0, z + Math.sin(a) * 5.6], [x + Math.cos(a) * 6.2, y1, z + Math.sin(a) * 6.2], 0.7, 0.7, 3, I); }
     if (lit) fx(G).glows.push({ x, y: y1 - 8, z: z - 4, r: 60, c, a: 0.55 });
   },
   /** What is left of the bridge tonight at one bank: broken beams that hang into the gorge, three boards, a post with a rope end. dir 1 = the near bank's (the gorge lies beyond it), -1 = the far bank's */
