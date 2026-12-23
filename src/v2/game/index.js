@@ -140,7 +140,7 @@ export default class V2Game extends Scene {
       project: (x, y, z, out) => sc.project(x, y, z, out), done: false, doneT: 0, loading: true, message: '', message2: '', debug: this.perf.debug,
       debugLine: () => sc._debugLine(), stats: () => sc.stats(), dialog: null,
       candles: { lit: 5, max: 5 }, resonance: { value: 0, cells: 3 }, left: 0, prompts: this.people.none, boss: null, objective: '', coins: 0, cross: null,
-      pad: { skill: { mode: 'hook', cd: 0, disabled: true }, bell: { mode: 'short', charge: 0, cd: 0, disabled: true, none: false }, roll: { cd: 0, disabled: false }, attack: { disabled: false }, jump: { disabled: false }, lock: { disabled: false } },
+      pad: { skill: { mode: 'hook', cd: 0, disabled: true }, bell: { mode: 'short', charge: 0, cd: 0, disabled: true, none: false }, roll: { cd: 0, disabled: false }, attack: { mode: 'whip', disabled: false }, jump: { disabled: false }, lock: { disabled: false } },
     };
     try { this.glr = new GLR({ forceGL1: /[?&]v2gl=1(&|$)/.test(globalThis.location?.search ?? ''), antialias: this.res.aa }); } catch (e) { this.glError = String(e?.message ?? e); console.warn('[v2g]', this.glError); }
     if (this.glr) {
@@ -1257,7 +1257,7 @@ export default class V2Game extends Scene {
         B.sub = bs.kneel ? '종을 길게 울려라' : bs.fled ? (this.area.era === 'past' ? '오늘 밤으로 쫓겨났다' : '그 밤으로 달아났다') : bs.staggered ? '비틀거린다' : bs.sub || (bs.phase === 2 ? '둘째 막' : ''); s.boss = B; }
       else s.boss = null; }
     { const hh = sim.hero, pd = s.pad, sk = pd.skill, bl = pd.bell;
-      sk.disabled = !this._caps.skill; bl.disabled = !this._caps.bell; bl.none = !this.duo.kit.bell;
+      sk.disabled = !this._caps.skill; bl.disabled = !this._caps.bell; bl.none = !this.duo.kit.bell; pd.attack.mode = this.duo.kit.whip ? 'whip' : 'staff';
       sk.mode = hh.skillMode === 'call' ? 'call' : 'hook'; sk.cd = hh.callCdMax > 0 ? clamp(hh.callCd / hh.callCdMax, 0, 1) : 0;
       bl.charge = hh.bellCharge > 0 ? hh.bellCharge : 0; bl.mode = hh.bellCharge > 0 || hh.knellId != null ? 'long' : 'short'; bl.cd = hh.bellCdMax > 0 ? clamp(hh.bellCd / hh.bellCdMax, 0, 1) : 0;
       if (hh.reso !== undefined) { s.resonance.value = hh.reso; s.resonance.cells = clamp(Math.floor((hh.resoMax ?? 3) + 1e-6), 3, 5); }

@@ -10,3 +10,4 @@
 16:17 S3 title: phone2 first page 54-56 css px a row (was 41), settings 56 in two columns (was 33-36); the Fold unchanged
 16:19 S3 map: names step aside for each other (mapview.js); screens_check p2 on phone2 so far all ok. S4, S5 written (stagecam.js aside, a quarter turn), not looked at yet. Step 6 (bind) written behind can:playAs.bride, off
 16:24 step 6 bind.mjs (switch on): bound -> talk -> she plays on the tick of the last page, he stays in the thorns, two lights free him on his own spot with the bride before him; fall and save in the middle give him back; a second bind works without the story; page errors 0
+16:29 forty seconds of her in the chapel on the Fold (s40.mjs, a small pilot of mine): found at once in every frame, staff and dome read, 4 candles in 42 s, no page error, up to 210k tris, textures 95.3 MB. To do: attack button and staff lesson show his whip

@@ -211,6 +211,14 @@ const DRAW = {
     c.beginPath(); c.moveTo(-10, -28); c.lineTo(10, -28); c.lineTo(28, -11); c.lineTo(-28, -11); c.closePath(); done(c, ['#eef2ff', '#6f7ca8'], '#ffffff', -28, -11);
     c.beginPath(); c.rect(-29, 29, 58, 9); done(c, ['#eef2ff', '#6f7ca8'], '#ffffff', 29, 38);
   },
+  // Sera's staff (round 5: her attack): a long shaft across the button, its hook at the upper end, the small lantern hanging from it
+  staff(c) {
+    const shaft = () => { c.beginPath(); c.moveTo(-33, 42); c.lineTo(16, -26); c.bezierCurveTo(26, -40, 44, -34, 39, -20); }; c.lineCap = 'round'; c.lineJoin = 'round';
+    shaft(); c.lineWidth = 14; c.strokeStyle = INK; c.stroke(); shaft(); c.lineWidth = 8; c.strokeStyle = '#8b98c6'; c.stroke(); shaft(); c.lineWidth = 3; c.strokeStyle = '#f2f6ff'; c.stroke();
+    const g = c.createRadialGradient(37, 3, 1, 37, 3, 24); g.addColorStop(0, 'rgba(255,214,130,0.8)'); g.addColorStop(1, 'rgba(255,180,80,0)'); c.fillStyle = g; c.fillRect(12, -22, 50, 50);
+    c.beginPath(); c.moveTo(28, -7); c.lineTo(46, -7); c.lineTo(48, 15); c.lineTo(26, 15); c.closePath(); done(c, ['#fff3c4', '#e08a34'], '#fff3d6', -7, 15, 3);
+    c.beginPath(); c.moveTo(33, -17); c.lineTo(41, -17); c.lineTo(50, -7); c.lineTo(24, -7); c.closePath(); done(c, ['#eef2ff', '#6f7ca8'], '#ffffff', -17, -7, 3);
+  },
   // a block of stone that keeps a shutter open for a hundred years: heavy, grey, chipped at one corner
   stone_block(c) {
     c.beginPath(); c.moveTo(-36, -12); c.lineTo(-14, -28); c.lineTo(38, -22); c.lineTo(18, -4); c.closePath(); done(c, ['#e6e9f2', '#a4abc0'], '#ffffff', -28, -4);

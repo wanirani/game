@@ -43,3 +43,5 @@
 - chapter good 0.0 falls 7.1 min · 0.0 falls 7.1 min · 0.0 falls 7.1 min (이야기 · 보통 · 붉은 달)
 
 16:16 LONG RUN 1 DONE (보통, stone, --cut 1, letter to card to the street and the table again): 95 beats, failed 0, helps 0, page errors 0, context lost 0, falls 0; bride 132 s at the first try, 97 of 167 health left. 12 min of machine time. Hand clock measured 28.3 min against 26.4 reckoned (now 27 with the longer chapel).
+16:27 STEP 5a DONE saves of app 1: 17 taken with chapter4_beats on ITS OWN tree (rel3, one a room, both nights; fixtures saves_p2/ob1_*), opened here in the three places in turn, every third through a save code: 17 of 17 stand where they were left, same goal, same lights, the next row runs, page errors 0 (hunter only). With Sera: running.
+16:27 step 6: 「그 밤에 돌로 다시 받친다」 (prop what?) -> 「그 밤의 덧문을 돌로 다시 받친다」

@@ -15,6 +15,7 @@ const TEXT_K = { normal: 1, large: 1.15, xlarge: 1.3 }, TEXT_MIN = { normal: 9.5
 const NUM_SLOTS = 40, CALL_SLOTS = 10, TOAST_SLOTS = 3, PROMPT_SLOTS = 4;
 const KEY_NAMES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab' };
 const PAD_NAMES = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start'];
+const LESSON_ICON = { sera_staff: 'staff', sera_light: 'lantern' };
 const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guard', skill1: 'hook', ult: 'bell', lock: 'next', interact: 'interact', confirm: 'interact', menu: 'pause' };
 
 export function createCanvasHud(game, opts = {}) {
@@ -375,7 +376,8 @@ export function createCanvasHud(game, opts = {}) {
       const r = ih * 0.36; c.lineWidth = px(1.6); c.strokeStyle = 'rgba(214,224,255,0.85)'; c.beginPath(); c.arc(ix, iy, r, 0, TAU); c.stroke(); c.fillStyle = 'rgba(214,224,255,0.9)';
       for (let i = 0; i < 4; i++) { const u = Math.cos(i * TAU / 4), v = Math.sin(i * TAU / 4), q = r + px(5.4), e = px(3); c.beginPath(); c.moveTo(ix + u * q, iy + v * q); c.lineTo(ix + u * (q - e) - v * e, iy + v * (q - e) + u * e); c.lineTo(ix + u * (q - e) + v * e, iy + v * (q - e) - u * e); c.closePath(); c.fill(); }
       const g = c.createRadialGradient(ix + r * 0.3, iy - r * 0.2, 0, ix + r * 0.42, iy, r * 0.62); g.addColorStop(0, '#ff9aa8'); g.addColorStop(1, '#a01c34'); c.fillStyle = g; c.beginPath(); c.arc(ix + r * 0.42, iy, r * 0.56, 0, TAU); c.fill(); c.lineWidth = px(1); c.strokeStyle = 'rgba(255,228,232,0.8)'; c.stroke();
-    } else if (mode === 'touch' || !LS.action) sprite(c, LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : 'bell', ix, iy, ih, ih);
+    } else if (mode === 'touch' && LESSON_ICON[LS.id] !== undefined) { const b = bakeIcon(LESSON_ICON[LS.id], ih * 0.94, L.s); c.drawImage(b.c, ix - b.w / 2, iy - b.w / 2, b.w, b.w); }   // PIECE 2: her buttons show her things
+    else if (mode === 'touch' || !LS.action) sprite(c, LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : 'bell', ix, iy, ih, ih);
     else {
       const name = keyName(LS.action, mode), ks = Math.max(10, ts), kw = Math.max(px(26), measure(name, ks, 800) + 10);
       chamfer(c, ix - kw / 2, iy - px(13), kw, px(26), px(5)); c.fillStyle = 'rgba(236,241,255,0.92)'; c.fill(); c.font = `800 ${ks}px ${FONTS.body}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#0b0d1c'; c.fillText(name, ix, iy + 0.5);
