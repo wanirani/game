@@ -9,7 +9,7 @@ import { sisterTint, personBody } from '../char3d/standins.js';
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down', pack: 'pack' };
 /** PIECE 2: a whip ring is offered only where the whip reaches it and it carries him somewhere else: not to a man who stands on the bank it leads to (one who stands below or above it is let through) */
 const ringServes = (d, h) => { if (h.hookId == null) return false; const L = d.landing; if (!L) return true; const x = L.x - h.x, z = L.z - h.z; return x * x + z * z > 25600 || Math.abs((L.y ?? 0) - h.y) > 40; };
-const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
+const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1, pack: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
 const LIT = 0.82, NEAR = 250, REACH = 92, CALM2 = 560 * 560, FADE0 = 1500, NEAR2 = FADE0 * FADE0, FAR2 = 1700 * 1700;
 // STAGE: everyone has a way of standing: the pedlar and the old hunter keep an eye on the street, the innkeeper has a hand on her hip; the old ones move slower than the child
 const STAND = { rook: 'look_around', edmund: 'look_around', marta: 'talk3', sister_cat: 'stand_c', sister_wall_r: 'stand_c', sister_ward: 'stand_b', sister_wall_l: 'stand_b', sister_bell: 'stand_b' }, TEMPO = { alberto: 0.78, hadwin: 0.86, hadwin1: 0.94, edmund: 0.9, sera: 0.92, lotte: 1.08, elise: 1.24, rook: 1.12, agnes: 1.14, nun: 0.94, nun_young: 1.06, camilla: 1 };   // PIECE 2: Agnes has packed since noon; Camilla only breathes
@@ -102,16 +102,17 @@ export class People {
       if (p.box) p.box.solid = on && p.solid;
       if (!on) continue;
       const dx = hero.x - p.x, dz = hero.z - p.z, dist = Math.sqrt(dx * dx + dz * dz), a3 = p.a3;
+      const packs = p.pose === 'pack' && Math.abs(p.x - p.def.x) + Math.abs(p.z - p.def.z) < 8;   // PIECE 2 (CAST): Agnes packs only at her own chest and stands up to speak; where the story has put her she just stands
       // body direction: towards the hero when he is near (and this pose can turn), otherwise back to the home direction
       if (p.turns) {
         // STORY: a person with a `look` keeps looking there; she turns to the hero only when he speaks to her or stands right before her ({ hero: true }: she follows him wherever he is)
-        const K = p.look, look = dist > 6 && !hero.dead && (K ? !!K.hero || this.talking === p || dist < 56 : dist < NEAR);
+        const K = p.look, look = dist > 6 && !hero.dead && (packs ? this.talking === p : K ? !!K.hero || this.talking === p || dist < 56 : dist < NEAR);
         let tx = p.hx, tz = p.hz;
         if (p.face !== null) { const lx = p.face.x - p.x, lz = p.face.z - p.z, ll = Math.sqrt(lx * lx + lz * lz); if (ll > 6) { tx = lx / ll; tz = lz / ll; } }
         else if (look) { tx = dx / dist; tz = dz / dist; } else if (K && !K.hero) { const lx = K.x - p.x, lz = K.z - p.z, ll = Math.sqrt(lx * lx + lz * lz); if (ll > 6) { tx = lx / ll; tz = lz / ll; } }
         const cur = Math.atan2(a3.dz, a3.dx), ang = cur + wrapPi(Math.atan2(tz, tx) - cur) * (1 - Math.exp(-dt * 5)); a3.dx = Math.cos(ang); a3.dz = Math.sin(ang);
       }
-      let want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.clip;
+      let want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.pose === 'pack' && !packs && p.clip === 'pack' ? 'idle' : p.clip;
       if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
       if (a3.anim.cur?.name !== want) a3.anim.play(want, { fade: p.act !== null ? 0.4 : 0.25 });
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen

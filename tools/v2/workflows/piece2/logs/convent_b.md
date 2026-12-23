@@ -7,3 +7,4 @@
 - 10:15 for about five minutes (10:09 to 10:14) convent_past and inn_now did not build (a wrong material name in the hearth of props10.js); fixed. If a tool of yours timed out there in that time, run it again.
 - 10:18 supper_table looked at in motion (red, grey, dust, seven cups; way open at 0.6 of 3.2 s). Garth tonight has its dead herb beds. Final proofs running.
 - 10:33 proofs: validate ALL OK, folds up to date, verify_node ALL OK, reach ALL OK, seedrun 180 of 180, world_check worst static 49168 (phone, garth), 28 static / 32 frame draws, 20 walks, 0 page errors; red only on its texture line (+9.7 / +10.7 MB over 8), same texture lists as before the round.
+- 10:47 texture line of world_check: the tree of 09:32 (0b16613) gives the same +9.7 / +10.7 MB: old, not from this round. Agnes packs at a chest (620/590, pose pack). Arcade of 1697 reads 1.57 (hero behind a pillar at the measured spot, not light).
