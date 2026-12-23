@@ -31,8 +31,8 @@ function ironLeaf(G, P, y, lw, h, old, bar) {
 function drape(G, a, b, len, o = {}) {
   const n = o.n ?? 9, sd = o.seed ?? 3, T = o.tint ?? LINEN, dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l, m = 3;
   const s = nz > 0 ? -1 : 1, P = (i, j) => { const f = i / n, q = j / m, w = (i % 2 ? 3.6 : -2.4) * (0.35 + 0.65 * q), L = len * (o.torn ? 0.34 + 0.66 * Math.pow(hash(i, sd), 0.8) : 0.96 + 0.05 * hash(i, sd)); return [lerp(a[0], b[0], f) + s * nx * w + (o.sway ?? 0) * q * 9, lerp(a[1], b[1], f) - L * q, lerp(a[2], b[2], f) + s * nz * w]; };
-  const K = (i, j) => { const k = (i % 2 ? 1.08 : 0.7) * (1 - 0.16 * j / m); return [k, k, k]; }, N = Math.abs(nz) < 0.3 ? WEST : FWD;
-  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { if (o.torn && (j === m - 1 ? hash(i * 3, sd + 1) > 0.58 : j === 1 && hash(i * 3 + 1, sd + 2) > 0.84)) continue; if (o.torn && j === m - 1 && hash(i, sd + 6) > 0.4) { const A = P(i, j), B = P(i + 1, j), C = P(hash(i, sd + 7) > 0.5 ? i : i + 1, j + 1); G.tri('white', C, B, A, N, { tint: T, vary: 0.05, keep: true, mul: [K(i, j + 1), K(i + 1, j), K(i, j)] }); continue; } G.quad4('white', P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), P(i, j), N, { tint: T, vary: 0.05, keep: true, mul: [K(i, j + 1), K(i + 1, j + 1), K(i + 1, j), K(i, j)] }); }
+  const wd = o.wind ?? 0, W1 = (j) => wd * Math.pow(j / m, 1.4), K = (i, j) => { const k = (i % 2 ? 1.08 : 0.7) * (1 - 0.16 * j / m); return [k, k, k]; }, N = Math.abs(nz) < 0.3 ? WEST : FWD;
+  for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { if (o.torn && (j === m - 1 ? hash(i * 3, sd + 1) > 0.58 : j === 1 && hash(i * 3 + 1, sd + 2) > 0.84)) continue; if (o.torn && j === m - 1 && hash(i, sd + 6) > 0.4) { const A = P(i, j), B = P(i + 1, j), C = P(hash(i, sd + 7) > 0.5 ? i : i + 1, j + 1); G.tri('white', C, B, A, N, { tint: T, vary: 0.05, keep: true, mul: [K(i, j + 1), K(i + 1, j), K(i, j)], sway: wd ? [W1(j + 1), W1(j), W1(j)] : null }); continue; } G.quad4('white', P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), P(i, j), N, { tint: T, vary: 0.05, keep: true, mul: [K(i, j + 1), K(i + 1, j + 1), K(i + 1, j), K(i, j)], sway: wd ? [W1(j + 1), W1(j + 1), W1(j), W1(j)] : null }); }
 }
 const candleOn = (G, x, y, z, h, lit) => { G.lathe('white', x, z, [[2.6, y], [2.2, y + h]], 6, { tint: [0.92, 0.86, 0.7], vary: 0, cap: true }); if (lit) fx(G).glows.push({ x, y: y + h + 4, z: z - 4, r: 34, c: [1, 0.74, 0.38], flicker: true }); };
 
@@ -253,7 +253,7 @@ Object.assign(PROPS, {
   /** Linen on a rod between two posts (or, hang: true, from above): w wide, h high. rot 90 = it runs along z. torn = tonight's rags */
   linen(G, x, y, z, o = {}) {
     const w = o.w ?? 90, h = o.h ?? 128, old = night(o), q = o.rot ? 1 : 0, a = q ? [x, y + h, z - w / 2] : [x - w / 2, y + h, z], b = q ? [x, y + h, z + w / 2] : [x + w / 2, y + h, z], W = { tint: old ? GREY : OAK, vary: 0.1 };
-    G.tube('timber', a, b, 1.6, 1.6, 5, W); if (!o.hang) for (const p of [a, b]) G.tube('timber', [p[0], y, p[2]], [p[0], y + h + 5, p[2]], 2.2, 1.8, 5, W); drape(G, a, b, h * (o.len ?? 0.86), { n: Math.max(5, Math.round(w / 9)), tint: o.tint ?? (old ? ASH : LINEN), torn: o.torn ?? old, seed: Math.round(x + z), sway: o.sway });
+    G.tube('timber', a, b, 1.6, 1.6, 5, W); if (!o.hang) for (const p of [a, b]) G.tube('timber', [p[0], y, p[2]], [p[0], y + h + 5, p[2]], 2.2, 1.8, 5, W); drape(G, a, b, h * (o.len ?? 0.86), { n: Math.max(5, Math.round(w / 9)), tint: o.tint ?? (old ? ASH : LINEN), torn: o.torn ?? old, seed: Math.round(x + z), sway: o.sway, wind: o.wind ?? (o.sway ? 40 : 7) });   // DRESS (D5): the wind moves its lower edge (o.wind: out of doors 40, in a room a breath)
   },
   /** Bundles for the road: n sacks of cloth tied crosswise, the ears of the knot up */
   bundle(G, x, y, z, o = {}) {

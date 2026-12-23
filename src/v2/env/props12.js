@@ -47,13 +47,13 @@ Object.assign(PROPS, {
   /** a row of the chapel: two benches of the pack side by side in the one long bench's place. The sitter looks at the altar, so the camera sees the back */
   pew(G, x, y, z, o = {}) {
     const d = bakedDef('r_pew'); if (!d || o.code) return OLD.pew(G, x, y, z, o); const w = o.w ?? 170, old = night(o), one = d.hi[0] - d.lo[0], h = o.bh ?? 56, s = h / d.h, sd = Math.round(x + z);
-    for (const e of [-1, 1]) { const r = old ? (hash(sd, e) - 0.5) * 0.1 : 0; bakedProp(G, 'r_pew', x + e * w * 0.252, y, z + 3 + (old ? 3 * hash(sd, e + 2) : 0), { h, sx: (w * 0.49) / (one * s), sz: 0.94, rot: r, k: (old ? 0.92 : 1.12) * (0.92 + 0.16 * hash(sd, e + 5)), tint: old ? [0.8, 0.82, 0.92] : [1.08, 0.96, 0.84], shadow: false }); }
+    for (const e of [-1, 1]) { const r = old ? (hash(sd, e) - 0.5) * 0.1 : 0; bakedProp(G, 'r_pew', x + e * w * 0.252, y, z + 3 + (old ? 3 * hash(sd, e + 2) : 0), { h, sx: (w * 0.49) / (one * s), sz: 0.94, rot: r, k: (old ? 0.64 : 0.98) * (0.86 + 0.28 * hash(sd, e + 5)), tint: old ? [0.74, 0.84, 1.08] : [1.06, 0.96, 0.84], shadow: false }); }
     fx(G).shadows.push({ x, y, z: z + 3, rx: w * 0.56, rz: 19, a: 0.5 });
   },
   /** a bed of the sick room; where somebody lies in it, it stays the hand-built one (his shape is under the sheet) */
   cot(G, x, y, z, o = {}) {
     if (!bakedDef('r_bed') || o.lying || o.code) return OLD.cot(G, x, y, z, o); const old = night(o), sd = Math.round(x);
-    bakedProp(G, 'r_bed', x, y, z, { h: 57, sx: 1.04, rot: old ? (hash(sd, 1) - 0.5) * 0.09 : 0, flip: hash(sd, 3) > 0.5, k: (old ? 0.86 : 1.06) * (0.9 + 0.2 * hash(sd, 7)), tint: old ? [0.74, 0.8, 0.96] : [1.06, 0.98, 0.86], shadow: false }); fx(G).shadows.push({ x, y, z, rx: 38, rz: 60, a: 0.5 });
+    bakedProp(G, 'r_bed', x, y, z, { h: 57, sx: 1.04, rot: old ? (hash(sd, 1) - 0.5) * 0.09 : 0, flip: hash(sd, 3) > 0.5, k: (old ? 0.76 : 1.06) * (0.9 + 0.2 * hash(sd, 7)), tint: old ? [0.74, 0.8, 0.96] : [1.06, 0.98, 0.86], shadow: false }); fx(G).shadows.push({ x, y, z, rx: 38, rz: 60, a: 0.5 });
   },
   r_lectern() {}, r_arbour() {}, r_gate() {},   // (without the pack: nothing stands there)
   /**

@@ -32,16 +32,17 @@ export const BRIDE_ATTACKS = Object.freeze({ B_LASH: LASH, B_BLOOM: BLOOM, B_BLO
 const OLD = [DRAIN, LASH, BLOOM5, LASH, DRAIN, LAST], END = [LAST, LASH, DRAIN, LAST, BLOOM5];   // act 2, over and over · under D.endAt: the last waltz twice as often
 
 export function initBride(S) {
-  S.br = { step: 0.5, age: 0.5, tie: 0.5, clamp: 0.5, hp0: 0.5, last: 0.5, laid: 0, k: 0, held: 0, bindN: 0, bindK: 0.5, bindOff: 0, dx: new Float64Array(8), dz: new Float64Array(8) }; S.br.last = 0; clean(S);
+  S.br = { step: 0.5, age: 0.5, tie: 0.5, clamp: 0.5, hp0: 0.5, last: 0.5, stood: 0.5, laid: 0, k: 0, held: 0, bindN: 0, bindK: 0.5, bindOff: 0, dx: new Float64Array(8), dz: new Float64Array(8) }; S.br.last = 0; S.br.stood = 0; clean(S);
 }
 function clean(S) { const b = S.br; b.step = 5; b.age = 0; b.tie = 0; b.clamp = 0; b.hp0 = 0; b.laid = 0; b.k = 0; b.held = 0; b.bindN = 0; b.bindK = 1; }
 /** how many of her mirrors there are (S._gn) and how many are lit (returned) */
 export function glasses(S, D) { const L = S.lits; let n = 0, k = 0; for (let i = 0; i < L.length; i++) if (L[i].group === D.mirrors) { n++; if (L[i].lit) k++; } S._gn = n; return k; }
 /** her place in the fight when she is made, and when he stands up after a fall: the act her mirrors say. Young: at its top. In her true age the years do not run back whole (AUDIT, 2026-12-23): D.keep (red moon: D.keepRed) of what he took of
- *  her in this act stays taken - a beginner who falls again and again still gets nearer. (He fell while the hunter was bound: the bind begins again). b.last = her health a tick ago, 0 = she has not fought yet */
+ *  her since she last stood up stays taken - a beginner who falls again and again still gets nearer. (He fell while the hunter was bound: the bind begins again). b.last = her health a tick ago, 0 = she has not fought yet; b.stood = her health when she stood up */
 export function brideTop(S, e) {
   const D = e.def, b = S.br, again = b.held === 1; clean(S); const k = glasses(S, D); e.bphase = k >= S._gn ? 2 : 1; e.lastAtk = null; e.stepN = 0; e.gl = -1; show(e);
-  const top = Math.round(D.hp * D.youngAt); e.hp = e.bphase !== 2 ? D.hp : b.last > 0 && b.last < top ? Math.max(Math.round(D.hp * D.keepLow), Math.round(top - (top - b.last) * (difficulty().id === 'red' ? D.keepRed : D.keep))) : top; if (again) { e.hp = Math.round(D.hp * D.bindAt); b.bindOff = 0; }
+  const top = Math.round(D.hp * D.youngAt); e.hp = e.bphase !== 2 ? D.hp : b.last > 0 && b.last < top ? Math.max(Math.round(D.hp * D.keepLow), Math.round(b.last + Math.max(0, b.stood - b.last) * (1 - (difficulty().id === 'red' ? D.keepRed : D.keep)))) : top; if (again) { e.hp = Math.round(D.hp * D.bindAt); b.bindOff = 0; }
+  b.stood = e.bphase === 2 ? e.hp : top;
 }
 
 /** a mirror has caught the light (lightables.js lightUp) */

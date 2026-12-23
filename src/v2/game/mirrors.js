@@ -12,6 +12,7 @@ const CW = 192, CH = 336, PER = 5, TW = 1024, TH = 512, VIEW = 620;   // a cell 
 const BAKED = { convent_now: { file: 'assets/v2/env/mirror_twins_past.webp', ids: ['m1', 'm2', 'm3', 'm4'] }, convent_past: { file: 'assets/v2/env/mirror_twins_now.webp', ids: ['m1', 'm2', 'm3', 'm4'] } };
 const FACES = { file: 'assets/v2/portraits/mirror_faces.webp', dark: [0, 1, 2, 0], old: 3 };
 const uvOf = (c, w, h, flip) => { const a = (c * CW + 1.5) / w, b = (c * CW + CW - 1.5) / w; return { u0: flip ? b : a, u1: flip ? a : b, v0: 1.5 / h, v1: (CH - 1.5) / h }; };
+const SIL = { u0: 62 / 768, u1: 74 / 768, v0: 88 / 336, v1: 102 / 336 };   // a bare piece of wall in the first photograph: drawn large and in a silver colour it is a glass without a picture (one texture a frame)
 const DOOR = /door|gate|grille|leaves/i, BARE = /doorframe/i;
 const NIGHT = { now: { wall: ['#1d2636', '#2b3850'], floor: ['#33405a', '#222c40'], clay: ['#3b2d33', '#241c24'], lip: '#6d7fa3', glow: 'rgba(120,160,230,', wood: '#3a3440' }, past: { wall: ['#6a4526', '#b57a3e'], floor: ['#e0ae6a', '#7d5230'], clay: ['#b86a3c', '#5c2f1b'], lip: '#ffdca0', glow: 'rgba(255,190,96,', wood: '#6b4022' } };
 const P = new Float64Array(12), Q = new Float64Array(5), mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -29,9 +30,9 @@ export class Mirrors {
   async build(area) {
     const W = area.W, L = W.mirrors ?? [], glr = this.sc.glr; this.release(); if (!L.length || !glr) return; const me = this.run, lights = this.sc.sim?.lits ?? [], B = BAKED[area.id] ?? null, own = B && !this._file(B.file).bad ? B : null;
     let cell = 0, face = 0; for (const q of L) {
-      const o = { id: q.id, x: q.x, y: q.y ?? 16, z: q.z - 1.2, w: q.w ?? 96, h: q.h ?? 168, face: q.shows === 'face', cell: -1, i: lights.findIndex((o) => o.id === q.id), src: null, uv: null, old: null }, k = own ? own.ids.indexOf(q.id) : -1;
+      const o = { id: q.id, x: q.x, y: q.y ?? 16, z: q.z - 1.2, w: q.w ?? 96, h: q.h ?? 168, face: q.shows === 'face', cell: -1, i: lights.findIndex((o) => o.id === q.id), src: null, uv: null, old: null, sil: null, held: false }, k = own ? own.ids.indexOf(q.id) : -1;
       if (o.face) { o.src = this._file(FACES.file); o.uv = uvOf(FACES.dark[face % 4], 768, 336, face % 4 === 3); o.old = uvOf(FACES.old, 768, 336, face % 2 === 1); face++; }
-      else if (k >= 0) { o.src = this._file(own.file); o.uv = uvOf(k, 768, 336, false); }
+      else if (k >= 0) { o.src = this._file(own.file); o.uv = uvOf(k, 768, 336, false); if (o.i >= 0) o.sil = SIL; }
       else { if (cell >= PER) continue; o.cell = cell++; o.uv = uvOf(o.cell, TW, TH, false); }
       this.list.push(o);
     }
@@ -46,8 +47,8 @@ export class Mirrors {
   /** the seam for the real pictures: any canvas or image into the glass `id` -> was there such a glass (it moves to a cell of the canvas; a face keeps her old picture for the light) */
   picture(id, source) {
     const o = this.list.find((q) => q.id === id); if (!o) return false; if (!this.cv) this.cv = mk(TW, TH);
-    if (o.cell < 0) { const used = new Set(this.list.map((q) => q.cell)); let c = 0; while (used.has(c)) c++; if (c >= PER) return false; o.cell = c; o.src = null; o.old = null; o.uv = uvOf(c, TW, TH, false); }
-    const x = this._cell(o.cell); x.drawImage(source, 0, 0, CW, CH); this._rim(x); x.restore(); this._up(); return true;
+    if (o.cell < 0) { const used = new Set(this.list.map((q) => q.cell)); let c = 0; while (used.has(c)) c++; if (c >= PER) return false; o.cell = c; o.src = null; o.old = null; o.sil = null; o.uv = uvOf(c, TW, TH, false); }
+    o.held = true; const x = this._cell(o.cell); x.drawImage(source, 0, 0, CW, CH); this._rim(x); x.restore(); this._up(); return true;
   }
   clear() { return this.build(this.sc.area); }
   // ───────── what is painted ─────────
@@ -89,7 +90,9 @@ export class Mirrors {
       const o = L[j], dx = o.x - tx, dz = o.z - tz; if (dx > 1400 || dx < -1400 || dz < -600 || dz > 2200) continue; const s = o.cell >= 0 ? this.paint : o.src; if (s === null || s.of !== glr || s.tex === null || (this.tex !== null && this.tex !== s.tex)) continue; this.tex = s.tex;
       const k = o.i >= 0 && K !== undefined && o.i < K.length ? K[o.i] : 0, x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, y1 = o.y + o.h;
       P[0] = x0; P[1] = o.y; P[2] = o.z - 3; P[3] = x1; P[4] = o.y; P[5] = o.z - 3; P[6] = x1; P[7] = y1; P[8] = o.z - 3; P[9] = x0; P[10] = y1; P[11] = o.z - 3;
-      Q[0] = Q[1] = Q[2] = 1.05; Q[3] = 1; Q[4] = 0.6; b.quadC(P, o.uv, Q, 1, 0, 3); n++;   // (never thinner than whole: the dark glass behind it has blind spots that showed through as holes)
+      const lum = o.held === true ? 1.05 - 0.5 * k : 1.05; Q[0] = Q[1] = Q[2] = lum; Q[3] = 1; Q[4] = 0.6; b.quadC(P, o.uv, Q, 1, 0, 3); n++;   // DRESS: a picture that hangs in a glass that has the light is drawn darker: the silver over it adds to it (the white veils of the six burnt out)
+      if (o.sil !== null && k > 0.02) { P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 0.98; Q[1] = 1.36; Q[2] = 2; Q[3] = 0.94 * k * k * (3 - 2 * k); b.quadC(P, o.sil, Q, 1, 0, 3); }   // DRESS (D5): a dark glass of the corridor that has the light turns to plain silver: that night is gone from it
+        // (never thinner than whole: the dark glass behind it has blind spots that showed through as holes)
       if (o.old !== null && k > 0.02) { const e = k * k * (3 - 2 * k); P[2] = P[5] = P[8] = P[11] = o.z - 3.6; Q[0] = 1.3; Q[1] = 1.22; Q[2] = 1.1; Q[3] = e; b.quadC(P, o.old, Q, 1, 0, 3); }
     }
     st.drawn = n;
