@@ -547,7 +547,8 @@ const bossFight = async (label, until, { budget = 9000, maxDeaths = 2, tag = nul
   while (used < budget * KB && !until(s) && s.deaths - d0 <= maxDeaths) {
     const q = await ev(() => { const sim = window.__v2.scene.sim; for (const e of sim.enemies) if (e.def?.boss && !e.dead) return [Math.round(e.x), Math.round(e.z)]; return null; });
     if (!q) break; if (Math.hypot(q[0] - s.x, q[1] - s.z) > 260) { const n = await ev(([x, z]) => window.__ca.plan(x, z, 120), q); if (!n) await ev((p) => window.__ca.route([p]), q); } else await ev((p) => window.__ca.route([p]), q);
-    s = await run(180, true, tag ? 'tear' : null); used += Math.max(1, s.i); if (!s.ready) { await page.waitForTimeout(350); s = await st(); }
+    if (args.call && await ev(() => { const h = window.__v2.scene.sim?.hero; return !!h && !h.dead && h.reso >= 1 && !(h.callCd > 0) && h.skillMode === 'call'; })) { await ev(() => window.__ca.skill()); ST.num.called = (ST.num.called ?? 0) + 1; }   // AUDIT: --call 1 = he also calls Sera's light at her whenever it has rested (bottles are drunk by themselves, the bell answers the scream)
+    s = await run(args.call ? 90 : 180, true, tag ? 'tear' : null); used += Math.max(1, s.i); if (!s.ready) { await page.waitForTimeout(350); s = await st(); }
     if (tag && SHOTS && pics < 2 && s.boss && !s.boss.fled && used > 300 * (pics + 1)) { pics++; await shot(`${tag}_fight${pics}`); }
     if (tag && (await ev(() => window.__ca.u.tear()).catch(() => false))) { await tearShots(tag); s = await st(); }
     if (s.modal || s.busy) s = await settle();
