@@ -54,6 +54,12 @@ const until = async (want, rest = 500, ms = 25000) => {
 };
 const key = async (k, rest = 120) => { await page.keyboard.press(k); await page.waitForTimeout(rest); };
 const focus = (k) => page.evaluate((x) => { const u = window.__hk.ctx.ui; const i = u.cur.items.findIndex((it) => it.key === x); if (i >= 0) u._focus(i, true); return i; }, k);
+/** 서명은 사람이 한다 (2026-12-23): 기다려서는 넘어가지 않고, 0.8초 꾹 눌러야 도장이 찍힌다. 기사도 누를 때까지 남는다 */
+const sign = async () => {
+  await until('career_sign', 4500); if ((await name()) !== 'career_sign') throw new Error('누르지 않았는데 서명이 지나갔다');
+  await page.keyboard.down('Enter'); await page.waitForTimeout(1000); await page.keyboard.up('Enter');
+  await until('career_news', 700); await key('Enter');
+};
 const state = () => page.evaluate(async () => (await import('/src/ui/career.js')).careerState(window.__hk.ctx));
 const matchReady = async () => {
   await page.waitForFunction(() => { try { return !!window.__hk.match && window.__hk.summary() && window.__hk.ctx.loop.running; } catch { return false; } }, null, { timeout: 60000 });
@@ -67,7 +73,7 @@ const RUN = {
     ok('메뉴에 도전 모드가 있다', (await focus('career')) >= 0);
     await page.waitForTimeout(300); await shot('menu');
     await key('Enter'); await until('career_slots'); await key('Enter'); await until('career_create'); await key('ArrowRight'); await key('Enter', 500); await key('Enter', 600); await key('Enter', 500);
-    await key('Enter'); await until('career_sign'); await until('career_news', 700); await key('Enter'); await until('career_prematch', 700);
+    await key('Enter'); await sign(); await until('career_prematch', 700);
     await page.evaluate(() => { window.__sub = [...document.querySelectorAll('.ui-scr-body *, [class^=cr-]')].map((e) => e.childElementCount ? '' : e.textContent).find((t) => t.includes('운동장')) || ''; });
     await key('Enter', 0);
     const load = await page.waitForFunction(() => { const c = document.querySelectorAll('.ui-load-team .cr-art-crest'); return c.length === 2 ? [...document.querySelectorAll('.ui-load-team')].map((e) => e.textContent) : null; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
@@ -94,7 +100,7 @@ const RUN = {
   async quit() {
     await boot('screen=career&seed=7');
     await until('career_slots'); await key('Enter'); await until('career_create'); await key('ArrowRight'); await key('Enter', 500); await key('Enter', 600); await key('Enter', 500);
-    await key('Enter'); await until('career_sign'); await until('career_news', 700); await key('Enter'); await until('career_prematch', 700); await key('Enter', 0); await matchReady();
+    await key('Enter'); await sign(); await until('career_prematch', 700); await key('Enter', 0); await matchReady();
     await page.evaluate(() => window.__hk.ffwd(5)); await key('Escape'); await until('pause', 400); await shot('pause');
     const rows = await page.evaluate(() => window.__hk.ctx.ui.cur.items.map((it) => it.key || it.value));
     ok('일시정지에 다시 하기가 없다', !rows.includes('restart'), rows.join(' '));

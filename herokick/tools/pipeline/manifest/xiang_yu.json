@@ -37,21 +37,35 @@
    },
    "heroes/xiang_yu.glb": {
     "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/xiang_yu.glb",
-    "bytes": 439728,
+    "bytes": 438544,
     "budgetKB": 600,
     "tris": 13948,
     "candidate": "tools/pipeline/.work/xiang_yu/xiang_yu.packed.glb",
-    "result": "new"
+    "result": "replaced"
    },
    "views4": "tools/pipeline/.work/xiang_yu/views4.png"
   },
   "missing": [],
   "fail": 0,
   "warn": 0,
-  "replaced": [],
+  "replaced": [
+   {
+    "key": "heroes/xiang_yu.glb",
+    "old": {
+     "sha": "1cd8053b9c40",
+     "bytes": 439728,
+     "backup": "tools/pipeline/.work/_replaced/heroes/xiang_yu.2026-12-23T0916.glb"
+    },
+    "new": {
+     "sha": "6304ff32c95a",
+     "bytes": 438544
+    },
+    "why": "이 도구가 지난번에 쓴 것"
+   }
+  ],
   "kept": [],
   "albedo": {
-   "before": 0.0007,
+   "before": 0.0064,
    "after": null
   },
   "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
@@ -59,6 +73,6 @@
  "creditsTotal": 21.5,
  "files": {
   "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/xiang_yu.glb",
-  "bytes": 439728
+  "bytes": 438544
  }
 }

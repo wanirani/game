@@ -446,15 +446,18 @@ const SETS = {
       await key('KeyE', 700); await key('KeyE', 800); await seen('card');
       await press('done', 900); await key('Enter', 100);
       await until('career_sign', 1200); await seen('sign');
-      await until('career_news', 0); await seen('news');
-      if ((await name()) === 'career_news') await key('Enter', 0);      // 기사는 저절로도 넘어간다
+      await p.keyboard.down('Enter'); await p.waitForTimeout(1000); await p.keyboard.up('Enter');      // 서명은 꾹 눌러 직접 한다 (2026-12-23)
+      await until('career_news', 700); await seen('news');
+      await key('Enter', 0);                                            // 기사는 누를 때까지 남는다
       await until('career_prematch', 700); await seen('prematch');
       await key('Escape'); await until('career_hub', 700); await seen('hub');
       await key('KeyE'); await until('career_player', 700); await seen('player');
       const rows = await p.evaluate(() => [...document.querySelectorAll('.cr-me-stats .cr-stat')].map((e) => {
         const text = (c) => { const g = document.createRange(), n = e.querySelector(c); if (!n || !n.textContent) return null; g.selectNodeContents(n); return g.getBoundingClientRect(); };
         const hit = (a, b) => !!a && !!b && a.width > 0 && b.width > 0 && a.right > b.left + 0.5 && b.right > a.left + 0.5 && a.bottom > b.top + 2 && b.bottom > a.top + 2;
-        const n = text('.cr-stat-name'), v = text('.cr-stat-val'), m = e.querySelector('.cr-stat-minus'), r = m.getBoundingClientRect(), pad = parseFloat(getComputedStyle(m).paddingLeft), b = new DOMRect(r.x + pad, r.y, r.width - 2 * pad, r.height);      // 둘레의 빈 자리는 손가락 몫이다
+        const n = text('.cr-stat-name'), v = text('.cr-stat-val'), m = e.querySelector('.cr-stat-minus') || e.querySelector('.cr-tag');      // 잠긴 줄(헤딩 · 지구력)에는 단추 대신 꼬리표가 있다
+        if (!m) return [e.querySelector('.cr-stat-name').textContent + ' (단추도 꼬리표도 없다)', true];
+        const r = m.getBoundingClientRect(), pad = m.classList.contains('cr-tag') ? 0 : parseFloat(getComputedStyle(m).paddingLeft), b = new DOMRect(r.x + pad, r.y, r.width - 2 * pad, r.height);      // 둘레의 빈 자리는 손가락 몫이다
         return [e.querySelector('.cr-stat-name').textContent, hit(n, v) || hit(n, b) || hit(v, b)];
       }));
       ok('커리어 player: 능력치의 이름 · 숫자 · 단추가 겹치지 않는다', rows.length > 0 && rows.every((r) => !r[1]), `${rows.length}줄 ${rows.filter((r) => r[1]).map((r) => r[0]).join(', ')}`);

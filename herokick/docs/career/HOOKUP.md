@@ -4966,5 +4966,7 @@ spendStamina, footFor, footScale, drive,
 - 약한 발(동네 40판): 슛의 17.6%, 패스의 43.5%를 약한 발로 찼다. 유효 슛은 약한 발 102/132, 센 발 142/157.
 - 경기 시작의 카메라 비행(F-45)은 `resync()` 에 있다. `begin()` 에 넣으면 바로 뒤의 `resyncAll()` 이 지운다.
 - F-44 의 `mask-composite` 를 모르는 브라우저는 옛 모습(세로 금)이 남는다.
+- 서명을 꾹 누르게 바꾸면서 시험 도구 둘(`hooked_proof`, `generic_shots`)의 걸음도 바꿨다. `playerdef_proof` 는 sim 이 `ext` 를 읽는 것을 알고, 영웅에게 `ext` 와 `d.foot` 이 없는지 본다.
+- 고친 뒤의 셈: `playerdef_proof` 4,697, `career_proof` 3,804, `store_proof` 152, `hooked_proof` 19, `generic_shots` 57(네 번에 나눠 돌리면 60), `venue_check` 20 · 4 · 16 · 24 · 21, `flow_proof` 87 · 86 · 86, 실패 0.
 
 <!-- fix 끝 -->
