@@ -116,6 +116,7 @@ export async function openGame(o = {}) {
   /** one action of story_walk2.mjs. -> { how: 'real' | 'hand', why?, fail? } */
   G.doAct = async (name) => {
     G.act = name; const i = name.indexOf(':'), k = i < 0 ? name : name.slice(0, i), id = i < 0 ? '' : name.slice(i + 1); let r = { how: 'real' }, s = await ev(() => window.__c4.state()); await ev(() => { window.__c4.ev.length = 0; window.__c4.god = true; });
+    for (let n = 0; s.ended && s.modal !== 'end' && n < 6; n++) { await G.run(60); s = await ev(() => window.__c4.state()); }   // (the ending card opens 1.6 s after the closing banner)
     if (s.modal === 'end') { await ev(() => { window.__c4.tapCard = true; }); await G.settle(); }
     if (k === 'reload') { const sv = await ev(() => window.__c4.save()); await G.boot(sv); return r; }
     if (k === 'go') {
