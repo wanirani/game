@@ -6,6 +6,41 @@
 
 넣는 차례: S-1 → S-14 → S0-01 → M → I → V → U → G → F. 새 파일은 모두 있으므로 아래 '한 번에 넣기' 로 한꺼번에 넣어도 된다.
 
+## 시험판 6 에서 새로 쓴 화면 (2026-12-23)
+
+메뉴, 도전 모드의 화면, HUD 를 새로 썼다. 그래서 아래 토막은 고칠 자리가 없어졌고, 하던 일은 새 코드가 처음부터 한다. 줄마다 그 일이 지금 어디에 있는지와, 그것을 알아보는 글을 적는다. `hookup_check.mjs` 는 이 글이 그 파일에 정말 있는지 본다. 글이 없으면 '어긋남' 이다. 이 줄에 없는 토막은 전처럼 '이미 들어감' 이어야 한다.
+
+- 새로 씀: M-02 M-03 S0-01 → `src/ui/flow.js` 의 `mod.runCareer` `afterCareer(ui, summary, intent)` `import('../core/store_wire.js').then((m) => m.gameStore(ui.ctx))`
+- 새로 씀: M-05 → `src/ui/screens/menu.js` 의 `['career', 'menu.career'`
+- 새로 씀: M-07 → `src/ui/text_menu.js` 의 `'menu.short.career'`
+- 새로 씀: M-10 U-06 → `src/ui/screens/pause.js` 의 `'pause.forfeitBodyCareer'` `career ? 'career.forfeit'`
+- 새로 씀: S1-51 S1-52 S1-48 S1-49 → `src/ui/screens/vs.js` 의 `captain: c || sides[i].lineup[0]` `x.title ? t('vs.captain'`
+- 새로 씀: G5-05 → `src/ui/screens/vs.js` 의 `intent.context && intent.context.venue`
+- 새로 씀: G3-10 G3-11 G3-12 G3-13 G3-14 → `src/ui/sides.js` 의 `data.resolveKits(data.resolveTeam(cfg.home), data.resolveTeam(cfg.away))`
+- 새로 씀: G5-06 G5-07 U-03 → `src/ui/clash.js` 의 `ui.clubArt.crest(v.id, parent`
+- 새로 씀: S1-50 → `src/ui/sides.js` 의 `m.kind === 'custom'` `lineup[3]`
+- 새로 씀: S1-23 S1-24 → `src/ui/cutin_art.js` 의 `heroId.ext && ctx.portraits && ctx.portraits.cutNow(` `ctx.portraits.faceNow(heroId)`
+- 새로 씀: S1-25 G-14 S1-53 → `src/ui/screens/result.js` 의 `p.def ? p.def.name + (p.def.no` `d = mvp && mvp.def`
+- 새로 씀: G-15 → `src/ui/portrait.js` 의 `look.hero.ext && ctx.portraits) ctx.portraits.paint(`
+- 새로 씀: S1-29 S1-30 S1-31 → `src/ui/hud.js` 의 `who.kind === 'custom') { el('i', 'hud-mini-me', box, '★')` `h.no + ' '`
+- 새로 씀: S1-33 → `css/hud.css` 의 `.hud-mini-me`
+- 새로 씀: U-01 → `src/ui/hud.js` 의 `this.ui.clubArt) { this.portraitCache.clear(); this.faceCache.clear(); }`
+- 새로 씀: F-10 F-11 → `src/ui/hud.js` 의 `toggle(this.cardEl, 'hud-noki', this._plain(m, p.team))` `F.plainTeam(m, ti)`
+- 새로 씀: F-27 → `src/ui/hud.js` 의 `if (p.id === this.meId) for (let i = 0; i < 10; i++)`
+- 새로 씀: F-03 F-04 → `src/ui/hudhelp.js` 의 `plain && h.s !== 'gkSave' ? ''` `plain ? '' : t('hint.ultReady')`
+- 새로 씀: F-08 → `src/ui/touch.js` 의 `B.key === 's' && plain && !(hint && hint.s === 'gkSave')`
+- 새로 씀: F-16 F-17 → `src/ui/screens/halftime.js` 의 `F.plainTeam(match, 0) && F.plainTeam(match, 1)`
+- 새로 씀: G5-04 G6-01 → `src/ui/screens/loading.js` 의 `(venue && venue.name) ||` `? 'town' : 'tunnel'`
+- 새로 씀: U-04 → `src/audio/index.js` 의 `import('./sfx_career.js')`
+- 새로 씀: U-05 → `src/ui/screens/career_parts.js` 의 `pen: 'ui_pen', stamp: 'ui_stamp', paper: 'ui_paper'`
+- 새로 씀: V-01 V-02 V-03 V-04 V-05 V-06 V-07 → `src/ui/screens/settings.js` 의 `await saves.open(v)` `await openSaves(ui)` `if (!saves) {`
+- 새로 씀: G3-25 G3-26 G3-27 G3-28 G3-29 G3-31 G3-32 G3-33 G3-35 G3-36 G3-37 G3-38 G3-39 G3-40 G3-41 G3-42 G3-43 G3-44 G3-45 G3-46 G3-47 G3-48 G3-49 G3-50 G3-51 G3-53 G3-54 G3-57 G3-64 G3-66 G3-67 G3-68 G3-69 G3-70 G3-72 → `src/ui/career_art.js` 의 `P.stillNow(def, what)` `P.still(def, what`
+- 새로 씀: G3-58 G3-59 G3-60 G3-61 → `src/ui/screens/career_parts.js` 의 `row('hair', n(CB.create.look.hair)`
+- 새로 씀: G3-62 G3-63 → `src/ui/screens/career_parts.js` 의 `el('span', 'cr-tag', n, o.tag)`
+- 새로 씀: F-44 → `src/ui/screens/menu.js` 의 `strike:`
+
+세 토막(S1-54 · G2-03 · G2-19)은 소리와 관중석이 그 줄을 이어 고쳤으므로 '바꿈' 의 글을 지금의 것으로 맞췄다.
+
 ## 한 번에 넣기 (경기 작업 PLAY3 이 들어온 뒤)
 
 모든 명령은 `herokick/` 에서 돌린다.
@@ -1263,7 +1298,7 @@ import { BALANCE, whoOf } from '../data/index.js';
 ```
 
 ```js 바꿈
-    return this.voice.hero(whoOf(m, p), kind, { key: playerId, delay, specialId });
+    const end = this.voice.hero(whoOf(m, p), kind, { key: playerId, delay, specialId });
 ```
 
 ### S1-55 `src/audio/matchfx.js` `import`
@@ -2423,7 +2458,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
 ```
 
 ```js 바꿈
-  const crowd = dress ? await dress.people({ mood }) : pitch.look.crowd && props.anchors.stand.length
+  const crowd = dress ? await dress.people({ mood }) : (pitch.look.crowd || stands) && props.anchors.stand.length
 ```
 
 ### G2-04 `src/gfx/stage/arena.js` `cfx`
@@ -2666,7 +2701,7 @@ night, assets: this.ctx.assets, text: this._text, mood, venue }));
 ```js 바꿈
     await loadMatchAudio();
     this._want.sound = info && info.context && info.context.venue ? (await import('./crowd_few.js')).soundFor(info.context) : null;
-    const assets = this.ctx.assets;
+
 ```
 
 ### G2-20 `src/audio/index.js` `begin`

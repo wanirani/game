@@ -416,43 +416,68 @@ const SETS = {
       const key = async (k, rest = 450) => { await p.keyboard.press(k); await p.waitForTimeout(rest); };
       const focus = (k) => p.evaluate((x) => { const u = window.__hk.ctx.ui, i = u.cur.items.findIndex((it) => it.key === x); if (i >= 0) u._focus(i, true); return i; }, k);
       const press = async (k, rest) => { if ((await focus(k)) < 0) throw new Error(k + ' 단추가 없다'); await key('Enter', rest); };
-      /** 화면의 흉상 · 온몸이 모두 사진으로 바뀔 때까지 (고르는 칸의 작은 그림과 빈 칸의 그림자는 그린 그림이다) */
-      const seen = async (label) => {
+      /**
+       * 화면에 선 사람은 모두 경기의 그 몸이고(사진으로 바뀔 때까지 기다린다), 그린 그림이 남아 있지 않은가.
+       * 시험판 6 부터 사람은 외형을 고르는 화면에만 서고 나머지는 내 유니폼이 선다: 그 옷의 천이 그려졌고 내 이름과 등번호가 적혀 있는지 본다.
+       * how: 'body' 사람 · 'shirt' 내 유니폼 · 'blank' 아직 이름 없는 유니폼 (서명 화면의 옷은 서명한 뒤에 드러나지만 미리 놓여 있다)
+       */
+      let mine = null;
+      const seen = async (label, how) => {
         const t0 = Date.now();
-        const count = () => p.evaluate(() => { const L = [...document.querySelectorAll('.cr-art-bust, .cr-art-fig')].filter((e) => !e.closest('.cr-sw-cell') && !e.classList.contains('cr-ghost')); return [L.length, L.filter((e) => e.querySelector('.cr-art-shot')).length]; });
+        const count = () => p.evaluate(() => {
+          const L = [...document.querySelectorAll('.cr-art-bust, .cr-art-fig')].filter((e) => !e.closest('.cr-sw-cell') && !e.classList.contains('cr-ghost'));
+          const cloth = (c) => { if (!c || !c.width) return false; const d = c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; return d[3] > 200; };
+          return { all: L.length, real: L.filter((e) => e.querySelector('.cr-art-shot')).length,
+            shirts: [...document.querySelectorAll('.cr-shirt')].map((e) => [e.querySelector('.cr-shirt-name').textContent, e.querySelector('.cr-shirt-no').textContent, cloth(e.querySelector('canvas'))]) };
+        });
+        const fine = (x) => x.all === x.real && (how === 'body' ? x.all > 0 : x.all === 0) && (how === 'body' || (x.shirts.length > 0 && x.shirts.every((q) => q[2])));
         let n = await count();
-        while (n[0] !== n[1] && Date.now() - t0 < 30000) { await p.waitForTimeout(100); n = await count(); }
+        while (!fine(n) && Date.now() - t0 < 30000) { await p.waitForTimeout(100); n = await count(); }
         await p.waitForTimeout(100);
         await p.screenshot({ path: path.join(OUT, 'career_' + label + '.png') });
-        ok(`커리어 ${label}: 선수 ${n[0]}명이 모두 경기의 그 몸`, n[0] > 0 && n[0] === n[1], `${n[1]}/${n[0]}`);
+        if (how === 'shirt' && !mine) mine = await p.evaluate(() => [document.querySelector('.ui-screen .cr-card-names > b').textContent.trim(), '10']);
+        const own = how !== 'shirt' || n.shirts.every((q) => q[0] === mine[0] && q[1] === mine[1]);
+        const what = how === 'body' ? `사람 ${n.all}명이 모두 경기의 그 몸` : how === 'shirt' ? '내 이름과 등번호가 적힌 유니폼' : '이름 없는 유니폼';
+        ok(`커리어 ${label}: ${what}, 그린 사람 0`, fine(n) && own, `몸 ${n.real}/${n.all} 유니폼 ${n.shirts.map((q) => q.join(' ')).join(' | ')}`);
       };
-      await until('career_slots'); await key('Enter'); await until('career_create'); await seen('start');
+      await until('career_slots'); await key('Enter'); await until('career_create'); await seen('start', 'blank');
       await press('free', 900);
       for (let i = 1; i < 5; i++) {
         if (i === 2) await p.evaluate(() => { const f = [...document.querySelectorAll('.cr-field input')]; f.forEach((e, k) => { if (!e.value) { e.value = k ? 'HANGAON' : '한가온'; e.dispatchEvent(new Event('input', { bubbles: true })); } }); });
         await key('KeyE', 700);
       }
-      await seen('look');
+      await seen('look', 'body');
       await focus('skin'); await key('ArrowRight'); await focus('hair'); for (let i = 0; i < 8; i++) await key('ArrowRight', 60);
-      await p.waitForTimeout(2500); await seen('look_long');
-      await key('KeyE', 700); await key('KeyE', 800); await seen('card');
+      await p.waitForTimeout(2500); await seen('look_long', 'body');
+      await key('KeyE', 700); await key('KeyE', 800); await seen('card', 'shirt');
       await press('done', 900); await key('Enter', 100);
-      await until('career_sign', 1200); await seen('sign');
+      await until('career_sign', 1200); await seen('sign', 'shirt');
       await p.keyboard.down('Enter'); await p.waitForTimeout(1000); await p.keyboard.up('Enter');      // 서명은 꾹 눌러 직접 한다 (2026-12-23)
-      await until('career_news', 700); await seen('news');
+      await until('career_news', 700); await seen('news', 'shirt');
       await key('Enter', 0);                                            // 기사는 누를 때까지 남는다
-      await until('career_prematch', 700); await seen('prematch');
-      await key('Escape'); await until('career_hub', 700); await seen('hub');
-      await key('KeyE'); await until('career_player', 700); await seen('player');
-      const rows = await p.evaluate(() => [...document.querySelectorAll('.cr-me-stats .cr-stat')].map((e) => {
-        const text = (c) => { const g = document.createRange(), n = e.querySelector(c); if (!n || !n.textContent) return null; g.selectNodeContents(n); return g.getBoundingClientRect(); };
-        const hit = (a, b) => !!a && !!b && a.width > 0 && b.width > 0 && a.right > b.left + 0.5 && b.right > a.left + 0.5 && a.bottom > b.top + 2 && b.bottom > a.top + 2;
-        const n = text('.cr-stat-name'), v = text('.cr-stat-val'), m = e.querySelector('.cr-stat-minus') || e.querySelector('.cr-tag');      // 잠긴 줄(헤딩 · 지구력)에는 단추 대신 꼬리표가 있다
-        if (!m) return [e.querySelector('.cr-stat-name').textContent + ' (단추도 꼬리표도 없다)', true];
-        const r = m.getBoundingClientRect(), pad = m.classList.contains('cr-tag') ? 0 : parseFloat(getComputedStyle(m).paddingLeft), b = new DOMRect(r.x + pad, r.y, r.width - 2 * pad, r.height);      // 둘레의 빈 자리는 손가락 몫이다
-        return [e.querySelector('.cr-stat-name').textContent, hit(n, v) || hit(n, b) || hit(v, b)];
-      }));
-      ok('커리어 player: 능력치의 이름 · 숫자 · 단추가 겹치지 않는다', rows.length > 0 && rows.every((r) => !r[1]), `${rows.length}줄 ${rows.filter((r) => r[1]).map((r) => r[0]).join(', ')}`);
+      await until('career_prematch', 700); await seen('prematch', 'shirt');
+      await key('Escape'); await until('career_hub', 700); await seen('hub', 'shirt');
+      await key('KeyE'); await until('career_player', 700); await seen('player', 'shirt');
+      // 단추 − + 는 고른 줄에만 나온다: 열세 줄을 하나씩 골라 가며 이름 · 막대 · 값 · 단추(잠긴 줄은 꼬리표)가 서로 닿지 않는지 잰다
+      const rows = await p.evaluate(async () => {
+        const u = window.__hk.ctx.ui, out = [];
+        for (const e of document.querySelectorAll('.ui-screen .cr-at[data-label]')) {
+          const i = u.cur.items.findIndex((it) => it.el === e); if (i >= 0) u._focus(i, true);
+          await new Promise((r) => setTimeout(r, 250));
+          const ink = (c) => { const n = e.querySelector(c); if (!n || !n.textContent || !n.offsetWidth) return null; const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect(); };
+          const box = (c) => { const n = e.querySelector(c); return n && n.offsetWidth ? n.getBoundingClientRect() : null; };
+          const sign = (c) => { const r = box(c); return r && new DOMRect(r.x + r.width / 2 - 8, r.y + r.height / 2 - 8, 16, 16); };      // 둘레의 빈 자리는 손가락 몫이다
+          const hit = (a, b) => !!a && !!b && a.width > 0 && b.width > 0 && a.right > b.left + 0.5 && b.right > a.left + 0.5 && a.bottom > b.top + 2 && b.bottom > a.top + 2;
+          const all = [ink('.cr-at-l'), box('.cr-at-m'), ink('.cr-at-v'), sign('.cr-stat-minus'), sign('.cr-stat-plus'), ink('.cr-tag')].filter(Boolean);
+          const name = e.dataset.label, locked = e.classList.contains('cr-stat-locked');
+          if (i < 0) out.push([name + ' (고를 수 없다)', true]);
+          else if (!sign('.cr-stat-plus') && !(locked && ink('.cr-tag'))) out.push([name + ' (단추도 꼬리표도 없다)', true]);
+          else out.push([name, all.some((a, k) => all.some((b, m) => m > k && hit(a, b)))]);
+        }
+        return out;
+      });
+      ok('커리어 player: 능력치의 이름 · 숫자 · 단추가 겹치지 않는다', rows.length === 13 && rows.every((r) => !r[1]), `${rows.length}줄 ${rows.filter((r) => r[1]).map((r) => r[0]).join(', ')}`);
+      await press('look', 200); await until('career_look', 700); await seen('player_look', 'body');      // 선수 화면의 외형 바꾸기
       ok('커리어: 사진을 찍은 뒤 사진관은 닫혔다', await p.evaluate(async () => { const P = await window.__hk.ctx.portraits.open(); await new Promise((r) => setTimeout(r, 300)); window.__cinfo = P.info(); return !window.__cinfo.open; }), JSON.stringify(await p.evaluate(() => window.__cinfo)));
       quiet('커리어 화면');
     } finally { await p.screenshot({ path: path.join(OUT, 'career_last.png') }).catch(() => {}); await box.close(); }

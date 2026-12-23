@@ -823,6 +823,7 @@ export class Kit {
       n2.style.fontSize = px(W * 0.47);
       const c1 = st.kit.colors[0];
       n1.style.color = n2.style.color = luma(c1) > 170 ? '#0b0c10' : '#fff';
+      b.style.setProperty('--edge', st.kit.pattern === 1 || st.kit.pattern === 3 ? c1 : 'transparent');
       if (st.name) rareFont(this.ctx, st.name);
     };
     this._waits.push(P.fetchPic(this.ctx, path));

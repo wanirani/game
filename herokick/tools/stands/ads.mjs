@@ -54,7 +54,7 @@ const CLOTH = [
   [cloth('#B8392B', '#F6D27A'), Pth('M16 30H80Q76 54 48 54Q20 54 16 30Z', '#F6E8C8') + Pth('M22 26Q30 10 40 24Q48 6 58 24Q68 12 76 26Z', '#F2A33A') + T(98, 49, '두레 분식', 46, { c: '#FFF3D6' }) + T(496, 45, '떡볶이 한 접시', 25, { f: 'DH', a: 'end', c: '#FFE08A' })],
 ];
 
-const font = (name, file) => `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'assets/fonts', file)).toString('base64')}) format('woff2');`;
+const font = (name, file) => `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${fs.readFileSync(path.join(ROOT, 'tools/stands/fonts', file)).toString('base64')}) format('woff2');`;
 const page0 = (set, mask) => `<!doctype html><meta charset="utf-8"><style>
 ${font('BHS', 'black-han-sans-korean-400-normal.woff2')}}
 ${font('DH', 'do-hyeon-korean-400-normal.woff2')}}

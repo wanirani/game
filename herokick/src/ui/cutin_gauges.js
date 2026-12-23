@@ -6,7 +6,7 @@
 
 import { BALANCE } from '../data/index.js';
 import { t, keyDevice, keyNamesOf } from './text.js';
-import { cleanText, drawnKit } from './hud.js';
+import { cleanText, drawnKit, plateOf } from './hud.js';
 import { portraitCanvas } from './portrait.js';
 
 const GKP = BALANCE.special.gkPrompt;
@@ -265,8 +265,8 @@ export class Gauges {
     const cb = (spB && spB.fx && spB.fx.color) || (gk ? m.teams[gk.team].colors.primary : '#FFFFFF');
     setVar(this.clash, '--ci-a', ca);
     setVar(this.clash, '--ci-b', cb);
-    setVar(this.clash, '--ci-ta', sh ? m.teams[sh.team].colors.primary : '#888888');
-    setVar(this.clash, '--ci-tb', gk ? m.teams[gk.team].colors.primary : '#888888');
+    setVar(this.clash, '--ci-ta', sh ? plateOf(m.teams[sh.team].colors.primary).bg : '#888888');      // 점수판과 같은 팀 색
+    setVar(this.clash, '--ci-tb', gk ? plateOf(m.teams[gk.team].colors.primary).bg : '#888888');
     const u = clamp(((c.bar || 0) + 1) / 2, 0, 1);
     setStyle(this.clashFillL, 'transform', `scaleX(${u.toFixed(4)})`);
     setStyle(this.clashFillR, 'transform', `scaleX(${(1 - u).toFixed(4)})`);

@@ -131,19 +131,21 @@ html, body {
 }
 
 .hk-overlay-button {
+  --h: max(48px, calc(62 * var(--hu)));
+  --cut: calc(var(--h) * .2874);          /* 기운 왼쪽 변이 시작하는 곳 (.3 × cos 16.7°) */
   min-width: max(180px, calc(230 * var(--hu)));
-  height: max(48px, calc(62 * var(--hu)));
+  height: var(--h);
   padding: 0 24px;
   border: 0;
   border-radius: 0;
-  background: linear-gradient(106.699deg, #d6182c 9px, transparent 9.6px) #fff;
-  clip-path: polygon(calc(max(48px, 62 * var(--hu)) * .3) 0, 100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(106.699deg, #d6182c calc(var(--cut) + 7px), transparent calc(var(--cut) + 7.6px)) #fff;
+  clip-path: polygon(calc(var(--h) * .3) 0, 100% 0, 100% 100%, 0 100%);
   color: #0b0c10;
   font: 400 max(17px, calc(25 * var(--hu)))/1 var(--font-title);
   cursor: pointer;
 }
 .hk-overlay-button:active { background: #d6182c; color: #fff; }
-.hk-overlay-button:focus-visible { outline: 0; background: linear-gradient(106.699deg, #d6182c 18px, transparent 18.6px) #fff; }
+.hk-overlay-button:focus-visible { outline: 0; background: linear-gradient(106.699deg, #d6182c calc(var(--cut) + 16px), transparent calc(var(--cut) + 16.6px)) #fff; }
 
 /* 되돌릴 수 없는 오류: 무엇이 잘못됐는지는 작은 글자로 남긴다(알려 줄 때 쓴다) */
 .hk-fault { background: rgba(11, 12, 16, 0.8); }

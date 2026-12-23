@@ -91,7 +91,7 @@ def planes(d):
 
 def cloth(text, k):
     """a lettered cloth: letters = trim, cloth = shirt colour; 256 x 56"""
-    w, h = 232, 50; f = ImageFont.truetype(os.path.join(ROOT, 'assets/fonts', 'black-han-sans-korean-400-normal.woff2'), 40 if len(text) < 7 else 34)
+    w, h = 232, 50; f = ImageFont.truetype(os.path.join(ROOT, 'tools/stands/fonts', 'black-han-sans-korean-400-normal.woff2'), 40 if len(text) < 7 else 34)
     im = Image.new('L', (w * 4, h * 4), 0); g = ImageDraw.Draw(im); f4 = f.font_variant(size=f.size * 4); b = g.textbbox((0, 0), text, font=f4)
     g.text(((w * 4 - b[2] + b[0]) / 2 - b[0], (h * 4 - b[3] + b[1]) / 2 - b[1]), text, 255, font=f4)
     t = np.asarray(im.resize((w, h), Image.LANCZOS), float) / 255; y, x = np.mgrid[0:h, 0:w]

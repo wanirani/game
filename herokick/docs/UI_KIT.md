@@ -1,6 +1,6 @@
-# 새 메뉴의 한 벌 (k2)
+# 메뉴의 한 벌 (k2)
 
-메뉴 화면을 새로 만들거나 고치는 사람이 읽는 문서입니다. 모양은 `css/k2.css`가, 동작은 `src/ui/stagekit.js`가 맡습니다. 실제로 완성된 예는 메인 메뉴(`src/ui/screens/menu.js`, `css/menu.css`)입니다.
+메뉴 화면을 만들거나 고치는 사람이 읽는 문서입니다. 시험판 6(2026-12-23)부터 게임의 모든 화면이 이 한 벌로 되어 있고, 그 앞의 메뉴와 부품은 지웠습니다. 모양은 `css/k2.css`가, 동작은 `src/ui/stagekit.js`가 맡습니다. 실제로 완성된 예는 메인 메뉴(`src/ui/screens/menu.js`, `css/menu.css`)입니다.
 
 ## 1. 네 가지 규칙
 
@@ -12,14 +12,14 @@
 ## 2. 화면 하나를 만드는 방법
 
 ```js
-return ui.screen({ k2: 'picture' | 'dense', name, back, build(s, kit) { … } });   // Promise<닫힐 때의 값>
+return ui.screen({ k2: 'picture' | 'dense' | 'dialog', name, back, build(s, kit) { … } });   // Promise<닫힐 때의 값>
 ```
 
-`build`는 화면의 뿌리 요소 `s`와 부품을 만드는 `kit`을 받습니다. 화면이 돌려주던 값은 바꾸지 않습니다. 옛 화면과 같은 값을 `value`나 `press()`로 돌려주면 흐름(`flow.js`)은 손대지 않아도 됩니다.
+`build`는 화면의 뿌리 요소 `s`와 부품을 만드는 `kit`을 받습니다. 화면이 돌려주는 값은 흐름(`flow.js`)과의 약속입니다. 모양을 고칠 때도 `value`나 `press()`가 돌려주는 값은 그대로 둡니다.
 
 | 항목 | 뜻 |
 |---|---|
-| `name` | 화면의 이름입니다. 시험 도구가 이 이름으로 화면을 찾으므로 옛 이름을 그대로 씁니다. |
+| `name` | 화면의 이름입니다. 시험 도구가 이 이름으로 화면을 찾으므로 바꾸지 않습니다. |
 | `cls` | 이 화면만의 클래스입니다. 예: `'k2-cup'` |
 | `tint` | 강조색입니다. 팀 id, `'#rrggbb'`, `{ colors: [첫째, 둘째] }` 가운데 하나를 줍니다. |
 | `back` | 뒤로 갔을 때 돌려줄 값입니다. `null`이면 뒤로 갈 수 없습니다. |
@@ -99,6 +99,23 @@ return ui.screen({
 | 묻는 창 | `kit.ask({ title, body, yes, no })` 또는 `{ cells, back }` | 화면이 떠 있는 채로 묻습니다. 안전한 답이 먼저 골라져 있습니다. |
 | 직접 만든 칸 | `kit.group(node, { axis, follow, wrap, onPick })`와 `kit.item(el, { group, key, press })` | 칸 모양이 특별한 화면(대진표, 영웅 벽, 이름 자판)에 씁니다. `axis: 'free'`는 화면에서의 위치를 보고 움직입니다. 글쇠로 고른 표시는 `k2-item` 클래스를 주면 밑줄로 나옵니다. |
 
+### 3.1 화면들이 함께 쓰는 조각
+
+비슷한 것이 필요하면 새로 만들지 말고 아래의 것을 불러옵니다.
+
+| 조각 | 자리 | 하는 일 |
+|---|---|---|
+| `Clash`, `faceOf`, `facesOf`, `markOf`, `dreamMark` | `src/ui/clash.js` | 두 팀이 부딪치는 화면입니다. 두 팀의 색이 비슷하면 한쪽의 색을 바꾸고, 문장이나 표식을 그립니다. |
+| `fitText(node, max, min)` | `src/ui/clash.js` | 자리를 넘는 글을 13px까지만 줄입니다. |
+| `nameLines(parent, tag, cls, name)` | `src/ui/stagekit.js` | 긴 영웅 이름을 두 줄로 씁니다. "1세"와 "2세"는 이름 옆에 작게 붙습니다. |
+| `sidesOf(data, cfg)` | `src/ui/sides.js` | 경기 설정에서 두 팀의 이름, 색, 다섯 선수를 얻습니다. 구단끼리면 실제로 입는 옷의 색입니다. |
+| `scoreLine`, `statTable` | `src/ui/screens/result.js` | 점수 줄과 기록표입니다. 결과와 하프타임이 함께 씁니다. |
+| `keepScore` | `src/ui/screens/pause.js` | 경기 위에 뜨는 화면에서 점수판만 남기고 HUD를 감춥니다. |
+| `plateOf(색)` | `src/ui/hud.js` | 팀 색으로 판을 칠할 때의 바탕색과 글자색입니다. HUD와 격돌 막대가 씁니다. |
+| `tintOf(club)`, `shirtOf`, `bodyOf`, `attrRow`, `lookRows` | `src/ui/screens/career_parts.js` | 도전 모드의 구단 색, 유니폼, 경기의 몸 그대로인 선수, 능력치 줄, 외형 고르기입니다. |
+| `toast(ui, 글, 'good' 또는 'warn' 또는 'bad')`, `saveSign` | `src/ui/toast.js` | 위에서 내려오는 알림과 저장 표시입니다. 누름을 막지 않습니다. |
+| `ui.confirm({ title, body, yes, no })` | `src/ui/index.js` | 화면이 없을 때도 쓸 수 있는 예 또는 아니요 창입니다. 화면 안에서는 `kit.ask`를 씁니다. |
+
 `press()`가 돌려주는 값의 뜻은 다음과 같습니다. 어떤 값이면 그 값으로 화면을 닫고, `undefined`이면 화면에 머물고, `false`이면 흔들리면서 거절하는 소리가 납니다.
 
 확인(Enter, A)은 고른 칸에 할 일이 있으면 그 일을 하고, 없으면 결정 판을 누릅니다. 따라서 설정 줄에서 확인을 누르면 결정 판이 눌립니다. 결정 판이 없는 화면에서는 값이 하나 넘어갑니다.
@@ -140,7 +157,7 @@ return ui.screen({
 - 칼날이 화면을 덮은 뒤에, 새 화면의 그림이 풀리거나 120ms가 지나면 열립니다. `kit.bg`와 `kit.pic`은 저절로 기다립니다. 다른 준비를 기다려야 하면 `kit.waitFor(약속)`을 씁니다.
 - 바뀌는 동안의 누름은 하나를 기억했다가 새 화면에서 실행합니다.
 - 번쩍임 줄이기를 켰거나 기기가 움직임 줄이기를 요청하면 번쩍임과 일격이 사라지고 조용히 바뀝니다. 화면에서 번쩍임을 직접 만들 때는 `calmMode(ctx)`를, 움직임을 만들 때는 `anim()`을 씁니다. `anim()`은 움직임 줄이기를 스스로 지킵니다.
-- 아직 바꾸지 않은 옛 화면으로 갈 때는 칼날이 바로 걷힙니다.
+- 묻는 창이 떠 있는 동안 밑의 화면은 붙잡힌 상태(`held`)입니다. 새 화면은 그 위에 놓여야 하므로 `place()`의 이 조건을 지우지 않습니다.
 
 ## 6. 그림
 
@@ -148,11 +165,14 @@ return ui.screen({
 
 | 경로 | 내용 | 함수 |
 |---|---|---|
-| `key_<이름>.webp` | 바탕: night, dawn, town, desk, locker, tunnel, trophy | `kit.bg('desk')` |
+| `key_<이름>.webp` | 바탕: night, dawn, town, desk, locker, training, tunnel | `kit.bg('desk')` |
 | `night_<팀>.webp` | 팀 색의 밤 경기장 아홉 장 | `nightPath(team)` |
 | `big/<영웅>.webp` | 큰 영웅 열세 명 | `kit.seat`가 고릅니다. 없는 영웅은 `cutins/`의 그림을 씁니다. |
 | `duo/<영웅>.webp` | 팀 색의 두 색조 마흔 장 | `duoPath(id)` |
 | `gray/<영웅>.webp` | 메인 메뉴의 흑백 여섯 장 | `grayPath(id)` |
+| `logo.webp`, `ball.webp` | 메인 메뉴의 로고와 공 | |
+
+컵의 바탕은 `assets/ui/trophy.webp`, 경기장 그림은 `assets/ui/pitch_<경기장>.webp`입니다. 그림을 굽는 방법과 크기는 `tools/pipeline/ui/README.md`에 있습니다.
 
 - 큰 그림은 메뉴가 쉬는 동안 하나씩 미리 받습니다(`warmIdle`). 팀 고르기에서는 `warmTeams(ctx, [옆 팀들])`로 이웃을 먼저 받습니다.
 - 주소를 직접 쓰지 말고 `kit.pic`, `kit.setPic`, `src(ctx, path)`를 거칩니다. 그림이 없는 환경에서도 화면이 멈추지 않습니다.
@@ -170,13 +190,15 @@ return ui.screen({
 | `src/ui/text_hud.js` | HUD |
 | `src/data/career/text_career.js` | 도전 모드 |
 
-새 열쇠는 `NEW`에, 이미 있는 열쇠의 글을 바꿀 때는 `OVER`에 적습니다. 두 표는 모두 `t('열쇠')`로 읽습니다. 플레이어에게 보이는 한국어는 이 파일에만 쓰고, 화면 코드에는 쓰지 않습니다.
+새 열쇠는 그 파일의 `NEW`에 적고 `t('열쇠')`로 읽습니다. 이미 있는 열쇠의 글은 그 열쇠가 적힌 자리에서 고칩니다. 같은 열쇠를 두 곳에 두지 않습니다. 플레이어에게 보이는 한국어는 이 파일에만 쓰고, 화면 코드에는 쓰지 않습니다.
+
+글꼴 파일에는 게임에 나오는 글자만 들어 있습니다. 새 글자가 생기면 `tools/pipeline/ui/fonts.py`로 다시 굽고 `cover.py`로 빠진 글자가 없는지 확인합니다.
 
 사람 이름에 글꼴의 기본 묶음에 없는 글자가 있을 수 있습니다. 플레이어가 지은 이름을 보일 때는 `rareFont(ctx, 이름)`(`src/ui/rarefont.js`)을 부릅니다. `kit.shirt`는 스스로 부릅니다.
 
 ## 8. 하지 않는 것
 
-- 옛 부품(`ui-btn`, `ui-panel`, `kitx.js`, `kitart.js`)을 새 화면에서 쓰지 않습니다. 한 화면 안에 옛 모양과 새 모양을 섞지 않습니다.
+- 둥근 모서리, 두꺼운 테두리, 금박 틀, 붓글씨를 메뉴와 HUD에 쓰지 않습니다. 붓글씨와 금박은 타이틀과 필살기 컷인에만 있습니다.
 - `index.js`, `flow.js`, `sheets.js`, `text.js`, `stagekit.js`, `k2.css`를 화면 하나 때문에 고치지 않습니다.
 - `index.html`, `boot.js`, `title.js`에서 이 한 벌을 불러오지 않습니다. 타이틀의 크기 예산을 넘습니다.
 - `<style>`과 `style="…"`을 쓰지 않습니다. 값은 `element.style.setProperty`로 넣습니다.
@@ -190,5 +212,5 @@ return ui.screen({
 
 1. 글자는 13px 이상, 누르는 자리는 44px 이상, 대비는 4.5 이상이어야 합니다.
 2. 가장 긴 이름(미나모토노 요시쓰네, 마르쿠스 아우렐리우스, 레오나르도 다 빈치)이 잘리지 않아야 합니다.
-3. 옛 화면에서 할 수 있던 일을 글쇠, 패드, 손가락으로 모두 할 수 있어야 합니다.
-4. `node tools/check.mjs --require M4`, `node tools/static_check.mjs`, `node tools/shot.mjs --preset smoke`를 통과해야 합니다.
+3. 화면의 모든 일을 글쇠, 패드, 손가락으로 각각 할 수 있어야 합니다.
+4. `node tools/check.mjs --require M4`, `node tools/static_check.mjs`, `node tools/shot.mjs --preset smoke`를 통과해야 합니다. 도전 모드를 고쳤다면 `node tools/career/flow_proof.mjs --size all`도 돌립니다.

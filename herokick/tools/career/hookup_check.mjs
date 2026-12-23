@@ -9,6 +9,7 @@
 //
 // 뒤의 토막이 앞의 토막이 넣은 글을 다시 고치기도 한다(S1-25 를 G 가 고친다). 그래서 '이미 들어감' 은 토막 하나의 글만 보고 정하지 않는다:
 // 파일마다 문서의 마지막 토막부터 거꾸로 되돌려 보고, 되돌려진 것을 들어간 것으로 센다. 그렇게 얻은 넣기 전의 글에 앞에서부터 다시 넣은 것이 새 글이다.
+// 화면을 새로 써서 고칠 자리가 없어진 토막은 문서의 '- 새로 씀: <이름 …> → `<파일>` 의 `<글>` …' 줄이 맡는다: 그 글이 모두 그 파일에 있어야 하고, 없으면 어긋남이다.
 // 다 들어간 나무에서 다시 돌리면 모두 '이미 들어감' 이고, 어긋난 토막이 하나라도 있으면 아무 파일도 쓰지 않는다.
 
 import fs from 'node:fs';
@@ -42,6 +43,16 @@ export function parseBlocks(text) {
   }
   for (const b of out) if (b.old !== null && (b.old === '' || b.neu === '')) throw new Error(`${b.id}: 빈 토막은 되돌려 볼 수 없다. 앞뒤 줄을 함께 적는다`);
   return out.filter((b) => b.old !== null && b.neu !== null);
+}
+
+/** '- 새로 씀: A-1 A-2 → `파일` 의 `글` `글`' → Map(토막 이름 → { file, marks }) */
+export function parseMoved(text) {
+  const out = new Map();
+  for (const m of text.matchAll(/^- 새로 씀: ([\w\- ]+?) → `([^`]+)` 의 (.+)$/gm)) {
+    const marks = [...m[3].matchAll(/`([^`]+)`/g)].map((x) => x[1]);
+    for (const id of m[1].split(' ')) out.set(id, { file: m[2], marks });
+  }
+  return out;
 }
 
 const count = (s, x) => (x === '' ? 0 : s.split(x).length - 1);
@@ -78,19 +89,27 @@ function main() {
   const text = fs.readFileSync(doc, 'utf8');
   const all = parseBlocks(text);
   const pick = (b) => !only || b.id === only || b.id.startsWith(only + '-');
-  const tally = { ready: 0, done: 0, off: 0 };
+  const moved = parseMoved(text);
+  const tally = { ready: 0, done: 0, off: 0, moved: 0 };
+  for (const id of moved.keys()) if (!all.some((b) => b.id === id)) throw new Error(`새로 씀: 없는 토막 ${id}`);
   const write = [];
   for (const file of new Set(all.map((b) => b.file))) {
     const at = path.join(root, file);
     const src = fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : null;
-    const { out, rows } = weave(src || '', all.filter((b) => b.file === file), pick);
+    const { out, rows } = weave(src || '', all.filter((b) => b.file === file && !moved.has(b.id)), pick);
     for (const [b, state, n] of rows) {
       tally[state] += 1;
       if (state === 'off') console.log(`어긋남  ${b.id} ${file} — ${src === null ? '파일이 없음' : `'지금' 의 글이 ${n}번 나옴`}`);
     }
     if (src !== null && out !== src) write.push([at, out]);
   }
-  const total = tally.ready + tally.done + tally.off;
+  for (const b of all.filter((x) => moved.has(x.id) && pick(x))) {
+    const { file, marks } = moved.get(b.id), at = path.join(root, file), src = fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : '';
+    const lost = marks.length ? marks.filter((x) => !src.includes(x)) : ['(적은 글이 없음)'];
+    tally[lost.length ? 'off' : 'moved'] += 1;
+    if (lost.length) console.log(`어긋남  ${b.id} ${file} — 새로 쓴 화면에 없음: ${lost.join('  ')}`);
+  }
+  const total = tally.ready + tally.done + tally.off + tally.moved;
   let code = tally.off ? 1 : 0;
   let word = apply ? '넣음' : '넣을 수 있음';
   if (apply && !rest && tally.done > total / 2) {
@@ -100,7 +119,7 @@ function main() {
     console.log('넣지 않았다: 어긋난 토막이 있으면 아무 파일도 쓰지 않는다. 문서의 토막을 먼저 고친다.');
     word = '넣을 수 있음';
   } else if (apply) for (const [at, out] of write) fs.writeFileSync(at, out);
-  console.log(`토막 ${total}: ${word} ${tally.ready} · 이미 들어감 ${tally.done} · 어긋남 ${tally.off}  (${root})`);
+  console.log(`토막 ${total}: ${word} ${tally.ready} · 이미 들어감 ${tally.done} · 새로 씀 ${tally.moved} · 어긋남 ${tally.off}  (${root})`);
   const told = /--root \. --apply` → `넣음 (\d+) /.exec(text);
   if (told && Number(told[1]) !== all.length) { console.log(`문서의 '한 번에 넣기' 는 ${told[1]}개라고 적었는데 토막은 ${all.length}개다. 그 숫자를 고친다.`); code = code || 1; }
   process.exit(code);

@@ -219,11 +219,11 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
 .ci-prompt-key {
   position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
   width: calc(46 * var(--ci-u)); height: calc(46 * var(--ci-u)); line-height: calc(46 * var(--ci-u)); text-align: center; border-radius: 50%;
-  font-family: var(--font-title); font-size: calc(28 * var(--ci-u)); color: #111; background: #ffe27a;
-  box-shadow: 0 0 0 calc(3 * var(--ci-u)) #111;
+  font-family: var(--font-title); font-size: calc(28 * var(--ci-u)); color: #0b0c10; background: #ffc93c;
+  box-shadow: 0 0 0 calc(3 * var(--ci-u)) #0b0c10;
 }
 .ci-prompt-key.ci-key-two { font-size: calc(22 * var(--ci-u)); }      /* RB */
-.ci-prompt-key.ci-key-long { width: auto; padding: 0 calc(5 * var(--ci-u)); height: calc(28 * var(--ci-u)); line-height: calc(28 * var(--ci-u)); border-radius: calc(8 * var(--ci-u)); font-size: calc(14.5 * var(--ci-u)); }      /* Space: 다 줄어든 고리(안쪽 60)에 들어가는 폭 */
+.ci-prompt-key.ci-key-long { width: auto; padding: 0 calc(5 * var(--ci-u)); height: calc(28 * var(--ci-u)); line-height: calc(28 * var(--ci-u)); border-radius: 0; font-size: calc(14.5 * var(--ci-u)); }      /* Space: 다 줄어든 고리(안쪽 60)에 들어가는 폭 */
 .ci-z-ok .ci-prompt-ring { border-color: #c8ff7a; }
 .ci-z-good .ci-prompt-ring { border-color: #7cff7a; box-shadow: 0 0 calc(18 * var(--ci-u)) #7cff7a; }
 .ci-z-perfect .ci-prompt-ring { border-color: #ffe27a; box-shadow: 0 0 calc(26 * var(--ci-u)) #ffe27a, 0 0 calc(8 * var(--ci-u)) #fff; }
@@ -231,9 +231,9 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
 .ci-grade {
   position: absolute; left: 0; top: 0; white-space: nowrap;
   font-family: var(--font-title); font-size: calc(40 * var(--ci-u)); color: #fff;
-  -webkit-text-stroke: calc(2 * var(--ci-u)) #111; paint-order: stroke fill;
+  letter-spacing: -0.02em; -webkit-text-stroke: calc(7 * var(--ci-u)) #0b0c10; paint-order: stroke fill;
 }
-.ci-grade-perfect { color: #ffe27a; }
+.ci-grade-perfect { color: #ffc93c; }
 .ci-grade-good { color: #7cff7a; }
 .ci-grade-miss { color: #c9ced8; }
 
@@ -245,32 +245,28 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
   transition: top 0.2s ease-out;   /* 자리(아래 79% · 위 20%)는 cutin.js 가 골키퍼 · 공을 가리지 않게 고른다 */
   display: grid; grid-template-columns: calc(300 * var(--ci-u)) 1fr calc(300 * var(--ci-u));   /* 이름 · 필살기 이름 · 두드린 수가 서로 겹치지 않는 폭 */ align-items: center; gap: calc(12 * var(--ci-u));
 }
-.ci-clash-side { display: flex; align-items: center; gap: calc(8 * var(--ci-u)); min-width: 0; }
+.ci-clash-side { display: flex; align-items: center; gap: calc(9 * var(--ci-u)); min-width: 0; height: calc(60 * var(--ci-u)); background: rgba(11, 12, 16, 0.86); }      /* 점수판과 같은 곧은 판 */
 .ci-clash-r { flex-direction: row-reverse; text-align: right; grid-column: 3; grid-row: 1; }
 .ci-clash-l { grid-column: 1; grid-row: 1; }
-.ci-clash-face { flex: none; width: calc(60 * var(--ci-u)); height: calc(60 * var(--ci-u)); border-radius: calc(8 * var(--ci-u)); overflow: hidden; box-shadow: 0 0 0 calc(3 * var(--ci-u)) var(--ci-a); }
-.ci-clash-r .ci-clash-face { box-shadow: 0 0 0 calc(3 * var(--ci-u)) var(--ci-b); }
-.ci-clash-face canvas { display: block; width: 100%; height: 100%; }
-.ci-clash-txt { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; text-shadow: 0 0 calc(6 * var(--ci-u)) #000, 0 0 calc(2 * var(--ci-u)) #000; }
-.ci-clash-name { font-family: var(--font-ui); font-size: max(11px, calc(20 * var(--ci-u))); white-space: nowrap; }
-.ci-clash-sp { font-family: var(--font-title); font-size: max(11px, calc(18 * var(--ci-u))); color: var(--ci-a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-clash-face { flex: none; box-sizing: border-box; width: calc(60 * var(--ci-u)); height: calc(60 * var(--ci-u)); overflow: hidden; border-bottom: calc(5 * var(--ci-u)) solid var(--ci-ta); }
+.ci-clash-r .ci-clash-face { border-color: var(--ci-tb); }
+.ci-clash-face canvas { display: block; width: calc(60 * var(--ci-u)); height: calc(60 * var(--ci-u)); }
+.ci-clash-txt { display: flex; flex: 1 1 0; flex-direction: column; gap: calc(3 * var(--ci-u)); min-width: 0; line-height: 1.12; }
+.ci-clash-name { font-family: var(--font-title); font-size: max(13px, calc(21 * var(--ci-u))); letter-spacing: -0.02em; white-space: nowrap; }
+.ci-clash-sp { font-family: var(--font-ui); font-size: max(13px, calc(17 * var(--ci-u))); color: var(--ci-a); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ci-clash-r .ci-clash-sp { color: var(--ci-b); }
-.ci-clash-mash { flex: none; min-width: calc(34 * var(--ci-u)); font-family: var(--font-title); font-size: calc(30 * var(--ci-u)); color: #ffe27a; -webkit-text-stroke: calc(1.5 * var(--ci-u)) #111; paint-order: stroke fill; text-align: center; }
-.ci-clash-bar {
-  grid-column: 2; grid-row: 1; position: relative; height: calc(30 * var(--ci-u)); border-radius: calc(15 * var(--ci-u));
-  background: #15161c; box-shadow: 0 0 0 calc(3 * var(--ci-u)) #111, 0 0 calc(20 * var(--ci-u)) rgba(0, 0, 0, 0.6); overflow: visible;
-}
+.ci-clash-mash { flex: none; min-width: calc(34 * var(--ci-u)); font-family: var(--font-title); font-size: calc(34 * var(--ci-u)); line-height: 1; color: #ffc93c; text-align: center; }
+.ci-clash-bar { grid-column: 2; grid-row: 1; position: relative; height: calc(30 * var(--ci-u)); background: #0b0c10; box-shadow: 0 0 0 calc(4 * var(--ci-u)) #0b0c10; }
 .ci-clash-fill { position: absolute; top: 0; bottom: 0; width: 100%; }
-.ci-clash-fill-l { left: 0; transform-origin: 0 50%; border-radius: calc(15 * var(--ci-u)) 0 0 calc(15 * var(--ci-u)); background: linear-gradient(90deg, var(--ci-ta), var(--ci-a)); }
-.ci-clash-fill-r { right: 0; transform-origin: 100% 50%; border-radius: 0 calc(15 * var(--ci-u)) calc(15 * var(--ci-u)) 0; background: linear-gradient(270deg, var(--ci-tb), var(--ci-b)); }
-.ci-clash-spark {
-  position: absolute; top: 50%; width: calc(26 * var(--ci-u)); height: calc(46 * var(--ci-u)); transform: translate(-50%, -50%);
-  background: radial-gradient(closest-side, #fff 0%, #fff 35%, rgba(255, 230, 140, 0.8) 60%, transparent 100%);
-  animation: ci-blink 0.08s linear infinite alternate;
+.ci-clash-fill-l { left: 0; transform-origin: 0 50%; background: var(--ci-ta); }
+.ci-clash-fill-r { right: 0; transform-origin: 100% 50%; background: var(--ci-tb); }
+.ci-clash-spark {      /* 두 색의 경계: 메뉴의 칼날과 같은 기울기의 흰 줄 */
+  position: absolute; top: 50%; width: calc(9 * var(--ci-u)); height: calc(50 * var(--ci-u)); transform: translate(-50%, -50%) skewX(-14deg);
+  background: #fff; box-shadow: 0 0 calc(16 * var(--ci-u)) calc(3 * var(--ci-u)) rgba(255, 255, 255, 0.75); animation: ci-blink 0.08s linear infinite alternate;
 }
 .ci-clash-label {
-  position: absolute; top: calc(-46 * var(--ci-u)); font-family: var(--font-title); font-size: calc(30 * var(--ci-u)); color: #ffe27a;
-  -webkit-text-stroke: calc(1.5 * var(--ci-u)) #111; paint-order: stroke fill; animation: ci-blink 0.18s ease-in-out infinite alternate;
+  position: absolute; top: calc(-48 * var(--ci-u)); font-family: var(--font-title); font-size: calc(34 * var(--ci-u)); letter-spacing: -0.02em; color: #ffc93c;
+  -webkit-text-stroke: calc(7 * var(--ci-u)) #0b0c10; paint-order: stroke fill; animation: ci-blink 0.18s ease-in-out infinite alternate;
 }
 .ci-clash-label-l { left: calc(40 * var(--ci-u)); }
 .ci-clash-label-r { right: calc(40 * var(--ci-u)); }
@@ -279,5 +275,5 @@ html.ci-dim #hk-touch { filter: opacity(0.38); }
 
 /* 좁은 화면(세로가 짧은 가로 모바일) */
 @media (max-height: 420px) {
-  .ci-clash { width: min(80vw, calc(1180 * var(--ci-u))); grid-template-columns: calc(390 * var(--ci-u)) 1fr calc(390 * var(--ci-u)); }
+  .ci-clash { width: min(80vw, calc(1180 * var(--ci-u))); grid-template-columns: calc(330 * var(--ci-u)) 1fr calc(330 * var(--ci-u)); }
 }

@@ -148,19 +148,27 @@
 
 ### 1.10 ui — 담당 `ui`
 
+모양과 부품은 `docs/UI_KIT.md` 가, 왜 이 모양인지와 지켜야 할 약속은 20.20절이 정본이다.
+
 | 파일 | 내용 |
 |---|---|
-| `src/ui/index.js` | `UI` — 화면 관리 + `hud` `cutin` `touch` (12.6절) |
-| `src/ui/flow.js` | 메뉴 흐름: 타이틀 → 모드 → 팀 → 경기장 → 옵션 → VS → (경기) → 결과 |
-| `src/ui/screens/*.js` | `title` `menu` `teamselect` `pitchselect` `matchoptions` `vs` `loading` `pause` `halftime` `result` `cup` `dream` `practice` `settings` `help` |
-| `src/ui/stagekit.js` · `blades.js` · `menupics.js` · `css/k2.css` | 새 메뉴의 한 벌: 틀 · 부품 · 화면 바꾸기 · 그림 (docs/UI_KIT.md). 타이틀 뒤에 받는다 |
-| `src/ui/hud.js` + `src/ui/hud/*.js` | 점수판, 팀 초상 줄, 조종 선수 카드, 레이더, 알림 띠, 연타 수, 버튼 안내, 골키퍼 타이밍 고리, 격돌 막대, 화면 밖 공 화살표 |
-| `src/ui/cutin.js` | 컷인 덮개 |
+| `src/ui/index.js` | `UI` — 화면 하나를 띄우고 닫는다, 로딩 · 오류 · 하프타임과 과제 판, `hud` `cutin` `touch` (12.6절) |
+| `src/ui/flow.js` | 메뉴 흐름: 타이틀 → 모드 → 팀 → 경기장 → 옵션 → VS → (경기) → 결과. 화면 모듈은 처음 쓸 때 받는다 |
+| `src/ui/stagekit.js` · `blades.js` · `menupics.js` · `css/k2.css` | 메뉴의 한 벌: 틀 셋(`picture` `dense` `dialog`) · 부품 · 화면 바꾸기 · 그림. 타이틀 뒤에 받는다 |
+| `src/ui/clash.js` | 두 팀의 충돌 화면(팀 고르기 · VS)과 팀의 색을 정하는 `faceOf` `facesOf` `markOf` |
+| `src/ui/screens/*.js` | `title` `menu` `teamselect` `pitchselect` `matchoptions` `ballpick` `vs` `loading` `pause` `halftime` `result` `cup` `dream` `practice` `settings` `help`(`help_body`), 도전 모드의 `career*` |
+| `src/ui/hud.js` | 점수판, 팀 초상 줄, 조종 선수 카드, 레이더, 알림 띠, 연타 수, 버튼 안내, 화면 밖 공 화살표. 팀 판의 색은 `plateOf(색)` 이 정한다 |
+| `src/ui/hudhelp.js` · `keycaps.js` · `cuelook.js` · `cuelook_hud.js` | 경기 중의 안내와 글쇠 그림 |
+| `src/ui/notices.js` · `resultfx.js` · `subtitle.js` · `toast.js` | 특별 알림과 해설 줄, 경기 끝의 박자, 영웅 대사의 자막, 위에서 내려오는 알림과 저장 표시 |
+| `src/ui/cutin.js` · `cutin_art.js` · `cutin_frame.js` · `cutin_gauges.js` | 필살기 컷인, 골키퍼 타이밍 고리, 격돌 막대 |
 | `src/ui/touch.js` | 터치 패드 |
-| `src/ui/portrait.js` | 초상·컷인 그림 받기와 없을 때 그려 내기 (13.4절) |
-| `src/ui/tournament.js` `dreamteam.js` `practice.js` | 8강 컵, 드림팀, 연습·수련 과제 |
-| `src/ui/text.js` | **모든 화면 글자**(한국어). 다른 모듈은 글자를 직접 쓰지 않고 여기서 받는다 |
-| `css/ui.css` `hud.css` `touch.css` `cutin.css` | |
+| `src/ui/portrait.js` | 초상 파일이 없을 때 그려 내는 작은 초상과 영웅의 색 묶음 (13.4절) |
+| `src/ui/tournament.js` `dreamteam.js` `practice.js` | 8강 컵, 드림팀, 수련 과제의 규칙 |
+| `src/ui/career.js` · `career_view.js` · `career_art.js` · `career_keys.js` | 도전 모드의 흐름과 그림 |
+| `src/ui/text.js` + `text_menu.js` `text_front.js` `text_modes.js` `text_hud.js` | **모든 화면 글자**(한국어). 다른 모듈은 글자를 직접 쓰지 않고 `t(열쇠)` 로 받는다. `text.js` 는 타이틀이 받으므로 화면의 글은 나머지 넷에 쓴다 |
+| `css/fonts.css` `base.css` `intro.css` | 타이틀까지 받는 것 (`index.html`) |
+| `css/k2.css` `menu.css` `match_menus.css` `modes.css` `career.css` | 메뉴 (`src/core/sheets.js` 의 `menu` · `career` 묶음) |
+| `css/hud.css` `hudhelp.css` `notices.css` `touch.css` `cutin.css` `resultfx.css` `subtitle.css` `fx2d.css` | 경기 (`match` 묶음) |
 | `src/scenes/uilab.js` | `?scene=uilab` 화면·HUD 보기 |
 
 ### 1.11 audio — 담당 `audio`
@@ -274,11 +282,7 @@ export { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
   <title>풍운축구: 영웅 격투 리그</title>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/fx2d.css">
-  <link rel="stylesheet" href="css/ui.css">
-  <link rel="stylesheet" href="css/hud.css">
-  <link rel="stylesheet" href="css/touch.css">
-  <link rel="stylesheet" href="css/cutin.css">
+  <link rel="stylesheet" href="css/intro.css">
   <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
   <script type="module" src="src/main.js"></script>
 </head>
@@ -309,7 +313,8 @@ export { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 - `#hk-root` 는 `position: fixed; inset: 0; width: 100vw; height: 100dvh; overflow: hidden; touch-action: none; user-select: none`.
 - CSS 파일이 아직 없어도 게임은 돈다(`tools/serve.mjs` 는 없는 `css/*.css` 에 빈 CSS 를 준다 — 16.4절. 다른 서버에서는 404 가 날 뿐이다). 각 담당은 자기 CSS 를 빈 파일로라도 먼저 만든다.
 - `<html data-hk>` 는 `loading` → `ready` (또는 `error`) 로 바뀐다. 자동화가 이것을 기다린다.
-- 글꼴은 `css/fonts.css` 가 정한 변수 `--font-title`(제목·붓글씨 대용) · `--font-ui`(화면 글자) · `--font-body`(본문)만 쓴다.
+- 나머지 스타일시트는 `src/core/sheets.js` 가 쓰기 직전에 받는다(`loadSheets('menu' | 'career' | 'match')`). 받는 때가 달라도 겹치는 차례는 늘 그 파일의 `ORDER` 다. 새 시트를 더하면 `ORDER` 와 묶음에 함께 적는다. `career.css` 는 `match` 묶음에 넣지 않는다: 도전 모드의 경기는 이미 받은 뒤에 시작하고, 영웅만 나오는 경기는 일반 선수의 파일을 하나도 받지 않아야 한다(`tools/career/generic_shots.mjs` 의 hero).
+- 글꼴은 `css/fonts.css` 가 정한 변수만 쓴다: `--font-title`(굵은 제목 글꼴 'HK Title') · `--font-ui`(화면 글자 'HK UI') · `--font-brush`(붓글씨, 타이틀과 컷인에만). 파일은 게임에 나오는 글자만 추려 구웠다. 글을 더해 새 글자가 생기면 `tools/pipeline/ui/fonts.py` 로 다시 굽고 `cover.py` 로 빠진 글자가 없는지 본다.
 
 ---
 
@@ -1714,7 +1719,9 @@ export class UI {
   loading(progress, label)          // 로딩 화면. progress 0…1, 끝나면 loading(null)
   error(message)                    // 오류 화면
   async pauseMenu()                 // → 'resume'|'restart'|'quit'
-  portrait(heroId, size)            // → HTMLElement. 초상 (없으면 그려 낸 것 — 13.4절)
+  screen(spec)                      // → Promise<닫힐 때의 값>. spec.k2 = 'picture'|'dense'|'dialog' (docs/UI_KIT.md)
+  confirm({ title, body, yes, no }) // → Promise<bool>. 처음 고른 답은 "아니요"
+  async k2()                        // → stagekit. 메뉴의 한 벌(모듈 · 스타일시트 · 얼굴 자리)을 한 번 받는다
   banner(text, opts)                // 알림 띠. opts = { color, ticks }
   hud                               // 생명 주기를 가진 HUD 모듈
   cutin                             // { show(ev, match), hide() } — hud.onEvent 가 부른다
@@ -1744,6 +1751,7 @@ Intent = { type: 'match', config, context: { mode, cup, lesson } } | { type: 'me
 
 - **컷인(`cutin.js`)**: `special{phase:'cutin'}` 에 뜬다. 그림은 13.4절, 이름은 `special.name`(붓글씨), 대사는 `special.quote`. 길이는 사건의 `len` 틱이고 진행은 `match.cine.t / match.cine.len` 에서 읽는다(프레임이 밀려도 맞는다). `len` 이 `cutin.short` 이하면 그림 없이 이름 띠만. `ultimate` 는 화면 전체 그림. `chainLen > 1` 이면 두 번째 컷인이 반대쪽에서 들어온다.
 - **터치(`touch.js`)**: `BALANCE.touch` 의 배치. 포인터 사건으로 받고 매 프레임 `ctx.input.setTouch()` 를 부른다. 버튼의 글자와 빛은 `team.hint` 에서. `ctx.input.lastDevice === 'touch'` 일 때만 보인다(`?touch=1` 이면 늘).
+- 메뉴 화면은 모두 `ui.screen({ k2 … })` 다. 타이틀만 `k2` 없이 제 그림을 그린다(타이틀까지 받는 양에 한 벌이 들지 않게).
 - 화면 흐름과 대진표·드림팀·연습은 ui 의 재량이되, 경기를 시작할 때는 8.1절의 `config` 를 만들어 `Intent` 로 돌려준다. 대진표의 다른 경기는 `createRunner` 로 프레임마다 조금씩 돌린다.
 
 ### 12.7 `AudioSys` (`src/audio/index.js`)
@@ -1880,7 +1888,6 @@ export default {
 | 컷인 | `cutins/<heroId>.webp` | 1280×720, 얼굴이 한쪽 1/3 에 | 초상 → 그려 낸 컷인 (13.4절) | ui |
 | 궁극기 컷인 | `cutins/<heroId>_ult.webp` | 1920×1080, 화면 전체 | `cutins/<heroId>.webp` → 위와 같음 | ui |
 | 필살기 컷인 (새, 선택) | `cutins/<specialId>.webp` — `roster.json` 의 `specials[].id` | 1280×720, 투명 배경 인물 + 기술 자세, 150 KB 이하 (FABLE_PLAN 3.2 선택 항목). `img_finish.py key` 는 `cutins/<heroId>` 가 아닌 이름을 필살기 id 로 맞춰 본다 | `cutins/<heroId>.webp` → 위와 같음 (읽는 코드 아직 없음 — 5.1-7 컷인 겹 단계가 `portrait.js` 에서 `cutins/<heroId>.webp` 보다 먼저 찾게 한다, HUD · 컷인 쪽) | ui |
-| 선택 화면 전신 (새) | `portraits/<heroId>_full.webp` | 768×1024, 투명 배경 전신, 발 아래 맞춤(알파 경계로 자른 뒤 아래 붙임), 120 KB 이하 (FABLE_PLAN 7). `tools/pipeline/img_finish.py key` 가 만든다 | 초상 (읽는 코드 아직 없음 — 5.1-3 · 4 의 팀 선택 · VS 화면, ui 화면 쪽) | ui |
 | 소품 | `props/<id>.glb`, 목록 `props/index.*.json` | 13.5절 | 도형 대역 (13.5절) | gfx-stage |
 | 소환물 | `props/<summonId>.glb` | `roster.json` 의 `summons[].modelDesc` 치수, 원점 = 바닥 가운데, 앞 = +Z | 도형 대역 (13.5절) | gfx-fx |
 | 공 | `props/ball_classic.glb` `ball_fire.glb` `ball_ice.glb` `ball_thunder.glb` `ball_spirit.glb` | 지름 0.22 m, 원점 = 중심 | 무늬를 그린 공 | gfx-chars |
@@ -1893,11 +1900,9 @@ export default {
 | 이펙트 질감 | `tex/fx/<name>.webp` — `spark` `flare` `smoke` `ring` `streak` `crack` `glyph_<element>` | 256–512 정사각, 흑백 + 알파 | 캔버스에 그린 것 (gfx-fx 가 가진 그리기 함수 — 파일을 읽는 코드 아직 없음, `particles.js` · `impacts.js` 의 정지 질감 단계, fx 쪽) | gfx-fx |
 | 붓 획 질감 (새) | `tex/fx/brush_1.webp` `brush_2.webp` `brush_3.webp` | 1024 이하 투명 먹 붓 획, 80 KB 이하 (FABLE_PLAN 3.3 "붓 획 3") — 의성어 · 콤보 띠의 먹 번짐 판, 컷인 띠 | 없음 (CSS · 캔버스 그대로 — 읽는 코드 아직 없음, 5.1-7 컷인 겹 · 콤보 띠 단계, HUD · 컷인 쪽) | gfx-fx · ui |
 | 이펙트 플립북 (새) | `tex/fx/<name>_sheet.webp`, 목록 `tex/fx/flipbooks.json` | 한 장 아틀라스 cols×rows 칸(기본 칸 256, 2048 이하, 200 KB 이하), 칸은 왼쪽 위부터 오른쪽 · 아래로. 목록 항목 `{ file, cols, rows, frames, fps, frame:[w,h], additive, blend, loop }` (+ 고를 것 `size` m · `orient:"ground"` · `tint` · `alpha` · `life` · `grow` · `psize` · `occlude`) — additive 면 검은 바탕을 미리 곱한 더하기(검정 = 안 보임). 읽는 이름: `<원소>_burst`(없으면 `burst`) · `imp_<임팩트>` 는 필살기 임팩트에 덧얹는 그림판(이름 하나 = 그리기 하나, 뜬 동안만), `hit_spark` · `dust` · `smoke` · `splash` · `debris` 는 빛 · 먼지 풀의 입자 칸(그리기 늘지 않음). 읽는 코드 `src/gfx/fx/flipbook.js` (impacts.js · particles.js 가 부름, 경기 시작 첫 프레임에 그 경기 필살기의 그림을 미리 받음). `tools/pipeline/img_finish.py flipbook` 이 GIF 에서 만들고 항목을 넣는다(위의 읽는 이름만 받고, 다시 묶어도 손으로 맞춘 값은 남긴다), 대역은 `fx_standin.py` (형식 · 이름 `tools/pipeline/README.md`) | 목록 · 그 이름이 없으면 지금의 입자 그대로 | gfx-fx |
-| UI 그림 | `ui/<name>.webp` — `logo` `bg_title` `bg_vs` `flag_<teamId>` `emblem_<teamId>` `icon_<element>` (+ 새 `bg_title_fg` `bg_bracket` `trophy` `emblem_<teamId>_s`) | 크기 · 예산은 `tools/pipeline/asset_specs.json` (FABLE_PLAN 3.1) | CSS 와 캔버스로 그린 것 (읽는 코드 아직 없음 — 5.1-1 UI 그림 연결, ui 화면 쪽) | ui |
-| 모드 배경 (새) | `ui/bg_<mode>.webp` — `src/ui/screens/menu.js` 의 모드 id (`quick` `cup` `dream` `practice` `watch` `settings` `help`) | 1920×1080, 불투명, 250 KB 이하. `img_finish.py key` 는 모드 id 가 아니면 거절 | 지금의 CSS 배경 (읽는 코드 아직 없음 — 5.1-1 · 3 모드 선택 화면, ui 화면 쪽) | ui |
-| 경기장 카드 (새) | `ui/pitch_<pitchId>.webp` | 1280×720, 불투명, 150 KB 이하 — 경기장 선택 카드 · 로딩 그림 | 지금의 카드 (읽는 코드 아직 없음 — 5.1-1 · 3 경기장 선택 · 로딩, ui 화면 쪽) | ui |
-| UI 틀 (새) | `ui/frame_<name>.webp` | 9조각 판(모서리 + 변 띠, 가운데는 비움), CSS `border-image` 로 늘린다. `tools/pipeline/img_finish.py nineslice` 가 틀 그림에서 잘라 붙이고 CSS 한 줄을 알려 준다 | CSS 테두리 (읽는 코드 아직 없음 — 5.1-2 UI 키트 CSS, ui css 쪽) | ui |
-| UI 단추 (새) | `ui/btn_<name>.webp` — 예 `btn_primary` `btn_primary_hover` `btn_primary_down` (3상태) | 투명, 한 변 512 이하, 40 KB 이하. 늘어나는 단추는 `nineslice` 로 판을 만든다 | CSS 단추 (읽는 코드 아직 없음 — 5.1-2 UI 키트 CSS, ui css 쪽) | ui |
+| UI 그림 | `ui/<name>.webp` — `bg_title` `trophy` `emblem_<teamId>` `emblem_<teamId>_s` `icon_<element>` | 크기 · 예산은 `tools/pipeline/asset_specs.json` | 팀 색과 글자로 그린 표식 | ui |
+| 메뉴 그림 | `ui/menu/` — `key_<바탕>` 여덟 · `night_<teamId>` 아홉 · `big/<heroId>` 열셋 · `duo/<heroId>` 마흔 · `gray/<heroId>` 여섯 · `logo` `ball` | 굽는 도구와 크기는 `tools/pipeline/ui/README.md` | 어두운 바탕, `cutins/` 의 그림 (`docs/UI_KIT.md` 6장) | ui |
+| 경기장 그림 | `ui/pitch_<pitchId>.webp` · `pitch_<pitchId>_s.webp` | 큰 것은 1280×720, 작은 것은 고르는 띠와 레이더 옆에 쓴다 | 어두운 바탕 | ui |
 | 효과음 | `audio/sfx/<name>.mp3` | 44.1 kHz 모노, 2초 이하 | 합성음 (13.6절) | audio |
 | 음악 | `audio/music/<id>.mp3` — `menu` `match_a` `match_b` `match_c` `match_d` `golden` `victory` `defeat` | 스테레오, 순환점 = 파일 끝 (`victory` `defeat` 는 한 번). 경기 받기에서 그 경기장의 음악 + `golden` `victory` `defeat` 를 받는다 (`src/audio/index.js` — 이미 읽음) | 합성 순서기 (13.6절) | audio |
 | 배경음 | `audio/amb/<id>.mp3` — `pitch.ambience` 의 값 (`stadium` `village` `waves` `space` `wind_cold` `lava` `court` `desert_wind`) | 스테레오, 순환 | 걸러 낸 잡음 합성 | audio |
@@ -1995,16 +2000,17 @@ export function buildPlaceholder(hero, colors, slotRole)   // → { scene, skinn
 
 **클립 묶음이 없을 때**: `lib.init()` 이 실패하면(`clips/index.json` 없음) `Chars` 는 `procanim.js` 만으로 모든 상태를 움직인다(14.7절). 절차 자세는 정규 회전으로 적혀 있어서 대역 인형에도 진짜 영웅 뼈대에도 15.3절의 식으로 똑같이 맞는다.
 
-### 13.4 초상과 컷인 (`src/ui/portrait.js`)
+### 13.4 초상과 컷인 (`src/ui/portrait.js` · `menupics.js` · `cutin_art.js`)
 
 ```js
-export function portraitEl(ctx, heroId, size)             // → HTMLElement (정사각 div.ui-portrait). 그림이 오면 갈아 끼운다
-export async function cutinImage(ctx, heroId, ultimate)   // → { el: HTMLElement, generated: bool }
-export function drawPortrait(canvas, hero, team)          // 그려 낸 초상
-export function drawCutin(canvas, hero, team, special)    // 그려 낸 컷인
+export function drawPortrait(canvas, hero, team, elementColor)   // 그려 낸 초상
+export function portraitCanvas(ctx, heroId, size, team)          // → canvas. HUD 와 컷인의 작은 칸
+export function heroLook(data, heroId, team)                     // → { hero, team, element, elementColor }
 ```
 
-- 초상: `portraits/<heroId>.webp` 가 있으면 `<img>`. 없으면 `drawPortrait` — 정사각 캔버스에 팀 색 대각선 배경(`primary` → `secondary`), 원소 색 테두리(그 영웅의 첫 필살기 원소), 가운데에 이름 첫 글자(`--font-title`, 캔버스 높이의 55%), 아래 띠에 역할 약자(`GK` `DF` `MF` `FW`)와 체형별 어깨 실루엣(둥근 사다리꼴 + 원). 같은 영웅은 언제나 같은 그림이 나온다(무작위 없음).
+- 초상 파일은 `portraits/<heroId>.webp`(512×512)다. 메뉴는 `menupics.js` 와 `stagekit.js` 의 `kit.pic` 으로 받고, HUD 와 컷인은 `cutin_art.js` 로 받는다. 만든 선수(ext)의 얼굴은 사진관(`ctx.portraits`)이 준다.
+- 파일이 없으면 `drawPortrait` 가 그린다 — 팀 색 대각선 배경, 원소 색 테두리, 가운데에 이름 첫 글자, 아래 띠에 역할, 체형별 어깨 실루엣. 같은 영웅은 언제나 같은 그림이다(무작위 없음).
+- 메뉴의 큰 그림: `ui/menu/big/<heroId>.webp` → 없으면 `cutins/<heroId>.webp`. 두 색조는 `duo/`, 흑백은 `gray/` 다. 얼굴의 자리는 표(`stagekit.js` 의 `ready`)가 알려 주고 `kit.seat` 가 그 자리에 앉힌다.
 - 컷인(일반): `cutins/<heroId>.webp` → 없으면 `portraits/<heroId>.webp` 를 크게(얼굴이 화면 오른쪽 1/3 에 오도록 `object-position`) + 뒤에 원소 색 속도선 → 그것도 없으면 `drawCutin`: 원소 색 방사형 속도선 배경, 오른쪽에 `drawPortrait` 와 같은 실루엣을 크게, 왼쪽에 기술 이름 자리. `generated: true`.
 - 컷인(궁극기): `cutins/<heroId>_ult.webp` → 일반 컷인의 차례를 그대로 따르되 화면 전체로 깐다.
 - 받은 그림은 `heroId` 로 캐시한다. 경기의 `load(info)` 에서 열 명의 초상과 컷인을 미리 받아 둔다(컷인이 뜨는 틱에 디코딩으로 멈칫하지 않게 `image.decode()` 까지).
@@ -3277,7 +3283,7 @@ node tools/check.mjs [--require M0|M1|M2|M3|M4|M5] [--json <파일>]
 | `console` | `src/**` | `console.log` · `console.debug` · `console.info` · `debugger` 는 FAIL. 첫 인자가 `'[hk:` 로 시작하는 글자가 아닌 `console.warn` 은 WARN (2.5절) | FAIL · WARN |
 | `exports` | 18.4절의 이정표 파일 | `--require Mx` 면 그 이정표까지의 파일이 모두 있고 표에 적힌 이름을 내보내야 한다(`export function|class|const NAME`, `export { … }`, `export default`). `--require` 가 없으면 있는 것 · 없는 것의 표만 찍는다 | FAIL · 정보 |
 | `node-load` | `src/data/index.js` `src/sim/index.js` `src/core/rng.js` `src/core/math.js` | node 에서 실제로 `import()` 해 본다. 던지면 FAIL — 시뮬레이션은 DOM 없이 떠야 한다(BRIEF 3장) | FAIL |
-| `names` | `src/**` `css/**` | 파일 이름이 `[a-z0-9_]+\.(js|css)` 가 아님. CSS 클래스 머리말(2.4절)이 파일의 주인과 다름 — `base.css` `hk-`, `ui.css` `ui-`, `hud.css` `hud-`, `touch.css` `tp-`, `cutin.css` `ci-`, `fx2d.css` `fx2d-` | FAIL · WARN |
+| `names` | `src/**` `css/**` | 파일 이름이 `[a-z0-9_]+\.(js|css)` 가 아님. CSS 클래스 머리말(2.4절)이 파일의 주인과 다름 — `base.css` `hk-`, `intro.css` `ti-`, `k2.css` `menu.css` `match_menus.css` `modes.css` `k2-`, `hud.css` `hud-`, `touch.css` `tp-`, `cutin.css` `ci-`, `fx2d.css` `fx2d-` | FAIL · WARN |
 | `text` | `src/**` (`src/ui/text.js` · `src/data/**` · `src/dev/**` · 실험실 장면 빼고) | 문자열 글자 안의 한글(`/[가-힣]/`). 주석과 `console.warn` 의 글자는 괜찮다 (2.4절) | WARN |
 | `size` | `src/**` · `css/**` · `assets/heroes/*.glb` | 파일 하나가 150 KB 넘음은 WARN, `src/**` + `css/**` 합이 17.4절의 예산을 넘음은 FAIL, 영웅 GLB 가 600 KB 넘음은 WARN | FAIL · WARN |
 | `render-ro` | `src/gfx/**` `src/ui/**` `src/audio/**` | `match.` 으로 시작하는 왼쪽 값에 `=` · `+=` · `-=` · `*=` · `/=` · `++` · `--` (렌더는 상태를 읽기만 한다 — 20.13절) | FAIL |
@@ -3535,7 +3541,7 @@ PerfReport {
 | `gfx-chars` | `chars.js` · `chars/*` · `viewer` | `animlib.js` · 클립 · `yi_sunsin.glb` 는 이미 있다. 상태는 회전목마 | M2 |
 | `gfx-fx` | `fx/*` · `fxlab` | 회전목마가 모든 사건과 모든 `cls` 를 낸다, `NullChars.getAnchor` | M2 (타격감), M3 (필살기) |
 | `gfx-camera` | `camera.js` · `camera/*` · `camlab` | 회전목마 | M2, M3 (연출 샷) |
-| `ui` | `ui/*` · `css/ui.css` `hud.css` `touch.css` `cutin.css` · `uilab` | `mockSummary`, 회전목마, `NullAudio` | M2 (HUD), M4 (흐름 · 컵 · 터치) |
+| `ui` | `ui/*` · 1.10절의 `css/*` · `uilab` | `mockSummary`, 회전목마, `NullAudio` | M2 (HUD), M4 (흐름 · 컵 · 터치) |
 | `audio` | `audio/*` · `audiolab` | 회전목마 | M2 (타격음), M4 (음악 · 관중 · 음성) |
 | `tools` | `serve` · `check` · `schema` · `manifest` (첫날), `simtest` · `simview` · `shot` | `--stub`, 회전목마로 `schema` 를 스스로 시험 | M1 (simtest), M2 (shot) |
 
@@ -4294,3 +4300,22 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 때리기 | `fx/index.js` `HIT` · `hit()` | 약 · 중 · 강 · 반격이 크기만이 아니라 겹의 수로 갈린다(고리 · 조각 · 속 불꽃 · 먼지) |
 | 받는 때 | `fx/index.js` `load()` | `summons.js` · `summonrig.js` · `ride.js` 는 경기에서만 받는다. 타이틀까지의 받기에 들지 않게 정적 import 로 바꾸지 않는다 |
 | 검사 | `tools/simtest/summon_test.mjs` | 노드 이름 · 색 · 진하기 · 대포가 제자리에서 쏘는가 · 말이 탄 선수를 따르는가. 브라우저 없이 돈다 |
+
+### 20.20 새 메뉴와 경기 화면 (2026-12-23)
+
+소유자의 말 "메뉴 밤티 너무 촌스러움" 과 "클로드 느낌이 너무 강해. 전부 고급스럽게 진짜 게임 메뉴처럼" 에 답한 새 판이다. 옛 메뉴의 스타일시트(`ui.css` `kit.css`), 부품(`kitx.js` `kitart.js` `backdrop.js`), 글꼴 셋, 테두리와 단추 그림은 지웠다. 디자인 정본은 `tools/pipeline/ready/ui2/SPEC.md`, 쓰는 법은 `docs/UI_KIT.md` 다.
+
+| 무엇 | 자리 | 계약 |
+|---|---|---|
+| 네 가지 규칙 | `docs/UI_KIT.md` 1장 | 하얀 판은 지금 누르면 되는 것에만 쓴다. 기울기는 그림을 자르는 선에만 쓴다. 고른 영웅만 제 색이다. 상자 · 둥근 모서리 · 빛 번짐을 쓰지 않는다 |
+| 크기의 단위 | `--u` (메뉴 `k2.css`) · `--hu` (HUD 와 덮개) · `--ci-u` (컷인) | 1u 는 1000×609 화면의 1 px. 글자는 13 px, 누르는 자리는 44 px 밑으로 내려가지 않는다 |
+| 화면 바꾸기 | `blades.js` 의 상태 `idle` → `armed` → `in`(덮는 중) → `shut` → `out`(여는 중), 그리고 `held` | 누름에 바로 칼날이 나가고, 덮인 뒤에 새 화면을 짓는다. 새 그림이 풀리거나 120 ms 가 지나면 연다. 묻는 창이 떠 있는 동안의 밑 화면은 `held` 로 붙잡아 두고, 새 화면은 그 위에 놓는다(`place()` 의 이 조건을 지우지 않는다). 바뀌는 동안의 누름은 하나만 남긴다 |
+| 두 팀의 색 | `clash.js` `faceOf` `facesOf` | 두 팀이 비슷한 색이면 뒤에 정한 쪽이 다른 색을 쓴다. 흰 판과 어두운 바탕 둘 다에서 읽히는 색만 쓴다. HUD 는 `hud.js` `plateOf`, 도전 모드는 `screens/career_parts.js` `tintOf` 가 같은 일을 한다 |
+| 결과의 표 | `screens/result.js` `scoreLine` `statTable` | 결과와 하프타임이 함께 쓴다 |
+| 경기 위의 화면 | `screens/pause.js` `keepScore` · `k2-pause-on` · `k2-half-on` | 일시정지와 하프타임은 점수판을 남기고 나머지 HUD 를 감춘다 |
+| 이름을 나누는 법 | `stagekit.js` `nameLines()` · `k2-nth` | 긴 이름은 두 줄이다. "1세" "2세" 는 다음 줄로 내리지 않고 이름 옆에 작게 붙인다 |
+| 유니폼의 이름과 등번호 | `kit.shirt` · `career_art.js` `dressShirt` | 무늬가 있는 옷에서는 글자에 바탕색 테두리를 두른다. 네모 판을 깔지 않는다 |
+| 되돌릴 수 없는 말 | `base.css` `.hk-overlay` `.hk-error` | 오류 · 화면을 되살리는 중 · 가로로 돌리기. 메뉴의 시트가 오기 전에도 떠야 하므로 `base.css` 가 제 모양을 가진다 |
+| 자막 | `subtitle.js` · `css/subtitle.css` · 저장 열쇠 `voiceSubtitle` | 영웅의 외침을 글로 보인다. 설정의 '소리' 에서 끈다. 이름표와 겹치면 자막이 위로 비킨다 |
+| 그대로 둔 것 | 타이틀의 그림과 로고 · 컷인의 붓과 금박 틀 | 소유자가 승인했고, 필살기의 박력이 여기서 나온다. 컷인 안의 격돌 막대와 글쇠만 점수판의 곧은 판으로 바꿨다 |
+| 검사 | `tools/check.mjs`(클래스 머리말 · 타이틀 예산) · `tools/static_check.mjs` · `tools/shot.mjs --preset ui`, `menus` · `tools/career/flow_proof.mjs` | 화면마다 넘친 글자 0 · 콘솔 오류 0 |

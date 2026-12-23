@@ -486,7 +486,7 @@
 .cr-keys-last { justify-content: flex-start; margin: 0; } .cr-keys-last > .cr-key { height: max(46px, calc(64 * var(--u))); }
 .cr-key-lang { flex-basis: calc(18% - 3px); font-size: var(--t5); } .cr-key-space { flex-basis: calc(44% - 3px); font-size: var(--t5); }
 
-/* ── 알림 띠 · 저장 표시: 어느 화면 위에나 (src/ui/kitx.js) ── */
+/* ── 알림 띠 · 저장 표시: 어느 화면 위에나 (src/ui/toast.js) ── */
 #hk-screens > .cr-layer { pointer-events: none; }
 .cr-layer { --u: min(100vw / 1000, 100vh / 609); position: absolute; inset: 0; z-index: 30; font: 400 max(14px, calc(18 * var(--u)))/1.2 var(--font-ui); color: #fff; }
 .cr-toasts { position: absolute; left: 50%; top: calc(70 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; }

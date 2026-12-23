@@ -197,6 +197,7 @@
 /* ── 유니폼 등판 ── */
 .k2-shirt { position: relative; }
 .k2-shirt canvas { width: 100%; }
+.k2-shirt-name, .k2-shirt-no { -webkit-text-stroke: .1em var(--edge, transparent); paint-order: stroke; }   /* 사선 띠에 닿아도 읽히게 바탕색 테 */
 .k2-shirt-name { position: absolute; left: 0; right: 0; top: 21%; text-align: center; font-family: var(--cut); letter-spacing: .06em; line-height: 1; white-space: nowrap; }
 .k2-shirt-no { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-family: var(--cut); line-height: 1; letter-spacing: -.03em; }
 
