@@ -224,7 +224,8 @@ export class StageCam {
   // ───────── PIECE 2: pictures set by hand, a seat, a boss who is not gone yet ─────────
   /** this page's own picture (films2.js PAGES[set](dir, hero) -> [picture of page 1, …]; a picture = [eye from, eye to, look from, look to, { hero, act, secs }] · 'keep' = the one before stays · null = the director looks for one) */
   _setOf(d) {
-    this._keys(); const q = this.keyOf.get(d.who + '|' + d.text), M = q ? PAGES[q.k] : undefined; if (!M || this.off) { this.set = null; this.setKey = ''; return undefined; }
+    this._keys(); let q = this.keyOf.get(d.who + '|' + d.text); if (q === undefined && PAGES[d.who + '|' + d.text] !== undefined) q = { k: d.who + '|' + d.text, i: 0 };   // (a line that stands in the story's rows and in no set: a sign)
+    const M = q ? PAGES[q.k] : undefined; if (!M || this.off) { this.set = null; this.setKey = ''; return undefined; }
     if (this.setKey !== q.k || this.set === null) { this.setKey = q.k; try { this.set = M(this, this.sc.sim.hero); } catch (e) { this.set = null; console.warn('[v2g] pictures of ' + q.k + ':', String(e?.message ?? e)); } }
     return this.set?.[q.i] ?? undefined;
   }
@@ -537,7 +538,11 @@ export class StageCam {
   _covered(T, S, L, near) {
     const G = this.sight; G.look(T, this.F, this.Vw, this.Vh, this.boxTop, S, L, near); let p = Math.max(0, G.clut - 0.08) * 220;
     for (let b = 0; b < (L ? 2 : 1); b++) p += (b ? 0.75 : 1) * (Math.max(0, G.head[b] - 0.04) * 700 + Math.max(0, G.chest[b] - 0.06) * 330 + Math.max(0, G.hips[b] - 0.12) * 170 + Math.max(0, G.legs[b] - 0.3) * 50);
-    return p;
+    // other people: nobody stands between the camera and him who speaks, and he is not shown from behind when he can be shown from the side
+    const fl = Math.sqrt(T[3] * T[3] + T[5] * T[5]) || 1, wS = (S.x - T[0]) * T[3] + (S.hy - 24 - T[1]) * T[4] + (S.z - T[2]) * T[5], sS = ((S.x - T[0]) * T[5] - (S.z - T[2]) * T[3]) / fl / Math.max(30, wS), h = this.sc.sim.hero, P = this.sc.people.list;
+    const body = (x, y, z) => { const w = (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5]; if (w > wS - 20 || w < 24) return 0; const s = ((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl / w, r = 15 / wS + 19 / w; return clamp(1.25 - Math.abs(s - sS) / r, 0, 1); };
+    let o = 0; if (S.k !== 'hero') o = body(h.x, h.y + 60, h.z); for (let i = 0; i < P.length; i++) { const q = P[i]; if (q.on && q !== S.p && Math.abs(q.x - S.x) + Math.abs(q.z - S.z) < 700) o = Math.max(o, body(q.x, (q.y ?? S.y) + 60, q.z)); }
+    p += o * 190; let ax = S.a3?.dx ?? 0, az = S.a3?.dz ?? 0; if (this.L !== null) { ax = this.L.x - S.x; az = this.L.z - S.z; } const al = Math.sqrt(ax * ax + az * az) || 1, t = -(ax * T[3] + az * T[5]) / al / fl; return p + Math.max(0, -0.12 - t) * 90;
   }
   /** what stands in the way of this place: 1e4 = it cannot be, else a small cost */
   _blocked(kind, ex, ey, ez, S, L) {

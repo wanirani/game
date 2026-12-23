@@ -75,6 +75,7 @@ const TREE = {
   },
 };
 
+const CRK = [[0.035, 0.035, 0.045], [0.36, 0.35, 0.37], [0.36, 0.35, 0.37], [0.035, 0.035, 0.045]];   // MEND2: a crack is dark on one side and has a pale broken edge on the other (left foot, right foot, right top, left top)
 Object.assign(PROPS, {
   /**
    * MEND2: the beginning of a vault over a side wall of a crypt: rough masonry springs from the wall's top, bends inwards and is lost in black; stone ribs rise from corbels
@@ -228,13 +229,13 @@ Object.assign(WALLPROPS, {
     }
   },
   crack(G, F, s) {
-    const len = s.len ?? 160, n = Math.max(3, Math.round(len / 26)), sd = s.seed ?? 1, q = { tint: [0.05, 0.05, 0.065], vary: 0, k: 1 };
-    let u = s.u, y = s.y, wd = 2.2;   // LOOK-VERIFY: half-width at the foot 2.2 (was 3.4: at the church door the crack read as a black ribbon laid on the wall)
+    const len = s.len ?? 160, n = Math.max(3, Math.round(len / 26)), sd = s.seed ?? 1, q = { vary: 0.2, mul: CRK }, qt = { vary: 0, mul: [CRK[0], CRK[0], CRK[1]] };
+    let u = s.u, y = s.y, wd = 1.5;   // LOOK-VERIFY: half-width at the foot 2.2 (was 3.4: at the church door the crack read as a black ribbon laid on the wall)
     for (let i = 0; i < n; i++) {
       const nu = u + (hash(i + sd, s.u) - 0.5) * 30 + (s.lean ?? 0) * len / n, ny = y + len / n * (0.7 + 0.6 * hash(sd, i + 2)), nw = wd * 0.8;
       G.quad4('white', F.pt(u - wd, y, 0.7), F.pt(u + wd, y, 0.7), F.pt(nu + nw, ny, 0.7), F.pt(nu - nw, ny, 0.7), F.n, q);
-      if (i % 2 === 1) { const bu = u + (hash(i, sd + 9) > 0.5 ? 1 : -1) * (16 + 14 * hash(sd, i)), by = y + 16 + 10 * hash(i, sd); G.tri('white', F.pt(u - 1.6, y, 0.7), F.pt(u + 1.6, y + 3, 0.7), F.pt(bu, by, 0.7), F.n, q); }
-      u = nu; y = ny; wd = nw;
+      if (i % 2 === 1) { const bu = u + (hash(i, sd + 9) > 0.5 ? 1 : -1) * (16 + 14 * hash(sd, i)), by = y + 16 + 10 * hash(i, sd); G.tri('white', F.pt(u - 1, y, 0.7), F.pt(u + 1, y + 2, 0.7), F.pt(bu, by, 0.7), F.n, qt); }
+      u = nu + (i % 3 === 2 ? (hash(sd, i + 5) - 0.5) * 9 : 0); y = ny; wd = nw;
     }
   },
   ivy(G, F, s) {

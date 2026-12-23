@@ -51,8 +51,8 @@ function archBand(G, F, mat, u, hw, yS, rise, kind, w, th, o = {}) {
 export function windowAt(G, F, s, w0, wallMat) {
   const hw = s.w / 2, u0 = s.u - hw, u1 = s.u + hw, y0 = s.y, y1 = s.y + s.h, d = s.depth ?? 9, fm = s.frame ?? 'trimstone';
   const rise = s.arch ? (s.arch === 'point' ? Math.min(s.h * 0.45, hw * 1.3) : hw) : 0, yS = y1 - rise, dk = { k: 0.6, vary: 0 };
-  G.quad(wallMat, F.pt(u0, y0, w0), F.vec(0, 0, -d), [0, yS - y0, 0], F.vec(1, 0, 0), dk);          // 문설주 안쪽 (왼)
-  G.quad(wallMat, F.pt(u1, y0, w0), F.vec(0, 0, -d), [0, yS - y0, 0], F.vec(-1, 0, 0), dk);         // (오른)
+  G.quad(wallMat, F.pt(u0, y0, w0), F.vec(0, 0, -d), [0, y1 - y0, 0], F.vec(1, 0, 0), dk);          // 문설주 안쪽 (왼). MEND2: up to the top of the hole (it ended at the spring of an arch: the sky showed through at the arch's shoulder)
+  G.quad(wallMat, F.pt(u1, y0, w0), F.vec(0, 0, -d), [0, y1 - y0, 0], F.vec(-1, 0, 0), dk);         // (오른)
   G.quad(fm, F.pt(u0, y0, w0), F.vec(u1 - u0, 0, 0), F.vec(0, 0, -d), [0, 1, 0], { k: 0.9, vary: 0 }); // 안쪽 창턱
   if (y1 > 250) G.quad(wallMat, F.pt(u0, y1, w0), F.vec(u1 - u0, 0, 0), F.vec(0, 0, -d), [0, -1, 0], { k: 0.45, vary: 0, keep: true });
   // 유리
@@ -106,16 +106,17 @@ function doorIrons(G, F, u0, u1, y0, yS, wp, h) {
 export function doorAt(G, F, s, w0, yb, wallMat, boxes) {
   const hw = s.w / 2, u0 = s.u - hw, u1 = s.u + hw, up = s.rise ?? 0, y0 = yb + up, y1 = y0 + s.h, d = s.depth ?? 15;
   const rise = s.arch ? (s.arch === 'point' ? Math.min(s.h * 0.4, hw * 1.25) : hw) : 0, yS = y1 - rise, dk = { k: 0.5, vary: 0 };
-  G.quad(wallMat, F.pt(u0, y0, w0), F.vec(0, 0, -d), [0, yS - y0, 0], F.vec(1, 0, 0), dk);
-  G.quad(wallMat, F.pt(u1, y0, w0), F.vec(0, 0, -d), [0, yS - y0, 0], F.vec(-1, 0, 0), dk);
+  const yT = y1 + (rise ? d * 0.8 : 0);   // MEND2: behind an arch the hole is closed up to its top and a little over it (the sky showed through at the arch's shoulder when one stood near and looked along the wall)
+  G.quad(wallMat, F.pt(u0, y0, w0), F.vec(0, 0, -d), [0, yT - y0, 0], F.vec(1, 0, 0), dk);
+  G.quad(wallMat, F.pt(u1, y0, w0), F.vec(0, 0, -d), [0, yT - y0, 0], F.vec(-1, 0, 0), dk);
   G.quad('stone', F.pt(u0, y0, w0), F.vec(u1 - u0, 0, 0), F.vec(0, 0, -d), [0, 1, 0], { k: 0.75, vary: 0 });
   const wp = w0 - d;
   if (s.open) {   // pulled open (story state): a dark doorway and the leaf swung out on its left hinge
-    F.face(G, 'stone', u0, u1, y0, y1, wp, { k: 0.2, vary: 0, tint: s.glow ?? [0.5, 0.45, 0.5] });
+    F.face(G, 'stone', u0, u1, y0, yT, wp, { k: 0.2, vary: 0, tint: s.glow ?? [0.5, 0.45, 0.5] });
     F.box(G, 'darkwood', u0 - 2.5, u0 + 2.5, y0, yS - 2, w0 - 3, w0 + s.w * 0.86, { faces: 'FLRT', k: 0.95, vary: 0.25, tint: s.tint });
     for (const fy of [0.16, 0.5, 0.82]) F.box(G, 'metal', u0 - 3.6, u0 + 3.6, y0 + (yS - y0) * fy - 2.6, y0 + (yS - y0) * fy + 2.6, w0 + 2, w0 + s.w * 0.7, { faces: 'LRT', k: 0.85, vary: 0 });
   } else {
-  F.face(G, 'darkwood', u0, u1, y0, y1, wp, { k: 0.95, vary: 0.25, tint: s.tint });
+  F.face(G, 'darkwood', u0, u1, y0, yT, wp, { k: 0.95, vary: 0.25, tint: s.tint });
   if (WEAR.age) doorIrons(G, F, u0, u1, y0, yS, wp, s.h);
   else {
   for (const fy of [0.16, 0.5, 0.82]) F.box(G, 'metal', u0 + 1, u0 + (u1 - u0) * 0.78, y0 + (yS - y0) * fy - 2.6, y0 + (yS - y0) * fy + 2.6, wp, wp + 1.4, { faces: 'FT', k: 0.85, vary: 0 });
@@ -337,8 +338,27 @@ export function fenceAt(G, P, boxes) {
     }
   }
 }
+/** MEND2: a bar of wrought iron standing upright: three faces round its front, one side in the light, the other in the dark (as many triangles as the flat box it replaces). r0, r1 = half width at foot and top */
+function ironBar(G, F, u, y0, y1, w, r0, r1, M, cap = 0) {
+  const A = [-1, -0.46, 0.46, 1], B = [-0.35, 0.86, 0.86, -0.35], K = [1.15, 1.7, 0.86, 0.34], nv = (i) => [F.ux * A[i] * 0.8 + F.nx * (B[i] + 0.3), 0, F.uz * A[i] * 0.8 + F.nz * (B[i] + 0.3)], m3 = (k) => [k, k, k];
+  for (let i = 0; i < 3; i++) { const a = nv(i), b = nv(i + 1), n = [a[0] + b[0], 0, a[2] + b[2]], l = Math.hypot(n[0], n[2]) || 1;
+    G.quad4('metal', F.pt(u + A[i] * r0, y0, w + B[i] * r0), F.pt(u + A[i + 1] * r0, y0, w + B[i + 1] * r0), F.pt(u + A[i + 1] * r1, y1, w + B[i + 1] * r1), F.pt(u + A[i] * r1, y1, w + B[i] * r1), [n[0] / l, 0, n[2] / l], { ...M, ns: [a, b, b, a], mul: [m3(K[i]), m3(K[i + 1]), m3(K[i + 1]), m3(K[i])] }); }
+  if (cap) G.quad4('metal', F.pt(u - cap, y1, w + cap), F.pt(u + cap, y1, w + cap), F.pt(u + cap, y1, w - cap), F.pt(u - cap, y1, w - cap), [0, 1, 0], { ...M, k: M.k * 1.5 });
+}
+/** MEND2: the iron railing of a stage with wear: the same bars, posts and points at the same places (and as many triangles), but round, with a light and a dark side, and the grey-brown of old iron instead of flat navy */
+function ironRail(G, F, u0, u1, y, h, w, o) {
+  const M = { k: o.k ?? 0.95, vary: 0.12, tint: [0.98, 0.86, 0.82] }, n = Math.max(1, Math.round((u1 - u0) / 64)), step = o.step ?? 14, U = [F.ux, 0, F.uz], V = [0, 1, 0];
+  for (const [a, b] of [[h - 8, h - 3.5], [3.5, 8]]) { G.quad4('metal', F.pt(u0, y + a, w + 1.7), F.pt(u1, y + a, w + 1.7), F.pt(u1, y + b, w + 1.7), F.pt(u0, y + b, w + 1.7), F.n, { ...M, ua: U, va: V, mul: [[0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [1.15, 1.15, 1.15], [1.15, 1.15, 1.15]] }); G.quad4('metal', F.pt(u0, y + b, w + 1.7), F.pt(u1, y + b, w + 1.7), F.pt(u1, y + b, w - 1.7), F.pt(u0, y + b, w - 1.7), [0, 1, 0], { ...M, k: M.k * 1.5 }); }   // the rail's belly is dark, its back takes the light
+  for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n; ironBar(G, F, u, y, y + h + 3, w, 3, 2.7, M, 0); ironBar(G, F, u, y + h + 3, y + h + 9.5, w, 4.2, 2, { ...M, k: M.k * 1.12 }, 1.9); }
+  for (let u = u0 + step; u < u1 - 2; u += step) {
+    ironBar(G, F, u, y + 5, y + h, w, 1.75, 1.75, M);
+    const a = F.pt(u - 3.1, y + h - 1.5, w + 0.4), b = F.pt(u + 3.1, y + h - 1.5, w + 0.4), f = F.pt(u, y + h - 1.5, w + 2.8), e = F.pt(u, y + h - 1.5, w - 2.2), t = F.pt(u, y + h + 10.5, w), s = 0.7, q = 0.3;   // a leaf-shaped point: an edge down the middle, one half in the light
+    G.tri('metal', a, f, t, [(F.nx - F.ux) * s, q, (F.nz - F.uz) * s], { ...M, k: M.k * 1.55 }); G.tri('metal', f, b, t, [(F.nx + F.ux) * s, q, (F.nz + F.uz) * s], { ...M, k: M.k * 0.5 }); G.tri('metal', b, e, t, [F.ux * 0.94, q, F.uz * 0.94], { ...M, keep: true, k: M.k * 0.4 });
+  }
+}
 /** 쇠 난간: 기둥 + 위아래 가로대 + 창살 (끝이 뾰족하다) */
 export function railing(G, F, u0, u1, y, h, w = 0, o = {}) {
+  if (G.round) return ironRail(G, F, u0, u1, y, h, w, o);
   const M = { k: o.k ?? 0.9, vary: 0 }, n = Math.max(1, Math.round((u1 - u0) / 64));
   F.box(G, 'metal', u0, u1, y + h - 8, y + h - 3.5, w - 1.6, w + 1.6, { ...M, faces: 'FT' }); F.box(G, 'metal', u0, u1, y + 3.5, y + 8, w - 1.6, w + 1.6, { ...M, faces: 'FT' });
   for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n; F.box(G, 'metal', u - 2.4, u + 2.4, y, y + h + 3, w - 2.4, w + 2.4, { ...M, faces: 'FLRT' }); F.box(G, 'metal', u - 3.6, u + 3.6, y + h + 3, y + h + 8, w - 3.6, w + 3.6, { ...M, faces: 'FLRT', k: 1.1 }); }

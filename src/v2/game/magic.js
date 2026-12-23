@@ -3,7 +3,7 @@
 // Handles live on the shot object as numbers (_rb, _bb, _lt, _lp) so nothing is allocated per frame.
 import { E, RB, Q } from '../fx/engine.js';
 import { SPR, DECAL } from '../fx/sprites.js';
-import { PRESET_IDS, KNELL_T, KNELL_LEN } from '../fx/presets.js';
+import { PRESET_IDS, KNELL_T, KNELL_LEN, shotRing } from '../fx/presets.js';
 import { hurtFlash } from '../fx/feel.js';
 import { feel } from '../feel/index.js';
 import { TUNE } from '../play/index.js';
@@ -45,7 +45,7 @@ export const elementOf = (s, kindEl) => EL[s.element ?? kindEl ?? 'shadow'] ?? E
 export function shotAttach(fx, s, el) {
   fx.source(5);   // FX3: a shot's pictures count as "shots" in fx.measureView (set back at the end of each of these functions)
   s._rb = fx.ribbons.start(el.trail);
-  s._bb = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 44, 30, el.glow, 1, 1, 0.05);
+  s._bb = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 36, 30, el.glow, 1, 1, 0.05);
   s._bc = fx.quads.billboard(Q.GLOW, s.x, s.y, s.z, 15, 30, el.core, 1, 1, 0.05);
   fx.source(0);
   s._lt = fx.lights.add(s.x, s.y, s.z, 230, el.light, 1.1, 30, 0.2, 1);   // (FX3: straight into the light list - fx.light also laid a pool of light on the floor where the shot was BORN, which stayed there for the light's 30 s: every bolt left a red glow at the mage's feet)
@@ -71,9 +71,9 @@ export function shotElement(sim, x, y, z) {
 export function shotImpact(fx, el, x, y, z, gy) {
   const P = fx.particles, F = fx.cam.fwd, B = y + F[1] * 46 < gy + 12 ? Math.max(0, (y - gy - 12) / Math.max(0.01, -F[1])) : 46, bx = x + F[0] * B, by = y + F[1] * B, bz = z + F[2] * B; fx.source(5);   // MEND2: behind him along the line of sight, as the light of a blow (fx/presets.js back())
   P.emit(el.burst, x, y, z, 0, 1, 0, 1, gy); P.emit(el.mist, x, y, z, 0, 1, 0, 1, gy);
-  fx.quads.soft(fx.quads.billboard(Q.RING, bx, by, bz, 60, 0.22, el.ring, 0.2, 1, 0), gy);
-  fx.quads.soft(fx.quads.billboard(Q.GLOW, bx, by, bz, 62, 0.16, el.glow, 1, 1.4, 0), gy);
-  fx.light(x, y, z, 200, el.light, 0.9, 0.22, 0, 0); fx.source(0);   // MEND2: the red of a bolt covered the floor two bodies round him (a ring on the floor and a light of 330): a warning on the ground could not be seen in it
+  const own = shotRing(fx, bx, by, bz, 50, 0.2, el.ring, gy);   // (a deflected bolt: only the deflect's own cold ring)
+  fx.quads.soft(fx.quads.billboard(Q.GLOW, bx, by, bz, own ? 48 : 32, 0.14, el.glow, 1, 1.35, 0), gy);
+  fx.light(x, y, z, own ? 180 : 120, el.light, own ? 0.8 : 0.4, 0.2, 0, 0); fx.source(0);   // MEND2: the red of a bolt covered the floor two bodies round him (a ring on the floor and a light of 330): a warning on the ground could not be seen in it
 }
 
 // ───────────────────────── MAGIC (2026-11-29): the scene's side of the chapter's magic — docs/v2/FX.md 16 ─────────────────────────

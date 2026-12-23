@@ -67,11 +67,11 @@ Object.assign(PROPS, {
   },
   /**
    * MEND 2: where a room is cut open towards the camera: the foot of the wall that stood there. Two rows of squared stones, broken off just under the floor (they shift, some are gone and the rubble of the core shows),
-   * their front, a gutter's shadow and worn paving that is lost in the dark before the picture ends. So no lawn begins at an indoor floor. (x, z) = the floor's front left corner, y = the floor. { w (along x), t = 44 (the wall's
+   * their front, a gutter's shadow and worn paving that is lost in the dark before the picture ends. So no lawn begins at an indoor floor. (x, z) = the floor's front left corner, y = the floor. { w (along x), th = 44 (the wall's
    * thickness), dep = 30 (how far the paving lies under the floor), out = 330 (where it is black), seed }. Nothing of it is higher than the floor. side: 'L' = the same foot along z beside a floor that ends to the left (w runs from z away, no paving)
    */
   cutfoot(G, x, y, z, o = {}) {
-    const w = o.w, t = o.t ?? 44, dep = o.dep ?? 30, out = o.out ?? 330, sd = o.seed ?? Math.round(x * 0.1), side = o.side === 'L', l0 = G.lift; G.lift = false;
+    const w = o.w, t = o.th ?? 44, dep = o.dep ?? 30, out = o.out ?? 330, sd = o.seed ?? Math.round(x * 0.1), side = o.side === 'L', l0 = G.lift; G.lift = false;
     const P = side ? (u, h, v) => [x - v, y + h, z + u] : (u, h, v) => [x + u, y + h, z - v], ax = side ? SZ : SX, bx = side ? SX : SZ, F = side ? [-1, 0, 0] : FWD, U = (a, b, i, j) => { const u = 0.3 + 0.3 * hash(i, j + sd), v = 0.285 + 0.06 * hash(j, i + sd), q = Math.min(0.26, (b - a) / 256); return (h) => [[u, v + h], [u + q, v + h], [u + q, v], [u, v]]; };
     for (let r = 0; r < 2; r++) { const v0 = t * r / 2, v1 = t * (r + 1) / 2; for (let u = r * 17, i = 0; u < w - 1; i++) { const a = u, b = Math.min(w, u + 34 + 30 * hash(i + r * 40, sd)), g = hash(i * 1.7 + r * 9, sd + 3), lost = g > (r ? 0.72 : 0.9), top = lost ? -dep * (0.55 + 0.25 * g) : -6 - 7 * g - r * 4, fr = r ? -dep : -20, kk = (0.7 + 0.4 * hash(i, r + sd)) * (lost ? 0.5 : 1), q = U(a, b, i, r), k2 = kk * 1.16, s = lost ? 'fieldstone' : 'stone', jt = lost ? 0 : 0.8, jz = lost ? 0 : 3 * hash(sd, i + r); u = b;
       G.quad4(s, P(a + jt, top, v1 - jz), P(b - jt, top - (lost ? 3 : 1.6) * hash(i, 4), v1 - jz), P(b - jt, top, v0), P(a + jt, top, v0), UP, { ...(lost ? { ua: ax, va: bx } : { uv: q(0.085) }), vary: 0.2, k: 1, mul: [[k2, k2, k2], [k2, k2, k2], [kk * 0.62, kk * 0.62, kk * 0.64], [kk * 0.62, kk * 0.62, kk * 0.64]] });

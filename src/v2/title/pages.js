@@ -74,14 +74,14 @@ export class Pages {
     const n = sv ? 4 : 4, gap = M.tall ? 10 : 6, contH = sv ? (M.tall ? 96 : 84) : 0, room = bot - top - contH - gap * (n - (sv ? 0 : 1)), h = clamp(room / n, Math.min(this._touch(44), room / n), M.tall ? 68 : 84);
     if (sv && !M.tall) { this._mainLow(M, x, w, top, bot, sv, last); return; }
     let y = Math.max(top, bot - (contH + (sv ? gap : 0) + h * n + gap * (n - 1)));
-    if (sv) { const d = describe(sv); this.add({ id: 'cont', x, y, w, h: contH, label: '이어 하기', sub: line(d.place, d.night), sub2: line(d.time, d.date), big: true, on: () => this.host.onPlay(last, false) }); y += contH + gap; }
+    if (sv) { const d = describe(sv); this.add({ id: 'cont', x, y, w, h: contH, label: '이어하기', sub: line(d.place, d.night), sub2: line(d.time, d.date), big: true, on: () => this.host.onPlay(last, false) }); y += contH + gap; }
     for (const [id, label, on] of [['new', '새로 시작', () => this.newGame()], ['scenes', '장면 고르기', () => this.open('scenes')], ['saves', '기록 보관', () => this.open('saves')], ['settings', '설정', () => this.open('settings')]]) { this.add({ id, x, y, w, h, label, on }); y += h + gap; }
     this.R = { x: x - 14, y: this.items[0].y - 14, w: w + 28, h: y - this.items[0].y + 28 }; if (this.say) { this.R.w = M.W - M.r - this.R.x; this.R.h = M.H - M.b - this.R.y; }   // (a note stands at the foot of the free side: the baked picture must reach there)
   }
   /** PIECE 2 (S3): a phone lying down, with a game to go on with: the card above, the four rows under it two by two - every one at least 54 css px high (five in one column were 41) */
   _mainLow(M, x, w, top, bot, sv, last) {
     const gap = 8, contH = 84, h = Math.min(Math.max(54 / M.css, 78), (bot - top - contH - gap * 2) / 2), w2 = (w - gap) / 2, y0 = Math.max(top, bot - contH - gap * 2 - h * 2), d = describe(sv);
-    this.add({ id: 'cont', x, y: y0, w, h: contH, label: '이어 하기', sub: line(d.place, d.night), sub2: line(d.time, d.date), big: true, on: () => this.host.onPlay(last, false) });
+    this.add({ id: 'cont', x, y: y0, w, h: contH, label: '이어하기', sub: line(d.place, d.night), sub2: line(d.time, d.date), big: true, on: () => this.host.onPlay(last, false) });
     [['new', '새로 시작', () => this.newGame()], ['scenes', '장면 고르기', () => this.open('scenes')], ['saves', '기록 보관', () => this.open('saves')], ['settings', '설정', () => this.open('settings')]].forEach(([id, label, on], i) => this.add({ id, x: x + (i % 2) * (w2 + gap), y: y0 + contH + gap + (i >> 1) * (h + gap), w: w2, h, label, on, half: true }));
     this.R = { x: x - 14, y: y0 - 14, w: w + 28, h: contH + gap * 2 + h * 2 + 28 }; if (this.say) { this.R.w = M.W - M.r - this.R.x; this.R.h = M.H - M.b - this.R.y; }
   }
@@ -94,7 +94,7 @@ export class Pages {
     const ch = (P.h - head - foot - p - gap * 3) / 3, bh = Math.max(this._touch(44), M.tall ? 58 : 0); P.cards = [];
     for (let i = 0; i < 3; i++) {
       const y = P.y + head + i * (ch + gap), st = slotState(i), s = st === 'save' ? readSlot(i) : null; P.cards.push({ i, x, y, w, h: ch, st, d: s ? describe(s) : null, used: s && lastSlot() === i });
-      const B = st === 'save' ? [['play', '이어 하기', () => this.host.onPlay(i, false)], ['out', '코드 내보내기', () => this.codeOut(i)], ['in', '코드 가져오기', () => this.codeIn(i)], ['del', '지우기', () => this.erase(i)]]
+      const B = st === 'save' ? [['play', '이어하기', () => this.host.onPlay(i, false)], ['out', '코드 내보내기', () => this.codeOut(i)], ['in', '코드 가져오기', () => this.codeIn(i)], ['del', '지우기', () => this.erase(i)]]
         : st === 'other' ? [['in', '코드 가져오기', () => this.codeIn(i)], ['del', '지우기', () => this.erase(i)]] : [['new', '새로 시작', () => this.pickDiff(() => this.host.onPlay(i, true))], ['in', '코드 가져오기', () => this.codeIn(i)]];
       const bx = M.tall ? x + 14 : x + w * 0.36, bw = (x + w - 14 - bx - 8 * 3) / 4, by = M.tall ? y + ch - bh - 12 : y + (ch - Math.min(bh, ch - 12)) / 2, h = Math.min(bh, ch - 12);
       B.forEach(([id, label, on], k) => this.add({ id: id + i, x: bx + k * (bw + 8), y: by, w: bw, h, label, on, btn: true, first: id === 'play' }));
@@ -131,7 +131,7 @@ export class Pages {
       { id: 'talk', label: '대사 글자', opts: [['normal', '보통'], ['large', '크게']], cur: SET.talkSize(), set: (v) => SET.setTalkSize(v), own: true },
     ];
     if (inGame) rows.push({ id: 'diff', label: '난이도', hint: '다음 공격부터 바뀝니다', opts: DIFFICULTY_IDS.map((q) => [q, DIFFICULTY[q].name]), cur: difficulty().id, set: (v) => setDifficulty(v), own: true });
-    if (!inGame) rows.push({ id: 'pad', label: '단추 모양', opts: [[true, '새 단추'], [false, '옛 단추']], cur: SET.newButtons(), set: (v) => SET.setNewButtons(v), own: true });
+    rows.push({ id: 'pad', label: '단추 모양', opts: [[true, '새 단추'], [false, '옛 단추']], cur: SET.newButtons(), set: (v) => SET.setNewButtons(v), own: true, ask: (v, yes) => this._askPad(v, yes) });   // MEND2: also in the game, behind a question
     const two = !M.tall, nr = two ? Math.ceil(rows.length / 2) : rows.length, head = M.tall ? 74 : 48, foot = this._touch(two ? 54 : 44), p = M.tall ? 24 : 14, rh = clamp((M.H - M.t - M.b - 12 - head - foot - p * 1.6) / nr, 30, M.tall ? 66 : 88), P = this._panel(M, two ? 1080 : 780, head + foot + p * 1.6 + rh * nr, '설정');   // PIECE 2 (S3): lying down the rows stand in two columns: in one they were 33 css px high
     P.rows = [];
     rows.forEach((r, i) => {
@@ -151,7 +151,8 @@ export class Pages {
     if (tap && x >= cx) k = clamp(Math.floor((x - cx) / (cw / n)), 0, n - 1); else k = (k + 1) % n;
     this._set(r, r.opts[k][0]);
   }
-  _set(r, v) {
+  _set(r, v, sure = false) {
+    if (r.ask && v !== r.cur && !sure) { r.ask(v, () => this._set(r, v, true)); return; }
     const g = this.game; r.set(v);
     if (!r.own) { try { saves.saveSettings(g.settings); } catch { /* storage */ } audio.setVolumes(g.settings.musicVol, g.settings.sfxVol); }
     audio.sfx(r.id === 'sfx' ? 'coin' : 'menu_move'); this.host.onSetting?.(r.id, v); this.rev++;
@@ -160,6 +161,11 @@ export class Pages {
     const it = this.items[this.menu.index], r = it?.row; if (!r) return;
     if (r.bar !== undefined) { this._set(r, clamp(Math.round(r.bar * 10 + d) / 10, 0, 1)); return; }
     const k = r.opts.findIndex((q) => q[0] === r.cur), n = clamp(k + d, 0, r.opts.length - 1); if (n !== k) this._set(r, r.opts[n][0]);
+  }
+  /** MEND2: old or new buttons: what changes is said first. In the game a yes closes the settings: he plays on with the other buttons */
+  _askPad(v, yes) {
+    const go = () => { yes(); if (this.host.title) this.back(); else { this.stack.length = 0; this.back(); } };
+    this.question(v ? '새 단추로 바꿀까요?' : '옛 단추로 바꿀까요?', v ? ['화면의 단추와 촛불이 새 모양으로 바뀝니다.', '지도, 연대기, 가방도 열 수 있습니다.'] : ['화면의 단추와 촛불이 처음 판의 모양으로 바뀝니다.', '옛 단추에서는 지도, 연대기, 가방, 가게를 열 수 없습니다.', '설정에서 언제든 되돌릴 수 있습니다.'], [['그대로 둔다', () => this.back()], [v ? '새 단추로 바꾼다' : '옛 단추로 바꾼다', go]]);
   }
   /** a question: { title, text, rows: [[label, fn, danger]] } - the first row is the safe one */
   _ask(M) {

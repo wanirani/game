@@ -63,6 +63,7 @@ const TEX_SRC = {
   wood: { src: 'tex/tex_wood' }, dirt: { src: 'tex/tex_dirt' },
 };
 const RIM_SAFE = new Float32Array(5), SAFE_COL = [0.75, 1.25, 2.1, 1.5];   // MEND2: the edge of a hero who cannot be hurt just now ([4] = how strong it is in this tick)
+const SEEN = 0.42;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
 const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
@@ -101,7 +102,7 @@ export default class V2Game extends Scene {
     this.area = null; this.W = null; this.sim = null; this.fx = null; this.cr = null; this.cast = null; this.hud = createBuiltinHud();
     this.parts = new Parts(this); this.lights = new LightsLayer(this); this.still = new Stilled(this); this.night = new NightFx(this); this.glass = new Mirrors(this); this.brk = new Breakables(this); this._graceT = 0;   // BREAK: breakables + the coin count; _graceT = untouchable seconds after a save is restored
     this.people = new People(); this.anchors = new Anchors(); this.flags = new Set(); this.hidden = new Map(); this.lockOv = new Map(); this.storyFlag = null; this.worldFlags = {};
-    this._use = false; this._ringTap = false; this._heroHid = false; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false }; this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
+    this._use = false; this._ringTap = false; this._heroHid = false; this._sil = new Float32Array(2); this._silM = null; this._parryT = -9.5; this._occ = new Float32Array(0); this._occN = 0; this._caps = { skill: false, bell: false }; this._offT = 0; this._go = null; this.fadeA = 0; this.fadeTo = 0; this._flagFn = (n) => this.flag(n); this._useFn = () => { this._use = true; }; this._skyKey = ''; this._peopleN = 0;
     this.heroA = null; this.actors = []; this.pool = new Map(); this._ERef = null;
     // STORY HOOK (storyhost.js): the plugged-in story, what each night remembers (fallen enemies, fired triggers), the crossing in progress and its veil
     this.host = null; this.nights = new Map(); this.xing = null; this.veil = '#000'; this._veilUnder = false; this._carry = null; this._armT = 0; this._holdT = 0; this._quiet = false; this._lastArea = ''; this._refused = false; this._reraise = false; this._hostErr = false;
@@ -205,7 +206,7 @@ export default class V2Game extends Scene {
   _pause() {
     const ui = this.hudKind === 'ui';
     if (!this.hud.openPause) { this._leave(); return; }
-    const extra = [{ icon: 'next', label: ui ? '옛 단추로 바꾸기' : '새 단추로 바꾸기', onPick: () => this.setUi(!ui) }];
+    const extra = ui ? [] : [{ icon: 'next', label: '새 단추로 바꾸기', onPick: () => this.setUi(true) }];   // MEND2: from the new buttons the switch is a row of the settings, behind a question; the old pad keeps the way back here
     if (this.host) extra.push({ draw: 'again', label: '처음부터 다시', onPick: () => this._askRestart() });   // STORY HOOK
     import('../title/index.js').catch(() => null);   // TITLE: the settings page, ready when its row is pressed
     this.hud.openPause({ onLeave: () => this._leave(), extra, onSettings: () => this._settings() });
@@ -213,7 +214,7 @@ export default class V2Game extends Scene {
   /** TITLE: the settings page over the paused game (title/index.js V2Settings); closing it brings the pause panel back */
   async _settings() {
     const g = this.game;
-    try { const m = await import('../title/index.js'); if (g.top !== this) return; g.register('v2settings', m.V2Settings); this.hud.rest?.(); g.push('v2settings', { onClose: () => { this._applySettings(); if (g.top === this && !this.hud.modal) this._pause(); } }); }
+    try { const m = await import('../title/index.js'); if (g.top !== this) return; g.register('v2settings', m.V2Settings); this.hud.rest?.(); let sw = null; g.push('v2settings', { onSetting: (id, v) => { if (id === 'pad') sw = v; }, onClose: () => { this._applySettings(); if (sw !== null && sw !== (this.hudKind === 'ui')) { this.setUi(sw); return; } if (g.top === this && !this.hud.modal) this._pause(); } }); }   // (MEND2: the buttons were changed: straight back into play with them)
     catch (e) { console.warn('[v2g] the settings page did not open:', String(e?.message ?? e)); if (g.top === this && g.registry.options) g.push('options'); }
   }
   /** TITLE: what the settings page may have changed while the game stood still */
@@ -810,7 +811,7 @@ export default class V2Game extends Scene {
       return null;
     }
     if (!a.warnH) a.warnH = new Int32Array(8); a.warnN = 0; a.warnAtk = null;
-    a.kind = e.kind; a.e = e; a.hitAge = 9; a.dieAge = -1; a.dieHold = 0; a.accDt = 0; a.vis = !e.hid; a.kbT = 0; a.wasDead = false; a.seed = Math.random() * 7;
+    a.kind = e.kind; a.e = e; a.hitAge = 9; a.seen = 0; a.dieAge = -1; a.dieHold = 0; a.accDt = 0; a.vis = !e.hid; a.kbT = 0; a.wasDead = false; a.seed = Math.random() * 7;
     const fx = e.dirX ?? e.facing ?? -1, fz = e.dirZ ?? 0, l = hyp(fx, fz) || 1; a.dx = fx / l; a.dz = fz / l;
     a.anim.play(a.asset.clips.idle ? 'idle' : Object.keys(a.asset.clips)[0], { fade: 0, restart: true }); a.anim.update(0);
     e._a3 = a; this.actors.push(a);
@@ -823,7 +824,7 @@ export default class V2Game extends Scene {
   _swapAge(e) {
     const K = e.def, id = K.model2, a = e._a3; if (e.active || e.bphase > 1) this._age(K);
     if (!(e.bphase > 1) || !a || a.asset.id === id || !this.cast.assets.has(id)) return; const p = this._poolOf(id), b = p.length ? p.pop() : this.cast.actor(id, null, { height: K.height }); if (!b) return;
-    const i = this.actors.indexOf(a), vis = a.vis; this._free(a); b.kind = e.kind; b.e = e; b.hitAge = 9; b.dieAge = -1; b.dieHold = 0; b.accDt = 0; b.vis = vis; b.kbT = 0; b.wasDead = false; b.seed = a.seed; if (!b.warnH) b.warnH = new Int32Array(8); b.warnN = 0; b.warnAtk = null; b.dx = a.dx; b.dz = a.dz;
+    const i = this.actors.indexOf(a), vis = a.vis; this._free(a); b.kind = e.kind; b.e = e; b.hitAge = 9; b.seen = a.seen ?? 0; b.dieAge = -1; b.dieHold = 0; b.accDt = 0; b.vis = vis; b.kbT = 0; b.wasDead = false; b.seed = a.seed; if (!b.warnH) b.warnH = new Int32Array(8); b.warnN = 0; b.warnAtk = null; b.dx = a.dx; b.dz = a.dz;
     b.anim.play('float_idle', { fade: 0, restart: true }); b.anim.update(0); e._a3 = b; if (i >= 0) this.actors[i] = b; else this.actors.push(b);
   }
   _free(a) { if (a.warnN && this.fx) { for (let i = 0; i < a.warnN; i++) this.fx.quads.kill(a.warnH[i]); } a.warnN = 0; a.warnAtk = null; if (a.e && a.e._a3 === a) a.e._a3 = null; a.e = null; this._poolOf(a.asset.id).push(a); }
@@ -963,7 +964,7 @@ export default class V2Game extends Scene {
         else if (name === 'land') { const hard = sc._fallV < -900; sc._fxp('move.land', h.x, h.y, h.z, dx, dz, hard ? 1.4 : 0.8, hard); if (hard) { snd('move.land_heavy', h); sc.fx?.feel.addTrauma(0.08); } }
         else if (name === 'swing') { try { feel.swing('blunt', 'M', sc._actE ?? null); } catch { /* no audio */ } sc._actE = null; }
         else if (name === 'cast') { snd('enemy.mage.chant', sc._actE ?? null); sc._actE = null; }
-        else if (name === 'parry') { sc._strike('whip', 'armor', 'H', FLAG.parry, h.x + dx * 46, h.y + 58, h.z + dz * 46, dx, dz); sc.hud.callout?.(h.x + dx * 30, h.y + 118, h.z + dz * 30, '튕겨냄', 'parry'); }
+        else if (name === 'parry') { sc._strike('whip', 'armor', 'H', FLAG.parry, h.x + dx * 46, h.y + 58, h.z + dz * 46, dx, dz); if (!(sc.sim.time - sc._parryT < 0.35 && sc.sim.time >= sc._parryT)) { sc._parryT = sc.sim.time; sc.hud.callout?.(h.x + dx * 30, h.y + 118, h.z + dz * 30, '튕겨냄', 'parry'); } }
         else if (name === 'guard') { sc._strike('whip', 'armor', 'M', FLAG.guard, h.x + dx * 40, h.y + 58, h.z + dz * 40, dx, dz); sc.hud.callout?.(h.x + dx * 30, h.y + 118, h.z + dz * 30, '막음', 'guard'); }
         else if (name === 'die') { snd('hero.hurt', h); sc.emit('hero.dead', {}); }
         else { const mv = h.move; try { feel.swing(mv?.weapon ?? 'whip', mv?.strength ?? mv?.str ?? (h.combo >= 2 ? 'H' : 'M'), h); } catch { /* no audio */ } }   // the picture is the lash itself (_sync)
@@ -1169,7 +1170,7 @@ export default class V2Game extends Scene {
       if (sp > 60 && !this._simSteps) { this.stride += sp * pdt; if (this.stride > 96) { this.stride = 0; this.bridge.speed = sp; this._fxp('move.step', h.x, h.y, h.z, ha.dx, ha.dz, 1, false); } } else this.stride = 60;
     }
     h._gy = groundAt(W, h.x, h.z, h.y + 20);
-    if (pdt > 0) this._heroHid = this.perf.tier !== 'low' && !(this.host !== null && (this.host.dir.k > 0 || this.host.st.busy)) && this._hidden(h);   // (never while a talk or a film holds the camera: a flat blue cut-out of him hung over the furniture beside the one who spoke)
+    if (pdt > 0) { const S = this._sil, off = this.perf.tier === 'low' || (this.host !== null && (this.host.dir.k > 0 || this.host.st.busy)), was = S[0] > 0.5; this._heroHid = !off && (this._hidden(h) || this._behind(h, was)); S[0] = this._heroHid ? 1 : 0; S[1] = off ? 0 : Math.max(0, Math.min(1, S[1] + (this._heroHid ? pdt : -pdt) / 0.15)); }   // (never while a talk or a film holds the camera: a flat blue cut-out of him hung over the furniture beside the one who spoke)
     // enemies
     const E = sim.enemies, L = this.actors;
     if (E !== this._ERef) {
@@ -1181,7 +1182,7 @@ export default class V2Game extends Scene {
     const fdt = fx ? dt * fx.feel.fxScale : dt, cam = this.cam, tickN = pdt > 0 ? ++this.tickN : this.tickN;
     for (let i = L.length - 1; i >= 0; i--) {
       const a = L[i], e = a.e;
-      a.hitAge += fdt;
+      a.hitAge += fdt; if (e.def.fade != null && pdt > 0) { const want = h.lock === e.id && !(e.fleeT > 0) ? SEEN : 0; a.seen = a.seen < want ? Math.min(want, a.seen + pdt * 1.6) : Math.max(want, a.seen - pdt * 1.6); }   // MEND2: the one he has locked on never fades below what can be seen
       if (fx && (e.tele > 0 || a.warnAtk)) this._warn(a, e, fx);
       if (a.dieAge < 0 && (e.state === 'dead' || e.dead)) { this._dying(a, e); if (e.dead) a.dieAge = a.dieHold + DIE_T; }
       if (a.dieAge >= 0) {
@@ -1459,6 +1460,19 @@ export default class V2Game extends Scene {
     }
     return hid >= 2;
   }
+  /** MEND2: does a foe taller than he (the bride, the queen) stand between the camera and him? two of three points of his body, each foe as an upright post; was = it was so a moment ago (then a little more has to clear: no flicker at the edge) */
+  _behind(h, was) {
+    const L = this.actors, c = this.cam;
+    for (let i = 0; i < L.length; i++) {
+      const ac = L[i], e = ac.e; if (ac.height < 118 || !ac.vis || ac.dieAge >= 0 || e.hid || e.alpha < 0.7) continue;
+      const dx = h.x - c.px, dz = h.z - c.pz, dd = dx * dx + dz * dz, ex = e.x - c.px, ez = e.z - c.pz, t = (ex * dx + ez * dz) / dd; if (t < 0.05 || t > 0.985) continue;
+      const lx = ex - dx * t, lz = ez - dz * t, w = ac.height * (was ? 0.2 : 0.15); if (lx * lx + lz * lz > w * w) continue;
+      const y0 = e.y + (KINDS[ac.kind]?.float ?? 0), y1 = y0 + ac.height * (was ? 1 : 0.94); let n = 0;
+      for (let k = 0; k < 3; k++) { const y = c.py + (h.y + (k === 0 ? 14 : k === 1 ? 56 : 98) - c.py) * t; if (y > y0 && y < y1) n++; }
+      if (n >= 2) return true;
+    }
+    return false;
+  }
   /** is a character at (x,y,z) with height hgt inside the view (with a margin)? */
   _seen(m, x, y, z, hgt) {
     const cw = m[3] * x + m[7] * y + m[11] * z + m[15]; if (cw < 30 || cw > (this.W.fog.far ?? 3300)) return false;
@@ -1467,6 +1481,18 @@ export default class V2Game extends Scene {
     const cy0 = m[1] * x + m[5] * y + m[9] * z + m[13], cy1 = cy0 + m[5] * (hgt + 40);
     return !(cy1 < -cw - 20 || cy0 > cw + 60);
   }
+  /** the hero's body; sil = how far his hidden part shows through what stands before him */
+  _heroDraw(HM, sil = 0) {
+    const ha = this.heroA, cr = this.cr;
+    if (sil > 0) {   // the hero behind a wall, a gate post or a tall grave: the hidden part shows through as a faint cool silhouette (only on such frames: _hidden())
+      const gl = this.glr.gl, o = ha.opt, t0 = o.tint[0], t1 = o.tint[1], t2 = o.tint[2], fl = o.flash;   // (reversed depth test against the world only: drawn before the hero's own body)
+      gl.depthFunc(gl.GREATER); o.solid = 1; o.alpha = 0.34 * sil; o.flash = 0; o.tint[0] = 0.36; o.tint[1] = 0.56; o.tint[2] = 1; o.rim = RIM_NONE;
+      cr.draw(ha.gpu, ha.rig.jm, HM, o);
+      gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
+    }
+    const dk = this.host !== null ? this.host.dir.k : 0; if (dk > 0) { const t = ha.opt.tint, l = Math.max(t[0], t[1], t[2]) || 1; for (let i = 0; i < 3; i++) RIM_NEAR[i] = RIM_HERO[i] + (0.86 * t[i] / l - RIM_HERO[i]) * 0.65 * dk; RIM_NEAR[3] = RIM_HERO[3] * (1 - 0.56 * dk); }   // (seen from near in a warm room the cold bright edge that makes him readable in play stood round his face like a cut-out)
+    ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6;
+  }
   _chars(a, m) {
     const sim = this.sim, h = sim.hero, cr = this.cr, ha = this.heroA, L = this.actors; let drawn = 0, culled = 0;
     // hero (no afterimage copies: the dash is a ribbon)
@@ -1474,14 +1500,7 @@ export default class V2Game extends Scene {
       const ST = this.host !== null ? this.host.dir.seat : null; let HM;   // STAGE: he sits at a table (stagecam.js sit): his body is drawn on the bench, the rules keep him where he stood
       if (ST !== null && ST.k > 0) { const q = ST.k * ST.k * (3 - 2 * ST.k); HM = ha.place(h.x + (ST.x - h.x) * q, y + (ST.y - y) * q, h.z + (ST.z - h.z) * q, ha.dx, ha.dz); }
       else HM = ha.place(h._px + (h.x - h._px) * k, snap ? h.y : y, h._pz + (h.z - h._pz) * k, bl ? K.x : ha.dx, bl ? K.z : ha.dz);
-      if (this._heroHid) {   // the hero behind a wall, a gate post or a tall grave: the hidden part shows through as a faint cool silhouette (only on such frames: _hidden())
-        const gl = this.glr.gl, o = ha.opt, t0 = o.tint[0], t1 = o.tint[1], t2 = o.tint[2], fl = o.flash;   // (reversed depth test against the world only: drawn before the hero's own body)
-        gl.depthFunc(gl.GREATER); o.solid = 1; o.alpha = 0.34; o.flash = 0; o.tint[0] = 0.36; o.tint[1] = 0.56; o.tint[2] = 1; o.rim = RIM_NONE;
-        cr.draw(ha.gpu, ha.rig.jm, HM, o);
-        gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
-      }
-      const dk = this.host !== null ? this.host.dir.k : 0; if (dk > 0) { const t = ha.opt.tint, l = Math.max(t[0], t[1], t[2]) || 1; for (let i = 0; i < 3; i++) RIM_NEAR[i] = RIM_HERO[i] + (0.86 * t[i] / l - RIM_HERO[i]) * 0.65 * dk; RIM_NEAR[3] = RIM_HERO[3] * (1 - 0.56 * dk); }   // (seen from near in a warm room the cold bright edge that makes him readable in play stood round his face like a cut-out)
-      ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; drawn++; }
+      const hid = this._sil[1] > 0.004 && this.perf.tier !== 'low'; if (!hid) this._heroDraw(HM); else this._silM = HM; drawn++; }   // MEND2: hidden: after the opaque bodies, so that a tall foe in front of him is one of the things he shows through
     // opaque bodies first, then the townspeople, then what is see-through (ghosts do not write depth: they must come last)
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < L.length; i++) {
@@ -1492,12 +1511,12 @@ export default class V2Game extends Scene {
         ac.vis = !e.hid && this._seen(m, x, y, z, ac.height) && !(!e.active && this.host !== null && this.host.dir.aside(e)); ac.floatY = KINDS[ac.kind]?.float ?? 0;
         if (!ac.vis) { culled++; continue; }
         const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed;
-        o.alpha = thin ? clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
+        o.alpha = thin ? Math.max(clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1), ac.seen) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
         o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? warnRim(e) : ac.hitAge < HURT_RIM_T ? RIM_HIT /* FX: a struck body wears a warm bright edge through the hit-stop, its surface stays readable (fx/feel.js) */ : e._mk !== undefined && e._mk.rim[4] > 0 ? e._mk.rim : ac.kind === 'banshee_queen' ? RIM_QUEEN : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
         const bl = ac.rig.blend(k), K = ac.rig._k;
         ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++;
       }
-      if (pass === 0) { if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
+      if (pass === 0) { if (this._sil[1] > 0.004 && this.perf.tier !== 'low') this._heroDraw(this._silM, this._sil[1]); if (this.still.list.length > 0) this.still.draw(cr, m); this.people.draw(this, cr, m, RIM_PEOPLE); drawn += this.people.drawn; culled += this.people.culled; }
     }
     this.c3.drawn = drawn; this.c3.culled = culled;
   }

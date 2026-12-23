@@ -16,7 +16,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const DT = 1 / 60, EVERY = 30, TMAX = 2400, TBOSS = 3600, DIFFS = ['normal', 'story', 'red'];
-const load = async (p) => { const f = path.resolve(p ?? path.join(root, 'src/v2/play/index.js')), P = await import(pathToFileURL(f).href).then((m) => { if (m.TUNE && m.TUNE.corners) m.TUNE.corners = false; if (m.TUNE && m.TUNE.keepCall) m.TUNE.keepCall = false; return m; }), D = await import(pathToFileURL(path.join(path.dirname(f), 'difficulty.js')).href); return { Sim: P.Sim, KINDS: P.KINDS, setDifficulty: D.setDifficulty }; };
+const load = async (p) => { const f = path.resolve(p ?? path.join(root, 'src/v2/play/index.js')), P = await import(pathToFileURL(f).href).then((m) => { if (m.TUNE && m.TUNE.corners) m.TUNE.corners = false; if (m.TUNE && m.TUNE.keepCall) m.TUNE.keepCall = false; if (m.TUNE && m.TUNE.lockSeen) m.TUNE.lockSeen = 0; return m; }), D = await import(pathToFileURL(path.join(path.dirname(f), 'difficulty.js')).href); return { Sim: P.Sim, KINDS: P.KINDS, setDifficulty: D.setDifficulty }; };
 
 // ── the hash: two 32-bit FNV streams over the bits of every number ──
 const F = new Float64Array(1), U = new Uint32Array(F.buffer); let ha = 0, hb = 0, trace = null;

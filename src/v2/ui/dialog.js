@@ -168,7 +168,7 @@ export function createDialog(env) {   // env: { game, input, hud (canvas HUD: la
   };
 }
 
-const ROWS = [['resume', '이어 하기'], ['settings', '설정'], ['leave', '나가기']];
+const ROWS = [['resume', '이어하기'], ['settings', '설정'], ['leave', '나가기']];
 export function createPause(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz;
   const M = { open: false, sel: 0, t: 0, key: -1, o: null, x: 0, y: 0, rowY: [0, 0, 0], rowX: [0, 0, 0], rowW: 0, rowH: 0, rows: ROWS, cols: 1, per: 3, vh: 0, sfH: 0 };   // rows = resume, the screens' rows (SCREENS: 연대기 · 가방), settings, opts.extra rows ([icon, label, {onPick}]), leave
@@ -189,8 +189,8 @@ export function createPause(env) {
     const o = px(44);
     for (let i = 0; i < 4; i++) { c.save(); c.translate(12 + (i % 2 ? w - 3 : 3), 12 + (i > 1 ? h - 3 : 3)); c.scale(i % 2 ? -1 : 1, i > 1 ? -1 : 1); sprite(c, 'orn_corner', o / 2, o / 2, o, o); c.restore(); }
     const title = bakeText(M.o?.title ?? '잠시 멈춤', L.s, { size: tsz(24, L.tmin + 7), family: FONTS.title, weight: 800, fill: ['#ffffff', '#cdd5f3'], lw: 3.5, stroke: 'rgba(6,6,18,0.86)' });
-    c.drawImage(title.c, 12 + w / 2 - title.w / 2, 12 + px(10), title.w, title.h);
-    sprite(c, 'orn_div', 12 + w / 2, 12 + px(10) + title.h * 0.92, w * 0.62, w * 0.62 * 64 / 480);
+    const dw = Math.min(w * 0.62, px(214)), dh = dw * 64 / 480, ty = 12 + Math.max(px(4), (titleH - title.h * 0.9 - dh) / 2 - px(1));   // MEND2: the ornament stands under the words, never through them (in two columns the panel is wide and the ornament grew over the title)
+    c.drawImage(title.c, 12 + w / 2 - title.w / 2, ty, title.w, title.h); sprite(c, 'orn_div', 12 + w / 2, ty + title.h * 0.9 + dh / 2, dw, dh);
     for (let i = 0; i < n; i++) {
       const col = Math.floor(i / per), y = 12 + titleH + (i - col * per) * rowH, sel = i === M.sel, rx = 12 + px(20) + col * (cw1 + gapX), rw = cw1;
       glassPanel(c, rx, y + 3, rw, rowH - 7, { cut: px(8), shadow: false, dense: sel ? 0.5 : 0.1, accent: sel ? 'gold' : null });

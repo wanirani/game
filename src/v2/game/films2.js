@@ -169,12 +169,16 @@ export const PAGES = {
   'p2.open.1': (d, h) => { const y = h.y, a = [[4232, y + 116, 1236], [4238, y + 114, 1240], [4250, y + 78, 1424], [4250, y + 78, 1424]], b = [[4250, y + 82, 1300], [4256, y + 80, 1304], [4294, y + 64, 1434], [4294, y + 64, 1434]]; return [a, b, 'keep']; },
   'p2.open.2': (d, h) => { const y = h.y; d.put('sera', 4100, 1396, h.x, h.z); const p = d.sc.people.byId('sera'); if (p) p.y = y; d.turnHero(-1, 0); return [[[4160, y + 118, 1232], [4154, y + 116, 1236], [4170, y + 86, 1400], [4170, y + 86, 1400]], [[4156, y + 104, 1262], [4150, y + 103, 1266], [4106, y + 82, 1396], [4106, y + 82, 1396]]]; },
   // the chest: a stroke for every year, and the slip on which he saw his own name written a hundred years ago (the evening before)
-  'p2.temper_home': () => [
+  // chapter 1, the road bell hung: he climbs up beside him (from below only his back was ever seen, against the terrace wall)
+  'grave.hang': (d, h) => { if (d.sc.area?.id === 'graveyard_past' && h.y > 100) d.put('edmund', 608, 1874, h.x, h.z); return []; },
+  // the sign before the gorge: he reads it, its board over him
+  'sign|끊긴 다리 — 장미 수녀원 가는 길': (d) => { d.mark(592, 934, 584, 990); return [[[724, 112, 706], [716, 111, 714], [590, 96, 966], [590, 96, 966]]]; },
+  'p2.temper_home': (d, h) => { if (Math.hypot(h.x - 4199, h.z - 1390) > 14) { h.y = 84; d.mark(4199, 1390, 4090, 1390); } return [
     [[4098, 186, 1216], [4099, 183, 1228], [4138, 147, 1384], [4138, 147, 1384], { act: { hadwin: 'talk1' } }],
     [[4128, 141, 1290], [4151, 138, 1295], [4133, 113, 1388], [4148, 113, 1388]],
     [[4167, 137, 1314], [4164, 133, 1322], [4161, 113, 1390], [4161, 113, 1390]],
-    [[4150, 180, 1292], [4153, 179, 1300], [4199, 172, 1392], [4199, 172, 1392], { hero: 'talk2' }],
-  ],
+    [[4118, 172, 1262], [4122, 171, 1268], [4192, 146, 1391], [4192, 146, 1391], { hero: 'talk2' }],
+  ]; },
   'p2.chapel_bats': (d) => { const p = d.sc.people.byId('agnes'); return p ? [[[p.x + 74, p.y + 100, p.z - 150], [p.x + 66, p.y + 100, p.z - 138], [p.x + 4, p.y + 90, p.z], [p.x + 4, p.y + 90, p.z]]] : []; },
   'p2.maid_past_clear': (d, h) => { const n = near(d, h, 'agnes', h.x > 10700 ? -1 : 1); return [n.two, n.her]; },
   'p2.bride_face': (d) => { const e = d.boss(); return e ? [[[e.x + 44, 106, e.z - 126], [e.x + 36, 105, e.z - 112], [e.x, 98, e.z], [e.x, 99, e.z]]] : []; },

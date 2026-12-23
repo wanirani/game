@@ -193,6 +193,8 @@ function back(fx, x, y, z) { const F = fx.cam.fwd, d = y - fx.groundY - 12, b = 
 // and its sparks. LD = [when the leading blow fell, its rank], LH = its ring and its light (put out when a stronger one comes in the same tick; its pool on the floor goes by itself, index.js light()).
 const LD = new Float64Array([-9, 0]), LH = new Int32Array([-1, -1]);
 function lead(fx, rank) { const t = fx.fr[0], d = t - LD[0]; if (d >= 0 && d < 0.03) { if (rank <= LD[1]) return false; fx.quads.kill(LH[0]); fx.lights.kill(LH[1]); } LD[0] = t; LD[1] = rank; LH[0] = LH[1] = -1; return true; }
+/** a shot that breaks (game/magic.js shotImpact) asks here for its ring: none beside a blow of the same moment, and a blow that falls after it in the same moment puts it out */
+export function shotRing(fx, x, y, z, r, life, col, gy) { if (!lead(fx, 0.5)) return false; LH[0] = fx.quads.soft(bRing(fx, x, y, z, r, life, col), gy); return true; }
 function hitRing(fx, r, life, col) { LH[0] = fx.quads.soft(bRing(fx, BH[0], BH[1], BH[2], r, life, col), fx.groundY); }
 function hitSlashLight(fx, x, y, z, dx, dz, pow) {
   const P = fx.particles, gy = fx.groundY, ang = (dx >= 0 ? 0.55 : PI - 0.55) + (rnd() - 0.5) * 0.7;

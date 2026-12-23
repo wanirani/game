@@ -713,12 +713,12 @@ export class Sim {
     const T = TUNE, E = this.enemies; let cur = h.lock != null ? this.byId(h.lock) : null;
     if (cur && !this._lockOk(cur, h, T.lockKeep)) cur = null;
     if (next) {
-      const C = E.filter((e) => this._lockOk(e, h, T.lockKeep)).sort((a, b) => this._lockScore(a, h) - this._lockScore(b, h));
+      const C = E.filter((e) => this._lockOk(e, h, T.lockKeep) && (e === cur || !(e.alpha < T.lockSeen))).sort((a, b) => this._lockScore(a, h) - this._lockScore(b, h));
       cur = C.length ? C[(C.indexOf(cur) + 1) % C.length] : null; h.lockHold = 4;
     } else if (cur && h.lockHold > 0) h.lockHold -= dt;
     else {
       let best = null, bs = 1e30;
-      for (let i = 0; i < E.length; i++) { const e = E[i]; if (this._lockOk(e, h, T.lockRange)) { this._lockScore(e, h); const sc = this._sc; if (sc < bs) { bs = sc; best = e; } } }
+      for (let i = 0; i < E.length; i++) { const e = E[i]; if (this._lockOk(e, h, T.lockRange) && (e === cur || !(e.alpha < T.lockSeen))) { this._lockScore(e, h); const sc = this._sc; if (sc < bs) { bs = sc; best = e; } } }
       if (best) { let cs = 1e30; if (cur) { this._lockScore(cur, h); cs = this._sc; } if (!cur || bs < cs * 0.7) cur = best; }
     }
     const id = cur ? cur.id : null;

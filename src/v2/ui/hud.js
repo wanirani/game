@@ -21,7 +21,7 @@ const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guar
 export function createCanvasHud(game, opts = {}) {
   const input = opts.input ?? game.input;
   const L = { s: 0, hs: 1, css: 1, tk: 1, tmin: 9.5, textSize: 'normal', epoch: 1, vw: 0, vh: 0 };   // layout numbers shared by every piece
-  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, bv: 1, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
+  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, crowd: false, bv: 1, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
   const phase = new Float32Array(16), smoke = new Float32Array(16);
   for (let i = 0; i < 16; i++) phase[i] = (i * 2.399) % TAU;
 
@@ -206,7 +206,7 @@ export function createCanvasHud(game, opts = {}) {
     if (!stale(secP, label, left, Math.round(maxW))) return secP;
     const full = left > 0 ? label + ' · ' + (opts.labels?.left ?? '남은 적') + ' ' + left : label;
     const ft = fitText(full, tsz(12.5), Math.max(px(40), maxW - 12), 600, FONTS.body, 0.85), str = ft.str;
-    const t = bakeText(str, L.s, { size: ft.size, weight: 600, fill: left > 0 ? '#ffd9de' : COL.silverDim, lw: 2.6, stroke: 'rgba(6,6,16,0.8)' }, secP.t);
+    const t = bakeText(str, L.s, { size: ft.size, weight: 600, fill: left > 0 ? '#ffd9de' : COL.silver, lw: 2.8, stroke: 'rgba(6,6,16,0.86)' }, secP.t);
     secP.t = t; onGround(secP, t, 0.85);
     return secP;
   }
@@ -231,8 +231,8 @@ export function createCanvasHud(game, opts = {}) {
     return loadP;
   }
   function bakeBanner() {
-    const b = banner, big = b.kind === 'area' || b.kind === 'clear', night = b.kind === 'night', dead = b.kind === 'dead';
-    const ts = tsz(night ? 40 : big ? 34 : dead ? 32 : 24, L.tmin + 6), divW = px(night ? 330 : big ? 300 : 210), divH = divW * (64 / 480);
+    const b = banner, big = b.kind === 'area' || b.kind === 'clear', night = b.kind === 'night', dead = b.kind === 'dead', low = L.vh < 600, twin = (big || night) && !low;   // MEND2: on a low screen one ornament, under the name, and a smaller name: the card stays in the top third, off the hero
+    const ts = tsz(night ? (low ? 34 : 40) : big ? (low ? 29 : 34) : dead ? 32 : 24, L.tmin + 6), divW = px(night ? (low ? 250 : 330) : big ? (low ? 230 : 300) : 210), divH = divW * (64 / 480);
     const room = (T.availW || L.vw) - px(36);   // long titles shrink, then are cut, to the safe width
     const ft = fitText(b.title, ts, room - ts, night ? 700 : dead ? 900 : 800, night ? FONTS.brush : FONTS.title, 0.6), tstr = ft.str, tsF = ft.size;
     const fsub = b.sub ? fitText(b.sub, tsz(14, L.tmin + 1), room - 20, 600) : null, substr = fsub ? fsub.str : '', subTs = fsub ? fsub.size : 0;
@@ -240,13 +240,15 @@ export function createCanvasHud(game, opts = {}) {
       ? { size: tsF, family: FONTS.brush, weight: 700, fill: ['#fff6e0', '#ffc9a0'], lw: 4, stroke: 'rgba(20,4,10,0.9)', glow: 'rgba(226,54,78,0.55)', glowBlur: 9 }
       : dead ? { size: tsF, family: FONTS.title, weight: 900, fill: ['#ffd0d6', '#ff5a72'], lw: 4, stroke: 'rgba(16,2,8,0.9)' }
       : { size: tsF, family: FONTS.title, weight: 800, fill: ['#ffffff', '#cdd5f3'], lw: 4, stroke: 'rgba(6,6,18,0.86)' });
-    const sub = substr ? bakeText(substr, L.s, { size: subTs, weight: 600, fill: COL.silverDim, lw: 2.6 }) : null;
-    const w = Math.max(title.w, divW, sub ? sub.w : 0) + 8, h = divH * (big || night ? 2 : 1) + title.h * 0.86 + (sub ? sub.h * 0.8 : 0) + 6;
+    const sub = substr ? bakeText(substr, L.s, { size: subTs, weight: 600, fill: '#eef3ff', lw: 3, stroke: 'rgba(5,6,16,0.9)' }) : null, pad = px(26);
+    const w = Math.max(title.w, divW, sub ? sub.w + pad * 2 : 0) + 8, h = divH * (twin ? 2 : 1) + title.h * 0.86 + (sub ? sub.h * 0.8 : 0) + 6;
     const c = ctxOf(bannerP, w, h);
     let y = 2;
-    if (big || night) { sprite(c, 'orn_div', w / 2, y + divH / 2, divW, divH); y += divH * 0.82; }
+    if (twin) { sprite(c, 'orn_div', w / 2, y + divH / 2, divW, divH); y += divH * 0.82; }
     c.drawImage(title.c, w / 2 - title.w / 2, y - title.h * 0.07, title.w, title.h); y += title.h * 0.80;
-    if (sub) { c.drawImage(sub.c, w / 2 - sub.w / 2, y - sub.h * 0.1, sub.w, sub.h); y += sub.h * 0.72; }
+    if (sub) {   // MEND2: the second line on its own dark ground, feathered at both ends
+      const gw = sub.w + pad * 2, gx = w / 2 - gw / 2, gs = c.createLinearGradient(gx, 0, gx + gw, 0); gs.addColorStop(0, 'rgba(5,6,16,0)'); gs.addColorStop(0.2, 'rgba(5,6,16,0.66)'); gs.addColorStop(0.8, 'rgba(5,6,16,0.66)'); gs.addColorStop(1, 'rgba(5,6,16,0)'); c.fillStyle = gs; c.fillRect(gx, y + sub.h * 0.04, gw, sub.h * 0.72);
+      c.drawImage(sub.c, w / 2 - sub.w / 2, y - sub.h * 0.1, sub.w, sub.h); y += sub.h * 0.72; }
     c.save(); c.translate(w / 2, y + divH / 2); if (big || night) c.scale(1, -1); sprite(c, 'orn_div', 0, 0, divW, divH); c.restore();
     if (!bandP.c || stale(bandP, 1)) {   // the soft dark band behind big banners: a 1 px wide gradient, stretched when drawn
       const k = ctxOf(bandP, 1, 64), g = k.createLinearGradient(0, 0, 0, 64);
@@ -466,7 +468,10 @@ export function createCanvasHud(game, opts = {}) {
         if (s.story || s.cut) { if ((T.areaWait += dt) > 5) T.areaWait = 0; }
         else { T.areaWait = 0; if (!keep && !(banner.on && banner.kind === 'area')) setBanner('area', s.area.name, s.section?.label && s.section.label !== s.area.name ? s.section.label : ''); }
       }
-      else if (sid !== T.secId) { T.secId = sid; if (s.section?.label && !keep && !(banner.on && banner.kind === 'area' && banner.t < 1.5)) setBanner('section', s.section.label); }
+      else if (sid !== T.secId) {   // MEND2: he walks on while the area's card is up: its second line says the same place as the line at the top left
+        T.secId = sid; const lab = s.section?.label;
+        if (lab && !keep) { if (banner.on && banner.kind === 'area' && banner.t < banner.dur - 0.9) { const sub = lab !== s.area?.name ? lab : ''; if (sub !== banner.sub) { banner.sub = sub; banner.dirty = true; } } else setBanner('section', lab); }
+      }
     }
     if (s.done && !(banner.on && banner.kind === 'clear')) setBanner('clear', s.doneTitle ?? opts.labels?.clear ?? '시범 구간 끝', s.doneSub ?? opts.labels?.clearSub ?? '공격 단추를 누르면 처음부터 다시 시작합니다', true);
     else if (!s.done && banner.on && banner.kind === 'clear' && banner.auto) banner.on = false;
@@ -474,7 +479,7 @@ export function createCanvasHud(game, opts = {}) {
     else if (!hero.dead && banner.on && banner.kind === 'dead') banner.on = false;
     // POLISH (11-19): while the pause panel or one of its screens is up (T.veil, set by the glue) no banner is drawn and its clock stands - it does not run out unseen
     const held = T.talk && banner.on && (banner.kind === 'night' || banner.kind === 'area');   // (VERIFY1: the name of the night lay over the first page of talk after a bell: it waits, clock stopped, until the talk is over)
-    BP[3] = clamp(BP[3] + (T.hush || held ? -dt / 0.15 : dt / 0.3), 0, 1);
+    BP[3] = clamp(BP[3] + (T.hush || held || (T.crowd && banner.on) ? -dt / 0.15 : dt / 0.3), 0, 1);
     // behind a long pause; when the panel closes the banner comes back over a third of a second and goes on for the rest of its time
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
@@ -495,14 +500,17 @@ export function createCanvasHud(game, opts = {}) {
   function placeBanner(vw, vh, sf, want) {
     const g = px(5), dt = clamp(T.t - BP[1], 0, 0.1), fresh = BP[0] < 0 || T.t - BP[1] > 0.25 || banner.t < 0.05; BP[1] = T.t;
     let y = want, k = 1;
-    // 0..2: at its own place or higher, clear of the hero too, a little smaller each time · 3: under the prompt, over him if it must be · 4: nothing is free
+    // MEND2. 0..2: at its own place or higher, a little smaller each time · 3: small, under his feet · 4: nothing is free: it steps aside. It never lies on the hero.
+    let crowd = false;
     for (let pass = 0; pass < 5; pass++) {
-      const up = pass < 3; k = pass === 1 ? 0.8 : pass === 2 || pass === 4 ? 0.64 : 1; const h = bannerP.h * k, w = bannerP.w * k, x0 = vw / 2 - w / 2, x1 = vw / 2 + w / 2, lo = sf.t + h / 2 + 2, hi = up ? want : vh * 0.68; y = Math.max(lo, want);
-      if (pass === 4 || clash(x0, x1, y, h, g, up) <= 0) break;
+      if (pass === 4) { crowd = true; break; }
+      k = pass === 0 ? 1 : pass === 1 ? 0.8 : 0.66; const h = bannerP.h * k, w = bannerP.w * k, x0 = vw / 2 - w / 2, x1 = vw / 2 + w / 2, lo = pass === 3 ? HB[3] + h / 2 : sf.t + h / 2 + 2, hi = pass < 3 ? want : vh * 0.8; y = Math.max(lo, want); if (pass === 3 && lo > hi) continue;
+      if (clash(x0, x1, y, h, g, true) <= 0) break;
       let best = -1, bd = 1e9;
-      for (let i = up ? -1 : 0; i < OBN * 2; i++) { const q = (i >> 1) * 4, c = i < 0 ? HB[1] - h / 2 - 1 : i & 1 ? OB[q + 3] + g + h / 2 + 0.5 : OB[q + 1] - g - h / 2 - 0.5; if (c < lo || c > hi) continue; const d = Math.abs(c - want); if (d < bd && clash(x0, x1, c, h, g, up) <= 0) { bd = d; best = c; } }
+      for (let i = -2; i < OBN * 2; i++) { const q = (i >> 1) * 4, c = i === -2 ? HB[3] + h / 2 + 1 : i < 0 ? HB[1] - h / 2 - 1 : i & 1 ? OB[q + 3] + g + h / 2 + 0.5 : OB[q + 1] - g - h / 2 - 0.5; if (c < lo || c > hi) continue; const d = Math.abs(c - want); if (d < bd && clash(x0, x1, c, h, g, true) <= 0) { bd = d; best = c; } }
       if (best >= 0) { y = best; break; }
     }
+    T.crowd = crowd && banner.kind !== 'dead'; if (T.crowd && !fresh) return BP[0];
     BP[4] = y; if (fresh) { BP[0] = y; BP[2] = k; } else { const e = 1 - Math.exp(-dt * 11); BP[0] += (y - BP[0]) * e; BP[2] += (k - BP[2]) * e; }
     return BP[0];
   }
@@ -577,7 +585,7 @@ export function createCanvasHud(game, opts = {}) {
     if (banner.on && !T.veil) {
       if (banner.dirty || bannerP.key2 !== L.epoch) { bakeBanner(); banner.dirty = false; bannerP.key2 = L.epoch; }
       const hold = banner.dur > 1e8 || (banner.kind === 'clear' && !banner.auto), a = clamp(hold ? banner.t / 0.5 : Math.min(banner.t / 0.4, (banner.dur - banner.t) / 0.8), 0, 1) * T.bv * BP[3];
-      const big = banner.kind !== 'section', cy = placeBanner(vw, vh, sf, banner.kind === 'section' ? sf.t + vh * 0.2 : vh * (banner.kind === 'night' ? 0.36 : 0.33)), bk = BP[2];
+      const big = banner.kind !== 'section', cy = placeBanner(vw, vh, sf, banner.kind === 'section' ? sf.t + vh * 0.2 : vh * (vh < 600 ? 0.25 : banner.kind === 'night' ? 0.36 : 0.33)), bk = BP[2];
       ctx.globalAlpha = a;
       if (big && bandP.c) ctx.drawImage(bandP.c, 0, 0, 1, bandP.c.height, 0, cy - bannerP.h * bk * 0.85, vw, bannerP.h * bk * 1.7);
       const rise = (1 - clamp(banner.t / 0.5, 0, 1)) * px(10);
@@ -591,11 +599,12 @@ export function createCanvasHud(game, opts = {}) {
     // 2) top left: night badge, candles on their ledge, resonance cells, moon cell, place name
     const x0 = sf.l + px(10), y0 = sf.t + px(8);
     const which = (s.night ?? s.area?.era) === 'past' ? 'past' : 'now';
-    if (T.bright > 0 && !T.veil && T.dimB > 0) { const dp = bakeDim(); ctx.globalAlpha = T.bright; ctx.drawImage(dp.c, 0, 0, dp.w * L.s, dp.h * L.s, 0, 0, Math.min(vw * 0.5, sf.l + T.dimW), T.dimB); ctx.globalAlpha = 1; }
+    if (!T.veil && T.dimB > 0) { const dp = bakeDim(); ctx.globalAlpha = 0.52 + 0.48 * T.bright;   // MEND2: always there, soft; full in the bright rooms
+      ctx.drawImage(dp.c, 0, 0, dp.w * L.s, dp.h * L.s, 0, 0, Math.min(vw * 0.5, sf.l + T.dimW), T.dimB); ctx.globalAlpha = 1; }
     const bd = bakeBadge(which); if (!s.cross) blit(ctx, bd, x0, y0);   // (CROSSING: drawCross draws the badge while a crossing runs)
     // candles: one row up to eight; more stand on two altar tiers (the back tier is drawn first, half a step aside)
     const max = T.max, per = max > 8 ? Math.ceil(max / 2) : max, two = max > per, step = px(25), ch = px(43);
-    const cx0 = x0 + bd.w + px(14), baseY = y0 + px(50) + (two ? px(20) : 0);
+    const cx0 = x0 + bd.w + px(14), baseY = y0 + px(62) + (two ? px(20) : 0);   // (MEND2: the flames keep clear of the upper edge)
     const litN = T.litShown, hurtK = Math.max(T.hurt / 0.7, T.lit <= 1.05 ? 0.38 : 0);   // the last candle gutters
     T.statusR = cx0 + (per - 1) * step + px(20) + (two ? step / 2 : 0);
     if (two) { const sh2 = bakeShelf(max - per, step); blit(ctx, sh2, cx0 + step / 2 - px(18) - 2, baseY - px(24) - px(4.5)); for (let i = per; i < max; i++) candle(ctx, i, cx0 + step / 2 + (i - per) * step, baseY - px(24), ch * 0.92, litN, hurtK); }
@@ -606,7 +615,7 @@ export function createCanvasHud(game, opts = {}) {
       if (dr > 0) { const dp = bakeDraught(dr); blit(ctx, dp, T.statusR - px(8), baseY - dp.h + px(3)); T.drR = T.drR ?? { x: 0, y: 0, w: 0, h: 0, n: 0 }; T.drR.x = T.statusR - px(8); T.drR.y = baseY - dp.h + px(3); T.drR.w = dp.w; T.drR.h = dp.h; T.drR.n = dr; T.statusR += dp.w - px(6); }
       else if (T.drR) T.drR.n = 0; }
     // resonance cells
-    const grown = s.resonance?.max ?? hero.resoMax ?? s.resonance?.cells ?? 3, cells = clamp(Math.floor(grown + 1e-6), 3, 5), part = cells < 5 ? grown - cells : 0, gy = baseY + px(41), cellH = px(32), cstep = px(18), full = T.res >= cells - 0.02;
+    const grown = s.resonance?.max ?? hero.resoMax ?? s.resonance?.cells ?? 3, cells = clamp(Math.floor(grown + 1e-6), 3, 5), part = cells < 5 ? grown - cells : 0, gy = baseY + px(39), cellH = px(32), cstep = px(18), full = T.res >= cells - 0.02;
     for (let i = 0; i < cells; i++) {
       const cx = cx0 + px(2) + i * cstep, f = clamp(T.res - i, 0, 1);
       spriteUp(ctx, 'cell_empty', cx, gy, cellH);
@@ -624,17 +633,17 @@ export function createCanvasHud(game, opts = {}) {
     // 2b) the objective of the story (state.objective): one gold line under the cells, a small mark in front of it
     let objH = 0;
     if (s.objective && !T.veil) {   // MAP: nothing of the play screen's words shows through the pause panel or a screen
-      const op = bakeObjective(String(s.objective), vw * 0.46 - cx0), oy = gy + cellH / 2 + px(3);
+      const op = bakeObjective(String(s.objective), vw * 0.46 - cx0), oy = gy + px(5);
       blit(ctx, op, cx0 + px(11) - Math.round(px(9)), oy);
       ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.moveTo(cx0 + px(4), oy + op.h / 2 - px(4)); ctx.lineTo(cx0 + px(8), oy + op.h / 2); ctx.lineTo(cx0 + px(4), oy + op.h / 2 + px(4)); ctx.lineTo(cx0, oy + op.h / 2); ctx.closePath(); ctx.fill();
       objH = op.h + px(4); if (!T.objR) T.objR = { x: 0, y: 0, w: 0, h: 0 }; T.objR.x = cx0; T.objR.y = oy; T.objR.w = op.t.w + px(11); T.objR.h = op.h; T.objOn = true; keepOff(T.objR.x, oy, T.objR.w, op.h);
     } else T.objOn = false;
     { const gl = MD && !T.veil ? MD.guideLine() : '';   // SCREENS: the guide candle - where the nearest blank can be filled, one small line under the objective
-      if (gl) { const gp = bakeGuide(gl, vw * 0.46 - cx0), gy2 = gy + cellH / 2 + px(3) + objH; blit(ctx, gp, cx0, gy2); objH += gp.h + px(2); if (!T.guideR) T.guideR = { x: 0, y: 0, w: 0, h: 0 }; T.guideR.x = cx0; T.guideR.y = gy2; T.guideR.w = gp.w; T.guideR.h = gp.h; T.guideOn = true; } else T.guideOn = false; }
+      if (gl) { const gp = bakeGuide(gl, vw * 0.46 - cx0), gy2 = gy + px(5) + objH; blit(ctx, gp, cx0, gy2); objH += gp.h + px(2); if (!T.guideR) T.guideR = { x: 0, y: 0, w: 0, h: 0 }; T.guideR.x = cx0; T.guideR.y = gy2; T.guideR.w = gp.w; T.guideR.h = gp.h; T.guideOn = true; } else T.guideOn = false; }
 
-    T.dimB = gy + cellH / 2 + px(14) + objH; T.dimW = Math.max(T.statusR, T.objOn ? T.objR.x + T.objR.w : 0, secP.t ? rx + secP.t.w : 0) - sf.l + px(90);
+    T.dimB = gy + px(18) + objH; T.dimW = Math.max(T.statusR, T.objOn ? T.objR.x + T.objR.w : 0, secP.t ? rx + secP.t.w : 0) - sf.l + px(90);
     // 3) toasts under the status block
-    let ty = Math.max(y0 + bd.h + px(52), gy + cellH / 2 + px(3) + objH);
+    let ty = Math.max(y0 + bd.h + px(52), gy + px(8) + objH);
     if (CN.a > 0) {   // the coin chip takes the first place of the toast column (toasts move down under it: nothing is ever covered)
       const cp = bakeCoins(Math.floor(CN.shown + 1e-6)), k = Math.min(1, CN.a), cx = x0 - 3 - (1 - k) * px(26);
       ctx.globalAlpha = k; blit(ctx, cp, cx, ty); ctx.globalAlpha = 1; T.coinR = T.coinR ?? { x: 0, y: 0, w: 0, h: 0, a: 0, n: 0 }; T.coinR.x = cx; T.coinR.y = ty; T.coinR.w = cp.w; T.coinR.h = cp.h; T.coinR.a = k; T.coinR.n = Math.floor(CN.shown + 1e-6); keepOff(cx, ty, cp.w, cp.h);

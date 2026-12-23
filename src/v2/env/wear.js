@@ -50,12 +50,12 @@ export function limewash(G, F, mat, w, u, y, wd, h, seed = 1, o = {}) {
 }
 /** a crack running up the face from (u, y): thin dark slivers of the trim sheet's white piece */
 export function crackUp(G, F, w, u0, y0, len, seed = 1, lean = 0) {
-  const n = Math.max(3, Math.round(len / 28)), q = { tint: [0.05, 0.05, 0.065], vary: 0, k: 1 };
-  let u = u0, y = y0, wd = 2.0;
+  const n = Math.max(3, Math.round(len / 28)), D = [0.035, 0.035, 0.045], E = [0.36, 0.35, 0.37], q = { vary: 0.2, mul: [D, E, E, D] };   // MEND2: thinner, one side dark, the other a pale broken edge, and now and then it breaks off and starts again beside (it was a flat black marker line)
+  let u = u0, y = y0, wd = 1.5;
   for (let i = 0; i < n; i++) {
     const nu = u + (hash(i + seed, u0) - 0.5) * 28 + lean * len / n, ny = y + len / n * (0.7 + 0.6 * hash(seed, i + 2)), nw = wd * 0.8;
     G.quad4('white', F.pt(u - wd, y, w), F.pt(u + wd, y, w), F.pt(nu + nw, ny, w), F.pt(nu - nw, ny, w), F.n, q);
-    u = nu; y = ny; wd = nw;
+    u = nu + (i % 3 === 2 ? (hash(seed, i + 5) - 0.5) * 9 : 0); y = ny; wd = nw;
   }
 }
 
