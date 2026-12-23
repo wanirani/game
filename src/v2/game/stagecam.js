@@ -461,7 +461,7 @@ export class StageCam {
     const Q = this.S, low = Q !== null && this.L !== null && Q.k === 'person' && (Q.p.pose === 'kneel' || Q.p.pose === 'cower');   // (S6: he stood in her near picture without a head)
     const T = this.T, K = this._K ?? (this._K = new Float64Array(14)), t0 = performance.now(); let bp = 1e9, i = 0; this._sightAt();
     for (const k0 of order) { let k = low && k0 !== 'two' ? 'far' : k0; if (!this._search(k)) { if (k === k0 || !this._search(k0)) continue; k = k0; } const p = this.pen + i++ * 22; if (p < bp) { bp = p; got = k; for (let j = 0; j < 12; j++) K[j] = T[j]; } if (this.pen <= 24 || k === 'far') break; }   // the first kind whose people stand free; when there is none, the freest
-    if ((!got || bp > 110) && Q !== null && Q.k === 'person' && this._search('far') && this.pen + 30 < bp) { got = 'far'; for (let j = 0; j < 12; j++) K[j] = T[j]; }
+    if ((!got || bp > 110) && Q !== null && (Q.k === 'person' || !got) && this._search('far') && this.pen + 30 < bp) { got = 'far'; for (let j = 0; j < 12; j++) K[j] = T[j]; }
     this.cutMs = Math.max(this.cutMs ?? 0, performance.now() - t0); if (got) for (let j = 0; j < 12; j++) T[j] = K[j];   // (S6: Edmund at the foot of the stair spoke from under the box: no near place was free)
     const S = this.S ?? this.cast[0] ?? null;
     if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', this.d?.who ?? '', this.len, kind, got || 'play', String(this.d?.text ?? '').slice(0, 18)]);
