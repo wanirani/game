@@ -79,6 +79,9 @@ export class StoryHost {
       const trip = name === 'area.enter' && this.pendTravel; if (trip) this.pendTravel = null;   // MAP: set down by the other bell
       if (this.piece >= 2 && (name === 'area.enter' || name === 'hero.respawn')) this._stirred();
       if (trip && trip === this.sc.area?.id && !(data && data.refused)) { try { this.sc.ch.arrived(); } catch { /* the chapter's rest place */ } this.api.sound('cross.arrive.' + this.sc.area.era); this.api.fx('bell.long'); }
+      // PIECE 2: at a crossing the scene feels the section under the hero before the story has heard of the new night (section.enter came first, with the old night's conditions, and never again:
+      // the section has the same name in both). The early one is dropped, and the scene says it again on its next tick after area.enter.
+      if (this.piece >= 2) { if (name === 'section.enter' && this.st.state.area && this.sc.area && this.sc.area.id !== this.st.state.area) return; if (name === 'area.enter' && !(data && data.refused)) this.sc._secId = ''; }
       if (this.held !== null) { if (this.held.length < 200) this.held.push([name, data]); }   // PIECE 2
       else try { this.st.story(name, data, this.api); } catch (e) { console.error('[v2g] story failed on', name, e); }
       if (trip && trip === this.sc.area?.id && !this.st.busy) this.saveNow('travel');

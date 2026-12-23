@@ -4,6 +4,8 @@
 작성 2026-11-17. 소유자 의견("적과 모든 것들을 3D 로, 배경도 좀 더 디테일하게 — 사물이나 벽면 등도")에 대한 **배경 쪽 답**이다.
 숫자는 §5. 헤드리스 Chromium 은 소프트웨어 렌더러(SwiftShader)라 **프레임 시간은 실제 기기 값이 아니다** — 삼각형·그리기 호출·메모리만 믿을 수 있다.
 
+> **2026-12-23 05:32 UTC, PIECE 2 — §27**: new file `src/v2/env/props7.js` (the convent's hill and the lantern's things), three materials `sod` `lime` `claytile` with one texture each (164 KB together); no older material, piece or area changed.
+>
 > **2026-11-19 09:55 UTC, FEATHER — §24.4**: wall hanging `feather` (`src/v2/env/props5.js`): a crow's flight feather on a ledge, 36 triangles of the kit's `white` with a colour per vertex, no texture, no material, no draw call, no collision. Placed once: on the sill of the inn's ground-floor window left of its door in tonight's Eshville, only when the area is built with `bells_answered` (`eshville.js`: `out`) — the picture of the narrator's last line (camera shot `inn_window`). `eshville_now`: 40,551 triangles without the flag (unchanged), 40,542 → 40,578 with it; draw calls per chunk unchanged (9 / 10 / 11 / 2); fold plan unchanged.
 >
 > **2026-11-19 07:00 UTC, DETAIL — §24**: relief and wear of walls in the stage's night (`stage.wear`, new file `src/v2/env/wear.js`), the stage front as a retaining wall with a foot (`skirt`), new file `src/v2/env/props5.js` (a sign that hangs from a bracket, ivy with leaves that stand off the wall, washing line, harvest garland, the keeper's tools, `keptplace`, `rafters`, `woodpile`), fence kind `'screen'`, far-land pieces with their parts (tiered firs, twigs, broken crowns, `hedge`, `bushes`, far houses with a lit window and a lean-to), living flames on candle stands. A stage without `wear` builds exactly as before (slice0: 29,993 triangles before and after).
@@ -865,3 +867,25 @@ Of two generated squares (coursed rubble in pale lime mortar) the first was kept
 8. **보는 법**: `node tools/v2/ground_shot.mjs --area eshville_now --spots "inn:1800,170,n" [--smash 9]`.
 9. **불탄 지붕** `burntroof` (LOOK2, 12-23): `{ t: 'deco', mesh: 'burntroof', x, y, z, w, d, h, n, seed, hot }`. 벽 위에 남은 서까래와 부러진 마룻대입니다. 불(anchor `fire`)은 서까래의 앞면보다 뒤(`z + 40` 쯤)에 놓아야 들보가 불 앞에 서 보입니다. 충돌이 없습니다. 벽의 불은 반드시 이것이나 불 켜진 창 안에 놓습니다.
 10. **바람과 물빛** (LOOK2): 풀 · 갈대 · 담쟁이 · 꽃은 `glr.wind(초)` 가 켜진 동안 `255 - sway` 로 흔들립니다(지역의 정적 메시에만, 그 밖에는 0). 물웅덩이 스티커는 묽게 그리고, 그 위에 작은 빛 하나가 움직입니다.
+
+## 27. PIECE 2 (2026-12-23): the plaster house
+
+New textures 512² painted by `tools/v2/world_tex.py`: whitewash over brick, fallen plaster, chequer tile, rose trim (4 at most, about 250 KB). New pieces in `src/v2/env/props7.js`: mirror, iron leaf (open / shut / rusted), oak door and bare hinges, glass case, thorn hedge, anchor bell with rope or bare eye, lantern stand, cot behind linen, pew, the long table, lintel with names, sheet on a line, well with black water. Hill: `stage.grow`, `carttrack`, `reeds`, broken road edge tonight, kerb in 1697.
+
+### 27.1 As built (HILL, round 1)
+
+Materials (`mats.js`): **`sod`** (grass and dead stalks, `k_sod.webp`), **`lime`** (whitewash over brick, `k_lime.webp`; as a wall: `kit: { style: 'rubble', lower: 'lime' }`), **`claytile`** (`k_tile.webp`). `sod` counts as soft ground (tufts, rag edges) in `life.js` and `ground.js`.
+
+| piece | fields | what |
+|---|---|---|
+| `hillroad` | pts, w, kerb, ruts, gap | a cart road drawn over the grass along a line; 1697 with kerb stones |
+| `brokenedge` · `crag` | w, dir · x1, h, seg | the torn turf at a drop · the rock face under it |
+| `earthbank` | w, d, h, gap | an earth face with a grass lip, front and right side; gap = where a stair goes in |
+| `hillbridge` · `hillstump` | len, w · w, dir | the bridge's rails, posts and sheaves (the deck is a floor) · what is left tonight |
+| `tilecope` · `rosegate` | w, d, rise · w, h, d | clay tiles on a wall's top · the gate's house (posts, braces, roof) |
+| `gardenhedge` · `thorncrown` · `roseclimb` · `thornhedge` | len/w, h, n, dens, roses, past | clipped (1697) or dead (tonight) hedge along z · thorns taller than a wall · roses on a wall · the hedge the light parts |
+| `farconvent` | lit, hole | the house behind the wall: roofs, chapel front with its rose window, bell cote |
+| `moonpool` | rx, rz, c | still water with the moon in it |
+| `oakgate` `tallmirror` `lanternstand` `prayercandle` `sidegate` `hanglamp` | phase / state, w, h, lit | changing gate, standing glass, lantern stand, tall candle, the graveyard's side gate, a wall lamp |
+
+Pieces read the night from `stage.wear` when `old` is not given.
