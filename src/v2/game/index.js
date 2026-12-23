@@ -62,7 +62,7 @@ const TEX_SRC = {
   flag: { src: 'tex/tex_mossy_stone', desat: 0.35 }, block: { src: 'tex/tex_castle_stone' }, brick: { src: 'tex/tex_wet_stone', desat: 0.8 },
   wood: { src: 'tex/tex_wood' }, dirt: { src: 'tex/tex_dirt' },
 };
-const RIM_SAFE = new Float32Array(5), SAFE_COL = [0.75, 1.25, 2.1, 1.5];   // MEND2: the edge of a hero who cannot be hurt just now ([4] = how strong it is in this tick)
+const RIM_SAFE = new Float32Array(5), SAFE_COL = [0.62, 0.98, 1.6, 1.2];   // MEND2: the edge of a hero who cannot be hurt just now ([4] = how strong it is in this tick)
 const SEEN = 0.42;   // MEND2: the least a locked-on ghost is drawn with (TUNE.lockSeen in the rules asks the same of a new target)
 const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
@@ -1145,7 +1145,7 @@ export default class V2Game extends Scene {
     if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
     if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
-    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = h.flash > 0 ? h.flash * 0.6 : 0; RIM_SAFE[4] = h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && this.duo.calm <= 0 ? Math.min(1, h.ifr * 3) * (0.55 + 0.45 * Math.cos(h.t * 18)) : 0; }   // MEND2: while nothing can hurt him he keeps his colours; a cold edge beats round him three times a second and goes out towards the end (he turned into a grey statue eleven times a second)
+    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = h.flash > 0 ? h.flash * 0.6 : 0; RIM_SAFE[4] = h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && this.duo.calm <= 0 ? Math.min(1, h.ifr * 3) * (0.5 + 0.35 * Math.cos(h.t * 18)) : 0; }   // MEND2: while nothing can hurt him he keeps his colours; a cold edge beats round him three times a second and goes out towards the end (he turned into a grey statue eleven times a second)
       // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)
     if (this.whip && this.duo.kit.whip && ha.weaponMatrix(ha.place(h.x, this.visY, h.z))) {
@@ -1460,13 +1460,13 @@ export default class V2Game extends Scene {
     }
     return hid >= 2;
   }
-  /** MEND2: does a foe taller than he (the bride, the queen) stand between the camera and him? two of three points of his body, each foe as an upright post; was = it was so a moment ago (then a little more has to clear: no flicker at the edge) */
+  /** MEND2: does a foe taller than he (the bride 102, the queen 157) stand between the camera and him? two of three points of his body, each foe as an upright post; was = it was so a moment ago (then a little more has to clear: no flicker at the edge) */
   _behind(h, was) {
     const L = this.actors, c = this.cam;
     for (let i = 0; i < L.length; i++) {
-      const ac = L[i], e = ac.e; if (ac.height < 118 || !ac.vis || ac.dieAge >= 0 || e.hid || e.alpha < 0.7) continue;
+      const ac = L[i], e = ac.e; if (ac.height < 99 || !ac.vis || ac.dieAge >= 0 || e.hid || e.alpha < 0.7) continue;
       const dx = h.x - c.px, dz = h.z - c.pz, dd = dx * dx + dz * dz, ex = e.x - c.px, ez = e.z - c.pz, t = (ex * dx + ez * dz) / dd; if (t < 0.05 || t > 0.985) continue;
-      const lx = ex - dx * t, lz = ez - dz * t, w = ac.height * (was ? 0.2 : 0.15); if (lx * lx + lz * lz > w * w) continue;
+      const lx = ex - dx * t, lz = ez - dz * t, w = Math.max(e.r ?? 0, ac.height * 0.17) * (was ? 1.25 : 1); if (lx * lx + lz * lz > w * w) continue;
       const y0 = e.y + (KINDS[ac.kind]?.float ?? 0), y1 = y0 + ac.height * (was ? 1 : 0.94); let n = 0;
       for (let k = 0; k < 3; k++) { const y = c.py + (h.y + (k === 0 ? 14 : k === 1 ? 56 : 98) - c.py) * t; if (y > y0 && y < y1) n++; }
       if (n >= 2) return true;

@@ -427,7 +427,7 @@ export function gate(G, F, g, yb, wallMat) {
 /** 맞배지붕. P = B 의 roof part (+ kit:{chimneys:[{u,t,w,h}], dormers:[{u,w,lit}], gable}) */
 export function dressRoof(G, P) {
   const K = P.kit ?? {}, y = P.y, ov = P.over ?? 16, x0 = P.x - ov, x1 = P.x + P.w + ov, z0 = P.z - ov, zm = P.z + P.d / 2, dz = zm - z0, l = Math.hypot(P.h, dz);
-  const h = P.h, n = [0, dz / l, -h / l], ye = y - ov * h / (P.d / 2);   // 처마 끝은 벽 위보다 조금 낮다
+  const h = P.h, n = [0, dz / l, -h / l], ye = WEAR.age ? y - 2 : y - ov * h / (P.d / 2);   // 처마 끝은 벽 위보다 조금 낮다. MEND2: only just - with the old, lower eave the wall's cornice (6 out) and the beam of a jettied floor (12 out) came through the roof as a bare strip, and the eave cut the heads off the upper windows
   const hh = y + h - ye, sl = [0, hh, dz], nl = Math.hypot(hh, dz), nn = [0, dz / nl, -hh / nl];
   G.tintMul = K.tint ?? null;
   G.quad(K.mat ?? 'slate', [x0, ye, z0], [x1 - x0, 0, 0], sl, nn, { cell: 56, vary: 0.3, shade: (px, py) => 0.82 + 0.18 * sm(0, 30, py - ye) });
@@ -437,7 +437,7 @@ export function dressRoof(G, P) {
   if (WEAR.age && K.mat === 'thatch') { const nt = Math.max(3, Math.round((x1 - x0) / 58)); for (let i = 0; i < nt; i++) { const a = x0 + (x1 - x0) * i / nt, b = x0 + (x1 - x0) * (i + 1) / nt, dr = 4 + 7 * hash(i, P.x + P.z); G.quad4('thatch', [a, ye - 7 - dr, z0 - 1.5], [b, ye - 7 - dr * (0.4 + 0.6 * hash(P.x, i)), z0 - 1.5], [b, ye + 2, z0 - 0.5], [a, ye + 2, z0 - 0.5], [0, 0.2, -0.98], { k: 0.8, vary: 0.3 }); } }   // DETAIL: the ragged fringe of a thatched eave
   G.box('stone', x0 - 2, y + h - 3, zm - 5, x1 + 2, y + h + 4, zm + 5, { faces: 'FLRT', k: 0.8, tint: [0.7, 0.72, 0.9], vary: 0 });   // 용마루
   for (const [gx, sx] of [[P.x, -1], [P.x + P.w, 1]]) {   // 박공 벽 + 박공널
-    G.tri(K.gable ?? 'plaster', [gx, y, P.z], [gx, y, P.z + P.d], [gx, y + h, zm], [sx, 0, 0], { shade: (px, py) => 0.7 + 0.3 * sm(0, 40, y + h - py) });
+    G.tri(K.gable ?? 'plaster', [gx, y, WEAR.age ? z0 + 1 : P.z], [gx, y, P.z + P.d], [gx, y + h, zm], [sx, 0, 0], { shade: (px, py) => 0.7 + 0.3 * sm(0, 40, y + h - py) });
     const ex = gx + sx * ov;
     G.quad4('timber', [ex, ye - 7, z0], [ex, y + h - 7, zm], [ex, y + h + 1, zm], [ex, ye + 1, z0], [sx, 0, 0], { k: 0.75, vary: 0.2, rot: true });
     G.quad('timber', [gx, y - 1, P.z], [0, 0, P.d], [0, 6, 0], [sx, 0, 0], { k: 0.8 });

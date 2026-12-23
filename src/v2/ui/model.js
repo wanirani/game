@@ -76,6 +76,13 @@ export function createModel(env) {
     bookC = out; bookRev = M.rev;
     return out;
   }
+  /** MEND2: the row the book opens at: the newest one not looked at yet, else the last one written; -1 = none (index in book()) */
+  function newest() {
+    const B = book(), W = st.state.chronicle; let last = -1;
+    for (let i = W.length - 1; i >= 0; i--) { const k = B.findIndex((r) => r.id === W[i]); if (k < 0) continue; if (last < 0) last = k; if (B[k].isNew) return k; }
+    for (let i = B.length - 1; i >= 0; i--) if (B[i].isNew) return i;
+    return last;
+  }
   /** the bag: { story: [...], use: [...] } - a thing = { id, name, desc, icon, n, kind } */
   function bag() {
     if (bagC && bagRev === M.rev) return bagC;
@@ -176,7 +183,7 @@ export function createModel(env) {
   function letters() { const out = [], seen = st.state.seen ?? {}; for (const l of LT) if (seen['letter:' + l.id]) out.push({ id: l.id, title: l.title, text: l.text, isNew: !read.has('letter:' + l.id) }); return out; }
 
   return Object.assign(M, {
-    book, bag, shop, buy, touch, map, travel, letters, called, ringsHeard, bossText: two ? S.TEXT?.boss ?? null : null,
+    book, newest, bag, shop, buy, touch, map, travel, letters, called, ringsHeard, bossText: two ? S.TEXT?.boss ?? null : null,
     /** the letters have been on the map's page */
     lettersSeen() { for (const l of LT) if ((st.state.seen ?? {})['letter:' + l.id]) read.add('letter:' + l.id); },
     coins: () => (env.coins ? env.coins() | 0 : 0),

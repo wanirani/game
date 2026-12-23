@@ -91,11 +91,12 @@ Object.assign(WALLPROPS, {
   washline(G, F, s) {
     const w = s.w ?? 200, sag = s.sag ?? 16, off = s.off ?? 10, n = s.n ?? 5, sd = s.seed ?? 1, seg = 8, yt = (t) => s.y - sag * 4 * t * (1 - t), ut = (t) => s.u - w / 2 + w * t;
     for (const e of [0, 1]) G.tube('metal', F.pt(ut(e), s.y + 1, 0), F.pt(ut(e), s.y + 1, off + 1), 1.3, 1.3, 3, { vary: 0, k: 0.6, keep: true });
-    for (let i = 0; i < seg; i++) { const a = i / seg, b = (i + 1) / seg; G.quad4('cloth', F.pt(ut(a), yt(a) - 0.9, off), F.pt(ut(b), yt(b) - 0.9, off), F.pt(ut(b), yt(b) + 0.9, off), F.pt(ut(a), yt(a) + 0.9, off), F.n, { tint: [0.5, 0.44, 0.36], vary: 0 }); }
+    for (let i = 0; i < seg; i++) { const a = i / seg, b = (i + 1) / seg; G.quad4('cloth', F.pt(ut(a), yt(a) - 1.1, off + 2), F.pt(ut(b), yt(b) - 1.1, off + 2), F.pt(ut(b), yt(b) + 1.1, off + 2), F.pt(ut(a), yt(a) + 1.1, off + 2), F.n, { tint: [0.78, 0.68, 0.52], vary: 0 }); }   // MEND2: the rope runs over the cloth and is light enough to be seen
     const C = [[0.86, 0.84, 0.78], [0.62, 0.66, 0.78], [0.8, 0.74, 0.6], [0.7, 0.5, 0.44], [0.9, 0.88, 0.84]];
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5 + (hash(sd, i) - 0.5) * 0.4) / n, pw = (12 + 12 * hash(i, sd + 2)) / w, len = 26 + 26 * hash(sd + i, 3.3), ta = Math.max(0.02, t - pw), tb = Math.min(0.98, t + pw), sw = (hash(i, sd) - 0.5) * 5, c = C[(i + sd) % C.length];
-      G.quad4('cloth', F.pt(ut(ta) + sw, yt(ta) - len, off + 1.5), F.pt(ut(tb) + sw, yt(tb) - len * (0.86 + 0.2 * hash(i, 7)), off + 1.5), F.pt(ut(tb), yt(tb) + 1.4, off + 0.6), F.pt(ut(ta), yt(ta) + 1.4, off + 0.6), F.n, { tint: c, vary: 0.14, k: 0.9 + 0.2 * hash(sd, i + 4) });
+    for (let i = 0; i < n; i++) {   // MEND2: a cloth hangs from two pegs: it sags between them, its foot swings out and is darker, one lower corner hangs deeper (stiff rectangles before; the same triangles)
+      const t = (i + 0.5 + (hash(sd, i) - 0.5) * 0.4) / n, pw = (11 + 11 * hash(i, sd + 2)) / w, len = 26 + 26 * hash(sd + i, 3.3), ta = Math.max(0.02, t - pw), tb = Math.min(0.98, t + pw), sw = (hash(i, sd) - 0.5) * 7, c = C[(i + sd) % C.length], k = 0.95 + 0.2 * hash(sd, i + 4), nr = hash(i, sd + 6) * 0.16 + 0.04, um = (ut(ta) + ut(tb)) / 2, W2 = ut(tb) - ut(ta), low = len * (0.94 + 0.16 * hash(i, 7)), sh = (v) => [v, v, v * 1.02];
+      const A = F.pt(ut(ta) + W2 * nr + sw, yt(ta) - low, off + 5), B = F.pt(ut(tb) - W2 * nr + sw, yt(tb) - low * (0.84 + 0.2 * hash(i, 9)), off + 1), D = F.pt(ut(tb), yt(tb) + 1.4, off + 0.6), E = F.pt(ut(ta), yt(ta) + 1.4, off + 0.6), dark = 0.62 + 0.3 * hash(i, 3);
+      G.quad4('cloth', A, B, D, E, F.n, { tint: c, vary: 0.14, k, mul: [sh(0.78), sh(dark), sh(1.08), sh(0.9)] });
     }
   },
   /** a harvest garland (1697): a swag of straw and leaves with fruit in it, bows at the hooks: { u, y, w, sag, seed } */

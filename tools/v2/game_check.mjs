@@ -20,6 +20,14 @@ import { start } from '../serve.mjs';
 import { contextOptions } from '../qa/lib/viewports.mjs';
 import { Touch, padLayout, pressButton, stickHold, ensureTouchMode } from '../qa/lib/touch.mjs';
 import { installBot } from './game_bot.mjs';
+// MEND2 (12-23): the switch to the old buttons stands in the settings, behind a question: pause panel -> 「설정」 -> 「단추 모양」 (right half) -> 「옛 단추로 바꾼다」, all by touch
+async function oldButtons(page, tap) {
+  const at = (id, fx) => page.evaluate(([id, fx]) => { const g = window.__game, m = window.__v2.scene.hud.metrics?.().pause ?? null; let r = null;
+    if (id === 'settings') { const i = m ? m.ids.indexOf('settings') : -1; r = i >= 0 ? m.rows[i] : null; } else r = g.top.pages?.info().items.find((q) => q.id === id) ?? null;
+    return r ? [g.canvasRect.x + (r.x + r.w * fx) * g.cssScale, g.canvasRect.y + (r.y + r.h / 2) * g.cssScale] : null; }, [id, fx]);
+  for (const [id, fx] of [['settings', 0.5], ['pad', 0.9], ['옛 단추로 바꾼다', 0.5]]) { let q = null; for (let i = 0; i < 40 && !(q = await at(id, fx)); i++) await page.waitForTimeout(250); if (!q) return id; await page.waitForTimeout(450); await tap(q[0], q[1]); await page.waitForTimeout(450); }
+  return '';
+}
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const DEVICES = String(args.devices || 'fold_open,phone2').split(',');
@@ -361,14 +369,14 @@ if (want('ui')) {
     await page.waitForTimeout(600);
     const s1 = await page.evaluate(() => ({ hud: window.__v2?.stats?.hud ?? null, saved: localStorage.getItem('bn.v2.ui'), hidePad: !!window.__v2?.scene?.hidePad, modal: window.__v2?.scene?.hud?.modal ?? null }));
     await page.screenshot({ path: `${SHOTS}/x_ui_switched_new.png` });
-    // new buttons -> pause button of the new pad -> row 「옛 단추로 바꾸기」
+    // new buttons -> pause button of the new pad -> 「설정」 -> 「단추 모양」
     const np = await v2pad(page); let s2 = null, m2 = null, q2 = null;
     if (np?.buttons.pause) {
       await T.tap(np.buttons.pause.cx, np.buttons.pause.cy, 70);
       await page.waitForFunction(() => window.__v2.scene.hud.modal === 'pause', null, { timeout: 8000 }).catch(() => {});
       m2 = await page.evaluate(() => ({ modal: window.__v2.scene.hud.modal, ids: window.__v2.scene.hud.metrics().pause?.ids ?? null }));
       await page.screenshot({ path: `${SHOTS}/x_ui_pause_row.png` });
-      await page.waitForTimeout(350); q2 = await rowTap('extra');
+      await page.waitForTimeout(350); q2 = await oldButtons(page, (x, y) => T.tap(x, y, 70));
       await page.waitForFunction(() => window.__v2.stats.hud === 'builtin', null, { timeout: 8000 }).catch(() => {});
       await page.waitForTimeout(400);
       s2 = await page.evaluate(() => ({ hud: window.__v2.stats.hud, saved: localStorage.getItem('bn.v2.ui'), hidePad: !!window.__v2.scene.hidePad, showPad: !!window.__v2.scene.showPad }));
@@ -379,7 +387,7 @@ if (want('ui')) {
     else fail('fallback run (v2ui=0): ' + JSON.stringify({ s0, moved: report.ui.moved, attack: wa, errors: report.ui.errors }));
     if (m1 === 'pause' && s1.hud === 'ui' && s1.saved === '1' && s1.hidePad) ok('way back by touch: old pad -> pause -> 「새 단추로 바꾸기」 switches to the cut-glass interface while playing and remembers it (bn.v2.ui = 1)');
     else fail('switch old pad -> new buttons: ' + JSON.stringify({ m1, q1, s1 }));
-    if (s2 && m2?.modal === 'pause' && s2.hud === 'builtin' && s2.saved === '0' && !s2.hidePad) ok(`and back: new pad -> 멈춤 -> 「옛 단추로 바꾸기」 (pause rows ${m2.ids?.join(' ')}) returns the old pad and remembers it (bn.v2.ui = 0)`);
+    if (s2 && m2?.modal === 'pause' && s2.hud === 'builtin' && s2.saved === '0' && !s2.hidePad) ok(`and back: new pad -> 멈춤 -> 「설정」 -> 「옛 단추로 바꾼다」 (pause rows ${m2.ids?.join(' ')}) returns the old pad and remembers it (bn.v2.ui = 0)`);
     else fail('switch new buttons -> old pad: ' + JSON.stringify({ m2, q2, s2 }));
   } catch (e) { fail('fallback run: check script exception ' + e.message); } finally { await browser.close(); }
 }

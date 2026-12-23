@@ -189,15 +189,17 @@ function paintSheet(c, w, h, era, m, o) {
   const goal = m.goal && m.goal.era === era ? m.goal.place : null, here = m.era === era ? m.here : null, T = o.T;
   // PIECE 2 (S3): a name never lies on another name: under its place, else pushed to the side, else over it (the sheet of a phone is narrow)
   const NM = [...(m.house ? [slipAt(w, h, o)] : []), ...(o.keep ?? [])], wide = (str, z, fam) => { c.font = `800 ${z}px ${fam}`; return c.measureText(str).width + z * 0.5; };
+  /** MEND2: a name also keeps off the drawing of another place (the graveyard's name stood on the wheel of the sluice) */
+  const onArt = (p, x0, y0, x1, y1) => { let n = 0; for (const o2 of m.places) { if (o2 === p) continue; const [x, y] = P(o2.x, o2.y), ax = Math.min(x1, x + q * 0.6) - Math.max(x0, x - q * 0.6), ay = Math.min(y1, y + q * 0.42) - Math.max(y0, y - q * 0.62); if (ax > 0 && ay > 0) n += 0.6 + ax * ay / 160; } return n; };
   const spot = (p, x, y, st) => {
     const w2 = Math.max(wide(p.name, o.tN, FONTS.title), st ? wide(st, o.tS, FONTS.body) : 0) / 2, up = o.tN * 0.62, dn = o.tN * 0.62 + (st ? o.tS * 1.3 : 0), y1 = Math.min(y + q * 0.62 + o.tN * 0.62, h - o.m * 1.05 - o.tN * 0.62 - o.tS * 1.2), y2 = y - q * 0.95 - dn; let best = null, bc = 1e9;
     for (const v of [y1, y1 + o.tN * 0.7, y1 - o.tN * 0.7, y2]) for (const k of [0, -0.35, 0.35, -0.7, 0.7, -1, 1]) {
       const u = Math.min(w - o.m - w2, Math.max(o.m + w2, x + k * w2)); if (v - up < o.m || v + dn > h - o.m * 0.8) continue; let n = Math.abs(u - x) / w2 + (v === y1 ? 0 : v === y2 ? 1.6 : 0.5);
-      for (const b of NM) { const ax = Math.min(u + w2, b[2]) - Math.max(u - w2, b[0]), ay = Math.min(v + dn, b[3]) - Math.max(v - up, b[1]); if (ax > 0 && ay > 0) n += 20 + ax * ay / 50; } if (n < bc) { bc = n; best = [u, v]; }
+      for (const b of NM) { const ax = Math.min(u + w2, b[2]) - Math.max(u - w2, b[0]), ay = Math.min(v + dn, b[3]) - Math.max(v - up, b[1]); if (ax > 0 && ay > 0) n += 20 + ax * ay / 50; } n += onArt(p, u - w2, v - up, u + w2, v + dn); if (n < bc) { bc = n; best = [u, v]; }
     }
     for (const k of [-1, 1]) {   // beside its place
       const u = x + k * (w2 + q * 1.02), v = y + q * 0.22; if (u - w2 < o.m || u + w2 > w - o.m || v - up < o.m || v + dn > h - o.m * 0.8) continue; let n = 1.3;
-      for (const b of NM) { const ax = Math.min(u + w2, b[2]) - Math.max(u - w2, b[0]), ay = Math.min(v + dn, b[3]) - Math.max(v - up, b[1]); if (ax > 0 && ay > 0) n += 20 + ax * ay / 50; } if (n < bc) { bc = n; best = [u, v]; }
+      for (const b of NM) { const ax = Math.min(u + w2, b[2]) - Math.max(u - w2, b[0]), ay = Math.min(v + dn, b[3]) - Math.max(v - up, b[1]); if (ax > 0 && ay > 0) n += 20 + ax * ay / 50; } n += onArt(p, u - w2, v - up, u + w2, v + dn); if (n < bc) { bc = n; best = [u, v]; }
     }
     best ??= [x, y1]; NM.push([best[0] - w2, best[1] - up, best[0] + w2, best[1] + dn]); return best;
   };

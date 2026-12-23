@@ -6,7 +6,7 @@
 // dialogue box. As many as fit above the pad's buttons are up at once (three on the Fold, one on a phone); the rest wait their turn.
 // The chip: a small book left of the pause button while model.chip is set (something was written and the book has not been opened since).
 // Cost: a card is baked once when it comes up; a frame is one drawImage per card and one for the chip. Nothing is allocated per frame.
-import { glassPanel, chamfer, sprite, fitText, measure, makeCanvas, clamp, COL, FONTS, gem, hasSprite } from './draw.js';
+import { glassPanel, chamfer, plate, sprite, fitText, measure, makeCanvas, clamp, COL, FONTS, gem, hasSprite } from './draw.js';
 import { bakeIcon, hasIcon } from './icons.js';
 
 const SLOTS = 3, QUEUE = 8, RISE = 0.18, FADE = 0.3;
@@ -15,8 +15,8 @@ export function createCards(env) {
   const L = env.hud.layout, px = env.hud.px, tsz = env.hud.tsz;
   const cards = []; for (let i = 0; i < SLOTS; i++) cards.push({ c: null, w: 0, h: 0, on: false, t: 0, dur: 2, kind: '', text: '', icon: '', id: null, tap: false, x: 0, y: 0, ep: -1, order: 0, tint: 'gold' });
   const queue = [];
-  const mapB = { c: null, w: 0, h: 0, ep: -1, r: 0 };   // MAP: the map is one touch away in play
-  const chip = { c: null, w: 0, h: 0, ep: -1, r: 0 }, CH = new Float64Array(2), CA = 0, CT = 1;   // CH: the chip's alpha and age
+  const mapB = { c: null, w: 0, h: 0, ep: -1, r: 0, my: 0 };   // MAP: the map is one touch away in play
+  const chip = { c: null, w: 0, h: 0, ep: -1, r: 0, my: 0 }, CH = new Float64Array(2), CA = 0, CT = 1;   // CH: the chip's alpha and age
   // where they stand, kept in a typed array: a fractional number stored into a plain object's field is a new boxed number every tick (UI_API 7)
   const R = new Float64Array(11), RIGHT = 0, TOP = 1, BOT = 2, MAX = 3, RH = 4, GAP = 5, PX = 6, PY = 7, CB = 8, MX = 9, MA = 10;   // MX: the map button (left of the pause button; the chip stands left of it), MA its alpha
   R[MAX] = 1; R[CB] = 56;
@@ -42,16 +42,20 @@ export function createCards(env) {
     if (o.tap) { const q = px(4.4), ax = 4 + w - px(13); c.beginPath(); c.moveTo(ax - q, iy - q * 1.5); c.lineTo(ax + q, iy); c.lineTo(ax - q, iy + q * 1.5); c.lineWidth = 2; c.strokeStyle = COL.gold; c.stroke(); }   // it can be pressed: the book opens there
     c.textBaseline = 'alphabetic'; o.ep = L.epoch;
   }
-  function bakeMap() {
-    const r = Math.round(px(19)), w = r * 2 + 14, c = canvasFor(mapB, w, w); gem(c, w / 2, w / 2, r, { facets: 10 });
-    const b = bakeIcon('map', r * 1.42, L.s || 2); c.drawImage(b.c, w / 2 - b.w / 2, w / 2 - b.w / 2, b.w, b.w); mapB.r = r; mapB.ep = L.epoch;
+  // MEND2: what the two small buttons are called stands under them until each was opened once on this device ('bn.v2.opened')
+  const KEY = 'bn.v2.opened', known = { map: false, book: false };
+  try { const q = globalThis.localStorage?.getItem(KEY) ?? ''; known.map = q.includes('map'); known.book = q.includes('book'); } catch { /* private mode */ }
+  function learn(k) { if (known[k]) return; known[k] = true; (k === 'map' ? mapB : chip).ep = -1; try { globalThis.localStorage?.setItem(KEY, (known.map ? 'map ' : '') + (known.book ? 'book' : '')); } catch { /* private mode */ } }
+  /** the round button with its picture (and its name): the middle of the stone is the middle of the piece's width, both ways */
+  function bakeRound(p, icon, k, name) {
+    const r = Math.round(px(23)), ts = tsz(11), w = Math.ceil(Math.max(r * 2 + 14, name ? measure(name, ts) + ts * 1.1 + 8 : 0)), my = r + 7, c = canvasFor(p, w, Math.ceil(name ? my + r + ts * 1.2 : my * 2)); gem(c, w / 2, my, r, { facets: 10 });
+    const b = bakeIcon(icon, r * k, L.s || 2); c.drawImage(b.c, w / 2 - b.w / 2, my - b.w / 2, b.w, b.w); if (name) plate(c, name, w / 2, my + r + ts * 0.1, ts); p.r = r; p.my = my; p.ep = L.epoch; return c;
   }
+  const label = (k, d) => (known[k === 'map' ? 'map' : 'book'] ? '' : model()?.T?.pause?.[k] ?? d);
+  function bakeMap() { bakeRound(mapB, 'map', 1.5, label('map', '지도')); }
   function bakeChip() {
-    const r = Math.round(px(19)), w = r * 2 + 14, c = canvasFor(chip, w, w);
-    gem(c, w / 2, w / 2, r, { facets: 10 });
-    const b = bakeIcon('book', r * 1.5, L.s || 2); c.drawImage(b.c, w / 2 - b.w / 2, w / 2 - b.w / 2 + 1, b.w, b.w);
-    c.beginPath(); c.arc(w / 2 + r * 0.72, w / 2 - r * 0.72, px(4.4), 0, Math.PI * 2); c.fillStyle = COL.gold; c.fill(); c.lineWidth = 1.2; c.strokeStyle = 'rgba(4,5,14,0.9)'; c.stroke();
-    chip.r = r; chip.ep = L.epoch;
+    const c = bakeRound(chip, 'book', 1.56, label('chronicle', '연대기')), r = chip.r;
+    c.beginPath(); c.arc(chip.w / 2 + r * 0.74, chip.my - r * 0.74, px(6), 0, Math.PI * 2); c.fillStyle = COL.gold; c.fill(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(4,5,14,0.92)'; c.stroke();
   }
   const BT = new Float64Array(3);
   /** where the cards and the chip stand this tick (logical px), from the pad's own measures (pad = the touch layer, or null) */
@@ -86,7 +90,7 @@ export function createCards(env) {
       queue.push({ kind, text, icon, id: o.id ?? null, dur: o.time ?? dur, tap, tint });
     },
     update(dt, s, modal, pad) {
-      place(s, pad);
+      place(s, pad); if (modal === 'pause') { const q = env.screens ? env.screens.open : null; if (q === 'map') learn('map'); else if (q === 'chronicle') learn('book'); }
       const M = model(), frozen = modal === 'pause' || modal === 'end' || !!s.message;
       n = 0; for (let i = 0; i < SLOTS; i++) if (cards[i].on) n++;
       if (!frozen) {
@@ -109,11 +113,11 @@ export function createCards(env) {
     draw(ctx, s, modal) {
       if (modal === 'end' || s.message) return;
       const k = s.cross ? clamp(s.cross.k, 0, 1) : 1; if (k <= 0.004) return;
-      if (R[MA] > 0) { if (mapB.ep !== L.epoch) bakeMap(); ctx.globalAlpha = R[MA] * k; ctx.drawImage(mapB.c, R[MX] - mapB.w / 2, R[PY] - mapB.w / 2, mapB.w, mapB.w); ctx.globalAlpha = 1; }
+      if (R[MA] > 0) { if (mapB.ep !== L.epoch) bakeMap(); ctx.globalAlpha = R[MA] * k; ctx.drawImage(mapB.c, R[MX] - mapB.w / 2, R[PY] - mapB.my, mapB.w, mapB.h); ctx.globalAlpha = 1; }
       if (CH[CA] > 0) {
         if (chip.ep !== L.epoch) bakeChip();
-        const pop = CH[CT] < 3 ? 1 + 0.06 * Math.sin(CH[CT] * 7) : 1, w = chip.w * pop;
-        ctx.globalAlpha = CH[CA] * k; ctx.drawImage(chip.c, R[PX] - w / 2, R[PY] - w / 2, w, w); ctx.globalAlpha = 1;
+        const pop = CH[CT] < 3 ? 1 + 0.06 * Math.sin(CH[CT] * 7) : 1, w = chip.w * pop, h = chip.h * pop;
+        ctx.globalAlpha = CH[CA] * k; ctx.drawImage(chip.c, R[PX] - w / 2, R[PY] - chip.my * pop, w, h); ctx.globalAlpha = 1;
       }
       // the cards, the oldest on top; each rises into its place and fades out there
       let y = R[TOP], last = 0;

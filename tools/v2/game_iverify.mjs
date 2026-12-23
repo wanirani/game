@@ -19,6 +19,14 @@ import { contextOptions } from '../qa/lib/viewports.mjs';
 import { Touch, ensureTouchMode } from '../qa/lib/touch.mjs';
 import { installBot } from './game_bot.mjs';
 import { loadPropsNode } from './world_node.mjs';
+// MEND2 (12-23): the switch to the old buttons stands in the settings, behind a question: pause panel -> 「설정」 -> 「단추 모양」 (right half) -> 「옛 단추로 바꾼다」, all by touch
+async function oldButtons(page, tap) {
+  const at = (id, fx) => page.evaluate(([id, fx]) => { const g = window.__game, m = window.__v2.scene.hud.metrics?.().pause ?? null; let r = null;
+    if (id === 'settings') { const i = m ? m.ids.indexOf('settings') : -1; r = i >= 0 ? m.rows[i] : null; } else r = g.top.pages?.info().items.find((q) => q.id === id) ?? null;
+    return r ? [g.canvasRect.x + (r.x + r.w * fx) * g.cssScale, g.canvasRect.y + (r.y + r.h / 2) * g.cssScale] : null; }, [id, fx]);
+  for (const [id, fx] of [['settings', 0.5], ['pad', 0.9], ['옛 단추로 바꾼다', 0.5]]) { let q = null; for (let i = 0; i < 40 && !(q = await at(id, fx)); i++) await page.waitForTimeout(250); if (!q) return id; await page.waitForTimeout(450); await tap(q[0], q[1]); await page.waitForTimeout(450); }
+  return '';
+}
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const PLAN = String(args.plan || 'touch'), DEV = String(args.device || 'fold_open'), OUT = String(args.out || '/tmp/claude-0/v2/integverify'), RES = Number(args.res ?? 0.5);
@@ -151,10 +159,10 @@ try {
     await T.tap(pad.pause.cx, pad.pause.cy, 80); s = await waitReady((q) => q.modal === 'pause', 8000); await page.waitForTimeout(500); await shot(`touch_${DEV}_05_pause`, false);
     const rows = await ev(() => { const m = window.__v2.scene.hud.metrics().pause; return m ? { ids: m.ids ?? null, n: m.rows.length } : null; });
     chk(s?.modal === 'pause', `pause button opens the pause menu (rows ${rows?.ids?.join(' ')})`);
-    await rowTap('extra', 0); s = await waitReady((q) => q.hud === 'builtin', 8000); await page.waitForTimeout(900);
+    { const why = await oldButtons(page, (x, y) => T.tap(x, y, 80)); if (why) fail('the way to the old buttons stopped at ' + why); } s = await waitReady((q) => q.hud === 'builtin', 8000); await page.waitForTimeout(900);
     const oldPad = await ev(async () => { const tp = (await import('/src/core/touchpad.js')).touchpad; const b = tp.buttons().find((x) => x.id === 'pause'); return { vis: tp.visible ?? null, pause: b ? { x: b.cx ?? b.x + b.w / 2, y: b.cy ?? b.y + b.h / 2 } : null, v2pad: getComputedStyle(document.getElementById('v2pad') ?? document.body).display, saved: localStorage.getItem('bn.v2.ui'), modal: window.__v2.scene.hud.modal ?? null }; });
     await shot(`touch_${DEV}_06_old_pad`, false);
-    chk(s?.hud === 'builtin' && oldPad.saved === '0', `row 「옛 단추로 바꾸기」: built-in HUD + old pad while playing (bn.v2.ui ${oldPad.saved}, old pad pause button ${oldPad.pause ? 'present' : 'MISSING'}, modal after ${oldPad.modal})`);
+    chk(s?.hud === 'builtin' && oldPad.saved === '0', `settings row 「단추 모양」: built-in HUD + old pad while playing (bn.v2.ui ${oldPad.saved}, old pad pause button ${oldPad.pause ? 'present' : 'MISSING'}, modal after ${oldPad.modal})`);
     const hA = await st(); await T.down(21, x0, y0); await page.waitForTimeout(40); for (let i = 1; i <= 4; i++) { await T.move(21, x0 + 12 * i, y0); await page.waitForTimeout(20); } await page.waitForTimeout(1200); await T.up(21); const hB = await st();
     chk(hB.x - hA.x > 40, `old pad: stick moved the hero ${hB.x - hA.x} px`);
     // the story on the old pad: a dialogue must still open and close by touch

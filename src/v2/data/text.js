@@ -64,7 +64,7 @@ export const TEXT = {
       card: '연대기에 적혔다 — {title}',
     },
     bag: {
-      title: '가방', story: '이야기의 물건', use: '쓰는 것', empty: '가방이 비어 있다', silver: '은화',
+      title: '가방', story: '이야기의 물건', use: '쓸 수 있는 물건', empty: '가방이 비어 있다', noUse: '지금은 쓸 물건이 없다', silver: '은화',
       got: '얻었다 — {name}', draught: '성수가 쓰였다 — 촛불 한 자루로 버틴다',
     },
     shop: {
@@ -73,7 +73,7 @@ export const TEXT = {
       bought: '샀다 — {name}', old: '가게는 새 단추에서 열린다',
     },
     choice: { again: '한 번 더 누르면 정한다' },
-    guide: '빈칸 — {at}',
+    guide: '채울 빈칸: {at}',
     map: {
       title: '지도', sub: '발라키르 골짜기', reach: '종소리가 닿는 곳', here: '지금 여기', goal: '가야 할 곳', bells: '종', mine: '내가 건 종',
       state: { awake: '깨어 있다', asleep: '잠들어 있다', post: '빈 종 기둥' },

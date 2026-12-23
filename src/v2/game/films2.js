@@ -167,7 +167,7 @@ const near = (d, h, id, side) => { const x = h.x, z = h.z, y = h.y, px = x + sid
 export const PAGES = {
   // the chapter's first pictures: from inside the terrace's railing (from outside every one looked through the iron fence)
   'p2.open.1': (d, h) => { const y = h.y, a = [[4232, y + 116, 1236], [4238, y + 114, 1240], [4250, y + 78, 1424], [4250, y + 78, 1424]], b = [[4250, y + 82, 1300], [4256, y + 80, 1304], [4294, y + 64, 1434], [4294, y + 64, 1434]]; return [a, b, 'keep']; },
-  'p2.open.2': (d, h) => { const y = h.y; d.put('sera', 4100, 1396, h.x, h.z); const p = d.sc.people.byId('sera'); if (p) p.y = y; d.turnHero(-1, 0); return [[[4160, y + 118, 1232], [4154, y + 116, 1236], [4170, y + 86, 1400], [4170, y + 86, 1400]], [[4156, y + 104, 1262], [4150, y + 103, 1266], [4106, y + 82, 1396], [4106, y + 82, 1396]]]; },
+  'p2.open.2': (d, h) => { const y = h.y; d.put('sera', 4100, 1396, h.x, h.z); const p = d.sc.people.byId('sera'); if (p) p.y = y; d.turnHero(-1, 0); return [[[4146, y + 116, 1196], [4140, y + 114, 1200], [4144, y + 80, 1398], [4144, y + 80, 1398]], [[4156, y + 104, 1262], [4150, y + 103, 1266], [4106, y + 82, 1396], [4106, y + 82, 1396]]]; },
   // the chest: a stroke for every year, and the slip on which he saw his own name written a hundred years ago (the evening before)
   // chapter 1, the road bell hung: he climbs up beside him (from below only his back was ever seen, against the terrace wall)
   'grave.hang': (d, h) => { if (d.sc.area?.id === 'graveyard_past' && h.y > 100) d.put('edmund', 608, 1874, h.x, h.z); return []; },

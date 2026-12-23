@@ -457,10 +457,10 @@ export class StageCam {
     const order = kind === 'two' ? ['two', 'over', 'close', 'side'] : kind === 'over' ? (this.kind === 'close' ? ['over', 'near', 'close', 'two', 'side'] : ['over', 'close', 'near', 'two', 'side']) : kind === 'close' ? ['close', 'over', 'near', 'two', 'side'] : kind === 'near' ? ['near', 'close', 'side'] : kind === 'side' ? ['side', 'close', 'near', 'two'] : ['wide', 'side', 'close'];
     this._geom(); let got = '';
     const Q = this.S, low = Q !== null && this.L !== null && Q.k === 'person' && (Q.p.pose === 'kneel' || Q.p.pose === 'cower');   // (S6: he stood in her near picture without a head)
-    const T = this.T, K = this._K ?? (this._K = new Float64Array(14)); let bp = 1e9, i = 0; this._sightAt();
+    const T = this.T, K = this._K ?? (this._K = new Float64Array(14)), t0 = performance.now(); let bp = 1e9, i = 0; this._sightAt();
     for (const k0 of order) { let k = low && k0 !== 'two' ? 'far' : k0; if (!this._search(k)) { if (k === k0 || !this._search(k0)) continue; k = k0; } const p = this.pen + i++ * 22; if (p < bp) { bp = p; got = k; for (let j = 0; j < 12; j++) K[j] = T[j]; } if (this.pen <= 24 || k === 'far') break; }   // the first kind whose people stand free; when there is none, the freest
     if ((!got || bp > 110) && Q !== null && Q.k === 'person' && this._search('far') && this.pen + 30 < bp) { got = 'far'; for (let j = 0; j < 12; j++) K[j] = T[j]; }
-    if (got) for (let j = 0; j < 12; j++) T[j] = K[j];   // (S6: Edmund at the foot of the stair spoke from under the box: no near place was free)
+    this.cutMs = Math.max(this.cutMs ?? 0, performance.now() - t0); if (got) for (let j = 0; j < 12; j++) T[j] = K[j];   // (S6: Edmund at the foot of the stair spoke from under the box: no near place was free)
     const S = this.S ?? this.cast[0] ?? null;
     if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', this.d?.who ?? '', this.len, kind, got || 'play', String(this.d?.text ?? '').slice(0, 18)]);
     if (!got) { if (!this.free) { this.free = false; } return; }
@@ -521,10 +521,10 @@ export class StageCam {
     for (let q = 0; q < LOOKS; q++) {
       let c = best, i = -1; for (let j = 0; j < n; j++) { const v = CL[j * 13 + 12]; if (v < c) { c = v; i = j; } } if (i < 0) break;
       const o = i * 13; for (let j = 0; j < 12; j++) T[j] = CL[o + j]; CL[o + 12] = 1e9;
-      let p = this._covered(T, S, L, 60), z = 60;
+      let p = this._covered(T, S, L, 60, over), z = 60;
       if (p > 12 && G.far > 0) {   // what stands before them may be left out: the picture begins behind it, as long as nobody and no ground is cut away with it
         let lim = G.floor - 14; for (const b of this.cast) { const w = (b.x - T[0]) * T[3] + (b.hy - 30 - T[1]) * T[4] + (b.z - T[2]) * T[5]; if (w > 40) lim = Math.min(lim, w - 48); } const w = (S.x - T[0]) * T[3] + (S.hy - 30 - T[1]) * T[4] + (S.z - T[2]) * T[5]; lim = Math.min(lim, w - 48);
-        const want = G.far + 4; if (want > 60 && want <= lim) { const p2 = this._covered(T, S, L, want) + 7 + G.cut * 260; if (p2 < p) { p = p2; z = want; } }
+        const want = G.far + 4; if (want > 60 && want <= lim) { const p2 = this._covered(T, S, L, want, over) + 7 + G.cut * 260; if (p2 < p) { p = p2; z = want; } }
       }
       if (c + p < best) { best = c + p; bp = p; if (this._W === undefined) this._W = new Float64Array(12); for (let j = 0; j < 12; j++) this._W[j] = T[j]; this._W[11] = z; }
     }
@@ -535,14 +535,17 @@ export class StageCam {
     const c = this.sc.cam, G = this.sight, S = this.S ?? this.cast.find((b) => b.k === 'hero') ?? null; if (S === null) return null; this._geom(); this._sightAt(); const L = this.L !== null && this._sees(this.L) ? this.L : null, f = (v) => Math.round(v * 100);
     G.look([c.px, c.py, c.pz, c.fx, c.fy, c.fz], this.F, this.Vw, this.Vh, this.boxTop, S, L, this.near); return { S: [f(G.head[0]), f(G.chest[0]), f(G.hips[0]), f(G.legs[0])], L: L ? [f(G.head[1]), f(G.chest[1]), f(G.hips[1]), f(G.legs[1])] : null, clut: f(G.clut), near: Math.round(this.near) };
   }
-  _covered(T, S, L, near) {
+  _covered(T, S, L, near, over) {
     const G = this.sight; G.look(T, this.F, this.Vw, this.Vh, this.boxTop, S, L, near); let p = Math.max(0, G.clut - 0.08) * 220;
     for (let b = 0; b < (L ? 2 : 1); b++) p += (b ? 0.75 : 1) * (Math.max(0, G.head[b] - 0.04) * 700 + Math.max(0, G.chest[b] - 0.06) * 330 + Math.max(0, G.hips[b] - 0.12) * 170 + Math.max(0, G.legs[b] - 0.3) * 50);
     // other people: nobody stands between the camera and him who speaks, and he is not shown from behind when he can be shown from the side
     const fl = Math.sqrt(T[3] * T[3] + T[5] * T[5]) || 1, wS = (S.x - T[0]) * T[3] + (S.hy - 24 - T[1]) * T[4] + (S.z - T[2]) * T[5], sS = ((S.x - T[0]) * T[5] - (S.z - T[2]) * T[3]) / fl / Math.max(30, wS), h = this.sc.sim.hero, P = this.sc.people.list;
     const body = (x, y, z) => { const w = (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5]; if (w > wS - 20 || w < 24) return 0; const s = ((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl / w, r = 15 / wS + 19 / w; return clamp(1.25 - Math.abs(s - sS) / r, 0, 1); };
-    let o = 0; if (S.k !== 'hero') o = body(h.x, h.y + 60, h.z); for (let i = 0; i < P.length; i++) { const q = P[i]; if (q.on && q !== S.p && Math.abs(q.x - S.x) + Math.abs(q.z - S.z) < 700) o = Math.max(o, body(q.x, (q.y ?? S.y) + 60, q.z)); }
-    p += o * 190; let ax = S.a3?.dx ?? 0, az = S.a3?.dz ?? 0; if (this.L !== null) { ax = this.L.x - S.x; az = this.L.z - S.z; } const al = Math.sqrt(ax * ax + az * az) || 1, t = -(ax * T[3] + az * T[5]) / al / fl; return p + Math.max(0, -0.12 - t) * 90;
+    // (and nobody is cut in two by the edge of the picture)
+    const edge = (x, y, z) => { const w = (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5]; if (w < 40 || w > 520) return 0; const s = Math.abs((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl * this.F / w - this.Vw / 2; return clamp(1.2 - Math.abs(s + 4) * w / this.F / 17, 0, 1) * Math.min(1, 170 / w); };
+    const eL = over ? this.L : null; let o = 0, g = 0; if (S.k !== 'hero' && !this.seat.on) { o = body(h.x, h.y + 60, h.z); if (eL === null || eL.k !== 'hero') g = edge(h.x, h.y + 60, h.z); }
+    for (let i = 0; i < P.length; i++) { const q = P[i]; if (q.on && q !== S.p && Math.abs(q.x - S.x) + Math.abs(q.z - S.z) < 700) { o = Math.max(o, body(q.x, (q.y ?? S.y) + 60, q.z)); if (eL === null || eL.p !== q) g += edge(q.x, (q.y ?? S.y) + 60, q.z); } }
+    p += o * 190 + Math.min(1.5, g) * 26; let ax = S.a3?.dx ?? 0, az = S.a3?.dz ?? 0; if (this.L !== null) { ax = this.L.x - S.x; az = this.L.z - S.z; } const al = Math.sqrt(ax * ax + az * az) || 1, t = -(ax * T[3] + az * T[5]) / al / fl; return p + Math.max(0, -0.12 - t) * 90;
   }
   /** what stands in the way of this place: 1e4 = it cannot be, else a small cost */
   _blocked(kind, ex, ey, ez, S, L) {

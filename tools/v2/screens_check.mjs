@@ -85,7 +85,7 @@ if (want('node')) {
     M.draughtUsed(); ok('a draught used: one left', M.dr === 1);
     const o = M.out(); ok('the save keeps the draughts (save.scr.dr)', o.dr === 1); }
   { const { M, E } = mk(41, { coins: 30 }); const r = M.buy('rook', 'guide_candle');
-    ok('the guide candle (041: the ghosts were seen): bought for 8, the line names where the nearest blank is filled', r.ok && E.coins === 22 && M.guideLine() === '빈칸 — ' + STORY.CHRONICLE.nameless_graves.place.at, M.guideLine());
+    ok('the guide candle (041: the ghosts were seen): bought for 8, the line names where the nearest blank is filled', r.ok && E.coins === 22 && M.guideLine() === '채울 빈칸: ' + STORY.CHRONICLE.nameless_graves.place.at, M.guideLine());
     const r2 = M.buy('rook', 'guide_candle'); ok('…one burns at a time', !r2.ok && r2.why === 'lit');
     M.enterArea('graveyard_past'); const keep = M.guideLine(); M.enterArea('eshville_now');
     ok('it burns on in the other night of the same place and goes out when he leaves the place', keep !== '' && M.guideLine() === '' && M.guide === null, `twin "${keep}" · elsewhere "${M.guideLine()}"`); }
@@ -224,14 +224,14 @@ if (PAGE_PARTS.some(want)) {
         const p = await ev(() => { const F = window.__F; const okP = F.openPause(); const m = F.M(); return { okP, pause: m.pause, safe: F.safe(), modal: m.modal, pad: m.pad?.shown }; });
         if (want('pause')) {
           const P = p.pause, S = p.safe;
-          ok(`${DEV}: the pause button (touch) opens the panel with 「연대기」, 「지도」 and 「가방」 under 「이어 하기」, 「나가기」 last`, p.okP && P.ids.join(' ') === 'resume chronicle map bag settings extra extra leave', P ? P.ids.join(' ') + ` · ${P.cols} column(s)` : 'no panel');
+          ok(`${DEV}: the pause button (touch) opens the panel with 「연대기」, 「지도」 and 「가방」 under 「이어하기」, 「나가기」 last`, p.okP && P.ids.join(' ') === 'resume chronicle map bag settings extra leave', P ? P.ids.join(' ') + ` · ${P.cols} column(s)` : 'no panel');
           ok(`${DEV}: every row is a target of 56 px or more, inside the safe area, none on another`, P.rows.every((r) => r.h * S.css >= 55.5 && r.w * S.css >= 56 && inside(r, S)) && P.rows.every((a, i) => P.rows.every((b, j) => i === j || !hits(a, b))), P.rows.map((r) => Math.round(r.w * S.css) + 'x' + Math.round(r.h * S.css)).join(' ') + ' CSS px');
           ok(`${DEV}: the pad is gone while the panel is open`, p.pad === false && p.modal === 'pause');
           await shot('pause');
           // POLISH (11-19): a banner that is up when the panel opens (the place name, seconds after arriving) is not drawn through the panel's glass and waits with its
-          // clock stopped; it goes on for the rest of its time when the panel closes (「이어 하기」). The panel is opened again for the parts below.
+          // clock stopped; it goes on for the rest of its time when the panel closes (「이어하기」). The panel is opened again for the parts below.
           const bn = await ev(() => { const F = window.__F, h = window.__v2.scene.hud, a = h.stats(); F.tick(120, false); const b = h.stats(); F.pauseRow('resume'); F.tick(20); const c = h.stats(), modal = h.modal, re = F.openPause(); return { a: [a.banner, a.bannerShown, a.bannerT], b: [b.banner, b.bannerShown, b.bannerT], c: [c.banner, c.bannerShown, c.bannerT], modal, re }; });
-          ok(`${DEV}: no banner is drawn through the pause panel - one that is up waits with its clock stopped and goes on when the panel closes`, bn.a[1] === false && bn.b[1] === false && bn.modal === null && bn.re && (!bn.a[0] || (bn.b[0] === bn.a[0] && bn.b[2] === bn.a[2] && bn.c[1] === true && bn.c[2] > bn.a[2])), bn.a[0] ? `the ${bn.a[0]} banner held at ${bn.a[2].toFixed(2)} s over 120 ticks of the panel, at ${bn.c[2].toFixed(2)} s after 「이어 하기」` : 'no banner was up when the panel opened');
+          ok(`${DEV}: no banner is drawn through the pause panel - one that is up waits with its clock stopped and goes on when the panel closes`, bn.a[1] === false && bn.b[1] === false && bn.modal === null && bn.re && (!bn.a[0] || (bn.b[0] === bn.a[0] && bn.b[2] === bn.a[2] && bn.c[1] === true && bn.c[2] > bn.a[2])), bn.a[0] ? `the ${bn.a[0]} banner held at ${bn.a[2].toFixed(2)} s over 120 ticks of the panel, at ${bn.c[2].toFixed(2)} s after 「이어하기」` : 'no banner was up when the panel opened');
         }
         // ───────────── the chronicle ─────────────
         if (want('book')) {
@@ -275,7 +275,7 @@ if (PAGE_PARTS.some(want)) {
           ok(`${DEV}: the silver count stands on the bag (37), inside the frame, clear of the close button`, !!m && !!m.coins && m.coins.n === 37 && inside(m.coins, m.frame) && !hits(m.coins, m.close), m ? R(m.coins) + ' n ' + m.coins?.n : '');
           await shot('bag');
           const cl = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.closeBtn(); F.tick(10); const p = F.M().pause, a = { screen: sc.hud.screen, modal: sc.hud.modal, sel: p ? p.ids[p.sel] : null }; F.pauseRow('resume'); F.tick(6); const h0 = F.hero(); F.tick(30); return { a, modal: sc.hud.modal, h0, h1: F.hero() }; });
-          ok(`${DEV}: closed by its button the panel is back on 「가방」; 「이어 하기」 (touch) and the game goes on with nothing carried over`, cl.a.screen === null && cl.a.modal === 'pause' && cl.a.sel === 'bag' && cl.modal === null && cl.h1.t > cl.h0.t && cl.h1.move === null && cl.h1.buf === '', JSON.stringify(cl.a));
+          ok(`${DEV}: closed by its button the panel is back on 「가방」; 「이어하기」 (touch) and the game goes on with nothing carried over`, cl.a.screen === null && cl.a.modal === 'pause' && cl.a.sel === 'bag' && cl.modal === null && cl.h1.t > cl.h0.t && cl.h1.move === null && cl.h1.buf === '', JSON.stringify(cl.a));
         }
       }
 
@@ -483,7 +483,7 @@ if (PAGE_PARTS.some(want)) {
           ok(`${DEV}: in 1697 Rook has that night's line; 길잡이 초 can be bought now (a blank can be filled: 두 종지기) - 8 silver, lit`, g1.line === SH.line.past && g1.st0 === 'ok' && g1.state === 'lit' && g1.guide === 'eshville' && g1.coins === 12, JSON.stringify(g1).slice(0, 200));
           await shot('shop_guide');
           const g2 = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.closeBtn(); F.tick(30); const m = F.M(); return { guide: m.hud.guide, obj: m.hud.objective, toasts: m.hud.toastRects, line: F.model().guideLine, safe: F.safe(), objective: sc.host.objective }; });
-          ok(`${DEV}: the objective keeps its own line and a second line under it names where the nearest blank is filled (「${g2.line}」), inside the safe area, on nothing`, g2.line === '빈칸 — ' + CH.two_keepers.place.at && !!g2.guide && inside(g2.guide, g2.safe) && (!g2.obj || !hits(g2.guide, g2.obj)) && g2.toasts.every((t) => !hits(t, g2.guide)), `objective "${g2.objective}" ${R(g2.obj)} · guide ${R(g2.guide)}`);
+          ok(`${DEV}: the objective keeps its own line and a second line under it names where the nearest blank is filled (「${g2.line}」), inside the safe area, on nothing`, g2.line === '채울 빈칸: ' + CH.two_keepers.place.at && !!g2.guide && inside(g2.guide, g2.safe) && (!g2.obj || !hits(g2.guide, g2.obj)) && g2.toasts.every((t) => !hits(t, g2.guide)), `objective "${g2.objective}" ${R(g2.obj)} · guide ${R(g2.guide)}`);
           await shot('hud_guide');
           if (want('persist')) {
             await ev(() => window.__v2.scene.host.saveNow('test')); await open(undefined);
@@ -507,7 +507,7 @@ if (PAGE_PARTS.some(want)) {
         const c2 = await ev(() => { const F = window.__F, sc = window.__v2.scene, H = sc.host, w0 = F.world(); F.closeBtn(); F.tick(10); const p = F.M().pause, back = { modal: sc.hud.modal, sel: p ? p.ids[p.sel] : null }; F.pauseRow('bag'); F.tick(12); const s1 = sc.hud.screen; F.tick(120); const w1 = F.world(); F.closeBtn(); F.tick(10); F.pauseRow('resume'); F.tick(1); const modal = sc.hud.modal, left = H.shotT, seenA = H.seen.length; let n = 0; while (n++ < 600 && sc.hud.modal !== 'dialog') F.tick(1, false); F.draw(); const m = F.M(); return { back, s1, w0, w1, modal, left, n, seenA, seenB: H.seen.length, pad: m.pad?.shown, line: H.seen[H.seen.length - 1] }; });
         ok(`${DEV}: closed, the panel is back; 「가방」 opens the bag in the same cut and two more seconds pass without the scene moving`, c2.back.modal === 'pause' && c2.back.sel === 'chronicle' && c2.s1 === 'bag' && same(c2.w0, c2.w1), `shotT ${c2.w0.shotT.toFixed(4)} -> ${c2.w1.shotT.toFixed(4)}`);
         const want2 = Math.round(c2.left * 60);
-        ok(`${DEV}: 「이어 하기」: the shot runs out exactly its remaining time (${c2.left.toFixed(2)} s = ${want2} ticks) and the first line follows; nothing was skipped`, c2.modal === null && Math.abs(c2.n - want2) <= 3 && c2.seenB === c2.seenA + 1, `the line opened after ${c2.n} ticks · seen ${c2.seenA} -> ${c2.seenB}`);
+        ok(`${DEV}: 「이어하기」: the shot runs out exactly its remaining time (${c2.left.toFixed(2)} s = ${want2} ticks) and the first line follows; nothing was skipped`, c2.modal === null && Math.abs(c2.n - want2) <= 3 && c2.seenB === c2.seenA + 1, `the line opened after ${c2.n} ticks · seen ${c2.seenA} -> ${c2.seenB}`);
         // 「나가기」 from the panel in the cut, after a screen was opened and closed there
         await open(null, '', true); await reg();
         const l0 = await toCut();

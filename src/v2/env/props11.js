@@ -7,7 +7,7 @@ import { WEAR } from './wear.js';
 import { pic, wallPlane } from './props9.js';
 import { cane } from './props7.js';
 
-const FWD = [0, 0, -1], SX = [1, 0, 0], SY = [0, 1, 0], v3 = (k) => [k, k, k];
+const FWD = [0, 0, -1], SX = [1, 0, 0], SY = [0, 1, 0], SZ = [0, 0, 1], v3 = (k) => [k, k, k];
 /** the colour of the wall `skin` at a place (null = plain lime) */
 const wallCol = (skin, x, y, z) => skin ? skinTint(skin, KMATS[SKINS[skin].mat].tint, x, y, z) : KMATS.lime.tint;
 
@@ -34,6 +34,7 @@ Object.assign(PROPS, {
    * { w, h (its whole width and height), seed, skin (the wall it lies on), mat = 'oldbrick', tint, proud }. In the wall's own light, not lifted like a thing: it belongs to the wall. About 270 triangles (proud 400)
    */
   barefield(G, x, y, z, o = {}) {
+    if (o.proud) return PROPS.lastplaster(G, x, y, z, o);   // MEND 2: it was a thick plate laid on the wall
     const W = (o.w ?? 300) / 2, H = (o.h ?? 180) / 2, sd = o.seed ?? Math.round(x), n = o.proud ? 44 : 38, l0 = G.lift, base = o.skin ? SKINS[o.skin].mat : 'lime', mat = o.mat ?? 'oldbrick', T = o.tint ?? [1.5, 1.2, 1.08], q = { ua: SX, va: SY, keep: true, vary: 0.2 }; G.lift = false;
     const R = Array.from({ length: n }, (_, k) => { const a = k / n * 6.2832, c = Math.cos(a), s = Math.sin(a); return 0.52 + 0.46 * vnoise(c * 1.6 + sd * 1.3, s * 1.6 + sd) + (o.proud ? 0.2 : 0.3) * (vnoise(c * 4.4 + sd, s * 4.4 + 7) - 0.5) + (o.proud ? 0.045 : 0.1) * (hash(k, sd) - 0.5); });
     const P = (k, g, d, add = 0) => { const a = (k % n) / n * 6.2832, r = R[k % n] * g; return [x + Math.cos(a) * (r * W + add), y + Math.sin(a) * (r * H + add), z - d]; }, up = (k) => Math.sin((k % n) / n * 6.2832), col = (p) => wallCol(o.skin, p[0], p[1], z);
@@ -50,6 +51,29 @@ Object.assign(PROPS, {
       G.quad4(mat, P(k, 1, d, in0), P(k + 1, 1, d, in0), P(k + 1, 1, d, -10), P(k, 1, d, -10), FWD, { ...q, tint: T, mul: [v3(s0), v3(s1), hue(P(k + 1, 1, 0, -10)), hue(P(k, 1, 0, -10))] });
       for (const [g, f, e] of [[1, 0.5, -10]]) G.quad4(mat, P(k, g, d, e), P(k + 1, g, d, e), P(k + 1, f, d), P(k, f, d), FWD, { ...q, tint: T, mul: [hue(P(k, g, 0, e)), hue(P(k + 1, g, 0, e)), hue(P(k + 1, f, 0)), hue(P(k, f, 0))] }); G.tri(mat, P(k, 0.5, d), P(k + 1, 0.5, d), [x, y, z - d], FWD, { ...q, tint: T, mul: [hue(P(k, 0.5, 0)), hue(P(k + 1, 0.5, 0)), hue([x, y])] });
     }
+    G.lift = l0;
+  },
+  /**
+   * MEND 2: the last plaster on a bare wall: a thin skin that still holds under the ceiling and comes down in torn tongues and islands, stained by water, grey where it lets go; the masonry of the wall begins at its broken
+   * edge (no plate, no rim). (x, y) = the middle of the field it may cover, z = the wall's face. { w, h, top = 398 (the ceiling line it hangs from), seed, skin, mat, tint, floor = 0 (what fell lies there), heap: false }
+   */
+  lastplaster(G, x, y, z, o = {}) {
+    const w = o.w ?? 300, top = o.top ?? 398, y0 = y - (o.h ?? 180) / 2 - 24, h = top - y0, x0 = x - w / 2, sd = o.seed ?? 3, C = 13, nx = Math.ceil(w / C), ny = Math.ceil(h / C), mat = o.mat ?? 'wall97', T = o.tint ?? [1, 0.92, 0.8], l0 = G.lift, base = o.skin ? SKINS[o.skin].mat : 'lime'; G.lift = false;
+    const f = (a, b) => { const u = Math.abs((a - x) / (w / 2)), v = (top - b) / h; return 0.5 - 0.86 * v - 0.62 * Math.pow(u, 4) + 0.95 * (vnoise(a / 78 + sd, b / 96 + 3) - 0.5) + 0.5 * (vnoise(a / 29 + sd, b / 25 + 9) - 0.5) + 0.26 * (vnoise(a / 11 + sd, b / 10) - 0.5); };
+    const tone = (a, b, v) => { const m = vnoise(a / 62 + sd, b / 46), r = vnoise(a / 17 + sd * 2, 3.7), run = Math.max(0, r - 0.45) * 1.1 * vnoise(a / 40, b / 130 + sd), e = 0.62 + 0.38 * Math.min(1, Math.max(0, v) / 0.17), k = (0.98 - 0.34 * m - 0.5 * run) * e; return [k * T[0], k * T[1] * (0.99 - 0.04 * m), k * T[2] * (0.97 - 0.1 * m)]; };
+    const q = { ua: SX, va: SY, keep: true, vary: 0.1 }, at = (p, d) => [p[0], p[1], z - d], put = (P) => { const M = P.map((p) => tone(p[0], p[1], p[2])); for (let i = 1; i + 1 < P.length; i++) G.tri(mat, at(P[0], 1.1), at(P[i], 1.1), at(P[i + 1], 1.1), FWD, { ...q, mul: [M[0], M[i], M[i + 1]] }); };
+    const V = []; for (let i = 0; i <= nx; i++) { V.push([]); for (let j = 0; j <= ny; j++) { const a = x0 + w * i / nx + (i && i < nx ? (hash(i, j + sd) - 0.5) * 7 : 0), b = y0 + h * j / ny + (j && j < ny ? (hash(j, i + sd) - 0.5) * 7 : 0); V[i].push([a, b, i === 0 || i === nx || j === 0 ? -0.2 : f(a, b)]); } }
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (const t of [[V[i][j], V[i + 1][j], V[i + 1][j + 1]], [V[i][j], V[i + 1][j + 1], V[i][j + 1]]]) {
+      const n = t.filter((p) => p[2] > 0).length; if (!n) continue; if (n === 3) { put(t); continue; }
+      const I = [], X = []; for (let k = 0; k < 3; k++) { const a = t[k], b = t[(k + 1) % 3]; if (a[2] > 0) I.push(a); if (a[2] > 0 !== b[2] > 0) { const s = a[2] / (a[2] - b[2]), m = [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, 0]; I.push(m); X.push(m); } } put(I);
+      const [a, b] = X, c = t.find((p) => (p[2] > 0) !== (n === 2)), sg = n === 2 ? 1 : -1; let ox = c[0] - (a[0] + b[0]) / 2, oy = c[1] - (a[1] + b[1]) / 2; { const ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1, nxx = -ey / l, nyy = ex / l, d = (ox * nxx + oy * nyy) * sg < 0 ? -1 : 1; ox = nxx * d; oy = nyy * d; }   // (ox, oy) = out of the plaster
+      const dn = Math.max(0, -oy), lt = Math.max(0, oy * 0.7 + ox * 0.4), sh = 0.86 - 0.42 * dn, wd = 2 + 4 * dn, R = (p, e) => [p[0] + ox * e, p[1] + oy * e];   // under a torn edge the wall lies in its thin shadow; an edge that looks up to the light is a pale broken line
+      const wc = (p) => wallCol(o.skin, p[0], p[1], z); G.quad4(base, at(a, 0.5), at(b, 0.5), at(R(b, wd), 0.5), at(R(a, wd), 0.5), FWD, { ...q, tint: wc(a), mul: [v3(sh), v3(sh), v3(1), v3(1)] }); const e = 0.7 + 0.5 * lt - 0.2 * dn; G.quad4(mat, at(a, 1.2), at(b, 1.2), at(R(b, -1.5), 1.2), at(R(a, -1.5), 1.2), FWD, { ...q, mul: [v3(e), v3(e), tone(b[0], b[1], 0.06), tone(a[0], a[1], 0.06)] });
+    }
+    // fine cracks run on through what still holds
+    for (let i = 0; i < 4; i++) { let p = [x0 + w * (0.16 + 0.68 * hash(i, sd)), top - 6], s = hash(sd, i) > 0.5 ? 1 : -1; for (let j = 0; j < 9; j++) { const b = [p[0] + s * 5 + (hash(i * 9 + j, sd) - 0.5) * 17, p[1] - 9 - 8 * hash(j, i)]; if (f(p[0], p[1]) < 0.03 || f(b[0], b[1]) < 0.03) break; const u = 0.75 - 0.05 * j; G.quad4('white', at([p[0] - u, p[1]], 1.4), at([p[0] + u, p[1]], 1.4), at([b[0] + u, b[1]], 1.4), at([b[0] - u, b[1]], 1.4), FWD, { tint: [0.16, 0.13, 0.11], vary: 0, keep: true }); p = b; } }
+    // what came down lies along the foot of the wall
+    if (o.heap !== false) for (let k = 0; k < 16; k++) { const px = x + (hash(k, sd) - 0.5) * w * 0.9, u = hash(k * 1.7, sd + 2), pz = z - 10 - 46 * u * u, a = hash(k, sd + 4) * 6.28, r = 3 + 6.5 * hash(sd, k), fl = o.floor ?? 0, h1 = 1.2 + r * 0.36, c = [0, 1, 2, 3].map((j) => [px + Math.cos(a + j * 1.57) * r * (0.7 + 0.5 * hash(j, k)), fl + 0.3, pz + Math.sin(a + j * 1.57) * r * 0.8]); for (let j = 0; j < 4; j++) { const A = c[j], B = c[(j + 1) % 4]; if ((A[2] + B[2]) / 2 > pz + r * 0.3) continue; G.tri(mat, A, B, [px, fl + h1, pz], [Math.cos(a + (j + 0.5) * 1.57) * 0.6, 0.7, -0.4], { ua: SX, va: SZ, keep: true, vary: 0.2, k: 0.9, tint: T }); } }
     G.lift = l0;
   },
   /** A crack that has come down a wall from the roof, and the roots that made it. (x, y) = where it begins, at the top; { h (how far down), lean (px over its whole length), seed, roots = 4, r = 3.6, tint } */

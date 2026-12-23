@@ -139,6 +139,7 @@ for (DEV of DEVS) for (const id of Object.keys(S)) {
       if (r.s === 'tap') { const b = page.viewportSize(); taps++; await page.touchscreen.tap(b.width * 0.5, b.height * 0.35); continue; }   // (a real touch on the picture)
       if (r.s === 'idle' && ++idle > (n || auto ? 0 : 3)) break;
     }
+    console.log(`     ${id}: sight ${await page.evaluate(() => { const g = window.__v2.scene.host.dir.sight; return g ? `${g.looks} looks, ${(g.ms / Math.max(1, g.looks)).toFixed(2)} ms each, ${g.n} triangles, dearest cut ${(window.__v2.scene.host.dir.cutMs ?? 0).toFixed(1)} ms` : '-'; }).catch(() => '-')}`);
     for (const l of await page.evaluate(() => window.__v2.scene.host.dir.log).catch(() => [])) cuts.push([DEV, id, ...l]);
     if (FAST || SKIP) { for (let i = 0; i < 8; i++) await run(60); const e = await page.evaluate(() => { const sc = window.__v2.scene, H = sc.host; return { mode: H.dir.mode, busy: !!H.st.busy, locks: !!H.locks(), shot: H.shot, modal: sc.hud.modal ?? null }; }).catch((x) => ({ err: String(x).slice(0, 160) })); console.log(`end ${id}: taps ${taps} ${JSON.stringify(e)}`); if (e.err || ((e.locks || e.busy) && e.modal !== 'end') || e.mode === 'talk' || e.mode === 'film') errors.push(`${DEV}/${id}: left in ${JSON.stringify(e)}`); }
   } catch (e) { errors.push(`${DEV}/${id}: ${String(e.message ?? e).slice(0, 200)}`); console.log('STOP', id, String(e.message ?? e).slice(0, 300)); }

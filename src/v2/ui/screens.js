@@ -19,7 +19,7 @@ export function createScreens(env) {
   // the frame's measures are whole logical px (rounded at layout): a whole number handed to a canvas call is not boxed, a fraction is - a still frame then makes nothing (UI_API 7)
   const G = { x0: 0, y0: 0, x1: 0, y1: 0, B: 56, hh: 0, lx: 0, ly: 0, lw: 0, lh: 0, colW: 0, sp: 0, cx: 0, cy: 0, cw: 0, sideW: 0, rs: 2, maxH: 0, cut: 16, in4: 4, in6: 6, in10: 10, cm: 6, cellW: 0 };
   const D = { on: false, id: -1, y0: 0, s0: 0, ly: 0, acc: 0, moved: false, x: 0, y: 0 };
-  const head = { c: null, w: 0, h: 0 }, closeP = { c: null, w: 0, h: 0 }, coinP = { c: null, w: 0, h: 0 }, sideP = { c: null, w: 0, h: 0 };
+  const head = { c: null, w: 0, h: 0 }, closeP = { c: null, w: 0, h: 0 }, coinP = { c: null, w: 0, h: 0 }, sideP = { c: null, w: 0, h: 0 }, fadeP = { c: null, w: 0, h: 0 }, restP = { c: null, w: 0, h: 0, on: false };   // MEND2: fadeP = the dark that lies over the edge where the list goes on; restP = the bag's second page when nothing is on it
   let rows = [], N = 0, total = 0, shopD = null, portrait = null;
   let rowY = new Float32Array(48), rowH = new Float32Array(48), seenT = new Float32Array(48), glow = new Float32Array(48), slotOf = new Int16Array(48).fill(-1);
   const LAY = [];   // per row: what the bake needs (wrapped lines), made at layout time
@@ -62,7 +62,7 @@ export function createScreens(env) {
     G.colW = two ? (G.lw - G.sp) / 2 : G.lw; G.cellW = G.colW - G.cm * 2;
     // the rows of this kind
     if (S.kind === 'chronicle') { rows = M ? M.book() : []; if (!rows.length) rows = EMPTY; }   // (nothing written yet: one line says so)
-    else if (S.kind === 'bag') { const b = M ? M.bag() : { story: [], use: [] }; rows = []; const n = Math.max(b.story.length, b.use.length, 1); for (let i = 0; i < n; i++) rows.push({ L: b.story[i] ?? null, R: b.use[i] ?? null, empty: !b.story.length && !b.use.length }); }
+    else if (S.kind === 'bag') { const b = M ? M.bag() : { story: [], use: [] }; rows = []; const n = Math.max(b.story.length, b.use.length, 1); for (let i = 0; i < n; i++) rows.push({ L: b.story[i] ?? null, R: b.use[i] ?? null, empty: !b.story.length && !b.use.length }); restP.on = !b.use.length && b.story.length > 0; }
     else { shopD = M ? M.shop(S.o?.shop ?? 'rook') : null; rows = shopD ? shopD.goods : []; }
     N = rows.length; grow(N); LAY.length = 0;
     let y = G.in4, maxH = 0;
@@ -72,7 +72,7 @@ export function createScreens(env) {
     }
     total = y + G.in6; G.maxH = maxH; S.max = Math.max(0, total - G.lh); S.scroll = clamp(S.scroll, 0, S.max);
     for (const sl of slots) sl.i = -1; slotOf.fill(-1);
-    bakeHead(s, Z, ph); bakeClose(); S.coinN = -1; if (S.kind === 'shop') bakeSide(Z);
+    bakeHead(s, Z, ph); bakeClose(); bakeFade(); if (S.kind === 'bag' && restP.on) bakeRest(Z); S.coinN = -1; if (S.kind === 'shop') bakeSide(Z);
   }
   const cellW = () => G.cellW;
   function layBook(r, Z) {
@@ -128,6 +128,14 @@ export function createScreens(env) {
     const B = G.B, c = canvasFor(closeP, B, B, L.s), r = Math.min(B * 0.42, px(23));
     gem(c, B / 2, B / 2, r, { facets: 10 });
     const ib = bakeIcon('close', r * 1.5, L.s); c.drawImage(ib.c, B / 2 - ib.w / 2, B / 2 - ib.w / 2, ib.w, ib.w);
+  }
+  function bakeFade() { const c = canvasFor(fadeP, 4, 32, 1), g = c.createLinearGradient(0, 0, 0, 32); g.addColorStop(0, 'rgba(9,11,26,0.92)'); g.addColorStop(0.4, 'rgba(9,11,26,0.6)'); g.addColorStop(1, 'rgba(9,11,26,0)'); c.fillStyle = g; c.fillRect(0, 0, 4, 32); }
+  /** MEND2: nothing on the page of things to use: his bag, faint, and one sentence */
+  function bakeRest(Z) {
+    const w = G.colW, h = Math.min(G.lh, px(230)), c = canvasFor(restP, w, h, L.s), q = Math.min(h * 0.56, px(120)), cy = h / 2 - Z.tB * 1.1, b = bakeIcon('bag', q, L.s);
+    const g = c.createRadialGradient(w / 2, cy, 2, w / 2, cy, q * 0.95); g.addColorStop(0, 'rgba(150,176,240,0.16)'); g.addColorStop(1, 'rgba(150,176,240,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.globalAlpha = 0.42; c.drawImage(b.c, w / 2 - b.w / 2, cy - b.w / 2, b.w, b.w); c.globalAlpha = 1;
+    const f = fitText(TX().bag?.noUse ?? '', Z.tB * 1.06, w - px(30), 600, FONTS.body, 0.8); text(c, f.str, w / 2, cy + q * 0.5 + Z.tB * 1.3, f.size, DIM, 600, FONTS.body, 'center');
   }
   function bakeCoin(n) {
     const T = TX(), ts = tsz(16, L.tmin + 3.5), str = String(n), lab = S.kind === 'shop' ? T.shop?.silver ?? '' : T.bag?.silver ?? '', ls = tsz(12, L.tmin + 1.5);
@@ -244,6 +252,7 @@ export function createScreens(env) {
     if (kind === 'shop') { const d = M.shop(o?.shop ?? 'rook'); portrait = null; if (d.portrait) { portrait = new Image(); portrait.decoding = 'async'; portrait.src = (env.portraitBase ?? '') + d.portrait + '.webp'; portrait.addEventListener('load', () => { if (S.kind === 'shop') S.epoch = -1; }, { once: true }); } }
     layout(s);
     seenT.fill(0); for (let i = 0; i < N; i++) glow[i] = rows[i] && rows[i].isNew ? 1 : 0;
+    if (kind === 'chronicle' && !(o && o.at)) { const i = M.newest ? M.newest() : -1; if (i >= 0 && i < N) S.scroll = clamp(Math.round(rowY[i] - (G.lh - rowH[i]) / 2), 0, S.max); }   // MEND2: it opens where the last thing was written
     if (kind === 'chronicle') { M.opened(); if (o && o.at) for (let i = 0; i < N; i++) if (rows[i].id === o.at) { S.scroll = clamp(rowY[i] - (G.lh - rowH[i]) / 2, 0, S.max); glow[i] = 1; } }
     sound('ui.open');
     return true;
@@ -364,9 +373,19 @@ export function createScreens(env) {
           ctx.globalAlpha = a;
         }
       }
+      if (S.max > 0 && fadeP.c) {   // MEND2: the list goes on up or down: it sinks into the dark there and a small arrow says so
+        const fh = Math.min(px(34), G.lh * 0.16), u = clamp(S.scroll / fh, 0, 1), d = clamp((S.max - S.scroll) / fh, 0, 1), ax = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6 - 1, q = px(6);
+        if (u > 0) { ctx.globalAlpha = a * u; ctx.drawImage(fadeP.c, G.lx - 2, ly, G.lw + 4, fh); }
+        if (d > 0) { ctx.globalAlpha = a * d; ctx.save(); ctx.translate(0, ly + G.lh); ctx.scale(1, -1); ctx.drawImage(fadeP.c, G.lx - 2, 0, G.lw + 4, fh); ctx.restore(); }
+        ctx.lineWidth = 2.4; ctx.strokeStyle = COL.gold; ctx.lineCap = 'round';
+        if (u > 0) { const y = ly + q * 1.5; ctx.globalAlpha = a * u; ctx.beginPath(); ctx.moveTo(ax - q, y); ctx.lineTo(ax, y - q); ctx.lineTo(ax + q, y); ctx.stroke(); }
+        if (d > 0) { const y = ly + G.lh - q * 1.5; ctx.globalAlpha = a * d; ctx.beginPath(); ctx.moveTo(ax - q, y); ctx.lineTo(ax, y + q); ctx.lineTo(ax + q, y); ctx.stroke(); }
+        ctx.lineCap = 'butt'; ctx.globalAlpha = a;
+      }
+      if (K === 'bag' && restP.on && restP.c) ctx.drawImage(restP.c, G.lx + G.colW + G.sp, ly + (Math.min(G.lh, px(330)) - restP.h) / 2, restP.w, restP.h);
       ctx.restore();
       if (S.max > 0) {   // where the window is in the list: a small gold mark on the fold (or at the right edge)
-        const mx = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6, k = clamp(S.scroll / S.max, 0, 1), th = Math.max(26, Math.round(G.lh * G.lh / total)), my = ly + G.in4 + Math.round((G.lh - G.in4 * 2 - th) * k);
+        const mx = two ? G.lx + G.colW + (G.sp >> 1) : G.x1 - G.in6, k = clamp(S.scroll / S.max, 0, 1), th = Math.max(26, Math.round(G.lh * G.lh / total)), m0 = Math.round(px(16)), my = ly + m0 + Math.round((G.lh - m0 * 2 - th) * k);   // (between the two arrows)
         ctx.fillStyle = COL.gold; if (a >= 1) ctx.globalAlpha = 0.85; else ctx.globalAlpha = a * 0.85; ctx.fillRect(mx - 1, my, 3, th); ctx.globalAlpha = a;
       }
       // the silver: it stands on the bag and in the shop
@@ -390,7 +409,7 @@ export function createScreens(env) {
       return { kind: S.kind, t: S.t, frame: { x: G.x0, y: G.y0, w: G.x1 - G.x0, h: G.y1 - G.y0 }, close: { x: G.cx, y: G.cy, w: G.cw, h: G.cw }, list: { x: G.lx, y: G.ly, w: G.lw, h: G.lh }, colW: G.colW, fold: G.sp, scroll: S.scroll, max: S.max, v: S.v, sel: S.sel, say: S.say, keeper: S.kind === 'shop' && shopD ? shopD.keeper : null, line: S.kind === 'shop' && shopD ? shopD.line : null, side: S.kind === 'shop' && sideP.c ? { x: G.x0 + G.in10, y: G.y0 + G.hh + G.in6, w: sideP.w, h: sideP.h, bust: !!sideP.im } : null, rows: vis, n: N, last: S.last ?? null,
         coins: coinP.c && S.kind !== 'chronicle' ? { x: G.cx - G.in10 - coinP.w, y: G.y0 + ((G.hh - coinP.h) >> 1) + 2, w: coinP.w, h: coinP.h, n: S.coinN } : null, baked: slots.filter((q) => q.i >= 0).length, B: G.B };
     },
-    release() { for (const p of [head, closeP, coinP, sideP, ...slots]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } rows = []; N = 0; S.kind = null; },
+    release() { for (const p of [head, closeP, coinP, sideP, fadeP, restP, ...slots]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } rows = []; N = 0; S.kind = null; },
   };
 }
 const ZERO = { l: 0, t: 0, r: 0, b: 0 }, EMPTY = [{ id: null, kind: 'empty', L: null, R: null, isNew: false, key: '' }];
