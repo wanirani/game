@@ -164,6 +164,8 @@ async function create(ui, env, slot, fixed) {
 
 // ── 한 바퀴 ───────────────────────────────────────────────────────────────────
 
+const options = (ui, env) => careerOptions(ui, { state: env.state, set: (k, x) => saveSoft(ui, env, setOption(env.state, k, x)) });
+
 /** 허브에서 경기까지. at = 'hub' | 'pre' | 'end' | 'player' | 'league', then = 포인트를 쓰고 나서 갈 곳(경기 기록에서 왔을 때) → Intent | null(칸 고르기로) */
 async function play(ui, env, at, then = null) {
   let page = 'table';
@@ -178,11 +180,12 @@ async function play(ui, env, at, then = null) {
       const v = await careerHub(ui, { state: st, memory: env.store.backend === 'memory' });
       if (v === 'play') at = 'pre';
       else if (v === 'end') at = 'end';
-      else if (v === 'options') await careerOptions(ui, { state: st, set: (k, x) => saveSoft(ui, env, setOption(env.state, k, x)) });
+      else if (v === 'options') await options(ui, env);
       else if (tab(v)) at = tab(v);
       else return null;
     } else if (at === 'pre') {
       const v = await careerPrematch(ui, { state: st });
+      if (v && v.act === 'options') { await options(ui, env); continue; }
       if (!v || v.act !== 'go') { if (v && v.act === 'back') { at = 'hub'; continue; } return null; }
       const ctx = ui.ctx;
       const S = ctx.settings || {};

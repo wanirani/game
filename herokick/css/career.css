@@ -61,6 +61,10 @@
 .cr-plate-head { flex: 0 0 auto; margin: calc(-14 * var(--u)) calc(-16 * var(--u)) var(--s2); padding: var(--s7) var(--s16); font-family: var(--font-title); font-weight: 400; font-style: italic; font-size: var(--s19); line-height: 1.1; color: var(--kit-white); background: linear-gradient(90deg, var(--kit-blue), var(--kit-deep)); }
 .cr-foot { flex: 0 0 auto; display: flex; align-items: center; gap: var(--s12); min-height: calc(50 * var(--u)); padding: 0 var(--s4) 0 var(--s18); background: var(--kit-plate); color: var(--kit-white); }
 .cr-foot-note { flex: 1 1 auto; min-width: 0; font-size: var(--s18); line-height: 1.2; }
+.cr-foot-said { color: var(--kit-yellow); }
+/* 감독님의 난이도 조언: 허브와 경기 전 화면의 한 줄 (kitx.js tipLine) */
+.cr-tip { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--s12); padding: var(--s6) var(--s10) var(--s6) var(--s18); background: var(--kit-plate); color: var(--kit-white); border-left: var(--s6) solid var(--kit-yellow); }
+.cr-tip-t { min-width: 0; font-size: var(--s18); line-height: 1.2; }
 .cr-foot-clear { background: none; padding-left: var(--s4); text-shadow: 0 var(--s1) 0 var(--kit-ink); }
 .cr-note-bad { color: var(--kit-yellow); }
 .cr-note-soft { color: var(--kit-yellow); }
@@ -707,6 +711,7 @@
 #hk-screens > .cr-layer { pointer-events: none; }        /* 화면 층의 아이는 모두 눌림을 받게 되어 있다(base.css) */
 .cr-layer { position: absolute; inset: 0; z-index: 30; font-family: var(--font-ui); }
 .cr-toasts { position: absolute; left: 50%; top: calc(76 * var(--u)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: var(--s6); }      /* 위 띠 바로 아래: 아래쪽 단추를 가리지 않는다 */
+#hk-screens:has(.cr-prem) .cr-toasts { top: calc(14 * var(--u)); }      /* 경기 전 화면은 위 띠의 가운데가 비어 있다: 그 아래에 두면 VS 와 팀 이름을 덮는다 */
 .cr-toast { position: relative; isolation: isolate; box-sizing: border-box; min-height: var(--s34); padding: var(--s6) var(--s24); font-size: var(--s20); line-height: 1.1; color: var(--kit-white); white-space: nowrap; animation: cr-toast 2.4s ease both; }
 .cr-toast::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--kit-skew)); background: var(--kit-blue); border-left: var(--s6) solid var(--kit-sky); }
 .cr-toast-good { color: var(--kit-ink); }

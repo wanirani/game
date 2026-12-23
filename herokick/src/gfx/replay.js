@@ -28,6 +28,7 @@ const GS = FEEL.goalSeq || {};
 const DISSOLVE = (GS.change && GS.change.dissolveTicks) || 22;   // 겹쳐 넘기는 길이 (틱)
 // 골의 다시 보기: 각도 하나로 킥부터 그물까지 이어서 본다
 const O = RP.one || { lead: 24, leadSpeed: 0.85, flightTicks: 84, speedMin: 0.3, speedMax: 1.2, freeze: 8, afterSpeed: 0.35, afterTicks: 36, back: 5.6, sides: [2.4], heights: [2.7], ends: [1.7], endBack: 7.4, fov: 42 };
+const BIG = { back: 10, endBack: 11, heights: [3.8, 4.8] };      // 공을 키우는 필살 슛의 다시 보기 (공의 배율이 3 을 넘을 때 — _sceneOne)
 const A = RP.a || { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10 };
 const B = RP.b || { before: 12, speed: 0.35, freeze: 12, behind: 2.6, side: 1.9, height: 1.35, fov: 40 };
 // 선방의 각도 B: 골키퍼의 앞쪽 옆에서 낮게 올려다본다 (m, 골라인에서 out 만큼 앞). lead 는 선방 앞 몇 프레임부터인가
@@ -146,7 +147,7 @@ export class Replay {
     this.path = new Trail(128);
     this.pathOn = false;
     this.pathNow = 0;
-    this.so = { sx: 0, sz: 0, ex: 0, ez: 0, fx: 1, fz: 0, lx: 0, lz: 1, D: 1, wKick: 0, side: 2.4, h: 2.7, end: NaN, h2: NaN };   // 골의 각도 하나
+    this.so = { sx: 0, sz: 0, ex: 0, ez: 0, fx: 1, fz: 0, lx: 0, lz: 1, D: 1, wKick: 0, side: 2.4, h: 2.7, end: NaN, h2: NaN, back: O.back, endBack: O.endBack };   // 골의 각도 하나
     this.warp = new Float64Array(400);                                     // 재생 틱 → 세계 시간 (골의 다시 보기)
     this.goalView = new GoalView(ctx);
     this.fade = new Dissolve(ctx);
@@ -558,12 +559,17 @@ export class Replay {
     if (Math.sign(lz || inside) !== inside) { lx = -lx; lz = -lz; }
     s.lx = lx; s.lz = lz;
     s.wKick = fk.wt;
+    // 공을 키우는 필살 슛(거인 슛, 지름 2.2 m): 더 뒤에서, 더 높이 본다. 그대로면 공이 화면의 셋째를 덮어 골문도 골키퍼도 보이지 않는다
+    let size = 1;
+    for (let i = P.kick; i <= P.hit; i += 2) size = Math.max(size, this._frame(i).ball.scale || 1);
+    s.back = size > 3 ? BIG.back : O.back; s.endBack = size > 3 ? BIG.endBack : O.endBack;
+    const high = size > 3 ? BIG.heights : O.heights;
     // 떠나는 자리(킥이 잘 보이는 쪽) → 서는 자리(그물 속 공이 골키퍼 · 기둥에 가리지 않는 쪽)를 차례로 고른다. 사이는 끊지 않고 한 번에 옮겨 간다
     const from = Math.max(P.a0, P.kick - 8);
     s.end = NaN; s.h2 = NaN;
-    this._pick(O.sides, O.heights, from, Math.min(P.last, P.netAbs), by, false);
-    this._pick(O.ends, O.heights, Math.round(lerp(P.kick, P.hit, 0.6)), P.last, -1, true);
-    this._pick(O.sides, O.heights, from, Math.min(P.last, P.netAbs), by, false);      // 서는 자리가 정해졌다: 떠나는 자리를 한 번 더 — 같은 값이면 덜 도는 쪽
+    this._pick(O.sides, high, from, Math.min(P.last, P.netAbs), by, false);
+    this._pick(O.ends, high, Math.round(lerp(P.kick, P.hit, 0.6)), P.last, -1, true);
+    this._pick(O.sides, high, from, Math.min(P.last, P.netAbs), by, false);      // 서는 자리가 정해졌다: 떠나는 자리를 한 번 더 — 같은 값이면 덜 도는 쪽
   }
 
   /** 후보 자리마다 공이 사람 · 기둥에 가리는 프레임을 세어 가장 잘 보이는 자리를 고른다. end = 서는 자리를 고르는 차례 (떠나는 자리에서 멀수록 조금 비싸다) */
@@ -624,7 +630,7 @@ export class Replay {
     const along = ((bx - s.sx) * s.fx + (bz - s.sz) * s.fz);
     const k = w < s.wKick ? 0 : smooth(clamp(along / Math.max(2, s.D), 0, 1));
     const lead = clamp((w - s.wKick) / 24, -1, 0);                       // 킥 앞: 조금 더 뒤에서 다가온다
-    const back = lerp(O.back - lead * 1.2, O.endBack, k);
+    const back = lerp(s.back - lead * 1.2, s.endBack, k);
     const ox = lerp(s.sx, s.ex, k), oz = lerp(s.sz, s.ez, k);
     const sd = lerp(s.side, Number.isFinite(s.end) ? s.end : s.side * 0.7, k);
     c.pos.x = ox - s.fx * back + s.lx * sd;

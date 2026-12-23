@@ -7,6 +7,7 @@
 import * as THREE from '../three.js';
 import { BALANCE } from '../../data/index.js';
 import { goalPlan, NET, CELEB } from '../goalplan.js';
+import { clearSight } from '../stage/sight.js';
 
 const TICK = 1 / (BALANCE.tickRate || 60);
 const DEG = Math.PI / 180;
@@ -92,6 +93,7 @@ export function onGoal(cam, ev, match) {
   const half = Math.tan(((GSEQ.celebFov ?? 35) * DEG) / 2) * aspect;
   const plan = match && match.players ? goalPlan(match, ev, { x: w.dir.x / h, z: w.dir.z / h }, end, { half, isFar }) : null;
   cam.goalPlan = plan;
+  veil(cam, w, end, aspect, plan, match);
   if (!plan) return;
   plan.tick = match.goal ? match.goal.tick : -1;
   plan.seen = seenAt(w, ball, plan, aspect);      // '골!!' 이 그를 비켜서게 (ui/hud.js _goalNudge)
@@ -102,6 +104,22 @@ export function onGoal(cam, ev, match) {
   const f = new THREE.Vector3(Math.sin(plan.yaw), 0, Math.cos(plan.yaw));
   const cs = { C: new THREE.Vector3(plan.x, 0, plan.z), who, f, l: new THREE.Vector3(f.z, 0, -f.x) };
   cam._queueShot('goalCeleb', GOAL_FNS.goalCeleb, cs, CELEB * TICK, plan.far ? { blend: 0, fovKeep: true, endless: true } : { blend: (CHANGE.moveTicks ?? 38) * TICK, lead: CHANGE.lookLead ?? 1.15, endless: true });
+}
+
+/** 골문과 카메라 사이의 소품을 1부 동안 감춘다. 겹쳐 넘기는 골은 넘어가는 틱에, 옮겨 가는 골은 다시 보기나 킥오프로 넘어갈 때 되돌린다 (되돌아오는 것이 보이지 않게) */
+function veil(cam, w, end, aspect, plan, match) {
+  const arena = cam.ctx.stage && cam.ctx.stage.active;
+  if (!arena || !arena.placed || !match) return;
+  if (arena.veil) { arena.veil(null); arena.veil = null; }
+  const back = clearSight(arena, { from: w.p0, eye: _b.set(end.x, end.y, end.z), look: w.focus, fov: w.fov, aspect });
+  if (!back) return;
+  const until = plan && plan.far ? NET : NET + CELEB, goal = match.goal;
+  arena.veil = (m) => {
+    if (m && m.phase === 'goal' && m.goal === goal && m.phaseTick < until) return true;
+    back();
+    return false;
+  };
+  arena.veil.ids = back.ids;
 }
 
 /** 1부가 끝나는 자세(공은 그물 바닥에, 카메라는 다 다가선 자리)에서 넣은 선수의 가슴이 보일 곳: x · y 는 화면 가운데에서 −1…1, m 은 1 m 가 차지하는 화면 높이의 몫. 카메라 뒤면 null */

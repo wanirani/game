@@ -436,6 +436,9 @@ export class Hud {
     this.nameAway = el('span', 'hud-short', this.sbAway);
     this.chipAway = el('span', 'hud-chip', this.sbAway);
 
+    // 관전: 단추도 조종 표시도 없으니 '보는 경기' 라고 적어 둔다 (시연은 제 띠 '시연 중' 이 있다)
+    if (!((match.cfg && match.cfg.humans) || []).length && !(match.cfg && match.cfg.mode === 'demo')) el('div', 'hud-watch', R, t('hud.watch'));
+
     // 팀 초상 줄
     this.panels = [el('div', 'hud-panel hud-panel-l', R), el('div', 'hud-panel hud-panel-r', R)];
     this.minis = [[], []];

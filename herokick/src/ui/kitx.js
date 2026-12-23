@@ -256,6 +256,16 @@ export function saveSign(ui, status) {
 /** 도전 모드를 나갈 때 두 가지를 치운다 */
 export function clearLayer(ui) { const host = ui.ctx.dom && ui.ctx.dom.screens; const box = host && host.querySelector(':scope > .cr-layer'); if (box) box.remove(); }
 
+/** 감독님의 난이도 조언 한 줄 + 단추. 경기를 한 번 더 뛰거나 난이도를 만지면 사라진다 (season.tip). 없으면 아무것도 만들지 않는다 */
+export function tipLine(kit, parent, st, onActivate) {
+  const k = st.season && st.season.tip;
+  if (!k) return null;
+  const box = el('div', 'cr-tip', parent);
+  el('span', 'cr-tip-t', box, t('career.note.' + k));
+  button(kit, box, t('career.tip.go'), { key: 'tip', cls: 'cr-tip-b', onActivate });
+  return box;
+}
+
 // ── 고르는 줄 ─────────────────────────────────────────────────────────────────
 
 /** 흰 단추 하나 (ui-btn 과 같은 말씨, 가운데 글). o = { key, main, value, sfx, disabled, onActivate, onFocus, tone, note } */

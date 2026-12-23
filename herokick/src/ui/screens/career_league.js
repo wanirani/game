@@ -8,7 +8,7 @@ import { getClub, leagueOfTier, clubsOf } from '../../data/career/leagues.js';
 import { standings, calendar, leaders } from '../../career/season.js';
 import { scoutReport } from '../../career/transfer.js';
 import { renderArticle } from '../../career/news.js';
-import { headOf, popText } from '../career_view.js';
+import { headOf, popText, scoutLine } from '../career_view.js';
 import { tableBox } from './career_hub.js';
 
 const PAGES = ['table', 'fixtures', 'goals', 'scout', 'news'];
@@ -87,7 +87,7 @@ function scout(box, st) {
     const rowBox = el('div', 'cr-scout-clubs', w);
     for (const id of clubsOf(up.id)) { const c = getClub(id); const x = el('div', 'cr-scout-club', rowBox); x.appendChild(crest(c, 'cr-scout-crest')); el('span', null, x, c.nick); }
     const tips = el('div', 'cr-scout-tips', w);
-    el('div', null, tips, t(s.ready ? 'career.scout.goal' : 'career.scout.early', { n: s.repNeed }));
+    el('div', null, tips, s.ready ? scoutLine(s) : t('career.scout.early'));
     el('div', null, tips, t('career.scout.title'));
     if (s.skipOpen) el('div', null, tips, t('career.scout.skip', { n: s.skipRep }));
   } else if (s.ready) row(t('career.scout.rep'), s.rep, Math.min(100, s.repNeed), true);

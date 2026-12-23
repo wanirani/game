@@ -167,8 +167,9 @@ function tally(rows) {
       for (const key of Object.keys(mine[0].rec)) me[key] = f2(mean(mine.map((m) => m.rec[key])) * k);
       const missions = {};
       for (const mi of MATCH_MISSIONS) {
+        if (mi.by && !mi.by[role]) continue;                        // 이 포지션에는 나오지 않는 미션
         const ok = mine.filter((m) => judgeMission(mi.id, {
-          role, half: m.half, res: m.s[0] > m.s[1] ? 'W' : m.s[0] < m.s[1] ? 'L' : 'D', conc: m.s[1],
+          role, half: m.half, res: m.s[0] > m.s[1] ? 'W' : m.s[0] < m.s[1] ? 'L' : 'D', goals: m.s[0], conc: m.s[1],
           rec: { g: m.rec.goals, a: m.rec.assists, sh: m.rec.shots, p: m.rec.passes, st: m.rec.steals, kd: m.rec.knockdowns, sv: m.rec.saves },
         }).done).length;
         missions[mi.id] = pct(ok, mine.length);

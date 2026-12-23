@@ -72,7 +72,7 @@ export const BALANCE_FEEL = {
     // 화면 바꾸기 — 한 번. by 'auto' = 넣은 선수가 이미 화면 안이고 카메라가 갈 길이 moveMax m 안이면 moveTicks 에 걸쳐 옮겨 가고, 아니면 dissolveTicks 동안 겹쳐 넘긴다
     change: { by: 'auto', moveMax: 7, moveTicks: 48, lookLead: 1.15, dissolveTicks: 22 },
     // 2부 — 넣은 선수의 정면
-    celebDist: 4.6, celebHeight: 1.3, celebLookY: 0.8, celebFov: 35, celebArcDeg: 10, celebTurnMaxDeg: 50, // 거리 · 높이 · 보는 높이 · 시야각 · 도는 각 · 보던 쪽에서 돌아서는 각의 끝
+    celebDist: 4.6, celebHeight: 1.3, celebLookY: 1.15, celebFov: 35, celebArcDeg: 10, celebTurnMaxDeg: 50, // 거리 · 높이 · 보는 높이 · 시야각 · 도는 각 · 보던 쪽에서 돌아서는 각의 끝
     turn: { from: -14, ticks: 28 }, // 넣은 선수가 카메라를 보며 돌아서는 때 (netCam 끝 기준 틱)
     join: { count: 2, from: 22, speed: 5, hurry: 6.6, stop: 1.9, within: 34, sideDeg: 120, behindDeg: 150 }, // 달려와 합류하는 동료 (보기 전용). hurry 카메라 앞을 지나야 하는 동료의 가장 빠른 걸음 — 그래도 늦으면 오지 않는다
     walk: { from: 8, speed: 5.2, margin: 1.5, moving: 1.8, depth: 11, max: 10 }, // 축하 화면에서 걸어 나가는 상대: 떠나는 틱 · 빠르기 · 화면 가장자리에서 더 · 넣은 선수 뒤 이만큼까지 · 가장 멀리 (보기 전용)

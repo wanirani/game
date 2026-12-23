@@ -12,6 +12,9 @@
   line-height: 1.15;
 }
 .hud-hidden { display: none !important; }
+/* 관전 중: 점수판 바로 아래의 작은 띠 (타이틀의 '시연 중' 과 같은 노랑). 알림 띠 · 하프타임 · 골 장면에서는 비킨다 */
+.hud-watch { position: absolute; top: calc(70 * var(--u)); left: 50%; transform: translateX(-50%); padding: calc(4 * var(--u)) calc(18 * var(--u)); font: max(12px, calc(17 * var(--u))) / 1.1 var(--font-title); letter-spacing: 0.12em; color: #1a0d05; background: linear-gradient(#ffe9a8, #e8b84a); clip-path: polygon(calc(8 * var(--u)) 0, 100% 0, calc(100% - 8 * var(--u)) 100%, 0 100%); }
+.hud-in-half .hud-watch, .hud-in-goal .hud-watch { display: none; }
 
 /* ── 점수판 (360 × 56, 위 10) ── */
 .hud-score {

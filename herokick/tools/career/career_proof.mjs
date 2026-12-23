@@ -7,9 +7,9 @@ import path from 'node:path';
 import { load, ROOT, playSeason, playBot } from './bot.mjs';
 
 const SHOW = process.argv.includes('--show');
-const [A, G, GR, M, MI, N, NM, R, RT, S, SE, T, TB, L, NA, D, TXT, NT, CBM, PD] = await Promise.all(['src/career/attrs.js', 'src/career/gen.js', 'src/career/growth.js', 'src/career/match.js',
+const [A, G, GR, M, MI, N, NM, R, RT, S, SE, T, TB, L, NA, D, TXT, NT, CBM, PD, DM] = await Promise.all(['src/career/attrs.js', 'src/career/gen.js', 'src/career/growth.js', 'src/career/match.js',
   'src/career/missions.js', 'src/career/news.js', 'src/career/names.js', 'src/career/rng.js', 'src/career/rating.js', 'src/career/state.js', 'src/career/season.js', 'src/career/transfer.js', 'src/career/table.js',
-  'src/data/career/leagues.js', 'src/data/career/nations.js', 'src/data/index.js', 'src/data/career/text_career.js', 'src/data/career/news_text.js', 'src/data/career/career_balance.js', 'src/data/playerdef.js'].map(load));
+  'src/data/career/leagues.js', 'src/data/career/nations.js', 'src/data/index.js', 'src/data/career/text_career.js', 'src/data/career/news_text.js', 'src/data/career/career_balance.js', 'src/data/playerdef.js', 'src/data/career/missions.js'].map(load));
 const { CB, ATTRS } = CBM;
 await D.loadData();
 
@@ -224,6 +224,32 @@ await later('match intent: shape, JSON round trip, seeds change with each kickof
   eq([0, 1, 2].map(paid), pv.map((m) => [true, m.reward.coin]), 'the coins on the card are the coins that come in');
 });
 
+await later('scout line: what is still missing for an offer (reputation, then popularity, then only the end of the season)', async () => {
+  const { scoutLine } = await import('../../src/ui/career_view.js');
+  const line = (ready, rep, pop) => scoutLine({ ready, rep, repNeed: 38, pop, popNeed: 4 });
+  for (const [got, key] of [[line(false, 59, 9), 'goal'], [line(true, 37.9, 9), 'goal'], [line(true, 59, 3.7), 'fans'], [line(true, 38, 4), 'soon']]) eq(got, 'career.scout.' + key, 'scout line');
+});
+
+section('missions: two of the three change from round to round, by the round alone', () => {
+  for (const role of CBM.ROLES) {
+    const seen = new Set();
+    for (let r = 0; r < 14; r++) {
+      const ids = MI.offerMissions(r, role);
+      eq([ids.length, new Set(ids).size, ids[0], ids.map((id) => MI.isHard(id)), MI.okMissions(ids, role)], [3, 3, 'M01', [false, true, false], true], `${role} round ${r}: ${ids}`);
+      ok(r === 0 || ids[1] !== MI.offerMissions(r - 1, role)[1], `${role} round ${r}: a new hard mission`);
+      ok(r === 0 || ids.join() !== MI.offerMissions(r - 1, role).join(), `${role} round ${r}: not the three of the last match`);
+      for (const id of ids) { seen.add(id); const m = MI.missionInfo(id, role, 90); ok(Number.isInteger(m.n) && m.n > 0 && typeof TXT.TEXT_CAREER[m.key] === 'string', `${role} ${id}: ${m.key} ${m.n}`); }
+    }
+    ok(seen.size >= 5, `${role}: ${seen.size} different missions in a season`);
+    eq(MI.offerMissions(0, role), ['M01', 'M02', 'M03'], `${role}: the first match keeps the three of the start`);
+  }
+  const J = (id, x) => MI.judgeMission(id, { role: 'FW', half: 60, rec: { g: 0, a: 0, sh: 0, p: 0, st: 0, kd: 0, sv: 0, ...x.rec }, res: x.goals > x.conc ? 'W' : x.goals < x.conc ? 'L' : 'D', goals: x.goals, conc: x.conc }).done;
+  eq([J('M10', { goals: 3, conc: 1 }), J('M10', { goals: 2, conc: 1 }), J('M10', { goals: 1, conc: 3 })], [true, false, false], 'win by two');
+  eq([J('M19', { goals: 2, conc: 5 }), J('M19', { goals: 1, conc: 0 })], [true, false], 'two goals of the team, even in a defeat');
+  eq([J('M20', { goals: 0, conc: 0, rec: { kd: 1 } }), J('M20', { goals: 0, conc: 0 })], [true, false], 'one ball won'); eq([J('M21', { goals: 0, conc: 0, rec: { sh: 3 } }), J('M21', { goals: 0, conc: 0, rec: { sh: 2 } })], [true, false], 'three shots');
+  eq([J('M03', { goals: 1, conc: 0 }), J('M03', { goals: 3, conc: 2 }), J('M03', { goals: 1, conc: 1 })], [true, false, false], 'win with one goal against at most');
+});
+
 section('repair: an odd side field is put right instead of losing the career', () => {
   const d = S.presetDraft('stopper'); d.name = '마루'; d.nameEn = 'MARU';
   const s = T.joinClub(S.createCareer(d, 21), 'kr6_dunsan').state;
@@ -242,6 +268,7 @@ section('repair: an odd side field is put right instead of losing the career', (
   bend('no train block', (x) => { x.train = { last: null }; }, 'train');
   bend('missions gone', (x) => { x.season.missions = null; }, 'season.missions');
   bend('unknown mission', (x) => { x.season.missions.match = ['M01', 'M99', 'M03']; }, 'season.missions');
+  bend('a mission this role cannot do', (x) => { x.season.missions.match = ['M01', 'M02', 'M20']; }, 'season.missions');
   bend('pick outside', (x) => { x.season.missions.pick = 7; }, 'season.missions');
   bend('null article', (x) => { x.news.push(null); }, 'news');
   bend('article of an unknown club', (x) => { x.news[0].club = 'nowhere'; x.news[0].slots = null; }, 'news');
@@ -368,7 +395,7 @@ section('texts: every key the rules hand out exists; no stray marks', () => {
   const need = [...ATTRS.map((k) => `career.attr.${k}`), ...CB.train.drills.map((x) => `career.drill.${x.id}`), ...CBM.ROLES.map((k) => `career.role.${k}`), ...CB.create.weight.map((x) => `career.body.${x.id}`),
     ...['first', 'lv', 'attr', 'cap', 'easier', 'bank', 'news'].map((k) => `career.note.${k}`), ...['up', 'skip', 'same', 'stay', 'promo', 'safe'].map((k) => `career.offer.${k}`), ...['base', 'result', 'draw', 'contrib', 'mvp', 'mission'].map((k) => `career.pay.${k}`),
     ...['empty', 'chars', 'mixed', 'short', 'long', 'word', 'hero', 'real', 'back', 'backLong'].map((k) => `career.name.err.${k}`), ...['book', 'join', 'renew', 'up'].map((k) => `career.sign.${k}`),
-    ...['M01', 'M02', 'M03'].flatMap((id) => CBM.ROLES.map((role) => MI.missionInfo(id, role, 60).key))];
+    ...DM.MATCH_MISSIONS.flatMap((m) => CBM.ROLES.filter((role) => m.team || m.by[role]).map((role) => MI.missionInfo(m.id, role, 60).key))];
   for (const k of need) ok(typeof X[k] === 'string' && X[k].length > 0, `text ${k}`);
   for (const [k, v] of Object.entries(X)) ok(!/[·—→★]|월드컵/.test(v) && v === v.trim(), `text ${k}: ${v}`);
   for (const f of ['N0', 'N1']) for (const kind of ['join', 'stay', ...(f === 'N1' ? ['up'] : [])]) for (const role of CBM.ROLES) for (const nation of ['kor', 'bra']) {

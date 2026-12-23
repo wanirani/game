@@ -21,7 +21,7 @@ export const CLUBS = [
   c('kr6_dunsan', 'kr_l6', '둔산동', '해맞이', 'DSS', ['#FFA726', '#1A237E'], 2, 4, 'sun', 0.43, 'kr6_chipyeong', '둔산동'),
   c('kr6_guwol', 'kr_l6', '구월동', '번개', 'GWL', ['#FFEB3B', '#101418'], 3, 5, 'bolt', 0.71, 'kr6_beomeo', '구월동'),
   c('kr6_beomeo', 'kr_l6', '범어동', '느티나무', 'BMZ', ['#558B2F', '#EFEBE9'], 1, 0, 'tree', 0.14, 'kr6_guwol', '범어동'),
-  c('kr6_chipyeong', 'kr_l6', '치평동', '통닭', 'CPC', ['#D84315', '#FFE0B2'], 0, 2, 'rooster', 0, 'kr6_dunsan', '치평동'),
+  c('kr6_chipyeong', 'kr_l6', '치평동', '통닭', 'CPC', ['#D84315', '#3E2723'], 0, 2, 'rooster', 0, 'kr6_dunsan', '치평동'),
 
   c('kr5_mapo', 'kr_l5', '마포', '망원나루', 'MPF', ['#1E88E5', '#FFEB3B'], 2, 1, 'boat', 0.57, 'kr5_nowon', '합정동'),
   c('kr5_nowon', 'kr_l5', '노원', '불암산', 'NWH', ['#43A047', '#212121'], 0, 3, 'hill', 0.71, 'kr5_mapo', '중계동'),

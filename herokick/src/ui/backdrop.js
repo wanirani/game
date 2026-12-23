@@ -192,8 +192,9 @@ export function mountBackdrop(host, colors) {
     const g = canvas.getContext('2d');
     if (g) paintBackdrop(g, w, h, colors);
   };
-  let ro = null;
-  const onResize = () => { if (!canvas.isConnected) { dispose(); return; } redraw(); };
+  let ro = null, due = 0;
+  // 알림 안에서 캔버스의 크기를 바꾸면 배치가 다시 흔들려 브라우저가 'ResizeObserver loop' 알림을 낸다 (터치로 첫 화면을 열 때 두 번) → 다음 프레임에
+  const onResize = () => { if (!due) due = requestAnimationFrame(() => { due = 0; if (canvas.isConnected) redraw(); else dispose(); }); };
   if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(onResize); ro.observe(canvas); } else if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
   function dispose() {
     if (ro) { ro.disconnect(); ro = null; } else if (typeof window !== 'undefined') window.removeEventListener('resize', onResize);

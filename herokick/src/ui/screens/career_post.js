@@ -3,7 +3,7 @@
 // 처음 0.4초의 누름은 흘린다(경기 끝에 연타하던 손). params = { state(적용 뒤), report } → 'next' | 'hub' | 'end' | 'spend'(포인트 쓰러 가기)
 
 import { t } from '../text.js';
-import { el, frame, plate, button, clubName, paintClub, cue, num, meter, delta, countUp, timeline, gate, chip, toast } from '../kitx.js';
+import { el, frame, plate, button, clubName, paintClub, cue, num, meter, delta, countUp, timeline, gate, chip } from '../kitx.js';
 import { face as faceOf, crest } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { CB } from '../../data/career/career_balance.js';
@@ -12,8 +12,8 @@ import { missionInfo } from '../../career/missions.js';
 import { roundCount } from '../../career/season.js';
 import { attrName, popText } from '../career_view.js';
 
-// 레벨과 능력치는 화면에 크게 보이므로 알림 띠로는 이 넷만 낸다
-const SAY = ['career.note.first', 'career.note.cap', 'career.note.easier', 'career.note.harder'];
+// 레벨과 능력치는 화면에 크게 보인다. 그 밖의 쪽지는 이 넷만, 아래 줄의 왼쪽 빈자리에 하나를 처음부터 보인다(알림 띠는 점수를 가렸고, 빨리 넘기면 뜨기도 전이었다)
+const SAY = ['career.note.easier', 'career.note.harder', 'career.note.first', 'career.note.cap'];
 /** 쓰지 않은 포인트가 이만큼 쌓였는데 레벨이 또 오르면 '포인트 쓰기' 에 초점을 둔다 */
 const HEAP = CB.xp.ap * 2;
 const WORD = { W: 'career.post.win', D: 'career.post.draw', L: 'career.post.loss' };
@@ -104,8 +104,9 @@ export default function careerPost(ui, { state: st, report: r }) {
       }
 
       const foot = el('div', 'cr-foot', panel);
-      const note = r.xp.capped ? t('career.post.bank') : ap > 0 ? t('career.post.apLeft', { n: ap }) : '';
-      el('div', 'cr-foot-note', foot, note);
+      const said = SAY.find((k) => r.notes.some((n) => n.key === k));
+      const note = said ? t(said) : r.xp.capped ? t('career.post.bank') : ap > 0 ? t('career.post.apLeft', { n: ap }) : '';
+      el('div', 'cr-foot-note' + (said ? ' cr-foot-said' : ''), foot, note);
       const act = (v) => () => (open() ? v : undefined);
       if (!r.ended) button(kit, foot, t('career.post.hub'), { key: 'hub', onActivate: act('hub') });
       if (ap > 0) { const b = button(kit, foot, t('career.me.spend'), { key: 'spend', cls: 'cr-btn-spend', onActivate: act('spend') }); el('span', 'cr-btn-count', b.node, String(ap)); }
@@ -125,7 +126,7 @@ export default function careerPost(ui, { state: st, report: r }) {
         [t1, () => { show(tr); if (r.train.some((x) => x.up)) cue(ui, 'good'); }],
         [t1 + 160, (fast) => { stops.push(countUp(coin, 0, r.coin.total, fast ? 0 : 480, { fmt: (v) => '+' + num(v), step: tick(ui, 60) })); stops.push(countUp(pop, r.pop.from, r.pop.to, fast ? 0 : 480, { fmt: popText })); if (r.coin.total) cue(ui, 'coin'); }],
         [t1 + 520, () => { show(popGain); if (!r.forfeit) { show(mis); stamp.classList.add('cr-stamp-hit'); cue(ui, r.mission.done ? 'stamp' : 'move'); } }],
-        [t1 + 800, () => { show(rk); cue(ui, move > 0 ? 'good' : 'move'); for (const n of r.notes) if (SAY.includes(n.key)) toast(ui, t(n.key, n.vars), n.key === 'career.note.first' ? 'good' : ''); }],
+        [t1 + 800, () => { show(rk); cue(ui, move > 0 ? 'good' : 'move'); }],
       );
       const line = timeline(kit, beats);
       kit.root.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('button')) { line.skip(); for (const f of stops) f(); } });

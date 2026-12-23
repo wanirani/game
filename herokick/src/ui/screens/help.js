@@ -80,7 +80,7 @@ function viewRow(kit, parent, get, change, onFocus) {
   const right = kit.el('button', 'ui-arrow', ctl, '>');
   const show = () => {
     const v = get();
-    val.textContent = t('help.device.' + v.device) + (v.device === 'touch' ? '' : ', ' + t('set.scheme.' + v.scheme));
+    val.textContent = t('help.device.' + v.device) + (v.device === 'touch' ? '' : ', ' + t('set.scheme.' + v.scheme + (v.device === 'pad' && v.scheme === 'classic' ? '.hand' : '')));
   };
   const step = (dir) => { change(dir); kit.sfx('ui_move'); };
   const i = kit.item(box, { key: 'view', change: step, onFocus });

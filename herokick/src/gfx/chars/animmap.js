@@ -424,13 +424,23 @@ function onceThen(o, view, clip, next, nextMode, at = 0) {
   return set(o, clip, 'state');
 }
 
-function emoteRow(o, p, view) {
+/** 넣은 선수의 축하 번호(0–3). sim 이 고른 것을 따르되, 한 경기에서 바로 앞 골과 같으면 다음 것으로 넘긴다 (보기 전용 — sim 의 값은 그대로다) */
+const partyOf = new WeakMap();
+function partyAt(match, i) {
+  let m = match && partyOf.get(match);
+  if (!match) return i;
+  if (!m) partyOf.set(match, m = { goal: null, at: -1 });
+  if (m.goal !== match.goal) { m.goal = match.goal; m.at = i === m.at ? (i + 1) % CELEBRATE.length : i; }
+  return m.at;
+}
+
+function emoteRow(o, p, view, match) {
   const lead = !!(p.act && p.act.lead);
   o.cat = 'emote';
   const sub = p.sub || 'wait';
   if (sub === 'intro') return lead ? onceThen(o, view, 'wave', 'idle', 'loop') : set(o, 'ready', 'loop');
   if (sub.startsWith('celebrate')) {
-    const i = clamp((Number(sub.slice(9)) || 1) - 1, 0, 3);
+    const i = partyAt(match, clamp((Number(sub.slice(9)) || 1) - 1, 0, 3));
     if (!lead || CELEBRATE[i] === 'cheer') { o.phase0 = lead ? 0 : p.id * 0.37; return set(o, 'cheer', 'loop'); }
     // 넣은 선수는 공이 그물에 박히는 것을 지켜보고 팔을 들었다가, 카메라가 오는 박자에 제 축하를 시작한다 (FEEL F-11 · F-12)
     if (view.s < CELEBRATE_WAIT) return set(o, view.s < CELEBRATE_ARMS ? 'ready' : 'cheer', 'loop');
@@ -638,7 +648,7 @@ export function resolveAnim(p, match, view) {
     case 'stun': stunRow(o, p); break;
     case 'gkDive': gkDiveRow(o, p, view); break;
     case 'gkHold': o.rate = 0.3; set(o, 'carry', 'loop', 'gk'); break;
-    case 'emote': emoteRow(o, p, view); break;
+    case 'emote': emoteRow(o, p, view, match); break;
     case 'out': onceThen(o, view, 'sit_down', 'sit_idle', 'loop'); o.cat = 'emote'; break;
     case 'special': specialRow(o, p, match, view); break;
     default: idleRow(o, p, match); break;

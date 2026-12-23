@@ -48,6 +48,8 @@ export function needText(st, rep) {
 
 /** 인기도의 글: 소수 한 자리까지, 늘 내림 (문턱에 닿기 전에 닿은 것처럼 보이지 않게). 어느 화면에서나 이것으로 적는다 */
 export const popText = (v) => (Math.floor(v * 10 + 1e-6) / 10).toFixed(1);
+/** 위 리그의 제안까지 남은 것 한 줄: 평판이 먼저, 그다음 인기도, 둘 다 찼으면 이대로 마치면 된다 (제안은 시즌이 끝나야 온다) */
+export const scoutLine = (sc) => (!sc.ready || sc.rep < sc.repNeed ? t('career.scout.goal', { n: sc.repNeed }) : sc.pop < sc.popNeed ? t('career.scout.fans', { n: sc.popNeed }) : t('career.scout.soon'));
 
 /** 맨 위 리그에서의 목표 둘: 우승(지난 시즌까지 잇달아 우승했으면 'n년 연속 우승'), 그리고 내 포지션의 상 */
 export function goalText(st) {

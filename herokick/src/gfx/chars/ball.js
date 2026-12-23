@@ -365,7 +365,9 @@ export class BallView {
     this.spinGroup.visible = !hidden;
     this.shimmer.visible = hidden;
     this.ink.visible = !hidden && (this.shot || this.special);
-    this.ink.scale.setScalar(this.special && INK_WIDE[element] ? INK_WIDE[element] : 1);
+    // 거인 슛처럼 공 자체가 커지면 테는 그만큼 두꺼워지지 않는다: 지름 2.2 m 공의 테가 0.4 m 가 되어 골문을 가리고 땅에서 벌어져 보였다
+    const wide = this.special && INK_WIDE[element] ? INK_WIDE[element] : 1;
+    this.ink.scale.setScalar(scale > 1.5 ? (1 + (1.2 * wide - 1) / Math.min(4, scale / 1.5)) / 1.2 : wide);
     if (hidden) { this.shimmer.material.opacity = 0.1 + 0.08 * Math.sin(this.time * 9); }
     // 원소 공
     const want = element && ELEMENT_BALL[element] && this.models.has(ELEMENT_BALL[element]) ? ELEMENT_BALL[element] : null;

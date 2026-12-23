@@ -8,7 +8,7 @@
 // sound     새 소리 다섯을 귀 없이 잰다 (길이 · 꼭대기 값)
 // easier    권역에서 세 판 내리 지면 '한 칸 낮춰도 괜찮아' 가 뜨고, 설정에서 따르면 다음 경기의 상대가 약해진다 (소유자의 화면 1000×609, 손가락)
 // harder    동네에서 두 골 넘는 차로 세 판 내리 이기면 '한 칸 올려 보자' 가 뜨고, 따르면 다음 경기의 AI 와 상대가 세진다 (1280×720, 자판)
-//           경기 셋은 진짜로 뛰고 점수만 정해 둔다. --size 1000x609 로 크기를, --early 1000 으로 '기록 화면을 1초 만에 넘기면 조언을 보는가' 를 잰다(판정하지 않는다)
+//           경기 셋은 진짜로 뛰고 점수만 정해 둔다. --size 1000x609 로 크기를, --early 1000 으로 '기록 화면을 1초 만에 넘기면 조언을 보는가' 를 판정한다
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -107,7 +107,8 @@ async function advice(want, { tier, score, touch }) {
       await page.touchscreen.tap(...at); await page.waitForTimeout(rest);
     } else { if ((await focus(k)) < 0) throw new Error('누를 것이 없다: ' + k); await key('Enter', rest); }
   };
-  const shown = () => page.evaluate((x) => { const n = [...document.querySelectorAll('.cr-toast')].find((e) => e.textContent === x); if (!n) return null; const b = n.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), o: Number(getComputedStyle(n).opacity), in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight }; }, text);
+  /** 조언의 자리와 짙기 (o = 위로 이어진 모든 요소의 짙기를 곱한 값: 화면이 넘어오는 동안은 보인다고 치지 않는다) */
+  const shown = () => page.evaluate((x) => { const n = [...document.querySelectorAll('.cr-foot-said, .cr-tip-t')].find((e) => e.textContent === x); if (!n) return null; const b = n.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height), o: ((e, o) => { for (; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; })(n, 1), in: b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight }; }, text);
   await seat(tier);
   await key('Enter');
   await until('career_hub', 600);
@@ -126,19 +127,26 @@ async function advice(want, { tier, score, touch }) {
     if (n === 3 && EARLY) {
       await page.waitForTimeout(EARLY); await press('next', 0);
       let saw = false; while (Date.now() - t0 < 7000) { if (await shown()) saw = true; await page.waitForTimeout(60); }
-      const s = await state();
-      console.log(`NOTE  기록 화면을 ${EARLY}ms 만에 넘기면: 조언을 ${saw ? '본다' : '못 본다'} (이번 시즌에 이미 말했다는 표시 ${want < 0 ? s.season.advised : s.season.advisedUp}), 지금 화면 ${await name()}`);
+      ok(`${note}: 기록 화면을 ${EARLY}ms 만에 넘겨도 조언을 본다`, saw && !!(await shown()) && (await name()) === 'career_prematch', `지금 화면 ${await name()}, 조언 ${JSON.stringify(await shown())}`);
+      await shot('advice_' + note + '_early');
       return;
     }
-    while (Date.now() - t0 < 6000) { const a = await shown(); if (a && a.o > 0.95) { seen = { at: Date.now() - t0, ...a }; break; } await page.waitForTimeout(40); }
+    for (let last = null; Date.now() - t0 < 6000;) {                                          // 다 나타나고 자리도 멈춘 때
+      const a = await shown();
+      if (a && a.o > 0.95 && last && last.x === a.x && last.y === a.y) { seen = { at: Date.now() - t0, ...a }; break; }
+      last = a; await page.waitForTimeout(40);
+    }
     if (n < 3) { if (seen) early.push(n); seen = null; await press('next', 0); await until('career_prematch', 500); }
   }
-  await shot('advice_' + note);
+  await page.waitForTimeout(500); await shot('advice_' + note);                                // 화면의 첫 누름 막이(0.4초)가 풀린 뒤에
   const s3 = await state();
   ok(`${note}: 셋째 경기 뒤에 조언이 화면 안에 뜬다. 첫째와 둘째 뒤에는 없다`, !!seen && seen.in && !early.length, `${s3.season.results.join(' ')} → ${seen ? `'${text}' ${(seen.at / 1000).toFixed(1)}초에, 자리 ${seen.x},${seen.y} 크기 ${seen.w}×${seen.h}` : '뜨지 않았다'}`);
+  ok(`${note}: 조언이 점수와 승패를 가리지 않고, 따로 뜨는 알림 띠도 없다`, await page.evaluate(() => { const a = document.querySelector('.cr-foot-said').getBoundingClientRect(), b = document.querySelector('.cr-score'); const r = b && b.getBoundingClientRect(); return !document.querySelector('.cr-toast') && !!r && (a.top >= r.bottom || a.bottom <= r.top); }));
   // 따른다: 허브 → 도전 모드 설정 → 난이도 한 칸
   await press('hub', 0); await until('career_hub', 600);
-  if (touch) await page.evaluate(() => { const b = document.querySelector('.cr-hub-opt').getBoundingClientRect(); window.__at = [b.left + b.width / 2, b.top + b.height / 2]; }).then(async () => page.touchscreen.tap(...(await page.evaluate(() => window.__at)))); else await key('Tab');
+  ok(`${note}: 허브에도 조언과 단추가 있다`, !!(await shown()) && (await shown()).in);
+  await shot('advice_' + note + '_hub');
+  if (touch) await press('tip', 0); else await key('Tab');                    // 손가락은 조언 옆의 단추로, 자판은 늘 있던 길로
   await until('career_options', 500);
   if (touch) {
     const at = await page.evaluate((x) => { const n = [...document.querySelectorAll('.cr-opts button, .cr-opts [role=button], .cr-opts .cr-seg')].find((e) => e.textContent.trim() === x && e.getBoundingClientRect().width); if (!n) return null; const b = n.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, want < 0 ? '쉬움' : '어려움');
@@ -149,6 +157,7 @@ async function advice(want, { tier, score, touch }) {
   await press('done', 0); await until('career_hub', 500);
   const s4 = await state();
   ok(`${note}: 설정에서 고르면 바로 남는다`, s4.opts.difficulty === want, `난이도 ${s3.opts.difficulty} → ${s4.opts.difficulty}`);
+  ok(`${note}: 따르고 나면 조언은 사라진다`, !(await shown()) && s4.season.tip === undefined);
   // 다음 경기: 진짜로 시작한 경기의 값을, 바꾸지 않았을 때의 값에 댄다
   await press('go', 0); await until('career_prematch', 700); await shot('advice_' + note + '_next');
   const was = await page.evaluate(async () => { const M = await import('/src/career/match.js'), st = (await import('/src/ui/career.js')).careerState(window.__hk.ctx); const c = M.kickoff(M.setOption(st, 'difficulty', 0)).intent.config; return { ai: c.difficulty[1], opp: c.away.id, me: c.home.lineup.map((d) => d.stats), them: c.away.lineup.map((d) => d.stats) }; });

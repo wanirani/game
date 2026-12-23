@@ -3,14 +3,14 @@
 // → 'play' | 'end' | 'tab.player' | 'tab.league' | 'options' | 'back'
 
 import { t } from '../text.js';
-import { el, frame, plate, soft, hints, navKeys, clubName, paintClub, meter, segments, button, num } from '../kitx.js';
+import { el, frame, plate, soft, hints, navKeys, clubName, paintClub, meter, segments, button, num, tipLine } from '../kitx.js';
 import { face as faceOf, crest } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
 import { fixtureAt, roundCount, seasonOver, rankOf, standings } from '../../career/season.js';
 import { CB } from '../../data/career/career_balance.js';
 import { scoutReport } from '../../career/transfer.js';
-import { headOf, cardOf, xpOf, around, signed, rankText, popText, goalText } from '../career_view.js';
+import { headOf, cardOf, xpOf, around, signed, rankText, popText, goalText, scoutLine } from '../career_view.js';
 
 /** 순위표 (줄이 적은 것 · 온 것 모두). cols: 보일 칸 */
 export function tableBox(parent, st, rows, full) {
@@ -111,7 +111,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
       const sc = scoutReport(st);                              // 위에서 제안이 오려면: 지금 평판 / 필요한 평판
       if (sc.open) bar(t('career.scout.rep'), sc.ready ? sc.rep : 0, sc.repNeed, sc.ready ? `${Math.floor(sc.rep)} / ${sc.repNeed}` : `- / ${sc.repNeed}`, 'cr-meter-rep');
       const goal = el('div', 'cr-hub-goal', mid);              // 위가 열려 있으면 제안이 오는 길, 맨 위 리그면 이번 시즌의 목표
-      if (sc.open) goal.textContent = t('career.scout.goal', { n: sc.repNeed });
+      if (sc.open) goal.textContent = scoutLine(sc);
       else { el('span', null, goal, t('career.goal.head')); el('b', null, goal, goalText(st)[0]); }
       const raw = st.season.my.raw;
       const stat = el('div', 'cr-hub-stat', mid);
@@ -126,6 +126,7 @@ export default function careerHub(ui, { state: st, memory = false }) {
       const tb = plate(right, 'cr-hub-table', t('career.league.table'));
       tableBox(tb, st, innerHeight < 500 ? around(st, 5) : standings(st), false);      // 낮은 화면에서는 내 둘레 다섯 줄
 
+      tipLine(kit, panel, st, () => 'options');
       const cal = plate(panel, 'cr-hub-cal');
       calendarStrip(cal, st);
       soft(ui, cal, 'alt', t('career.opt.title'), 'cr-hub-opt');

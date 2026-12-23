@@ -1,8 +1,8 @@
 // src/ui/screens/career_prematch.js — 경기 전 (docs/CAREER_SPEC.md 14장). 담당 ui.
-// 미션은 미리 골라져 있고 초점은 킥오프에 있다: 결정 한 번에 시작. 미션 줄의 결정은 고르기만 하고 초점을 킥오프로 돌려준다. params = { state } → { act: 'go' | 'back', mission }
+// 미션은 미리 골라져 있고 초점은 킥오프에 있다: 결정 한 번에 시작. 미션 줄의 결정은 고르기만 하고 초점을 킥오프로 돌려준다. params = { state } → { act: 'go' | 'back' | 'options', mission }
 
 import { t } from '../text.js';
-import { el, frame, plate, navKeys, hints, button, clubName, paintClub, cue, num } from '../kitx.js';
+import { el, frame, plate, navKeys, hints, button, clubName, paintClub, cue, num, tipLine } from '../kitx.js';
 import { face, crest, luma } from '../career_art.js';
 import { getClub } from '../../data/career/leagues.js';
 import { preview } from '../../career/match.js';
@@ -106,6 +106,7 @@ export default function careerPrematch(ui, { state: st }) {
       function choose(i) { if (i !== pick) cue(ui, 'move'); pick = i; paint(); }
       paint();
       go = button(kit, mis, t('career.pre.go'), { key: 'go', cls: 'cr-kick', onActivate: () => ({ act: 'go', mission: pick }), sfx: 'ui_start' });
+      tipLine(kit, panel, st, () => ({ act: 'options' }));
       const step = (k) => choose((pick + k + cards.length) % cards.length);
       navKeys(ui, kit, { prev: () => step(-1), next: () => step(1) });
       hints(ui, kit, [[['prev', 'next'], t('career.pre.mission.pick')]]);

@@ -136,8 +136,9 @@ function nameTexture(text, color) {
   }, { flipY: true, mips: false, aniso: 1 });
 }
 
-// 도전 모드의 내 선수: 금빛 별 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px)
-const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25 });
+// 도전 모드의 내 선수: 금빛 별 이름표(늘 보인다 — 높이 px)와 발밑의 금빛 바깥 고리(두께 px).
+// 화면 위 topPx(720 기준: 점수판 자리) 안으로 들어가면 발밑으로 옮기고, 거기서 backPx 만큼 더 내려와야 머리 위로 되돌린다 (깜박이지 않게)
+const ME = Object.freeze({ tagPx: 30, ringPx: 3, ringOut: 0.2, lift: 0.34, overBall: 0.25, topPx: 78, backPx: 26 });
 
 function meTexture(text) {
   const w = 256, h = 64, gold = '#FFD23F';
@@ -515,6 +516,11 @@ export class Markers {
         if (on) {
           m.tag.scale.set(s * 4, s, 1);
           m.tag.position.y = m.arrow.visible ? m.arrow.position.y + (CTRL.arrowPx[1] * px) / S.ppm + s * 0.6 : top + ME.lift + s * 0.5;
+          if (cam) {
+            const v = (this._v1 || (this._v1 = new THREE.Vector3())).set(at.x, m.tag.position.y + s / 2, at.z).project(cam);
+            m.tagLow = (1 - v.y) * 0.5 * S.H < (ME.topPx + (m.tagLow ? ME.backPx : 0)) * px;
+            if (m.tagLow) m.tag.position.y = -((RING.radius + ME.ringOut) * S.tilt + s * 0.6) / Math.max(0.35, Math.sqrt(1 - S.tilt * S.tilt));
+          }
           m.tag.material.opacity = cam && ball && !ball.hidden && this._overBall(cam, S, at.x, m.tag.position.y - s / 2, at.z, 110 * px, ME.tagPx * px, ball) ? ME.overBall : 1;
           const r = RING.radius + ME.ringOut;
           setArcs(m.meGeo, r - this._width(ME.ringPx, S), r);

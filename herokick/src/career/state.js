@@ -15,7 +15,7 @@ import { zeros, clamp, draftAttrs, startAttrs, isLocked, checkPoints, recommendP
 import { checkName, checkBackName, backName, genName, hasPool } from './names.js';
 import { genLook } from './gen.js';
 import { initLeagues, roundCount, seasonOver } from './season.js';
-import { offerMissions } from './missions.js';
+import { offerMissions, okMissions } from './missions.js';
 import { okArticle } from './news.js';
 
 export const FORMAT = 'herokick-career';
@@ -144,10 +144,10 @@ function repair(d) {
     }
   }
   if (isObj(d.season)) {
-    const ids = offerMissions();
+    const role = isObj(d.me) ? d.me.role : 'FW';
     const m = d.season.missions;
-    if (!isObj(m) || !Array.isArray(m.match) || m.match.length !== ids.length || !m.match.every((id) => ids.includes(id)) || !Number.isInteger(m.pick) || m.pick < 0 || m.pick >= ids.length) {
-      d.season.missions = { ...(isObj(m) ? m : {}), match: ids, pick: 0 };
+    if (!isObj(m) || !okMissions(m.match, role) || !Number.isInteger(m.pick) || m.pick < 0 || m.pick >= m.match.length) {
+      d.season.missions = { ...(isObj(m) ? m : {}), match: offerMissions(Number.isInteger(d.season.round) && d.season.round > 0 ? d.season.round : 0, role), pick: 0 };
       fixed.push('season.missions');
     }
   }

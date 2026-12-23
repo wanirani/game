@@ -4,7 +4,7 @@
 // 줄 스물넷을 묶음 넷(조작 · 화면 · 소리 · 경기)의 탭으로 나눠 한 화면에 든다(tabs.js: Q / E · LB / RB · 탭 누르기 · 밀기). 좌우는 값을 바꾼다.
 // 고른 줄의 한 줄 설명은 아래에 나온다. 언어는 한국어 하나. "조작법 보기" 는 조작법 화면을 열고 돌아오면 다시 설정으로. → 'back'
 
-import { t, addText } from '../text.js';
+import { t, addText, keyDevice } from '../text.js';
 import { VIEWS } from './pause.js';
 import { SCHEMES } from '../../core/input.js';
 import { SET_TEXT } from '../../data/text_help.js';
@@ -34,9 +34,9 @@ export const GROUPS = Object.freeze([
   ['match', ['recvAssist', 'flightSlow', 'cutin', 'replay', 'radar', 'popupSize', 'commentary']],
 ]);
 
-/** 줄 설명: 값마다 다르면 그것을, 아니면 줄의 설명을 */
-function descOf(key, value) {
-  for (const k of [`set.desc.${key}.${value}`, `set.desc.${key}`]) { const s = t(k); if (s !== k) return s; }
+/** 줄 설명: 장치(kb · pad · touch)마다 다르면 그것을, 값마다 다르면 그것을, 아니면 줄의 설명을 */
+function descOf(key, value, dev) {
+  for (const k of [`set.desc.${key}.${value}.${dev}`, `set.desc.${key}.${value}`, `set.desc.${key}`]) { const s = t(k); if (s !== k) return s; }
   return '';
 }
 
@@ -64,7 +64,7 @@ export default async function settings(ui, params = {}) {
     const now = {};                     // 줄 이름 → 지금 값 (설명을 고르는 데 쓴다)
     let bar = null;
     let descEl = null;
-    const describe = (key) => { if (descEl) descEl.textContent = key ? descOf(key, now[key]) : ''; };
+    const describe = (key) => { if (descEl) descEl.textContent = key ? descOf(key, now[key], keyDevice(ctx)) : ''; };
     const row = (key, label, value, options, save) => {
       now[key] = value;
       return {
@@ -77,7 +77,7 @@ export default async function settings(ui, params = {}) {
     const touch = S.touch || {};
     const rows = [
       // 조작 방식 (FOOTBALL2 부록 B.5): 고르면 곧바로 키보드 · 패드 배치가 바뀐다 (core/input.js 가 bus 'settings' 를 듣는다)
-      pick('scheme', SCHEMES, oneOf(SCHEMES, S.controlScheme, SCHEMES[0]), 'controlScheme'),
+      row('scheme', t('set.scheme'), oneOf(SCHEMES, S.controlScheme, SCHEMES[0]), SCHEMES.map((v) => ({ value: v, label: t('set.scheme.' + v + (v === 'classic' && keyDevice(ctx) !== 'kb' ? '.hand' : '')) })), (x) => set('controlScheme', x)),
       pick('autoSwitch', ['always', 'assist', 'off'], S.autoSwitch === 'on' ? 'always' : (S.autoSwitch || 'assist')),
       // 스틱 기준 (FOOTBALL2 8.1): 화면 = 대각 · 가까이 시점에서도 스틱 위가 화면 위 (scenes/match.js 가 돌린다)
       pick('stickFrame', ['camera', 'world'], S.stickFrame === 'world' ? 'world' : 'camera'),

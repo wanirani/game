@@ -238,11 +238,11 @@
 .ui-ts-name { display: flex; align-items: center; gap: var(--s8); font-family: var(--font-title); font-style: italic; font-size: calc(29 * var(--u)); line-height: 1.15; white-space: nowrap; }
 .ui-ts-long { font-size: calc(21.5 * var(--u)); min-height: calc(33.4 * var(--u)); gap: var(--s5); }     /* 긴 이름(이탈리아(로마))도 영어 이름까지 판 안에 든다 */
 .ui-ts-name .ui-tag { background: var(--kit-yellow); color: var(--kit-ink); }
-.ui-ts-rate { display: flex; align-items: center; gap: var(--s14); min-height: var(--s36); }
+.ui-ts-rate { display: flex; align-items: center; gap: var(--s8); min-height: var(--s36); }
 .ui-ts-grade { display: flex; flex-direction: column; gap: var(--s2); font-size: var(--f14); line-height: 1.1; white-space: nowrap; }
 .ui-ts-en { font-family: var(--font-ui); font-style: normal; font-size: var(--f13); letter-spacing: 0.08em; }
 .ui-ts-mid { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s8); min-width: 0; margin: 0 calc(-16 * var(--u)); }   /* 팀 판의 빈 귀퉁이까지 쓴다 */
-.ui-cmp { display: flex; flex-direction: column; gap: var(--s6); }
+.ui-cmp { display: flex; flex-direction: column; gap: var(--s6); margin: 0 calc(-8 * var(--u)) 0 var(--s8); }     /* 왼쪽 팀 판의 기운 모서리가 첫 줄의 노란 칸을 덮지 않게 조금 오른쪽으로 */
 .ui-cmp-row { display: grid; grid-template-columns: 2.1em minmax(0, 1fr) var(--s46) minmax(0, 1fr) 2.1em; align-items: center; gap: var(--s8); font-size: var(--s19); }
 .ui-cmp-name { text-align: center; font-size: var(--f16); }
 .ui-cmp .ui-sb-num { min-width: 0; }
@@ -536,7 +536,7 @@
   .ui-tabbed > .ui-panel { --band: 46px; --tab-h: 44px; }
   .ui-dream-top { grid-template-columns: 1.1fr 1.2fr 1fr; gap: var(--s8); }
   .ui-dream-top .ui-row, .ui-dream-top .ui-row.ui-focus { padding: 0 var(--s9) 0 var(--s16); gap: var(--s5); }
-  .ui-dream-top .ui-row-value { min-width: var(--s56); }
+  .ui-dream-top .ui-row-value { min-width: calc(86 * var(--u)); font-size: var(--f16); }
   .ui-dream-top .ui-input { width: calc(112 * var(--u)); }
   .ui-hint:not(.ui-hint-pad) { display: none; }     /* 손가락으로 누르는 화면에는 키 안내 띠를 두지 않는다 (패드를 잡으면 뜬다) */
 }

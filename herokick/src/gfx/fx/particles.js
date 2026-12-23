@@ -21,6 +21,7 @@ attribute float aShape;
 attribute vec2 aFlip;
 uniform float uScale;
 uniform vec4 uFlipSize;
+uniform float uNear;
 varying vec4 vColor;
 varying float vShape;
 varying vec2 vFlip;
@@ -33,7 +34,10 @@ void main() {
     vec4 cz = projectionMatrix * vec4(mv.xy, mv.z + min(aSize * k * 0.6, -mv.z * 0.5), 1.0);
     gl_Position.z = cz.z / cz.w * gl_Position.w;
   }
-  vColor = vec4(aColor, aAlpha);
+  // 먼지: 화면에서 크게 보이는 덩이는 옅어지고, 렌즈 바로 앞이면 사라진다 (낮은 필살 카메라 앞에 멈춘 달 먼지가 화면 아래 셋째를 덮었다). 빛 · 불꽃은 그대로
+  float big = aSize * k / max(0.2, -mv.z);
+  float near = mix(1.0, mix(1.0, 0.4, smoothstep(0.15, 0.26, big)) * mix(1.0, smoothstep(1.0, 3.5, -mv.z), smoothstep(0.1, 0.2, big)), uNear);
+  vColor = vec4(aColor, aAlpha * near);
   vShape = aShape;
   vFlip = aFlip;
 }`;
@@ -146,6 +150,7 @@ export class ParticlePool {
         uFlipTint: { value: new THREE.Vector4() },
         uFlipSize: { value: new THREE.Vector4(1, 1, 1, 1) },
         uFlipShade: { value: additive ? 0 : 1 },
+        uNear: { value: additive ? 0 : 1 },
       },
       vertexShader: VERT,
       fragmentShader: FRAG,

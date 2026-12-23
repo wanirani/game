@@ -8792,6 +8792,44 @@
    "keys": [],
    "hero": "zhuge_liang",
    "job_id": "1e67c3ce-220b-49a4-82ba-13a5b86d437c"
+  },
+  {
+   "id": "L0595",
+   "date": "2026-12-23",
+   "phase": "4",
+   "tool": "generate_image_batch",
+   "model": "seedream_5_5",
+   "args": "look-menu b1: night key art x7 (night ground, dawn dirt ground, small town ground, signing desk, changing room, training night, cup night) 1.5k 16:9 opaque",
+   "quoted": 7,
+   "charged": 7,
+   "keys": [
+    "ui/key_night.webp",
+    "ui/key_dawn.webp",
+    "ui/key_town.webp",
+    "ui/key_desk.webp",
+    "ui/key_locker.webp",
+    "ui/key_training.webp"
+   ],
+   "hero": null,
+   "job_id": "2d946b1e,a15d1be2,b4eec2cf,4a76e14e,b1d716d9,b8ce064c,94df32ab",
+   "note": "menu redesign (look/final)"
+  },
+  {
+   "id": "L0596",
+   "date": "2026-12-23",
+   "phase": "4",
+   "tool": "generate_image_batch",
+   "model": "gpt_image_2_6",
+   "args": "look-menu b2: blank shirt back + flying ball, high 1k transparent x2",
+   "quoted": 2.5,
+   "charged": 2.5,
+   "keys": [
+    "ui/shirt_back.webp",
+    "ui/ball_fly.webp"
+   ],
+   "hero": null,
+   "job_id": "607a6c96,a0cabde6",
+   "note": "menu redesign (look/final)"
   }
  ]
 }

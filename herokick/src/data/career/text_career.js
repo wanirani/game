@@ -96,7 +96,9 @@ export const TEXT_CAREER = {
   // 미션
   'career.mission.M01.FW': '내 선수로 슛 {n}번 하기', 'career.mission.M01.MF': '내 선수로 패스 {n}번 잇기', 'career.mission.M01.DF': '내 선수로 패스 {n}번 잇기', 'career.mission.M01.GK': '내 골키퍼로 선방 {n}번 하기',
   'career.mission.M02.FW': '내 선수로 골이나 도움 {n}개 올리기', 'career.mission.M02.MF': '내 선수로 골이나 도움 {n}개 올리기', 'career.mission.M02.DF': '내 선수로 공 {n}번 뺏기', 'career.mission.M02.GK': '골키퍼의 손이나 발로 패스 {n}번 잇기',
-  'career.mission.M03.team': '{n}실점 이하로 이기기',
+  'career.mission.M03.team': '{n}실점 이하로 이기기', 'career.mission.M10.team': '{n}골 차 이상으로 이기기', 'career.mission.M19.team': '우리 팀이 {n}골 이상 넣기',
+  'career.mission.M20.FW': '내 선수로 공 {n}번 뺏기', 'career.mission.M20.MF': '내 선수로 공 {n}번 뺏기',
+  'career.mission.M21.FW': '내 선수로 슛 {n}번 하기', 'career.mission.M21.MF': '내 선수로 슛 {n}번 하기', 'career.mission.M21.DF': '내 선수로 골이나 도움 {n}개 올리기',
   'career.mission.done': '미션 달성', 'career.mission.fail': '미션 실패',
 
   // 경기 뒤
@@ -109,7 +111,7 @@ export const TEXT_CAREER = {
   'career.pay.base': '경기 수당', 'career.pay.result': '승리 수당', 'career.pay.draw': '무승부 수당', 'career.pay.contrib': '활약 수당', 'career.pay.mvp': '오늘의 선수', 'career.pay.mission': '미션',
 
   // 알림 띠
-  'career.note.lv': '레벨 {n}! 포인트를 {ap}개 얻었습니다', 'career.note.attr': '훈련으로 {attr} +1', 'career.note.easier': '감독님 말씀: 요즘 힘들지? 난이도를 한 칸 낮춰도 괜찮아', 'career.note.harder': '감독님 말씀: 요즘 너무 쉽지? 난이도를 한 칸 올려 보자',
+  'career.note.lv': '레벨 {n}! 포인트를 {ap}개 얻었습니다', 'career.note.attr': '훈련으로 {attr} +1', 'career.note.easier': '감독님 말씀: 요즘 힘들지? 난이도를 한 칸 낮춰도 괜찮아', 'career.note.harder': '감독님 말씀: 요즘 너무 쉽지? 난이도를 한 칸 올려 보자', 'career.tip.go': '난이도 바꾸기',
   'career.note.cap': '이 무대에서 오를 수 있는 끝까지 왔습니다', 'career.note.bank': '쌓아 둔 경험치로 레벨이 올랐습니다', 'career.note.news': '새 기사가 나왔습니다', 'career.note.first': '첫 승리입니다!',
   'career.note.free': '첫 경기 전까지는 쓴 포인트를 무료로 되돌려받을 수 있습니다',
 
@@ -126,7 +128,7 @@ export const TEXT_CAREER = {
   'career.league.cols': '경기 승 무 패 득실 승점',
   'career.scout.lead': '한 단계 위 팀들이 보는 것', 'career.scout.rep': '평판', 'career.scout.pop': '인기도', 'career.scout.need': '{n} 필요', 'career.scout.ok': '충분합니다',
   'career.scout.early': '세 경기를 뛰면 평판이 보입니다', 'career.scout.skip': '두 단계를 한 번에 오르려면 평판 {n}과 리그 1위 또는 시즌 최우수 선수가 필요합니다',
-  'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 권역 리그가 가장 높은 무대입니다. 실업 리그부터는 준비하고 있습니다', 'career.scout.goal': '평판 {n}이 되면 위 리그에서 제안이 옵니다',
+  'career.scout.title': '우리 팀이 우승하면 팀과 함께 올라갑니다', 'career.scout.end': '지금은 권역 리그가 가장 높은 무대입니다. 실업 리그부터는 준비하고 있습니다', 'career.scout.goal': '평판을 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.fans': '인기도를 {n}까지 올리면 위 리그에서 제안이 옵니다', 'career.scout.soon': '이대로 마치면 위 리그에서 제안이 옵니다',
   'career.goal.head': '이번 시즌 목표', 'career.goal.next': '다음 시즌 목표', 'career.goal.title': '{league} 우승', 'career.goal.again': '{n}년 연속 우승', 'career.goal.scorer': '득점왕', 'career.goal.mvp': '시즌 최우수 선수',
 
   // 시즌 끝

@@ -61,6 +61,7 @@ export function setOption(state, key, value) {
   if (!ok || !ok.includes(value)) return state;
   const s = clone(state);
   s.opts[key] = value;
+  if (key === 'difficulty' && s.season) delete s.season.tip;      // 난이도를 만졌으면 조언은 할 일을 다 했다
   return s;
 }
 
@@ -82,7 +83,7 @@ export function preview(state) {
     venue: venueName(state.club.tier, getClub(f.home ? state.club.id : f.opp)),
     ranks: state.season.round ? [rankOf(state, state.club.id), rankOf(state, f.opp)] : [lastRank(state, state.club.id), lastRank(state, f.opp)],
     squads: [mine, opp], mySlot: MY_SLOT[state.me.role], bars: [teamBars(mine), teamBars(opp)], mine: playerBars(mine[MY_SLOT[state.me.role]]), was: state.season.bars || null, ovr: [Math.round(teamOvr(mine)), Math.round(teamOvr(opp))],
-    missions: offerMissions().map((id) => ({ ...missionInfo(id, state.me.role, half), hard: isHard(id), reward: { xp: Math.round(CB.xp.mission * T.xf), coin: Math.round(missionPay(id) * state.club.wage) } })),
+    missions: state.season.missions.match.map((id) => ({ ...missionInfo(id, state.me.role, half), hard: isHard(id), reward: { xp: Math.round(CB.xp.mission * T.xf), coin: Math.round(missionPay(id) * state.club.wage) } })),
     pick: state.season.missions.pick,
   };
 }
@@ -186,7 +187,7 @@ export function applySummary(state, summary, ctx) {
   const mvp = rated.mvp === myId;
   const spWins = Number.isFinite(rec.spWins) ? rec.spWins : 0;
   const raw = { g: rec.goals | 0, a: rec.assists | 0, p: rec.passes | 0, st: rec.steals | 0, kd: rec.knockdowns | 0, sv: rec.saves | 0 };
-  const mission = judgeMission(ctx.mission, { role: s.me.role, half, rec: { ...raw, sh: rec.shots | 0 }, res, conc: ga });
+  const mission = judgeMission(ctx.mission, { role: s.me.role, half, rec: { ...raw, sh: rec.shots | 0 }, res, goals: gf, conc: ga });
   const rankFrom = s.season.round ? rankOf(s, s.club.id) : 0;
   const firstWin = res === 'W' && !s.season.results.some((x) => x[0] === 'W') && s.history.length === 0;
 
@@ -258,15 +259,16 @@ export function applyForfeit(state, ctx) {
 function finish(s, report, { firstWin = false, hadCap = false }) {
   const note = (key, vars) => report.notes.push({ key: `career.note.${key}`, vars: vars || {} });
   if (firstWin) note('first');
+  delete s.season.tip;                                        // 난이도 조언은 다음 경기를 뛸 때까지 허브와 경기 전 화면에 남는다: 'easier' | 'harder'
   if (report.xp.levels.length) note('lv', { n: s.me.lv, ap: report.xp.levels.reduce((a, x) => a + x.ap, 0) });
   for (const t of report.train) if (t.up > 0) note('attr', { attr: t.attr });
   if (report.xp.capped && !hadCap && !report.forfeit) note('cap');
   const run = s.season.results.slice(-CB.opts.lossAdvice);
-  if (!s.season.advised && s.opts.difficulty > -1 && run.length === CB.opts.lossAdvice && run.every((x) => x[0] === 'L')) { s.season.advised = true; note('easier'); }
+  if (!s.season.advised && s.opts.difficulty > -1 && run.length === CB.opts.lossAdvice && run.every((x) => x[0] === 'L')) { s.season.advised = true; s.season.tip = 'easier'; note('easier'); }
   const W = CB.opts.winAdvice;
   const good = s.season.results.slice(-W.run);
-  if (!s.season.advisedUp && s.opts.difficulty < 1 && good.length === W.run && good.every((x) => { const [a, b] = x.slice(1).split('-').map(Number); return x[0] === 'W' && a - b >= W.by; })) { s.season.advisedUp = true; note('harder'); }
+  if (!s.season.advisedUp && s.opts.difficulty < 1 && good.length === W.run && good.every((x) => { const [a, b] = x.slice(1).split('-').map(Number); return x[0] === 'W' && a - b >= W.by; })) { s.season.advisedUp = true; s.season.tip = 'harder'; note('harder'); }
   if (seasonOver(s)) { _closeSeason(s); report.ended = true; }
-  s.season.missions.match = offerMissions();
+  s.season.missions.match = offerMissions(s.season.round, s.me.role);
   return { ok: true, state: s, report };
 }

@@ -86,10 +86,12 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   return {
     id: pitch.id,
     key: pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : ''),
-    venue, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir,
+    venue, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir, placed: props.placed,
+    veil: null,                                                            // 골 보기 동안 감춘 소품 (sight.js). (match) → 아직이면 true, 되돌렸으면 false
     get gust() { return hazards.gust; },
     sync(match) {
       if (held && match && (match.phase !== 'goal' || match.phaseTick >= PARTY_AT)) release();
+      if (this.veil && !this.veil(match)) this.veil = null;
       board.sync(match);
       if (dress) dress.sync(match);
       hazards.sync(match, time);
@@ -137,7 +139,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       if (show) show.setTeams(c0, c1);
       if (dir) dir.setTeams(match);
     },
-    reset(keepMood = false) { held = null; heldMatch = null; goals.reset(); if (cfx) cfx.clear(); if (!keepMood) mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
+    reset(keepMood = false) { held = null; heldMatch = null; if (this.veil) { this.veil(null); this.veil = null; } goals.reset(); if (cfx) cfx.clear(); if (!keepMood) mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
     setViewport(h, fov) { weather.setViewport(h, fov); if (show) show.setViewport(h, fov); },
     dispose() { if (dir) dir.dispose(); if (crowd) crowd.dispose(); disposeObject(root); },
   };

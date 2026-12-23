@@ -22,6 +22,7 @@ export const GAUGE_LAYOUT = Object.freeze({
   clashHoldSec: 0.3,           // 지금 띠가 이만큼 가려야 옮긴다 (막대가 떨지 않게)
   promptY: 1.0,                // 골키퍼 위 고리의 높이 (m)
   gradeSec: 0.7,               // 누른 뒤 등급 글자가 남는 실제 초
+  gradeCut: [0.5, 0.84],       // 컷인이 뜨면 등급 글자가 비키는 자리 (화면의 몫): 가운데의 '격돌!' 과 기술 이름 아래
 });
 const LAYOUT = GAUGE_LAYOUT;
 
@@ -149,7 +150,9 @@ export class Gauges {
     if (this.grade.t > 0) {
       this.grade.t -= dt;
       const k = clamp(this.grade.t / LAYOUT.gradeSec, 0, 1);
-      setStyle(this.gradeEl, 'transform', `translate(${this.grade.x.toFixed(1)}px, ${(this.grade.y - (1 - k) * 30).toFixed(1)}px) translate(-50%, -50%) scale(${(1 + 0.25 * k).toFixed(3)})`);
+      const cut = !!(m.cine && m.cine.kind === 'cutin' && this.vp.w > 0);
+      const x = cut ? this.vp.w * LAYOUT.gradeCut[0] : this.grade.x, y = cut ? this.vp.h * LAYOUT.gradeCut[1] : this.grade.y - (1 - k) * 30;
+      setStyle(this.gradeEl, 'transform', `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${(1 + 0.25 * k).toFixed(3)})`);
       setStyle(this.gradeEl, 'opacity', Math.min(1, k * 2).toFixed(3));
       if (this.grade.t <= 0) setClass(this.gradeEl, 'ci-grade ci-off');
     }
