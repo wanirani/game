@@ -138,7 +138,7 @@ export const AI = {
     if (sim.shut(e, dt)) return;   // CORNERS: a wall is between them: it goes the way round
     sim.faceHero(e, dt);
     const aligned = (dx * e.dirX + dz * e.dirZ) / dist > 0.7;
-    if (e.cd <= 0 && aligned && Math.abs(h.y - e.y) < 70 && sim.mayAttack(e)) { const a = pickAttack(sim, e, D, dist); if (a) return sim.startAttack(e, a); }
+    if (e.cd <= 0 && !e.walled && aligned && Math.abs(h.y - e.y) < 70 && sim.mayAttack(e)) { const a = pickAttack(sim, e, D, dist); if (a) return sim.startAttack(e, a); }
     // 차례를 기다리는 동안(방금 쳤거나, 다른 둘이 치는 중)은 한 발 물러서 둘러싼다 — 여럿이 한 점에 뭉쳐 서지 않게
     const wait = !D.poise && (e.cd > 0.45 || !sim.mayAttack(e)), st = D.standoff + (wait ? D.ring ?? 52 : 0);
     if (dist > st + 8) { sim.steerHero(e, 1, 0, 1, dt, false); sim.setAnim(e, 'walk', dt); }
@@ -154,7 +154,7 @@ export const AI = {
     sim.faceHero(e, dt);
     const close = dist < D.near * 0.6;   // 코앞에서는 쏘지 않고 먼저 물러선다 (1초 넘게 쫓기면 그냥 쏜다)
     e.fleeT = close ? (e.fleeT ?? 0) + dt : 0;
-    if (e.cd <= 0 && dist < 600 && (!close || e.fleeT > 1)) { e.fleeT = 0; return sim.startAttack(e, D.attacks[0]); }
+    if (e.cd <= 0 && !e.walled && dist < 600 && (!close || e.fleeT > 1)) { e.fleeT = 0; return sim.startAttack(e, D.attacks[0]); }
     if (dist < D.near) { if (close) sim.steerHero(e, -1, 0, 1.5, dt, true); else sim.steerHero(e, -1, 0, 1.1, dt, true); sim.setAnim(e, 'walk', dt); }
     else if (dist > D.far) { sim.steerHero(e, 1, 0, 1, dt, false); sim.setAnim(e, 'walk', dt); }
     else sim.setAnim(e, 'idle', dt);
@@ -168,7 +168,7 @@ export const AI = {
     }
     if (sim.shut(e, dt)) return;
     sim.faceHero(e, dt);
-    if (e.cd <= 0 && dist < D.attacks[0].range && e.solidT <= 0 && sim.mayAttack(e)) return sim.startAttack(e, D.attacks[0]);
+    if (e.cd <= 0 && !e.walled && dist < D.attacks[0].range && e.solidT <= 0 && sim.mayAttack(e)) return sim.startAttack(e, D.attacks[0]);
     const st = D.standoff;
     if (dist > st + 30) sim.steerHero(e, 1, 0, 1, dt, false);
     else if (dist < st - 30 || e.solidT > 0) sim.steerHero(e, -1, 0, 0.7, dt, true);
@@ -195,7 +195,7 @@ export const AI = {
     }
     if (sim.shut(e, dt)) return;
     sim.faceHero(e, dt);
-    if (e.cd <= 0 && dist < D.attacks[0].range && e.solidT <= 0 && sim.mayAttack(e)) return sim.startAttack(e, D.attacks[0]);
+    if (e.cd <= 0 && !e.walled && dist < D.attacks[0].range && e.solidT <= 0 && sim.mayAttack(e)) return sim.startAttack(e, D.attacks[0]);
     const st = D.standoff;
     if (dist > st + 30) sim.steerHero(e, 1, 0, 1, dt, false);
     else if (dist < st - 30 || e.solidT > 0) sim.steerHero(e, -1, 0, 0.7, dt, true);

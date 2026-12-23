@@ -14,6 +14,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const BODY = path.join(root, 'tools/v2/gen2/bodies'), OUT = path.join(root, 'assets/v2/char3d'), TEX = path.join(root, 'tools/v2/gen2/tex');
 export const SPEC = {
   nun: { from: 'nun', geo: 'nun.geo', tex: 'nun.webp', clips: [{ as: 'sit_idle', cut: [1, 6.2], loop: 0.6, fps: 10 }] },
+  nun_old: { from: 'nun', geo: 'nun_old.geo', tex: 'nun_old.webp', clips: [] },   // round 3: the second woman among the sisters (cast2_habit.py)
   ghost_nun: { from: 'nun', tex: 'ghost_nun.webp', sew: 'ghost_nun', clips: [] },
   agnes: { from: 'agnes', geo: 'agnes.geo', tex: 'agnes.webp', clips: [{ as: 'pack', cut: [0.4, 8.9], fps: 14, loop: 0.5 }] },
   mirror_maid: { from: 'mirror_maid', tex: 'mirror_maid.webp', clips: [] },

@@ -16,18 +16,41 @@ C = {   # cut = the height under the belt where the robe begins · k = how far t
   'nun_young': dict(cut=0.955, cloth=(0.225, 0.155, 0.125), scap=(0.50, 0.46, 0.405), scapw=0.09, band=(0.15, 0.10, 0.085), veil=(0.82, 0.785, 0.72), edge=(0.34, 0.235, 0.18), belt=0.955, rope=True, neck=1.235, rows=[[0.85, 0.17, 0.142, 0.012], [0.73, 0.196, 0.16, 0.004], [0.57, 0.22, 0.18, -0.004], [0.39, 0.236, 0.196, -0.012], [0.22, 0.249, 0.21, -0.02], [0.12, 0.256, 0.216, -0.024], [0.07, 0.26, 0.219, -0.026]]),
   'agnes': dict(cut=0.985, cloth=(0.135, 0.158, 0.205), scap=None, scapw=0.1, band=(0.10, 0.125, 0.18), veil=(0.86, 0.855, 0.84), edge=(0.155, 0.195, 0.28), belt=0.985, rope=False, neck=1.38, trim=(0.60, 0.61, 0.62), rows=[[0.88, 0.188, 0.15, 0.006], [0.76, 0.216, 0.175, 0.0], [0.6, 0.24, 0.198, -0.006], [0.41, 0.26, 0.216, -0.014], [0.24, 0.274, 0.23, -0.022], [0.13, 0.282, 0.237, -0.026], [0.078, 0.287, 0.241, -0.028]]),
 }
+# the elder of the two sister bodies: the same figure, another woman - a broader jaw, a heavier nose, age in the skin, grey brows
+C['nun_old'] = dict(C['nun'], src='nun', old=True)
+def elder_shape(P, sk):
+    x, y, z = P[:, 0].copy(), P[:, 1].copy(), P[:, 2].copy(); xc = 0.004; b = lambda c, s: np.exp(-((P[:, 1] - c) / s) ** 2)
+    x = xc + (x - xc) * (1 + 0.13 * b(1.456, 0.024) * sk + 0.05 * b(1.505, 0.02) * sk)   # jaw and cheeks
+    n = np.exp(-((P[:, 0] - xc) / 0.017) ** 2) * b(1.497, 0.014) * ss(0.06, 0.09, P[:, 2]) * sk; y -= 0.0045 * n; z += 0.003 * n; x += (P[:, 0] - xc) * 0.22 * n   # the nose
+    j = np.exp(-((np.abs(P[:, 0] - xc) - 0.036) / 0.014) ** 2) * b(1.45, 0.013) * sk; y -= 0.004 * j; z += 0.003 * j   # the cheeks hang a little
+    return np.stack([x, y, z], 1)
+def elder_skin(O, mp, mn, mv, Lt):
+    xc = 0.004; x, y = mp[..., 0] - xc, mp[..., 1]; on = (mp[..., 2] > 0.02) * (1 - mv) * ss(1.43, 1.44, y) * ss(1.60, 1.59, y) * ss(0.066, 0.058, np.abs(x)) * ss(0.0, 0.2, mn[..., 2]); ax = np.abs(x); g = lambda d, w: np.exp(-(d / w) ** 2)
+    def line(pts, w):   # distance to a line of points, the ends thin out
+        d = np.full(x.shape, 9.0)
+        for (a, b), (c, e) in zip(pts, pts[1:]): u = np.clip(((ax - a) * (c - a) + (y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2), 0, 1); d = np.minimum(d, np.hypot(ax - a - u * (c - a), y - b - u * (e - b)))
+        return g(d, w)
+    k = np.zeros(x.shape); skin = on * ss(0.10, 0.2, Lt)
+    for yy, q in ((1.561, 0.8), (1.570, 1.0), (1.579, 0.7)): k += q * 0.30 * g(y - yy - 0.002 * np.cos(x * 90) + 0.0012 * np.sin(x * 210 + yy * 900), 0.0011) * ss(0.033, 0.018, ax)
+    k += 0.42 * line([(0.006, 1.537), (0.0065, 1.552)], 0.0011) + 0.5 * line([(0.016, 1.497), (0.022, 1.486), (0.027, 1.470)], 0.0017) + 0.4 * line([(0.023, 1.466), (0.0265, 1.450)], 0.0015)
+    k += 0.3 * line([(0.016, 1.518), (0.027, 1.5145), (0.039, 1.519)], 0.0016) + 0.22 * line([(0.016, 1.514), (0.026, 1.509), (0.036, 1.512)], 0.0016)
+    for e in (1.536, 1.5275, 1.519): k += 0.26 * line([(0.042, 1.527), (0.053, e)], 0.0009)
+    k += 0.22 * line([(0.034, 1.50), (0.038, 1.480), (0.036, 1.462)], 0.005)   # hollow cheeks
+    lum = (O @ [0.3, 0.59, 0.11])[..., None]; O2 = (O * 0.68 + lum * np.array([1.04, 1.0, 0.95]) * 0.32) * (1 + 0.06 * ss(0.2, 0.5, lum)); O2 = O2 * (1 - np.clip(k, 0, 0.7)[..., None] * np.array([0.82, 1.0, 1.08]))
+    gb = on * ss(0.0325, 0.036, y - 1.50) * ss(0.050, 0.047, y - 1.50) * ss(0.008, 0.012, ax) * ss(0.046, 0.042, ax) * ss(0.30, 0.2, Lt); hair = np.maximum(gb, (1 - mv) * (mp[..., 2] > -0.03) * ss(1.44, 1.46, y) * ss(0.034, 0.045, ax) * ss(0.17, 0.10, Lt) * (y < 1.62)); grey = np.array([0.52, 0.50, 0.48]) * (0.55 + 2.4 * Lt[..., None])
+    O = O * (1 - on)[..., None] + O2 * on[..., None]; return O * (1 - 0.72 * hair[..., None]) + np.clip(grey, 0, 0.8) * 0.72 * hair[..., None]
 ARMS = ('LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand'); FEET = ('LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase', 'LeftLeg', 'RightLeg'); TRUNK = ('Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'Spine02')
 fold = lambda a: 0.5 * np.cos(9 * a) + 0.3 * np.cos(14 * a + 0.9 * np.cos(a)) + 0.2 * np.cos(5 * a)   # (the same left and right: the picture is mirrored, so the shade painted into a fold lies in it)
 def smp(T, uv): return np.stack([map_coordinates(T[..., k], [uv[:, 1] * S - 0.5, uv[:, 0] * S - 0.5], order=1, mode='nearest') for k in range(T.shape[2])], 1)
 def noise(h, w, s, seed): r = np.random.default_rng(seed); n = gaussian_filter(r.standard_normal((h, w)), s, mode='wrap'); return n / (n.std() + 1e-9)
 
 def make(name):
-    K = C[name]; B = body(name); P, N, T = B['pos'], B['nrm'], B['tex']; nm = np.array(B['names'])[np.take_along_axis(B['j'], B['w'].argmax(1)[:, None], 1)[:, 0]]; col = smp(T, B['uv']); L = col @ [0.3, 0.59, 0.11]
+    K = C[name]; B = body(K.get('src', name)); P, N, T = B['pos'], B['nrm'], B['tex']; nm = np.array(B['names'])[np.take_along_axis(B['j'], B['w'].argmax(1)[:, None], 1)[:, 0]]; col = smp(T, B['uv']); L = col @ [0.3, 0.59, 0.11]
     weld = {}; W = np.array([weld.setdefault(tuple(np.round(p, 4)), len(weld)) for p in P])
     # ── what stays ──
     arm = np.isin(nm, ARMS); shoe = (P[:, 1] < 0.21) & np.isin(nm, FEET); trunk = np.isin(nm, TRUNK); hang = np.zeros(len(P), bool)
     if name == 'agnes': hang = trunk & (P[:, 1] > 0.8) & (P[:, 1] < K['cut']) & (col[:, 0] > col[:, 2] * 1.25) & (L > 0.05) & (np.hypot(P[:, 0] / 0.2, (P[:, 2] - 0.01) / 0.15) > 0.93)   # pouch, scissors, bell on her belt
-    ok = arm | shoe | (P[:, 1] > K['cut']) | hang; X = B['idx']; tri = X[ok[X].all(1)]
+    ok = arm | shoe | (P[:, 1] > K['cut']) | hang; X = B['idx']; up_ = (P[:, 1] > K['cut']) & trunk; low_ = trunk & ~ok & (P[:, 1] > K['cut'] - 0.12); tri = X[ok[X].all(1) | ((up_ | low_)[X].all(1) & up_[X].any(1))]   # (the coat ends in a clean edge under the robe's upper ring, not in teeth)
     if hang.any():   # only whole things hang there: flecks of three or four triangles go
         from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
         h = hang[tri].any(1); e_ = W[tri[h]]; k_ = coo_matrix((np.ones(len(e_) * 2), (np.concatenate([e_[:, 0], e_[:, 1]]), np.concatenate([e_[:, 1], e_[:, 2]]))), shape=(len(weld),) * 2); lb = connected_components(k_, False)[1]; sz = np.bincount(lb[e_[:, 0]], minlength=lb.max() + 1); print(name, 'things on the belt', sorted(sz[sz > 0])[::-1][:12]); bad = np.where(h)[0][sz[lb[e_[:, 0]]] < K.get('least', 60)]; tri = np.delete(tri, bad, 0)
@@ -58,6 +81,7 @@ def make(name):
     rt = np.array(rt); g = np.cross(q[rt[0, 1]] - q[rt[0, 0]], q[rt[0, 2]] - q[rt[0, 0]]); flip = (g * rn.reshape(-1, 3)[rt[0, 0]]).sum() < 0
     o = np.cross(P[X[:, 1]] - P[X[:, 0]], P[X[:, 2]] - P[X[:, 0]]); bodyout = ((o * N[X[:, 0]]).sum(1) > 0).mean() > 0.5
     if flip == bodyout: rt = rt[:, ::-1]
+    sn = np.zeros(len(P), bool); sn[np.unique(tri)] = True; sn &= low_; P = P.copy(); P[sn, 1] = K['cut'] - 0.004; P[sn, 0] *= 0.97; P[sn, 2] = 0.02 + (P[sn, 2] - 0.02) * 0.97; B['pos'] = P
     # ── a rope's two ends and the little bell ──
     ex = dict(pos=[], nrm=[], w=[], tri=[], cid=[])
     def tube(path, rad, cid, k=6):
@@ -135,6 +159,7 @@ def make(name):
     brow = ss(0.034, 0.028, mf) * ss(0.02, 0.04, mp[..., 2]) * ss(top_ - 0.17 * hh, top_ - 0.15 * hh, mp[..., 1]); face_side = 0
     linen = linen * (1 - 0.16 * ss(0.012, 0.0, md))[..., None]; stripe = ss(0.010, 0.013, md) * ss(0.036, 0.033, md) * (1 - face_side); st2 = ss(0.041, 0.043, md) * ss(0.049, 0.047, md) * (1 - face_side); sg = np.clip(stripe + 0.8 * st2, 0, 1) * 0.92
     linen = linen * (1 - sg)[..., None] + K_(K['edge']) * (0.75 + 0.3 * v)[..., None] * sg[..., None]; linen = linen * (1 - brow)[..., None] + K_(K['band']) * (0.7 + 0.5 * v)[..., None] * brow[..., None]
+    if K.get('old'): O = elder_skin(O, mp, mn, mv, Lt)
     O = O * (1 - mv)[..., None] + linen * mv[..., None]
     # shins: dark stockings; shoes a little darker, so that nothing light shows under the hem
     leg = ms * ss(0.115, 0.135, mp[..., 1]); sh_ = ms * (1 - ss(0.115, 0.135, mp[..., 1])); stock = K_((0.085, 0.075, 0.078)) * (0.6 + 0.9 * Lt)[..., None]; O = O * (1 - leg)[..., None] + stock * leg[..., None]; O = O * (1 - 0.35 * sh_)[..., None]
@@ -162,6 +187,7 @@ def make(name):
     ruv = np.stack([(x0 + 3 + ru_[:, 0] * w) / S for ru_ in ru]).reshape(-1), np.stack([(y0_ + 4 + ru_[:, 1] * h) / S for ru_ in ru]).reshape(-1)
     c0, c1 = int(0.68 * S), int(0.84 * S); yb_ = S - 40; Q[yb_:, int(0.625 * S):int(0.75 * S)] = K_((0.47, 0.37, 0.25)) * (0.8 + 0.3 * ((np.add.outer(np.arange(S - yb_), np.arange(int(0.75 * S) - int(0.625 * S))) // 4) % 2))[..., None]; Q[yb_:, int(0.75 * S):] = K_((0.36, 0.36, 0.38))
     # ── together ──
+    if K.get('old'): P = elder_shape(P, (np.isin(nm, ('Head', 'headfront')) & (P[:, 2] > -0.02)) * ss(-0.02, 0.02, P[:, 2]) * (1 - isv[W]) * ss(1.60, 1.57, P[:, 1]))
     used = np.unique(tri); mp_ = np.zeros(len(P), int); mp_[used] = np.arange(len(used)); b0, b1 = len(used), len(used) + len(q); kp = len(ex['pos']); hj = J['Hips']; exj = np.array([[hj, F1, 0, 0]] * kp).reshape(-1, 4); exw = np.array([list(v) + [0, 0] for v in ex['w']]).reshape(-1, 4); cid = np.array(ex['cid'], int); exu = np.stack([np.where(cid == 0, c0, c1) / S + 0.012 * (np.arange(kp) % 5) / 5, np.full(kp, (S - 20) / S)], 1).reshape(-1, 2)
     j_, w_ = B['j'][used], B['w'][used]
     pos = np.concatenate([P[used], q, np.array(ex['pos']).reshape(-1, 3)]); nrm = np.concatenate([N[used], rn.reshape(-1, 3), np.array(ex['nrm']).reshape(-1, 3)]); uv_ = np.concatenate([new[used], np.stack(ruv, 1), exu]); jj = np.concatenate([j_, rj, exj]); ww = np.concatenate([w_, rw, exw]); et = np.array(ex['tri'], int).reshape(-1, 3)

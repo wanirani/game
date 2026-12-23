@@ -5,7 +5,7 @@ import { loadPropsNode } from './world_node.mjs';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const src = process.env.BN_SRC || '../../src/v2', DT = 1 / 60;
 loadPropsNode();
-const { AREAS } = await import(src + '/world/index.js'), { compileEnv } = await import(src + '/env/build.js'), { Sim } = await import(src + '/play/index.js');
+const { AREAS } = await import(src + '/world/index.js'), { compileEnv } = await import(src + '/env/build.js'), { Sim, KINDS: KINDS_ } = await import(src + '/play/index.js');
 let seed = 1; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const cache = new Map();
 async function area(id) { if (cache.has(id)) return cache.get(id); const A = await AREAS[id]({}), W0 = compileEnv(A.stage); const r = { A, W0 }; cache.set(id, r); return r; }
@@ -40,7 +40,7 @@ for (const id of LIST) {
       const hx = Math.round((s.x + a * STEP) / STEP) * STEP, hz = Math.round((s.z + b * STEP) / STEP) * STEP, k = hx + ',' + hz; if (seen.has(k)) continue; seen.add(k);
       const W = near(W0, hx, hz, 420), g = ground(W, hx, hz); if (!(g === g) || !free(W, hx, hz, g, 20)) continue;
       const S = new Sim({ ...W, start: { x: hx, y: g, z: hz }, spawns: [] }, {}); let tried = 0, way = null;
-      for (let i = 0; i < 16 && tried < 2; i++) { const an = i * 0.3927 + (hx * 7 + hz) % 3, R = i % 2 ? 90 : 150, ex = hx + Math.cos(an) * R, ez = hz + Math.sin(an) * R, eg = ground(W, ex, ez); if (!(eg === eg) || Math.abs(eg - g) > 20 || !free(W, ex, ez, eg, 20) || S.clearLine(ex, ez, hx, hz, g + 56)) continue; way ??= reach(W0, hx, hz); if (!way(ex, ez)) { out++; continue; } tried++; n++;
+      for (let i = 0; i < 16 && tried < 2; i++) { const an = i * 0.3927 + (hx * 7 + hz) % 3, R = i % 2 ? 90 : 150, ex = hx + Math.cos(an) * R, ez = hz + Math.sin(an) * R, eg = ground(W, ex, ez); if (!(eg === eg) || Math.abs(eg - g) > 20 || !free(W, ex, ez, eg, Math.max(20, KINDS_[kind].r + 2)) || S.clearLine(ex, ez, hx, hz, g + 56)) continue; way ??= reach(W0, hx, hz); if (!way(ex, ez)) { out++; continue; } tried++; n++;
         const r = tryOne(W0, hx, hz, ex, ez, kind, SECS); if (r.hit < 0) { never++; worst.push([hx, hz, Math.round(ex), Math.round(ez), Math.round(r.x), Math.round(r.z)]); } else sum += r.hit; } }
     all += n; bad += never; console.log(`${id.padEnd(15)} ${kind.padEnd(18)} tries ${String(n).padStart(4)} · never struck ${String(never).padStart(4)} · mean ${(sum / Math.max(1, n - never)).toFixed(1)} s`); for (const q of worst.slice(0, +(args.max ?? 4))) console.log(`     hero ${q[0]},${q[1]} · enemy from ${q[2]},${q[3]} stands at ${q[4]},${q[5]}`);
   }

@@ -36,21 +36,22 @@ function build(S, F, R) {
     }
   }
 }
-/** the way from e to the hero round what stands between them -> true, and the direction in S._sx, S._sz | false: there is none, he is too far off, or it is there */
+/** the way from e to the hero round what stands between them -> WAY.GO and the direction in S._sx, S._sz · WAY.NEAR: it is as near as a body of its size can come · WAY.FAR: he is too far off to ask · WAY.NONE: no way there on foot */
+export const WAY = Object.freeze({ NONE: 0, GO: 1, NEAR: 2, FAR: 3 });
 export function wayRound(S, e) {
   if (!Q) { Q = new Int16Array(N * N); small = field(); broad = field(); }
   const h = S.hero, F = e.r > 16 ? broad : small, R = e.r > 16 ? e.r + 0.5 : 15.5, age = S.time - F.at, mx = h.x - F.hx, mz = h.z - F.hz;
   if (F.own !== S || F.R !== R || age < 0 || age > 0.5 || (age > 0.15 && mx * mx + mz * mz > 1600)) build(S, F, R);
-  const D = F.D, x0 = F.x0, z0 = F.z0, i = Math.floor((e.x - x0) / C), j = Math.floor((e.z - z0) / C); if (i < 3 || j < 3 || i > N - 4 || j > N - 4) return false;
+  const D = F.D, x0 = F.x0, z0 = F.z0, i = Math.floor((e.x - x0) / C), j = Math.floor((e.z - z0) / C); if (i < 3 || j < 3 || i > N - 4 || j > N - 4) return 3;
   let k = j * N + i;
-  if (D[k] === FAR) { let b = 1e9, o = -1; for (let q = -3; q <= 3; q++) for (let p = -3; p <= 3; p++) { const u = k + q * N + p; if (D[u] !== FAR && D[u] + (q * q + p * p) * 2 < b) { b = D[u] + (q * q + p * p) * 2; o = u; } } if (o < 0) return false; k = o; }   // it leans at a wall: the open square beside it
-  if (D[k] < 3) return false;   // as near as a body of its size can come: it strikes from here
+  if (D[k] === FAR) { let b = 1e9, o = -1; for (let q = -3; q <= 3; q++) for (let p = -3; p <= 3; p++) { const u = k + q * N + p; if (D[u] !== FAR && D[u] + (q * q + p * p) * 2 < b) { b = D[u] + (q * q + p * p) * 2; o = u; } } if (o < 0) return 0; k = o; }   // it leans at a wall: the open square beside it
+  if (D[k] < 3) return 2;   // as near as a body of its size can come: it strikes from here
   const n = e.went < e.def.speed * 0.4 ? 1 : 6;   // some squares on along the falling numbers (one, when it was held up: then it is a matter of a pixel or two at a corner)
   for (let s = 0; s < n && D[k] > 0; s++) {   // by turns along x and z, so that the way is no staircase
     const x = Math.abs(h.x - (x0 + ((k % N) + 0.5) * C)), z = Math.abs(h.z - (z0 + (Math.floor(k / N) + 0.5) * C)), w = D[k] - 1; let u = -1;
     for (let q = 0; q < 4; q++) { const t = (q < 2) === (x > z) ? (q & 1 ? k + 1 : k - 1) : (q & 1 ? k + N : k - N); if (t >= 0 && t < N * N && D[t] === w) { u = t; break; } }
     if (u < 0) break; k = u;
   }
-  const tx = x0 + ((k % N) + 0.5) * C - e.x, tz = z0 + (Math.floor(k / N) + 0.5) * C - e.z, d = Math.sqrt(tx * tx + tz * tz); if (d < 1) return false;
-  S._sx = tx / d; S._sz = tz / d; return true;
+  const tx = x0 + ((k % N) + 0.5) * C - e.x, tz = z0 + (Math.floor(k / N) + 0.5) * C - e.z, d = Math.sqrt(tx * tx + tz * tz); if (d < 1) return 2;
+  S._sx = tx / d; S._sz = tz / d; return 1;
 }

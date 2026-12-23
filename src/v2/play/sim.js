@@ -112,7 +112,7 @@ export class Sim {
     this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0; this._aimL = null; this.wv.group = null; this.wv.t = 0; if (this.markN > 0) clearMarks(this);
     for (const e of this.enemies) {
       if (e.dead || e.state === 'dead') continue;
-      e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0; e.blind = false; e.blindT = 0; e.wayT = 0; e.detN = 0;
+      e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0; e.blind = false; e.blindT = 0; e.wayT = 0; e.walled = false; e.detN = 0;
       if (e.def.boss) { e.hp = e.hpMax; e.bphase = 1; e.kneel = 0; e.fled = false; e.solid = true; e.alpha = 1; e.poiseHp = 0; e.staggerK = 0; if (e.def.top !== undefined) e.def.top(this, e); }
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
       if (e.def.step) { e.solid = true; e.alpha = 1; e.stepN = 0; } e.hid = false; e.flash = 0; e.waveGo = false; e.comeT = 0; if (e.sp.wave > 0) { if (e.wave > 0) this.waveN--; this._park(e); }   // PIECE 2: the waves come in their order again
@@ -130,7 +130,7 @@ export class Sim {
       // (모든 칸을 여기서 한 번에 만든다: 적마다 칸 차림이 같아야 엔진이 숫자를 상자에 담지 않고 읽는다 — 틱마다 쓰레기를 만들지 않는 조건. 새 칸을 더할 때도 여기에)
       homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, heat: 0, gritT: 0, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
-      side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, comeT: 0, sp: null, wr: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, blind: false, blindT: 0, wayT: 0, went: 0, wayX: 0, wayZ: 0, detN: 0, detA: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
+      side: id % 2 ? 1 : -1, flash: 0, hid: false, folded: false, stepN: 0, gl: -1, gx: 0, gz: 0, wave: 0, waveGo: false, comeT: 0, sp: null, wr: null, detourT: 0, detX: 0, detZ: 0, stuckT: 0, blind: false, blindT: 0, wayT: 0, walled: false, went: 0, wayX: 0, wayZ: 0, detN: 0, detA: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
     };
     // (and what the scene writes on it - where it stood a tick ago, the ground under it, its body, its mark, a cast's lights: game/index.js, game/magic.js - so that a drawn enemy and one that sleeps have the same layout)
     e._px = e.x; e._py = gy; e._pz = e.z; e._gy = gy; e._sec = undefined; e._a3 = null; e._mk = undefined; e._g3 = 0; e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
@@ -1119,8 +1119,8 @@ export class Sim {
     const h = this.hero; if (((this._tick + e.id) & 7) === 0) e.blind = !this.clearWay(e.x, e.z, h.x, h.z, e.gy + 56, 11);
     if (e.detN >= 3) { e.detN = 0; e.wayT = 1.5; }
     if (e.blind) { e.blindT += dt; if (e.blindT > 0.35) e.wayT = Math.max(e.wayT, 0.25); } else e.blindT = 0;
-    if (!(e.wayT > 0)) { e.went = 0; e.wayX = e.wayZ = 0; return false; }
-    e.wayT -= dt; if (!wayRound(this, e)) return false;
+    e.walled = e.blind; if (!(e.wayT > 0)) { e.went = 0; e.wayX = e.wayZ = 0; return false; }
+    e.wayT -= dt; const w = wayRound(this, e); if (w !== 1) { if (w === 2) e.walled = false; return false; }   // (walled: something stands between them and it is not yet as near as it can come - no blow through a wall: enemies.js)
     if (e.wayX !== 0 || e.wayZ !== 0) { const k = Math.min(1, 9 * dt), x = e.wayX + (this._sx - e.wayX) * k, z = e.wayZ + (this._sz - e.wayZ) * k, l = Math.sqrt(x * x + z * z); if (l > 0.2) { this._sx = x / l; this._sz = z / l; } }   // (a body does not jerk from square to square)
     e.wayX = this._sx; e.wayZ = this._sz; this._tx = this._sx; this._tz = this._sz; this._tr = e.def.turn; this._turnS(e, dt); this._sv = e.def.speed; this._steer(e, dt, true); e.went = e.moved; this.setAnim(e, 'walk', dt); e.detourT = 0; return true;
   }

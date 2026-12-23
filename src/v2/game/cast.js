@@ -38,7 +38,7 @@ GRIPS.w_thorn_whip = { pos: [0, 7, 3], rotX: -60, rotY: 0, rotZ: 0, base: 0, tip
 export const CARRIES = {
   elsebeth: { R: 'w_thorn_whip', L: 'w_gold_cup' }, elsebeth_old: { R: 'w_thorn_whip', L: 'w_gold_cup' },
   agnes: { lamp: 'w_hand_lantern' }, nun: { lamp: 'w_hand_lantern' },   // round 3: a lantern in the left hand of whoever stands with the pose `lantern` (Cast.held, asked by people.js)
-  mirror_maid: { face: [0, 1.478, 0.075, 0.052, 0.084] },
+  mirror_maid: { face: [0, 1.478, 0.075, 0.052, 0.084], floor: [0.62, 0.72, 0.86], keep: 0.2 },   // floor = never drawn in less light than this, keep = the mirror always holds a little light: in the dark chapel one saw only the blow (VERIFY2)
 };
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };
 const FACE_TINT = [0.62, 0.9, 1];
@@ -86,7 +86,7 @@ export class Actor3D {
     this._pm = null; this._bd = null; this._pp = null; this._cr = 0.001; this._cx = 0.001; this._cy = 0.001; this._cz = 0.001; this.warnH = new Int32Array(8); this.warnN = 0; this.warnAtk = null; this.floatY = 0.5; this.floatY = 0; this.shK = 0.5; this.shK = 0;
     for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
     for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
-    this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
+    this.off = o.off ?? null; this.offM = new Float32Array(16); this._handL = undefined; this.glow = asset.glow ?? null; this.floor = CARRIES[asset.id]?.floor ?? null; this.keep = CARRIES[asset.id]?.keep ?? 0.001; this.gopt = null; this.faceK = 0.5; this.faceK = 0;   // PIECE 2: the thing in the left hand; the face that flashes (motion.js writes faceK 0..1)
     if (this.glow) { const g = this.gopt = drawOpts(); g.add = true; g.solid = 1; g.rim = [0, 0, 0, 0]; }
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
@@ -118,6 +118,7 @@ export class Actor3D {
   /** world position of a point `cm` along the weapon's +Y axis (after weaponMatrix()) -> out[0..2] */
   weaponPoint(cm, out) { const W = this.WM; out[0] = W[4] * cm + W[12]; out[1] = W[5] * cm + W[13]; out[2] = W[6] * cm + W[14]; return out; }
   draw(cr, M = this.M) {
+    if (this.floor !== null) { const t = this.opt.tint, f = this.floor; if (t[0] < f[0]) t[0] = f[0]; if (t[1] < f[1]) t[1] = f[1]; if (t[2] < f[2]) t[2] = f[2]; if (this.faceK < this.keep) this.faceK = this.keep; }
     cr.draw(this.gpu, this.rig.jm, M, this.opt);
     if (this.weapon) {
       const W = this.weaponMatrix(M);

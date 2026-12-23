@@ -127,7 +127,7 @@ const YOUNG = {
 };
 /** the same motion for a smaller or larger body: only the places of the hands change */
 const sized = (T, k) => { const o = {}; for (const n in T) o[n] = { ...T[n], keys: T[n].keys.map((q) => ({ ...q, L: q.L.map((v) => v * k), R: q.R.map((v) => v * k) })) }; return o; };
-const TABLE = { nun: SISTER, agnes: sized(LEADER, 1.66 / 1.64), nun_young: sized(YOUNG, 1.52 / 1.64), camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
+const TABLE = { nun: SISTER, nun_old: SISTER, agnes: sized(LEADER, 1.66 / 1.64), nun_young: sized(YOUNG, 1.52 / 1.64), camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
 
 /** the motions of this one body: { name: clip } (empty for a body that has none). lib = the clips it already has (the doll's legs come from there) */
 export function bodyClips(id, rig, model, lib = null) {

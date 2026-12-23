@@ -56,6 +56,10 @@ export const MATERIAL = Object.freeze({
   wood: { label: '나무', stopK: 0.95, spark: 'splinter', body: [o('step_wood', 0, 2.0, 0.7), s('knock', 0, 0.5, 0.9)], tail: [n('debris', 0, 0.22, 1.5, 1)], cutx: [], die: [o('break_wall', 0.02, 0.6, 1.2), n('debris', 0.06, 0.4, 1.2)] },
   ghost: { label: '영체', stopK: 0.7, spark: 'wisp', body: [o('hit_ghost', 0, 0.9)], tail: [s('wisp', 0, 0.3, 1, 1)], cutx: [], die: [o('enemy_die_ghost', 0.03, 0.85)] },
   cloth: { label: '천', stopK: 0.9, spark: 'thread', body: [n('cloth', 0, 0.75, 0.9), o('hit_flesh', 0.004, 0.55, 1.1), s('thud', 0, 0.3, 1.1, 1)], tail: [n('cloth', 0.02, 0.35, 1.2, 1)], cutx: [o('slash', 0, 0.28, 1.35, 1)], die: [o('enemy_die', 0.03, 0.7), n('cloth', 0.08, 0.5, 0.75)] },
+  // PIECE 2 (MAGIC, docs/v2/SOUND_FEEL.md 21): the maid of the glass (porcelain and silver), Elsebeth young (heavy cloth, petals) and old (dry cloth, plaster). The stop is the cloth's own: the fights keep their time
+  glass: { label: '거울 살', stopK: 0.9, spark: 'glass', body: [n('clay_tinkle', 0, 0.55, 1.7, 0, { sv: 0.03 }), o('hit', 0.003, 0.5, 1.35), s('knock', 0, 0.3, 1.7, 1)], tail: [n('ring', 0.01, 0.24, 1.5, 1), n('clay_tinkle', 0.07, 0.25, 2.2, 2, { sv: 0.05 })], cutx: [o('slash', 0, 0.2, 1.5, 1)], die: [n('clay_crash', 0.02, 0.8, 1.35), n('glass_ring', 0.03, 0.5, 1.12, 1)] },
+  gown: { label: '비단과 꽃잎', stopK: 0.9, spark: 'petal', body: [n('cloth', 0, 0.85, 0.72), o('hit_flesh', 0.004, 0.6, 0.95), s('thud', 0, 0.35, 0.95, 1)], tail: [n('cloth', 0.02, 0.4, 1.0, 1), n('grass', 0.05, 0.22, 1.5, 1)], cutx: [o('slash', 0, 0.28, 1.25, 1)], die: [n('cloth', 0.02, 0.8, 0.6), n('glass_ring', 0.05, 0.3, 0.7, 1)] },
+  husk: { label: '마른 옷', stopK: 0.9, spark: 'dust', body: [n('cloth', 0, 0.6, 1.15), n('debris', 0.002, 0.42, 1.25), s('knock', 0, 0.4, 0.8), o('hit_flesh', 0.004, 0.35, 1.2, 1)], tail: [n('debris', 0.03, 0.3, 1.5, 1, { sv: 0.03 })], cutx: [o('slash', 0, 0.24, 1.35, 1)], die: [n('debris', 0.02, 0.7, 0.9), n('cloth', 0.02, 0.6, 0.7)] },
 });
 export const MATERIALS = Object.freeze(Object.keys(MATERIAL));
 
@@ -324,7 +328,56 @@ const FOE = {
 };
 /** the event of a ground: GROUND_EVENT[name][code] (feel/ground.js GROUND: 0 stone, 1 earth, 2 wood, 3 grass, 4 water, 5 bone) - ready names, nothing is joined at a step */
 export const GROUND_EVENT = Object.freeze(Object.fromEntries(['step.walk', 'step.run', 'step.sprint', 'move.land', 'move.land_heavy', 'move.dash'].map((k) => [k, Object.freeze([k, ...Object.keys(GR).map((g) => k + '.' + g)])])));
-export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX, ...FX3X, ...GRX, ...FOE });
+// PIECE 2 (MAGIC, 2026-12-23, docs/v2/SOUND_FEEL.md 21): the Rose Convent. Samples of its own by formula (tools/v2/audio/piece2_sounds.py), laid over the packs. Nothing here uses the danger's scream or the
+// knell's bells: a candle is glass over D, the stopped who leave are a breath and a cup.
+//   light.*   the lantern's work: a wick takes the flame + a note (lights.js steps it up the scale) · a mirror takes the light · a hedge gives way · a flame dies · rose.wake the seventh candle's chord
+//   part.*    what moves (parts.js) · wind.* the gust and the second before it · veil.breath the nun who snuffs · still.free one of the stopped goes: breath, cup, two steps
+//   bride.*   lash, bloom, waltz, her walk through the glass, the drain, the tie, the bind and its thorns, her years
+const P2X = {
+  'light.candle': ev('f3_magic', [n('candle_catch', 0, 0.5, 1)], { gain: 1 }),
+  'light.note': ev('f3_bell', [n('candle_note', 0.03, 0.5, 1, 0, { pv: 0, gv: 0.02 })], { gain: 1, haptic: 'chime' }),
+  'rose.wake': ev('f3_big', [n('rose_chord', 0.42, 1.0, 1, 0, { pv: 0, gv: 0 }), n('gust', 0.3, 0.22, 0.62, 1, { pv: 0 })], { gain: 1, duck: [0.55, 3.2], haptic: 'chime' }),
+  'light.mirror': ev('f3_magic', [n('glass_ring', 0, 0.5, 1), n('candle_catch', 0, 0.3, 1.2, 1)], { gain: 1, haptic: 'chime' }),
+  'light.thorn': ev('f3_magic', [n('thorn', 0, 0.9, 0.9), n('candle_catch', 0.05, 0.45, 0.72), n('thorn', 0.22, 0.6, 1.1, 0, { sv: 0.05 }), n('thorn', 0.5, 0.45, 0.95, 1, { sv: 0.05 })], { gain: 1 }),
+  'light.blown': ev('f3_magic', [n('veil_breath', 0, 0.26, 1.7), s('scuff', 0.02, 0.3, 0.6, 1)], { gain: 1 }),
+  'thorn.hit': ev('f3_magic', [n('thorn', 0, 0.62, 1.1), n('grass', 0.02, 0.2, 1.3, 1)], { gain: 1 }),
+  'cloth.tear': ev('f3_magic', [n('cloth', 0, 0.7, 1.3), o('slash', 0, 0.3, 1.5, 1), n('cloth', 0.06, 0.4, 0.8, 1)], { gain: 0.8 }),
+  'mirror.dull': ev('f3_magic', [n('glass_ring', 0, 0.2, 0.55), s('knock', 0, 0.5, 0.7), n('ring', 0.004, 0.16, 0.6, 1)], { gain: 1 }),
+  'wind.warn': ev('f3_magic', [n('gust', 0, 0.2, 1.5), n('grass', 0.05, 0.12, 1.6, 1)], { gain: 1 }),
+  'wind.gust': ev('f3_magic', [n('gust', 0, 0.62, 1)], { gain: 1 }),
+  'veil.breath': ev('f3_enemy', [n('veil_breath', 0, 0.75, 1)], { gain: 1 }),
+  'veil.puff': ev('f3_enemy', [n('veil_breath', 0, 0.5, 1.5)], { gain: 1 }),
+  'part.door': ev('f3_magic', [o('step_wood', 0, 0.9, 0.42), n('wood_clatter', 0.02, 0.24, 0.55, 1), s('scuff', 0, 0.4, 0.42)], { gain: 1 }),
+  'part.door.end': ev('f3_magic', [o('step_wood', 0, 1.3, 0.55), s('knock', 0, 0.6, 0.5), n('gear', 0.02, 0.3, 0.7, 1)], { gain: 0.8 }),
+  'part.shutter': ev('f3_magic', [n('hoop_ring', 0, 0.16, 0.42), s('scuff', 0, 0.5, 0.5), n('gear', 0.04, 0.4, 0.6, 1)], { gain: 1 }),
+  'part.shutter.end': ev('f3_magic', [o('clang', 0, 0.6, 0.52), s('knock', 0, 0.7, 0.5), n('hoop_ring', 0.02, 0.26, 0.6, 1)], { gain: 1, haptic: 'dull' }),
+  'part.thorn': ev('f3_magic', [n('thorn', 0, 0.8, 0.85), n('thorn', 0.16, 0.5, 1.05, 0, { sv: 0.05 }), n('grass', 0.1, 0.3, 0.8, 1)], { gain: 1 }),
+  'part.slide': ev('f3_magic', [s('scuff', 0, 0.7, 0.36), o('step_stone', 0, 0.6, 0.6), n('debris', 0.05, 0.16, 0.7, 1)], { gain: 1 }),
+  'part.glass': ev('f3_magic', [n('glass_lid', 0, 0.7, 1)], { gain: 1 }),
+  'part.rope': ev('f3_magic', [n('draw', 0, 0.4, 0.6), n('cloth', 0.05, 0.4, 0.6), n('gear', 0.12, 0.3, 0.7, 1)], { gain: 1 }),
+  'still.free': ev('f3_magic', [n('veil_breath', 0, 0.42, 0.72), n('clay_tinkle', 0.42, 0.16, 1.25, 0, { sv: 0 }), o('step_stone', 0.72, 0.5, 0.95), n('cloth', 0.74, 0.18, 0.9, 1), o('step_stone', 1.18, 0.36, 0.9)], { gain: 1 }),
+  'maid.knock': ev('f3_magic', [o('step_wood', 0, 0.7, 1.5), n('glass_ring', 0, 0.12, 1.3), o('step_wood', 0.17, 0.55, 1.45)], { gain: 1 }),
+  'maid.flash': ev('f3_enemy', [n('glass_ring', 0, 0.4, 1.4), n('ring', 0, 0.3, 1.9, 1)], { gain: 1 }),
+  'maid.step': ev('f3_enemy', [n('cloth', 0, 0.5, 1.2), n('clay_tinkle', 0.03, 0.28, 2.1, 0, { sv: 0.04 })], { gain: 1 }),
+  'bride.lash': ev('f3_enemy', [n('draw', 0, 0.42, 0.7), n('thorn', 0.05, 0.36, 1.2), n('cloth', 0.02, 0.4, 0.7, 1)], { gain: 1 }),
+  'bride.crack': ev('f3_enemy', [o('whip_crack', 0, 0.85, 0.8), n('thorn', 0.01, 0.6, 1), n('grass', 0.06, 0.24, 1.3, 1)], { gain: 1 }),
+  'bride.print': ev('f3_enemy', [n('heel', 0, 0.3, 0.9), n('grass', 0.02, 0.14, 1.6, 1)], { gain: 1 }),
+  'bride.burst': ev('f3_big', [n('thorn', 0, 0.9, 0.8), s('thud', 0, 0.7, 0.8), n('grass', 0.03, 0.34, 1.1, 1)], { gain: 0.9 }),
+  'bride.glassin': ev('f3_enemy', [n('glass_ring', 0, 0.42, 0.75), n('cloth', 0.02, 0.4, 0.8), n('veil_breath', 0, 0.3, 0.8, 1)], { gain: 1 }),
+  'bride.glassout': ev('f3_enemy', [n('glass_ring', 0, 0.5, 0.9), n('clay_tinkle', 0.02, 0.3, 1.8, 1, { sv: 0.04 })], { gain: 1 }),
+  'bride.refused': ev('f3_big', [n('glass_ring', 0, 0.7, 0.62), n('clay_crash', 0, 0.5, 1.5), o('screech', 0.05, 0.4, 0.72, 1)], { gain: 0.9 }),
+  'bride.drain': ev('f3_enemy', [n('gust', 0, 0.6, 0.62), n('cross_rush', 0, 0.22, 0.7, 1), s('air', 0, 0.7, 0.5)], { gain: 1 }),
+  'bride.age': ev('f3_big', [n('cross_swell', 0, 0.5, 0.7), n('gust', 0, 0.5, 0.5), n('debris', 0.5, 0.4, 0.8), n('glass_ring', 0.75, 0.5, 0.5, 0, { pv: 0 }), o('screech', 0.35, 0.34, 0.5, 1)], { gain: 1, duck: [0.55, 1.4], haptic: 'toll' }),
+  'bride.clamp': ev('f3_magic', [n('glass_ring', 0, 0.3, 0.8), s('air', 0, 0.4, 0.8, 1)], { gain: 1 }),
+  'bride.tie': ev('f3_big', [n('gear', 0, 0.8, 0.8), n('thorn', 0, 0.5, 0.8), o('clang', 0, 0.4, 0.62), n('draw', 0.06, 0.5, 0.55, 1)], { gain: 1, haptic: 'guard' }),
+  'bride.pull': ev('f3_enemy', [n('draw', 0, 0.6, 0.85), n('cloth', 0.02, 0.7, 0.7), n('gear', 0.03, 0.4, 0.9, 1)], { gain: 1 }),
+  'bride.bind': ev('f3_big', [n('thorn', 0, 1.0, 0.66), n('thorn', 0.14, 0.8, 0.76), n('thorn', 0.3, 0.7, 0.7, 0, { sv: 0.04 }), s('thud', 0, 0.6, 0.7)], { gain: 1, haptic: 'hitH' }),
+  'bride.burn': ev('f3_magic', [n('candle_catch', 0, 0.9, 0.72), n('thorn', 0.08, 0.6, 1.15), n('candle_note', 0.02, 0.34, 0.75, 0, { pv: 0 })], { gain: 1 }),
+  'bride.free': ev('f3_big', [n('thorn', 0, 1.0, 1.2), n('candle_catch', 0, 0.9, 0.62), n('candle_note', 0.03, 0.5, 1, 0, { pv: 0 }), n('grass', 0.06, 0.4, 0.8, 1)], { gain: 1, haptic: 'chime' }),
+  'anchor.warm': ev('f3_bell', [n('bell_toll', 0, 0.62, 0.84, 0, { pv: 0 }), n('bell_mid', 0, 0.3, 0.42, 0, { pv: 0 }), n('cross_tail_past', 0.06, 0.3, 0.84, 1, { pv: 0 })], { gain: 1, duck: [0.5, 2.6], haptic: 'toll' }),
+  'anchor.answer': ev('f3_bell', [n('bell_toll', 0, 0.6, 1, 0, { pv: 0 }), n('candle_note', 0.35, 0.34, 0.5, 0, { pv: 0 }), n('cross_tail_now', 0.06, 0.3, 1, 1, { pv: 0 })], { gain: 1, duck: [0.5, 2.8], haptic: 'toll' }),
+};
+export const EVENTS = Object.freeze({ ...EVENT, ...X, ...MGX, ...FX3X, ...GRX, ...FOE, ...P2X });
 /** 사건 이름 찾기 표 (문자열을 잇지 않게): MAGIC_EVENT[원소][단계] · BELL_EVENT[가락|'toll'] · MAGIC_LOOP[원소] */
 export const MAGIC_EVENT = Object.freeze(Object.fromEntries(ELEMENTS.map((el) => [el, Object.freeze({ charge: `magic.${el}.charge`, release: `magic.${el}.release`, impact: `magic.${el}.impact` })])));
 export const MAGIC_LOOP = Object.freeze(Object.fromEntries(ELEMENTS.map((el) => [el, `loop.magic.${el}`])));

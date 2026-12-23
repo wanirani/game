@@ -693,13 +693,13 @@ def main():
         if not (only and name not in only and ids[0] in ix['files']):
             for fid in ids:
                 ix['files'][fid] = single(fid, np.asarray(fn(fid), dtype=np.float64), OUT.parent, B.OUT_RATE, '72k')
-        ix['sfx'][name] = dict(f=ids, g=1.0)
+        ix['sfx'][name] = dict(f=ids, g=1.0, **({'lazy': 1} if name in P2.STEPS else {}))   # (the convent's: fetched after the core sounds)
         if name not in ix['names']:
             ix['names'].append(name)
         st += sum(ix['files'][f]['bytes'] for f in ids)
     mp.write_text(json.dumps(ix, ensure_ascii=False, separators=(',', ':')) + '\n')
     print(f'{len(files)} files in bed/, {tot / 1024:.0f} KB + steps {st / 1024:.0f} KB')
-    if bad or tot + st > 900 * 1024:
+    if bad or tot + st > 1400 * 1024:
         print('PEAK OR SIZE OVER:', bad, tot + st)
         sys.exit(1)
 

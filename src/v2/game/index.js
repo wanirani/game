@@ -74,6 +74,8 @@ const LQ = new Float64Array(5), QC = new Float64Array(5), SQ = new Float64Array(
 // temporary array per call (measured in the page: 25-45 KB of garbage per frame). While the whip's own code runs, the scene lends it a
 // plain square-root version (same result for the 2 and 3 finite arguments the module passes) and puts the built-in back right after.
 
+/** PIECE 2 (MAGIC): who sounds and sparks otherwise than the rules' material says: the maid of the glass, the bride young and old */
+const skinOf = (e) => (e.kind === 'mirror_maid' ? 'glass' : e.kind === 'elsebeth' ? (e.bphase === 2 ? 'husk' : 'gown') : null);
 export default class V2Game extends Scene {
   constructor(game) {
     super(game);
@@ -909,7 +911,7 @@ export default class V2Game extends Scene {
         const wpn = mv?.weapon ?? 'whip';
         if (sc.whip && wpn === 'whip') { const C = sc.whipCrack; C.x = x; C.y = y; C.z = z; C.strength = CRACK_K[st] ?? 1; sc.whip.set('crack', C); }   // the tip lands on the hit point in this tick; the hit-stop freezes it there
         sc._hitSnap = true;   // WHIP: the frames of this tick show the tick itself (no interpolation lag) - lash on the enemy, spark, number and flinch share one frame and the freeze starts on it (tools/v2/whip_feel.mjs)
-        const r = sc._strike(wpn, info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
+        const r = sc._strike(wpn, skinOf(e) ?? info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
         if (!blocked) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
         if (e._a3) e._a3.hitAge = 0;
         if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 14, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit));
