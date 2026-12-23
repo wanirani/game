@@ -278,7 +278,7 @@ export function createStory(data, opts) {
         const p = TEXT.prompts && TEXT.prompts[s[1]];
         if (!p) { warn('prompt "' + s[1] + '" is not in TEXT.prompts'); break; }
         if (p.action) call(api, 'prompt', p); else callOpt(api, 'prompt', null);
-        if (p.tip) call(api, 'toast', p.tip, TOAST_INFO);
+        if (p.tip) call(api, 'toast', p.tip, { kind: 'tip', id: s[1], action: p.action ?? null, label: p.label ?? '' });   // (kind 'tip' = a lesson: it stays until it was read and done - storyhost.js teach)
         break;
       }
       case 'give': give(s[1], s[2] == null ? 1 : s[2], api, false); break;

@@ -3,7 +3,7 @@
 //
 // Cost rules: every static piece is baked once into an offscreen canvas (re-baked only when the scale, the text size or
 // a string changes) and blitted with drawImage; text is never laid out per frame; nothing is allocated per frame.
-import { sprite, spriteUp, spriteAspect, glassPanel, gem, plate, bakeText, fitText, makeCanvas, measure, chamfer, clamp, TAU, COL, FONTS, atlas, onAtlas } from './draw.js';
+import { sprite, spriteUp, spriteAspect, glassPanel, gem, plate, bakeText, fitText, makeCanvas, measure, wrapLines, chamfer, clamp, TAU, COL, FONTS, atlas, onAtlas } from './draw.js';
 import { bakeIcon } from './icons.js';   // SCREENS: the draught beside the candles, the guide candle's line
 /** where a thing stands in the picture, `a` of the way between two ticks (a jump of more than 250 px is a move of place, not a motion) */
 const mid = (p, c, a) => p === undefined || p !== p || Math.abs(c - p) > 250 ? c : p + (c - p) * a;
@@ -317,6 +317,42 @@ export function createCanvasHud(game, opts = {}) {
     info: { fill: ['#ffffff', '#d6ddf7'], glow: null, swoosh: null },
   };
 
+  // the lesson of a control (12-23): name, picture and one or two lines in the free middle above the stick and the buttons. As a notice of 2.6 s it was gone before a new
+  // player had read it: now it stays until it could be read AND the thing was done once (storyhost.js _lessonTick), LESSON_MAX s at most; its clock stands while a talk, a film or a panel is up
+  const LESSON_MAX = 18, lessonP = mkPiece(), LS = { on: false, hold: false, n: 0, t: 0, out: 0, min: 3, id: '', text: '', label: '', action: null, done: false, next: null, x: 0, y: 0, w: 0, h: 0 };
+  function lesson(text, o = {}) {
+    if (LS.on && !LS.out && LS.t < LS.min && LS.id !== o.id) { LS.next = { text, o, done: false }; return; }   // the one before it is read first
+    LS.on = true; LS.n++; LS.t = 0; LS.out = 0; LS.done = false; LS.next = null; LS.id = o.id ?? ''; LS.text = String(text); LS.label = o.label ?? ''; LS.action = o.action ?? null; LS.min = 2.4 + LS.text.length * 0.07;
+  }
+  function lessonDone(id) { if (LS.next) { if (LS.next.o.id === id) LS.next.done = true; } else if (LS.on && LS.id === id) LS.done = true; }
+  function lessonTick(dt) {
+    LS.t += dt;
+    if (!LS.out) { if (LS.t > LESSON_MAX || (LS.t > LS.min && (LS.done || LS.next !== null))) LS.out = 1e-6; return; }
+    if ((LS.out += dt) < 0.45) return;
+    const q = LS.next; LS.on = false; LS.next = null; if (q !== null) { lesson(q.text, q.o); LS.done = q.done; }
+  }
+  function bakeLesson(room, mode) {
+    if (!stale(lessonP, LS.n * 2 + (LS.done ? 1 : 0), mode, Math.round(room))) return lessonP;
+    const ls = tsz(14.5, L.tmin + 2), ih = px(38), tx = 3 + px(11) + ih + px(11), maxW = room - tx - px(16); let ts = tsz(15, L.tmin + 2.5), lines = wrapLines(LS.text, maxW, ts, 600);
+    for (let i = 0; i < 6 && lines.length > 2; i++) { ts *= 0.94; lines = wrapLines(LS.text, maxW, ts, 600); }
+    let tw = LS.label ? measure(LS.label, ls, 800, FONTS.title) + px(30) : 0; for (const q of lines) tw = Math.max(tw, measure(q, ts, 600));
+    const lh = ts * 1.42, top = LS.label ? ls * 1.5 : 0, w = tx + tw + px(16), h = Math.max(ih + px(14), px(8) + top + lines.length * lh + px(8)), c = ctxOf(lessonP, w + 6, h + 8), iy = 3 + h / 2, ix = 3 + px(11) + ih / 2;
+    glassPanel(c, 3, 3, w, h, { cut: px(9), dense: 0.86, accent: 'gold' });
+    if (mode === 'touch' || !LS.action) sprite(c, LS.action ? PROMPT_ICON[LS.action] ?? 'interact' : 'bell', ix, iy, ih, ih);
+    else {
+      const name = keyName(LS.action, mode), ks = Math.max(10, ts), kw = Math.max(px(26), measure(name, ks, 800) + 10);
+      chamfer(c, ix - kw / 2, iy - px(13), kw, px(26), px(5)); c.fillStyle = 'rgba(236,241,255,0.92)'; c.fill(); c.font = `800 ${ks}px ${FONTS.body}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#0b0d1c'; c.fillText(name, ix, iy + 0.5);
+    }
+    c.textBaseline = 'middle'; c.textAlign = 'left'; c.lineJoin = 'round'; let y = 3 + (h - top - lines.length * lh) / 2;
+    if (LS.label) {
+      c.font = `800 ${ls}px ${FONTS.title}`; c.lineWidth = 3; c.strokeStyle = 'rgba(4,4,12,0.85)'; c.strokeText(LS.label, tx, y + top * 0.48); c.fillStyle = '#ffe3a1'; c.fillText(LS.label, tx, y + top * 0.48);
+      if (LS.done) { const mx = tx + measure(LS.label, ls, 800, FONTS.title) + px(9), my = y + top * 0.48, r = px(4.6); c.beginPath(); c.moveTo(mx, my); c.lineTo(mx + r, my + r); c.lineTo(mx + r * 2.9, my - r * 1.2); c.lineWidth = px(3.4); c.stroke(); c.lineWidth = px(2); c.strokeStyle = '#ffe3a1'; c.stroke(); }
+      y += top;
+    }
+    c.font = `600 ${ts}px ${FONTS.body}`; for (const q of lines) { c.lineWidth = 3; c.strokeStyle = 'rgba(4,4,12,0.85)'; c.strokeText(q, tx, y + lh / 2); c.fillStyle = '#ffffff'; c.fillText(q, tx, y + lh / 2); y += lh; }
+    c.textBaseline = 'alphabetic'; return lessonP;
+  }
+
   // ───── events ─────
   function setBanner(kind, title, sub, auto) {   // auto = the test area's own 'done' banner (update below); a 'clear' banner asked through the API is the story's closing banner (MAGIC 6b, UI_API 10.10)
     banner.on = true; banner.kind = kind; banner.t = 0; banner.sub = sub ?? ''; banner.auto = auto === true;
@@ -387,6 +423,7 @@ export function createCanvasHud(game, opts = {}) {
     // behind a long pause; when the panel closes the banner comes back over a third of a second and goes on for the rest of its time
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
     if (banner.on && !T.veil) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
+    if (LS.on && !LS.hold && !T.veil) lessonTick(dt);
     for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
     for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
   }
@@ -565,6 +602,12 @@ export function createCanvasHud(game, opts = {}) {
       ctx.drawImage(promptRow.c, bx, by, promptRow.w * pk, promptRow.h * pk);
       if (PR) for (let i = 0, k = 0; i < PR.length && k < 8; i++) if (PR[i].x == null) { tapAdd(PR[i], bx + rowX[k] * pk, by + 4 * pk, rowW[k] * pk, px(28) * pk); k++; }
     }
+    if (LS.on && !LS.hold && !T.veil) {   // the lesson stands above the prompts
+      const room = mode === 'touch' ? vw * 0.46 : Math.min(vw * 0.6, px(620)), lp = bakeLesson(room, mode), k = Math.min(1, room / lp.w), a = LS.out ? clamp(1 - LS.out / 0.45, 0, 1) : clamp(LS.t / 0.25, 0, 1);
+      const low = promptRow.n > 0 ? promptRow.h * Math.min(1, room / Math.max(1, promptRow.w)) + px(mode === 'touch' ? 10 : 16) : px(mode === 'touch' ? 10 : 16);
+      LS.w = lp.w * k; LS.h = lp.h * k; LS.x = vw / 2 - LS.w / 2; LS.y = vh - sf.b - low - LS.h + (LS.out ? 0 : (1 - a) * px(12));
+      ctx.globalAlpha = a; ctx.drawImage(lp.c, LS.x, LS.y, LS.w, LS.h); ctx.globalAlpha = 1; keepOff(LS.x, LS.y, LS.w, LS.h);
+    }
     if (s.debug && s.debugLine) {
       if ((T.dbgN = (T.dbgN ?? 0) - 1) <= 0) { T.dbgN = 30; const t = bakeText(String(s.debugLine()), L.s, { size: 11, weight: 500, fill: 'rgba(225,228,245,0.7)', lw: 2 }, dbgP.t); dbgP.t = t; dbgP.c = t.c; dbgP.w = t.w; dbgP.h = t.h; }
       blit(ctx, dbgP, vw / 2 - dbgP.w / 2, vh - sf.b - dbgP.h + 2);
@@ -597,7 +640,7 @@ export function createCanvasHud(game, opts = {}) {
   }
 
   return {
-    update, banner: setBanner, toast: addToast, callout: addCallout,
+    update, banner: setBanner, toast: addToast, callout: addCallout, lesson, lessonDone, wait(on) { LS.hold = on; },
     draw,
     /** POLISH: the pause panel or one of its screens is up (index.js says so before every update and draw) - the banner is not drawn and its clock stands */
     veil(on) { T.veil = !!on; },
@@ -615,8 +658,8 @@ export function createCanvasHud(game, opts = {}) {
     },
     promptRects() { const o = []; for (let k = 0; k < taps.n; k++) o.push({ action: taps.ref[k]?.action, x: taps.rect[k * 4], y: taps.rect[k * 4 + 1], w: taps.rect[k * 4 + 2], h: taps.rect[k * 4 + 3] }); return o; },
     layout: L, px, tsz,
-    info() { return { scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
-    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, dbgP, drP, guideP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
+    info() { return { lesson: LS.on ? { id: LS.id, text: LS.text, label: LS.label, t: LS.t, min: LS.min, done: LS.done, shown: !LS.hold && !T.veil, box: { x: LS.x, y: LS.y, w: LS.w, h: LS.h } } : null, scale: L.s, hs: L.hs, textSize: L.textSize, epoch: L.epoch, banner: banner.on ? banner.kind : null, bannerTitle: banner.on ? banner.title : '', bannerShown: banner.on && !T.veil, bannerT: banner.on ? banner.t : 0, bannerBox: banner.on && !T.veil ? { x: BR.x, y: BR.y, w: BR.w, h: BR.h, a: BP[3], k: BP[2], to: BP[4] } : null, boxes: Array.from({ length: OBN }, (_, i) => ({ x: OB[i * 4], y: OB[i * 4 + 1], w: OB[i * 4 + 2] - OB[i * 4], h: OB[i * 4 + 3] - OB[i * 4 + 1] })), toasts: toasts.filter((q) => q.on).length, lit: T.lit, max: T.max, coins: T.coinR && T.coinR.a > 0 ? { ...T.coinR } : null, bannerRect: banner.on ? { ...BR } : null, toastRects: toasts.filter((q) => q.on).map((q) => ({ x: q.rx, y: q.ry, w: q.w, h: q.h })), objective: T.objOn && T.objR ? { ...T.objR } : null, guide: T.guideOn && T.guideR ? { ...T.guideR } : null, draughts: T.drR && T.drR.n > 0 ? { ...T.drR } : null, statusR: T.statusR }; },
+    release() { for (const p of [badge.now, badge.past, yearP, ...Object.values(shelves), moonP, bossP, bossFill, bannerP, bandP, promptRow, msgP, msg2P, dbgP, drP, guideP, lessonP, ...nums, ...calls, ...toasts, ...wprompts]) if (p.c) { p.c.width = 1; p.c.height = 1; p.c = null; } icons.clear(); },
   };
 }
 const ZERO = { l: 0, t: 0, r: 0, b: 0 };
