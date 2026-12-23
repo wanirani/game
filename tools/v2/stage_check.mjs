@@ -109,7 +109,7 @@ if (PIECE2) {   // chapter 2: every row of its table that shows a picture or say
   for (const e of E) {
     if (!says(e.steps) || !e.on) continue; const id = e.id.replace('ev4_', ''), base = ALT[e.id] && have(ALT[e.id]) ? () => after(ALT[e.id]) : have(e.id) ? () => before(e.id) : null; if (!base) { console.log('     no save for ' + e.id); continue; }
     const era = [...(e.if ?? [])].find((c) => c.startsWith('era:'))?.slice(4);
-    S[id] = [base, async () => { if (e.on === 'area.enter') { await P('travel', e.match.area, null); return ''; } if (era) { const a = await P('area'); if (!a.endsWith('_' + era)) { await P('travel', a.replace(/_(now|past)$/, '_' + era), null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')).endsWith('_' + era)) break; } } return P('go2', e.on, e.match ?? null); }];
+    S[id] = [base, async () => { if (e.on === 'area.enter') { await P('travel', e.match.area, null); return ''; } if (era) { const a = await P('area'); if (!a.endsWith('_' + era)) { await P('travel', a.replace(/_(now|past)$/, '_' + era), null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')).endsWith('_' + era)) break; } } if (e.on === 'section.enter' && have(e.id)) { const o = JSON.parse(after(e.id)), to = o.area ?? o.areaId; if (to && to !== (await P('area')) && !e.steps.some((s) => s[0] === 'gotoArea')) { await P('travel', to, null); for (let i = 0; i < 80; i++) if ((await run(60)) === 'idle' && (await P('area')) === to) break; } } return P('go2', e.on, e.match ?? null); }];
   }
 }
 let page = null, errors = [], DEV = '';

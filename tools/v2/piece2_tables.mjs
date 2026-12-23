@@ -28,8 +28,14 @@ const SPLIT = { ev4_open: [3, 2], ev4_blown: [2, 1], ev4_case_past: [5, 3], ev4_
 // a standing talk with two lines: the first one is said once this holds, else the second (sheet 8.3)
 const SAID_ONCE = { 'sister.watch': 'bridge_bell', 'agnes.court': 'lantern_left', 'sister.ward': 'done:ev4_ward_clear', 'sister.young': 'done:ev4_table_past' };
 const NAMED = { ev4_inn_night_1: 'p2.inn.night1', ev4_inn_again: 'p2.inn.again' };
+// STAGE (S9): the face beside the words, where a line asks for it: talk -> { page: [who, mood] } (pages counted over the whole talk of the sheet, from 0)
+const MOOD = {
+  ev4_gate_held: { 1: ['agnes', 'warm'] }, ev4_court_past: { 2: ['agnes', 'warm'] }, ev4_shutters_done: { 0: ['agnes', 'warm'] }, ev4_case_past: { 4: ['agnes', 'warm'], 7: ['agnes', 'warm'] }, ev4_table_past: { 0: ['agnes', 'warm'] }, ev4_anchor_past: { 4: ['agnes', 'warm'] },
+  ev4_hedge_open: { 0: ['sera', 'brave'] }, ev4_maid_refused: { 0: ['sera', 'brave'] }, ev4_case_now: { 4: ['sera', 'brave'] }, ev4_candles_lit: { 0: ['sera', 'brave'] }, ev4_bride_intro: { 4: ['sera', 'brave'] }, ev4_bride_bind: { 1: ['sera', 'brave'] }, ev4_anchor_home: { 4: ['sera', 'brave'] }, ev4_inn_night_1: { 9: ['sera', 'brave'] },
+};
 const D = {};
 for (const [k, pages] of Object.entries(talks)) {
+  for (const [i, [who, mood]] of Object.entries(MOOD[k] ?? {})) { if (pages[i]?.[0] !== who) throw new Error(`MOOD of ${k}: page ${i} is not said by ${who}`); pages[i][2] = mood; }
   if (['ev4_bride_face', 'ev4_bride_bind', 'ev4_bride_sent'].includes(k)) for (const p of pages) if (p[0] === 'elsebeth') p[2] = 'old';   // once her mirrors are lit her years are on her: the face beside her words too (VERIFY3)
   if (k.startsWith('talk:')) { const c = SAID_ONCE[k.slice(5)]; if (c && pages.length !== 2) throw new Error(k + ': two lines, the first for ' + c); D[k.slice(5)] = c ? [{ if: [c], pages: [pages[0]] }, { pages: [pages[1]] }] : [{ pages }]; continue; }   // a person of the area, spoken to
   const key = NAMED[k] ?? 'p2.' + k.slice(4), S = SPLIT[k];

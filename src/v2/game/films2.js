@@ -82,6 +82,14 @@ export const FILMS2 = {
     [2.6, [10425, 112, 1040], [10935, 112, 1040], [10425, 104, 1390], [10935, 104, 1390], { per: () => turn(0) }],
     [3, [10680, 100, 1036], [10680, 100, 1056], [10680, 94, 1180], [10680, 96, 1180], { per: (q, u) => turn(cl((u - 0.12) / 0.5, 0, 1) ** 2 * (3 - 2 * cl((u - 0.12) / 0.5, 0, 1))) }],
   ]; },
+  // four beams meet on her, and her years come back: the whole room, her body, her face
+  bride_ages: (d, h) => { const e = d.boss(), x = cl(e?.x ?? 10680, 10420, 10940), z = cl(e?.z ?? 1180, 940, 1260), face = () => { if (!e) return; e.dirX = 1e-3; e.dirZ = -1; if (e._a3) { e._a3.dx = 1e-3; e._a3.dz = -1; } }; return [
+    [1.5, [x - 40, 250, z - 560], [x - 30, 226, z - 520], [x, 76, z + 20], [x, 78, z + 20], { on: () => { face(); d.mark(cl(x - 210, 10260, 11140), z - 60, x, z); }, per: face }],
+    [1.3, [x + 70, 60, z - 210], [x + 62, 66, z - 196], [x, 74, z], [x, 78, z], { per: face }],
+    [1.9, [x - 26, 104, z - 112], [x - 20, 104, z - 100], [x, 98, z], [x, 99, z], { per: face }],
+  ]; },
+  // the wind's way in: the iron shutter that stands open over the dark candles
+  mirror_bars: (d) => { const x = d.host.st.flag('shutter_s') ? 5950 : 6950; return [[2.6, [x - 90, 120, 930], [x - 76, 128, 960], [x, 168, 1300], [x, 176, 1300]]]; },
   anchor_two: (d) => { atAnchor(d, 'agnes'); return [
     [3, ...ANCHOR, { hero: 'talk2', act: { agnes: 'pull_rope' } }],
     [2.4, [10700, 104, 1230], [10694, 112, 1246], [10680, 150, 1446], [10680, 156, 1446], { on: () => snd(d, 'bell.toll', 0.5) }],
