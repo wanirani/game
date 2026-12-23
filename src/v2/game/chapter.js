@@ -58,7 +58,7 @@ export class Chapter {
   /** the hero rested at a rest spot of this area (the story's rest sequence): he stands up here after a fall, in this night and in its twin */
   restAt(d) {
     const sc = this.sc, a = sc.area; if (!a || a.test || !d || !Number.isFinite(d.x) || !Number.isFinite(d.z)) return;
-    this.rest = { area: a.id, x: d.x, z: d.z, y: num(d.y) }; this._water(); sc.sim?.respawnAt?.(d.x, d.z, d.y);
+    this.rest = { area: a.id, x: d.x, z: d.z, y: num(d.y) }; if (Number.isFinite(a.banks)) this.bell = null; this._water(); sc.sim?.respawnAt?.(d.x, d.z, d.y);
   }
   /** the far side of a crossing: until a rest is taken in this area or its twin, the hero stands up where the bell set him down */
   arrived() {
@@ -72,8 +72,8 @@ export class Chapter {
       const EV = H.STORY.EVENTS ?? [];
       for (let i = 0; i < EV.length; i++) { const ev = EV[i], m = ev.match; if (ev.on !== 'interact' || !m || m.event !== 'rest' || !m.id || !H.st.isDone(ev.id)) continue; const d = a.interact.find((q) => q.id === m.id && q.kind === 'rest'); if (d) this.rest = { area: a.id, x: d.x, z: d.z, y: num(d.y) }; }
     }
-    const R = this.rest;
-    const p = R && (R.area === a.id || R.area === a.twin) ? R : B && B.area === a.id ? B : null;
+    const R = this.rest, over = Number.isFinite(a.banks) && R && B && B.area === a.id && (R.z < a.banks) !== (B.z < a.banks);   // PIECE 2: a gorge parts the hill (area.banks = its z): a candle on the other bank is no place to stand up at - tonight there is no bridge, and the way round is two crossings
+    const p = !over && R && (R.area === a.id || R.area === a.twin) ? R : B && B.area === a.id ? B : null;
     if (p && sc._spotOk({ x: p.x, z: p.z, y: p.y ?? undefined })) sim.respawnAt(p.x, p.z, p.y ?? undefined);
     else if (!sim.rest && sim.hero) { sim.respawnAt(sim.hero.x, sim.hero.z, sim.hero.y); if (sim.rest) sim.rest.auto = true; }   // BALANCE (PLAY_API 15): no candle and no crossing yet - he stands up where he came in (later: where his last fight ended, sim._checkpoint), what is dead stays dead
   }

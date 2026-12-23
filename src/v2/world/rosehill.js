@@ -82,6 +82,7 @@ export function rosehill(era = 'now', flags = {}) {
     room: 'field', rooms: { lane: 'field', gorge: 'field', wall: 'field' }, music: now ? 'hill_now' : 'hill_past',
     stage: {
       id: 'rosehill_' + era, name: '수녀원 언덕', wear: era, grow: { seed: 11, field: 2600, k: 1.3, roads: [{ pts: ROAD_S, w: RW }, { pts: ROAD_N, w: RW }] },
+      banks: (ZN + ZF) / 2,   // the gorge parts the area here: after a fall he stands up on the bank where the bell last set him down (game/chapter.js _rest)
       sky: { img: now ? 'bg/hub' : 'bg/hub', crop: 0.42, span: 84 * D, bottom: -7 * D, top: now ? [0.05, 0.03, 0.045] : [0.03, 0.045, 0.08], tint: now ? [150, 40, 46, 0.12] : [112, 126, 158, 0.86] },
       fog: now ? { color: [0.13, 0.125, 0.16], near: 1000, far: 3300, max: 0.94 } : { color: [0.135, 0.125, 0.14], near: 1000, far: 3800, max: 0.9 },
       light: now ? { ambient: [0.36, 0.41, 0.52], moon: [0.84, 0.62, 0.62], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.5, 0.36, 0.42, 1.8], rimK: 2.3 } : { ambient: [0.4, 0.4, 0.47], moon: [0.66, 0.66, 0.78], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.36, 0.4, 0.54, 1.8], rimK: 2.0 },
