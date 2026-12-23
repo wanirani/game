@@ -20,7 +20,8 @@ const FOCAL = 880, MIN_CUT = 2.5, RELEASE = 0.5, D2R = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), wrap = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
-const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'] };
+const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'],
+  agnes: ['talk1', 'talk2'], nun: ['talk1', 'talk2'], sister_ward: ['talk2', 'talk1'], nun_young: ['talk2', 'talk1'], camilla: ['idle'] };   // PIECE 2 (CAST): each has her own talk1 / talk2 in char3d/clips2.js: Agnes sets things straight, the youngest holds the knot, Camilla does not move
 const HERO = 'kael', LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen

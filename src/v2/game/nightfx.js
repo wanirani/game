@@ -10,10 +10,10 @@ import { SPR } from '../fx/sprites.js';
 import { feel } from '../feel/index.js';
 
 export const NIGHT = {
-  whip: [0.16, 0.025, 0.04, 0.96], whipEdge: [1.0, 0.12, 0.16, 0.5], thorn: [0.34, 0.05, 0.07, 0.95], whipW: 4.6, reach: 320, n: 18,
-  crack: [1.7, 0.24, 0.3, 0.62], his: [1.5, 1.15, 0.62, 0.8],
+  whip: [0.2, 0.02, 0.04, 1], whipEdge: [1.5, 0.18, 0.24, 0.72], thorn: [0.34, 0.05, 0.07, 0.95], whipW: 7, reach: 320, n: 18,
+  crack: [2.2, 0.3, 0.4, 0.85], his: [1.5, 1.15, 0.62, 0.8],
   beam: [1.25, 0.68, 0.2, 0.34], beamAir: [1.1, 0.62, 0.22, 0.15], body: [1, 0.62, 0.26],
-  shade: [0.01, 0.004, 0.012, 0.62], stand: [1.3, 0.76, 0.3, 0.6],
+  shade: [0.01, 0.004, 0.012, 0.9], stand: [1.3, 0.76, 0.3, 0.6],
 };
 const PETALS = E({ sprite: SPR.FLAKE, add: 0, n: 16, shape: 2, rad: 14, h: [2, 14], speed: [70, 210], vy: [60, 230], drag: 1.6, grav: 230, life: [0.7, 1.4], size: [6, 11], spin: [-7, 7], c0: [0.82, 0.08, 0.14, 1], c1: [0.42, 0.03, 0.06, 0], fadeIn: 0.03, floor: 1, pri: 1, min: 6 });
 const THORNS = E({ sprite: SPR.SHARD, add: 0, n: 7, shape: 2, rad: 10, h: [0, 8], speed: [30, 90], vy: [120, 300], drag: 1, grav: 620, life: [0.4, 0.75], size: [6, 12], stretch: 1.8, c0: [0.26, 0.05, 0.06, 1], c1: [0.16, 0.03, 0.04, 0], floor: 1, min: 3 });
@@ -24,7 +24,7 @@ const SPARK = E({ sprite: SPR.EMBER, n: 4, shape: 1, speed: [60, 190], drag: 1.2
 const SHARDS = E({ sprite: SPR.SHARD, add: 0.35, n: 12, shape: 1, speed: [90, 260], drag: 0.6, grav: 520, life: [0.7, 1.2], size: [9, 20], spin: [-9, 9], c0: [1.1, 1.25, 1.45, 1], c1: [0.6, 0.7, 0.85, 0], floor: 1, pri: 1, min: 12 });
 const BREATH = E({ sprite: SPR.SMOKE, add: 0, n: 1, shape: 0, spread: 0.1, speed: [74, 100], drag: 0.5, life: [0.6, 0.8], size: [9, 14], grow: 2.2, c0: [0.78, 0.84, 0.95, 0.34], c1: [0.7, 0.76, 0.88, 0], fadeIn: 0.2, pri: 1, min: 1 });
 const SMOULDER = E({ sprite: SPR.EMBER, n: 9, shape: 2, rad: 40, h: [10, 90], speed: [10, 40], vy: [20, 90], drag: 1, life: [0.5, 1.0], size: [2.6, 4.6], c0: [3, 1.5, 0.4, 1], c1: [1.6, 0.3, 0.05, 0], pri: 1, min: 4 });
-const FLASH = [2.3, 2.5, 2.8, 0.9], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
+const FLASH = [2.3, 2.5, 2.8, 0.9], SHEEN = [1.1, 1.3, 1.7, 0.6], YEAR = [1.2, 0.68, 0.24, 0.5], RIPPLE = [0.8, 1.05, 1.5, 0.7], ROSE = [1.5, 0.2, 0.3, 0.75], AMBER = [1.6, 0.95, 0.35, 0.8], PRINT = [0.95, 0.12, 0.16, 0.7];
 const LIGHT_R = [1, 0.16, 0.22], LIGHT_A = [1, 0.62, 0.26], LIGHT_S = [0.7, 0.85, 1];
 const C = new Float64Array(5), P = new Float64Array(12), H3 = new Float64Array(3), UV = { u0: 0, v0: 0, u1: 1, v1: 1 }, SHAPE = [[0, 30], [0.2, 27], [0.38, 20], [0.52, 12], [0.68, 17], [0.79, 13], [0.84, 6], [0.9, 11], [0.97, 9], [1, 1]];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => 1 - (1 - t) * (1 - t);
@@ -58,8 +58,8 @@ export class NightFx {
     else if (name === 'glassIn' || name === 'glassOut') {
       const boss = a === e; if (F) { F.emit(SILVER, a.x, a._gy ?? a.y, a.z + 10, 0, 1, 0, 1, a._gy ?? a.y); if (boss) F.emit(PETALS, a.x, y, a.z, 0, 1, 0, 1, y); q.billboard(K.RING, b ?? a.x, (a._gy ?? a.y) + 84, a.z + 26, 74, 0.55, RIPPLE, 0.25, 1.15, 0.02); q.billboard(K.RING, b ?? a.x, (a._gy ?? a.y) + 84, a.z + 26, 60, 0.75, RIPPLE, 0.1, 0.95, 0.12); }
       this._s(boss ? (name === 'glassIn' ? 'bride.glassin' : 'bride.glassout') : 'maid.step', a);
-    } else if (name === 'refused') { if (F) { F.emit(SILVER, a.x, a._gy ?? a.y, a.z, 0, 1, 0, 1.6, a._gy ?? a.y); q.billboard(K.GLOW, a.x, (a._gy ?? a.y) + 80, a.z + 8, 110, 0.32, FLASH, 0.7, 1.3, 0.01); fx.light(a.x, (a._gy ?? a.y) + 90, a.z - 30, 420, LIGHT_S, 1.6, 0.5, 0, 0); } this._s('bride.refused', a); }
-    else if (name === 'bossAge' && e) { T[9] = 1; if (F) { F.emit(YEARS, e.x, y, e.z, 0, 1, 0, 3, y); fx.light(e.x, y + 90, e.z - 40, 620, LIGHT_A, 2.2, 1.3, 0, 0); q.ground(K.RING, e.x, y + 1, e.z, 190, 160, 0, 1.0, AMBER, 1.25, 0.2, 0, 0, 1, 0, 0, 0.05); } this._s('bride.age', e); }
+    } else if (name === 'refused') { if (F) { F.emit(SILVER, a.x, a._gy ?? a.y, a.z, 0, 1, 0, 1.6, a._gy ?? a.y); q.billboard(K.GLOW, a.x, (a._gy ?? a.y) + 80, a.z + 8, 62, 0.24, SHEEN, 0.7, 1.4, 0.01); fx.light(a.x, (a._gy ?? a.y) + 90, a.z - 30, 360, LIGHT_S, 0.8, 0.5, 0, 0); } this._s('bride.refused', a); }
+    else if (name === 'bossAge' && e) { T[9] = 1; if (F) { F.emit(YEARS, e.x, y, e.z, 0, 1, 0, 3, y); fx.light(e.x, y + 90, e.z - 40, 620, LIGHT_A, 1.5, 1.3, 0, 0); q.ground(K.RING, e.x, y + 1, e.z, 190, 160, 0, 1.0, YEAR, 1.25, 0.2, 0, 0, 1, 0, 0, 0.05); } this._s('bride.age', e); }
     else if (name === 'bossClamp' && e) { if (F) { q.billboard(K.RING, e.x, y + 80, e.z - 12, 84, 0.5, ROSE, 1.15, 0.6, 0.02); F.emit(PETALS, e.x, y + 60, e.z, 0, 1, 0, 0.5, y); } this._s('bride.clamp', e); }
     else if (name === 'tie' && e) { T[4] = 1; if (F) { const h = this.sc.sim.hero; F.emit(SPARK, (h.x + e.x) / 2, y + 70, (h.z + e.z) / 2 - 6, 0, 1, 0, 3, y); fx.light((h.x + e.x) / 2, y + 80, (h.z + e.z) / 2, 320, LIGHT_A, 1.5, 0.4, 0, 0); } this._s('bride.tie', e); }
     else if (name === 'pull' && b === 'in' && a === e) { T[4] = 0; if (F) F.emit(PETALS, e.x, y, e.z, 0, 1, 0, 0.8, y); this._s('bride.pull', e); }
@@ -116,13 +116,14 @@ export class NightFx {
     const T = this.T, A3 = e._a3, p = this.p, n = NIGHT.n; const show = !e.dead && !e.hid && (e.alpha ?? 1) > 0.5 && !(e.kneel > 0); T[0] += ((show ? 1 : 0) - T[0]) * Math.min(1, dt * 9);
     if (A3 && A3.weapon && A3.weaponMatrix(A3.place(e.x, e.y, e.z))) A3.weaponPoint(21, H3); else { H3[0] = e.x + e.dirX * 24; H3[1] = e.y + 84; H3[2] = e.z + e.dirZ * 24; }
     const ux = e.dirX, uz = e.dirZ, sx = -uz, sz = ux, long = a && (a.id === 'lash' || a.id === 'step'), t = this.sc.sim.time, tied = e.state === 'tied'; let k = Math.min(1, dt * 14), w = 0, s = 0, r = 0;
-    if (long && ph === 'windup') w = clamp(T[2] / a.windup, 0, 1); else if (long && ph === 'strike') { s = clamp(T[2] / a.strike, 0, 1); k = Math.min(1, dt * 60); } else if (long && ph) { r = clamp(T[2] / Math.max(0.1, a.recover), 0, 1); k = Math.min(1, dt * 22); }
+    let out = false;
+    if (long && ph === 'windup') { w = clamp(T[2] / (a.windup - 0.09), 0, 1); if (w >= 1) { out = true; s = 0.4 * clamp((T[2] - a.windup + 0.09) / 0.09, 0, 1); k = 1; if (T[1] <= 0) T[1] = 1; } } else if (long && ph === 'strike') { out = true; s = 0.4 + 0.6 * clamp(T[2] / a.strike, 0, 1); k = 1; }   // (it leaves her hand a tenth of a second before the blow counts: in the tick that hurts him the thorns are on him) else if (long && ph) { r = clamp(T[2] / Math.max(0.1, a.recover), 0, 1); k = Math.min(1, dt * 22); }
     const hero = this.sc.sim.hero, R = NIGHT.reach;
     for (let i = 0; i <= n; i++) {
       const u = i / n, o = i * 3; let x, y, z;
       if (tied) { x = H3[0] + (hero.x - H3[0]) * u; y = H3[1] + (hero.y + 62 - H3[1]) * u + 2.4 * Math.sin(t * 90 + i); z = H3[2] + (hero.z - H3[2]) * u; k = 1; }
-      else if (long && ph === 'windup') { const l = 40 + 130 * w, up = Math.sin(u * 2.6) * 70 * w, c = Math.sin(u * 5 + t * 6) * 12 * u; x = H3[0] - ux * l * u + sx * c; z = H3[2] - uz * l * u + sz * c; y = Math.max(gy + 3, H3[1] + up - (1 - w) * 90 * u - 26 * u * u); }
-      else if (long && ph === 'strike') { const l = R * ease(Math.min(1, s * 2.6)), c = 24 * Math.sin(u * 7 - s * 13) * (1 - s) * u; x = H3[0] + (e.x + ux * l - H3[0]) * u + sx * c; z = H3[2] + (e.z + uz * l - H3[2]) * u + sz * c; y = H3[1] + (gy + 26 - H3[1]) * u + 74 * Math.sin(u * 3.14159) * (1 - s); }
+      else if (long && !out && ph === 'windup') { const l = 40 + 130 * w, up = Math.sin(u * 2.6) * 70 * w, c = Math.sin(u * 5 + t * 6) * 12 * u; x = H3[0] - ux * l * u + sx * c; z = H3[2] - uz * l * u + sz * c; y = Math.max(gy + 3, H3[1] + up - (1 - w) * 90 * u - 26 * u * u); }
+      else if (out) { const l = R * ease(Math.min(1, s * 2.5)), c = 24 * Math.sin(u * 7 - s * 13) * (1 - s) * u; x = H3[0] + (e.x + ux * l - H3[0]) * u + sx * c; z = H3[2] + (e.z + uz * l - H3[2]) * u + sz * c; y = H3[1] + (gy + 26 - H3[1]) * u + 74 * Math.sin(u * 3.14159) * (1 - s); }
       else if (long && ph) { const l = R * (1 - 0.75 * r * r), c = 15 * Math.sin(u * 6 + 1) * u * (0.4 + r); x = H3[0] + (e.x + ux * l - H3[0]) * u + sx * c; z = H3[2] + (e.z + uz * l - H3[2]) * u + sz * c; const f = Math.max(0, 1 - u * 5); y = gy + 3 + (H3[1] - gy - 3) * f * f; }
       else { const d = Math.max(0, u - 0.52) * 2, l = 84 * u; x = H3[0] - ux * 26 * d + sx * 20 * d * Math.sin(d * 5 + t * 0.8); z = H3[2] - uz * 26 * d + sz * 20 * d; y = Math.max(gy + 3, H3[1] - 1.9 * l + 2 * Math.sin(t * 2 + u * 4)); }
       if (!this.fresh || i === 0) { p[o] = x; p[o + 1] = y; p[o + 2] = z; } else { const q = i === 0 ? 1 : k * (1 - 0.35 * u) + (k >= 1 ? 0.35 * u : 0); p[o] += (x - p[o]) * q; p[o + 1] += (y - p[o + 1]) * q; p[o + 2] += (z - p[o + 2]) * q; }
@@ -146,11 +147,12 @@ export class NightFx {
     if (!this.on) return; const g = this.sc.spr.glow, T = this.T, N = NIGHT, L = this.sc.sim.lits;
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const r = 110 + 50 * o.k, x = o.x + 16, z = o.z - 10, y = o.y + 0.9; P[0] = x - r; P[1] = y; P[2] = z - r * 0.8; P[3] = x + r; P[4] = y; P[5] = z - r * 0.8; P[6] = x + r; P[7] = y; P[8] = z + r * 0.8; P[9] = x - r; P[10] = y; P[11] = z + r * 0.8; C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = 0.42 * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 4); }
     if (this.beams.length === 0 || this._far(T[6], T[8], tx, tz)) return;
-    const ex = T[6], ey = T[7] + 1, ez = T[8]; let mx = 0, mz = 0, m = 0; for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]], f = k * (1 + 1.3 * T[9]); mx += q.x * k; mz += q.z * k; m += k; const x = q.x + (ex - q.x) * 0.5, z = q.z + (ez - q.z) * 0.5, y = (q._gy ?? 0) + 1; this._floor(b, g, q.x, y, q.z - 10, 30, x, ey, z, 42, N.beam, f, 0, 5); this._floor(b, g, x, ey, z, 42, ex, ey, ez, 58, N.beam, f, 0, 5); }
+    const ex = T[6], ey = T[7] + 1, ez = T[8]; let mx = 0, mz = 0, m = 0; for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]], f = k * (1 + 1.3 * T[9]); mx += q.x * k; mz += q.z * k; m += k; const x = q.x + (ex - q.x) * 0.5, z = q.z + (ez - q.z) * 0.5, y = (q._gy ?? 0) + 1; this._floor(b, g, q.x, y, q.z - 10, 30, x, ey, z, 46, N.beam, f, 0, 5); this._floor(b, g, x, ey, z, 46, ex, ey, ez, 20, N.beam, f, 0, 5); }
+    if (m > 0.01) { const r = 96, k = Math.min(1.4, 0.35 * m) * (1 + T[9]); P[0] = ex - r; P[1] = ey; P[2] = ez - r * 0.85; P[3] = ex + r; P[4] = ey; P[5] = ez - r * 0.85; P[6] = ex + r; P[7] = ey; P[8] = ez + r * 0.85; P[9] = ex - r; P[10] = ey; P[11] = ez + r * 0.85; C[0] = N.beam[0]; C[1] = N.beam[1]; C[2] = N.beam[2]; C[3] = 0.5 * k; C[4] = 1; b.quadC(P, g, C, 0, 0, 5); }   // where they meet
     const e = this.b, s = T[5]; if (m < 0.01 || s < 0.02 || e === null || e.hid) return;
     // the shadow she throws in that light: with every mirror more it stoops a little more
     let dx = ex - mx / m, dz = ez - mz / m; const l = Math.sqrt(dx * dx + dz * dz) || 1; dx /= l; dz /= l; const len = 230 - 50 * s, bend = 96 * s * s, al = Math.min(1, s * 2); let px = e.x, pz = e.z, pw = SHAPE[0][1];
-    for (let i = 1; i < SHAPE.length; i++) { const u = SHAPE[i][0], c = bend * Math.pow(Math.max(0, u - 0.4), 1.4), w = SHAPE[i][1] * (1 + 0.25 * s * (u > 0.6 && u < 0.8 ? 1 : 0)) * 1.25, x = e.x + dx * len * u - dz * c, z = e.z + dz * len * u + dx * c; this._floor(b, g, px, ey + 0.3, pz, pw, x, ey + 0.3, z, w, N.shade, al, 1, 6); px = x; pz = z; pw = w; }
+    for (let i = 1; i < SHAPE.length; i++) { const u = SHAPE[i][0], c = bend * Math.pow(Math.max(0, u - 0.4), 1.4), w = SHAPE[i][1] * (1 + 0.25 * s * (u > 0.6 && u < 0.8 ? 1 : 0)) * 1.5, x = e.x + dx * len * u - dz * c, z = e.z + dz * len * u + dx * c; this._floor(b, g, px, ey + 0.3, pz, pw, x, ey + 0.3, z, w, N.shade, al, 1, 6); px = x; pz = z; pw = w; }
   }
   /** in the air: her whip, the thorns round him, the beams, a stand's lamp */
   glows(b, tx, tz) {
@@ -158,14 +160,14 @@ export class NightFx {
     for (let j = 0; j < this.stands.length; j++) { const o = this.stands[j]; if (o.k < 0.02 || this._far(o.x, o.z, tx, tz)) continue; const f = 0.94 + 0.06 * Math.sin(t * 9 + j); for (let n = 0; n < 2; n++) { const r = (n ? 74 : 20) * (0.7 + 0.3 * o.k) * f, x = o.x + 22, y = o.y + 106, z = o.z - 8; for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -r : r, v = i < 2 ? -r : r; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = N.stand[0]; C[1] = N.stand[1]; C[2] = N.stand[2]; C[3] = (n ? 0.3 : 0.9) * o.k; C[4] = 0.7; b.quadC(P, g, C, 0, 0, 12); } }
     if (this.beams.length > 0 && !this._far(T[6], T[8], tx, tz)) for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]]; this._strip(b, g, q.x, (q._gy ?? 0) + 92, q.z - 12, 26, T[6], T[7] + 70, T[8], 34, N.beamAir, k * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 1.6 * T[9]), 0, 6); }
     const h = sc.sim.hero; if (T[3] > 0.02) for (let c = 0; c < 3; c++) {   // three hoops of thorn, drawn tight; they open as they burn
-      const n = 12, k = T[3], y = h.y + 26 + c * 24, r = (26 - c * 3) * (1 + 0.5 * (1 - k)); let px = 0, py = 0, pz = 0; for (let i = 0; i <= n; i++) { const an = i / n * 6.2832 + c * 1.1, x = h.x + Math.cos(an) * r, z = h.z + Math.sin(an) * r * 0.8 - 2, yy = y + 6 * Math.sin(an * 2 + c); if (i > 0) { this._strip(b, g, px, py, pz, 5, x, yy, z, 5, N.whip, k, 1, 9); this._strip(b, g, px, py, pz, 2, x, yy, z, 2, N.whipEdge, k, 0, 10); this._strip(b, g, x, yy, z, 2.2, x + Math.cos(an + 0.5) * 9, yy + 5, z + Math.sin(an + 0.5) * 9, 0.3, N.thorn, k, 1, 10); } px = x; py = yy; pz = z; }
+      const n = 12, k = T[3], y = h.y + 26 + c * 24, r = (26 - c * 3) * (1 + 0.5 * (1 - k)); let px = 0, py = 0, pz = 0; for (let i = 0; i <= n; i++) { const an = i / n * 6.2832 + c * 1.1, x = h.x + Math.cos(an) * r, z = h.z + Math.sin(an) * r * 0.8 - 2, yy = y + 6 * Math.sin(an * 2 + c); if (i > 0) { this._strip(b, g, px, py, pz, 5, x, yy, z, 5, N.whip, k, 1, 9); this._strip(b, g, px, py, pz, 2, x, yy, z, 2, N.whipEdge, k * 0.45, 0, 10); this._strip(b, g, x, yy, z, 2.2, x + Math.cos(an + 0.5) * 9, yy + 5, z + Math.sin(an + 0.5) * 9, 0.3, N.thorn, k, 1, 10); } px = x; py = yy; pz = z; }
     }
     const e = this.b; if (e === null || T[0] < 0.03 || !this.fresh || this._far(e.x, e.z, tx, tz)) return;
-    const p = this.p, n = N.n, al = T[0] * (e.alpha ?? 1), tied = e.state === 'tied';
+    const p = this.p, n = N.n, al = T[0] * (e.alpha ?? 1), tied = e.state === 'tied', lit = tied || (e.atk && (e.atk.id === 'lash' || e.atk.id === 'step')) ? 1 : 0.34;
     for (let i = 0; i < n; i++) {
       const o = i * 3, q = o + 3, w0 = N.whipW * (1 - 0.62 * i / n), w1 = N.whipW * (1 - 0.62 * (i + 1) / n);
-      if (T[1] > 0.01) this._strip(b, g, p[o], p[o + 1], p[o + 2], 16, p[q], p[q + 1], p[q + 2], 16, N.crack, T[1] * T[1] * al * (0.3 + 0.7 * i / n), 0, 8);
-      this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 1.5, p[q], p[q + 1], p[q + 2], w1 * 1.5, tied && i >= n / 2 ? N.his : N.whip, al, tied && i >= n / 2 ? 0 : 1, 9); this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 0.55, p[q], p[q + 1], p[q + 2], w1 * 0.55, N.whipEdge, al, 0, 10);
+      if (T[1] > 0.01) this._strip(b, g, p[o], p[o + 1], p[o + 2], 16 * (1 - (i / n) ** 4), p[q], p[q + 1], p[q + 2], 16 * (1 - ((i + 1) / n) ** 4), N.crack, T[1] * T[1] * al * (0.3 + 0.7 * i / n), 0, 8);
+      this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 1.5, p[q], p[q + 1], p[q + 2], w1 * 1.5, tied && i >= n / 2 ? N.his : N.whip, al, tied && i >= n / 2 ? 0 : 1, 9); this._strip(b, g, p[o], p[o + 1], p[o + 2], w0 * 0.55, p[q], p[q + 1], p[q + 2], w1 * 0.55, N.whipEdge, al * lit, 0, 10);
       if (i > 0) { const s = i & 1 ? 1 : -1; this._strip(b, g, p[o], p[o + 1], p[o + 2], 1.9, p[o] + R[0] * 4 * s + (p[q] - p[o]) * 0.3, p[o + 1] + 7 * s, p[o + 2] + (p[q + 2] - p[o + 2]) * 0.3, 0.3, N.thorn, al, 1, 10); }
     }
   }

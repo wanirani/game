@@ -19,7 +19,7 @@ export const LOOK = {
   room: [1.0, 0.56, 0.24, 0.2], roomR: 430,          // the wide patch of a third of the room (x its share of burning candles)
   warm: [1, 0.66, 0.34], warmR: 560, warmI: 1.15,    // the light on bodies
   wall: [0.62, 0.33, 0.13], wallR: 640,              // the light of a third of the room on its walls, floor and things (glr.js uLit)
-  silver: [0.62, 0.82, 1.15, 0.5], silverPool: [0.5, 0.68, 1.0, 0.36],
+  silver: [0.62, 0.82, 1.15, 0.5], silverPool: [0.5, 0.68, 1.0, 0.36], bridePool: [1.0, 0.56, 0.2, 0.3],   // (her four throw amber, nightfx.js)
   amber: [1.5, 0.86, 0.26, 0.62],
 };
 const FLAME = E({ sprite: SPR.FIRE, aspect: 1.9, fps: [9, 13], life: [0.84, 0.84], size: [9.5, 11], c0: [1.7, 1.4, 1.0, 0.95], c1: [1.55, 1.15, 0.7, 0.5], fadeIn: 0.3, pri: 1, amb: 1, min: 1 });
@@ -155,7 +155,7 @@ export class LightsLayer {
       this._flat(q.x, q._gy + 0.8, q.z - 8, r, r * 0.8); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k * f * (1 - 0.4 * q.bend); Q[4] = 1; b.quadC(P, g, Q, 0, 0, 4);
     }
     for (let j = 0; j < this.third.length; j++) { const o = this.third[j], k = o.k[0]; if (k <= 0.01 || this._far(o, tx, tz)) continue; const C = LOOK.room, r = LOOK.roomR; this._flat(o.x, o.gy + 0.7, o.z - 60, r, r * 0.78); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k; Q[4] = 1; b.quadC(P, g, Q, 0, 0, 3); }
-    for (let j = 0; j < this.glass.length; j++) { const o = this.glass[j], k = K[o.i]; if (k <= 0.004 || this._far(o, tx, tz)) continue; const C = LOOK.silverPool; this._flat(o.x, o.gy + 0.8, o.z - 120, o.w * 0.85, 170); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k * (0.9 + 0.1 * Math.sin(t * 1.7 + j)); Q[4] = 1; b.quadC(P, g, Q, 0, 0, 4); }
+    for (let j = 0; j < this.glass.length; j++) { const o = this.glass[j], k = K[o.i]; if (k <= 0.004 || this._far(o, tx, tz)) continue; const C = L[o.i].group === 'bride' ? LOOK.bridePool : LOOK.silverPool; this._flat(o.x, o.gy + 0.8, o.z - 120, o.w * 0.85, 170); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k * (0.9 + 0.1 * Math.sin(t * 1.7 + j)); Q[4] = 1; b.quadC(P, g, Q, 0, 0, 4); }
     const a = this.target; if (a !== null && this.tk[0] > 0.01) { const C = LOOK.amber, k = this.tk[0] * (0.72 + 0.28 * Math.sin(this.tk[1] * 5)), w = a.area ? (a.area.x1 - a.area.x0) * 0.62 : a.kind === 'mirror' ? 90 : 46, d = a.area ? 70 : a.kind === 'mirror' ? 40 : 34; this._flat(a.x, a._gy + 1.1, a.kind === 'mirror' ? a.z - 14 : a.z, w, d); Q[0] = C[0]; Q[1] = C[1]; Q[2] = C[2]; Q[3] = C[3] * k; Q[4] = 1; b.quadC(P, g, Q, 0, 0, 6); }
   }
   /** light in the air, into the scene's glow batch (facing the camera) */

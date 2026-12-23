@@ -26,3 +26,11 @@ assets/v2/env/k_art.webp   # main session (the convent's wall pictures and floor
 assets/v2/env/k_wall97.webp   # main session (the convent's wall pictures and floors)
 assets/v2/env/k_rosetile.webp   # main session (the convent's wall pictures and floors)
 assets/v2/env/k_oldbrick.webp   # main session (the convent's wall pictures and floors)
+assets/v2/portraits/agnes.webp   # CAST (busts of chapter 2: tools/v2/portraits_p2.py, portraits_fit.py)
+assets/v2/portraits/agnes__warm.webp   # CAST
+assets/v2/portraits/elsebeth.webp   # CAST
+assets/v2/portraits/elsebeth_old.webp   # CAST
+assets/v2/portraits/camilla.webp   # CAST
+assets/v2/portraits/sera__brave.webp   # CAST
+assets/v2/portraits/nun.webp   # CAST
+assets/v2/portraits/nun_young.webp   # CAST

@@ -479,7 +479,7 @@ function actorBody(ch, e, S, D, atk, dt) {
 }
 /** CAST-A: the people of the convent, each with a carriage of her own. back = degrees the chest comes up over the clip · up = how high the first step out of standing lifts the foot (model units; 0.045 = everybody's) · max = how far a planted foot may trail before it is lifted and set again (px; 26.5 = everybody's: on a right-angle turn that foot was drawn over the floor) */
 const P_OWN = { nun: { back: 1.5, up: 0.1, max: 14.5 }, nun_old: { back: 1.5, up: 0.1, max: 14.5 }, agnes: { back: 4.5, up: 0.1, max: 14.5 }, nun_young: { back: 0.5, up: 0.1, max: 14.5 }, camilla: { back: 0, up: 0.1, max: 14.5, still: true } };   // still: she never turns her head to him
-const P_STAND = { idle: 5, talk1: 3, talk2: 3, talk3: 2, look_around: 4, lantern_look: 3, walk: 3.5, nod: 3, wave: 3, point: 0.01, cheer: 0.01 };
+const P_STAND = { idle: 5, talk1: 3, talk2: 3, talk3: 2, look_around: 4, lantern_look: 3, lantern_talk: 3, stand_b: 5, stand_c: 5, walk: 3.5, nod: 3, wave: 3, point: 0.01, cheer: 0.01 };
 /**
  * 마을 사람: 클립의 자세(people.js 가 튼다) 위에 몸을 세운다 — 펴진 무릎, 디딘 발, 곁의 영웅을 보는 고개. 장면이 틱마다 부른다 (자세가 새로 입혀진 틱에만 일한다).
  * p = { x, y, z } · near = 볼 것 { x, z } 또는 null. 걷는 사람은 옮겨지는 빠르기에 걸음을 맞춘다 (보폭을 1.4배까지 늘리고 나머지는 빠르게)

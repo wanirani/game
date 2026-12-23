@@ -81,7 +81,7 @@ def make(name):
     rt = np.array(rt); g = np.cross(q[rt[0, 1]] - q[rt[0, 0]], q[rt[0, 2]] - q[rt[0, 0]]); flip = (g * rn.reshape(-1, 3)[rt[0, 0]]).sum() < 0
     o = np.cross(P[X[:, 1]] - P[X[:, 0]], P[X[:, 2]] - P[X[:, 0]]); bodyout = ((o * N[X[:, 0]]).sum(1) > 0).mean() > 0.5
     if flip == bodyout: rt = rt[:, ::-1]
-    sn = np.zeros(len(P), bool); sn[np.unique(tri)] = True; sn &= low_; P = P.copy(); P[sn, 1] = K['cut'] - 0.004; P[sn, 0] *= 0.97; P[sn, 2] = 0.02 + (P[sn, 2] - 0.02) * 0.97; B['pos'] = P
+    sn = np.zeros(len(P), bool); sn[np.unique(tri)] = True; sn &= low_; P = P.copy(); P[sn, 1] = K['cut'] - 0.004; P[sn, 0] *= 0.88; P[sn, 2] = 0.02 + (P[sn, 2] - 0.02) * 0.86; B['pos'] = P
     # ── a rope's two ends and the little bell ──
     ex = dict(pos=[], nrm=[], w=[], tri=[], cid=[])
     def tube(path, rad, cid, k=6):

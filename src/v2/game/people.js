@@ -24,7 +24,7 @@ export const LINES = {
   marta: '하하! 무사했네, 사냥꾼 양반.', hadwin: '… 왔소.', hadwin1: '허, 손님이구려.', edmund: '젊은이, 밤이 길군.', rook: '헤헤, 나리. 또 뵙습죠.',
   keeper: '손님, 밤길 조심하시지요.', stallkeeper: '어서… 가세요…', farmer: '밤이 깊었소. 조심하시오.', wounded: '고맙소… 덕분에 살았소.', trapped: '고마워요… 정말 고마워요.',
 };
-const PORTRAITS = { alberto: 1, edmund: 1, elise: 1, hadwin: 1, hadwin1: 1, lotte: 1, marta: 1, rook: 1, sera: 1 };
+const PORTRAITS = { alberto: 1, edmund: 1, elise: 1, hadwin: 1, hadwin1: 1, lotte: 1, marta: 1, rook: 1, sera: 1, agnes: 1, camilla: 1, nun_young: 1 };
 const wrapPi = (a) => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
 
 const SIDE = [48, 0, -48, 0, 0, -48, 48, -40, -48, -40, 96, 0, -96, 0, 0, -96];   // WORLD-LOOK: where a person steps to when the hero stands on her place (x, z offsets, nearest first)
@@ -49,6 +49,7 @@ export class People {
       a3.off = sc.cast.held(body, pose);   // PIECE 2: the sisters' lantern (cast.js CARRIES)
       let box = null; for (let i = 0; i < W.boxes.length; i++) if (W.boxes[i].actor === d.id) box = W.boxes[i];
       this.list.push({
+        lamp: pose === 'lantern' && !!a3.asset.clips.lantern_talk,
         def: d, id: d.id, a3, x: d.x, y: Number.isFinite(gy) ? gy : d.y ?? 0, z: d.z, hx: a3.dx, hz: a3.dz, pose, clip, r: d.r ?? 16, solid: d.solid !== false, box,
         when: d.when ? String(d.when).replace(/^!/, '') : null, not: String(d.when ?? '')[0] === '!',   // PIECE 2: `when: '!flag'` = here until the flag is set (read once: no string is cut in the tick)
         on: true, fresh: true, vis: false, turns: !!TURNS[pose] && d.model !== 'camilla', name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
@@ -109,7 +110,8 @@ export class People {
         else if (look) { tx = dx / dist; tz = dz / dist; } else if (K && !K.hero) { const lx = K.x - p.x, lz = K.z - p.z, ll = Math.sqrt(lx * lx + lz * lz); if (ll > 6) { tx = lx / ll; tz = lz / ll; } }
         const cur = Math.atan2(a3.dz, a3.dx), ang = cur + wrapPi(Math.atan2(tz, tx) - cur) * (1 - Math.exp(-dt * 5)); a3.dx = Math.cos(ang); a3.dz = Math.sin(ang);
       }
-      const want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.clip;
+      let want = p.act !== null && p.clip !== 'walk' ? p.act : this.talking === p && a3.asset.clips.talk1 && p.turns ? 'talk1' : p.clip;
+      if (p.lamp && want !== p.clip && p.clip !== 'walk') want = want === 'talk1' || want === 'talk2' ? 'lantern_talk' : p.clip;   // PIECE 2: she speaks and listens with the lantern in her hand
       if (a3.anim.cur?.name !== want) a3.anim.play(want, { fade: p.act !== null ? 0.4 : 0.25 });
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;
