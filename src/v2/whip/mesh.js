@@ -8,6 +8,8 @@
 import { TRAIL_N, TRAIL_PER } from './sim.js';
 export const WHIP_VERT = 10;
 const TRAIL_SEC = (TRAIL_N - 1) * 2 + 1;   // MEND2: a section at every remembered point and one between each two, on a curve through them (28 straight pieces of 30 to 60 px showed their corners when the tip was fast)
+const TRAIL_S = new Float32Array(TRAIL_SEC), TRAIL_R = new Float32Array(TRAIL_SEC);   // VERIFY-PLAY: how strong and how wide it is at each section (made once: two powers a section and a frame cost more than the rest of the streak)
+for (let j = 0; j < TRAIL_SEC; j++) { const q = j / (TRAIL_SEC - 1); TRAIL_S[j] = Math.pow(1 - q, 1.7); TRAIL_R[j] = (0.06 + 0.94 * Math.pow(1 - q, 1.4)) * Math.min(1, 0.45 + j * 0.14); }
 const SHARD_LEN = 11.5;
 const TRAIL_P = new Float32Array(TRAIL_N * 3), TRAIL_T = new Float32Array(TRAIL_N * 3), TRAIL_K = new Float32Array(TRAIL_N);   // the streak's points, unit tangents, fold dimming (scratch of writeWhipMesh - nothing is made per frame)
 
@@ -163,7 +165,7 @@ export function writeWhipMesh(whip, vtx, alpha, tmp) {
     TT[q] = lx2; TT[q + 1] = ly2; TT[q + 2] = lz2;
   }
   for (let j = 0; j < TRAIL_SEC; j++) {
-    const i = j >> 1, odd = j & 1, i1 = i + odd, q = j / (TRAIL_SEC - 1), str = 0.5 * (H[i * 4 + 3] * TK[i] + H[i1 * 4 + 3] * TK[i1]) * Math.pow(1 - q, 1.7), rad = w0 * (0.06 + 0.94 * Math.pow(1 - q, 1.4)) * Math.min(1, 0.45 + j * 0.14);   // MEND2: thin at the tip, full just behind it, thin and faint at the old end
+    const i = j >> 1, odd = j & 1, i1 = i + odd, str = 0.5 * (H[i * 4 + 3] * TK[i] + H[i1 * 4 + 3] * TK[i1]) * TRAIL_S[j], rad = w0 * TRAIL_R[j];   // MEND2: thin at the tip, full just behind it, thin and faint at the old end
     let x = TP[i * 3], y = TP[i * 3 + 1], z = TP[i * 3 + 2], ux = TT[i * 3], uy = TT[i * 3 + 1], uz = TT[i * 3 + 2];
     if (odd) {   // half way between two points: Catmull-Rom (-1 9 9 -1) / 16
       const a0 = Math.max(0, i - 1) * 3, b0 = i * 3, c0 = i1 * 3, d0 = Math.min(TRAIL_N - 1, i1 + 1) * 3;
