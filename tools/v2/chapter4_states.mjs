@@ -36,7 +36,7 @@ try {
     }
     const E = G.errors.slice(e0); if (E.length) ok(false, `${row}: ${E.length} page error(s): ${E[0].text}`);
   }
-  if (want('shape')) for (const n of ['a_card_open', 'b_dismissed', 'c_apk12', 'd_eshville_past', 'd_graveyard_now', 'd_graveyard_past', 'd_ossuary_now']) {
+  if (want('shape') || /^shape /.test(only ?? '')) for (const n of only && only !== 'shape' ? [only.replace('shape ', '')] : ['a_card_open', 'b_dismissed', 'c_apk12', 'd_eshville_past', 'd_graveyard_now', 'd_graveyard_past', 'd_ossuary_now']) {
     const e0 = G.errors.length; let s = await G.boot(read(`${FIX}saves_p2/${n}.json`)), way = '-';
     if (n[0] === 'a' && s.modal !== 'end') s = await G.run(420, 'never'); if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); way = 'the card put away'; }
     if (n[0] === 'd') { const past = s.area.endsWith('_past'); await G.ev((a) => window.__c4.travel(a, 'bell'), past ? 'eshville_past' : 'eshville_now'); s = await G.settle(); way = 'he goes home by the ring'; if (past) { await G.run(60); await G.doAct('bell:big_bell'); s = await G.settle(); way += ' and strikes the bell'; } }
@@ -45,7 +45,7 @@ try {
   if (want('chain')) {   // a queen's save, then a convent save, then the queen's again, in one page: nothing of the one boss may be left in the other
     const Q = read(`${FIX}saves_apk15/075_ev_boss_flee.json`), P = fs.existsSync(`${A.saves}/ev4_bride_count_1.json`) ? read(`${A.saves}/ev4_bride_count_1.json`) : null, e0 = G.errors.length;
     const look = () => G.ev(() => { const sc = window.__v2.scene; return { area: window.__v2.area, boss: sc.sim.enemies.filter((e) => e.def?.boss).map((e) => `${e.kind}${e.dead ? ' dead' : ''} ${Math.round(e.hp)}`).sort().join(', '), obj: sc.host.st.state.objective, lit: window.__c4.lit().join(' '), mem: JSON.stringify(sc.ch.boss ?? null) }; });
-    const into = async (save) => { await G.ev((t) => { const g = window.__game; localStorage.setItem('bn.v2.save', t); window.__v2.scene.host.saveNow = () => false; g.replace?.(new window.__v2.scene.constructor(g, {})) ?? 0; }, save); await G.page.waitForFunction(() => window.__v2?.ready || window.__v2?.error, null, { timeout: 60000 }); };
+    const into = async (save) => { await G.ev((t) => { const g = window.__game; localStorage.setItem('bn.v2.save', t); window.__v2.scene.host.saveNow = () => false; const n = g.top.name; g.scenes.pop().exit(); localStorage.setItem('bn.v2.save', t); g.push(n, {}); }, save); await G.page.waitForTimeout(300); await G.page.waitForFunction(() => window.__v2?.ready || window.__v2?.error, null, { timeout: 60000 }); };
     await G.boot(Q); const q1 = await look();
     if (!P) ok(false, 'chain: no convent save'); else {
       await G.boot(P); const p1 = await look(); let one = false; try { await into(Q); one = true; } catch (e) { console.log('     (one page is not possible: ' + String(e.message).slice(0, 140) + ')'); }

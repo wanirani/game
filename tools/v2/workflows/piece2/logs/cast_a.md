@@ -28,3 +28,46 @@
 07:45 MEMORY again, with CONVENT-A's dressed rooms: 108.5 as it loads now, without elsebeth_old, nun_young and camilla. With all three: 118.6 (sum). With edit 4 as corrected (soldier, mage, armour at 512 in this area only): 106.5 measured. Soldier, mage and armour at 1024 and at 512 side by side in the convent: no difference to be seen.
   Looked at in the convent: her glide, lash, waltz, kneel, rise, drain; the maid's fan and lunge with the face lit; the dead nun; the sisters of 1697 at the table and in the ward. Garbage in node, bytes a tick with the rules: ghost_nun 3668, elsebeth 6018, mirror_maid 4188 (chapter 1's grave_ghost 6536, soldier 12224). Owner sheet: /tmp/claude-0/v3d/p2/cast/owner_people.png.
   - FOR CONVENT-A and ENGINE: 108.5 is read too early. 2.0 MB of scenery (world 44.9 -> 46.9) arrive a moment after the area opens, so tonight's convent sits at 110.5 without the three extra bodies, 118.6 with them, 106.5 with edit 4 (one page, three readings after each other, repeated twice).
+
+## REPORT
+REPORT, CAST-A, piece 2 round 2 (07:08 to 07:54 UTC of a box to 08:58)
+
+FINISHED, by step
+1. nun, ghost_nun, body of the stopped figures: DONE. Sisters are told apart by a light tint per id (sisterTint in standins.js); it is subtle, because stronger ones dye the white linen.
+2. agnes: DONE, brisk (TEMPO 1.14). PART: her packing motion is in her file, but no area row asks for it.
+3. mirror_maid: DONE. Doll's stand, walk and two blows; her mirror face lights up at every wind-up.
+4. elsebeth: DONE. One body, ten motions of her own, thorn whip right, cup upright left, gown swings as one bell and turns 0.2 s late. All of BRIDE's clip names resolve.
+5. nun_young, elsebeth_old, camilla: DONE. No cut was needed.
+6. STAND / TEMPO: PART. TEMPO rows are in; no STAND rows (nobody needed one).
+Leftover of chapter 1 (people flat or orange in strong coloured light): NOT SOLVED. Two caps tried, measured, removed. A ceiling on the light gave Elise her folds back but took her from 1.44 to 1.27 (aim 1.6); the wounded pair stayed flat. Cause: cream cloth and a bright floor, not the lamps' share.
+
+NUMBERS
+- castenemy_check: all files OK. body3d_check full run: all aims met, 94 rows (new: four people x 6 or more, maid walk / attack / idle). With --only enemies the old skeleton_soldier misses by 0.1 px; the tree before my work does the same.
+- Chapter 1: seedrun 180 of 180 equal; its people's and enemies' rows equal to the old tree. story_check 0 errors.
+- Memory of tonight's convent, limit 110 MB: 118.6 with everybody before the caps, 106.5 with maid, soldier, mage and armour at 512. In the joined tree I read 103.8 with the bride's second body, without nun_young and camilla (2.7 more). ENGINE logged 91.3; I could not reproduce that. 2 MB of scenery arrive late: a reading at once is too low.
+- Garbage in node, bytes a tick with the rules: elsebeth 6018, maid 4188, ghost nun 3668 (old soldier 12224).
+
+LOOKED AT MYSELF, in the running game: all eight beside the hero; both nights of the hill, the convent of both nights; walks 0.2 s apart (agnes, nun, nun_young, maid); bride glide, lash, waltz, drain, kneel, rise, change of age; maid fan and lunge; ghost nun's veil. Studio only: bride cup, curtsey, bind. NOT looked at: bride_age in motion, camilla at her window, a phone, the low tier.
+Owner sheet: /tmp/claude-0/v3d/p2/cast/owner_people.png
+
+DEPARTURES
+- The bought motions of the bride and maid are not used (they turn half way and swing her legs); hand-written ones instead.
+- New tools: tools/v2/cast2_{tex.py,sew.mjs,build.mjs,game.mjs}.
+- I logged a memory recipe that was too weak (skeletons only, 110.5) and corrected it.
+
+EDITS ASKED OF ENGINE: all four are already in (tints, Camilla turns to nobody, second body at door_guard, caps). One more, optional: src/v2/game/people.js POSE add `pack: 'pack'`, then a row of Agnes with pose 'pack' shows her packing.
+
+FOR THE NEXT LANES
+- KINDS rows need no weapon: CARRIES in src/v2/game/cast.js says what a body holds.
+- MAGIC: the lash starts at a3.weaponPoint(21, out).
+- CONVENT: pose 'sit' needs a seat about 45 px high.
+- DRESS: only about 3.5 MB are free in tonight's convent; a second 1024 atlas (5.4 MB) does not fit without another cut.
+- Sera's staff is not installed (tools/v2/gen2/props, round 3).
+
+STILL NOT GOOD
+- The sisters share one face and look like sisters by blood. All hands are fists. Coats and skirts of the living have no cloth bones. The maid is still a little pale in cold light. Camilla stands with her feet wide.
+
+FOR THE OWNER
+2장에 나오는 새 인물 여덟 명이 모두 게임 안에 들어갔고, 주인공 옆에 세워서 크기와 걸음걸이를 확인했습니다.
+신부 엘제베트는 가시 채찍과 금잔을 들고 미끄러지듯 움직이며, 거울 네 개를 모두 밝히면 백발의 본모습으로 바뀝니다.
+다만 1장에서 강한 불빛 옆에 선 사람들이 밋밋하게 보이는 문제는 이번에 해결하지 못했고, 새 인물들도 아직 실제 휴대전화에서는 확인하지 못했습니다.

@@ -67,7 +67,7 @@ Object.assign(PROPS, {
    * tonight: tiles gone, one arch broken.
    */
   arcade(G, x, y, z, o = {}) {
-    const w = o.w ?? 900, n = o.n ?? 6, h = o.h ?? 212, d = o.d ?? 120, old = night(o), bw = w / n, r = o.r ?? 8.5, ys = y + h * 0.56, x0 = x - w / 2, hw = bw / 2 - r * 1.3, S = { vary: 0.12 }, rise = h * 0.27, T = { mat: 'lime', o: { ua: SX, va: SY, vary: 0.12 } }, yT = y + h, m = 7;
+    const w = o.w ?? 900, n = o.n ?? 6, h = o.h ?? 212, d = o.d ?? 120, old = night(o), bw = w / n, r = o.r ?? 8.5, ys = y + h * 0.56, x0 = x - w / 2, hw = bw / 2 - r * 1.3, S = { vary: 0.12 }, rise = h * 0.27, T = { mat: old ? 'lime' : 'plaster', o: { ua: SX, va: SY, vary: 0.12, ...(old ? {} : { tint: [1.1, 1.2, 1.44] }) } }, yT = y + h, m = 7;
     for (let i = 0; i <= n; i++) {
       const cx = x0 + bw * i; G.box('trimstone', cx - r * 1.7, y + 26, z - r * 1.7, cx + r * 1.7, y + 34, z + r * 1.7, { faces: 'FLRT', ...S }); G.lathe('trimstone', cx, z, [[r * 1.35, y + 34], [r * 1.35, y + 38], [r, y + 43], [r * 0.9, ys - 16], [r * 1.1, ys - 13], [r * 0.95, ys - 10], [r * 1.7, ys]], 9, { vary: 0.1, k: 0.9 + 0.2 * hash(i, 5) });
       G.box('trimstone', cx - r * 1.9, ys, z - r * 1.9, cx + r * 1.9, ys + 7, z + r * 1.9, { faces: 'FLRT', ...S });
@@ -165,7 +165,7 @@ Object.assign(PROPS, {
     for (const s of [-1, 1]) { const th = (1 - shut) * op * (old && s > 0 ? 0.86 : 1); ironLeaf(G, turn(x + s * (w / 2 + 3), z - 9, s < 0 ? -th : Math.PI + th), y0 - 2, lw, h + 2, old, s < 0 && shut > 0.5); }
   },
   /** The iron leaves before the four mirrors of the mirror room, moved by one bar. { at: [x of each], w, h } phase 0 = shut, 1 = propped open */
-  glassleaves(G, x, y, z, o = {}) { for (const q of o.at ?? [x]) PROPS.ironleaves(G, q, y, z - 24, { w: 108, h: (o.h ?? 176) - 8, y0: 12, phase: o.phase ?? 0, flip: true, openDeg: 150, old: o.old }); },
+  glassleaves(G, x, y, z, o = {}) { for (const q of o.at ?? [x]) PROPS.ironleaves(G, q, y, z - 40, { w: 108, h: (o.h ?? 176) - 8, y0: 12, phase: o.phase ?? 0, flip: true, openDeg: 150, old: o.old }); },
   /** The barred window into the mirror room: a painted depth behind real bars (no second room). red: true = the leaves over there stand open and red moonlight lies on the black and white floor; else rusted shut, black. warm: true = 1697 */
   barwindow(G, x, y, z, o = {}) {
     const w = o.w ?? 104, h = o.h ?? 96, y0 = y + (o.y0 ?? 72), x0 = x - w / 2, S = { vary: 0.14 }, hz = y0 + h * 0.56, V = [x + w * 0.06, hz + 6], red = !!o.red, zg = z - 0.6;

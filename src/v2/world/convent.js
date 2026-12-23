@@ -89,7 +89,7 @@ export function convent(era = 'now', flags = {}) {
     { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: 200, collideH: 1000, mat: 'plaster', kit: lime('L') }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
 
   const breakables = [];
-  dress({ now, past, F, add, deco, L, room: (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i))), mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals, breakables });
+  dress({ push: (...p) => P.push(...p), now, past, F, add, deco, L, room: (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i))), mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals, breakables });
 
   // ═════════ people, the dead, what is asked of him ═════════
   const interact = [], bell = (chunk, id, x, z) => { add(chunk, { t: 'prop', mesh: 'roadbell', x, z, h: 168, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: { r: 170, i: 0.6, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } }); interact.push({ id, kind: 'bell', x: x + 30, z: z - 30, r: 74, label: '종 치기', event: 'bell.ring' }); };
@@ -194,6 +194,10 @@ function dress(q) {
     decal('straw', 900, 640, 80, 40); decal('straw', 640, 470, 60, 34); decal('straw', 180, 620, 90, 50); anchors.push({ id: 'chimney', kind: 'smoke', x: 860, y: 330, z: 900, size: 0.4 });
   }
   add('court', deco('tileroof', 600, 300, 858, { w: 1280, d: 120, rise: 70 }));
+  // what lies outside the walls: the hill's meadow, a row of trees, the ridge (one draw)
+  { const tree = now ? [0.63, 0.6, 0.75] : [0.7, 0.92, 0.8], fir = now ? [0.12, 0.125, 0.145] : [0.1, 0.17, 0.15], out = (o) => ({ t: 'deco', chunk: 'far', mat: 'sod', y: -6, ...o });
+    for (const [x, z, w, d] of [[-3000, -900, 2960, 4200], [1250, -900, 3400, 1310], [2490, 420, 2160, 560], [-40, 1000, 1260, 2300], [1220, 1330, 1240, 1970]]) q.push(out({ mesh: 'apron', x, z, w, d, cell: 420, k: now ? 0.7 : 0.8 }));
+    q.push(out({ mesh: 'firs', x: -900, z: 1500, x1: 700, z1: 1420, n: 9, h: 420, tint: fir, seed: 12 }), out({ mesh: 'firs', x: 900, z: 1560, x1: 2500, z1: 1700, n: 9, h: 430, tint: fir, seed: 17 }), out({ mesh: 'treeline', x: -210, z: 60, x1: -240, z1: 900, n: 4, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }), out({ mesh: 'ridge', x: -3000, z: 2700, x1: 5200, z1: 2700, h: 420, amp: 0.42, seg: 420, depth: 400, tint: now ? [0.5, 0.55, 0.7] : [0.6, 0.62, 0.66], seed: 3 })); }
   // ── cloister ──
   candleW('cloister', 1560, { i: 0.8 }); candleW('cloister', 2060, { i: 0.8 });
   if (now) {
@@ -204,7 +208,7 @@ function dress(q) {
     decal('leaves', 1700, 1040, 100, 40); decal('leaves', 2000, 640, 90, 50); decal('puddle', 1370, 800, 30, 20); anchors.push({ id: 'mist_garth', kind: 'mist', x: 1840, y: 0, z: 760, size: 1.2 }, { id: 'petals_garth', kind: 'leaves', x: 1780, y: 120, z: 1080, size: 1 });
   } else {
     room('cloister', [1500, 2150], 420, 800, 860, 0.36, [1, 0.84, 0.6]); for (const i of [0, 1, 2, 3, 4, 5]) lampW('cloister', 1340 + 200 * i, 196, AZ + 10, { r: 260, i: 0.72 });
-    add('cloister', { t: 'prop', mesh: 'crate', x: 1690, z: 1090, h: 34, w: 60, solid: 34, solidZ: 22, solidH: 60 }, deco('bundle', 1690, 34, 1090, { n: 1 }), deco('cat', 1692, 58, 1084, {}), deco('bundle', 1770, 0, 1080, { n: 3 }), deco('bundle', 1480, 0, 1250, { n: 3 }), deco('bundle', 2300, 0, 1254, { n: 3 }), deco('harvest', 1940, 0, 1262, {}), deco('gardenhedge', 1470, 0, 610, { len: 330, w: 34, h: 38, seed: 4 }), deco('gardenhedge', 2180, 0, 610, { len: 330, w: 34, h: 38, seed: 9 }), deco('roseclimb', 1330, 0, ZF - 2, { w: 120, h: 150, dens: 3, roses: 0.3, past: true }));
+    add('cloister', { t: 'prop', mesh: 'crate', x: 1690, z: 1090, h: 34, w: 60, solid: 34, solidZ: 22, solidH: 60 }, deco('bundle', 1690, 34, 1090, { n: 1 }), deco('cat', 1692, 58, 1084, {}), deco('bundle', 1770, 0, 1080, { n: 3 }), deco('bundle', 1480, 0, 1250, { n: 3 }), deco('bundle', 2300, 0, 1254, { n: 3 }), deco('harvest', 1940, 0, 1262, {}), ...[1590, 1640, 1690, 1990, 2040, 2090].map((x, i) => deco('gardenhedge', x, 0, 560, { len: 130 + 40 * (i % 2), w: 20, h: 15 + 5 * (i % 3), seed: 20 + i })), deco('gardenhedge', 1470, 0, 610, { len: 330, w: 34, h: 38, seed: 4 }), deco('gardenhedge', 2180, 0, 610, { len: 330, w: 34, h: 38, seed: 9 }), deco('roseclimb', 1330, 0, ZF - 2, { w: 120, h: 150, dens: 3, roses: 0.3, past: true }));
     decal('straw', 1730, 1000, 70, 36); decal('straw', 2050, 1180, 60, 30);
   }
   // ── corridor ──

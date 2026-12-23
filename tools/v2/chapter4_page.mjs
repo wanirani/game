@@ -38,6 +38,7 @@ function install(pick) {
     for (let i = 0; i < n; i++) {
       const m = sc.hud?.modal;
       if (m === 'dialog' && ++C.d >= 6) { C.d = 0; const q = sc.hud.metrics?.().dialog, d = C.last; if (q?.choices && d?.choices && q.page >= q.pages - 1) { sc.hud.closeDialog(); C.picked = d.choices[C.pick]; d.onChoice(C.pick); } else sc.hud.advanceDialog(); }
+      else if (C.tapCard && sc.ch?.card) { if (sc.ch.endT > 3 && ++C.d >= 6) { C.d = 0; C.card = true; sc.hud.tapEnd(); if (sc.hud.modal && sc.ch.endT > 6) sc.hud.closeScreen(); } }   // the card, then the book it opens
       else if (m === 'end' && ++C.d >= 60) { C.d = 0; C.card = true; if (C.tapCard) sc.hud.tapEnd(); else break; }
       else if (m === 'pause' && sc.hud.screen && ++C.d >= 12) { C.d = 0; (sc.hud.closeScreen ?? sc.hud.closePause)?.call(sc.hud); }
       if (C.god && sc.sim && !sc.sim.hero.dead) sc.sim.hero.hp = sc.sim.hero.hpMax;
@@ -99,7 +100,7 @@ export async function openGame(o = {}) {
   };
   G.run = (n, u) => ev(([a, b]) => window.__c4.run(a, b), [n, u ?? null]);
   /** until the hero is free (pages turned, films run out, areas loaded) */
-  G.settle = async (max = 14400) => { let s = await ev(() => window.__c4.state()), n = 0, w = 0; while (n < max) { s = await G.run(120, 'idle'); if (s.idle || s.ended || s.left || (s.modal === 'end' && !(await ev(() => window.__c4.tapCard)))) break; if (!s.ready) { await G.page.waitForTimeout(150); if (++w > 260 || await ev(() => !!window.__v2?.error)) { G.errors.push({ act: G.act, text: 'the area did not load: ' + (await ev(() => String(window.__v2?.error ?? 'too long')))  }); break; } } else n += 120; } return s; };
+  G.settle = async (max = 14400) => { let s = await ev(() => window.__c4.state()), n = 0, w = 0; while (n < max) { s = await G.run(120, 'idle'); if (s.idle || (s.ended && !(await ev(() => window.__c4.tapCard))) || s.left || (s.modal === 'end' && !(await ev(() => window.__c4.tapCard)))) break; if (!s.ready) { await G.page.waitForTimeout(150); if (++w > 260 || await ev(() => !!window.__v2?.error)) { G.errors.push({ act: G.act, text: 'the area did not load: ' + (await ev(() => String(window.__v2?.error ?? 'too long')))  }); break; } } else n += 120; } return s; };
   const until = async (pred, max = 3600) => { let s = await G.run(6), n = 0, w = 0; while (n < max && !pred(s)) { s = await G.run(30); if (!s.ready) { await G.page.waitForTimeout(150); if (++w > 400) break; } else n += 30; } return s; };
   const hand = async (n, d, why) => { G.hands.push({ act: G.act, why }); await ev(([a, b]) => window.__c4.hand(a, b), [n, d]); return { how: 'hand', why }; };
   const SECT = { court: 'court', garth: 'court', cloister: 'cloister', west: 'mirrors', middle: 'mirrors', east: 'mirrors', ward: 'ward', chapel: 'chapel', hall: 'stilled', rest: 'rest', boss: 'boss', lane: 'lane', gorge: 'gorge', far: 'gorge', wall: 'wall', street: null, church: 'church', field: null, gate: null, oss: null, room: null };
