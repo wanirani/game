@@ -233,7 +233,7 @@ export const TEXT = Object.freeze({
   // 다시 보기 · 점수 꼬리표 (FEEL F-12 — gfx/replay.js)
   'replay.label': '다시 보기',
   'replay.skip': '아무 버튼이나 눌러 넘기기',
-  'replay.kmh': '시속 {v}km',
+  'replay.kmh': '{v} km/h',
   'replay.type.normal': '슛',
   'replay.type.perfect': '강슛',
   'replay.type.header': '헤딩슛',

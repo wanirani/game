@@ -443,7 +443,7 @@ export class Markers {
       m.group.position.set(at.x, 0, at.z);
       const out = p.state === 'out';
       const ctrl = team.ctrl === p.id;
-      const visible = !out && p.state !== 'emote';
+      const visible = !out && p.state !== 'emote' && !match.goalScene;      // 골 장면(gfx/goalview.js)에서는 달려오는 사람의 고리도 걷는다
       m.ring.visible = visible && !ctrl;
       m.ringThick.visible = m.ringThickBack.visible = visible && ctrl;
       m.ringBack.visible = visible && !ctrl;
@@ -467,8 +467,9 @@ export class Markers {
       // 번쩍임
       if (m.flashT > 0) { m.flashT = Math.max(0, m.flashT - frame.dt); }
       const wait = crossTo === p.id && visible;                  // 크로스를 받을 선수: 발밑의 둘째 고리가 숨쉰다
-      m.flashRing.material.opacity = m.flashT > 0 ? (m.flashT / 0.45) * 0.9 : wait ? 0.55 + 0.35 * Math.sin(this.time * 14) : 0;
-      m.flashRing.visible = m.flashT > 0 || wait;
+      const flash = m.flashT > 0 && visible && !noKi;            // 기력이 찬 번쩍임: 골 장면과 기력 칸이 없는 경기(도전 모드)에는 없다
+      m.flashRing.material.opacity = flash ? (m.flashT / 0.45) * 0.9 : wait ? 0.55 + 0.35 * Math.sin(this.time * 14) : 0;
+      m.flashRing.visible = flash || wait;
       // 화살표
       // (머리 위에 게이지 · 헤딩 창 · 받을 동료 표시가 서는 동안은 숨긴다 — 같은 자리에 둘을 겹치지 않는다)
       const top = headTop(p.id);
@@ -486,7 +487,7 @@ export class Markers {
       if (cam) m.head.quaternion.copy(this._q);
       // 갈매기는 상대 팀(과 관전)의 받을 선수에게만: 사람 팀은 파란 고리와 머리 위 표시가 맡는다
       const receiver = ((ball.pass && ball.pass.to === p.id) || wait) && match.phase === 'play' && p.team !== mine;
-      m.chevron.visible = !!receiver;
+      m.chevron.visible = !!receiver && !match.goalScene;
       m.chevron.position.set(0, Math.max(CHEVRON_Y, top + 0.2) + 0.05 * Math.sin(this.time * 8), 0);
       // FOOTBALL2 4.5 (S5): 슛 게이지는 HUD 막대(ui/hudhelp.js) 하나만 — 겹쳐 그리던 이 3D 막대는 끈다 (발밑 고리는 그대로)
       const charging = false;
@@ -503,11 +504,11 @@ export class Markers {
         m.barFill.material.color.set(inPerfect ? GOLD : 0xffffff);
       }
       // 이름표
-      const nameOn = phaseAll || (this.nameUntil.get(p.id) ?? -1) > match.tick;
+      const nameOn = phaseAll || (!match.goalScene && (this.nameUntil.get(p.id) ?? -1) > match.tick);
       m.tag.visible = nameOn && !out && S.ppm * m.tag.scale.y * TAG_EM >= TAG_MIN_PX * Math.max(1, S.H / REF_H);
       m.tag.position.set(0, top + (m.arrow.visible ? 0.85 : 0.42), 0);
       if (m.me) {
-        const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && !match.cine;
+        const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && !match.goalScene && !match.cine;
         m.tag.visible = on;
         m.meRing.visible = on && visible;
         if (on) {

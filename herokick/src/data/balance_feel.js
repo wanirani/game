@@ -58,25 +58,38 @@ export const BALANCE_FEEL = {
   getupFlash: { alpha: 0.6, frames: 2, ring: 1.0, mashedRing: 1.3 }, // 기상: 몸 흰 깜빡 + 먼지 고리 (F-25)
   perfectLook: { afterimages: 3, ring: 2.0, streaks: 12, rays: 8, bloom: 1.6, bloomSec: 0.2 }, // 퍼펙트 슛의 그림 (F-03)
   // ── 큰 순간 (v2 — 선방 · 골대 · 골 연출 · 다시 보기 · 공중 마무리) ──
-  // 골 연출 (F-11 · F-12): 정지 프레임은 보던 방향 그대로 공과 골문으로 당겨 끊는다 → 골망 카메라 → 넣은 선수 마무리 → 정면 축하.
+  // 골 장면 (F-11 · F-12): 골이 먼저, 그다음 넣은 선수. 길이는 match.goal (netCamTicks · celebrateTicks · replayTicks).
   goalSeq: {
-    freezePxPerM: 52, // 정지 프레임에서 공 자리의 1 m 가 화면 몇 px 인가 (720p 기준 — 공 지름 0.22 m ≈ 11 px, R6 은 8 px 이상)
-    freezeBallPx: 9.5, // 정지 프레임에서 공의 선 높이(세로 0.22 m)가 적어도 이 px — 내려다보는 시점(중계 52°)은 눌려 보여 그만큼 더 다가선다
-    freezeNetBias: 0.35, // 정지 프레임이 보는 점: 공 → 골망 한가운데 쪽으로 이만큼
-    freezeDrop: 0.09, // 정지 프레임에서 공을 화면 한가운데보다 이만큼(화면 높이 비율) 아래에 둔다 — 위쪽의 골 배너 · 이름 글자가 공을 덮지 않게
-    netCamHeight: 1.35, netCamFov: 52, netCamLook: [0.72, 0.9], netCamLookMax: 1.5, // 골망 카메라: 그물 안 뒤쪽 구석의 높이(m) · 시야각 · 보는 점이 공에 붙는 몫(첫 프레임, 그 뒤) · 보는 높이의 위 끝(m, 하늘만 보지 않게)
-    followTicks: 20, // 축하 앞, 넣은 선수의 마무리를 잡는 틱
-    followDist: 6.6, celebDist: 4.6, celebHeight: 1.3, celebLookY: 0.7, celebFov: 35, celebArcDeg: 14, // 축하: 정면 거리 · 높이 · 보는 높이 · 시야각 · 도는 각 (명세 3.5 m 는 무릎 슬라이딩 · 공중제비가 화면 밖으로 나가 4.6 으로)
-    join: { count: 2, speed: 4, stop: 1.5, within: 34, sideDeg: 108, behindDeg: 155 }, // 달려와 합류하는 동료 수 · 빠르기(m/s) · 멈추는 거리(m) · 이 거리 안의 동료만 · 서는 자리(축하 카메라 방향에서 벌린 각: 옆, 같은 쪽의 둘째는 등 뒤) (보기 전용)
-    scoreTag: { ticks: 90 }, // '동점!' · '역전!' 꼬리표가 떠 있는 틱
+    // 1부 — 골 보기: 플레이어가 보던 쪽 그대로 inTicks 에 한 번 다가가 선다 (끊지 않는다 · 넘어갔다 돌아오지 않는다)
+    watch: {
+      inTicks: 36, ease: 2.4, // 다가가는 틱 · 바로 떠나 부드럽게 서는 정도
+      pxPerM: 82, // 선 뒤 공 자리의 1 m 가 화면 몇 px 인가 (720p 기준 — 공 지름 0.22 m ≈ 18 px)
+      pitchDeg: 34, pitchLowDeg: 27, turnMaxDeg: 26, // 내려다보는 각의 위 끝 (0 = 보던 각 그대로) · 낮춘 각 · 공이 기둥 · 골키퍼에 가릴 때만 골문 앞쪽으로 도는 각의 끝
+      ballBias: 0.5, lagSec: 0.16, // 보는 점: 그물 한가운데 → 공 · 공을 늦춰 따라가는 시간
+      drop: 0.06, creep: 0.05, fovMax: 44, // 공을 화면 한가운데보다 아래에 둔다('골!!' 의 자리) · 선 뒤에도 천천히 다가가는 몫
+    },
+    clearSec: 0.25, // 골이 나면 슛의 충격 고리 · 불꽃(느린 화면을 타던 것)을 이 초 안에 걷는다 — 공이 그물에 닿을 때는 공만 남는다
+    // 화면 바꾸기 — 한 번. by 'auto' = 넣은 선수가 이미 화면 안이고 카메라가 갈 길이 moveMax m 안이면 moveTicks 에 걸쳐 옮겨 가고, 아니면 dissolveTicks 동안 겹쳐 넘긴다
+    change: { by: 'auto', moveMax: 7, moveTicks: 48, lookLead: 1.15, dissolveTicks: 22 },
+    // 2부 — 넣은 선수의 정면
+    celebDist: 4.6, celebHeight: 1.3, celebLookY: 0.8, celebFov: 35, celebArcDeg: 10, celebTurnMaxDeg: 50, // 거리 · 높이 · 보는 높이 · 시야각 · 도는 각 · 보던 쪽에서 돌아서는 각의 끝
+    turn: { from: -14, ticks: 28 }, // 넣은 선수가 카메라를 보며 돌아서는 때 (netCam 끝 기준 틱)
+    join: { count: 2, from: 22, speed: 5, hurry: 6.6, stop: 1.9, within: 34, sideDeg: 120, behindDeg: 150 }, // 달려와 합류하는 동료 (보기 전용). hurry 카메라 앞을 지나야 하는 동료의 가장 빠른 걸음 — 그래도 늦으면 오지 않는다
+    walk: { from: 8, speed: 5.2, margin: 1.5, moving: 1.8, depth: 11, max: 10 }, // 축하 화면에서 걸어 나가는 상대: 떠나는 틱 · 빠르기 · 화면 가장자리에서 더 · 넣은 선수 뒤 이만큼까지 · 가장 멀리 (보기 전용)
+    paper: { count: 150, size: 0.13, life: 3, fall: 1.6, back: [0.8, 7], high: [1.6, 7], wide: 6 }, // 넣은 선수 뒤로 내리는 색종이: 장 수(품질 배율) · 크기 · 초 · 떨어지는 빠르기 · 그의 뒤 몇 m · 높이 · 옆으로
+    scoreTag: { from: 48, ticks: 90 }, // '동점!' · '역전!' 꼬리표: 넣은 선수에게 넘어간 뒤 몇 틱 · 떠 있는 틱
   },
   // 다시 보기 (F-12 ④ — gfx/replay.js). 창 길이는 sim 의 match.goal.replayTicks. 여기는 그 안의 편집.
   replay: {
     ringTicks: 330, // 되감아 둘 세계 틱 (5.5초)
-    recordAfter: 46, // 골 단계의 이 틱까지 담는다 (그물에 박힌 뒤 몇 걸음까지)
-    barsFrac: 0.08, barsInSec: 0.15, // 위아래 띠의 높이(화면 높이 비율) · 들어오는 시간
-    a: { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10, maxGap: 200 }, // 각도 A: 슈터 뒤 낮게, 킥 −30f → +10f
-    b: { before: 12, speed: 0.35, freeze: 12, behind: 3.4, side: 1.2, height: 2.9, fov: 38, track: 0.6 }, // 각도 B: 골문 뒤 반대 각, 골 −12f 부터. 그물 접촉에 12f 멈춤 + 공 궤적
+    recordAfter: 58, // 골 단계의 이 틱까지 담는다 (그물에 박힌 뒤 몇 걸음까지)
+    barsFrac: 0.08, barsInSec: 0.3, // 위아래 띠의 높이(화면 높이 비율) · 들어오는 시간
+    // 골: 각도 하나로 킥부터 그물까지. lead 킥 앞(세계 틱) · flightTicks 공이 나는 동안을 화면의 몇 틱에 맞출까 (빠르기는 speedMin … speedMax) · 그물에서 freeze 틱 멈춤 · 그 뒤 afterSpeed
+    // back 슈터 뒤 카메라 거리(m) → endBack 골문 앞에 설 때 · sides 옆으로 비켜 서는 거리(+ 경기장 안쪽) · heights 높이
+    one: { lead: 24, leadSpeed: 0.85, flightTicks: 84, speedMin: 0.3, speedMax: 1.2, freeze: 8, afterSpeed: 0.35, afterTicks: 36, back: 5.6, sides: [2.4, -2.4, 4.2, -4.2], heights: [2.7, 3.8], ends: [1.7, -1.7, 0.2, 3.4, -3.4, 4.8, -4.8], restWeight: 4, endBack: 7.4, fov: 42, maxGap: 150 }, // sides · heights · ends 는 후보: 공이 사람에 가장 덜 가리는 자리를 고른다. restWeight 그물에 닿는 때와 멎은 공이 가리지 않는 것을 이만큼 더 친다
+    // 슈퍼세이브의 다시 보기 (설정 '골과 선방'): 각도 A 슈터 뒤 → 각도 B 골키퍼 앞
+    a: { before: 30, after: 10, speed: 0.6, back: 4.8, side: 1.4, height: 1.0, fov: 44, specialLead: 10, maxGap: 200 },
+    b: { before: 12, speed: 0.35, freeze: 12, behind: 3.4, side: 1.2, height: 2.9, fov: 38, track: 0.6 },
     outTicks: 8, // 끝에서 띠가 걷히는 틱
     path: { width: 0.1, color: '#FFD23C' }, // 공 궤적 선
   },
@@ -197,7 +210,7 @@ export const BALANCE_FEEL = {
     special_release: { tier: 'A', hitStop: 10, scope: 'global', kinds: SPECIAL_KINDS, shake: 0.4, shakePx: 16, shakeSec: 0.4, zoom: [-4, 0.06, 0.35], kick: 4, flash: { target: 'screen', alpha: 0.5, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_launch', haptic: 80 },
     special_hit: { tier: 'A', hitStop: 6, scope: 'global', shake: 0.3, shakePx: 12, shakeSec: 0.3, zoom: [-3, 0.05, 0.25], kick: 3, flash: { target: 'victim', alpha: 1.0, frames: 4, color: 'element' }, slowmo: null, sound: 'sp_hit', haptic: 50 },
     clash: { tier: 'S', hitStop: 15, scope: 'global', shake: 0.5, shakePx: 24, shakeSec: 0.6, zoom: [-6, 0.08, 0.4], kick: 6, flash: { target: 'screen', alpha: 0.6, frames: 6 }, slowmo: { scale: 0.25, ticks: 20 }, sound: 'clash', haptic: [100, 50, 150] },
-    goal: { tier: 'S', hitStop: 10, scope: 'global', shake: 0.35, shakePx: 16, shakeSec: 0.5, zoom: [-5, 0.08, 0.4], zoomHold: true, kick: 0, flash: { target: 'screen', alpha: 0.3, frames: 6, color: 'team' }, slowmo: { scale: 0.25, ticks: 30 }, sound: 'goal_net', haptic: 200 },
+    goal: { tier: 'S', hitStop: 10, scope: 'global', shake: 0.35, shakePx: 16, shakeSec: 0.5, zoom: [-5, 0.08, 0.6], zoomHold: 1.43, kick: 0, flash: { target: 'screen', alpha: 0.3, frames: 6, color: 'team' }, slowmo: { scale: 0.25, ticks: 30 }, sound: 'goal_net', haptic: 200 },
     hazard: { tier: 'B', hitStop: 4, scope: 'local', shake: 0.3, shakePx: 14, shakeSec: 0.4, zoom: null, kick: 0, flash: { target: 'victim', alpha: 0.8, frames: 3 }, slowmo: null, sound: 'hazard', haptic: 40 },
     // 0단계 C 사건 계약: 새 등급 7개. 값은 지금 대신 쓰는 등급을 그대로 옮겼다(sim 타이밍은 옛 등급 그대로 — feel-build 가 FEEL 1.2절 값으로 바꾼다).
     kick_clear: { tier: 'C', hitStop: 2, scope: 'local', shake: 0.05, shakePx: 2, shakeSec: 0.1, zoom: null, kick: 0, flash: null, slowmo: null, sound: 'kick_clear', haptic: 15 }, // FEEL 1.3: 클리어 · 펀트 (시간은 sim 이 아직 kick_shot 으로 건다)

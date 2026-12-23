@@ -481,7 +481,7 @@ Result   { winner: 0|1|−1, score:[int,int], golden: bool, judged: bool, mvp: p
 | `intro` | 경기 시작 (`cfg.options.intro` 가 참일 때만) | `match.intro.ticks`. `skipAfter` 뒤 사람이 아무 버튼이나 누르면 끝 | 멈춤 | 선수들은 `emote` |
 | `kickoff` | 경기 시작, 골 뒤, 하프타임 뒤, 골든골 시작 | 정렬 `kickoff.setupTicks` + 휘슬 `kickoff.whistleTicks` | 멈춤 | 정렬 동안 선수는 `scripted` 로 제자리에 뛰어가고, 정렬이 끝나는 틱에 **정확한 자리로 맞춰 놓는다**(속도 0, 스태미나·균형 가득). 휘슬이 끝나면 `play` |
 | `play` | 휘슬 끝 | 시계가 다할 때까지 | 흐름 | 조작을 받는다 |
-| `goal` | 공이 골문 안으로 | `goal.netCamTicks + goal.celebrateTicks`. `goal.skipAfter` 뒤 건너뛸 수 있다 | 멈춤 | 넣은 팀 `emote`(세리머니), 먹은 팀 `emote`(낙담). 끝나면 실점 팀 킥오프. 골든골이면 `fulltime` |
+| `goal` | 공이 골문 안으로 | `goal.netCamTicks`(104, 공이 든 그물) `+ goal.celebrateTicks`(160, 넣은 선수) `+ goal.replayTicks`(170, 설정 `replay` 가 끔이면 0). 골 뒤 `goal.skipAfter`(75)부터 **새로 누른** 단추가 다음 토막으로 넘긴다. 한 번에 한 토막이고, 넣은 선수의 토막은 시작한 뒤 `goal.celebSkipAfter`(100), 다시 보기는 `goal.partSkipAfter`(40)가 지나야 넘길 수 있다(`rules.goalSkipFrom`). 그물 안의 공은 되튀어도 줄 밖으로 나오지 않는다(`goal.rest`, `physics.restInNet` — 화면 있는 경기의 골 단계에서만). 화면 없는 경기는 1 틱 | 멈춤 | 넣은 팀 `emote`(세리머니), 먹은 팀 `emote`(낙담). 끝나면 실점 팀 킥오프. 골든골이면 `fulltime`. 시간이 다 된 뒤의 골이면 킥오프 대형을 2 틱만 지나 종료 휘슬. 사람이 하는 경기는 남은 시간이 `goal.lastTicks`(60) 안일 때의 골도 같다 |
 | `halftime` | 전반 종료 | `halftime.cardTicks`. `skipAfter` 뒤 건너뛸 수 있다 | 멈춤 | 전원 기력 `+ki.halftimeBonus`. 끝나면 `period = 2`, 팀 1 킥오프 |
 | `fulltime` | 후반 종료에 승부가 났을 때, 골든골의 골 뒤, 무승부 허용일 때 후반 종료 | `fulltime.whistleTicks` | 멈춤 | 끝나면 `result` 를 채우고 `ended` |
 | `ended` | | — | 멈춤 | `step()` 은 `tick` 만 올린다 |
@@ -4231,7 +4231,12 @@ GDD 2.2 의 "상대는 첫 터치 또는 90틱이 지날 때까지 센터 서클
 | 거북선 | `gfx/fx/ship.js` · `camera/shots.js` `SHIP_BACK` · `EXTRA_SHOTS.ship` | 배를 시전자의 뒤로 `SHIP_BACK` 만큼 물리고 준비 동작을 제 카메라로 잡는다. 돌진하는 배가 공을 가리면 0.35 로 비친다 |
 | 몸을 뚫은 퍼펙트 슛 | 사건 `shotThrough` → `BALANCE.feel.shotThrough` · `fx/feel.js` · `shotfx.js` `shot_through` · `audio/matchfx.js` `_through()` | 등급표(`feel.classes`, 31줄)의 밖에 있는 조리표다. 정지는 sim 이 `body_block` 으로 건다. 줌이 없고(슛의 줌이 공을 타고 있다) 꼬리 · 길 · 관중의 기대를 끊지 않는다. 글자 '뚫었다!'는 사람 팀의 슛에만 |
 | 서서 뺏기 | `fx/feel.js` `strikeEv` · `feel.audio.stealUnder` | `steal` 의 `how` 가 `strike` 면 `heavy` 의 그림 · 글자 · 흔들림과 `hit_heavy` 소리를 한 번 더 낸다. 규칙의 등급은 그대로다 |
-| 골 장면 | `camera/goalseq.js` · `replay.js` `_pickJoiners()` · `feel.goalSeq` · `ui/hud.js` `hud-aside` | 그물 카메라는 공을 본다. 축하 카메라는 넣은 선수의 지금 자리를 따른다. 함께 기뻐하는 동료는 카메라에서 본 좌우 뒤쪽에 선다. 축하가 시작되면 골 글자가 왼쪽으로 비킨다 |
+| 골 장면 — 카메라 | `camera/goalseq.js` `goalWatch` → `goalCeleb` · `feel.goalSeq.watch` · `change` | 골이 먼저다. 플레이어가 보던 쪽 그대로 36 틱에 한 번 다가가 그물 · 공 · 골키퍼를 잡고 1.7초까지 끊지 않는다. 공이 기둥 · 골키퍼에 가릴 때만 26° 안에서 돈다(`clearView`). 그 뒤 화면은 한 번만 바뀐다: 넣은 선수가 이미 화면 안이고 갈 길이 7 m 안이면 48 틱에 걸쳐 옮겨 가고, 아니면 22 틱 동안 겹쳐 넘긴다(`gfx/dissolve.js`). 끊는 화면은 없다 |
+| 골 장면 — 사람 | `gfx/goalplan.js`(자리, 골의 순간에 한 번) · `gfx/goalview.js`(보기 전용 경기) | sim 은 골 단계에 선수의 시계를 멈춘다. 렌더가 선수마다 껍데기를 씌워 축하 동작을 처음부터 흘리고, 무적 깜빡임과 발밑의 고리를 걷고, 상대를 화면 밖으로 내보내고, 동료 둘을 옆 뒤에 세운다. 골키퍼는 1부 내내 골문 앞에 있다가 화면이 넘어갈 때 비킨다. sim 의 값은 고치지 않는다 |
+| 골 장면 — 글자 · 축포 | `ui/hud.js` `_goalSide()` · `match.goal.bannerDelay` · `stage/arena.js` `held` · `fx/index.js` `goalPaper()` | '골!!' 은 공이 그물에 닿을 때(28 틱) 공의 반대쪽에 뜨고, 경기 중의 글자와 슛 막대는 골과 함께 걷힌다. 넣은 선수나 골키퍼가 글자 자리에 서 있으면 위로 올린다(`hud-side-up`). 슛의 충격 고리 · 불꽃은 느린 화면을 타지 않고 `goalSeq.clearSec`(0.25초) 안에 사라진다(`hurry()`). 축포 · 색종이 · 전광판은 화면이 넣은 선수에게 넘어갈 때 시작한다. 그의 뒤로도 팀색 색종이가 내린다 |
+| 골 장면 — 다시 보기 | `gfx/replay.js` · `feel.replay.one` | 겹쳐 들어와 각도 하나로 킥부터 그물까지 2.8초. 서는 자리는 멎은 공이 골키퍼 · 기둥에 가리지 않는 쪽(`restWeight`). 이름표와 발밑의 고리는 걷는다. 적힌 빠르기는 찬 순간의 값이다. 나갈 때도 겹쳐 넘긴다. 골든골로 끝나면 '경기 종료' 와 이긴 팀이 뜨고, 끝난 화면에는 터치 단추가 없다 |
+| 골 장면 — 도전 모드의 구장 | `stage/venuecam.js`(`arena.goalCam`) | 차례 · 길이는 같다. 그물을 다 본 뒤 늘 겹쳐 넘기고, 카메라는 사람 · 관중석 · 학교가 뒤에 오는 쪽에 선다. 상대는 화면 밖으로 비킨다. 검사는 `tools/career/venue_check.mjs --pure --goals` |
+| 골 장면 — 검사 | `tools/simtest/goal_scene_proof.mjs` | 화면 바뀜 수 · 공이 보이는 시간 · 그물 속 공이 남는가(여덟 구장) · 넣은 선수의 시간 · 건너뛰기(터치 · 키보드 · 패드) · 골든골과 종료 직전 골의 차례 · 자책골 · 먹힌 골을 틱마다 잰다 |
 | 다시 보기의 이름 | `replay.js` `spBy` · `_dropSpecial()` | 필살기를 낸 선수가 아닌 선수가 차면 필살기 이름을 버린다 |
 | 터치 단추의 자리 | `ui/touch.js` `corner()` · `camera/follow.js` `clearCorner()` · `feel.touchCorner` | 단추 묶음(화면의 몫)에 공 · 조종 선수 · 크로스를 받을 선수가 들면 보는 점을 옆이나 앞으로 5.5 m 까지 옮긴다. 우리가 크로스 자리에 서면 먼 쪽 골대 앞을 미리 비운다. 터치가 아니면 아무 일도 없다 |
 | 터치 단추의 글자 | `ui/touch.js` `_acts()` · `_offName()` · `.tp-btn-up` | 넘어졌거나 떠 있는 동안에도 A 는 슬라이딩, B 는 타격 · 어깨치기. 공을 가지면 A 위에 '▲ 스루' |

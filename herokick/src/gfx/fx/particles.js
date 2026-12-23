@@ -93,6 +93,15 @@ function makeBrush() {
   };
 }
 
+/** 칸 i 의 남은 수명을 sec 초로 줄인다. 지금 모양(수명의 몫)은 그대로 이어진다 → 나이에 곱한 배율 */
+function shorten(age, life, i, sec) {
+  const left = life[i] - age[i];
+  if (left <= sec) return 1;
+  const k = sec / left;
+  age[i] *= k; life[i] *= k;
+  return k;
+}
+
 export class ParticlePool {
   /** capacity: 잡아 두는 최대 수. additive: 더하기 섞기(빛) / 아니면 보통 섞기(먼지 · 파편) */
   constructor(capacity, { additive = true } = {}) {
@@ -237,6 +246,12 @@ export class ParticlePool {
     }
     this._upload();
     this.points.geometry.setDrawRange(0, this.alive > 0 ? this.limit : 0);
+  }
+
+  /** 세계 시간으로 흐르던 점을 제 시간으로 돌려 sec 초 안에 걷는다 (골의 느린 화면에서 앞의 불꽃이 늘어지지 않게) */
+  hurry(sec) {
+    if (this.alive === 0) return;
+    for (let i = 0; i < this.limit; i++) if (this.life[i] > 0 && this.flags[i] & 1) { this.flags[i] &= ~1; shorten(this.age, this.life, i, sec); }
   }
 
   _upload() {
@@ -384,6 +399,11 @@ export class StreakPool {
     }
   }
 
+  /** ParticlePool.hurry 와 같다. 간 거리(빠르기 × 나이)는 그대로 이어지게 빠르기를 함께 올린다 */
+  hurry(sec) {
+    for (let i = 0; i < this.limit; i++) if (this.life[i] > 0 && this.world[i]) { this.world[i] = 0; this.speed[i] /= shorten(this.age, this.life, i, sec); }
+  }
+
   /** 이번 프레임에 마디 하나를 바로 그린다 (공 꼬리처럼 상태에서 오는 것) */
   segment(ax, ay, az, bx, by, bz, w, r, g, b, cam) {
     if (this.used >= this.cap) return;
@@ -467,6 +487,11 @@ export class RingPool {
       this.ring(this.p[i3], this.p[i3 + 1], this.p[i3 + 2], this.r0[i] + (this.r1[i] - this.r0[i]) * e,
         this.rgb[i3] * fade, this.rgb[i3 + 1] * fade, this.rgb[i3 + 2] * fade, this.nrm[i3], this.nrm[i3 + 1], this.nrm[i3 + 2]);
     }
+  }
+
+  /** ParticlePool.hurry 와 같다 */
+  hurry(sec) {
+    for (let i = 0; i < this.cap; i++) if (this.life[i] > 0 && this.world[i]) { this.world[i] = 0; shorten(this.age, this.life, i, sec); }
   }
 
   /** 이번 프레임에 고리 하나를 바로 그린다 (해저드 예고 원처럼 상태에서 오는 것) */

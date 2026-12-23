@@ -163,12 +163,13 @@ export class Notices {
   onEvent(ev, match) {
     if (!this.st) return;
     const n = noticeTier(ev, match, this.st);
+    if (ev.type === 'goal') this._yieldGoal(ev);        // 골의 글자를 걸기 앞: 플레이의 글자는 모두 물러난다
     if (n) this._queue(n, match);
     const c = commentaryPick(ev, match, this.st);
     if (c) { const go = this.gate.offer(c, match.tick | 0); if (go) this._say(go, match); }
     switch (ev.type) {
       case 'passDone': this._chain(match); break;
-      case 'goal': this._yieldGoal(ev);   // falls through
+      case 'goal': this._chainOff(); break;
       case 'possession': case 'kickoff': if (this.st.chain.n < (PR.chainShow ?? 3)) this._chainOff(); break;
       case 'shotCharged': if (ev.stage === 'start') this._chargeTip(ev, match); break;
       case 'shotThrough': this._yieldAt(ev); break;
@@ -200,7 +201,7 @@ export class Notices {
       let name = '';
       if (p) { try { name = this.ctx.data.getHero(this.ctx.data.whoOf(match, p)).name; } catch { name = ''; } }
       sub = name ? t(n.own ? 'banner.ownScorer' : 'banner.scorer', { name }) : '';
-      const extra = n.hatTrick ? t('banner.hatTrick') : n.chain ? t('banner.chainGoal', { n: n.chain }) : '';
+      const extra = n.hatTrick ? t('banner.hatTrick') : n.chain ? t('banner.chainGoal', { n: n.chain }) : this.goalExtra || '';
       if (extra) sub = sub ? sub + '  ' + extra : extra;
       const tm = match.teams[n.team];
       this.hud.banner(t(n.key), { rank: 'goal', color: tm ? tm.colors.primary : '#FFFFFF', ticks: n.ticks, sub });
@@ -208,7 +209,8 @@ export class Notices {
     }
     let vars = n.vars;
     if (n.prompt) vars = { key: (KEY_NAMES[keyDevice(this.ctx)] || KEY_NAMES.kb).S };
-    this.hud.banner(t(n.key, vars), { rank: n.tier === 1 ? 'big' : (n.key.startsWith('banner.golden') ? 'big' : RANK[n.tier]), color: n.color, ticks: n.ticks });
+    const won = n.winner >= 0 ? match.teams[n.winner] : null;
+    this.hud.banner(t(n.key, vars), { rank: n.tier === 1 ? 'big' : (n.key.startsWith('banner.golden') ? 'big' : RANK[n.tier]), color: n.color, ticks: n.ticks, sub: won ? t('result.teamWin', { team: won.name }) : '' });
   }
 
   /** 수비 필살기 · 특수 세이브의 결과 (PLAY3 2.8): 필살기 이름 한 줄 + 결과 글자. 성공은 밝게, 실패는 잿빛, 상대에게 당한 것은 붉게, 30초 안에 되풀이되면 작게 */
@@ -230,21 +232,19 @@ export class Notices {
     toggle(this.root, 'nt-has-sp', true);
   }
 
-  /** 골이 났다: 떠 있던 수비 결과 글자는 '골!!' 밑으로 작게 물러나고, 축하 장면이 시작되면 끝난다 */
+  /** 골이 났다: '골!!' 은 공이 그물에 닿을 때 뜬다 (match.goal.bannerDelay). 그 앞에 플레이에서 남은 글자는 모두 거둔다 — 칭찬 팝업 · 수비 결과 · 연타 · 알림 줄 · 앞의 큰 글자.
+   *  넣은 팀에 떠 있던 칭찬('퍼펙트!')은 '골!!' 의 아래 줄로 옮겨 적는다 (글자 하나로 합친다) */
   _yieldGoal(ev) {
-    // 먹힌 팀의 칭찬 팝업(튀어나온 공을 다시 넣기 전의 '슈퍼세이브!' 등)은 곧바로 사라지기 시작한다. '골!!' 옆에 남으면 막은 것처럼 읽힌다
-    const lost = this.st && 1 - ev.team === this.st.mine ? 1 : 2;
-    this.pending[lost] = null;
-    this._fadePop(lost);
-    // 넣은 팀의 팝업('퍼펙트!')은 남기되, 화면 가운데 위의 '골!!' 과 닿을 자리로 올라가 있으면 거둔다
-    const won = 3 - lost, G = this.pops[won];
-    if (this.life[won] > 0 && G && G.box.style.top) {
-      const D = (this.ctx.dom && this.ctx.dom.hud) || {}, W = D.clientWidth || 1280, H = D.clientHeight || 720, x = G.box.offsetLeft, hw = G.box.offsetWidth / 2;
-      if (G.box.offsetTop < H * 0.42 && x + hw > W * 0.4 && x - hw < W * 0.6) this._fadePop(won);
-    }
+    const now = this._now(), H = this.hud, lost = this.st && 1 - ev.team === this.st.mine ? 1 : 2, won = 3 - lost;
+    this.goalExtra = this.life[won] > now && !ev.own && this.pops[won] ? this.pops[won].text.textContent || '' : '';
+    this.pending.fill(null);
+    this._fadePop(1); this._fadePop(2);
+    if (this.life[3] > now + 12) this.life[3] = now + 12;
+    if (H.banners && H.banners.life > 0) H.banners.life = Math.min(H.banners.life, H.banners.t + 0.2);
+    if (H.combo && H.combo.life > 0) H.combo.life = Math.min(H.combo.life, H.combo.t + 0.2);
     if (!this.sp || !(this.life[5] > 0)) return;
     this.sp.box.classList.add('nt-under');
-    this.life[5] = Math.min(this.life[5], this._now() + 40);
+    this.life[5] = Math.min(this.life[5], now + 20);
   }
 
   /** 떠 있는 칭찬 팝업을 지금부터 12틱에 걸쳐 거둔다 (popFrame 의 흐려지는 구간, 마지막 4분의 1만 남긴다) */

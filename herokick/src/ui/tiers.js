@@ -18,6 +18,7 @@ import { BALANCE_HUD } from '../data/balance_hud.js';
 import { RESULT_NOTICE, STEAL_NOTICE, STEAL_TEXT, resultLook } from './cuelook.js';
 
 const F = BALANCE_HUD;
+const MG = (BALANCE.match && BALANCE.match.goal) || {};
 const NT = F.notices || {};
 const PR = F.praise || {};
 const CM = F.commentary || {};
@@ -165,7 +166,7 @@ function classify(ev, match, st) {
       const chainN = g.chain >= (PR.chainGoal ?? 5) ? g.chain : 0;
       return {
         tier: 1, key: ev.own ? 'banner.ownGoal' : 'banner.goal', team: ev.team, side: 'center', cls: 'S',
-        ticks: (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.bannerTicks) || TK.T1,
+        ticks: MG.bannerTicks || TK.T1, after: match.phase === 'goal' && match.phaseLen > (MG.bannerDelay || 0) ? MG.bannerDelay || 0 : 0,
         scorer: ev.scorer, own: !!ev.own, chain: chainN, hatTrick: !ev.own && g.n === (PR.hatTrick ?? 3), force: true,
       };
     }
@@ -173,6 +174,8 @@ function classify(ev, match, st) {
       : { tier: 2, key: 'banner.golden.' + ev.stage, side: 'center', cls: 'A', color: '#FFD23C' };
     case 'clock': return ev.kind === 'buzzer' ? { tier: 1, key: 'banner.buzzer', side: 'center', cls: 'S', color: '#FF6A4A' } : null;
     case 'whistle': return ev.kind === 'full' ? { tier: 1, key: 'banner.full', side: 'center', cls: 'S' } : null;   // 하프는 하프타임 판이 크게 보인다
+    case 'phase': return ev.phase === 'fulltime' && match.period === 3 && !(match.golden && match.golden.judged)      // 골든골: 휘슬 없이 끝난다 — 끝난 것과 이긴 팀을 함께 알린다
+      ? { tier: 1, key: 'banner.full', side: 'center', cls: 'S', winner: match.score[0] > match.score[1] ? 0 : 1, force: true } : null;
     case 'kickoff': {
       const per = match.period || 1;
       if (practice || st.kickoffShown[per] || !(NT.kickoffPeriods || [1]).includes(per)) { st.kickoffShown[per] = true; return null; }
@@ -282,6 +285,11 @@ function admit(c, st, tick) {
   const cLeft = C.until - tick;
   c.ticks = c.ticks || TK['T' + c.tier] || 48;
   c.delay = 0;
+  if (c.after > 0) {                                  // 골: 공이 그물에 닿을 때 뜬다. 그동안 다른 큰 글자가 끼어들지 않게 자리는 지금 잡는다
+    c.delay = c.after;
+    C.tier = c.tier; C.until = tick + c.delay + c.ticks;
+    return c;
+  }
   if (c.side === 'result') return C.tier === 1 && cLeft > 0 ? null : c;     // 골 · 경기 끝의 큰 글자만 필살기 결과를 덮는다
   if (c.tier <= 2) {
     if (cLeft > 0 && !(c.force && c.tier <= C.tier) && !(c.tier < C.tier)) {

@@ -10,6 +10,9 @@ import { buildProps, layoutFor, thinEntries, entryMatrix } from './props.js';
 import { buildScoreboard } from './scoreboard.js';
 import { buildWeather } from './weather.js';
 import { buildHazards } from './hazards.js';
+import { BALANCE } from '../../data/index.js';
+
+const PARTY_AT = (BALANCE.match && BALANCE.match.goal && BALANCE.match.goal.netCamTicks) || 0;   // 골의 축포가 시작되는 골 단계의 틱
 
 /**
  * buildArena({ pitch, catalog, layouts, quality, night, assets, text, mood }) → Promise<Arena>
@@ -76,12 +79,17 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
   };
 
   let time = 0;
+  // 골의 축포 · 색종이 · 테마 연출 · 전광판은 화면이 넣은 선수에게 넘어갈 때 시작한다 (그 앞에는 공이 든 그물만 보인다). 관중의 환호와 그물은 바로
+  let held = null, heldMatch = null;
+  const party = (ev, match) => { if (cfx) cfx.onEvent(ev, match); if (show && !(dress && dress.mutes(ev))) show.onEvent(ev, match); if (dir) dir.onEvent(ev, match); };
+  const release = () => { const ev = held, m = heldMatch; held = null; heldMatch = null; party(ev, m); };
   return {
     id: pitch.id,
     key: pitch.id + (night ? ':night' : '') + (venue ? ':' + venue.key : ''),
     venue, pitch, night, root, stats, hazards, weather, goals, crowd, crowdMood: mood, crowdFx: cfx, director: dir,
     get gust() { return hazards.gust; },
     sync(match) {
+      if (held && match && (match.phase !== 'goal' || match.phaseTick >= PARTY_AT)) release();
       board.sync(match);
       if (dress) dress.sync(match);
       hazards.sync(match, time);
@@ -96,9 +104,9 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
     bindRig(rig) { if (show) { show.bindRig(rig); show.mood = mood; } if (dir) dir.bindRig(rig); },
     onEvent(ev, match) {
       mood.onEvent(ev, match);
-      if (cfx) cfx.onEvent(ev, match);
-      if (show && !(dress && dress.mutes(ev))) show.onEvent(ev, match);
-      if (dir) dir.onEvent(ev, match);
+      if (held && ev.type === 'phase' && ev.phase !== 'goal') release();      // 'goal' 단계의 사건은 골과 같은 틱에 온다
+      if (ev.type === 'goal' && match && match.phase === 'goal' && match.phaseLen > PARTY_AT && match.phaseTick < PARTY_AT) { held = ev; heldMatch = match; }
+      else party(ev, match);
       switch (ev.type) {
         case 'net': goals.onNet(ev); break;
         case 'goal': goals.onGoal(ev); break;
@@ -129,7 +137,7 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
       if (show) show.setTeams(c0, c1);
       if (dir) dir.setTeams(match);
     },
-    reset(keepMood = false) { goals.reset(); if (cfx) cfx.clear(); if (!keepMood) mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
+    reset(keepMood = false) { held = null; heldMatch = null; goals.reset(); if (cfx) cfx.clear(); if (!keepMood) mood.reset(null); if (show) show.reset(); if (dir) dir.reset(); },
     setViewport(h, fov) { weather.setViewport(h, fov); if (show) show.setViewport(h, fov); },
     dispose() { if (dir) dir.dispose(); if (crowd) crowd.dispose(); disposeObject(root); },
   };

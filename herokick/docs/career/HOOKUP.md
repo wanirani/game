@@ -2498,11 +2498,11 @@ export async function buildArena({ pitch, catalog, layouts, quality, night = fal
 시험: `venue_check.mjs --shots` 의 골 장면.
 
 ```js 지금
-      if (show) show.onEvent(ev, match);
+if (cfx) cfx.onEvent(ev, match); if (show) show.onEvent(ev, match);
 ```
 
 ```js 바꿈
-      if (show && !(dress && dress.mutes(ev))) show.onEvent(ev, match);
+if (cfx) cfx.onEvent(ev, match); if (show && !(dress && dress.mutes(ev))) show.onEvent(ev, match);
 ```
 
 ### G2-10 `src/gfx/stage.js` `_arenaFor`
@@ -3988,34 +3988,32 @@ export function makeCharMaterial(src, uniforms) {
 
 ### G5-02 `src/gfx/camera/goalseq.js` `onGoal`
 
-왜: 동네 구장은 한쪽에만 사람과 관중석이 있다. 골망 카메라 다음의 두 샷(다가가기, 축하)이 넣은 선수의 정면만 따라가면 빈 땅을 본다(GR-15). 구장이 있으면 `stage/venuecam.js` 가 뒤에 사람과 관중석이 오는 쪽을 골라 같은 두 샷을 건다. 샷의 식 · 거리 · 길이는 그대로다.
+왜: 동네 구장은 한쪽에만 사람과 관중석이 있다. 골 장면의 두 번째 토막(넣은 선수)이 플레이어가 보던 쪽만 따라가면 빈 땅을 본다(GR-15). 구장이 있으면 `stage/venuecam.js` 가 뒤에 사람과 관중석이 오는 쪽을 골라 축하 샷을 건다. 차례(골 → 한 번 겹쳐 넘기기 → 넣은 선수 → 다시 보기) · 샷의 식 · 거리 · 길이는 영웅 경기와 같다.
 시험: `venue_check.mjs --goals`.
 
 ```js 지금
-  // 넣은 선수: 마무리 20f → 정면 축하 (F-12 ③). 자책골 · 넣은 선수 없음 = 옛 궤도
+  const who = match.players[plan.star];
 ```
 
 ```js 바꿈
   // 도전 모드의 구장: 사람과 관중석이 뒤에 오는 쪽에서 잡는다 (stage/venuecam.js). 영웅 경기의 경기장에는 goalCam 이 없다
   const arena = cam.ctx.stage && cam.ctx.stage.active;
-  if (arena && arena.goalCam && arena.goalCam.shoot(cam, match, GOAL_FNS)) return;
-  // 넣은 선수: 마무리 20f → 정면 축하 (F-12 ③). 자책골 · 넣은 선수 없음 = 옛 궤도
+  if (arena && arena.goalCam && arena.goalCam.shoot(cam, match, GOAL_FNS, plan)) return;
+  const who = match.players[plan.star];
 ```
 
 ### G5-03 `src/gfx/replay.js` `view`
 
-왜: 골 뒤에도 AI 선수는 계속 걷거나 뛴다. 그래서 넣은 선수가 화면 밖으로 나가거나 상대가 카메라 앞을 막는다(GR-15). 구장이 있으면 축하하는 120틱 동안만 넣은 선수를 세워 두고, 카메라와 그 사이에 있던 사람을 뒤로 물린 '보기 전용 경기' 를 그린다. 시뮬레이션은 그대로다. `view` 가 null 이면 지금의 `_celebrate` 로 간다.
+왜: 골 뒤에도 AI 선수는 계속 걷거나 뛴다. 그래서 넣은 선수가 화면 밖으로 나가거나 상대가 카메라 앞을 막는다(GR-15). 구장이 있으면 축하하는 토막 동안만 넣은 선수를 세워 두고, 카메라와 그 사이에 있던 사람을 뒤로 물린 '보기 전용 경기' 를 그린다. 시뮬레이션은 그대로다. `view` 가 null 이면 영웅 경기의 `goalView.frame` 으로 간다.
 시험: `venue_check.mjs --goals`.
 
 ```js 지금
-    if (pt >= NET && pt < t0 + rt) return this._celebrate(match, frame, pt);
+    const out = this.goalView.frame(match, frame);
 ```
 
 ```js 바꿈
-    if (pt >= NET && pt < t0 + rt) {
-      const arena = this.ctx.stage && this.ctx.stage.active, gc = arena && arena.goalCam;   // 도전 모드 구장의 골 장면 (stage/venuecam.js)
-      return (gc && gc.view(match, frame, pt)) || this._celebrate(match, frame, pt);
-    }
+    const arena = this.ctx.stage && this.ctx.stage.active, gc = pt >= NET && arena ? arena.goalCam : null;   // 도전 모드 구장의 골 장면 (stage/venuecam.js)
+    const out = (gc && gc.view(match, frame, pt, plan)) || this.goalView.frame(match, frame);
 ```
 
 ### G5-04 `src/ui/screens/loading.js` `build` 의 경기장 이름
@@ -4599,7 +4597,7 @@ function sharedGeos() {
 ```js 바꿈
       m.tag.position.set(0, top + (m.arrow.visible ? 0.85 : 0.42), 0);
       if (m.me) {
-        const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && !match.cine;
+        const px = Math.max(1, S.H / REF_H), s = (ME.tagPx * px) / S.ppm, on = !out && match.phase !== 'goal' && !match.goalScene && !match.cine;
         m.tag.visible = on;
         m.meRing.visible = on && visible;
         if (on) {

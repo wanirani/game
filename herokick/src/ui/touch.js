@@ -34,6 +34,7 @@ const SCALE_FLOOR = 0.72;
 const HIT_SLOP = 1.18;                 // 단추의 둥근 판정은 그림보다 18% 넓다
 const RUMBLE_MS = 12;
 const SKIP_PHASES = new Set(['intro', 'goal', 'halftime']);
+const TAP_MS = 260, TAP_PX = 14;               // 골 장면에서 스틱 자리를 '톡' 친 것: 이보다 짧고 덜 움직인 손가락
 // 손가락이 없을 때 흐린 스틱을 보여 줄 자리 (720 기준 px, 가운데). 아래는 HUD 의 조종 선수 카드(왼쪽 아래) 위로 — 140 이면
 // 가로 폰(844 × 390 · 932 × 430)에서 고리 아래쪽이 카드 윗변을 덮었다.
 const STICK_HOME = { left: 150, bottom: 196 };
@@ -418,8 +419,9 @@ export class Touch {
       const key = zone === this.zoneBtns ? hitButton(this.rects, ev.clientX, ev.clientY) : null;
       if (key) { rec.kind = 'btn'; this._press(rec, key, ev.clientX, ev.clientY); }
     }
-    // 연출 단계: 단추 밖 아무 곳이나 누르면 a 누름 (20.12절)
-    if (rec.kind !== 'btn' && this._skippable()) { rec.skip = true; this.skipA += 1; }
+    // 연출 단계: 단추 밖 아무 곳이나 누르면 a 누름 (20.12절). 골 장면의 스틱 자리는 다르다: 다음 플레이를 기다리며 엄지를 다시 얹는
+    // 것은 넘기려는 뜻이 아니다 → 짧게 톡 친 것만 (_up)
+    if (rec.kind === 'stick' && this._phase() === 'goal') { rec.tap = true; rec.x0 = ev.clientX; rec.y0 = ev.clientY; rec.t0 = nowMs(); } else if (rec.kind !== 'btn' && this._skippable()) { rec.skip = true; this.skipA += 1; }
     this._push();
   }
 
@@ -427,7 +429,10 @@ export class Touch {
     const rec = this.pointers.get(ev.pointerId);
     if (!rec) return;
     ev.preventDefault();
-    if (rec.kind === 'stick') { this._stickMove(ev.clientX, ev.clientY); this._push(); return; }
+    if (rec.kind === 'stick') {
+      if (rec.tap && Math.hypot(ev.clientX - rec.x0, ev.clientY - rec.y0) > TAP_PX) rec.tap = false;
+      this._stickMove(ev.clientX, ev.clientY); this._push(); return;
+    }
     if (rec.kind === 'btn' && (rec.key === 'b' || rec.mode === 'defer' || rec.mode === 'done')) { this._swipe(rec, ev.clientX, ev.clientY); this._push(); return; }
     if (rec.kind === 'btn' || rec.kind === 'none') {
       this._measure();
@@ -443,7 +448,10 @@ export class Touch {
     const rec = this.pointers.get(ev.pointerId);
     if (!rec) return;
     this.pointers.delete(ev.pointerId);
-    if (rec.kind === 'stick') this._stickEnd();
+    if (rec.kind === 'stick') {
+      this._stickEnd();
+      if (rec.tap && nowMs() - rec.t0 <= TAP_MS && this._phase() === 'goal') this.pulse.a = true;
+    }
     if (rec.key) this._release(rec);
     if (rec.skip) this.skipA = Math.max(0, this.skipA - 1);
     this._push();
@@ -587,6 +595,8 @@ export class Touch {
     this.stickEl.__v_top = undefined;
     setVar(this.knob, 'transform', 'translate(-50%, -50%)');
   }
+
+  _phase() { const m = this.ctx.match; return m ? m.phase : ''; }
 
   _skippable() {
     const m = this.ctx.match;

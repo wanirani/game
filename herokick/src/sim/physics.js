@@ -911,6 +911,22 @@ function held(match) {
 const CTX_PLAY = { rng: true, hooks: null, netQuiet: true };
 const CTX_IDLE = { rng: false, hooks: null, netQuiet: true };
 
+/**
+ * 골 장면의 공 (phase 'goal', 화면이 있는 경기만): 골문 안에서 경기장 쪽으로 되튀는 공은 그물 앞에서 멎는다. 들어가는 공은 건드리지 않는다.
+ * 화면 없는 경기의 골 단계는 1 틱이고 킥오프가 공을 다시 놓으므로(placeBall) 경기의 결과는 달라지지 않는다.
+ */
+function restInNet(b, dt) {
+  if (Math.abs(b.x) <= L || Math.abs(b.z) > G.halfWidth) return;
+  const sx = Math.sign(b.x);
+  const out = -sx * b.vx;
+  if (out < 0) return;
+  const R = BALANCE.match.goal.rest;
+  const k = Math.exp(-R.drag * dt);
+  b.vx = -sx * Math.min(out, R.out) * k;
+  b.vz *= k;
+  if (b.grounded) syncRoll(b);
+}
+
 export function stepBall(match, hooks) {
   const b = match.ball;
   const play = match.phase === 'play';
@@ -922,6 +938,7 @@ export function stepBall(match, hooks) {
       CTX_PLAY.hooks = hooks;
       freeTick(match, b, dt, envOf(match, ENV_REAL), play ? CTX_PLAY : CTX_IDLE);
       CTX_PLAY.hooks = null;
+      if (match.phase === 'goal' && !match.cfg.headless) restInNet(b, dt);
     }
     if (b.mode === 'free') {
       const sp = Math.hypot(b.vx, b.vy, b.vz);

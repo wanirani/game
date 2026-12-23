@@ -33,6 +33,7 @@ import { BALANCE } from '../data/index.js';
 import { clamp } from '../core/math.js';
 import { emit, modsOf } from './events.js';
 import { pressSwitch } from './switching.js';
+import { goalSkipFrom } from './rules.js';
 import { aerialNear, aerialMeet, crossArmable } from './shoot.js';
 
 const IN = BALANCE.input;
@@ -41,7 +42,8 @@ const TR = BALANCE.trap;
 const OT_TICKS = BALANCE.pass.oneTouch.bufferTicks;
 export const BITS = Object.freeze({ a: 1, b: 2, c: 4, s: 8, ult: 16, sprint: 32, switch: 64, lob: 128, through: 256, mod1: 512, mod2: 1024 });
 const SKIP_BITS = BITS.a | BITS.b | BITS.c | BITS.s | BITS.ult | BITS.lob | BITS.through;
-const SKIPPABLE = { intro: BALANCE.match.intro.skipAfter, goal: BALANCE.match.goal.skipAfter, halftime: BALANCE.match.halftime.skipAfter };
+// 골 단계는 토막마다 다르다 (rules.goalSkipFrom)
+const SKIPPABLE = { intro: BALANCE.match.intro.skipAfter, halftime: BALANCE.match.halftime.skipAfter };
 
 export function neutralInput() {
   return {
@@ -390,7 +392,7 @@ export function routeInputs(match, inputs) {
     core.hprev[i] = bits;
     if (!play) resetRec(core, i);
     // 1. 건너뛸 수 있는 연출 단계
-    const skipAfter = SKIPPABLE[match.phase];
+    const skipAfter = match.phase === 'goal' ? goalSkipFrom(match.phaseTick) : SKIPPABLE[match.phase];
     if (skipAfter !== undefined) {
       if ((pressed & SKIP_BITS) && match.phaseTick >= skipAfter && match.phaseLen > match.phaseTick) {
         emit(match, 'skip', { phase: match.phase });

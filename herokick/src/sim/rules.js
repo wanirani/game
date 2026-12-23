@@ -39,12 +39,34 @@ export function goalReplayTicks(match) {
   return match.cfg.headless || match.cfg.options.replay === 'off' ? 0 : M.goal.replayTicks;
 }
 
+/**
+ * 휘슬 직전의 골인가: 다음 킥오프는 곧바로 휘슬로 끝난다. 시간이 다 된 뒤의 골이거나,
+ * 사람이 하는 경기에서 남은 시간이 lastTicks 보다 적은 골 (사람 없는 경기는 규칙 그대로 남은 시간을 뛴다 — 화면이 있든 없든 같은 값).
+ */
+function lastGoal(match) {
+  if (match.period === 3 || (match.cfg.practice && match.cfg.practice.noClock) || !(match.clock.limit > 0)) return false;
+  const watched = !match.cfg.headless && match.cfg.humans.length > 0;
+  return match.clock.limit - match.clock.ticks <= (watched ? M.goal.lastTicks : 0);
+}
+
+/** 골 단계의 토막이 바뀌는 틱: [넣은 선수로, 다시 보기로]. */
+const GOAL_CELEB_AT = M.goal.netCamTicks;
+const GOAL_REPLAY_AT = M.goal.netCamTicks + M.goal.celebrateTicks;
+
+/** 골 단계의 지금 토막에서 이 틱부터 건너뛸 수 있다 (input.js). */
+export function goalSkipFrom(phaseTick) {
+  if (phaseTick < GOAL_CELEB_AT) return M.goal.skipAfter;
+  return phaseTick < GOAL_REPLAY_AT ? GOAL_CELEB_AT + M.goal.celebSkipAfter : GOAL_REPLAY_AT + M.goal.partSkipAfter;
+}
+
 export function phaseLength(match, phase) {
   const h = match.cfg.headless;
   switch (phase) {
     case 'intro': return M.intro.ticks;
     case 'kickoff': {
       const K = quickKickoff(match) ? M.kickoff.afterGoal : M.kickoff;
+      // 시간이 다 된 뒤의 골: 정렬 · 휘슬을 기다리지 않고 두 틱 만에 종료 휘슬로 간다 (킥오프 대형을 보여 주고 바로 끝내지 않게)
+      if (!h && quickKickoff(match) && lastGoal(match)) return 2;
       return (h ? 1 : K.setupTicks) + K.whistleTicks;
     }
     case 'goal': return h ? 1 : M.goal.netCamTicks + M.goal.celebrateTicks + goalReplayTicks(match);
@@ -55,6 +77,7 @@ export function phaseLength(match, phase) {
 }
 
 function setupLength(match) {
+  if (!match.cfg.headless && quickKickoff(match) && lastGoal(match)) return 1;
   return match.cfg.headless ? 1 : quickKickoff(match) ? M.kickoff.afterGoal.setupTicks : M.kickoff.setupTicks;
 }
 
@@ -157,6 +180,7 @@ function alignKickoff(match) {
   core.gkReq = [null, null];
   core.dbgHits = [];
   core.setupDone = true;
+  if (quickKickoff(match) && lastGoal(match)) match.clock.ticks = Math.max(match.clock.ticks, match.clock.limit);      // 남은 몇십 틱은 버리고 곧바로 휘슬로 간다
   match.goal = null;
   emit(match, 'whistle', { kind: 'kickoff' });
 }
@@ -373,10 +397,10 @@ export function rulesPre(match) {
     if (match.phaseTick >= setupLength(match)) alignKickoff(match);
     else steerScripted(match);
   }
-  // FEEL F-12: 다시보기 창이 있는 골에서 세리머니 중 건너뛰기(input.js 가 phaseLen 을 지금 틱으로 줄임)는 킥오프가 아니라 다시보기로 간다
-  if (match.phase === 'goal' && match.goal && match.goal.replayTicks > 0 && match.phaseLen >= 0 && match.phaseTick >= match.phaseLen) {
-    const replayAt = M.goal.netCamTicks + M.goal.celebrateTicks;
-    if (match.phaseTick < replayAt) { match.phaseTick = replayAt; match.phaseLen = replayAt + match.goal.replayTicks; }
+  // 골 단계의 건너뛰기(input.js 가 phaseLen 을 지금 틱으로 줄임)는 다음 토막으로만 간다: 그물 → 넣은 선수 → 다시 보기(있으면) → 킥오프
+  if (match.phase === 'goal' && match.goal && !match.cfg.headless && match.phaseLen >= 0 && match.phaseTick >= match.phaseLen) {
+    const next = match.phaseTick < GOAL_CELEB_AT ? GOAL_CELEB_AT : match.phaseTick < GOAL_REPLAY_AT && match.goal.replayTicks > 0 ? GOAL_REPLAY_AT : -1;
+    if (next >= 0) { match.phaseTick = next; match.phaseLen = phaseLength(match, 'goal'); }
   }
   if (match.phase !== 'play' && match.phaseLen >= 0 && match.phaseTick >= match.phaseLen) {
     if (match.phase === 'kickoff') startPlay(match);

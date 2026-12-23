@@ -91,7 +91,7 @@ function goalStage(V, cat, C, F) {
     const venue = V.resolveVenue(context(tier, n)), entries = V.venueEntries(venue.row, venue.count), stands = {};
     for (const s of venue.row.people) if (s.kind === 'seats') stands[s.prop] = { seats: V.standSeats(entries, s.prop, (cat.get(s.prop) || {}).meta) };
     const sights = C.sightsOf(entries, cat, V.placePeople({ venue, n: venue.count, stands }));
-    const bad = { block: 0, out: 0, view: 0, moved: 0, same: 0, tick: 0, far: 0 };
+    const bad = { block: 0, out: 0, view: 0, moved: 0, same: 0, tick: 0, far: 0, foe: 0 };
     let low = 9, mean = 0;
     for (let i = 0; i < 200; i++) {
       const side = i % 2 ? -1 : 1, sx = side * (4 + r() * 19), sz = (r() - 0.5) * 27, team = side > 0 ? 0 : 1;
@@ -117,6 +117,8 @@ function goalStage(V, cat, C, F) {
         for (const p of w.players) if (p.id !== who) {      // 카메라와 넣은 선수 사이의 띠 (사람의 반 너비 둘)
           const dx = p.x - cx, dz = p.z - cz, u = dx * ux + dz * uz, v = dx * uz * -1 + dz * ux;
           if (u > 0 && u < FAR - 0.2 && Math.abs(v) < 0.8) bad.block++;
+          const near = u - FAR + 4.6;                         // 축하 카메라(4.6 m)에서의 거리: 화면 안에 크게 보이는 상대
+          if (p.team !== team && near > 0 && near < 14 && Math.abs(v) < near * 0.52) bad.foe++;
         }
       }
       match.phaseTick = 41;
@@ -280,7 +282,8 @@ async function goals() {
     }, [sx, sz, cheer]);
     ok(name + ' 골이 들어갔다', made === 'goal', made);
     const rows = [];
-    for (const at of [70, 110]) {
+    const net = await page.evaluate(() => import('/src/data/index.js').then((d) => d.BALANCE.match.goal.netCamTicks));      // 넣은 선수의 토막이 시작되는 틱
+    for (const at of [net + 30, net + 70]) {
       const r = await page.evaluate(async (tick) => {
         const hk = window.__hk, m = hk.match, st = hk.ctx.stage, A = hk.ctx.chars.actors;
         for (let g = 0; g < 400 && m.phase === 'goal' && m.phaseTick < tick; g++) await hk.step(1);

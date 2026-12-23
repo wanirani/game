@@ -43,6 +43,16 @@ function toggle(e, cls, on) {
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
+/** '골!!' 의 글자 색: 팀 색 그대로. 어두운 색(남색 · 보라)만 먹 테두리와 갈리도록 흰색을 조금씩 섞는다 (밝기 비 4.2 이상) */
+export function litColor(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!m) return '#FFFFFF';
+  const n = parseInt(m[1], 16), lin = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  let c = [n >> 16, (n >> 8) & 255, n & 255];
+  for (let k = 0; k < 12 && (0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]) + 0.05) / 0.053 < 4.2; k++) c = c.map((v) => v + (255 - v) * 0.08);
+  return '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
 /** 조종 선수 카드의 이름 글자 크기 (1280 × 720 기준 px). 주장 꼬리표까지 한 줄 200 안에 들게 */
 export function nameFontU(name) {
   const n = String(name || '').length;
@@ -316,9 +326,6 @@ export class Hud {
     if (this.ui && this.ui.cutin) this.ui.cutin.sync(match, alpha);
     if (this.notices) this.notices.sync(match);
     if (this.help) this.help.sync(match, alpha);          // 알림 뒤에: 이번 프레임에 뜬 글자까지 세어 둘을 넘기지 않는다
-    if (this.banners.life > 0 && this.banners.rank === BANNER_RANK.goal) {
-      toggle(this.bannerEl, 'hud-aside', match.phase === 'goal' && match.phaseTick >= (BALANCE.match.goal.netCamTicks || 40) && !(match.goal && match.goal.own));
-    }
     this.radarAcc += frame && frame.rawDt !== undefined ? frame.rawDt : 1 / 60;
     if (this.radarAcc >= 1 / 30) { this.radarAcc = 0; this._radar(match); }
   }
@@ -328,7 +335,8 @@ export class Hud {
     const rdt = frame && typeof frame.rawDt === 'number' ? frame.rawDt : dt;
     const b = this.banners;
     if (b.life > 0) {
-      b.t += rdt;
+      if (b.at >= 0 && this.match && this.match.phase === 'goal') b.t = (this.match.tick - b.at) * TICK;      // '골!!' 은 골 장면의 틱에 맞춘다
+      else b.t += rdt;
       if (b.t >= b.life) { b.life = 0; b.rank = -1; toggle(this.bannerEl, 'hud-on', false); }
     }
     const c = this.combo;
@@ -355,17 +363,34 @@ export class Hud {
     const rank = BANNER_RANK[opts.rank || 'normal'] ?? 1;
     const b = this.banners;
     if (b.life > 0 && rank < b.rank) return;
-    b.rank = rank; b.t = 0;
+    b.rank = rank; b.t = 0; b.at = rank === BANNER_RANK.goal && this.match ? this.match.tick : -1;
     b.life = (opts.ticks || HUD.banner.ticks) * TICK;
     setText(this.bannerText, text);
     setText(this.bannerSub, opts.sub || '');
     toggle(this.bannerSub, 'hud-hidden', !opts.sub);
-    setStyle(this.bannerEl, 'color', opts.color || '#FFFFFF');
-    this.bannerEl.className = 'hud-banner hud-banner-' + (opts.rank || 'normal');
-    this.bannerEl['__c_hud-aside'] = false;
+    if (rank >= BANNER_RANK.big) this.bannerText.dataset.t = text;      // 큰 글자의 바깥 테 (css/hud.css ::before)
+    setStyle(this.bannerEl, 'color', rank === BANNER_RANK.goal ? litColor(opts.color) : opts.color || '#FFFFFF');
+    this.bannerEl.className = 'hud-banner hud-banner-' + (opts.rank || 'normal') + (opts.rank === 'goal' ? this._goalSide() : '');
     void this.bannerEl.offsetWidth;            // 애니메이션을 처음부터
     this.bannerEl.classList.add('hud-on');
     this.bannerEl['__c_hud-on'] = true;
+  }
+
+  /** '골!!' 은 그물 속 공을 덮지 않게 화면에서 공의 반대쪽에 선다 */
+  _goalSide() {
+    const b = this.match && this.match.ball, s = b && this._toScreen ? this._toScreen(b.x, b.y || 0.3, b.z) : null;
+    const W = (this.ctx.dom && this.ctx.dom.hud && this.ctx.dom.hud.clientWidth) || 1280;
+    const right = !!(s && s.on && s.x < W * 0.47);
+    // 넣은 선수나 골을 내준 골키퍼가 글자 자리에 서 있으면(가까운 골) 글자를 위로 올린다: 치켜든 팔과 얼굴을 덮지 않게
+    const H = (this.ctx.dom && this.ctx.dom.hud && this.ctx.dom.hud.clientHeight) || 720, m = this.match, plan = this.ctx.camera && this.ctx.camera.goalPlan;
+    const star = plan ? plan.star : m && m.goal ? m.goal.scorer : -1;
+    let up = false;
+    for (const p of s && m.goal ? m.players : []) {
+      if (up || p.state === 'out' || (p.id !== star && !(p.isGK && p.team !== m.goal.team))) continue;
+      const q = this._toScreen(p.x, 2.4, p.z), x = q.on ? q.x : -1, y = q.y, f = this._toScreen(p.x, 0, p.z);      // (같은 객체를 돌려쓴다 — 머리의 값을 먼저 읽는다)
+      up = x >= 0 && Math.abs(x - W * (right ? 0.76 : 0.24)) < W * 0.2 && y < H * 0.46 && f.y > H * 0.2;
+    }
+    return (right ? ' hud-side-r' : ' hud-side-l') + (up ? ' hud-side-up' : '');
   }
 
   /** 칭찬 팝업 한 개 (F-17 — ui/notices.js). opts = { side 'mine'|'theirs', cls 'B'|'A'|'S', sub, ticks, color } */

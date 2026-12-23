@@ -463,7 +463,7 @@ export function createFeel(fx, ctx) {
     if (rank >= 2) bigAt = fx.time;
     P.defer = cls === 'special_release' && ev.impact === 'freeze';   // 'freeze' 임팩트: 멈춘 화면은 떨리지 않는다 (20.9절)
     P.zoom = r.zoom; P.zoomDeg = r.zoomDeg;
-    P.zoomHold = c.zoomHold ? feelValue(c.hitStop, mag, isRangeClass(c)) * TICK : 0;   // 정지 내내 들어간 채 (골)
+    P.zoomHold = typeof c.zoomHold === 'number' ? c.zoomHold : c.zoomHold ? feelValue(c.hitStop, mag, isRangeClass(c)) * TICK : 0;   // 들어간 채 머무는 초 (골: 골 보기가 끝날 때까지 — 들어갔다 바로 나오는 출렁임이 없다)
     // 내 슛의 줌은 공이 나는 동안 머문다: 결과(선방 · 골 · 골대)의 줌이 같은 쪽으로 이어 들어가 FOV 가 한 번만 되돌아온다 (R7)
     P.ride = ev.type === 'kick' && tick === shot.tick && shot.mine;
     if (P.ride) P.zoomHold = SHOT_HOLD;

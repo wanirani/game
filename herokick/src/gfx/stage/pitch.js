@@ -67,6 +67,8 @@ const PAINTERS = {
   grass(g, w, h, m, gr, rnd) {
     const n = Math.max(2, gr.stripes || 10);
     const L = F.halfLength * 2;
+    g.fillStyle = gr.colors[1];                                      // 골라인과 펜스 사이의 0.35 m 도 잔디다 (비워 두면 골문 앞에 흑백 띠가 비친다)
+    g.fillRect(0, 0, w, h);
     for (let i = 0; i < n; i++) {
       g.fillStyle = gr.colors[i % 2];
       const x0 = m.px(-F.halfLength + (L * i) / n), x1 = m.px(-F.halfLength + (L * (i + 1)) / n);

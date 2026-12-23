@@ -84,7 +84,8 @@ export const DEFENSE_ANIM = Object.freeze({
 const MOUNT_LIFT = Object.freeze({ war_horse: 1.55, war_chariot: 0.6, ornithopter: 1.4 });
 
 const CELEBRATE = ['celebrate_backflip', 'flex', 'cheer', 'celebrate_slide'];
-const CELEBRATE_WAIT = (B.match && B.match.goal ? B.match.goal.netCamTicks : 40) + 4;   // 넣은 선수의 축하가 시작되는 틱 (골망 카메라 뒤)
+const CELEBRATE_WAIT = (B.match && B.match.goal ? B.match.goal.netCamTicks : 40) + 24;   // 넣은 선수의 축하가 시작되는 시계 (gfx/goalview.js — 카메라가 그를 화면에 담는 박자)
+const CELEBRATE_ARMS = 24;                 // 그 앞: 공이 그물에 닿으면 팔부터 든다
 const DEFEAT = [['kneel_down', 'hold'], ['stun', 'loop'], ['defeat_tantrum', 'hold']];
 const KICK_SUB = Object.freeze({
   ground: 'pass', through: 'pass', kickoff: 'pass', firm: 'shot', shot: 'shot', clear: 'shot', gkPunt: 'shot', lob: 'chip', chip: 'chip', gkThrow: 'gk_throw',
@@ -431,8 +432,8 @@ function emoteRow(o, p, view) {
   if (sub.startsWith('celebrate')) {
     const i = clamp((Number(sub.slice(9)) || 1) - 1, 0, 3);
     if (!lead || CELEBRATE[i] === 'cheer') { o.phase0 = lead ? 0 : p.id * 0.37; return set(o, 'cheer', 'loop'); }
-    // 넣은 선수는 공이 그물에 박히는 동안(골망 카메라) 지켜보다가, 카메라가 넘어오는 박자에 축하를 시작한다 (FEEL F-11 · F-12)
-    if (view.s < CELEBRATE_WAIT) return set(o, 'ready', 'loop');
+    // 넣은 선수는 공이 그물에 박히는 것을 지켜보고 팔을 들었다가, 카메라가 오는 박자에 제 축하를 시작한다 (FEEL F-11 · F-12)
+    if (view.s < CELEBRATE_WAIT) return set(o, view.s < CELEBRATE_ARMS ? 'ready' : 'cheer', 'loop');
     const D = view.dur(CELEBRATE[i]), end = CELEBRATE_WAIT + (D / (view.speed(CELEBRATE[i]) || 1)) * 60;
     if (view.s >= end) return set(o, 'cheer', 'loop');
     set(o, CELEBRATE[i], 'seg');

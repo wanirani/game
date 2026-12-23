@@ -28,6 +28,8 @@ import { loadSummonTemplates } from './summons.js';
 export { col };
 
 const DEFAULT_Q = { particleScale: 1, maxParticles: 3000, maxTrails: 32 };
+const PAPER = (BALANCE.feel.goalSeq || {}).paper || null;   // 축하 색종이 (goalPaper)
+const GOAL_CLEAR = (BALANCE.feel.goalSeq || {}).clearSec ?? 0.25;   // 골이 나면 앞의 충격 그림(세계 시간으로 흐르던 고리 · 불꽃 · 띠)을 이 초 안에 걷는다
 const FLASH_CAP = BALANCE.feel.flashCap || { alpha: 0.6, perSec: 3, reduceScale: 0.5 };   // 전체 화면 섬광 상한 (F-27)
 const FLASH_PER_SEC = FLASH_CAP.perSec;   // 전체 화면 섬광은 1초에 하나 (PLAY3 4.4)
 const FLASH_SEEN = 0.1;                                // 이보다 옅은 것은 세지 않는다
@@ -113,13 +115,13 @@ const PRESETS = {
   },
   goal_burst: (fx, x, y, z, o) => {
     const c = o.color || '#FFFFFF';
-    star(fx, x, y, z, 2.4, '#FFFFFF', 0.22);
-    brush(fx.glow, c, 1.3, 1.1, 0.2, 0.06, SHAPE.shard, 1.2, -4, false);
-    scatter(fx.glow, fx.n(70), x, y, z, 4, 12, o, 1, 3);
-    brush(fx.glow, '#FFFFFF', 1.2, 0.9, 0.14, 0.04, SHAPE.star, 1.5, -3, false);
-    scatter(fx.glow, fx.n(30), x, y, z, 3, 9, o, 1, 2);
-    vRing(fx, x, y, z, 0.3, 3.5, 0.45, c, { dx: 1, dy: 0, dz: 0, world: false });
-    groundRing(fx, x, z, 0.5, 4, 0.6, c, 1);
+    // 닿는 순간의 한 방만 (0.3초 안에 걷힌다): 그 뒤로는 그물 속 공이 주인공이다. 축포 · 색종이는 넣은 선수에게 넘어갈 때 (stage/arena.js)
+    star(fx, x, y, z, 2.0, '#FFFFFF', 0.16);
+    brush(fx.glow, c, 1.3, 0.4, 0.18, 0.05, SHAPE.shard, 1.2, -4, false);
+    scatter(fx.glow, fx.n(44), x, y, z, 5, 13, o, 1, 3);
+    brush(fx.glow, '#FFFFFF', 1.2, 0.34, 0.13, 0.04, SHAPE.star, 1.5, -3, false);
+    scatter(fx.glow, fx.n(18), x, y, z, 4, 10, o, 1, 2);
+    vRing(fx, x, y, z, 0.3, 3.2, 0.3, c, { dx: 1, dy: 0, dz: 0, world: false });
   },
   speedlines: (fx, x, y, z, o) => lines(fx, x, y, z, 8 * o.scale, o.color || '#FFFFFF', o, 1.4, 12),
   kick: (fx, x, y, z, o) => PRESETS.kick_hard(fx, x, y, z, o),
@@ -267,6 +269,7 @@ export class Fx {
 
   onEvent(ev, match) {
     try {
+      if (ev.type === 'goal') { this.rings.hurry(GOAL_CLEAR); this.glow.hurry(GOAL_CLEAR); this.streak.hurry(GOAL_CLEAR); }      // 느린 화면이 앞의 고리를 1초까지 늘여 공보다 눈에 띄지 않게
       this.feel.onEvent(ev, match);
       this._event(ev, match);
       if (this.defense) this.defense.onEvent(ev, match);
@@ -441,6 +444,22 @@ export class Fx {
     let trails = this.streak.alive + (this.ballFx.active ? 1 : 0);
     if (trails < 0) trails = 0;
     return { particles: this.glow.alive + this.dust.alive, emitters: this.emitters.length, trails, decals: this.decals.count };
+  }
+
+  /** 골 축하의 색종이 (gfx/replay.js 가 화면이 넣은 선수에게 닿는 순간 한 번). 축포는 골문 뒤 관중석에서 터져 이 그림에 잡히지 않는다.
+   *  그의 뒤쪽(카메라 반대편)에서만 내린다 — 얼굴 앞을 지나지 않는다. yaw = 그가 보는 쪽(카메라 쪽) */
+  goalPaper(x, z, yaw, color) {
+    const G = PAPER;
+    if (!G) return;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), cs = [color || '#FFFFFF', '#FFFFFF', '#FFD23C'];
+    for (let k = 0; k < cs.length; k++) {
+      brush(this.dust, cs[k], 1, G.life, G.size, G.size * 0.8, SHAPE.shard, 1.4, -G.fall * 1.4, false, true, 1);
+      this.dust.brush.lifeJitter = 0.12;
+      for (let i = Math.max(26, this.n(G.count / cs.length)); i > 0; i--) {
+        const back = rnd(G.back[0], G.back[1]), lat = rnd(-G.wide, G.wide);
+        this.dust.emit(x - fx * back + fz * lat, rnd(G.high[0], G.high[1]), z - fz * back - fx * lat, rnd(-0.7, 0.7), -G.fall * rnd(0.5, 1), rnd(-0.7, 0.7));
+      }
+    }
   }
 
   // ── feel.js · impacts.js 가 부르는 것 ──

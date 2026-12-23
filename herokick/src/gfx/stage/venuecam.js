@@ -1,9 +1,9 @@
 // src/gfx/stage/venuecam.js — 도전 모드 구장의 골 장면 (CAREER_SPEC 11장, 결정 GR-15). 담당 career-venue.
-// 동네 구장은 사방이 관중석이 아니다. 그래서 골망 카메라가 끝나고 넣은 선수로 끊는 순간에 카메라의 쪽과 사람들의 자리를 함께 정한다:
+// 동네 구장은 사방이 관중석이 아니다. 그래서 공이 든 그물을 다 본 뒤 넣은 선수로 화면을 겹쳐 넘기는 순간에 카메라의 쪽과 사람들의 자리를 함께 정한다:
 //   쪽    넣은 선수 뒤로 사람 · 관중석 · 학교 · 나무가 가장 많이 보이는 쪽. 카메라는 경기장 안에 선다
 //   자리  넣은 선수는 그 자리에 서서 카메라를 비스듬히 본다. 가까운 동료 둘은 카메라 앞이 아니라 옆 뒤에서 달려와 선다.
-//         카메라와 넣은 선수 사이에 있던 사람은 뒤로 물린다. 장면이 끊기는 틱에 옮기므로 옮기는 것은 보이지 않는다
-// 보기 전용이다: 시뮬레이션의 자리는 그대로이고, 다시 보기나 킥오프로 넘어가면 진짜 자리로 돌아간다. 샷의 식과 길이는 영웅 경기와 같다(goalseq.js).
+//         카메라와 넣은 선수 사이에 있던 사람은 뒤로 물리고, 상대는 화면 밖으로 비킨다. 겹쳐 넘기는 틱에 옮기므로 옮기는 것은 보이지 않는다
+// 보기 전용이다: 시뮬레이션의 자리는 그대로이고, 다시 보기나 킥오프로 넘어가면 진짜 자리로 돌아간다. 차례 · 샷의 식 · 길이는 영웅 경기와 같다(goalseq.js · goalplan.js): 골 → 한 번 겹쳐 넘기기 → 넣은 선수 → 다시 보기.
 // 영웅 경기의 경기장에는 goalCam 이 없어서 이 파일을 받지도 부르지도 않는다. 결정적: 난수를 쓰지 않는다.
 
 import * as THREE from '../three.js';
@@ -13,14 +13,15 @@ const F = BALANCE.field;
 const TICK = 1 / (BALANCE.tickRate || 60);
 const GS = (BALANCE.feel && BALANCE.feel.goalSeq) || {};
 const MG = (BALANCE.match && BALANCE.match.goal) || {};
-const NET = MG.netCamTicks ?? 40, CELEB = MG.celebrateTicks ?? 120, FOLLOW = GS.followTicks ?? 20;
-const FAR = GS.followDist ?? 6.2, NEAR = GS.celebDist ?? 3.5;
+const NET = MG.netCamTicks ?? 104, CELEB = MG.celebrateTicks ?? 160;
+const FAR = 6.2, NEAR = GS.celebDist ?? 4.6;              // 사람을 비울 거리 · 카메라가 서는 거리 m
 const SPEED = (GS.join && GS.join.speed) || 4;
 const STRIDE = 2.3;
 /** 축하하는 자리의 한계 m: 카메라가 울타리를 넘거나 골대 안에 서지 않게 */
 const BOX = [18.5, 8.5];
 const TURN = 0.32;                                           // 넣은 선수가 카메라에서 비껴 서는 각
 const STEPS = 48;
+const EDGE = 0.56;                                           // 축하 화면의 가로 반각의 tan (시야각 35° · 1000 × 609)
 const HALF_VIEW = 0.5;                                       // 화면 가로의 반각 (라디안)
 
 /** 뒤에 있으면 좋은 것 [이름의 앞, 무게] */
@@ -79,7 +80,7 @@ export function pickSide(sights, x, z, yaw) {
  * 카메라의 눈으로 잰다: u 카메라에서 앞으로, v 오른쪽으로. from 이 있으면 거기서 달려온다.
  */
 export function placeCast(match, scorerId, sights) {
-  const sc = match.players[scorerId], own = !!(match.goal && match.goal.own);
+  const sc = match.players[scorerId], own = !!(match.goal && match.goal.own && match.goal.scorer === scorerId);
   const x = Math.max(-BOX[0], Math.min(BOX[0], sc.x)), z = Math.max(-BOX[1], Math.min(BOX[1], sc.z));
   const a = pickSide(sights, x, z, sc.yaw || 0);
   const ux = -Math.sin(a), uz = -Math.cos(a), vx = -uz, vz = ux;          // 앞 · 오른쪽
@@ -96,17 +97,30 @@ export function placeCast(match, scorerId, sights) {
     const [tx, tz] = at(FAR + 0.75 + i * 0.3, side * (1.25 + i * 0.1)), [fx, fz] = at(FAR + 3.4 + i * 1.2, side * (4.6 + i * 0.5));
     seats.set(p.id, { x: tx, z: tz, yaw: Math.atan2(x + (cx - x) * 0.45 - tx, z + (cz - z) * 0.45 - tz), from: [fx, fz] });
   });
-  // 나머지: 화면 안에서 넣은 선수보다 앞에 있거나 바로 곁이면 뒤로 물린다
+  // 나머지: 화면 안에서 넣은 선수보다 앞에 있거나 바로 곁이면 뒤로 물린다. 상대는 화면 밖으로 (멀리 작게 보이는 사람은 그대로 둔다)
+  const inX = (q) => Math.max(-F.halfLength + 0.6, Math.min(F.halfLength - 0.6, q)), inZ = (q) => Math.max(-F.halfWidth + 0.6, Math.min(F.halfWidth - 0.6, q));
+  const edge = (u) => Math.max(0, u - FAR + NEAR) * EDGE + 1.1;                      // 카메라의 앞 u 에서 화면의 가로 끝 + 몸의 폭
+  const seen = (u, v) => u > FAR - NEAR - 0.5 && u < FAR + 12 && Math.abs(v) < edge(u);
+  const away = (u, v) => {                                                // 화면 밖의 가장 가까운 자리. 울타리에 걸리면 반대쪽, 그쪽도 안 되면 null
+    for (const s of v >= 0 ? [1, -1] : [-1, 1]) {
+      const [ax, az] = at(u, s * (edge(u) + 0.2)), qx = inX(ax), qz = inZ(az);
+      if (!seen((qx - cx) * ux + (qz - cz) * uz, (qx - cx) * vx + (qz - cz) * vz)) return [qx, qz];
+    }
+    return null;
+  };
   let k = 0;
   for (const p of others) {
     if (seats.has(p.id)) continue;
     const dx = p.x - cx, dz = p.z - cz, u = dx * ux + dz * uz, v = dx * vx + dz * vz;
     const front = u > -1.2 && u < FAR + 1.6 && Math.abs(v) < 1.5 + Math.max(0, u) * 0.62;
     const close = Math.hypot(p.x - x, p.z - z) < 3;
-    if (!front && !close) { seats.set(p.id, { x: p.x, z: p.z, yaw: p.yaw || 0 }); continue; }
+    if (p.team !== sc.team && (close || seen(u, v) || (front && Math.abs(v) < edge(u)))) {
+      const out = away(u, v) || away(FAR + 4, v) || away(FAR + 8, v);
+      if (out) { seats.set(p.id, { x: out[0], z: out[1], yaw: Math.atan2(out[0] - x, out[1] - z) }); continue; }
+    } else if (p.team !== sc.team || (!front && !close)) { seats.set(p.id, { x: p.x, z: p.z, yaw: p.yaw || 0 }); continue; }
     const side = k % 2 ? -1 : 1, n = k >> 1;
     const [tx, tz] = at(FAR + 5.2 + k * 1.1, side * (3.1 + n * 1.5));
-    seats.set(p.id, { x: Math.max(-F.halfLength + 0.6, Math.min(F.halfLength - 0.6, tx)), z: Math.max(-F.halfWidth + 0.6, Math.min(F.halfWidth - 0.6, tz)), yaw: Math.atan2(x - tx, z - tz) + side * 0.9 });
+    seats.set(p.id, { x: inX(tx), z: inZ(tz), yaw: Math.atan2(x - tx, z - tz) + side * 0.9 });
     k += 1;
   }
   return { x, z, yaw: a, seats };
@@ -116,7 +130,7 @@ export function placeCast(match, scorerId, sights) {
 export function createGoalStage(sights) {
   const shot = { C: new THREE.Vector3(), f: new THREE.Vector3(), l: new THREE.Vector3() };
   const out = { match: null, alpha: 1 };
-  let goal = null, seats = null, view = null, last = -1;
+  let goal = null, seats = null, view = null, last = -1, star = -1;
 
   function cast(match, id) {
     const c = placeCast(match, id, sights);
@@ -125,33 +139,35 @@ export function createGoalStage(sights) {
     shot.l.set(shot.f.z, 0, -shot.f.x);
     seats = c.seats;
   }
-  const scorerOf = (match) => { const g = match.goal; return g && match.players[g.scorer] && match.players[g.scorer].state !== 'out' ? g.scorer : -1; };
+  const here = (match, id) => (match.players[id] && match.players[id].state !== 'out' ? id : -1);
 
   return {
     shot,
-    /** 골 사건에서: 골망 카메라 뒤에 넣은 선수의 두 샷을 건다. 넣은 선수가 없으면 false (지금의 궤도로) */
-    shoot(cam, match, fns) {
-      const id = match ? scorerOf(match) : -1;
+    /** 골 사건에서: 공이 든 그물을 보는 카메라(goalWatch) 뒤에 축하할 선수의 샷 하나를 건다. 늘 겹쳐 넘긴다. plan = goalplan.js 의 자리 (주인공만 쓴다) */
+    shoot(cam, match, fns, plan) {
+      const id = match && plan ? here(match, plan.star) : -1;
       if (id < 0) return false;
-      goal = null;                                           // 자리는 골망 카메라가 끝나는 틱에 다시 정한다 (그동안 다들 움직인다)
+      goal = null;                                           // 자리는 화면이 넘어가는 틱에 다시 정한다 (그동안 다들 움직인다)
       cast(match, id);
-      cam._queueShot('goalFollow', fns.goalFollow, shot, FOLLOW * TICK, { blend: 0, until: (m) => !m || m.phase !== 'goal' || m.phaseTick >= NET + FOLLOW });
-      cam._queueShot('goalCeleb', fns.goalCeleb, shot, Math.max(20, CELEB - FOLLOW) * TICK, { blend: 0.2, endless: true });
+      plan.far = true;
+      cam._queueShot('goalCeleb', fns.goalCeleb, shot, CELEB * TICK, { blend: 0, fovKeep: true, endless: true });
       return true;
     },
-    /** 축하하는 동안 chars · fx · camera 가 볼 경기 { match, alpha }. 넣은 선수가 없으면 null */
-    view(match, frame, pt) {
-      const id = scorerOf(match);
+    /** 축하하는 동안 chars · fx · camera 가 볼 경기 { match, alpha }. 축하할 선수가 없으면 null */
+    view(match, frame, pt, plan) {
+      const id = match.goal ? here(match, plan ? plan.star : match.goal.scorer) : -1;
       if (id < 0) return null;
-      if (goal !== match.goal || !view) {
-        goal = match.goal;
+      if (goal !== match.goal || !view || star !== id) {
+        goal = match.goal; star = id;
         cast(match, id);
+        if (plan) plan.yaw = Math.atan2(shot.f.x, shot.f.z);      // 넣은 선수 뒤의 색종이(replay.js)가 읽는다
         view = Object.create(match);
+        view.goalScene = true;                               // 발밑의 고리 · 이름표를 걷는다 (chars/markers.js)
         view.players = match.players.map((p) => {
           const s = seats.get(p.id);
           if (!s) return p;
           const q = Object.create(p), [x, z] = s.from || [s.x, s.z];
-          return Object.assign(q, { x, z, px: x, pz: z, y: 0, py: 0, vx: 0, vz: 0, vy: 0, speed: 0, moveX: 0, moveZ: 0, yaw: s.yaw, pyaw: s.yaw, sprinting: false, hasBall: false, tp: true });
+          return Object.assign(q, { x, z, px: x, pz: z, y: 0, py: 0, vx: 0, vz: 0, vy: 0, speed: 0, moveX: 0, moveZ: 0, yaw: s.yaw, pyaw: s.yaw, sprinting: false, hasBall: false, inv: false, ts: 1, tp: true });
         });
         last = pt;
       }

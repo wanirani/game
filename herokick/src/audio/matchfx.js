@@ -428,7 +428,8 @@ class MatchFx {
   _event(ev) {
     const at = () => this._pos(ev);
     switch (ev.type) {
-      case 'whistle': if (WHISTLE[ev.kind]) this.play(WHISTLE[ev.kind]); if (ev.kind === 'half') this.voice.announce('half', { delay: 0.6 }); break;
+      case 'whistle': if (WHISTLE[ev.kind] && !(ev.kind === 'kickoff' && this._passingKickoff())) this.play(WHISTLE[ev.kind]); if (ev.kind === 'half') this.voice.announce('half', { delay: 0.6 }); break;
+      case 'phase': if (ev.phase === 'fulltime' && this.match && this.match.period === 3 && !(this.match.golden && this.match.golden.judged)) this.play(WHISTLE.full); break;      // 골든골로 끝난 경기: 종료 휘슬 사건이 따로 없다
       case 'clock':
         if (CLOCK[ev.kind]) this.play(CLOCK[ev.kind]);
         if (ev.kind === 'buzzer') { this.voice.announce('buzzer', { delay: 0.2 }); this.crowd.react('chance'); }
@@ -604,8 +605,16 @@ class MatchFx {
     else if ((ev.tick ?? 0) - this._oneTwoTick < 300 && (ev.tick ?? 0) >= this._oneTwoTick) sting = 'combo';
     if (s && s[0] !== s[1]) this._trail[s[0] > s[1] ? 1 : 0] = true;
     if (!ev.own) this.stinger(sting);
-    this.voice.announce(ev.own ? 'ownGoal' : 'goal', { delay: 0.15, force: true });
-    if (!ev.own) this._voice(ev.scorer, 'goal', 1.1);
+    // 외침은 '골!!' 글자와 함께(공이 그물에 닿을 때), 넣은 영웅의 목소리는 화면이 그에게 넘어갈 때
+    const G = BALANCE.match.goal;
+    this.voice.announce(ev.own ? 'ownGoal' : 'goal', { delay: G.bannerDelay / BALANCE.tickRate, force: true });
+    if (!ev.own) this._voice(ev.scorer, 'goal', (G.netCamTicks + 22) / BALANCE.tickRate);
+  }
+
+  /** 시간이 다 된 뒤의 골 다음에 스쳐 가는 킥오프인가 (sim/rules.js lastGoal): 곧바로 종료 휘슬이 온다 — 킥오프 휘슬은 불지 않는다 */
+  _passingKickoff() {
+    const c = this.match && this.match.clock;
+    return !!c && this.match.period !== 3 && this.match.phaseLen <= 2 && this.match.phase === 'kickoff' && c.limit > 0 && c.ticks >= c.limit;
   }
 
   _matchEnd(ev) {

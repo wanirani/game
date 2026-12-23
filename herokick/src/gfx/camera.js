@@ -32,7 +32,7 @@ const REVERSE_CUT_COS = -0.3;
 const CHASE_CUT_COS = 0;
 /** 공 쪽으로 돌아서는 샷: 떠나는 샷과 90° 넘게 돌아서면 섞지 않고 끊는다 */
 const TURN_SHOTS = Object.freeze({ chase: true, flight: true });
-const GOAL_SHOTS = Object.freeze({ goalFreeze: true, goalNet: true, goalFollow: true, goalCeleb: true, goalOrbit: true, replay: true });
+const GOAL_SHOTS = Object.freeze({ goalWatch: true, goalNet: true, goalFollow: true, goalCeleb: true, goalOrbit: true, replay: true });
 const SAVE_PULL = (BALANCE.feel.saveLook && BALANCE.feel.saveLook.pull) || { k: 0.2, ticks: 30 };
 // ── 타격감의 카메라 값 (FEEL_SPEC F-07 · BALANCE.feel) ──
 const FEEL = BALANCE.feel || {};
@@ -99,6 +99,9 @@ export class CameraDirector {
     this._flipAt = 0;
     this._match = null;
     this._time = 0;
+    this._goalOut = -9;                       // 골 장면이 끝난 시각
+    this._fovCut = false;
+    this.goalPlan = null;                     // 이번 골의 자리 (camera/goalseq.js → gfx/goalview.js)
     this._tmp = new THREE.Vector3();
     this._tmp2 = new THREE.Vector3();
     this._scr = { x: 0, y: 0 };
@@ -292,6 +295,8 @@ export class CameraDirector {
     this._blend.t = 0;
     this._blend.dur = opts.blend ?? BLEND_IN;
     this._fb.dur = Math.max(FOV_BLEND_MIN, this._blend.dur);
+    if (opts.fovKeep) { this._fb.t = 1; this._fovCut = true; }        // 시야각도 함께 끊는다 (겹쳐 넘기는 그림 아래 — 섞으면 넘어가는 동안 확대가 보인다)
+    this._blend.lead = opts.lead ?? LOOK_LEAD;
     this._cur = { name, fn, s, t: 0, dur: Math.max(0.05, dur), hold: opts.hold ?? 0, roll: opts.roll || 0, check: !!opts.check, by: opts.by ?? -1, endless: !!opts.endless, until: opts.until || null };
     this.shot = name;
   }
@@ -305,6 +310,7 @@ export class CameraDirector {
     this._queue.length = 0;
     this._blend.t = blend > 0 ? 0 : 1;
     this._blend.dur = blend;
+    this._blend.lead = LOOK_LEAD;
     this._fb.dur = Math.max(FOV_BLEND_MIN, blend);
     this.shot = 'broadcast';
   }
@@ -395,11 +401,11 @@ export class CameraDirector {
 
   _onClash(ev, match) { this._dir.onClash(ev, match); }
 
-  /** 골 연출 (정지 → 골망 → 마무리 → 축하)은 camera/goalseq.js — 경기 장면의 load 에서 받는다. 아직 없으면 넣은 선수 둘레를 돈다 */
+  /** 골 장면 (보던 쪽에서 골 보기 → 넣은 선수)은 camera/goalseq.js — 경기 장면의 load 에서 받는다. 아직 없으면 넣은 선수 둘레를 돈다 */
   _onGoal(ev, match) {
     this._pulled = null;
     this._pull.on = false;
-    if (this._goalSeq) { this._goalSeq.onGoal(this, ev, match, GS_HELP); return; }
+    if (this._goalSeq) { this._goalSeq.onGoal(this, ev, match); return; }
     const sc = this._playerPos(match, ev.scorer, new THREE.Vector3());
     this._start('goalOrbit', EXTRA_SHOTS.goalOrbit, { C: sc, angle0: orbitStartAngle(match, sc, ev.scorer) }, CAM.goal.orbitTicks * TICK, { blend: 0.5 });
     this.load();
@@ -445,10 +451,16 @@ export class CameraDirector {
   _onPhase(ev, match) {
     const len = match && match.phaseLen > 0 ? match.phaseLen * TICK : 4;
     if (ev.phase === 'intro') { this._start('intro', EXTRA_SHOTS.intro, {}, len, { blend: 0 }); return; }
-    if (ev.phase === 'halftime' || ev.phase === 'fulltime') { this._start('wide', EXTRA_SHOTS.wide, {}, len, { blend: 0.6, endless: true }); return; }
+    if (ev.phase === 'halftime' || ev.phase === 'fulltime') {
+      // 골 장면 바로 뒤(골든골 · 휘슬과 함께 들어간 골)는 겹쳐 넘기는 그림 아래에서 바로 선다 (gfx/replay.js). 섞으면 카메라가 골문과 사람을 뚫고 날아간다
+      const cut = (this._cur && GOAL_SHOTS[this._cur.name]) || this._time - this._goalOut < 0.3;
+      this._start('wide', EXTRA_SHOTS.wide, {}, len, { blend: cut ? 0 : 0.6, fovKeep: cut, endless: true });
+      return;
+    }
     if (ev.phase === 'kickoff' || ev.phase === 'play') {
       if (this._cur && (this._cur.name === 'intro' || this._cur.name === 'wide' || GOAL_SHOTS[this._cur.name])) {
-        const cut = this._cur.name === 'replay';             // 다시 보기에서는 끊어 돌아온다 (추적 카메라도 지금 자리로 바로)
+        const cut = !!GOAL_SHOTS[this._cur.name];            // 골 장면에서는 끊어 돌아온다 (추적 카메라도 지금 자리로 바로) — 그 위에 겹쳐 넘기는 그림이 얹힌다
+        if (cut) { this._goalOut = this._time; this._fovCut = true; }
         if (cut && match) this._follow.snap(match, this._followOpts());
         this._return(cut ? 0 : 0.6);
         if (cut) this._blend.t = 1;
@@ -559,8 +571,8 @@ export class CameraDirector {
       cur.t += dt;
       if (cur.until ? cur.until(match) : (cur.t >= cur.dur + cur.hold && !(cur.endless && !this._queue.length && cur.name !== 'chase'))) cur = this._advance(match);
     }
-    if (cur && cur.name === 'goalNet' && match && match.ball) {
-      const b = match.ball;                                 // 골망 카메라는 지금 공을 따라 돈다 (F-11)
+    if (cur && cur.name === 'goalWatch' && match && match.ball) {
+      const b = match.ball;                                 // 골 보기는 그물로 들어가는 지금 공을 따라간다
       cur.s.ball.set(lerpN(b.px ?? b.x, b.x, alpha), lerpN(b.py ?? b.y, b.y, alpha), lerpN(b.pz ?? b.z, b.z, alpha));
     }
     if (cur && cur.name === 'chase') {
@@ -642,7 +654,7 @@ export class CameraDirector {
       b.t = b.dur > 0 ? Math.min(1, b.t + dt / b.dur) : 1;
       const s = smooth01(b.t);
       p.pos.copy(this._from.pos).lerp(w.pos, s);
-      p.look.copy(this._from.look).lerp(w.look, smooth01(Math.min(1, b.t * LOOK_LEAD)));   // 보는 점이 먼저 와서 공을 화면에 둔다
+      p.look.copy(this._from.look).lerp(w.look, smooth01(Math.min(1, b.t * (b.lead ?? LOOK_LEAD))));   // 보는 점이 먼저 와서 공을 화면에 둔다
       p.roll = lerpN(this._from.roll, w.roll, s);
     } else {
       p.pos.copy(w.pos);
@@ -658,6 +670,11 @@ export class CameraDirector {
     const d = next - this._fovBase;
     // 연출 샷 중에는 한 번을 줌 펀치 몫으로 남긴다 (발동 · 격돌의 펀치가 샷 바꿈에 밀려 빠지지 않게)
     // 비행 카메라는 골문 전체가 들어오는 화각이라야 뜻이 있다 — 예산을 기다리지 않는다
+    if (this._fovCut) {                                      // 겹쳐 넘기는 순간: 그림이 통째로 바뀌므로 움직임으로 세지 않는다
+      this._fovCut = false;
+      fb.t = 1; this._fovBase = this._fovPrev = p.fov = w.fov;
+      return;
+    }
     if ((d > FOV_EPS || d < -FOV_EPS) && !(this._cur && this._cur.name === 'flight') && this._fovDir && (d > 0 ? 1 : -1) !== this._fovDir && this._flipsUsed(0) + 1 > FOV_REV.max - (this._cur && !CLASH_SHOTS[this._cur.name] ? 1 : 0)) {
       fb.from = this._fovBase; fb.t = 0; fb.dur = Math.max(fb.dur, FOV_BLEND_MIN);
       p.fov = this._fovBase;
@@ -756,8 +773,6 @@ function kickEnv(t) {
 // ── 골 축하 궤도의 시작 각 ──
 // 경기장 쪽(골문이 넣은 선수 뒤에 보이게)을 기본으로, 궤도가 도는 동안 넣은 선수를 가리거나 카메라 바로 앞을 막는
 // 선수가 가장 적은 각을 고른다. 그냥 고정 각이면 골문 앞에 몰린 수비가 화면을 덮는 일이 잦았다.
-/** camera/goalseq.js 에 넘기는 이 파일의 도우미 */
-const GS_HELP = Object.freeze({ netCornerZ: (m, s, z) => netCornerZ(m, s, z), orbitStartAngle: (m, c, s) => orbitStartAngle(m, c, s), blockers: (m, s, cx, cz, tx, tz) => blockers(m, s, cx, cz, tx, tz), offsets: () => ORBIT_OFFSETS });
 const ORBIT_OFFSETS = [0, -0.5, 0.5, -1, 1, -1.5, 1.5];
 const ORBIT_SAMPLES = 4;
 
@@ -797,22 +812,4 @@ function blockers(match, scorer, cx, cz, tx, tz) {
     if (hx * hx + hz * hz < 0.8 * 0.8) n += 1;
   }
   return n;
-}
-
-/** 골망 카메라의 구석(z): 공의 반대쪽을 기본으로, 골문 앞에 선(누운) 선수가 카메라에 너무 붙는 쪽은 피한다 */
-function netCornerZ(match, side, ballZ) {
-  const F = BALANCE.field;
-  const off = (F.goal.halfWidth ?? 2.75) * 0.45;
-  const pref = -(Math.sign(ballZ) || 1) * off;
-  const camX = (Math.sign(side) || 1) * (F.halfLength + F.goal.depth - 0.35);
-  const clearance = (z) => {
-    let d = Infinity;
-    for (const p of (match && match.players) || []) {
-      if (!p || p.state === 'out') continue;
-      d = Math.min(d, Math.hypot(p.x - camX, p.z - z));
-    }
-    return d;
-  };
-  const a = clearance(pref), b = clearance(-pref);
-  return a >= 3.2 || a >= b ? pref : -pref;
 }

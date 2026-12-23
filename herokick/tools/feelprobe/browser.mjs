@@ -467,16 +467,18 @@ function analyze(results, L, bot, flow) {
       r5.push({ id, ok, before: before.map((x) => x.n), after: after.map((x) => x.n) });
       pc.R5 = { before: before.map((x) => x.n), after: after.map((x) => x.n) };
     }
-    // R6 골 정지 프레임
+    // R6 골 정지 프레임. 카메라는 뛰지 않고 보던 자리에서 다가간다 — 공은 정지가 끝날 때 8 px 이상이고, 그동안 작아지지 않는다
     if (res.name === 'goal') {
       const fr = rows.filter((r) => r.t >= ct && r.hs > 0).slice(0, 15);
       const W = TB.viewport[0]; const H = TB.viewport[1];
       const inV = (p) => p && p.x >= 0 && p.x <= W && p.y >= 0 && p.y <= H;
       const good = fr.filter((r) => inV(r.ball) && (inV(r.net) || inV(r.netO)));
-      const ballPx = fr.length ? Math.min(...fr.map((r) => (r.ball ? r.ball.px : 0))) : null;
+      const sizes = fr.map((r) => (r.ball ? r.ball.px : 0));
+      const ballPx = fr.length ? sizes[sizes.length - 1] : null;
+      const grows = sizes.every((x, i) => i === 0 || x >= sizes[i - 1] - 0.3);
       const blend = fr.filter((r) => r.blend).length;
-      const stat = !fr.length ? 'FAIL' : good.length === fr.length && ballPx >= TB.R6.ballPx && blend === 0 ? 'PASS' : 'FAIL';
-      metrics.push(custom('R6 ' + id, '골 정지 프레임: 공·그물 화면 안 / 공 px / 블렌드', fr.length ? `${good.length}/${fr.length} · ${ballPx}px · ${blend}` : null, '모두 · ≥8px · 0', stat, { note: fr.length ? '' : '골 뒤 전역 정지 프레임 없음' }));
+      const stat = !fr.length ? 'FAIL' : good.length === fr.length && ballPx >= TB.R6.ballPx && grows && blend === 0 ? 'PASS' : 'FAIL';
+      metrics.push(custom('R6 ' + id, '골 정지 프레임: 공·그물 화면 안 / 공 px (시작→끝) / 블렌드', fr.length ? `${good.length}/${fr.length} · ${sizes[0]}→${ballPx}px · ${blend}` : null, '모두 · 끝 ≥8px · 0', stat, { note: fr.length ? '' : '골 뒤 전역 정지 프레임 없음' }));
     }
     // R7 FOV 안정
     if (!TB.R7.excludeCases.includes(res.name)) {

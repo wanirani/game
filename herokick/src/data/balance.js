@@ -58,13 +58,20 @@ export const BALANCE = {
       netHitStop: 10,
       slowmoScale: 0.25,
       slowmoTicks: 30, // 실제 틱(느려진 화면 기준)
-      netCamTicks: 40,
-      celebrateTicks: 120, // FEEL F-12: 180 → 120
-      skipAfter: 20, // FEEL F-26: 60 → 20 (이 틱부터 아무 버튼이면 다음 단계: 세리머니 → 다시보기 → 킥오프)
+      // 골 장면의 네 토막 (실제 틱): 공이 든 그물 netCam → 넣은 선수 celebrate (화면 옮기기 포함) → 다시 보기 replay → 킥오프.
+      // 골이 먼저 보이고(보던 쪽 그대로 1.7초), 화면은 한 번만 바뀐다 (gfx/camera/goalseq.js). 줄에서 다음 플레이까지 다시 보기가 있으면 8.3초, 없으면 5.5초
+      netCamTicks: 104,
+      celebrateTicks: 160,
+      skipAfter: 75, // 골 뒤 이 틱부터, 새로 누른 단추만 다음 토막으로 넘긴다 (누르고 있던 단추 · 스틱은 넘기지 않는다). 한 번에 한 토막
+      celebSkipAfter: 100, // 넣은 선수의 토막은 시작하고 이 틱이 지나야 넘길 수 있다 (슛 단추를 연타하던 손이 축하를 지우지 않게)
+      partSkipAfter: 40, // 다시 보기는 시작하고 이 틱 뒤부터
+      lastTicks: 60, // 사람이 하는 경기: 남은 시간이 이보다 적을 때 들어간 골은 그 반의 마지막 골이다 (킥오프 대형을 보여 주고 곧바로 끝내지 않는다)
+      rest: { out: 1.1, drag: 2.6 }, // 골 장면의 공(화면이 있는 경기만): 그물에서 되튀는 빠르기의 위 끝(m/s) · 멎어 가는 정도(/초) — 얼음판에서도 줄 밖으로 다시 굴러 나오지 않는다
       // FEEL F-12: 즉석 다시보기 창(틱). 경기 옵션 replay 가 'off' 가 아니면 goal 단계가 netCam + celebrate 뒤에 이만큼 더 이어진다
-      // (렌더가 그동안 다시보기를 튼다). 'off' 면 0 — 예전 흐름 그대로. 화면 없는 경기(headless)는 늘 0
-      replayTicks: 150,
-      bannerTicks: 120,
+      // (렌더가 그동안 다시보기를 튼다). 'off' 면 0. 화면 없는 경기(headless)는 늘 0
+      replayTicks: 170,
+      bannerDelay: 28, // '골!!' 은 공이 그물에 닿을 때 뜬다 (줄을 넘고 0.47초 — 정지 10틱 + 느린 화면)
+      bannerTicks: 76, // 화면이 넣은 선수에게 넘어가는 동안 물러난다
     },
     halftime: { cardTicks: 180, skipAfter: 20 }, // FEEL F-26: 300 → 180, 60 → 20
     fulltime: { whistleTicks: 120 },

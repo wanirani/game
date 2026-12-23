@@ -1,0 +1,365 @@
+#!/usr/bin/env node
+// tools/simtest/goal_scene_proof.mjs — 골 장면이 차분한가 (골이 먼저, 화면은 한 번만 바뀐다). 진짜 경기 화면을 틱마다 밟아 잰다. 1분쯤.
+//   node tools/simtest/goal_scene_proof.mjs [--cases rest,hold,near,grip,press,mash,pad,golden,whistle,late,off,own,concede] [--root <다른 트리>] [--size 1000x609] [--rows <파일>]
+// 그림은 그리지 않는다(소프트웨어 렌더러가 느리다) — 카메라 자세 · 글자 칸 · 보기 전용 선수의 자리를 숫자로 읽는다. 눈으로 볼 그림은 tools/shot.mjs 로 찍는다.
+//
+// 재는 법 (0 = 공이 줄을 넘은 틱, 60틱 = 1초)
+//   화면 바뀜      한 틱에 8° 넘게 돌거나 1.5 m 넘게 뛰었거나, 카메라의 샷 이름이 바뀐 틱. 같은 틱의 둘은 하나로 센다
+//   보이는 공      화면 안이고, 기둥 · 가로대 · 광고판 · 사람에 가리지 않고, 글자 칸이 덮지 않은 틱 (다음 화면으로 넘어가기 전까지)
+//   넣은 선수      샷이 goalCeleb 인 동안의 틱
+//   그물 속 공     (rest) 화면 없이 여덟 구장에서 잰다: 그물에 닿은 뒤 1부가 끝날 때까지 골라인에서 얼마나 깊이 있는가
+//   건너뛰기       진짜 입력(터치 · 키보드 · 패드 대역)으로 누른다. 'skip' 사건과 골 단계의 틱을 본다
+// 끝 코드: FAIL 이 있으면 1, 준비 실패는 2.
+import path from 'node:path';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
+const ROOT = path.resolve(arg('root', path.join(HERE, '../..')));
+const [W, H] = arg('size', '1000x609').split('x').map(Number);
+const ALL = ['rest', 'hold', 'near', 'grip', 'press', 'mash', 'pad', 'golden', 'whistle', 'late', 'off', 'own', 'concede'];
+const want = arg('cases', ALL.join(',')).split(',');
+const require = createRequire(import.meta.url);
+let pw = null;
+for (const p of ['playwright', '/opt/node-tools/node_modules/playwright']) { try { pw = require(p); break; } catch { /* 다음 */ } }
+if (!pw) { console.error('Playwright 가 없습니다'); process.exit(2); }
+
+const { loadData, BALANCE } = await import(pathToFileURL(path.join(ROOT, 'src/data/index.js')).href);
+await loadData();
+const F = BALANCE.field, G = BALANCE.match.goal, NET = G.netCamTicks, CELEB = G.celebrateTicks;
+const { startServer } = await import(pathToFileURL(path.join(ROOT, 'tools/serve.mjs')).href);
+
+let pass = 0, fail = 0;
+const dump = {};
+const sec = (t) => (t / 60).toFixed(2);
+function check(ok, name, value) { if (ok) pass += 1; else fail += 1; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name} — ${value}`); }
+
+// ── 페이지에 심는 것 ───────────────────────────────────────────────────────────
+/** 표준 배치 패드 하나 */
+function padStub() {
+  const st = { b: new Array(17).fill(0), ax: [0, 0, 0, 0] };
+  const get = () => [{ id: 'test pad', index: 0, connected: true, mapping: 'standard', timestamp: performance.now(), axes: st.ax.slice(), buttons: st.b.map((v) => ({ pressed: v > 0, touched: v > 0, value: v })), vibrationActuator: null }, null, null, null];
+  Object.defineProperty(Navigator.prototype, 'getGamepads', { value: get, configurable: true, writable: true });
+  window.__pad = st;
+}
+/** 틱마다 카메라 · 글자 · 선수를 읽는 눈 */
+function eye() {
+  const hk = window.__hk, ctx = hk.ctx, st = ctx.stage, cam = st.camera;
+  st.render = () => {};
+  const TEXT = '.hud-banner,.hud-combo,.hud-alert,[class*="hud-pop"]';
+  const vis = (e) => { let o = 1; for (let n = e; n && n !== document.body; n = n.parentElement) { const c = getComputedStyle(n); if (c.display === 'none' || c.visibility === 'hidden') return 0; o *= Number(c.opacity); } return o; };
+  const v = cam.position.clone(), d = cam.position.clone();
+  const proj = (x, y, z) => { v.set(x, y, z).project(cam); return [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight, v.z]; };
+  const party = { t: -1 };
+  const cfx = st.active && st.active.crowdFx;
+  if (cfx && cfx.onEvent) { const o = cfx.onEvent.bind(cfx); cfx.onEvent = (ev, m) => { if (ev.type === 'goal') party.t = hk.match.tick; return o(ev, m); }; }
+  window.__eye = () => {
+    const m = hk.match, c = ctx.camera, R = ctx.fx && ctx.fx.replay;
+    const view = m.phase === 'goal' && R && R.goalView && R.goalView.view ? R.goalView.view.players : m.players;
+    const texts = [];
+    for (const e of document.querySelectorAll(TEXT)) {
+      if (!e.textContent.trim() || (e.parentElement && e.parentElement.closest(TEXT)) || vis(e) < 0.1) continue;
+      const r = e.getBoundingClientRect(); if (r.width < 4) continue;
+      texts.push({ t: e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30), r: [r.left, r.top, r.right, r.bottom].map(Math.round) });
+    }
+    cam.getWorldDirection(d);
+    const b = m.ball, sc = m.goal ? view[c.goalPlan && c.goalPlan.star >= 0 ? c.goalPlan.star : m.goal.scorer] : null;
+    return {
+      tick: m.tick, ph: m.phase, pt: m.phaseTick, per: m.period, cur: c._cur ? c._cur.name : 'follow',
+      pos: [cam.position.x, cam.position.y, cam.position.z], dir: [d.x, d.y, d.z], soft: !!(R && R.fade && R.fade.on),
+      ball: [b.x, b.y, b.z], bs: proj(b.x, b.y, b.z), px: Math.abs(proj(b.x, b.y + 0.5, b.z)[1] - proj(b.x, b.y - 0.5, b.z)[1]),
+      evs: m.events.map((e) => (e.type === 'whistle' ? 'whistle:' + e.kind : e.type === 'phase' ? 'phase:' + e.phase : e.type)),
+      star: sc ? { id: sc.id, team: sc.team, state: sc.state, st: sc.stateTick, inv: !!sc.inv, head: proj(sc.x, 1.7, sc.z), feet: proj(sc.x, 0, sc.z) } : null,
+      pl: m.phase === 'goal' ? view.map((p) => ({ id: p.id, team: p.team, x: p.x, z: p.z, s: proj(p.x, 1, p.z), out: p.state === 'out' })) : null,
+      texts, party: party.t, left: m.clock.limit - m.clock.ticks, pads: !document.querySelector('.hk-goal'),
+    };
+  };
+}
+
+// ── 장면 ───────────────────────────────────────────────────────────────────────
+const L = F.halfLength - 2, R90 = Math.PI / 2;
+const srv = await startServer({ port: 0, quiet: true, root: ROOT });
+const browser = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const errors = [];
+const KEY = { a: 'KeyS', b: 'KeyD' };
+
+/** 골 하나: 사람이 차고(또는 자책골) 끝까지 밟는다. script(g) → 그 틱 앞에 할 입력들. rows[].g = 골 뒤 틱 */
+async function goal({ device, scene = 'normal', replay = 'goal', script = {}, holdAfter = false, max = 620 }) {
+  const touch = device === 'touch';
+  const context = await browser.newContext({ viewport: { width: W, height: H }, isMobile: touch, hasTouch: touch, locale: 'ko-KR', bypassCSP: true });
+  const page = await context.newPage();
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(String(e.message)));
+  if (device === 'pad0') await page.addInitScript(padStub);
+  await page.goto(`${srv.url.replace(/\/$/, '')}/index.html?scene=match&human=0&home=kor&away=fra&pitch=grass&seed=7&hazards=0&cutin=full&camview=diagonal&quality=low&replay=${replay}&tips=0&intro=0&mute=1&device=${device}`, { waitUntil: 'load' });
+  await page.waitForFunction(() => document.documentElement.dataset.hk === 'ready' && window.__hk && window.__hk.match, null, { timeout: 60000 });
+  await page.evaluate(() => window.__hk.loop.setPaused(true));
+  await page.addStyleTag({ content: '*{transition:none !important;animation:none !important}' });        // 틱을 빨리 밟으므로 벽시계로 흐르는 전환 · 등장 동작은 끝난 모양으로 본다
+  await page.evaluate(eye);
+  const until = (src) => page.evaluate((s) => window.__hk.stepUntil(new Function('m', 'return ' + s), 2400), src);
+  await until('m.phase === "play"');
+  if (scene === 'golden') { await page.evaluate(() => window.__hk.scenario({ type: 'phase', phase: 'golden' })); await until('m.period === 3 && m.phase === "play"'); }
+  if (scene === 'whistle' || scene === 'late') { await page.evaluate(() => window.__hk.scenario({ type: 'clock', secondsLeft: 0 })); await until('m.period === 2 && m.phase === "play"'); }
+  const h = await page.evaluate(() => window.__hk.match.teams[0].ctrl);
+  const spots = [[14, -7], [9, 6], [6, -2], [0, 4]], at = { 5: [L - 1.5, -2, -R90], 6: [L - 7, -4, -R90], 7: [L - 6, 5.2, -R90], 8: [6, -8, -R90], 9: [4, 8, -R90], [h]: scene === 'own' ? [L - 9, 1.2, R90] : [L - 9, 2, R90] };
+  for (let i = 1, k = 0; i < 5; i++) if (i !== h) { const s = spots[k++]; at[i] = [s[0], s[1], R90]; }
+  if (scene === 'concede') Object.assign(at, { 0: [-L - 1, 3.4, R90], 1: [-10, -5, R90], 2: [-12, 5, R90], 3: [-9, -3, R90], 4: [2, 4, R90], 5: [L + 1, 0, -R90], 6: [-L + 7, -1.5, -R90], 7: [-8, 6, -R90], 8: [2, -8, -R90], 9: [8, 2, -R90] });
+  const free = scene === 'own' ? { x: 17, y: 0.4, z: 0.5, vx: 17, vy: 1.2, vz: 1.2, by: 7 } : scene === 'concede' ? { x: -14, y: 0.3, z: -1.5, vx: -19, vy: 2.2, vz: 1.6, by: 6 } : null;      // 이미 날아가는 공
+  if (scene === 'near') { at[h] = [21.5, -1.6, R90]; at[5] = [22.5, -3, -R90]; }
+  await page.evaluate(({ at, h, scene, free }) => {
+    const hk = window.__hk;
+    for (const [id, s] of Object.entries(at)) hk.scenario({ type: 'place', player: +id, x: s[0], z: s[1], yaw: s[2] });
+    if (!free) hk.scenario({ type: 'give', player: h });
+    if (scene === 'whistle' || scene === 'late') hk.scenario({ type: 'clock', secondsLeft: scene === 'late' ? 1.5 : 1 });
+  }, { at, h, scene, free });
+  await page.evaluate(() => window.__hk.step(1));
+  if (free) await page.evaluate((f) => { window.__hk.scenario({ type: 'ball', ...f }); const b = window.__hk.match.ball; b.lastTouch = f.by; b.lastTouchTeam = f.by < 5 ? 0 : 1; }, free);
+
+  // 손: 스틱과 단추 (터치는 진짜 손가락, 패드는 대역)
+  const cdp = touch ? await context.newCDPSession(page) : null, fingers = new Map();
+  const P = touch ? await page.evaluate(() => { const t = window.__hk.ctx.ui.touch; t.rectsDirty = true; const i = t.info().buttons; return { a: i.a, b: i.b }; }) : null;
+  const pt = (id, x, y) => ({ id, x: Math.round(x), y: Math.round(y), radiusX: 8, radiusY: 8, force: 1 });
+  const put = async (id, x, y, type) => { fingers.set(id, pt(id, x, y)); await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...fingers.values()] }); };
+  const lift = async (id) => { const f = fingers.get(id); if (!f) return; fingers.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: fingers.size ? [f] : [] }); };
+  const act = {
+    async down(k) { if (touch) await put(2, P[k].x, P[k].y, 'touchStart'); else if (device === 'kb') await page.keyboard.down(KEY[k]); else await pad((s, i) => { s.b[i] = 1; }, k === 'a' ? 0 : 1); },
+    async up(k) { if (touch) await lift(2); else if (device === 'kb') await page.keyboard.up(KEY[k]); else await pad((s, i) => { s.b[i] = 0; }, k === 'a' ? 0 : 1); },
+    async stick() { if (touch) { await put(1, 150, H * 0.68, 'touchStart'); await put(1, 210, H * 0.68 + 12, 'touchMove'); } else if (device === 'kb') await page.keyboard.down('ArrowRight'); else await pad((s) => { s.ax[0] = 0.98; s.ax[1] = 0.2; }); },
+    async unstick() { if (touch) await lift(1); else if (device === 'kb') await page.keyboard.up('ArrowRight'); else await pad((s) => { s.ax[0] = 0; s.ax[1] = 0; }); },
+  };
+  // 패드는 화면 프레임마다 훑으므로 두 프레임을 기다린다
+  const pad = (fn, i) => page.evaluate(async ([src, n]) => { new Function('s', 'i', `(${src})(s, i)`)(window.__pad, n); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }, [fn.toString(), i]);
+  const step = (n) => page.evaluate(async (k) => { const o = []; for (let i = 0; i < k; i++) { await window.__hk.step(1); if (!window.__hk.match) { o.push(null); break; } const r = window.__eye(); o.push(r); if (r.evs.includes('goal')) break; } return o; }, n);
+
+  const rows = [];
+  let zero = -1;
+  await act.stick();
+  const kicks = free ? {} : { 3: 'down', [scene === 'near' ? 9 : 34]: 'up', ...(holdAfter ? { 44: 'down' } : {}) };
+  for (let t = 0; t < 240 && zero < 0; t++) {
+    if (kicks[t]) await act[kicks[t]]('b');
+    for (const r of await step(1)) { r.g = -1; rows.push(r); if (r.evs.includes('goal')) { r.g = 0; zero = r.tick; } }
+  }
+  if (zero < 0) { await context.close(); return null; }
+  const marks = Object.keys(script).map(Number).sort((a, b) => a - b);
+  let g = 0, end = false;
+  while (g < max && !end) {
+    if (script[g + 1]) await script[g + 1](act);
+    const next = marks.find((x) => x > g + 1) ?? Infinity;
+    const got = await step(Math.max(1, Math.min(40, next - g - 1, max - g)));
+    if (!got.length) break;
+    for (const r of got) { g += 1; if (!r) { rows.gone = g; end = true; break; } r.g = g; rows.push(r); if (r.ph === 'play' && scene !== 'golden' && scene !== 'whistle' && scene !== 'late') { end = true; break; } }
+  }
+  await context.close();
+  return rows;
+}
+
+// ── 재기 ───────────────────────────────────────────────────────────────────────
+const deg = (a, b) => (Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) * 180) / Math.PI;
+const yawOf = (d) => Math.atan2(d[0], d[2]);
+
+/** 공을 가리는 것이 있는가: 기둥 · 가로대 · 그물 옆틀 · 광고판 · 사람 (카메라에서 공까지의 선) */
+function hidden(r) {
+  const [cx, cy, cz] = r.pos, [bx, by, bz] = r.ball, dx = bx - cx, dy = by - cy, dz = bz - cz, D = Math.hypot(dx, dz) || 1, s = Math.sign(bx) || 1;
+  const gw = F.goal.halfWidth, gh = F.goal.height, dp = F.goal.depth ?? 2;
+  const k = (s * F.halfLength - cx) / dx;
+  if (k > 0 && k < 0.999) {
+    const z = cz + dz * k, y = cy + dy * k;
+    if (Math.abs(Math.abs(z) - gw) < 0.13 && y < gh) return 'post';
+    if (Math.abs(z) < gw && Math.abs(y - gh) < 0.13) return 'bar';
+    if (Math.abs(z) > gw + 0.1 && y < 0.95) return 'board';
+  }
+  const kz = ((cz > 0 ? 1 : -1) * gw - cz) / dz, x = (cx + dx * kz) * s - F.halfLength;
+  if (kz > 0 && kz < 0.999 && x > 0 && x < dp && Math.abs(cy + dy * kz - gh) < 0.13) return 'side';
+  const kb = (s * (F.halfLength + dp + 0.04) - cx) / dx;                                  // 골문 뒤에서 볼 때: 뒤 가운데 기둥 · 구석 기둥 · 뒤 가로대
+  if (kb > 0 && kb < 0.999) {
+    const z = Math.abs(cz + dz * kb), y = cy + dy * kb;
+    if (y < gh && (z < 0.1 || Math.abs(z - gw - 0.1) < 0.12)) return 'back post';
+    if (z < gw && Math.abs(y - gh) < 0.13) return 'back bar';
+  }
+  for (const p of r.pl || []) {
+    if (p.out) continue;
+    const t = ((p.x - cx) * dx + (p.z - cz) * dz) / (D * D);
+    if (t > 0.02 && t < 1 && Math.abs((p.x - cx) * dz - (p.z - cz) * dx) / D < 0.33 && cy + dy * t < 1.75) return 'p' + p.id;
+  }
+  return '';
+}
+const covers = (r, x, y, m = 6) => r.texts.some((t) => x > t.r[0] - m && x < t.r[2] + m && y > t.r[1] - m && y < t.r[3] + m);
+const inside = (s, m = 0) => s[2] < 1 && s[0] >= m && s[0] <= W - m && s[1] >= m && s[1] <= H - m;
+
+function measure(rows) {
+  const z = rows.findIndex((r) => r.g === 0), changes = [];
+  for (let i = z; i < rows.length; i++) {
+    const a = rows[i - 1], b = rows[i];
+    const cut = deg(a.dir, b.dir) > 8 || Math.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1], a.pos[2] - b.pos[2]) > 1.5;
+    if (cut || (a.cur !== b.cur && b.g > 0)) changes.push({ g: b.g, to: b.cur, cut, soft: b.soft });
+  }
+  const A = rows.slice(z), first = (f) => { const r = A.find(f); return r ? r.g : -1; };
+  const M = { changes, A, gone: rows.gone || -1 };       // gone = 경기 장면이 결과로 넘어간 틱
+  M.net = first((r) => r.evs.includes('net'));
+  M.celebAt = first((r) => r.cur === 'goalCeleb');
+  M.replayAt = first((r) => r.cur === 'replay');
+  M.kickoffAt = first((r) => r.ph === 'kickoff');
+  M.playAt = first((r) => r.ph === 'play');
+  M.celeb = A.filter((r) => r.cur === 'goalCeleb').length;
+  M.replay = A.filter((r) => r.cur === 'replay').length;
+  // 1부: 다음 화면으로 넘어가기 전까지
+  const one = A.slice(0, Math.max(1, changes.length && changes[0].g > 0 ? changes[0].g : NET));
+  M.seen = one.filter((r) => inside(r.bs, 8) && !hidden(r) && !covers(r, r.bs[0], r.bs[1])).length;
+  M.seenNet = one.filter((r) => r.g >= M.net && inside(r.bs, 8) && !hidden(r) && !covers(r, r.bs[0], r.bs[1])).length;
+  M.turn = Math.max(...one.map((r) => { const d = yawOf(r.dir) - yawOf(rows[z - 1].dir); return Math.abs((Math.atan2(Math.sin(d), Math.cos(d)) * 180) / Math.PI); }));
+  M.px = Math.min(...one.filter((r) => r.g >= 36).map((r) => r.px * 2 * (BALANCE.ball.radius ?? 0.11)), Infinity);
+  // 공이 든 그물을 보는 동안 화면 안에서 가장 많이 움직인 사람 (m) — 넣은 선수는 뺀다
+  const p0 = A.find((r) => r.g === 40), p1 = one[one.length - 1];
+  M.cross = p0 && p0.pl && p1.pl ? Math.max(0, ...p1.pl.filter((p) => !p.out && !(p1.star && p.id === p1.star.id) && (inside(p.s) || inside(p0.pl[p.id].s))).map((p) => Math.hypot(p.x - p0.pl[p.id].x, p.z - p0.pl[p.id].z))) : 0;
+  M.goalText = first((r) => r.texts.some((t) => t.t.startsWith('골!!')));
+  M.texts = Math.max(...A.filter((r) => r.g < NET + CELEB).map((r) => r.texts.length));
+  M.party = A.find((r) => r.party >= 0) ? A.find((r) => r.party >= 0).g : -1;
+  M.skips = A.filter((r) => r.evs.includes('skip')).map((r) => r.g);
+  const calm = A.filter((r) => r.cur === 'goalCeleb' && r.g >= M.celebAt + 48);            // 옮겨 가기가 끝난 뒤
+  M.face = calm.filter((r) => inside(r.star.head) && !covers(r, r.star.head[0], r.star.head[1], 0)).length / (calm.length || 1);
+  M.foes = Math.max(0, ...calm.map((r) => r.pl.filter((p) => p.team !== r.star.team && !p.out && inside(p.s) && Math.hypot(p.x - r.pos[0], p.z - r.pos[2]) < 11).length));
+  M.blink = A.some((r) => r.ph === 'goal' && r.star && r.star.inv && r.cur === 'goalCeleb');
+  M.anim = calm.length ? calm[calm.length - 1].star.st - calm[0].star.st : 0;
+  M.order = A.map((r) => r.cur).filter((c, i, a) => c !== a[i - 1]);
+  return M;
+}
+
+const R = {};
+const list = (M) => M.changes.map((c) => `${sec(c.g)}초 ${c.to}${c.cut ? (c.soft ? ' 겹침' : ' 끊김') : ' 이동'}`).join(' · ') || '없음';
+async function run(name, title, o, judge) {
+  if (!want.includes(name)) return;
+  const t = Date.now(), rows = await goal(o);
+  console.log(`\n[${name}] ${title}`);
+  if (!rows) { check(false, '골이 들어간다', '골 없음'); return; }
+  const M = R[name] = measure(rows);
+  dump[name] = rows;
+  judge(M);
+  console.log(`        ${((Date.now() - t) / 1000).toFixed(1)}초 걸림 · 화면 ${M.order.join(' → ')}`);
+}
+
+/** 어느 골이든 같은 차례 */
+function calm(M, { replay = true } = {}) {
+  const early = M.changes.filter((c) => c.g < 84).length, before = M.changes.filter((c) => c.g < (replay ? M.replayAt : M.kickoffAt)).length;
+  check(early === 0, '처음 1.4초의 화면 바뀜 0', `${early}번 (${list(M)})`);
+  check(before === 1, `${replay ? '다시 보기' : '킥오프'} 앞까지 화면 바뀜 1`, `${before}번`);
+  check(M.changes.filter((c) => c.g > 0 && c.g <= NET + CELEB + 2).every((c) => c.soft || !c.cut), '끊기는 화면 없음 (이동 · 겹침만)', list(M));
+  check(M.turn < 45, '보던 쪽을 지킨다 (1부에서 돈 각 < 45°)', `${M.turn.toFixed(0)}°`);
+  check(M.seen >= 72, '골라인을 넘은 공이 보이는 시간 ≥ 1.2초', `${sec(M.seen)}초 (그물에 닿은 ${sec(M.net)}초 뒤로는 ${sec(M.seenNet)}초) · 공 ${M.px.toFixed(0)}px`);
+  check(M.celeb >= 150, '넣은 선수 ≥ 2.5초', `${sec(M.celeb)}초`);
+}
+
+const T0 = Date.now();
+// 그물 속 공은 굴러 나오지 않는다: 여덟 구장 × 슛 12가지 (화면 있는 경기의 시뮬레이션만 — 브라우저 없이)
+if (want.includes('rest')) {
+  console.log('\n[rest] 그물에 닿은 공이 골문 안에 남는다 (여덟 구장)');
+  const sim = await import(pathToFileURL(path.join(ROOT, 'src/sim/index.js')).href);
+  const none = [sim.neutralInput(), sim.neutralInput()];
+  for (const pitch of ['grass', 'ice', 'volcano', 'beach', 'moon', 'palace', 'desert', 'dirt']) {
+    let least = Infinity, n = 0, goals = 0;
+    for (const speed of [9, 18, 27, 36]) for (const [z, vz, y] of [[0, 0, 0.3], [-1.2, 1.5, 1.4], [1.5, -5, 0.8]]) {
+      const m = sim.createMatch({ home: 'kor', away: 'fra', pitch, seed: 31, headless: false, humans: [], options: { hazards: false } });
+      while (m.phase !== 'play') sim.step(m, none);
+      const b = m.ball, s = F.halfLength - 0.5;
+      for (const p of m.players) p.x = p.px = -10 - p.id * 0.8;                 // 길을 비운다
+      Object.assign(b, { mode: 'free', owner: -1, x: s, y, z, px: s, py: y, pz: z, vx: speed, vy: 1, vz, wx: 0, wy: 0, wz: 0, grounded: false, rolling: false, shot: null, pass: null, lastTouch: 2, lastTouchTeam: 0 });
+      n += 1;
+      for (let t = 0; t < 90 && m.phase !== 'goal'; t++) sim.step(m, none);
+      if (m.phase !== 'goal') continue;
+      goals += 1;
+      let hit = false;
+      while (m.phase === 'goal' && m.phaseTick < NET) {
+        sim.step(m, none);
+        if (m.events.some((e) => e.type === 'net')) hit = true;
+        if (hit) least = Math.min(least, Math.abs(b.x) - F.halfLength);
+      }
+    }
+    check(goals === n && least >= 0.6, `${pitch}: 골라인에서 0.6 m 안쪽`, `가장 얕은 자리 ${least.toFixed(2)} m · 골 ${goals}/${n}`);
+  }
+}
+await run('hold', '터치 · 찬 뒤 슛 단추와 스틱을 계속 누르고 있다', { device: 'touch', holdAfter: true }, (M) => {
+  calm(M);
+  check(M.skips.length === 0, '누르고 있는 손가락은 넘기지 않는다', `넘김 ${M.skips.length}번`);
+  check(M.goalText >= 24 && M.goalText <= 34, "'골!!' 은 0.4–0.57초", `${sec(M.goalText)}초`);
+  check(M.texts <= 2, '한꺼번에 뜬 글자 ≤ 2', `${M.texts}`);
+  check(M.party >= NET, '축포는 넣은 선수에게 넘어갈 때부터', `${sec(M.party)}초`);
+  check(M.face >= 0.95 && M.foes === 0 && !M.blink, '얼굴이 보이고, 상대가 곁에 없고, 깜빡이지 않는다', `얼굴 ${(M.face * 100).toFixed(0)}% · 상대 ${M.foes}명 · 깜빡임 ${M.blink ? '있음' : '없음'}`);
+  check(M.anim > 60, '축하 동작이 흐른다', `상태 시계 ${M.anim.toFixed(0)}틱`);
+  check(M.replay >= 150 && M.changes.filter((c) => c.g > M.replayAt && c.g < M.kickoffAt).length === 0, '다시 보기 2.5초 이상, 각도 하나', `${sec(M.replay)}초`);
+  check(M.playAt > 0 && M.playAt <= 540, '줄 → 다음 킥오프 ≤ 9초', `${sec(M.playAt)}초`);
+});
+await run('near', '골문 앞에서 밀어 넣은 골 (넣은 선수가 이미 화면 안)', { device: 'kb', scene: 'near', max: 290 }, (M) => {
+  const c = M.changes[0], go = M.A.filter((r) => r.g >= M.celebAt && r.g < M.celebAt + 60);
+  check(M.changes.filter((x) => x.g < M.replayAt).length === 1 && c.g >= 84 && !c.cut, '한 번, 끊지 않고 천천히 옮겨 간다', list(M));
+  check(go.every((r) => inside(r.star.head)), '옮겨 가는 동안 넣은 선수를 놓치지 않는다', `${go.filter((r) => inside(r.star.head)).length}/${go.length}틱`);
+  check(M.seen >= 72 && M.celeb >= 150, '공 ≥ 1.2초 · 넣은 선수 ≥ 2.5초', `${sec(M.seen)}초 · ${sec(M.celeb)}초`);
+});
+await run('grip', '터치 · 골을 보고 엄지를 뗐다가 스틱에 다시 얹는다', { device: 'touch', max: 280, script: { 14: (a) => a.unstick(), 28: (a) => a.stick(), 120: (a) => a.unstick(), 150: (a) => a.stick() } }, (M) => {
+  check(M.skips.length === 0 && M.celeb >= 150, '스틱을 다시 잡아도 넘어가지 않는다', `넘김 ${M.skips.length}번 · 넣은 선수 ${sec(M.celeb)}초`);
+});
+const tap = (k, at) => ({ [at]: (a) => a.down(k), [at + 4]: (a) => a.up(k) });
+await run('press', '키보드 · 새로 누르기: 0.7초(이르다) · 1.5초 · 2.8초(축하가 막 시작했다) · 3.5초 · 4.5초', { device: 'kb', max: 390, script: { 20: (a) => a.unstick(), ...tap('a', 42), ...tap('a', 90), ...tap('a', 168), ...tap('a', 212), ...tap('a', 272) } }, (M) => {
+  check(M.skips.length === 3 && M.skips[0] >= 75 && M.skips[1] >= 200, '이른 둘은 듣지 않고, 나머지 셋만 듣는다', M.skips.map(sec).join(' · ') + '초');
+  check(M.celebAt - M.skips[0] <= 2 && M.replayAt - M.skips[1] <= 2 && M.kickoffAt - M.skips[2] <= 2 && M.celebAt > 0 && M.replayAt > M.celebAt && M.kickoffAt > M.replayAt, '한 번에 한 토막씩', `넣은 선수 ${sec(M.celebAt)} → 다시 보기 ${sec(M.replayAt)} → 킥오프 ${sec(M.kickoffAt)}초`);
+});
+const mash = {};
+for (let t = 12; t < 300; t += 11) { mash[t] = (a) => a.down('b'); mash[t + 5] = (a) => a.up('b'); }
+await run('mash', '터치 · 넣은 뒤에도 슛 단추를 0.18초마다 두드린다', { device: 'touch', max: 340, script: mash }, (M) => {
+  check(M.skips.length > 0 && M.skips[0] >= 75, '골은 1.25초까지 그대로 보인다', `첫 넘김 ${sec(M.skips[0] ?? -1)}초`);
+  check(M.celeb >= 100, '두드려도 넣은 선수는 1.6초 넘게', `${sec(M.celeb)}초`);
+  check(M.changes.filter((c) => c.g > 0).every((c) => c.soft || !c.cut), '끊기는 화면 없음', list(M));
+});
+await run('pad', '패드 · 단추를 3.3초 누르고 있다가 떼고 새로 누른다', { device: 'pad0', holdAfter: true, max: 270, script: { 198: (a) => a.up('b'), 210: (a) => a.down('b'), 216: (a) => a.up('b') } }, (M) => {
+  check(M.skips.length === 1 && M.skips[0] >= 209, '누르고 있는 동안은 넘기지 않고 새로 누르면 넘긴다', `넘김 ${M.skips.map(sec).join(' · ')}초`);
+  check(M.replayAt - M.skips[0] <= 2 && M.replayAt > 0, '다음 토막(다시 보기)으로', `${sec(M.replayAt)}초`);
+});
+const last = (M) => {
+  calm(M);
+  const full = M.A.find((r) => r.evs.includes('phase:fulltime')), bye = M.A.find((r) => r.texts.some((t) => t.t.includes('경기 종료')));
+  const seq = [M.celebAt, M.replayAt, full ? full.g : -1, M.gone];
+  check(seq.every((g, i) => g > 0 && (i === 0 || g > seq[i - 1])), '넣은 선수 → 다시 보기 → 종료 → 결과', seq.map(sec).join(' → ') + '초');
+  check(!bye || bye.g > M.replayAt, "축하가 끝나기 전에 '경기 종료' 가 뜨지 않는다", bye ? `${sec(bye.g)}초` : '글자 없음');
+  return full;
+};
+await run('golden', '골든골', { device: 'touch', scene: 'golden', holdAfter: true }, (M) => {
+  const full = last(M), after = full ? M.A.filter((r) => r.ph === 'fulltime') : [];
+  const said = after.filter((r) => r.texts.some((t) => t.t.includes('경기 종료') && t.t.includes('승리'))).length;
+  check(said >= 40, "축하가 끝나면 '경기 종료' 와 이긴 팀이 뜬다", `${sec(said)}초`);
+  check(after.length > 0 && after.every((r) => !r.pads), '끝난 화면에 터치 단추가 돌아오지 않는다', `${after.filter((r) => r.pads).length}틱`);
+});
+await run('whistle', '종료 직전의 골', { device: 'touch', scene: 'whistle', holdAfter: true }, (M) => {
+  last(M);
+  check(M.kickoffAt < 0 || M.A.filter((r) => r.ph === 'kickoff').length <= 3, '킥오프 대형을 보여 주지 않고 끝난다', `${M.A.filter((r) => r.ph === 'kickoff').length}틱`);
+});
+await run('late', '종료 1초 안쪽의 골 (시간이 조금 남았다)', { device: 'touch', scene: 'late', holdAfter: true }, (M) => {
+  check(M.A[0].left > 0 && M.A[0].left < 60, '골이 난 때 남은 시간 0–1초', `${sec(M.A[0].left)}초`);
+  last(M);
+  check(M.A.filter((r) => r.ph === 'kickoff').length <= 3, '킥오프 대형을 보여 주지 않고 끝난다', `${M.A.filter((r) => r.ph === 'kickoff').length}틱`);
+});
+await run('off', '다시 보기 끔', { device: 'touch', replay: 'off', holdAfter: true }, (M) => {
+  calm(M, { replay: false });
+  check(M.replayAt < 0 && M.playAt > 0 && M.playAt <= 330, '줄 → 다음 킥오프 ≤ 5.5초', `${sec(M.playAt)}초`);
+});
+await run('own', '자책골', { device: 'touch', scene: 'own', max: 280 }, (M) => {
+  const one = M.changes.filter((c) => c.g < 84).length;
+  check(one === 0 && M.changes.filter((c) => c.g < NET + CELEB - 2).length === 1, '화면 바뀜 0 → 1', list(M));
+  check(M.seen >= 72, '공이 보이는 시간 ≥ 1.2초', `${sec(M.seen)}초`);
+  const s = M.A.find((r) => r.cur === 'goalCeleb');
+  check(s && s.star && s.star.team === 0, '축하 화면은 점수를 얻은 팀의 선수', s && s.star ? `팀 ${s.star.team} 선수 ${s.star.id}` : '없음');
+  check(M.cross < 1.6, '골을 보는 동안 화면을 가로질러 달리는 사람 없음', `가장 많이 움직인 사람 ${M.cross.toFixed(1)}m`);
+});
+await run('concede', '먹힌 골 (카메라가 골문 뒤쪽)', { device: 'touch', scene: 'concede', max: 280 }, (M) => {
+  check(M.changes.filter((c) => c.g < 84).length === 0 && M.changes.filter((c) => c.g < NET + CELEB - 2).length === 1, '화면 바뀜 0 → 1', list(M));
+  check(M.turn < 45, '보던 쪽을 지킨다 (< 45°)', `${M.turn.toFixed(0)}°`);
+  check(M.seen >= 72, '공이 뒤 기둥에 가리지 않고 보이는 시간 ≥ 1.2초', `${sec(M.seen)}초`);
+  check(M.face >= 0.95 && M.foes === 0, '얼굴이 보이고 상대가 곁에 없다', `얼굴 ${(M.face * 100).toFixed(0)}% · 상대 ${M.foes}명`);
+  check(M.cross < 1.6, '골을 보는 동안 화면을 가로질러 달리는 사람 없음', `가장 많이 움직인 사람 ${M.cross.toFixed(1)}m`);
+});
+console.log('');
+check(errors.length === 0, '콘솔 오류 0', errors.slice(0, 3).join(' | ') || '0');
+if (arg('rows', '')) fs.writeFileSync(arg('rows'), JSON.stringify(dump));
+await browser.close();
+await srv.close();
+console.log(`\ngoal_scene_proof  ${fail ? 'FAIL' : 'PASS'}  ${pass} 통과 · ${fail} 실패  (${((Date.now() - T0) / 1000).toFixed(0)}초)`);
+process.exit(fail ? 1 : 0);

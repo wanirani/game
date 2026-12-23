@@ -542,7 +542,7 @@ export class HudHelp {
     const max = SH.autoReleaseTicks;
     const charging = !!(p && p.state === 'charge' && p.sub === 'shot' && p.act && p.act.max > 0);
     const relAge = g.relTick >= 0 ? m.tick - g.relTick : 1e9;
-    const relOn = !charging && relAge <= C.gauge.releaseHold + C.gauge.releaseFade;
+    const relOn = !charging && m.phase !== 'goal' && relAge <= C.gauge.releaseHold + C.gauge.releaseFade;      // 골이 되면 막대는 곧바로 걷는다
     const q = charging ? p : relOn ? m.players[g.by] : null;
     const fresh = charging && !g.on;
     g.on = charging;
