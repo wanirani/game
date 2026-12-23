@@ -116,7 +116,8 @@ export class Parts {
   _boxes(first) {
     const L = this.list, h = this.sc.sim?.hero;
     for (let i = 0; i < L.length; i++) {
-      const p = L[i], S = p.c.solid; if (!p.mine || !S) continue;
+      const p = L[i], S = p.c.solid; if (!S) continue;
+      if (!p.mine) { if (p.done && p.t >= 0.6 && !S.to) for (let j = 0; j < p.boxes.length; j++) p.boxes[j].solid = false; continue; }   // (its flag was set by the story, not by the lantern)
       const want = !!(p.done ? (S.to || (p.t < 0.6 && S.from)) : S.from || (p.t > 0.4 && S.to));
       for (let j = 0; j < p.boxes.length; j++) {
         const b = p.boxes[j]; if (b.solid === want) continue;

@@ -5,6 +5,7 @@ import STAGE from '../env/stage_slice0_env.js';
 import { compileEnv } from '../env/build.js';
 import { KIT_TEX } from '../env/mats.js';
 import { WORLD_LOADER } from './seams.js';
+import { PARTS_LIVE, changingBoxes } from '../world/live.js';
 
 export const DEFAULT_AREA = 'eshville_now';   // what 「본 게임」 opens
 export const TEST_AREA = 'slice0';             // the old test route: index.html?scene=v2g&area=slice0
@@ -62,10 +63,10 @@ function addBoxes(W, def) {
  *  breath (CROSSING): an optional `() => Promise` awaited between the steps (definition | compile | boxes), so that a twin built while the
  *  game runs is spread over several frames instead of one long block. */
 export async function loadArea(id = DEFAULT_AREA, flags = null, breath = null) {
-  let def = null, got = id;
+  let def = null, got = id, holdOf = () => false;
   if (WORLD_LOADER) {
     try {
-      const m = await WORLD_LOADER(); let f = m.AREAS?.[id];
+      const m = await WORLD_LOADER(); let f = m.AREAS?.[id]; holdOf = (a) => (m.AREA_FLAGS?.[a] ?? []).includes('lantern_found');
       if (!f) { console.warn('[v2g] no area "' + id + '" in the world module, using the test route'); got = TEST_AREA; f = m.AREAS?.[TEST_AREA]; }
       def = f ? await f(flags ? { ...flags } : {}) : null;
     } catch (e) { console.warn('[v2g] area "' + id + '" failed to load, using the test route:', String(e?.message ?? e)); def = null; }
@@ -78,8 +79,10 @@ export async function loadArea(id = DEFAULT_AREA, flags = null, breath = null) {
   W.hookPoints = Array.isArray(stage.hookPoints) ? stage.hookPoints : [];   // whip rings (interact kind 'ring') -> the rules' hook points (Sim reads W.hookPoints)
   W.breakables = Array.isArray(def?.breakables) ? def.breakables : [];   // BREAK: what the hero can break here (AREA_FORMAT 15) -> the rules (Sim reads W.breakables)
   for (const k of ['lightables', 'stands', 'wind', 'stilled', 'mirrors', 'changing']) W[k] = Array.isArray(def?.[k]) ? def[k] : [];   // PIECE 2 (AREA_FORMAT 17): the lists of the lantern, the wind, the stopped, the mirrors and the changing parts -> the rules and the drawers
+  W.holdFlag = def && holdOf(got) ? 'lantern_found' : null; W.candlesHold = W.holdFlag === null || !!flags?.[W.holdFlag];   // PIECE 2: in the convent no candle holds before Agnes's lantern is found (sheet 7.1); elsewhere (lab2) they do
   W.flags = flags ? { ...flags } : {};   // PIECE 2: the story's flags as this area was built with (which wind blows, which hedge is open: play/lightables.js)
   if (def) addBoxes(W, def);
+  if (PARTS_LIVE && W.changing.length) for (const b of changingBoxes(W, W.flags)) if (!b.solid) W.boxes.push(b);   // PIECE 2: the boxes of parts that are open now and may shut (the shut ones are blockers of the stage)
   uniformBoxes(W);
   const flatProps = W.sprites.filter((s) => s.kind === 'prop').map((s) => ({ img: s.img, x: s.x, z: s.z }));
   const arr = (v) => (Array.isArray(v) ? v : []);

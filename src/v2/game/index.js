@@ -253,9 +253,12 @@ export default class V2Game extends Scene {
   setWorldFlags(obj, opts) {
     let changed = false;
     for (const k of Object.keys(obj ?? {})) { const v = !!obj[k]; if (!!this.worldFlags[k] !== v) { if (v) this.worldFlags[k] = true; else delete this.worldFlags[k]; changed = true; } }
+    if (changed) this._flagsLive();
     if (!changed || opts?.reload === false) return false;
     return this.rebuildArea();
   }
+  /** PIECE 2: a flag turned without a rebuild: the rules' world reads the flags as they are now (a hedge that is gone stays gone when the rules start over; from now on candles hold) */
+  _flagsLive() { const W = this.W; if (!W || !W.flags || this.area?.test) return; W.flags = { ...this.worldFlags }; if (W.holdFlag) W.candlesHold = !!this.worldFlags[W.holdFlag]; }
   /** rebuild the area the hero stands in from the area flags as they are now (behind a short fade) */
   rebuildArea() {
     if (!this.ready || !this.area || this.area.test || this._go || this.xing) return false;

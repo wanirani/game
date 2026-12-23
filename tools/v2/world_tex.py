@@ -194,6 +194,35 @@ def tex_tile():
     return np.clip(c, 0, 255).astype(np.uint8)
 
 
+def _slabs(rows, cols, pal, seed, joint, grout, wear=0.35, chip=0.5):
+    """square laid tiles: each its own colour, slightly tilted, worn edges, chipped corners (PIECE 2, CONVENT-A)"""
+    yy, xx = np.mgrid[0:N, 0:N]; h = N / rows; w = N / cols; r = (yy / h).astype(int); c = (xx / w).astype(int); idx = r * cols + c; K = rows * cols
+    w1 = fbm(beta=1.7, seed=seed); w2 = fbm(beta=2.3, seed=seed + 1); w3 = fbm(beta=1.0, seed=seed + 2); w4 = fbm(beta=2.1, seed=seed + 3)
+    lx = xx - c * w; ly = yy - r * h; fx = np.minimum(lx, w - lx) + (w3 - 0.5) * 2.4; fy = np.minimum(ly, h - ly) + (w3.T - 0.5) * 2.4
+    e = np.minimum(fx, fy) - chip * 9 * sm(0.62, 0.78, w4); face = sm(joint * 0.5, joint * 0.5 + 2.2, e); round_ = sm(0, 11, e)
+    tx = per(idx, K, -0.1, 0.1, seed + 4); ty = per(idx, K, -0.1, 0.1, seed + 5); tilt = 1 + tx * (lx / w - 0.5) * 2 + ty * (ly / h - 0.5) * 2 + per(idx, K, -0.08, 0.08, seed + 6)
+    base = pal(r, c, idx)
+    k = (0.74 + 0.3 * round_) * tilt * (0.8 + 0.4 * w1) * (0.92 + 0.16 * w3); k *= 1 + wear * (sm(0.5, 0.7, w2) - 0.4) * 0.5
+    crack = sm(0.012, 0.0, np.abs(fbm(beta=2.4, seed=seed + 7) - 0.5)) * (per(idx, K, 0, 1, seed + 8) > 0.8); k *= 1 - 0.45 * crack
+    top = base * k[:, :, None]; g = np.array(grout, np.float32) * (0.7 + 0.5 * w1)[:, :, None]
+    return np.clip(top * face[:, :, None] + g * (1 - face)[:, :, None], 0, 255).astype(np.uint8)
+
+
+def tex_chess():
+    """the convent's best floor: black slate and bone-white marble laid in squares, dulled by feet"""
+    def pal(r, c, i):
+        v = fbm(beta=1.9, seed=446, aniso=(1.0, 3.0)); vein = sm(0.03, 0.0, np.abs(v - 0.5)); odd = ((r + c) % 2)[:, :, None]
+        a = np.array([186, 180, 166], np.float32) * (1 - 0.22 * vein)[:, :, None]; b = np.array([50, 50, 58], np.float32) * (1 + 0.5 * vein)[:, :, None]
+        return a * odd + b * (1 - odd)
+    return _slabs(6, 6, pal, 440, 1.6, (62, 58, 54), 0.5, 0.35)
+
+
+def tex_quarry():
+    """square floor tiles of burnt clay, uneven, pale with lime dust in the joints"""
+    P = np.array([(146, 92, 66), (132, 84, 64), (158, 106, 78), (122, 80, 66), (150, 100, 80), (138, 98, 76)], np.float32); pick = np.random.default_rng(457).integers(0, 6, 64)
+    return _slabs(8, 8, lambda r, c, i: P[pick[i]], 450, 3.4, (112, 100, 86), 0.4, 0.55)
+
+
 def seam_ratio(a):
     """how visible would the wrap seam be: (difference across the seam) / (difference between neighbouring pixels inside), per axis (x, y)"""
     return (np.abs(a[:, 0] - a[:, -1]).mean() / max(1e-6, np.abs(a[:, 1:] - a[:, :-1]).mean()), np.abs(a[0] - a[-1]).mean() / max(1e-6, np.abs(a[1:] - a[:-1]).mean()))
@@ -258,7 +287,7 @@ def tex_gen(name):
 
 TEX = {'k_cobble': tex_cobble, 'k_cobble2': tex_cobble2, 'k_cobworn': tex_cobworn, 'k_rubble': tex_rubble, 'k_thatch': tex_thatch, 'k_soil': tex_soil,
        'k_cellar': tex_cellar, 'k_planks': tex_planks, 'k_bone': tex_bone,
-       'k_sod': tex_sod, 'k_lime': tex_lime, 'k_tile': tex_tile}
+       'k_sod': tex_sod, 'k_lime': tex_lime, 'k_tile': tex_tile, 'k_chess': tex_chess, 'k_quarry': tex_quarry}
 PROC = dict(TEX)                                                  # the procedural versions stay callable: --proc k_rubble
 for _k in GEN: TEX[_k] = (lambda k: (lambda: tex_gen(k)))(_k)     # default: a generated square replaces the procedural texture of the same name
 

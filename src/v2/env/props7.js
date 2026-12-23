@@ -40,6 +40,12 @@ export function cane(G, pts, seed, o = {}) {
   }
 }
 
+/** a bunch of n roses with a few leaves under them: the big one in the middle, the others round it and half behind */
+export function roseBunch(G, x, y, z, n, seed, r = 7, past = false) {
+  const L = G.litAt(x, y, z), c = past ? LEAF97 : [0.075, 0.1, 0.075]; for (let i = 0; i < 4; i++) { const a = i * 1.7 + hash(seed, i) * 1.2, l = r * (1.5 + 0.7 * hash(i, seed)), ca = Math.cos(a), sa = Math.sin(a), w = l * 0.3; G.quad4('white', [x, y, z + 1], [x + ca * l * 0.5 - sa * w, y + sa * l * 0.5 + ca * w, z], [x + ca * l, y + sa * l, z - 1], [x + ca * l * 0.5 + sa * w, y + sa * l * 0.5 - ca * w, z], FWD, { tint: c, k: 0.8 + 0.7 * hash(i, seed + 3), vary: 0, keep: true, L }); }
+  for (let i = 0; i < n; i++) { const a = i * 2.2 + hash(seed, 9) * 6, d = i ? r * (1.15 + 0.5 * hash(i, seed)) : 0; rose(G, x + Math.cos(a) * d, y + Math.sin(a) * d * 0.85, z - 2 + (i ? 1.6 : 0), r * (i ? 0.55 + 0.35 * hash(seed, i) : 1), seed + i * 3, past ? ROSE97 : i % 3 === 1 ? [0.27, 0.016, 0.04] : ROSE, L); }
+}
+
 Object.assign(PROPS, {
   /**
    * A hedge of blood thorns, w wide, h high, d deep: canes as thick as an arm that arch over one another. phase 0 = grown shut, 1 = drawn back to its two ends (withered
@@ -135,16 +141,90 @@ const SX = [1, 0, 0], SZ = [0, 0, 1], SY = [0, 1, 0];
 /** points along a polyline every `st` px, rounded at the corners: [x, z, tx, tz] */
 const along = (pts, st) => { const out = [], n = pts.length - 1, P = (i) => pts[Math.max(0, Math.min(n, i))]; for (let i = 0; i < n; i++) { const m = Math.max(1, Math.round(Math.hypot(P(i + 1)[0] - P(i)[0], P(i + 1)[1] - P(i)[1]) / st)); for (let j = 0; j < m + (i === n - 1 ? 1 : 0); j++) { const u = j / m, c = (k) => 0.5 * (2 * P(i)[k] + (P(i + 1)[k] - P(i - 1)[k]) * u + (2 * P(i - 1)[k] - 5 * P(i)[k] + 4 * P(i + 1)[k] - P(i + 2)[k]) * u * u + (3 * P(i)[k] - P(i - 1)[k] - 3 * P(i + 1)[k] + P(i + 2)[k]) * u * u * u); out.push([c(0), c(1)]); } } return out.map((q, i) => { const a = out[Math.max(0, i - 1)], b = out[Math.min(out.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0], q[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l]; }); };
 
+// ───────── leaves, field stones, old tiles, broken limewash: what the hill and the convent's court are dressed with (HILL-2) ─────────
+const MOONW = [0.447, 0.745, -0.496], viaSoil = (c) => [c[0] / 0.27, c[1] / 0.24, c[2] / 0.2];
+/**
+ * A mass of leaves, rx wide, ry high, rz deep: a dark ragged heart and n leaves that stand out of it, lit from above and from the moon's side, dark underneath.
+ * o = { C: [leaf colours], size (length of a leaf), seed, k, core (0 = no heart), low (light on the underside, 0..1), a0, a1 (the part of the round that is dressed, camera side = 3.14 .. 6.28), mat ('white' | 'soil'), sway }
+ */
+export function leafMass(G, cx, cy, cz, rx, ry, rz, n, o = {}) {
+  const sd = o.seed ?? Math.round(cx * 1.3 + cz + cy), C = o.C, sz = o.size ?? 10, k = o.k ?? 1, mat = o.mat ?? 'white', low = o.low ?? 0.3, col = mat === 'soil' ? C.map(viaSoil) : C, L = G.litAt(cx, cy, cz), a0 = o.a0 ?? 2.5, a1 = o.a1 ?? 6.95, sw = o.sway ?? 0;
+  if (o.core !== 0) { const q = o.core ?? 0.74, d = col[0].map((v) => v * 0.55); G.lathe(mat, cx, cz, [[rx * q * 0.5, cy - ry * 0.78], [rx * q, cy - ry * 0.3], [rx * q * 0.94, cy + ry * 0.3], [rx * q * 0.4, cy + ry * 0.76], [0, cy + ry * 0.8]], 6, { a0: hash(sd, 2) * 2, sq: rz / rx, flat: true, tint: d, vary: 0, L, shade: (px, py) => 0.45 + 0.6 * Math.max(0, Math.min(1, (py - cy) / ry * 0.5 + 0.5)) }); }
+  for (let j = 0; j < n; j++) {
+    const f = -0.82 + 1.8 * (j + 0.5) / n, u = (j * 0.618034 + hash(sd, 7)) % 1, a = a0 + (a1 - a0) * u, c = Math.sqrt(Math.max(0.03, 1 - Math.min(1, f * f))), d = [Math.cos(a) * c, f, Math.sin(a) * c], q = 0.8 + 0.34 * hash(j, sd), p = [cx + d[0] * rx * q, cy + d[1] * ry * q, cz + d[2] * rz * q];
+    const l = sz * (0.65 + 0.75 * hash(sd + 3, j)), t = (hash(j, sd + 9) - 0.5) * 2.6; let ax = d[0] * 0.9 + Math.cos(t) * 0.25 - Math.sin(t) * 0.5, ay = d[1] * 0.7 - 0.35 + Math.sin(t) * 0.75; const m = Math.hypot(ax, ay) || 1; ax /= m; ay /= m; const w = l * (0.24 + 0.1 * hash(j, 4)), z = p[2] - 1.5;
+    const li = Math.max(0, d[0] * MOONW[0] + d[1] * MOONW[1] + d[2] * MOONW[2]), kk = k * (low + (1.32 - low) * Math.pow(li, 0.8)) * (0.78 + 0.44 * hash(sd + j, 5)), r = [0.6 * kk, 0.6 * kk, 0.6 * kk], e = [1.2 * kk, 1.2 * kk, 1.12 * kk], b = [0.9 * kk, 0.9 * kk, 0.9 * kk];
+    G.quad4(mat, [p[0] - ax * l * 0.4, p[1] - ay * l * 0.4, z], [p[0] + ay * w, p[1] - ax * w, z - 1.2], [p[0] + ax * l * 0.6, p[1] + ay * l * 0.6, z - 2.2], [p[0] - ay * w, p[1] + ax * w, z - 0.4], FWD, { tint: col[(hash(j * 1.9, sd) * col.length) | 0], vary: 0, keep: true, L, mul: [r, b, e, b], ...(sw ? { sway: [0, sw, sw * 2, sw] } : {}) });
+  }
+}
+/** a stone of the field, half sunk: no two alike. r = its size, h = how far it looks out, moss = 0..1 */
+export function fieldrock(G, x, y, z, r, h, seed, moss = 0) {
+  const n = r > 7 ? 7 : 5, a0 = hash(seed, 1) * 6.28, sq = 0.62 + 0.3 * hash(seed, 2), L = G.litAt(x, y + 3, z), T = [[1, 0.98, 1.02], [0.92, 0.86, 0.8], [0.84, 0.88, 0.98], [1.08, 1.04, 0.98]][(hash(seed, 3) * 4) | 0], P = [], Q = [], tl = (hash(seed, 6) - 0.5) * 0.5;
+  for (let i = 0; i < n; i++) { const a = a0 + (i + 0.5 * (hash(seed, i + 8) - 0.5)) / n * 6.283, q = r * (0.78 + 0.34 * hash(i, seed)), c = Math.cos(a) * q, s = Math.sin(a) * q * sq; P.push([x + c, y + 0.2, z + s]); Q.push([x + c * 0.8, y + h * (0.8 + tl * c / r), z + s * 0.8]); }
+  const top = [x, y + h, z], o = { vary: 0.1, keep: true, L, k: 0.8 + 0.3 * hash(seed, 5) }, M = [0.5, 0.64, 0.32];
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n, nx = (P[i][0] + P[j][0]) / 2 - x, nz = (P[i][2] + P[j][2]) / 2 - z, gr = moss > 0 && nx - nz * 0.4 < r * (moss * 1.6 - 1), t = gr ? M : T;
+    if (nz < r * 0.35) G.quad4('fieldstone', P[i], P[j], Q[j], Q[i], [nx / r, 0.5, nz / r], { ...o, tint: t, ua: SX, va: SY, mul: [[0.34, 0.34, 0.36], [0.34, 0.34, 0.36], [0.95, 0.95, 0.95], [0.95, 0.95, 0.95]] });
+    G.tri('fieldstone', Q[i], Q[j], top, UP, { ...o, tint: t, mul: [[0.98, 0.98, 0.98], [0.98, 0.98, 0.98], [1.2, 1.2, 1.2]] }); }
+}
+/**
+ * One slope of a clay tile roof, along x from x0 to x1: eave [y, z], ridge(x) -> [y, z]. A column of tiles is 22 wide, a course 29 high (the painted ones), so what is missing is missing
+ * by whole tiles. old = a hundred years: soot, lichen and moss, holes = [[x, f (0 eave .. 1 ridge), rx, rf]] with broken laths over the dark, single tiles gone, some slipped.
+ */
+export function tileSlope(G, x0, x1, eave, ridge, o = {}) {
+  const old = !!o.old, W = 22, sd = o.seed ?? 3, mid = ridge((x0 + x1) / 2), len = Math.hypot(mid[0] - eave[0], mid[1] - eave[1]), m = Math.max(1, Math.round(len / 29)), va = [0, (mid[0] - eave[0]) / len, (mid[1] - eave[1]) / len], N = [0, va[2], -va[1]], k = o.k ?? 1, H = o.holes ?? [];
+  const at = (x, f, d = 0) => { const r = ridge(x), b = old ? -5 * Math.sin(f * 3.14) * vnoise(x / 70 + sd, 2) * Math.min(1, len / 80) : 0; return [x, lerp(eave[0], r[0], f) + b + N[1] * d, lerp(eave[1], r[1], f) + N[2] * d]; };
+  const gone = (c, r) => { if (!old) return false; if (hash(c * 1.7 + sd, r * 3.3) < (o.miss ?? 0.05)) return true; const x = (c + 0.5) * W, f = (r + 0.5) / m; return H.some(([hx, hf, rx, rf]) => ((x - hx) / rx) ** 2 + ((f - hf) / rf) ** 2 < 0.7 + 0.6 * hash(c, r + sd)); };
+  const tone = (x, f) => { if (!old) { const v = 0.94 + 0.16 * vnoise(x / 40 + sd, f * 4); return [v, v, v]; } const v = 0.4 + 0.24 * vnoise(x / 52 + sd, f * 2.4 + 3), g = Math.max(0, Math.min(1, (vnoise(x / 36 + sd * 2, f * 3.1 + 9) - 0.46) * 3.2)) * (1.05 - 0.5 * f); return [lerp(v, v * 0.86, g), lerp(v * 0.98, v * 1.45, g), lerp(v * 1.06, v * 0.98, g)]; };
+  for (let c = Math.floor(x0 / W); c * W < x1; c++) {
+    const a = Math.max(x0, c * W), b = Math.min(x1, (c + 1) * W); if (b - a < 3) continue; let r0 = 0;
+    while (r0 < m) { const g = gone(c, r0); let r1 = r0 + 1; while (r1 < m && r1 - r0 < 3 && gone(c, r1) === g) r1++; const f0 = r0 / m, f1 = r1 / m;
+      if (!g) G.quad4('claytile', at(a, f0), at(b, f0), at(b, f1), at(a, f1), N, { ua: SX, va, vary: 0.12, k, mul: [tone(a, f0), tone(b, f0), tone(b, f1), tone(a, f1)], fog: o.fog });
+      else { G.quad4('white', at(a - 1, f0, -7), at(b + 1, f0, -7), at(b + 1, f1, -7), at(a - 1, f1, -7), N, { tint: [0.035, 0.03, 0.045], vary: 0, keep: true });
+        for (let r = r0; r < r1; r++) for (const u of [0.2, 0.7]) if (hash(c + u, r + sd) > 0.26) { const f = (r + u) / m, d = 4 / len, sl = (hash(r, c) - 0.5) * 5 / len; G.quad4('timber', at(a - 1, f + sl, -3), at(b + 1, f - sl, -3), at(b + 1, f + d - sl, -3), at(a - 1, f + d + sl, -3), N, { tint: [0.6, 0.54, 0.52], vary: 0.2, keep: true, k: 0.8 }); }
+        if (c % 2 === 0) G.quad4('timber', at(a + 2, f0, -5), at(a + 8, f0, -5), at(a + 8, f1, -5), at(a + 2, f1, -5), N, { tint: [0.44, 0.4, 0.4], vary: 0.1, keep: true, k: 0.7 }); }
+      r0 = r1; }
+    if (!gone(c, 0)) { const q = at(a + 8.2, 0, 1), t = tone(a, 0), R = 6.2; G.poly('claytile', [[q[0] - R, q[1] - 2, q[2] - 1], [q[0] + R, q[1] - 2, q[2] - 1], [q[0] + R * 0.6, q[1] + 3.4, q[2] - 1], [q[0] - R * 0.6, q[1] + 3.4, q[2] - 1]], FWD, { k: k * 0.9 * t[1], vary: 0.1, keep: true }); }
+    if (old && hash(c, sd + 5) < (o.slip ?? 0.12)) { const f = 0.12 + 0.6 * hash(sd, c), t = (hash(c, 2) - 0.5) * 1.1, cs = Math.cos(t), sn = Math.sin(t), P = (u, v) => { const q = at((a + b) / 2 + u * cs - v * sn, f, 3); const w = u * sn + v * cs; return [q[0], q[1] + va[1] * w, q[2] + va[2] * w]; }; G.quad4('claytile', P(-7, -13), P(7, -13), P(6, 13), P(-6, 13), N, { uv: [[0.03, 0.16], [0.07, 0.16], [0.07, 0.01], [0.03, 0.01]], vary: 0.2, k: k * 0.62, keep: true }); }
+  }
+}
+/** limewash fallen off a wall that faces the camera (plane z, from x0 to x1, y0 to y1): maps of bare field stone with a broken rim of plaster, wet streaks under the eaves. { n, streaks, k (the wall's own), seed } */
+export function limefall(G, x0, x1, y0, y1, z, o = {}) {
+  const sd = o.seed ?? 2, k = o.k ?? 1, n = o.n ?? 6, cl = (x, y) => [Math.max(x0, Math.min(x1, x)), Math.max(y0, Math.min(y1, y))];
+  for (let i = 0; i < n; i++) {
+    const low = hash(i, sd + 4) > 0.42, R = (o.r ?? 26) * (0.55 + 0.9 * hash(i, sd)), cx = lerp(x0, x1, (i + 0.15 + 0.7 * hash(sd, i)) / n), cy = low ? y0 + R * 0.35 : lerp(y0, y1, 0.3 + 0.6 * hash(i, sd + 7)), m = 13, A = [], B = [];
+    for (let j = 0; j < m; j++) { const a = j / m * 6.283, q = R * (0.5 + 0.75 * vnoise(j * 0.9 + i * 5, sd * 3.3) + 0.22 * (hash(j, i + sd) - 0.5)) * (j === 0 ? 1 : 1), c = Math.cos(a) * 1.35, s = Math.sin(a); A.push([...cl(cx + c * q, cy + s * q), z - 0.9]); B.push([...cl(cx + c * (q + 2.6), cy + s * (q + 2.6)), z - 0.5]); }
+    for (let j = 0; j < m; j++) { const e = (j + 1) % m, up = (v) => (v[1] > cy ? 0.42 : 0.86), K = (v) => { const q = up(v) * k; return [q, q, q * 1.02]; }; G.tri('fieldstone', [cx, cy, z - 0.9], A[j], A[e], FWD, { ua: SX, va: SY, vary: 0.2, mul: [[0.86 * k, 0.84 * k, 0.86 * k], K(A[j]), K(A[e])] }); const w = A[j][1] + A[e][1] > cy * 2 ? 0.66 : 1.24; G.quad4('lime', A[j], A[e], B[e], B[j], FWD, { ua: SX, va: SY, vary: 0.12, k: w * k, keep: true }); }
+  }
+  for (let i = 0; i < (o.streaks ?? 0); i++) { const x = lerp(x0 + 8, x1 - 8, (i + hash(i, sd + 1)) / o.streaks), w = 5 + 9 * hash(sd, i + 2), h = (y1 - y0) * (0.25 + 0.6 * hash(i, sd + 3)), d = [0.5 * k, 0.5 * k, 0.5 * k], e = [k, k, k]; for (const s of [-1, 1]) G.quad4('lime', [x, y1 - h, z - 0.4], [x + s * w * 0.6, y1 - h, z - 0.4], [x + s * w, y1, z - 0.4], [x, y1, z - 0.4], FWD, { ua: SX, va: SY, vary: 0.12, mul: [e, e, e, d] }); }
+}
+
 Object.assign(PROPS, {
-  /** A country road laid over the grass along pts [[x, z], ...] (world coordinates; x, z of the part are only its place in the list): trodden stony middle, two ruts, a ragged edge.
-   *  { w (150), mat, kerb: true = rough kerb stones along both edges (1697), seed } Flat: never higher than 0.6; the kerbs 5 */
+  /**
+   * A country track worn into the grass along pts [[x, z], ...] (world coordinates; x, z of the part are only its place in the list): two light ruts, a stony middle, an edge that wanders and
+   * breaks, tongues and tufts of turf that grow over it, loose stones and earth beside it. { w, kerb: true = field stones set along both edges, each different, some gone (1697), green: true =
+   * grass between the ruts (tonight), seed, gap } Flat (never over 1.2) but for the stones and the grass. The moon stands to the right: the right edge throws a shadow into the track, the left one is lit.
+   */
   hillroad(G, x, y, z, o = {}) {
-    const w = o.w ?? 150, mat = o.mat ?? 'cobworn', sd = o.seed ?? 3, R = along(o.pts, 40), l0 = G.lift, ruts = o.ruts ?? 1; G.lift = false;
-    const C = [[-0.5, 0.5], [-0.4, 0.86], [-0.2, 0.96], [-0.15, 1 - 0.42 * ruts], [-0.09, 1.04], [0.09, 1.06], [0.15, 1 - 0.42 * ruts], [0.2, 0.96], [0.4, 0.86], [0.5, 0.5]], ed = (i, s) => (vnoise(i * 0.55 + sd, s * 7.7 + 3) - 0.5) * 34;
-    const at = (i, [f]) => { const [px, pz, tx, tz] = R[i], e = Math.abs(f) > 0.3 ? ed(i, Math.sign(f)) * (Math.abs(f) - 0.2) / 0.3 : 5 * (vnoise(i * 0.4, f + sd) - 0.5), u = f * w + Math.sign(f) * e; return [px + tz * u, y + 0.55, pz - tx * u]; }, mu = (k, i) => { const q = k * (0.9 + 0.2 * vnoise(i * 0.7, sd)); return [q, q, q]; };
-    for (let i = 0; i + 1 < R.length; i++) for (let j = 0; j + 1 < C.length; j++) G.quad4(mat, at(i, C[j]), at(i, C[j + 1]), at(i + 1, C[j + 1]), at(i + 1, C[j]), UP, { ua: SX, va: SZ, vary: 0.12, mul: [mu(C[j][1], i), mu(C[j + 1][1], i), mu(C[j + 1][1], i + 1), mu(C[j][1], i + 1)] });
+    const w = o.w ?? 150, mat = o.mat ?? 'cobworn', sd = o.seed ?? 3, st = 20, R = along(o.pts, st), l0 = G.lift, green = o.green ?? !o.kerb, n = R.length, hw = w * (green ? 0.44 : 0.47); G.lift = false;
+    const E = (i, s) => { const u = i * st; return hw + 38 * (vnoise(u / 120 + sd, s * 7.7 + 3) - 0.5) + 20 * (vnoise(u / 38 + sd * 2, s * 3.1 + 8) - 0.5) + 7 * (hash(i + sd, s * 5 + 2) - 0.5); };
+    const at = (i, u, dy = 0.5) => { const [px, pz, tx, tz] = R[Math.max(0, Math.min(n - 1, i))]; return [px + tz * u, y + dy, pz - tx * u]; }, side = (s) => (o.pts[o.pts.length - 1][1] >= o.pts[0][1] ? s : -s);   // u > 0 = to the right on the screen
+    const rows = (i) => { const l = E(i, -1), r = E(i, 1), ru = 27 + 5 * (vnoise(i * 0.31, sd) - 0.5), v = 0.88 + 0.26 * vnoise(i * 0.43, sd + 2); return [[-l, 0.74], [-l + 7, 0.84], [-l + 22, 1.08], [-ru - 9, 1.16], [-ru, 1.5], [-ru + 10, 1.16], [0, 1.06], [ru - 10, 1.14], [ru, 1.46], [ru + 9, 1.12], [r - 24, 0.98], [r - 9, 0.62], [r, 0.4]].map(([u, k]) => [u, k * v]); }, tone = (k) => [k * 1.05, k, k * 0.92];
+    let A = rows(0); for (let i = 0; i + 1 < n; i++) { const B = rows(i + 1); for (let j = 0; j + 1 < A.length; j++) G.quad4(mat, at(i, A[j][0]), at(i, A[j + 1][0]), at(i + 1, B[j + 1][0]), at(i + 1, B[j][0]), UP, { ua: SX, va: SZ, vary: 0.12, mul: [tone(A[j][1]), tone(A[j + 1][1]), tone(B[j + 1][1]), tone(B[j][1])] });
+      for (const s of [-1, 1]) { const a = E(i, s), b = E(i + 1, s), k = side(s) > 0 ? 1.14 : 1.24, q = [k, k, k * 0.96]; G.quad4('sod', at(i, s * (a - 1), 0.8), at(i + 1, s * (b - 1), 0.8), at(i + 1, s * (b + 15), 0.3), at(i, s * (a + 15), 0.3), UP, { ua: SX, va: SZ, vary: 0.22, mul: [q, q, [1, 1, 1], [1, 1, 1]] }); }   // the lip of the turf
+      A = B; }
+    /** a ragged patch of turf lying over the track */
+    const turf = (c, ra, rb, a, id, k = 1.08) => { const m = 9, cs = Math.cos(a), sn = Math.sin(a), P = []; for (let q = 0; q < m; q++) { const t = q / m * 6.283, r = 0.62 + 0.62 * hash(q * 2.7 + id, sd), u = Math.cos(t) * ra * r, v = Math.sin(t) * rb * r; P.push([c[0] + u * cs - v * sn, y + 0.95, c[2] + u * sn + v * cs]); } for (let q = 0; q < m; q++) G.tri('sod', [c[0], y + 1.1, c[2]], P[q], P[(q + 1) % m], UP, { ua: SX, va: SZ, vary: 0.22, mul: [[k, k, k * 0.96], [0.74, 0.76, 0.72], [0.74, 0.76, 0.72]] }); };
+    const inGap = (p) => o.gap?.some(([x0, x1, z0, z1]) => p[0] > x0 && p[0] < x1 && p[2] > z0 && p[2] < z1);
+    for (let i = 1; i + 1 < n; i++) { const [, , tx, tz] = R[i], ang = Math.atan2(-tx, tz);
+      for (const s of [-1, 1]) { const e = E(i, s), h = hash(i * 1.3 + sd, s * 9); if (h > (green ? 0.52 : 0.72)) turf(at(i, s * (e - 5 - 8 * hash(i, s))), 14 + 18 * hash(s + 2, i), 8 + 9 * hash(i, s + 5), ang + (hash(i, s * 2) - 0.5) * 0.9, i * 3 + s); }
+      if (green) { const v = vnoise(i * 0.37 + sd, 5.5); if (v > 0.4) turf(at(i, (hash(i, 3) - 0.5) * 8), 6 + 11 * v, 15 + 6 * v, ang, i + 500, 0.98); } }
+    G.lift = true;
+    for (let i = 1; i + 1 < n; i++) for (const s of [-1, 1]) { const e = E(i, s), h = hash(i + sd, s * 3 + 11), p = at(i, s * (e + 1 + 9 * (hash(i, s + 8) - 0.35))); if (h > (green ? 0.3 : 0.55)) tuft(G, p[0], y, p[2], (green ? 13 : 9) * (0.7 + 0.7 * hash(s, i)), green ? 5 : 4, i * 7 + s * 3 + sd, undefined, 1.3); if (green && s > 0 && vnoise(i * 0.37 + sd, 5.5) > 0.52) { const q = at(i, (hash(i, 6) - 0.5) * 16); tuft(G, q[0], y, q[2], 8 + 5 * hash(i, 2), 4, i * 5 + sd, undefined, 1.2); }
+      if (hash(i * 2.1, s + sd) > 0.62) { const q = at(i, s * (e + 26 * (hash(i, s * 6) - 0.55))), r = 2 + 4.6 * Math.pow(hash(s * 4, i), 2); if (!inGap(q)) fieldrock(G, q[0], y, q[2], r, r * 0.45 + 0.5, i * 9 + s, green ? 0.4 : 0.1); } }
+    if (o.kerb) for (const s of [-1, 1]) { const T = (n - 1) * st; for (let u = 6, id = 0; u < T - 6; id++) { const big = Math.pow(hash(id + sd, s * 7), 1.7), r = 5.5 + 11 * big; u += r * 0.95; const f = Math.min(n - 2, Math.floor(u / st)), t = u / st - f, run = vnoise(u / 75 + sd, s * 5.3 + 1);
+      if (run > 0.3 && hash(id, s + sd * 3) > 0.12) { const a = at(f, s * (E(f, s) + 1)), b = at(f + 1, s * (E(f + 1, s) + 1)), j = (hash(id, s) - 0.5) * 9, p = [lerp(a[0], b[0], t) + (s * j) * R[f][3], 0, lerp(a[2], b[2], t) - (s * j) * R[f][2]]; if (!inGap(p)) fieldrock(G, p[0], y, p[2], r, 1 + r * (0.12 + 0.34 * hash(id, 5)), id * 5 + s * 3 + sd, hash(id, s + 6) > 0.5 ? 0.75 : 0.15); }
+      u += r * 0.95 + (run > 0.3 ? 5 * hash(s, id) : 16); } }
     G.lift = l0;
-    if (o.kerb) for (let i = 0; i + 1 < R.length; i++) for (const s of [0, C.length - 1]) { const a = at(i, C[s]), b = at(i + 1, C[s]); if (o.gap?.some(([x0, x1, z0, z1]) => a[0] > x0 && a[0] < x1 && a[2] > z0 && a[2] < z1)) continue; for (let k = 0; k < 2; k++) { if (hash(i * 3 + k, s + sd) < 0.16) continue; const f = (k + 0.5) / 2 + (hash(k, i) - 0.5) * 0.16, cx = lerp(a[0], b[0], f), cz = lerp(a[2], b[2], f), r1 = 9 + 5 * hash(i, k + s), h = 2.6 + 1.8 * hash(k + i, s); G.lathe('fieldstone', cx, cz, [[r1, y], [r1 * 0.94, y + h * 0.75], [r1 * 0.74, y + h], [0, y + h + 0.3]], 7, { a0: hash(i, k) * 2, sq: 0.72, k: 0.62 + 0.3 * hash(i + k, 5), vary: 0.16, tint: [1.0, 1.0, 1.04] }); } }
   },
   /** The edge of the land over a gorge, along x: tongues of turf and earth broken off the edge (they hang over it, no collision). dir -1 = the pit lies towards the camera (the far bank's lip), 1 = beyond (the near bank's) */
   brokenedge(G, x, y, z, o = {}) {
@@ -217,46 +297,65 @@ Object.assign(PROPS, {
     for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283, b = (k + 1) / 8 * 6.283, c = [x, y + h + 5, zf - 8.5], P = (t, r, q = 0) => [c[0] + Math.sin(t) * r, c[1] + Math.cos(t) * r, c[2] - q]; G.quad4('trimstone', P(a, 5, 2), P(b, 5, 2), P(b - 0.1, 14), P(a + 0.1, 14), FWD, { k: 1.1 + 0.2 * (k % 2), vary: 0.1, keep: true }); } G.lathe('trimstone', x, zf - 9, [[0, y + h], [5, y + h + 3], [5, y + h + 7], [0, y + h + 10]], 8, { sq: 0.6, vary: 0 });
     shadow(G, x - w / 2 - 20, y, zf, 34, 16, 0.5); shadow(G, x + w / 2 + 20, y, zf, 34, 16, 0.5);
   },
-  /** A clipped hedge of the house along z (or gone wild tonight): { len, w, h, old } from z on. Domes of leaf with a ragged skin; old = dark, thorny, bare in places, with roses */
-  /** an apple tree of 1697 in autumn: a leaning trunk, a crown of leafy clumps, red apples (some on the grass). { h, seed, k, apples, leaves (a clump) } */
+  /** An apple tree of 1697 in autumn: a leaning trunk that forks low, boughs that carry clumps of leaf with sky between them, dark undersides, red apples in the leaves and in the grass. { h, seed, k, apples, leaves (a clump), mat } */
   appletree(G, x, y, z, o = {}) {
-    const h = o.h ?? 250, sd = o.seed ?? Math.round(x + z), k = o.k ?? 1, R = h * 0.31, lean = (hash(sd, 1) - 0.5) * 30, top = [x + lean, y + h * 0.48, z], T = [0.62, 0.52, 0.46];
-    G.tube('timber', [x, y - 4, z], [x + lean * 0.4, y + h * 0.26, z], h * 0.052, h * 0.038, 7, { tint: T, vary: 0.14, k }); G.tube('timber', [x + lean * 0.4, y + h * 0.25, z], top, h * 0.038, h * 0.026, 6, { tint: T, vary: 0.14, k });
-    for (const s of [-1, 1]) { G.tube('timber', [x + lean * 0.4, y + h * 0.27, z], [x + lean + s * R * 0.7, y + h * (0.52 + 0.06 * s), z - 8], h * 0.026, h * 0.012, 5, { tint: T, vary: 0.14, k }); G.tube('timber', [x - s * 3, y + 9, z], [x + s * h * 0.09, y - 3, z - 7], h * 0.026, h * 0.01, 4, { tint: T, vary: 0.1, k: k * 0.8 }); }
-    const C = [[0, 0.72, 0, 1], [-0.72, 0.6, -0.1, 0.74], [0.76, 0.63, -0.05, 0.76], [-0.36, 0.86, 0.1, 0.7], [0.42, 0.87, 0.1, 0.66], [0.05, 0.56, -0.42, 0.62]];
-    C.forEach(([u, v, w, q], i) => { const cx = top[0] + u * R, cy = y + h * v + (hash(i, sd) - 0.5) * 10, cz = z + w * R, r = R * q * (0.62 + 0.12 * hash(sd, i)), tn = [0.72 + 0.34 * hash(i, sd + 4), 0.86 + 0.1 * hash(i, sd + 7), 0.5], sh = (px, py) => 0.4 + 0.75 * Math.max(0, Math.min(1, (py - cy) / r * 0.5 + 0.5));
-      G.lathe('sod', cx, cz, [[r * 0.3, cy - r * 0.82], [r * 0.86, cy - r * 0.42], [r, cy + r * 0.05], [r * 0.8, cy + r * 0.55], [r * 0.36, cy + r * 0.88], [0, cy + r * 0.95]], 9, { a0: hash(i, sd) * 6, tint: tn, vary: 0.22, shade: sh, k });
-      for (let j = 0; j < (o.leaves ?? 20); j++) { const a = Math.PI + hash(j, i + sd) * 4.6 - 0.75, f = hash(j * 1.7, i) * 1.7 - 0.8, rr = r * Math.sqrt(Math.max(0.1, 1.06 - f * f)), p = [cx + Math.cos(a) * rr, cy + f * r, cz + Math.sin(a) * rr], s = 4 + 4.5 * hash(j, 5), t = hash(j, i + 2) * 6.28, c = Math.cos(t) * s, d = Math.sin(t) * s, L = hash(j, 8) > 0.72 ? [0.42, 0.22, 0.07] : hash(j, 8) > 0.4 ? [0.3, 0.3, 0.1] : [0.19, 0.27, 0.11]; G.quad4('white', [p[0] - c, p[1] - d, p[2] - 1], [p[0] + d * 0.5, p[1] - c * 0.5, p[2] - 3], [p[0] + c, p[1] + d, p[2] - 2], [p[0] - d * 0.5, p[1] + c * 0.5, p[2] - 1], [0, 0.5, -0.86], { tint: L, k: k * (0.55 + 0.4 * (f + 0.8)), vary: 0.3, keep: true }); }
-      if (o.apples !== false) for (let j = 0; j < 3; j++) { const a = Math.PI * (1.15 + 0.7 * hash(j, i + sd * 2)), ap = [cx + Math.cos(a) * r * 0.98, cy - r * (0.1 + 0.5 * hash(i, j + 3)), cz + Math.sin(a) * r * 0.98 - 2]; G.lathe('white', ap[0], ap[2], [[2, ap[1] - 4], [4.4, ap[1]], [2.6, ap[1] + 3.6], [0, ap[1] + 3]], 6, { tint: [0.5, 0.09, 0.05], vary: 0.2, k }); } });
-    if (o.apples !== false) for (let i = 0; i < 5; i++) { const a = hash(i, sd) * 6.28, r = R * (0.4 + 0.8 * hash(sd, i + 1)), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r * 0.6; G.lathe('white', px, pz, [[2.4, y], [4.4, y + 3.4], [2.4, y + 7], [0, y + 6.4]], 6, { tint: [0.42, 0.08, 0.05], vary: 0.3, k: 0.8 * k }); }
-    shadow(G, x + lean * 0.5 - 10, y, z - 6, R * 1.25, R * 0.6, 0.5);
+    const h = o.h ?? 250, sd = o.seed ?? Math.round(x + z), k = o.k ?? 1, R = h * 0.36, far = o.apples === false, fl = hash(sd, 4) > 0.5 ? 1 : -1, lean = fl * h * (0.03 + 0.05 * hash(sd, 1)), W = { tint: [0.6, 0.5, 0.45], vary: 0.14, k }, C = [[0.15, 0.2, 0.085], [0.22, 0.26, 0.1], [0.32, 0.3, 0.09], [0.42, 0.28, 0.08], [0.19, 0.25, 0.1]];
+    const p0 = [x, y - 3, z], p1 = [x + lean * 0.7, y + h * 0.14, z], p2 = [x + lean * 0.5, y + h * 0.27, z + 3]; G.tube('timber', p0, p1, h * 0.05, h * 0.037, 7, W); G.tube('timber', p1, p2, h * 0.037, h * 0.033, 7, W);
+    if (!far) for (let i = 0; i < 4; i++) { const a = 2.7 + i * 1.25, r = h * 0.1; G.tube('timber', [x + Math.cos(a) * 4, y + h * 0.045, z + Math.sin(a) * 3], [x + Math.cos(a) * r, y - 2, z + Math.sin(a) * r * 0.6], h * 0.021, h * 0.006, 4, { ...W, k: k * 0.85 }); }
+    const M = [[-0.98, 0.55, -0.05, 0.4], [-0.62, 0.75, 0.2, 0.42], [-0.12, 0.88, 0.05, 0.44], [0.46, 0.83, 0.2, 0.4], [0.9, 0.64, -0.05, 0.42], [0.5, 0.56, -0.42, 0.34], [-0.42, 0.54, -0.45, 0.36], [0.06, 0.69, -0.32, 0.4], [1.2, 0.47, 0.1, 0.24], [-1.22, 0.42, 0, 0.22]].filter((_, i) => !far || i < 8), kn = [lerp(p2[0], x, 0.3), y + h * 0.42, z];
+    for (const s of [-1, 1]) G.tube('timber', p2, [p2[0] + s * R * 0.36, y + h * (0.44 + 0.03 * s), z - 3], h * 0.027, h * 0.018, 6, W); G.tube('timber', p2, kn, h * 0.026, h * 0.016, 6, W);
+    M.forEach(([u0, v, w, q], i) => { const u = u0 * fl, c = [x + lean * 0.5 + u * R + (hash(i, sd) - 0.5) * R * 0.16, y + h * (v + 0.05 * (hash(sd, i) - 0.5)), z + w * R], r = R * q * (0.92 + 0.2 * hash(i, sd + 2)), from = Math.abs(u) > 0.35 ? [p2[0] + Math.sign(u) * R * 0.34, y + h * (0.43 + 0.03 * Math.sign(u)), z - 3] : kn, mid = [lerp(from[0], c[0], 0.55) + (hash(i, 7) - 0.5) * 12, lerp(from[1], c[1], 0.5) - 5, lerp(from[2], c[2], 0.5)];
+      G.tube('timber', from, mid, h * 0.016, h * 0.01, 5, W); G.tube('timber', mid, [c[0], c[1] + r * 0.3, c[2]], h * 0.01, h * 0.004, 4, W);
+      leafMass(G, c[0], c[1], c[2], r * 1.12, r * 0.74, r * 0.95, o.leaves ?? (far ? 16 : 42), { C, size: h * (far ? 0.07 : 0.056), seed: sd + i * 7, k: k * 1.25, core: 0.7, low: 0.22, sway: far ? 0 : 5 });
+      if (!far) for (let j = 0; j < 2; j++) { const a = Math.PI * (1.12 + 0.76 * hash(j, i + sd * 2)), ap = [c[0] + Math.cos(a) * r * 1.02, c[1] - r * (0.15 + 0.5 * hash(i, j + 3)), c[2] + Math.sin(a) * r * 0.95 - 4]; G.lathe('white', ap[0], ap[2], [[1.6, ap[1] - 3.8], [4.2, ap[1] - 0.4], [3.2, ap[1] + 3], [0, ap[1] + 3.4]], 6, { flat: true, tint: [0.46, 0.075, 0.045], vary: 0.2, k, shade: (px, py) => 0.6 + 0.5 * Math.max(0, Math.min(1, (py - ap[1] + 4) / 7)) }); } });
+    if (!far) for (let i = 0; i < 6; i++) { const a = hash(i, sd) * 6.28, r = R * (0.4 + 0.8 * hash(sd, i + 1)), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r * 0.6; G.lathe('white', px, pz, [[2, y], [4.2, y + 3], [2.6, y + 6.4], [0, y + 6]], 6, { flat: true, tint: [0.36, 0.07, 0.045], vary: 0.3, k: 0.8 * k }); }
+    shadow(G, x - 10, y, z - 6, R * 1.2, R * 0.55, 0.5);
   },
-  /** still water on the road with the moon in it: { rx, rz, c = the moon's colour } */
-  moonpool(G, x, y, z, o = {}) {
-    const rx = o.rx ?? 60, rz = o.rz ?? 32, c = o.c ?? [1, 0.36, 0.3], n = 22, sd = o.seed ?? 3, R = (a) => 1 + 0.07 * Math.sin(2 * a + sd) + 0.08 * Math.sin(3 * a + sd * 1.7) + 0.035 * Math.sin(5 * a + sd * 2.1), at = (i, k) => { const a = (i % n) / n * 6.2832, r = R(a) * k; return [x + Math.cos(a) * r * rx, y + 1.9, z + Math.sin(a) * r * rz]; };
-    const sky = (p) => { const f = Math.max(0, Math.min(1, (p[2] - z) / rz * 0.5 + 0.5)); return [0.15 + 0.2 * f, 0.105 + 0.075 * f, 0.13 + 0.085 * f]; }, rim = () => [0.17, 0.125, 0.115], o1 = { emis: 0.62, vary: 0 };
-    for (let i = 0; i < n; i++) { const A = at(i, 1), B = at(i + 1, 1), C = at(i + 1, 0.8), D = at(i, 0.8), c0 = [x, y + 1.9, z]; G.quad4('white', A, B, C, D, UP, { ...o1, mul: [rim(A), rim(B), sky(C), sky(D)], keep: true }); G.tri('white', D, C, c0, UP, { ...o1, mul: [D, C, c0].map(sky) }); }
-    const mx = x + rx * 0.3, mz = z + rz * 0.24, r = rz * 0.3;   // the moon: a disc, and three broken strips of it towards him
-    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832, b = (i + 1) / 10 * 6.2832; G.tri('white', [mx, y + 2.3, mz], [mx + Math.cos(a) * r * 1.25, y + 2.3, mz + Math.sin(a) * r], [mx + Math.cos(b) * r * 1.25, y + 2.3, mz + Math.sin(b) * r], UP, { tint: c, emis: 0.62, vary: 0 }); }
-    for (let k = 0; k < 3; k++) { const w = r * (1.1 - 0.25 * k), zz = mz - r * (1.35 + 0.42 * k), xx = mx + (hash(k, sd) - 0.5) * 6; G.quad4('white', [xx - w, y + 2.3, zz], [xx, y + 2.3, zz - 1.3], [xx + w, y + 2.3, zz], [xx, y + 2.3, zz + 1.3], UP, { tint: [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8], emis: 0.6, vary: 0 }); }
-  },
+  /**
+   * A hedge of the house along z, from z to z + len: { len, w, h, old, seed }. That night: clipped square, its small leaves lit on top and dark at the foot, where the stems show. Tonight (old): a
+   * hundred years without shears - bare stems that fan out, dry leaves in patches, dead twigs over the top, long canes with their roses in bunches.
+   */
   gardenhedge(G, x, y, z, o = {}) {
-    const L = o.len, w = o.w ?? 36, h = o.h ?? 74, old = o.old ?? WEAR.age === 'now', n = Math.round(L / 24), sd = o.seed ?? Math.round(x), LT = old ? [0.1, 0.1, 0.085] : [0.2, 0.31, 0.14], HT = old ? [0.36, 0.36, 0.42] : [0.62, 0.95, 0.6];
-    for (let i = 0; i < n; i++) { const cz = z + L * (i + 0.5) / n, hh = h * (old ? 0.7 + 0.5 * hash(i, sd) : 0.92 + 0.12 * hash(i, sd)), r = w * (0.56 + 0.14 * hash(sd, i)), cx = x + (hash(i, sd + 3) - 0.5) * (old ? 12 : 4), sh = (px, py) => 0.42 + 0.75 * Math.min(1, Math.max(0, (py - y) / hh));
-      G.lathe('sod', cx, cz, [[r * 0.86, y], [r, y + hh * 0.22], [r * 0.98, y + hh * 0.62], [r * 0.8, y + hh * 0.88], [r * 0.42, y + hh * 0.99], [0, y + hh]], 9, { a0: hash(i, 4) * 2, tint: HT, vary: 0.2, shade: sh });
-      for (let k = 0; k < (old ? 26 : 34); k++) { const a = Math.PI + hash(k, i + sd) * 4.4 - 0.6, f = hash(i * 3, k + sd), rr = r * (f < 0.7 ? 1.02 : 1.05 - (f - 0.7) * 2.6), p = [cx + Math.cos(a) * rr, y + hh * (0.14 + 0.88 * f), cz + Math.sin(a) * rr], s = 2.6 + 3 * hash(k, 3), q = hash(k, i) * 6.28; G.quad4('white', [p[0] - Math.cos(q) * s, p[1] - Math.sin(q) * s * 0.6, p[2] - 1], [p[0] + Math.sin(q) * s * 0.4, p[1] - s * 0.4, p[2] - 2.4], [p[0] + Math.cos(q) * s, p[1] + Math.sin(q) * s * 0.6 + 2, p[2] - 2], [p[0] - Math.sin(q) * s * 0.4, p[1] + s * 0.5, p[2] - 1], [0, 0.6, -0.8], { tint: LT, k: 0.55 + 0.75 * f, vary: 0.3, keep: true }); }
-      if (old) { const dx = (hash(i, 6) - 0.5) * 50; cane(G, [[cx, y + hh * 0.3, cz], [cx + dx * 0.4, y + hh * 1.05, cz - 6], [cx + dx, y + hh * 1.25, cz - 16], [cx + dx * 1.5, y + hh * 0.8, cz - 24]], sd + i, { r: 2.6, n: 6, roses: 0.3, leaves: 0.5 }); } else if (!old && hash(i, sd + 9) > 0.55) rose(G, cx + (hash(i, 2) - 0.5) * r, y + hh * 0.7, cz - r - 2, 5, i + sd, ROSE97, G.litAt(cx, y + hh, cz)); }
-    shadow(G, x, y, z + L / 2, w * 0.8, L * 0.52, 0.45);
+    const L = o.len, w = o.w ?? 36, h = o.h ?? 74, old = o.old ?? WEAR.age === 'now', sd = o.seed ?? Math.round(x), hw = w / 2, Lt = (zz) => G.litAt(x, y + h, zz);
+    if (!old) {
+      const m = Math.max(3, Math.round(L / 20)), prof = [[0.6, 0.1], [0.94, 0.2], [1, 0.55], [0.95, 0.88], [0.66, 0.99]], P = (i, j, s) => { const q = 1 + 0.16 * (vnoise(i * 0.7 + sd, j * 1.1 + s) - 0.5), e = i === 0 || i === m ? 0.84 : 1; return [x + s * hw * prof[j][0] * q * e, y + h * prof[j][1] * (1 + 0.07 * (vnoise(i * 0.6, sd + 3) - 0.5)), z + L * i / m]; }, D = [0.075, 0.115, 0.055], K = (j) => { const q = 0.3 + 0.2 * j; return [q, q, q]; };
+      for (let i = 0; i < m; i++) { const l = Lt(z + L * (i + 0.5) / m), b = { tint: D, vary: 0.4, L: l, keep: true }; for (const s of [-1, 1]) for (let j = 0; j < 4; j++) G.quad4('white', P(i, j, s), P(i + 1, j, s), P(i + 1, j + 1, s), P(i, j + 1, s), [s, 0.2, 0], { ...b, mul: [K(j), K(j), K(j + 1), K(j + 1)] }); G.quad4('white', P(i, 4, -1), P(i, 4, 1), P(i + 1, 4, 1), P(i + 1, 4, -1), UP, { ...b, k: 1.3 }); G.tube('timber', [x + (hash(i, sd) - 0.5) * w * 0.7, y - 1, z + L * (i + 0.4) / m], [x + (hash(sd, i) - 0.5) * w * 0.8, y + h * 0.18, z + L * (i + 0.5) / m], 2.4, 1.8, 4, { tint: [0.5, 0.42, 0.36], vary: 0.1 }); }
+      for (let j = 0; j < 4; j++) G.quad4('white', P(0, j, -1), P(0, j, 1), P(0, j + 1, 1), P(0, j + 1, -1), FWD, { tint: D, vary: 0.3, L: Lt(z), keep: true, mul: [K(j), K(j), K(j + 1), K(j + 1)] });
+      const C = [[0.14, 0.24, 0.085], [0.18, 0.29, 0.1], [0.12, 0.2, 0.08], [0.23, 0.32, 0.12]], n = Math.round((L * (h * 2 + w) + w * h * 1.6) / 44);
+      for (let i = 0; i < n; i++) { const u = (i * 0.618034 + hash(sd, 1)) % 1, v = (i * 0.754878 + hash(sd, 2)) % 1, per = [L * h, L * w * 1.25, L * h, w * h * 1.6], tot = per[0] + per[1] + per[2] + per[3]; let t = (i + 0.5) / n * tot, f = 0; while (f < 3 && t > per[f]) t -= per[f++];
+        const jx = hash(i, sd), fy = 0.14 + 0.86 * v, bu = 1 + 0.16 * (vnoise(u * m * 0.7 + sd, fy * 4) - 0.5), p = f === 3 ? [x + (u - 0.5) * w * 0.98, y + h * fy, z - 1.5] : f === 1 ? [x + (v - 0.5) * w * 0.92, y + h * (0.99 + 0.05 * vnoise(u * m * 0.6, sd + 3)), z + L * u] : [x + (f ? 1 : -1) * hw * bu * (fy > 0.86 ? 0.93 : fy < 0.22 ? 0.86 : 1), y + h * fy, z + L * u], top = f === 1;
+        const s = 5.6 + 4 * hash(sd, i), a = top ? 1.57 + (jx - 0.5) * 2 : f === 3 ? jx * 6.28 : (f ? 0 : 3.14) + (jx - 0.5) * 2.4, ax = Math.cos(a), ay = Math.sin(a), ww = s * 0.36, g = (top ? 1.24 : (f === 2 ? 0.94 : f === 3 ? 0.86 : 0.66) * (0.42 + 0.68 * fy)) * (0.74 + 0.52 * hash(i, 3)), kk = [g * 0.62, g, g * 1.2, g].map((q) => [q, q, q]);
+        G.quad4('white', [p[0] - ax * s * 0.35, p[1] - ay * s * 0.35, p[2]], [p[0] + ay * ww, p[1] - ax * ww, p[2] - 1.4], [p[0] + ax * s * 0.65, p[1] + ay * s * 0.65, p[2] - 2.4], [p[0] - ay * ww, p[1] + ax * ww, p[2] - 1.4], FWD, { tint: C[(hash(i, 8) * 4) | 0], vary: 0, keep: true, L: Lt(p[2]), mul: kk }); }
+      for (let i = 0; i < Math.round(L / 34); i++) { const q = z + L * (i + 0.3 + 0.5 * hash(i, sd)) / Math.round(L / 34), s = hash(i, sd + 2) > 0.5 ? 1 : -1; if (hash(i, sd + 9) > 0.35) rose(G, x + s * hw * (0.4 + 0.6 * hash(i, 6)), y + h * (0.6 + 0.36 * hash(sd, i)), q - 5, 4 + 1.4 * hash(i, 5), i + sd, ROSE97, Lt(q)); }
+    } else {
+      const m = Math.round(L / 13), T = { tint: [0.52, 0.45, 0.44], vary: 0.2 }, C = [[0.115, 0.105, 0.05], [0.17, 0.115, 0.055], [0.08, 0.09, 0.055], [0.2, 0.1, 0.05]];
+      for (let i = 0; i < m; i++) { const zz = z + L * (i + 0.5) / m, bx = x + (hash(i, sd) - 0.5) * w * 0.5, H = h * (0.62 + 0.75 * vnoise(i * 0.45 + sd, 4)); for (let j = 0; j < 3; j++) { const s = (j - 1) * 0.8 + (hash(i, j + sd) - 0.5) * 0.9, a = [bx + s * 3, y - 2, zz], b = [bx + s * w * 0.36, y + H * 0.5, zz - 4 * hash(j, i)], c = [bx + s * w * (0.62 + 0.3 * hash(i, j)), y + H * (0.86 + 0.34 * hash(j, i + sd)), zz - 9 * hash(i, 5)]; G.tube('timber', a, b, 2.5, 1.7, 4, { ...T, k: 0.7 }); G.tube('timber', b, c, 1.7, 0.4, 3, T); G.tube('timber', b, [b[0] + (hash(i + 2, j) - 0.5) * 34, b[1] + H * 0.34, b[2] - 5], 1.1, 0.2, 3, T); } }
+      const nb = Math.round(L / 27); for (let i = 0; i < nb; i++) { const zz = z + L * (i + 0.5) / nb, v = vnoise(i * 0.9 + sd, 7.7), H = h * (0.36 + 0.3 * v); leafMass(G, x + (hash(i, sd) - 0.5) * 12, y + H * 0.72, zz, w * (0.44 + 0.2 * v), H * 0.72, 15, 24 + Math.round(18 * v), { C, size: 8.5, seed: sd + i * 3, k: 1.15, core: 0.62, low: 0.3, a0: 2.2, a1: 7.2 }); }
+      for (let i = 0; i < Math.max(2, Math.round(L / 60)); i++) { const zz = z + L * (i + 0.4) / Math.max(2, Math.round(L / 60)), s = hash(i, sd + 6) > 0.45 ? 1 : -1, e = [x + s * (26 + 16 * hash(i, 3)), y + h * (0.5 + 0.3 * hash(sd, i)), zz - 26]; cane(G, [[x, y + 4, zz], [x + s * 6, y + h * 1.0, zz - 4], [x + s * 18, y + h * (1.25 + 0.2 * hash(i, 2)), zz - 14], e], sd + i * 5, { r: 2.5, n: 7, thorns: 1, leaves: 0.5, roses: 0 }); roseBunch(G, x + s * 17, y + h * 1.2, zz - 17, 3, sd + i, 6.4); }
+    }
+    shadow(G, x, y, z + L / 2, w * 0.8, L * 0.52, old ? 0.5 : 0.45);
   },
-  /** The thorns of a hundred years over the wall and the gate: canes as thick as a leg out of the ground before the wall, over its top and down again. { w, h (how high they arch), n } in front of the plane z */
+  /**
+   * The thorns of a hundred years on the rose wall and over its gate, x = the gate's middle, z = the wall's face: a few trunks as thick as an arm that come out of the ground and go over the wall and
+   * the gate's roof, runners between them, dense at the gate and thin at the ends, roses in bunches. { x0, x1 (how far they reach along the wall), h (the wall), open: true = the gate itself is free, the
+   * trunks before it cut and withered }
+   */
   thorncrown(G, x, y, z, o = {}) {
-    const w = o.w ?? 400, h = o.h ?? 240, n = o.n ?? 9, sd = o.seed ?? 5, lim = (v) => Math.max(x - w / 2 - 14, Math.min(x + w / 2 + 14, v));
-    /** a cane that gropes its way: it climbs, leans over and lets its end hang; no two alike */
-    const grope = (bx, zz, L, a, turnTo, id, q) => { const m = 5, P = [[bx, y - 4, zz]]; let px = bx, py = y - 4, pz = zz; for (let k = 1; k <= m; k++) { a += turnTo * (0.1 + 0.1 * k) + (hash(id, k * 3.1) - 0.5) * 0.85; const st = L / m * (0.75 + 0.5 * hash(k, id)); px = lim(px + Math.cos(a) * st); py = Math.max(y + 7, Math.min(y + h, py + Math.sin(a) * st)); pz = zz + (hash(k * 2.3, id) - 0.65) * 17; P.push([px, py, pz]); } cane(G, P, id, q); };
-    for (let i = 0; i < n; i++) { const id = sd * 9 + i * 5, bx = x - w / 2 + w * (i + 0.1 + 0.8 * hash(i, sd)) / n, zz = z - 12 - 15 * hash(i, 5), s = hash(i, sd + 2) > 0.5 ? 1 : -1, L = h * (0.85 + 0.75 * hash(sd, i)), th = 3 + 5 * Math.pow(hash(i, 1), 1.6);
-      grope(bx, zz, L, 1.57 + s * (0.1 + 0.45 * hash(i, 4)), -s * (0.5 + 0.6 * hash(i, 6)), id, { r: th, n: 11, thorns: 2, leaves: 0.55, roses: 0.3, size: 7.6 });
-      grope(bx + s * 14, zz - 4, L * 0.62, 1.57 - s * 0.7, s * (0.3 + 0.5 * hash(i, 9)), id + 2, { r: th * 0.5, n: 8, thorns: 1, leaves: 0.8, roses: 0.36, size: 6 });
-      grope(bx - s * 20, zz - 8, 80 + 60 * hash(i, 12), 1.57 + s * 1.05, s * 0.55, id + 3, { r: 1.9, n: 6, thorns: 1, leaves: 1, roses: 0.2, size: 5.4 }); shadow(G, bx, y, zz, 30, 14, 0.55); }
+    const x0 = o.x0, x1 = o.x1, H = o.h ?? 150, sd = o.seed ?? 5, open = !!o.open, q = (r, n, e = {}) => ({ r, n, thorns: 2, leaves: 0.22, roses: 0, ...e }), P = (L) => L.map(([a, b, c]) => [x + a, y + b, z + c]);
+    // the trunks: [points (from the gate's middle, up, before (-) or over (+) the wall), thickness]
+    const T = [
+      [[[-132, -5, -34], [-150, 60, -44], [-112, 128, -40], [-30, 176, -52], [52, 222, -8], [96, 236, 30]], 10, 1], [[[118, -5, -40], [128, 48, -52], [84, 104, -46], [6, 132, -40], [-64, 182, -46], [-118, 226, 6]], 9, 1],
+      [[[-60, -5, -46], [-74, 40, -50], [-30, 86, -46], [46, 96, -44], [90, 150, -50], [140, 214, -14]], 7.4, 1], [[[66, -5, -32], [44, 52, -38], [-20, 72, -36], [-74, 120, -40], [-130, 170, -30], [-196, 158, 14]], 6.4, 1],
+      [[[-246, -5, -30], [-270, 58, -42], [-226, 118, -38], [-168, 168, -22], [-150, 196, 26]], 8.4, 0], [[[232, -5, -30], [262, 66, -44], [214, 124, -40], [178, 176, -18], [208, 190, 34]], 8, 0],
+      [[[-352, -5, -26], [-330, 56, -36], [-366, 112, -30], [-330, 162, -14], [-280, 170, 26]], 5.4, 0], [[[352, -5, -26], [336, 60, -36], [380, 108, -30], [350, 164, -12], [400, 168, 26]], 5.2, 0],
+    ];
+    T.forEach(([L, r, gate], i) => { const p = P(L); if (gate && open) { cane(G, [p[0], [p[1][0], y + 34, p[1][2]], [p[1][0] + 10, y + 50 + 14 * hash(i, 2), p[1][2] + 4]], sd + i, { ...q(r, 5, { leaves: 0 }), tint: [0.42, 0.37, 0.36] }); return; }
+      cane(G, p, sd + i * 7, q(r, 17)); shadow(G, p[0][0], y, p[0][2], 26, 13, 0.6); for (let j = 1; j < L.length; j++) if (hash(i, j + sd) > (gate ? 0.3 : 0.5)) roseBunch(G, p[j][0] + (hash(j, i) - 0.5) * 20, p[j][1] + 6, p[j][2] - r - 6, 3 + (hash(i, j) * 3 | 0), sd + i * 11 + j, 7.6);
+      for (let k = 0; k < 3; k++) { const a = -2.6 + k * 1.05; G.tube('timber', [p[0][0], y + 5, p[0][2]], [p[0][0] + Math.cos(a) * r * 3.4, y - 3, p[0][2] + Math.sin(a) * r * 1.8], r * 0.6, r * 0.2, 4, { tint: CANE, vary: 0.1 }); } });
+    // the runners: each gropes its own way; their places are drawn so that most stand by the gate
+    const n = o.n ?? 34; for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, f = Math.pow((i + 0.5) / n, 1.5), bx = x + s * lerp(open ? 104 : 8, s < 0 ? x - x0 : x1 - x, f) + (hash(i, sd) - 0.5) * 22, near = 1 - Math.min(1, Math.abs(bx - x) / 330), low = open && Math.abs(bx - x) < 100; if (low) continue; let a = 1.57 + (hash(i, 4) - 0.5) * 1.2, px = bx, py = y + (i % 3 === 2 ? H * 0.55 * hash(i, 8) : -3), zz = z - 9 - 22 * hash(i, 5) - 14 * near; const tn = (hash(sd, i) > 0.5 ? 1 : -1) * (0.3 + 0.5 * hash(i, 6)), L = (90 + 90 * hash(i, 1)) * (0.7 + 0.6 * near), Q = [[px, py, zz]];
+      for (let k = 1; k <= 5; k++) { a += tn * (0.1 + 0.1 * k) + (hash(i, k * 3.1) - 0.5) * 0.8; const st = L / 5 * (0.75 + 0.5 * hash(k, i)); px += Math.cos(a) * st; if (open && Math.abs(px - x) < 96) px = x + Math.sign(px - x || 1) * 96; py = Math.max(y + 5, Math.min(y + H + 34, py + Math.sin(a) * st)); Q.push([Math.max(x0, Math.min(x1, px)), py, zz + (hash(k * 2.3, i) - 0.6) * 15]); }
+      cane(G, Q, sd * 9 + i * 5, { r: 1.7 + 2.1 * Math.pow(hash(i, 2), 1.4), n: 8, thorns: 1, leaves: 0.6, roses: 0 }); if (hash(i, sd + 9) > 0.62) { const e = Q[3]; roseBunch(G, e[0], e[1], e[2] - 6, 2 + (hash(i, 7) * 3 | 0), sd + i * 3, 6.2); } }
   },
   /** The house behind the wall, seen from the hill: the hall's long roof, the chapel with its rose window and its bell turret (whitewash, clay tile). { old, lit }. x, z = the middle of the chapel's front */
   farconvent(G, x, y, z, o = {}) {
