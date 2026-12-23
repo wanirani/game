@@ -1,1 +1,2 @@
 - 03:19 start; frozen tree rel2 = 85b4fb3; briefs and lane reports read; chapter bot from a clean save running (/tmp/claude-0/v3d/verify3/chapter)
+- 03:24 bot restarted from a clean save with --shots; stage_check --strip 12 over every scene running (st1); own-seed balance runs (bal_*.txt); opening and first bell looked at: good; first-bell shot 2 shows a bare yellow lamp block and heads cut

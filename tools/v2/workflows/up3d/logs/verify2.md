@@ -1,1 +1,2 @@
 - 03:19 started, reading briefs
+- 03:25 node checks running, web build 37.5 MB (rel1 36.0), first ten minutes on fold_open by real touch in the built app: title, new game, play OK so far
