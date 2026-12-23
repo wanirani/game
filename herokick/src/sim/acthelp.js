@@ -2,8 +2,8 @@
 //
 // 0단계 뒤 동결: P(actions.js) · S(shoot.js) 는 읽기만 한다. 바꿔야 하면 .work/fb2_requests.md 에 요청을 남긴다(9.5절).
 // 내보냄: dirOf · attackGoalX · yawOf (팀 방향 · 상대 골문 x · 방향각) · gauss · isAiControlled · aiDiff · opponentNear · stickOf ·
-//         aimDir · aimLatched(match, p, windowTicks) · spendStamina · footFor · drive · hold · setVel · toFree · cineFor
-// 함수 몸통은 옮기기 전과 한 글자도 다르지 않다 (결과가 바뀌지 않는 순수 이동).
+//         aimDir · aimLatched(match, p, windowTicks) · spendStamina · footFor · footScale · drive · hold · setVel · toFree · cineFor
+// 함수 몸통은 옮기기 전과 한 글자도 다르지 않다 (결과가 바뀌지 않는 순수 이동). 뒤에 더한 것: 주발(footFor 의 센 발 · footScale) — 도전 모드의 일반 선수만 쓰고 영웅은 그대로다.
 
 import { BALANCE } from '../data/index.js';
 import { wrapAngle } from '../core/math.js';
@@ -79,8 +79,15 @@ export function spendStamina(p, cost) {
 }
 
 export function footFor(p, ux, uz) {
-  return Math.sin(p.yaw) * uz - Math.cos(p.yaw) * ux > 0 ? 'L' : 'R';
+  const side = Math.sin(p.yaw) * uz - Math.cos(p.yaw) * ux;
+  const F = p.d.foot;
+  if (F && !F.both && Math.abs(side) < FRONT && Math.sin(p.yaw) * ux + Math.cos(p.yaw) * uz > 0) return F.main;
+  return side > 0 ? 'L' : 'R';
 }
+const FRONT = Math.sin((PL.foot.frontDeg * Math.PI) / 180);
+
+/** 그쪽으로 찰 때의 세기 배수 (주발 — 발 능력치가 없는 영웅은 1) */
+export function footScale(p, ux, uz) { return p.d.foot ? p.d.foot[footFor(p, ux, uz)] : 1; }
 
 // ── 이동 목표 (7단계가 쓴다) ────────────────────────────────────────────────────
 

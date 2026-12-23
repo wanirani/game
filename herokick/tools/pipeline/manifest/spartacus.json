@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "1b75baf1-5660-4ab7-b964-1c948ef94609",
+  "credits": 9,
+  "tris": 13936,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "8df88b29-bd61-4b5f-a84f-4c4f29b08914",
+  "credits": 8,
+  "clipId": 12,
+  "clipName": "Idle_03"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,40 @@
     "tools/pipeline/.work/spartacus/upload/spartacus_left.png",
     "tools/pipeline/.work/spartacus/upload/spartacus_back.png",
     "tools/pipeline/.work/spartacus/upload/spartacus_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/spartacus/upload/spartacus_oriented.glb",
+    "bytes": 1092676
+   },
+   "heroes/spartacus.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/spartacus.glb",
+    "bytes": 433108,
+    "budgetKB": 600,
+    "tris": 13936,
+    "candidate": "tools/pipeline/.work/spartacus/spartacus.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/spartacus/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0239,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "d98349e4-91cd-45fd-a944-3eaa9b46a9d0",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: very tall, massive, very muscular ancient Thracian fighter of about thirty with a broad square face, determined eyes, very short dark brown hair and short stubble, clean smooth skin, sand-coloured sleeveless leather torso armour with two crossed flat tan straps on the chest, one smooth round bronze shoulder guard with a plain rim on his LEFT shoulder only, cream quilted cloth wrap fitted closely around his whole LEFT arm down to the wrist, bare muscular RIGHT arm with one bronze forearm guard, bare hands, both arms held well away from the torso with clear background visible in the armpits, bright purple waist sash without ends, wide tan belt with round bronze plates, short bright purple cloth kilt, warm-grey breeches covering the whole thighs and tucked into the shin guards, smooth bronze knee plates and bronze shin guards on light brown leather boots, the calves behind the shin guards fully covered by light brown leather, no bare skin anywhere on the legs. All leather is light tan-brown and all bronze is bright warm bronze, clearly mid-value, not dark. The purple kilt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split exactly at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the plain sand-coloured leather back plate with the two crossed tan straps, the same sash, belt and plain purple kilt, no emblem, no cape, no weapon, no hanging strap ends, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/spartacus.glb",
+  "bytes": 433108
+ }
 }

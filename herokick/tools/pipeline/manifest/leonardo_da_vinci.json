@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "2189d2aa-a721-49c3-be21-5ae176835f72",
+  "credits": 9,
+  "tris": 13850,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "10a4df4f-3e60-44b5-9dad-79e629b0a296",
+  "credits": 8,
+  "clipId": 317,
+  "clipName": "Shrug"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,40 @@
     "tools/pipeline/.work/leonardo_da_vinci/upload/leonardo_da_vinci_left.png",
     "tools/pipeline/.work/leonardo_da_vinci/upload/leonardo_da_vinci_back.png",
     "tools/pipeline/.work/leonardo_da_vinci/upload/leonardo_da_vinci_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/leonardo_da_vinci/upload/leonardo_da_vinci_oriented.glb",
+    "bytes": 1044800
+   },
+   "heroes/leonardo_da_vinci.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/leonardo_da_vinci.glb",
+    "bytes": 415800,
+    "budgetKB": 600,
+    "tris": 13850,
+    "candidate": "tools/pipeline/.work/leonardo_da_vinci/leonardo_da_vinci.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/leonardo_da_vinci/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0178,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "ff35d2cc-1d26-4fe0-8047-bbe9e57d8f11",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: slim elderly Italian Renaissance inventor of about sixty-five with a kind wrinkled face, a long straight nose, bushy white eyebrows and bright curious eyes, soft white hair ending at the jawline as one smooth compact mass, a full white beard ending in a soft rounded shape at the collarbone, small flat bright purple beret, bright purple cloth shoulder yoke lying flat on the shoulders and close around the neck, terracotta rust-red wool tunic with fitted wrist-length sleeves following the arms closely, purple cuffs and a purple hem band, flat light brown leather belt with a small plain brass buckle, one small tan notebook no larger than the palm lying flat against the belt on his right hip and one small flat tan pouch on his left hip, bare hands, fitted mid-grey trousers tucked into soft light brown leather boots with folded tops. All leather is light tan-brown, clearly mid-value, not dark. The terracotta tunic skirt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split exactly at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the purple yoke ends as a low smooth curve at the shoulder line, below it the plain terracotta cloth, the belt and the same purple hem band, no hood, no emblem, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/leonardo_da_vinci.glb",
+  "bytes": 415800
+ }
 }

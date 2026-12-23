@@ -230,7 +230,15 @@ function derived(hero, ultimate, ms) {
     catchSpeed: statLerp(BALANCE.gk.catchSpeed, s.defense),
     diveSpeed: statLerp(BALANCE.gk.diveSpeed, s.defense),
     cleanSteal: statLerp(BALANCE.combat.slide.cleanSteal, s.defense),
+    ...(hero.ext ? { foot: feet(hero.ext) } : null),
   };
+}
+
+/** 두 발의 세기 배수와 센 발 (도전 모드의 일반 선수. balance.player.foot) */
+function feet(ext) {
+  const F = P.foot;
+  const mul = (a) => clamp(F.min + (F.gain * (a - F.from)) / F.span, F.min, F.max);
+  return { R: mul(ext.footR), L: mul(ext.footL), main: ext.footL > ext.footR ? 'L' : 'R', both: ext.footL === ext.footR };
 }
 
 /**

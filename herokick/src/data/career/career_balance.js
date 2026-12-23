@@ -47,10 +47,8 @@ export const CB = {
       { id: 'keeper', role: 'GK', foot: 'R', h: 192, w: 88, pts: { keeper: 15, pass: 15, strength: 10, speed: 10, touch: 10 }, look: { skin: 2, hair: 3, hairCol: 1 } },
     ],
     closed: ['GK'],                             // 만들 때 고를 수 없는 포지션: 골키퍼는 조종을 붙들어 두는 S-11(CA2)이 들어오면 비운다. 전에 만든 골키퍼는 그대로 뛴다
-    look: { skin: [1, 5], hair: 12, hairCol: 8, face: 6, beard: 3, boots: 6, acc: 4 },   // CA1 이 여는 만큼 (8.1 의 표 순서. skin 만 1부터)
+    look: { skin: [1, 5], hair: 12, hairCol: 8, face: 6, beard: 3, boots: 6 },   // CA1 이 여는 만큼 (8.1 의 표 순서. skin 만 1부터)
   },
-
-  foot: { min: 0.80, gain: 0.20, from: 20, span: 40, max: 1.05, frontDeg: 10 },   // 4.2 S-4
 
   // 3.5 의 종합 능력 가중치 (합 1)
   ovr: {
@@ -68,8 +66,14 @@ export const CB = {
   // 그래야 동네 경기에서도 골이 난다. PLAY3 의 sim 으로 잰 값(2026-12-23, tools/career/measure_matches.mjs --n 112 --from 20, 포지션 FW · GK): 한 판 슛이 영웅 경기(8.45)의
   // 67% → 78%, 유효 슛이 영웅 경기(8.03)의 60% → 73%, 한 판 골 1.75 → 2.29. 내 선수에게도 같은 눈금이다. sim 이 바뀌면 다시 잰다.
   scale: { soft: true, softBase: 2, softMul: 0.08, by: { shot: [4.2, 0.058], pass: [4.2, 0.058] } },
-  soon: ['footR', 'footL', 'stamina', 'heading'],       // CA1 에서 다 들어가지 않는 능력치 ('곧 반영' 꼬리표, 4.2). 화면에서는 맨 뒤에 놓는다
-  locked: ['footR', 'footL'],                   // 경기에 아직 하나도 쓰이지 않아 포인트를 줄 수 없는 능력치. S-4 가 들어오면(CA2) 비운다
+  // 내 선수만 받는 덤 (M3 '크면 이긴다'): 접은 능력치가 from 이면 0, full 에서 가장 크고(by 의 값), 그 위로는 top 까지 다시 0 으로 줄어 99 는 누구에게나 같다.
+  // 포인트 하나의 값이 낮은 무대에서 거의 두 배가 되어 달리기 · 슛이 눈에 띄게 달라진다. 뒷 무대(CA4)를 만들 때 다시 본다.
+  meScale: { from: 30, full: 60, top: 99, by: { speed: 1.8, power: 1.8, shot: 1.4, pass: 1.4, tech: 1.8, defense: 1.8 } },
+  // 에이스 효과 (M3): 내 종합 능력이 그 리그의 가운데보다 높은 만큼(from 에서 0, full 에서 by 의 값) 동료 넷도 잘 뛴다. 다섯이 하는 경기라 내 선수 하나의 능력치만으로는 승률이 움직이지 않았다
+  // (보통 사람 대신, 권역 168판씩: 포인트를 쓴 선수 90%, 하나도 안 쓴 선수 89%)
+  ace: { from: 0, full: 16, by: { speed: 1.5, shot: 1, pass: 1, tech: 1, defense: 1, power: 1 } },
+  soon: ['stamina', 'heading'],                 // CA1 에서 다 들어가지 않는 능력치 (4.2). 화면에서는 맨 뒤에 놓는다
+  locked: ['stamina', 'heading'],               // 포인트를 줄 수 없고 추천에서도 빠지는 능력치 ('다음 시험판부터'). S-5 · S-6 이 들어오면(CA2) 비운다. 발은 S-4 가 들어와 풀렸다
 
   xp: {                                         // 4.3
     maxLv: 60, need: [45, 7.5, 0.02],
@@ -82,14 +86,14 @@ export const CB = {
     need: [[60, 100], [80, 150], [100, 220]],   // 능력치가 이 값보다 작으면 이만큼
     stack: 5, paid: 1.5,                        // 특별 훈련 = 그 단계 수당 W 의 1.5배
     drills: [                                   // CA1: 자동 훈련 4종
-      { id: 'tr_run', main: 'speed', sub: 'stamina' },
+      { id: 'tr_run', main: 'speed', sub: 'dribble' },       // 지구력이 풀리면(CA2) sub 는 stamina 로 돌린다
       { id: 'tr_pass', main: 'pass', sub: 'touch' },
       { id: 'tr_shot', main: 'shotPower', sub: 'shotAcc' },
       { id: 'tr_tackle', main: 'tackle', sub: 'strength' },
     ],
     first: { FW: 'tr_shot', MF: 'tr_pass', DF: 'tr_tackle', GK: 'tr_pass' },   // 처음 골라 둔 종목
   },
-  shop: { boots: 60, acc: [0, 120, 90, 200], resetPerLv: 20 },          // 코인 쓸 곳: 축구화 색 하나, 장신구(없음 · 머리띠 · 손목 밴드 · 긴소매), 포인트 초기화 = 레벨 × 20
+  shop: { boots: 60, resetPerLv: 20 },          // 코인 쓸 곳: 축구화 색 하나, 포인트 초기화 = 레벨 × 20
 
   // opp = 상대 다섯이 경기에 들고 들어가는 sim 능력치에 더하는 값(골키퍼는 defense 만). 종합 능력 · 순위표 계산은 그대로다. PLAY3 뒤로 능력치 몇 점(OVR ±4)으로는 승부가
   //   거의 움직이지 않아 넣었다. 달리는 빠르기가 가장 크게 듣는다: −2.5 는 달리기 6%쯤. 우리 팀 이김 50–55% → 65%, 서툰 사람 대신(human_setup.mjs --model weak)의 짐 57% → 30%.
@@ -105,7 +109,7 @@ export const CB = {
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [67, 79], W: 520, crowd: [8000, 60000], xf: 3.3, g: 1.0, pcap: 80, lvCap: 52, pneed: 56 },
     { n: 7, cup: 2, half: 120, ai: 'legend', ovr: [76, 90], W: 800, crowd: [25000, 80000], xf: 3.8, g: 1.0, pcap: 100, lvCap: 60, pneed: 70 },
   ],
-  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3, winAdvice: { run: 3, by: 3 } },   // 5.1 선택지, 16.3 의 조언(잇달아 진 경기 수 · 잇달아 크게 이긴 경기 수와 골 차). easyOpp = '쉬움' 에서 상대에게 더 거는 값 (tiers[].opp 와 같은 모양)
+  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3, winAdvice: { run: 3, by: 2 } },   // 5.1 선택지, 16.3 의 조언(잇달아 진 경기 수 · 잇달아 크게 이긴 경기 수와 골 차). easyOpp = '쉬움' 에서 상대에게 더 거는 값 (tiers[].opp 와 같은 모양)
   forfeit: { goals: 3, rate: 4 },               // 13.4 의 9: 경기 포기는 0 대 3. 경험치 · 수당 · 인기도는 없다
 
   rate: {                                       // 6.2. 횟수는 모두 60초 반으로 바꾼 값

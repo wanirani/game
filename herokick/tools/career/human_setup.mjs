@@ -1,10 +1,11 @@
 // tools/career/human_setup.mjs — '사람 대신' 이 도전 모드의 경기를 뛴다. 담당 tools.
 //
-//   node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/human_setup.mjs --n 0.7 --seed 1 [--role FW] [--tier 0] [--model plain|weak] [--level -1|0|1] [--set tiers.0.half=90,…] [--json a.json]
+//   node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/human_setup.mjs --n 0.7 --seed 1 [--role FW] [--tier 0] [--model plain|weak] [--level -1|0|1] [--spend no] [--set tiers.0.half=90,…] [--json a.json]
 //
 // 사람 대신은 진짜 입력 코드(core/input.js)로 방향키와 단추를 누른다: 12–18틱 늦게 보고, 8방향으로만 밀고, 게이지를 틀리게 뗀다. 우리 팀의 나머지 넷과 상대 다섯은 게임의 AI 다.
 // real_sim.mjs 의 '내 팀도 AI' 는 승률과 포지션 균형을 재고, 이 파일은 사람이 손쓸 수 있는지를 잰다: 슛 · 골 · 내 선수가 공을 만지는 횟수.
 // 한 커리어가 한 시즌을 이어서 뛴다(경험치와 포인트도 게임의 규칙대로). 시즌이 끝나면 다음 커리어로 간다. --n 1 이 60판이다.
+// --spend no = 만들 때의 60점도, 레벨로 받은 포인트도 하나도 쓰지 않은 선수 (자라면 이기는지를 견줄 때).
 // model weak = 처음 잡아 보는 사람이나 어린이의 대신: 늦게 보고(20–32틱) 게이지를 크게 틀리고 방향을 드물게 고친다. 두 모형 모두 가정이다. 사람을 재지는 않았다.
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -30,6 +31,7 @@ const role = arg('role', 'FW');
 const tier = Number(arg('tier', 0));
 const model = arg('model', 'plain');
 const level = Number(arg('level', 0));
+const spend = arg('spend', 'yes') !== 'no';
 export const HUMAN = model === 'weak' ? { reaction: [20, 32], gaugeSd: 8, steerEvery: [12, 20], headerSd: 14, promptSd: 11, through: [15, 55] } : {};
 
 let k = Number(arg('seed', 0)) * 100 - 1;
@@ -41,9 +43,10 @@ async function fresh() {
   k += 1;
   const d = S.presetDraft(PRESETS[role][k % PRESETS[role].length]);
   d.name = '가온'; d.nameEn = 'GAON';
+  if (!spend) d.pts = d.pts.map(() => 0);
   const clubs = L.clubsOf('kr_l6');
   let x = T.joinClub(S.createCareer(d, `human.${role}.${k}`), clubs[k % clubs.length]).state;
-  for (let g = 0; tier > x.club.tier && g < 12; g++) { x = await playSeason(x, 'good', R.hashRng('human-climb', role, k, g), {}); x = T.acceptOffer(x, x.season.end.pick).state; }
+  for (let g = 0; tier > x.club.tier && g < 12; g++) { x = await playSeason(x, 'good', R.hashRng('human-climb', role, k, g), { spend }); x = T.acceptOffer(x, x.season.end.pick).state; }
   return level ? M.setOption(x, 'difficulty', level) : x;
 }
 const stock = [];
@@ -85,7 +88,7 @@ export function done(m) {
   const r = M.applySummary(s, sum, ctx);
   if (!r.ok) throw new Error('summary refused');
   s = r.state;
-  if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
+  if (spend && s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
   const e = SE.seasonOver(s) ? s.season.end : null;
   return { ...c, score: sum.score, rec: sum.players[ctx.mySlot].rec, rate: r.report.rate, xp: r.report.xp.gain, mis: r.report.mission.done, lv, end: e ? { rank: e.rank, rep: e.rep, up: e.offers.some((o) => o.tier > s.club.tier) } : null };
 }
@@ -97,7 +100,7 @@ export function report(list) {
   const f2 = (x) => (Math.round(x * 100) / 100).toFixed(2);
   const pct = (f) => { const p = mean((x) => (f(x) ? 1 : 0)); return `${(100 * p).toFixed(1)}±${(196 * Math.sqrt((p * (1 - p)) / n)).toFixed(0)}%`; };
   const d = (x) => x.score[0] - x.score[1];
-  console.log(`\n  도전 모드 T${tier} ${role} (${model}${level ? `, 난이도 ${level}` : ''}) ${n}판: 승 ${pct((x) => d(x) > 0)} 무 ${pct((x) => d(x) === 0)} 패 ${pct((x) => d(x) < 0)} | 골 ${f2(mean((x) => x.score[0]))} 대 ${f2(mean((x) => x.score[1]))}, 골 차 ${f2(mean((x) => Math.abs(d(x))))}, 0 대 0 ${pct((x) => !x.score[0] && !x.score[1])}, 석 점 넘게 짐 ${pct((x) => d(x) < -3)}`);
+  console.log(`\n  도전 모드 T${tier} ${role} (${model}${level ? `, 난이도 ${level}` : ''}${spend ? '' : ', 포인트 안 씀'}) ${n}판: 승 ${pct((x) => d(x) > 0)} 무 ${pct((x) => d(x) === 0)} 패 ${pct((x) => d(x) < 0)} | 골 ${f2(mean((x) => x.score[0]))} 대 ${f2(mean((x) => x.score[1]))}, 골 차 ${f2(mean((x) => Math.abs(d(x))))}, 0 대 0 ${pct((x) => !x.score[0] && !x.score[1])}, 석 점 넘게 짐 ${pct((x) => d(x) < -3)}`);
   console.log(`  슛 ${f2(mean((x) => x.team.shots))} (유효 ${f2(mean((x) => x.team.on))}) 대 ${f2(mean((x) => x.opp.shots))} (유효 ${f2(mean((x) => x.opp.on))}) · 사람이 직접 찬 슛 ${f2(mean((x) => x.hand.shots))}, 골 ${f2(mean((x) => x.hand.goals))}`);
   console.log(`  내 선수: 공을 잡음 ${f2(mean((x) => x.me.got))}번, 참 ${f2(mean((x) => x.me.kicks))}번, 공을 가진 시간 ${f2(mean((x) => x.me.ball / 60))}초, 내가 조종한 시간 ${f2(mean((x) => (100 * x.me.ctrl) / x.ticks))}% · 슛 ${f2(mean((x) => x.me.shots))} 골 ${f2(mean((x) => x.me.goals))} 도움 ${f2(mean((x) => x.rec.assists))} · 한 번도 못 만진 판 ${pct((x) => !x.me.got)}`);
   const ends = list.filter((x) => x.end).map((x) => x.end);

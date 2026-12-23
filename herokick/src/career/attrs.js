@@ -4,6 +4,7 @@
 //   Draft { nation, name, nameEn, no, role, foot: 'R'|'L'|'B', h, w, look: {…}, pts: [13칸] }
 
 import { CB, ATTRS, ROLES } from '../data/career/career_balance.js';
+import { BALANCE } from '../data/balance.js';
 
 export { ATTRS, ROLES };
 
@@ -57,7 +58,7 @@ export function startAttrs(body) {
   return attrSources(body).map((s) => Math.max(1, s.base + s.role + s.height + s.weight + s.foot));
 }
 
-/** 아직 포인트를 줄 수 없는 칸인가 (경기에 쓰이지 않는 발 능력, CB.locked) */
+/** 아직 포인트를 줄 수 없는 칸인가 (경기에 조금만 들어가는 능력치, CB.locked) */
 export const isLocked = (i) => CB.locked.includes(ATTRS[i]);
 
 /** 화면에 놓는 차례: 지금 경기에 다 들어가는 능력치 먼저, '곧 반영' 은 뒤에 → 칸 번호 13개 */
@@ -90,8 +91,7 @@ export function draftAttrs(draft) {
 export function spreadPoints(role, points, room) {
   const W = CB.ovr[role];
   const out = zeros();
-  const all = ATTRS.map((id, i) => i).filter((i) => W[ATTRS[i]] > 0);
-  let ids = all.filter((i) => !CB.soon.includes(ATTRS[i]));      // 아직 다 반영되지 않는 능력치는 권하지 않는다
+  const ids = ATTRS.map((id, i) => i).filter((i) => W[ATTRS[i]] > 0 && !isLocked(i));      // 아직 다 반영되지 않는 능력치에는 권하지 않는다
   let left = points;
   while (left > 0) {
     let best = -1;
@@ -101,7 +101,7 @@ export function spreadPoints(role, points, room) {
       const s = W[ATTRS[i]] / (out[i] + 1);     // 몫 나누기: 무게가 큰 칸이 먼저, 받을수록 뒤로
       if (s > score + 1e-12) { score = s; best = i; }
     }
-    if (best < 0) { if (ids === all) break; ids = all; continue; }      // 나머지가 모두 찼을 때만 그쪽에도 준다
+    if (best < 0) break;
     out[best] += 1;
     left -= 1;
   }
@@ -133,26 +133,30 @@ export function ovrOf(attr, role) {
 
 // ── sim 과 잇기 (4.1 · 4.2 의 A) ───────────────────────────────────────────────
 
-/** 능력치 1 … 99 → sim 의 1 … 10 (소수). stat = 접은 능력치의 이름: CB.scale.by 에 있으면 그 눈금 [바탕, 기울기] 를 쓴다 */
-export function simScale(a, stat = '') {
+/** 능력치 1 … 99 → sim 의 1 … 10 (소수). stat = 접은 능력치의 이름: CB.scale.by 에 있으면 그 눈금 [바탕, 기울기] 를 쓴다. me = 내 선수의 덤까지 */
+export function simScale(a, stat = '', me = false) {
   const S = CB.scale;
   const [base, mul] = S.by[stat] || [S.softBase, S.softMul];
-  return S.soft ? clamp(base + mul * a, 1, 10) : clamp((a + 1) / 10, 1, 10);
+  return S.soft ? clamp(base + mul * a + (me ? meBonus(a, stat) : 0), 1, 10) : clamp((a + 1) / 10, 1, 10);
 }
 
-const fold = (attr, row, stat) => {
+/** 내 선수의 덤: from 에서 0, full 에서 가장 크고, top 에서 다시 0 (CB.meScale) */
+function meBonus(a, stat) {
+  const M = CB.meScale;
+  return (M.by[stat] || 0) * (a < M.full ? clamp((a - M.from) / (M.full - M.from), 0, 1) : clamp((M.top - a) / (M.top - M.full), 0, 1));
+}
+
+const fold = (attr, row, stat, me) => {
   let s = 0;
   for (const id of ATTRS) if (row[id]) s += row[id] * attr[IDX[id]];
-  return Math.round(simScale(s, stat) * 100) / 100;
+  return Math.round(simScale(s, stat, me) * 100) / 100;
 };
 
-/** 능력치 13개 → 지금 sim 이 읽는 6개 (def.stats) */
-export function foldStats(attr, role) {
+/** 능력치 13개 → 지금 sim 이 읽는 6개 (def.stats). me = 내 선수 */
+export function foldStats(attr, role, me = false) {
   const F = CB.fold;
-  return {
-    speed: fold(attr, F.speed, 'speed'), power: fold(attr, F.power, 'power'), shot: fold(attr, F.shot, 'shot'), pass: fold(attr, F.pass, 'pass'),
-    defense: fold(attr, role === 'GK' ? F.keeper : F.defense, 'defense'), tech: fold(attr, F.tech, 'tech'),
-  };
+  const f = (k, row = F[k]) => fold(attr, row, k, me);
+  return { speed: f('speed'), power: f('power'), shot: f('shot'), pass: f('pass'), defense: f('defense', role === 'GK' ? F.keeper : F.defense), tech: f('tech') };
 }
 
 /** 능력치 13개 → def.ext (CA2 의 sim 이 읽는다) */
@@ -162,9 +166,9 @@ export function extOf(attr) {
   return out;
 }
 
-/** 찬 발의 배수 (S-4). 60 = 1.00 */
+/** 찬 발의 배수 (S-4). 60 = 1.00. sim 과 같은 표를 읽는다 */
 export function footMul(a) {
-  const F = CB.foot;
+  const F = BALANCE.player.foot;
   return clamp(F.min + F.gain * (a - F.from) / F.span, F.min, F.max);
 }
 

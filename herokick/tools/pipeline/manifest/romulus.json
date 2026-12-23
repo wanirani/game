@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "036e7404-ac59-40ad-9c6e-6b44eb2e3d93",
+  "credits": 9,
+  "tris": 13968,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "850d35c3-67d5-4aac-b64a-6625b790164a",
+  "credits": 8,
+  "clipId": 518,
+  "clipName": "sliding_rool"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,40 @@
     "tools/pipeline/.work/romulus/upload/romulus_left.png",
     "tools/pipeline/.work/romulus/upload/romulus_back.png",
     "tools/pipeline/.work/romulus/upload/romulus_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/romulus/upload/romulus_oriented.glb",
+    "bytes": 1100540
+   },
+   "heroes/romulus.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/romulus.glb",
+    "bytes": 428928,
+    "budgetKB": 600,
+    "tris": 13968,
+    "candidate": "tools/pipeline/.work/romulus/romulus.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/romulus/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0003,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "70fafdee-02b5-4b87-8ace-ea9b9f6e5ac8",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: lean athletic wild young man of about twenty with a tanned angular clean-shaven face, amber eyes and short dark hair tucked inside the hood, light-grey wolf-head fur hood with two upright thick ears and a closed mouth, the fur shaped in large smooth clumps, closed plain tan leather chest guard, warm cream wool tunic closed up to the base of the neck with fitted sleeves following the arms closely, no shoulder flaps, bright purple cloth wraps around both forearms, bare hands, one plain flat bright purple sash wound around the waist, without knot, button, slot or ends, fitted mid-brown trousers tucked into light brown leather boots with short smooth grey fur tops. All leather is light tan-brown and the trousers are warm mid-brown, clearly mid-value, not dark. The cream tunic skirt with its bright purple hem band ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split exactly at the front centre and at the back centre so both knees and both legs are fully visible and apart in every view. On the back the wolf hood ends at the neck in one short smooth rounded edge, no pelt, no tail and no fur down the back, below it the plain tan leather back of the chest guard, the plain purple sash and the plain cream tunic with the same purple hem band, no emblem, no cape, no weapon, nothing hanging. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/romulus.glb",
+  "bytes": 428928
+ }
 }

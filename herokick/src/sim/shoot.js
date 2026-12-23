@@ -68,7 +68,7 @@ import { shotFx, strongShot, gkBlock, gkReach } from './keeper.js';
 import { surfaceAt, pitchOf } from './hazards.js';
 import { onHumanPass } from './switching.js';
 import { groundPassSpeed, lobPassSpeed, pickReceiver, lobReceiver, lockReceiver, lockedReceiver, startDodge, startSpin, bestCross, mateInBox, airMeet } from './actions.js';
-import { dirOf, attackGoalX, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, footFor, drive, setVel, toFree, cineFor, aimLatched } from './acthelp.js';
+import { dirOf, attackGoalX, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, footFor, footScale, drive, setVel, toFree, cineFor, aimLatched } from './acthelp.js';
 
 const PL = BALANCE.player;
 const PS = BALANCE.pass;
@@ -550,7 +550,8 @@ export function releaseShot(match, p) {
   const tRec = a.t == null ? null : a.t;
   if (style === 'chip') { releaseChip(match, p, tx, tz, band, g.err, tRec); return; }
   const curl = style === 'curl';
-  let v = g.v; let h = g.h; let errScale = g.err;
+  const fs = footScale(p, ux, uz);
+  let v = g.v * fs; let h = g.h; let errScale = g.err * (2 - fs);
   let top = style === 'knuckle' ? 0 : g.top;
   if (style === 'knuckle') {
     // 무회전은 어디로 흔들릴지 모른다: 겨냥을 골대 · 크로스바에서 흔들림만큼 안쪽으로 당긴다 (흔들린 공이 틀 안에 남게)
@@ -566,7 +567,7 @@ export function releaseShot(match, p) {
   const side = tz >= 0 ? 1 : -1;
   if (curl) {
     // 감아차기 (5.2.1): 그 틱의 v(t) × speedScale, 오차 × errorScale. 옆 회전은 겨냥한 구석의 골대 바깥에서 안쪽으로 휘는 쪽
-    v = (SH.speedMin + (p.d.shotMax - SH.speedMin) * Math.pow(a.charge, SH.curveExp)) * CU.speedScale;
+    v = (SH.speedMin + (p.d.shotMax - SH.speedMin) * Math.pow(a.charge, SH.curveExp)) * CU.speedScale * fs;
     top = ((g.top * v) / g.v) * CU.topScale;
     errScale *= CU.errorScale;
     wy = (CU.spinBase + (CU.spinPerStat * (p.stats.tech - 1)) / 9) * (a.perfect ? CU.perfectSpin : a.over ? CU.overSpin : 1) * side * dirOf(p.team);
@@ -662,7 +663,7 @@ function releaseChip(match, p, tx, tz, band, errScale, tRec) {
     }
   }
   solveChip(match, b.x, y0, b.z, ux, uz, R, H, vMax);
-  const err = shotError(match, p, ux, uz, a.perfect, a.over, errScale);
+  const err = shotError(match, p, ux, uz, a.perfect, a.over, errScale * (2 - footScale(p, ux, uz)));
   const ang = yawOf(ux, uz) + err.h;
   ux = Math.sin(ang); uz = Math.cos(ang);
   const v = Math.hypot(CHIP.vh, CHIP.vy);

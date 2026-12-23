@@ -57,7 +57,7 @@ export function _releaseBank(state) {
 /** 추천 배분 13칸 (포지션 가중치대로, 상한까지) */
 export function recommendAp(state) {
   const cap = attrCap(state.me.lv);
-  return spreadPoints(state.me.role, state.me.ap, (i) => Math.max(0, cap - state.me.attr[i]));
+  return spreadPoints(state.me.role, state.me.ap, (i) => (isLocked(i) ? 0 : Math.max(0, cap - state.me.attr[i])));
 }
 
 /** 이대로 쓸 수 있는가 */
@@ -174,24 +174,15 @@ export function buyTraining(state) {
   return { ok: true, state: s, cost, train: _autoTrain(s, 1) };
 }
 
-/** 가진 장신구들 (없음은 언제나 가지고 있다) */
-export const ownAcc = (me) => (Array.isArray(me.ownAcc) ? me.ownAcc : [0]);
-
-/** 이 축구화 색과 장신구로 바꾸는 값: 처음 사는 것만 코인이 든다 */
-export const gearCost = (me, { boots = me.look.boots, acc = me.look.acc }) => (me.ownBoots.includes(boots) ? 0 : CB.shop.boots) + (ownAcc(me).includes(acc) ? 0 : CB.shop.acc[acc]);
-
-/** 축구화 색과 장신구: 처음 사는 것은 코인, 가진 것은 그냥 바꾼다 → { ok, code: 'poor'|'bad', state, cost } */
-export function buyGear(state, look) {
-  const { boots = state.me.look.boots, acc = state.me.look.acc } = look;
-  const L = CB.create.look;
-  if (!Number.isInteger(boots) || boots < 0 || boots >= L.boots || !Number.isInteger(acc) || acc < 0 || acc >= L.acc) return { ok: false, code: 'bad', state };
-  const cost = gearCost(state.me, { boots, acc });
+/** 축구화 색: 처음 사는 색은 코인, 가진 색은 그냥 갈아 신는다 → { ok, code: 'poor'|'bad', state, cost } */
+export function buyBoots(state, color) {
+  if (!Number.isInteger(color) || color < 0 || color >= CB.create.look.boots) return { ok: false, code: 'bad', state };
+  const has = state.me.ownBoots.includes(color);
+  const cost = has ? 0 : CB.shop.boots;
   if (state.wallet.coin < cost) return { ok: false, code: 'poor', state };
   const s = clone(state);
   s.wallet.coin -= cost;
-  s.me.look.boots = boots;
-  s.me.look.acc = acc;
-  if (!s.me.ownBoots.includes(boots)) s.me.ownBoots.push(boots);
-  s.me.ownAcc = [...new Set([...ownAcc(s.me), acc])];
+  s.me.look.boots = color;
+  if (!has) s.me.ownBoots.push(color);
   return { ok: true, state: s, cost };
 }

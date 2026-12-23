@@ -6,15 +6,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "7a96fdb5-2bf8-476c-819e-009d074c79b0",
+  "credits": 9,
+  "tris": 13892,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "b3c289bb-a4d5-4f6a-834f-1658e12e193c",
+  "credits": 8,
+  "clipId": 308,
+  "clipName": "Talk_Passionately"
  },
  "local": {
   "date": "2026-12-23",
@@ -24,16 +25,40 @@
     "tools/pipeline/.work/julius_caesar/upload/julius_caesar_left.png",
     "tools/pipeline/.work/julius_caesar/upload/julius_caesar_back.png",
     "tools/pipeline/.work/julius_caesar/upload/julius_caesar_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/julius_caesar/upload/julius_caesar_oriented.glb",
+    "bytes": 1213832
+   },
+   "heroes/julius_caesar.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/julius_caesar.glb",
+    "bytes": 497536,
+    "budgetKB": 600,
+    "tris": 13892,
+    "candidate": "tools/pipeline/.work/julius_caesar/julius_caesar.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/julius_caesar/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0045,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 1.5
+ "creditsTotal": 20,
+ "sheet": {
+  "job_id": "a0ae0a7c-2879-43b0-86ec-81578609abe9",
+  "prompt": "Character turnaround model sheet of the SAME character as the reference image, orthographic, four full-body views standing side by side in one row with a clear empty gap between neighbours, in this exact order from left to right: (1) FRONT view, identical to the reference image; (2) LEFT SIDE profile view, the whole body turned 90 degrees so the nose and toes point to the LEFT edge of the picture; (3) BACK view seen from directly behind; (4) RIGHT SIDE profile view, nose and toes pointing to the RIGHT edge of the picture. The same relaxed A-pose in every view with straight arms held about 40 degrees away from the body and empty open hands, identical costume, colours and proportions in all four views, the figures never overlap or touch, head to feet fully inside the frame, all four figures the same height with their feet on one line. Character: lean sharp-featured ancient Roman commander in his fifties, an original character design, with a high forehead, a strong nose, short dark brown hair, clean-shaven lined face and piercing eyes, thin gold leaf wreath lying close on the hair, sculpted bronze chest armor in a warm mid-tone with gold rims and one small simple gold bird motif on the chest, short brown leather strips with small gold studs lying flat over the tops of the shoulders, short cream tunic sleeves fitted closely around the upper arm and ending above the elbow, clear open space under both armpits, gold bracers, bare hands, a short royal purple cloth mantle wrapped around the shoulders like a scarf with one plain round gold clasp, one closed thigh-length skirt of mid-brown leather strips with small gold studs lying flat on the cream tunic hem, fitted cream knee-length breeches, closed laced mid-brown leather boots with a folded cuff up to the calf. The leather is warm chestnut brown, clearly mid-value, not dark. The strip skirt and the cream hem under it end at mid-thigh, above the knees, level all the way round and equally short at the back so both knees and both legs are fully visible and apart in every view. On the back the purple mantle is one short smooth piece of cloth no wider than the back, lying flat and close against the back plate and ending above the waist, below it the plain bronze lower back plate and the same brown strip skirt are visible, no emblem on the back, no long cape, no weapon, nothing hanging below the waist. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting, plain flat light grey background, no ground shadow, no text, no labels, no border, no props.",
+  "credits": 1.5
+ },
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/julius_caesar.glb",
+  "bytes": 497536
+ }
 }

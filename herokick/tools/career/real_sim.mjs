@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // tools/career/real_sim.mjs — 도전 모드의 시즌을 진짜 시뮬레이션으로 뛰고 G6 · G7 · G8 과 미션 달성률을 잰다 (CAREER_SPEC 15.4 · 15.5). 담당 tools.
 //
-//   재기    node tools/career/real_sim.mjs --role FW [--careers 8] [--from 0] [--seasons 1] [--tier 0] [--drive normal] [--set tiers.0.half=60,…] --out a.jsonl
+//   재기    node tools/career/real_sim.mjs --role FW [--careers 8] [--from 0] [--seasons 1] [--tier 0] [--drive normal] [--spend no] [--set tiers.0.half=60,…] --out a.jsonl
 //   모으기  node tools/career/real_sim.mjs --merge a.jsonl b.jsonl … [--save]        --save 는 tools/career/measured.json 에 쓴다.
 //           경기를 다시 뛰지 않고, 적어 둔 경기 요약을 지금의 규칙과 숫자에 다시 넣어 센다: rate · rep · missions 를 고친 효과가 바로 보인다
 //   맞추기  … --merge … --fit                                                         평점 바탕과 기여의 배수, 미션 횟수의 추천 값을 보인다
@@ -9,6 +9,7 @@
 //   다 하기 네 포지션을 따로 돌린다: HOOKUP.md 의 '다시 재기' 에 명령이 그대로 있다. 한 판에 0.5초쯤이다
 //
 // --drive 는 내 팀을 모는 AI 의 세기다. 사람을 재지는 못한다: 'normal' 을 "보통 실력인 사람" 의 대신으로 쓴다.
+// --spend no 는 포인트를 하나도 쓰지 않은 선수(만들 때의 60점까지)로 뛴다. 쓴 선수와의 승률 차이가 '크면 이긴다' 의 잣대다. --save 할 값에는 쓰지 않는다.
 // 선수 정의를 싣는 S-1 이 없어도 돈다: 자리만 잡아 둔 영웅 열 명의 능력치를 이 과정 안에서 판마다 바꿔 끼운다(파일은 고치지 않는다).
 // 규칙(kickoff · applySummary · spendAp · acceptOffer)은 게임과 같은 코드다.
 import fs from 'node:fs';
@@ -68,7 +69,7 @@ async function ready() {
 }
 
 /** 한 포지션의 커리어들을 뛴다. tape 가 있으면 경기를 다시 뛰지 않고 그 요약을 쓴다 */
-async function play({ role, careers, seasons, drive, tier = 0, tape = null }) {
+async function play({ role, careers, seasons, drive, tier = 0, tape = null, spend = true }) {
   const data = await ready();
   const hooked = typeof data.whoOf === 'function';
   const sim = await load('src/sim/index.js');
@@ -98,9 +99,10 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null }) {
   for (const k of careers) {
     const d = S.presetDraft(PRESETS[role][k % PRESETS[role].length]);
     d.name = '가온'; d.nameEn = 'GAON';
+    if (!spend) d.pts = d.pts.map(() => 0);
     let s = T.joinClub(S.createCareer(d, `real.${role}.${k}`), clubs[k % clubs.length]).state;
     for (let g = 0; tier > s.club.tier && g < 12; g++) {                       // 위 단계를 잴 때: 거기까지는 결과 모델 봇이 올려 준다
-      s = await playSeason(s, 'good', R.hashRng('real-climb', role, k, g), {});
+      s = await playSeason(s, 'good', R.hashRng('real-climb', role, k, g), { spend });
       s = T.acceptOffer(s, s.season.end.pick).state;
     }
     for (let n = 1; n <= seasons; n++) {
@@ -120,7 +122,7 @@ async function play({ role, careers, seasons, drive, tier = 0, tape = null }) {
           mis: r.report.mission.done, rate: r.report.rate, contrib: r.report.contrib, xp: r.report.xp.gain, pop: P.gain / (TT.g * (P.from >= TT.pcap ? CB.pop.over : 1)), coin: r.report.coin.total, lv: r.state.me.lv, myovr: Math.round(G.myDef(r.state).ovr),
         });
         s = r.state;
-        if (s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
+        if (spend && s.me.ap > 0) s = GR.spendAp(s, GR.recommendAp(s)).state;
       }
       const e = s.season.end;
       out.push({ t: 's', role, k, n, start: tier, tier: s.club.tier, res: s.season.results, rank: e.rank, rep: e.rep, need: T.repNeed(s), pop: s.me.pop, popNeed: (CB.tiers[s.club.tier + 1] || {}).pneed, up: e.offers.some((o) => o.tier > s.club.tier), lv: s.me.lv, coin: s.wallet.coin });
@@ -269,6 +271,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(bad ? 1 : 0);
   }
   const drive = arg('drive', 'normal');
+  const spend = arg('spend', 'yes') !== 'no';
   let rows;
   let simPrint = arg('sim-print', null) || printOf().sim;          // 이 기록이 돌아간 sim 의 지문. 기록 파일의 첫 줄에 적히고, 합칠 때는 거기 적힌 것을 쓴다
   if (has('merge')) {
@@ -282,11 +285,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const tier of [0, 1, 2, 3, 4, 5, 6, 7, 8]) for (const role of ROLES) {
       const mine = old.filter((x) => x.t === 's' && x.role === role && x.start === tier);
       const tape = new Map(old.filter((x) => x.t === 'm' && x.role === role && x.start === tier).map((x) => [`${x.role}.${x.k}.${x.n}.${x.r}`, x.sum]));
-      if (mine.length) rows.push(...await play({ role, careers: [...new Set(mine.map((x) => x.k))], seasons: Math.max(...mine.map((x) => x.n)), drive, tier, tape }));
+      if (mine.length) rows.push(...await play({ role, careers: [...new Set(mine.map((x) => x.k))], seasons: Math.max(...mine.map((x) => x.n)), drive, tier, tape, spend }));
     }
   } else {
     const from = Number(arg('from', 0));
-    rows = await play({ role: arg('role', 'FW'), careers: Array.from({ length: Number(arg('careers', 8)) }, (_, i) => from + i), seasons: Number(arg('seasons', 1)), drive, tier: Number(arg('tier', 0)) });
+    rows = await play({ role: arg('role', 'FW'), careers: Array.from({ length: Number(arg('careers', 8)) }, (_, i) => from + i), seasons: Number(arg('seasons', 1)), drive, tier: Number(arg('tier', 0)), spend });
     if (arg('out', null)) fs.writeFileSync(arg('out'), [{ t: 'h', sim: simPrint, drive }, ...rows].map((x) => JSON.stringify(x)).join('\n') + '\n');
   }
   const x = tally(rows);

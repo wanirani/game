@@ -11,7 +11,7 @@ import { CB, ATTRS, ROLES } from '../data/career/career_balance.js';
 import { getNation } from '../data/career/nations.js';
 import { getClub, getLeague, LEAGUES } from '../data/career/leagues.js';
 import { initStreams, hashRng, hash, rand, randInt } from './rng.js';
-import { zeros, clamp, draftAttrs, checkPoints, recommendPoints, pointsFrom, weightRange, weightBase } from './attrs.js';
+import { zeros, clamp, draftAttrs, startAttrs, isLocked, checkPoints, recommendPoints, pointsFrom, weightRange, weightBase } from './attrs.js';
 import { checkName, checkBackName, backName, genName, hasPool } from './names.js';
 import { genLook } from './gen.js';
 import { initLeagues, roundCount, seasonOver } from './season.js';
@@ -98,7 +98,7 @@ export function createCareer(draft, seed) {
     opts: { difficulty: 0, lengthMul: 1, lock: false, autoAp: false },
     me: {
       name: checkName(draft.name).name, nameEn: checkBackName(draft.nameEn || backName(draft.name)).name, no: draft.no, nation: draft.nation, age: C.ageStart, role: draft.role, foot: draft.foot,
-      h: draft.h, w: draft.w, look: { ...baseLook(), ...draft.look }, ownBoots: [draft.look.boots], ownAcc: [0], rebuild: 0,
+      h: draft.h, w: draft.w, look: { ...baseLook(), ...draft.look }, ownBoots: [draft.look.boots], rebuild: 0,
       attr: draftAttrs(draft), gauge: zeros(), apUsed: zeros(), lv: 1, xp: 0, bank: 0, ap: left, pop: 0, caps: 0, captain: false, freeReset: false,
       sp: { slots: {}, known: {} },
     },
@@ -124,7 +124,7 @@ export function migrate(doc) {
   return { ok: chk.ok, doc: d, from: doc.v, code: chk.ok ? null : 'broken', errors: chk.errors, fixed };
 }
 
-/** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 기사. → 고친 칸의 이름들 (제자리에서 고친다) */
+/** 곁가지 칸이 이상하면 저장을 물리치지 않고 처음 값으로 되돌린다: 훈련 종목 · 이번 라운드의 미션 · 기사. 닫힌 능력치에 쓴 포인트는 돌려준다. → 고친 칸의 이름들 (제자리에서 고친다) */
 function repair(d) {
   const fixed = [];
   if (isObj(d.me) && ROLES.includes(d.me.role)) {
@@ -135,6 +135,12 @@ function repair(d) {
         chances: Number.isInteger(tr.chances) ? clamp(tr.chances, 0, CB.train.stack) : 0, last: CB.train.drills.some((x) => x.id === tr.last) ? tr.last : CB.train.first[d.me.role], paid: tr.paid === true,
       };
       fixed.push('train');
+    }
+    if (nums(d.me.attr, ATTRS.length) && nums(d.me.apUsed, ATTRS.length) && Number.isFinite(d.me.ap)) {      // 지금은 닫힌 능력치에 쓴 포인트는 돌려준다
+      const start = startAttrs(d.me);
+      let back = 0;
+      for (let i = 0; i < ATTRS.length; i++) if (isLocked(i) && d.me.attr[i] > start[i]) { back += d.me.attr[i] - start[i]; d.me.attr[i] = start[i]; d.me.apUsed[i] = 0; }
+      if (back) { d.me.ap += back; fixed.push('me.attr'); }
     }
   }
   if (isObj(d.season)) {
@@ -211,9 +217,9 @@ export function setName(state, name, nameEn) {
   return { ok: true, code: null, state: s };
 }
 
-/** 외형을 고친다 (축구화 색과 장신구는 growth.js 의 buyGear) */
+/** 외형을 고친다 (축구화 색은 growth.js 의 buyBoots) */
 export function setLook(state, look) {
   const s = JSON.parse(JSON.stringify(state));
-  for (const k of Object.keys(baseLook())) if (k !== 'boots' && k !== 'acc' && Number.isInteger(look[k])) s.me.look[k] = look[k];
+  for (const k of Object.keys(baseLook())) if (k !== 'boots' && Number.isInteger(look[k])) s.me.look[k] = look[k];
   return s;
 }

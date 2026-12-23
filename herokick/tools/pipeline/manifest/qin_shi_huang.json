@@ -11,15 +11,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "d1aca3ce-adc9-4871-b77d-14c32404256c",
+  "credits": 9,
+  "tris": 13716,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "08162f62-707c-43bf-abd7-33e0f5fa9a77",
+  "credits": 8,
+  "clipId": 149,
+  "clipName": "Two_Handed_Parry"
  },
  "local": {
   "date": "2026-12-23",
@@ -29,16 +30,35 @@
     "tools/pipeline/.work/qin_shi_huang/upload/qin_shi_huang_left.png",
     "tools/pipeline/.work/qin_shi_huang/upload/qin_shi_huang_back.png",
     "tools/pipeline/.work/qin_shi_huang/upload/qin_shi_huang_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/qin_shi_huang/upload/qin_shi_huang_oriented.glb",
+    "bytes": 977584
+   },
+   "heroes/qin_shi_huang.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/qin_shi_huang.glb",
+    "bytes": 396908,
+    "budgetKB": 600,
+    "tris": 13716,
+    "candidate": "tools/pipeline/.work/qin_shi_huang/qin_shi_huang.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/qin_shi_huang/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0025,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 3
+ "creditsTotal": 20,
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/qin_shi_huang.glb",
+  "bytes": 396908
+ }
 }

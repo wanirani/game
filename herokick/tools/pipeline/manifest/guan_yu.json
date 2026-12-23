@@ -11,15 +11,16 @@
   "credits": 1.5
  },
  "model": {
-  "job_id": null,
-  "credits": null,
-  "tris": null
+  "job_id": "b86ed767-62c8-4092-9975-b613e3fafe74",
+  "credits": 9,
+  "tris": 13844,
+  "model": "tripo_h3_1_multiview_to_3d"
  },
  "rig": {
-  "job_id": null,
-  "credits": null,
-  "clipId": null,
-  "clipName": null
+  "job_id": "d8e357d8-ed38-4f0d-bc14-1dd8d07973cd",
+  "credits": 8,
+  "clipId": 96,
+  "clipName": "Kung_Fu_Punch"
  },
  "local": {
   "date": "2026-12-23",
@@ -29,16 +30,35 @@
     "tools/pipeline/.work/guan_yu/upload/guan_yu_left.png",
     "tools/pipeline/.work/guan_yu/upload/guan_yu_back.png",
     "tools/pipeline/.work/guan_yu/upload/guan_yu_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/guan_yu/upload/guan_yu_oriented.glb",
+    "bytes": 1135764
+   },
+   "heroes/guan_yu.glb": {
+    "path": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/guan_yu.glb",
+    "bytes": 462680,
+    "budgetKB": 600,
+    "tris": 13844,
+    "candidate": "tools/pipeline/.work/guan_yu/guan_yu.packed.glb",
+    "result": "new"
+   },
+   "views4": "tools/pipeline/.work/guan_yu/views4.png"
   },
-  "missing": [
-   "model",
-   "rig"
-  ],
+  "missing": [],
   "fail": 0,
   "warn": 0,
   "replaced": [],
-  "kept": []
+  "kept": [],
+  "albedo": {
+   "before": 0.0019,
+   "after": null
+  },
+  "loadtest": "통과: 영웅 1명 · 콘솔 오류 0 · NaN 0 · 상자 · 관절 높이 모두 범위 안"
  },
- "creditsTotal": 3
+ "creditsTotal": 20,
+ "files": {
+  "glb": "../../../../tmp/claude-0/s/784790624879/scratchpad/heroes3/game/assets/heroes/guan_yu.glb",
+  "bytes": 462680
+ }
 }

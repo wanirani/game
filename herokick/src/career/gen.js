@@ -83,7 +83,7 @@ export function myDef(state) {
   const m = state.me;
   return {
     id: 'me', kind: 'custom', heroId: null, name: m.name, nameEn: m.nameEn, no: m.no, role: m.role, club: state.club ? state.club.id : '',
-    stats: foldStats(m.attr, m.role), ext: extOf(m.attr), height: m.h / 100, build: buildOf(m.h, m.w), atkStyle: G.styles[0], look: { ...m.look },
+    stats: foldStats(m.attr, m.role, true), ext: extOf(m.attr), height: m.h / 100, build: buildOf(m.h, m.w), atkStyle: G.styles[0], look: { ...m.look },
     specials: NO_SP(), spPow: {}, cry: {}, voice: m.look.voice || 0, ult: false, grade: null, ovr: Math.round(ovrOf(m.attr, m.role)),
   };
 }
@@ -121,9 +121,16 @@ export function squadOf(state, clubId, boost = 0) {
   }));
 }
 
-/** 내 팀 다섯: 내 포지션 칸에 내 선수 */
+/** 에이스 효과 0 … 1: 내 종합 능력이 이 리그의 가운데보다 얼마나 높은가 (CB.ace) */
+export function aceOf(state) {
+  const [lo, hi] = CB.tiers[state.club.tier].ovr;
+  return clamp((ovrOf(state.me.attr, state.me.role) - (lo + hi) / 2 - CB.ace.from) / (CB.ace.full - CB.ace.from), 0, 1);
+}
+
+/** 내 팀 다섯: 내 포지션 칸에 내 선수, 나머지 넷은 에이스 효과를 받는다 */
 export function mySquad(state) {
-  const list = squadOf(state, state.club.id);
+  const ace = aceOf(state);
+  const list = squadOf(state, state.club.id).map((d) => ({ ...d, stats: Object.fromEntries(Object.entries(d.stats).map(([k, v]) => [k, Math.round(clamp(v + ace * (CB.ace.by[k] || 0), 1, 10) * 100) / 100])) }));
   const slot = MY_SLOT[state.me.role];
   const mate = list.find((d, i) => i !== slot && d.no === state.me.no);
   if (mate) mate.no = list[slot].no;             // 내 번호는 내가 고른 대로 간다. 같은 번호를 달던 동료는 내가 밀어낸 선수의 번호를 받는다

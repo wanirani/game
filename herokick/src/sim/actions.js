@@ -24,7 +24,7 @@ import { strikeDef } from './combat.js';
 import { keeperStep, keeperCapture, releaseKeeperKick } from './keeper.js';
 import { onHumanPass, modeOf } from './switching.js';
 import { startShotCharge, startShotKick, releaseShot, aftertouch, aerialMeet, mateCross, armable, dropLateAerial, disarm, armedStep, armSteer, aerialNear, startAerial, tickCharge, tickAerial } from './shoot.js';
-import { dirOf, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, aimLatched, spendStamina, footFor, drive, hold, setVel, toFree } from './acthelp.js';
+import { dirOf, yawOf, gauss, isAiControlled, aiDiff, opponentNear, stickOf, aimDir, aimLatched, spendStamina, footFor, footScale, drive, hold, setVel, toFree } from './acthelp.js';
 
 export { solveShot, forceShot, aerialTiming, crossArmable, crossArrive } from './shoot.js';
 
@@ -869,7 +869,7 @@ function passError(match, p, ux, uz, kind, oneTouch) {
   if (kind === 'lob') sd *= E.lobScale;
   if (oneTouch && p.act && p.act.otPerfect) sd *= PS.oneTouch.perfect.error;      // 완벽 원터치 (2.11절)
   if (isAiControlled(match, p)) sd *= aiDiff(match, p).passError;
-  return gauss(match.rng.sim) * sd;
+  return gauss(match.rng.sim) * sd * (2 - footScale(p, ux, uz));
 }
 
 /**

@@ -13,7 +13,7 @@
  "model": {
   "job_id": null,
   "credits": null,
-  "tris": null
+  "tris": 13948
  },
  "rig": {
   "job_id": null,
@@ -29,10 +29,13 @@
     "tools/pipeline/.work/xiang_yu/upload/xiang_yu_left.png",
     "tools/pipeline/.work/xiang_yu/upload/xiang_yu_back.png",
     "tools/pipeline/.work/xiang_yu/upload/xiang_yu_right.png"
-   ]
+   ],
+   "upload": {
+    "path": "tools/pipeline/.work/xiang_yu/upload/xiang_yu_oriented.glb",
+    "bytes": 1150864
+   }
   },
   "missing": [
-   "model",
    "rig"
   ],
   "fail": 0,

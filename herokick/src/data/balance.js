@@ -135,6 +135,9 @@ export const BALANCE = {
       cutbackTicks: 10,
       cutbackSpeedScale: 0.3,
     },
+    // 주발 (CAREER_SPEC 4.2 S-4): 발 능력치 a(0–99)가 있는 선수만. 차는 세기 × clamp(min + gain × (a − from) / span, min, max), 오차 × (2 − 그 값).
+    // 공이 몸 정면 ±frontDeg 안이면 센 발로 찬다. 영웅에게는 이 능력치가 없다
+    foot: { min: 0.8, gain: 0.2, from: 20, span: 40, max: 1.05, frontDeg: 10 },
     stamina: {
       max: 100,
       sprintDrainPerSec: 20,
