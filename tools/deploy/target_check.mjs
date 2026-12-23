@@ -3,8 +3,8 @@
 //   node tools/deploy/target_check.mjs --dir dist/web3d [--shots <폴더>] [--areas eshville_now,…] [--scenes v2b,v2c,v2bench] [--res 0.5]
 //   node tools/deploy/target_check.mjs --dir dist/web   [--shots <폴더>] [--devices phone2,phone1,fold_open,fold_cover]
 // 대상은 <dir>/build-info.js 의 window.__BN_BUILD.target 으로 정한다 (없으면 all → 실패: 이 점검은 v1·3d 용).
-//  3d: ① 주소에 장면이 없으면 3D 고르기 화면(v2pick)으로 부팅, 2D 타이틀을 거치지 않음, 「돌아가기」 줄 없음, exitOnBack,
-//         Esc 를 눌러도 고르기 화면 그대로 (휴대폰 · 폴드 화면 캡처)
+//  3d: ① 주소에 장면이 없으면 3D 제목 화면(v2title)으로 부팅, 2D 타이틀을 거치지 않음, 「돌아가기」 줄 없음, exitOnBack,
+//         Esc 를 눌러도 제목 화면 그대로 (휴대폰 · 폴드 화면 캡처)
 //      ② 「본 게임」(첫 줄)을 고르면 v2g 가 열리고 입체 영웅이 선다
 //      ③ src/v2/world/index.js 의 AREAS 지역마다 index.html?scene=v2g&area=<id> → 영웅 · 페이지 오류 0 · 4xx 0
 //      ④ (--scenes) 다른 3D 장면도 연다 (v2b · v2c · v2bench · v2a)
@@ -82,36 +82,35 @@ const tail = (o) => `${o.bad.length ? ` — 4xx: ${o.bad.slice(0, 4).join(', ')}
 try {
   console.log(`대상 ${TARGET} · ${path.relative(ROOT, DIR)} (${INFO?.version}, bn-${INFO?.hash})`);
   if (TARGET === '3d') {
-    // ① 첫 화면 = 고르기 화면
+    // ① 첫 화면 = 제목 화면
     for (const dev of DEVICES) {
       console.log(`\n== 부팅 (${dev}) ==`);
       const o = await open(dev, '/index.html?nosw', `boot ${dev}`);
       try {
-        await page_wait(o.page, () => window.__game?.top?.name === 'v2pick', 30000);
+        await page_wait(o.page, () => window.__game?.top?.name === 'v2title' && window.__game.top.info().still, 30000);
         await o.page.waitForTimeout(1500);
         const st = await o.page.evaluate(() => {
-          const g = window.__game, t = g.top;
-          return { top: t?.name, stack: g.scenes.map((s) => s.name), exitOnBack: t?.exitOnBack, rows: t?.menu?.count, rects: (t?.menu?.rects || []).filter(Boolean).length, layout: t?.layout, W: g.uiW || g.viewW, H: g.uiH || g.viewH, title: document.title, debugBoot: !!g.saves?.debugBoot };
+          const g = window.__game, t = g.top, p = t.info().pages;
+          return { top: t?.name, stack: g.scenes.map((s) => s.name), exitOnBack: t?.exitOnBack, items: p.items, page: p.page, W: g.viewW, H: g.viewH, title: document.title };
         });
-        ok(st.top === 'v2pick' && st.stack.join('>') === 'v2pick', `첫 장면이 3D 고르기 화면 (장면 ${st.stack.join('>')}, 창 제목 ${st.title})`);
+        ok(st.top === 'v2title' && st.stack.join('>') === 'v2title', `첫 장면이 3D 제목 화면 (장면 ${st.stack.join('>')}, 창 제목 ${st.title})`);
         ok(st.title === '블러드 녹턴 3D', `창 제목 「블러드 녹턴 3D」 (${st.title})`);
-        ok(st.rows === 5 && st.rects === 5, `줄 다섯 (「돌아가기」 없음): 줄 ${st.rows} · 터치 영역 ${st.rects}`);
-        const L = st.layout;
-        ok(L && L.top >= 0 && L.top + L.total <= st.H + 0.5 && L.cardH >= 46, `줄이 화면 안 (위 ${L && Math.round(L.top)} · 높이 ${L && Math.round(L.total)} / ${Math.round(st.H)} · 줄 ${L?.cardH})`);
-        ok(st.exitOnBack === true, '고르기 화면 exitOnBack (안드로이드 뒤로 = 종료 확인)');
-        await shot(o.page, `3d_chooser_${dev}`);
+        ok(st.page === 'main' && st.items.map((i) => i.id).join() === 'new,scenes,saves,settings', `기록이 없을 때의 네 줄: ${st.items.map((i) => i.label).join(' · ')}`);
+        ok(st.items.every((i) => i.x >= 0 && i.y >= 0 && i.x + i.w <= st.W + 0.5 && i.y + i.h <= st.H + 0.5), '줄이 화면 안');
+        ok(st.exitOnBack === true, '제목 화면 exitOnBack (안드로이드 뒤로 = 종료 확인)');
+        await shot(o.page, `3d_title_${dev}`);
         await key(o.page, 'Escape');
         await o.page.waitForTimeout(800);
         const after = await o.page.evaluate(() => window.__game.scenes.map((s) => s.name).join('>'));
-        ok(after === 'v2pick', `Esc 를 눌러도 고르기 화면 그대로 (2D 타이틀로 가지 않음): ${after}`);
+        ok(after === 'v2title', `Esc 를 눌러도 제목 화면 그대로 (2D 타이틀로 가지 않음): ${after}`);
         if (dev === DEVICES[0]) {
-          // ② 「본 게임」 = 첫 줄 → v2g, 입체 영웅
-          await key(o.page, 'Enter');
+          // ② 「새로 시작」 = 첫 줄 → 난이도(보통이 골라져 있다) → v2g, 입체 영웅
+          await key(o.page, 'Enter'); await page_wait(o.page, () => window.__game.top.info?.().pages?.page === 'diff', 10000); await o.page.waitForTimeout(900); await key(o.page, 'Enter');
           await page_wait(o.page, () => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error) && !!window.__v2.hero, 90000).catch(() => {});
           await o.page.waitForTimeout(2500);
           const g = await o.page.evaluate(() => ({ top: window.__game.top?.name, id: window.__v2?.id, hero: !!window.__v2?.hero, err: window.__v2?.error ? String(window.__v2.error) : null, area: window.__v2?.area?.id ?? window.__v2?.areaId ?? null }));
-          ok(g.top === 'v2g' && g.hero && !g.err, `「본 게임」 → v2g, 입체 영웅 (지역 ${g.area}${g.err ? ' · 오류 ' + g.err : ''})`);
-          await shot(o.page, `3d_v2g_from_chooser_${dev}`);
+          ok(g.top === 'v2g' && g.hero && !g.err, `「새로 시작」 → v2g, 입체 영웅 (지역 ${g.area}${g.err ? ' · 오류 ' + g.err : ''})`);
+          await shot(o.page, `3d_v2g_from_title_${dev}`);
         }
         ok(o.bad.length === 0 && o.errs.length === 0, `4xx 0 · 페이지 오류 0${tail(o)}`);
       } catch (e) { ok(false, `부팅 ${dev}: ${String(e.message).split('\n')[0]}${tail(o)}`); }
