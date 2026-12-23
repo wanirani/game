@@ -5,6 +5,8 @@
 // a string changes) and blitted with drawImage; text is never laid out per frame; nothing is allocated per frame.
 import { sprite, spriteUp, spriteAspect, glassPanel, gem, plate, bakeText, fitText, makeCanvas, measure, chamfer, clamp, TAU, COL, FONTS, atlas, onAtlas } from './draw.js';
 import { bakeIcon } from './icons.js';   // SCREENS: the draught beside the candles, the guide candle's line
+/** where a thing stands in the picture, `a` of the way between two ticks (a jump of more than 250 px is a move of place, not a motion) */
+const mid = (p, c, a) => p === undefined || p !== p || Math.abs(c - p) > 250 ? c : p + (c - p) * a;
 
 const P = { x: 0, y: 0, w: 0 };
 const TEXT_K = { normal: 1, large: 1.15, xlarge: 1.3 }, TEXT_MIN = { normal: 9.5, large: 12, xlarge: 13.5 };
@@ -429,12 +431,12 @@ export function createCanvasHud(game, opts = {}) {
     taps.n = 0; T.availW = vw - sf.l - sf.r;
     if (s.cross && s.cross.k <= 0.004) { if (atlas.ready) drawCross(ctx, s); return; }   // CROSSING: only the night badge is left on the picture
     // 1) world-anchored: enemy bars, lock ring, numbers, callouts, prompts
-    const E = s.enemies; let target = null;
+    const E = s.enemies, A = s.alpha ?? 1; let target = null;   // A: how far the picture stands between two ticks: bars and the lock ring move in every picture, with the body they belong to
     if (E) for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (e.dead || e.state === 'dead') continue;
       if (hero.lock != null && e.id === hero.lock) target = e;
       if (e.hp >= e.hpMax || (e._a3 && !e._a3.vis)) continue;
-      s.project(e.x, e.y + (e.h ?? 80) + 26, e.z, P); if (P.w <= 1) continue;
+      s.project(mid(e._px, e.x, A), mid(e._py, e.y, A) + (e.h ?? 80) + 26, mid(e._pz, e.z, A), P); if (P.w <= 1) continue;
       const k = clamp(880 / P.w, 0.5, 1.4), w = 44 * k, hg = 4.5 * k, x = P.x - w / 2;
       ctx.fillStyle = 'rgba(4,5,14,0.72)'; ctx.fillRect(x - 1.5, P.y - 1.5, w + 3, hg + 3);
       ctx.fillStyle = '#e2364e'; ctx.fillRect(x, P.y, w * clamp(e.hp / e.hpMax, 0, 1), hg);
@@ -442,12 +444,13 @@ export function createCanvasHud(game, opts = {}) {
       ctx.fillStyle = 'rgba(232,238,255,0.8)'; ctx.fillRect(x - 1.5, P.y - 1.5, w + 3, 0.8);
     }
     if (target && atlas.img) {
-      s.project(target.x, target.y + (target.h ?? 80) * 0.52, target.z, P);
+      const tx = mid(target._px, target.x, A), ty = mid(target._py, target.y, A), tz = mid(target._pz, target.z, A);
+      s.project(tx, ty + (target.h ?? 80) * 0.52, tz, P);
       if (P.w > 1) {
         const k = clamp(880 / P.w, 0.5, 1.5), pulse = 1 + (T.lockPulse / 0.28) * 0.7, d = Math.max(48, (target.h ?? 80) * 0.95) * k * pulse;
         ctx.save(); ctx.translate(P.x, P.y); ctx.rotate(T.t * 0.7); ctx.globalAlpha = 0.92 - (T.lockPulse / 0.28) * 0.4;
         sprite(ctx, 'lock', 0, 0, d, d); ctx.restore(); ctx.globalAlpha = 1;
-        s.project(target.x, target.y + (target.h ?? 80) + 40, target.z, P);
+        s.project(tx, ty + (target.h ?? 80) + 40, tz, P);
         if (P.w > 1) { const q = 5 * k, by = P.y + Math.sin(T.t * 5) * 2; ctx.fillStyle = '#ff5a72'; ctx.beginPath(); ctx.moveTo(P.x, by + q * 1.5); ctx.lineTo(P.x + q, by); ctx.lineTo(P.x, by - q * 1.1); ctx.lineTo(P.x - q, by); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(255,240,244,0.9)'; ctx.lineWidth = 1; ctx.stroke(); }
       }
     }

@@ -8,3 +8,4 @@
 - 02:20 queen 3/3 (her tune back tonight, the kneel silent), smoke NO ERRORS, ground lookup 0.04-0.37 us a step; chapter bot over the queen running
 - 02:24 chapter bot 073 -> ev_boss_sent: 8 beats, helps 0, failed 0 (both crossings and the queen)
 - 02:29 --steps 8/8: every ground heard in walk, run, sprint, landing, roll; 20 bone steps in 10 s of a chase; bones heard before seen
+- 02:41 done. sound_check full --phone passes; bed_check files 13/13, areas (all but the last spot of ossuary_past in the final run) , states 12/12, queen 3/3, steps 8/8, title 4/4; game_check alloc and ui pass; fonts pass; docs/v2/SOUND_FEEL.md 20 and LICENSE.txt written

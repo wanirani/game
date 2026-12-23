@@ -1293,7 +1293,7 @@ export default class V2Game extends Scene {
     this._lastDraw = t0;
     this._place();
     const a = this.everyFrame && !this._hitSnap ? clamp(g.alpha ?? 1, 0, 1) : 1;   // (_hitSnap: a hero hit landed in the last tick - see the hit hook)
-    this._gl(Wv, Hv, a, false);
+    s.alpha = a; this._gl(Wv, Hv, a, false);
     if (hctx !== ctx) { hctx.setTransform(1, 0, 0, 1, 0, 0); hctx.clearRect(0, 0, L.hud.width, L.hud.height); hctx.setTransform(g.scale, 0, 0, g.scale, 0, 0); }
     const under = this._veilUnder && this.fadeA > 0.004;
     if (under) { hctx.globalAlpha = this.fadeA; hctx.fillStyle = this.veil; hctx.fillRect(0, 0, Wv, Hv); hctx.globalAlpha = 1; }
@@ -1398,7 +1398,7 @@ export default class V2Game extends Scene {
         cr.draw(ha.gpu, ha.rig.jm, HM, o);
         gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
       }
-      ha.opt.rim = RIM_HERO; ha.draw(cr, HM); drawn++; }
+      ha.opt.rim = RIM_HERO; cr.knee = 0.92; ha.draw(cr, HM); cr.knee = 0.6; drawn++; }
     // opaque bodies first, then the townspeople, then what is see-through (ghosts do not write depth: they must come last)
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < L.length; i++) {

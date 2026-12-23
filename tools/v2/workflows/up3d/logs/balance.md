@@ -7,3 +7,4 @@
 - 02:00 FOUND my meter gave a full heal before queen 2 that the game does not give; now the game gives a third back at each flight (chapter.js TEAR_HEAL) and the meter the same. Normal: 3.0 / 1.8 / 0.1 deaths (60 seeds). Fuzz pilot without bottles wins only 16 of 20; the check now gives him the two bottles.
 - 02:07 normal 200 seeds: deaths 3.1 / 1.8 / 0.0, queen 144-149 s, elite 27-31 s (after_normal.txt). story and red being measured, chapter bot running (clean save), PLAY_API 15 written.
 - 02:19 chapter bot from a clean save reached the ending: 0 failed, 1 help (tower stairs, no route from a landing) - being rerun. story 0/0/0, red 9.0/5.9/0.6 falls.
+- 02:39 all node checks pass, 4 old saves ok, p0_entry app part 34 ok, page = meter for square and elite. DONE, report.

@@ -47,6 +47,7 @@ uniform vec3 uFogCol; uniform vec3 uSunDir; uniform vec3 uSun; uniform vec3 uAmb
 uniform vec3 uEye; uniform vec4 uRim; uniform vec4 uFx;   // uFx: flash, alpha, additive(1)/normal(0), solid mix
 uniform vec4 uLD; uniform vec3 uLK;                      // LIGHT: the lamps near this body: where their light comes from (xyz) and its colour - falls on that side only
 uniform vec4 uKey; uniform float uRimK;                   // WORLD-LOOK: the area's moon key on characters (rgb; a = how much stronger the light edge is on the side away from the moon) and its rim strength
+uniform float uKnee;                                      // LOOK2: where the highlight shoulder begins
 uniform vec4 uDis;                                        // dissolve 0..1, edge width, noise scale, seed
 varying vec2 vUV; varying vec3 vN; varying float vFog; varying vec3 vWP; varying vec3 vLit;
 void main() {
@@ -64,7 +65,7 @@ void main() {
   vec3 v = normalize(uEye - vWP);
   float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6) * clamp(n.y * 0.5 + 0.75, 0.0, 1.0);
   vec3 rgb = t.rgb * (uTint * (uAmb + uSun * wrap) + vLit + uLK * (lm * lm * (3.0 - 2.0 * lm)) + uKey.rgb * (kd * kd)) + uRim.rgb * (rim * uRim.a * uRimK * (1.0 + uKey.a * clamp(0.25 - nl, 0.0, 1.0)));   // key and rim: the figure is lit, the ground around it stays dark (0, 0, 0, 0 and 1 = as before)
-  { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > 0.6) rgb *= (0.6 + 0.36 * (1.0 - exp((0.6 - mx) * 2.0))) / mx; }   // LOOK2: a soft shoulder over 0.6 - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)
+  { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > uKnee) rgb *= (uKnee + 0.36 * (1.0 - exp((uKnee - mx) * 2.0))) / mx; }   // LOOK2: a soft shoulder over uKnee (cr.knee: 0.6, the hero 0.92: he has to stay the brightest figure) - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)
   rgb = mix(rgb, vec3(1.0), uFx.x);
   rgb = mix(rgb, uTint, uFx.w);
   rgb = mix(rgb, uFogCol, vFog);
@@ -73,7 +74,7 @@ void main() {
   gl_FragColor = vec4(rgb * a, a * (1.0 - uFx.z));
 }`;
 
-const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK'];
+const UNI = ['uVP', 'uM', 'uJ', 'uFog', 'uTex', 'uNoise', 'uFogCol', 'uSunDir', 'uSun', 'uAmb', 'uTint', 'uEye', 'uRim', 'uFx', 'uDis', 'uKnee', 'uLP', 'uLC', 'uKey', 'uRimK', 'uLD', 'uLK'];
 const WHITE3 = [1, 1, 1], RIM0 = [0.55, 0.65, 0.9, 0.35], ZERO16 = new Float32Array(NL * 4), LAMP0 = new Float32Array(8), KEY0 = new Float32Array(4);
 /** Reusable draw options (callers keep one and mutate it). */
 export const drawOpts = () => ({ tint: [1, 1, 1], flash: 0, alpha: 1, add: false, solid: 0, rim: [0.55, 0.65, 0.9, 0.35], dis: 0, seed: 0, cull: 1, lamp: new Float32Array(8) });   // lamp = [direction x y z, 0, colour r g b, 0]: filled by the scene (index.js _bodyTint)
@@ -210,7 +211,7 @@ export class CharRenderer {
     if (lp !== this._lp) { this._lp = lp; this._lpv = lp ? lp.subarray(0, NL * 4) : ZERO16; this._lcv = lc ? lc.subarray(0, NL * 4) : ZERO16; }   // views are made once per light list, not per frame
     gl.uniform4fv(u.uLP, this._lpv); gl.uniform4fv(u.uLC, this._lcv);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, noiseTex ?? this.white); gl.activeTexture(gl.TEXTURE0);
-    this.hasNoise = !!noiseTex;
+    this.knee = 0.6; this.hasNoise = !!noiseTex;
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     for (let k = 0; k < 5; k++) gl.enableVertexAttribArray(k);
     this.stats.draws = 0; this.stats.tris = 0;
@@ -224,6 +225,7 @@ export class CharRenderer {
     gl.uniform4f(u.uFx, o ? o.flash : 0, alpha, add ? 1 : 0, o ? o.solid : 0);
     gl.uniform4f(u.uRim, rim[0], rim[1], rim[2], rim[3]);
     { const l = o && o.lamp ? o.lamp : LAMP0; gl.uniform4f(u.uLD, l[0], l[1], l[2], 0); gl.uniform3f(u.uLK, l[4], l[5], l[6]); }
+    gl.uniform1f(u.uKnee, this.knee ?? 0.6);
     gl.uniform4f(u.uDis, o && this.hasNoise ? o.dis : 0, 0.12, 0.012, o ? o.seed : 0);
     if (blend) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND);
     gl.depthMask(!blend);
