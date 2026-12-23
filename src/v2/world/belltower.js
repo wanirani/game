@@ -61,7 +61,7 @@ export function belltower(era = 'now', flags = {}) {
     { t: 'prop', mesh: 'stairs', x: 250, z: 176, h: 90, rot: 0.5, solid: 40, solidZ: 36, solidH: 70 },                                                                                      // a spare wooden flight leaning by the wall
     { t: 'deco', mesh: 'candles', x: 330, z: 214, n: 4, light: { r: 200, i: 1.0, y: 20 } },
     { t: 'deco', mesh: 'candles', x: 120, y: LV, z: zOf(1) + 30, n: 3, light: { r: 180, i: 0.9, y: 20 } },
-    { t: 'deco', mesh: 'candles', x: 640, z: 196, n: 5, light: { r: 280, i: 1.2, y: 24 } }, { t: 'deco', mesh: 'candles', x: 560, y: LV, z: zOf(1) + 34, n: 4, light: { r: 260, i: 1.1, y: 24 } }, { t: 'deco', mesh: 'candles', x: 60, y: 2 * LV, z: zOf(2) + 36, n: 4, light: { r: 260, i: 1.1, y: 24 } },   // LIGHT: the lower floors have their candles too
+    { t: 'deco', mesh: 'candles', x: 476, z: 216, n: 5, light: { r: 280, i: 1.2, y: 24 } }, { t: 'deco', mesh: 'candles', x: 436, y: LV, z: zOf(1) + 30, n: 4, light: { r: 260, i: 1.1, y: 24 } }, { t: 'deco', mesh: 'candles', x: 60, y: 2 * LV, z: zOf(2) + 36, n: 4, light: { r: 260, i: 1.1, y: 24 } },   // LIGHT: the lower floors have their candles too
     // the bats' roost: a beam along the face under floor 3 (against the wall: it hides nothing) with the bats hanging from it
     { t: 'deco', mesh: 'beam', x: 0, y: 3 * LV - 34, z: zOf(3) - 9, len: 540, r: 8 }, { t: 'deco', mesh: 'roost', x: 250, y: 3 * LV - 42, z: zOf(3) - 12, n: 7 }, { t: 'deco', mesh: 'roost', x: 440, y: 3 * LV - 42, z: zOf(3) - 12, n: 5 });
   add('high', { t: 'deco', mesh: 'beam', x: 0, y: TOP - 34, z: ZT - 9, len: 520, r: 8 }, { t: 'deco', mesh: 'roost', x: 300, y: TOP - 42, z: ZT - 12, n: 6 },
@@ -85,7 +85,7 @@ export function belltower(era = 'now', flags = {}) {
     id: 'belltower_' + era, name: '종탑', era, twin: null, room: 'tower', rooms: { stairs: 'tower', top: 'tower' }, music: null,
     stage: {
       id: 'belltower_' + era, name: '종탑', wear: era,   // DETAIL: relief and wear of the walls in this night (ENV_KIT 24)
-      sky: { img: 'bg/s01_village', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.1, 0.035, 0.045] },
+      sky: { img: 'bg/s01_village', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.1, 0.035, 0.045], tint: [150, 62, 66, 0.55] },
       fog: { color: [0.07, 0.05, 0.06], near: 700, far: 2600, max: 0.9 },
       light: { ambient: [0.36, 0.325, 0.37], moon: [0.52, 0.38, 0.38], moonDir: [0.447, 0.745, -0.496], shade: [-0.62, -0.78], key: [0.3, 0.27, 0.32, 1.7], rimK: 1.6 },   // key / rimK: WORLD-LOOK (charr.js)
       sections: [

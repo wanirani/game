@@ -4,3 +4,5 @@
 00:18 body strips + body3d 67 rows ALL AIMS MET; chapter_states 28 OK; whip_feel OK with fix 1; whip_reach 4 coil lines are the same in APK 15
 00:20 fix 2 (rel1 + game): world/ossuary.js sky.dark + game/index.js _load sky canvas: no outdoor sky over the walls of the queen's hall (still 084_boss_enter)
 00:25 p0 PASS, story_boot + first15 OK, old saves 13/13 (30 s each)
+00:31 fix 2 looked at: dark over the hall (sky_before_after.jpg)
+00:33 fix 3 (rel1 + game): game/index.js - no floating '0' when a blow does no damage (kneeling queen)

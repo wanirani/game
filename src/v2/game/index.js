@@ -429,7 +429,7 @@ export default class V2Game extends Scene {
       if (TEX_SRC[n]) jobs.push(assets.load(TEX_SRC[n].src).then((im) => { imgs[n] = im && im.width > 1 ? im : null; }, () => { imgs[n] = null; }));
       else jobs.push(new Promise((res) => { const im = new Image(); im.onload = () => { imgs[n] = im; res(); }; im.onerror = () => { imgs[n] = null; console.warn('[v2g] texture failed to load:', n); res(); }; im.src = ASSET_ROOT + kitTexPath(n); this.urls.add('assets/' + kitTexPath(n)); }));
     }
-    const skyKey = (W.sky.dark ? 'dark|' : '') + W.sky.img + '|' + W.sky.crop + '|' + W.fog.color.join(','), newSky = skyKey !== this._skyKey;   // sky picture and its fog colour belong to the area and its night
+    const skyKey = (W.sky.dark ? 'dark|' : '') + W.sky.img + '|' + W.sky.crop + '|' + (W.sky.tint ?? '') + '|' + W.fog.color.join(','), newSky = skyKey !== this._skyKey;   // sky picture and its fog colour belong to the area and its night
     if (newSky) jobs.push(assets.load(W.sky.img).then((im) => { imgs.__sky = im && im.width > 1 ? im : null; }, () => { imgs.__sky = null; }));
     await Promise.all(jobs);
     if (!this.glr) return;
@@ -446,6 +446,7 @@ export default class V2Game extends Scene {
       x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 2048, 512);
       if (W.sky.dark) { const t = W.sky.top; x.fillStyle = `rgb(${Math.round(t[0] * 255)},${Math.round(t[1] * 255)},${Math.round(t[2] * 255)})`; x.fillRect(0, 0, 2048, 512); }   // under the ground there is no sky: over the walls of the ossuary stands the dark
       else if (im) x.drawImage(im, 0, 0, im.width, im.height * W.sky.crop, 0, SKY_CAP, 2048, 512 - SKY_CAP);
+      if (im && W.sky.tint && !W.sky.dark) { const t = W.sky.tint; x.globalCompositeOperation = 'color'; x.fillStyle = `rgba(${t[0]},${t[1]},${t[2]},${t[3]})`; x.fillRect(0, SKY_CAP, 2048, 512 - SKY_CAP); x.globalCompositeOperation = 'source-over'; }   // LIGHT: sky.tint [r, g, b, share]: the painted sky takes the hue of this night's fog and light (its light and dark stay)
       else { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#0a1018'); g.addColorStop(1, '#2a1a26'); x.fillStyle = g; x.fillRect(0, 0, 2048, 512); }
       {   // the cap above the picture: its top row drawn upward and melted into sky.top (= the clear colour), so a camera that looks above the picture (the opening's moon shot) never sees an edge
         const t = W.sky.top, tr = Math.round(t[0] * 255), tg = Math.round(t[1] * 255), tb = Math.round(t[2] * 255);
@@ -863,7 +864,7 @@ export default class V2Game extends Scene {
         const r = sc._strike(wpn, info?.material ?? K?.material ?? 'bone', st, flags, x, y, z, dx, dz);
         if (!blocked) sc._fxp('enemy.hurt', x, y, z, dx, dz, 1, true);
         if (e._a3) e._a3.hitAge = 0;
-        number(e.x, e.y + (e.h ?? 80) + 14, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit));
+        if (dmg > 0 || blocked) number(e.x, e.y + (e.h ?? 80) + 14, e.z, String(dmg), blocked ? '#9fb4d8' : st === 'H' || st === 'F' ? '#ffd870' : '#ffffff', st === 'F' || !!(flags & FLAG.crit));
         try { input.rumble?.(0.3, 0.5, 40); } catch { /* no pad */ }
         return r;   // the rules may read r.stop (same table); the scene still owns the freeze
       },

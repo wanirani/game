@@ -164,6 +164,25 @@ export function spill(G, R, y, mat, sides, soft, ao, W) {
     edgeStones(G, mat, soft, g, B, { ...o, depth: 0 }); if (WEAR.age === 'now') grit(G, 'stone', g, B, o, 0.16);
   }
 }
+/**
+ * Paving that ends exactly where its floor part ends, with bare earth on the next part: the line two parts make is as straight as a ruler.
+ * Found by itself from the stage: tonight stones lie over the line (spill), 1697 keeps a kerb. Sides named in kit.spill are left alone. `kit.ends: false` switches it off.
+ */
+export function partEnds(G, S, P, R, y, given, ao, W) {
+  const has = new Set((given ?? []).map((e) => e.s ?? e)), hard = (m) => (HARD[m] ?? 2) >= 4, st = 20;
+  for (const s of ['F', 'K', 'L', 'R']) {
+    if (has.has(s)) continue; const alongX = s === 'F' || s === 'K', a0 = alongX ? R.x0 : R.z0, a1 = alongX ? R.x1 : R.z1, at = (u, d) => (s === 'F' ? [u, R.z0 + d] : s === 'K' ? [u, R.z1 - d] : s === 'L' ? [R.x0 + d, u] : [R.x1 - d, u]);
+    let run = null; const close = () => { if (run && run.b - run.a > 50) {
+      const q = run; if (WEAR.age === 'now') spill(G, R, y, q.m, [{ s, a: q.a, b: q.b }], q.o, ao, W);
+      else { const B = alongX ? { x0: q.a, x1: q.b, z0: R.z0, z1: R.z1 } : { x0: R.x0, x1: R.x1, z0: q.a, z1: q.b }, K = { ...B }; if (s === 'F') K.z0 += 9; else if (s === 'K') K.z1 -= 9; else if (s === 'L') K.x0 += 9; else K.x1 -= 9; kerbOf(G, K, B, { y, shade: ao }); }
+    } run = null; };
+    for (let u = a0; u < a1 - 1; u += st) {
+      const b = Math.min(a1, u + st), c = (u + b) / 2, i = matAt(S, ...at(c, 2), y), o = matAt(S, ...at(c, -3), y), ok = i && o && i.part === P && o.part !== P && hard(i.mat) && (HARD[o.mat] ?? 2) < 2.5;
+      if (!ok || (run && (run.m !== i.mat || run.o !== o.mat))) close(); if (ok) { run ??= { a: u, m: i.mat, o: o.mat }; run.b = b; }
+    }
+    close();
+  }
+}
 /** the floor material and the floor part at a point (first strip that holds it) of the topmost floor or pavement of a stage */
 export function matAt(S, x, z, y = 0, below = 0) {   // y = null: whatever floor lies highest under `below`
   let best = null, by = -1e9;

@@ -6,7 +6,7 @@
 import { Frame, sm, hash, vnoise } from './geo.js';
 import { WEAR, wallRelief, soot, damp, streak, patch, crackUp, skirt } from './wear.js';   // DETAIL: relief and wear (ENV_KIT 24) - only when the stage asks for it (stage.wear)
 import { houseLife } from './life.js';                 // GROUND: what people fixed to a house front
-import { groundTop, spill } from './ground.js';   // GROUND: where two floors meet (ENV_KIT 26) - only with stage.wear
+import { groundTop, spill, partEnds } from './ground.js';   // GROUND: where two floors meet (ENV_KIT 26) - only with stage.wear
 
 const CELL = 40;   // 빛을 굽는 격자 (B 는 64)
 
@@ -422,7 +422,7 @@ export function dressRoof(G, P) {
 }
 
 /** 바닥 판: 윗면(띠별 재질) + 옆면(어두운 돌). P.kit.strips = [{x0,x1,z0,z1(판 기준 상대값, 생략 = 끝까지), mat}] */
-export function dressFloor(G, P, W) {
+export function dressFloor(G, P, W, S = null) {
   const y = P.y ?? 0, K = P.kit ?? {}, mat = K.mat ?? { cobble: 'cobble', dirt: 'dirt', stone: 'flags' }[P.mat ?? 'cobble'] ?? 'cobble';
   const x0 = P.x, x1 = P.x + P.w, z0 = P.z, z1 = P.z + P.d, C = K.cell ?? 36;
   const st = (K.strips ?? []).map((s) => ({ x0: x0 + (s.x0 ?? 0), x1: x0 + (s.x1 ?? P.w), z0: z0 + (s.z0 ?? 0), z1: z0 + (s.z1 ?? P.d), mat: s.mat, rag: s.rag ?? K.rag ?? 0 }));
@@ -439,6 +439,7 @@ export function dressFloor(G, P, W) {
     G.quad(s ? s.mat : mat, [xs[i], y, zs[j]], [xs[i + 1] - xs[i], 0, 0], [0, 0, zs[j + 1] - zs[j]], [0, 1, 0], { shade: ao, vary: 0.22 });
   }
   if (WEAR.age && K.spill) spill(G, { x0, x1, z0, z1 }, y, mat, K.spill, K.spillOn ?? 'soil', ao, W);
+  if (WEAR.age && S && P.walk !== false && K.ends !== false) partEnds(G, S, P, { x0, x1, z0, z1 }, y, K.spill, ao, W);
   if (P.walk === false && !K.sides) return;
   const sd = { cell: 64, k: 0.55, vary: 0.1 }, t = P.thick ?? 220;
   const sk = WEAR.age ? K.skirt ?? (Math.abs(z0) < 1 && y === 0 && P.w >= 200) : false;   // DETAIL: the stage's front edge is a retaining wall with a foot (kit.skirt: true | 'plain' | false; by itself for ground floors at z 0)

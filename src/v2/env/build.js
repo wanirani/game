@@ -80,7 +80,7 @@ function compileEnv0(S, { cull = true, fold, flames = false } = {}) {
     G.chunk = chunkOf(S, P);
     const y = P.y ?? 0;
     switch (P.t) {
-      case 'floor': K.dressFloor(G, P, W); break;
+      case 'floor': K.dressFloor(G, P, W, S); break;
       case 'pave': K.pave(G, P, W); break;
       case 'block': if (P.mesh) { G.lift = true; PROPS[P.mesh](G, P.x + P.w / 2, y, P.z + P.d / 2, { w: P.w, d: P.d, h: P.h }); G.lift = false; } else K.dressBlock(G, P, W, extra); break;
       case 'wall': K.dressWall(G, P, extra); for (const [F, h] of wallHang(P)) WALLPROPS[h.type](G, F, h); break;
