@@ -43,6 +43,11 @@ export function patch(G, F, mat, w, u, y, wd, h, seed = 1, o = {}) {
   for (let i = 0; i <= n; i++) { const q = i % n, a = q / n * 6.2832 + (hash(seed, q + 0.5) - 0.5) * 0.55, r = 0.6 + 0.4 * hash(seed + q * 3.1, u), s = Math.sin(a); rim.push([u + Math.cos(a) * wd * 0.5 * r, y + s * h * 0.5 * r, s > 0.2 ? [lip * kk, lip * kk, lip * kk] : [lo, lo, lo]]); }
   fan(G, F, mat, w, [u, y], rim, [kk, kk, kk], ONE, { tint: o.tint, vary: o.vary ?? 0.2 });
 }
+/** what is left of a coat of whitewash on masonry: the wall's own stones, pale under the lime, fading out at a ragged rim (12-23: a flat eight-cornered sheet of plaster on the stones read as pasted paper) */
+export function limewash(G, F, mat, w, u, y, wd, h, seed = 1, o = {}) {
+  const n = 11, C = o.c ?? [1.74, 1.68, 1.5], q = { vary: 0 }, P = (i, g) => { const k = i % n, a = k / n * 6.2832 + (hash(seed, k + 0.5) - 0.5) * 0.4, r = (0.62 + 0.38 * hash(seed + k * 3.1, u)) * g; return F.pt(u + Math.cos(a) * wd * 0.5 * r, y + Math.sin(a) * h * 0.5 * r, w); }, M = (i) => { const e = 0.86 + 0.2 * hash(seed + (i % n) * 1.7, y); return [C[0] * e, C[1] * e, C[2] * e]; };
+  for (let i = 0; i < n; i++) { G.tri(mat, F.pt(u, y, w), P(i, 0.72), P(i + 1, 0.72), F.n, { ...q, mul: [C, M(i), M(i + 1)] }); G.quad4(mat, P(i, 1.12), P(i + 1, 1.12), P(i + 1, 0.72), P(i, 0.72), F.n, { ...q, mul: [ONE, ONE, M(i + 1), M(i)] }); }
+}
 /** a crack running up the face from (u, y): thin dark slivers of the trim sheet's white piece */
 export function crackUp(G, F, w, u0, y0, len, seed = 1, lean = 0) {
   const n = Math.max(3, Math.round(len / 28)), q = { tint: [0.05, 0.05, 0.065], vary: 0, k: 1 };

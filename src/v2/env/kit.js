@@ -5,7 +5,7 @@
 // 모든 조각은 "벽면 틀"(Frame: u 오른쪽 · y 위 · w 바깥) 위에서 짓기 때문에 벽이 어느 쪽을 보든 같은 코드다.
 import { Frame, sm, hash, vnoise } from './geo.js';
 import { SKINS } from './skins.js';   // ROOMS: the colour of a room's walls (kit.skin; ENV_KIT 27.12)
-import { WEAR, wallRelief, soot, damp, streak, patch, crackUp, skirt } from './wear.js';   // DETAIL: relief and wear (ENV_KIT 24) - only when the stage asks for it (stage.wear)
+import { WEAR, wallRelief, soot, damp, streak, patch, limewash, crackUp, skirt } from './wear.js';   // DETAIL: relief and wear (ENV_KIT 24) - only when the stage asks for it (stage.wear)
 import { houseLife } from './life.js';                 // GROUND: what people fixed to a house front
 import { groundTop, spill, partEnds } from './ground.js';   // GROUND: where two floors meet (ENV_KIT 26) - only with stage.wear
 
@@ -304,7 +304,7 @@ function wallDetail(G, F, len, c) {
     for (let i = 0; i < n; i++) { const u = len * (i + 0.2 + 0.6 * hash(seed + i * 2.7, 6.1)) / n, L = (now ? 80 : 46) + 70 * hash(i, seed + 4), wd = 10 + 8 * hash(seed, i + 9); if (!hit(u - wd, u + wd, y1 - 16 - L, y1 - 12) && !keep.some(([p, q]) => u - wd < q && u + wd > p)) streak(G, F, lower, 0.45, u, y1 - 13.5, L, wd, now ? 0.56 : 0.72, seed + i); }
   }
   if (!now) {
-    if (K.whitewash && stone) { const n = Math.max(1, Math.round(len / 240)); for (let i = 0; i < n; i++) { const wd = 80 + 60 * hash(seed, i + 2), hh = 60 + 50 * hash(i, seed + 5), u = len * (i + 0.2 + 0.6 * hash(seed + i, 2.2)) / n, y = base + ph + 16 + hh / 2 + hash(i * 1.7, seed) * Math.max(0, topS - base - ph - hh - 50); if (!hit(u - wd / 2, u + wd / 2, y - hh / 2, y + hh / 2) && !keep.some(([p, q]) => u - wd / 2 < q && u + wd / 2 > p)) patch(G, F, 'plaster', 0.9, u, y, wd, hh, seed + i * 5, { lip: 1.06, low: 0.9, k: 1.0, tint: [0.92, 0.9, 0.84] }); } }
+    if (K.whitewash && stone) { const n = Math.max(1, Math.round(len / 240)); for (let i = 0; i < n; i++) { const wd = 80 + 60 * hash(seed, i + 2), hh = 60 + 50 * hash(i, seed + 5), u = len * (i + 0.2 + 0.6 * hash(seed + i, 2.2)) / n, y = base + ph + 16 + hh / 2 + hash(i * 1.7, seed) * Math.max(0, topS - base - ph - hh - 50); if (!hit(u - wd / 2, u + wd / 2, y - hh / 2, y + hh / 2) && !keep.some(([p, q]) => u - wd / 2 < q && u + wd / 2 > p)) limewash(G, F, lower, 0.9, u, y, wd, hh, seed + i * 5); } }
     if (upper === 'plaster') { const pb = yJ ?? base + ph, [m, w] = [upper, yJ ? jet : 0], n = Math.max(1, Math.round(len / 330)); for (let i = 0; i < n; i++) { const wd = 44 + 30 * hash(seed, i + 3), hh = 34 + 24 * hash(i, seed + 6), u = len * (i + 0.2 + 0.6 * hash(seed + i, 5.2)) / n, y = pb + 22 + hh / 2 + hash(i * 2.1, seed + 1) * Math.max(0, y1 - pb - hh - 60); if (!hit(u - wd / 2, u + wd / 2, y - hh / 2, y + hh / 2)) patch(G, F, m, w + 0.5, u, y, wd, hh, seed + i * 7, { lip: 1.1, low: 1.02, k: 1.13 }); } }   // a fresh patch of lime, lighter than the wall
     return;
   }

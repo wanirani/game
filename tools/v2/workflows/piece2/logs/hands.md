@@ -20,3 +20,4 @@
 - 19:19 Sera in the running game with the new grip: cast, strike, run at 26 moments, staff in the hand in all; talk gesture sera_wall as moving frames 1/30 s apart: opens and closes without a jump; owner picture begun
 - 19:20 owner_hands.png made (6 cuts, before above, after below)
 - 19:32 whole chapter 2 in the game in two runs; first run stopped at 'Failed to open a new tab' after 38 scenes (12 GB free) - looking
+- 19:38 chapter 1: 12 talks, 69 pages in the game, page errors 0; chapter 2 in all 38 scenes
