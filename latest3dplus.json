@@ -1,13 +1,13 @@
 {
  "versionName": "1.0.0",
- "versionCode": 513582,
- "sha256": "235642f50f940ab196369d3079b9e5957f1afd1da4a69b88176a54750427bcee",
- "bytes": 35238743,
- "url": "downloads/BloodNocturne3DPlus-1.0.0-513582.apk",
- "built": "2026-12-23T17:59:12Z",
+ "versionCode": 513762,
+ "sha256": "e56811dec98a0067bdfd360889348ed05249d0c1b4acf886b164a1f73dba4cd2",
+ "bytes": 35419140,
+ "url": "downloads/BloodNocturne3DPlus-1.0.0-513762.apk",
+ "built": "2026-12-23T20:28:30Z",
  "signingCertSha256": "c15e9c825a6b50a0649d86a65baf4e3e682db7a32b59793cfe2b857ca15ae209",
  "appId": "com.bloodnocturne.plus3d",
- "note": "Third build of the improved 3D edition; it installs over 512920 and keeps its records. New: the second part of the story, \"The Rose Convent\" (the game itself calls it chapter 4), from the letter in the morning to the night at the inn: a hill and a convent in two nights a hundred years apart, mirrors that show the other night, seven candles and the rose window, the bride Elsebeth and her four mirrors, the anchor bell. It opens after the ending of the first part, or from the second page of \"choose a scene\" on the title screen. Sera walks beside the hunter and lends her lantern; playing her comes with the next build. Correction to the note of 512920: fast travel goes between woken bells, not between candles.",
+ "note": "Fourth build of the improved 3D edition; it installs over 513582 and keeps its records. New: Sera can be played, in the chapel (the seven candles) and when the bride has bound the hunter. The hill and the convent are furnished: dry and green grass mixed on the hill, garlands, lanterns and an open door in the courtyard of that night, a well, a statue, beds and pews with a shape of their own. The buttons of the title and of the settings are larger on phones. Repairs along the whole second part after three more plays from its first scene to its last: rooms no longer stand half black at their edges, a press of the lantern button at the end of its rest is kept, Sera keeps her own colours in her own light, two lanterns side by side no longer flood the floor with yellow. Correction to the note of 513582: the second part opens after the ending of the first part, or from the last card of the first page of \"choose a scene\" on the title screen; the second page there opens only as far as the story has been played.",
  "web": {
   "buildHash": "afee0fcc8374",
   "version": "1.0.0+20261222T2145.eb5c33d2"
