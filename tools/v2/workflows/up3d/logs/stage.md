@@ -7,3 +7,4 @@
 - 02:40 Fold: whole chapter played page by page: 118 of 120 speakers in the picture a third or taller; chapter bot started
 - 02:43 lamps' halos shrink around a speaker while a talk's picture is up; owner sheet drafted; two queues of checks running (/tmp/claude-0/v3d/stage/chain1, chain2)
 - 02:48 chapter bot from a clean save to the ending: 84 beats, 0 failed, 0 helps, 0 page errors
+- 02:55 FIXED a crash of mine: the first-sight lean read the body of an enemy that had just been put away (story_first15 found it; the chapter bot had not); a fault in a picture now falls back to the play camera. Skip/fast forward: 0.7 s, 2.2 s, presses every 2/4/25 ticks: every scene ends free

@@ -44,7 +44,7 @@ export class StageCam {
     this.film = null; this.filmT = 0.5; this.seg = 0; this.skipT = 0.001;
     this.X = { on: false, k: 1, back: false, turn: 0, year: 0, from: 'now', to: 'now', beat: 0, no: 0 };
     this.N1 = { t: '', s: '', k: 9.5, len: 0.5 };
-    this.LN = { e: null, t: 0.5, hp: 0.5, on: false }; this.met = null; this.metOf = -1; this.lookT = 1.5; this.tore = null;
+    this.LN = { e: null, t: 0.5, hp: 0.5, h: 0.5, on: false }; this.met = null; this.metOf = -1; this.lookT = 1.5; this.tore = null;
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
   }
   get on() { return this.mode !== ''; }
@@ -66,7 +66,7 @@ export class StageCam {
     if (this.W !== sc.W) { this.drop2(); this._world(sc.W); }
     const talk = sc.hud?.modal === 'dialog' || (sc.ui && !!sc.ui.dialog);
     if (this.film !== null) this._filmTick(dt, talk);
-    if (this.LN.on) this._leanTick(dt, talk); else if (this.mode === '' && !talk && (this.lookT -= dt) <= 0) { this.lookT = 0.2; this._firstSight(); }
+    if (this.LN.on) this._leanTick(dt, talk); else if (this.mode === '' && !talk && !this.off && (this.lookT -= dt) <= 0) { this.lookT = 0.2; this._firstSight(); }
     if (sc.ch?.tear && this.tore !== sc.ch.tear.e) this._tear(sc.ch.tear); else if (this.tore && !sc.ch?.tear) this.tore = null;
     this.N1.k += dt; this.cutT += dt; this.shotT += dt; this.lineT += dt;
     if (this.next && talk && !this.off) { const d = this.next; this.next = null; try { this._line(d); } catch (e) { this._fail(e); } }
@@ -100,16 +100,16 @@ export class StageCam {
       const dx = e.x - c.px, dy = e.y + 60 - c.py, dz = e.z - c.pz, w = dx * c.fx + dy * c.fy + dz * c.fz; if (w < 200) continue; const sx = (dx * c.fz - dz * c.fx) / l * F / w; if (Math.abs(sx) > g.viewW * 0.4) continue;
       best = e; bd = d;
     }
-    if (!best) return; M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5, true);
+    if (!best) return; M.add(best.kind); this._keep(); const L = this.LN; L.e = best; L.h = best._a3.height; L.t = 0; L.hp = h.hp; L.on = true; const T = this.host.STORY.TEXT?.boss?.[best.kind]; this.name(T?.name ?? best.def.name, T?.sub ?? '', LEAN + 0.5, true);
     if (this.log.length < 3000) this.log.push([sc.area?.id ?? '', 'sight', 0, best.kind, best.def.name, Math.round(bd) + ' px']);
   }
   _leanTick(dt, talk) {
-    const L = this.LN, h = this.sc.sim.hero; L.t += dt; if (L.t >= LEAN || L.e.dead || talk || this.mode === 'talk' || this.mode === 'film') { L.on = false; L.e = null; if (this.mode === '') this.N.on = false; return; }
+    const L = this.LN, h = this.sc.sim.hero; L.t += dt; if (L.t >= LEAN || L.e.dead || !L.e._a3 || talk || this.mode === 'talk' || this.mode === 'film') { L.on = false; L.e = null; if (this.mode === '') this.N.on = false; return; }
     if (L.t < LEAN - 0.3 && (h.hp < L.hp || h.hurtT > 0)) L.t = LEAN - 0.3;   // he is struck: back at once
   }
   _lean(c) {
     const L = this.LN, N = this.N; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; N.tx = c.tx; N.tz = c.tz; N.on = true;
-    const e = L.e, k = ease(L.t / 0.38) * (1 - ease((L.t - (LEAN - 0.4)) / 0.4)), dx = e.x - c.px, dy = e.y + e._a3.height * 0.55 - c.py, dz = e.z - c.pz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, go = Math.min(d * 0.3, Math.max(0, d - 330)) * k, q = 0.62 * k;
+    const e = L.e, k = ease(L.t / 0.38) * (1 - ease((L.t - (LEAN - 0.4)) / 0.4)), dx = e.x - c.px, dy = e.y + L.h * 0.55 - c.py, dz = e.z - c.pz, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, go = Math.min(d * 0.3, Math.max(0, d - 330)) * k, q = 0.62 * k;
     c.px += dx / d * go; c.py += dy / d * go * 0.8; c.pz += dz / d * go; this._dir(c, c.fx + (dx / d - c.fx) * q, c.fy + (dy / d - c.fy) * q, c.fz + (dz / d - c.fz) * q);
   }
   /** she tears through the hall's bell into the other night (chapter.js _tear, 0.9 s and the slowed clock): two pictures of it; the story's own film goes on from there */
@@ -154,7 +154,7 @@ export class StageCam {
   /** a name on the picture */
   name(t, sub, sec, mid = false) { const n = this.N1; n.mid = mid; n.t = String(t ?? ''); n.s = String(sub ?? ''); n.k = 0; n.len = sec; }
   drop2() { this.N.on = false; this._filmEnd(); this._letGo(); this.mode = ''; this.pend = false; this.d = null; this.LN.on = false; this.LN.e = null; this.tore = null; }
-  _fail(e) { if (!this._err) { this._err = true; console.error('[v2g] stage camera failed (the play camera goes on):', e); } this.off = true; this.drop(); }
+  _fail(e) { this.LN.on = false; this.LN.e = null; this.N.on = false; if (!this._err) { this._err = true; console.error('[v2g] stage camera failed (the play camera goes on):', e); } this.off = true; this.drop(); }
   /** the story lets the picture go: half a second back (hard = a cut, a shot of the story follows) */
   _release(hard) {
     this._filmEnd(); const free = this.free; this._letGo();
@@ -428,7 +428,8 @@ export class StageCam {
   }
   // ───────── index.js _camera: the play camera works on its own state (give), the director's picture goes over it (take) ─────────
   give(c) { const N = this.N; if (!N.on) return; c.px = N.px; c.py = N.py; c.pz = N.pz; c.fx = N.fx; c.fy = N.fy; c.fz = N.fz; c.tx = N.tx; c.tz = N.tz; }
-  take(c, q, dt) {
+  take(c, q, dt) { try { this._take(c, q, dt); } catch (e) { this._fail(e); c.snap = true; } }   // (a fault in a picture must never stop the game: the play camera goes on)
+  _take(c, q, dt) {
     if (this.mode === '' && this.LN.on) { this._lean(c); return; }
     if (this.mode === '' || (this.mode === 'talk' && !this.free)) { if (this.N.on) { this.N.on = false; this._mist(false); } return; }
     const N = this.N, O = this.O; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; N.tx = c.tx; N.tz = c.tz; N.on = true;
