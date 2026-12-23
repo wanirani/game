@@ -1,4 +1,4 @@
-# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 23:05 UTC   (git apply --3way on the base; new files are in it)
+# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 23:15 UTC   (git apply --3way on the base; new files are in it)
 diff --git a/docs/v2/FX.md b/docs/v2/FX.md
 index 910b3d4..d35a3e4 100644
 --- a/docs/v2/FX.md
@@ -960,7 +960,7 @@ index cc1da2f..d07f93e 100644
      this.dir.tick(dt);   // STAGE
 diff --git a/src/v2/game/ultshow.js b/src/v2/game/ultshow.js
 new file mode 100644
-index 0000000..2d18ad2
+index 0000000..7e5f629
 --- /dev/null
 +++ b/src/v2/game/ultshow.js
 @@ -0,0 +1,220 @@
@@ -1030,7 +1030,7 @@ index 0000000..2d18ad2
 +    const sc = this.sc, c = sc.cam, fx = sc.fx, L = this.look; this.on = true; this.cut = 0; this.t = this.tp = h.actT ?? 0; this.x = h.x; this.y = h.y; this.z = h.z; this.pet = 0; this.gat = 0; this.lastL = -1; this.sent = 0; this.bt = -1;
 +    const l = Math.hypot(c.fx, c.fz) || 1; this.vx = c.fx / l; this.vz = c.fz / l; this._room(); this._place();
 +    if (L) { L.clear(); L.low = fx.tier === 'low'; const W = sc.W; L.ground(h.x, h.z, h.y, TUNE.ult.r, (x, z) => groundAt(W, x, z, h.y + 90)); L.S.fwd[0] = this.vx; L.S.fwd[1] = this.vz; }
-+    if (fx) { const Q = sc.sim.shots; for (let i = 0; i < Q.length; i++) { const s = Q[i]; if (!s.dead && s._lt >= 0) { fx.lights.kill(s._lt); s._lt = -1; } }   // (a shot that hangs in the held night throws no red on the people round it)
++    if (fx) { const Q = sc.sim.shots; for (let i = 0; i < (Q?.length ?? 0); i++) { const s = Q[i]; if (!s.dead && s._lt >= 0) { fx.lights.kill(s._lt); s._lt = -1; fx.quads.kill(s._bb); } }   // (a shot that hangs in the held night throws no red on the people round it: its small core stays)
 +      fx.rings.ready(); fx.lights.add(this.x + this.vx * this.mD * 0.7, this.y + this.mR * 1.2, this.z + this.vz * this.mD * 0.7, 760, SILVER, 1.25, 3.2, 0, 1); }
 +    this.play('ult.rise', null);
 +  }
@@ -2597,7 +2597,7 @@ index c59ba20..a9aa58f 100644
      if (view === 'dialog') hud.showDialog({ speaker: '엘리제', portrait: 'elise', text: '종이 울리면 그 밤으로 건너가요. 돌아올 길은 종소리가 닿는 데까지예요.\n촛불을 아끼세요, 사냥꾼. 밤은 길고 우리는 아직 첫 종도 울리지 못했어요.', onDone() { log.push(['dialog', 'done']); } });
 diff --git a/tools/v2/ult_alloc.mjs b/tools/v2/ult_alloc.mjs
 new file mode 100644
-index 0000000..a24c604
+index 0000000..aeeb7aa
 --- /dev/null
 +++ b/tools/v2/ult_alloc.mjs
 @@ -0,0 +1,19 @@
@@ -2613,7 +2613,7 @@ index 0000000..a24c604
 +for (const k of ['useProgram', 'uniformMatrix4fv', 'uniform1i', 'uniform1f', 'uniform2f', 'uniform3f', 'uniform4f', 'bindVertexArray', 'drawArrays', 'drawElements', 'activeTexture', 'bindTexture', 'enable', 'disable', 'blendFunc', 'depthMask', 'bindBuffer', 'bufferSubData', 'uniform4fv', 'uniform3fv', 'uniform2fv']) gl[k] = nil;
 +const particles = { emit: nil }, F = { hitStop: nil, zoomPunch: nil, flash: nil, kick: nil }, fx = { gl, tex: { noise: one }, tier: 'high', particles, feel: F, rings: { play: nil, ready: nil }, lights: { add: nil }, quads: { ground: nil }, trauma: nil, groundY: 0 };
 +const m = new Float32Array(16); m[0] = 1.4; m[5] = 1.9; m[11] = 1; m[15] = 900; const h = { x: 0, y: 0, z: 0, dirX: 1, dirZ: 0, act: null, actT: 0 }, cam = { px: 0, py: 420, pz: -700, fx: 0, fy: -0.4, fz: 0.9 };
-+const sc = { fx, cam, W: { boxes: [{ x0: -400, x1: 400, z0: 300, z1: 340, y0: 0, y1: 500 }], floors: [], ground: [] }, _sec: null, _occ: new Float32Array(6), _occN: 0, sim: { hero: h, time: 0 }, camR: new Float32Array([1, 0, 0]), camU: new Float32Array([0, 1, 0]), camF: new Float32Array([0, 0, 1]) };
++const sc = { fx, cam, W: { boxes: [{ x0: -400, x1: 400, z0: 300, z1: 340, y0: 0, y1: 500 }], floors: [], ground: [] }, _sec: null, _occ: new Float32Array(6), _occN: 0, sim: { hero: h, time: 0, shots: [] }, camR: new Float32Array([1, 0, 0]), camU: new Float32Array([0, 1, 0]), camF: new Float32Array([0, 0, 1]) };
 +const U = new UltShow(sc); U.play = () => null; try { U.look = new UltLook(gl, fx.tex); } catch (e) { console.log('look:', e.message); } const E = { x: 60, y: 0, z: 80, r: 18, h: 90 }, T = TUNE.ult, eye = new Float32Array([0, 420, -700]); let frames = 0;
 +{ const g = { ...gl }; for (const k of ['BLEND', 'ONE', 'ONE_MINUS_SRC_ALPHA', 'DEPTH_TEST', 'CULL_FACE', 'DST_COLOR', 'ZERO', 'TRIANGLES', 'UNSIGNED_SHORT', 'TEXTURE0', 'TEXTURE_2D', 'ARRAY_BUFFER']) g[k] = 1; if (U.look) U.look.gl = g; }   // (a plain object: the stand-in above answers through a Proxy, which makes garbage of its own)
 +if (U.look) U.look.ground = nil;   // (asked once at the press: measured apart)
