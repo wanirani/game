@@ -8,3 +8,6 @@
 - 00:39 first screen up / boot screen gone, unbundled tree, 30 MB/s: before (list) 2.1-3.5 s, now (title) 0.9-1.4 / 1.1-1.6 s
 - 00:46 safe area: the canvas slid 47->94 px on a notched phone when the living picture started; fixed for the title (live.js). The GAME has had the same fault since 2026-11-29 (index.js _attach): reported, not touched
 - 00:49 first bot pass over the scenes was void (saves passed in the wrong wrapper, the bot played a new game); rerun with the right wrapper, summary now checks area and beat
+- 01:01 scenes proven with the bot (right wrapper): tower past home grave keeper ossuary queen each open in the saved area and run 4-15 further beats, 0 helps / errors / lost; "after" has no beats left, the bot walked it to the graveyard. (3 first failed on LIGHT's half-saved shadows.js 00:52-00:55: rerun from a frozen copy)
+- 01:01 own regression found and fixed: leaving the end card in the dev tree (?scene=v2g) fell to the 2D title; chapter.js leave()
+- 01:02 new game filmed (10 shots over 24 s): cover -> opening, title once, no black

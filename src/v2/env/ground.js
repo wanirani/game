@@ -131,6 +131,7 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
   });
   const O = { shade: ao, vary: 0.22, memo: new Map() };
   const put = (m, P) => { if (Math.abs(area2(P)) < 0.4) return; const A = P[0], o = { ...O, ua: [1, 0, 0], va: [0, 0, 1] }; if (P.length === 4) G.quad4(m, [A[0], y, A[1]], [P[1][0], y, P[1][1]], [P[2][0], y, P[2][1]], [P[3][0], y, P[3][1]], UP, o); else for (let i = 1; i + 1 < P.length; i++) G.tri(m, [A[0], y, A[1]], [P[i][0], y, P[i][1]], [P[i + 1][0], y, P[i + 1][1]], UP, o); };
+  const put0 = (x0, z0, x1, z1) => G.quad4(mat, [x0, y - 1.5, z0], [x1, y - 1.5, z0], [x1, y - 1.5, z1], [x0, y - 1.5, z1], UP, { vary: 0, k: 0.7 });
   const cut = (P, k) => {   // P convex; strips from k on
     if (k === D.length) { put(mat, P); return; }
     const f = P.map((p) => D[k].fill(p[0], p[1])); let pos = 0, ch = 0; for (let i = 0; i < f.length; i++) { if (f[i] > 0) pos++; if ((f[i] > 0) !== (f[(i + 1) % f.length] > 0)) ch++; }
@@ -149,6 +150,7 @@ export function groundTop(G, R, y, mat, st, C, ao, W) {
     const m = C > 34 ? 2 : 1;
     for (let a = 0; a < m; a++) for (let b = 0; b < m; b++) { const u = x + sx * a / m, v = z + sz * b / m, u1 = x + sx * (a + 1) / m, v1 = z + sz * (b + 1) / m; cut([[u, v], [u1, v], [u1, v1], [u, v1]], 0); }
   }
+  put0(R.x0, R.z0, R.x1, R.z1);   // one plain sheet 1.5 below: where fine pieces meet a coarse cell a single pixel of nothing could show (look_edge)
   D.forEach((d, k) => {
     if (d.edge === 'none') return;
     const q = d.q, m = 60, box = { x0: Math.max(R.x0, q.x0 - m), x1: Math.min(R.x1, q.x1 + m), z0: Math.max(R.z0, q.z0 - m), z1: Math.min(R.z1, q.z1 + m) };

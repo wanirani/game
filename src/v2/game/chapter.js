@@ -9,6 +9,7 @@
 //           story's flags (queen_fled, queen_driven, queen_sent); her health is kept here and in the save. A fall starts the stretch again.
 //   end     the ending: the 3D edition's own card (hud.showEnd) with two rows - go on in this world (first; stay()), or out to the first screen (leave())
 // Without a story (index.html?scene=v2g&area=...) nothing here acts: the rules' own four-second flight and the scene's notices stay as they were.
+import { APP_3D } from '../../core/build_target.js';
 import { PRESET_IDS } from '../fx/index.js';
 import { feel } from '../feel/index.js';
 import { sectionAt } from '../b/world.js';
@@ -216,7 +217,7 @@ export class Chapter {
     this.endT = -1; this.seen = true;
     if (H) { H.ended = null; try { H.saveNow('end'); } catch (e) { console.error('[v2g] save after the ending failed', e); } }
     const go = () => { if (g.top === sc) sc._leave(); };
-    if (g.registry.v2pick || g.registry.v2title) go();
+    if (g.registry.v2pick || ((APP_3D || g.v2home === 'v2title') && g.registry.v2title)) go();   // (the same rule as index.js _leave: where that would not go to the title, the chooser has to be there)
     else import('../chooser.js').then((m) => { if (!g.registry.v2pick) g.register('v2pick', m.default); }).catch((e) => console.warn('[v2g] the chooser did not load:', String(e?.message ?? e))).then(go);
   }
 }
