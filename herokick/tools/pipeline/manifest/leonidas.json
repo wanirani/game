@@ -1,0 +1,39 @@
+{
+ "id": "leonidas",
+ "design": {
+  "job_id": "96bdf910-0b79-4b8d-b572-ac4f72b02cd7",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man: same weathered bearded face and grey eyes, same bronze helmet shape with short cheek guards, same bronze breastplate, same crimson shoulder mantle on the front, same turquoise cyan tunic with fitted wrist-length sleeves, same cyan sash, same tan strip skirt, same slate-blue trousers, same bronze shin guards, same wide symmetrical pose with both arms far away from the body, same hand-painted style, same plain flat light grey background. Change only this: (1) remove the dark red cloth that hangs behind the legs completely, only the plain light grey background is visible between the two legs, there is no cape at all and the crimson cloth covers only the tops of the shoulders; (2) the cyan helmet crest is much LOWER, a short stiff brush only one third of its present height, hugging the top of the helmet; (3) the padded tan leather gloves are full gloves that cover all five fingers and the thumbs to the tips, no bare skin on the hands, hands empty and open; (4) all hair is hidden inside the helmet, no curls at the sides of the neck; (5) the boots are light chestnut-brown leather, clearly mid-value, not dark and not red. Nothing darker than dark grey and no pure white. No weapon, no hanging cloth, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/leonidas/upload/leonidas_front.png",
+    "tools/pipeline/.work/leonidas/upload/leonidas_left.png",
+    "tools/pipeline/.work/leonidas/upload/leonidas_back.png",
+    "tools/pipeline/.work/leonidas/upload/leonidas_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

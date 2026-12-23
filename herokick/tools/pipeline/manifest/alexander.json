@@ -1,0 +1,39 @@
+{
+ "id": "alexander",
+ "design": {
+  "job_id": "64adc72a-faf3-43f9-8957-3bad14513fde",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view, standing in a relaxed A-pose with both arms straight and held about 40 degrees away from the body, legs slightly apart, empty open hands, neutral calm heroic expression. Character: young clean-shaven Macedonian king about twenty-five years old with wavy golden-brown hair ending at the jawline like a short lion mane and bright far-seeing eyes, thin cream cloth band tied around the head, cream layered-linen chest armor with a small round gold star emblem on the chest and gold trim, thigh-length skirt of cream armor strips, stiff short cyan shoulder mantle covering only the shoulders, short-sleeved cyan tunic, gold bracers, fitted slate-blue knee-length breeches, brown leather boots with gold shin guards, empty hands, legs clearly separated, no cape, no long skirt. The strip skirt ends at mid-thigh so both legs are fully visible and apart. Colour values: the mantle and tunic are a vivid turquoise cyan, the linen armor is warm cream, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/alexander/upload/alexander_front.png",
+    "tools/pipeline/.work/alexander/upload/alexander_left.png",
+    "tools/pipeline/.work/alexander/upload/alexander_back.png",
+    "tools/pipeline/.work/alexander/upload/alexander_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

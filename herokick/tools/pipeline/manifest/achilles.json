@@ -1,0 +1,39 @@
+{
+ "id": "achilles",
+ "design": {
+  "job_id": "4d7aace8-71d6-4a3f-90c3-65d6e39f9ada",
+  "prompt": "Game character design sheet image of ONE character, full body from head to feet fully inside the frame, strict FRONT view with the face, chest, hips and both feet pointing straight at the camera, shoulders level, the left and right halves of the body mirror each other, no three-quarter turn, no tilt, standing upright in a wide symmetrical A-pose with both feet side by side on one line a little wider than the shoulders and a clear wide gap between the two legs, both arms straight and lifted far out to the sides at about 40 degrees below horizontal with the hands at hip height, empty open hands with the palms to the front and separated fingers, fierce proud heroic expression. Character: tall lean long-legged athletic young Greek warrior about twenty-two years old, clean-shaven with an angular face, high cheekbones, a sharp jaw, thick straight eyebrows and piercing green eyes, very short cropped wavy pale blond hair swept up from the forehead with the ears uncovered, thin bronze band across the forehead, no helmet, short light golden-bronze sculpted breastplate ending at the waist with bright cyan enamel edging, sleeveless bright turquoise cyan tunic under it, wide bright cyan cloth belt, short skirt of bright cyan leather strips with small bronze studs, athletic bare arms with bronze forearm guards, warm cream trousers tucked into light tan leather boots with bronze shin guards, a bright cyan ribbon wrapped flat around the right ankle with no loose ends, empty hands, legs clearly separated, no cape, no shoulder cloth, no long skirt. The strip skirt ends at mid-thigh, a full hand width above the knees, level all the way round and equally short at the back, split at the front centre and at the back centre so both legs are fully visible and apart, no cloth visible behind the legs. Colour values: the armour is bright light golden bronze, the skirt, belt and tunic are vivid turquoise cyan, the trousers are warm cream, the boots are light tan, nothing darker than dark grey and no pure white. Nothing held in the hands, no weapon, no cape, nothing hanging below the knees. Style: premium hand-painted heroic fighting-game character, stylized semi-realistic proportions about 7 heads tall with slightly larger hands and feet, bold readable silhouette, rich saturated colours with one metal accent, soft painted shading without cast shadows, no pure black, clean edges. Even soft studio lighting with no cast shadows, plain flat light grey background, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/achilles/upload/achilles_front.png",
+    "tools/pipeline/.work/achilles/upload/achilles_left.png",
+    "tools/pipeline/.work/achilles/upload/achilles_back.png",
+    "tools/pipeline/.work/achilles/upload/achilles_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}

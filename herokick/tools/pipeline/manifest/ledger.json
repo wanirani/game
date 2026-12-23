@@ -7711,10 +7711,10 @@
    "model": "seedream_5_5",
    "args": "stage3 3d-jpn: tomoe_gozen turnaround sheet 2k 16:9 opaque",
    "quoted": 1.5,
-   "charged": null,
+   "charged": 1.5,
    "keys": [],
    "hero": "tomoe_gozen",
-   "job_id": null
+   "job_id": "34e706f9-f21b-4a6c-9d10-5e123f390107"
   },
   {
    "id": "L0519",
@@ -7724,10 +7724,10 @@
    "model": "seedream_5_5",
    "args": "stage3 3d-jpn: katsushika_hokusai turnaround sheet 2k 16:9 opaque",
    "quoted": 1.5,
-   "charged": null,
+   "charged": 1.5,
    "keys": [],
    "hero": "katsushika_hokusai",
-   "job_id": null
+   "job_id": "3f86c294-3ea3-4425-8791-ac4822992f79"
   },
   {
    "id": "L0520",
@@ -7737,11 +7737,11 @@
    "model": "seedream_5_5",
    "args": "stage3 3d-jpn: miyamoto_musashi turnaround sheet 2k 16:9 opaque",
    "quoted": 1.5,
-   "charged": null,
+   "charged": 1.5,
    "keys": [],
    "hero": "miyamoto_musashi",
    "captain": true,
-   "job_id": null
+   "job_id": "88e2f9aa-289f-45a5-94d4-bc97ee7498b6"
   },
   {
    "id": "L0521",
@@ -7751,10 +7751,10 @@
    "model": "seedream_5_5",
    "args": "stage3 3d-jpn: minamoto_yoshitsune turnaround sheet 2k 16:9 opaque",
    "quoted": 1.5,
-   "charged": null,
+   "charged": 1.5,
    "keys": [],
    "hero": "minamoto_yoshitsune",
-   "job_id": null
+   "job_id": "686215dd-a497-4d15-8e8d-84dc94f6acef"
   }
  ]
 }

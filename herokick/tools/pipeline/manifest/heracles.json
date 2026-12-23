@@ -1,0 +1,39 @@
+{
+ "id": "heracles",
+ "design": {
+  "job_id": "9c967267-5616-4326-8fe4-cd2edfd19e3d",
+  "prompt": "Edit of the reference image, one single character, full body, strict FRONT view. Keep the SAME man: same cheerful broad face with the short curly chestnut beard and the closed-mouth smile, same golden lion-head fur hood with two rounded ears, same turquoise cyan sleeveless tunic, same two crossed leather straps, same wide tan belt with the round bronze buckle, same muscular bare arms and tan wrist bands, same sand-brown trousers, same wide symmetrical pose with both arms far away from the body and open empty hands, same hand-painted style, same plain flat light grey background. Change only this: (1) the lower part of the tunic is ONE simple clean skirt, its hem ends at mid-thigh, level all the way round, with one single short split at the front centre, no separate front panel, no side slits; (2) remove the cyan cloth tails that hang behind the legs completely, only the plain light grey background is visible between the two legs, the back hem is as short as the front hem; (3) the curly hair is short and ends at the ears, the neck is free, no curls beside the neck or on the shoulders; (4) the lion fur on the shoulders is short and flat with a smooth rounded edge that ends at the shoulder line, no long spiky tufts; (5) the boots are light chestnut-brown leather, clearly mid-value, not dark and not red. Nothing darker than dark grey and no pure white. No cape, no weapon, no text, no border, no extra views, no props.",
+  "credits": 1.5
+ },
+ "model": {
+  "job_id": null,
+  "credits": null,
+  "tris": null
+ },
+ "rig": {
+  "job_id": null,
+  "credits": null,
+  "clipId": null,
+  "clipName": null
+ },
+ "local": {
+  "date": "2026-12-23",
+  "outputs": {
+   "views": [
+    "tools/pipeline/.work/heracles/upload/heracles_front.png",
+    "tools/pipeline/.work/heracles/upload/heracles_left.png",
+    "tools/pipeline/.work/heracles/upload/heracles_back.png",
+    "tools/pipeline/.work/heracles/upload/heracles_right.png"
+   ]
+  },
+  "missing": [
+   "model",
+   "rig"
+  ],
+  "fail": 0,
+  "warn": 0,
+  "replaced": [],
+  "kept": []
+ },
+ "creditsTotal": 1.5
+}
