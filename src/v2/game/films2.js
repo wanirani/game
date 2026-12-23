@@ -90,7 +90,7 @@ export const FILMS2 = {
   ]; },
   // the wind's way in: the iron shutter that stands open over the dark candles
   mirror_bars: (d) => { const x = d.host.st.flag('shutter_s') ? 5950 : 6950; return [[2.6, [x - 90, 120, 930], [x - 76, 128, 960], [x, 168, 1300], [x, 176, 1300]]]; },
-  anchor_two: (d) => { atAnchor(d, 'agnes'); d.put('agnes', 10734, 1326, 10680, 1330); return [   // (at the rope: from her place in the talk she pulled at the air)
+  anchor_two: (d) => { atAnchor(d, 'agnes'); d.put('agnes', 10726, 1292, 10660, 1300); return [   // (at the rope: from her place in the talk she pulled at the air)
     [3, ...ANCHOR, { hero: 'talk2', act: { agnes: 'pull_rope' } }],
     [2.4, [10700, 104, 1230], [10694, 112, 1246], [10680, 150, 1446], [10680, 156, 1446], { on: () => snd(d, 'bell.toll', 0.5) }],
     [2.6, [10738, 98, 1206], [10734, 98, 1212], [10662, 90, 1304], [10660, 90, 1304], { on: () => atAnchor(d, 'agnes'), hero: 'talk2', act: { agnes: 'pull_rope' } }],
