@@ -16,3 +16,5 @@
 - 04:15 owner_final.png and owner_dialogue.png made and looked at; replay of the 1697 street and the tower door with the fixes running
 - 04:17 fix 11 (rel2 + game): the table stood where the tavern door's own line is offered (found by the bot: HELP tavern_door): table 1886 -> 1908, jar 1946 -> 2018, film moved with it; replay running
 - 04:20 fix 12 (rel2 + game): table at 1932, pot 2014, jar 2052: replay st_p, tavern_door, edmund, hadwin1 with helps 0; world_validate ALL OK
+- 04:24 fixes replayed in tower door + graveyard to the ossuary door, helps/faults as in table; chain all exit 0 (hop, smoke, world, fx, fonts, rules, reach) except game_check v1 'stage after leaving' red under load: being repeated alone
+- 04:24 CORRECTION: the exit codes in chain.txt are NOT valid ($? was read after $(date), always 0); verdicts re-read from the outputs in ch/. game_check v1 'stage after leaving' is red twice (also alone): being traced
