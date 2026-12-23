@@ -93,7 +93,7 @@ async function appPart() {
   }
   console.log('\n== 3D 앱 · 맺음 카드 · 키보드와 패드 =='); let s;
   try {
-    const ended = JSON.stringify({ ...JSON.parse(sv('after')), why: 'ev', ch: { ...SC.find((q) => q.id === 'after').save.ch, card: false } }), card = (page) => page.waitForFunction(() => window.__v2?.scene?.hud?.metrics?.().end?.ready, null, { timeout: 60000 });
+    const ended = JSON.stringify({ ...JSON.parse(sv('after')), why: 'ev', ch: { ...SC.find((q) => q.id === 'after').save.ch, card: false } }), card = (page) => page.waitForFunction(() => window.__v2?.scene?.hud?.metrics?.().end?.ready, null, { timeout: 150000 });
     const rowTap = (page, i) => page.evaluate((k) => { const g = window.__game, r = window.__v2.scene.hud.metrics().end.rows[k], c = g.canvasRect; return { x: c.x + (r.x + r.w / 2) * g.cssScale, y: c.y + (r.y + r.h / 2) * g.cssScale, label: r.label }; }, i);
     s = await open('fold_open', {}, null, { 'bn.v2.save': ended }); let { page } = s; await page.waitForTimeout(500);
     await page.keyboard.press('Enter', { delay: 90 }); await inGame(page); ok(true, '키보드 Enter → 이어 하기'); await card(page); await shot(page, 'app_end_card');

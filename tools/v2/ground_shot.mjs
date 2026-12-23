@@ -1,5 +1,5 @@
 // GROUND (3D edition, round 2): stills of places, not of a fight - the real scene (v2g) at the game's own camera, no HUD, no enemies; and the same place near.
-//   node tools/v2/ground_shot.mjs --area eshville_now --spots "inn:1800,170;well:3900,330,n" [--out dir] [--device fold_open] [--flags a,b] [--hero 0]
+//   node tools/v2/ground_shot.mjs --area eshville_now --spots "inn:1800,170;well:3900,330,n" [--out dir] [--device fold_open] [--flags a,b] [--smash 14] (break every jar, crate and barrel within 260 and wait so many ticks)
 // a spot: name:x,z[,n[,k[,dx,dy]]]   n = also a near still (the eye moved k = 0.55 of the way to the hero, shifted dx right and dy up)
 // Prints draws / triangles / texture memory per spot. One browser, one page.
 import { chromium } from 'playwright-core';
@@ -23,14 +23,14 @@ try {
     sc.hud.draw = () => {};
   }, FLAGS);
   for (const s of SPOTS) {
-    const r = await page.evaluate(([s, hero]) => {
+    const r = await page.evaluate(([s, smash]) => {
       const sc = window.__v2.scene, g = window.__game, h = sc.sim.hero; let gy = -1e9;
       for (const e of sc.sim.enemies) { e.x = -9000; e.z = -9000; e._px = e.x; e._pz = e.z; e.active = false; }
       for (const b of sc.W.boxes) if (b.walk && s.x >= b.x0 && s.x <= b.x1 && s.z >= b.z0 && s.z <= b.z1 && b.y1 > gy && b.y1 < 2000) gy = b.y1;
       h.x = h._px = s.x; h.z = h._pz = s.z; h.y = h._py = gy; h.vx = h.vy = h.vz = 0; h.onGround = true; h.dirX = 1; h.dirZ = 0; h.safe && Object.assign(h.safe, { x: s.x, y: gy, z: s.z }); sc.visY = sc.visYP = gy; sc.cam.snap = true; sc._whipReset = true;
-      for (let i = 0; i < 50; i++) { h.hp = h.hpMax ?? h.hp; g.tick(1 / 60); if (i % 10 === 9) g.render(); } g.alpha = 1; g.render();
+      for (let i = 0; i < 50; i++) { h.hp = h.hpMax ?? h.hp; g.tick(1 / 60); if (i % 10 === 9) g.render(); } if (smash) { sc.sim.breakAt(s.x, s.z, 260, 'c1'); for (let i = 0; i < smash; i++) g.tick(1 / 60); } g.alpha = 1; g.render();
       const G = sc.glr.stats; return { draws: G.draws + (sc.fx?.stats.draws ?? 0), tris: Math.round(G.tris), world: sc.envStat.tris, worldDraws: sc.envStat.draws, texMB: +(G.texBytes / 1048576).toFixed(1) };
-    }, [s, args.hero]);
+    }, [s, +(args.smash ?? 0)]);
     await page.screenshot({ path: `${OUT}/${AREA}_${s.name}.png` }); console.log(s.name, JSON.stringify(r));
     if (s.near) {
       await page.evaluate((s) => { const sc = window.__v2.scene, c = sc.cam, q = sc.camP, h = sc.sim.hero, d = Math.hypot(h.x - c.px, h.y + 60 - c.py, h.z - c.pz) * s.k; for (const o of [c, q]) { o.px += o.fx * d + s.dx; o.py += o.fy * d + s.dy; o.pz += o.fz * d; if (o === q) { q.px = c.px; q.py = c.py; q.pz = c.pz; } } window.__game.render(); }, s);

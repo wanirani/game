@@ -401,6 +401,7 @@ export function dressRoof(G, P) {
   for (const c of K.chimneys ?? []) {   // 굴뚝: 몸통 + 갓돌 + 연통
     const cx = P.x + c.u, cz = z0 + dz * (c.t ?? 0.7), w = (c.w ?? 28) / 2, top = y + h + (c.h ?? 34);
     G.box(K.chimney ?? 'rubble', cx - w, yAt(cz - w) - 2, cz - w, cx + w, top, cz + w, { faces: 'FLR', tint: [0.95, 0.8, 0.78], vary: 0.2 });
+    if (WEAR.age) { const m = K.chimney ?? 'rubble', zf = cz - w - 0.5, y1 = top - 26, q = { tint: [0.95, 0.8, 0.78], vary: 0.2, mul: [[1, 1, 1], [1, 1, 1], [0.3, 0.29, 0.3], [0.3, 0.29, 0.3]] }; G.quad4(m, [cx - w, y1, zf], [cx + w, y1, zf], [cx + w, top, zf], [cx - w, top, zf], [0, 0, -1], q); for (const s of [-1, 1]) G.quad4(m, [cx + s * (w + 0.5), y1, cz - w], [cx + s * (w + 0.5), y1, cz + w], [cx + s * (w + 0.5), top, cz + w], [cx + s * (w + 0.5), top, cz - w], [s, 0, 0], q); }   // GROUND: soot under the chimney's cap
     G.box('trimstone', cx - w - 3, top, cz - w - 3, cx + w + 3, top + 6, cz + w + 3, { faces: 'FLRT', vary: 0 });
     for (const dx of w > 12 ? [-w * 0.45, w * 0.45] : [0]) G.lathe(K.chimney ?? 'rubble', cx + dx, cz, [[5, top + 6], [4.2, top + 20], [5, top + 21]], 6, { tint: [0.9, 0.62, 0.5], cap: 'stone', capK: 0.2, vary: 0 });
   }
