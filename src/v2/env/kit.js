@@ -116,7 +116,7 @@ export function doorAt(G, F, s, w0, yb, wallMat, boxes) {
     F.box(G, 'darkwood', u0 - 2.5, u0 + 2.5, y0, yS - 2, w0 - 3, w0 + s.w * 0.86, { faces: 'FLRT', k: 0.95, vary: 0.25, tint: s.tint });
     for (const fy of [0.16, 0.5, 0.82]) F.box(G, 'metal', u0 - 3.6, u0 + 3.6, y0 + (yS - y0) * fy - 2.6, y0 + (yS - y0) * fy + 2.6, w0 + 2, w0 + s.w * 0.7, { faces: 'LRT', k: 0.85, vary: 0 });
   } else {
-  F.face(G, 'darkwood', u0, u1, y0, yT, wp, { k: 0.95, vary: 0.25, tint: s.tint });
+  const dt = s.tint ?? [0.66, 0.52, 0.46]; F.face(G, 'timber', u0, u1, y0, yT, wp, { k: 0.95, vary: 0.25, tint: [dt[0] * 0.723, dt[1] * 0.936, dt[2] * 1.352] });   // VERIFY-LOOK: a door's boards stand upright: the oak of the beams (its grain follows the long side) in the colour of the dark wood, whose own picture runs across (seen once the folds no longer swapped it)
   if (WEAR.age) doorIrons(G, F, u0, u1, y0, yS, wp, s.h);
   else {
   for (const fy of [0.16, 0.5, 0.82]) F.box(G, 'metal', u0 + 1, u0 + (u1 - u0) * 0.78, y0 + (yS - y0) * fy - 2.6, y0 + (yS - y0) * fy + 2.6, wp, wp + 1.4, { faces: 'FT', k: 0.85, vary: 0 });
