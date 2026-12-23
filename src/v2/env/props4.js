@@ -50,6 +50,21 @@ const TREE = {
   round(G, x, y, z, h, s, o) {
     const mat = o.mat ?? 'white', T = o.tint ?? [0.22, 0.24, 0.18], r = h * (0.26 + 0.08 * hash(s, 4.4)), a0 = hash(s, 7.7) * 1.2;
     G.lathe(mat, x, z, [[h * 0.04, y], [h * 0.03, y + h * 0.42]], 4, { tint: [T[0] * 0.8, T[1] * 0.66, T[2] * 0.66], vary: 0, k: 0.8 });
+    if (o.leafy) {   // 12-23: a crown of leaf clumps round three dark lobes (a lathe is a ball: "trees like balls") - what stands behind the roofs of 1697
+      const sg = hash(s, 1.9) > 0.5 ? 1 : -1, lobes = [[0, 0.68, 1, 0.92], [sg * 0.72, 0.6, 0.66, 0.72], [-sg * 0.6, 0.52, 0.56, 0.62]], K = o.k ?? 1;
+      for (const [dx, fy, q, sy] of lobes) {
+        const R = r * q, cx = x + dx * r, cy = y + h * fy, cz = z + (hash(s, dx + 3) - 0.5) * r * 0.5, n = q > 0.9 ? 30 : 17, L = G.litAt?.(cx, cy, cz);
+        G.lathe(mat, cx, cz, [[R * 0.3, cy - R * sy * 0.7], [R * 0.78, cy - R * sy * 0.2], [R * 0.6, cy + R * sy * 0.45], [0, cy + R * sy * 0.8]], 5, { a0: a0 + dx, tint: [T[0] * 0.5, T[1] * 0.5, T[2] * 0.52], vary: 0, flat: true, k: K, sq: 0.8, L });
+        for (let i = 0; i < n; i++) {
+          const v = 1 - (i + 0.5) / n * 1.62, a = i * 2.39996 + hash(s, i + q) * 0.5, rr = Math.sqrt(Math.max(0, 1 - v * v)), nx = Math.cos(a) * rr, nz = Math.sin(a) * rr; if (nz > 0.55) continue;   // the side away from the street is never seen
+          const px = cx + nx * R * 0.92, py = cy + v * R * sy * 0.95, pz = cz + nz * R * 0.8, w = R * (0.2 + 0.15 * hash(i, s)) + r * 0.03, t = hash(s + i, q * 7) * 6.28, up = 0.5 + 0.42 * (v + 1) / 2 + 0.22 * hash(i * 3, s), lo = 0.66 * up, c = Math.cos(t), e = Math.sin(t);
+          const tx = -nz * c - nx * v * e, ty = rr * e, tz = nx * c - nz * v * e, bx = nz * e - nx * v * c, by = rr * c, bz = -nx * e - nz * v * c, P = (u, m, f) => [px + (tx * u + bx * m) * w + nx * f * w, py + (ty * u + by * m) * w * 0.86 + v * f * w, pz + (tz * u + bz * m) * w + nz * f * w];   // a kite in the plane that touches the crown there, its middle a little out
+          const A = P(-1, 0, -0.25), B = P(0, -0.8, 0), C = P(1.05, 0, -0.2), D = P(0, 0.85, 0.12), top = (q3) => (q3[1] > py ? 1.22 * up : lo), m3 = (k) => [k, k * 1.02, k * 0.94];
+          G.quad4(mat, A, B, C, D, [nx, v * 0.6 + 0.4, nz - 0.2], { tint: T, vary: 0, k: K, L, keep: true, mul: [m3(top(A)), m3(top(B)), m3(top(C)), m3(top(D))] });
+        }
+      }
+      return;
+    }
     if (!o.detail) { G.lathe(mat, x, z, [[r * 0.45, y + h * 0.36], [r, y + h * 0.54], [r * 0.92, y + h * 0.74], [r * 0.5, y + h * 0.92], [0, y + h]], 5, { a0, tint: T, vary: 0.34, flat: true, k: o.k ?? 1, sq: 0.8 }); return; }
     // DETAIL: a broken crown - a big mass and a smaller one beside and above it, a bough showing between them
     const sg = hash(s, 1.9) > 0.5 ? 1 : -1, r2 = r * 0.62, x2 = x + sg * r * 0.74, sh = (y0, hh) => (px, py) => 0.74 + 0.4 * Math.min(1, Math.max(0, (py - y0) / hh));
@@ -95,7 +110,9 @@ Object.assign(PROPS, {
       const mat = o.mat ?? 'white', w = o.w ?? 220, d = o.d ?? 140, h = o.h ?? 150, rh = o.rh ?? 80, x0 = x - w / 2, x1 = x + w / 2, z1 = z + d, zm = z + d / 2, sd = o.seed ?? 1;
       const wall = o.tint ?? [0.5, 0.48, 0.5], roof = o.roofTint ?? [0.3, 0.3, 0.38], ov = 12, ye = y + h - 4, yr = y + h + rh;
       G.box(mat, x0, y, z, x1, y + h, z1, { faces: 'FLR', tint: wall, vary: 0.24 });
-      G.quad4(mat, [x0 - ov, ye, z - ov], [x1 + ov, ye, z - ov], [x1 + ov, yr, zm], [x0 - ov, yr, zm], [0, 0.6, -0.8], { tint: roof, vary: 0.3, keep: true });
+      // 12-23: the roof in courses, each light at its lower edge and dark under the one above, the texture small on it (one slab of cracked earth with pebbles as big as a door lay on every far house)
+      const nr = Math.max(4, Math.round(rh / 17)), RL = (f) => [ye + (yr - ye) * f, z - ov + (zm - z + ov) * f];
+      for (let i = 0; i < nr; i++) { const [ya, za] = RL(i / nr), [yb, zb] = RL((i + 1) / nr), e = 0.92 + 0.3 * hash(sd, i + 3), l = [e * 1.12, e * 1.1, e * 1.06], dk = [e * 0.6, e * 0.6, e * 0.64], u = hash(i, sd) * 0.7, W2 = (w + ov * 2) / 150; G.quad4(mat, [x0 - ov, ya - 1.6, za - 1.6], [x1 + ov, ya - 1.6, za - 1.6], [x1 + ov, yb, zb], [x0 - ov, yb, zb], [0, 0.6, -0.8], { tint: roof, vary: 0.1, keep: true, uv: [[u, 0.16], [u + W2, 0.16], [u + W2, 0], [u, 0]], mul: [l, l, dk, dk] }); }
       for (const sx of [-1, 1]) { const xe = sx < 0 ? x0 : x1; G.tri(mat, [xe, y + h, z], [xe, y + h, z1], [xe, yr, zm], [sx, 0, 0], { tint: wall, k: 0.82, vary: 0.2, keep: true }); }
       const cx = x0 + w * (0.2 + 0.6 * hash(sd, 2.1));
       G.box(mat, cx - 11, yr - rh * 0.5, zm - 11, cx + 11, yr + 16, zm + 11, { faces: 'FLRT', tint: wall, k: 0.8, vary: 0.1 });

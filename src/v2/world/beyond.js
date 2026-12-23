@@ -16,7 +16,7 @@ export function beyondEshville(now, cold = false) {
   const warm = now && !cold, Y = -4;
   // DETAIL: everything out here is about half as bright again as it was (it melted into one dark band on the Fold), and the pieces have their parts - ENV_KIT 24
   const tree = now ? C(0.2, 0.15, 0.14) : C(0.19, 0.22, 0.16), fir = now ? C(0.15, 0.165, 0.16) : C(0.12, 0.19, 0.18), wall = now ? C(0.3, 0.25, 0.25) : C(0.33, 0.33, 0.38), roof = now ? C(0.17, 0.14, 0.15) : C(0.25, 0.2, 0.15), hedge = now ? C(0.14, 0.16, 0.12) : C(0.12, 0.2, 0.14), LOW = -LOW_GROUND;
-  const kind = now ? 'bare' : 'round', lit = now ? 0.3 : 0.75, glow = warm ? [1, 0.42, 0.16] : [1, 0.62, 0.3];
+  const FIR = now ? [0.15, 0.165, 0.16] : [0.115, 0.185, 0.17], kind = now ? 'bare' : 'round', leafy = !now, lit = now ? 0.3 : 0.75, glow = warm ? [1, 0.42, 0.16] : [1, 0.62, 0.3];
   const MEADOW_K = 1.9;   // THINGS: brightness of the low meadow's ground (it was 0.86: dark shapes on dark)
   const H = (x, z, w, h, rh, seed, o = {}) => ({ mesh: 'farhouse', x, y: Y, z, w, d: 130, h, rh, tint: wall, roofTint: roof, lit, glow, emis: 5, seed, ...o });
   const out = far([
@@ -39,22 +39,22 @@ export function beyondEshville(now, cold = false) {
     { mesh: 'ridge', x: -11800, y: Y, z: 300, x1: -11800, z1: 17500, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 5, to: [2000, 8000] },
     { mesh: 'ridge', x: 16800, y: Y, z: 300, x1: 16800, z1: 17500, h: 980, amp: 0.12, seg: 2400, depth: 700, tint: C(0.2, 0.2, 0.22), seed: 7, to: [2000, 8000] },
     // the road west: a row of trees on either side, a hedge, a farm
-    { mesh: 'treeline', x: -230, y: Y, z: 44, x1: -2300, z1: 20, n: 8, h: 330, hv: 0.3, wob: 26, kind, tint: tree, seed: 4, detail: true },
-    { mesh: 'treeline', x: -210, y: Y, z: 262, x1: -2300, z1: 300, n: 7, h: 350, hv: 0.3, wob: 26, kind, tint: tree, seed: 9, detail: true },
+    { mesh: 'treeline', x: -230, y: Y, z: 44, x1: -2300, z1: 20, n: 8, h: 330, hv: 0.3, wob: 26, kind, tint: tree, seed: 4, detail: true, leafy },
+    { mesh: 'treeline', x: -210, y: Y, z: 262, x1: -2300, z1: 300, n: 7, h: 350, hv: 0.3, wob: 26, kind, tint: tree, seed: 9, detail: true, leafy },
     { mesh: 'hedge', x: -180, y: Y, z: 222, x1: -1300, z1: 230, h: 50, seg: 58, depth: 22, tint: hedge, seed: 2 }, { mesh: 'hedge', x: -180, y: Y, z: 78, x1: -1300, z1: 72, h: 44, seg: 58, depth: 20, tint: hedge, seed: 8 },   // DETAIL: hedges with a crest that goes up and down (they were straight slopes)
     H(-640, 470, 250, 150, 86, 3), H(-1320, 560, 200, 130, 80, 5, { lit: lit * 0.6 }),
     // behind the house row: back gardens, a row of trees, far houses, firs
     { mesh: 'ridge', x: -100, y: Y, z: 468, x1: 3200, z1: 476, h: 46, amp: 0.3, seg: 110, depth: 20, tint: fir, seed: 6 },
-    { mesh: 'treeline', x: -150, y: Y, z: 560, x1: 3180, z1: 600, n: 15, h: 330, hv: 0.34, wob: 60, kind, tint: tree, seed: 12 },
+    { mesh: 'treeline', x: -150, y: Y, z: 560, x1: 3180, z1: 600, n: 15, h: 330, hv: 0.34, wob: 60, kind, tint: tree, seed: 12, leafy },
     H(240, 760, 260, 160, 90, 7), H(900, 860, 220, 140, 84, 8), H(1560, 780, 300, 180, 96, 11), H(2260, 900, 230, 150, 86, 13), H(2860, 800, 260, 170, 92, 17),
-    { mesh: 'treeline', x: -900, y: Y, z: 1240, x1: 3100, z1: 1300, n: 12, h: 420, hv: 0.3, wob: 90, kind: 'fir', tint: fir, seed: 21 },
-    { mesh: 'treeline', x: -1600, y: Y, z: 2100, x1: 6400, z1: 2200, n: 18, h: 470, hv: 0.3, wob: 120, kind: 'fir', tint: fir, seed: 25, detail: false },   // far out: the plain two-tier fir
+    { mesh: 'firs', x: -900, y: Y, z: 1240, x1: 3100, z1: 1300, n: 12, m: 6, h: 420, hv: 0.3, wob: 90, tint: FIR, seed: 21 },
+    { mesh: 'firs', x: -1600, y: Y, z: 2100, x1: 6400, z1: 2200, n: 18, m: 5, h: 470, hv: 0.3, wob: 120, tint: FIR, seed: 25 },   // far out: five whorls
     // behind the church: graves along the churchyard wall, firs, roofs
     { mesh: 'gravefield', x: 3340, y: Y, z: 1790, w: 1300, d: 150, n: 16, h: 64, tint: wall, seed: 3 },
-    { mesh: 'treeline', x: 3140, y: Y, z: 2010, x1: 4860, z1: 2030, n: 10, h: 520, hv: 0.25, wob: 40, kind: 'fir', tint: fir, seed: 31 },
+    { mesh: 'firs', x: 3140, y: Y, z: 2010, x1: 4860, z1: 2030, n: 10, h: 520, hv: 0.25, wob: 40, tint: FIR, seed: 31 },
     H(3440, 2180, 280, 230, 120, 19), H(4020, 2260, 320, 260, 130, 23), H(4560, 2160, 240, 210, 110, 29),
     // east of the east wall: a hedge, trees, a house
-    { mesh: 'treeline', x: 4960, y: Y, z: 60, x1: 5020, z1: 1700, n: 8, h: 380, hv: 0.3, wob: 60, kind, tint: tree, seed: 33, detail: true },
+    { mesh: 'treeline', x: 4960, y: Y, z: 60, x1: 5020, z1: 1700, n: 8, h: 380, hv: 0.3, wob: 60, kind, tint: tree, seed: 33, detail: true, leafy },
     { mesh: 'hedge', x: 4830, y: Y, z: 30, x1: 4850, z1: 1400, h: 48, seg: 60, depth: 22, tint: hedge, seed: 12, to: [4590, 700] },
     H(5300, 700, 260, 170, 92, 37), H(5560, 1500, 230, 150, 86, 41),
     // the lane to the graveyard beyond the end of the walkable road: low walls, a row of stones, bare trees
