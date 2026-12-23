@@ -1,5 +1,5 @@
 // BALANCE: how hard is chapter 1? (node, no browser) Every fight in its real place with its real group, played by three model players on touch (balance3d_players.mjs) against the real rules.
-//   node tools/v2/balance3d.mjs [--seeds 200] [--diff story|normal|red] [--players beginner,usual,good] [--fights sq,keeper] [--mode fights|chapter|both] [--jobs 2] [--json out.json] [--buy 0] [--hp 167] [--revive]   (--revive: a fall stands him up again until the fight is won: falls = how often, back = seconds from standing up to his first blow · --hp: his greatest health; piece 1 = 100, piece 2 = 167: every finished chapter 1 has five candles, storyhost candleBonus 2 · --buy 0: he never buys a bottle from Rook)
+//   node tools/v2/balance3d.mjs [--seeds 200] [--diff story|normal|red] [--players beginner,usual,good] [--fights sq,keeper] [--mode fights|chapter|both] [--jobs 2] [--json out.json] [--buy 0] [--hp 167] [--revive]   (--revive: a fall stands him up again until the fight is won: falls = how often, back = seconds from standing up to his first blow · --hp: his greatest health; piece 1 = 100, piece 2 = 167: every finished chapter 1 has five candles, storyhost candleBonus 2 · --buy 0: he never buys a bottle from Rook · --temper 1: the whip as before the tempering · --bell 0: he never rings · --cut 1: the chapter with Sera only called)
 //   fights:   each fight alone, full health, no draught, a fall ends the try     chapter: all of them in order - health carried on, candles, jars, silver, Rook, draughts, falls where the game puts him back
 // Columns (mean over the seeds): t = seconds · p90 · lost = health lost in % of his greatest · blow = the hardest single blow % · win = share of tries won · off = blows from outside the picture (or two within 0.4 s) ·
 //   (--piece 2 also: up = most enemies on their feet at once · behind = share of the time with one of them close behind his back · stunned = share with one of them stunned)
@@ -36,6 +36,7 @@ export const STEPS = [
 // PIECE 2 (--piece 2): the groups of sheet 5.5 but the bride, in the order he meets them (docs/v2/PLAY_API.md 16.7). area + flags = the real place; room [width, depth] = a plain floor of the room's size
 // (the convent is not built yet): sp = [kind, x, z, wave]. grow = his growth by then · aim = seconds asked for · now = the group wakes at once · well = the maid's water · chapel = Sera's stretch
 const P2 = { p2_open: true, whip_left: true, whip_tempered: true }, HILL1 = { ...P2, gate_held: true, bridge_bell: true }, G1 = { temper: 1.15, resoMax: 3.4 }, G2 = { temper: 1.15, resoMax: 3.8 };
+const HOUSE = { ...HILL1, thorn_court: true, met_agnes: true, sera_convent: true }, LIT = { ...HOUSE, shutter_n: true, shutter_s: true, lantern_left: true, prop_stone: true, lantern_found: true }, OPEN = { ...LIT, candles_lit: true, stilled_freed: true };   // (AUDIT, round 5: every group stands in its real room now)
 const row = (kind, wave, ...L) => L.map(([x, z]) => [kind, x, z, wave]);
 export const STEPS2 = [
   { id: 'st_deep', label: 'deep street 1697: 2 + 2 corpses', area: 'eshville_past', flags: { p2_open: true }, g: ['st_deep'], start: [2560, 150], trig: [2300, 2460, 0, 300], bell: 1, rest: 1, shop: 1, aim: 14 },
@@ -45,23 +46,25 @@ export const STEPS2 = [
   { id: 'hill_corpses', label: 'bridge 1697: 3 + 2 corpses', area: 'rosehill_past', flags: P2, g: ['hill_corpses'], start: [780, 1010], trig: [690, 870, 1070, 1130], bell: 1, grow: G1, aim: 15 },
   { id: 'gate_corpses', label: 'HOLD gate 1697: 3 + 3 + 2 + 1 corpses', area: 'rosehill_past', flags: { ...P2, bridge_bell: true }, g: ['gate_corpses'], start: [620, 1540], trig: [160, 1080, 1600, 1650], bell: 1, rest: 1, grow: G2, aim: 28 },
   { id: 'wall_bones', label: 'rose wall: 5 soldiers rise', area: 'rosehill_now', flags: HILL1, g: ['wall_bones'], start: [620, 1560], now: 1, bell: 1, grow: G2, aim: 14 },
-  { id: 'court_well', label: 'court: 5 bats + 1 maid', room: [1440, 620], sp: [...row('bat', 0, [700, 300], [740, 340], [780, 300], [740, 260], [800, 350]), ...row('mirror_maid', 1, [740, 300])], well: [740, 300], start: [360, 300], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 16 },
-  { id: 'cloister', label: 'HOLD cloister: 3 nuns 2 s. + 2 s. 1 m.', room: [1440, 620], sp: [...row('ghost_nun', 0, [760, 200], [820, 330], [760, 460]), ...row('skeleton_soldier', 0, [700, 280], [700, 380]), ...row('skeleton_soldier', 1, [1080, 240], [1080, 420]), ...row('skeleton_mage', 1, [1180, 330])], start: [360, 330], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 28 },
-  { id: 'ward_dead', label: 'ward door 1697: 4 corpses, by one', room: [960, 420], sp: [...row('plague_corpse', 0, [760, 210]), ...row('plague_corpse', 1, [800, 210]), ...row('plague_corpse', 2, [800, 230]), ...row('plague_corpse', 3, [800, 190])], start: [380, 210], now: 1, bell: 1, grow: G2, aim: 16 },
-  { id: 'corridor_maids', label: 'HOLD corridor: 1 + 2 maids', room: [1440, 380], sp: [...row('mirror_maid', 0, [760, 300]), ...row('mirror_maid', 1, [760, 300], [1000, 240])], mirrors: [[380, 360, true], [760, 360, false]], start: [420, 190], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 22 },
-  { id: 'ward_ghost', label: 'ward: 1 nun', room: [960, 420], sp: row('ghost_nun', 0, [640, 230]), start: [360, 210], now: 1, bell: 1, call: 1, grow: G2, aim: 5 },
-  { id: 'chapel_bats_n', label: 'chapel 1697: 4 bats, north', room: [1920, 620], sp: row('bat', 0, [700, 540], [660, 580], [840, 540], [880, 580]), start: [480, 300], now: 1, bell: 1, grow: G2, aim: 7 },
-  { id: 'chapel_bats_s', label: 'chapel 1697: 4 bats, south', room: [1920, 620], sp: row('bat', 0, [1300, 540], [1260, 580], [1440, 540], [1480, 580]), start: [1080, 300], now: 1, bell: 1, rest: 1, grow: G2, aim: 7 },
-  { id: 'mirror_maid_past', label: 'mirror room 1697: 1 maid', room: [1000, 700], sp: row('mirror_maid', 0, [600, 560]), mirrors: [[300, 660, false], [600, 660, false]], start: [500, 420], now: 1, bell: 1, grow: G2, aim: 10 },
-  { id: 'chapel_weep', label: 'SERA chapel: 7 candles, 3 + 3 nuns', room: [1920, 620], sp: [...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 620 + 340 * i, 180, 0, 'chapel_weep_1']), ...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 760 + 300 * i, 150, 0, 'chapel_weep_2'])], chapel: 1, start: [240, 330], bell: 0, call: 1, grow: { temper: 0.85, resoMax: 3 }, rest: 1, aim: 60 },
-  { id: 'chapel_sera', label: 'SERA herself, chapel: 7 candles, 3 + 3 nuns', area: 'convent_now', flags: { ...HILL1, thorn_court: true, lantern_found: true, shutter_n: true, shutter_s: true }, g: ['chapel_weep_1', 'chapel_weep_2'], start: [5620, 1130], sera: 1, chapel: 1, own: 1, bell: 0, call: 0, grow: G2, rest: 1, aim: 90 },   // (SERA-KIT: her own kit in the real place; the hunter's stand-in above stays for comparison)
-  { id: 'chapel_door', label: 'chapel door: 4 soldiers', room: [1920, 620], sp: row('skeleton_soldier', 0, [200, 240], [200, 380], [260, 280], [260, 340]), start: [560, 310], now: 1, bell: 1, call: 1, grow: G2, aim: 14 },
-  { id: 'door_guard', label: 'ELITE: grave-keeper armour', room: [960, 620], sp: row('gravekeeper_armor', 0, [640, 310]), start: [300, 310], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 29 },
-  { id: 'bride', label: 'BRIDE: four mirrors, her true age', room: [1000, 700], sp: row('elsebeth', 0, [500, 490]), glass: [[160, 680], [330, 680], [670, 680], [840, 680]], start: [90, 390], now: 1, bell: 1, call: 1, rest: 1, boss: 'bride', grow: G2, aim: 115 },
+  { id: 'court_well', label: 'court: 5 bats + 1 maid', area: 'convent_now', flags: HOUSE, g: ['court_well'], start: [620, 520], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 16 },
+  { id: 'cloister', label: 'HOLD cloister: 4 nuns 5 s. 1 m.', area: 'convent_now', flags: HOUSE, g: ['cloister'], start: [1350, 740], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 28 },
+  { id: 'ward_dead', label: 'ward door 1697: 4 corpses, by one', area: 'convent_past', flags: HOUSE, g: ['ward_dead'], start: [3770, 1140], now: 1, bell: 1, grow: G2, aim: 16 },
+  { id: 'corridor_maids', label: 'HOLD corridor: 1 + 2 maids', area: 'convent_now', flags: HOUSE, g: ['corridor_maids'], start: [4640, 1130], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 22 },
+  { id: 'ward_ghost', label: 'ward: 1 nun', area: 'convent_now', flags: HOUSE, g: ['ward_ghost'], start: [3770, 1240], now: 1, bell: 1, call: 1, grow: G2, aim: 5 },
+  { id: 'chapel_bats_n', label: 'chapel 1697: 4 bats, north', area: 'convent_past', flags: HOUSE, g: ['chapel_bats_n'], start: [6350, 1200], now: 1, bell: 1, grow: G2, aim: 7 },
+  { id: 'chapel_bats_s', label: 'chapel 1697: 4 bats, south', area: 'convent_past', flags: HOUSE, g: ['chapel_bats_s'], start: [6350, 1200], now: 1, bell: 1, rest: 1, grow: G2, aim: 7 },
+  { id: 'mirror_maid_past', label: 'mirror room 1697: 1 maid', area: 'convent_past', flags: { ...HOUSE, shutter_n: true, shutter_s: true, lantern_left: true, prop_stone: true }, g: ['mirror_maid_past'], start: [10340, 1290], now: 1, bell: 1, grow: G2, aim: 10 },
+  { id: 'chapel_weep', label: '(stand-in) chapel by the call', room: [1920, 620], sp: [...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 620 + 340 * i, 180, 0, 'chapel_weep_1']), ...['a', 'b', 'c'].map((_, i) => ['ghost_nun', 760 + 300 * i, 150, 0, 'chapel_weep_2'])], chapel: 1, start: [240, 330], bell: 0, call: 1, grow: { temper: 0.85, resoMax: 3 }, rest: 1, aim: 60 },
+  { id: 'chapel_sera', label: 'SERA herself, chapel: 5 + 6 nuns', area: 'convent_now', flags: { ...HILL1, thorn_court: true, lantern_found: true, shutter_n: true, shutter_s: true }, g: ['chapel_weep_1', 'chapel_weep_2'], start: [5620, 1130], sera: 1, chapel: 1, own: 1, bell: 0, call: 0, grow: G2, rest: 1, aim: 90 },   // (SERA-KIT: her own kit in the real place; the hunter's stand-in above stays for comparison)
+  { id: 'chapel_door', label: 'chapel door: 4 soldiers', area: 'convent_now', flags: LIT, g: ['chapel_door'], start: [5950, 1120], now: 1, bell: 1, call: 1, grow: G2, aim: 14 },
+  { id: 'door_guard', label: 'ELITE: grave-keeper armour', area: 'convent_now', flags: OPEN, g: ['door_guard'], start: [9420, 1080], now: 1, bell: 1, call: 1, rest: 1, grow: G2, aim: 29 },
+  { id: 'bride', label: 'BRIDE: her light is called', area: 'convent_now', flags: OPEN, g: ['bride'], glass: 1, start: [10340, 1080], now: 1, bell: 1, call: 1, rest: 1, boss: 'bride', grow: G2, aim: 115 },
+  { id: 'bride_bind', label: 'BRIDE with the bind (Sera played)', area: 'convent_now', flags: OPEN, g: ['bride'], glass: 1, bind: 1, start: [10340, 1080], now: 1, bell: 1, call: 1, rest: 1, boss: 'bride', grow: G2, aim: 115 },
 ];
 const MORE = args.more ? JSON.parse(args.more) : null;   // --more '{"side_gate":[["skeleton_soldier",1010,1500,0]]}': try a group with more bodies than its area has
 const PIECE = +(args.piece ?? 1), HP = +(args.hp ?? (PIECE === 2 ? 167 : 100)), LIST = PIECE === 2 ? STEPS2 : STEPS;
-const SLV = +(args.slv ?? 1);   // SERA-KIT: her light's level in the chapel (it grows to 2 only with the anchor bell, after the bride)
+const SOUTH = [10680, 800];   // the south door of the mirror room: where Sera stands when the thorns hold him
+const CUT = +(args.cut ?? 0), SLV = +(args.slv ?? 1);   // SERA-KIT: her light's level in the chapel (it grows to 2 only with the anchor bell, after the bride)
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 async function lab() {
@@ -89,6 +92,7 @@ async function lab() {
     const W = { boxes: W0.boxes.filter((q) => q.x1 > b[0] && q.x0 < b[1] && q.z1 > b[2] && q.z0 < b[3]).map((q) => ({ ...q })), sections: W0.sections, sprites: [], spawns: sp, start: { x: S.start[0], z: S.start[1], y: 0 }, hookPoints: [] };
     { let y = -1e9; for (const q of W.boxes) if (q.walk && S.start[0] >= q.x0 && S.start[0] <= q.x1 && S.start[1] >= q.z0 && S.start[1] <= q.z1 && q.y1 > y) y = q.y1; W.start.y = y > -1e9 ? y : 0; }
     if (S.sera) { const L = A.stage.lightables ?? A.lightables; W.lightables = L.filter((q) => q.group === 'chapel').map((q) => ({ ...q, lit: false })); W.wind = args.wind === undefined ? [] : [{ id: 'draught_rose', x0: 6450, x1: 7110, z0: 1000, z1: 1290, period: 6, gust: 1.2, hard: false, from: 4 }]; W.boxes.push({ x0: 5480, x1: 5500, z0: 700, z1: 1400, y0: -40, y1: 900, solid: true, walk: false }); }
+    if (S.glass || S.g[0] === 'corridor_maids') { const L = A.stage.lightables ?? A.lightables; W.lightables = L.filter((q) => q.group === (S.glass ? 'bride' : 'corridor')).map((q) => ({ ...q, lit: S.g[0] === 'corridor_maids' && q.x < 4300 })); }   // (he has lit the first glass in peace: ev4_corridor_east)
     W.breakables = A.breakables.filter((q) => q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]);
     // the jars of this area go to the fight they stand nearest to (he breaks some of them on his way after it)
     const mates = LIST.filter((q) => q.area === S.area && !(q.boss > 1)); let jars = 0;
@@ -113,7 +117,7 @@ async function lab() {
   async function fight(S, who, seed, st, revive) {
     const { W } = await world(S), R = mulb(seed * 7919 + S.id.length * 131 + S.start[0]), R2 = mulb(seed * 104729 + 17), keep = Math.random; Math.random = R;
     const M = { t: 0, lost: 0, blow: 0, deaths: 0, dr: 0, off: 0, off1: 0, noctl: 0, walk: 0, wait: 0, quiet: 0, hits: 0, coins: 0, win: false, by: {} };
-    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell, call: !!S.call, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, path: PIECE === 2 && S.area ? (S.way ??= path(W)) : null });
+    let last = -9, fell = 0, quiet = 0, nc = 0, seen = null, sim = null, dead = false; const seenAt = new Map(), pl = makePlayer(who, R2, { bell: !!S.bell && args.bell !== '0', call: !!S.call, light: !!S.chapel && !S.sera, sera: S.sera ? TUNE.callLevels[SLV - 1][0] : 0, glass: !!S.glass, path: PIECE === 2 && S.area ? (S.way ??= path(W)) : null });
     const boss = () => sim.enemies.find((e) => e.def.boss);
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const wakeAll = (g) => { for (const e of sim.enemies) if (e.group === g) { sim.wake(e); } }; let gust = -1;
@@ -123,12 +127,12 @@ async function lab() {
       else if (n === 'guard' && d2(arguments[4])) { M.lost += arguments[4] / sim.hero.hpMax; M.by.chip = (M.by.chip ?? 0) + 1; }
       else if (n === 'hit') { quiet = 0; if (fell > 0) { M.back = Math.max(M.back ?? 0, M.t - fell); fell = 0; } const inf = arguments[7]; if (inf && inf.blocked) pl.blockedHit(); }
       else if (n === 'draught') M.dr++;
-      else if (n === 'bossAge') M.age = M.t; else if (n === 'tell' && a.def.boss) (M.uses ??= {})[b.id] = (M.uses[b.id] ?? 0) + 1; else if (n === 'tie') M.tie = (M.tie ?? 0) + 1; else if (n === 'bossStagger') M.stag = (M.stag ?? 0) + 1;
+      else if (n === 'bossAge') M.age = M.t; else if (n === 'bossBind') M.bindAt = -1; else if (n === 'bossUnbind') M.bindT = M.t - M.bindAt; else if (n === 'tell' && a.def.boss) (M.uses ??= {})[b.id] = (M.uses[b.id] ?? 0) + 1; else if (n === 'tie') M.tie = (M.tie ?? 0) + 1; else if (n === 'bossStagger') M.stag = (M.stag ?? 0) + 1;
       else if (n === 'heroDie') { M.deaths++; dead = true; }
       else if (n === 'respawn') { place(); pl.reset(); fell = M.t; }
     } };
     const d2 = (v) => typeof v === 'number' && v > 0;
-    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(S.grow); if (PIECE === 2) sim.setCaller('sera', S.room ? 2 : S.sera ? SLV : 1); sim.respawnAt(S.start[0], S.start[1], W.start.y);
+    sim = new Sim(W, hooks, S.sera ? { hero: 'sera' } : S.bind ? { bind: true } : undefined); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; if (S.grow) sim.setGrowth(args.temper === undefined ? S.grow : { ...S.grow, temper: +args.temper }); if (PIECE === 2) sim.setCaller('sera', SLV); sim.respawnAt(S.start[0], S.start[1], W.start.y);
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
     const inp = PIECE === 2 ? { jumpHeld: true } : {}, T = S.trig, tgG = S.tg ?? (S.g ? S.g[0] : S.id), first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
     const lim = S.boss ? (args.revive ? 1200 : 420) : 200; let n = 0;
@@ -148,6 +152,7 @@ async function lab() {
       quiet += DT; if (act) M.quiet = Math.max(M.quiet, quiet); else quiet = 0;
       nc = h.hurtT > 0 && !h.dead ? nc + DT : 0; M.noctl = Math.max(M.noctl, nc);
       sim.update(DT, inp);
+      if (M.bindAt === -1 && sim.br.held === 1 && !sim.hero.dead) { M.bindAt = M.t; sim.swapHero('sera', { x: SOUTH[0], z: SOUTH[1] }); }   // (as the scene does it)
       if (dead) { if (!revive) break; if (!sim.hero.dead) { dead = false; sim.hero.hpMax = st.hpMax; sim.hero.hp = st.hpMax; sim.hero.draughts = Math.max(0, st.dr - M.dr); } }
       if (M.deaths > 25) break;
       const b = S.boss ? boss() : null;
@@ -160,7 +165,8 @@ async function lab() {
     const C = args.buy === undefined ? SKILL[who] : { ...SKILL[who], buy: +args.buy }, R = mulb(seed * 65537 + 3), st = { hp: HP, hpMax: HP, dr: 0, reso: 0 }, K = DIFFS?.[DIFF] ?? {}, out = { deaths: 0, t: 0, dr: 0, silver: [], bought: 0, heal: 0, by: {}, at: {}, coins: 0 }; let coins = 0, haveRest = false, extra = K.draughts ?? 0;
     st.dr = extra; let area0 = 0;
     for (let i = 0; i < LIST.length; i++) {
-      const S = LIST[i]; if (S.breath) st.hp = Math.min(st.hpMax, st.hp + st.hpMax * (CHECK ? S.breath : 0));   // (chapter.js TEAR_HEAL; before this lane: nothing)
+      const S = LIST[i]; if (PIECE === 2 && (CUT ? S.id === 'chapel_sera' || S.id === 'bride_bind' || S.id === 'chapel_door' : S.id === 'chapel_weep' || S.id === 'bride')) continue;   // (one chapel, one bride: hers, or with --cut 1 the ones where she is only called)
+      if (S.breath) st.hp = Math.min(st.hpMax, st.hp + st.hpMax * (CHECK ? S.breath : 0));   // (chapter.js TEAR_HEAL; before this lane: nothing)
       const before = i;
       if (i && LIST[i - 1].area !== S.area) area0 = i;
       const m = await fight(S, who, seed * 53 + i, st, haveRest || !!CHECK || i > 4); out.t += m.t; out.dr += m.dr; out.deaths += m.deaths; if (m.deaths) out.at[S.id] = (out.at[S.id] ?? 0) + m.deaths; coins += m.coins; out.by[S.id] = m.deaths;

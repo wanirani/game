@@ -108,6 +108,11 @@ export function makePlayer(name, R, can = {}) {
       else if (h.reso >= 1 && h.callCd <= 0.6 && shy <= 0 && !hold) { goal -= dt; if (goal <= 0) { goal = u(0.8, 1.6); me.seek = R() < 0.35 + C.call * 0.6; }
         if (me.seek) { let c = null, cd = 1e9; for (const q of sim.lits) if (!q.lit) { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < cd) { cd = d; c = q; } } const x = (c.x - h.x) / cd, z = (c.z - h.z) / cd; if (!(me.wet && me.wet(h.x + x * 50, h.z + z * 50))) { inp.mx = cd > 90 ? x : x * 0.3; inp.mz = cd > 90 ? z : z * 0.3; } me.walk++; me.intent = 'glass'; return; } }
     }
+    if (boss && sim.kit !== undefined && sim.kit.id === 'sera' && !can.sera) {   // PIECE 2: the bind - her light has to stand on the bride: she goes to her and lights it, and keeps off while it rests
+      const d = Math.hypot(boss.x - h.x, boss.z - h.z) || 1, dx = (boss.x - h.x) / d, dz = (boss.z - h.z) / d;
+      if (h.callCd <= 0) { if (d < 120) { if (R() < (1.5 + C.call * 5) * dt) inp.skill = true; } else { inp.mx = dx; inp.mz = dz; me.walk++; } me.intent = 'light'; return; }
+      if (d < 220 && !C.mash) { inp.mx = -dx; inp.mz = -dz; me.intent = 'away'; return; }
+    }
     if (can.sera) {   // PIECE 2 (SERA-KIT): the dome falls at her own feet: she stands where the most dark candles are near enough (a beginner: beside the next one) and lights them; while it rests she fights whoever is close
       const r = can.sera - 6, inR = (x, z) => { let n = 0; for (const q of sim.lits) if (!q.lit && Math.hypot(q.x - x, q.z - z) <= r) n++; return n; };
       let c = null, cd = 1e9; for (const q of sim.lits) if (!q.lit) { const d = Math.hypot(q.x - h.x, q.z - h.z); if (d < cd) { cd = d; c = q; } }

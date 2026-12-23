@@ -41,7 +41,7 @@ export function convent(era = 'now', flags = {}) {
     shut(0, -60, 540, 60), shut(700, -60, 500, 60), shut(540, -90, 160, 60),
     { t: 'wall', x: -40, z: 860, w: 1280, d: 60, h: 300, collideH: 1000, mat: 'plaster', kit: { ...lime('F'), plain: false, plinth: 26, windows: [120, 300, 470, 730, 900, 1090].flatMap((u) => [{ u: u + 40, y: 76, w: 40, h: 62, lit: past ? 0.7 : 0, shutters: true }, { u: u + 40, y: 190, w: 36, h: 52, lit: past && u % 200 < 110 ? 0.6 : 0 }]), doors: [{ u: 640, w: 84, h: 124, arch: 'round' }] } });
   doorWall('court', 1200, 430, 860, { a: 560, b: 700, h: 260 });
-  add('court', { t: 'prop', mesh: 'well', x: 900, z: 740, h: 110, solid: 46, solidZ: 40, solidH: 80, ...(now ? { tint: [0.5, 0.52, 0.62] } : {}) }, { t: 'prop', mesh: 'statue', x: 300, z: 730, h: 190, solid: 28, solidZ: 24, solidH: 170 },
+  add('court', { t: 'prop', mesh: 'r_well', x: 900, z: 740, h: 122, solid: 46, solidZ: 40, solidH: 80, tint: now ? [0.7, 0.78, 0.98] : [1.02, 0.94, 0.8] }, { t: 'prop', mesh: 'r_saint', x: 300, z: 730, h: 194, tint: now ? [0.78, 0.86, 1.02] : [1.04, 0.96, 0.84], solid: 28, solidZ: 24, solidH: 170 },
     { t: 'prop', mesh: 'lanternstand', x: 690, z: 350, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 }, deco('candles', 420, 0, 776, { light: { r: 220, i: 1.1, y: 24 } }));
 
   // ═════════ 2 · cloister 회랑 ═════════  x 1240..2440, z 430..1290: the garth flat in the middle, a covered walk along its far side behind six arches
@@ -73,6 +73,7 @@ export function convent(era = 'now', flags = {}) {
   // ═════════ 5 · chapel 예배당 ═════════  x 5520..7560, z 790..1290
   const CX = CONVENT.candles, AX = CONVENT.altar, HZ = 790;
   add('chapel', floor(5520, HZ, 2040, ZF - HZ, 'rosetile', { kit: { cell: 60 } }), front('chapel', 5520, HZ, 2040), far(5520, 2040, TALL),
+    deco('r_lectern', 5716, 0, 1252, { h: 108, rot: 0.24, k: now ? 0.86 : 1.1, tint: now ? [0.8, 0.84, 0.96] : [1.08, 0.98, 0.84] }),
     ...CX.map((x) => ({ t: 'prop', mesh: 'prayercandle', x, z: 1262, h: 92, solid: 10, solidZ: 8, solidH: 70 })),
     { t: 'prop', mesh: 'sidealtar', x: AX, z: 1262, w: 150, h: 62, d: 52, solid: 84, solidZ: 34, solidH: 110 }, ...[[6150, 1190], [6850, 1190]].map(([x, z]) => ({ t: 'prop', mesh: 'lanternstand', x, z, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 })),
     deco('barwindow', 6750, 0, ZF, { red: now && !!F.prop_stone, warm: past }), deco('nightwindow', 5950, 0, ZF, { leaves: now ? (F.shutter_n ? 'shut' : 'open') : false, moon: true }), deco('nightwindow', 6950, 0, ZF, { leaves: now ? (F.shutter_s ? 'shut' : 'open') : false }),
@@ -198,15 +199,20 @@ function dress(q) {
   // ── court ──
   if (now) {
     room('court', [300, 900], 420, 260, 820, 0.62, MOON); room('court', [620], 380, 640, 760, 0.74, MOON);
-    add('court', deco('thorncoil', 300, 0, 728, { r: 30, h: 150, n: 5 }), deco('roseclimb', 130, 0, 856, { w: 220, h: 210, dens: 5, roses: 0.4 }), deco('roseclimb', 1060, 0, 856, { w: 240, h: 240, dens: 5, roses: 0.4 }), deco('roseclimb', 600, 120, 856, { w: 150, h: 90, dens: 5, roses: 0.4 }),
+    add('court', deco('thorncoil', 300, 0, 728, { r: 30, h: 150, n: 5 }), deco('roseclimb', 130, 0, 856, { w: 220, h: 210, dens: 5, roses: 0.4 }), deco('roseclimb', 1060, 0, 856, { w: 240, h: 240, dens: 5, roses: 0.4 }), 
       deco('tilebits', 200, 0, 800, { w: 300, d: 80, n: 14 }), deco('tilebits', 980, 0, 810, { w: 300, d: 70, n: 12 }), deco('gardenhedge', 60, 0, 470, { len: 260, w: 44, h: 76, seed: 4 }), deco('reeds', 1120, 0, 500, { w: 110, n: 16, h: 42, seed: 6 }), deco('reeds', 90, 0, 250, { w: 110, n: 16, h: 44, seed: 3 }), deco('deadtree', 1160, 0, 352, { h: 210 }), deco('reeds', 300, 0, 150, { w: 150, n: 18, h: 38, seed: 11 }), deco('reeds', 960, 0, 180, { w: 170, n: 20, h: 40, seed: 12 }), deco('tilebits', 330, 0, 330, { w: 180, d: 90, n: 12 }), deco('roseclimb', 180, 0, 428, { w: 170, h: 58, dens: 5, roses: 0.4 }), deco('roseclimb', 1010, 0, 428, { w: 170, h: 58, dens: 5, roses: 0.4 }), deco('tilebits', 1090, 0, 330, { w: 140, d: 90, n: 12 }));
+    // D3: where the way goes on. The moon stands behind the east door and lies on the earth before it; a lesser light lies on the path up to the hedge
+    add('court', deco('lightfall', 0, 0, 0, { at: [[1198, 566], [1198, 694], [905, 716], [935, 560]], mat: 'cobworn', c: [0.62, 0.78, 1.08], k: 1.15 }), L(1166, 96, 640, 250, MOON, 1.5), L(1000, 170, 640, 330, MOON, 0.8), L(620, 190, 120, 520, [0.8, 0.9, 1], 0.6), deco('r_arbour', 600, 0, 842, { h: 178, sz: 0.5, k: 0.62, tint: [0.78, 0.72, 0.86], shadow: false }));
     worn('court', 40, 1120, 130, 7, 5, 860, 34, [100, 300, 470, 730, 900, 1090].map((u) => [u - 30, u + 60])); decal('puddle', 560, 240, 34, 18); decal('puddle', 760, 610, 38, 20); decal('leaves', 330, 640, 90, 50); decal('leaves', 980, 600, 90, 50);
     anchors.push({ id: 'petals_court', kind: 'leaves', x: 620, y: 60, z: 420, size: 1 });
   } else {
     const HAY = { tint: [0.56, 0.54, 0.56], k: 0.78 };   // dull old straw, not gold
-    room('court', [300, 900], 420, 420, 860, 0.42, [1, 0.84, 0.6]); for (const x of [250, 560, 720, 1010]) lampW('court', x, 160, 846, { r: 300, i: 0.8 });
+    room('court', [300, 900], 420, 380, 860, 0.6, [1, 0.84, 0.6]); for (const x of [250, 560, 720, 1010]) lampW('court', x, 160, 846, { r: 300, i: 0.8 });
     add('court', { t: 'prop', mesh: 'cart', x: 1010, z: 690, h: 104, solid: 62, solidZ: 30, solidH: 70 }, { t: 'prop', mesh: 'crate', x: 682, z: 584, h: 36, w: 52, solid: 28, solidZ: 20, solidH: 40 }, deco('bundle', 684, 36, 584, { n: 1 }), deco('bundle', 742, 0, 566, { n: 2 }), deco('bundle', 1100, 0, 760, { n: 3 }), deco('bundle', 930, 0, 800, { n: 2 }), deco('hayrick', 78, 0, 600, { h: 104, ...HAY }), deco('haypole', 78, 0, 600, { h: 134 }), deco('hayrick', 168, 0, 528, { h: 84, flip: true, ...HAY }), deco('haypole', 168, 0, 528, { h: 110 }), deco('harvest', 220, 0, 830, {}), deco('harvest', 1130, 0, 400, {}), deco('hayrick', 1110, 0, 250, { h: 100, ...HAY }), deco('haypole', 1110, 0, 250, { h: 128 }),
-      deco('linen', 170, 0, 700, { w: 150, h: 134, len: 0.8, sway: 0.8 }), deco('linen', 470, 0, 836, { w: 130, h: 134, len: 0.76, sway: 0.6 }), deco('linen', 90, 0, 300, { w: 150, h: 134, len: 0.8, sway: 0.7 }), deco('roseclimb', 1060, 0, 856, { w: 180, h: 170, dens: 3, roses: 0.3, past: true }), deco('appletree', 60, 0, 170, { h: 250 }));
+      deco('linen', 170, 0, 700, { w: 150, h: 134, len: 0.8, sway: 0.8 }), deco('linen', 415, 0, 838, { w: 110, h: 134, len: 0.76, sway: 0.6 }), deco('linen', 90, 0, 300, { w: 150, h: 134, len: 0.8, sway: 0.7 }), deco('roseclimb', 1060, 0, 856, { w: 180, h: 170, dens: 3, roses: 0.3, past: true }), deco('appletree', 60, 0, 170, { h: 250 }));
+    // D4: the feast. A garland with paper lanterns along the house, the door stands open and lights the path, lanterns on the low wall
+    add('court', deco('garland', 0, 170, 858, { at: [40, 170, 330, 505, 694, 850, 1010, 1160], seed: 4 }), deco('opendoor', 600, 0, 860, {}), deco('r_arbour', 600, 0, 838, { h: 178, sz: 0.46, k: 1.1, tint: [1.02, 0.96, 0.8], shadow: false }), deco('lightfall', 0, 0, 0, { at: [[562, 856], [638, 856], [720, 560], [520, 560]], mat: 'cobworn', c: [0.95, 0.55, 0.2], k: 0.85 }), L(600, 70, 800, 330, [1, 0.72, 0.36], 1.5),
+      ...[60, 250, 392, 848, 1010, 1140].flatMap((x, i) => [deco('paperlamp', x, 46, 447, { seed: i, r: 8, h: 19, glow: 46 }), L(x, 74, 420, 230, [1, 0.72, 0.36], 0.8)]), L(620, 170, 120, 520, [1, 0.8, 0.52], 0.5));
     decal('straw', 900, 640, 80, 40); decal('straw', 640, 470, 60, 34); decal('straw', 180, 620, 90, 50); anchors.push({ id: 'chimney', kind: 'smoke', x: 860, y: 330, z: 900, size: 0.4 });
   }
   add('court', deco('sundial', 355, 207, 860));
