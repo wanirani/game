@@ -112,7 +112,7 @@ export function eshville(era, flags = {}) {
     { t: 'prop', mesh: 'brazier', h: 96, solid: 36, solidZ: 32, solidH: 300, x: 3778, y: 84, z: 1558, light: { r: 380, i: 1.8, y: 78, c: [1, 0.55, 0.22] } }, { t: 'prop', mesh: 'brazier', h: 96, solid: 36, solidZ: 32, solidH: 300, x: 4022, y: 84, z: 1558, light: { r: 380, i: 1.8, y: 78, c: [1, 0.55, 0.22] } },
     { t: 'prop', mesh: 'candles', x: 3592, y: 84, z: 1594, h: 26, n: 6, solid: 15, solidZ: 11, solidH: 140, light: { r: 210, i: 1.25, y: 24 } },   // LOOK2: beside the rest spot (3640), not on it: he stands next to the flames and is lit by them; their box keeps him out of them
     LAMP(3700, 960), LAMP(4100, 960),
-    { t: 'deco', mesh: 'deadtree', x: 3420, z: 1130, h: 280 }, { t: 'deco', mesh: 'deadtree', x: 4330, z: 1160, h: 250, flip: true },
+    { t: 'deco', mesh: 'deadtree', x: 3420, z: 1130, h: 280 },   // MEND2: the second dead tree (4330, 1160) is gone: over the low house only one broken limb of it showed beside the bell, like a piece of a statue
     ...[[3380, 1060, 'point', 92], [3470, 1090, 'round', 80], [3560, 1050, 'cross', 96], [3500, 1190, 'obelisk', 120], [3380, 1200, 'broken', 80], [4240, 1070, 'round', 84], [4390, 1060, 'point', 90], [4250, 1200, 'ledger', 80], [4400, 1190, 'cross', 100]].map(([x, z, kind, h]) => ({ t: 'deco', mesh: 'grave', kind, x, z, h })),
     { t: 'deco', mesh: 'cross', x: 4320, z: 1090, h: 170 },
     { t: 'deco', mesh: 'cemgate', x: 4590, z: 1010, w: 164, h: 200, open: gateOpen ? 1.385 : 0 }, { t: 'blocker', x: 4472, z: 992, w: 38, d: 36 }, { t: 'blocker', x: 4670, z: 992, w: 38, d: 36 },
