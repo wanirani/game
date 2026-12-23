@@ -40,6 +40,7 @@ export const ASK = {
   lift: 0.05,      // how high the small steps go (model units)
   stretch: 1.01,   // a gait's stride as a share of the clip's (a person walked faster than her clip's step)
   drag: 0,         // 1 = the right foot is not lifted in a gait: it is dragged after him
+  even: 0,         // > 0: the most (degrees) a hip, knee or foot may change its turn from one tick to the next (a walk, a run, standing: no jolt when a foot lands or leaves) · 0 = as it comes (a strike keeps its snap)
   gL: 0.01, gR: 0.01,           // floor under each foot, model units over the body's own floor
 };
 class Foot {
@@ -55,7 +56,7 @@ const inv = (W, o, x, y, z, out) => { const a = x - W[o + 12], b = y - W[o + 13]
 export class Body {
   constructor(rig) {
     this.L = new Foot(rig, 'L'); this.R = new Foot(rig, 'R'); this.hips = rig.key.get('hips') ?? -1; this.ok = this.L.ok && this.R.ok && this.hips >= 0;
-    this.dy = 0.001; this.x = 1e9; this.z = 1e9; this.poseN = -1; this.fresh = true; this.leg = 1.01; this.soft = 0.01; this.cl = undefined;
+    this.dy = 0.001; this.x = 1e9; this.z = 1e9; this.poseN = -1; this.fresh = true; this.leg = 1.01; this.soft = 0.01; this.cl = undefined; this.ev = new Float64Array(48); this.evN = 0;   // (evenLegs: turn now and turn of the tick before of six joints · how many ticks are known)
     if (!this.ok) return;
     const R = rig.R, T = rig.T, r0 = new Float32Array(R), t0 = new Float32Array(T); R.set(rig.restR); T.set(rig.restT); rig.poseW();
     const W = rig.world, floor = Math.min(rig.minY, 0.2);
@@ -64,7 +65,7 @@ export class Body {
     R.set(r0); T.set(t0); rig.poseW();
   }
   /** forget the places of the feet (a jump of the body, a new area, a new body from the pool) */
-  reset() { for (let i = 0; i < 2; i++) { const F = i ? this.R : this.L; F.on = 0; F.ox = F.oz = F.oy = 0; F.st = 0; F.pz = 1e3; } this.fresh = true; if (this.cl) this.cl.fresh = true; }
+  reset() { for (let i = 0; i < 2; i++) { const F = i ? this.R : this.L; F.on = 0; F.ox = F.oz = F.oy = 0; F.st = 0; F.pz = 1e3; } this.fresh = true; this.evN = 0; if (this.cl) this.cl.fresh = true; }
 }
 export const bodyOf = (ch) => (ch._bd ??= new Body(ch.rig));
 
@@ -122,6 +123,28 @@ function solve(rig, F) {
   qmul(QT, QU, Q0); norm(Q0); qmul(QB, QK, Q1); qmul(QT, Q1, Q2); norm(Q2);   // Q0 = the thigh, Q2 = the shin (world)
   setR(rig, F.u, norm(qmul(qconj(QP, Q3), Q0, Q1))); setR(rig, F.k, norm(qmul(qconj(Q0, Q3), Q2, Q1))); setR(rig, F.f, norm(qmul(qconj(Q2, Q3), QF, Q1)));
 }
+/**
+ * No jolts in the legs: what a joint does this tick may differ from what it did the tick before by ASK.even degrees at most; the rest follows in the next ticks. A foot that lands or leaves
+ * changed the shin's turn by up to 20 degrees at once - at 120 pictures a second that is seen as a twitch. The history is kept in every state, the limit works only where it is asked for.
+ */
+function evenLegs(B, rig, even, dt) {
+  const E = B.ev, R = rig.R, lim = even * 0.0087266, n = B.evN;   // (half angles)
+  for (let i = 0; i < 6; i++) {
+    const F = i < 3 ? B.L : B.R, q = i % 3, j = (q === 0 ? F.u : q === 1 ? F.k : F.f) * 4, o = i * 8, ax = E[o], ay = E[o + 1], az = E[o + 2], aw = E[o + 3];
+    let x = R[j], y = R[j + 1], z = R[j + 2], w = R[j + 3];
+    if (n > 0 && x * ax + y * ay + z * az + w * aw < 0) { x = -x; y = -y; z = -z; w = -w; }
+    if (dt <= 0) { if (n > 0 && even > 0) { R[j] = ax; R[j + 1] = ay; R[j + 2] = az; R[j + 3] = aw; } continue; }
+    if (n > 1 && even > 0) {
+      const zx = -E[o + 4], zy = -E[o + 5], zz = -E[o + 6], zw = E[o + 7];   // d = a · z^-1 (the last turn), p = d · a (where it goes on to)
+      const dx = aw * zx + ax * zw + ay * zz - az * zy, dy = aw * zy - ax * zz + ay * zw + az * zx, dz = aw * zz + ax * zy - ay * zx + az * zw, dw = aw * zw - ax * zx - ay * zy - az * zz;
+      let px = dw * ax + dx * aw + dy * az - dz * ay, py = dw * ay - dx * az + dy * aw + dz * ax, pz = dw * az + dx * ay - dy * ax + dz * aw, pw = dw * aw - dx * ax - dy * ay - dz * az;
+      let c = px * x + py * y + pz * z + pw * w; if (c < 0) { px = -px; py = -py; pz = -pz; pw = -pw; c = -c; }
+      const h = Math.acos(c > 1 ? 1 : c); if (h > lim) { const s = Math.sin(h), a = Math.sin(h - lim) / s, b = Math.sin(lim) / s; x = px * a + x * b; y = py * a + y * b; z = pz * a + z * b; w = pw * a + w * b; const l = sqrt(x * x + y * y + z * z + w * w) || 1; x /= l; y /= l; z /= l; w /= l; R[j] = x; R[j + 1] = y; R[j + 2] = z; R[j + 3] = w; }
+    }
+    E[o + 4] = ax; E[o + 5] = ay; E[o + 6] = az; E[o + 7] = aw; E[o] = x; E[o + 1] = y; E[o + 2] = z; E[o + 3] = w;
+  }
+  if (dt > 0 && n < 2) B.evN = n + 1;
+}
 /** turn bone j by q in model space (R' = P^-1 q P R) */
 function turnBone(rig, j, q) { const P = worldQuat(rig, rig.parent[j], QP), R = rig.R, o = j * 4; Q3[0] = R[o]; Q3[1] = R[o + 1]; Q3[2] = R[o + 2]; Q3[3] = R[o + 3]; qmul(qconj(P, Q0), q, Q1); qmul(Q1, P, Q2); qmul(Q2, Q3, Q1); setR(rig, j, norm(Q1)); }
 /**
@@ -154,7 +177,7 @@ export function bodyStep(ch) {
     // v = conj(P) * (0, dy, sh)
     const vy = B.dy * k, vz = sh * k, tx = 2 * (Q0[1] * vz - Q0[2] * vy), ty = 2 * (-Q0[0] * vz), tz = 2 * (Q0[0] * vy);
     T[h * 3] += Q0[3] * tx + Q0[1] * tz - Q0[2] * ty; T[h * 3 + 1] += vy + Q0[3] * ty + Q0[2] * tx - Q0[0] * tz; T[h * 3 + 2] += vz + Q0[3] * tz + Q0[0] * ty - Q0[1] * tx; rig.poseW(); }
-  SOFT.a = A.settle > 0 && A.straight > 0.99 ? 0.9945 : 0.985; solve(rig, L); solve(rig, R);
+  SOFT.a = A.settle > 0 && A.straight > 0.99 ? 0.9945 : 0.985; solve(rig, L); solve(rig, R); evenLegs(B, rig, A.even, dt);
   const cl = B.cl === undefined ? (B.cl = clothOf(rig)) : B.cl; if (cl === null) rig.pose(); else { rig.poseW(); clothStep(rig, cl, C); rig.poseJ(); }
   B.poseN = rig.poseN;
 }

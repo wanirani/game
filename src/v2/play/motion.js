@@ -60,12 +60,37 @@ function attach(asset, useLib) {
   asset._play = true;
   return true;
 }
+/**
+ * A walk or run without jolts. The clips hold 30 poses a second and are read along straight lines between them, so a joint keeps one speed for a pose and then takes another all at
+ * once: at a run the shin changed by up to 19 degrees a tick more than it had the tick before. Once per clip, when its body is first used: the poses of the loop are eased against their two
+ * neighbours (1 : 2 : 1, so a jolt of one captured frame goes) and laid out again on a curve through them at twice the density. Loops only - a strike keeps its snap.
+ */
+export function softenLoop(clip) {
+  if (!clip || clip._soft || !clip.loop || clip.fn || !clip.tracks) return; clip._soft = true;
+  const lay = (times, V, w) => {   // w = 4 (turn) | 3 (place)
+    const n = times.length, m = n - 1; if (m < 6 || Math.abs(times[m] - times[0] - clip.duration) > 1e-3) return null;
+    const st = clip.duration / m; for (let i = 1; i < n; i++) if (Math.abs(times[i] - times[i - 1] - st) > st * 0.05) return null;   // (only evenly spaced poses)
+    { let d = 0; if (w === 4) { for (let c = 0; c < 4; c++) d += V[c] * V[m * 4 + c]; if (Math.abs(d) < 0.9995) return null; } else for (let c = 0; c < 3; c++) if (Math.abs(V[c] - V[m * 3 + c]) > 0.01) return null; }   // (the last pose is the first)
+    const S = new Float64Array(m * w), dot = (A, a, B, b) => { let d = 0; for (let c = 0; c < 4; c++) d += A[a + c] * B[b + c]; return d < 0 ? -1 : 1; };
+    for (let i = 0; i < m; i++) { const o = i * w, a = ((i + m - 1) % m) * w, b = ((i + 1) % m) * w, sa = w === 4 ? dot(V, a, V, o) : 1, sb = w === 4 ? dot(V, b, V, o) : 1; let l = 0; for (let c = 0; c < w; c++) { S[o + c] = V[o + c] * 0.5 + (V[a + c] * sa + V[b + c] * sb) * 0.25; l += S[o + c] * S[o + c]; } if (w === 4) { l = Math.sqrt(l) || 1; for (let c = 0; c < 4; c++) S[o + c] /= l; } }
+    const T = new Float32Array(m * 2 + 1), O = new Float32Array((m * 2 + 1) * w);
+    for (let i = 0; i <= m * 2; i++) {
+      T[i] = times[0] + i * st * 0.5; const k = (i >> 1) % m, o = i * w, p1 = k * w; if (!(i & 1)) { for (let c = 0; c < w; c++) O[o + c] = S[p1 + c]; continue; }
+      const p0 = ((k + m - 1) % m) * w, p2 = ((k + 1) % m) * w, p3 = ((k + 2) % m) * w, s0 = w === 4 ? dot(S, p0, S, p1) : 1, s2 = w === 4 ? dot(S, p2, S, p1) : 1, s3 = w === 4 ? dot(S, p3, S, p2) * s2 : 1; let l = 0;
+      for (let c = 0; c < w; c++) { O[o + c] = (S[p1 + c] + S[p2 + c] * s2) * 0.5625 - (S[p0 + c] * s0 + S[p3 + c] * s3) * 0.0625; l += O[o + c] * O[o + c]; } if (w === 4) { l = Math.sqrt(l) || 1; for (let c = 0; c < 4; c++) O[o + c] /= l; }
+    }
+    return { T, O };
+  };
+  for (const tr of clip.tracks) { if (tr.step) continue; const r = lay(tr.times, tr.rot, 4); if (r) { tr.times = r.T; tr.rot = r.O; } }
+  if (clip.root) { const r = lay(clip.root.times, clip.root.pos, 3); if (r) { clip.root.times = r.T; clip.root.pos = r.O; } }
+}
 /** 종류표가 이름으로 부르는 클립 가운데 모델 파일에만 있는 것을 꺼내 둔다 (자료마다 한 번) */
 function attachKind(asset, D) {
   if (asset._playKind === D) return;
   asset._playKind = D;
   for (const k in D.clips) ownClip(asset, D.clips[k]);
   for (const a of D.attacks) ownClip(asset, a.clip);
+  softenLoop(asset.clips[D.clips.walk]);
 }
 
 /** 방향을 (tx,tz) 쪽으로 돌린다. k = 따라가는 빠르기(1/초), cap = 가장 빠른 회전(rad/초) */
@@ -95,6 +120,7 @@ function footOff(clip) {
 const GW_N = 48, _gwP = new CPose();
 function gaitWarp(ch, clip) {
   if (clip._gw !== undefined) return clip._gw;
+  softenLoop(clip);
   clip._gw = null;
   const rig = ch.rig, jl = rig.key.get('footL'), jr = rig.key.get('footR'); if (jl == null || jr == null || !clip.loop) return null;
   const N = GW_N, off = footOff(clip), W = rig.world, zl = [], yl = [], zr = [], yr = [];
@@ -106,8 +132,9 @@ function gaitWarp(ch, clip) {
     inc.push(d); if (d > 0) { sum += d; n++; }
   }
   if (n < N * 0.3) return null;
-  const mean = sum / n; let tot = 0;
-  for (let i = 0; i < N; i++) { inc[i] = inc[i] > 0 ? clamp(inc[i], mean * 0.5, mean * 1.9) : mean; tot += inc[i]; }   // 둘 다 뜬 구간은 평균 빠르기로 · 너무 급한 곳은 눌러 둔다(동작이 덜컹거리지 않게)
+  const mean = sum / n; let tot = 0; for (let i = 0; i < N; i++) inc[i] = inc[i] > 0 ? clamp(inc[i], mean * 0.5, mean * 1.9) : mean;
+  for (let p = 0; p < 3; p++) { const o = inc.slice(); for (let i = 0; i < N; i++) inc[i] = o[i] * 0.5 + (o[(i + N - 1) % N] + o[(i + 1) % N]) * 0.25; }   // (the pace of the clip changes over a few poses, not from one to the next)
+  for (let i = 0; i < N; i++) tot += inc[i];   // 둘 다 뜬 구간은 평균 빠르기로 · 너무 급한 곳은 눌러 둔다(동작이 덜컹거리지 않게)
   const tb = new Float32Array(N + 1); let acc = 0, k = 1;
   for (let i = 0; i < N && k < N; i++) { const a0 = acc; acc += inc[i] / tot; while (k < N && k / N <= acc) { tb[k] = (i + (k / N - a0) / (acc - a0)) / N; k++; } }
   tb[N] = 1; clip._gw = tb; clip._gwStride = tot;
@@ -319,7 +346,7 @@ function heroBody(ch, h, S, st, dt, T, w) {
   if (Math.abs(b.armL) > 0.1) { PB.deg = b.armL; pitchBoneS(ch.rig, 'armL', 0); }
   // 내딛기: 공격이 몸을 앞으로 옮기는 동안 앞발은 들어 옮기고 뒷발은 디딘 자리에 남아 민다
   if (st === 'attack' && h.move && h.move.step && h.move.kind !== 'plunge' && (h.stepDist ?? 0) > 6) { if (b.move !== h.move || h.moveT < b.mt) { b.move = h.move; stepFoot(ch, 0, h.move.step[1] - h.move.step[0] + 0.03); } b.mt = h.moveT; } else b.move = null;
-  A.stretch = 1; A.drag = 0; A.lock = F.lock; A.max = (st === 'attack' && h.move && h.move.clip === 'atk3' ? 24.5 : F.max) * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; { const tu = st === 'turn' && (h.pivotV ?? 275) > 150 ? 1 : 0; b.pv += (tu - b.pv) * Math.min(1, dt * 26); if (b.pv < 1e-4) b.pv = 0; } A.pitch = b.lean; A.yaw = 0; A.shiftZ = 0; A.shiftY = -0.055 * b.pv; A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
+  A.stretch = 1; A.drag = 0; A.lock = F.lock; A.max = (st === 'attack' && h.move && h.move.clip === 'atk3' ? 24.5 : F.max) * ch.scale / 58; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; { const tu = st === 'turn' && (h.pivotV ?? 275) > 150 ? 1 : 0; b.pv += (tu - b.pv) * Math.min(1, dt * 26); if (b.pv < 1e-4) b.pv = 0; } A.pitch = b.lean; A.yaw = 0; A.shiftZ = 0; A.shiftY = -0.055 * b.pv; A.swing = st === 'run' || st === 'walk' ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = st === 'run' || st === 'walk' || st === 'turn' || st === 'idle' ? 11.5 : 0;
   // 층계 · 턱: 발마다 그 발밑의 바닥에 놓는다 (장면은 몸을 부드럽게 올려 그린다: ch.footY = 그림의 발바닥 높이)
   const y0 = ch.footY !== undefined && Math.abs(ch.footY - h.y) < 40 ? ch.footY : h.y;
   if (w && h.onGround && F.lock > 0) {
@@ -415,7 +442,7 @@ function actorBody(ch, e, S, D, atk, dt) {
   { const on = atk && (atk.clip === 'stab' || atk.clip === 'thrust') && (e.phase === 'strike' || (e.phase === 'windup' && e.stateT > atk.windup - 0.1) || e.phase === 'recover') ? 1 : 0; b.aim += (on - b.aim) * Math.min(1, dt * (on ? 20 : 9));
     const cw = b.car > b.aim ? b.car : b.aim;
     if (cw > 0.02) { const q = V.carry && b.car > 0.02 ? b.aim / (b.aim + b.car) : 1, r = 1 - q; CARRY.x = 0.02 * q + (r > 0 ? V.carry[0] * r : 0); CARRY.y = -0.06 * q + (r > 0 ? V.carry[1] * r : 0); CARRY.z = 0.99 * q + (r > 0 ? V.carry[2] * r : 0); CARRY.w = cw; CARRY.wrist = 0.9 + 0.55 * q; CARRY.rate = dt * (on ? 30 : 11); carryWeapon(ch); } else if (ch._cr) ch._cr = ch._cx = ch._cy = ch._cz = 0; }
-  const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = 0; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0;
+  const s = ch.scale / 58; A.stretch = 1; A.drag = V.drag ? 1 : 0; A.lock = F.lock; A.max = F.max * s; A.settle = F.settle; A.reach = b.reach; A.straight = b.straight; A.narrow = b.narrow; A.pitch = 0; A.yaw = b.yaw; A.shiftZ = 0; A.shiftY = b.drop; A.swing = walk ? 1 : 0; A.lift = F.lift; A.free = F.free; A.gL = 0; A.gR = 0; A.even = atk || down || F === W_HIT ? 0 : 11;
   if (atk && atk.lunge > 6 && e.phase === 'strike' && b.atk !== e.atk) { b.atk = e.atk; stepFoot(ch, 0, atk.strike + 0.06); } else if (!atk || e.phase === 'windup') b.atk = null;
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
 }
@@ -436,7 +463,7 @@ export function drivePerson(ch, p, dt, near = null) {
   S.look += (look - S.look) * Math.min(1, t * 6); if (Math.abs(S.look) > 0.5) { PB.deg = S.look * 0.42; pitchBoneS(rig, 'neck', 1); PB.deg = S.look * 0.48; pitchBoneS(rig, 'head', 1); }
   const k = Math.min(1, t * 9); S.back += ((up ?? 0) - S.back) * k; S.reach += ((up === undefined ? 0 : walk ? 0.6 : 0.999) - S.reach) * k;
   if (Math.abs(S.back) > 0.05) { PB.deg = S.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = S.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -S.back * 0.9; pitchBoneS(rig, 'neck', 0); }
-  const A = ASK, s = ch.scale / 58; A.lock = up === undefined ? 0 : 1; A.max = (walk ? 26.5 : 34.5) * s; A.settle = up === undefined || walk ? 0 : 1; A.reach = S.reach; A.straight = walk ? 0.992 : 0.9975; A.narrow = 1; A.pitch = 0; A.yaw = 0; A.shiftZ = 0; A.shiftY = 0; A.swing = walk ? 1 : 0; A.lift = 0.045; A.free = 14.5; A.drag = 0; A.stretch = st; A.gL = 0; A.gR = 0;
+  const A = ASK, s = ch.scale / 58; A.lock = up === undefined ? 0 : 1; A.max = (walk ? 26.5 : 34.5) * s; A.settle = up === undefined || walk ? 0 : 1; A.reach = S.reach; A.straight = walk ? 0.992 : 0.9975; A.narrow = 1; A.pitch = 0; A.yaw = 0; A.shiftZ = 0; A.shiftY = 0; A.swing = walk ? 1 : 0; A.lift = 0.045; A.free = 14.5; A.drag = 0; A.even = up === undefined ? 0 : 11; A.stretch = st; A.gL = 0; A.gR = 0;
   bendFlush(rig); B.soft = 14.5; BP.x = p.x; BP.y = p.y; BP.z = p.z; BP.dt = t; bodyStep(ch);
 }
 
