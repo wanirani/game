@@ -458,7 +458,8 @@ export default class V2Game extends Scene {
         for (let k = 0; k < q.length; k += 4) { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; const n = ((sd >>> 24) % 3) - 1; q[k] = Math.max(0, q[k] + n); q[k + 1] = Math.max(0, q[k + 1] + n); q[k + 2] = Math.max(0, q[k + 2] + n); }
         x.putImageData(d, 0, 6);
       }
-      const fy = 512 - Math.round(132 * (512 - SKY_CAP) / 512), g = x.createLinearGradient(0, fy, 0, 512); g.addColorStop(0, `rgba(${fr},${fg},${fb},0)`); g.addColorStop(1, `rgba(${fr},${fg},${fb},1)`); x.fillStyle = g; x.fillRect(0, fy, 2048, 512 - fy);   // the same share of the picture as before the cap
+      // LOOK2: the haze stands as high as the far bank of land (about 3 degrees over the horizon) and thins out above it: the land ended in a ruler-straight edge against the red sky
+      const g = x.createLinearGradient(0, 226, 0, 512), F = (a) => `rgba(${fr},${fg},${fb},${a})`; g.addColorStop(0, F(0)); g.addColorStop(0.2, F(0.2)); g.addColorStop(0.33, F(0.62)); g.addColorStop(0.42, F(1)); g.addColorStop(1, F(1)); x.fillStyle = g; x.fillRect(0, 226, 2048, 286);
       if (!this.skyTex) this.skyTex = glr.texture(() => c, {});
       else if (!glr.lost) { const gl = glr.gl; gl.bindTexture(gl.TEXTURE_2D, this.skyTex.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); }
       this._skyKey = skyKey;
@@ -532,8 +533,13 @@ export default class V2Game extends Scene {
     if (this.shd) { for (const _ of this.shd.build(W, area.stage.parts, area.stage)) { await this.cx.breath(8); if (!this.glr) return; } }   // LIGHT: what takes a shadow here, the lamps, the things' own shadows
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
     this.people.build(this, area, groundAt); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
-    { const B = W.boxes; let n = 0; for (let i = 0; i < B.length; i++) { const b = B[i]; if (b.solid && !b.walk && !b.gate && !b.actor && b.brk === undefined) n++; }   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
-      const O = (this._occ = new Float32Array(n * 6)); n = 0; for (let i = 0; i < B.length; i++) { const b = B[i]; if (!b.solid || b.walk || b.gate || b.actor || b.brk !== undefined) continue; O[n] = b.x0; O[n + 1] = b.x1; O[n + 2] = b.y0; O[n + 3] = b.y1; O[n + 4] = b.z0; O[n + 5] = b.z1; n += 6; } this._occN = n; }
+    { const B = W.boxes, V = []; for (let i = 0; i < B.length; i++) {   // what can hide the hero: walls and props (not floors, not the scene's own gate / person boxes)
+        const b = B[i], P = b.part, m = P?.mesh; if (!b.solid || b.walk || b.gate || b.actor || b.brk !== undefined) continue;
+        if (P ? P.t === 'blocker' || P.t === 'fence' && P.kind !== 'screen' || m === 'candles' || m === 'cemgate' : b.y1 - b.y0 > 700 && b.x1 - b.x0 < 100) continue;   // LOOK2: an unseen blocker, a railing, the bars of the cemetery gate hide nobody (his legs turned flat blue behind the thin rail at the great bell)
+        const y1 = P && (P.t === 'wall' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1;   // as high as it is DRAWN: a low wall's collision goes on far above it
+        V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1);
+      }
+      this._occ = new Float32Array(V); this._occN = V.length; }
     { const c = this._caps, sim = this.sim, hh = sim.hero;   // what the rules can do today (PLAY lane lands skill and bell later): the pad shows the rest as not usable yet
       c.skill = !!(sim.caps?.skill ?? (hh.callCd !== undefined || hh.skillMode !== undefined || TUNE.callCd !== undefined));   // PLAY: skill = whip hook / call (hero.callCd, skillMode)
       c.bell = !!(sim.caps?.bell ?? (hh.bellCd !== undefined || TUNE.bellCd !== undefined)); }                                 //       bell = echo (tap) / long ring (hold), hero.bellCd, bellCharge
@@ -715,7 +721,7 @@ export default class V2Game extends Scene {
     const glr = this.glr, gl = glr.gl, fx = this.fx, g = this.game, h = this.sim.hero;
     if (part === 2) { if (fx) { fx.clear(); if (!this.cx.slicing) { this._gl(g.viewW, g.viewH, 1, false); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, PX); } } return; }
     this._camera(1 / 60);
-    try { this.brk.warm(glr); warmMotion(this.heroA, this.cast.assets.values()); } catch (e) { console.warn('[v2g] warm:', String(e?.message ?? e)); }   // PERF: tables and buffers that were made in the frame that first needed them
+    try { this.brk.warm(glr); warmMotion(this.heroA, this.sim.enemies, this.cast.assets); } catch (e) { console.warn('[v2g] warm:', String(e?.message ?? e)); }   // PERF: tables and buffers that were made in the frame that first needed them
     if (fx) {
       const P = PRESET_IDS, x = h.x + 60, y = h.y, z = h.z, ev = fx.onEvent;
       fx.onEvent = null; fx.feelOn = false;   // warm-up is silent and must not leave a hit-stop or a flash behind
@@ -1310,9 +1316,9 @@ export default class V2Game extends Scene {
     glr.begin(vp, W.fog, W.sky.top, this.A);
     glr.uploadDyn(b.n);
     glr.drawDyn(this.skyTex, 0, nSky, false);
-    const M = this.envMeshes; let tris = 0, draws = 0;
+    const M = this.envMeshes; let tris = 0, draws = 0; glr.wind(1 + ((sim.time ?? 0) + a / 60) % 3600);   // LOOK2: grass, reeds and ivy move
     for (let i = 0; i < M.length; i++) { const m = M[i]; if (m.c && !m.c.on) continue; glr.drawMesh(m.mesh, m.tex); tris += m.tris; draws++; }
-    this.envStat.tris = tris; this.envStat.draws = draws;
+    glr.wind(0); this.envStat.tris = tris; this.envStat.draws = draws;
     this.brk.draw(glr, a);   // BREAK: the whole breakables (one draw), their pieces and the pickups (one draw, one more while pieces fade)
     gl.bindBuffer(gl.ARRAY_BUFFER, glr.dyn.buf); glr._attribs();
     glr.drawDyn(this.sprTex, nSky, nDecal, true);

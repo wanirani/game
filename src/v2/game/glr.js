@@ -6,14 +6,16 @@ import { VERT_BYTES } from '../b/world.js';
 
 const VS = `
 attribute vec3 aPos; attribute vec2 aUV; attribute vec4 aCol; attribute vec4 aExt;
-uniform mat4 uVP; uniform vec3 uFog; uniform float uBiasK;
+uniform mat4 uVP; uniform vec3 uFog; uniform float uBiasK; uniform float uWind;   // uWind: seconds, 0 = off (LOOK2: grass, reeds, ivy and flowers of the static meshes carry 255 - sway in aExt.x - env/life.js)
 varying vec2 vUV; varying vec4 vCol; varying vec3 vExt;
 void main() {
-  vec4 p = uVP * vec4(aPos, 1.0);
+  vec3 q = aPos; float al = aExt.x;
+  if (uWind > 0.0) { q.x += (1.0 - al) * 51.0 * (0.65 * sin(uWind * 1.7 + aPos.x * 0.021 + aPos.z * 0.013) + 0.35 * sin(uWind * 4.3 + aPos.x * 0.09)); al = 1.0; }
+  vec4 p = uVP * vec4(q, 1.0);
   float f = clamp((p.w - uFog.x) / (uFog.y - uFog.x), 0.0, 1.0);
   p.z -= aExt.z * 255.0 * uBiasK;
   gl_Position = p; vUV = aUV; vCol = aCol * 1.9921875;
-  vExt = vec3(aExt.x, aExt.y, f * (2.0 - f) * uFog.z * aExt.w);
+  vExt = vec3(al, aExt.y, f * (2.0 - f) * uFog.z * aExt.w);
 }`;
 const FS = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
@@ -65,7 +67,7 @@ export class GLR {
     gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('GL link: ' + gl.getProgramInfoLog(pr));
     this.prog = pr;
-    this.u = { vp: gl.getUniformLocation(pr, 'uVP'), fog: gl.getUniformLocation(pr, 'uFog'), fogCol: gl.getUniformLocation(pr, 'uFogCol'), bias: gl.getUniformLocation(pr, 'uBiasK'), tex: gl.getUniformLocation(pr, 'uTex') };
+    this.u = { vp: gl.getUniformLocation(pr, 'uVP'), fog: gl.getUniformLocation(pr, 'uFog'), fogCol: gl.getUniformLocation(pr, 'uFogCol'), bias: gl.getUniformLocation(pr, 'uBiasK'), wind: gl.getUniformLocation(pr, 'uWind'), tex: gl.getUniformLocation(pr, 'uTex') };
     gl.useProgram(pr); gl.uniform1i(this.u.tex, 0);
     for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
@@ -122,7 +124,7 @@ export class GLR {
     gl.uniformMatrix4fv(this.u.vp, false, vp);
     gl.uniform3f(this.u.fog, fog.near, fog.far, fog.max);
     gl.uniform3f(this.u.fogCol, fog.color[0], fog.color[1], fog.color[2]);
-    gl.uniform1f(this.u.bias, A);   // 깊이 당김: 클립 z = A·(뷰 깊이) + B 이므로 d 만큼 당기려면 A·d 를 뺀다
+    gl.uniform1f(this.u.wind, 0); gl.uniform1f(this.u.bias, A);   // 깊이 당김: 클립 z = A·(뷰 깊이) + B 이므로 d 만큼 당기려면 A·d 를 뺀다
     gl.activeTexture(gl.TEXTURE0);
   }
   _attribs() {
@@ -132,6 +134,8 @@ export class GLR {
     gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, VERT_BYTES, 20);
     gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, VERT_BYTES, 24);
   }
+  /** LOOK2: the wind over the area's meshes from here on: seconds (0 = off, for everything else: its aExt.x is the alpha) */
+  wind(t) { this.gl.uniform1f(this.u.wind, t); }
   /** 불투명 세계 메시 */
   drawMesh(m, t) {
     const gl = this.gl; if (!m.buf || !t.tex) return;

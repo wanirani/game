@@ -89,11 +89,11 @@ export function graveyard(era = 'now', flags = {}) {
     // was held by the stone's side in the air and dropped INTO the slot, wedged between stone and wall. The story's stone stays where it is: an unseen blocker closes the slot up
     // to the terrace + a step, so that stretch of the edge (x 426..478) holds a body like a rail and he goes off beside it (gap rule: 0 = closed)
     { t: 'blocker', x: 426, z: 1830, w: 52, d: 20, y: 0, h: TY + 20 },
-    { t: 'deco', mesh: 'candles', x: 520, z: 1000, light: { r: 180, i: 1.0, y: 20 } },
+    { t: 'deco', mesh: 'candles', x: 497, z: 976, light: { r: 190, i: 1.15, y: 24 } },   // LOOK2: at the foot of the gate wall, beside the rest spot (540, 1010), not in it
     // WORLD-2: the road-bell post in front of the ossuary (empty until the bell is hung in 1697; a rusted bell tonight once it was) and the whip ring on the terrace edge
     { t: 'prop', mesh: 'roadbell', x: 500, z: 1940, h: 176, solid: 16, solidZ: 14, solidH: 150, state: hung ? (now ? 'rusty' : 'hung') : 'empty', old: now, light: hung ? { r: 170, i: 0.7, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } : null },
     { t: 'prop', mesh: 'whipring', x: 644, z: 1866, h: 150, solid: 12, solidZ: 12, solidH: 170, light: { r: 150, i: 0.6, y: 150, c: [0.62, 0.86, 1] } },
-    ...['a', 'b'].filter((g) => flags['carved_' + g]).map((g) => ({ t: 'deco', mesh: 'candles', x: g === 'a' ? 300 : 900, z: 1540, n: 3, light: { r: 150, i: 0.8, y: 20 } })));
+    ...['a', 'b'].filter((g) => flags['carved_' + g]).map((g) => ({ t: 'deco', mesh: 'candles', x: g === 'a' ? 336 : 864, z: 1574, n: 3, light: { r: 160, i: 0.95, y: 22 } })));
   if (now) { for (const [x, z] of [[300, 1200], [900, 1250], [600, 1520], [320, 1800], [880, 1820], [600, 1980]]) anchors.push({ id: `mist_${x}_${z}`, kind: 'mist', x, y: z > 1850 ? TY : 0, z, size: 2.4 }); anchors.push({ id: 'fog_field', kind: 'fog_bank', x: 600, y: 0, z: 1500, size: 8 }); }
   else anchors.push({ id: 'mist_low', kind: 'mist', x: 600, y: 0, z: 1500, size: 1.5 });
   P.push(...beyondGraveyard(now));   // WORLD-LOOK: more graves, bare trees and low hills beyond the walls - nothing of it is reachable

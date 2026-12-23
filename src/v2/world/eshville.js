@@ -106,7 +106,7 @@ export function eshville(era, flags = {}) {
     // WORLD-LOOK: the two braziers by the tower door stand in front of the tower's buttresses now (x 3778 / 4022, a little smaller: h 96, bowl 76 wide) with a collision as wide
     // as the bowl and taller than a jump: at (3810 / 3990, 1590) their bowls reached over the door's edge, their 22-wide boxes let the hero stand inside the bowl, and Alberto and Elise stood in the rim
     { t: 'prop', mesh: 'brazier', h: 96, solid: 36, solidZ: 32, solidH: 300, x: 3778, y: 84, z: 1558, light: { r: 380, i: 1.8, y: 78, c: [1, 0.55, 0.22] } }, { t: 'prop', mesh: 'brazier', h: 96, solid: 36, solidZ: 32, solidH: 300, x: 4022, y: 84, z: 1558, light: { r: 380, i: 1.8, y: 78, c: [1, 0.55, 0.22] } },
-    { t: 'deco', mesh: 'candles', x: 3620, y: 84, z: 1600, light: { r: 200, i: 1.1, y: 20 } },
+    { t: 'prop', mesh: 'candles', x: 3592, y: 84, z: 1594, h: 26, n: 6, solid: 15, solidZ: 11, solidH: 140, light: { r: 210, i: 1.25, y: 24 } },   // LOOK2: beside the rest spot (3640), not on it: he stands next to the flames and is lit by them; their box keeps him out of them
     LAMP(3700, 960), LAMP(4100, 960),
     { t: 'deco', mesh: 'deadtree', x: 3420, z: 1130, h: 280 }, { t: 'deco', mesh: 'deadtree', x: 4330, z: 1160, h: 250, flip: true },
     ...[[3380, 1060, 'point', 92], [3470, 1090, 'round', 80], [3560, 1050, 'cross', 96], [3500, 1190, 'obelisk', 120], [3380, 1200, 'broken', 80], [4240, 1070, 'round', 84], [4390, 1060, 'point', 90], [4250, 1200, 'ledger', 80], [4400, 1190, 'cross', 100]].map(([x, z, kind, h]) => ({ t: 'deco', mesh: 'grave', kind, x, z, h })),
@@ -130,8 +130,11 @@ export function eshville(era, flags = {}) {
       { t: 'prop', mesh: 'cart', x: 820, z: 252, h: 104, solid: 90, solidZ: 36 }, { t: 'prop', mesh: 'goods', x: 1040, z: 250, h: 92, solid: 64, solidZ: 40, solidH: 70 },   // barrels, crates and sacks in one generated model (was a barrel and a crate)
       { t: 'prop', mesh: 'wreck', x: 1290, z: 258, w: 130, fire: false, solid: 60, solidZ: 24, solidH: 60 });
     anchors.push(out ? { id: 'smoke_wreck', kind: 'smoke', x: 450, y: 20, z: 244, size: 1 } : { id: 'fire_wreck', kind: 'fire', x: 450, y: 20, z: 244, size: 1.2, light: true }, { id: 'smoke_wreck2', kind: 'smoke', x: 1290, y: 40, z: 250, size: 1 });
-    fire('out', 'fire_h1a', 90, 70, 296, 40, 56); fire('out', 'fire_h1roof', 200, 210, 300, 190, 84, 520); fire('out', 'fire_ruin', 440, 96, 300, 120, 64, 380);
-    fire('out', 'fire_h3a', 1120, 72, 296, 40, 60); fire('out', 'fire_h3roof', 1300, 230, 300, 210, 90, 540);
+    // LOOK2: every fire has something that burns: the roofs' rafters over the wall tops, and a window each for the two fires on the house fronts (they hung on a bare wall)
+    add('out', { t: 'deco', mesh: 'burntroof', x: 200, y: 210, z: 300, w: 256, n: 8, seed: 3, hot: !out }, { t: 'deco', mesh: 'burntroof', x: 440, y: 96, z: 300, w: 146, h: 62, n: 5, seed: 6, hot: !out }, { t: 'deco', mesh: 'burntroof', x: 1300, y: 230, z: 300, w: 276, h: 82, n: 9, seed: 8, hot: !out });
+    if (!out) for (const p of P) if (p.t === 'wall' && p.x === -60 && p.kit?.burnt) for (const q of p.kit.windows) if (q.u === 344) q.lit = 0.95;   // the window that burns is lit from inside
+    fire('out', 'fire_h1a', 284, 72, 297, 36, 56); fire('out', 'fire_h1roof', 200, 208, 314, 190, 84, 520); fire('out', 'fire_ruin', 440, 94, 314, 120, 64, 380);
+    fire('out', 'fire_h3a', 1028, 74, 297, 36, 60); fire('out', 'fire_h3roof', 1300, 228, 314, 210, 90, 540);
     if (!out) for (const [x, z] of [[230, 120], [760, 200], [1180, 60]]) anchors.push({ id: 'embers_' + x, kind: 'embers', x, y: 0, z, size: 1 });
     add('street', { t: 'prop', mesh: 'hay', x: 3060, z: 262, h: 62, solid: 34, solidZ: 16 });   // (BREAK: the crate at 2150 and the sacks at 1960 are breakables now)
     add('east', { t: 'prop', mesh: 'wreck', x: 4560, z: 200, w: 140, solid: 64, solidZ: 26, solidH: 60, ...(out ? { fire: false } : { light: FIRE(440, 2.0) }) }, { t: 'prop', mesh: 'cart', x: 3560, z: 830, h: 104, solid: 90, solidZ: 36 });   // (BREAK: the barrel at 4080, 846 and the sacks at 4340, 842 are breakables now)

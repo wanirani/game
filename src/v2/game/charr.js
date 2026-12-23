@@ -64,6 +64,7 @@ void main() {
   vec3 v = normalize(uEye - vWP);
   float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6) * clamp(n.y * 0.5 + 0.75, 0.0, 1.0);
   vec3 rgb = t.rgb * (uTint * (uAmb + uSun * wrap) + vLit + uLK * (lm * lm * (3.0 - 2.0 * lm)) + uKey.rgb * (kd * kd)) + uRim.rgb * (rim * uRim.a * uRimK * (1.0 + uKey.a * clamp(0.25 - nl, 0.0, 1.0)));   // key and rim: the figure is lit, the ground around it stays dark (0, 0, 0, 0 and 1 = as before)
+  { float mx = max(max(rgb.r, rgb.g), rgb.b); if (mx > 0.5) rgb *= (0.5 + 0.4 * (1.0 - exp((0.5 - mx) * 1.7))) / mx; }   // LOOK2: a soft shoulder over 0.5 - white cloth in a dark room or beside a lamp keeps its folds and the lamp's colour (it burned out to flat white)
   rgb = mix(rgb, vec3(1.0), uFx.x);
   rgb = mix(rgb, uTint, uFx.w);
   rgb = mix(rgb, uFogCol, vFog);

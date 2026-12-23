@@ -99,7 +99,7 @@ export function ossuary(era = 'now', flags = {}) {
       { t: 'deco', mesh: 'candles', x: 330, y: 62, z: 470, n: 5, light: { r: 200, i: 1.0, y: 20 } }, { t: 'deco', mesh: 'candles', x: 870, y: 62, z: 820, n: 5, light: { r: 200, i: 1.0, y: 20 } }, { t: 'deco', mesh: 'candles', x: 340, y: 62, z: 900, n: 4, light: { r: 200, i: 1.0, y: 20 } });
     add('c2', { t: 'prop', mesh: 'coffin', x: 240, z: 1900, h: 62, solid: 58, solidZ: 22, solidH: 46 });
     add('c4', { t: 'deco', mesh: 'candles', x: 520, z: 3850, n: 6, light: { r: 220, i: 1.1, y: 20 } }, { t: 'deco', mesh: 'candles', x: 690, z: 3850, n: 6, light: { r: 220, i: 1.1, y: 20 } });
-    add('c3', { t: 'deco', mesh: 'candles', x: 340, z: 2900, n: 6, light: { r: 220, i: 1.1, y: 20 } }, { t: 'deco', mesh: 'candles', x: 560, z: 2600, n: 3, light: { r: 180, i: 0.9, y: 20 } });
+    add('c3', { t: 'prop', mesh: 'candles', x: 388, z: 2912, h: 26, n: 6, solid: 15, solidZ: 11, solidH: 140, light: { r: 230, i: 1.25, y: 24 } }, { t: 'deco', mesh: 'candles', x: 560, z: 2600, n: 3, light: { r: 180, i: 0.9, y: 20 } });
     anchors.push({ id: 'mist_low', kind: 'mist', x: 600, y: 0, z: 3300, size: 1.2 });
   } else {      // a hundred years of coffins and bones
     const ST = (chunk, x, z, o = {}) => { const h = Math.min(o.h ?? 104, 104); add(chunk, { t: 'prop', mesh: 'coffinstack', x, z, solid: h * 0.64, solidZ: h * 0.36, solidH: h * 0.87, ...o, h }); },   // WORLD-3: no stack on the floor is taller than 104 (150-170 hid the hero behind it: the camera's ray to his head clears 100 + 0.49 x distance)
@@ -115,7 +115,7 @@ export function ossuary(era = 'now', flags = {}) {
     ST('c4', 162, 3035, { h: 96 }); ST('c4', 1038, 3035, { h: 96, flip: true }); BP('c4', 146, 3450, 40); BP('c4', 1054, 3450, 40);   // flush in the corners and against the walls (no slot behind, nothing over 104) BP('c4', 420, 3860, 44, { deco: true }); BP('c4', 790, 3860, 44, { deco: true });
     add('c1', { t: 'light', x: 600, y: 230, z: 200, r: 460, c: COLD, i: 0.75 }, { t: 'light', x: 600, y: 140, z: 860, r: 380, c: COLD, i: 0.6 });
     add('c2', { t: 'light', x: 600, y: 160, z: 1300, r: 460, c: COLD, i: 0.7 }, { t: 'light', x: 560, y: 260, z: 1800, r: 640, c: COLD, i: 0.8 });
-    add('c3', { t: 'light', x: 420, y: 230, z: 2580, r: 480, c: COLD, i: 0.75 }, { t: 'deco', mesh: 'candles', x: 340, z: 2900, n: 6, light: { r: 220, i: 1.1, y: 20 } });
+    add('c3', { t: 'light', x: 420, y: 230, z: 2580, r: 480, c: COLD, i: 0.75 }, { t: 'prop', mesh: 'candles', x: 388, z: 2912, h: 26, n: 6, solid: 15, solidZ: 11, solidH: 140, light: { r: 230, i: 1.25, y: 24 } });
     add('c4', { t: 'light', x: 600, y: 300, z: 3380, r: 760, c: COLD, i: 0.75 }, { t: 'light', x: 600, y: 200, z: 3780, r: 480, c: [0.7, 0.66, 1], i: 1.2 });
     for (const [x, z, s] of [[600, 500, 2], [600, 1300, 2.4], [600, 1800, 2.4], [600, 2600, 2], [600, 3350, 3]]) anchors.push({ id: 'mist_' + z, kind: 'mist', x, y: 0, z, size: s });
     anchors.push({ id: 'gap_fog', kind: 'fog_bank', x: 600, y: -120, z: 1300, size: 4 });

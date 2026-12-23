@@ -266,7 +266,7 @@ export class Breakables {
   _shown(p) { const left = PICK.life - p.t; if (left > PICK.blink) return true; const f = 5 + 9 * (1 - left / PICK.blink); return ((p.t * f) % 1) < 0.62; }
   _lift(p, t) { return p.what === 0 ? 7.6 + (p.rest ? 1.2 + 1.2 * Math.sin(t * 3.2 + p.seq) : 0) : p.what === 1 ? 9 + (p.rest ? 2 + 1.6 * Math.sin(t * 2.6 + p.seq) : 0) : 12 + 3 * Math.sin(t * 2.2 + p.seq * 0.7); }
   /** PERF: behind the loading screen - the models of the pickups and the buffer of the pieces (820 KB) were made in the frame in which the first thing broke */
-  warm(glr) { pickupModels(); if (!glr.lost) this._dyn(glr); }
+  warm(glr) { pickupModels(); const L = this.sc.sim?.breakables; if (L) for (let i = 0; i < L.length; i++) if (!L[i].broken) pieceModels(L[i].kind, L[i].id); if (!glr.lost) this._dyn(glr); }
   _dyn(glr) { const gl = glr.gl; if (!this.dbuf || this.dgen !== glr.restored) { this.dbuf = gl.createBuffer(); this.dgen = glr.restored; gl.bindBuffer(gl.ARRAY_BUFFER, this.dbuf); gl.bufferData(gl.ARRAY_BUFFER, this.dab.byteLength, gl.DYNAMIC_DRAW); } else gl.bindBuffer(gl.ARRAY_BUFFER, this.dbuf); }
   /** called right after the static world meshes, with the world program bound: the whole things, then pieces and pickups */
   draw(glr, a) {
