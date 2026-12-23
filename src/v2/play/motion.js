@@ -199,6 +199,11 @@ const _oT = { fade: 0.12, time: 0.5, speed: 1, restart: false };
 const POT = (fade) => { _oT.fade = fade; return _oT; };
 const pick = (C, a, b, c, d) => (a && C[a] ? a : b && C[b] ? b : c && C[c] ? c : d && C[d] ? d : null);   // (나머지 인자 배열을 만들지 않는다)
 
+// Everything a body keeps from tick to tick, laid out at birth: every number is a fraction field from the first moment (settle: 0.5, then its value), so all bodies share ONE
+// layout for good. Fields that came into being one by one as the fight needed them gave four layouts at once; the engine then threw the fast code away and boxed every number it read.
+const settle = (o) => { for (const k in o) if (typeof o[k] === 'number') { const v = o[k]; o[k] = 0.5; o[k] = v; } return o; };
+const heroPm = (ch) => settle({ turnDir: 0, landC: -1, wasDead: false, prev: '', prev0: '', ang: Math.atan2(ch.dz, ch.dx), angV: 0, ready: 0, lean: 0, coil: 0, look: 0, b: null });
+const actorPm = (e) => settle({ turnDir: 0, init: false, pitch: NaN, bow: 0, gx: NaN, gz: 0, gp: 0, g0: 0, rev: 0, b: null });
 /**
  * 영웅 상태(sim.hero) → 방향 · 클립. ch = Char3D. 장면은 이 뒤에 ch.place(h.x, h.y, h.z) 로 놓고 그리면 된다.
  * 라이브러리 클립이 아직 없으면 시범판의 몰이(char3d/hero3d.js)로 돈다.
@@ -206,7 +211,7 @@ const pick = (C, a, b, c, d) => (a && C[a] ? a : b && C[b] ? b : c && C[c] ? c :
 export function driveHero(ch, h, dt, T = TUNE, world = null) {
   const C = ch.asset.clips;
   if (!attach(ch.asset, true) || !C.roll || !C.atk3) return driveHeroProto(ch, h, dt, T);
-  const S = (ch._pm ??= { turnDir: 0, landC: null, wasDead: false, prev: '' }), A = ch.anim, st = h.anim;
+  const S = (ch._pm ??= heroPm(ch)), A = ch.anim, st = h.anim;
   // ── 방향 ──
   if (h.dead || st === 'hurt') { /* 그대로 둔다: 맞고 밀리는 쪽으로 돌지 않는다 */ }
   else if (st === 'attack' || st === 'parry' || st === 'block') { TG.x = h.dirX; TG.z = h.dirZ; turn(ch, S, dt, 42, 40); }
@@ -214,12 +219,12 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   else if (st === 'guard') { TG.x = h.dirX; TG.z = h.dirZ; turn(ch, S, dt, 22, 18); }
   else if (T.legacyTurn) { TG.x = h.dirX; TG.z = h.dirZ; turn(ch, S, dt, h.onGround ? 22 : 12, 15); }
   else { TG.x = h.dirX; TG.z = h.dirZ; turn(ch, S, dt, 90, 40); }   // 걷고 달리고 돌아설 때: 규칙이 몸의 방향을 이미 빠르기를 묶어 돌린다(sim._locomote) — 그림은 그대로 따른다 (속도와 몸이 어긋나지 않게)
-  { const a1 = Math.atan2(ch.dz, ch.dx); let da = a1 - (S.ang ?? a1); if (da > Math.PI) da -= Math.PI * 2; else if (da < -Math.PI) da += Math.PI * 2; const w = dt > 0 ? da / dt : 0; S.ang = a1; S.angV = (S.angV ?? 0) + (w - (S.angV ?? 0)) * Math.min(1, dt * 14); }   // 도는 빠르기 (rad/초, + = 왼쪽으로)
+  { const a1 = Math.atan2(ch.dz, ch.dx); let da = a1 - S.ang; if (da > Math.PI) da -= Math.PI * 2; else if (da < -Math.PI) da += Math.PI * 2; const w = dt > 0 ? da / dt : 0; S.ang = a1; S.angV += (w - S.angV) * Math.min(1, dt * 14); }   // 도는 빠르기 (rad/초, + = 왼쪽으로)
   // ── 클립 ──
   if (S.wasDead && !h.dead) A.play('idle', PO(0, null, 1, true));   // 다시 시작: 누운 자세에서 섞이지 않고 바로 선다
   S.wasDead = !!h.dead;
   if (st === 'land' && S.prev !== 'land') S.landC = 0;
-  if (S.landC != null) { S.landC += dt; if ((st !== 'land' && st !== 'idle') || S.landC > 0.3) S.landC = null; }
+  if (S.landC >= 0) { S.landC += dt; if ((st !== 'land' && st !== 'idle') || S.landC > 0.3) S.landC = -1; }   // (-1 = not landing)
   S.prev = st;
   if (h.dead) A.play(pick(C, 'knockdown', 'death'), PO(0.08, Math.min((h.deadT ?? h.animT) * 1.3, 2.45)));
   else if (st === 'hurt') A.play(h.heavyHurt && C.hit_heavy ? 'hit_heavy' : 'hit_light', PO(0.04, 0.02 + h.animT * 1.3));
@@ -240,7 +245,7 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   else if (st === 'roll') { const u = h.roll ? clamp(h.roll.t / h.roll.dur, 0, 1) : 0; _oT.time = 0.13 + u * 0.89; A.play('roll', POT(0.05)); }
   else if (st === 'jump') A.play('jump', PO(0.05, 0.1 + h.animT));
   else if (st === 'fall') A.play('air', PO(0.14));
-  else if (S.landC != null) A.play('land', PO(0.04, 0.04 + S.landC * 1.5));
+  else if (S.landC >= 0) A.play('land', PO(0.04, 0.04 + S.landC * 1.5));
   else if (st === 'turn') {
     // 돌아서기: 달리던 것은 디딘 한 발로 돌며 다른 다리를 박차는 자세까지 당겨 온다. 걷던 것(walkBelow + 30 아래)은 제자리걸음으로 돈다. (달리다 멈추기는 따로 동작이 없다: 서 있기로 섞이는 동안 디딘 발이 남고 무게가 뒤로 갔다 온다 — heroBody)
     const total = Math.max(0.08, ((h.pivotA ?? 3.1) - (T.pivotEnd ?? 45) * 0.01745) / (T.pivotRate ?? 14.8)), u = (h.pivotT ?? 0) / total;
@@ -253,20 +258,20 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   A.update(dt);
   // 준비 자세(락온한 채 서 있을 때): idle_combat 은 칼끝이 등 뒤를 본다 → 칼 든 팔만 겨눔 자세(guard_walk 의 팔: 칼끝이 앞)로 덮는다. 공격이 시작되면 0.1초에 풀려 준비 동작이 그대로 나온다
   const rdy = st === 'idle' && h.lock != null && !h.dead && A.cur === C.idle_combat && C.block && !T.legacyTurn ? 1 : 0;
-  S.ready = (S.ready ?? 0) + (rdy - (S.ready ?? 0)) * Math.min(1, dt * (rdy ? 9 : 16));
+  S.ready += (rdy - S.ready) * Math.min(1, dt * (rdy ? 9 : 16));
   const readyOn = S.ready > 0.02;
   if (readyOn) layerBones(ch.rig, (ch.asset._readyPose ??= sampleClip(C.block, 0.42, new CPose())), READY_ARM, S.ready);
   // 달릴 때 윗몸을 조금 세운다: 달리기 클립은 26° 숙어 있어 위에서 비스듬히 보는 카메라에 얼굴이 묻힌다 → 골반–머리 선으로 19° 쯤
-  S.lean = (S.lean ?? 0) + ((st === 'run' && !h.dead ? 1 : 0) - (S.lean ?? 0)) * Math.min(1, dt * 9);
+  S.lean += ((st === 'run' && !h.dead ? 1 : 0) - S.lean) * Math.min(1, dt * 9);
   if (S.lean > 0.02) {
     const up = -(T.runLeanFix ?? 12) * S.lean;   // + = 앞으로 숙임
     PB.deg = up * 0.55; pitchBoneS(ch.rig, 'spine', 0); PB.deg = up * 0.45; pitchBoneS(ch.rig, 'spine2', 0);
-    const bank = clamp(-(S.angV ?? 0) * (T.runBank ?? 1.1), -11, 11) * S.lean;   // 돌 때 도는 쪽으로 몸을 기울인다 (달리는 동안만)
+    const bank = clamp(-S.angV * (T.runBank ?? 1.1), -11, 11) * S.lean;   // 돌 때 도는 쪽으로 몸을 기울인다 (달리는 동안만)
     if (Math.abs(bank) > 0.3) { PB.deg = bank * 0.5; pitchBoneS(ch.rig, 'hips', 2); pitchBoneS(ch.rig, 'spine', 2); }
   }
   // 모으기: 모일수록 윗몸을 앞으로 웅크린다(용수철을 감듯이) — 놓으면 0.07초에 풀리며 휘두름이 그 힘을 받아 나간다 (TUNE.chargeCoil 도, 0 이면 끈다)
   const coil = st === 'charge' && !h.dead ? Math.min(1, h.charge ?? 0) : 0;
-  S.coil = (S.coil ?? 0) + (coil - (S.coil ?? 0)) * Math.min(1, dt * 14);
+  S.coil += (coil - S.coil) * Math.min(1, dt * 14);
   if (S.coil > 0.02) { const cd = (T.chargeCoil ?? 12) * S.coil; PB.deg = cd * 0.6; pitchBoneS(ch.rig, 'spine', 0); PB.deg = cd * 0.4; pitchBoneS(ch.rig, 'spine2', 0); }
   // the bell that will not answer (WHIP2; hero.recoil 1 -> 0 over 0.3 s, written by src/v2/game/crossing.js - the rules do not read it): thrown back from the bell -
   // the upper body rocks back 15 degrees and the ringing arm is jerked back and down, then both ease home. Picture only.
@@ -282,7 +287,7 @@ export function driveHero(ch, h, dt, T = TUNE, world = null) {
   else if (st === 'idle' && !h.dead && ch.near) {   // 싸움이 없을 때: 곁의 사람 · 살필 것을 본다 (장면이 ch.near 에 적는다)
     const tx = ch.near.x - h.x, tz = ch.near.z - h.z, f = tx * ch.dx + tz * ch.dz, l = tz * ch.dx - tx * ch.dz, a = Math.atan2(l, f); if (f * f + l * l > 400 && Math.abs(a) < 1.9) look = clamp(a * 57.3, -52, 52);
   }
-  S.look = (S.look ?? 0) + (look - (S.look ?? 0)) * Math.min(1, dt * 8);
+  S.look += (look - S.look) * Math.min(1, dt * 8);
   if (Math.abs(S.look) > 0.5) { PB.deg = S.look * 0.4; pitchBoneS(ch.rig, 'neck', 1); PB.deg = S.look * 0.45; pitchBoneS(ch.rig, 'head', 1); PB.deg = S.look * 0.15; pitchBoneS(ch.rig, 'spine2', 1); }
   heroBody(ch, h, S, st, dt, T, world);
 }
@@ -302,7 +307,7 @@ const FL = { x: 0.5, z: 0.5, y: 0.5 };
 function floorAt(w, h) { let g; if (w._gq) { w.qx = FL.x; w.qz = FL.z; w.qy = h.y + 18; w._gq(); g = w.g; } else g = w.ground(FL.x, FL.z, h.y + 18); FL.y = g > h.y - 20 && g < h.y + 19 ? g : h.y; }
 function heroBody(ch, h, S, st, dt, T, w) {
   const air = !h.onGround && st !== 'roll' && !h.dead, F = h.dead ? FT.dead : air ? FT.air : FT[st === 'idle' && ch.anim.cur === ch.asset.clips.idle_combat ? 'ready' : FT_OF[st] ?? 'act'], B = bodyOf(ch), A = ASK;
-  if (S.b === undefined) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, head: F.head, armL: F.armL, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null };
+  if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, head: F.head, armL: F.armL, lean: 0.001, leanV: 0.001, pv: 0.001, gl: 0.001, gr: 0.001, br: 0.001, v: 0.01, mt: 0.01, move: null };
   const b = S.b, k = Math.min(1, dt * 13);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k; b.head += (F.head - b.head) * k; b.armL += (F.armL - b.armL) * k;
   // 무게: 빨라지면 앞으로, 멈추면 뒤로 기울었다가 돌아온다 (발은 그 자리) — 속도가 바뀐 만큼 밀리는 용수철
@@ -328,7 +333,8 @@ function heroBody(ch, h, S, st, dt, T, w) {
 
 /** 적의 걸음 시각: 규칙의 걸음 주기를 따르되, 뒤로 물러나는 동안은 걸음도 거꾸로 간다 (예전에는 앞으로 걷는 다리로 뒤로 밀려났다). → _oT.time */
 function walkPhase(ch, e, S, c, dt) {
-  if (S.gx === undefined) { S.gx = e.x; S.gz = e.z; S.gp = e.gait; S.g0 = e.gait; S.rev = 0; }
+  if (S.gx !== S.gx) {   // (NaN: its first step)
+    S.gx = e.x; S.gz = e.z; S.gp = e.gait; S.g0 = e.gait; S.rev = 0; }
   const f = (e.x - S.gx) * ch.dx + (e.z - S.gz) * ch.dz, l = (e.z - S.gz) * ch.dx - (e.x - S.gx) * ch.dz; S.gx = e.x; S.gz = e.z;
   if (dt > 0) { if (f < 0 && -f > Math.abs(l) * 0.7) S.rev = 1; else if (f > Math.abs(l) * 0.2 || f * f + l * l < 1e-6) S.rev = 0; }
   let d = e.gait - S.g0; S.g0 = e.gait; if (d < -0.5) d += 1; S.gp = (S.gp + (S.rev ? -d : d) + 1) % 1; if (S.b) S.b.rev = S.rev;
@@ -340,7 +346,7 @@ function walkPhase(ch, e, S, c, dt) {
  */
 export function driveActor(ch, e, dt) {
   const D = e.def ?? (e.kind != null ? KINDS[e.kind] : null);
-  const S = (ch._pm ??= { turnDir: 0, init: false }), C = ch.asset.clips, A = ch.anim;
+  const S = (ch._pm ??= actorPm(e)), C = ch.asset.clips, A = ch.anim;
   if (!D) {
     attach(ch.asset, true);
     TG.x = e.dirX ?? e.facing ?? 1; TG.z = e.dirZ ?? 0; turn(ch, S, dt, 12, 14);
@@ -366,9 +372,9 @@ export function driveActor(ch, e, dt) {
   A.update(dt);
   // 숙임: 나는 것(박쥐)은 몸을 앞으로 숙여 날고 내리꽂을 때 더 숙인다. 떠다니는 것은 움직이는 만큼 숙여 자락이 뒤로 흐른다. (골반 뼈를 돌린다 → 장면은 ch.place 그대로)
   const strike = atk && e.phase === 'strike', want = D.pitch ? D.pitch + (strike ? 24 : 0) : D.floats ? (e.kneel > 0 ? 52 : strike ? (atk.pulse ? 6 : 20) : 12 * clamp((e.moved ?? 0) / (D.speed || 60), 0, 1)) : 0;
-  S.pitch = (S.pitch ?? want) + (want - (S.pitch ?? want)) * Math.min(1, dt * 7);
+  if (S.pitch !== S.pitch) S.pitch = want; S.pitch += (want - S.pitch) * Math.min(1, dt * 7);
   if (S.pitch > 0.5 && e.state !== 'dead') { PB.deg = S.pitch; pitchBoneS(ch.rig, 'hips', 0); }
-  S.bow = (S.bow ?? 0) + ((e.kneel > 0 && e.state !== 'dead' ? 1 : 0) - (S.bow ?? 0)) * Math.min(1, dt * 5);   // 무릎 꿇음: 윗몸을 깊이 숙인다 (자락은 그대로 드리운 채)
+  S.bow += ((e.kneel > 0 && e.state !== 'dead' ? 1 : 0) - S.bow) * Math.min(1, dt * 5);   // 무릎 꿇음: 윗몸을 깊이 숙인다 (자락은 그대로 드리운 채)
   if (S.bow > 0.02) { pitchBone(ch.rig, 'spine', 24 * S.bow); pitchBone(ch.rig, 'spine2', 20 * S.bow); pitchBone(ch.rig, 'neck', 12 * S.bow); }
   if (D.floats || D.fly) bendFlush(ch.rig);
   if (D.floats) pinLegs(ch.rig); else if (D.fly) { if (S.pitch > 0.5 && e.state !== 'dead') ch.rig.pose(); } else actorBody(ch, e, S, D, atk, dt);
@@ -389,7 +395,7 @@ const WT = {
 const WT0 = { stand: FEET({ settle: 1, max: 36.5, reach: 0.999, straight: 0.99 }), walk: FEET({ max: 30.5 }), rattle: 0, drop: 0.01 }, W_ATK = FEET({ max: 44.5 }), W_HIT = FEET({ max: 30.5 }), W_DOWN = FEET({ lock: 0 });
 function actorBody(ch, e, S, D, atk, dt) {
   const V = WT[D.model] ?? WT0, dead = e.state === 'dead' || e.dead, down = dead || e.anim === 'buried' || e.state === 'rise', walk = e.anim === 'walk' && !atk && !down, F = down ? W_DOWN : atk ? W_ATK : e.state === 'stagger' || e.anim === 'hurt' ? W_HIT : walk ? V.walk : V.stand, A = ASK, B = bodyOf(ch), rig = ch.rig;
-  if (S.b === undefined) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, yaw: 0.001, rev: 0, drop: 0.001, dropV: 0.001, rat: 0.001, ratV: 0.001, x: e.x, z: e.z, onL: 0, onR: 0, atk: null, car: V.carry ? 1.001 : 0, aim: 0.001, vf: 0.001 };
+  if (S.b === null) S.b = { reach: F.reach, straight: F.straight, narrow: F.narrow, back: F.back, yaw: 0.001, rev: 0, drop: 0.001, dropV: 0.001, rat: 0.001, ratV: 0.001, x: e.x, z: e.z, onL: 0, onR: 0, atk: null, car: V.carry ? 1.001 : 0, aim: 0.001, vf: 0.001 };
   const b = S.b, k = Math.min(1, dt * 11);
   b.reach += (F.reach - b.reach) * k; b.straight += (F.straight - b.straight) * k; b.narrow += (F.narrow - b.narrow) * k; b.back += (F.back - b.back) * k;
   // 옆으로 · 비스듬히 갈 때: 골반과 다리를 가는 쪽으로 튼다 (가슴은 영웅을 본다)

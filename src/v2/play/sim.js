@@ -120,6 +120,8 @@ export class Sim {
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
       side: id % 2 ? 1 : -1, detourT: 0, detX: 0, detZ: 0, stuckT: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
     };
+    // (and what the scene writes on it - where it stood a tick ago, the ground under it, its body, its mark, a cast's lights: game/index.js, game/magic.js - so that a drawn enemy and one that sleeps have the same layout)
+    e._px = e.x; e._py = gy; e._pz = e.z; e._gy = gy; e._sec = undefined; e._a3 = null; e._mk = undefined; e._g3 = 0; e._cs = 0; e._c0 = -1; e._c1 = -1; e._c2 = -1; e._cl = -1;
     e.sight = s.sight ?? D.sight; e.wakeBy = s.wake ?? null;
     if (D.boss) { e.bphase = s.phase ?? 1; e.poiseMax = D.poiseMax ?? 0; }
     { let fx = s.face ? s.face[0] : this.W.start.x - s.x, fz = s.face ? s.face[1] : this.W.start.z - s.z;   // 보는 쪽: 지역이 정한 쪽, 없으면 영웅이 들어오는 쪽에서 자리마다 다르게 튼 쪽
@@ -1050,6 +1052,7 @@ export class Sim {
     for (let i = 0; i < n; i++) {
       const an = n > 1 ? (i - (n - 1) / 2) * S.spread * RAD : 0, c = Math.cos(an), sn = Math.sin(an);
       const s = { x: sx, y: sy, z: sz, vx: (dx * c - dz * sn) * S.speed, vy, vz: (dx * sn + dz * c) * S.speed, life: S.life, dead: false, t: 0, dmg: a.dmg, kind: S.kind, element: S.element, r: S.r, owner: e.id, friendly: false };
+      s._px = sx; s._py = sy; s._pz = sz;   // (the scene's: where it was a tick ago)
       this.shots.push(settle(s)); this.emit('shot', s, 'spawn');
     }
   }

@@ -61,6 +61,10 @@ export class Actor3D {
     this.M = new Float32Array(16); this.WM = new Float32Array(16); this._g = trs(this.grip, new Float32Array(16)); this._t = new Float32Array(16);
     this.opt = drawOpts(); this.wopt = drawOpts(); this.wopt.rim[0] = 0.7; this.wopt.rim[1] = 0.8; this.wopt.rim[2] = 1; this.wopt.rim[3] = 0.5;
     this.hitAge = 9; this.dieAge = -1; this.dieHold = 0; this.accDt = 0; this.seed = Math.random() * 7; this.vis = false; this.far = 0; this.stride = 0; this.kind = ''; this.e = null; this.wasDead = false;
+    // every other thing the scene, the drive functions, the body and the shadows keep on it is made here too: one layout for all bodies (numbers as fractions first), or the engine boxes every number it reads from them
+    this._pm = null; this._bd = null; this._pp = null; this._cr = 0.001; this._cx = 0.001; this._cy = 0.001; this._cz = 0.001; this.warnH = new Int32Array(8); this.warnN = 0; this.warnAtk = null; this.floatY = 0.5; this.floatY = 0; this.shK = 0.5; this.shK = 0;
+    for (const o of [this.opt, this.wopt]) for (const k in o) if (typeof o[k] === 'number' && k !== 'cull') { const v = o[k]; o[k] = 0.5; o[k] = v; }
+    for (const k of ['dx', 'dz', 'kbT', 'kbSp', 'hitAge', 'dieAge', 'dieHold', 'accDt', 'stride']) { const v = this[k]; this[k] = 0.5; this[k] = v; }
     this.anim.play(asset.clips.idle ? 'idle' : Object.keys(asset.clips)[0], { fade: 0 }); this.anim.update(0);
   }
   /** world matrix for the play world (x right, y up, z into the screen); the model's +Z looks along (dx,dz) */

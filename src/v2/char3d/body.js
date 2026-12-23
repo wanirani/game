@@ -167,7 +167,8 @@ export function carryWeapon(ch) {
   let ax = W[h + 12] - W[f + 12], ay = W[h + 13] - W[f + 13], az = W[h + 14] - W[f + 14]; { const l = hyp3(ax, ay, az) || 1; ax /= l; ay /= l; az /= l; }
   const D = CARRY, bd = bx * ax + by * ay + bz * az, dd = D.x * ax + D.y * ay + D.z * az;   // both seen along the forearm: the roll between them
   const px = bx - ax * bd, py = by - ay * bd, pz = bz - az * bd, qx = D.x - ax * dd, qy = D.y - ay * dd, qz = D.z - az * dd, c = px * qx + py * qy + pz * qz, sn = ax * (py * qz - pz * qy) + ay * (pz * qx - px * qz) + az * (px * qy - py * qx);
-  if (ch._cr === undefined) { ch._cr = 0.001; ch._cx = 0.001; ch._cy = 0.001; ch._cz = 0.001; }
+  if (ch._cr === undefined) {   // (the cast makes these at birth - game/cast.js; a body from elsewhere gets them here)
+    ch._cr = 0.001; ch._cx = 0.001; ch._cy = 0.001; ch._cz = 0.001; }
   const r0 = ch._cr, rt = D.rate, ql = sqrt(qx * qx + qy * qy + qz * qz) * 1.6; let roll = Math.atan2(sn, c); if (roll - r0 > 3.6) roll -= 6.2832; else if (roll - r0 < -3.6) roll += 6.2832;
   roll *= w * (ql < 1 ? ql : 1); roll = roll > 2.9 ? 2.9 : roll < -2.9 ? -2.9 : roll; if (roll > r0 + rt) roll = r0 + rt; else if (roll < r0 - rt) roll = r0 - rt; ch._cr = roll;   // (a weapon wanted along the forearm has no roll)
   { const a = roll * 0.25, k = Math.sin(a); QB[0] = ax * k; QB[1] = ay * k; QB[2] = az * k; QB[3] = Math.cos(a); turnBone(rig, jf, QB); rig.poseNode(jf); rig.poseNode(jh); turnBone(rig, jh, QB); rig.poseNode(jh); }
