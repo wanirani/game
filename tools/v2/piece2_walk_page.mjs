@@ -3,7 +3,7 @@
 // triggers by standing in their box), reads every page, takes a picture of each scene.     node tools/v2/piece2_walk_page.mjs [--steps "…"] [--out dir] [--device fold_open] [--from fixture] [--shots all]
 //   --route      after the steps: the rest of the main way of story_walk2.mjs (from the first time in convent_now), every event told to the scene one by one - it runs while the convent and the inn are
 //                still stubs (their hot spots are not needed), and ends at the card of the second ending.  --play: with Sera played (cans.playAs)
-//   steps: emit:<event>:<json> · go:<area>[/spawn] · bell:<id> · at:<x>,<z> · trigger:<id> · do:<interact id> · talk:<key> · fell:<group> · play:<name>:<json> · wait:<s> · save · shot:<name>
+//   steps: js:<expression without spaces> (printed) · emit:<event>:<json> · go:<area>[/spawn] · bell:<id> · at:<x>,<z> · trigger:<id> · do:<interact id> · talk:<key> · fell:<group> · play:<name>:<json> · wait:<s> · save · shot:<name>
 // It proves that the sequences run, not that the way can be walked or the fights won (chapter_reach, the bots).
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -43,7 +43,7 @@ let n = 0; const pic = async (name) => { await page.evaluate(() => { window.__ga
 let seen = 0; const settle = async (name) => { let idle = 0, first = true; for (let i = 0; i < 260; i++) { const r = await page.evaluate(() => (window.__v2.ready ? window.__w.run(60, true) : (window.__game.tick(1 / 60), 'more'))); if (r === 'page' && (SHOTS || first)) { first = false; await pic(name); } if (r === 'idle') { if (++idle > 2) break; } else idle = 0; await page.waitForTimeout(12); } const L = await page.evaluate((f) => window.__v2.scene.host.seen.slice(f), seen); seen += L.length; for (const q of L) if (!['hero', 'travel'].includes(q[0])) console.log(`      ${q[0]}: ${q[1]}${q[2] ? ' / ' + String(q[2]).replace(/\n/g, ' ') : ''}`); };
 await settle('start');
 for (const s of STEPS) {
-  const i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), a = i < 0 ? '' : s.slice(i + 1); if (k === 'shot') { await pic(a); continue; }
+  const i = s.indexOf(':'), k = i < 0 ? s : s.slice(0, i), a = i < 0 ? '' : s.slice(i + 1); if (k === 'shot') { await pic(a); continue; } if (k === 'js') { console.log(`  ${a.slice(0, 90)} = ` + JSON.stringify(await page.evaluate(a))); continue; }
   const r = await page.evaluate(([x, y]) => window.__w.do(x, y), [k, a]); if (r !== 1) { bad++; console.log(`  FAIL ${s}: ${r}`); } await settle(s);
   const q = await page.evaluate(() => window.__w.st()); console.log(`  ${s} -> ${q.area}/${q.sec} ${q.x},${q.z} · 「${q.obj}」 · ${q.ev} done, last ${q.last}`); for (const w of q.warn) { bad++; console.log('  FAIL warning: ' + w); }
 }

@@ -48,7 +48,7 @@ export class StoryHost {
     this.sc = sc; this.STORY = mod.STORY; this.areaFlags = info?.AREA_FLAGS ?? {};
     this.warnings = []; this.seen = [];   // seen: what the player was shown, in order (tools read it: banners, lines, notices, objectives, prompts)
     this.cans = { playAs: false, armour: false };   // PIECE 2: what `can:<word>` answers (sheet C6). playAs = the scene can swap the hero for Sera; armour = the mirror of m4 shows the silver armour pass. ENGINE sets them true when they are built.
-    this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
+    this._early = false; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
     this.objective = ''; this.pill = { action: 'confirm', label: '', icon: undefined }; this.pillOn = false; this.pillT = 0; this.pills = [this.pill]; this.les = { on: false, id: '', a: null, until: null, x: 0, z: 0 };
     this.waits = []; this.moves = []; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false;
@@ -81,7 +81,7 @@ export class StoryHost {
       if (trip && trip === this.sc.area?.id && !(data && data.refused)) { try { this.sc.ch.arrived(); } catch { /* the chapter's rest place */ } this.api.sound('cross.arrive.' + this.sc.area.era); this.api.fx('bell.long'); }
       // PIECE 2: at a crossing the scene feels the section under the hero before the story has heard of the new night (section.enter came first, with the old night's conditions, and never again:
       // the section has the same name in both). The early one is dropped, and the scene says it again on its next tick after area.enter.
-      if (this.piece >= 2) { if (name === 'section.enter' && this.st.state.area && this.sc.area && this.sc.area.id !== this.st.state.area) return; if (name === 'area.enter' && !(data && data.refused)) this.sc._secId = ''; }
+      if (this.piece >= 2) { if (name === 'section.enter' && this.st.state.area && this.sc.area && this.sc.area.id !== this.st.state.area) { this._early = true; return; } if (name === 'area.enter' && this._early) { this._early = false; this.sc._secId = ''; } }
       if (this.held !== null) { if (this.held.length < 200) this.held.push([name, data]); }   // PIECE 2
       else try { this.st.story(name, data, this.api); } catch (e) { console.error('[v2g] story failed on', name, e); }
       if (trip && trip === this.sc.area?.id && !this.st.busy) this.saveNow('travel');

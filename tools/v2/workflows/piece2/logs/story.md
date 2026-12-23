@@ -14,3 +14,5 @@
 - 05:41 running the rest of the main way through the page (events told to the scene, the convent is a stub): --route.
 - 05:45 PAGE: the whole main way runs to the card of r2 (Sera called; convent events told to the scene), growth 1.15 / 3.8, card put away, cards {r1,r2}. Now the way with Sera played.
 - 05:47 PAGE: the way with Sera played PASS too. Fixture e_card_r2_open made; running every save again with the fixed host.
+- 05:51 every saved game again with the fixed host: 90 checks ok, PASS (a, b, c, four of d, by code, e = card of r2, five newer).
+- 05:53 lesson until, groups woken again after a journey: seen in the page. Now chapter 1's first 15 minutes with piece 1, then with piece 2 (section.enter after a bell is now the new night's).
