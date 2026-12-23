@@ -66,8 +66,8 @@ export function rosehill(era = 'now', flags = {}) {
   if (now) add('lane', { t: 'deco', mesh: 'reeds', x: 500, z: 344, w: 90, n: 16, h: 40, seed: 3 }, { t: 'deco', mesh: 'reeds', x: 876, z: 850, w: 90, n: 16, h: 42, seed: 5 }, { t: 'deco', mesh: 'roseclimb', x: 330, y: BY, z: 1010, w: 90, h: 60, dens: 6, roses: 0.35 }, { t: 'deco', mesh: 'thornhedge', x: 1090, y: 0, z: 700, w: 130, h: 90, d: 60, n: 6, seed: 3 });
   else add('lane', { t: 'deco', mesh: 'hayrick', x: 860, z: 180, h: 130 }, { t: 'deco', mesh: 'hayrick', x: 1060, z: 240, h: 120, flip: true }, { t: 'deco', mesh: 'lanternpost', x: 232, z: 470, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } }, { t: 'deco', mesh: 'lanternpost', x: 976, z: 452, h: 170, c: WARM, flicker: true, light: { r: 330, i: 1.35, y: 118, c: WARM } });
   P.push(...beyond(now));
-  // what moves: tonight mist lies in the gorge and in the hollow before the wall, dry petals fall from the thorns; that night the kitchen's chimney smokes
-  if (now) anchors.push(...[[330, -40, 1230, 2.4], [780, -30, 1240, 2.6], [1130, -40, 1230, 2.4]].map(([x, y, z, size], i) => ({ id: 'mist_gorge_' + i, kind: 'fog_bank', x, y, z, size })), { id: 'mist_wall', kind: 'mist', x: 620, y: 0, z: 1640, size: 1 }, { id: 'petals', kind: 'leaves', x: GX, y: 60, z: GZ - 60, size: 1 });
+  // what moves: tonight one bank of mist lies in the gorge (one: three held the effects' governor at 0.41 beside a fight), dry petals fall from the thorns; that night the kitchen's chimney smokes
+  if (now) anchors.push({ id: 'mist_gorge', kind: 'fog_bank', x: 700, y: -40, z: 1240, size: 1.2 }, { id: 'petals', kind: 'leaves', x: GX, y: 60, z: GZ - 60, size: 4 });
   else anchors.push({ id: 'chimney', kind: 'smoke', x: 1202, y: 296, z: GZ + 480, size: 0.35 });
   const S = [0, -1], N = [0, 1];
   const G_CORPSES = [[520, 1880], [620, 1850], [720, 1884], [206, 1690], [212, 1780], [204, 1870], [1034, 1720], [1030, 1830], [640, 1880]];   // the last one = a fourth wave from the road (HILL-2, 60 seeds: the usual player 26 s; with two 29, with three 30)

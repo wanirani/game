@@ -52,7 +52,7 @@ export class StoryHost {
     this._early = false; this.held = null;       // PIECE 2: while an ending's card is up the story hears nothing: what happens meanwhile waits here ([name, data], in order) until the card is closed
     this.st = mod.createStory(mod.STORY, { can: (w) => this.cans[w] === true, warn: (m) => { this.warnings.push(m); console.warn('[story]', m); } });
     this.objective = ''; this.pill = { action: 'confirm', label: '', icon: undefined }; this.pillOn = false; this.pillT = 0; this.pills = [this.pill]; this.les = { on: false, id: '', a: null, until: null, x: 0, z: 0 };
-    this.waits = []; this.moves = []; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false;
+    this.was = null; this.waits = []; this.moves = []; this.shot = null; this.shotT = 0; this.shotDone = null; this.shotLock = false;
     this.walk = null;       // STORY2: the hero's walk to a mark (api.moveHero): { x, z, mx, mz, ... } - the scene hands walk.mx / walk.mz to the rules as the stick of this tick
     this.restSpot = null;   // CHAPTER: the rest spot the hero last pressed ({ area, def }) - the `candle` step makes it the place he stands up at (chapter.js)
     this.inputLock = false; this.dirty = false; this.saves = 0; this.lastSave = null; this.ended = null; this.moon = null; this.ringN = 0; this.musicId = null; this.candleBonus = 0;
@@ -209,11 +209,16 @@ export class StoryHost {
     let s = null; try { s = this.st.save(); } catch (e) { console.error('[v2g] story save failed', e); return false; }
     if (!s || !s.area) return false;   // nothing has happened yet
     const o = this.compose(s); o.why = why ?? '';
-    if (o.area !== s.area) { o.pos = null; }   // a sequence is in the middle of an area change: the story's own area and spawn decide
+    if (o.area !== s.area) {   // a sequence is in the middle of an area change: the story's own area and spawn decide
+      const w = this.was; o.pos = null;
+      if (w !== null && w.id === s.area) { o.area = s.area; o.era = s.era ?? o.era; o.broken = []; o.pos = { x: Math.round(w.x), z: Math.round(w.z), y: Math.round(w.y), face: [w.fx, w.fz] }; }   // PIECE 2: the save is from before the sequence, which plays again only where it began (the anchor: he stood at the convent's gate, seven rooms away from it)
+    }
     this.lastSave = o; this.saves++;
     return writeSave(o);
   }
   // ───────── per tick ─────────
+  /** PIECE 2: while a sequence runs: where he stands, for a save that is written after its last step has already left the area */
+  _where() { const sc = this.sc, h = sc.sim?.hero, id = this.st.state.area; if (!h || !sc.ready || sc.area?.id !== id || h.dead || !h.onGround) return; const w = this.was ?? (this.was = { id: null, x: 0.5, z: 0.5, y: 0.5, fx: 0.5, fz: 0.5 }); w.id = id; w.x = h.x; w.z = h.z; w.y = h.y; w.fx = h.dirX ?? 1; w.fz = h.dirZ ?? 0; }
   /** the lesson of a control (12-23): what a button does stays on the screen until it could be read and was done once; a display without lessons shows the old short notice */
   teach(text, o) {
     const sc = this.sc, h = sc.sim?.hero, L = this.les; if (!sc.hud.lesson) { sc._toast(text, 'info'); return; }
@@ -225,6 +230,7 @@ export class StoryHost {
     if (L.a ? (LONG[L.id] ? sc.game.input.heldFor(L.a) > 0.3 : sc.game.input.pressed(L.a)) : L.id === 'move' && Math.hypot(h.x - L.x, h.z - L.z) > 140) { L.on = false; sc.hud.lessonDone?.(L.id); }
   }
   tick(dt) {
+    if (this.piece >= 2 && this.st.busy) this._where();
     if (this.pt !== null) this.pt += dt;   // TITLE: play time (the scene does not call this while it is paused or loading)
     { const h = this.sc.sim?.hero; if (h) h.draughts = this.model.dr; }   // SCREENS: the draughts the rules may use (a new Sim after every crossing, journey and load starts with none - like the silver)
     const W = this.waits;

@@ -1,6 +1,7 @@
 // BRIDE (PIECE 2): Elsebeth in the real page: fought once from start to end through the pad's own pointer handlers by brideBot (play_bot.mjs), with pictures of each of her blows.
 //   node tools/v2/bride_page.mjs [--out dir] [--where lab2|convent_now] [--look]
 //   --where lab2 (default): the flat test hall, its things taken out on the way to the page and the bride with her four mirrors put in · convent_now: her own room as it stands in the tree
+//   (Opened without the story the scene does not tick chapter.js, which draws the circles: the tool ticks that one thing itself.)
 //   --look: no fight - one picture at half of each blow's wind-up and one at its burst, the whole picture and an 80 px cut of a circle beside it
 // Exit 1: a page error, or she is not sent within 240 s.
 import { chromium } from 'playwright-core';
@@ -25,15 +26,17 @@ const up = await page.evaluate((area) => {
   const v = window.__v2, sc = v.scene, g = window.__game, sim = sc.sim, m = sc.hud.metrics(), btn = {}; for (const b of m.pad.buttons) btn[b.id] = b; const X0 = m.pad.stick?.cx ?? 180, Y0 = m.pad.stick?.cy ?? innerHeight * 0.68;
   const e = sim.enemies.find((q) => q.def.boss); if (!e) return 'no boss in ' + area + ' (' + v.area + '): ' + sim.enemies.map((q) => q.kind).join() + ' lits ' + sim.lits.map((q) => q.id).join(); sim.setCaller('sera', 2); sim.setGrowth({ temper: 1.15, resoMax: 3.8 }); const h = sim.hero; h.hpMax = h.hp = 167; h.x = e.x; h.z = e.z - 260; h.dirX = 0; h.dirZ = 1; sc.cam.snap = true; sim.wake(e); sim.respawnAt(h.x, h.z);
   const fire = (type, id, x, y) => window.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 21, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, width: 12, height: 12, pressure: type === 'pointerup' ? 0 : 0.5 }));
-  const P = (window.__p = { inp: {}, st: {}, n: 0, down: {}, press: {}, uses: {}, seen: {}, falls: 0, ev: {} }), F = { attack: 11, roll: 12, skill: 14, bell: 15 };
+  const P = (window.__p = { tm: {}, inp: {}, st: {}, n: 0, down: {}, press: {}, uses: {}, seen: {}, falls: 0, ev: {} }), F = { attack: 11, roll: 12, skill: 14, bell: 15 };
   const ho = sim.hooks.event; sim.hooks.event = function (n, a, b, ...r) { P.ev[n] = (P.ev[n] ?? 0) + 1; if (n === 'tell' && a.def.boss) P.uses[b.id] = (P.uses[b.id] ?? 0) + 1; if (n === 'heroDie') P.falls++; return ho.call(this, n, a, b, ...r); };
   const set = (k, on) => { if (!btn[k] || !!P.down[k] === on) return; P.down[k] = on; if (on) P.press[k] = (P.press[k] ?? 0) + 1; fire(on ? 'pointerdown' : 'pointerup', F[k], btn[k].cx, btn[k].cy); };
   /** n ticks: the bot thinks, the fingers do it. Stops early when what() is true */
   P.play = (n, what) => { g._pageHidden = true; const until = what ? new Function('sim', 'e', 'P', 'return ' + what) : null; if (!P.stick) { fire('pointerdown', 21, X0, Y0); P.stick = 1; }
     for (let i = 0; i < n; i++) { const s = v.scene.sim, b = s.enemies.find((q) => q.def.boss), I = P.inp; window.__bb(s, I, P.st); fire('pointermove', 21, X0 + I.mx * 60, Y0 - I.mz * 60);
-      set('roll', !!(I.guard || (I.dash && !P.down.roll))); set('attack', !!(I.attackHeld ? !(I.attack && P.down.attack) : I.attack && !P.down.attack)); set('skill', !!(I.skill && !P.down.skill)); set('bell', !!(I.bellHeld || (I.bell && !P.down.bell)));
-      g.tick(1 / 60); P.n++; if (P.n % 30 === 0) { g.alpha = 1; g.render(); } if (!b || b.dead || b.state === 'dead') return 'sent'; if (until && until(s, b, P)) return 'stop'; } return 'more'; };
-  P.idle = (n, what) => { g._pageHidden = true; const until = new Function('sim', 'e', 'P', 'return ' + what); for (let i = 0; i < n; i++) { const s = v.scene.sim, b = s.enemies.find((q) => q.def.boss); s.hero.hp = s.hero.hpMax; g.tick(1 / 60); if (until(s, b, P)) return 'stop'; } return 'more'; };
+      // a tap is three ticks of the finger, then a rest; what is held stays down (as game_bot.mjs)
+      const tap = (k, want, hold, rest) => { let q = P.tm[k] ?? 0; if (hold) { set(k, true); q = -1; } else if (q === -1) { set(k, false); q = -rest - 1; } else if (q > 0) { if (--q === 0) { set(k, false); q = -rest - 1; } } else if (q < -1) { if (++q === -1) q = 0; } else if (want) { set(k, true); q = 3; } P.tm[k] = q; };
+      tap('roll', I.dash, I.guard, 6); tap('attack', I.attack, I.attackHeld, 4); tap('skill', I.skill, false, 8); tap('bell', I.bell, I.bellHeld, 8);
+      if (v.scene.host === null) v.scene.ch.marks.tick(); g.tick(1 / 60); P.n++; if (P.n % 30 === 0) { g.alpha = 1; g.render(); } if (!b || b.dead || b.state === 'dead') return 'sent'; if (until && until(s, b, P)) return 'stop'; } return 'more'; };
+  P.idle = (n, what) => { g._pageHidden = true; const until = new Function('sim', 'e', 'P', 'return ' + what); for (let i = 0; i < n; i++) { const s = v.scene.sim, b = s.enemies.find((q) => q.def.boss); s.hero.hp = s.hero.hpMax; if (v.scene.host === null) v.scene.ch.marks.tick(); g.tick(1 / 60); if (until(s, b, P)) return 'stop'; } return 'more'; };
   P.state = () => { const s = v.scene.sim, b = s.enemies.find((q) => q.def.boss), q = s.bossState(), M = s.marks.filter((k) => k.on).map((k) => [Math.round(k.x), Math.round(k.z), k.r, k.phase]); return { t: +(P.n / 60).toFixed(1), hp: s.hero.hp, she: Math.round(b?.hp ?? 0), look: q?.look, mirrors: q?.mirrors, sub: q?.sub, state: b?.state, alpha: b?.alpha, at: b && [Math.round(b.x), Math.round(b.z)], marks: M, live: v.scene.fx?.quads.live }; };
   /** where a floor point is on the page */
   P.at = (x, y, z) => { const c = v.scene.cam ?? {}, V = c.vp ?? v.scene.R?.cam?.vp ?? null; if (!V) return null; const w = V[3] * x + V[7] * y + V[11] * z + V[15]; const r = g.canvas.getBoundingClientRect(); return [r.x + r.width * (0.5 + 0.5 * (V[0] * x + V[4] * y + V[8] * z + V[12]) / w), r.y + r.height * (0.5 - 0.5 * (V[1] * x + V[5] * y + V[9] * z + V[13]) / w)]; };

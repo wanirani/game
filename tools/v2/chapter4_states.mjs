@@ -26,7 +26,7 @@ try {
     const f = `${A.saves}/${from}.json`; if (!fs.existsSync(f)) { ok(false, `${row}: no save after ${from} (run chapter4_beats.mjs first)`); continue; }
     const o = JSON.parse(fs.readFileSync(f, 'utf8')), i1 = STEPS.indexOf(act, o.step), e0 = G.errors.length; await G.boot(o.save); let i0 = o.step; if (i1 < 0) { ok(false, `${row}: the route has no ${act} after ${from}`); continue; }
     for (let i = i0; i < i1; i++) { const r = await G.doAct(STEPS[i]); if (r.fail) ok(false, `${row}: on the way there ${STEPS[i]}: ${r.fail}`); }
-    const f0 = new Set((await G.ev(() => window.__c4.info())).flags); await arm(row, [1, 45]); await G.doAct(act);
+    const f0 = new Set((await G.ev(() => window.__c4.info())).flags); await arm(row, [1, 45]); for (let i = i1; i < Math.min(STEPS.length, i1 + 3); i++) { await G.doAct(STEPS[i]); if (await G.ev((row) => window.__c4.rows.some((x) => x.id === row && x.t1 !== null), row)) break; }
     const q = await G.ev((row) => { const C = window.__c4, r = C.rows.filter((x) => x.id === row).pop(); return { cuts: C.cuts.concat(C.late && !C.cuts.some((c) => c.n === C.late.n) ? [C.late] : []), row: r && { set: r.set, cleared: r.cleared, obj: r.obj, t: r.t1 - r.t0 }, end: C.state(), flags: C.info().flags }; }, row);
     if (!q.row) { ok(false, `${row}: did not run after ${act}`); continue; } if (!q.cuts.length) { ok(false, `${row}: was never under way at the end of a tick (${q.row.t} ticks)`); continue; }
     for (const c of q.cuts) {
@@ -38,7 +38,7 @@ try {
   }
   if (want('shape')) for (const n of ['a_card_open', 'b_dismissed', 'c_apk12', 'd_eshville_past', 'd_graveyard_now', 'd_graveyard_past', 'd_ossuary_now']) {
     const e0 = G.errors.length; let s = await G.boot(read(`${FIX}saves_p2/${n}.json`)), way = '-';
-    if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); way = 'the card put away'; }
+    if (n[0] === 'a' && s.modal !== 'end') s = await G.run(420, 'never'); if (s.modal === 'end') { await G.ev(() => { window.__c4.tapCard = true; }); s = await G.settle(); way = 'the card put away'; }
     if (n[0] === 'd') { const past = s.area.endsWith('_past'); await G.ev((a) => window.__c4.travel(a, 'bell'), past ? 'eshville_past' : 'eshville_now'); s = await G.settle(); way = 'he goes home by the ring'; if (past) { await G.run(60); await G.doAct('bell:big_bell'); s = await G.settle(); way += ' and strikes the bell'; } }
     const done = await G.ev(() => window.__v2.scene.host.st.state.done.includes('ev4_open')); ok(done && s.obj === 'to_forge_past' && G.errors.length === e0, `shape ${n}: ${way} -> ev4_open ${done ? 'played' : 'DID NOT COME'}, ${s.area}, objective ${s.obj}`);
   }

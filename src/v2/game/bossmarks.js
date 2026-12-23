@@ -3,6 +3,7 @@
 //   red = can be guarded · violet = cannot (the same two colours as index.js _warn). A mark with n -1 only tells (the pull of the drain, the thorns of the bind): its ring closes, nothing bursts.
 // chapter.js calls tick() every tick. No object is made while a fight runs.
 import { Q } from '../fx/engine.js';
+import { DECAL } from '../fx/sprites.js';
 
 const RED = [1.5, 0.3, 0.14, 0.5], VIOLET = [1.2, 0.24, 1.4, 0.5], RIM_R = [1.3, 0.42, 0.3, 0.8], RIM_V = [1.1, 0.4, 1.4, 0.8], PALE = [0.5, 0.2, 0.22, 0.32], FLASH = [2.2, 0.9, 0.7, 0.9], CRACK = [1.6, 0.4, 0.3, 0.8];
 const N = 24;
@@ -23,7 +24,7 @@ export class BossMarks {
         if (m.phase === 0) H[o + 1] = q.ground(Q.CIRCLE, m.x, y, m.z, m.r * 0.94, m.r * 0.94, 0, m.wait - m.t + 0.06, PALE, 1, 1, 0, 0, 1, 0, 0, 0.12);
       }
       if (m.phase === 1 && m.n >= 0) H[o + 2] = q.ground(Q.CIRCLE, m.x, y + 0.4, m.z, m.r, m.r, 0, m.tell + 0.1, brk ? VIOLET : RED, 1, 1, m.tell, 0, 1, 0, 0, 0.05);
-      if (m.phase === 2) { this._kill(i); if (m.n >= 0) { q.ground(Q.GLOW, m.x, y + 0.6, m.z, m.r * 1.1, m.r * 1.1, 0, 0.28, FLASH, 0.7, 1.12, 0, 0, 1, 0, 0, 0.01); q.ground(Q.CRACK, m.x, y, m.z, m.r * 0.9, m.r * 0.9, m.n * 1.3, 0.8, CRACK, 0.85, 1, 0, m.n * 0.37, 1, 0, 0, 0.02); } }
+      if (m.phase === 2) { this._kill(i); if (m.n >= 0) { q.ground(Q.GLOW, m.x, y + 0.6, m.z, m.r * 1.1, m.r * 1.1, 0, 0.28, FLASH, 0.7, 1.12, 0, 0, 1, 0, 0, 0.01); q.ground(Q.CRACK, m.x, y, m.z, m.r * 0.9, m.r * 0.9, m.n * 1.3, 0.8, CRACK, 0.7, 1, 0, DECAL.CRACK, 1, 0, 0, 0.02); } }
       if (m.phase === 3) this._kill(i);
     }
   }

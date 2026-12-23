@@ -46,6 +46,8 @@ const GRV = [S('road_start', 600, 190, 0, 1), S('road_fight', 600, 340, 1, 0, tr
 const OSS = [S('entry', 600, 110, 0, 1), S('coffins', 600, 520, 0, 1, true), S('wedge', 600, 1100, 0, 1), S('wedge_far', 600, 1450, 0, 1), S('arena', 600, 1800, 1, 0, true), S('lamp', 600, 2280, 1, 0), S('riddle', 600, 2620, 1, 0), S('rest', 600, 2900, 0, 1),
   S('boss', 600, 3300, 1, 0, true), S('posts', 600, 3760, 0, 1)];
 const NAMED = {
+  convent_now: [['court', 620, 250], ['well', 780, 620], ['garth', 1800, 760], ['arcade', 1640, 1200], ['west', 2680, 1160], ['ward_door', 3780, 1130], ['ward', 3700, 1540], ['east', 4680, 1130], ['chapel_w', 5900, 1120], ['altar', 6550, 1120], ['inner_door', 7300, 1120], ['table', 8300, 950], ['door', 9640, 1080], ['mirrors', 10680, 1050]],
+  convent_past: [['court', 620, 250], ['well', 780, 620], ['garth', 1800, 760], ['arcade', 1640, 1200], ['west', 2680, 1160], ['ward_door', 3780, 1130], ['ward', 3700, 1540], ['east', 4680, 1130], ['chapel_w', 5900, 1120], ['altar', 6550, 1120], ['inner_door', 7300, 1120], ['table', 8300, 950], ['door', 9640, 1080], ['mirrors', 10680, 1050]],
   eshville_now: ESH, eshville_past: ESH, graveyard_now: GRV, graveyard_past: GRV, ossuary_now: OSS, ossuary_past: OSS,
   belltower_now: [S('foot', 360, 120, 0, 1), S('floor1_left', 150, 320, 1, 0), S('floor1_right', 560, 320, -1, 0), S('floor2_roost', 200, 480, 1, 0, true), S('floor3', 560, 640, -1, 0), S('floor4', 150, 800, 1, 0), S('top_in', 360, 960, 0, 1, true), S('top_bell', 480, 1100, -1, 0, true)],
   slice0: [],

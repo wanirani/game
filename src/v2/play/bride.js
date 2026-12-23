@@ -22,7 +22,7 @@ const WALTZ = A({ id: 'waltz', label: '피의 왈츠', clip: 'bride_waltz', rang
 const LAST = A({ id: 'lastwaltz', label: '마지막 왈츠', clip: 'bride_waltz', range: 640, windup: 0.95, strike: 1.88, recover: 0.8, dmg: 24, track: 0, parry: false, cd: [0.9, 1.4], weapon: 'dagger', str: 'H', knock: 260, dance: { n: 5, gap: 0.45, tell: 0.45, r: 120, step: 150 } });
 /** out of the glass: a circle on the floor before it, then the lash out of it */
 const STEP = A({ id: 'step', label: '거울 걸음', clip: 'bride_lash', range: 0, windup: 0.6, strike: 0.16, recover: 0.6, dmg: 13, track: 0, staggerT: 1.4, cd: [0.9, 1.4], weapon: 'dagger', knock: 220,
-  radius: { r: 90, fwd: 0, y0: -10, y1: 120 } });
+  radius: { r: 90, fwd: 0, y0: -10, y1: 120 }, mark: { radius: { r: 90, fwd: 0 } } });
 /** the years run back into her: pull { r, v }: he is drawn in along the floor while the ring closes, then a burst */
 const DRAIN = A({ id: 'drain', label: '세월 흡수', clip: 'bride_drain', range: 700, windup: 1.6, strike: 0.16, recover: 0.9, dmg: 19, track: 0, guard: 'break', parry: false, cd: [0.9, 1.4], weapon: 'blunt', str: 'F', knock: 340, shake: 9,
   radius: { r: 150, fwd: 0, y0: -20, y1: 200 }, mark: { radius: { r: 150, fwd: 0 } }, pull: { r: 330, v: 90 } });
@@ -83,6 +83,8 @@ function free(S, e) {
   const p = S._probe, x = S.qx, z = S.qz; S.qy = e.gy + 40; S._gq(); if (!(S.g > e.gy - 40)) return false;
   p.x = x; p.z = z; p.y = S.g; p.r = e.r + 14; p.h = e.h; p.def = e.def; S.qx = x; S.qz = z; const ok = S.W.boxes === undefined || fitsS(S.W, p, S); S.qx = x; S.qz = z; return ok;
 }
+/** is one of the first n places of this dance within 105 of (x, z): five steps are five circles, never two on one spot */
+function trod(b, n, x, z) { for (let i = 0; i < n; i++) { const dx = b.dx[i] - x, dz = b.dz[i] - z; if (dx * dx + dz * dz < 11025) return true; } return false; }
 const TURN = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.14];
 /** the dance is laid out: from her to him, swinging from side to side, and on past him - every place one she can stand at */
 function layDance(S, e, a) {
@@ -90,7 +92,8 @@ function layDance(S, e, a) {
   for (let i = 0; i < W.n; i++) {
     let dx = h.x - x, dz = h.z - z; const d = Math.sqrt(dx * dx + dz * dz); if (d > 70) { ux = dx / d; uz = dz / d; }   // (over him already: straight on)
     const len = i === 0 ? Math.max(80, Math.min(W.step, d)) : W.step, an = Math.atan2(uz, ux) + 0.42 * sw; let ok = false;
-    for (let k = 0; k < TURN.length && !ok; k++) { const q = an + TURN[k] * sw; dx = Math.cos(q); dz = Math.sin(q); S.qx = x + dx * len; S.qz = z + dz * len; ok = free(S, e); }
+    for (let k = 0; k < TURN.length && !ok; k++) { const q = an + TURN[k] * sw; dx = Math.cos(q); dz = Math.sin(q); S.qx = x + dx * len; S.qz = z + dz * len; ok = !trod(b, i, S.qx, S.qz) && free(S, e); }
+    if (!ok) for (let k = 0; k < TURN.length && !ok; k++) { const q = an + TURN[k] * sw; dx = Math.cos(q); dz = Math.sin(q); S.qx = x + dx * len; S.qz = z + dz * len; ok = free(S, e); }
     if (!ok) { S.qx = x; S.qz = z; } else { ux = dx; uz = dz; }
     x = S.qx; z = S.qz; sw = -sw; b.dx[i] = x; b.dz[i] = z;
     S._mw = Math.max(0, a.windup - tell + i * W.gap); S._mt = tell; layMark(S, e, W.r, i);
