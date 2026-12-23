@@ -4,7 +4,7 @@ BEFORE IT (main session): the second app of chapter 1 is released or frozen in i
 SIDE BY SIDE, each with its own files:
 - STORY (120 minutes): src/v2/data/ (new p2_dialogs.js, p2_events.js, p2_tables.js; index.js, run.js, small edits in the others), src/v2/game/storyhost.js, chapter.js, saveslots.js, new src/v2/game/piece.js, and in src/v2/game/index.js ONLY: the boot of a save (about 580 to 593), the hook `event(name, a, b, c, d)` (about 935). src/v2/title/index.js: only the notice about a newer save. Tools: story_check, story_route, piece2_sheet_check; new tools/v2/fixtures/saves_p2/. Documents: docs/v2/PIECE2.md, DATA_FORMAT.md.
 - HILL (110): src/v2/world/ (all of it), src/v2/env/props7.js (new) and its one line of registration in the kit, tools/v2/world_*.mjs, chapter_reach.mjs, world_tex.py, new src/v2/char3d/standins.js and src/v2/world/live.js. Documents: AREA_FORMAT.md, ENV_KIT.md.
-- LANTERN (110): src/v2/play/sim.js, enemies.js, tune.js, new lightables.js; tools play_seedrun.mjs (new), play_rules_test.mjs, balance3d*.mjs, play_bot.mjs. Document: PLAY_API.md.
+- LANTERN (110): src/v2/play/ (sim.js, enemies.js, tune.js, new lightables.js; nobody else is in there); tools play_seedrun.mjs (new), play_rules_test.mjs, balance3d*.mjs, play_bot.mjs. Document: PLAY_API.md.
 HILL also has src/v2/game/area.js, only beside line 78 (the lists go into W there).
 Nobody owns: src/v2/game/ except what STORY and HILL have, ui/, fx/, feel/, char3d/ except standins.js. Leave them alone.
 

@@ -10,3 +10,6 @@
 04:01 round3 files done (round3, convent_b, road, cast, magic, verify3)
 04:02 round4 files done (round4, stage, ui, sera_kit, verify4)
 04:02 round5 files + 5 scripts written; next: check scripts, dry run, read-through
+04:04 read-through done, open questions answered in the briefs (sheet check while building, can:playAs, stand-ins for people rows, both heroes can finish the chapel, bride's lit mirrors via chapter.js). Scripts: dry run with a fake agent, all brief paths exist, a dead lane gives null and the round goes on; node --check passes with the top-level return wrapped in a function (raw it stops at 'Illegal return', exactly as up3d_round2 does).
+## REPORT
+Delivered to the caller. Rounds: 1 STORY/HILL/LANTERN, 2 ENGINE/CONVENT-A/BRIDE, 3 CONVENT-B then ROAD/CAST/MAGIC, 4 STAGE/UI/SERA-KIT -> OWNER APP 1, 5 SERA-SWAP/DRESS/AUDIT -> OWNER APP 2. One verifier after each.

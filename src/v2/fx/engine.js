@@ -612,7 +612,7 @@ void main() {
   else if (uMode == 1) { float s = mix(1.8, 1.0, smoothstep(0.0, 0.14, k)) * (1.0 - smoothstep(0.55, 1.0, k) * 0.9); p.xz *= s; p.y *= smoothstep(0.0, 0.07, k); }
   else if (uMode == 4) { float ph = aUV.x; float g = smoothstep(ph * 0.3, ph * 0.3 + 0.14, k * 1.25); g += sin(g * 3.14159) * 0.2; p *= vec3(mix(0.45, 1.0, g), g, mix(0.45, 1.0, g)); }
   else if (uMode == 6) { float a = sin(uPar.y * uPar.w) * 0.42 * (1.0 - k * 0.6); float c = cos(a), s = sin(a); p.y -= 1.0; p = vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); p.y += 1.0; }
-  vec4 w = uM * vec4(p, 1.0); vW = w.xyz; vN = mat3(uM) * aN; vUV = aUV; gl_Position = uVP * w;
+  vec4 w = uM * vec4(p, 1.0); vW = w.xyz; vN = uMode == 1 ? mat3(uM) * (aN / vec3(dot(uM[0].xyz, uM[0].xyz), dot(uM[1].xyz, uM[1].xyz), dot(uM[2].xyz, uM[2].xyz))) : mat3(uM) * aN; vUV = aUV; gl_Position = uVP * w;   // (VERIFY3: a flattened beam - the tear of the queen - kept the normals of a round one and ended in two ruled edges)
 }`;
 const M_FS = `#version 300 es
 precision highp float;

@@ -1,0 +1,91 @@
+{
+ "batch": "piece2 (3D 2장 「장미 수녀원」의 인물) 2026-12-23",
+ "server": "059c3459-8a16-4f9a-84d0-008cf204d39d (Higgsfield MCP)",
+ "cap_credits": 360,
+ "balance_before": 4882.83,
+ "credits": 6,
+ "uploads": {
+  "KAEL_APOSE": "4d830e27-c0e1-45ca-8d48-02a32f411e30"
+ },
+ "note": "프롬프트는 docs/v2/piece2/gen_requests.json 의 것에서 나이만 어른으로 고쳤다(신부 스물다섯쯤, 막내 수녀 스물쯤, 카밀라 서른쯤, 거울 시녀는 '어른 여자'). 옷은 목까지 닫힌 옷",
+ "jobs": [
+  {
+   "char": "nun",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "702ae024-1c7b-458b-9e4f-7c70e0567fd3",
+   "credits": 1
+  },
+  {
+   "char": "mirror_maid",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "c0c5a34a-e6dd-46d7-b9c5-33a46fb4777f",
+   "credits": 1
+  },
+  {
+   "char": "elsebeth",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "59418dce-833f-4c0a-b653-4c3fff6f03b0",
+   "credits": 1
+  },
+  {
+   "char": "agnes",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "c3f702db-96b2-43b8-8e17-ce7e90937fbc",
+   "credits": 1
+  },
+  {
+   "char": "nun_young",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "eef665f5-b1b7-4c15-b4c7-b6b14378aeee",
+   "credits": 1
+  },
+  {
+   "char": "camilla",
+   "step": "design_v1",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:4",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": "KAEL_APOSE",
+   "job_id": "0de0f292-8f9d-4da0-a2bf-6484d4509d9f",
+   "credits": 1
+  }
+ ]
+}

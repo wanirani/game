@@ -59,7 +59,7 @@ void main() {
   vec3 Px = dFdx(P), Py = dFdy(P);
   vec3 Nn = cross(Px, Py); float flat_ = smoothstep(0.25, 0.8, abs(Nn.y) / max(length(Nn), 1e-6));   // LOOK2: 1 on a floor, 0 on a wall: up a wall the ring is a soft wash of light, not a thin neon outline
   float land = z > 0.99999 ? 0.0 : 1.0;                       // the sky has no place in the world
-  float tw = step(0.86, h21(floor(P.xz / 7.0) + floor(P.y / 7.0) * 3.1 + floor(uT * 24.0)));
+  vec3 tq = P / 5.0; float tw = step(0.8, h21(floor(tq.xz) + floor(tq.y) * 3.1 + floor(uT * 24.0))) * (1.0 - smoothstep(0.12, 0.42, length(fract(tq) - 0.5)));   // VERIFY3: round sparks (they were whole cells of 7: blue squares on a wall when a film stands near)
   vec3 add = vec3(0.0), fill = vec3(0.0);
   for (int i = 0; i < ${MAX_RINGS}; i++) {
     if (i >= uN) break;

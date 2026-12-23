@@ -181,7 +181,7 @@ The six: two bodies, so that a near camera never shows the same head twice. `nun
 
 ### 5.3 Elsebeth — who she is in this telling, and why she is there
 
-The count's first bride. She keeps the mirror anchor for the count (GDD §5.1): since the house emptied she has held its anchor line still, and its mirrors hold her face at sixteen in return. **On screen she says it herself**, in one wistful page that leaves chapter 9 its answer: 「그분이 이 밤을 지키라 하셨어.｜왜 하필 이 밤인지는 말씀 안 하시더라.」 She is not there for blood; Elise is not taken again. Her true age shows when **a lantern of that house** reaches the mirrors: Sera says why. In 1697 she is at the castle; once, in the opened glass, her voice is heard and a dark red figure stands silent behind it (Camilla) — so tonight she **knows him**: 「어머. 그 손님이네.｜덧문을 받쳐 놓고 간.」
+The count's first bride. She keeps the mirror anchor for the count (GDD §5.1): since the house emptied she has held its anchor line still, and its mirrors hold her face at twenty in return (a grown woman: the 2D edition said sixteen; the 3D edition never does, main session 2026-12-23). **On screen she says it herself**, in one wistful page that leaves chapter 9 its answer: 「그분이 이 밤을 지키라 하셨어.｜왜 하필 이 밤인지는 말씀 안 하시더라.」 She is not there for blood; Elise is not taken again. Her true age shows when **a lantern of that house** reaches the mirrors: Sera says why. In 1697 she is at the castle; once, in the opened glass, her voice is heard and a dark red figure stands silent behind it (Camilla) — so tonight she **knows him**: 「어머. 그 손님이네.｜덧문을 받쳐 놓고 간.」
 Voice: sweet, slow 해체 with 「~렴」; calls Sera 「작은 수녀」, the hunter 「사냥꾼」. She never turns to him while she speaks; her four reflections do. Two looks = two models: `elsebeth` (seems sixteen: rose crown on black lace, crimson gown with a train; she glides, her turn lags 0.2 s behind the body) and `elsebeth_old` (the same gown in rags, white hair, a face like cracked porcelain). Plates 「엘제베트 — 백작의 첫 신부」 and 「시든 신부 — 빌린 세월」.
 
 ### 5.4 Camilla
@@ -610,7 +610,7 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 엘제베트: 어머. 그 손님이네.｜덧문을 받쳐 놓고 간.
 엘제베트: 백 년을 밀어도 안 닫히더구나.｜…작은 수녀까지 데려왔네.
 엘제베트: 그분이 이 밤을 지키라 하셨어.｜왜 하필 이 밤인지는 말씀 안 하시더라.
-엘제베트: 보렴, 나는 아직 열여섯이야.｜거울이 그렇다잖니.
+엘제베트: 보렴, 나는 아직 스무 살이야.｜거울이 그렇다잖니.
 세라: 이 집 등불이에요.｜이 집 거울은 이 불 앞에서 거짓말 못 해요.
 
 [ev4_bride_face]
@@ -626,7 +626,7 @@ What the picture shows is not said by the narrator (`people.js`: 「화면에 �
 
 [ev4_bride_sent]
 카밀라: 언니. 시들지 않는 장미는｜장미가 아니야. 조화지.
-엘제베트: …막내구나. 언니가 열여섯이던 아침｜생각나니? 나는 생각이 안 나.
+엘제베트: …막내구나. 언니가 스무 살이던 아침｜생각나니? 나는 생각이 안 나.
 카엘: 잘 가십시오.
 해설: 장미 향만 남았다.
 
@@ -996,7 +996,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "for_the_next": {"order": 11, "kind": "blank", "title": "뒤에 올 수녀에게", "text": "수녀원 예배당의 유리함은 백 년째 비어 있다.", "past": "그 밤 — 아그네스 수녀의 등불을 유리함에 넣었다.", "now": "오늘 밤 — 등불은 유리 속에서 백 년 동안 켜져 있었다. 세라가 받았다.", "pastTitle": "유리함에 넣은 등불", "nowTitle": "꺼지지 않은 불", "did": ["lantern_left"], "place": {"area": "convent_past", "at": "그 밤 예배당의 유리함", "if": ["done:ev4_chapel_wind"]}},
     "seven_candles": {"order": 12, "kind": "blank", "title": "기도초 일곱 자루", "text": "예배당의 초는 백 년째 켜지지 않는다. 열린 덧문으로 바람이 지나간다.", "past": "그 밤 — 예배당의 쇠 덧문 둘을 닫았다.", "now": "오늘 밤 — 덧문이 녹슨 채 닫혀 있다. 일곱 자루가 모두 켜졌다.", "pastTitle": "닫은 덧문 둘", "nowTitle": "켜진 초 일곱", "did": ["shutter_n", "shutter_s"], "place": {"area": "convent_past", "at": "그 밤 예배당의 두 창", "if": ["done:ev4_chapel_wind"]}},
     "mirror_shutters": {"order": 13, "kind": "blank", "title": "거울 방의 덧문", "text": "거울 방의 덧문은 닫힌 채 녹슬었다.", "past": "그 밤 — 거울 방 덧문을 받침돌로 받쳤다.", "now": "오늘 밤 — 덧문이 백 년째 열려 있다. 등불이 거울에 닿았다.", "pastTitle": "덧문을 받친 돌", "nowTitle": "열려 있는 거울 방", "did": ["prop_stone"], "place": {"area": "convent_past", "at": "그 밤 거울 방의 덧문", "if": ["done:ev4_chapel_wind"]}},
-    "unfading_rose": {"order": 14, "kind": "line", "title": "시들지 않는 장미", "text": "백작의 첫 신부 엘제베트는 거울의 닻을 지키며 열여섯의 얼굴로 지냈다. 1797년, 등불이 거울에 닿자 제 나이가 돌아왔다. 조종이 울리고, 장미가 졌다.", "era": "now"},
+    "unfading_rose": {"order": 14, "kind": "line", "title": "시들지 않는 장미", "text": "백작의 첫 신부 엘제베트는 거울의 닻을 지키며 스무 살의 얼굴로 지냈다. 1797년, 등불이 거울에 닿자 제 나이가 돌아왔다. 조종이 울리고, 장미가 졌다.", "era": "now"},
     "mirror_anchor": {"order": 15, "kind": "blank", "title": "거울의 닻", "text": "수녀원의 닻종은 백 년째 울리지 않는다.", "past": "그 밤 — 아그네스 수녀가 닻종을 한 번 쳤다.", "now": "오늘 밤 — 세라가 답했다. 수녀원의 멈춘 밤이 풀렸다.", "pastTitle": "아그네스가 울린 종", "nowTitle": "세라가 답한 종", "did": ["anchor_past"], "place": {"area": "convent_past", "at": "그 밤 거울 방의 닻종", "if": ["elsebeth_sent"]}},
     "smith_chest": {"order": 16, "kind": "blank", "title": "대장간의 궤짝", "text": "채찍 비질리아의 손잡이가 닳았다. 좋은 쇠는 묵혀야 하는데, 대장간에는 묵힐 세월이 없다.", "past": "그 밤 — 하드윈 1세에게 채찍 자루에 감을 쇠를 맡겼다.", "now": "오늘 밤 — 백 년 묵힌 쇠로 채찍을 벼렸다.", "pastTitle": "대장간에 맡긴 쇠", "nowTitle": "궤짝째 온 쇠", "did": ["whip_left"], "place": {"area": "eshville_past", "at": "그 밤의 대장간", "if": ["p2_open"]}},
     "first_stilled": {"order": 17, "kind": "line", "title": "멈춘 자리", "text": "장미 수녀원의 긴 식탁에 그 밤의 저녁이 붉게 멈춰 있었다. 종소리에 다시 흘렀다. 누가 붙들어 두었는지는 적혀 있지 않다.", "era": "now"},
@@ -1477,7 +1477,7 @@ The risk: rounds 3 and 5 leave little slack; if a verifier finds more than a rep
 | 11 | Sera's pad of four buttons, two renamed | five places, the bell greyed | "단추 다섯" |
 | 12 | ⅓ resonance cell a bell | 0.4, derived from flags | correction 22 |
 | 13 | the anchor bell's rope pulled tonight | the rope is gone: the whip through the iron eye | rope rots |
-| 14 | Elsebeth 「…백 년이 이렇게 무거웠구나.」 | v1's own line about the morning she was sixteen | a person speaks, not a theme |
+| 14 | Elsebeth 「…백 년이 이렇게 무거웠구나.」 | v1's own line about the morning of her youth (twenty here) | a person speaks, not a theme |
 | 15 | Camilla with one white hair | none | v1's sign of the broken yoke |
 | 16 | the way to the inn after the anchor on foot | `gotoArea` to the inn door | three fightless minutes otherwise |
 | 17 | twelve rounds of two lanes | five rounds of three | the zones are separate now; the owner sees app 1 after three rounds |

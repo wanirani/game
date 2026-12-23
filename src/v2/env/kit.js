@@ -342,7 +342,10 @@ export function railing(G, F, u0, u1, y, h, w = 0, o = {}) {
   const step = o.step ?? 14;   // 창살은 굵게·성기게 (가는 창살은 안티에일리어싱 없는 화면에서 톱니로 보였다)
   for (let u = u0 + step; u < u1 - 2; u += step) {
     F.box(G, 'metal', u - 1.7, u + 1.7, y + 5, y + h, w - 1.4, w + 1.4, { ...M, faces: 'FLR' });
-    G.tri('metal', F.pt(u - 3.2, y + h, w), F.pt(u + 3.2, y + h, w), F.pt(u, y + h + 9, w), F.n, M);
+    if (G.round) {   // VERIFY3: a spearhead with three faces that sits on its bar (one flat triangle stood behind the open top of the bar: seen from above or near, every point floated)
+      const a = F.pt(u - 3.2, y + h - 1.5, w + 2.4), b = F.pt(u + 3.2, y + h - 1.5, w + 2.4), c = F.pt(u + 3.2, y + h - 1.5, w - 2.4), d = F.pt(u - 3.2, y + h - 1.5, w - 2.4), t = F.pt(u, y + h + 10, w), s = 0.94, q = 0.34;
+      G.tri('metal', a, b, t, [F.n[0] * s, q, F.n[2] * s], M); G.tri('metal', b, c, t, [F.ux * s, q, F.uz * s], { ...M, keep: true, k: M.k * 0.86 }); G.tri('metal', d, a, t, [-F.ux * s, q, -F.uz * s], { ...M, keep: true, k: M.k * 0.86 });
+    } else G.tri('metal', F.pt(u - 3.2, y + h, w), F.pt(u + 3.2, y + h, w), F.pt(u, y + h + 9, w), F.n, M);
   }
 }
 /** 나무 울타리: 기둥 + 가로 널 두 줄 + 뾰족 말뚝 */

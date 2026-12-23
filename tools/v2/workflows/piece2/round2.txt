@@ -3,9 +3,9 @@ Read also: logs/verify1.md and logs/verify1_worst.md (what the independent eye f
 MEANWHILE (main session): generation batch 1 must be ordered by now, batch 2 during this round (needed when round 3 starts).
 
 SIDE BY SIDE, each with its own files:
-- ENGINE (120 minutes): src/v2/game/ (index.js, area.js, storyhost.js, people.js, anchors.js, new parts.js, lights.js, mirrors.js), src/v2/world/live.js, src/v2/data/ (repairs of round 1 only, never the words); tools chapter4_beats.mjs, chapter4_states.mjs (new), chapter_states.mjs. Document: ENGINE_API.md section 15.
+- ENGINE (120 minutes): src/v2/game/ except chapter.js and stagecam.js (index.js, area.js, storyhost.js, people.js, cast.js, anchors.js, new parts.js, lights.js, mirrors.js), src/v2/world/live.js, src/v2/data/ (repairs of round 1 only, never the words); tools chapter4_beats.mjs, chapter4_states.mjs (new), chapter_states.mjs. Document: ENGINE_API.md section 15.
 - CONVENT-A (120): src/v2/world/ except live.js, src/v2/env/props7.js, world tools. Documents: AREA_FORMAT.md, ENV_KIT.md.
-- BRIDE (110): src/v2/play/ (enemies.js, sim.js, tune.js, lightables.js), src/v2/game/chapter.js and stagecam.js. Tools play_bot, balance3d*, play_rules_test, play_seedrun. Document: PLAY_API.md.
+- BRIDE (110): src/v2/play/ (all of it), src/v2/game/chapter.js and stagecam.js. Tools play_bot, balance3d*, play_rules_test, play_seedrun. Document: PLAY_API.md.
 Nobody owns: ui/, fx/, feel/, title/, char3d/. The HUD shows whole cells until round 4: ENGINE hands it floor(resoMax).
 
 HANDED OVER WITHIN THE ROUND
