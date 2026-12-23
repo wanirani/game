@@ -31,6 +31,7 @@ const DIE = args.die && args.die !== true ? String(args.die) : null, CRATE = !!a
 const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const GL_ARGS = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 const DIFF = args['red-moon'] ? 'red' : args.story ? 'story' : args.normal ? 'normal' : null; if (args.wood && String(args.wood) !== '0') process.env.WOOD = '1';   // ROAD: --red-moon | --story | --normal = the difficulty the save is given (without one: what the save says) · --wood 1 = the wooden block first, the shut door, the way back for the stone
+const PLAY = args.cut ? '&v2play=0' : args.sera ? '&v2play=1' : '';   // AUDIT: --cut 1 = Sera is only called, --sera 1 = she is played in the chapel and in the bind (without either: as the tree is set)
 const SAVES = `${OUT}/saves`, SHOTD = `${OUT}/shots`, SF = `${OUT}/state.json`;
 fs.mkdirSync(SAVES, { recursive: true }); fs.mkdirSync(SHOTD, { recursive: true });
 if (!args.from) for (const d of [SAVES, SHOTD]) for (const f of fs.readdirSync(d)) if (/^\d{3}_.*\.(json|png)$/.test(f)) fs.rmSync(`${d}/${f}`);   // a clean run starts with empty save and still folders (only this tool's own files)
@@ -143,12 +144,12 @@ function installCa() {
   A.bup = () => { for (const k in BID) bset(k, false); if (BF.stick) { fire('pointerup', 21, B.ts.x0, B.ts.y0); BF.stick = false; } BF.tm = {}; };
   A.brideIn = () => { const h = v.scene.sim?.hero; if (h) BF.in = h.x > 10190 || (BF.in && h.x > 9700); return !!A.bride && !!h && v.area === 'convent_now' && BF.in && v.scene.sim.enemies.some((e) => e.def?.boss && !e.dead && e.state !== 'dead'); };
   A.brideStep = () => {
-    const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); window.__bb(s, I, BF.st);
+    const s = v.scene.sim, I = BF.inp, S = B.ts; if (S.stick) B.touchEnd(); A.relJump(); if (s.kit?.id === 'sera') { if (!BF.sera) { BF.sera = s.time || 1; A.bup(); BF.stick = false; } window.__sb(s, I, BF.st2 ??= {}); } else { if (BF.sera) { (BF.binds ??= []).push(+(s.time - BF.sera).toFixed(1)); BF.sera = 0; } window.__bb(s, I, BF.st); }   /* (AUDIT: bound by the thorns, the player is Sera) */
     if (!BF.stick) { fire('pointerdown', 21, S.x0, S.y0); BF.stick = true; } fire('pointermove', 21, S.x0 + I.mx * 60, S.y0 - I.mz * 60);
     const tap = (k, want, hold, rest) => { let q = BF.tm[k] ?? 0; if (hold) { bset(k, true); q = -1; } else if (q === -1) { bset(k, false); q = -rest - 1; } else if (q > 0) { if (--q === 0) { bset(k, false); q = -rest - 1; } } else if (q < -1) { if (++q === -1) q = 0; } else if (want) { bset(k, true); q = 3; } BF.tm[k] = q; };
     tap('roll', I.dash, I.guard, 6); tap('attack', I.attack, I.attackHeld, 4); tap('skill', I.skill, false, 8); tap('bell', I.bell, I.bellHeld, 8);
   };
-  A.brideInfo = () => { const s = v.scene.sim, b = s?.enemies.find((e) => e.def?.boss && !e.dead); return { she: b ? [Math.round(b.hp), b.hpMax, b.state, b.bphase, +(b.kneel ?? 0).toFixed(1), !!b.active] : null, lit: (s?.lits ?? []).filter((l) => l.group === 'bride' && l.lit).map((l) => l.id), he: s ? [Math.round(s.hero.x), Math.round(s.hero.z), Math.round(s.hero.hp), +(s.hero.reso ?? 0).toFixed(2)] : null, press: BF.press, draughts: s?.hero?.draughts ?? null }; };
+  A.brideInfo = () => { const s = v.scene.sim, b = s?.enemies.find((e) => e.def?.boss && !e.dead); return { she: b ? [Math.round(b.hp), b.hpMax, b.state, b.bphase, +(b.kneel ?? 0).toFixed(1), !!b.active] : null, lit: (s?.lits ?? []).filter((l) => l.group === 'bride' && l.lit).map((l) => l.id), he: s ? [Math.round(s.hero.x), Math.round(s.hero.z), Math.round(s.hero.hp), +(s.hero.reso ?? 0).toFixed(2)] : null, press: BF.press, sera: s?.kit?.id === 'sera', binds: BF.binds ?? [], draughts: s?.hero?.draughts ?? null }; };
   A.assist = () => {
     const sc = v.scene, h = sc.sim?.hero; if (!h) return;
     if (A.jumpCd > 0) A.jumpCd--; if (A.echoCd > 0) A.echoCd--;
@@ -305,12 +306,12 @@ const run = (n, bot = true, until = null) => ev(([a, b, u]) => window.__ca.run(a
 let shotN = 0;
 const shot = async (name) => { if (!SHOTS) return null; const f = `${SHOTD}/${String(shotBase + ++shotN).padStart(3, '0')}_${name.replace(/[^a-z0-9_]+/gi, '_')}.png`; try { await ev(() => window.__ca?.draw()); await page.waitForTimeout(100); await page.screenshot({ path: f }); return f; } catch (e) { return null; } };
 async function open() {
-  await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&piece=2${RES < 1 ? '&v2res=' + RES : ''}`);
+  await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&piece=2${PLAY}${RES < 1 ? '&v2res=' + RES : ''}`);
   await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
   await page.waitForFunction(() => window.__v2?.stats?.hud === 'ui', null, { timeout: 30000 }).catch(() => {});
   const cdp = await page.context().newCDPSession(page), T = new Touch(cdp, page);
   await ensureTouchMode(T, page); await page.waitForTimeout(300);
-  await ev(installBot, [[0, 0]]); await ev(installCa); await ev((src) => { window.__bb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return brideBot;')(); }, fs.readFileSync(new URL('./play_bot.mjs', import.meta.url), 'utf8'));
+  await ev(installBot, [[0, 0]]); await ev(installCa); await ev((src) => { window.__bb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return brideBot;')(); window.__sb = new Function(src.replace(/^import .*$/gm, '').replace(/export /g, '') + '; return seraBot;')(); }, fs.readFileSync(new URL('./play_bot.mjs', import.meta.url), 'utf8'));
   // (the pad lays its buttons out when it is first shown: a run resumed into a dialogue measures them all at (0,0) here - A.run measures again, see padNow)
   const pad = await ev(() => { const m = window.__v2.scene.hud.metrics?.(); if (!m?.pad) return null; const Bt = {}; for (const b of m.pad.buttons) Bt[b.id === 'roll' ? 'dash' : b.id] = { cx: b.cx, cy: b.cy, d: b.d, disabled: b.disabled }; return Bt; });
   const vp = await ev(() => [innerWidth, innerHeight]);
@@ -559,6 +560,7 @@ for (const c of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']) add('candle_' + c, '
 // a weeping nun or a draught puts a candle out again: go round until all seven burn at once (as a player does), each round says what was dark
 add('candle_round', '꺼진 초를 다시', async () => { for (let n = 0; n < 8; n++) { const dark = await ev(() => (window.__v2.scene.sim.lits ?? []).filter((l) => l.kind === 'candle' && !l.lit).map((l) => l.id)); if (!dark.length) return { ok: true }; note('round ' + n + ': dark ' + dark.join(' ')); for (const c of dark) await light(c); await play(60, { bot: true }); } return { ok: false, why: 'the candles go out faster than they are lit' }; });
 done('candles', '일곱 촛불', 'ev4_candles_lit');
+add('door_fight', '예배당 문의 해골 넷 (세라를 직접 움직였을 때만)', async () => { const on = await ev(() => window.__v2.scene.sim.enemies.filter((e) => e.group === 'chapel_door' && e.active && !e.dead && e.state !== 'dead').length); note('chapel_door awake: ' + on + '; hero ' + await ev(() => window.__v2.scene.sim.kit?.id)); return on ? clearOrHelp('chapel_door', { budget: 5400 }) : { ok: true }; });
 trigBeat('stilled', '멈춘 식탁', 'stilled.enter', { budget: 9000 });
 for (const c of ['s1', 's2', 's3', 's4', 's5', 's6', 's7']) add('free_' + c, '멈춘 사람 ' + c, async () => { const t = await ev((q) => { const l = (window.__v2.scene.sim.still ?? []).find((o) => o.id === q); return l ? { x: l.x, z: l.z, freed: !!l.freed } : null; }, c); if (!t) return { ok: false, why: 'sim.stilled has no ' + c }; if (t.freed) return { ok: true }; let used = 0; while (used < 3000) { const w = await walk(t.x - 60, t.x > 9000 ? t.z : t.z > 1100 ? t.z + 44 : t.z - 56, { r: 60, budget: 1800 })   /* outside the table: it is solid (CONVENT-B) */; used += w.used + 200; await ev(() => window.__ca.echo()); await play(140, { bot: true }); await settle(3000); if (await ev((q) => !!(window.__v2.scene.sim.still ?? []).find((o) => o.id === q)?.freed, c)) return { ok: true }; } return { ok: false, why: c + ' was not freed' }; });
 done('stilled_free', '모두 놓아준다', 'ev4_stilled_free');

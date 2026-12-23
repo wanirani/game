@@ -935,6 +935,7 @@ Loaded by `build.js` **after** `props9.js` (props9 replaces pieces of props8, so
 | `dresser`, `copperrail`, `settle`, `ragrug` | w, h / w, n / w / rx, rz | the inn's things; the first also in the hall |
 | `ceilbeams` | at [x], len, post, broken | great beams cut open towards the camera, on braces |
 | `leafbar`, `sidebar`, `leaftablet` | at, gap, turn / z0, z1, arm / open | the one bar of the house and the stone that explains it |
+| `smithchest` | w = 46, d = 26, body = 20 (height without the lid), lamp | the smith's chest (props10.js), open: the lid leans back with a hundred strokes in five shades, one a year, and the slip with his name; in it, on oily cloth, the new iron. About 900 triangles. It stands on the bell terrace of tonight's Eshville while `whip_left` and not `whip_tempered` (world/eshville.js, with a small lamp of its own); the film `forge_chest` (films2.js) and the pictures of `p2.temper_home` are framed on it |
 | `guardniche`, `balcony`, `altarrail`, `longcurtain`, `strawbed`, `rosefloor` | see the file | last door and mirror room |
 | `doorstump`, `litdoorway`, `sundial`, `haypole` | w, x0, x1 / w, h, d / r / h | front of a cut open room, an open lit door on a street, two small things of the court |
 
