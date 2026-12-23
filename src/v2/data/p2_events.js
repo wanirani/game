@@ -365,9 +365,8 @@ export const P2_EVENTS = [
       ['playAs', 'kael'],
       ['banner', 'section', B.play_kael.title, B.play_kael.sub],
       ['wakeGroup', 'chapel_door'],
-    ], [
-      ['objective', 'to_door'],
     ]],
+    ['objective', 'to_door'],   // (AUDIT: also while the four at the door stand - the goal went on saying that Sera has to light the candles)
     ['save'],
   ] },
   /* 56 */ { id: 'ev4_chapel_door_clear', minute: '180-189', on: 'group.clear', match: { group: 'chapel_door' }, steps: [
