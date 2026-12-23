@@ -1,3 +1,4 @@
 # ROOMS - round 4 log (time box 12:35 - 14:05 UTC)
 - 12:35 start, no earlier log. Briefs read.
 - 12:50 first pass: skins.js (wall colour per light-grid corner, no draws) + props11.js (barefield, rootcrack, starsky) + skins on tonight's far and door walls; first pictures: five clearly different rooms; to fix: dark hall, green too strong, draws hall/rest 42/43 (folds not planned yet), a stray line
+- 12:47 floors lit from the open side (hall +36 %, corridor +31, rest +32, chapel +26), cups' shadow, roots, plaster islands reworked

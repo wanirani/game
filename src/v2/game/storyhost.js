@@ -34,6 +34,7 @@ export const SHOTS = {
   // STORY2 (11-19): the inn's lit window beside its door, for the narrator's last line. The house stands 2,200 px west of the bell: `cut` = the camera does not travel
   // there and back, it cuts; `groundY` = the floor lookY counts from (the street - the hero stands on the terrace, 84 higher)
   // STAGE (chapter 2): the films of films2.js; when a film cannot be made these are its picture
+  supper: { pitch: 0.24, dist: 620, lookY: 60, at: [8350, 1110], yaw: 0, tallK: 0 }, stilled_table: { pitch: 0.24, dist: 620, lookY: 60, at: [8350, 1110], yaw: 0, tallK: 0 },
   camilla_window: { pitch: 0.12, dist: 620, lookY: 120, at: [10680, 1200], yaw: 0, tallK: 0 }, bride_goes: { pitch: 0.1, dist: 560, lookY: 130, at: [10680, 1240], yaw: 0, tallK: 0 },
   inn_window: { pitch: 0.04, dist: 270, lookY: 80, groundY: 0, at: [1706, 300], yaw: 0.13, tallK: 0, cut: true },
 };

@@ -54,7 +54,7 @@ export function createHud(game, opts = {}) {
       const scr = !!screens.open; screens.update(dt, s);   // (a screen that closes in this tick hands nothing on: the key that closed it is not read by the panel under it)
       if (!scr) { if (pause.open) pause.update(dt, s); else if (dialog.open) dialog.update(dt, s); else if (end.open) end.update(dt); }
       canvas.veil(pause.open || !!screens.open);   // POLISH: no banner through the pause panel or a screen - it waits with its clock stopped (hud.js veil)
-      canvas.hush(dialog.asking); canvas.wait(dialog.open || end.open || !!s.cut || !!s.cross); canvas.update(dt, s); cards.update(dt, s, hud.modal, pad);
+      canvas.hush(dialog.asking); canvas.talk(dialog.open); canvas.wait(dialog.open || end.open || !!s.cut || !!s.cross); canvas.update(dt, s); cards.update(dt, s, hud.modal, pad);
       const cross = s.cross ?? null;   // CROSSING: while the bell crossing runs the pad stays in place, faded out and deaf (it does not pop off for the load)
       pad?.setBack(!!(cross && cross.back));
       pad?.setCut(!!s.cut);   // STORY2 (11-19): state.cut = a camera cut or a lockInput step of the story holds the hero - the stick and the action buttons step aside, the pause button stays and works (pad.js setCut); everything is back the tick the story lets go

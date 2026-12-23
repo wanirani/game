@@ -53,6 +53,7 @@ export class StageCam {
     this.LN = { e: null, t: 0.5, hp: 0.5, h: 0.5, on: false }; this.met = null; this.metOf = -1; this.lookT = 1.5; this.tore = null;
     this.set = null; this.setKey = ''; this.sh = null;      // PIECE 2: the talk whose pictures are set (films2.js PAGES) and the one that is up
     this.seat = { on: false, k: 0.001, x: 0.5, y: 0.5, z: 0.5, dx: 0.001, dz: 0.001 };      // he sits: where his body is drawn, k = 1 .. 0 while he gets up (his place in the rules stays where he stood)
+    this.sat = [];      // the people who sit for this scene
     this.held = { e: null, a3: null, x: 0.5, z: 0.5, dx: 0.001, dz: 0.001, up: 0.001, t: 0.5 };      // a boss that has been sent stays until her last word is said
     this.hush = 1.001;      // the beams of her mirrors and what they lay on the floor: turned down while anybody speaks (nightfx.js)
     this.actT = 0.5; this.nodT = 0.5; this.lines = 0; this.heroClips = null; this.look = 0.5;
@@ -60,7 +61,7 @@ export class StageCam {
   get on() { return this.mode !== ''; }
   /** the area changed, a new game, a fall: the play camera has the picture at once */
   drop() {
-    this.seat.on = false; this.seat.k = 0; this.free3();
+    this.getUp(); this.free3();
     if (this.N.on) { this.N.on = false; this.sc.cam.snap = true; }
     this.LN.on = false; this.LN.e = null; this._filmEnd(); this._letGo(); this.mode = ''; this.next = null; this.d = null; this.pend = false;
   }
@@ -137,7 +138,8 @@ export class StageCam {
   shot(name, sec) {
     if (this.sc.W && this.W !== this.sc.W) { this.drop2(); this._world(this.sc.W); }   // (a film that begins with the area: before the first tick in it)
     const F = this.off || !name ? null : FILMS[name + ':' + sec] ?? FILMS[name]; if (F) { const n = this.play(name, F); if (n > 0) return n; }
-    if (this.film !== null || (name && this.mode !== '')) this._release(!!name && sec > 0);
+    const up = !name && (this.seat.on || this.sat.length > 0); if (up) this.getUp();   // (they get up under a cut)
+    if (this.film !== null || (name && this.mode !== '') || (up && this.mode !== '')) this._release((!!name && sec > 0) || up);
     return 0;
   }
   /** make(dir, hero) -> [[seconds, eye from, eye to, look from, look to, { on, per, end, mist }], …]: moving pictures, one after the other; the last one goes on, slower and slower, until the story takes the picture away or somebody with a body speaks */
@@ -220,6 +222,12 @@ export class StageCam {
   put(id, x, z, fx, fz) { const p = this.sc.people.byId(id); if (!p) return; this.host.api.putActor(id, [x, z], { face: [fx, fz] }); }
   /** he sits down (under a cut) at x, z looking along dx, dz; y = the bench under him. He gets up when the story lets him go */
   sit(x, z, dx, dz, y = 7) { const s = this.seat, h = this.sc.sim?.hero; if (!h) return; s.on = true; s.k = 1; s.x = x; s.z = z; s.y = h.y + y; s.dx = dx; s.dz = dz; this.turnHero(dx, dz); this._heroClip('sit_idle'); this.sc.heroA.anim.play('idle', { fade: 0, restart: true }); }
+  /** a person sits at a table for a scene (under a cut): x, z on the bench, looking along dx, dz. getUp() sets everybody back where they were */
+  seatFor(id, x, z, dx, dz, y = 7, clip = 'sit_idle') {
+    const p = this.sc.people.byId(id); if (!p || !p.a3.asset.clips[clip]) return; let o = this.sat.find((q) => q.p === p); if (!o) this.sat.push(o = { p, x: p.x, y: p.y, z: p.z, clip: p.clip, turns: p.turns, look: p.look, dx: p.a3.dx, dz: p.a3.dz, put: p.put, hx: p.hx, hz: p.hz, solid: p.solid });
+    p.x = x; p.z = z; p.y = o.y + y; p.put = true; p.turns = false; p.look = null; p.act = null; p.clip = clip; p.solid = false; p.a3.dx = p.hx = dx; p.a3.dz = p.hz = dz; if (p.a3.anim.cur?.name !== clip) { p.a3.anim.play(clip, { fade: 0, restart: true }); p.a3.anim.update(1.1 + this.sat.length * 0.83); }
+  }
+  getUp() { this.seat.on = false; this.seat.k = 0; for (const o of this.sat) { const p = o.p; if (this.sc.people.list.indexOf(p) < 0) continue; p.x = o.x; p.y = o.y; p.z = o.z; p.clip = o.clip; p.turns = o.turns; p.look = o.look; p.put = o.put; p.solid = o.solid; p.a3.dx = o.dx; p.a3.dz = o.dz; p.hx = o.hx; p.hz = o.hz; p.a3.anim.play(p.a3.asset.clips[p.clip] ? p.clip : 'idle', { fade: 0 }); p.a3.anim.update(0.01); } this.sat.length = 0; }
   _seatTick(dt) { const s = this.seat; if (s.on) { if (this.host.st.busy || this.mode === 'talk') { const h = this.sc.sim?.hero; if (h) { h.dirX = s.dx; h.dirZ = s.dz; } return; } s.on = false; } if (s.k > 0) s.k = Math.max(0, s.k - dt / 0.5); }
   /** a boss that has just been sent: she stays as she kneels until free3() or the end of the sequence. up = how far she has lifted her head and body (0 kneels low .. 1) */
   hold(e, up = 0.4) {

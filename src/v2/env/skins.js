@@ -14,7 +14,7 @@ const blot = (a, y, sd, s = 130) => vnoise(a / s + sd, y / (s * 0.8) + sd * 2.1)
 
 export const SKINS = {
   /** the cloister: lime gone green. The roof let the water in from above, the garth's damp climbs from below; between them a pale band is left */
-  cloister: { mat: 'wall97', at(a, y) { let c = mix([1.24, 1.3, 1.0], [0.86, 1.04, 0.74], blot(a, y, 3)); c = mix(c, [0.36, 0.5, 0.28], 0.86 * rise(a, y, 92, 7)); return mix(c, [0.44, 0.52, 0.4], 0.86 * runs(a, y, 300, 330, 11, 74)); } },
+  cloister: { mat: 'wall97', at(a, y) { let c = mix([1.6, 1.62, 1.3], [1.16, 1.3, 1.0], blot(a, y, 3)); c = mix(c, [0.52, 0.62, 0.42], 0.86 * rise(a, y, 92, 7)); return mix(c, [0.6, 0.66, 0.54], 0.86 * runs(a, y, 300, 330, 11, 74)); } },
   /** the corridor of the mirrors: yellow ochre, darker where hands and coats went by, washed out where the gutter leaked */
   mirrors: { mat: 'plaster', at(a, y) { let c = mix([1.7, 1.32, 0.86], [1.28, 0.95, 0.6], blot(a, y, 5)); c = mix(c, [0.66, 0.5, 0.36], 0.8 * rise(a, y, 96, 2)); return mix(c, [0.72, 0.6, 0.46], 0.85 * runs(a, y, 400, 300, 4, 92)); } },
   /** the sick room: white lime above, a painted dado of dull blue below - the colour of a clean house, with the tide-line of a winter's flood on it */

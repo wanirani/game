@@ -20,7 +20,7 @@ const PROMPT_ICON = { attack: 'attack', jump: 'jump', dash: 'roll', guard: 'guar
 export function createCanvasHud(game, opts = {}) {
   const input = opts.input ?? game.input;
   const L = { s: 0, hs: 1, css: 1, tk: 1, tmin: 9.5, textSize: 'normal', epoch: 1, vw: 0, vh: 0 };   // layout numbers shared by every piece
-  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, bv: 1, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
+  const T = { t: 0, hurt: 0, lit: -1, litShown: 0, max: 5, res: 0, bossShown: 1, bossId: '', lockId: null, lockPulse: 0, secId: null, areaId: null, areaName: null, areaWait: 0, flashLow: 0, veil: false, talk: false, bv: 1, bright: 0, brWant: 0, brA: null, brS: null, dimB: 0 };
   const phase = new Float32Array(16), smoke = new Float32Array(16);
   for (let i = 0; i < 16; i++) phase[i] = (i * 2.399) % TAU;
 
@@ -458,10 +458,11 @@ export function createCanvasHud(game, opts = {}) {
     if (hero.dead && !(banner.on && banner.kind === 'dead')) setBanner('dead', opts.labels?.dead ?? '촛불이 꺼졌다');
     else if (!hero.dead && banner.on && banner.kind === 'dead') banner.on = false;
     // POLISH (11-19): while the pause panel or one of its screens is up (T.veil, set by the glue) no banner is drawn and its clock stands - it does not run out unseen
-    BP[3] = clamp(BP[3] + (T.hush ? -dt / 0.15 : dt / 0.3), 0, 1);
+    const held = T.talk && banner.on && (banner.kind === 'night' || banner.kind === 'area');   // (VERIFY1: the name of the night lay over the first page of talk after a bell: it waits, clock stopped, until the talk is over)
+    BP[3] = clamp(BP[3] + (T.hush || held ? -dt / 0.15 : dt / 0.3), 0, 1);
     // behind a long pause; when the panel closes the banner comes back over a third of a second and goes on for the rest of its time
     if (T.veil) T.bv = 0; else if (T.bv < 1) T.bv = Math.min(1, T.bv + dt / 0.32);
-    if (banner.on && !T.veil) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
+    if (banner.on && !T.veil && !held) { banner.t += dt; if (banner.t >= banner.dur) banner.on = false; }
     if (LS.on && !LS.hold && !T.veil && !(banner.on && banner.kind === 'dead')) lessonTick(dt);
     for (let i = 0; i < TOAST_SLOTS; i++) { const o = toasts[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
     for (let i = 0; i < CALL_SLOTS; i++) { const o = calls[i]; if (o.on) { o.t += dt; if (o.t >= o.dur) o.on = false; } }
@@ -692,6 +693,8 @@ export function createCanvasHud(game, opts = {}) {
     veil(on) { T.veil = !!on; },
     /** MAP: a choice is being asked: no banner over or under its cards (it fades; its clock runs on) */
     hush(on) { T.hush = !!on; },
+    /** a talk is open: the names of the night and of a place wait for its end */
+    talk(on) { T.talk = !!on; },
     number(x, y, z, str, o) { addCallout(x, y, z, String(str), 'num', !!o?.big); },
     resize() { L.epoch++; L.s = 0; },
     /** touch: the prompt chip under a logical point (hit area grown to 44 CSS px), or null */

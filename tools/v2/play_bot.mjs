@@ -103,3 +103,18 @@ export function brideBot(sim, inp, st, opts = {}) {
   if (b.hid) return;
   if (d > b.r + 78) { if (!wet(h.x + ux * 40, h.z + uz * 40)) { inp.mx = ux; inp.mz = uz; } } else if (st.cd <= 0) { inp.attack = true; st.cd = 0.28; }
 }
+/**
+ * PIECE 2 (SERA-KIT, sheet 6): Sera in the bind. Out of every circle before it bursts, a roll through the lash, and as soon as her light has rested: up to the bride and the dome (it staggers her once; twice frees
+ * the hunter). In between she keeps away and strikes only a bride who staggers. st = { cd, r } (kept between ticks)
+ */
+export function seraBot(sim, inp, st) {
+  const h = sim.hero, dt = 1 / 60; st.cd = (st.cd ?? 0) - dt; st.r = (st.r ?? 0) - dt;
+  inp.mx = 0; inp.mz = 0; inp.attack = false; inp.attackHeld = false; inp.dash = false; inp.guard = false; inp.skill = false; inp.bell = false; inp.bellHeld = false; if (h.act || h.dead || h.hurtT > 0) return;
+  let b = null; for (const e of sim.enemies) if (e.def.boss && !e.dead && e.state !== 'dead') b = e; if (!b) return;
+  const d = D(b, h) || 1, ux = (b.x - h.x) / d, uz = (b.z - h.z) / d, M = sim.marks.filter((m) => m.on && m.n >= 0 && m.phase < 3), left = (m) => (m.phase === 0 ? m.wait - m.t + m.tell : m.phase === 1 ? m.tell - m.age : 0), wet = (x, z) => M.some((m) => left(m) < 0.8 && Math.hypot(x - m.x, z - m.z) < m.r + 26);
+  if (M.length && wet(h.x, h.z)) { let best = 1e9, fx = 0, fz = 0; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, c = Math.cos(a), s = Math.sin(a); let q = 24; while (q < 320 && (wet(h.x + c * q, h.z + s * q) || !sim.clearLine(h.x, h.z, h.x + c * (q + 20), h.z + s * (q + 20), h.y + 56))) q += 24; if (q < best) { best = q; fx = c; fz = s; } } inp.mx = fx; inp.mz = fz; return; }
+  if (b.state === 'attack' && b.atk && b.atk.id === 'lash' && b.phase !== 'recover' && d < 350) { const t = b.atk.windup - b.stateT; if (t < 0.14 && st.r <= 0) { inp.mx = -uz; inp.mz = ux; inp.dash = true; st.r = 0.7; } else if (t < 0.45) { inp.mx = -uz; inp.mz = ux; } return; }
+  if (h.callCd <= 0) { if (d < 130) { inp.skill = true; return; } inp.mx = ux; inp.mz = uz; return; }
+  if (b.stagger > 0.3) { if (d > b.r + 56) { inp.mx = ux; inp.mz = uz; } else if (st.cd <= 0) { inp.attack = true; st.cd = 0.28; } return; }
+  if (d < 260 && h.callCd > 1.2) { inp.mx = -ux; inp.mz = -uz; }
+}

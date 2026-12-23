@@ -116,7 +116,7 @@ export function makePlayer(name, R, can = {}) {
         const d = Math.hypot(sx - h.x, sz - h.z), busy = tg && bd < 130 && !(C.back > 0.5 && h.callCd <= 0.3);
         if (h.callCd <= 0 && (inR(h.x, h.z) >= best || (d < 40)) && R() < (1.2 + C.call * 5) * dt) { inp.skill = true; me.intent = 'light'; return; }
         if (h.callCd <= 0 && faint && fd < 150 && inR(h.x, h.z) > 0 && R() < C.call * dt * 3) { inp.skill = true; me.intent = 'light'; return; }
-        if (!busy && d > 24 && (h.callCd <= 2 || !tg)) { { const lane = Math.abs(sx - h.x) > 50 ? sz - 70 : sz, l = Math.hypot(sx - h.x, lane - h.z) || 1; inp.mx = (sx - h.x) / l; inp.mz = (lane - h.z) / l; } if (Math.hypot(h.x - lx, h.z - lz) < 1.2) stuck += dt; else stuck = Math.max(0, stuck - dt); lx = h.x; lz = h.z; if (stuck > 0.2) { stuck = 0; esc = 0.5; } if (esc > 0) { esc -= dt; inp.mx *= 0.7; inp.mz = -0.7; } me.walk++; me.intent = 'walk'; return; }
+        if (!busy && d > 24 && (h.callCd <= 2 || !tg)) { { const lane = Math.abs(sx - h.x) > 50 ? sz - 70 : sz, l = Math.hypot(sx - h.x, lane - h.z) || 1; inp.mx = (sx - h.x) / l; inp.mz = (lane - h.z) / l; } if (Math.hypot(h.x - lx, h.z - lz) < 1.2) stuck += dt; else stuck = Math.max(0, stuck - dt); lx = h.x; lz = h.z; if (stuck > 0.2) { stuck = 0; esc = 0.5; } if (esc > 0) { esc -= dt; if (sz - h.z > 150) { inp.mx = 1; inp.mz = 0; } else { inp.mx *= 0.7; inp.mz = -0.7; } }   /* (a pew before her: along it; a stand: back from the wall) */ me.walk++; me.intent = 'walk'; return; }
         if (!tg && !faint) return;
       }
     }

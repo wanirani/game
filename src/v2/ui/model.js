@@ -140,6 +140,8 @@ export function createModel(env) {
     const id = env.bellAt ? env.bellAt() : null, a = env.area ? env.area() : null; if (!id || !a || !MP) return null;
     const pl = MP.areas[place(a.id)], b = MP.bells.find((q) => q.spot === id && q.place === pl); return b && bellState(b) === 'awake' ? b.id : null;
   }
+  /** PIECE 2: how many rings the valley has heard (the ending card draws them) */
+  const ringsHeard = () => (two ? st.state.ring | 0 : 0);
   /** PIECE 2: he stands at a bell that is not on the map (a room's own) */
   const inRoom = () => two && !!(env.bellAt && env.bellAt());
   /** what the map shows (made when it opens and when something changed, never per frame) */
@@ -166,7 +168,7 @@ export function createModel(env) {
   function letters() { const out = [], seen = st.state.seen ?? {}; for (const l of LT) if (seen['letter:' + l.id]) out.push({ id: l.id, title: l.title, text: l.text, isNew: !read.has('letter:' + l.id) }); return out; }
 
   return Object.assign(M, {
-    book, bag, shop, buy, touch, map, travel, letters, called, bossText: two ? S.TEXT?.boss ?? null : null,
+    book, bag, shop, buy, touch, map, travel, letters, called, ringsHeard, bossText: two ? S.TEXT?.boss ?? null : null,
     /** the letters have been on the map's page */
     lettersSeen() { for (const l of LT) if ((st.state.seen ?? {})['letter:' + l.id]) read.add('letter:' + l.id); },
     coins: () => (env.coins ? env.coins() | 0 : 0),

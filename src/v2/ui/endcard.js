@@ -71,7 +71,7 @@ export function createEndCard(env) {
       const kOut = Math.max(1.2, Math.min(1.9, (contY - tsz(18) * 0.5 - px(6) - gy) / (r1 * sq)));   // the outermost ring ends above "to be continued"
       ring(ctx, cx, gy, r1 * Math.min(1.42, (1 + kOut) / 2), sq, 0.16 * ga, px(1.2), COL.silverDim, [px(3), px(7)]);
       ring(ctx, cx, gy, r1 * kOut, sq, 0.1 * ga, px(1.2), COL.silverDim, [px(3), px(9)]);
-      ring(ctx, cx, gy, r0, sq, 0.55 * ga, px(1.6), COL.goldDeep);
+      ring(ctx, cx, gy, r0, sq, 0.55 * ga, px(1.6), COL.goldDeep); if ((env.model()?.ringsHeard?.() | 0) > 1) ring(ctx, cx, gy, r0 * 0.56, sq, 0.42 * ga, px(1.4), COL.goldDeep);   // (PIECE 2: the ring of the first ending stands inside)
       if (k > 0) { ring(ctx, cx, gy, r, sq, 0.22 * ga, px(9), COL.gold); ring(ctx, cx, gy, r, sq, 0.95 * ga, px(2.4), COL.gold); }
       for (let i = 1; i <= 2; i++) { const q = (t * 0.45 + i * 0.5) % 1; ring(ctx, cx, gy, r * q, sq, 0.3 * ga * (1 - q), px(1.2), COL.gold); }   // the sound itself, running out from the bell
       bell(ctx, cx, gy - px(4), px(11), ga);
