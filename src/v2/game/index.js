@@ -1266,6 +1266,7 @@ export default class V2Game extends Scene {
     c.leadX += ((R.leadX ?? 0) * c.face - c.leadX) * k; c.leadZ += ((R.leadZ ?? 0) - c.leadZ) * k;
     if (c.zf == null) c.zf = R.zFollow; c.zf += (R.zFollow - c.zf) * k;
     let tx = h.x + c.leadX, tz = 130 + (h.z - 130) * c.zf + c.leadZ;
+    if (R.lookMin !== undefined) tx = clamp(tx, R.lookMin, R.lookMax ?? 1e5);   // a small room: not only the eye stays inside (minX, maxX), what it looks at does too - else it turns after him and shows the black outside the wall
     c.ck += ((R.center?.k ?? 0) - c.ck) * k;
     if (c.ck > 0.001) { const C = R.center ?? c.lastCenter; if (C) { c.lastCenter = C; tx += (C.x - tx) * c.ck; tz += (C.z - tz) * c.ck; } }
     const SA = SH ? SH.at ?? null : null; if (SA) { tx = SA[0]; tz = SA[1]; }   // STORY HOOK: a shot that looks at a place (the bell between the two keepers), not at the hero - then without the section's side limits

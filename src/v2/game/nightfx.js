@@ -12,7 +12,7 @@ import { feel } from '../feel/index.js';
 export const NIGHT = {
   whip: [0.2, 0.02, 0.04, 1], whipEdge: [1.5, 0.18, 0.24, 0.72], thorn: [0.34, 0.05, 0.07, 0.95], whipW: 7, reach: 320, n: 18,
   crack: [2.2, 0.3, 0.4, 0.85], his: [1.5, 1.15, 0.62, 0.8],
-  beam: [1.25, 0.68, 0.2, 0.34], beamAir: [1.1, 0.62, 0.22, 0.15], body: [1, 0.62, 0.26],
+  beam: [1.25, 0.68, 0.2, 0.2], beamAir: [1.2, 0.7, 0.26, 0.36], body: [1, 0.62, 0.26],
   shade: [0.01, 0.004, 0.012, 0.9], stand: [1.3, 0.76, 0.3, 0.6],
 };
 const PETALS = E({ sprite: SPR.FLAKE, add: 0, n: 16, shape: 2, rad: 14, h: [2, 14], speed: [70, 210], vy: [60, 230], drag: 1.6, grav: 230, life: [0.7, 1.4], size: [6, 11], spin: [-7, 7], c0: [0.82, 0.08, 0.14, 1], c1: [0.42, 0.03, 0.06, 0], fadeIn: 0.03, floor: 1, pri: 1, min: 6 });
@@ -209,7 +209,7 @@ export class NightFx {
         for (let i = 0; i < 4; i++) { const u = i === 0 || i === 3 ? -w : w, v = i < 2 ? -2.6 : 2.6; P[i * 3] = x + R[0] * u + U[0] * v; P[i * 3 + 1] = y + R[1] * u + U[1] * v; P[i * 3 + 2] = z + R[2] * u + U[2] * v; } C[0] = MOTH[0]; C[1] = MOTH[1]; C[2] = MOTH[2]; C[3] = MOTH[3] * o.k; C[4] = 1; b.quadC(P, g, C, 0, 0, 13);
       }
     }
-    if (this.beams.length > 0 && !this._far(T[6], T[8], tx, tz)) for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]]; this._strip(b, g, q.x, (q._gy ?? 0) + 92, q.z - 12, 26, T[6], T[7] + 70, T[8], 34, N.beamAir, k * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 1.6 * T[9]), 0, 6); }
+    if (this.beams.length > 0 && !this._far(T[6], T[8], tx, tz)) for (let j = 0; j < this.beams.length; j++) { const k = this.k4[j]; if (k < 0.01) continue; const q = L[this.beams[j]]; this._strip(b, g, q.x, (q._gy ?? 0) + 98, q.z - 14, 40, T[6], T[7] + 4, T[8], 17, N.beamAir, k * (0.9 + 0.1 * Math.sin(t * 2.3 + j) + 1.6 * T[9]), 0, 6); }
     const h = sc.sim.hero; if (T[3] > 0.02) for (let c = 0; c < 3; c++) {   // three hoops of thorn, drawn tight; they open as they burn
       const n = 12, k = T[3], y = h.y + 26 + c * 24, r = (26 - c * 3) * (1 + 0.5 * (1 - k)); let px = 0, py = 0, pz = 0; for (let i = 0; i <= n; i++) { const an = i / n * 6.2832 + c * 1.1, x = h.x + Math.cos(an) * r, z = h.z + Math.sin(an) * r * 0.8 - 2, yy = y + 6 * Math.sin(an * 2 + c); if (i > 0) { this._strip(b, g, px, py, pz, 5, x, yy, z, 5, N.whip, k, 1, 9); this._strip(b, g, px, py, pz, 2, x, yy, z, 2, N.whipEdge, k * 0.45, 0, 10); this._strip(b, g, x, yy, z, 2.2, x + Math.cos(an + 0.5) * 9, yy + 5, z + Math.sin(an + 0.5) * 9, 0.3, N.thorn, k, 1, 10); } px = x; py = yy; pz = z; }
     }

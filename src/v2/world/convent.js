@@ -80,13 +80,13 @@ export function convent(era = 'now', flags = {}) {
   // ═════════ 6–8 · behind the chapel (plain: CONVENT-B) ═════════
   const [TX, TZ] = CONVENT.table;
   add('hall', floor(7600, HZ, 1500, ZF - HZ, 'planks'), front('hall', 7600, HZ, 1500), far(7600, 1500, TALL));
-  if (past) add('hall', { t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 700, h: 52, d: 64, ...SUPPER, solid: 350, solidZ: 60, solidH: 56 });   // tonight: the changing part `supper_table`
+  if (past) add('hall', { t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 700, h: 43, d: 64, ...SUPPER, solid: 350, solidZ: 60, solidH: 47 });   // tonight: the changing part `supper_table`
   doorWall('hall', 9100, HZ, ZF);
   add('rest', floor(9140, HZ, 1000, ZF - HZ, 'quarry'), front('rest', 9140, HZ, 1000), far(9140, 1000, TALL), deco('candles', 10070, 0, 1262, { light: { r: 240, i: 1.1, y: 24 } }));
   const BZ0 = 690, BZ1 = 1390, bossDoor = { a: 1010, b: 1150 };
   doorWall('rest', 10140, BZ0, BZ1, { ...bossDoor, h: 330 });
   const leafOpen = past || !!F.prop_stone;   // the bar that opens the four mirrors opens the door: without the stone it is shut for good
-  add('rest', deco('irondoor', 10160, 0, 1080, { w: 140, h: 172, phase: leafOpen ? 1 : 0 }), !leafOpen && shut(10144, 1010, 32, 140, { door: 'mirror_door' }));
+  add('rest', deco('irondoor', 10184, 0, 1080, { w: 140, h: 172, phase: leafOpen ? 1 : 0 }), !leafOpen && shut(10144, 1010, 32, 140, { door: 'mirror_door' }));
   const BX = CONVENT.bell;
   add('boss', floor(10180, BZ0, 1000, BZ1 - BZ0, 'chess'), front('boss', 10180, BZ0, 1000), far(10180, 380, TALL, { z: BZ1 }), far(10800, 380, TALL, { z: BZ1 }), floor(10560, BZ1, 240, 110, 'slabs', { walk: false, kit: { skirt: false } }), far(10540, 280, TALL, { z: BZ1 + 110 }), shut(10560, BZ1 - 6, 240, 60),
     { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L') }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
@@ -163,7 +163,7 @@ export function convent(era = 'now', flags = {}) {
     stilled: now ? [[8060, 1010, 'stand', N, null, [9120, 1000]], [8230, 1044, 'cup', N, null, [9120, 1010]], [8420, 1044, 'sit', N, null, [9120, 1000]], [8600, 1008, 'turn', W, null, [9120, 1000]], [8250, 1176, 'sit', S, null, [9120, 1230]], [9040, 1165, 'bundle', W, { x0: 9010, x1: 9070, z0: 1110, z1: 1205 }], [9040, 1245, 'stand', W, { x0: 9010, x1: 9070, z0: 1205, z1: 1290 }]].map(([x, z, pose, face, box, to], i) => ({ id: 's' + (i + 1), x, z, pose, face, group: 'hall', freed: !!F.stilled_freed, ...(to ? { to } : {}), ...(box ? { box } : {}) })) : [],
     mirrors: [...mir.map(([id, x]) => ({ id, x, z: ZF - 11, y: 16, w: 96, h: 168, shows: 'twin' })), ...CONVENT.mirrors.map((x, i) => ({ id: 'b' + (i + 1), x, z: BZ1 - 11, y: 16, w: 96, h: 168, shows: 'face' }))],
     changing: now ? [
-      { id: 'supper_table', mesh: 'suppertable', x: TX, z: TZ, y: 0, rot: 0, w: 700, h: 52, d: 64, flag: 'stilled_freed', from: 'stopped', to: 'gone', move: 'shrink', secs: 3.2, sound: null, solid: { from: true, to: false }, box: { x0: TX - 350, x1: TX + 350, z0: TZ - 60, z1: TZ + 60 }, collideH: 56, keys: [0, 0.35, 0.7, 0.98, 0.981, 1], look: { ...SUPPER, pool: true } },
+      { id: 'supper_table', mesh: 'suppertable', x: TX, z: TZ, y: 0, rot: 0, w: 700, h: 43, d: 64, flag: 'stilled_freed', from: 'stopped', to: 'gone', move: 'shrink', secs: 3.2, sound: null, solid: { from: true, to: false }, box: { x0: TX - 350, x1: TX + 350, z0: TZ - 60, z1: TZ + 60 }, collideH: 47, keys: [0, 0.35, 0.7, 0.98, 0.981, 1], look: { ...SUPPER, pool: true } },
       { id: 'hedge_court', mesh: 'thornhedge', x: 620, z: 448, y: 0, rot: 0, w: 440, h: 124, d: 48, flag: 'thorn_court', from: 'grown', to: 'gone', move: 'shrink', secs: 1.2, sound: 'thorn', solid: { from: true, to: false }, box: { x0: 400, x1: 840, z0: 424, z1: 472 } },
       { id: 'case_now', mesh: 'glasscase', x: AX, z: 1254, y: 63, rot: 0, w: 58, h: 62, d: 34, flag: 'lantern_found', from: 'shut', to: 'open', move: 'swing', secs: 0.6, sound: 'glass', solid: { from: true, to: true }, look: { hold: F.lantern_left ? 'lantern' : null, empties: true } },
       { id: 'chapel_door', mesh: 'sidedoor', x: 7580, z: DZM, y: 0, rot: 0, w: 140, h: 168, d: 20, flag: 'candles_lit', from: 'shut', to: 'open', move: 'shrink', secs: 1.2, sound: 'thorn', solid: { from: true, to: false }, box: { x0: 7564, x1: 7596, z0: DZ0, z1: DZ1 }, look: { thorns: true } },

@@ -4,7 +4,7 @@ import { D, inChunk, rect } from './gen.js';
 
 const W = 780, Z = 460, TX = 430, TZ = 262;   // the room, the table's middle
 /** eye points for films and stage (AREA_FORMAT 17.3) */
-export const INN = { seat: [370, 178], table: [TX, TZ], sera: [500, 328], elise: [432, 428], marta: [604, 330], window: [452, 180, Z], hearth: [196, 40, Z - 30], door: [120, 70] };
+export const INN = { seat: [370, 178], table: [TX, TZ], sera: [500, 318], elise: [432, 428], marta: [604, 330], window: [452, 180, Z], hearth: [196, 40, Z - 30], door: [120, 70] };
 
 export function inn() {
   const P = [], add = (...p) => P.push(...inChunk('main', p.flat())), wall = { style: 'rubble', lower: 'plaster', plinth: 16, plain: true }, deco = (mesh, x, y, z, o = {}) => ({ t: 'deco', mesh, x, y, z, old: false, ...o }), block = (x, z, w, d, h = 60) => ({ t: 'blocker', x, z, w, d, y: 0, h }), L = (x, y, z, r, c, i) => ({ t: 'light', x, y, z, r, c, i });
@@ -18,7 +18,7 @@ export function inn() {
   // the window with the leaning moon, the settle under it, the dresser, a second rail of copper
   add({ t: 'deco', mesh: 'nightwindow', x: 452, y: 0, z: Z, w: 104, h: 150, y0: 118, moon: true, old: true, disc: 0.2 }, deco('settle', 452, 0, Z - 20, { w: 128 }), block(384, Z - 14, 136, 14, 96), deco('dresser', 640, 0, Z, { w: 156, h: 184 }), block(560, Z - 38, 160, 38, 176), deco('copperrail', 640, 246, Z, { w: 150, n: 6 }), deco('panelling', 2, 0, Z, { w: W - 4, h: 104 }), deco('ceilbeams', W / 2, 322, Z, { at: [72, 330, 548, 742], len: 260 }), deco('joists', W / 2, 330, Z, { w: W, len: 50, herbs: true }));
   // the table: four bowls; the place on the near side at the left is his
-  add({ t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 300, h: 52, d: 64, old: false, places: [[-60, -1], [-60, 1], [70, 1], [72, -1]], loaves: [0.46] }, block(TX - 150, TZ - 60, 300, 112, 56), deco('ragrug', TX - 40, 0, TZ - 40, { rx: 262, rz: 120 }));
+  add({ t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 300, h: 43, d: 64, old: false, places: [[-60, -1], [-60, 1], [70, 1], [72, -1]], loaves: [0.46] }, block(TX - 150, TZ - 60, 300, 112, 47), deco('ragrug', TX - 40, 0, TZ - 40, { rx: 262, rz: 120 }));
   add(deco('bundle', 742, 0, 414, { n: 3 }), deco('wallcandle', 326, 0, Z, { y0: 176, lit: true }), deco('wallcandle', 550, 0, Z, { y0: 176, lit: true }), { t: 'deco', mesh: 'cat', x: 262, y: 0, z: 382, old: false });
   add(L(196, 60, 370, 430, [1, 0.56, 0.24], 1.25), L(TX, 120, TZ - 20, 360, HONEY, 0.75), L(326, 190, Z - 40, 220, HONEY, 0.5), L(550, 190, Z - 40, 240, HONEY, 0.55), L(452, 210, Z - 60, 170, [1, 0.26, 0.2], 0.4), L(120, 80, 30, 180, [0.5, 0.64, 1], 0.4), L(680, 160, 150, 420, HONEY, 0.3));
   return {
@@ -26,12 +26,12 @@ export function inn() {
     stage: {
       id: 'inn_now', name: '흑묘 여관', wear: 'now', sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -46 * D, top: [0.03, 0.024, 0.02] },
       fog: { color: [0.09, 0.075, 0.065], near: 900, far: 3200, max: 0.9 }, light: { ambient: [0.36, 0.3, 0.25], moon: [0.22, 0.2, 0.2], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.66, 0.46, 0.3, 2], rimK: 2.0 },
-      sections: [{ id: 'table', label: '식탁', x0: -60, x1: W + 60, z0: -60, z1: Z + 60, cam: { yaw: 0, pitch: 22 * D, dist: 700, lookY: 56, leadX: 0, leadZ: 60, minX: 360, maxX: 420, zFollow: 0.7, tallK: 0.12 } }], parts: P, decals: [],
+      sections: [{ id: 'table', label: '식탁', x0: -60, x1: W + 60, z0: -60, z1: Z + 60, cam: { yaw: 0, pitch: 22 * D, dist: 700, lookY: 56, leadX: 0, leadZ: 60, minX: 360, maxX: 420, lookMin: 268, lookMax: 540, zFollow: 0.7, tallK: 0.12 } }], parts: P, decals: [],
     },
     spawns: { default: { x: 120, z: 110, face: N, section: 'table' }, door: { x: 120, z: 110, face: N, section: 'table' }, table: { x: 370, z: 178, face: N, section: 'table' } },
     exits: [{ id: 'to_eshville', ...rect(70, 0, 100, 40), to: 'eshville_now', spawn: 'inn', label: '에슈빌', locked: null }],
-    actors: [{ id: 'sera', model: 'sera', x: 500, z: 328, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 432, z: 428, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', apart: true }],
+    actors: [{ id: 'sera', model: 'sera', x: 500, z: 318, seat: 7 /* up on the bench: the clip's own seat is lower */, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 432, z: 428, face: S, tint: [0.66, 0.66, 0.7], talk: null, pose: 'sit', apart: true }],
     enemies: [], triggers: [], interact: [{ id: 'inn_table', kind: 'sign', x: 370, z: 170, r: 78, label: '앉기', event: 'inn.table' }],
-    anchors: [{ id: 'hearth_inn', kind: 'fire', x: 196, y: 10, z: Z - 14, size: 0.62, w: 66, light: true }, ...[326, 550].map((x) => ({ id: 'wall_' + x, kind: 'candle', x, y: 190, z: Z - 15, size: 1 })), ...[[-60, -1], [-60, 1], [70, 1], [72, -1]].map(([u, s], i) => ({ id: 'steam_' + i, kind: 'steam', x: TX + u, y: 62, z: TZ + s * 17, size: 1 }))], breakables: [],
+    anchors: [{ id: 'hearth_inn', kind: 'fire', x: 196, y: 10, z: Z - 14, size: 0.62, w: 66, light: true }, ...[326, 550].map((x) => ({ id: 'wall_' + x, kind: 'candle', x, y: 190, z: Z - 15, size: 1 })), ...[[-60, -1], [-60, 1], [70, 1], [72, -1]].map(([u, s], i) => ({ id: 'steam_' + i, kind: 'steam', x: TX + u, y: 53, z: TZ + s * 17, size: 1 }))], breakables: [],
   };
 }

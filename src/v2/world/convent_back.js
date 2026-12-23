@@ -19,10 +19,10 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
     room('hall', [8000, 8700], 320, 1000, 760, 0.5, MOON); add('hall', L(8331, 200, ZF - 70, 380, MOON, 1)); red('hall', 8331, ZF - 20, { mat: 'planks', d: 330, w: 104, skew: -0.12 });
     worn('hall', 7640, 1420, 170, 5, 31, ZF, 160, [[7760, 7940], [8040, 8216], [8260, 8400], [8446, 8622], [8690, 8910]]);
     add('hall', deco('roseclimb', 9010, 0, ZF - 2, { w: 110, h: 260, dens: 7, roses: 0.4 }), deco('rosehang', 7690, 330, ZF - 30, { w: 120, h: 110, dens: 5 }), deco('tilebits', 8800, 2, 1216, { w: 120, d: 40, n: 6 })); decal('leaves', 8930, 1180, 90, 40); decal('leaves', 7700, 900, 80, 50);
-    if (!F.stilled_freed) anchors.push({ id: 'steam_own', kind: 'steam', x: 8150, y: 62, z: 1093, size: 1, until: 'stilled_freed' });
+    if (!F.stilled_freed) anchors.push({ id: 'steam_own', kind: 'steam', x: 8150, y: 53, z: 1093, size: 1, until: 'stilled_freed' });
   } else {
     room('hall', [8000, 8700], 260, 1050, 800, 0.4, HONEY); for (const x of [7700, 7985, 8650, 8980]) candleW('hall', x, { y0: 164 }); for (const x of [8150, 8350, 8560]) add('hall', L(x, 110, 1060, 260, HONEY, 0.5)); add('hall', L(8800, 50, 1200, 420, [1, 0.6, 0.3], 1.1));
-    anchors.push({ id: 'hearth_hall', kind: 'fire', x: 8800, y: 10, z: ZF - 14, size: 0.62, w: 66, light: true }); for (const [u, s] of SUPPER.places.filter((_, i) => i % 2 === 0)) anchors.push({ id: 'steam_' + (8350 + u), kind: 'steam', x: 8350 + u, y: 62, z: 1110 + s * 17, size: 1 });
+    anchors.push({ id: 'hearth_hall', kind: 'fire', x: 8800, y: 10, z: ZF - 14, size: 0.62, w: 66, light: true }); for (const [u, s] of SUPPER.places.filter((_, i) => i % 2 === 0)) anchors.push({ id: 'steam_' + (8350 + u), kind: 'steam', x: 8350 + u, y: 53, z: 1110 + s * 17, size: 1 });
     add('hall', deco('bundle', 7680, 0, 1258, { n: 3 }), deco('bundle', 8955, 0, 1256, { n: 3 })); decal('straw', 7720, 1180, 70, 36);
   }
 

@@ -8,7 +8,7 @@
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC, ENV, POR = ROOT / 'tools/v2/gen2/tex/art', ROOT / 'assets/v2/env', ROOT / 'assets/v2/portraits'
@@ -55,6 +55,24 @@ def soft(a, contrast=1.0, bright=1.0, sat=1.0):
     return ((a - g) * sat + g) * bright
 
 
+# her hair in m_old (752 x 1344), traced by hand: the left fall with the parting, the right fall
+HAIR = [[(330, 200), (262, 256), (206, 330), (160, 400), (120, 520), (96, 640), (100, 704), (190, 716), (280, 716), (318, 640), (300, 560), (282, 500), (300, 420), (330, 330), (400, 268), (470, 236), (470, 196), (400, 186)],
+        [(456, 194), (456, 236), (520, 276), (548, 350), (552, 440), (530, 520), (490, 590), (470, 640), (500, 720), (560, 770), (640, 780), (640, 640), (620, 520), (606, 400), (590, 320), (560, 250), (520, 206)]]
+
+
+def silver(a):
+    """her true age: the picture was painted all in amber, so her white hair read as BLONDE and the lit glass showed another woman than the dark one. The hair goes to silver with dark strands left in it (it was black),
+    half of the amber is taken back from skin, dress and smoke: the lantern's own light warms the glass in the game anyway"""
+    m = Image.new('L', (a.shape[1], a.shape[0]), 0)
+    d = ImageDraw.Draw(m)
+    for p in HAIR:
+        d.polygon(p, fill=255)
+    k = np.asarray(m.filter(ImageFilter.GaussianBlur(16))).astype(np.float64)[..., None] / 255 * 0.94
+    lum = (a @ np.array([0.34, 0.54, 0.12]))[..., None]
+    grey = 255 * (lum / 255) ** 1.22 * 1.24 * np.array([1.03, 1.02, 1.0])
+    return a * np.array([0.985, 1.08, 1.27]) * (1 - k) + grey * k
+
+
 def pictures():
     P = {}
     P['rose'] = load('rose')
@@ -90,7 +108,7 @@ def build():
     out[ENV / 'k_oldbrick.webp'] = (img(square(soft(load('oldbrick'), 1.0, 0.8, 0.85), 10)).resize((256, 256), Image.LANCZOS), 88)
     faces = Image.new('RGB', (768, 336))
     for i, n in enumerate(('m_young1', 'm_young2', 'm_young3', 'm_old')):
-        a = img(load(n) * (1.45 if n != 'm_old' else 1.0))         # a glass two steps away: her face has to read
+        a = img(load(n) * 1.45 if n != 'm_old' else silver(load(n)))         # a glass two steps away: her face has to read
         faces.paste(a.resize((192, 343), Image.LANCZOS).crop((0, 3, 192, 339)), (i * 192, 0))
     out[POR / 'mirror_faces.webp'] = (faces, 90)
     return out

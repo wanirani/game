@@ -295,8 +295,8 @@ Object.assign(PROPS, {
     const w = o.w ?? 34, h = o.h ?? 46, y0 = y + (o.y0 ?? 84), F = { tint: night(o) ? [0.4, 0.38, 0.42] : [0.66, 0.52, 0.42], vary: 0.1 }, x0 = x - w / 2; G.box('timber', x0 - 4, y0 - 4, z - 5, x0 + w + 4, y0 + h + 4, z, { faces: 'FLRT', ...F }); G.quad4('white', [x0, y0, z - 5.4], [x0 + w, y0, z - 5.4], [x0 + w, y0 + h, z - 5.4], [x0, y0 + h, z - 5.4], FWD, { emis: (p) => { const f = (p[1] - y0) / h; return [0.1 + 0.16 * f, 0.13 + 0.2 * f, 0.18 + 0.28 * f]; } });
     if (o.cracked) { const c = [x + w * 0.1, y0 + h * 0.6]; for (let i = 0; i < 9; i++) { const a = i * 0.7 + 0.2, R = Math.min(w * 0.6, h * 0.5) * (0.6 + 0.6 * hash(i, 2)), q = [Math.max(x0, Math.min(x0 + w, c[0] + Math.cos(a) * R)), Math.max(y0, Math.min(y0 + h, c[1] + Math.sin(a) * R * 1.4))]; G.tri('white', [c[0], c[1], z - 5.8], [q[0], q[1], z - 5.8], [q[0] + 1.6, q[1] + 1.6, z - 5.8], FWD, { emis: 1, tint: [0.66, 0.74, 0.86], keep: true }); } }
   },
-  /** The bar and the leaf that shuts the mirror room's doorway, along z like `sidedoor` but of iron: phase 0 = shut, 1 = open; flip as in ironleaves */
+  /** The bar and the leaf that shuts the mirror room's doorway, along z like `sidedoor` but of iron: phase 0 = shut, 1 = open, flat against the wall behind it (`deg`; at a right angle it stood before him and before the camera of the bride's last talk); flip as in ironleaves */
   irondoor(G, x, y, z, o = {}) {
-    const w = o.w ?? 140, h = o.h ?? 176, f = sm(0, 1, o.phase ?? 0), th = (o.flip ? 1 - f : f) * 88 * Math.PI / 180, P = turn(x, z + w / 2 - 1, -Math.PI / 2 + th); ironLeaf(G, P, y + 2, w - 2, h - 4, night(o), true);
+    const w = o.w ?? 140, h = o.h ?? 176, f = sm(0, 1, o.phase ?? 0), th = (o.flip ? 1 - f : f) * (o.deg ?? 175) * Math.PI / 180, P = turn(x, z + w / 2 - 1, -Math.PI / 2 + th); ironLeaf(G, P, y + 2, w - 2, h - 4, night(o), true);
   },
 });

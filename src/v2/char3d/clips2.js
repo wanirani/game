@@ -133,9 +133,13 @@ const YOUNG = {
   talk1: { base: 'idle', dur: 2.8, keys: [Y(0), Y(0.45, { R: [-0.17, 1.24, 0.31], handR: [-30, 0, -30], head: [-3, 5, -4] }), Y(0.9, { R: [-0.21, 1.2, 0.33], handR: [-30, 0, -45], head: [0, 6, -4] }), Y(1.5, { head: [6, 0, 3] }), Y(2.8)] },
   talk2: { base: 'idle', dur: 3, keys: [Y(0), Y(0.5, { head: [10, 0, 6], L: [0.1, 1.13, 0.195], R: [-0.098, 1.105, 0.2] }), Y(1.1, { head: [12, -6, 6], L: [0.076, 1.125, 0.195], R: [-0.07, 1.1, 0.204] }), Y(1.7, { head: [-4, 8, 0], spine2: [-2, 0, 0] }), Y(3)] },
 };
+// Sera at the inn's table (the last talk of chapter 2; the only place where she sits): straight on the bench, both hands round her bowl; she looks into it, then up at him across the table.
+const SE = { spine: [16, 0, 0], spine2: [4, 0, 0], neck: [2, 0, 0], head: [8, 0, 0], L: [0.115, 0.76, 0.47], R: [-0.115, 0.76, 0.47], handL: [0, -30, 0], handR: [0, 30, 0], poleL: [0.9, -0.7, -0.4], poleR: [-0.9, -0.7, -0.4] };
+const W = (t, o = {}, stop = false) => V(t, { ...SE, ...o }, stop);
+const GUEST = { sit_idle: { base: 'sit_idle', dur: 6.4, keys: [W(0), W(1.5, { head: [10, 3, 0], spine2: [5, 0, 0] }), W(2.6, { head: [-4, 8, 2], neck: [-2, 0, 0] }), W(4.4, { head: [-3, 11, 1], neck: [-2, 0, 0], spine2: [3, 2, 0] }), W(5.4, { head: [6, 2, 0] }), W(6.4)] } };
 /** the same motion for a smaller or larger body: only the places of the hands change */
 const sized = (T, k) => { const o = {}; for (const n in T) o[n] = { ...T[n], keys: T[n].keys.map((q) => ({ ...q, L: q.L.map((v) => v * k), R: q.R.map((v) => v * k) })) }; return o; };
-const TABLE = { nun: SISTER, nun_old: SISTER, agnes: sized(LEADER, 1.66 / 1.64), nun_young: sized(YOUNG, 1.52 / 1.64), camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
+const TABLE = { sera: GUEST, nun: SISTER, nun_old: SISTER, agnes: sized(LEADER, 1.66 / 1.64), nun_young: sized(YOUNG, 1.52 / 1.64), camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
 
 /** the motions of this one body: { name: clip } (empty for a body that has none). lib = the clips it already has (the doll's legs come from there) */
 export function bodyClips(id, rig, model, lib = null) {
