@@ -42,7 +42,7 @@ export const FILMS = {
     return [
       [1.3, [mx + 20, TOP + 330, mz - 120], [mx + 10, TOP + 236, mz - 96], [mx, TOP + 20, mz], [mx, TOP + 30, mz], { on: () => shake(d, 0.6), hero: 'point', act: { elise: 'cast_channel' } }],
       [1.2, [mx - 40, TOP + 34, mz - 226], [mx - 30, TOP + 46, mz - 196], [mx, TOP + 74, mz], [mx, TOP + 70, mz], { on: () => shake(d, 0.45), hero: 'point', act: { elise: 'cast_channel' } }],
-      [1.5, [330, TOP + 30, 1010], [336, TOP + 8, 1040], [366, TOP + 236, 1180], [366, TOP + 260, 1180], { on: () => { shake(d, 0.6); d.sc.fx?.feel.flash(1, 1, 1, 0.5); } }],
+      [1.4, [338, TOP + 168, 1010], [346, TOP + 22, 992], [366, TOP + 214, 1180], [366, TOP + 236, 1180], { on: () => { shake(d, 0.6); d.sc.fx?.feel.flash(1, 1, 1, 0.5); } }],
     ];
   },
   // the same place a hundred years before: the square in its lights, the church, the bell and who stands at it

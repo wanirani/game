@@ -4,6 +4,7 @@
 //             loop's start against the sound before its end)
 //   --areas   the live game in a headless browser: stands him at places of each area; which voices sound, their levels, LUFS of bed / music on the real graph, 200 Hz phone figure
 //   --states  dialogue, pause, a big fight, the great bell, the kneel, a crossing, a door, leaving to the title: levels follow and nothing is left behind
+//   --save    a chapter save (tools/v2/chapter_audit.mjs saves/*_ev_boss_driven.json) with --queen: her tune when she wakes again tonight, the kneel, after she is sent
 //   (no option = all). Levels are measured with WebAudio analysers behind K-weighting; they say how loud, not how it feels: that is for ears. Exit 1 when a check fails.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), argv = process.argv.slice(2), has = (k) => argv.includes('--' + k);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
-const OUT = opt('out', '/tmp/claude-0/v3d/ambience'), all = !has('files') && !has('areas') && !has('states'); fs.mkdirSync(OUT, { recursive: true });
+const OUT = opt('out', '/tmp/claude-0/v3d/ambience'), all = !has('files') && !has('areas') && !has('states') && !has('queen'); fs.mkdirSync(OUT, { recursive: true });
 let bad = 0, n = 0; const ok = (c, t) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; };
 const DIR = path.join(root, 'assets/v2/audio/bed'), ix = JSON.parse(fs.readFileSync(path.join(DIR, 'index.json'), 'utf8'));
 const { BEDS, LEVELS, sealLoop } = await import(path.join(root, 'src/v2/game/ambience.js')).catch((e) => { console.log('(node cannot load the module: ' + String(e.message).slice(0, 100) + ')'); return {}; });
@@ -30,14 +31,14 @@ if (has('files') || all) {
     const jump = Math.abs(x[a] - x[b - 1]); ok(b + W < x.length && jump <= mx * 1.02 + 1e-4 && e / s < 0.5, `seam ${name.padEnd(11)} ${d.loop[1]} s: step over the seam ${db(jump).toFixed(0)} dB, largest inside ${db(mx).toFixed(0)} dB; both ends alike to ${(10 * Math.log10(e / s)).toFixed(0)} dB`);
   }
 }
-if (!(has('areas') || has('states') || all)) { console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0); }
+if (!(has('areas') || has('states') || has('queen') || all)) { console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0); }
 
 const { chromium } = await import('playwright-core'), { start } = await import('../serve.mjs'), { m4aToWav } = await import('../audio/m4a_route.mjs'), { contextOptions } = await import('../qa/lib/viewports.mjs');
 const port = 9700 + Math.floor(Math.random() * 200), srv = await start(port), errors = [];
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ ...contextOptions('fold_open') }), page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 200))); page.on('console', (m) => { if (/ambience:/.test(m.text())) errors.push(m.text().slice(0, 300)); });
-await page.addInitScript(() => { window.__BN_AUDIO_CODECS = ['m4a']; });
+await page.addInitScript((sv) => { window.__BN_AUDIO_CODECS = ['m4a']; if (sv) try { localStorage.setItem('bn.v2.save', sv); } catch { /* no storage */ } }, opt('save', '') ? fs.readFileSync(opt('save', ''), 'utf8') : '');
 await page.route(/\/assets\/(audio|v2\/audio)\/.+\.m4a(\?.*)?$/, (r) => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ status: 200, contentType: 'audio/wav', body: m4aToWav(f).wav }); });
 await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=0.4`);
 await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
@@ -85,6 +86,13 @@ if (has('states') || all) {
   // a tab hidden, then leaving
   await ev(() => window.__am.audio.suspend()); await wait(400); ok((await ev(() => window.__am.audio.ctx.state)) === 'suspended', 'tab hidden: the whole sound stands still'); await ev(() => window.__am.audio.resume()); await wait(500); ok((await ev(() => window.__am.audio.ctx.state)) === 'running', 'and goes on');
   const left = await ev(async () => { const T = window.__am, A = T.sc.amb, o = A.out; T.sc.game.setScene ? 0 : 0; A.release(); await new Promise((r) => setTimeout(r, 600)); T.sc.amb.tick(1); return { v: A.bed.length + A.near.length + A.old.length + A.once.length, out: A.out === null, music: +T.audio.eng.musicIn.gain.value.toFixed(2), g: T.feel.sound.ground, o: !!o }; }); ok(left.v === 0 && left.out && left.music > 0.97 && left.g === null, `leaving: ${JSON.stringify(left)}`);
+}
+if (has('queen')) {
+  const r = await ev(async () => { const T = window.__am, sc = T.sc, L = []; let last = ''; T.log = L; const t0 = performance.now(); T.obs = setInterval(() => { const A = sc.amb, S = sc.sim?.enemies.find((e) => e.def?.boss && !e.dead), q = [sc.area?.id, sc.cx.phase || '-', A.mode, sc.host.musicId, 'queen ' + (S ? (S.active ? 'awake' : 'still') + (S.kneel > 0 ? ' kneels' : '') : '-'), sc.hud.modal ?? '', A.bed.map((v) => v.name).join('+')].join(' | '); if (q !== last) { last = q; L.push(((performance.now() - t0) / 1000).toFixed(1) + ' ' + q); } }, 60);
+    const W = (ms) => new Promise((f) => setTimeout(f, ms)), until = async (f, ms) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await W(100); } return false; }, Q = () => sc.sim?.enemies.find((e) => e.def?.boss && !e.dead);
+    await until(() => sc.ready && !sc.xing && sc.fadeA < 0.05, 20000); const o = { start: [sc.area.id, sc.host.musicId] }; if (sc.area.era === 'past') { const d = sc.area.interact.find((q) => q.id === 'bell_arena') ?? sc.area.interact.find((q) => q.kind === 'bell'); T.put(d.x - 44, d.z); await W(700); sc.cross({}); await until(() => sc.area.era === 'now' && !sc.cx.on, 40000); }
+    await until(() => Q()?.active, 8000); o.boss = await until(() => sc.host.musicId === 'boss_banshee', 9000); await W(1500); o.fight = [sc.amb.mode, +T.audio.eng.musicIn.gain.value.toFixed(2)]; const e = Q(); if (e) { e.kneel = 9; await W(1500); o.kneel = [sc.amb.mode, +sc.amb.out.gain.value.toFixed(2), +T.audio.eng.musicIn.gain.value.toFixed(2)]; e.kneel = 0; } clearInterval(T.obs); return { o, L }; });
+  for (const l of r.L) console.log('       ' + l); ok(r.o.boss && r.o.fight[0] === 'fight', `her tune is back when she wakes tonight: ${JSON.stringify(r.o)}`); ok(r.o.kneel && r.o.kneel[0] === 'kneel' && r.o.kneel[2] < 0.05, 'the kneel: all falls silent');
 }
 fs.writeFileSync(path.join(OUT, 'sound_bed_check.json'), JSON.stringify(table, null, 1)); ok(errors.length === 0, 'no errors ' + errors.slice(0, 3).join(' | '));
 console.log(`${n - bad}/${n}`); await browser.close(); srv?.close?.(); process.exit(bad ? 1 : 0);

@@ -49,7 +49,7 @@ export class Ambience {
   constructor(sc) {
     this.sc = sc; this.bank = null; this.out = null; this.eng = null; this.area = null; this.def = null; this.t = 0; this.next = 4; this.q = [];
     this.bed = []; this.old = []; this.places = []; this.near = []; this.once = []; this.hist = ''; this.ground = new Ground(); this.gW = null;
-    this.mode = ''; this.modeT = 0; this.bellT = 0; this.bossT = 0; this.idleT = 0; this.lastMusic = ''; this.gait = new Float32Array(96); this.gaitE = new Array(96).fill(null); this.walkers = new Map(); this.bad = 0;
+    this.mode = ''; this.modeT = 0; this.bellT = 0; this.bossT = 0; this.idleT = 0; this.lastMusic = ''; this.gait = new Float64Array(96); this.gaitE = new Array(96).fill(null); this.walkers = new Map(); this.bad = 0;
     this.did = ''; this.stat = { ms: 0, max: 0, n: 0, voices: 0, peak: 0, once: 0 }; this.told = new WeakSet(); this.annT = 0;
   }
   // ── engine side ──

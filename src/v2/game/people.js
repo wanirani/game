@@ -8,6 +8,8 @@
 const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle', lantern: 'lantern_look', work: 'idle', cower: 'kneel_down' };
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
 const LIT = 0.82, NEAR = 250, REACH = 92, CALM2 = 560 * 560, FADE0 = 1500, NEAR2 = FADE0 * FADE0, FAR2 = 1700 * 1700;
+// STAGE: everyone has a way of standing: the pedlar and the old hunter keep an eye on the street, the innkeeper has a hand on her hip; the old ones move slower than the child
+const STAND = { rook: 'look_around', edmund: 'look_around', marta: 'talk3' }, TEMPO = { alberto: 0.78, hadwin: 0.86, hadwin1: 0.94, edmund: 0.9, sera: 0.92, lotte: 1.08, elise: 1.24, rook: 1.12 };
 /** Korean display names by actor id, then by model id */
 export const NAMES = {
   alberto: '알베르토 신부', elise: '엘리제', lotte: '로테', sera: '세라', marta: '마르타', hadwin: '하드윈', hadwin1: '하드윈 1세', edmund: '에드문트',
@@ -38,14 +40,14 @@ export class People {
     for (const d of area.actors) {
       const a3 = sc.cast.actor(d.model, null, {}); if (!a3) { console.warn('[v2g] actor model missing:', d.model); continue; }
       const f = Array.isArray(d.face) ? d.face : [0, -1], l = Math.sqrt(f[0] * f[0] + f[1] * f[1]) || 1, gy = groundAt(W, d.x, d.z, d.y != null ? d.y + 40 : Infinity);
-      const pose = POSE[d.pose] ? d.pose : 'idle', clip = a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
+      const pose = POSE[d.pose] ? d.pose : 'idle', clip = pose === 'idle' && a3.asset.clips[STAND[d.model]] ? STAND[d.model] : a3.asset.clips[POSE[pose]] ? POSE[pose] : 'idle';
       a3.dx = f[0] / l; a3.dz = f[1] / l; a3.anim.play(clip, { fade: 0, restart: true }); a3.anim.update(pose === 'kneel' || pose === 'cower' ? 5 : Math.random() * 3);
       if (Array.isArray(d.tint)) { a3.tintK = d.tint; }
       let box = null; for (let i = 0; i < W.boxes.length; i++) if (W.boxes[i].actor === d.id) box = W.boxes[i];
       this.list.push({
         def: d, id: d.id, a3, x: d.x, y: Number.isFinite(gy) ? gy : d.y ?? 0, z: d.z, hx: a3.dx, hz: a3.dz, pose, clip, r: d.r ?? 16, solid: d.solid !== false, box,
         on: true, fresh: true, vis: false, turns: !!TURNS[pose], name: d.name ?? NAMES[d.id] ?? NAMES[d.model] ?? '', label: d.label ?? '말을 건다', talkT: 0, acc: 0,
-        portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at
+        portrait: PORTRAITS[d.model] ? d.model : null, act: null, face: null, eye: null, tempo: TEMPO[d.model] ?? 1,   // STAGE (stagecam.js): while a dialogue runs - the clip of the moment, where she turns to, whom she looks at
         look: Array.isArray(d.look) ? { x: d.look[0], z: d.look[1] } : null,   // STORY: a place she keeps looking at (the two keepers look at each other across the bell) - the story may set it too (moveActor opts.face)
       });
     }
@@ -106,7 +108,7 @@ export class People {
       if (a3.anim.cur?.name !== want) a3.anim.play(want, { fade: p.act !== null ? 0.4 : 0.25 });
       // pose: visible people every tick when near, every 3rd tick further away, never when off screen
       p.acc += dt;
-      if (p.vis && (dist < 700 || (tickN + i) % 3 === 0)) { a3.anim.update(p.acc); p.acc = 0; } else if (!p.vis) p.acc = 0;
+      if (p.vis && (dist < 700 || (tickN + i) % 3 === 0)) { a3.anim.update(p.acc * p.tempo); p.acc = 0; } else if (!p.vis) p.acc = 0;
       if (calm && !busy && dist < REACH + p.r && Math.abs(hero.y - p.y) < 60 && dist < bd) { bd = dist; best = p; bestSpot = null; }
     }
     const S = this.spots;

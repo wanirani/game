@@ -484,3 +484,23 @@ At the END of the table (`FX3X`), all on the magic bus, layered from the packs a
 | `ghost.rise` | `wisp` x0.62 · `air` · `bell_high` x0.5 (high quality) | a ghost the queen calls rises |
 
 The other deaths, a ghost gathering or thinning and the posts' beat are silent on purpose. A bolt's burst now takes the sound of its own element (the mage's: `magic.blood.impact`; until 2026-12-22 every bolt used the scene's default, which is the same `blood` - so nothing changed to the ear there, only the queen's three cold shots now break as `ice`). Nobody has heard these.
+
+## 20. The world sounds (AMBIENCE, 2026-12-23) — `node tools/v2/sound_bed_check.mjs [--files | --areas a,b | --states]`
+
+`src/v2/game/ambience.js` — one object a scene (`sc.amb`), called once a frame at the top of `update` and released in `exit`. It reads the scene (area, crossing phase, `hud.modal`,
+enemies) and asks nothing of it; the crossing has no hook. Its work is done eight times a second. Silent behind the title screen (`sc.owner`).
+
+- **Voices**: its own WebAudio nodes into the effects bus (`eng.sfxG`, so the effects volume rules them). 2 bed loops, at most 6 placed loops (the nearest), at most 2 single sounds. They do
+  not count among the engine's 26 places. No single sound starts in a fight, a dialogue, a pause, or while an old bed is leaving.
+- **`BEDS`** in that file is the table: per area the loops (level, side, how the level moves along the street or into the depth), the single sounds (level, near and far distance, weight, place,
+  pitch) and the seconds between them. `placesOf(area)` finds what sounds at a place: fire anchors (fires within 190 px are one; size 0.9 and up = `blaze`), the forge, the candles of 1697.
+- **`LEVELS`**: bed / music by what goes on. walk 1 / 0.84 · fight (four awake, an elite or the queen) 0.8 / 1 · dialog 0.56 / 0.47 (-5 dB) · pause 0.4 / 0.6 · kneel 0.06 / 0 · great bell
+  0.2 / 0.3 for its first second · passage 0.14 / 0.84. The music is moved at `eng.musicIn`, before the engine's own duck and volume, and goes back to 1 on leaving.
+- **The tune of the other side** starts while the way there is still covered (in the passage, in the black of a door), so its decoding is hidden. The queen awake again tonight gets
+  her own tune back; a save in the bell tower no longer wakes in silence.
+- **Files**: `assets/v2/audio/bed/` (41 files, own `index.json`), built by `tools/v2/audio/build_bed_audio.py` from formulas. Read by a second `V2Bank` at 24 kHz, one file a pass, only what
+  this area and its other night need. A loop file holds 0.15 s of its end before its start; `sealLoop` blends the loop's last 80 ms into it once, so the jump has no step.
+- **Ground** (`src/v2/feel/ground.js`): `feel.sound.ground = (pos) => code`. Puddles, heaps of bones and moss or leaves win over the strips of a floor, strips over the floor. `GROUND_EVENT` in table.js
+  turns `step.walk|run|sprint`, `move.land`, `move.land_heavy` and `move.dash` into the event of that ground; without a ground reader everything is stone, as before.
+- **The others' steps**: bus `f3_foe` (three places of its own). Enemies by their gait (a foot at 0 and at 0.5), people the story walks by distance. `step.iron` · `step.bones` · `step.drag` · `step.sera` · `step.other`.
+- **Heard before seen**: an enemy not yet awake, 240 to 820 px away, sounds once from its side (bones, a wing, a sob, iron).
