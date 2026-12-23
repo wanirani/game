@@ -82,9 +82,10 @@ function skull(G, C, R, yaw, pitch, roll, tint) {
   const T = { tint, vary: 0.12, keep: true }, D = { tint: [0.075, 0.06, 0.055], vary: 0, keep: true }, seen = (n) => n[2] < 0.62 && n[1] > -0.75, K = 7, rings = [[0.5, 0.02], [0.8, 0.34], [0.78, 0.72], [0.48, 1.03], [0, 1.14]];
   // the dome: wider behind the temples than at the brow
   const pt = (i, k) => { const a = i * 2 * Math.PI / K + Math.PI / 14, [r, h] = rings[k], c = Math.cos(a), e = Math.sin(a), bk = e > 0 ? 1.16 : 0.86; return [c * r * (e > 0.2 ? 0.98 : 0.86), h - 0.18, e * r * bk + 0.1]; };
+  const old = (i, k) => { const f = [0.6, 0.84, 1, 0.94, 0.86][k] * (0.88 + 0.24 * hash((i % K) * 1.7 + k * 3.1, C[0] * 0.13 + C[2])); return [f, f * (0.93 + 0.07 * f), f * (0.8 + 0.2 * f)]; };   // the crown stained unevenly, browner towards the neck (one tone all over read as cut paper)
   for (let i = 0; i < K; i++) for (let k = 0; k + 1 < rings.length; k++) {
     const q = [pt(i + 1, k), pt(i, k), pt(i, k + 1), pt(i + 1, k + 1)], ns = q.map((p) => { const l = Math.hypot(p[0], p[1] - 0.4, p[2] - 0.1) || 1; return rot(p[0] / l, (p[1] - 0.4) / l, (p[2] - 0.1) / l); }), m = [0, 1, 2].map((w) => ns.reduce((a, n) => a + n[w], 0) / 4); if (!seen(m)) continue;
-    if (k === rings.length - 2) G.tri('white', P(...q[0]), P(...q[1]), P(...q[2]), m, { ...T, ns: ns.slice(0, 3) }); else G.quad4('white', ...q.map((p) => P(...p)), m, { ...T, ns });
+    if (k === rings.length - 2) G.tri('white', P(...q[0]), P(...q[1]), P(...q[2]), m, { ...T, ns: ns.slice(0, 3), mul: [old(i + 1, k), old(i, k), old(i, k + 1)] }); else G.quad4('white', ...q.map((p) => P(...p)), m, { ...T, ns, mul: [old(i + 1, k), old(i, k), old(i, k + 1), old(i + 1, k + 1)] });
   }
   // the face: brow, cheekbones, the upper jaw with its row of teeth
   const face = [[-0.6, 0.34, -0.5], [0.6, 0.34, -0.5], [0.66, -0.06, -0.52], [0.36, -0.4, -0.66], [0.32, -0.82, -0.62], [-0.32, -0.82, -0.62], [-0.36, -0.4, -0.66], [-0.66, -0.06, -0.52]], nf = rot(0, 0, -1);

@@ -10,12 +10,12 @@ export class Sight {
     this.D = new Float32Array(W * H); this.K = new Uint8Array(W * H); this.P = new Float64Array(24); this.Q = new Float64Array(24);
     this.head = new Float64Array(2); this.chest = new Float64Array(2); this.hips = new Float64Array(2); this.legs = new Float64Array(2);   // share of each part that is behind something: [he who speaks, he who listens]
     this.clut = 0.5; this.far = 0.5; this.floor = 0.5; this.cut = 0.5;   // clut: share of the free picture filled by near things · far: the depth of the farthest thing that covers · floor: where the ground begins in the picture · cut: share of the picture that the near plane slices
-    this.rows = H; this.looks = 0; this.ms = 0.5;
+    this.rows = H; this.looks = 0; this.ms = 0.5; this.gms = 0.5;
   }
   /** the triangles within r of (x, z), up to y1; nothing is done while the talk stays where it was */
   gather(x, z, y, r = 520) {
     const L = this.sc.glr?.meshList ?? []; if (Math.abs(x - this.x) + Math.abs(z - this.z) < 60 && L.length === this.nMesh && this.n > 0) return;
-    this.x = x; this.z = z; this.r = r; this.nMesh = L.length; let n = 0; const x0 = x - r, x1 = x + r, z0 = z - r, z1 = z + r, y1 = y + 420;
+    const t0 = performance.now(); this.x = x; this.z = z; this.r = r; this.nMesh = L.length; let n = 0; const x0 = x - r, x1 = x + r, z0 = z - r, z1 = z + r, y1 = y + 420;
     for (let i = 0; i < L.length; i++) {
       const m = L[i], d = m.data; if (!d || !m.count) continue; const buf = d.buffer ?? d, off = d.byteOffset ?? 0, f = new Float32Array(buf, off, m.count * VS), u = new Uint8Array(buf, off, m.count * VS * 4);
       for (let v = 0; v < m.count; v += 3) {
@@ -28,12 +28,13 @@ export class Sight {
         this.F[n++] = ny * ny > 0.72 * (nx * nx + ny * ny + nz * nz) && Math.max(ay, by, cy) < y + 12 ? 1 : 0;   // 1 = ground
       }
     }
-    this.n = n;
+    this.n = n; this.gms = performance.now() - t0;
   }
   /** a new place: what was gathered is gone; the first two pictures are worked out here, in the dark of the arrival, not in the first cut of a talk */
   warm(h, c) {
     this.nMesh = -1; this.n = 0; if (!h || !c) return; this.gather(h.x, h.z, h.y); const b = { x: h.x, y: h.y, z: h.z, hy: h.y + 98 };
     for (let i = 0; i < 2; i++) this.look([h.x + 60 - 120 * i, h.y + 110, h.z - 260, 0, -0.05, 1], 970, 960, 725, 0.8, b, b, 60);
+    this.looks = 0; this.ms = 0.5;
   }
   /** the picture from (e = eye x y z, direction x y z) with nothing nearer than `near`; A, B = the bodies ({ x, y, z, hy }); top = where the dialogue box begins (share of the height) */
   look(e, F, Vw, Vh, top, A, B, near = 60) {
