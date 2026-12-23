@@ -890,3 +890,24 @@ Materials (`mats.js`): **`sod`** (grass and dead stalks, `k_sod.webp`), **`lime`
 | `oakgate` `tallmirror` `lanternstand` `prayercandle` `sidegate` `hanglamp` | phase / state, w, h, lit | changing gate, standing glass, lantern stand, tall candle, the graveyard's side gate, a wall lamp |
 
 Pieces read the night from `stage.wear` when `old` is not given.
+
+### 27.10 The convent from the inside (CONVENT-A, round 2) - `src/v2/env/props8.js`
+
+Two floors painted for it: **`quarry`** (`k_quarry.webp`, old clay tiles laid square) and **`chess`** (`k_chess.webp`, black and white stone squares, worn). Both are hard ground (`ground.js` HARD 4 and 4.6). A piece that changes reads `o.phase` (0 = `from`, 1 = `to`).
+
+| piece | fields | what |
+|---|---|---|
+| `whitefall` | w, h, n, size, seed, off | islands where the whitewash fell off a far wall and the brick shows; `off: [[u0, u1]]` = where none may lie (windows, mirrors); x, y = the lower left corner |
+| `floorlight` | w, d, c, k, mat, shape, skew, spread | light that lies on a floor in the shape of what it came through (`arch`, `beam`, square). It adds to the floor's own light and is nothing at its rim. d < 0 = away from the camera. `mat` = the floor under it |
+| `joists` · `pilaster` · `rosewindow` | w, len · h, ribs, reach, rise · r, lit | oak beam ends over a far wall · half column with the ribs of a vault · the round window over the altar |
+| `doorframe` · `sidedoor` · `irondoor` | w, h · open, bare, thorns · state | stone frame of a door in a wall along z · its oak leaf · the leaf before the mirror room |
+| `nightwindow` · `ironleaves` · `barwindow` | w, h, y0, leaves, openDeg, moon · phase · lit | window with its shutters · the shutters alone, swinging · barred window with the dark room behind it |
+| `arcade` · `rosehang` · `thorncoil` | bays · w, h, dens · r, h, n | cloister arcade with its roof · roses hanging through a hole · thorns round a statue |
+| `pitedge` · `pitwall` | dir · w, dep, d | the torn tiles at the gap · what one sees of the hole: wall below the floor, a lip of tiles, fallen joists |
+| `tileroof` | w, d, rise, holes | one slope of clay tiles over a front |
+| `cot` · `linen` · `pew` · `longtable` · `sidealtar` · `glasscase` | lying, blanket · w, h, rot, torn, sway | the furniture |
+| `bundle` · `cat` · `wallcandle` · `smallmirror` | n · s · y0, lit · w, h, y0, cracked | small things |
+| `anchorbell` · `glassleaves` | phase, swap · at, phase | the anchor bell's rope · the iron leaves before the four mirrors |
+| `carvednames` | - | four names cut in a lintel |
+
+Learned: a far wall under 400 high ends in a black band at the top of the picture (rooms with the camera at pitch 20..24 degrees). A light on a floor painted as its own brightness instead of an addition shows as a dark box.

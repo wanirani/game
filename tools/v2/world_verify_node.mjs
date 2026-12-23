@@ -114,7 +114,7 @@ function eye(R, hx, hy, hz, face, viewH) {   // the prototype's _camera with sna
 
 // ---- WORLD-3 limits (docs/v2/AREA_FORMAT.md 14)
 const STRICT = ['ossuary', 'belltower'];                                     // per-section limits (a-d)
-const LIMIT_AREA = { eshville_now: 3, eshville_past: 4, graveyard_now: 11, graveyard_past: 14, slice0: 5 };   // e: % of all cells, what these areas had before this round (no worse)
+const LIMIT_AREA = { eshville_now: 3, eshville_past: 4, graveyard_now: 11, graveyard_past: 14, slice0: 5, convent_now: 11, convent_past: 14 };   // e: % of all cells, what these areas had before this round (no worse)
 const ZONES = { ossuary_now: [{ name: 'the strip behind the coffin wall (x 410..770, z 790..930)', x0: 410, x1: 770, z0: 790, z1: 930, max: 0 }] };
 const overs = [], over = (m) => { if (!overs.includes(m)) overs.push(m); };
 /**

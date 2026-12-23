@@ -11,3 +11,4 @@
 - 07:38 far ground is grass (sod) not cracked earth; phone2 looked at (d, e, j both nights): sign clear of him, ring dark. Next: Agnes / open gate pictures, chapter 1 geometry equal, world_check, look_read.
 - 07:42 chapter 1's eight areas compile bit-equal to the tree before (vertex data md5, both flag sets). Agnes beside the gate, Sera, open gate both nights: looked, right.
 - 07:32 world_check, hill states, fold_open: 106 ticks, ALL OK.
+- 07:38 proofs green after the last change: validate, folds, verify_node both nights (hidden 0.4-0.7 %), gorge, story 1+2, seedrun 180/180; sheet: only convent cloister counts. Next: look_read, motion of mist/petals/smoke, twelve pictures, owner sheet.
