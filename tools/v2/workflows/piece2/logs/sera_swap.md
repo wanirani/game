@@ -15,3 +15,4 @@
 16:32 bind filmed with the camera that keeps him in the picture: she is seen 0.4 s after the last page, no jump; play_rules_test 302/0; fonts check passes. Running: rows 50-75 with both switches, then the cut version
 16:35 rows ev4_chapel_changed to ev4_anchor_cross: both switches 73 asked, 0 missing, 0 failed, page errors 0; cut version (v2play=0) 69 asked, 0 missing, 0 failed, page errors 0. A real fight with the bots runs
 16:36 a real fight with the bots in the page: 89.7 s, bound at 69.6, free at 80.9, bride sent, errors 0. PLAY_BRIDE = true
+16:51 memory of tonight's convent: textures 98.3 MB cut version, 99.7 with her (staff), 98.3 in the mirror room; garbage of a fight of four in the chapel, her 22 KB a frame (him: see mem0)
