@@ -7,9 +7,9 @@
 import { KITS } from '../play/heroes.js';
 import { groundAt } from '../b/world.js';
 
-const HE = 'kael', SHE = 'sera', AREA = 'convent_now', VEIL = 0.4, DARK = 0.16;
-/** the west door of the chapel: where he stands, how near she comes, where she stands up after a fall */
-const DOOR = { x: 5752, z: 1150 }, WALL = 5800, RISE = { x: 6420, z: 1130 };
+const HE = 'kael', SHE = 'sera', AREA = 'convent_now', VEIL = 0.4, DARK = 0.16, GRACE = 1.2;   // GRACE: s in which nothing can hurt the one who has just taken over
+/** the west door of the chapel: where he stands, how near she comes, where she stands up after a fall; where he takes over (three steps into the room: whoever comes in by the door has to come to him first) */
+const DOOR = { x: 5752, z: 1150 }, WALL = 5800, RISE = { x: 6420, z: 1130 }, BACK = { x: 5890, z: 1140, face: [-1, 0] };
 const ROW = { id: HE, model: HE, x: DOOR.x, z: DOOR.z, face: [-1, 0], talk: null, solid: false };
 
 export class Duo {
@@ -56,10 +56,10 @@ export class Duo {
   }
   _change(id) {
     const sc = this.sc, sim = sc.sim, h = sim.hero, was = this.id; sc.host.dir.part();
-    // she takes over where her person stands beside him; he where he stands at the door
-    const p = sc.people.byId(id), at = p && (p.duo || (p.on && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 320 * 320)) ? { x: p.x, z: p.z, y: p.y, face: [p.a3.dx, p.a3.dz] } : { x: h.x, z: h.z, y: h.y, face: [h.dirX, h.dirZ] };
+    // she takes over where her person stands beside him; he beside the door
+    const p = sc.people.byId(id), at = id === HE ? { ...BACK, y: h.y } : p && p.on && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < 320 * 320 ? { x: p.x, z: p.z, y: p.y, face: [p.a3.dx, p.a3.dz] } : { x: h.x, z: h.z, y: h.y, face: [h.dirX, h.dirZ] };
     if (!this._wear(id)) { sc.host.st.state.hero = was; return; }
-    sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; sc.visY = sc.visYP = h.y; sc.cam.snap = true;
+    sim.setHero(id); sc._enterAt(null, at); h._px = h.x; h._py = h.y; h._pz = h.z; h.ifr = Math.max(h.ifr, GRACE); sc.visY = sc.visYP = h.y; sc.cam.snap = true;
     sc._makeFxHandles(); sc.grown(); if (id === SHE) this.rest(); else { sim.rest = null; sc.ch._rest(); }
   }
   /** after the rules' tick: he holds the door */

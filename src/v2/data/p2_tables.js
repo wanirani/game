@@ -82,7 +82,7 @@ export const P2_OBJECTIVES = {
   back_tonight: { id: 'back_tonight', text: '다리 건너 종에서 오늘 밤으로' },
   part_thorns: { id: 'part_thorns', text: '등불로 가시를 걷는다' },
   through_cloister: { id: 'through_cloister', text: '회랑을 지나 안으로 간다' },
-  read_mirrors: { id: 'read_mirrors', text: '거울에 비친 밤으로 건넌다' },
+  read_mirrors: { id: 'read_mirrors', text: '회랑의 종에서 그 밤으로 건넌다' },
   corridor_bell: { id: 'corridor_bell', text: '복도 건너 종에서 오늘 밤으로' },
   light_glass: { id: 'light_glass', text: '등불로 거울을 비춘다' },
   to_chapel: { id: 'to_chapel', text: '예배당으로 간다' },

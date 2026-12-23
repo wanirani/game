@@ -202,5 +202,9 @@ if (!isMainThread) {
     console.log(`CHAPTER ${who.padEnd(9)} deaths ${mean(L, (x) => x.deaths).toFixed(1)} (p10 ${pct(L, (x) => x.deaths, 0.1)}, median ${pct(L, (x) => x.deaths, 0.5)}, p90 ${pct(L, (x) => x.deaths, 0.9)}) · fighting ${(mean(L, (x) => x.t) / 60).toFixed(1)} min · draughts used ${mean(L, (x) => x.dr).toFixed(1)}, bought ${mean(L, (x) => x.bought).toFixed(1)} · silver at Rook ${[0, 1, 2].map((i) => mean(L.filter((x) => x.silver.length > i), (x) => x.silver[i]).toFixed(0)).join(' / ')}, left ${mean(L, (x) => x.coins).toFixed(0)} · heals ${mean(L, (x) => x.heal).toFixed(1)} · village begun again ${mean(L, (x) => x.restart ?? 0).toFixed(1)}\n   falls per fight: ${Object.entries(at).map(([k, v]) => k + ' ' + v.toFixed(2)).join(' · ') || 'none'}`); }
   if (args.json) fs.writeFileSync(String(args.json), JSON.stringify(res));
   console.log(`done in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  if (args.gate) {   // --gate 1 (chapter4_chain.sh): every fight measured must be won, nobody but the bride (with --revive) fells the model players, and she a beginner at most --gate-falls times on average (1.8: few seeds; the aim is 1)
+    const bad = [], most = +(args['gate-falls'] ?? 1.8); let n = 0; for (const k in res) { if (k.startsWith('chapter|')) continue; n++; const [id, who] = k.split('|'), L = res[k], w = L.filter((x) => x.win).length / L.length, d = L.reduce((a, x) => a + (x.deaths ?? 0), 0) / L.length; if (w < (who === 'beginner' ? 0.8 : 1)) bad.push(`${id}/${who} won ${Math.round(w * 100)} %`); if (d > (id.startsWith('bride') ? most : 0.35)) bad.push(`${id}/${who} ${d.toFixed(2)} falls`); }
+    if (!n) bad.push('no fight measured'); console.log(bad.length ? 'FAIL ' + bad.join(' · ') : `GATE OK · ${n} rows`); process.exit(bad.length ? 1 : 0);
+  }
   process.exit(0);
 }

@@ -71,8 +71,7 @@ export const AREA_FOLDS = {
   "rosehill_past": {},
   "convent_now": {
     "court": {
-      "wood": "timber",
-      "k_ashlar": "stone"
+      "wood": "timber"
     },
     "cloister": {
       "flag": "stone"
@@ -82,9 +81,6 @@ export const AREA_FOLDS = {
     },
     "east": {
       "flag": "stone"
-    },
-    "ward": {
-      "wood": "timber"
     },
     "chapel": {
       "flag": "stone"
@@ -101,8 +97,7 @@ export const AREA_FOLDS = {
   },
   "convent_past": {
     "court": {
-      "wood": "timber",
-      "k_ashlar": "stone"
+      "wood": "timber"
     },
     "cloister": {
       "wood": "timber",
@@ -115,6 +110,9 @@ export const AREA_FOLDS = {
     "east": {
       "flag": "stone"
     },
+    "ward": {
+      "wood": "timber"
+    },
     "chapel": {
       "flag": "stone"
     },
@@ -123,8 +121,7 @@ export const AREA_FOLDS = {
       "flag": "stone"
     },
     "rest": {
-      "flag": "stone",
-      "k_ashlar": "stone"
+      "flag": "stone"
     },
     "boss": {
       "wood": "timber",

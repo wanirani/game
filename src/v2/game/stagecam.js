@@ -243,7 +243,7 @@ export class StageCam {
     this.beside(h.x + s * 74, h.z - 20);
   }
   /** PIECE 2 (duo.js): under the veil of a swap whoever came along for a talk is where she lives again, and the play camera has the picture */
-  part() { const p = this.comp.p; if (p !== null) { if (this.sc.people.list.indexOf(p) >= 0) this._home(); else this.comp.p = null; } if (this.mode === 'back' || this.mode === '') { this.mode = ''; this.N.on = false; } }
+  part() { const p = this.comp.p; if (p !== null) { if (this.sc.people.list.indexOf(p) >= 0) this._home(); else this.comp.p = null; } if (this.mode !== '') this._release(true); this._mist(false); }
   beside(x, z) { const C = this.comp, h = this.sc.sim.hero; if (C.p !== null) this.host.api.putActor('sera', [x, z], { face: [h.x, h.z] }); }
   _compTick(dt) {
     const C = this.comp, p = C.p, sc = this.sc; if (sc.people.list.indexOf(p) < 0) { p.comes = false; C.p = null; return; } if (this.mode === 'talk' || this.mode === 'film' || this.host.st.busy) return;

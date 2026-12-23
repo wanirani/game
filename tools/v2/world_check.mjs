@@ -25,7 +25,8 @@ const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', GL_ARGS = ['--
 // 42,888 -> about 67,000; round 2 may add 60,000 to a frame, people's shadows included). Draws, static draws and texture memory: as before
 // NEAR CAMERA (2026-12-23): 72,000 -> 76,000: a talk is seen from three times nearer now, so braziers are round (430 for 240 triangles), shut doors carry real irons (about 150 each) and ivy has lobed leaves
 // The convent (chapter 2): nine rooms in one area, each with walls and pictures of its own, are more than one graveyard. What counts for the phone is the whole: never over TEX_ALL.
-const TEX_OF = { convent_now: 14, convent_past: 12 }, TEX_ALL = 110;
+// DRESS (round 5): +2.8 MB for the second prop pack (assets/v2/props2, 1024 x 512) in the two convents; the whole may be 112 now
+const TEX_OF = { convent_now: 17, convent_past: 15 }, TEX_ALL = 112;
 const BUDGET = { tris: 76000, draws: 42, staticDraws: 32, texMB: 8 }, WITH_STATES = String(args.states ?? '1') !== '0';
 const SPOTS = {
   eshville: [['1_outskirts', 330, 150], ['2_outskirts_b', 1160, 150], ['3_street_inn', 1840, 150], ['4_street_smithy', 2660, 150], ['5_square_south', 3900, 220], ['6_square_well', 3900, 640], ['7_church_steps', 3900, 1040], ['8_church_front', 3900, 1440], ['9_grave_road', 4590, 1090]],

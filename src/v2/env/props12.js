@@ -50,10 +50,11 @@ Object.assign(PROPS, {
     for (const e of [-1, 1]) { const r = old ? (hash(sd, e) - 0.5) * 0.1 : 0; bakedProp(G, 'r_pew', x + e * w * 0.252, y, z + 3 + (old ? 3 * hash(sd, e + 2) : 0), { h, sx: (w * 0.49) / (one * s), sz: 0.94, rot: r, k: (old ? 0.64 : 0.98) * (0.86 + 0.28 * hash(sd, e + 5)), tint: old ? [0.74, 0.84, 1.08] : [1.06, 0.96, 0.84], shadow: false }); }
     fx(G).shadows.push({ x, y, z: z + 3, rx: w * 0.56, rz: 19, a: 0.5 });
   },
-  /** a bed of the sick room; where somebody lies in it, it stays the hand-built one (his shape is under the sheet) */
+  /** a bed of the sick room; o.lying: somebody lies in it, a sheet drawn over him from the pillow to the foot */
   cot(G, x, y, z, o = {}) {
-    if (!bakedDef('r_bed') || o.lying || o.code) return OLD.cot(G, x, y, z, o); const old = night(o), sd = Math.round(x);
+    if (!bakedDef('r_bed') || o.code) return OLD.cot(G, x, y, z, o); const old = night(o), sd = Math.round(x);
     bakedProp(G, 'r_bed', x, y, z, { h: 57, sx: 1.04, rot: old ? (hash(sd, 1) - 0.5) * 0.09 : 0, flip: hash(sd, 3) > 0.5, k: (old ? 0.76 : 1.06) * (0.9 + 0.2 * hash(sd, 7)), tint: old ? [0.74, 0.8, 0.96] : [1.06, 0.98, 0.86], shadow: false }); fx(G).shadows.push({ x, y, z, rx: 38, rz: 60, a: 0.5 });
+    if (o.lying) { const m = 8, C = [0.86, 0.8, 0.7], H = (f, u) => y + 33 + (f > 0.9 ? 12 : f > 0.78 ? 7 : 9 + 5 * Math.sin(f * 5)) * Math.exp(-u * u * 3.4) + 1.6 * hash(f * 9, u * 5), P = (i, j) => { const f = i / m, u = -1 + j / 3; return [x + u * 26, Math.abs(u) > 0.99 ? y + 20 - 5 * hash(i, j) : H(f, u), lerp(z - 53, z + 40, f)]; }; for (let i = 0; i < m; i++) for (let j = 0; j < 6; j++) G.quad4('white', P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j), UP, { tint: C, vary: 0.1, keep: true, k: (j === 0 || j === 5 ? 0.66 : j === 1 || j === 4 ? 0.86 : 1) * (i % 2 ? 1.04 : 0.95) }); }
   },
   r_lectern() {}, r_arbour() {}, r_gate() {},   // (without the pack: nothing stands there)
   /**
