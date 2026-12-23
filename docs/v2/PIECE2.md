@@ -682,6 +682,22 @@ Fourteen pages, about a minute. He walks in, takes the free seat, and the talk b
 마르타: 자, 한 그릇 더!｜심심하면 소금 쳐!
 ```
 
+The people who stand on the hill, spoken to again (talk keys of the area; added in round 1 — the lines above are said once by their scenes):
+
+```ko
+[talk:sister.watch]
+망보는 수녀: 종소리를 들었습니다.｜이제 저 문이 혼자가 아닙니다.
+망보는 수녀: 이 길종을 걸어 주시겠습니까.｜누가 울면 누가 듣고 달려오도록.
+
+[talk:agnes.gate]
+아그네스 수녀: 들어오십시오. 채비가 한창입니다.
+
+[talk:sera.wall]
+세라: 먼저 가세요, 사냥꾼님!｜등불은 제가 들게요.
+```
+
+`sister.watch`: the first line once `bridge_bell` is set, else the second.
+
 ### 8.4 The films (rows of `FILMS`, `src/v2/game/films.js`; ENGINE_API §14 STAGE)
 
 Rules: 3–8 s, at least three pictures, all looking north, marks for everyone in them, one touch ends it, a fixed rig in `SHOTS` as fallback, never twice in a save. **Nothing the story needs may live only in a film** (the knot tied, the whip in her hands, the lantern in the glass are steps).

@@ -185,5 +185,11 @@ export const P2_DIALOGS = {
       ],
     },
   ],
+  'sister.watch': [
+    { if: ['bridge_bell'], pages: [['sister_watch', '종소리를 들었습니다.\n이제 저 문이 혼자가 아닙니다.']] },
+    { pages: [['sister_watch', '이 길종을 걸어 주시겠습니까.\n누가 울면 누가 듣고 달려오도록.']] },
+  ],
+  'agnes.gate': [{ pages: [['agnes', '들어오십시오. 채비가 한창입니다.']] }],
+  'sera.wall': [{ pages: [['sera', '먼저 가세요, 사냥꾼님!\n등불은 제가 들게요.']] }],
   'p2.maids_clear': [{ pages: [['kael', '(거울에 은빛 갑옷이 스쳤다.\n돌아보니 없다.)']] }],
 };

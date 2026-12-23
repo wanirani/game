@@ -19,7 +19,7 @@ const talks = {};
 for (const m of sheet.matchAll(/```ko\n([\s\S]*?)\n```/g)) {
   let k = null;
   for (const ln of m[1].split('\n')) {
-    if (!ln.trim()) continue; const h = /^\[(ev4_[a-z0-9_]+)\]$/.exec(ln); if (h) { k = h[1]; if (talks[k]) throw new Error('twice: ' + k); talks[k] = []; continue; }
+    if (!ln.trim()) continue; const h = /^\[(ev4_[a-z0-9_]+|talk:[a-z0-9_.]+)\]$/.exec(ln); if (h) { k = h[1]; if (talks[k]) throw new Error('twice: ' + k); talks[k] = []; continue; }
     const i = ln.indexOf(': '), who = NAME[ln.slice(0, i)]; if (!k || i < 0 || !who) throw new Error('not a line of a talk: ' + ln); talks[k].push([who, ln.slice(i + 2).replace(/｜/g, '\n')]);
   }
 }
@@ -28,6 +28,7 @@ const SPLIT = { ev4_open: [3, 2], ev4_blown: [2, 1], ev4_case_past: [5, 3], ev4_
 const NAMED = { ev4_inn_night_1: 'p2.inn.night1', ev4_inn_again: 'p2.inn.again' };
 const D = {};
 for (const [k, pages] of Object.entries(talks)) {
+  if (k.startsWith('talk:')) { D[k.slice(5)] = k === 'talk:sister.watch' ? [{ if: ['bridge_bell'], pages: [pages[0]] }, { pages: [pages[1]] }] : [{ pages }]; continue; }   // a person of the area, spoken to
   const key = NAMED[k] ?? 'p2.' + k.slice(4), S = SPLIT[k];
   if (k === 'ev4_retry_bride') { D[key] = [{ if: ['mirrors_lit'], pages: [pages[1]] }, { pages: [pages[0]] }]; continue; }
   if (!S) { D[key] = [{ pages }]; continue; }
