@@ -28,6 +28,7 @@ const ease = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
 // how each one speaks (clips of the shared library, the first the model has): the hands of the first page, of the next …
 const TALK = { marta: ['talk3', 'talk1'], alberto: ['talk2', 'talk1'], elise: ['talk1', 'talk2'], lotte: ['talk1', 'talk2'], sera: ['talk2', 'talk1'], hadwin: ['talk2'], hadwin1: ['talk2', 'talk1'], edmund: ['talk2', 'talk1'], rook: ['talk1', 'talk2'], keeper: ['talk2'], kael: ['talk1'],
   agnes: ['talk1', 'talk2'], nun: ['talk1', 'talk2'], sister_ward: ['talk2', 'talk1'], nun_young: ['talk2', 'talk1'], camilla: ['idle'], sera2: ['talk1', 'talk3'] };   // PIECE 2 (CAST): each has her own talk1 / talk2 in char3d/clips2.js: Agnes sets things straight, the youngest holds the knot, Camilla does not move
+const FAR_A = [62, 44, 80, 98, 26, 116, 134], FAR_K = [1.7, 1.95, 2.25, 1.45], FAR_UP = [22, 60, 96], NEAR_K = [1, 0.86, 1.2, 1.45], NEAR_UP = [3, 22];
 const LEAN = 1.2, MET = 'bn.v2.met';   // MET: which kinds of enemy each place has shown already (its own key: the save itself is not touched)
 
 class Body {   // one who takes part: the hero, a person, the queen
@@ -400,9 +401,15 @@ export class StageCam {
       }
     }
   }
+  /** he who speaks came into the street in the same moment as his first word (a flag of the row before put him there): the picture is his after all (S6) */
+  _late() {
+    const b = this._body(this.d.who); if (!b || !b.p || !b.p.on) return; this._pos(b); this.cast.push(b); let L = null, bd = 340; for (const q of this.cast) if (q !== b) { const d = this._dist(q, b); if (d < bd) { bd = d; L = q; } }
+    this.S = b; this.L = L; this.kindOf = 'say'; this._faces(true); this._cut(this._first());
+  }
   _bodies(dt) {
     for (const b of this.cast) this._pos(b);
     if (!this.host.moves.length) this._faces(false); else for (const b of this.cast) if (b.k === 'person') b.p.face = null;
+    if (this.kindOf === 'voice' && this.lineT < 0.7 && this.d !== null && this.d.who && this.sh === null) this._late();
     const S = this.S, L = this.L, sc = this.sc, ha = sc.heroA; this.actT += dt;
     const say = this.kindOf === 'say' && this.actT < 0.7 + this.len / 24, C = ha.asset.clips;
     for (const b of this.cast) {
@@ -432,7 +439,9 @@ export class StageCam {
   _cut(kind) {
     const order = kind === 'two' ? ['two', 'over', 'close', 'side'] : kind === 'over' ? (this.kind === 'close' ? ['over', 'near', 'close', 'two', 'side'] : ['over', 'close', 'near', 'two', 'side']) : kind === 'close' ? ['close', 'over', 'near', 'two', 'side'] : kind === 'near' ? ['near', 'close', 'side'] : kind === 'side' ? ['side', 'close', 'near', 'two'] : ['wide', 'side', 'close'];
     this._geom(); let got = '';
-    for (const k of order) if (this._search(k)) { got = k; break; }
+    const Q = this.S, low = Q !== null && this.L !== null && Q.k === 'person' && (Q.p.pose === 'kneel' || Q.p.pose === 'cower');   // (S6: he stood in her near picture without a head)
+    for (const k of order) { if (low && k !== 'two' && this._search('far')) { got = 'far'; break; } if (this._search(k)) { got = k; break; } }
+    if (!got && Q !== null && Q.k === 'person' && this._search('far')) got = 'far';   // (S6: Edmund at the foot of the stair spoke from under the box: no near place was free)
     const S = this.S ?? this.cast[0] ?? null;
     if (this.log.length < 3000) this.log.push([this.sc.area?.id ?? '', this.d?.who ?? '', this.len, kind, got || 'play', String(this.d?.text ?? '').slice(0, 18)]);
     if (!got) { if (!this.free) { this.free = false; } return; }
@@ -475,9 +484,9 @@ export class StageCam {
         tryIt(ex, S.hy + (L.hy - S.hy) * 0.4 + 9, ez, S.x, S.hy, S.z, right ? 0.4 : 0.6, hv + 0.03, Math.abs(th - 30) + Math.abs(add - 104) * 0.4 + side(ex, ez, S.x, S.z));
       }
     } else {
-      const f = L ? Math.atan2(L.z - S.z, L.x - S.x) : Math.atan2(S.a3.dz, S.a3.dx), sidev = kind === 'side', A = sidev ? [72, 60, 86, 100, 46] : kind === 'near' ? [44, 58, 30, 72, 88] : [36, 48, 62, 26, 76, 90], big = child ? 0.9 : 1;
+      const f = L ? Math.atan2(L.z - S.z, L.x - S.x) : Math.atan2(S.a3.dz, S.a3.dx), far = kind === 'far', sidev = kind === 'side', A = far ? FAR_A : sidev ? [72, 60, 86, 100, 46] : kind === 'near' ? [44, 58, 30, 72, 88] : [36, 48, 62, 26, 76, 90], big = child ? 0.9 : 1;
       const D0 = (sidev ? 178 : kind === 'near' ? 142 : 168) * big * (F / 970) * (725 / Vh) ** 0.35;
-      for (const sg of [1, -1]) for (const th of A) for (const k of [1, 0.86, 1.2, 1.45]) for (const up of [3, 22]) {
+      for (const sg of [1, -1]) for (const th of A) for (const k of far ? FAR_K : NEAR_K) for (const up of far ? FAR_UP : NEAR_UP) {
         const an = f + sg * th * D2R, D = D0 * k, ex = S.x + Math.cos(an) * D, ez = S.z + Math.sin(an) * D;
         const lk = Math.atan2(Math.cos(f), Math.sin(f)), cy = Math.atan2(S.x - ex, S.z - ez), toR = Math.sin(wrap(lk - cy)) > 0;   // he looks to the right of the picture: he stands left of the middle
         tryIt(ex, S.hy + up, ez, S.x, S.hy, S.z, toR ? 0.41 : 0.59, hv + 0.03, A.indexOf(th) * 7 + Math.abs(k - 1) * 30 + (up > 9 ? 8 : 0) + (L ? side(ex, ez, S.x, S.z) : 0));

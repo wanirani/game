@@ -7,13 +7,14 @@ import { openGame, argsOf } from './chapter4_page.mjs';
 import { routes } from './story_walk2.mjs';
 
 const A = argsOf(process.argv.slice(2)); if (!A.saves || A.saves === true) { console.error('usage: node tools/v2/chapter4_states.mjs --saves <out of chapter4_beats.mjs>/saves [--only <text>] [--out <dir>]'); process.exit(2); }
-const FIX = 'tools/v2/fixtures/', AGAIN = new Set(['ev4_case_past', 'ev4_case_now', 'ev4_inn_night_1']), STEPS = routes({})['route A'].steps, T0 = Date.now(), MAX = Number(A['max-seconds'] ?? 0), only = A.only && A.only !== true ? String(A.only) : null, want = (n) => !only || only.split(',').some((x) => n.includes(x));
+const FIX = 'tools/v2/fixtures/', AGAIN = new Set(['ev4_case_past', 'ev4_case_now', 'ev4_inn_night_1']), RUN = (() => { try { return JSON.parse(fs.readFileSync(`${A.saves}/../beats.json`, 'utf8')); } catch { return {}; } })(), STEPS = routes(RUN.sera ? { playAs: true, bind: RUN.bind } : {})['route A'].steps,   // (AUDIT: the steps of the walk that wrote the saves: with Sera played there are more of them)
+  T0 = Date.now(), MAX = Number(A['max-seconds'] ?? 0), only = A.only && A.only !== true ? String(A.only) : null, want = (n) => !only || only.split(',').some((x) => n.includes(x));
 const lines = []; let bad = 0; const ok = (c, m) => { if (!c) bad++; const t = `${c ? 'ok  ' : 'FAIL'} ${m}`; lines.push(t); console.log(t); return c; };
 const read = (f) => { const o = JSON.parse(fs.readFileSync(f, 'utf8')), s = o.save ?? o; return typeof s === 'string' ? s : JSON.stringify(s); }, J = JSON.stringify;
 /** the row to be cut · the action that starts it · the save it starts from (chapter4_beats writes one after every row) */
 const CUTS = [['ev4_hedge_open', 'light:hedge_court', 'ev4_hedge'], ['ev4_candles_lit', 'light:c7', 'ev4_candles_4'], ['ev4_stilled_free', 'ring:hall', 'ev4_stilled_enter'], ['ev4_bride_face', 'light:b3', 'ev4_bride_count_1'], ['ev4_bride_sent', 'boss:knell', 'ev4_bride_kneel'], ['ev4_anchor_home', 'do:anchor_bell', 'ev4_anchor_past'],
   ['ev4_case_past', 'do:reliquary', 'ev4_shutters_done'], ['ev4_table_past', 'go:hall', 'ev4_case_past'], ['ev4_case_now', 'do:reliquary', 'ev4_chapel_changed'], ['ev4_anchor_past', 'do:anchor_bell', 'ev4_bride_sent'], ['ev4_stilled_enter', 'go:hall', 'ev4_candles_lit'], ['ev4_bride_intro', 'trigger:bride_enter', 'ev4_door_rest'], ['ev4_inn_night_1', 'do:inn_table', 'ev4_inn_door']];   // STAGE (round 4): the glass case, the supper, both bells of the anchor, the inn up to its card
-const G = await openGame({ root: A.root && A.root !== true ? A.root : null, res: A.res, device: A.device });
+const G = await openGame({ root: A.root && A.root !== true ? A.root : null, res: A.res, device: A.device, extra: RUN.sera === false ? '&v2play=0' : '' });
 /** hides the app at the ticks `at` of a row (the page's own way: visibilitychange) and keeps what the game wrote */
 const arm = (row, at) => G.ev(([row, at]) => {
   const C = window.__c4, H = window.__v2.scene.host, t = window.__v2.scene.game, was = t.tick; let n = 0, last = null; C.cuts = [];
