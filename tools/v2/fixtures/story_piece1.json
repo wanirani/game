@@ -1,0 +1,7708 @@
+{
+ "version": 1,
+ "PEOPLE": {
+  "narrator": {
+   "id": "narrator",
+   "name": "",
+   "title": "해설",
+   "eras": [
+    "now",
+    "past"
+   ],
+   "model": null,
+   "portrait": null,
+   "side": "left",
+   "voice": "짧은 평서문(~다). 화면에 보이는 것은 말하지 않는다."
+  },
+  "sign": {
+   "id": "sign",
+   "name": "",
+   "title": "글씨",
+   "eras": [
+    "now",
+    "past"
+   ],
+   "model": null,
+   "portrait": null,
+   "side": "left",
+   "voice": "비석·쪽지·공고에 적힌 글. 따옴표 없이 적힌 그대로."
+  },
+  "kael": {
+   "id": "kael",
+   "name": "카엘",
+   "title": "발크레인 가문의 사냥꾼",
+   "eras": [
+    "now",
+    "past"
+   ],
+   "model": "kael",
+   "portrait": null,
+   "side": "right",
+   "voice": "말이 짧고 곧다. 어른과 처음 보는 이에게는 합쇼체(~습니다, ~십시오). 아이에게는 낮은 반말(~다, ~자). 적과 혼잣말은 짧은 평서(~군, ~다). 혼잣말은 괄호 안에. 떠나보내는 이에게는 다시 합쇼체."
+  },
+  "alberto": {
+   "id": "alberto",
+   "name": "알베르토 신부",
+   "title": "에슈빌 성당의 사제",
+   "eras": [
+    "now"
+   ],
+   "model": "alberto",
+   "portrait": "alberto",
+   "side": "left",
+   "voice": "하게체(~하게, ~일세, ~다네, ~나?). 느리고 따뜻하다. 카엘을 「자네」라 부른다. 버릇말 「허허」."
+  },
+  "elise": {
+   "id": "elise",
+   "name": "엘리제",
+   "title": "오늘 밤의 종지기",
+   "eras": [
+    "now",
+    "past"
+   ],
+   "model": "elise",
+   "portrait": "elise",
+   "moods": {
+    "joy": "elise__joy"
+   },
+   "side": "left",
+   "voice": "해요체. 밝고 빠르다. 카엘을 「아저씨」, 로테를 「언니」라 부른다. 버릇말 「약속!」."
+  },
+  "lotte": {
+   "id": "lotte",
+   "name": "로테",
+   "title": "그 밤의 종지기",
+   "eras": [
+    "past"
+   ],
+   "model": "lotte",
+   "portrait": "lotte",
+   "side": "left",
+   "voice": "해요체. 당차고 야무지다. 카엘을 「아저씨」라 부른다. 또래와 아이에게는 반말. 버릇말 「있잖아요」."
+  },
+  "sera": {
+   "id": "sera",
+   "name": "세라",
+   "title": "성 루미나 수도원의 수녀",
+   "eras": [
+    "now"
+   ],
+   "model": "sera",
+   "portrait": "sera",
+   "moods": {
+    "resolve": "sera__resolve"
+   },
+   "side": "left",
+   "voice": "해요체 존댓말. 씩씩하다. 카엘을 「사냥꾼님」이라 부른다. 기도하듯 맺는다(「빛이 함께하기를」)."
+  },
+  "marta": {
+   "id": "marta",
+   "name": "마르타",
+   "title": "흑묘 여관 주인",
+   "eras": [
+    "now"
+   ],
+   "model": "marta",
+   "portrait": "marta",
+   "side": "left",
+   "voice": "반말(~야, ~어, ~지). 호쾌하다. 카엘을 「사냥꾼 양반」이라 부른다. 버릇말 「하하!」."
+  },
+  "hadwin": {
+   "id": "hadwin",
+   "name": "하드윈",
+   "title": "대장장이",
+   "eras": [
+    "now"
+   ],
+   "model": "hadwin",
+   "portrait": "hadwin",
+   "side": "left",
+   "voice": "하오체(~소, ~오). 말수가 적다. 한 번에 한두 마디. 말머리에 「…」."
+  },
+  "hadwin1": {
+   "id": "hadwin1",
+   "name": "하드윈 1세",
+   "title": "그 밤의 대장장이",
+   "eras": [
+    "past"
+   ],
+   "model": "hadwin1",
+   "portrait": "hadwin1",
+   "side": "left",
+   "voice": "하오체(~소, ~오, ~구려). 손자보다 말이 많고 너털웃음이 있다. 버릇말 「허,」."
+  },
+  "edmund": {
+   "id": "edmund",
+   "name": "에드문트 발크레인",
+   "title": "넷째 붉은 달의 사냥꾼",
+   "eras": [
+    "past"
+   ],
+   "model": "edmund",
+   "portrait": "edmund",
+   "moods": {
+    "smile": "edmund__smile"
+   },
+   "side": "left",
+   "voice": "낮고 느긋한 반말(~지, ~군, ~다, ~나?). 카엘을 「젊은이」라 부른다. 명령은 짧게(~라)."
+  },
+  "rook": {
+   "id": "rook",
+   "name": "로크",
+   "title": "부리 가면의 떠돌이 상인",
+   "eras": [
+    "now",
+    "past"
+   ],
+   "model": "rook",
+   "portrait": "rook",
+   "side": "left",
+   "voice": "굽실거리는 장사꾼 말(~입죠, ~습죠, ~십쇼). 카엘을 「나리」라 부른다. 버릇말 「헤헤」."
+  },
+  "agnes": {
+   "id": "agnes",
+   "name": "아그네스 수녀",
+   "title": "장미 수녀원의 수녀",
+   "eras": [
+    "past"
+   ],
+   "model": "villager_f",
+   "portrait": null,
+   "side": "left",
+   "voice": "합쇼체(~습니다, ~십시오). 차분하고 단정하다. 이름 뒤에 「씨」를 붙여 부른다."
+  },
+  "wolfram": {
+   "id": "wolfram",
+   "name": "울프람",
+   "title": "총잡이",
+   "eras": [
+    "past"
+   ],
+   "model": "villager_m",
+   "portrait": null,
+   "side": "left",
+   "voice": "능청스러운 반말(~거든, ~라고, ~네). 에드문트를 「대장」이라 부른다."
+  },
+  "keeper": {
+   "id": "keeper",
+   "name": "묘지기",
+   "title": "그 밤의 묘지기",
+   "eras": [
+    "past"
+   ],
+   "model": "villager_m",
+   "portrait": null,
+   "side": "left",
+   "voice": "공손하고 느린 말(~지요, ~답니다, ~습니다). 카엘을 「손님」이라 부른다."
+  },
+  "stallkeeper": {
+   "id": "stallkeeper",
+   "name": "좌판 아낙",
+   "title": "그 밤의 마을 사람",
+   "eras": [
+    "past"
+   ],
+   "model": "villager_f",
+   "portrait": null,
+   "side": "left",
+   "voice": "해요체. 겁이 많고 말끝을 흐린다(「…」)."
+  },
+  "farmer": {
+   "id": "farmer",
+   "name": "농부",
+   "title": "그 밤의 마을 사람",
+   "eras": [
+    "past"
+   ],
+   "model": "villager_m",
+   "portrait": null,
+   "side": "left",
+   "voice": "투덜대는 반말(~구먼, ~라니까)."
+  },
+  "wounded": {
+   "id": "wounded",
+   "name": "다친 남자",
+   "title": "오늘 밤의 마을 사람",
+   "eras": [
+    "now"
+   ],
+   "model": "villager_m",
+   "portrait": null,
+   "side": "left",
+   "voice": "숨이 찬 합쇼체(~습니다). 짧게 끊어 말한다."
+  },
+  "trapped": {
+   "id": "trapped",
+   "name": "마을 여인",
+   "title": "오늘 밤의 마을 사람 (문에 갇혔던 사람)",
+   "eras": [
+    "now"
+   ],
+   "model": "villager_f",
+   "portrait": null,
+   "side": "left",
+   "voice": "해요체. 놀란 숨으로 빠르게."
+  },
+  "ghost_hanna": {
+   "id": "ghost_hanna",
+   "name": "이름 없는 유령",
+   "title": "묘지의 유령 (누나)",
+   "eras": [
+    "now"
+   ],
+   "model": "grave_ghost",
+   "portrait": null,
+   "side": "left",
+   "voice": "해요체. 끊어지는 말(「…」). 이름을 찾은 뒤에는 또렷하다."
+  },
+  "ghost_til": {
+   "id": "ghost_til",
+   "name": "이름 없는 유령",
+   "title": "묘지의 유령 (동생)",
+   "eras": [
+    "now"
+   ],
+   "model": "grave_ghost",
+   "portrait": null,
+   "side": "left",
+   "voice": "어린아이 반말(~어, ~야). 끊어지는 말."
+  },
+  "hanna": {
+   "id": "hanna",
+   "name": "한나",
+   "title": "이름을 찾은 유령",
+   "eras": [
+    "now"
+   ],
+   "model": "grave_ghost",
+   "portrait": null,
+   "side": "left",
+   "voice": "해요체. 또렷하고 고요하다."
+  },
+  "til": {
+   "id": "til",
+   "name": "틸",
+   "title": "이름을 찾은 유령",
+   "eras": [
+    "now"
+   ],
+   "model": "grave_ghost",
+   "portrait": null,
+   "side": "left",
+   "voice": "어린아이 반말(~어, ~야)."
+  },
+  "banshee_queen": {
+   "id": "banshee_queen",
+   "name": "밴시 여왕",
+   "title": "배웅하는 노래",
+   "eras": [
+    "now",
+    "past"
+   ],
+   "model": "banshee_queen",
+   "portrait": "banshee_queen",
+   "side": "left",
+   "voice": "느린 해라체(~구나, ~느냐, ~단다). 자장가처럼 낮다. 말머리에 「…」."
+  },
+  "lia": {
+   "id": "lia",
+   "name": "그림자 속 목소리",
+   "title": "까마귀 결사의 리아 (이름은 아직 나오지 않는다)",
+   "eras": [
+    "now"
+   ],
+   "model": null,
+   "portrait": null,
+   "side": "left",
+   "voice": "짧고 날 선 반말(~해, ~야). 한 번에 한 줄."
+  }
+ },
+ "DIALOGS": {
+  "open.moon": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "1797년. 발라키르 산기슭, 에슈빌.\n백 년 만에 달이 붉게 떴다."
+     ],
+     [
+      "kael",
+      "(붉은 달에 종이 울리면 간다.\n까닭은 아버지도 모르셨다.)"
+     ]
+    ]
+   }
+  ],
+  "open.bell": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(종소리. 누가 아직 치고 있군.)"
+     ]
+    ]
+   }
+  ],
+  "street.knock": [
+   {
+    "pages": [
+     [
+      "trapped",
+      "거기 누구 없어요?\n문이 안 열려요!"
+     ]
+    ]
+   }
+  ],
+  "trapped.freed": [
+   {
+    "if": [
+     "!fell"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "trapped",
+      "고마워요! 불이 번지는데\n문이 뒤틀려서…."
+     ],
+     [
+      "trapped",
+      "성당에 종 치는 아이가 있어요.\n혼자예요. 어서 가 보세요!"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "elise_home"
+    ],
+    "pages": [
+     [
+      "trapped",
+      "종소리가 달라졌어요.\n이제 숨이 좀 쉬어져요."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!fell"
+    ],
+    "pages": [
+     [
+      "trapped",
+      "저는 괜찮아요. 어서 성당으로요!"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "trapped",
+      "종 치던 아이는요?\n무사해야 할 텐데…."
+     ]
+    ]
+   }
+  ],
+  "marta.inn.now": [
+   {
+    "if": [
+     "!fell"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "marta",
+      "사냥꾼 양반이야? 하하!\n딱 맞춰 왔네."
+     ],
+     [
+      "marta",
+      "우리 조카 엘리제가 성당에 있어.\n종 줄을 안 놓겠대. 좀 봐 줘."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!fell"
+    ],
+    "pages": [
+     [
+      "marta",
+      "성당은 광장 너머야. 부탁해!"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!elise_home"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "marta",
+      "엘리제가 안 보여!\n종탑에 같이 있었다며?"
+     ],
+     [
+      "kael",
+      "데려오겠습니다. 약속했습니다."
+     ],
+     [
+      "marta",
+      "…믿을게. 저녁상은 세 벌\n차려 둘 거야."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!elise_home"
+    ],
+    "pages": [
+     [
+      "marta",
+      "수프는 식어도 다시 데우면 돼.\n꼭 데려와."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "marta",
+      "하하! 수프 더 있어.\n한 그릇 더 해!"
+     ]
+    ]
+   }
+  ],
+  "sera.square.first": [
+   {
+    "pages": [
+     [
+      "sera",
+      "이분 상처는 제가 볼게요.\n사냥꾼님은 성당으로 가세요."
+     ],
+     [
+      "sera",
+      "그 채찍, 발크레인 가문이시죠?\n종 치는 아이를 부탁드려요."
+     ],
+     [
+      "kael",
+      "그러겠습니다."
+     ]
+    ]
+   }
+  ],
+  "sera.square.now": [
+   {
+    "if": [
+     "!fell"
+    ],
+    "pages": [
+     [
+      "sera",
+      "붕대가 모자라네요. 그래도 괜찮아요.\n빛이 함께하기를."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!elise_home"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "sera",
+      "종에 금이 갔다고 들었어요.\n엘리제는요?"
+     ],
+     [
+      "kael",
+      "납골 언덕으로 끌려갔습니다.\n찾으러 갑니다."
+     ],
+     [
+      "sera",
+      "이분을 옮기고 따라갈게요.\n등불이 쓸모 있을 거예요.",
+      "resolve"
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "sera_follows"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!elise_home",
+     "sera_follows"
+    ],
+    "pages": [
+     [
+      "sera",
+      "먼저 가세요. 곧 따라갈게요."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "sera",
+      "종소리가 수녀원까지 닿았을 거예요.\n다음은 제가 나설 차례네요.",
+      "resolve"
+     ]
+    ]
+   }
+  ],
+  "wounded.square": [
+   {
+    "once": true,
+    "pages": [
+     [
+      "wounded",
+      "뼈다귀들이… 우물에서 올라왔습니다."
+     ],
+     [
+      "wounded",
+      "수녀님이 아니었으면 죽었습니다."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "wounded",
+      "…살아 있습니다. 덕분입니다."
+     ]
+    ]
+   }
+  ],
+  "rook.now": [
+   {
+    "if": [
+     "!fell"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "rook",
+      "어서 옵쇼, 나리! 불난 마을에서\n장사하는 놈은 저뿐입죠. 헤헤."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "met_rook_past"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "rook",
+      "나리, 어디서 뵌 적이 있습죠?\n아주 오래전에…. 헤헤."
+     ],
+     [
+      "kael",
+      "(…같은 가면이다.)"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "rook",
+      "필요한 게 있으면 말씀만 하십쇼.\n헤헤."
+     ]
+    ]
+   }
+  ],
+  "sign.well": [
+   {
+    "if": [
+     "era:past"
+    ],
+    "pages": [
+     [
+      "sign",
+      "역병. 물은 끓여서 마실 것."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "narrator",
+      "우물. 두레박 줄이 타서 끊겼다."
+     ]
+    ]
+   }
+  ],
+  "door.inn": [
+   {
+    "if": [
+     "era:past",
+     "!street_clear"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "작은 주막. 안에서 문을 걸어 잠갔다."
+     ],
+     [
+      "kael",
+      "(큰길의 주검부터 쓰러뜨려야 열겠군.)"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "era:past"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "작은 주막. 문틈으로\n수프 냄새가 샌다."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "elise_home"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "흑묘 여관. 안에서 웃음소리가 샌다."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "narrator",
+      "흑묘 여관. 안에서 문을 걸어 잠갔다."
+     ]
+    ]
+   }
+  ],
+  "church.meet": [
+   {
+    "pages": [
+     [
+      "alberto",
+      "종소리를 듣고 왔나.\n…그 채찍, 발크레인이로군."
+     ],
+     [
+      "kael",
+      "카엘 발크레인입니다.\n종은 누가 칩니까."
+     ],
+     [
+      "elise",
+      "저요! 엘리제예요.\n제가 에슈빌의 종지기예요!"
+     ],
+     [
+      "elise",
+      "종탑에 박쥐가 잔뜩이에요.\n그래도 줄은 제가 잡아야 해요!"
+     ],
+     [
+      "kael",
+      "줄은 네가 잡아라.\n너는 내가 지키마."
+     ],
+     [
+      "elise",
+      "정말요? 그럼 약속!",
+      "joy"
+     ],
+     [
+      "kael",
+      "…약속."
+     ]
+    ]
+   }
+  ],
+  "alberto.church": [
+   {
+    "if": [
+     "!promise"
+    ],
+    "pages": [
+     [
+      "alberto",
+      "어서 오게. 종이 자네를 불렀네."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!fell"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "alberto",
+      "아이는 벌써 종탑으로 올라갔네.\n문은 성당 옆에 있다네."
+     ],
+     [
+      "alberto",
+      "종이 멎으면 마을도 멎는다네.\n저 아이를 부탁하네."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!fell"
+    ],
+    "pages": [
+     [
+      "alberto",
+      "두려워 말게. 촛불은 작아도,\n밤을 이긴 적이 여러 번 있다네."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!got_key"
+    ],
+    "pages": [
+     [
+      "alberto",
+      "대장간에는 들렀나?\n하드윈이 기다린다네."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!elise_home"
+    ],
+    "pages": [
+     [
+      "alberto",
+      "연대기의 빈칸은 자네 몫일세.\n촛불을 잊지 말게."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "alberto",
+      "허허. 종소리가 맑아졌군.\n자네 덕일세."
+     ]
+    ]
+   }
+  ],
+  "elise.promise": [
+   {
+    "if": [
+     "!promise"
+    ],
+    "pages": [
+     [
+      "elise",
+      "종은 제가 지켜요!"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "elise_home"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "elise",
+      "아저씨! 로테 언니가 종으로\n답했어요. 들었어요?",
+      "joy"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "elise_home"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "elise",
+      "종 편지 왔어요! 로테 언니가 그러는데,\n깨운 종끼리는 종소리가 실어다 준대요."
+     ]
+    ],
+    "then": [
+     [
+      "letter",
+      "bells"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "elise_home"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "elise",
+      "종 편지 또 왔어요! 로테 언니가 그러는데,\n수녀원 가는 다리가 그 밤엔 성했대요."
+     ]
+    ],
+    "then": [
+     [
+      "letter",
+      "convent"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "elise",
+      "새 편지는 아직이에요.\n오면 종으로 알려 드릴게요!"
+     ]
+    ]
+   }
+  ],
+  "bell.now.before": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "큰 종. 박쥐 떼가\n종탑 위를 맴돈다."
+     ]
+    ]
+   }
+  ],
+  "return.first": [
+   {
+    "pages": [
+     [
+      "alberto",
+      "자네, 방금 어디서 나왔나.\n종이 혼자 울더군."
+     ],
+     [
+      "kael",
+      "백 년 전입니다. 엘리제도\n거기 있습니다. 데려오겠습니다."
+     ],
+     [
+      "alberto",
+      "백 년 전이라…. 믿네.\n종이 그리 울었으니."
+     ],
+     [
+      "alberto",
+      "이 연대기에는 빈칸이 많다네.\n자네가 채워 주게."
+     ],
+     [
+      "alberto",
+      "대장간에 가 보게. 하드윈이\n아까부터 서랍을 뒤지고 있다네."
+     ]
+    ]
+   }
+  ],
+  "hadwin.smithy.now": [
+   {
+    "if": [
+     "!fell"
+    ],
+    "pages": [
+     [
+      "hadwin",
+      "…불부터 끄시오.\n벼릴 건 그다음이오."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "key_entrusted",
+     "!got_key",
+     "key_order_silver"
+    ],
+    "pages": [
+     [
+      "hadwin",
+      "…당신이오? 채찍 든 길손이."
+     ],
+     [
+      "hadwin",
+      "할아버지 때부터 내려온 건데,\n이름 칸이 비어 있소. 선불이랍디다."
+     ],
+     [
+      "narrator",
+      "서랍에서 낡은 은 열쇠와\n누렇게 바랜 주문서가 나온다."
+     ],
+     [
+      "kael",
+      "이름 칸에는 카엘이라고\n적어 주십시오."
+     ],
+     [
+      "hadwin",
+      "…적었소. 백 년 만에 닫는 장부요."
+     ]
+    ],
+    "then": [
+     [
+      "give",
+      "key_silver"
+     ],
+     [
+      "give",
+      "order_slip"
+     ],
+     [
+      "setFlag",
+      "got_key"
+     ],
+     [
+      "chronicle",
+      "graveyard_key"
+     ],
+     [
+      "objective",
+      "open_gate"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "key_entrusted",
+     "!got_key",
+     "key_order_iron"
+    ],
+    "pages": [
+     [
+      "hadwin",
+      "…당신이오? 채찍 든 길손이."
+     ],
+     [
+      "hadwin",
+      "할아버지 때부터 내려온 건데,\n이름 칸이 비어 있소. 선불이랍디다."
+     ],
+     [
+      "narrator",
+      "서랍에서 붉게 녹슨 쇳덩이가 나온다.\n열쇠였던 것이다."
+     ],
+     [
+      "hadwin",
+      "…쇠는 백 년을 못 버티오.\n헌데 밑에 하나가 더 있소."
+     ],
+     [
+      "sign",
+      "혹시 몰라 은으로 하나 더 벼려 둠.\n값은 받았음. — 하드윈"
+     ],
+     [
+      "kael",
+      "이름 칸에는 카엘이라고\n적어 주십시오."
+     ],
+     [
+      "hadwin",
+      "…적었소. 백 년 만에 닫는 장부요."
+     ]
+    ],
+    "then": [
+     [
+      "give",
+      "key_rust"
+     ],
+     [
+      "give",
+      "key_silver"
+     ],
+     [
+      "give",
+      "order_slip"
+     ],
+     [
+      "setFlag",
+      "got_key"
+     ],
+     [
+      "chronicle",
+      "graveyard_key"
+     ],
+     [
+      "objective",
+      "open_gate"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "hadwin",
+      "…그 채찍, 손잡이가 닳았소.\n다음에 맡기시오."
+     ]
+    ]
+   }
+  ],
+  "gate.now": [
+   {
+    "if": [
+     "gate_open"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "묘지 문. 열려 있다."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "has:key_silver"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "은 열쇠를 돌린다.\n백 년 묵은 자물쇠가 열린다."
+     ]
+    ],
+    "then": [
+     [
+      "unlockExit",
+      "to_graveyard",
+      "eshville_now"
+     ],
+     [
+      "setFlag",
+      "gate_open"
+     ],
+     [
+      "objective",
+      "find_ossuary"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "fell"
+    ],
+    "pages": [
+     [
+      "kael",
+      "(잠겼다. 열쇠는 대장간에\n맡겨 두었지.)"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "kael",
+      "(묘지 문. 잠겨 있다.)"
+     ]
+    ]
+   }
+  ],
+  "elite.gate": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(빈 갑옷이 걷는다.\n앞은 단단하겠군.)"
+     ]
+    ]
+   }
+  ],
+  "echo.hint": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(우는 소리. …보이지 않는다.)"
+     ]
+    ]
+   }
+  ],
+  "grave.now.a": [
+   {
+    "if": [
+     "!carved_a"
+    ],
+    "pages": [
+     [
+      "ghost_hanna",
+      "…이름…. 제 이름이… 없어요…."
+     ],
+     [
+      "narrator",
+      "비석에는 번호뿐이다. 유령이\n납골당 가는 샛길에 서 있다."
+     ],
+     [
+      "kael",
+      "(이름을 새길 수 있는 건 그 밤이다.)"
+     ]
+    ],
+    "then": [
+     [
+      "if",
+      [
+       "!saw_ghosts"
+      ],
+      [
+       [
+        "setFlag",
+        "saw_ghosts"
+       ],
+       [
+        "objective",
+        "to_past_graves"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "once": true,
+    "pages": [
+     [
+      "sign",
+      "한나. 1697년."
+     ],
+     [
+      "narrator",
+      "이끼 낀 비석 앞에\n마른 꽃 한 송이가 놓여 있다."
+     ],
+     [
+      "hanna",
+      "한나…. 맞아요, 제 이름이에요.\n고마워요, 길손."
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "saw_names"
+     ],
+     [
+      "if",
+      [
+       "carved_b"
+      ],
+      [
+       [
+        "chronicle",
+        "nameless_graves"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "sign",
+      "한나. 1697년."
+     ]
+    ]
+   }
+  ],
+  "grave.now.b": [
+   {
+    "if": [
+     "!carved_b"
+    ],
+    "pages": [
+     [
+      "ghost_til",
+      "…누나…? 누나 어딨어…."
+     ],
+     [
+      "kael",
+      "(번호뿐인 비석이 하나 더.)"
+     ]
+    ],
+    "then": [
+     [
+      "if",
+      [
+       "!saw_ghosts"
+      ],
+      [
+       [
+        "setFlag",
+        "saw_ghosts"
+       ],
+       [
+        "objective",
+        "to_past_graves"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "once": true,
+    "pages": [
+     [
+      "sign",
+      "틸. 1697년. 한나의 동생."
+     ],
+     [
+      "til",
+      "나 틸이야! 누나, 나 틸이래!"
+     ],
+     [
+      "hanna",
+      "응, 틸. 길손 가는 것만 보고 가자."
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "saw_names"
+     ],
+     [
+      "if",
+      [
+       "carved_a"
+      ],
+      [
+       [
+        "chronicle",
+        "nameless_graves"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "sign",
+      "틸. 1697년. 한나의 동생."
+     ]
+    ]
+   }
+  ],
+  "stones": [
+   {
+    "if": [
+     "era:past"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "narrator",
+      "발크레인의 비석 셋.\n넷째 자리에는 풀만 자라 있다."
+     ],
+     [
+      "kael",
+      "(비어 있다. …아직은.)"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "era:past"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "발크레인의 비석 셋."
+     ]
+    ]
+   },
+   {
+    "once": true,
+    "pages": [
+     [
+      "narrator",
+      "발크레인의 비석 넷.\n붉은 달마다 하나씩 늘었다."
+     ],
+     [
+      "sign",
+      "에드문트 발크레인.\n1697년, 넷째 붉은 달."
+     ],
+     [
+      "narrator",
+      "그 아래 한 줄이 끌로 깎여 있다."
+     ],
+     [
+      "kael",
+      "고조할아버지. 다녀가겠습니다.\n…이 줄은 누가 깎았습니까."
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "saw_stones"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "bell_hung"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "sign",
+      "에드문트 발크레인.\n1697년, 넷째 붉은 달."
+     ],
+     [
+      "kael",
+      "(식기 전에, 라고 하셨지.)"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "met_edmund",
+     "!bell_hung"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "sign",
+      "에드문트 발크레인.\n1697년, 넷째 붉은 달."
+     ],
+     [
+      "kael",
+      "(수프가 식는다고 하셨지.)"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "sign",
+      "에드문트 발크레인.\n1697년, 넷째 붉은 달."
+     ]
+    ]
+   }
+  ],
+  "door.ossuary.now": [
+   {
+    "once": true,
+    "ifAny": [
+     "!carved_a",
+     "!carved_b"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "이름 없는 유령 둘이\n문 앞을 막아선다."
+     ],
+     [
+      "kael",
+      "(베어도 다시 선다.\n…이름을 찾는 거군.)"
+     ]
+    ],
+    "then": [
+     [
+      "if",
+      [
+       "!saw_ghosts"
+      ],
+      [
+       [
+        "setFlag",
+        "saw_ghosts"
+       ],
+       [
+        "objective",
+        "to_past_graves"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "ifAny": [
+     "!carved_a",
+     "!carved_b"
+    ],
+    "pages": [
+     [
+      "kael",
+      "(유령 둘이 문 앞을 지킨다.\n그 밤에서 이름을 찾아 준다.)"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!bell_hung"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "유령은 비켜선다. 하지만\n문 앞 돌길이 끊겨 있다."
+     ],
+     [
+      "kael",
+      "(건너편 종대가 비어 있다.\n그 밤이라면 걸 수 있겠군.)"
+     ]
+    ],
+    "then": [
+     [
+      "if",
+      [
+       "has:road_bell"
+      ],
+      [
+       [
+        "objective",
+        "hang_bell"
+       ]
+      ],
+      [
+       [
+        "objective",
+        "to_post"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!ossuary_open"
+    ],
+    "pages": [
+     [
+      "hanna",
+      "안에서 배웅하는 노래가 들려요.\n따라 부르면 안 돼요."
+     ],
+     [
+      "kael",
+      "고맙다. 조심하마."
+     ]
+    ],
+    "then": [
+     [
+      "chronicle",
+      "nameless_graves"
+     ],
+     [
+      "unlockExit",
+      "to_ossuary",
+      "graveyard_now"
+     ],
+     [
+      "setFlag",
+      "ossuary_open"
+     ],
+     [
+      "if",
+      [
+       "!done:ev_hung_now"
+      ],
+      [
+       [
+        "objective",
+        "enter_ossuary"
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "narrator",
+      "배웅의 납골당. 문이 열려 있다."
+     ]
+    ]
+   }
+  ],
+  "retry.line": [
+   {
+    "if": [
+     "era:past",
+     "!elise_found"
+    ],
+    "pages": [
+     [
+      "lotte",
+      "아저씨! 종 쳤어요, 들려요?\n일어나요!"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "elise_found"
+    ],
+    "pages": [
+     [
+      "elise",
+      "아저씨, 제가 종 칠게요.\n다시 가요!"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "fell"
+    ],
+    "pages": [
+     [
+      "alberto",
+      "종은 내가 치고 있네.\n천천히, 다시 가게."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!promise"
+    ],
+    "pages": [
+     [
+      "kael",
+      "(종소리가 멎지 않았다. 다시 간다.)"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "alberto",
+      "촛불은 다시 켜면 되네.\n일어서게."
+     ]
+    ]
+   }
+  ],
+  "retry.again": [
+   {
+    "if": [
+     "era:past",
+     "!elise_found"
+    ],
+    "pages": [
+     [
+      "lotte",
+      "있잖아요, 서두르지 마요.\n밤은 길어요."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "elise_found"
+    ],
+    "pages": [
+     [
+      "elise",
+      "괜찮아요. 종은 안 멎어요!"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!promise"
+    ],
+    "pages": [
+     [
+      "kael",
+      "(서두르지 마라. 밤은 길다.)"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "alberto",
+      "허허, 서두를 것 없네.\n밤은 아직 길다네."
+     ]
+    ]
+   }
+  ],
+  "retry.boss": [
+   {
+    "if": [
+     "sera_lamp"
+    ],
+    "pages": [
+     [
+      "sera",
+      "사냥꾼님, 노래를 듣지 마세요!\n조종부터 울려요!",
+      "resolve"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "kael",
+      "(노래를 듣지 마라. 조종부터다.)"
+     ]
+    ]
+   }
+  ],
+  "past.wake": [
+   {
+    "pages": [
+     [
+      "lotte",
+      "아저씨도 하늘에서 떨어졌어요?"
+     ],
+     [
+      "kael",
+      "…여기는."
+     ],
+     [
+      "lotte",
+      "에슈빌이죠. 저는 로테예요.\n여기 종지기고요."
+     ],
+     [
+      "lotte",
+      "여자애는 박쥐들이\n납골 언덕으로 물고 갔어요."
+     ],
+     [
+      "kael",
+      "납골 언덕. 어느 쪽이지."
+     ],
+     [
+      "lotte",
+      "묘지 맨 안쪽이요. 밤엔 문을 잠가요.\n열쇠는 대장간 아저씨한테 있어요."
+     ]
+    ]
+   }
+  ],
+  "lotte.fell": [
+   {
+    "if": [
+     "elise_home"
+    ],
+    "pages": [
+     [
+      "lotte",
+      "엘리제한테 전해 줘요.\n내일도 칠 거라고요. 약속!"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "keepers_promised"
+    ],
+    "pages": [
+     [
+      "lotte",
+      "큰 종 앞에서 건너요.\n줄은 제가 잡고 있을게요."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "crossed"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "lotte",
+      "어, 아저씨! 사라졌다가 나타났죠?\n있잖아요, 종이 혼자 답했어요."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "crossed"
+    ],
+    "pages": [
+     [
+      "lotte",
+      "납골 언덕은 묘지 맨 안쪽이에요.\n노래가 들리면 귀를 막아요."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "key_entrusted",
+     "has:valkrein_knot"
+    ],
+    "pages": [
+     [
+      "lotte",
+      "큰 종은 저기예요. 그 조각,\n종 앞에서 울려 봐요."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "has:valkrein_knot"
+    ],
+    "pages": [
+     [
+      "lotte",
+      "그 매듭, 에드문트 아저씨 솜씨죠?\n있잖아요, 그분 수프는 맛없어요."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "lotte",
+      "대장간은 큰길에 있어요. 주막 옆이요.\n있잖아요, 큰길은 조심해요!"
+     ]
+    ]
+   }
+  ],
+  "past.street": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(해골이 아니다. 갓 묻힌 주검이군.)"
+     ]
+    ]
+   }
+  ],
+  "edmund.appears": [
+   {
+    "pages": [
+     [
+      "edmund",
+      "채찍 소리가 나서 나와 봤더니.\n…솜씨가 낯익군, 젊은이."
+     ],
+     [
+      "edmund",
+      "안으로 들어와라.\n밤길에 빈속은 못쓴다."
+     ]
+    ]
+   }
+  ],
+  "villager.stall": [
+   {
+    "once": true,
+    "pages": [
+     [
+      "stallkeeper",
+      "수확이 코앞인데 역병이라니요…."
+     ],
+     [
+      "stallkeeper",
+      "밤에는 주검이 일어나 걸어요.\n사냥꾼들이 와서 다행이지만…."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "stallkeeper",
+      "순무라도 가져가요.\n돈은 됐어요…."
+     ]
+    ]
+   }
+  ],
+  "villager.plague": [
+   {
+    "once": true,
+    "pages": [
+     [
+      "farmer",
+      "검은 깃발 보이지?\n저 집은 다 앓아누웠구먼."
+     ],
+     [
+      "farmer",
+      "붉은 달이 뜨더니 이 모양이라니까."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "farmer",
+      "올해 밭은 다 틀렸구먼."
+     ]
+    ]
+   }
+  ],
+  "rook.past": [
+   {
+    "once": true,
+    "pages": [
+     [
+      "rook",
+      "어서 옵쇼, 나리! 역병 도는 마을에서\n장사하는 놈은 저뿐입죠. 헤헤."
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "met_rook_past"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "rook",
+      "백 년쯤 묵혀 둘 물건도 있습죠.\n농담입니다요, 헤헤."
+     ]
+    ]
+   }
+  ],
+  "table.scene": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "작은 주막. 식탁에 수프 세 그릇,\n그리고 빈 의자 하나."
+     ],
+     [
+      "edmund",
+      "앉아라. 수프가 식는다."
+     ],
+     [
+      "wolfram",
+      "어이 대장, 길에서 또\n사람을 주워 왔네."
+     ],
+     [
+      "edmund",
+      "에드문트 발크레인이다.\n달이 지기 전에 성에 오른다."
+     ],
+     [
+      "kael",
+      "(…고조할아버지.)"
+     ],
+     [
+      "kael",
+      "카엘입니다. 저는 백 년 뒤—"
+     ]
+    ]
+   }
+  ],
+  "table.bell": [
+   {
+    "pages": [
+     [
+      "edmund",
+      "…방금 뭐라고 했나?\n종이 울려서."
+     ],
+     [
+      "kael",
+      "…아닙니다. 길손입니다."
+     ]
+    ]
+   }
+  ],
+  "table.knot": [
+   {
+    "pages": [
+     [
+      "edmund",
+      "그 손에 쥔 건 뭐지."
+     ],
+     [
+      "kael",
+      "종 조각입니다.\n떨어질 때 쥐고 있었습니다."
+     ],
+     [
+      "edmund",
+      "채찍 이리 다오. 끝에 묶어 주지.\n발크레인 매듭이다. 안 풀린다."
+     ],
+     [
+      "wolfram",
+      "길손이 채찍은 대장이랑 똑같이 쓰네.\n수상한데, 공고라도 붙일까?"
+     ],
+     [
+      "sign",
+      "사람 찾음. 채찍 쓰는 길손.\n사례금 ( )"
+     ],
+     [
+      "edmund",
+      "칸은 비워 둬라.\n돌아와서 채우지.",
+      "smile"
+     ],
+     [
+      "agnes",
+      "돌아와서, 입니다. 꼭 그리하십시오."
+     ]
+    ]
+   }
+  ],
+  "edmund.tavern": [
+   {
+    "if": [
+     "bell_hung"
+    ],
+    "pages": [
+     [
+      "edmund",
+      "수프는 아직 따뜻하다, 젊은이.\n너도 식기 전에 돌아와라.",
+      "smile"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "crossed"
+    ],
+    "pages": [
+     [
+      "edmund",
+      "아직 있었군, 젊은이.\n수프는 남겨 뒀다.",
+      "smile"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "key_entrusted"
+    ],
+    "pages": [
+     [
+      "edmund",
+      "큰 종 앞에서 울려 봐라.\n종은 종끼리 답하지."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "edmund",
+      "열쇠는 하드윈에게 물어라.\n대장간은 바로 옆이다."
+     ]
+    ]
+   }
+  ],
+  "smithy.entrust": [
+   {
+    "pages": [
+     [
+      "hadwin1",
+      "묘지 문 열쇠? 허, 그건 못 내주오.\n묘지기와 나, 둘만 쥐는 열쇠라오."
+     ],
+     [
+      "kael",
+      "하나 더 벼려 주십시오."
+     ],
+     [
+      "hadwin1",
+      "벼릴 수야 있소. 헌데 날이 새야\n끝나오. 식히는 데도 한참이오."
+     ],
+     [
+      "kael",
+      "(날이 새면 늦는다.\n…백 년이면 넉넉하겠지.)"
+     ],
+     [
+      "kael",
+      "맡겨 두겠습니다.\n쓸 사람은 백 년 뒤에 옵니다."
+     ],
+     [
+      "hadwin1",
+      "허, 농도 잘하시는구려. 좋소, 선불이오.\n쇠로 하겠소, 은으로 하겠소?"
+     ]
+    ],
+    "choice": {
+     "options": [
+      {
+       "label": "은 열쇠",
+       "icon": "key_silver",
+       "line": "은은 백 년 뒤에도 그대로다",
+       "pages": [
+        [
+         "hadwin1",
+         "은이라. 값은 나가도\n녹은 안 스오."
+        ]
+       ],
+       "then": [
+        [
+         "setFlag",
+         "key_order_silver"
+        ]
+       ]
+      },
+      {
+       "label": "쇠 열쇠",
+       "icon": "key_iron",
+       "line": "쇠는 백 년이면 녹슬어 굳는다",
+       "pages": [
+        [
+         "hadwin1",
+         "쇠가 튼튼하긴 하오.\n녹만 안 슬면 말이오."
+        ]
+       ],
+       "then": [
+        [
+         "setFlag",
+         "key_order_iron"
+        ]
+       ]
+      }
+     ]
+    },
+    "then": [
+     [
+      "say",
+      "smithy.slip"
+     ]
+    ]
+   }
+  ],
+  "smithy.slip": [
+   {
+    "pages": [
+     [
+      "hadwin1",
+      "주문서에 이름을 적어야 하오.\n허, 백 년 뒤 이름을 어찌 알겠소."
+     ],
+     [
+      "kael",
+      "비워 두십시오."
+     ]
+    ]
+   }
+  ],
+  "hadwin1.smithy": [
+   {
+    "if": [
+     "crossed"
+    ],
+    "pages": [
+     [
+      "hadwin1",
+      "허, 또 오셨구려. 열쇠는 아직이오.\n식으려면 멀었소."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "hadwin1",
+      "허, 걱정 마시오. 벼려 두겠소.\n백 년이든 이백 년이든."
+     ]
+    ]
+   }
+  ],
+  "bell.past.no": [
+   {
+    "if": [
+     "!has:valkrein_knot"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "큰 종. 금이 없다."
+     ],
+     [
+      "lotte",
+      "종은 종지기만 쳐요.\n줄은 제 거예요."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "kael",
+      "(맡겨 둔 것이 없다.\n대장간이 먼저다.)"
+     ]
+    ]
+   }
+  ],
+  "bell.first": [
+   {
+    "pages": [
+     [
+      "lotte",
+      "그 조각, 우리 종이랑\n소리가 같아요."
+     ],
+     [
+      "lotte",
+      "잠깐, 이거요. 빵이에요.\n배고프면 못 싸워요."
+     ],
+     [
+      "kael",
+      "…고맙다. 금방 다녀오마."
+     ]
+    ]
+   }
+  ],
+  "gate.past": [
+   {
+    "if": [
+     "past_gate_open"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "묘지 문. 열려 있다."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "has:key_silver"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "백 년 뒤의 열쇠가\n백 년 전의 자물쇠를 연다."
+     ]
+    ],
+    "then": [
+     [
+      "unlockExit",
+      "to_graveyard",
+      "eshville_past"
+     ],
+     [
+      "setFlag",
+      "past_gate_open"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "kael",
+      "(잠겼다. 열쇠는 대장간에\n있다고 했지.)"
+     ]
+    ]
+   }
+  ],
+  "keeper.greets": [
+   {
+    "if": [
+     "saw_ghosts"
+    ],
+    "pages": [
+     [
+      "keeper",
+      "이 밤에 손님이 다 오시네요.\n문은 잠가 뒀는데, 용케 여셨지요."
+     ],
+     [
+      "kael",
+      "이름 없는 무덤 둘을 찾습니다."
+     ],
+     [
+      "keeper",
+      "오늘 묻은 남매 말씀이지요.\n석수가 역병이 무서워 달아났답니다."
+     ],
+     [
+      "keeper",
+      "이름은 제 장부에 있습니다.\n누나 한나, 동생 틸."
+     ],
+     [
+      "keeper",
+      "끌은 여기 있습니다. 저는 손이 떨려\n새기지를 못한답니다."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "keeper",
+      "이 밤에 손님이 다 오시네요.\n문은 잠가 뒀는데, 용케 여셨지요."
+     ],
+     [
+      "keeper",
+      "오늘 묻은 남매의 비석이 비어 있습니다.\n석수가 역병이 무서워 달아났답니다."
+     ],
+     [
+      "keeper",
+      "이름은 제 장부에 있습니다.\n누나 한나, 동생 틸."
+     ],
+     [
+      "keeper",
+      "끌은 여기 있습니다. 저는 손이 떨려\n새기지를 못한답니다."
+     ]
+    ]
+   }
+  ],
+  "keeper.graveyard": [
+   {
+    "if": [
+     "!names_known"
+    ],
+    "pages": [
+     [
+      "keeper",
+      "밤길이 어둡지요, 손님."
+     ]
+    ]
+   },
+   {
+    "ifAny": [
+     "!carved_a",
+     "!carved_b"
+    ],
+    "pages": [
+     [
+      "keeper",
+      "누나 한나, 동생 틸이지요.\n비석은 안쪽에 나란히 있답니다."
+     ]
+    ]
+   },
+   {
+    "once": true,
+    "pages": [
+     [
+      "keeper",
+      "고맙습니다, 손님. 이름이 있어야\n누가 찾아와도 찾지요."
+     ],
+     [
+      "keeper",
+      "꽃은 제가 놓아 두겠습니다."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "bell_hung"
+    ],
+    "pages": [
+     [
+      "keeper",
+      "길종을 거셨지요? 소리가 곱습니다.\n이제 밤길이 덜 무섭겠지요."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "keeper",
+      "납골당 쪽은 노랫소리가 난답니다.\n귀를 막고 가시지요."
+     ]
+    ]
+   }
+  ],
+  "grave.carve.a": [
+   {
+    "if": [
+     "!names_known"
+    ],
+    "pages": [
+     [
+      "kael",
+      "(무슨 이름을 새길지 모른다.)"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!carved_a"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "새 비석에 작은 종 무늬가 있다.\n끌을 대고 이름을 새긴다."
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "carved_a"
+     ],
+     [
+      "setFlag",
+      "pending_change"
+     ],
+     [
+      "toast",
+      "새겼다 — 한나",
+      "info"
+     ],
+     [
+      "if",
+      [
+       "carved_b"
+      ],
+      [
+       [
+        "prompt",
+        null
+       ],
+       [
+        "if",
+        [
+         "has:road_bell"
+        ],
+        [
+         [
+          "objective",
+          "hang_bell"
+         ]
+        ],
+        [
+         [
+          "objective",
+          "to_deep"
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "sign",
+      "한나. 1697년."
+     ]
+    ]
+   }
+  ],
+  "grave.carve.b": [
+   {
+    "if": [
+     "!names_known"
+    ],
+    "pages": [
+     [
+      "kael",
+      "(무슨 이름을 새길지 모른다.)"
+     ]
+    ]
+   },
+   {
+    "if": [
+     "!carved_b"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "끌을 대고 이름을 새긴다."
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "carved_b"
+     ],
+     [
+      "setFlag",
+      "pending_change"
+     ],
+     [
+      "toast",
+      "새겼다 — 틸",
+      "info"
+     ],
+     [
+      "if",
+      [
+       "carved_a"
+      ],
+      [
+       [
+        "prompt",
+        null
+       ],
+       [
+        "if",
+        [
+         "has:road_bell"
+        ],
+        [
+         [
+          "objective",
+          "hang_bell"
+         ]
+        ],
+        [
+         [
+          "objective",
+          "to_deep"
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "sign",
+      "틸. 1697년. 한나의 동생."
+     ]
+    ]
+   }
+  ],
+  "door.ossuary.past": [
+   {
+    "if": [
+     "bell_hung"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "길종이 걸려 있다.\n납골당에서 촛불빛이 샌다."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "has:road_bell"
+    ],
+    "pages": [
+     [
+      "kael",
+      "(문 왼쪽에 빈 종대가 서 있다.\n길종은 저기에 건다.)"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "narrator",
+      "납골당 앞에서 돌길이 끊긴다.\n건너편에 빈 종대가 서 있다."
+     ]
+    ]
+   }
+  ],
+  "grave.edmund": [
+   {
+    "pages": [
+     [
+      "edmund",
+      "또 보는군, 젊은이."
+     ],
+     [
+      "edmund",
+      "성에 오르기 전에 인사드리러 왔지.\n비석이 셋. 넷째 자리는 내 몫이고."
+     ],
+     [
+      "kael",
+      "……."
+     ],
+     [
+      "edmund",
+      "그런 얼굴 마라. 발크레인은\n원래 가는 사람이다.",
+      "smile"
+     ],
+     [
+      "edmund",
+      "길종이다. 누가 울면 누가 듣고\n달려오라고 거는 종이지."
+     ],
+     [
+      "edmund",
+      "건너편 종대가 비었더군. 네가 걸어라.\n고리에 채찍을 걸면 닿는다."
+     ]
+    ]
+   }
+  ],
+  "elise.past": [
+   {
+    "pages": [
+     [
+      "elise",
+      "언니 종은 금이 없어요.\n소리가 참 맑아요!",
+      "joy"
+     ]
+    ]
+   }
+  ],
+  "grave.hang": [
+   {
+    "pages": [
+     [
+      "edmund",
+      "잘 걸었다. 백 년은 가겠군.",
+      "smile"
+     ],
+     [
+      "kael",
+      "돌아오십시오. 수프가 식습니다."
+     ],
+     [
+      "edmund",
+      "하, 제법이군. 그래, 식기 전에.",
+      "smile"
+     ]
+    ]
+   }
+  ],
+  "tower.door": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(종탑 문. 종소리는 저 위에서 난다.)"
+     ]
+    ]
+   }
+  ],
+  "tower.enter": [
+   {
+    "pages": [
+     [
+      "elise",
+      "아저씨, 위예요! 여기예요!"
+     ]
+    ]
+   }
+  ],
+  "tower.top": [
+   {
+    "pages": [
+     [
+      "elise",
+      "박쥐가 종을 자꾸 들이받아요!\n줄을 놓으면 종이 멎어요!"
+     ],
+     [
+      "kael",
+      "줄만 잡고 있어라.\n박쥐는 내가 맡는다."
+     ]
+    ]
+   }
+  ],
+  "tower.crack": [
+   {
+    "if": [
+     "area:belltower_now"
+    ],
+    "pages": [
+     [
+      "elise",
+      "종이…! 아저씨, 소리가 이상해요!"
+     ],
+     [
+      "kael",
+      "엘리제, 손!"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "narrator",
+      "박쥐 떼가 한 덩어리로\n종을 들이받는다."
+     ],
+     [
+      "elise",
+      "종이…! 아저씨, 소리가 이상해요!"
+     ],
+     [
+      "narrator",
+      "금 사이로 종소리가 샌다.\n발밑이 꺼진다."
+     ],
+     [
+      "kael",
+      "엘리제, 손!"
+     ],
+     [
+      "narrator",
+      "산 위로 은빛 별똥 하나가 떨어진다."
+     ]
+    ]
+   }
+  ],
+  "oss.enter": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(노랫소리. 안쪽이다.)"
+     ]
+    ]
+   }
+  ],
+  "oss.coffins": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "복도가 관으로 막혀 있다.\n백 년 치다."
+     ],
+     [
+      "kael",
+      "(그 밤에는 비어 있었겠지.)"
+     ]
+    ]
+   }
+  ],
+  "oss.past.first": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(같은 방이다. 백 년 전의.)"
+     ]
+    ]
+   }
+  ],
+  "oss.wedge": [
+   {
+    "if": [
+     "wedge_stone"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "석상이 틈에 서 있다."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "narrator",
+      "바닥이 갈라진 틈 앞에\n작은 종 무늬가 있다."
+     ],
+     [
+      "kael",
+      "(무엇을 밀어 둘까.)"
+     ]
+    ],
+    "choice": {
+     "options": [
+      {
+       "label": "석상",
+       "icon": "statue",
+       "line": "돌은 백 년 뒤에도 그대로다",
+       "pages": [
+        [
+         "narrator",
+         "석상을 틈에 밀어 둔다."
+        ]
+       ],
+       "then": [
+        [
+         "setFlag",
+         "wedge_stone"
+        ],
+        [
+         "clearFlag",
+         "wedge_wood"
+        ],
+        [
+         "setFlag",
+         "pending_change"
+        ]
+       ]
+      },
+      {
+       "label": "나무 상자",
+       "icon": "crate",
+       "line": "나무는 백 년이면 삭아 없어진다",
+       "pages": [
+        [
+         "narrator",
+         "나무 상자를 틈에 밀어 둔다."
+        ]
+       ],
+       "then": [
+        [
+         "setFlag",
+         "wedge_wood"
+        ],
+        [
+         "setFlag",
+         "pending_change"
+        ]
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "oss.gap": [
+   {
+    "if": [
+     "wedge_stone"
+    ],
+    "once": true,
+    "pages": [
+     [
+      "narrator",
+      "석상이 백 년째 틈에 서 있다.\n딛고 건넌다."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "wedge_stone"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "석상이 틈에 서 있다."
+     ]
+    ]
+   },
+   {
+    "if": [
+     "wedge_wood"
+    ],
+    "pages": [
+     [
+      "narrator",
+      "틈에는 나무 부스러기뿐이다."
+     ],
+     [
+      "kael",
+      "(나무는 백 년을 못 버틴다. 돌이다.)"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "narrator",
+      "바닥이 갈라져 있다.\n디딜 것이 없다."
+     ],
+     [
+      "kael",
+      "(그 밤에 뭔가 밀어 둘 수 있겠군.)"
+     ]
+    ]
+   }
+  ],
+  "sera.ossuary": [
+   {
+    "once": true,
+    "pages": [
+     [
+      "sera",
+      "사냥꾼님! 다친 분을 옮기고\n샛길로 먼저 와 있었어요."
+     ],
+     [
+      "sera",
+      "등불대는 제가 맡을게요.\n빛 안에서는 유령이 굳어요.",
+      "resolve"
+     ],
+     [
+      "kael",
+      "부탁합니다."
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "sera_lamp"
+     ],
+     [
+      "prompt",
+      "call"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "sera",
+      "부르면 달려갈게요.\n빛이 함께하기를."
+     ]
+    ]
+   }
+  ],
+  "oss.riddle": [
+   {
+    "if": [
+     "riddle_done"
+    ],
+    "pages": [
+     [
+      "sign",
+      "곡하는 이 프리다.\n떠나는 이를 노래로 배웅했다."
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "narrator",
+      "석관 셋. 글씨가 닳아\n읽을 수 없다."
+     ],
+     [
+      "kael",
+      "(그 밤에는 읽을 수 있었겠지.)"
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "at_riddle"
+     ],
+     [
+      "prompt",
+      "echo"
+     ]
+    ]
+   }
+  ],
+  "oss.riddle.echo": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "메아리 창에 그 밤의\n석관이 비친다."
+     ],
+     [
+      "sign",
+      "곡하는 이 프리다.\n떠나는 이를 노래로 배웅했다."
+     ],
+     [
+      "kael",
+      "(배웅하던 사람. 노래의 주인이군.)"
+     ],
+     [
+      "narrator",
+      "그 밤의 석관 곁에 작은 종 넷이\n놓여 있다. 조종이다."
+     ]
+    ]
+   }
+  ],
+  "oss.knell.take": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "석관 곁의 조종 넷을 챙긴다."
+     ]
+    ]
+   }
+  ],
+  "oss.knells.done": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(넷 다 걸었다.\n백 년 뒤에 울릴 종이다.)"
+     ]
+    ]
+   }
+  ],
+  "oss.rest": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "문틈으로 노랫소리가 샌다."
+     ],
+     [
+      "narrator",
+      "로테가 준 빵을 먹는다.\n딱딱하고, 조금 달다."
+     ]
+    ]
+   }
+  ],
+  "boss.intro": [
+   {
+    "pages": [
+     [
+      "banshee_queen",
+      "…또 발크레인이구나."
+     ],
+     [
+      "banshee_queen",
+      "붉은 달마다 하나씩 이 묘지에\n묻혔지. 나는 노래로 배웅했단다."
+     ],
+     [
+      "banshee_queen",
+      "백 년마다 또 하나가 온다.\n그래서 노래가 끝나지 않는구나."
+     ],
+     [
+      "kael",
+      "아이는 어디 있지."
+     ],
+     [
+      "banshee_queen",
+      "…잠들었다. 내 노래 안에서는\n아무도 떠나지 않는단다."
+     ],
+     [
+      "kael",
+      "그건 배웅이 아니다. 붙드는 거지."
+     ]
+    ]
+   }
+  ],
+  "boss.flee": [
+   {
+    "pages": [
+     [
+      "banshee_queen",
+      "…그 밤이 좋았단다. 넷째 발크레인이\n아직 살아 있던 밤."
+     ]
+    ]
+   }
+  ],
+  "bell.sealed": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(종이 답하지 않는다. 저쪽 방은\n노래로 가득 차 있다.)"
+     ],
+     [
+      "kael",
+      "(석관의 방 종으로 돌아가\n문으로 들어간다.)"
+     ]
+    ]
+   }
+  ],
+  "bell.held": [
+   {
+    "pages": [
+     [
+      "kael",
+      "(종이 답하지 않는다.\n여왕의 노래가 종을 붙들고 있다.)"
+     ]
+    ]
+   }
+  ],
+  "boss.past": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "그 밤의 예배실. 제단 아래\n엘리제가 잠들어 있다."
+     ],
+     [
+      "kael",
+      "엘리제! 조금만 기다려라."
+     ]
+    ]
+   }
+  ],
+  "boss.driven": [
+   {
+    "pages": [
+     [
+      "banshee_queen",
+      "…이 밤은 건드리지 마라!"
+     ]
+    ]
+   }
+  ],
+  "boss.sent": [
+   {
+    "pages": [
+     [
+      "banshee_queen",
+      "…이번 발크레인은 배웅이 아니라\n마중이구나."
+     ],
+     [
+      "banshee_queen",
+      "…잘 가라는 말, 나도\n듣고 싶었단다."
+     ],
+     [
+      "kael",
+      "잘 가십시오.\n이번 배웅은 제가 합니다."
+     ]
+    ]
+   }
+  ],
+  "lia.warn": [
+   {
+    "pages": [
+     [
+      "lia",
+      "발크레인.\n그 늙은 신부를 조심해."
+     ],
+     [
+      "kael",
+      "누구냐."
+     ],
+     [
+      "narrator",
+      "대답은 없다. 까마귀 깃털 하나가\n발치에 떨어진다."
+     ]
+    ]
+   }
+  ],
+  "elise.asleep": [
+   {
+    "if": [
+     "queen_sent",
+     "!elise_found"
+    ],
+    "pages": [
+     [
+      "elise",
+      "…아저씨? 저 꿈꿨어요. 누가 자꾸\n가지 말라고 노래했어요."
+     ],
+     [
+      "kael",
+      "끝났다. 약속했잖아.\n집에 가자, 엘리제."
+     ],
+     [
+      "elise",
+      "네! …근데 여기 종소리가 달라요.\n금 간 소리가 안 나요.",
+      "joy"
+     ]
+    ],
+    "then": [
+     [
+      "setFlag",
+      "elise_found"
+     ],
+     [
+      "objective",
+      "to_lotte"
+     ],
+     [
+      "gotoArea",
+      "eshville_past",
+      "keepers"
+     ]
+    ]
+   },
+   {
+    "pages": [
+     [
+      "kael",
+      "(깊이 잠들었다.\n노래가 아직 붙들고 있다.)"
+     ]
+    ]
+   }
+  ],
+  "keepers.found": [
+   {
+    "pages": [
+     [
+      "lotte",
+      "찾았네요! 그 애예요?"
+     ]
+    ]
+   }
+  ],
+  "keepers.promise": [
+   {
+    "pages": [
+     [
+      "elise",
+      "엘리제예요! 언니가\n여기 종지기예요?"
+     ],
+     [
+      "lotte",
+      "응, 로테야. …너, 손에\n종 줄 자국이 있네."
+     ],
+     [
+      "lotte",
+      "있잖아, 내가 치면 네가 답해.\n약속!"
+     ],
+     [
+      "elise",
+      "약속!",
+      "joy"
+     ],
+     [
+      "lotte",
+      "아저씨도요. 길을 모르겠으면\n종으로 물어요. 종으로 답할게요."
+     ]
+    ]
+   }
+  ],
+  "ending.bread": [
+   {
+    "pages": [
+     [
+      "lotte",
+      "참, 빵은 맛있었어요?"
+     ],
+     [
+      "kael",
+      "…달았다."
+     ],
+     [
+      "lotte",
+      "거짓말. 그거 딱딱하기만 한데."
+     ]
+    ]
+   }
+  ],
+  "ending.bell": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "그 밤에서 로테가 종을 친다.\n오늘 밤, 엘리제가 답한다."
+     ]
+    ]
+   }
+  ],
+  "ending.town": [
+   {
+    "pages": [
+     [
+      "marta",
+      "엘리제! 이 녀석,\n어디 갔다 이제 와!"
+     ],
+     [
+      "elise",
+      "이모! 저 백 년 전에 다녀왔어요!\n로테 언니도 만났어요!",
+      "joy"
+     ],
+     [
+      "marta",
+      "하하, 그래그래. 수프 식겠다, 가자.\n저녁상은 세 벌이야. 사냥꾼 양반도 와!"
+     ],
+     [
+      "alberto",
+      "…로테? 방금 로테라고 했나."
+     ],
+     [
+      "alberto",
+      "…아닐세. 오래된 이름이라서."
+     ]
+    ]
+   }
+  ],
+  "ending.feather": [
+   {
+    "pages": [
+     [
+      "narrator",
+      "여관 창가에도 까마귀 깃털 하나가\n놓여 있다."
+     ]
+    ]
+   }
+  ]
+ },
+ "EVENTS": [
+  {
+   "id": "ev_opening",
+   "minute": "0-5",
+   "on": "area.enter",
+   "match": {
+    "area": "eshville_now"
+   },
+   "if": [
+    "!fell"
+   ],
+   "steps": [
+    [
+     "banner",
+     "area",
+     "서막 — 금 간 종",
+     "붉은 달이 뜨는 밤"
+    ],
+    [
+     "camera",
+     "moon_bell",
+     9
+    ],
+    [
+     "say",
+     "open.moon"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "objective",
+     "follow_bell"
+    ],
+    [
+     "prompt",
+     "move"
+    ]
+   ]
+  },
+  {
+   "id": "ev_first_bell",
+   "minute": "0-5",
+   "on": "trigger",
+   "match": {
+    "event": "bell.toll"
+   },
+   "steps": [
+    [
+     "sound",
+     "bell.toll"
+    ],
+    [
+     "camera",
+     "moon_bell",
+     4
+    ],
+    [
+     "say",
+     "open.bell"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "prompt",
+     "attack"
+    ]
+   ]
+  },
+  {
+   "id": "ev_out_a_clear",
+   "minute": "0-5",
+   "on": "group.clear",
+   "match": {
+    "group": "out_a"
+   },
+   "if": [
+    "era:now"
+   ],
+   "steps": [
+    [
+     "prompt",
+     "lock"
+    ]
+   ]
+  },
+  {
+   "id": "ev_street_enter",
+   "minute": "5-12",
+   "on": "trigger",
+   "match": {
+    "event": "tutorial.guard"
+   },
+   "steps": [
+    [
+     "prompt",
+     "roll"
+    ]
+   ]
+  },
+  {
+   "id": "ev_street_knock",
+   "minute": "5-12",
+   "on": "group.clear",
+   "match": {
+    "group": "st_a"
+   },
+   "if": [
+    "era:now",
+    "!door_pulled"
+   ],
+   "steps": [
+    [
+     "say",
+     "street.knock"
+    ],
+    [
+     "prompt",
+     "coil"
+    ]
+   ]
+  },
+  {
+   "id": "ev_door_pull",
+   "minute": "5-12",
+   "on": "interact",
+   "match": {
+    "event": "door.pull"
+   },
+   "steps": [
+    [
+     "setFlag",
+     "door_pulled"
+    ],
+    [
+     "prompt",
+     null
+    ],
+    [
+     "say",
+     "trapped.freed"
+    ]
+   ]
+  },
+  {
+   "id": "ev_street_clear_now",
+   "minute": "5-12",
+   "on": "group.clear",
+   "match": {
+    "group": "st_b"
+   },
+   "if": [
+    "era:now"
+   ],
+   "steps": [
+    [
+     "setFlag",
+     "street_clear"
+    ],
+    [
+     "objective",
+     "to_square"
+    ]
+   ]
+  },
+  {
+   "id": "ev_square_enter_now",
+   "minute": "5-12",
+   "on": "trigger",
+   "match": {
+    "event": "square.enter"
+   },
+   "if": [
+    "era:now",
+    "!square_clear"
+   ],
+   "steps": [
+    [
+     "prompt",
+     "guard"
+    ]
+   ]
+  },
+  {
+   "id": "ev_square_clear",
+   "minute": "5-12",
+   "on": "group.clear",
+   "match": {
+    "group": "sq"
+   },
+   "if": [
+    "era:now"
+   ],
+   "steps": [
+    [
+     "setFlag",
+     "square_clear"
+    ],
+    [
+     "setFlag",
+     "street_clear"
+    ],
+    [
+     "prompt",
+     null
+    ],
+    [
+     "say",
+     "sera.square.first"
+    ],
+    [
+     "objective",
+     "to_church"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_rook_shop",
+   "minute": "5-12",
+   "on": "interact",
+   "match": {
+    "event": "shop.rook"
+   },
+   "once": false,
+   "steps": [
+    [
+     "shop",
+     "rook"
+    ]
+   ]
+  },
+  {
+   "id": "ev_well",
+   "minute": "5-12",
+   "on": "interact",
+   "match": {
+    "event": "sign.well"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "sign.well"
+    ]
+   ]
+  },
+  {
+   "id": "ev_inn_door",
+   "minute": "5-12",
+   "on": "interact",
+   "match": {
+    "event": "door.inn"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "door.inn"
+    ]
+   ]
+  },
+  {
+   "id": "ev_tavern_door",
+   "minute": "20-26",
+   "on": "interact",
+   "match": {
+    "event": "door.tavern"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "door.inn"
+    ]
+   ]
+  },
+  {
+   "id": "ev_church_arrive",
+   "minute": "12-15",
+   "on": "trigger",
+   "match": {
+    "event": "church.arrive"
+   },
+   "if": [
+    "era:now",
+    "!promise"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "say",
+     "church.meet"
+    ],
+    [
+     "setFlag",
+     "promise"
+    ],
+    [
+     "hideActor",
+     "elise",
+     "eshville_now"
+    ],
+    [
+     "unlockExit",
+     "to_belltower",
+     "eshville_now"
+    ],
+    [
+     "prompt",
+     "rest"
+    ],
+    [
+     "objective",
+     "climb_tower"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_boss_rest",
+   "minute": "100-104",
+   "on": "interact",
+   "match": {
+    "event": "rest",
+    "id": "boss_rest"
+   },
+   "if": [
+    "has:lotte_bread"
+   ],
+   "steps": [
+    [
+     "say",
+     "oss.rest"
+    ],
+    [
+     "take",
+     "lotte_bread"
+    ]
+   ]
+  },
+  {
+   "id": "ev_rest",
+   "minute": "12-15",
+   "on": "interact",
+   "match": {
+    "event": "rest"
+   },
+   "once": false,
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "candle",
+     0
+    ],
+    [
+     "toast",
+     "촛불을 다시 밝혔다",
+     "info"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_bell_now_before",
+   "minute": "12-15",
+   "on": "interact",
+   "match": {
+    "event": "bell.ring"
+   },
+   "if": [
+    "era:now",
+    "!fell"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "bell.now.before"
+    ]
+   ]
+  },
+  {
+   "id": "ev_tower_enter",
+   "minute": "15-20",
+   "on": "area.enter",
+   "match": {
+    "area": "belltower_now"
+   },
+   "if": [
+    "promise",
+    "!fell"
+   ],
+   "steps": [
+    [
+     "say",
+     "tower.enter"
+    ],
+    [
+     "prompt",
+     "jump"
+    ]
+   ]
+  },
+  {
+   "id": "ev_tower_top",
+   "minute": "15-20",
+   "on": "trigger",
+   "match": {
+    "event": "tower.top"
+   },
+   "if": [
+    "promise",
+    "!fell"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "say",
+     "tower.top"
+    ],
+    [
+     "wakeGroup",
+     "tower_bats"
+    ],
+    [
+     "objective",
+     "guard_elise"
+    ]
+   ]
+  },
+  {
+   "id": "ev_tower_crack",
+   "minute": "15-20",
+   "on": "group.clear",
+   "match": {
+    "group": "tower_bats"
+   },
+   "if": [
+    "promise",
+    "!fell"
+   ],
+   "steps": [
+    [
+     "sound",
+     "bell.crack"
+    ],
+    [
+     "camera",
+     "bell_crack",
+     5
+    ],
+    [
+     "say",
+     "tower.crack"
+    ],
+    [
+     "camera",
+     "fall",
+     4
+    ],
+    [
+     "give",
+     "bell_shard"
+    ],
+    [
+     "setFlag",
+     "fell"
+    ],
+    [
+     "clearFlag",
+     "street_clear"
+    ],
+    [
+     "hideActor",
+     "elise",
+     "eshville_now"
+    ],
+    [
+     "chronicle",
+     "bell_cracked"
+    ],
+    [
+     "objective",
+     null
+    ],
+    [
+     "gotoArea",
+     "eshville_past",
+     "from_belltower"
+    ]
+   ]
+  },
+  {
+   "id": "ev_tower_locked",
+   "minute": "15-20",
+   "on": "exit.locked",
+   "match": {
+    "id": "to_belltower"
+   },
+   "if": [
+    "era:now",
+    "!fell"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "tower.door"
+    ]
+   ]
+  },
+  {
+   "id": "ev_past_wake",
+   "minute": "20-26",
+   "on": "area.enter",
+   "match": {
+    "area": "eshville_past"
+   },
+   "if": [
+    "fell"
+   ],
+   "steps": [
+    [
+     "banner",
+     "area",
+     "1장 — 백 년 전의 식탁",
+     "그 밤의 사람들"
+    ],
+    [
+     "camera",
+     "wake_past",
+     5.7
+    ],
+    [
+     "say",
+     "past.wake"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "objective",
+     "find_key"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_past_street",
+   "minute": "20-26",
+   "on": "trigger",
+   "match": {
+    "event": "past.street"
+   },
+   "steps": [
+    [
+     "say",
+     "past.street"
+    ]
+   ]
+  },
+  {
+   "id": "ev_past_street_clear",
+   "minute": "20-26",
+   "on": "group.clear",
+   "match": {
+    "group": "st_p"
+   },
+   "if": [
+    "era:past"
+   ],
+   "steps": [
+    [
+     "setFlag",
+     "street_clear"
+    ],
+    [
+     "say",
+     "edmund.appears"
+    ],
+    [
+     "objective",
+     "meet_edmund"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_table",
+   "minute": "26-33",
+   "on": "talk",
+   "match": {
+    "talk": "edmund.tavern"
+   },
+   "if": [
+    "!met_edmund"
+   ],
+   "steps": [
+    [
+     "music",
+     "table_warm"
+    ],
+    [
+     "camera",
+     "table",
+     2
+    ],
+    [
+     "say",
+     "table.scene"
+    ],
+    [
+     "sound",
+     "bell.toll"
+    ],
+    [
+     "say",
+     "table.bell"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "setFlag",
+     "met_edmund"
+    ],
+    [
+     "objective",
+     "show_shard"
+    ]
+   ]
+  },
+  {
+   "id": "ev_knot",
+   "minute": "26-33",
+   "on": "talk",
+   "match": {
+    "talk": "edmund.tavern"
+   },
+   "if": [
+    "met_edmund",
+    "has:bell_shard",
+    "!has:valkrein_knot"
+   ],
+   "steps": [
+    [
+     "camera",
+     "knot",
+     2
+    ],
+    [
+     "say",
+     "table.knot"
+    ],
+    [
+     "take",
+     "bell_shard"
+    ],
+    [
+     "give",
+     "valkrein_knot"
+    ],
+    [
+     "give",
+     "wolfram_notice"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "music",
+     "village_past"
+    ],
+    [
+     "if",
+     [
+      "key_entrusted"
+     ],
+     [
+      [
+       "objective",
+       "ring_big_bell"
+      ]
+     ],
+     [
+      [
+       "objective",
+       "find_key"
+      ]
+     ]
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_smithy_past",
+   "minute": "26-33",
+   "on": "talk",
+   "match": {
+    "talk": "hadwin1.smithy"
+   },
+   "if": [
+    "!key_entrusted"
+   ],
+   "steps": [
+    [
+     "prompt",
+     "mark"
+    ],
+    [
+     "camera",
+     "beside",
+     0.5
+    ],
+    [
+     "say",
+     "smithy.entrust"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "setFlag",
+     "key_entrusted"
+    ],
+    [
+     "setFlag",
+     "pending_change"
+    ],
+    [
+     "prompt",
+     "entrust"
+    ],
+    [
+     "toast",
+     "맡겼다 — 묘지 문 열쇠",
+     "info"
+    ],
+    [
+     "if",
+     [
+      "has:valkrein_knot"
+     ],
+     [
+      [
+       "objective",
+       "ring_big_bell"
+      ]
+     ],
+     [
+      [
+       "if",
+       [
+        "met_edmund"
+       ],
+       [
+        [
+         "objective",
+         "show_shard"
+        ]
+       ],
+       [
+        [
+         "objective",
+         "meet_edmund"
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_cross_tip",
+   "minute": "33-36",
+   "on": "section.enter",
+   "match": {
+    "id": "church"
+   },
+   "if": [
+    "era:past",
+    "has:valkrein_knot",
+    "key_entrusted",
+    "!crossed"
+   ],
+   "steps": [
+    [
+     "prompt",
+     "cross"
+    ]
+   ]
+  },
+  {
+   "id": "ev_bell_past_no",
+   "minute": "33-36",
+   "on": "interact",
+   "match": {
+    "event": "bell.ring"
+   },
+   "if": [
+    "era:past",
+    "!crossed"
+   ],
+   "ifAny": [
+    "!has:valkrein_knot",
+    "!key_entrusted"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "bell.past.no"
+    ],
+    [
+     "toast",
+     "종이 둔하게 울린다",
+     "warn"
+    ]
+   ]
+  },
+  {
+   "id": "ev_bell_first",
+   "minute": "33-36",
+   "on": "interact",
+   "match": {
+    "event": "bell.ring"
+   },
+   "if": [
+    "era:past",
+    "has:valkrein_knot",
+    "key_entrusted",
+    "!crossed"
+   ],
+   "steps": [
+    [
+     "say",
+     "bell.first"
+    ],
+    [
+     "give",
+     "lotte_bread"
+    ],
+    [
+     "prompt",
+     null
+    ],
+    [
+     "setFlag",
+     "crossed"
+    ],
+    [
+     "clearFlag",
+     "pending_change"
+    ],
+    [
+     "camera",
+     "years",
+     3
+    ],
+    [
+     "bellCross",
+     {
+      "years": true
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ev_return_first",
+   "minute": "33-36",
+   "on": "area.enter",
+   "match": {
+    "area": "eshville_now"
+   },
+   "if": [
+    "crossed"
+   ],
+   "steps": [
+    [
+     "camera",
+     null
+    ],
+    [
+     "banner",
+     "night",
+     "오늘 밤이 달라졌다",
+     "1797 · 오늘 밤"
+    ],
+    [
+     "say",
+     "return.first"
+    ],
+    [
+     "chronicle",
+     "fourth_moon"
+    ],
+    [
+     "objective",
+     "to_smithy_now"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_bell_lost",
+   "minute": "33-36",
+   "safety": true,
+   "on": "interact",
+   "match": {
+    "event": "bell.ring"
+   },
+   "if": [
+    "era:now",
+    "fell",
+    "!crossed"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "bellCross",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "ev_smithy_now",
+   "minute": "33-36",
+   "on": "interact",
+   "match": {
+    "event": "shop.smithy"
+   },
+   "if": [
+    "era:now"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "hadwin.smithy.now"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_bell_cross",
+   "minute": "36-45",
+   "on": "interact",
+   "match": {
+    "event": "bell.ring"
+   },
+   "if": [
+    "has:valkrein_knot",
+    "crossed"
+   ],
+   "ifAny": [
+    "!keepers_promised",
+    "elise_home"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "if",
+     [
+      "era:past",
+      "pending_change"
+     ],
+     [
+      [
+       "clearFlag",
+       "pending_change"
+      ],
+      [
+       "camera",
+       "years",
+       3
+      ],
+      [
+       "bellCross",
+       {
+        "years": true
+       }
+      ],
+      [
+       "camera",
+       null
+      ],
+      [
+       "banner",
+       "night",
+       "오늘 밤이 달라졌다",
+       "1797 · 오늘 밤"
+      ]
+     ],
+     [
+      [
+       "bellCross",
+       null
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "ev_gate_now",
+   "minute": "36-45",
+   "on": "exit.locked",
+   "match": {
+    "id": "to_graveyard"
+   },
+   "if": [
+    "era:now"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "gate.now"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_graveyard_enter",
+   "minute": "36-45",
+   "on": "area.enter",
+   "match": {
+    "area": "graveyard_now"
+   },
+   "steps": [
+    [
+     "banner",
+     "area",
+     "2장 — 안개의 묘지",
+     "열쇠와 이름과 길종"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_bats",
+   "minute": "36-45",
+   "on": "trigger",
+   "match": {
+    "event": "bats.swoop"
+   },
+   "steps": [
+    [
+     "prompt",
+     "wide"
+    ]
+   ]
+  },
+  {
+   "id": "ev_elite",
+   "minute": "36-45",
+   "on": "trigger",
+   "match": {
+    "event": "elite.gravekeeper"
+   },
+   "steps": [
+    [
+     "say",
+     "elite.gate"
+    ],
+    [
+     "prompt",
+     "parry"
+    ]
+   ]
+  },
+  {
+   "id": "ev_elite_down",
+   "minute": "36-45",
+   "on": "group.clear",
+   "match": {
+    "group": "gate"
+   },
+   "if": [
+    "era:now"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_echo_hint",
+   "minute": "36-45",
+   "on": "trigger",
+   "match": {
+    "event": "echo.hint"
+   },
+   "steps": [
+    [
+     "say",
+     "echo.hint"
+    ],
+    [
+     "prompt",
+     "echo"
+    ]
+   ]
+  },
+  {
+   "id": "ev_echo_first",
+   "minute": "36-45",
+   "on": "bell.echo",
+   "if": [
+    "area:graveyard_now",
+    "done:ev_echo_hint"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "toast",
+     "숨은 유령이 드러났다",
+     "info"
+    ]
+   ]
+  },
+  {
+   "id": "ev_grave_now_a",
+   "minute": "45-58",
+   "on": "interact",
+   "match": {
+    "event": "grave.nameless",
+    "data.grave": "a"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "grave.now.a"
+    ]
+   ]
+  },
+  {
+   "id": "ev_grave_now_b",
+   "minute": "45-58",
+   "on": "interact",
+   "match": {
+    "event": "grave.nameless",
+    "data.grave": "b"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "grave.now.b"
+    ]
+   ]
+  },
+  {
+   "id": "ev_stones",
+   "minute": "45-58",
+   "on": "interact",
+   "match": {
+    "event": "sign.valkrein"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "stones"
+    ]
+   ]
+  },
+  {
+   "id": "ev_ossuary_door_now",
+   "minute": "45-58",
+   "on": "interact",
+   "match": {
+    "event": "door.ossuary"
+   },
+   "if": [
+    "era:now"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "door.ossuary.now"
+    ]
+   ]
+  },
+  {
+   "id": "ev_ossuary_exit_now",
+   "minute": "45-58",
+   "on": "exit.locked",
+   "match": {
+    "id": "to_ossuary"
+   },
+   "if": [
+    "era:now"
+   ],
+   "ifAny": [
+    "!seen:door.ossuary.now",
+    "bell_hung"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "door.ossuary.now"
+    ]
+   ]
+  },
+  {
+   "id": "ev_ossuary_exit_past",
+   "minute": "58-68",
+   "on": "exit.locked",
+   "match": {
+    "id": "to_ossuary"
+   },
+   "if": [
+    "era:past"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "door.ossuary.past"
+    ]
+   ]
+  },
+  {
+   "id": "ev_gate_past",
+   "minute": "45-58",
+   "on": "exit.locked",
+   "match": {
+    "id": "to_graveyard"
+   },
+   "if": [
+    "era:past"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "gate.past"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_keeper_greets",
+   "minute": "45-58",
+   "on": "trigger",
+   "match": {
+    "event": "keeper.greets"
+   },
+   "steps": [
+    [
+     "say",
+     "keeper.greets"
+    ],
+    [
+     "setFlag",
+     "names_known"
+    ],
+    [
+     "setFlag",
+     "met_keeper"
+    ],
+    [
+     "give",
+     "chisel"
+    ],
+    [
+     "objective",
+     "carve_names"
+    ],
+    [
+     "prompt",
+     "carve"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_carve_a",
+   "minute": "45-58",
+   "on": "interact",
+   "match": {
+    "event": "grave.carve",
+    "data.grave": "a"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "grave.carve.a"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_carve_b",
+   "minute": "45-58",
+   "on": "interact",
+   "match": {
+    "event": "grave.carve",
+    "data.grave": "b"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "grave.carve.b"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_edmund_grave",
+   "minute": "58-68",
+   "on": "trigger",
+   "match": {
+    "event": "grave.edmund"
+   },
+   "if": [
+    "area:graveyard_past",
+    "!bell_hung",
+    "!has:road_bell"
+   ],
+   "steps": [
+    [
+     "say",
+     "grave.edmund"
+    ],
+    [
+     "give",
+     "road_bell"
+    ],
+    [
+     "objective",
+     "hang_bell"
+    ],
+    [
+     "prompt",
+     "hook"
+    ]
+   ]
+  },
+  {
+   "id": "ev_hang_bell",
+   "minute": "58-68",
+   "on": "interact",
+   "match": {
+    "event": "bell.hang"
+   },
+   "if": [
+    "area:graveyard_past",
+    "!bell_hung"
+   ],
+   "steps": [
+    [
+     "if",
+     [
+      "!has:road_bell"
+     ],
+     [
+      [
+       "run",
+       "ev_edmund_grave"
+      ]
+     ]
+    ],
+    [
+     "prompt",
+     null
+    ],
+    [
+     "take",
+     "road_bell"
+    ],
+    [
+     "setFlag",
+     "bell_hung"
+    ],
+    [
+     "toast",
+     "걸었다 — 길종",
+     "info"
+    ],
+    [
+     "say",
+     "grave.hang"
+    ],
+    [
+     "clearFlag",
+     "pending_change"
+    ],
+    [
+     "camera",
+     "years",
+     3
+    ],
+    [
+     "bellCross",
+     {
+      "years": true
+     }
+    ]
+   ]
+  },
+  {
+   "id": "ev_hung_now",
+   "minute": "58-68",
+   "on": "area.enter",
+   "match": {
+    "area": "graveyard_now"
+   },
+   "if": [
+    "bell_hung"
+   ],
+   "steps": [
+    [
+     "camera",
+     null
+    ],
+    [
+     "banner",
+     "night",
+     "오늘 밤이 달라졌다",
+     "1797 · 오늘 밤"
+    ],
+    [
+     "chronicle",
+     "road_bell"
+    ],
+    [
+     "objective",
+     "enter_ossuary"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_ossuary_door_past",
+   "minute": "58-68",
+   "on": "interact",
+   "match": {
+    "event": "door.ossuary"
+   },
+   "if": [
+    "era:past"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "door.ossuary.past"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_enter",
+   "minute": "68-82",
+   "on": "area.enter",
+   "match": {
+    "area": "ossuary_now"
+   },
+   "steps": [
+    [
+     "banner",
+     "area",
+     "3장 — 배웅하는 노래",
+     "배웅의 납골당"
+    ],
+    [
+     "music",
+     "ossuary_now"
+    ],
+    [
+     "showActor",
+     "sera",
+     "ossuary_now"
+    ],
+    [
+     "hideActor",
+     "sera",
+     "eshville_now"
+    ],
+    [
+     "say",
+     "oss.enter"
+    ],
+    [
+     "objective",
+     "follow_song"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_coffins",
+   "minute": "68-82",
+   "on": "trigger",
+   "match": {
+    "event": "oss.coffins"
+   },
+   "steps": [
+    [
+     "say",
+     "oss.coffins"
+    ],
+    [
+     "prompt",
+     "roomcross"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_past_first",
+   "minute": "68-82",
+   "on": "area.enter",
+   "match": {
+    "area": "ossuary_past"
+   },
+   "if": [
+    "!queen_fled"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "music",
+     "ossuary_past"
+    ],
+    [
+     "say",
+     "oss.past.first"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_wedge",
+   "minute": "68-82",
+   "on": "interact",
+   "match": {
+    "event": "oss.wedge"
+   },
+   "once": false,
+   "steps": [
+    [
+     "if",
+     [
+      "!wedge_stone"
+     ],
+     [
+      [
+       "prompt",
+       "aging"
+      ]
+     ]
+    ],
+    [
+     "say",
+     "oss.wedge"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_gap",
+   "minute": "68-82",
+   "on": "trigger",
+   "match": {
+    "event": "oss.gap"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "oss.gap"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_arena",
+   "minute": "68-82",
+   "on": "trigger",
+   "match": {
+    "event": "oss.arena"
+   },
+   "steps": [
+    [
+     "wakeGroup",
+     "oss_arena"
+    ],
+    [
+     "setFlag",
+     "arena_fight"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_arena_clear",
+   "minute": "68-82",
+   "on": "group.clear",
+   "match": {
+    "group": "oss_arena"
+   },
+   "if": [
+    "area:ossuary_now"
+   ],
+   "steps": [
+    [
+     "clearFlag",
+     "arena_fight"
+    ],
+    [
+     "if",
+     [
+      "at_lamp",
+      "!sera_lamp"
+     ],
+     [
+      [
+       "run",
+       "ev_oss_sera"
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_lamp",
+   "minute": "82-100",
+   "on": "trigger",
+   "match": {
+    "event": "oss.lamp"
+   },
+   "if": [
+    "!sera_lamp"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "setFlag",
+     "at_lamp"
+    ],
+    [
+     "if",
+     [
+      "!arena_fight"
+     ],
+     [
+      [
+       "run",
+       "ev_oss_sera"
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_sera",
+   "minute": "82-100",
+   "steps": [
+    [
+     "showActor",
+     "sera",
+     "ossuary_now"
+    ],
+    [
+     "say",
+     "sera.ossuary"
+    ],
+    [
+     "hideActor",
+     "sera",
+     "eshville_now"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_riddle",
+   "minute": "82-100",
+   "on": "interact",
+   "match": {
+    "event": "oss.riddle"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "oss.riddle"
+    ]
+   ]
+  },
+  {
+   "id": "ev_oss_riddle_echo",
+   "minute": "82-100",
+   "on": "bell.echo",
+   "if": [
+    "area:ossuary_now",
+    "at_riddle",
+    "!riddle_done"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "say",
+     "oss.riddle.echo"
+    ],
+    [
+     "setFlag",
+     "riddle_done"
+    ],
+    [
+     "objective",
+     "hang_knells"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_knell_take",
+   "minute": "82-100",
+   "on": "area.enter",
+   "match": {
+    "area": "ossuary_past"
+   },
+   "if": [
+    "riddle_done",
+    "!knells_hung",
+    "!has:knell_bell",
+    "!knell_1",
+    "!knell_2",
+    "!knell_3",
+    "!knell_4"
+   ],
+   "steps": [
+    [
+     "say",
+     "oss.knell.take"
+    ],
+    [
+     "give",
+     "knell_bell",
+     4
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_knell_1",
+   "minute": "82-100",
+   "on": "interact",
+   "match": {
+    "event": "oss.knell",
+    "data.post": 1
+   },
+   "if": [
+    "has:knell_bell",
+    "!knell_1"
+   ],
+   "steps": [
+    [
+     "take",
+     "knell_bell"
+    ],
+    [
+     "setFlag",
+     "knell_1"
+    ],
+    [
+     "toast",
+     "걸었다 — 조종",
+     "info"
+    ],
+    [
+     "if",
+     [
+      "knell_1",
+      "knell_2",
+      "knell_3",
+      "knell_4"
+     ],
+     [
+      [
+       "run",
+       "ev_knells_done"
+      ]
+     ]
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_knell_2",
+   "minute": "82-100",
+   "on": "interact",
+   "match": {
+    "event": "oss.knell",
+    "data.post": 2
+   },
+   "if": [
+    "has:knell_bell",
+    "!knell_2"
+   ],
+   "steps": [
+    [
+     "take",
+     "knell_bell"
+    ],
+    [
+     "setFlag",
+     "knell_2"
+    ],
+    [
+     "toast",
+     "걸었다 — 조종",
+     "info"
+    ],
+    [
+     "if",
+     [
+      "knell_1",
+      "knell_2",
+      "knell_3",
+      "knell_4"
+     ],
+     [
+      [
+       "run",
+       "ev_knells_done"
+      ]
+     ]
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_knell_3",
+   "minute": "82-100",
+   "on": "interact",
+   "match": {
+    "event": "oss.knell",
+    "data.post": 3
+   },
+   "if": [
+    "has:knell_bell",
+    "!knell_3"
+   ],
+   "steps": [
+    [
+     "take",
+     "knell_bell"
+    ],
+    [
+     "setFlag",
+     "knell_3"
+    ],
+    [
+     "toast",
+     "걸었다 — 조종",
+     "info"
+    ],
+    [
+     "if",
+     [
+      "knell_1",
+      "knell_2",
+      "knell_3",
+      "knell_4"
+     ],
+     [
+      [
+       "run",
+       "ev_knells_done"
+      ]
+     ]
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_knell_4",
+   "minute": "82-100",
+   "on": "interact",
+   "match": {
+    "event": "oss.knell",
+    "data.post": 4
+   },
+   "if": [
+    "has:knell_bell",
+    "!knell_4"
+   ],
+   "steps": [
+    [
+     "take",
+     "knell_bell"
+    ],
+    [
+     "setFlag",
+     "knell_4"
+    ],
+    [
+     "toast",
+     "걸었다 — 조종",
+     "info"
+    ],
+    [
+     "if",
+     [
+      "knell_1",
+      "knell_2",
+      "knell_3",
+      "knell_4"
+     ],
+     [
+      [
+       "run",
+       "ev_knells_done"
+      ]
+     ]
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_knells_done",
+   "minute": "82-100",
+   "steps": [
+    [
+     "say",
+     "oss.knells.done"
+    ],
+    [
+     "setFlag",
+     "knells_hung"
+    ],
+    [
+     "setFlag",
+     "pending_change"
+    ],
+    [
+     "objective",
+     "face_queen"
+    ]
+   ]
+  },
+  {
+   "id": "ev_boss_intro",
+   "minute": "104-114",
+   "on": "trigger",
+   "match": {
+    "event": "boss.enter"
+   },
+   "if": [
+    "area:ossuary_now",
+    "!queen_sent"
+   ],
+   "steps": [
+    [
+     "music",
+     "boss_banshee"
+    ],
+    [
+     "camera",
+     "banshee_song",
+     7.7
+    ],
+    [
+     "say",
+     "boss.intro"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "if",
+     [
+      "knells_hung"
+     ],
+     [
+      [
+       "prompt",
+       "knellpost"
+      ]
+     ]
+    ],
+    [
+     "objective",
+     "fight_queen"
+    ]
+   ]
+  },
+  {
+   "id": "ev_boss_flee",
+   "minute": "104-114",
+   "on": "boss.phase",
+   "match": {
+    "phase": "flee"
+   },
+   "if": [
+    "area:ossuary_now"
+   ],
+   "steps": [
+    [
+     "camera",
+     "banshee_song",
+     2.4
+    ],
+    [
+     "say",
+     "boss.flee"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "setFlag",
+     "queen_fled"
+    ],
+    [
+     "prompt",
+     "chase"
+    ],
+    [
+     "objective",
+     "chase_queen"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_boss_past",
+   "minute": "104-114",
+   "on": "area.enter",
+   "match": {
+    "area": "ossuary_past"
+   },
+   "if": [
+    "queen_fled",
+    "!queen_driven"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "say",
+     "boss.past"
+    ],
+    [
+     "objective",
+     "drive_queen"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_boss_driven",
+   "minute": "104-114",
+   "on": "boss.phase",
+   "match": {
+    "phase": "driven"
+   },
+   "if": [
+    "area:ossuary_past"
+   ],
+   "steps": [
+    [
+     "camera",
+     "banshee_song",
+     2.4
+    ],
+    [
+     "say",
+     "boss.driven"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "setFlag",
+     "queen_driven"
+    ],
+    [
+     "prompt",
+     "chaseback"
+    ],
+    [
+     "objective",
+     "back_queen"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_boss_back",
+   "minute": "104-114",
+   "on": "area.enter",
+   "match": {
+    "area": "ossuary_now"
+   },
+   "if": [
+    "queen_driven",
+    "!queen_sent"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "objective",
+     "send_queen"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_boss_kneel",
+   "minute": "104-114",
+   "on": "boss.phase",
+   "match": {
+    "phase": "kneel"
+   },
+   "if": [
+    "area:ossuary_now"
+   ],
+   "once": false,
+   "steps": [
+    [
+     "prompt",
+     "knell"
+    ],
+    [
+     "camera",
+     "banshee_song",
+     1.9
+    ],
+    [
+     "camera",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "ev_bell_held",
+   "minute": "104-114",
+   "on": "bell.held",
+   "steps": [
+    [
+     "say",
+     "bell.held"
+    ]
+   ]
+  },
+  {
+   "id": "ev_bell_sealed",
+   "minute": "100-104",
+   "on": "interact",
+   "match": {
+    "event": "bell.sealed"
+   },
+   "once": false,
+   "steps": [
+    [
+     "say",
+     "bell.sealed"
+    ],
+    [
+     "toast",
+     "종이 둔하게 울린다",
+     "warn"
+    ]
+   ]
+  },
+  {
+   "id": "ev_boss_sent",
+   "minute": "104-114",
+   "on": "boss.phase",
+   "match": {
+    "phase": "sent"
+   },
+   "if": [
+    "area:ossuary_now",
+    "!queen_sent"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "music",
+     "quiet"
+    ],
+    [
+     "lockInput",
+     true
+    ],
+    [
+     "camera",
+     "banshee_song",
+     3.9
+    ],
+    [
+     "lockInput",
+     false
+    ],
+    [
+     "say",
+     "boss.sent"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "setFlag",
+     "queen_sent"
+    ],
+    [
+     "if",
+     [
+      "knells_hung"
+     ],
+     [
+      [
+       "chronicle",
+       "four_knells"
+      ]
+     ]
+    ],
+    [
+     "chronicle",
+     "banshee"
+    ],
+    [
+     "candle",
+     1
+    ],
+    [
+     "say",
+     "lia.warn"
+    ],
+    [
+     "give",
+     "crow_feather"
+    ],
+    [
+     "objective",
+     "wake_elise"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_elise_wake",
+   "minute": "104-114",
+   "on": "interact",
+   "match": {
+    "event": "oss.elise"
+   },
+   "once": false,
+   "steps": [
+    [
+     "camera",
+     "beside",
+     0.5
+    ],
+    [
+     "say",
+     "elise.asleep"
+    ],
+    [
+     "camera",
+     null
+    ]
+   ]
+  },
+  {
+   "id": "ev_keepers",
+   "minute": "114-118",
+   "on": "area.enter",
+   "match": {
+    "area": "eshville_past"
+   },
+   "if": [
+    "elise_found",
+    "!keepers_promised"
+   ],
+   "steps": [
+    [
+     "lockInput",
+     true
+    ],
+    [
+     "showActor",
+     "elise",
+     "eshville_past"
+    ],
+    [
+     "say",
+     "keepers.found"
+    ],
+    [
+     "camera",
+     "two_keepers",
+     0.9
+    ],
+    [
+     "moveActor",
+     "elise",
+     [
+      4200,
+      1386
+     ]
+    ],
+    [
+     "moveActor",
+     "elise",
+     [
+      4296,
+      1436
+     ],
+     {
+      "face": [
+       4104,
+       1436
+      ]
+     }
+    ],
+    [
+     "moveActor",
+     "lotte",
+     [
+      4104,
+      1436
+     ],
+     {
+      "face": [
+       4296,
+       1436
+      ]
+     }
+    ],
+    [
+     "wait",
+     0.3
+    ],
+    [
+     "camera",
+     "two_keepers",
+     5
+    ],
+    [
+     "say",
+     "keepers.promise"
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "lockInput",
+     false
+    ],
+    [
+     "setFlag",
+     "keepers_promised"
+    ],
+    [
+     "prompt",
+     "cross"
+    ],
+    [
+     "objective",
+     "go_home"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_ending",
+   "minute": "118-120",
+   "on": "interact",
+   "match": {
+    "event": "bell.ring"
+   },
+   "if": [
+    "era:past",
+    "keepers_promised",
+    "!elise_home"
+   ],
+   "steps": [
+    [
+     "prompt",
+     null
+    ],
+    [
+     "lockInput",
+     true
+    ],
+    [
+     "moveActor",
+     "lotte",
+     [
+      4104,
+      1436
+     ],
+     {
+      "face": "hero"
+     }
+    ],
+    [
+     "camera",
+     "two_keepers",
+     0.4
+    ],
+    [
+     "moveHero",
+     "bell",
+     {
+      "face": "lotte"
+     }
+    ],
+    [
+     "wait",
+     0.25
+    ],
+    [
+     "say",
+     "ending.bread"
+    ],
+    [
+     "clearFlag",
+     "pending_change"
+    ],
+    [
+     "setFlag",
+     "bells_answered"
+    ],
+    [
+     "camera",
+     "years",
+     3
+    ],
+    [
+     "bellCross",
+     {
+      "years": true
+     }
+    ],
+    [
+     "lockInput",
+     false
+    ]
+   ]
+  },
+  {
+   "id": "ev_ending_home",
+   "minute": "118-120",
+   "on": "area.enter",
+   "match": {
+    "area": "eshville_now"
+   },
+   "if": [
+    "keepers_promised",
+    "!elise_home"
+   ],
+   "steps": [
+    [
+     "camera",
+     null
+    ],
+    [
+     "hideActor",
+     "elise",
+     "eshville_past"
+    ],
+    [
+     "showActor",
+     "elise",
+     "eshville_now"
+    ],
+    [
+     "showActor",
+     "sera",
+     "eshville_now"
+    ],
+    [
+     "hideActor",
+     "sera",
+     "ossuary_now"
+    ],
+    [
+     "setFlag",
+     "elise_home"
+    ],
+    [
+     "objective",
+     null
+    ],
+    [
+     "music",
+     "dawn_bell"
+    ],
+    [
+     "lockInput",
+     true
+    ],
+    [
+     "moveHero",
+     "bell",
+     {
+      "face": [
+       4104,
+       1436
+      ],
+      "cap": 0
+     }
+    ],
+    [
+     "showActor",
+     "marta",
+     "eshville_now"
+    ],
+    [
+     "putActor",
+     "marta",
+     [
+      3900,
+      800
+     ]
+    ],
+    [
+     "camera",
+     "two_keepers",
+     3.2
+    ],
+    [
+     "say",
+     "ending.bell"
+    ],
+    [
+     "setFlag",
+     "bells_answered"
+    ],
+    [
+     "banner",
+     "night",
+     "오늘 밤이 달라졌다",
+     "종소리가 제 울림을 되찾았다"
+    ],
+    [
+     "moon",
+     1
+    ],
+    [
+     "candle",
+     1
+    ],
+    [
+     "chronicle",
+     "two_keepers"
+    ],
+    [
+     "moveActor",
+     "alberto",
+     [
+      4104,
+      1436
+     ],
+     {
+      "face": [
+       4296,
+       1436
+      ],
+      "wait": false
+     }
+    ],
+    [
+     "moveActor",
+     "marta",
+     [
+      4046,
+      1396
+     ],
+     {
+      "face": [
+       4296,
+       1436
+      ],
+      "wait": false
+     }
+    ],
+    [
+     "fx",
+     "holy.bell",
+     {
+      "x": 4200,
+      "y": 84,
+      "z": 1450,
+      "dx": 0,
+      "dz": -1,
+      "pow": 0.5
+     }
+    ],
+    [
+     "fx",
+     "bell.widen",
+     {
+      "x": 4200,
+      "y": 84,
+      "z": 1450
+     }
+    ],
+    [
+     "camera",
+     "ring_widen",
+     9
+    ],
+    [
+     "ring",
+     1
+    ],
+    [
+     "toast",
+     "종소리가 장미 수녀원과 잠긴 수문까지 닿는다",
+     "info"
+    ],
+    [
+     "camera",
+     "two_keepers",
+     0.9
+    ],
+    [
+     "moveActor",
+     "alberto",
+     [
+      4104,
+      1436
+     ],
+     {
+      "face": [
+       4296,
+       1436
+      ]
+     }
+    ],
+    [
+     "moveActor",
+     "marta",
+     [
+      4046,
+      1396
+     ],
+     {
+      "face": [
+       4296,
+       1436
+      ]
+     }
+    ],
+    [
+     "say",
+     "ending.town"
+    ],
+    [
+     "camera",
+     "inn_window",
+     3.6
+    ],
+    [
+     "say",
+     "ending.feather"
+    ],
+    [
+     "camera",
+     "two_keepers",
+     2.6
+    ],
+    [
+     "camera",
+     null
+    ],
+    [
+     "lockInput",
+     false
+    ],
+    [
+     "banner",
+     "clear",
+     "달이 한 칸 기울었다",
+     "종소리가 한 겹 더 멀리 닿는다"
+    ],
+    [
+     "prompt",
+     "letter"
+    ],
+    [
+     "objective",
+     "r1_end"
+    ],
+    [
+     "end",
+     "r1"
+    ],
+    [
+     "save"
+    ]
+   ]
+  },
+  {
+   "id": "ev_dead",
+   "minute": "any",
+   "on": "hero.dead",
+   "once": false,
+   "steps": [
+    [
+     "banner",
+     "dead",
+     "촛불이 꺼졌다",
+     "종이 울린다. 다시 일어선다"
+    ]
+   ]
+  },
+  {
+   "id": "ev_retry_boss",
+   "minute": "any",
+   "on": "hero.respawn",
+   "if": [
+    "done:ev_boss_intro",
+    "!queen_sent"
+   ],
+   "steps": [
+    [
+     "say",
+     "retry.boss"
+    ]
+   ]
+  },
+  {
+   "id": "ev_retry_1",
+   "minute": "any",
+   "on": "hero.respawn",
+   "ifAny": [
+    "!done:ev_boss_intro",
+    "queen_sent"
+   ],
+   "steps": [
+    [
+     "say",
+     "retry.line"
+    ]
+   ]
+  },
+  {
+   "id": "ev_retry_2",
+   "minute": "any",
+   "on": "hero.respawn",
+   "if": [
+    "done:ev_retry_1"
+   ],
+   "steps": [
+    [
+     "say",
+     "retry.again"
+    ]
+   ]
+  }
+ ],
+ "ITEMS": {
+  "bell_shard": {
+   "id": "bell_shard",
+   "name": "종 조각",
+   "kind": "tool",
+   "icon": "shard",
+   "gone": "매듭에 묶였다",
+   "desc": "금 간 종에서 떨어진 조각. 큰 종과 같은 소리가 난다."
+  },
+  "valkrein_knot": {
+   "id": "valkrein_knot",
+   "name": "발크레인 매듭",
+   "kind": "tool",
+   "icon": "knot",
+   "desc": "에드문트가 채찍 끝에 종 조각을 묶어 준 매듭. 풀리지 않는다."
+  },
+  "wolfram_notice": {
+   "id": "wolfram_notice",
+   "name": "빈칸 공고",
+   "kind": "keepsake",
+   "icon": "notice",
+   "desc": "울프람이 쓴 사람 찾는 공고. 사례금 칸이 비어 있다."
+  },
+  "key_silver": {
+   "id": "key_silver",
+   "name": "낡은 은 열쇠",
+   "kind": "key",
+   "icon": "key_silver",
+   "desc": "백 년을 서랍에서 기다린 묘지 문 열쇠. 은은 녹슬지 않는다."
+  },
+  "key_rust": {
+   "id": "key_rust",
+   "name": "녹슨 쇳덩이",
+   "kind": "keepsake",
+   "icon": "key_rust",
+   "desc": "열쇠였던 것. 쇠는 백 년을 버티지 못한다."
+  },
+  "order_slip": {
+   "id": "order_slip",
+   "name": "빈칸 주문서",
+   "kind": "keepsake",
+   "icon": "slip",
+   "desc": "받을 이 「채찍 든 길손」. 백 년 비어 있던 이름 칸에 「카엘」."
+  },
+  "lotte_bread": {
+   "id": "lotte_bread",
+   "name": "로테의 빵",
+   "kind": "food",
+   "icon": "bread",
+   "gone": "먹었다",
+   "desc": "딱딱한 호밀빵. 로테가 손에 쥐여 주었다."
+  },
+  "chisel": {
+   "id": "chisel",
+   "name": "묘지기의 끌",
+   "kind": "tool",
+   "icon": "chisel",
+   "desc": "비석에 이름을 새기는 끌. 묘지기가 빌려주었다."
+  },
+  "road_bell": {
+   "id": "road_bell",
+   "name": "길종",
+   "kind": "key",
+   "icon": "handbell",
+   "desc": "누가 울면 누가 듣고 달려오라고 길목에 거는 작은 종."
+  },
+  "knell_bell": {
+   "id": "knell_bell",
+   "name": "조종",
+   "kind": "key",
+   "icon": "knell",
+   "desc": "떠나는 이를 보내는 작은 종. 납골당의 빈 종대에 건다."
+  },
+  "crow_feather": {
+   "id": "crow_feather",
+   "name": "까마귀 깃털",
+   "kind": "keepsake",
+   "icon": "feather",
+   "desc": "납골당 맨 안에서 발치에 떨어졌다. 누구의 것일까."
+  }
+ },
+ "OBJECTIVES": {
+  "follow_bell": {
+   "id": "follow_bell",
+   "text": "종소리를 따라간다"
+  },
+  "to_square": {
+   "id": "to_square",
+   "text": "큰길을 지나 광장으로 간다"
+  },
+  "to_church": {
+   "id": "to_church",
+   "text": "성당으로 간다"
+  },
+  "climb_tower": {
+   "id": "climb_tower",
+   "text": "종탑에 오른다"
+  },
+  "guard_elise": {
+   "id": "guard_elise",
+   "text": "엘리제를 지킨다"
+  },
+  "find_key": {
+   "id": "find_key",
+   "text": "대장간에서 열쇠를 구한다"
+  },
+  "meet_edmund": {
+   "id": "meet_edmund",
+   "text": "주막의 사냥꾼을 만난다"
+  },
+  "show_shard": {
+   "id": "show_shard",
+   "text": "에드문트에게 조각을 보인다"
+  },
+  "ring_big_bell": {
+   "id": "ring_big_bell",
+   "text": "큰 종 앞에서 종을 친다"
+  },
+  "to_smithy_now": {
+   "id": "to_smithy_now",
+   "text": "대장간에 들른다"
+  },
+  "open_gate": {
+   "id": "open_gate",
+   "text": "성당 옆 묘지 문을 연다"
+  },
+  "find_ossuary": {
+   "id": "find_ossuary",
+   "text": "묘지 맨 안쪽 납골당을 찾는다"
+  },
+  "to_past_graves": {
+   "id": "to_past_graves",
+   "text": "큰 종에서 건너 그 밤 묘지로"
+  },
+  "carve_names": {
+   "id": "carve_names",
+   "text": "안쪽 두 비석에 이름을 새긴다"
+  },
+  "to_deep": {
+   "id": "to_deep",
+   "text": "납골당 쪽으로 더 들어간다"
+  },
+  "to_post": {
+   "id": "to_post",
+   "text": "그 밤 납골당 앞 종대로 간다"
+  },
+  "hang_bell": {
+   "id": "hang_bell",
+   "text": "납골당 앞 종대에 길종을 건다"
+  },
+  "enter_ossuary": {
+   "id": "enter_ossuary",
+   "text": "납골당으로 들어간다"
+  },
+  "follow_song": {
+   "id": "follow_song",
+   "text": "노랫소리를 따라간다"
+  },
+  "hang_knells": {
+   "id": "hang_knells",
+   "text": "그 밤 맨 안에 조종 넷을 건다"
+  },
+  "face_queen": {
+   "id": "face_queen",
+   "text": "석관 방 종으로 건너 여왕에게"
+  },
+  "fight_queen": {
+   "id": "fight_queen",
+   "text": "밴시 여왕과 맞선다"
+  },
+  "chase_queen": {
+   "id": "chase_queen",
+   "text": "방 안 종에서 쫓아 건넌다"
+  },
+  "drive_queen": {
+   "id": "drive_queen",
+   "text": "그 밤에서 여왕을 몰아낸다"
+  },
+  "back_queen": {
+   "id": "back_queen",
+   "text": "같은 종에서 오늘 밤으로"
+  },
+  "send_queen": {
+   "id": "send_queen",
+   "text": "무릎 꿇리고 조종으로 보낸다"
+  },
+  "wake_elise": {
+   "id": "wake_elise",
+   "text": "그 밤의 엘리제를 깨운다"
+  },
+  "to_lotte": {
+   "id": "to_lotte",
+   "text": "로테에게 돌아간다"
+  },
+  "go_home": {
+   "id": "go_home",
+   "text": "큰 종에서 오늘 밤으로 돌아간다"
+  },
+  "r1_end": {
+   "id": "r1_end",
+   "text": "종소리가 한 겹 넓어졌다"
+  }
+ },
+ "CHRONICLE": {
+  "bell_cracked": {
+   "id": "bell_cracked",
+   "order": 1,
+   "kind": "line",
+   "title": "금 간 종",
+   "body": "1797년 붉은 달 밤, 박쥐 떼가 성당의 종에 금을 냈다. 종지기 엘리제와 사냥꾼 한 사람이 금 사이로 떨어졌다.",
+   "era": "now",
+   "unlock": [
+    "fell"
+   ],
+   "show": [
+    "fell"
+   ]
+  },
+  "fourth_moon": {
+   "id": "fourth_moon",
+   "order": 2,
+   "kind": "line",
+   "title": "넷째 붉은 달",
+   "body": "1697년 붉은 달 밤, 에드문트 발크레인이 수녀 일곱과 총잡이 울프람을 데리고 성에 올랐다. 백작은 쓰러졌다. 일행은 돌아오지 못했다.",
+   "era": "past",
+   "unlock": [
+    "crossed"
+   ],
+   "show": [
+    "crossed"
+   ]
+  },
+  "graveyard_key": {
+   "id": "graveyard_key",
+   "order": 3,
+   "kind": "blank",
+   "title": "묘지 문 열쇠",
+   "body": "묘지 문의 열쇠는 그 밤 뒤로 본 사람이 없다.",
+   "past": "그 밤 — 하드윈 1세에게 묘지 문 열쇠를 맡겼다.",
+   "now": "오늘 밤 — 손자 하드윈의 서랍에 은 열쇠와 빈칸 주문서가 있었다.",
+   "pastTitle": "대장간에 맡긴 열쇠",
+   "nowTitle": "손자의 서랍",
+   "did": [
+    "key_entrusted"
+   ],
+   "place": {
+    "area": "eshville_past",
+    "at": "그 밤의 대장간",
+    "if": [
+     "fell"
+    ]
+   },
+   "unlock": [
+    "got_key"
+   ],
+   "show": [
+    "fell"
+   ]
+  },
+  "nameless_graves": {
+   "id": "nameless_graves",
+   "order": 4,
+   "kind": "blank",
+   "title": "이름 없는 무덤 둘",
+   "body": "역병이 돌던 그해, 이름을 새기지 못한 무덤이 둘 있다.",
+   "past": "그 밤 — 남매의 이름을 새겼다. 누나 한나, 동생 틸.",
+   "now": "오늘 밤 — 이끼 낀 비석에 이름이 있고, 누가 두고 간 마른 꽃이 있다.",
+   "pastTitle": "새긴 이름 둘",
+   "nowTitle": "이름이 선 비석",
+   "did": [
+    "carved_a",
+    "carved_b"
+   ],
+   "place": {
+    "area": "graveyard_past",
+    "at": "그 밤 묘지 안쪽 두 비석",
+    "if": [
+     "saw_ghosts"
+    ]
+   },
+   "unlock": [
+    "carved_a",
+    "carved_b",
+    "saw_names"
+   ],
+   "show": [
+    "saw_ghosts"
+   ]
+  },
+  "road_bell": {
+   "id": "road_bell",
+   "order": 5,
+   "kind": "blank",
+   "title": "납골당 앞 길종",
+   "body": "납골당 앞 종대에는 종이 걸린 적이 없다.",
+   "past": "그 밤 — 빈 종대에 길종을 걸었다.",
+   "now": "오늘 밤 — 녹슨 길종이 백 년째 걸려 있다. 그 앞에서 건널 수 있다.",
+   "pastTitle": "빈 종대에 건 길종",
+   "nowTitle": "백 년 걸린 길종",
+   "did": [
+    "bell_hung"
+   ],
+   "place": {
+    "area": "graveyard_past",
+    "at": "그 밤 납골당 앞 종대",
+    "if": [
+     "past_gate_open"
+    ]
+   },
+   "unlock": [
+    "bell_hung"
+   ],
+   "show": [
+    "gate_open"
+   ]
+  },
+  "four_knells": {
+   "id": "four_knells",
+   "order": 6,
+   "kind": "blank",
+   "title": "조종 넷",
+   "body": "납골당 맨 안의 종대 넷은 비어 있다.",
+   "past": "그 밤 — 종대 넷에 조종을 걸었다.",
+   "now": "오늘 밤 — 조종이 울리자 여왕의 노래가 끊겼다.",
+   "pastTitle": "종대 넷의 조종",
+   "nowTitle": "끊긴 노래",
+   "did": [
+    "knells_hung"
+   ],
+   "place": {
+    "area": "ossuary_past",
+    "at": "그 밤 납골당 맨 안 종대",
+    "if": [
+     "riddle_done"
+    ]
+   },
+   "unlock": [
+    "knells_hung"
+   ],
+   "show": [
+    "ossuary_open"
+   ]
+  },
+  "banshee": {
+   "id": "banshee",
+   "order": 7,
+   "kind": "line",
+   "title": "배웅하는 노래",
+   "body": "납골당의 곡하는 이는 붉은 달마다 묘지에 묻히는 발크레인을 노래로 배웅했다. 백 년마다 또 한 사람이 와서 노래는 끝나지 않았다. 1797년, 다섯째 발크레인이 조종을 쳐 그 노래를 끝냈다.",
+   "era": "now",
+   "unlock": [
+    "queen_sent"
+   ],
+   "show": [
+    "ossuary_open"
+   ]
+  },
+  "two_keepers": {
+   "id": "two_keepers",
+   "order": 8,
+   "kind": "blank",
+   "title": "두 종지기",
+   "body": "금 간 종은 제 소리를 내지 못한다.",
+   "past": "그 밤 — 종지기 로테가 큰 종을 한 번 쳤다.",
+   "now": "오늘 밤 — 종지기 엘리제가 답했다. 금 간 종이 제 울림을 되찾았다.",
+   "pastTitle": "로테가 친 종",
+   "nowTitle": "엘리제가 답한 종",
+   "did": [
+    "bells_answered"
+   ],
+   "place": {
+    "area": "eshville_past",
+    "at": "그 밤의 큰 종",
+    "if": [
+     "elise_found"
+    ]
+   },
+   "unlock": [
+    "bells_answered"
+   ],
+   "show": [
+    "fell"
+   ]
+  },
+  "scraped_line": {
+   "id": "scraped_line",
+   "order": 20,
+   "kind": "blank",
+   "title": "깎인 한 줄",
+   "body": "에드문트 발크레인의 비석에는 끌로 깎인 줄이 하나 있다. 무슨 말이었는지 아는 이가 없다.",
+   "past": "",
+   "now": "",
+   "unlock": [
+    "never"
+   ],
+   "show": [
+    "saw_stones"
+   ]
+  },
+  "blank_notice": {
+   "id": "blank_notice",
+   "order": 21,
+   "kind": "blank",
+   "title": "빈칸 공고",
+   "body": "총잡이 울프람이 남긴 공고는 사례금 칸이 비어 있다.",
+   "past": "",
+   "now": "",
+   "unlock": [
+    "never"
+   ],
+   "show": [
+    "met_edmund"
+   ]
+  },
+  "empty_chair": {
+   "id": "empty_chair",
+   "order": 22,
+   "kind": "blank",
+   "title": "식탁의 빈 의자",
+   "body": "그 밤 주막의 식탁에는 의자가 하나 비어 있었다. 누구의 자리였는지 적혀 있지 않다.",
+   "past": "",
+   "now": "",
+   "unlock": [
+    "never"
+   ],
+   "show": [
+    "met_edmund"
+   ]
+  },
+  "cellar_wine": {
+   "id": "cellar_wine",
+   "order": 23,
+   "kind": "blank",
+   "title": "주막 지하의 술통",
+   "body": "그 밤 주막 지하에는 갓 담근 술통이 하나 있었다. 그 뒤는 적혀 있지 않다.",
+   "past": "",
+   "now": "",
+   "unlock": [
+    "never"
+   ],
+   "show": [
+    "met_edmund"
+   ]
+  },
+  "keeper_hut": {
+   "id": "keeper_hut",
+   "order": 24,
+   "kind": "blank",
+   "title": "묘지기의 오두막",
+   "body": "묘지기의 오두막은 지붕 없는 터로 남았다. 묘지기가 어디로 갔는지 적혀 있지 않다.",
+   "past": "",
+   "now": "",
+   "unlock": [
+    "never"
+   ],
+   "show": [
+    "met_keeper"
+   ]
+  }
+ },
+ "FLAGS": {
+  "promise": {
+   "means": "성당에서 엘리제와 약속했다 (종탑 문이 열린다)",
+   "set": [
+    "ev_church_arrive"
+   ],
+   "read": [
+    "alberto.church",
+    "elise.promise",
+    "ev_church_arrive",
+    "ev_tower_crack",
+    "ev_tower_enter",
+    "ev_tower_top",
+    "retry.again",
+    "retry.line"
+   ]
+  },
+  "door_pulled": {
+   "means": "갇힌 사람의 문을 채찍으로 당겨 열었다",
+   "world": true,
+   "set": [
+    "ev_door_pull"
+   ],
+   "read": [
+    "area:eshville_now/trapped",
+    "ev_street_knock"
+   ]
+  },
+  "street_clear": {
+   "means": "지금 있는 밤의 큰길이 안전하다 (떨어질 때 지워지고, 그 밤의 큰길을 치우면 다시 선다)",
+   "world": true,
+   "set": [
+    "ev_past_street_clear",
+    "ev_square_clear",
+    "ev_street_clear_now",
+    "ev_tower_crack"
+   ],
+   "read": [
+    "area:eshville_now/marta",
+    "area:eshville_past/edmund",
+    "door.inn"
+   ]
+  },
+  "square_clear": {
+   "means": "오늘 밤 광장의 해골을 모두 쓰러뜨렸다",
+   "world": true,
+   "set": [
+    "ev_square_clear"
+   ],
+   "read": [
+    "area:eshville_now/sera",
+    "area:eshville_now/wounded",
+    "ev_square_enter_now"
+   ]
+  },
+  "fell": {
+   "means": "종에 금이 가고 그 밤으로 떨어졌다",
+   "set": [
+    "ev_tower_crack"
+   ],
+   "read": [
+    "alberto.church",
+    "chronicle:bell_cracked",
+    "chronicle:graveyard_key",
+    "chronicle:two_keepers",
+    "ev_bell_lost",
+    "ev_bell_now_before",
+    "ev_opening",
+    "ev_past_wake",
+    "ev_tower_crack",
+    "ev_tower_enter",
+    "ev_tower_locked",
+    "ev_tower_top",
+    "gate.now",
+    "hadwin.smithy.now",
+    "marta.inn.now",
+    "retry.line",
+    "rook.now",
+    "sera.square.now",
+    "trapped.freed"
+   ]
+  },
+  "met_edmund": {
+   "means": "에드문트 일행의 식탁에 앉았다 (매듭을 받았다)",
+   "set": [
+    "ev_table"
+   ],
+   "read": [
+    "chronicle:blank_notice",
+    "chronicle:cellar_wine",
+    "chronicle:empty_chair",
+    "ev_knot",
+    "ev_smithy_past else",
+    "ev_table",
+    "stones"
+   ]
+  },
+  "met_rook_past": {
+   "means": "그 밤의 로크와 말했다",
+   "set": [
+    "rook.past"
+   ],
+   "read": [
+    "rook.now"
+   ]
+  },
+  "key_entrusted": {
+   "means": "하드윈 1세에게 묘지 문 열쇠를 맡겼다 (맡긴다)",
+   "set": [
+    "ev_smithy_past"
+   ],
+   "read": [
+    "chronicle:graveyard_key",
+    "edmund.tavern",
+    "ev_bell_first",
+    "ev_bell_past_no",
+    "ev_cross_tip",
+    "ev_knot",
+    "ev_smithy_past",
+    "hadwin.smithy.now",
+    "lotte.fell"
+   ]
+  },
+  "key_order_silver": {
+   "means": "은 열쇠를 골랐다",
+   "set": [
+    "smithy.entrust"
+   ],
+   "read": [
+    "hadwin.smithy.now"
+   ]
+  },
+  "key_order_iron": {
+   "means": "쇠 열쇠를 골랐다 (녹슨다. 그래도 은 열쇠가 하나 더 있다)",
+   "set": [
+    "smithy.entrust"
+   ],
+   "read": [
+    "hadwin.smithy.now"
+   ]
+  },
+  "pending_change": {
+   "means": "그 밤에 남긴 일이 있고 아직 오늘 밤에서 보지 못했다 (건널 때 「백 년이 흐르는 3초」)",
+   "set": [
+    "ev_bell_cross if",
+    "ev_bell_first",
+    "ev_ending",
+    "ev_hang_bell",
+    "ev_knells_done",
+    "ev_smithy_past",
+    "grave.carve.a",
+    "grave.carve.b",
+    "oss.wedge"
+   ],
+   "read": [
+    "ev_bell_cross"
+   ]
+  },
+  "crossed": {
+   "means": "처음으로 종을 울려 건넜다",
+   "set": [
+    "ev_bell_first"
+   ],
+   "read": [
+    "MAP.bells.big_bell",
+    "chronicle:fourth_moon",
+    "edmund.tavern",
+    "ev_bell_cross",
+    "ev_bell_first",
+    "ev_bell_lost",
+    "ev_bell_past_no",
+    "ev_cross_tip",
+    "ev_return_first",
+    "hadwin1.smithy",
+    "lotte.fell"
+   ]
+  },
+  "got_key": {
+   "means": "손자 하드윈에게서 은 열쇠를 받았다",
+   "set": [
+    "hadwin.smithy.now"
+   ],
+   "read": [
+    "alberto.church",
+    "chronicle:graveyard_key",
+    "hadwin.smithy.now"
+   ]
+  },
+  "gate_open": {
+   "means": "오늘 밤의 묘지 문을 열었다",
+   "set": [
+    "gate.now"
+   ],
+   "read": [
+    "MAP.bells.road_bell",
+    "MAP.ossuary",
+    "chronicle:road_bell",
+    "gate.now"
+   ]
+  },
+  "past_gate_open": {
+   "means": "그 밤의 묘지 문을 같은 열쇠로 열었다",
+   "world": true,
+   "set": [
+    "gate.past"
+   ],
+   "read": [
+    "MAP.bells.road_bell",
+    "MAP.graveyard",
+    "area:graveyard_past/edmund",
+    "chronicle:road_bell",
+    "gate.past"
+   ]
+  },
+  "saw_ghosts": {
+   "means": "이름 없는 유령이 길을 막는 것을 보았다",
+   "set": [
+    "door.ossuary.now if",
+    "grave.now.a if",
+    "grave.now.b if"
+   ],
+   "read": [
+    "chronicle:nameless_graves",
+    "door.ossuary.now",
+    "grave.now.a",
+    "grave.now.b",
+    "keeper.greets"
+   ]
+  },
+  "saw_stones": {
+   "means": "발크레인의 비석 넷과 깎인 한 줄을 보았다",
+   "set": [
+    "stones"
+   ],
+   "read": [
+    "chronicle:scraped_line"
+   ]
+  },
+  "met_keeper": {
+   "means": "그 밤의 묘지기를 만났다",
+   "set": [
+    "ev_keeper_greets"
+   ],
+   "read": [
+    "chronicle:keeper_hut"
+   ]
+  },
+  "names_known": {
+   "means": "묘지기에게서 남매의 이름을 들었다",
+   "set": [
+    "ev_keeper_greets"
+   ],
+   "read": [
+    "grave.carve.a",
+    "grave.carve.b",
+    "keeper.graveyard"
+   ]
+  },
+  "carved_a": {
+   "means": "첫째 무덤에 이름을 새겼다 — 한나 (새긴다)",
+   "set": [
+    "grave.carve.a"
+   ],
+   "read": [
+    "chronicle:nameless_graves",
+    "door.ossuary.now",
+    "grave.carve.a",
+    "grave.carve.b",
+    "grave.now.a",
+    "grave.now.b",
+    "keeper.graveyard"
+   ]
+  },
+  "carved_b": {
+   "means": "둘째 무덤에 이름을 새겼다 — 틸 (새긴다)",
+   "set": [
+    "grave.carve.b"
+   ],
+   "read": [
+    "chronicle:nameless_graves",
+    "door.ossuary.now",
+    "grave.carve.a",
+    "grave.carve.b",
+    "grave.now.a",
+    "grave.now.b",
+    "keeper.graveyard"
+   ]
+  },
+  "saw_names": {
+   "means": "오늘 밤, 이름이 새겨진 비석을 보았다",
+   "set": [
+    "grave.now.a",
+    "grave.now.b"
+   ],
+   "read": [
+    "chronicle:nameless_graves"
+   ]
+  },
+  "bell_hung": {
+   "means": "납골당 앞 빈 종대에 길종을 걸었다 (건다)",
+   "set": [
+    "ev_hang_bell"
+   ],
+   "read": [
+    "MAP.bells.road_bell",
+    "chronicle:road_bell",
+    "door.ossuary.now",
+    "door.ossuary.past",
+    "edmund.tavern",
+    "ev_edmund_grave",
+    "ev_hang_bell",
+    "ev_hung_now",
+    "ev_ossuary_exit_now",
+    "keeper.graveyard",
+    "stones"
+   ]
+  },
+  "ossuary_open": {
+   "means": "납골당 문이 열렸다",
+   "set": [
+    "door.ossuary.now"
+   ],
+   "read": [
+    "chronicle:banshee",
+    "chronicle:four_knells",
+    "door.ossuary.now"
+   ]
+  },
+  "sera_follows": {
+   "means": "세라가 뒤따라오기로 했다 (납골당 등불대에 선다)",
+   "world": true,
+   "set": [
+    "sera.square.now"
+   ],
+   "read": [
+    "area:ossuary_now/sera",
+    "sera.square.now"
+   ]
+  },
+  "sera_lamp": {
+   "means": "등불대의 세라를 부를 수 있다",
+   "set": [
+    "sera.ossuary"
+   ],
+   "read": [
+    "ev_oss_arena_clear",
+    "ev_oss_lamp",
+    "retry.boss"
+   ]
+  },
+  "wedge_stone": {
+   "means": "그 밤, 틈에 석상을 밀어 두었다",
+   "set": [
+    "oss.wedge"
+   ],
+   "read": [
+    "ev_oss_wedge",
+    "oss.gap",
+    "oss.wedge"
+   ]
+  },
+  "wedge_wood": {
+   "means": "그 밤, 틈에 나무 상자를 밀어 두었다 (백 년 뒤 부스러기)",
+   "set": [
+    "oss.wedge"
+   ],
+   "read": [
+    "oss.gap"
+   ]
+  },
+  "arena_fight": {
+   "means": "곡하는 방의 싸움이 벌어지는 중이다 (세라의 장면이 기다린다)",
+   "set": [
+    "ev_oss_arena",
+    "ev_oss_arena_clear"
+   ],
+   "read": [
+    "ev_oss_lamp"
+   ]
+  },
+  "at_lamp": {
+   "means": "등불대의 방 문턱을 넘었다",
+   "set": [
+    "ev_oss_lamp"
+   ],
+   "read": [
+    "ev_oss_arena_clear"
+   ]
+  },
+  "at_riddle": {
+   "means": "닳은 석관 앞에 섰다 (메아리로 읽을 수 있다)",
+   "set": [
+    "oss.riddle"
+   ],
+   "read": [
+    "ev_oss_riddle_echo"
+   ]
+  },
+  "riddle_done": {
+   "means": "석관의 주인을 읽었다",
+   "set": [
+    "ev_oss_riddle_echo"
+   ],
+   "read": [
+    "chronicle:four_knells",
+    "ev_knell_take",
+    "ev_oss_riddle_echo",
+    "oss.riddle"
+   ]
+  },
+  "knell_1": {
+   "means": "첫째 종대에 조종을 걸었다",
+   "set": [
+    "ev_knell_1"
+   ],
+   "read": [
+    "ev_knell_1",
+    "ev_knell_2",
+    "ev_knell_3",
+    "ev_knell_4",
+    "ev_knell_take"
+   ]
+  },
+  "knell_2": {
+   "means": "둘째 종대에 조종을 걸었다",
+   "set": [
+    "ev_knell_2"
+   ],
+   "read": [
+    "ev_knell_1",
+    "ev_knell_2",
+    "ev_knell_3",
+    "ev_knell_4",
+    "ev_knell_take"
+   ]
+  },
+  "knell_3": {
+   "means": "셋째 종대에 조종을 걸었다",
+   "set": [
+    "ev_knell_3"
+   ],
+   "read": [
+    "ev_knell_1",
+    "ev_knell_2",
+    "ev_knell_3",
+    "ev_knell_4",
+    "ev_knell_take"
+   ]
+  },
+  "knell_4": {
+   "means": "넷째 종대에 조종을 걸었다",
+   "set": [
+    "ev_knell_4"
+   ],
+   "read": [
+    "ev_knell_1",
+    "ev_knell_2",
+    "ev_knell_3",
+    "ev_knell_4",
+    "ev_knell_take"
+   ]
+  },
+  "knells_hung": {
+   "means": "종대 넷에 조종을 모두 걸었다 (여왕의 약점)",
+   "set": [
+    "ev_knells_done"
+   ],
+   "read": [
+    "chronicle:four_knells",
+    "ev_boss_intro",
+    "ev_boss_sent",
+    "ev_knell_take"
+   ]
+  },
+  "queen_fled": {
+   "means": "밴시 여왕이 그 밤으로 달아났다",
+   "set": [
+    "ev_boss_flee"
+   ],
+   "read": [
+    "ev_boss_past",
+    "ev_oss_past_first"
+   ]
+  },
+  "queen_driven": {
+   "means": "그 밤에서 여왕을 몰아냈다",
+   "set": [
+    "ev_boss_driven"
+   ],
+   "read": [
+    "ev_boss_back",
+    "ev_boss_past"
+   ]
+  },
+  "queen_sent": {
+   "means": "오늘 밤에서 여왕을 조종으로 보냈다",
+   "world": true,
+   "set": [
+    "ev_boss_sent"
+   ],
+   "read": [
+    "chronicle:banshee",
+    "elise.asleep",
+    "ev_boss_back",
+    "ev_boss_intro",
+    "ev_boss_sent",
+    "ev_retry_1",
+    "ev_retry_boss"
+   ]
+  },
+  "elise_found": {
+   "means": "그 밤의 납골당에서 엘리제를 깨웠다",
+   "world": true,
+   "set": [
+    "elise.asleep"
+   ],
+   "read": [
+    "area:eshville_past/elise",
+    "chronicle:two_keepers",
+    "elise.asleep",
+    "ev_keepers",
+    "retry.again",
+    "retry.line"
+   ]
+  },
+  "keepers_promised": {
+   "means": "로테와 엘리제가 종으로 약속했다 (엘리제가 그 밤의 종 곁에 선다)",
+   "world": true,
+   "quiet": true,
+   "set": [
+    "ev_keepers"
+   ],
+   "read": [
+    "ev_bell_cross",
+    "ev_ending",
+    "ev_ending_home",
+    "ev_keepers",
+    "lotte.fell"
+   ]
+  },
+  "elise_home": {
+   "means": "엘리제가 오늘 밤으로 돌아왔다",
+   "quiet": true,
+   "set": [
+    "ev_ending_home"
+   ],
+   "read": [
+    "alberto.church",
+    "door.inn",
+    "elise.promise",
+    "ev_bell_cross",
+    "ev_ending",
+    "ev_ending_home",
+    "lotte.fell",
+    "marta.inn.now",
+    "sera.square.now",
+    "trapped.freed"
+   ]
+  },
+  "bells_answered": {
+   "means": "두 종지기가 종으로 답했다 (금 간 종이 제 울림을 되찾았다)",
+   "set": [
+    "ev_ending",
+    "ev_ending_home"
+   ],
+   "read": [
+    "chronicle:two_keepers"
+   ]
+  },
+  "never": {
+   "means": "첫 출시에서는 서지 않는다 (뒤 조각에서 채울 빈칸)",
+   "reserved": true,
+   "set": [],
+   "read": [
+    "chronicle:blank_notice",
+    "chronicle:cellar_wine",
+    "chronicle:empty_chair",
+    "chronicle:keeper_hut",
+    "chronicle:scraped_line"
+   ]
+  }
+ },
+ "TEXT": {
+  "night": {
+   "now": "1797 · 오늘 밤",
+   "past": "1697 · 그 밤",
+   "changed": "오늘 밤이 달라졌다"
+  },
+  "chapters": {
+   "prologue": {
+    "title": "서막 — 금 간 종",
+    "sub": "붉은 달이 뜨는 밤"
+   },
+   "ch1": {
+    "title": "1장 — 백 년 전의 식탁",
+    "sub": "그 밤의 사람들"
+   },
+   "ch2": {
+    "title": "2장 — 안개의 묘지",
+    "sub": "열쇠와 이름과 길종"
+   },
+   "ch3": {
+    "title": "3장 — 배웅하는 노래",
+    "sub": "배웅의 납골당"
+   },
+   "end": {
+    "title": "달이 한 칸 기울었다",
+    "sub": "종소리가 한 겹 더 멀리 닿는다"
+   }
+  },
+  "areas": {
+   "eshville_now": {
+    "name": "에슈빌",
+    "sub": "불타는 마을"
+   },
+   "eshville_past": {
+    "name": "에슈빌",
+    "sub": "수확을 앞둔 마을"
+   },
+   "graveyard_now": {
+    "name": "안개의 묘지",
+    "sub": "안개와 유령"
+   },
+   "graveyard_past": {
+    "name": "안개의 묘지",
+    "sub": "묘지기가 사는 묘지"
+   },
+   "belltower_now": {
+    "name": "종탑",
+    "sub": "박쥐 떼가 종을 노린다"
+   },
+   "belltower_past": {
+    "name": "종탑",
+    "sub": "금 없는 종"
+   },
+   "ossuary_now": {
+    "name": "배웅의 납골당",
+    "sub": "백 년 치 관이 쌓인 굴"
+   },
+   "ossuary_past": {
+    "name": "배웅의 납골당",
+    "sub": "촛불 켠 예배실"
+   }
+  },
+  "sections": {
+   "belltower": {
+    "stairs": "종탑 계단",
+    "top": "종 아래"
+   },
+   "ossuary": {
+    "entry": "납골당 어귀",
+    "coffins": "관의 복도",
+    "wedge": "틈의 방",
+    "arena": "곡하는 방",
+    "lamp": "등불대의 방",
+    "riddle": "석관의 방",
+    "posts": "종대의 회랑",
+    "rest": "문 앞",
+    "boss": "맨 안"
+   }
+  },
+  "boss": {
+   "banshee_queen": {
+    "name": "밴시 여왕",
+    "sub": "배웅하는 노래"
+   },
+   "gravekeeper_armor": {
+    "name": "무덤지기 갑주",
+    "sub": "문을 지키는 빈 갑옷"
+   }
+  },
+  "death": {
+   "title": "촛불이 꺼졌다",
+   "sub": "종이 울린다. 다시 일어선다",
+   "retry": "화면을 누르면 촛불 앞에서 다시 일어선다"
+  },
+  "system": {
+   "got": "얻었다 — {name}",
+   "chronicle": "연대기 — {title}",
+   "entrusted": "맡겼다 — 묘지 문 열쇠",
+   "carved": "새겼다 — {name}",
+   "hung": "걸었다 — 길종",
+   "dull": "종이 둔하게 울린다",
+   "notBuilt": "아직 갈 수 없다"
+  },
+  "screens": {
+   "close": "닫기",
+   "pause": {
+    "chronicle": "연대기",
+    "map": "지도",
+    "bag": "가방"
+   },
+   "chronicle": {
+    "title": "연대기",
+    "sub": "알베르토 신부의 연대기",
+    "past": "그 밤 · 1697",
+    "now": "오늘 밤 · 1797",
+    "blank": "빈칸",
+    "unseen": "오늘 밤에 가 보면 안다",
+    "empty": "아직 적힌 것이 없다",
+    "card": "연대기에 적혔다 — {title}"
+   },
+   "bag": {
+    "title": "가방",
+    "story": "이야기의 물건",
+    "use": "쓰는 것",
+    "empty": "가방이 비어 있다",
+    "silver": "은화",
+    "got": "얻었다 — {name}",
+    "draught": "성수가 쓰였다 — 촛불 한 자루로 버틴다"
+   },
+   "shop": {
+    "silver": "가진 은화",
+    "again": "한 번 더 누르면 산다",
+    "have": "가진 것",
+    "lit": "켜져 있다",
+    "poor": "은화가 모자라다",
+    "full": "더 들 수 없다",
+    "fullReso": "울림이 이미 가득하다",
+    "noBell": "종 조각이 있어야 쓴다",
+    "noBlank": "지금은 일러 줄 빈칸이 없다",
+    "bought": "샀다 — {name}",
+    "old": "가게는 새 단추에서 열린다"
+   },
+   "choice": {
+    "again": "한 번 더 누르면 정한다"
+   },
+   "guide": "빈칸 — {at}",
+   "map": {
+    "title": "지도",
+    "sub": "발라키르 골짜기",
+    "reach": "종소리가 닿는 곳",
+    "here": "지금 여기",
+    "goal": "가야 할 곳",
+    "bells": "종",
+    "mine": "내가 건 종",
+    "state": {
+     "awake": "깨어 있다",
+     "asleep": "잠들어 있다",
+     "post": "빈 종대"
+    },
+    "far": "아직 갈 수 없다",
+    "unseen": "아직 가 보지 못한 밤이다",
+    "hint": {
+     "none": "종을 울려 건너면 그 종이 지도에 깨어난다",
+     "nobell": "깨운 종 앞에 서면 다른 종으로 종소리를 타고 간다",
+     "pick": "갈 종을 누른다",
+     "again": "한 번 더 누르면 종소리를 타고 간다",
+     "here": "지금 서 있는 종이다",
+     "asleep": "아직 깨우지 않은 종이다",
+     "post": "종대가 비어 있다. 그 밤에 종을 걸면 깨어난다",
+     "shut": "그 길은 아직 닫혀 있다",
+     "fight": "가까이에 적이 있다",
+     "busy": "지금은 갈 수 없다",
+     "night": "같은 밤 안에서만 간다. 밤을 건너려면 종을 길게 울린다"
+    }
+   },
+   "letters": {
+    "title": "종 편지",
+    "from": "그 밤의 로테 → 오늘 밤의 엘리제",
+    "card": "종 편지가 왔다 — {title}"
+   }
+  },
+  "prompts": {
+   "move": {
+    "action": null,
+    "label": "이동",
+    "tip": "화면 왼쪽을 누른 채 밀면 움직인다"
+   },
+   "attack": {
+    "action": "attack",
+    "label": "공격",
+    "tip": "「공격」 — 채찍. 세 번 이으면 넓게 친다"
+   },
+   "lock": {
+    "action": "lock",
+    "label": "다음 적",
+    "tip": "가까운 적은 저절로 겨눈다. 「다음 적」으로 바꾼다"
+   },
+   "roll": {
+    "action": "dash",
+    "label": "구르기",
+    "tip": "밀면서 「구르기」 — 구르는 동안은 맞지 않는다"
+   },
+   "guard": {
+    "action": "dash",
+    "label": "막기",
+    "tip": "서서 「구르기」를 누르고 있으면 막는다"
+   },
+   "coil": {
+    "action": "attack",
+    "label": "휘감기",
+    "tip": "「공격」을 길게 — 휘감아 당긴다"
+   },
+   "jump": {
+    "action": "jump",
+    "label": "점프",
+    "tip": "「점프」 — 턱은 저절로 잡고 오른다"
+   },
+   "rest": {
+    "action": "confirm",
+    "label": "쉰다",
+    "tip": "촛불 앞에서 쉬면 촛불이 모두 다시 켜진다"
+   },
+   "mark": {
+    "action": null,
+    "label": "종 무늬",
+    "tip": "종 무늬가 있는 것은 그 밤에 바꿀 수 있다"
+   },
+   "entrust": {
+    "action": "confirm",
+    "label": "맡긴다",
+    "tip": "그 밤에 맡긴 것은 오늘 밤에 남는다"
+   },
+   "cross": {
+    "action": "ult",
+    "label": "건넘",
+    "tip": "종 앞에서 「종」을 길게 — 다른 밤으로 건넌다"
+   },
+   "wide": {
+    "action": "attack",
+    "label": "공격",
+    "tip": "셋째 공격은 넓다. 떼를 한 번에 친다"
+   },
+   "parry": {
+    "action": "dash",
+    "label": "튕겨내기",
+    "tip": "서서, 맞는 순간 「구르기」 — 튕겨낸다"
+   },
+   "echo": {
+    "action": "ult",
+    "label": "메아리",
+    "tip": "「종」을 짧게 — 메아리가 숨은 것을 드러낸다"
+   },
+   "carve": {
+    "action": "confirm",
+    "label": "새긴다",
+    "tip": "종 무늬가 있는 비석에 이름을 새긴다"
+   },
+   "hook": {
+    "action": "skill1",
+    "label": "채찍 걸기",
+    "tip": "빛나는 고리 가까이에서 「솜씨」 — 채찍 걸기"
+   },
+   "roomcross": {
+    "action": "ult",
+    "label": "건넘",
+    "tip": "방 안의 종 앞에서도 건널 수 있다"
+   },
+   "aging": {
+    "action": null,
+    "label": "묵는 표",
+    "tip": "돌과 은은 남는다. 쇠는 녹슬고 나무는 삭는다"
+   },
+   "call": {
+    "action": "skill1",
+    "label": "세라",
+    "tip": "등불대 가까이에서 「솜씨」 — 세라를 부른다"
+   },
+   "knellpost": {
+    "action": "attack",
+    "label": "공격",
+    "tip": "조종을 채찍으로 치면 노래가 깨진다"
+   },
+   "chase": {
+    "action": "ult",
+    "label": "건넘",
+    "tip": "여왕이 사라진 종 앞에서 「종」을 길게 — 쫓아 건넌다"
+   },
+   "chaseback": {
+    "action": "ult",
+    "label": "건넘",
+    "tip": "여왕이 사라진 그 종에서 오늘 밤으로 돌아간다"
+   },
+   "knell": {
+    "action": "ult",
+    "label": "조종",
+    "tip": "무릎 꿇은 여왕 앞에서 「종」을 길게 — 조종"
+   },
+   "letter": {
+    "action": "confirm",
+    "label": "종 편지",
+    "tip": "큰 종 앞에서 엘리제에게 종 편지를 청한다"
+   }
+  },
+  "ending": {
+   "title": "블러드 녹턴",
+   "sub": "종소리가 한 겹 더 멀리 닿는다",
+   "home": "에슈빌",
+   "far": [
+    "장미 수녀원",
+    "잠긴 수문"
+   ],
+   "cont": "이야기는 다음 종소리로 이어집니다",
+   "hint": "화면을 누르면 처음으로 돌아갑니다"
+  },
+  "aging": [
+   {
+    "what": "돌 · 은",
+    "after": "그대로 남는다"
+   },
+   {
+    "what": "쇠",
+    "after": "녹슬어 그 자리에서 굳는다"
+   },
+   {
+    "what": "나무 · 밧줄 · 천",
+    "after": "삭아 없어진다"
+   }
+  ],
+  "shots": {
+   "moon_bell": "slow rise from the burning roofs to the red moon and the church bell tower (cut 1)",
+   "bell_crack": "close on the bell as the bats hit it; a bright crack runs across (cut 2)",
+   "fall": "the floor gives way; hero and Elise fall into the light of the crack; a silver shooting star over the mountains (cut 2)",
+   "wake_past": "low angle at the foot of the tower in warm candle light, Lotte looking down at the hero (cut 3)",
+   "table": "the tavern table: three bowls, one empty chair, Edmund facing the hero (cut 4)",
+   "knot": "close on the whip end as the bell shard is tied on (cut 4)",
+   "beside": "two people talking, seen from the side so that the hero does not hide the one he speaks to",
+   "years": "the hundred years in three seconds: same camera, the dressing of the twin area fades over (cut 5, reused)",
+   "banshee_song": "the queen rises behind the four bell posts; the song is visible as rings in the mist (cut 6)",
+   "two_keepers": "Lotte and Elise on either side of the bell rope (cut 7)",
+   "ring_widen": "pull up to the valley map: the bell-sound circle grows one ring; the convent and the sluice appear (cut 8)",
+   "inn_window": "the lit window of the inn, close: a crow feather lies on its sill (the last line of the chapter)"
+  },
+  "music": {
+   "quiet": "no music, wind and the bell only",
+   "table_warm": "v1 inn theme, soft (the tavern table)",
+   "ossuary_now": "v1 stage theme for the ossuary tonight",
+   "ossuary_past": "v1 village / chapel theme for the ossuary that night",
+   "boss_banshee": "v1 boss theme (one track for the banshee queen)",
+   "dawn_bell": "v1 ending bell motif, short"
+  }
+ },
+ "SHOP": {
+  "rook": {
+   "id": "rook",
+   "keeper": "rook",
+   "title": "로크의 보따리",
+   "line": {
+    "now": "불난 마을에서 물건 구하기가 어디 쉽습죠.\n값은 은화로만 받습니다요. 헤헤.",
+    "past": "역병 도는 마을에서 물건 구하기가 어디 쉽습죠.\n값은 은화로만 받습니다요. 헤헤."
+   },
+   "say": {
+    "bought": "헤헤, 잘 고르셨습죠, 나리.",
+    "poor": "은화가 모자랍니다요, 나리.",
+    "full": "그건 더 못 들고 가십니다요.",
+    "none": "지금은 쓸 데가 없는 물건입죠."
+   },
+   "goods": [
+    {
+     "id": "draught",
+     "name": "성수 한 병",
+     "line": "쓰러질 때 저절로 쓰인다. 촛불 한 자루로 다시 선다",
+     "price": 20,
+     "limit": 2,
+     "icon": "draught",
+     "use": "draught"
+    },
+    {
+     "id": "bell_oil",
+     "name": "종 기름",
+     "line": "울림 눈금이 그 자리에서 가득 찬다",
+     "price": 12,
+     "limit": 0,
+     "icon": "oil",
+     "use": "reso"
+    },
+    {
+     "id": "guide_candle",
+     "name": "길잡이 초",
+     "line": "이 고장에 머무는 동안 가까운 빈칸의 자리를 일러 준다",
+     "price": 8,
+     "limit": 1,
+     "icon": "guide",
+     "use": "guide"
+    }
+   ]
+  }
+ },
+ "MAP": {
+  "rings": [
+   250,
+   370
+  ],
+  "areas": {
+   "eshville": "eshville",
+   "belltower": "eshville",
+   "graveyard": "graveyard",
+   "ossuary": "ossuary"
+  },
+  "places": [
+   {
+    "id": "eshville",
+    "name": "에슈빌",
+    "x": 0,
+    "y": 0,
+    "art": "town",
+    "seen": {
+     "now": [],
+     "past": [
+      "done:ev_past_wake"
+     ]
+    }
+   },
+   {
+    "id": "graveyard",
+    "name": "안개의 묘지",
+    "x": 150,
+    "y": 34,
+    "art": "graves",
+    "seen": {
+     "now": [
+      "done:ev_graveyard_enter"
+     ],
+     "past": [
+      "past_gate_open"
+     ]
+    }
+   },
+   {
+    "id": "ossuary",
+    "name": "배웅의 납골당",
+    "x": 238,
+    "y": -22,
+    "art": "crypt",
+    "open": [
+     "gate_open"
+    ],
+    "seen": {
+     "now": [
+      "done:ev_oss_enter"
+     ],
+     "past": [
+      "done:ev_oss_past_first"
+     ]
+    }
+   },
+   {
+    "id": "convent",
+    "name": "장미 수녀원",
+    "x": 222,
+    "y": -134,
+    "art": "abbey",
+    "ring": 1,
+    "far": true
+   },
+   {
+    "id": "sluice",
+    "name": "잠긴 수문",
+    "x": 104,
+    "y": 160,
+    "art": "sluice",
+    "ring": 1,
+    "far": true
+   }
+  ],
+  "roads": [
+   [
+    "eshville",
+    "graveyard"
+   ],
+   [
+    "graveyard",
+    "ossuary"
+   ],
+   [
+    "graveyard",
+    "convent"
+   ],
+   [
+    "eshville",
+    "sluice"
+   ]
+  ],
+  "bells": [
+   {
+    "id": "big_bell",
+    "name": "성당의 큰 종",
+    "place": "eshville",
+    "spot": "big_bell",
+    "spawn": "bell",
+    "awake": [
+     "crossed"
+    ]
+   },
+   {
+    "id": "road_bell",
+    "name": "납골당 앞 길종",
+    "place": "graveyard",
+    "spot": "road_bell",
+    "spawn": "road_bell",
+    "awake": [
+     "bell_hung"
+    ],
+    "post": [
+     "gate_open"
+    ],
+    "mine": true,
+    "reach": {
+     "now": [
+      "gate_open"
+     ],
+     "past": [
+      "past_gate_open"
+     ]
+    }
+   }
+  ],
+  "goals": {
+   "follow_bell": [
+    "eshville",
+    "now"
+   ],
+   "to_square": [
+    "eshville",
+    "now"
+   ],
+   "to_church": [
+    "eshville",
+    "now"
+   ],
+   "climb_tower": [
+    "eshville",
+    "now"
+   ],
+   "guard_elise": [
+    "eshville",
+    "now"
+   ],
+   "find_key": [
+    "eshville",
+    "past"
+   ],
+   "meet_edmund": [
+    "eshville",
+    "past"
+   ],
+   "show_shard": [
+    "eshville",
+    "past"
+   ],
+   "ring_big_bell": [
+    "eshville",
+    "past",
+    "big_bell"
+   ],
+   "to_smithy_now": [
+    "eshville",
+    "now"
+   ],
+   "open_gate": [
+    "graveyard",
+    "now"
+   ],
+   "find_ossuary": [
+    "ossuary",
+    "now"
+   ],
+   "to_past_graves": [
+    "graveyard",
+    "past"
+   ],
+   "carve_names": [
+    "graveyard",
+    "past"
+   ],
+   "to_deep": [
+    "graveyard",
+    "past"
+   ],
+   "to_post": [
+    "graveyard",
+    "past",
+    "road_bell"
+   ],
+   "hang_bell": [
+    "graveyard",
+    "past",
+    "road_bell"
+   ],
+   "enter_ossuary": [
+    "ossuary",
+    "now"
+   ],
+   "follow_song": [
+    "ossuary",
+    "now"
+   ],
+   "hang_knells": [
+    "ossuary",
+    "past"
+   ],
+   "face_queen": [
+    "ossuary",
+    "now"
+   ],
+   "fight_queen": [
+    "ossuary",
+    "now"
+   ],
+   "chase_queen": [
+    "ossuary",
+    "past"
+   ],
+   "drive_queen": [
+    "ossuary",
+    "past"
+   ],
+   "back_queen": [
+    "ossuary",
+    "now"
+   ],
+   "send_queen": [
+    "ossuary",
+    "now"
+   ],
+   "wake_elise": [
+    "ossuary",
+    "past"
+   ],
+   "to_lotte": [
+    "eshville",
+    "past"
+   ],
+   "go_home": [
+    "eshville",
+    "past",
+    "big_bell"
+   ]
+  }
+ },
+ "LETTERS": [
+  {
+   "id": "bells",
+   "title": "종에서 종으로",
+   "text": "깨운 종 앞에 서면 다른 종까지 종소리가 실어다 준다."
+  },
+  {
+   "id": "convent",
+   "title": "수녀원 가는 다리",
+   "text": "수녀원 가는 다리가 그 밤엔 성했다."
+  }
+ ]
+}

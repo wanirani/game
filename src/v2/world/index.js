@@ -10,9 +10,11 @@ import { eshville } from './eshville.js';
 import { graveyard } from './graveyard.js';
 import { belltower } from './belltower.js';
 import { ossuary } from './ossuary.js';
+import { lab2 } from './lab2.js';                      // PIECE 2: the test hall of the lantern's rules (only by address)
 import { reachGrid } from './reach.js';
 export { nearestFreeSpot } from './reach.js';   // WORLD-3: nearestFreeSpot(area, W, x, z) -> { x, z, y, moved } - where a crossing that would land inside something puts the hero (AREA_FORMAT 14)
 import { AREA_FOLDS } from './folds.js';
+import { finishLists } from './live.js';               // PIECE 2 (AREA_FORMAT 17): lights, stands, wind, stopped figures, mirrors, changing parts
 import { flameSpots } from '../env/props2.js';
 import { BREAK_KINDS } from '../play/breakables.js';   // BREAK: kinds and sizes of what the hero can break (AREA_FORMAT 15)
 
@@ -31,8 +33,9 @@ export async function ensureWorldAssets() {
   try { await ensureProps(`${ASSET_ROOT}v2/props/props.bin`); return true; } catch (e) { console.warn('[world] baked props not loaded, using low-poly stand-ins:', String(e?.message ?? e)); return false; }
 }
 /** fill the stage fields that come from area fields (docs/v2/AREA_FORMAT.md 2) */
-export function finishArea(a) {
+export function finishArea(a, flags = {}) {
   const st = a.stage, d = a.spawns.default;
+  finishLists(a, flags);   // PIECE 2: the six lists, [] when absent; changing parts are baked while PARTS_LIVE is false
   st.start = { x: d.x, z: d.z };
   st.spawns = a.enemies.map((e) => ({ kind: e.kind, x: e.x, z: e.z, yard: !!e.yard, active: !!e.active, group: e.group ?? null, face: e.face ?? null, rise: !!e.rise, ...(e.wake ? { wake: e.wake } : {}), ...(e.phase ? { phase: e.phase } : {}) }));   // rise: lies in the ground until the hero is near (PLAY_API)
   st.decals = st.decals ?? [];
@@ -56,7 +59,7 @@ const slice0 = () => finishArea({
   stage: { ...SLICE0 }, spawns: { default: { x: SLICE0.start.x, z: SLICE0.start.z, face: [1, 0], section: 'street' } }, exits: [], actors: [],
   enemies: SLICE0.spawns.map((s) => ({ kind: s.kind, x: s.x, z: s.z, yard: !!s.yard, group: s.yard ? 'yard' : 'route' })), triggers: [], interact: [], anchors: [],
 });
-const make = (f) => async (flags = {}) => { await ensureWorldAssets(); const a = finishArea(f(flags ?? {})); a.flags = { ...(flags ?? {}) }; return a; };
+const make = (f) => async (flags = {}) => { await ensureWorldAssets(); const a = finishArea(f(flags ?? {}), flags ?? {}); a.flags = { ...(flags ?? {}) }; return a; };
 /** AREAS[id](flags) builds the area for the given story flags (docs/v2/AREA_FORMAT.md 13). No argument = the base state (nothing done yet). */
 export const AREAS = {
   eshville_now: make((f) => eshville('now', f)),
@@ -66,6 +69,7 @@ export const AREAS = {
   belltower_now: make((f) => belltower('now', f)),
   ossuary_now: make((f) => ossuary('now', f)),
   ossuary_past: make((f) => ossuary('past', f)),
+  lab2: make(lab2),
   slice0: make(slice0),
 };
 /** story flags that change what an area is built from (AREA_FORMAT 13). validateAll() checks the base state and every one of these states. */
@@ -77,6 +81,7 @@ export const AREA_FLAGS = {
   belltower_now: ['fell'],
   ossuary_now: ['wedge_stone', 'wedge_wood', 'knells_hung', 'queen_sent'],
   ossuary_past: ['wedge_stone', 'wedge_wood', 'knell_1', 'knell_2', 'knell_3', 'knell_4', 'queen_fled', 'queen_sent', 'elise_found'],
+  lab2: ['lab_door'],
   slice0: [],
 };
 /** the states validateAll() walks: base, each flag alone, and all of them together (wedge_stone and wedge_wood never together) */

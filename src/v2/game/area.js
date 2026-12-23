@@ -77,6 +77,7 @@ export async function loadArea(id = DEFAULT_AREA, flags = null, breath = null) {
   if (breath) await breath();
   W.hookPoints = Array.isArray(stage.hookPoints) ? stage.hookPoints : [];   // whip rings (interact kind 'ring') -> the rules' hook points (Sim reads W.hookPoints)
   W.breakables = Array.isArray(def?.breakables) ? def.breakables : [];   // BREAK: what the hero can break here (AREA_FORMAT 15) -> the rules (Sim reads W.breakables)
+  for (const k of ['lightables', 'stands', 'wind', 'stilled', 'mirrors', 'changing']) W[k] = Array.isArray(def?.[k]) ? def[k] : [];   // PIECE 2 (AREA_FORMAT 17): the lists of the lantern, the wind, the stopped, the mirrors and the changing parts -> the rules and the drawers
   if (def) addBoxes(W, def);
   uniformBoxes(W);
   const flatProps = W.sprites.filter((s) => s.kind === 'prop').map((s) => ({ img: s.img, x: s.x, z: s.z }));

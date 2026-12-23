@@ -4,6 +4,7 @@ First draft 2026-11-29/30 (unit U0 of `docs/v2/plans/plan_piece2.md`). **Revised
 What binds, in this order: `README.md` §2 (the row of 2026-11-30: the owner's answers "권장안") > `GDD.md` > this sheet > the plan with its 35 corrections. Departures from the plan: §13.3.
 Checked by `node tools/v2/piece2_sheet_check.mjs` (about a second, no browser, only reads). Run it after every edit of this file.
 **This sheet edits no other document.** The paragraphs a zone must copy into its own note are in §10.
+**Being built since 2026-12-23** (`tools/v2/workflows/piece2/`, rounds 1–5). Eight changes of the build plan bind and stand in the places they touch, marked C1 … C8: C1 §12 · C2 §4.3, 4.4, 8.1 row 81, 9, 10.1 · C3 §4.4, 9, 10.1 · C4, C5 §10.1 · C6 §8.1, 10.2 · C7 §9 · C8 §10.4, 12.
 **What is measured and what is not.** Numbers marked "first guess", "aim" or "reckoned" have not been measured on this chapter: nothing of it exists yet. Each names the tool that replaces it.
 
 ---
@@ -157,12 +158,12 @@ The path: court → cloister → corridor → chapel → long-table hall → bef
 
 ### 4.3 흑묘 여관 안 `inn_now` (room `hall`, no twin)
 
-One room, 700 × 420, cut open at the front: a long table with a seat free on its south side, benches, the hearth (a fire anchor, the key light of the talk), four bowls that steam, one window with the tilted moon. Spawn `door`; exit `to_eshville` → Eshville's existing spawn `inn`. Marta, Elise asleep in the frame of the two-shot, Sera. Built from no flag. In Eshville the exit `to_inn` stands **in both nights** in the same box: tonight → `inn_now` @ `door`, locked `story:inn` until `sera_joined`; 1697 → `locked: 'not_built'`. The hot spot `inn_door` and its line stay (chapter 1 and the shop use them).
+One room, 700 × 420, cut open at the front: a long table with a seat free on its south side, benches, the hearth (a fire anchor, the key light of the talk), four bowls that steam, one window with the tilted moon. Spawn `door`; exit `to_eshville` → Eshville's existing spawn `inn`. Marta, Elise asleep in the frame of the two-shot, Sera. Built from no flag. In Eshville the exit `to_inn` (→ `inn_now` @ `door`) exists **only tonight and only with the flag `sera_joined`** (C2: a locked exit is a wall with a notice, and it would stand in chapter 1); 1697 has no such exit. The hot spot `inn_door` and its line stay in both nights (chapter 1 and the shop use them).
 
 ### 4.4 Existing areas touched
 
-- `graveyard_now / _past`: exit `to_rosehill` (locked `story:rosegate` until `ev4_open`), spawn `from_rosehill`, the gate where the cross path meets the east wall — **with the wall's flanks lowered beside it** (the hidden-hero limits of 11 % / 14 % must print no worse). Tonight three bones in the gateway (`side_gate`). Without `p2_open` the wall is whole and nobody stands there.
-- `eshville_past`: one enemy group `st_deep` that exists only with `p2_open`. **No geometry** (the area has 2,300 triangles left). `eshville_now / _past`: the exit `to_inn`.
+- `graveyard_now / _past`: exit `to_rosehill` (it exists only with `p2_open`, unlocked: C3), spawn `from_rosehill`, the gate where the cross path meets the east wall — **with the wall's flanks lowered beside it** (the hidden-hero limits of 11 % / 14 % must print no worse). Tonight three bones in the gateway (`side_gate`). Without `p2_open` the wall is whole and nobody stands there.
+- `eshville_past`: one enemy group `st_deep` that exists only with `p2_open`. **No geometry** (the area has 2,300 triangles left). `eshville_now`: the exit `to_inn`, only with `sera_joined` (a world flag, `AREA_FLAGS.eshville_now`: C2).
 - Chapter 1's table (`eshville_past`, the tavern scene): Agnes's figure takes her seat when her model exists (CAST; with piece 1 too — a picture, not a line).
 
 ---
@@ -316,7 +317,7 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 
 | # | id | min | on · condition | where | who speaks | what happens | flags |
 |---|---|---|---|---|---|---|---|
-| 1 | `ev4_open` | 120–122 | `section.enter` `{ id: 'church' }` · `era:now`, `done:ev_ending_home`, `!p2_open` | the big bell, tonight | Elise, Sera | strip `ch4`; the letter as a real bell letter (rows `bridge`, `forge` in the map's list); Sera leaves by the fog path (hidden in Eshville from now); the side gate is unlocked in both nights; objective `to_forge_past`; save | `p2_open` |
+| 1 | `ev4_open` | 120–122 | `section.enter` `{ id: 'church' }` · `era:now`, `done:ev_ending_home`, `!p2_open` | the big bell, tonight | Elise, Sera | strip `ch4`; the letter as a real bell letter (rows `bridge`, `forge` in the map's list); Sera leaves by the fog path (hidden in Eshville from now); the side gate stands open in both nights (by the flag: C3); objective `to_forge_past`; save | `p2_open` |
 | 2 | `ev4_open_card` | 120 | `card.closed` `{ id: 'r1' }` · `!p2_open` | — | — | runs `ev4_open` (shape (a), §11.1) | — |
 | 3 | `ev4_bell_waits` | any | `area.enter` · `done:ev_ending_home`, `!p2_open` · `ifAny` `era:past`, `area:graveyard_now`, `area:ossuary_now` | wherever he saved after the ending | — | toast `bell_waits`; the map's goal stays the big bell (shape (d), §11.1) | — |
 | 4 | `ev4_talk_elise` | any | `talk` `{ talk: 'elise.promise' }` · `p2_open`, `!sera_joined` · once | Eshville tonight | Elise | the letter again, shorter | — |
@@ -396,7 +397,7 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 78 | `ev4_anchor_back` | 207 | `interact` `{ event: 'anchor.ring' }` · `era:past`, `anchor_past`, `!anchor_now` | the anchor bell, 1697 | — | `bellCross { years: true }` (the years over the anchor bell) | `anchor_rung` |
 | 79 | `ev4_anchor_late` | — | `interact` `{ event: 'anchor.ring' }` · `era:now`, `anchor_past`, `!anchor_rung`, `!anchor_now` | the anchor bell, tonight | — | he heard Agnes ring and came home by another bell: his ring here counts; runs `ev4_anchor_home` | `anchor_rung` |
 | 80 | `ev4_anchor_home` | 207 | `section.enter` `{ id: 'boss' }` · `era:now`, `anchor_rung`, `!anchor_now` | the anchor bell, tonight | Sera, the hunter | the bare iron eye, the whip through it, the grip in her hands; the first verse; she pulls; *film* `anchor_answer`: that night the last of the seven turns her head; *film* `anchor_widen`, `ring 2`; `caller sera`, `callLevel 2`; banner `anchor`; `moon 2`, `candle 1`; toasts `joined`, `ring3`; chronicle `mirror_anchor`; `gotoArea eshville_now inn` | `anchor_now`, `sera_joined` |
-| 81 | `ev4_home` | 208 | `area.enter` `{ area: 'eshville_now' }` · `sera_joined`, `!inn_night_1` · once | the inn door | Marta | four bowls laid; unlocks `to_inn`; objective `to_inn`; save | — |
+| 81 | `ev4_home` | 208 | `area.enter` `{ area: 'eshville_now' }` · `sera_joined`, `!inn_night_1` · once | the inn door | Marta | four bowls laid (the exit `to_inn` stands there by the flag: C2); objective `to_inn`; save | — |
 | 82 | `ev4_inn_door` | 208.5 | `area.enter` `{ area: 'inn_now' }` · `sera_joined`, `!inn_night_1` | the inn | — | the room, the fire, a free seat; objective `sit_table` | — |
 | 83 | `ev4_inn_night_1` | 208–210 | `interact` `{ event: 'inn.table' }` · `sera_joined`, `!inn_night_1` | the inn table | Marta, Sera, the hunter, Elise | he sits down and takes one spoon; shot `table`; the talk of §8.3; `callLevel 3`; toast `lantern_grown`; lesson `inn_night`; strip `end2`; objective `r2_end`; `end r2`; save | `inn_night_1` |
 | 84 | `ev4_inn_again` | any | `interact` `{ event: 'inn.table' }` · `inn_night_1` · not once | the inn table | — | the list of talks seen; until the page exists one line of Marta's | — |
@@ -404,6 +405,7 @@ Her stretch should last **80–100 s, never minutes**: between two domes she is 
 | 86 | `ev4_talk_edmund` | any | `talk` `{ talk: 'edmund.tavern' }` · `p2_open`, `!anchor_past` · once | the tavern door, 1697 | Edmund | Agnes has gone up to the convent for her sisters | — |
 
 `ev4_bride_intro` is `once`; the fight itself starts by the zone, not by the sequence. `ev4_chapel_wind` and `ev4_chapel_bats` use `ifAny`, so a player who shut one shutter and came back is still told. (86 sequences; the ones without a minute are any-time listeners and the wood branch.) Dialogue sets of this piece start with `p2.`.
+**Sera played or not (C6).** The condition `can:playAs` is true when the scene can swap the hero (the host answers; false until round 5). Every beat with Sera played (rows 52, 53, 54, 55, 56, 71, 72) has its hunter's version on the other side of it (§12, "the cut version"); there row 55 itself gives the objective `to_door`, for the group `chapel_door` is not woken. Both ways are walked by `story_check --piece 2`.
 
 **Off the route — nothing may lock.** The table is written for a player who does things in order; these are the ways out of it, each to be walked once by `chapter4_beats --stray`:
 - **Every trigger of this piece is `once: false`** in the area (it arms again when he leaves its box) and the beat decides how often it plays. In this engine a trigger that fires while its beat is not listening stays spent for the whole session: a player who walks through the hall of 1697 before the lantern is in the glass would never get the supper.
@@ -777,7 +779,8 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "convent_past": ["shutter_n", "shutter_s", "lantern_left", "prop_stone", "prop_wood", "anchor_past"],
     "graveyard_now": ["p2_open"],
     "graveyard_past": ["p2_open"],
-    "eshville_past": ["p2_open"]
+    "eshville_past": ["p2_open"],
+    "eshville_now": ["sera_joined"]
   },
   "sections": {
     "rosehill": {"lane": "묘지 뒷길", "gorge": "골짜기 다리", "wall": "장미 담장"},
@@ -795,19 +798,18 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "graveyard_now": {"spawns": ["from_rosehill"], "exits": ["to_rosehill"], "enemyGroups": ["side_gate"]},
     "graveyard_past": {"spawns": ["from_rosehill"], "exits": ["to_rosehill"]},
     "eshville_now": {"exits": ["to_inn"]},
-    "eshville_past": {"exits": ["to_inn"], "enemyGroups": ["st_deep"]}
+    "eshville_past": {"enemyGroups": ["st_deep"]}
   },
   "exits": [
-    {"area": "graveyard_now", "id": "to_rosehill", "to": "rosehill_now", "spawn": "from_graveyard", "label": "수녀원 언덕", "locked": "story:rosegate"},
-    {"area": "graveyard_past", "id": "to_rosehill", "to": "rosehill_past", "spawn": "from_graveyard", "label": "수녀원 언덕", "locked": "story:rosegate"},
+    {"area": "graveyard_now", "id": "to_rosehill", "to": "rosehill_now", "spawn": "from_graveyard", "label": "수녀원 언덕", "locked": null, "if": "p2_open"},
+    {"area": "graveyard_past", "id": "to_rosehill", "to": "rosehill_past", "spawn": "from_graveyard", "label": "수녀원 언덕", "locked": null, "if": "p2_open"},
     {"area": "rosehill_now", "id": "to_graveyard", "to": "graveyard_now", "spawn": "from_rosehill", "label": "안개의 묘지", "locked": null},
     {"area": "rosehill_past", "id": "to_graveyard", "to": "graveyard_past", "spawn": "from_rosehill", "label": "안개의 묘지", "locked": null},
     {"area": "rosehill_now", "id": "to_convent", "to": "convent_now", "spawn": "gate", "label": "장미 수녀원", "locked": "story:rosewall"},
     {"area": "rosehill_past", "id": "to_convent", "to": "convent_past", "spawn": "gate", "label": "장미 수녀원", "locked": "story:conventgate"},
     {"area": "convent_now", "id": "to_rosehill", "to": "rosehill_now", "spawn": "from_convent", "label": "수녀원 언덕", "locked": null},
     {"area": "convent_past", "id": "to_rosehill", "to": "rosehill_past", "spawn": "from_convent", "label": "수녀원 언덕", "locked": null},
-    {"area": "eshville_now", "id": "to_inn", "to": "inn_now", "spawn": "door", "label": "흑묘 여관", "locked": "story:inn"},
-    {"area": "eshville_past", "id": "to_inn", "to": "inn_past", "spawn": "door", "label": "주막", "locked": "not_built"},
+    {"area": "eshville_now", "id": "to_inn", "to": "inn_now", "spawn": "door", "label": "흑묘 여관", "locked": null, "if": "sera_joined"},
     {"area": "inn_now", "id": "to_eshville", "to": "eshville_now", "spawn": "inn", "label": "에슈빌", "locked": null}
   ],
   "sharedEvents": ["bell.ring", "rest", "ring.hook"],
@@ -861,7 +863,6 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     {"area": "convent_now", "id": "bride_enter", "event": "bride.enter", "once": false},
     {"area": "convent_past", "id": "ward_burst", "event": "ward.burst", "once": false},
     {"area": "convent_past", "id": "grille_near", "event": "grille.near", "once": false},
-    {"area": "convent_past", "id": "chapel_bats", "event": "chapel.bats", "once": false},
     {"area": "convent_past", "id": "table_past", "event": "table.past", "once": false}
   ],
   "enemyGroups": [
@@ -979,7 +980,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "elsebeth_sent": {"means": "엘제베트를 조종으로 보냈다", "world": true, "quiet": true, "set": ["ev4_bride_sent"], "read": ["area:convent_now/thorns", "ev4_bride_intro", "ev4_retry_bride", "ev4_anchor_cross", "ev4_anchor_past", "chronicle:unfading_rose"]},
     "anchor_past": {"means": "그 밤에 아그네스 수녀가 닻종을 한 번 쳤다", "world": true, "quiet": true, "set": ["ev4_anchor_past"], "read": ["area:convent_past/anchor_bell", "ev4_anchor_cross", "ev4_anchor_back", "ev4_anchor_home", "chronicle:mirror_anchor"]},
     "anchor_now": {"means": "오늘 밤 세라가 닻종으로 답했다 (이 집은 다시 멈추지 않는다)", "world": true, "quiet": true, "set": ["ev4_anchor_home"], "read": ["area:convent_now/anchor_bell", "ev4_anchor_back", "chronicle:mirror_anchor"]},
-    "sera_joined": {"means": "세라가 합류했다 (등불 2단계)", "world": false, "quiet": false, "set": ["ev4_anchor_home"], "read": ["ev4_home", "ev4_inn_door", "ev4_inn_night_1", "ev4_talk_elise", "ev4_talk_alberto", "rules:callLevel", "ui:callerBust", "area:eshville_now/to_inn"]},
+    "sera_joined": {"means": "세라가 합류했다 (등불 2단계)", "world": true, "quiet": false, "set": ["ev4_anchor_home"], "read": ["ev4_home", "ev4_inn_door", "ev4_inn_night_1", "ev4_talk_elise", "ev4_talk_alberto", "rules:callLevel", "ui:callerBust", "area:eshville_now/to_inn"]},
     "inn_night_1": {"means": "첫 여관의 밤을 보았다 (등불 3단계)", "world": false, "quiet": false, "set": ["ev4_inn_night_1"], "read": ["ev4_home", "ev4_inn_again", "rules:callLevel", "ui:innList"]},
     "anchor_rung": {"means": "그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)", "world": false, "quiet": false, "set": ["ev4_anchor_back", "ev4_anchor_late"], "read": ["ev4_anchor_home"]}
   },
@@ -1220,6 +1221,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
     "to_inn": ["eshville", "now"],
     "sit_table": ["eshville", "now"],
     "r1_end": ["eshville", "now", "big_bell"],
+    "r2_end": ["eshville", "now", "big_bell"],
     "try_candle": ["convent", "now"]
   },
   "system": {
@@ -1279,7 +1281,7 @@ Section numbers are free on 2026-12-23 (the check reads the notes and fails when
 
 ### 10.1 → `docs/v2/AREA_FORMAT.md` §17 — "PIECE 2: lists for the lantern, the wind, the stopped, the mirrors and the changing parts" (WORLD)
 
-- **Exits and twins.** `to_inn` stands in `eshville_now` and `eshville_past` in the same box; the 1697 side is `locked: 'not_built'`. `graveyard_*` gain exit `to_rosehill` and spawn `from_rosehill` in the same box in both nights. A far spawn that the base state cannot reach on foot (`rosehill_now` `far`) is listed in `area.entry`.
+- **Exits and twins.** `to_inn` exists only in `eshville_now` and only with the flag `sera_joined`; 1697 has none (C2). `graveyard_*` gain exit `to_rosehill` (only with `p2_open`: C3) and spawn `from_rosehill` in the same box in both nights. A far spawn that the base state cannot reach on foot (`rosehill_now` `far`) is listed in `area.entry`.
 - **Five optional lists on an area** (absent = `[]`; `finishArea` fills them in):
 
 ```js
@@ -1290,9 +1292,9 @@ stilled:    [{ id: 's1', x, z, face: [dx, dz], pose: 'cup' | 'bundle' | 'turn' |
 mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],                                       // a glass the lantern can light also has a lightables row of kind 'mirror' with the same id
 ```
 
-- **b. Changing parts** (a sixth list): `changing: [{ id, mesh, x, z, y, rot, w, h, d, flag, from, to, move: 'swing' | 'slide' | 'shrink' | 'none', secs, sound, solid: { from, to } }]`. The world lists them and leaves them **out of the static mesh**; `src/v2/game/parts.js` draws them as dynamic meshes, plays the movement when the flag turns, and switches the box in `W.boxes` by `b.part = id`, as `b.gate` does. After a load they stand in `to`. The ten of this piece are `ids.parts`. Fallback, part by part: drop `quiet` and rebuild under the camera cut of that beat (gate, case) — **never** for the shutters, the hedge or the inner door: a rebuild makes a new Sim in the middle of a fight or of Sera's stretch.
+- **b. Changing parts** (a sixth list): `changing: [{ id, mesh, x, z, y, rot, w, h, d, flag, from, to, move: 'swing' | 'slide' | 'shrink' | 'none', secs, sound, solid: { from, to } }]`. The world lists them and leaves them **out of the static mesh**; `src/v2/game/parts.js` draws them as dynamic meshes, plays the movement when the flag turns, and switches the box in `W.boxes` by `b.part = id`, as `b.gate` does. After a load they stand in `to`. The ten of this piece are `ids.parts`. **`src/v2/world/live.js` holds `PARTS_LIVE`** (C5): while it is false `finishArea` bakes every `changing` part into the static mesh in the state its flag says; ENGINE turns it true when `parts.js` draws them. Fallback, part by part: drop `quiet` and rebuild under the camera cut of that beat (gate, case) — **never** for the shutters, the hedge or the inner door: a rebuild makes a new Sim in the middle of a fight or of Sera's stretch.
 - **Triggers** of this piece carry `once: false` (they arm again when he leaves the box) and never `wake`: the beat wakes the group.
-- **Names.** `ENEMY_KINDS`, `ACTOR_MODELS` and `PROTO_KIND` in `world/index.js` gain the new names. **Stand-ins:** `KINDS[k].model` and a person's model fall back to `ids.standIns` when the file is missing (nun → `villager_f`, maid → `villager_f` tinted silver, Elsebeth → `banshee_queen`, Agnes → `marta`, Camilla → `sera`); the validator does not fail on a missing file that has a stand-in.
+- **Names.** `ENEMY_KINDS`, `ACTOR_MODELS` and `PROTO_KIND` in `world/index.js` gain the new names. **Stand-ins:** `KINDS[k].model` and a person's model fall back to `ids.standIns` when the file is missing (nun → `villager_f`, maid → `villager_f` tinted silver, Elsebeth → `banshee_queen`, Agnes → `marta`, Camilla → `sera`); the validator does not fail on a missing file that has a stand-in. Everything asks one small file, `src/v2/char3d/standins.js`: `modelOf(name)` gives the model itself once its file is on disk, else its stand-in (C4); a stand-in's name stands nowhere else.
 - **Validator.** Every lightable, stand and stopped figure stands on ground the reach flood finds; a stand has a lightable within 260; mirrors hang only on walls that face the camera; a wind box lies inside one section; at most four `shows: 'twin'` mirrors a section. `reach.js`: a `thorn` or `fog` box, a `stilled` group and a solid part shut the way until their flag.
 - **States.** `AREA_FLAGS` as in `ids.areaFlags`. `convent_now`'s all-flags state is built with `prop_stone` and without `prop_wood`. Without `prop_stone` the part `mirror_door` is solid.
 - **The static build reads flags only**; `nights[area].lit / .freed` belong to the dynamic layer.
@@ -1302,7 +1304,8 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 
 - **The switch.** `export const PIECE = 1` and `export function makeStory(piece)` in `src/v2/data/index.js`; the chapter-4 tables (`p2_dialogs.js`, `p2_events.js`, `p2_tables.js`) are merged only for `piece >= 2`. With piece 1 every table is byte-equal to today's. The data folder reads nothing of the page.
 - **No chapter-4 sequence can complete before `ev_ending_home`.** Every listener that could match earlier carries `done:ev_ending_home` or a flag only chapter 4 sets. The clean run counts the same rows up to the ending as today (count them first).
-- **Steps** (optional api calls through `callOpt`): `caller` `id | null` · `callLevel` `n` · `playAs` `id` (waits for the swap's veil; without the api the story goes on, and the next `objective` must be the hunter's variant: write both, `sera_candles` / `kael_candles`). The runner's state gains `caller`, `callLv`, `hero` (defaults `'sera'`, 1, `'kael'`).
+- **Steps** (optional api calls through `callOpt`): `caller` `id | null` · `callLevel` `n` · `playAs` `id` (waits for the swap's veil; without the api the story goes on, and the next `objective` must be the hunter's variant: write both sides of `if can:playAs`, `sera_candles` / `kael_candles`: C6). The runner's state gains `caller`, `callLv`, `hero` (defaults `'sera'`, 1, `'kael'`).
+- **The condition `can:<word>`** asks the runner's option `can(word)`, which the host gives; without it it is false (C6).
 - **`match`** names only the fields of `ids.playEvents`, of DATA_FORMAT §6, and `card.closed { id }`.
 - **Tables read by live screens:** chronicle rows carry `pastTitle`, `nowTitle`, `did` (the half row: the deed is done, tonight not seen yet), `place { area, at, if }` (the guide candle) or `era`; items carry `icon` (and `gone` only if the story takes the thing away); choices carry `icon`; every objective has a row in `MAP.goals` (`ids.goals`). **`MAP`:** `rings: [250, 370, 500]` (500 is a first guess, tried in `mapview`), the place `convent` (`far: true` today) is **replaced**, `rosehill`, `ranch`, `fort` added; a bell's `place` equals its area's base name because `_travel` builds the area as `place + '_' + era`. `LETTERS` gains `ids.screens.letters`.
 - **Growth is derived, never stored:** `STORY.GROWTH = { roadBells: ['bell_hung', 'bridge_bell'], resoBase: 3, resoPerBell: 0.4, resoCap: 5, temper: ['whip_tempered'], temperMul: [1, 1.15] }`.
@@ -1334,7 +1337,7 @@ mirrors:    [{ id: 'm1', x, z, y, w, h, shows: 'twin' | 'face' }],              
 - **The stage camera.** `TALK` rows for `agnes`, `sister*`, `elsebeth`, `camilla`; `STAND` and `TEMPO` rows in `people.js`; the films of §8.4; `glass_voice` has no body: the listener's face is shown. First sight needs only the three kinds' names in `TEXT`. Proof of every story lane: `stage_check` — the speaker at least a third of the picture, nobody covered.
 - **Save** (additive, `v` stays 1): `nights[area].lit`, `.freed`; `ch.boss`, `ch.cards`; story state `caller`, `callLv`, `hero`. A finished sequence saves at its end; `gotoArea` last means the save is the next sequence's.
 - **`playAs(id)`**: outside a boss fight a new Sim with that kit on the same spot behind a 0.4 s veil; inside one `sim.swapHero(id)`. `sc.heroId` replaces the constants (`HERO_MODEL` in `index.js`, `HERO` in `stagecam.js`, the body table `FT` in `motion.js` gains `FT.sera`). The cast keeps both hero models of a chapter-4 area loaded; while Sera is played her person is hidden and the hunter stands as a person at his mark. The whip is made and drawn for the hunter only.
-- **Mirrors** (`mirrors.js`): the fallback picture painted from the twin's data (floor or pit, door or none) is built **first** and is enough for the puzzle. The real picture: on `section.enter` `mirrors`, once per visit, the twin is built through `crossing._build` and kept as its `early` (the next crossing is free); one 512 × 512 target per mirror, four at most, no mip levels (4.2 MB; 384 × 384 = 2.4 MB if that is too much), drawn one a frame, then the twin's meshes are let go. No people in it. Forbidden while an enemy is awake.
+- **Mirrors** (`mirrors.js`): the fallback picture painted from the twin's data (floor or pit, door or none) is built **first** and is enough for the puzzle. The real picture: on `section.enter` `mirrors`, once per visit, the twin is built through `crossing._build` and kept as its `early` (the next crossing is free); one 512 × 512 target per mirror, four at most, no mip levels (4.2 MB; 384 × 384 = 2.4 MB if that is too much), drawn one a frame, then the twin's meshes are let go. No people in it. Forbidden while an enemy is awake. **The real picture comes only in round 5** with a guard that goes back to the plain one by itself when the device slows; app 1 has the plain picture everywhere, and everything must be understood from it alone (C8).
 - **Memory.** `elsebeth_old` is loaded at `door_guard`; the second prop pack's atlas is 1024 × 1024. Over 110 MB: the maid's picture at 512.
 - **Garbage.** No new object per frame (a fight uses 31.5 of 32.8 KB).
 
@@ -1420,17 +1423,18 @@ One constant, `PIECE` in `src/v2/data/index.js` (1 today). Node tools take `--pi
 | 3 | **CONVENT-B** | `world/convent.js`, new `inn.js`, `eshville.js` (exit), `world/index.js` | §4.2, 4.3 | back half, boss room, inn; all states |
 | 3 | **CAST** | `assets/v2/char3d/*`, busts, `game/cast.js`, `people.js`, `play/motion.js`, clip library | §5, batches 1–2 | `castenemy_check`, `body3d_check`, stills on the Fold |
 | 3 | **MAGIC + SOUND** | `fx/presets.js`, `feel/*`, `game/magic.js`, `ambience.js`, `anchors.js`, `assets/v2/audio` | §8.6, 10.6, 10.7 | `magic_cost`, `sound_bed_check`, loudness ± 6 dB |
-| — | **verifier walks from a finished chapter 1 to the last door; repairs; owner app 1** | | | helps 0, page errors 0 |
+| — | verifier walks from a finished chapter 1 to the last door; repairs | | | helps 0, page errors 0 |
 | 4 | **STAGE** | `game/films.js`, `stagecam.js`, `storyhost.js`, `chapter.js` (anchor, endings) | §8.4, 10.4 | `stage_check`; anchor in both nights, inn, card of `r2` reloaded |
 | 4 | **UI** | `ui/*`, `title/pages.js`, `title_scenes.mjs`, map rows in `p2_tables.js` | §8.7, 10.5 | `screens_check` on both devices |
 | 4 | **SERA-KIT** | new `play/heroes.js`, `moves.js`, `sim.js`, `motion.js` | §7.3 | the hunter equal; **the stop rule is judged here** |
+| — | **verifier, repairs, owner app 1 (C1): the whole chapter in its cut version** | | | helps 0, page errors 0; the chain green with piece 2 |
 | 5 | **SERA-SWAP** | `game/index.js`, `storyhost.js`, `stagecam.js`, `ui/pad.js` | §6, 7.3 | swap at most 0.6 s; chapel and bind by the bot; saves in the middle |
 | 5 | **DRESS + MIRRORS** | `env/baked.js`, the second pack, placements in `world/*`, `game/mirrors.js` | §4, 10.4, batch 3 | draws 32 / 42, 110 MB, fallback kept |
 | 5 | **AUDIT + BALANCE** | `chapter_audit --chapter 4`, `chapter4_beats`, `p2_*.js`, numbers in `enemies.js` | all | whole chapter helps 0, both prop choices, four save shapes, three difficulties; **the hand clock of §2 measured** |
 | — | **verifier, repairs, owner app 2 = the whole chapter** | | | the chain green with piece 2 |
 
 The risk: rounds 3 and 5 leave little slack; if a verifier finds more than a repair pass can hold, one extra round before app 2 is the honest answer.
-**Owner app 1** (after round 3): from the forge to the last door, 1697 whole; the chapel in its **cut version**; the fallback mirror picture everywhere and **one real one in the corridor for the Fold's measure**. **Owner app 2** (after round 5): everything — Sera played in both places and the real mirror pictures if they passed.
+**Owner app 1** (after round **4**: C1): the whole chapter in its **cut version** (Sera is called, not yet played) with films, map and sound; the plain mirror picture everywhere (C8). After round 3 the chapter would stop at the last door without its films, its map and its boss. **Owner app 2** (after round 5): everything — Sera played in both places and the real mirror pictures if they passed.
 **The stop rule for Sera.** If after round 4 the hunter's equal run differs, or the kit needs more than `heroes.js`, `moves.js` and three hooks in `sim.js`, or her body fails `body3d_check`: stop. The piece ships with calling only, and SERA-SWAP becomes a repair lane.
 **The cut version, in one place** (built and proven first, always kept). Chapel: Sera stands at `stand_chapel_w` and `stand_chapel_e`; the hunter calls her light onto the candles while the two waves come at him; the seventh candle frees the door; no swap, no `chapel_door` group. Boss: no `bind`. Text: `kael_candles` for `sera_candles`; `sera_light`, `sera_staff`, the banners `play_*`, `sera_last` and `no_bell` are never shown.
 **App size:** the improved app is 26.3 MB; chapter 2 may weigh **10 MB** (reckoned 8.3): models at 1024 pictures (persons 512), second pack 0.8, music 2.0, busts 0.65, sounds 0.3. Room can be won first: `kael`, `sera`, `edmund` and `banshee_queen` ship 2048 pictures although the scene shrinks them to 1024 (reckoned 0.9 MB; check the trial scenes and the speed test, which draw `kael` too), and `web3d_ship.txt` still carries the pictures of the two trial versions.
@@ -1483,6 +1487,9 @@ The risk: rounds 3 and 5 leave little slack; if a verifier finds more than a rep
 | 17 | twelve rounds of two lanes | five rounds of three | the zones are separate now; the owner sees app 1 after three rounds |
 | 18 | nine new shots | sixteen, eighteen films | talks and cuts are filmed since STAGE |
 | 19 | fights sized as in chapter 1's first draft | one more enemy a group, never more health | BALANCE's own finding |
+| 20 | owner app 1 after round 3 | after round 4 (C1) | after round 3 there are no films, no map and no boss |
+| 21 | a locked exit `to_inn` in both nights | tonight only, only with `sera_joined` (C2) | a locked exit is a wall with a notice, and it would stand in chapter 1 |
+| 22 | the side gate locked until `ev4_open` | no exit without `p2_open` (C3) | the same |
 
 ---
 

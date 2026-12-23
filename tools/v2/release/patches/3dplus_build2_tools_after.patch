@@ -1,0 +1,29 @@
+diff --git a/tools/apk/verify_apk.mjs b/tools/apk/verify_apk.mjs
+index 892b7f9..59c5da7 100644
+--- a/tools/apk/verify_apk.mjs
++++ b/tools/apk/verify_apk.mjs
+@@ -619,6 +619,12 @@ async function run3d() {
+   // 「새로 시작」 = 첫 줄 (기록이 없다) → v2g
+   await page.evaluate(() => { window.__game.top.pages.menu.index = 0; });
+   await page.keyboard.down('Enter'); await page.waitForTimeout(100); await page.keyboard.up('Enter');
++  // 새 이야기는 난이도를 먼저 묻는다 (보통이 골라져 있다)
++  const diff = await page.waitForFunction(() => window.__game?.top?.name === 'v2title' && window.__game.top.info().pages.page === 'diff', null, { timeout: 8000 }).then(() => true).catch(() => false);
++  if (diff) await page.waitForTimeout(700);
++  const dRows = diff ? await page.evaluate(() => window.__game.top.info().pages.items.map((q) => q.label).join('|')) : '';
++  check('「새로 시작」 → 난이도를 묻는 쪽 (이야기 · 보통 · 붉은 달)', diff && dRows.startsWith('이야기|보통|붉은 달'), dRows);
++  if (diff) { await page.keyboard.down('Enter'); await page.waitForTimeout(100); await page.keyboard.up('Enter'); }
+   const g1 = await v2wait(page);
+   await page.waitForTimeout(2500);
+   const gi = await page.evaluate(() => ({ top: window.__game?.top?.name, id: window.__v2?.id, hero: !!window.__v2?.hero, err: window.__v2?.error ? String(window.__v2.error?.message || window.__v2.error) : null, enemies: (window.__v2?.enemies || []).length }));
+diff --git a/tools/v2/game_check.mjs b/tools/v2/game_check.mjs
+index 6cb36c4..5ef437f 100644
+--- a/tools/v2/game_check.mjs
++++ b/tools/v2/game_check.mjs
+@@ -306,6 +306,7 @@ for (const dev of DEVICES) {
+     if (want('v1')) {
+     R.v1 = await page.evaluate(async () => {
+       const g = window.__game, wait = (ms) => new Promise((r) => setTimeout(r, ms));
++      g._pageHidden = false;   // step 1 stops the page's own clock (it steps the scene by hand); with --only v1 no later step had let it go again, and the 2D hero stood still
+       g.go('title', {}, { fade: false }); await wait(400);
+       const dom = document.querySelectorAll('canvas').length, v2 = typeof window.__v2;
+       const { newGameState } = await import('/src/game/state.js'); g.state = g.saves.markDebug(newGameState({ slot: 1, difficulty: 'normal', charId: 'kael' }));

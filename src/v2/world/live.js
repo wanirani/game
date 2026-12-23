@@ -1,0 +1,33 @@
+// PIECE 2 (AREA_FORMAT 17): the lists the lantern, the wind, the stopped figures, the mirrors and the changing parts are read from.
+//   PARTS_LIVE  false: finishArea bakes every `changing` part into the static mesh in the state its flag says (a flag that turns is then seen after a rebuild).
+//               true (ENGINE, round 2): src/v2/game/parts.js draws them and plays the movement; the world leaves them out of the static mesh.
+// The collision box of a changing part is in both cases a box of its own in W.boxes with `part: id`: baked = only when it is solid in this state (a stage
+// part 'blocker'), live = always there with `solid` as the state says (changingBoxes, pushed by game/area.js), so that a flag can switch it as b.gate does.
+export const PARTS_LIVE = false;
+export const LISTS = ['lightables', 'stands', 'wind', 'stilled', 'mirrors', 'changing'];
+export const LIGHT_KINDS = ['candle', 'mirror', 'thorn', 'fog'];
+export const POSES = ['cup', 'bundle', 'turn', 'sit', 'stand'];
+export const MOVES = ['swing', 'slide', 'shrink', 'none'];
+
+/** a flag expression in a state: 'a' · '!a' · 'a|b' (either) */
+export const flagOn = (expr, flags) => !!expr && String(expr).split('|').some((f) => (f[0] === '!' ? !flags?.[f.slice(1)] : !!flags?.[f]));
+/** does this changing part stand in its end state? */
+export const partDone = (c, flags) => flagOn(c.flag, flags);
+/** the solid box of a changing part (its own `box` {x0, x1, z0, z1}, else w x d round x, z) */
+export function partBox(c) { const y = c.y ?? 0, b = c.box ?? { x0: c.x - c.w / 2, x1: c.x + c.w / 2, z0: c.z - (c.d ?? 20) / 2, z1: c.z + (c.d ?? 20) / 2 }; return { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1, y0: y - 20, y1: y + (c.collideH ?? 600) }; }
+/** the boxes of all changing parts, for a world that draws them live: `part` = the id, `solid` = as the flag says now */
+export const changingBoxes = (area, flags = area.flags) => (area.changing ?? []).filter((c) => c.solid?.from || c.solid?.to).map((c) => ({ ...partBox(c), solid: !!(partDone(c, flags) ? c.solid.to : c.solid.from), walk: false, part: c.id }));
+/** what a changing part is as a static stage part in one state: PROPS[mesh] gets every field of the row and `phase` (0 = `from`, 1 = `to`; the live drawer may ask for anything between) */
+export const partMesh = (c, phase) => ({ ...c.look, t: 'deco', mesh: c.mesh, x: c.x, y: c.y ?? 0, z: c.z, w: c.w, h: c.h, d: c.d, rot: c.rot ?? 0, phase, changing: c.id, ...(c.chunk ? { chunk: c.chunk } : {}) });
+
+/** finishArea calls this: fill the six lists; while the parts are not live, bake them */
+export function finishLists(a, flags = {}) {
+  for (const k of LISTS) if (!Array.isArray(a[k])) a[k] = [];
+  if (PARTS_LIVE) return a;
+  for (const c of a.changing) {
+    const done = partDone(c, flags), P = a.stage.parts;
+    P.push(partMesh(c, done ? 1 : 0));
+    if (done ? c.solid?.to : c.solid?.from) { const b = partBox(c); P.push({ t: 'blocker', x: b.x0, z: b.z0, w: b.x1 - b.x0, d: b.z1 - b.z0, y: b.y0, h: b.y1 - b.y0, part: c.id, ...(c.chunk ? { chunk: c.chunk } : {}) }); }
+  }
+  return a;
+}

@@ -76,6 +76,16 @@ for (const [id, a] of Object.entries(liveAreas)) {
   for (const h of [...(a.interact ?? []), ...(a.triggers ?? [])]) if (h.event) liveWorldEvents.add(h.event);
 }
 
+// ───────────────────────── what chapter 1 owned before chapter 2 was built (2026-12-23) ─────────────────────────
+// The chapter is being built now, so an id of the sheet that stands in the code is RIGHT when it is the sheet's own thing, and wrong only when chapter 1
+// had that name before (tools/v2/fixtures/piece1_ids.json, written once with --write-piece1) or when what stands there is not what the sheet says (1b below).
+const P1F = path.join(ROOT, 'tools/v2/fixtures/piece1_ids.json');
+const liveLists = () => ({ AREAS: Object.keys(liveAreas), FLAGS: Object.keys(S.FLAGS), ITEMS: Object.keys(S.ITEMS), CHRONICLE: liveChron.map((c) => [c.id, c.order]), OBJECTIVES: Object.keys(S.OBJECTIVES), EVENTS: [...liveEvents], prompts: Object.keys(S.TEXT.prompts ?? {}), PEOPLE: Object.keys(S.PEOPLE), KINDS: [...liveKinds],
+  models: [...(world?.ACTOR_MODELS ?? [])], shots: [...liveShots], music: [...liveMusic], chapters: Object.keys(S.TEXT.chapters ?? {}), boss: Object.keys(S.TEXT.boss ?? {}), endings: [...liveEnds], dialogs: Object.keys(S.DIALOGS), worldEvents: [...liveWorldEvents],
+  hooks: Object.fromEntries(Object.entries(liveHooks).map(([id, h]) => [id, { spawns: [...h.spawns], exits: [...h.exits], groups: [...h.groups].filter(Boolean) }])) });
+if (process.argv.includes('--write-piece1')) { if (fs.existsSync(P1F)) { console.log('FAIL: ' + P1F + ' exists: it is written once, from the tree before chapter 2'); process.exit(1); } fs.writeFileSync(P1F, JSON.stringify(liveLists(), null, 1) + '\n'); console.log('written: ' + P1F); process.exit(0); }
+const P1 = JSON.parse(fs.readFileSync(P1F, 'utf8'));
+
 // ───────────────────────── 1. ids against the live tables ─────────────────────────
 {
   const hit = [], count = { n: 0 };
