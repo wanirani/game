@@ -510,13 +510,13 @@ const P_STAND = { idle: 5, talk1: 3, talk2: 3, talk3: 2, look_around: 4, lantern
  */
 export function drivePerson(ch, p, dt, near = null) {
   const B = bodyOf(ch), rig = ch.rig, c = ch.anim.cur; if (!c || !B.ok) return;
-  const S = (ch._pp ??= { x: p.x, z: p.z, v: 0.001, look: 0.001, acc: 0.001, back: 3.001, reach: 0.9, go: 0.001 });
+  const S = (ch._pp ??= { x: p.x, z: p.z, v: 0.001, look: 0.001, acc: 0.001, back: 3.001, reach: 0.9, go: 0.001, sh: 0.001, hx: 0.5, hz: 0.5 });
   S.acc += dt; { const dx = p.x - S.x, dz = p.z - S.z, d = Math.sqrt(dx * dx + dz * dz); S.x = p.x; S.z = p.z; if (dt > 0) S.v += ((d < 60 ? d / dt : 0) - S.v) * Math.min(1, dt * 28); }
   if (rig.poseN === B.poseN) return;
   const t = S.acc > 0.1 ? 0.1 : S.acc; S.acc = 0;
   const own = P_OWN[ch.asset.id]; S.go = c.name === 'walk' ? S.go + t : 0;
   const up = P_STAND[c.name], walk = c.name === 'walk', nat = 63.2 * ch.scale / 58 * (rig.restHipY / 1.05); let st = 1;
-  if (walk) { const r = S.v / nat; st = r > 1 ? Math.min(1.42, Math.sqrt(r)) : 1; ch.anim.speed = S.v > 12 ? clamp(r / st, 0.5, 2.2) : 1; } else if (c.name === 'idle') ch.anim.speed = 1;
+  if (walk) { const r = S.v / nat; st = r > 1 ? Math.min(1.42, Math.sqrt(r)) : 1; if (own !== undefined) { const w = S.go > 0.45 && Math.abs(ch.dx * S.hz - ch.dz * S.hx) < 0.01 ? 1 : 0; S.sh += (w - S.sh) * Math.min(1, t * (w > 0 ? 2 : 14)); S.hx = ch.dx; S.hz = ch.dz; if (st > 1.16) st += (1.16 - st) * S.sh; }   /* SERA-KIT K3: once she walks, short quick steps - a long stride opened the habit's hem into a wide stiff bell; the first step and a turn keep the long one (the foot would slide) */ ch.anim.speed = S.v > 12 ? clamp(r / st, 0.5, 2.2) : 1; } else if (c.name === 'idle') ch.anim.speed = 1;
   let look = 0; if (near && !(own !== undefined && own.still)) { const tx = near.x - p.x, tz = near.z - p.z, f = tx * ch.dx + tz * ch.dz, l = tz * ch.dx - tx * ch.dz, a = Math.atan2(l, f); if (f * f + l * l < 90000 && Math.abs(a) < 2) look = clamp(a * 57.3, -55, 55); }
   S.look += (look - S.look) * Math.min(1, t * 6); if (Math.abs(S.look) > 0.5) { PB.deg = S.look * 0.42; pitchBoneS(rig, 'neck', 1); PB.deg = S.look * 0.48; pitchBoneS(rig, 'head', 1); }
   const k = Math.min(1, t * 9); S.back += ((up ?? 0) + (own !== undefined && up !== undefined ? own.back : 0) - S.back) * k; S.reach += ((up === undefined ? 0 : walk ? 0.6 : 0.999) - S.reach) * k;

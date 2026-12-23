@@ -4,6 +4,7 @@
 //   hud.openScreen('map', { onClose })      like every screen it rides on hud.modal 'pause' (the rules stand still); index.js sends the kind here
 // The sheet's two sides, the table and the column are baked (the second side one tick after the first); a still frame is a veil, four drawImages and the
 // few live marks. Nothing is allocated per frame (UI_API 7). What it shows comes from model.map(); the journey is model.travel(id).
+import { HOUSE } from './model.js';   // PIECE 2: the plan of the convent
 import { glassPanel, chamfer, sprite, bakeText, fitText, measure, wrapLines, makeCanvas, clamp, COL, FONTS, gem, TAU } from './draw.js';
 import { bakeIcon } from './icons.js';
 
@@ -17,13 +18,6 @@ const INKS = {   // the two hands
 const PUT = { rosehill: [126, -72] };
 /** the wide sheet, once the third ring is known: the valley as it is, what lies beyond it drawn together (a smooth bend, then 2 : 5), so that the burnt ranch and the fort stand on the same sheet */
 const far = (d) => 0.4 * d + 24 * (1 - Math.exp(-d / 40)), bendX = (x) => (x < -40 ? -40 - far(-40 - x) : x), bendY = (y) => (y < -150 ? -150 - far(-150 - y) : y);
-/** the plan of the convent: [room, x, y, w, h] in the house's own measures (src/v2/world/convent.js sections, the depth drawn double), the rooms' own bells [room, x, y], and the room each errand is in */
-const HOUSE = {
-  w: 11240, h: 3780, rooms: [['court', 0, 0, 1220, 1840], ['cloister', 1220, 740, 1240, 1880], ['mirrors', 2460, 1820, 3040, 800], ['ward', 3390, 2620, 760, 1040], ['chapel', 5500, 1460, 2080, 1160], ['stilled', 7580, 1460, 1540, 1160], ['rest', 9120, 1260, 1040, 1540], ['boss', 10160, 1260, 1080, 1760]],
-  bells: [['cloister', 2140, 2130], ['mirrors', 3340, 2400], ['chapel', 6350, 2430]], anchor: [10700, 2640],
-  doors: [[1220, 1300], [2460, 2220], [3770, 2620], [5500, 2100], [7580, 2100], [9120, 2100], [10160, 2100], [610, 0]],
-  goal: { part_thorns: 'court', meet_agnes: 'court', to_convent: 'court', through_cloister: 'cloister', read_mirrors: 'mirrors', prop_shutters: 'boss', prop_again: 'boss', to_chapel: 'chapel', try_candle: 'chapel', close_shutters: 'chapel', leave_lantern: 'chapel', to_chapel_bell: 'chapel', open_case: 'chapel', sera_candles: 'chapel', kael_candles: 'chapel', wake_stilled: 'stilled', to_door: 'rest', face_bride: 'boss', light_mirrors: 'boss', sera_last: 'boss', send_bride: 'boss', to_anchor_past: 'boss', ring_anchor_now: 'boss' },
-};
 /** a small seeded random: the sheet is the same drawing every time */
 function rnd(seed) { let a = seed | 0; return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 

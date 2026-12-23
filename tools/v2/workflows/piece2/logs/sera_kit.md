@@ -12,3 +12,6 @@
 - 12:56 staff went through her thigh in a run (58 ticks): arm held out, now 0; seedrun 180/180 twice more
 - 12:56 body3d_check --only hero equal byte for byte with the tree before my edits
 - 13:00 K1: the picture of ROAD is a man in mid-jump 130 px IN FRONT of the smith (hero 2576/131 y 91, smith 2640/262); 2852 jumps at a person's box: never at rest on it. A line in the rules test keeps it so
+- 13:01 K4 looked at: at the inn she sits on the bench, hands together behind the bowl's rim (k4.png, k4b.jpg)
+- 13:02 row 4 (white cloth): cause proved in a copy, one line in charr.js (white.png: now / tint off / tint off + line); STAGE's file, so an exact edit in the report
+- 13:03 K3 hem: nuns, Agnes, the youngest, Camilla take short quick steps once they walk (motion.js drivePerson; stride 1.42 -> 1.16, rise 2/s, falls at a turn); body3d_check --only people 60 rows ALL AIMS MET; gown.js tried narrower, shoes came through, put back; k3.jpg

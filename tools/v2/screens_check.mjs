@@ -123,8 +123,25 @@ if (want('node')) {
   ok('a careful player who breaks every jar of the village can afford two or three goods', village >= cheap2 && village >= all * 0.95 && village < all * 2.2, `≈ ${village.toFixed(1)} silver against ${cheap2} (two) and ${all} (all three)`);
 }
 
+// ──────── PIECE 2, no browser: the map, the caller, the rings, the bell's place on the saves of tools/v2/fixtures/saves_p2 ────────
+const P2 = ROOT + 'tools/v2/fixtures/saves_p2/', saveP2 = (n) => { const o = JSON.parse(fs.readFileSync(P2 + n + '.json', 'utf8')); return o.save ?? o; };
+if (want('node2')) {
+  console.log('[node2] chapter 2: the map, the caller, the rings');
+  const { createStory, makeStory } = await import(ROOT + 'src/v2/data/index.js'), { createModel, HOUSE } = await import(ROOT + 'src/v2/ui/model.js'), S2 = makeStory(2), S1 = makeStory(1);
+  const mk = (n, o = {}, S = S2) => { const st = createStory(S, { warn: () => {} }), sv = saveP2(n); if (o.fix) o.fix(sv); st.load(sv.story); return createModel({ STORY: S, st, setCoins() {}, reso: () => null, fillReso() {}, area: () => ({ id: o.area ?? sv.area, era: (o.area ?? sv.area).endsWith('_past') ? 'past' : 'now', twin: null }), coins: () => 0, bellAt: () => o.at ?? null, travelBlock: () => null, travel: () => {} }); };
+  const m = mk('s6_candles').map(), at = mk('s6_candles', { at: 'chapel_bell' }).map(), a = mk('e_card_r2_open').map(), dp = mk('d_eshville_past').map(), ring = (q) => q.rings.length;
+  ok('the hill and the convent are on the sheet, the burnt ranch and the fort are not before the anchor rang', m.places.some((p) => p.id === 'rosehill') && m.places.some((p) => p.id === 'convent' && !p.far) && !m.places.some((p) => p.ring === 2) && !m.wide && ring(m) === 2, `rings ${m.rings.join(' ')} · ${m.places.map((p) => p.id).join(' ')}`);
+  ok('after the anchor: the third ring, both places beyond it, the wide sheet', ring(a) === 3 && a.wide && ['ranch', 'fort'].every((id) => a.places.some((p) => p.id === id)), a.rings.join(' '));
+  ok('at a bell of a room the map says that it joins the two nights only, and no other bell can be rung from there', at.room === S2.TEXT.toasts.room_bell && at.bells.every((b) => b.go !== 'ok'), at.room);
+  const G = S2.MAP.goals, before = new Set(Object.keys(S1.OBJECTIVES)), mine = Object.keys(S2.OBJECTIVES).filter((id) => !before.has(id)), none = mine.filter((id) => !G[id]), noRoom = mine.filter((id) => G[id] && G[id][0] === 'convent' && !HOUSE.goal[id]);
+  ok(`every objective of chapter 2 has a goal on the map (${mine.length})`, none.length === 0, none.join(' ')); ok('…and those of the convent a room on its plan', noRoom.length === 0, noRoom.join(' '));
+  const rooms = Object.keys(S2.TEXT.sections.convent); ok('the plan has every room of the convent', rooms.every((r) => HOUSE.rooms.some((q) => q[0] === r)) && HOUSE.rooms.length === rooms.length, rooms.join(' '));
+  ok('no bell without its place on the sheet (a bell row would have nowhere to stand)', [m, a, dp].every((q) => q.bells.every((b) => q.places.some((p) => p.id === b.place))), dp.bells.map((b) => b.id + '@' + b.place).join(' ') + ' · ' + dp.places.map((p) => p.id).join(' '));
+  const c = mk('s6_candles').called(), c1 = mk('s1_open').called(), M1 = mk('s1_open', {}, S1); ok('who answers: Sera with a picture and a step of her light', !!c && c.id === 'sera' && !!c.portrait && c.level >= 1 && c.level <= 3, JSON.stringify([c1, c])); ok('…nobody in a game of chapter 1', M1.called() === null && M1.bossText === null && M1.ringsHeard() === 0);
+}
+
 // ════════════════════════════ PAGE ════════════════════════════
-const PAGE_PARTS = ['pause', 'book', 'cards', 'bag', 'choice', 'shop', 'map', 'travel', 'letters', 'places', 'persist', 'cut', 'ending', 'alloc'];
+const PAGE_PARTS = ['p2', 'pause', 'book', 'cards', 'bag', 'choice', 'shop', 'map', 'travel', 'letters', 'places', 'persist', 'cut', 'ending', 'alloc'];
 if (PAGE_PARTS.some(want)) {
   const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
   const port = 8200 + Math.floor(Math.random() * 700), srv = await start(port);
@@ -555,6 +572,23 @@ if (PAGE_PARTS.some(want)) {
 
       // ───────────── allocation per frame with each screen open and still; thirty entries flung ─────────────
       // ───────────── MAP: the map, one touch from play and from the pause panel ─────────────
+      if (want('p2')) {
+        const px56 = (r, S) => r.w * S.css >= 55.5 && r.h * S.css >= 55.5, apart = (L) => { for (let i = 0; i < L.length; i++) for (let k = i + 1; k < L.length; k++) if (hits(L[i], L[k])) return `${R(L[i])} on ${R(L[k])}`; return ''; };
+        for (const n of ['s1_open', 's3_hang', 's5_maid_past', 's6_candles', 's8_bride_sent', 'd_eshville_past', 'e_card_r2_open']) {
+          const sv = saveP2(n); await open(sv, '&piece=2');
+          const a = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.tick(6); const early = sc.state.section.label, sec = sc.W.sections.find((q) => sc.sim.hero.x >= q.x0 && sc.sim.hero.x <= q.x1 && (q.z0 === undefined || (sc.sim.hero.z >= q.z0 && sc.sim.hero.z <= q.z1))); for (let i = 0; i < 60 && sc.hud.modal === 'dialog'; i++) { const c = window.__game.canvasRect; F.tapCss(c.x + c.w / 2, c.y + c.h * 0.4, 1); F.tick(10); } F.tick(20); return { early, sec: sec?.label ?? '', area: sc.area.id, modal: sc.hud.modal, map: F.M().cards.map, safe: F.safe(), max: sc.sim.hero.resoMax, pad: (F.M().pad?.buttons ?? []).map((b) => ({ id: b.id, d: b.d })) }; });
+          ok(`${DEV} p2 ${n}: the place line names the room he stands in from the first moment`, a.area === sv.area && a.early !== '' && (a.sec === '' || a.early === a.sec || sv.area !== 'convent_now'), `${a.area} 「${a.early}」 · ring ${a.max}`);
+          await shot('p2_' + n + '_hud'); if (!a.map) { ok(`${DEV} p2 ${n}: the map button is there`, a.modal !== null, 'modal ' + a.modal); continue; }
+          const m = await ev(() => { const F = window.__F; F.tapRect(F.M().cards.map); F.tick(16); return F.M().screen; }), S = a.safe; if (!m || m.kind !== 'map') { ok(`${DEV} p2 ${n}: the map opens`, false); continue; }
+          const T = [m.close, ...m.tabs, ...m.rows], hit = apart([...m.rows, ...(m.lettersIn && m.letters ? [] : [])]) || apart([m.close, ...m.tabs, m.sheet, m.column]);
+          ok(`${DEV} p2 ${n}: the map: every target 56 px or more, inside the frame, none on another; the pin and the marks lie on the sheet`, T.every((r) => px56(r, S)) && T.every((r) => inside(r, m.frame)) && !hit && [...m.marks, ...(m.pin ? [m.pin] : [])].every((q) => q.x > m.sheet.x + 6 && q.x < m.sheet.x + m.sheet.w - 6 && q.y > m.sheet.y + 6 && q.y < m.sheet.y + m.sheet.h - 6), `${hit} rows ${m.rows.map((r) => r.id).join(' ')} · ${m.hint} · bake ${m.bakeMs.toFixed(0)} ms`);
+          await shot('p2_' + n + '_map'); await ev(() => { const F = window.__F; const t = F.M().screen.tabs; F.tapRect(t[F.M().screen.side === 'now' ? 1 : 0]); F.tick(44); }); await shot('p2_' + n + '_map2');
+          for (const id of ['bag', 'chronicle']) { const q = await ev((id) => { const F = window.__F, sc = window.__v2.scene; F.closeBtn(); F.tick(10); if (sc.hud.modal) F.key('Escape'); F.tick(6); const o = sc.hud.openScreen(id); F.tick(20); return { o, m: F.M().screen }; }, id); ok(`${DEV} p2 ${n}: ${id} opens inside the safe area, its targets are 56 px`, !!q.m && inside(q.m.frame, S) && px56(q.m.close, S), q.m ? R(q.m.frame) : 'not open'); await shot(`p2_${n}_${id}`); }
+        }
+        await open(saveP2('s7_door_rest'), '&piece=2');   // the bride's bar, the bust, the bell's place without a bell
+        const b = await ev(() => { const F = window.__F, sc = window.__v2.scene; F.tick(30); const o = sc._state.bind(sc); sc._state = () => { o(); sc.state.pad.bell.none = true; sc.state.boss = { id: 1, name: '엘제베트', hp: 3000, hpMax: 4900, sub: '가시 채찍', phase: 1, kneel: false, fled: false, stagger: 0, staggered: false, mirrors: [2, 4], look: 1 }; }; F.tick(20); const M = F.M(), sk = M.pad.buttons.find((q) => q.id === 'skill'), bl = M.pad.buttons.find((q) => q.id === 'bell'); const p0 = [bl.cx, bl.cy]; let got = false; const ip = sc.sim.emit.bind(sc.sim); F.fire('pointerdown', 61, p0[0], p0[1]); g0: for (let i = 0; i < 3; i++) { F.tick(1, false); if (F.M().pad.buttons.find((q) => q.id === 'bell').down) { got = true; break g0; } } F.fire('pointerup', 61, p0[0], p0[1]); F.tick(2); return { css: F.safe().css, sk: sk.d, bl: bl.d, none: F.M().pad.buttons.find((q) => q.id === 'bell').none, got }; });
+        ok(`${DEV} p2: the bell's place without a bell is greyed and still answers a press`, b.none === true && b.got && b.bl >= 55.5, JSON.stringify(b)); await shot('p2_bride_bar');
+      }
       if (want('map')) {
         await open(54);
         const a = await ev(() => { const F = window.__F; F.tick(40); const m = F.M(); return { map: m.cards.map, chip: m.cards.chip, pause: m.pad?.buttons?.find((q) => q.id === 'pause') ?? null, rect: window.__game.canvasRect, safe: F.safe(), w: F.world() }; }), S = a.safe;

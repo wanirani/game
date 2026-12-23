@@ -15,7 +15,7 @@
 export { Sim, TUNE } from './sim.js';
 export { UNIT } from './tune.js';
 export { MOVES, COMBO, HERO_ANIMS, SERA_MOVES } from './moves.js';
-export { KITS } from './heroes.js';   // PIECE 2 (docs/v2/PLAY_API.md 18): who can be played, and what each of them can do
+export { KITS } from './heroes.js';   // PIECE 2 (docs/v2/PLAY_API.md 19): who can be played, and what each of them can do
 export { KINDS, AI, ATTACKS, kindOf, kindId, registerKind, attackDef } from './enemies.js';
 export { flatArena, bindWorld } from './collide.js';
 export { BREAK_KINDS, DROP_TABLE, PICK, WHAT, seedBreak, breakOne, breakSilent, spawnPickup } from './breakables.js';   // BREAK (docs/v2/PLAY_API.md 13)

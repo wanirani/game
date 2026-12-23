@@ -1,4 +1,4 @@
-// v2 play - WHO IS PLAYED (PIECE 2, SERA-KIT; sheet docs/v2/PIECE2.md 7.3, 6; docs/v2/PLAY_API.md 18). Two kits as tables: the hunter's is the game of chapter 1, untouched; Sera's is hers for eighty seconds.
+// v2 play - WHO IS PLAYED (PIECE 2, SERA-KIT; sheet docs/v2/PIECE2.md 7.3, 6; docs/v2/PLAY_API.md 19). Two kits as tables: the hunter's is the game of chapter 1, untouched; Sera's is hers for eighty seconds.
 //   sim.kit            the kit that is played now (a row of KITS): sim.kit.id 'kael' | 'sera' · .bell .guard .whip = what this one can do (the pad, the bars and the scene ask here)
 //   sim.setHero(id)    who plays this Sim (also opts.hero at `new Sim`): before the area begins, or while the story holds. A fall changes nothing of it
 //   sim.swapHero(id, at)  the same in the middle of a fight, no new Sim: the same row of health, the same enemies. Without `at` she stands where he stood. With at = { x, z } she stands there and HIS place is kept

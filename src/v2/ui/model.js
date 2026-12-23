@@ -14,6 +14,13 @@
 const strip = (s) => String(s ?? '').replace(/^(그 밤|오늘 밤) — /, '');
 const place = (id) => String(id ?? '').replace(/_(now|past)$/, '');   // both nights of one place share a name
 
+/** the plan of the convent: [room, x, y, w, h] in the house's own measures (src/v2/world/convent.js sections, the depth drawn double), the rooms' own bells [room, x, y], and the room each errand is in */
+export const HOUSE = {
+  w: 11240, h: 3780, rooms: [['court', 0, 0, 1220, 1840], ['cloister', 1220, 740, 1240, 1880], ['mirrors', 2460, 1820, 3040, 800], ['ward', 3390, 2620, 760, 1040], ['chapel', 5500, 1460, 2080, 1160], ['stilled', 7580, 1460, 1540, 1160], ['rest', 9120, 1260, 1040, 1540], ['boss', 10160, 1260, 1080, 1760]],
+  bells: [['cloister', 2140, 2130], ['mirrors', 3340, 2400], ['chapel', 6350, 2430]], anchor: [10700, 2640],
+  doors: [[1220, 1300], [2460, 2220], [3770, 2620], [5500, 2100], [7580, 2100], [9120, 2100], [10160, 2100], [610, 0]],
+  goal: { part_thorns: 'court', meet_agnes: 'court', to_convent: 'court', through_cloister: 'cloister', read_mirrors: 'mirrors', prop_shutters: 'boss', prop_again: 'boss', to_chapel: 'chapel', try_candle: 'chapel', close_shutters: 'chapel', leave_lantern: 'chapel', to_chapel_bell: 'chapel', open_case: 'chapel', sera_candles: 'chapel', kael_candles: 'chapel', wake_stilled: 'stilled', to_door: 'rest', face_bride: 'boss', light_mirrors: 'boss', sera_last: 'boss', send_bride: 'boss', to_anchor_past: 'boss', ring_anchor_now: 'boss' },
+};
 export function createModel(env) {
   const S = env.STORY ?? {}, C = S.CHRONICLE ?? {}, I = S.ITEMS ?? {}, SH = S.SHOP ?? {}, T = (S.TEXT && S.TEXT.screens) || {}, st = env.st;
   const read = new Set();

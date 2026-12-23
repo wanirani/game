@@ -127,7 +127,7 @@ export function convent(era = 'now', flags = {}) {
     : [T('ward_burst', 3660, 1080, 220, 60, 'ward.burst'), T('grille_near', 3930, CZ, 70, 250, 'grille.near'), T('table_past', 7790, 800, 60, 480, 'table.past')];
   const nun = modelOf('nun'), young = modelOf('nun_young'), gone = { when: '!anchor_rung', until: 'elsebeth_sent' }, sister = (id, x, z, face, o = {}) => ({ id, model: nun, x, z, face, talk: id.replace('_', '.'), ...gone, ...o });   // once he has rung the anchor bell of 1697 they are on their way to the castle: the house stands empty with its lamps burning
   const actors = now ? [{ id: 'sera', model: 'sera', x: 470, z: 262, face: S, tint: [0.66, 0.66, 0.7], talk: 'sera.court', pose: 'lantern', when: 'sera_convent' },
-    { id: 'camilla', model: modelOf('camilla'), x: BX, y: 214, z: 1478, face: S, talk: null, apart: true, solid: false, when: 'elsebeth_knelt' }]   /* STAGE: at the high window of the mirror room from the moment her sister kneels until she is gone (ev4_bride_sent hides her) */
+    { id: 'camilla', model: modelOf('camilla'), x: BX, y: 214, z: 1478, face: S, talk: null, apart: true, solid: false, when: 'elsebeth_knelt', until: 'elsebeth_sent' }]   /* STAGE: at the high window of the mirror room from the moment her sister kneels until she is gone (ev4_bride_sent shows her through the scene, then hides her) */
     : [{ id: 'agnes', model: modelOf('agnes'), x: 620, z: 590, face: E, talk: 'agnes.court', pose: 'pack', when: '!anchor_rung', until: 'anchor_past' }, sister('sister_cart', 1010, 600, W), sister('sister_cat', 1640, 1040, S), sister('sister_ward', 3890, 1240, S), { id: 'sister_young', model: young, x: 8130, z: 1230, face: S, talk: 'sister.young', ...gone }, sister('sister_table', 8480, 1230, S),
       ...[[10548, 1352], [10482, 1322], [10416, 1356], [10848, 1356], [10914, 1322], [10980, 1354]].map(([x, z], i) => ({ id: 'leaves_' + (i + 1), model: i === 1 ? young : nun, x, z, face: S, talk: null, pose: 'lantern', apart: true, name: '수녀', when: 'elsebeth_sent', until: 'anchor_past' }))];   // STAGE: the six with their lamps round the anchor bell, from the hour the bride is gone until Agnes leads them out (film `seven_go`)
 
@@ -246,7 +246,7 @@ function dress(q) {
   }
   // ROOMS: moonlight that comes in on the open side and lies on the front of the floors (tonight they were nearly black). Low and before him: it lights the floor and hardly the walls
   const pale = (chunk, xs, i, o = {}) => now && add(chunk, xs.map((x) => L(x, o.y ?? 210, o.z ?? 900, o.r ?? 620, [0.84, 0.9, 1], i)));
-  pale('west', [2660], 0.34, { z: 1000 }); pale('mid', [3800], 0.34, { z: 1000 }); pale('east', [4400, 4900, 5330], 0.34, { z: 1000 }); pale('chapel', [5780, 6240, 6700, 7160], 0.58, { z: 880 }); pale('ward', [3770], 0.4, { z: 1500, r: 460, y: 240 }); pale('hall', [7850, 8350, 8850], 0.5); pale('rest', [9640], 0.46, { z: 860, r: 800 });
+  pale('west', [2620], 0.72, { z: 1000 }); pale('mid', [3800], 0.34, { z: 1000 }); pale('east', [4400, 4900, 5330], 0.34, { z: 1000 }); pale('chapel', [5780, 6240, 6700, 7160], 0.74, { z: 880 }); pale('ward', [3770], 0.4, { z: 1500, r: 460, y: 240 }); pale('hall', [7850, 8350, 8850], 0.62); pale('rest', [9640], 0.46, { z: 860, r: 800 });
   // ── the sick room ──
   add('ward', deco('joists', 3770, 300, WZ1, { w: 670, len: 70 }), ...[3604, 3936].map((x) => deco('nightwindow', x, 0, WZ1, { w: 70, h: 104, y0: 132, leaves: now ? 'open' : 'shut', openDeg: 150 })));
   if (now) {
