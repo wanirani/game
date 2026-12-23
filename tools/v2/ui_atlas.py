@@ -73,6 +73,7 @@ def to_rgba(rgb, mode, shade=1.0):
     under *= shade
     if mode == 'thing':   # the whole body of the thing covers what is behind it (its own colour stays as it was painted)
         fill = ndi.gaussian_filter(ndi.binary_erosion(ndi.binary_closing(m > 26, iterations=max(1, int(4 * s))), iterations=1).astype(np.float32), 1.1 * s)
+        L = float((rgb.mean(axis=2) * fill).sum() / max(1.0, fill.sum())); rgb = np.clip(rgb * min(1.65, max(1.0, 96.0 / max(1.0, L))), 0, 255)   # dark iron and feathers: bright enough for a dark panel
         a = np.maximum(a, fill * 0.97); col = np.clip(rgb / np.maximum(a, 0.22)[..., None], 0, 255)
     oa = a + under * (1 - a)
     oc = (col * a[..., None] + SHADE_RGB * (under * (1 - a))[..., None]) / np.maximum(oa, 1e-4)[..., None]

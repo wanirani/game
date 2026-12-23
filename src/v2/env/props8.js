@@ -3,13 +3,28 @@
 import { hash, sm, vnoise } from './geo.js';
 import { PROPS } from './props.js';
 import { WEAR } from './wear.js';
-import { cane, rose } from './props7.js';
+import { cane, rose, tileSlope } from './props7.js';
 
 const fx = (G) => G.fx ?? (G.fx = { glows: [], pools: [], shadows: [] });
 const shadow = (G, x, y, z, rx, rz = rx * 0.6, a = 0.5) => fx(G).shadows.push({ x, y, z, rx, rz, a });
 const UP = [0, 1, 0], FWD = [0, 0, -1], WEST = [-1, 0, 0], EAST = [1, 0, 0], SX = [1, 0, 0], SY = [0, 1, 0], SZ = [0, 0, 1];
 const IRON = [0.42, 0.43, 0.5], RUST = [0.62, 0.36, 0.26], OAK = [0.86, 0.72, 0.6], GREY = [0.5, 0.5, 0.56], LINEN = [0.86, 0.8, 0.68], ASH = [0.42, 0.45, 0.52];
 const lerp = (a, b, t) => a + (b - a) * t, night = (o) => o.old ?? WEAR.age === 'now';
+/**
+ * MEND 2: a roof a hundred years on, the one of the rose wall (props7 tileSlope): what is missing is missing by whole tiles, broken laths and rafters lie over the dark in the holes, tiles have slipped, a few hang over the eaves.
+ * eave, ridge = [y, z]; holes = [[x, f (0 eave .. 1 ridge), rx, rf]] (world x)
+ */
+function brokenRoof(G, x0, x1, eave, ridge, holes, sd) {
+  const l = Math.hypot(ridge[0] - eave[0], ridge[1] - eave[1]), u = [(ridge[0] - eave[0]) / l, (ridge[1] - eave[1]) / l], N = [0, u[1], -u[0]], at = (x, v, d) => [x, eave[0] + u[0] * v + N[1] * d, eave[1] + u[1] * v + N[2] * d], H = [];
+  // the holes come out ragged: each is three overlapping ones
+  for (const [i, h] of holes.entries()) for (let k = 0; k < 3; k++) H.push([h[0] + h[2] * (k - 1) * 0.55, h[1] + (hash(i, k + sd) - 0.5) * h[3] * 0.9, h[2] * (0.42 + 0.3 * hash(k, i)), h[3] * (0.5 + 0.5 * hash(i + 3, k))]);
+  tileSlope(G, x0, x1, eave, (x) => [ridge[0] - 5 * vnoise(x / 120 + sd, 4), ridge[1]], { old: true, holes: H, miss: 0.035, slip: 0.16, seed: sd, k: 1.42 });
+  for (const [i, h] of holes.entries()) for (let k = 0; k < 3; k++) {   // round every hole tiles have come loose: they lie crooked on their neighbours, one hangs into the dark
+    const a = k * 1.57 + hash(i, k) * 1.2, px = h[0] + Math.cos(a) * h[2] * 0.86, pv = Math.max(10, Math.min(l - 12, (h[1] + Math.sin(a) * h[3] * 0.8) * l)), t = (hash(k + sd, i) - 0.5) * 1.9, cs = Math.cos(t), sn = Math.sin(t), P = (e, v, d) => at(px + e * cs - v * sn, pv + e * sn + v * cs, d); if (px < x0 + 10 || px > x1 - 10) continue;
+    G.quad4('claytile', P(-7, -14, 2.5), P(7, -14, 4.5), P(6, 14, 3), P(-6, 14, 2), N, { uv: [[0.03, 0.16], [0.07, 0.16], [0.07, 0.01], [0.03, 0.01]], vary: 0.2, k: 0.38 + 0.2 * hash(i, k + 7), keep: true }); G.quad4('timber', P(-7, -15.5, 1.5), P(7, -15.5, 1.5), P(7, -14, 4.5), P(-7, -14, 2.5), FWD, { tint: [0.24, 0.16, 0.14], vary: 0, keep: true });
+  }
+  for (let c = Math.ceil((x0 + 14) / 78); c * 78 < x1 - 10; c++) G.box('timber', c * 78 - 4, eave[0] - 9, eave[1] - 5, c * 78 + 4, eave[0] - 2, eave[1] + 18, { faces: 'FLR', tint: [0.5, 0.46, 0.48], vary: 0.2 });   // the rafters' ends under the eaves
+}
 /** a horizontal turn: (u along, y, v across) round (cx, cz) */
 const turn = (cx, cz, a) => { const c = Math.cos(a), s = Math.sin(a); return (u, y, v) => [cx + c * u - s * v, y, cz + s * u + c * v]; };
 /** a slab in a turned frame: P(u, y, v), the two broad faces and the edges */
@@ -91,6 +106,7 @@ Object.assign(PROPS, {
     }
     if (o.roof === false) { G.box('trimstone', x0 - 6, yT, z - 12, x0 + w + 6, yT + 7, z + 12, { faces: 'FLRT', ...S }); return; }
     G.box('timber', x0 - 6, yT - 2, z - 15, x0 + w + 6, yT + 5, z - 8, { faces: 'FT', k: 0.7, vary: 0.2 });
+    if (old) { brokenRoof(G, x0 - 6, x0 + w + 6, [yT + 7, z - 20], [yT + 6 + (o.rise ?? 62), z + d], o.gaps ?? [[x0 + w * 0.2, 0.62, 62, 0.4], [x0 + w * 0.47, 0.3, 74, 0.44], [x0 + w * 0.78, 0.7, 84, 0.36]], 7); return; }
     const nx = Math.round(w / 62), rr = o.rise ?? 62; for (let i = 0; i < nx; i++) for (let j = 0; j < 3; j++) { if (old && hash(i * 1.7, j + 11) < (o.holes ?? 0.14)) continue; const a = x0 - 6 + (w + 12) * i / nx, b = x0 - 6 + (w + 12) * (i + 1) / nx, f0 = j / 3, f1 = (j + 1) / 3, Z = (f) => z - 18 + (d + 18) * f, Y = (f) => yT + 6 + rr * f - (old ? 5 * hash(i, j) : 0); G.quad4('claytile', [a, Y(f0), Z(f0)], [b, Y(f0), Z(f0)], [b, Y(f1), Z(f1)], [a, Y(f1), Z(f1)], [0, 0.9, -0.42], { ua: SX, va: [0, 0.4, 0.9], vary: 0.26, k: 1.02, ...(old ? { tint: [0.6, 0.66, 0.8] } : {}) }); }
   },
   /** Light lying on a floor: an arch of the moon ('arch'), a beam that falls out of a mirror or a window ('beam', from w wide at z to w * spread at z - d) or a plain square. It is the floor's own picture, brighter: the floor's light plus c * k, nothing at the rim. d < 0 = it falls away from the camera. { w, d, mat, c, k, skew, spread } */
@@ -120,6 +136,7 @@ Object.assign(PROPS, {
   /** One slope of old clay tiles that climbs away from the camera, along x: x = its middle, y = the eaves, z = the wall's face. { w, d, rise, holes } */
   tileroof(G, x, y, z, o = {}) {
     const w = o.w ?? 600, d = o.d ?? 110, rr = o.rise ?? 66, old = night(o), nx = Math.round(w / 62), x0 = x - w / 2; G.box('timber', x0, y - 6, z - 16, x0 + w, y + 2, z, { faces: 'FB', k: 0.7, vary: 0.2 });
+    if (old) { brokenRoof(G, x0, x0 + w, [y + 3, z - 22], [y + 2 + rr, z + d], o.gaps ?? [[x0 + w * 0.14, 0.6, 58, 0.36], [x0 + w * 0.36, 0.42, 66, 0.5], [x0 + w * 0.63, 0.66, 88, 0.34], [x0 + w * 0.88, 0.4, 56, 0.4]], 11); return; }
     for (let i = 0; i < nx; i++) for (let j = 0; j < 3; j++) { const a = x0 + w * i / nx, b = x0 + w * (i + 1) / nx, f0 = j / 3, f1 = (j + 1) / 3, Z = (f) => z - 22 + (d + 22) * f, Y = (f) => y + 2 + rr * f - (old ? 6 * hash(i, j) : 0);
       if (old && hash(i * 1.7, j + 5) < (o.holes ?? 0.1)) {   // a hole: two rafters and a lath are seen in it, single tiles hang over its edges (VERIFY2: it was a ruler-straight square)
         const R = { tint: [0.34, 0.32, 0.38], vary: 0.2, keep: true }, bw = b - a; for (const q of [0.28, 0.74]) G.quad4('timber', [a + bw * q - 2.4, Y(f0) - 5, Z(f0)], [a + bw * q + 2.4, Y(f0) - 5, Z(f0)], [a + bw * q + 2.4, Y(f1) - 5, Z(f1)], [a + bw * q - 2.4, Y(f1) - 5, Z(f1)], [0, 0.9, -0.42], R); const fm = f0 + 0.17; G.quad4('timber', [a, Y(fm) - 3, Z(fm)], [b, Y(fm) - 3, Z(fm)], [b, Y(fm + 0.03) - 3, Z(fm + 0.03)], [a, Y(fm + 0.03) - 3, Z(fm + 0.03)], [0, 0.9, -0.42], { ...R, k: 1.2 });

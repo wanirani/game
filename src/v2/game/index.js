@@ -62,6 +62,7 @@ const TEX_SRC = {
   flag: { src: 'tex/tex_mossy_stone', desat: 0.35 }, block: { src: 'tex/tex_castle_stone' }, brick: { src: 'tex/tex_wet_stone', desat: 0.8 },
   wood: { src: 'tex/tex_wood' }, dirt: { src: 'tex/tex_dirt' },
 };
+const RIM_SAFE = new Float32Array(5), SAFE_COL = [0.75, 1.25, 2.1, 1.5];   // MEND2: the edge of a hero who cannot be hurt just now ([4] = how strong it is in this tick)
 const WORD = 'word';   // MEND2: a number that is a word (「거울이 지킨다」): ui/hud.js bakeNumber
 const HIDE_BTNS = ['sub', 'skill2', 'swap', 'mount', 'guard', 'lock', 'auto', 'maptog', 'bag'];   // v1 pad buttons with no meaning here (pause = leave, fullscreen stay). skill1 = the whip skill and ult = the bell stay: without them the old pad cannot ring the bell or use a whip ring (INTEGRATE-VERIFY)
 const DASH_TRAIL = RB({ mode: 1, life: 0.24, width: 58, col: [0.45, 0.8, 2.2, 0.5] });
@@ -1143,7 +1144,8 @@ export default class V2Game extends Scene {
     if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
     if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; ha.grasp = this.whip && this.duo.kit.whip && !(this.host !== null && this.host.dir.seat.k > 0) && !(this.rope !== null && this.rope.lent) ? 1 : 0; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
-    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && this.duo.calm <= 0 && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
+    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); this.duo.light(ha); ha.opt.flash = h.flash > 0 ? h.flash * 0.6 : 0; RIM_SAFE[4] = h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && this.duo.calm <= 0 ? Math.min(1, h.ifr * 3) * (0.55 + 0.45 * Math.cos(h.t * 18)) : 0; }   // MEND2: while nothing can hurt him he keeps his colours; a cold edge beats round him three times a second and goes out towards the end (he turned into a grey statue eleven times a second)
+      // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)
     if (this.whip && this.duo.kit.whip && ha.weaponMatrix(ha.place(h.x, this.visY, h.z))) {
       const wp = this.whip, H = this.whipHand, P = this.whipPull, pe = this.whipPullE; let pull = null;
@@ -1479,7 +1481,7 @@ export default class V2Game extends Scene {
         gl.depthFunc(gl.LEQUAL); o.solid = 0; o.alpha = 1; o.flash = fl; o.tint[0] = t0; o.tint[1] = t1; o.tint[2] = t2;
       }
       const dk = this.host !== null ? this.host.dir.k : 0; if (dk > 0) { const t = ha.opt.tint, l = Math.max(t[0], t[1], t[2]) || 1; for (let i = 0; i < 3; i++) RIM_NEAR[i] = RIM_HERO[i] + (0.86 * t[i] / l - RIM_HERO[i]) * 0.65 * dk; RIM_NEAR[3] = RIM_HERO[3] * (1 - 0.56 * dk); }   // (seen from near in a warm room the cold bright edge that makes him readable in play stood round his face like a cut-out)
-      ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; drawn++; }
+      ha.opt.rim = dk > 0 ? RIM_NEAR : this.duo.kit.whip ? RIM_HERO : RIM_SERA; if (RIM_SAFE[4] > 0.01 && dk <= 0) { const R = ha.opt.rim, k = RIM_SAFE[4]; for (let i = 0; i < 4; i++) RIM_SAFE[i] = R[i] + (SAFE_COL[i] - R[i]) * k; ha.opt.rim = RIM_SAFE; } cr.knee = this.duo.kit.whip ? 0.92 : 0.7; ha.draw(cr, HM); cr.knee = 0.6; drawn++; }
     // opaque bodies first, then the townspeople, then what is see-through (ghosts do not write depth: they must come last)
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < L.length; i++) {

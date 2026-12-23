@@ -178,7 +178,7 @@ Object.assign(PROPS, {
   },
   /** A heavy oak beam (deco): from (x, y, z) along +x for o.len, o.r thick; o.posts = add two posts down to o.floor. o.dz = along z instead */
   beam(G, x, y, z, o = {}) {
-    const L = o.len ?? 300, r = o.r ?? 9, T = { faces: 'FLRTB', vary: 0.22, k: o.k ?? 0.9 };
+    const L = o.len ?? 300, r = o.r ?? 9, T = { faces: 'FLRTB', vary: 0.22, k: o.k ?? 0.9, tint: o.tint };
     if (o.dz) G.box('timber', x - r, y - r, z, x + r, y + r, z + L, T); else G.box('timber', x, y - r, z - r, x + L, y + r, z + r, T);
     if (o.posts != null) for (const u of [0.04, 0.96]) { const px = o.dz ? x : x + L * u, pz = o.dz ? z + L * u : z; G.box('timber', px - r, o.posts, pz - r, px + r, y - r, pz + r, { faces: 'FLR', vary: 0.22, k: 0.85 }); }
   },

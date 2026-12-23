@@ -154,7 +154,7 @@ export function createModel(env) {
   /** what the map shows (made when it opens and when something changed, never per frame) */
   function map() {
     if (!MP) return null;
-    const a = env.area ? env.area() : null, at = bellAt(), G = MP.goals[st.state.objective] ?? null, O = G && (S.OBJECTIVES ?? {})[st.state.objective];
+    const a = env.area ? env.area() : null, at = bellAt(), over = st.state.objective === 'r2_end', O = (S.OBJECTIVES ?? {})[st.state.objective], G = over ? null : MP.goals[st.state.objective] ?? null;   // over: the last chapter of this edition is told, nowhere to send him
     const bells = []; for (const b of MP.bells) { const s = bellState(b), at0 = MP.places.find((p) => p.id === b.place); if (!s || !at0 || (at0.open && !test(at0.open))) continue;   // (a bell whose place is not on the sheet yet has nowhere to stand)
       bells.push({ id: b.id, name: b.name, place: b.place, mine: !!b.mine && s === 'awake', state: s, go: bellGo(b, at) }); }
     const reach = st.state.ring | 0, here = a ? MP.areas[place(a.id)] ?? null : null, X = S.TEXT ?? {};
@@ -163,7 +163,7 @@ export function createModel(env) {
       era: eraNow(), here: a ? MP.areas[place(a.id)] ?? null : null, at, rings: MP.rings.slice(0, Math.min(MP.rings.length, Math.max(0, st.state.ring | 0) + 1)), roads: MP.roads,
       places: MP.places.filter((p) => (!p.open || test(p.open)) && !(p.ring === 2 && reach < 2)).map((p) => ({ id: p.id, name: p.name, x: p.x, y: p.y, art: p.art, far: !!p.far, now: !!p.seen && test(p.seen.now), past: !!p.seen && test(p.seen.past) })),
       bells, awake: bells.filter((b) => b.state === 'awake').length, night: test(['done:ev_past_wake']),   // night: he has been in the other one
-      goal: G ? { place: G[0], era: G[1], bell: G[2] ?? null, text: O ? O.text : '' } : null, letters: letters(),
+      goal: G ? { place: G[0], era: G[1], bell: G[2] ?? null, text: O ? O.text : '' } : null, rest: over && O ? O.text : '', letters: letters(),
     };
   }
   /** the journey, asked for on the map: -> 'ok' (it is under way) or the reason */

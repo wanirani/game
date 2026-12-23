@@ -1,2 +1,3 @@
 # MEND 2 - CAMERA
 21:10 start. All 260 pages of before looked at on sheets (/tmp/claude-0/v3d/mend2/camera/sheets). Plan: src/v2/game/sight.js = the real triangles near a talk drawn into a small depth picture for each candidate place (counts fences, bells, wall tops), used once per cut in stagecam.js _search; what still covers = the near plane goes past it (dir.near, index.js _matrix one line).
+21:17 item 1 works: asleep_04 and talk_elise_01 stand free of the fence, asleep_06/07/09 free of the bell's leg. stage_check counts bars (behind head/breast/hips/legs).

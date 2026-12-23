@@ -122,7 +122,7 @@ Object.assign(PROPS, {
       for (let i = 0; i < n; i++) {
         const a = i / n, b = (i + 1) / n, fa = [x + dx * a, y, z + dz * a], fb = [x + dx * b, y, z + dz * b];
         const ca = [fa[0] - nx * dep, y + H(i), fa[2] - nz * dep], cb = [fb[0] - nx * dep, y + H(i + 1), fb[2] - nz * dep];
-        G.quad4(mat, fa, fb, cb, ca, [nx * 0.7, 0.71, nz * 0.7], { keep: true, vary: o.vary ?? 0.3, k: o.k ?? 1, tint, shade, tile: o.tile });
+        G.quad4(mat, fa, fb, cb, ca, [nx * 0.7, 0.71, nz * 0.7], { keep: true, vary: o.vary ?? 0.3, k: o.k ?? 1, tint, shade, tile: o.tile, fog: o.fog });
       }
     });
   },

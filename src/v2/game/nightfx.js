@@ -61,7 +61,7 @@ export class NightFx {
   // ───────── the rules' events ─────────
   /** MEND2: a blow on her that takes nothing while her mirrors keep her young: a cold glass ring on her, and every mirror that is still dark lights up at once - the eye goes to where the answer is */
   warded(x, y, z) {
-    const fx = this.sc.fx, L = this.sc.sim.lits; if (!fx || !this.on) return; const q = fx.quads, W = this.wardT, t = this.sc.sim.time; if (t - W[0] > 0.55 || t < W[0]) { W[0] = t; for (let j = 0; j < this.beams.length; j++) { const m = L[this.beams[j]]; if (m.lit) continue; const my = (m._gy ?? 0) + 96; q.billboard(K.GLOW, m.x, my, m.z - 16, 78, 0.5, WARD, 0.8, 1.1, 0.05); q.billboard(K.RING, m.x, my, m.z - 18, 58, 0.55, RIPPLE, 0.5, 1.1, 0.03); q.ground(K.GLOW, m.x, (m._gy ?? 0) + 1, m.z - 40, 100, 62, 0, 0.5, WARD, 1, 1, 0, 0, 1, 0, 0, 0.05); } }
+    const fx = this.sc.fx, L = this.sc.sim.lits; if (!fx || !this.on) return; const q = fx.quads, W = this.wardT, t = this.sc.sim.time; if (t - W[0] > 0.3 || t < W[0]) { W[0] = t; for (let j = 0; j < this.beams.length; j++) { const m = L[this.beams[j]]; if (m.lit) continue; const my = (m._gy ?? 0) + 96; q.billboard(K.GLOW, m.x, my, m.z - 16, 78, 0.5, WARD, 0.8, 1.1, 0.05); q.billboard(K.RING, m.x, my, m.z - 18, 58, 0.55, RIPPLE, 0.5, 1.1, 0.03); q.ground(K.GLOW, m.x, (m._gy ?? 0) + 1, m.z - 40, 100, 62, 0, 0.5, WARD, 1, 1, 0, 0, 1, 0, 0, 0.05); } }
     fx.particles.emit(SILVER, x, y - 30, z, 0, 1, 0, 0.5, y - 80);
   }
   event(name, a, b) {

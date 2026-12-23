@@ -34,6 +34,8 @@ export function convent(era = 'now', flags = {}) {
       o.pier && { t: 'wall', x, z: o.pier, w, d: z1 + 40 - o.pier, y: h, h: TALL - h, mat: 'plaster', kit: lime('FLR', { ...skins(x, o.pier, w, 40), plinth: 0 }) });   // 12-23: the pier over it where two far walls meet (a black slit stood there, the night behind the house)
   };
   const front = (chunk, x, z, w) => shut(x, z - 60, w, 60, { chunk });
+  /** MEND 2: the foot of the outer wall along the rooms' open side (env/props12.js cutfoot): in front of an indoor floor lies masonry and paving that goes dark, no lawn */
+  const foot = (chunk, x0, x1, z, o = {}) => add(chunk, deco('cutfoot', x0, 0, z, { w: x1 - x0, ...o }));
 
   // ═════════ 1 · court 앞뜰 ═════════  x 0..1200, z 0..860. A low wall crosses it at z 430; its gap (410..830) is where tonight's hedge stands
   add('court', floor(0, 0, 1200, 860, 'sod', { kit: { rag: 34, cell: 48, strips: [{ x0: 470, x1: 770, z0: 0, z1: 640, mat: 'cobworn' }, { x0: 700, x1: 1200, z0: 540, z1: 720, mat: 'cobworn' }, { x0: 0, x1: 1200, z0: 790, z1: 860, mat: 'slabs', rag: 10 }] } }),
@@ -98,6 +100,7 @@ export function convent(era = 'now', flags = {}) {
      shut(10560, BZ1 - 6, 240, 60),
     { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: TALL, collideH: 1000, mat: 'plaster', kit: lime('L', now ? { skin: { L: 'boss' } } : {}) }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
 
+  foot('west', 2440, PIT1, CZ); foot('mid', PIT1, OX + 20, CZ); foot('east', OX + 20, 5480, CZ); foot('chapel', 5476, 7580, HZ); foot('chapel', 5520, 5520 + (CZ - HZ) + 4, HZ, { side: 'L' }); foot('hall', 7580, 9120, HZ); foot('rest', 9120, 10140, HZ); foot('boss', 10140, 11220, BZ0);
   const breakables = [];
   dress({ push: (...p) => P.push(...p), now, past, F, add, deco, L, room: (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i))), mir, CX, AX, ZF, AZ, CZ, WZ1, HZ, cots, anchors, decals, breakables });
   conventWalls({ now, add, deco, ZF, WZ1, AX });   // the pictures on the walls, the floors' runners
@@ -222,7 +225,7 @@ function dress(q) {
   add('court', deco('tileroof', 600, 300, 858, { w: 1280, d: 120, rise: 70 }));
   // what lies outside the walls: the hill's meadow, a row of trees, the ridge (one draw)
   { const tree = now ? [0.63, 0.6, 0.75] : [0.7, 0.92, 0.8], fir = now ? [0.12, 0.125, 0.145] : [0.1, 0.17, 0.15], out = (o) => ({ t: 'deco', chunk: 'far', mat: 'sod', y: -6, ...o });
-    for (const [x, z, w, d] of [[-3000, -900, 2960, 4200], [1250, -900, 3400, 1310], [2490, 420, 3000, 560], [5490, 200, 3630, 570], [9120, 100, 2400, 570], [-40, 1000, 1260, 2300], [1220, 1330, 1240, 1970]]) q.push(out({ mesh: 'apron', x, z, w, d, cell: 420, k: now ? 0.7 : 0.8 }));
+    for (const [x, z, w, d] of [[-3000, -900, 2960, 4200], [1250, -900, 1240, 1310], [-40, 1000, 1260, 2300], [1220, 1330, 1240, 1970]]) q.push(out({ mesh: 'apron', x, z, w, d, cell: 420, k: now ? 0.7 : 0.8 }));
     q.push(out({ mesh: 'firs', x: -900, z: 1500, x1: 700, z1: 1420, n: 9, h: 420, tint: fir, seed: 12 }), out({ mesh: 'firs', x: 900, z: 1560, x1: 2500, z1: 1700, n: 9, h: 430, tint: fir, seed: 17 }), out({ mesh: 'treeline', x: -210, z: 60, x1: -240, z1: 900, n: 4, h: 330, hv: 0.3, wob: 60, kind: 'bare', tint: tree, seed: 4, detail: true }), out({ mesh: 'ridge', x: -3000, z: 2700, x1: 5200, z1: 2700, h: 420, amp: 0.42, seg: 420, depth: 400, tint: now ? [0.5, 0.55, 0.7] : [0.6, 0.62, 0.66], seed: 3 })); }
   // ── cloister ──
   candleW('cloister', 1560, { i: 0.55 }); candleW('cloister', 2060, { i: 0.55 });

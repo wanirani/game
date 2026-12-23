@@ -7,7 +7,7 @@
 //   streak (kind 7): the path of the tip over the last ticks (three points a tick); pos = centre line, aux = tangent, u = strength, v = -1 | +1, radius (additive)
 import { TRAIL_N, TRAIL_PER } from './sim.js';
 export const WHIP_VERT = 10;
-const TRAIL_SEC = TRAIL_N;   // one section per remembered point (28, as before: it was 10 points with 3 curve pieces between each)
+const TRAIL_SEC = (TRAIL_N - 1) * 2 + 1;   // MEND2: a section at every remembered point and one between each two, on a curve through them (28 straight pieces of 30 to 60 px showed their corners when the tip was fast)
 const SHARD_LEN = 11.5;
 const TRAIL_P = new Float32Array(TRAIL_N * 3), TRAIL_T = new Float32Array(TRAIL_N * 3), TRAIL_K = new Float32Array(TRAIL_N);   // the streak's points, unit tangents, fold dimming (scratch of writeWhipMesh - nothing is made per frame)
 
@@ -150,7 +150,8 @@ export function writeWhipMesh(whip, vtx, alpha, tmp) {
   }
   // the tick's own corner (the tip follows the authored curve with a little lag and is then put on the target: the last two ticks of a strike meet at
   // some 65 degrees) is rounded: two passes of a 1-2-1 mean over the inner points - the head (the tip) and the tail stay where they are
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 6; pass++) {   // MEND2: six passes (two left the corner to be seen)
+    let kp = TK[0]; for (let i = 1; i < TRAIL_N - 1; i++) { const k = TK[i]; if (pass < 2) TK[i] = Math.min(k, 0.25 * kp + 0.5 * k + 0.25 * TK[i + 1]); kp = k; }   // (a fold goes dark softly, not with a cut edge)
     let px = TP[0], py = TP[1], pz = TP[2];
     for (let i = 1; i < TRAIL_N - 1; i++) { const q = i * 3, cx2 = TP[q], cy2 = TP[q + 1], cz2 = TP[q + 2]; TP[q] = 0.25 * px + 0.5 * cx2 + 0.25 * TP[q + 3]; TP[q + 1] = 0.25 * py + 0.5 * cy2 + 0.25 * TP[q + 4]; TP[q + 2] = 0.25 * pz + 0.5 * cz2 + 0.25 * TP[q + 5]; px = cx2; py = cy2; pz = cz2; }
   }
@@ -162,9 +163,15 @@ export function writeWhipMesh(whip, vtx, alpha, tmp) {
     TT[q] = lx2; TT[q + 1] = ly2; TT[q + 2] = lz2;
   }
   for (let j = 0; j < TRAIL_SEC; j++) {
-    const q3 = j * 3, q = j / (TRAIL_SEC - 1), str = H[j * 4 + 3] * TK[j] * Math.pow(1 - q, 1.3), rad = w0 * (1 - 0.8 * q);
+    const i = j >> 1, odd = j & 1, i1 = i + odd, q = j / (TRAIL_SEC - 1), str = 0.5 * (H[i * 4 + 3] * TK[i] + H[i1 * 4 + 3] * TK[i1]) * Math.pow(1 - q, 1.7), rad = w0 * (0.06 + 0.94 * Math.pow(1 - q, 1.4)) * Math.min(1, 0.45 + j * 0.14);   // MEND2: thin at the tip, full just behind it, thin and faint at the old end
+    let x = TP[i * 3], y = TP[i * 3 + 1], z = TP[i * 3 + 2], ux = TT[i * 3], uy = TT[i * 3 + 1], uz = TT[i * 3 + 2];
+    if (odd) {   // half way between two points: Catmull-Rom (-1 9 9 -1) / 16
+      const a0 = Math.max(0, i - 1) * 3, b0 = i * 3, c0 = i1 * 3, d0 = Math.min(TRAIL_N - 1, i1 + 1) * 3;
+      x = 0.5625 * (TP[b0] + TP[c0]) - 0.0625 * (TP[a0] + TP[d0]); y = 0.5625 * (TP[b0 + 1] + TP[c0 + 1]) - 0.0625 * (TP[a0 + 1] + TP[d0 + 1]); z = 0.5625 * (TP[b0 + 2] + TP[c0 + 2]) - 0.0625 * (TP[a0 + 2] + TP[d0 + 2]);
+      ux += TT[c0]; uy += TT[c0 + 1]; uz += TT[c0 + 2]; const l = Math.sqrt(ux * ux + uy * uy + uz * uz); if (l > 1e-3) { ux /= l; uy /= l; uz /= l; } else { ux = TT[b0]; uy = TT[b0 + 1]; uz = TT[b0 + 2]; }
+    }
     for (let s = -1; s <= 1; s += 2) {
-      vtx[o] = TP[q3]; vtx[o + 1] = TP[q3 + 1]; vtx[o + 2] = TP[q3 + 2]; vtx[o + 3] = TT[q3]; vtx[o + 4] = TT[q3 + 1]; vtx[o + 5] = TT[q3 + 2]; vtx[o + 6] = str; vtx[o + 7] = s; vtx[o + 8] = rad; vtx[o + 9] = 7;
+      vtx[o] = x; vtx[o + 1] = y; vtx[o + 2] = z; vtx[o + 3] = ux; vtx[o + 4] = uy; vtx[o + 5] = uz; vtx[o + 6] = str; vtx[o + 7] = s; vtx[o + 8] = rad; vtx[o + 9] = 7;
       o += WHIP_VERT;
     }
   }
