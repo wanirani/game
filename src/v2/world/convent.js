@@ -217,17 +217,17 @@ function dress(q) {
     const chunk = x < 3500 ? 'west' : 'east', openW = now && i !== 1; add(chunk, deco('nightwindow', x, 0, ZF, { w: 84, h: 140, y0: 96, leaves: openW ? 'open' : 'shut', moon: i === 2, openDeg: 150 }));
     if (openW) { if (i) moonOn(chunk, x, ZF - 30, { w: 96, d: 230, shape: 'beam', spread: 1.25, skew: -0.22, c: [0.3, 0.4, 0.58] }); add(chunk, L(x, 190, ZF - 70, 330, MOON, 0.9)); }
   }
-  for (const x of [2560, 2810, 2990, 3270, 3420, 4210, 4440, 4680, 4880, 5120, 5380]) candleW(x < 3500 ? 'west' : 'east', x, { i: 0.7 }); candleW('mid', 4030, { i: 0.7 });
+  for (const x of [2560, 2810, 2990, 3270, 3420, 4210, 4440, 4680, 4880, 5120, 5424]) candleW(x < 3500 ? 'west' : 'east', x, { i: 0.7 }); candleW('mid', 4030, { i: 0.7 });
   if (now) {
     room('west', [2640, 3300], 320, 1080, 520, 0.36, MOON); room('mid', [3780], 320, 1140, 520, 0.5, MOON); room('east', [4400, 5050], 320, 1080, 560, 0.34, MOON);
     for (const [, x] of mir) { const chunk = x < 3000 ? 'west' : x < 4000 ? 'mid' : 'east'; add(chunk, deco('floorlight', x, 0, ZF - 12, { shape: 'beam', w: 74, d: 170, c: AMBER, k: 0.62, base: 0.16, spread: 1.9 }), L(x, 60, ZF - 70, 190, [1, 0.66, 0.32], 0.34)); }   // what burns behind the glass that night falls out onto tonight's tiles
     worn('west', 2500, 900, 230, 5, 3, ZF, 30, [[2636, 2744], [3070, 3190]]); worn('east', 4170, 1290, 230, 7, 12, ZF, 30, [[4260, 4380], [4500, 4620], [4750, 4830], [4940, 5060], [5160, 5300]]);
     add('west', deco('roseclimb', 3480 - 100, 0, ZF - 2, { w: 160, h: 220, dens: 4, roses: 0.36 }), deco('tilebits', 2700, 0, 1060, { w: 160, d: 70, n: 8 })); add('mid', deco('tilebits', 3680, 0, 1060, { w: 160, d: 80, n: 8 }));
-    add('east', deco('roseclimb', 4180, 0, ZF - 2, { w: 120, h: 180, dens: 5, roses: 0.36 }), deco('smallmirror', 4790, 0, ZF, { cracked: true, w: 60, h: 110, y0: 60 }), deco('smallmirror', 4400, 0, ZF, {}), deco('smallmirror', 5330, 0, ZF, { cracked: true })); decal('puddle', 5190, 1120, 34, 20); decal('leaves', 5200, 1200, 70, 40);
+    add('east', deco('roseclimb', 4180, 0, ZF - 2, { w: 120, h: 180, dens: 5, roses: 0.36 }), deco('smallmirror', 4790, 0, ZF, { cracked: true, w: 60, h: 110, y0: 60 }), deco('smallmirror', 4400, 0, ZF, {}), deco('smallmirror', 5368, 0, ZF, { cracked: true })); decal('puddle', 5190, 1120, 34, 20); decal('leaves', 5200, 1200, 70, 40);
     anchors.push({ id: 'mist_pit', kind: 'mist', x: 3170, y: -120, z: 1150, size: 1.6 });
   } else {
     room('west', [2640, 3200], 300, 1100, 560, 0.36, HONEY); room('mid', [3780], 300, 1150, 560, 0.5, HONEY); room('east', [4400, 5050], 300, 1100, 560, 0.36, HONEY);
-    add('west', deco('bundle', 3230, 0, 1262, { n: 3 }), deco('smallmirror', 2900, 0, ZF, {})); add('east', deco('bundle', 4260, 0, 1262, { n: 2 }), deco('smallmirror', 4790, 0, ZF, { w: 60, h: 110, y0: 60 }), deco('smallmirror', 4400, 0, ZF, {}), deco('smallmirror', 5330, 0, ZF, {})); decal('straw', 3100, 1200, 60, 30);
+    add('west', deco('bundle', 3230, 0, 1262, { n: 3 }), deco('smallmirror', 2900, 0, ZF, {})); add('east', deco('bundle', 4260, 0, 1262, { n: 2 }), deco('smallmirror', 4790, 0, ZF, { w: 60, h: 110, y0: 60 }), deco('smallmirror', 4400, 0, ZF, {}), deco('smallmirror', 5368, 0, ZF, {})); decal('straw', 3100, 1200, 60, 30);
   }
   // ── the sick room ──
   add('ward', deco('joists', 3770, 300, WZ1, { w: 670, len: 70 }), ...[3604, 3936].map((x) => deco('nightwindow', x, 0, WZ1, { w: 70, h: 104, y0: 132, leaves: now ? 'open' : 'shut', openDeg: 150 })));

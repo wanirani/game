@@ -72,7 +72,9 @@ export function wallRelief(G, F, len, y0, y1, o) {
       const u = len * (i + 0.5 + (hash(sd + i * 5.1, 3.7) - 0.5) * 0.36) / ns, y = y0 + (S.y ?? h * 0.6) + (S.jit ?? 0) * (hash(i, sd + 9) - 0.5) + (S.alt && i % 2 ? S.alt : 0), hw = S.w / 2, hh = S.h / 2;
       if ((o.keep ?? []).some(([p, q]) => u - hw - 8 < q && u + hw + 8 > p) || (o.holes ?? []).some((r) => u - hw - 8 < r.u1 && u + hw + 8 > r.u0 && y - hh - 10 < r.y1 && y + hh + 10 > r.y0)) continue;
       used.push([u - hw - 9, u + hw + 9, y - hh - 9, y + hh + 9]);
-      F.face(G, 'stone', u - hw, u + hw, y - hh, y + hh, 0.5, { k: S.dark ?? 0.13, vary: 0, tint: S.tint });
+      if (S.w > 20) {   // a niche for the dead, as deep as an arm: one flat black face read as a hole in the picture (12-23). The shadow of the lintel, the back wall, the lit ledge
+        const D = S.dark ?? 0.13; F.face(G, 'stone', u - hw, u + hw, y + hh * 0.36, y + hh, 0.5, { k: D * 1.6, vary: 0, tint: S.tint }); F.face(G, 'stone', u - hw, u + hw, y - hh * 0.6, y + hh * 0.36, 0.5, { k: D * 3.6, vary: 0.1, tint: S.tint }); F.face(G, 'stone', u - hw, u + hw, y - hh, y - hh * 0.6, 0.5, { k: D * 6, vary: 0.1, tint: S.tint });
+      } else F.face(G, 'stone', u - hw, u + hw, y - hh, y + hh, 0.5, { k: S.dark ?? 0.13, vary: 0, tint: S.tint });
       F.box(G, 'trimstone', u - hw - 5, u + hw + 5, y + hh, y + hh + 6, 0, 3, { faces: 'FT', vary: 0.05 }); F.box(G, 'trimstone', u - hw - 6, u + hw + 6, y - hh - 5, y - hh, 0, 4.2, { faces: 'FT', vary: 0.05, k: 1.05 });
       F.box(G, 'trimstone', u - hw - 4.5, u - hw, y - hh, y + hh, 0, 2.4, { faces: 'F', vary: 0.05, k: 0.92 }); F.box(G, 'trimstone', u + hw, u + hw + 4.5, y - hh, y + hh, 0, 2.4, { faces: 'F', vary: 0.05, k: 0.92 });
     }
