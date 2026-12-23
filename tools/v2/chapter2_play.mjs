@@ -627,7 +627,14 @@ try {
   const o = await open(); log(`opened: ${JSON.stringify(o)}${resume ? ' (continuing after beat ' + resume.beat + ' ' + resume.beatId + ')' : ' (clean save)'}`);
   if (o.err || !o.story || o.hud !== 'ui') throw new Error('the game did not open as 「본 게임」 with the story and the new interface: ' + JSON.stringify(o));
   ST.open = o;
-  if (resume) { await settle(3000); const s = await st(); log(`resumed: ${s.area} ${s.x},${s.z},y${s.y} hp ${s.hp}/${s.hpMax} goal 「${s.obj}」 modal ${s.modal} enemies ${s.left}`); }
+  if (resume) {
+    await settle(3000); let s = await st(); log(`resumed: ${s.area} ${s.x},${s.z},y${s.y} hp ${s.hp}/${s.hpMax} goal 「${s.obj}」 modal ${s.modal} enemies ${s.left}`);
+    if (s.modal === 'end') {   // the save after chapter 1's ending comes up with its card: a player taps 「이 밤에 남아 계속한다」, closes the book, and Elise is there with the letter
+      for (let i = 0; i < 60 && !(await ev(() => window.__v2?.scene?.hud?.metrics?.().end?.ready ?? false).catch(() => false)); i++) await play(30, { bot: false });
+      const q = await ev(() => { const m = window.__v2.scene.hud.metrics?.().end; if (!m?.rows?.length) return null; const g = window.__game, v = window.__v2.scene.state, r = g.canvasRect, z = m.rows[0]; const x = r.x + (z.x + z.w / 2) / v.viewW * r.w, y = r.y + (z.y + z.h / 2) / v.viewH * r.h, f = (t) => window.dispatchEvent(new PointerEvent(t, { pointerId: 33, pointerType: 'touch', isPrimary: false, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: t === 'pointerup' ? 0 : 1, pressure: t === 'pointerup' ? 0 : 0.5 })); f('pointerdown'); f('pointerup'); return z.label; });
+      await play(180, { bot: false }); s = await st(); log(`the card of chapter 1: tapped 「${q}」 → modal ${s.modal} goal 「${s.obj}」`);
+    }
+  }
   for (const b of P) {
     if (ONLY ? !ONLY.includes(b.id) : (b.side || SKIP.includes(b.id) || (resume && b.n <= RB))) continue;
     BEAT = b.id; beatHelp = []; const t0 = Date.now(); let r;
