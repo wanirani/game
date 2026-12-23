@@ -74,6 +74,16 @@ Object.assign(PROPS, {
     G.lift = l0; G.shade = s0;
   },
   /**
+   * MEND 2: the round hollow of an arched niche (`guardniche`), laid on its flat dark sheet: courses of stone that run round it and close in a half dome, drawn in the light that falls into a hollow (it was one sheet with a black
+   * fold down its middle). (x, y, z) and { w, h } as the niche's; { foot = 20: where its plinth ends, k = 1, lit = -1 (the light comes from the left: the right inside is lit) .. 1 }
+   */
+  nichehollow(G, x, y, z, o = {}) {
+    const r = (o.w ?? 112) / 2, h = o.h ?? 196, ys = h - r, y0 = o.foot ?? 14, k0 = o.k ?? 1, s = -(o.lit ?? -1), n = 14, m1 = 5, m2 = 7, T = 118, l0 = G.lift; G.lift = false;
+    const at = (i, j) => { const t = (i / n - 0.5) * 3.1416, up = j > m1 ? (j - m1) / m2 * 1.5708 : 0, py = j <= m1 ? y0 + (ys - y0) * j / m1 : ys + r * Math.sin(up), q = r * Math.cos(up), v = j <= m1 ? py : ys + r * up, sd = Math.sin(t) * s, dp = Math.cos(t), k = k0 * (0.2 + 0.95 * Math.max(0, sd) ** 1.6 + 0.16 * Math.max(0, -sd) ** 3) * (1 - 0.72 * Math.pow(Math.min(1, v / (ys + r * 1.5708)), 2.2)) * (0.72 + 0.28 * Math.min(1, (py - y0) / 30)) * (1 - 0.3 * dp * Math.min(1, v / ys)); return { p: [x + q * Math.sin(t), y + py, z - 1], uv: [0.13 + (t * r + 60) / T * 0.5, -(v - dp * 11) / T * 0.5], k: [k, k, k * 1.04] }; };
+    for (let i = 0; i < n; i++) for (let j = 0; j < m1 + m2; j++) { const A = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], tip = j === m1 + m2 - 1, B = tip ? A.slice(0, 3) : A, e = { uv: B.map((q) => q.uv), mul: B.map((q) => q.k), vary: 0.1, keep: true }; if (tip) G.tri('stone', A[0].p, A[1].p, A[2].p, FWD, e); else G.quad4('stone', A[0].p, A[1].p, A[2].p, A[3].p, FWD, e); }
+    G.lift = l0;
+  },
+  /**
    * MEND 2: where a room is cut open towards the camera: the foot of the wall that stood there. Two rows of squared stones, broken off just under the floor (they shift, some are gone and the rubble of the core shows),
    * their front, a gutter's shadow and worn paving that is lost in the dark before the picture ends. So no lawn begins at an indoor floor. (x, z) = the floor's front left corner, y = the floor. { w (along x), th = 44 (the wall's
    * thickness), dep = 30 (how far the paving lies under the floor), out = 330 (where it is black), seed }. Nothing of it is higher than the floor. core, pave = other materials (a part of the house that has no rubble or flags yet would pay a draw for them), rocks: false. side: 'L' = the same foot along z beside a floor that ends to the left (w runs from z away, no paving)

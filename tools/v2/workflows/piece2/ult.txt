@@ -1,0 +1,101 @@
+THE BELL STRIKES, AND THE GREAT BLOW 「만월의 종」 (written 2026-12-23 21:55 UTC)
+
+WHY. The owner plays the app on an unfolded Galaxy Z Fold by touch (120 Hz) and wrote this morning, word for word:
+  "그리고 저 종 기술은 뭐야? 적이 전혀 타격을 안받는데"   (what is that bell skill? the enemies take no blow from it at all)
+  "그리고 화려한 필살기는 나중에 습득하는거야?"             (and is a flashy finishing move something one learns later?)
+Older words of theirs that hold here: "3d지만 타격감(효과, 음향 등) 최고로 살려줘, 마법 등도 3d로 화려하게. 최적화로 느리지 않고 경쾌한 움직임이 느껴지게" · "세라의 세 번째 공격은 빛이 커서 작은 적을 가립니다" (a light that hides the
+enemy is a fault) · "인물의 비율과 움직임이 왜 이렇게 이상하게 느껴지지?" (bodies and motion are looked at critically).
+There is no such move in the game: the design only had friends who are called. We answer with two things in the next app: the short bell STRIKES, and the hunter has a GREAT BLOW of his own from the start.
+
+WHERE YOU WORK. ONLY in the separate work tree /tmp/claude-0/v3d/ult (a git worktree of the same repository, detached; node_modules is linked). Use absolute paths; run every tool with `cd /tmp/claude-0/v3d/ult`. The live
+tree /home/user/game is being finished and checked by others: read it if you must, NEVER write there. The three builders share the work tree: keep to your files, and in a file that is not yours make small exact edits
+(Edit tool, re-read just before). Save nothing to git (no commit, no push, no checkout, no stash, no reset): the main session takes your work out as a patch. Log a line every 10 to 15 minutes in
+/tmp/claude-0/v3d/ult/tools/v2/workflows/piece2/logs/ult_<lane>.md (time by `date -u +%H:%M`, never ahead of the clock). Pictures and scratch go to /tmp/claude-0/v3d/ultpics/<lane>/. Browser tools: TMPDIR=/dev/shm.
+The machine has 4 processors and is busy: one browser at a time per lane, no checks longer than you need, never kill a process that is not yours.
+Read first: docs/v2/PLAY_API.md (1, 4, 7, 10-16), docs/v2/FX.md (3, 5, 15-18), docs/v2/ENGINE_API.md (1, 2, 8), docs/v2/UI_API.md (1-3, 11), docs/v2/SOUND_FEEL.md (16), docs/v2/WHIP*.md if there is one. Code words, comments: English.
+Every word the player sees: Korean, full sentences, simple words, no dash characters, no jargon.
+
+========================================================================================================================
+A. THE BELL STRIKES (short press = the echo)
+========================================================================================================================
+As before it reveals the hidden, breaks a mage's spell and answers a boss (onBell). NEW: the ring of sound is a blow.
+ - The ring runs out from him; an enemy is hit AT THE MOMENT THE DRAWN RING REACHES HIM (delay = distance / the ring's speed; full reach TUNE.echoR 260 in about 0.22 s). Rules and picture use one number: TUNE.bellV.
+ - Damage TUNE.bellMv 0.8 x dmgBase (about 9; not the whip's temper), a number, a hit light on the body, the material's own sound under the bell. Small enemies are pushed about 70 px straight away from him and stagger 0.35 s (a wind-up
+   that can be broken is broken); heavy ones (poise) flinch and lose a little balance; flyers drop and tumble; hidden ghosts are revealed AND hit in the same moment; a boss takes the damage and the look of a hit, her
+   own answers (onBell) stay as they are, nothing else interrupts her. A push never puts anybody into a wall, over an edge or into a thing (use the push the whip's blows use).
+ - It fills no gauge. Its rest stays 2.2 s. The long press (cross, knell) is unchanged. Sera has no bell.
+ - Flag TUNE.bellHit = true; off = the game of before, bit for bit (tools/v2/play_seedrun.mjs turns it off with the others).
+ - Worth it but no better than the whip against one enemy: with one enemy the bell's 0.52 s give less than the whip's; with three or more around him it is the right thing. Prove it with numbers.
+
+========================================================================================================================
+B. THE GREAT BLOW 「만월의 종」
+========================================================================================================================
+The moon of the gauge (three cells of resonance: hero.reso / hero.resoMax) fills as he strikes. When it is FULL a button lights up; one press spends the whole moon. He has it from the first fight of the game; the first time
+the moon is full the game tells him once. Calling Sera costs one cell as before: a real choice. Sera, when she is played, has none.
+
+RULES (src/v2/play/ult.js new, small hooks in sim.js / heroes.js, numbers in tune.js)
+  TUNE.ult = { on: true, T: 2.5, r: 460, up: 200, down: 120, tolls: [0.56, 0.92, 1.28], tollMv: 1.6, lances: [1.5, 1.98], lanceMv: 1.0, slam: 2.14, slamMv: 13, push: 420, stun: 1.3, after: 0.35 }   (times in rule seconds from the press; tune them together with SHOW)
+  - inp.ult = the press. It can go when hero.reso has all whole cells, he is on the ground, and he is free as for the call: from standing, running, guard, the recovery of a blow or of a roll, out of a held charge, and ALSO out of
+    being hurt (it is a way out). A press at a moment when it cannot go is kept like the skill's (bufT / bufHold) and goes on the first tick it can. A press with a moon that is not full: emit('deny', h, 'ult', 'reso').
+  - hero.act = 'ult', hero.actT = seconds since the press. The moon is spent at the press. He is untouchable from the press until TUNE.ult.after seconds after the end. He stands (turned to the nearest enemy) until the leap of the slam.
+  - THE NIGHT HOLDS ITS BREATH: from the press to the slam every enemy, every shot in the air and every timer of an enemy or a boss stands still (like sim.hold, but its own flag: they keep their pose, they are not walked back). No attack can begin.
+  - Reached = every living enemy within r on the floor plan and between down and up in height who is not behind a solid wall of the building he stands in (use what the rules have for "strikes through a wall"); hidden ghosts are revealed for the length.
+  - Toll i: each reached enemy takes tollMv. Lances: between lances[0] and lances[1] light falls on the reached enemies one after another, each gets up to four lances of lanceMv (with fewer than three enemies the others fall
+    around him and hit nothing). Slam: slamMv, pushed away with `push`, stunned `stun`. Damage takes the whip's temper and the difficulty like every blow of his.
+  - NOBODY DIES BEFORE THE SLAM: until then damage leaves 1 health. All who are beaten fall at the slam together. Bosses: the damage goes through the same path as a blow, so every threshold of theirs (flight, kneeling, ageing, the
+    bride's floors) holds exactly as it does today and happens after the slam; a kneeling or fled boss takes nothing.
+  - Breakable things within 260 break at the slam (breakAt). The gauge does not fill by the great blow itself.
+  - It ends cleanly in every case: T is over; the story takes the hero (hold / a cut), he is swapped for Sera, the area is left, sim.reset. If it is cut before the slam the moon is given back.
+  - Events, the only thing SHOW and BUTTON listen to:  emit('ult', hero, kind, i, e, x, y, z)   kind = 'start' | 'toll' (i = 0..2) | 'lance' (i, e = enemy or null, the place) | 'slam' | 'end' (i = 1 when it was cut)
+  - hero.ultK = 0..1 how full the moon is (whole and broken cells), hero.ultOk = full and allowed now.
+  - Flag TUNE.ult.on; off = bit for bit the game of before.
+  BALANCE. An ordinary enemy near him falls to one great blow (soldier 110, corpse 112, ghost nun 84, maid 220 health), the armoured one (520) loses about half, a boss (4500 to 4900) 5 to 6 percent. The moon fills in about 25 to 30 blows.
+  Report the measured numbers: blows to fill, damage to one, the time the two bosses take with and without it (the careful player of the balance tools), deaths. Easier is wanted, trivial is not: a boss fight should lose at most a third of its length.
+
+SHOW (src/v2/fx/ult.js new = its looks, src/v2/game/ultshow.js new = who listens and drives; hooks: fx/index.js, fx/presets.js (list), game/index.js, play/motion.js (his pose; the picture only), src/v2/whip (the lash), src/v2/feel (sound, vibration))
+  There is an unused look `ult.bloodmoon` (fx/presets.js, function ultBloodMoon + STEP[K.ULT]): bell, three tolls, eight beams, a finish. Take what is good; its red is wrong here (red = enemies' warnings). OURS IS MOONLIGHT: silver white, pale
+  blue, warm bell gold, a few drops of deep red at the very end. The bar: the owner opens the Fold, presses it, and says wow. The whole screen takes part, in depth, and every beat is felt.
+   0.00 - 0.50  THE MOON RISES. The world goes dark and blue (all tiers: not only the post effect, see how the crossing tints the place), sound draws in. He bends, then lifts the bell shard over his head; the lash uncoils and turns slowly round him, made of
+                light. A great full moon (real craters, soft edge, a halo) rises behind him from the ground to over his head. On the ground a dial of twelve marks turns out from his feet to r 460, lines of light, each mark lights up. The camera goes in and
+                down to him (about 60 percent of the distance, 8 to 10 degrees lower), quick and smooth, never through a wall, never with his head or feet out of the picture.
+   0.56 / 0.92 / 1.28  THREE TOLLS. A bell of light as tall as he is swings in front of the moon. Each toll: a ring on the ground and one in the air run out to the edge, every reached enemy is lit from the ring's side, shakes, a number; the lash whirls one
+                wider turn (120, 240, 400) and leaves a ribbon; the camera steps back a third of the way each time, a short stop and a push in the hand.
+   1.50 - 1.98  LANCES OF MOONLIGHT. Tall thin beams fall on the enemies from the sky one after another, faster and faster, each with a ring, a mark on the ground, a point light, a number. They stand BESIDE the enemies' faces, never a white wall over them.
+   2.00 - 2.14  He leaps (his real body, knees drawn up, both hands on the handle, about 90 up), the lash straight over him like a line of light.
+   2.14         THE SLAM. A long stop (0.12 s), one soft flash (never a full white screen: at most 0.45, and the setting for flashes holds), the lash strikes the ground before him, the ground cracks in lines of light, three rings, dust that is lit, shards of
+                the moon and slow silver petals fly out, everybody who is beaten flies back and dissolves in light, the camera is back at its own place with one strong shake that dies in 0.4 s.
+   to 2.5 + 1 s The dark lifts, petals and sparks sink, the moon breaks up. He stands, the lash coils. 0.3 s after the slam the stick already moves him.
+  His name for it, 「만월의 종」, stands for 1.1 s in the lettering of the names of places (BUTTON draws it, you say when: at 'start').
+  Hard limits. The reached enemies and the hero can be seen at every moment (the owner's fault list). Indoors (ossuary vault, inn, convent rooms, belfry) the moon is made small enough to stand under the ceiling and in front of the wall. Works on low, mid and high tier;
+  at most 14 more draw calls and no new texture over 256 x 256; nothing is compiled or built at the first press (made ready at load); no garbage to speak of (measure: under 4 KB a frame more than the same moment without it); steady at 60 and 120 Hz. Reduced
+  shake and flash settings are obeyed. Works with slow time and hit stop: the rules run on the same time as you, follow the EVENTS and hero.actT, no clock of your own for the beats.
+  And the bell's blow (A): the ring you see is the ring that hits; the light on each enemy comes at his moment; more push in sound and hand than today's echo, less than the great blow.
+
+BUTTON (src/v2/ui/pad.js, hud.js, model.js, draw.js, src/v2/data/text.js; hooks: game/index.js (inp.ult, state.pad.burst), storyhost.js or where lessons live, the old pad, the settings page that explains the buttons, tools/fonts)
+   - A new round button `burst` 「필살기」, action 'skill2' (key D, pad button 5 as in src/data/controls.js), d 64, near (128, 132) from the attack button = over 「종」, left of 「솜씨」. It never lies on another button or label on fold_open, fold, phone2 and at the largest
+     size and lettering (padLayout; left-handed too). Emblem: the atlas has it now, sprite name 'burst'.
+   - It shows how full the moon is: not full = the emblem dimmed, a silver arc round the rim growing with hero.ultK (repaint only when a step changes, as the others). FULL = bright, gold rim, gold name plate, and a halo that breathes (its own small canvas, only
+     transform / opacity, nothing painted per frame), one short bell sound and one light tap in the hand at the moment it fills. Pressed when not full: a notice 「달이 가득 차야 쓸 수 있습니다.」 (as the others answer). While Sera is played: not there. During cuts,
+     crossings, veil, modal: as the other buttons.
+   - The moon of the status block breathes with it when it is full.
+   - The lesson, once in a game, the first time the moon is full while an enemy is awake: a pill like the others 「필살기」 with the words 「달이 가득 찼습니다. 「필살기」를 누르면 주위의 적을 모두 칩니다.」; it goes when he has used it, or after 18 s. An old save has never seen it = it comes. No save
+     field that an older app cannot read (see how other late fields are kept).
+   - The bell's own words follow the new blow: text.js `echo` = 「종」을 짧게 누르면 종소리가 적을 밀어내고 숨은 것을 드러냅니다. (in the same manner of speech as its neighbours), and wherever the buttons are explained (settings, chronicle, help).
+   - The name 「만월의 종」 for 1.1 s at the start of the blow: large, in the lettering of place names, low in the left third, never over him; no per-frame painting.
+   - The old pad (the switch in the settings): its place `skill2` is shown and named 필살.
+   - Keys and gamepad: works, and the pages that name keys name it.
+   - Fonts: python3 tools/fonts/build_fonts.py if a new letter is needed, then --check.
+   - Tools that count or name the buttons follow (screens_check, game_check, game_iverify, pad checks).
+
+========================================================================================================================
+C. PROOF (each lane its own; the main session runs the whole release list later)
+========================================================================================================================
+  RULES : tools/v2/play_rules_test.mjs (new tests for both; all pass) · play_seedrun.mjs --against tools/v2/fixtures/seedrun_ch1.json equal with the flags off · the bots: give the chapter bots (chapter 1 and chapter 2 players) the great blow (used when the moon
+          is full and two enemies or a boss are near) and the bell as a blow when three are near; run each chapter once to its end with the full integration: no help, no page error, every event of the story comes (a group that dies in the slam, the queen's flight
+          and kneeling, the bride's four steps, the bind and the swap to Sera, the crossings) · cases by hand: at an edge, on stairs, before a wall, in the last tick before a talk, with a shot in the air, during the queen's scream, twice in a row with a gift of reso.
+  SHOW  : strips (0.1 s apart) of the whole blow on fold_open at: the square of eshville_now, the graveyard, the ossuary vault, the queen, the rose hill, the convent corridor, the bride; one on phone2; one at tier low. You look at every one of them and say what is
+          still wrong. A film (30 fps, mp4 or webp) of one great blow at the square and one of the bell's blow for the owner. Draw calls, garbage, first-press cost.
+  BUTTON: screens_check fold_open and phone2 (all groups that touch the pad, the HUD and the settings), fonts --check, story checks if a text of the story table changed, pictures: not full, half, full, pressed, the lesson, the name, the old pad.
+  Docs: PLAY_API (new section 18), FX.md (19), UI_API (11.4), GDD 7 (one line in the table of buttons), each short.
+INTEGRATION. RULES lands the events first (within 25 minutes, with the numbers above) so that the others can hang on them; until then test with a stub. BUTTON lands inp.ult second. Say in your log when a piece is in. Files: play/* RULES · fx/*, whip/*, feel/*, play/motion.js,
+game/ultshow.js SHOW · ui/*, data/text.js, tools of the screens BUTTON · game/index.js all three, small exact edits.

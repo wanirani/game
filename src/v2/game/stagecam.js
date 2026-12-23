@@ -545,6 +545,7 @@ export class StageCam {
     const edge = (x, y, z) => { const w = (x - T[0]) * T[3] + (y - T[1]) * T[4] + (z - T[2]) * T[5]; if (w < 40 || w > 520) return 0; const s = Math.abs((x - T[0]) * T[5] - (z - T[2]) * T[3]) / fl * this.F / w - this.Vw / 2; return clamp(1.2 - Math.abs(s + 4) * w / this.F / 17, 0, 1) * Math.min(1, 170 / w); };
     const eL = over ? this.L : null; let o = 0, g = 0; if (S.k !== 'hero' && !this.seat.on) { o = body(h.x, h.y + 60, h.z); g = edge(h.x, h.y + 60, h.z) * (eL !== null && eL.k === 'hero' ? 0.6 : 1); }
     for (let i = 0; i < P.length; i++) { const q = P[i]; if (q.on && q !== S.p && Math.abs(q.x - S.x) + Math.abs(q.z - S.z) < 700) { o = Math.max(o, body(q.x, (q.y ?? S.y) + 60, q.z)); g += edge(q.x, (q.y ?? S.y) + 60, q.z) * (eL !== null && eL.p === q ? 0.6 : 1); } }
+    const Y = this.sc.sim.enemies ?? []; for (let i = 0; i < Y.length; i++) { const q = Y[i]; if (q.dead || q.def?.boss || q === S.e || Math.abs(q.x - S.x) + Math.abs(q.z - S.z) > 600 || Math.abs(q.y - S.y) > 60) continue; o = Math.max(o, body(q.x, q.y + 60, q.z)); g += edge(q.x, q.y + 60, q.z) * 0.7; }
     p += o * 190 + Math.min(1.5, g) * 26; let ax = S.a3?.dx ?? 0, az = S.a3?.dz ?? 0; if (this.L !== null && (S.k !== 'person' || S.p.turns)) { ax = this.L.x - S.x; az = this.L.z - S.z; } const al = Math.sqrt(ax * ax + az * az) || 1, t = -(ax * T[3] + az * T[5]) / al / fl; return p + Math.max(0, -0.12 - t) * 90;
   }
   /** what stands in the way of this place: 1e4 = it cannot be, else a small cost */

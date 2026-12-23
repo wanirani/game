@@ -324,6 +324,16 @@
   "singles": {
    "shard": "2a8e3aee-9b28-4a9e-8640-f5e9c122d324",
    "knot": "004c9083-6e92-4e76-9206-34dd2f5ed946"
+  },
+  "burst": {
+   "date": "2026-12-23",
+   "what": "the button of the great blow: moon, bell and lash; two of one prompt, the second kept",
+   "jobs": [
+    "bec9f1f3-9af1-4197-8d71-bd00f30b1414 (spare: the blade is cut off from the lash)",
+    "e1d62974-7c63-4eec-9e80-ebf61f30d74c (kept)"
+   ],
+   "credits": 1.0,
+   "prompt": "a great full moon disc of frosted cut crystal with softly engraved craters, a small ornate silver church bell hanging in front of the moon's centre, a single coiled whip lash sweeping in one bold spiral around the disc with a tiny sharp blade tip, a few short rays of light from behind the disc + the family's material line, soft warm golden inner glow in the bell only"
   }
  }
 }

@@ -28,7 +28,7 @@ export function dressBack({ push, now, past, F, add, deco, L, room, candleW, bea
   }
 
   // ═════════ before the door ═════════ (floor free from wall to wall: his thrust reaches 226)
-  add('rest', deco('joists', 9640, 330, ZF, { w: 1000, len: 60, herbs: past }), deco('ceilbeams', 9640, 332, ZF, { at: [9380, 9664, 9868], len: 280, broken: 1 }), deco('guardniche', 9760, 0, ZF, { w: 116, h: 204 }), deco('nightwindow', 9470, 0, ZF, { w: 92, h: 150, y0: 112, leaves: past ? 'shut' : 'open', openDeg: 150 }),
+  add('rest', deco('joists', 9640, 330, ZF, { w: 1000, len: 60, herbs: past }), deco('ceilbeams', 9640, 332, ZF, { at: [9380, 9664, 9868], len: 280, broken: 1 }), deco('guardniche', 9760, 0, ZF, { w: 116, h: 204 }), deco('nichehollow', 9760, 0, ZF, { w: 116, h: 204, k: past ? 1.5 : 1.25 }), deco('nightwindow', 9470, 0, ZF, { w: 92, h: 150, y0: 112, leaves: past ? 'shut' : 'open', openDeg: 150 }),
     deco('leaftablet', 9960, 86, ZF, { w: 164, h: 84, open: past ? !!(F.prop_stone || F.prop_wood) : !!F.prop_stone }), deco('sidebar', 10131, 190, 0, { z0: 996, z1: ZF, arm: 1080, s: -1 }), deco('leafbar', 10058, 190, ZF, { w: 146, at: [9998] }));
   if (now) {
     room('rest', [9640], 320, 1000, 760, 0.55, MOON); add('rest', L(9470, 180, ZF - 70, 360, MOON, 1), L(10070, 60, 1200, 300, [1, 0.72, 0.36], 0.5)); red('rest', 9470, ZF - 20, { w: 100, d: 380, skew: -0.16 });

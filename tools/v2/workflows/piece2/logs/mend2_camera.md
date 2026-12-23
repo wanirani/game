@@ -4,3 +4,4 @@
 21:22 hang_01..03: Edmund stands beside Kael on the terrace (films2 PAGES grave.hang), faces seen; also counts other people in the way, back views, people cut by the edge.
 21:31 temper_home_04 (Kael with the grip), bridge_sign_01, open_04 set by hand; full run of both chapters going (a1).
 21:44 looked at 60 pages of chapter 1 in the new pictures: nobody covered; rook_01 (crate) tuned, over-shoulder edge cuts tuned.
+21:52 all of chapter 1 looked at (128 pages): 0 heads outside, 0 covered. Chapter 2 running.

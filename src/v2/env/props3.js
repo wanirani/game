@@ -245,16 +245,16 @@ Object.assign(PROPS, {
     }
     shadow(G, x, y, z, 74 * s, 42 * s, 0.6);
   },
-  /** MEND2: a heap of bones: a low dark mound all but hidden under long bones, skulls on and before it, in the larger ones a rib cage half sunk in. o.h (about 2.6 h wide, 1.7 h deep) */
+  /** MEND2: a heap of bones: a low mound that is itself bones and skulls (the painted wall of them, k_bone), long bones lying on it, skulls on and before it, in the larger ones a rib cage half sunk in. o.h (about 2.6 h wide, 1.7 h deep) */
   bonepile(G, x, y, z, o = {}) {
-    const h = o.h ?? 46, r = (o.w ?? h * 2.4) / 2, sd = x * 0.31 + z * 0.17, q = Math.max(0.9, Math.min(1.1, h / 50)), dz = 0.64, N = 13, up = (px, pz) => { const t = Math.min(1, Math.hypot((px - x) / r, (pz - z) / (r * dz))); return y + h * 0.7 * (1 - t * t); };
-    const R = (i, k) => r * k * (0.8 + 0.42 * hash(i % N + sd, 3)), pt = (i, k, f) => { const a = i * 2 * Math.PI / N; return [x + Math.cos(a) * R(i, k), y + h * f, z + Math.sin(a) * R(i, k) * dz]; }, ST = { vary: 0.5, tile: 130, tint: [1.12, 1.04, 0.94] };
-    for (let i = 0; i < N; i++) for (const [k0, f0, k1, f1, kk] of [[0.86, 0, 0.62, 0.42, 0.78], [0.62, 0.42, 0.26, 0.66, 0.95]]) { const a = (i + 0.5) * 2 * Math.PI / N; if (Math.sin(a) > 0.6) continue; G.quad4('soil', pt(i + 1, k0, f0), pt(i, k0, f0), pt(i, k1, f1), pt(i + 1, k1, f1), [Math.cos(a) * 0.6, 0.76, Math.sin(a) * 0.5], { ...ST, k: kk }); }
-    { const c = []; for (let i = 0; i < N; i++) c.push(pt(i, 0.26, 0.66)); G.poly('soil', c, [0, 1, 0], { ...ST, k: 1 }); }
+    const h = o.h ?? 46, r = (o.w ?? h * 2.4) / 2, sd = x * 0.31 + z * 0.17, q = Math.max(0.9, Math.min(1.1, h / 50)), dz = 0.64, N = 13, up = (px, pz) => { const t = Math.hypot((px - x) / r, (pz - z) / (r * dz)); return y + h * (t < 0.26 ? 0.66 : t < 0.62 ? 0.66 - (t - 0.26) * 0.667 : Math.max(0, 0.42 - (t - 0.62) * 1.75)); };
+    const R = (i, k) => r * k * (0.8 + 0.42 * hash(i % N + sd, 3)), pt = (i, k, f) => { const a = i * 2 * Math.PI / N; return [x + Math.cos(a) * R(i, k), y + h * f, z + Math.sin(a) * R(i, k) * dz]; }, ST = { vary: 0.22, tint: [1.0, 0.95, 0.86], ua: [1, 0, 0], va: [0, 0.86, 0.5] };
+    for (let i = 0; i < N; i++) for (const [k0, f0, k1, f1, kk] of [[0.86, 0, 0.62, 0.42, 0.78], [0.62, 0.42, 0.26, 0.66, 0.95]]) { const a = (i + 0.5) * 2 * Math.PI / N; if (Math.sin(a) > 0.6) continue; G.quad4('bone', pt(i + 1, k0, f0), pt(i, k0, f0), pt(i, k1, f1), pt(i + 1, k1, f1), [Math.cos(a) * 0.6, 0.76, Math.sin(a) * 0.5], { ...ST, k: kk * 1.05 }); }
+    { const c = []; for (let i = 0; i < N; i++) c.push(pt(i, 0.26, 0.66)); G.poly('bone', c, [0, 1, 0], { ...ST, k: 1.05 }); }
     const big = h >= 48, deep = (py) => 0.62 + 0.42 * Math.min(1, (py - y) / (h * 0.62)), dim = (c, py) => { const f = deep(py); return [c[0] * f, c[1] * f * (0.94 + 0.06 * f), c[2] * f * (0.86 + 0.14 * f)]; };
-    const nb = big ? 17 : 12;
+    const nb = big ? 10 : 7;
     for (let i = 0; i < nb; i++) {   // thigh and arm bones, lying as they fell: most of them on the side one sees, some over the edge of the heap
-      const a = -Math.PI * (0.02 + 0.96 * ((i * 0.618 + 0.1) % 1)), rr = r * (0.2 + 0.66 * Math.sqrt((i + 0.5) / nb)), bx = x + Math.cos(a) * rr, bz = z + Math.sin(a) * rr * dz, d = a + 1.57 + (hash(i + 4, sd) - 0.5) * 2.4, l = (11 + 7 * hash(i, 7 + sd)) * q, ex = Math.cos(d) * l, ez = Math.sin(d) * l * 0.75, b0 = up(bx - ex, bz - ez) + 2, b1 = up(bx + ex, bz + ez) + 2.4 + 4 * hash(i, 2);
+      const a = -Math.PI * (0.02 + 0.96 * ((i * 0.618 + 0.1) % 1)), rr = r * (0.16 + 0.6 * Math.sqrt((i + 0.5) / nb)), bx = x + Math.cos(a) * rr, bz = z + Math.sin(a) * rr * dz, d = a + 1.57 + (hash(i + 4, sd) - 0.5) * 1.3, l = (9 + 5 * hash(i, 7 + sd)) * q, ex = Math.cos(d) * l, ez = Math.sin(d) * l * 0.75, b0 = up(bx - ex, bz - ez) + 1.4, b1 = up(bx + ex, bz + ez) + 1.6 + 1.6 * hash(i, 2);
       longbone(G, [bx - ex, b0, bz - ez], [bx + ex, b1, bz + ez], (1.7 + 0.5 * hash(i, 5)) * q, dim(BONES[i % 3], (b0 + b1) / 2));
     }
     const side = hash(sd, 1) > 0.5 ? 1 : -1;
@@ -264,7 +264,7 @@ Object.assign(PROPS, {
       G.tube('white', [cx - 13 * q, cy + 15 * q, cz], [cx + 12 * q, cy + 16.4 * q, cz], 2 * q, 1.7 * q, 4, T);
     }
     const S = big ? [[-0.1, 0.02, 1.14], [-0.42, -0.2, 1.02], [0.12, -0.36, 1.06], [-0.2, -0.62, 0.96], [0.46, -0.5, 1], [-0.72, -0.3, 0.9], [0.76, -0.12, 0.88]] : [[0.04, 0, 1.08], [-0.36, -0.26, 1], [0.4, -0.3, 0.98], [-0.04, -0.58, 0.92], [0.7, -0.24, 0.86]];
-    S.forEach(([u, w, k], i) => { const px = x + u * side * r, pz = z + w * r * dz, R1 = 9 * k * q, py = up(px, pz) + R1 * 0.7; skull(G, [px, py, pz], R1, (hash(i, sd) - 0.5) * 2.2, (hash(sd, i + 3) - 0.45) * 0.9, (hash(i + 9, sd) - 0.5) * 1.5, dim(BONES[(i + 1) % 3], py)); });
+    S.forEach(([u, w, k], i) => { const px = x + u * side * r, pz = z + w * r * dz, R1 = 9 * k * q, py = up(px, pz) + R1 * 0.42; skull(G, [px, py, pz], R1, (hash(i, sd) - 0.5) * 2.2, (hash(sd, i + 3) - 0.45) * 0.9, (hash(i + 9, sd) - 0.5) * 1.5, dim(BONES[(i + 1) % 3], py)); });
     shadow(G, x, y, z, r * 1.12, r * 0.74, 0.55);
   },
   skullwall(G, x, y, z, o = {}) { PROPS.niche(G, x, y, z, { ...o, w: o.w ?? (o.h ?? 160) * 1.4 }); },
