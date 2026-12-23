@@ -44,7 +44,7 @@ const boostOf = (state) => state.opts.difficulty * CB.opts.diffOvr;
  * 상대 선수단. 단계의 tiers[].opp 와 (난이도 '쉬움'이면) opts.easyOpp 만큼 sim 능력치를 옮긴다 — 종합 능력 숫자가 아니라 경기에 들어가는 값이라
  * 경기 전 화면의 막대에도 그대로 보인다. 순위표를 굴리는 어림 계산(quicksim)은 종합 능력만 본다.
  */
-function oppSquad(state, clubId) {
+export function oppSquad(state, clubId) {
   const list = squadOf(state, clubId, boostOf(state));
   const cut = [CB.tiers[state.club.tier].opp, state.opts.difficulty < 0 ? CB.opts.easyOpp : null].filter(Boolean);
   if (!cut.length) return list;

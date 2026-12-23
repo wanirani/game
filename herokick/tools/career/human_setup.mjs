@@ -1,6 +1,6 @@
 // tools/career/human_setup.mjs — '사람 대신' 이 도전 모드의 경기를 뛴다. 담당 tools.
 //
-//   node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/human_setup.mjs --n 0.7 --seed 1 [--role FW] [--tier 0] [--model plain|weak] [--diff -1|0|1] [--set tiers.0.half=90,…] [--json a.json]
+//   node tools/simtest/humanplay.mjs --only MATCH --setup tools/career/human_setup.mjs --n 0.7 --seed 1 [--role FW] [--tier 0] [--model plain|weak] [--level -1|0|1] [--set tiers.0.half=90,…] [--json a.json]
 //
 // 사람 대신은 진짜 입력 코드(core/input.js)로 방향키와 단추를 누른다: 12–18틱 늦게 보고, 8방향으로만 밀고, 게이지를 틀리게 뗀다. 우리 팀의 나머지 넷과 상대 다섯은 게임의 AI 다.
 // real_sim.mjs 의 '내 팀도 AI' 는 승률과 포지션 균형을 재고, 이 파일은 사람이 손쓸 수 있는지를 잰다: 슛 · 골 · 내 선수가 공을 만지는 횟수.

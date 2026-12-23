@@ -63,8 +63,9 @@ export const CB = {
     speed: { speed: 0.85, stamina: 0.15 }, power: { strength: 0.7, heading: 0.3 }, shot: { shotPower: 0.6, shotAcc: 0.4 },
     pass: { pass: 1 }, tech: { dribble: 0.5, touch: 0.5 }, defense: { tackle: 1 }, keeper: { keeper: 1 },
   },
-  // 15.4 S-15 '눌러 쓰는 눈금' s = 2 + 0.08a. 켜 두었다: 지금의 sim 에서 동네 경기의 슛이 영웅 경기(7.4)의 59% (끔, 4.4) → 70% (켬, 5.2), 한 판 골 0.7 → 1.1
-  // (tools/career/measure_matches.mjs --n 112 --from 20 --ai normal,easy --soft 0|1, 2026-12-21). sim 이 바뀌면 다시 잰다.
+  // 15.4 S-15 '눌러 쓰는 눈금' s = 2 + 0.08a. by = 따로 쓰는 눈금 [바탕, 기울기]: 슛과 패스는 낮은 능력치를 더 끌어올린다(능력치 30 에서 +1.5, 99 에서는 거의 같다) —
+  // 그래야 동네 경기에서도 골이 난다. PLAY3 의 sim 으로 잰 값(2026-12-23, tools/career/measure_matches.mjs --n 112 --from 20, 포지션 FW · GK): 한 판 슛이 영웅 경기(8.45)의
+  // 67% → 78%, 유효 슛이 영웅 경기(8.03)의 60% → 73%, 한 판 골 1.75 → 2.29. 내 선수에게도 같은 눈금이다. sim 이 바뀌면 다시 잰다.
   scale: { soft: true, softBase: 2, softMul: 0.08, by: { shot: [4.2, 0.058], pass: [4.2, 0.058] } },
   soon: ['footR', 'footL', 'stamina', 'heading'],       // CA1 에서 다 들어가지 않는 능력치 ('곧 반영' 꼬리표, 4.2). 화면에서는 맨 뒤에 놓는다
   locked: ['footR', 'footL'],                   // 경기에 아직 하나도 쓰이지 않아 포인트를 줄 수 없는 능력치. S-4 가 들어오면(CA2) 비운다
@@ -89,6 +90,8 @@ export const CB = {
   },
   shop: { boots: 60, resetPerLv: 20 },          // 코인 쓸 곳: 축구화 색 하나, 포인트 초기화 = 레벨 × 20
 
+  // opp = 상대 다섯이 경기에 들고 들어가는 sim 능력치에 더하는 값(골키퍼는 defense 만). 종합 능력 · 순위표 계산은 그대로다. PLAY3 뒤로 능력치 몇 점(OVR ±4)으로는 승부가
+  //   거의 움직이지 않아 넣었다. 달리는 빠르기가 가장 크게 듣는다: −2.5 는 달리기 6%쯤. 우리 팀 이김 50–55% → 65%, 서툰 사람 대신(human_setup.mjs --model weak)의 짐 57% → 30%.
   // 5.1 + 6.1 + 6.3. n 리그 경기, cup 컵 평균 경기(어림), half 반 길이(초), W 수당, xf 경험치 배수, g · pcap 인기도, pneed 들어가는 인기도
   tiers: [
     { n: 7, cup: 0, half: 60, ai: 'easy', ovr: [24, 32], opp: { speed: -2.5, shot: -1, defense: -1 }, W: 30, crowd: [0, 30], xf: 1.0, g: 0.7, pcap: 12, lvCap: 8, pneed: 0 },
@@ -101,7 +104,7 @@ export const CB = {
     { n: 7, cup: 2, half: 120, ai: 'hard', ovr: [67, 79], W: 520, crowd: [8000, 60000], xf: 3.3, g: 1.0, pcap: 80, lvCap: 52, pneed: 56 },
     { n: 7, cup: 2, half: 120, ai: 'legend', ovr: [76, 90], W: 800, crowd: [25000, 80000], xf: 3.8, g: 1.0, pcap: 100, lvCap: 60, pneed: 70 },
   ],
-  opts: { diffOvr: 4, easyOpp: { speed: -1, shot: -1, pass: -1, defense: -1 }, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3 },   // 5.1 선택지, 16.3 의 조언
+  opts: { diffOvr: 4, easyOpp: { speed: -1.5, shot: -2, pass: -2, defense: -2, power: -1 }, lengths: [0.75, 1, 1.5], lengthStep: 10, minHalf: 30, lossAdvice: 3 },   // 5.1 선택지, 16.3 의 조언. easyOpp = '쉬움' 에서 상대에게 더 거는 값 (tiers[].opp 와 같은 모양)
   forfeit: { goals: 3, rate: 4 },               // 13.4 의 9: 경기 포기는 0 대 3. 경험치 · 수당 · 인기도는 없다
 
   rate: {                                       // 6.2. 횟수는 모두 60초 반으로 바꾼 값

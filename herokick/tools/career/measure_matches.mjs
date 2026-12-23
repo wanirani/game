@@ -53,7 +53,7 @@ for (let k = from; games.length < N; k++) {
   for (let r = 0; r < 7 && games.length < N; r++) {
     const f = SE.fixtureAt(st, r);
     const mine = G.mySquad(st);
-    const opp = G.squadOf(st, f.opp);
+    const opp = M.oppSquad(st, f.opp);                         // 상대만 받는 값(tiers[].opp)까지 게임과 같은 식으로
     games.push({ ovr: [G.teamOvr(mine), G.teamOvr(opp)], a: put(mine, `m${k}_${r}`), b: put(opp, `o${k}_${r}`), seed: 7000 + k * 10 + r });
   }
 }
