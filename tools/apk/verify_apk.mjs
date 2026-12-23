@@ -619,6 +619,12 @@ async function run3d() {
   // 「새로 시작」 = 첫 줄 (기록이 없다) → v2g
   await page.evaluate(() => { window.__game.top.pages.menu.index = 0; });
   await page.keyboard.down('Enter'); await page.waitForTimeout(100); await page.keyboard.up('Enter');
+  // 새 이야기는 난이도를 먼저 묻는다 (보통이 골라져 있다)
+  const diff = await page.waitForFunction(() => window.__game?.top?.name === 'v2title' && window.__game.top.info().pages.page === 'diff', null, { timeout: 8000 }).then(() => true).catch(() => false);
+  if (diff) await page.waitForTimeout(700);
+  const dRows = diff ? await page.evaluate(() => window.__game.top.info().pages.items.map((q) => q.label).join('|')) : '';
+  check('「새로 시작」 → 난이도를 묻는 쪽 (이야기 · 보통 · 붉은 달)', diff && dRows.startsWith('이야기|보통|붉은 달'), dRows);
+  if (diff) { await page.keyboard.down('Enter'); await page.waitForTimeout(100); await page.keyboard.up('Enter'); }
   const g1 = await v2wait(page);
   await page.waitForTimeout(2500);
   const gi = await page.evaluate(() => ({ top: window.__game?.top?.name, id: window.__v2?.id, hero: !!window.__v2?.hero, err: window.__v2?.error ? String(window.__v2.error?.message || window.__v2.error) : null, enemies: (window.__v2?.enemies || []).length }));
