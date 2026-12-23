@@ -256,16 +256,37 @@ Object.assign(PROPS, {
     const w = o.w ?? 90, h = o.h ?? 128, old = night(o), q = o.rot ? 1 : 0, a = q ? [x, y + h, z - w / 2] : [x - w / 2, y + h, z], b = q ? [x, y + h, z + w / 2] : [x + w / 2, y + h, z], W = { tint: old ? GREY : OAK, vary: 0.1 };
     G.tube('timber', a, b, 1.6, 1.6, 5, W); if (!o.hang) for (const p of [a, b]) G.tube('timber', [p[0], y, p[2]], [p[0], y + h + 5, p[2]], 2.2, 1.8, 5, W); drape(G, a, b, h * (o.len ?? 0.86), { n: Math.max(5, Math.round(w / 9)), tint: o.tint ?? (old ? ASH : LINEN), torn: o.torn ?? old, seed: Math.round(x + z), sway: o.sway, wind: o.wind ?? (o.sway ? 40 : 7) });   // DRESS (D5): the wind moves its lower edge (o.wind: out of doors 40, in a room a breath)
   },
-  /** Bundles for the road: n sacks of cloth tied crosswise, the ears of the knot up */
+  /** Bundles for the road: n sacks of cloth, their corners drawn up and knotted. The folds run together to the knot; the side to the window is light, the foot dark */
   bundle(G, x, y, z, o = {}) {
-    const n = o.n ?? 3, C = [[0.7, 0.58, 0.4], [0.52, 0.5, 0.56], [0.62, 0.38, 0.3], [0.8, 0.74, 0.6]];
-    for (let i = 0; i < n; i++) { const r = 14 + 7 * hash(i, x), a = i * 2.3 + hash(x, 2) * 3, px = x + (i ? Math.cos(a) * 26 : 0), pz = z + (i ? Math.sin(a) * 17 : 0), T = { tint: C[(i + Math.round(x)) % 4], vary: 0.14 }, h = r * 1.35; G.lathe('cloth', px, pz, [[r * 0.8, y], [r * 1.08, y + h * 0.3], [r, y + h * 0.62], [r * 0.5, y + h * 0.9], [r * 0.16, y + h]], 10, { ...T, sq: 0.86 }); for (const s of [-1, 1]) { G.tri('cloth', [px, y + h - 3, pz - 2], [px + s * r * 0.8, y + h + r * 0.55, pz - 3], [px + s * r * 0.24, y + h + r * 0.62, pz - 2], FWD, { ...T, keep: true, k: 1.15 }); } G.tube('cloth', [px - r, y + h * 0.42, pz - r * 0.5], [px + r, y + h * 0.42, pz - r * 0.5], 1.2, 1.2, 4, { tint: [0.4, 0.32, 0.24], vary: 0, keep: true }); shadow(G, px, y, pz, r * 1.2, r * 0.8, 0.45); }
+    const n = o.n ?? 3, C = [[0.6, 0.48, 0.34], [0.42, 0.42, 0.5], [0.54, 0.33, 0.27], [0.66, 0.6, 0.48]];
+    for (let i = 0; i < n; i++) {
+      const r = 14 + 7 * hash(i, x), a = i * 2.3 + hash(x, 2) * 3, px = x + (i ? Math.cos(a) * 26 : 0), pz = z + (i ? Math.sin(a) * 17 : 0), h = r * (1.16 + 0.3 * hash(x, i + 5)), t = i * 1.7 + x, tint = C[(i + Math.round(x)) % 4];
+      const T = { tint, vary: 0.1, shade: (qx, qy, qz, N) => { const f = Math.min(1, Math.max(0, (qy - y) / h)), l = Math.max(0, N[1] * 0.6 - N[0] * 0.42 - N[2] * 0.66), g = Math.atan2(qz - pz, qx - px); return (0.5 + 0.72 * l) * (0.66 + 0.34 * Math.min(1, f * 3)) * (1 - 0.34 * f * (0.5 + 0.5 * Math.cos(g * 6 + t))); } };
+      G.lathe('cloth', px, pz, [[r * 0.86, y], [r * 1.1, y + h * 0.2], [r * 1.06, y + h * 0.46], [r * 0.78, y + h * 0.7], [r * 0.36, y + h * 0.88], [r * 0.17, y + h]], 12, { ...T, sq: 0.86 });
+      G.lathe('cloth', px, pz, [[r * 0.15, y + h * 0.96], [r * 0.27, y + h + r * 0.1], [r * 0.12, y + h + r * 0.24]], 7, { tint, vary: 0.05, k: 0.8 });   // the knot
+      for (const s of [-1, 1]) {   // its ears: each a leaf folded along the middle, one half in the light
+        const b = [px + s * r * 0.1, y + h + r * 0.1, pz - 2], m = [px + s * r * (0.62 + 0.14 * hash(i, s + 3)), y + h + r * 0.5, pz - 4], c = [px + s * r * 0.34, y + h + r * 0.3, pz - 6];
+        G.tri('cloth', b, [px + s * r * 0.3, y + h + r * 0.52, pz - 2], m, FWD, { tint, vary: 0, keep: true, k: 1.05 }); G.tri('cloth', b, c, m, FWD, { tint, vary: 0, keep: true, k: 0.72 });
+        G.tri('cloth', b, [px + s * r * 0.44, y + h - r * 0.1, pz - r * 0.5], [px + s * r * 0.2, y + h - r * 0.02, pz - r * 0.36], FWD, { tint, vary: 0, keep: true, k: 0.86 });
+      }
+      shadow(G, px, y, pz, r * 1.25, r * 0.85, 0.55);
+    }
   },
-  /** The house's cat, sitting on something at y: grey with a white breast */
+  /** The house's cat, sitting on something at y and looking out of the picture: grey tabby, white bib, muzzle and paws */
   cat(G, x, y, z, o = {}) {
-    const T = { tint: [0.34, 0.32, 0.34], vary: 0.06 }, V = { tint: [0.8, 0.78, 0.74], vary: 0, keep: true }, s = o.s ?? 1; G.lathe('white', x, z, [[8 * s, y], [9.4 * s, y + 5 * s], [7 * s, y + 13 * s], [4.6 * s, y + 19 * s], [3 * s, y + 21 * s]], 10, { ...T, sq: 0.9 }); G.lathe('white', x - 1 * s, z - 3 * s, [[2 * s, y + 18 * s], [5.4 * s, y + 21 * s], [5.8 * s, y + 25 * s], [4 * s, y + 29 * s], [0, y + 30.4 * s]], 9, T);
-    for (const q of [-1, 1]) { G.tri('white', [x - 1 * s + q * 1.6 * s, y + 28 * s, z - 4 * s], [x - 1 * s + q * 5.4 * s, y + 27 * s, z - 4 * s], [x - 1 * s + q * 4.8 * s, y + 34 * s, z - 3 * s], FWD, { ...T, keep: true }); G.quad('white', [x - 1 * s + q * 2.4 * s - 0.7, y + 24.6 * s, z - 9 * s], [1.4, 0, 0], [0, 1.6, 0], FWD, { emis: 1, tint: [0.9, 0.8, 0.3] }); }
-    G.quad4('white', [x - 4 * s, y + 5 * s, z - 9.6 * s], [x + 2.6 * s, y + 5 * s, z - 9.6 * s], [x + 1.4 * s, y + 17 * s, z - 6.6 * s], [x - 3 * s, y + 17 * s, z - 6.6 * s], FWD, V); let p = [x + 7 * s, y + 2 * s, z]; for (const q of [[x + 14 * s, y + 1 * s, z - 5 * s], [x + 12 * s, y + 1 * s, z - 11 * s], [x + 4 * s, y + 1 * s, z - 13 * s]]) { G.tube('white', p, q, 2 * s, 1.7 * s, 5, T); p = q; }
+    const s = o.s ?? 1, FUR = [0.4, 0.37, 0.36], WH = [0.74, 0.7, 0.64], lit = (N) => 0.46 + 0.74 * Math.max(0, N[1] * 0.6 - N[0] * 0.4 - N[2] * 0.68);
+    const F = { tint: FUR, vary: 0.05, shade: (qx, qy, qz, N) => lit(N) * (Math.sin((qy - y) / s * 1.15 + Math.abs(qx - x) / s * 0.5) > 0.45 ? 0.68 : 1) }, V = { tint: WH, vary: 0, shade: (qx, qy, qz, N) => lit(N) }, at = (r, h) => r.map(([a, b]) => [a * s, y + b * s]), hx = x - 1 * s;
+    G.lathe('white', x, z, at([[8.4, 0], [9.8, 4], [9, 10], [6.4, 16], [4.6, 20], [3.4, 23]]), 12, { ...F, sq: 0.94 });                                   // haunches and back
+    G.lathe('white', hx + 0.6 * s, z - 4.6 * s, at([[1.8, 5], [3.4, 9], [3.6, 14], [2.6, 18.4], [0, 20.6]]), 8, V);                                          // bib
+    for (const q of [-1, 1]) { const lx = hx + q * 2.5 * s; G.tube('white', [lx, y + 12 * s, z - 5.4 * s], [lx + q * 0.3 * s, y + 1.6 * s, z - 8.6 * s], 1.9 * s, 1.5 * s, 6, F); G.lathe('white', lx + q * 0.3 * s, z - 9.4 * s, at([[1.7, 0], [2, 1], [1.2, 2.2], [0, 2.6]]), 7, { ...V, sq: 1.3 }); }   // forelegs, paws
+    G.lathe('white', hx, z - 3.4 * s, at([[0, 20], [3.3, 21], [5.2, 23.6], [5.4, 26], [4.3, 28.6], [2.2, 30.2], [0, 30.7]]), 10, { ...F, sq: 0.92 }); G.lathe('white', hx, z - 7.7 * s, at([[0, 22], [1.9, 22.7], [2.1, 24], [1.1, 25.2], [0, 25.4]]), 7, V);   // head, muzzle
+    for (const q of [-1, 1]) {   // ears, eyes
+      G.tri('white', [hx + q * 1.4 * s, y + 29 * s, z - 4 * s], [hx + q * 5.2 * s, y + 27.2 * s, z - 3.6 * s], [hx + q * 4.7 * s, y + 34 * s, z - 3 * s], FWD, { tint: FUR, vary: 0, keep: true, k: q < 0 ? 1 : 0.72 }); G.tri('white', [hx + q * 2.2 * s, y + 29 * s, z - 4.4 * s], [hx + q * 4.5 * s, y + 28 * s, z - 4 * s], [hx + q * 4.4 * s, y + 32.4 * s, z - 3.4 * s], FWD, { tint: [0.6, 0.42, 0.38], vary: 0, keep: true, k: 0.7 });
+      G.quad('white', [hx + q * 2.1 * s - 0.65 * s, y + 25.3 * s, z - 8.3 * s], [1.3 * s, 0, 0], [0, 1.1 * s, 0], FWD, { emis: 1, tint: [0.5, 0.46, 0.16] }); G.quad('white', [hx + q * 2.1 * s - 0.2 * s, y + 25.3 * s, z - 8.5 * s], [0.4 * s, 0, 0], [0, 1.1 * s, 0], FWD, { emis: 1, tint: [0.03, 0.03, 0.03] });
+    }
+    G.tri('white', [hx - 0.6 * s, y + 24.6 * s, z - 10 * s], [hx + 0.6 * s, y + 24.6 * s, z - 10 * s], [hx, y + 23.8 * s, z - 10 * s], FWD, { tint: [0.6, 0.36, 0.34], vary: 0, keep: true });
+    let p = [x + 7 * s, y + 2 * s, z]; for (const q of [[x + 13 * s, y + 1.8 * s, z - 4 * s], [x + 12.6 * s, y + 1.7 * s, z - 9.4 * s], [x + 7 * s, y + 1.6 * s, z - 12.4 * s], [x + 3 * s, y + 1.5 * s, z - 12.6 * s]]) { G.tube('white', p, q, 2 * s, 1.8 * s, 6, F); p = q; }   // the tail laid round
+    shadow(G, x, y, z - 2 * s, 11 * s, 8 * s, 0.4);
   },
   /** The long table: w long, 52 high, benches on both long sides, bowls bowls along it, bread, two candles. bare: no benches. */
   longtable(G, x, y, z, o = {}) {

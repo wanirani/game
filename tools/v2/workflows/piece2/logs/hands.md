@@ -12,3 +12,4 @@
 - 18:40 ghost_nun too (her 512 px picture is painted at 1024 and made small again, 22006 -> 18464 bytes): claws and praying hands, much better than fists. 20 bodies; only mirror_maid keeps hers
 - 18:41 game-page scripts written (play.mjs: hero close, strikes/roll/run ticks; before-tree in /dev/shm). Waiting for 19:00 before a browser
 - 18:43 camilla (one hand over the other), ghost_nun (idle: hand over hand, fold_hands: palm to palm in prayer) - wrists set for open hands; checks green
+- 18:44 the bride's bride_age: with open hands the old pose put her fingers through the crown; now the face lies in both hands, and she looks at them after (body3d/castenemy again below)

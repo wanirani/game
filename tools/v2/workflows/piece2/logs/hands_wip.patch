@@ -19,7 +19,7 @@ index b403ce1..eddda4c 100644
 +- **쥐는 자리**: 구운 손은 자루가 지나갈 점을 GLB 에 적어 둔다(`extras.grip`, cm). 등불 · 잔 · 종 줄은 `fistOf(rig, 'L' | 'R')` 로 읽는다. 채찍과 등불대의 자리는 `GRIPS.blade` 와 `KITS.sera.grip` 이다.
 +- **옛 손 그대로인 몸**: `mirror_maid`(넓은 소매 속의 쇠주먹), 해골 · 짐승 · 여왕.
 diff --git a/src/v2/char3d/clips2.js b/src/v2/char3d/clips2.js
-index edb5ada..8e7e118 100644
+index edb5ada..149db9e 100644
 --- a/src/v2/char3d/clips2.js
 +++ b/src/v2/char3d/clips2.js
 @@ -14,6 +14,8 @@ const between = (a, b) => { const u = unit(a), v = unit(b), d = dot(u, v); if (d
@@ -56,7 +56,22 @@ index edb5ada..8e7e118 100644
  }
  
  // ───────────────────────── the poses ─────────────────────────
-@@ -80,10 +84,11 @@ const BRIDE = {
+@@ -64,6 +68,7 @@ const B0 = { spine: [-1, 0, 0], spine2: [-2, -3, 0], neck: [-2, 0, 0], head: [-5
+ const B = (t, o = {}, stop = false) => ({ ...B0, ...o, t, stop });
+ const LOW = { root: [0, -0.4, -0.03], spine: [16, 0, 0], spine1: [8, 0, 0], spine2: [10, 0, 0], neck: [12, 0, 0], head: [18, 0, 4], L: [0.17, 0.62, 0.36], R: [-0.19, 0.6, 0.34], handL: [20, 0, 0], handR: [20, 0, 0] };
+ const CHEEK = { R: [-0.15, 1.425, 0.15], poleR: [-0.8, -1, 0.1], handR: [0, 0, 0], neck: [2, 0, 0], head: [2, -6, -8], spine2: [0, -4, 0] };
++const FACE = { aimL: [[-0.12, 0.95, 0.12], [-0.3, 0.1, -0.95]], aimR: [[0.12, 0.95, 0.12], [0.3, 0.1, -0.95]] };   // HANDS: the face in both hands
+ const BRIDE = {
+   float_idle: { dur: 9.6, loop: true, keys: [B(0), B(1.3, { root: [0.004, 0.012, 0], head: [-6, 0, 1], spine2: [-3, -1, 0], L: [0.2, 1.255, 0.31], R: [-0.41, 1.1, 0.11] }), B(2.6, { root: [0, 0.002, 0.003], head: [-4, -5, -3], spine2: [-1, 3, 0], L: [0.21, 1.24, 0.3], R: [-0.4, 1.085, 0.13] }), B(3.8, { root: [-0.004, 0.013, 0], head: [-6, 0, 0], L: [0.2, 1.25, 0.32], R: [-0.4, 1.1, 0.15] }), B(5), B(5.8, { ...CHEEK, R: [-0.2, 1.36, 0.2], head: [-2, 2, 2] }), B(6.5, CHEEK), B(7.6, { ...CHEEK, R: [-0.142, 1.435, 0.147], head: [2, -8, -9] }), B(8.5, { R: [-0.3, 1.22, 0.2], head: [-4, 0, 0] }), B(9.6)] },   // (her own gesture: the back of the hand to her cheek - is it still smooth?)
+   bride_lash: { dur: 1.35, strike: [0.5, 0.66], keys: [B(0), B(0.3, { spine: [-3, -14, 0], spine2: [-4, -18, 0], head: [-2, 26, 0], R: [-0.36, 1.7, -0.06], poleR: [-1, 0.1, -0.5], handR: [-30, 0, 0], L: [0.26, 1.2, 0.28] }), B(0.5, { spine: [-5, -18, 0], spine2: [-6, -22, 0], head: [-2, 32, 0], R: [-0.3, 1.76, -0.14], poleR: [-1, 0.1, -0.5], handR: [-45, 0, 0], L: [0.3, 1.2, 0.24] }), B(0.6, { spine: [6, 8, 0], spine2: [5, 10, 0], head: [0, -10, 0], R: [-0.14, 1.52, 0.43], poleR: [-1, -0.3, 0], handR: [10, 0, 0], L: [0.36, 1.15, 0.12] }), B(0.7, { spine: [9, 16, 0], spine2: [8, 18, 0], head: [-6, -24, 0], R: [0.06, 1.16, 0.42], handR: [24, 0, 0], L: [0.38, 1.12, 0.04] }), B(0.95, { spine: [6, 12, 0], spine2: [4, 12, 0], head: [-6, -18, 0], R: [0.02, 1.06, 0.38], L: [0.34, 1.16, 0.14] }), B(1.35)] },
+@@ -74,16 +79,17 @@ const BRIDE = {
+   bride_bind: { dur: 1.9, strike: [1, 1.25], keys: [B(0), B(0.5, { L: [0.18, 1.5, 0.36], head: [-6, 8, 0], poleL: [1, -0.4, 0] }), B(0.95, { L: [0.14, 1.5, 0.4], handL: [0, 0, 60], poleL: [1, 0, 0], head: [0, 8, 0], R: [-0.44, 1.16, 0.04] }), B(1.2, { L: [0.14, 1.46, 0.4], handL: [0, 0, 150], poleL: [1, 0.3, 0], head: [6, 8, 0], spine: [4, 0, 0], R: [-0.46, 1.2, 0] }, true), B(1.5, { L: [0.14, 1.45, 0.4], handL: [0, 0, 150], poleL: [1, 0.3, 0], head: [6, 8, 0], spine: [4, 0, 0], R: [-0.46, 1.2, 0] }, true), B(1.9)] },
+   bride_kneel: { dur: 1.7, keys: [B(0), B(0.45, { root: [0, -0.1, 0], spine: [4, 6, 0], spine2: [8, 8, 0], head: [12, 6, 0], L: [0.24, 1.1, 0.3], R: [-0.3, 1.0, 0.22] }), B(1.15, LOW), B(1.7, { ...LOW, root: [0, -0.415, -0.03] }, true)] },
+   // all four glasses are lit: her borrowed years leave her. Both hands to the face, she bends over them, then looks up (D.ageT 1.2 s; the body is changed at its start)
+-  bride_age: { dur: 1.25, keys: [B(0), B(0.28, { L: [0.075, 1.5, 0.2], R: [-0.075, 1.5, 0.2], poleL: [1, -0.8, 0.2], poleR: [-1, -0.8, 0.2], spine: [10, 0, 0], spine2: [12, 0, 0], neck: [12, 0, 0], head: [16, 0, 0], root: [0, -0.05, 0] }), B(0.8, { L: [0.08, 1.46, 0.22], R: [-0.08, 1.46, 0.22], poleL: [1, -0.8, 0.2], poleR: [-1, -0.8, 0.2], spine: [13, 4, 0], spine2: [14, 0, 0], neck: [12, 0, 0], head: [18, -6, 0], root: [0, -0.07, 0] }, true), B(1.25)] },
++  bride_age: { hands: [0.3, 0.3], dur: 1.25, keys: [B(0), B(0.28, { L: [0.07, 1.31, 0.33], R: [-0.07, 1.31, 0.33], ...FACE, poleL: [1, -0.8, 0.2], poleR: [-1, -0.8, 0.2], spine: [10, 0, 0], spine2: [12, 0, 0], neck: [12, 0, 0], head: [16, 0, 0], root: [0, -0.05, 0] }), B(0.8, { L: [0.075, 1.25, 0.36], R: [-0.075, 1.25, 0.36], ...FACE, poleL: [1, -0.8, 0.2], poleR: [-1, -0.8, 0.2], spine: [13, 4, 0], spine2: [14, 0, 0], neck: [12, 0, 0], head: [18, -6, 0], root: [0, -0.07, 0] }, true), B(1.25)] },
+   bride_rise: { dur: 1.5, keys: [B(0, LOW, true), B(0.6, { root: [0, -0.24, 0], spine: [12, 0, 0], spine2: [6, 0, 0], neck: [4, 0, 0], head: [2, 0, 0], L: [0.26, 0.92, 0.32], R: [-0.32, 0.86, 0.26] }), B(1.5)] },
+ };
  // The dead of the convent (1.64 m, shoulders at 1.33): head bowed, hands one in the other. The veil is lifted with both hands, then she reaches.
  const N0 = { spine: [4, 0, 0], spine2: [5, 0, 0], neck: [8, 0, 0], head: [13, 0, 0], L: [0.045, 1.03, 0.25], R: [-0.035, 1.0, 0.27], handL: [0, -30, 0], handR: [0, 30, 0], root: [0, 0, 0] };
  const N = (t, o = {}, stop = false) => ({ ...N0, ...o, t, stop });
@@ -70,7 +85,7 @@ index edb5ada..8e7e118 100644
  };
  // The bride's maid (1.62 m, shoulders at 1.28): a doll that was wound up. The trunk never bends, the arms and the head go from place to place and stop dead.
  const M0 = { spine: [-1, 0, 0], spine2: [-1, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], L: [0.2, 1.05, 0.28], R: [-0.2, 1.05, 0.28] };
-@@ -97,55 +102,57 @@ const MAID = {
+@@ -97,55 +103,57 @@ const MAID = {
    stab: { dur: 0.95, strike: [0.36, 0.47], keys: [M(0), M(0.1, { spine: [2, -22, 0], spine2: [0, -20, 0], head: [-2, 40, 0], R: [-0.34, 0.92, -0.34], poleR: [-0.6, 0.6, -1], L: [0.2, 1.2, 0.42] }), M(0.36, { spine: [4, -26, 0], spine2: [0, -24, 0], head: [-4, 48, -8], R: [-0.34, 0.9, -0.38], poleR: [-0.6, 0.6, -1], L: [0.18, 1.2, 0.44] }), M(0.45, { spine: [16, 20, 0], spine2: [2, 18, 0], head: [-18, -36, 0], R: [-0.04, 1.14, 0.66], poleR: [-0.6, -1, 0.1], L: [0.32, 1.0, -0.14] }), M(0.74, { spine: [16, 20, 0], spine2: [2, 18, 0], head: [-18, -36, 0], R: [-0.04, 1.13, 0.66], poleR: [-0.6, -1, 0.1], L: [0.32, 1.0, -0.14] }), M(0.95)] },
  };
  // Camilla at the high window: one pose and a breath, nothing else. Weight even, chin up a little, one hand over the other low in front of the coat.
