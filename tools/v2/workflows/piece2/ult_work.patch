@@ -1,9 +1,9 @@
-# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 23:15 UTC   (git apply --3way on the base; new files are in it)
+# base 2a9852d893672be614fdd1606321f405c8e4f6b3  2026-12-23 23:35 UTC   (git apply --3way on the base; new files are in it)
 diff --git a/docs/v2/FX.md b/docs/v2/FX.md
-index 910b3d4..d35a3e4 100644
+index 910b3d4..5d61f29 100644
 --- a/docs/v2/FX.md
 +++ b/docs/v2/FX.md
-@@ -702,3 +702,14 @@ Files: `src/v2/game/nightfx.js` (new: the bride, the maid, the nun, the stands'
+@@ -702,3 +702,16 @@ Files: `src/v2/game/nightfx.js` (new: the bride, the maid, the nun, the stands'
  - No object is made in a frame; things that stand in the area (stands, beams, cloths, glasses) are listed once in `enter()`.
  
  Corrections against the sheet (PIECE2.md 10.6): the glass turning to plain silver is not built; the cloth tears but does not swing (it is baked into the area); the rust on the bell is the area's next state, not a change under the light.
@@ -16,8 +16,10 @@ index 910b3d4..d35a3e4 100644
 +- **World rings** of both blows light the FLOOR only (`spare: 0.8`): up a wall or over a cart they were bright tubes.
 +- **The bell's blow** (`bell()`): silver ring to `TUNE.echoR` in `echoR / bellV` seconds = the ring that strikes; a gold one after it, one in the air, a small bell of light that swings over his hand (`_small`). Each body gets its light, stop and sound when the rules hit it (`hit`), only the first of a ring stops the time. With `TUNE.bellHit` off: `bell.echo` as before.
 +- **Sound and hand**: `bell.blow`, `bell.strike`, `ult.rise | toll | lance | leap | slam`, touches `bellBlow`, `ultToll`, `ultSlam` (feel/table.js). Shake, flash and touch go through `fx.feel` and `feel`: the settings hold.
++- **A fight won by the great blow** stays open for the story until one second after the slam (`ult.won` in game/index.js `groupLeft`, `update`): else the story's picture came on the very tick of the slam and nobody saw the moon break.
++- **The lash** has its own shape for the leap (`ult` in whip/shapes.js). A shot that hangs in the held night loses its red halo and light, its small core stays.
 +- **A cut** (story, swap, another place) takes everything away within a quarter of a second; a new effect engine makes the look anew (`make`).
-+- **Tools**: `tools/v2/ult_strips.mjs` (strips and films of eight places, `--bell`, `--tier low`, `--device phone2`), `tools/v2/ult_alloc.mjs` (garbage: 212 bytes a frame for the great blow, 368 for the bell). Trap: a hook wrapped by another file must pass ALL arguments on (breakables.js cut the place of a lance off: NaN in a ring = a white picture).
++- **Tools**: `tools/v2/ult_strips.mjs` (strips and films of eight places, `--bell`, `--tier low`, `--device phone2`), `tools/v2/ult_alloc.mjs` (garbage: 212 bytes a frame for the great blow, 322 for the bell). Trap: a hook wrapped by another file must pass ALL arguments on (breakables.js cut the place of a lance off: NaN in a ring = a white picture).
 diff --git a/docs/v2/GDD.md b/docs/v2/GDD.md
 index 8498800..0d0d44b 100644
 --- a/docs/v2/GDD.md
