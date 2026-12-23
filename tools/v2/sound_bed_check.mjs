@@ -84,7 +84,7 @@ if (has('areas') || all) {
 if (has('states') || all) {
   const G = () => ev(() => { const T = window.__am, A = T.sc.amb; return { mode: A.mode, bed: +A.out.gain.value.toFixed(3), music: +T.audio.eng.musicIn.gain.value.toFixed(3) }; });
   await ev(() => window.__am.go('eshville_now')); await settle('eshville_now'); await ev(() => window.__am.calm()); await wait(4000);
-  const near = (a, b) => Math.abs(a - b) < 0.05, st = async (name, key, ms) => { await wait(ms); const g = await G(); ok(g.mode === key && near(g.bed, LEVELS[key].b) && near(g.music, LEVELS[key].m), `${name}: ${JSON.stringify(g)} (wanted bed ${LEVELS[key].b}, music ${LEVELS[key].m})`); };
+  const near = (a, b) => Math.abs(a - b) < 0.05, st = async (name, key, ms) => { await wait(ms); let g = await G(); for (let i = 0; i < 10 && !(g.mode === key && near(g.bed, LEVELS[key].b) && near(g.music, LEVELS[key].m)); i++) { await wait(500); g = await G(); } /* (on a loaded machine the sound clock runs behind the wall clock: up to 5 s more) */ ok(g.mode === key && near(g.bed, LEVELS[key].b) && near(g.music, LEVELS[key].m), `${name}: ${JSON.stringify(g)} (wanted bed ${LEVELS[key].b}, music ${LEVELS[key].m})`); };
   await st('walking', 'walk', 3000);
   await ev(() => { const T = window.__am; T.turn = false; T.modal = Object.getOwnPropertyDescriptor(T.sc.hud, 'modal'); T.fake = 'dialog'; Object.defineProperty(T.sc.hud, 'modal', { configurable: true, get: () => T.fake }); }); await st('a dialogue', 'dialog', 2000);
   await ev(() => { window.__am.fake = 'pause'; }); await st('pause', 'pause', 2000); await ev(() => { const T = window.__am; Object.defineProperty(T.sc.hud, 'modal', T.modal); T.turn = true; }); await st('back', 'walk', 3000);

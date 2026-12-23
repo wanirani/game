@@ -10,7 +10,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
 const S = STEPS.find((q) => q.id === String(args.fight ?? 'sq')), TRIES = +(args.tries ?? 6), port = 8950 + Math.floor(Math.random() * 40), srv = await start(port);
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const page = await (await browser.newContext(contextOptions('fold_open'))).newPage(); page.on('pageerror', (e) => console.log('[pageerror] ' + e.message));
-await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2story=0&v2auto=0&v2res=0.3&v2area=${S.area}`);
+await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2story=0&v2auto=0&v2res=0.3&area=${S.area}`);
 await page.waitForFunction(() => window.__v2?.id === 'g' && window.__v2.ready && window.__v2.stats?.hud === 'ui', null, { timeout: 90000 });
 await page.evaluate(installBot);
 await page.evaluate((src) => { window.__mk = new Function(src.replace(/export /g, '') + '; return makePlayer;')(); }, fs.readFileSync(new URL('./balance3d_players.mjs', import.meta.url), 'utf8'));

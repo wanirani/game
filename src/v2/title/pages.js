@@ -41,7 +41,9 @@ export class Pages {
     this._to(p[0], p[1], p[2]);
   }
   home(index = 0) { this.box?.close(); this.box = null; this.stack.length = 0; this._to('main', index, null); }
-  _to(page, index, arg) { this.page = page; this.arg = arg; this.t = 0; this.rev++; this.menu = new TapMenu(0, { index: 0 }); this._want = index; this.say = ''; this.layout(); }
+  _to(page, index, arg) { const first = this.page === ''; this.page = page; this.arg = arg; this.t = 0; this.rev++; this.menu = new TapMenu(0, { index: 0 }); this._want = index;
+    if (first) this.menu.age = 1;   // the first list of all has no list before it whose second tap could fall on it: armed at once (the guard counts ticks, and while the living picture loads a quarter of a second of ticks lasted more than a second: a tap was lost)
+    this.say = ''; this.layout(); }
   note(t, bad = false) { this.say = t; this.sayT = 4.5; this.sayBad = bad; this.rev++; audio.sfx(bad ? 'menu_cancel' : 'item'); }
   // ───────── measures ─────────
   _m() {
