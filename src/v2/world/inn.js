@@ -1,10 +1,10 @@
 // WORLD: inside the Black Cat inn, tonight, after the convent (PIECE 2 sheet 4.3; CONVENT-B). One small warm room, cut open at the front; the door is in the cut front wall at the left (he comes in from the lane, as in Eshville), so its posts are only stumps.
-// The frame of the talk: his free seat (370, 178) on the near side, Sera opposite, behind her the window with the leaning moon and Elise asleep on the settle under it. Pieces: src/v2/env/props10.js.
+// The frame of the talk: his free seat (370, 178) on the near side, Sera across the table at the other bowl (500, 328), between them the window with the leaning moon and Elise asleep on the settle under it. Pieces: src/v2/env/props10.js.
 import { D, inChunk, rect } from './gen.js';
 
 const W = 780, Z = 460, TX = 430, TZ = 262;   // the room, the table's middle
 /** eye points for films and stage (AREA_FORMAT 17.3) */
-export const INN = { seat: [370, 178], table: [TX, TZ], sera: [370, 328], elise: [452, 428], marta: [604, 330], window: [452, 180, Z], hearth: [196, 40, Z - 30], door: [120, 70] };
+export const INN = { seat: [370, 178], table: [TX, TZ], sera: [500, 328], elise: [432, 428], marta: [604, 330], window: [452, 180, Z], hearth: [196, 40, Z - 30], door: [120, 70] };
 
 export function inn() {
   const P = [], add = (...p) => P.push(...inChunk('main', p.flat())), wall = { style: 'rubble', lower: 'plaster', plinth: 16, plain: true }, deco = (mesh, x, y, z, o = {}) => ({ t: 'deco', mesh, x, y, z, old: false, ...o }), block = (x, z, w, d, h = 60) => ({ t: 'blocker', x, z, w, d, y: 0, h }), L = (x, y, z, r, c, i) => ({ t: 'light', x, y, z, r, c, i });
@@ -30,7 +30,7 @@ export function inn() {
     },
     spawns: { default: { x: 120, z: 110, face: N, section: 'table' }, door: { x: 120, z: 110, face: N, section: 'table' }, table: { x: 370, z: 178, face: N, section: 'table' } },
     exits: [{ id: 'to_eshville', ...rect(70, 0, 100, 40), to: 'eshville_now', spawn: 'inn', label: '에슈빌', locked: null }],
-    actors: [{ id: 'sera', model: 'sera', x: 370, z: 328, face: S, talk: null, pose: 'sit', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 452, z: 428, face: S, talk: null, pose: 'sit', apart: true }],
+    actors: [{ id: 'sera', model: 'sera', x: 500, z: 328, face: S, talk: null, pose: 'sit', apart: true }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 432, z: 428, face: S, talk: null, pose: 'sit', apart: true }],
     enemies: [], triggers: [], interact: [{ id: 'inn_table', kind: 'sign', x: 370, z: 170, r: 78, label: '앉기', event: 'inn.table' }],
     anchors: [{ id: 'hearth_inn', kind: 'fire', x: 196, y: 10, z: Z - 14, size: 0.62, w: 66, light: true }, ...[326, 550].map((x) => ({ id: 'wall_' + x, kind: 'candle', x, y: 190, z: Z - 15, size: 1 })), ...[[-60, -1], [-60, 1], [70, 1], [72, -1]].map(([u, s], i) => ({ id: 'steam_' + i, kind: 'steam', x: TX + u, y: 62, z: TZ + s * 17, size: 1 }))], breakables: [],
   };
