@@ -1,0 +1,137 @@
+--- a/docs/v2/PIECE2.md
++++ b/docs/v2/PIECE2.md
+@@ -1022,7 +1022,7 @@
+     "anchor_now": {"means": "오늘 밤 세라가 닻종으로 답했다 (이 집은 다시 멈추지 않는다)", "world": true, "quiet": true, "set": ["ev4_anchor_home"], "read": ["area:convent_now/anchor_bell", "ev4_anchor_back", "chronicle:mirror_anchor"]},
+     "sera_joined": {"means": "세라가 합류했다 (등불 2단계)", "world": true, "quiet": false, "set": ["ev4_anchor_home"], "read": ["ev4_home", "ev4_inn_door", "ev4_inn_night_1", "ev4_talk_elise", "ev4_talk_alberto", "rules:callLevel", "ui:callerBust", "area:eshville_now/to_inn"]},
+     "inn_night_1": {"means": "첫 여관의 밤을 보았다 (등불 3단계)", "world": false, "quiet": false, "set": ["ev4_inn_night_1"], "read": ["ev4_home", "ev4_inn_again", "rules:callLevel", "ui:innList"]},
+-    "anchor_rung": {"means": "그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)", "world": false, "quiet": false, "set": ["ev4_anchor_back", "ev4_anchor_late"], "read": ["ev4_anchor_home"]}
++    "anchor_rung": {"means": "그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)", "world": true, "quiet": false, "set": ["ev4_anchor_back", "ev4_anchor_late"], "read": ["ev4_anchor_home"]}
+   },
+   "reusedFlags": ["pending_change", "never"],
+   "items": {
+--- a/tools/v2/piece2_tables.mjs
++++ b/tools/v2/piece2_tables.mjs
+@@ -43,18 +43,18 @@
+ // ───────── the tables ─────────
+ const WHO = {
+   sister: ['장미 수녀원의 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.'],
+-  sister_watch: ['다리를 지키는 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.'],
+-  sister_ward: ['병자를 돌보는 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.'],
+-  sister_young: ['장미 수녀원의 막내', ['past'], 'nun_young', '합쇼체(~습니다). 짧고 조심스럽다.'],
+-  elsebeth: ['백작의 첫 신부', ['now'], 'elsebeth', '달고 느린 해체(~렴, ~구나, ~야). 버릇말 「어머」. 세라를 「작은 수녀」라 부른다.'],
++  sister_watch: ['다리를 지키는 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.', 'nun'],
++  sister_ward: ['병자를 돌보는 자매', ['past'], 'nun', '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.', 'nun'],
++  sister_young: ['장미 수녀원의 막내', ['past'], 'nun_young', '합쇼체(~습니다). 짧고 조심스럽다.', 'nun_young'],
++  elsebeth: ['백작의 첫 신부', ['now'], 'elsebeth', '달고 느린 해체(~렴, ~구나, ~야). 버릇말 「어머」. 세라를 「작은 수녀」라 부른다.', 'elsebeth', { old: 'elsebeth_old' }],
+   glass_voice: ['거울 속에서 들리는 목소리', ['past'], null, '엘제베트와 같은 말투. 이름은 아직 나오지 않는다.'],
+-  camilla: ['높은 창의 검붉은 사람', ['now'], 'camilla', '서늘한 반말. 한 번에 한 줄.'],
++  camilla: ['높은 창의 검붉은 사람', ['now'], 'camilla', '서늘한 반말. 한 번에 한 줄.', 'camilla'],
+ };
+ const UNLOCK = { bridge_bell: ['bridge_bell'], seven_sisters: ['met_agnes'], for_the_next: ['lantern_found'], seven_candles: ['candles_lit'], mirror_shutters: ['mirrors_lit'], unfading_rose: ['elsebeth_sent'], mirror_anchor: ['anchor_now'], smith_chest: ['whip_tempered'], first_stilled: ['stilled_freed'], broken_prayer: ['never'] };
+ const SHOW = { broken_prayer: ['lantern_found'] };
+ const withId = (o, f) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id, { id, ...f(v, id) }]));
+ const T = {
+-  PEOPLE: withId(ids.people, (name, id) => { const w = WHO[id]; if (!w) throw new Error('WHO has no ' + id); return { name, title: w[0], eras: w[1], model: w[2], portrait: null, side: 'left', voice: w[3] }; }),
++  PEOPLE: withId(ids.people, (name, id) => { const w = WHO[id]; if (!w) throw new Error('WHO has no ' + id); return { name, title: w[0], eras: w[1], model: w[2], portrait: w[4] ?? null, ...(w[5] ? { moods: w[5] } : {}), side: 'left', voice: w[3] }; }),
+   ITEMS: withId(ids.items, (v) => v),
+   OBJECTIVES: withId(ids.objectives, (text) => ({ text })),
+   CHRONICLE: withId(ids.chronicle, (v, id) => ({ order: v.order, kind: v.kind, title: v.title, body: v.text, ...(v.kind === 'blank' ? { past: v.past ?? '', now: v.now ?? '' } : {}),
+--- a/tools/v2/story_check.mjs
++++ b/tools/v2/story_check.mjs
+@@ -93,7 +93,7 @@
+   for (const t of a.interact || []) add(hooks.interact, t.event, { area: aid, id: t.id, data: t.data, locked: t.locked });
+   for (const t of a.exits || []) add(hooks.exits, t.id, { area: aid, to: t.to, locked: t.locked });
+   for (const t of a.enemies || []) if (t.group) add(hooks.groups, t.group, aid);
+-  for (const t of a.actors || []) { add(hooks.talk, t.talk, { area: aid, id: t.id }); add(hooks.actors, aid + '/' + t.id, t); const w = t.when?.replace(/^!/, ''); if (w && !(hooks.when.get(w) ?? []).includes(aid + '/' + t.id)) add(hooks.when, w, aid + '/' + t.id); }   // (`when: '!flag'` = here until the flag is set)
++  for (const t of a.actors || []) { if (t.talk) add(hooks.talk, t.talk, { area: aid, id: t.id }); add(hooks.actors, aid + '/' + t.id, t); const w = t.when?.replace(/^!/, ''); if (w && !(hooks.when.get(w) ?? []).includes(aid + '/' + t.id)) add(hooks.when, w, aid + '/' + t.id); }   // (`when: '!flag'` = here until the flag is set)
+   if (a.music) hooks.music.add(a.music);
+ }
+ 
+--- a/src/v2/data/index.js
++++ b/src/v2/data/index.js
+@@ -42,7 +42,7 @@
+   const M = ONE.MAP, X = ONE.TEXT, P = P2_MAP, own = new Set(P.places.map((p) => p.id));
+   return {
+     ...ONE,
+-    PEOPLE: { ...ONE.PEOPLE, agnes: { ...ONE.PEOPLE.agnes, model: 'agnes' }, ...P2_PEOPLE },
++    PEOPLE: { ...ONE.PEOPLE, agnes: { ...ONE.PEOPLE.agnes, model: 'agnes', portrait: 'agnes', moods: { warm: 'agnes__warm' } }, sera: { ...ONE.PEOPLE.sera, moods: { ...ONE.PEOPLE.sera.moods, brave: 'sera__brave' } }, ...P2_PEOPLE },
+     DIALOGS: { ...ONE.DIALOGS, ...P2_DIALOGS }, EVENTS: [...ONE.EVENTS, ...P2_EVENTS], ITEMS: { ...ONE.ITEMS, ...P2_ITEMS }, OBJECTIVES: { ...ONE.OBJECTIVES, ...P2_OBJECTIVES },
+     CHRONICLE: { ...ONE.CHRONICLE, ...P2_CHRONICLE }, FLAGS: { ...ONE.FLAGS, ...P2_FLAGS }, LETTERS: [...ONE.LETTERS, ...P2_LETTERS], GROWTH: P2_GROWTH,
+     TEXT: {
+--- a/src/v2/data/p2_tables.js
++++ b/src/v2/data/p2_tables.js
+@@ -9,7 +9,7 @@
+     title: '다리를 지키는 자매',
+     eras: ['past'],
+     model: 'nun',
+-    portrait: null,
++    portrait: 'nun',
+     side: 'left',
+     voice: '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.',
+   },
+@@ -19,7 +19,7 @@
+     title: '병자를 돌보는 자매',
+     eras: ['past'],
+     model: 'nun',
+-    portrait: null,
++    portrait: 'nun',
+     side: 'left',
+     voice: '합쇼체(~십시오, ~습니다). 아그네스보다 짧다.',
+   },
+@@ -29,7 +29,7 @@
+     title: '장미 수녀원의 막내',
+     eras: ['past'],
+     model: 'nun_young',
+-    portrait: null,
++    portrait: 'nun_young',
+     side: 'left',
+     voice: '합쇼체(~습니다). 짧고 조심스럽다.',
+   },
+@@ -39,7 +39,8 @@
+     title: '백작의 첫 신부',
+     eras: ['now'],
+     model: 'elsebeth',
+-    portrait: null,
++    portrait: 'elsebeth',
++    moods: { old: 'elsebeth_old' },
+     side: 'left',
+     voice: '달고 느린 해체(~렴, ~구나, ~야). 버릇말 「어머」. 세라를 「작은 수녀」라 부른다.',
+   },
+@@ -53,7 +54,16 @@
+     side: 'left',
+     voice: '엘제베트와 같은 말투. 이름은 아직 나오지 않는다.',
+   },
+-  camilla: { id: 'camilla', name: '카밀라', title: '높은 창의 검붉은 사람', eras: ['now'], model: 'camilla', portrait: null, side: 'left', voice: '서늘한 반말. 한 번에 한 줄.' },
++  camilla: {
++    id: 'camilla',
++    name: '카밀라',
++    title: '높은 창의 검붉은 사람',
++    eras: ['now'],
++    model: 'camilla',
++    portrait: 'camilla',
++    side: 'left',
++    voice: '서늘한 반말. 한 번에 한 줄.',
++  },
+ };
+ 
+ export const P2_ITEMS = {
+@@ -388,7 +398,7 @@
+     ],
+   },
+   inn_night_1: { means: '첫 여관의 밤을 보았다 (등불 3단계)', set: ['ev4_inn_night_1'], read: ['ev4_home', 'ev4_inn_again', 'rules:callLevel', 'ui:innList'] },
+-  anchor_rung: { means: '그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)', set: ['ev4_anchor_back', 'ev4_anchor_late'], read: ['ev4_anchor_home'] },
++  anchor_rung: { means: '그 밤의 닻종 앞에서 돌아오는 종을 울렸다 (오늘 밤 세라가 답할 차례)', world: true, set: ['ev4_anchor_back', 'ev4_anchor_late'], read: ['ev4_anchor_home'] },
+ };
+ 
+ export const P2_LETTERS = [
+--- a/src/v2/game/stagecam.js
++++ b/src/v2/game/stagecam.js
+@@ -204,7 +204,7 @@
+       hold = true; this._filmEnd(); open = true;
+     }
+     if (open) { this._open(d); }
+-    if (!d.who && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
++    if ((!d.who || d.who === 'sister') && sc.people.talking) d.who = sc.people.talking.id;   // (a townsman's everyday line carries his name only)
+     this.d = d; this.lineT = 0; this.len = String(d.text ?? '').length; this.lines++;
+     const th = /^\s*\(/.test(d.text ?? ''); this.kindOf = d.who === 'narrator' ? 'narrator' : d.who === 'sign' ? 'sign' : th ? 'thought' : 'say';
+     for (const b of this.cast) this._pos(b);

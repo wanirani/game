@@ -515,7 +515,7 @@ enemies) and asks nothing of it; the crossing has no hook. Its work is done eigh
 | thing | contact | row |
 |---|---|---|
 | thorns | a wet crack, petals, a red-brown spark; the hedge closes again | `thorn.hit` |
-| mirror maid | porcelain: each blow chips silver; death = twelve shards | material `glass` |
+| mirror maid | porcelain: each blow chips silver, the third blow rings; death = twelve shards | material `glass`, `maid.ring` |
 | hand mirrors, the tall cracked one | break | breakables |
 | `m1`–`m4`, `b1`–`b4` | a dull ring, no crack | `mirror.dull` |
 | linen, long curtains | tear | `cloth.tear` |

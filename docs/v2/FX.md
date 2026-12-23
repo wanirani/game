@@ -701,4 +701,4 @@ Files: `src/v2/game/nightfx.js` (new: the bride, the maid, the nun, the stands' 
 - **The bells' cold light** in the five areas is drawn at 0.55 of its value: it stays under Sera's lamp.
 - No object is made in a frame; things that stand in the area (stands, beams, cloths, glasses) are listed once in `enter()`.
 
-Corrections against the sheet (PIECE2.md 10.6): the glass turning to plain silver and the maid's third blow as a ring of its own are not built; the cloth tears but does not swing (it is baked into the area); the rust on the bell is the area's next state, not a change under the light.
+Corrections against the sheet (PIECE2.md 10.6): the glass turning to plain silver is not built; the cloth tears but does not swing (it is baked into the area); the rust on the bell is the area's next state, not a change under the light.

@@ -363,6 +363,7 @@ const P2X = {
   'still.free': ev('f3_magic', [n('veil_breath', 0, 0.42, 0.72), n('clay_tinkle', 0.42, 0.16, 1.25, 0, { sv: 0 }), o('step_stone', 0.72, 0.5, 0.95), n('cloth', 0.74, 0.18, 0.9, 1), o('step_stone', 1.18, 0.36, 0.9)], { gain: 1 }),
   'maid.knock': ev('f3_magic', [o('step_wood', 0, 0.7, 1.5), n('glass_ring', 0, 0.12, 1.3), o('step_wood', 0.17, 0.55, 1.45)], { gain: 1.7 }),
   'maid.flash': ev('f3_enemy', [n('glass_ring', 0, 0.4, 1.4), n('ring', 0, 0.3, 1.9, 1)], { gain: 1 }),
+  'maid.ring': ev('f3_magic', [n('glass_ring', 0, 0.5, 1.18, 0, { pv: 0 }), n('clay_tinkle', 0.03, 0.3, 1.9, 1, { sv: 0.04 })], { gain: 1 }),   // her porcelain rings at every third blow
   'maid.step': ev('f3_enemy', [n('cloth', 0, 0.5, 1.2), n('clay_tinkle', 0.03, 0.28, 2.1, 0, { sv: 0.04 })], { gain: 1 }),
   'bride.lash': ev('f3_enemy', [n('draw', 0, 0.42, 0.7), n('thorn', 0.05, 0.36, 1.2), n('cloth', 0.02, 0.4, 0.7, 1)], { gain: 1 }),
   'bride.crack': ev('f3_enemy', [o('whip_crack', 0, 0.85, 0.8), n('thorn', 0.01, 0.6, 1), n('grass', 0.06, 0.24, 1.3, 1)], { gain: 1 }),
