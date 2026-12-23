@@ -107,7 +107,7 @@ export const KINDS = {
     poiseMax: 100, poiseHit: 0.34, poiseParry: 25, poiseCall: 40, poiseBell: 12, staggerT: 2.6, kneelAt: 0.04, kneelWait: 12, kneelHeal: 0.15,
     mirrors: 'bride', youngAt: 0.5, ageT: 1.2, ageRest: 0.5, glassNear: 300, glassStun: 2.6, stepT: 0.5, goneT: 1.2, refuse: 1.4, tieT: 0.6, tieHold: 0.12, poiseTie: 40, endAt: 0.15, bindAt: 0.15, bindFloor: 0.08, bindLights: 2, bindStun: 1.6, freeStun: 2.5,
     top: brideTop, onLight: brideLight, onCall: brideCall, floor: brideFloor, onBell: (sim, e) => { sim.addPoise(e, e.def.poiseBell); },
-    clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'bride_kneel', rise: 'bride_rise', death: 'bride_kneel' } }),
+    clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', kneel: 'bride_kneel', rise: 'bride_rise', age: 'bride_age', death: 'bride_kneel' } }),
 };
 const ALIAS = { melee: 'skeleton_soldier', soldier: 'skeleton_soldier', skeleton: 'skeleton_soldier', ranged: 'skeleton_mage', mage: 'skeleton_mage', corpse: 'plague_corpse', ghoul: 'plague_corpse',
   ghost: 'grave_ghost', armor: 'gravekeeper_armor', armour: 'gravekeeper_armor', boss: 'banshee_queen' };

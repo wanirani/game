@@ -906,7 +906,7 @@ Two floors painted for it: **`quarry`** (`k_quarry.webp`, old clay tiles laid sq
 | `pitedge` · `pitwall` | dir · w, dep, d | the torn tiles at the gap · what one sees of the hole: wall below the floor, a lip of tiles, fallen joists |
 | `tileroof` | w, d, rise, holes | one slope of clay tiles over a front |
 | `cot` · `linen` · `pew` · `longtable` · `sidealtar` · `glasscase` | lying, blanket · w, h, rot, torn, sway | the furniture |
-| `bundle` · `cat` · `wallcandle` · `smallmirror` | n · s · y0, lit · w, h, y0, cracked | small things |
+| `bundle` · `cat` · `wallcandle` · `smallmirror` · `litwick` | n · s · y0, lit · w, h, y0, cracked · - | small things |
 | `anchorbell` · `glassleaves` | phase, swap · at, phase | the anchor bell's rope · the iron leaves before the four mirrors |
 | `carvednames` | - | four names cut in a lintel |
 

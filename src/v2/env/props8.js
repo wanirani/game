@@ -98,8 +98,8 @@ Object.assign(PROPS, {
     const w = o.w ?? 600, n = o.n ?? Math.round(w / 130), len = o.len ?? 70, old = night(o), W = { tint: old ? [0.5, 0.48, 0.52] : [0.8, 0.66, 0.54], vary: 0.18 }, x0 = x - w / 2; G.box('timber', x0, y - 7, z - 9, x0 + w, y + 5, z, { faces: 'FT', ...W, k: 0.9 });
     for (let i = 0; i < n; i++) { const cx = x0 + w * (i + 0.5) / n, L = old && hash(i, x) > 0.86 ? len * 0.4 : len; G.box('timber', cx - 9, y, z - L, cx + 9, y + 20, z, { faces: 'FLRB', ...W, k: 0.86 + 0.2 * hash(i, 2) }); G.quad4('trimstone', [cx - 8, y - 26, z - 2], [cx + 8, y - 26, z - 2], [cx + 10, y - 7, z - 22], [cx - 10, y - 7, z - 22], [0, -0.5, -0.85], { vary: 0.1 }); for (const s of [-1, 1]) G.tri('trimstone', [cx + s * 9, y - 7, z - 22], [cx + s * 9, y - 7, z], [cx + s * 8, y - 26, z], [s, 0, 0], { vary: 0.1, k: 0.8 });
       if (o.herbs && i % 2 === 0) for (const s of [-1, 0, 1]) {
-        if (old && hash(i, s + 3) > 0.45) continue; const hx = cx + s * 24, hz = z - 40 - 8 * hash(i, s + 5), ty = y - 4 - 10 * hash(s + 2, i), LL = 30 + 14 * hash(i * 1.3, s + 7), C = old ? [0.34, 0.3, 0.3] : [[0.5, 0.58, 0.3], [0.86, 0.66, 0.3], [0.66, 0.46, 0.5]][(i + s + 3) % 3];
-        G.tube('timber', [cx + s * 9, y, hz], [hx, ty, hz], 0.8, 0.8, 4, { ...W, keep: true }); for (let j = 0; j < 9; j++) { const a = j / 9 * 6.283, sp = (6 + 7 * hash(j, i)) * (old ? 0.7 : 1), e = [hx + Math.cos(a) * sp, ty - LL * (0.75 + 0.3 * hash(i, j)), hz + Math.sin(a) * sp * 0.7]; G.quad4('white', [hx - 1, ty, hz], [hx + 1, ty, hz], [e[0] + 4.2, e[1] + 5, e[2]], [e[0] - 3, e[1], e[2]], FWD, { tint: C, vary: 0.35, keep: true, k: 0.7 + 0.5 * hash(j, 4) }); }
+        if (old && hash(i, s + 3) > 0.45) continue; const hx = cx + s * 24, hz = z - 40 - 8 * hash(i, s + 5), ty = y - 4 - 10 * hash(s + 2, i), LL = 30 + 14 * hash(i * 1.3, s + 7), C = old ? [0.34, 0.3, 0.3] : [[0.3, 0.33, 0.18], [0.52, 0.4, 0.22], [0.38, 0.27, 0.28]][(i + s + 3) % 3];
+        G.tube('timber', [cx + s * 9, y, hz], [hx, ty, hz], 0.8, 0.8, 4, { ...W, keep: true }); for (let j = 0; j < 14; j++) { const a = j / 14 * 6.283, sp = (6 + 7 * hash(j, i)) * (old ? 0.7 : 1), e = [hx + Math.cos(a) * sp, ty - LL * (0.75 + 0.3 * hash(i, j)), hz + Math.sin(a) * sp * 0.7]; G.quad4('white', [hx - 1, ty, hz], [hx + 1, ty, hz], [e[0] + 1.8, e[1] + 6, e[2]], [e[0] - 1.6, e[1], e[2]], FWD, { tint: C, vary: 0.35, keep: true, k: 0.7 + 0.5 * hash(j, 4) }); }
       } }
   },
   /** What is seen of the hole in the floor from above: the wall under the floor's level behind it, and a heap of joists and tiles at the bottom. x = its middle, z = the far wall. { w, dep, d } */
@@ -134,6 +134,11 @@ Object.assign(PROPS, {
     const y0 = y + (o.y0 ?? 118), I = { tint: night(o) ? RUST : IRON, vary: 0.1, keep: true }; G.box('metal', x - 4, y0 - 16, z - 2, x + 4, y0 + 4, z, { faces: 'FLRT', ...I }); G.tube('metal', [x, y0 - 10, z - 1], [x, y0 - 6, z - 15], 1.7, 1.5, 5, I); G.lathe('metal', x, z - 15, [[2, y0 - 7], [7, y0 - 4], [7.4, y0 - 2]], 8, { ...I, cap: true }); candleOn(G, x, y0 - 2, z - 15, o.lit ? 15 : 6, !!o.lit);
   },
 
+  /** A burning wick on a candle that stands there anyway: y = the wick's foot */
+  litwick(G, x, y, z) {
+    for (const [w, h, c] of [[3, 12, [1.0, 0.5, 0.14]], [1.8, 7.5, [1.2, 0.98, 0.6]]]) G.poly('white', [[-w * 0.6, 0], [w * 0.6, 0], [w, h * 0.3], [w * 0.5, h * 0.66], [0, h], [-w * 0.5, h * 0.66], [-w, h * 0.3]].map(([a, b]) => [x + a, y + b, z - 3 - (w < 2 ? 0.5 : 0)]), FWD, { emis: 1, tint: c, keep: true, vary: 0 });
+    fx(G).glows.push({ x, y: y + 5, z: z - 5, r: 44, c: [1, 0.74, 0.38], flicker: true });
+  },
   // ───────── roses of tonight ─────────
   /** Rose canes that have come in through a vault: they hang from y, w wide, down to h below it, and end in the air. { dens (per 100 px), seed } */
   rosehang(G, x, y, z, o = {}) {

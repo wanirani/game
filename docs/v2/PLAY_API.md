@@ -608,11 +608,11 @@ Falls over all of them, candles and all (the bride not counted): normal 2.1 · 1
 **ONE LIGHT, ONE MIRROR.** `castLight` lights only the nearest dark mirror (candles as before: all in reach). In her room they hang 170 apart and a light is 220 wide: without this two calls lit all four.
 
 **States** (`e.state`) beside the usual: `sink` (0.5 s into the glass, `e.alpha` 1 to 0) · `gone` (1.2 s) · `tied` (0.6 s) · `age` (1.2 s). `e.hid`: nobody can see or strike her.
-**Clips asked for**: `float_idle hit_light stun bride_lash bride_cup bride_waltz bride_drain bride_bind bride_kneel bride_rise`, and `age` (state clip, may be missing: the float goes on).
+**Clips asked for**: `float_idle hit_light stun bride_lash bride_cup bride_waltz bride_drain bride_bind bride_kneel bride_rise bride_age`.
 
 **Events** (each once; the plain object is `{ id: 'elsebeth' }`): `bossClamp {id}` health stopped at half (at most every 4 s) · `bossAge e` · `refused (e, lit)` a mirror lit near her or a lit mirror threw her back · `glassIn / glassOut (e, x, z)` · `tie {id}` · `pull (e, 'in', hero)` · `bossBind {id}` · `bindBurn (e, thornsLeft 1..0)` · `bossUnbind {id}` · `mark (m, 'print' | 'on' | 'burst' | 'off')` · and `kneel`, `bossStagger`, `knell`, `bossDown` as the queen's.
 
-**Marks** `sim.marks[]` (a fixed pool, no garbage): `{ on, by (e.id), seq, atk, x, y, z, r, n, phase 0 print | 1 fills | 2 burst, wait, tell, t, k 0..1 filled, age, hit }`. A circle always fills for at least `MARK_FLOOR` seconds, on every difficulty. `n` -1 = a ring that only tells (drain, bind). `src/v2/game/bossmarks.js` draws them; `Chapter.tick` drives it.
+**Marks** `sim.marks[]` (a fixed pool, no garbage): `{ on, by (e.id), seq, atk, x, y, z, r, n, phase 0 print | 1 fills | 2 burst | 3 fades, wait, tell, t, k 0..1 filled, age, hit }`. A circle always fills for at least `MARK_FLOOR` seconds, on every difficulty. `n` -1 = a ring that only tells (drain, bind). `src/v2/game/bossmarks.js` draws them; `Chapter.tick` drives it.
 
 **`sim.bossState()`** has three more fields: `mirrors [lit, all] | null`, `look 1 | 2` (which of her faces), `bound`. `sub` is the name of her blow.
 
