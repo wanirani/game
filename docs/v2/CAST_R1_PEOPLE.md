@@ -244,12 +244,23 @@ python3 tools/v2/cast_clothmask.py assets/v2/char3d/villager_f.glb assets/v2/cha
 
 | 몸 | 삼각형 | KB | 그림 | 그래픽 메모리 (싣는 크기) | 파일에 든 움직임 | 머리 수 · 걸음 |
 |---|---|---|---|---|---|---|
-| `nun` (1697년 자매들) | 11,594 | 375 | 1024 | 1.34 MB (사람은 512) | `sit_idle` | TEMPO 0.94 |
-| `agnes` | 19,743 | 599 | 1024 | 1.34 MB (512) | `pack` | TEMPO 1.14, 빠른 사람 |
-| `nun_young` (스무 살) | 11,942 | 390 | 1024 | 1.34 MB (512) | `sit_drink` (자세 `sit` 에도 쓴다) | TEMPO 1.06 |
+| `nun` (1697년 자매들) | 8,008 | 302 | 1024 | 1.34 MB (사람은 512) | `sit_idle` | TEMPO 0.94 |
+| `nun_old` (나이 든 자매: 망보기 · 병자 곁 · 식탁 · 부엌) | 8,008 | 288 | 1024 | 1.34 MB (512) | 없음 | `nun` 과 같다 |
+| `agnes` | 12,470 | 443 | 1024 | 1.34 MB (512) | `pack`, `sit_idle` | TEMPO 1.14, 빠른 사람 |
+| `nun_young` (스무 살) | 7,826 | 303 | 1024 | 1.34 MB (512) | `sit_drink` (자세 `sit` 에도 쓴다) | TEMPO 1.06 |
 | `camilla` | 13,902 | 403 | 1024 | 1.34 MB (512) | 없음. `clips2.js` 의 한 자세와 숨 | 고개를 돌리지 않는다 |
 
-- **자매들은 한 몸이다.** `standins.js` 의 `sisterTint(id)` 가 배우 id 로 색을 나눈다. 그림 전체에 곱하는 색이라 세게 주면 흰 두건과 얼굴이 물든다(파랑 · 초록을 0.8 아래로 내려 보고 되돌렸다).
+- **자매들은 두 얼굴과 여러 색이다.** `standins.js` 의 `personBody(d)` 가 배우 id 로 `nun_old` 를 고르고 `sisterTint(id)` 가 색을 나눈다. 그림 전체에 곱하는 색이라 세게 주면 흰 두건과 얼굴이 물든다(파랑 · 초록을 0.8 아래로 내려 보고 되돌렸다).
 - **발**: `motion.js` 의 `P_OWN` 이 네 몸의 딛는 한도와 드는 높이다. `body3d_check` 의 줄: 서기 · 말하기 · 걷기 · 출발 · 멈춤 · 돌기, 모두 목표 안(디딘 발의 밀림 3 px 이하).
 - **센 색 빛 속의 사람(1장에서 넘어온 일)은 풀리지 않았다.** 등불의 몫에 뚜껑을 씌워 보고 재서 되돌렸다. 숫자는 `tools/v2/workflows/piece2/logs/cast_a.md`.
 - 보기: `node tools/v2/cast2_game.mjs --area rosehill_past --hero 520,400,1,0 --folk "agnes:560:470;nun_young:620:440" [--walk id:x:z] [--frames 0,12,24]` (게임 화면에서 잘라 낸다).
+
+### 11-1. 수녀복과 움직임 (3차, CAST)
+
+- **수녀복**: `tools/v2/cast2_habit.py nun|nun_old|nun_young|agnes` 가 치마를 발끝까지 오는 옷으로 새로 짓고 베일과 이마 띠를 씌운 다음 `cast2_build.mjs` 가 싼다. 옷자락의 네 관절(`gownF1 · F2 · B1 · B2`)은 `src/v2/char3d/gown.js` 가 매번 다리에서 계산한다(걷기 · 앉기 · 무릎 꿇기). 이 관절이 없는 1장의 몸은 건드리지 않는다.
+- **등불**: 자세가 `lantern` 인 사람은 왼손에 `w_hand_lantern`(11 KB, 삼각형 136)을 든다. `game/cast.js` 의 `CARRIES[…].lamp` 와 `held(body, pose)`. 말할 때도 등불을 든 채 `lantern_talk` 을 한다.
+- **`withActor: '이름'`** (구역의 배우 줄, `people.js`): 그 사람이 보일 때만 함께 보인다. 1장 식탁의 아그네스가 쓴다. 깃발 이름을 적지 않으므로 1장의 이야기 표가 그대로다.
+- **아그네스의 자리**: `eshville_past` (1956, 281), 앉은 그림이고 말은 걸 수 없다. 2장이 열리면(`p2_open`) 없다.
+- **손가락 뼈가 없다**: 뼈대가 24개라 손은 늘 쥔 모양이다. 새로 리깅하지 않으면 고칠 수 없다.
+- **흉상**: `python3 tools/v2/portraits_p2.py` → `agnes · agnes__warm · elsebeth · elsebeth_old · camilla · nun · nun_young · sera__brave` (560x743, 55~146 KB).
+- **대화 사진 재기**: `node tools/v2/cast2_talks.mjs --piece 2 [--faces] --only watch,gate,court,cart,cat,ward,young,supper --out 폴더` (`stage_check.mjs` 의 사본. 머리가 화면 끝에 잘린 것은 세지 못하므로 그림도 본다).

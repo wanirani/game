@@ -378,7 +378,7 @@ const P2X = {
   'bride.pull': ev('f3_enemy', [n('draw', 0, 0.6, 0.85), n('cloth', 0.02, 0.7, 0.7), n('gear', 0.03, 0.4, 0.9, 1)], { gain: 1 }),
   'bride.bind': ev('f3_big', [n('thorn', 0, 1.0, 0.66), n('thorn', 0.14, 0.8, 0.76), n('thorn', 0.3, 0.7, 0.7, 0, { sv: 0.04 }), s('thud', 0, 0.6, 0.7)], { gain: 0.9, haptic: 'hitH' }),
   'bride.burn': ev('f3_magic', [n('candle_catch', 0, 0.9, 0.72), n('thorn', 0.08, 0.6, 1.15), n('candle_note', 0.02, 0.34, 0.75, 0, { pv: 0 })], { gain: 0.82 }),
-  'bride.free': ev('f3_big', [n('thorn', 0, 1.0, 1.2), n('candle_catch', 0, 0.9, 0.62), n('candle_note', 0.03, 0.5, 1, 0, { pv: 0 }), n('grass', 0.06, 0.4, 0.8, 1)], { gain: 0.8, haptic: 'chime' }),
+  'bride.free': ev('f3_big', [n('thorn', 0, 1.0, 1.2), n('candle_catch', 0, 0.9, 0.62), n('candle_note', 0.03, 0.5, 1, 0, { pv: 0 }), n('grass', 0.06, 0.4, 0.8, 1)], { gain: 0.76, haptic: 'chime' }),
   'anchor.warm': ev('f3_bell', [n('bell_toll', 0, 0.62, 0.84, 0, { pv: 0 }), n('bell_mid', 0, 0.3, 0.42, 0, { pv: 0 }), n('cross_tail_past', 0.06, 0.3, 0.84, 1, { pv: 0 })], { gain: 1, duck: [0.5, 2.6], haptic: 'toll' }),
   'anchor.answer': ev('f3_bell', [n('bell_toll', 0, 0.6, 1, 0, { pv: 0 }), n('candle_note', 0.35, 0.34, 0.5, 0, { pv: 0 }), n('cross_tail_now', 0.06, 0.3, 1, 1, { pv: 0 })], { gain: 1, duck: [0.5, 2.8], haptic: 'toll' }),
 };
