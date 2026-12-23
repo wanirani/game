@@ -12,3 +12,4 @@
 - 05:32 piece2_walk_page.mjs: chapter 4-5 up to the convent court plays in the page on HILL's areas (74 sequences done, 0 warnings, 0 page errors).
 - 05:36 looked at 11+9 pictures of the page walk; ev4_gate_held and ev4_sera_wall got their stage walks (Sera comes out of the fog; he goes up to Agnes).
 - 05:41 running the rest of the main way through the page (events told to the scene, the convent is a stub): --route.
+- 05:45 PAGE: the whole main way runs to the card of r2 (Sera called; convent events told to the scene), growth 1.15 / 3.8, card put away, cards {r1,r2}. Now the way with Sera played.

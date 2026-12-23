@@ -79,6 +79,11 @@ async function shape(name, piece, slot, save) {
     const r = await game(2, { [KEYS[slot]]: kept }, slot); s = await r.run(500, 'free'); ok(!s.card && !s.pend && s.ev4 && s.objective === 'to_forge_past' && !s.busy, `${tag}: loaded again - no card, no second scene`); await r.ctx.close();
   } catch (e) { ok(false, `${tag}: ${String(e?.message ?? e).slice(0, 300)} ${text(s)}`); await o.ctx.close().catch(() => null); }
 }
+if (fs.existsSync(`${DIR}/e_card_r2_open.json`) && (!ONLY || 'e_card_r2_open'.includes(ONLY))) {   // the app closed on the card of the second ending: the same rule (written by piece2_walk_page.mjs --route)
+  const o = await game(2, { [KEYS[0]]: text(read('e_card_r2_open').save) }, 0); let s = await o.run(900, 'card'); const id = await o.page.evaluate(() => window.__v2.scene.ch.endId); ok(s.card && id === 'r2', `e_card_r2_open: after a load the card of ${id} comes up`); await o.run(240, 'never'); await o.shot('e_card'); await o.page.evaluate(() => window.__v2.scene.hud.tapEnd()); await o.run(200, 'never'); await o.shot('e_book'); s = await o.run(2400, 'free', true);
+  const w = await o.page.evaluate(() => { window.__v2.scene.host.saveNow('leave'); return localStorage.getItem('bn.v2.save'); }); await o.ctx.close(); ok(JSON.parse(w).ch.cards?.r2 === true && !s.busy && !s.modal, 'e_card_r2_open: put away, free in ' + s.area);
+  const q = await game(2, { [KEYS[0]]: w }, 0); s = await q.run(500, 'free'); ok(!s.card && !s.pend, 'e_card_r2_open: loaded again - no card'); await q.ctx.close();
+}
 for (const n of SHAPES) for (const piece of [2, 1]) await shape(n, piece, n === 'd_graveyard_now' ? 1 : 0, read(n).save);
 const { encodeSave, decodeSave } = await import('../../src/v2/game/saveslots.js');
 if (!ONLY || 'code'.includes(ONLY)) { const r = await decodeSave(await encodeSave(read('b_dismissed').save)); ok(text(r.save) === text(read('b_dismissed').save), 'through a save code: the same text'); if (r.save) await shape('b_by_code', 2, 2, r.save); }

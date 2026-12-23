@@ -4,3 +4,4 @@ assets/v2/env/k_tile.webp   # HILL
 assets/audio/music/s11.m4a   # STORY (convent_now)
 assets/audio/music/story.m4a   # STORY (convent_past)
 assets/audio/music/boss2.m4a   # STORY (boss_bride)
+assets/bg/hub.webp  # HILL (the sky of the hill, both nights; an older picture of the 2D game, not yet in the 3D app)
