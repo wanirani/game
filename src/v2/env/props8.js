@@ -127,6 +127,8 @@ Object.assign(PROPS, {
     const w = o.w ?? 84, h = o.h ?? 132, y0 = y + (o.y0 ?? 84), old = night(o), f = sm(0, 1, o.phase ?? 0), shut = o.flip ? 1 - f : f, lw = w / 2 + 3, op = (o.openDeg ?? 158) * Math.PI / 180;
     for (const s of [-1, 1]) { const th = (1 - shut) * op * (old && s > 0 ? 0.86 : 1); ironLeaf(G, turn(x + s * (w / 2 + 3), z - 9, s < 0 ? -th : Math.PI + th), y0 - 2, lw, h + 2, old, s < 0 && shut > 0.5); }
   },
+  /** The iron leaves before the four mirrors of the mirror room, moved by one bar. { at: [x of each], w, h } phase 0 = shut, 1 = propped open */
+  glassleaves(G, x, y, z, o = {}) { for (const q of o.at ?? [x]) PROPS.ironleaves(G, q, y, z - 24, { w: 108, h: (o.h ?? 176) - 8, y0: 12, phase: o.phase ?? 0, flip: true, openDeg: 150, old: o.old }); },
   /** The barred window into the mirror room: a painted depth behind real bars (no second room). red: true = the leaves over there stand open and red moonlight lies on the black and white floor; else rusted shut, black. warm: true = 1697 */
   barwindow(G, x, y, z, o = {}) {
     const w = o.w ?? 104, h = o.h ?? 96, y0 = y + (o.y0 ?? 72), x0 = x - w / 2, S = { vary: 0.14 }, hz = y0 + h * 0.56, V = [x + w * 0.06, hz + 6], red = !!o.red, zg = z - 0.6;
@@ -209,7 +211,7 @@ Object.assign(PROPS, {
   },
   /** The bell that holds the valley: a dark bronze bell between two whitewashed piers under an oak beam. state: 'dead' = no rope, a bare iron eye; 'rope' = 1697, a new rope; 'hung' = tonight after her whip has been tied to it */
   anchorbell(G, x, y, z, o = {}) {
-    const h = o.h ?? 172, w = o.w ?? 104, st = o.state ?? 'dead', old = st !== 'rope', S = { vary: 0.14 }, W = { tint: old ? GREY : OAK, vary: 0.16 }, B = { tint: old ? [0.44, 0.5, 0.46] : [0.92, 0.68, 0.38], vary: 0.08 }, by = y + h - 30;
+    const h = o.h ?? 172, w = o.w ?? 104, st = o.swap ? ((o.phase ?? 0) < 0.5 ? 'dead' : 'hung') : o.state ?? 'dead', old = st !== 'rope', S = { vary: 0.14 }, W = { tint: old ? GREY : OAK, vary: 0.16 }, B = { tint: old ? [0.44, 0.5, 0.46] : [0.92, 0.68, 0.38], vary: 0.08 }, by = y + h - 30;
     for (const s of [-1, 1]) { const px = x + s * w / 2; G.box('trimstone', px - 13, y, z - 14, px + 13, y + 14, z + 14, { faces: 'FLRT', ...S }); G.box('trimstone', px - 9, y + 14, z - 10, px + 9, y + h, z + 10, { faces: 'FLRT', ...S }); G.box('trimstone', px - 12, y + h, z - 13, px + 12, y + h + 7, z + 13, { faces: 'FLRT', ...S, k: 1.1 }); }
     G.box('timber', x - w / 2 - 6, y + h - 22, z - 8, x + w / 2 + 6, y + h - 8, z + 8, { faces: 'FLRT', ...W }); G.lathe('metal', x, z, [[33, by - 66], [31, by - 62], [26, by - 50], [21, by - 30], [18, by - 14], [12, by - 5], [4, by], [4, by + 8]], 16, B); G.lathe('metal', x, z, [[34, by - 68], [35, by - 65], [33, by - 60]], 16, { ...B, k: 1.25 }); G.lathe('metal', x, z, [[24, by - 46], [25.4, by - 44], [23.6, by - 42]], 16, { ...B, k: 1.3 }); G.lathe('metal', x, z, [[0, by - 80], [5, by - 75], [3, by - 68]], 8, { tint: IRON, vary: 0 });
     const I = { tint: old ? RUST : IRON, vary: 0, keep: true }; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, b = (i + 1) / 8 * 6.283; G.tube('metal', [x + Math.cos(a) * 5, by - 86 + Math.sin(a) * 5, z - 3], [x + Math.cos(b) * 5, by - 86 + Math.sin(b) * 5, z - 3], 1.4, 1.4, 4, I); }

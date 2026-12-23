@@ -80,8 +80,15 @@ const A1 = { L: [0.22, 1.16, 0.3], R: [-0.24, 0.98, 0.2] }, A2 = { L: [0.24, 0.9
 const MAID = {
   idle_combat: { base: 'idle', dur: 4, keys: [M(0), M(0.9), M(1, { head: [0, 24, 0] }), M(1.7, { head: [0, 24, 0] }), M(1.78, { head: [0, 24, 10] }), M(2.4, { head: [0, 24, 10] }), M(2.52, { head: [0, -8, 0], L: [0.2, 1.14, 0.3] }), M(3.3, { head: [0, -8, 0], L: [0.2, 1.14, 0.3] }), M(3.42), M(4)] },
   walk: { base: 'walk', dur: 1, keys: [M(0, A1), M(0.3, A1), M(0.5, { ...A2, head: [0, 0, 4] }), M(0.8, { ...A2, head: [0, 0, 4] }), M(1, A1)] },
+  // her two blows: the legs stand like a doll's (rest pose; the rules slide her, body.js steps), the arm goes from place to place, the mirror never leaves him. Times: FAN and GLASS cut 0.28-0.46 (play/enemies.js)
+  atk2_fore: { dur: 0.95, strike: [0.28, 0.46], keys: [M(0), M(0.1, { spine: [-2, -26, 0], spine2: [0, -26, 0], head: [0, 50, 0], R: [-0.6, 1.3, -0.12], poleR: [-0.4, -1, -0.4], handR: [0, 0, 0], L: [0.22, 1.02, 0.24] }), M(0.28, { spine: [-3, -30, 0], spine2: [0, -28, 0], head: [0, 54, 8], R: [-0.58, 1.32, -0.2], poleR: [-0.4, -1, -0.4], L: [0.22, 1.02, 0.24] }), M(0.46, { spine: [6, 30, 0], spine2: [0, 28, 0], head: [-4, -52, 0], R: [0.3, 1.2, 0.5], poleR: [-0.6, -1, 0.2], L: [0.3, 0.98, -0.1] }), M(0.72, { spine: [6, 30, 0], spine2: [0, 28, 0], head: [-4, -52, 0], R: [0.3, 1.19, 0.5], poleR: [-0.6, -1, 0.2], L: [0.3, 0.98, -0.1] }), M(0.95)] },
+  stab: { dur: 0.95, strike: [0.36, 0.47], keys: [M(0), M(0.1, { spine: [2, -22, 0], spine2: [0, -20, 0], head: [-2, 40, 0], R: [-0.34, 0.92, -0.34], poleR: [-0.6, 0.6, -1], L: [0.2, 1.2, 0.42] }), M(0.36, { spine: [4, -26, 0], spine2: [0, -24, 0], head: [-4, 48, -8], R: [-0.34, 0.9, -0.38], poleR: [-0.6, 0.6, -1], L: [0.18, 1.2, 0.44] }), M(0.45, { spine: [16, 20, 0], spine2: [2, 18, 0], head: [-18, -36, 0], R: [-0.04, 1.14, 0.66], poleR: [-0.6, -1, 0.1], L: [0.32, 1.0, -0.14] }), M(0.74, { spine: [16, 20, 0], spine2: [2, 18, 0], head: [-18, -36, 0], R: [-0.04, 1.13, 0.66], poleR: [-0.6, -1, 0.1], L: [0.32, 1.0, -0.14] }), M(0.95)] },
 };
-const TABLE = { elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
+// Camilla at the high window: one pose and a breath, nothing else. Weight even, chin up a little, one hand over the other low in front of the coat.
+const C0 = { spine: [-2, 0, 0], spine2: [-2, 0, 0], neck: [-2, 0, 0], head: [3, 0, 0], L: [0.05, 0.93, 0.24], R: [-0.05, 0.95, 0.25], handL: [0, -20, 0], handR: [0, 20, 0], root: [0, 0, 0] };
+const C = (t, o = {}) => ({ ...C0, ...o, t });
+const STILL = { idle: { dur: 6.4, loop: true, keys: [C(0), C(2.6, { spine2: [-3.4, 0, 0], head: [4.2, 0, 0], L: [0.05, 0.936, 0.243], R: [-0.05, 0.956, 0.253] }), C(6.4)] } };
+const TABLE = { camilla: STILL, elsebeth: BRIDE, elsebeth_old: BRIDE, ghost_nun: DEAD, mirror_maid: MAID };
 
 /** the motions of this one body: { name: clip } (empty for a body that has none). lib = the clips it already has (the doll's legs come from there) */
 export function bodyClips(id, rig, model, lib = null) {

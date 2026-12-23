@@ -12,7 +12,13 @@ try {
   const pg = await (await br.newContext(contextOptions(opt('device', 'fold_open')))).newPage(); pg.on('pageerror', (e) => { console.log('[pageerror]', e.message, (e.stack ?? '').split('\n').slice(1, 3).join(' | ')); code = 1; }); pg.on('console', (m) => { if (m.type() === 'warning' && /v2g|model/.test(m.text())) console.log('[warn]', m.text().slice(0, 200)); });
   await pg.goto(`http://localhost:${port}/index.html?scene=v2g&piece=2&area=${area}&v2auto=0&v2tier=mid&v2story=0${opt('q', '')}`); await pg.waitForFunction(() => window.__v2 && (window.__v2.ready || window.__v2.error), null, { timeout: 100000 });
   const [hx, hz, dx = 0, dz = 1] = opt('hero', '500,560').split(',').map(Number), put = opt('put', '').split(';').filter(Boolean).map((s) => { const [k, x, z, a] = s.split(':'); return { kind: k, x: +x, z: +z, atk: a }; });
-  const js = opt('js', '');
+  const js = opt('js', ''), folk = opt('folk', '').split(';').filter(Boolean).map((s) => { const [m, x, z, id, fx, fz, pose] = s.split(':'); return { id: id || m + '_x', model: m, x: +x, z: +z, face: [+(fx ?? 0), +(fz ?? -1)], pose: pose || 'idle' }; });
+  // --folk "model:x:z:id:faceX:faceZ:pose;..." = people who are not in the area's rows · --old = the bride wears her true face
+  if (folk.length || opt('old', '')) await pg.evaluate(async ([folk, old]) => {
+    const sc = window.__v2.scene; if (old) { const K = (await import('/src/v2/play/enemies.js')).KINDS; K.elsebeth = { ...K.elsebeth, model: 'elsebeth_old' }; } if (!folk.length) return;
+    const { sisterTint } = await import('/src/v2/char3d/standins.js'); await sc.cast.load(folk.map((f) => ({ model: f.model })), [], { texCap: 512 }); const g = (W, x, z) => { let y = 0; for (const b of W.boxes) if (b.walk && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 < 1500) y = Math.max(y, b.y1); return y; };
+    const P = sc.people, L = P.list.slice(), S = P.spots.slice(); P.list.length = 0; P.build(sc, { W: sc.W, actors: folk, interact: [] }, g); for (const p of P.list) { const t = sisterTint(p.id); if (t) p.a3.tintK = t; } P.list.push(...L); P.spots.push(...S);
+  }, [folk, !!opt('old', '')]);
   await pg.evaluate(async ([hx, hz, dx, dz, put, who, still, js, walk, alpha]) => {
     const sc = window.__v2.scene, g = window.__game, sim = sc.sim, h = sim.hero; g._pageHidden = true; let y = 0; for (const b of sc.W.boxes) if (b.walk && hx > b.x0 && hx < b.x1 && hz > b.z0 && hz < b.z1 && b.y1 < 1500) y = Math.max(y, b.y1);
     h.x = h._px = hx; h.z = h._pz = hz; h.y = h._py = sc.visY = sc.visYP = y; h.dirX = dx; h.dirZ = dz; sc.heroA.dx = dx; sc.heroA.dz = dz; sc.cam.snap = true;

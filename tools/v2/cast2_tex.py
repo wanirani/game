@@ -51,11 +51,11 @@ def mirror_maid():
     B = body('mirror_maid'); T = B['tex']; S = T.shape[0]; head = part(B, 'Head', 'headfront', 'head_end'); hand = part(B, 'LeftHand', 'RightHand')
     M, C = lay(B, np.concatenate([B['pos'], B['nrm'], head[:, None], hand[:, None]], 1), S); P = M[..., :3]; N = M[..., 3:6]; L = T @ [0.3, 0.59, 0.11]; H = ss(0.4, 0.7, M[..., 6])
     warm = ss(0.03, 0.12, T[..., 0] - T[..., 2]) * ss(0.3, 0.5, L); blue = np.clip(T[..., 2] - T[..., 0], 0, 0.2)
-    c = np.clip((L - 0.42) * 1.35 + 0.36, 0.02, 0.78); O = c[..., None] * np.array([0.88, 0.97, 1.1]) + blue[..., None] * np.array([-0.3, 0.1, 0.9])
-    O = O * (1 - 0.3 * ss(0.62, 0.45, P[..., 1]) - 0.18 * warm)[..., None]                       # (stockings and shoes sink into the dark: the apron and the face carry her)
+    c = np.clip((L - 0.42) * 1.25 + 0.27, 0.02, 0.6); O = c[..., None] * np.array([0.88, 0.97, 1.1]) + blue[..., None] * np.array([-0.3, 0.1, 0.9])
+    O = O * (1 - 0.42 * ss(0.62, 0.45, P[..., 1]) - 0.18 * warm)[..., None]                       # (stockings and shoes sink into the dark: the apron and the face carry her)
     hair = H * ss(0.02, -0.02, P[..., 2] - 0.035) * (P[..., 1] < 1.555); O = O * (1 - 0.35 * hair)[..., None]
     x = P[..., 0] / 0.05; y = (P[..., 1] - 1.478) / 0.082; w = np.where(y < 0, 1 + 0.45 * y, 1 - 0.12 * y); d = np.sqrt((x / np.maximum(w, 0.3)) ** 2 + y ** 2); on = H * ss(0.15, 0.4, N[..., 2]) * (P[..., 2] > 0.03)
-    q = y + 0.10 * x + 0.05 * np.sin(x * 5); sky = 0.5 + 0.34 * ss(0.0, 0.9, q); low = 0.16 + 0.22 * ss(-0.05, -0.9, q); v = np.where(q > 0, sky, low) + 0.3 * np.exp(-((x - 0.45 + 0.5 * y) / 0.16) ** 2) * (q > 0.05)
+    q = y + 0.10 * x + 0.05 * np.sin(x * 5); sky = 0.66 + 0.3 * ss(0.0, 0.9, q); low = 0.4 + 0.24 * ss(-0.05, -0.9, q); v = np.where(q > 0, sky, low) + 0.3 * np.exp(-((x - 0.45 + 0.5 * y) / 0.16) ** 2) * (q > 0.05)
     glass = np.clip(v, 0, 0.98)[..., None] * np.array([0.9, 0.99, 1.08]); g = on * ss(1.0, 0.9, d); seam = on * ss(0.86, 0.98, d) * ss(1.22, 1.06, d)
     O = O * (1 - g)[..., None] + glass * g[..., None]; O = O * (1 - 0.75 * seam)[..., None] + np.array([0.2, 0.2, 0.22]) * (0.2 * seam)[..., None]
     save('mirror_maid', O, 1024, 84)

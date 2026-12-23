@@ -9,7 +9,7 @@ const POSE = { idle: 'idle', talk: 'talk2', kneel: 'kneel_down', sit: 'sit_idle'
 const TURNS = { idle: 1, talk: 1, lantern: 1, work: 1 };   // poses that may turn to look at the hero (kneeling / sitting people only turn the head by staying put)
 const LIT = 0.82, NEAR = 250, REACH = 92, CALM2 = 560 * 560, FADE0 = 1500, NEAR2 = FADE0 * FADE0, FAR2 = 1700 * 1700;
 // STAGE: everyone has a way of standing: the pedlar and the old hunter keep an eye on the street, the innkeeper has a hand on her hip; the old ones move slower than the child
-const STAND = { rook: 'look_around', edmund: 'look_around', marta: 'talk3' }, TEMPO = { alberto: 0.78, hadwin: 0.86, hadwin1: 0.94, edmund: 0.9, sera: 0.92, lotte: 1.08, elise: 1.24, rook: 1.12 };
+const STAND = { rook: 'look_around', edmund: 'look_around', marta: 'talk3' }, TEMPO = { alberto: 0.78, hadwin: 0.86, hadwin1: 0.94, edmund: 0.9, sera: 0.92, lotte: 1.08, elise: 1.24, rook: 1.12, agnes: 1.14, nun: 0.94, nun_young: 1.06, camilla: 1 };   // PIECE 2: Agnes has packed since noon; Camilla only breathes
 /** Korean display names by actor id, then by model id */
 export const NAMES = {
   alberto: '알베르토 신부', elise: '엘리제', lotte: '로테', sera: '세라', marta: '마르타', hadwin: '하드윈', hadwin1: '하드윈 1세', edmund: '에드문트',

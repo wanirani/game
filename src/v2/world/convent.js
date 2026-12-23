@@ -1,24 +1,173 @@
-// WORLD: the Rose Convent, tonight and in 1697 (PIECE 2 sheet 4.2, docs/v2/AREA_FORMAT.md 17). A STUB of round 1 (HILL): one bare hall with every spawn and every exit of
-// the ids block, so that the story, the doors and the saves can be tried. Lanes CONVENT-A and -B build the eight rooms in its place.
-import { D, inChunk, rect } from './gen.js';
+// WORLD: the Rose Convent, tonight and in 1697 (PIECE 2 sheet 4.2, docs/v2/AREA_FORMAT.md 17). One layout for both nights. The eight rooms stand side by side along x, the camera
+// looks north, every door is an opening in a wall that runs along z: so no wall ever stands between the camera and the hero, and mirrors hang on far walls only.
+//   court 0..1200 · cloister 1240..2440 · mirrors (the corridor) 2480..5480 · ward (north of the corridor's middle) 3430..4110 · chapel 5520..7560 · stilled 7600..9100 · rest 9140..10140 · boss 10180..11180
+// One chunk a room: only what the camera sees counts (AREA_FORMAT 17.2). CONVENT-A: court to chapel; the rooms behind it are plain (CONVENT-B).
+import { D, rnd, inChunk, rect } from './gen.js';
+import { modelOf } from '../char3d/standins.js';
 
+/** the numbers other files may need (tools, stage camera) */
+export const CONVENT = { far: 1290, door: [1130, 1270], pit: [2790, 3560], oak: 4060, candles: [5850, 6050, 6250, 6450, 6650, 6850, 7050], altar: 6550, table: [8350, 1110], mirrors: [10340, 10510, 10850, 11020], bell: 10680 };
+
+const N = [0, 1], S = [0, -1], E = [1, 0], W = [-1, 0];
+
+/** flags: AREA_FLAGS.convent_now / convent_past (world/index.js) */
 export function convent(era = 'now', flags = {}) {
-  const now = era === 'now', P = [], add = (...p) => P.push(...inChunk('main', p.flat())), wall = { style: 'rubble', lower: 'plaster', plinth: 22, plain: true };
-  add({ t: 'floor', x: 0, z: 0, w: 1400, d: 800, mat: 'stone', kit: { mat: 'flags', cell: 60 } }, { t: 'blocker', x: 0, z: -60, w: 1400, d: 60, y: -100, h: 1200 },
-    { t: 'wall', x: -60, z: -60, w: 60, d: 920, h: 150, collideH: 1000, mat: 'plaster', kit: { ...wall, faces: 'R' } }, { t: 'wall', x: 1400, z: -60, w: 60, d: 920, h: 150, collideH: 1000, mat: 'plaster', kit: { ...wall, faces: 'L' } },
-    { t: 'wall', x: 0, z: 800, w: 1400, d: 60, h: 260, mat: 'plaster', kit: { ...wall, faces: 'F' } },
-    { t: 'light', x: 700, y: 260, z: 400, r: 900, c: now ? [0.7, 0.8, 1] : [1, 0.8, 0.52], i: 0.8 });
-  const N = [0, 1], at = (x, z) => ({ x, z, face: N, section: 'court' });
+  const now = era === 'now', past = !now, F = flags, P = [], anchors = [], decals = [], ZF = CONVENT.far, [DZ0, DZ1] = CONVENT.door, DZM = (DZ0 + DZ1) / 2, [PIT0, PIT1] = CONVENT.pit, OX = CONVENT.oak;
+  const add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat(9).filter(Boolean))), deco = (mesh, x, y, z, o = {}) => ({ t: 'deco', mesh, x, y, z, ...o });
+  const HONEY = [1, 0.74, 0.42], STRAW = [1, 0.84, 0.6], MOON = [0.6, 0.76, 1], LANT = [1, 0.72, 0.36];
+  const L = (x, y, z, r, c, i, o = {}) => ({ t: 'light', x, y, z, r, c, i, ...o }), shut = (x, z, w, d, o = {}) => ({ t: 'blocker', x, z, w, d, y: -300, h: 1300, ...o });
+  const floor = (x, z, w, d, mat, o = {}) => ({ t: 'floor', x, z, w, d, mat: 'stone', ...o, kit: { mat, cell: 60, ends: false, skirt: 'plain', ...o.kit } });
+  // ── walls ──
+  const lime = (faces, o = {}) => ({ style: 'rubble', lower: 'lime', faces, plinth: 22, plain: true, cornice: false, ...o });
+  const far = (x, w, h, o = {}, k = {}) => ({ t: 'wall', x, z: o.z ?? ZF, w, d: o.d ?? 40, h, collideH: 1000, mat: 'plaster', kit: lime('F', k) });
+  /** a wall that runs along z with a door in it: low towards the camera (the house is cut open there), full height from a little before the door to the far wall */
+  const doorWall = (chunk, x, z0, z1, o = {}) => {
+    const h = o.h ?? 300, a = o.a ?? DZ0, b = o.b ?? DZ1, j = o.jamb ?? 44, dh = 172, w = 40;
+    add(chunk, a - j > z0 && { t: 'wall', x, z: z0, w, d: a - j - z0, h: 54, collideH: 1000, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces: 'FLR', coping: true } },
+      { t: 'wall', x, z: a - j, w, d: j, h, collideH: 1000, mat: 'plaster', kit: lime('FLR') }, b < z1 && { t: 'wall', x, z: b, w, d: z1 - b, h, collideH: 1000, mat: 'plaster', kit: lime('FLR') },
+      { t: 'wall', x, z: a, w, d: b - a, y: dh, h: h - dh, mat: 'plaster', kit: lime('LR') }, floor(x, a, w, b - a, 'slabs', { kit: { skirt: false } }), deco('doorframe', x + 20, 0, (a + b) / 2, { w: b - a, h: dh, d: w }), shut(x, z0 - 60, w, 60));
+  };
+  const front = (chunk, x, z, w) => shut(x, z - 60, w, 60, { chunk });
+
+  // ═════════ 1 · court 앞뜰 ═════════  x 0..1200, z 0..860. A low wall crosses it at z 430; its gap (410..830) is where tonight's hedge stands
+  add('court', floor(0, 0, 1200, 860, 'sod', { kit: { rag: 34, cell: 48, strips: [{ x0: 470, x1: 770, z0: 0, z1: 640, mat: 'cobworn' }, { x0: 700, x1: 1200, z0: 540, z1: 720, mat: 'cobworn' }, { x0: 0, x1: 1200, z0: 790, z1: 860, mat: 'slabs', rag: 10 }] } }),
+    ...[[0, 410], [830, 370]].map(([x, w]) => ({ t: 'wall', x, z: 430, w, d: 34, h: 44, collideH: 1000, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces: 'FLR', coping: true } })),
+    { t: 'wall', x: -40, z: -60, w: 40, d: 960, h: 150, collideH: 1000, mat: 'plaster', kit: lime('R') }, { t: 'wall', x: 1200, z: -60, w: 40, d: 490, h: 60, collideH: 1000, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces: 'FL', coping: true } },
+    shut(0, -60, 540, 60), shut(700, -60, 500, 60), shut(540, -90, 160, 60),
+    { t: 'wall', x: -40, z: 860, w: 1280, d: 60, h: 300, collideH: 1000, mat: 'plaster', kit: { ...lime('F'), plain: false, plinth: 26, windows: [120, 300, 470, 730, 900, 1090].flatMap((u) => [{ u: u + 40, y: 76, w: 40, h: 62, lit: past ? 0.7 : 0, shutters: true }, { u: u + 40, y: 190, w: 36, h: 52, lit: past && u % 200 < 110 ? 0.6 : 0 }]), doors: [{ u: 640, w: 84, h: 124, arch: 'round' }] } });
+  doorWall('court', 1200, 430, 860, { a: 560, b: 700, h: 260 });
+  add('court', { t: 'prop', mesh: 'well', x: 900, z: 740, h: 110, solid: 46, solidZ: 40, solidH: 80, black: now }, { t: 'prop', mesh: 'statue', x: 300, z: 730, h: 190, solid: 28, solidZ: 24, solidH: 170 },
+    { t: 'prop', mesh: 'lanternstand', x: 690, z: 350, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 }, deco('candles', 420, 0, 776, { light: { r: 220, i: 1.1, y: 24 } }));
+
+  // ═════════ 2 · cloister 회랑 ═════════  x 1240..2440, z 430..1290: the garth flat in the middle, a covered walk along its far side behind six arches
+  const AZ = 1110, bays = [0, 1, 2, 3, 4, 5], open = [1, 3, 5];
+  add('cloister', floor(1240, 430, 1200, ZF - 430, 'quarry', { kit: { rag: 22, strips: [{ x0: 210, x1: 960, z0: 150, z1: 560, mat: 'sod', rag: 26 }] } }), front('cloister', 1240, 430, 1200),
+    far(1240, 1200, 300), ...bays.filter((i) => !open.includes(i)).map((i) => shut(1240 + 200 * i - 12, AZ - 9, 224, 18)), deco('arcade', 1840, 0, AZ, { w: 1200, n: 6, h: 212, d: 180, open, broken: 2, holes: 0.2 }),
+    { t: 'prop', mesh: 'lanternstand', x: 1900, z: 1010, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
+  doorWall('cloister', 2440, 430, ZF);
+
+  // ═════════ 3 · mirrors 거울 복도 ═════════  x 2480..5480, z 1000..1290. West ledge, the pit (tonight), the landing with the ward's door, the oak door (1697), the east half
+  const CZ = 1000, cor = (x, w, o = {}) => floor(x, CZ, w, ZF - CZ, 'quarry', o), mir = [['m1', 2690], ['m2', 3950], ['m3', 4560], ['m4', 5000]];
+  add('west', cor(2480, PIT0 - 2480, { thick: 260 }), far(2480, 950, 330), front('west', 2480, CZ, PIT1 - 2480));
+  if (past) add('west', cor(PIT0, PIT1 - PIT0, { state: 'corridor' }));
+  else add('west', { t: 'floor', x: PIT0, z: CZ, w: PIT1 - PIT0, d: ZF - CZ, y: -240, walk: false, mat: 'stone', state: 'pit', kit: { mat: 'soil', cell: 60 } }, deco('pitedge', PIT0, 0, CZ, { d: ZF - CZ, dir: 1 }), deco('pitedge', PIT1, 0, CZ, { d: ZF - CZ, dir: -1 }));
+  add('mid', cor(PIT1, OX - PIT1, { thick: 260 }), front('mid', PIT1, CZ, OX + 40 - PIT1),
+    // the corridor's far wall is low before the sick room, so that both rooms are seen in one look
+    far(3430, 270, 130), far(3840, 270, 190), floor(3700, ZF, 140, 40, 'slabs', { kit: { skirt: false } }), deco('doorframe', 3770, 0, ZF + 20, { rot: 1, w: 140, h: 150, d: 40, lintel: 34 }), deco('carvednames', 3770, 152, ZF - 6, { w: 164, h: 30, fresh: now }));
+  doorWall('mid', OX, CZ, ZF, { h: 330 });
+  add('east', cor(OX + 40, 5480 - OX - 40), far(4110, 1370, 330), front('east', OX + 40, CZ, 5480 - OX - 40), { t: 'prop', mesh: 'lanternstand', x: 4680, z: 1236, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 });
+  doorWall('east', 5480, CZ, ZF, { h: 330 });
+  for (const [id, x] of mir) add(x < 3000 ? 'west' : x < 4000 ? 'mid' : 'east', { t: 'prop', mesh: 'tallmirror', x, z: ZF - 8, w: 96, h: 168, id });
+
+  // ═════════ 4 · ward 병자의 방 ═════════  x 3430..4110, z 1330..1790
+  const WZ0 = 1330, WZ1 = 1790, cots = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => 3480 + i * 83);
+  add('ward', floor(3430, WZ0, 680, WZ1 - WZ0, 'quarry', { kit: { skirt: false } }), far(3390, 760, 330, { z: WZ1 }), { t: 'wall', x: 3390, z: WZ0, w: 40, d: WZ1 - WZ0, h: 200, collideH: 1000, mat: 'plaster', kit: lime('R') }, { t: 'wall', x: 4110, z: WZ0, w: 40, d: WZ1 - WZ0, h: 200, collideH: 1000, mat: 'plaster', kit: lime('L') },
+    shut(3430, WZ0, 250, 66), shut(3860, WZ0, 250, 66), ...cots.map((x) => ({ t: 'prop', mesh: 'cot', x, z: 1726, solid: 28, solidZ: 54, solidH: 60, lying: past && [3563, 3729, 3895].some((q) => Math.abs(q - x) < 40) })));
+
+  // ═════════ 5 · chapel 예배당 ═════════  x 5520..7560, z 790..1290
+  const CX = CONVENT.candles, AX = CONVENT.altar, HZ = 790;
+  add('chapel', floor(5520, HZ, 2040, ZF - HZ, 'chess', { kit: { cell: 55 } }), front('chapel', 5520, HZ, 2040), far(5520, 2040, 340),
+    ...CX.map((x) => ({ t: 'prop', mesh: 'prayercandle', x, z: 1262, h: 92, solid: 10, solidZ: 8, solidH: 70 })),
+    { t: 'prop', mesh: 'sidealtar', x: AX, z: 1262, w: 150, h: 62, d: 52, solid: 84, solidZ: 34, solidH: 110 }, ...[[6150, 1190], [6850, 1190]].map(([x, z]) => ({ t: 'prop', mesh: 'lanternstand', x, z, h: 138, solid: 14, solidZ: 12, solidH: 120, state: now ? 0 : 1 })),
+    deco('barwindow', 6750, 0, ZF, { red: now && !!F.prop_stone, warm: past }), deco('nightwindow', 5950, 0, ZF, { leaves: now ? (F.shutter_n ? 'shut' : 'open') : false, moon: true }), deco('nightwindow', 6950, 0, ZF, { leaves: now ? (F.shutter_s ? 'shut' : 'open') : false }),
+    deco('candles', 5600, 0, 1262, { light: { r: 200, i: 0.9, y: 24 } }));
+  for (const z of [850, 935]) for (const x of [5760, 5960, 6160, 6360, 6740, 6940, 7140, 7340]) add('chapel', { t: 'prop', mesh: 'pew', x, z, w: 170, h: 42, solid: 88, solidZ: 16, solidH: 44 });
+  doorWall('chapel', 7560, HZ, ZF, { h: 340 });
+
+  // ═════════ 6–8 · behind the chapel (plain: CONVENT-B) ═════════
+  const [TX, TZ] = CONVENT.table;
+  add('hall', floor(7600, HZ, 1500, ZF - HZ, 'chess'), front('hall', 7600, HZ, 1500), far(7600, 1500, 330));
+  if (past || !F.stilled_freed) add('hall', { t: 'prop', mesh: 'longtable', x: TX, z: TZ, w: 700, h: 52, d: 64, bowls: 8, solid: 350, solidZ: 60, solidH: 56 });
+  doorWall('hall', 9100, HZ, ZF);
+  add('rest', floor(9140, HZ, 1000, ZF - HZ, 'quarry'), front('rest', 9140, HZ, 1000), far(9140, 1000, 330), deco('candles', 10070, 0, 1262, { light: { r: 240, i: 1.1, y: 24 } }));
+  const BZ0 = 690, BZ1 = 1390, bossDoor = { a: 1010, b: 1150 };
+  doorWall('rest', 10140, BZ0, BZ1, { ...bossDoor, h: 330 });
+  const leafOpen = past || !!F.prop_stone;   // the bar that opens the four mirrors opens the door: without the stone it is shut for good
+  add('rest', deco('irondoor', 10160, 0, 1080, { w: 140, h: 172, phase: leafOpen ? 1 : 0 }), !leafOpen && shut(10144, 1010, 32, 140, { door: 'mirror_door' }));
+  const BX = CONVENT.bell;
+  add('boss', floor(10180, BZ0, 1000, BZ1 - BZ0, 'chess'), front('boss', 10180, BZ0, 1000), far(10180, 380, 330, { z: BZ1 }), far(10800, 380, 330, { z: BZ1 }), floor(10560, BZ1, 240, 110, 'slabs', { walk: false, kit: { skirt: false } }), far(10540, 280, 330, { z: BZ1 + 110 }), shut(10560, BZ1 - 6, 240, 60),
+    { t: 'wall', x: 11180, z: BZ0 - 60, w: 40, d: 760, h: 200, collideH: 1000, mat: 'plaster', kit: lime('L') }, ...CONVENT.mirrors.map((x, i) => ({ t: 'prop', mesh: 'tallmirror', x, z: BZ1 - 8, w: 96, h: 168, id: 'b' + (i + 1) })));
+
+  // ── light: one low even tone for the whole house, the rest comes from what stands in a room ──
+  const room = (chunk, xs, y, z, r, i, c) => add(chunk, xs.map((x) => L(x, y, z, r, c, i)));
+  if (now) { room('court', [300, 900], 420, 300, 900, 0.6, MOON); room('cloister', [1500, 2150], 420, 800, 900, 0.62, MOON); room('west', [2640, 3200], 300, 1080, 620, 0.5, MOON); room('mid', [3780], 300, 1200, 620, 0.55, MOON); room('east', [4400, 5000], 300, 1080, 640, 0.5, MOON); room('ward', [3770], 300, 1560, 560, 0.5, MOON); room('hall', [8000, 8700], 320, 1000, 800, 0.5, MOON); room('rest', [9640], 320, 1000, 800, 0.55, MOON); room('boss', [10680], 340, 1100, 900, 0.6, MOON); }
+  else { room('court', [300, 900], 420, 500, 900, 0.5, STRAW); room('cloister', [1500, 2150], 420, 900, 900, 0.5, STRAW); room('west', [2640, 3200], 260, 1120, 620, 0.7, HONEY); room('mid', [3780], 260, 1200, 620, 0.7, HONEY); room('east', [4400, 5000], 260, 1120, 640, 0.7, HONEY); room('ward', [3770], 280, 1560, 560, 0.7, HONEY); room('chapel', [5900, 6550, 7200], 300, 1080, 700, 0.6, HONEY); room('hall', [8000, 8700], 260, 1050, 800, 0.7, HONEY); room('rest', [9640], 300, 1050, 800, 0.6, HONEY); room('boss', [10680], 320, 1150, 900, 0.7, HONEY); }
+
+  // ═════════ people, the dead, what is asked of him ═════════
+  const interact = [], bell = (chunk, id, x, z) => { add(chunk, { t: 'prop', mesh: 'roadbell', x, z, h: 168, solid: 16, solidZ: 14, solidH: 150, state: now ? 'rusty' : 'hung', old: now, light: { r: 170, i: 0.6, y: 120, c: now ? [0.6, 0.86, 0.9] : [1, 0.82, 0.5] } }); interact.push({ id, kind: 'bell', x: x + 30, z: z - 30, r: 74, label: '종 치기', event: 'bell.ring' }); };
+  bell('cloister', 'bell_cloister', 2140, 1066); bell('mid', 'bell_mirrors', 3624, 1256); bell('chapel', 'bell_chapel', 6350, 1258);
+  const spot = (id, kind, x, z, r, label, event, o = {}) => interact.push({ id, kind, x, z, r, label, event, ...o });
+  spot('court_rest', 'rest', 440, 740, 62, '촛불', 'rest'); spot('chapel_rest', 'rest', 5620, 1226, 62, '촛불', 'rest'); spot('reliquary', 'chest', AX, 1206, 70, '유리함', 'chapel.case'); spot('anchor_bell', 'bell', BX, 1350, 84, '닻종', 'anchor.ring');
+  if (now) { spot('door_rest', 'rest', 10050, 1226, 62, '촛불', 'rest'); spot('mirror_door', 'door', 10110, 1080, 70, '거울 방', 'door.mirror'); spot('ward_names', 'sign', 3770, 1250, 60, '문틀의 이름', 'sign.ward'); }
+  else { spot('night_grille', 'door', OX - 30, DZM, 66, '안쪽 문', 'door.grille'); spot('shutter_n', 'lever', 5950, 1236, 66, '덧문 닫기', 'chapel.shutter'); spot('shutter_s', 'lever', 6950, 1236, 66, '덧문 닫기', 'chapel.shutter'); spot('mirror_prop', 'lever', 10250, 1330, 70, '덧문 받치기', 'mirror.prop');
+    add('mid', deco('sidedoor', OX + 20, 0, DZM, { w: 140, h: 168, open: 0 }), shut(OX + 4, DZ0, 32, 140, { door: 'night_grille' }));
+    add('boss', { t: 'prop', mesh: 'stoneblock', x: 10214, z: 1362, w: 44, d: 40, h: 34, solid: 22, solidZ: 20, solidH: 34 }); }
+  if (now) add('mid', deco('sidedoor', OX + 20, 0, DZM, { w: 140, h: 168, bare: true }));
+
+  const en = (kind, group, list, o = {}) => list.map(([x, z, wave, q]) => ({ kind, x, z, group, wake: 'trigger', face: S, ...(wave ? { wave } : {}), ...o, ...q }));
+  const enemies = now ? [
+    ...en('bat', 'court_well', [[840, 660], [900, 640], [960, 660], [870, 700], [940, 700]], { from: 'well' }), ...en('mirror_maid', 'court_well', [[900, 660, 1]], { well: [900, 690], from: 'well' }),
+    ...en('ghost_nun', 'cloister', [[1640, 900], [1840, 960], [2060, 900], [1700, 760, 2]], { yard: true }), ...en('skeleton_soldier', 'cloister', [[1540, 760], [2140, 760]], { yard: true }), ...en('skeleton_soldier', 'cloister', [[1540, 1190, 1], [1940, 1190, 1], [2030, 700, 2]], { yard: true, from: 'arches' }), ...en('skeleton_mage', 'cloister', [[2340, 1190, 1]], { yard: true, from: 'arches' }),
+    ...en('mirror_maid', 'corridor_maids', [[5000, 1190], [4700, 1100, 1], [5240, 1130, 1]], { from: 'mirror' }), ...en('ghost_nun', 'ward_ghost', [[3780, 1580]]),
+    ...en('ghost_nun', 'chapel_weep_1', [[6000, 1080], [6420, 1050], [6860, 1080]]), ...en('ghost_nun', 'chapel_weep_2', [[5860, 1070], [6620, 1050], [7160, 1090]]), ...en('skeleton_soldier', 'chapel_door', [[5570, 1160], [5560, 1230], [5640, 1140], [5650, 1070]], { from: 'west_door', face: E }),
+    ...en('gravekeeper_armor', 'door_guard', [[9800, 1060]], { face: W }), ...(F.elsebeth_sent ? [] : en('elsebeth', 'bride', [[10680, 1180]])),
+  ] : [
+    ...en('plague_corpse', 'ward_dead', [[3700, 1600], [3860, 1590, 1], [3560, 1580, 2], [3980, 1580, 3]]), ...en('bat', 'chapel_bats_n', [[5900, 1200], [5950, 1180], [6000, 1200], [5950, 1230]], { from: 'window_n' }), ...en('bat', 'chapel_bats_s', [[6900, 1200], [6950, 1180], [7000, 1200], [6950, 1230]], { from: 'window_s' }),
+    ...en('mirror_maid', 'mirror_maid_past', [[10520, 1260]], { from: 'mirror' }),
+  ];
+  const T = (id, x, z, w, d, event) => ({ id, ...rect(x, z, w, d), event, once: false });
+  const triggers = now ? [T('hedge_near', 410, 300, 420, 120, 'hedge.near'), T('court_enter', 420, 500, 400, 44, 'court.enter'), T('cloister_enter', 1330, 480, 44, 560, 'cloister.enter'), T('corridor_gap', 2570, CZ, 60, 290, 'corridor.gap'), T('corridor_east', 4190, CZ, 60, 290, 'corridor.east'),
+    T('chapel_enter', 5700, 970, 50, 310, 'chapel.enter'), T('stilled_enter', 7650, 860, 50, 420, 'stilled.enter'), T('door_guard', 9380, 800, 50, 490, 'door.guard'), T('bride_enter', 10330, 720, 50, 660, 'bride.enter')]
+    : [T('ward_burst', 3660, 1080, 220, 60, 'ward.burst'), T('grille_near', 3930, CZ, 70, 250, 'grille.near'), T('table_past', 7790, 800, 60, 480, 'table.past')];
+  const nun = modelOf('nun'), young = modelOf('nun_young'), sister = (id, x, z, face, o = {}) => ({ id, model: nun, x, z, face, talk: null, ...o });
+  const actors = now ? [{ id: 'sera', model: 'sera', x: 560, z: 250, face: S, talk: 'sera.court', pose: 'lantern', when: 'sera_convent' }]
+    : [{ id: 'agnes', model: modelOf('agnes'), x: 620, z: 590, face: S, talk: 'agnes.court', pose: 'lantern' }, sister('sister_cart', 1010, 600, W), sister('sister_cat', 1640, 1040, S), sister('sister_ward', 3890, 1240, S), { id: 'sister_young', model: young, x: 8130, z: 1230, face: S, talk: null }, sister('sister_table', 8480, 1230, S)];
+
+  const at = (section, x, z, face = N) => ({ x, z, face, section });
+  const cam = (o) => ({ yaw: 0, pitch: 21 * D, dist: 860, lookY: 56, leadX: 0, leadZ: 80, zFollow: 1, tallK: 0.12, ...o }), HALF = 440;
+  const mm = (x0, x1) => ({ minX: x0 + HALF, maxX: x1 - HALF });
+  const candle = (id, x) => ({ id, kind: 'candle', x, z: 1262, y: 92, r: 130, group: 'chapel', lit: now && !!F.candles_lit });
   return {
-    id: 'convent_' + era, name: '장미 수녀원', era, twin: 'convent_' + (now ? 'past' : 'now'), room: 'hall', rooms: { court: 'hall' }, music: now ? 'convent_now' : 'convent_past',
+    id: 'convent_' + era, name: '장미 수녀원', era, twin: 'convent_' + (now ? 'past' : 'now'), room: 'hall', music: now ? 'convent_now' : 'convent_past',
+    rooms: { court: 'courtyard', cloister: 'courtyard', mirrors: 'hall', ward: 'hall', chapel: 'hall', stilled: 'hall', rest: 'hall', boss: 'hall' },
     stage: {
-      id: 'convent_' + era, name: '장미 수녀원', wear: era, sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.02, 0.026, 0.036] },
-      fog: { color: now ? [0.07, 0.085, 0.11] : [0.09, 0.08, 0.075], near: 900, far: 3200, max: 0.9 },
-      light: { ambient: now ? [0.34, 0.37, 0.43] : [0.42, 0.38, 0.34], moon: [0.3, 0.34, 0.4], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.46, 0.51, 0.6, 2], rimK: 2.2 },
-      sections: [{ id: 'court', label: '앞뜰', x0: -60, x1: 1460, z0: -60, z1: 860, cam: { yaw: 0, pitch: 26 * D, dist: 880, lookY: 30, leadX: 0, leadZ: 60, minX: 420, maxX: 980, zFollow: 1, tallK: 0.12 } }], parts: P, decals: [],
+      id: 'convent_' + era, name: '장미 수녀원', wear: era, sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: now ? [0.02, 0.026, 0.036] : [0.03, 0.028, 0.03] },
+      fog: { color: now ? [0.055, 0.066, 0.09] : [0.09, 0.075, 0.06], near: 1000, far: 3200, max: 0.9 },
+      light: now ? { ambient: [0.17, 0.195, 0.24], moon: [0.05, 0.065, 0.09], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.4, 0.46, 0.58, 2], rimK: 2.4 } : { ambient: [0.34, 0.29, 0.23], moon: [0.16, 0.13, 0.1], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.5, 0.42, 0.32, 2], rimK: 2.0 },
+      sections: [
+        { id: 'court', label: '앞뜰', x0: -40, x1: 1220, z0: -60, z1: 920, cam: cam({ ...mm(0, 1200) }) },
+        { id: 'cloister', label: '회랑', x0: 1220, x1: 2460, z0: 370, z1: 1310, cam: cam({ ...mm(1240, 2440) }) },
+        { id: 'mirrors', label: '거울 복도', x0: 2460, x1: 5500, z0: 940, z1: 1310, cam: cam({ pitch: 20 * D, dist: 780, leadZ: 60, ...mm(2440, 5520) }) },
+        { id: 'ward', label: '병자의 방', x0: 3390, x1: 4150, z0: 1310, z1: 1830, cam: cam({ pitch: 38 * D, dist: 800, minX: 3700, maxX: 3840, leadZ: 30 }) },
+        { id: 'chapel', label: '예배당', x0: 5500, x1: 7580, z0: 730, z1: 1310, cam: cam({ ...mm(5520, 7560) }) },
+        { id: 'stilled', label: '긴 식탁의 방', x0: 7580, x1: 9120, z0: 730, z1: 1310, cam: cam({ ...mm(7600, 9100) }) },
+        { id: 'rest', label: '문 앞', x0: 9120, x1: 10160, z0: 630, z1: 1400, cam: cam({ minX: 9560, maxX: 9720 }) },
+        { id: 'boss', label: '거울 방', x0: 10160, x1: 11240, z0: 630, z1: 1510, cam: cam({ pitch: 24 * D, dist: 920, minX: 10620, maxX: 10740 }) },
+      ], parts: P, decals,
     },
-    spawns: { default: at(700, 150), gate: at(700, 150), cloister: at(300, 300), mirrors: at(500, 300), chapel: at(700, 340), rest: at(900, 300), boss: at(1100, 300), anchor: at(1200, 560) },
-    exits: [{ id: 'to_rosehill', ...rect(620, 0, 160, 50), to: 'rosehill_' + era, spawn: 'from_convent', label: '수녀원 언덕', locked: null }],
-    actors: [], enemies: [], triggers: [], interact: [], anchors: [], breakables: [],
+    spawns: {
+      default: at('court', 620, 150), gate: at('court', 620, 150), cloister: at('cloister', 1290, 630, E), mirrors: at('mirrors', 2530, 1200, E), chapel: at('chapel', 5580, 1130, E), rest: at('rest', 9210, 1200, E), boss: at('boss', 10250, 1080, E), anchor: at('boss', BX, 1300),
+      mark_altar: at('chapel', 6440, 1170), mark_table: at('stilled', 8180, 940), mark_mirror: at('boss', 10340, 1290, W), mark_anchor: at('boss', 10770, 1310, W),
+    },
+    // spawns behind something that is shut in this state (they start the validator's walk); what the bells of the other night open is found by itself
+    entry: now ? [...(F.thorn_court ? [] : ['cloister']), 'chapel', ...(F.candles_lit ? [] : ['mark_table']), ...(F.stilled_freed ? [] : ['rest']), ...(leafOpen ? [] : ['boss'])] : ['chapel'],
+    exits: [{ id: 'to_rosehill', ...rect(556, 0, 128, 50), to: 'rosehill_' + era, spawn: 'from_convent', label: '수녀원 언덕', locked: null }],
+    actors, enemies, triggers, interact, anchors, breakables: [],
+    lightables: now ? [{ id: 'hedge_court', kind: 'thorn', x: 620, z: 447, y: 0, r: 60, group: 'court', lit: !!F.thorn_court, box: { x0: 400, x1: 840, z0: 424, z1: 472 } }, ...mir.slice(2).map(([id, x]) => ({ id, kind: 'mirror', x, z: ZF - 20, y: 100, r: 60, group: 'corridor', lit: false })), ...CX.map((x, i) => candle('c' + (i + 1), x)), ...CONVENT.mirrors.map((x, i) => ({ id: 'b' + (i + 1), kind: 'mirror', x, z: BZ1 - 20, y: 100, r: 60, group: 'bride', lit: false }))] : [],
+    stands: now ? [['court', 690, 350], ['cloister', 1900, 1010], ['mirrors', 4680, 1236], ['chapel_w', 6150, 1190], ['chapel_e', 6850, 1190]].map(([id, x, z]) => ({ id: 'stand_' + id, x, z, r: 120 })) : [],
+    wind: now ? [{ id: 'draught_n', x0: 5790, x1: 6330, z0: 1000, z1: 1290, period: 6, gust: 1.2, hard: true, when: '!shutter_n', from: 0 }, { id: 'draught_s', x0: 6590, x1: 7110, z0: 1000, z1: 1290, period: 6, gust: 1.2, hard: true, when: '!shutter_s', from: 0 }] : [],
+    stilled: now ? [[8060, 1010, 'stand', N], [8230, 1006, 'cup', N], [8420, 1010, 'sit', N], [8600, 1006, 'turn', W], [8250, 1215, 'sit', S], [9040, 1165, 'bundle', W, { x0: 9010, x1: 9070, z0: 1110, z1: 1205 }], [9040, 1245, 'stand', W, { x0: 9010, x1: 9070, z0: 1205, z1: 1290 }]].map(([x, z, pose, face, box], i) => ({ id: 's' + (i + 1), x, z, pose, face, group: 'hall', freed: !!F.stilled_freed, ...(box ? { box } : {}) })) : [],
+    mirrors: [...mir.map(([id, x]) => ({ id, x, z: ZF - 11, y: 16, w: 96, h: 168, shows: 'twin' })), ...CONVENT.mirrors.map((x, i) => ({ id: 'b' + (i + 1), x, z: BZ1 - 11, y: 16, w: 96, h: 168, shows: 'face' }))],
+    changing: now ? [
+      { id: 'hedge_court', mesh: 'thornhedge', x: 620, z: 448, y: 0, rot: 0, w: 440, h: 124, d: 48, flag: 'thorn_court', from: 'grown', to: 'gone', move: 'shrink', secs: 1.2, sound: 'thorn', solid: { from: true, to: false }, box: { x0: 400, x1: 840, z0: 424, z1: 472 } },
+      { id: 'case_now', mesh: 'glasscase', x: AX, z: 1254, y: 63, rot: 0, w: 58, h: 62, d: 34, flag: 'lantern_found', from: 'shut', to: 'open', move: 'swing', secs: 0.6, sound: 'glass', solid: { from: true, to: true }, look: { hold: F.lantern_left ? 'lantern' : null, empties: true } },
+      { id: 'chapel_door', mesh: 'sidedoor', x: 7580, z: DZM, y: 0, rot: 0, w: 140, h: 168, d: 20, flag: 'candles_lit', from: 'shut', to: 'open', move: 'shrink', secs: 1.2, sound: 'thorn', solid: { from: true, to: false }, box: { x0: 7564, x1: 7596, z0: DZ0, z1: DZ1 }, look: { thorns: true } },
+      { id: 'bride_thorns', mesh: 'thornhedge', x: BX, z: BZ1 + 10, y: 0, rot: 0, w: 236, h: 96, d: 40, flag: 'elsebeth_sent', from: 'alive', to: 'withered', move: 'shrink', secs: 2.4, sound: 'thorn', solid: { from: false, to: false } },
+      { id: 'anchor_rope', mesh: 'anchorbell', x: BX, z: BZ1 + 56, y: 0, rot: 0, w: 104, h: 172, d: 30, flag: 'anchor_now', from: 'bare', to: 'hung', move: 'none', secs: 0.1, sound: null, solid: { from: false, to: false }, look: { swap: true } },
+    ] : [
+      ...[['leaf_n', 5950, 'shutter_n'], ['leaf_s', 6950, 'shutter_s']].map(([id, x, flag]) => ({ id, mesh: 'ironleaves', x, z: ZF, y: 0, rot: 0, w: 84, h: 132, d: 12, flag, from: 'open', to: 'shut', move: 'swing', secs: 0.7, sound: 'shutter', solid: { from: false, to: false } })),
+      { id: 'case_past', mesh: 'glasscase', x: AX, z: 1254, y: 63, rot: 0, w: 58, h: 62, d: 34, flag: 'lantern_left', from: 'rose', to: 'lantern', move: 'none', secs: 0.1, sound: 'glass', solid: { from: true, to: true }, look: { swap: true } },
+      { id: 'glass_leaves', mesh: 'glassleaves', x: BX, z: BZ1, y: 0, rot: 0, w: 780, h: 176, d: 12, flag: 'prop_stone|prop_wood', from: 'shut', to: 'open', move: 'swing', secs: 0.9, sound: 'shutter', solid: { from: false, to: false }, look: { at: CONVENT.mirrors } },
+    ],
   };
 }

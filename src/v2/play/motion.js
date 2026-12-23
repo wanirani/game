@@ -476,7 +476,7 @@ function actorBody(ch, e, S, D, atk, dt) {
   B.soft = 18.5; BP.x = e.x; BP.y = e.y; BP.z = e.z; BP.dt = dt; bodyStep(ch);
 }
 /** CAST-A: the people of the convent, each with a carriage of her own. back = degrees the chest comes up over the clip · up = how high the first step out of standing lifts the foot (model units; 0.045 = everybody's) · max = how far a planted foot may trail before it is lifted and set again (px; 26.5 = everybody's: on a right-angle turn that foot was drawn over the floor) */
-const P_OWN = { nun: { back: 1.5, up: 0.1, max: 14.5 }, agnes: { back: 4.5, up: 0.1, max: 14.5 }, nun_young: { back: 0.5, up: 0.1, max: 14.5 }, camilla: { back: 3, up: 0.1, max: 14.5 } };
+const P_OWN = { nun: { back: 1.5, up: 0.1, max: 14.5 }, agnes: { back: 4.5, up: 0.1, max: 14.5 }, nun_young: { back: 0.5, up: 0.1, max: 14.5 }, camilla: { back: 0, up: 0.1, max: 14.5, still: true } };   // still: she never turns her head to him
 const P_STAND = { idle: 5, talk1: 3, talk2: 3, talk3: 2, look_around: 4, lantern_look: 3, walk: 3.5, nod: 3, wave: 3, point: 0.01, cheer: 0.01 };
 /**
  * 마을 사람: 클립의 자세(people.js 가 튼다) 위에 몸을 세운다 — 펴진 무릎, 디딘 발, 곁의 영웅을 보는 고개. 장면이 틱마다 부른다 (자세가 새로 입혀진 틱에만 일한다).
@@ -491,7 +491,7 @@ export function drivePerson(ch, p, dt, near = null) {
   const own = P_OWN[ch.asset.id]; S.go = c.name === 'walk' ? S.go + t : 0;
   const up = P_STAND[c.name], walk = c.name === 'walk', nat = 63.2 * ch.scale / 58 * (rig.restHipY / 1.05); let st = 1;
   if (walk) { const r = S.v / nat; st = r > 1 ? Math.min(1.42, Math.sqrt(r)) : 1; ch.anim.speed = S.v > 12 ? clamp(r / st, 0.5, 2.2) : 1; } else if (c.name === 'idle') ch.anim.speed = 1;
-  let look = 0; if (near) { const tx = near.x - p.x, tz = near.z - p.z, f = tx * ch.dx + tz * ch.dz, l = tz * ch.dx - tx * ch.dz, a = Math.atan2(l, f); if (f * f + l * l < 90000 && Math.abs(a) < 2) look = clamp(a * 57.3, -55, 55); }
+  let look = 0; if (near && !(own !== undefined && own.still)) { const tx = near.x - p.x, tz = near.z - p.z, f = tx * ch.dx + tz * ch.dz, l = tz * ch.dx - tx * ch.dz, a = Math.atan2(l, f); if (f * f + l * l < 90000 && Math.abs(a) < 2) look = clamp(a * 57.3, -55, 55); }
   S.look += (look - S.look) * Math.min(1, t * 6); if (Math.abs(S.look) > 0.5) { PB.deg = S.look * 0.42; pitchBoneS(rig, 'neck', 1); PB.deg = S.look * 0.48; pitchBoneS(rig, 'head', 1); }
   const k = Math.min(1, t * 9); S.back += ((up ?? 0) + (own !== undefined && up !== undefined ? own.back : 0) - S.back) * k; S.reach += ((up === undefined ? 0 : walk ? 0.6 : 0.999) - S.reach) * k;
   if (Math.abs(S.back) > 0.05) { PB.deg = S.back * 0.6; pitchBoneS(rig, 'spine', 0); PB.deg = S.back * 0.4; pitchBoneS(rig, 'spine2', 0); PB.deg = -S.back * 0.9; pitchBoneS(rig, 'neck', 0); }

@@ -26,7 +26,7 @@ export const SEW = {
   /** tonight's dead have no legs: trousers and boots go, a torn robe hangs under the habit down to the ground */
   ghost_nun(P, M, rig) {
     const J = jointsOf(M, rig), low = new Set([J.legL, J.legR, J.footL, J.footR, J.toeL, J.toeR]), V = trim(P, (i) => !(P.pos[i * 3 + 1] < 0.53 && low.has(main(P, i))) && P.pos[i * 3 + 1] > 0.42);
-    robe(V, J, { sec: [[0.9, 0.15, 0.115, 0.01], [0.72, 0.2, 0.135, 0.005], [0.55, 0.235, 0.15, -0.005], [0.36, 0.255, 0.17, -0.02], [0.18, 0.28, 0.2, -0.05], [0.0, 0.3, 0.235, -0.09]], patch: [0.56, 0.235, 0.7, 0.42], folds: 8, depth: 0.12, hem: 0.17, seed: 2 });
+    robe(V, J, { sec: [[0.9, 0.15, 0.115, 0.01], [0.72, 0.2, 0.135, 0.005], [0.55, 0.235, 0.15, -0.005], [0.36, 0.255, 0.17, -0.02], [0.18, 0.28, 0.2, -0.05], [0.0, 0.3, 0.235, -0.09]], patch: [0.56, 0.235, 0.7, 0.42], folds: 8, depth: 0.12, hem: 0.17, seed: 2, both: false }   /* (she is half seen through: an inside drawn too would lie over the outside as a pale band) */);
     return V;
   },
 };

@@ -16,3 +16,9 @@ export function modelOf(name) { const n = BODY[name] ?? name; return READY.has(n
 export const isStandIn = (name) => { const n = BODY[name] ?? name; return !!STAND_INS[n] && !READY.has(n); };
 /** the tint of the stand-in, or undefined when the real body is there */
 export const standTint = (name) => (isStandIn(name) ? TINT[BODY[name] ?? name] : undefined);
+/**
+ * PIECE 2 (CAST-A): the sisters of 1697 share one body; the cloth and the light on it tell them apart. By actor id: multiply (r, g, b) on the whole picture, so all stay near 1 - the faces must stay alive.
+ * watch = the oldest, dark brown wool · wall_l = grey brown · wall_r = warm brown · ward = plain wool as painted · the youngest has a body of her own (nun_young) and gets none
+ */
+const SISTERS = Object.freeze({ sister_watch: [0.8, 0.76, 0.76], sister_wall_l: [0.86, 0.92, 0.98], sister_wall_r: [1.04, 0.92, 0.82], sister_ward: [1, 1, 1], sister_bell: [0.94, 1, 0.9], sister_kitchen: [1.06, 1.0, 0.9] });
+export const sisterTint = (id) => SISTERS[id] ?? null;

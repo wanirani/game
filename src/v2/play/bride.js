@@ -12,19 +12,19 @@ import { attackRow as A, kneels, slips, layMark, MARK_FLOOR } from './bosskit.js
 
 const GLASS_SEE = 1400;
 /** the thorned whip: a long lane along her facing. Parried, the two whips tie (tieT) */
-const LASH = A({ id: 'lash', label: '가시 채찍', clip: 'bride_lash', range: 318, windup: 0.6, strike: 0.2, recover: 0.6, dmg: 14, track: 3.4, cd: [0.9, 1.5], weapon: 'dagger', knock: 220,
+const LASH = A({ id: 'lash', label: '가시 채찍', clip: 'bride_lash', range: 318, windup: 0.6, strike: 0.2, recover: 0.6, dmg: 12, track: 3.4, cd: [0.9, 1.5], weapon: 'dagger', knock: 220,
   box: { f0: 0, f1: 320, side: 35, y0: 0, y1: 120 }, mark: { box: { f0: 0, f1: 320, side: 35 } } });
 /** marks { n, gap, r }: circles laid one after another where he stands and where he is heading; each fills for the length of the wind-up */
-const BLOOM = A({ id: 'bloom', label: '핏빛 장미', kind: 'cast', clip: 'bride_cup', range: 640, windup: 0.8, strike: 0.58, recover: 0.5, dmg: 12, track: 4, guard: 'break', parry: false, cd: [1.0, 1.6], weapon: 'blunt', knock: 180, bloom: { n: 3, gap: 0.25, r: 60 } });
+const BLOOM = A({ id: 'bloom', label: '핏빛 장미', kind: 'cast', clip: 'bride_cup', range: 640, windup: 0.8, strike: 0.58, recover: 0.5, dmg: 10, track: 4, guard: 'break', parry: false, cd: [1.0, 1.6], weapon: 'blunt', knock: 180, bloom: { n: 3, gap: 0.25, r: 60 } });
 const BLOOM5 = A({ ...BLOOM, strike: 1.08, bloom: { n: 5, gap: 0.25, r: 60 } });
 /** dance { n, gap, tell, r, step }: the whole dance lies on the floor as footprints from the first tick; each circle fills for `tell` and bursts as she arrives. recover = the curtsey */
-const WALTZ = A({ id: 'waltz', label: '피의 왈츠', clip: 'bride_waltz', range: 460, windup: 1.0, strike: 1.08, recover: 0.6, dmg: 16, track: 0, parry: false, cd: [0.9, 1.5], weapon: 'dagger', str: 'H', knock: 260, dance: { n: 3, gap: 0.5, tell: 0.5, r: 120, step: 150 } });
-const LAST = A({ id: 'lastwaltz', label: '마지막 왈츠', clip: 'bride_waltz', range: 640, windup: 0.95, strike: 1.88, recover: 0.8, dmg: 16, track: 0, parry: false, cd: [0.9, 1.4], weapon: 'dagger', str: 'H', knock: 260, dance: { n: 5, gap: 0.45, tell: 0.45, r: 120, step: 150 } });
+const WALTZ = A({ id: 'waltz', label: '피의 왈츠', clip: 'bride_waltz', range: 460, windup: 1.0, strike: 1.08, recover: 0.6, dmg: 14, track: 0, parry: false, cd: [0.9, 1.5], weapon: 'dagger', str: 'H', knock: 260, dance: { n: 3, gap: 0.5, tell: 0.5, r: 120, step: 150 } });
+const LAST = A({ id: 'lastwaltz', label: '마지막 왈츠', clip: 'bride_waltz', range: 640, windup: 0.95, strike: 1.88, recover: 0.8, dmg: 18, track: 0, parry: false, cd: [0.9, 1.4], weapon: 'dagger', str: 'H', knock: 260, dance: { n: 5, gap: 0.45, tell: 0.45, r: 120, step: 150 } });
 /** out of the glass: a circle on the floor before it, then the lash out of it */
 const STEP = A({ id: 'step', label: '거울 걸음', clip: 'bride_lash', range: 0, windup: 0.6, strike: 0.16, recover: 0.6, dmg: 14, track: 0, staggerT: 1.4, cd: [0.9, 1.4], weapon: 'dagger', knock: 220,
   radius: { r: 90, fwd: 0, y0: -10, y1: 120 } });
 /** the years run back into her: pull { r, v }: he is drawn in along the floor while the ring closes, then a burst */
-const DRAIN = A({ id: 'drain', label: '세월 흡수', clip: 'bride_drain', range: 700, windup: 1.6, strike: 0.16, recover: 0.9, dmg: 20, track: 0, guard: 'break', parry: false, cd: [0.9, 1.4], weapon: 'blunt', str: 'F', knock: 340, shake: 9,
+const DRAIN = A({ id: 'drain', label: '세월 흡수', clip: 'bride_drain', range: 700, windup: 1.6, strike: 0.16, recover: 0.9, dmg: 24, track: 0, guard: 'break', parry: false, cd: [0.9, 1.4], weapon: 'blunt', str: 'F', knock: 340, shake: 9,
   radius: { r: 150, fwd: 0, y0: -20, y1: 200 }, mark: { radius: { r: 150, fwd: 0 } }, pull: { r: 330, v: 90 } });
 /** once, at D.bindAt, only with sim.opts.bind: the hunter is held, not hurt */
 const BIND = A({ id: 'bind', label: '가시 굴레', kind: 'cast', clip: 'bride_bind', range: 9999, windup: 1.0, strike: 0.1, recover: 0.5, dmg: 0, track: 6, guard: 'break', parry: false, cd: [0.8, 1.2], weapon: 'blunt', bind: true });
@@ -34,7 +34,7 @@ const OLD = [DRAIN, LASH, BLOOM5, LASH, DRAIN, LAST], END = [LAST, LASH, DRAIN, 
 export function initBride(S) {
   S.br = { step: 0.5, age: 0.5, tie: 0.5, clamp: 0.5, hp0: 0.5, laid: 0, k: 0, held: 0, bindN: 0, bindK: 0.5, bindOff: 0, dx: new Float64Array(8), dz: new Float64Array(8) }; clean(S);
 }
-function clean(S) { const b = S.br; b.step = 6; b.age = 0; b.tie = 0; b.clamp = 0; b.hp0 = 0; b.laid = 0; b.k = 0; b.held = 0; b.bindN = 0; b.bindK = 1; }
+function clean(S) { const b = S.br; b.step = 5; b.age = 0; b.tie = 0; b.clamp = 0; b.hp0 = 0; b.laid = 0; b.k = 0; b.held = 0; b.bindN = 0; b.bindK = 1; }
 /** how many of her mirrors there are (S._gn) and how many are lit (returned) */
 export function glasses(S, D) { const L = S.lits; let n = 0, k = 0; for (let i = 0; i < L.length; i++) if (L[i].group === D.mirrors) { n++; if (L[i].lit) k++; } S._gn = n; return k; }
 /** her place in the fight when she is made, and when he stands up after a fall: the act her mirrors say, at its top. (He fell while the hunter was bound: the bind begins again) */
@@ -150,6 +150,7 @@ function walkGlass(S, e, dt, D) {
 export function brideMind(S, e, dt, D) {
   const h = S.hero, b = S.br, dx = h.x - e.x, dz = h.z - e.z, dist = Math.sqrt(dx * dx + dz * dz) || 1;
   if (e.hid) return walkGlass(S, e, dt, D);
+  if (b.step > 0) b.step -= dt;
   if (e.state === 'age') {   // her bar runs down while the old face comes through
     b.age -= dt; const lo = Math.round(D.hp * D.youngAt); if (e.hp > lo) e.hp = Math.max(lo, e.hp - Math.max(0, b.hp0 - lo) * dt / D.ageT); S.setAnim(e, 'age', dt);
     if (b.age <= 0) { e.hp = Math.min(e.hp, lo); e.state = 'chase'; e.stateT = 0; e.cd = D.ageRest; b.k = 0; } return;
@@ -159,7 +160,6 @@ export function brideMind(S, e, dt, D) {
   if (e.state === 'tied') return tied(S, e, dt, D);
   if (e.state === 'attack') return strike(S, e, dt);
   S.faceHero(e, dt); if (slips(S, e, dt, D)) return;
-  if (b.step > 0) b.step -= dt;
   if (dist > D.keepFar) { S.steerHero(e, 1, 0, 1.15, dt, true); S.setAnim(e, 'walk', dt); }
   else if (dist < D.keepNear - 40) { S.steerHero(e, -1, 0, 0.7, dt, true); S.setAnim(e, 'walk', dt); }
   else { S.steerHero(e, 0, e.side, 0.45, dt, true); S.setAnim(e, 'idle', dt); }

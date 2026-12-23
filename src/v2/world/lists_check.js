@@ -19,7 +19,7 @@ export function checkLists(a, W, G, sec, E, Wn) {
   for (const s of a.stands) {
     uniq('stands', s.id); if (!okXZ('stands', s)) continue;
     if (!(s.r > 0)) E(`stands ${s.id}: r missing`); if (!G.near(s.x, s.z, 50)) E(`stands ${s.id} (${s.x},${s.z}): no reachable ground beside it`);
-    if (!a.lightables.some((L) => (L.box ? Math.hypot(Math.max(L.box.x0 - s.x, 0, s.x - L.box.x1), Math.max(L.box.z0 - s.z, 0, s.z - L.box.z1)) : Math.hypot(L.x - s.x, L.z - s.z)) <= 260)) E(`stands ${s.id}: nothing to light within 260`);
+    if (!a.enemies.some((e) => Math.hypot(e.x - s.x, e.z - s.z) <= 420) && !a.lightables.some((L) => (L.box ? Math.hypot(Math.max(L.box.x0 - s.x, 0, s.x - L.box.x1), Math.max(L.box.z0 - s.z, 0, s.z - L.box.z1)) : Math.hypot(L.x - s.x, L.z - s.z)) <= 260)) E(`stands ${s.id}: nothing to light within 260 and no fight round it`);
   }
   for (const w of a.wind) {
     uniq('wind', w.id); if (!box(w)) { E(`wind ${w.id}: empty box`); continue; }
