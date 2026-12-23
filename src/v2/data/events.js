@@ -472,6 +472,7 @@ export const EVENTS = [
   { id: 'ev_boss_sent', minute: '104-114', on: 'boss.phase', match: { phase: 'sent' }, if: ['area:ossuary_now', '!queen_sent'], steps: [
     ['prompt', null],
     ['music', 'quiet'],
+    ['lockInput', true], ['wait', 3.9], ['lockInput', false],   // MAP (12-23): the bell of light tolls its three times over her before the first line (the effect runs 3.4 s on the slowed clock: about 3.7 s of the story's)
     ['say', 'boss.sent'],
     ['setFlag', 'queen_sent'],
     ['if', ['knells_hung'], [['chronicle', 'four_knells']]],

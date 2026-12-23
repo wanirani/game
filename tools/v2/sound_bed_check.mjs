@@ -1,0 +1,89 @@
+// AMBIENCE: does the world sound as it should? (docs/v2/SOUND_FEEL.md 20)
+//   node tools/v2/sound_bed_check.mjs [--files] [--areas eshville_now,ossuary_now] [--states] [--steps] [--out /tmp/claude-0/v3d/ambience]
+//   --files   the files only, no browser: hashes, sizes, peaks, and the seam of every loop (the step over the seam against the steps inside; the sound before the
+//             loop's start against the sound before its end)
+//   --areas   the live game in a headless browser: stands him at places of each area; which voices sound, their levels, LUFS of bed / music on the real graph, 200 Hz phone figure
+//   --states  dialogue, pause, a big fight, the great bell, the kneel, a crossing, a door, leaving to the title: levels follow and nothing is left behind
+//   (no option = all). Levels are measured with WebAudio analysers behind K-weighting; they say how loud, not how it feels: that is for ears. Exit 1 when a check fails.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), argv = process.argv.slice(2), has = (k) => argv.includes('--' + k);
+const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
+const OUT = opt('out', '/tmp/claude-0/v3d/ambience'), all = !has('files') && !has('areas') && !has('states'); fs.mkdirSync(OUT, { recursive: true });
+let bad = 0, n = 0; const ok = (c, t) => { n++; console.log((c ? 'ok   ' : 'FAIL ') + t); if (!c) bad++; };
+const DIR = path.join(root, 'assets/v2/audio/bed'), ix = JSON.parse(fs.readFileSync(path.join(DIR, 'index.json'), 'utf8'));
+const { BEDS, LEVELS } = await import(path.join(root, 'src/v2/game/ambience.js')).catch((e) => { console.log('(node cannot load the module: ' + String(e.message).slice(0, 100) + ')'); return {}; });
+
+if (has('files') || all) {
+  let bytes = 0; const db = (x) => 20 * Math.log10(Math.max(1e-9, x));
+  for (const [id, f] of Object.entries(ix.files)) { const b = fs.readFileSync(path.join(DIR, id + '.m4a')); bytes += b.length; if (crypto.createHash('sha1').update(b).digest('hex').slice(0, 8) !== f.m4a) ok(false, `hash of ${id}`); if (f.dpk > -0.95) ok(false, `peak of ${id} ${f.dpk} dBFS`); }
+  ok(bytes < 900 * 1024, `bed files ${Object.keys(ix.files).length}, ${(bytes / 1024).toFixed(0)} KB (< 900)`);
+  if (BEDS) for (const [a, D] of Object.entries(BEDS)) for (const l of [...D.loops, ...D.once.filter((o) => o[1] === 'b')]) if (!ix.sfx[l[0]]) ok(false, `${a} asks for ${l[0]}, not in the index`);
+  for (const [name, d] of Object.entries(ix.sfx)) if (d.loop) {
+    const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', path.join(DIR, d.f[0] + '.m4a'), '-ac', '1', '-f', 'f32le', 'pipe:1'], { maxBuffer: 1 << 28 }), x = new Float32Array(raw.buffer, raw.byteOffset, raw.length >> 2), R = ix.rate;
+    const a = Math.round(d.loop[0] * R), b = Math.round((d.loop[0] + d.loop[1]) * R), W = 1200; let e = 0, s = 0, mx = 0;
+    for (let i = -W; i < W; i++) { e += (x[a + i] - x[b + i]) ** 2; s += x[b + i] ** 2; } for (let i = b - 6000; i < b - 1; i++) mx = Math.max(mx, Math.abs(x[i + 1] - x[i]));
+    const jump = Math.abs(x[a] - x[b - 1]); ok(b + W < x.length && jump <= mx * 1.02 + 1e-4 && e / s < 0.2, `seam ${name.padEnd(11)} ${d.loop[1]} s: step over the seam ${db(jump).toFixed(0)} dB, largest inside ${db(mx).toFixed(0)} dB; both ends alike to ${(10 * Math.log10(e / s)).toFixed(0)} dB`);
+  }
+}
+if (!(has('areas') || has('states') || all)) { console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0); }
+
+const { chromium } = await import('playwright-core'), { start } = await import('../serve.mjs'), { m4aToWav } = await import('../audio/m4a_route.mjs'), { contextOptions } = await import('../qa/lib/viewports.mjs');
+const port = 9700 + Math.floor(Math.random() * 200), srv = await start(port), errors = [];
+const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const ctx = await browser.newContext({ ...contextOptions('fold_open') }), page = await ctx.newPage();
+page.on('pageerror', (e) => errors.push(String(e).slice(0, 200))); page.on('console', (m) => { if (/ambience:/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+await page.addInitScript(() => { window.__BN_AUDIO_CODECS = ['m4a']; });
+await page.route(/\/assets\/(audio|v2\/audio)\/.+\.m4a(\?.*)?$/, (r) => { const f = path.join(root, decodeURIComponent(new URL(r.request().url()).pathname)); if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); return r.fulfill({ status: 200, contentType: 'audio/wav', body: m4aToWav(f).wav }); });
+await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=0.4`);
+await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
+await page.mouse.click(300, 300); await page.keyboard.press('Shift');
+const ev = (f, a) => page.evaluate(f, a), wait = (ms) => page.waitForTimeout(ms);
+await ev(async () => {
+  const { audio } = await import('/src/core/audio.js'), { feel } = await import('/src/v2/feel/index.js'); const T = (window.__am = { audio, feel, sc: window.__v2.scene });
+  for (let i = 0; i < 60 && !audio.eng; i++) await new Promise((r) => setTimeout(r, 200));
+  const c = audio.ctx; const meter = (node) => { const s = c.createBiquadFilter(); s.type = 'highshelf'; s.frequency.value = 1500; s.gain.value = 4; const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = 38; h.Q.value = -6; const a = c.createAnalyser(); a.fftSize = 32768; node.connect(s); s.connect(h); h.connect(a); const p = c.createBiquadFilter(); p.type = 'highpass'; p.frequency.value = 200; const p2 = c.createBiquadFilter(); p2.type = 'highpass'; p2.frequency.value = 200; const b = c.createAnalyser(); b.fftSize = 32768; h.connect(p); p.connect(p2); p2.connect(b); return { a, b, node, s }; };
+  const buf = new Float32Array(32768), rms = (a) => { a.getFloatTimeDomainData(buf); let q = 0, m = 0; for (let i = 0; i < buf.length; i++) { q += buf[i] * buf[i]; const v = Math.abs(buf[i]); if (v > m) m = v; } return [q / buf.length, m]; };
+  T.meters = async (sec) => { const A = T.sc.amb, M = { bed: meter(A.out), music: meter(audio.eng.musicG), all: meter(audio.eng.master) }, S = {}; for (const k in M) S[k] = [0, 0, 0]; const N = Math.max(1, Math.round(sec / 0.68)); for (let i = 0; i < N; i++) { await new Promise((r) => setTimeout(r, 690)); for (const k in M) { const x = rms(M[k].a), y = rms(M[k].b); S[k][0] += x[0]; S[k][1] = Math.max(S[k][1], x[1]); S[k][2] += y[0]; } } const R = {}, L = (x) => +(-0.691 + 10 * Math.log10(x + 1e-12)).toFixed(1); for (const k in M) { M[k].node.disconnect(M[k].s); R[k] = { lufs: L(S[k][0] / N), peak: +(20 * Math.log10(S[k][1] + 1e-9)).toFixed(1), phone: L(S[k][2] / N) }; } return R; };
+  T.put = (x, z, y = 0) => { const h = T.sc.sim.hero; T.sc._enterAt(null, { x, z, y }); return [Math.round(h.x), Math.round(h.z)]; };
+  T.go = (id) => T.sc.gotoArea(id, null); T.calm = () => { for (const e of T.sc.sim.enemies) { e.active = false; e.sight = 0; e.x += 9000; } };
+  setInterval(() => { const h = T.sc.sim?.hero; if (h && T.immortal !== false) h.hp = h.hpMax ?? 100; if (T.turn !== false && T.sc.hud?.modal === 'dialog') T.sc.hud.advanceDialog(); }, 60);
+});
+const info = () => ev(() => window.__am.sc.amb.info()), settle = async (id) => { for (let i = 0; i < 60; i++) { const s = await info(); if (s.area === id && s.bed.length) return s; await wait(300); } return info(); };
+const table = [];
+if (has('areas') || all) {
+  const SPOTS = { eshville_now: [[380, 200], [1500, 200], [2760, 200], [4200, 700]], eshville_past: [[600, 200], [2400, 200], [4200, 1400]], graveyard_now: [[600, 700], [600, 1900]], graveyard_past: [[600, 700], [600, 1900]], belltower_now: [[360, 200]], ossuary_now: [[600, 200], [600, 1700], [600, 2700], [600, 3150]], ossuary_past: [[600, 200], [600, 2700]] };
+  const pick = opt('areas', ''), list = pick ? pick.split(',') : Object.keys(SPOTS);
+  for (const id of list) {
+    await ev((i) => window.__am.go(i), id); await settle(id); await ev(() => window.__am.calm());
+    for (const [x, z] of SPOTS[id]) {
+      const at = await ev((p) => window.__am.put(...p), [x, z]); await wait(2600); const m = await ev(() => window.__am.meters(5)), s = await info(); table.push({ id, at, ...m, s });
+      const D = BEDS?.[id]; ok(s.area === id && s.bed.length === (D ? D.loops.length : s.bed.length) && s.placed.length <= 6 && s.voices <= 10, `${id} ${at}: bed ${s.bed.map((b) => b.join(' ')).join(', ')} | places ${s.placed.map((p) => p.join(' ')).join(', ') || '-'} | singles ${s.singles}`);
+      console.log(`       LUFS bed ${m.bed.lufs} (phone ${m.bed.phone}), music ${m.music.lufs} (phone ${m.music.phone}), all ${m.all.lufs} pk ${m.all.peak} | ${(s.bytes / 1048576).toFixed(1)} MB, ${s.ms} ms a pass (max ${s.max})`);
+      ok(m.all.peak < -0.3, `no clipping (${m.all.peak} dBFS)`); ok(s.bytes < 12 * 1048576, `decoded ${(s.bytes / 1048576).toFixed(1)} MB < 12`);
+      if (m.music.lufs > -60) ok(m.bed.lufs < m.music.lufs + 1, `the bed stays under the music (${m.bed.lufs} / ${m.music.lufs})`);
+    }
+  }
+}
+if (has('states') || all) {
+  const G = () => ev(() => { const T = window.__am, A = T.sc.amb; return { mode: A.mode, bed: +A.out.gain.value.toFixed(3), music: +T.audio.eng.musicIn.gain.value.toFixed(3) }; });
+  await ev(() => window.__am.go('eshville_now')); await settle('eshville_now'); await ev(() => window.__am.calm()); await wait(4000);
+  const near = (a, b) => Math.abs(a - b) < 0.05, st = async (name, key, ms) => { await wait(ms); const g = await G(); ok(g.mode === key && near(g.bed, LEVELS[key].b) && near(g.music, LEVELS[key].m), `${name}: ${JSON.stringify(g)} (wanted bed ${LEVELS[key].b}, music ${LEVELS[key].m})`); };
+  await st('walking', 'walk', 3000);
+  await ev(() => { const T = window.__am; T.turn = false; T.modal = Object.getOwnPropertyDescriptor(T.sc.hud, 'modal'); T.fake = 'dialog'; Object.defineProperty(T.sc.hud, 'modal', { configurable: true, get: () => T.fake }); }); await st('a dialogue', 'dialog', 2000);
+  await ev(() => { window.__am.fake = 'pause'; }); await st('pause', 'pause', 2000); await ev(() => { const T = window.__am; Object.defineProperty(T.sc.hud, 'modal', T.modal); T.turn = true; }); await st('back', 'walk', 3000);
+  await ev(() => { const T = window.__am; T.fk = T.sc.sim.enemies.slice(); for (let i = 0; i < 4; i++) T.sc.sim.enemies.push({ def: { material: 'none' }, active: true, x: 9e4, y: 0, z: 9e4, gait: 0, dead: false, state: 'idle', alpha: 1, r: 1, hp: 1 }); T.sc.amb._work(0.12); T.m = T.sc.amb.mode; T.sc.sim.enemies.length = T.fk.length; }); ok((await ev(() => window.__am.m)) === 'fight', 'four awake enemies: the music steps forward');
+  await ev(() => { window.__am.feel.play('bell.toll', window.__am.sc.sim.hero); }); await wait(500); let g = await G(); ok(g.mode === 'bell' && g.music < 0.45 && g.bed < 0.4, `the great bell, half a second in: ${JSON.stringify(g)}`); await st('after the bell', 'walk', 4500);
+  // a crossing: the old night leaves, the new one comes in from the bell's side
+  const tr = await ev(async () => { const T = window.__am, sc = T.sc, d = sc.area.interact.find((q) => q.kind === 'bell'); T.put(d.x, d.z + 44); await new Promise((r) => setTimeout(r, 600)); const L = []; const go = sc.cross({}); let last = ''; const t0 = performance.now(); let end = 0; while (performance.now() - t0 < 60000) { const A = sc.amb, q = [sc.cx.phase || '-', A.mode, A.area?.id, A.bed.map((v) => v.name + ' ' + (v.p ? v.p.pan.value.toFixed(2) : '')).join('+'), 'old ' + A.old.length, sc.host.musicId]; const k = q.filter((_, i) => i !== 3).join('|'); if (k !== last) { last = k; L.push(((performance.now() - t0) / 1000).toFixed(1) + ' ' + q.join(' | ') + ' bed ' + A.out.gain.value.toFixed(2)); } if (sc.area.id === 'eshville_past' && !sc.cx.on) { if (!end) end = performance.now(); else if (performance.now() - end > 3500) break; } await new Promise((r) => setTimeout(r, 80)); } return { go: go === undefined ? '' : String(go), L, i: sc.amb.info() }; });
+  for (const l of tr.L) console.log('       ' + l); ok(tr.i.area === 'eshville_past' && tr.i.bed.length === 2 && tr.i.old === 0 && tr.i.peak <= 10, `crossed: ${JSON.stringify(tr.i.bed)}, old voices left ${tr.i.old}, most at once ${tr.i.peak}`);
+  // a tab hidden, then leaving
+  await ev(() => window.__am.audio.suspend()); await wait(400); ok((await ev(() => window.__am.audio.ctx.state)) === 'suspended', 'tab hidden: the whole sound stands still'); await ev(() => window.__am.audio.resume()); await wait(500); ok((await ev(() => window.__am.audio.ctx.state)) === 'running', 'and goes on');
+  const left = await ev(async () => { const T = window.__am, A = T.sc.amb, o = A.out; T.sc.game.setScene ? 0 : 0; A.release(); await new Promise((r) => setTimeout(r, 600)); T.sc.amb.tick(1); return { v: A.bed.length + A.near.length + A.old.length + A.once.length, out: A.out === null, music: +T.audio.eng.musicIn.gain.value.toFixed(2), g: T.feel.sound.ground, o: !!o }; }); ok(left.v === 0 && left.out && left.music > 0.97 && left.g === null, `leaving: ${JSON.stringify(left)}`);
+}
+fs.writeFileSync(path.join(OUT, 'sound_bed_check.json'), JSON.stringify(table, null, 1)); ok(errors.length === 0, 'no errors ' + errors.slice(0, 3).join(' | '));
+console.log(`${n - bad}/${n}`); await browser.close(); srv?.close?.(); process.exit(bad ? 1 : 0);

@@ -7,6 +7,7 @@ import { bindWorld, groundAtS, moveXZs, sectionOf, carryS, insideS, fitsS, freeS
 import { TUNE } from './tune.js';
 import { MOVES, COMBO } from './moves.js';
 import { AI, kindOf, kindId, rnd } from './enemies.js';
+import { atkOf, difficulty } from './difficulty.js';   // BALANCE: the choice of difficulty - a blow is taken from its table when it begins (startAttack), the number that may strike at once in mayAttack
 import { initBreakables, tickPickups, breakHits, breakCircle, rollBreaks, seedBreak } from './breakables.js';   // BREAK: jars, crates, barrels and what drops out of them (docs/v2/PLAY_API.md 13)
 
 export { TUNE };
@@ -102,7 +103,7 @@ export class Sim {
     this.hero = h; this.shots.length = 0; this.lights.length = 0; this.stop = 0;
     for (const e of this.enemies) {
       if (e.dead || e.state === 'dead') continue;
-      e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0;
+      e.state = 'idle'; e.active = false; e.atk = null; e.phase = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.heat = 0; e.gritT = 0; e.kx = e.kz = 0; e.pullT = 0; e.cd = 0.6; e.x = e.homeX; e.z = e.homeZ; e.detourT = 0;
       if (e.def.boss) { e.hp = e.hpMax; e.bphase = 1; e.kneel = 0; e.fled = false; e.solid = true; e.alpha = 1; e.poiseHp = 0; e.staggerK = 0; }
       if (e.def.fade != null) { e.solid = false; e.alpha = e.def.fade; }
       if (!e.def.fly && !e.def.floats) { this.qx = e.x; this.qz = e.z; this.qy = e.y + 400; this._gq(); if (this.g > -1e9) e.y = e.gy = this.g; }
@@ -117,7 +118,7 @@ export class Sim {
       hp: D.hp, hpMax: D.hp, facing: -1, dirX: -1, dirZ: 0, state: 'idle', stateT: 0, phase: null, tele: 0, atk: null, cd: rnd(0.3, 1.2),
       flashT: 0, stun: 0, stagger: 0, dying: 0, dead: false, pullT: 0, pullX: 0, pullZ: 0, kneel: 0, knelled: false, bphase: 0, poiseHp: 0, poiseMax: 0, name: D.name,
       // (모든 칸을 여기서 한 번에 만든다: 적마다 칸 차림이 같아야 엔진이 숫자를 상자에 담지 않고 읽는다 — 틱마다 쓰레기를 만들지 않는 조건. 새 칸을 더할 때도 여기에)
-      homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
+      homeX: s.x, homeZ: s.z, buried: false, sight: D.sight, wakeBy: null, staggerSide: 1, staggerK: 0, kneelT: 0, fled: false, fleeT: 0, fleeHold: false, heat: 0, gritT: 0, lastAtk: null, sumCd: 3, songCd: 6, pulseT: 0, summoned: false, active: !!s.active, solid: true, alpha: 1, hover: D.hover ?? 0, solidT: 0, revealT: 0,
       anim: 'idle', animT: 0, t: rnd(0, 5), hitDone: false, swung: false, kx: 0, kz: 0, gait: rnd(0, 1), moved: 0,
       side: id % 2 ? 1 : -1, detourT: 0, detX: 0, detZ: 0, stuckT: 0, orb: rnd(0, 6.28), orbW: (id % 2 ? 1 : -1) * rnd(1.1, 1.7), orbR: D.orbit ? rnd(D.orbit[0], D.orbit[1]) : 0,
     };
@@ -754,13 +755,16 @@ export class Sim {
     if (D.kneelAt != null && e.hp - dmg <= D.kneelAt * D.hp && !e.knelled) dmg = Math.max(0, e.hp - Math.ceil(D.kneelAt * D.hp));   // 조종으로만 보낼 수 있는 것: 체력이 바닥에서 멈춘다 (무릎 꿇음은 행동 함수가 건다)
     e.hp -= dmg; e.flashT = 0.13; if (!e.active) this.wake(e);
     const kill = e.hp <= 0;
-    if (D.poiseMax) this.addPoise(e, dmg * (D.poiseHit ?? 0.4) * (whip ? 2.2 : mv.str === 'F' ? 1.5 : 1));
+    if (D.slip > 0) e.heat += dmg;   // BALANCE: what the queen took in a row (enemies.js AI.boss: she slips away)
+    if (D.poiseMax) this.addPoise(e, blocked ? (D.poiseBlock ?? 0) * mv.mv : dmg * (D.poiseHit ?? 0.4) * (whip ? 2.2 : mv.str === 'F' ? 1.5 : 1));
     if (byHero) this.addReso((mv.reso ?? (mv.str === 'F' ? 0.2 : mv.str === 'H' ? 0.16 : mv.str === 'L' ? 0.08 : 0.1)) * (whip ? 0.6 + 0.9 * src.whipLv : 1) * (blocked ? 0.4 : 1));
     if (!blocked || kill) {
       const kb = mv.kb[0] * (1 - D.weight);
       e.kx = ax * kb * 1.1; e.kz = az * kb * 0.9;
       const armored = D.poise && e.state === 'attack' && e.stagger <= 0;   // 큰 적은 공격 도중에 움찔하지 않는다
-      if (!armored && D.stun > 0) { e.stun = Math.max(e.stun, D.stun * (mv.str === 'F' ? 1.5 : 1)); if (e.state === 'attack') this._cancelAttack(e, 0.5); }
+      const firm = e.gritT > 0 && mv.str !== 'F' && !whip && e.stagger <= 0;   // BALANCE (PLAY_API 15): struck D.grit times in a row he sets his teeth - until he has answered once, only a finisher, the lash or a parry shakes him
+      if (D.grit > 0 && !kill && !firm && e.gritT <= 0 && ++e.heat >= D.grit) { e.heat = 0; e.gritT = D.gritT ?? 1.6; e.cd = Math.min(e.cd, 0.05); }
+      if (!armored && !firm && D.stun > 0) { e.stun = Math.max(e.stun, D.stun * (mv.str === 'F' ? 1.5 : 1)); if (e.state === 'attack') this._cancelAttack(e, e.gritT > 0 ? 0.05 : 0.5); }
     } else if (src === this.hero && src.move) {   // 갑주 앞면에 튕긴다: 영웅이 조금 밀린다
       src.vx = -src.dirX * 110; src.vz = -src.dirZ * 90; src.stepDist = 0;
     }
@@ -779,7 +783,16 @@ export class Sim {
   }
   _kill(e) {
     e.state = 'dead'; e.dying = e.def.dieT; e.phase = null; e.atk = null; e.tele = 0; e.stagger = 0; e.stun = 0; e.kx *= 1.4; e.kz *= 1.4; e.solid = true;
+    if (this.rest !== null && this.rest.auto === true && !e.def.boss) this._checkpoint();
     this.emit('kill', e); if (e.def.boss) this.emit('bossDown', e, !!e.knelled);
+  }
+  /**
+   * BALANCE (PLAY_API 15): before the first candle a fall used to begin the whole area again (five fights, sixteen dead stood up). The scene now names the place he came in at with
+   * rest.auto = true (chapter.js _rest); such a place moves on with him: when the last enemy that is awake falls, he stands up there after a later fall. A candle's place never moves.
+   */
+  _checkpoint() {
+    const E = this.enemies, h = this.hero; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && e.state !== 'dead') return; }
+    const R = this.rest; R.x = h.safe.x; R.z = h.safe.z; R.y = h.safe.y;
   }
   _cancelAttack(e, cd = 0.5) { e.state = 'chase'; e.stateT = 0; e.phase = null; e.atk = null; e.tele = 0; e.cd = Math.max(e.cd, cd); }
   /**
@@ -846,7 +859,7 @@ export class Sim {
   addPoise(e, v) {
     const D = e.def; if (!D.poiseMax || e.dead || e.state === 'dead' || e.stagger > 0 || e.kneel > 0 || e.fled) return;
     e.poiseHp = Math.min(D.poiseMax, e.poiseHp + v); e.staggerK = e.poiseHp / D.poiseMax;
-    if (e.poiseHp >= D.poiseMax) { e.poiseHp = 0; e.staggerK = 0; this.staggerEnemy(e, D.staggerT ?? 2.4, true); this.emit('bossStagger', e); }
+    if (e.poiseHp >= D.poiseMax) { e.poiseHp = 0; e.staggerK = 0; this.staggerEnemy(e, D.staggerT ?? 2.4, true); if (D.boss) this.emit('bossStagger', e); }
   }
   /** 종(메아리)이 보스에게 닿았다: 비명의 예고 · 배웅가를 끊고 곧 비틀거리게 한다. 그 밖에는 눈금이 조금 찬다 */
   bossBell(e) {
@@ -873,7 +886,7 @@ export class Sim {
   // ───────────────────────── 적 ─────────────────────────
   _enemy(e, dt) {
     const h = this.hero, D = e.def;
-    e.t += dt; e.flashT = Math.max(0, e.flashT - dt); e.cd -= dt; e.revealT = Math.max(0, e.revealT - dt); e.moved = 0;
+    e.t += dt; e.flashT = Math.max(0, e.flashT - dt); e.cd -= dt; if (e.gritT > 0) e.gritT = Math.max(0, e.gritT - dt); else if (e.heat > 0) e.heat = Math.max(0, e.heat - (D.cool ?? 1) * dt); e.revealT = Math.max(0, e.revealT - dt); e.moved = 0;
     if (e.state === 'dead') {   // 쓰러지는 중: 밀려나며 눕는다
       e.dying -= dt; e.kx *= 1 - Math.min(1, 5 * dt); e.kz *= 1 - Math.min(1, 5 * dt);
       this._emove(e, e.kx * dt, e.kz * dt);
@@ -993,11 +1006,12 @@ export class Sim {
   /** 한 번에 덤비는 수를 묶는다: 같은 부류(걷는 것 / 나는 것)에서 공격 중인 적이 max 보다 적을 때만 */
   mayAttack(e, max = 2) {
     if (e.def.elite || e.def.boss) return true;
-    let n = 0;
+    const m = Math.max(1, max + difficulty().more); let n = 0;
     for (const o of this.enemies) if (o !== e && !o.dead && o.state === 'attack' && o.atk && o.atk.kind !== 'cast' && !!o.def.fly === !!e.def.fly) n++;
-    return n < max;
+    return n < m;
   }
   startAttack(e, a) {
+    a = atkOf(a);   // BALANCE: the blow in the difficulty in force (damage, wind-up, pause)
     e.state = 'attack'; e.stateT = 0; e.atk = a; e.phase = 'windup'; e.tele = 0; e.hitDone = false; e.swung = false;
     this._anim(e, a.kind === 'cast' ? 'cast' : 'attack', 0); e.animT = 0;
     this.emit('tell', e, a);
@@ -1033,7 +1047,7 @@ export class Sim {
         if (r === 'parry') return;   // 비틀거림으로 넘어갔다
       }
     } else if (t < end) { e.phase = 'recover'; e.tele = 0; }
-    else { this._cancelAttack(e, rnd(a.cd[0], a.cd[1])); this._anim(e, 'idle', dt); return; }
+    else { e.gritT = 0; this._cancelAttack(e, rnd(a.cd[0], a.cd[1])); this._anim(e, 'idle', dt); return; }
     this._anim(e, a.kind === 'cast' ? 'cast' : 'attack', dt);
   }
   _atkHits(e, a, h) {

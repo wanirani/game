@@ -132,6 +132,7 @@ export class People {
       const o = a3.opt; sc._bodyTint(p.x, p.y + 50, p.z, o);
       o.tint[0] *= LIT; o.tint[1] *= LIT; o.tint[2] *= LIT;   // LOOK2: townspeople stand in the light of their room, not in the hero's own
       if (a3.tintK) { o.tint[0] *= a3.tintK[0]; o.tint[1] *= a3.tintK[1]; o.tint[2] *= a3.tintK[2]; o.lamp[4] *= a3.tintK[0]; o.lamp[5] *= a3.tintK[1]; o.lamp[6] *= a3.tintK[2]; }
+      if (sc.host) sc.host.dir.light(p, o);   // STAGE
       o.rim = rim; o.flash = 0; o.dis = 0; o.alpha = cd2 > NEAR2 ? Math.max(0.05, 1 - (Math.sqrt(cd2) - FADE0) / 200) : 1;
       a3.draw(cr, a3.place(p.x, p.y, p.z)); drawn++;
     }

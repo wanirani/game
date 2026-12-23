@@ -2,7 +2,7 @@
 // 되풀이 무늬를 깨는 싼 방법: 텍스처를 키우지 않고, 바닥에 반투명 얼룩을 드문드문 붙인다 (동적 묶음 1회에 같이 그려진다).
 //   drawDecalSprites(ctx, ox, oy) → { 이름: [px, py] }  (칸 128², 4 × 2 줄 = 528 × 264 px)
 //   이름: moss 이끼 · puddle 물웅덩이 · stain 때 · crack 금 · scorch 그을음 · ash 재 · leaves 낙엽 · straw 짚
-export const DECAL_ALPHA = { moss: 0.8, puddle: 0.95, stain: 0.6, crack: 0.8, scorch: 0.8, ash: 0.6, leaves: 0.9, straw: 0.85 };
+export const DECAL_ALPHA = { moss: 0.8, puddle: 0.95, stain: 0.6, crack: 0.42, scorch: 0.8, ash: 0.6, leaves: 0.9, straw: 0.85 };
 export const DECAL_NAMES = ['moss', 'puddle', 'stain', 'crack', 'scorch', 'ash', 'leaves', 'straw'];
 export function drawDecalSprites(x, ox, oy) {
   const R = (seed) => { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };

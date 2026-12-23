@@ -6,7 +6,7 @@
 //  인스턴스 하나의 그래프: [층: 버퍼소스→게인]… → (저역 통과 1개: 거리·느린 화면) → S.out(엔진) → 팬 → 효과음 버스. 방 울림은 S.out → 송신 게인 → eng.room
 //  프레임마다 하는 일은 없다 (update 는 고리 감시만, 0.5초에 한 번). 재생 때 이 모듈이 만드는 것은 WebAudio 노드뿐이다 (레시피·옵션은 캐시·상수).
 import { audio, defineSfx, V2Bank, SFX } from '../../core/audio.js';
-import { EVENTS, hitFeel, swingFeel, usedSources, QUALITY, stepEvent } from './table.js';
+import { EVENTS, hitFeel, swingFeel, usedSources, QUALITY, stepEvent, GROUND_EVENT } from './table.js';
 
 export const NEW_DIR = 'v2/audio/';   // ASSET_ROOT 기준 (assets/v2/audio/)
 const R = Math.random;
@@ -18,6 +18,7 @@ export const BUS = Object.freeze({
   f3_hit: { max: 6, gap: 0, vary: 0, feel: true, prio: true },   // prio (WHIP2): a hit is never dropped by the engine's count of starts per 100 ms - that count takes every ask of one tick at one instant, though a flurry is spread 24 ms apart (FLURRY below is its limit: 5 / 5 / 6 voices - never fewer than the five it was); the hits still count against steps and foley
   f3_swing: { max: 4, gap: 0.03, vary: 0, feel: true },
   f3_step: { max: 3, gap: 0.045, vary: 0, feel: true },
+  f3_foe: { max: 3, gap: 0.06, vary: 0, feel: true },   // AMBIENCE: the steps of the others (they never take one of the hero's three places)
   f3_foley: { max: 4, gap: 0.02, vary: 0, feel: true },
   f3_enemy: { max: 6, gap: 0, vary: 0, feel: true, prio: true },   // max 6 (was 5: a flurry of six, FLURRY) · prio (WHIP2): play() gives this bus one start per 28 ms slot and at most six slots ahead - that queue is its limit, so the engine's count at the instant of asking no longer silences the jars of a tick in which six soldiers were struck · gap 0 (was 0.03): the engine's same-name filter dropped the second and third jar of one blow whenever their level was not louder than the first - play() spreads them instead
   f3_magic: { max: 5, gap: 0.02, vary: 0 },
@@ -212,6 +213,7 @@ export class FeelSound {
     this.loops = []; this._loopId = 0; this._upT = 0;
     this._hitS = { t0: -1, next: -1, n: 0 }; this._evS = { t0: -1, next: -1, n: 0 }; this._slotD = 0;   // flurries (FLURRY): first ask, next free slot, members so far
     this._fl = []; this._flT = -1; this._bigT = -1;   // the engine voices of this tick's flurries (they step under a finishing blow of the same tick) · when the last finishing blow sounded
+    this.ground = null;   // AMBIENCE: (pos) => GROUND code, set by the scene's ambience: steps, landings and rolls take the sound of what is under the foot
     this.miss = 0; this.starts = 0; this.layersPlayed = 0;
   }
   get eng() { return this.host.eng || null; }
@@ -306,6 +308,7 @@ export class FeelSound {
   }
   /** 사건 이름으로 (table.js EVENTS): 'move.dash', 'magic.fire.impact', 'bell.dawn', 'ui.ok' … → 레시피(추천 경직·흔들림 포함) | null */
   play(name, pos, vol = 1, pitch = 1) {
+    if (this.ground !== null && pos && Object.hasOwn(GROUND_EVENT, name)) name = GROUND_EVENT[name][this.ground(pos)] ?? name;
     const rec = Object.hasOwn(EVENTS, name) ? EVENTS[name] : null;
     if (!rec || rec.loop) return null;
     let delay = 0;
@@ -323,7 +326,7 @@ export class FeelSound {
     return rec;
   }
   /** 발소리 (애니메이션의 발 닿는 순간): speed 월드 단위/초 */
-  step(speed, pos) { const rec = EVENTS[stepEvent(speed)]; this.fire(rec, rec.bus, pos, 1, 1, 0); return rec; }
+  step(speed, pos) { let n = stepEvent(speed); if (this.ground !== null && pos) n = GROUND_EVENT[n][this.ground(pos)] ?? n; const rec = EVENTS[n]; this.fire(rec, rec.bus, pos, 1, 1, 0); return rec; }
   /** 휘두름: 닿기 lead 초 전에 부른다 → {lead, …} */
   swing(weapon, strength, pos) { const r = swingFeel(weapon, strength); this.fire(r, 'f3_swing', pos, 1, 1, 0); return r; }
   /**

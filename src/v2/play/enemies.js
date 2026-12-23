@@ -11,28 +11,28 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 const A = (o) => Object.freeze({ guard: 'block', parry: true, staggerT: 1.25, track: 6, cd: [0.8, 1.4], weapon: 'sword', str: 'M', knock: 240, ...o });
 
-const SLASH = A({ id: 'slash', clip: 'atk2_fore', cut: [0.28, 0.46], range: 86, windup: 0.46, strike: 0.14, recover: 0.42, dmg: 10, lunge: 22, box: { f0: -6, f1: 100, side: 38, y0: 0, y1: 112 } });
-const STAB = A({ id: 'stab', clip: 'stab', range: [92, 156], chance: 0.5, windup: 0.52, strike: 0.16, recover: 0.5, dmg: 11, lunge: 74, box: { f0: 0, f1: 112, side: 26, y0: 10, y1: 100 } });
-const BOLT = A({ id: 'bolt', kind: 'cast', clip: 'cast_raise', range: 600, windup: 0.8, strike: 0.1, recover: 0.45, dmg: 9, track: 9, cd: [2.2, 3.2], weapon: 'arrow',
+const SLASH = A({ id: 'slash', clip: 'atk2_fore', cut: [0.28, 0.46], range: 86, windup: 0.46, strike: 0.14, recover: 0.42, dmg: 12, lunge: 22, box: { f0: -6, f1: 100, side: 38, y0: 0, y1: 112 } });
+const STAB = A({ id: 'stab', clip: 'stab', range: [92, 156], chance: 0.5, windup: 0.52, strike: 0.16, recover: 0.5, dmg: 13, lunge: 74, box: { f0: 0, f1: 112, side: 26, y0: 10, y1: 100 } });
+const BOLT = A({ id: 'bolt', kind: 'cast', clip: 'cast_raise', range: 600, windup: 0.8, strike: 0.1, recover: 0.45, dmg: 11, track: 9, cd: [2.2, 3.2], weapon: 'arrow',
   shot: { kind: 'bolt', element: 'blood', speed: 250, r: 13, life: 3.6, y: 0.66 } });
-const GRAB = A({ id: 'grab', clip: 'heavy', range: 150, windup: 0.8, strike: 0.3, recover: 0.95, dmg: 16, lunge: 128, track: 2.6, guard: 'break', parry: false, cd: [1.2, 2], weapon: 'blunt', str: 'H', knock: 300,
+const GRAB = A({ id: 'grab', clip: 'heavy', range: 150, windup: 0.8, strike: 0.3, recover: 0.95, dmg: 14, lunge: 128, track: 2.6, guard: 'break', parry: false, cd: [1.2, 2], weapon: 'blunt', str: 'H', knock: 300,
   box: { f0: -4, f1: 74, side: 40, y0: 0, y1: 112 } });
-const SWOOP = A({ id: 'swoop', clip: 'cast_channel', range: 176, windup: 0.62, strike: 0.3, recover: 1.0, dmg: 10, lunge: 126, track: 5, staggerT: 1.5, cd: [1.6, 2.6], weapon: 'dagger',
+const SWOOP = A({ id: 'swoop', clip: 'cast_channel', range: 176, windup: 0.62, strike: 0.3, recover: 1.0, dmg: 12, lunge: 126, track: 5, staggerT: 1.5, cd: [1.6, 2.6], weapon: 'dagger',
   box: { f0: -4, f1: 84, side: 40, y0: 0, y1: 130 } });
-const SLAM = A({ id: 'slam', clip: 'ground_slam', range: 132, windup: 1.0, strike: 0.16, recover: 1.05, dmg: 24, track: 1.1, guard: 'chip', chip: 0.35, staggerT: 1.9, cd: [1.1, 1.8], weapon: 'blunt', str: 'F', knock: 380, shake: 10,
+const SLAM = A({ id: 'slam', clip: 'ground_slam', range: 132, windup: 1.0, strike: 0.16, recover: 1.05, dmg: 23, track: 1.1, guard: 'chip', chip: 0.35, staggerT: 1.9, cd: [1.5, 2.4], weapon: 'blunt', str: 'F', knock: 380, shake: 10,
   radius: { r: 118, fwd: 74, y0: -10, y1: 90 } });
-const THRUST = A({ id: 'thrust', clip: 'thrust', range: [136, 226], chance: 0.6, windup: 0.72, strike: 0.18, recover: 0.75, dmg: 16, lunge: 62, track: 1.6, staggerT: 1.7, cd: [1.0, 1.6], weapon: 'great', str: 'H', knock: 320,
+const THRUST = A({ id: 'thrust', clip: 'thrust', range: [136, 226], chance: 0.6, windup: 0.72, strike: 0.18, recover: 0.75, dmg: 18, lunge: 62, track: 1.6, staggerT: 1.7, cd: [1.0, 1.6], weapon: 'great', str: 'H', knock: 320,
   box: { f0: 10, f1: 196, side: 28, y0: 10, y1: 120 } });
-const DIVE = A({ id: 'dive', clip: 'fly', range: 250, windup: 0.36, strike: 0.5, recover: 0.3, dmg: 5, lunge: 215, track: 12, staggerT: 1.0, cd: [2.0, 3.6], weapon: 'dagger', str: 'L', knock: 150,
+const DIVE = A({ id: 'dive', clip: 'fly', range: 250, windup: 0.36, strike: 0.5, recover: 0.3, dmg: 8, lunge: 215, track: 12, staggerT: 1.0, cd: [1.5, 2.8], weapon: 'dagger', str: 'L', knock: 150,
   radius: { r: 24, fwd: 0, y0: -30, y1: 60 }, sound: 'enemy.bat.screech' });
 
 // ── 밴시 여왕 (GDD §4 ① · §9.1 104–114분) — 공격마다 예고(windup, 바닥 · 공중 표시) → 판정(strike) → 틈(recover). docs/v2/PLAY_API.md §7 ──
 //   mark = 예고 표시 모양(장면이 그린다): 판정 모양(box｜arc｜radius)이 있으면 그것, 탄 · 노래처럼 판정 모양이 없는 것은 mark 로 따로 준다. air: true = 공중에 뜨는 고리(비명 · 노래)
-const Q_WAIL = A({ id: 'wail', label: '울음 탄', kind: 'cast', clip: 'cast_channel', cut: [0.14, 0.34], range: 620, windup: 0.75, strike: 0.12, recover: 0.7, dmg: 10, track: 5, cd: [1.1, 1.7], weapon: 'arrow',
+const Q_WAIL = A({ id: 'wail', label: '울음 탄', kind: 'cast', clip: 'cast_channel', cut: [0.14, 0.34], range: 620, windup: 0.75, strike: 0.12, recover: 0.7, dmg: 12, track: 5, cd: [1.1, 1.7], weapon: 'arrow',
   shot: { kind: 'wail', element: 'ice', speed: 235, r: 14, life: 3.2, y: 0.6, fan: 3, spread: 20 }, mark: { box: { f0: 30, f1: 775, side: 16 }, fan: 3, spread: 20 } });   // f1 = 22 + speed × life: the lane is as long as the shot flies
-const Q_SWEEP = A({ id: 'sweep', label: '울음 물결', clip: 'cast_sweep', cut: [1.05, 1.32], range: 205, windup: 0.9, strike: 0.2, recover: 0.95, dmg: 16, track: 2.4, staggerT: 1, cd: [0.9, 1.5], weapon: 'great', str: 'H', knock: 300, fx: 'holy.wave',
+const Q_SWEEP = A({ id: 'sweep', label: '울음 물결', clip: 'cast_sweep', cut: [1.05, 1.32], range: 205, windup: 0.9, strike: 0.2, recover: 0.95, dmg: 18, track: 2.4, staggerT: 1, cd: [0.9, 1.5], weapon: 'great', str: 'H', knock: 300, fx: 'holy.wave',
   arc: { r: 205, deg: 210, y0: -10, y1: 150 } });
-const Q_SCREAM = A({ id: 'scream', label: '비명', clip: 'scream', cut: [0.75, 1.15], range: 240, windup: 1.15, strike: 0.25, recover: 1.25, dmg: 14, track: 0, guard: 'break', parry: false, cd: [1.4, 2.2], weapon: 'blunt', str: 'F', knock: 360, shake: 12, stunHero: 0.8, fx: 'ice.nova', air: true, bell: true,
+const Q_SCREAM = A({ id: 'scream', label: '비명', clip: 'scream', cut: [0.75, 1.15], range: 240, windup: 1.15, strike: 0.25, recover: 1.25, dmg: 16, track: 0, guard: 'break', parry: false, cd: [1.4, 2.2], weapon: 'blunt', str: 'F', knock: 360, shake: 12, stunHero: 0.8, fx: 'ice.nova', air: true, bell: true,
   radius: { r: 235, fwd: 0, y0: -30, y1: 220 } });
 const Q_SUMMON = A({ id: 'summon', label: '유령 부르기', kind: 'cast', clip: 'cast_big', cut: [1.62, 1.95], range: 9999, windup: 1.3, strike: 0.12, recover: 0.8, dmg: 0, track: 0, cd: [1.5, 2.2], summon: { kind: 'grave_ghost', n: 2, r: 150 }, mark: { radius: { r: 46, fwd: 0 }, ring: 150 } });
 const Q_SONG = A({ id: 'song', label: '배웅가', kind: 'cast', clip: 'cast_channel', cut: [0.17, 1.0], range: 9999, windup: 1.0, strike: 4.0, recover: 1.1, dmg: 5, track: 0, guard: 'break', parry: false, cd: [2.2, 3], weapon: 'blunt', str: 'L', knock: 60, air: true, bell: true,
@@ -49,27 +49,27 @@ const K = (o) => {
 /** 적 · 보스 종류표. model = assets/v2/char3d/<model>.glb, weapon = 손에 붙일 소품 모델 id */
 export const KINDS = {
   skeleton_soldier: K({ name: '해골 병사', model: 'skeleton_soldier', weapon: 'w_rusty_sword', height: 1.75, material: 'bone', ai: 'melee',
-    hp: 34, speed: 104, stride: 78, attacks: [SLASH, STAB], wakeSound: 'enemy.skel.rattle',
+    hp: 110, grit: 2, gritT: 2, speed: 104, stride: 78, attacks: [SLASH, STAB], wakeSound: 'enemy.skel.rattle',
     clips: { idle: 'idle_combat', walk: 'walk', hurt: 'hit_light', stagger: 'stagger', death: 'death_back' } }),
   skeleton_mage: K({ name: '해골 술사', model: 'skeleton_mage', weapon: 'w_crystal_staff', grip: { pos: [0, 7, 3], rotX: 100, rotY: 0, rotZ: 0 }, height: 1.85, material: 'bone', ai: 'ranged',
-    hp: 26, speed: 78, stride: 86, sight: 400, near: 190, far: 350, attacks: [BOLT], wakeSound: 'enemy.skel.rattle',
+    hp: 42, speed: 78, stride: 86, sight: 400, near: 190, far: 350, attacks: [BOLT], wakeSound: 'enemy.skel.rattle',
     clips: { idle: 'idle', walk: 'walk', hurt: 'hit_light', stagger: 'stagger', death: 'death_back' } }),
   plague_corpse: K({ name: '역병 주검', model: 'plague_corpse', height: 1.76, material: 'flesh', ai: 'melee',
-    hp: 82, speed: 46, stride: 40, turn: 3.2, weight: 0.5, stun: 0.14, poise: true, standoff: 96, attacks: [GRAB], dieT: 1.7,
+    hp: 96, speed: 46, stride: 40, turn: 3.2, weight: 0.5, stun: 0.14, poise: true, standoff: 96, attacks: [GRAB], dieT: 1.7,
     clips: { idle: 'idle', walk: 'shamble', hurt: 'hit_heavy', stagger: 'stagger', death: 'death_front' } }),
   grave_ghost: K({ name: '무덤 유령', model: 'grave_ghost', height: 1.95, material: 'ghost', ai: 'ghost',
-    hp: 30, speed: 80, turn: 6, floats: true, hover: 14, fade: 0.3, solidAfter: 0.9, standoff: 130, attacks: [SWOOP], dieT: 0.8,
+    hp: 46, speed: 80, turn: 6, floats: true, hover: 14, fade: 0.3, solidAfter: 0.9, standoff: 130, attacks: [SWOOP], dieT: 0.8,
     clips: { idle: 'float_idle', walk: 'float_idle', hurt: 'hit_light', stagger: 'stun', death: 'hit_heavy' } }),
   gravekeeper_armor: K({ name: '무덤지기 갑주', model: 'gravekeeper_armor', weapon: 'w_grave_spade', grip: { pos: [0, 9, 4], rotX: -80, rotY: 0, rotZ: 0 }, height: 2.35, material: 'armor', ai: 'melee', elite: true,
-    hp: 170, r: 24, speed: 58, stride: 86, turn: 2.4, weight: 0.85, stun: 0.12, poise: true, standoff: 92, armorFront: { arc: 80, k: 0.15 }, attacks: [SLAM, THRUST], dieT: 2.0, steps: true,
+    hp: 520, poiseMax: 100, poiseHit: 0.3, poiseBlock: 7, poiseParry: 100, staggerT: 1.9, r: 24, speed: 58, stride: 86, turn: 2.4, weight: 0.85, stun: 0.12, poise: true, standoff: 92, armorFront: { arc: 80, k: 0.15 }, attacks: [SLAM, THRUST], dieT: 2.0, steps: true,
     clips: { idle: 'idle_combat', walk: 'brute_walk', hurt: 'block_hit', stagger: 'stagger', death: 'knockdown' } }),
   bat: K({ name: '박쥐', model: 'bat', height: 0.45, material: 'flesh', ai: 'bat', lib: false,
-    hp: 8, r: 11, speed: 200, turn: 14, fly: true, hover: 96, pitch: 50, orbit: [130, 190], attacks: [DIVE], dieT: 0.7, sight: 360, sightArc: 180,
+    hp: 20, r: 11, speed: 200, turn: 14, fly: true, hover: 96, pitch: 50, orbit: [130, 190], attacks: [DIVE], dieT: 0.7, sight: 360, sightArc: 180,
     clips: { idle: 'fly', walk: 'fly', hurt: 'fly', stagger: 'fly', death: 'fly' } }),
   // 보스: 밴시 여왕. 1막(체력 절반까지) 울음 탄 · 울음 물결 · 비명 → 절반에서 그 밤으로 달아난다(bossFlee — 장면이 쫓아 건넌 뒤 sim.bossReturn) → 2막 + 유령 부르기 · 배웅가.
   // 비틀거림 눈금(poise)이 차면 2.6초 비틀거린다(그동안 1.3배). 체력이 kneelAt 에 닿으면 무릎 꿇고 조종(길게 친 종)을 기다린다 — 베어서는 끝나지 않는다. docs/v2/PLAY_API.md §7
   banshee_queen: K({ name: '밴시 여왕', model: 'banshee_queen', height: 2.7, material: 'cloth', ai: 'boss', boss: true, element: 'ice',
-    hp: 900, r: 30, speed: 70, turn: 3.4, floats: true, hover: 23, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4,
+    hp: 4000, slip: 90, cool: 12, slipT: 0.6, slipV: 5, r: 30, speed: 70, turn: 3.4, floats: true, hover: 23, weight: 1, stun: 0, poise: true, sight: 520, sightArc: 180, dieT: 2.4,
     attacks: [Q_WAIL, Q_SWEEP, Q_SCREAM, Q_SUMMON, Q_SONG], keepNear: 150, keepFar: 196,
     poiseMax: 100, poiseHit: 0.45, poiseParry: 40, poiseCall: 40, poiseBell: 12, staggerT: 2.6, phaseAt: 0.5, fleeAuto: 4, kneelAt: 0.04, kneelWait: 12, kneelHeal: 0.15, ghostMax: 2,
     onBell: (sim, e) => sim.bossBell(e), onCall: (sim, e) => { sim.addPoise(e, e.def.poiseCall); },
@@ -151,7 +151,7 @@ export const AI = {
     const tx = h.x + Math.cos(e.orb) * e.orbR - e.x, tz = h.z + Math.sin(e.orb) * e.orbR * 0.8 - e.z, td = hyp(tx, tz) || 1;
     sim.steer(e, tx / td, tz / td, Math.min(D.speed, td * 4), dt, true);
     sim.turnTo(e, td > 20 ? tx : dx, td > 20 ? tz : dz, D.turn, dt);
-    if (e.cd <= 0 && dist < D.attacks[0].range && sim.mayAttack(e, 1)) return sim.startAttack(e, D.attacks[0]);
+    if (e.cd <= 0 && dist < D.attacks[0].range && sim.mayAttack(e, 2)) return sim.startAttack(e, D.attacks[0]);
     sim.setAnim(e, 'walk', dt);
   },
   /** 밴시 여왕: 거리를 두고 떠다니며 고른다 — 가까우면 울음 물결 / 비명, 멀면 울음 탄, 2막에는 유령 부르기 · 배웅가. 무릎 꿇음 · 달아남도 여기서 */
@@ -173,6 +173,8 @@ export const AI = {
     if (e.alpha < 1) e.alpha = Math.min(1, e.alpha + 2.5 * dt);
     if (e.state === 'attack') return sim.runAttack(e, dt);
     sim.faceHero(e, dt);
+    if (e.gritT > 0) { sim.steerHero(e, -0.86, 0.5 * e.side, D.slipV, dt, true); sim.setAnim(e, 'walk', dt); return; }   // BALANCE: slipping away
+    if (D.slip > 0 && e.heat > D.slip) { e.heat = 0; e.gritT = D.slipT; e.side = -e.side; e.cd = Math.max(e.cd, D.slipT + 0.1); return; }   // she took D.slip in a row: she tears herself loose - out of reach, and answers from there
     e.sumCd -= dt; e.songCd -= dt;
     if (dist > D.keepFar) { sim.steerHero(e, 1, 0, 1, dt, true); sim.setAnim(e, 'walk', dt); }
     else if (dist < D.keepNear - 40) { sim.steerHero(e, -1, 0, 0.7, dt, true); sim.setAnim(e, 'walk', dt); }

@@ -435,7 +435,7 @@ export function createCanvasHud(game, opts = {}) {
     }
     ctx.globalAlpha = 1;
     const PR = s.prompts;
-    if (PR) { let j = 0; for (let i = 0; i < PR.length && j < PROMPT_SLOTS; i++) { const p = PR[i]; if (p.x == null) continue; const slot = wprompts[j++]; bakeWorldPrompt(slot, p, mode); s.project(p.x, p.y ?? 0, p.z ?? 0, P); if (P.w > 1) { const wx = clamp(P.x - slot.w / 2, sf.l + 4, vw - sf.r - slot.w - 4), wy = P.y - slot.h - 8; blit(ctx, slot, wx, wy + Math.sin(T.t * 3) * 2); tapAdd(p, wx, wy, slot.w, slot.h); } } }
+    if (PR && !T.veil) { let j = 0; for (let i = 0; i < PR.length && j < PROMPT_SLOTS; i++) { const p = PR[i]; if (p.x == null) continue; const slot = wprompts[j++]; bakeWorldPrompt(slot, p, mode); s.project(p.x, p.y ?? 0, p.z ?? 0, P); if (P.w > 1) { const wx = clamp(P.x - slot.w / 2, sf.l + 4, vw - sf.r - slot.w - 4), wy = P.y - slot.h - 8; blit(ctx, slot, wx, wy + Math.sin(T.t * 3) * 2); tapAdd(p, wx, wy, slot.w, slot.h); } } }
 
     // the banner goes under the status block and the toasts (its soft dark band spans the screen)
     if (banner.on && !T.veil) {
@@ -481,12 +481,12 @@ export function createCanvasHud(game, opts = {}) {
 
     // 2b) the objective of the story (state.objective): one gold line under the cells, a small mark in front of it
     let objH = 0;
-    if (s.objective) {
+    if (s.objective && !T.veil) {   // MAP: nothing of the play screen's words shows through the pause panel or a screen
       const op = bakeObjective(String(s.objective), vw * 0.46 - cx0), oy = gy + cellH / 2 + px(3);
       ctx.fillStyle = COL.gold; ctx.beginPath(); ctx.moveTo(cx0 + px(4), oy + op.h / 2 - px(4)); ctx.lineTo(cx0 + px(8), oy + op.h / 2); ctx.lineTo(cx0 + px(4), oy + op.h / 2 + px(4)); ctx.lineTo(cx0, oy + op.h / 2); ctx.closePath(); ctx.fill();
       blit(ctx, op, cx0 + px(11), oy); objH = op.h + px(4); if (!T.objR) T.objR = { x: 0, y: 0, w: 0, h: 0 }; T.objR.x = cx0; T.objR.y = oy; T.objR.w = op.w + px(11); T.objR.h = op.h; T.objOn = true;
     } else T.objOn = false;
-    { const gl = MD ? MD.guideLine() : '';   // SCREENS: the guide candle - where the nearest blank can be filled, one small line under the objective
+    { const gl = MD && !T.veil ? MD.guideLine() : '';   // SCREENS: the guide candle - where the nearest blank can be filled, one small line under the objective
       if (gl) { const gp = bakeGuide(gl, vw * 0.46 - cx0), gy2 = gy + cellH / 2 + px(3) + objH; blit(ctx, gp, cx0, gy2); objH += gp.h + px(2); if (!T.guideR) T.guideR = { x: 0, y: 0, w: 0, h: 0 }; T.guideR.x = cx0; T.guideR.y = gy2; T.guideR.w = gp.w; T.guideR.h = gp.h; T.guideOn = true; } else T.guideOn = false; }
 
     // 3) toasts under the status block
@@ -519,7 +519,7 @@ export function createCanvasHud(game, opts = {}) {
     }
     // 5) bottom centre: button prompts
     bakePrompts(s, mode);
-    if (promptRow.n > 0 && promptRow.c) {
+    if (promptRow.n > 0 && promptRow.c && !T.veil) {
       // a row wider than the free middle (between the stick and the buttons on touch) is drawn smaller, never under them
       const room = mode === 'touch' ? vw * 0.46 : vw - sf.l - sf.r - px(24), pk = promptRow.w > room ? room / promptRow.w : 1;
       const bx = vw / 2 - promptRow.w * pk / 2, by = vh - sf.b - promptRow.h * pk - px(mode === 'touch' ? 8 : 14);

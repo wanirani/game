@@ -14,3 +14,6 @@
 - 01:19 full p0_entry_check 111 rows ok exit 0 (also proven to fail on a tree with a broken title); game_story boot, saves ALL OK; old saves 4/4 OK (apk11:074 apk13:046 apk15:066 apk15:082); story_check, chapter_reach, fonts ok
 - 01:24 pad/keyboard: one short press counted 2-8 times while the living picture loads (auto-repeat over long frames); first fix never ran (wrong object), second proven at CPU/5: 7 of 7 runs wrong -> 6 of 6 right
 - 01:41 a touch on a title row is sometimes LOST while the living picture loads (1 of 3 phone2 runs): looking
+- 01:28 built app (dist/title3d, 36.5 MB): verify_apk 3D profile on a mock package 79 ok; the 5 left are the mock's borrowed config / signature. Title stands after 0.5-0.8 s
+- 01:30 crossing on the title seen in the built app (1697 by 17.7 s on the picture's clock); stills and scene pictures rendered again after LIGHT / GROUND
+- 01:47 OPEN: a tap on a title row had no effect in 2 of 7 phone2 check passes; not reproduced in 98 logged taps. Suspect: TapMenu's 0.25 s double-tap guard counts game time. Check now waits for that clock (5 of 5 phone2 passes since). Owner sheet /tmp/claude-0/v3d/owner_title.png

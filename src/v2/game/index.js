@@ -42,6 +42,7 @@ import { StoryHost, readSave, clearSave } from './storyhost.js';   // STORY HOOK
 import { elementOf, shotAttach, shotMove, shotDetach, shotImpact, shotElement, Magic } from './magic.js';
 import { Breakables } from './breakables.js';   // BREAK: jars, crates, barrels, their pieces and what drops out of them (docs/v2/ENGINE_API.md 13)
 import { Crossing } from './crossing.js';   // CROSSING: the bell crossing as a staged moment — ring, passage, reveal (docs/v2/ENGINE_API.md 12.3)
+import { Ambience } from './ambience.js';   // AMBIENCE: the bed of each night, sounds of places, steps of the others, how far forward the music stands (docs/v2/SOUND_FEEL.md 20)
 import { Chapter } from './chapter.js';   // CHAPTER: the last rest spot, the queen's flight · chase · return, the ending card (docs/v2/ENGINE_API.md 12.4)
 const WAKE_NEAR = 200;   // px: a sleeping enemy this close (in sight, on his level) sets off its group's wake trigger (see _sync)
 const SKY_CAP = 96;   // rows of the 512-row sky canvas above the painted picture: its top row melting into the area's sky.top (see _sky)
@@ -89,6 +90,7 @@ export default class V2Game extends Scene {
     this.heroA = null; this.actors = []; this.pool = new Map(); this._ERef = null;
     // STORY HOOK (storyhost.js): the plugged-in story, what each night remembers (fallen enemies, fired triggers), the crossing in progress and its veil
     this.host = null; this.nights = new Map(); this.xing = null; this.veil = '#000'; this._veilUnder = false; this._carry = null; this._armT = 0; this._holdT = 0; this._quiet = false; this._lastArea = ''; this._refused = false; this._reraise = false; this._hostErr = false;
+    this.amb = new Ambience(this);   // AMBIENCE
     this.cx = new Crossing(this);   // CROSSING: the staged bell crossing (crossing.js); state.cross is what the HUD reads while it runs
     this.ch = new Chapter(this);    // CHAPTER: what the scene remembers and stages for chapter 1 (chapter.js)
     this.mg = new Magic(this);      // MAGIC: the scene's side of the chapter's magic - the echo's finds, the marks of revealed and held ghosts, Sera's lantern, the knell's flares and lights (magic.js)
@@ -137,6 +139,7 @@ export default class V2Game extends Scene {
   }
   exit() {
     if (this.host) { try { this.host.saveNow('leave'); this.host.release(); } catch (e) { console.error('[v2g] save on leaving failed', e); } }   // STORY HOOK
+    this.amb?.release();   // AMBIENCE
     try { this.cx?.release(); } catch { /* lost context */ }   // CROSSING: a crossing under way leaves nothing behind (frame copies, programs, the passage's sound loop)
     this._detach();
     try { feel.setTimeScale(1); feel.release(); } catch { /* no audio */ }
@@ -939,6 +942,7 @@ export default class V2Game extends Scene {
   // ───────────────────────── tick ─────────────────────────
   update(dt) {
     const t0 = performance.now(), g = this.game;
+    this.amb.tick(dt);   // AMBIENCE
     if (this._offT > 0) this._offT -= dt;
     if (this._armT > 0) this._armT -= dt;
     if (this.cx.on) this.cx.tick(dt);   // CROSSING: gather -> ring -> passage (starts the load) -> reveal -> glow (crossing.js)
@@ -1075,7 +1079,7 @@ export default class V2Game extends Scene {
     if (this.fx) this.fx.feel.low = !h.dead && h.hp > 0 && h.hp < (h.hpMax ?? 100) * 0.3 && !this.state.dialog ? 1 : 0;   // LIGHT: little health left: a slow faint pulse at the very edge of the picture
     if (pdt > 0) { const a0 = Math.atan2(ha.dz, ha.dx); ha.footY = this.visY; ha.near = this.people.target; driveHero(ha, h, pdt, TUNE, sim); this._turn(ha, h, a0, pdt); }   // BODY: each foot on its own step, a look at who stands near
     ha.rig.keep(ha.dx, ha.dz);   // BODY: the pose of this tick and of the one before - drawn between the two like the place (_chars)
-    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
+    if (pdt > 0) { this._bodyTint(h.x, h.y + 50, h.z, ha.opt); if (this.host !== null) this.host.dir.light(h, ha.opt); ha.opt.flash = Math.max(h.flash > 0 ? h.flash * 0.6 : 0, h.ifr > 0 && !h.dead && !(h.hurtT > 0) && !(h.dashT > 0) && !(this._holdT > 0) && h.act !== 'hook' && Math.floor(h.t * 22) % 2 === 0 ? 0.3 : 0); }   // (WHIP3: no blink while he throws and rides the hook - he is untouchable from the throw's first tick now, and a hero who blinks as he throws reads as hurt)
     // the whip: hand from the posed skeleton, rule state -> mode, one step with the play dt (0 in hit-stop: the lash freezes with the world)
     if (this.whip && ha.weaponMatrix(ha.place(h.x, this.visY, h.z))) {
       const wp = this.whip, H = this.whipHand, P = this.whipPull, pe = this.whipPullE; let pull = null;
@@ -1293,7 +1297,7 @@ export default class V2Game extends Scene {
     if (hctx !== ctx) { hctx.setTransform(1, 0, 0, 1, 0, 0); hctx.clearRect(0, 0, L.hud.width, L.hud.height); hctx.setTransform(g.scale, 0, 0, g.scale, 0, 0); }
     const under = this._veilUnder && this.fadeA > 0.004;
     if (under) { hctx.globalAlpha = this.fadeA; hctx.fillStyle = this.veil; hctx.fillRect(0, 0, Wv, Hv); hctx.globalAlpha = 1; }
-    try { this.hud.draw(hctx, s); } catch (e) { this._hudFail(e); }
+    try { const D = this.host !== null ? this.host.dir : null; if (D !== null && (D.bar > 0 || D.hudK < 1)) D.hud(hctx, s, hctx !== ctx); else this.hud.draw(hctx, s); } catch (e) { this._hudFail(e); }   // STAGE: bars, and the HUD steps back, while the director has the picture
     if (!under && this.fadeA > 0.004) { hctx.globalAlpha = this.fadeA; hctx.fillStyle = this.veil; hctx.fillRect(0, 0, Wv, Hv); hctx.globalAlpha = 1; }
     const ms = performance.now() - t0 + this.updMs; this.updMs = 0;
     this.samples[this.sampleN % 300] = ms; this.sampleN++;

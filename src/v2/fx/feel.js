@@ -66,7 +66,7 @@ export class Feel {
   /** 가장자리 색 번짐 (피격·필살기) */
   vignette(r, g, b, a, decay = 3) { this.calls++; const V = this.screen.vig; if (a >= V[3]) { V[0] = r; V[1] = g; V[2] = b; V[3] = Math.min(0.8, a); this.screen.vigDecay = decay; } }
   /** LIGHT: the hero is struck: a thin red rim, up in two frames, gone in a third of a second (the blow itself is felt in the body, the shake and the sound) */
-  hurt(a = 0.85) { this.hurtT = 0; this.hurtA = a; }
+  hurt(a = 0.62) { this.hurtT = 0; this.hurtA = a; }
   /** 슬로모션: 실제 dur 초 동안 놀이를 scale 배로 */
   slowMo(scale, dur) { this.calls++; if (dur > this.slowT || scale < this.slowScale) { this.slowT = Math.max(this.slowT, dur); this.slowScale = scale; } }
   /** 필살기 동안 화면을 어둡게(0..0.6) — 효과가 또렷해진다. 스스로 0 으로 돌아오지 않으니 끝날 때 0 을 준다 */

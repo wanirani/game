@@ -65,7 +65,7 @@ export class StageCam {
     if (this.mode === 'talk') {
       if (talk) {
         this.gone = 0;
-        if (this.pend && this.cutT >= MIN_CUT && this.d && this.len - this.lineT * 26 > -30) { this.pend = false; try { this._cut(this._want()); } catch (e) { this._fail(e); } }
+        if (this.pend && this.cutT >= MIN_CUT && this.d && this.lineT < 1.6 + this.len / 22) { this.pend = false; try { this._cut(this._want()); } catch (e) { this._fail(e); } }
         this._bodies(dt);
       } else { this.gone += dt; if (this.gone > 0.05 && (H.shot !== null || !H.st.busy || this.gone > 0.4)) this._release(H.shot !== null && H.shotLock); }
     }
@@ -124,7 +124,7 @@ export class StageCam {
     if (open) { this._faces(true); this._cut(this._first()); }
     else if (this.kindOf === 'narrator' && !newOne) { /* the picture stays */ }
     else if (this.cutT >= MIN_CUT && (newOne ? this.len > 5 : this.cutT > 4.5 && this.len > 12)) { this.pend = false; this._cut(this._want()); }
-    else this.pend = newOne ? this.len > 14 : false;
+    else this.pend = newOne ? this.len > 6 : false;
     if (open && this.S && this.L && this.len > 22) this.pend = true;
   }
   _open(d) {
@@ -239,15 +239,15 @@ export class StageCam {
     } else if (kind === 'over') {
       if (!L) return false; const dx = L.x - S.x, dz = L.z - S.z, sep = Math.sqrt(dx * dx + dz * dz), dy = Math.abs(L.hy - S.hy); if (sep < 58 || sep > 205 || dy > 60) return false;
       const base = Math.atan2(dz, dx);
-      for (const sg of [1, -1]) for (const th of [30, 24, 38, 46]) for (const add of [128, 108, 152]) {
+      for (const sg of [1, -1]) for (const th of [30, 24, 38, 46]) for (const add of [104, 92, 122, 146]) {
         const an = base + sg * th * D2R, D = sep * Math.cos(th * D2R) + add, ex = S.x + Math.cos(an) * D, ez = S.z + Math.sin(an) * D;
         // the listener stands at one edge, the speaker's face on the other side of the middle
         const right = Math.sin(wrap(Math.atan2(L.x - ex, L.z - ez) - Math.atan2(S.x - ex, S.z - ez))) > 0;
-        tryIt(ex, S.hy + (L.hy - S.hy) * 0.4 + 9, ez, S.x, S.hy, S.z, right ? 0.4 : 0.6, hv + 0.03, Math.abs(th - 30) + Math.abs(add - 128) * 0.4 + side(ex, ez, S.x, S.z));
+        tryIt(ex, S.hy + (L.hy - S.hy) * 0.4 + 9, ez, S.x, S.hy, S.z, right ? 0.4 : 0.6, hv + 0.03, Math.abs(th - 30) + Math.abs(add - 104) * 0.4 + side(ex, ez, S.x, S.z));
       }
     } else {
       const f = L ? Math.atan2(L.z - S.z, L.x - S.x) : Math.atan2(S.a3.dz, S.a3.dx), sidev = kind === 'side', A = sidev ? [72, 60, 86, 100, 46] : kind === 'near' ? [44, 58, 30, 72, 88] : [36, 48, 62, 26, 76, 90], big = child ? 0.9 : 1;
-      const D0 = (sidev ? 178 : kind === 'near' ? 146 : 182) * big * (F / 970) * (725 / Vh) ** 0.35;
+      const D0 = (sidev ? 178 : kind === 'near' ? 142 : 168) * big * (F / 970) * (725 / Vh) ** 0.35;
       for (const sg of [1, -1]) for (const th of A) for (const k of [1, 0.86, 1.2, 1.45]) for (const up of [3, 22]) {
         const an = f + sg * th * D2R, D = D0 * k, ex = S.x + Math.cos(an) * D, ez = S.z + Math.sin(an) * D;
         const lk = Math.atan2(Math.cos(f), Math.sin(f)), cy = Math.atan2(S.x - ex, S.z - ez), toR = Math.sin(wrap(lk - cy)) > 0;   // he looks to the right of the picture: he stands left of the middle
@@ -291,24 +291,62 @@ export class StageCam {
     this.W = W; const V = [], B = W.boxes;
     for (let i = 0; i < B.length; i++) { const b = B[i], P = b.part; if (b.actor || (P && P.t === 'blocker')) continue; if (!b.solid && !b.walk) continue; const y1 = P && (P.t === 'wall' || P.t === 'stairs' || P.collideH) && P.h ? Math.min(b.y1, (P.y ?? 0) + P.h) : b.y1; V.push(b.x0, b.x1, b.y0, y1, b.z0, b.z1); }
     for (const p of this.sc.area?.stage?.parts ?? []) if (p.t === 'prop' && !p.solid && (p.h ?? 0) > 70 && Number.isFinite(p.x) && Number.isFinite(p.z)) { const r = Math.min(18, p.h * 0.1), y = p.y ?? 0; V.push(p.x - r, p.x + r, y, y + p.h, p.z - r, p.z + r); }
+    for (const g of W.env?.fx?.glows ?? []) V.push(g.x - 15, g.x + 15, g.y - 24, g.y + 26, g.z - 15, g.z + 15);   // every lit lantern: one that hangs before a face washes it out
     this.box = new Float32Array(V); this.boxN = V.length;
   }
   // ───────── index.js _camera: the play camera works on its own state (give), the director's picture goes over it (take) ─────────
   give(c) { const N = this.N; if (!N.on) return; c.px = N.px; c.py = N.py; c.pz = N.pz; c.fx = N.fx; c.fy = N.fy; c.fz = N.fz; c.tx = N.tx; c.tz = N.tz; }
   take(c, q, dt) {
-    if (this.mode === '' || (this.mode === 'talk' && !this.free)) { this.N.on = false; return; }
+    if (this.mode === '' || (this.mode === 'talk' && !this.free)) { if (this.N.on) { this.N.on = false; this._mist(false); } return; }
     const N = this.N, O = this.O; N.px = c.px; N.py = c.py; N.pz = c.pz; N.fx = c.fx; N.fy = c.fy; N.fz = c.fz; N.tx = c.tx; N.tz = c.tz; N.on = true;
     if (this.mode === 'back') {
+      this._mist(false);
       this.backT += dt; const u = ease(this.backT / RELEASE), far = Math.abs(O[0] - c.px) + Math.abs(O[2] - c.pz) > 1700;
       if (this.backT >= RELEASE || far) { this.mode = ''; N.on = false; if (far) { q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; } return; }
       c.px = O[0] + (c.px - O[0]) * u; c.py = O[1] + (c.py - O[1]) * u; c.pz = O[2] + (c.pz - O[2]) * u; this._dir(c, O[3] + (c.fx - O[3]) * u, O[4] + (c.fy - O[4]) * u, O[5] + (c.fz - O[5]) * u); return;
     }
-    const E = this.E, D = this.drift, b = this.at;
+    const E = this.E, D = this.drift, b = this.at; this._mist(this.mode === 'talk' && this.kind !== 'two' && this.kind !== 'wide');
     if (b) { const kx = b.x - this.ax, kz = b.z - this.az, k = 1 - Math.exp(-dt * 5); D[0] += (kx - D[0]) * k; D[1] += (kz - D[1]) * k; }   // (someone who walks takes the picture along)
     const dur = Math.max(4, this.len / 14), u = 1 - Math.exp(-this.shotT / dur * 1.6), p = E[6] * u;
     c.px = E[0] + (E[7] - E[0]) * p + D[0]; c.py = E[1] + (E[8] - E[1]) * p; c.pz = E[2] + (E[9] - E[2]) * p + D[1]; c.fx = E[3]; c.fy = E[4]; c.fz = E[5]; c.tx = E[7]; c.tz = E[9];
     O[0] = c.px; O[1] = c.py; O[2] = c.pz; O[3] = c.fx; O[4] = c.fy; O[5] = c.fz;
     if (this.cut) { this.cut = false; q.px = c.px; q.py = c.py; q.pz = c.pz; q.fx = c.fx; q.fy = c.fy; q.fz = c.fz; }
+  }
+  /** how much of the picture is the director's now (1 = all of it, 0 = the play camera's) */
+  get k() { return this.mode === 'talk' || this.mode === 'film' ? (this.free || this.mode === 'film' ? 1 : 0) : this.mode === 'back' ? 1 - ease(this.backT / RELEASE) : 0; }
+  /** the light on one who takes part, over what the scene worked out for the place (index.js _bodyTint, people.js draw): the strongest lamp near him comes a little round
+   *  to the side the camera sees, never less than a soft key; his shadow side is lifted a little; a face is never burnt out. The scene's own values are the base. */
+  light(b, o) {
+    const k = this.k; if (k <= 0 || !o) return; const t = o.tint, lp = o.lamp, c = this.sc.cam, l = t[0] * 0.3 + t[1] * 0.59 + t[2] * 0.11;
+    const f = 1 + ((l < 0.78 ? Math.min(1.45, 0.78 / Math.max(0.2, l)) : l > 1.12 ? 1.12 / l : 1) - 1) * k; t[0] *= f; t[1] *= f; t[2] *= f;
+    const ll = lp[4] * 0.3 + lp[5] * 0.59 + lp[6] * 0.11, night = this.sc.area?.era === 'now', want = 0.42, add = Math.max(0, want - ll) * k;
+    const w = ll / (ll + 0.35), sx = c.fz, sz = -c.fx, sg = lp[0] * sx + lp[2] * sz >= 0 ? 1 : -1;   // the camera's right hand; the key stays on the side the lamp is on
+    let kx = -c.fx * 0.62 + sx * sg * 0.7, ky = 0.5, kz = -c.fz * 0.62 + sz * sg * 0.7;
+    const m = k * 0.75, back = lp[0] * -c.fx + lp[2] * -c.fz; const q = w * (back < 0 ? 0.35 : 1);
+    kx = kx * (1 - q) + lp[0] * q; ky = ky * (1 - q) + lp[1] * q; kz = kz * (1 - q) + lp[2] * q; const n = Math.sqrt(kx * kx + ky * ky + kz * kz) || 1;
+    lp[0] += (kx / n - lp[0]) * m; lp[1] += (ky / n - lp[1]) * m; lp[2] += (kz / n - lp[2]) * m;
+    if (ll > 0.06) { const r = add / ll; lp[4] += lp[4] * r; lp[5] += lp[5] * r; lp[6] += lp[6] * r; } else { lp[4] += add * (night ? 1.02 : 1.1); lp[5] += add * (night ? 0.98 : 0.98); lp[6] += add * (night ? 1.02 : 0.8); }
+    const l2 = lp[4] * 0.3 + lp[5] * 0.59 + lp[6] * 0.11; if (l2 > 0.8) { const r = 1 + (0.8 / l2 - 1) * k; lp[4] *= r; lp[5] *= r; lp[6] *= r; }
+  }
+  /** the HUD of this frame (index.js render): bars above and below, the HUD's own pieces step back, the dialogue box, the cards and the banners stay. own = the HUD has a canvas of its own over the picture */
+  hud(c, s, own) {
+    const H = this.sc.hud, Vw = s.viewW, Vh = s.viewH, bh = Math.round(Vh * 0.068 * this.bar), X = this.X;
+    const bars = () => { if (bh > 0) { c.fillStyle = '#000'; c.fillRect(0, 0, Vw, bh); c.fillRect(0, Vh - bh, Vw, bh); } };
+    if (!own) bars();
+    if (s.cross || s.message || this.sc.hudKind !== 'ui' || this.hudK >= 1 || (!own && this.hudK > 0.5)) H.draw(c, s);
+    else {
+      const era = this.sc.area?.era ?? 'now', q = 118; X.k = own ? this.hudK : 0; X.from = X.to = era; s.cross = X;
+      c.save(); c.beginPath(); c.rect(0, 0, Vw, Vh); c.rect(0, 0, q + (s.safe?.l ?? 0), q + (s.safe?.t ?? 0)); c.clip('evenodd');
+      try { H.draw(c, s); } finally { s.cross = null; c.restore(); }
+      if (this.cardT > 0 && this.hudK <= 0) {   // what has just been given, or a title: drawn alone, over the picture
+        const D = H.metrics().dialog; if (!D || !D.choices) { c.save(); c.beginPath(); c.rect(Vw * 0.3, bh, Vw * 0.7, (D ? D.box.top : Vh) - bh); c.clip(); const p = s.prompts, b = s.boss; s.boss = null; try { H.draw(c, s); } finally { s.prompts = p; s.boss = b; c.restore(); } }
+      }
+    }
+    if (own && bh > 0) { c.globalCompositeOperation = 'destination-over'; bars(); c.globalCompositeOperation = 'source-over'; }
+  }
+  _mist(on) {   // the ground behind a face lies a little further back in the area's own mist
+    const F = this.sc.W?.fog; if (!F) return; if (this.fog !== F) { this.fog = F; this.fog0 = F.near; }
+    F.near = on ? Math.min(this.fog0, this.E[10] + 130) : this.fog0;
   }
   _dir(c, x, y, z) { const l = Math.sqrt(x * x + y * y + z * z) || 1; c.fx = x / l; c.fy = y / l; c.fz = z / l; }
 }
