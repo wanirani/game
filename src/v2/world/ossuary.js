@@ -71,7 +71,7 @@ export function ossuary(era = 'now', flags = {}) {
     ...KP.map(([x, z], i) => ({ t: 'prop', mesh: 'roadbell', x, z, h: 168, solid: 14, solidZ: 12, solidH: 140, state: (now ? flags.knells_hung : flags['knell_' + (i + 1)]) ? (now ? 'rusty' : 'hung') : 'empty', old: now })));
   // two chandeliers over the bell-post corridor, the same in both nights (lit in 1697, dead iron tonight). Only here: the camera is never closer than 650 to
   // them and the hero can never be 500 or more beyond them, so they cannot come between the camera and the hero (one over the arena filled the screen)
-  for (const x of [365, 835]) add('c4', { t: 'deco', mesh: 'chandelier', x, y: 236, z: 3744, h: 120, lit: past, light: past ? { r: 480, i: 1.5, y: 20, c: WARM } : null },
+  for (const x of [365, 835]) add('c4', { t: 'deco', mesh: 'chandelier', x, y: 236, z: 3744, h: 120, lit: past, code: !past, light: past ? { r: 480, i: 1.5, y: 20, c: WARM } : null },
     { t: 'deco', mesh: 'rope', x, y: 236 + 112, z: 3744, len: 190, chain: true });
   // ───────────── the gap: a stone statue or a wooden crate pushed in, in 1697 (GDD 2.3: stone stays, wood rots) ─────────────
   if (stone) add('c2', { t: 'prop', mesh: 'stoneblock', x: 600, z: 1300, y: -200, w: 170, d: 180, h: 200, solid: 85, solidZ: 90, solidH: 200, walk: true },     // the statue's plinth fills the gap: step across beside the figure

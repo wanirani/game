@@ -41,6 +41,7 @@ function install() {
   P.atBell = (id) => { const sc = v.scene, d = sc.area.interact.find((q) => q.id === id); if (!d) return null; for (const [ox, oz] of [[0, -44], [0, 44], [-44, 0], [44, 0], [-40, -40], [40, -40]]) if (sc._spotOk({ x: d.x + ox, z: d.z + oz, y: 0 })) return P.put(d.x + ox, d.z + oz); return null; };
   P.cross = () => v.scene.cross({});
   P.travel = (id, spawn) => v.scene.travelTo(id, spawn);
+  P.queenMax = () => queen()?.def.hp ?? 900;
   P.queenHp = (hp) => { const e = queen(); if (!e) return null; e.hp = hp; return Math.round(e.hp); };
   P.die = () => { const sim = v.scene.sim; sim._die(sim.hero); return true; };
   P.saved = () => localStorage.getItem('bn.v2.save');
@@ -98,7 +99,7 @@ try {
   ok(s.area === 'ossuary_past' && near([s.x, s.z], bread, 70), `a fall in 1697: the hero stands up at the bread, in the night he fell in (${s.area} ${s.x},${s.z}; hp ${s.hp})`);
   ok(!!s.queen && s.queen.hp === kept && s.queen.phase === 2 && !s.queen.active, `the chase starts again: she is back at ${s.queen?.hp} (${kept}), asleep in her hall (${J(s.queen)})`);
   s = await intoHall();
-  const drive = Math.floor(900 * 0.25) - 6; await ev((h) => window.__cs.queenHp(h), drive);
+  const drive = Math.floor((await ev(() => window.__cs.queenMax())) * 0.25) - 6; await ev((h) => window.__cs.queenHp(h), drive);
   s = await wait((q) => q.flags.includes('queen_driven') && q.idle, 200);
   ok(s.flags.includes('queen_driven') && gone(s), `brought down to ${drive}: she tears back, 'driven' is told and she is gone from 1697 (${J(s.queen)}; kept ${J(s.q)})`);
   const driven = s.q.hp;

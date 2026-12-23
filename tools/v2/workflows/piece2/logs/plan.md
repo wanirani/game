@@ -4,3 +4,6 @@
 03:54 read all inputs of the brief; now checking the tree (tools, ship lists, requests)
 03:54 tree facts being checked; plan: keep 5 rounds x 3 lanes, amend order where lanes touch same file
 03:56 DECIDED: 5 rounds x 3 lanes; departures from sheet sec.12: STORY r1 also owns storyhost/chapter cards/piece-in-page (relieves ENGINE), BRIDE r2 also owns boss memory in chapter.js, OWNER APP 1 after round 4 (whole chapter, cut version, films + map in), app 2 after round 5. stubs convent/inn by HILL. Next: verify code facts, then write build_common
+03:57 writing build_common, round1..5, lanes: story hill lantern | engine convent_a bride | convent_b>road cast magic | stage ui sera_kit | sera_swap dress audit ; verify1..5 ; scripts piece2_round1..5
+03:58 round1 files done (round1, story, hill, lantern, verify1)
+04:00 round2 files done

@@ -57,7 +57,7 @@ Object.assign(PROPS, {
     const h = o.h ?? 176, s = h / 176, st = o.state ?? 'empty', old = st === 'rusty' || o.old, T = { vary: 0.25, tint: old ? [0.62, 0.6, 0.62] : [0.95, 0.86, 0.8] }, I = { tint: old ? RUST : IRON, vary: 0.1, keep: true };
     G.box('stone', x - 20 * s, y, z - 18 * s, x + 20 * s, y + 12 * s, z + 18 * s, { faces: 'FLRT', top: 'trimstone' });
     G.box('stone', x - 14 * s, y + 12 * s, z - 13 * s, x + 14 * s, y + 26 * s, z + 13 * s, { faces: 'FLRT', top: 'trimstone' });
-    G.box('timber', x - 8 * s, y + 26 * s, z - 8 * s, x + 8 * s, y + h, z + 8 * s, { faces: 'FLRT', ...T });
+    for (let i = 0, y0 = y + 26 * s, q = (y + h - y0) / 6; i < 6; i++) G.box('timber', x - 8 * s, y0 + q * i, z - 8 * s, x + 8 * s, y0 + q * (i + 1), z + 8 * s, { faces: 'FLR', ...T, vary: 0 });   // VERIFY3: in six lengths: the lamps are baked on the corners, and one long board beside a bright bell was cut by a bright and a black triangle
     G.box('timber', x - 12 * s, y + h, z - 12 * s, x + 12 * s, y + h + 7 * s, z + 12 * s, { faces: 'FLRT', ...T });                    // cap
     const ax = x + 46 * s, ay = y + h - 22 * s;
     G.box('timber', x - 16 * s, ay, z - 6 * s, ax + 6 * s, ay + 12 * s, z + 6 * s, { faces: 'FLRT', ...T });                                // arm
@@ -171,6 +171,15 @@ Object.assign(PROPS, {
   },
   chandelier(G, x, y, z, o = {}) {
     const h = o.h ?? 90, s = h / 90, R = 44 * s, lit = o.lit !== false, I = { tint: IRON, vary: 0.1, keep: true };
+    if (G.round) {   // VERIFY3: a forged ring of iron with pans, four thin chains and a crossbar. The queen's film passes right beside it: ten corners and the brass flecks of the shared metal picture looked like a warning tape there
+      const J = { tint: [0.17, 0.16, 0.18], vary: 0.04, keep: true, sq: 0.7 }, F = { ...J, sq: undefined }, P = (a, k, h2) => [x + Math.cos(a) * R * k, y + h2 * s, z + Math.sin(a) * R * k * 0.7];
+      G.lathe('white', x, z, [[R - 1.6 * s, y + 1 * s], [R + 1.4 * s, y + 0.4 * s], [R + 2.6 * s, y + 1.8 * s], [R + 1.4 * s, y + 3.2 * s], [R + 1.4 * s, y + 8.4 * s], [R + 2.6 * s, y + 9.8 * s], [R + 1.4 * s, y + 11.2 * s], [R - 1.6 * s, y + 10.6 * s], [R - 1.6 * s, y + 1 * s]], 30, J);
+      for (let i = 0; i < 2; i++) { const a = i * Math.PI / 2 + 0.6; G.tube('white', P(a, 1, 5), P(a + Math.PI, 1, 5), 1.5 * s, 1.5 * s, 6, F); }
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6, n = 9; for (let j = 0; j < n; j++) { const q0 = P(a, 1 - j / n, 10 + (h / s - 10) * j / n), q1 = P(a, 1 - (j + 0.86) / n, 10 + (h / s - 10) * (j + 0.86) / n); G.tube('white', q0, q1, (j % 2 ? 0.8 : 1.7) * s, (j % 2 ? 0.8 : 1.7) * s, 5, F); } }
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, q = P(a, 1, 0); G.lathe('white', q[0], q[2], [[1.4 * s, y + 9.4 * s], [5.4 * s, y + 11 * s], [6 * s, y + 12.6 * s], [5 * s, y + 12.2 * s]], 10, { ...F, cap: true }); candle(G, q[0], y + 12 * s, q[2], (lit ? 10 + 6 * hash(i, x) : 3 + 6 * hash(i, x)) * s, 3.2 * s, lit); }
+      if (lit) fx(G).glows.push({ x, y: y + 26 * s, z: z - R, r: 80 * s, c: [1, 0.74, 0.38], flicker: true });
+      return;
+    }
     G.lathe('metal', x, z, [[R, y], [R + 3 * s, y + 3 * s], [R + 3 * s, y + 9 * s], [R, y + 12 * s]], 10, { ...I, sq: 0.7 });
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.6; G.tube('metal', [x + Math.cos(a) * R, y + 10 * s, z + Math.sin(a) * R * 0.7], [x, y + h, z], 2 * s, 2 * s, 4, I); }
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; if (Math.sin(a) > 0.5) continue; candle(G, x + Math.cos(a) * R, y + 12 * s, z + Math.sin(a) * R * 0.7, (10 + 6 * hash(i, x)) * s, 3.2 * s, lit); }

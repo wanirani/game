@@ -1,0 +1,15 @@
+ROUND 1 - THE GROUND TO STAND ON: the words, the hill, the lantern's rules. No generated model is needed: everybody stands in for somebody (src/v2/char3d/standins.js).
+BEFORE IT (main session): the second app of chapter 1 is released or frozen in its own tree, no verifier is running any more; tools/deploy/v2_ship.txt names files, not whole folders; generation batch 1 may be ordered (it is needed in round 3, not now).
+
+SIDE BY SIDE, each with its own files:
+- STORY (120 minutes): src/v2/data/ (new p2_dialogs.js, p2_events.js, p2_tables.js; index.js, run.js, small edits in the others), src/v2/game/storyhost.js, chapter.js, saveslots.js, new src/v2/game/piece.js, and in src/v2/game/index.js ONLY: the boot of a save (about 580 to 593), the hook `event(name, a, b, c, d)` (about 935). src/v2/title/index.js: only the notice about a newer save. Tools: story_check, story_route, piece2_sheet_check; new tools/v2/fixtures/saves_p2/. Documents: docs/v2/PIECE2.md, DATA_FORMAT.md.
+- HILL (110): src/v2/world/ (all of it), src/v2/env/props7.js (new) and its one line of registration in the kit, tools/v2/world_*.mjs, chapter_reach.mjs, world_tex.py, new src/v2/char3d/standins.js and src/v2/world/live.js. Documents: AREA_FORMAT.md, ENV_KIT.md.
+- LANTERN (110): src/v2/play/sim.js, enemies.js, tune.js, new lightables.js; tools play_seedrun.mjs (new), play_rules_test.mjs, balance3d*.mjs, play_bot.mjs. Document: PLAY_API.md.
+Nobody owns: src/v2/game/ except what STORY has, ui/, fx/, feel/, char3d/ except standins.js. Leave them alone.
+
+HANDED OVER WITHIN THE ROUND
+ minute 15: STORY has taught piece2_sheet_check that a section of sheet 10 may already stand in its note (today it fails when the number is used). HILL and LANTERN copy their contracts after that; if the check still fails then, copy anyway and tell STORY in your log.
+ minute 20: HILL has src/v2/char3d/standins.js, src/v2/world/live.js and the test room `lab2` in the tree (one of everything: see hill.txt). LANTERN builds its first tests on a made-up W in Node until then.
+ minute 45: HILL has rosehill_now / _past open and walkable, however bare, and one-room STUBS of convent_now / _past and inn_now with every spawn and exit of the ids block, so that no exit leads nowhere and STORY's check knows the areas.
+ LANTERN names the kinds ghost_nun, mirror_maid, elsebeth (a standing stub) in KINDS by minute 30: HILL's validator and STORY's check look for them.
+AT THE END: chapter 1 as before; with ?piece=2 a finished chapter 1 walks on: Elise's letter, the forge of 1697, the tempering, the side gate, up the hill, over the bridge of 1697, the bell hung, the gate held (the people as stand-ins, no films). Then VERIFY1.

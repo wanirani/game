@@ -8,3 +8,4 @@
 - 03:48 fix 3 (rel2 + game): stagecam.js the tear film's eye stays inside the hall; fix 4: index.js the touch buttons leave during her flight (state.cut). past_street HELP not repeated in run 1 of 3. st3 (all films again, my saves) running
 - 03:52 fix 5 (rel2 + game): props2.js lanternpost's arm in wood, stagecam.js the name of a kind of enemy in the upper middle. balance page sq 4/4/4 won, 17-18 s, lost 32/30/13 % (meter 16-19 s, 23/27/17); keeper beginner 1/4, 26 s; past_street 3 of 3 clean (the HELP was a wobble of the bot)
 - 03:52 fix 6 (rel2 + game): storyhost.js guard/coil/cross/chase/knell lessons are done only by a held press
+- 03:59 fix 7 (rel2 + game): props3.js a forged ring for tonight's chandeliers in the queen's hall, ossuary.js code: !past there (looked at in her film: good). queen1 in the page 0/12 won against the meter: looking why

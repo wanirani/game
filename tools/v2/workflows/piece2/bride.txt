@@ -1,0 +1,14 @@
+YOUR LANE: BRIDE - a waltz he learns to walk backwards, four glasses that make her old, and a last blow that is his. Rules, bots and memory; the picture comes later. Time box 110 minutes. Log: logs/bride.md.
+READ: sheet 6 whole, 5.3, 7.1, 7.2, 8.1 rows 64 to 75, 9 (boss, balance, lightables group `bride`), 10.3, 10.4 (Bosses); PLAY_API.md 5, 6, 7, 15 and 16; LANTERN's report; src/v2/play/enemies.js AI.boss, sim.js (kneel, rise, knell, startAttack, marks), src/v2/game/chapter.js whole, play_bot.mjs.
+FIRST: play_seedrun --against must be equal; keep it so for chapter 1 to the end.
+IN THIS ORDER
+ 1. What VERIFY1 gave you.
+ 2. THE HELPER: kneel, rise and knell out of the queen's code into one function both bosses call; the queen bit-equal.
+ 3. ELSEBETH, THE CUT VERSION FIRST (6): young until four mirrors burn (clamp at half her health, bossClamp), lash with the tie, bloom, waltz drawn before it is danced, step through a dark mirror and refused by a lit one; the fourth mirror runs her down to half; old: drain first and alone, last waltz twice as often under 15 %, a called light fills her gauge by 40; kneel at 4 %, long ring sends her. No mark under 0.45 s after the difficulty's factor. The aim of the call takes the MIRROR when one stands within 260 before him.
+ 4. `bossState()` with mirrors, look, bound; sub-lines; events of ids.playEvents.
+ 5. THE BOTS: brideBot (cut version) wins 5 of 5 seeds; naiveBot cannot bring her under half in 120 s. In the meter: health, seconds 105 to 125 at 보통 for all three players, falls 1-2 / 0.5-1 / 0-0.2; story and red too. Move her numbers until they are true, health last.
+ 6. THE MEMORY (10.4): chapter.js: whatever NAMES the queen asks `kind`, whatever means the boss of the room asks `def.boss`; `ch.boss = { id, of, hp, cur, lit }`; lit mirrors survive a fall, her health starts at the act's top; at most 12 s from the fall to the first blow. The same distinction in stagecam.boss(), magic.js and the two places of index.js. Queen's saves of every kind still go on (chapter_states).
+ 7. THE BIND, as rules only and behind a switch (`opts.bind`, off): held, the ring of thorns, bossBind; bossUnbind after the lantern stood on her twice, then 2.5 s staggered before him. A scripted light frees him in the test. SERA-KIT and SERA-SWAP will plug into it.
+PROOF: play_rules_test with a line per rule · play_seedrun equal · balance3d of the bride, table in the log; the queen still 145 to 149 s · in the page: lab2's flat hall with a bride put in by the tool (four mirrors), fought by a real bot through the pad once, 0 page errors, marks look at 80 pixels like marks · chapter_states green · play_alloc.
+CUT FIRST: the tie of the two whips, then the bind's test. Never cut 2, 3, 5, 6.
+TELL THE OTHERS: every state and clip name she asks for (CAST), every moment that wants an effect (MAGIC), what the scene has to do when a mirror is lit (STAGE).
