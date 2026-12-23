@@ -1,2 +1,3 @@
 # VERIFY5 log
 17:44 start; briefs, reports, logs of the three lanes read (box to 19:00). App 1's release chain (rel3: screens on both devices + one more) still runs on the same processors: left alone.
+17:50 REPAIRS chapter.js (a fall, app closed before she wakes: B.cur), ui/model.js (goal read_mirrors -> cloister): AUDIT's two edits, checked by the chain. nightfx.js line of DRESS was already in the tree. Node: seedrun 180/180, validate, folds, whip 82, motion 53, story 1 strict, title_saves, fonts, fxlink OK. Whole walk on RED MOON running (nobody had walked it). AUDIT's 'falls 0' is wrong: its last run has 1 fall (Sera, second candle).
