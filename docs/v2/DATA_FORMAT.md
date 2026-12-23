@@ -385,6 +385,9 @@ The three are saved only when they are not the default (a save of chapter 1 keep
 - **`card.closed { id }`**: the ending's card `id` was put away and he stays in the world. Once, after everything that was held back (15.4).
 - A lesson's **`until: 'play.light:mirror'`** = it closes when the event `play.light` arrives whose data has `kind: 'mirror'`; without the colon the event alone. With `until` a press alone does not close it; `['prompt', null]` still does.
 
+- **`section.enter` at a crossing** (piece 2): the scene feels the section before the story has heard `area.enter`, and both nights name their sections alike. The host drops that early one and has it said again right after `area.enter`: a scene with `on: 'section.enter'` + `era:` plays when he arrives by a bell. Areas need nothing for it.
+- **Words of a person who is just spoken to**: a sheet block headed `[talk:<talk key of the area>]` becomes the dialogue of that key (`sister.watch`, `agnes.gate`, `sera.wall`).
+
 ### 15.4 Endings, the card, the save
 - `save.ch.cards = { r1: true, … }` (piece 2 only; `ch.card` stays = r1's). After a load the LAST finished sequence with an `end` step decides; its card comes up when `cards` does not name it. Older saves: `ch.card: true`, or `why: 'end'` without `cards`, or `ev4_open` done = r1 was put away.
 - **While a card is up** (from the `end` step, or from a load that owes it, until the first row is pressed) no event reaches the runner in piece 2: `host.held` keeps them in order, `host.cardClosed(id)` tells them, then `card.closed`. The second row (to the title) tells nothing.
@@ -395,4 +398,4 @@ The three are saved only when they are not the default (a save of chapter 1 keep
 `STORY.GROWTH = { roadBells, resoBase, resoPerBell, resoCap, temper, temperMul }`. **Derived, never stored:** `host.growth()` → `{ temper, resoMax }` (piece 1: `{ 1, 3 }`; after chapter 1 with piece 2: 3.4; at the end of chapter 2: 1.15 and 3.8). ENGINE hands it to `sim.setGrowth` after every new Sim and whenever a flag of it changes.
 
 ### 15.6 Checks
-`node tools/v2/story_check.mjs` (piece 1) · `--piece 2` (both ways of C6, the wood, the ways off the route, 300 wanderers each; prints what the areas still owe, `--strict` = an error) · `node tools/v2/piece2_sheet_check.mjs` (the tables and sequences against the sheet, row by row, line by line) · `node tools/v2/piece2_tables.mjs --check` · `node tools/v2/piece2_saves_check.mjs` (the four shapes and the newer saves, in the page).
+`node tools/v2/story_check.mjs` (piece 1) · `--piece 2` (both ways of C6, the wood, the ways off the route, 300 wanderers each; prints what the areas still owe, `--strict` = an error) · `node tools/v2/piece2_sheet_check.mjs` (the tables and sequences against the sheet, row by row, line by line) · `node tools/v2/piece2_tables.mjs --check` · `node tools/v2/piece2_saves_check.mjs` (the four shapes, the card of r2 and the newer saves, in the page) · `node tools/v2/piece2_walk_page.mjs [--route] [--play]` (chapter 2 in the page: hot spots pressed, groups felled by the tool; `--route` tells the scene the events of rooms that are not built).
