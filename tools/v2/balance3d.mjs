@@ -47,6 +47,7 @@ async function lab() {
     const A = await AREAS[S.area](S.flags ?? {}), W0 = compileEnv(A.stage), sp = A.stage.spawns.filter((e) => S.g.includes(e.group));
     const xs = [S.start[0], ...sp.map((e) => e.x)], zs = [S.start[1], ...sp.map((e) => e.z)], b = [Math.min(...xs) - 620, Math.max(...xs) + 620, Math.min(...zs) - 620, Math.max(...zs) + 620];
     const W = { boxes: W0.boxes.filter((q) => q.x1 > b[0] && q.x0 < b[1] && q.z1 > b[2] && q.z0 < b[3]).map((q) => ({ ...q })), sections: W0.sections, sprites: [], spawns: sp, start: { x: S.start[0], z: S.start[1], y: 0 }, hookPoints: [] };
+    { let y = -1e9; for (const q of W.boxes) if (q.walk && S.start[0] >= q.x0 && S.start[0] <= q.x1 && S.start[1] >= q.z0 && S.start[1] <= q.z1 && q.y1 > y) y = q.y1; W.start.y = y > -1e9 ? y : 0; }
     W.breakables = A.breakables.filter((q) => q.x > b[0] && q.x < b[1] && q.z > b[2] && q.z < b[3]);
     // the jars of this area go to the fight they stand nearest to (he breaks some of them on his way after it)
     const mates = STEPS.filter((q) => q.area === S.area && !(q.boss > 1)); let jars = 0;
@@ -68,14 +69,14 @@ async function lab() {
     const place = () => { if (S.boss > 1) { const e = boss(), K = e.def; e.hp = Math.round(K.hp * (S.boss === 2 ? K.phaseAt : 0.25)); e.bphase = 2; e.fled = false; e.solid = true; e.alpha = 1; e.kneel = 0; e.sumCd = 0.5; e.songCd = 5; e.cd = 1.2; } };
     const hooks = { event(n, a, b, c) {
       if (n === 'heroHurt') { const d = a / sim.hero.hpMax; M.lost += d; M.blow = Math.max(M.blow, d); M.hits++; const s = c && (c.shot ?? c.e), id = (c && c.atk && c.atk.id) || (c && c.shot ? c.shot.kind : 'pit'); M.by[id] = (M.by[id] ?? 0) + 1; if (M.t - last < 0.4) M.off++; else if (s && !(M.t - (seenAt.get(s) ?? -9) < 0.6)) M.off++; last = M.t; quiet = 0; }
-      else if (n === 'guard' && d2(b)) M.lost += b / sim.hero.hpMax;
+      else if (n === 'guard' && d2(arguments[4])) { M.lost += arguments[4] / sim.hero.hpMax; M.by.chip = (M.by.chip ?? 0) + 1; }
       else if (n === 'hit') { quiet = 0; const inf = arguments[7]; if (inf && inf.blocked) pl.blockedHit(); }
       else if (n === 'draught') M.dr++;
       else if (n === 'heroDie') { M.deaths++; dead = true; }
       else if (n === 'respawn') { place(); pl.reset(); }
     } };
     const d2 = (v) => typeof v === 'number' && v > 0;
-    sim = new Sim(W, hooks); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; sim.respawnAt(S.start[0], S.start[1]);
+    sim = new Sim(W, hooks); sim.seedDrops((seed * 31) | 0); sim.freezeSection = false; sim.respawnAt(S.start[0], S.start[1], W.start.y);
     const h0 = sim.hero; h0.hpMax = st.hpMax; h0.hp = Math.min(st.hpMax, st.hp); h0.draughts = st.dr; h0.reso = st.reso ?? 0; { const f = W.spawns[0], dx = f.x - h0.x, dz = f.z - h0.z, l = Math.hypot(dx, dz) || 1; h0.dirX = dx / l; h0.dirZ = dz / l; } place();
     const inp = {}, T = S.trig, tgG = S.tg ?? S.g[0], first = [...W.spawns].sort((a, b) => Math.hypot(a.x - h0.x, a.z - h0.z) - Math.hypot(b.x - h0.x, b.z - h0.z));
     const lim = S.boss ? 420 : 200; let n = 0;
