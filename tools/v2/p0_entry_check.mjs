@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // 타이틀의 '리빌드 시범' 줄 → 고르기 화면(src/v2/chooser.js: 본 게임(v2g) · 시범판 B · 꾸민 배경(v2c) · 성능 진단(v2bench) · 시범판 A · 돌아가기) → 각 장면 → 돌아오기 검사
-//   node tools/v2/p0_entry_check.mjs [--shots <폴더>]
+//   node tools/v2/p0_entry_check.mjs [--shots <폴더>] [--app-only | --tree-only]
+//  3D 앱의 첫 화면 (window.__BN_BUILD.target = '3d', 배포 빌드가 적는 값과 같다; src/v2/title): 주소에 장면이 없으면 제목(v2title)이 선다 — 개발용 목록(v2pick)도 2D 타이틀도 아니다,
+//    줄이 화면 안 · 겹치지 않음 · 누르기 넉넉함, 저장 세 자리 (빈자리로 새로 시작, 다 차면 무엇을 잃는지 묻기, 코드 내보내기 → 지우기 → 가져오기, 틀린 코드는 한 문장), 장면 고르기, 멈춤 → 설정 → 멈춤,
+//    나가기 → 제목, 맺음 카드의 두 줄 (남아 계속하기가 먼저), 키보드와 패드. 아래 '타이틀의 리빌드 시범 줄' 부분은 개발 트리의 길이다
 //  터치(fold_open · phone2, 글자 크기 기본·크게·아주 크게): 다섯 줄이 화면 안에 있고 서로 겹치지 않는가 · 글이 줄어들지 않는가,
 //    눌러서 고르기 화면 → A → 일시정지 → 고르기(A 줄) → 꾸민 배경 → 일시정지 단추 → 고르기(꾸민 배경 줄) → 성능 진단 → 나가기 → 고르기(성능 진단 줄) → 돌아가기
 //    본 게임(v2g, 첫 줄)은 새 인터페이스가 기본값: 새 단추의 「멈춤」 → 일시정지 판 → 「나가기」 줄 (키보드는 Esc → 일시정지 판 → ↓ 로 「나가기」 → Enter) — 11-18 통합 A 가 이 흐름으로 고쳤다
@@ -23,17 +26,19 @@ const srv = await start(port);
 const fails = [];
 const ok = (c, m) => { console.log(`${c ? '  ok  ' : '  FAIL'} ${m}`); if (!c) fails.push(m); return c; };
 
-async function open(vp, settings, init) {
+const APP_ONLY = argv.includes('--app-only'), TREE_ONLY = argv.includes('--tree-only');
+async function open(vp, settings, init, app) {
   const browser = await chromium.launch({ executablePath: EXE, args: GL_ARGS });
   const ctx = await browser.newContext(contextOptions(vp));
   await ctx.addInitScript((s) => { try { localStorage.setItem('bloodnocturne_settings', JSON.stringify({ settingsVersion: 2, ...s })); } catch { /* */ } }, settings || {});
+  if (app) await ctx.addInitScript((put) => { let v = { target: '3d' }; Object.defineProperty(window, '__BN_BUILD', { get: () => v, set: (o) => { v = { ...(o ?? {}), target: '3d' }; }, configurable: true }); if (!sessionStorage.getItem('p0')) { sessionStorage.setItem('p0', '1'); for (const k of Object.keys(put)) localStorage.setItem(k, put[k]); } }, app);
   if (init) await ctx.addInitScript(init.fn, init.arg);
   const page = await ctx.newPage();
   const errs = [];
   page.on('console', (m) => { if (m.type() === 'error' && !IGNORE.test(m.text())) errs.push(m.text().slice(0, 200)); });
   page.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));
   await page.goto(`http://localhost:${port}/index.html?nosw`);
-  await page.waitForFunction(() => window.__game?.top?.constructor?.name === 'TitleScene', null, { timeout: 45000 });
+  await page.waitForFunction((a) => (window.__game?.top?.name ?? '') !== '' && (a ? window.__game.top.name === 'v2title' && window.__game.top.info().still : window.__game.top.constructor.name === 'TitleScene'), !!app, { timeout: 45000 }).catch(async (e) => { const t = await page.evaluate(() => window.__game?.top?.name).catch(() => null); await browser.close(); throw new Error(`첫 화면이 서지 않음 (맨 위 장면 ${t}): ${String(e.message).slice(0, 80)}`); });
   return { browser, page, errs };
 }
 const top = (page) => page.evaluate(() => window.__game.top?.constructor?.name);
@@ -41,7 +46,70 @@ const top = (page) => page.evaluate(() => window.__game.top?.constructor?.name);
 const cssOf = (page, r) => page.evaluate((r) => { const g = window.__game, c = g.canvasRect, k = (g.top?.uiScale ? g.uiK : 1) * g.cssScale; return { x: c.x + (r.x + r.w / 2) * k, y: c.y + (r.y + r.h / 2) * k }; }, r);
 const rows = (page) => page.evaluate(() => { const t = window.__game.top; return { n: t.items?.length ?? t.menu.count, idx: t.menu.index, rects: t.menu.rects.map((r) => r && ({ x: r.x, y: r.y, w: r.w, h: r.h })), ids: (t.items || []).map((i) => i.id), H: window.__game.uiH, W: window.__game.uiW, k: window.__game.uiK, css: window.__game.cssScale, mode: t.mode }; });
 
-for (const vp of ['fold_open', 'phone2']) {
+// ───────── 3D 앱의 첫 화면 ─────────
+async function appPart() {
+  const SC = JSON.parse(fs.readFileSync('assets/v2/portraits/title/scenes.json', 'utf8')).scenes, sv = (id, more) => JSON.stringify({ ...SC.find((s) => s.id === id).save, t: Date.now() - 7200e3, ...more });
+  const info = (page) => page.evaluate(() => { const g = window.__game, i = g.top.info?.().pages ?? g.top.pages?.info(); return i ? { ...i, W: g.viewW, H: g.viewH, top: g.top.name, exit: g.top.exitOnBack } : { top: g.top?.name }; });
+  const at = (page, id) => page.evaluate((q) => { const g = window.__game, i = g.top.pages?.info().items.find((x) => x.id === q || x.label === q || (q.startsWith('~') && x.label?.includes(q.slice(1)))); if (!i) return null; const c = g.canvas.getBoundingClientRect(), k = c.width / g.viewW; return { x: c.x + (i.x + i.w / 2) * k, y: c.y + (i.y + i.h / 2) * k }; }, id);
+  const tap = async (page, id) => { const p = await at(page, id); if (!p) throw new Error(`줄이 없음: ${id} (있는 줄: ${(await info(page)).items?.map((i) => i.label).join(' · ')})`); await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(420); };
+  const inGame = async (page) => { await page.waitForFunction(() => window.__game.top?.name === 'v2g' && window.__v2?.ready && window.__v2.scene.hudKind === 'ui' && !document.getElementById('v2-cover'), null, { timeout: 90000 }); return page.evaluate(() => { const c = window.__v2.scene; return { area: c.area.id, obj: c.host.objective, slot: localStorage.getItem('bn.v2.slot') }; }); };
+  const toTitle = async (page) => { await page.evaluate(() => { window.__game.top._leave(); }); await page.waitForFunction(() => window.__game.top?.name === 'v2title' && window.__game.scenes.length === 1, null, { timeout: 20000 }); await page.waitForTimeout(500); };
+  const shot = async (page, n) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
+  for (const vp of ['fold_open', 'phone2']) {
+    console.log(`\n== 3D 앱의 첫 화면 · 터치 · ${vp} ==`); let s;
+    try {
+      s = await open(vp, {}, null, {}); const { page } = s; await page.waitForTimeout(600); let I = await info(page);
+      ok(I.top === 'v2title' && I.page === 'main' && I.exit === true && I.items.map((i) => i.label).join('|') === '새로 시작|장면 고르기|기록 보관|설정', `제목이 선다, 기록이 없을 때의 줄: ${I.items.map((i) => i.label).join(' · ')}`);
+      const good = (Q) => Q.items.every((i, k) => i.x >= 0 && i.y >= 0 && i.x + i.w <= Q.W && i.y + i.h <= Q.H && Q.items.every((j, m) => m <= k || i.x + i.w <= j.x + 0.5 || j.x + j.w <= i.x + 0.5 || i.y + i.h <= j.y + 0.5 || j.y + j.h <= i.y + 0.5)), low = (Q) => Math.min(...Q.items.map((i) => i.h * Q.css));
+      ok(good(I) && low(I) >= 40, `줄이 화면 안 · 겹침 없음 · 가장 낮은 줄 ${low(I).toFixed(0)} CSS px`); await shot(page, `app_title_${vp}`);
+      for (const pg of ['scenes', 'saves', 'settings']) { await tap(page, pg); await page.waitForTimeout(300); const Q = await info(page); ok(Q.page === pg && Q.exit === false && good(Q) && low(Q) >= (pg === 'settings' ? 28 : 38), `${pg}: 열림 · 화면 안 · 겹침 없음 · 가장 낮은 줄 ${low(Q).toFixed(0)} CSS px`); await shot(page, `app_${pg}_${vp}`); await tap(page, 'back'); }
+      if (vp === 'phone2') { ok(s.errs.length === 0, `페이지 오류 0${s.errs.length ? ' — ' + s.errs.slice(0, 2).join(' / ') : ''}`); await s.browser.close(); continue; }
+      // 새로 시작 → 첫째 자리
+      await tap(page, 'new'); let g = await inGame(page); ok(g.area === 'eshville_now' && g.slot === '0', `새로 시작 → 첫째 자리에서 시작 (${JSON.stringify(g)})`);
+      await toTitle(page); ok((await info(page)).top === 'v2title', '나가면 제목으로 돌아온다');
+      // 장면 고르기 → 빈자리, 멈춤 → 설정 → 멈춤
+      await page.evaluate((o) => localStorage.setItem('bn.v2.save', o), sv('past')); await tap(page, 'scenes'); await tap(page, 'scene_keeper'); g = await inGame(page);
+      const keep = await page.evaluate(() => JSON.parse(localStorage.getItem('bn.v2.save')).area); ok(g.area === 'graveyard_past' && g.slot === '1' && !!g.obj && keep === 'eshville_past', `장면 고르기 → 빈 둘째 자리에서 시작, 첫째 자리는 그대로 (${JSON.stringify(g)})`);
+      await page.waitForTimeout(700); await page.evaluate(() => window.__v2.scene._pause()); await page.waitForTimeout(300); await page.evaluate(() => { const m = window.__v2.scene.hud.metrics().pause; window.__p0 = m.ids ?? m.rows.map((r) => r.label); window.__v2.scene._settings(); window.__v2.scene.hud.closePause(); });
+      await page.waitForFunction(() => window.__game.top?.name === 'v2settings', null, { timeout: 8000 }); await page.waitForTimeout(400); await tap(page, 'shake').catch(() => {}); await shot(page, 'app_pause_settings'); const Z = await info(page);
+      await page.evaluate(() => { window.__game.settings.screenShake = 0; }); await tap(page, 'back'); await page.waitForTimeout(300);
+      const af = await page.evaluate(() => ({ top: window.__game.top.name, modal: window.__v2.scene.hud.modal, k: window.__v2.scene.fx?.feel.shakeScale })); ok(good(Z) && af.top === 'v2g' && af.modal === 'pause' && af.k === 0, `멈춤 → 설정 → 돌아가기 → 멈춤 판, 화면 흔들림 「없음」이 듣는다 (${JSON.stringify(af)})`);
+      await page.evaluate(() => window.__v2.scene.hud.closePause()); await toTitle(page);
+      // 이어 하기 줄 · 세 자리가 다 찼을 때
+      await page.evaluate((o) => localStorage.setItem('bn.v2.save3', o), sv('queen')); await page.evaluate(() => window.__game.top.pages.home()); await page.waitForTimeout(200); I = await info(page); ok(I.items[0].id === 'cont' && good(I) && low(I) >= 40, '기록이 있으면 첫 줄은 이어 하기'); await shot(page, 'app_title_saves');
+      await tap(page, 'new'); I = await info(page); ok(I.page === 'ask' && I.items.length === 4 && I.items[0].label === '그만둔다', `세 자리가 다 차면 어느 기록을 지울지 묻는다: ${I.items.map((i) => i.label).join(' / ')}`); await shot(page, 'app_ask');
+      await tap(page, '~셋째'); I = await info(page); const T = await page.evaluate(() => window.__game.top.pages.R.lines.join(' ')); ok(I.page === 'ask' && /셋째/.test(T) && /배웅의 납골당/.test(T) && /되돌릴 수 없습니다/.test(T), `무엇을 잃는지 말한다: ${T}`); await tap(page, '그만둔다'); await tap(page, '그만둔다');
+      ok((await page.evaluate(() => [1, 2, 3].map((i) => !!localStorage.getItem('bn.v2.save' + (i > 1 ? i : ''))).join())) === 'true,true,true', '그만두면 아무것도 지워지지 않는다');
+      // 코드: 내보내기 → 지우기 → 틀린 코드 → 가져오기
+      await tap(page, 'saves'); const before = await page.evaluate(() => localStorage.getItem('bn.v2.save3')); await tap(page, 'out2'); await page.waitForFunction(() => window.__game.top.pages.box?.value, null, { timeout: 5000 }); const code = await page.evaluate(() => window.__game.top.pages.box.value); await shot(page, 'app_code'); await tap(page, 'back');
+      await tap(page, 'del2'); await tap(page, '지운다'); ok(await page.evaluate(() => localStorage.getItem('bn.v2.save3') === null), '지우기: 물은 뒤 셋째 자리가 비었다');
+      await tap(page, 'in2'); const put = async (v) => { await page.evaluate((q) => { window.__game.top.pages.box.ta.value = q; }, v); await tap(page, 'get'); await page.waitForTimeout(200); };
+      await put('아무 글'); const w1 = (await info(page)).say; await put(code.slice(0, -9)); const w2 = (await info(page)).say; await shot(page, 'app_code_bad'); await put(code); const back = await page.evaluate(() => localStorage.getItem('bn.v2.save3'));
+      ok(/아닙니다/.test(w1) && /온전하지/.test(w2) && back === before && (await info(page)).page === 'saves', `코드: 다른 글 「${w1}」, 잘린 코드 「${w2}」, 맞는 코드는 셋째 자리에 그대로 돌아온다`);
+      const ta = await page.evaluate(() => document.querySelectorAll('textarea').length); ok(ta === 0, '코드 칸이 남아 있지 않다');
+      ok(s.errs.length === 0, `페이지 오류 0${s.errs.length ? ' — ' + s.errs.slice(0, 2).join(' / ') : ''}`);
+    } catch (e) { ok(false, `앱 ${vp}: ${String(e.message).slice(0, 260)}`); if (s) await shot(s.page, `app_failed_${vp}`).catch(() => {}); }
+    await s?.browser.close();
+  }
+  console.log('\n== 3D 앱 · 맺음 카드 · 키보드와 패드 =='); let s;
+  try {
+    const ended = JSON.stringify({ ...JSON.parse(sv('after')), why: 'ev', ch: { ...SC.find((q) => q.id === 'after').save.ch, card: false } }), card = (page) => page.waitForFunction(() => window.__v2?.scene?.hud?.metrics?.().end?.ready, null, { timeout: 60000 });
+    const rowTap = (page, i) => page.evaluate((k) => { const g = window.__game, r = window.__v2.scene.hud.metrics().end.rows[k], c = g.canvasRect; return { x: c.x + (r.x + r.w / 2) * g.cssScale, y: c.y + (r.y + r.h / 2) * g.cssScale, label: r.label }; }, i);
+    s = await open('fold_open', {}, null, { 'bn.v2.save': ended }); let { page } = s; await page.waitForTimeout(500);
+    await page.keyboard.press('Enter', { delay: 90 }); await inGame(page); ok(true, '키보드 Enter → 이어 하기'); await card(page); await shot(page, 'app_end_card');
+    await page.touchscreen.tap(500, 300); await page.waitForTimeout(500); ok((await page.evaluate(() => window.__v2.scene.hud.modal)) === 'end', '맺음 카드: 줄이 아닌 곳을 눌러도 아무 일도 없다');
+    let r = await rowTap(page, 0); await page.touchscreen.tap(r.x, r.y); await page.waitForTimeout(900); const book = await page.evaluate(() => window.__v2.scene.hud.metrics().screen?.kind ?? null); await page.evaluate(() => window.__v2.scene.hud.closeScreen()); await page.waitForTimeout(900);
+    let e = await page.evaluate(() => { const c = window.__v2.scene; return { top: window.__game.top.name, modal: c.hud.modal, lock: c.host.inputLock, x: c.sim.hero.x, card: JSON.parse(localStorage.getItem('bn.v2.save')).ch.card }; }); await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(900); await page.keyboard.up('ArrowLeft'); const x2 = await page.evaluate(() => window.__v2.scene.sim.hero.x);
+    ok(e.top === 'v2g' && e.modal === null && !e.lock && e.card === true && Math.abs(x2 - e.x) > 20, `「${r.label}」 → ${book ? '연대기 → ' : ''}그 자리에서 이어지고 움직인다 (${Math.round(e.x)} → ${Math.round(x2)})`); await shot(page, 'app_end_stay'); await s.browser.close();
+    s = await open('fold_open', {}, null, { 'bn.v2.save': ended }); page = s.page; await page.waitForTimeout(500); await tap(page, 'cont'); await inGame(page); await card(page); r = await rowTap(page, 1); await page.touchscreen.tap(r.x, r.y); await page.waitForTimeout(900); await page.evaluate(() => window.__v2.scene.hud.closeScreen());
+    await page.waitForFunction(() => window.__game.top?.name === 'v2title', null, { timeout: 15000 }); const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('bn.v2.save'))?.area); ok(kept === 'eshville_now' && (await info(page)).items[0].id === 'cont', `「${r.label}」 → 제목, 기록은 남아 있다`); ok(s.errs.length === 0, `페이지 오류 0${s.errs.length ? ' — ' + s.errs.slice(0, 2).join(' / ') : ''}`); await s.browser.close();
+    s = await open('desk', {}, fakePadInit({ connected: true }), {}); page = s.page; await page.waitForTimeout(700); const seen = []; for (let i = 0; i < 3; i++) { await padPress(page, 13, 110, 260); seen.push((await info(page)).index); } await padPress(page, 0, 110, 500); const p1 = (await info(page)).page; await padPress(page, 1, 110, 500); const p2 = (await info(page)).page; ok(seen.join() === '1,2,3' && p1 === 'settings' && p2 === 'main', `패드: 십자키 ↓ ${seen.join(' ')}, A → ${p1}, B → ${p2}`);
+    await page.keyboard.press('Escape', { delay: 90 }); await page.waitForTimeout(400); ok((await info(page)).top === 'v2title' && (await info(page)).page === 'main', '첫 쪽의 Esc 는 아무 데로도 가지 않는다'); ok(s.errs.length === 0, `페이지 오류 0${s.errs.length ? ' — ' + s.errs.slice(0, 2).join(' / ') : ''}`);
+  } catch (e) { ok(false, `앱 맺음·키·패드: ${String(e.message).slice(0, 260)}`); if (s) await shot(s.page, 'app_failed_end').catch(() => {}); }
+  await s?.browser.close().catch(() => {});
+}
+if (!TREE_ONLY) await appPart();
+for (const vp of APP_ONLY ? [] : ['fold_open', 'phone2']) {
   for (const ts of ['normal', 'large', 'xlarge']) {
     console.log(`\n== 터치 · ${vp} · 글자 ${ts} ==`);
     const s = await open(vp, ts === 'normal' ? {} : { textSize: ts });
@@ -144,7 +212,7 @@ for (const vp of ['fold_open', 'phone2']) {
     await s.browser.close();
   }
 }
-{
+if (!APP_ONLY) {
   console.log('\n== 키보드 · desk ==');
   const s = await open('desk', {});
   const { page } = s;
@@ -215,7 +283,7 @@ for (const vp of ['fold_open', 'phone2']) {
   ok(s.errs.length === 0, `페이지 오류 0${s.errs.length ? ' — ' + s.errs.slice(0, 2).join(' / ') : ''}`);
   await s.browser.close();
 }
-{
+if (!APP_ONLY) {
   // 패드: 가짜 게임패드(tools/qa/lib/fakepad.mjs) — A(0) = 확인, B(1) = 취소, START(9) = 일시정지, SELECT(8) = 지도/가방, 십자키 아래(13)
   console.log('\n== 패드 · desk ==');
   const s = await open('desk', {}, fakePadInit({ connected: true }));

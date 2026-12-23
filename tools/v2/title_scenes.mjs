@@ -38,7 +38,7 @@ if (mode === 'shoot') {
       const st = await page.evaluate(() => { const c = window.__game.top, H = c.host; return { area: c.area.id, era: c.area.era, obj: H.objective, hp: c.sim.hero.hp, busy: H.st.busy, modal: c.hud.modal, lock: H.inputLock, x: Math.round(c.sim.hero.x), z: Math.round(c.sim.hero.z), slot: localStorage.getItem('bn.v2.slot') }; });
       const want = s.save ? s.save.area : 'eshville_now', ok = st.area === want && !errs.length && (s.id === 'opening' || !!st.obj || s.id === 'after'); if (!ok) bad++;
       console.log(ok ? 'ok  ' : 'FAIL', s.id, s.name, JSON.stringify(st), errs.slice(0, 2).join(' | ')); await page.screenshot({ path: `${O}/${s.id}_hud.png` });
-      await page.evaluate(() => { const c = window.__game.top, h = c.hud; h.draw = () => {}; for (const e of document.querySelectorAll('body > *')) if (e.tagName !== 'SCRIPT' && !e.contains(window.__game.canvas) && !e.querySelector('canvas') && e.tagName !== 'CANVAS') e.style.visibility = 'hidden'; });
+      await page.evaluate(() => { const c = window.__game.top, h = c.hud; h.draw = () => {}; const gl = c.glr?.gl?.canvas; for (const e of document.querySelectorAll('canvas')) if (e !== window.__game.canvas && e !== gl) e.style.visibility = 'hidden'; });
       await page.waitForTimeout(300); await page.screenshot({ path: `${O}/${s.id}.png` });
     } catch (e) { bad++; console.log('FAIL', s.id, String(e).slice(0, 200)); }
   }

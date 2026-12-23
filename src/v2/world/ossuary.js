@@ -20,7 +20,7 @@ export function ossuary(era = 'now', flags = {}) {
   const add = (chunk, ...parts) => P.push(...inChunk(chunk, parts.flat()));
   const stone = !!flags.wedge_stone, woodW = !!flags.wedge_wood && !stone, WARM = [1, 0.66, 0.3], COLD = [0.55, 0.78, 1];
   // ───────────── floors (same in both nights) ─────────────
-  const FL = (z, d, strips = [], mat = 'cellar', skirt) => ({ t: 'floor', x: X0, z, w: X1 - X0, d, mat: 'stone', kit: { mat, cell: 44, rag: 26, strips, ...(skirt ? { skirt } : {}) } });   // skirt (DETAIL): the floor's front face dressed as masonry - 'plain' for the far wall of the gap (kerb and course, then it goes down into the dark)
+  const FL = (z, d, strips = [], mat = 'soil', skirt) => ({ t: 'floor', x: X0, z, w: X1 - X0, d, mat: 'stone', kit: { mat, cell: 44, rag: 26, strips, ...(skirt ? { skirt } : {}) } });   // skirt (DETAIL): the floor's front face dressed as masonry - 'plain' for the far wall of the gap (kerb and course, then it goes down into the dark)
   add('c1', FL(0, 400, [{ x0: 380, x1: 620, mat: 'flags' }]), FL(400, 600, [{ x0: 280, x1: 720, mat: 'slabs' }]), { t: 'blocker', x: 0, z: -60, w: 1200, d: 60, y: -300, h: 1500 });
   add('c2', FL(1000, 200, [{ x0: 380, x1: 620, mat: 'flags' }]), FL(1400, 100, [{ x0: 380, x1: 620, mat: 'flags' }]),
     { t: 'floor', x: X0, z: 1200, w: X1 - X0, d: 200, y: -240, walk: false, mat: 'stone', kit: { mat: 'slabs', cell: 60 } },   // the bottom of the gap (drawn only: a fall is the pit rule - 8 damage and back to the last safe ground)
@@ -33,7 +33,7 @@ export function ossuary(era = 'now', flags = {}) {
     { t: 'wall', x: 0, z, w: 100, d, h: HW, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', cell: 70, faces: 'R', cornice: true, loculi: { every: 230 }, buttress: butt.map((u) => ({ side: 'R', u, ...B })), hang: SCN('R', sc, d) } },   // loculi (DETAIL): burial niches with dressed frames in the side walls
     { t: 'wall', x: X1, z, w: 100, d, h: HW, mat: 'facade', kit: { style: 'rubble', lower: 'fieldstone', cell: 70, faces: 'L', cornice: true, loculi: { every: 230 }, buttress: butt.map((u) => ({ side: 'L', u: d - u, ...B })), hang: SCN('L', sc, d) } });
   // rock beyond the wall tops (drawn only): without it the raised camera looked over the side walls into black
-  const rock = (chunk, z, d) => add(chunk, { t: 'floor', x: -1500, z, w: 1502, d, y: HW - 2, walk: false, mat: 'stone', kit: { mat: 'cellar', cell: 420 } }, { t: 'floor', x: X1 + 98, z, w: 1502, d, y: HW - 2, walk: false, mat: 'stone', kit: { mat: 'cellar', cell: 420 } });   // WORLD-LOOK: 1,500 wide (was 262: beyond it the picture was black)
+  const rock = (chunk, z, d) => add(chunk, { t: 'floor', x: -1500, z, w: 1502, d, y: HW - 2, walk: false, mat: 'stone', kit: { mat: 'soil', cell: 420 } }, { t: 'floor', x: X1 + 98, z, w: 1502, d, y: HW - 2, walk: false, mat: 'stone', kit: { mat: 'soil', cell: 420 } });   // WORLD-LOOK: 1,500 wide (was 262: beyond it the picture was black)
   rock('c1', -60, 1060); rock('c2', 1000, 1100); rock('c3', 2100, 900); rock('c4', 3000, 990);
   // WORLD-LOOK: the rock the hall is cut into, left and right of the open front (it was empty there: the clear colour beside the side walls)
   add('far', { t: 'deco', mesh: 'farwall', x: -1100, y: -520, z: -60, x1: X0, z1: -60, h: HW + 1200, mat: 'fieldstone', piers: 520, k: 1.5, cell: 300 }, { t: 'deco', mesh: 'farwall', x: X1, y: -520, z: -60, x1: X1 + 1200, z1: -60, h: HW + 1200, mat: 'fieldstone', piers: 520, k: 1.5, cell: 300 },
@@ -113,12 +113,20 @@ export function ossuary(era = 'now', flags = {}) {
     ST('c2', 190, 1640); ST('c2', 1010, 1960, { flip: true }); ST('c2', 200, 2040, { h: 130 }); BP('c2', 1020, 1600, 60); BP('c2', 180, 1820, 52); BP('c2', 860, 2060, 46); BP('c2', 370, 2070, 40, { deco: true });
     ST('c3', 190, 2180); ST('c3', 1010, 2420, { flip: true }); BP('c3', 1020, 2180, 54); BP('c3', 180, 2420, 48); BP('c3', 1010, 2860, 56); ST('c3', 200, 2880, { h: 130 });
     ST('c4', 162, 3035, { h: 96 }); ST('c4', 1038, 3035, { h: 96, flip: true }); BP('c4', 146, 3450, 40); BP('c4', 1054, 3450, 40);   // flush in the corners and against the walls (no slot behind, nothing over 104) BP('c4', 420, 3860, 44, { deco: true }); BP('c4', 790, 3860, 44, { deco: true });
-    add('c1', { t: 'light', x: 600, y: 150, z: 200, r: 420, c: COLD, i: 0.7 }, { t: 'light', x: 600, y: 140, z: 860, r: 380, c: COLD, i: 0.6 });
-    add('c2', { t: 'light', x: 600, y: 160, z: 1300, r: 460, c: COLD, i: 0.7 }, { t: 'light', x: 600, y: 180, z: 1800, r: 560, c: COLD, i: 0.75 });
-    add('c3', { t: 'light', x: 400, y: 150, z: 2640, r: 420, c: COLD, i: 0.7 }, { t: 'deco', mesh: 'candles', x: 340, z: 2900, n: 6, light: { r: 220, i: 1.1, y: 20 } });
-    add('c4', { t: 'light', x: 600, y: 220, z: 3350, r: 700, c: COLD, i: 0.8 }, { t: 'light', x: 600, y: 160, z: 3780, r: 420, c: [0.7, 0.6, 1], i: 0.8 });
+    add('c1', { t: 'light', x: 600, y: 230, z: 200, r: 460, c: COLD, i: 1.1 }, { t: 'light', x: 600, y: 140, z: 860, r: 380, c: COLD, i: 0.6 });
+    add('c2', { t: 'light', x: 600, y: 160, z: 1300, r: 460, c: COLD, i: 0.7 }, { t: 'light', x: 560, y: 260, z: 1800, r: 640, c: COLD, i: 1.35 });
+    add('c3', { t: 'light', x: 420, y: 230, z: 2580, r: 480, c: COLD, i: 1.1 }, { t: 'deco', mesh: 'candles', x: 340, z: 2900, n: 6, light: { r: 220, i: 1.1, y: 20 } });
+    add('c4', { t: 'light', x: 600, y: 300, z: 3380, r: 760, c: COLD, i: 1.5 }, { t: 'light', x: 600, y: 200, z: 3780, r: 480, c: [0.7, 0.66, 1], i: 1.2 });
     for (const [x, z, s] of [[600, 500, 2], [600, 1300, 2.4], [600, 1800, 2.4], [600, 2600, 2], [600, 3350, 3]]) anchors.push({ id: 'mist_' + z, kind: 'mist', x, y: 0, z, size: s });
     anchors.push({ id: 'gap_fog', kind: 'fog_bank', x: 600, y: -120, z: 1300, size: 4 });
+    // LIGHT: somebody still comes down here with candles (the keeper, Lotte): small groups where one would set them down - before the statues, on the banks at the
+    // coffins' heads, on the altar, at the feet of the stone sleepers, along the walls of the last hall. Warm islands in the cold, and every one shows what stands there.
+    const CD = (c, x, y, z, n, r = 250, i = 1.25) => add(c, { t: 'deco', mesh: 'candles', x, y, z, n, light: { r, i, y: 24, c: [1, 0.68, 0.34] } });
+    CD('c1', 250, 0, 318, 5); CD('c1', 962, 0, 326, 4); CD('c1', 352, 62, 600, 4, 260); CD('c1', 846, 62, 748, 5, 260); CD('c1', 344, 62, 940, 3, 220);
+    CD('c2', 346, 30, 1112, 3, 230); CD('c2', 862, 0, 1452, 4); CD('c2', 540, 104, 2036, 4, 330, 1.35); CD('c2', 664, 104, 2040, 3, 260, 1); CD('c2', 122, 0, 1732, 5, 280); CD('c2', 1078, 0, 1744, 5, 280);
+    CD('c3', 700, 0, 2596, 4, 240); CD('c3', 246, 0, 2742, 4); CD('c3', 1000, 0, 2740, 3, 220);
+    for (const [x, z, n] of [[112, 3160, 6], [1088, 3160, 6], [112, 3340, 5], [1088, 3340, 5], [112, 3560, 6], [1088, 3560, 6]]) CD('c4', x, 0, z, n, 300, 1.3);
+    CD('c4', 262, 168, 3872, 4, 300, 1.2); CD('c4', 938, 168, 3872, 4, 300, 1.2);
   }
   // DETAIL: the rest spot before the last hall is a place someone keeps (GDD: Lotte's bread) - a folded blanket and a kneeling board at the foot of the rail wall,
   // the bread basket, a jug and a bowl on its top. Flat things inside the wall's own collision skin: nothing to catch on (ENV_KIT 24)
@@ -148,8 +156,10 @@ export function ossuary(era = 'now', flags = {}) {
     stage: {
       id: 'ossuary_' + era, name: '배웅의 납골당', wear: era,   // DETAIL: relief and wear of the walls in this night (ENV_KIT 24)
       sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: now ? [0.012, 0.016, 0.022] : [0.03, 0.02, 0.016] },
-      fog: now ? { color: [0.035, 0.05, 0.065], near: 500, far: 2200, max: 0.97 } : { color: [0.07, 0.045, 0.03], near: 700, far: 2800, max: 0.94 },
-      light: now ? { ambient: [0.25, 0.31, 0.38], moon: [0.3, 0.4, 0.5], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.26, 0.34, 0.46, 1.6], rimK: 1.8 } : { ambient: [0.34, 0.28, 0.24], moon: [0.4, 0.33, 0.28], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.3, 0.26, 0.22, 1.5], rimK: 1.6 },   // key / rimK: WORLD-LOOK (charr.js)
+      fog: now ? { color: [0.056, 0.07, 0.094], near: 760, far: 3000, max: 0.9 } : { color: [0.09, 0.058, 0.038], near: 800, far: 3100, max: 0.9 },   // LIGHT: a grey-blue haze the far end still shows through (it was black from 1,500 on)
+      light: now ? { ambient: [0.29, 0.32, 0.4], moon: [0.4, 0.45, 0.56], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.3, 0.37, 0.48, 1.7], rimK: 2.1 } : { ambient: [0.34, 0.28, 0.24], moon: [0.4, 0.33, 0.28], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.3, 0.26, 0.22, 1.5], rimK: 1.6 },   // key / rimK: WORLD-LOOK (charr.js)
+      // LIGHT: pale light from above where the rooms are high: a crack in the vault, the graveyard's night over it. [x, z, half width, height, strength] (game/windows.js: a shaft in the air and its pool on the floor)
+      shafts: now ? { c: [0.5, 0.68, 1], at: [[600, 200, 90, 420, 0.8], [600, 1290, 70, 420, 0.6], [560, 1800, 150, 460, 1], [420, 2560, 80, 420, 0.7], [600, 3380, 190, 520, 1.1], [600, 3790, 90, 480, 0.8]] } : null,
       sections: SEC.map(([id, label, z0, z1]) => ({ id, label, x0: 0, x1: 1200, z0, z1, cam: cam(id === 'boss' || id === 'posts' ? { pitch: 28 * D, dist: 940, minX: 380, maxX: 820, leadZ: 40 } : id === 'coffins' ? { minX: 560, maxX: 640 } : {}) })),
       chunks: [{ id: 'c1', z1: 1000 }, { id: 'c2', z1: 2100 }, { id: 'c3', z1: 3000 }, { id: 'c4', z1: Infinity }],
       parts: P,

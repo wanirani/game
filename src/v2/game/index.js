@@ -525,7 +525,7 @@ export default class V2Game extends Scene {
     this.sim = new Sim(W, this.brk.hook(this._hooks()));
     this._enterAt(spawn, keep);
     await this.cx.breath(8); if (!this.glr) return;
-    this.wins = buildWindows(W, area.stage.parts, groundAt);   // LIGHT
+    W.shafts = area.stage.shafts ?? null; this.wins = buildWindows(W, area.stage.parts, groundAt);   // LIGHT
     if (this.shd) { for (const _ of this.shd.build(W, area.stage.parts, area.stage)) { await this.cx.breath(8); if (!this.glr) return; } }   // LIGHT: what takes a shadow here, the lamps, the things' own shadows
     this.brk.enter(area, this._quiet);   // BREAK: what was broken in this visit stays broken; the whole ones are baked into one buffer
     this.people.build(this, area, groundAt); this.anchors.build(area, this.perf.tier, (x, z) => groundAt(this.W, x, z)); this._peopleN = 19;
@@ -1440,7 +1440,8 @@ export default class V2Game extends Scene {
     for (let i = 0; i < L.length; i++) {
       const ac = L[i], e = ac.e; if (!ac.vis) continue;
       const ex = e._px === undefined ? e.x : e._px + (e.x - e._px) * a, ez = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * a;
-      this._shadow(b, ex, ez, e.y - (e.hover ?? 0), 26 - 6 * (ac.shK ?? 0), (0.9 - 0.35 * (ac.shK ?? 0)) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1) * (e.alpha ?? 1), e._gy);
+      if (ac.kind === 'grave_ghost') { const gy = e._gy ?? e.y - (e.hover ?? 0), r = 78, al = 0.3 * (e.alpha ?? 1) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1); if (Number.isFinite(gy)) b.quad(this._flat(ex, gy + 0.9, ez, r, r * 0.7), g.u0, g.v0, g.u1, g.v1, 0.5, 0.85, 1.05, al, 0, 0, 4, 1); }   // LIGHT: a ghost throws no shadow: its own cold light lies on the ground
+      else this._shadow(b, ex, ez, e.y - (e.hover ?? 0), 26 - 6 * (ac.shK ?? 0), (0.9 - 0.35 * (ac.shK ?? 0)) * (ac.dieAge > ac.dieHold ? clamp(1 - (ac.dieAge - ac.dieHold) / DIE_T, 0, 1) : 1) * (e.alpha ?? 1), e._gy);
       // where the attack will land. Newer rules give e.tele (0..1) and the attack's reach; the prototype rules give a wind-up time
       let k = 0, reach = 46, rad = 0, wide = 30;
       const A = e.atk;

@@ -14,22 +14,22 @@ import { matAt } from './ground.js';
 
 const SOFT = { soil: 1, dirt: 1, cobworn: 0.7, moss: 0.9 }, UPF = [0, 0.8, -0.6];
 /** one tuft: n blades out of one root, each a strip with a bend and a tip. era 'past': short and green; 'now': long, dry, some broken over */
-export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now') {
+export function tuft(G, x, y, z, h, n, seed, now = WEAR.age === 'now', lum = 1) {
   const dry = now ? 0.3 + 0.7 * hash(seed, 11) : 0.35 * hash(seed, 11), A = [0.15 + 0.17 * dry, 0.23 + 0.035 * dry, 0.1 + 0.02 * dry];
   for (let i = 0; i < n; i++) {
     const f = n > 1 ? i / (n - 1) - 0.5 : 0, hh = h * (0.55 + 0.6 * hash(seed, i + 2)), bx = x + f * 5 + (hash(i, seed) - 0.5) * 3, bz = z + (hash(seed + 3, i) - 0.5) * 4, ln = (f * 1.1 + (hash(i + 5, seed) - 0.5) * 0.7) * hh * 0.7, w = 0.8 + 0.55 * hash(i, seed + 7);
-    const fold = now && hash(i * 3, seed + 1) > 0.8, mx = bx + ln * 0.42, my = y + hh * 0.58, tx = bx + ln * (fold ? 1.7 : 1.15), ty = fold ? my - hh * 0.12 : y + hh, k = 0.8 + 0.4 * hash(seed, i * 5), S1 = Math.min(60, hh * 0.5), S2 = Math.min(60, hh * 1.5);
+    const fold = now && hash(i * 3, seed + 1) > 0.8, mx = bx + ln * 0.42, my = y + hh * 0.58, tx = bx + ln * (fold ? 1.7 : 1.15), ty = fold ? my - hh * 0.12 : y + hh, k = lum * (0.8 + 0.4 * hash(seed, i * 5)), S1 = Math.min(60, hh * 0.5), S2 = Math.min(60, hh * 1.5);
     const lo = [A[0] * 0.42 * k, A[1] * 0.42 * k, A[2] * 0.42 * k], mi = [A[0] * k, A[1] * k, A[2] * k], hi = [A[0] * 1.6 * k, A[1] * 1.5 * k, A[2] * 1.3 * k], o = { vary: 0, keep: true, tint: [1, 1, 1] };
     G.quad4('white', [bx - w, y, bz], [bx + w, y, bz], [mx + w * 0.8, my, bz - 0.6], [mx - w * 0.8, my, bz - 0.6], UPF, { ...o, mul: [lo, lo, mi, mi], sway: [0, 0, S1, S1] });
     G.tri('white', [mx - w * 0.8, my, bz - 0.6], [mx + w * 0.8, my, bz - 0.6], [tx, ty, bz - 1.4], UPF, { ...o, mul: [mi, mi, hi], sway: [S1, S1, S2] });
   }
   if (!now && hash(seed, 21) > 0.62) for (let i = 0; i < 2; i++) { const c = hash(seed, 5) > 0.5 ? [1.5, 1.4, 1.1] : [1.5, 1.05, 0.35], px = x + (hash(i, seed + 4) - 0.5) * 9, py = y + h * (0.7 + 0.4 * hash(seed + 6, i)), r = 1.5; G.quad4('white', [px - r, py, z - 2], [px, py - r, z - 2], [px + r, py, z - 2], [px, py + r, z - 2], UPF, { vary: 0, keep: true, tint: c, sway: [40, 40, 40, 40] }); }   // that night: small flowers
 }
-/** grass of an area: S.grow = { seed, field (px2 of open soil per tuft), h } */
+/** grass of an area: S.grow = { seed, field (px2 of open soil per tuft), k (how light the blades are: more under a pale moon) } */
 export function growth(G, S, W, chunkOf) {
   const g = S.grow; if (!g || !WEAR.age) return; const now = WEAR.age === 'now', sd = g.seed ?? 1, tall = W.boxes.filter((b) => b.solid && !b.walk && b.y1 - b.y0 > 24);
   const free = (x, z, y, m = 1) => { for (const b of tall) if (x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m && b.y1 > y + 8 && b.y0 < y + 8) return false; return true; };
-  const put = (x, z, yMax, k, h0) => { const m = matAt(S, x, z, null, yMax); if (!m) return; const s = SOFT[m.mat] ?? (now ? 0.24 : 0.07); if (hash(x * 0.7 + sd, z) > s * k) return; const y = m.part.y ?? 0; if (!free(x, z, y)) return; G.chunk = chunkOf(S, m.part); tuft(G, x, y, z, h0 * (0.7 + 0.6 * hash(z, x)) * (s < 0.5 ? 0.55 : 1), s < 0.5 ? 3 : now ? 6 : 5, Math.round(x * 3 + z * 7)); };
+  const put = (x, z, yMax, k, h0) => { const m = matAt(S, x, z, null, yMax); if (!m) return; const s = SOFT[m.mat] ?? (now ? 0.24 : 0.07); if (hash(x * 0.7 + sd, z) > s * k) return; const y = m.part.y ?? 0; if (!free(x, z, y)) return; G.chunk = chunkOf(S, m.part); tuft(G, x, y, z, h0 * (0.7 + 0.6 * hash(z, x)) * (s < 0.5 ? 0.55 : 1), s < 0.5 ? 3 : now ? 6 : 5, Math.round(x * 3 + z * 7), now, g.k ?? 1); };
   G.lift = true;
   const run = (x0, z0, ux, uz, nx, nz, len, yb, skip, k) => { for (let u = 8; u < len - 6; u += 15 + 22 * hash(u, x0 + z0)) { if (skip.some(([a, b]) => u > a && u < b)) continue; if (vnoise((x0 + ux * u) / 90 + 1.3, (z0 + uz * u) / 90 + sd) < 0.34) continue; const w = 3.5 + 5 * hash(u, 3); put(x0 + ux * u + nx * w, z0 + uz * u + nz * w, yb + 30, k, now ? 19 : 12); } };
   for (const P of S.parts) {
@@ -80,8 +80,8 @@ export function houseLife(G, F, len, c, hit) {
     for (let i = 0; i < n; i++) {
       const u = -w + 4 + (2 * w - 8) * (i + hash(i, s.u) * 0.7) / n, ww = 4 + 6 * hash(s.u, i), hh = now ? 7 + 9 * hash(i + 2, seed) : 7 + 5 * hash(i + 2, seed), ln = (hash(i, seed + 5) - 0.5) * 9;
       if (now) { G.tri('white', p(u - 0.7, 8, ww), p(u + 0.7, 8, ww), p(u + ln * 1.4, 8 + hh, ww + 1), F.n, { tint: [0.4, 0.3, 0.18], vary: 0.1, keep: true, sway: [0, 0, 24] }); continue; }
-      const r = 3.4, C = [[1.25, 0.3, 0.26], [1.3, 1.1, 0.9], [1.25, 0.85, 0.24], [0.8, 0.42, 1.0]][(i * 3 + (s.u | 0)) % 4];
-      G.quad4('white', p(u - 4.4, 6 + hh * 0.3, ww + 2), p(u, 5, ww + 3), p(u + 4.4, 6 + hh * 0.4, ww + 2), p(u + 0.6, 8 + hh * 0.7, ww), [F.nx * 0.6, 0.8, F.nz * 0.6], { tint: [0.24, 0.46, 0.18], vary: 0.25, keep: true, k: 0.8 + 0.5 * hash(i, 8), sway: [6, 0, 6, 10] });
+      const r = 2.4 + 0.9 * hash(i, s.u + 2), C = [[[0.72, 0.14, 0.14], [0.8, 0.7, 0.6]], [[0.78, 0.68, 0.56], [0.74, 0.46, 0.12]], [[0.42, 0.24, 0.52], [0.7, 0.62, 0.62]]][(s.u | 0) % 3][i % 3 === 2 ? 1 : 0];
+      G.quad4('white', p(u - 5, 7 + hh * 0.5, ww + 2), p(u, 1.5, ww + 4.5), p(u + 5, 7 + hh * 0.6, ww + 2), p(u + 0.6, 9 + hh, ww), [F.nx * 0.6, 0.8, F.nz * 0.6], { tint: [0.15, 0.27, 0.11], vary: 0.25, keep: true, k: 0.8 + 0.5 * hash(i, 8), sway: [6, 0, 6, 10] });
       G.poly('white', [0, 1, 2, 3, 4].map((k) => p(u + ln * 0.4 + Math.cos(k * 1.2566 + i) * r * 0.86, 8 + hh * 0.8 + Math.sin(k * 1.2566 + i) * r, ww + 3)), [F.nx * 0.8, 0.6, F.nz * 0.8], { tint: C, vary: 0, keep: true });
     }
   }
@@ -96,13 +96,13 @@ Object.assign(WALLPROPS, {
     for (let k = 0; k < ns; k++) {
       let u = s.u + (k + 0.5 - ns / 2) * w * 0.32 / Math.max(1, ns / 2), dir = (k + 0.5 - ns / 2) / ns * w * 0.16; const top = h * (0.5 + 0.5 * hash(sd, k + 1)), seg = 6, pts = [[u, s.y]];
       for (let i = 1; i <= seg; i++) { u += dir + (hash(sd + k * 3, i) - 0.5) * w * 0.16; pts.push([u, s.y + top * i / seg]); }
-      for (let i = 0; i < seg; i++) { const a = pts[i], b = pts[i + 1], t = 2.6 * (1 - i / (seg + 1)); G.quad4('timber', F.pt(a[0] - t, a[1], 1.3), F.pt(a[0] + t, a[1], 1.3), F.pt(b[0] + t * 0.8, b[1], 1.3), F.pt(b[0] - t * 0.8, b[1], 1.3), F.n, { tint: [0.34, 0.3, 0.24], vary: 0.1, k: 0.75 }); }
+      for (let i = 0; i < seg; i++) { const a = pts[i], b = pts[i + 1], t = 1.9 * (1 - i / (seg + 1)); G.quad4('timber', F.pt(a[0] - t, a[1], 1.3), F.pt(a[0] + t, a[1], 1.3), F.pt(b[0] + t * 0.8, b[1], 1.3), F.pt(b[0] - t * 0.8, b[1], 1.3), F.n, { tint: [0.34, 0.3, 0.24], vary: 0.1, k: 0.75 }); }
       stems.push(pts);
     }
     const n = s.n ?? Math.max(24, Math.round(w * h / 250));
     for (let i = 0; i < n; i++) {
       const st = stems[i % ns], t = Math.pow((i + hash(i, sd)) / n, 1.25), f = t * (st.length - 1), j = Math.min(st.length - 2, Math.floor(f)), g = f - j, cu = st[j][0] + (st[j + 1][0] - st[j][0]) * g, cy = st[j][1] + (st[j + 1][1] - st[j][1]) * g;
-      const uu = cu + (hash(sd * 2.2, i * 1.9) - 0.5) * w * 0.3 * (1 - 0.7 * t), yy = cy + (hash(i, sd * 3.7) - 0.3) * 16 + 4, r = (6.2 + 3.6 * hash(i, sd + 3)) * (1 - 0.35 * t), a = (hash(i + sd, 8.8) - 0.5) * 1.2, out = 2.5 + 4 * hash(i, sd), ca = Math.cos(a), sa = Math.sin(a), P = (x, y, o) => F.pt(uu + (x * ca - y * sa) * r, yy + (x * sa + y * ca) * r, 1.4 + o * out);
+      const uu = cu + (hash(sd * 2.2, i * 1.9) - 0.5) * w * 0.3 * (1 - 0.7 * t), yy = cy + (hash(i, sd * 3.7) - 0.3) * 16 + 4, r = (7.8 + 4.4 * hash(i, sd + 3)) * (1 - 0.35 * t), a = (hash(i + sd, 8.8) - 0.5) * 1.2, out = 2.5 + 4 * hash(i, sd), ca = Math.cos(a), sa = Math.sin(a), P = (x, y, o) => F.pt(uu + (x * ca - y * sa) * r, yy + (x * sa + y * ca) * r, 1.4 + o * out);
       const dry = now && hash(i, sd + 12) > 0.8, gr = 0.17 + 0.17 * hash(sd, i * 2.7), k = 0.75 + 0.5 * hash(i + 4, sd), T = dry ? [gr * 1.3, gr * 0.8, gr * 0.36] : [gr * 0.5, gr, gr * 0.4], q = { tint: T, vary: 0.2, k, keep: true }, N = [F.nx * 0.55, 0.83, F.nz * 0.55], sw = now ? 7 : 5;
       // the leaf: stalk (0, 0), two side points, the long point down and out; folded along the rib (its halves take the light differently)
       G.quad4('white', P(0, 0.1, 0.2), P(-0.62, 0.02, 0.5), P(-0.3, -0.42, 0.8), P(0, -1, 1), N, { ...q, sway: [0, sw, sw, sw * 2] }); G.quad4('white', P(0, 0.1, 0.2), P(0, -1, 1), P(0.3, -0.42, 0.8), P(0.62, 0.02, 0.5), N, { ...q, k: k * 0.8, sway: [0, sw * 2, sw, sw] });
@@ -119,7 +119,7 @@ function band(G, mat, x0, x1, y, z, rows, step, wob, o = {}) {
 Object.assign(PROPS, {
   /** two worn wheel ruts along x: { len, gauge (42), mat (the floor's material there), deep (0.55 = how dark) } - x, z = the left end, the middle between the wheels */
   carttrack(G, x, y, z, o = {}) {
-    const L = o.len ?? 600, g = (o.gauge ?? 42) / 2, d = o.deep ?? 0.55, l0 = G.lift; G.lift = false;
+    const L = o.len ?? 600, g = (o.gauge ?? 42) / 2, d = o.deep ?? 0.62, l0 = G.lift; G.lift = false;
     for (const s of [-1, 1]) band(G, o.mat ?? 'cobworn', x, x + L, y + 0.36, z + s * g, [[-7.5, 1], [-4.6, 1.2], [-2.6, d], [1.6, d * 1.1], [4.4, 1.2], [7.5, 1]], 32, (q) => 26 * (vnoise(q / 260 + (o.seed ?? 1), 2.2) - 0.5) + 5 * (vnoise(q / 40, 5 + s) - 0.5));
     G.lift = l0;
   },

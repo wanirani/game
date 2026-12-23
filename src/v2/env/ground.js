@@ -180,8 +180,8 @@ export function puddle(G, d, mat, ao) {
   let lamp = null, lk = 0; for (const L of G.W.lights ?? []) { const dz = L.z - d.z, dx = Math.abs(L.x - d.x); if (dz < -40 || dx > d.rx + 260 || dz > 700) continue; const k = (L.i ?? 1) * Math.exp(-Math.max(0, dx - d.rx * 0.6) / 110) * Math.exp(-dz / 420); if (k > lk) { lk = k; lamp = L; } }
   const y = d.y ?? 0, n = 24, sd = d.x * 0.7 + d.z, p1 = 6.28 * hash(sd, 1), p2 = 6.28 * hash(sd, 2), RX = Math.abs(d.rx), lx = lamp ? Math.max(d.x - RX * 0.5, Math.min(d.x + RX * 0.5, lamp.x)) : 0, lc = lamp?.c ?? [1, 0.7, 0.4];
   const at = (i, k) => { const a = (i % n) / n * 6.2832, r = k * (1 + (k > 1 ? 0.13 * Math.sin(2 * a + p1) + 0.09 * Math.sin(5 * a + p2) : 0)); return [d.x + Math.cos(a) * r * RX, y + 0.32, d.z + Math.sin(a) * r * d.rz]; };
-  const wet = (p, k) => { const w = lamp && k < 1 ? Math.min(1.5, lk) * Math.exp(-(((p[0] - lx) / (RX * 0.2)) ** 2)) : 0, b = k > 1.2 ? 1 : k > 0.9 ? 0.52 : 0.42; return [b + lc[0] * w * 0.9, b + lc[1] * w * 0.9, b * 1.06 + lc[2] * w * 0.9]; };
-  const o = { vary: 0.22, shade: ao, ua: [1, 0, 0], va: [0, 0, 1] }, K = [1.3, 0.96, 0.6, 0.28];
+  const wet = (p, k) => { const w = lamp && k < 1 ? Math.min(1.5, lk) * Math.exp(-(((p[0] - lx) / (RX * 0.2)) ** 2)) : 0, b = k > 1.2 ? 1 : k > 0.9 ? 0.6 : 0.46; return [b + lc[0] * w * 0.9, b + lc[1] * w * 0.9, b * 1.06 + lc[2] * w * 0.9]; };
+  const o = { vary: 0.22, shade: ao, ua: [1, 0, 0], va: [0, 0, 1] }, K = [1.45, 0.96, 0.6, 0.28];
   for (let i = 0; i < n; i++) {
     for (let r = 0; r < 3; r++) { const A = at(i, K[r]), B = at(i + 1, K[r]), C = at(i + 1, K[r + 1]), D = at(i, K[r + 1]); G.quad4(mat, A, B, C, D, UP, { ...o, mul: [wet(A, K[r]), wet(B, K[r]), wet(C, K[r + 1]), wet(D, K[r + 1])] }); }
     const A = at(i, K[3]), B = at(i + 1, K[3]), c = [d.x, y + 0.32, d.z]; G.tri(mat, A, B, c, UP, { ...o, mul: [wet(A, 0.3), wet(B, 0.3), wet(c, 0)] });

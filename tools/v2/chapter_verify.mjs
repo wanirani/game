@@ -211,7 +211,7 @@ section('S4', 'the ending card, a reload on it, the ossuary after the ending', a
   ok(s.modal === 'end', 'the card is still up after the page was hidden and shown');
   s = await boot(st2); s = await wait((q) => q.modal === 'end', 60); obs('a reload on the ending card', pick(s)); obs('shown after that reload', await ev(() => window.__cs.seenTail(4)));
   ok(s.area === 'eshville_now' && !s.dead && s.modal === 'end' && s.lock, `a reload on the card brings the card up again: ${s.area}, modal ${s.modal}, input ${s.lock ? 'held' : 'FREE'}`);
-  s = await run(420); const tapped = await ev(() => { const sc = window.__v2.scene, r = sc.hud.tapEnd?.(); for (let i = 0; i < 30; i++) window.__game.tick(1 / 60); return { r: r ?? null, top: window.__game.top?.constructor?.name ?? null, gone: window.__game.top !== sc }; });
+  s = await run(420); const tapped = await ev(() => { const sc = window.__v2.scene, r = sc.hud.tapEnd?.('row', 1); for (let i = 0; i < 30; i++) window.__game.tick(1 / 60); return { r: r ?? null, top: window.__game.top?.constructor?.name ?? null, gone: window.__game.top !== sc }; });
   await page.waitForTimeout(1500); const top = await ev(() => { for (let i = 0; i < 90; i++) window.__game.tick(1 / 60); return window.__game.top?.constructor?.name ?? null; }), st3 = await ev(() => localStorage.getItem('bn.v2.save')), o3 = JSON.parse(st3 ?? '{}');
   obs('the card tapped after the reload', { tapped, top, stored: { why: o3.why, card: o3.ch?.card ?? null, area: o3.area } });
   ok(top === 'V2Chooser' && (o3.why === 'end' || o3.why === 'leave') && o3.ch?.card === true, `the tap leaves for the 3D chooser and the save says the card was seen (${top}, why ${o3.why}, card ${o3.ch?.card})`);

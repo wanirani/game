@@ -46,6 +46,12 @@ export function buildWindows(W, parts, groundAt) {
     for (const s of K.windows ?? []) if (s.lit && faces.includes(s.side ?? 'F')) each(P, K, s, s.y, s.h, s.lit, true);
     for (const s of K.doors ?? []) if (s.open && s.glow && faces.includes(s.side ?? 'F')) each(P, K, s, s.rise ?? 0, s.h, 0.7, false);
   }
+  const SF = W.shafts ?? null;   // stage.shafts { c, at: [[x, z, half width, height, strength]] }: light that falls in from high above (the ossuary, the tower)
+  if (SF) for (const [x, z, w, h, k] of SF.at) {
+    const g = groundAt(W, x, z, h); if (!Number.isFinite(g)) continue; const put = (L, k2, a, bias, o, v0 = 0, v1 = 1) => L.push({ P: new Float32Array(o), k: k2, r: SF.c[0], g: SF.c[1], b: SF.c[2], a, add: 1, bias, x, z, v0, v1 });
+    put(ground, 'glow', 0.34 * k, 4, [x - w * 1.5, g + 0.8, z - w, x + w * 1.5, g + 0.8, z - w, x + w * 1.5, g + 0.8, z + w, x - w * 1.5, g + 0.8, z + w]);
+    for (const [s, o] of [[1, 0], [0.55, w * 0.18]]) put(air, 'shaft', 0.13 * k, 3, [x + o - w * 1.05 * s, g + 6, z, x + o + w * 1.05 * s, g + 6, z, x + o + w * 0.6 * s + w * 0.25, g + h, z, x + o - w * 0.6 * s + w * 0.25, g + h, z], 0.02, 0.86);   // two leaning sheets, the inner one narrower: the beam has a core
+  }
   return { ground, glass, air };
 }
 /** writes the near ones into the batch */

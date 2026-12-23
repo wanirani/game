@@ -24,8 +24,8 @@
 // --profile 3d (앱 분리, 2026-11-18 — 3D 앱 「블러드 녹턴 3D」 com.bloodnocturne.game3d, tools/apk/build_apk.sh APP_VARIANT=3d 가 부른다;
 //   apk.json app.variant 가 3d 면 저절로, 기본 APK dist/BloodNocturne3D.apk · 웹 dist/web3d). 플랫폼 검사(내용물·서명 정보·MIME·네이티브 소스·
 //   /api 프록시 자바·안전 영역·브리지·서비스 워커·외부 요청·코드 파일 404)는 그대로 두고, 2D 게임 검사(타이틀·스테이지·허브·계정·채색 아틀라스) 대신:
-//   패키지·이름·액티비티 (aapt2 dump badging), 2D 판 그림 없음, 3D 고르기 화면(v2pick)으로 부팅, 뒤로 버튼(고르기 화면) → 종료 확인,
-//   Esc 로 2D 타이틀에 가지 않음, 「본 게임」 → v2g 입체 영웅, v2g 에서 나가면 고르기 화면, 실제 지역마다 열림(src/v2/world AREAS),
+//   패키지·이름·액티비티 (aapt2 dump badging), 2D 판 그림 없음, 3D 타이틀(v2title)로 부팅, 뒤로 버튼(타이틀 첫 쪽) → 종료 확인, 안쪽 쪽에서는 한 쪽 뒤로,
+//   Esc 로 2D 타이틀에 가지 않음, 「새로 시작」 → v2g 입체 영웅, v2g 에서 나가면 타이틀, 실제 지역마다 열림(src/v2/world AREAS),
 //   다른 고르기 줄(v2b · v2c · v2bench · v2a), CSP 적용 상태로 v2g, 페이지 오류 0, 모든 요청 4xx 0. WebGL 은 소프트웨어 렌더러(swiftshader).
 import { chromium } from 'playwright-core';
 import { execFileSync, spawn } from 'node:child_process';
@@ -220,13 +220,13 @@ if (P3D) {
   check(`apk.json: 새 버전 확인은 3D 앱 것 (${APP3.latest} · ${APP3.apk})`, CFG.update?.latest === APP3.latest && CFG.update?.apk === APP3.apk, JSON.stringify(CFG.update || null));
   let bi3 = null;
   try { bi3 = JSON.parse(/window\.__BN_BUILD\s*=\s*(\{.*\})\s*;/s.exec(fs.readFileSync(path.join(WWW, 'build-info.js'), 'utf8'))[1]); } catch { bi3 = null; }
-  check('웹 빌드 대상 3d (build-info.js target — 첫 장면 v2pick)', bi3?.target === '3d', `target=${bi3?.target}`);
+  check('웹 빌드 대상 3d (build-info.js target — 첫 장면 v2title)', bi3?.target === '3d', `target=${bi3?.target}`);
   const twoD = files.filter((f) => /^assets\/(lo|cg|portraits)\//.test(f));
   const pup = files.filter((f) => f.startsWith('assets/puppets/') && !/^assets\/puppets\/(kael\/kael_hunter\/|_shared\/|turn16\.json$)/.test(f));
   check('2D 판 그림 없음 (assets/lo · cg · portraits, 카엘 기본 직업 밖의 퍼펫)', twoD.length === 0 && pup.length === 0, `${twoD.length + pup.length}개${twoD.length + pup.length ? ': ' + [...twoD, ...pup].slice(0, 4).join(', ') : ''}`);
   const glb = files.filter((f) => /^assets\/v2\/.+\.glb$/.test(f)).length;
   check('3D 판 파일이 있음 (assets/v2 입체 모델)', glb > 0 && files.includes('assets/v2/char3d/kael.glb'), `glb ${glb}개`);
-  check('MainActivity BACK_PROBE_JS: exitOnBack 장면(3D 고르기 화면)이면 종료 확인', /exitOnBack===true\)return 'exit'/.test(BACK_PROBE_JS || ''));
+  check('MainActivity BACK_PROBE_JS: exitOnBack 장면(3D 타이틀)이면 종료 확인', /exitOnBack===true\)return 'exit'/.test(BACK_PROBE_JS || ''));
   const aapt2 = path.join(process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || '/root/android-sdk', 'build-tools', process.env.BUILD_TOOLS || '34.0.0', 'aapt2');
   if (fs.existsSync(aapt2)) {
     let badging = '';
@@ -490,11 +490,11 @@ async function cspCheck() {
   await ctx.close();
 }
 
-/** 3D 앱 (--profile 3d) 브라우저 검사: 고르기 화면 부팅 · 브리지 · 뒤로 · 「본 게임」 · 지역 · 다른 줄 · 안전 영역 · CSP */
+/** 3D 앱 (--profile 3d) 브라우저 검사: 타이틀 부팅 · 브리지 · 뒤로 · 「새로 시작」 · 지역 · 다른 줄 · 안전 영역 · CSP */
 async function run3d() {
   const v2wait = (page, ms = 90000) => page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error) && !!window.__v2.hero, null, { timeout: ms }).then(() => true, () => false);
   const stack = (page) => page.evaluate(() => window.__game?.scenes.map((x) => x.name).join('>'));
-  // CSP (bypass 없이): 고르기 화면 → v2g
+  // CSP (bypass 없이): 타이틀 → v2g
   {
     section('CSP (bypass 없이) — 3D');
     const ctx = await browser.newContext({ deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, userAgent: UA, viewport: { width: 915, height: 412 } });
@@ -510,7 +510,7 @@ async function run3d() {
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR_INTERNET_DISCONNECTED/.test(m.text())) errs.push('CONSOLE ' + m.text().slice(0, 300)); });
     const until = async (expr, ms) => { const t0 = Date.now(); for (;;) { let v = false; try { v = await page.evaluate(expr); } catch { /* 이동 중 */ } if (v || Date.now() - t0 > ms) return !!v; await page.waitForTimeout(150); } };
     await page.goto(START, { timeout: 60000, waitUntil: 'load' });
-    const pick = await until("window.__game?.top?.name === 'v2pick'", 45000);
+    const pick = await until("window.__game?.top?.name === 'v2title' && window.__game.top.info().still && window.__game.top.info().pages?.items.length >= 4", 45000);
     const csp = await page.evaluate("(document.querySelector('meta[http-equiv=\"Content-Security-Policy\"]') || {}).content || ''");
     await page.waitForTimeout(800);
     const v0 = await page.evaluate('window.__cspViolations');
@@ -518,22 +518,23 @@ async function run3d() {
     const g = await until("window.__v2?.id === 'g' && !!(window.__v2.ready || window.__v2.error) && !!window.__v2.hero", 90000);
     await page.waitForTimeout(2500);
     const v = [...v0, ...(await page.evaluate('window.__cspViolations'))];
-    check('CSP 적용 상태로 고르기 화면 → 본 게임(v2g) 부팅', pick && g && /script-src 'self'/.test(csp), `v2pick=${pick} v2g=${g}`);
+    check('CSP 적용 상태로 타이틀 → 본 게임(v2g) 부팅', pick && g && /script-src 'self'/.test(csp), `v2title=${pick} v2g=${g}`);
     check('CSP 위반 없음 (조각 스크립트·번들·글꼴·입체 모델·질감)', v.length === 0, v.slice(0, 5).join(' | '));
     check('CSP 페이지 오류 없음', errs.length === 0, errs.slice(0, 5).join(' | '));
     await ctx.close();
   }
 
-  section('부팅 · 브리지 (휴대폰 915×412) — 3D 고르기 화면');
+  section('부팅 · 브리지 (휴대폰 915×412) — 3D 타이틀');
   const phone = await newCtx({ viewport: { width: 915, height: 412 }, serviceWorkers: 'allow' });
   const t0 = Date.now();
-  const page = await openPage(phone, START, 'chooser');
+  const page = await openPage(phone, START, 'title');
   const bootMs = Date.now() - t0;
-  await page.waitForFunction(() => window.__game?.top?.name === 'v2pick', null, { timeout: 30000 }).catch(() => {});
+  await page.waitForFunction(() => window.__game?.top?.name === 'v2title' && window.__game.top.info().still, null, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(2000);
   const st = await page.evaluate(() => ({
     stack: window.__game?.scenes.map((x) => x.name).join('>'),
-    rows: window.__game?.top?.menu?.count,
+    rows: window.__game?.top?.info?.().pages?.items.map((i) => i.label) ?? [],
+    still: window.__game?.top?.info?.().still ?? null,
     exitOnBack: window.__game?.top?.exitOnBack,
     app: window.__BN_APP,
     cls: document.documentElement.className,
@@ -544,15 +545,15 @@ async function run3d() {
     legacyTouch: !!document.getElementById('touch'),
     title: document.title,
   }));
-  check('3D 고르기 화면(v2pick)까지 부팅 — 2D 타이틀을 거치지 않음', st.stack === 'v2pick', `${bootMs}ms, 장면 ${st.stack}, 창 제목 ${st.title}`);
-  check('고르기 화면 줄 다섯 (「돌아가기」 없음) · exitOnBack', st.rows === 5 && st.exitOnBack === true, `줄 ${st.rows}, exitOnBack ${st.exitOnBack}`);
+  check('3D 타이틀(v2title)까지 부팅 — 2D 타이틀도 개발용 목록도 거치지 않음', st.stack === 'v2title' && st.still === true, `${bootMs}ms, 장면 ${st.stack}, 창 제목 ${st.title}`);
+  check('타이틀 줄 넷 (새로 시작 · 장면 고르기 · 기록 보관 · 설정; 기록이 없으니 이어 하기 없음) · exitOnBack', st.rows.join('|') === '새로 시작|장면 고르기|기록 보관|설정' && st.exitOnBack === true, `줄 ${st.rows.join(' · ')}, exitOnBack ${st.exitOnBack}`);
   check('가상 https 출처 · 보안 컨텍스트', st.origin === ORIGIN && st.secure, st.origin);
   check('앱 전용 조각 (__BN_APP, bn-android, 에셋 단계, 프록시)', st.app?.platform === 'android' && /bn-android/.test(st.cls) && st.app?.assets === (CFG.assets || 'full') && st.app?.apiProxy === !!CFG.api?.origin && st.app?.apiBase === (CFG.api?.origin ? '/api' : null), JSON.stringify(st.app));
   check('전체화면 ⛶ 버튼 없음 (앱은 이미 전체화면)', !st.fs.includes('fullscreen') && !st.legacyTouch, `패드 버튼: ${st.fs.join(',') || '(없음)'}`);
   check('터치 모드 활성', st.touch);
   const cs = await canvasStats(page);
-  check('캔버스에 그림이 그려짐 (고르기 화면)', cs.litPct > 3 && cs.colors > 12, `${cs.w}x${cs.h}, 밝은 픽셀 ${cs.litPct}%, 색 ${cs.colors}`);
-  await page.screenshot({ path: path.join(outDir, 'apk3d_chooser_phone.png') });
+  check('캔버스에 그림이 그려짐 (타이틀)', cs.litPct > 3 && cs.colors > 12, `${cs.w}x${cs.h}, 밝은 픽셀 ${cs.litPct}%, 색 ${cs.colors}`);
+  await page.screenshot({ path: path.join(outDir, 'apk3d_title_phone.png') });
   const sw = await page.evaluate(async () => {
     if (!navigator.serviceWorker) return 'none';
     let err = null;
@@ -597,23 +598,31 @@ async function run3d() {
   await page.waitForFunction(() => window.__game && window.__game.scenes.length > 0, null, { timeout: 45000 });
   check('새로고침 후 localStorage 유지', (await page.evaluate(() => localStorage.getItem('__bn_verify'))) === 'ok');
   await page.evaluate(() => localStorage.removeItem('__bn_verify'));
-  await page.waitForFunction(() => window.__game?.top?.name === 'v2pick', null, { timeout: 30000 }).catch(() => {});
+  await page.waitForFunction(() => window.__game?.top?.name === 'v2title', null, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(800);
-  // 뒤로 버튼: 고르기 화면 = 앱의 첫 화면 → 종료 확인 (2D 앱의 타이틀과 같다). Esc 는 아무것도 하지 않는다 (2D 타이틀 없음)
+  // 뒤로 버튼: 타이틀 = 앱의 첫 화면 → 종료 확인 (2D 앱의 타이틀과 같다). Esc 는 아무것도 하지 않는다 (2D 타이틀 없음)
   const probe1 = await page.evaluate(BACK_PROBE_JS);
-  check('뒤로 버튼(고르기 화면) → 종료 확인', probe1 === 'exit', `probe=${probe1}`);
+  check('뒤로 버튼(타이틀) → 종료 확인', probe1 === 'exit', `probe=${probe1}`);
   await page.evaluate(ESCAPE_JS);
   await page.waitForTimeout(900);
   const s1 = await stack(page);
-  check('Escape 를 보내도 고르기 화면 그대로 (2D 타이틀로 가지 않음)', s1 === 'v2pick', s1);
+  check('Escape 를 보내도 타이틀 그대로 (2D 타이틀로 가지 않음)', s1 === 'v2title', s1);
+  // 안쪽 쪽(기록 보관)에서 뒤로 = 종료가 아니라 한 쪽 뒤로
+  await page.evaluate(() => window.__game.top.pages.open('saves'));
+  await page.waitForTimeout(400);
+  const probeIn = await page.evaluate(BACK_PROBE_JS);
+  await page.evaluate(ESCAPE_JS);
+  await page.waitForTimeout(500);
+  const pgIn = await page.evaluate(() => window.__game.top.info().pages.page);
+  check('뒤로 버튼(기록 보관) → 종료가 아니라 타이틀 첫 쪽으로', probeIn === 'esc' && pgIn === 'main', `probe=${probeIn}, 쪽 ${pgIn}`);
   check('계정 서버 요청 없음 (계정 화면 없음 · 로그인한 적 없음)', apiLog.length === 0, `/api ${apiLog.length}건`);
-  // 「본 게임」 = 첫 줄 → v2g
-  await page.evaluate(() => { window.__game.top.menu.index = 0; });
+  // 「새로 시작」 = 첫 줄 (기록이 없다) → v2g
+  await page.evaluate(() => { window.__game.top.pages.menu.index = 0; });
   await page.keyboard.down('Enter'); await page.waitForTimeout(100); await page.keyboard.up('Enter');
   const g1 = await v2wait(page);
   await page.waitForTimeout(2500);
   const gi = await page.evaluate(() => ({ top: window.__game?.top?.name, id: window.__v2?.id, hero: !!window.__v2?.hero, err: window.__v2?.error ? String(window.__v2.error?.message || window.__v2.error) : null, enemies: (window.__v2?.enemies || []).length }));
-  check('「본 게임」 → v2g, 입체 영웅', g1 && gi.top === 'v2g' && gi.hero && !gi.err, JSON.stringify(gi));
+  check('「새로 시작」 → v2g, 입체 영웅', g1 && gi.top === 'v2g' && gi.hero && !gi.err, JSON.stringify(gi));
   const gc = await page.screenshot({ path: path.join(outDir, 'apk3d_v2g_phone.png') });
   check('본 게임 화면에 그림이 있음 (WebGL, 화면 캡처)', gc.length >= 150_000, `${(gc.length / 1024).toFixed(0)} KB`);
   const probe2 = await page.evaluate(BACK_PROBE_JS);
@@ -623,29 +632,29 @@ async function run3d() {
   const pz = await page.evaluate(() => ({ top: window.__game?.top?.name, modal: window.__game?.top?.hud?.modal ?? null }));
   check('Escape → 본 게임 일시정지 메뉴 (나가기 줄이 있는 메뉴)', pz.top === 'v2g' && pz.modal === 'pause', JSON.stringify(pz));
   await page.evaluate(() => window.__game.top._leave());   // 일시정지 메뉴의 '나가기' 줄이 부르는 것 (src/v2/game/index.js _pause → onLeave)
-  await page.waitForFunction(() => window.__game?.top?.name === 'v2pick' && window.__game.scenes.length === 1, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => window.__game?.top?.name === 'v2title' && window.__game.scenes.length === 1, null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(800);
   const s2 = await stack(page);
   const probe3 = await page.evaluate(BACK_PROBE_JS);
-  check('본 게임에서 나가면 고르기 화면 → 뒤로 = 종료 확인', s2 === 'v2pick' && probe3 === 'exit', `장면 ${s2}, probe=${probe3}`);
-  check('고르기 화면 · 본 게임 페이지 오류 없음', page.__errs.length === 0, page.__errs.slice(0, 5).join(' | '));
+  check('본 게임에서 나가면 타이틀 → 뒤로 = 종료 확인', s2 === 'v2title' && probe3 === 'exit', `장면 ${s2}, probe=${probe3}`);
+  check('타이틀 · 본 게임 페이지 오류 없음', page.__errs.length === 0, page.__errs.slice(0, 5).join(' | '));
   const extHosts = [...new Set(external.map((u) => new URL(u).host))];
   check('외부 요청 없음 (오프라인 기기와 같은 조건)', extHosts.length === 0, extHosts.join(', ') || '없음');
   await phone.close();
 
   // 안전 영역: 844×390 + __BN_INSETS={l:47,r:47,t:0,b:21}
-  section('안전 영역 (844×390, 컷아웃 47 · 제스처 21) — 고르기 화면');
+  section('안전 영역 (844×390, 컷아웃 47 · 제스처 21) — 타이틀');
   const INS = { l: 47, r: 47, t: 0, b: 21 };
   const nctx = await newCtx({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3 }, { insets: INS });
   const np = await openPage(nctx, START, 'insets');
-  await np.waitForFunction(() => window.__game?.top?.name === 'v2pick', null, { timeout: 30000 }).catch(() => {});
+  await np.waitForFunction(() => window.__game?.top?.name === 'v2title', null, { timeout: 30000 }).catch(() => {});
   await np.waitForTimeout(1500);
   const rect = () => np.evaluate(() => { const r = document.getElementById('screen').getBoundingClientRect(); return { x: r.x, y: r.y, r: r.right, b: r.bottom, w: r.width, h: r.height, vars: getComputedStyle(document.documentElement).getPropertyValue('--bn-safe-l').trim() + '/' + getComputedStyle(document.documentElement).getPropertyValue('--bn-safe-r').trim(), ins: window.__BN_INSETS, fs: (window.__game?.input?.pad?.buttons?.({ all: true }) || []).map((b) => b.id) }; });
   const r1 = await rect();
   const inside = (r, i, W, H) => r.x >= i.l - 0.5 && r.y >= i.t - 0.5 && r.r <= W - i.r + 0.5 && r.b <= H - i.b + 0.5 && r.w > 200;
   check('캔버스가 안전 영역 안 (브리지 값)', inside(r1, INS, 844, 390) && r1.ins?.l === 47, JSON.stringify(r1));
-  const lay = await np.evaluate(() => { const t = window.__game.top, H = window.__game.uiH || window.__game.viewH; return { top: t.layout?.top, total: t.layout?.total, H }; });
-  check('고르기 화면 줄이 화면 안 (844×390)', lay.top >= 0 && lay.top + lay.total <= lay.H + 0.5, JSON.stringify(lay));
+  const lay = await np.evaluate(() => { const g = window.__game, L = g.top?.info?.().pages?.items ?? []; return { n: L.length, top: Math.min(...L.map((i) => i.y)), bottom: Math.max(...L.map((i) => i.y + i.h)), left: Math.min(...L.map((i) => i.x)), H: g.viewH, over: L.some((i, k) => k > 0 && i.y < L[k - 1].y + L[k - 1].h - 0.5) }; });
+  check('타이틀 줄이 화면 안 · 겹치지 않음 (844×390)', lay.n >= 4 && lay.top >= 0 && lay.left >= 0 && lay.bottom <= lay.H + 0.5 && !lay.over, JSON.stringify(lay));
   await np.screenshot({ path: path.join(outDir, 'apk3d_insets_844x390.png') });
   const INS2 = { l: 0, r: 60, t: 0, b: 0 };
   await np.evaluate((js) => (0, eval)(js), INSETS_JS.replace('%s', JSON.stringify(INS2)));
@@ -670,8 +679,8 @@ async function run3d() {
     check(`지역 ${id}: 열림 · 입체 영웅 · 페이지 오류 없음`, okA && a.hero && !a.err && ap.__errs.length === 0, `적 ${a.enemies}${a.err ? ' · 오류 ' + a.err : ''}${ap.__errs.length ? ' · ' + ap.__errs.slice(0, 2).join(' | ') : ''}`);
     await ap.close();
   }
-  // 고르기 화면의 다른 줄 (시범판 B · 꾸민 배경 · 성능 진단 · 시범판 A)
-  section('고르기 화면의 다른 줄');
+  // 성능 진단(설정 안)과, 앱의 첫 화면에서는 뺐지만 주소로는 열리는 시범 장면
+  section('성능 진단 · 시범 장면 (주소로 열기)');
   for (const id of ['v2b', 'v2c', 'v2bench', 'v2a']) {
     const sp = await openPage(fold, `${ORIGIN}/index.html?scene=${id}`, id);
     const okS = await sp.waitForFunction(() => { const n = window.__game?.top?.constructor?.name || ''; return n && n !== 'V2Pending'; }, null, { timeout: 60000 }).then(() => true, () => false);

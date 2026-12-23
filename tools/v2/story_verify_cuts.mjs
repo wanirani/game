@@ -87,7 +87,7 @@ function install() {
   P.saved = () => localStorage.getItem('bn.v2.save');
   P.seenFrom = (i) => v.scene.host.seen.slice(i).map((q) => q.join(' | '));
   P.warnings = () => v.scene.host.warnings.slice(-6);
-  P.tapEnd = () => v.scene.hud.tapEnd?.();
+  P.tapEnd = () => v.scene.hud.tapEnd?.('row', 1);   // (TITLE: the card's second row leaves; the first goes on in the world - tools/v2/p0_entry_check.mjs --app-only)
 }
 
 let page = null, ctx = null, DEV = 'fold_open', chain = '', nShot = 0;
