@@ -124,7 +124,7 @@ Object.assign(PROPS, {
   /** two worn wheel ruts along x: { len, gauge (42), mat (the floor's material there), deep (0.55 = how dark) } - x, z = the left end, the middle between the wheels */
   carttrack(G, x, y, z, o = {}) {
     const L = o.len ?? 600, g = (o.gauge ?? 42) / 2, d = o.deep ?? 0.62, l0 = G.lift; G.lift = false;
-    for (const s of [-1, 1]) band(G, o.mat ?? 'cobworn', x, x + L, y + 0.36, z + s * g, [[-7.5, 1], [-4.6, 1.2], [-2.6, d], [1.6, d * 1.1], [4.4, 1.2], [7.5, 1]], 32, (q) => 26 * (vnoise(q / 260 + (o.seed ?? 1), 2.2) - 0.5) + 5 * (vnoise(q / 40, 5 + s) - 0.5));
+    for (const s of [-1, 1]) band(G, o.mat ?? 'cobworn', x, x + L, y + 0.36, z + s * g, [[-7.5, 1], [-4.6, 1.2], [-2.6, d], [1.6, d * 1.1], [4.4, 1.2], [7.5, 1]], 44, (q) => 26 * (vnoise(q / 260 + (o.seed ?? 1), 2.2) - 0.5) + 5 * (vnoise(q / 40, 5 + s) - 0.5));
     G.lift = l0;
   },
   /** a laid gutter along x at the foot of a kerb: two rows of set stones and the wet run between them, an iron drain here and there: { len, mat, drains: [u] } */
