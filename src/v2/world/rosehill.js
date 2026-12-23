@@ -19,7 +19,7 @@ export function rosehill(era = 'now', flags = {}) {
   const shut = (x, z, w, d, o = {}) => ({ t: 'blocker', x, z, w, d, y: -300, h: 1300, ...o });
   // ── the lane: the road comes in at the south-west, bends under the bank and runs north to the bridge ──
   add('lane', soil(200, 0, 440, 620, { kit: { skirt: false } }), soil(640, 380, 360, 240), soil(560, 620, 440, ZN - 620, { thick: 560 }), soil(200, 620, 360, ZN - 620, { y: BY, thick: 560 + BY }),
-    { t: 'stairs', x: 330, z: 572, w: 96, d: 48, h: BY, dir: 'z+', steps: 4, mat: 'stone' },
+    { t: 'stairs', x: 330, z: 540, w: 96, d: 80, h: BY, dir: 'z+', steps: 4, mat: 'stone' },
     soil(0, 0, 200, ZN, { walk: false, thick: 560, kit: { sides: true, skirt: false } }), soil(640, 0, 560, 380, { walk: false, kit: { sides: true, skirt: false } }), soil(1000, 380, 200, ZN - 380, { walk: false, thick: 560, kit: { sides: true } }),
     shut(140, -60, 60, ZN + 60), shut(200, -60, 440, 60), shut(640, -60, 40, 420), shut(640, 340, 420, 40), shut(1000, 380, 60, ZN - 380));
   const low = (x, z, w, d, faces, o = {}) => ({ t: 'wall', x, z, w, d, h: 40, collideH: 900, mat: 'stone', kit: { style: 'low', lower: 'fieldstone', faces, coping: true }, ...o });

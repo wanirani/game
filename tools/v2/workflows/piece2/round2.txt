@@ -5,7 +5,7 @@ GENERATION is finished (tools/v2/gen2/README.md); nothing of it is used before r
 
 SIDE BY SIDE, each with its own files:
 - ENGINE (120 minutes): src/v2/game/ except chapter.js and stagecam.js (index.js, area.js, storyhost.js, people.js, cast.js, anchors.js, new parts.js, lights.js, mirrors.js), src/v2/world/live.js, src/v2/data/ (repairs of round 1 only, never the words); tools chapter4_beats.mjs, chapter4_states.mjs (new), chapter_states.mjs. Document: ENGINE_API.md section 15.
-- CONVENT-A (120): src/v2/world/ except live.js, src/v2/env/props7.js, world tools. Documents: AREA_FORMAT.md, ENV_KIT.md.
+- CONVENT-A (120): src/v2/world/ except live.js and rosehill.js, src/v2/env/props8.js (new), world tools. Documents: AREA_FORMAT.md, ENV_KIT.md.
 - HILL-2 (60, a short fourth lane): src/v2/world/rosehill.js and src/v2/env/props7.js, both nights of the hill once more by the eye. The hill's lines of verify1_worst.md are HILL-2's, not CONVENT-A's. THEREFORE CONVENT-A writes its new pieces into src/v2/env/props8.js (new, registered beside props7 in the kit), uses the pieces of props7.js as they are and leaves rosehill.js alone; a change it needs in props7.js it writes into its log for HILL-2.
 - BRIDE (110): src/v2/play/ (all of it), src/v2/game/chapter.js and stagecam.js. Tools play_bot, balance3d*, play_rules_test, play_seedrun. Document: PLAY_API.md.
 Nobody owns: ui/, fx/, feel/, title/, char3d/. The HUD shows whole cells until round 4: ENGINE hands it floor(resoMax).

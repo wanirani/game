@@ -254,6 +254,7 @@ export function validateStage(S) {
     if (['block', 'wall', 'stairs', 'pillar', 'roof'].includes(P.t) && !(P.h > 0)) errors.push(tag + ': h 는 0보다 커야 함');
     if (P.t === 'stairs' && !['x+', 'x-', 'z+', 'z-'].includes(P.dir)) errors.push(tag + ': dir 은 x+ x- z+ z- 중 하나');
     if (P.t === 'stairs' && P.h / (P.steps ?? Math.max(2, Math.round(P.h / 12))) > STEP_UP) errors.push(tag + ': 한 칸이 걸어 오르는 턱보다 높음');
+    if (P.t === 'stairs' && P.h > STEP_UP && (P.dir?.[0] === 'x' ? P.w : P.d) / (P.steps ?? Math.max(2, Math.round(P.h / 12))) < 15) errors.push(tag + ': 한 칸의 깊이가 15보다 얕아 걸어 오를 수 없음(몸 반지름 14)');
     if (P.mat && !MATS[P.mat]) errors.push(tag + ': 모르는 재질 ' + P.mat);
   });
   if (errors.length) return { errors, warnings, stats: {} };

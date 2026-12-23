@@ -1415,10 +1415,10 @@ export default class V2Game extends Scene {
         if (thin !== (pass === 1)) continue;
         const k = e._px === undefined || Math.abs(e.x - e._px) > 250 ? 1 : a;
         const x = e._px === undefined ? e.x : e._px + (e.x - e._px) * k, y = e._py === undefined ? e.y : e._py + (e.y - e._py) * k, z = e._pz === undefined ? e.z : e._pz + (e.z - e._pz) * k;
-        ac.vis = this._seen(m, x, y, z, ac.height); ac.floatY = KINDS[ac.kind]?.float ?? 0;
+        ac.vis = !e.hid && this._seen(m, x, y, z, ac.height); ac.floatY = KINDS[ac.kind]?.float ?? 0;
         if (!ac.vis) { culled++; continue; }
         const o = ac.opt; o.flash = hurtFlash(ac.hitAge) * 0.85; o.dis = ac.dieAge > ac.dieHold ? dissolveK(ac.dieAge - ac.dieHold, DIE_T) : 0; o.seed = ac.seed;
-        o.alpha = thin ? clamp(e.alpha, 0.12, 1) : 1;   // ghosts fade in and out by the rules
+        o.alpha = thin ? clamp(e.alpha, ac.kind === 'ghost_nun' ? 0.04 : 0.12, 1) : 1;   // ghosts fade in and out by the rules (PIECE 2: e.hid, one line above = he is not there yet, nor his shadow)
         o.rim = e.state === 'attack' || e.state === 'cast' || e.tele > 0 ? RIM_WARN : ac.hitAge < HURT_RIM_T ? RIM_HIT /* FX: a struck body wears a warm bright edge through the hit-stop, its surface stays readable (fx/feel.js) */ : e._mk !== undefined && e._mk.rim[4] > 0 ? e._mk.rim : ac.kind === 'banshee_queen' ? RIM_QUEEN : RIM_ENEMY;   // MAGIC: a ghost the echo has revealed (silver) or the lantern holds (amber) wears its mark; a wind-up always wins
         const bl = ac.rig.blend(k), K = ac.rig._k;
         ac.draw(cr, ac.place(x, y + (KINDS[ac.kind]?.float ?? 0), z, bl ? K.x : ac.dx, bl ? K.z : ac.dz)); drawn++;
