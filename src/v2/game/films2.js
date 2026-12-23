@@ -73,7 +73,7 @@ export const FILMS2 = {
   // the seventh flame: the window over them lights from inside
   rose_wakes: (d) => { d.mark(6640, 1090, 6560, 1290); return [
     [1.8, [7006, 108, 1080], [7016, 108, 1110], [7050, 98, 1262], [7050, 100, 1262], { on: () => { if (d.comp.p) d.beside(6470, 1096); } }],
-    [2.4, [6556, 96, 660], [6554, 130, 740], [6552, 130, 1290], [6550, 300, 1290]],
+    [2.4, [6556, 96, 660], [6554, 130, 740], [6552, 130, 1290], [6550, 226, 1290]],   // (not higher: over the painted sky the wall ends in black)
     [2.6, [6490, 330, 640], [6500, 300, 700], [6556, 170, 1230], [6556, 150, 1220]],
   ]; },
   // dread: her back before four glasses, and in every glass the young face
