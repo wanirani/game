@@ -1,6 +1,6 @@
 // v2 play - THE CHOICE OF DIFFICULTY (docs/v2/PLAY_API.md 15). One table, applied in one place: a blow is taken from here when it begins (sim.js startAttack -> atkOf(a)), so a change
 // counts from the next blow on, at any time, in the middle of a fight too. The health of enemies is the same in all three (a queen half beaten stays half beaten).
-//   dmg      what a blow costs, times this          more     how many may strike at once, against the usual two (-1 · 0 · +1; never fewer than one)
+//   dmg      what a blow costs, times this (a row may soften that on the hard setting alone: redK, the bride's lash and drain)          more     how many may strike at once, against the usual two (-1 · 0 · +1; never fewer than one)
 //   tell     length of the wind-up, times this      pause    pause of an enemy between two blows, times this
 //   draughts holy water he has at least, at the start of a new game and after every candle (0 = only what he buys)
 //   setDifficulty(id) -> the id in force (an unknown one = 'normal') · difficulty() -> the row in force · DIFFICULTY_IDS in the order of the choice
@@ -20,6 +20,6 @@ export function difficulty() { return cur; }
 export function atkOf(a) {
   if (cur === DIFFICULTY.normal || a.diff !== undefined) return a;
   const M = made[cur.id]; let b = M.get(a);
-  if (b === undefined) { b = Object.freeze({ ...a, diff: cur.id, dmg: a.dmg > 0 ? Math.max(1, Math.round(a.dmg * cur.dmg)) : a.dmg, windup: a.windup * cur.tell, cd: [a.cd[0] * cur.pause, a.cd[1] * cur.pause] }); M.set(a, b); }
+  if (b === undefined) { b = Object.freeze({ ...a, diff: cur.id, dmg: a.dmg > 0 ? Math.max(1, Math.round(a.dmg * cur.dmg * (cur.id === 'red' && a.redK !== undefined ? a.redK : 1))) : a.dmg, windup: a.windup * cur.tell, cd: [a.cd[0] * cur.pause, a.cd[1] * cur.pause] }); M.set(a, b); }
   return b;
 }

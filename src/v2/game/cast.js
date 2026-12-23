@@ -37,7 +37,7 @@ GRIPS.w_thorn_whip = { pos: [0, 7, 3], rotX: -60, rotY: 0, rotZ: 0, base: 0, tip
  */
 export const CARRIES = {
   elsebeth: { R: 'w_thorn_whip', L: 'w_gold_cup' }, elsebeth_old: { R: 'w_thorn_whip', L: 'w_gold_cup' },
-  agnes: { lamp: 'w_hand_lantern' }, nun: { lamp: 'w_hand_lantern' },   // round 3: a lantern in the left hand of whoever stands with the pose `lantern` (Cast.held, asked by people.js)
+  agnes: { lamp: 'w_hand_lantern' }, nun: { lamp: 'w_hand_lantern' }, nun_old: { lamp: 'w_hand_lantern' },   // round 3: a lantern in the left hand of whoever stands with the pose `lantern` (Cast.held, asked by people.js)
   mirror_maid: { face: [0, 1.478, 0.075, 0.052, 0.084], floor: [0.62, 0.72, 0.86], keep: 0.2 },   // floor = never drawn in less light than this, keep = the mirror always holds a little light: in the dark chapel one saw only the blow (VERIFY2)
 };
 const TIP = { bride_bind: [0.92, 0, 1.2, 158, 1.5, 158, 1.85, 0] };

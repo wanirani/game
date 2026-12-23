@@ -930,7 +930,7 @@ Start: the plan's default ids; the changes of 2026-11-30 stand (section `ward`, 
   "kinds": {
     "ghost_nun": {"name": "유령 수녀", "model": "nun", "standIn": "villager_f", "ai": "ghost", "hp": 84},
     "mirror_maid": {"name": "거울 시녀", "model": "mirror_maid", "standIn": "villager_f", "ai": "mirror_maid", "hp": 220},
-    "elsebeth": {"name": "엘제베트", "model": "elsebeth", "model2": "elsebeth_old", "standIn": "banshee_queen", "ai": "elsebeth", "boss": true, "hp": 3600}
+    "elsebeth": {"name": "엘제베트", "model": "elsebeth", "model2": "elsebeth_old", "standIn": "banshee_queen", "ai": "elsebeth", "boss": true, "hp": 4900}
   },
   "models": ["agnes", "nun", "nun_young", "mirror_maid", "elsebeth", "elsebeth_old", "camilla"],
   "handProps": ["w_thorn_whip", "w_gold_cup", "w_lantern_staff"],

@@ -12,7 +12,7 @@ from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(__file__)); from cast2_tex import body, lay, ss, save, OUT
 S = 1024
 C = {   # cut = the height under the belt where the robe begins · k = how far the robe goes with the legs · rows: [height, half width, half depth, middle (z)]
-  'nun': dict(cut=1.045, cloth=(0.205, 0.150, 0.122), scap=(0.40, 0.365, 0.325), scapw=0.098, band=(0.13, 0.095, 0.08), veil=(0.80, 0.765, 0.70), edge=(0.30, 0.215, 0.17), belt=1.045, rope=True, neck=1.36, rows=[[0.93, 0.182, 0.146, 0.012], [0.8, 0.212, 0.17, 0.004], [0.62, 0.236, 0.192, -0.004], [0.42, 0.254, 0.21, -0.012], [0.24, 0.268, 0.224, -0.02], [0.13, 0.275, 0.23, -0.024], [0.075, 0.28, 0.234, -0.026]]),
+  'nun': dict(coif=1.586, cut=1.045, cloth=(0.205, 0.150, 0.122), scap=(0.40, 0.365, 0.325), scapw=0.098, band=(0.13, 0.095, 0.08), veil=(0.80, 0.765, 0.70), edge=(0.30, 0.215, 0.17), belt=1.045, rope=True, neck=1.36, rows=[[0.93, 0.182, 0.146, 0.012], [0.8, 0.212, 0.17, 0.004], [0.62, 0.236, 0.192, -0.004], [0.42, 0.254, 0.21, -0.012], [0.24, 0.268, 0.224, -0.02], [0.13, 0.275, 0.23, -0.024], [0.075, 0.28, 0.234, -0.026]]),
   'nun_young': dict(cut=0.955, cloth=(0.225, 0.155, 0.125), scap=(0.50, 0.46, 0.405), scapw=0.09, band=(0.15, 0.10, 0.085), veil=(0.82, 0.785, 0.72), edge=(0.34, 0.235, 0.18), belt=0.955, rope=True, neck=1.235, rows=[[0.85, 0.17, 0.142, 0.012], [0.73, 0.196, 0.16, 0.004], [0.57, 0.22, 0.18, -0.004], [0.39, 0.236, 0.196, -0.012], [0.22, 0.249, 0.21, -0.02], [0.12, 0.256, 0.216, -0.024], [0.07, 0.26, 0.219, -0.026]]),
   'agnes': dict(cut=0.985, cloth=(0.135, 0.158, 0.205), scap=None, scapw=0.1, band=(0.10, 0.125, 0.18), veil=(0.86, 0.855, 0.84), edge=(0.155, 0.195, 0.28), belt=0.985, rope=False, neck=1.38, trim=(0.60, 0.61, 0.62), rows=[[0.88, 0.188, 0.15, 0.006], [0.76, 0.216, 0.175, 0.0], [0.6, 0.24, 0.198, -0.006], [0.41, 0.26, 0.216, -0.014], [0.24, 0.274, 0.23, -0.022], [0.13, 0.282, 0.237, -0.026], [0.078, 0.287, 0.241, -0.028]]),
 }
@@ -36,7 +36,7 @@ def elder_skin(O, mp, mn, mv, Lt):
     k += 0.3 * line([(0.016, 1.518), (0.027, 1.5145), (0.039, 1.519)], 0.0016) + 0.22 * line([(0.016, 1.514), (0.026, 1.509), (0.036, 1.512)], 0.0016)
     for e in (1.536, 1.5275, 1.519): k += 0.26 * line([(0.042, 1.527), (0.053, e)], 0.0009)
     k += 0.22 * line([(0.034, 1.50), (0.038, 1.480), (0.036, 1.462)], 0.005)   # hollow cheeks
-    lum = (O @ [0.3, 0.59, 0.11])[..., None]; O2 = (O * 0.68 + lum * np.array([1.04, 1.0, 0.95]) * 0.32) * (1 + 0.06 * ss(0.2, 0.5, lum)); O2 = O2 * (1 - np.clip(k, 0, 0.7)[..., None] * np.array([0.82, 1.0, 1.08]))
+    lum = (O @ [0.3, 0.59, 0.11])[..., None]; O2 = (O * 0.68 + lum * np.array([1.04, 1.0, 0.95]) * 0.32) * (1 + 0.06 * ss(0.2, 0.5, lum)); O2 = O2 * (1 - np.clip(k * 0.68, 0, 0.5)[..., None] * np.array([0.82, 1.0, 1.08]))
     gb = on * ss(0.0325, 0.036, y - 1.50) * ss(0.050, 0.047, y - 1.50) * ss(0.008, 0.012, ax) * ss(0.046, 0.042, ax) * ss(0.30, 0.2, Lt); hair = np.maximum(gb, (1 - mv) * (mp[..., 2] > -0.03) * ss(1.44, 1.46, y) * ss(0.034, 0.045, ax) * ss(0.17, 0.10, Lt) * (y < 1.62)); grey = np.array([0.52, 0.50, 0.48]) * (0.55 + 2.4 * Lt[..., None])
     O = O * (1 - on)[..., None] + O2 * on[..., None]; return O * (1 - 0.72 * hair[..., None]) + np.clip(grey, 0, 0.8) * 0.72 * hair[..., None]
 ARMS = ('LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand'); FEET = ('LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase', 'LeftLeg', 'RightLeg'); TRUNK = ('Hips', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'Spine02')
@@ -153,6 +153,7 @@ def make(name):
     vi = np.where(isv[W] & (P[:, 2] < 0.02))[0]; tr = cKDTree(P[vi]); sm_ = np.array([N[vi[q_]][(N[vi[q_]] @ N[vi[k_]]) > -0.2].mean(0) for k_, q_ in enumerate(tr.query_ball_point(P[vi], 0.055))]); sm_ /= np.linalg.norm(sm_, axis=1, keepdims=True) + 1e-9; N[vi] = N[vi] * 0.3 + sm_ * 0.7; N[vi] /= np.linalg.norm(N[vi], axis=1, keepdims=True)
     E = W[X]; mix = isv[E].any(1) & ~isv[E].all(1); pw = np.zeros((len(weld), 3)); pw[W] = P; ed = np.unique(E[mix][isv[E[mix]]]); ed = ed[pw[ed, 2] > 0.02]; d_face = cKDTree(pw[ed]).query(P)[0]; d_edge = P[:, 1] - ybot + 9 * ss(1.55, 1.9, np.abs(az))
     M, Cv = lay(B, np.concatenate([P, N, isv[W][:, None].astype(float), np.minimum(d_edge, 1)[:, None], arm[:, None].astype(float), shoe[:, None].astype(float), d_face[:, None]], 1), S); mf = M[..., 10]; mp, mn, mv, md, ma, ms = M[..., :3], M[..., 3:6], ss(0.4, 0.6, M[..., 6]), M[..., 7] / np.maximum(0.45, np.sqrt(np.clip(1 - (M[..., 4] / np.maximum(1e-6, np.linalg.norm(M[..., 3:6], axis=-1))) ** 2, 0, 1))), M[..., 8], ss(0.05, 0.3, M[..., 9])
+    if K.get('coif'): mv = mv * (1 - ss(0.03, 0.045, mp[..., 2]) * ss(0.052, 0.046, np.abs(mp[..., 0] - 0.004)) * ss(0.0008, -0.0008, mp[..., 1] - K['coif'] + 9 * (mp[..., 0] - 0.004) ** 2))
     Lt = T @ [0.3, 0.59, 0.11]; O = T.copy(); K_ = lambda c: np.array(c)
     # the veil: smooth linen. The light folds the service painted are taken down to a third, a fine weave comes in; then the border: hem, woven band, and the dark band over the brow
     lm = Lt[mv > 0.5].mean(); sm = gaussian_filter(np.where(mv > 0.5, Lt, lm), 7); v = 1 + 0.26 * (sm - lm) / lm + 0.07 * (Lt - sm) / lm; wv_ = noise(S, S, 0.7, 3); linen = K_(K['veil']) * (v * (1 + 0.018 * wv_))[..., None]
@@ -160,6 +161,8 @@ def make(name):
     linen = linen * (1 - 0.16 * ss(0.012, 0.0, md))[..., None]; stripe = ss(0.010, 0.013, md) * ss(0.036, 0.033, md) * (1 - face_side); st2 = ss(0.041, 0.043, md) * ss(0.049, 0.047, md) * (1 - face_side); sg = np.clip(stripe + 0.8 * st2, 0, 1) * 0.92
     linen = linen * (1 - sg)[..., None] + K_(K['edge']) * (0.75 + 0.3 * v)[..., None] * sg[..., None]; linen = linen * (1 - brow)[..., None] + K_(K['band']) * (0.7 + 0.5 * v)[..., None] * brow[..., None]
     if K.get('old'): O = elder_skin(O, mp, mn, mv, Lt)
+    if K.get('coif'):   # a dark cap under the veil: its lower edge is one clean curve over the forehead (the service left a jagged parting there)
+        e_ = K['coif'] - 9 * (mp[..., 0] - 0.004) ** 2; cf = (1 - mv) * ss(-0.0008, 0.0008, mp[..., 1] - e_) * ss(0.0, 0.015, mp[..., 2]) * ss(0.072, 0.066, np.abs(mp[..., 0])); lo = K_(K['band']) * (0.95 + 0.25 * ss(0.004, 0.0, mp[..., 1] - e_))[..., None]; O = O * (1 - cf)[..., None] + lo * cf[..., None]
     O = O * (1 - mv)[..., None] + linen * mv[..., None]
     # shins: dark stockings; shoes a little darker, so that nothing light shows under the hem
     leg = ms * ss(0.115, 0.135, mp[..., 1]); sh_ = ms * (1 - ss(0.115, 0.135, mp[..., 1])); stock = K_((0.085, 0.075, 0.078)) * (0.6 + 0.9 * Lt)[..., None]; O = O * (1 - leg)[..., None] + stock * leg[..., None]; O = O * (1 - 0.35 * sh_)[..., None]

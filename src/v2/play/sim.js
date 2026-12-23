@@ -1116,6 +1116,7 @@ export class Sim {
    * the line is free again -> true = it is on its way, its own mind rests this tick. The minds of AI ask this first (enemies.js: melee, ranged, ghost, nun). The line is looked at every eighth tick
    */
   shut(e, dt) {
+    if (!TUNE.corners) return false;
     const h = this.hero; if (((this._tick + e.id) & 7) === 0) e.blind = !this.clearWay(e.x, e.z, h.x, h.z, e.gy + 56, 11);
     if (e.detN >= 3) { e.detN = 0; e.wayT = 1.5; }
     if (e.blind) { e.blindT += dt; if (e.blindT > 0.35) e.wayT = Math.max(e.wayT, 0.25); } else e.blindT = 0;

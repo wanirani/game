@@ -34,6 +34,7 @@ add('verify_node', 'node', 1, 1500, ['node', T + 'world_verify_node.mjs']);
 add('fence_node', 'node', 1, 600, ['node', T + 'world_fence_node.mjs']);
 add('reach', 'node', 1, 600, ['node', T + 'chapter_reach.mjs']);
 add('rules', 'node', 1, 900, ['node', T + 'play_rules_test.mjs']);
+add('corners', 'node', 1, 300, ['node', T + 'corner_check.mjs', '--step', '60', '--secs', '14', '--allow', '2']);   // an enemy behind a wall comes round it (play/nav.js)
 add('seedrun', 'node', 1, 900, ['node', T + 'play_seedrun.mjs', '--against', T + 'fixtures/seedrun_ch1.json']);
 add('motion', 'node', 1, 600, ['node', T + 'play_motion_check.mjs']);
 add('whip', 'node', 1, 600, ['node', T + 'whip_check.mjs']);

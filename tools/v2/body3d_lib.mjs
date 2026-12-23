@@ -102,7 +102,7 @@ export function firstChange(L, at, base = at - 1) {
   for (let i = at; i < L.length; i++) { let m = Math.abs(wrap(L[i].face - L[base].face)) * 57.3; for (let j = 0; j < J.length; j++) if (L[i].R[j]) m = Math.max(m, qang(L[i].R[j], L[base].R[j])); if (m > 6) return i - at + 1; } return -1;
 }
 /** CAST-A (piece 2): the people of the convent. personRun = how the story moves one (storyhost.js: 130 px/s, the clip walk <-> idle with a fade of 0.25 s, she turns at 5 a second): start · stop · turn (a right angle on her way) */
-export const NEW_PEOPLE = ['nun', 'agnes', 'nun_young', 'camilla'];
+export const NEW_PEOPLE = ['nun', 'nun_old', 'agnes', 'nun_young', 'camilla'];
 export function personRun(X, asset, id) {
   const ch = new X.Actor3D(asset, null, {}), p = { x: 0, y: 0, z: 0 }, V = 130, go = id === 'start' ? 40 : 0, end = id === 'stop' ? 90 : 1e9, bend = id === 'turn' ? 80 : 1e9, total = id === 'turn' ? 170 : 150; ch.dx = 1; ch.dz = 0; ch.anim.play(id === 'start' ? 'idle' : 'walk', { fade: 0, restart: true });
   const R = { ch, p, tick: 0, from: id === 'start' ? 30 : id === 'stop' ? 70 : 60, step() {

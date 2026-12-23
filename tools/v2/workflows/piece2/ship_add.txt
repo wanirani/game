@@ -21,3 +21,8 @@ assets/v2/env/mirror_twins_past.webp   # MAGIC (what the corridor's glasses show
 assets/v2/env/mirror_twins_now.webp   # MAGIC
 assets/v2/portraits/mirror_faces.webp   # MAGIC (the bride's four glasses)
 assets/v2/char3d/w_hand_lantern.glb   # CAST (the sisters' lantern; tools/v2/cast2_lantern.py)
+assets/v2/char3d/nun_old.glb   # CAST (the elder of the sisters: tools/v2/cast2_habit.py nun_old)
+assets/v2/env/k_art.webp   # main session (the convent's wall pictures and floors)
+assets/v2/env/k_wall97.webp   # main session (the convent's wall pictures and floors)
+assets/v2/env/k_rosetile.webp   # main session (the convent's wall pictures and floors)
+assets/v2/env/k_oldbrick.webp   # main session (the convent's wall pictures and floors)

@@ -50,7 +50,7 @@ if (has('title')) {   // alone: it opens the game by the first screen
   q = await st(); ok(q.amb && q.amb[0] && q.amb[1] >= 1 && q.ground, 'in the game: ' + JSON.stringify(q)); await page.evaluate(() => { window.__old = window.__game.top.amb; window.__game.top._leave(); }); await page.waitForTimeout(8000);
   q = await st(); ok(q.old && q.old[0] && q.old[1] === 0 && q.music === 1 && !q.ground, 'back at the first screen: ' + JSON.stringify(q)); ok(errors.length === 0, 'no errors ' + errors.slice(0, 3).join(' | ')); console.log(`${n - bad}/${n}`); await browser.close(); srv?.close?.(); process.exit(bad ? 1 : 0);
 }
-await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=0.4`);
+await page.goto(`http://localhost:${port}/index.html?scene=v2g&v2auto=0&v2res=0.4${opt('piece', '') ? '&piece=' + opt('piece', '') : ''}`);
 await page.waitForFunction(() => window.__v2?.id === 'g' && (window.__v2.ready || window.__v2.error), null, { timeout: 180000 });
 await page.mouse.click(300, 300); await page.keyboard.press('Shift');
 const ev = (f, a) => page.evaluate(f, a), wait = (ms) => page.waitForTimeout(ms);
@@ -69,6 +69,7 @@ const info = () => ev(() => window.__am.sc.amb.info()), settle = async (id) => {
 const table = [];
 if (has('areas') || all) {
   const SPOTS = { eshville_now: [[380, 200], [1500, 200], [2760, 200], [4200, 700]], eshville_past: [[600, 200], [2400, 200], [4200, 1400]], graveyard_now: [[600, 700], [600, 1900]], graveyard_past: [[600, 700], [600, 1900]], belltower_now: [[360, 200]], ossuary_now: [[600, 200], [600, 1700], [600, 2700], [600, 3150]], ossuary_past: [[600, 200], [600, 2700]] };
+  if (opt('piece', '') === '2') Object.assign(SPOTS, { rosehill_now: [[420, 300], [780, 960], [620, 1700]], rosehill_past: [[420, 300], [620, 1700]], convent_now: [[620, 200], [1900, 900], [4400, 1100], [6550, 1080], [8350, 900], [10680, 1000]], convent_past: [[620, 200], [2900, 1100], [6550, 1080], [8350, 900], [10680, 1000]], inn_now: [[450, 300]] });   // PIECE 2: --piece 2 --areas convent_now,...
   const pick = opt('areas', ''), list = pick ? pick.split(',') : Object.keys(SPOTS);
   for (const id of list) {
     await ev((i) => window.__am.go(i), id); await settle(id); await ev(() => window.__am.calm());

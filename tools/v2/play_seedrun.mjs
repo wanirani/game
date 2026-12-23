@@ -6,6 +6,7 @@
 //   (attack short and held, roll, guard, jump, the skill = whip ring or call, the bell short and long, next target), falls and stands up again (half of the seeds at a resting place, half from the start).
 // What is hashed, every 30 ticks: every field of the sim, the hero, every enemy, every shot, every light, the breakables and what lies on the floor, how often Math.random was asked, and every event with
 //   its numbers since the last hash. The LIST of fields is written into the base: a field that chapter 2 adds is not asked about, a field that is gone or holds another number is a difference.
+// CORNERS (2026-12-23): the way round a wall (TUNE.corners, play/nav.js) is a change of chapter 1 that is meant: it is turned off here, so that everything else is still asked about bit for bit. What it does itself: corner_check.mjs, play_rules_test.mjs.
 // The boxes and the enemies of the places are kept IN the base: a change of the world (src/v2/world) does not show here - this file asks about src/v2/play alone.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +15,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const mulb = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const DT = 1 / 60, EVERY = 30, TMAX = 2400, TBOSS = 3600, DIFFS = ['normal', 'story', 'red'];
-const load = async (p) => { const f = path.resolve(p ?? path.join(root, 'src/v2/play/index.js')), P = await import(pathToFileURL(f).href), D = await import(pathToFileURL(path.join(path.dirname(f), 'difficulty.js')).href); return { Sim: P.Sim, KINDS: P.KINDS, setDifficulty: D.setDifficulty }; };
+const load = async (p) => { const f = path.resolve(p ?? path.join(root, 'src/v2/play/index.js')), P = await import(pathToFileURL(f).href).then((m) => { if (m.TUNE && m.TUNE.corners) m.TUNE.corners = false; return m; }), D = await import(pathToFileURL(path.join(path.dirname(f), 'difficulty.js')).href); return { Sim: P.Sim, KINDS: P.KINDS, setDifficulty: D.setDifficulty }; };
 
 // ── the hash: two 32-bit FNV streams over the bits of every number ──
 const F = new Float64Array(1), U = new Uint32Array(F.buffer); let ha = 0, hb = 0, trace = null;

@@ -3,7 +3,7 @@
  "server": "059c3459-8a16-4f9a-84d0-008cf204d39d (Higgsfield MCP)",
  "cap_credits": 360,
  "balance_before": 4882.83,
- "credits": 276.0,
+ "credits": 286.0,
  "uploads": {
   "KAEL_APOSE": "4d830e27-c0e1-45ca-8d48-02a32f411e30",
   "nun_or.glb": "5f67c5e3-e740-4544-86c5-0a0ab208c4c7",
@@ -845,11 +845,316 @@
    "credits": 9,
    "status": "completed",
    "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_042518_6b99436c-87c4-419a-bce0-c856f9a71302.glb"
+  },
+  {
+   "char": "wall97",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "daaf57c9-d295-43d3-8874-d4097d99d969",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085131_daaf57c9-d295-43d3-8874-d4097d99d969.png",
+   "use": "used: k_wall97.webp"
+  },
+  {
+   "char": "frieze",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "21:9",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "bef3ad6c-1192-476c-be26-bab1b7313884",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085132_bef3ad6c-1192-476c-be26-bab1b7313884.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "fresco",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "3:2",
+    "resolution": "2k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "4d977545-93c6-4fd9-9773-6ae4ec34ffba",
+   "credits": 1.0,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085134_4d977545-93c6-4fd9-9773-6ae4ec34ffba.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "tapestry",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "2:3",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "5b206645-60d4-4e4c-995b-911f0c6bdf76",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085133_5b206645-60d4-4e4c-995b-911f0c6bdf76.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "window97",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "2:3",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "0bebba01-3418-4831-ab01-1746496fef7a",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085132_0bebba01-3418-4831-ab01-1746496fef7a.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "rose",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "4ab6c95b-c456-4413-8d26-5273b389b29d",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085134_4ab6c95b-c456-4413-8d26-5273b389b29d.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "wasted",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "9d726dbc-c684-4822-88d9-fd7c0dff9a15",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085133_9d726dbc-c684-4822-88d9-fd7c0dff9a15.png",
+   "use": "wasted: sent with an unfinished prompt"
+  },
+  {
+   "char": "mirror_young1",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "media 7605d475-463c-46e3-8a09-c61a9581ee6b",
+   "job_id": "fe47cb36-f3d2-4791-879d-e84169b504a3",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085338_fe47cb36-f3d2-4791-879d-e84169b504a3.png",
+   "use": "mirror_faces.webp"
+  },
+  {
+   "char": "mirror_young2",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "media 7605d475-463c-46e3-8a09-c61a9581ee6b",
+   "job_id": "a9fa5795-800a-4924-ac51-b86e3354befb",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085339_a9fa5795-800a-4924-ac51-b86e3354befb.png",
+   "use": "mirror_faces.webp"
+  },
+  {
+   "char": "mirror_young3",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "media 7605d475-463c-46e3-8a09-c61a9581ee6b",
+   "job_id": "119a6157-de3d-4eb7-b1f7-669423503e6d",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085337_119a6157-de3d-4eb7-b1f7-669423503e6d.png",
+   "use": "mirror_faces.webp"
+  },
+  {
+   "char": "mirror_old",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": "media bf974f43-a0af-4794-bbda-66ecffdee3dc",
+   "job_id": "78e9a700-2222-467f-ae2d-58c4fc4f11a9",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085337_78e9a700-2222-467f-ae2d-58c4fc4f11a9.png",
+   "use": "mirror_faces.webp"
+  },
+  {
+   "char": "oldbrick",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "a0cc1181-1278-4399-8eff-f35879d00827",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085336_a0cc1181-1278-4399-8eff-f35879d00827.png",
+   "use": "k_oldbrick.webp"
+  },
+  {
+   "char": "rosetile_v1",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "e97241dd-be05-4372-9787-65b0b3a6aeb0",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085339_e97241dd-be05-4372-9787-65b0b3a6aeb0.png",
+   "use": "rejected"
+  },
+  {
+   "char": "rosetile",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "1:1",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "d13ad75b-42c0-40f0-aa08-c3fd0a079cb2",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085448_d13ad75b-42c0-40f0-aa08-c3fd0a079cb2.png",
+   "use": "k_rosetile.webp"
+  },
+  {
+   "char": "oakpanel",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "2:3",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "cabbe116-a757-486e-9a7b-6bebbe1070f8",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085338_cabbe116-a757-486e-9a7b-6bebbe1070f8.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "carpet",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "0415273c-9fe1-4aa2-abfa-51ac41d869f3",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085340_0415273c-9fe1-4aa2-abfa-51ac41d869f3.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "altar",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "21:9",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "fdd17c1d-db38-4553-864f-6aa067f734e9",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085749_fdd17c1d-db38-4553-864f-6aa067f734e9.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "shelf",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "16:9",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "f0626d0f-3703-4007-94e9-4b68fa95602e",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085748_f0626d0f-3703-4007-94e9-4b68fa95602e.png",
+   "use": "k_art.webp"
+  },
+  {
+   "char": "icon",
+   "step": "wall_picture",
+   "model": "gpt_image_2_5",
+   "params": {
+    "aspect_ratio": "9:16",
+    "resolution": "1k",
+    "quality": "medium"
+   },
+   "ref": null,
+   "job_id": "1e2d8cc6-5628-4804-ae75-be62bf8abe65",
+   "credits": 0.5,
+   "status": "completed",
+   "result_url": "https://d8j0ntlcm91z4.cloudfront.net/user_3Geg4BBD4M8Me0fkcBculWJElI3/hf_20261223_085749_1e2d8cc6-5628-4804-ae75-be62bf8abe65.png",
+   "use": "k_art.webp"
   }
  ],
  "note_for_cast": "All seven bodies are rigged (24 bones, one motion each) and were looked at standing, in their motion and from close by on 2026-12-23: good. If /tmp is gone, download result_url and pack again: node tools/v2/char3d_pack.mjs <rigged.glb> assets/v2/char3d/<id>.glb --tex=1024. elsebeth has three rigs with one motion each (133 waltz, 136 lash, 135 cup): one body, take the clips of the other two. Gowns of elsebeth and elsebeth_old are bell-shaped and weighted to the leg bones: hold the legs as chapter 1's queen does. camilla: one glove on her left hand only, her hair's back is painted light.",
  "balance_after": 4534.83,
  "note_balance": "같은 시간에 이 계정에서 다른 그림 모델로 72크레딧이 따로 쓰였다(이 작업이 아님, 거래 내역 04:09~04:21 UTC). 이 작업의 몫은 credits 값이다.",
  "files": "tools/v2/gen2/ (원본의 사본), /tmp/claude-0/v3d/p2/gen/ (그림과 살펴본 사진)",
- "note_for_dress": "가구 여덟 점이 일찍 왔다(2026-12-23). p_case 는 유리면이 뚫려 있어 틀만 참고하고 직접 만든다. 나머지 일곱은 그대로 쓴다. p_arbour 는 어둡다."
+ "note_for_dress": "가구 여덟 점이 일찍 왔다(2026-12-23). p_case 는 유리면이 뚫려 있어 틀만 참고하고 직접 만든다. 나머지 일곱은 그대로 쓴다. p_arbour 는 어둡다.",
+ "note_pictures": "2026-12-23 07:55~08:40 UTC: 수녀원의 벽 그림 · 바닥 · 거울 속 얼굴 19장 (medium). 하나는 덜 쓴 지시문으로 잘못 보내 버렸다(0.5크레딧). 모두 합쳐 10.0크레딧."
 }

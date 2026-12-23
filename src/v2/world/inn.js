@@ -1,21 +1,37 @@
-// WORLD: inside the Black Cat inn, tonight, after the convent (PIECE 2 sheet 4.3). A STUB of round 1 (HILL): one bare room with its spawns and its door. Lane CONVENT-A furnishes it.
+// WORLD: inside the Black Cat inn, tonight, after the convent (PIECE 2 sheet 4.3; CONVENT-B). One small warm room, cut open at the front; the door is in the cut front wall at the left (he comes in from the lane, as in Eshville), so its posts are only stumps.
+// The frame of the talk: his free seat (370, 178) on the near side, Sera opposite, behind her the window with the leaning moon and Elise asleep on the settle under it. Pieces: src/v2/env/props10.js.
 import { D, inChunk, rect } from './gen.js';
 
+const W = 780, Z = 460, TX = 430, TZ = 262;   // the room, the table's middle
+/** eye points for films and stage (AREA_FORMAT 17.3) */
+export const INN = { seat: [370, 178], table: [TX, TZ], sera: [370, 328], elise: [452, 428], marta: [604, 330], window: [452, 180, Z], hearth: [196, 40, Z - 30], door: [120, 70] };
+
 export function inn() {
-  const P = [], add = (...p) => P.push(...inChunk('main', p.flat())), wall = { style: 'rubble', lower: 'plaster', plinth: 22, plain: true };
-  add({ t: 'floor', x: 0, z: 0, w: 900, d: 560, mat: 'wood', kit: { mat: 'planks', cell: 50 } }, { t: 'blocker', x: 0, z: -60, w: 900, d: 60, y: -100, h: 1200 },
-    { t: 'wall', x: -60, z: -60, w: 60, d: 680, h: 150, collideH: 1000, mat: 'plaster', kit: { ...wall, faces: 'R' } }, { t: 'wall', x: 900, z: -60, w: 60, d: 680, h: 150, collideH: 1000, mat: 'plaster', kit: { ...wall, faces: 'L' } },
-    { t: 'wall', x: 0, z: 560, w: 900, d: 60, h: 230, mat: 'plaster', kit: { ...wall, faces: 'F' } }, { t: 'light', x: 450, y: 220, z: 300, r: 800, c: [1, 0.76, 0.44], i: 1 });
-  const N = [0, 1];
+  const P = [], add = (...p) => P.push(...inChunk('main', p.flat())), wall = { style: 'rubble', lower: 'plaster', plinth: 16, plain: true }, deco = (mesh, x, y, z, o = {}) => ({ t: 'deco', mesh, x, y, z, old: false, ...o }), block = (x, z, w, d, h = 60) => ({ t: 'blocker', x, z, w, d, y: 0, h }), L = (x, y, z, r, c, i) => ({ t: 'light', x, y, z, r, c, i });
+  const HONEY = [1, 0.74, 0.42], N = [0, 1], S = [0, -1], WEST = [-1, 0];
+  add({ t: 'floor', x: 0, z: 0, w: W, d: Z, mat: 'wood', kit: { mat: 'planks', cell: 50 } }, { t: 'blocker', x: 0, z: -60, w: W, d: 60, y: -100, h: 1200 },
+    { t: 'wall', x: -40, z: 0, w: 40, d: Z + 60, h: 330, collideH: 1000, mat: 'plaster', kit: { ...wall, faces: 'R' } }, { t: 'wall', x: W, z: 0, w: 40, d: Z + 60, h: 330, collideH: 1000, mat: 'plaster', kit: { ...wall, faces: 'L' } }, { t: 'wall', x: 0, z: Z, w: W, d: 60, h: 330, mat: 'plaster', kit: { ...wall, faces: 'F' } },
+    // the cut front: a low stump of wall with the doorway in it, the step, the night's blue on the boards
+    deco('doorstump', 120, 0, 10, { w: 112, x0: 0, x1: W }), deco('floorlight', 120, 0, 128, { shape: 'beam', w: 96, d: 150, c: [0.1, 0.13, 0.22], k: 1, base: 0.1, spread: 1.2, skew: 0, mat: 'planks' }));
+  // the hearth and what hangs round it
+  add({ t: 'prop', mesh: 'hearth', x: 196, z: Z, w: 176, h: 330, d: 44, lit: true, pot: true, old: false, solid: 92, solidZ: 46, solidH: 200 }, deco('copperrail', 52, 190, Z, { w: 88, n: 4 }), { t: 'prop', mesh: 'barrel', x: 48, z: Z - 32, h: 54, r: 24, solid: 24, solidZ: 24, solidH: 54 }, deco('woodpile', 316, 0, Z - 20, { w: 54, h: 40 }), block(290, Z - 40, 54, 40));
+  // the window with the leaning moon, the settle under it, the dresser, a second rail of copper
+  add({ t: 'deco', mesh: 'nightwindow', x: 452, y: 0, z: Z, w: 104, h: 150, y0: 118, moon: true, old: true, disc: 0.2 }, deco('settle', 452, 0, Z - 20, { w: 128 }), block(384, Z - 14, 136, 14, 96), deco('dresser', 640, 0, Z, { w: 156, h: 184 }), block(560, Z - 38, 160, 38, 176), deco('copperrail', 640, 246, Z, { w: 150, n: 6 }), deco('panelling', 2, 0, Z, { w: W - 4, h: 104 }), deco('ceilbeams', W / 2, 322, Z, { at: [72, 330, 548, 742], len: 260 }), deco('joists', W / 2, 330, Z, { w: W, len: 50, herbs: true }));
+  // the table: four bowls; the place on the near side at the left is his
+  add({ t: 'prop', mesh: 'suppertable', x: TX, z: TZ, w: 300, h: 52, d: 64, old: false, places: [[-60, -1], [-60, 1], [70, 1], [72, -1]], loaves: [0.46], solid: 150, solidZ: 60, solidH: 56 }, deco('ragrug', TX - 40, 0, TZ - 40, { rx: 262, rz: 120 }));
+  add(deco('bundle', 742, 0, 414, { n: 3 }), deco('wallcandle', 326, 0, Z, { y0: 176, lit: true }), deco('wallcandle', 550, 0, Z, { y0: 176, lit: true }), { t: 'deco', mesh: 'cat', x: 262, y: 0, z: 382, old: false });
+  add(L(196, 60, 370, 430, [1, 0.56, 0.24], 1.25), L(TX, 120, TZ - 20, 360, HONEY, 0.75), L(326, 190, Z - 40, 220, HONEY, 0.5), L(550, 190, Z - 40, 240, HONEY, 0.55), L(452, 210, Z - 60, 170, [1, 0.26, 0.2], 0.4), L(120, 80, 30, 180, [0.5, 0.64, 1], 0.4), L(680, 160, 150, 420, HONEY, 0.3));
   return {
     id: 'inn_now', name: '흑묘 여관', era: 'now', twin: null, room: 'hall', rooms: { table: 'hall' }, music: 'table_warm',
     stage: {
-      id: 'inn_now', name: '흑묘 여관', wear: 'now', sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -7 * D, top: [0.03, 0.024, 0.02] },
-      fog: { color: [0.09, 0.075, 0.065], near: 900, far: 3200, max: 0.9 }, light: { ambient: [0.44, 0.38, 0.32], moon: [0.3, 0.28, 0.26], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.6, 0.48, 0.36, 2], rimK: 2.0 },
-      sections: [{ id: 'table', label: '식탁', x0: -60, x1: 960, z0: -60, z1: 620, cam: { yaw: 0, pitch: 24 * D, dist: 820, lookY: 40, leadX: 0, leadZ: 60, minX: 380, maxX: 520, zFollow: 1, tallK: 0.12 } }], parts: P, decals: [],
+      id: 'inn_now', name: '흑묘 여관', wear: 'now', sky: { dark: true, img: 'bg/s02_graveyard', crop: 0.66, span: 84 * D, bottom: -46 * D, top: [0.03, 0.024, 0.02] },
+      fog: { color: [0.09, 0.075, 0.065], near: 900, far: 3200, max: 0.9 }, light: { ambient: [0.36, 0.3, 0.25], moon: [0.22, 0.2, 0.2], moonDir: [0.3, 0.9, -0.3], shade: [-0.62, -0.78], key: [0.66, 0.46, 0.3, 2], rimK: 2.0 },
+      sections: [{ id: 'table', label: '식탁', x0: -60, x1: W + 60, z0: -60, z1: Z + 60, cam: { yaw: 0, pitch: 22 * D, dist: 700, lookY: 56, leadX: 0, leadZ: 60, minX: 360, maxX: 420, zFollow: 0.7, tallK: 0.12 } }], parts: P, decals: [],
     },
-    spawns: { default: { x: 450, z: 130, face: N, section: 'table' }, door: { x: 450, z: 130, face: N, section: 'table' } },
-    exits: [{ id: 'to_eshville', ...rect(380, 0, 140, 46), to: 'eshville_now', spawn: 'inn', label: '에슈빌', locked: null }],
-    actors: [], enemies: [], triggers: [], interact: [], anchors: [], breakables: [],
+    spawns: { default: { x: 120, z: 110, face: N, section: 'table' }, door: { x: 120, z: 110, face: N, section: 'table' }, table: { x: 370, z: 178, face: N, section: 'table' } },
+    exits: [{ id: 'to_eshville', ...rect(70, 0, 100, 40), to: 'eshville_now', spawn: 'inn', label: '에슈빌', locked: null }],
+    actors: [{ id: 'sera', model: 'sera', x: 370, z: 328, face: S, talk: null, pose: 'sit' }, { id: 'marta', model: 'marta', x: 604, z: 330, face: WEST, talk: 'p2.inn.again', pose: 'idle' }, { id: 'elise', model: 'elise', x: 452, z: 428, face: S, talk: null, pose: 'sit' }],
+    enemies: [], triggers: [], interact: [{ id: 'inn_table', kind: 'sign', x: 370, z: 170, r: 78, label: '앉기', event: 'inn.table' }],
+    anchors: [{ id: 'hearth_inn', kind: 'fire', x: 196, y: 10, z: Z - 14, size: 0.62, w: 66, light: true }, ...[326, 550].map((x) => ({ id: 'wall_' + x, kind: 'candle', x, y: 190, z: Z - 15, size: 1 })), ...[[-60, -1], [-60, 1], [70, 1], [72, -1]].map(([u, s], i) => ({ id: 'steam_' + i, kind: 'steam', x: TX + u, y: 62, z: TZ + s * 17, size: 1 }))], breakables: [],
   };
 }

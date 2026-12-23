@@ -308,7 +308,7 @@ export class FeelSound {
   }
   /** 사건 이름으로 (table.js EVENTS): 'move.dash', 'magic.fire.impact', 'bell.dawn', 'ui.ok' … → 레시피(추천 경직·흔들림 포함) | null */
   play(name, pos, vol = 1, pitch = 1) {
-    if (this.ground !== null && pos && Object.hasOwn(GROUND_EVENT, name)) name = GROUND_EVENT[name][this.ground(pos)] ?? name;
+    if (this.ground !== null && pos && Object.hasOwn(GROUND_EVENT, name)) { const c = this.ground(pos); if (c < 0) return null; name = GROUND_EVENT[name][c] ?? name; }   // (below nothing: a place where no foot is heard)
     const rec = Object.hasOwn(EVENTS, name) ? EVENTS[name] : null;
     if (!rec || rec.loop) return null;
     let delay = 0;
@@ -326,7 +326,7 @@ export class FeelSound {
     return rec;
   }
   /** 발소리 (애니메이션의 발 닿는 순간): speed 월드 단위/초 */
-  step(speed, pos) { let n = stepEvent(speed); if (this.ground !== null && pos) n = GROUND_EVENT[n][this.ground(pos)] ?? n; const rec = EVENTS[n]; this.fire(rec, rec.bus, pos, 1, 1, 0); return rec; }
+  step(speed, pos) { let n = stepEvent(speed); if (this.ground !== null && pos) { const c = this.ground(pos); if (c < 0) return null; n = GROUND_EVENT[n][c] ?? n; } const rec = EVENTS[n]; this.fire(rec, rec.bus, pos, 1, 1, 0); return rec; }
   /** 휘두름: 닿기 lead 초 전에 부른다 → {lead, …} */
   swing(weapon, strength, pos) { const r = swingFeel(weapon, strength); this.fire(r, 'f3_swing', pos, 1, 1, 0); return r; }
   /**

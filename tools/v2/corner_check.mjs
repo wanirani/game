@@ -1,6 +1,6 @@
 // CORNERS (node, no browser): does an enemy that has seen him ever stand still behind a corner? The hero stands at a place and does nothing (he cannot fall); one enemy of a group is put at every free place round him
 // from which the straight way is shut by a wall, and has 12 seconds to strike once. Printed: tries, how many never struck, the worst places. A group's door stays shut until the last of them has come, so one that never comes is a lock.
-//   node tools/v2/corner_check.mjs [--areas convent_past,graveyard_now] [--step 60] [--secs 12] [--kinds plague_corpse,skeleton_soldier] [--max 5] [--spot area:x,z:ex,ez:kind]
+//   node tools/v2/corner_check.mjs [--areas convent_past,graveyard_now] [--step 60] [--secs 12] [--kinds plague_corpse,skeleton_soldier] [--max 5] [--allow 0] [--spot area:x,z:ex,ez:kind]   exit 1 = more than `allow` never struck
 import { loadPropsNode } from './world_node.mjs';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => { if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]); return a; }, []));
 const src = process.env.BN_SRC || '../../src/v2', DT = 1 / 60;

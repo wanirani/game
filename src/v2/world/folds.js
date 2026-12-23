@@ -132,7 +132,12 @@ export const AREA_FOLDS = {
       "k_ashlar": "stone"
     }
   },
-  "inn_now": {},
+  "inn_now": {
+    "main": {
+      "wood": "planks",
+      "flag": "stone"
+    }
+  },
   "lab2": {},
   "slice0": {
     "street": {

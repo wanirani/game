@@ -631,3 +631,14 @@ Falls over all of them, candles and all (the bride not counted): normal 2.1 · 1
 | red | with standing up again 53 % send her at all, 15.8 falls | 2.0 falls, all send her | 105 / 47 % / 100 % / 0 |
 
 **Tools**: `bride_page.mjs` (lab2 with her put in; `--look` pictures of every blow, else a bot fights through the pad) · `bride_states.mjs` (falls, loads, crossings in her own room, 17 checks) · `play_rules_test.mjs` lines "P2 bride".
+
+## 18. Corners (2026-12-23) — `src/v2/play/nav.js`, `Sim.shut`, `TUNE.corners`
+
+An enemy used to walk straight at him and to strike once it was near enough, a wall between them or not: behind a door jamb it stood for ever, and through a thin wall it struck.
+
+- **`sim.shut(e, dt)`** is asked first by the minds `melee`, `ranged`, `ghost`, `nun` (and `maid` through `melee`); a new mind that walks on foot asks it too: `if (sim.shut(e, dt)) return;` before it turns to him. Every eighth tick it looks whether a body 11 px to each side of its middle has a free way to him at the height of 56 (`sim.clearWay`). When it has had none for 0.35 s, or was stopped three times within four seconds, it goes the way round until the way is free again.
+- **`e.walled`** = something stands between them and it is not yet as near as it can come: no attack is begun (a blow through a wall, a bolt at the stones).
+- **`nav.js wayRound`**: a flood from his feet over squares of 8 px, 468 px to every side, for the walker's own width; steps up to `STEP_UP`, down to `STEP_DOWN`. 0.2 to 0.5 ms a search in node, at most two a second, only while somebody asks; nothing is allocated after the first. Farther off than 468 px it walks straight on as before.
+- **No way on foot** (a wall without a door, a gate that is shut): it waits on its side.
+- **Chapter 1** changes where something tall stood between them. 100 seeds of every fight, normal: nothing moves by more than 5 points of health; the square's five are 4 s shorter for a beginner (nobody hangs behind the well any more), the grave ghosts cost him 12 instead of 17 % (no swoop through a stone). `TUNE.corners = false` gives the old chapter 1 bit for bit: `play_seedrun.mjs` turns it off and stays 180/180.
+- **Check**: `node tools/v2/corner_check.mjs` (in `chain.mjs` as `corners`): in every area an enemy is put behind something, he stands still, it has 14 s to strike once. Before: about one in ten never did. Now none of 1500.

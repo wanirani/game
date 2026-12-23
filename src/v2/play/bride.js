@@ -12,7 +12,7 @@ import { attackRow as A, kneels, slips, layMark, MARK_FLOOR } from './bosskit.js
 
 const GLASS_SEE = 1400;
 /** the thorned whip: a long lane along her facing. Parried, the two whips tie (tieT) */
-const LASH = A({ id: 'lash', label: '가시 채찍', clip: 'bride_lash', range: 318, windup: 0.7, strike: 0.2, recover: 0.6, dmg: 14, track: 0, cd: [0.9, 1.5], weapon: 'dagger', knock: 220,
+const LASH = A({ id: 'lash', label: '가시 채찍', clip: 'bride_lash', range: 318, windup: 0.7, strike: 0.2, recover: 0.6, dmg: 14, redK: 0.9, track: 0, cd: [0.9, 1.5], weapon: 'dagger', knock: 220,
   box: { f0: 0, f1: 320, side: 35, y0: 0, y1: 120 }, mark: { box: { f0: 0, f1: 320, side: 35 } } });
 /** marks { n, gap, r }: circles laid one after another where he stands and where he is heading; each fills for the length of the wind-up */
 const BLOOM = A({ id: 'bloom', label: '핏빛 장미', kind: 'cast', clip: 'bride_cup', range: 640, windup: 0.8, strike: 0.58, recover: 0.5, dmg: 8, track: 4, guard: 'break', parry: false, cd: [1.0, 1.6], weapon: 'blunt', knock: 180, bloom: { n: 3, gap: 0.25, r: 60 } });
@@ -24,7 +24,7 @@ const LAST = A({ id: 'lastwaltz', label: '마지막 왈츠', clip: 'bride_waltz'
 const STEP = A({ id: 'step', label: '거울 걸음', clip: 'bride_lash', range: 0, windup: 0.6, strike: 0.16, recover: 0.6, dmg: 13, track: 0, staggerT: 1.4, cd: [0.9, 1.4], weapon: 'dagger', knock: 220,
   radius: { r: 90, fwd: 0, y0: -10, y1: 120 }, mark: { radius: { r: 90, fwd: 0 } } });
 /** the years run back into her: pull { r, v }: he is drawn in along the floor while the ring closes, then a burst */
-const DRAIN = A({ id: 'drain', label: '세월 흡수', clip: 'bride_drain', range: 700, windup: 1.6, strike: 0.16, recover: 0.9, dmg: 19, track: 0, guard: 'break', parry: false, cd: [0.9, 1.4], weapon: 'blunt', str: 'F', knock: 340, shake: 9,
+const DRAIN = A({ id: 'drain', label: '세월 흡수', clip: 'bride_drain', range: 700, windup: 1.6, strike: 0.16, recover: 0.9, dmg: 19, redK: 0.9, track: 0, guard: 'break', parry: false, cd: [0.9, 1.4], weapon: 'blunt', str: 'F', knock: 340, shake: 9,
   radius: { r: 150, fwd: 0, y0: -20, y1: 200 }, mark: { radius: { r: 150, fwd: 0 } }, pull: { r: 330, v: 90 } });
 /** once, at D.bindAt, only with sim.opts.bind: the hunter is held, not hurt */
 const BIND = A({ id: 'bind', label: '가시 굴레', kind: 'cast', clip: 'bride_bind', range: 9999, windup: 1.0, strike: 0.1, recover: 0.5, dmg: 0, track: 6, guard: 'break', parry: false, cd: [0.8, 1.2], weapon: 'blunt', bind: true });
