@@ -27,3 +27,47 @@ and keep `_caps.bell` true while she is played: the button is greyed and her kit
 13:17 piece 1 fold_open 164/1 (the one: 87 B/frame sampler in the open bag; the old tree gave 13 fold / 115 phone2 = noise, seen again below). Pictures against the old tree: only the name of the place that now waits for the end of a talk, and moments of a fade.
 13:26 p2 both devices 62/63 -> 63/63 after rooms for STAGE's new goals (corridor_bell, light_glass, past_table). phone2 piece 1: 117/0. STAGE has taken both hand-overs.
 13:49 second-fall line seen working (two falls in one room, 보통). title_saves PASS, game_check alloc ALL OK (still 3.1-3.6 KB, fight 17.2-17.7 KB with the engine's share). Bag sampler: 3 of 5 runs 12 B, else 87-274: JIT noise, screens.js is the old file, the old tree gave 115 on phone2. Last p2 run on both.
+
+## DEPARTURES and REPORT (14:01)
+UI, round 4 (12:35 - 14:02 UTC, box to 14:15). Everything below appears only in a game of piece 2, except the lines under "chapter 1".
+
+STEPS
+1 DONE. 2 HUD DONE. 3 MAP DONE. 4 CARD, book, letters, items, icons DONE. 5 SCENES DONE. 6 TITLE and SAVES DONE. 7 BELL BUTTON DONE as a state (`pad.bell.none`); SERA-SWAP must set it.
+U1 DONE. U2 DONE (cured by round 3's line; 4 loads and all fixtures name the right room). U3 DONE. U4 DONE (STAGE has put my edit in). U5 DONE. U6 DONE: 35 objectives, all with a goal, STAGE's new ones too; those in the convent also have a room on its plan.
+
+CHAPTER 1 (left_ch1): name of the night waits for the talk DONE; hard band edge DONE; "더 새로운 판의 기록" DONE; line after the second fall DONE; tap guard by the clock DONE (not tried on a slowed page); lesson 다음 적 ends with the fight DONE (not seen running); enemy's name card on the section's name LOOKED, LEFT: I found no such card in the code and no picture is named.
+
+NUMBERS
+- screens_check node2 9/9; p2 on phone2 and fold_open, all passed at the end (36/0 per device, node2 counted in).
+- Piece 1: phone2 117/0. fold_open 164/1; the one is the byte sampler in the open bag (limit about 64 B/frame): five fold runs on the new tree gave 12, 12, 87, 141, 274; two on the old tree gave 12 and 13, and its one phone2 run 115. screens.js itself is unchanged, so I take it for sampler noise, but it is not proved.
+- Pictures of piece 1 against the old tree are equal but for the place name that now waits for a talk, and moments of fades and flames (I looked at 11 of the 15 that differ by more than 0.3 %).
+- title_saves_check PASS. game_check alloc ALL OK (fight 17.2 - 17.7 KB). fonts, story_check 1 and 2 --strict, piece2_tables --check: clean. New files 165 KB.
+
+LOOKED AT MYSELF: fold_open: HUD in chapel and boss room, both maps before and after the anchor, bell of a room, bag, chronicle, shop, card, title, saves, scenes. phone2: HUD, bride's bar, maps, bag, chronicle, card, title pages. Sheet: /tmp/claude-0/v3d/p2/ui/owner_screens.png
+
+DEPARTURES
+- The dark ground behind the HUD goes by a table of rooms (BRIGHT in hud.js), not by reading pixels.
+- The hill is drawn at another point than the sheet's 196,-66: it lay on the graveyard.
+- Four mirrors stand in place of the two phase marks on the bride's bar.
+- Scene pages are named 「서막 ~ 3장」 and 「4장」, as the game's own banner counts, not 1장 / 2장.
+- Four bells stand two by two in the map's column on a low screen.
+- In screens_check the greyed bell button is measured by its touch area (50 px drawn + 8 px each side = 66), not by its drawn size.
+
+EXACT EDITS NEEDED
+- SERA-SWAP, src/v2/game/index.js `_state()`, after `bl.disabled = !this._caps.bell;` add `bl.none = this.heroId === 'sera';` and keep `_caps.bell` true.
+
+NEXT LANES MUST KNOW
+- A new objective in the convent needs a row in `HOUSE.goal` (src/v2/ui/model.js); `screens_check --only node2` names a missing one.
+- The scene stills were shot before this round's rooms and films. Shoot again at the end: `node tools/v2/title_scenes.mjs shoot --chapter 2`, then title_scenes.py with --chapter2.
+- A new bright room needs its name in BRIGHT. Fields: docs/v2/UI_API.md section 11.
+
+STILL NOT GOOD
+- MEASURE MISSED on phone2: rows of the title's first page are 41 px high, of the settings 33 - 36 px (under 56, as in chapter 1; the screen is 360 px high). Not covered by the p2 check.
+- The inn's list of nights is not built; Marta's line stands in.
+- phone2, map after the anchor: names stand close together.
+- The bust on the skill button is small on a phone.
+
+세 문장:
+이제 화면 왼쪽 위에서 울림이 얼마나 자랐는지 볼 수 있고, 솜씨 단추에서 누가 부름에 답하는지 얼굴로 볼 수 있습니다.
+지도에는 수녀원의 방과 가야 할 곳이 모두 표시되고, 닻종을 울린 뒤에는 넓어진 땅과 새로 닿는 두 곳이 나타납니다.
+첫 화면의 「장면 고르기」에 4장의 여덟 장면이 생겼고, 직접 닿은 장면만 열립니다.

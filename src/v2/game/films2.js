@@ -90,10 +90,10 @@ export const FILMS2 = {
   ]; },
   // the wind's way in: the iron shutter that stands open over the dark candles
   mirror_bars: (d) => { const x = d.host.st.flag('shutter_s') ? 5950 : 6950; return [[2.6, [x - 90, 120, 930], [x - 76, 128, 960], [x, 168, 1300], [x, 176, 1300]]]; },
-  anchor_two: (d) => { atAnchor(d, 'agnes'); return [
+  anchor_two: (d) => { atAnchor(d, 'agnes'); d.put('agnes', 10734, 1326, 10680, 1330); return [   // (at the rope: from her place in the talk she pulled at the air)
     [3, ...ANCHOR, { hero: 'talk2', act: { agnes: 'pull_rope' } }],
     [2.4, [10700, 104, 1230], [10694, 112, 1246], [10680, 150, 1446], [10680, 156, 1446], { on: () => snd(d, 'bell.toll', 0.5) }],
-    [2.6, [10738, 98, 1206], [10734, 98, 1212], [10662, 90, 1304], [10660, 90, 1304], { hero: 'talk2', act: { agnes: 'pull_rope' } }],
+    [2.6, [10738, 98, 1206], [10734, 98, 1212], [10662, 90, 1304], [10660, 90, 1304], { on: () => atAnchor(d, 'agnes'), hero: 'talk2', act: { agnes: 'pull_rope' } }],
   ]; },
   // Agnes and the six walk out into the hour he came from; he may only look after them
   seven_go: (d) => { const A = d.host.api, six = [2, 1, 3, 4, 5, 6]; return [
@@ -153,7 +153,7 @@ const near = (d, h, id, side) => { const x = h.x, z = h.z, y = h.y, px = x + sid
 export const PAGES = {
   // the chapter's first pictures: from inside the terrace's railing (from outside every one looked through the iron fence)
   'p2.open.1': (d, h) => { const y = h.y, a = [[4232, y + 116, 1236], [4238, y + 114, 1240], [4250, y + 78, 1424], [4250, y + 78, 1424]], b = [[4250, y + 82, 1300], [4256, y + 80, 1304], [4294, y + 64, 1434], [4294, y + 64, 1434]]; return [a, b, 'keep']; },
-  'p2.open.2': (d, h) => { const y = h.y; d.put('sera', 4100, 1396, h.x, h.z); const p = d.sc.people.byId('sera'); if (p) p.y = y; d.turnHero(-1, 0); return [[[4160, y + 118, 1232], [4154, y + 116, 1236], [4148, y + 86, 1400], [4148, y + 86, 1400]], [[4156, y + 104, 1262], [4150, y + 103, 1266], [4106, y + 92, 1396], [4106, y + 92, 1396]]]; },
+  'p2.open.2': (d, h) => { const y = h.y; d.put('sera', 4100, 1396, h.x, h.z); const p = d.sc.people.byId('sera'); if (p) p.y = y; d.turnHero(-1, 0); return [[[4160, y + 118, 1232], [4154, y + 116, 1236], [4170, y + 86, 1400], [4170, y + 86, 1400]], [[4156, y + 104, 1262], [4150, y + 103, 1266], [4106, y + 82, 1396], [4106, y + 82, 1396]]]; },
   'p2.chapel_bats': (d) => { const p = d.sc.people.byId('agnes'); return p ? [[[p.x + 74, p.y + 100, p.z - 150], [p.x + 66, p.y + 100, p.z - 138], [p.x + 4, p.y + 90, p.z], [p.x + 4, p.y + 90, p.z]]] : []; },
   'p2.maid_past_clear': (d, h) => { const n = near(d, h, 'agnes', h.x > 10700 ? -1 : 1); return [n.two, n.her]; },
   'p2.bride_face': (d) => { const e = d.boss(); return e ? [[[e.x + 44, 106, e.z - 126], [e.x + 36, 105, e.z - 112], [e.x, 98, e.z], [e.x, 99, e.z]]] : []; },

@@ -392,7 +392,7 @@ export class StageCam {
     const say = this.kindOf === 'say' && this.actT < 0.7 + this.len / 24, C = ha.asset.clips;
     for (const b of this.cast) {
       const mv = this.host.moves.length > 0;
-      if (b.k === 'person') { const p = b.p, T = (p.id === 'sera' && this.host.piece >= 2 && this.host.st.flag('p2_open') ? TALK.sera2 : null) ?? TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = /__joy$/.test(this.d?.portrait ?? '') && p.a3.asset.clips.cheer ? 'cheer' : T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -2.6) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
+      if (b.k === 'person') { const p = b.p, T = (p.id === 'sera' && this.host.piece >= 2 && (this.setKey === 'p2.open.2' || this.host.st.flag('p2_open')) ? TALK.sera2 : null) ?? TALK[p.id] ?? TALK[p.def.model] ?? TALK.edmund; let a = null; if (p.turns && !mv) { if (b === S && say) { a = /__joy$/.test(this.d?.portrait ?? '') && p.a3.asset.clips.cheer ? 'cheer' : T[(this.lines >> 1) % T.length]; } else if (b === L && this.nodT < 0 && this.nodT > -2.6) a = 'nod'; else a = 'idle'; } p.act = a && p.a3.asset.clips[a] ? a : null; }
     }
     if (this.nodT > -9) this.nodT -= dt;
     const hs = S && S.k === 'hero' && say && C.talk1 ? 'talk1' : L && L.k === 'hero' && this.nodT < 0 && this.nodT > -2.6 && C.nod ? 'nod' : '';
