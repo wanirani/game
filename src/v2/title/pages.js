@@ -71,7 +71,7 @@ export class Pages {
     let y = Math.max(top, bot - (contH + (sv ? gap : 0) + h * n + gap * (n - 1)));
     if (sv) { const d = describe(sv); this.add({ id: 'cont', x, y, w, h: contH, label: '이어 하기', sub: line(d.place, d.night), sub2: line(d.time, d.date), big: true, on: () => this.host.onPlay(last, false) }); y += contH + gap; }
     for (const [id, label, on] of [['new', '새로 시작', () => this.newGame()], ['scenes', '장면 고르기', () => this.open('scenes')], ['saves', '기록 보관', () => this.open('saves')], ['settings', '설정', () => this.open('settings')]]) { this.add({ id, x, y, w, h, label, on }); y += h + gap; }
-    this.R = { x: x - 14, y: this.items[0].y - 14, w: w + 28, h: y - this.items[0].y + 28 };
+    this.R = { x: x - 14, y: this.items[0].y - 14, w: w + 28, h: y - this.items[0].y + 28 }; if (this.say) { this.R.w = M.W - M.r - this.R.x; this.R.h = M.H - M.b - this.R.y; }   // (a note stands at the foot of the free side: the baked picture must reach there)
   }
   _panel(M, w, h, title) {
     w = Math.min(w, M.W - M.l - M.r - 20); h = Math.min(h, M.H - M.t - M.b - 12);
@@ -240,12 +240,12 @@ export class Pages {
     if (this.page === 'scenes' && this.items.length < 2) this._text(c, '장면을 불러오는 중입니다.', R.x + R.w / 2, R.y + R.h / 2, this._ts(18), { align: 'center' });
     this.items.forEach((it, i) => { if (!it.setting) this._bakeItem(c, it, i === this.menu.index, M); });
     if (this.say) {
-      const ts = this._ts(16), col = this.sayBad ? '#ffb9c0' : COL.ice, back = this.page === 'saves' ? this.items.find((i) => i.id === 'back') : null, room = back ? back.x - R.x - 34 : 0, w0 = measure(this.say, ts, 700) + 36;
+      const ts = this._ts(16), col = this.sayBad ? '#ffb9c0' : COL.ice, back = this.page === 'saves' ? this.items.find((i) => i.id === 'back') : null, main = this.page === 'main', room = back ? back.x - R.x - 34 : main ? R.w - this.items[0].w - 44 : 0, w0 = measure(this.say, ts, 700) + 36;
       if (R.sayY) this._text(c, this.say, R.x + R.w / 2, R.sayY, ts, { align: 'center', max: R.w - 40, color: col });
       else {   // the places' page keeps its note in the free corner beside 돌아가기 (in two lines when it is long): over the first card's edge it hid the card's frame
-        const cut = back && w0 > room ? this.say.lastIndexOf(' ', Math.ceil(this.say.length * 0.56)) : -1, L = cut > 0 ? [this.say.slice(0, cut), this.say.slice(cut + 1)] : [this.say], w = Math.max(...L.map((l) => measure(l, ts, 700))) + 36, h = ts * (0.35 + 1.35 * L.length);
-        const cx = back ? R.x + 22 + room / 2 : R.x + R.w / 2, cy = back ? back.y + back.h / 2 : R.y + (M.tall ? 60 : 44) + ts * 0.88;
-        chamfer(c, cx - w / 2, cy - h / 2, w, h, 7); c.fillStyle = 'rgba(8,10,26,0.94)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = this.sayBad ? COL.ruby : COL.ice; c.stroke(); L.forEach((l, i) => this._text(c, l, cx, cy + (i - (L.length - 1) / 2) * ts * 1.35, ts, { align: 'center', max: back ? room - 12 : R.w - 40, color: col })); } }
+        const cut = (back || main) && w0 > Math.min(room, 420) ? (main && this.say.indexOf('. ') > 0 ? this.say.indexOf('. ') + 1 : this.say.lastIndexOf(' ', Math.ceil(this.say.length * 0.56))) : -1, L = cut > 0 ? [this.say.slice(0, cut), this.say.slice(cut + 1)] : [this.say], w = Math.max(...L.map((l) => measure(l, ts, 700))) + 36, h = ts * (0.35 + 1.35 * L.length);
+        const cx = back ? R.x + 22 + room / 2 : main ? R.x + R.w - 16 - room / 2 : R.x + R.w / 2, cy = back ? back.y + back.h / 2 : main ? M.H - M.b - 26 - h / 2 : R.y + (M.tall ? 60 : 44) + ts * 0.88;
+        chamfer(c, cx - w / 2, cy - h / 2, w, h, 7); c.fillStyle = 'rgba(8,10,26,0.94)'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = this.sayBad ? COL.ruby : COL.ice; c.stroke(); L.forEach((l, i) => this._text(c, l, cx, cy + (i - (L.length - 1) / 2) * ts * 1.35, ts, { align: 'center', max: back || main ? room - 12 : R.w - 40, color: col })); } }   // (VERIFY1: on the first page a note stands at the foot of the free side: on the card of 이어 하기 it hid the card and was cut at its width - 'put a newer app on' was the half that was missing)
   }
   _bakeItem(c, it, sel, M) {
     const { x, y, w, h } = it, touch = input.mode === 'touch', on = sel && (!touch || it.id === 'cont' || !this.R.panel);
