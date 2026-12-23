@@ -179,7 +179,9 @@ function installCa() {
     }
     else if (bot && v.ready && !sc._go && !sc.xing && B.ts) { if (A.bride && A.brideIn()) A.brideStep(); else { B.touchStep(); A.assist(); } }
     // THE HAND CLOCK (ROAD, round 3): what this tick was - t a talk or a cut, x a crossing or a load, f a fight (an enemy awake within 700 px), w walking and looking
-    { const C = (A.clk ??= { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }), h = sc.sim?.hero; let k = 'w'; if (!v.ready || sc._go || sc.xing) k = 'x'; else if (m || H.st.busy) k = 't'; else { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && e.state !== 'dead' && Math.abs(e.x - h.x) < 700 && Math.abs(e.z - h.z) < 700) { k = 'f'; break; } } } C[k]++; if (k === 'w' && h) { if (C.lx !== null) { const d = Math.hypot(h.x - C.lx, h.z - C.lz); if (d < 60) C.px += d; } C.lx = h.x; C.lz = h.z; } }
+    { const C = (A.clk ??= { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }), h = sc.sim?.hero; let k = 'w'; if (!v.ready || sc._go || sc.xing) k = 'x'; else if (m || H.st.busy) k = 't'; else { const E = sc.sim.enemies; for (let i = 0; i < E.length; i++) { const e = E[i]; if (e.active && !e.dead && e.state !== 'dead' && Math.abs(e.x - h.x) < 700 && Math.abs(e.z - h.z) < 700) { k = 'f'; break; } } } C[k]++; if (k === 'w' && h) { if (C.lx !== null) { const d = Math.hypot(h.x - C.lx, h.z - C.lz); if (d < 60) C.px += d; } C.lx = h.x; C.lz = h.z; }
+      // the stretches in which he only walks (no talk, no fight, no crossing), over the ends of beats
+      const R = (A.str ??= { n: 0, px: 0, a: null, lx: 0, lz: 0 }); if (k === 'w' && h) { if (!R.a) R.a = [v.area, Math.round(h.x), Math.round(h.z)]; else { const d = Math.hypot(h.x - R.lx, h.z - R.lz); if (d < 60) R.px += d; } R.n++; R.lx = h.x; R.lz = h.z; } else if (R.a) { if (R.n > 480) (A.walks ??= []).push({ s: +(R.n / 60).toFixed(1), px: Math.round(R.px), from: R.a, to: [Math.round(R.lx), Math.round(R.lz)], then: k === 't' ? 'talk' : k === 'f' ? 'fight' : 'crossing' }); R.n = 0; R.px = 0; R.a = null; } }
     g.tick(1 / 60); A.ticks++; A.after();
   };
   A.u = {
@@ -412,7 +414,7 @@ const fmtSeen = (e) => (e[0] === 'line' ? `${e[1]}: ${String(e[2]).replace(/\n/g
 const SEEN = [];
 if (resume && fs.existsSync(`${OUT}/seen.txt`)) { for (const l of fs.readFileSync(`${OUT}/seen.txt`, 'utf8').split('\n')) if (l) SEEN.push(l); SEEN.push(`══ resumed from ${resume.file.split('/').pop()}`); }
 async function collect(beat, result, still) {
-  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save(), clk: (() => { const C = A.clk ?? null; A.clk = { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }; return C; })() }; }, seenAt);
+  const c = await ev((from) => { const A = window.__ca, H = window.__v2.scene.host; return { completed: A.completed.splice(0), raised: A.raised.splice(0), done: H.st.state.done.slice(), lost: A.lost.splice(0), warnings: H.warnings.slice(), seen: A.seen(from), ticks: A.ticks, deaths: A.deaths, status: A.status(0), save: A.save(), clk: (() => { const C = A.clk ?? null; A.clk = { t: 0, x: 0, f: 0, w: 0, px: 0, lx: null, lz: 0 }; return C; })(), walks: (A.walks ?? []).splice(0) }; }, seenAt);
   c.ticks += T_BASE; c.deaths += D_BASE; for (const o of c.completed) { o.t0 += T_BASE; o.t1 += T_BASE; }
   const base = seenAt; seenAt += c.seen.length; SEEN.push(`── ${beat.id} — ${beat.label}`); for (const e of c.seen) SEEN.push('   ' + fmtSeen(e));
   const newErr = errs.splice(0); for (const e of newErr) ST.errors.push(e); for (const l of c.lost) ST.lost.push({ beat: beat.id, ...l });
@@ -424,6 +426,7 @@ async function collect(beat, result, still) {
   ST.num.ticks = c.ticks; ST.num.deaths = c.deaths; ST.num.storySaves = c.status.saves; ST.lastT = lastEvT;
   // saves: one file per story event that completed in this beat (the game's own save object, composed now) + the beat to continue after
   if (c.save && !c.save.err && c.status.ready && !c.status.busy) for (const id of evs.length ? evs : []) { const f = `${SAVES}/${String(++saveN).padStart(3, '0')}_${id}.json`; fs.writeFileSync(f, JSON.stringify({ event: id, beat: beat.n, beatId: beat.id, ticks: c.ticks, at: new Date().toISOString(), save: c.save })); ST.num.saves++; }
+  for (const w of c.walks) (ST.walks ??= []).push({ ...w, beat: beat.id });
   ST.beats.push({ n: beat.n, id: beat.id, label: beat.label, ok: !!result?.ok, clk: c.clk ? { t: c.clk.t, x: c.clk.x, f: c.clk.f, w: c.clk.w, px: Math.round(c.clk.px), lines: c.seen.filter((q) => q[0] === 'line').length } : null, why: result?.ok ? '' : String(result?.why ?? '?').slice(0, 700), help: helpTxt, events: evs, raised: c.raised.filter((q) => q.hits.length || /^(exit|interact|talk|trigger|boss|hero|bell)/.test(q.key)).map((q) => q.key + (q.hits.length ? '>' + q.hits.join('+') : '') + (q.again ? ' (again)' : '')).slice(0, 40), ticks: c.ticks, at: [c.status.area, c.status.x, c.status.z, c.status.y], hp: c.status.hp, deaths: c.deaths, still, errors: newErr.map((e) => e.text), obj: c.status.obj, flags: c.status.flags.join(' '), items: Object.keys(c.status.items).filter((k) => c.status.items[k] > 0).join(' ') });
   saveState(); writeTable(); fs.writeFileSync(`${OUT}/seen.txt`, SEEN.join('\n') + '\n');
   return { c, evs };
@@ -440,7 +443,7 @@ function writeTable() {
   for (const q of NR) L.push(`- ${q.id}: not reached — ${q.beat ? 'beat ' + q.beat + ': ' : ''}${String(q.why).slice(0, 300)}`);
   for (const q of failed) if (!NR.some((n) => n.beat === q.id)) L.push(`- beat ${q.id} failed (its sequences were reached otherwise): ${String(q.why).slice(0, 300)}`);
   ST.notReached = NR;
-  fs.writeFileSync(`${OUT}/table.md`, L.join('\n') + '\n'); fs.writeFileSync(`${OUT}/table.json`, JSON.stringify({ rows: ST.rows, beats: ST.beats, helps: ST.helps, errors: ST.errors, lost: ST.lost, warnings: ST.warnings, num: ST.num, notes: ST.notes, notReached: ST.notReached }, null, 1));
+  fs.writeFileSync(`${OUT}/table.md`, L.join('\n') + '\n'); fs.writeFileSync(`${OUT}/table.json`, JSON.stringify({ rows: ST.rows, beats: ST.beats, helps: ST.helps, errors: ST.errors, lost: ST.lost, warnings: ST.warnings, num: ST.num, walks: ST.walks ?? [], notes: ST.notes, notReached: ST.notReached }, null, 1));
 }
 
 // ───────── the plan: one beat = one thing the player does; `fn` returns { ok, why } after honest play (and logged help where it failed) ─────────
@@ -506,10 +509,10 @@ add('sera', '세라가 온다', async () => { await settle(6000); const s = awai
 go('to_convent', 'convent_now');
 // ── the convent (added by VERIFY2, round 2): from tonight's hedge to the seven candles, the hall and the last door, on foot. ONE=1 only the north shutter first · NOLAMP=1 home before the lantern is in the glass · WOOD=1 the wooden block first
 /** light a thing with Sera's light: walk up to it and press the skill button until the rules count it as lit */
-async function light(id, { budget = 5400, d = 90 } = {}) {
+async function light(id, { budget = 5400, d = 90, till = null } = {}) {
   const L = () => ev((q) => { const l = window.__v2.scene.sim.lits.find((o) => o.id === q), h = window.__v2.scene.sim.hero; return l ? { x: l.x, z: l.z, lit: !!l.lit, d: Math.hypot(l.x - h.x, l.z - h.z), can: h.skillCd ?? null, reso: h.reso ?? null } : null; }, id);
   let t = await L(), used = 0, presses = 0; if (!t) return { ok: false, why: `no light "${id}" here` };
-  while (!t.lit && used < budget) { 
+  while (!t.lit && used < budget && !(till && presses && await has(till))) { 
     // the call costs a cell of his resonance and only blows fill it: with less than one he goes to the lantern stand, as the goal's words say (there it is free and looks all round)
     const q = await ev(([x, z]) => { const S = window.__v2.scene.sim; if (S.hero.reso >= 1) return null; let b = null, bd = 370; for (const o of S.stands) { const e = Math.hypot(o.x - x, o.z - z); if (e < bd) { bd = e; b = o; } } if (!b) return null; const k = Math.min(1, 80 / (Math.hypot(x - b.x, z - b.z) || 1)); return { x: b.x + (x - b.x) * k, z: b.z + (z - b.z) * k * 0.2 }; }, [t.x, t.z]);
     const w = q ? await walk(q.x, q.z, { r: 24, budget: 1800 }) : await walk(t.x, t.z - d, { r: presses ? 24 : 40, budget: 1800 }); used += w.used + 200; await ev(() => window.__ca.skill()); presses++; await play(110, { bot: true }); await settle(3000); t = await L(); if (!t) return { ok: false, why: 'the area changed' }; }
@@ -537,7 +540,7 @@ add('m3', '거울 속의 하녀를 비춘다', async () => { const r = await lig
 groupBeat('maids', '거울 하녀 셋', 'corridor_maids', { budget: 9000 });
 trigBeat('chapel', '예배당', 'chapel.enter', { budget: 6000 });
 spotBeat('case_empty', '빈 유리함', 'reliquary');
-add('blown', '촛불이 꺼진다', async () => { const r = await light('c2'); await play(600, { bot: true }); await settle(); return { ok: await has('ev4_blown'), why: 'ev4_blown did not run; ' + r.why }; });
+add('blown', '촛불이 꺼진다', async () => { const r = await light('c2', { till: 'ev4_blown' }); if (!(await has('ev4_blown'))) await play(600, { bot: true }); await settle(); return { ok: await has('ev4_blown'), why: 'ev4_blown did not run; ' + r.why }; });
 crossBeat('bell_chapel', '예배당의 종 → 1697', 'bell_chapel', 'convent_past', { budget: 5400 });
 groupBeat('bats_n', '박쥐 북', 'chapel_bats_n', { budget: 5400 });
 groupBeat('bats_s', '박쥐 남', 'chapel_bats_s', { budget: 5400 });
@@ -556,7 +559,7 @@ for (const c of ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']) add('candle_' + c, '
 add('candle_round', '꺼진 초를 다시', async () => { for (let n = 0; n < 8; n++) { const dark = await ev(() => (window.__v2.scene.sim.lits ?? []).filter((l) => l.kind === 'candle' && !l.lit).map((l) => l.id)); if (!dark.length) return { ok: true }; note('round ' + n + ': dark ' + dark.join(' ')); for (const c of dark) await light(c); await play(60, { bot: true }); } return { ok: false, why: 'the candles go out faster than they are lit' }; });
 done('candles', '일곱 촛불', 'ev4_candles_lit');
 trigBeat('stilled', '멈춘 식탁', 'stilled.enter', { budget: 9000 });
-for (const c of ['s1', 's2', 's3', 's4', 's5', 's6', 's7']) add('free_' + c, '멈춘 사람 ' + c, async () => { const t = await ev((q) => { const l = (window.__v2.scene.sim.still ?? []).find((o) => o.id === q); return l ? { x: l.x, z: l.z, freed: !!l.freed } : null; }, c); if (!t) return { ok: false, why: 'sim.stilled has no ' + c }; if (t.freed) return { ok: true }; let used = 0; while (used < 3000) { const w = await walk(t.x - 60, t.z > 1100 ? t.z - 40 : t.z + 70, { r: 60, budget: 1800 }); used += w.used + 200; await ev(() => window.__ca.echo()); await play(140, { bot: true }); await settle(3000); if (await ev((q) => !!(window.__v2.scene.sim.still ?? []).find((o) => o.id === q)?.freed, c)) return { ok: true }; } return { ok: false, why: c + ' was not freed' }; });
+for (const c of ['s1', 's2', 's3', 's4', 's5', 's6', 's7']) add('free_' + c, '멈춘 사람 ' + c, async () => { const t = await ev((q) => { const l = (window.__v2.scene.sim.still ?? []).find((o) => o.id === q); return l ? { x: l.x, z: l.z, freed: !!l.freed } : null; }, c); if (!t) return { ok: false, why: 'sim.stilled has no ' + c }; if (t.freed) return { ok: true }; let used = 0; while (used < 3000) { const w = await walk(t.x - 60, t.x > 9000 ? t.z : t.z > 1100 ? t.z + 44 : t.z - 56, { r: 60, budget: 1800 })   /* outside the table: it is solid (CONVENT-B) */; used += w.used + 200; await ev(() => window.__ca.echo()); await play(140, { bot: true }); await settle(3000); if (await ev((q) => !!(window.__v2.scene.sim.still ?? []).find((o) => o.id === q)?.freed, c)) return { ok: true }; } return { ok: false, why: c + ' was not freed' }; });
 done('stilled_free', '모두 놓아준다', 'ev4_stilled_free');
 trigBeat('door_guard', '문 앞의 갑옷', 'door.guard', { budget: 6000 });
 groupBeat('guard_fight', '갑옷과 싸운다', 'door_guard', { budget: 9000 });
@@ -600,7 +603,7 @@ const SKIP = args.skip ? String(args.skip).split(',') : [];
 const ONLY = args.only ? String(args.only).split(',') : null, RB = resume ? Math.max(P.findIndex((b) => b.id === resume.beatId), -1) : -1;   // the beat we continue after is found by its id (the plan may have grown since the save was written)
 if (resume && !args.keep && !ONLY) {   // forget what the earlier run recorded after the save we continue from (those beats are played again)
   const idx = Object.fromEntries(P.map((b) => [b.id, b.n])), later = (id) => (idx[id] ?? -1) > RB;
-  ST.beats = ST.beats.filter((b) => !later(b.id)); ST.helps = ST.helps.filter((h) => !later(h.beat)); ST.num.lostWay = ST.num.lostWay.filter((h) => !later(h.beat)); ST.num.fights = ST.num.fights.filter((h) => !later(h.beat));
+  ST.beats = ST.beats.filter((b) => !later(b.id)); ST.walks = (ST.walks ?? []).filter((b) => !later(b.beat)); ST.helps = ST.helps.filter((h) => !later(h.beat)); ST.num.lostWay = ST.num.lostWay.filter((h) => !later(h.beat)); ST.num.fights = ST.num.fights.filter((h) => !later(h.beat));
   for (const k of Object.keys(ST.rows)) { const r = ST.rows[k]; if (later(r.beat)) { delete ST.rows[k]; continue; } if (r.all && resume.ticks != null) { r.all = r.all.filter((t) => t <= resume.ticks); r.times = Math.max(1, r.all.length); } }   // (also the later firings of a sequence that fires many times)
   for (const f of fs.readdirSync(SAVES)) { if (!/^\d{3}_/.test(f)) continue; if (Number(f.slice(0, 3)) > saveN) fs.rmSync(`${SAVES}/${f}`); }
   lastEvT = resume.ticks ?? lastEvT;
